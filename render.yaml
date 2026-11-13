@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: on-thi-dgnl-ai-thuc-chien
+    runtime: static
+    buildCommand: echo "Static site, không cần build"
+    staticPublishPath: .
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
