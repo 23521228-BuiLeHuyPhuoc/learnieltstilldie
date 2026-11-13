@@ -3,3 +3,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Dữ liệu cá nhân của Trạm học (tiến độ, từ vựng, bài làm, ghi âm)
+data/user/

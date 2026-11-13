@@ -1,66 +1,44 @@
-# Ôn thi ĐGNL · AI Thực Chiến (Vingroup × VinUni)
+# Trạm học
 
-Website tĩnh để ôn bài Đánh giá năng lực đầu vào của Chương trình Đào tạo Nhân tài AI Thực chiến.
-Cấu trúc theo đề các khóa trước: 90 phút, 100 điểm, 4 module (A Toán, B Lập trình & dữ liệu,
-C AI & sản phẩm AI, D Logic, đạo đức & hành vi), trắc nghiệm + tự luận ngắn + code viết tay.
+Ứng dụng web chạy trên máy cá nhân để luyện TOEIC Speaking & Writing, học từ vựng có game theo phương pháp lặp lại ngắt quãng, luyện phỏng vấn kỹ thuật với AI và bấm giờ tập trung làm khóa luận.
 
-> Câu hỏi do tự soạn để luyện tập, **không phải đề thi thật**.
+## Yêu cầu
 
-## Mở website
+- Node.js (phiên bản 18 trở lên)
+- Antigravity CLI (`agy`) cài tại `%USERPROFILE%\.gemini\bin\agy.exe` (có thể đổi đường dẫn trong mục Cài đặt)
+- Nên dùng Chrome hoặc Edge để dùng micro nhận giọng nói ở mục TOEIC Speaking và Phòng phỏng vấn
 
-Cách 1 — mở thẳng file: nhấp đúp `index.html` (chạy offline, không cần cài gì).
+## Cách chạy
 
-Cách 2 — chạy server nội bộ (để dùng trên điện thoại cùng mạng Wi-Fi thì bỏ `--bind`):
-
-```bash
-python -m http.server 8765 --bind 127.0.0.1
-```
-
-rồi mở http://localhost:8765
-
-Tiến độ (câu đã làm, câu sai, bài viết, lịch sử thi thử) lưu trong trình duyệt bằng localStorage.
-
-## Có gì bên trong
-
-| Mục | Nội dung |
-|---|---|
-| Tổng quan đề thi | Những gì tìm được về đề các khóa trước, lịch thi, chiến lược 90 phút, lộ trình 2 tuần, nguồn |
-| Kiến thức | Lý thuyết cô đọng 4 module: công thức, ví dụ, bẫy hay gặp |
-| Trắc nghiệm | 258 câu (226 chọn đáp án + 32 điền đáp số), lọc theo module/chủ đề, có lời giải |
-| Tự luận & code | 28 bài (12 code viết tay, 16 tình huống), đáp án mẫu + rubric tự chấm |
-| Thi thử 90 phút | 40 câu khách quan × 2đ + 2 bài viết × 10đ = 100đ, đếm giờ, lưu lịch sử |
-| Ôn câu sai | Gom các câu làm sai gần nhất để luyện lại |
-
-## Cấu trúc thư mục
+- Cách 1: Nhấp đúp tệp `start.bat` (server tự chạy và mở trình duyệt).
+- Cách 2: Chạy lệnh trong thư mục dự án rồi mở `http://localhost:8777`:
 
 ```
-index.html          giao diện chính
-css/style.css       giao diện phong cách shadcn/ui, có chế độ sáng/tối
-js/core.js          logic thuần: chấm điểm, xáo trộn, dựng đề, markdown
-js/icons.js         bộ icon Lucide (nhúng sẵn, chạy offline)
-vendor/fonts/       font Inter + JetBrains Mono (bản latin + tiếng Việt)
-js/app.js           các màn hình, router, lưu tiến độ
-data/overview.js    tổng quan đề thi + mốc thi
-data/notes.js       kiến thức 4 module
-data/mcq-*.js       ngân hàng trắc nghiệm theo module
-data/essays.js      bài tự luận & code
-tests/              node tests/core.test.js · node tests/validate.js
+node server/server.js
 ```
 
-## Thêm câu hỏi
+## Các mục chính
 
-Trong `data/mcq-a.js` (tương tự b, c, d):
+- **Hôm nay**: Nhiệm vụ hằng ngày, cấp độ/XP, chuỗi ngày học kèm khiên bảo vệ, tiến độ Boss TOEIC S&W và Boss Khóa luận (bấm giờ phiên tập trung 50 phút).
+- **Từ vựng**: Quản lý sổ từ theo 5 hộp Leitner, thêm từ mới nhờ AI điền phiên âm/từ loại/nghĩa/ví dụ, và 4 game ôn từ:
+  1. Lật thẻ
+  2. Đấu nhanh 60 giây (AI soạn câu điền từ kiểu TOEIC Part 5)
+  3. Ghép cặp
+  4. Nghe rồi gõ
+- **TOEIC S&W**: Luyện Speaking Q11, Speaking Q5–7, Writing Q6–7 (trả lời email) và Writing Q8 (bài luận). AI soạn đề mới mỗi lượt và chấm bài theo tiêu chí ETS kèm danh sách lỗi cần sửa và câu mẫu.
+- **Phòng phỏng vấn**: AI đóng vai người phỏng vấn dựa trên bộ thẻ kiến thức trong `data/cards/cards.json`, hỏi vặn theo câu trả lời của bạn (hỗ trợ gõ phím hoặc giọng nói), cuối buổi tổng kết điểm từng câu và gợi ý câu trả lời mẫu.
+- **Lịch sử**: Xem lại toàn bộ bài làm TOEIC, các buổi phỏng vấn đã thực hiện và nhóm lỗi thường lặp lại.
+- **Cài đặt**: Chỉnh ngày thi TOEIC, hạn và mục tiêu giờ khóa luận, chọn model nhanh/mạnh, đường dẫn `agy.exe`, thử gọi AI và tải bản sao lưu JSON.
 
-```js
-M('A70', 'Chủ đề', 2, 'Nội dung câu hỏi', ['Phương án 1', 'Phương án 2', 'Phương án 3', 'Phương án 4'], 1, 'Giải thích');
-N('A71', 'Chủ đề', 2, 'Câu điền số', 0.25, 0.001, 'Giải thích', '0,25');
+## Dữ liệu và lưu trữ
+
+- Dữ liệu cá nhân (tiến độ, sổ từ, cài đặt, kho câu hỏi AI soạn sẵn, báo cáo câu sai) được lưu tại `data/user/` trên máy của bạn và không đưa lên git.
+- Phiên bản web ôn ĐGNL cũ được giữ lại ở `archive/dgnl/` (có thể mở trực tiếp từ thanh điều hướng bên trái).
+
+## Kiểm thử
+
+Chạy bộ test logic thuần:
+
 ```
-
-`answer` là chỉ số phương án đúng (bắt đầu từ 0); phương án được xáo trộn khi hiển thị.
-Sau khi sửa, chạy `node tests/validate.js` để kiểm tra, rồi tăng số `?v=` trong `index.html` để trình duyệt tải bản mới.
-
-## Ghi công
-
-- Phong cách giao diện lấy cảm hứng từ [shadcn/ui](https://github.com/shadcn-ui/ui) (MIT).
-- Icon: [Lucide](https://github.com/lucide-icons/lucide) (ISC).
-- Font: [Inter](https://github.com/rsms/inter) và [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License), lấy qua Fontsource.
+node tests/core.test.js
+```

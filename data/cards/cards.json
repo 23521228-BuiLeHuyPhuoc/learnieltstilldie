@@ -1,0 +1,1459 @@
+{
+  "note": "Thẻ kiến thức cho Phòng phỏng vấn. AI chỉ được hỏi và chấm trong phạm vi thẻ. Claude soạn ngày 2026-11-27 từ kiến thức chung; trường sources là tài liệu nên đối chiếu. Thẻ quá 45 ngày hoặc bị Báo sai thì cần kiểm lại theo docs/cap-nhat-the-kien-thuc.md.",
+  "tracks": {
+    "rn": "React Native",
+    "js": "JavaScript/TypeScript",
+    "oop": "OOP",
+    "dsa": "DSA"
+  },
+  "cards": [
+    {
+      "id": "rn-flatlist",
+      "track": "rn",
+      "concept": "FlatList và ảo hóa danh sách",
+      "summary": "FlatList chỉ render các item gần vùng nhìn thấy (virtualization), còn ScrollView + map render toàn bộ danh sách ngay từ đầu nên tốn bộ nhớ và chậm với danh sách dài.",
+      "key_points": [
+        "FlatList dựa trên VirtualizedList: item ra xa khỏi cửa sổ render sẽ bị gỡ khỏi cây và thay bằng khoảng trống",
+        "keyExtractor ổn định giúp React nhận diện item, tránh render lại sai",
+        "Các prop chỉnh hiệu năng: initialNumToRender, windowSize, maxToRenderPerBatch, getItemLayout (khi item có chiều cao cố định thì bỏ được bước đo)",
+        "renderItem nên là component nhẹ, bọc React.memo và tránh tạo hàm mới mỗi lần render",
+        "ScrollView hợp với nội dung ngắn, số phần tử ít và cố định"
+      ],
+      "pitfalls": [
+        "Dùng index làm key khi danh sách có thêm/xóa/sắp xếp lại",
+        "Đặt FlatList bên trong ScrollView cùng chiều làm mất ảo hóa và có cảnh báo",
+        "Truyền data mới mỗi lần render (tạo mảng mới) khiến cả danh sách render lại"
+      ],
+      "applies_to": "React Native 0.7x–0.8x",
+      "sources": [
+        "https://reactnative.dev/docs/flatlist",
+        "https://reactnative.dev/docs/optimizing-flatlist-configuration"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-useeffect",
+      "track": "rn",
+      "concept": "useEffect: khi nào chạy, dependency và cleanup",
+      "summary": "useEffect dùng để đồng bộ component với hệ thống bên ngoài (gọi API, subscription, timer). Effect chạy sau khi render được commit, chạy lại khi dependency thay đổi, và hàm cleanup chạy trước lần chạy lại kế tiếp và khi component unmount.",
+      "key_points": [
+        "Mảng dependency rỗng: chạy một lần sau lần mount đầu",
+        "Không truyền mảng: chạy sau mọi lần render",
+        "Cleanup dùng để hủy subscription, clearInterval, hủy request (AbortController) tránh rò rỉ bộ nhớ và setState sau unmount",
+        "Ở Strict Mode khi dev, React chạy mount → cleanup → mount thêm một lần để lộ ra effect thiếu cleanup",
+        "Dữ liệu tính được từ props/state thì tính ngay trong render, không cần effect"
+      ],
+      "pitfalls": [
+        "Thiếu dependency dẫn tới đọc giá trị cũ (stale closure)",
+        "Đặt object/hàm tạo mới mỗi render vào dependency gây vòng lặp chạy lại",
+        "Gọi setState vô điều kiện trong effect gây render vô hạn"
+      ],
+      "applies_to": "React 18–19, React Native 0.7x–0.8x",
+      "sources": [
+        "https://react.dev/reference/react/useEffect",
+        "https://react.dev/learn/you-might-not-need-an-effect"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-memo",
+      "track": "rn",
+      "concept": "React.memo, useMemo, useCallback",
+      "summary": "Ba công cụ ghi nhớ để bỏ qua việc tính toán hoặc render lại không cần thiết. Chúng là tối ưu hiệu năng, không phải để code chạy đúng, và chỉ có tác dụng khi giá trị truyền xuống ổn định.",
+      "key_points": [
+        "React.memo bọc component: bỏ qua render lại nếu props so sánh nông (shallow) không đổi",
+        "useMemo ghi nhớ kết quả tính toán nặng giữa các lần render",
+        "useCallback ghi nhớ hàm để truyền cho component con đã memo hoặc làm dependency của effect",
+        "Đo trước rồi mới tối ưu (React DevTools Profiler)",
+        "React Compiler (nếu bật) có thể tự ghi nhớ, giảm nhu cầu viết tay"
+      ],
+      "pitfalls": [
+        "Bọc memo mọi thứ làm code rối mà không nhanh hơn",
+        "Truyền object/hàm tạo mới vào component đã memo làm memo vô tác dụng",
+        "Thiếu dependency trong useMemo/useCallback trả về giá trị cũ"
+      ],
+      "applies_to": "React 18–19",
+      "sources": [
+        "https://react.dev/reference/react/memo",
+        "https://react.dev/reference/react/useMemo",
+        "https://react.dev/reference/react/useCallback"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-state",
+      "track": "rn",
+      "concept": "Quản lý state: local, Context, Zustand, Redux Toolkit",
+      "summary": "State nên để ở nơi gần nhất cần dùng. Context hợp với dữ liệu ít thay đổi dùng ở nhiều nơi (theme, user). Khi state toàn cục thay đổi thường xuyên hoặc logic phức tạp thì dùng thư viện như Zustand hoặc Redux Toolkit.",
+      "key_points": [
+        "Mọi component dùng một Context sẽ render lại khi value của Context đổi",
+        "Zustand: store nhỏ gọn, component chỉ đăng ký phần state cần (selector) nên ít render thừa",
+        "Redux Toolkit: slice, reducer thuần, DevTools, middleware; hợp dự án lớn, nhiều người",
+        "Dữ liệu từ server nên tách riêng (React Query/TanStack Query) để có cache, refetch, trạng thái loading/error",
+        "useReducer hợp khi state cục bộ có nhiều hành động liên quan"
+      ],
+      "pitfalls": [
+        "Nhét mọi thứ vào một Context lớn gây render lại cả cây",
+        "Sao chép dữ liệu server vào store rồi tự đồng bộ bằng tay",
+        "Đột biến (mutate) state trực tiếp ngoài Immer"
+      ],
+      "applies_to": "React 18–19, Zustand 4–5, Redux Toolkit 2",
+      "sources": [
+        "https://react.dev/learn/passing-data-deeply-with-context",
+        "https://redux-toolkit.js.org/introduction/getting-started",
+        "https://zustand.docs.pmnd.rs/getting-started/introduction"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-new-arch",
+      "track": "rn",
+      "concept": "Kiến trúc mới của React Native (JSI, Fabric, TurboModules)",
+      "summary": "Kiến trúc mới thay cầu nối (bridge) bất đồng bộ bằng JSI: JavaScript gọi trực tiếp tới code native C++. Fabric là hệ thống render mới, TurboModules là native module nạp lười và gọi qua JSI. Từ React Native 0.76 kiến trúc mới được bật mặc định.",
+      "key_points": [
+        "Bridge cũ tuần tự hóa dữ liệu thành JSON và gửi bất đồng bộ, dễ nghẽn khi gửi nhiều",
+        "JSI cho phép giữ tham chiếu tới đối tượng C++ và gọi đồng bộ khi cần",
+        "Fabric hỗ trợ các tính năng render đồng thời của React (concurrent features)",
+        "TurboModules chỉ nạp khi dùng tới, giúp khởi động nhanh hơn",
+        "Codegen sinh code kiểu dữ liệu giữa JS và native từ spec TypeScript"
+      ],
+      "pitfalls": [
+        "Nói JSI làm mọi thứ đồng bộ: thực tế vẫn có lời gọi bất đồng bộ",
+        "Quên kiểm tra thư viện bên thứ ba đã hỗ trợ kiến trúc mới chưa"
+      ],
+      "applies_to": "React Native 0.76 trở lên, Expo SDK 52 trở lên",
+      "sources": [
+        "https://reactnative.dev/architecture/landing-page"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-expo-router",
+      "track": "rn",
+      "concept": "Expo Router và điều hướng",
+      "summary": "Expo Router điều hướng theo file: mỗi file trong thư mục app là một màn hình, thư mục và file _layout định nghĩa Stack, Tabs. Nó xây trên React Navigation và tự hỗ trợ deep link vì mỗi màn hình có một URL.",
+      "key_points": [
+        "app/_layout.tsx khai báo navigator gốc (Stack/Tabs)",
+        "Route động bằng tên file như [id].tsx, đọc tham số bằng useLocalSearchParams",
+        "Nhóm route (group) bằng thư mục trong ngoặc, ví dụ (tabs), không làm đổi URL",
+        "Điều hướng bằng component Link hoặc router.push / router.replace / router.back",
+        "Bảo vệ màn hình cần đăng nhập bằng cách chuyển hướng trong layout hoặc Stack.Protected"
+      ],
+      "pitfalls": [
+        "Dùng push khi đăng nhập xong khiến bấm Back quay lại màn hình đăng nhập (nên replace)",
+        "Đặt file không phải màn hình trong thư mục app"
+      ],
+      "applies_to": "Expo SDK 52–58",
+      "sources": [
+        "https://docs.expo.dev/router/introduction/",
+        "https://docs.expo.dev/router/basics/core-concepts/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-storage",
+      "track": "rn",
+      "concept": "Lưu dữ liệu trên máy: AsyncStorage, SecureStore, SQLite",
+      "summary": "Mỗi loại lưu trữ hợp một việc: AsyncStorage cho cặp key-value nhỏ không nhạy cảm, SecureStore cho bí mật như token (dùng Keychain/Keystore), SQLite cho dữ liệu có cấu trúc nhiều bản ghi cần truy vấn, nền tảng cho ứng dụng offline-first.",
+      "key_points": [
+        "AsyncStorage không mã hóa, chỉ lưu chuỗi, bất đồng bộ",
+        "SecureStore mã hóa nhờ hệ điều hành, giới hạn kích thước giá trị nhỏ",
+        "SQLite hỗ trợ truy vấn, chỉ mục, giao dịch (transaction)",
+        "Offline-first: ghi vào máy trước, đưa vào hàng đợi, đồng bộ lên server khi có mạng, xử lý xung đột",
+        "MMKV là lựa chọn key-value nhanh, đồng bộ"
+      ],
+      "pitfalls": [
+        "Lưu access token hoặc refresh token trong AsyncStorage",
+        "Lưu danh sách lớn dạng một chuỗi JSON khổng lồ trong AsyncStorage",
+        "Không tính tới xung đột khi đồng bộ dữ liệu offline"
+      ],
+      "applies_to": "Expo SDK 52–58",
+      "sources": [
+        "https://docs.expo.dev/versions/latest/sdk/securestore/",
+        "https://docs.expo.dev/versions/latest/sdk/sqlite/",
+        "https://react-native-async-storage.github.io/async-storage/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-threads",
+      "track": "rn",
+      "concept": "Luồng JS, luồng UI và hiệu năng",
+      "summary": "Code JavaScript của ứng dụng chạy trên luồng JS, còn vẽ giao diện và xử lý chạm chạy trên luồng UI (main). Nếu luồng JS bận (tính toán nặng, render quá nhiều) thì animation và phản hồi chạm bị giật.",
+      "key_points": [
+        "Mục tiêu 60 khung hình/giây: mỗi khung khoảng 16,7 ms",
+        "Animation nên chạy trên luồng UI: useNativeDriver với Animated, hoặc Reanimated (worklet chạy trên luồng UI)",
+        "Tránh console.log nhiều trong bản release",
+        "Đo bằng Perf Monitor, React DevTools Profiler",
+        "Chia nhỏ việc nặng hoặc dời sau tương tác"
+      ],
+      "pitfalls": [
+        "Tính toán nặng ngay trong render",
+        "Animation bằng setState mỗi khung hình"
+      ],
+      "applies_to": "React Native 0.7x–0.8x",
+      "sources": [
+        "https://reactnative.dev/docs/performance",
+        "https://docs.swmansion.com/react-native-reanimated/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-dev-build",
+      "track": "rn",
+      "concept": "Expo Go và development build",
+      "summary": "Expo Go là app có sẵn một bộ thư viện native cố định, chỉ chạy được code dùng các thư viện đó. Development build là bản app riêng của dự án (build bằng EAS hoặc máy), chứa đúng native code dự án cần, dùng khi cần thư viện native ngoài Expo Go hoặc tính năng như push notification, đăng nhập Google native.",
+      "key_points": [
+        "Thêm thư viện có native code ngoài bộ của Expo Go thì phải có development build",
+        "Config plugin chỉnh cấu hình native khi prebuild",
+        "expo-dev-client cho bản build dev có menu và tải JS từ Metro",
+        "EAS Build build trên cloud, không cần Android Studio hay Mac trên máy"
+      ],
+      "pitfalls": [
+        "Nghĩ rằng cài thư viện native rồi chạy Expo Go là được",
+        "Quên build lại sau khi thêm hoặc đổi native dependency"
+      ],
+      "applies_to": "Expo SDK 52–58",
+      "sources": [
+        "https://docs.expo.dev/develop/development-builds/introduction/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-react-navigation",
+      "track": "rn",
+      "concept": "React Navigation: Stack, Tabs, Drawer và truyền params",
+      "summary": "React Navigation tổ chức màn hình bằng các navigator lồng nhau (Stack, Bottom Tabs, Drawer). Mỗi màn hình nhận navigation và route; params dùng để truyền dữ liệu nhỏ giữa các màn.",
+      "key_points": [
+        "Stack giữ các màn theo kiểu ngăn xếp: màn phía dưới vẫn được giữ (mounted) khi đẩy màn mới lên, nên không tự chạy lại effect khi quay về",
+        "Muốn chạy việc mỗi lần màn được focus (ví dụ tải lại dữ liệu) thì dùng useFocusEffect hoặc useIsFocused thay vì chỉ useEffect",
+        "Params nên nhỏ và serializable (id, chuỗi, số); dữ liệu lớn hoặc dùng chung để ở store hoặc cache rồi truyền id",
+        "Có thể lồng navigator: ví dụ Tabs nằm trong một màn của Stack; khi đó navigate tới màn của navigator con cần chỉ rõ navigator cha và screen con",
+        "useNavigation và useRoute lấy navigation/route ở component con không phải màn hình"
+      ],
+      "pitfalls": [
+        "Truyền hàm callback hoặc object lớn qua params (không serializable, gây cảnh báo và hỏng khi khôi phục state hay deep link)",
+        "Tưởng quay lại màn trước sẽ mount lại màn đó và chạy lại useEffect",
+        "Lồng nhiều navigator không cần thiết làm khó điều hướng và tăng số màn bị giữ trong bộ nhớ"
+      ],
+      "applies_to": "React Navigation 6–7",
+      "sources": [
+        "https://reactnavigation.org/docs/getting-started",
+        "https://reactnavigation.org/docs/params",
+        "https://reactnavigation.org/docs/nesting-navigators",
+        "https://reactnavigation.org/docs/use-focus-effect"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-auth-flow",
+      "track": "rn",
+      "concept": "Luồng đăng nhập trong điều hướng (auth flow)",
+      "summary": "Cách được khuyến nghị là render nhóm màn hình khác nhau tùy trạng thái đăng nhập, thay vì tự navigate qua lại. Khi trạng thái đổi, navigator tự chuyển sang nhóm màn phù hợp và người dùng không thể bấm Back về màn đăng nhập.",
+      "key_points": [
+        "Lúc mở app cần một bước khôi phục phiên (đọc token đã lưu, kiểm tra còn hạn) và hiện màn chờ hoặc splash trong lúc đó",
+        "Trạng thái đăng nhập để ở nơi dùng chung (Context, Zustand, Redux) để mọi nơi đọc được và đổi được khi đăng xuất",
+        "React Navigation: điều kiện hóa danh sách Screen theo isSignedIn; Expo Router: dùng nhóm route có bảo vệ (Stack.Protected với guard) hoặc Redirect",
+        "Đăng xuất phải xóa token đã lưu và dữ liệu nhạy cảm trong bộ nhớ, cache"
+      ],
+      "pitfalls": [
+        "Gọi navigate('Home') sau khi đăng nhập, để lại màn Login trong lịch sử nên bấm Back quay về được",
+        "Không có trạng thái đang tải nên màn Login nháy lên một chút rồi mới chuyển vào trong",
+        "Chỉ ẩn màn hình ở client mà server không kiểm tra token, coi như bảo mật"
+      ],
+      "applies_to": "React Navigation 6–7, Expo Router (SDK 53+ cho Stack.Protected)",
+      "sources": [
+        "https://reactnavigation.org/docs/auth-flow",
+        "https://docs.expo.dev/router/advanced/protected/",
+        "https://docs.expo.dev/router/advanced/authentication/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-context-usereducer",
+      "track": "rn",
+      "concept": "Context kết hợp useReducer",
+      "summary": "useReducer gom logic cập nhật state vào một hàm reducer thuần (state, action) => state mới. Đặt state và dispatch vào Context giúp nhiều component dùng chung mà không phải truyền props qua nhiều tầng.",
+      "key_points": [
+        "Reducer phải thuần: không gọi API, không đổi trực tiếp state cũ, luôn trả về object mới khi có thay đổi",
+        "Hàm dispatch giữ nguyên danh tính qua các lần render nên truyền xuống con không làm con render lại",
+        "Mọi component dùng một Context sẽ render lại khi value của Context đổi (so sánh bằng Object.is)",
+        "Có thể tách hai Context: một cho state, một cho dispatch, để component chỉ gửi action không bị render lại",
+        "Nếu value là object tạo mới mỗi lần render thì nên bọc useMemo"
+      ],
+      "pitfalls": [
+        "Sửa trực tiếp state trong reducer (state.items.push) nên React không thấy thay đổi",
+        "Nhét state thay đổi liên tục (vị trí cuộn, input đang gõ) vào một Context lớn khiến cả cây render lại",
+        "Gọi side effect (fetch, lưu storage) bên trong reducer"
+      ],
+      "applies_to": "React 18–19",
+      "sources": [
+        "https://react.dev/reference/react/useReducer",
+        "https://react.dev/learn/scaling-up-with-reducer-and-context",
+        "https://react.dev/reference/react/useContext"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-redux-toolkit",
+      "track": "rn",
+      "concept": "Redux Toolkit: configureStore, createSlice, createAsyncThunk",
+      "summary": "Redux Toolkit là cách viết Redux được khuyến nghị: createSlice sinh action và reducer, configureStore cài sẵn middleware thunk và DevTools, createAsyncThunk xử lý gọi API theo ba trạng thái pending, fulfilled, rejected.",
+      "key_points": [
+        "Reducer trong createSlice dùng Immer nên được viết kiểu 'sửa trực tiếp' (state.value += 1); Immer tạo state mới bất biến phía sau",
+        "Trong reducer chỉ chọn một cách: hoặc sửa draft, hoặc return state mới, không làm cả hai",
+        "createAsyncThunk sinh 3 action pending/fulfilled/rejected, xử lý trong extraReducers",
+        "useSelector so sánh kết quả bằng tham chiếu (===); selector trả object hoặc mảng mới mỗi lần sẽ gây render lại, khi đó dùng createSelector để ghi nhớ",
+        "Store nên chỉ chứa dữ liệu serializable; middleware mặc định cảnh báo khi gặp giá trị không serializable"
+      ],
+      "pitfalls": [
+        "useSelector(state => state) lấy cả store khiến component render lại với mọi thay đổi",
+        "Gọi API hoặc side effect trong reducer",
+        "Lưu dữ liệu từ server bằng tay trong slice rồi tự quản lý loading, cache, refetch trong khi RTK Query hoặc TanStack Query làm sẵn"
+      ],
+      "applies_to": "Redux Toolkit 2.x, React Redux 9.x",
+      "sources": [
+        "https://redux-toolkit.js.org/api/createSlice",
+        "https://redux-toolkit.js.org/api/createAsyncThunk",
+        "https://redux-toolkit.js.org/api/configureStore",
+        "https://react-redux.js.org/api/hooks"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-zustand",
+      "track": "rn",
+      "concept": "Zustand: store nhỏ gọn, selector và persist",
+      "summary": "Zustand tạo store bằng create, trả về một hook. Component chọn đúng phần state cần dùng bằng selector nên chỉ render lại khi phần đó đổi. Middleware persist lưu store xuống storage (ví dụ AsyncStorage).",
+      "key_points": [
+        "set gộp nông (shallow merge) object mới vào state ở tầng ngoài cùng; object lồng nhau phải tự sao chép",
+        "Dùng selector useStore(s => s.count) thay vì lấy cả store; selector trả object hoặc mảng mới mỗi lần thì bọc useShallow",
+        "Đọc hoặc ghi store ngoài React (ví dụ trong interceptor axios) bằng useStore.getState() và useStore.setState()",
+        "persist với createJSONStorage(() => AsyncStorage) trên React Native; việc nạp lại (hydration) là bất đồng bộ nên lúc đầu state là giá trị mặc định",
+        "partialize chọn phần nào được lưu, tránh lưu dữ liệu tạm hoặc nhạy cảm"
+      ],
+      "pitfalls": [
+        "Lưu access token hoặc refresh token vào persist dùng AsyncStorage (không mã hóa) thay vì SecureStore",
+        "Không chờ hydration xong, quyết định 'chưa đăng nhập' rồi đẩy người dùng ra màn Login",
+        "Selector tạo object mới mỗi lần mà không dùng useShallow, gây render lại liên tục"
+      ],
+      "applies_to": "Zustand 4–5",
+      "sources": [
+        "https://zustand.docs.pmnd.rs/getting-started/introduction",
+        "https://zustand.docs.pmnd.rs/integrations/persisting-store-data",
+        "https://zustand.docs.pmnd.rs/hooks/use-shallow"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-axios-refresh",
+      "track": "rn",
+      "concept": "axios interceptor và luồng refresh token",
+      "summary": "Access token sống ngắn, refresh token sống lâu. Interceptor request gắn access token vào header; interceptor response bắt lỗi 401, gọi refresh một lần, rồi gửi lại request cũ. Nhiều request cùng hết hạn phải chờ chung một lần refresh.",
+      "key_points": [
+        "Mặc định axios reject khi status nằm ngoài 2xx (validateStatus), nên lỗi 401 vào nhánh lỗi của interceptor response",
+        "Đánh dấu request đã thử lại (ví dụ config._retry) để không lặp vô hạn khi refresh xong vẫn 401",
+        "Giữ một promise refresh đang chạy; các request 401 khác chờ promise đó thay vì mỗi request tự gọi refresh",
+        "Không áp dụng logic refresh cho chính request gọi endpoint refresh",
+        "Refresh thất bại thì xóa token đã lưu và đưa về màn đăng nhập"
+      ],
+      "pitfalls": [
+        "Nhiều request song song cùng gọi refresh, server xoay vòng refresh token khiến các lần sau bị từ chối và người dùng bị đăng xuất",
+        "Thêm interceptor bên trong component hoặc useEffect mà không eject, nên interceptor bị đăng ký nhiều lần",
+        "Lưu refresh token trong AsyncStorage"
+      ],
+      "applies_to": "axios 1.x",
+      "sources": [
+        "https://axios-http.com/docs/interceptors",
+        "https://axios-http.com/docs/handling_errors",
+        "https://datatracker.ietf.org/doc/html/rfc6749#section-6"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-token-storage",
+      "track": "rn",
+      "concept": "Lưu token an toàn với SecureStore",
+      "summary": "expo-secure-store lưu cặp key-value đã mã hóa bằng Keychain (iOS) và Keystore (Android), hợp để giữ refresh token. AsyncStorage không mã hóa nên không dùng cho bí mật.",
+      "key_points": [
+        "Thường giữ access token trong bộ nhớ (biến, store) và refresh token trong SecureStore",
+        "Tài liệu Expo cảnh báo giá trị lớn hơn khoảng 2048 byte có thể không lưu được, nên chỉ lưu chuỗi nhỏ như token",
+        "Có tùy chọn requireAuthentication để đòi sinh trắc học hoặc mã khóa máy khi đọc",
+        "API là bất đồng bộ (getItemAsync, setItemAsync, deleteItemAsync)",
+        "Đăng xuất: xóa token trong SecureStore và báo server thu hồi refresh token"
+      ],
+      "pitfalls": [
+        "Dùng AsyncStorage cho token vì tiện",
+        "Lưu cả object người dùng lớn vào SecureStore",
+        "Quên rằng trên iOS dữ liệu Keychain có thể còn lại sau khi gỡ app, nên lần cài lại vẫn đọc được token cũ"
+      ],
+      "applies_to": "Expo SDK 52–54 (expo-secure-store)",
+      "sources": [
+        "https://docs.expo.dev/versions/latest/sdk/securestore/",
+        "https://react-native-async-storage.github.io/async-storage/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-biometric",
+      "track": "rn",
+      "concept": "Xác thực sinh trắc học với expo-local-authentication",
+      "summary": "expo-local-authentication hỏi vân tay, khuôn mặt hoặc mã khóa máy. Kết quả chỉ cho app biết người cầm máy vừa xác thực trên thiết bị; server không biết gì nếu app không gửi kèm bằng chứng khác.",
+      "key_points": [
+        "Trước khi hỏi, kiểm hasHardwareAsync và isEnrolledAsync; không có phần cứng hoặc chưa đăng ký thì cho cách khác (mật khẩu, mã PIN)",
+        "authenticateAsync trả về { success, error }; người dùng hủy hoặc thất bại là trường hợp bình thường cần xử lý",
+        "Có thể cho phép quay về mã khóa máy hoặc tắt bằng disableDeviceFallback",
+        "Face ID trên iOS cần khai báo NSFaceIDUsageDescription (qua config plugin faceIDPermission) và chạy trong development build",
+        "Dùng sinh trắc học để mở khóa bí mật đã lưu (SecureStore requireAuthentication) chắc hơn là chỉ kiểm success rồi cho vào"
+      ],
+      "pitfalls": [
+        "Coi success: true là đã đăng nhập với server",
+        "Không có đường lui khi máy không có sinh trắc học, khóa người dùng ngoài app",
+        "Thử Face ID trong Expo Go rồi tưởng code sai"
+      ],
+      "applies_to": "Expo SDK 52–54 (expo-local-authentication)",
+      "sources": [
+        "https://docs.expo.dev/versions/latest/sdk/local-authentication/",
+        "https://docs.expo.dev/versions/latest/sdk/securestore/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-oauth-pkce",
+      "track": "rn",
+      "concept": "OAuth 2.0 trên app di động: Authorization Code + PKCE",
+      "summary": "App di động là public client, không giữ được client secret. Cách chuẩn là Authorization Code kèm PKCE: app tạo code_verifier ngẫu nhiên, gửi code_challenge (thường là SHA-256 của verifier), rồi đổi authorization code lấy token kèm verifier.",
+      "key_points": [
+        "RFC 8252 khuyến nghị mở trình duyệt hệ thống (hoặc in-app browser tab) để đăng nhập, không dùng WebView nhúng",
+        "PKCE chống việc kẻ khác chặn được authorization code rồi đổi lấy token",
+        "Tham số state dùng để chống CSRF: so state trả về với state đã gửi",
+        "Redirect URI phải khớp chính xác với cấu hình ở nhà cung cấp; app dùng scheme riêng hoặc universal link / app link",
+        "expo-auth-session hỗ trợ PKCE; với Google có thể dùng SDK native (google-signin) cần development build"
+      ],
+      "pitfalls": [
+        "Đặt client secret trong code app (ai cũng trích ra được từ file cài đặt)",
+        "Dùng implicit flow (token trả thẳng về URL), đã không còn được khuyến nghị",
+        "Gửi access token của Google lên server rồi tin luôn mà không xác minh"
+      ],
+      "applies_to": "OAuth 2.0 (RFC 6749, 7636, 8252), Expo SDK 52–54",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc7636",
+        "https://datatracker.ietf.org/doc/html/rfc8252",
+        "https://docs.expo.dev/guides/authentication/",
+        "https://docs.expo.dev/versions/latest/sdk/auth-session/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-device-permissions",
+      "track": "rn",
+      "concept": "Quyền thiết bị: camera, vị trí, thư viện ảnh",
+      "summary": "Camera, vị trí, ảnh đều cần người dùng cấp quyền lúc chạy. App nên xin đúng lúc cần, giải thích lý do, và xử lý cả trường hợp bị từ chối vĩnh viễn.",
+      "key_points": [
+        "Kết quả xin quyền có status (granted, denied, undetermined) và canAskAgain; canAskAgain false thì chỉ còn cách hướng người dùng vào Cài đặt (Linking.openSettings)",
+        "iOS bắt buộc có chuỗi mô tả lý do trong Info.plist; với Expo khai qua config plugin trong app.json",
+        "Vị trí nền (background) là quyền riêng, khó được cấp hơn quyền khi đang dùng app (foreground)",
+        "expo-camera: CameraView và hook useCameraPermissions; tắt hoặc gỡ camera khi màn không còn focus để giải phóng tài nguyên",
+        "expo-location: getCurrentPositionAsync cho một lần, watchPositionAsync để theo dõi; nhớ remove subscription; độ chính xác cao tốn pin hơn"
+      ],
+      "pitfalls": [
+        "Xin mọi quyền ngay lúc mở app, người dùng từ chối hết",
+        "Không xử lý trường hợp bị từ chối nên màn hình trắng hoặc treo",
+        "Quên dọn subscription theo dõi vị trí khi rời màn, gây tốn pin"
+      ],
+      "applies_to": "Expo SDK 52–54 (expo-camera, expo-location, expo-media-library)",
+      "sources": [
+        "https://docs.expo.dev/guides/permissions/",
+        "https://docs.expo.dev/versions/latest/sdk/camera/",
+        "https://docs.expo.dev/versions/latest/sdk/location/",
+        "https://reactnative.dev/docs/linking"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-notifications",
+      "track": "rn",
+      "concept": "Thông báo: local và push",
+      "summary": "Thông báo local do app tự lên lịch trên máy. Push do server gửi qua dịch vụ của nền tảng (FCM cho Android, APNs cho iOS); với Expo, app lấy Expo push token, gửi lên server, server gọi Expo Push Service (ví dụ bằng expo-server-sdk).",
+      "key_points": [
+        "Luồng push: xin quyền, lấy push token, gửi token lên server lưu theo người dùng, server gửi thông báo theo token",
+        "Android 8+ dùng notification channel; Android 13+ cần quyền POST_NOTIFICATIONS lúc chạy",
+        "Push cần thử trên máy thật; giả lập không nhận push đầy đủ",
+        "Token có thể đổi hoặc hết hiệu lực; server cần xóa token khi nhận lỗi kiểu DeviceNotRegistered trong receipt",
+        "Xử lý cả lúc app đang mở (handler hiển thị) và lúc người dùng bấm vào thông báo (điều hướng tới màn liên quan)"
+      ],
+      "pitfalls": [
+        "Gửi push trực tiếp từ app, để lộ khóa server",
+        "Không lưu hoặc không cập nhật token theo người dùng nên gửi nhầm máy sau khi đăng xuất",
+        "Bỏ qua receipt nên không biết thông báo nào lỗi"
+      ],
+      "applies_to": "Expo SDK 52–54 (expo-notifications, expo-server-sdk)",
+      "sources": [
+        "https://docs.expo.dev/push-notifications/overview/",
+        "https://docs.expo.dev/push-notifications/sending-notifications/",
+        "https://docs.expo.dev/versions/latest/sdk/notifications/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-offline-first",
+      "track": "rn",
+      "concept": "Offline-first: lưu trên máy trước, đồng bộ sau",
+      "summary": "App offline-first đọc và ghi dữ liệu trên máy trước, giao diện phản hồi ngay, rồi đồng bộ với server khi có mạng. Khó nhất là hàng đợi thay đổi, thử lại an toàn và giải quyết xung đột.",
+      "key_points": [
+        "NetInfo: isConnected chỉ cho biết có kết nối mạng; isInternetReachable mới cho biết có ra được Internet",
+        "Thay đổi khi offline vào hàng đợi; có mạng thì gửi theo thứ tự, thử lại với độ trễ tăng dần",
+        "Mỗi thay đổi mang id do client tạo (ví dụ UUID từ expo-crypto) để server bỏ qua bản gửi trùng khi thử lại (idempotency)",
+        "Chọn chiến lược xung đột rõ ràng: bản ghi sau thắng, so số phiên bản, hoặc gộp theo trường",
+        "TanStack Query có thể persist cache và các mutation bị tạm dừng khi offline, rồi chạy tiếp khi app có mạng (resumePausedMutations)"
+      ],
+      "pitfalls": [
+        "Thử lại POST tạo mới mà không có id duy nhất nên tạo bản ghi trùng",
+        "Coi isConnected true là chắc chắn gọi được server",
+        "Không cho người dùng thấy trạng thái đang chờ đồng bộ hoặc đồng bộ lỗi"
+      ],
+      "applies_to": "@react-native-community/netinfo 11.x, TanStack Query 5.x",
+      "sources": [
+        "https://github.com/react-native-netinfo/react-native-netinfo",
+        "https://tanstack.com/query/latest/docs/framework/react/plugins/persistQueryClient",
+        "https://tanstack.com/query/latest/docs/framework/react/guides/network-mode"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-react-query",
+      "track": "rn",
+      "concept": "TanStack Query: quản lý dữ liệu từ server",
+      "summary": "TanStack Query quản lý server state: cache theo queryKey, tự tải lại khi dữ liệu cũ, gộp request trùng, thử lại khi lỗi. Nó tách bạch với client state (trạng thái giao diện) vốn để ở useState, Zustand hay Redux.",
+      "key_points": [
+        "queryKey xác định một mục cache; tham số ảnh hưởng tới kết quả (id, trang, bộ lọc) phải nằm trong key",
+        "Mặc định staleTime là 0 (dữ liệu coi là cũ ngay) và gcTime là 5 phút (cache không còn ai dùng bị dọn sau 5 phút)",
+        "Sau mutation thì invalidateQueries các key liên quan, hoặc cập nhật lạc quan (optimistic) kèm rollback khi lỗi",
+        "Trên React Native cần nối focusManager với AppState và onlineManager với NetInfo để tự tải lại khi quay lại app hoặc có mạng"
+      ],
+      "pitfalls": [
+        "Copy dữ liệu từ useQuery sang useState rồi tự cập nhật, mất đồng bộ với cache",
+        "queryKey thiếu tham số nên trang 2 hiện dữ liệu trang 1",
+        "Đặt staleTime vô hạn rồi thắc mắc vì sao dữ liệu không mới"
+      ],
+      "applies_to": "TanStack Query 5.x",
+      "sources": [
+        "https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults",
+        "https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation",
+        "https://tanstack.com/query/latest/docs/framework/react/react-native"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-websocket",
+      "track": "rn",
+      "concept": "Realtime với WebSocket và Socket.IO",
+      "summary": "WebSocket giữ một kết nối hai chiều lâu dài, server đẩy dữ liệu xuống ngay mà không cần client hỏi liên tục (polling). Socket.IO là thư viện xây trên đó, thêm room, tự kết nối lại, acknowledgement và dự phòng HTTP long-polling.",
+      "key_points": [
+        "Socket.IO có giao thức riêng: client Socket.IO không nói chuyện được với server WebSocket thuần và ngược lại",
+        "Trong React, đăng ký listener trong useEffect và gỡ (socket.off, disconnect) trong cleanup để không bị nhân đôi sự kiện",
+        "Sau khi kết nối lại phải đồng bộ lại phần đã lỡ (tải tin nhắn từ mốc cuối cùng), vì sự kiện phát lúc mất kết nối không tự gửi lại",
+        "Xác thực khi bắt tay (ví dụ gửi token trong auth của handshake) và server kiểm quyền với từng sự kiện",
+        "Khi app vào nền, hệ điều hành có thể ngắt kết nối; thông báo cho người dùng lúc đó nên dùng push"
+      ],
+      "pitfalls": [
+        "Tạo socket mới mỗi lần render",
+        "Tin dữ liệu client gửi lên mà không kiểm ở server",
+        "Dùng realtime cho dữ liệu hiếm khi đổi, nơi gọi HTTP bình thường là đủ"
+      ],
+      "applies_to": "Socket.IO 4.x, React Native 0.7x–0.8x",
+      "sources": [
+        "https://socket.io/docs/v4/",
+        "https://socket.io/docs/v4/client-api/",
+        "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket",
+        "https://reactnative.dev/docs/network"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-appstate",
+      "track": "rn",
+      "concept": "AppState: app vào nền và quay lại",
+      "summary": "AppState cho biết app đang active, background hay inactive (inactive chỉ có trên iOS, ví dụ lúc mở trung tâm điều khiển). Dùng để tải lại dữ liệu khi quay lại app, tạm dừng việc tốn tài nguyên khi vào nền, hoặc khóa màn hình nhạy cảm.",
+      "key_points": [
+        "AppState.addEventListener('change', handler) trả về subscription, gỡ bằng subscription.remove() trong cleanup",
+        "AppState.currentState cho trạng thái hiện tại lúc đọc",
+        "Khi vào nền, JS có thể bị tạm dừng; timer và kết nối không chắc còn chạy",
+        "Thường dùng để: refetch khi active, đóng hoặc mở lại socket, ẩn nội dung nhạy cảm trong ảnh xem trước đa nhiệm"
+      ],
+      "pitfalls": [
+        "Tin setTimeout vẫn chạy đúng giờ khi app ở nền",
+        "Quên gỡ listener nên handler chạy nhiều lần",
+        "Xử lý 'inactive' như 'background' trên iOS làm app khóa mỗi lần kéo trung tâm thông báo"
+      ],
+      "applies_to": "React Native 0.7x–0.8x",
+      "sources": [
+        "https://reactnative.dev/docs/appstate"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-firebase-auth",
+      "track": "rn",
+      "concept": "Firebase Authentication trong app React Native",
+      "summary": "Firebase Auth quản lý đăng nhập và cấp ID token có hạn 1 giờ, SDK tự làm mới. Với Firebase JS SDK trên React Native cần cấu hình persistence bằng AsyncStorage để giữ phiên sau khi tắt app.",
+      "key_points": [
+        "Lắng nghe trạng thái bằng onAuthStateChanged và hủy đăng ký khi không dùng nữa",
+        "Firebase JS SDK trên React Native: initializeAuth với getReactNativePersistence(AsyncStorage) để phiên còn sau khi khởi động lại app",
+        "Server của mình không tin uid client gửi lên; phải xác minh ID token bằng Admin SDK (verifyIdToken)",
+        "Dữ liệu trong Firestore hoặc Storage được bảo vệ bằng Security Rules ở phía Firebase, không phải bằng việc ẩn nút trong app",
+        "Cấu hình Firebase trong app (apiKey, projectId) không phải bí mật; bảo mật nằm ở Rules và xác minh token"
+      ],
+      "pitfalls": [
+        "Tưởng apiKey của Firebase là bí mật rồi cố giấu, trong khi Rules để mở",
+        "Không cấu hình persistence nên mở lại app là mất đăng nhập",
+        "Kiểm quyền chỉ ở client"
+      ],
+      "applies_to": "Firebase JS SDK 10–11",
+      "sources": [
+        "https://firebase.google.com/docs/auth/web/start",
+        "https://firebase.google.com/docs/auth/web/auth-state-persistence",
+        "https://firebase.google.com/docs/auth/admin/verify-id-tokens",
+        "https://firebase.google.com/docs/rules"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-fetch-errors",
+      "track": "rn",
+      "concept": "Gọi API: fetch, axios, lỗi, hủy và mạng khi phát triển",
+      "summary": "fetch chỉ reject khi lỗi mạng; lỗi HTTP như 404, 500 vẫn resolve nên phải kiểm response.ok. axios thì reject với status ngoài 2xx. Cần xử lý timeout, hủy request khi rời màn và các khác biệt mạng trên máy ảo.",
+      "key_points": [
+        "fetch không có tùy chọn timeout; dùng AbortController (hoặc AbortSignal.timeout nếu môi trường hỗ trợ) để hủy",
+        "Hủy request trong cleanup của useEffect để không setState sau khi màn đã rời đi và tránh kết quả cũ ghi đè kết quả mới",
+        "Android từ API 28 (Android 9) chặn HTTP không mã hóa (cleartext) mặc định; iOS ATS cũng chặn HTTP",
+        "Trên máy ảo Android, máy tính chạy server được gọi qua 10.0.2.2 thay vì localhost",
+        "Phân biệt lỗi mạng, lỗi 4xx (do request) và 5xx (do server) để báo người dùng và quyết định có thử lại không"
+      ],
+      "pitfalls": [
+        "Gọi response.json() mà không kiểm response.ok",
+        "Gọi localhost từ app chạy trên điện thoại hoặc máy ảo",
+        "Thử lại tự động cả lỗi 4xx"
+      ],
+      "applies_to": "React Native 0.7x–0.8x, Android 9+, axios 1.x",
+      "sources": [
+        "https://reactnative.dev/docs/network",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+        "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+        "https://developer.android.com/privacy-and-security/security-config",
+        "https://developer.android.com/studio/run/emulator-networking"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-flexbox-style",
+      "track": "rn",
+      "concept": "Bố cục Flexbox và style trong React Native",
+      "summary": "React Native dàn trang bằng Flexbox (engine Yoga) với vài mặc định khác web: flexDirection mặc định là column. Style viết bằng object JavaScript, không có CSS cascade, đơn vị là điểm độc lập mật độ (dp/pt).",
+      "key_points": [
+        "justifyContent căn theo trục chính (theo flexDirection), alignItems căn theo trục phụ",
+        "flex: 1 cho phần tử chiếm phần không gian còn lại trong cha",
+        "Style không kế thừa từ View xuống con; chỉ Text lồng trong Text mới thừa hưởng style chữ",
+        "StyleSheet.create gom style và kiểm tra tên thuộc tính; có thể ghép nhiều style bằng mảng, phần tử sau ghi đè phần tử trước",
+        "Dùng useWindowDimensions để phản ứng khi xoay màn hình hay đổi kích thước"
+      ],
+      "pitfalls": [
+        "Mang thói quen web, tưởng mặc định là row",
+        "Đặt fontSize trên View rồi chờ Text bên trong đổi theo",
+        "Dùng kích thước cố định cho mọi màn hình"
+      ],
+      "applies_to": "React Native 0.7x–0.8x",
+      "sources": [
+        "https://reactnative.dev/docs/flexbox",
+        "https://reactnative.dev/docs/style",
+        "https://reactnative.dev/docs/text"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-hooks-rules",
+      "track": "rn",
+      "concept": "Luật của hooks và custom hook",
+      "summary": "Hooks chỉ được gọi ở tầng trên cùng của component hoặc custom hook, không trong điều kiện, vòng lặp hay hàm lồng. React dựa vào thứ tự gọi hook để gắn đúng state cho mỗi hook.",
+      "key_points": [
+        "Gọi hook trong if hoặc sau return sớm làm thứ tự hook đổi giữa các lần render và gây lỗi",
+        "Custom hook (tên bắt đầu bằng use) dùng để chia sẻ logic; mỗi component gọi nó có state riêng, không dùng chung state",
+        "eslint-plugin-react-hooks kiểm luật gọi hook và danh sách dependency",
+        "Hàm thường không gọi hook không nên đặt tên bắt đầu bằng use"
+      ],
+      "pitfalls": [
+        "Tưởng hai component dùng cùng custom hook thì dùng chung dữ liệu",
+        "Tắt cảnh báo exhaustive-deps thay vì sửa nguyên nhân",
+        "Gọi hook trong callback như onPress"
+      ],
+      "applies_to": "React 18–19",
+      "sources": [
+        "https://react.dev/reference/rules/rules-of-hooks",
+        "https://react.dev/learn/reusing-logic-with-custom-hooks"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-eas-update",
+      "track": "rn",
+      "concept": "EAS Build và EAS Update (cập nhật qua mạng)",
+      "summary": "EAS Build tạo file cài đặt native (APK/AAB, IPA). EAS Update gửi bản JavaScript và asset mới tới app đã cài mà không qua cửa hàng, nhưng chỉ khi phần native không đổi.",
+      "key_points": [
+        "Bản update chỉ áp dụng cho app có runtimeVersion khớp; thêm thư viện native, đổi quyền hoặc cấu hình native thì phải build mới",
+        "Channel gắn với build (ví dụ production, preview), branch chứa các update; trỏ channel sang branch để phát hành",
+        "App tải update khi khởi động theo cấu hình; có thể kiểm và tải chủ động bằng expo-updates",
+        "Có thể quay lui (rollback) về update trước nếu bản mới lỗi"
+      ],
+      "pitfalls": [
+        "Gửi update có dùng thư viện native mới cho app cũ, app lỗi khi chạy",
+        "Không quản lý runtimeVersion nên update đi nhầm bản build",
+        "Coi update qua mạng là cách né quy định của cửa hàng cho thay đổi lớn"
+      ],
+      "applies_to": "Expo SDK 52–54, EAS",
+      "sources": [
+        "https://docs.expo.dev/build/introduction/",
+        "https://docs.expo.dev/eas-update/introduction/",
+        "https://docs.expo.dev/eas-update/runtime-versions/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "rn-env-secrets",
+      "track": "rn",
+      "concept": "Biến môi trường và bí mật trong app di động",
+      "summary": "Mọi thứ nằm trong bundle JavaScript của app đều có thể bị đọc ra. Với Expo, biến EXPO_PUBLIC_* được chèn thẳng vào bundle lúc build, nên chỉ dùng cho giá trị công khai như URL API.",
+      "key_points": [
+        "Khóa bí mật (khóa API trả phí, khóa ký, mật khẩu cơ sở dữ liệu) chỉ để trên server; app gọi qua server của mình",
+        "EXPO_PUBLIC_ chỉ là quy ước để Expo chèn giá trị vào code, không mã hóa gì cả",
+        "app.config.js chạy lúc build nên đọc được biến môi trường để cấu hình, nhưng giá trị đưa vào extra cũng nằm trong app",
+        "File .env chứa bí mật phải nằm trong .gitignore"
+      ],
+      "pitfalls": [
+        "Đặt khóa OpenAI hay khóa email vào EXPO_PUBLIC_ rồi gọi thẳng từ app",
+        "Commit file .env lên GitHub",
+        "Tin rằng làm rối code (obfuscation) là đủ để giấu khóa"
+      ],
+      "applies_to": "Expo SDK 49+",
+      "sources": [
+        "https://docs.expo.dev/guides/environment-variables/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-event-loop",
+      "track": "js",
+      "concept": "Event loop, task và microtask",
+      "summary": "JavaScript chạy một luồng với một call stack. Việc bất đồng bộ được xếp vào hàng đợi: task (setTimeout, sự kiện, I/O) và microtask (callback của Promise, queueMicrotask). Sau mỗi task, toàn bộ microtask được chạy hết rồi mới tới task kế tiếp.",
+      "key_points": [
+        "Vì microtask chạy trước task kế tiếp, Promise.resolve().then(a) chạy trước setTimeout(b, 0) dù cả hai được xếp cùng lúc",
+        "setTimeout(fn, 0) không chạy ngay mà chờ call stack trống và các microtask chạy xong",
+        "Phần code sau await được tiếp tục trong một microtask",
+        "Code đồng bộ chạy lâu chặn mọi thứ khác trên luồng đó (trên React Native là luồng JS, làm chậm phản hồi giao diện)"
+      ],
+      "pitfalls": [
+        "Tưởng setTimeout 0 nghĩa là chạy ngay",
+        "Tạo microtask nối tiếp vô hạn làm task khác (kể cả vẽ giao diện) không bao giờ tới lượt",
+        "Tính toán nặng đồng bộ rồi thắc mắc vì sao giao diện đứng"
+      ],
+      "applies_to": "JavaScript hiện đại (trình duyệt, Node.js, Hermes)",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model",
+        "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide",
+        "https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-closure",
+      "track": "js",
+      "concept": "Closure",
+      "summary": "Closure là hàm cùng với phạm vi từ vựng (lexical scope) nơi nó được tạo: hàm vẫn truy cập được biến bên ngoài kể cả khi hàm ngoài đã chạy xong.",
+      "key_points": [
+        "Dùng để giữ dữ liệu riêng tư, tạo hàm theo cấu hình (factory), ghi nhớ kết quả",
+        "Closure giữ tham chiếu tới biến, không chụp giá trị: biến đổi sau đó thì closure thấy giá trị mới",
+        "Vòng for với let tạo binding mới mỗi lần lặp; với var chỉ có một biến chung nên mọi callback thấy giá trị cuối",
+        "Trong React, callback và effect 'nhớ' props/state của lần render tạo ra chúng (stale closure) nếu không khai báo đúng dependency"
+      ],
+      "pitfalls": [
+        "setInterval trong useEffect với dependency rỗng đọc state cũ mãi mãi; sửa bằng functional update setX(x => x + 1) hoặc khai báo dependency",
+        "Closure giữ tham chiếu tới object lớn khiến bộ nhớ không được giải phóng",
+        "Dùng var trong vòng lặp tạo callback"
+      ],
+      "applies_to": "JavaScript ES2015+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures",
+        "https://react.dev/learn/state-as-a-snapshot"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-this",
+      "track": "js",
+      "concept": "Từ khóa this",
+      "summary": "Với hàm thường, this được quyết định bởi cách gọi hàm chứ không phải nơi khai báo. Arrow function không có this riêng mà dùng this của phạm vi bao quanh.",
+      "key_points": [
+        "obj.method(): this là obj",
+        "Gọi hàm trơn fn(): this là undefined trong strict mode (module và class luôn strict), là đối tượng toàn cục nếu không strict",
+        "new Fn(): this là object mới được tạo",
+        "call, apply, bind đặt this tường minh; bind trả về hàm mới gắn cố định this",
+        "Arrow function lấy this từ ngoài nên hợp làm callback bên trong method, nhưng không nên dùng làm method của object nếu cần this là object đó"
+      ],
+      "pitfalls": [
+        "Truyền obj.method làm callback (setTimeout(obj.method)) làm mất this",
+        "Dùng arrow function làm method của object rồi đọc this",
+        "Tưởng this trỏ tới hàm đang chạy"
+      ],
+      "applies_to": "JavaScript ES2015+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-promise",
+      "track": "js",
+      "concept": "Promise và chuỗi then",
+      "summary": "Promise đại diện cho kết quả của một việc bất đồng bộ, ở một trong ba trạng thái: pending, fulfilled, rejected. Khi đã xong (settled) thì trạng thái không đổi nữa. then luôn trả về một promise mới nên có thể nối chuỗi.",
+      "key_points": [
+        "Giá trị return trong then trở thành kết quả của promise kế tiếp; return một promise thì chuỗi chờ promise đó",
+        "Lỗi ném ra hoặc promise bị reject ở bất kỳ bước nào sẽ nhảy tới catch gần nhất phía sau",
+        "finally chạy dù thành công hay lỗi, hợp để tắt trạng thái loading",
+        "Promise bị reject mà không ai xử lý sẽ gây cảnh báo unhandled rejection"
+      ],
+      "pitfalls": [
+        "Quên return trong then nên bước sau nhận undefined và không chờ việc bên trong",
+        "Lồng then trong then (promise hell) thay vì nối chuỗi",
+        "Bọc promise có sẵn trong new Promise không cần thiết"
+      ],
+      "applies_to": "JavaScript ES2015+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-async-await",
+      "track": "js",
+      "concept": "async/await",
+      "summary": "Hàm async luôn trả về promise. await tạm dừng hàm async đó (không chặn cả luồng) cho tới khi promise xong, rồi trả về giá trị hoặc ném lỗi để bắt bằng try/catch.",
+      "key_points": [
+        "await trong vòng for chạy lần lượt; muốn chạy song song thì tạo các promise trước rồi await Promise.all",
+        "Array.prototype.forEach không chờ callback async; dùng for...of với await hoặc Promise.all với map",
+        "try/catch quanh await bắt được lỗi reject",
+        "Trong module ES có thể dùng await ở tầng trên cùng (top-level await)"
+      ],
+      "pitfalls": [
+        "Quên await nên nhận promise thay vì giá trị, và lỗi không vào catch",
+        "Chạy tuần tự những request không phụ thuộc nhau làm chậm gấp nhiều lần",
+        "Truyền hàm async thẳng vào useEffect (effect phải trả về cleanup hoặc không gì cả, không phải promise)"
+      ],
+      "applies_to": "JavaScript ES2017+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-promise-combinators",
+      "track": "js",
+      "concept": "Promise.all, allSettled, race, any",
+      "summary": "Bốn hàm gộp nhiều promise với cách xử lý lỗi khác nhau: all hỏng ngay khi một promise reject; allSettled chờ tất cả và cho biết từng kết quả; race lấy promise xong sớm nhất (kể cả lỗi); any lấy promise thành công sớm nhất.",
+      "key_points": [
+        "Promise.all trả mảng kết quả theo đúng thứ tự đầu vào, không theo thứ tự xong",
+        "Khi all reject, các promise còn lại vẫn tiếp tục chạy (không tự hủy), chỉ là kết quả bị bỏ qua",
+        "allSettled trả mảng { status: 'fulfilled', value } hoặc { status: 'rejected', reason }",
+        "any reject với AggregateError khi tất cả đều thất bại",
+        "race hay dùng để làm timeout cho một việc"
+      ],
+      "pitfalls": [
+        "Dùng all khi muốn hiện được phần thành công dù vài request lỗi (nên dùng allSettled)",
+        "Tưởng race hủy các promise thua cuộc",
+        "Gọi hàng trăm request cùng lúc bằng all mà không giới hạn số lượng"
+      ],
+      "applies_to": "JavaScript ES2021+ (any), ES2020+ (allSettled)",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/race",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-equality",
+      "track": "js",
+      "concept": "So sánh: ==, === và Object.is",
+      "summary": "=== so sánh nghiêm ngặt, không đổi kiểu. == đổi kiểu trước khi so nên có nhiều kết quả bất ngờ. Object.is giống === trừ hai chỗ: Object.is(NaN, NaN) là true và Object.is(0, -0) là false.",
+      "key_points": [
+        "null == undefined là true, nhưng null === undefined là false",
+        "NaN không bằng chính nó với == và ===; kiểm bằng Number.isNaN",
+        "Object và mảng so theo tham chiếu: [] === [] là false",
+        "React dùng Object.is để quyết định state có đổi hay không, nên sửa trực tiếp object cũ rồi set lại sẽ không render lại"
+      ],
+      "pitfalls": [
+        "Dùng == với dữ liệu từ input (chuỗi) và số",
+        "So sánh hai object bằng === để kiểm nội dung giống nhau",
+        "Dùng isNaN toàn cục (đổi kiểu trước) thay cho Number.isNaN"
+      ],
+      "applies_to": "JavaScript ES2015+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Equality_comparisons_and_sameness",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-types",
+      "track": "js",
+      "concept": "Kiểu dữ liệu và typeof",
+      "summary": "JavaScript có 7 kiểu nguyên thủy (string, number, bigint, boolean, undefined, symbol, null) và object. Giá trị nguyên thủy bất biến và truyền theo giá trị; object (gồm mảng, hàm) truyền theo tham chiếu.",
+      "key_points": [
+        "typeof null là 'object' (lỗi lịch sử của ngôn ngữ); typeof hàm là 'function'; mảng là 'object' nên kiểm bằng Array.isArray",
+        "number là số thực dấu phẩy động 64 bit (IEEE 754): 0.1 + 0.2 !== 0.3, số nguyên chỉ chính xác tới Number.MAX_SAFE_INTEGER",
+        "Số lớn hơn mức an toàn (id dài) nên giữ dạng chuỗi hoặc dùng BigInt",
+        "Các giá trị falsy: false, 0, -0, 0n, '', null, undefined, NaN; mọi object kể cả [] và {} đều truthy"
+      ],
+      "pitfalls": [
+        "Tính tiền bằng số thực rồi gặp sai số làm tròn (nên tính theo đơn vị nhỏ nhất, ví dụ đồng hay xu, bằng số nguyên)",
+        "Kiểm tra mảng rỗng bằng if (arr) thay vì arr.length",
+        "Dùng typeof x === 'object' mà quên trường hợp null"
+      ],
+      "applies_to": "JavaScript ES2020+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+        "https://developer.mozilla.org/en-US/docs/Glossary/Falsy"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-scope-hoisting",
+      "track": "js",
+      "concept": "var, let, const, phạm vi và hoisting",
+      "summary": "var có phạm vi hàm và được hoist với giá trị undefined. let và const có phạm vi khối; chúng cũng được hoist nhưng nằm trong vùng chết tạm thời (TDZ) nên dùng trước dòng khai báo sẽ ném ReferenceError.",
+      "key_points": [
+        "const chỉ cấm gán lại biến, không làm object hay mảng bên trong bất biến",
+        "Khai báo hàm (function declaration) được hoist cả phần thân nên gọi được trước dòng khai báo; biểu thức hàm gán vào const thì không",
+        "let trong vòng for tạo binding riêng cho từng lần lặp",
+        "Nên mặc định dùng const, cần gán lại mới dùng let, tránh var"
+      ],
+      "pitfalls": [
+        "Tưởng const làm object bất biến",
+        "Dùng var trong khối if rồi bất ngờ vì biến lộ ra ngoài khối",
+        "Gọi arrow function gán vào const trước dòng khai báo"
+      ],
+      "applies_to": "JavaScript ES2015+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const",
+        "https://developer.mozilla.org/en-US/docs/Glossary/Hoisting"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-copy-immutability",
+      "track": "js",
+      "concept": "Tham chiếu, sao chép nông và sao chép sâu",
+      "summary": "Gán object cho biến khác chỉ sao chép tham chiếu. Spread ({...obj}, [...arr]) và Object.assign là sao chép nông: object lồng bên trong vẫn dùng chung. Sao chép sâu cần structuredClone hoặc tự sao chép từng tầng.",
+      "key_points": [
+        "Cập nhật state lồng trong React phải sao chép mọi tầng trên đường đi tới chỗ thay đổi",
+        "structuredClone sao chép sâu được Date, Map, Set nhưng ném lỗi với hàm",
+        "JSON.parse(JSON.stringify(x)) làm mất undefined, hàm, và biến Date thành chuỗi",
+        "Bất biến (immutability) giúp so sánh nhanh bằng tham chiếu để biết dữ liệu có đổi"
+      ],
+      "pitfalls": [
+        "Spread một tầng rồi sửa object lồng bên trong, làm đổi luôn state cũ",
+        "Dùng JSON để sao chép object có Date",
+        "Sao chép sâu toàn bộ store lớn mỗi lần cập nhật nhỏ"
+      ],
+      "applies_to": "JavaScript ES2018+ (object spread), structuredClone trên trình duyệt hiện đại và Node.js 17+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Glossary/Shallow_copy",
+        "https://developer.mozilla.org/en-US/docs/Glossary/Deep_copy",
+        "https://react.dev/learn/updating-objects-in-state"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-array-methods",
+      "track": "js",
+      "concept": "Phương thức mảng: tạo mảng mới hay sửa tại chỗ",
+      "summary": "map, filter, slice, concat trả về mảng mới. sort, reverse, splice, push, pop sửa trực tiếp mảng gốc. ES2023 thêm toSorted, toReversed, toSpliced, with để có bản trả về mảng mới.",
+      "key_points": [
+        "sort không truyền hàm so sánh sẽ so theo chuỗi: [10, 9, 1].sort() cho [1, 10, 9]; số thì dùng (a, b) => a - b",
+        "reduce gom mảng thành một giá trị; nên luôn truyền giá trị khởi đầu",
+        "find trả phần tử đầu tiên khớp (hoặc undefined), filter trả mảng mọi phần tử khớp",
+        "Trong state React, sort một bản sao ([...arr].sort()) hoặc dùng toSorted, không sort mảng state trực tiếp"
+      ],
+      "pitfalls": [
+        "Gọi sort trên mảng state hoặc props",
+        "Dùng map chỉ để lặp mà không dùng kết quả",
+        "reduce không có giá trị khởi đầu trên mảng rỗng (ném TypeError)"
+      ],
+      "applies_to": "JavaScript ES2015+, ES2023 cho toSorted/toReversed/toSpliced/with",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toSorted",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-prototype-class",
+      "track": "js",
+      "concept": "Prototype và class",
+      "summary": "Mỗi object có liên kết tới một prototype; khi đọc thuộc tính không có trên object, JavaScript tìm dần lên chuỗi prototype. class là cú pháp gọn hơn trên cơ chế prototype, không phải mô hình lớp khác.",
+      "key_points": [
+        "Method khai báo trong class nằm trên prototype nên mọi instance dùng chung một bản",
+        "extends nối chuỗi prototype; constructor của lớp con phải gọi super() trước khi dùng this",
+        "Trường private dùng tiền tố # (this.#count) thật sự không truy cập được từ ngoài class",
+        "Arrow function khai báo như class field được tạo riêng cho từng instance (giữ this nhưng tốn bộ nhớ hơn)"
+      ],
+      "pitfalls": [
+        "Dùng this trong constructor lớp con trước khi gọi super()",
+        "Truyền method làm callback rồi mất this",
+        "Sửa prototype của kiểu dựng sẵn (Array.prototype) trong code ứng dụng"
+      ],
+      "applies_to": "JavaScript ES2022+ (private fields)",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Inheritance_and_the_prototype_chain",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_properties"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-modules",
+      "track": "js",
+      "concept": "Module: ES modules và CommonJS",
+      "summary": "ES modules dùng import/export, được phân tích tĩnh trước khi chạy. CommonJS (require, module.exports) là hệ module cũ của Node.js, nạp đồng bộ lúc chạy.",
+      "key_points": [
+        "Import ES là live binding: giá trị export đổi thì bên import thấy giá trị mới",
+        "Mỗi file chỉ có một default export nhưng có thể có nhiều named export",
+        "import() động trả về promise, dùng để tách code và nạp khi cần",
+        "Trong Node.js, file .mjs hoặc package.json có \"type\": \"module\" thì được coi là ES module",
+        "Module chỉ chạy một lần; các lần import sau dùng lại cùng một instance"
+      ],
+      "pitfalls": [
+        "Hai module import vòng tròn lẫn nhau rồi gặp giá trị undefined lúc khởi tạo",
+        "Trộn require và import trong cùng dự án mà không hiểu cách công cụ build chuyển đổi",
+        "Đặt side effect nặng ở tầng trên cùng của module"
+      ],
+      "applies_to": "JavaScript ES2020+, Node.js 18+",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules",
+        "https://nodejs.org/api/esm.html",
+        "https://nodejs.org/api/modules.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "js-nullish-optional",
+      "track": "js",
+      "concept": "?? (nullish coalescing) và ?. (optional chaining)",
+      "summary": "a ?? b chỉ lấy b khi a là null hoặc undefined, khác với a || b lấy b khi a là bất kỳ giá trị falsy nào (0, '', false). a?.b trả undefined thay vì ném lỗi khi a là null hoặc undefined.",
+      "key_points": [
+        "count ?? 10 giữ được count = 0, còn count || 10 biến 0 thành 10",
+        "?. ngắt cả chuỗi phía sau: a?.b.c không ném lỗi nếu a là null",
+        "Có thể gọi hàm tùy chọn: onPress?.() và truy cập chỉ số arr?.[0]",
+        "Toán tử gán ??= chỉ gán khi biến đang là null hoặc undefined"
+      ],
+      "pitfalls": [
+        "Dùng || cho giá trị mặc định của số hoặc chuỗi có thể hợp lệ là 0 hoặc ''",
+        "Rắc ?. khắp nơi che giấu lỗi dữ liệu lẽ ra phải báo",
+        "Trộn ?? với || hoặc && mà không có ngoặc (lỗi cú pháp)"
+      ],
+      "applies_to": "JavaScript ES2020+ (ES2021 cho ??=)",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "ts-type-vs-interface",
+      "track": "js",
+      "concept": "TypeScript: type alias và interface",
+      "summary": "Cả type và interface đều mô tả hình dạng object và phần lớn dùng thay nhau được. Interface có thể khai báo lại để gộp thêm thuộc tính (declaration merging); type alias mô tả được union, tuple, kiểu nguyên thủy và kiểu ánh xạ.",
+      "key_points": [
+        "interface mở rộng bằng extends; type kết hợp bằng giao (&)",
+        "Chỉ type mới viết được union như type Status = 'idle' | 'loading' | 'error'",
+        "Khai báo interface trùng tên sẽ gộp lại, hữu ích khi mở rộng kiểu của thư viện",
+        "TypeScript là kiểu cấu trúc (structural typing): hai kiểu cùng hình dạng thì tương thích, không cần cùng tên"
+      ],
+      "pitfalls": [
+        "Vô tình gộp hai interface trùng tên ở hai file",
+        "Tưởng phải 'implements' interface thì object mới hợp kiểu",
+        "Tranh cãi type hay interface thay vì giữ nhất quán trong dự án"
+      ],
+      "applies_to": "TypeScript 5.x",
+      "sources": [
+        "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+        "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+        "https://www.typescriptlang.org/docs/handbook/type-compatibility.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "ts-generics",
+      "track": "js",
+      "concept": "TypeScript: generics",
+      "summary": "Generic là tham số kiểu, giúp hàm, component hay kiểu dữ liệu dùng được cho nhiều kiểu mà vẫn giữ liên hệ giữa đầu vào và đầu ra, thay vì dùng any.",
+      "key_points": [
+        "function first<T>(arr: T[]): T | undefined giữ kiểu phần tử: truyền string[] thì nhận string | undefined",
+        "Ràng buộc bằng extends: <T extends { id: string }> cho phép dùng .id bên trong",
+        "TypeScript thường tự suy ra T từ đối số, không cần ghi tường minh",
+        "Hay gặp trong thực tế: useState<User | null>(null), kiểu phản hồi API ApiResponse<T>, component danh sách nhận renderItem theo T"
+      ],
+      "pitfalls": [
+        "Thêm generic nhưng không dùng để liên kết gì (chỉ xuất hiện một lần), không có ích",
+        "Dùng any thay cho generic nên mất kiểu ở đầu ra",
+        "Ép kiểu bằng as T bên trong hàm generic để chữa lỗi kiểu"
+      ],
+      "applies_to": "TypeScript 5.x",
+      "sources": [
+        "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "ts-utility-types",
+      "track": "js",
+      "concept": "TypeScript: utility types",
+      "summary": "TypeScript có sẵn các kiểu tiện ích để biến đổi kiểu có sẵn thay vì khai báo lại: Partial, Required, Readonly, Pick, Omit, Record, ReturnType, Parameters, Awaited, NonNullable.",
+      "key_points": [
+        "Partial<T> làm mọi thuộc tính thành tùy chọn, hợp cho dữ liệu cập nhật một phần",
+        "Pick<T, K> lấy vài thuộc tính, Omit<T, K> bỏ vài thuộc tính",
+        "Record<K, V> mô tả object có khóa kiểu K và giá trị kiểu V",
+        "ReturnType<typeof fn> và Awaited<...> lấy kiểu kết quả của hàm (kể cả hàm async)",
+        "Readonly<T> chỉ chặn gán lại ở tầng ngoài cùng lúc biên dịch, không đóng băng object khi chạy"
+      ],
+      "pitfalls": [
+        "Tưởng Readonly làm object bất biến lúc chạy hoặc bất biến ở mọi tầng",
+        "Dùng Partial cho dữ liệu lẽ ra bắt buộc, mất lợi ích kiểm tra",
+        "Khai báo lại kiểu gần giống nhau bằng tay thay vì suy ra từ kiểu gốc"
+      ],
+      "applies_to": "TypeScript 5.x",
+      "sources": [
+        "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "ts-narrowing",
+      "track": "js",
+      "concept": "TypeScript: union và thu hẹp kiểu (narrowing)",
+      "summary": "Một biến kiểu union (A | B) chỉ dùng được những gì chung cho mọi thành phần. TypeScript thu hẹp kiểu theo các phép kiểm: typeof, instanceof, in, so sánh bằng, kiểm truthy, và type guard tự viết.",
+      "key_points": [
+        "Discriminated union: mỗi thành phần có trường chung mang giá trị cố định (ví dụ status: 'ok' | 'error'); switch theo trường đó thì kiểu được thu hẹp đúng nhánh",
+        "Kiểm tra đủ mọi trường hợp bằng cách gán biến còn lại vào kiểu never ở nhánh default",
+        "Hàm type guard trả về x is Kiểu để dùng lại logic kiểm tra",
+        "Kiểm truthy để loại null hoặc undefined, nhưng nhớ nó cũng loại 0 và chuỗi rỗng"
+      ],
+      "pitfalls": [
+        "Dùng as để ép kiểu thay vì kiểm tra thật",
+        "Mô tả trạng thái bằng nhiều boolean rời (isLoading, isError) thay vì một union rõ ràng",
+        "Type guard tự viết trả true sai, khiến TypeScript tin nhầm"
+      ],
+      "applies_to": "TypeScript 5.x",
+      "sources": [
+        "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "ts-any-unknown-never",
+      "track": "js",
+      "concept": "TypeScript: any, unknown, never",
+      "summary": "any tắt kiểm tra kiểu cho giá trị đó. unknown cũng nhận mọi giá trị nhưng buộc phải thu hẹp kiểu trước khi dùng, nên an toàn hơn cho dữ liệu từ bên ngoài. never là kiểu không có giá trị nào, dùng cho nhánh không thể xảy ra.",
+      "key_points": [
+        "Dữ liệu từ JSON.parse, API, hay biến lỗi trong catch nên coi là unknown rồi kiểm tra",
+        "Với strict (useUnknownInCatchVariables, từ TS 4.4), biến trong catch có kiểu unknown",
+        "Hàm luôn ném lỗi hoặc không bao giờ kết thúc có kiểu trả về never",
+        "Bật strict trong tsconfig (gồm strictNullChecks) để null và undefined được kiểm tra"
+      ],
+      "pitfalls": [
+        "Dùng any để 'cho hết lỗi', làm lỗi lan sang những chỗ dùng giá trị đó",
+        "Truy cập error.message trong catch mà không kiểm error instanceof Error",
+        "Tắt strict trong dự án mới"
+      ],
+      "applies_to": "TypeScript 4.4+ / 5.x",
+      "sources": [
+        "https://www.typescriptlang.org/docs/handbook/2/functions.html",
+        "https://www.typescriptlang.org/tsconfig/#strict",
+        "https://www.typescriptlang.org/tsconfig/#useUnknownInCatchVariables"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "ts-runtime-erasure",
+      "track": "js",
+      "concept": "TypeScript chỉ kiểm lúc biên dịch: kiểu bị xóa khi chạy",
+      "summary": "Khi biên dịch sang JavaScript, mọi kiểu TypeScript bị xóa. Vì vậy TypeScript không kiểm được dữ liệu thật lúc chạy, như phản hồi API hay dữ liệu đọc từ storage; cần kiểm tra lúc chạy (tự viết hoặc dùng thư viện như zod).",
+      "key_points": [
+        "Không thể dùng interface trong if hay instanceof lúc chạy vì nó không còn tồn tại",
+        "as SomeType chỉ nói với trình biên dịch 'tin tôi', không đổi hay kiểm giá trị",
+        "Ranh giới hệ thống (API, storage, deep link params) là nơi cần kiểm tra lúc chạy",
+        "Kiểu dùng chung giữa client và server (thư mục shared) giúp hai bên báo lỗi khi đổi giao thức, nhưng vẫn không thay được kiểm tra lúc chạy ở server"
+      ],
+      "pitfalls": [
+        "Ghi const user = res.data as User rồi tin là dữ liệu đúng hình dạng",
+        "Server tin dữ liệu client gửi vì 'đã có kiểu TypeScript'",
+        "Dùng enum hay kiểu như thể chúng có tác dụng lúc chạy mà không hiểu cách biên dịch"
+      ],
+      "applies_to": "TypeScript 5.x",
+      "sources": [
+        "https://www.typescriptlang.org/docs/handbook/2/basic-types.html",
+        "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+        "https://zod.dev/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "oop-pillars",
+      "track": "oop",
+      "concept": "Bốn tính chất của OOP",
+      "summary": "Đóng gói (encapsulation) giấu dữ liệu bên trong và chỉ cho truy cập qua phương thức; trừu tượng (abstraction) chỉ lộ ra những gì cần dùng; kế thừa (inheritance) cho lớp con dùng lại và mở rộng lớp cha; đa hình (polymorphism) cho cùng một lời gọi chạy hành vi khác nhau tùy đối tượng.",
+      "key_points": [
+        "Đóng gói giúp giữ bất biến (invariant) của đối tượng, ví dụ số dư không âm",
+        "Trừu tượng thường thể hiện bằng interface hoặc abstract class",
+        "Đa hình lúc chạy: lớp con override phương thức, gọi qua kiểu cha",
+        "Đa hình lúc biên dịch: overload (Kotlin/Java có, TypeScript chỉ có overload chữ ký)",
+        "Ví dụ thực tế: PaymentMethod với pay() khác nhau cho Card, Momo"
+      ],
+      "pitfalls": [
+        "Chỉ đọc định nghĩa mà không có ví dụ",
+        "Nhầm đóng gói với chỉ đặt private cho có"
+      ],
+      "applies_to": "Kotlin, Java, TypeScript",
+      "sources": [
+        "https://kotlinlang.org/docs/classes.html",
+        "https://kotlinlang.org/docs/inheritance.html",
+        "https://www.typescriptlang.org/docs/handbook/2/classes.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "oop-interface-abstract",
+      "track": "oop",
+      "concept": "Interface và abstract class",
+      "summary": "Interface mô tả một hợp đồng (những gì đối tượng làm được), một lớp có thể hiện thực nhiều interface. Abstract class là lớp cha chưa hoàn chỉnh, có thể có state và code dùng chung, một lớp chỉ kế thừa được một lớp.",
+      "key_points": [
+        "Kotlin: interface có thể có phương thức mặc định nhưng không giữ state (không có backing field)",
+        "Abstract class có constructor và thuộc tính có state",
+        "Chọn interface khi nhiều lớp không liên quan cùng có một khả năng (Comparable, Clickable)",
+        "Chọn abstract class khi các lớp con thật sự là một loại và dùng chung code",
+        "Lập trình theo interface giúp dễ thay thế và dễ test (mock)"
+      ],
+      "pitfalls": [
+        "Dùng kế thừa chỉ để dùng lại vài hàm tiện ích",
+        "Interface quá to, lớp hiện thực phải viết hàm rỗng"
+      ],
+      "applies_to": "Kotlin, Java, TypeScript",
+      "sources": [
+        "https://kotlinlang.org/docs/interfaces.html",
+        "https://www.typescriptlang.org/docs/handbook/2/classes.html#abstract-classes-and-members"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "oop-composition",
+      "track": "oop",
+      "concept": "Composition thay vì inheritance",
+      "summary": "Thay vì kế thừa để lấy hành vi, đối tượng chứa (has-a) các đối tượng khác và ủy quyền việc cho chúng. Cách này linh hoạt hơn, đổi hành vi lúc chạy được và tránh cây kế thừa sâu, dễ vỡ.",
+      "key_points": [
+        "Kế thừa là quan hệ is-a, composition là has-a",
+        "Lớp cha thay đổi có thể làm hỏng lớp con (fragile base class)",
+        "Kotlin hỗ trợ ủy quyền bằng từ khóa by",
+        "React cũng ưu tiên composition: ghép component và custom hook thay vì kế thừa"
+      ],
+      "pitfalls": [
+        "Cây kế thừa sâu nhiều tầng",
+        "Lớp con override làm phá vỡ hành vi mà lớp cha mong đợi"
+      ],
+      "applies_to": "Kotlin, Java, TypeScript, React",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Composition_over_inheritance",
+        "https://kotlinlang.org/docs/delegation.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "oop-solid",
+      "track": "oop",
+      "concept": "Nguyên tắc SOLID",
+      "summary": "Năm nguyên tắc thiết kế: S mỗi lớp một lý do để thay đổi; O mở để mở rộng, đóng để sửa đổi; L lớp con thay được lớp cha mà không làm sai chương trình; I tách interface nhỏ theo người dùng; D phụ thuộc vào trừu tượng chứ không vào lớp cụ thể.",
+      "key_points": [
+        "S: tách lớp gọi API, lớp xử lý dữ liệu, lớp hiển thị",
+        "O: thêm loại thanh toán mới bằng lớp mới thay vì thêm if-else",
+        "L: ví dụ kinh điển hình vuông kế thừa hình chữ nhật",
+        "I: không bắt lớp hiện thực những hàm nó không cần",
+        "D: tiêm phụ thuộc (dependency injection), ví dụ repository nhận interface ApiClient"
+      ],
+      "pitfalls": [
+        "Thuộc tên năm chữ nhưng không đưa được ví dụ",
+        "Áp dụng quá mức tạo ra quá nhiều lớp nhỏ không cần thiết"
+      ],
+      "applies_to": "Mọi ngôn ngữ hướng đối tượng",
+      "sources": [
+        "https://en.wikipedia.org/wiki/SOLID"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "oop-data-class",
+      "track": "oop",
+      "concept": "Đối tượng giá trị, equals/hashCode và data class",
+      "summary": "So sánh đối tượng có hai kiểu: cùng tham chiếu (identity) hoặc cùng giá trị (equality). Kotlin data class tự sinh equals, hashCode, toString, copy dựa trên các thuộc tính trong constructor chính.",
+      "key_points": [
+        "Kotlin: == gọi equals (so giá trị), === so tham chiếu",
+        "Ghi đè equals thì phải ghi đè hashCode cho nhất quán, nếu không HashMap/HashSet hoạt động sai",
+        "Đối tượng bất biến (val, copy) an toàn hơn khi chia sẻ giữa nhiều luồng",
+        "JavaScript so sánh object bằng tham chiếu, nên React dựa vào tham chiếu mới để biết state đổi"
+      ],
+      "pitfalls": [
+        "Dùng thuộc tính có thể thay đổi làm khóa trong HashMap",
+        "Mutate object trong state React rồi thắc mắc vì sao không render lại"
+      ],
+      "applies_to": "Kotlin, Java, JavaScript",
+      "sources": [
+        "https://kotlinlang.org/docs/data-classes.html",
+        "https://kotlinlang.org/docs/equality.html"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "dsa-bigo",
+      "track": "dsa",
+      "concept": "Độ phức tạp thời gian và bộ nhớ (Big-O)",
+      "summary": "Big-O mô tả tốc độ tăng của thời gian hoặc bộ nhớ khi kích thước đầu vào n tăng, bỏ qua hằng số. Phỏng vấn thường hỏi phân tích độ phức tạp của lời giải và cách cải thiện.",
+      "key_points": [
+        "Thứ tự thường gặp: O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)",
+        "Hai vòng lặp lồng nhau trên n phần tử: O(n²)",
+        "Sắp xếp so sánh tốt nhất: O(n log n)",
+        "Đổi bộ nhớ lấy thời gian: dùng hash map để từ O(n²) xuống O(n)",
+        "Đệ quy cũng tốn bộ nhớ ngăn xếp theo độ sâu"
+      ],
+      "pitfalls": [
+        "Quên tính bộ nhớ phụ",
+        "Nhầm độ phức tạp trung bình với trường hợp xấu nhất (ví dụ hash map, quicksort)"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Big_O_notation",
+        "https://en.wikipedia.org/wiki/Time_complexity"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "dsa-hashmap",
+      "track": "dsa",
+      "concept": "Hash map / hash set",
+      "summary": "Bảng băm lưu cặp khóa-giá trị, tra cứu, thêm, xóa trung bình O(1) nhờ hàm băm chỉ ra vị trí. Đây là công cụ số một để tối ưu các bài đếm, tìm cặp, kiểm tra trùng.",
+      "key_points": [
+        "Two Sum: lưu giá trị đã gặp vào map để tìm phần bù trong O(n)",
+        "Đếm tần suất: Map<giá trị, số lần>",
+        "Xung đột băm (collision) xử lý bằng chaining hoặc open addressing",
+        "Trường hợp xấu nhất có thể thành O(n) khi nhiều khóa trùng ô"
+      ],
+      "pitfalls": [
+        "Dùng đối tượng thay đổi được làm khóa",
+        "Quên rằng thứ tự duyệt hash map nói chung không được đảm bảo (tùy ngôn ngữ)"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Hash_table"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "dsa-two-pointers",
+      "track": "dsa",
+      "concept": "Hai con trỏ và cửa sổ trượt",
+      "summary": "Hai con trỏ duyệt mảng từ hai đầu hoặc cùng chiều để giảm từ O(n²) xuống O(n), thường dùng với mảng đã sắp xếp. Cửa sổ trượt giữ một đoạn liên tiếp, mở rộng bên phải và thu hẹp bên trái để tìm đoạn con thỏa điều kiện.",
+      "key_points": [
+        "Mảng đã sắp xếp, tìm cặp có tổng bằng k: con trỏ trái và phải tiến lại gần nhau",
+        "Chuỗi con dài nhất không lặp ký tự: cửa sổ trượt + set hoặc map vị trí",
+        "Đảo ngược mảng, kiểm tra palindrome bằng hai con trỏ",
+        "Mỗi con trỏ chỉ đi tối đa n bước nên tổng O(n)"
+      ],
+      "pitfalls": [
+        "Áp dụng hai con trỏ trên mảng chưa sắp xếp khi bài cần thứ tự",
+        "Sai điều kiện thu hẹp cửa sổ dẫn tới sót đáp án"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://leetcode.com/problem-list/two-pointers/",
+        "https://leetcode.com/problem-list/sliding-window/"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "dsa-stack-queue",
+      "track": "dsa",
+      "concept": "Stack và queue",
+      "summary": "Stack (ngăn xếp) vào sau ra trước (LIFO), queue (hàng đợi) vào trước ra trước (FIFO). Stack dùng cho kiểm tra ngoặc, undo, đệ quy, monotonic stack; queue dùng cho BFS và xử lý theo thứ tự đến.",
+      "key_points": [
+        "Kiểm tra ngoặc hợp lệ bằng stack",
+        "Monotonic stack tìm phần tử lớn hơn kế tiếp trong O(n)",
+        "Queue hai đầu (deque) cho cửa sổ trượt lớn nhất",
+        "Call stack của chương trình chính là một stack"
+      ],
+      "pitfalls": [
+        "Dùng array.shift() trong JavaScript làm queue với dữ liệu lớn (O(n) mỗi lần)"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Stack_(abstract_data_type)",
+        "https://en.wikipedia.org/wiki/Queue_(abstract_data_type)"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "dsa-bfs-dfs",
+      "track": "dsa",
+      "concept": "Duyệt cây và đồ thị: BFS, DFS",
+      "summary": "BFS duyệt theo từng lớp bằng queue, tìm được đường đi ngắn nhất trên đồ thị không trọng số. DFS đi sâu hết một nhánh rồi quay lui, dùng đệ quy hoặc stack, hợp với bài liệt kê, kiểm tra liên thông, phát hiện chu trình.",
+      "key_points": [
+        "Cả hai O(V + E) với danh sách kề",
+        "Đánh dấu đã thăm (visited) để tránh lặp vô hạn trên đồ thị có chu trình",
+        "Duyệt cây nhị phân: preorder, inorder, postorder (DFS) và level order (BFS)",
+        "Bài lưới (grid) như đếm số đảo là đồ thị ẩn"
+      ],
+      "pitfalls": [
+        "Quên visited",
+        "Đệ quy quá sâu gây tràn stack với đồ thị lớn"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Breadth-first_search",
+        "https://en.wikipedia.org/wiki/Depth-first_search"
+      ],
+      "verified": "2026-11-27"
+    },
+    {
+      "id": "dsa-binary-search",
+      "track": "dsa",
+      "concept": "Tìm kiếm nhị phân",
+      "summary": "Trên dữ liệu đã sắp xếp (hoặc điều kiện đơn điệu), mỗi bước loại một nửa khoảng tìm, độ phức tạp O(log n). Ngoài tìm phần tử, còn dùng để tìm vị trí chèn hoặc tìm đáp án nhỏ nhất thỏa điều kiện.",
+      "key_points": [
+        "Giữ bất biến rõ ràng cho lo và hi, chọn [lo, hi] hoặc [lo, hi)",
+        "mid = lo + (hi - lo) / 2 tránh tràn số ở ngôn ngữ có số nguyên giới hạn",
+        "Tìm biên trái/phải của phần tử lặp",
+        "Binary search trên đáp án: ví dụ tìm tốc độ nhỏ nhất để hoàn thành trong h giờ"
+      ],
+      "pitfalls": [
+        "Vòng lặp vô hạn do cập nhật lo = mid sai",
+        "Lệch một (off-by-one) ở điều kiện dừng"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Binary_search"
+      ],
+      "verified": "2026-11-27"
+    }
+  ]
+}
