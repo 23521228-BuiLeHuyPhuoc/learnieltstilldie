@@ -19,6 +19,7 @@ const Content = require('./content.js');
 const Lint = require('./lint.js');
 const KotlinRunner = require('./kotlin-runner.js');
 const AndroidLab = require('./android-lab.js');
+const Whisper = require('./whisper.js');
 const Thesis = require('./thesis.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -67,6 +68,9 @@ const DEFAULT_SETTINGS = {
   androidStudioDir: '',
   androidSdkDir: '',
   androidLabDir: '',
+  // Speaking: Whisper chạy trên máy nghe lại bản ghi (để trống thì tìm ở E:\Whisper)
+  whisperExe: '',
+  whisperModel: '',
   // Khóa luận: sheet kế hoạch (chế độ ai có link cũng xem được) và repo KLTN trên máy
   thesisSheetId: '1LmYDS_EgcnR4lH8aH6BwEVuVhvaWkN9nW_y1x6WVw_0',
   thesisRepoDir: 'E:\\baitap\\KLTN\\KLTN',
@@ -476,10 +480,10 @@ function send(res, status, body, type) {
   res.writeHead(status, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
-function readBody(req) {
+function readBody(req, maxBytes) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on('data', c => { size += c.length; if (size > 5e6) { reject(new Error('Dữ liệu quá lớn')); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { size += c.length; if (size > (maxBytes || 5e6)) { reject(new Error('Dữ liệu quá lớn')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { reject(new Error('JSON không hợp lệ')); } });
     req.on('error', reject);
   });
@@ -529,7 +533,7 @@ async function api(req, res, pathname, query) {
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();
-    ['androidStudioDir', 'androidSdkDir', 'androidLabDir'].forEach(k => { next[k] = String(next[k] || '').trim(); });
+    ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel'].forEach(k => { next[k] = String(next[k] || '').trim(); });
     const rawSheet = String(next.thesisSheetId || '').trim();
     const sheetUrlM = rawSheet.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
     next.thesisSheetId = sheetUrlM ? sheetUrlM[1] : rawSheet;
@@ -854,6 +858,19 @@ async function api(req, res, pathname, query) {
     if (!ex) return send(res, 404, { ok: false, error: 'Không tìm thấy bài tập ' + String(b.exerciseId || '') });
     try { return send(res, 200, await KotlinRunner.runExercise({ code: String(b.code || ''), tests: ex.tests }, { kotlinHome: settings.kotlinHome })); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  // ---------- Speaking: Whisper nghe lại bản ghi (chạy trên máy) ----------
+  if (pathname === '/api/speech/status' && m === 'GET') {
+    const w = Whisper.findWhisper(settings);
+    return send(res, 200, { ok: w.ok, error: w.error, model: w.modelName });
+  }
+  if (pathname === '/api/speech/transcribe' && m === 'POST') {
+    // Thân: { wav: base64 của WAV 16 kHz mono 16-bit }. Trả { ok, text, words, metrics, seconds, ms }.
+    let b;
+    try { b = await readBody(req, 12e6); } catch (e) { return send(res, 413, { ok: false, error: e.message }); }
+    const buf = Buffer.from(String(b.wav || ''), 'base64');
+    try { return send(res, 200, await Whisper.transcribe(buf, settings, {})); }
+    catch (e) { return send(res, 500, { ok: false, error: e.message }); }
   }
   // ---------- Xưởng Kotlin Phần 2: phòng lab Android, điện thoại qua USB ----------
   if (pathname === '/api/android/status' && m === 'GET') return send(res, 200, AndroidLab.status(settings));

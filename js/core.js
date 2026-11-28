@@ -201,23 +201,120 @@
 
   // Speaking Q1–2: so đoạn văn gốc với bản máy nghe được (LCS theo từ, không phân biệt hoa thường, dấu câu).
   // Mỗi từ gốc có ok=true nếu máy nghe thấy đúng từ đó. "9:30" được tách thành "9" và "30" khi so.
-  function readingDiff(reference, heard) {
-    const ref = String(reference || '').split(/\s+/).filter(Boolean);
-    const subs = []; // từng mảnh của từ gốc, kèm chỉ số từ gốc
-    ref.forEach((w, i) => normalizeText(w).replace(/'/g, '').split(' ').filter(Boolean).forEach(t => subs.push({ t, i })));
-    const b = normalizeText(heard).replace(/'/g, '').split(' ').filter(Boolean);
-    const n = subs.length, m = b.length;
-    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-    for (let x = n - 1; x >= 0; x--) for (let y = m - 1; y >= 0; y--) dp[x][y] = subs[x].t === b[y] ? dp[x + 1][y + 1] + 1 : Math.max(dp[x + 1][y], dp[x][y + 1]);
-    const hit = new Array(n).fill(false);
-    for (let x = 0, y = 0; x < n && y < m;) {
-      if (subs[x].t === b[y]) { hit[x] = true; x++; y++; } else if (dp[x + 1][y] >= dp[x][y + 1]) x++; else y++;
+  // ---- Chuẩn hóa cách đọc để so đoạn văn gốc với bản máy nghe (Speaking Q1–2) ----
+  // Đưa về "dạng đọc": số → chữ (15 → fifteen, 9:30 → nine thirty), % → percent, a.m. → am, viết tắt → từ đầy đủ,
+  // từ đồng âm về một dạng (two/too → to). Nhờ vậy không báo "đọc sai" oan chỉ vì máy ghi khác cách viết.
+  const SO_DEM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const SO_CHUC = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  function numberWords(n) {
+    if (n < 20) return SO_DEM[n];
+    if (n < 100) return SO_CHUC[Math.floor(n / 10)] + (n % 10 ? ' ' + SO_DEM[n % 10] : '');
+    if (n < 1000) return SO_DEM[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + numberWords(n % 100) : '');
+    if (n < 1000000) return numberWords(Math.floor(n / 1000)) + ' thousand' + (n % 1000 ? ' ' + numberWords(n % 1000) : '');
+    return String(n);
+  }
+  const THU_DAC_BIET = { one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' };
+  function ordinalWords(n) {
+    const parts = numberWords(n).split(' ');
+    const cuoi = parts[parts.length - 1];
+    parts[parts.length - 1] = THU_DAC_BIET[cuoi] || (/y$/.test(cuoi) ? cuoi.replace(/y$/, 'ieth') : cuoi + 'th');
+    return parts.join(' ');
+  }
+  const VIET_TAT = { dr: 'doctor', mr: 'mister', mrs: 'missus', st: 'street', ave: 'avenue', rd: 'road', blvd: 'boulevard', dept: 'department', apt: 'apartment', jan: 'january', feb: 'february', aug: 'august', sept: 'september', oct: 'october', nov: 'november', dec: 'december', mon: 'monday', tues: 'tuesday', wed: 'wednesday', thurs: 'thursday', fri: 'friday', sat: 'saturday', sun: 'sunday', ok: 'okay', vs: 'versus', etc: 'etcetera' };
+  const DONG_AM = {};
+  [['to', 'too', 'two'], ['for', 'four'], ['there', 'their', 'theyre'], ['here', 'hear'], ['right', 'write'], ['no', 'know'], ['one', 'won'], ['by', 'buy', 'bye'], ['where', 'wear'], ['whether', 'weather'], ['eight', 'ate'], ['meet', 'meat'], ['week', 'weak'], ['new', 'knew'], ['see', 'sea'], ['hour', 'our'], ['its', 'it\'s'], ['your', 'youre']]
+    .forEach(g => g.forEach(w => { DONG_AM[w.replace(/'/g, '')] = g[0]; }));
+  function spokenTokens(text) {
+    let s = String(text || '').normalize('NFKC').replace(/[’‘`]/g, "'");
+    s = s.replace(/\b([ap])\.?\s?m\b\.?/gi, (m0, a) => ' ' + a.toLowerCase() + 'm ');                       // 9 a.m. / 9am / 9 A.M.
+    s = s.replace(/(\d+(?:\.\d+)?)\s*%/g, '$1 percent');
+    s = s.replace(/\$\s?(\d[\d,]*)(?:\.(\d\d))?/g, (m0, d, c) => d + ' dollars' + (c && c !== '00' ? ' ' + c + ' cents' : ''));
+    s = s.replace(/\b(\d{1,2}):(\d{2})\b/g, (m0, h, mm) => h + ' ' + (mm === '00' ? '' : (mm[0] === '0' ? 'oh ' + mm[1] : mm)));
+    s = s.replace(/\b(\d+)(st|nd|rd|th)\b/gi, (m0, d) => ' ' + ordinalWords(Number(d)) + ' ');
+    s = s.replace(/(\d),(\d{3})/g, '$1$2');
+    s = s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '');
+    const out = [];
+    s.split(/\s+/).filter(Boolean).forEach(t => {
+      if (/^\d+$/.test(t)) { numberWords(Number(t)).split(' ').forEach(x => out.push(x)); return; }
+      const full = VIET_TAT[t] || t;
+      out.push(DONG_AM[full] || full);
+    });
+    return out;
+  }
+  function editDistance(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return 2;
+    const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      let diag = prev[0]; prev[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const tmp = prev[j];
+        prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diag = tmp;
+      }
     }
-    const okWord = ref.map(() => true);
-    subs.forEach((s, x) => { if (!hit[x]) okWord[s.i] = false; });
-    const scored = ref.filter((w, i) => subs.some(s => s.i === i));
-    const good = ref.filter((w, i) => okWord[i] && subs.some(s => s.i === i)).length;
-    return { words: ref.map((w, i) => ({ w, ok: okWord[i] })), matched: good, total: scored.length, pct: scored.length ? Math.round((100 * good) / scored.length) : 0 };
+    return prev[b.length];
+  }
+  // reference: đoạn văn gốc; heard: chuỗi máy nghe; opts.heardWords: [{ w, p }] từ Whisper (p = độ tin cậy 0–1) để đánh dấu "nghe chưa rõ".
+  // Mỗi từ gốc có state: 'ok' (khớp), 'near' (gần đúng, sai 1 chữ cái ở từ dài: có thể đọc thiếu đuôi -s/-ed), 'miss' (không nghe ra).
+  function readingDiff(reference, heard, opts) {
+    const o = opts || {};
+    const lowP = o.lowP === undefined ? 0.5 : o.lowP;
+    const ref = String(reference || '').split(/\s+/).filter(Boolean);
+    const subs = [];
+    ref.forEach((w, i) => spokenTokens(w).forEach(t => subs.push({ t, i })));
+    let b;
+    if (Array.isArray(o.heardWords) && o.heardWords.length) {
+      b = [];
+      o.heardWords.forEach(hw => spokenTokens(hw.w).forEach(t => b.push({ t, p: typeof hw.p === 'number' ? hw.p : 1, raw: hw.w })));
+    } else b = spokenTokens(heard).map(t => ({ t, p: 1, raw: t }));
+    const n = subs.length, m = b.length;
+    const diem = (x, y) => subs[x].t === b[y].t ? 2 : (subs[x].t.length >= 4 && b[y].t.length >= 4 && editDistance(subs[x].t, b[y].t) === 1 ? 1 : -1);
+    const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+    for (let x = n - 1; x >= 0; x--) for (let y = m - 1; y >= 0; y--) {
+      const d = diem(x, y);
+      dp[x][y] = Math.max(dp[x + 1][y], dp[x][y + 1], d > 0 ? dp[x + 1][y + 1] + d : -1);
+    }
+    const khop = new Array(n).fill(null);
+    for (let x = 0, y = 0; x < n && y < m;) {
+      const d = diem(x, y);
+      if (d > 0 && dp[x][y] === dp[x + 1][y + 1] + d) { khop[x] = { kieu: d === 2 ? 'ok' : 'near', p: b[y].p, raw: b[y].raw }; x++; y++; }
+      else if (dp[x + 1][y] >= dp[x][y + 1]) x++; else y++;
+    }
+    const words = ref.map((w, i) => {
+      const cua = subs.map((s, x) => (s.i === i ? x : -1)).filter(x => x >= 0);
+      if (!cua.length) return { w, ok: true, state: 'ok', scored: false };
+      const ks = cua.map(x => khop[x]);
+      const state = ks.some(k => !k) ? 'miss' : ks.some(k => k.kieu === 'near') ? 'near' : 'ok';
+      // Số, $, % và viết tắt kiểu a.m.: Whisper chỉ lưỡng lự cách viết, không phải phát âm, nên không đánh dấu
+      const unclear = state !== 'miss' && ks.some(k => k && k.p < lowP && !/\d|[$%]|^[a-z]\.[a-z]\.?[,.!?;:]*$/i.test(k.raw));
+      const heardAs = state === 'near' ? ks.filter(k => k && k.kieu === 'near').map(k => k.raw).join(' ') : '';
+      return { w, ok: state === 'ok', state, unclear, heard: heardAs, scored: true };
+    });
+    const scored = words.filter(x => x.scored);
+    const good = scored.filter(x => x.state === 'ok').length;
+    const near = scored.filter(x => x.state === 'near').length;
+    return {
+      words: words.map(({ scored: _s, ...rest }) => rest),
+      matched: good, near, total: scored.length,
+      pct: scored.length ? Math.round((100 * (good + near * 0.5)) / scored.length) : 0,
+    };
+  }
+
+  // ---- WAV 16-bit PCM mono (gửi bản ghi cho Whisper) ----
+  function encodeWav16(samples, sampleRate) {
+    const n = samples.length;
+    const buf = new ArrayBuffer(44 + n * 2);
+    const v = new DataView(buf);
+    const ghi = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+    ghi(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ghi(8, 'WAVE');
+    ghi(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    ghi(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i] || 0));
+      v.setInt16(44 + i * 2, s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff), true);
+    }
+    return new Uint8Array(buf);
   }
 
   // ---------------- Thẻ kiến thức ----------------
@@ -3955,6 +4052,10 @@
           desc_en: (p && p.desc_en) || (defParts[pi] && defParts[pi].desc_en) || '',
           transcript: String((p && p.transcript) || ''),
           done: !!(p && p.done),
+          // Whisper nghe lại bản ghi: số liệu nói và từng từ (độ tin cậy) để chấm, đối chiếu Q1–2
+          ...(p && p.speech && typeof p.speech === 'object' ? { speech: p.speech } : {}),
+          ...(p && Array.isArray(p.words) ? { words: p.words.slice(0, 600) } : {}),
+          ...(p && p.asr === 'whisper' ? { asr: 'whisper' } : {}),
         }));
         sec.rec = Array.isArray(s.rec) ? s.rec.map(Boolean) : [];
         sec.infoDone = !!s.infoDone;
@@ -4033,6 +4134,21 @@
     const norm = mockNormalizeActive(m);
     const finishedExam = norm.sectionIdx >= norm.sections.length;
     return { active: norm, finishedSection, finishedExam };
+  }
+
+  // Whisper nghe lại xong một phần nói (chạy nền, có thể về sau khi đã sang câu khác): thay bản chữ của trình duyệt bằng bản của Whisper.
+  // Bản chữ rỗng thì giữ bản cũ. Trả về bản active mới (không đổi trạng thái làm bài).
+  function mockApplyWhisper(active, secIdx, partIdx, res) {
+    const m = mockNormalizeActive(active);
+    const sec = m && m.sections[secIdx];
+    if (!sec || sec.skill !== 'speaking' || !sec.parts[partIdx] || !res) return m;
+    const p = sec.parts[partIdx];
+    const text = String(res.text || '').trim();
+    if (text) p.transcript = text;
+    if (res.speech) p.speech = res.speech;
+    if (Array.isArray(res.words)) p.words = res.words.slice(0, 600);
+    p.asr = 'whisper';
+    return mockNormalizeActive(m);
   }
 
   function mockStartWritingSection(active, secIdx, now) {
@@ -4987,7 +5103,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
@@ -4999,7 +5115,7 @@
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
-    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,

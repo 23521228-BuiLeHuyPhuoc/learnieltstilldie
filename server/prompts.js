@@ -540,17 +540,28 @@ Return a JSON object:
     tier: 'strong',
     prompt: ({ kind, intro, parts, recurring, passage, info }) => {
       const k = SPEAK_KIND[kind] || SPEAK_KIND.s_q11;
+      const coWhisper = (parts || []).some(p => p && p.asr === 'whisper');
+      // Số liệu nói do Whisper (chạy trên máy) đo từ bản ghi thật: tốc độ, khoảng lặng, từ đệm, từ nghe chưa rõ.
+      const soLieu = p => {
+        const s = p && p.speech;
+        if (!s || typeof s !== 'object') return '';
+        const lang = (s.khoangLang || []).slice(0, 8).map(x => (x.sau ? 'after "' + String(x.sau).slice(0, 30) + '" ' : '') + x.giay + 's');
+        const ro = (s.tuChuaRo || []).slice(0, 12).map(x => String(x.w).slice(0, 30));
+        return ` Speech measurements from the recording: speaking time ${Number(s.giayNoi) || 0}s, ${Number(s.soTu) || 0} words, ${Number(s.tuMoiPhut) || 0} words/minute, long pauses (>=1s): ${lang.length ? lang.join('; ') : 'none'}, fillers: ${(s.tuDem || []).length ? (s.tuDem || []).slice(0, 15).join(', ') : 'none'}, words recognized with LOW confidence (possibly unclear pronunciation): ${ro.length ? ro.join(', ') : 'none'}.`;
+      };
       return `${HEAD}
 You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.
-You only get an automatic speech-to-text transcript. It may contain recognition errors; a word that looks misrecognized can hint at unclear pronunciation, so mention such cases carefully as possible pronunciation issues.
+${coWhisper
+    ? 'The transcript was produced by Whisper from the actual recording (it keeps fillers like "um", "uh" and is fairly accurate for non-native accents). Each part may include speech measurements; use them for concrete feedback on fluency, pace and pauses, and treat low-confidence words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
+    : 'You only get an automatic speech-to-text transcript. It may contain recognition errors; a word that looks misrecognized can hint at unclear pronunciation, so mention such cases carefully as possible pronunciation issues.'}
 Task type: ${k.desc}
 ${kind === 's_q12' && passage ? 'Original text the learner had to read aloud: """' + passage + '"""' : ''}
 ${kind === 's_q810' && info ? 'Information shown to the learner (document "' + info.title + '"):\n"""' + (info.lines || []).join('\n') + '"""' + (info.caller ? '\nThe caller said first: "' + info.caller + '"' : '') : ''}
 ${intro ? 'Intro: """' + intro + '"""' : ''}
 ${parts.map((p, i) => {
-  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`;
-  if (kind === 's_q34') return `Part ${i + 1} (Question ${i + 3}). Task: describe the picture in detail. Picture description (desc_en — the ONLY reference truth of what is in the picture): """${p.desc_en || ''}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`;
-  return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`;
+  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
+  if (kind === 's_q34') return `Part ${i + 1} (Question ${i + 3}). Task: describe the picture in detail. Picture description (desc_en — the ONLY reference truth of what is in the picture): """${p.desc_en || ''}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
+  return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
 }).join('\n')}
 ${recurring && recurring.length ? 'Mistake types from earlier attempts: ' + JSON.stringify(recurring) : ''}
 ${k.rate}
@@ -561,10 +572,12 @@ Return a JSON object:
  "pronunciation_hints_vi": [Vietnamese notes about words that may have been mispronounced],${kind === 's_q12' ? `
  "reading_check": [{"word": word or short phrase from the original text, "heard": what the transcript shows instead ("" if it was skipped), "note_vi": short Vietnamese pronunciation tip}] (max 10, most important first),
  "intonation_vi": [2-3 Vietnamese tips about pausing, stress and intonation for THIS text, e.g. where to pause, rising/falling tone in the list and the question],` : ''}
- "tips_vi": [2-3 concrete Vietnamese tips],
+ "tips_vi": [2-3 concrete Vietnamese tips],${coWhisper ? `
+ "fluency_vi": [2-4 Vietnamese notes on pace (words/minute; natural TOEIC answers are roughly 110-150), long pauses and fillers, based ONLY on the measurements given],` : ''}
  "recurring": [short English labels of mistake types]}`;
     },
     validate: (out, input) => {
+      out.fluency_vi = arr(out.fluency_vi).filter(isStr).slice(0, 5);
       out.parts = arr(out.parts);
       need(out.parts.length === input.parts.length && out.parts.every(p => p && typeof p.score === 'number'), 'Số phần chấm không khớp');
       const max = (SPEAK_KIND[input.kind] || SPEAK_KIND.s_q11).max;

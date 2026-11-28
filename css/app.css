@@ -6262,3 +6262,19 @@ body.pip-body {
     white-space: normal;
   }
 }
+
+/* Speaking + Whisper: trạng thái nghe lại bản ghi, đối chiếu Q1–2 ba mức */
+.spinner.sm { width: 14px; height: 14px; border-width: 2px; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+.wsp-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); margin: 6px 0 4px; }
+.wsp-line .i { width: 15px; height: 15px; flex-shrink: 0; }
+.wsp-line.ok { color: var(--ok, #2e7d4f); }
+.wsp-line.bad { color: var(--bad); }
+.read-passage mark.near, .small mark.near {
+  background: var(--warn-soft);
+  color: inherit;
+  border-bottom: 2px solid var(--warn, #b7791f);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.small mark.miss { background: var(--bad-soft); color: var(--bad); border-radius: 3px; padding: 0 2px; }
+.read-passage .unclear, .small .unclear { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; }

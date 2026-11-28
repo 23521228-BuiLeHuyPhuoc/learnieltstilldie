@@ -535,16 +535,44 @@ t('boss từ khó: trừ máu, hồi máu, thắng và thua', () => {
   c = C.bossHit(c, false); c = C.bossHit(c, false); assert.ok(c.lost && !c.won);
 });
 
-t('Speaking Q1–2: đối chiếu đoạn đọc với bản máy nghe', () => {
-  const r = C.readingDiff('Welcome to the Riverside Museum. Doors open at 9:30 A.M., and tickets cost $12.', 'welcome to riverside museum doors open at 9 30 am and ticket cost 12');
-  const miss = r.words.filter(w => !w.ok).map(w => w.w);
-  assert.deepStrictEqual(miss, ['the', 'A.M.,', 'tickets']); // "A.M." -> "a","m" không khớp "am"; tickets -> ticket
-  assert.strictEqual(r.total, 14);
-  assert.strictEqual(r.matched, 11);
-  assert.strictEqual(r.pct, 79);
+t('Speaking Q1–2: đối chiếu đoạn đọc với bản máy nghe (đúng / gần đúng / bỏ sót)', () => {
+  const r = C.readingDiff('Welcome to the Riverside Museum. Doors open at 9:30 A.M., and tickets cost $12.', 'welcome to riverside museum doors open at 9 30 am and ticket cost twelve dollars');
+  const theo = st => r.words.filter(w => w.state === st).map(w => w.w);
+  assert.deepStrictEqual(theo('miss'), ['the']);             // bỏ sót thật
+  assert.deepStrictEqual(theo('near'), ['tickets']);         // ticket: thiếu đuôi -s, báo vàng chứ không đỏ
+  assert.strictEqual(r.words.find(w => w.w === 'tickets').heard, 'ticket');
+  assert.strictEqual(r.words.find(w => w.w === 'A.M.,').ok, true);   // "am" = "A.M." không còn bị báo oan
+  assert.deepStrictEqual([r.total, r.matched, r.near, r.pct], [14, 12, 1, 89]);
   const none = C.readingDiff('Hello there.', '');
   assert.deepStrictEqual([none.matched, none.total, none.pct], [0, 2, 0]);
   assert.strictEqual(C.readingDiff("Don’t miss it - it's great!", "don't miss it its great").pct, 100); // "-" không tính
+});
+
+t('Speaking Q1–2: số, giờ, phần trăm, tiền, viết tắt, đồng âm đều quy về cách đọc', () => {
+  const goc = 'Dr. Lee arrives at 7 p.m. on the 21st. Members get 20% off and pay $15, too.';
+  // Máy (Whisper hay trình duyệt) có thể ghi bằng chữ hoặc bằng số: đều phải khớp hết
+  assert.strictEqual(C.readingDiff(goc, 'Doctor Lee arrives at seven pm on the twenty first. Members get twenty percent off and pay fifteen dollars two.').pct, 100);
+  assert.strictEqual(C.readingDiff(goc, 'Dr. Lee arrives at 7 p.m. on the 21st. Members get 20% off and pay $15, too.').pct, 100);
+  assert.deepStrictEqual(C.spokenTokens('9:05 a.m.'), ['nine', 'oh', 'five', 'am']);
+  assert.deepStrictEqual(C.spokenTokens('1,250'), ['one', 'thousand', 'two', 'hundred', 'fifty']);
+  assert.strictEqual(C.numberWords(115), 'one hundred fifteen');
+});
+
+t('Speaking Q1–2: từ Whisper nghe chưa chắc thì đánh dấu, đọc sai số thì vẫn báo sai', () => {
+  const r = C.readingDiff('We are open on Saturday.', '', { heardWords: [{ w: 'We', p: 0.98 }, { w: 'are', p: 0.95 }, { w: 'open', p: 0.31 }, { w: 'on', p: 0.9 }, { w: 'Sunday.', p: 0.9 }] });
+  assert.strictEqual(r.words.find(w => w.w === 'open').unclear, true);
+  assert.strictEqual(r.words.find(w => w.w === 'Saturday.').state, 'miss');
+  const so = C.readingDiff('borrow up to 15 books', 'borrow up to 50 books');
+  assert.strictEqual(so.words.find(w => w.w === '15').state, 'miss');
+});
+
+t('WAV 16-bit mono: header đúng, mẫu được kẹp trong [-1, 1]', () => {
+  const wav = C.encodeWav16(new Float32Array([0, 1, -1, 2]), 16000);
+  const v = new DataView(wav.buffer);
+  const chu = (o, n) => String.fromCharCode(...wav.slice(o, o + n));
+  assert.deepStrictEqual([chu(0, 4), chu(8, 4), chu(12, 4), chu(36, 4)], ['RIFF', 'WAVE', 'fmt ', 'data']);
+  assert.deepStrictEqual([v.getUint16(20, true), v.getUint16(22, true), v.getUint32(24, true), v.getUint16(34, true), v.getUint32(40, true)], [1, 1, 16000, 16, 8]);
+  assert.deepStrictEqual([v.getInt16(44, true), v.getInt16(46, true), v.getInt16(48, true), v.getInt16(50, true)], [0, 32767, -32768, 32767]);
 });
 
 t('ngữ pháp: hộp Leitner ban đầu, cập nhật hộp và danh sách cần ôn ưu tiên mục 8', () => {

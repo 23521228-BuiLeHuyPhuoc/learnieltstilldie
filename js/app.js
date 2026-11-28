@@ -402,6 +402,51 @@
     } catch (e) { toast('Không mở được micro: ' + e.message, 'bad'); return null; }
   }
 
+  // ---- Whisper: nghe lại bản ghi trên máy (server/whisper.js), chính xác hơn nhận dạng của trình duyệt ----
+  // Trình duyệt vẫn hiện chữ trực tiếp khi đang nói; nói xong, bản ghi được đổi sang WAV 16 kHz và gửi cho Whisper.
+  let whisperInfo = null;
+  async function whisperOk() {
+    if (whisperInfo === null) { try { whisperInfo = await api('/speech/status'); } catch (e) { whisperInfo = { ok: false }; } }
+    return Boolean(whisperInfo && whisperInfo.ok);
+  }
+  async function blobToWav16(blob) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    try {
+      const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000);
+      const src = off.createBufferSource();
+      src.buffer = buf;
+      src.connect(off.destination);
+      src.start();
+      const out = await off.startRendering();
+      return C.encodeWav16(out.getChannelData(0), 16000);
+    } finally { try { ctx.close(); } catch (e) { /* bỏ qua */ } }
+  }
+  function u8ToBase64(u8) {
+    let s = '';
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  // Trả null nếu máy chưa có Whisper; ném lỗi nếu Whisper chạy hỏng.
+  async function whisperTranscribe(blob) {
+    if (!blob || !(await whisperOk())) return null;
+    const wav = await blobToWav16(blob);
+    const r = await api('/speech/transcribe', 'POST', { wav: u8ToBase64(wav) });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'Whisper không trả kết quả');
+    return { text: String(r.text || '').trim(), speech: r.metrics || null, words: (r.words || []).map(w => ({ w: w.w, p: w.p })), ms: r.ms };
+  }
+  // Tóm tắt số liệu nói để hiện cho người học
+  function speechSummary(s) {
+    if (!s) return '';
+    const bits = [];
+    if (s.tuMoiPhut) bits.push(s.tuMoiPhut + ' từ/phút');
+    bits.push(s.soTu + ' từ trong ' + s.giayNoi + ' giây');
+    bits.push((s.khoangLang || []).length ? (s.khoangLang || []).length + ' chỗ ngập ngừng trên 1 giây' : 'không ngập ngừng lâu');
+    if ((s.tuDem || []).length) bits.push((s.tuDem || []).length + ' từ đệm (' + Array.from(new Set(s.tuDem)).join(', ') + ')');
+    return bits.join(' · ');
+  }
+
   // ---------------- Khung: topbar, sidebar, theme ----------------
   let pipWin = null, pipOpening = false, pipPhase = null, pipConfirmStop = false, pipRenderedKey = '', pipDelegateBound = false;
   const isPipOpen = () => !!(pipWin && !pipWin.closed);
@@ -5831,6 +5876,7 @@
       intro: att.kind === 's_q57' ? ((att.item && att.item.intro) || '') : '',
       parts: (att.parts || []).map((p, idx) => {
         const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
+        if (p.asr === 'whisper') { out.asr = 'whisper'; if (p.speech) out.speech = p.speech; }
         if (att.kind === 's_q34') {
           out.desc_en = p.desc_en || (att.item && att.item.images && att.item.images[idx] && att.item.images[idx].desc_en) || '';
         }
@@ -6526,6 +6572,34 @@
     });
     const audio = [], blobs = [];
     let recorder = null, rec = null, phase = 'ready', stepI = 0, phaseEnd = 0, live = '', skipNow = false, dead = false, sayN = 0;
+    // Whisper nghe lại từng phần sau khi nói xong (chạy nền). whisper: 'cho' | 'xong' | 'loi' | '' (máy chưa có Whisper)
+    const whisperJobs = [];
+    function startWhisper(i, blob) {
+      parts[i].whisper = 'cho';
+      whisperJobs[i] = whisperTranscribe(blob).then(res => {
+        if (!res) { parts[i].whisper = ''; return; }
+        parts[i].whisperText = res.text;
+        if (res.text && !parts[i].userEdited) parts[i].transcript = res.text;
+        parts[i].speech = res.speech;
+        parts[i].words = kind === 's_q12' ? res.words : undefined;
+        parts[i].asr = 'whisper';
+        parts[i].whisper = 'xong';
+      }).catch(e => { parts[i].whisper = 'loi'; parts[i].whisperErr = e.message; })
+        .then(() => { if (!dead && phase === 'review') updateReviewPart(i); });
+    }
+    const whisperLine = i => {
+      const p = parts[i];
+      if (p.whisper === 'cho') return `<div class="wsp-line" data-wst="${i}"><span class="spinner sm"></span>Whisper đang nghe lại bản ghi… bản chữ bên dưới là của trình duyệt và sẽ được thay khi xong.</div>`;
+      if (p.whisper === 'xong') return `<div class="wsp-line ok" data-wst="${i}">${I('circle-check-big')}Bản chữ do Whisper nghe lại từ bản ghi${p.speech ? ' · ' + esc(speechSummary(p.speech)) : ''}</div>`;
+      if (p.whisper === 'loi') return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Whisper lỗi (${esc(p.whisperErr || '')}), đang dùng bản chữ của trình duyệt.</div>`;
+      return `<div data-wst="${i}"></div>`;
+    };
+    function updateReviewPart(i) {
+      const line = view.querySelector('[data-wst="' + i + '"]');
+      if (line) line.outerHTML = whisperLine(i);
+      const ta = view.querySelector('[data-tr="' + i + '"]');
+      if (ta && !parts[i].userEdited) ta.value = parts[i].transcript;
+    }
     onCleanup(() => { dead = true; if (rec) rec.stop(); if (recorder) recorder.close(); });
     onContentUpdated((knd, oid, updated) => {
       if (knd !== 'image' || kind !== 's_q34' || !updated) return;
@@ -6564,7 +6638,7 @@
         const note = kind === 's_q12'
           ? 'Đừng sửa bản chữ cho giống đoạn văn: chỗ máy nghe sai thường là chỗ bạn đọc chưa rõ, AI cần thấy đúng như vậy. Chỉ gõ khi máy không nhận được gì.'
           : 'Máy có thể nghe nhầm vài chữ. Sửa những chỗ máy nghe nhầm (đừng thêm ý mới), rồi bấm Chấm bài.';
-        body = `<div class="card card-pad"><h3 style="margin-top:0">Xem lại trước khi chấm</h3><p class="small muted">${note}</p>${steps.map((st, i) => `<div class="review-part"><div class="small">${kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : qLabel(i) + esc(st.question)}</div>${st.image ? renderToeicImage(st.image, { compact: true }) : ''}${audio[i] ? `<audio controls src="${audio[i]}"></audio>` : ''}<textarea class="input" data-tr="${i}" rows="3" placeholder="(không nhận được giọng nói, hãy gõ lại ${kind === 's_q12' ? 'những gì bạn đã đọc' : 'ý bạn đã nói'})">${esc(parts[i].transcript)}</textarea></div>`).join('')}<div class="row"><button class="btn primary" data-act="grade">${I('sparkles')}Chấm bài</button><button class="btn ghost" data-act="redo">${I('rotate-ccw')}Làm lại đề này</button></div></div>`;
+        body = `<div class="card card-pad"><h3 style="margin-top:0">Xem lại trước khi chấm</h3><p class="small muted">${note}</p>${steps.map((st, i) => `<div class="review-part"><div class="small">${kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : qLabel(i) + esc(st.question)}</div>${st.image ? renderToeicImage(st.image, { compact: true }) : ''}${audio[i] ? `<audio controls src="${audio[i]}"></audio>` : ''}${whisperLine(i)}<textarea class="input" data-tr="${i}" rows="3" placeholder="(không nhận được giọng nói, hãy gõ lại ${kind === 's_q12' ? 'những gì bạn đã đọc' : 'ý bạn đã nói'})">${esc(parts[i].transcript)}</textarea></div>`).join('')}<div class="row"><button class="btn primary" data-act="grade">${I('sparkles')}Chấm bài</button><button class="btn ghost" data-act="redo">${I('rotate-ccw')}Làm lại đề này</button></div></div>`;
       }
       view.innerHTML = page(taskHead(info, item) + body);
     }
@@ -6618,16 +6692,35 @@
       rec = null;
       const r = recorder ? await recorder.stop() : null;
       audio[stepI] = r && r.url; blobs[stepI] = r && r.blob;
+      if (r && r.blob) startWhisper(stepI, r.blob);
       if (dead) return;
       stepI++;
       if (stepI < steps.length) return runStep();
       if (recorder) { recorder.close(); recorder = null; }
       phase = 'review'; render();
     }
-    function grade() {
-      $$('[data-tr]').forEach(t => { parts[Number(t.dataset.tr)].transcript = t.value.trim(); });
-      if (!parts.some(p => p.transcript)) return toast('Chưa có câu trả lời nào để chấm', 'bad');
-      const att = { id: uid(), t: Date.now(), kind, topic: item.topic, item, parts: parts.map(p => Object.assign({}, p)), seconds: steps.reduce((a, s) => a + s.seconds, 0), result: null, rec: [] };
+    async function grade() {
+      // Còn phần Whisper chưa nghe xong: chờ tối đa 90 giây rồi mới chấm
+      if (parts.some(p => p.whisper === 'cho')) {
+        const btn = view.querySelector('[data-act="grade"]');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>Đang chờ Whisper nghe lại…'; }
+        await Promise.race([Promise.all(whisperJobs.filter(Boolean)), new Promise(r => later(90000, r))]);
+        if (dead) return;
+      }
+      $('[data-tr]').forEach(t => { parts[Number(t.dataset.tr)].transcript = t.value.trim(); });
+      if (!parts.some(p => p.transcript)) { render(); return toast('Chưa có câu trả lời nào để chấm', 'bad'); }
+      const giu = p => {
+        const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
+        if (p.desc_en) out.desc_en = p.desc_en;
+        if (p.asr === 'whisper') {
+          out.asr = 'whisper';
+          if (p.speech) out.speech = p.speech;
+          // Từng từ (độ tin cậy) chỉ giữ khi bản chữ chưa bị sửa tay, để tô màu đối chiếu Q1–2 cho đúng
+          if (p.words && p.transcript === p.whisperText) out.words = p.words;
+        }
+        return out;
+      };
+      const att = { id: uid(), t: Date.now(), kind, topic: item.topic, item, parts: parts.map(giu), seconds: steps.reduce((a, s) => a + s.seconds, 0), result: null, rec: [] };
       S.attempts.push(att);
       gain(C.XP.speaking, 'làm bài ' + info.short);
       progress('speaking', 1);
@@ -6649,7 +6742,7 @@
       if (act === 'begin') return begin();
       if (act === 'done-now') { skipNow = true; return; }
       if (act === 'grade') return grade();
-      if (act === 'redo') { parts.forEach(p => { p.transcript = ''; }); audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
+      if (act === 'redo') { parts.forEach(p => { p.transcript = ''; delete p.whisper; delete p.whisperText; delete p.speech; delete p.words; delete p.asr; delete p.userEdited; }); whisperJobs.length = 0; audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
     };
     render();
   }
@@ -6744,10 +6837,22 @@
         return `<div class="part-res"><div class="row"><b>${partLabel(a.kind, i)}</b><span class="score-chip">${p.score}<small>/${p.score_max || PART_MAX[a.kind] || 3}</small></span></div>${pic}<p>${esc(p.comment_vi)}</p>${p.better_answer ? `<details><summary>${isRead ? 'Đoạn văn có đánh dấu chỗ ngắt hơi ( / )' : isPic ? 'Bài mẫu 30 giây' : 'Câu trả lời mẫu'}</summary><div class="model">${nl2br(p.better_answer)}</div><button class="btn sm ghost" data-say="${esc(String(p.better_answer).replace(/\s*\/\s*/g, ' '))}">${I('volume-2')}Nghe mẫu</button></details>` : ''}</div>`;
       }).join(''));
       if (isRead && a.parts[0]) {
-        const d = C.readingDiff(a.item.text, a.parts[0].transcript);
-        html += section('Đối chiếu với đoạn văn', `<p class="small muted">Máy nghe khớp <b>${d.matched}/${d.total}</b> từ (${d.pct}%). Từ tô đỏ là từ máy không nghe ra: có thể bạn đọc sai, đọc lướt hoặc bỏ sót, cũng có thể máy nghe nhầm (hay gặp với số và tên riêng).</p><div class="read-passage diff">${d.words.map(w => (w.ok ? esc(w.w) : `<mark class="miss">${esc(w.w)}</mark>`)).join(' ')}</div>` +
+        const p0 = a.parts[0];
+        const d = C.readingDiff(a.item.text, p0.transcript, { heardWords: p0.asr === 'whisper' && Array.isArray(p0.words) ? p0.words : null });
+        const tuHtml = w => w.state === 'miss' ? `<mark class="miss">${esc(w.w)}</mark>`
+          : w.state === 'near' ? `<mark class="near" title="Máy nghe thành: ${esc(w.heard)}">${esc(w.w)}</mark>`
+            : w.unclear ? `<span class="unclear" title="Whisper nghe chưa chắc chỗ này">${esc(w.w)}</span>` : esc(w.w);
+        const nguon = p0.asr === 'whisper' ? 'Whisper (nghe lại bản ghi)' : 'trình duyệt';
+        html += section('Đối chiếu với đoạn văn', `<p class="small muted">Bản chữ của ${nguon} khớp <b>${d.matched}/${d.total}</b> từ${d.near ? ', gần đúng ' + d.near + ' từ' : ''} (${d.pct}%). <mark class="miss">Đỏ</mark>: không nghe ra (đọc sai, bỏ sót, hoặc máy nghe nhầm). <mark class="near">Vàng</mark>: gần đúng, thường do thiếu hoặc thừa đuôi -s, -ed. ${p0.asr === 'whisper' ? '<span class="unclear">Gạch chấm</span>: Whisper nghe chưa chắc, có thể phát âm chưa rõ. ' : ''}Số, giờ, phần trăm, viết tắt đã được quy về cách đọc nên không bị báo oan.</p><div class="read-passage diff">${d.words.map(tuHtml).join(' ')}</div>` +
           (r.reading_check && r.reading_check.length ? `<div class="res-title" style="margin-top:14px">Từ cần luyện đọc</div>` + r.reading_check.map(x => `<div class="issue"><div><button class="icon-btn" data-say="${esc(x.word)}">${I('volume-2')}</button><b>${esc(x.word)}</b>${x.heard ? ` → máy nghe thành <s>${esc(x.heard)}</s>` : ' <span class="badge soft">bỏ sót</span>'}</div><span>${esc(x.note_vi || '')}</span></div>`).join('') : ''));
         if (r.intonation_vi && r.intonation_vi.length) html += section('Ngữ điệu và chỗ ngắt hơi', '<ul>' + r.intonation_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul><p class="small muted">Máy chỉ có bản chữ nên đây là góp ý chung cho đoạn văn này, không phải nhận xét giọng của bạn.</p>');
+      }
+      // Số liệu nói do Whisper đo từ bản ghi + nhận xét của AI dựa trên số liệu đó
+      const coSoLieu = (a.parts || []).some(p => p && p.speech);
+      if (coSoLieu || (r.fluency_vi && r.fluency_vi.length)) {
+        html += section('Tốc độ và độ trôi chảy', (a.parts || []).map((p, i) => p && p.speech ? `<div class="issue"><div><b>${a.parts.length > 1 ? esc(partLabel(a.kind, i)) : 'Bài nói'}</b>: ${esc(speechSummary(p.speech))}</div>${(p.speech.tuChuaRo || []).length ? `<span>Whisper nghe chưa chắc: ${esc(p.speech.tuChuaRo.map(x => x.w).join(', '))}</span>` : ''}</div>` : '').join('') +
+          (r.fluency_vi && r.fluency_vi.length ? '<ul>' + r.fluency_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : '') +
+          '<p class="small muted">Câu trả lời TOEIC tự nhiên thường khoảng 110–150 từ/phút. Số liệu do Whisper đo từ bản ghi của bạn.</p>');
       }
     }
     if (a.kind !== 'w_q15' && r.issues && r.issues.length) html += section('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join(''));
@@ -6774,7 +6879,7 @@
     } else {
       answerHtml = (a.parts || []).map((p, i) => {
         const pic = a.kind === 's_q34' && a.item && a.item.images && a.item.images[i] ? renderToeicImage(a.item.images[i], { compact: true }) : '';
-        return `<div class="review-part"><div class="small">${a.kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : (a.kind === 's_q34' || a.kind === 's_q57' || a.kind === 's_q810' ? `<b>${partLabel(a.kind, i)}.</b> ` : '') + esc(p.question)}</div>${pic}${a.rec && a.rec[i] ? `<audio controls preload="none" src="/api/recording?attemptId=${encodeURIComponent(a.id)}&i=${i}"></audio>` : ''}<div class="answer-box">${p.transcript ? esc(p.transcript) : '<i class="muted">(không có câu trả lời)</i>'}</div></div>`;
+        return `<div class="review-part"><div class="small">${a.kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : (a.kind === 's_q34' || a.kind === 's_q57' || a.kind === 's_q810' ? `<b>${partLabel(a.kind, i)}.</b> ` : '') + esc(p.question)}${p.asr === 'whisper' ? ' <span class="badge soft">Whisper</span>' : ''}</div>${pic}${a.rec && a.rec[i] ? `<audio controls preload="none" src="/api/recording?attemptId=${encodeURIComponent(a.id)}&i=${i}"></audio>` : ''}<div class="answer-box">${p.transcript ? esc(p.transcript) : '<i class="muted">(không có câu trả lời)</i>'}</div></div>`;
       }).join('');
     }
     view.innerHTML = page(`${taskHead(info, a.item)}
@@ -6919,7 +7024,7 @@
       if (a === 'mock-resume') return runMockExam();
       if (a === 'mock-submit-partial') {
         if (!confirm('Nộp các phần đã hoàn thành để chấm điểm ngay?')) return;
-        return finalizeMockExam({ onlyDone: true });
+        return finalizeMockExamSauWhisper({ onlyDone: true });
       }
       if (a === 'mock-discard') {
         if (!confirm('Hủy bài thi thử đang làm dở? Tiến độ bài này sẽ bị xóa.')) return;
@@ -7069,7 +7174,7 @@
     let act = C.mockNormalizeActive(S.mockActive);
     S.mockActive = act;
     if (!act) return viewMockExam();
-    if (C.mockProgress(act).allDone) return finalizeMockExam({ onlyDone: false });
+    if (C.mockProgress(act).allDone) return finalizeMockExamSauWhisper({ onlyDone: false });
 
     let dead = false;
     let sharedRecorder = null;
@@ -7146,7 +7251,7 @@
       const prog = C.mockProgress(act);
       if (prog.allDone) {
         if (sharedRecorder) { sharedRecorder.close(); sharedRecorder = null; }
-        return finalizeMockExam({ onlyDone: false });
+        return finalizeMockExamSauWhisper({ onlyDone: false });
       }
       const secIdx = prog.sectionIdx;
       const sec = act.sections[secIdx];
@@ -7279,6 +7384,7 @@
 
         if (recOut && recOut.blob) {
           uploadMockRecording(sec.attemptId, pIdx, recOut.blob);
+          startMockWhisper(act0Id(), secIdx, pIdx, sec.attemptId, kind, recOut.blob);
         }
 
         // Nếu trình duyệt không có Web Speech API, cho người dùng gõ nhanh lại nội dung vừa nói trước khi sang câu tiếp.
@@ -7473,6 +7579,38 @@
     runCurrent();
   }
 
+  // Whisper cho bài thi thử: chạy nền sau mỗi phần nói; xong thì thay bản chữ trong bài đang thi
+  // (hoặc trong bài làm đã tạo, nếu đã nộp bài mà chưa chấm).
+  const mockWhisperJobs = new Set();
+  function act0Id() { return S.mockActive && S.mockActive.id; }
+  function startMockWhisper(mockId, secIdx, pIdx, attemptId, kind, blob) {
+    const job = whisperTranscribe(blob).then(res => {
+      if (!res) return;
+      const data = { text: res.text, speech: res.speech, words: kind === 's_q12' ? res.words : undefined };
+      if (S.mockActive && S.mockActive.id === mockId) {
+        S.mockActive = C.mockApplyWhisper(S.mockActive, secIdx, pIdx, data);
+      } else {
+        const att = S.attempts.find(x => x.id === attemptId);
+        if (att && !att.result && att.parts && att.parts[pIdx]) {
+          const p = att.parts[pIdx];
+          if (data.text) p.transcript = data.text;
+          p.asr = 'whisper';
+          if (data.speech) p.speech = data.speech;
+          if (data.words) p.words = data.words;
+        }
+      }
+      save(true);
+    }).catch(() => { /* lỗi Whisper: giữ bản chữ của trình duyệt */ }).then(() => mockWhisperJobs.delete(job));
+    mockWhisperJobs.add(job);
+  }
+  // Nộp bài thi thử: chờ Whisper nghe xong các phần cuối (tối đa 90 giây) rồi mới tạo bài làm để chấm
+  async function finalizeMockExamSauWhisper(opts) {
+    if (mockWhisperJobs.size) {
+      view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Whisper đang nghe lại các phần nói cuối…</p><p class="small muted">Thường mất vài giây đến nửa phút.</p></div>`, 'narrow');
+      await Promise.race([Promise.all(Array.from(mockWhisperJobs)), new Promise(r => setTimeout(r, 90000))]);
+    }
+    return finalizeMockExam(opts);
+  }
   function finalizeMockExam(opts) {
     const o = opts || {};
     const act = C.mockNormalizeActive(S.mockActive);
@@ -7502,6 +7640,7 @@
             parts: (sec.parts || []).map(p => {
               const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
               if (p.desc_en) out.desc_en = p.desc_en;
+              if (p.asr === 'whisper') { out.asr = 'whisper'; if (p.speech) out.speech = p.speech; if (p.words) out.words = p.words; }
               return out;
             }),
             seconds: (sec.parts || []).reduce((a, p) => a + (Number(p.seconds) || 0), 0),

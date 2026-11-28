@@ -646,3 +646,29 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - Riêng bài Compose UI test, Robolectric nạp lớp trong classloader riêng nên biến toàn cục không truyền vào được. Màn hình dựng qua `ManHinhCanTest`, hàm này đọc thuộc tính hệ thống `tramhoc.thay_the` (tên lớp `object` cài `ManHinhThayThe`), và `BaiTest` đặt thuộc tính đó để chọn bản lỗi.
 - Phần 3: hai project ở `data/roadmap.json` (`kotlin-project-1`, `kotlin-project-2`), mỗi mốc có thêm `steps` hướng dẫn kèm bài cần ôn.
 - Cách sửa nội dung và nâng phiên bản thư viện: `docs/sua-noi-dung-loi-thoi.md`.
+
+## Claude: Speaking nghe bằng Whisper chạy trên máy (2026-11-28 tối, người dùng chọn phương án B)
+- **Vì sao:** nhận dạng giọng nói của trình duyệt (Web Speech) nghe giọng Việt kém, hay mất chữ khi tự khởi động lại phiên nghe, và hay "sửa giùm" từ đọc sai. AI chấm lại chỉ có bản chữ.
+- **Đã cài** (người dùng đồng ý, đã kiểm SHA-256):
+  - `E:\Whisper\bin\Release\whisper-cli.exe` (whisper.cpp bản b5454, `whisper-bin-x64.zip` từ GitHub ggml-org)
+  - `E:\Whisper\models\ggml-small.en.bin` (466 MB, Hugging Face ggerganov/whisper.cpp)
+  - Chạy offline. Cài đặt `whisperExe` và `whisperModel` để trống thì tự tìm ở `E:\Whisper`.
+- **Luồng hoạt động:**
+  - Khi đang nói, trình duyệt vẫn hiện chữ trực tiếp.
+  - Nói xong, bản ghi webm được giải mã trong trình duyệt, đổi sang WAV 16 kHz mono (`C.encodeWav16`), rồi gửi `POST /api/speech/transcribe`.
+  - `server/whisper.js` chạy `whisper-cli -ojf` (1 việc một lúc), gom token thành từ (có thời điểm và độ tin cậy), rồi tính số liệu nói: từ/phút, khoảng lặng ≥ 1 giây, từ đệm, từ nghe chưa rõ.
+  - Có prompt chứa từ đệm để Whisper giữ lại "um, uh". **Không bao giờ** đưa đoạn văn gốc vào prompt, vì sẽ che lỗi đọc.
+  - Đo trên máy này (Xeon E3-1505M, 8 luồng): khoảng 12 giây cho 15 giây âm thanh.
+- **Giao diện:**
+  - Màn xem lại có dòng trạng thái Whisper. Bản chữ được thay khi Whisper xong, trừ khi người dùng đã sửa tay. Nút Chấm chờ Whisper tối đa 90 giây.
+  - Thi thử chạy Whisper nền cho từng phần (`C.mockApplyWhisper`); nộp bài thì chờ các phần cuối.
+- **Đối chiếu Q1–2** (`C.readingDiff`):
+  - Quy số, giờ, %, $, viết tắt, từ đồng âm về dạng đọc (`C.spokenTokens`).
+  - Ba mức: đúng, gần đúng (sai 1 chữ cái, thường đuôi -s/-ed), không nghe ra.
+  - Thêm "nghe chưa rõ" theo độ tin cậy của Whisper. Bỏ qua số và viết tắt kiểu a.m., vì Whisper chỉ lưỡng lự cách viết chứ không phải phát âm.
+- **Chấm:** `grade_speaking` nhận `asr: 'whisper'` và `speech` (số liệu), trả thêm `fluency_vi`. Trang kết quả có mục "Tốc độ và độ trôi chảy".
+- **Đã thử:**
+  - Giọng đọc Windows (TTS) chạy qua đúng đường trình duyệt: MediaRecorder webm/opus → giải mã → WAV → Whisper.
+  - Đọc đúng ra 100%. Đọc sai cố tình bị bắt đủ 4 chỗ.
+  - AI chấm thật dùng đúng số liệu.
+- **Chưa thử:** micro thật của người dùng (công cụ của Claude không dùng micro được).
