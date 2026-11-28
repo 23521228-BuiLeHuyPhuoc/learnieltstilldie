@@ -430,8 +430,9 @@ function enrichMentor(input) {
 
 // ---------- Xưởng Kotlin: tra bài tập theo id ----------
 function findKotlinExercise(id) {
-  if (!/^c\d{2}-(l\d{2}-e\d+|project)$/.test(id)) return null;
-  const ch = readStaticJson(path.join('data', 'kotlin', 'lessons', id.slice(0, 3) + '.json'));
+  // Chương c01–c17 và Project thật p01–p02 (Core.kotlinIsExerciseId chặn mọi id lạ, kể cả đường dẫn).
+  if (!Core.kotlinIsExerciseId(id)) return null;
+  const ch = readStaticJson(path.join('data', 'kotlin', 'lessons', Core.kotlinChapterIdOf(id) + '.json'));
   if (!ch) return null;
   if (ch.project && ch.project.id === id) return ch.project;
   for (const l of ch.lessons || []) for (const ex of l.exercises || []) if (ex.id === id) return ex;

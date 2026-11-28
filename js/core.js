@@ -3298,7 +3298,7 @@
     const L = lessonsById || {};
     const out = [];
     Object.keys(lab.exercises).forEach(id => {
-      const lessonId = (id.match(/^(c\d{2}-l\d{2})-e\d+$/) || [])[1];
+      const lessonId = (id.match(/^([cp]\d{2}-l\d{2})-e\d+$/) || [])[1];   // cả bài Project thật (pNN)
       if (!lessonId) return;
       const srs = kotlinSrsOf(lab.exercises[id]);
       const reason = srsReviewReason(srs, k);
@@ -4945,6 +4945,43 @@
     };
   }
 
+  // Id chương Xưởng Kotlin: c01–c17 là chương bài học, p01–p02 là Project thật (Phần 3).
+  function kotlinIsChapterId(id) {
+    return /^[cp]\d{2}$/.test(String(id || '').trim());
+  }
+  // Id chương của một bài học ("p01-l03"), bài tập ("c13-l01-e2", "c08-project") hoặc chính chương ("p02"); không khớp thì ''.
+  function kotlinChapterIdOf(id) {
+    const m = String(id || '').trim().match(/^([cp]\d{2})(?:-|$)/);
+    return m ? m[1] : '';
+  }
+  // Id bài tập server được phép tra để chấm: "<chương>-lNN-eN" hoặc "<chương>-project".
+  function kotlinIsExerciseId(id) {
+    return /^[cp]\d{2}-(l\d{2}-e\d+|project)$/.test(String(id || ''));
+  }
+  // Nhãn ngắn của chương: "Chương 13", "Project 1".
+  function kotlinChapterLabel(id) {
+    const s = String(id || '').trim();
+    const m = s.match(/^([cp])(\d{2})$/);
+    if (!m) return s.toUpperCase();
+    return (m[1] === 'p' ? 'Project ' : 'Chương ') + Number(m[2]);
+  }
+  // Bài học Xưởng Kotlin (Phần 3) hướng dẫn một mốc trên trang dự án (lesson.milestone trong curriculum.json); không có thì null.
+  function kotlinLessonForMilestone(curriculum, milestoneId) {
+    const mid = String(milestoneId || '').trim();
+    if (!mid) return null;
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    for (const ch of chapters) {
+      if (!ch || !ch.ready || !Array.isArray(ch.lessons)) continue;
+      const l = ch.lessons.find(x => x && x.milestone === mid);
+      if (l) return { id: l.id, title: l.title, chapterId: ch.id };
+    }
+    return null;
+  }
+  // Phần 2 (Android) và Phần 3 (Project thật) đều làm trên phòng lab Android, không chạy bằng kotlinc.
+  function kotlinIsAndroidPart(part) {
+    return part === 'android' || part === 'project';
+  }
+
   function kotlinIsExerciseDone(entry) {
     if (!entry || typeof entry !== 'object') return false;
     return entry.status === 'done' || entry.status === 'solved' || entry.status === 'accepted' || Boolean(entry.solvedAt);
@@ -5548,7 +5585,7 @@
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,
-    renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
+    renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsChapterId, kotlinChapterIdOf, kotlinIsExerciseId, kotlinChapterLabel, kotlinLessonForMilestone, kotlinIsAndroidPart, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
     androidForegroundOk, androidCheckSummary,
     parseUnifiedDiff, fixbotContext,
     srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList, toeicAttemptQuality, toeicItemKey, toeicKindBoxes, toeicReviewList,

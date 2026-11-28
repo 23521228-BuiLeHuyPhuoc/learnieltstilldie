@@ -545,6 +545,11 @@ t('ôn tập theo hộp dùng chung: DSA, Kotlin, TOEIC Speaking/Writing', () =>
   assert.deepStrictEqual(rl.map(x => x.id + ':' + x.reason), ['c01-l02#quiz:cau-sai']);
   assert.strictEqual(C.kotlinReviewList(lab, { 'c01-l02': { title: 'Biến' } }, '2026-11-30')[0].lesson.title, 'Biến');
   assert.ok(C.kotlinReviewList(lab, {}, '2026-12-04').some(x => x.id === 'c01-l01-e1' && x.reason === 'den-han'));   // 27/11 hộp 3 → 04/12
+  // Bài của Project thật (pNN) cũng vào Ôn tập
+  const labP = C.kotlinRecordExerciseResult({}, 'p01-l02-e1', { accepted: false, today: '2026-11-29', now: 1 }).kotlinLab;
+  labP.exercises['p01-l02-e1'].sawSolution = true;
+  const labP2 = C.kotlinRecordExerciseResult(labP, 'p01-l02-e1', { accepted: true, today: '2026-11-29', now: 2 }).kotlinLab;
+  assert.deepStrictEqual(C.kotlinReviewList(labP2, {}, '2026-11-29').map(x => x.lessonId + ':' + x.reason), ['p01-l02:con-yeu']);
 
   // TOEIC: hộp theo dạng đề tính từ lịch sử; đề làm kém chưa làm lại đạt thì vào Ôn tập, làm lại đạt thì ra
   const at = (id, kind, day, score, max, item) => ({ id, kind, t: Date.parse(day + 'T09:00:00'), item: item || { topic: id }, topic: id, result: { score, score_max: max } });
@@ -2248,6 +2253,85 @@ t('Đợt O: androidCheckSummary gom đủ các nhánh verdict và needPrepare/n
   const er = C.androidCheckSummary({ ok: true, verdict: 'Error', error: 'Không đọc được XML' });
   assert.strictEqual(er.tone, 'bad');
   assert.strictEqual(er.lines[0], 'Không đọc được XML');
+});
+
+t('Xưởng Kotlin Phần 3: id chương p01/p02 được nhận như c01–c17', () => {
+  assert.strictEqual(C.kotlinIsChapterId('c13'), true);
+  assert.strictEqual(C.kotlinIsChapterId('p01'), true);
+  assert.strictEqual(C.kotlinIsChapterId(' p02 '), true);
+  assert.strictEqual(C.kotlinIsChapterId('p1'), false);
+  assert.strictEqual(C.kotlinIsChapterId('x01'), false);
+  assert.strictEqual(C.kotlinIsChapterId('c013'), false);
+  assert.strictEqual(C.kotlinIsChapterId(''), false);
+
+  assert.strictEqual(C.kotlinChapterIdOf('p01-l03'), 'p01');
+  assert.strictEqual(C.kotlinChapterIdOf('p02-l07-e1'), 'p02');
+  assert.strictEqual(C.kotlinChapterIdOf('c08-project'), 'c08');
+  assert.strictEqual(C.kotlinChapterIdOf('c13'), 'c13');
+  assert.strictEqual(C.kotlinChapterIdOf('p01x'), '');
+  assert.strictEqual(C.kotlinChapterIdOf('../c01'), '');
+  assert.strictEqual(C.kotlinChapterIdOf(null), '');
+
+  assert.strictEqual(C.kotlinIsExerciseId('p01-l02-e1'), true);
+  assert.strictEqual(C.kotlinIsExerciseId('c13-l01-e2'), true);
+  assert.strictEqual(C.kotlinIsExerciseId('c08-project'), true);
+  assert.strictEqual(C.kotlinIsExerciseId('p01-l02'), false);
+  assert.strictEqual(C.kotlinIsExerciseId('p01-l02-e1/../x'), false);
+  assert.strictEqual(C.kotlinIsExerciseId('q01-l01-e1'), false);
+
+  assert.strictEqual(C.kotlinChapterLabel('c09'), 'Chương 9');
+  assert.strictEqual(C.kotlinChapterLabel('p01'), 'Project 1');
+  assert.strictEqual(C.kotlinChapterLabel('p02'), 'Project 2');
+  assert.strictEqual(C.kotlinChapterLabel('khac'), 'KHAC');
+
+  assert.strictEqual(C.kotlinIsAndroidPart('android'), true);
+  assert.strictEqual(C.kotlinIsAndroidPart('project'), true);
+  assert.strictEqual(C.kotlinIsAndroidPart('kotlin'), false);
+  assert.strictEqual(C.kotlinIsAndroidPart(undefined), false);
+
+  // Chương project đã có nội dung: bài học tìm được, bài kế tiếp nối từ c17 sang p01, và hết p01 thì sang p02
+  const cur = { chapters: [
+    { id: 'c17', part: 'android', ready: true, title: 'Kiểm thử', lessons: [{ id: 'c17-l01', title: 'A' }] },
+    { id: 'p01', part: 'project', ready: true, title: 'Project 1', lessons: [{ id: 'p01-l01', title: 'Khởi tạo' }, { id: 'p01-l02', title: 'Room' }] },
+    { id: 'p02', part: 'project', ready: true, title: 'Project 2', lessons: [{ id: 'p02-l01', title: 'Hilt' }] },
+  ] };
+  const f = C.kotlinFindLesson(cur, 'p01-l02');
+  assert.strictEqual(f.chapterId, 'p01');
+  assert.strictEqual(f.part, 'project');
+  assert.strictEqual(C.kotlinNextAfterLesson(cur, 'c17-l01').href, '#/kotlin/bai/p01-l01');
+  assert.strictEqual(C.kotlinNextAfterLesson(cur, 'p01-l02').href, '#/kotlin/bai/p02-l01');
+  assert.strictEqual(C.kotlinNextAfterLesson(cur, 'p02-l01'), null);
+  assert.deepStrictEqual(C.kotlinReadyLessons(cur).map(l => l.id), ['c17-l01', 'p01-l01', 'p01-l02', 'p02-l01']);
+
+  // Mốc trên trang dự án → bài hướng dẫn trong Xưởng Kotlin (chỉ chương đã có nội dung)
+  const cur2 = { chapters: [
+    { id: 'p01', ready: true, lessons: [{ id: 'p01-l01', title: 'Khởi tạo', milestone: 'kt1-m1' }, { id: 'p01-l02', title: 'Room', milestone: 'kt1-m2' }] },
+    { id: 'p02', ready: false, lessons: [{ id: 'p02-l01', title: 'Hilt', milestone: 'kt2-m1' }] },
+  ] };
+  assert.deepStrictEqual(C.kotlinLessonForMilestone(cur2, 'kt1-m2'), { id: 'p01-l02', title: 'Room', chapterId: 'p01' });
+  assert.strictEqual(C.kotlinLessonForMilestone(cur2, 'kt2-m1'), null);
+  assert.strictEqual(C.kotlinLessonForMilestone(cur2, 'kt1-m9'), null);
+  assert.strictEqual(C.kotlinLessonForMilestone(cur2, ''), null);
+  assert.strictEqual(C.kotlinLessonForMilestone(null, 'kt1-m1'), null);
+});
+
+t('Xưởng Kotlin Phần 3: curriculum.json có p01, p02 và mỗi bài trỏ đúng mốc trên trang dự án', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const cur = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'kotlin', 'curriculum.json'), 'utf8'));
+  const roadmap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'roadmap.json'), 'utf8'));
+  const tracks = { p01: 'kotlin-project-1', p02: 'kotlin-project-2' };
+  Object.entries(tracks).forEach(([chId, trackId]) => {
+    const ch = cur.chapters.find(c => c.id === chId);
+    assert.ok(ch && ch.ready, chId + ' phải có nội dung');
+    assert.ok(ch.lessons.length >= 5 && ch.lessons.length <= 8, chId + ' cần 5–8 mốc, đang có ' + ch.lessons.length);
+    const msIds = new Set(roadmap.tracks.find(t => t.id === trackId).milestones.map(m => m.id));
+    ch.lessons.forEach(l => {
+      assert.ok(msIds.has(l.milestone), l.id + ' trỏ tới mốc không có trong ' + trackId + ': ' + l.milestone);
+      assert.strictEqual(C.kotlinChapterIdOf(l.id), chId);
+    });
+    assert.strictEqual(C.kotlinLessonForMilestone(cur, ch.lessons[0].milestone).id, ch.lessons[0].id);
+  });
 });
 
 console.log(pass + ' test đạt');

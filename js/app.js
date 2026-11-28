@@ -10641,6 +10641,12 @@
             const stepsHtml = (Array.isArray(m.steps) && m.steps.length)
               ? renderStepsChecklistHtml('rm:' + m.id, m.steps, { title: 'Các bước thực hiện', compact: true })
               : '';
+            // Mốc có bài hướng dẫn trong Xưởng Kotlin Phần 3: làm phần lõi trong ô chấm trước, rồi ghép vào project.
+            const msLesson = C.kotlinLessonForMilestone(KOTLIN_CURRICULUM, m.id);
+            const msLessonSt = msLesson ? C.kotlinLessonStatus(msLesson.id, ensureKotlinLab()) : '';
+            const msLessonHtml = msLesson
+              ? `<div><a class="rm-ms-lesson ${msLessonSt === 'done' ? 'is-done' : ''}" href="#/kotlin/bai/${encodeURIComponent(msLesson.id)}">${I('book-open')}<span>Bài hướng dẫn: ${esc(msLesson.title)}${msLessonSt === 'done' ? ' · đã xong' : ''}</span></a></div>`
+              : '';
             return `<div class="card card-pad rm-ms-card ${done ? 'done' : ''}">
               <div class="rm-ms-top">
                 <input type="checkbox" class="check" data-tick="${esc(m.id)}" ${done ? 'checked' : ''} aria-label="Đánh dấu xong mốc ${idx + 1}">
@@ -10652,6 +10658,7 @@
                   <h3 class="rm-ms-title">${esc(m.title)}</h3>
                   <p class="small muted" style="margin:4px 0 8px">${esc(m.desc)}</p>
                   <div class="rm-donewhen"><b>Xong khi:</b> ${esc(m.doneWhen)}</div>
+                  ${msLessonHtml}
                   ${renderCardChips(m.cardIds)}
                   ${stepsHtml}
                 </div>
@@ -11363,7 +11370,7 @@
 
   function loadKotlinChapter(chId) {
     const id = String(chId || '').trim();
-    if (!/^c\d{2}$/.test(id)) return Promise.resolve(null);
+    if (!C.kotlinIsChapterId(id)) return Promise.resolve(null);
     if (KOTLIN_CHAPTERS[id]) return Promise.resolve(KOTLIN_CHAPTERS[id]);
     if (kotlinChapterPromises[id]) return kotlinChapterPromises[id];
     const p = fetch('data/kotlin/lessons/' + encodeURIComponent(id) + '.json', { cache: 'no-store' })
@@ -14273,7 +14280,7 @@
         heroHtml = `<div class="card card-pad ktl-hero">
           <div class="ktl-hero-main">
             <div class="row" style="gap:6px;margin-bottom:6px">
-              <span class="badge soft">${esc(nextLesson.chapterId.toUpperCase())} · ${esc(nextLesson.chapterTitle)}</span>
+              <span class="badge soft">${esc(C.kotlinChapterLabel(nextLesson.chapterId))} · ${esc(nextLesson.chapterTitle)}</span>
               <span class="badge soft">${I('clock')}~${nextLesson.minutes || 20} phút</span>
             </div>
             <h2 class="ktl-hero-title">Học tiếp: ${esc(nextLesson.title)}</h2>
@@ -14336,7 +14343,8 @@
       const partsHtml = (cur.parts || []).map(part => {
         const partChaps = (cur.chapters || []).filter(ch => ch && ch.part === part.id);
         const chapsHtml = partChaps.map((ch, idx) => {
-          if (part.id === 'project' && KOTLIN_PROJECT_TRACK_MAP[ch.id]) {
+          // Project chưa có bài học: chỉ hiện thẻ nối sang trang dự án. Có bài học rồi thì vẽ như chương thường (bên dưới).
+          if (part.id === 'project' && KOTLIN_PROJECT_TRACK_MAP[ch.id] && !ch.ready) {
             const trackId = KOTLIN_PROJECT_TRACK_MAP[ch.id];
             const track = roadmapTrackById(trackId);
             const pr = track ? C.roadmapTrackProgress(track, S.roadmap.done) : { done: 0, total: 0, pct: 0 };
@@ -14368,8 +14376,7 @@
 
           const chData = KOTLIN_CHAPTERS[ch.id] || null;
           const chSt = C.kotlinChapterStats(ch, lab, chData);
-          const chNumMatch = String(ch.id || '').match(/^c(\d+)$/);
-          const chLabel = chNumMatch ? ('Chương ' + Number(chNumMatch[1])) : String(ch.id || ('Phần ' + (idx + 1))).toUpperCase();
+          const chLabel = ch.id ? C.kotlinChapterLabel(ch.id) : ('Phần ' + (idx + 1));
 
           if (!ch.ready) {
             const previewLessons = Array.isArray(ch.lessons) && ch.lessons.length
@@ -14438,6 +14445,22 @@
               </a>`
             : '';
 
+          // Chương Project thật: thêm dòng nối sang trang dự án (đánh dấu mốc, chạy test project, nhờ mentor xem).
+          const trackId = KOTLIN_PROJECT_TRACK_MAP[ch.id] || '';
+          const track = trackId ? roadmapTrackById(trackId) : null;
+          const trackPr = track ? C.roadmapTrackProgress(track, S.roadmap.done) : null;
+          const trackRowHtml = track
+            ? `<a class="list-row ktl-lesson-row ktl-proj-row ${trackPr.total > 0 && trackPr.done === trackPr.total ? 'is-done' : ''}" href="#/lo-trinh/${encodeURIComponent(trackId)}">
+                <span class="ktl-l-dot is-proj ${trackPr.total > 0 && trackPr.done === trackPr.total ? 'is-done' : ''}">${I('flag')}</span>
+                <div class="title">
+                  <b>Trang dự án: ${esc(track.short || track.title)}</b>
+                  <span class="small muted">Đánh dấu mốc trong project của bạn · Chạy test project · Nhờ mentor xem</span>
+                </div>
+                <span class="badge ${trackPr.total > 0 && trackPr.done === trackPr.total ? 'ok' : 'soft'}">${trackPr.done}/${trackPr.total} mốc</span>
+                <span class="chev">${I('chevron-right')}</span>
+              </a>`
+            : '';
+
           return `<div class="card ktl-ch-card">
             <div class="ktl-ch-head">
               <div style="flex:1;min-width:220px">
@@ -14453,7 +14476,7 @@
                 <div class="progress thin" style="width:86px;margin-top:4px"><i style="width:${chSt.pct}%"></i></div>
               </div>
             </div>
-            <div class="ktl-ch-lessons">${lessonsHtml}${projHtml}</div>
+            <div class="ktl-ch-lessons">${lessonsHtml}${projHtml}${trackRowHtml}</div>
           </div>`;
         }).join('');
 
@@ -14573,8 +14596,8 @@
     ensureKotlinLab();
     const cur = KOTLIN_CURRICULUM;
     const meta = C.kotlinFindLesson(cur, lessonId);
-    const chId = (meta && meta.chapterId) || String(lessonId || '').slice(0, 3);
-    if (!/^c\d{2}$/.test(chId)) {
+    const chId = (meta && meta.chapterId) || C.kotlinChapterIdOf(lessonId);
+    if (!C.kotlinIsChapterId(chId)) {
       view.innerHTML = page(`${head('Không tìm thấy bài học', 'Bài học Kotlin này không tồn tại.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
       return;
     }
@@ -14590,7 +14613,7 @@
       exampleEditors.length = 0;
     });
 
-    if (!(meta && meta.part === 'android') && !kotlinWarm) checkKotlinStatus(true);
+    if (!C.kotlinIsAndroidPart(meta && meta.part) && !kotlinWarm) checkKotlinStatus(true);
 
     view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Đang tải bài học Kotlin…</p></div>`);
 
@@ -14601,7 +14624,12 @@
         view.innerHTML = page(`${head('Không tìm thấy bài học', 'Bài học "' + esc(lessonId) + '" chưa có nội dung.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
         return;
       }
-      const isAndroidChapter = (chData && chData.part === 'android') || Boolean(meta && meta.part === 'android');
+      // Phần 2 (Android) và Phần 3 (Project thật) đều chấm trên phòng lab, ví dụ chỉ tô màu + Sao chép.
+      const isAndroidChapter = C.kotlinIsAndroidPart(chData && chData.part) || C.kotlinIsAndroidPart(meta && meta.part);
+      // Bài của Project thật: nối sang trang dự án (tiến độ mốc, chạy test project, nhờ mentor xem).
+      const projTrackId = KOTLIN_PROJECT_TRACK_MAP[chId] || '';
+      const projTrack = projTrackId ? roadmapTrackById(projTrackId) : null;
+      const projMilestone = projTrack && lesson.milestone ? C.roadmapTrackItems(projTrack).find(m => m.id === lesson.milestone) : null;
 
       // Đánh dấu bắt đầu học (in_progress) nếu chưa xong
       const initSync = C.kotlinSyncLessonStatus(ensureKotlinLab(), lesson, { markStarted: true, today: today() });
@@ -14985,14 +15013,16 @@
       view.innerHTML = page(`
         <div class="game-head ktl-lesson-head">
           <a class="btn ghost sm" href="#/kotlin">${I('chevron-left')}Xưởng Kotlin</a>
-          <span class="badge soft">${esc(chData.id.toUpperCase())} · ${esc(chData.title)}</span>
+          <span class="badge soft">${esc(C.kotlinChapterLabel(chData.id))} · ${esc(chData.title)}</span>
           <span class="spacer"></span>
+          ${projTrackId ? `<a class="btn sm ghost" href="#/lo-trinh/${encodeURIComponent(projTrackId)}">${I('flag')}Trang dự án</a>` : ''}
           <span class="badge soft">${I('clock')}~${lesson.minutes || 20} phút</span>
           <span id="ktlLessonStBadge"></span>
         </div>
         <div class="page-head" style="margin-bottom:16px">
           <h1>${esc(lesson.title)}</h1>
         </div>
+        ${projMilestone ? `<div class="banner ktl-prereq-banner">${I('flag')}<span>Bài này là mốc <b>${esc(projMilestone.title)}</b> của project. Làm xong trong project của bạn thì đánh dấu mốc đó trên <a href="#/lo-trinh/${encodeURIComponent(projTrackId)}" style="text-decoration:underline;font-weight:600">trang dự án</a>; ở đó còn có nút Chạy test project và Nhờ mentor xem.</span></div>` : ''}
         ${prereqBanner}
         ${(lesson.goals && lesson.goals.length) ? `<div class="card card-pad ktl-goals-card">
           <div class="ktl-goals-title">${I('target')}<b>Mục tiêu bài học</b></div>
@@ -15135,7 +15165,7 @@
     ensureKotlinLab();
     const cur = KOTLIN_CURRICULUM;
     const chId = String(chapterId || '').trim();
-    if (!/^c\d{2}$/.test(chId)) {
+    if (!C.kotlinIsChapterId(chId)) {
       view.innerHTML = page(`${head('Không tìm thấy project', 'Project chương này không tồn tại.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
       return;
     }
