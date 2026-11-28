@@ -15138,6 +15138,11 @@
         </div>
         <label><span>Model nhanh <small>soạn câu, hỏi đáp phỏng vấn, điền từ</small></span><span id="mFast">${modelField('modelFast', SET.modelFast)}</span></label>
         <label><span>Model mạnh <small>chấm Writing/Speaking, tổng kết phỏng vấn, review code, mentor dự án</small></span><span id="mStrong">${modelField('modelStrong', SET.modelStrong)}</span></label>
+        <label><span>Model chatbot sửa app <small>nút "Sửa app" ở góc phải: đọc và sửa code của Trạm học (mặc định gemini-4-neon-xhigh: chậm nhưng kỹ)</small></span><span id="mFix">${modelField('modelFix', SET.modelFix || 'gemini-4-neon-xhigh')}</span></label>
+        <div class="grid cols-2">
+          <label><span>Nhánh nhận bản sửa của chatbot <small>bấm Áp dụng thì commit vào nhánh này (mặc định tram-hoc-mvp)</small></span><input class="input" name="fixBranch" value="${esc(SET.fixBranch || 'tram-hoc-mvp')}" spellcheck="false"></label>
+          <label><span>Thư mục làm việc của chatbot <small>worktree riêng; để trống là thư mục dự án thêm đuôi -chatbot</small></span><input class="input" name="fixDir" value="${esc(SET.fixDir || '')}" placeholder="Để trống để tự đặt" spellcheck="false"></label>
+        </div>
         <label><span>Đường dẫn agy.exe</span><input class="input" name="agyPath" value="${esc(SET.agyPath)}"></label>
         <label><span>Đường dẫn g++ <small>cho DSA nộp code bằng C++ (bỏ trống để tự tìm trong PATH, MSYS2, WinLibs)</small></span><input class="input" name="gppPath" value="${esc(SET.gppPath || '')}" placeholder="Ví dụ: C:\\msys64\\ucrt64\\bin\\g++.exe (để trống để tự tìm)" spellcheck="false"></label>
         <div class="row"><button type="button" class="btn" data-act="gppcheck">${I('code-xml')}Lưu và kiểm tra g++</button></div>
@@ -15212,9 +15217,10 @@
     api('/models').then(j => {
       if (!j.models || !j.models.length) return;
       const sel = (name, val) => `<div class="select"><select name="${name}">${(j.models.some(m => m.id === val) ? [] : [{ id: val, name: val }]).concat(j.models).map(m => `<option value="${esc(m.id)}" ${m.id === val ? 'selected' : ''}>${esc(m.name)} (${esc(m.id)})</option>`).join('')}</select></div>`;
-      const f = $('#mFast'), s = $('#mStrong');
+      const f = $('#mFast'), s = $('#mStrong'), fx = $('#mFix');
       if (f) f.innerHTML = sel('modelFast', SET.modelFast);
       if (s) s.innerHTML = sel('modelStrong', SET.modelStrong);
+      if (fx) fx.innerHTML = sel('modelFix', SET.modelFix || 'gemini-4-neon-xhigh');
     }).catch(() => {});
     $('#setForm').onsubmit = async e => {
       e.preventDefault();

@@ -5,7 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFile, exec } = require('child_process');
+const { execFile, exec, spawn } = require('child_process');
 const Core = require('../js/core.js');
 const { AiQueue } = require('./ai.js');
 const { BUFFER, TASKS } = require('./prompts.js');
@@ -21,6 +21,8 @@ const KotlinRunner = require('./kotlin-runner.js');
 const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
 const Thesis = require('./thesis.js');
+const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
+let fixbot = null;   // chatbot sửa app, tạo sau khi có cài đặt
 
 const ROOT = path.join(__dirname, '..');
 const USER = process.env.TRAM_USER_DIR || path.join(ROOT, 'data', 'user');
@@ -35,8 +37,10 @@ function readJson(name, fallback) {
 function writeJson(name, data) {
   const f = path.join(USER, name);
   const tmp = f + '.' + process.pid + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 1));
+  const text = JSON.stringify(data, null, 1);
+  fs.writeFileSync(tmp, text);
   fs.renameSync(tmp, f);
+  if (fixbot) fixbot.noteWrite(name, text);   // chatbot sửa app canh state.json/vocab.json
 }
 
 // ---------------- Cài đặt ----------------
@@ -45,6 +49,10 @@ const DEFAULT_SETTINGS = {
   gppPath: '',
   modelFast: 'gemini-4-hydrogen-low',
   modelStrong: 'gemini-4-neon-medium',
+  // Chatbot sửa app: model sửa code (mặc định neon xhigh), nhánh nhận bản sửa và thư mục worktree riêng (trống = <repo>-chatbot)
+  modelFix: FIX_MODEL,
+  fixBranch: 'tram-hoc-mvp',
+  fixDir: '',
   toeicDate: '2026-12-25',
   toeicTarget: Core.normalizeToeicTarget(null),
   thesisDate: '2026-12-31',
@@ -538,7 +546,11 @@ async function api(req, res, pathname, query) {
     const sheetUrlM = rawSheet.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
     next.thesisSheetId = sheetUrlM ? sheetUrlM[1] : rawSheet;
     next.thesisRepoDir = String(next.thesisRepoDir || '').trim();
-    if (/^claude-/i.test(next.modelFast) || /^claude-/i.test(next.modelStrong)) return send(res, 400, { error: 'Không dùng model Claude qua agy' });
+    next.fixDir = String(next.fixDir || '').trim();
+    next.fixBranch = String(next.fixBranch || '').trim() || 'tram-hoc-mvp';
+    if (!/^[A-Za-z0-9._/-]+$/.test(next.fixBranch)) return send(res, 400, { error: 'Tên nhánh cho chatbot không hợp lệ' });
+    next.modelFix = String(next.modelFix || '').trim() || FIX_MODEL;
+    if (/^claude-/i.test(next.modelFast) || /^claude-/i.test(next.modelStrong) || /^claude-/i.test(next.modelFix)) return send(res, 400, { error: 'Không dùng model Claude qua agy' });
     if (next.agyPath !== settings.agyPath) modelsCache = null;
     settings = next; writeJson('settings.json', settings);
     if (ai.state === 'missing') ai.retry();
@@ -911,6 +923,8 @@ async function api(req, res, pathname, query) {
     try { return send(res, 200, await thesisData(query.get('refresh') === '1')); }
     catch (e) { return send(res, 502, { ok: false, error: e.message }); }
   }
+  // ---------- Chatbot sửa app (server/fixbot.js) ----------
+  if (pathname.startsWith('/api/fixbot')) return fixbotApi(req, res, pathname, query);
   if (pathname === '/api/report' && m === 'POST') {
     const b = await readBody(req);
     const list = readJson('reports.json', []);
@@ -919,6 +933,40 @@ async function api(req, res, pathname, query) {
     return send(res, 200, { ok: true, count: list.length });
   }
   return send(res, 404, { error: 'Không có API ' + pathname });
+}
+
+fixbot = new FixBot({ root: ROOT, userDir: USER, getSettings });
+async function fixbotApi(req, res, pathname, query) {
+  const m = req.method;
+  const fail = e => send(res, e.status || 500, { error: e.message, code: e.code });
+  try {
+    if (pathname === '/api/fixbot' && m === 'GET') return send(res, 200, await fixbot.info());
+    if (pathname === '/api/fixbot/send' && m === 'POST') {
+      const b = await readBody(req, 2e5);
+      return send(res, 200, await fixbot.send({ message: b.message, context: b.context }));
+    }
+    if (pathname === '/api/fixbot/fix-checks' && m === 'POST') return send(res, 200, await fixbot.fixChecks());
+    if (pathname === '/api/fixbot/stop' && m === 'POST') return send(res, 200, { ok: fixbot.stop() });
+    if (pathname === '/api/fixbot/diff' && m === 'GET') return send(res, 200, { diff: await fixbot.diff(query.get('turn') || 'all') });
+    if (pathname === '/api/fixbot/undo' && m === 'POST') return send(res, 200, await fixbot.undoLast());
+    if (pathname === '/api/fixbot/discard' && m === 'POST') return send(res, 200, await fixbot.discardAll());
+    if (pathname === '/api/fixbot/new' && m === 'POST') return send(res, 200, fixbot.newConversation());
+    if (pathname === '/api/fixbot/recheck' && m === 'POST') { fixbot.runChecks().catch(() => {}); return send(res, 200, { ok: true }); }
+    if (pathname === '/api/fixbot/apply' && m === 'POST') {
+      const b = await readBody(req);
+      const r = await fixbot.apply({ force: b.force === true });
+      send(res, 200, r);
+      if (r.restart) restartSelf();
+      return;
+    }
+  } catch (e) { return fail(e); }
+  return send(res, 404, { error: 'Không có API ' + pathname });
+}
+// Khởi động lại server sau khi áp dụng bản sửa: tiến trình phụ chờ server cũ thoát rồi chạy server mới (cùng cổng, cùng TRAM_USER_DIR).
+function restartSelf() {
+  const child = spawn(process.execPath, [path.join(ROOT, 'server', 'restart.js'), String(process.pid), String(PORT)], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true, env: process.env });
+  child.unref();
+  setTimeout(() => process.exit(0), 600);
 }
 
 // Chặn trang web lạ gọi server trên máy: Host phải là localhost (chống DNS rebinding), và yêu cầu có Origin

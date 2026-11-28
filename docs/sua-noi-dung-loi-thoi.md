@@ -2,8 +2,9 @@
 
 Dành cho chatbot (Claude Code, Antigravity, agy…) hoặc chính người dùng. Khi người dùng nhắn kiểu "thẻ FlatList lỗi thời", "câu này sai rồi" hay "Expo SDK mới đổi cách làm X", làm theo file này để sửa ngay, đúng chỗ và không làm hỏng dữ liệu.
 
-Có hai cách sửa:
+Có ba cách sửa:
 - **Trong web:** nút "Báo lỗi thời" cho AI soạn bản sửa; người dùng xem trước rồi bấm Áp dụng. Xem mục cuối.
+- **Chatbot "Sửa app"** (nút tròn góc phải mọi trang): nhắn điều cần sửa, kể cả sửa code. agy (mặc định `gemini-4-neon-xhigh`) sửa trong worktree riêng theo đúng các bước dưới đây, Trạm học tự chạy kiểm tra, người dùng xem diff rồi bấm Áp dụng (commit vào `tram-hoc-mvp` và khởi động lại server).
 - **Sửa thẳng file:** làm theo các bước dưới đây.
 
 ## Nội dung nằm ở đâu

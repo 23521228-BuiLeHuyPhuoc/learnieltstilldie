@@ -782,3 +782,35 @@ Người dùng hỏi kho câu hỏi, từ vựng, thẻ phỏng vấn và khóa 
   - React Native (+2): kiểm thử, animation.
   - JS (+1): debounce và throttle.
   - Nguồn: các nhận định dễ đổi theo phiên bản đã đối chiếu trang chính thức ngày 28/11. Trang RNTL cũ chuyển hướng nên dùng link repo GitHub.
+
+## Claude: chatbot "Sửa app" (2026-11-29)
+Người dùng muốn "một chatbot ở mức neon xhigh, nhắn gì là nó sửa luôn, sửa code luôn" và chọn cách **xem trước rồi áp dụng**.
+- **Cách dùng:** nút tròn "Sửa app" ở góc phải mọi trang.
+  - Nên bôi đen chỗ sai trước khi bấm. Khung chat tự gửi kèm route, tiêu đề, đoạn bôi đen và chữ trên trang (có ô để tắt).
+  - Mỗi lượt hiện từng bước chatbot làm, câu trả lời, các file đã đổi kèm diff, rồi kết quả kiểm tra.
+  - Các nút: **Áp dụng**, **Nhờ chatbot sửa lỗi kiểm tra**, **Vẫn áp dụng**, **Hoàn tác lượt cuối**, **Bỏ hết**, **Mới** (cuộc trò chuyện mới), **Kiểm tra lại**.
+- **`server/fixbot.js` (logic thuần có test trong `tests/fixbot.test.js`):**
+  - agy chạy bằng `--mode accept-edits --output-format stream-json`, nhớ hội thoại qua `--conversation`. Model lấy từ cài đặt `modelFix`, mặc định `gemini-4-neon-xhigh`; model `claude-*` bị chặn.
+  - agy **không chạy được lệnh**: đã thử, ở chế độ chạy nền mọi lệnh đều bị từ chối và cả lượt dừng ngay, thêm quy tắc allow trong `--settings` cũng không qua. Vì vậy prompt cấm chạy lệnh, còn Trạm học tự kiểm tra sau mỗi lượt.
+  - agy sửa trong một **worktree riêng**, mặc định `<repo>-chatbot`, ví dụ `E:\ai-thucchien-chatbot`; có thể đổi bằng `fixDir`. Nó không đụng thư mục server đang chạy, và dữ liệu học thật không có trong worktree.
+  - Trước khi kiểm, các file nhập liệu `data/user/import/*.csv|json` được chép sang worktree, vì test ngữ pháp và test wordlists cần chúng. Thư mục này nằm trong `.gitignore` nên không vào diff.
+  - **Chụp trạng thái mỗi lượt:** dùng một index tạm rồi `git write-tree`, lấy cây trước và sau. Từ đó có diff từng lượt, diff toàn bộ (so với HEAD), và hoàn tác lượt cuối (`git restore --source=<cây trước>`, xóa file mới).
+  - **Kiểm tra** (`checkPlan`):
+    - `node --check` cho mọi file js đã đổi.
+    - Nếu đổi `data/kotlin/src`: chương c01–c08 dựng và chạy thật, chương Android chỉ chạy `--no-run`.
+    - `check-dsa` nếu đổi `data/dsa`.
+    - `check-content` và mọi file trong `tests/`.
+    - Chụp lại trạng thái **sau** khi kiểm, vì bước dựng Kotlin tự ghi file JSON.
+  - **Canh dữ liệu thật:** chụp `state.json` và `vocab.json` lúc bắt đầu lượt; `writeJson` của server báo lại mỗi lần chính nó ghi (`noteWrite`). Cuối lượt, file nào khác cả hai bản này thì được khôi phục và lượt đó ghi cảnh báo.
+  - **Áp dụng:**
+    1. Commit trong worktree chatbot. Nếu nhánh đã có commit mới thì rebase lên trên; đụng chỗ thì báo lỗi, không làm hỏng gì.
+    2. Ở thư mục dự án đang checkout nhánh đó thì `merge --ff-only` (từ chối nếu file trùng đang có thay đổi chưa commit); nếu không thì `update-ref`.
+    3. Thư mục server là worktree riêng (`E:\ai-thucchien-hoc`) thì `checkout --detach` sang bản mới.
+    4. `server/restart.js` chờ server cũ thoát rồi chạy lại cùng cổng trong cửa sổ thu nhỏ; trang tự tải lại.
+  - Cài đặt mới: `modelFix`, `fixBranch` (mặc định `tram-hoc-mvp`), `fixDir`.
+- **Đã thử:**
+  - `tests/fixbot.test.js` chạy trọn vòng với repo tạm và agy giả: gửi, hoàn tác, kiểm tra lỗi, sửa tiếp, canh dữ liệu, áp dụng (kể cả khi phải rebase), bỏ hết.
+  - **agy thật** trên server thử 8780 (nhánh tạm `chatbot-thu`, model flash): sửa đúng một ý trong `cards.json` mất 1 phút 19 giây; 19/19 kiểm tra đạt; diff đúng; Áp dụng tạo commit trên nhánh tạm và `tram-hoc-mvp` không bị đụng. Nhánh và worktree thử đã xóa.
+  - `restart.js` thử riêng ở cổng 8782: server mới lên lại cùng cổng.
+  - Giao diện vừa ở 375 px.
+- **Chưa thử:** một lượt thật bằng `gemini-4-neon-xhigh` (chậm, tốn lượt), và Áp dụng thật vào `tram-hoc-mvp` kèm tự khởi động lại 8777. Lần dùng đầu của người dùng sẽ là lần chạy thật đầu tiên.

@@ -9,6 +9,7 @@ Trạm học là web học chạy trên máy:
 - Server Node thuần nằm ở `server/`, giao diện HTML/CSS/JS thuần (`index.html`, `js/app.js`, `js/core.js`, `css/`).
 - AI được gọi qua Antigravity CLI `agy`, chỉ dùng model Gemini, không bao giờ dùng model `claude-*`.
 - Hiện trạng chi tiết và lịch sử từng đợt ghi trong `docs/BAN-GIAO-tram-hoc.md`.
+- Nút "Sửa app" trong web là chatbot sửa code (`server/fixbot.js`, `js/fixbot-ui.js`). Nó cho agy sửa trong worktree riêng `<repo>-chatbot` (nếu bạn là agy đang chạy trong thư mục đó thì đúng là nó), Trạm học tự chạy kiểm tra, người dùng xem diff rồi bấm Áp dụng.
 
 Chạy server:
 - Bấm đúp `start.bat`, hoặc chạy `node server/server.js --open`, rồi mở http://localhost:8777.

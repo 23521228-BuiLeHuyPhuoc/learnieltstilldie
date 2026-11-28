@@ -5270,6 +5270,48 @@
     };
   }
 
+  // ---------------- Chatbot sửa app ----------------
+  // Diff dạng unified (git diff) → [{ file, status: A|M|D, add, del, lines: [{ t: 'add'|'del'|'ctx'|'hunk'|'meta', text }] }]
+  function parseUnifiedDiff(text) {
+    const files = [];
+    let cur = null;
+    String(text || '').split(/\r?\n/).forEach(line => {
+      if (line.startsWith('diff --git ')) {
+        const m = line.match(/^diff --git a\/(.+?) b\/(.+)$/);
+        cur = { file: m ? m[2] : line.slice(11), status: 'M', add: 0, del: 0, lines: [], inHunk: false };
+        files.push(cur);
+        return;
+      }
+      if (!cur) return;
+      if (!cur.inHunk) {
+        if (line.startsWith('new file mode')) cur.status = 'A';
+        else if (line.startsWith('deleted file mode')) cur.status = 'D';
+        else if (line.startsWith('Binary files')) cur.lines.push({ t: 'meta', text: 'File nhị phân, không hiện nội dung' });
+        else if (line.startsWith('@@')) { cur.inHunk = true; cur.lines.push({ t: 'hunk', text: line }); }
+        return;
+      }
+      if (line.startsWith('@@')) cur.lines.push({ t: 'hunk', text: line });
+      else if (line[0] === '+') { cur.add++; cur.lines.push({ t: 'add', text: line.slice(1) }); }
+      else if (line[0] === '-') { cur.del++; cur.lines.push({ t: 'del', text: line.slice(1) }); }
+      else if (line[0] === ' ') cur.lines.push({ t: 'ctx', text: line.slice(1) });
+    });
+    files.forEach(x => { delete x.inHunk; });
+    return files;
+  }
+  // Ngữ cảnh trang gửi kèm tin nhắn cho chatbot: gọn khoảng trắng, cắt ngắn; includePage = false thì không gửi chữ trên trang
+  function fixbotContext(o) {
+    const x = o || {};
+    const sq = (v, n) => {
+      const t = String(v || '').replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      return t.length > n ? t.slice(0, n) + '…' : t;
+    };
+    const out = { route: sq(x.route, 200), title: sq(x.title, 200) };
+    const sel = sq(x.selection, 1500);
+    if (sel) out.selection = sel;
+    if (x.includePage !== false) { const v = sq(x.visible, 3500); if (v) out.visible = v; }
+    return out;
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
@@ -5290,6 +5332,7 @@
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,
     renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
     androidForegroundOk, androidCheckSummary,
+    parseUnifiedDiff, fixbotContext,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
