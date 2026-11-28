@@ -25,7 +25,8 @@ const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
 let fixbot = null;   // chatbot sửa app, tạo sau khi có cài đặt
 
 const ROOT = path.join(__dirname, '..');
-const USER = process.env.TRAM_USER_DIR || path.join(ROOT, 'data', 'user');
+// Chạy từ bản sao phụ (E:\ai-thucchien-hoc…) thì vẫn dùng dữ liệu thật ở thư mục dự án chính (xem server/user-dir.js)
+const USER = require('./user-dir.js').defaultUserDir(ROOT);
 const argv = process.argv.slice(2);
 const PORT = Number((argv[argv.indexOf('--port') + 1]) || process.env.PORT || 8777) || 8777;
 

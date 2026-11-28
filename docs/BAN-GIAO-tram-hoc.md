@@ -892,3 +892,12 @@ Người dùng báo AI chấm phỏng vấn "gò bó, không chấm theo ý hi�
 - **Đặt câu từ vựng** (`grade_sentence`): chấm theo nghĩa; câu hiểu được, dùng đúng nghĩa của từ thì đạt dù người bản xứ có thể viết khác.
 - **Ngữ pháp:** đã được chatbot sửa ở lượt phục dựng (có nửa điểm, giữ hộp).
 - **Test:** thêm một test vào `tests/prompts.test.js`, tổng 17 test đạt.
+
+## Claude: mở web từ thư mục nào cũng đúng dữ liệu (2026-11-29)
+- Có ba thư mục:
+  - `E:\ai-thucchien`: dự án chính. Claude sửa code ở đây; dữ liệu thật nằm trong `data/user`.
+  - `E:\ai-thucchien-hoc`: bản học ổn định, server 8777 chạy từ đây.
+  - `E:\ai-thucchien-chatbot`: chỗ chatbot "Sửa app" làm việc.
+- Trước đây, bấm `start.bat` trong một bản sao phụ sẽ mở ra dữ liệu rỗng, vì `data/user` chỉ có ở thư mục chính.
+- `server/user-dir.js` (có test `tests/user-dir.test.js`): khi chạy từ git worktree phụ, server tự dùng `data/user` của thư mục chính. `TRAM_USER_DIR` vẫn được ưu tiên.
+- **Cách mở hằng ngày:** bấm đúp `E:\ai-thucchien-hoc\start.bat`. Nếu server đang chạy rồi thì nó chỉ mở trình duyệt. Tắt server bằng cách đóng cửa sổ đen.
