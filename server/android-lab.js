@@ -107,9 +107,14 @@ function listFiles(dir, rel) {
   });
   return out.sort();
 }
+// Bỏ qua kiểu xuống dòng (git trên Windows có thể đổi LF ↔ CRLF khi checkout, ví dụ worktree của server học).
 function templateHash() {
   const h = crypto.createHash('sha1');
-  listFiles(TEMPLATE, '').forEach(r => { h.update(r); h.update(fs.readFileSync(path.join(TEMPLATE, r))); });
+  listFiles(TEMPLATE, '').forEach(r => {
+    const b = fs.readFileSync(path.join(TEMPLATE, r));
+    h.update(r);
+    h.update(/\.(jar|png|webp)$/i.test(r) ? b : b.toString('utf8').replace(/\r\n/g, '\n'));
+  });
   return h.digest('hex').slice(0, 12);
 }
 function localProps(sdk) { return 'sdk.dir=' + sdk.replace(/\\/g, '\\\\').replace(/:/g, '\\:') + '\n'; }

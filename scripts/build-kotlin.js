@@ -25,7 +25,8 @@ const CACHE_FILE = path.join(OUT, 'build-cache.json');
 let cache = {};
 try { cache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')); } catch (e) { cache = {}; }
 // Chương Kotlin thuần phụ thuộc kotlin-runner.js; chương Android phụ thuộc android-lab.js và project lab mẫu.
-const srcHash = (id, android) => { const h = crypto.createHash('sha1').update(fs.readFileSync(path.join(SRC, id + '.js'))); if (android) h.update(fs.readFileSync(path.join(__dirname, '..', 'server', 'android-lab.js'))).update(AL.labHash()); else h.update(fs.readFileSync(path.join(__dirname, '..', 'server', 'kotlin-runner.js'))); return h.digest('hex'); };
+const docChu = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'); // bỏ qua kiểu xuống dòng (LF/CRLF)
+const srcHash = (id, android) => { const h = crypto.createHash('sha1').update(docChu(path.join(SRC, id + '.js'))); if (android) h.update(docChu(path.join(__dirname, '..', 'server', 'android-lab.js'))).update(AL.labHash()); else h.update(docChu(path.join(__dirname, '..', 'server', 'kotlin-runner.js'))); return h.digest('hex'); };
 
 const errors = [];
 const err = (where, msg) => errors.push(where + ': ' + msg);
