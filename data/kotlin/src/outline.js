@@ -19,13 +19,16 @@ module.exports = {
       'toIntOrNull, chuỗi rỗng và dữ liệu nhập từ người dùng', 'lateinit và by lazy'] },
     { id: 'c03', part: 'kotlin', title: 'Collection và lambda', lessons: [
       'List, MutableList và chỉ số', 'Map và Set', 'Lambda, it và tham chiếu hàm ::', 'filter, map, count, sum, any, all, first',
-      'sortedBy, groupBy, associateBy, partition', 'fold, reduce và tự viết hàm bậc cao', 'Sequence: khi nào lười tính có lợi', 'Scope function: let, apply, also, run, with'] },
+      'sortedBy, groupBy, associateBy, partition', 'fold, reduce và tự viết hàm bậc cao', 'Sequence: khi nào lười tính có lợi', 'Scope function: let, apply, also, run, with',
+      'Mảng: Array, IntArray và lưới 2 chiều'] },
     { id: 'c04', part: 'kotlin', title: 'Lập trình hướng đối tượng kiểu Kotlin', lessons: [
       'class, constructor, thuộc tính và init', 'data class: equals, copy, destructuring', 'Kế thừa: open, override, abstract',
       'interface và đa hình', 'object, companion object và hằng const val', 'enum class và sealed class với when đầy đủ nhánh',
-      'Extension function và extension property', 'Phạm vi truy cập: private, internal, protected'] },
+      'Extension function và extension property', 'Phạm vi truy cập: private, internal, protected',
+      'Nạp chồng toán tử, infix và sắp xếp nhiều tiêu chí'] },
     { id: 'c05', part: 'kotlin', title: 'Lỗi, generic và mã sạch', lessons: [
-      'Exception, try/catch là biểu thức', 'require, check, error và Result/runCatching', 'Generic: hàm và class tổng quát, ràng buộc kiểu', 'Delegation (by) và typealias'] },
+      'Exception, try/catch là biểu thức', 'require, check, error và Result/runCatching', 'Generic: hàm và class tổng quát, ràng buộc kiểu', 'Delegation (by) và typealias',
+      'Generic nâng cao: out, in và reified', 'Lambda có receiver, inline và DSL nhỏ'] },
     { id: 'c06', part: 'kotlin', title: 'Coroutines: lập trình bất đồng bộ', lessons: [
       'suspend function: so với async/await của TypeScript', 'launch, async/await và runBlocking', 'Structured concurrency: coroutineScope, Job',
       'Dispatcher: Main, IO, Default', 'Hủy coroutine và timeout', 'Xử lý lỗi trong coroutine: try/catch, supervisorScope'] },

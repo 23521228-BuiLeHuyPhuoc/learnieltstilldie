@@ -5398,6 +5398,10 @@ body.pip-body {
   background: var(--ok-soft);
   color: var(--ok);
 }
+/* Bài "Luyện thêm": không bắt buộc, viền đứt để phân biệt */
+.ktl-ex-tab.extra:not(.on):not(.done) {
+  border-style: dashed;
+}
 .ktl-tab-num {
   width: 18px;
   height: 18px;

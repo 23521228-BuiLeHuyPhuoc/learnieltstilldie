@@ -4789,9 +4789,12 @@
     const lab = normalizeKotlinLab(kotlinLab);
     const id = String(lessonId || '').trim();
     if (fullLesson && Array.isArray(fullLesson.exercises)) {
-      const total = fullLesson.exercises.length;
-      const solved = fullLesson.exercises.filter(ex => ex && kotlinIsExerciseDone(lab.exercises[ex.id])).length;
-      return { solved, total };
+      // Bài "Luyện thêm" (extra: true) không bắt buộc để xong bài học: đếm riêng.
+      const all = fullLesson.exercises.filter(Boolean);
+      const core = all.filter(ex => !ex.extra);
+      const extra = all.filter(ex => ex.extra);
+      const done = ex => kotlinIsExerciseDone(lab.exercises[ex.id]);
+      return { solved: core.filter(done).length, total: core.length, extraSolved: extra.filter(done).length, extraTotal: extra.length };
     }
     const prefix = id + '-e';
     let solved = 0;
@@ -4804,7 +4807,7 @@
   function kotlinCheckLessonDone(fullLesson, kotlinLab) {
     if (!fullLesson || !fullLesson.id) return false;
     const lab = normalizeKotlinLab(kotlinLab);
-    const exs = Array.isArray(fullLesson.exercises) ? fullLesson.exercises : [];
+    const exs = (Array.isArray(fullLesson.exercises) ? fullLesson.exercises : []).filter(ex => !(ex && ex.extra));
     const allExDone = exs.every(ex => ex && kotlinIsExerciseDone(lab.exercises[ex.id]));
     if (!allExDone) return false;
     const quizList = Array.isArray(fullLesson.quiz) ? fullLesson.quiz : [];

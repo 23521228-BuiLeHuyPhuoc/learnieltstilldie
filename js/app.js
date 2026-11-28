@@ -14490,10 +14490,10 @@
       S.kotlinLab = initSync.kotlinLab;
       save();
 
-      // Sắp xếp ổn định bài tập theo level (mức 1 -> mức 2 -> mức 3)
+      // Sắp xếp ổn định: bài bắt buộc trước, bài "Luyện thêm" sau; trong mỗi nhóm theo level (mức 1 -> 2 -> 3)
       const exercises = (Array.isArray(lesson.exercises) ? lesson.exercises : [])
         .map((ex, i) => ({ ex, i }))
-        .sort((a, b) => (Number(a.ex.level) || 1) - (Number(b.ex.level) || 1) || a.i - b.i)
+        .sort((a, b) => (a.ex.extra ? 1 : 0) - (b.ex.extra ? 1 : 0) || (Number(a.ex.level) || 1) - (Number(b.ex.level) || 1) || a.i - b.i)
         .map(x => x.ex);
       const quizList = Array.isArray(lesson.quiz) ? lesson.quiz : [];
       const shuffledQuiz = quizList.map((q, qi) => C.kotlinQuizShuffledOptions(q, lesson.id + '#' + qi));
@@ -14551,10 +14551,10 @@
         const lab = ensureKotlinLab();
         bar.innerHTML = exercises.map((ex, i) => {
           const solved = C.kotlinIsExerciseDone(lab.exercises[ex.id]);
-          return `<button type="button" class="ktl-ex-tab ${i === activeExIdx ? 'on' : ''} ${solved ? 'done' : ''}" data-ktl-ex-tab="${i}">
-            ${solved ? I('check') : `<span class="ktl-tab-num">${i + 1}</span>`}
+          return `<button type="button" class="ktl-ex-tab ${i === activeExIdx ? 'on' : ''} ${solved ? 'done' : ''} ${ex.extra ? 'extra' : ''}" data-ktl-ex-tab="${i}" ${ex.extra ? 'title="Luyện thêm: không bắt buộc để xong bài"' : ''}>
+            ${solved ? I('check') : `<span class="ktl-tab-num">${ex.extra ? '+' : i + 1}</span>`}
             <span>${esc(ex.title)}</span>
-            <span class="ktl-tab-lvl">M${ex.level || 1}</span>
+            <span class="ktl-tab-lvl">${ex.extra ? 'Thêm · ' : ''}M${ex.level || 1}</span>
           </button>`;
         }).join('');
       }
@@ -14567,9 +14567,14 @@
         const nextExIdx = exercises.findIndex((item, i) => i > activeExIdx && !C.kotlinIsExerciseDone(ensureKotlinLab().exercises[item.id]));
         const fallbackNextIdx = activeExIdx + 1 < exercises.length ? activeExIdx + 1 : -1;
         const pickNext = nextExIdx >= 0 ? nextExIdx : fallbackNextIdx;
+        const quizBtnHtml = quizList.length ? `<a class="btn sm primary" href="#ktlQuizAnchor" data-ktl-scroll-quiz>Sang câu hỏi nhanh${I('arrow-right')}</a>` : '';
+        // Xong phần bắt buộc mà bài kế là "Luyện thêm": mời làm câu hỏi nhanh trước, luyện thêm là nút phụ.
+        const nextIsExtra = pickNext >= 0 && exercises[pickNext].extra && !ex.extra;
         const nextAfterAcceptHtml = pickNext >= 0
-          ? `<button type="button" class="btn sm primary" data-ktl-ex-tab="${pickNext}">Sang bài tập tiếp: ${esc(exercises[pickNext].title)}${I('arrow-right')}</button>`
-          : (quizList.length ? `<a class="btn sm primary" href="#ktlQuizAnchor" data-ktl-scroll-quiz>Sang câu hỏi nhanh${I('arrow-right')}</a>` : '');
+          ? (nextIsExtra
+            ? quizBtnHtml + `<button type="button" class="btn sm" data-ktl-ex-tab="${pickNext}">Luyện thêm: ${esc(exercises[pickNext].title)}${I('arrow-right')}</button>`
+            : `<button type="button" class="btn sm primary" data-ktl-ex-tab="${pickNext}">${exercises[pickNext].extra ? 'Luyện thêm' : 'Sang bài tập tiếp'}: ${esc(exercises[pickNext].title)}${I('arrow-right')}</button>`)
+          : quizBtnHtml;
 
         const widgetOpts = {
           lessonId: lesson.id,
@@ -14678,7 +14683,7 @@
               <div style="flex:1;min-width:220px">
                 <div class="row" style="gap:6px;margin-bottom:4px">
                   <span class="badge ok">${I('circle-check-big')}Đã hoàn thành bài học!</span>
-                  <span class="small muted">Bài tập ${exCnt.solved}/${exCnt.total} · Câu hỏi nhanh xong</span>
+                  <span class="small muted">Bài tập ${exCnt.solved}/${exCnt.total} · Câu hỏi nhanh xong${exCnt.extraTotal ? ' · Luyện thêm ' + exCnt.extraSolved + '/' + exCnt.extraTotal : ''}</span>
                 </div>
                 <div class="small muted">Mọi khái niệm của bài đã được ghi nhận vào hồ sơ Kotlin của bạn.</div>
               </div>
@@ -14696,6 +14701,7 @@
                 <div class="row" style="gap:8px;margin-top:6px">
                   <span class="badge ${exOk ? 'ok' : 'soft'}">${exOk ? I('check') : ''}Bài tập: ${exCnt.solved}/${exCnt.total} đạt</span>
                   ${quizList.length ? `<span class="badge ${quizDone ? 'ok' : 'soft'}">${quizDone ? I('check') : ''}Câu hỏi nhanh: ${quizDone ? 'Đã làm' : 'Chưa làm'}</span>` : ''}
+                  ${exCnt.extraTotal ? `<span class="badge soft" title="Không bắt buộc">Luyện thêm: ${exCnt.extraSolved}/${exCnt.extraTotal}</span>` : ''}
                 </div>
               </div>
               <div class="row" style="gap:8px">

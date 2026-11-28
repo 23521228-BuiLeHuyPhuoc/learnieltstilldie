@@ -110,6 +110,39 @@ fun coldDemo(): Pair<Int, Int> = runBlocking {
 }
 `,
         },
+        {
+          id: 'c07-l01-e3', level: 2, extra: true, title: 'Đếm ngược bằng flow',
+          prompt: 'Viết `fun countdown(from: Int): Flow<Int>` phát các số từ `from` về 1, mỗi số cách nhau `delay(10)`. Flow là **lạnh**: mỗi lần `collect` chạy lại từ đầu. Viết `fun twoRuns(): Pair<List<Int>, List<Int>> = runBlocking { countdown(3).toList() to countdown(2).toList() }`.',
+          starter: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+fun countdown(from: Int): Flow<Int> = flowOf(from)
+
+fun twoRuns(): Pair<List<Int>, List<Int>> = runBlocking { countdown(3).toList() to countdown(2).toList() }
+
+fun countdownNow(from: Int): List<Int> = runBlocking { countdown(from).toList() }
+`,
+          tests: [
+            { name: 'đếm ngược', expr: 'countdownNow(3)', expect: 'listOf(3, 2, 1)' },
+            { name: 'chạy lại từ đầu', expr: 'twoRuns()', expect: 'listOf(3, 2, 1) to listOf(2, 1)' },
+            { name: 'from = 0', expr: 'countdownNow(0)', expect: 'emptyList<Int>()' },
+          ],
+          hints: ['flow { … } là khối builder, gọi emit(giá trị) bên trong.', 'for (i in from downTo 1) { emit(i); delay(10) }', 'fun countdown(from: Int): Flow<Int> = flow { for (i in from downTo 1) { emit(i); delay(10) } }'],
+          solution: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+fun countdown(from: Int): Flow<Int> = flow {
+    for (i in from downTo 1) {
+        emit(i)
+        delay(10)
+    }
+}
+
+fun twoRuns(): Pair<List<Int>, List<Int>> = runBlocking { countdown(3).toList() to countdown(2).toList() }
+
+fun countdownNow(from: Int): List<Int> = runBlocking { countdown(from).toList() }
+`,
+        },
       ],
       quiz: [
         { q: 'Tạo `val f = flow { println("x"); emit(1) }` nhưng chưa collect thì sao?', options: ['Không in gì (flow lạnh)', 'In x ngay', 'Lỗi biên dịch', 'In x khi chương trình kết thúc'], answer: 0, explain: 'Flow chỉ chạy khi có collect.' },
@@ -216,6 +249,41 @@ fun newsWithFallback(fail: Boolean): Flow<String> =
     remoteNews(fail).catch { emit("(đang hiển thị bản lưu)") }
 
 fun newsNow(fail: Boolean): List<String> = runBlocking { newsWithFallback(fail).toList() }
+`,
+        },
+        {
+          id: 'c07-l02-e3', level: 2, extra: true, title: 'Lấy 3 giá hợp lệ đầu tiên',
+          prompt: 'Viết `fun firstValidPrices(raw: Flow<String>): Flow<Int>` đổi mỗi chuỗi (đã `trim()`) sang số bằng `mapNotNull { … toIntOrNull() }`, chỉ giữ số dương, và lấy tối đa 3 số đầu bằng `take(3)`. `take` hủy luồng nguồn ngay khi đủ, nên dùng được cả với flow **vô hạn**.',
+          starter: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+fun firstValidPrices(raw: Flow<String>): Flow<Int> = raw.map { it.trim().toInt() }.take(3)
+
+fun pricesNow(vararg raw: String): List<Int> = runBlocking { firstValidPrices(flowOf(*raw)).toList() }
+
+fun infiniteNow(): List<Int> = runBlocking {
+    firstValidPrices(flow { var i = 0; while (true) emit((i++).toString()) }).toList()
+}
+`,
+          tests: [
+            { name: 'lọc và lấy 3', expr: 'pricesNow(" 10", "abc", "-5", "20", "0", "30", "40")', expect: 'listOf(10, 20, 30)' },
+            { name: 'ít hơn 3', expr: 'pricesNow("x", "7")', expect: 'listOf(7)' },
+            { name: 'flow vô hạn', expr: 'infiniteNow()', expect: 'listOf(1, 2, 3)' },
+          ],
+          hints: ['raw.mapNotNull { it.trim().toIntOrNull() } bỏ các chuỗi không phải số.', '.filter { it > 0 }', '.take(3)'],
+          solution: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+fun firstValidPrices(raw: Flow<String>): Flow<Int> =
+    raw.mapNotNull { it.trim().toIntOrNull() }
+        .filter { it > 0 }
+        .take(3)
+
+fun pricesNow(vararg raw: String): List<Int> = runBlocking { firstValidPrices(flowOf(*raw)).toList() }
+
+fun infiniteNow(): List<Int> = runBlocking {
+    firstValidPrices(flow { var i = 0; while (true) emit((i++).toString()) }).toList()
+}
 `,
         },
       ],
@@ -341,6 +409,61 @@ fun distinctDemo(): List<Int> = runBlocking {
 }
 `,
         },
+        {
+          id: 'c07-l03-e3', level: 3, extra: true, title: 'Sự kiện một lần bằng SharedFlow',
+          prompt: 'Thông báo kiểu "Đăng nhập thành công" chỉ nên hiện **một lần**, không lặp lại khi xoay màn hình, nên không đặt vào StateFlow. Viết `class LoginViewModel` có `private val _events = MutableSharedFlow<String>()`, `val events: SharedFlow<String>` chỉ đọc, và `suspend fun login(user: String, pass: String)` phát `"Xin chào <user>"` nếu pass là `"123456"`, ngược lại phát `"Sai mật khẩu"`.',
+          starter: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+class LoginViewModel {
+    val events = MutableStateFlow("")
+    suspend fun login(user: String, pass: String) {
+        events.value = "Xin chào $user"
+    }
+}
+
+fun loginDemo(): List<String> = runBlocking {
+    val vm = LoginViewModel()
+    val got = mutableListOf<String>()
+    val job = launch { vm.events.collect { got.add(it) } }
+    delay(20)
+    vm.login("Lan", "123456")
+    vm.login("Lan", "sai")
+    delay(20)
+    job.cancel()
+    got
+}
+`,
+          tests: [
+            { name: 'nhận đúng từng sự kiện', expr: 'loginDemo()', expect: 'listOf("Xin chào Lan", "Sai mật khẩu")' },
+            { name: 'chỉ đọc', expr: 'LoginViewModel().events is kotlinx.coroutines.flow.MutableSharedFlow<*>', expect: 'false' },
+          ],
+          hints: ['private val _events = MutableSharedFlow<String>(); val events: SharedFlow<String> = _events.asSharedFlow()', 'login: _events.emit(if (pass == "123456") "Xin chào $user" else "Sai mật khẩu")', 'SharedFlow không có giá trị ban đầu và không bỏ sự kiện trùng như StateFlow.'],
+          solution: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+class LoginViewModel {
+    private val _events = MutableSharedFlow<String>()
+    val events: SharedFlow<String> = _events.asSharedFlow()
+
+    suspend fun login(user: String, pass: String) {
+        _events.emit(if (pass == "123456") "Xin chào $user" else "Sai mật khẩu")
+    }
+}
+
+fun loginDemo(): List<String> = runBlocking {
+    val vm = LoginViewModel()
+    val got = mutableListOf<String>()
+    val job = launch { vm.events.collect { got.add(it) } }
+    delay(20)
+    vm.login("Lan", "123456")
+    vm.login("Lan", "sai")
+    delay(20)
+    job.cancel()
+    got
+}
+`,
+        },
       ],
       quiz: [
         { q: 'Khác biệt chính giữa StateFlow và Flow thường?', options: ['StateFlow luôn có giá trị hiện tại (value), là flow nóng chia sẻ cho mọi người collect', 'StateFlow không phát giá trị', 'StateFlow chỉ chạy một lần', 'Không khác'], answer: 0, explain: 'StateFlow giữ state; flow thường là lạnh.' },
@@ -461,6 +584,54 @@ fun searchTyping(): List<String> = runBlocking {
     delay(200)
     job.cancel()
     log
+}
+`,
+        },
+        {
+          id: 'c07-l04-e3', level: 2, extra: true, title: 'Tổng giỏ hàng bằng combine',
+          prompt: 'Giỏ hàng (danh sách cặp tên và giá) và mã giảm (phần trăm) là hai `StateFlow`. Viết `fun totalFlow(items: StateFlow<List<Pair<String, Int>>>, discount: StateFlow<Int>): Flow<Int>` dùng `combine` tính `tổng giá * (100 - giảm) / 100`. Mỗi khi một trong hai đổi, tổng tự tính lại.',
+          starter: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+fun totalFlow(items: StateFlow<List<Pair<String, Int>>>, discount: StateFlow<Int>): Flow<Int> =
+    items.map { list -> list.sumOf { it.second } }
+
+fun totalNow(prices: List<Int>, discount: Int): Int = runBlocking {
+    totalFlow(MutableStateFlow(prices.map { "món" to it }), MutableStateFlow(discount)).first()
+}
+
+fun totalAfterChange(): Int = runBlocking {
+    val items = MutableStateFlow(listOf("a" to 100))
+    val d = MutableStateFlow(0)
+    val f = totalFlow(items, d)
+    items.value = items.value + ("b" to 100)
+    d.value = 50
+    f.first()
+}
+`,
+          tests: [
+            { name: 'ban đầu', expr: 'totalNow(listOf(100, 50), 0)', expect: '150' },
+            { name: 'đổi mã giảm', expr: 'totalNow(listOf(200), 10)', expect: '180' },
+            { name: 'đổi cả hai', expr: 'totalAfterChange()', expect: '100' },
+          ],
+          hints: ['combine(items, discount) { list, d -> … }', 'Trong khối: list.sumOf { it.second } * (100 - d) / 100', 'first() lấy giá trị kết hợp hiện tại của hai StateFlow.'],
+          solution: `import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+fun totalFlow(items: StateFlow<List<Pair<String, Int>>>, discount: StateFlow<Int>): Flow<Int> =
+    combine(items, discount) { list, d -> list.sumOf { it.second } * (100 - d) / 100 }
+
+fun totalNow(prices: List<Int>, discount: Int): Int = runBlocking {
+    totalFlow(MutableStateFlow(prices.map { "món" to it }), MutableStateFlow(discount)).first()
+}
+
+fun totalAfterChange(): Int = runBlocking {
+    val items = MutableStateFlow(listOf("a" to 100))
+    val d = MutableStateFlow(0)
+    val f = totalFlow(items, d)
+    items.value = items.value + ("b" to 100)
+    d.value = 50
+    f.first()
 }
 `,
         },

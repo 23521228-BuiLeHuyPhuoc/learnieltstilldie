@@ -204,6 +204,32 @@
       "joinAll(a, b); log.add(\"xong\"); log"
      ],
      "solution": "import kotlinx.coroutines.*\n\nfun runTasks(): List<String> = runBlocking {\n    val log = mutableListOf<String>()\n    val a = launch { delay(40); log.add(\"A\") }\n    val b = launch { delay(10); log.add(\"B\") }\n    joinAll(a, b)\n    log.add(\"xong\")\n    log\n}\n"
+    },
+    {
+     "id": "c06-l02-e3",
+     "level": 2,
+     "extra": true,
+     "title": "Song song nhưng giữ thứ tự",
+     "prompt": "Có sẵn `suspend fun fetch(id: Int): String` (id càng nhỏ càng chậm). Viết `suspend fun fetchAll(ids: List<Int>): List<String>` tải **song song** bằng `async` rồi `awaitAll()`. Dù việc nào xong trước, kết quả vẫn theo **đúng thứ tự ids**. Viết `fun fetchAllNow(ids: List<Int>) = runBlocking { fetchAll(ids) }`.",
+     "starter": "import kotlinx.coroutines.*\n\nsuspend fun fetch(id: Int): String {\n    delay((6 - id) * 30L)\n    return \"item$id\"\n}\n\nsuspend fun fetchAll(ids: List<Int>): List<String> = ids.map { fetch(it) }\n\nfun fetchAllNow(ids: List<Int>): List<String> = runBlocking { fetchAll(ids) }\n",
+     "tests": [
+      {
+       "name": "đúng thứ tự",
+       "expr": "fetchAllNow(listOf(1, 2, 3, 4, 5))",
+       "expect": "listOf(\"item1\", \"item2\", \"item3\", \"item4\", \"item5\")"
+      },
+      {
+       "name": "song song",
+       "expr": "run { val t = System.currentTimeMillis(); fetchAllNow(listOf(1, 2, 3, 4, 5)); System.currentTimeMillis() - t < 300 }",
+       "expect": "true"
+      }
+     ],
+     "hints": [
+      "Code khởi đầu chạy tuần tự nên mất 30 + 60 + … + 150 = 450ms.",
+      "suspend fun fetchAll(ids: List<Int>): List<String> = coroutineScope { … }",
+      "Bên trong: ids.map { id -> async { fetch(id) } }.awaitAll()"
+     ],
+     "solution": "import kotlinx.coroutines.*\n\nsuspend fun fetch(id: Int): String {\n    delay((6 - id) * 30L)\n    return \"item$id\"\n}\n\nsuspend fun fetchAll(ids: List<Int>): List<String> = coroutineScope {\n    ids.map { id -> async { fetch(id) } }.awaitAll()\n}\n\nfun fetchAllNow(ids: List<Int>): List<String> = runBlocking { fetchAll(ids) }\n"
     }
    ],
    "quiz": [
@@ -306,6 +332,32 @@
       "Trả về r.exceptionOrNull()?.message to finished"
      ],
      "solution": "import kotlinx.coroutines.*\n\nfun failFast(): Pair<String?, Boolean> = runBlocking {\n    var finished = false\n    val r = runCatching {\n        coroutineScope {\n            launch { delay(200); finished = true }\n            launch { delay(20); throw IllegalStateException(\"mất mạng\") }\n        }\n    }\n    r.exceptionOrNull()?.message to finished\n}\n"
+    },
+    {
+     "id": "c06-l03-e3",
+     "level": 2,
+     "extra": true,
+     "title": "Gửi thông báo cho cả nhóm",
+     "prompt": "Viết `suspend fun notifyAll(users: List<String>, sent: MutableList<String>): Int` dùng `coroutineScope` và `launch` một coroutine cho mỗi người (mỗi việc `delay(20)` rồi thêm tên vào `sent`), trả về số người. Nhờ structured concurrency, `coroutineScope` **chỉ trả kết quả khi mọi coroutine con đã xong**, nên lúc hàm trả về, `sent` đã đủ tên.",
+     "starter": "import kotlinx.coroutines.*\n\nsuspend fun notifyAll(users: List<String>, sent: MutableList<String>): Int {\n    GlobalScope.launch { for (u in users) { delay(20); sent.add(u) } }\n    return users.size\n}\n\nfun notifyNow(users: List<String>): Pair<Int, Int> = runBlocking {\n    val sent = mutableListOf<String>()\n    val n = notifyAll(users, sent)\n    n to sent.size\n}\n",
+     "tests": [
+      {
+       "name": "gửi đủ trước khi trả về",
+       "expr": "notifyNow(listOf(\"Lan\", \"An\", \"Minh\"))",
+       "expect": "3 to 3"
+      },
+      {
+       "name": "song song",
+       "expr": "run { val t = System.currentTimeMillis(); notifyNow(List(10) { \"u$it\" }); System.currentTimeMillis() - t < 150 }",
+       "expect": "true"
+      }
+     ],
+     "hints": [
+      "GlobalScope.launch không gắn với ai chờ, nên hàm trả về trước khi gửi xong (rò rỉ coroutine).",
+      "= coroutineScope { users.forEach { u -> launch { delay(20); sent.add(u) } }; users.size }",
+      "Giá trị cuối của khối coroutineScope là kết quả, nhưng chỉ được trả sau khi các launch con xong."
+     ],
+     "solution": "import kotlinx.coroutines.*\n\nsuspend fun notifyAll(users: List<String>, sent: MutableList<String>): Int = coroutineScope {\n    users.forEach { u ->\n        launch {\n            delay(20)\n            sent.add(u)\n        }\n    }\n    users.size\n}\n\nfun notifyNow(users: List<String>): Pair<Int, Int> = runBlocking {\n    val sent = mutableListOf<String>()\n    val n = notifyAll(users, sent)\n    n to sent.size\n}\n"
     }
    ],
    "quiz": [
@@ -526,6 +578,37 @@
       "Hoặc đổi while (true) thành while (isActive)."
      ],
      "solution": "import kotlinx.coroutines.*\n\nfun countUntilCancelled(): Boolean = runBlocking {\n    val job = launch(Dispatchers.Default) {\n        var x = 0L\n        while (true) {\n            ensureActive()\n            x++\n        }\n    }\n    delay(30)\n    job.cancel()\n    val stopped = withTimeoutOrNull(100) { job.join(); true } ?: false\n    if (!stopped) job.cancel()\n    stopped\n}\n"
+    },
+    {
+     "id": "c06-l05-e3",
+     "level": 2,
+     "extra": true,
+     "title": "Mạng chậm thì dùng dữ liệu đã lưu",
+     "prompt": "Viết `suspend fun loadOrCache(fetch: suspend () -> String, cached: String, limitMs: Long): String`: gọi `fetch()` trong `withTimeoutOrNull(limitMs)`; quá giờ thì trả `\"$cached (bản lưu)\"`. Đây là mẫu hay dùng trong app: màn hình không bị treo vì mạng chậm.",
+     "starter": "import kotlinx.coroutines.*\n\nsuspend fun loadOrCache(fetch: suspend () -> String, cached: String, limitMs: Long): String = fetch()\n\nsuspend fun fastNews(): String { delay(10); return \"Tin mới\" }\nsuspend fun slowNews(): String { delay(1000); return \"Tin mới\" }\n\nfun loadNow(fast: Boolean, limitMs: Long): String = runBlocking {\n    loadOrCache(if (fast) ::fastNews else ::slowNews, \"Tin cũ\", limitMs)\n}\n",
+     "tests": [
+      {
+       "name": "mạng nhanh",
+       "expr": "loadNow(true, 200)",
+       "expect": "\"Tin mới\""
+      },
+      {
+       "name": "mạng chậm",
+       "expr": "loadNow(false, 50)",
+       "expect": "\"Tin cũ (bản lưu)\""
+      },
+      {
+       "name": "không chờ hết 1 giây",
+       "expr": "run { val t = System.currentTimeMillis(); loadNow(false, 50); System.currentTimeMillis() - t < 500 }",
+       "expect": "true"
+      }
+     ],
+     "hints": [
+      "withTimeoutOrNull(limitMs) { fetch() } trả null khi quá giờ.",
+      "Dùng ?: cho trường hợp null.",
+      "= withTimeoutOrNull(limitMs) { fetch() } ?: \"$cached (bản lưu)\""
+     ],
+     "solution": "import kotlinx.coroutines.*\n\nsuspend fun loadOrCache(fetch: suspend () -> String, cached: String, limitMs: Long): String =\n    withTimeoutOrNull(limitMs) { fetch() } ?: \"$cached (bản lưu)\"\n\nsuspend fun fastNews(): String { delay(10); return \"Tin mới\" }\nsuspend fun slowNews(): String { delay(1000); return \"Tin mới\" }\n\nfun loadNow(fast: Boolean, limitMs: Long): String = runBlocking {\n    loadOrCache(if (fast) ::fastNews else ::slowNews, \"Tin cũ\", limitMs)\n}\n"
     }
    ],
    "quiz": [
@@ -638,6 +721,37 @@
       "Sau vòng lặp: throw last ?: IllegalStateException(\"times phải > 0\")"
      ],
      "solution": "import kotlinx.coroutines.*\n\nsuspend fun <T> retry(times: Int, block: suspend () -> T): T {\n    var last: Throwable? = null\n    repeat(times) {\n        try {\n            return block()\n        } catch (e: CancellationException) {\n            throw e\n        } catch (e: Exception) {\n            last = e\n        }\n    }\n    throw last ?: IllegalStateException(\"times phải > 0\")\n}\n\nfun flakyNow(): Pair<String, Int> = runBlocking {\n    var calls = 0\n    val r = retry(3) {\n        calls++\n        if (calls < 3) error(\"lỗi lần $calls\")\n        \"thành công\"\n    }\n    r to calls\n}\n\nfun giveUpNow(): String? = runBlocking { runCatching { retry(2) { error(\"hỏng mãi\") } }.exceptionOrNull()?.message }\n"
+    },
+    {
+     "id": "c06-l06-e3",
+     "level": 3,
+     "extra": true,
+     "title": "Gom kết quả, đếm nguồn lỗi",
+     "prompt": "Viết `suspend fun sumSources(sources: List<suspend () -> Int>): Pair<Int, Int>` chạy mọi nguồn **song song** bằng `async` trong `supervisorScope` (một nguồn lỗi không hủy các nguồn khác), rồi `await` từng cái trong `runCatching`. Trả về (tổng các nguồn thành công, số nguồn lỗi).",
+     "starter": "import kotlinx.coroutines.*\n\nsuspend fun sumSources(sources: List<suspend () -> Int>): Pair<Int, Int> = 0 to 0\n\nfun mixedNow(): Pair<Int, Int> = runBlocking {\n    sumSources(listOf<suspend () -> Int>({ delay(30); 5 }, { delay(10); error(\"hỏng\") }, { 7 }))\n}\n\nfun allOkNow(): Pair<Int, Int> = runBlocking { sumSources(listOf<suspend () -> Int>({ 1 }, { 2 })) }\n\nfun parallelMs(): Long = runBlocking {\n    val t = System.currentTimeMillis()\n    sumSources(List<suspend () -> Int>(5) { { delay(60); 1 } })\n    System.currentTimeMillis() - t\n}\n",
+     "tests": [
+      {
+       "name": "một nguồn lỗi",
+       "expr": "mixedNow()",
+       "expect": "12 to 1"
+      },
+      {
+       "name": "không lỗi",
+       "expr": "allOkNow()",
+       "expect": "3 to 0"
+      },
+      {
+       "name": "song song",
+       "expr": "parallelMs() < 250",
+       "expect": "true"
+      }
+     ],
+     "hints": [
+      "= supervisorScope { val jobs = sources.map { s -> async { s() } }; … }",
+      "val results = jobs.map { runCatching { it.await() } }",
+      "results.sumOf { it.getOrElse { 0 } } to results.count { it.isFailure }"
+     ],
+     "solution": "import kotlinx.coroutines.*\n\nsuspend fun sumSources(sources: List<suspend () -> Int>): Pair<Int, Int> = supervisorScope {\n    val jobs = sources.map { s -> async { s() } }\n    val results = jobs.map { runCatching { it.await() } }\n    results.sumOf { it.getOrElse { 0 } } to results.count { it.isFailure }\n}\n\nfun mixedNow(): Pair<Int, Int> = runBlocking {\n    sumSources(listOf<suspend () -> Int>({ delay(30); 5 }, { delay(10); error(\"hỏng\") }, { 7 }))\n}\n\nfun allOkNow(): Pair<Int, Int> = runBlocking { sumSources(listOf<suspend () -> Int>({ 1 }, { 2 })) }\n\nfun parallelMs(): Long = runBlocking {\n    val t = System.currentTimeMillis()\n    sumSources(List<suspend () -> Int>(5) { { delay(60); 1 } })\n    System.currentTimeMillis() - t\n}\n"
     }
    ],
    "quiz": [

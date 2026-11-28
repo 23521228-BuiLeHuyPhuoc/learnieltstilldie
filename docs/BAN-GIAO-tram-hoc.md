@@ -748,3 +748,37 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - Trả lời xong một câu thì ghi ngay: hộp 2, ôn lại 01/12.
   - Bấm nút nhanh trong Bàn luận thì `hoiLai` được lưu.
   - Khung DSA 60 dòng cuộn tới cuối vẫn khớp số dòng.
+
+## Claude: bổ sung Xưởng Kotlin và thẻ phỏng vấn (2026-11-28 tối)
+Người dùng hỏi kho câu hỏi, từ vựng, thẻ phỏng vấn và khóa Kotlin đã đủ chưa, nhất là Kotlin ("câu hỏi cứ cố định, thêm nhiều bài, nhiều bài tập hơn").
+- **Kết quả rà soát:**
+  - Từ vựng: kho từ mở có khoảng 15.000 từ (TSL, BSL, NAWL, NGSL), đủ dùng nên không thêm.
+  - Ngữ pháp có 133 chủ điểm, không đổi.
+  - Chỗ thiếu rõ nhất:
+    - Mỗi bài Kotlin chỉ có 2–3 bài tập.
+    - Thẻ DSA mới có 6 thẻ, OOP C++ có 10 thẻ.
+    - Phần 3 "Project thật" (p01, p02) chưa có nội dung.
+- **Bài tập "Luyện thêm" (`extra: true`):**
+  - Ý nghĩa: bài không bắt buộc. `kotlinCheckLessonDone` chỉ xét bài bắt buộc, nên các bài đã xong vẫn giữ trạng thái xong.
+  - `kotlinLessonExercisesCount` trả thêm `extraSolved` và `extraTotal`.
+  - Trong giao diện:
+    - Tab "Luyện thêm" có viền đứt, đánh dấu "+", nằm sau các bài bắt buộc.
+    - Thanh hoàn thành hiện thêm "Luyện thêm a/b".
+    - Xong phần bắt buộc thì nút chính là "Sang câu hỏi nhanh", còn "Luyện thêm" là nút phụ.
+- **Nội dung mới, chương 1–7:**
+  - 60 bài "Luyện thêm" gắn vào các bài học sẵn có, gồm những bài phỏng vấn kinh điển: FizzBuzz, số nguyên tố, nén chuỗi, Two Sum, trộn hai danh sách đã sắp xếp, đảo chữ, top k từ…
+  - 4 bài học mới, mỗi bài có giải thích, ví dụ chạy thật, 3–5 bài tập và 4 câu hỏi:
+    - `c03-l09`: mảng và lưới 2 chiều, có bài đếm đảo.
+    - `c04-l09`: nạp chồng toán tử, Comparable, `infix`, `compareBy` và `thenBy`.
+    - `c05-l05`: `out`, `in` và `reified`.
+    - `c05-l06`: lambda có receiver, `inline`, DSL.
+  - Tổng: 87 bài học, 268 bài tập (trước là 83 và 191). `build-kotlin.js` đã biên dịch và chạy thật mọi lời giải; mọi code khởi đầu đều không qua được test.
+- **Ghi chú khi soạn bài tập có test dạng `expr`:** file `Harness.kt` **không có import**. Test không gọi thẳng được `runBlocking` hay `flowOf`. Muốn dùng thì viết hàm phụ (ví dụ `loadNow`, `pricesNow`) trong cả starter và solution, hoặc ghi tên kiểu đầy đủ (`kotlinx.coroutines.flow.MutableSharedFlow<*>`).
+- **Thẻ phỏng vấn:** thêm 21 thẻ, nâng tổng từ 121 lên 142.
+  - DSA (+8): danh sách liên kết, cây và BST, heap, sắp xếp, đệ quy và quay lui, quy hoạch động, tổng tiền tố, đường đi ngắn nhất.
+  - OOP C++ (+3): template, mẫu khởi tạo, mẫu hành vi.
+  - Kotlin (+3): xử lý lỗi và Result, toán tử Flow (`stateIn`), interop với Java.
+  - Android (+4): bốn thành phần, luồng chính và Looper, hiệu năng Compose, bản release (R8, AAB, ký app).
+  - React Native (+2): kiểm thử, animation.
+  - JS (+1): debounce và throttle.
+  - Nguồn: các nhận định dễ đổi theo phiên bản đã đối chiếu trang chính thức ngày 28/11. Trang RNTL cũ chuyển hướng nên dùng link repo GitHub.

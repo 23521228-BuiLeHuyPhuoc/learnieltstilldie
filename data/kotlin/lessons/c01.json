@@ -119,6 +119,53 @@
       "\"Mình là $name, $age tuổi. Năm sau mình ${age + 1} tuổi.\""
      ],
      "solution": "fun introduce(name: String, age: Int): String {\n    return \"Mình là $name, $age tuổi. Năm sau mình ${age + 1} tuổi.\"\n}\n"
+    },
+    {
+     "id": "c01-l01-e4",
+     "level": 2,
+     "extra": true,
+     "title": "In hóa đơn nhỏ",
+     "prompt": "Viết `main()` in đúng 3 dòng dưới đây. Số tiền phải **tính bằng biểu thức** trong chuỗi template (ví dụ `${29000 * 2}`), không gõ sẵn kết quả:\n- `Cà phê sữa x2 = 58000`\n- `Bánh mì x1 = 25000`\n- `Tổng: 83000 đ`",
+     "starter": "fun main() {\n    // In 3 dòng của hóa đơn\n}\n",
+     "tests": [
+      {
+       "name": "đúng 3 dòng",
+       "stdin": "",
+       "stdout": "Cà phê sữa x2 = 58000\nBánh mì x1 = 25000\nTổng: 83000 đ"
+      }
+     ],
+     "hints": [
+      "Mỗi dòng là một lệnh println(\"…\").",
+      "Phép tính đặt trong ${…}: println(\"Cà phê sữa x2 = ${29000 * 2}\")",
+      "Dòng tổng: println(\"Tổng: ${29000 * 2 + 25000} đ\")"
+     ],
+     "solution": "fun main() {\n    println(\"Cà phê sữa x2 = ${29000 * 2}\")\n    println(\"Bánh mì x1 = ${25000 * 1}\")\n    println(\"Tổng: ${29000 * 2 + 25000} đ\")\n}\n"
+    },
+    {
+     "id": "c01-l01-e5",
+     "level": 2,
+     "extra": true,
+     "title": "Thẻ sản phẩm có dấu $",
+     "prompt": "Hoàn thành `priceTag(name: String, usd: Int)` trả về `\"<tên>: $<giá> (<giá*25000> đ)\"`. Ví dụ `priceTag(\"Sách\", 4)` → `\"Sách: $4 (100000 đ)\"`. Nhớ: muốn có ký tự `$` đứng trước một tên biến thì phải viết `\\$`.",
+     "starter": "fun priceTag(name: String, usd: Int): String {\n    return \"\"\n}\n",
+     "tests": [
+      {
+       "name": "sách",
+       "expr": "priceTag(\"Sách\", 4)",
+       "expect": "\"Sách: \\$4 (100000 đ)\""
+      },
+      {
+       "name": "tai nghe",
+       "expr": "priceTag(\"Tai nghe\", 30)",
+       "expect": "\"Tai nghe: \\$30 (750000 đ)\""
+      }
+     ],
+     "hints": [
+      "Viết \"\\$\" để in ký tự $ thay vì mở chuỗi template.",
+      "Ngay sau \\$ là $usd: \"$name: \\$$usd\"",
+      "Phần đ: (${usd * 25000} đ)"
+     ],
+     "solution": "fun priceTag(name: String, usd: Int): String {\n    return \"$name: \\$$usd (${usd * 25000} đ)\"\n}\n"
     }
    ],
    "quiz": [
@@ -296,6 +343,64 @@
       "return c * 9 / 5 + 32"
      ],
      "solution": "fun toFahrenheit(c: Double): Double = c * 9 / 5 + 32\n"
+    },
+    {
+     "id": "c01-l02-e4",
+     "level": 2,
+     "extra": true,
+     "title": "Đổi byte ra KB",
+     "prompt": "Hoàn thành `kbAndRest(bytes: Int): String` trả về `\"<số KB> KB <số byte dư> B\"`, với 1 KB = 1024 byte. Ví dụ `kbAndRest(3000)` → `\"2 KB 952 B\"`. Dùng phép chia nguyên `/` và chia lấy dư `%`.",
+     "starter": "fun kbAndRest(bytes: Int): String {\n    return \"\"\n}\n",
+     "tests": [
+      {
+       "name": "3000 byte",
+       "expr": "kbAndRest(3000)",
+       "expect": "\"2 KB 952 B\""
+      },
+      {
+       "name": "tròn 1 KB",
+       "expr": "kbAndRest(1024)",
+       "expect": "\"1 KB 0 B\""
+      },
+      {
+       "name": "nhỏ hơn 1 KB",
+       "expr": "kbAndRest(500)",
+       "expect": "\"0 KB 500 B\"",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "val kb = bytes / 1024 là chia nguyên (bỏ phần lẻ).",
+      "val rest = bytes % 1024 là phần dư.",
+      "return \"$kb KB $rest B\""
+     ],
+     "solution": "fun kbAndRest(bytes: Int): String {\n    val kb = bytes / 1024\n    val rest = bytes % 1024\n    return \"$kb KB $rest B\"\n}\n"
+    },
+    {
+     "id": "c01-l02-e5",
+     "level": 3,
+     "extra": true,
+     "title": "Số giây quá lớn cho Int",
+     "prompt": "Hoàn thành `secondsInYears(years: Int): Long` trả về số giây trong `years` năm (mỗi năm 365 ngày). Với 100 năm, kết quả vượt quá giới hạn của Int (khoảng 2,1 tỉ), nên phải tính bằng **Long** ngay từ đầu.",
+     "starter": "fun secondsInYears(years: Int): Long {\n    return (years * 365 * 24 * 3600).toLong()\n}\n",
+     "tests": [
+      {
+       "name": "1 năm",
+       "expr": "secondsInYears(1)",
+       "expect": "31536000L"
+      },
+      {
+       "name": "100 năm (vượt Int)",
+       "expr": "secondsInYears(100)",
+       "expect": "3153600000L"
+      }
+     ],
+     "hints": [
+      "Code khởi đầu tính bằng Int nên bị tràn số trước khi đổi sang Long.",
+      "Đổi sang Long trước khi nhân: years.toLong() * 365 * 24 * 3600",
+      "Long nhân Int vẫn ra Long, nên chỉ cần đổi số đầu tiên."
+     ],
+     "solution": "fun secondsInYears(years: Int): Long {\n    return years.toLong() * 365 * 24 * 3600\n}\n"
     }
    ],
    "quiz": [
@@ -475,6 +580,78 @@
       "fun isEven(n: Int) = n % 2 == 0"
      ],
      "solution": "fun isEven(n: Int): Boolean = n % 2 == 0\nfun cube(x: Int): Int = x * x * x\n"
+    },
+    {
+     "id": "c01-l03-e4",
+     "level": 2,
+     "extra": true,
+     "title": "Định dạng giá có tham số mặc định",
+     "prompt": "Viết `formatPrice(amount: Int, unit: String = \"đ\", separator: String = \" \"): String` trả về số tiền, rồi `separator`, rồi đơn vị. Ví dụ `formatPrice(15000)` → `\"15000 đ\"`. Test sẽ gọi bằng tham số có tên, ví dụ `formatPrice(5, unit = \"USD\", separator = \"\")` → `\"5USD\"`.",
+     "starter": "fun formatPrice(amount: Int): String = \"\"\n",
+     "tests": [
+      {
+       "name": "mặc định",
+       "expr": "formatPrice(15000)",
+       "expect": "\"15000 đ\""
+      },
+      {
+       "name": "đổi đơn vị",
+       "expr": "formatPrice(5, unit = \"USD\")",
+       "expect": "\"5 USD\""
+      },
+      {
+       "name": "không cách",
+       "expr": "formatPrice(5, unit = \"USD\", separator = \"\")",
+       "expect": "\"5USD\""
+      },
+      {
+       "name": "chỉ đổi separator",
+       "expr": "formatPrice(200, separator = \" - \")",
+       "expect": "\"200 - đ\""
+      }
+     ],
+     "hints": [
+      "Khai báo đủ 3 tham số, hai tham số sau có giá trị mặc định.",
+      "Ghép bằng chuỗi template: \"$amount$separator$unit\"",
+      "fun formatPrice(amount: Int, unit: String = \"đ\", separator: String = \" \"): String = \"$amount$separator$unit\""
+     ],
+     "solution": "fun formatPrice(amount: Int, unit: String = \"đ\", separator: String = \" \"): String =\n    \"$amount$separator$unit\"\n"
+    },
+    {
+     "id": "c01-l03-e5",
+     "level": 2,
+     "extra": true,
+     "title": "Thời gian đọc bài",
+     "prompt": "Viết `readingMinutes(words: Int, wordsPerMinute: Int = 200): Int` trả về số phút đọc, **làm tròn lên** (đọc 201 chữ với tốc độ 200 chữ/phút là 2 phút). 0 chữ thì 0 phút. Gợi ý không dùng số thực: `(a + b - 1) / b`.",
+     "starter": "fun readingMinutes(words: Int, wordsPerMinute: Int = 200): Int = words / wordsPerMinute\n",
+     "tests": [
+      {
+       "name": "vừa đủ",
+       "expr": "readingMinutes(400)",
+       "expect": "2"
+      },
+      {
+       "name": "làm tròn lên",
+       "expr": "readingMinutes(201)",
+       "expect": "2"
+      },
+      {
+       "name": "tốc độ khác",
+       "expr": "readingMinutes(1000, wordsPerMinute = 300)",
+       "expect": "4"
+      },
+      {
+       "name": "không chữ",
+       "expr": "readingMinutes(0)",
+       "expect": "0"
+      }
+     ],
+     "hints": [
+      "words / wordsPerMinute bỏ phần lẻ nên 201 / 200 = 1, sai.",
+      "Cộng thêm (wordsPerMinute - 1) trước khi chia để làm tròn lên.",
+      "= (words + wordsPerMinute - 1) / wordsPerMinute"
+     ],
+     "solution": "fun readingMinutes(words: Int, wordsPerMinute: Int = 200): Int =\n    (words + wordsPerMinute - 1) / wordsPerMinute\n"
     }
    ],
    "quiz": [
@@ -671,6 +848,100 @@
       "return when { orderTotal >= 300_000 -> 0; distanceKm < 3 -> 15_000; distanceKm < 10 -> 25_000; else -> 40_000 }"
      ],
      "solution": "fun shippingFee(orderTotal: Int, distanceKm: Int): Int = when {\n    orderTotal >= 300_000 -> 0\n    distanceKm < 3 -> 15_000\n    distanceKm < 10 -> 25_000\n    else -> 40_000\n}\n"
+    },
+    {
+     "id": "c01-l04-e4",
+     "level": 2,
+     "extra": true,
+     "title": "Tiền điện bậc thang",
+     "prompt": "Viết `electricBill(kwh: Int): Int` tính tiền điện theo bậc (giá giả định để luyện tập): 50 kWh đầu giá 1_800 đ/kWh, từ kWh thứ 51 đến 100 giá 1_900, phần trên 100 giá 2_200. Ví dụ 120 kWh = 50×1800 + 50×1900 + 20×2200 = 229_000.",
+     "starter": "fun electricBill(kwh: Int): Int {\n    return kwh * 1800\n}\n",
+     "tests": [
+      {
+       "name": "bậc 1",
+       "expr": "electricBill(30)",
+       "expect": "54000"
+      },
+      {
+       "name": "đúng 50",
+       "expr": "electricBill(50)",
+       "expect": "90000"
+      },
+      {
+       "name": "bậc 2",
+       "expr": "electricBill(80)",
+       "expect": "147000"
+      },
+      {
+       "name": "bậc 3",
+       "expr": "electricBill(120)",
+       "expect": "229000"
+      },
+      {
+       "name": "0 kWh",
+       "expr": "electricBill(0)",
+       "expect": "0",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Dùng when { } không đối số, xét từ bậc thấp lên.",
+      "kwh <= 50 -> kwh * 1800; kwh <= 100 -> 50 * 1800 + (kwh - 50) * 1900",
+      "else -> 50 * 1800 + 50 * 1900 + (kwh - 100) * 2200"
+     ],
+     "solution": "fun electricBill(kwh: Int): Int = when {\n    kwh <= 50 -> kwh * 1800\n    kwh <= 100 -> 50 * 1800 + (kwh - 50) * 1900\n    else -> 50 * 1800 + 50 * 1900 + (kwh - 100) * 2200\n}\n"
+    },
+    {
+     "id": "c01-l04-e5",
+     "level": 3,
+     "extra": true,
+     "title": "Số ngày trong tháng",
+     "prompt": "Viết `daysInMonth(month: Int, year: Int): Int`. Tháng 4, 6, 9, 11 có 30 ngày; tháng 2 có 29 ngày nếu là năm nhuận, không thì 28; các tháng còn lại trong 1..12 có 31 ngày; tháng sai trả `-1`. Năm nhuận: chia hết cho 4 nhưng không chia hết cho 100, **hoặc** chia hết cho 400.",
+     "starter": "fun daysInMonth(month: Int, year: Int): Int = 30\n",
+     "tests": [
+      {
+       "name": "tháng 1",
+       "expr": "daysInMonth(1, 2026)",
+       "expect": "31"
+      },
+      {
+       "name": "tháng 4",
+       "expr": "daysInMonth(4, 2026)",
+       "expect": "30"
+      },
+      {
+       "name": "tháng 2 thường",
+       "expr": "daysInMonth(2, 2026)",
+       "expect": "28"
+      },
+      {
+       "name": "tháng 2 nhuận",
+       "expr": "daysInMonth(2, 2024)",
+       "expect": "29"
+      },
+      {
+       "name": "năm 1900 không nhuận",
+       "expr": "daysInMonth(2, 1900)",
+       "expect": "28"
+      },
+      {
+       "name": "năm 2000 nhuận",
+       "expr": "daysInMonth(2, 2000)",
+       "expect": "29"
+      },
+      {
+       "name": "tháng 13",
+       "expr": "daysInMonth(13, 2026)",
+       "expect": "-1",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Tính trước val leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0",
+      "when (month) { 4, 6, 9, 11 -> 30; 2 -> if (leap) 29 else 28; … }",
+      "Nhánh in 1..12 -> 31 đặt sau, cuối cùng else -> -1"
+     ],
+     "solution": "fun daysInMonth(month: Int, year: Int): Int {\n    val leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0\n    return when (month) {\n        4, 6, 9, 11 -> 30\n        2 -> if (leap) 29 else 28\n        in 1..12 -> 31\n        else -> -1\n    }\n}\n"
     }
    ],
    "quiz": [
@@ -850,6 +1121,100 @@
       "while (x > 0) { count++; x /= 10 }"
      ],
      "solution": "fun countDigits(n: Int): Int {\n    if (n == 0) return 1\n    var x = if (n < 0) -n else n\n    var count = 0\n    while (x > 0) {\n        count++\n        x /= 10\n    }\n    return count\n}\n"
+    },
+    {
+     "id": "c01-l05-e4",
+     "level": 2,
+     "extra": true,
+     "title": "FizzBuzz",
+     "prompt": "Bài kinh điển khi phỏng vấn. Viết `main()` in các số từ 1 đến 15, mỗi số một dòng; số chia hết cho 3 in `Fizz`, chia hết cho 5 in `Buzz`, chia hết cho cả 3 và 5 in `FizzBuzz`.",
+     "starter": "fun main() {\n    for (i in 1..15) {\n        println(i)\n    }\n}\n",
+     "tests": [
+      {
+       "name": "1 đến 15",
+       "stdin": "",
+       "stdout": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz"
+      }
+     ],
+     "hints": [
+      "Xét trường hợp chia hết cho cả 3 và 5 TRƯỚC (i % 15 == 0).",
+      "println(when { i % 15 == 0 -> \"FizzBuzz\"; i % 3 == 0 -> \"Fizz\"; … })",
+      "Nhánh else in chính số i."
+     ],
+     "solution": "fun main() {\n    for (i in 1..15) {\n        println(when {\n            i % 15 == 0 -> \"FizzBuzz\"\n            i % 3 == 0 -> \"Fizz\"\n            i % 5 == 0 -> \"Buzz\"\n            else -> i\n        })\n    }\n}\n"
+    },
+    {
+     "id": "c01-l05-e5",
+     "level": 3,
+     "extra": true,
+     "title": "Số nguyên tố",
+     "prompt": "Viết `isPrime(n: Int): Boolean` (số nguyên tố là số lớn hơn 1, chỉ chia hết cho 1 và chính nó) và `countPrimes(limit: Int): Int` đếm số nguyên tố từ 2 đến limit. Chỉ cần thử ước `i` khi `i * i <= n`.",
+     "starter": "fun isPrime(n: Int): Boolean = n > 1\n\nfun countPrimes(limit: Int): Int = 0\n",
+     "tests": [
+      {
+       "name": "1 không nguyên tố",
+       "expr": "isPrime(1)",
+       "expect": "false"
+      },
+      {
+       "name": "2",
+       "expr": "isPrime(2)",
+       "expect": "true"
+      },
+      {
+       "name": "97",
+       "expr": "isPrime(97)",
+       "expect": "true"
+      },
+      {
+       "name": "91 = 7 × 13",
+       "expr": "isPrime(91)",
+       "expect": "false"
+      },
+      {
+       "name": "đến 100",
+       "expr": "countPrimes(100)",
+       "expect": "25"
+      },
+      {
+       "name": "đến 1",
+       "expr": "countPrimes(1)",
+       "expect": "0",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "if (n < 2) return false, rồi var i = 2 và while (i * i <= n).",
+      "Trong vòng: if (n % i == 0) return false; i++",
+      "countPrimes: var c = 0; for (x in 2..limit) if (isPrime(x)) c++"
+     ],
+     "solution": "fun isPrime(n: Int): Boolean {\n    if (n < 2) return false\n    var i = 2\n    while (i * i <= n) {\n        if (n % i == 0) return false\n        i++\n    }\n    return true\n}\n\nfun countPrimes(limit: Int): Int {\n    var count = 0\n    for (x in 2..limit) if (isPrime(x)) count++\n    return count\n}\n"
+    },
+    {
+     "id": "c01-l05-e6",
+     "level": 2,
+     "extra": true,
+     "title": "Một dòng bảng cửu chương",
+     "prompt": "Viết `timesRow(n: Int): String` trả về dòng bảng cửu chương của n từ 1 đến 10, các phần cách nhau một dấu cách. Ví dụ `timesRow(3)` → `\"3x1=3 3x2=6 … 3x10=30\"` (đủ 10 phần, không có dấu cách thừa ở cuối).",
+     "starter": "fun timesRow(n: Int): String {\n    var row = \"\"\n    return row\n}\n",
+     "tests": [
+      {
+       "name": "bảng 3",
+       "expr": "timesRow(3)",
+       "expect": "\"3x1=3 3x2=6 3x3=9 3x4=12 3x5=15 3x6=18 3x7=21 3x8=24 3x9=27 3x10=30\""
+      },
+      {
+       "name": "bảng 1",
+       "expr": "timesRow(1)",
+       "expect": "\"1x1=1 1x2=2 1x3=3 1x4=4 1x5=5 1x6=6 1x7=7 1x8=8 1x9=9 1x10=10\""
+      }
+     ],
+     "hints": [
+      "for (i in 1..10) { row += \"${n}x$i=${n * i}\" }",
+      "Thêm dấu cách trước mỗi phần trừ phần đầu: if (i > 1) row += \" \"",
+      "Viết ${n}x chứ không viết $nx (Kotlin sẽ tìm biến tên nx)."
+     ],
+     "solution": "fun timesRow(n: Int): String {\n    var row = \"\"\n    for (i in 1..10) {\n        if (i > 1) row += \" \"\n        row += \"${n}x$i=${n * i}\"\n    }\n    return row\n}\n"
     }
    ],
    "quiz": [
@@ -1021,6 +1386,112 @@
       "if (c in \"aeiou\") count++"
      ],
      "solution": "fun countVowels(s: String): Int {\n    var count = 0\n    for (c in s.lowercase()) if (c in \"aeiou\") count++\n    return count\n}\n"
+    },
+    {
+     "id": "c01-l06-e4",
+     "level": 2,
+     "extra": true,
+     "title": "Nén chuỗi",
+     "prompt": "Viết `compress(s: String): String` thay mỗi nhóm ký tự giống nhau liên tiếp bằng ký tự đó và số lần lặp. Ví dụ `compress(\"aaabccdd\")` → `\"a3b1c2d2\"`; chuỗi rỗng → `\"\"`.",
+     "starter": "fun compress(s: String): String {\n    return s\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ",
+       "expr": "compress(\"aaabccdd\")",
+       "expect": "\"a3b1c2d2\""
+      },
+      {
+       "name": "không lặp",
+       "expr": "compress(\"abc\")",
+       "expect": "\"a1b1c1\""
+      },
+      {
+       "name": "một nhóm",
+       "expr": "compress(\"zzzzz\")",
+       "expect": "\"z5\""
+      },
+      {
+       "name": "rỗng",
+       "expr": "compress(\"\")",
+       "expect": "\"\"",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Dùng buildString và một biến đếm count, duyệt i từ 0 tới s.length - 1.",
+      "Tăng count; nếu i là ký tự cuối HOẶC s[i] khác s[i + 1] thì append(s[i]) rồi append(count) và đặt count = 0.",
+      "for (i in s.indices) { count++; if (i == s.length - 1 || s[i] != s[i + 1]) { … } }"
+     ],
+     "solution": "fun compress(s: String): String = buildString {\n    var count = 0\n    for (i in s.indices) {\n        count++\n        if (i == s.length - 1 || s[i] != s[i + 1]) {\n            append(s[i])\n            append(count)\n            count = 0\n        }\n    }\n}\n"
+    },
+    {
+     "id": "c01-l06-e5",
+     "level": 2,
+     "extra": true,
+     "title": "Đảo thứ tự từ",
+     "prompt": "Viết `reverseWords(s: String): String` đảo thứ tự các từ trong câu, bỏ khoảng trắng thừa, các từ cách nhau đúng một dấu cách. Ví dụ `reverseWords(\"  học   Kotlin mỗi ngày \")` → `\"ngày mỗi Kotlin học\"`.",
+     "starter": "fun reverseWords(s: String): String {\n    return s\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ",
+       "expr": "reverseWords(\"  học   Kotlin mỗi ngày \")",
+       "expect": "\"ngày mỗi Kotlin học\""
+      },
+      {
+       "name": "một từ",
+       "expr": "reverseWords(\"Kotlin\")",
+       "expect": "\"Kotlin\""
+      },
+      {
+       "name": "toàn khoảng trắng",
+       "expr": "reverseWords(\"   \")",
+       "expect": "\"\"",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "val parts = s.split(\" \") cho cả các phần rỗng do khoảng trắng thừa: bỏ qua phần rỗng.",
+      "Duyệt ngược: for (i in parts.size - 1 downTo 0)",
+      "Dùng buildString: nếu đã có chữ (isNotEmpty()) thì append(\" \") trước khi append(từ)."
+     ],
+     "solution": "fun reverseWords(s: String): String {\n    val parts = s.split(\" \")\n    return buildString {\n        for (i in parts.size - 1 downTo 0) {\n            val w = parts[i]\n            if (w.isEmpty()) continue\n            if (isNotEmpty()) append(\" \")\n            append(w)\n        }\n    }\n}\n"
+    },
+    {
+     "id": "c01-l06-e6",
+     "level": 3,
+     "extra": true,
+     "title": "Chấm điểm mật khẩu",
+     "prompt": "Viết `passwordScore(pw: String): Int` cộng 1 điểm cho mỗi điều kiện đúng: dài từ 8 ký tự; có chữ số; có chữ hoa; có chữ thường; có ký tự **không** phải chữ cái hay chữ số (như `!`, `@`). Điểm từ 0 đến 5.",
+     "starter": "fun passwordScore(pw: String): Int {\n    return 0\n}\n",
+     "tests": [
+      {
+       "name": "mạnh",
+       "expr": "passwordScore(\"Kotlin@2026\")",
+       "expect": "5"
+      },
+      {
+       "name": "toàn chữ thường",
+       "expr": "passwordScore(\"abc\")",
+       "expect": "1"
+      },
+      {
+       "name": "dài và có số",
+       "expr": "passwordScore(\"abcdefgh1\")",
+       "expect": "3"
+      },
+      {
+       "name": "rỗng",
+       "expr": "passwordScore(\"\")",
+       "expect": "0",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Dùng 4 biến Boolean hasDigit, hasUpper, hasLower, hasSymbol, duyệt for (c in pw).",
+      "c.isDigit(), c.isUpperCase(), c.isLowerCase(), !c.isLetterOrDigit()",
+      "Cộng điểm: var score = 0; if (pw.length >= 8) score++; if (hasDigit) score++ …"
+     ],
+     "solution": "fun passwordScore(pw: String): Int {\n    var hasDigit = false\n    var hasUpper = false\n    var hasLower = false\n    var hasSymbol = false\n    for (c in pw) {\n        if (c.isDigit()) hasDigit = true\n        if (c.isUpperCase()) hasUpper = true\n        if (c.isLowerCase()) hasLower = true\n        if (!c.isLetterOrDigit()) hasSymbol = true\n    }\n    var score = 0\n    if (pw.length >= 8) score++\n    if (hasDigit) score++\n    if (hasUpper) score++\n    if (hasLower) score++\n    if (hasSymbol) score++\n    return score\n}\n"
     }
    ],
    "quiz": [

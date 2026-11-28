@@ -118,6 +118,51 @@ val ro: List<Int> = listOf(1, 2)  // List chỉ đọc: không có add`,
 }
 `,
         },
+        {
+          id: 'c03-l01-e4', level: 2, extra: true, title: 'Xoay danh sách sang phải',
+          prompt: 'Viết `rotateRight(xs: List<Int>, k: Int): List<Int>` dời mọi phần tử sang phải k bước, phần tràn ra cuối quay về đầu. Ví dụ `rotateRight(listOf(1, 2, 3, 4, 5), 2)` → `[4, 5, 1, 2, 3]`. k có thể lớn hơn kích thước; danh sách rỗng trả rỗng.',
+          starter: `fun rotateRight(xs: List<Int>, k: Int): List<Int> = xs
+`,
+          tests: [
+            { name: 'k = 2', expr: 'rotateRight(listOf(1, 2, 3, 4, 5), 2)', expect: 'listOf(4, 5, 1, 2, 3)' },
+            { name: 'k lớn hơn size', expr: 'rotateRight(listOf(1, 2, 3), 4)', expect: 'listOf(3, 1, 2)' },
+            { name: 'k = 0', expr: 'rotateRight(listOf(7, 8), 0)', expect: 'listOf(7, 8)' },
+            { name: 'rỗng', expr: 'rotateRight(emptyList(), 3)', expect: 'emptyList<Int>()', hidden: true },
+          ],
+          hints: ['Danh sách rỗng thì return xs ngay (tránh chia cho 0).', 'val shift = k % xs.size. Phần tử ở vị trí mới i lấy từ vị trí (i - shift + xs.size) % xs.size.', 'val result = mutableListOf<Int>(); for (i in xs.indices) result.add(xs[(i - shift + xs.size) % xs.size])'],
+          solution: `fun rotateRight(xs: List<Int>, k: Int): List<Int> {
+    if (xs.isEmpty()) return xs
+    val shift = k % xs.size
+    val result = mutableListOf<Int>()
+    for (i in xs.indices) result.add(xs[(i - shift + xs.size) % xs.size])
+    return result
+}
+`,
+        },
+        {
+          id: 'c03-l01-e5', level: 3, extra: true, title: 'Trộn hai danh sách đã sắp xếp',
+          prompt: 'Viết `mergeSorted(a: List<Int>, b: List<Int>): List<Int>` trộn hai danh sách **đã sắp tăng dần** thành một danh sách tăng dần, dùng hai chỉ số `i`, `j` chạy song song (không gọi hàm sắp xếp). Đây là bước "merge" trong merge sort.',
+          starter: `fun mergeSorted(a: List<Int>, b: List<Int>): List<Int> = a + b
+`,
+          tests: [
+            { name: 'xen kẽ', expr: 'mergeSorted(listOf(1, 4, 9), listOf(2, 3, 10, 11))', expect: 'listOf(1, 2, 3, 4, 9, 10, 11)' },
+            { name: 'trùng giá trị', expr: 'mergeSorted(listOf(1, 2, 2), listOf(2, 5))', expect: 'listOf(1, 2, 2, 2, 5)' },
+            { name: 'một bên rỗng', expr: 'mergeSorted(emptyList(), listOf(3, 4))', expect: 'listOf(3, 4)' },
+          ],
+          hints: ['var i = 0; var j = 0; val out = mutableListOf<Int>()', 'while (i < a.size && j < b.size) { if (a[i] <= b[j]) out.add(a[i++]) else out.add(b[j++]) }', 'Sau vòng while, thêm phần còn lại: while (i < a.size) out.add(a[i++]), tương tự với b.'],
+          solution: `fun mergeSorted(a: List<Int>, b: List<Int>): List<Int> {
+    var i = 0
+    var j = 0
+    val out = mutableListOf<Int>()
+    while (i < a.size && j < b.size) {
+        if (a[i] <= b[j]) out.add(a[i++]) else out.add(b[j++])
+    }
+    while (i < a.size) out.add(a[i++])
+    while (j < b.size) out.add(b[j++])
+    return out
+}
+`,
+        },
       ],
       quiz: [
         { q: '`val xs = listOf(1, 2); xs.add(3)` thì sao?', options: ['Lỗi biên dịch: List chỉ đọc không có add', 'xs thành [1, 2, 3]', 'Lỗi khi chạy', 'Tạo danh sách mới'], answer: 0, explain: 'listOf trả List chỉ đọc; cần mutableListOf để add.' },
@@ -230,6 +275,54 @@ val s = setOf(1, 1, 2)   // [1, 2]`,
 }
 `,
         },
+        {
+          id: 'c03-l02-e4', level: 2, extra: true, title: 'Hai từ đảo chữ',
+          prompt: 'Viết `isAnagram(a: String, b: String): Boolean`: hai từ là đảo chữ nếu dùng đúng các chữ cái như nhau với số lần như nhau (không phân biệt hoa thường, bỏ qua dấu cách). Ví dụ `"Listen"` và `"Silent"` → `true`. Dùng `mutableMapOf<Char, Int>()` để đếm.',
+          starter: `fun isAnagram(a: String, b: String): Boolean = a.length == b.length
+`,
+          tests: [
+            { name: 'Listen / Silent', expr: 'isAnagram("Listen", "Silent")', expect: 'true' },
+            { name: 'có dấu cách', expr: 'isAnagram("dormitory", "dirty room")', expect: 'true' },
+            { name: 'cùng độ dài nhưng khác chữ', expr: 'isAnagram("abc", "abd")', expect: 'false' },
+            { name: 'khác số lần', expr: 'isAnagram("aab", "abb")', expect: 'false' },
+          ],
+          hints: ['Viết hàm phụ count(s: String): Map<Char, Int> duyệt s.lowercase(), bỏ qua c == \' \'.', 'Trong vòng: m[c] = (m[c] ?: 0) + 1', 'Hai Map so sánh bằng == theo nội dung: return count(a) == count(b)'],
+          solution: `fun count(s: String): Map<Char, Int> {
+    val m = mutableMapOf<Char, Int>()
+    for (c in s.lowercase()) {
+        if (c == ' ') continue
+        m[c] = (m[c] ?: 0) + 1
+    }
+    return m
+}
+
+fun isAnagram(a: String, b: String): Boolean = count(a) == count(b)
+`,
+        },
+        {
+          id: 'c03-l02-e5', level: 3, extra: true, title: 'Two Sum',
+          prompt: 'Bài phỏng vấn kinh điển. Viết `twoSum(nums: List<Int>, target: Int): Pair<Int, Int>?` trả về chỉ số `(i, j)` với `i < j` và `nums[i] + nums[j] == target`; không có thì `null`. Yêu cầu: chỉ duyệt danh sách **một lần**, dùng Map nhớ "giá trị → chỉ số" đã gặp.',
+          starter: `fun twoSum(nums: List<Int>, target: Int): Pair<Int, Int>? = null
+`,
+          tests: [
+            { name: 'ví dụ', expr: 'twoSum(listOf(2, 7, 11, 15), 9)', expect: '0 to 1' },
+            { name: 'ở giữa', expr: 'twoSum(listOf(3, 2, 4), 6)', expect: '1 to 2' },
+            { name: 'hai số giống nhau', expr: 'twoSum(listOf(3, 3), 6)', expect: '0 to 1' },
+            { name: 'không có', expr: 'twoSum(listOf(1, 2, 3), 100)', expect: 'null' },
+            { name: 'danh sách dài', expr: 'twoSum(List(100_000) { it }, 199_997)', expect: '99998 to 99999', hidden: true },
+          ],
+          hints: ['val seen = mutableMapOf<Int, Int>() lưu giá trị → chỉ số.', 'for ((i, x) in nums.withIndex()) { val j = seen[target - x]; if (j != null) return j to i; seen[x] = i }', 'Kiểm Map TRƯỚC rồi mới thêm x, để một phần tử không ghép với chính nó.'],
+          solution: `fun twoSum(nums: List<Int>, target: Int): Pair<Int, Int>? {
+    val seen = mutableMapOf<Int, Int>()
+    for ((i, x) in nums.withIndex()) {
+        val j = seen[target - x]
+        if (j != null) return j to i
+        seen[x] = i
+    }
+    return null
+}
+`,
+        },
       ],
       quiz: [
         { q: 'Kiểu của `mapOf("a" to 1)["b"]` là gì và giá trị là gì?', options: ['Int?, giá trị null', 'Int, giá trị 0', 'Ném lỗi khi chạy', 'Any, giá trị undefined'], answer: 0, explain: 'Đọc Map trả kiểu có thể null; không có key thì null.' },
@@ -328,6 +421,36 @@ fun main() {
           ],
           hints: ['Kết quả là một lambda.', 'Bên trong lambda, it là đầu vào, k lấy từ tham số ngoài.', 'fun multiplier(k: Int): (Int) -> Int = { it * k }'],
           solution: `fun multiplier(k: Int): (Int) -> Int = { it * k }
+`,
+        },
+        {
+          id: 'c03-l03-e4', level: 2, extra: true, title: 'Ghép hai hàm',
+          prompt: 'Viết `compose(f: (Int) -> Int, g: (Int) -> Int): (Int) -> Int` trả về hàm mới tính `g(f(x))` (chạy f trước rồi g). Ví dụ `compose({ it + 1 }, { it * 10 })(4)` → `50`.',
+          starter: `fun compose(f: (Int) -> Int, g: (Int) -> Int): (Int) -> Int = f
+`,
+          tests: [
+            { name: 'cộng rồi nhân', expr: 'compose({ it + 1 }, { it * 10 })(4)', expect: '50' },
+            { name: 'đổi thứ tự', expr: 'compose({ it * 10 }, { it + 1 })(4)', expect: '41' },
+            { name: 'ghép ba lần', expr: 'compose(compose({ it + 1 }, { it + 1 }), { it * 2 })(0)', expect: '4' },
+          ],
+          hints: ['Kết quả là một lambda nhận x.', 'return { x -> g(f(x)) }', 'Hoặc một dòng: = { x -> g(f(x)) }'],
+          solution: `fun compose(f: (Int) -> Int, g: (Int) -> Int): (Int) -> Int = { x -> g(f(x)) }
+`,
+        },
+        {
+          id: 'c03-l03-e5', level: 2, extra: true, title: 'Bộ đếm nhớ trạng thái',
+          prompt: 'Viết `makeCounter(start: Int): () -> Int` trả về một hàm, mỗi lần gọi trả về số tiếp theo bắt đầu từ `start`. Hai bộ đếm tạo riêng thì đếm riêng. Lambda "nhớ" được biến bên ngoài nó (closure), giống JavaScript.',
+          starter: `fun makeCounter(start: Int): () -> Int = { start }
+`,
+          tests: [
+            { name: 'đếm tăng', expr: 'run { val c = makeCounter(5); listOf(c(), c(), c()) }', expect: 'listOf(5, 6, 7)' },
+            { name: 'hai bộ đếm riêng', expr: 'run { val a = makeCounter(0); val b = makeCounter(100); a(); a(); listOf(a(), b()) }', expect: 'listOf(2, 100)' },
+          ],
+          hints: ['Khai báo var current = start bên trong makeCounter, bên ngoài lambda.', 'Lambda trả về giá trị hiện tại rồi tăng: { current++ }', 'current++ trả về giá trị CŨ rồi mới tăng, đúng điều cần.'],
+          solution: `fun makeCounter(start: Int): () -> Int {
+    var current = start
+    return { current++ }
+}
 `,
         },
       ],
@@ -431,6 +554,43 @@ prices.firstOrNull { it > 30_000 };  names.joinToString(", ")`,
 }
 `,
         },
+        {
+          id: 'c03-l04-e4', level: 2, extra: true, title: 'Tóm tắt giỏ hàng',
+          prompt: 'Viết `cartSummary(prices: List<Int>): String`: bỏ các giá không hợp lệ (≤ 0), rồi trả `"<số món> món, <tổng> đ, đắt nhất <giá> đ"`. Không còn món nào thì trả `"Giỏ trống"`.',
+          starter: `fun cartSummary(prices: List<Int>): String = "Giỏ trống"
+`,
+          tests: [
+            { name: 'thường', expr: 'cartSummary(listOf(25000, -1, 40000, 0, 15000))', expect: '"3 món, 80000 đ, đắt nhất 40000 đ"' },
+            { name: 'trống', expr: 'cartSummary(listOf(0, -5))', expect: '"Giỏ trống"' },
+            { name: 'một món', expr: 'cartSummary(listOf(9000))', expect: '"1 món, 9000 đ, đắt nhất 9000 đ"' },
+          ],
+          hints: ['val valid = prices.filter { it > 0 }', 'if (valid.isEmpty()) return "Giỏ trống"', 'return "${valid.count()} món, ${valid.sum()} đ, đắt nhất ${valid.max()} đ"'],
+          solution: `fun cartSummary(prices: List<Int>): String {
+    val valid = prices.filter { it > 0 }
+    if (valid.isEmpty()) return "Giỏ trống"
+    return "\${valid.count()} món, \${valid.sum()} đ, đắt nhất \${valid.max()} đ"
+}
+`,
+        },
+        {
+          id: 'c03-l04-e5', level: 2, extra: true, title: 'Chuẩn hóa danh sách email',
+          prompt: 'Viết `cleanEmails(raw: List<String>): List<String>`: bỏ khoảng trắng hai đầu, đổi sang chữ thường, chỉ giữ chuỗi có chứa `@`. Viết bằng chuỗi `map` và `filter`. Thêm `hasGmail(raw: List<String>): Boolean` trả `true` nếu **có ít nhất một** email sạch kết thúc bằng `@gmail.com`.',
+          starter: `fun cleanEmails(raw: List<String>): List<String> = raw
+
+fun hasGmail(raw: List<String>): Boolean = false
+`,
+          tests: [
+            { name: 'làm sạch', expr: 'cleanEmails(listOf("  Lan@Gmail.com ", "sai-email", "AN@tramhoc.vn"))', expect: 'listOf("lan@gmail.com", "an@tramhoc.vn")' },
+            { name: 'có gmail', expr: 'hasGmail(listOf("x", " Minh@GMAIL.com"))', expect: 'true' },
+            { name: 'không gmail', expr: 'hasGmail(listOf("a@b.vn", "gmail.com"))', expect: 'false' },
+          ],
+          hints: ['raw.map { it.trim().lowercase() }', '.filter { it.contains("@") }', 'hasGmail = cleanEmails(raw).any { it.endsWith("@gmail.com") }'],
+          solution: `fun cleanEmails(raw: List<String>): List<String> =
+    raw.map { it.trim().lowercase() }.filter { it.contains("@") }
+
+fun hasGmail(raw: List<String>): Boolean = cleanEmails(raw).any { it.endsWith("@gmail.com") }
+`,
+        },
       ],
       quiz: [
         { q: '`listOf(3, 8, 1).firstOrNull { it > 5 }` trả về gì?', options: ['8', '[8]', 'true', 'null'], answer: 0, explain: 'Phần tử đầu tiên thỏa điều kiện.' },
@@ -517,6 +677,47 @@ prices.firstOrNull { it > 30_000 };  names.joinToString(", ")`,
     val (pass, fail) = scores.partition { it >= 5 }
     return pass.size to fail.size
 }
+`,
+        },
+        {
+          id: 'c03-l05-e4', level: 3, extra: true, title: 'Từ xuất hiện nhiều nhất',
+          prompt: 'Viết `topWords(text: String, k: Int): List<Pair<String, Int>>` trả về k từ xuất hiện nhiều nhất dạng (từ, số lần). Từ là chuỗi chữ thường, tách bằng dấu cách, bỏ phần rỗng. Số lần bằng nhau thì xếp theo **bảng chữ cái**. Mẹo: `sortedBy` rồi `sortedByDescending` vì sắp xếp ổn định giữ thứ tự cũ khi khóa bằng nhau.',
+          starter: `fun topWords(text: String, k: Int): List<Pair<String, Int>> = emptyList()
+`,
+          tests: [
+            { name: 'ví dụ', expr: 'topWords("b a c a b a", 2)', expect: 'listOf("a" to 3, "b" to 2)' },
+            { name: 'bằng nhau theo chữ cái', expr: 'topWords("kotlin Java kotlin java swift", 3)', expect: 'listOf("java" to 2, "kotlin" to 2, "swift" to 1)' },
+            { name: 'khoảng trắng thừa', expr: 'topWords("  x   y x ", 5)', expect: 'listOf("x" to 2, "y" to 1)' },
+          ],
+          hints: ['val words = text.lowercase().split(" ").filter { it.isNotEmpty() }', 'words.groupBy { it }.map { (w, list) -> w to list.size }', '.sortedBy { it.first }.sortedByDescending { it.second }.take(k)'],
+          solution: `fun topWords(text: String, k: Int): List<Pair<String, Int>> {
+    val words = text.lowercase().split(" ").filter { it.isNotEmpty() }
+    return words.groupBy { it }
+        .map { (w, list) -> w to list.size }
+        .sortedBy { it.first }
+        .sortedByDescending { it.second }
+        .take(k)
+}
+`,
+        },
+        {
+          id: 'c03-l05-e5', level: 2, extra: true, title: 'Doanh thu theo khách',
+          prompt: 'Mỗi đơn là `Pair(tên khách, số tiền)`. Viết `revenueByCustomer(orders: List<Pair<String, Int>>): Map<String, Int>` tính tổng tiền từng khách bằng `groupBy` rồi `mapValues`, và `bestCustomer(orders): String?` trả tên khách chi nhiều nhất (danh sách rỗng → `null`).',
+          starter: `fun revenueByCustomer(orders: List<Pair<String, Int>>): Map<String, Int> = emptyMap()
+
+fun bestCustomer(orders: List<Pair<String, Int>>): String? = null
+`,
+          tests: [
+            { name: 'gom tổng', expr: 'revenueByCustomer(listOf("Lan" to 50, "An" to 20, "Lan" to 30))', expect: 'mapOf("Lan" to 80, "An" to 20)' },
+            { name: 'khách chi nhiều nhất', expr: 'bestCustomer(listOf("Lan" to 50, "An" to 90, "Lan" to 30))', expect: '"An"' },
+            { name: 'rỗng', expr: 'bestCustomer(emptyList())', expect: 'null' },
+          ],
+          hints: ['orders.groupBy { it.first } cho Map<String, List<Pair<String, Int>>>', '.mapValues { (_, list) -> list.sumOf { it.second } }', 'bestCustomer: revenueByCustomer(orders).maxByOrNull { it.value }?.key'],
+          solution: `fun revenueByCustomer(orders: List<Pair<String, Int>>): Map<String, Int> =
+    orders.groupBy { it.first }.mapValues { (_, list) -> list.sumOf { it.second } }
+
+fun bestCustomer(orders: List<Pair<String, Int>>): String? =
+    revenueByCustomer(orders).maxByOrNull { it.value }?.key
 `,
         },
       ],
@@ -606,6 +807,42 @@ nums.reduce { acc, x -> acc + x }     // ném lỗi nếu danh sách rỗng`,
 }
 `,
         },
+        {
+          id: 'c03-l06-e4', level: 3, extra: true, title: 'Chuỗi ngày học dài nhất',
+          prompt: 'Mỗi phần tử của `days` cho biết hôm đó có học (`true`) hay không. Viết `longestStreak(days: List<Boolean>): Int` trả về số ngày học **liên tiếp** dài nhất, dùng `fold` với bộ nhớ là `Pair(chuỗi hiện tại, dài nhất)`.',
+          starter: `fun longestStreak(days: List<Boolean>): Int = days.count { it }
+`,
+          tests: [
+            { name: 'ví dụ', expr: 'longestStreak(listOf(true, true, false, true, true, true, false))', expect: '3' },
+            { name: 'không học', expr: 'longestStreak(listOf(false, false))', expect: '0' },
+            { name: 'học mỗi ngày', expr: 'longestStreak(List(5) { true })', expect: '5' },
+            { name: 'rỗng', expr: 'longestStreak(emptyList())', expect: '0', hidden: true },
+          ],
+          hints: ['days.fold(0 to 0) { (cur, best), studied -> … }', 'Nếu studied: val c = cur + 1; c to maxOf(best, c). Nếu không: 0 to best', 'Kết quả là .second của Pair cuối cùng.'],
+          solution: `fun longestStreak(days: List<Boolean>): Int =
+    days.fold(0 to 0) { (cur, best), studied ->
+        if (studied) {
+            val c = cur + 1
+            c to maxOf(best, c)
+        } else 0 to best
+    }.second
+`,
+        },
+        {
+          id: 'c03-l06-e5', level: 2, extra: true, title: 'Số dư thấp nhất trong tháng',
+          prompt: 'Bắt đầu với số dư `start`, mỗi phần tử của `changes` là tiền vào (dương) hoặc ra (âm). Viết `lowestBalance(start: Int, changes: List<Int>): Int` trả về số dư **thấp nhất** từng có (tính cả số dư ban đầu), dùng `runningFold`.',
+          starter: `fun lowestBalance(start: Int, changes: List<Int>): Int = start + changes.sum()
+`,
+          tests: [
+            { name: 'xuống âm rồi lên', expr: 'lowestBalance(100, listOf(-50, -80, 200))', expect: '-30' },
+            { name: 'chỉ có tiền vào', expr: 'lowestBalance(10, listOf(5, 5))', expect: '10' },
+            { name: 'không giao dịch', expr: 'lowestBalance(7, emptyList())', expect: '7' },
+          ],
+          hints: ['changes.runningFold(start) { acc, x -> acc + x } cho danh sách mọi số dư, bắt đầu bằng start.', 'Danh sách đó không bao giờ rỗng (luôn có start).', 'Lấy nhỏ nhất: .min()'],
+          solution: `fun lowestBalance(start: Int, changes: List<Int>): Int =
+    changes.runningFold(start) { acc, x -> acc + x }.min()
+`,
+        },
       ],
       quiz: [
         { q: '`emptyList<Int>().reduce { a, b -> a + b }` thì sao?', options: ['Ném lỗi khi chạy (danh sách rỗng)', 'Trả về 0', 'Trả về null', 'Lỗi biên dịch'], answer: 0, explain: 'reduce cần ít nhất một phần tử; dùng fold khi có thể rỗng.' },
@@ -677,6 +914,23 @@ nums.reduce { acc, x -> acc + x }     // ném lỗi nếu danh sách rỗng`,
           hints: ['generateSequence(n) { if (it == 1) null else if (it % 2 == 0) it / 2 else 3 * it + 1 }', 'Dãy gồm cả n và số 1 cuối cùng.', 'Số bước = số phần tử - 1: .count() - 1'],
           solution: `fun collatzSteps(n: Int): Int =
     generateSequence(n) { if (it == 1) null else if (it % 2 == 0) it / 2 else 3 * it + 1 }.count() - 1
+`,
+        },
+        {
+          id: 'c03-l07-e3', level: 3, extra: true, title: 'Fibonacci đầu tiên có n chữ số',
+          prompt: 'Dãy Fibonacci: 1, 1, 2, 3, 5, 8, … Viết `firstFibWithDigits(n: Int): Long` trả về số Fibonacci **đầu tiên** có đúng n chữ số, dùng `generateSequence` sinh các cặp `(a, b)` và chỉ tính tới khi tìm thấy. Ví dụ n = 3 → 144.',
+          starter: `fun firstFibWithDigits(n: Int): Long = 0L
+`,
+          tests: [
+            { name: '1 chữ số', expr: 'firstFibWithDigits(1)', expect: '1L' },
+            { name: '3 chữ số', expr: 'firstFibWithDigits(3)', expect: '144L' },
+            { name: '10 chữ số', expr: 'firstFibWithDigits(10)', expect: '1134903170L' },
+          ],
+          hints: ['generateSequence(1L to 1L) { (a, b) -> b to a + b } sinh các cặp liên tiếp.', '.map { it.first } lấy phần tử đầu của mỗi cặp.', '.first { it.toString().length == n }'],
+          solution: `fun firstFibWithDigits(n: Int): Long =
+    generateSequence(1L to 1L) { (a, b) -> b to a + b }
+        .map { it.first }
+        .first { it.toString().length == n }
 `,
         },
       ],
@@ -765,11 +1019,208 @@ nums.reduce { acc, x -> acc + x }     // ném lỗi nếu danh sách rỗng`,
 }
 `,
         },
+        {
+          id: 'c03-l08-e4', level: 2, extra: true, title: 'Dựng hồ sơ bằng buildString và also',
+          prompt: 'Viết `profileCard(name: String, skills: List<String>, log: MutableList<String>): String` trả về chuỗi 2 dòng: `"Tên: <name>"` và `"Kỹ năng: <các kỹ năng cách nhau dấu phẩy và dấu cách>"` (không có kỹ năng thì ghi `(chưa có)`). Trước khi trả về, dùng `.also { }` để thêm `"tạo hồ sơ <name>"` vào `log`.',
+          starter: `fun profileCard(name: String, skills: List<String>, log: MutableList<String>): String = "Tên: $name"
+`,
+          tests: [
+            { name: 'có kỹ năng', expr: 'profileCard("Lan", listOf("Kotlin", "Compose"), mutableListOf())', expect: '"Tên: Lan\\nKỹ năng: Kotlin, Compose"' },
+            { name: 'chưa có', expr: 'profileCard("An", emptyList(), mutableListOf())', expect: '"Tên: An\\nKỹ năng: (chưa có)"' },
+            { name: 'ghi log', expr: 'mutableListOf<String>().also { profileCard("Minh", listOf("SQL"), it) }', expect: 'listOf("tạo hồ sơ Minh")' },
+          ],
+          hints: ['buildString { appendLine("Tên: $name"); append("Kỹ năng: …") }', 'Phần kỹ năng: if (skills.isEmpty()) "(chưa có)" else skills.joinToString(", ")', 'Cuối biểu thức: .also { log.add("tạo hồ sơ $name") }'],
+          solution: `fun profileCard(name: String, skills: List<String>, log: MutableList<String>): String =
+    buildString {
+        appendLine("Tên: $name")
+        append("Kỹ năng: ")
+        append(if (skills.isEmpty()) "(chưa có)" else skills.joinToString(", "))
+    }.also { log.add("tạo hồ sơ $name") }
+`,
+        },
       ],
       quiz: [
         { q: 'Hàm nào trả về **chính đối tượng** và gọi đối tượng là `this`?', options: ['apply', 'let', 'run', 'also'], answer: 0, explain: 'apply: this + trả đối tượng. also: it + trả đối tượng.' },
         { q: '`val n = "abc".let { it.length }`: n bằng gì?', options: ['3', '"abc"', 'Unit', 'null'], answer: 0, explain: 'let trả về kết quả của khối.' },
         { q: 'Khi cần ghi log giữa chuỗi xử lý mà không đổi giá trị, dùng hàm nào?', options: ['also', 'apply', 'run', 'with'], answer: 0, explain: 'also trả lại chính giá trị, khối chỉ làm việc phụ.' },
+      ],
+    },
+
+    // ---------------------------------------------------------------- 3.9
+    {
+      id: 'c03-l09',
+      title: 'Mảng: Array, IntArray và lưới 2 chiều',
+      minutes: 20,
+      prereq: ['c03-l08'],
+      concepts: ['array', 'intArray', 'array-constructor', 'contentEquals', 'grid-2d', 'sort-in-place'],
+      goals: [
+        'Tạo mảng bằng intArrayOf, IntArray(n), Array(n) { … } và sửa phần tử tại chỗ',
+        'Biết mảng khác List ở đâu: kích thước cố định, == so sánh tham chiếu',
+        'Duyệt lưới 2 chiều theo hàng và cột, dạng hay gặp trong bài thuật toán',
+      ],
+      sections: [
+        {
+          type: 'compare',
+          ts: `const a = [3, 1, 2]; a[0] = 9;
+const zeros = new Array(5).fill(0);
+const grid = Array.from({ length: 3 }, () => Array(4).fill(0));`,
+          kt: `val a = intArrayOf(3, 1, 2); a[0] = 9
+val zeros = IntArray(5)               // [0, 0, 0, 0, 0]
+val grid = Array(3) { IntArray(4) }   // 3 hàng × 4 cột`,
+          note: 'Mảng Kotlin có **kích thước cố định**: không có `add`/`remove`, nhưng sửa được từng phần tử, kể cả khi khai báo bằng `val` (`val` chỉ chặn gán lại cả mảng). `IntArray` là mảng số nguyên thô của JVM (`int[]`), nhanh và nhẹ hơn `Array<Int>`. Trong app Android bạn dùng `List` là chính; mảng hay gặp trong bài thuật toán, khi gọi API Java và với `vararg`.',
+        },
+        {
+          type: 'example',
+          title: 'Tạo, sửa, so sánh và duyệt mảng',
+          code: `fun main() {
+    val scores = intArrayOf(7, 9, 5)
+    scores[2] = 8
+    println(scores.sum())
+    println(scores.contentToString())
+    val a = intArrayOf(1, 2)
+    val b = intArrayOf(1, 2)
+    println(a == b)
+    println(a.contentEquals(b))
+    val grid = Array(2) { r -> IntArray(3) { c -> r * 3 + c } }
+    for (row in grid) println(row.joinToString(" "))
+    println(grid[1][2])
+}`,
+          output: '24\n[7, 9, 8]\nfalse\ntrue\n0 1 2\n3 4 5\n5',
+        },
+        {
+          type: 'warn',
+          md: '`==` trên mảng so sánh **tham chiếu**: hai mảng khác nhau dù cùng nội dung vẫn ra `false`. So sánh nội dung bằng `contentEquals`, in nội dung bằng `contentToString()` hoặc `joinToString()`. `println(mảng)` chỉ in ra địa chỉ kiểu `[I@1b6d3586`. List thì khác: `listOf(1, 2) == listOf(1, 2)` là `true`.',
+        },
+        {
+          type: 'text',
+          md: '- `Array(n) { i -> … }` và `IntArray(n) { i -> … }` tạo mảng có n phần tử, giá trị tính theo chỉ số.\n- Lưới 2 chiều là **mảng của các mảng**: `grid[hàng][cột]`, số hàng `grid.size`, số cột `grid[0].size`.\n- `a.sort()` sắp xếp **tại chỗ** (sửa mảng a); `a.sorted()` trả về một `List` mới và giữ nguyên a.\n- Đổi qua lại: `a.toList()`, `list.toIntArray()`. Có cả `BooleanArray`, `CharArray`, `LongArray`, `DoubleArray`.',
+        },
+      ],
+      exercises: [
+        {
+          id: 'c03-l09-e1', level: 1, title: 'Đảo mảng tại chỗ',
+          prompt: 'Viết `reverseInPlace(a: IntArray)` đảo ngược mảng **ngay trên mảng đó** (không tạo mảng mới, không dùng hàm `reverse` có sẵn): đổi chỗ phần tử đầu với cuối, rồi tiến dần vào giữa.',
+          starter: `fun reverseInPlace(a: IntArray) {
+}
+`,
+          tests: [
+            { name: 'chẵn phần tử', expr: 'intArrayOf(1, 2, 3, 4).also { reverseInPlace(it) }.toList()', expect: 'listOf(4, 3, 2, 1)' },
+            { name: 'lẻ phần tử', expr: 'intArrayOf(5, 6, 7).also { reverseInPlace(it) }.toList()', expect: 'listOf(7, 6, 5)' },
+            { name: 'rỗng', expr: 'IntArray(0).also { reverseInPlace(it) }.toList()', expect: 'emptyList<Int>()' },
+          ],
+          hints: ['var i = 0; var j = a.size - 1', 'while (i < j) { đổi chỗ a[i] và a[j]; i++; j-- }', 'Đổi chỗ: val t = a[i]; a[i] = a[j]; a[j] = t'],
+          solution: `fun reverseInPlace(a: IntArray) {
+    var i = 0
+    var j = a.size - 1
+    while (i < j) {
+        val t = a[i]
+        a[i] = a[j]
+        a[j] = t
+        i++
+        j--
+    }
+}
+`,
+        },
+        {
+          id: 'c03-l09-e2', level: 2, title: 'Phổ điểm 0 đến 10',
+          prompt: 'Viết `histogram(scores: List<Int>): IntArray` trả về mảng 11 ô, ô thứ i là số học sinh được i điểm. Điểm nằm ngoài 0..10 thì bỏ qua.',
+          starter: `fun histogram(scores: List<Int>): IntArray = IntArray(11)
+`,
+          tests: [
+            { name: 'đếm', expr: 'histogram(listOf(8, 10, 8, 0, 5)).toList()', expect: 'listOf(1, 0, 0, 0, 0, 1, 0, 0, 2, 0, 1)' },
+            { name: 'bỏ điểm sai', expr: 'histogram(listOf(-1, 11, 3)).sum()', expect: '1' },
+          ],
+          hints: ['val h = IntArray(11) (mọi ô bằng 0)', 'for (s in scores) if (s in 0..10) h[s]++', 'return h'],
+          solution: `fun histogram(scores: List<Int>): IntArray {
+    val h = IntArray(11)
+    for (s in scores) if (s in 0..10) h[s]++
+    return h
+}
+`,
+        },
+        {
+          id: 'c03-l09-e3', level: 2, title: 'Tổng hàng và tổng cột',
+          prompt: 'Lưới là `Array<IntArray>`, mọi hàng dài bằng nhau. Viết `rowSums(g: Array<IntArray>): List<Int>` (tổng từng hàng) và `colSums(g: Array<IntArray>): List<Int>` (tổng từng cột). Lưới rỗng trả danh sách rỗng.',
+          starter: `fun rowSums(g: Array<IntArray>): List<Int> = emptyList()
+
+fun colSums(g: Array<IntArray>): List<Int> = emptyList()
+`,
+          tests: [
+            { name: 'tổng hàng', expr: 'rowSums(arrayOf(intArrayOf(1, 2, 3), intArrayOf(4, 5, 6)))', expect: 'listOf(6, 15)' },
+            { name: 'tổng cột', expr: 'colSums(arrayOf(intArrayOf(1, 2, 3), intArrayOf(4, 5, 6)))', expect: 'listOf(5, 7, 9)' },
+            { name: 'lưới rỗng', expr: 'colSums(arrayOf())', expect: 'emptyList<Int>()' },
+          ],
+          hints: ['rowSums = g.map { it.sum() }', 'colSums: if (g.isEmpty()) return emptyList(); số cột là g[0].size', 'List(g[0].size) { c -> g.sumOf { row -> row[c] } }'],
+          solution: `fun rowSums(g: Array<IntArray>): List<Int> = g.map { it.sum() }
+
+fun colSums(g: Array<IntArray>): List<Int> {
+    if (g.isEmpty()) return emptyList()
+    return List(g[0].size) { c -> g.sumOf { row -> row[c] } }
+}
+`,
+        },
+        {
+          id: 'c03-l09-e4', level: 2, extra: true, title: 'Xoay ma trận 90 độ',
+          prompt: 'Viết `rotate(m: Array<IntArray>): Array<IntArray>` trả về ma trận vuông mới đã xoay 90 độ theo chiều kim đồng hồ: phần tử ở hàng r, cột c chuyển tới hàng c, cột n - 1 - r.',
+          starter: `fun rotate(m: Array<IntArray>): Array<IntArray> = m
+`,
+          tests: [
+            { name: '2 × 2', expr: 'rotate(arrayOf(intArrayOf(1, 2), intArrayOf(3, 4))).map { it.toList() }', expect: 'listOf(listOf(3, 1), listOf(4, 2))' },
+            { name: '3 × 3', expr: 'rotate(arrayOf(intArrayOf(1, 2, 3), intArrayOf(4, 5, 6), intArrayOf(7, 8, 9))).map { it.toList() }', expect: 'listOf(listOf(7, 4, 1), listOf(8, 5, 2), listOf(9, 6, 3))' },
+          ],
+          hints: ['val n = m.size; val out = Array(n) { IntArray(n) }', 'for (r in 0 until n) for (c in 0 until n) out[c][n - 1 - r] = m[r][c]', 'return out'],
+          solution: `fun rotate(m: Array<IntArray>): Array<IntArray> {
+    val n = m.size
+    val out = Array(n) { IntArray(n) }
+    for (r in 0 until n) for (c in 0 until n) out[c][n - 1 - r] = m[r][c]
+    return out
+}
+`,
+        },
+        {
+          id: 'c03-l09-e5', level: 3, extra: true, title: 'Đếm số hòn đảo',
+          prompt: 'Bài phỏng vấn hay gặp. Bản đồ là `List<String>`, ký tự `\'1\'` là đất, `\'0\'` là nước. Các ô đất nối nhau theo 4 hướng (trên, dưới, trái, phải) tạo thành một đảo. Viết `countIslands(map: List<String>): Int`. Dùng `Array(rows) { BooleanArray(cols) }` để đánh dấu ô đã đi qua và một hàm đệ quy loang sang ô kề.',
+          starter: `fun countIslands(map: List<String>): Int = 0
+`,
+          tests: [
+            { name: 'ba đảo', expr: 'countIslands(listOf("11000", "11000", "00100", "00011"))', expect: '3' },
+            { name: 'một đảo hình chữ L', expr: 'countIslands(listOf("100", "100", "111"))', expect: '1' },
+            { name: 'chéo không tính là nối', expr: 'countIslands(listOf("10", "01"))', expect: '2' },
+            { name: 'toàn nước', expr: 'countIslands(listOf("000"))', expect: '0' },
+          ],
+          hints: ['val seen = Array(rows) { BooleanArray(cols) }; viết fun fill(r: Int, c: Int) lồng bên trong countIslands.', 'fill: nếu r, c ra ngoài lưới, hoặc map[r][c] != \'1\', hoặc seen[r][c] thì return; ngược lại đánh dấu seen[r][c] = true rồi gọi fill cho 4 ô kề.', 'Duyệt mọi ô: gặp ô đất chưa đi qua thì count++ và fill(r, c).'],
+          solution: `fun countIslands(map: List<String>): Int {
+    if (map.isEmpty()) return 0
+    val rows = map.size
+    val cols = map[0].length
+    val seen = Array(rows) { BooleanArray(cols) }
+    fun fill(r: Int, c: Int) {
+        if (r !in 0 until rows || c !in 0 until cols) return
+        if (map[r][c] != '1' || seen[r][c]) return
+        seen[r][c] = true
+        fill(r + 1, c)
+        fill(r - 1, c)
+        fill(r, c + 1)
+        fill(r, c - 1)
+    }
+    var count = 0
+    for (r in 0 until rows) for (c in 0 until cols) {
+        if (map[r][c] == '1' && !seen[r][c]) {
+            count++
+            fill(r, c)
+        }
+    }
+    return count
+}
+`,
+        },
+      ],
+      quiz: [
+        { q: '`val a = intArrayOf(1, 2); val b = intArrayOf(1, 2)`: `a == b` cho kết quả gì?', options: ['false', 'true', 'Lỗi biên dịch', '[1, 2]'], answer: 0, explain: '== trên mảng so sánh tham chiếu; dùng a.contentEquals(b) để so nội dung.' },
+        { q: '`IntArray(3)` tạo ra mảng nào?', options: ['[0, 0, 0]', '[null, null, null]', '[3]', 'Mảng rỗng'], answer: 0, explain: 'IntArray(n) có n phần tử, mặc định là 0.' },
+        { q: 'Muốn thêm phần tử vào cuối một `IntArray` thì sao?', options: ['Không thể: mảng có kích thước cố định, cần dùng MutableList', 'Gọi add()', 'Gán a[a.size] = x', 'Dùng push()'], answer: 0, explain: 'Mảng không đổi kích thước; cần thêm bớt thì dùng MutableList.' },
+        { q: 'Khác nhau giữa `a.sort()` và `a.sorted()` với `a` là IntArray?', options: ['sort() sửa chính mảng, sorted() trả về List mới', 'Giống hệt nhau', 'sorted() sửa chính mảng, sort() trả bản sao', 'sort() chỉ dùng cho List'], answer: 0, explain: 'Hàm có đuôi -ed trả về bản mới; sort() sắp xếp tại chỗ.' },
       ],
     },
   ],

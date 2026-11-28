@@ -446,6 +446,27 @@
       "Dùng apply để cấu hình đối tượng, also để làm thêm việc phụ (log)",
       "Dùng run/with để tính một kết quả từ đối tượng"
      ]
+    },
+    {
+     "id": "c03-l09",
+     "title": "Mảng: Array, IntArray và lưới 2 chiều",
+     "minutes": 20,
+     "prereq": [
+      "c03-l08"
+     ],
+     "concepts": [
+      "array",
+      "intArray",
+      "array-constructor",
+      "contentEquals",
+      "grid-2d",
+      "sort-in-place"
+     ],
+     "goals": [
+      "Tạo mảng bằng intArrayOf, IntArray(n), Array(n) { … } và sửa phần tử tại chỗ",
+      "Biết mảng khác List ở đâu: kích thước cố định, == so sánh tham chiếu",
+      "Duyệt lưới 2 chiều theo hàng và cột, dạng hay gặp trong bài thuật toán"
+     ]
     }
    ],
    "project": {
@@ -616,6 +637,28 @@
       "Đóng gói dữ liệu: để thuộc tính private, mở hàm public có kiểm tra",
       "Hiểu mẫu _state riêng tư và state công khai chỉ đọc hay gặp trong ViewModel"
      ]
+    },
+    {
+     "id": "c04-l09",
+     "title": "Nạp chồng toán tử, infix và sắp xếp nhiều tiêu chí",
+     "minutes": 25,
+     "prereq": [
+      "c04-l08"
+     ],
+     "concepts": [
+      "operator-overloading",
+      "plus-times",
+      "comparable",
+      "compareTo",
+      "infix",
+      "get-set-operator",
+      "comparator-thenBy"
+     ],
+     "goals": [
+      "Viết operator fun plus, times, get, contains cho class của mình",
+      "Cho class so sánh được bằng Comparable/compareTo để dùng <, >, max(), sorted()",
+      "Sắp xếp theo nhiều tiêu chí bằng compareBy, compareByDescending và thenBy"
+     ]
     }
    ],
    "project": {
@@ -708,6 +751,47 @@
       "Ủy quyền interface cho đối tượng khác bằng by (thay vì kế thừa)",
       "Dùng Delegates.observable để chạy code mỗi khi thuộc tính đổi",
       "Đặt tên ngắn cho kiểu dài bằng typealias"
+     ]
+    },
+    {
+     "id": "c05-l05",
+     "title": "Generic nâng cao: out, in và reified",
+     "minutes": 25,
+     "prereq": [
+      "c05-l04"
+     ],
+     "concepts": [
+      "variance",
+      "out-producer",
+      "in-consumer",
+      "type-erasure",
+      "reified",
+      "filterIsInstance"
+     ],
+     "goals": [
+      "Hiểu vì sao List<Int> dùng được như List<Any> nhưng MutableList<Int> thì không",
+      "Khai báo out cho kiểu chỉ trả ra, in cho kiểu chỉ nhận vào",
+      "Dùng inline + reified để kiểm kiểu generic lúc chạy"
+     ]
+    },
+    {
+     "id": "c05-l06",
+     "title": "Lambda có receiver, inline và DSL nhỏ",
+     "minutes": 25,
+     "prereq": [
+      "c05-l05"
+     ],
+     "concepts": [
+      "lambda-with-receiver",
+      "function-type-receiver",
+      "inline-function",
+      "non-local-return",
+      "dsl-builder"
+     ],
+     "goals": [
+      "Đọc và viết kiểu hàm có receiver như StringBuilder.() -> Unit",
+      "Tự viết hàm dựng kiểu DSL giống buildString, Compose và Gradle Kotlin DSL",
+      "Biết inline làm gì và vì sao return trong forEach thoát khỏi hàm bao ngoài"
      ]
     }
    ],

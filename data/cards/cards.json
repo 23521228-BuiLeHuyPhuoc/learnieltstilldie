@@ -742,6 +742,56 @@
       "verified": "2026-11-27"
     },
     {
+      "id": "rn-testing",
+      "track": "rn",
+      "concept": "Kiểm thử app React Native: Jest và React Native Testing Library",
+      "summary": "Jest chạy unit test cho logic JavaScript và component. React Native Testing Library (RNTL) render component trong môi trường test và tương tác giống người dùng (tìm theo chữ hoặc vai trò, bấm nút) thay vì kiểm chi tiết cài đặt bên trong. Kiểm thử đầu-cuối (E2E) trên máy thật hoặc máy ảo dùng công cụ riêng như Detox hoặc Maestro.",
+      "key_points": [
+        "Nhiều unit test nhanh cho hàm thuần, ít hơn cho component, ít nhất cho E2E vì chậm và dễ chập chờn",
+        "RNTL: render component, tìm phần tử bằng screen.getByText hoặc getByRole, tương tác bằng fireEvent hoặc userEvent, rồi kiểm kết quả bằng expect",
+        "UI cập nhật bất đồng bộ (sau khi gọi API) thì chờ bằng findBy… hoặc waitFor",
+        "Giả lập (mock) phần gọi mạng bằng jest.mock để test ổn định và không phụ thuộc server",
+        "Kiểm điều người dùng thấy (chữ hiện ra, nút bị vô hiệu hóa) thay vì state nội bộ, để đổi cách cài đặt không làm vỡ test"
+      ],
+      "pitfalls": [
+        "Kiểm state nội bộ hoặc tên hàm thay vì kết quả trên màn hình",
+        "Không chờ khi giao diện cập nhật bất đồng bộ nên test lúc qua lúc trượt",
+        "Để test gọi API thật"
+      ],
+      "applies_to": "React Native 0.7x+, Jest 29, React Native Testing Library 12–13",
+      "sources": [
+        "https://reactnative.dev/docs/testing-overview",
+        "https://github.com/callstack/react-native-testing-library",
+        "https://jestjs.io/docs/getting-started"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "rn-animations",
+      "track": "rn",
+      "concept": "Animation trong React Native: Animated và Reanimated",
+      "summary": "API Animated có sẵn tạo animation từ Animated.Value; useNativeDriver: true đẩy animation sang phía native cho các thuộc tính không ảnh hưởng layout như transform và opacity. Reanimated chạy logic animation bằng worklet trên luồng UI thông qua shared value và useAnimatedStyle, nên vẫn mượt khi luồng JS bận.",
+      "key_points": [
+        "Animated.timing, Animated.spring với useNativeDriver: true chỉ dùng được cho thuộc tính không phải layout, như transform và opacity",
+        "Animation do luồng JS điều khiển sẽ giật khi luồng JS bận xử lý việc khác",
+        "Reanimated: useSharedValue giữ giá trị, useAnimatedStyle tạo style từ shared value, withTiming và withSpring tạo chuyển động",
+        "Kết hợp react-native-gesture-handler với Reanimated để kéo, vuốt mượt vì cử chỉ được xử lý trên luồng UI",
+        "Không đặt animation bằng cách gọi setState liên tục mỗi khung hình"
+      ],
+      "pitfalls": [
+        "Bật useNativeDriver cho thuộc tính layout như width, height",
+        "Đọc shared value trong lúc render component thay vì trong useAnimatedStyle hoặc worklet",
+        "Làm animation bằng cách cập nhật state React ở mỗi khung hình"
+      ],
+      "applies_to": "React Native 0.7x+, Reanimated 3–4",
+      "sources": [
+        "https://reactnative.dev/docs/animations",
+        "https://reactnative.dev/docs/animated",
+        "https://docs.swmansion.com/react-native-reanimated/"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
       "id": "js-event-loop",
       "track": "js",
       "concept": "Event loop, task và microtask",
@@ -1215,6 +1265,31 @@
       "verified": "2026-11-27"
     },
     {
+      "id": "js-debounce-throttle",
+      "track": "js",
+      "concept": "Debounce và throttle",
+      "summary": "Debounce gom một loạt lời gọi liên tiếp và chỉ chạy hàm sau khi các lời gọi ngừng lại trong một khoảng thời gian, ví dụ tìm kiếm khi người dùng ngừng gõ. Throttle giới hạn hàm chạy tối đa một lần trong mỗi khoảng thời gian, ví dụ xử lý sự kiện cuộn. Cả hai thường cài bằng closure giữ timer cùng setTimeout và clearTimeout.",
+      "key_points": [
+        "Debounce: mỗi lần gọi thì clearTimeout timer cũ rồi setTimeout timer mới; hàm chỉ chạy khi không có lời gọi mới trong suốt khoảng chờ",
+        "Throttle: chạy rồi bỏ qua các lời gọi tiếp theo cho tới hết khoảng thời gian; có thể chạy ở đầu (leading) hoặc cuối (trailing) khoảng",
+        "Debounce hợp với ô tìm kiếm, tự lưu bản nháp; throttle hợp với sự kiện cuộn, kéo thả, gửi vị trí định kỳ",
+        "Trong React, hàm đã debounce phải tạo một lần (useMemo hoặc useRef) để timer không bị tạo lại ở mỗi lần render, và hủy timer khi component unmount",
+        "Closure giữ biến timer giữa các lần gọi hàm"
+      ],
+      "pitfalls": [
+        "Tạo hàm debounce mới ở mỗi lần render nên debounce không có tác dụng",
+        "Quên hủy timer khi component unmount",
+        "Nhầm debounce với throttle"
+      ],
+      "applies_to": "ES2015+, React 18–19",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Glossary/Debounce",
+        "https://developer.mozilla.org/en-US/docs/Glossary/Throttle",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
       "id": "oop-pillars",
       "track": "oop",
       "concept": "Bốn tính chất của OOP trong C++",
@@ -1459,6 +1534,83 @@
       "verified": "2026-11-28"
     },
     {
+      "id": "oop-templates",
+      "track": "oop",
+      "concept": "Template và đa hình lúc biên dịch trong C++",
+      "summary": "Template cho phép viết hàm và lớp tổng quát theo kiểu; trình biên dịch sinh mã riêng cho từng kiểu được dùng (instantiation). Đây là đa hình lúc biên dịch: không tốn chi phí gọi hàm ảo nhưng có thể làm phình kích thước mã. C++20 thêm concepts để ràng buộc kiểu và cho thông báo lỗi dễ đọc hơn.",
+      "key_points": [
+        "Function template (template <typename T> T maxOf(T a, T b)) và class template (std::vector<T>, std::optional<T>)",
+        "Template chỉ được khởi tạo khi dùng, nên phần định nghĩa thường phải nằm trong header để mọi file dùng nó đều thấy",
+        "So với hàm virtual: template quyết định lúc biên dịch (không qua vtable, dễ inline); virtual quyết định lúc chạy và cho phép một container giữ nhiều kiểu con qua con trỏ lớp cha",
+        "Concepts (C++20) như std::integral hoặc mệnh đề requires ràng buộc T và báo lỗi ngay tại chỗ gọi",
+        "Chuyên biệt hóa template (template specialization) cho phép cài đặt riêng cho một kiểu cụ thể"
+      ],
+      "pitfalls": [
+        "Định nghĩa template trong file .cpp rồi gặp lỗi liên kết (undefined reference)",
+        "Nghĩ template là đa hình lúc chạy",
+        "Không nhắc tới việc mỗi kiểu được dùng sinh thêm một bản mã"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/templates",
+        "https://en.cppreference.com/w/cpp/language/function_template",
+        "https://en.cppreference.com/w/cpp/language/constraints"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "oop-patterns-creational",
+      "track": "oop",
+      "concept": "Mẫu thiết kế khởi tạo: Singleton, Factory và Builder trong C++",
+      "summary": "Singleton bảo đảm một lớp chỉ có một thể hiện với một điểm truy cập chung; Factory tách việc tạo đối tượng khỏi code dùng nó, thường trả std::unique_ptr tới lớp cha; Builder dựng đối tượng phức tạp từng bước. Trong C++ hiện đại, Singleton thường viết bằng biến static cục bộ, được khởi tạo an toàn luồng từ C++11.",
+      "key_points": [
+        "Singleton kiểu Meyers: static Config& instance() { static Config c; return c; }, constructor để private và xóa copy constructor, copy assignment bằng = delete",
+        "Từ C++11, biến static cục bộ được khởi tạo đúng một lần kể cả khi nhiều luồng gọi cùng lúc",
+        "Factory trả std::unique_ptr<Base> để người gọi sở hữu đối tượng và chỉ phụ thuộc vào lớp trừu tượng, khớp nguyên tắc Dependency Inversion",
+        "Singleton là trạng thái toàn cục: khó test và che giấu phụ thuộc; thường nên truyền phụ thuộc qua constructor",
+        "Builder hữu ích khi đối tượng có nhiều tham số tùy chọn, tránh constructor quá nhiều tham số"
+      ],
+      "pitfalls": [
+        "Quên xóa copy constructor và copy assignment nên Singleton bị sao chép",
+        "Factory trả con trỏ thô khiến không rõ ai phải delete",
+        "Dùng Singleton cho mọi lớp dịch vụ"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/storage_duration",
+        "https://en.wikipedia.org/wiki/Singleton_pattern",
+        "https://en.wikipedia.org/wiki/Factory_method_pattern",
+        "https://en.wikipedia.org/wiki/Builder_pattern"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "oop-patterns-behavioral",
+      "track": "oop",
+      "concept": "Mẫu thiết kế hành vi: Strategy và Observer trong C++",
+      "summary": "Strategy đóng gói mỗi thuật toán thành một lớp chung interface để đổi lúc chạy mà không sửa code dùng nó. Observer cho một đối tượng (subject) thông báo tới danh sách người theo dõi khi trạng thái thay đổi. Trong C++ có thể cài bằng lớp trừu tượng với hàm virtual, hoặc gọn hơn bằng std::function khi chỉ cần một hàm.",
+      "key_points": [
+        "Strategy: lớp trừu tượng DiscountStrategy có virtual int apply(int price) const = 0; lớp dùng nó giữ std::unique_ptr<DiscountStrategy> và đổi được lúc chạy, khớp nguyên tắc Open/Closed",
+        "Khi chiến lược chỉ là một hàm, có thể dùng std::function<int(int)> hoặc lambda thay cho cả một lớp",
+        "Observer: subject giữ danh sách observer và gọi hàm thông báo khi có sự kiện; observer phải hủy đăng ký trước khi bị hủy, nếu không subject gọi vào con trỏ treo",
+        "Lưu observer bằng std::weak_ptr để subject không giữ observer sống mãi và kiểm được observer đã bị hủy (lock() trả về rỗng)",
+        "Observer là nền của hệ thống sự kiện và giao diện đồ họa (GUI)"
+      ],
+      "pitfalls": [
+        "Gọi observer qua con trỏ thô sau khi observer đã bị hủy",
+        "Thêm hoặc xóa observer ngay trong lúc đang duyệt danh sách để thông báo",
+        "Dùng chuỗi if/switch theo loại thuật toán nên phải sửa code mỗi khi thêm thuật toán mới"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Strategy_pattern",
+        "https://en.wikipedia.org/wiki/Observer_pattern",
+        "https://en.cppreference.com/w/cpp/utility/functional/function",
+        "https://en.cppreference.com/w/cpp/memory/weak_ptr"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
       "id": "dsa-bigo",
       "track": "dsa",
       "concept": "Độ phức tạp thời gian và bộ nhớ (Big-O)",
@@ -1587,6 +1739,198 @@
         "https://en.wikipedia.org/wiki/Binary_search"
       ],
       "verified": "2026-11-27"
+    },
+    {
+      "id": "dsa-linked-list",
+      "track": "dsa",
+      "concept": "Danh sách liên kết (linked list)",
+      "summary": "Danh sách liên kết lưu phần tử trong các nút, mỗi nút giữ giá trị và con trỏ tới nút kế (danh sách đơn) hoặc cả nút trước (danh sách đôi). Chèn hoặc xóa tại một nút đã có con trỏ tới nó là O(1), nhưng truy cập phần tử thứ i phải duyệt từ đầu nên O(n), ngược với mảng truy cập O(1).",
+      "key_points": [
+        "Mảng truy cập theo chỉ số O(1) nhưng chèn/xóa ở giữa O(n) vì phải dời phần tử; danh sách liên kết truy cập O(n) nhưng chèn/xóa khi đã có nút là O(1)",
+        "Hai con trỏ nhanh–chậm (thuật toán Floyd): con nhanh đi 2 bước, con chậm đi 1 bước, dùng để tìm nút giữa và phát hiện chu trình với bộ nhớ O(1)",
+        "Đảo danh sách liên kết đơn bằng ba con trỏ prev, curr, next trong O(n) thời gian và O(1) bộ nhớ",
+        "Nút giả (dummy head) đứng trước nút đầu giúp xử lý gọn các trường hợp chèn hoặc xóa ở đầu danh sách",
+        "Các nút nằm rải rác trong bộ nhớ nên kém thân thiện với cache CPU; trong thực tế mảng động thường nhanh hơn với phần lớn thao tác"
+      ],
+      "pitfalls": [
+        "Quên cập nhật head khi xóa nút đầu tiên",
+        "Gán lại next trước khi lưu nút kế tiếp, làm mất phần còn lại của danh sách",
+        "Nói chèn vào danh sách liên kết luôn O(1) mà quên bước tìm vị trí tốn O(n)"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Linked_list",
+        "https://en.wikipedia.org/wiki/Cycle_detection"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "dsa-tree-bst",
+      "track": "dsa",
+      "concept": "Cây nhị phân và cây nhị phân tìm kiếm (BST)",
+      "summary": "Cây nhị phân có mỗi nút tối đa hai con. Cây nhị phân tìm kiếm (BST) giữ quy tắc: mọi khóa ở cây con trái nhỏ hơn nút, mọi khóa ở cây con phải lớn hơn nút, nên tìm, chèn, xóa tốn O(h) với h là chiều cao: O(log n) khi cây cân bằng, O(n) khi cây lệch thành danh sách.",
+      "key_points": [
+        "Ba cách duyệt theo chiều sâu: preorder (gốc–trái–phải), inorder (trái–gốc–phải), postorder (trái–phải–gốc); duyệt inorder một BST cho dãy khóa tăng dần",
+        "Duyệt theo tầng (level-order) dùng hàng đợi, chính là BFS trên cây",
+        "Chèn lần lượt các khóa đã sắp xếp làm BST lệch thành danh sách, tìm kiếm còn O(n); cây tự cân bằng như AVL hay cây đỏ-đen giữ chiều cao O(log n)",
+        "Chiều cao tính đệ quy: height(nút) = 1 + max(height(trái), height(phải)), với nút rỗng là trường hợp dừng",
+        "Kiểm một cây có phải BST phải truyền khoảng (min, max) hợp lệ xuống từng nút, không chỉ so nút với hai con trực tiếp"
+      ],
+      "pitfalls": [
+        "Kiểm BST bằng cách chỉ so mỗi nút với hai con trực tiếp",
+        "Quên trường hợp nút rỗng (null) làm điểm dừng của đệ quy",
+        "Nói mọi thao tác trên BST đều O(log n) mà không nói điều kiện cây cân bằng"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Binary_search_tree",
+        "https://en.wikipedia.org/wiki/Tree_traversal"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "dsa-heap",
+      "track": "dsa",
+      "concept": "Heap và hàng đợi ưu tiên",
+      "summary": "Heap nhị phân là cây nhị phân gần đầy lưu trong mảng, thỏa tính chất heap: nút cha nhỏ hơn hoặc bằng các con (min-heap) hoặc lớn hơn hoặc bằng các con (max-heap). Xem phần tử đỉnh tốn O(1), thêm phần tử và lấy đỉnh ra tốn O(log n). Đây là cách cài đặt hàng đợi ưu tiên thường gặp.",
+      "key_points": [
+        "Lưu trong mảng với chỉ số bắt đầu từ 0: con trái của i là 2i + 1, con phải là 2i + 2, cha là (i - 1) / 2",
+        "Thêm: đặt ở cuối mảng rồi đẩy lên (sift up); lấy đỉnh: đưa phần tử cuối lên gốc rồi đẩy xuống (sift down); cả hai O(log n)",
+        "Dựng heap từ một mảng n phần tử bằng heapify từ dưới lên chỉ tốn O(n)",
+        "Tìm k phần tử lớn nhất: giữ một min-heap kích thước k, tổng chi phí O(n log k)",
+        "Thuật toán Dijkstra và các bài lập lịch dùng hàng đợi ưu tiên để luôn lấy phần tử ưu tiên cao nhất"
+      ],
+      "pitfalls": [
+        "Nghĩ heap là mảng đã sắp xếp (heap chỉ đảm bảo quan hệ cha–con)",
+        "Nói tìm một phần tử bất kỳ trong heap là O(log n) (thực ra phải duyệt O(n))",
+        "Dùng max-heap chứa cả n phần tử cho bài k phần tử lớn nhất mà không giải thích được chi phí"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Binary_heap",
+        "https://en.wikipedia.org/wiki/Priority_queue"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "dsa-sorting",
+      "track": "dsa",
+      "concept": "Sắp xếp: merge sort, quicksort và tính ổn định",
+      "summary": "Merge sort chia đôi mảng, sắp từng nửa rồi trộn lại, luôn O(n log n) và ổn định nhưng cần thêm O(n) bộ nhớ. Quicksort chọn phần tử chốt (pivot) rồi phân hoạch, trung bình O(n log n), xấu nhất O(n²), thường sắp tại chỗ và không ổn định. Sắp xếp dựa trên so sánh không thể tốt hơn O(n log n) trong trường hợp xấu nhất.",
+      "key_points": [
+        "Sắp xếp ổn định giữ nguyên thứ tự ban đầu của các phần tử có khóa bằng nhau, cần khi sắp theo nhiều tiêu chí lần lượt",
+        "Quicksort rơi vào O(n²) khi chốt luôn là phần tử nhỏ nhất hoặc lớn nhất, ví dụ mảng đã sắp mà luôn chọn phần tử đầu; chọn chốt ngẫu nhiên giảm nguy cơ này",
+        "Merge sort hợp với danh sách liên kết và với dữ liệu quá lớn phải sắp ngoài bộ nhớ (external sort)",
+        "Counting sort chạy O(n + k) khi khóa là số nguyên trong khoảng nhỏ k, vì nó không so sánh các phần tử",
+        "Cận dưới Ω(n log n) chỉ áp dụng cho các thuật toán sắp xếp dựa trên so sánh"
+      ],
+      "pitfalls": [
+        "Nói quicksort luôn chạy O(n log n)",
+        "Nhầm sắp xếp ổn định với sắp xếp tại chỗ",
+        "Không nêu được độ phức tạp của hàm sắp xếp có sẵn khi dùng nó trong lời giải"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Merge_sort",
+        "https://en.wikipedia.org/wiki/Quicksort",
+        "https://en.wikipedia.org/wiki/Sorting_algorithm"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "dsa-recursion-backtracking",
+      "track": "dsa",
+      "concept": "Đệ quy và quay lui (backtracking)",
+      "summary": "Hàm đệ quy gọi chính nó với bài toán nhỏ hơn và phải có trường hợp cơ sở để dừng. Quay lui thử lần lượt từng lựa chọn, đi sâu tiếp, rồi hoàn tác lựa chọn khi nhánh đó không dẫn tới lời giải; dùng để sinh tập con, hoán vị, giải N-Queens hay sudoku.",
+      "key_points": [
+        "Mỗi lời gọi đệ quy chiếm một khung trên call stack; đệ quy quá sâu gây tràn stack (stack overflow)",
+        "Khuôn quay lui: chọn, gọi đệ quy, bỏ chọn (hoàn tác), và cắt nhánh sớm khi biết nhánh không thể thành lời giải",
+        "Có 2^n tập con của n phần tử và n! hoán vị, nên thuật toán liệt kê chúng tốn ít nhất chừng đó thời gian",
+        "Đệ quy có bài toán con lặp lại (như Fibonacci viết ngây thơ, O(2^n)) thì thêm ghi nhớ (memoization) để thành quy hoạch động",
+        "Mọi hàm đệ quy đều viết lại được bằng vòng lặp với một stack tự quản lý"
+      ],
+      "pitfalls": [
+        "Thiếu hoặc sai trường hợp cơ sở",
+        "Quên hoàn tác trạng thái sau khi lời gọi đệ quy trả về",
+        "Thêm chính danh sách đang sửa vào kết quả thay vì một bản sao của nó"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Recursion_(computer_science)",
+        "https://en.wikipedia.org/wiki/Backtracking"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "dsa-dynamic-programming",
+      "track": "dsa",
+      "concept": "Quy hoạch động (dynamic programming)",
+      "summary": "Quy hoạch động giải bài toán có bài toán con chồng nhau và cấu trúc con tối ưu, bằng cách lưu kết quả của bài toán con để không tính lại. Có hai cách: từ trên xuống có ghi nhớ (memoization) và từ dưới lên điền bảng (tabulation).",
+      "key_points": [
+        "Các bước: nói rõ trạng thái dp[i] (hoặc dp[i][j]) nghĩa là gì, viết công thức truy hồi, xác định trường hợp cơ sở, rồi chọn thứ tự tính",
+        "Fibonacci có ghi nhớ giảm độ phức tạp từ O(2^n) xuống O(n)",
+        "Bài kinh điển: leo cầu thang, đổi tiền (coin change), dãy con chung dài nhất (LCS), dãy con tăng dài nhất (LIS), cái túi 0/1 (knapsack)",
+        "Khi dp[i] chỉ phụ thuộc vài trạng thái ngay trước, chỉ cần giữ vài biến thay cho cả bảng để giảm bộ nhớ",
+        "Độ phức tạp xấp xỉ bằng số trạng thái nhân với chi phí tính mỗi trạng thái"
+      ],
+      "pitfalls": [
+        "Nhầm tham lam (greedy) với quy hoạch động: đổi tiền với bộ mệnh giá tùy ý thì chọn đồng lớn nhất trước có thể sai",
+        "Định nghĩa trạng thái mơ hồ nên không viết được công thức truy hồi",
+        "Sai trường hợp cơ sở làm lệch cả bảng"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Dynamic_programming",
+        "https://en.wikipedia.org/wiki/Memoization"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "dsa-prefix-sum",
+      "track": "dsa",
+      "concept": "Tổng tiền tố (prefix sum)",
+      "summary": "Mảng tổng tiền tố prefix[i] là tổng của i phần tử đầu, dựng một lần trong O(n); sau đó tổng của đoạn [l, r] tính trong O(1) bằng prefix[r + 1] - prefix[l]. Kết hợp với hash map, kỹ thuật này đếm số đoạn con có tổng bằng k trong O(n).",
+      "key_points": [
+        "Dùng mảng prefix dài n + 1 với prefix[0] = 0 để không phải xét riêng các đoạn bắt đầu từ đầu mảng",
+        "Đếm đoạn con có tổng k: duyệt, cộng dồn tổng, đếm số lần (tổng - k) đã xuất hiện trong map; khởi tạo map với tổng 0 xuất hiện 1 lần",
+        "Mở rộng sang 2 chiều: sau khi dựng bảng O(n·m), tổng một hình chữ nhật con tính trong O(1)",
+        "Mảng hiệu (difference array) là phép ngược lại: cộng một giá trị cho cả đoạn trong O(1), cuối cùng cộng dồn một lần"
+      ],
+      "pitfalls": [
+        "Lệch chỉ số vì không có phần tử prefix[0] = 0",
+        "Quên khởi tạo map với tổng 0 xuất hiện 1 lần nên bỏ sót các đoạn bắt đầu từ đầu mảng",
+        "Tràn số khi tổng lớn (cần kiểu 64 bit)"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Prefix_sum"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "dsa-shortest-path",
+      "track": "dsa",
+      "concept": "Đường đi ngắn nhất: BFS, Dijkstra và sắp xếp topo",
+      "summary": "Trên đồ thị không trọng số, BFS từ đỉnh nguồn cho đường đi ít cạnh nhất trong O(V + E). Khi cạnh có trọng số không âm, Dijkstra dùng hàng đợi ưu tiên để lần lượt chốt đỉnh có khoảng cách tạm nhỏ nhất, chạy O((V + E) log V). Có cạnh trọng số âm thì dùng Bellman–Ford.",
+      "key_points": [
+        "Danh sách kề (adjacency list) tốn O(V + E) bộ nhớ, hợp với đồ thị thưa; ma trận kề tốn O(V²)",
+        "Trong BFS, đánh dấu đã thăm ngay khi đưa đỉnh vào hàng đợi để mỗi đỉnh chỉ vào hàng đợi một lần",
+        "Dijkstra: dist[nguồn] = 0, các đỉnh khác là vô cực; mỗi bước lấy đỉnh có dist nhỏ nhất ra và nới lỏng (relax) các cạnh đi ra từ nó",
+        "Dijkstra có thể sai khi có cạnh trọng số âm; Bellman–Ford xử lý được trọng số âm trong O(V·E) và phát hiện chu trình âm",
+        "Sắp xếp topo trên đồ thị có hướng không chu trình (DAG) cho thứ tự thực hiện theo phụ thuộc, ví dụ thứ tự học môn hoặc thứ tự build module"
+      ],
+      "pitfalls": [
+        "Dùng DFS để tìm đường ngắn nhất trên đồ thị không trọng số",
+        "Chỉ đánh dấu đã thăm khi lấy ra khỏi hàng đợi, làm một đỉnh vào hàng đợi nhiều lần",
+        "Áp dụng Dijkstra cho đồ thị có cạnh âm"
+      ],
+      "applies_to": "Kiến thức chung",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Dijkstra%27s_algorithm",
+        "https://en.wikipedia.org/wiki/Bellman%E2%80%93Ford_algorithm",
+        "https://en.wikipedia.org/wiki/Topological_sorting"
+      ],
+      "verified": "2026-11-28"
     },
     {
       "id": "kt-val-var",
@@ -2127,6 +2471,80 @@
       "sources": [
         "https://kotlinlang.org/docs/shared-mutable-state-and-concurrency.html",
         "https://developer.android.com/kotlin/flow/stateflow-and-sharedflow"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "kt-exceptions-result",
+      "track": "kotlin",
+      "concept": "Xử lý lỗi: exception, require/check và Result",
+      "summary": "Kotlin không có checked exception: không phải khai báo throws, và try/catch là biểu thức trả về giá trị. require kiểm tham số (ném IllegalArgumentException), check kiểm trạng thái (ném IllegalStateException), error() ném IllegalStateException ngay. runCatching bọc kết quả vào Result để xử lý lỗi như một giá trị.",
+      "key_points": [
+        "val n = try { s.toInt() } catch (e: NumberFormatException) { 0 }: giá trị của try là biểu thức cuối của khối try hoặc khối catch",
+        "require(điều kiện) { \"…\" } ném IllegalArgumentException; check(điều kiện) { \"…\" } ném IllegalStateException; error(\"…\") ném IllegalStateException",
+        "runCatching { … } trả Result<T>, đọc bằng getOrNull(), getOrElse { }, onSuccess, onFailure hoặc fold",
+        "Thiếu dữ liệu là chuyện bình thường thì trả null; cần biết lý do thất bại thì dùng Result hoặc sealed class",
+        "Code Java gọi hàm Kotlin chỉ biết hàm có thể ném checked exception khi hàm được đánh dấu @Throws"
+      ],
+      "pitfalls": [
+        "Bắt chung Exception rồi bỏ qua lỗi, không ghi log",
+        "Dùng runCatching trong coroutine mà vô tình bắt luôn CancellationException, làm hỏng việc hủy coroutine",
+        "Dùng exception cho luồng xử lý bình thường thay vì trả null hoặc Result"
+      ],
+      "applies_to": "Kotlin 2.0–2.1",
+      "sources": [
+        "https://kotlinlang.org/docs/exceptions.html",
+        "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/run-catching.html",
+        "https://kotlinlang.org/docs/java-to-kotlin-interop.html"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "kt-flow-operators",
+      "track": "kotlin",
+      "concept": "Toán tử Flow: combine, flatMapLatest, debounce và stateIn",
+      "summary": "combine phát giá trị mới mỗi khi một trong các flow nguồn phát, dùng để ghép nhiều nguồn trạng thái. flatMapLatest hủy flow con cũ khi có giá trị mới, hợp với ô tìm kiếm. debounce chỉ cho giá trị đi qua khi nguồn ngừng phát trong một khoảng thời gian. stateIn biến một Flow lạnh thành StateFlow nóng gắn với một CoroutineScope.",
+      "key_points": [
+        "combine(a, b) { x, y -> … } phát lần đầu khi mọi nguồn đã có ít nhất một giá trị, sau đó phát lại mỗi khi bất kỳ nguồn nào đổi",
+        "flatMapLatest: có từ khóa mới thì hủy lần tìm kiếm cũ đang chạy, chỉ giữ kết quả của từ khóa mới nhất",
+        "debounce(300) chờ người dùng ngừng gõ 300ms mới cho từ khóa đi tiếp, giảm số lần gọi API; thường dùng cùng distinctUntilChanged",
+        "Trong ViewModel: stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), giá trị đầu); upstream chạy thêm 5 giây sau khi không còn ai thu thập, đủ để qua lần xoay màn hình mà không khởi động lại",
+        "catch chỉ bắt lỗi xảy ra ở phía trên nó (upstream); toán tử đặt sau catch không được bảo vệ"
+      ],
+      "pitfalls": [
+        "Dùng flatMapMerge hoặc collect lồng nhau làm kết quả tìm kiếm cũ đè lên kết quả mới",
+        "Gọi stateIn trong một hàm getter nên mỗi lần đọc lại tạo một StateFlow mới",
+        "Đặt catch ở đầu chuỗi rồi nghĩ nó bắt được lỗi của các toán tử phía sau"
+      ],
+      "applies_to": "kotlinx.coroutines 1.8–1.10, Android Lifecycle",
+      "sources": [
+        "https://kotlinlang.org/docs/flow.html",
+        "https://developer.android.com/kotlin/flow/stateflow-and-sharedflow",
+        "https://developer.android.com/topic/architecture/ui-layer/state-production"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "kt-java-interop",
+      "track": "kotlin",
+      "concept": "Kotlin gọi Java và ngược lại: platform type và các annotation @Jvm",
+      "summary": "Kotlin chạy trên JVM và gọi qua lại với Java trong cùng một project. Kiểu đến từ Java mà không có chú thích nullability là platform type (viết là String!): Kotlin không kiểm null nên có thể gây NullPointerException. Các annotation @JvmStatic, @JvmOverloads, @JvmField và @Throws điều chỉnh cách code Java nhìn thấy code Kotlin.",
+      "key_points": [
+        "Platform type T! nghĩa là Kotlin không biết giá trị có thể null hay không; nên gán ngay vào biến có kiểu rõ ràng (String hoặc String?)",
+        "Chú thích @Nullable và @NonNull trong code Java (ví dụ trong AndroidX) giúp Kotlin hiểu đúng kiểu null",
+        "Getter và setter Java (getName/setName) được dùng như thuộc tính trong Kotlin: user.name",
+        "@JvmStatic trên hàm trong companion object cho Java gọi như hàm static; @JvmOverloads sinh thêm các overload cho tham số có giá trị mặc định",
+        "Kotlin không có checked exception, nên muốn code Java phải bắt exception của hàm Kotlin thì đánh dấu @Throws"
+      ],
+      "pitfalls": [
+        "Coi giá trị trả về từ API Java luôn khác null",
+        "Quên @JvmOverloads nên code Java phải truyền đủ mọi tham số",
+        "Nghĩ Java cũng phân biệt kiểu nullable như Kotlin"
+      ],
+      "applies_to": "Kotlin 2.0–2.1",
+      "sources": [
+        "https://kotlinlang.org/docs/java-interop.html",
+        "https://kotlinlang.org/docs/java-to-kotlin-interop.html"
       ],
       "verified": "2026-11-28"
     },
@@ -2783,6 +3201,106 @@
       "sources": [
         "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging",
         "https://git-scm.com/book/en/v2/Git-Branching-Rebasing"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-app-components",
+      "track": "android",
+      "concept": "Bốn thành phần của app Android: Activity, Service, BroadcastReceiver, ContentProvider",
+      "summary": "App Android được ghép từ bốn loại thành phần mà hệ thống có thể khởi động riêng: Activity (một màn hình tương tác), Service (chạy việc không có giao diện), BroadcastReceiver (nhận sự kiện của hệ thống hoặc app khác) và ContentProvider (chia sẻ dữ liệu có cấu trúc qua URI). Ba thành phần đầu được kích hoạt bằng Intent; ContentProvider được truy cập qua ContentResolver.",
+      "key_points": [
+        "Activity, Service và ContentProvider phải khai báo trong AndroidManifest.xml; BroadcastReceiver khai báo trong manifest hoặc đăng ký trong code",
+        "ContentProvider cung cấp dữ liệu qua URI dạng content://authority/path với các thao tác query, insert, update, delete; app khác đọc qua ContentResolver, ví dụ danh bạ hoặc MediaStore",
+        "Hệ thống có thể khởi động app từ bất kỳ thành phần nào, nên app Android không có một hàm main duy nhất như chương trình thường",
+        "Từ Android 12, thành phần có intent-filter phải ghi rõ android:exported; chỉ đặt true khi thật sự cần cho app khác dùng",
+        "Muốn chia sẻ file cho app khác thì dùng FileProvider với URI content:// thay vì đường dẫn file:// trực tiếp"
+      ],
+      "pitfalls": [
+        "Không kể được ContentProvider hoặc nhầm nó là database",
+        "Quên khai báo Activity trong manifest nên app crash khi mở màn hình đó",
+        "Đặt android:exported=\"true\" cho thành phần không cần mở cho app khác"
+      ],
+      "applies_to": "Android SDK (API 24–36)",
+      "sources": [
+        "https://developer.android.com/guide/components/fundamentals",
+        "https://developer.android.com/guide/topics/providers/content-provider-basics",
+        "https://developer.android.com/guide/topics/manifest/activity-element#exported"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-main-thread",
+      "track": "android",
+      "concept": "Luồng chính, Looper/Handler và chuyển việc nặng khỏi luồng chính",
+      "summary": "Mọi cập nhật giao diện chạy trên luồng chính, nơi một Looper lấy lần lượt các message trong hàng đợi của luồng ra xử lý. Làm việc nặng (gọi mạng, đọc đĩa, tính toán lớn) trên luồng chính làm giao diện đứng, quá lâu thì hệ thống báo ANR. Code Kotlin hiện nay chuyển việc nặng sang luồng nền bằng coroutines với Dispatchers.IO hoặc Dispatchers.Default.",
+      "key_points": [
+        "Looper chạy vòng lặp xử lý MessageQueue của một luồng; Handler gửi Message hoặc Runnable vào hàng đợi của một Looper, ví dụ Handler(Looper.getMainLooper()).post { … } chạy code trên luồng chính",
+        "Gọi mạng trên luồng chính bị chặn bằng NetworkOnMainThreadException",
+        "ANR xảy ra khi app không phản hồi sự kiện nhập (chạm, phím) trong 5 giây, hoặc BroadcastReceiver chạy quá thời gian cho phép",
+        "viewModelScope.launch mặc định chạy trên Dispatchers.Main; dùng withContext(Dispatchers.IO) cho I/O và Dispatchers.Default cho tính toán nặng",
+        "Chỉ luồng tạo ra View mới được sửa View đó; sửa từ luồng khác gây CalledFromWrongThreadException"
+      ],
+      "pitfalls": [
+        "Gọi Thread.sleep hoặc truy vấn database trực tiếp trên luồng chính",
+        "Sửa View từ luồng nền",
+        "Nghĩ cứ gọi launch là code tự chạy trên luồng nền"
+      ],
+      "applies_to": "Android SDK, kotlinx.coroutines 1.8+",
+      "sources": [
+        "https://developer.android.com/topic/performance/vitals/anr",
+        "https://developer.android.com/reference/android/os/Looper",
+        "https://developer.android.com/kotlin/coroutines/coroutines-best-practices"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-compose-performance",
+      "track": "android",
+      "concept": "Hiệu năng Compose: remember, key, derivedStateOf và tính ổn định",
+      "summary": "Compose bỏ qua (skip) một composable khi tham số không đổi, nên giữ tham số ổn định và đọc state càng muộn càng tốt giúp giảm recomposition. Trong LazyColumn, cung cấp key để Compose giữ đúng trạng thái của từng item khi danh sách đổi. remember và derivedStateOf tránh tính lại việc tốn kém ở mỗi lần recompose.",
+      "key_points": [
+        "remember { … } giữ kết quả tính toán qua các lần recompose; remember(khóa) { … } tính lại khi khóa đổi, ví dụ sắp xếp danh sách chỉ khi danh sách đổi",
+        "items(list, key = { it.id }) giúp Compose nhận ra item theo khóa, giữ state và animation đúng khi chèn, xóa hoặc đổi chỗ",
+        "derivedStateOf dùng khi state đầu vào đổi thường xuyên hơn kết quả cần hiển thị, ví dụ chỉ cần biết firstVisibleItemIndex > 0 để hiện nút cuộn lên đầu",
+        "Dùng modifier dạng lambda như Modifier.offset { … } để đọc state ở pha layout thay vì pha composition, tránh recompose cả composable",
+        "Tham số có kiểu không ổn định có thể ngăn Compose bỏ qua composable; Strong Skipping Mode, bật mặc định từ Kotlin 2.0.20, nới lỏng điều kiện này"
+      ],
+      "pitfalls": [
+        "Sắp xếp hoặc lọc danh sách lớn ngay trong thân composable ở mỗi lần recompose",
+        "Không truyền key cho LazyColumn khi danh sách có thể đổi thứ tự",
+        "Bọc mọi phép tính đơn giản trong derivedStateOf dù không cần"
+      ],
+      "applies_to": "Jetpack Compose (BOM 2024–2025+), Kotlin 2.0.20+",
+      "sources": [
+        "https://developer.android.com/develop/ui/compose/performance/bestpractices",
+        "https://developer.android.com/develop/ui/compose/performance/stability",
+        "https://developer.android.com/develop/ui/compose/performance/stability/strongskipping"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-release-build",
+      "track": "android",
+      "concept": "Bản phát hành: R8, quy tắc keep, AAB và ký app",
+      "summary": "Bản release dùng R8 để thu gọn code không dùng, đổi tên cho ngắn (obfuscate) và tối ưu, bật bằng isMinifyEnabled = true; isShrinkResources = true bỏ thêm tài nguyên không dùng. Google Play yêu cầu app mới phát hành dạng Android App Bundle (AAB) để Play tạo APK tối ưu cho từng thiết bị. App phải được ký; với Play App Signing, Google giữ khóa ký app còn bạn giữ khóa upload.",
+      "key_points": [
+        "R8 có thể xóa nhầm class chỉ được dùng qua reflection (ví dụ model cho thư viện JSON dựa trên reflection), cần thêm quy tắc -keep trong proguard-rules.pro",
+        "Stack trace của bản đã obfuscate khó đọc; file mapping.txt dùng để giải mã lại (retrace) và nên tải lên Play Console",
+        "AAB không cài trực tiếp lên máy như APK; Play dùng nó để sinh các APK tách theo cấu hình màn hình, ABI và ngôn ngữ",
+        "Bản debug được ký bằng debug keystore tự tạo; bản release cần keystore riêng, và với Play App Signing có thể yêu cầu đặt lại khóa upload nếu bị mất",
+        "Luôn chạy thử bản release đã bật R8 trước khi phát hành vì có lỗi chỉ xuất hiện sau khi thu gọn code"
+      ],
+      "pitfalls": [
+        "Chỉ test bản debug rồi phát hành bản release bị crash do R8",
+        "Đưa keystore và mật khẩu lên Git",
+        "Nhầm AAB với APK"
+      ],
+      "applies_to": "Android Gradle Plugin 8.x, Google Play",
+      "sources": [
+        "https://developer.android.com/build/shrink-code",
+        "https://developer.android.com/guide/app-bundle",
+        "https://developer.android.com/studio/publish/app-signing"
       ],
       "verified": "2026-11-28"
     }

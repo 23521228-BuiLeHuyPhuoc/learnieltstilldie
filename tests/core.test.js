@@ -1876,13 +1876,17 @@ t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương
   let rOk2 = C.kotlinRecordExerciseResult(lab, ex1.id, { accepted: true, today: '2026-11-27', now: t27 + 3000 });
   assert.strictEqual(rOk2.firstSolve, false);
 
-  // Giải hết các bài tập còn lại của bài 1, nhưng CHƯA làm quiz -> bài chưa xong
-  for (let i = 1; i < l1.exercises.length; i++) {
-    lab = C.kotlinRecordExerciseResult(lab, l1.exercises[i].id, { accepted: true, today: '2026-11-27', now: t27 + 4000 + i * 1000 }).kotlinLab;
+  // Giải hết các bài tập BẮT BUỘC còn lại của bài 1 (bỏ qua bài "Luyện thêm"), nhưng CHƯA làm quiz -> bài chưa xong
+  const core1 = l1.exercises.filter(e => !e.extra);
+  assert.strictEqual(core1[0].id, ex1.id);
+  for (let i = 1; i < core1.length; i++) {
+    lab = C.kotlinRecordExerciseResult(lab, core1[i].id, { accepted: true, today: '2026-11-27', now: t27 + 4000 + i * 1000 }).kotlinLab;
   }
   const exCnt1 = C.kotlinLessonExercisesCount(l1.id, lab, l1);
-  assert.strictEqual(exCnt1.solved, l1.exercises.length);
-  assert.strictEqual(exCnt1.total, l1.exercises.length);
+  assert.strictEqual(exCnt1.solved, core1.length);
+  assert.strictEqual(exCnt1.total, core1.length);
+  assert.strictEqual(exCnt1.extraSolved, 0);
+  assert.strictEqual(exCnt1.extraTotal, l1.exercises.length - core1.length);
   assert.strictEqual(C.kotlinCheckLessonDone(l1, lab), false);
 
   // Làm quiz với 1 câu sai (index 1) -> vẫn hoàn thành bài và ghi câu sai vào danh sách ôn
@@ -1896,6 +1900,22 @@ t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương
   lab = sync.kotlinLab;
   assert.strictEqual(sync.status, 'done');
   assert.strictEqual(sync.justDone, true);
+  // Bài "Luyện thêm" chưa làm vẫn không chặn việc xong bài; làm xong thì được đếm riêng
+  const extra1 = l1.exercises.filter(e => e.extra);
+  if (extra1.length) {
+    const lab2 = C.kotlinRecordExerciseResult(lab, extra1[0].id, { accepted: true, today: '2026-11-28', now: t28 + 1500 }).kotlinLab;
+    const cnt2 = C.kotlinLessonExercisesCount(l1.id, lab2, l1);
+    assert.strictEqual(cnt2.extraSolved, 1);
+    assert.strictEqual(cnt2.solved, core1.length);
+    assert.strictEqual(C.kotlinCheckLessonDone(l1, lab2), true);
+  }
+  // Bài tổng hợp: chỉ bài bắt buộc quyết định "xong bài"
+  const fake = { id: 'x-l01', exercises: [{ id: 'x-l01-e1' }, { id: 'x-l01-e2', extra: true }], quiz: [] };
+  let labF = C.kotlinRecordExerciseResult({}, 'x-l01-e2', { accepted: true, today: '2026-11-28', now: t28 }).kotlinLab;
+  assert.strictEqual(C.kotlinCheckLessonDone(fake, labF), false);
+  labF = C.kotlinRecordExerciseResult(labF, 'x-l01-e1', { accepted: true, today: '2026-11-28', now: t28 + 1 }).kotlinLab;
+  assert.strictEqual(C.kotlinCheckLessonDone(fake, labF), true);
+  assert.deepStrictEqual(C.kotlinLessonExercisesCount('x-l01', labF, fake), { solved: 1, total: 1, extraSolved: 1, extraTotal: 1 });
   // Đồng bộ lần 2 không báo justDone nữa
   assert.strictEqual(C.kotlinSyncLessonStatus(lab, l1, { today: '2026-11-28', now: t28 + 2000 }).justDone, false);
 
@@ -1914,12 +1934,12 @@ t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương
   const ch1Stats = C.kotlinChapterStats(cur.chapters[0], lab, c01);
   assert.strictEqual(ch1Stats.doneLessons, 1);
   assert.strictEqual(ch1Stats.totalLessons, c01.lessons.length);
-  assert.strictEqual(ch1Stats.exercisesSolved, l1.exercises.length);
+  assert.strictEqual(ch1Stats.exercisesSolved, core1.length);
   assert.strictEqual(ch1Stats.projectDone, false);
 
   const labStats = C.kotlinLabStats(cur, lab, '2026-11-28', { c01 });
   assert.strictEqual(labStats.doneLessons, 1);
-  assert.strictEqual(labStats.exercisesSolved, l1.exercises.length);
+  assert.strictEqual(labStats.exercisesSolved, core1.length);
   assert.strictEqual(labStats.streak.count, 2);
   assert.strictEqual(labStats.streak.activeToday, true);
   assert.strictEqual(labStats.wrongQuizCount, 1);

@@ -94,6 +94,46 @@ fun main() {
     if (nick != null) "$nick ($fullName)" else fullName
 `,
         },
+        {
+          id: 'c02-l01-e3', level: 2, extra: true, title: 'Họ tên có tên đệm',
+          prompt: 'Viết `fullName(first: String, middle: String?, last: String): String`. Có tên đệm thì trả `"<first> <middle> <last>"`; tên đệm là `null` hoặc chuỗi rỗng thì trả `"<first> <last>"` (không có hai dấu cách).',
+          starter: `fun fullName(first: String, middle: String?, last: String): String {
+    return "$first $middle $last"
+}
+`,
+          tests: [
+            { name: 'có tên đệm', expr: 'fullName("Phước", "Huy", "Bùi")', expect: '"Phước Huy Bùi"' },
+            { name: 'null', expr: 'fullName("Lan", null, "Trần")', expect: '"Lan Trần"' },
+            { name: 'chuỗi rỗng', expr: 'fullName("An", "", "Lê")', expect: '"An Lê"' },
+          ],
+          hints: ['Code khởi đầu in ra chữ "null" khi middle là null.', 'if (middle == null || middle == "") return "$first $last"', 'Sau câu if trên, Kotlin biết middle khác null nên dùng được trong chuỗi.'],
+          solution: `fun fullName(first: String, middle: String?, last: String): String {
+    if (middle == null || middle == "") return "$first $last"
+    return "$first $middle $last"
+}
+`,
+        },
+        {
+          id: 'c02-l01-e4', level: 2, extra: true, title: 'Tổng độ dài hai chuỗi',
+          prompt: 'Viết `totalLength(a: String?, b: String?): Int` trả về tổng độ dài hai chuỗi, chuỗi nào `null` thì tính là 0. Chỉ dùng câu `if` kiểm `null` (chưa dùng `?.` hay `?:`).',
+          starter: `fun totalLength(a: String?, b: String?): Int {
+    return 0
+}
+`,
+          tests: [
+            { name: 'cả hai', expr: 'totalLength("abc", "de")', expect: '5' },
+            { name: 'một null', expr: 'totalLength(null, "kotlin")', expect: '6' },
+            { name: 'cả hai null', expr: 'totalLength(null, null)', expect: '0' },
+          ],
+          hints: ['var total = 0', 'if (a != null) total += a.length', 'Làm tương tự với b rồi return total.'],
+          solution: `fun totalLength(a: String?, b: String?): Int {
+    var total = 0
+    if (a != null) total += a.length
+    if (b != null) total += b.length
+    return total
+}
+`,
+        },
       ],
       quiz: [
         { q: 'Dòng nào biên dịch được?', options: ['val a: String? = null', 'val a: String = null', 'val a = null.length', 'val a: Int = null'], answer: 0, explain: 'Chỉ kiểu có dấu ? mới nhận null.' },
@@ -188,6 +228,36 @@ val city = user?.address?.city ?: "Chưa rõ"`,
           ],
           hints: ['s?.trim() rồi ?.firstOrNull()', 'Viết hoa Char: ?.uppercaseChar()', "s?.trim()?.firstOrNull()?.uppercaseChar() ?: '?'"],
           solution: `fun firstLetter(s: String?): Char = s?.trim()?.firstOrNull()?.uppercaseChar() ?: '?'
+`,
+        },
+        {
+          id: 'c02-l02-e4', level: 2, extra: true, title: 'Thành phố từ địa chỉ',
+          prompt: 'Viết `cityCode(address: String?): String` lấy phần sau dấu phẩy **cuối cùng**, bỏ khoảng trắng hai đầu, viết hoa. Không có dấu phẩy thì lấy cả chuỗi (đó là cách `substringAfterLast` hoạt động). `address` là `null` thì trả `"N/A"`. Viết thành **một chuỗi gọi** `?.` và kết thúc bằng `?:`.',
+          starter: `fun cityCode(address: String?): String = "N/A"
+`,
+          tests: [
+            { name: 'địa chỉ đủ', expr: 'cityCode("12 Lê Lợi, Quận 1, hcm")', expect: '"HCM"' },
+            { name: 'không dấu phẩy', expr: 'cityCode(" Hà Nội ")', expect: '"HÀ NỘI"' },
+            { name: 'null', expr: 'cityCode(null)', expect: '"N/A"' },
+          ],
+          hints: ['address?.substringAfterLast(",")', 'Nối tiếp ?.trim()?.uppercase()', 'Cuối chuỗi: ?: "N/A"'],
+          solution: `fun cityCode(address: String?): String =
+    address?.substringAfterLast(",")?.trim()?.uppercase() ?: "N/A"
+`,
+        },
+        {
+          id: 'c02-l02-e5', level: 2, extra: true, title: 'Giá sau mã giảm',
+          prompt: 'Viết `finalPrice(price: Int, discountPercent: Int?): Int`: không có mã (`null`) thì giảm 0%. Giá sau giảm = `price - price * phần trăm / 100` (chia nguyên).',
+          starter: `fun finalPrice(price: Int, discountPercent: Int?): Int = price
+`,
+          tests: [
+            { name: 'giảm 20%', expr: 'finalPrice(150000, 20)', expect: '120000' },
+            { name: 'không mã', expr: 'finalPrice(150000, null)', expect: '150000' },
+            { name: 'giảm 100%', expr: 'finalPrice(99000, 100)', expect: '0' },
+          ],
+          hints: ['Lấy phần trăm: val p = discountPercent ?: 0', 'return price - price * p / 100', 'Có thể viết một dòng: price - price * (discountPercent ?: 0) / 100'],
+          solution: `fun finalPrice(price: Int, discountPercent: Int?): Int =
+    price - price * (discountPercent ?: 0) / 100
 `,
         },
       ],
@@ -312,6 +382,30 @@ fun main() {
           solution: `fun report(text: String?): String = text?.let { "\${it.length} ký tự" } ?: "không có nội dung"
 `,
         },
+        {
+          id: 'c02-l03-e4', level: 2, extra: true, title: 'Kiểm email bằng return sớm',
+          prompt: 'Viết `validateEmail(email: String?): String` theo thứ tự: `null` hoặc chỉ có khoảng trắng → `"Thiếu email"`; không có `@` → `"Thiếu @"`; phần sau `@` không có dấu `.` → `"Sai tên miền"`; còn lại → `"OK"`. Mỗi điều kiện sai thì `return` ngay.',
+          starter: `fun validateEmail(email: String?): String {
+    return "OK"
+}
+`,
+          tests: [
+            { name: 'hợp lệ', expr: 'validateEmail("lan@tramhoc.vn")', expect: '"OK"' },
+            { name: 'null', expr: 'validateEmail(null)', expect: '"Thiếu email"' },
+            { name: 'khoảng trắng', expr: 'validateEmail("   ")', expect: '"Thiếu email"' },
+            { name: 'thiếu @', expr: 'validateEmail("lan.tramhoc.vn")', expect: '"Thiếu @"' },
+            { name: 'sai tên miền', expr: 'validateEmail("lan@tramhoc")', expect: '"Sai tên miền"' },
+          ],
+          hints: ['if (email == null || email.isBlank()) return "Thiếu email" (sau dòng này email được smart cast thành String).', 'if (!email.contains("@")) return "Thiếu @"', 'val domain = email.substringAfter("@"); if (!domain.contains(".")) return "Sai tên miền"'],
+          solution: `fun validateEmail(email: String?): String {
+    if (email == null || email.isBlank()) return "Thiếu email"
+    if (!email.contains("@")) return "Thiếu @"
+    val domain = email.substringAfter("@")
+    if (!domain.contains(".")) return "Sai tên miền"
+    return "OK"
+}
+`,
+        },
       ],
       quiz: [
         { q: '`val n: String? = null; n?.let { println("có") }` in ra gì?', options: ['Không in gì', 'có', 'null', 'Lỗi khi chạy'], answer: 0, explain: '?.let chỉ chạy khối khi giá trị khác null.' },
@@ -400,6 +494,23 @@ fun main() {
     val p = price ?: return null
     val q = quantity ?: return null
     return p * q
+}
+`,
+        },
+        {
+          id: 'c02-l04-e3', level: 2, extra: true, title: 'Sửa hàm hay crash',
+          prompt: 'Hàm khởi đầu dùng `!!` nên crash khi tên là `null`, và crash khi tên rỗng. Sửa `initialOf(name: String?): Char` để: tên `null` hoặc rỗng → `\'?\'`; còn lại → chữ cái đầu viết hoa. Không dùng `!!`.',
+          starter: `fun initialOf(name: String?): Char = name!![0].uppercaseChar()
+`,
+          tests: [
+            { name: 'tên thường', expr: 'initialOf("phước")', expect: "'P'" },
+            { name: 'null', expr: 'initialOf(null)', expect: "'?'" },
+            { name: 'rỗng', expr: 'initialOf("")', expect: "'?'" },
+          ],
+          hints: ['Kiểm trước: if (name == null || name.isEmpty()) return \'?\'', 'Sau câu kiểm đó, name đã là String nên viết name[0].', 'return name[0].uppercaseChar()'],
+          solution: `fun initialOf(name: String?): Char {
+    if (name == null || name.isEmpty()) return '?'
+    return name[0].uppercaseChar()
 }
 `,
         },
@@ -517,6 +628,54 @@ val label = input.orEmpty().trim().ifBlank { "Chưa nhập" }`,
     val p = price?.trim()?.toIntOrNull()
     val priceText = if (p != null) "$p đ" else "liên hệ"
     return "$n · $priceText"
+}
+`,
+        },
+        {
+          id: 'c02-l05-e4', level: 2, extra: true, title: 'Số lượng từ ô nhập',
+          prompt: 'Viết `parseQuantity(input: String?): Int` đọc số lượng người dùng gõ: `null` hoặc ô trống → `1` (mặc định); gõ chữ không phải số → `0`; số âm → `0`; còn lại → chính số đó (bỏ khoảng trắng hai đầu trước khi đổi).',
+          starter: `fun parseQuantity(input: String?): Int = input?.toInt() ?: 1
+`,
+          tests: [
+            { name: 'số thường', expr: 'parseQuantity(" 3 ")', expect: '3' },
+            { name: 'null', expr: 'parseQuantity(null)', expect: '1' },
+            { name: 'ô trống', expr: 'parseQuantity("   ")', expect: '1' },
+            { name: 'gõ chữ', expr: 'parseQuantity("hai")', expect: '0' },
+            { name: 'số âm', expr: 'parseQuantity("-2")', expect: '0' },
+          ],
+          hints: ['if (input.isNullOrBlank()) return 1', 'val n = input.trim().toIntOrNull() ?: return 0', 'return if (n < 0) 0 else n'],
+          solution: `fun parseQuantity(input: String?): Int {
+    if (input.isNullOrBlank()) return 1
+    val n = input.trim().toIntOrNull() ?: return 0
+    return if (n < 0) 0 else n
+}
+`,
+        },
+        {
+          id: 'c02-l05-e5', level: 2, extra: true, title: 'Đọc ba điểm, bỏ dòng sai',
+          prompt: 'Viết `main()` đọc đúng 3 dòng bằng `readln()`. Dòng nào đổi được sang số nguyên (sau khi `trim()`) thì cộng vào tổng, dòng sai thì bỏ qua. In một dòng: `Hợp lệ: <số dòng hợp lệ>, Tổng: <tổng>`.',
+          starter: `fun main() {
+    val a = readln().toInt()
+    println("Hợp lệ: 1, Tổng: $a")
+}
+`,
+          tests: [
+            { name: 'một dòng sai', stdin: '8\nabc\n7\n', stdout: 'Hợp lệ: 2, Tổng: 15' },
+            { name: 'dòng trống và số âm', stdin: ' 10 \n\n-3\n', stdout: 'Hợp lệ: 2, Tổng: 7' },
+            { name: 'toàn sai', stdin: 'x\ny\nz\n', stdout: 'Hợp lệ: 0, Tổng: 0' },
+          ],
+          hints: ['var count = 0; var sum = 0; repeat(3) { … }', 'Trong repeat: val n = readln().trim().toIntOrNull()', 'if (n != null) { count++; sum += n }'],
+          solution: `fun main() {
+    var count = 0
+    var sum = 0
+    repeat(3) {
+        val n = readln().trim().toIntOrNull()
+        if (n != null) {
+            count++
+            sum += n
+        }
+    }
+    println("Hợp lệ: $count, Tổng: $sum")
 }
 `,
         },
