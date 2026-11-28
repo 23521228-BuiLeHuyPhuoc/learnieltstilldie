@@ -1371,15 +1371,39 @@
   }
 
   // ---------------- Đọc JSON từ câu trả lời của AI ----------------
+  // Ký tự xuống dòng/tab thật nằm TRONG chuỗi JSON (AI hay viết vậy khi trả code) → đổi thành \n, \t để JSON.parse đọc được.
+  function escapeRawControlInStrings(t) {
+    let out = '', inStr = false, esc = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (inStr) {
+        if (esc) { out += ch; esc = false; continue; }
+        if (ch === '\\') { out += ch; esc = true; continue; }
+        if (ch === '"') { inStr = false; out += ch; continue; }
+        if (ch === '\n') { out += '\\n'; continue; }
+        if (ch === '\r') continue;
+        if (ch === '\t') { out += '\\t'; continue; }
+        out += ch;
+      } else {
+        if (ch === '"') inStr = true;
+        out += ch;
+      }
+    }
+    return out;
+  }
   function extractJson(text) {
-    let t = String(text || '').trim();
-    const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (fence) t = fence[1].trim();
-    try { return JSON.parse(t); } catch (e) { /* thử cắt phần JSON */ }
+    const goc = String(text || '').trim();
+    const thu = t => { try { return { ok: true, v: JSON.parse(t) }; } catch (e) { /* thử cách khác */ } try { return { ok: true, v: JSON.parse(escapeRawControlInStrings(t)) }; } catch (e) { return { ok: false }; } };
+    let r = thu(goc);
+    if (r.ok) return r.v;
+    // Chỉ bỏ cặp ``` khi nó BỌC cả câu trả lời; khối ``` nằm trong chuỗi JSON (code ví dụ) thì giữ nguyên.
+    const boc = goc.match(/^```(?:json)?\s*([\s\S]*)```\s*$/i);
+    if (boc) { r = thu(boc[1].trim()); if (r.ok) return r.v; }
+    const t = boc ? boc[1].trim() : goc;
     const starts = ['[', '{'].map(ch => t.indexOf(ch)).filter(i => i >= 0);
     const s = starts.length ? Math.min.apply(null, starts) : -1;
     const e = Math.max(t.lastIndexOf(']'), t.lastIndexOf('}'));
-    if (s >= 0 && e > s) { try { return JSON.parse(t.slice(s, e + 1)); } catch (err) { /* hỏng */ } }
+    if (s >= 0 && e > s) { r = thu(t.slice(s, e + 1)); if (r.ok) return r.v; }
     throw new Error('Không đọc được JSON trong câu trả lời của AI');
   }
 
@@ -4495,13 +4519,19 @@
   }
 
   // Markdown rút gọn cho text/tip/warn/prompt: đoạn văn, **đậm**, `code`, dòng bắt đầu bằng "- " là danh sách.
-  function renderSimpleMarkdown(md) {
+  // Markdown rút gọn an toàn: đoạn văn, **đậm**, `code`, danh sách "- " và "1. ", khối code ```lang … ```.
+  // opts.highlight(code, lang) → HTML đã tô màu (giao diện truyền CodeEditor.highlightHtml); không có thì chỉ escape.
+  function renderSimpleMarkdown(md, opts) {
+    const o = opts || {};
     const src = String(md === undefined || md === null ? '' : md).replace(/\r\n/g, '\n').trim();
     if (!src) return '';
     const lines = src.split('\n');
     const blocks = [];
     let pBuf = [];
     let liBuf = [];
+    let liKind = 'ul';
+    let codeBuf = null;
+    let codeLang = '';
     const flushP = () => {
       if (!pBuf.length) return;
       blocks.push('<p>' + pBuf.map(renderSimpleInlineMarkdown).join('<br>') + '</p>');
@@ -4509,24 +4539,44 @@
     };
     const flushLi = () => {
       if (!liBuf.length) return;
-      blocks.push('<ul>' + liBuf.map(item => '<li>' + renderSimpleInlineMarkdown(item) + '</li>').join('') + '</ul>');
+      blocks.push('<' + liKind + '>' + liBuf.map(item => '<li>' + renderSimpleInlineMarkdown(item) + '</li>').join('') + '</' + liKind + '>');
       liBuf = [];
     };
+    const LANG_ALIAS = { kt: 'kotlin', kotlin: 'kotlin', ts: 'js', tsx: 'js', typescript: 'js', js: 'js', jsx: 'js', javascript: 'js', cpp: 'cpp', 'c++': 'cpp', c: 'cpp', py: 'python', python: 'python' };
     lines.forEach(line => {
+      if (codeBuf) {
+        if (/^\s*```\s*$/.test(line)) {
+          const code = codeBuf.join('\n');
+          const lang = LANG_ALIAS[codeLang.toLowerCase()] || '';
+          let body = '';
+          if (typeof o.highlight === 'function' && lang) { try { body = o.highlight(code, lang); } catch (e) { body = ''; } }
+          if (!body) body = escapeHtmlPure(code);
+          blocks.push('<pre class="md-code"' + (codeLang ? ' data-lang="' + escapeHtmlPure(codeLang) + '"' : '') + '><code>' + body + '</code></pre>');
+          codeBuf = null;
+        } else codeBuf.push(line);
+        return;
+      }
+      const fence = line.match(/^\s*```\s*([\w+#.-]*)\s*$/);
+      if (fence) { flushP(); flushLi(); codeBuf = []; codeLang = fence[1] || ''; return; }
       if (!line.trim()) {
         flushP();
         flushLi();
         return;
       }
       const lm = line.match(/^\s*-\s+(.+)$/);
-      if (lm) {
+      const om = line.match(/^\s*\d{1,2}[.)]\s+(.+)$/);
+      if (lm || om) {
         flushP();
-        liBuf.push(lm[1].trim());
+        const kind = lm ? 'ul' : 'ol';
+        if (liBuf.length && kind !== liKind) flushLi();
+        liKind = kind;
+        liBuf.push((lm || om)[1].trim());
       } else {
         flushLi();
         pBuf.push(line.trim());
       }
     });
+    if (codeBuf) blocks.push('<pre class="md-code"><code>' + escapeHtmlPure(codeBuf.join('\n')) + '</code></pre>');   // quên đóng ``` vẫn hiện được
     flushP();
     flushLi();
     return blocks.join('');

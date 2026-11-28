@@ -672,3 +672,31 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - Đọc đúng ra 100%. Đọc sai cố tình bị bắt đủ 4 chỗ.
   - AI chấm thật dùng đúng số liệu.
 - **Chưa thử:** micro thật của người dùng (công cụ của Claude không dùng micro được).
+
+## Claude: track OOP chỉ C++, và giải thích phỏng vấn dễ hiểu hơn (2026-11-28 tối)
+- **OOP chỉ C++** (theo yêu cầu người dùng, commit `0ba3b54`):
+  - 10 thẻ track `oop` đều về C++17/20. Prompt phỏng vấn có `oopCppRule` cấm nhắc Kotlin/Java/TS…
+  - Các mốc lộ trình React Native và Kotlin/Android không còn trỏ tới thẻ `oop-*`, mà thay bằng thẻ cùng lộ trình.
+  - `tests/roadmap.test.js` kiểm thẻ OOP không nhắc ngôn ngữ khác.
+- **Người dùng báo:** "giải thích đáp án chẳng hiểu gì, càng giải thích càng không hiểu".
+- **Nguyên nhân:**
+  - Web in thô dấu `` ` `` và `**`, code bị nhét vào giữa câu.
+  - Có 4 khối nhận xét trùng ý nhau (câu viết lại ≈ đáp án mẫu), đáp án mẫu lại thêm ý nâng cao.
+  - AI không bám vào đúng chỗ người học hiểu sai.
+  - Khi bị hỏi "chưa hiểu", AI vẫn giải thích kiểu cũ và còn thêm khái niệm mới.
+- **Đã sửa:**
+  - `explainRules()` trong `server/prompts.js`, dùng chung cho nhận xét và bàn luận:
+    - tiếng Việt đời thường, câu ngắn
+    - mở đầu bằng chính ý của người học ("Bạn nghĩ X, thật ra là Y")
+    - giải nghĩa thuật ngữ ở lần đầu xuất hiện
+    - không thêm ý ngoài câu hỏi (mức Dễ cấm chi tiết nâng cao)
+    - code chỉ nằm trong khối ```` ``` ````
+  - Nhận xét mới gồm `good`, `missing`, `example` (ví dụ đời thường), `model_answer` (câu nên nói khi phỏng vấn) và `code` (tùy chọn). Không còn bắt `rewrite`; bản cũ có `rewrite` vẫn hiện được.
+  - `interview_discuss` chuyển sang tier `strong`. Khi người học nói chưa hiểu: đổi hẳn cách giải thích (ví dụ đời thường, tối đa 4 bước, code chỉ khi được hỏi), và `follow_hint` là một câu hỏi nhỏ để kiểm tra đã hiểu chưa.
+  - `C.renderSimpleMarkdown(md, { highlight })` hỗ trợ khối ```` ``` ```` (tô màu bằng `CodeEditor`) và danh sách đánh số. Trang phỏng vấn dùng `mdHtml()` cho câu hỏi, nhận xét, bàn luận và tổng kết.
+  - Thêm nút nhanh: "Cho ví dụ đời thường", "Cho ví dụ code ngắn", "Tóm lại một câu".
+- Sửa thêm lỗi có từ trước trong `C.extractJson`: hàm cũ lấy khối ```` ``` ```` đầu tiên trong câu trả lời làm JSON, nên khi AI đặt khối code bên trong chuỗi JSON thì đọc hỏng. Giờ hàm chỉ bỏ cặp ```` ``` ```` khi nó bọc toàn bộ câu trả lời, và tự escape ký tự xuống dòng thật nằm trong chuỗi.
+- Đã thử bằng agy thật trên server thử (cổng 8780):
+  - Nhận xét câu interceptor: mở đầu bằng đúng chỗ người học hiểu sai, có ví dụ đời thường.
+  - Bàn luận "ví dụ lại đi, code ấy": có ví dụ đời thường, 4 bước, khối code chú thích tiếng Việt, câu hỏi kiểm tra; mất khoảng 37 giây với model mạnh.
+  - Buổi phỏng vấn OOP chạy thật: câu hỏi và nhận xét chỉ nói về C++.

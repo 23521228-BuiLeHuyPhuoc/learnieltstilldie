@@ -209,11 +209,22 @@ t('phỏng vấn kiểu mới: interview_ask, interview_reply, interview_reply_p
   assert.strictEqual(rDone.action, 'done');
   assert.strictEqual(rDone.review.score, 4);
 
-  // interview_discuss cho cả thẻ thường và dự án
-  assert.strictEqual(TASKS.interview_discuss.tier, 'fast');
+  // Nhận xét kiểu mới (28/11): không bắt buộc rewrite; có thêm example (ví dụ đời thường) và code (khối ```)
+  const rMoi = TASKS.interview_reply.validate({
+    feedback: 'Ổn rồi.', action: 'done', followup: '',
+    review: { score: 3, good: 'Bạn đúng: interceptor là lớp trung gian.', missing: 'Bạn nghĩ interceptor kiểm tra token, thật ra server mới kiểm tra.', example: 'Giống bảo vệ chỉ đưa thẻ, còn phòng nhân sự mới kiểm tra thẻ.', model_answer: 'Interceptor tự gắn token vào mọi request.', code: '```ts\nconfig.headers.Authorization = token\n```' },
+  }, { level: 'easy', step: 2, maxStep: 3, followupsLeft: 0 });
+  assert.deepStrictEqual([rMoi.review.rewrite, rMoi.review.example.slice(0, 9), rMoi.review.code.slice(0, 5)], ['', 'Giống bảo', '```ts']);
+  const pReply = TASKS.interview_reply.prompt({ card, lang: 'vi', turns: [{ role: 'interviewer', text: 'Q?' }, { role: 'candidate', text: 'A.' }], followupsLeft: 0, level: 'easy', step: 2 });
+  assert.ok(pReply.includes('EXPLANATION STYLE') && pReply.includes('absolutely no advanced details') && pReply.includes('"example"'));
+  assert.ok(!pReply.includes('"rewrite"'), 'không còn bắt AI viết thêm "câu viết lại" trùng với đáp án mẫu');
+
+  // interview_discuss cho cả thẻ thường và dự án: dùng model mạnh, đổi cách khi người học chưa hiểu
+  assert.strictEqual(TASKS.interview_discuss.tier, 'strong');
   const dCard = TASKS.interview_discuss.prompt({ card, lang: 'vi', level: 'easy', turns: [{ role: 'interviewer', text: 'FlatList là gì?' }], review: rDone.review, discuss: [{ role: 'user', text: 'Ảo hóa nghĩa là gì?' }] });
   assert.ok(dCard.includes('FlatList'));
   assert.ok(dCard.includes('Ảo hóa nghĩa là gì?'));
+  assert.ok(dCard.includes('the previous explanation FAILED') && dCard.includes('Code language for any example: ts'));
 
   const dProj = TASKS.interview_discuss.prompt({
     card: { id: 'project:a.ts#0', track: 'project', concept: 'a.ts', file: 'a.ts', chunk: 0 },

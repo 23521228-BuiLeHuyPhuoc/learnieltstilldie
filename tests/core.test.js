@@ -507,6 +507,13 @@ t('đọc JSON từ AI', () => {
   assert.deepStrictEqual(C.extractJson('```json\n{"a":1}\n```'), { a: 1 });
   assert.deepStrictEqual(C.extractJson('Here you go: {"a":[1]} thanks'), { a: [1] });
   assert.throws(() => C.extractJson('không có json'));
+  // Khối ``` nằm TRONG chuỗi JSON (AI trả ví dụ code) không được hiểu nhầm là JSON
+  const coCode = '{"reply": "Ví dụ:\\n```ts\\nconst a = {b: 1}\\n```\\nXong.", "follow_hint": ""}';
+  assert.strictEqual(C.extractJson(coCode).reply.includes('```ts'), true);
+  assert.strictEqual(C.extractJson('```json\n' + coCode + '\n```').follow_hint, '');
+  // AI xuống dòng thật bên trong chuỗi JSON
+  assert.strictEqual(C.extractJson('{"reply": "dòng 1\ndòng 2\t- tab"}').reply, 'dòng 1\ndòng 2\t- tab');
+  assert.strictEqual(C.extractJson('Đây: {"code": "```kotlin\nval a = 1\n```"} hết').code, '```kotlin\nval a = 1\n```');
   assert.strictEqual(C.countWords("I don't think so, really."), 5);
 });
 
@@ -1688,6 +1695,16 @@ t('Đợt N — renderSimpleMarkdown an toàn (escape HTML, **đậm**, `code`, 
   const html = C.renderSimpleMarkdown(md);
   assert.strictEqual(html, '<p>Đoạn mở đầu:</p><ul><li>Mục <strong>một</strong> dùng <code>val</code></li><li>Mục hai</li></ul><p>Đoạn kết.</p>');
   assert.strictEqual(C.renderSimpleMarkdown(''), '');
+});
+
+t('renderSimpleMarkdown: khối code ``` có tô màu, danh sách đánh số, quên đóng ``` vẫn hiện', () => {
+  const md = 'Gắn token:\n```ts\nconfig.headers.Authorization = `Bearer ${t}`; // <gắn>\n```\n1. Lấy token\n2. Gắn vào header';
+  const thuong = C.renderSimpleMarkdown(md);
+  assert.ok(thuong.includes('<pre class="md-code" data-lang="ts"><code>config.headers.Authorization = `Bearer ${t}`; // &lt;gắn&gt;</code></pre>'));
+  assert.ok(thuong.endsWith('<ol><li>Lấy token</li><li>Gắn vào header</li></ol>'));
+  const toMau = C.renderSimpleMarkdown('```kotlin\nval a = 1\n```', { highlight: (code, lang) => '<i>' + lang + ':' + code + '</i>' });
+  assert.strictEqual(toMau, '<pre class="md-code" data-lang="kotlin"><code><i>kotlin:val a = 1</i></code></pre>');
+  assert.ok(C.renderSimpleMarkdown('```\nfun x()').includes('<pre class="md-code"><code>fun x()</code></pre>'));
 });
 
 t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương, khái niệm, chuỗi ngày, xáo quiz và dailyPlan', () => {

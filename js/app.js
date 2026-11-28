@@ -8000,6 +8000,12 @@
     }).join('')}</div>`;
   }
 
+  // Markdown gọn cho lời giải thích của AI: **đậm**, `code`, khối ``` có tô màu, danh sách
+  function mdHtml(text) {
+    return C.renderSimpleMarkdown(text, { highlight: (code, lang) => highlightCodeReadOnly(code, lang) });
+  }
+  const boMd = t => String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/[`*]/g, '');   // cho giọng đọc mẫu
+
   function renderReviewCard(card, review, lang, title) {
     if (!review) return '';
     const isProj = card && card.track === PROJECT_TRACK;
@@ -8013,18 +8019,17 @@
     return `<div class="card card-pad iv-review">
       <div class="row" style="margin-bottom:10px"><b>${esc(title || 'Nhận xét câu vừa rồi')}</b><span class="spacer"></span>${stars(Math.max(1, Math.min(5, Math.round(Number(review.score) || 3))))}</div>
       <div class="iv-rev-grid">
-        <div class="check-row ok">${I('circle-check-big')}<div><b>Đúng chỗ nào</b><span>${nl2br(review.good)}</span></div></div>
-        <div class="check-row bad">${I('circle-alert')}<div><b>Sai hoặc thiếu</b><span>${nl2br(review.missing)}</span></div></div>
+        <div class="check-row ok">${I('circle-check-big')}<div><b>Bạn nói đúng</b><div class="iv-md">${mdHtml(review.good)}</div></div></div>
+        <div class="check-row bad">${I('circle-alert')}<div><b>Chỗ cần sửa</b><div class="iv-md">${mdHtml(review.missing)}</div></div></div>
       </div>
+      ${review.example ? `<div class="iv-rev-block iv-example"><div class="small muted"><b>${I('lightbulb')}Dễ hình dung</b></div><div class="iv-md">${mdHtml(review.example)}</div></div>` : ''}
+      ${review.rewrite ? `<div class="iv-rev-block"><div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div><div class="iv-rewrite iv-md">${mdHtml(review.rewrite)}</div></div>` : ''}
       <div class="iv-rev-block">
-        <div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div>
-        <div class="iv-rewrite">${nl2br(review.rewrite)}</div>
+        <div class="small muted"><b>${review.rewrite ? 'Đáp án mẫu ngắn' : 'Nói thế này khi phỏng vấn'}</b></div>
+        <div class="model iv-md">${mdHtml(review.model_answer)}</div>
+        ${lang === 'en' && review.model_answer ? `<button class="btn sm ghost" style="margin-top:6px" data-say="${esc(boMd(review.model_answer))}">${I('volume-2')}Nghe mẫu</button>` : ''}
       </div>
-      <div class="iv-rev-block">
-        <div class="small muted"><b>Đáp án mẫu ngắn</b></div>
-        <div class="model">${nl2br(review.model_answer)}</div>
-        ${lang === 'en' && review.model_answer ? `<button class="btn sm ghost" style="margin-top:6px" data-say="${esc(review.model_answer)}">${I('volume-2')}Nghe mẫu</button>` : ''}
-      </div>
+      ${review.code ? `<div class="iv-rev-block"><div class="small muted"><b>Ví dụ code</b></div><div class="iv-md">${mdHtml(review.code)}</div></div>` : ''}
       ${sourcesHtml}${outdatedRow}
     </div>`;
   }
@@ -8525,8 +8530,8 @@
 
     function discussChipsFor(lang) {
       return lang === 'en'
-        ? ['Explain this more simply', 'Give me a real app example', 'Why was my answer incomplete?', 'Ask me a small guiding question']
-        : ['Giải thích lại thật dễ hiểu', 'Cho ví dụ thực tế trong app', 'Vì sao câu của mình bị thiếu?', 'Hỏi gợi mở thêm 1 ý nhỏ'];
+        ? ['Explain it again more simply', 'Give me an everyday example', 'Show me a short code example', 'Why was my answer wrong?', 'Sum it up in one sentence']
+        : ['Giải thích lại thật dễ hiểu', 'Cho ví dụ đời thường', 'Cho ví dụ code ngắn', 'Vì sao câu của mình sai?', 'Tóm lại một câu'];
     }
 
     function renderDiscussBox(sess, it, card, dPend) {
@@ -8540,7 +8545,7 @@
           : '';
       const msgs = it.discuss.map(m => m.role === 'user'
         ? `<div class="bubble me">${nl2br(m.text)}</div>`
-        : `<div class="bubble ai"><div>${nl2br(m.text)}</div>${m.follow_hint ? `<button class="discuss-hint" data-dhint="${esc(m.follow_hint)}">${I('lightbulb')}<span>${esc(m.follow_hint)}</span></button>` : ''}</div>`).join('');
+        : `<div class="bubble ai"><div class="iv-md">${mdHtml(m.text)}</div>${m.follow_hint ? `<button class="discuss-hint" data-dhint="${esc(m.follow_hint)}">${I('lightbulb')}<span>${esc(m.follow_hint)}</span></button>` : ''}</div>`).join('');
       return `<div class="card card-pad discuss-box">
         <div class="discuss-head">
           <div><b>${I('message-square')}Bàn luận thêm · ${esc(card.concept)}</b><div class="small muted">Hỏi tự do về câu vừa rồi. AI bám đúng thẻ kiến thức để giải thích và gợi mở.</div></div>
@@ -8588,7 +8593,7 @@
         const isCurrent = qi === sess.i;
         const turnHtml = x.turns.map(t => {
           const stepTag = t.role === 'interviewer' && t.step ? `<div class="step-tag">Bậc ${t.step} · ${esc(C.interviewStepInfo(t.step).label)}</div>` : '';
-          return `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${stepTag}${t.feedback ? `<div class="fb">${esc(t.feedback)}</div>` : ''}${t.text ? `<div>${nl2br(t.text)}</div>` : ''}</div>`;
+          return `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${stepTag}${t.feedback ? `<div class="fb iv-md">${mdHtml(t.feedback)}</div>` : ''}${t.text ? (t.role === 'interviewer' ? `<div class="iv-md">${mdHtml(t.text)}</div>` : `<div>${nl2br(t.text)}</div>`) : ''}</div>`;
         }).join('');
         const revHtml = x.review
           ? (isCurrent
@@ -8817,13 +8822,14 @@
       const isRealCard = card && card.id && card.track !== PROJECT_TRACK && (CARDS.cards || []).some(c => c && c.id === card.id);
       return `<div class="card card-pad res-sec">
         <div class="row"><b>Câu ${i + 1} · ${esc(card.concept)}</b><span class="spacer"></span>${stars(score)}${isRealCard ? `<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(card.id)}" title="Sửa thẻ kiến thức này nếu lỗi thời">${I('pen-line')}Báo lỗi thời</button>` : ''}</div>
-        <p><b>Làm tốt:</b> ${esc(x.good)}</p>
-        <p><b>Còn thiếu / sai:</b> ${esc(x.missing)}</p>
-        ${rev && rev.rewrite ? `<div class="iv-rev-block"><div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div><div class="iv-rewrite">${nl2br(rev.rewrite)}</div></div>` : ''}
-        <details><summary>Câu trả lời mẫu</summary><div class="model">${nl2br(x.model_answer)}</div></details>
-        ${saved && rev ? `<details><summary>Nhận xét ngay sau câu (${rev.score}/5)</summary><div class="iv-saved-rev"><p><b>Đúng:</b> ${esc(rev.good)}</p><p><b>Sai/thiếu:</b> ${esc(rev.missing)}</p><p><b>Đáp án mẫu ngắn:</b> ${esc(rev.model_answer)}</p></div></details>` : ''}
-        ${saved && it.turns ? `<details><summary>Xem lại cuộc hỏi đáp</summary>${it.turns.map(t => `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${t.feedback ? `<div class="fb">${esc(t.feedback)}</div>` : ''}${t.text ? nl2br(t.text) : ''}</div>`).join('')}</details>` : ''}
-        ${saved && it.discuss && it.discuss.length ? `<details><summary>Xem lại phần bàn luận (${it.discuss.length} tin nhắn)</summary>${it.discuss.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'ai'}">${nl2br(m.text)}</div>`).join('')}</details>` : ''}
+        <div class="iv-md"><b>Làm tốt:</b> ${mdHtml(x.good)}</div>
+        <div class="iv-md"><b>Còn thiếu / sai:</b> ${mdHtml(x.missing)}</div>
+        ${rev && rev.example ? `<div class="iv-rev-block iv-example"><div class="small muted"><b>${I('lightbulb')}Dễ hình dung</b></div><div class="iv-md">${mdHtml(rev.example)}</div></div>` : ''}
+        ${rev && rev.rewrite ? `<div class="iv-rev-block"><div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div><div class="iv-rewrite iv-md">${mdHtml(rev.rewrite)}</div></div>` : ''}
+        <details><summary>Câu trả lời mẫu</summary><div class="model iv-md">${mdHtml(x.model_answer)}</div>${rev && rev.code ? `<div class="iv-md" style="margin-top:8px">${mdHtml(rev.code)}</div>` : ''}</details>
+        ${saved && rev ? `<details><summary>Nhận xét ngay sau câu (${rev.score}/5)</summary><div class="iv-saved-rev iv-md"><p><b>Đúng:</b></p>${mdHtml(rev.good)}<p><b>Cần sửa:</b></p>${mdHtml(rev.missing)}<p><b>Nói thế này khi phỏng vấn:</b></p>${mdHtml(rev.model_answer)}</div></details>` : ''}
+        ${saved && it.turns ? `<details><summary>Xem lại cuộc hỏi đáp</summary>${it.turns.map(t => `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${t.feedback ? `<div class="fb iv-md">${mdHtml(t.feedback)}</div>` : ''}${t.text ? (t.role === 'interviewer' ? `<div class="iv-md">${mdHtml(t.text)}</div>` : nl2br(t.text)) : ''}</div>`).join('')}</details>` : ''}
+        ${saved && it.discuss && it.discuss.length ? `<details><summary>Xem lại phần bàn luận (${it.discuss.length} tin nhắn)</summary>${it.discuss.map(m => m.role === 'user' ? `<div class="bubble me">${nl2br(m.text)}</div>` : `<div class="bubble ai iv-md">${mdHtml(m.text)}</div>`).join('')}</details>` : ''}
         ${(card.sources || []).length ? `<div class="small muted src">Nguồn để đối chiếu: ${card.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 60))}</a>`).join(' · ')}</div>` : ''}
       </div>`;
     }).join('');
@@ -8842,12 +8848,12 @@
       const chatHtml = turns.length
         ? `<div class="chat" style="margin-top:10px;margin-bottom:8px">${turns.map(t => {
           const stepTag = t.role === 'interviewer' && t.step ? `<div class="step-tag">Bậc ${t.step} · ${esc(C.interviewStepInfo(t.step).label)}</div>` : '';
-          return `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${stepTag}${t.feedback ? `<div class="fb">${esc(t.feedback)}</div>` : ''}${t.text ? `<div>${nl2br(t.text)}</div>` : ''}</div>`;
+          return `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${stepTag}${t.feedback ? `<div class="fb iv-md">${mdHtml(t.feedback)}</div>` : ''}${t.text ? (t.role === 'interviewer' ? `<div class="iv-md">${mdHtml(t.text)}</div>` : `<div>${nl2br(t.text)}</div>`) : ''}</div>`;
         }).join('')}</div>`
         : '<p class="small muted" style="margin:8px 0 0">Câu này chưa được hỏi trước khi bỏ buổi.</p>';
       const revHtml = x.review ? renderReviewCard(card, x.review, p.lang || 'vi', 'Nhận xét câu ' + (qi + 1)) : '';
       const discHtml = discuss.length
-        ? `<details open><summary>Bàn luận thêm (${discuss.length} tin nhắn)</summary><div class="chat" style="margin-top:8px;margin-bottom:4px">${discuss.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'ai'}">${nl2br(m.text)}</div>`).join('')}</div></details>`
+        ? `<details open><summary>Bàn luận thêm (${discuss.length} tin nhắn)</summary><div class="chat" style="margin-top:8px;margin-bottom:4px">${discuss.map(m => m.role === 'user' ? `<div class="bubble me">${nl2br(m.text)}</div>` : `<div class="bubble ai iv-md">${mdHtml(m.text)}</div>`).join('')}</div></details>`
         : '';
       const srcHtml = !x.review && (card.sources || []).length
         ? `<div class="small muted src">Nguồn để đối chiếu: ${card.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 60))}</a>`).join(' · ')}</div>`

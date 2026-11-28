@@ -30,6 +30,31 @@ const INTERVIEW_STEP_GUIDE = {
 function normLevel(level) {
   return level === 'medium' || level === 'hard' ? level : 'easy';
 }
+// Quy tắc viết lời giải thích cho người học (người dùng báo: "càng giải thích càng không hiểu").
+// Dùng chung cho nhận xét sau mỗi câu phỏng vấn và phần Bàn luận thêm.
+function explainRules(lang, level) {
+  const vi = lang !== 'en';
+  return `EXPLANATION STYLE (the learner told us earlier explanations were confusing; follow strictly):
+- Write for a Vietnamese final-year student in plain everyday ${vi ? 'Vietnamese' : 'English'}: short sentences, ONE idea per sentence, no academic tone.
+- Start from what the learner actually said: name their exact idea (right or wrong) in their own words, then correct it directly (e.g. ${vi ? '"Bạn nghĩ X, thật ra là Y"' : '"You said X; actually Y"'}).
+- The first time an English technical term appears, add a short ${vi ? 'Vietnamese ' : ''}gloss in parentheses, e.g. ${vi ? '"interceptor (đoạn code tự chạy chen vào mọi request)"' : '"interceptor (code that runs on every request)"'}.
+- Explain only what this question needs. Do NOT introduce new concepts, edge cases or advanced tricks${normLevel(level) === 'easy' ? ' (EASY level: absolutely no advanced details)' : ''}.
+- Markdown only: **bold** for the one key idea; \`backticks\` ONLY for real code identifiers (function, variable, class names); ordinary technical terms (token, interceptor, header, ViewModel...) stay as plain words. Any code goes in a fenced code block (\`\`\`kotlin / \`\`\`ts / \`\`\`cpp), never inside a sentence, at most 12 lines with short ${vi ? 'Vietnamese ' : ''}comments.`;
+}
+// Ngôn ngữ cho ví dụ code theo track của thẻ (OOP chỉ C++).
+function codeLangFor(card) {
+  const tr = card && card.track;
+  if (tr === 'oop' || tr === 'dsa') return 'cpp';
+  if (tr === 'kotlin' || tr === 'android') return 'kotlin';
+  return 'ts';
+}
+const REVIEW_SPEC = (vi, codeLang) => `When "action" is "done", "review" MUST be an object:
+{"score": integer 1-5,
+ "good": ONE short sentence naming what the candidate got right (use their idea), or ${vi ? '"Chưa có ý đúng."' : '"Nothing correct yet."'},
+ "missing": 2-4 short sentences: first restate the candidate's wrong or missing idea in their own words, then give the correct idea in plain language (${vi ? '"Không có thiếu sót lớn."' : '"No major gaps."'} if complete),
+ "example": ONE everyday-life analogy or tiny concrete scenario that makes the correct idea obvious (1-2 sentences). Almost always include it (it is what helps this learner most); use "" only when the answer was already fully correct,
+ "model_answer": what the candidate should SAY in the interview: 2-3 sentences, keep their correct ideas, match the difficulty level, no extra advanced details,
+ "code": "" unless a tiny snippet really helps understanding; then ONE fenced \`\`\`${codeLang} block of at most 10 lines with short comments}`;
 function normStep(step, level) {
   const n = Math.round(Number(step));
   if (n >= 1 && n <= 4) return n;
@@ -68,7 +93,7 @@ function validateInterviewReply(out, input) {
   }
   const rv = out.review;
   need(rv && typeof rv === 'object', 'Thiếu thẻ nhận xét review khi kết thúc câu');
-  need(isStr(rv.good) && isStr(rv.missing) && isStr(rv.rewrite) && isStr(rv.model_answer), 'Thẻ nhận xét phải đủ good, missing, rewrite và model_answer');
+  need(isStr(rv.good) && isStr(rv.missing) && isStr(rv.model_answer), 'Thẻ nhận xét phải đủ good, missing và model_answer');
   const sc = Math.round(Number(rv.score));
   return {
     feedback: out.feedback.trim(),
@@ -78,8 +103,11 @@ function validateInterviewReply(out, input) {
       score: isInt(sc, 1, 5) ? sc : 3,
       good: rv.good.trim(),
       missing: rv.missing.trim(),
-      rewrite: rv.rewrite.trim(),
+      example: isStr(rv.example) ? rv.example.trim() : '',
+      // rewrite: bản cũ (trước 28/11) có "câu viết lại"; bản mới gộp vào model_answer
+      rewrite: isStr(rv.rewrite) ? rv.rewrite.trim() : '',
       model_answer: rv.model_answer.trim(),
+      code: isStr(rv.code) ? rv.code.trim() : '',
     },
   };
 }
@@ -650,12 +678,8 @@ ${canFollow
 - If you should climb to the next ladder step (${INTERVIEW_STEP_GUIDE[nextStep]}) OR gently clarify an incomplete/vague answer: set "action": "followup", give 1 short encouraging sentence in "feedback" WITHOUT giving the full answer, ask ONE follow-up in "followup"${lvl === 'easy' ? ' (STRICT for EASY: max 2 short sentences, ONE single idea only, never ask complex trade-offs; if already at step 2 and the candidate answered clearly or struggled, prefer action="done")' : ''}, and set "review": null.
 - Otherwise (if the candidate answered well enough to wrap up this card${lvl === 'easy' ? ' at step 2-3' : ''}): set "action": "done", "followup": "", and fill "review" completely.`
     : `Follow-ups left is 0 (or maximum ladder step reached). You MUST set "action": "done", "followup": "", give 1-2 encouraging sentences in "feedback", and fill "review" completely.`}
-When "action" is "done", "review" MUST be an object:
-{"score": integer 1-5,
- "good": concise explanation of what the candidate got right,
- "missing": concise explanation of what was wrong or missing (say "Không có thiếu sót lớn." / "No major gaps." if complete),
- "rewrite": keep the candidate's own ideas and wording as much as possible, fixing wrong parts and filling key missing points so it becomes a strong accurate answer (2-4 sentences),
- "model_answer": a concise, clear model answer based on the card (2-4 sentences)}
+${explainRules(lang, lvl)}
+${REVIEW_SPEC(lang !== 'en', codeLangFor(card))}
 Return a JSON object: {"feedback": string, "action": "followup" or "done", "followup": string (empty when done), "review": null or review object}`;
     },
     validate: (out, input) => validateInterviewReply(out, input),
@@ -708,19 +732,17 @@ ${canFollow
 - If the candidate's answer is vague/incomplete OR ready to climb to ${INTERVIEW_STEP_GUIDE[nextStep]}: set "action": "followup", give 1-2 encouraging sentences in "feedback" WITHOUT giving the full answer, ask ONE follow-up in "followup"${lvl === 'easy' ? ' (STRICT for EASY: max 2 short sentences, ONE single idea only; prefer action="done" once step 2 is covered)' : ''}, and set "review": null.
 - Otherwise: set "action": "done", "followup": "", and fill "review" completely.`
     : `Follow-ups left is 0 (or maximum ladder step reached). You MUST set "action": "done", "followup": "", give 1-2 encouraging sentences in "feedback", and fill "review" completely.`}
-When "action" is "done", "review" MUST be an object:
-{"score": integer 1-5,
- "good": what the candidate explained well about their code,
- "missing": what was missing, vague, or contradicted the excerpt (say "Không có thiếu sót lớn." / "No major gaps." if solid),
- "rewrite": rewrite the candidate's own answer keeping their ideas while fixing inaccuracies and clarifying key details from the code (2-4 sentences),
- "model_answer": a concise, strong answer grounded in the excerpt (2-4 sentences)}
+${explainRules(lang, lvl)}
+${REVIEW_SPEC(lang !== 'en', 'ts')}
+For this project question, "missing" may also point out where the explanation contradicts the excerpt, and "example" may walk through one concrete flow of their own code.
 Return a JSON object: {"feedback": string, "action": "followup" or "done", "followup": string (empty when done), "review": null or review object}`;
     },
     validate: (out, input) => validateInterviewReply(out, input),
   },
 
   interview_discuss: {
-    tier: 'fast',
+    // Bàn luận là lúc người học hỏi lại vì chưa hiểu: dùng model mạnh để giải thích tốt hơn (chậm hơn vài giây).
+    tier: 'strong',
     project: true, // server tự kiểm: chỉ gắn excerpt nếu card.track === 'project'
     prompt: ({ card, lang, level, turns, review, discuss, excerpt, project }) => {
       const isProj = card && card.track === 'project';
@@ -734,11 +756,17 @@ Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are
 ${refBlock}
 Interview Q&A just finished:
 ${(turns || []).map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
-${review ? 'Per-question review shown to candidate: ' + JSON.stringify({ good: review.good, missing: review.missing, rewrite: review.rewrite, model_answer: review.model_answer }) : ''}
+${review ? 'Per-question review shown to candidate: ' + JSON.stringify({ good: review.good, missing: review.missing, example: review.example || undefined, model_answer: review.model_answer }) : ''}
 Free discussion so far:
 ${(discuss || []).map(m => (m.role === 'user' ? 'Learner: ' : 'Mentor: ') + m.text).join('\n')}
-Answer the learner's latest message directly and clearly (2-5 short sentences or brief bullet points). Explain concepts simply, give a concrete example if helpful, and stay faithful to the reference card/code.
-Optionally provide "follow_hint": ONE short guiding question or topic the learner could explore next (or "" if not needed).
+${explainRules(lang, level)}
+Code language for any example: ${isProj ? 'the language of the excerpt' : codeLangFor(card)}.
+How to answer the learner's LATEST message:
+- If it says they do not understand, asks to explain again or more simply, or asks for an example ("chưa hiểu", "không hiểu", "khó hiểu", "giải thích lại", "dễ hiểu hơn", "ví dụ"), the previous explanation FAILED. Switch to a completely different and simpler approach, never reuse the same wording, never add new terms: (1) one everyday-life analogy, (2) at most 4 numbered steps, (3) code only if they asked for code.
+- If they ask for code, the main part of the reply is ONE fenced code block (at most 12 lines, short comments), followed by 1-2 sentences reading it line by line. No code inside sentences.
+- If they ask for a summary ("tóm lại", "một câu"), answer in ONE sentence.
+- Otherwise answer directly in 2-5 short sentences or bullets. Stay faithful to the reference card/code.
+"follow_hint": ONE tiny check question that confirms understanding of the key idea (e.g. ${lang === 'en' ? '"So who checks the token: the app or the server?"' : '"Vậy ai kiểm tra token: app hay server?"'}), or "" if not needed.
 Return a JSON object: {"reply": string, "follow_hint": string}`;
     },
     validate: out => {

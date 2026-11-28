@@ -6278,3 +6278,30 @@ body.pip-body {
 }
 .small mark.miss { background: var(--bad-soft); color: var(--bad); border-radius: 3px; padding: 0 2px; }
 .read-passage .unclear, .small .unclear { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* Phỏng vấn: lời giải thích dạng markdown (đậm, code, khối code tô màu, danh sách) */
+.iv-md p { margin: 0 0 6px; }
+.iv-md p:last-child { margin-bottom: 0; }
+.iv-md ul, .iv-md ol { margin: 4px 0 6px; padding-left: 20px; }
+.iv-md li { margin: 2px 0; }
+.iv-md code { font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: .88em; background: var(--soft, rgba(127,127,127,.12)); border-radius: 4px; padding: 1px 5px; }
+.iv-md pre.md-code { margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg, var(--soft, rgba(127,127,127,.1))); border: 1px solid var(--border); overflow-x: auto; max-width: 100%; }
+.iv-md pre.md-code code { background: none; padding: 0; font-size: .85rem; line-height: 1.5; white-space: pre; display: block; }
+.check-row .iv-md { margin-top: 2px; }
+.iv-example { border-left: 3px solid var(--warn, #b45309); padding-left: 10px; }
+.iv-example .i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+.bubble .iv-md pre.md-code { background: var(--bg, #fff); }
+.md-code .ce-kw { color: #7c3aed; font-weight: 600; }
+.md-code .ce-ty { color: #0e7490; }
+.md-code .ce-fn { color: #2563eb; }
+.md-code .ce-str { color: #15803d; }
+.md-code .ce-num { color: #c2410c; }
+.md-code .ce-com { color: #8a8f98; font-style: italic; }
+.md-code .ce-pre { color: #be185d; }
+:root[data-theme="dark"] .md-code .ce-kw { color: #c4b5fd; }
+:root[data-theme="dark"] .md-code .ce-ty { color: #67e8f9; }
+:root[data-theme="dark"] .md-code .ce-fn { color: #93c5fd; }
+:root[data-theme="dark"] .md-code .ce-str { color: #86efac; }
+:root[data-theme="dark"] .md-code .ce-num { color: #fdba74; }
+:root[data-theme="dark"] .md-code .ce-com { color: #7b8190; }
+:root[data-theme="dark"] .md-code .ce-pre { color: #f9a8d4; }
