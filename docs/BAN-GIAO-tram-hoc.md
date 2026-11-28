@@ -577,3 +577,20 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - Bỏ dãy mã khái niệm thô ở đầu bài Kotlin.
   - Sửa tràn ngang ở 375 px trên trang Khóa luận và Xưởng Kotlin. Hiện mọi trang chính đều vừa 375 px.
 - Mọi file trong `tests/` đạt, không có dòng ✗. `scripts/check-content.js` đạt.
+
+## Môi trường Android (cài ngày 2026-11-28, người dùng đồng ý)
+- **Android Studio** 2026.2.2 (Rabbit 2 patch 2), cài bằng winget vào `C:\Program Files\Android\Android Studio`. Trình cài bỏ qua tùy chọn đặt vào ổ E:.
+  - JBR đi kèm là Java 25: `C:\Program Files\Android\Android Studio\jbr`.
+- **SDK** nằm ở `E:\Android\Sdk`. Biến môi trường người dùng `ANDROID_HOME` đã trỏ vào đây.
+  - Các gói: platform-tools 37.0.3, `platforms;android-36`, `platforms;android-37.0`, build-tools 36.0.0, cmdline-tools 23.
+  - `sdkmanager` đã cũ, nay chuyển qua `android.exe` (Android CLI) trong `cmdline-tools\latest\bin`. Gọi `sdkmanager.bat` thì dấu `;` trong tên gói bị cắt, nên dùng `android sdk install platforms/android-37.0` hoặc `--package_file`.
+- **Bộ nhớ đệm Gradle** ở `E:\Android\.gradle` (biến `GRADLE_USER_HOME`). Lý do: ổ C: chỉ còn khoảng 12 GB trống.
+  - Gradle đã tự tải JDK 17 (Temurin) vào `E:\Android\.gradle\jdks` cho `jvmToolchain(17)`. Lần tải đầu báo lỗi khi đổi tên thư mục, chạy lại thì được.
+- **Project thử** ở `E:\Android\tram-hoc-lab\mau`, tạo bằng `android create empty-activity` (AGP 9.0.1, Kotlin 2.3.20, Compose, Navigation 3, compileSdk 37).
+  - Build và test lần đầu (tải thư viện): khoảng 2 đến 3 phút.
+  - Sửa code rồi chấm lại với `gradlew --offline :app:testDebugUnitTest --tests <lớp>` khi daemon đang chạy: **khoảng 7 giây**.
+  - Kết quả đọc từ `app/build/test-results/testDebugUnitTest/*.xml`, ví dụ `expected:<0> but was:<1>`.
+  - `android preview render '.?:app' --fqn=<gói>.<File>Kt.<TênPreview> --output=<thư mục>` render `@Preview` của Compose ra PNG mà không cần điện thoại. Lần đầu mất khoảng 100 giây vì phải giải nén renderer (một lần báo lỗi "closed", chạy lại thì được). Có `--daemon` để các lần sau nhanh hơn.
+  - AGP 9.0.1 chỉ được thử tới compileSdk 36.1 nên có cảnh báo. Project chấm bài nên dùng AGP mới hơn (9.5.x) hoặc compileSdk 36.
+- **adb**: máy có hai bản, `C:\platform-tools` (37.0.1, đang nằm trong PATH) và bản của SDK (37.0.3). Nên dùng một bản cố định để server adb không bị khởi động lại. Ngày 28/11 chưa có điện thoại nào cắm vào.
+- Android CLI còn có `android layout` (cây giao diện của app đang chạy), `android input` (chạm, gõ phím), `android device` (chiếu màn hình) và `android install`. Các lệnh này dùng được cho phần "cắm điện thoại để Trạm học xem".
