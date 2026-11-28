@@ -83,6 +83,12 @@ function loadVocab() {
 }
 let vocab = loadVocab();
 
+// Số phiên bản của state.json và vocab.json. Mỗi tab gửi kèm số nó đang giữ; lệch thì từ chối (409),
+// để tab mở lâu (hoặc tab chạy code cũ, không gửi số) không ghi đè tiến độ vừa lưu ở tab khác.
+// Khởi tạo bằng giờ chạy server, nên tab mở từ lần chạy trước cũng phải tải lại.
+const revs = { state: Date.now(), vocab: Date.now() };
+const STALE = { error: 'Dữ liệu đã được lưu ở tab khác, hoặc trang đang mở là bản cũ. Tải lại trang (F5) rồi làm tiếp.', code: 'stale' };
+
 // ---------------- AI + kho soạn sẵn ----------------
 const ai = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd') });
 let buffer = readJson('buffer.json', { items: {}, recent: {} });
@@ -431,12 +437,19 @@ function serveStatic(req, res, pathname) {
 
 async function api(req, res, pathname, query) {
   const m = req.method;
-  if (pathname === '/api/state' && m === 'GET') return send(res, 200, { state: readJson('state.json', null), vocab, settings, today: Core.dayKey() });
-  if (pathname === '/api/state' && m === 'PUT') { const b = await readBody(req); writeJson('state.json', b.state || {}); return send(res, 200, { ok: true }); }
+  if (pathname === '/api/state' && m === 'GET') return send(res, 200, { state: readJson('state.json', null), vocab, settings, today: Core.dayKey(), stateRev: revs.state, vocabRev: revs.vocab });
+  if (pathname === '/api/state' && m === 'PUT') {
+    const b = await readBody(req);
+    if (b.baseRev !== revs.state) return send(res, 409, Object.assign({ rev: revs.state }, STALE));
+    writeJson('state.json', b.state || {}); revs.state++;
+    return send(res, 200, { ok: true, rev: revs.state });
+  }
   if (pathname === '/api/vocab' && m === 'PUT') {
     const b = await readBody(req);
     if (!Array.isArray(b.vocab)) return send(res, 400, { error: 'Thiếu danh sách từ' });
-    vocab = b.vocab; writeJson('vocab.json', vocab); return send(res, 200, { ok: true });
+    if (b.baseRev !== revs.vocab) return send(res, 409, Object.assign({ rev: revs.vocab }, STALE));
+    vocab = b.vocab; writeJson('vocab.json', vocab); revs.vocab++;
+    return send(res, 200, { ok: true, rev: revs.vocab });
   }
   if (pathname === '/api/settings' && m === 'PUT') {
     const b = await readBody(req);
@@ -494,10 +507,10 @@ async function api(req, res, pathname, query) {
     const r = Wordlists.importWordsIntoVocab(vocab, wordList, { album: albumName, source: source || 'wordlist', today: Core.dayKey() });
     if (r.added > 0) {
       vocab = r.vocab;
-      writeJson('vocab.json', vocab);
+      writeJson('vocab.json', vocab); revs.vocab++;
       refill('new_word_cards', { album: albumName });
     }
-    return send(res, 200, { ok: true, album: albumName, source, added: r.added, skipped: r.skipped, addedEntries: r.addedEntries, total: vocab.length });
+    return send(res, 200, { ok: true, album: albumName, source, added: r.added, skipped: r.skipped, addedEntries: r.addedEntries, total: vocab.length, vocabRev: revs.vocab });
   }
   if (pathname === '/api/vocab/import-file' && m === 'POST') {
     const b = await readBody(req);
@@ -506,10 +519,10 @@ async function api(req, res, pathname, query) {
     const r = Wordlists.importWordsIntoVocab(vocab, parsed.items, { album: b.album, source: b.source, today: Core.dayKey() });
     if (r.added > 0) {
       vocab = r.vocab;
-      writeJson('vocab.json', vocab);
+      writeJson('vocab.json', vocab); revs.vocab++;
       if (parsed.albums[0]) refill('new_word_cards', { album: parsed.albums[0] });
     }
-    return send(res, 200, { ok: true, added: r.added, skipped: r.skipped, albums: parsed.albums, addedEntries: r.addedEntries, total: vocab.length });
+    return send(res, 200, { ok: true, added: r.added, skipped: r.skipped, albums: parsed.albums, addedEntries: r.addedEntries, total: vocab.length, vocabRev: revs.vocab });
   }
   if (pathname === '/api/models' && m === 'GET') return send(res, 200, { models: await listModels() });
   if (pathname === '/api/ai/status' && m === 'GET') return send(res, 200, { ai: ai.status(), buffer: bufferStatus() });

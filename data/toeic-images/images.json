@@ -1,0 +1,901 @@
+{
+ "note": "Ảnh CC0 từ StockSnap.io (tìm qua Openverse), dùng cho TOEIC Speaking Q3–4 và Writing Q1–5. desc_en do Claude viết sau khi xem ảnh; AI dựa vào mô tả này để ra đề và chấm.",
+ "images": [
+  {
+   "id": "img01",
+   "file": "img01.jpg",
+   "speak": true,
+   "setting": "office",
+   "desc_en": "Four colleagues are working together at a wooden table. A woman with long blond hair in a blue shirt is writing in a spiral notebook with a pen. Another person in the foreground is partly hidden. On the table there are two laptops, a white coffee cup on a saucer, another notebook and a black pen. It looks like a meeting or a study session in a bright room.",
+   "word_pairs": [
+    [
+     "woman",
+     "notebook"
+    ],
+    [
+     "write",
+     "while"
+    ],
+    [
+     "cup",
+     "next to"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/team-meeting-JBW2PXDOL6",
+    "title": "Team Meeting",
+    "creator": "Startup Stock Photos",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img02",
+   "file": "img02.jpg",
+   "speak": true,
+   "setting": "office",
+   "desc_en": "A group of four people is sitting around a rustic wooden table having a discussion. A man in a red shirt and glasses is pointing at a document with a pen. One man is using a laptop. There are glasses of iced tea, a pair of reading glasses, notebooks and papers spread across the table.",
+   "word_pairs": [
+    [
+     "man",
+     "point"
+    ],
+    [
+     "laptop",
+     "on"
+    ],
+    [
+     "papers",
+     "because"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/team-meeting-VQXYE2ZEHC",
+    "title": "Team Meeting",
+    "creator": "Startup Stock Photos",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img03",
+   "file": "img03.jpg",
+   "speak": false,
+   "setting": "cafe",
+   "desc_en": "Close-up of a person typing on a laptop at a white wooden table. In the foreground there is a takeaway coffee cup with a black lid and a cardboard sleeve. A smartphone is lying on the table next to the laptop.",
+   "word_pairs": [
+    [
+     "coffee",
+     "next to"
+    ],
+    [
+     "type",
+     "laptop"
+    ],
+    [
+     "phone",
+     "on"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/laptop-typing-XJMBMTYYN2",
+    "title": "Laptop Typing",
+    "creator": "Kristin Hardwick",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img04",
+   "file": "img04.jpg",
+   "speak": false,
+   "setting": "cafe",
+   "desc_en": "A woman in a striped shirt is typing on a laptop with a marble-pattern cover. She is wearing a smart watch. The laptop is on a round wooden table.",
+   "word_pairs": [
+    [
+     "woman",
+     "type"
+    ],
+    [
+     "watch",
+     "wear"
+    ],
+    [
+     "table",
+     "while"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/laptop-typing-QMVJ5SY2UG",
+    "title": "Laptop Typing",
+    "creator": "Kristin Hardwick",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img05",
+   "file": "img05.jpg",
+   "speak": false,
+   "setting": "kitchen",
+   "desc_en": "A cook with flour on his hands is making fresh pasta. He is holding long strips of yellow noodles that come out of a silver pasta machine. Below there is a metal tray covered with flour.",
+   "word_pairs": [
+    [
+     "pasta",
+     "make"
+    ],
+    [
+     "hands",
+     "covered"
+    ],
+    [
+     "machine",
+     "with"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/pasta-flour-I4MIIMHZ5M",
+    "title": "Pasta Flour",
+    "creator": "Jorge Zapata",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img06",
+   "file": "img06.jpg",
+   "speak": true,
+   "setting": "market",
+   "desc_en": "An outdoor night market full of colorful goods. A young girl with blond hair and shorts is standing in the middle, looking at the stalls. Many bags hang from the roof, and stacks of straw hats are on tables on the right. A few vendors are standing behind the tables. The stalls are lit by bright lamps.",
+   "word_pairs": [
+    [
+     "girl",
+     "stand"
+    ],
+    [
+     "bags",
+     "hang"
+    ],
+    [
+     "hats",
+     "on"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/market-store-DO8KTRN3OF",
+    "title": "Market Store",
+    "creator": "Jerry Kiesewetter",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img07",
+   "file": "img07.jpg",
+   "speak": true,
+   "setting": "park",
+   "desc_en": "A person in a striped shirt and jeans is sitting on a wooden bench and holding up a large newspaper that hides the face. The legs are crossed. There is colorful graffiti on a wall in the background and other people are walking nearby.",
+   "word_pairs": [
+    [
+     "newspaper",
+     "read"
+    ],
+    [
+     "bench",
+     "sit"
+    ],
+    [
+     "wall",
+     "behind"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/people-man-RDHCSMZPFF",
+    "title": "People Man",
+    "creator": "Roman Kraft",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img08",
+   "file": "img08.jpg",
+   "speak": true,
+   "setting": "transport",
+   "desc_en": "Black-and-white photo of a man sitting alone in a train seat, looking out of the window. He is holding a folded newspaper on his lap. Through the large windows you can see tall buildings passing by.",
+   "word_pairs": [
+    [
+     "man",
+     "look out"
+    ],
+    [
+     "window",
+     "through"
+    ],
+    [
+     "newspaper",
+     "hold"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/train-railway-0FFHY0DL0E",
+    "title": "Train Railway",
+    "creator": "charlotte Ljones",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img09",
+   "file": "img09.jpg",
+   "speak": true,
+   "setting": "airport",
+   "desc_en": "A long, bright airport corridor with a glass wall and white metal beams. Several travelers are standing on a moving walkway. A man in a dark jacket and a woman with a bag are in the middle of the walkway, and more people are walking further ahead.",
+   "word_pairs": [
+    [
+     "walkway",
+     "stand"
+    ],
+    [
+     "travelers",
+     "along"
+    ],
+    [
+     "corridor",
+     "long"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/airport-travel-GLR3UURE7M",
+    "title": "Airport Travel",
+    "creator": "Negative Space",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img10",
+   "file": "img10.jpg",
+   "speak": true,
+   "setting": "station",
+   "desc_en": "Black-and-white photo of a train platform at night. A man wearing a cap and a large backpack is walking away from the camera and carrying shopping bags in one hand. On the left, a few people are sitting on a bench waiting for the train. A sign above reads \"Linha 9 Esmeralda\".",
+   "word_pairs": [
+    [
+     "backpack",
+     "carry"
+    ],
+    [
+     "platform",
+     "walk"
+    ],
+    [
+     "people",
+     "wait"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/guy-man-383KI7T5I3",
+    "title": "Guy Man",
+    "creator": "Kaique Rocha",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img11",
+   "file": "img11.jpg",
+   "speak": true,
+   "setting": "station",
+   "desc_en": "A young man in a navy sweater is wearing large black headphones and looking down at his smartphone. He is standing on a subway platform next to the yellow safety line. The background lights are blurred.",
+   "word_pairs": [
+    [
+     "headphones",
+     "wear"
+    ],
+    [
+     "phone",
+     "look at"
+    ],
+    [
+     "platform",
+     "on"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/train-station-6FHSE43K4R",
+    "title": "Train Station",
+    "creator": "Matthew Henry",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img12",
+   "file": "img12.jpg",
+   "speak": true,
+   "setting": "harbor",
+   "desc_en": "A worker in an orange helmet and a safety harness is standing on a high metal structure above a harbor and reaching up to hold a cable. Below him is a wide blue river with a sailboat and a few small boats. Cranes and a port can be seen in the distance.",
+   "word_pairs": [
+    [
+     "worker",
+     "helmet"
+    ],
+    [
+     "boat",
+     "sail"
+    ],
+    [
+     "river",
+     "above"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/construction-worker-26F4EL6HIG",
+    "title": "Construction Worker",
+    "creator": "Lennard Stoellger",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img13",
+   "file": "img13.jpg",
+   "speak": true,
+   "setting": "park",
+   "desc_en": "A woman with a blond ponytail and sunglasses is sitting alone on a red wooden bench in a park. She is looking down at something in her hands, maybe a book or a phone. Tall green trees and bushes surround the bench, and there is grass behind her.",
+   "word_pairs": [
+    [
+     "bench",
+     "red"
+    ],
+    [
+     "woman",
+     "sit"
+    ],
+    [
+     "trees",
+     "surround"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/woman-girl-ICRIA1E6DE",
+    "title": "Woman Girl",
+    "creator": "Alex%20Bl%u0103jan",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img14",
+   "file": "img14.jpg",
+   "speak": true,
+   "setting": "park",
+   "desc_en": "Several people are jogging and cycling along a wide road through a park in autumn. Two runners, one in a green shirt and one in a white shirt, are in the center. Cyclists are riding in a bike lane on the right. Trees with yellow and red leaves line the road and a street lamp stands on the left.",
+   "word_pairs": [
+    [
+     "runners",
+     "jog"
+    ],
+    [
+     "road",
+     "along"
+    ],
+    [
+     "leaves",
+     "because"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/running-fitness-RMDYXIJFJN",
+    "title": "Running Fitness",
+    "creator": "Chanan Greenblatt",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img15",
+   "file": "img15.jpg",
+   "speak": true,
+   "setting": "street",
+   "desc_en": "Two women dressed in black are riding bicycles side by side along a city street. One bicycle has a basket on the front. The buildings behind them are blurred because they are moving fast.",
+   "word_pairs": [
+    [
+     "women",
+     "ride"
+    ],
+    [
+     "bicycles",
+     "side by side"
+    ],
+    [
+     "basket",
+     "on"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/cyclists-bikers-C4E598828A",
+    "title": "Cyclists Bikers",
+    "creator": "David Marcu",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img16",
+   "file": "img16.jpg",
+   "speak": true,
+   "setting": "clinic",
+   "desc_en": "In a doctor's office, an older male doctor in a white coat is typing on a keyboard. A woman with short gray hair and glasses is sitting across the desk with her hand on her head, looking worried. A nurse in blue gloves is standing behind the doctor holding a clipboard.",
+   "word_pairs": [
+    [
+     "doctor",
+     "type"
+    ],
+    [
+     "nurse",
+     "clipboard"
+    ],
+    [
+     "patient",
+     "worried"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/doctor-patient-EDI8LWKSBB",
+    "title": "Doctor Patient",
+    "creator": "Direct Media",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img17",
+   "file": "img17.jpg",
+   "speak": true,
+   "setting": "clinic",
+   "desc_en": "A doctor with white hair and a beard, wearing a white coat and a stethoscope, is sitting at a desk and listening to a patient. The patient, a man in a dark green sweater, is explaining something and moving his hand. There is a computer monitor and a clipboard on the desk.",
+   "word_pairs": [
+    [
+     "doctor",
+     "listen"
+    ],
+    [
+     "patient",
+     "explain"
+    ],
+    [
+     "desk",
+     "at"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/doctor-patient-7NQJS4WWQW",
+    "title": "Doctor Patient",
+    "creator": "Direct Media",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img18",
+   "file": "img18.jpg",
+   "speak": true,
+   "setting": "cafe",
+   "desc_en": "Two baristas are working behind the counter of a coffee shop. A young woman is using the cash register and a man with glasses is preparing drinks. A large chalkboard menu hangs on the brick wall above them and pendant lamps light the counter. The sign on the wall says \"Coffee Rider\".",
+   "word_pairs": [
+    [
+     "barista",
+     "prepare"
+    ],
+    [
+     "menu",
+     "above"
+    ],
+    [
+     "counter",
+     "behind"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/restaurant-bar-KI4IDLRWIJ",
+    "title": "Restaurant Bar",
+    "creator": "Afta Putta Gunawan",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img19",
+   "file": "img19.jpg",
+   "speak": true,
+   "setting": "cafe",
+   "desc_en": "Inside a large café with high ceilings and open garage doors. Several staff members in aprons are working behind a long counter, and one man is reaching up to a shelf. Customers are sitting and standing near the counter. Lamps hang from the ceiling and a red car is parked outside.",
+   "word_pairs": [
+    [
+     "staff",
+     "apron"
+    ],
+    [
+     "counter",
+     "behind"
+    ],
+    [
+     "doors",
+     "open"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/people-coffee-1O28ZNOVP3",
+    "title": "People Coffee",
+    "creator": "Tim Wright",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img20",
+   "file": "img20.jpg",
+   "speak": true,
+   "setting": "street",
+   "desc_en": "A crowded street in a big city at sunset. Many people are walking in both directions on the road and the sidewalks. Tall stone buildings with flags stand on both sides. The sun is shining between the buildings at the end of the street.",
+   "word_pairs": [
+    [
+     "crowd",
+     "walk"
+    ],
+    [
+     "buildings",
+     "tall"
+    ],
+    [
+     "sun",
+     "between"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/england-europe-E61C806107",
+    "title": "England Europe",
+    "creator": "David Marcu",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img21",
+   "file": "img21.jpg",
+   "speak": true,
+   "setting": "street",
+   "desc_en": "A young couple is walking away from the camera and holding hands. The woman is wearing a blue backpack and jeans and is walking on the sidewalk next to a tall green hedge. The man in a black jacket is walking on the edge of the road. Cars are parked along the street and power lines run overhead.",
+   "word_pairs": [
+    [
+     "couple",
+     "hold hands"
+    ],
+    [
+     "backpack",
+     "wear"
+    ],
+    [
+     "sidewalk",
+     "along"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/couple-love-FP4R72OQII",
+    "title": "Couple Love",
+    "creator": "Vladimir Kudinov",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img22",
+   "file": "img22.jpg",
+   "speak": false,
+   "setting": "home",
+   "desc_en": "An electrician wearing a white hard hat and glasses is installing an electrical outlet on a white wall. He is using both hands to fix the cover, and there is a round hole in the wall next to it.",
+   "word_pairs": [
+    [
+     "electrician",
+     "install"
+    ],
+    [
+     "outlet",
+     "wall"
+    ],
+    [
+     "hat",
+     "wear"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/electrician-electricity-QJ55PI34SY",
+    "title": "Electrician Electricity",
+    "creator": "Michal Jarmoluk",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img23",
+   "file": "img23.jpg",
+   "speak": true,
+   "setting": "home",
+   "desc_en": "A painter in blue overalls and a gray T-shirt is standing in a room with yellow and white striped walls. He has his back to the camera and is holding a paint roller in his right hand. The room is empty.",
+   "word_pairs": [
+    [
+     "painter",
+     "hold"
+    ],
+    [
+     "roller",
+     "paint"
+    ],
+    [
+     "walls",
+     "striped"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/guy-man-Q67DPDQSC1",
+    "title": "Guy Man",
+    "creator": "Michal Jarmoluk",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img24",
+   "file": "img24.jpg",
+   "speak": false,
+   "setting": "outdoor",
+   "desc_en": "A young woman with long black hair is smiling and looking down at a large bouquet of pink and white daisies that she is holding in front of her. Tall green grass is behind her.",
+   "word_pairs": [
+    [
+     "bouquet",
+     "hold"
+    ],
+    [
+     "flowers",
+     "pink"
+    ],
+    [
+     "woman",
+     "smile"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/flower-white-8I4ATM3V9B",
+    "title": "Flower White",
+    "creator": "Larm Rmah",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img25",
+   "file": "img25.jpg",
+   "speak": true,
+   "setting": "cafe",
+   "desc_en": "A woman with long brown hair is sitting at a table in a café and talking on her mobile phone. She is smiling and holding a white coffee cup on a saucer. A tablet is lying on the table and there are large windows behind her.",
+   "word_pairs": [
+    [
+     "woman",
+     "talk"
+    ],
+    [
+     "phone",
+     "on"
+    ],
+    [
+     "cup",
+     "hold"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/people-woman-ABOS0HZ80P",
+    "title": "People Woman",
+    "creator": "Chevanon",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img26",
+   "file": "img26.jpg",
+   "speak": true,
+   "setting": "office",
+   "desc_en": "A woman in a pink top is sitting at a white desk in a bright office and smiling at her smartphone. On the desk there is a white lamp, a small globe, a sign that says \"Big Dreams\", a plant and a notebook. A large window is on the right.",
+   "word_pairs": [
+    [
+     "desk",
+     "at"
+    ],
+    [
+     "lamp",
+     "on"
+    ],
+    [
+     "phone",
+     "look at"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/browsing-smartphone-JXOLOKSWX2",
+    "title": "Browsing Smartphone",
+    "creator": "Kristin Hardwick",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img27",
+   "file": "img27.jpg",
+   "speak": true,
+   "setting": "outdoor",
+   "desc_en": "A group of hikers with large backpacks is walking in a line along a narrow dirt path through a grassy field. A pine forest and blue mountains are in the distance under a sky with a few clouds.",
+   "word_pairs": [
+    [
+     "hikers",
+     "walk"
+    ],
+    [
+     "backpacks",
+     "carry"
+    ],
+    [
+     "path",
+     "along"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/hiking-hikers-A150E71AFE",
+    "title": "Hiking Hikers",
+    "creator": "Austin Ban",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img28",
+   "file": "img28.jpg",
+   "speak": true,
+   "setting": "outdoor",
+   "desc_en": "At night, a woman with long blond hair is playing a large harp in a square in front of a building with tall columns. Her back is to the camera. A few people are walking in the background and the scene is lit with warm yellow light.",
+   "word_pairs": [
+    [
+     "harp",
+     "play"
+    ],
+    [
+     "woman",
+     "in front of"
+    ],
+    [
+     "people",
+     "walk"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/musician-music-18AE5A2023",
+    "title": "Musician Music",
+    "creator": "Skitter Photo",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img29",
+   "file": "img29.jpg",
+   "speak": true,
+   "setting": "street",
+   "desc_en": "Black-and-white photo of a young woman singing into a microphone on a stand in an outdoor shopping street. Behind her, people are walking past white umbrellas and a woman is pushing a stroller.",
+   "word_pairs": [
+    [
+     "woman",
+     "sing"
+    ],
+    [
+     "microphone",
+     "into"
+    ],
+    [
+     "people",
+     "walk past"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/street-performer-N2Q9SO2IQT",
+    "title": "Street Performer",
+    "creator": "Wyncliffe",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img30",
+   "file": "img30.jpg",
+   "speak": true,
+   "setting": "street",
+   "desc_en": "A busy street in an Asian city. A person with short hair, a striped top, a scarf and a white backpack is walking among many motorbikes. Riders wearing helmets are waiting in traffic and a bus is in front of them. Shop signs line both sides of the street.",
+   "word_pairs": [
+    [
+     "motorbikes",
+     "ride"
+    ],
+    [
+     "backpack",
+     "wear"
+    ],
+    [
+     "street",
+     "busy"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/girl-woman-EA749559F0",
+    "title": "Girl Woman",
+    "creator": "Steven Lewis",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img31",
+   "file": "img31.jpg",
+   "speak": true,
+   "setting": "outdoor",
+   "desc_en": "A happy family is lying on a red picnic blanket on the grass in a park. A father and a mother are smiling at the camera, and a girl and a boy are behind them. A small brown and white dog with a red collar is lying between the parents. A soccer ball is on the right.",
+   "word_pairs": [
+    [
+     "family",
+     "lie"
+    ],
+    [
+     "dog",
+     "between"
+    ],
+    [
+     "blanket",
+     "on"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/family-portrait-OIUD9DEKPG",
+    "title": "Family Portrait",
+    "creator": "Family Moments",
+    "license": "CC0 1.0"
+   }
+  },
+  {
+   "id": "img32",
+   "file": "img32.jpg",
+   "speak": true,
+   "setting": "office",
+   "desc_en": "Two people are shaking hands across a white table. One person is wearing a white jacket and a gold bracelet, and the other is wearing a yellow sweater. There is a small striped cup, a brown folder and a green box on the table.",
+   "word_pairs": [
+    [
+     "shake hands",
+     "table"
+    ],
+    [
+     "cup",
+     "on"
+    ],
+    [
+     "sweater",
+     "yellow"
+    ]
+   ],
+   "source": {
+    "site": "StockSnap.io",
+    "page": "https://stocksnap.io/photo/work-business-J5LXKNDREC",
+    "title": "Work Business",
+    "creator": "Kristin Hardwick",
+    "license": "CC0 1.0"
+   }
+  }
+ ]
+}

@@ -39,18 +39,43 @@
     beforeFlush.push(f);
     onCleanup(() => { beforeFlush = beforeFlush.filter(x => x !== f); });
   }
-  function sendState(keepalive) {
-    if (!S) return Promise.resolve();
-    const body = JSON.stringify({ state: S });
-    if (keepalive && body.length < 60000) return fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
-    return api('/state', 'PUT', { state: S }).catch(e => toast('Không lưu được tiến độ: ' + e.message, 'bad'));
+  // Lưu kèm số phiên bản (baseRev). Server thấy lệch thì trả 409: tab này đã cũ, ngừng lưu và nhắc tải lại,
+  // để không ghi đè tiến độ vừa lưu ở tab khác. Mỗi loại dữ liệu chỉ có một yêu cầu lưu đang chạy.
+  const SYNC = { state: { rev: null, inflight: null, again: false }, vocab: { rev: null, inflight: null, again: false } };
+  let staleTab = false;
+  function markStale(msg) {
+    if (staleTab) return;
+    staleTab = true;
+    const bar = document.createElement('div');
+    bar.className = 'banner bad';
+    bar.id = 'staleBar';
+    bar.innerHTML = `${I('circle-alert')}<span>${esc(msg || 'Dữ liệu đã được lưu ở tab khác. Tải lại trang (F5) rồi làm tiếp.')} Tab này đã ngừng lưu để không ghi đè.</span><button class="btn sm" id="staleReload">Tải lại</button>`;
+    const col = document.querySelector('.main-col');
+    if (col) col.insertBefore(bar, col.firstChild); else document.body.prepend(bar);
+    document.getElementById('staleReload').onclick = () => location.reload();
   }
-  function sendVocab(keepalive) {
-    if (!V) return Promise.resolve();
-    const body = JSON.stringify({ vocab: V });
-    if (keepalive && body.length < 60000) return fetch('/api/vocab', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
-    return api('/vocab', 'PUT', { vocab: V }).catch(e => toast('Không lưu được từ vựng: ' + e.message, 'bad'));
+  function putRes(name, keepalive) {
+    const st = SYNC[name];
+    const data = name === 'state' ? S : V;
+    if (staleTab || !data) return Promise.resolve();
+    if (st.inflight) { st.again = true; return st.inflight; }
+    const body = JSON.stringify(name === 'state' ? { state: S, baseRev: st.rev } : { vocab: V, baseRev: st.rev });
+    const opts = { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body };
+    if (keepalive && body.length < 60000) opts.keepalive = true;
+    st.inflight = fetch('/api/' + name, opts)
+      .then(async r => {
+        let j = {};
+        try { j = await r.json(); } catch (e) { /* không có JSON */ }
+        if (r.status === 409) { markStale(j.error); return; }
+        if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
+        if (typeof j.rev === 'number') st.rev = j.rev;
+      })
+      .catch(e => { if (!keepalive) toast((name === 'state' ? 'Không lưu được tiến độ: ' : 'Không lưu được từ vựng: ') + e.message, 'bad'); })
+      .finally(() => { st.inflight = null; if (st.again) { st.again = false; putRes(name); } });
+    return st.inflight;
   }
+  const sendState = keepalive => putRes('state', keepalive);
+  const sendVocab = keepalive => putRes('vocab', keepalive);
   function save(immediate) {
     clearTimeout(saveTimer); saveTimer = null;
     if (immediate) return sendState(false);
@@ -61,10 +86,11 @@
     if (immediate) return sendVocab(false);
     vocabTimer = setTimeout(() => { vocabTimer = null; sendVocab(false); }, 300);
   }
+  // Trước khi gọi API cũng sửa vocab trên server (nhập album, nhập file): đẩy bản đang chờ và đợi bản đang gửi xong,
+  // nếu không số phiên bản sẽ lệch và tab bị coi là cũ.
   function flushVocabNow() {
-    if (!vocabTimer) return Promise.resolve();
-    clearTimeout(vocabTimer); vocabTimer = null;
-    return sendVocab(false);
+    if (vocabTimer) { clearTimeout(vocabTimer); vocabTimer = null; return sendVocab(false); }
+    return SYNC.vocab.inflight || Promise.resolve();
   }
   function flushSaves() {
     beforeFlush.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } });
@@ -1023,6 +1049,7 @@
   async function importAlbumByName(albumName, source) {
     await flushVocabNow();
     const r = await api('/vocab/import-album', 'POST', { album: albumName, source: source || '' });
+    if (typeof r.vocabRev === 'number') SYNC.vocab.rev = r.vocabRev;
     mergeAddedEntries(r.addedEntries);
     WORDLISTS = null;
     renderSidebar(routeKey());
@@ -1439,6 +1466,7 @@
             content,
             album: importAlbumText.trim() || undefined,
           });
+          if (typeof r.vocabRev === 'number') SYNC.vocab.rev = r.vocabRev;
           mergeAddedEntries(r.addedEntries);
           if (r.albums && r.albums[0]) S.newWordAlbum = r.albums[0];
           S.vocabTab = 'new'; tab = 'new'; save();
@@ -7573,6 +7601,7 @@
   async function boot() {
     try {
       const j = await api('/state');
+      SYNC.state.rev = j.stateRev; SYNC.vocab.rev = j.vocabRev;
       S = Object.assign(blankState(), j.state || {});
       S.ivActive = C.ivNormalizeActive(S.ivActive);
       S.writeDraft = S.writeDraft && typeof S.writeDraft === 'object' ? S.writeDraft : {};
