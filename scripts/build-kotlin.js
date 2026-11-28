@@ -30,6 +30,16 @@ const srcHash = (id, android) => { const h = crypto.createHash('sha1').update(do
 
 const errors = [];
 const err = (where, msg) => errors.push(where + ': ' + msg);
+let mocCache = null;
+function milestoneIds() {
+  if (mocCache) return mocCache;
+  mocCache = new Set();
+  try {
+    const rm = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'roadmap.json'), 'utf8'));
+    (rm.tracks || []).forEach(t => (t.milestones || []).forEach(m => mocCache.add(m.id)));
+  } catch (e) { /* không đọc được thì mọi milestone đều báo lỗi */ }
+  return mocCache;
+}
 const nonEmpty = s => typeof s === 'string' && s.trim().length > 0;
 
 function checkExercise(ex, where) {
@@ -82,6 +92,8 @@ function checkLesson(l, where, known) {
     if (s.type === 'example' && !nonEmpty(s.code)) err(w, 'example cần code');
   });
   (l.prereq || []).forEach(p => { if (!known.has(p)) err(where, 'prereq trỏ tới bài chưa có hoặc nằm sau: ' + p); });
+  // Bài của Project thật (p01, p02) gắn với một mốc trên trang dự án (data/roadmap.json).
+  if (l.milestone !== undefined && !milestoneIds().has(l.milestone)) err(where, 'milestone không có trong data/roadmap.json: ' + l.milestone);
   if (!Array.isArray(l.exercises) || l.exercises.length < 2) err(where, 'cần ít nhất 2 bài tập');
   (l.exercises || []).forEach(ex => checkExercise(ex, where + '/' + (ex.id || '?')));
   if (!Array.isArray(l.quiz) || l.quiz.length < 2) err(where, 'cần ít nhất 2 câu hỏi');
@@ -137,7 +149,9 @@ async function checkRun(ex, where) {
 
 (async () => {
   const outline = require(path.join(SRC, 'outline.js'));
-  const files = fs.readdirSync(SRC).filter(f => /^c\d+\.js$/.test(f)).sort();
+  // cNN.js là chương bài học, pNN.js là Project thật (Phần 3). Sắp theo tên nên c01…c17 đứng trước p01, p02,
+  // để prereq của bài project trỏ được về bài ở chương trước.
+  const files = fs.readdirSync(SRC).filter(f => /^[cp]\d{2}\.js$/.test(f)).sort();
   const chapters = files.map(f => require(path.join(SRC, f)));
   const known = new Set();
   chapters.forEach(ch => {
@@ -186,7 +200,7 @@ async function checkRun(ex, where) {
       const ch = chapters.find(c => c.id === o.id);
       return {
         id: o.id, part: o.part, title: ch ? ch.title : o.title, summary: ch ? ch.summary : '', ready: Boolean(ch),
-        lessons: ch ? ch.lessons.map(l => ({ id: l.id, title: l.title, minutes: l.minutes || 20, prereq: l.prereq || [], concepts: l.concepts || [], goals: l.goals }))
+        lessons: ch ? ch.lessons.map(l => Object.assign({ id: l.id, title: l.title, minutes: l.minutes || 20, prereq: l.prereq || [], concepts: l.concepts || [], goals: l.goals }, l.milestone ? { milestone: l.milestone } : {}))
           : o.lessons.map((t, i) => ({ id: o.id + '-l' + String(i + 1).padStart(2, '0'), title: t, ready: false })),
         project: ch && ch.project ? { id: ch.project.id, title: ch.project.title } : null,
       };

@@ -52,7 +52,16 @@ module.exports = {
     { id: 'c16', part: 'android', title: 'View truyền thống, chạy nền và hệ thống', lessons: ['XML layout và ViewBinding', 'RecyclerView, Adapter, DiffUtil', 'WorkManager', 'Notification và kênh thông báo'] },
     { id: 'c17', part: 'android', title: 'Kiểm thử và chuẩn bị phỏng vấn', lessons: ['Unit test ViewModel với coroutines-test', 'Compose UI test', 'Gradle, build variant, ký app', 'Ôn phỏng vấn intern/fresher Android: câu hỏi hay gặp'] },
 
-    { id: 'p01', part: 'project', title: 'Project Kotlin 1: Ghi chú chi tiêu (Compose + Room + ViewModel)', lessons: [] },
-    { id: 'p02', part: 'project', title: 'Project Kotlin 2: App gọi API, offline-first (Retrofit + Room + Hilt + test)', lessons: [] },
+    // Phần 3: nội dung chi tiết ở src/p01.js, src/p02.js; mỗi bài là một mốc trên trang dự án (data/roadmap.json).
+    { id: 'p01', part: 'project', title: 'Project Kotlin 1: Ghi chú chi tiêu (Compose + Room + ViewModel)', lessons: [
+      'Khởi tạo project: mô hình dữ liệu và khung màn hình', 'Tầng Room: bảng chi_tieu, DAO trả Flow và ánh xạ sang domain',
+      'Repository và ViewModel danh sách: tìm không dấu, lọc danh mục', 'Màn danh sách: nhóm theo ngày, thẻ tổng tháng, xóa có Hoàn tác',
+      'Điều hướng và màn Thêm/Sửa có kiểm tra dữ liệu', 'Thống kê tháng theo danh mục và Cài đặt bằng DataStore',
+      'Bộ test cho project và hoàn thiện để đưa vào CV'] },
+    { id: 'p02', part: 'project', title: 'Project Kotlin 2: App gọi API, offline-first (Retrofit + Room + Hilt + test)', lessons: [
+      'Khung nhiều lớp và Hilt cho app đọc tin', 'Tầng mạng: Retrofit gọi HN Search API, DTO và mapper',
+      'Room và repository offline-first: bảng cache và bài đã lưu', 'Tìm kiếm có debounce và trạng thái Đang tải / Lỗi / Rỗng',
+      'Màn Chi tiết, tab Đã lưu và điều hướng ba tab', 'Đồng bộ nền định kỳ bằng WorkManager',
+      'Bộ test cho project: mapper, repository, ViewModel, giao diện', 'Hoàn thiện: bản release, README và kể về project khi phỏng vấn'] },
   ],
 };

@@ -1927,19 +1927,364 @@
   {
    "id": "p01",
    "part": "project",
-   "title": "Project Kotlin 1: Ghi chú chi tiêu (Compose + Room + ViewModel)",
-   "summary": "",
-   "ready": false,
-   "lessons": [],
+   "title": "Ghi chú chi tiêu (Compose + Room + ViewModel)",
+   "summary": "App Android đầu tay để đưa vào CV: ghi khoản chi, tìm không dấu, lọc theo danh mục, nhóm theo ngày, xóa có Hoàn tác, thêm/sửa có kiểm tra, thống kê tháng và cài đặt bằng DataStore, có bộ test. Mỗi bài là một mốc: làm phần lõi trong ô chấm rồi ghép vào project thật của bạn trong Android Studio.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "p01-l01",
+     "title": "Khởi tạo project: mô hình dữ liệu và khung màn hình",
+     "minutes": 60,
+     "prereq": [
+      "c10-l05",
+      "c15-l04"
+     ],
+     "concepts": [
+      "project-setup",
+      "domain-model",
+      "scaffold",
+      "top-app-bar",
+      "package-by-feature"
+     ],
+     "goals": [
+      "Hình dung cả app trước khi code: tính năng, các tầng, thứ tự làm 7 mốc",
+      "Viết mô hình domain (enum DanhMuc, data class ChiTieu) và hàm định dạng tiền",
+      "Dựng khung màn hình bằng Scaffold, TopAppBar và nút thêm, rồi chạy trên điện thoại"
+     ],
+     "milestone": "kt1-m1"
+    },
+    {
+     "id": "p01-l02",
+     "title": "Tầng Room: bảng chi_tieu, DAO trả Flow và ánh xạ sang domain",
+     "minutes": 60,
+     "prereq": [
+      "p01-l01",
+      "c13-l02",
+      "c15-l04"
+     ],
+     "concepts": [
+      "room",
+      "room-flow",
+      "entity-mapping",
+      "schema-design",
+      "in-memory-db-test"
+     ],
+     "goals": [
+      "Thiết kế bảng chi_tieu: chọn kiểu lưu cho ngày, danh mục, tiền",
+      "Viết DAO trả Flow (sắp theo ghim, ngày, id) và truy vấn tổng theo tháng",
+      "Tách Entity của Room khỏi model domain bằng hàm ánh xạ hai chiều"
+     ],
+     "milestone": "kt1-m2"
+    },
+    {
+     "id": "p01-l03",
+     "title": "Repository và ViewModel danh sách: tìm không dấu, lọc danh mục",
+     "minutes": 60,
+     "prereq": [
+      "p01-l02",
+      "c11-l04",
+      "c07-l04"
+     ],
+     "concepts": [
+      "repository",
+      "combine",
+      "saved-state-handle",
+      "ui-state",
+      "search"
+     ],
+     "goals": [
+      "Viết hàm lọc thuần: tìm không dấu, không phân biệt hoa thường, cả trong ghi chú; lọc theo danh mục",
+      "Ghép dữ liệu Room với từ khóa và danh mục bằng combine, ra một UiState",
+      "Giữ bộ lọc trong SavedStateHandle để xoay màn hình hay process death vẫn còn"
+     ],
+     "milestone": "kt1-m3"
+    },
+    {
+     "id": "p01-l04",
+     "title": "Màn danh sách: nhóm theo ngày, thẻ tổng tháng, xóa có Hoàn tác",
+     "minutes": 70,
+     "prereq": [
+      "p01-l03",
+      "c10-l04"
+     ],
+     "concepts": [
+      "lazy-column",
+      "group-by-date",
+      "empty-state",
+      "undo-delete",
+      "snackbar"
+     ],
+     "goals": [
+      "Nhóm khoản chi theo ngày, đặt tiêu đề \"Hôm nay\", \"Hôm qua\" hoặc ngày tháng",
+      "Vẽ danh sách bằng LazyColumn có key ổn định, thẻ tổng tháng và trạng thái rỗng",
+      "Xóa có Hoàn tác: ViewModel nhớ khoản vừa xóa, Snackbar cho bấm khôi phục"
+     ],
+     "milestone": "kt1-m4"
+    },
+    {
+     "id": "p01-l05",
+     "title": "Điều hướng và màn Thêm/Sửa có kiểm tra dữ liệu",
+     "minutes": 70,
+     "prereq": [
+      "p01-l04",
+      "c12-l02",
+      "c15-l03"
+     ],
+     "concepts": [
+      "navigation-compose",
+      "form-validation",
+      "edit-screen",
+      "launch-single-top",
+      "saved-state-handle"
+     ],
+     "goals": [
+      "Một màn dùng chung cho Thêm và Sửa: route có id tùy chọn",
+      "ViewModel giữ state của form, kiểm tra dữ liệu, báo lỗi dưới từng ô",
+      "Sơ đồ điều hướng sạch: lưu xong quay về, mở Thống kê không chồng màn"
+     ],
+     "milestone": "kt1-m5"
+    },
+    {
+     "id": "p01-l06",
+     "title": "Thống kê tháng theo danh mục và Cài đặt bằng DataStore",
+     "minutes": 60,
+     "prereq": [
+      "p01-l05",
+      "c13-l03",
+      "c15-l03"
+     ],
+     "concepts": [
+      "use-case",
+      "statistics",
+      "datastore",
+      "theme-setting",
+      "budget"
+     ],
+     "goals": [
+      "Viết UseCase thống kê một tháng: tổng, từng danh mục kèm phần trăm, so với ngân sách",
+      "Lưu chế độ màu và ngân sách tháng bằng DataStore, chịu được giá trị lạ",
+      "Cho theme của app đổi theo cài đặt của người dùng"
+     ],
+     "milestone": "kt1-m6"
+    },
+    {
+     "id": "p01-l07",
+     "title": "Bộ test cho project và hoàn thiện để đưa vào CV",
+     "minutes": 75,
+     "prereq": [
+      "p01-l06",
+      "c17-l01",
+      "c17-l03"
+     ],
+     "concepts": [
+      "unit-test",
+      "mutation-testing",
+      "fake-repository",
+      "readme",
+      "release-build"
+     ],
+     "goals": [
+      "Tự viết test cho ViewModel danh sách đủ chặt để bắt được lỗi thật",
+      "Chạy toàn bộ test của project: DAO, ViewModel, UseCase",
+      "Hoàn thiện README, ảnh màn hình và bản release để đưa vào CV"
+     ],
+     "milestone": "kt1-m7"
+    }
+   ],
    "project": null
   },
   {
    "id": "p02",
    "part": "project",
-   "title": "Project Kotlin 2: App gọi API, offline-first (Retrofit + Room + Hilt + test)",
-   "summary": "",
-   "ready": false,
-   "lessons": [],
+   "title": "App đọc tin offline-first (Retrofit + Room + Hilt + test)",
+   "summary": "App Android ngang dự án thật: tìm bài trên Hacker News qua API công khai, Room là nguồn sự thật nên tắt mạng vẫn đọc được, lưu bài đọc sau, ba tab và màn chi tiết, đồng bộ nền bằng WorkManager, Hilt nối các tầng, có bộ test. Mỗi bài là một mốc: làm phần lõi trong ô chấm rồi ghép vào project thật của bạn.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "p02-l01",
+     "title": "Khung nhiều lớp và Hilt cho app đọc tin",
+     "minutes": 60,
+     "prereq": [
+      "c15-l04",
+      "c14-l04"
+     ],
+     "concepts": [
+      "multi-layer-architecture",
+      "hilt",
+      "binds",
+      "hilt-viewmodel",
+      "fake-repository"
+     ],
+     "goals": [
+      "Hình dung app và luồng dữ liệu offline-first trước khi code",
+      "Dựng khung Hilt: repository giả @Inject, module @Binds @Singleton, @HiltViewModel",
+      "Tạo project, chia package theo tầng và tính năng, chạy danh sách giả trên điện thoại"
+     ],
+     "milestone": "kt2-m1"
+    },
+    {
+     "id": "p02-l02",
+     "title": "Tầng mạng: Retrofit gọi HN Search API, DTO và mapper",
+     "minutes": 70,
+     "prereq": [
+      "p02-l01",
+      "c14-l03"
+     ],
+     "concepts": [
+      "retrofit",
+      "kotlinx-serialization",
+      "serial-name",
+      "dto-mapper",
+      "error-handling",
+      "rate-limit"
+     ],
+     "goals": [
+      "Đọc tài liệu API, viết DTO khớp JSON thật (tên trường, trường có thể null)",
+      "Khai báo interface Retrofit với tham số query và giá trị mặc định",
+      "Ánh xạ DTO sang model của app và phân loại lỗi mạng thành thông báo tiếng Việt"
+     ],
+     "milestone": "kt2-m2"
+    },
+    {
+     "id": "p02-l03",
+     "title": "Room và repository offline-first: bảng cache và bài đã lưu",
+     "minutes": 75,
+     "prereq": [
+      "p02-l02",
+      "c14-l04",
+      "c13-l02"
+     ],
+     "concepts": [
+      "offline-first",
+      "single-source-of-truth",
+      "room-transaction",
+      "bookmark",
+      "combine"
+     ],
+     "goals": [
+      "Thiết kế hai bảng: cache kết quả tìm (thay mới mỗi lần) và bài đã lưu (bản sao đầy đủ)",
+      "Thay cache trong một @Transaction, giữ thứ tự API trả về",
+      "Viết repository offline-first: đọc từ Room, làm mới từ mạng, lỗi thì giữ dữ liệu cũ"
+     ],
+     "milestone": "kt2-m3"
+    },
+    {
+     "id": "p02-l04",
+     "title": "Tìm kiếm có debounce và trạng thái Đang tải / Lỗi / Rỗng",
+     "minutes": 75,
+     "prereq": [
+      "p02-l03",
+      "c17-l04",
+      "c14-l02"
+     ],
+     "concepts": [
+      "debounce",
+      "flat-map-latest",
+      "distinct-until-changed",
+      "loading-state",
+      "retry",
+      "offline-error"
+     ],
+     "goals": [
+      "Dựng luồng tìm kiếm: debounce, trim, độ dài tối thiểu, bỏ trùng, hủy lần gọi cũ",
+      "Ghép từ khóa, dữ liệu Room và trạng thái tải thành một UiState; lỗi vẫn giữ bài cũ",
+      "Vẽ màn Khám phá đủ bốn trạng thái: đang tải, lỗi kèm Thử lại, rỗng, có dữ liệu"
+     ],
+     "milestone": "kt2-m4"
+    },
+    {
+     "id": "p02-l05",
+     "title": "Màn Chi tiết, tab Đã lưu và điều hướng ba tab",
+     "minutes": 70,
+     "prereq": [
+      "p02-l04",
+      "c12-l03",
+      "c11-l04"
+     ],
+     "concepts": [
+      "bottom-navigation",
+      "detail-screen",
+      "saved-state-handle",
+      "hide-bottom-bar",
+      "save-restore-state"
+     ],
+     "goals": [
+      "ViewModel màn Chi tiết đọc id từ SavedStateHandle, tìm bài trong cả cache lẫn bài đã lưu",
+      "Điều hướng ba tab giữ trạng thái từng tab; màn Chi tiết ẩn thanh tab",
+      "Hiểu vì sao lưu ở màn Chi tiết thì tab khác tự cập nhật mà không gọi API"
+     ],
+     "milestone": "kt2-m5"
+    },
+    {
+     "id": "p02-l06",
+     "title": "Đồng bộ nền định kỳ bằng WorkManager",
+     "minutes": 60,
+     "prereq": [
+      "p02-l05",
+      "c16-l03",
+      "c16-l04"
+     ],
+     "concepts": [
+      "workmanager",
+      "coroutine-worker",
+      "retry-backoff",
+      "periodic-work",
+      "unique-work",
+      "application-dependency"
+     ],
+     "goals": [
+      "Viết Worker làm mới dữ liệu: thành công, thử lại khi lỗi tạm thời, bỏ cuộc sau vài lần",
+      "Cho Worker lấy được phụ thuộc qua Application",
+      "Xếp lịch định kỳ có điều kiện, đổi chu kỳ không tạo lịch trùng, tắt được từ Cài đặt"
+     ],
+     "milestone": "kt2-m6"
+    },
+    {
+     "id": "p02-l07",
+     "title": "Bộ test cho project: mapper, repository, ViewModel, giao diện",
+     "minutes": 70,
+     "prereq": [
+      "p02-l06",
+      "c17-l02"
+     ],
+     "concepts": [
+      "unit-test",
+      "mutation-testing",
+      "mock-web-server",
+      "compose-ui-test",
+      "test-pyramid"
+     ],
+     "goals": [
+      "Tự viết test cho mapper đủ chặt để bắt được lỗi thật",
+      "Biết mỗi tầng của project test bằng gì và vì sao",
+      "Chạy toàn bộ test của project trong Trạm học, tất cả xanh"
+     ],
+     "milestone": "kt2-m7"
+    },
+    {
+     "id": "p02-l08",
+     "title": "Hoàn thiện: bản release, README và kể về project khi phỏng vấn",
+     "minutes": 60,
+     "prereq": [
+      "p02-l07",
+      "c17-l03",
+      "c17-l04"
+     ],
+     "concepts": [
+      "release-build",
+      "r8",
+      "security",
+      "readme",
+      "interview-storytelling"
+     ],
+     "goals": [
+      "Làm bản release có R8, không log dữ liệu nhạy cảm, chạy ổn trên điện thoại",
+      "Viết README trình bày được kiến trúc và quyết định thiết kế",
+      "Chuẩn bị kể về project trong 2 phút và trả lời câu hỏi đào sâu"
+     ],
+     "milestone": "kt2-m8"
+    }
+   ],
    "project": null
   }
  ]
