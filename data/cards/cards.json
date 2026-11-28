@@ -2329,6 +2329,331 @@
         "https://developer.android.com/develop/ui/compose/testing"
       ],
       "verified": "2026-11-28"
+    },
+    {
+      "id": "and-fragment-lifecycle",
+      "track": "android",
+      "concept": "Vòng đời Fragment và sự khác biệt View Lifecycle",
+      "summary": "Fragment có hai vòng đời riêng: vòng đời của chính Fragment (onCreate → onDestroy) và vòng đời của View bên trong nó (onCreateView/onViewCreated → onDestroyView). Khi Fragment vào back stack, View bị hủy nhưng đối tượng Fragment vẫn còn sống.",
+      "key_points": [
+        "Luôn quan sát LiveData/Flow hoặc gắn lifecycle-aware component trong Fragment bằng viewLifecycleOwner (không dùng this) để tránh nhân đôi observer khi View được tạo lại",
+        "Khởi tạo View/Adapter/listener trong onViewCreated và dọn tham chiếu View/ViewBinding trong onDestroyView để tránh memory leak",
+        "Truyền tham số khởi tạo cho Fragment qua Bundle (arguments) thay vì constructor có tham số, vì hệ thống gọi constructor mặc định khi tái tạo Fragment",
+        "FragmentManager quản lý giao dịch (FragmentTransaction) và back stack (add, replace, addToBackStack)"
+      ],
+      "pitfalls": [
+        "Dùng lifecycleScope hoặc observe(this, ...) trong Fragment rồi quay lại từ back stack khiến callback chạy hai lần hoặc crash vì View đã null",
+        "Giữ tham chiếu ViewBinding không gán null trong onDestroyView gây rò rỉ cả cây View khi Fragment nằm trong back stack"
+      ],
+      "applies_to": "AndroidX Fragment 1.6+",
+      "sources": [
+        "https://developer.android.com/guide/fragments/lifecycle"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-intent-basics",
+      "track": "android",
+      "concept": "Intent (Explicit, Implicit), Bundle và Intent Filter",
+      "summary": "Intent là đối tượng thông điệp dùng để yêu cầu hành động từ một thành phần Android khác (mở Activity, khởi chạy Service, gửi Broadcast). Explicit Intent chỉ đích danh lớp nhận; Implicit Intent mô tả hành động để hệ thống tìm app phù hợp.",
+      "key_points": [
+        "Explicit Intent truyền rõ lớp đích (Intent(this, DetailActivity::class.java)), thường dùng để điều hướng nội bộ trong cùng ứng dụng",
+        "Implicit Intent chỉ định action/data/type (như ACTION_VIEW, ACTION_SEND) và khớp với <intent-filter> khai báo trong AndroidManifest của ứng dụng đích",
+        "Dữ liệu kèm theo đặt trong Bundle (putExtra) — chỉ truyền dữ liệu nhỏ (id, chuỗi ngắn, Parcelable nhỏ) vì giới hạn bộ đệm Binder transaction (~1 MB cho toàn bộ giao dịch đang chạy)",
+        "Nhận kết quả trả về từ Activity khác dùng Activity Result API (registerForActivityResult + ActivityResultContracts) thay cho startActivityForResult đã lỗi thời"
+      ],
+      "pitfalls": [
+        "Nhét Bitmap hoặc danh sách lớn vào Intent extras gây TransactionTooLargeException",
+        "Gọi startActivity với Implicit Intent mà không xử lý trường hợp thiết bị không có app nào đáp ứng (ActivityNotFoundException)"
+      ],
+      "applies_to": "Android SDK, AndroidX Activity Result API",
+      "sources": [
+        "https://developer.android.com/guide/components/intents-filters",
+        "https://developer.android.com/training/basics/intents/result"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-context",
+      "track": "android",
+      "concept": "Context trong Android: Application Context và Activity Context",
+      "summary": "Context là cầu nối tới môi trường ứng dụng: đọc tài nguyên (strings, drawables), mở cơ sở dữ liệu, lấy system service và khởi chạy thành phần. Chọn sai loại Context dễ gây memory leak hoặc lỗi giao diện.",
+      "key_points": [
+        "Application Context gắn với vòng đời toàn ứng dụng (applicationContext): dùng cho singleton, Room Database, DataStore, WorkManager, Repository",
+        "Activity Context gắn với vòng đời và Theme của một Activity cụ thể: cần dùng khi inflate layout, mở Dialog hoặc đọc thuộc tính Theme",
+        "Service là một Context nhưng không có UI theme như Activity",
+        "Trong Hilt, có sẵn @ApplicationContext và @ActivityContext để tiêm đúng loại Context mà không giữ nhầm tham chiếu"
+      ],
+      "pitfalls": [
+        "Truyền Activity Context vào singleton, ViewModel hoặc tác vụ chạy dài khiến toàn bộ Activity và cây View không thể được GC thu hồi",
+        "Dùng Application Context để hiển thị AlertDialog hoặc inflate View cần Theme của Activity gây crash hoặc sai màu sắc"
+      ],
+      "applies_to": "Android SDK",
+      "sources": [
+        "https://developer.android.com/reference/android/content/Context"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-process-death-savedstate",
+      "track": "android",
+      "concept": "Process Death, onSaveInstanceState và SavedStateHandle",
+      "summary": "ViewModel giữ trạng thái qua configuration change (như xoay màn hình), nhưng khi app ở nền bị hệ thống thu hồi bộ nhớ (process death), cả tiến trình và ViewModel đều bị hủy. Trạng thái UI quan trọng phải lưu vào SavedStateHandle, rememberSaveable hoặc ổ đĩa.",
+      "key_points": [
+        "Phân biệt 3 tầng lưu giữ: bộ nhớ RAM/ViewModel (sống qua xoay màn hình), Saved Instance State (Bundle / SavedStateHandle / rememberSaveable — sống qua cả process death, chỉ chứa dữ liệu nhỏ), và lưu trữ bền (Room / DataStore — sống qua mọi lần đóng app)",
+        "SavedStateHandle được tiêm tự động vào ViewModel và cung cấp getStateFlow(key, initialValue) để đồng bộ state nhỏ như từ khóa tìm kiếm, tab đang chọn hoặc id bản ghi",
+        "Dữ liệu trong SavedStateHandle / onSaveInstanceState được tuần tự hóa vào Bundle nên chỉ lưu kiểu nguyên thủy, String hoặc Parcelable nhẹ",
+        "Khi người dùng quay lại sau process death, hệ thống tạo lại Activity cùng back stack và khôi phục Bundle cho ViewModel/UI"
+      ],
+      "pitfalls": [
+        "Tưởng ViewModel sống sót qua process death nên giữ dữ liệu form hoặc biến toàn cục trong singleton rồi bị null/mất sạch khi người dùng quay lại app",
+        "Lưu danh sách hàng trăm object lớn vào SavedStateHandle thay vì chỉ lưu id/filter rồi đọc lại từ Room"
+      ],
+      "applies_to": "AndroidX Lifecycle ViewModel SavedState",
+      "sources": [
+        "https://developer.android.com/topic/libraries/architecture/saving-states",
+        "https://developer.android.com/topic/libraries/architecture/viewmodel/viewmodel-savedstate"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-xml-layouts",
+      "track": "android",
+      "concept": "XML Layout: ConstraintLayout, LinearLayout, FrameLayout và dp/sp",
+      "summary": "Hệ thống View truyền thống mô tả cây giao diện trong file XML. ConstraintLayout giúp dàn trang phức tạp trên một tầng phẳng (flat hierarchy), giảm chi phí đo và vẽ so với lồng nhiều LinearLayout.",
+      "key_points": [
+        "LinearLayout xếp con theo 1 chiều ngang/dọc; dùng layout_weight dễ khiến hệ thống phải đo 2 lượt (double taxation) nếu lồng sâu",
+        "ConstraintLayout ràng buộc vị trí tương đối giữa các View, hỗ trợ 0dp (MATCH_CONSTRAINT), Guideline, Barrier và Chain giúp cây View phẳng",
+        "FrameLayout xếp chồng các View theo thứ tự khai báo, phù hợp làm vùng chứa Fragment hoặc lớp phủ đơn giản",
+        "Luôn dùng dp (density-independent pixels) cho kích thước/khoảng cách và sp (scale-independent pixels) cho cỡ chữ để tôn trọng cài đặt phóng chữ của người dùng"
+      ],
+      "pitfalls": [
+        "Lồng 4–5 tầng LinearLayout dùng layout_weight gây chậm đo đạc layout trên máy cấu hình thấp",
+        "Dùng match_parent bên trong ConstraintLayout thay vì 0dp kèm ràng buộc 2 đầu, hoặc dùng px cứng thay vì dp/sp"
+      ],
+      "applies_to": "Android View System, ConstraintLayout 2.x",
+      "sources": [
+        "https://developer.android.com/develop/ui/views/layout/declaring-layout",
+        "https://developer.android.com/develop/ui/views/layout/constraint-layout"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-recyclerview",
+      "track": "android",
+      "concept": "RecyclerView: Adapter, ViewHolder và cơ chế tái sử dụng View",
+      "summary": "RecyclerView hiển thị danh sách lớn hiệu quả bằng cách chỉ tạo đủ số ViewHolder cho vùng hiển thị cộng một ít dự phòng, rồi tái sử dụng (recycle) chúng khi người dùng cuộn thay vì tạo mới liên tục.",
+      "key_points": [
+        "3 thành phần chính: LayoutManager (quyết định bố cục dọc/ngang/lưới), Adapter (tạo và gán dữ liệu), và ViewHolder (giữ sẵn tham chiếu các View con trong 1 item)",
+        "onCreateViewHolder chỉ chạy khi cần tạo ViewHolder mới; onBindViewHolder chạy liên tục khi cuộn để gắn dữ liệu mới vào ViewHolder tái sử dụng",
+        "Vì ViewHolder bị tái sử dụng, trong onBindViewHolder phải đặt lại ĐẦY ĐỦ mọi trạng thái giao diện (cả nhánh if lẫn else, ví dụ ẩn/hiện badge hoặc màu nền)",
+        "Nên gắn OnClickListener một lần trong onCreateViewHolder (hoặc init của ViewHolder) và đọc vị trí bằng bindingAdapterPosition (kiểm tra != RecyclerView.NO_POSITION)"
+      ],
+      "pitfalls": [
+        "Chỉ viết if (item.pinned) badge.isVisible = true mà quên nhánh else khiến item khác khi tái sử dụng ViewHolder bị hiện nhầm badge",
+        "Tạo đối tượng nặng hoặc gọi truy vấn/parse JSON bên trong onBindViewHolder làm giật khung hình khi cuộn"
+      ],
+      "applies_to": "AndroidX RecyclerView 1.3+",
+      "sources": [
+        "https://developer.android.com/develop/ui/views/layout/recyclerview"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-diffutil-listadapter",
+      "track": "android",
+      "concept": "DiffUtil và ListAdapter cho cập nhật RecyclerView mượt",
+      "summary": "DiffUtil tính toán tập thay đổi tối thiểu (thêm, xóa, đổi vị trí, cập nhật) giữa danh sách cũ và mới. ListAdapter bọc sẵn DiffUtil chạy tính toán trên luồng nền, thay thế notifyDataSetChanged() tốn kém.",
+      "key_points": [
+        "areItemsTheSame(old, new) kiểm tra hai phần tử có đại diện cùng một thực thể không (thường so sánh id duy nhất)",
+        "areContentsTheSame(old, new) chỉ chạy khi areItemsTheSame == true, kiểm tra nội dung hiển thị có đổi không (rất tiện với data class dùng ==)",
+        "notifyDataSetChanged() buộc vẽ lại toàn bộ item đang hiện và mất animation; ListAdapter.submitList(newList) chỉ cập nhật đúng các item thay đổi kèm animation mượt",
+        "Luôn truyền một bản sao danh sách mới bất biến vào submitList() — nếu sửa trực tiếp List cũ rồi truyền lại cùng tham chiếu, ListAdapter sẽ bỏ qua vì thấy cùng list"
+      ],
+      "pitfalls": [
+        "Gọi list.add(x) trên MutableList cũ rồi truyền lại vào submitList(list) khiến UI không cập nhật",
+        "Viết areItemsTheSame so sánh cả object thay vì so sánh id, làm mất nhận diện item khi một trường thay đổi"
+      ],
+      "applies_to": "AndroidX RecyclerView ListAdapter / DiffUtil",
+      "sources": [
+        "https://developer.android.com/reference/androidx/recyclerview/widget/ListAdapter",
+        "https://developer.android.com/reference/androidx/recyclerview/widget/DiffUtil"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-viewbinding",
+      "track": "android",
+      "concept": "ViewBinding: an toàn kiểu và an toàn null cho XML View",
+      "summary": "ViewBinding tự sinh một lớp binding tương ứng cho từng file XML layout lúc biên dịch, giúp truy cập trực tiếp các View có id với kiểu chính xác và an toàn null, thay thế cho findViewById và Kotlin Synthetics đã bị bỏ.",
+      "key_points": [
+        "Bật bằng buildFeatures { viewBinding = true } trong build.gradle.kts; mỗi file layout (ví dụ activity_main.xml) sinh lớp ActivityMainBinding",
+        "An toàn kiểu (không thể ép nhầm TextView thành Button) và an toàn null (không thể tham chiếu id không tồn tại trong layout đó)",
+        "Trong Activity: inflate trong onCreate rồi gọi setContentView(binding.root)",
+        "Trong Fragment: giữ var _binding: XxxBinding? = null, val binding get() = _binding!!, khởi tạo ở onCreateView và bắt buộc gán _binding = null trong onDestroyView"
+      ],
+      "pitfalls": [
+        "Quên gán _binding = null trong onDestroyView của Fragment gây memory leak vì Fragment sống lâu hơn View của nó",
+        "Nhầm ViewBinding với DataBinding (DataBinding nặng hơn, cho viết biểu thức trực tiếp trong XML; ViewBinding chỉ ánh xạ View đơn giản, biên dịch nhanh hơn)"
+      ],
+      "applies_to": "Android Gradle Plugin, View System",
+      "sources": [
+        "https://developer.android.com/topic/libraries/view-binding"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-services-foreground",
+      "track": "android",
+      "concept": "Service và Foreground Service trong Android",
+      "summary": "Service là thành phần ứng dụng chạy nền không có giao diện trực tiếp. Foreground Service phục vụ tác vụ đang diễn ra mà người dùng nhận biết rõ (phát nhạc, dẫn đường, ghi âm) và bắt buộc hiển thị thông báo liên tục.",
+      "key_points": [
+        "Service mặc định chạy trên Main thread của tiến trình app — mọi công việc nặng (mạng, I/O, xử lý âm thanh) vẫn phải đẩy sang coroutine/thread riêng để không gây ANR",
+        "Phân biệt Started Service (startService, tự dừng bằng stopSelf/stopService) và Bound Service (bindService, tồn tại chừng nào còn client kết nối)",
+        "Từ Android 8+ hệ thống hạn chế mạnh background Service; muốn chạy tác vụ lâu dài khi người dùng rời màn hình dùng Foreground Service (nếu người dùng cần thấy ngay) hoặc WorkManager (nếu có thể trì hoãn)",
+        "Từ Android 14 (API 34), mọi Foreground Service bắt buộc khai báo android:foregroundServiceType và xin quyền tương ứng trong AndroidManifest"
+      ],
+      "pitfalls": [
+        "Tưởng Service tự động chạy trên background thread nên gọi mạng hoặc đọc file lớn trực tiếp trong onStartCommand gây đơ UI/ANR",
+        "Dùng Foreground Service cho việc đồng bộ nền định kỳ thay vì WorkManager"
+      ],
+      "applies_to": "Android 8–15 (API 26–35)",
+      "sources": [
+        "https://developer.android.com/develop/background-work/services",
+        "https://developer.android.com/develop/background-work/services/fgs"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-broadcast-receiver",
+      "track": "android",
+      "concept": "BroadcastReceiver: nhận sự kiện hệ thống và ứng dụng",
+      "summary": "BroadcastReceiver cho phép ứng dụng lắng nghe các sự kiện phát đi theo mô hình publish-subscribe từ hệ thống (như thay đổi kết nối, chế độ máy bay, khởi động xong) hoặc từ ứng dụng.",
+      "key_points": [
+        "Có hai cách đăng ký: tĩnh trong AndroidManifest (nhận cả khi app chưa mở, nhưng từ Android 8+ hầu hết implicit broadcast bị hạn chế) và động bằng registerReceiver trong code (gắn với vòng đời Activity/Service)",
+        "Khi đăng ký động, luôn hủy đăng ký bằng unregisterReceiver ở callback đối xứng (ví dụ onStart/onStop hoặc DisposableEffect onDispose) để tránh leak",
+        "Từ Android 13/14 (API 33–34), đăng ký động bắt buộc chỉ rõ cờ Context.RECEIVER_EXPORTED hoặc Context.RECEIVER_NOT_EXPORTED (dùng ContextCompat.registerReceiver)",
+        "onReceive() chạy trên Main thread và có thời gian thực thi rất ngắn (khoảng 10 giây); nếu cần xử lý lâu phải giao việc cho WorkManager"
+      ],
+      "pitfalls": [
+        "Quên gọi unregisterReceiver gây rò rỉ Activity và cảnh báo IntentReceiver leaked",
+        "Thực hiện tác vụ mạng hoặc DB dài ngay bên trong onReceive() gây ANR hoặc bị hệ thống giết giữa chừng"
+      ],
+      "applies_to": "Android 8–15 (API 26–35)",
+      "sources": [
+        "https://developer.android.com/develop/background-work/broadcasts"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-notifications-channels",
+      "track": "android",
+      "concept": "Notification, NotificationChannel và quyền POST_NOTIFICATIONS",
+      "summary": "Notification hiển thị thông tin ngoài giao diện chính của app (thanh trạng thái, màn hình khóa). Từ Android 8 bắt buộc phân loại qua NotificationChannel và từ Android 13 phải xin quyền người dùng lúc chạy.",
+      "key_points": [
+        "Từ Android 8.0 (API 26), mọi thông báo phải gắn với một channelId đã tạo bằng NotificationChannel (cấu hình tên, mô tả, mức độ ưu tiên IMPORTANCE_HIGH/DEFAULT/LOW); tạo kênh là thao tác lũy đẳng (gọi lại không sao)",
+        "Sau khi kênh đã tạo, người dùng toàn quyền đổi âm thanh/tầm quan trọng của kênh trong Cài đặt hệ thống — app không tự ghi đè mức độ ưu tiên được nữa",
+        "Từ Android 13 (API 33), phải khai báo và xin runtime permission android.permission.POST_NOTIFICATIONS trước khi hiện thông báo thông thường",
+        "Hành động khi bấm vào thông báo dùng PendingIntent kèm cờ PendingIntent.FLAG_IMMUTABLE (bắt buộc từ Android 12 trừ trường hợp đặc biệt như Inline Reply)"
+      ],
+      "pitfalls": [
+        "Gửi NotificationCompat.Builder mà quên tạo NotificationChannel trên Android 8+ khiến thông báo hoàn toàn không hiển thị",
+        "Quên xin quyền POST_NOTIFICATIONS trên Android 13+ hoặc thiếu FLAG_IMMUTABLE trong PendingIntent gây crash trên Android 12+"
+      ],
+      "applies_to": "Android 8–15 (API 26–35)",
+      "sources": [
+        "https://developer.android.com/develop/ui/views/notifications/build-notification",
+        "https://developer.android.com/develop/ui/views/notifications/channels"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-mvvm-clean-arch",
+      "track": "android",
+      "concept": "Kiến trúc MVVM và Clean Architecture trên Android",
+      "summary": "MVVM tách giao diện (Activity/Fragment/Compose) khỏi logic trình bày (ViewModel) và dữ liệu (Model/Repository). Clean Architecture bổ sung quy tắc phụ thuộc hướng vào trong: tầng Domain chứa nghiệp vụ thuần Kotlin, không phụ thuộc framework Android.",
+      "key_points": [
+        "Trong MVVM: View quan sát StateFlow/LiveData từ ViewModel và chỉ gửi sự kiện người dùng lên; ViewModel không giữ tham chiếu trực tiếp tới View",
+        "Trong Clean Architecture (3 lớp UI → Domain ← Data): Domain định nghĩa Model, Repository interface và UseCase (tùy chọn); Data hiện thực Repository interface (Dependency Inversion)",
+        "Tách lớp giúp đổi thư viện mạng/DB mà không sửa UI, và test tầng Domain/ViewModel nhanh trên JVM không cần máy ảo Android",
+        "Hướng dẫn kiến trúc chính thức của Android coi Domain layer là tùy chọn — chỉ thêm UseCase khi logic phức tạp hoặc tái sử dụng ở nhiều ViewModel"
+      ],
+      "pitfalls": [
+        "Nhầm MVVM với việc nhét hết code gọi Retrofit và Room thẳng vào ViewModel (phình to ViewModel, khó test và khó tái sử dụng)",
+        "Tạo hàng chục lớp UseCase rỗng 1 dòng chỉ bọc lại hàm Repository cho ứng dụng CRUD đơn giản"
+      ],
+      "applies_to": "Android App Architecture Guide",
+      "sources": [
+        "https://developer.android.com/topic/architecture",
+        "https://developer.android.com/topic/architecture/domain-layer"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-memory-leak-anr",
+      "track": "android",
+      "concept": "Rò rỉ bộ nhớ (Memory Leak) và ANR trên Android",
+      "summary": "Memory leak xảy ra khi đối tượng không còn dùng (thường là Activity/Fragment/View) vẫn bị đối tượng sống lâu hơn giữ tham chiếu nên GC không giải phóng được. ANR (Application Not Responding) xảy ra khi Main thread bị chặn quá lâu không xử lý kịp tương tác người dùng.",
+      "key_points": [
+        "Nguyên nhân Memory Leak hay gặp: lưu Activity Context trong singleton/object/ViewModel, quên gỡ listener/BroadcastReceiver, quên gán _binding = null trong Fragment onDestroyView, coroutine chạy trên GlobalScope giữ tham chiếu UI",
+        "ANR xuất hiện khi Main thread không phản hồi sự kiện đầu vào trong khoảng 5 giây (hoặc BroadcastReceiver/Service xử lý quá lâu) do gọi mạng, đọc DB, giải mã ảnh lớn hay đồng bộ nặng trên luồng chính",
+        "Phòng tránh: đẩy I/O sang Dispatchers.IO, tính toán nặng sang Dispatchers.Default, gắn coroutine vào viewModelScope/lifecycleScope, dùng Application Context cho đối tượng sống lâu",
+        "Công cụ kiểm tra: Memory Profiler & CPU Profiler trong Android Studio, StrictMode (phát hiện I/O trên Main thread ở bản debug), và LeakCanary (tự động báo đường tham chiếu gây leak khi dev)"
+      ],
+      "pitfalls": [
+        "Tưởng Kotlin/JVM có Garbage Collector nghĩa là không thể xảy ra memory leak",
+        "Dùng runBlocking hoặc allowMainThreadQueries() của Room trên Main thread dẫn tới giật khung hình và ANR"
+      ],
+      "applies_to": "Android Performance & Profiling",
+      "sources": [
+        "https://developer.android.com/topic/performance/vitals/anr",
+        "https://developer.android.com/studio/profile/memory-profiler"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-gradle-basics",
+      "track": "android",
+      "concept": "Gradle cơ bản: Module, Dependencies, Build Types và Version Catalog",
+      "summary": "Gradle là hệ thống build chuẩn của Android giúp biên dịch mã nguồn, quản lý thư viện phụ thuộc và đóng gói APK/AAB theo từng cấu hình (debug, release, flavors).",
+      "key_points": [
+        "settings.gradle.kts khai báo các module trong dự án (ví dụ :app, :core:data); mỗi module có file build.gradle.kts riêng",
+        "Phân biệt cấu hình dependency: implementation (chỉ dùng nội bộ module, giúp build lại nhanh), api (lộ ra cho module phụ thuộc), testImplementation (unit test JVM), androidTestImplementation (instrumented test), ksp/kapt (sinh code lúc biên dịch cho Room/Hilt)",
+        "buildTypes thường có debug (bật debuggable, giữ log) và release (bật isMinifyEnabled/R8 rút gọn & rối mã, ký bằng keystore); kết hợp productFlavors tạo ra các Build Variants (ví dụ devDebug, prodRelease)",
+        "Version Catalog (gradle/libs.versions.toml) tập trung phiên bản thư viện về một nơi để đồng bộ dễ dàng giữa các module"
+      ],
+      "pitfalls": [
+        "Dùng api thay cho implementation cho mọi thư viện làm thay đổi nhỏ kéo theo biên dịch lại nhiều module",
+        "Commit file keystore hoặc mật khẩu ký release lên Git thay vì đọc từ local.properties / biến môi trường"
+      ],
+      "applies_to": "Android Gradle Plugin 8.x, Kotlin DSL",
+      "sources": [
+        "https://developer.android.com/build",
+        "https://developer.android.com/build/dependencies"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "and-git-workflow",
+      "track": "android",
+      "concept": "Git Workflow thực tế: Branch, Merge vs Rebase và Pull Request",
+      "summary": "Làm việc nhóm trong dự án Android cần quy trình Git sạch: tách nhánh riêng cho từng tính năng/lỗi, commit gọn có ý nghĩa, cập nhật nhánh an toàn và mở Pull Request để review trước khi gộp vào nhánh chính.",
+      "key_points": [
+        "Feature branch workflow: tạo nhánh mới từ main/develop (ví dụ feat/login, fix/crash-cart), làm xong mở Pull Request (PR) để đồng đội review và chạy CI trước khi merge",
+        "git merge giữ nguyên lịch sử rẽ nhánh bằng merge commit; git rebase dời các commit nhánh hiện tại lên đầu nhánh đích để lịch sử tuyến tính sạch hơn",
+        "Quy tắc vàng của rebase: KHÔNG rebase (hay force push) các commit đã đẩy lên nhánh dùng chung với người khác — nếu cần cập nhật PR cá nhân dùng git push --force-with-lease an toàn hơn --force",
+        "Khi gặp merge conflict: đọc rõ đoạn <<<< / ==== / >>>>, chọn hoặc kết hợp đúng logic, chạy kiểm tra lại rồi git add và tiếp tục merge/rebase; git revert an toàn hơn git reset --hard để hoàn tác commit đã lên nhánh chung"
+      ],
+      "pitfalls": [
+        "Code trực tiếp trên main hoặc gộp hàng chục thay đổi không liên quan vào một commit lớn",
+        "Chạy git reset --hard hoặc git push --force lên nhánh chung làm mất công việc của đồng đội"
+      ],
+      "applies_to": "Git 2.x",
+      "sources": [
+        "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging",
+        "https://git-scm.com/book/en/v2/Git-Branching-Rebasing"
+      ],
+      "verified": "2026-11-28"
     }
   ]
 }

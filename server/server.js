@@ -40,6 +40,7 @@ const DEFAULT_SETTINGS = {
   modelFast: 'gemini-4-hydrogen-low',
   modelStrong: 'gemini-4-neon-medium',
   toeicDate: '2026-12-25',
+  toeicTarget: Core.normalizeToeicTarget(null),
   thesisDate: '2026-12-31',
   thesisTargetHours: 40,
   dailyNewWords: 10,
@@ -68,6 +69,7 @@ let settings = Object.assign({}, DEFAULT_SETTINGS, readJson('settings.json', {})
 settings.enabledTracks = Core.normalizeEnabledTracks(settings.enabledTracks);
 settings.earlyTracks = settings.earlyTracks === true;
 settings.roadmapProjects = sanitizeRoadmapProjects(settings.roadmapProjects);
+settings.toeicTarget = Core.normalizeToeicTarget(settings.toeicTarget);
 const getSettings = () => settings;
 
 // ---------------- Từ vựng: nhập từ sheet lần đầu ----------------
@@ -458,6 +460,7 @@ async function api(req, res, pathname, query) {
       if (b[k] === undefined) return;
       if (k === 'enabledTracks') next.enabledTracks = Core.normalizeEnabledTracks(b.enabledTracks);
       else if (k === 'roadmapProjects') next.roadmapProjects = sanitizeRoadmapProjects(b.roadmapProjects);
+      else if (k === 'toeicTarget') next.toeicTarget = Core.normalizeToeicTarget(b.toeicTarget);
       else if (typeof DEFAULT_SETTINGS[k] === 'boolean') next[k] = b[k] === true || b[k] === 'true' || b[k] === '1' || b[k] === 'on';
       else next[k] = typeof DEFAULT_SETTINGS[k] === 'number' ? Number(b[k]) : String(b[k]);
     });
@@ -564,9 +567,14 @@ async function api(req, res, pathname, query) {
     if (query.get('moduleId')) opts.moduleId = query.get('moduleId');
     if (query.get('wordIds')) opts.wordIds = query.get('wordIds').split(',').map(s => s.trim()).filter(Boolean);
     let items = take(kind, n, opts);
-    if (!items.length && query.get('wait') === '1') {
-      try { await produce(kind, 'high', opts); items = take(kind, n, opts); }
-      catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
+    if (items.length < n && query.get('wait') === '1') {
+      try {
+        await produce(kind, 'high', opts);
+        const more = take(kind, n - items.length, opts);
+        items = items.concat(more);
+      } catch (e) {
+        if (!items.length) return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' });
+      }
     }
     return send(res, 200, { items, status: bufferStatus()[kind] });
   }

@@ -37,7 +37,7 @@ t('cards.json có đủ track kotlin (>=25 thẻ) và android (>=15 thẻ) đún
   });
 
   assert.ok(ktCards.length >= 25, 'cần ít nhất 25 thẻ kotlin, hiện có ' + ktCards.length);
-  assert.ok(andCards.length >= 15, 'cần ít nhất 15 thẻ android, hiện có ' + andCards.length);
+  assert.ok(andCards.length >= 29, 'cần ít nhất 29 thẻ android sau đợt I, hiện có ' + andCards.length);
 });
 
 t('roadmap.json có đủ 6 track, số mốc đúng spec, ngày hợp lệ và mọi cardId đều tồn tại', () => {
@@ -67,12 +67,29 @@ t('roadmap.json có đủ 6 track, số mốc đúng spec, ngày hợp lệ và 
 
   const byId = Object.fromEntries(roadmap.tracks.map(tr => [tr.id, tr]));
   assert.strictEqual(byId['rn-project-2'].milestones.length, 8);
-  assert.strictEqual(byId['kotlin-android'].milestones.length, 12);
+  assert.strictEqual(byId['kotlin-android'].milestones.length, 16);
   assert.strictEqual(byId['kotlin-project-1'].milestones.length, 8);
   assert.strictEqual(byId['kotlin-project-2'].milestones.length, 8);
 
+  // Giữ nguyên 12 id module cũ và chèn đúng vị trí 4 module mới, đánh số thứ tự 1..16
+  const ktMods = byId['kotlin-android'].milestones;
+  const ktModIds = ktMods.map(m => m.id);
+  const oldIds = [
+    'kt-m01-basics', 'kt-m02-null-safety', 'kt-m03-collections-lambda', 'kt-m04-oop',
+    'kt-m05-coroutines-flow', 'kt-m06-compose-basics', 'kt-m07-state-viewmodel', 'kt-m08-navigation',
+    'kt-m09-room-storage', 'kt-m10-retrofit-network', 'kt-m11-hilt-arch', 'kt-m12-testing',
+  ];
+  oldIds.forEach(oid => assert.ok(ktModIds.includes(oid), 'mất id module cũ: ' + oid));
+  assert.strictEqual(ktModIds.indexOf('kt-m13-android-fundamentals'), ktModIds.indexOf('kt-m05-coroutines-flow') + 1);
+  assert.strictEqual(ktModIds.indexOf('kt-m14-views-recyclerview'), ktModIds.indexOf('kt-m06-compose-basics') - 1);
+  assert.strictEqual(ktModIds.indexOf('kt-m15-background-system'), ktModIds.indexOf('kt-m10-retrofit-network') + 1);
+  assert.strictEqual(ktModIds[ktModIds.length - 1], 'kt-m16-interview-prep');
+  ktMods.forEach((mod, idx) => {
+    assert.strictEqual(mod.number, idx + 1, 'sai số thứ tự ở ' + mod.id);
+  });
+
   // Mỗi module Kotlin & Android đều có cardIds, objectives và bài tập viết code
-  byId['kotlin-android'].milestones.forEach(mod => {
+  ktMods.forEach(mod => {
     assert.ok(mod.cardIds.length >= 1, 'module thiếu cardIds: ' + mod.id);
     assert.ok(Array.isArray(mod.objectives) && mod.objectives.length >= 2, 'module thiếu objectives: ' + mod.id);
     assert.ok(mod.exercise && mod.exercise.title && mod.exercise.prompt_vi && mod.exercise.starterCode, 'module thiếu exercise: ' + mod.id);

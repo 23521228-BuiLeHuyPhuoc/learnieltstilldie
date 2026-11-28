@@ -1,0 +1,34 @@
+# Trạm học: hướng dẫn cho chatbot làm việc trong repo này
+
+## Người dùng
+- Trả lời bằng **tiếng Việt**, giọng thân mật ("tui"/"bạn"). Giao diện và nội dung cũng viết bằng tiếng Việt.
+- Họ là sinh viên năm cuối, đang ôn TOEIC Speaking & Writing (thi 25/12/2026), làm khóa luận (nộp 31/12/2026) và chuẩn bị thực tập Android / React Native.
+
+## Repo này là gì
+Trạm học là web học chạy trên máy:
+- Server Node thuần nằm ở `server/`, giao diện HTML/CSS/JS thuần (`index.html`, `js/app.js`, `js/core.js`, `css/`).
+- AI được gọi qua Antigravity CLI `agy`, chỉ dùng model Gemini, không bao giờ dùng model `claude-*`.
+- Hiện trạng chi tiết và lịch sử từng đợt ghi trong `docs/BAN-GIAO-tram-hoc.md`.
+
+Chạy server:
+- Bấm đúp `start.bat`, hoặc chạy `node server/server.js --open`, rồi mở http://localhost:8777.
+- **Dữ liệu học thật chỉ nằm ở cổng 8777, thư mục `data/user/`** (đã gitignore). Không bao giờ ghi đè `data/user/state.json` hay `data/user/vocab.json`.
+- Muốn chạy thử: đặt `TRAM_USER_DIR` trỏ vào thư mục tạm, dùng cổng khác (ví dụ 8780), và nói rõ với người dùng đó là dữ liệu thử.
+
+## Khi người dùng báo nội dung lỗi thời hoặc sai
+Làm theo **`docs/sua-noi-dung-loi-thoi.md`**. File đó ghi nội dung nằm ở đâu, các bước sửa, lệnh kiểm tra và cách commit. Tóm tắt:
+1. Tìm đúng mục, giữ nguyên `id`.
+2. Kiểm bằng nguồn chính thức trước khi sửa. Không chắc thì bỏ câu đó, đừng đoán.
+3. Chạy `node scripts/check-content.js`, cộng thêm `node scripts/check-dsa.js` nếu có sửa đề DSA.
+4. Commit trên nhánh `tram-hoc-mvp`, rồi báo lại người dùng đã sửa gì, theo nguồn nào.
+
+## Quy tắc chung
+- Làm trên nhánh `tram-hoc-mvp`. Không gộp vào `main` hay push khi người dùng chưa bảo.
+- Không sửa hoặc xóa gì trong `archive/` (web ôn ĐGNL cũ).
+- Logic thuần đặt trong `js/core.js` (hoặc module thuần trong `server/`) và phải có test trong `tests/`. Prompt AI viết trong `server/prompts.js`, mỗi prompt có hàm `validate` và `tier` (`fast` hoặc `strong`).
+- Trước khi báo xong:
+  - Chạy `node --check` cho mọi file js đã sửa.
+  - Chạy mọi file trong `tests/` và xem từng dòng `✗`, không chỉ đọc dòng tổng cuối.
+  - Chạy `node scripts/check-content.js`.
+- Không thêm thư viện npm, không tải gì từ mạng vào web; web phải chạy offline, trừ phần gọi AI.
+- Khi người dùng nói "tui muốn…" là họ đang bàn, chưa phải lệnh. Đưa kế hoạch ra và hỏi trước khi sửa lớn hoặc xóa.

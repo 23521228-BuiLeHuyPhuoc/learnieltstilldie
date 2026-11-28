@@ -137,8 +137,8 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.strictEqual(byId.speaking.minutes, 16);
 
   assert.strictEqual(byId.writing.target, 1); // ceil(19 / 27) = 1
-  assert.strictEqual(byId.writing.href, '#/toeic/w_essay'); // đã làm 1 w_email, 0 w_essay -> gợi ý w_essay
-  assert.strictEqual(byId.writing.minutes, 30);
+  assert.strictEqual(byId.writing.href, '#/toeic/w_q15'); // đã làm 1 w_email, 0 w_q15 -> gợi ý w_q15 (8 phút)
+  assert.strictEqual(byId.writing.minutes, 8);
 
   assert.strictEqual(byId.thesis.target, 2); // (40*60 - 50) / (50 * 33) = 1.424 -> 2 phiên
   assert.strictEqual(byId.thesis.href, '#/khoa-luan');
@@ -181,7 +181,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.strictEqual(plan0.find(s => s.id === 'new').target, 10);
   assert.strictEqual(plan0.find(s => s.id === 'grammar').target, 1); // hết chủ điểm vẫn target 1
 
-  // 4. Dạng Speaking gợi ý = dạng làm ít nhất (theo thứ tự s_q12, s_q57, s_q810, s_q11 khi hòa)
+  // 4. Dạng Speaking gợi ý = dạng làm ít nhất (theo thứ tự s_q12, s_q34, s_q57, s_q810, s_q11 khi hòa)
   const planSp = C.dailyPlan('2026-11-28', {
     vocab: [],
     state: {
@@ -194,8 +194,23 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     roadmap,
     settings: baseSettings,
   });
-  assert.strictEqual(planSp.find(s => s.id === 'speaking').href, '#/toeic/s_q810');
+  assert.strictEqual(planSp.find(s => s.id === 'speaking').href, '#/toeic/s_q34');
   assert.ok(!planSp.some(s => s.id === 'thesis')); // đã đủ giờ khóa luận
+  const planSp2 = C.dailyPlan('2026-11-28', {
+    vocab: [],
+    state: {
+      attempts: [{ kind: 's_q12' }, { kind: 's_q34' }, { kind: 's_q57' }, { kind: 's_q11' }, { kind: 'w_q15' }, { kind: 'w_email' }],
+      thesis: [{ t: 1, min: 2400 }],
+      grammar: {},
+      studyPlan: C.blankStudyPlan(),
+    },
+    grammarTopics: [],
+    roadmap,
+    settings: baseSettings,
+  });
+  assert.strictEqual(planSp2.find(s => s.id === 'speaking').href, '#/toeic/s_q810');
+  assert.strictEqual(planSp2.find(s => s.id === 'writing').href, '#/toeic/w_essay');
+  assert.strictEqual(planSp2.find(s => s.id === 'writing').minutes, 30);
 
   // 5. Bước job theo ngày gợi ý, earlyTracks, tắt track và ưu tiên lỗi mục 8
   for (let d = 0; d < 14; d++) {
@@ -363,17 +378,22 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   // Lần đổi thứ 2 trong ngày bị bỏ qua
   assert.strictEqual(C.rerollQuest(rJob, 'review', ctx28).quests.find(q => q.id === 'review').target, 60);
 
-  // Đổi Speaking -> sang dạng kế tiếp (s_q12 -> s_q57)
+  // Đổi Speaking -> sang dạng kế tiếp (s_q12 -> s_q34)
   const dSp = { planV: 2, quests: C.dailyPlan('2026-11-28', ctx28), rerolled: false, full: false };
   const rSp = C.rerollQuest(dSp, 'speaking', ctx28);
-  assert.strictEqual(rSp.quests.find(q => q.id === 'speaking').suggestedKind, 's_q57');
-  assert.strictEqual(rSp.quests.find(q => q.id === 'speaking').href, '#/toeic/s_q57');
+  assert.strictEqual(rSp.quests.find(q => q.id === 'speaking').suggestedKind, 's_q34');
+  assert.strictEqual(rSp.quests.find(q => q.id === 'speaking').href, '#/toeic/s_q34');
 
-  // Đổi Writing -> w_email <-> w_essay (và cập nhật phút)
+  // Đổi Writing -> w_q15 (8p) -> w_email (12p) -> w_essay (30p)
   const dWr = { planV: 2, quests: C.dailyPlan('2026-11-28', ctx28), rerolled: false, full: false };
+  assert.strictEqual(dWr.quests.find(q => q.id === 'writing').suggestedKind, 'w_q15');
+  assert.strictEqual(dWr.quests.find(q => q.id === 'writing').minutes, 8);
   const rWr = C.rerollQuest(dWr, 'writing', ctx28);
-  assert.strictEqual(rWr.quests.find(q => q.id === 'writing').suggestedKind, 'w_essay');
-  assert.strictEqual(rWr.quests.find(q => q.id === 'writing').minutes, 30);
+  assert.strictEqual(rWr.quests.find(q => q.id === 'writing').suggestedKind, 'w_email');
+  assert.strictEqual(rWr.quests.find(q => q.id === 'writing').minutes, 12);
+  const rWr2 = C.rerollQuest(Object.assign({}, rWr, { rerolled: false }), 'writing', ctx28);
+  assert.strictEqual(rWr2.quests.find(q => q.id === 'writing').suggestedKind, 'w_essay');
+  assert.strictEqual(rWr2.quests.find(q => q.id === 'writing').minutes, 30);
 
   // Bước khác -> "bản nhẹ" (target giảm một nửa, tối thiểu 1, label thêm "(bản nhẹ)")
   const dLight = { planV: 2, quests: C.dailyPlan('2026-11-28', ctx28), rerolled: false, full: false };
@@ -939,6 +959,238 @@ t('Đợt F — Lưu nháp Writing: còn hạn, hết giờ theo giờ thật, k
   map = C.writeDraftClear(map, 'w_email');
   assert.strictEqual(map.w_email, undefined);
   assert.ok(map.w_essay);
+});
+
+t('Đợt I — Chọn ảnh TOEIC, tránh lặp gần đây, xây đề s_q34 và w_q15', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'toeic-images', 'images.json'), 'utf8'));
+  assert.strictEqual(data.images.length, 32);
+  const speakPool = data.images.filter(x => x.speak);
+  assert.ok(speakPool.length >= 10);
+
+  // recordRecentImages: loại trùng, đẩy mới xuống cuối, giới hạn 20 id
+  let rec = C.recordRecentImages(['a', 'b', 'c'], ['b', 'd'], 20);
+  assert.deepStrictEqual(rec, ['a', 'c', 'b', 'd']);
+  const many = Array.from({ length: 25 }, (_, i) => 'img' + i);
+  const capped = C.recordRecentImages([], many);
+  assert.strictEqual(capped.length, 20);
+  assert.strictEqual(capped[0], 'img5');
+  assert.strictEqual(capped[19], 'img24');
+
+  // pickToeicImages ưu tiên ảnh chưa nằm trong recentIds, rồi mới lấy ảnh cũ nhất (LRU)
+  const rng = C.rng(42);
+  const allSpeakIds = speakPool.map(x => x.id);
+  const almostAll = allSpeakIds.slice(0, allSpeakIds.length - 1); // chừa đúng 1 ảnh tươi
+  const freshId = allSpeakIds[allSpeakIds.length - 1];
+  const picked = C.pickToeicImages(data.images, 2, { speakOnly: true, recentIds: almostAll, rand: rng });
+  assert.strictEqual(picked.length, 2);
+  assert.strictEqual(picked[0].id, freshId); // ảnh chưa dùng lên trước
+  assert.strictEqual(picked[1].id, almostAll[0]); // kế đến là ảnh cũ nhất trong recentIds
+  assert.ok(picked.every(x => x.speak === true));
+
+  // buildSpeakingQ34Item và buildWritingQ15Item không trùng ảnh khi truyền excludeIds
+  const sp = C.buildSpeakingQ34Item(data.images, [], { rand: C.rng(7) });
+  assert.strictEqual(sp.item.images.length, 2);
+  assert.strictEqual(sp.recentIds.length, 2);
+  assert.ok(sp.item.images.every(im => im.file && im.desc_en && im.source && im.source.page));
+
+  const wr = C.buildWritingQ15Item(data.images, sp.recentIds, { excludeIds: sp.item.images.map(x => x.id), rand: C.rng(9) });
+  assert.strictEqual(wr.item.questions.length, 5);
+  const spIds = new Set(sp.item.images.map(x => x.id));
+  assert.ok(wr.item.questions.every(q => !spIds.has(q.id)));
+  assert.ok(wr.item.questions.every(q => Array.isArray(q.words) && q.words.length === 2 && q.words[0] && q.words[1]));
+  assert.strictEqual(wr.recentIds.length, 7);
+
+  // w_q15 draft 8 phút với mảng 5 câu trả lời
+  const t0 = 1764300000000;
+  let d15 = C.writeDraftCreate('w_q15', wr.item, { startedAt: t0, now: t0 });
+  assert.strictEqual(d15.minutes, 8);
+  assert.deepStrictEqual(d15.answer, ['', '', '', '', '']);
+  d15 = C.writeDraftUpdate(d15, ['A man is walking.', '', 'Two women are sitting.', '', ''], t0 + 60000);
+  const st15 = C.writeDraftStatus(d15, t0 + 60000);
+  assert.strictEqual(st15.answeredCount, 2);
+  assert.strictEqual(st15.words, 8);
+  assert.strictEqual(st15.leftMs, 7 * 60000);
+  assert.strictEqual(st15.expired, false);
+  assert.strictEqual(C.writeDraftStatus(d15, t0 + 8 * 60000).expired, true);
+
+  // toeicReadiness đếm đúng s_q34 và w_q15
+  const rdy = C.toeicReadiness([], [{ kind: 's_q34' }, { kind: 's_q12' }, { kind: 'w_q15' }]);
+  assert.strictEqual(rdy.sp, 2);
+  assert.strictEqual(rdy.wr, 1);
+});
+
+t('Đợt I — So khớp 2 từ bắt buộc cho Writing Q1–5 (gốc từ, bất quy tắc, cụm nhiều chữ)', () => {
+  // Đổi dạng động từ bất quy tắc & quy tắc
+  assert.strictEqual(C.matchRequiredWord('The woman wrote a long letter.', 'write'), true);
+  assert.strictEqual(C.matchRequiredWord('She is writing notes on the table.', 'write'), true);
+  assert.strictEqual(C.matchRequiredWord('Two women are sitting by the window.', 'woman'), true);
+  assert.strictEqual(C.matchRequiredWord('They sat on the bench.', 'sit'), true);
+  assert.strictEqual(C.matchRequiredWord('A couple is jogging along the path.', 'jog'), true);
+  assert.strictEqual(C.matchRequiredWord('The man is lying on the grass.', 'lie'), true);
+  assert.strictEqual(C.matchRequiredWord('Many leaves fell on the road.', 'leaf'), true);
+  assert.strictEqual(C.matchRequiredWord('She carried a heavy backpack.', 'carry'), true);
+
+  // Cụm nhiều chữ: phải đủ cụm liên tiếp, đổi dạng động từ trong cụm vẫn nhận
+  assert.strictEqual(C.matchRequiredWord('A cup sits next to the laptop.', 'next to'), true);
+  assert.strictEqual(C.matchRequiredWord('The next person went to the store.', 'next to'), false);
+  assert.strictEqual(C.matchRequiredWord('The girl is looking at the screen.', 'look at'), true);
+  assert.strictEqual(C.matchRequiredWord('Two colleagues shook hands after the meeting.', 'shake hands'), true);
+  assert.strictEqual(C.matchRequiredWord('People are walking past the shop.', 'walk past'), true);
+  assert.strictEqual(C.matchRequiredWord('They stood in front of the building.', 'in front of'), true);
+
+  // Không nhận nhầm giới từ/mạo từ ngắn với từ khác
+  assert.strictEqual(C.matchRequiredWord('One man stood alone.', 'on'), false);
+  assert.strictEqual(C.matchRequiredWord('The book is on the desk.', 'on'), true);
+
+  // checkWordPair & checkWritingQ15
+  const okPair = C.checkWordPair('The woman is wearing headphones while looking at her phone.', ['wear', 'look at']);
+  assert.strictEqual(okPair.ok, true);
+  assert.deepStrictEqual(okPair.missing, []);
+
+  const missPair = C.checkWordPair('The woman is smiling.', ['wear', 'next to']);
+  assert.strictEqual(missPair.ok, false);
+  assert.deepStrictEqual(missPair.missing, ['wear', 'next to']);
+
+  const chkAll = C.checkWritingQ15(
+    ['She wrote a note on paper.', '', 'He sat next to his friend.'],
+    [{ words: ['write', 'paper'] }, { words: ['man', 'coffee'] }, { words: ['sit', 'next to'] }]
+  );
+  assert.strictEqual(chkAll.allOk, false);
+  assert.strictEqual(chkAll.emptyCount, 1);
+  assert.strictEqual(chkAll.warnings.length, 1);
+  assert.strictEqual(chkAll.warnings[0].index, 1);
+  assert.strictEqual(chkAll.warnings[0].empty, true);
+});
+
+t('Đợt I — Quy đổi điểm ước lượng 0–200 (nội suy tuyến tính, bội số 10) và mục tiêu', () => {
+  assert.strictEqual(C.toeicEstimateScale(0, 35, 'speaking'), 0);
+  assert.strictEqual(C.toeicEstimateScale(-2, 35, 'speaking'), 0);
+  assert.strictEqual(C.toeicEstimateScale(35, 35, 'speaking'), 200);
+  assert.strictEqual(C.toeicEstimateScale(28, 28, 'writing'), 200);
+  assert.strictEqual(C.toeicEstimateScale(21, 35, 'speaking'), 120); // 0.60 -> 120
+  assert.strictEqual(C.toeicEstimateScale(14, 28, 'writing'), 100);  // 0.50 -> 100
+
+  // Đơn điệu tăng và luôn chia hết cho 10, nằm trong [0, 200]
+  let prev = -1;
+  for (let raw = 0; raw <= 35; raw++) {
+    const est = C.toeicEstimateScale(raw, 35, 'speaking');
+    assert.ok(est >= 0 && est <= 200 && est % 10 === 0, 'sai bội số 10 tại raw=' + raw + ': ' + est);
+    assert.ok(est >= prev, 'không đơn điệu tại raw=' + raw);
+    prev = est;
+  }
+
+  // Mục tiêu mặc định 130/130, làm tròn bội số 10, khoảng cách tới mục tiêu
+  assert.deepStrictEqual(C.normalizeToeicTarget(null), { speaking: 130, writing: 130 });
+  assert.deepStrictEqual(C.normalizeToeicTarget({ speaking: 146, writing: 250 }), { speaking: 150, writing: 200 });
+  const gapShort = C.toeicTargetGap(110, 130);
+  assert.strictEqual(gapShort.reached, false);
+  assert.strictEqual(gapShort.shortBy, 20);
+  assert.strictEqual(gapShort.overBy, 0);
+  const gapOk = C.toeicTargetGap(150, 130);
+  assert.strictEqual(gapOk.reached, true);
+  assert.strictEqual(gapOk.shortBy, 0);
+  assert.strictEqual(gapOk.overBy, 20);
+  assert.strictEqual(C.toeicTargetGap(null, 130).score, null);
+});
+
+t('Đợt I — Trạng thái thi thử TOEIC bền (resume, tự chuyển phần, tổng hợp kết quả)', () => {
+  assert.strictEqual(C.mockPlanSpecs('speaking').length, 6);
+  assert.strictEqual(C.mockPlanSpecs('writing').length, 4);
+  assert.strictEqual(C.mockPlanSpecs('both').length, 10);
+  assert.deepStrictEqual(C.mockPlanSpecs('speaking').map(s => s.kind), ['s_q12', 's_q12', 's_q34', 's_q57', 's_q810', 's_q11']);
+  assert.deepStrictEqual(C.mockPlanSpecs('writing').map(s => s.kind), ['w_q15', 'w_email', 'w_email', 'w_essay']);
+
+  // Tạo phiên thi thử thu gọn (1 Speaking s_q34 2 câu + 1 Writing w_q15 8 phút + 1 Writing w_email 10 phút)
+  const t0 = 1764300000000;
+  const prepared = [
+    { key: 'sp_q34', kind: 's_q34', qRange: 'Q3–4', label: 'Speaking Q3–4', rawMax: 6, attemptId: 'att_sp1', item: { images: [{ id: 'img01', desc_en: 'Pic 1' }, { id: 'img02', desc_en: 'Pic 2' }] } },
+    { key: 'wr_q15', kind: 'w_q15', qRange: 'Q1–5', label: 'Writing Q1–5', minutes: 8, rawMax: 15, attemptId: 'att_wr1', item: { questions: [{ id: 'img03', words: ['a', 'b'] }, { id: 'img04', words: ['c', 'd'] }] } },
+    { key: 'wr_q6', kind: 'w_email', qRange: 'Q6', label: 'Writing Q6', minutes: 10, rawMax: 4, attemptId: 'att_wr2', item: { email: { body: 'Hi' } } },
+  ];
+  let act = C.mockCreateActive('both', prepared, { id: 'mock_1', now: t0 });
+  assert.strictEqual(act.sectionIdx, 0);
+  assert.strictEqual(act.partIdx, 0);
+
+  // Xong Q3, bỏ dở Q4 -> normalize vẫn đứng đúng sectionIdx=0, partIdx=1 (làm lại Q4)
+  let r1 = C.mockCompleteSpeakingPart(act, 0, 0, 'There is a man working.', { hasRec: true, now: t0 + 60000 });
+  assert.strictEqual(r1.finishedSection, false);
+  assert.strictEqual(r1.active.sectionIdx, 0);
+  assert.strictEqual(r1.active.partIdx, 1);
+  assert.strictEqual(r1.active.sections[0].rec[0], true);
+
+  // Xong Q4 -> chuyển sang phần Writing Q1–5 (sectionIdx=1)
+  let r2 = C.mockCompleteSpeakingPart(r1.active, 0, 1, 'Two people are talking.', { now: t0 + 120000 });
+  assert.strictEqual(r2.finishedSection, true);
+  assert.strictEqual(r2.finishedExam, false);
+  assert.strictEqual(r2.active.sectionIdx, 1);
+
+  // Bắt đầu phần Writing Q1–5, lưu nháp, kiểm tra đồng hồ theo giờ thật và hoàn tất
+  act = C.mockStartWritingSection(r2.active, 1, t0 + 130000);
+  act = C.mockUpdateWritingAnswer(act, 1, ['Sentence one.', 'Sentence two.'], t0 + 200000);
+  assert.strictEqual(C.mockWritingSectionStatus(act.sections[1], t0 + 130000 + 8 * 60000).expired, true);
+  let r3 = C.mockCompleteWritingSection(act, 1, t0 + 130000 + 8 * 60000);
+  assert.strictEqual(r3.active.sectionIdx, 2);
+  assert.strictEqual(r3.finishedExam, false);
+
+  act = C.mockStartWritingSection(r3.active, 2, t0 + 700000);
+  act = C.mockUpdateWritingAnswer(act, 2, 'Dear John, thanks for your email.', t0 + 750000);
+  let r4 = C.mockCompleteWritingSection(act, 2, t0 + 800000);
+  assert.strictEqual(r4.finishedExam, true);
+  assert.strictEqual(C.mockProgress(r4.active).allDone, true);
+
+  // Tổng hợp kết quả thi thử & latestMockEstimates
+  const attempts = [
+    { id: 'att_sp1', kind: 's_q34', result: { parts: [{ score: 2, score_max: 3 }, { score: 3, score_max: 3 }] } },
+    { id: 'att_wr1', kind: 'w_q15', result: { score: 12, score_max: 15, parts: [{ score: 3, score_max: 3 }, { score: 3, score_max: 3 }, { score: 2, score_max: 3 }, { score: 2, score_max: 3 }, { score: 2, score_max: 3 }] } },
+    { id: 'att_wr2', kind: 'w_email', result: { score: 3, score_max: 4 } },
+  ];
+  const byId = new Map(attempts.map(a => [a.id, a]));
+  const sum = C.summarizeMockResult(prepared, byId, { speaking: 130, writing: 140 });
+  assert.strictEqual(sum.allGraded, true);
+  assert.strictEqual(sum.speaking.raw, 5);
+  assert.strictEqual(sum.speaking.max, 6);
+  assert.strictEqual(sum.speaking.estimated, C.toeicEstimateScale(5, 6, 'speaking'));
+  assert.strictEqual(sum.writing.raw, 15);
+  assert.strictEqual(sum.writing.max, 19);
+  assert.strictEqual(sum.writing.estimated, C.toeicEstimateScale(15, 19, 'writing'));
+
+  const latest = C.latestMockEstimates([{ id: 'mock_1', finishedAt: t0 + 900000, sections: prepared }], attempts);
+  assert.strictEqual(latest.speaking.score, sum.speaking.estimated);
+  assert.strictEqual(latest.writing.score, sum.writing.estimated);
+});
+
+t('Trắc nghiệm nghĩa từ mới: đáp án đúng không được là phương án dài nhất', () => {
+  // Ca người dùng báo: AI viết nghĩa đúng dài, đủ ý; 3 phương án nhiễu ngắn.
+  const card = { wordId: 'retain_v', word: 'retain', pos: 'verb', meaning_vi: 'giữ lại, duy trì, tiếp tục nắm giữ (nhân sự, khách hàng)', distractors_vi: ['hủy bỏ hợp đồng', 'phân phối hàng hóa', 'đề xuất ý tưởng'] };
+  const g = C.buildGuessOptions(card, 'step2');
+  assert.strictEqual(g.options.length, 4);
+  const right = g.options[g.answer];
+  assert.ok(!right.includes('('), 'bỏ phần trong ngoặc: ' + right);
+  const others = g.options.filter((_, i) => i !== g.answer);
+  assert.ok(right.length <= Math.max(...others.map(o => o.length)) * 1.3, 'đáp án đúng vẫn dài hẳn: ' + JSON.stringify(g.options));
+
+  // Có pool nghĩa từ khác: phương án nhiễu được chọn gần độ dài đáp án đúng; không lấy nghĩa trùng hoặc chứa đáp án đúng.
+  const b = C.balancedMeaningOptions('giấy bảo hành', ['du lịch'], ['giấy bảo hành sản phẩm', 'hóa đơn bán hàng', 'hợp đồng thuê', 'sự chậm trễ kéo dài trong giao hàng']);
+  assert.strictEqual(b.correct, 'giấy bảo hành');
+  assert.strictEqual(b.distractors.length, 3);
+  assert.ok(!b.distractors.includes('giấy bảo hành sản phẩm'));
+  assert.ok(!b.distractors.includes('sự chậm trễ kéo dài trong giao hàng'), 'không lấy phương án dài hẳn khi có lựa chọn gần độ dài hơn');
+
+  // Thống kê trên nhiều thẻ kiểu "nghĩa đúng dài": đáp án đúng là dài nhất ở ít hơn một nửa số câu.
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+  let longest = 0;
+  for (let i = 0; i < 60; i++) {
+    const c = { wordId: 'w' + i, word: 'w' + i, meaning_vi: 'nghĩa chính ' + i + ', nghĩa phụ thứ hai, nghĩa thứ ba dài', distractors_vi: ['sai một ' + i, 'sai hai nhé ' + i, 'sai ba ' + i] };
+    const o = C.buildGuessOptions(c, 's', rnd);
+    const lens = o.options.map(x => x.length);
+    if (lens[o.answer] === Math.max(...lens) && lens.filter(l => l === lens[o.answer]).length === 1) longest++;
+  }
+  assert.ok(longest < 30, 'đáp án đúng dài nhất ở ' + longest + '/60 câu');
+
+  assert.strictEqual(C.shortSense('rút ngắn; giảm bớt'), 'rút ngắn');
+  assert.ok(C.meaningPool([{ word: 'a', pos: 'verb', meaning: 'x' }, { word: 'b', pos: 'noun', meaning: 'y' }], { word: 'z', pos: 'noun' })[0] === 'y');
 });
 
 console.log(pass + ' test đạt');

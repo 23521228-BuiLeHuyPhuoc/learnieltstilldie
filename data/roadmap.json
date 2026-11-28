@@ -14,7 +14,7 @@
       "questKey": "toeic",
       "start": "2026-11-28",
       "end": "2026-12-25",
-      "summary": "Luyện đều cả 4 dạng Speaking (Q1–2, Q5–7, Q8–10, Q11) và 2 dạng Writing (Email Q6–7, Essay Q8) cùng kho từ vựng & ngữ pháp trước ngày thi 25/12.",
+      "summary": "Luyện đều cả 5 dạng Speaking (đủ 11 câu: Q1–2, Q3–4, Q5–7, Q8–10, Q11), 3 dạng Writing (đủ 8 câu: Q1–5, Email Q6–7, Essay Q8) và thi thử đầy đủ trước ngày thi 25/12.",
       "actionHref": "#/toeic",
       "actionLabel": "Mở phòng luyện TOEIC",
       "milestones": [
@@ -203,17 +203,20 @@
       "questKey": "kotlin",
       "start": "2027-01-01",
       "end": "2027-02-15",
-      "summary": "12 module đi từ Kotlin cơ bản (so sánh trực tiếp với TypeScript/JS) tới Jetpack Compose, ViewModel, Navigation, Room, Retrofit, Hilt và Testing. Mỗi module gồm 3 phần: bài học đối thoại AI, đoán kết quả code và bài tập viết code có Neon review.",
+      "summary": "16 module đi từ Kotlin cơ bản (so sánh trực tiếp với TypeScript/JS), nền tảng Android, XML View/RecyclerView tới Jetpack Compose, ViewModel, Navigation, Room, Retrofit, chạy nền hệ thống, Hilt, Testing và ôn phỏng vấn intern/fresher Android. Mỗi module gồm 3 phần: bài học đối thoại AI, đoán kết quả code và bài tập viết code có Neon review (không cần cài compiler trên máy).",
       "stack": [
         "Kotlin 2",
         "Coroutines & Flow",
+        "Android Fundamentals",
+        "XML & RecyclerView",
         "Jetpack Compose",
         "ViewModel & UDF",
         "Navigation Compose",
         "Room & DataStore",
         "Retrofit & OkHttp",
+        "WorkManager & Service",
         "Hilt DI",
-        "JUnit & Compose Test"
+        "Testing, Gradle & Git"
       ],
       "milestones": [
         {
@@ -337,8 +340,56 @@
           }
         },
         {
-          "id": "kt-m06-compose-basics",
+          "id": "kt-m13-android-fundamentals",
           "number": 6,
+          "title": "Nền tảng Android: Lifecycle, Intent, Context, Quyền & Process Death",
+          "summary": "Nắm vững vòng đời Activity và Fragment (kể cả View lifecycle), Explicit/Implicit Intent, phân biệt Application Context với Activity Context, AndroidManifest & runtime permissions, xoay màn hình (configuration change), process death và SavedStateHandle.",
+          "doneWhen": "Giải thích rành mạch vòng đời Activity/Fragment khi xoay màn hình và khi xảy ra process death, chọn đúng loại Context và viết được ViewModel dùng SavedStateHandle + Intent an toàn.",
+          "cardIds": ["and-activity-lifecycle", "and-fragment-lifecycle", "and-intent-basics", "and-context", "and-permissions-manifest", "and-process-death-savedstate"],
+          "objectives": [
+            "Phân biệt vòng đời Activity, vòng đời Fragment và View lifecycle (viewLifecycleOwner)",
+            "Phân biệt Explicit vs Implicit Intent, Application Context vs Activity Context và runtime permissions",
+            "Phân biệt configuration change với process death và dùng SavedStateHandle giữ trạng thái nhỏ"
+          ],
+          "exercise": {
+            "title": "Intent điều hướng an toàn & ViewModel khôi phục state qua Process Death",
+            "prompt_vi": "Viết hai phần code Kotlin/Android (Neon sẽ review chuẩn kiến trúc, không cần chạy trên máy):\n1) Object helper `DetailIntent` có `const val EXTRA_ITEM_ID = \"item_id\"`, hàm `create(context: Context, itemId: Long): Intent` tạo Explicit Intent tới `DetailActivity` và hàm `readItemId(intent: Intent?): Long?` đọc lại an toàn.\n2) `class SearchViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel()` lưu từ khóa tìm kiếm qua `savedStateHandle.getStateFlow(\"query\", \"\")` và hàm `onQueryChange(q: String)` giúp khôi phục từ khóa sau cả xoay màn hình lẫn process death.",
+            "requirements": [
+              "Chỉ truyền itemId (Long) qua Intent extras, không truyền object lớn",
+              "Dùng SavedStateHandle.getStateFlow và không giữ tham chiếu Activity/Context trong ViewModel",
+              "Xử lý an toàn khi intent null hoặc thiếu extra (trả về null thay vì mặc định -1 gây nhầm)",
+              "Đặt khóa hằng số const val rõ ràng, tránh hardcode chuỗi rải rác"
+            ],
+            "starterCode": "object DetailIntent {\n  const val EXTRA_ITEM_ID = \"item_id\"\n  // TODO: hàm create(context, itemId) và readItemId(intent)\n}\n\nclass SearchViewModel(\n  private val savedStateHandle: SavedStateHandle\n) : ViewModel() {\n  // TODO: query StateFlow từ savedStateHandle và hàm onQueryChange\n}\n"
+          }
+        },
+        {
+          "id": "kt-m14-views-recyclerview",
+          "number": 7,
+          "title": "Giao diện View truyền thống: XML, RecyclerView, DiffUtil & ViewBinding",
+          "summary": "Hiểu hệ thống View truyền thống mà nhiều công ty Android ở Việt Nam vẫn dùng song song với Compose: XML layout (ConstraintLayout, LinearLayout), RecyclerView với Adapter/ViewHolder, DiffUtil/ListAdapter và ViewBinding (kể cả dọn binding trong Fragment).",
+          "doneWhen": "Giải thích được cơ chế tái sử dụng ViewHolder và DiffUtil, biết vì sao phải gán _binding = null trong onDestroyView của Fragment, và viết được một ListAdapter chuẩn ViewBinding.",
+          "cardIds": ["and-xml-layouts", "and-recyclerview", "and-diffutil-listadapter", "and-viewbinding"],
+          "objectives": [
+            "Dùng ConstraintLayout phẳng hóa bố cục XML thay cho lồng sâu LinearLayout + layout_weight",
+            "Viết RecyclerView ListAdapter dùng ViewBinding và DiffUtil.ItemCallback (areItemsTheSame vs areContentsTheSame)",
+            "Tránh lỗi tái sử dụng ViewHolder khi bind trạng thái và dọn ViewBinding đúng vòng đời Fragment"
+          ],
+          "exercise": {
+            "title": "ListAdapter với DiffUtil & ViewBinding cho danh sách công việc",
+            "prompt_vi": "Cho `data class TaskRow(val id: Long, val title: String, val done: Boolean)`. Viết:\n1) `object TaskDiff : DiffUtil.ItemCallback<TaskRow>()` cài đặt đúng `areItemsTheSame` (so theo `id`) và `areContentsTheSame` (so nội dung bằng `==`).\n2) `class TaskAdapter(private val onClick: (TaskRow) -> Unit) : ListAdapter<TaskRow, TaskAdapter.TaskVH>(TaskDiff)` sử dụng `ItemTaskBinding` (ViewBinding): gắn click trong `TaskVH` kiểm tra `bindingAdapterPosition != RecyclerView.NO_POSITION`, và trong `bind(item)` đặt đủ trạng thái cho cả `done == true` lẫn `done == false`.",
+            "requirements": [
+              "areItemsTheSame so sánh theo id; areContentsTheSame so sánh toàn bộ data class",
+              "Gắn OnClickListener một lần trong ViewHolder, không gắn lại mỗi lần onBindViewHolder",
+              "Kiểm tra bindingAdapterPosition != RecyclerView.NO_POSITION trước khi gọi getItem()",
+              "Đặt rõ trạng thái giao diện ở cả hai nhánh done = true và done = false để không lỗi khi recycle ViewHolder"
+            ],
+            "starterCode": "data class TaskRow(val id: Long, val title: String, val done: Boolean)\n\nobject TaskDiff : DiffUtil.ItemCallback<TaskRow>() {\n  // TODO: areItemsTheSame và areContentsTheSame\n}\n\nclass TaskAdapter(\n  private val onClick: (TaskRow) -> Unit\n) : ListAdapter<TaskRow, TaskAdapter.TaskVH>(TaskDiff) {\n  // TODO: TaskVH với ItemTaskBinding, onCreateViewHolder và onBindViewHolder\n}\n"
+          }
+        },
+        {
+          "id": "kt-m06-compose-basics",
+          "number": 8,
           "title": "Jetpack Compose cơ bản, Layouts & LazyColumn",
           "summary": "Chuyển từ tư duy React/React Native sang @Composable, recomposition, Column/Row/Box, thứ tự Modifier và danh sách ảo hóa LazyColumn.",
           "doneWhen": "Hiểu thứ tự Modifier ảnh hưởng layout/vùng bấm thế nào, dùng LazyColumn với key ổn định và viết được màn danh sách sạch gọn.",
@@ -362,7 +413,7 @@
         },
         {
           "id": "kt-m07-state-viewmodel",
-          "number": 7,
+          "number": 9,
           "title": "State, Side-effects & ViewModel (UDF)",
           "summary": "Quản lý state bằng remember/rememberSaveable, State Hoisting, LaunchedEffect/DisposableEffect và kiến trúc ViewModel + StateFlow một chiều (UDF).",
           "doneWhen": "Viết được một ViewModel chuẩn UDF (private MutableStateFlow, public StateFlow, update bất biến) và nối vào Composable bằng collectAsStateWithLifecycle.",
@@ -386,7 +437,7 @@
         },
         {
           "id": "kt-m08-navigation",
-          "number": 8,
+          "number": 10,
           "title": "Navigation Compose & Back Stack",
           "summary": "Thiết kế đồ thị điều hướng bằng NavHost, route định kiểu an toàn @Serializable, truyền id tối giản, popUpTo/launchSingleTop và không truyền NavController xuống con.",
           "doneWhen": "Thiết kế được NavHost cho app 3 màn hình (Danh sách, Chi tiết theo id, Thêm mới) với callback sạch và quản lý back stack chuẩn.",
@@ -410,7 +461,7 @@
         },
         {
           "id": "kt-m09-room-storage",
-          "number": 9,
+          "number": 11,
           "title": "Room Database & Jetpack DataStore",
           "summary": "Xây dựng lưu trữ cục bộ chuẩn Android: @Entity, @Dao trả về Flow và suspend, @Database, Migration an toàn và Preferences DataStore cho cài đặt.",
           "doneWhen": "Viết được cặp @Entity + @Dao + Repository đầy đủ cho bảng chi tiêu/ghi chú có truy vấn Flow lọc theo danh mục và biết cách lưu cài đặt bằng DataStore.",
@@ -434,7 +485,7 @@
         },
         {
           "id": "kt-m10-retrofit-network",
-          "number": 10,
+          "number": 12,
           "title": "Retrofit, OkHttp & Xử lý lỗi mạng",
           "summary": "Khai báo Retrofit API với suspend, tách DTO mạng với domain model, cấu hình OkHttp interceptor và xử lý an toàn IOException / HttpException / CancellationException.",
           "doneWhen": "Viết được Retrofit interface + hàm bọc safeApiCall phân loại lỗi mạng/HTTP đúng chuẩn và không nuốt CancellationException.",
@@ -457,8 +508,32 @@
           }
         },
         {
+          "id": "kt-m15-background-system",
+          "number": 13,
+          "title": "Chạy nền & Hệ thống: WorkManager, Service, BroadcastReceiver & Notification",
+          "summary": "Chọn đúng công cụ cho tác vụ nền trên Android hiện đại: WorkManager cho đồng bộ bền vững, Foreground Service cho tác vụ người dùng nhận biết ngay, BroadcastReceiver nhận sự kiện hệ thống và Notification kèm NotificationChannel + quyền Android 13+.",
+          "doneWhen": "Phân biệt rõ khi nào dùng viewModelScope, WorkManager hay Foreground Service; biết tạo NotificationChannel + PendingIntent bất biến và viết được CoroutineWorker an toàn.",
+          "cardIds": ["and-workmanager", "and-services-foreground", "and-broadcast-receiver", "and-notifications-channels"],
+          "objectives": [
+            "Chọn đúng giữa viewModelScope, WorkManager và Foreground Service theo vòng đời tác vụ",
+            "Viết CoroutineWorker trả về Result.success()/retry()/failure() với Constraints và enqueueUniqueWork",
+            "Tạo NotificationChannel (Android 8+), PendingIntent FLAG_IMMUTABLE, xin quyền POST_NOTIFICATIONS (Android 13+) và đăng ký/hủy BroadcastReceiver an toàn"
+          ],
+          "exercise": {
+            "title": "SyncWorker dùng CoroutineWorker & hàm tạo NotificationChannel nhắc học",
+            "prompt_vi": "Viết hai phần code Kotlin/Android:\n1) `class SyncNotesWorker(appContext: Context, params: WorkerParameters, private val repo: NoteRepository) : CoroutineWorker(appContext, params)` ghi đè `suspend fun doWork(): Result`: gọi `repo.syncPending()`, trả `Result.success()` khi xong, `Result.retry()` khi gặp lỗi mạng tạm thời (`IOException`) nếu `runAttemptCount < 3` (ngược lại `Result.failure()`), và luôn ném tiếp `CancellationException`.\n2) Hàm `ensureReminderChannel(context: Context)` tạo `NotificationChannel` (kiểm tra `Build.VERSION.SDK_INT >= Build.VERSION_CODES.O`) và hàm lên lịch `enqueueUniqueWork` có ràng buộc `NetworkType.CONNECTED`.",
+            "requirements": [
+              "Không nuốt CancellationException trong doWork()",
+              "Giới hạn số lần retry bằng runAttemptCount để tránh thử lại vô hạn",
+              "Kiểm tra Build.VERSION.SDK_INT >= Build.VERSION_CODES.O trước khi tạo NotificationChannel",
+              "Dùng Constraints(requiredNetworkType = NetworkType.CONNECTED) và ExistingWorkPolicy.KEEP/REPLACE rõ ràng"
+            ],
+            "starterCode": "class SyncNotesWorker(\n  appContext: Context,\n  params: WorkerParameters,\n  private val repo: NoteRepository\n) : CoroutineWorker(appContext, params) {\n  override suspend fun doWork(): Result {\n    // TODO: đồng bộ, trả success/retry/failure và không nuốt CancellationException\n    return Result.failure()\n  }\n}\n\nfun ensureReminderChannel(context: Context) {\n  // TODO: tạo NotificationChannel cho Android 8+\n}\n"
+          }
+        },
+        {
           "id": "kt-m11-hilt-arch",
-          "number": 11,
+          "number": 14,
           "title": "Hilt DI, Kiến trúc nhiều lớp & Offline-first SSOT",
           "summary": "Gắn kết UI / Data / Repository theo mô hình Single Source of Truth (Room là nguồn duy nhất), tiêm phụ thuộc qua Hilt (@Module, @Provides, @Binds, @HiltViewModel) và dùng WorkManager cho đồng bộ nền.",
           "doneWhen": "Viết được một OfflineFirstRepository chuẩn SSOT cùng Hilt @Module nối interface Repository và giải thích được vai trò từng lớp.",
@@ -482,7 +557,7 @@
         },
         {
           "id": "kt-m12-testing",
-          "number": 12,
+          "number": 15,
           "title": "Kiểm thử Android: Unit test, Coroutines test & Compose UI test",
           "summary": "Viết unit test nhanh trên JVM với FakeRepository, kiểm thử ViewModel/Flow bằng runTest + StandardTestDispatcher và viết Compose UI test cơ bản.",
           "doneWhen": "Viết được FakeRepository + 2 unit test cho ViewModel dùng runTest (không dùng Thread.sleep) và 1 Compose UI test kiểm tra tương tác nút bấm.",
@@ -502,6 +577,30 @@
               "Thu thập StateFlow bằng backgroundScope hoặc kiểm tra sau advanceUntilIdle()"
             ],
             "starterCode": "class FakeArticleRepository : ArticleRepository {\n  // TODO: MutableStateFlow + cờ shouldFailRefresh\n}\n\nclass ArticleListViewModelTest {\n  // TODO: 2 test dùng @Test và runTest\n}\n"
+          }
+        },
+        {
+          "id": "kt-m16-interview-prep",
+          "number": 16,
+          "title": "Ôn phỏng vấn intern/fresher Android: MVVM, SOLID, Leak/ANR, Gradle & Git",
+          "summary": "Hệ thống hóa nhóm câu hỏi kỹ thuật hay gặp nhất khi phỏng vấn intern/fresher Android tại Việt Nam: MVVM & Clean Architecture, nguyên tắc SOLID trong Kotlin, nguyên nhân & cách phòng tránh Memory Leak / ANR, cấu trúc Gradle cơ bản và quy trình Git làm việc nhóm.",
+          "doneWhen": "Trả lời mạch lạc kèm ví dụ thực tế về MVVM/Clean Architecture, SOLID, 3 nguyên nhân gây memory leak/ANR, phân biệt implementation vs api trong Gradle và merge vs rebase trong Git; sửa được đoạn code Android có lỗi leak và kiến trúc.",
+          "cardIds": ["and-mvvm-clean-arch", "oop-solid", "and-memory-leak-anr", "and-gradle-basics", "and-git-workflow"],
+          "objectives": [
+            "Trình bày rõ MVVM, Clean Architecture (Dependency Inversion) và áp dụng SOLID có ví dụ Android cụ thể",
+            "Nhận diện và sửa các lỗi gây Memory Leak (Context, GlobalScope, listener) và ANR (chặn Main thread)",
+            "Giải thích thành thạo Gradle (module, implementation vs api, buildTypes, libs.versions.toml) và Git workflow (PR, merge vs rebase)"
+          ],
+          "exercise": {
+            "title": "Sửa lỗi Memory Leak, ANR và vi phạm kiến trúc trong một màn hình Android",
+            "prompt_vi": "Đoạn code khung bên dưới cố ý cài sẵn 4 lỗi kinh điển hay bị hỏi khi phỏng vấn Android intern: (1) giữ Activity Context trong object singleton gây memory leak, (2) gọi tác vụ nặng bằng `runBlocking` trên Main thread gây ANR, (3) dùng `GlobalScope` không gắn vòng đời, và (4) ViewModel phụ thuộc thẳng lớp cụ thể thay vì interface (vi phạm DIP trong SOLID). Hãy viết lại đoạn code cho sạch theo chuẩn MVVM + Coroutines + DI.",
+            "requirements": [
+              "Gỡ bỏ tham chiếu Activity Context khỏi singleton/ViewModel (hoặc chỉ truyền Application Context khi thật sự cần)",
+              "Thay runBlocking và GlobalScope bằng viewModelScope + hàm suspend main-safe (withContext(ioDispatcher))",
+              "Tiêm interface UserRepository (và CoroutineDispatcher) qua constructor của ViewModel thay vì khởi tạo cứng bên trong",
+              "Cập nhật UiState bất biến qua StateFlow và xử lý lỗi không nuốt CancellationException"
+            ],
+            "starterCode": "// Đoạn code đang có nhiều lỗi leak/ANR/kiến trúc — hãy viết lại cho chuẩn:\nobject BadSessionCache {\n  var activityContext: Context? = null\n}\n\nclass BadProfileViewModel : ViewModel() {\n  private val repo = ConcreteNetworkUserRepository()\n  var userName: String = \"\"\n\n  fun loadProfile(activity: Activity, userId: String) {\n    BadSessionCache.activityContext = activity\n    userName = runBlocking { repo.fetchUserBlocking(userId) }\n    GlobalScope.launch {\n      repo.logAnalytics(userId)\n    }\n  }\n}\n"
           }
         }
       ]

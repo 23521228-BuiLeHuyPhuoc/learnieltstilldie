@@ -341,3 +341,39 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - Đợt H: sidebar chia nhóm và sáng đúng mục ở trang con; mọi route mới chạy; không có lỗi JS; ở 375 px không trang nào tràn ngang. Ngày cũ chuyển sang kế hoạch mới giữ tiến độ. Chơi 3 thẻ Lật thẻ thì bước "Ôn từ" lên 3/60, bước "Từ mới" không đổi.
 - Claude sửa thêm trong `js/core.js`: bước ôn từ trỏ thẳng `#/tu-vung/lat-the`, bước ngữ pháp trỏ thẳng chủ điểm đầu tiên; `upgradeDayPlan` giữ việc Đi làm đã xong của ngày cũ (ví dụ phỏng vấn) thay vì đổi sang loại mới; thêm test.
 - Chưa thử: DSA bằng C++ (máy chưa có g++), Speaking với micro thật, đổi Cài đặt "Đưa vào kế hoạch ngay" trên giao diện.
+
+## Cập nhật v2 — Đợt I (2026-11-28, chưa commit)
+**Đã làm:**
+- **Bộ ảnh TOEIC CC0 (`data/toeic-images/images.json`, `js/core.js`, `js/app.js`, `css/app.css`):**
+  - Nạp `data/toeic-images/images.json` (32 ảnh CC0 StockSnap sẵn trên máy, không tải thêm từ mạng) khi khởi động; hiển thị dòng nguồn `"Ảnh: <creator> · StockSnap (CC0)"` link tới `source.page` dưới mỗi ảnh (có làm sạch tên tác giả mã hóa `%20`/`%u0103`).
+  - Hàm thuần trong `js/core.js`: `recordRecentImages` (lưu tối đa 20 id vào `S.imgRecent`), `pickToeicImages` (ưu tiên ảnh chưa dùng gần đây, có `speakOnly`, `requirePairs`, `excludeIds`), `buildSpeakingQ34Item`, `buildWritingQ15Item`.
+- **Speaking Q3–4 — Mô tả tranh (`s_q34`, `js/app.js`, `server/prompts.js`):**
+  - Chọn 2 ảnh `speak = true` trên máy, không cần AI soạn đề; mỗi ảnh chuẩn bị 45 giây rồi nói 30 giây, ảnh hiện suốt cả hai giai đoạn và ở màn xem lại / lịch sử.
+  - Ghi âm WebM + nhận giọng nói như các dạng Speaking khác; chấm bằng `grade_speaking` (thêm `s_q34` vào `SPEAK_KIND`, thang 0–3 mỗi câu, chấm theo tiêu chí ETS dựa trên `desc_en`, `better_answer` là bài mẫu 30 giây viết từ `desc_en`).
+- **Writing Q1–5 — Viết câu theo tranh (`w_q15`, `js/core.js`, `js/app.js`, `server/prompts.js`):**
+  - Chọn 5 ảnh trên máy, mỗi ảnh 1 cặp từ ngẫu nhiên từ `word_pairs`; tổng thời gian 8 phút theo giờ thật, lưu nháp bền vào `S.writeDraft.w_q15` (mảng 5 câu) hỗ trợ khôi phục/tự nộp khi hết giờ như `w_email`/`w_essay`.
+  - Kiểm tra trên máy trước khi nộp (`tokenizeEnWords`, `expandWordForms`, `matchRequiredWord`, `checkWordPair`, `checkWritingQ15`): hỗ trợ đổi dạng từ (quy tắc + bất quy tắc) và cụm nhiều chữ liên tiếp (`next to`, `look at`, `shake hands`, ...); hiện trạng thái từng từ khi gõ và cảnh báo trước khi nộp nếu thiếu nhưng vẫn cho nộp.
+  - Chấm bằng `grade_writing` (`kind: 'w_q15'`, mỗi câu 0–3 theo tiêu chí ETS dựa trên `desc_en`), trả kết quả từng câu: điểm, lỗi, câu đã sửa và câu mẫu kèm nút nghe.
+- **Gắn vào web & kế hoạch hằng ngày (`js/core.js`, `js/app.js`):**
+  - Gắn `s_q34` và `w_q15` vào `TASK_INFO`, `#/speaking`, `#/writing`, `#/toeic`, `scoreOf`/`attemptRawScore`, `renderResult`, `showAttempt` (hiện lại ảnh), `toeicReadiness` và Boss TOEIC. Bỏ hoàn toàn dòng "Sắp có" trên các trang TOEIC.
+  - Cập nhật `dailyPlan` và `rerollQuest` gợi ý cả `s_q34` (Speaking) và `w_q15` (Writing, 8 phút).
+- **Thi thử TOEIC S&W đầy đủ (`#/thi-thu`, `js/core.js`, `js/app.js`, `server/server.js`, `css/app.css`):**
+  - Thêm mục **Thi thử** vào nhóm TOEIC S&W trên sidebar (hiện chấm báo `.nav-dot` khi có `S.mockActive`).
+  - Cho chọn 3 chế độ: Cả bài (Speaking rồi Writing), Chỉ Speaking (~20p, Q1 → Q2 → Q3–4 → Q5–7 → Q8–10 → Q11), Chỉ Writing (~60p, Q1–5 8p → Q6 10p → Q7 10p → Q8 30p). Chuẩn bị trước toàn bộ đề thiếu từ kho AI (`GET /api/buffer/take?wait=1` đã bổ sung soạn bù khi kho thiếu số lượng `n`) kèm tiến độ `"Đang chuẩn bị đề"`, tránh chờ AI giữa chừng.
+  - Không chấm và không hiện kết quả trong lúc thi; tự chuyển phần khi hết giờ Writing; lưu tiến độ bền vào `S.mockActive` sau mỗi câu (`mockCreateActive`, `mockNormalizeActive`, `mockCompleteSpeakingPart`, `mockStartWritingSection`, `mockUpdateWritingAnswer`, `mockWritingSectionStatus`, `mockCompleteWritingSection`) để rời trang/tải lại vẫn làm tiếp đúng câu đang dở (câu Speaking đang ghi âm dở làm lại câu đó).
+  - Nộp xong chấm tuần tự từng phần kèm tiến độ `"Đang chấm x/y"`, lưu bản thi thử vào `S.mocks` (hiển thị trong Lịch sử) và lưu từng phần con thành bài làm thường trong `S.attempts` (tính đủ vào Boss TOEIC và nhiệm vụ ngày).
+  - Quy đổi điểm ước lượng 0–200 (nội suy tuyến tính tỉ lệ điểm thô, làm tròn bội số 10 qua `toeicEstimateScale`, ghi rõ **"ước lượng, không phải điểm ETS chính thức"**), kèm cài đặt `toeicTarget` (mặc định 130 Speaking / 130 Writing trong `server/server.js` & `#/cai-dat`) và hiển thị khoảng cách tới mục tiêu (`toeicTargetGap`, `latestMockEstimates`) ở kết quả thi thử và Boss TOEIC.
+  - Giữ nguyên cơ chế lưu có số phiên bản (`SYNC`, `putRes`, `markStale`, `revs`): mọi thao tác ghi `S` đều đi qua `save()`.
+- **Chỉnh lộ trình Kotlin theo hướng học kiến thức intern/fresher (`js/app.js`, `css/app.css`, `data/roadmap.json`, `data/cards/cards.json`):**
+  - Bỏ hẳn `renderJdkInstallGuide()` ("Hướng dẫn cài JDK 17 và kotlinc trên Windows") cùng mọi gợi ý cài JDK/kotlinc; giữ bài tập viết code cho `kotlin_review` và giữ link `play.kotlinlang.org` kèm ghi chú rõ không bắt buộc.
+  - Trang DSA (`#/dsa/<id>`): bỏ nút bị khóa `"Kotlin (chưa có compiler)"`.
+  - Bổ sung 4 module vào `kotlin-android` trong `data/roadmap.json` (giữ nguyên toàn bộ 12 `id` cũ, đánh lại số thứ tự 1–16): `#6 kt-m13-android-fundamentals` (ngay sau Coroutines), `#7 kt-m14-views-recyclerview` (ngay trước Compose), `#13 kt-m15-background-system` (sau Retrofit), `#16 kt-m16-interview-prep` (cuối cùng).
+  - Thêm 15 thẻ `track: "android"` mới vào `data/cards/cards.json` (`verified: "2026-11-28"`, nguồn chính thức `developer.android.com` và `git-scm.com`), gắn đầy đủ vào `cardIds` của 4 module mới.
+- **Test mới/cập nhật (`tests/core.test.js`, `tests/prompts.test.js`, `tests/roadmap.test.js`):**
+  - Bổ sung test cho chọn ảnh/tránh lặp, so khớp 2 từ `w_q15`, nháp 8 phút `w_q15`, quy đổi điểm 0–200 & mục tiêu, trạng thái thi thử dở & tổng hợp điểm, `dailyPlan`/`rerollQuest` có `s_q34`/`w_q15`, prompt `grade_speaking` (`s_q34`) & `grade_writing` (`w_q15`), và cấu trúc 16 module + 15 thẻ Android mới trong `roadmap.test.js`.
+
+**Chưa làm (và kiểm tra cần chạy ngoài phiên):**
+- **Lưu ý kiểm tra:** phiên chạy này bị từ chối quyền `run_command` khi gọi `node` (`permission check failed for unsandboxed "node --check js/core.js"`), nên chưa chạy được lệnh trực tiếp trong phiên. Cần chạy ngoài phiên:
+  - `node --check` cho: `js/core.js`, `js/app.js`, `server/prompts.js`, `server/server.js`, `tests/core.test.js`, `tests/prompts.test.js`, `tests/roadmap.test.js`.
+  - Chạy toàn bộ test trong `tests/`: `node tests/core.test.js`, `node tests/prompts.test.js`, `node tests/roadmap.test.js`, `node tests/sync.test.js`, `node tests/grammar.test.js`, `node tests/grammar-cache.test.js`, `node tests/wordlists.test.js`, `node tests/dsa.test.js`, `node tests/cpp-runner.test.js`, `node tests/project.test.js`, `node tests/recordings.test.js`, và `node scripts/check-content.js`.
+  - Thử trên trình duyệt (dùng `TRAM_USER_DIR` tạm và cổng khác 8777): Speaking Q3–4, Writing Q1–5 (nháp 8 phút + cảnh báo 2 từ), Thi thử `#/thi-thu` (chuẩn bị đề, tạm dừng/tải lại làm tiếp, chấm lần lượt, điểm ước lượng & mục tiêu), Cài đặt `toeicTarget`, và trang Kotlin 16 module / DSA.

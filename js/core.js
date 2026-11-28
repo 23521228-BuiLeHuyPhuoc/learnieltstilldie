@@ -236,7 +236,7 @@
     grammar_q: 4, grammar_done: 20, grammar_spot_ok: 4,
     dsa_easy: 35, dsa_medium: 50, dsa_try: 5,
     kotlin_lesson: 20, kotlin_quiz_ok: 5, kotlin_review: 30, roadmap_milestone: 35, project_mentor: 25,
-    speaking: 30, writing_email: 40, writing_essay: 60, interview: 50, interview_q: 10, thesis: 40, full_day: 50,
+    speaking: 30, writing_q15: 35, writing_email: 40, writing_essay: 60, mock_test: 100, interview: 50, interview_q: 10, thesis: 40, full_day: 50,
   };
   function levelInfo(xp) {
     let level = 1, base = 0, need = 100;
@@ -335,18 +335,21 @@
   }
 
   const REVIEW_CAP = 60;
-  const SPEAKING_ORDER = ['s_q12', 's_q57', 's_q810', 's_q11'];
+  const SPEAKING_ORDER = ['s_q12', 's_q34', 's_q57', 's_q810', 's_q11'];
   const SPEAKING_NAMES = {
     s_q12: 'Speaking Q1–2 · Đọc to đoạn văn',
+    s_q34: 'Speaking Q3–4 · Mô tả tranh',
     s_q57: 'Speaking Q5–7 · Trả lời câu hỏi',
     s_q810: 'Speaking Q8–10 · Trả lời theo thông tin',
     s_q11: 'Speaking Q11 · Nêu ý kiến',
   };
-  const WRITING_ORDER = ['w_email', 'w_essay'];
+  const WRITING_ORDER = ['w_q15', 'w_email', 'w_essay'];
   const WRITING_NAMES = {
+    w_q15: 'Writing Q1–5 · Viết câu theo tranh',
     w_email: 'Writing Q6–7 · Trả lời email',
     w_essay: 'Writing Q8 · Bài luận nêu ý kiến',
   };
+  const WRITING_MINUTES = { w_q15: 8, w_email: 12, w_essay: 30 };
   const JOB_ORDER = ['interview', 'dsa', 'kotlin', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
     kotlin: '2027-01-01',
@@ -562,9 +565,9 @@
     // 4 & 5. Speaking và Writing (chỉ khi track 'toeic' đang bật và chưa qua toeicDate).
     const attempts = Array.isArray(state.attempts) ? state.attempts : [];
     if (enabled.toeic !== false && !pastToeic) {
-      const spByKind = { s_q12: 0, s_q57: 0, s_q810: 0, s_q11: 0 };
+      const spByKind = { s_q12: 0, s_q34: 0, s_q57: 0, s_q810: 0, s_q11: 0 };
       let spTotal = 0;
-      const wrByKind = { w_email: 0, w_essay: 0 };
+      const wrByKind = { w_q15: 0, w_email: 0, w_essay: 0 };
       let wrTotal = 0;
       attempts.forEach(a => {
         if (!a || !a.kind) return;
@@ -597,7 +600,8 @@
       });
 
       const wrTarget = clampNum(Math.ceil(Math.max(0, 20 - wrTotal) / daysToToeic), 1, 2);
-      const bestWr = wrByKind.w_essay < wrByKind.w_email ? 'w_essay' : 'w_email';
+      let bestWr = WRITING_ORDER[0];
+      WRITING_ORDER.forEach(wk => { if (wrByKind[wk] < wrByKind[bestWr]) bestWr = wk; });
       steps.push({
         id: 'writing',
         kind: 'writing',
@@ -610,7 +614,7 @@
         href: '#/toeic/' + bestWr,
         suggestedKind: bestWr,
         unit: 'bài',
-        minutes: wrTarget * (bestWr === 'w_essay' ? 30 : 12),
+        minutes: wrTarget * (WRITING_MINUTES[bestWr] || 12),
       });
     }
 
@@ -755,14 +759,15 @@
         });
       }
       if (q.kind === 'writing') {
-        const cur = q.suggestedKind || (q.href === '#/toeic/w_essay' ? 'w_essay' : 'w_email');
-        const nextWr = cur === 'w_email' ? 'w_essay' : 'w_email';
+        const cur = q.suggestedKind || (String(q.href || '').startsWith('#/toeic/') ? String(q.href).slice(8) : WRITING_ORDER[0]);
+        const idx = WRITING_ORDER.indexOf(cur);
+        const nextWr = WRITING_ORDER[(idx + 1) % WRITING_ORDER.length];
         const target = Math.max(1, Number(q.target) || 1);
         return Object.assign({}, q, {
           href: '#/toeic/' + nextWr,
           suggestedKind: nextWr,
           detail: 'Gợi ý: ' + WRITING_NAMES[nextWr] + ' (đã đổi dạng)',
-          minutes: target * (nextWr === 'w_essay' ? 30 : 12),
+          minutes: target * (WRITING_MINUTES[nextWr] || 12),
           rerolled: true,
         });
       }
@@ -1775,8 +1780,8 @@
     };
   }
 
-  // ---------------- Lưu nháp Writing theo giờ thật (đợt F) ----------------
-  const WRITE_DRAFT_MINUTES = { w_email: 10, w_essay: 30 };
+  // ---------------- Lưu nháp Writing theo giờ thật (đợt F & đợt I) ----------------
+  const WRITE_DRAFT_MINUTES = { w_q15: 8, w_email: 10, w_essay: 30 };
 
   function writeDraftCreate(kind, item, opts) {
     if (!kind || !item || typeof item !== 'object') return null;
@@ -1784,10 +1789,15 @@
     const now = Number(o.now) || Date.now();
     const startedAt = Number(o.startedAt) || now;
     const minutes = Math.max(1, Math.round(Number(o.minutes) || WRITE_DRAFT_MINUTES[kind] || 10));
+    const isQ15 = kind === 'w_q15' || Array.isArray(o.answer);
+    const qLen = (item.questions && item.questions.length) || 5;
+    const answer = isQ15
+      ? (Array.isArray(o.answer) ? o.answer.map(x => String(x || '')) : Array.from({ length: qLen }, () => ''))
+      : String(o.answer || '');
     return {
       kind: String(kind),
       item,
-      answer: String(o.answer || ''),
+      answer,
       startedAt,
       minutes,
       updatedAt: now,
@@ -1796,8 +1806,11 @@
 
   function writeDraftUpdate(draft, answer, now) {
     if (!draft || typeof draft !== 'object' || !draft.item) return null;
+    const nextAns = answer === undefined
+      ? (Array.isArray(draft.answer) ? draft.answer.slice() : String(draft.answer || ''))
+      : (Array.isArray(answer) ? answer.map(x => String(x || '')) : String(answer));
     return Object.assign({}, draft, {
-      answer: String(answer === undefined ? (draft.answer || '') : answer),
+      answer: nextAns,
       updatedAt: Number(now) || Date.now(),
     });
   }
@@ -1805,7 +1818,7 @@
   function writeDraftStatus(draft, now) {
     const tNow = now === undefined ? Date.now() : Number(now);
     if (!draft || typeof draft !== 'object' || !draft.item || !Number.isFinite(Number(draft.startedAt)) || Number(draft.startedAt) <= 0) {
-      return { exists: false, expired: false, leftMs: 0, elapsedSec: 0, durationMs: 0, endAt: 0, words: 0 };
+      return { exists: false, expired: false, leftMs: 0, elapsedSec: 0, durationMs: 0, endAt: 0, words: 0, answeredCount: 0 };
     }
     const kind = String(draft.kind || '');
     const minutes = Math.max(1, Math.round(Number(draft.minutes) || WRITE_DRAFT_MINUTES[kind] || 10));
@@ -1816,7 +1829,10 @@
     const expired = leftMs <= 0;
     const rawElapsed = Math.max(0, Math.round((tNow - startedAt) / 1000));
     const elapsedSec = Math.min(minutes * 60, rawElapsed);
-    const words = countWords(draft.answer || '');
+    const isArr = Array.isArray(draft.answer);
+    const answerText = isArr ? draft.answer.join(' ') : String(draft.answer || '');
+    const words = countWords(answerText);
+    const answeredCount = isArr ? draft.answer.filter(s => String(s || '').trim()).length : (answerText.trim() ? 1 : 0);
     return {
       exists: true,
       expired,
@@ -1825,6 +1841,7 @@
       durationMs,
       elapsedSec,
       words,
+      answeredCount,
       startedAt,
       minutes,
       kind,
@@ -1974,20 +1991,67 @@
     return n;
   }
 
-  function buildGuessOptions(card, seed, rand) {
+  // Một nghĩa ngắn để làm phương án trắc nghiệm: bỏ phần sau ";" hoặc trong ngoặc, dài quá thì giữ 1–2 nghĩa đầu.
+  // Mục đích: phương án đúng không được dài và "đủ ý" hơn hẳn các phương án nhiễu (người học đoán theo độ dài là trúng).
+  function shortSense(s, maxLen) {
+    const lim = maxLen || 30;
+    let t = String(s || '').replace(/\s+/g, ' ').trim();
+    t = t.split(/\s*[;(\[]\s*/)[0].replace(/[\s.,:]+$/, '').trim();
+    if (t.length <= lim) return t;
+    const parts = t.split(/\s*,\s*/).filter(Boolean);
+    let out = parts[0] || t;
+    for (let i = 1; i < parts.length && (out + ', ' + parts[i]).length <= lim; i++) out += ', ' + parts[i];
+    return out;
+  }
+  // Ghép đáp án đúng với 3 phương án nhiễu có độ dài gần bằng nó.
+  // distractors: phương án nhiễu AI soạn (ưu tiên); pool: nghĩa của các từ khác trong sổ (dự phòng, cùng loại từ càng tốt).
+  function balancedMeaningOptions(correct, distractors, pool) {
+    const key = s => stripDiacritics(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    let c = shortSense(correct);
+    const cKey = key(c);
+    const cands = [];
+    const seen = new Set([cKey]);
+    const add = (s, ai) => {
+      const t = shortSense(s);
+      const k = key(t);
+      if (!t || !k || seen.has(k) || k.includes(cKey) || cKey.includes(k)) return;
+      seen.add(k);
+      cands.push({ t, ai });
+    };
+    (distractors || []).forEach(d => add(d, true));
+    (pool || []).forEach(p => add(p, false));
+    const pick = len => cands
+      .map((x, i) => ({ t: x.t, i, score: Math.abs(x.t.length - len) + (x.ai ? 0 : 6) }))
+      .sort((a, b) => a.score - b.score || a.i - b.i)
+      .slice(0, 3).map(x => x.t);
+    let ds = pick(c.length);
+    // Vẫn dài hẳn so với mọi phương án nhiễu: rút về nghĩa đầu tiên.
+    const maxD = ds.reduce((m, d) => Math.max(m, d.length), 0);
+    if (ds.length && c.length > maxD * 1.3 && c.includes(',')) {
+      c = c.split(/\s*,\s*/)[0];
+      ds = pick(c.length);
+    }
+    return { correct: c, distractors: ds };
+  }
+
+  // pool (tùy chọn): nghĩa của các từ khác để có thêm phương án nhiễu cùng độ dài.
+  function buildGuessOptions(card, seed, rand, pool) {
     const meaning = String((card && (card.meaning_vi || card.meaning)) || '').trim();
     const rawDist = (card && Array.isArray(card.distractors_vi)) ? card.distractors_vi : [];
-    const seen = new Set(meaning ? [meaning.toLowerCase()] : []);
-    const opts = meaning ? [meaning] : [];
-    rawDist.forEach(d => {
-      const s = String(d || '').trim();
-      if (!s || seen.has(s.toLowerCase()) || opts.length >= 4) return;
-      seen.add(s.toLowerCase());
-      opts.push(s);
-    });
+    const b = balancedMeaningOptions(meaning, rawDist, pool);
+    const opts = b.correct ? [b.correct].concat(b.distractors) : b.distractors.slice();
     const r = rand || rng(hashStr((card && (card.wordId || card.word) || 'w') + ':' + (seed || 0)));
     const shuffled = shuffle(opts, r);
-    return { options: shuffled, answer: shuffled.indexOf(meaning) };
+    return { options: shuffled, answer: shuffled.indexOf(b.correct) };
+  }
+  // Nghĩa của các từ khác trong sổ, ưu tiên cùng loại từ, để làm phương án nhiễu dự phòng.
+  function meaningPool(vocab, card, limit) {
+    const word = String((card && card.word) || '').toLowerCase();
+    const pos = String((card && card.pos) || '').toLowerCase();
+    const list = (Array.isArray(vocab) ? vocab : []).filter(w => w && w.meaning && String(w.word || '').toLowerCase() !== word);
+    const same = list.filter(w => pos && String(w.pos || '').toLowerCase() === pos);
+    const other = list.filter(w => !(pos && String(w.pos || '').toLowerCase() === pos));
+    return same.concat(other).slice(0, limit || 80).map(w => w.meaning);
   }
 
   const VI_STOP_WORDS = new Set(['su', 'viec', 'cach', 'cua', 'mot', 'nhung', 'cac', 'cho', 'voi', 'trong', 'nguoi', 'dieu', 'tinh', 'lam', 'co', 'bi', 'duoc', 'hay', 'hoac', 'va', 'la']);
@@ -2047,7 +2111,7 @@
     });
 
     const makeWordToMeaning = (it, salt) => {
-      const g = buildGuessOptions(it.card, 'mix-w2m-' + salt, r);
+      const g = buildGuessOptions(it.card, 'mix-w2m-' + salt, r, meaningPool(allVocab, it.card));
       return {
         type: 'word_to_meaning',
         wordId: (it.wordObj && it.wordObj.id) || it.card.wordId,
@@ -2828,17 +2892,754 @@
     },
   ];
 
+  // ---------------- Đợt I: Bộ ảnh TOEIC, kiểm 2 từ Writing Q1–5, quy đổi điểm & Thi thử ----------------
+  const IMG_RECENT_MAX = 20;
+
+  function recordRecentImages(recentIds, usedIds, max) {
+    const lim = Math.max(1, Math.round(Number(max) || IMG_RECENT_MAX));
+    const cur = Array.isArray(recentIds) ? recentIds.map(x => String(x || '').trim()).filter(Boolean) : [];
+    const add = Array.isArray(usedIds) ? usedIds.map(x => String(x || '').trim()).filter(Boolean) : [];
+    const addSet = new Set(add);
+    const merged = cur.filter(id => !addSet.has(id));
+    add.forEach(id => {
+      if (!merged.includes(id)) merged.push(id);
+    });
+    return merged.slice(-lim);
+  }
+
+  // Chọn n ảnh ưu tiên ảnh chưa dùng gần đây (recentIds: cũ nhất ở đầu, mới dùng nhất ở cuối).
+  function pickToeicImages(images, count, opts) {
+    const o = opts || {};
+    const n = Math.max(0, Math.round(Number(count) || 0));
+    if (!n || !Array.isArray(images) || !images.length) return [];
+    const r = o.rand || Math.random;
+    const excl = new Set(Array.isArray(o.excludeIds) ? o.excludeIds : []);
+    const pool = images.filter(img => {
+      if (!img || !img.id || !img.file) return false;
+      if (excl.has(img.id)) return false;
+      if (o.speakOnly && !img.speak) return false;
+      if (o.requirePairs && (!Array.isArray(img.word_pairs) || !img.word_pairs.length)) return false;
+      return true;
+    });
+    if (!pool.length) return [];
+
+    const recent = Array.isArray(o.recentIds) ? o.recentIds : [];
+    const recRank = new Map();
+    recent.forEach((id, idx) => { recRank.set(id, idx); });
+
+    const fresh = shuffle(pool.filter(img => !recRank.has(img.id)), r);
+    const old = pool.filter(img => recRank.has(img.id)).sort((a, b) => recRank.get(a.id) - recRank.get(b.id));
+    return fresh.concat(old).slice(0, n);
+  }
+
+  function cleanToeicImageObj(img) {
+    return {
+      id: img.id,
+      file: img.file,
+      setting: img.setting || '',
+      desc_en: img.desc_en || '',
+      source: img.source ? Object.assign({}, img.source) : null,
+    };
+  }
+
+  function buildSpeakingQ34Item(images, recentIds, opts) {
+    const o = opts || {};
+    const picked = pickToeicImages(images, 2, { speakOnly: true, recentIds, excludeIds: o.excludeIds, rand: o.rand });
+    if (picked.length < 2) return null;
+    const topic = picked.map(x => (x.source && x.source.title) || x.setting || x.id).join(' · ');
+    return {
+      item: {
+        topic,
+        images: picked.map(cleanToeicImageObj),
+      },
+      recentIds: recordRecentImages(recentIds, picked.map(x => x.id), o.maxRecent),
+    };
+  }
+
+  function buildWritingQ15Item(images, recentIds, opts) {
+    const o = opts || {};
+    const r = o.rand || Math.random;
+    const picked = pickToeicImages(images, 5, { speakOnly: false, requirePairs: true, recentIds, excludeIds: o.excludeIds, rand: r });
+    if (picked.length < 5) return null;
+    const questions = picked.map(img => {
+      const pairs = (img.word_pairs || []).filter(p => Array.isArray(p) && p.length >= 2 && p[0] && p[1]);
+      const chosen = pairs[Math.floor(r() * pairs.length)] || pairs[0];
+      return Object.assign(cleanToeicImageObj(img), { words: [String(chosen[0]).trim(), String(chosen[1]).trim()] });
+    });
+    return {
+      item: {
+        topic: '5 tranh (' + picked.map(x => x.id).join(', ') + ')',
+        questions,
+      },
+      recentIds: recordRecentImages(recentIds, picked.map(x => x.id), o.maxRecent),
+    };
+  }
+
+  // So khớp gốc từ đơn giản cho Writing Q1–5 (đổi dạng từ hợp lệ; cụm nhiều chữ phải đủ cụm liên tiếp).
+  const WORD_IRREGULAR_GROUPS = [
+    ['write', 'writes', 'writing', 'wrote', 'written', 'writer', 'writers'],
+    ['wear', 'wears', 'wearing', 'wore', 'worn'],
+    ['make', 'makes', 'making', 'made'],
+    ['stand', 'stands', 'standing', 'stood'],
+    ['hang', 'hangs', 'hanging', 'hung', 'hanged'],
+    ['read', 'reads', 'reading', 'reader', 'readers'],
+    ['sit', 'sits', 'sitting', 'sat'],
+    ['hold', 'holds', 'holding', 'held'],
+    ['ride', 'rides', 'riding', 'rode', 'ridden', 'rider', 'riders'],
+    ['sing', 'sings', 'singing', 'sang', 'sung', 'singer', 'singers'],
+    ['lie', 'lies', 'lying', 'lay', 'lain', 'lied'],
+    ['shake', 'shakes', 'shaking', 'shook', 'shaken'],
+    ['run', 'runs', 'running', 'ran', 'runner', 'runners'],
+    ['jog', 'jogs', 'jogging', 'jogged', 'jogger', 'joggers'],
+    ['woman', 'women'],
+    ['man', 'men'],
+    ['person', 'persons', 'people'],
+    ['leaf', 'leaves'],
+    ['child', 'children'],
+    ['foot', 'feet'],
+    ['tooth', 'teeth'],
+    ['shelf', 'shelves'],
+    ['travel', 'travels', 'traveling', 'travelling', 'traveled', 'travelled', 'traveler', 'travelers', 'traveller', 'travellers'],
+    ['be', 'am', 'is', 'are', 'was', 'were', 'been', 'being'],
+    ['have', 'has', 'had', 'having'],
+    ['do', 'does', 'did', 'done', 'doing'],
+    ['go', 'goes', 'went', 'gone', 'going'],
+    ['take', 'takes', 'took', 'taken', 'taking'],
+    ['give', 'gives', 'gave', 'given', 'giving'],
+    ['get', 'gets', 'got', 'gotten', 'getting'],
+    ['put', 'puts', 'putting'],
+    ['set', 'sets', 'setting'],
+    ['cut', 'cuts', 'cutting'],
+    ['buy', 'buys', 'bought', 'buying'],
+    ['bring', 'brings', 'brought', 'bringing'],
+    ['sell', 'sells', 'sold', 'selling'],
+    ['eat', 'eats', 'ate', 'eaten', 'eating'],
+    ['drink', 'drinks', 'drank', 'drunk', 'drinking'],
+    ['speak', 'speaks', 'spoke', 'spoken', 'speaking'],
+    ['drive', 'drives', 'drove', 'driven', 'driving', 'driver', 'drivers'],
+    ['fly', 'flies', 'flew', 'flown', 'flying'],
+    ['swim', 'swims', 'swam', 'swum', 'swimming', 'swimmer', 'swimmers'],
+    ['draw', 'draws', 'drew', 'drawn', 'drawing'],
+    ['see', 'sees', 'saw', 'seen', 'seeing'],
+    ['show', 'shows', 'showed', 'shown', 'showing'],
+    ['send', 'sends', 'sent', 'sending'],
+    ['leave', 'leaves', 'left', 'leaving'],
+    ['meet', 'meets', 'met', 'meeting', 'meetings'],
+    ['pay', 'pays', 'paid', 'paying'],
+    ['say', 'says', 'said', 'saying'],
+    ['tell', 'tells', 'told', 'telling'],
+    ['think', 'thinks', 'thought', 'thinking'],
+    ['find', 'finds', 'found', 'finding'],
+    ['keep', 'keeps', 'kept', 'keeping'],
+    ['begin', 'begins', 'began', 'begun', 'beginning'],
+    ['break', 'breaks', 'broke', 'broken', 'breaking'],
+    ['build', 'builds', 'built', 'building', 'buildings'],
+    ['choose', 'chooses', 'chose', 'chosen', 'choosing'],
+    ['come', 'comes', 'came', 'coming'],
+    ['fall', 'falls', 'fell', 'fallen', 'falling'],
+    ['feel', 'feels', 'felt', 'feeling'],
+    ['grow', 'grows', 'grew', 'grown', 'growing'],
+    ['hear', 'hears', 'heard', 'hearing'],
+    ['know', 'knows', 'knew', 'known', 'knowing'],
+    ['lead', 'leads', 'led', 'leading'],
+    ['lose', 'loses', 'lost', 'losing'],
+    ['sleep', 'sleeps', 'slept', 'sleeping'],
+    ['spend', 'spends', 'spent', 'spending'],
+    ['teach', 'teaches', 'taught', 'teaching', 'teacher', 'teachers'],
+    ['throw', 'throws', 'threw', 'thrown', 'throwing'],
+    ['understand', 'understands', 'understood', 'understanding'],
+    ['win', 'wins', 'won', 'winning', 'winner', 'winners'],
+  ];
+  const IRREGULAR_MAP = new Map();
+  WORD_IRREGULAR_GROUPS.forEach(group => {
+    group.forEach(w => {
+      if (!IRREGULAR_MAP.has(w)) IRREGULAR_MAP.set(w, new Set());
+      group.forEach(g => IRREGULAR_MAP.get(w).add(g));
+    });
+  });
+
+  const INVARIABLE_WORDS = new Set([
+    'a', 'an', 'the', 'on', 'in', 'at', 'to', 'of', 'by', 'for', 'with', 'into', 'onto', 'from',
+    'over', 'under', 'above', 'below', 'along', 'behind', 'between', 'through', 'across', 'around',
+    'near', 'next', 'past', 'out', 'up', 'down', 'off', 'while', 'because', 'although', 'since',
+    'until', 'before', 'after', 'when', 'where', 'if', 'as', 'and', 'or', 'but', 'so', 'yet',
+    'than', 'that', 'this', 'these', 'those',
+  ]);
+
+  function tokenizeEnWords(text) {
+    const clean = String(text || '')
+      .toLowerCase()
+      .normalize('NFKC')
+      .replace(/[’‘`]/g, "'")
+      .replace(/'s\b/g, '')
+      .replace(/[^a-z0-9'-]+/g, ' ')
+      .trim();
+    if (!clean) return [];
+    const out = [];
+    clean.split(/\s+/).forEach(tok => {
+      const t = tok.replace(/^['-]+|['-]+$/g, '');
+      if (!t) return;
+      if (t.includes('-')) {
+        t.split('-').filter(Boolean).forEach(sub => out.push(sub));
+      } else {
+        out.push(t);
+      }
+    });
+    return out;
+  }
+
+  function addRegularForms(set, base) {
+    if (!base || base.length < 3 || INVARIABLE_WORDS.has(base)) return;
+    set.add(base);
+    set.add(base + 's');
+    set.add(base + 'es');
+    set.add(base + 'ed');
+    set.add(base + 'ing');
+    set.add(base + 'er');
+    set.add(base + 'ers');
+    set.add(base + 'est');
+    set.add(base + 'ly');
+    if (base.endsWith('e')) {
+      const noE = base.slice(0, -1);
+      set.add(base + 'd');
+      set.add(base + 'r');
+      set.add(base + 'rs');
+      set.add(base + 'st');
+      if (noE.length >= 2) set.add(noE + 'ing');
+    }
+    if (/[^aeiou]y$/.test(base)) {
+      const stem = base.slice(0, -1);
+      set.add(stem + 'ies');
+      set.add(stem + 'ied');
+      set.add(stem + 'ier');
+      set.add(stem + 'iest');
+      set.add(stem + 'ily');
+    }
+    if (base.endsWith('ie') && base.length >= 3) {
+      set.add(base.slice(0, -2) + 'ying');
+    }
+    // Gấp đôi phụ âm cuối cho động từ/tính từ ngắn kết thúc bằng nguyên âm + 1 phụ âm (vd: jog -> jogging, red -> redder)
+    if (/[aeiou][^aeiouwxy]$/.test(base) && !/[aeiou]{2}[^aeiou]$/.test(base)) {
+      const dbl = base + base[base.length - 1];
+      set.add(dbl + 'ed');
+      set.add(dbl + 'ing');
+      set.add(dbl + 'er');
+      set.add(dbl + 'ers');
+      set.add(dbl + 'est');
+    }
+  }
+
+  function expandWordForms(token) {
+    const w = String(token || '').toLowerCase().trim();
+    const forms = new Set();
+    if (!w) return forms;
+    forms.add(w);
+    if (INVARIABLE_WORDS.has(w)) return forms;
+    if (IRREGULAR_MAP.has(w)) {
+      IRREGULAR_MAP.get(w).forEach(x => forms.add(x));
+    }
+    const bases = [w];
+    if (w.endsWith('ies') && w.length >= 5) bases.push(w.slice(0, -3) + 'y');
+    if (w.endsWith('ied') && w.length >= 5) bases.push(w.slice(0, -3) + 'y');
+    if (w.endsWith('es') && w.length >= 4) bases.push(w.slice(0, -2));
+    if (w.endsWith('s') && !w.endsWith('ss') && w.length >= 4) bases.push(w.slice(0, -1));
+    if (w.endsWith('ed') && w.length >= 5) {
+      bases.push(w.slice(0, -2));
+      bases.push(w.slice(0, -1)); // striped -> stripe, worried handled above
+    }
+    if (w.endsWith('ing') && w.length >= 6) {
+      bases.push(w.slice(0, -3));
+      bases.push(w.slice(0, -3) + 'e');
+    }
+    if (w.endsWith('ers') && w.length >= 6) {
+      bases.push(w.slice(0, -1));
+      bases.push(w.slice(0, -3));
+      bases.push(w.slice(0, -3) + 'e');
+    } else if (w.endsWith('er') && w.length >= 5) {
+      bases.push(w.slice(0, -2));
+      bases.push(w.slice(0, -2) + 'e');
+    }
+    bases.forEach(b => {
+      if (IRREGULAR_MAP.has(b)) IRREGULAR_MAP.get(b).forEach(x => forms.add(x));
+      addRegularForms(forms, b);
+    });
+    return forms;
+  }
+
+  function matchRequiredWord(sentence, target) {
+    const sTokens = tokenizeEnWords(sentence);
+    const tTokens = tokenizeEnWords(target);
+    if (!sTokens.length || !tTokens.length) return false;
+    if (tTokens.length === 1) {
+      const forms = expandWordForms(tTokens[0]);
+      return sTokens.some(tok => forms.has(tok));
+    }
+    const formSets = tTokens.map(expandWordForms);
+    const span = formSets.length;
+    for (let i = 0; i <= sTokens.length - span; i++) {
+      let all = true;
+      for (let j = 0; j < span; j++) {
+        if (!formSets[j].has(sTokens[i + j])) { all = false; break; }
+      }
+      if (all) return true;
+    }
+    return false;
+  }
+
+  function checkWordPair(sentence, pair) {
+    const list = Array.isArray(pair) ? pair.map(x => String(x || '').trim()).filter(Boolean) : [];
+    const results = list.map(word => ({ word, found: matchRequiredWord(sentence, word) }));
+    const missing = results.filter(r => !r.found).map(r => r.word);
+    return { ok: list.length > 0 && missing.length === 0, missing, results };
+  }
+
+  function checkWritingQ15(answers, questions) {
+    const qs = Array.isArray(questions) ? questions : [];
+    const ans = Array.isArray(answers) ? answers : [];
+    const warnings = [];
+    let emptyCount = 0;
+    qs.forEach((q, idx) => {
+      const text = String(ans[idx] || '').trim();
+      const empty = !text;
+      if (empty) emptyCount++;
+      const chk = checkWordPair(text, q && q.words);
+      if (empty || !chk.ok) {
+        warnings.push({ index: idx, empty, missing: chk.missing, results: chk.results });
+      }
+    });
+    return { allOk: warnings.length === 0, emptyCount, warnings };
+  }
+
+  // ---------------- Quy đổi điểm TOEIC ước lượng (0–200) & mục tiêu ----------------
+  const DEFAULT_TOEIC_TARGET = { speaking: 130, writing: 130 };
+  function normalizeToeicTarget(raw) {
+    const r = (raw && typeof raw === 'object') ? raw : {};
+    const normOne = v => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return 130;
+      return clampNum(Math.round(n / 10) * 10, 0, 200);
+    };
+    return {
+      speaking: normOne(r.speaking !== undefined ? r.speaking : DEFAULT_TOEIC_TARGET.speaking),
+      writing: normOne(r.writing !== undefined ? r.writing : DEFAULT_TOEIC_TARGET.writing),
+    };
+  }
+
+  // Bảng nội suy tuyến tính tỉ lệ điểm thô -> điểm ước lượng thang 0–200 (không phải thang chính thức của ETS).
+  const TOEIC_SCALE_TABLE = {
+    speaking: [
+      [0.00, 0],
+      [0.20, 40],
+      [0.40, 80],
+      [0.60, 120],
+      [0.75, 150],
+      [0.88, 180],
+      [1.00, 200],
+    ],
+    writing: [
+      [0.00, 0],
+      [0.20, 40],
+      [0.40, 80],
+      [0.60, 120],
+      [0.75, 150],
+      [0.88, 180],
+      [1.00, 200],
+    ],
+  };
+
+  function toeicEstimateScale(raw, max, skill) {
+    const rVal = Number(raw);
+    const mVal = Number(max);
+    if (!Number.isFinite(rVal) || !Number.isFinite(mVal) || mVal <= 0 || rVal <= 0) return 0;
+    const ratio = clampNum(rVal / mVal, 0, 1);
+    const tbl = TOEIC_SCALE_TABLE[skill === 'writing' ? 'writing' : 'speaking'];
+    for (let i = 0; i < tbl.length - 1; i++) {
+      const [x0, y0] = tbl[i];
+      const [x1, y1] = tbl[i + 1];
+      if (ratio <= x1 || i === tbl.length - 2) {
+        const t = x1 > x0 ? (ratio - x0) / (x1 - x0) : 0;
+        const est = y0 + t * (y1 - y0);
+        return clampNum(Math.round(est / 10) * 10, 0, 200);
+      }
+    }
+    return 200;
+  }
+
+  function toeicTargetGap(score, target) {
+    const tgt = clampNum(Math.round((Number(target) || 130) / 10) * 10, 0, 200);
+    if (score === null || score === undefined || !Number.isFinite(Number(score))) {
+      return { score: null, target: tgt, diff: null, shortBy: null, overBy: null, reached: false };
+    }
+    const sc = clampNum(Math.round(Number(score) / 10) * 10, 0, 200);
+    const diff = sc - tgt;
+    return {
+      score: sc,
+      target: tgt,
+      diff,
+      shortBy: Math.max(0, tgt - sc),
+      overBy: Math.max(0, sc - tgt),
+      reached: sc >= tgt,
+    };
+  }
+
+  // ---------------- Thi thử TOEIC S&W đầy đủ (đợt I, mục 5) ----------------
+  const MOCK_SPEAKING_SPECS = [
+    { key: 'sp_q1', kind: 's_q12', skill: 'speaking', qRange: 'Q1', label: 'Speaking Q1 · Đọc to đoạn 1', rawMax: 3, source: 'buffer' },
+    { key: 'sp_q2', kind: 's_q12', skill: 'speaking', qRange: 'Q2', label: 'Speaking Q2 · Đọc to đoạn 2', rawMax: 3, source: 'buffer' },
+    { key: 'sp_q34', kind: 's_q34', skill: 'speaking', qRange: 'Q3–4', label: 'Speaking Q3–4 · Mô tả tranh', rawMax: 6, source: 'local' },
+    { key: 'sp_q57', kind: 's_q57', skill: 'speaking', qRange: 'Q5–7', label: 'Speaking Q5–7 · Trả lời câu hỏi', rawMax: 9, source: 'buffer' },
+    { key: 'sp_q810', kind: 's_q810', skill: 'speaking', qRange: 'Q8–10', label: 'Speaking Q8–10 · Trả lời theo thông tin', rawMax: 9, source: 'buffer' },
+    { key: 'sp_q11', kind: 's_q11', skill: 'speaking', qRange: 'Q11', label: 'Speaking Q11 · Nêu ý kiến', rawMax: 5, source: 'buffer' },
+  ];
+  const MOCK_WRITING_SPECS = [
+    { key: 'wr_q15', kind: 'w_q15', skill: 'writing', qRange: 'Q1–5', label: 'Writing Q1–5 · Viết câu theo tranh', minutes: 8, rawMax: 15, source: 'local' },
+    { key: 'wr_q6', kind: 'w_email', skill: 'writing', qRange: 'Q6', label: 'Writing Q6 · Trả lời email 1', minutes: 10, rawMax: 4, source: 'buffer' },
+    { key: 'wr_q7', kind: 'w_email', skill: 'writing', qRange: 'Q7', label: 'Writing Q7 · Trả lời email 2', minutes: 10, rawMax: 4, source: 'buffer' },
+    { key: 'wr_q8', kind: 'w_essay', skill: 'writing', qRange: 'Q8', label: 'Writing Q8 · Bài luận nêu ý kiến', minutes: 30, rawMax: 5, source: 'buffer' },
+  ];
+
+  function mockPlanSpecs(mode) {
+    if (mode === 'speaking') return MOCK_SPEAKING_SPECS.map(s => Object.assign({}, s));
+    if (mode === 'writing') return MOCK_WRITING_SPECS.map(s => Object.assign({}, s));
+    return MOCK_SPEAKING_SPECS.concat(MOCK_WRITING_SPECS).map(s => Object.assign({}, s));
+  }
+
+  function mockDefaultSpeakingParts(kind, item) {
+    if (kind === 's_q12') return [{ question: 'Read the text aloud.', seconds: 45, transcript: '', done: false }];
+    if (kind === 's_q34') {
+      return ((item && item.images) || []).map((img, i) => ({
+        question: 'Describe picture Q' + (i + 3) + ' in as much detail as possible.',
+        seconds: 30,
+        desc_en: img.desc_en || '',
+        transcript: '',
+        done: false,
+      }));
+    }
+    if (kind === 's_q57' || kind === 's_q810') {
+      return ((item && item.questions) || []).map((q, i) => ({
+        question: q,
+        seconds: i === 2 ? 30 : 15,
+        transcript: '',
+        done: false,
+      }));
+    }
+    return [{ question: (item && item.question) || '', seconds: 60, transcript: '', done: false }];
+  }
+
+  function mockCreateActive(mode, preparedSections, opts) {
+    const o = opts || {};
+    const now = Number(o.now) || Date.now();
+    const list = Array.isArray(preparedSections) ? preparedSections : [];
+    if (!list.length) return null;
+    const m = mode === 'speaking' || mode === 'writing' ? mode : 'both';
+    const sections = list.map((s, idx) => {
+      const kind = String(s.kind || '');
+      const isSp = kind.startsWith('s_');
+      const base = {
+        key: String(s.key || ('sec_' + idx)),
+        kind,
+        skill: isSp ? 'speaking' : 'writing',
+        qRange: String(s.qRange || ''),
+        label: String(s.label || kind),
+        rawMax: Number(s.rawMax) || 0,
+        attemptId: String(s.attemptId || ('m' + now.toString(36) + 's' + idx)),
+        item: s.item,
+        done: false,
+      };
+      if (isSp) {
+        base.parts = mockDefaultSpeakingParts(kind, s.item);
+        base.rec = [];
+        base.infoDone = false;
+      } else {
+        base.minutes = Math.max(1, Math.round(Number(s.minutes) || WRITE_DRAFT_MINUTES[kind] || 10));
+        const qLen = (s.item && s.item.questions && s.item.questions.length) || 5;
+        base.answer = kind === 'w_q15' ? Array.from({ length: qLen }, () => '') : '';
+        base.startedAt = 0;
+        base.seconds = 0;
+      }
+      return base;
+    });
+    return {
+      id: String(o.id || ('mock_' + now)),
+      mode: m,
+      startedAt: now,
+      updatedAt: now,
+      sectionIdx: 0,
+      partIdx: 0,
+      sections,
+    };
+  }
+
+  function mockNormalizeActive(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.sections) || !raw.sections.length) return null;
+    const mode = raw.mode === 'speaking' || raw.mode === 'writing' ? raw.mode : 'both';
+    const sections = raw.sections.map((s, idx) => {
+      if (!s || typeof s !== 'object' || !s.kind || !s.item) return null;
+      const kind = String(s.kind);
+      const isSp = kind.startsWith('s_');
+      const sec = {
+        key: String(s.key || ('sec_' + idx)),
+        kind,
+        skill: isSp ? 'speaking' : 'writing',
+        qRange: String(s.qRange || ''),
+        label: String(s.label || kind),
+        rawMax: Number(s.rawMax) || 0,
+        attemptId: String(s.attemptId || ('m0s' + idx)),
+        item: s.item,
+        done: !!s.done,
+      };
+      if (isSp) {
+        const defParts = mockDefaultSpeakingParts(kind, s.item);
+        const rawParts = Array.isArray(s.parts) && s.parts.length ? s.parts : defParts;
+        sec.parts = rawParts.map((p, pi) => ({
+          question: String((p && p.question) || (defParts[pi] && defParts[pi].question) || ''),
+          seconds: Number((p && p.seconds) || (defParts[pi] && defParts[pi].seconds) || 30),
+          desc_en: (p && p.desc_en) || (defParts[pi] && defParts[pi].desc_en) || '',
+          transcript: String((p && p.transcript) || ''),
+          done: !!(p && p.done),
+        }));
+        sec.rec = Array.isArray(s.rec) ? s.rec.map(Boolean) : [];
+        sec.infoDone = !!s.infoDone;
+        if (sec.parts.length && sec.parts.every(p => p.done)) sec.done = true;
+      } else {
+        sec.minutes = Math.max(1, Math.round(Number(s.minutes) || WRITE_DRAFT_MINUTES[kind] || 10));
+        const qLen = (s.item && s.item.questions && s.item.questions.length) || 5;
+        sec.answer = kind === 'w_q15'
+          ? (Array.isArray(s.answer) ? s.answer.map(x => String(x || '')) : Array.from({ length: qLen }, () => ''))
+          : String(s.answer || '');
+        sec.startedAt = Number(s.startedAt) || 0;
+        sec.seconds = Math.max(0, Number(s.seconds) || 0);
+      }
+      return sec;
+    }).filter(Boolean);
+    if (!sections.length) return null;
+
+    let sectionIdx = sections.findIndex(s => !s.done);
+    if (sectionIdx < 0) sectionIdx = sections.length;
+    let partIdx = 0;
+    if (sectionIdx < sections.length && sections[sectionIdx].skill === 'speaking') {
+      const pIdx = sections[sectionIdx].parts.findIndex(p => !p.done);
+      partIdx = pIdx >= 0 ? pIdx : 0;
+    }
+    return {
+      id: String(raw.id || ('mock_' + (raw.startedAt || 0))),
+      mode,
+      startedAt: Number(raw.startedAt) || 0,
+      updatedAt: Number(raw.updatedAt) || Number(raw.startedAt) || 0,
+      sectionIdx,
+      partIdx,
+      sections,
+    };
+  }
+
+  function mockProgress(active) {
+    const m = mockNormalizeActive(active);
+    if (!m) return null;
+    const totalSections = m.sections.length;
+    const doneSections = m.sections.filter(s => s.done).length;
+    const spSecs = m.sections.filter(s => s.skill === 'speaking');
+    const wrSecs = m.sections.filter(s => s.skill === 'writing');
+    return {
+      sectionIdx: m.sectionIdx,
+      partIdx: m.partIdx,
+      totalSections,
+      doneSections,
+      curSection: m.sectionIdx < totalSections ? m.sections[m.sectionIdx] : null,
+      speakingDone: spSecs.filter(s => s.done).length,
+      speakingTotal: spSecs.length,
+      writingDone: wrSecs.filter(s => s.done).length,
+      writingTotal: wrSecs.length,
+      allDone: doneSections >= totalSections,
+    };
+  }
+
+  function mockCompleteSpeakingPart(active, secIdx, partIdx, transcript, opts) {
+    const o = opts || {};
+    const m = mockNormalizeActive(active);
+    if (!m || !m.sections[secIdx] || m.sections[secIdx].skill !== 'speaking') {
+      return { active: m, finishedSection: false, finishedExam: false };
+    }
+    const sec = m.sections[secIdx];
+    if (!sec.parts[partIdx]) return { active: m, finishedSection: false, finishedExam: false };
+    sec.parts[partIdx].transcript = String(transcript || '').trim();
+    sec.parts[partIdx].done = true;
+    if (o.hasRec) sec.rec[partIdx] = true;
+    if (sec.kind === 's_q810') sec.infoDone = true;
+    const nextP = sec.parts.findIndex(p => !p.done);
+    let finishedSection = false;
+    if (nextP < 0) {
+      sec.done = true;
+      finishedSection = true;
+    }
+    m.updatedAt = Number(o.now) || Date.now();
+    const norm = mockNormalizeActive(m);
+    const finishedExam = norm.sectionIdx >= norm.sections.length;
+    return { active: norm, finishedSection, finishedExam };
+  }
+
+  function mockStartWritingSection(active, secIdx, now) {
+    const m = mockNormalizeActive(active);
+    if (!m || !m.sections[secIdx] || m.sections[secIdx].skill !== 'writing') return m;
+    const tNow = Number(now) || Date.now();
+    if (!m.sections[secIdx].startedAt) m.sections[secIdx].startedAt = tNow;
+    m.updatedAt = tNow;
+    return m;
+  }
+
+  function mockUpdateWritingAnswer(active, secIdx, answer, now) {
+    const m = mockNormalizeActive(active);
+    if (!m || !m.sections[secIdx] || m.sections[secIdx].skill !== 'writing') return m;
+    const sec = m.sections[secIdx];
+    sec.answer = sec.kind === 'w_q15'
+      ? (Array.isArray(answer) ? answer.map(x => String(x || '')) : sec.answer)
+      : String(answer === undefined ? '' : answer);
+    m.updatedAt = Number(now) || Date.now();
+    return m;
+  }
+
+  function mockWritingSectionStatus(sec, now) {
+    const tNow = now === undefined ? Date.now() : Number(now);
+    if (!sec || sec.skill !== 'writing') return { started: false, expired: false, leftMs: 0, elapsedSec: 0, durationMs: 0 };
+    const minutes = Math.max(1, Math.round(Number(sec.minutes) || WRITE_DRAFT_MINUTES[sec.kind] || 10));
+    const durationMs = minutes * 60000;
+    const startedAt = Number(sec.startedAt) || 0;
+    if (!startedAt) return { started: false, expired: false, leftMs: durationMs, elapsedSec: 0, durationMs };
+    const leftMs = Math.max(0, startedAt + durationMs - tNow);
+    const elapsedSec = Math.min(minutes * 60, Math.max(0, Math.round((tNow - startedAt) / 1000)));
+    return { started: true, expired: leftMs <= 0, leftMs, elapsedSec, durationMs };
+  }
+
+  function mockCompleteWritingSection(active, secIdx, now) {
+    const m = mockNormalizeActive(active);
+    if (!m || !m.sections[secIdx] || m.sections[secIdx].skill !== 'writing') {
+      return { active: m, finishedExam: false };
+    }
+    const tNow = Number(now) || Date.now();
+    const sec = m.sections[secIdx];
+    const st = mockWritingSectionStatus(sec, tNow);
+    sec.seconds = Math.max(1, st.elapsedSec || (sec.minutes * 60));
+    sec.done = true;
+    m.updatedAt = tNow;
+    const norm = mockNormalizeActive(m);
+    return { active: norm, finishedExam: norm.sectionIdx >= norm.sections.length };
+  }
+
+  function attemptRawScore(att) {
+    if (!att || !att.result) return null;
+    const r = att.result;
+    const kind = String(att.kind || '');
+    if (kind.startsWith('s_') || kind === 'w_q15') {
+      const parts = Array.isArray(r.parts) ? r.parts : [];
+      if (!parts.length && typeof r.score === 'number') {
+        const defMax = kind === 'w_q15' ? 15 : kind === 's_q11' ? 5 : 3;
+        return { score: Math.round(r.score * 10) / 10, max: Number(r.score_max) || defMax, parts: [] };
+      }
+      const defPartMax = kind === 's_q11' ? 5 : 3;
+      const score = Math.round(parts.reduce((acc, p) => acc + (Number(p && p.score) || 0), 0) * 10) / 10;
+      const max = parts.reduce((acc, p) => acc + (Number(p && p.score_max) || defPartMax), 0);
+      return { score, max, parts: parts.map(p => ({ score: Number(p && p.score) || 0, max: Number(p && p.score_max) || defPartMax })) };
+    }
+    const max = Number(r.score_max) || (kind === 'w_email' ? 4 : 5);
+    return { score: Math.round((Number(r.score) || 0) * 10) / 10, max, parts: [{ score: Number(r.score) || 0, max }] };
+  }
+
+  function summarizeMockResult(mockSections, attemptsById, toeicTarget) {
+    const list = Array.isArray(mockSections) ? mockSections : [];
+    const map = attemptsById instanceof Map ? attemptsById : new Map(Object.entries(attemptsById || {}));
+    const tgt = normalizeToeicTarget(toeicTarget);
+
+    let spRaw = 0, spMax = 0, spCount = 0, spGraded = 0;
+    let wrRaw = 0, wrMax = 0, wrCount = 0, wrGraded = 0;
+    const sections = list.map(s => {
+      const att = map.get(s.attemptId) || null;
+      const sc = attemptRawScore(att);
+      const skill = s.skill || (String(s.kind || '').startsWith('s_') ? 'speaking' : 'writing');
+      if (skill === 'speaking') {
+        spCount++;
+        if (sc) { spRaw += sc.score; spMax += sc.max; spGraded++; }
+      } else {
+        wrCount++;
+        if (sc) { wrRaw += sc.score; wrMax += sc.max; wrGraded++; }
+      }
+      return {
+        key: s.key,
+        kind: s.kind,
+        skill,
+        qRange: s.qRange,
+        label: s.label,
+        attemptId: s.attemptId,
+        graded: !!sc,
+        score: sc ? sc.score : null,
+        max: sc ? sc.max : (Number(s.rawMax) || 0),
+        parts: sc ? sc.parts : [],
+      };
+    });
+
+    const speaking = spCount > 0 ? {
+      raw: Math.round(spRaw * 10) / 10,
+      max: spMax,
+      graded: spGraded,
+      total: spCount,
+      complete: spGraded === spCount,
+      estimated: spGraded === spCount && spMax > 0 ? toeicEstimateScale(spRaw, spMax, 'speaking') : null,
+      gap: spGraded === spCount && spMax > 0 ? toeicTargetGap(toeicEstimateScale(spRaw, spMax, 'speaking'), tgt.speaking) : toeicTargetGap(null, tgt.speaking),
+    } : null;
+
+    const writing = wrCount > 0 ? {
+      raw: Math.round(wrRaw * 10) / 10,
+      max: wrMax,
+      graded: wrGraded,
+      total: wrCount,
+      complete: wrGraded === wrCount,
+      estimated: wrGraded === wrCount && wrMax > 0 ? toeicEstimateScale(wrRaw, wrMax, 'writing') : null,
+      gap: wrGraded === wrCount && wrMax > 0 ? toeicTargetGap(toeicEstimateScale(wrRaw, wrMax, 'writing'), tgt.writing) : toeicTargetGap(null, tgt.writing),
+    } : null;
+
+    return {
+      sections,
+      gradedCount: spGraded + wrGraded,
+      totalCount: list.length,
+      allGraded: list.length > 0 && (spGraded + wrGraded) === list.length,
+      speaking,
+      writing,
+    };
+  }
+
+  function latestMockEstimates(mocks, attempts) {
+    const mockList = Array.isArray(mocks) ? mocks : [];
+    const byId = new Map((Array.isArray(attempts) ? attempts : []).filter(a => a && a.id).map(a => [a.id, a]));
+    let speaking = null;
+    let writing = null;
+    for (let i = mockList.length - 1; i >= 0; i--) {
+      const m = mockList[i];
+      if (!m || !Array.isArray(m.sections)) continue;
+      const sum = summarizeMockResult(m.sections, byId, null);
+      if (speaking === null && sum.speaking && sum.speaking.estimated !== null) {
+        speaking = { score: sum.speaking.estimated, raw: sum.speaking.raw, max: sum.speaking.max, mockId: m.id, t: m.finishedAt || m.t };
+      }
+      if (writing === null && sum.writing && sum.writing.estimated !== null) {
+        writing = { score: sum.writing.estimated, raw: sum.writing.raw, max: sum.writing.max, mockId: m.id, t: m.finishedAt || m.t };
+      }
+      if (speaking !== null && writing !== null) break;
+    }
+    return { speaking, writing };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, CARD_STALE_DAYS, cardStale,
-    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, JOB_ORDER, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, toeicReadiness, extractJson, countWords,
+    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     WRITE_DRAFT_MINUTES, writeDraftCreate, writeDraftUpdate, writeDraftStatus, writeDraftSet, writeDraftClear, writeDraftList,
-    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
+    IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
+    tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
+    DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

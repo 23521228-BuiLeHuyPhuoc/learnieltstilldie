@@ -99,7 +99,7 @@ Requirements for EACH word:
 - "meaning_vi": concise, accurate Vietnamese meaning (max 12 words).
 - "definition_en": one short, clear English definition (max 18 words).
 - "guess_sentence": one natural IELTS/TOEIC context sentence (10-22 words) containing the target word so the learner can guess its meaning from context.
-- "distractors_vi": array of 3 unique, plausible WRONG Vietnamese meanings (same part of speech/register, clearly different from "meaning_vi").
+- "distractors_vi": array of 3 unique, plausible WRONG Vietnamese meanings (same part of speech/register, clearly different from "meaning_vi"). Each distractor must look like "meaning_vi": the same number of comma-separated senses and roughly the same length (within about 30% of its characters), so the correct answer is never the longest or most detailed option.
 - "mnemonic_vi": 1-2 memorable Vietnamese sentences helping remember the word via sound association, vivid imagery, or word roots${hasEty ? ' (incorporate the matching Etymology Notebook root if genuinely applicable)' : ''}.
 - "etymology_vi": short Vietnamese root/prefix/suffix breakdown if genuinely applicable, else "".
 - "word_family": array of 1-4 related word forms [{"pos":"noun|verb|adj|adv","word":string,"meaning_vi":short Vietnamese meaning}].
@@ -406,6 +406,9 @@ const SPEAK_KIND = {
   s_q12: { max: 3, desc: 'Questions 1-2, read a text aloud (45 seconds to prepare, 45 seconds to read). Score scale 0-3. ETS rates pronunciation, and intonation and stress.',
     rate: 'Compare the transcript with the original text word by word. Words that were replaced by a different word or skipped suggest a pronunciation problem or a reading slip. Intonation cannot be heard from a transcript, so give only general advice for this text. Do not penalize punctuation or capitalization differences, and treat numbers written as digits or words as equal.',
     better: 'the original text with " / " marking natural pauses' },
+  s_q34: { max: 3, desc: 'Questions 3-4, describe a picture (2 pictures; for each picture, 45 seconds to prepare and 30 seconds to describe it in as much detail as possible). Score scale 0-3 for each picture.',
+    rate: 'Rate with official ETS criteria: pronunciation, intonation and stress, grammar, vocabulary, cohesion, and whether the learner accurately describes the actual content of each picture based strictly on the provided desc_en (which is the ONLY ground truth of what appears in the picture). Penalize major factual contradictions against desc_en or very sparse responses.',
+    better: 'a natural 30-second model spoken description (about 55-75 words) for this picture, written strictly based on desc_en' },
   s_q57: { max: 3, desc: 'Questions 5-7, respond to questions (15, 15, 30 seconds). Score scale 0-3 for each question.',
     rate: 'Rate relevance and completeness, grammar, vocabulary, cohesion, and whether the amount of speech fits the time.',
     better: 'a natural model answer the learner could say within the time limit' },
@@ -453,7 +456,33 @@ Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the m
 
   grade_writing: {
     tier: 'strong',
-    prompt: ({ kind, task, answer, minutes, recurring }) => {
+    prompt: ({ kind, task, answer, items, minutes, recurring }) => {
+      if (kind === 'w_q15') {
+        const list = Array.isArray(items) ? items : [];
+        return `${HEAD}
+You are an experienced TOEIC Writing rater and a supportive tutor for a Vietnamese learner.
+Task type: Questions 1-5, write a sentence based on a picture (5 pictures, 8 minutes total). ETS score scale 0-3 for EACH sentence (total 0-${list.length * 3}).
+For each picture, the learner must write ONE complete English sentence relevant to the picture using BOTH required words/phrases (they may change word forms and use them in any order).
+You cannot see the images; use each item's "desc_en" as the ONLY ground truth of what appears in the picture.
+${list.map((it, i) => `Question ${i + 1}:
+- Picture description (desc_en): """${it.desc_en || ''}"""
+- Required words/phrases: ${JSON.stringify(it.words || [])}
+- Learner's sentence: """${(it.answer || '').trim() || '(no sentence written)'}"""`).join('\n\n')}
+Time taken: about ${minutes} minutes.
+${recurring && recurring.length ? 'Mistake types this learner made in earlier attempts (check whether they repeat): ' + JSON.stringify(recurring) : ''}
+Rate EACH sentence 0-3 using official ETS criteria:
+- Grammar and sentence structure (must be ONE complete grammatical sentence).
+- Accurate use of BOTH required words/phrases (inflected forms allowed).
+- Relevance to the picture content described in desc_en.
+Return a JSON object:
+{"parts": [{"score": number 0-3, "score_max": 3, "used_both_words": boolean, "matches_picture": boolean, "grammar_ok": boolean, "comment_vi": 1-2 short Vietnamese sentences, "issues": [{"quote": exact wrong text from this sentence, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"spelling"|"style"|"task"}] (max 4, [] if none), "fixed": the learner's sentence with minimal corrections ("" if blank), "sample": one natural high-scoring English sentence based strictly on desc_en using both required words}] (exact length ${list.length}, same order),
+ "score": total sum of part scores,
+ "score_max": ${list.length * 3},
+ "summary_vi": 2-3 Vietnamese sentences summarizing performance across all 5 sentences,
+ "issues": [{"quote": exact wrong text, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"spelling"|"style"|"task"}] (most important mistakes across all 5 sentences, max 10),
+ "tips_vi": [2-3 concrete Vietnamese tips],
+ "recurring": [short English labels of mistake types found, e.g. "articles", "verb tense", "missing required word"]}`;
+      }
       const isEmail = kind === 'w_email';
       return `${HEAD}
 You are an experienced TOEIC Writing rater and a supportive tutor for a Vietnamese learner.
@@ -474,7 +503,36 @@ Return a JSON object:
  "tips_vi": [2-3 concrete Vietnamese tips],
  "recurring": [short English labels of mistake types found, e.g. "articles", "verb tense"]}`;
     },
-    validate: out => { need(out && typeof out.score === 'number' && isStr(out.summary_vi), 'Thiếu điểm hoặc nhận xét'); out.issues = arr(out.issues); out.task_check = arr(out.task_check); out.upgrades = arr(out.upgrades); out.tips_vi = arr(out.tips_vi); out.recurring = arr(out.recurring); return out; },
+    validate: (out, input) => {
+      if (input && input.kind === 'w_q15') {
+        need(out && typeof out === 'object' && isStr(out.summary_vi), 'Thiếu nhận xét chung cho Writing Q1–5');
+        const expected = Array.isArray(input.items) ? input.items.length : 5;
+        const parts = arr(out.parts);
+        need(parts.length === expected && parts.every(p => p && typeof p.score === 'number' && isStr(p.sample)), 'Số câu chấm Q1–5 không khớp hoặc thiếu câu mẫu');
+        out.parts = parts.map(p => ({
+          score: Math.max(0, Math.min(3, Math.round(p.score * 2) / 2)),
+          score_max: 3,
+          used_both_words: typeof p.used_both_words === 'boolean' ? p.used_both_words : true,
+          matches_picture: typeof p.matches_picture === 'boolean' ? p.matches_picture : true,
+          grammar_ok: typeof p.grammar_ok === 'boolean' ? p.grammar_ok : p.score >= 3,
+          comment_vi: isStr(p.comment_vi) ? p.comment_vi.trim() : '',
+          issues: arr(p.issues).filter(x => x && (isStr(x.quote) || isStr(x.why_vi))),
+          fixed: isStr(p.fixed) ? p.fixed.trim() : '',
+          sample: p.sample.trim(),
+        }));
+        out.score = Math.round(out.parts.reduce((a, p) => a + p.score, 0) * 10) / 10;
+        out.score_max = expected * 3;
+        out.summary_vi = out.summary_vi.trim();
+        const topIssues = arr(out.issues);
+        out.issues = topIssues.length ? topIssues.slice(0, 10) : out.parts.reduce((acc, p) => acc.concat(p.issues), []).slice(0, 10);
+        out.task_check = arr(out.task_check);
+        out.upgrades = arr(out.upgrades);
+        out.tips_vi = arr(out.tips_vi);
+        out.recurring = arr(out.recurring);
+        return out;
+      }
+      need(out && typeof out.score === 'number' && isStr(out.summary_vi), 'Thiếu điểm hoặc nhận xét'); out.issues = arr(out.issues); out.task_check = arr(out.task_check); out.upgrades = arr(out.upgrades); out.tips_vi = arr(out.tips_vi); out.recurring = arr(out.recurring); return out;
+    },
   },
 
   grade_speaking: {
@@ -488,7 +546,11 @@ Task type: ${k.desc}
 ${kind === 's_q12' && passage ? 'Original text the learner had to read aloud: """' + passage + '"""' : ''}
 ${kind === 's_q810' && info ? 'Information shown to the learner (document "' + info.title + '"):\n"""' + (info.lines || []).join('\n') + '"""' + (info.caller ? '\nThe caller said first: "' + info.caller + '"' : '') : ''}
 ${intro ? 'Intro: """' + intro + '"""' : ''}
-${parts.map((p, i) => `Part ${i + 1}. ${kind === 's_q12' ? 'Task: read the text aloud.' : 'Question: """' + p.question + '"""'} Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`).join('\n')}
+${parts.map((p, i) => {
+  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`;
+  if (kind === 's_q34') return `Part ${i + 1} (Question ${i + 3}). Task: describe the picture in detail. Picture description (desc_en — the ONLY reference truth of what is in the picture): """${p.desc_en || ''}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`;
+  return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`;
+}).join('\n')}
 ${recurring && recurring.length ? 'Mistake types from earlier attempts: ' + JSON.stringify(recurring) : ''}
 ${k.rate}
 Return a JSON object:

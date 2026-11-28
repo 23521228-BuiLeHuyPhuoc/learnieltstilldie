@@ -3004,10 +3004,6 @@ textarea.dsa-editor:focus {
   color: var(--fg);
   font-size: .9rem;
 }
-.rm-jdk-card summary {
-  color: var(--fg);
-  font-size: .9rem;
-}
 
 .rm-modal-backdrop {
   position: fixed;
@@ -3455,5 +3451,237 @@ textarea.dsa-editor:focus {
   }
   .today-here-acts {
     width: 100%;
+  }
+}
+
+/* ---------- Đợt I: Ảnh TOEIC, Speaking Q3–4, Writing Q1–5 & Thi thử ---------- */
+.toeic-fig {
+  margin: 10px 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.toeic-fig img {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.toeic-fig.compact {
+  margin: 6px 0;
+  align-items: flex-start;
+}
+.toeic-fig.compact img {
+  max-width: 320px;
+  max-height: 210px;
+}
+.img-credit {
+  font-size: .74rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.img-credit a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.img-credit a:hover {
+  color: var(--fg);
+}
+
+.toeic-img-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.toeic-img-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.toeic-target-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-2);
+  line-height: 1.45;
+}
+
+.wq15-toolbar {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.wq15-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wq15-list > .card + .card {
+  margin-top: 0;
+}
+.wq15-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.wq15-img .toeic-fig.compact img {
+  max-width: 100%;
+  max-height: 200px;
+}
+.wq15-right {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.wq15-words {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wq15-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: .86rem;
+  font-weight: 600;
+}
+.wq15-word .i {
+  width: 13px;
+  height: 13px;
+}
+.wq15-word.hit {
+  border-color: var(--ok-border);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.wq15-input {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  font-size: .98rem;
+  line-height: 1.5;
+}
+.wq15-warn {
+  margin-bottom: 12px;
+  border-color: var(--warn-border);
+  background: color-mix(in srgb, var(--warn-soft) 55%, var(--surface));
+}
+.wq15-warn > .row > .i {
+  color: var(--warn);
+}
+.wq15-res-body {
+  display: grid;
+  grid-template-columns: minmax(170px, 240px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.wq15-res-main {
+  min-width: 0;
+}
+.wq15-line {
+  font-size: .9rem;
+  line-height: 1.5;
+  margin-top: 6px;
+  color: var(--fg);
+}
+
+.mock-mode-grid {
+  align-items: stretch;
+}
+.mock-mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mock-mode-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.mock-mode-card p {
+  margin: 0 0 12px;
+  flex: 1;
+}
+.mock-prep-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mock-prep-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: .88rem;
+}
+.mock-bar {
+  margin-bottom: 14px;
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.mock-score-grid {
+  gap: 12px;
+}
+.mock-score-card {
+  display: flex;
+  flex-direction: column;
+}
+.mock-score-num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+.mock-score-num b {
+  font-size: 2.2rem;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+.mock-score-num small {
+  font-size: .95rem;
+  color: var(--muted);
+  font-weight: 550;
+}
+.mock-target-gap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .wq15-body,
+  .wq15-res-body {
+    grid-template-columns: 1fr;
+  }
+  .wq15-toolbar {
+    top: 56px;
+  }
+  .toeic-fig img {
+    max-height: 260px;
   }
 }

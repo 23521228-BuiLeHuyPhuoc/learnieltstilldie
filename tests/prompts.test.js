@@ -408,4 +408,77 @@ t('mục 7: kotlin_lesson, kotlin_quiz (buffer + task), kotlin_review (strong) v
   assert.throws(() => TASKS.project_mentor.validate({ summary_vi: 'Thiếu next_steps', next_steps_vi: [] }, mInput));
 });
 
+t('Đợt I: grade_speaking (s_q34) và grade_writing (w_q15) dùng desc_en và validate đúng', () => {
+  // 1. Speaking Q3–4 (s_q34)
+  assert.strictEqual(TASKS.grade_speaking.tier, 'strong');
+  const spInput = {
+    kind: 's_q34',
+    parts: [
+      { question: 'Describe picture Q3', seconds: 30, desc_en: 'A woman typing on a laptop in a bright cafe.', transcript: 'In this picture, a woman is using her laptop in a cafe.' },
+      { question: 'Describe picture Q4', seconds: 30, desc_en: 'Two men shaking hands in front of an office building.', transcript: 'Two men are shaking hands outside a building.' },
+    ],
+    recurring: ['articles'],
+  };
+  const spPrompt = TASKS.grade_speaking.prompt(spInput);
+  assert.ok(spPrompt.includes('A woman typing on a laptop in a bright cafe.'));
+  assert.ok(spPrompt.includes('Two men shaking hands in front of an office building.'));
+  assert.ok(spPrompt.includes('0-3'));
+
+  const spOut = TASKS.grade_speaking.validate({
+    parts: [
+      { score: 2.5, score_max: 3, comment_vi: 'Mô tả đúng ý chính.', better_answer: 'This photo shows a woman working on a laptop in a bright cafe.' },
+      { score: 5, score_max: 3, comment_vi: 'Tốt.', better_answer: 'In the foreground, two men are shaking hands outside an office building.' },
+    ],
+    summary_vi: 'Bạn mô tả sát ảnh và rõ ý.',
+    issues: [],
+    pronunciation_hints_vi: [],
+    tips_vi: ['Thêm chi tiết nền phía sau.'],
+    recurring: [],
+  }, spInput);
+  assert.strictEqual(spOut.parts.length, 2);
+  assert.strictEqual(spOut.parts[0].score, 2.5);
+  assert.strictEqual(spOut.parts[1].score, 3); // kẹp tối đa 3
+  assert.throws(() => TASKS.grade_speaking.validate({ parts: [{ score: 2 }], summary_vi: 'Thiếu 1 phần' }, spInput));
+
+  // 2. Writing Q1–5 (w_q15)
+  assert.strictEqual(TASKS.grade_writing.tier, 'strong');
+  const wrInput = {
+    kind: 'w_q15',
+    minutes: 8,
+    items: [
+      { desc_en: 'A man writing in a notebook at a desk.', words: ['write', 'desk'], answer: 'The man is writing at his desk.' },
+      { desc_en: 'Two women walking past a shop.', words: ['walk past', 'shop'], answer: 'Two women are walking past a shop.' },
+      { desc_en: 'A coffee cup next to a laptop.', words: ['cup', 'next to'], answer: 'There is a cup next to the laptop.' },
+      { desc_en: 'A cyclist riding along a tree-lined street.', words: ['ride', 'street'], answer: 'He ride bike on street.' },
+      { desc_en: 'People waiting at a bus stop.', words: ['wait', 'bus'], answer: '' },
+    ],
+    recurring: ['articles'],
+  };
+  const wrPrompt = TASKS.grade_writing.prompt(wrInput);
+  assert.ok(wrPrompt.includes('A man writing in a notebook at a desk.'));
+  assert.ok(wrPrompt.includes('walk past'));
+  assert.ok(wrPrompt.includes('Question 5:'));
+
+  const wrOut = TASKS.grade_writing.validate({
+    score: 99, // sẽ được tính lại bằng tổng parts
+    score_max: 15,
+    summary_vi: 'Làm tốt 3 câu đầu, cần chú ý chia động từ ở câu 4 và không bỏ trống câu 5.',
+    parts: [
+      { score: 3, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: true, comment_vi: 'Chuẩn.', issues: [], fixed: 'The man is writing at his desk.', sample: 'A man is writing in a notebook at his desk.' },
+      { score: 3, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: true, comment_vi: 'Đúng cụm từ.', issues: [], fixed: 'Two women are walking past a shop.', sample: 'Two women are walking past a clothing shop.' },
+      { score: 3, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: true, comment_vi: 'Tốt.', issues: [], fixed: 'There is a cup next to the laptop.', sample: 'A coffee cup sits next to a laptop.' },
+      { score: 1.5, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: false, comment_vi: 'Sai chia động từ và thiếu mạo từ.', issues: [{ quote: 'He ride bike on street.', fix: 'He is riding a bike on the street.', why_vi: 'Thiếu thì hiện tại tiếp diễn và mạo từ.', type: 'grammar' }], fixed: 'He is riding a bike on the street.', sample: 'A cyclist is riding down the street.' },
+      { score: 0, score_max: 3, used_both_words: false, matches_picture: false, grammar_ok: false, comment_vi: 'Chưa viết câu.', issues: [], fixed: '', sample: 'Several people are waiting at the bus stop.' },
+    ],
+    tips_vi: ['Phân bổ khoảng 90 giây mỗi ảnh để không bỏ trống câu cuối.'],
+    recurring: ['articles'],
+  }, wrInput);
+  assert.strictEqual(wrOut.parts.length, 5);
+  assert.strictEqual(wrOut.score, 10.5);
+  assert.strictEqual(wrOut.score_max, 15);
+  assert.strictEqual(wrOut.issues.length, 1); // tự gộp issues từ parts
+  assert.throws(() => TASKS.grade_writing.validate({ summary_vi: 'Thiếu câu', parts: [{ score: 3, sample: 'a' }] }, wrInput));
+  assert.throws(() => TASKS.grade_writing.validate({ summary_vi: 'Thiếu sample', parts: wrInput.items.map(() => ({ score: 2, sample: '' })) }, wrInput));
+});
+
 console.log(pass + ' test prompt đạt');
