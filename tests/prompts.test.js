@@ -750,6 +750,34 @@ t('Đợt L: grammar_discuss (tier fast, hỗ trợ ngữ pháp + đặt câu t�
   assert.throws(() => spec.validate(null));
 });
 
+t('chấm theo mức hiểu: phỏng vấn chỉ chấm điều đã hỏi, có thang điểm; TOEIC có mô tả mức điểm ETS; đặt câu chấm theo nghĩa', () => {
+  const card = { id: 'oop-solid', track: 'oop', concept: 'SOLID', summary: 's', key_points: ['a', 'b', 'c'], pitfalls: [], sources: [] };
+  const turns = [{ role: 'interviewer', text: 'SRP là gì?' }, { role: 'candidate', text: 'mỗi class lo một việc thôi' }];
+  const rep = TASKS.interview_reply.prompt({ card, lang: 'vi', level: 'easy', step: 1, maxStep: 3, turns, followupsLeft: 1 });
+  assert.ok(rep.includes('Grade ONLY what was actually asked') && rep.includes('not a checklist'));
+  assert.ok(rep.includes('5 = correct core idea') && rep.includes('speech-to-text'));
+  assert.ok(!rep.includes('(the reference truth)'));
+  const proj = TASKS.interview_reply_project.prompt({ project: { name: 'x', readme: '' }, excerpt: { file: 'a.ts', start: 1, end: 2, totalLines: 2, total: 1, index: 0, text: 'const a = 1' }, lang: 'vi', level: 'easy', step: 1, maxStep: 3, turns, followupsLeft: 0 });
+  assert.ok(proj.includes('Grade ONLY what was actually asked') && proj.includes('code excerpt'));
+  const sum = TASKS.interview_summary.prompt({ lang: 'vi', items: [{ card, turns }] });
+  assert.ok(sum.includes('Grade ONLY what was actually asked') && sum.includes('EACH question separately'));
+  // Nhận xét nói "không có thiếu sót lớn" mà chấm 3 → nâng lên 4
+  const v = TASKS.interview_reply.validate({ feedback: 'Ổn', action: 'done', followup: '', review: { score: 3, good: 'Đúng ý', missing: 'Không có thiếu sót lớn.', model_answer: 'x' } }, { level: 'easy', step: 1, maxStep: 3, followupsLeft: 0 });
+  assert.strictEqual(v.review.score, 4);
+  const v2 = TASKS.interview_reply.validate({ feedback: 'Ổn', action: 'done', followup: '', review: { score: 2, good: 'Chưa có ý đúng.', missing: 'Bạn nhầm X với Y.', model_answer: 'x' } }, { level: 'easy', step: 1, maxStep: 3, followupsLeft: 0 });
+  assert.strictEqual(v2.review.score, 2);
+  // TOEIC
+  const wr = TASKS.grade_writing.prompt({ kind: 'w_q15', items: [{ desc_en: 'A man at a desk.', words: ['write', 'desk'], answer: 'He write at desk.' }], minutes: 8 });
+  assert.ok(wr.includes('3 = one sentence, no grammatical errors') && wr.includes('Do not deduct twice'));
+  const es = TASKS.grade_writing.prompt({ kind: 'w_essay', task: 'Do you agree?', answer: 'I agree because...', minutes: 30 });
+  assert.ok(es.includes('5 = well developed opinion'));
+  const sp11 = TASKS.grade_speaking.prompt({ kind: 's_q11', parts: [{ question: 'Q?', seconds: 60, transcript: 'I think...' }] });
+  assert.ok(sp11.includes('5 = clear opinion') && sp11.includes('accurate, fair rater'));
+  const sp57 = TASKS.grade_speaking.prompt({ kind: 's_q57', parts: [{ question: 'Q?', seconds: 15, transcript: 'Yes' }] });
+  assert.ok(sp57.includes('3 = fully addresses the task'));
+  assert.ok(TASKS.grade_sentence.prompt({ word: 'reimburse', sentence: 'The company will reimburse you.' }).includes('Judge meaning generously'));
+});
+
 t('phục dựng lượt chatbot: giải thích từ vựng kèm phiên âm Latin, chấm ngữ pháp có nửa điểm', () => {
   // word_explain: bắt buộc giải thích, phiên âm Latin và mẹo nhớ; giữ id từ
   const we = TASKS.word_explain;

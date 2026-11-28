@@ -100,6 +100,29 @@ function oopCppRule(card) {
     ? '\nSTRICT SCOPE (OOP in C++ ONLY): Discuss, question, and grade OOP strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in Kotlin, Java, TypeScript, JavaScript, C#, Python, or React.'
     : '';
 }
+// Chấm phỏng vấn theo mức hiểu. Người dùng báo: "chấm gò bó quá, không chấm theo ý hiểu của tui".
+// Lý do cũ: không có thang điểm, thẻ được gọi là "reference truth" nên AI trừ điểm vì thiếu ý mà câu hỏi không hỏi.
+function interviewGrading(ref) {
+  return `GRADING RULES (grade understanding, not wording; the learner told us grading felt rigid):
+- Grade ONLY what was actually asked in this exchange (this question and its follow-ups), not everything in the ${ref}. Points the questions did not ask about are never deductions; mentioning them is a bonus.
+- Judge the idea, not the words: accept the learner's own words, Vietnamese/English mixing, everyday analogies, informal or imprecise terms, typos and speech-to-text errors. Never require a textbook definition or exact terminology. If the substance is right, it is right.
+- Read charitably: if an answer can reasonably be understood as correct, treat it as correct. If it is ambiguous and follow-ups are left, ask ONE clarifying follow-up instead of marking it wrong.
+- Use the whole exchange: if the learner corrected or completed their idea later, grade their best final understanding, not the first attempt.
+- A short answer that is correct for what was asked deserves 5, especially at EASY level.
+- Score scale: 5 = correct core idea for what was asked (informal wording is fine); 4 = correct with one small gap or imprecision; 3 = right direction but an important part of what was asked is missing or vague; 2 = mostly wrong or very vague, with only a small correct piece; 1 = wrong, off-topic, or "I don't know".
+- "missing" lists only real misunderstandings or gaps in what was asked; never list extra or advanced points as missing.
+- The ${ref} is a reference for checking facts, not a checklist the answer must cover.`;
+}
+// Mô tả mức điểm theo hướng dẫn chấm ETS (diễn giải ngắn) để AI chấm sát chuẩn: không gắt quá, không dễ quá
+const FAIR_RATING = 'Be an accurate, fair rater: grade what the learner communicates, not native-like perfection. Do not deduct twice for the same mistake. Accept natural paraphrases and synonyms. When torn between two adjacent levels and the meaning is clear, choose the higher one; when meaning is unclear, choose the lower one.';
+const ETS_LEVELS = {
+  w_q15: 'Score levels for each sentence: 3 = one sentence, no grammatical errors, both key words used appropriately (forms may change), consistent with the picture; 2 = grammatical errors that do NOT obscure meaning, or a key word in the wrong form, still uses both words and is consistent with the picture; 1 = errors that interfere with meaning, OR one or both key words missing, OR not consistent with the picture; 0 = blank, not English, or unrelated.',
+  w_email: 'Score levels: 4 = every required task done effectively, clear organization, appropriate tone and register, only minor errors; 3 = tasks addressed but one is incomplete or unclear, or noticeable errors that rarely obscure meaning; 2 = only one task addressed well or several incomplete, weak connections, errors that sometimes obscure meaning; 1 = little relevant content, hard to understand; 0 = blank or unrelated.',
+  w_essay: 'Score levels: 5 = well developed opinion with clear reasons and specific examples, well organized, varied sentences and vocabulary, only minor errors; 4 = generally well developed but some points less supported or explained, occasional errors that do not obscure meaning; 3 = somewhat developed, connections sometimes unclear, limited range, errors that occasionally obscure meaning; 2 = limited development, few or unsuitable examples, frequent errors; 1 = seriously underdeveloped or largely off-topic; 0 = blank or unrelated.',
+  s3: 'Score levels for each part: 3 = fully addresses the task, highly intelligible, appropriate vocabulary and grammar, only minor lapses; 2 = addresses the task but with limits (some unclear parts, limited vocabulary or grammar, or partly incomplete/inaccurate), meaning mostly understandable; 1 = very limited, mostly unclear, or largely off-task/inaccurate; 0 = no response or unrelated.',
+  s_q12: 'Score levels: 3 = highly intelligible, only minor lapses in pronunciation, stress or pacing; 2 = generally intelligible with some lapses; 1 = often hard to understand; 0 = no response.',
+  s_q11: 'Score levels: 5 = clear opinion with well-supported reasons and examples, highly intelligible, sustained, only minor errors; 4 = clear opinion, generally well supported, some lapses that do not obscure meaning; 3 = opinion with limited support, intelligible but with noticeable problems; 2 = limited support, intelligibility problems; 1 = very limited or barely relevant; 0 = no response.',
+};
 function cardRefObj(card, includeSummary) {
   const o = { concept: card.concept };
   if (includeSummary) o.summary = card.summary;
@@ -125,7 +148,9 @@ function validateInterviewReply(out, input) {
   const rv = out.review;
   need(rv && typeof rv === 'object', 'Thiếu thẻ nhận xét review khi kết thúc câu');
   need(isStr(rv.good) && isStr(rv.missing) && isStr(rv.model_answer), 'Thẻ nhận xét phải đủ good, missing và model_answer');
-  const sc = Math.round(Number(rv.score));
+  let sc = Math.round(Number(rv.score));
+  // Tự mâu thuẫn: nói không có thiếu sót lớn mà chấm dưới 4 → tin phần nhận xét, nâng lên 4
+  if (isInt(sc, 1, 3) && /không có thiếu sót lớn|no major gaps/i.test(rv.missing)) sc = 4;
   return {
     feedback: out.feedback.trim(),
     action: 'done',
@@ -678,7 +703,7 @@ You are a supportive English tutor for a Vietnamese learner preparing for TOEIC 
 Target word: "${word}"${pos ? ' (' + pos + ')' : ''}${meaning ? ', Vietnamese meaning: ' + meaning : ''}.
 The learner wrote ONE English sentence that must use the target word (any correct inflected form is fine):
 """${sentence}"""
-Judge it: "ok" is true only if the sentence is grammatical, uses the target word (or its correct form) with the right meaning and part of speech, and makes sense. Small punctuation or capitalization slips alone do not make it false.
+Judge it: "ok" is true only if the sentence is grammatical, uses the target word (or its correct form) with the right meaning and part of speech, and makes sense. Small punctuation or capitalization slips alone do not make it false. Judge meaning generously: if the sentence is understandable, grammatical enough that the meaning is clear, and uses the target word with the right meaning, set "ok" true even if a native speaker would phrase it differently (put the nicer version in "better"). A typo in a word other than the target word alone does not make it false.
 Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, "better": one natural example sentence using the target word in a business or office context}`,
     validate: (out, input) => {
       need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu');
@@ -704,7 +729,7 @@ ${list.map((it, i) => `Question ${i + 1}:
 - Learner's sentence: """${(it.answer || '').trim() || '(no sentence written)'}"""`).join('\n\n')}
 Time taken: about ${minutes} minutes.
 ${recurring && recurring.length ? 'Mistake types this learner made in earlier attempts (check whether they repeat): ' + JSON.stringify(recurring) : ''}
-Rate EACH sentence 0-3 using official ETS criteria:
+Rate EACH sentence 0-3 using official ETS criteria. ${ETS_LEVELS.w_q15} ${FAIR_RATING}
 - Grammar and sentence structure (must be ONE complete grammatical sentence).
 - Accurate use of BOTH required words/phrases (inflected forms allowed).
 - Relevance to the picture content described in desc_en.
@@ -726,7 +751,7 @@ Task:
 Learner's answer (written in about ${minutes} minutes):
 """${answer}"""
 ${recurring && recurring.length ? 'Mistake types this learner made in earlier attempts (check whether they repeat): ' + JSON.stringify(recurring) : ''}
-Rate with the official TOEIC Writing criteria (${isEmail ? 'completes every required element, quality and variety of sentences, vocabulary, organization, appropriate tone' : 'opinion supported by reasons and examples, organization, grammar, vocabulary, length'}).
+Rate with the official TOEIC Writing criteria (${isEmail ? 'completes every required element, quality and variety of sentences, vocabulary, organization, appropriate tone' : 'opinion supported by reasons and examples, organization, grammar, vocabulary, length'}). ${isEmail ? ETS_LEVELS.w_email : ETS_LEVELS.w_essay} ${FAIR_RATING}
 Return a JSON object:
 {"score": number, "score_max": ${isEmail ? 4 : 5},
  "summary_vi": 2-3 Vietnamese sentences,
@@ -797,7 +822,7 @@ ${parts.map((p, i) => {
   return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
 }).join('\n')}
 ${recurring && recurring.length ? 'Mistake types from earlier attempts: ' + JSON.stringify(recurring) : ''}
-${k.rate}
+${k.rate} ${kind === 's_q12' ? ETS_LEVELS.s_q12 : kind === 's_q11' ? ETS_LEVELS.s_q11 : ETS_LEVELS.s3} ${FAIR_RATING}
 Return a JSON object:
 {"parts": [{"score": number, "score_max": ${k.max}, "comment_vi": string, "better_answer": ${k.better}}] (one per part, same order),
  "summary_vi": 2-3 Vietnamese sentences,
@@ -857,7 +882,8 @@ Return a JSON object: {"question": string}`;
 You are a friendly, supportive technical interviewer ${roleDesc} Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
 ${INTERVIEW_LEVEL_GUIDE[lvl]}
 Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}${oopCppRule(card)}
-Knowledge card for this question (the reference truth): ${JSON.stringify(cardRefObj(card, true))}${historyForReply(history, lang)}
+Knowledge card for this question (reference for checking facts, NOT a checklist the answer must cover): ${JSON.stringify(cardRefObj(card, true))}${historyForReply(history, lang)}
+${interviewGrading('knowledge card')}
 Conversation for this question so far:
 ${turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
 Follow-ups left: ${left}. Maximum step allowed for this difficulty: ${cap}/4.
@@ -912,6 +938,7 @@ ${INTERVIEW_LEVEL_GUIDE[lvl]}
 Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}
 ${codeBlock(excerpt)}
 The code above is the reference truth. If the candidate describes behaviour that contradicts the excerpt, point it out gently. If they talk about code outside the excerpt, accept plausible explanations but do not invent details about it.${historyForReply(history, lang)}
+${interviewGrading('code excerpt')}
 Conversation for this question so far:
 ${turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
 Follow-ups left: ${left}. Maximum step allowed for this difficulty: ${cap}/4.
@@ -1327,6 +1354,8 @@ ${it.card.track === 'project'
     : 'Card: ' + JSON.stringify(cardRefObj(it.card, false))}
 Exchange:
 ${it.turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}`).join('\n\n')}
+${interviewGrading('reference (knowledge card or code excerpt)')}
+Apply these rules to EACH question separately, judging only what was asked in that question's exchange.
 Return a JSON object:
 {"items": [{"cardId": string, "score": integer 1-5, "good": what the candidate did well, "missing": what was missing or wrong, "model_answer": a concise strong answer (3-6 sentences)}] (same order),
  "overall": 2-3 encouraging sentences with what to study next}`;

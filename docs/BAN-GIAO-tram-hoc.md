@@ -870,3 +870,25 @@ Trước đây `p01`, `p02` trong `outline.js` có `lessons: []` nên Phần 3 c
   - "Mới" không xóa lịch sử nữa: các lượt cũ gập trong mục "lượt của cuộc trò chuyện trước".
   - Giới hạn một lượt nâng từ 40 lên 90 phút.
   - Thêm test xung đột thật trong `tests/fixbot.test.js`.
+
+## Claude: AI chấm theo mức hiểu, sát thang ETS (2026-11-29)
+Người dùng báo AI chấm phỏng vấn "gò bó, không chấm theo ý hiểu của tui", và nhờ xem lại cách chấm ở mọi trang.
+- **Nguyên nhân:** prompt phỏng vấn chỉ ghi `"score": integer 1-5`, không có thang điểm. Thẻ kiến thức lại được gọi là "reference truth" kèm mọi ý chính, nên AI trừ điểm vì thiếu những ý mà câu hỏi không hỏi và đòi đúng thuật ngữ.
+- **Phỏng vấn:** thêm `interviewGrading(ref)` vào `interview_reply`, `interview_reply_project` và `interview_summary`.
+  - Chỉ chấm điều đã hỏi trong đoạn trao đổi; ý ngoài câu hỏi không bao giờ bị trừ.
+  - Chấm ý, không chấm chữ: chấp nhận lời tự nói, trộn Việt–Anh, ví dụ đời thường, lỗi gõ và lỗi nhận giọng nói. Đọc theo hướng có lợi; mơ hồ thì hỏi lại.
+  - Lấy hiểu biết tốt nhất của cả đoạn trao đổi, không lấy lần trả lời đầu.
+  - Thang 5/4/3/2/1 có mô tả rõ. "missing" chỉ ghi chỗ hiểu sai thật.
+  - Thẻ là "nguồn để kiểm sự thật, không phải danh sách phải nói đủ".
+  - `validateInterviewReply` nâng điểm 1–3 lên 4 khi chính nhận xét ghi "Không có thiếu sót lớn".
+  - **Đã thử với AI thật:**
+
+    | Câu trả lời | Điểm |
+    |---|---|
+    | Đúng ý, nói kiểu đời thường | 5 |
+    | Sai rồi tự sửa đúng ở câu sau | 5 |
+    | Sai hẳn | 1, kèm giải thích đúng chỗ nhầm |
+- **TOEIC Writing và Speaking:** thêm `ETS_LEVELS` mô tả từng mức điểm (diễn giải ngắn từ hướng dẫn chấm của ETS) cho Q1–5, email, bài luận, đọc to, Q3–10 và Q11. Thêm `FAIR_RATING`: không trừ hai lần cho cùng một lỗi; chấp nhận cách diễn đạt khác; phân vân giữa hai mức mà nghĩa rõ thì chọn mức cao, nghĩa không rõ thì chọn mức thấp.
+- **Đặt câu từ vựng** (`grade_sentence`): chấm theo nghĩa; câu hiểu được, dùng đúng nghĩa của từ thì đạt dù người bản xứ có thể viết khác.
+- **Ngữ pháp:** đã được chatbot sửa ở lượt phục dựng (có nửa điểm, giữ hộp).
+- **Test:** thêm một test vào `tests/prompts.test.js`, tổng 17 test đạt.
