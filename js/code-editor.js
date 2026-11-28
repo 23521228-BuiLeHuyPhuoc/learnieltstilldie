@@ -271,9 +271,26 @@
       syncScroll();
     }
     function schedule() { if (!raf) raf = requestAnimationFrame(render); }
+    // Cột số dòng phải cao đúng bằng ô gõ: nếu để nó cao theo số dòng thì cả khung bị kéo dài, phần code dưới
+    // không bấm được và khi cuộn chữ trượt đi còn số dòng đứng yên (code bị khuất, lệch dòng).
+    // Thanh cuộn ngang của ô gõ chiếm chỗ ở đáy, nên thêm đệm đáy bằng đúng chiều cao đó để cuộn tới cuối vẫn khớp.
+    function fitGutter() {
+      const h = textarea.offsetHeight;
+      if (!h) { gutter.style.height = ''; return; }
+      const thanhNgang = Math.max(0, h - textarea.clientHeight);
+      gutter.style.height = h + 'px';
+      gutter.style.paddingBottom = (10 + thanhNgang) + 'px';
+    }
     function syncScroll() {
+      fitGutter();
       codeEl.style.transform = 'translate(' + (-textarea.scrollLeft) + 'px,' + (-textarea.scrollTop) + 'px)';
       gutter.scrollTop = textarea.scrollTop;
+    }
+    // Lăn chuột trên cột số dòng cũng cuộn code (thay vì cuộn cả trang)
+    function onGutterWheel(e) {
+      const truoc = textarea.scrollTop;
+      textarea.scrollTop += e.deltaY;
+      if (textarea.scrollTop !== truoc) e.preventDefault();
     }
     function setStatus(kind, msg) {
       status.className = 'ce-status' + (kind ? ' ' + kind : '');
@@ -367,6 +384,7 @@
     textarea.addEventListener('input', onInput);
     textarea.addEventListener('scroll', syncScroll);
     textarea.addEventListener('keydown', onKeyDown);
+    gutter.addEventListener('wheel', onGutterWheel, { passive: false });
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(syncScroll) : null;
     if (ro) ro.observe(textarea);
 
@@ -383,6 +401,7 @@
         textarea.removeEventListener('input', onInput);
         textarea.removeEventListener('scroll', syncScroll);
         textarea.removeEventListener('keydown', onKeyDown);
+        gutter.removeEventListener('wheel', onGutterWheel);
         if (ro) ro.disconnect();
         textarea.classList.remove('ce-ta');
         wrap.parentNode.insertBefore(textarea, wrap);

@@ -7949,6 +7949,31 @@
   function pickCards(track, n) {
     return C.pickInterviewCards(CARDS.cards, S.concepts, S.studyPlan, track, n, today());
   }
+  // Lịch sử một thẻ gửi kèm cho AI: điểm lần trước, chỗ còn thiếu, câu từng hỏi lại khi chưa hiểu
+  function ivHistoryFor(cardId) {
+    const st = C.ivCardState(S.concepts[cardId], today());
+    if (!st || (!st.n && !st.misses.length && !st.hoiLai.length)) return null;
+    return { n: st.n, last: st.last, misses: st.misses, hoiLai: st.hoiLai };
+  }
+  // Ghi điểm một câu vào lịch ôn (ngay khi AI nhận xét xong câu đó). Trả lời tốt thì gỡ khỏi danh sách ưu tiên ôn.
+  function ivRecordItem(it, override) {
+    if (!it || !it.cardId) return;
+    const rv = it.review || {};
+    const o = override || {};
+    const sc = o.score !== undefined ? o.score : rv.score;
+    S.concepts[it.cardId] = C.ivRecordAnswer(S.concepts[it.cardId], { score: sc, step: it.step, missing: o.missing !== undefined ? o.missing : rv.missing }, today());
+    if (Number(sc) >= 4 && S.studyPlan && Array.isArray(S.studyPlan.conceptBoost)) {
+      S.studyPlan.conceptBoost = S.studyPlan.conceptBoost.filter(b => b.cardId !== it.cardId);
+    }
+  }
+  const boMdNgan = (t, n) => { const x = String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/[`*_#>]/g, '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n - 1) + '…' : x; };
+  // Dòng mô tả lịch ôn của một thẻ trong danh sách
+  function ivScheduleText(st, k) {
+    if (!st || !st.n) return st && st.asked === k ? 'Chưa học · hôm nay đã hỏi nhưng chưa trả lời xong' : 'Chưa học';
+    const con = C.diffDays(k, st.due);
+    const khi = con <= 0 ? 'đến hạn ôn' : con === 1 ? 'ôn lại ngày mai' : 'ôn lại sau ' + con + ' ngày';
+    return 'Lần gần nhất ' + st.last + '/5 · đã hỏi ' + st.n + ' lần · ' + (st.asked === k ? 'vừa ôn hôm nay, ' : '') + khi;
+  }
   const flatTurns = it => it.turns.map(t => ({ role: t.role, text: t.role === 'interviewer' ? [t.feedback, t.text].filter(Boolean).join(' ') : t.text }));
   const stars = n => '<span class="stars">' + [1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('') + '</span>';
   // "Dự án của bạn": không dùng thẻ kiến thức mà hỏi về code thật; mỗi "thẻ" là một đoạn của một file (id project:<file>#<đoạn>).
@@ -7967,16 +7992,16 @@
     const k = today();
     const all = [];
     (info.files || []).filter(f => f.ok).forEach(f => f.chunks.forEach((ch, i) => all.push({ id: 'project:' + f.path + '#' + i, track: PROJECT_TRACK, concept: f.path + ' · dòng ' + ch.start + '–' + ch.end, file: f.path, chunk: i, sources: [] })));
-    const boosts = new Map(((S.studyPlan && S.studyPlan.conceptBoost) || []).map(b => [b.cardId, Number(b.boost) || 1]));
-    const ranked = all.map(c => {
-      const m = S.concepts[c.id];
-      const base = m ? m.last * 10 - Math.min(10, C.diffDays(m.day || k, k)) : 0;
-      const b = boosts.get(c.id) || 0;
-      return { c, pri: base - (b > 0 ? 50 + b * 10 : 0) + Math.random() * 4 };
-    }).sort((a, b) => a.pri - b.pri).map(x => x.c);
+    // Cùng lịch ôn như thẻ kiến thức: đến hạn trước, luôn có đoạn mới, đoạn vừa hỏi hôm nay để cuối
+    const first = C.pickInterviewCards(all, S.concepts, S.studyPlan, PROJECT_TRACK, n, k);
+    const order = C.pickInterviewCards(all, S.concepts, S.studyPlan, PROJECT_TRACK, all.length, k);
+    const hoiHomNay = c => { const st = C.ivCardState(S.concepts[c.id], k); return !!(st && st.asked === k); };
     const out = [], usedFiles = new Set();
-    ranked.forEach(c => { if (out.length < n && !usedFiles.has(c.file)) { out.push(c); usedFiles.add(c.file); } });
-    ranked.forEach(c => { if (out.length < n && !out.includes(c)) out.push(c); });
+    first.forEach(c => {
+      if (!usedFiles.has(c.file)) { out.push(c); usedFiles.add(c.file); return; }
+      const alt = order.find(x => !out.includes(x) && !first.includes(x) && !usedFiles.has(x.file) && !hoiHomNay(x));
+      if (alt) { out.push(alt); usedFiles.add(alt.file); } else out.push(c);
+    });
     return out;
   }
   function renderProjectBox() {
@@ -7986,7 +8011,7 @@
       const nm = $('#projName'); if (nm) nm.textContent = info.name || '';
       if (!info.exists) { box.innerHTML = `<div class="empty">Không thấy thư mục <code>${esc(info.dir)}</code>. Sửa trong <a href="#/cai-dat">Cài đặt</a>.</div>`; return; }
       box.innerHTML = info.files.length ? info.files.map(f => {
-        const asked = f.ok ? f.chunks.map((c, i) => S.concepts['project:' + f.path + '#' + i]).filter(Boolean) : [];
+        const asked = f.ok ? f.chunks.map((c, i) => S.concepts['project:' + f.path + '#' + i]).filter(m => m && m.n > 0) : [];
         const last = asked.length ? Math.min(...asked.map(m => m.last)) : null;
         return `<div class="list-row"><div class="title"><b><code>${esc(f.path)}</code></b><span>${f.ok ? f.lines + ' dòng · ' + f.chunks.length + ' đoạn · ' + (asked.length ? 'đã hỏi ' + asked.length + ' đoạn' : 'chưa hỏi') : esc(f.error)}</span></div>${f.ok ? (last !== null ? `<span class="badge ${last >= 4 ? 'ok' : last <= 2 ? 'bad' : ''}">thấp nhất ${last}/5</span>` : '') : '<span class="badge bad">không đọc được</span>'}</div>`;
       }).join('') : '<div class="empty">Chưa chọn file nào. Thêm danh sách file trong <a href="#/cai-dat">Cài đặt</a>.</div>';
@@ -8137,10 +8162,11 @@
     const card = resolveIvCard(it.cardId, it.concept);
     const isProj = S.ivActive.track === PROJECT_TRACK;
     const avoid = S.askedQs[card.id] || [];
+    const history = ivHistoryFor(card.id);
     try {
       const r = isProj
-        ? await runAI('interview_ask_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid })
-        : await runAI('interview_ask', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid });
+        ? await runAI('interview_ask_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid, history })
+        : await runAI('interview_ask', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid, history });
       if (isProj && !ivLive.codeCache.get(card.id)) {
         try {
           const ex = await api('/project/excerpt?file=' + encodeURIComponent(card.file) + '&chunk=' + card.chunk);
@@ -8185,14 +8211,22 @@
     const card = resolveIvCard(it.cardId, it.concept);
     const isProj = S.ivActive.track === PROJECT_TRACK;
     const left = forceDone ? 0 : it.followupsLeft;
+    const history = ivHistoryFor(card.id);
     try {
       const r = isProj
-        ? await runAI('interview_reply_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left })
-        : await runAI('interview_reply', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left });
+        ? await runAI('interview_reply_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history })
+        : await runAI('interview_reply', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history });
       if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
       if (!S.ivActive || S.ivActive.id !== sessionId) return;
       const applied = C.ivApplyReply(S.ivActive, qIndex, r, !!forceDone, Date.now());
       S.ivActive = applied.active;
+      if (applied.finishedQuestion) {
+        const xong = S.ivActive.items[qIndex];
+        if (xong && xong.review && !xong.recorded) {
+          ivRecordItem(xong);
+          S.ivActive = C.ivMarkRecorded(S.ivActive, qIndex, Date.now());
+        }
+      }
       // Tính nhiệm vụ phỏng vấn ngay khi xong câu đầu tiên (tránh mất nếu rời giữa chừng hoặc tổng kết lỗi).
       if (applied.shouldCountQuest) {
         S.ivActive = C.ivMarkQuestCounted(S.ivActive, Date.now());
@@ -8285,16 +8319,11 @@
       if (!S.ivActive || S.ivActive.id !== sessionId) return;
       const snap = S.ivActive;
       const built = C.ivToCompletedRecord(snap, r, Date.now());
-      const k = today();
+      // Điểm từng câu đã ghi vào lịch ôn ngay khi xong câu; ở đây chỉ ghi câu nào chưa ghi.
       built.record.items.forEach((it, idx) => {
-        const id = it.cardId;
-        const sc = built.scores[idx];
-        const m = S.concepts[id] || { n: 0, sum: 0 };
-        S.concepts[id] = { n: m.n + 1, sum: (m.sum || 0) + sc, last: sc, day: k };
-        // Nếu trả lời tốt (>= 4/5) thì gỡ khỏi danh sách ưu tiên ôn lại trước khi AI cập nhật đợt mới.
-        if (sc >= 4 && S.studyPlan && Array.isArray(S.studyPlan.conceptBoost)) {
-          S.studyPlan.conceptBoost = S.studyPlan.conceptBoost.filter(b => b.cardId !== id);
-        }
+        const src = (snap.items || []).find(x => x.cardId === it.cardId);
+        if (src && src.recorded) return;
+        ivRecordItem({ cardId: it.cardId, step: src ? src.step : 1 }, { score: built.scores[idx], missing: (r.items[idx] && r.items[idx].missing) || '' });
       });
       S.interviews.push(built.record);
       S.ivActive = null;
@@ -8342,6 +8371,11 @@
     const act = S.ivActive;
     if (ivLive.mainOp && ivLive.mainOp.sessionId === act.id) ivLive.mainOp = null;
     if (ivLive.discussOp && ivLive.discussOp.sessionId === act.id) ivLive.discussOp = null;
+    const k = today();
+    (act.items || []).forEach(it => {
+      if (it.review && !it.recorded) ivRecordItem(it);
+      else if (!it.review && (it.turns || []).some(t => t.role === 'interviewer' && t.text)) S.concepts[it.cardId] = C.ivNoteAsked(S.concepts[it.cardId], k);
+    });
     const rec = C.ivToAbandonedRecord(act, Date.now());
     S.interviews.push(rec);
     S.ivActive = null;
@@ -8405,12 +8439,14 @@
       const lvlCfg = C.interviewLevelConfig(cfg.level);
       const cardsOf = CARDS.cards.filter(c => c.track === cfg.track);
       const staleN = cardsOf.filter(c => C.cardStale(c, k)).length;
+      const sch = C.ivTrackSchedule(CARDS.cards, S.concepts, cfg.track, k);
       const lower = isProj
         ? `<div class="section-title">${I('code-xml')}Dự án của bạn · <span id="projName"></span><span class="spacer"></span><a class="btn ghost sm" href="#/cai-dat">Đổi trong Cài đặt</a></div>
           <div class="card" id="projBox"><div class="empty">Đang đọc danh sách file…</div></div>
           <p class="small muted">AI hỏi như người phỏng vấn thật về chính code của bạn: vì sao thiết kế vậy, luồng chạy, xử lý lỗi, mở rộng thế nào. Mỗi câu dựa trên một đoạn khoảng 200 dòng. Server chỉ đọc những file trong danh sách này; file .env và file có tên kiểu secret, credential không bao giờ được đọc, và chuỗi trông như khóa bí mật được che trước khi gửi cho AI.</p>`
         : `<div class="section-title">${I('brain')}Thẻ kiến thức · ${esc(trackName(cfg.track))} <span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ${staleN ? ' · ' + staleN + ' thẻ cần kiểm lại' : ''} · AI chỉ hỏi trong phạm vi thẻ</span></div>
-          <div class="card">${cardsOf.map(c => { const m = S.concepts[c.id]; const stale = C.cardStale(c, k); return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${m ? 'Lần gần nhất ' + m.last + '/5 · đã hỏi ' + m.n + ' lần' : 'Chưa hỏi'} · ${esc(c.applies_to || '')}</span></div>${stale ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(c.id)}" title="Báo thẻ lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button></div>`; }).join('')}</div>`;
+          <p class="small muted iv-sched">${I('calendar-days')}<span>Lịch ôn: <b>${sch.denHan}</b> thẻ đến hạn · <b>${sch.moi}</b> thẻ chưa học · ${sch.homNay} thẻ đã ôn hôm nay · ${sch.dangCho} thẻ chờ tới lượt. Buổi tới hỏi thẻ đến hạn trước và luôn có thẻ mới; thẻ vừa hỏi hôm nay chỉ quay lại khi hết thẻ khác. Trả lời tốt thì thẻ giãn ra 1 → 3 → 7 → 14 → 30 ngày; trả lời chưa tốt thì ôn lại ngày mai, AI hỏi đúng chỗ bạn còn thiếu.</span></p>
+          <div class="card">${cardsOf.map(c => { const st = C.ivCardState(S.concepts[c.id], k); const m = st && st.n ? st : null; const denHan = m && m.asked !== k && m.due <= k; const stale = C.cardStale(c, k); return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${esc(ivScheduleText(st, k))} · ${esc(c.applies_to || '')}</span>${st && st.misses.length ? `<span class="iv-miss">${I('circle-alert')}Lần trước còn thiếu: ${esc(boMdNgan(st.misses[0], 160))}</span>` : ''}</div>${denHan ? '<span class="badge warn">đến hạn ôn</span>' : ''}${stale ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(c.id)}" title="Báo thẻ lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button></div>`; }).join('')}</div>`;
       const actIv = C.ivNormalizeActive(S.ivActive);
       const past = S.interviews.slice(-5).reverse();
       const recentHtml = (actIv ? activeInterviewRowHtml(actIv) : '') + past.map(interviewRowHtml).join('');
@@ -8484,7 +8520,9 @@
       if (!cards.length) return toast('Chưa đọc được file nào của dự án. Kiểm tra thư mục và danh sách file trong Cài đặt.', 'bad');
     } else cards = pickCards(cfg.track, cfg.n);
     if (!cards.length) return toast('Chủ đề này chưa có thẻ kiến thức', 'bad');
-    S.ivActive = C.ivCreateSession(cfg, cards, { id: uid(), now: Date.now() });
+    const startSteps = {};
+    cards.forEach(c => { if (c && c.id) startSteps[c.id] = C.ivStartStep(S.concepts[c.id], cfg.level, today()); });
+    S.ivActive = C.ivCreateSession(cfg, cards, { id: uid(), now: Date.now(), startSteps });
     ivLive.codeCache.clear();
     ivLive.setupRefresh = null;
     ivCallAsk(S.ivActive.id, 0);
@@ -8704,7 +8742,7 @@
       ivCallReply(sid, qi, true);
     }
 
-    function sendDiscuss(presetText) {
+    function sendDiscuss(presetText, kind) {
       if (!S.ivActive) return;
       const qi = S.ivActive.i;
       const it = S.ivActive.items[qi];
@@ -8714,6 +8752,10 @@
       if (!text) return toast('Nhập câu hỏi bạn muốn bàn luận nhé', 'bad');
       const sid = S.ivActive.id;
       S.ivActive = C.ivAddDiscussUser(S.ivActive, qi, text, Date.now());
+      if (kind !== 'hint') {
+        const ghi = kind === 'chip' ? 'Chưa hiểu lời giải thích, đã bấm "' + text + '"' : text;
+        S.concepts[it.cardId] = C.ivNoteQuestion(S.concepts[it.cardId], ghi, today());
+      }
       ivCallDiscuss(sid, qi);
     }
 
@@ -8749,9 +8791,9 @@
       const say = e.target.closest('[data-say]');
       if (say) return speak(say.dataset.say);
       const chip = e.target.closest('[data-dchip]');
-      if (chip) return sendDiscuss(chip.dataset.dchip);
+      if (chip) return sendDiscuss(chip.dataset.dchip, 'chip');
       const hint = e.target.closest('[data-dhint]');
-      if (hint) return sendDiscuss(hint.dataset.dhint);
+      if (hint) return sendDiscuss(hint.dataset.dhint, 'hint');
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;

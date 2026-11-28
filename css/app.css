@@ -6290,6 +6290,11 @@ body.pip-body {
 .check-row .iv-md { margin-top: 2px; }
 .iv-example { border-left: 3px solid var(--warn, #b45309); padding-left: 10px; }
 .iv-example .i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+/* Lịch ôn thẻ phỏng vấn: lỗi lần trước và tóm tắt lịch ôn */
+.list-row .title .iv-miss { display: flex; gap: 5px; align-items: flex-start; margin-top: 3px; color: var(--bad); line-height: 1.4; }
+.list-row .title .iv-miss .i { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+.iv-sched { display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 10px; line-height: 1.5; }
+.iv-sched .i { width: 15px; height: 15px; flex: none; margin-top: 2px; }
 .bubble .iv-md pre.md-code { background: var(--bg, #fff); }
 .md-code .ce-kw { color: #7c3aed; font-weight: 600; }
 .md-code .ce-ty { color: #0e7490; }

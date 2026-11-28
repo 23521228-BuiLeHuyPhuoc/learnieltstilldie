@@ -700,3 +700,51 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - Nhận xét câu interceptor: mở đầu bằng đúng chỗ người học hiểu sai, có ví dụ đời thường.
   - Bàn luận "ví dụ lại đi, code ấy": có ví dụ đời thường, 4 bước, khối code chú thích tiếng Việt, câu hỏi kiểm tra; mất khoảng 37 giây với model mạnh.
   - Buổi phỏng vấn OOP chạy thật: câu hỏi và nhận xét chỉ nói về C++.
+
+## Claude: phỏng vấn ôn ngắt quãng, dùng lỗi cũ; sửa cuộn khung code (2026-11-28 khuya)
+- **Người dùng báo:**
+  - Câu phỏng vấn cứ lặp lại, học đi học lại một chủ đề.
+  - Lỗi lộ ra trong nhận xét và bàn luận phải được dùng để chỉnh câu hỏi và bài học.
+- **Nguyên nhân** (xem từ dữ liệu thật):
+  - 7 buổi OOP, trong đó 4 buổi bỏ dở, chỉ hỏi đi hỏi lại 4 thẻ; 7/10 thẻ chưa từng được hỏi.
+  - `conceptBoost` đè lên mọi thứ (ưu tiên −50) và chỉ gỡ khi đạt ≥ 4.
+  - Buổi bỏ dở không ghi gì.
+  - Không có ngày ôn, nên điểm thấp bị hỏi lại ngay trong ngày.
+  - Mỗi buổi bắt đầu lại từ bậc 1 (định nghĩa).
+  - Lỗi của từng thẻ không được lưu.
+- **Lịch ôn trong `js/core.js`:**
+  - `IV_BOX_DAYS` chia hộp 1–5, ôn lại sau 1/3/7/14/30 ngày.
+  - `ivCardState` đọc được dữ liệu cũ `{n,sum,last,day}`.
+  - `ivRecordAnswer`:
+    - ≥ 4 điểm: lên hộp, chỉ giữ chỗ nhận xét vừa chỉ ra (5 điểm thì xóa hết).
+    - 3 điểm: giữ nguyên hộp.
+    - ≤ 2 điểm: về hộp 1.
+    - Lưu tối đa 3 lỗi (`misses`).
+  - `ivNoteAsked`: thẻ hỏi rồi mà bỏ dở được đánh dấu đã hỏi hôm nay.
+  - `ivNoteQuestion`: lưu câu người học hỏi lại trong phần Bàn luận (`hoiLai`). Bấm nút nhanh được ghi là "Chưa hiểu lời giải thích…"; bấm câu hỏi kiểm tra của AI thì không ghi.
+  - `ivStartStep`: thẻ đã nắm thì bắt đầu ở bậc cao hơn, không hỏi lại định nghĩa.
+  - `ivTrackSchedule` đếm số thẻ theo lịch ôn.
+  - `ivMarkRecorded`: cờ `recorded` trên từng câu.
+- **`pickInterviewCards` viết lại (giữ nguyên chữ ký):**
+  - Thẻ đến hạn đi trước, theo thứ tự boost, hộp thấp, quá hạn lâu.
+  - Luôn chừa ít nhất ⌊n/3⌋ chỗ (tối thiểu 1) cho thẻ mới.
+  - Tiếp theo là thẻ chưa đến hạn, cuối cùng là thẻ đã hỏi hôm nay.
+  - `conceptBoost` chỉ xếp lại thứ tự trong cùng nhóm. Đoạn code dự án cũng chọn theo cách này, rồi cố gắng mỗi câu một file khác nhau.
+- **Trong `js/app.js`:**
+  - Điểm được ghi ngay khi AI nhận xét xong từng câu. Tổng kết chỉ ghi câu chưa ghi, nên không bị đếm hai lần.
+  - Bỏ dở buổi: giữ điểm các câu đã xong và đánh dấu thẻ đã hỏi.
+  - `startSession` truyền `startSteps` cho từng thẻ.
+  - Danh sách thẻ hiện: lịch ôn ("ôn lại sau N ngày", "đến hạn ôn"), dòng "Lần trước còn thiếu", và dòng tóm tắt lịch ôn.
+- **Prompt (`historyForAsk`, `historyForReply`):**
+  - App gửi `history { n, last, misses, hoiLai }` cho `interview_ask`, `interview_reply` và hai bản cho dự án.
+  - Câu hỏi: kiểm lại đúng chỗ còn thiếu bằng cách hỏi mới hoặc một tình huống nhỏ; nếu lần trước làm tốt thì hỏi góc mới.
+  - Nhận xét: nói rõ "Lần trước bạn còn thiếu…, lần này đã đúng". Nếu lặp lỗi cũ thì giải thích theo cách khác và luôn có ví dụ đời thường.
+- **Sửa thêm:** `ivSanitizeReview` trước đây làm rơi mất `example` và `code` khi lưu hoặc khôi phục buổi; nay đã giữ lại.
+- **Khung gõ code** (`js/code-editor.js`, dùng cho DSA, Kotlin và Android), người dùng báo "scroll bị lỗi, khuất code":
+  - Lỗi: cột số dòng cao theo số dòng, kéo cả khung dài ra trong khi ô gõ thật chỉ cao bằng `min-height`. Phần dưới không bấm được, và khi cuộn thì code trượt còn số dòng đứng yên.
+  - Đã sửa: `fitGutter()` đặt chiều cao cột số dòng bằng ô gõ, thêm đệm đáy bằng thanh cuộn ngang. Lăn chuột trên cột số dòng cũng cuộn code.
+- **Đã thử trên server thử 8780** (bản sao dữ liệu, có gọi agy thật):
+  - Buổi mới chọn 3 thẻ OOP chưa học, không lặp 3 thẻ vừa hỏi.
+  - Trả lời xong một câu thì ghi ngay: hộp 2, ôn lại 01/12.
+  - Bấm nút nhanh trong Bàn luận thì `hoiLai` được lưu.
+  - Khung DSA 60 dòng cuộn tới cuối vẫn khớp số dòng.

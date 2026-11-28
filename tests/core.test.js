@@ -482,18 +482,133 @@ t('mục 8: applyStudyPlan và pickInterviewCards ưu tiên conceptBoost', () =>
   assert.strictEqual(r2.studyPlan.conceptBoost[0].boost, 2);
   assert.strictEqual(r2.studyPlan.history.length, 2);
 
-  // pickInterviewCards ưu tiên thẻ có conceptBoost kể cả khi đã từng điểm cao
+  // pickInterviewCards: trong nhóm thẻ đến hạn, thẻ có conceptBoost đứng trước (kể cả khi từng điểm cao); luôn chừa chỗ cho thẻ mới
   const cards = [
     { id: 'rn-a', track: 'rn', concept: 'A' },
     { id: 'rn-useeffect', track: 'rn', concept: 'useEffect' },
     { id: 'rn-b', track: 'rn', concept: 'B' },
     { id: 'js-a', track: 'js', concept: 'JS' },
   ];
-  const concepts = { 'rn-useeffect': { last: 4, day: '2026-11-28' }, 'rn-a': { last: 2, day: '2026-11-28' } };
+  const concepts = { 'rn-useeffect': { last: 4, day: '2026-11-20' }, 'rn-a': { last: 2, day: '2026-11-20' } };
   const picked = C.pickInterviewCards(cards, concepts, r2.studyPlan, 'rn', 2, '2026-11-28', C.rng(1));
   assert.strictEqual(picked.length, 2);
   assert.strictEqual(picked[0].id, 'rn-useeffect');
-  assert.strictEqual(picked[1].id, 'rn-b'); // chưa hỏi đứng trước thẻ điểm 2
+  assert.strictEqual(picked[1].id, 'rn-b'); // chỗ dành cho thẻ chưa hỏi
+});
+
+t('phỏng vấn: lịch ôn ngắt quãng, không lặp trong ngày, lưu lỗi cũ', () => {
+  const today = '2026-11-28';
+  // Dữ liệu cũ chỉ có { n, sum, last, day } vẫn đọc được
+  const old = C.ivCardState({ n: 2, sum: 4, last: 2, day: '2026-11-28' }, today);
+  assert.strictEqual(old.box, 1);
+  assert.strictEqual(old.due, '2026-11-29');
+  assert.strictEqual(old.asked, '2026-11-28');
+  assert.strictEqual(C.ivCardState({ n: 1, sum: 4, last: 4, day: '2026-11-20' }, today).due, '2026-11-23');
+  assert.strictEqual(C.ivCardState(null, today), null);
+
+  // Lần đầu trả lời kém: hộp 1, ôn lại ngày mai, giữ chỗ còn thiếu
+  let e = C.ivRecordAnswer(null, { score: 2, step: 1, missing: 'Nhầm interface với lớp trừu tượng có dữ liệu.' }, today);
+  assert.strictEqual(e.box, 1);
+  assert.strictEqual(e.due, '2026-11-29');
+  assert.strictEqual(e.n, 1);
+  assert.strictEqual(e.topStep, 0);
+  assert.deepStrictEqual(e.misses, ['Nhầm interface với lớp trừu tượng có dữ liệu.']);
+  // Câu "không thiếu gì" không bị lưu thành lỗi
+  e = C.ivRecordAnswer(e, { score: 3, step: 2, missing: 'Không có thiếu sót lớn.' }, '2026-11-29');
+  assert.strictEqual(e.box, 1);
+  assert.strictEqual(e.misses.length, 1);
+  assert.strictEqual(e.topStep, 2);
+  // Trả lời tốt: lên hộp, lỗi cũ coi như xong (chỉ giữ chỗ vừa chỉ ra), giãn lịch 1 → 3 → 7 → 14 → 30 ngày
+  e = C.ivRecordAnswer(e, { score: 4, step: 2, missing: 'Nói thêm ví dụ.' }, '2026-11-30');
+  assert.strictEqual(e.box, 2);
+  assert.strictEqual(e.due, '2026-12-03');
+  assert.deepStrictEqual(e.misses, ['Nói thêm ví dụ.']);
+  assert.deepStrictEqual(C.ivRecordAnswer(e, { score: 4, missing: 'Không có thiếu sót lớn.' }, '2026-12-03').misses, []);
+  e = C.ivRecordAnswer(e, { score: 5, step: 3, missing: 'Có thể nói thêm về vtable.' }, '2026-12-03');
+  assert.deepStrictEqual(e.misses, []);
+  assert.strictEqual(e.box, 3);
+  assert.strictEqual(e.due, '2026-12-10');
+  assert.strictEqual(e.topStep, 3);
+  e = C.ivRecordAnswer(C.ivRecordAnswer(C.ivRecordAnswer(e, { score: 5, step: 3 }, '2026-12-10'), { score: 5, step: 3 }, '2026-12-24'), { score: 5, step: 3 }, '2027-01-23');
+  assert.strictEqual(e.box, 5);
+  assert.strictEqual(e.due, '2027-02-22');
+  // Quên lại: về hộp 1
+  e = C.ivRecordAnswer(e, { score: 1, step: 3, missing: 'Quên mất khi nào dùng virtual destructor.' }, '2027-02-22');
+  assert.strictEqual(e.box, 1);
+  assert.strictEqual(e.due, '2027-02-23');
+  assert.strictEqual(e.misses.length, 1);
+  // Chỉ giữ 3 lỗi gần nhất
+  let m = null;
+  ['a', 'b', 'c', 'd'].forEach(x => { m = C.ivRecordAnswer(m, { score: 2, missing: 'thiếu ' + x }, today); });
+  assert.deepStrictEqual(m.misses, ['thiếu d', 'thiếu c', 'thiếu b']);
+
+  // Câu hỏi lại trong phần bàn luận
+  let q = C.ivNoteQuestion(m, 'Vì sao cần virtual destructor?', today);
+  q = C.ivNoteQuestion(q, 'Vì sao cần virtual destructor?', today);
+  assert.deepStrictEqual(q.hoiLai, ['Vì sao cần virtual destructor?']);
+  assert.deepStrictEqual(C.ivNoteQuestion(null, 'Hỏi gì đó', today).hoiLai, ['Hỏi gì đó']);
+  // Bỏ dở: chỉ đánh dấu đã hỏi hôm nay, không đổi hộp
+  const ab = C.ivNoteAsked({ n: 1, sum: 4, last: 4, day: '2026-11-20', box: 2, due: '2026-11-23' }, today);
+  assert.strictEqual(ab.asked, today);
+  assert.strictEqual(ab.box, 2);
+  assert.strictEqual(ab.n, 1);
+  assert.strictEqual(C.ivNoteAsked(null, today).n, 0);
+
+  // Bậc bắt đầu: nắm rồi thì lên bậc kế, kém thì từ đầu, luôn trong khoảng của mức độ
+  assert.strictEqual(C.ivStartStep(null, 'easy', today), 1);
+  assert.strictEqual(C.ivStartStep({ n: 1, last: 4, topStep: 1, day: today }, 'easy', today), 2);
+  assert.strictEqual(C.ivStartStep({ n: 1, last: 5, topStep: 3, day: today }, 'easy', today), 3);
+  assert.strictEqual(C.ivStartStep({ n: 1, last: 3, topStep: 2, day: today }, 'easy', today), 2);
+  assert.strictEqual(C.ivStartStep({ n: 1, last: 2, topStep: 3, day: today }, 'easy', today), 1);
+  assert.strictEqual(C.ivStartStep({ n: 1, last: 4, topStep: 1, day: today }, 'medium', today), 2);
+  assert.strictEqual(C.ivStartStep({ n: 1, last: 4, topStep: 0, day: today }, 'hard', today), 4);
+
+  // Chọn thẻ: đã hỏi hôm nay (kể cả bỏ dở) xếp cuối; thẻ mới luôn có chỗ; thẻ đến hạn trước thẻ chưa đến hạn
+  const cards = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(x => ({ id: 'oop-' + x, track: 'oop' }));
+  const concepts = {
+    'oop-a': { n: 2, sum: 4, last: 2, day: today },
+    'oop-b': { n: 1, sum: 2, last: 2, day: '2026-11-27' },
+    'oop-c': { n: 1, sum: 5, last: 5, day: '2026-11-27', box: 3, due: '2026-12-04' },
+    'oop-d': { n: 0, sum: 0, last: 0, day: '', asked: today },
+  };
+  const plan = { conceptBoost: [{ cardId: 'oop-a', boost: 3 }] };
+  const p3 = C.pickInterviewCards(cards, concepts, plan, 'oop', 3, today, C.rng(2)).map(c => c.id);
+  assert.strictEqual(p3.length, 3);
+  assert.strictEqual(p3[0], 'oop-b');
+  assert.ok(!p3.includes('oop-a'), 'không hỏi lại thẻ vừa hỏi hôm nay dù có conceptBoost');
+  assert.ok(!p3.includes('oop-d'));
+  assert.ok(!p3.includes('oop-c'));
+  assert.strictEqual(p3.filter(x => ['oop-e', 'oop-f', 'oop-g'].includes(x)).length, 2);
+  // Hết thẻ khác mới quay lại thẻ chưa đến hạn rồi tới thẻ đã hỏi hôm nay
+  const all = C.pickInterviewCards(cards, concepts, plan, 'oop', 7, today, C.rng(2)).map(c => c.id);
+  assert.strictEqual(all.length, 7);
+  assert.strictEqual(all[4], 'oop-c');
+  assert.ok(['oop-a', 'oop-d'].includes(all[5]) && ['oop-a', 'oop-d'].includes(all[6]));
+  // Toàn thẻ đến hạn: hộp thấp trước, không có thẻ mới thì không chừa chỗ
+  const dueOnly = { 'oop-a': { n: 1, last: 5, day: '2026-11-01', box: 4, due: '2026-11-15' }, 'oop-b': { n: 1, last: 2, day: '2026-11-26' } };
+  const p2 = C.pickInterviewCards(cards.slice(0, 2), dueOnly, null, 'oop', 2, today, C.rng(3)).map(c => c.id);
+  assert.deepStrictEqual(p2, ['oop-b', 'oop-a']);
+
+  // Tóm tắt lịch ôn của chủ đề
+  assert.deepStrictEqual(C.ivTrackSchedule(cards, concepts, 'oop', today), { denHan: 1, moi: 3, dangCho: 1, homNay: 2 });
+
+  // Buổi mới nhận bậc bắt đầu riêng từng thẻ, ngoài khoảng mức độ thì về mặc định
+  const sess = C.ivCreateSession({ track: 'oop', level: 'easy', lang: 'vi', mode: 'type' }, ['oop-a', 'oop-b', 'oop-c'], { now: 1, startSteps: { 'oop-a': 3, 'oop-b': 4 } });
+  assert.deepStrictEqual(sess.items.map(x => x.step), [3, 1, 1]);
+  // Nhận xét giữ cả ví dụ đời thường và ví dụ code
+  const rv = C.ivSanitizeReview({ score: 3, good: 'g', missing: 'm', example: 'giống cái remote', model_answer: 'x', code: '```cpp\nint a;\n```' });
+  assert.strictEqual(rv.example, 'giống cái remote');
+  assert.ok(rv.code.includes('int a;'));
+
+  // Câu đã ghi vào lịch ôn được đánh dấu, giữ qua lưu/khôi phục; câu chưa có nhận xét thì không đánh dấu được
+  const ap = C.ivApplyReply(sess, 0, { action: 'done', feedback: 'Ổn', review: { score: 4, good: 'g', missing: 'm', model_answer: 'x' } }, true, 2);
+  assert.ok(ap.finishedQuestion);
+  let marked = C.ivMarkRecorded(ap.active, 0, 3);
+  assert.strictEqual(marked.items[0].recorded, true);
+  marked = C.ivNormalizeActive(JSON.parse(JSON.stringify(marked)));
+  assert.strictEqual(marked.items[0].recorded, true);
+  assert.strictEqual(C.ivMarkRecorded(marked, 1, 4).items[1].recorded, undefined);
+  assert.strictEqual(C.ivMarkRecorded(null, 0, 4), null);
 });
 
 t('độ sẵn sàng TOEIC', () => {

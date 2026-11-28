@@ -13,6 +13,37 @@ const words = s => (String(s || '').match(/[A-Za-z0-9'’$:.-]+/g) || []).length
 function codeBlock(ex) {
   return 'Code excerpt from ' + ex.file + ' (lines ' + ex.start + '-' + ex.end + ' of ' + ex.totalLines + (ex.total > 1 ? ', part ' + (ex.index + 1) + ' of ' + ex.total : '') + '):\n"""\n' + ex.text + '\n"""';
 }
+// Lịch sử học một thẻ phỏng vấn (app gửi kèm): số lần đã hỏi, điểm lần trước, chỗ còn thiếu lần trước
+// và câu người học từng hỏi lại khi chưa hiểu. Dùng để câu hỏi mới kiểm lại đúng chỗ yếu và nhận xét bám vào đó.
+function ivHistory(h) {
+  if (!h || typeof h !== 'object') return null;
+  const n = Math.max(0, Math.round(Number(h.n) || 0));
+  const last = Math.max(0, Math.min(5, Math.round(Number(h.last) || 0)));
+  const misses = arr(h.misses).filter(isStr).map(x => x.trim().slice(0, 240)).slice(0, 3);
+  const hoiLai = arr(h.hoiLai).filter(isStr).map(x => x.trim().slice(0, 160)).slice(0, 3);
+  if (!n && !misses.length && !hoiLai.length) return null;
+  return { n, last, misses, hoiLai };
+}
+function historyForAsk(h) {
+  const x = ivHistory(h);
+  if (!x) return '';
+  const gaps = x.misses.length || x.hoiLai.length;
+  return '\nLearning history of THIS candidate on this card: practiced ' + x.n + ' time(s) before' + (x.last ? ', last score ' + x.last + '/5' : '') + '.' +
+    (x.misses.length ? ' Gaps found last time: ' + JSON.stringify(x.misses) + '.' : '') +
+    (x.hoiLai.length ? ' Questions they asked because they did not understand: ' + JSON.stringify(x.hoiLai) + '.' : '') +
+    '\nUse this history: ' + (gaps
+      ? 'ask ONE question that checks whether the FIRST gap above is fixed now, with NEW wording or a small concrete situation (not the same definition question as before, and do not reveal the answer inside the question).'
+      : 'they answered well last time, so ask from a NEW angle that the questions asked before did not cover.') +
+    ' Stay inside the card and the ladder step.';
+}
+function historyForReply(h, lang) {
+  const x = ivHistory(h);
+  if (!x || (!x.misses.length && !x.hoiLai.length)) return '';
+  const vi = lang !== 'en';
+  return '\nEarlier gaps of this candidate on this card: ' + JSON.stringify(x.misses.concat(x.hoiLai.map(q => 'asked again: ' + q))) + '.' +
+    ' When you write the review: if an earlier gap is handled correctly now, say so explicitly in "good" (' + (vi ? 'e.g. "Lần trước bạn còn thiếu …, lần này bạn đã nói đúng."' : 'e.g. "Last time you missed …, this time you got it right."') + ').' +
+    ' If the same gap shows up again, explain it in "missing" in a DIFFERENT way from last time (simpler words, not a textbook definition) and always fill "example" with an everyday analogy.';
+}
 function avoidLine(avoid) { return avoid && avoid.length ? '\nAvoid these topics that were used recently: ' + JSON.stringify(avoid.slice(-25)) + '.' : ''; }
 
 // Mức độ và thang hỏi 4 bậc cho Phỏng vấn kiểu mới (mục 3).
@@ -635,7 +666,7 @@ Return a JSON object:
 
   interview_ask: {
     tier: 'fast',
-    prompt: ({ card, lang, avoid, level, step }) => {
+    prompt: ({ card, lang, avoid, level, step, history }) => {
       const lvl = normLevel(level);
       const st = normStep(step, lvl);
       const roleDesc = isOopTrack(card)
@@ -647,7 +678,7 @@ Interview language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical
 ${INTERVIEW_LEVEL_GUIDE[lvl]}
 ${INTERVIEW_STEP_GUIDE[st]}${oopCppRule(card)}
 Base the question strictly on this knowledge card and do not go beyond it:
-${JSON.stringify(cardRefObj(card, true))}${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}
+${JSON.stringify(cardRefObj(card, true))}${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}${historyForAsk(history)}
 Return a JSON object: {"question": string}`;
     },
     validate: out => { need(out && isStr(out.question), 'Thiếu câu hỏi'); return out; },
@@ -655,7 +686,7 @@ Return a JSON object: {"question": string}`;
 
   interview_reply: {
     tier: 'fast',
-    prompt: ({ card, lang, turns, followupsLeft, level, step, maxStep }) => {
+    prompt: ({ card, lang, turns, followupsLeft, level, step, maxStep, history }) => {
       const lvl = normLevel(level);
       const curStep = normStep(step, lvl);
       const cap = isInt(Number(maxStep), 1, 4) ? Number(maxStep) : (lvl === 'easy' ? 3 : 4);
@@ -669,7 +700,7 @@ Return a JSON object: {"question": string}`;
 You are a friendly, supportive technical interviewer ${roleDesc} Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
 ${INTERVIEW_LEVEL_GUIDE[lvl]}
 Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}${oopCppRule(card)}
-Knowledge card for this question (the reference truth): ${JSON.stringify(cardRefObj(card, true))}
+Knowledge card for this question (the reference truth): ${JSON.stringify(cardRefObj(card, true))}${historyForReply(history, lang)}
 Conversation for this question so far:
 ${turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
 Follow-ups left: ${left}. Maximum step allowed for this difficulty: ${cap}/4.
@@ -689,7 +720,7 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
   interview_ask_project: {
     tier: 'fast',
     project: true,
-    prompt: ({ project, excerpt, lang, avoid, level, step }) => {
+    prompt: ({ project, excerpt, lang, avoid, level, step, history }) => {
       const lvl = normLevel(level);
       const st = normStep(step, lvl);
       return `${HEAD}
@@ -702,7 +733,7 @@ Ask ONE question that a real interviewer would ask the author about this code, m
 - Easy / step 1: ask simply what a concrete function, state, or flow in this excerpt does (max 2 short sentences, ONE single idea).
 - Medium / step 2-3: ask why it is designed this way, compare an alternative, or walk through a concrete input/flow.
 - Hard / step 3-4: ask about edge cases, error handling, race conditions, security, testing, or scaling trade-offs.
-Refer to concrete names (functions, classes, events, fields) that appear in the excerpt. Do not ask the candidate to recite code, and do not ask about things that are not in the excerpt or the README.${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}
+Refer to concrete names (functions, classes, events, fields) that appear in the excerpt. Do not ask the candidate to recite code, and do not ask about things that are not in the excerpt or the README.${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}${historyForAsk(history)}
 Return a JSON object: {"question": string, "angle": short English label of the angle}`;
     },
     validate: out => { need(out && isStr(out.question), 'Thiếu câu hỏi'); return out; },
@@ -711,7 +742,7 @@ Return a JSON object: {"question": string, "angle": short English label of the a
   interview_reply_project: {
     tier: 'fast',
     project: true,
-    prompt: ({ project, excerpt, lang, turns, followupsLeft, level, step, maxStep }) => {
+    prompt: ({ project, excerpt, lang, turns, followupsLeft, level, step, maxStep, history }) => {
       const lvl = normLevel(level);
       const curStep = normStep(step, lvl);
       const cap = isInt(Number(maxStep), 1, 4) ? Number(maxStep) : (lvl === 'easy' ? 3 : 4);
@@ -723,7 +754,7 @@ You are a senior engineer interviewing a candidate about their OWN project "${pr
 ${INTERVIEW_LEVEL_GUIDE[lvl]}
 Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}
 ${codeBlock(excerpt)}
-The code above is the reference truth. If the candidate describes behaviour that contradicts the excerpt, point it out gently. If they talk about code outside the excerpt, accept plausible explanations but do not invent details about it.
+The code above is the reference truth. If the candidate describes behaviour that contradicts the excerpt, point it out gently. If they talk about code outside the excerpt, accept plausible explanations but do not invent details about it.${historyForReply(history, lang)}
 Conversation for this question so far:
 ${turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
 Follow-ups left: ${left}. Maximum step allowed for this difficulty: ${cap}/4.

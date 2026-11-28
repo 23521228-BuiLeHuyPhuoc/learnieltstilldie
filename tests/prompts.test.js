@@ -265,6 +265,40 @@ t('phỏng vấn kiểu mới: interview_ask, interview_reply, interview_reply_p
   assert.ok(oopFix.includes('en.cppreference.com'));
 });
 
+t('phỏng vấn dùng lịch sử thẻ: hỏi lại đúng chỗ còn thiếu, nhận xét nói rõ đã sửa được chưa', () => {
+  const card = { id: 'oop-solid', track: 'oop', concept: 'SOLID', summary: 'Năm nguyên tắc thiết kế', sources: [] };
+  const turns = [{ role: 'interviewer', text: 'SRP là gì?' }, { role: 'candidate', text: 'Mỗi lớp một hàm' }];
+  const history = { n: 2, last: 2, misses: ['Nhầm SRP là mỗi lớp chỉ có một hàm'], hoiLai: ['Chưa hiểu lời giải thích, đã bấm "Giải thích lại thật dễ hiểu"'] };
+  const ask = TASKS.interview_ask.prompt({ card, lang: 'vi', level: 'easy', step: 1, avoid: [], history });
+  assert.ok(ask.includes('Nhầm SRP là mỗi lớp chỉ có một hàm'));
+  assert.ok(ask.includes('checks whether the FIRST gap'));
+  assert.ok(ask.includes('practiced 2 time(s)'));
+  // Lần trước làm tốt (không còn lỗi): hỏi góc mới
+  const askGood = TASKS.interview_ask.prompt({ card, lang: 'vi', level: 'easy', step: 2, avoid: [], history: { n: 3, last: 5, misses: [], hoiLai: [] } });
+  assert.ok(askGood.includes('NEW angle'));
+  // Không có lịch sử: không thêm gì
+  const askNew = TASKS.interview_ask.prompt({ card, lang: 'vi', level: 'easy', step: 1, avoid: [] });
+  assert.ok(!askNew.includes('Learning history'));
+  assert.ok(!TASKS.interview_ask.prompt({ card, lang: 'vi', level: 'easy', step: 1, history: { n: 0, misses: [], hoiLai: [] } }).includes('Learning history'));
+  const rep = TASKS.interview_reply.prompt({ card, lang: 'vi', level: 'easy', step: 1, maxStep: 3, turns, followupsLeft: 1, history });
+  assert.ok(rep.includes('Earlier gaps'));
+  assert.ok(rep.includes('Lần trước bạn còn thiếu'));
+  assert.ok(rep.includes('asked again: Chưa hiểu lời giải thích'));
+  const repEn = TASKS.interview_reply.prompt({ card, lang: 'en', level: 'easy', step: 1, maxStep: 3, turns, followupsLeft: 1, history });
+  assert.ok(repEn.includes('Last time you missed'));
+  assert.ok(!TASKS.interview_reply.prompt({ card, lang: 'vi', level: 'easy', step: 1, maxStep: 3, turns, followupsLeft: 1, history: { n: 3, last: 5, misses: [], hoiLai: [] } }).includes('Earlier gaps'));
+  // Câu hỏi về dự án cũng nhận lịch sử
+  const proj = { name: 'kltn', readme: '' };
+  const excerpt = { file: 'a.ts', start: 1, end: 3, totalLines: 3, total: 1, index: 0, text: 'const a = 1' };
+  assert.ok(TASKS.interview_ask_project.prompt({ project: proj, excerpt, lang: 'vi', level: 'easy', step: 1, avoid: [], history }).includes('Gaps found last time'));
+  assert.ok(TASKS.interview_reply_project.prompt({ project: proj, excerpt, lang: 'vi', level: 'easy', step: 1, maxStep: 3, turns, followupsLeft: 0, history }).includes('Earlier gaps'));
+  // Dữ liệu lạ không làm hỏng prompt
+  assert.ok(!TASKS.interview_ask.prompt({ card, lang: 'vi', level: 'easy', step: 1, history: 'abc' }).includes('Learning history'));
+  const dai = TASKS.interview_ask.prompt({ card, lang: 'vi', level: 'easy', step: 1, history: { n: 1, misses: ['x'.repeat(1000), 5, '', 'b', 'c', 'd'] } });
+  assert.ok(!dai.includes('x'.repeat(241)));
+  assert.ok(!dai.includes('"d"'));
+});
+
 t('học từ mới: BUFFER.new_word_cards (lô 5) và TASKS.word_learn (tier fast, kèm gợi ý gốc từ)', () => {
   assert.strictEqual(BUFFER.new_word_cards.batch, 5);
   assert.strictEqual(TASKS.word_learn.tier, 'fast');

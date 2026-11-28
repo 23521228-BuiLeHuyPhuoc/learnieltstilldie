@@ -1336,7 +1336,86 @@
     };
   }
 
-  // Chọn thẻ phỏng vấn: ưu tiên conceptBoost (từ mục 8), rồi tới thẻ chưa hỏi hoặc điểm thấp / lâu chưa ôn.
+  // ---------------- Lịch ôn thẻ phỏng vấn (ôn ngắt quãng) ----------------
+  // Mỗi thẻ có hộp 1–5: trả lời tốt thì lên hộp (ôn thưa dần), kém thì về hộp 1 (ôn lại ngày mai, KHÔNG phải ngay trong ngày).
+  // Ghi ngay khi xong từng câu (bỏ dở buổi vẫn giữ). Lưu thêm lỗi của lần trước (misses) và câu người học hỏi lại khi chưa hiểu (hoiLai)
+  // để câu hỏi và nhận xét lần sau bám vào đúng chỗ yếu.
+  const IV_BOX_DAYS = [0, 1, 3, 7, 14, 30];   // hộp 1 → 1 ngày, 2 → 3, 3 → 7, 4 → 14, 5 → 30
+  const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+  function ivCardState(entry, today) {
+    if (!entry || typeof entry !== 'object') return null;
+    const k = today || dayKey();
+    const n = Math.max(0, Math.round(Number(entry.n) || 0));
+    const last = Math.round(Number(entry.last) || 0);
+    let box = Math.round(Number(entry.box));
+    if (!(box >= 1 && box <= 5)) box = last >= 4 ? 2 : 1;   // dữ liệu cũ chỉ có điểm lần cuối
+    const day = isDay(entry.day) ? entry.day : '';
+    const due = isDay(entry.due) ? entry.due : (day ? addDays(day, IV_BOX_DAYS[box]) : k);
+    return {
+      n, sum: Number(entry.sum) || 0, last, day, box, due,
+      asked: isDay(entry.asked) ? entry.asked : day,
+      topStep: Math.max(0, Math.min(4, Math.round(Number(entry.topStep) || 0))),
+      misses: Array.isArray(entry.misses) ? entry.misses.filter(x => typeof x === 'string' && x.trim()).slice(0, 3) : [],
+      hoiLai: Array.isArray(entry.hoiLai) ? entry.hoiLai.filter(x => typeof x === 'string' && x.trim()).slice(0, 3) : [],
+    };
+  }
+  const KHONG_THIEU = /không có thiếu sót|no major gaps|chưa có ý đúng/i;
+  // Xong một câu phỏng vấn: cập nhật hộp, ngày ôn lại, bậc cao nhất đã qua và lỗi còn thiếu.
+  function ivRecordAnswer(entry, res, today) {
+    const k = today || dayKey();
+    const r = res || {};
+    const prev = ivCardState(entry, k);
+    const sc = Math.max(1, Math.min(5, Math.round(Number(r.score) || 1)));
+    const step = Math.max(1, Math.min(4, Math.round(Number(r.step) || 1)));
+    const firstTime = !prev || !prev.n;
+    let box = firstTime ? 1 : prev.box;
+    if (sc >= 4) box = firstTime ? 2 : Math.min(5, box + 1);
+    else if (sc <= 2) box = 1;
+    let misses = prev ? prev.misses.slice() : [];
+    const thieu = String(r.missing || '').replace(/\s+/g, ' ').trim();
+    const coThieu = thieu && !KHONG_THIEU.test(thieu);
+    // Đã nắm (>= 4): lỗi cũ coi như xong, chỉ giữ chỗ nhận xét vừa chỉ ra (nếu có) để lần ôn sau kiểm lại
+    if (sc >= 4) misses = coThieu && sc < 5 ? [thieu.slice(0, 240)] : [];
+    else if (coThieu) misses = [thieu.slice(0, 240)].concat(misses).slice(0, 3);
+    return {
+      n: (prev ? prev.n : 0) + 1,
+      sum: (prev ? prev.sum : 0) + sc,
+      last: sc,
+      day: k,
+      asked: k,
+      box,
+      due: addDays(k, IV_BOX_DAYS[box]),
+      topStep: sc >= 3 ? Math.max(prev ? prev.topStep : 0, step) : (prev ? prev.topStep : 0),
+      misses,
+      hoiLai: sc >= 4 ? [] : (prev ? prev.hoiLai : []),
+    };
+  }
+  // Thẻ đã được hỏi nhưng chưa trả lời (bỏ dở): chỉ ghi "đã hỏi hôm nay" để không bị hỏi lại trong ngày, không đổi hộp.
+  function ivNoteAsked(entry, today) {
+    const k = today || dayKey();
+    const prev = ivCardState(entry, k);
+    if (!prev) return { n: 0, sum: 0, last: 0, day: '', asked: k, box: 1, due: k, topStep: 0, misses: [], hoiLai: [] };
+    return Object.assign({}, prev, { asked: k });
+  }
+  // Người học hỏi lại trong phần Bàn luận (dấu hiệu chưa hiểu): lưu câu hỏi để lần sau kiểm tra lại đúng chỗ đó.
+  function ivNoteQuestion(entry, text, today) {
+    const k = today || dayKey();
+    const prev = ivCardState(entry, k) || { n: 0, sum: 0, last: 0, day: '', asked: k, box: 1, due: k, topStep: 0, misses: [], hoiLai: [] };
+    const q = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (!q) return prev;
+    return Object.assign({}, prev, { hoiLai: [q].concat(prev.hoiLai.filter(x => x !== q)).slice(0, 3) });
+  }
+  // Bậc bắt đầu cho thẻ đã học: trả lời tốt lần trước thì leo lên bậc kế (không hỏi lại định nghĩa), kém thì bắt đầu lại từ đầu.
+  function ivStartStep(entry, level, today) {
+    const cfg = interviewLevelConfig(level);
+    const st = ivCardState(entry, today);
+    if (!st || !st.n) return cfg.startStep;
+    if (st.last >= 4) return Math.max(cfg.startStep, Math.min(cfg.maxStep, (st.topStep || cfg.startStep) + 1));
+    if (st.last === 3) return Math.max(cfg.startStep, Math.min(cfg.maxStep, st.topStep || cfg.startStep));
+    return cfg.startStep;
+  }
+  // Chọn thẻ cho một buổi: thẻ đến hạn ôn trước (hộp thấp, quá hạn lâu), luôn chừa chỗ cho thẻ MỚI để đi hết chủ đề,
+  // thẻ đã hỏi hôm nay để cuối cùng. conceptBoost (AI lập kế hoạch ôn) chỉ xếp trước trong cùng nhóm, không phá lịch ôn.
   function pickInterviewCards(cards, concepts, studyPlan, track, n, today, rand) {
     const r = rand || Math.random;
     const k = today || dayKey();
@@ -1345,18 +1424,42 @@
     ((studyPlan && studyPlan.conceptBoost) || []).forEach(b => {
       if (b && b.cardId) boosts.set(b.cardId, Number(b.boost) || 1);
     });
-    return (cards || [])
-      .filter(c => c.track === track)
-      .map(c => {
-        const m = cmap[c.id];
-        const basePri = m ? m.last * 10 - Math.min(10, diffDays(m.day || k, k)) : 0;
-        const boost = boosts.get(c.id) || 0;
-        const pri = basePri - (boost > 0 ? 50 + boost * 10 : 0) + r() * 4;
-        return { c, pri };
-      })
-      .sort((a, b) => a.pri - b.pri)
-      .slice(0, n)
-      .map(x => x.c);
+    const due = [], moi = [], sau = [], homNay = [];
+    (cards || []).filter(c => c && c.track === track).forEach(c => {
+      const st = ivCardState(cmap[c.id], k);
+      const x = { c, st, boost: boosts.get(c.id) || 0, rnd: r() };
+      if (!st || !st.n) { if (st && st.asked === k) homNay.push(x); else moi.push(x); }
+      else if (st.asked === k) homNay.push(x);
+      else if (st.due <= k) due.push(x);
+      else sau.push(x);
+    });
+    due.sort((a, b) => (b.boost - a.boost) || (a.st.box - b.st.box) || (a.st.due < b.st.due ? -1 : a.st.due > b.st.due ? 1 : 0) || (a.rnd - b.rnd));
+    moi.sort((a, b) => (b.boost - a.boost) || (a.rnd - b.rnd));
+    sau.sort((a, b) => (a.st.due < b.st.due ? -1 : a.st.due > b.st.due ? 1 : 0) || (a.st.box - b.st.box) || (a.rnd - b.rnd));
+    homNay.sort((a, b) => a.rnd - b.rnd);
+    const want = Math.max(1, Math.round(Number(n) || 1));
+    const quotaMoi = moi.length ? Math.max(1, Math.floor(want / 3)) : 0;
+    const out = [];
+    const lay = (list, limit) => { while (out.length < limit && list.length) out.push(list.shift()); };
+    lay(due, want - Math.min(quotaMoi, moi.length));
+    lay(moi, want);
+    lay(due, want);
+    lay(sau, want);
+    lay(homNay, want);
+    return out.map(x => x.c);
+  }
+  // Tóm tắt lịch ôn của một chủ đề (hiện ở Phòng phỏng vấn)
+  function ivTrackSchedule(cards, concepts, track, today) {
+    const k = today || dayKey();
+    let denHan = 0, moi = 0, dangCho = 0, homNay = 0;
+    (cards || []).filter(c => c && c.track === track).forEach(c => {
+      const st = ivCardState((concepts || {})[c.id], k);
+      if (st && st.asked === k) homNay++;
+      else if (!st || !st.n) moi++;
+      else if (st.due <= k) denHan++;
+      else dangCho++;
+    });
+    return { denHan, moi, dangCho, homNay };
   }
 
   // ---------------- Boss ----------------
@@ -1775,7 +1878,9 @@
       good: String(rv.good || ''),
       missing: String(rv.missing || ''),
       rewrite: String(rv.rewrite || ''),
+      example: String(rv.example || ''),
       model_answer: String(rv.model_answer || ''),
+      code: String(rv.code || ''),
     };
   }
 
@@ -1832,10 +1937,12 @@
         ? card.trim()
         : String((card && (card.cardId || card.id)) || '').trim();
       if (!cardId) return;
+      // Bậc bắt đầu riêng từng thẻ (thẻ đã nắm thì không hỏi lại định nghĩa), nằm trong khoảng của mức độ
+      const ss = Math.round(Number(o.startSteps && o.startSteps[cardId]));
       const entry = {
         cardId,
         turns: [],
-        step: lvl.startStep,
+        step: ss >= lvl.startStep && ss <= lvl.maxStep ? ss : lvl.startStep,
         maxStep: lvl.maxStep,
         followupsLeft: lvl.followups,
         state: 'asking',
@@ -1903,6 +2010,7 @@
         const concept = String(x.concept || (x.card && x.card.concept) || '').trim();
         if (concept) entry.concept = concept;
       }
+      if (x.recorded && review) entry.recorded = true;   // điểm câu này đã ghi vào lịch ôn
       items.push(entry);
     });
     if (!items.length) return null;
@@ -1941,6 +2049,14 @@
     return { active, cards };
   }
 
+  // Đánh dấu câu đã ghi vào lịch ôn (ghi ngay khi xong câu) để lúc tổng kết hay bỏ dở không ghi lần nữa
+  function ivMarkRecorded(active, qIndex, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    const it = next.items[Math.round(Number(qIndex) || 0)];
+    if (it && it.review) it.recorded = true;
+    return next;
+  }
   function ivCloneActive(active, now) {
     const norm = ivNormalizeActive(active);
     if (!norm) return null;
@@ -5154,10 +5270,10 @@
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
-    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, toeicReadiness, extractJson, countWords,
+    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
-    ivCreateSession, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
+    ivCreateSession, ivSanitizeReview, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     WRITE_DRAFT_MINUTES, writeDraftCreate, writeDraftUpdate, writeDraftStatus, writeDraftSet, writeDraftClear, writeDraftList,
     dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
