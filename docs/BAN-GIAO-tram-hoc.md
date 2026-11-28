@@ -1,6 +1,11 @@
 # Bàn giao: Trạm học (cho phiên Claude Code tiếp theo)
 
-Cập nhật 2026-11-27. Đọc hết file này trước khi làm gì.
+Cập nhật 2026-11-28 (tối). Đọc hết file này trước khi làm gì.
+
+## Tình trạng hiện tại (đọc trước)
+- Mọi việc đến hết đợt N và nội dung Xưởng Kotlin Phần 1 **đã commit** trên `tram-hoc-mvp` (commit mới nhất `55337b0`). Các tiêu đề "chưa commit" bên dưới là nhật ký cũ, giữ lại để tra.
+- Chưa gộp vào `main`, chưa push.
+- Tình trạng từng phần và cách thêm nội dung Kotlin xem mục **"Claude kiểm tra đợt L, M, N và viết nội dung Xưởng Kotlin"** ở cuối file.
 
 ## Người dùng và cách làm việc
 - Trả lời bằng **tiếng Việt**, giọng thân mật ("tui"/"bạn"). Viết giao diện và nội dung bằng tiếng Việt.
@@ -95,16 +100,20 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
 - Thêm từ có AI điền trên giao diện. API `word_fill` đã thử thật.
 - Màn hình hẹp cho trang TOEIC.
 
-## Việc còn lại
+## Việc còn lại (cập nhật 28/11 tối)
+Đã xong từ danh sách cũ: bộ ảnh CC0 (32 ảnh, `data/toeic-images/`), thi thử đầy đủ (`#/thi-thu`), commit, Xưởng Kotlin.
+
 **Cần người dùng quyết:**
-1. Tải bộ ảnh có giấy phép tự do (Unsplash hoặc Pexels, khoảng 40 ảnh) cho Speaking Q3–4 và Writing Q1–5. Phải hỏi người dùng trước khi tải (tên, nguồn, dung lượng).
-2. Thi thử đầy đủ: chỉ làm được sau khi có Q3–4 và Writing Q1–5.
-3. Commit, và khi nào gộp `tram-hoc-mvp` vào `main` (theo spec thì không trước 30/11; sau đó bỏ `render.yaml`).
+1. Cài Android Studio (tải lớn, phải hỏi trước). Cần cho Phần 2 Xưởng Kotlin (chương c09–c17 Android, hiện chỉ có dàn bài trong `data/kotlin/src/outline.js`) và các tính năng nối điện thoại qua adb (chụp màn hình, đọc logcat để giải thích crash, chạy test gradle).
+2. Khi nào gộp `tram-hoc-mvp` vào `main` (theo spec thì không trước 30/11; sau đó bỏ `render.yaml`).
+
+**Người dùng phải tự thử (công cụ của Claude không làm được):**
+3. Đồng hồ nổi PiP: cần cú bấm thật trong Chrome hoặc Edge. Trong khung trình duyệt của Claude chỉ thấy được thông báo lỗi.
+4. Speaking cả 4 dạng với micro thật (Web Speech nhận chữ, nhất là Q1–2) và phỏng vấn trả lời bằng giọng nói.
 
 **Làm tiếp được ngay:**
-4. Thử trên Chrome hoặc Edge thật có micro: Speaking cả 4 dạng (Web Speech nhận chữ có ổn không, nhất là Q1–2) và phỏng vấn trả lời bằng giọng nói.
-5. Kiểm lại thẻ theo `docs/cap-nhat-the-kien-thuc.md` trước 11/01/2027 (45 ngày sau 27/11/2026), và xử lý `reports.json` khi có Báo sai.
-6. Giai đoạn 3 (sau 25/12): track Kotlin/Android. Chỉ cần thêm khóa vào `tracks` và thêm thẻ, giao diện tự hiện chủ đề mới.
+5. Viết nội dung Phần 2 (Android) và hai project p01/p02 theo dàn bài, cùng định dạng Phần 1 (xem cách làm ở mục cuối file).
+6. Kiểm lại thẻ theo `docs/cap-nhat-the-kien-thuc.md` trước 11/01/2027 (45 ngày sau 27/11/2026), và xử lý `reports.json` khi có Báo sai hoặc Báo lỗi thời.
 
 ## Gọi agy (Neon) để giao việc code
 - `C:\Users\HP\.gemini\bin\agy.exe -p "<brief>" --model gemini-4-neon-xhigh --settings <file.json>`
@@ -114,10 +123,15 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - Lệnh có `|`, `&&`, `;`, `>` sẽ bị từ chối.
 - Neon xong thì Claude phải tự xem diff và chạy kiểm tra.
 
-## Chuỗi việc đang chạy nền (từ 2026-11-27 22:56)
-- Claude tài khoản mới đang chạy ở chế độ không giao diện, như một tiến trình Windows độc lập với app. Kịch bản là `.claude/jobs/pipeline.sh`, chạy đợt 2 (`prompt-2c.md`) rồi đợt 3 (`prompt-3.md`).
-- Tiến độ ghi ở `.claude/jobs/log.txt`. Xong mỗi đợt có báo cáo ở `.claude/jobs/bao-cao-<đợt>.md`; báo cáo đợt 1b nằm ở `bao-cao-1b.md`. Dòng `PIPELINE_DONE` trong log nghĩa là đã xong hết.
-- Trong lúc chuỗi còn chạy, đừng mở thêm phiên nào sửa cùng file. Khi xong: đọc các báo cáo, xem `git diff`, chạy `node tests/core.test.js`, thử trên trình duyệt, rồi hỏi người dùng có commit không.
+## Server học chạy từ bản đã commit (worktree riêng)
+- Để người dùng học được trong lúc Neon hay Claude đang sửa code, server học ở cổng 8777 chạy code từ worktree `E:\ai-thucchien-hoc`. Worktree này đứng yên ở một commit (detached HEAD), còn dữ liệu vẫn là `E:\ai-thucchien\data\user`.
+- Chạy lại server học sau khi có commit mới:
+  1. `git -C E:\ai-thucchien-hoc checkout -q --detach tram-hoc-mvp`
+  2. Dừng tiến trình `node.exe` có dòng lệnh chứa `ai-thucchien-hoc` và `8777`.
+  3. Trong PowerShell: `$env:TRAM_USER_DIR='E:\ai-thucchien\data\user'; Start-Process node.exe -ArgumentList 'E:\ai-thucchien-hoc\server\server.js','--port','8777' -WindowStyle Minimized`
+  4. Nhắc người dùng bấm F5 ở tab web. Tab cũ còn giữ số phiên bản cũ nên sẽ hiện thanh "Tải lại" chứ không ghi đè.
+- `start.bat` vẫn chạy code ở `E:\ai-thucchien`. Cả hai cách đều dùng chung `data/user`, nên đừng chạy cả hai cùng lúc ở cổng 8777.
+- Server thử của Claude: `.claude/launch.json` có `tram-hoc-test` (cổng 8780) và `tram-hoc-stable` (cổng 8781), dùng thư mục dữ liệu tạm. Không bao giờ chỉ người dùng vào hai cổng này.
 
 ## Cập nhật v2 — Đợt A (2026-11-28, chưa commit)
 **Đã làm:**
@@ -508,3 +522,58 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
     1. Mở `#/kotlin`: kiểm tra dòng trạng thái Kotlin (`/api/kotlin/status?warm=1`), nút lớn **Học tiếp**, 4 thống kê (bấm xem Khái niệm đã học), bản đồ 3 phần (chương `ready: false` hiện **Sắp có**, bài chưa xong prereq mở được và hiện nhắc nhẹ), và sidebar hiện `x/y` bài.
     2. Mở `#/kotlin/bai/c01-l01`: kiểm tra `text`/`tip` (nền xanh nhạt)/`warn` (nền vàng)/`compare` (2 cột, thu hẹp 375 px xếp dọc)/`example` (bấm **Chạy** và **Sửa thử**); làm bài tập (tự lưu nháp, **Chấm** `Ctrl+Enter` kiểm test Đạt/Sai/Compile Error gạch đỏ, nút **Chạy thử** hiện khi có `fun main`, mở 3 gợi ý → mở lời giải mẫu, đạt Accepted → bấm **Nhờ AI nhận xét cách viết**); làm câu hỏi nhanh (đọc giải thích câu cuối, thử trả lời sai để kiểm danh sách cần ôn) → hoàn thành bài kiểm tra `progress('kotlin', 1)` trên trang Hôm nay (`#/`) và route `#/kotlin/tiep-theo`.
     3. Mở `#/kotlin/project/c01`, `#/lo-trinh/kotlin-android` (nút **Học trong Xưởng Kotlin** + giữ nguyên module cũ `#/lo-trinh/kotlin/...`), `#/cai-dat` (ô `kotlinHome` + nút **Lưu và kiểm tra Kotlin** + tắt/bật track Kotlin trong kế hoạch ngày), và kiểm tra chế độ tối + di động 375 px.
+
+## Claude kiểm tra đợt L, M, N và viết nội dung Xưởng Kotlin (2026-11-28 tối, đã commit ở `55337b0`)
+**Claude tự viết (không qua Neon):**
+- `server/lint.js`: kiểm lỗi khi đang gõ.
+  - C++ dùng `g++ -fsyntax-only` với header biên dịch sẵn trong `%TEMP%\tram-hoc-lint`, mất khoảng 0,5 giây.
+  - Python dùng `ast.parse` (chạy `python -I`). JS dùng `vm.Script`.
+  - Lỗi trả về dạng `{line, col, severity, message, hint}`. Gợi ý tiếng Việt nằm trong `HINTS`.
+- `js/code-editor.js`: ô code tô màu bằng lớp `<pre>` đè dưới textarea.
+  - Có số dòng, chấm đỏ ở dòng lỗi, gạch sóng, danh sách lỗi bấm được và tự đóng ngoặc.
+  - Hỗ trợ cpp, js, python, kotlin.
+  - Gọi `CodeEditor.mount(textarea, {lang, lint})`.
+- `server/kotlin-runner.js`: biên dịch và chạy Kotlin thật.
+  - Dùng kotlinc 2.4.10 và JBR có sẵn trong IntelliJ IDEA, tự tìm. Cài đặt `kotlinHome` để trỏ chỗ khác.
+  - Một JVM chạy lâu gọi `K2JVMCompiler`: lần đầu khoảng 5 giây, sau đó khoảng 0,5 giây.
+  - Có sẵn coroutines. Bài tập chấm bằng `Harness.kt` (test dạng `{expr, expect}` hoặc `{stdin, stdout}`).
+  - API: `/api/kotlin/status|run|check`. Test bài tập server tự đọc từ `data/kotlin/lessons/`, không nhận từ trình duyệt.
+- `server/thesis.js`: đọc Google Sheet kế hoạch khóa luận và repo `E:\baitap\KLTN\KLTN`.
+  - Sheet đọc qua CSV công khai, các trang Tháng 10/11/12. Repo đọc git log, số chữ từng chương và dòng của từng bước trong file kế hoạch.
+  - API `/api/thesis`, lưu đệm 10 phút.
+  - Không đọc `.env` của KLTN.
+- DSA: Python và JS nhận cả `class Solution`; lỗi JS có số dòng.
+- Revision chống tab cũ ghi đè: PUT gửi `baseRev`, nếu cũ thì nhận 409 và giao diện hiện thanh "Tải lại".
+
+**Nội dung Xưởng Kotlin Phần 1** (Claude viết, `data/kotlin/src/c01.js` … `c08.js`):
+- 8 chương, 46 bài, 117 bài tập, mỗi chương có project.
+- Các chương: Khởi động, Null safety, Collection và lambda, OOP, Lỗi và generic, Coroutines, Flow, Project app chi tiêu.
+- `outline.js` có 19 chương. Phần 2 Android (c09–c17) và p01/p02 mới có dàn bài.
+
+**Cách thêm hoặc sửa bài Kotlin:**
+1. Sửa file nguồn `data/kotlin/src/cNN.js`. Không sửa `data/kotlin/lessons/*.json`, vì file đó được dựng ra từ nguồn.
+2. Chạy `node scripts/build-kotlin.js`. Script kiểm định dạng, rồi biên dịch và chạy thật:
+   - Ví dụ có `output` phải in đúng.
+   - Lời giải phải Accepted.
+   - Code khởi đầu không được Accepted.
+3. Chương không đổi thì được bỏ qua nhờ `build-cache.json`. Dùng `--force` để chạy lại hết, `--no-run` để chỉ kiểm định dạng.
+4. Ghi chú định dạng:
+   - Mỗi bài tập cần đúng 3 gợi ý.
+   - Quiz cần 4 phương án, `answer` đặt 0 cũng được vì giao diện tự xáo.
+   - Bài tập dùng `runBlocking` thì để lời gọi trong code của người học, vì Harness không tự import.
+
+**Kết quả kiểm tra các đợt L, M, N** (trên trình duyệt, cổng 8780, dữ liệu tạm):
+- Kotlin:
+  - Chạy ví dụ được.
+  - Compile Error chỉ đúng dòng và cột.
+  - Wrong Answer hiện "Nhận được / Mong đợi" theo từng test, test ẩn chỉ ghi "Đạt".
+  - Accepted đạt đủ số test.
+- DSA:
+  - C++ báo lỗi ngay khi gõ, kèm gợi ý thiếu `;`.
+  - Wrong Answer chỉ ra vị trí khác đầu tiên.
+- Khóa luận: hiện 118/194 việc, nút "Làm tiếp", link `vscode://` mở đúng dòng trong file kế hoạch.
+- Ngữ pháp: bước trong kế hoạch ngày trỏ tới chủ điểm tiếp theo; bàn luận sau khi chấm chạy thật qua agy.
+- Claude sửa thêm:
+  - Bỏ dãy mã khái niệm thô ở đầu bài Kotlin.
+  - Sửa tràn ngang ở 375 px trên trang Khóa luận và Xưởng Kotlin. Hiện mọi trang chính đều vừa 375 px.
+- Mọi file trong `tests/` đạt, không có dòng ✗. `scripts/check-content.js` đạt.
