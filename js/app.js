@@ -640,6 +640,20 @@
   function later(ms, f) { const t = setTimeout(f, ms); onCleanup(() => clearTimeout(t)); return t; }
   let animateNext = true;
   const page = (html, cls) => { const a = animateNext ? ' animate' : ''; animateNext = false; return `<div class="page ${cls || ''}${a}">${html}</div>`; };
+  // Khối "Ôn tập" dùng chung cho DSA, Kotlin, Speaking/Writing: các mục đến hạn hoặc còn yếu, kèm hộp hiện tại
+  const REVIEW_REASON = { 'den-han': ['warn', 'đến hạn ôn'], 'con-yeu': ['bad', 'còn yếu'], 'chua-xong': ['bad', 'làm dở'], 'cau-sai': ['bad', 'có câu sai'], 'lam-kem': ['bad', 'điểm thấp'] };
+  function reviewSectionHtml(o) {
+    const items = o.items || [];
+    const max = o.max || 10;
+    const boxes = o.boxes ? `<div class="iv-boxes">${[1, 2, 3, 4, 5].map(b => `<span class="iv-box b${b}" title="Hộp ${b}: ôn lại sau ${C.IV_BOX_DAYS[b]} ngày">Hộp ${b} <b>${o.boxes[b] || 0}</b></span>`).join('')}</div>` : '';
+    const rows = items.slice(0, max).map(x => {
+      const rs = REVIEW_REASON[x.reason] || ['soft', x.reason];
+      return `<a class="list-row" href="${x.href}"><div class="title"><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</div><span class="badge ${rs[0]}">${rs[1]}</span>${x.srs ? `<span class="badge soft" title="Hộp càng cao càng nhớ chắc: hộp 1 ôn sau 1 ngày, hộp 5 sau 30 ngày">Hộp ${x.srs.box}/5</span>` : ''}<span class="chev">${I('chevron-right')}</span></a>`;
+    }).join('');
+    return `<div class="section-title">${I('rotate-ccw')}Ôn tập${items.length ? ' (' + items.length + ')' : ''}</div>
+      <p class="small muted">${o.desc}</p>${boxes}
+      <div class="card">${rows || `<div class="empty small">${esc(o.empty)}</div>`}${items.length > max ? `<div class="empty small">… và ${items.length - max} mục nữa</div>` : ''}</div>`;
+  }
   const head = (title, desc, eyebrow) => `<div class="page-head">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${title}</h1>${desc ? `<p>${desc}</p>` : ''}</div>`;
 
   function route() {
@@ -5950,6 +5964,19 @@
       : mode === 'writing'
         ? renderTodayHereCard('writing')
         : (renderTodayHereCard('speaking') + renderTodayHereCard('writing'));
+    const reviewKinds = mode === 'speaking' ? C.SPEAKING_ORDER : mode === 'writing' ? C.WRITING_ORDER : C.SPEAKING_ORDER.concat(C.WRITING_ORDER);
+    const kindBoxes = C.toeicKindBoxes(S.attempts, reviewKinds);
+    const toeicReviewHtml = reviewSectionHtml({
+      desc: 'Đề làm kém (dưới 55% điểm) trong 30 ngày gần đây, chưa làm lại đạt: bấm để làm lại đúng đề đó. Dạng đề có hộp theo điểm các lượt đã chấm; dạng đến hạn hoặc còn yếu cũng nằm ở đây. Làm lại tốt thì dạng đó lên hộp.',
+      empty: 'Chưa có đề nào cần ôn. Lượt làm điểm thấp sẽ vào đây để làm lại.',
+      boxes: C.srsBoxCounts(Object.values(kindBoxes)),
+      items: C.toeicReviewList(S.attempts, reviewKinds, today()).map(x => ({
+        href: x.type === 'redo' ? '#/toeic/' + x.kind + '?lam-lai=' + encodeURIComponent(x.att.id) : '#/toeic/' + x.kind,
+        title: (TASK_INFO[x.kind] ? TASK_INFO[x.kind].short : x.kind) + (x.type === 'redo' ? ' · ' + (x.att.topic || 'đề đã làm') : ' · luyện thêm dạng này'),
+        sub: x.type === 'redo' ? 'Làm lại đề này · lần trước ' + x.score + '/' + x.max + ' (' + fmtDate(x.att.t) + ')' : 'Lần gần nhất ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
+        reason: x.reason, srs: x.type === 'kind' ? x.srs : null,
+      })),
+    });
 
     const bossHtml = mode === 'all'
       ? `<div class="card boss"><div class="boss-head"><b>Boss TOEIC S&amp;W</b>${dT >= 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : ''}</div><div class="hpbar"><i style="width:${toe.pct}%"></i><span>Sẵn sàng ${toe.pct}%</span></div><div class="small muted">Speaking ${toe.sp}/30 bài · Writing ${toe.wr}/20 bài · từ thuộc ${Math.round(toe.parts.vocab * 100)}%</div>${renderToeicTargetLine('all')}<div class="row"><a class="btn sm primary" href="#/thi-thu">${I('gauge')}Thi thử đầy đủ</a></div></div>`
@@ -5957,6 +5984,7 @@
 
     view.innerHTML = page(`${head(pageTitle, pageDesc, 'TOEIC S&W')}
       ${todayHereHtml}
+      ${toeicReviewHtml}
       ${bossHtml}
       ${!SR && mode !== 'writing' ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không nhận giọng nói. Mở bằng Chrome hoặc Edge để làm Speaking; nếu không, bạn sẽ phải gõ lại câu trả lời.</span></div>` : ''}
       ${draftBannerHtml}
@@ -6027,6 +6055,15 @@
     }
 
     async function loadFreshTask() {
+      // Ôn tập: làm lại đúng đề của một lượt cũ
+      const redoId = routeQuery().get('lam-lai');
+      const redo = redoId ? (S.attempts || []).find(a => a && a.id === redoId && a.kind === kind && a.item) : null;
+      if (redo) {
+        toast('Ôn tập: làm lại đúng đề lần trước (' + fmtDate(redo.t) + ').', 'ok');
+        const item = JSON.parse(JSON.stringify(redo.item));
+        if (kind.startsWith('w_')) return launchWriting(item, null);
+        return runSpeaking(kind, item);
+      }
       if (kind === 's_q34') {
         const built = C.buildSpeakingQ34Item(IMAGES.images, S.imgRecent);
         if (!built) return showError(new Error('Chưa tải được bộ ảnh cho Speaking Q3–4 (data/toeic-images/images.json)'), route);
@@ -7978,7 +8015,17 @@
   const stars = n => '<span class="stars">' + [1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('') + '</span>';
   // "Dự án của bạn": không dùng thẻ kiến thức mà hỏi về code thật; mỗi "thẻ" là một đoạn của một file (id project:<file>#<đoạn>).
   const PROJECT_TRACK = 'project';
-  const allTracks = () => Object.assign({}, CARDS.tracks, { [PROJECT_TRACK]: 'Dự án của bạn' });
+  const allTracks = () => Object.assign({}, CARDS.tracks, { [C.IV_MIX]: 'Trộn chủ đề', [PROJECT_TRACK]: 'Dự án của bạn' });
+  const ivCardsOf = track => (CARDS.cards || []).filter(c => c && (track === C.IV_MIX ? c.track !== PROJECT_TRACK : c.track === track));
+  // Một dòng thẻ trong danh sách: lịch ôn, hộp hiện tại, điểm lần trước, lỗi lần trước
+  function ivCardRowHtml(c, k, opts) {
+    const o = opts || {};
+    const st = C.ivCardState(S.concepts[c.id], k);
+    const m = st && st.n ? st : null;
+    const denHan = m && m.asked !== k && m.due <= k;
+    const stale = C.cardStale(c, k);
+    return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${o.showTrack ? esc(trackName(c.track)) + ' · ' : ''}${esc(ivScheduleText(st, k))}${o.showTrack ? '' : ' · ' + esc(c.applies_to || '')}</span>${st && st.misses.length ? `<span class="iv-miss">${I('circle-alert')}Lần trước còn thiếu: ${esc(boMdNgan(st.misses[0], 160))}</span>` : ''}</div>${o.reason === 'con-yeu' ? '<span class="badge bad">còn yếu</span>' : denHan ? '<span class="badge warn">đến hạn ôn</span>' : ''}${stale && !o.compact ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge soft" title="Hộp càng cao càng nhớ chắc: hộp 1 ôn sau 1 ngày, hộp 5 sau 30 ngày">Hộp ${m.box}/5</span><span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}${o.compact ? '' : `<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(c.id)}" title="Báo thẻ lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>`}</div>`;
+  }
   const trackName = k => allTracks()[k] || k;
   function cardFor(id) {
     const c = CARDS.cards.find(x => x.id === id);
@@ -8437,16 +8484,30 @@
       const k = today();
       const isProj = cfg.track === PROJECT_TRACK;
       const lvlCfg = C.interviewLevelConfig(cfg.level);
-      const cardsOf = CARDS.cards.filter(c => c.track === cfg.track);
+      const isMix = cfg.track === C.IV_MIX;
+      const cardsOf = ivCardsOf(cfg.track);
       const staleN = cardsOf.filter(c => C.cardStale(c, k)).length;
       const sch = C.ivTrackSchedule(CARDS.cards, S.concepts, cfg.track, k);
       const lower = isProj
         ? `<div class="section-title">${I('code-xml')}Dự án của bạn · <span id="projName"></span><span class="spacer"></span><a class="btn ghost sm" href="#/cai-dat">Đổi trong Cài đặt</a></div>
           <div class="card" id="projBox"><div class="empty">Đang đọc danh sách file…</div></div>
           <p class="small muted">AI hỏi như người phỏng vấn thật về chính code của bạn: vì sao thiết kế vậy, luồng chạy, xử lý lỗi, mở rộng thế nào. Mỗi câu dựa trên một đoạn khoảng 200 dòng. Server chỉ đọc những file trong danh sách này; file .env và file có tên kiểu secret, credential không bao giờ được đọc, và chuỗi trông như khóa bí mật được che trước khi gửi cho AI.</p>`
-        : `<div class="section-title">${I('brain')}Thẻ kiến thức · ${esc(trackName(cfg.track))} <span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ${staleN ? ' · ' + staleN + ' thẻ cần kiểm lại' : ''} · AI chỉ hỏi trong phạm vi thẻ</span></div>
-          <p class="small muted iv-sched">${I('calendar-days')}<span>Lịch ôn: <b>${sch.denHan}</b> thẻ đến hạn · <b>${sch.moi}</b> thẻ chưa học · ${sch.homNay} thẻ đã ôn hôm nay · ${sch.dangCho} thẻ chờ tới lượt. Buổi tới hỏi thẻ đến hạn trước và luôn có thẻ mới; thẻ vừa hỏi hôm nay chỉ quay lại khi hết thẻ khác. Trả lời tốt thì thẻ giãn ra 1 → 3 → 7 → 14 → 30 ngày; trả lời chưa tốt thì ôn lại ngày mai, AI hỏi đúng chỗ bạn còn thiếu.</span></p>
-          <div class="card">${cardsOf.map(c => { const st = C.ivCardState(S.concepts[c.id], k); const m = st && st.n ? st : null; const denHan = m && m.asked !== k && m.due <= k; const stale = C.cardStale(c, k); return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${esc(ivScheduleText(st, k))} · ${esc(c.applies_to || '')}</span>${st && st.misses.length ? `<span class="iv-miss">${I('circle-alert')}Lần trước còn thiếu: ${esc(boMdNgan(st.misses[0], 160))}</span>` : ''}</div>${denHan ? '<span class="badge warn">đến hạn ôn</span>' : ''}${stale ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(c.id)}" title="Báo thẻ lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button></div>`; }).join('')}</div>`;
+        : (() => {
+          const rl = C.ivReviewList(CARDS.cards, S.concepts, cfg.track, k);
+          const nOn = Math.min(rl.length, cfg.n);
+          const boxes = [1, 2, 3, 4, 5].map(b => `<span class="iv-box b${b}" title="Hộp ${b}: ôn lại sau ${C.IV_BOX_DAYS[b]} ngày">Hộp ${b} <b>${sch.hop[b]}</b></span>`).join('');
+          const reviewBlock = `<div class="section-title">${I('rotate-ccw')}Ôn tập · ${esc(trackName(cfg.track))}<span class="spacer"></span><button type="button" class="btn sm primary" data-act="review" ${rl.length ? '' : 'disabled'}>${I('play')}Ôn tập ngay${rl.length ? ' (' + nOn + ' câu)' : ''}</button></div>
+            <p class="small muted">Thẻ bạn trả lời sai hoặc còn thiếu (hộp 1, điểm ≤ 2/5, còn lỗi cũ) và thẻ đến hạn ôn nằm ở đây, kể cả thẻ vừa sai hôm nay. Ôn tập chỉ hỏi những thẻ này, AI hỏi lại đúng chỗ bạn còn thiếu; trả lời tốt thì thẻ lên hộp và rời danh sách.</p>
+            <div class="iv-boxes">${boxes}<span class="small muted">· ${sch.moi} thẻ chưa học</span></div>
+            <div class="card">${rl.length ? rl.slice(0, 12).map(x => ivCardRowHtml(x.card, k, { showTrack: isMix, compact: true, reason: x.reason })).join('') + (rl.length > 12 ? `<div class="empty small">… và ${rl.length - 12} thẻ nữa</div>` : '') : '<div class="empty small">Chưa có thẻ cần ôn. Thẻ nào trả lời sai hoặc còn thiếu sẽ vào đây để hỏi lại.</div>'}</div>`;
+          const listBlock = isMix
+            ? `<div class="section-title">${I('shuffle')}Trộn chủ đề<span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ của ${Object.keys(CARDS.tracks).length} chủ đề</span></div>
+              <p class="small muted iv-sched">${I('calendar-days')}<span>Mỗi buổi lấy thẻ từ nhiều chủ đề khác nhau rồi xáo thứ tự (React Native, JS/TS, OOP C++, DSA, Kotlin, Android): thẻ đến hạn trước, luôn có thẻ mới, mỗi câu cố gắng một chủ đề khác. Lịch ôn: <b>${sch.denHan}</b> thẻ đến hạn · <b>${sch.moi}</b> thẻ chưa học · ${sch.homNay} thẻ đã ôn hôm nay.</span></p>`
+            : `<div class="section-title">${I('brain')}Thẻ kiến thức · ${esc(trackName(cfg.track))} <span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ${staleN ? ' · ' + staleN + ' thẻ cần kiểm lại' : ''} · AI chỉ hỏi trong phạm vi thẻ</span></div>
+              <p class="small muted iv-sched">${I('calendar-days')}<span>Lịch ôn: <b>${sch.denHan}</b> thẻ đến hạn · <b>${sch.moi}</b> thẻ chưa học · ${sch.homNay} thẻ đã ôn hôm nay · ${sch.dangCho} thẻ chờ tới lượt. Buổi phỏng vấn thường hỏi thẻ đến hạn trước và luôn có thẻ mới. Trả lời tốt thì thẻ lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày; trả lời chưa tốt thì về hộp 1 và vào phần Ôn tập ở trên.</span></p>
+              <div class="card">${cardsOf.map(c => ivCardRowHtml(c, k)).join('')}</div>`;
+          return reviewBlock + listBlock;
+        })();
       const actIv = C.ivNormalizeActive(S.ivActive);
       const past = S.interviews.slice(-5).reverse();
       const recentHtml = (actIv ? activeInterviewRowHtml(actIv) : '') + past.map(interviewRowHtml).join('');
@@ -8480,6 +8541,7 @@
       if (b) {
         const act = b.dataset.act;
         if (act === 'start') return startSession(Object.assign({}, cfg));
+        if (act === 'review') return startSession(Object.assign({}, cfg, { review: true }));
         if (act === 'iv-resume') return openActiveInterview();
         if (act === 'iv-finish') {
           const curAct = C.ivNormalizeActive(S.ivActive);
@@ -8518,6 +8580,10 @@
       if (location.hash !== myHash) return;
       cards = pickProjectCards(info, cfg.n);
       if (!cards.length) return toast('Chưa đọc được file nào của dự án. Kiểm tra thư mục và danh sách file trong Cài đặt.', 'bad');
+    } else if (cfg.review) {
+      // Ôn tập: chỉ thẻ đến hạn và thẻ còn yếu, theo thứ tự ưu tiên của danh sách ôn
+      cards = C.ivReviewList(CARDS.cards, S.concepts, cfg.track, today()).slice(0, cfg.n).map(x => x.card);
+      if (!cards.length) return toast('Chưa có thẻ nào cần ôn ở chủ đề này.', 'bad');
     } else cards = pickCards(cfg.track, cfg.n);
     if (!cards.length) return toast('Chủ đề này chưa có thẻ kiến thức', 'bad');
     const startSteps = {};
@@ -8668,7 +8734,7 @@
         }
       }
 
-      view.innerHTML = page(`<div class="game-head"><button class="btn ghost sm" data-act="exit-iv">${I('chevron-left')}Tạm rời</button><b>Phỏng vấn ${esc(trackName(sess.track))}</b><span class="badge soft">Mức ${esc(lvlCfg.label)}</span><span class="spacer"></span><span class="pill">Câu ${sess.i + 1}/${sess.items.length}</span></div>
+      view.innerHTML = page(`<div class="game-head"><button class="btn ghost sm" data-act="exit-iv">${I('chevron-left')}Tạm rời</button><b>${sess.review ? 'Ôn tập' : 'Phỏng vấn'} ${esc(trackName(sess.track))}</b>${sess.review ? '<span class="badge warn">Ôn tập</span>' : ''}<span class="badge soft">Mức ${esc(lvlCfg.label)}</span><span class="spacer"></span><span class="pill">Câu ${sess.i + 1}/${sess.items.length}</span></div>
         <div class="chat">${bubbles}${statusBubble}</div>${foot}`, 'interview');
       const dc = $('.discuss-chat');
       if (dc) dc.scrollTop = dc.scrollHeight;
@@ -9152,9 +9218,22 @@
         }).join('')}</div>`
       : '';
 
+    const dsaReview = C.dsaReviewList(problems, S.dsa, today());
+    const dsaReviewHtml = reviewSectionHtml({
+      desc: 'Bài đã giải đến hạn ôn (viết lại từ đầu, không nhìn code cũ), bài giải chật vật (nhiều lần sai hoặc phải mở gợi ý) và bài nộp sai rồi bỏ dở. Giải lại tốt thì bài lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
+      empty: 'Chưa có bài nào cần ôn. Bài nộp sai rồi bỏ dở hoặc giải chật vật sẽ vào đây.',
+      boxes: C.srsBoxCounts(problems.map(p => C.dsaSrsOf(S.dsa && S.dsa[p.id]))),
+      items: dsaReview.map(x => ({
+        href: '#/dsa/' + encodeURIComponent(x.problem.id) + (x.reason === 'chua-xong' ? '' : '?on=1'),
+        title: x.problem.title,
+        sub: x.reason === 'chua-xong' ? 'Đã nộp ' + (x.entry.attempts || 0) + ' lần, chưa Accepted' : 'Lần trước ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
+        reason: x.reason, srs: x.srs,
+      })),
+    });
     view.innerHTML = page(`
       ${head('DSA nộp code', 'Bộ 40 bài Easy/Medium tự viết bằng tiếng Việt cho phỏng vấn thực tập. Mặc định nộp bằng C++17 (biên dịch g++ trên máy), kèm JavaScript (Web Worker) và Python, có gợi ý 3 nấc và AI review.', 'Đi làm Android / React Native')}
       ${renderTodayHereCard('dsa')}
+      ${dsaReviewHtml}
       <div class="grid cols-3">
         <div class="card stat">
           <div class="k">${I('circle-check-big')}Đã giải</div>
@@ -9244,6 +9323,15 @@
     const prevProb = idx > 0 ? problems[idx - 1] : null;
     const nextProb = idx < problems.length - 1 ? problems[idx + 1] : null;
     const entry = dsaEntry(prob.id);
+    // Mở từ phần Ôn tập (?on=1): cất code cũ, viết lại từ đầu không nhìn bài cũ, đóng gợi ý
+    if (routeQuery().get('on') === '1') {
+      if (entry.solved && entry.code && Object.keys(entry.code).length) { entry.codeTruocOn = Object.assign({}, entry.code); entry.code = {}; }
+      entry.hintsOpen = 0; entry.srsFails = 0; entry.srsHints = 0;
+      save();
+      toast('Ôn tập: viết lại bài này từ đầu, không nhìn code cũ nhé. Code cũ vẫn được cất lại.', 'ok');
+      location.replace('#/dsa/' + encodeURIComponent(prob.id));
+      return;
+    }
 
     let lang = 'cpp';
     if (entry.lang === 'cpp') lang = 'cpp';
@@ -9713,6 +9801,7 @@
           const firstSolve = !entry.solved;
           entry.solved = true;
           entry.failStreak = 0;
+          Object.assign(entry, C.dsaRecordSolve(entry, today()));   // hộp ôn tập theo số lần sai và gợi ý
           if (!entry.solvedLangs.includes(lang)) entry.solvedLangs.push(lang);
           if (S.studyPlan && Array.isArray(S.studyPlan.dsaPriority)) {
             S.studyPlan.dsaPriority = S.studyPlan.dsaPriority.filter(x => x && x.id !== prob.id);
@@ -9727,6 +9816,7 @@
           renderSidebar('dsa');
         } else {
           entry.failStreak = (entry.failStreak || 0) + 1;
+          entry.srsFails = (Number(entry.srsFails) || 0) + 1;
           save();
         }
         renderHeadMeta();
@@ -9930,6 +10020,7 @@
       }
       if (act === 'hint-more') {
         entry.hintsOpen = Math.min((prob.hints || []).length, (Number(entry.hintsOpen) || 0) + 1);
+        entry.srsHints = Math.max(Number(entry.srsHints) || 0, entry.hintsOpen);
         save();
         return renderHints();
       }
@@ -11915,6 +12006,11 @@
       }
       if (act === 'toggle-sol') {
         showSolution = !showSolution;
+        if (showSolution) {   // đã xem lời giải: lần đạt kế tiếp tính là chưa tự làm được (về hộp 1)
+          const lx = ensureKotlinLab();
+          lx.exercises[exId] = Object.assign({ status: 'attempted', attempts: 0, solvedAt: null, hintsShown: 0 }, lx.exercises[exId] || {}, { sawSolution: true });
+          save();
+        }
         renderHintsPanel();
         return;
       }
@@ -13513,6 +13609,11 @@
       }
       if (act === 'toggle-sol') {
         showSolution = !showSolution;
+        if (showSolution) {   // đã xem lời giải: lần đạt kế tiếp tính là chưa tự làm được (về hộp 1)
+          const lx = ensureKotlinLab();
+          lx.exercises[exId] = Object.assign({ status: 'attempted', attempts: 0, solvedAt: null, hintsShown: 0 }, lx.exercises[exId] || {}, { sawSolution: true });
+          save();
+        }
         renderHintsPanel();
         return;
       }
@@ -14373,6 +14474,23 @@
         ${head('Xưởng Kotlin', 'Học Kotlin từng bước từ nền tảng TypeScript/JavaScript của bạn — chạy code thật, chấm bằng test thật, xong chương có project thật.', 'Đi làm Android / React Native')}
         <div id="ktlStatusWrap">${renderKotlinStatusBanner(kotlinStatus, statusChecking)}</div>
         ${renderTodayHereCard('kotlin')}
+        ${(() => {
+          const lessonsById = {};
+          cur.chapters.forEach(ch => (ch.lessons || []).forEach(l => { lessonsById[l.id] = { title: l.title, chapterId: ch.id }; }));
+          const rl = C.kotlinReviewList(ensureKotlinLab(), lessonsById, today());
+          const labNow = ensureKotlinLab();
+          return reviewSectionHtml({
+            desc: 'Bài tập đến hạn ôn (làm lại từ code khởi đầu), bài làm chật vật (nhiều lần chấm, mở gợi ý hoặc xem lời giải) và bài học có câu hỏi nhanh làm sai. Làm lại tốt thì lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
+            empty: 'Chưa có bài nào cần ôn. Bài làm chật vật hoặc câu hỏi nhanh làm sai sẽ vào đây.',
+            boxes: C.srsBoxCounts(Object.values(labNow.exercises).map(e => C.kotlinSrsOf(e))),
+            items: rl.map(x => ({
+              href: x.type === 'quiz' ? '#/kotlin/bai/' + encodeURIComponent(x.lessonId) + '?focus=quiz' : '#/kotlin/bai/' + encodeURIComponent(x.lessonId) + '?ex=' + encodeURIComponent(x.id) + '&on=1',
+              title: (x.lesson ? x.lesson.title : x.lessonId) + (x.type === 'quiz' ? ' · Câu hỏi nhanh' : ' · Bài tập ' + x.id.split('-e').pop()),
+              sub: x.type === 'quiz' ? x.wrong + ' câu làm sai, bấm để ôn lại' : 'Lần trước ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
+              reason: x.reason, srs: x.srs,
+            })),
+          });
+        })()}
         ${heroHtml}
         <div class="grid cols-4 ktl-stats">
           <div class="card stat-mini">
@@ -14499,7 +14617,18 @@
       const shuffledQuiz = quizList.map((q, qi) => C.kotlinQuizShuffledOptions(q, lesson.id + '#' + qi));
 
       const firstUnsolvedIdx = exercises.findIndex(ex => !C.kotlinIsExerciseDone(ensureKotlinLab().exercises[ex.id]));
-      let activeExIdx = firstUnsolvedIdx >= 0 ? firstUnsolvedIdx : 0;
+      const qEx = routeQuery().get('ex');
+      const qExIdx = qEx ? exercises.findIndex(e => e.id === qEx) : -1;
+      if (qExIdx >= 0 && routeQuery().get('on') === '1') {
+        // Ôn tập: cất bài cũ, làm lại từ code khởi đầu
+        const lx = ensureKotlinLab();
+        if (lx.drafts[qEx] !== undefined) { lx.drafts[qEx + '@truoc-on'] = lx.drafts[qEx]; delete lx.drafts[qEx]; }
+        save();
+        toast('Ôn tập: làm lại bài tập này từ code khởi đầu. Bài cũ vẫn được cất lại.', 'ok');
+        location.replace('#/kotlin/bai/' + encodeURIComponent(lesson.id) + '?ex=' + encodeURIComponent(qEx));
+        return;
+      }
+      let activeExIdx = qExIdx >= 0 ? qExIdx : (firstUnsolvedIdx >= 0 ? firstUnsolvedIdx : 0);
 
       const savedQ0 = ensureKotlinLab().quiz[lesson.id];
       const focusQuiz = routeQuery().get('focus') === 'quiz';

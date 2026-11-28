@@ -496,6 +496,71 @@ t('mục 8: applyStudyPlan và pickInterviewCards ưu tiên conceptBoost', () =>
   assert.strictEqual(picked[1].id, 'rn-b'); // chỗ dành cho thẻ chưa hỏi
 });
 
+t('ôn tập theo hộp dùng chung: DSA, Kotlin, TOEIC Speaking/Writing', () => {
+  // srsRecord: lần đầu theo chất lượng, sau đó lên/giữ/về hộp 1
+  let e = C.srsRecord(null, 5, '2026-11-29');
+  assert.deepStrictEqual([e.box, e.due, e.n], [3, '2026-12-06', 1]);
+  assert.strictEqual(C.srsRecord(null, 4, '2026-11-29').box, 2);
+  assert.strictEqual(C.srsRecord(null, 3, '2026-11-29').box, 1);
+  e = C.srsRecord(e, 4, '2026-12-06'); assert.strictEqual(e.box, 4);
+  e = C.srsRecord(e, 3, '2026-12-20'); assert.strictEqual(e.box, 4);
+  e = C.srsRecord(e, 2, '2026-12-21'); assert.deepStrictEqual([e.box, e.due, e.lapses], [1, '2026-12-22', 1]);
+  assert.strictEqual(C.srsReviewReason(e, '2026-12-21'), 'con-yeu');
+  assert.strictEqual(C.srsReviewReason(e, '2026-12-22'), 'den-han');
+  assert.strictEqual(C.srsReviewReason(C.srsRecord(null, 5, '2026-11-29'), '2026-11-30'), '');
+  assert.deepStrictEqual(C.srsBoxCounts([{ box: 1 }, { box: 1 }, { box: 5 }, null]), [0, 2, 0, 0, 0, 1]);
+
+  // DSA: chất lượng theo lần sai và gợi ý; mỗi ngày ghi một lần; bài làm dở từ hôm trước vào Ôn tập
+  assert.deepStrictEqual([C.dsaSolveQuality(0, 0), C.dsaSolveQuality(1, 0), C.dsaSolveQuality(3, 1), C.dsaSolveQuality(5, 0)], [5, 4, 3, 2]);
+  let d = C.dsaRecordSolve({ solved: true, srsFails: 4, srsHints: 2 }, '2026-11-29');
+  assert.deepStrictEqual([d.srs.box, d.srsFails, d.srsHints], [1, 0, 0]);
+  assert.strictEqual(C.dsaRecordSolve(Object.assign({}, d, { srsFails: 0 }), '2026-11-29').srs.box, 1);   // cùng ngày không ghi lại
+  assert.strictEqual(C.dsaRecordSolve(Object.assign({}, d, { srsFails: 0 }), '2026-11-30').srs.box, 2);
+  assert.strictEqual(C.dsaSrsOf({ solved: true, attempts: 1, lastAt: Date.parse('2026-11-20T08:00:00') }).box, 3);   // bài cũ chưa có hộp
+  assert.strictEqual(C.dsaSrsOf({ solved: false, attempts: 2 }), null);
+  const probs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  const dm = {
+    a: { solved: true, attempts: 1, lastAt: Date.parse('2026-11-20T08:00:00') },      // hộp 3, đến hạn 27/11
+    b: { solved: false, attempts: 2, lastAt: Date.parse('2026-11-28T08:00:00') },     // làm dở từ hôm qua
+    c: { solved: false, attempts: 1, lastAt: Date.parse('2026-11-29T08:00:00') },     // làm dở hôm nay: chưa vào
+    d: d,                                                                               // còn yếu
+  };
+  assert.deepStrictEqual(C.dsaReviewList(probs, dm, '2026-11-29').map(x => x.problem.id + ':' + x.reason), ['a:den-han', 'd:con-yeu', 'b:chua-xong']);
+
+  // Kotlin: hộp ghi khi đạt, tính theo số lần chấm, gợi ý, xem lời giải; bài cũ suy từ solvedAt
+  assert.deepStrictEqual([C.kotlinSolveQuality(1, 0, false), C.kotlinSolveQuality(2, 0, false), C.kotlinSolveQuality(3, 1, false), C.kotlinSolveQuality(1, 0, true)], [5, 4, 3, 1]);
+  let lab = C.kotlinRecordExerciseResult({}, 'c01-l04-e1', { accepted: true, today: '2026-11-29', now: 1 }).kotlinLab;
+  assert.deepStrictEqual([lab.exercises['c01-l04-e1'].srs.box, lab.exercises['c01-l04-e1'].tries], [3, 0]);
+  lab = C.kotlinRecordExerciseResult(lab, 'c01-l05-e1', { accepted: false, today: '2026-11-29', now: 2 }).kotlinLab;
+  lab.exercises['c01-l05-e1'].sawSolution = true;
+  lab = C.kotlinRecordExerciseResult(lab, 'c01-l05-e1', { accepted: true, today: '2026-11-29', now: 3 }).kotlinLab;
+  assert.deepStrictEqual([lab.exercises['c01-l05-e1'].srs.box, lab.exercises['c01-l05-e1'].srs.last, lab.exercises['c01-l05-e1'].sawSolution], [1, 1, false]);
+  assert.ok(C.kotlinReviewList(lab, {}, '2026-11-29').some(x => x.id === 'c01-l05-e1' && x.reason === 'con-yeu'));
+  // làm lại sau đó (ngày khác) tự làm được ngay → lên hộp và rời Ôn tập
+  lab = C.kotlinRecordExerciseResult(lab, 'c01-l05-e1', { accepted: true, today: '2026-11-30', now: 4 }).kotlinLab;
+  assert.strictEqual(lab.exercises['c01-l05-e1'].srs.box, 2);
+  lab.exercises['c01-l01-e1'] = { status: 'done', attempts: 1, solvedAt: Date.parse('2026-11-27T08:00:00'), hintsShown: 0 };   // bài làm trước khi có hộp
+  lab.quiz['c01-l02'] = { total: 3, correct: 2, wrong: [1] };
+  const rl = C.kotlinReviewList(lab, { 'c01-l05': { title: 'Vòng lặp' } }, '2026-11-30');
+  assert.deepStrictEqual(rl.map(x => x.id + ':' + x.reason), ['c01-l02#quiz:cau-sai']);
+  assert.strictEqual(C.kotlinReviewList(lab, { 'c01-l02': { title: 'Biến' } }, '2026-11-30')[0].lesson.title, 'Biến');
+  assert.ok(C.kotlinReviewList(lab, {}, '2026-12-04').some(x => x.id === 'c01-l01-e1' && x.reason === 'den-han'));   // 27/11 hộp 3 → 04/12
+
+  // TOEIC: hộp theo dạng đề tính từ lịch sử; đề làm kém chưa làm lại đạt thì vào Ôn tập, làm lại đạt thì ra
+  const at = (id, kind, day, score, max, item) => ({ id, kind, t: Date.parse(day + 'T09:00:00'), item: item || { topic: id }, topic: id, result: { score, score_max: max } });
+  const A = [at('e1', 'w_essay', '2026-11-25', 2, 5, { q: 'x' }), at('m1', 'w_email', '2026-11-26', 4, 4), at('e2', 'w_essay', '2026-11-27', 1, 5, { q: 'y' })];
+  const kb = C.toeicKindBoxes(A);
+  assert.deepStrictEqual([kb.w_essay.box, kb.w_email.box], [1, 3]);
+  let tr = C.toeicReviewList(A, null, '2026-11-29');
+  assert.deepStrictEqual(tr.map(x => x.type + ':' + x.kind + ':' + (x.att ? x.att.id : x.reason)), ['redo:w_essay:e2', 'redo:w_essay:e1', 'kind:w_essay:den-han']);
+  A.push(at('e3', 'w_essay', '2026-11-29', 4, 5, { q: 'y' }));   // làm lại đề y đạt
+  tr = C.toeicReviewList(A, null, '2026-11-29');
+  assert.ok(!tr.some(x => x.att && x.att.item.q === 'y'));
+  assert.ok(tr.some(x => x.att && x.att.id === 'e1'));
+  assert.strictEqual(C.toeicReviewList(A, ['s_q11'], '2026-11-29').length, 0);
+  assert.strictEqual(C.toeicAttemptQuality({ kind: 'w_essay' }), null);   // chưa chấm
+});
+
 t('phỏng vấn: lịch ôn ngắt quãng, không lặp trong ngày, lưu lỗi cũ', () => {
   const today = '2026-11-28';
   // Dữ liệu cũ chỉ có { n, sum, last, day } vẫn đọc được
@@ -590,7 +655,32 @@ t('phỏng vấn: lịch ôn ngắt quãng, không lặp trong ngày, lưu lỗi
   assert.deepStrictEqual(p2, ['oop-b', 'oop-a']);
 
   // Tóm tắt lịch ôn của chủ đề
-  assert.deepStrictEqual(C.ivTrackSchedule(cards, concepts, 'oop', today), { denHan: 1, moi: 3, dangCho: 1, homNay: 2 });
+  assert.deepStrictEqual(C.ivTrackSchedule(cards, concepts, 'oop', today), { denHan: 1, moi: 3, dangCho: 1, homNay: 2, hop: [0, 2, 0, 1, 0, 0], canOn: 2 });
+
+  // Ôn tập: thẻ đến hạn và thẻ còn yếu (kể cả vừa sai hôm nay), đến hạn đứng trước
+  const rl = C.ivReviewList(cards, concepts, 'oop', today);
+  assert.strictEqual(rl.length, 2);
+  assert.strictEqual(rl[0].reason, 'den-han');
+  assert.ok(rl.every(x => x.card.track === 'oop' && x.state.n > 0));
+  // Thẻ chưa học không vào ôn tập; thẻ nắm chắc (hộp cao, chưa đến hạn, không lỗi) cũng không
+  const good = C.ivRecordAnswer(C.ivRecordAnswer(null, { score: 5, step: 2 }, '2026-11-01'), { score: 5, step: 3 }, '2026-11-04');
+  assert.deepStrictEqual(C.ivReviewList([{ id: 'g', track: 'oop' }], { g: good }, 'oop', '2026-11-05'), []);
+  const weakToday = C.ivRecordAnswer(null, { score: 2, step: 1, missing: 'Nhầm X' }, today);
+  const rw = C.ivReviewList([{ id: 'w', track: 'oop' }], { w: weakToday }, 'oop', today);
+  assert.deepStrictEqual(rw.map(x => [x.card.id, x.reason, x.state.box]), [['w', 'con-yeu', 1]]);
+
+  // Trộn chủ đề: lấy từ mọi track trừ dự án, mỗi câu một chủ đề khác khi có thể, thứ tự được xáo
+  const mixCards = ['rn', 'rn', 'js', 'js', 'dsa', 'project'].map((t, i) => ({ id: t + i, track: t }));
+  let seed = 7; const rr = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const picked = C.pickInterviewCards(mixCards, {}, null, C.IV_MIX, 3, today, rr);
+  assert.deepStrictEqual(picked.map(c => c.track).sort(), ['dsa', 'js', 'rn']);
+  assert.ok(C.pickInterviewCards(mixCards, {}, null, 'mix', 6, today, rr).every(c => c.track !== 'project'));
+  assert.strictEqual(C.ivTrackSchedule(mixCards, {}, 'mix', today).moi, 5);
+  // Cờ ôn tập đi theo phiên và bản ghi
+  const rs = C.ivCreateSession({ track: 'mix', level: 'easy', review: true }, [mixCards[0]], { id: 'r1', now: 1 });
+  assert.strictEqual(rs.review, true);
+  assert.strictEqual(C.ivNormalizeActive(JSON.parse(JSON.stringify(rs))).review, true);
+  assert.strictEqual(C.ivCreateSession({ track: 'rn', level: 'easy' }, [mixCards[0]], { id: 'r2', now: 1 }).review, false);
 
   // Buổi mới nhận bậc bắt đầu riêng từng thẻ, ngoài khoảng mức độ thì về mặc định
   const sess = C.ivCreateSession({ track: 'oop', level: 'easy', lang: 'vi', mode: 'type' }, ['oop-a', 'oop-b', 'oop-c'], { now: 1, startSteps: { 'oop-a': 3, 'oop-b': 4 } });

@@ -814,3 +814,22 @@ Người dùng muốn "một chatbot ở mức neon xhigh, nhắn gì là nó s�
   - `restart.js` thử riêng ở cổng 8782: server mới lên lại cùng cổng.
   - Giao diện vừa ở 375 px.
 - **Chưa thử:** một lượt thật bằng `gemini-4-neon-xhigh` (chậm, tốn lượt), và Áp dụng thật vào `tram-hoc-mvp` kèm tự khởi động lại 8777. Lần dùng đầu của người dùng sẽ là lần chạy thật đầu tiên.
+
+## Claude: hộp và Ôn tập cho mọi mục; phỏng vấn trộn chủ đề (2026-11-29)
+Người dùng muốn mục nào cũng đánh giá mức hiểu theo hộp như Ngữ pháp, và câu trả lời sai hoặc thiếu phải được hỏi lại ở một phần **Ôn tập** riêng (trừ Khóa luận). Ngoài ra thêm chế độ trộn câu hỏi phỏng vấn nhiều chủ đề.
+- **Đã có từ trước, không đổi:** Từ vựng (Leitner) và Ngữ pháp (hộp, "Chủ điểm cần ôn"). Dự án và Khóa luận là làm việc thật nên không có ôn tập.
+- **Phỏng vấn:**
+  - `ivReviewList` lấy thẻ đến hạn và thẻ còn yếu: hộp 1, điểm lần trước ≤ 2, hoặc còn lỗi cũ ở hộp ≤ 2. Danh sách có cả thẻ vừa sai hôm nay.
+  - Phần **Ôn tập** hiện các thẻ đó, đếm số thẻ theo hộp, và có nút "Ôn tập ngay" bắt đầu buổi chỉ gồm các thẻ này. Phiên và bản ghi có cờ `review`; đầu buổi hiện nhãn "Ôn tập".
+  - Mỗi thẻ trong danh sách hiện "Hộp n/5".
+  - Chủ đề **Trộn** (`IV_MIX = 'mix'`) lấy thẻ mọi track trừ dự án. Trong mỗi nhóm (đến hạn, mới, chờ, hôm nay) ưu tiên chủ đề chưa có trong buổi, rồi xáo thứ tự câu. Prompt vẫn đúng phạm vi vì dựa vào track của từng thẻ (OOP vẫn chỉ C++).
+- **Hộp dùng chung** (`srsRecord`, cùng khoảng 1/3/7/14/30 ngày như phỏng vấn): lần đầu chất lượng 5 vào hộp 3, chất lượng 4 vào hộp 2, còn lại hộp 1; các lần sau ≥ 4 lên một hộp, 3 giữ hộp, ≤ 2 về hộp 1. `srsReviewReason` trả về "đến hạn" hoặc "còn yếu". Giao diện dùng chung qua `reviewSectionHtml` trong `app.js`.
+  - **DSA:** khi Accepted thì ghi hộp theo `srsFails` (số lần nộp sai) và `srsHints` (số gợi ý đã mở), mỗi bài tối đa một lần mỗi ngày. Bài giải trước khi có hộp được suy từ số lượt nộp. Ôn tập gồm bài đến hạn, bài còn yếu, và bài nộp sai rồi bỏ dở từ hôm trước. Link `?on=1` cất code cũ vào `codeTruocOn` để người học viết lại từ đầu.
+  - **Kotlin:** `kotlinRecordExerciseResult` ghi `srs` khi đạt, theo `tries` (số lần chấm từ lần đạt trước), gợi ý, và `sawSolution` (được đặt khi bấm xem lời giải mẫu). Bài cũ được suy từ `solvedAt`. Ôn tập gồm bài tập đến hạn hoặc còn yếu, kể cả bài "Luyện thêm", và bài học có câu hỏi nhanh làm sai. Link `?ex=<id>&on=1` mở đúng bài tập và cất bản cũ vào `drafts[id + '@truoc-on']`.
+  - **Speaking/Writing:** hộp của từng dạng đề được tính lại từ lịch sử các lượt đã chấm (`toeicKindBoxes`), không lưu thêm gì. Ôn tập gồm đề làm kém (dưới 55%) trong 30 ngày chưa làm lại đạt, kể cả đề trong thi thử, cộng các dạng đề đến hạn hoặc còn yếu. Link `#/toeic/<kind>?lam-lai=<id>` làm lại đúng đề cũ.
+- **Đã thử trên server thử 8781** (bản sao dữ liệu thật; cổng 8780 lúc đó do session Phần 3 dùng):
+  - Phỏng vấn OOP: 3 thẻ bạn trả lời 2/5 nằm ở hộp 1 trong phần Ôn tập. Buổi Trộn lấy 3 câu từ dsa, rn, oop và AI hỏi câu đầu bình thường. Buổi Ôn tập có `review: true`.
+  - DSA có 1 bài đến hạn; mở `?on=1` thì code về khởi đầu.
+  - Kotlin có 3 bài chật vật; link mở đúng bài tập 3 với code khởi đầu.
+  - Writing và Speaking liệt kê đúng các đề điểm thấp; link làm lại mở đúng đề "Corporate Wellness Program" (đề trong bài thi thử).
+- **Test:** thêm 2 test trong `tests/core.test.js`, tổng 49 test đạt.

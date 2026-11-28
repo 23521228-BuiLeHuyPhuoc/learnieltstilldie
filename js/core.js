@@ -1416,8 +1416,12 @@
   }
   // Chọn thẻ cho một buổi: thẻ đến hạn ôn trước (hộp thấp, quá hạn lâu), luôn chừa chỗ cho thẻ MỚI để đi hết chủ đề,
   // thẻ đã hỏi hôm nay để cuối cùng. conceptBoost (AI lập kế hoạch ôn) chỉ xếp trước trong cùng nhóm, không phá lịch ôn.
+  // Chủ đề "Trộn": mọi thẻ trừ "Dự án của bạn"
+  const IV_MIX = 'mix';
+  const ivTrackMatch = (c, track) => !!c && (track === IV_MIX ? c.track !== 'project' : c.track === track);
   function pickInterviewCards(cards, concepts, studyPlan, track, n, today, rand) {
     const r = rand || Math.random;
+    const mix = track === IV_MIX;
     const k = today || dayKey();
     const cmap = concepts || {};
     const boosts = new Map();
@@ -1425,7 +1429,7 @@
       if (b && b.cardId) boosts.set(b.cardId, Number(b.boost) || 1);
     });
     const due = [], moi = [], sau = [], homNay = [];
-    (cards || []).filter(c => c && c.track === track).forEach(c => {
+    (cards || []).filter(c => ivTrackMatch(c, track)).forEach(c => {
       const st = ivCardState(cmap[c.id], k);
       const x = { c, st, boost: boosts.get(c.id) || 0, rnd: r() };
       if (!st || !st.n) { if (st && st.asked === k) homNay.push(x); else moi.push(x); }
@@ -1440,26 +1444,61 @@
     const want = Math.max(1, Math.round(Number(n) || 1));
     const quotaMoi = moi.length ? Math.max(1, Math.floor(want / 3)) : 0;
     const out = [];
-    const lay = (list, limit) => { while (out.length < limit && list.length) out.push(list.shift()); };
+    const used = new Set();
+    // Trộn chủ đề: trong mỗi nhóm ưu tiên thẻ thuộc chủ đề chưa có trong buổi, để mỗi câu một chủ đề khác
+    const takeOne = list => {
+      let i = 0;
+      if (mix) { const j = list.findIndex(x => !used.has(x.c.track)); if (j >= 0) i = j; }
+      const x = list.splice(i, 1)[0];
+      used.add(x.c.track);
+      return x;
+    };
+    const lay = (list, limit) => { while (out.length < limit && list.length) out.push(takeOne(list)); };
     lay(due, want - Math.min(quotaMoi, moi.length));
     lay(moi, want);
     lay(due, want);
     lay(sau, want);
     lay(homNay, want);
+    if (mix) {   // xáo thứ tự câu trong buổi
+      for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
+    }
     return out.map(x => x.c);
+  }
+  // Danh sách "Ôn tập" phỏng vấn: thẻ đã học mà đến hạn, hoặc còn yếu (hộp 1, điểm lần trước ≤ 2, hay còn lỗi cũ ở hộp ≤ 2).
+  // Thẻ vừa trả lời sai hôm nay cũng có ở đây (bấm Ôn tập là hỏi lại được ngay). Thứ tự: đến hạn trước, rồi hộp thấp, điểm thấp, nhiều lỗi.
+  function ivReviewList(cards, concepts, track, today) {
+    const k = today || dayKey();
+    const cmap = concepts || {};
+    const out = [];
+    (cards || []).filter(c => ivTrackMatch(c, track)).forEach(c => {
+      const st = ivCardState(cmap[c.id], k);
+      if (!st || !st.n) return;
+      const denHan = st.due <= k;
+      const yeu = st.box <= 1 || st.last <= 2 || (st.misses.length > 0 && st.box <= 2);
+      if (!denHan && !yeu) return;
+      out.push({ card: c, state: st, reason: denHan ? 'den-han' : 'con-yeu' });
+    });
+    out.sort((a, b) =>
+      (a.reason === b.reason ? 0 : a.reason === 'den-han' ? -1 : 1) ||
+      (a.state.box - b.state.box) || (a.state.last - b.state.last) ||
+      (b.state.misses.length - a.state.misses.length) ||
+      (a.state.due < b.state.due ? -1 : a.state.due > b.state.due ? 1 : 0));
+    return out;
   }
   // Tóm tắt lịch ôn của một chủ đề (hiện ở Phòng phỏng vấn)
   function ivTrackSchedule(cards, concepts, track, today) {
     const k = today || dayKey();
     let denHan = 0, moi = 0, dangCho = 0, homNay = 0;
-    (cards || []).filter(c => c && c.track === track).forEach(c => {
+    const hop = [0, 0, 0, 0, 0, 0];   // hop[1..5]: số thẻ đã học đang ở mỗi hộp
+    (cards || []).filter(c => ivTrackMatch(c, track)).forEach(c => {
       const st = ivCardState((concepts || {})[c.id], k);
+      if (st && st.n) hop[st.box]++;
       if (st && st.asked === k) homNay++;
       else if (!st || !st.n) moi++;
       else if (st.due <= k) denHan++;
       else dangCho++;
     });
-    return { denHan, moi, dangCho, homNay };
+    return { denHan, moi, dangCho, homNay, hop, canOn: ivReviewList(cards, concepts, track, k).length };
   }
 
   // ---------------- Boss ----------------
@@ -1965,6 +2004,7 @@
       level: lvl.id,
       lang: c.lang === 'en' ? 'en' : 'vi',
       mode: c.mode === 'voice' ? 'voice' : 'type',
+      review: c.review === true,
       i: 0,
       questCounted: false,
       draft: '',
@@ -2025,6 +2065,7 @@
       level: lvl.id,
       lang: raw.lang === 'en' ? 'en' : 'vi',
       mode: raw.mode === 'voice' ? 'voice' : 'type',
+      review: raw.review === true,
       i,
       questCounted: !!raw.questCounted,
       draft: String(raw.draft || ''),
@@ -2293,6 +2334,7 @@
       track: norm.track,
       level: norm.level,
       lang: norm.lang,
+      review: norm.review === true,
       avg,
       items: ivPackHistoryItems(chosen, isProj),
       summary: summaryRes,
@@ -3151,6 +3193,169 @@
       }
       return true;
     });
+  }
+
+  // ---------------- Ôn tập theo hộp dùng chung (DSA, Kotlin, TOEIC Speaking/Writing) ----------------
+  // Hộp 1–5 giống phỏng vấn (IV_BOX_DAYS): hộp 1 ôn sau 1 ngày, 2 → 3, 3 → 7, 4 → 14, 5 → 30.
+  // quality 0–5: lần đầu 5 → hộp 3, 4 → hộp 2, còn lại hộp 1; lần sau ≥ 4 lên một hộp, 3 giữ hộp, ≤ 2 về hộp 1.
+  function srsRecord(entry, quality, today) {
+    const k = today || dayKey();
+    const q = Math.max(0, Math.min(5, Math.round(Number(quality) || 0)));
+    const prev = entry && typeof entry === 'object' && entry.box ? entry : null;
+    let box;
+    if (!prev) box = q >= 5 ? 3 : q >= 4 ? 2 : 1;
+    else if (q >= 4) box = Math.min(5, (Number(prev.box) || 1) + 1);
+    else if (q <= 2) box = 1;
+    else box = Math.max(1, Math.min(5, Number(prev.box) || 1));
+    return {
+      box, last: q, day: k, due: addDays(k, IV_BOX_DAYS[box]),
+      n: (prev ? Number(prev.n) || 0 : 0) + 1,
+      lapses: (prev ? Number(prev.lapses) || 0 : 0) + (prev && q <= 2 ? 1 : 0),
+    };
+  }
+  // Đến hạn hoặc còn yếu (hộp 1 / điểm lần trước ≤ 2) → nằm trong Ôn tập
+  function srsReviewReason(entry, today) {
+    if (!entry || !entry.box) return '';
+    const k = today || dayKey();
+    if (entry.due <= k) return 'den-han';
+    if (entry.box <= 1 || entry.last <= 2) return 'con-yeu';
+    return '';
+  }
+  const srsSort = (a, b) =>
+    (a.reason === b.reason ? 0 : a.reason === 'den-han' ? -1 : b.reason === 'den-han' ? 1 : a.reason === 'con-yeu' ? -1 : 1) ||
+    ((a.srs ? a.srs.box : 0) - (b.srs ? b.srs.box : 0)) || ((a.srs ? a.srs.last : 0) - (b.srs ? b.srs.last : 0)) ||
+    String(a.srs ? a.srs.due : '').localeCompare(String(b.srs ? b.srs.due : ''));
+  function srsBoxCounts(entries) {
+    const hop = [0, 0, 0, 0, 0, 0];
+    (entries || []).forEach(e => { if (e && e.box >= 1 && e.box <= 5) hop[e.box]++; });
+    return hop;
+  }
+
+  // DSA: chất lượng một lần giải theo số lần nộp sai và số gợi ý đã mở trước khi Accepted
+  function dsaSolveQuality(fails, hints) {
+    const f = Math.max(0, Number(fails) || 0), h = Math.max(0, Number(hints) || 0);
+    if (!f && !h) return 5;
+    if (f <= 1 && !h) return 4;
+    if (f <= 3 && h <= 1) return 3;
+    return 2;
+  }
+  // Ghi một lần Accepted vào hộp (mỗi bài tối đa một lần mỗi ngày). Trả bản entry mới.
+  function dsaRecordSolve(entry, today) {
+    const k = today || dayKey();
+    const e = Object.assign({}, entry || {});
+    if (!(e.srs && e.srs.day === k)) e.srs = srsRecord(e.srs, dsaSolveQuality(e.srsFails, e.srsHints), k);
+    e.srsFails = 0;
+    e.srsHints = 0;
+    return e;
+  }
+  // Bài đã giải trước khi có hộp: suy hộp từ số lượt nộp, mốc là lần nộp cuối
+  function dsaSrsOf(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    if (entry.srs && entry.srs.box) return entry.srs;
+    if (!entry.solved) return null;
+    const att = Number(entry.attempts) || 1;
+    return srsRecord(null, att <= 1 ? 5 : att <= 2 ? 4 : att <= 4 ? 3 : 2, entry.lastAt ? dayKey(entry.lastAt) : dayKey());
+  }
+  // Ôn tập DSA: bài đã giải đến hạn/còn yếu, và bài đã nộp sai rồi bỏ dở (chưa từng Accepted) từ hôm trước
+  function dsaReviewList(problems, dsaMap, today) {
+    const k = today || dayKey();
+    const m = dsaMap || {};
+    const out = [];
+    (problems || []).forEach(p => {
+      const e = p && m[p.id];
+      if (!e || typeof e !== 'object') return;
+      if (!e.solved) {
+        if ((Number(e.attempts) || 0) > 0 && e.lastAt && dayKey(e.lastAt) < k) out.push({ problem: p, entry: e, srs: null, reason: 'chua-xong' });
+        return;
+      }
+      const srs = dsaSrsOf(e);
+      const reason = srsReviewReason(srs, k);
+      if (reason) out.push({ problem: p, entry: e, srs, reason });
+    });
+    return out.sort(srsSort);
+  }
+
+  // Kotlin: chất lượng theo số lần chấm, số gợi ý và việc đã xem lời giải mẫu
+  function kotlinSolveQuality(tries, hints, sawSolution) {
+    if (sawSolution) return 1;
+    const t = Math.max(1, Number(tries) || 1), h = Math.max(0, Number(hints) || 0);
+    if (t === 1 && !h) return 5;
+    if (t <= 2 && !h) return 4;
+    if (t <= 4 && h <= 1) return 3;
+    return 2;
+  }
+  function kotlinSrsOf(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    if (entry.srs && entry.srs.box) return entry.srs;
+    if (!kotlinIsExerciseDone(entry) || !entry.solvedAt) return null;
+    return srsRecord(null, kotlinSolveQuality(entry.attempts, entry.hintsShown, false), dayKey(entry.solvedAt));
+  }
+  // Ôn tập Kotlin: bài tập đến hạn/còn yếu (cả bài "Luyện thêm") và bài học có câu hỏi nhanh làm sai.
+  // lessonsById: { lessonId: { title, chapterId } } từ curriculum; exercise id dạng cNN-lMM-eK.
+  function kotlinReviewList(kotlinLab, lessonsById, today) {
+    const k = today || dayKey();
+    const lab = normalizeKotlinLab(kotlinLab);
+    const L = lessonsById || {};
+    const out = [];
+    Object.keys(lab.exercises).forEach(id => {
+      const lessonId = (id.match(/^(c\d{2}-l\d{2})-e\d+$/) || [])[1];
+      if (!lessonId) return;
+      const srs = kotlinSrsOf(lab.exercises[id]);
+      const reason = srsReviewReason(srs, k);
+      if (reason) out.push({ type: 'exercise', id, lessonId, lesson: L[lessonId] || null, srs, reason });
+    });
+    Object.keys(lab.quiz).forEach(lessonId => {
+      const q = lab.quiz[lessonId];
+      const wrong = q && Array.isArray(q.wrong) ? q.wrong.length : 0;
+      if (wrong) out.push({ type: 'quiz', id: lessonId + '#quiz', lessonId, lesson: L[lessonId] || null, wrong, srs: null, reason: 'cau-sai' });
+    });
+    return out.sort(srsSort);
+  }
+
+  // TOEIC: chất lượng theo tỉ lệ điểm của một lượt đã chấm
+  function toeicAttemptQuality(att) {
+    const raw = attemptRawScore(att);
+    if (!raw || !raw.max) return null;
+    const r = raw.score / raw.max;
+    return r >= 0.85 ? 5 : r >= 0.7 ? 4 : r >= 0.55 ? 3 : r >= 0.4 ? 2 : 1;
+  }
+  const toeicItemKey = att => (att && att.kind ? att.kind : '') + '|' + hashStr(JSON.stringify((att && att.item) || {}));
+  // Hộp của từng dạng đề, tính lại từ lịch sử các lượt đã chấm (không cần lưu thêm)
+  function toeicKindBoxes(attempts, kinds) {
+    const want = new Set(kinds || SPEAKING_ORDER.concat(WRITING_ORDER));
+    const out = {};
+    (attempts || []).filter(a => a && want.has(a.kind) && a.result).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).forEach(a => {
+      const q = toeicAttemptQuality(a);
+      if (q === null) return;
+      out[a.kind] = srsRecord(out[a.kind], q, dayKey(a.t));
+    });
+    return out;
+  }
+  // Ôn tập TOEIC: (1) đề làm kém (điểm < 55%) trong 30 ngày, chưa làm lại đạt; (2) dạng đề đến hạn/còn yếu theo hộp
+  function toeicReviewList(attempts, kinds, today) {
+    const k = today || dayKey();
+    const want = new Set(kinds || SPEAKING_ORDER.concat(WRITING_ORDER));
+    const graded = (attempts || []).filter(a => a && want.has(a.kind) && a.result && toeicAttemptQuality(a) !== null);
+    const bestByItem = new Map();
+    graded.forEach(a => { const key = toeicItemKey(a); bestByItem.set(key, Math.max(bestByItem.get(key) || 0, toeicAttemptQuality(a))); });
+    const out = [];
+    const seen = new Set();
+    graded.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).forEach(a => {
+      const key = toeicItemKey(a);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const q = toeicAttemptQuality(a);
+      if (q > 2 || bestByItem.get(key) > 2) return;
+      if (diffDays(dayKey(a.t), k) > 30) return;
+      const raw = attemptRawScore(a);
+      out.push({ type: 'redo', kind: a.kind, att: a, quality: q, score: raw.score, max: raw.max, reason: 'lam-kem' });
+    });
+    const boxes = toeicKindBoxes(attempts, kinds);
+    Object.keys(boxes).forEach(kind => {
+      const reason = srsReviewReason(boxes[kind], k);
+      if (reason) out.push({ type: 'kind', kind, srs: boxes[kind], reason });
+    });
+    return out.sort((a, b) => (a.type === b.type ? 0 : a.type === 'redo' ? -1 : 1) || (a.type === 'redo' ? (a.quality - b.quality) || ((b.att.t || 0) - (a.att.t || 0)) : srsSort(a, b)));
   }
 
   function dsaStats(problems, dsaMap) {
@@ -5085,6 +5290,19 @@
       solvedAt: wasDone ? prev.solvedAt : (accepted ? now : null),
       hintsShown: Math.max(0, Number(o.hintsShown !== undefined ? o.hintsShown : prev.hintsShown) || 0),
     };
+    // Hộp ôn tập: số lần chấm từ lần đạt trước (tries), gợi ý đã mở và việc xem lời giải quyết định chất lượng
+    const tries = (Number(prev.tries) || 0) + 1;
+    const saw = Boolean(o.sawSolution || prev.sawSolution);
+    if (accepted) {
+      const prevSrs = kotlinSrsOf(prev);
+      nextEntry.srs = prevSrs && prevSrs.day === k && prev.srs ? prev.srs : srsRecord(prev.srs && prev.srs.box ? prev.srs : (wasDone ? prevSrs : null), kotlinSolveQuality(tries, nextEntry.hintsShown, saw), k);
+      nextEntry.tries = 0;
+      nextEntry.sawSolution = false;
+    } else {
+      if (prev.srs) nextEntry.srs = prev.srs;
+      nextEntry.tries = tries;
+      nextEntry.sawSolution = saw;
+    }
     const nextExercises = Object.assign({}, lab.exercises, { [id]: nextEntry });
     const nextDays = accepted ? kotlinAddActiveDay(lab.days, k) : lab.days;
     return {
@@ -5315,7 +5533,7 @@
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
-    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
+    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
@@ -5333,6 +5551,7 @@
     renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
     androidForegroundOk, androidCheckSummary,
     parseUnifiedDiff, fixbotContext,
+    srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList, toeicAttemptQuality, toeicItemKey, toeicKindBoxes, toeicReviewList,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

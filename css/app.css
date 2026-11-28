@@ -6411,3 +6411,11 @@ body.fb-open .fb-fab { display: none; }
 .fb-body { overflow-x: hidden; }
 .fb-body code, .fb-pending code { overflow-wrap: anywhere; word-break: break-all; }
 .fb-empty p { min-width: 0; max-width: 100%; }
+
+/* ---------- Hộp ôn tập (Phỏng vấn, DSA, Kotlin, TOEIC) ---------- */
+.iv-boxes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.iv-box { display: inline-flex; gap: 5px; align-items: baseline; padding: 3px 9px; border-radius: 999px; font-size: .78rem; border: 1px solid var(--border); background: var(--surface); color: var(--fg-2); }
+.iv-box b { color: var(--fg); }
+.iv-box.b1 { border-color: var(--bad-border); background: var(--bad-soft); }
+.iv-box.b2 { border-color: var(--warn-border, var(--border)); }
+.iv-box.b4, .iv-box.b5 { border-color: var(--ok-border); background: var(--ok-soft); }
