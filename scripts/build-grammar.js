@@ -258,7 +258,30 @@ const EXTRA_TOPICS = [
   },
 ];
 
-function buildFromCsv(csvText, includeExtra) {
+function preserveEditedTopics(topics, existingDoc) {
+  const prevTopics = Array.isArray(existingDoc)
+    ? existingDoc
+    : (existingDoc && Array.isArray(existingDoc.topics) ? existingDoc.topics : []);
+  if (!prevTopics.length) return { topics, kept: 0 };
+  const editedById = new Map();
+  prevTopics.forEach(t => {
+    if (t && t.id && typeof t.edited === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.edited.trim())) {
+      editedById.set(t.id, Object.assign({}, t));
+    }
+  });
+  if (!editedById.size) return { topics, kept: 0 };
+  let kept = 0;
+  const merged = topics.map(t => {
+    if (t && editedById.has(t.id)) {
+      kept++;
+      return editedById.get(t.id);
+    }
+    return t;
+  });
+  return { topics: merged, kept };
+}
+
+function buildFromCsv(csvText, includeExtra, existingDoc) {
   const rows = parseCsv(csvText);
   const dataRows = rows.slice(1); // bỏ dòng tiêu đề gộp đầu tiên
   const usedIds = new Set();
@@ -300,7 +323,8 @@ function buildFromCsv(csvText, includeExtra) {
     });
   }
 
-  return { groups: GROUPS.slice(), topics };
+  const finalTopics = existingDoc ? preserveEditedTopics(topics, existingDoc).topics : topics;
+  return { groups: GROUPS.slice(), topics: finalTopics };
 }
 
 function main() {
@@ -309,7 +333,10 @@ function main() {
   const outDir = path.join(root, 'data', 'grammar');
   const outPath = path.join(outDir, 'topics.json');
   const csv = fs.readFileSync(inPath, 'utf8');
-  const result = buildFromCsv(csv, true);
+  let existingDoc = null;
+  try { existingDoc = JSON.parse(fs.readFileSync(outPath, 'utf8')); } catch (e) { /* chưa có file cũ */ }
+  const result = buildFromCsv(csv, true, existingDoc);
+  const keptEdited = result.topics.filter(t => t && t.edited).length;
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(outPath, JSON.stringify(result, null, 2) + '\n', 'utf8');
 
@@ -318,10 +345,10 @@ function main() {
   const byGroup = {};
   result.groups.forEach(g => { byGroup[g] = 0; });
   result.topics.forEach(t => { byGroup[t.group] = (byGroup[t.group] || 0) + 1; });
-  console.log('Đã tạo data/grammar/topics.json: ' + result.topics.length + ' chủ điểm (' + sheetN + ' từ sheet, ' + extraN + ' bổ sung).');
+  console.log('Đã tạo data/grammar/topics.json: ' + result.topics.length + ' chủ điểm (' + sheetN + ' từ sheet, ' + extraN + ' bổ sung' + (keptEdited ? ', giữ nguyên ' + keptEdited + ' chủ điểm đã sửa trong web' : '') + ').');
   Object.entries(byGroup).forEach(([g, n]) => console.log('  - ' + g + ': ' + n));
 }
 
 if (require.main === module) main();
 
-module.exports = { GROUPS, EXTRA_TOPICS, parseCsv, slugify, parseLevel, classifyGroup, buildFromCsv };
+module.exports = { GROUPS, EXTRA_TOPICS, parseCsv, slugify, parseLevel, classifyGroup, preserveEditedTopics, buildFromCsv };

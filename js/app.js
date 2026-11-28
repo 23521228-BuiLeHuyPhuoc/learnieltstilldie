@@ -40,7 +40,7 @@
 
   // ---------------- Dữ liệu ----------------
   let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, WORDLISTS = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
@@ -146,6 +146,7 @@
     renderTop();
     renderSidebar();
     refreshToday();
+    renderPip(true);
   }
   function addXp(n) { S.xp += n; const d = ensureDay(); d.xp = (d.xp || 0) + n; }
   function gain(n, why) { if (!n) return; addXp(n); save(); renderTop(); if (why) toast('+' + n + ' XP · ' + why, 'xp'); }
@@ -330,6 +331,14 @@
   }
 
   // ---------------- Khung: topbar, sidebar, theme ----------------
+  let pipWin = null, pipOpening = false, pipPhase = null, pipConfirmStop = false, pipRenderedKey = '', pipDelegateBound = false;
+  const isPipOpen = () => !!(pipWin && !pipWin.closed);
+  function syncPipTheme() {
+    if (!isPipOpen()) return;
+    try {
+      pipWin.document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || 'light');
+    } catch (e) { /* bỏ qua */ }
+  }
   document.getElementById('menuBtn').innerHTML = I('menu', 'i-lg');
   document.getElementById('brandMark').innerHTML = I('target');
   const themeBtn = document.getElementById('themeBtn');
@@ -337,6 +346,7 @@
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     themeBtn.innerHTML = I(dark ? 'sun' : 'moon');
     themeBtn.title = dark ? 'Giao diện sáng' : 'Giao diện tối';
+    syncPipTheme();
   }
   themeBtn.addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -352,13 +362,28 @@
   });
   backdrop.addEventListener('click', closeMenu);
 
-  const thesisLeft = () => (S && S.thesisRun ? S.thesisRun.start + S.thesisRun.min * 60000 - Date.now() : 0);
+  const thesisLeft = () => (S && S.thesisRun ? C.focusLeft(S.thesisRun, Date.now()) : 0);
+  const breakLeft = () => (S && S.breakRun ? C.breakLeft(S.breakRun, Date.now()) : 0);
   function renderTop() {
     if (!S) return;
     const lv = C.levelInfo(S.xp);
     const st = C.streakNow(S.streak, today());
+    const pipOpen = isPipOpen();
+    let focusPill = '';
+    if (S.thesisRun) {
+      const paused = C.focusIsPaused(S.thesisRun);
+      focusPill = `<span class="thesis-top-group${paused ? ' is-paused' : ''}">` +
+        `<a class="pill thesis-pill${paused ? ' is-paused' : ''}" href="#/khoa-luan" title="${paused ? 'Phiên khóa luận đang tạm dừng' : 'Phiên khóa luận đang chạy'}">${I(paused ? 'pause' : 'timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b>${paused ? '<span class="thesis-pill-tag hide-sm">Tạm dừng</span>' : ''}</a>` +
+        `<button type="button" class="pill thesis-pip-btn${pipOpen ? ' active' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}" aria-label="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi'}">${I('picture-in-picture-2')}<span class="hide-sm">${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</span></button>` +
+        `</span>`;
+    } else if (S.breakRun) {
+      focusPill = `<span class="thesis-top-group is-break">` +
+        `<a class="pill thesis-pill is-break" href="#/khoa-luan" title="Đang nghỉ giữa phiên khóa luận">${I('coffee')}<span class="hide-sm">Nghỉ</span><b data-break-left>${fmtTime(breakLeft())}</b></a>` +
+        `<button type="button" class="pill thesis-pip-btn${pipOpen ? ' active' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}" aria-label="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi'}">${I('picture-in-picture-2')}<span class="hide-sm">${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</span></button>` +
+        `</span>`;
+    }
     document.getElementById('topStats').innerHTML =
-      (S.thesisRun ? `<a class="pill thesis-pill" href="#/khoa-luan" title="Phiên khóa luận đang chạy">${I('timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b></a>` : '') +
+      focusPill +
       `<span class="pill" title="Chuỗi ngày học · ${st.shields} khiên tuần này">${I('flame')}<b>${st.count}</b><span class="hide-sm">ngày</span>${st.shields ? `<span class="shield-mini">${I('shield')}${st.shields}</span>` : ''}</span>` +
       `<span class="pill" title="${S.xp} XP">${I('zap')}<span>Cấp <b>${lv.level}</b></span><span class="lvbar hide-sm"><i style="width:${lv.pct}%"></i></span></span>`;
   }
@@ -465,7 +490,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -555,31 +580,939 @@
     view.onclick = ev => { if (ev.target.closest('[data-act="retry"]')) { (out ? api('/ai/retry', 'POST') : Promise.resolve()).catch(() => {}).then(retry); } };
   }
 
-  // ---------------- Khóa luận: phiên tập trung ----------------
-  function startThesis(min) {
-    if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* bỏ qua */ } }
-    S.thesisRun = { start: Date.now(), min: min || 50 };
-    save(); route();
+  // ---------------- Đợt J: Báo lỗi thời (sửa ngay trong web) & Bỏ câu AI soạn sẵn ----------------
+  const CONTENT_KIND_LABELS = {
+    card: 'Thẻ kiến thức',
+    milestone: 'Mốc / Module lộ trình',
+    grammar: 'Chủ điểm ngữ pháp',
+    image: 'Mô tả ảnh TOEIC',
+    dsa: 'Bài DSA',
+  };
+  const CONTENT_FIELD_LABELS = {
+    concept: 'Khái niệm',
+    summary: 'Tóm tắt',
+    key_points: 'Ý chính',
+    pitfalls: 'Lỗi hay gặp',
+    applies_to: 'Phiên bản áp dụng',
+    sources: 'Nguồn chính thức',
+    verified: 'Ngày kiểm',
+    title: 'Tiêu đề',
+    desc: 'Mô tả',
+    doneWhen: 'Tiêu chí "xong khi"',
+    objectives: 'Mục tiêu học',
+    cardIds: 'Thẻ kiến thức liên quan',
+    exercise: 'Bài tập viết code',
+    group: 'Nhóm ngữ pháp',
+    rule: 'Cấu trúc / Quy tắc',
+    example: 'Ví dụ',
+    note: 'Lưu ý',
+    edited: 'Ngày sửa',
+    desc_en: 'Mô tả ảnh tiếng Anh (AI dùng để chấm)',
+    word_pairs: 'Các cặp từ bắt buộc',
+    statement: 'Đề bài',
+    constraints: 'Ràng buộc',
+    hints: 'Gợi ý 3 nấc',
+  };
+  let contentUpdateHooks = [];
+  function onContentUpdated(fn) {
+    contentUpdateHooks.push(fn);
+    onCleanup(() => { contentUpdateHooks = contentUpdateHooks.filter(x => x !== fn); });
   }
-  function finishThesis(minutes, auto) {
-    S.thesis.push({ t: Date.now(), min: Math.round(minutes) });
+  async function reloadContentData(kind) {
+    const loadAll = !kind || kind === 'all';
+    if (loadAll || kind === 'card') {
+      try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); if (r.ok) CARDS = await r.json(); } catch (e) { /* bỏ qua */ }
+    }
+    if (loadAll || kind === 'roadmap' || kind === 'milestone') {
+      try { const r = await fetch('data/roadmap.json', { cache: 'no-store' }); if (r.ok) { const rm = await r.json(); if (rm && Array.isArray(rm.tracks)) ROADMAP = rm; } } catch (e) { /* bỏ qua */ }
+    }
+    if (loadAll || kind === 'grammar') {
+      try {
+        const r = await fetch('data/grammar/topics.json', { cache: 'no-store' });
+        if (r.ok) {
+          const g = await r.json();
+          GRAMMAR = Array.isArray(g) ? { groups: [], topics: g } : (g || { groups: [], topics: [] });
+          if (S) S.grammar = C.initGrammarState(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
+        }
+      } catch (e) { /* bỏ qua */ }
+    }
+    if (loadAll || kind === 'dsa') {
+      try { const r = await fetch('data/dsa/problems.json', { cache: 'no-store' }); if (r.ok) { const d = await r.json(); if (d && Array.isArray(d.problems)) DSA = d; } } catch (e) { /* bỏ qua */ }
+    }
+    if (loadAll || kind === 'image') {
+      try { const r = await fetch('data/toeic-images/images.json', { cache: 'no-store' }); if (r.ok) { const im = await r.json(); if (im && Array.isArray(im.images)) IMAGES = im; } } catch (e) { /* bỏ qua */ }
+    }
+  }
+  function lookupLocalContentItem(kind, id) {
+    if (kind === 'card') return (CARDS.cards || []).find(c => c && c.id === id) || null;
+    if (kind === 'milestone') {
+      const tracks = (ROADMAP && ROADMAP.tracks) || [];
+      for (let i = 0; i < tracks.length; i++) {
+        const hit = ((tracks[i] && tracks[i].milestones) || []).find(m => m && m.id === id);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    if (kind === 'grammar') return (GRAMMAR.topics || []).find(t => t && t.id === id) || null;
+    if (kind === 'image') return (IMAGES.images || []).find(im => im && im.id === id) || null;
+    if (kind === 'dsa') return (DSA.problems || []).find(p => p && p.id === id) || null;
+    return null;
+  }
+  function contentTitleFor(kind, item, fallbackId) {
+    if (!item || typeof item !== 'object') return String(fallbackId || '');
+    if (kind === 'card') return String(item.concept || item.id || fallbackId || '');
+    if (kind === 'image') return String((item.source && item.source.title) || item.id || fallbackId || '');
+    return String(item.title || item.id || fallbackId || '');
+  }
+  function diffFieldOrderFor(kind, currentItem, editableFields) {
+    const base = Array.isArray(editableFields) && editableFields.length
+      ? editableFields.slice()
+      : (kind === 'card' ? ['concept', 'summary', 'key_points', 'pitfalls', 'applies_to', 'sources']
+        : kind === 'milestone' ? ((currentItem && (currentItem.summary || currentItem.objectives || currentItem.exercise)) ? ['title', 'summary', 'doneWhen', 'cardIds', 'objectives', 'exercise'] : ['title', 'desc', 'doneWhen', 'cardIds'])
+        : kind === 'grammar' ? ['title', 'group', 'rule', 'example', 'note']
+        : kind === 'image' ? ['desc_en', 'word_pairs']
+        : kind === 'dsa' ? ['title', 'statement', 'constraints', 'hints']
+        : []);
+    if (kind === 'card' && !base.includes('verified')) base.push('verified');
+    if (kind === 'grammar' && !base.includes('edited')) base.push('edited');
+    return base;
+  }
+  function renderContentFieldVal(key, val) {
+    if (val === undefined || val === null || val === '') return '<span class="small muted">(trống)</span>';
+    if (key === 'word_pairs' && Array.isArray(val)) {
+      return `<div class="cf-chips">${val.map(p => Array.isArray(p) ? `<span class="badge soft">${esc(p[0])} · ${esc(p[1])}</span>` : esc(String(p))).join('')}</div>`;
+    }
+    if (key === 'sources' && Array.isArray(val)) {
+      return `<ul class="cf-list">${val.map(s => `<li><a href="${esc(s)}" target="_blank" rel="noopener">${esc(String(s).replace(/^https?:\/\//, ''))}</a></li>`).join('')}</ul>`;
+    }
+    if (key === 'cardIds' && Array.isArray(val)) {
+      return val.length ? `<div class="cf-chips">${val.map(id => `<code>${esc(id)}</code>`).join('')}</div>` : '<span class="small muted">(không có)</span>';
+    }
+    if (Array.isArray(val)) {
+      return val.length ? `<ul class="cf-list">${val.map(x => `<li>${nl2br(typeof x === 'string' ? x : JSON.stringify(x))}</li>`).join('')}</ul>` : '<span class="small muted">(trống)</span>';
+    }
+    if (key === 'exercise' && typeof val === 'object') {
+      return `<div class="cf-ex-box">
+        ${val.title ? `<div><b>${esc(val.title)}</b></div>` : ''}
+        ${val.prompt_vi ? `<div style="margin-top:4px">${nl2br(val.prompt_vi)}</div>` : ''}
+        ${Array.isArray(val.requirements) && val.requirements.length ? `<ul class="cf-list" style="margin-top:6px">${val.requirements.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+        ${val.starterCode ? `<pre class="kt-code-snip" style="margin-top:6px"><code>${esc(val.starterCode)}</code></pre>` : ''}
+      </div>`;
+    }
+    if (typeof val === 'object') return `<pre class="kt-code-snip"><code>${esc(JSON.stringify(val, null, 2))}</code></pre>`;
+    return `<div>${nl2br(String(val))}</div>`;
+  }
+
+  let outdatedModalState = null;
+  let outdatedEscBound = false;
+  function closeOutdatedModal() {
+    if (outdatedModalState && outdatedModalState.timer) clearInterval(outdatedModalState.timer);
+    if (outdatedModalState) outdatedModalState.closed = true;
+    outdatedModalState = null;
+    const el = document.getElementById('outdatedModal');
+    if (el) el.remove();
+  }
+  function onOutdatedEsc(ev) {
+    if (ev.key === 'Escape' && document.getElementById('outdatedModal') && (!outdatedModalState || outdatedModalState.step !== 'applying')) {
+      closeOutdatedModal();
+    }
+  }
+  function openOutdatedModal(kind, id, opts) {
+    const o = opts || {};
+    if (!CONTENT_KIND_LABELS[kind] || !id) return;
+    closeOutdatedModal();
+
+    const localItem = lookupLocalContentItem(kind, id);
+    const st = {
+      kind,
+      id,
+      step: 'input', // input | loading | preview | applying | error
+      note: String(o.note || ''),
+      proposeRes: null,
+      errMsg: '',
+      errOut: false,
+      startedAt: 0,
+      timer: null,
+      closed: false,
+      title: contentTitleFor(kind, localItem, id),
+      localItem,
+    };
+    outdatedModalState = st;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'outdatedModal';
+    wrap.className = 'rm-modal-backdrop';
+    document.body.appendChild(wrap);
+    if (!outdatedEscBound) {
+      outdatedEscBound = true;
+      window.addEventListener('keydown', onOutdatedEsc);
+    }
+
+    function stopTimer() {
+      if (st.timer) { clearInterval(st.timer); st.timer = null; }
+    }
+
+    const kindHint = kind === 'dsa'
+      ? 'Với bài DSA, AI chỉ sửa tiêu đề, đề bài, ràng buộc và gợi ý — không bao giờ sửa test hay lời giải mẫu.'
+      : kind === 'image'
+        ? 'Với ảnh TOEIC, AI chỉ sửa mô tả tiếng Anh (desc_en) và các cặp từ (word_pairs) mà AI dựa vào để chấm.'
+        : kind === 'card'
+          ? 'Áp dụng xong sẽ tự đặt ngày kiểm (verified) thành hôm nay để bỏ nhãn "cần kiểm lại".'
+          : kind === 'grammar'
+            ? 'Áp dụng xong sẽ gắn ngày sửa (edited) để lần chạy build-grammar.js sau không ghi đè mất phần đã sửa.'
+            : 'Giữ nguyên mã id và chỉ cập nhật những phần thực sự lỗi thời hoặc sai.';
+
+    function renderImageRef() {
+      if (kind !== 'image' || !st.localItem) return '';
+      const im = st.localItem;
+      return `<div class="cf-img-ref">
+        ${im.file ? `<img src="data/toeic-images/${esc(im.file)}" alt="${esc(im.id)}">` : ''}
+        <div class="cf-img-ref-meta">
+          <div class="small muted"><b>Mô tả AI đang dùng để chấm (desc_en):</b></div>
+          <div class="small" style="margin:3px 0 6px">${esc(im.desc_en || '')}</div>
+          <div class="small muted"><b>Cặp từ hiện tại:</b> ${(im.word_pairs || []).map(p => '<code>' + esc(p[0]) + ' / ' + esc(p[1]) + '</code>').join(' · ')}</div>
+        </div>
+      </div>`;
+    }
+
+    function render() {
+      if (st.closed) return;
+      const curTitle = (st.proposeRes && st.proposeRes.title) || st.title || st.id;
+      let bodyHtml = '';
+
+      if (st.step === 'input') {
+        bodyHtml = `
+          ${renderImageRef()}
+          <label class="cf-label">
+            <span>Ghi chú cho AI <small>(tối đa 4.000 ký tự · có thể dán link hoặc đoạn tài liệu chính thức)</small></span>
+            <textarea class="input" id="cfNote" rows="5" maxlength="4000" placeholder="Chỗ nào lỗi thời hoặc sai? Có thể dán link hoặc đoạn tài liệu mới">${esc(st.note)}</textarea>
+          </label>
+          <div class="row" style="margin-top:6px">
+            <span class="small muted">${esc(kindHint)}</span>
+            <span class="spacer"></span>
+            <span class="small muted" id="cfCount">${st.note.length}/4000</span>
+          </div>
+          <div class="row" style="margin-top:16px">
+            <button type="button" class="btn primary" data-cf="propose">${I('sparkles')}Nhờ AI sửa</button>
+            <button type="button" class="btn ghost" data-cf="close">Hủy</button>
+          </div>`;
+      } else if (st.step === 'loading') {
+        const sec = st.startedAt ? Math.max(0, Math.round((Date.now() - st.startedAt) / 1000)) : 0;
+        bodyHtml = `
+          <div class="center-col" style="padding:26px 8px">
+            <div class="spinner"></div>
+            <p>AI (model mạnh ${esc(SET.modelStrong || '')}) đang đọc mục hiện tại và soạn bản sửa… <b id="cfEl">${sec}</b> giây</p>
+            <p class="small muted">AI sẽ đối chiếu ghi chú của bạn, kiểm nguồn chính thức và trả bản so sánh để bạn duyệt trước khi ghi file.</p>
+            <button type="button" class="btn sm ghost" data-cf="close">Hủy</button>
+          </div>`;
+      } else if (st.step === 'applying') {
+        bodyHtml = `
+          <div class="center-col" style="padding:26px 8px">
+            <div class="spinner"></div>
+            <p>Đang kiểm định dạng, sao lưu bản cũ và cập nhật file…</p>
+          </div>`;
+      } else if (st.step === 'error') {
+        bodyHtml = `
+          <div class="explain bad" style="margin-top:0">
+            <div class="verdict">${I('circle-alert')}${st.errOut ? 'Tài khoản Antigravity hết lượt' : 'Chưa thực hiện được'}</div>
+            <p>${esc(st.errMsg)}</p>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button type="button" class="btn primary" data-cf="retry">${I('rotate-ccw')}Thử lại</button>
+            <button type="button" class="btn" data-cf="edit-note">Sửa lại ghi chú</button>
+            <button type="button" class="btn ghost" data-cf="close">Hủy</button>
+          </div>`;
+      } else if (st.step === 'preview' && st.proposeRes && st.proposeRes.proposal) {
+        const pr = st.proposeRes;
+        const prop = pr.proposal;
+        const srcHtml = (prop.sources && prop.sources.length)
+          ? `<div class="cf-sources"><span class="small muted"><b>Nguồn chính thức:</b></span> ${prop.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, '').slice(0, 72))}</a>`).join(' · ')}</div>`
+          : '';
+
+        if (prop.verdict === 'need_info' || prop.verdict === 'no_change') {
+          const isNeed = prop.verdict === 'need_info';
+          bodyHtml = `
+            <div class="explain ${isNeed ? '' : 'ok'}" style="margin-top:0">
+              <div class="verdict">${I(isNeed ? 'info' : 'circle-check-big')}${isNeed ? 'AI cần thêm thông tin để sửa chính xác' : 'AI kiểm tra thấy nội dung hiện tại vẫn đúng'}</div>
+              <p>${nl2br(prop.reason_vi)}</p>
+            </div>
+            ${srcHtml}
+            <label class="cf-label" style="margin-top:14px">
+              <span>Bổ sung ghi chú hoặc dán thêm đoạn tài liệu mới rồi gửi lại</span>
+              <textarea class="input" id="cfNote" rows="4" maxlength="4000" placeholder="Dán thêm link tài liệu chính thức, ghi chú phiên bản hoặc chi tiết chỗ sai…">${esc(st.note)}</textarea>
+            </label>
+            <div class="row" style="margin-top:14px">
+              <button type="button" class="btn primary" data-cf="propose">${I('sparkles')}Gửi lại cho AI</button>
+              <button type="button" class="btn ghost" data-cf="close">Hủy</button>
+            </div>`;
+        } else {
+          const order = diffFieldOrderFor(kind, pr.current, pr.editableFields);
+          const rows = C.contentDiffFields(pr.current, prop.item, order);
+          const changedCount = rows.filter(r => r.changed).length;
+          bodyHtml = `
+            <div class="cf-summary">
+              <div class="row" style="margin-bottom:6px">
+                <span class="badge ok">${I('sparkles')}Đề xuất cập nhật (${changedCount} trường đổi)</span>
+                <span class="small muted">${esc(prop.reason_vi || '')}</span>
+              </div>
+              ${(prop.changes_vi || []).length ? `<ul class="cf-changes">${prop.changes_vi.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+              ${srcHtml}
+            </div>
+            <div class="cf-diff-head">
+              <div>Bản hiện tại</div>
+              <div>Bản mới AI đề xuất</div>
+            </div>
+            <div class="cf-diff-list">
+              ${rows.map(r => `
+                <div class="cf-diff-row ${r.changed ? 'changed' : ''}">
+                  <div class="cf-diff-lbl">
+                    <b>${esc(CONTENT_FIELD_LABELS[r.key] || r.key)}</b>
+                    <code class="small">${esc(r.key)}</code>
+                    ${r.changed ? '<span class="badge warn">Thay đổi</span>' : '<span class="badge soft">Giữ nguyên</span>'}
+                  </div>
+                  <div class="cf-diff-cols">
+                    <div class="cf-col old">${renderContentFieldVal(r.key, r.before)}</div>
+                    <div class="cf-col new">${renderContentFieldVal(r.key, r.after)}</div>
+                  </div>
+                </div>`).join('')}
+            </div>
+            <div class="row" style="margin-top:16px">
+              <button type="button" class="btn primary" data-cf="apply">${I('check')}Áp dụng</button>
+              <button type="button" class="btn" data-cf="edit-note">Sửa lại ghi chú</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn ghost" data-cf="close">Hủy</button>
+            </div>`;
+        }
+      }
+
+      wrap.innerHTML = `<div class="card card-pad rm-modal cf-modal" role="dialog" aria-modal="true" aria-label="Báo lỗi thời">
+        <div class="row" style="margin-bottom:8px">
+          <span class="badge warn">${I('pen-line')}Báo lỗi thời</span>
+          <span class="badge soft">${esc(CONTENT_KIND_LABELS[kind])}</span>
+          <code class="small">${esc(id)}</code>
+          <span class="spacer"></span>
+          ${st.step !== 'applying' ? `<button type="button" class="icon-btn" data-cf="close" aria-label="Đóng">${I('x')}</button>` : ''}
+        </div>
+        <h3 style="margin:0 0 12px">${esc(curTitle)}</h3>
+        ${bodyHtml}
+      </div>`;
+
+      const ta = wrap.querySelector('#cfNote');
+      if (ta) {
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    }
+
+    async function doPropose() {
+      const ta = wrap.querySelector('#cfNote');
+      if (ta) st.note = ta.value;
+      const cleanNote = st.note.trim();
+      if (!cleanNote) {
+        toast('Hãy ghi ngắn chỗ nào lỗi thời hoặc sai trước khi gửi AI nhé', 'bad');
+        if (ta) ta.focus();
+        return;
+      }
+      st.step = 'loading';
+      st.errMsg = '';
+      st.errOut = false;
+      st.startedAt = Date.now();
+      render();
+      stopTimer();
+      st.timer = setInterval(() => {
+        const el = wrap.querySelector('#cfEl');
+        if (el) el.textContent = String(Math.max(0, Math.round((Date.now() - st.startedAt) / 1000)));
+      }, 1000);
+      try {
+        const r = await api('/content/propose', 'POST', { kind, id, note: cleanNote.slice(0, 4000) });
+        stopTimer();
+        if (st.closed) return;
+        st.proposeRes = r;
+        if (r && r.title) st.title = r.title;
+        st.step = 'preview';
+        render();
+      } catch (e) {
+        stopTimer();
+        if (st.closed) return;
+        st.errOut = e.code === 'het_luot';
+        st.errMsg = st.errOut ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản trong Antigravity rồi bấm Thử lại.' : e.message;
+        st.step = 'error';
+        render();
+      }
+    }
+
+    async function doApply() {
+      if (!st.proposeRes || !st.proposeRes.proposal || !st.proposeRes.proposal.item) return;
+      const pr = st.proposeRes;
+      const prop = pr.proposal;
+      st.step = 'applying';
+      render();
+      try {
+        const res = await api('/content/apply', 'POST', {
+          kind,
+          id,
+          item: prop.item,
+          hash: pr.hash,
+          note: st.note.trim().slice(0, 4000),
+          changes_vi: prop.changes_vi || [],
+          sources: prop.sources || [],
+        });
+        await reloadContentData(kind);
+        const appliedTitle = contentTitleFor(kind, res.item, id);
+        closeOutdatedModal();
+        toast('Đã cập nhật ' + appliedTitle + '. Nhớ nhờ chatbot commit thay đổi.', 'ok');
+
+        const peekEl = document.getElementById('cardPeekModal');
+        if (kind === 'card' && peekEl && peekEl.dataset.cardId === id) {
+          openCardPeek(id);
+        }
+
+        let handled = false;
+        contentUpdateHooks.slice().forEach(fn => {
+          try { if (fn(kind, id, res.item) === true) handled = true; } catch (err) { /* bỏ qua */ }
+        });
+        if (typeof o.onApplied === 'function') {
+          try { if (o.onApplied(res) === true) handled = true; } catch (err) { /* bỏ qua */ }
+        }
+        renderSidebar();
+        if (!handled) {
+          animateNext = false;
+          route();
+        }
+      } catch (e) {
+        if (st.closed) return;
+        st.errOut = false;
+        st.errMsg = e.message;
+        st.step = 'error';
+        render();
+      }
+    }
+
+    wrap.addEventListener('input', ev => {
+      if (ev.target && ev.target.id === 'cfNote') {
+        st.note = ev.target.value;
+        const cEl = wrap.querySelector('#cfCount');
+        if (cEl) cEl.textContent = st.note.length + '/4000';
+      }
+    });
+    wrap.addEventListener('keydown', ev => {
+      if (ev.target && ev.target.id === 'cfNote' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+        ev.preventDefault();
+        doPropose();
+      }
+    });
+    wrap.addEventListener('click', ev => {
+      if (ev.target === wrap && st.step !== 'applying') { closeOutdatedModal(); return; }
+      const b = ev.target.closest('[data-cf]');
+      if (!b) return;
+      const act = b.dataset.cf;
+      if (act === 'close' && st.step !== 'applying') return closeOutdatedModal();
+      if (act === 'propose') return doPropose();
+      if (act === 'edit-note') { st.step = 'input'; return render(); }
+      if (act === 'apply') return doApply();
+      if (act === 'retry') {
+        const pre = st.errOut ? api('/ai/retry', 'POST').catch(() => {}) : Promise.resolve();
+        pre.then(() => doPropose());
+      }
+    });
+
+    render();
+  }
+
+  let outdatedDelegateBound = false;
+  function initOutdatedDelegate() {
+    if (outdatedDelegateBound) return;
+    outdatedDelegateBound = true;
+    document.addEventListener('click', ev => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-outdated]') : null;
+      if (!btn || btn.closest('#outdatedModal')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const kind = btn.dataset.outdated;
+      const oid = btn.dataset.oid;
+      if (kind && oid) openOutdatedModal(kind, oid);
+    });
+  }
+
+  function dropBufferItem(kind, item, opts) {
+    const o = opts || {};
+    const body = {
+      kind,
+      itemId: (item && item.id) || '',
+      page: location.hash || '',
+      note: o.note || '',
+      item: item || null,
+    };
+    if (o.moduleId) body.moduleId = o.moduleId;
+    if (o.album) body.album = o.album;
+    return api('/buffer/drop', 'POST', body).catch(() => null);
+  }
+
+  // ---------------- Khóa luận: phiên tập trung, nghỉ giữa phiên & Đồng hồ nổi (PiP) ----------------
+  const PIP_RING_R = 52;
+  const PIP_RING_CIRC = 2 * Math.PI * PIP_RING_R;
+
+  function thesisTodayCount() {
+    if (!S) return { done: 0, target: 0 };
+    const d = ensureDay();
+    const steps = (d && Array.isArray(d.quests)) ? d.quests : [];
+    const tStep = steps.find(q => q && (q.id === 'thesis' || q.kind === 'thesis'));
+    if (tStep) return { done: Number(tStep.progress) || 0, target: Number(tStep.target) || 1 };
+    const k = today();
+    const done = (S.thesis || []).filter(x => x && C.dayKey(x.t) === k).length;
+    return { done, target: 0 };
+  }
+
+  function focusMainTab() {
+    try {
+      if (isPipOpen() && pipWin.opener && typeof pipWin.opener.focus === 'function') pipWin.opener.focus();
+      window.focus();
+    } catch (e) { /* bỏ qua */ }
+  }
+
+  function syncFocusUI() {
+    renderTop();
+    renderSidebar();
+    if (routeKey() === 'khoa-luan') {
+      animateNext = false;
+      viewThesis();
+    } else if (isTodayRoute()) {
+      refreshToday();
+    }
+    renderPip(true);
+  }
+
+  function updatePipTick() {
+    if (!isPipOpen() || !S) return;
+    const root = pipWin.document.getElementById('pipRoot');
+    if (!root) return;
+    const now = Date.now();
+    if (pipConfirmStop && S.thesisRun) {
+      const elMin = C.focusElapsedMin(S.thesisRun, now);
+      if (elMin >= C.FOCUS_MIN_CREDIT) {
+        pipConfirmStop = false;
+        renderPip(true);
+        return;
+      }
+      const elNode = root.querySelector('[data-pip-elapsed]');
+      if (elNode) elNode.textContent = String(Math.floor(elMin));
+      return;
+    }
+    if (S.thesisRun) {
+      const left = C.focusLeft(S.thesisRun, now);
+      const total = Math.max(1, (Number(S.thesisRun.min) || C.FOCUS_DEFAULT_MIN) * 60000);
+      const ratio = Math.max(0, Math.min(1, left / total));
+      const tEl = root.querySelector('[data-pip-time]');
+      if (tEl) tEl.textContent = fmtTime(left);
+      const ring = root.querySelector('[data-pip-ring]');
+      if (ring) ring.setAttribute('stroke-dashoffset', (PIP_RING_CIRC * (1 - ratio)).toFixed(2));
+      return;
+    }
+    if (S.breakRun) {
+      const left = C.breakLeft(S.breakRun, now);
+      const total = Math.max(1, (Number(S.breakRun.min) || C.BREAK_DEFAULT_MIN) * 60000);
+      const ratio = Math.max(0, Math.min(1, left / total));
+      const tEl = root.querySelector('[data-pip-time]');
+      if (tEl) tEl.textContent = fmtTime(left);
+      const ring = root.querySelector('[data-pip-ring]');
+      if (ring) ring.setAttribute('stroke-dashoffset', (PIP_RING_CIRC * (1 - ratio)).toFixed(2));
+    }
+  }
+
+  function renderPip(force) {
+    if (!isPipOpen() || !S) return;
+    const doc = pipWin.document;
+    const root = doc.getElementById('pipRoot');
+    if (!root) return;
+    syncPipTheme();
+
+    const cnt = thesisTodayCount();
+    const countTxt = cnt.target > 0 ? (cnt.done + '/' + cnt.target + ' phiên') : (cnt.done + ' phiên');
+    const countBadge = `<span class="pip-count" title="Số phiên khóa luận hôm nay">${esc(countTxt)}</span>`;
+    const backBtn = `<button type="button" class="pip-icon-btn" data-pip-act="focus-main" title="Mở lại tab Trạm học" aria-label="Mở lại tab Trạm học">${I('external-link')}</button>`;
+    const compactBackBtn = `<button type="button" class="pip-icon-btn pip-compact-focus" data-pip-act="focus-main" title="Mở lại tab Trạm học" aria-label="Mở lại tab Trạm học">${I('external-link')}</button>`;
+
+    const now = Date.now();
+    let modeKey = '';
+    let html = '';
+
+    if (pipConfirmStop && S.thesisRun) {
+      const elMin = Math.floor(C.focusElapsedMin(S.thesisRun, now));
+      modeKey = 'confirm:' + countTxt;
+      if (force || modeKey !== pipRenderedKey) {
+        html = `
+          <div class="pip-head">
+            <span class="pip-label">${I('circle-alert')}Xác nhận dừng sớm</span>
+            <span class="pip-head-right">${countBadge}${backBtn}</span>
+          </div>
+          <div class="pip-confirm">
+            <div class="pip-done-title is-warn">${I('circle-alert')}<span>Dừng sớm?</span></div>
+            <div class="pip-done-sub">Phiên mới được <b data-pip-elapsed>${elMin}</b> phút, dưới ${C.FOCUS_MIN_CREDIT} phút nên không tính.</div>
+            <div class="pip-actions">
+              <button type="button" class="btn sm danger" data-pip-act="confirm-stop-yes">Vẫn dừng</button>
+              <button type="button" class="btn sm primary" data-pip-act="confirm-stop-no">Tiếp tục</button>
+            </div>
+          </div>`;
+      }
+    } else if (S.thesisRun) {
+      const paused = C.focusIsPaused(S.thesisRun);
+      const min = Math.max(1, Number(S.thesisRun.min) || C.FOCUS_DEFAULT_MIN);
+      const left = C.focusLeft(S.thesisRun, now);
+      const ratio = Math.max(0, Math.min(1, left / (min * 60000)));
+      const offset = PIP_RING_CIRC * (1 - ratio);
+      modeKey = 'focus:' + (paused ? 'p' : 'r') + ':' + min + ':' + countTxt;
+      if (force || modeKey !== pipRenderedKey) {
+        html = `
+          <div class="pip-head">
+            <span class="pip-label">${I('timer')}Khóa luận · phiên ${min} phút</span>
+            <span class="pip-head-right">${countBadge}${backBtn}</span>
+          </div>
+          <div class="pip-main">
+            <div class="pip-ring-wrap">
+              <svg class="pip-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="pip-ring-track" cx="60" cy="60" r="${PIP_RING_R}"></circle>
+                <circle class="pip-ring-arc${paused ? ' is-paused' : ''}" cx="60" cy="60" r="${PIP_RING_R}" stroke-dasharray="${PIP_RING_CIRC.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" data-pip-ring></circle>
+              </svg>
+              <div class="pip-ring-center">
+                <div class="pip-time${paused ? ' is-paused' : ''}" data-pip-time>${fmtTime(left)}</div>
+                <div class="pip-sub${paused ? ' is-paused' : ''}">${paused ? 'Đang tạm dừng' : 'Tập trung'}</div>
+              </div>
+            </div>
+            <div class="pip-actions">
+              <button type="button" class="btn sm ${paused ? 'primary' : ''}" data-pip-act="toggle-pause">${I(paused ? 'play' : 'pause')}${paused ? 'Tiếp tục' : 'Tạm dừng'}</button>
+              <button type="button" class="btn sm pip-btn-extra" data-pip-act="add-5" title="Cộng thêm 5 phút">+5 phút</button>
+              <button type="button" class="btn sm ghost danger pip-btn-extra" data-pip-act="stop-early" title="Dừng sớm phiên này">Dừng sớm</button>
+              ${compactBackBtn}
+            </div>
+          </div>`;
+      }
+    } else if (S.breakRun) {
+      const min = Math.max(1, Number(S.breakRun.min) || C.BREAK_DEFAULT_MIN);
+      const left = C.breakLeft(S.breakRun, now);
+      const ratio = Math.max(0, Math.min(1, left / (min * 60000)));
+      const offset = PIP_RING_CIRC * (1 - ratio);
+      modeKey = 'break:' + min + ':' + countTxt;
+      if (force || modeKey !== pipRenderedKey) {
+        html = `
+          <div class="pip-head">
+            <span class="pip-label is-break">${I('coffee')}Nghỉ giữa phiên · ${min} phút</span>
+            <span class="pip-head-right">${countBadge}${backBtn}</span>
+          </div>
+          <div class="pip-main">
+            <div class="pip-ring-wrap">
+              <svg class="pip-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="pip-ring-track" cx="60" cy="60" r="${PIP_RING_R}"></circle>
+                <circle class="pip-ring-arc is-break" cx="60" cy="60" r="${PIP_RING_R}" stroke-dasharray="${PIP_RING_CIRC.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" data-pip-ring></circle>
+              </svg>
+              <div class="pip-ring-center">
+                <div class="pip-time is-break" data-pip-time>${fmtTime(left)}</div>
+                <div class="pip-sub">Giờ nghỉ</div>
+              </div>
+            </div>
+            <div class="pip-actions">
+              <button type="button" class="btn sm primary" data-pip-act="start-next">${I('play')}Phiên tiếp</button>
+              <button type="button" class="btn sm ghost pip-btn-extra" data-pip-act="stop-break">Bỏ nghỉ</button>
+              ${compactBackBtn}
+            </div>
+          </div>`;
+      }
+    } else if (pipPhase && pipPhase.type === 'focus_done') {
+      modeKey = 'focus_done:' + pipPhase.min + ':' + pipPhase.xp + ':' + countTxt;
+      if (force || modeKey !== pipRenderedKey) {
+        html = `
+          <div class="pip-head">
+            <span class="pip-label">${I('trophy')}Khóa luận · hoàn thành</span>
+            <span class="pip-head-right">${countBadge}${backBtn}</span>
+          </div>
+          <div class="pip-done">
+            <div class="pip-done-title">${I('circle-check-big')}<span>Xong phiên! +${pipPhase.xp} XP</span></div>
+            <div class="pip-done-sub">Đã ghi nhận ${pipPhase.min} phút tập trung${cnt.target > 0 ? ' · hôm nay ' + cnt.done + '/' + cnt.target + ' phiên' : ''}.</div>
+            <div class="pip-actions">
+              <button type="button" class="btn sm primary" data-pip-act="start-break">${I('coffee')}Nghỉ 10 phút</button>
+              <button type="button" class="btn sm" data-pip-act="dismiss-pip">Để sau</button>
+            </div>
+          </div>`;
+      }
+    } else if (pipPhase && pipPhase.type === 'break_done') {
+      modeKey = 'break_done:' + countTxt;
+      if (force || modeKey !== pipRenderedKey) {
+        html = `
+          <div class="pip-head">
+            <span class="pip-label is-break">${I('coffee')}Nghỉ giữa phiên</span>
+            <span class="pip-head-right">${countBadge}${backBtn}</span>
+          </div>
+          <div class="pip-done">
+            <div class="pip-done-title is-break">${I('timer')}<span>Hết giờ nghỉ</span></div>
+            <div class="pip-done-sub">Sẵn sàng quay lại phiên tập trung 50 phút tiếp theo nhé!</div>
+            <div class="pip-actions">
+              <button type="button" class="btn sm primary" data-pip-act="start-next">${I('play')}Bắt đầu phiên tiếp</button>
+              <button type="button" class="btn sm" data-pip-act="dismiss-pip">Để sau</button>
+            </div>
+          </div>`;
+      }
+    } else {
+      modeKey = 'idle:' + countTxt;
+      if (force || modeKey !== pipRenderedKey) {
+        html = `
+          <div class="pip-head">
+            <span class="pip-label">${I('timer')}Khóa luận · phiên 50 phút</span>
+            <span class="pip-head-right">${countBadge}${backBtn}</span>
+          </div>
+          <div class="pip-done">
+            <div class="pip-done-title is-idle">${I('timer')}<span>Chưa có phiên nào</span></div>
+            <div class="pip-done-sub">Bấm để bắt đầu phiên tập trung 50 phút ngay từ cửa sổ nổi.</div>
+            <div class="pip-actions">
+              <button type="button" class="btn sm primary" data-pip-act="start-next">${I('play')}Bắt đầu phiên 50 phút</button>
+              <button type="button" class="btn sm" data-pip-act="dismiss-pip">Đóng</button>
+            </div>
+          </div>`;
+      }
+    }
+
+    if (html) {
+      root.innerHTML = html;
+      pipRenderedKey = modeKey;
+    }
+    updatePipTick();
+  }
+
+  function onPipClick(ev) {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-pip-act]') : null;
+    if (!btn) return;
+    const act = btn.dataset.pipAct;
+    if (act === 'toggle-pause') togglePauseThesis();
+    else if (act === 'add-5') addThesisMinutes(5);
+    else if (act === 'stop-early') stopThesisEarly({ fromPip: true });
+    else if (act === 'confirm-stop-yes') cancelThesisRun();
+    else if (act === 'confirm-stop-no') { pipConfirmStop = false; renderPip(true); }
+    else if (act === 'focus-main') focusMainTab();
+    else if (act === 'start-break') startBreak(C.BREAK_DEFAULT_MIN);
+    else if (act === 'stop-break') stopBreak();
+    else if (act === 'start-next') startThesis(C.FOCUS_DEFAULT_MIN);
+    else if (act === 'dismiss-pip') { pipPhase = null; closeFocusPip(); }
+  }
+
+  async function openFocusPip(opts) {
+    const o = opts || {};
+    if (!window.isSecureContext) {
+      toast('Đồng hồ nổi cần kết nối bảo mật (HTTPS hoặc localhost). Hãy mở Trạm học tại http://localhost:8777.', 'bad');
+      return false;
+    }
+    if (!window.documentPictureInPicture || typeof window.documentPictureInPicture.requestWindow !== 'function') {
+      toast('Trình duyệt này chưa hỗ trợ đồng hồ nổi (Document Picture-in-Picture). Hãy dùng Chrome hoặc Edge 116 trở lên.', 'bad');
+      return false;
+    }
+    if (isPipOpen()) {
+      try { pipWin.focus(); } catch (e) { /* bỏ qua */ }
+      renderPip(true);
+      return true;
+    }
+    if (pipOpening) return false;
+    pipOpening = true;
+    try {
+      const win = await window.documentPictureInPicture.requestWindow({ width: 340, height: 240 });
+      const doc = win.document;
+      doc.documentElement.lang = 'vi';
+      doc.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || 'light');
+      doc.title = 'Trạm học — Đồng hồ nổi';
+      const metaCharset = doc.createElement('meta');
+      metaCharset.setAttribute('charset', 'UTF-8');
+      doc.head.appendChild(metaCharset);
+      const metaVp = doc.createElement('meta');
+      metaVp.name = 'viewport';
+      metaVp.content = 'width=device-width, initial-scale=1.0';
+      doc.head.appendChild(metaVp);
+      ['vendor/fonts/fonts.css', 'css/style.css', 'css/app.css'].forEach(href => {
+        const link = doc.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = new URL(href, location.href).href;
+        doc.head.appendChild(link);
+      });
+      doc.body.className = 'pip-body';
+      const root = doc.createElement('div');
+      root.id = 'pipRoot';
+      root.className = 'pip-root';
+      doc.body.appendChild(root);
+      root.addEventListener('click', onPipClick);
+
+      pipWin = win;
+      pipRenderedKey = '';
+      win.addEventListener('pagehide', () => {
+        if (pipWin === win) {
+          pipWin = null;
+          pipConfirmStop = false;
+          pipRenderedKey = '';
+          syncFocusUI();
+        }
+      });
+      renderPip(true);
+      syncFocusUI();
+      return true;
+    } catch (e) {
+      if (!o.auto) toast('Không mở được đồng hồ nổi: ' + (e && e.message ? e.message : 'trình duyệt không cho phép'), 'bad');
+      return false;
+    } finally {
+      pipOpening = false;
+    }
+  }
+
+  function closeFocusPip() {
+    const w = pipWin;
+    pipWin = null;
+    pipConfirmStop = false;
+    pipRenderedKey = '';
+    if (w && !w.closed) {
+      try { w.close(); } catch (e) { /* bỏ qua */ }
+    }
+    syncFocusUI();
+  }
+
+  function toggleFocusPip() {
+    if (isPipOpen()) {
+      closeFocusPip();
+      return;
+    }
+    openFocusPip();
+  }
+
+  function initPipDelegate() {
+    if (pipDelegateBound) return;
+    pipDelegateBound = true;
+    document.addEventListener('click', ev => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-pip-toggle]') : null;
+      if (!btn) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      toggleFocusPip();
+    });
+  }
+
+  function startThesis(min, opts) {
+    const o = opts || {};
+    const runMin = Math.max(1, Number(min) || C.FOCUS_DEFAULT_MIN);
+    S.thesisRun = { start: Date.now(), min: runMin, pausedAt: null, pausedMs: 0 };
+    S.breakRun = null;
+    pipPhase = null;
+    pipConfirmStop = false;
+    if (!o.noPip && SET.autoPipFocus !== false && !isPipOpen()) {
+      openFocusPip({ auto: true });
+    }
+    if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* bỏ qua */ } }
+    save();
+    syncFocusUI();
+  }
+
+  function togglePauseThesis() {
+    if (!S || !S.thesisRun) return;
+    pipConfirmStop = false;
+    const now = Date.now();
+    S.thesisRun = C.focusIsPaused(S.thesisRun) ? C.focusResume(S.thesisRun, now) : C.focusPause(S.thesisRun, now);
+    save();
+    syncFocusUI();
+  }
+
+  function addThesisMinutes(n) {
+    if (!S || !S.thesisRun) return;
+    pipConfirmStop = false;
+    const delta = Number(n) || 5;
+    S.thesisRun = C.focusAddMinutes(S.thesisRun, delta);
+    save();
+    syncFocusUI();
+    toast('Đã cộng thêm ' + delta + ' phút cho phiên hiện tại', 'ok');
+  }
+
+  function cancelThesisRun() {
+    if (!S) return;
     S.thesisRun = null;
+    pipConfirmStop = false;
+    pipPhase = null;
+    save();
+    syncFocusUI();
+  }
+
+  function finishThesis(minutes, auto, opts) {
+    const o = opts || {};
+    const minDone = Math.max(1, Math.round(Number(minutes) || C.FOCUS_DEFAULT_MIN));
+    S.thesis.push({ t: Date.now(), min: minDone });
+    S.thesisRun = null;
+    pipConfirmStop = false;
+    pipPhase = (!o.manual && (auto || isPipOpen())) ? { type: 'focus_done', min: minDone, xp: C.XP.thesis } : null;
     gain(C.XP.thesis, 'phiên khóa luận');
     progress('thesis', 1);
-    if (auto) { beep(); notify('Hết phiên khóa luận 50 phút', 'Nghỉ 10 phút rồi làm tiếp nhé!'); toast('Hết phiên 50 phút. Nghỉ 10 phút nhé!', 'quest'); }
-    if (routeKey() === 'khoa-luan') { animateNext = false; viewThesis(); }
+    if (auto) {
+      beep();
+      notify('Hết phiên khóa luận ' + minDone + ' phút', 'Nghỉ 10 phút rồi làm tiếp nhé!');
+      toast('Hết phiên ' + minDone + ' phút. Nghỉ 10 phút nhé!', 'quest');
+    }
+    syncFocusUI();
   }
-  function stopThesisEarly() {
-    const el = (Date.now() - S.thesisRun.start) / 60000;
-    if (el >= 25) return finishThesis(el, false);
-    if (!confirm('Phiên mới được ' + Math.floor(el) + ' phút, dưới 25 phút nên không tính. Vẫn dừng?')) return;
-    S.thesisRun = null; save(); route();
-  }
-  setInterval(() => {
+
+  function stopThesisEarly(opts) {
     if (!S || !S.thesisRun) return;
-    const left = thesisLeft();
-    if (left <= 0) return finishThesis(S.thesisRun.min, true);
-    document.querySelectorAll('[data-thesis-left]').forEach(el => { el.textContent = fmtTime(left); });
+    const o = opts || {};
+    const el = C.focusElapsedMin(S.thesisRun, Date.now());
+    if (el >= C.FOCUS_MIN_CREDIT) {
+      return finishThesis(Math.min(Number(S.thesisRun.min) || C.FOCUS_DEFAULT_MIN, el), false);
+    }
+    if (o.fromPip && isPipOpen()) {
+      pipConfirmStop = true;
+      renderPip(true);
+      return;
+    }
+    if (!confirm('Phiên mới được ' + Math.floor(el) + ' phút, dưới ' + C.FOCUS_MIN_CREDIT + ' phút nên không tính. Vẫn dừng?')) return;
+    cancelThesisRun();
+  }
+
+  function startBreak(min) {
+    const bMin = Math.max(1, Number(min) || C.BREAK_DEFAULT_MIN);
+    S.thesisRun = null;
+    S.breakRun = { start: Date.now(), min: bMin };
+    pipPhase = null;
+    pipConfirmStop = false;
+    save();
+    syncFocusUI();
+  }
+
+  function stopBreak() {
+    if (!S || !S.breakRun) return;
+    S.breakRun = null;
+    pipPhase = null;
+    save();
+    syncFocusUI();
+  }
+
+  function finishBreak(auto) {
+    const bMin = (S && S.breakRun && Number(S.breakRun.min)) || C.BREAK_DEFAULT_MIN;
+    S.breakRun = null;
+    pipPhase = (auto || isPipOpen()) ? { type: 'break_done', min: bMin } : null;
+    save();
+    if (auto) {
+      beep();
+      notify('Hết giờ nghỉ ' + bMin + ' phút', 'Sẵn sàng vào phiên tập trung tiếp theo chưa?');
+      toast('Hết giờ nghỉ ' + bMin + ' phút! Bắt đầu phiên tiếp nhé.', 'quest');
+    }
+    syncFocusUI();
+  }
+
+  setInterval(() => {
+    if (!S) return;
+    if (S.thesisRun) {
+      const now = Date.now();
+      const paused = C.focusIsPaused(S.thesisRun);
+      const left = C.focusLeft(S.thesisRun, now);
+      if (!paused && left <= 0) return finishThesis(S.thesisRun.min || C.FOCUS_DEFAULT_MIN, true);
+      document.querySelectorAll('[data-thesis-left]').forEach(el => { el.textContent = fmtTime(left); });
+      const elMin = String(Math.floor(C.focusElapsedMin(S.thesisRun, now)));
+      document.querySelectorAll('[data-thesis-elapsed]').forEach(el => { el.textContent = elMin; });
+      updatePipTick();
+      return;
+    }
+    if (S.breakRun) {
+      const bLeft = C.breakLeft(S.breakRun, Date.now());
+      if (bLeft <= 0) return finishBreak(true);
+      document.querySelectorAll('[data-break-left]').forEach(el => { el.textContent = fmtTime(bLeft); });
+      updatePipTick();
+    }
   }, 1000);
 
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
@@ -726,9 +1659,17 @@
       if (!tStep) return '';
       const done = !!tStep.done;
       const run = S.thesisRun;
+      const brk = !run && S.breakRun;
+      const pipOpen = isPipOpen();
+      const paused = run && C.focusIsPaused(run);
       const btn = run
-        ? `<button class="btn sm" data-act="thesis-stop">${I('square')}Dừng sớm</button>`
-        : `<button class="btn sm primary" data-act="thesis-start">${I('play')}${done ? 'Học thêm' : 'Bắt đầu phiên 50 phút'}</button>`;
+        ? `<button class="btn sm ${paused ? 'primary' : ''}" data-act="thesis-toggle-pause">${I(paused ? 'play' : 'pause')}${paused ? 'Tiếp tục' : 'Tạm dừng'}</button>` +
+          `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle>${I('picture-in-picture-2')}${pipOpen ? 'Đóng nổi' : 'Đồng hồ nổi'}</button>` +
+          `<button class="btn sm danger" data-act="thesis-stop">${I('square')}Dừng sớm</button>`
+        : brk
+          ? `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle>${I('picture-in-picture-2')}${pipOpen ? 'Đóng nổi' : 'Đồng hồ nổi'}</button>` +
+            `<button class="btn sm primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>`
+          : `<button class="btn sm primary" data-act="thesis-start">${I('play')}${done ? 'Học thêm' : 'Bắt đầu phiên 50 phút'}</button>`;
       return `<div class="card card-pad today-here ${done ? 'done' : ''}">
         <div class="today-here-body">
           <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${tStep.progress || 0}/${tStep.target} phiên</span></div>
@@ -842,11 +1783,23 @@
       </div>`;
     }
 
+    const pipOpen = isPipOpen();
     const questsHtml = steps.length
       ? steps.map((q, idx) => {
         const pct = Math.min(100, Math.round((100 * (Number(q.progress) || 0)) / Math.max(1, q.target)));
         const isNext = !q.done && sum.nextStep && sum.nextStep.id === q.id;
         const grpLabel = PLAN_GROUP_LABEL[q.group] || 'Học';
+        let thesisLiveHtml = '';
+        if (q.id === 'thesis' || q.kind === 'thesis') {
+          if (S.thesisRun) {
+            const paused = C.focusIsPaused(S.thesisRun);
+            thesisLiveHtml = `<span class="badge soft thesis-step-badge${paused ? ' is-paused' : ''}">${I(paused ? 'pause' : 'timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b>${paused ? ' · Tạm dừng' : ''}</span>` +
+              `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}">${I('picture-in-picture-2')}${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</button>`;
+          } else if (S.breakRun) {
+            thesisLiveHtml = `<span class="badge soft thesis-step-badge is-break">${I('coffee')}Nghỉ <b data-break-left>${fmtTime(breakLeft())}</b></span>` +
+              `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}">${I('picture-in-picture-2')}${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</button>`;
+          }
+        }
         return `<div class="quest plan-step ${q.done ? 'done' : ''} ${isNext ? 'is-next' : ''}">
           <span class="qcheck" title="${q.done ? 'Đã hoàn thành' : 'Bước ' + (idx + 1)}">${q.done ? I('check') : (idx + 1)}</span>
           <div class="qbody">
@@ -858,6 +1811,7 @@
             <div class="progress thin"><i style="width:${pct}%"></i></div>
           </div>
           <div class="qmeta">
+            ${thesisLiveHtml}
             <span class="qnum">${q.progress || 0}/${q.target}${q.unit ? ' ' + esc(q.unit) : ''}</span>
             <span class="badge soft qmin">${I('clock')}~${Number(q.minutes) || 0}p</span>
             <span class="badge soft hide-sm">+${q.xp} XP</span>
@@ -933,10 +1887,45 @@
     const todaySessions = (S.thesis || []).filter(x => x && C.dayKey(x.t) === k);
     const todayMin = todaySessions.reduce((a, x) => a + (Number(x.min) || 0), 0);
     const run = S.thesisRun;
+    const brk = !run && S.breakRun;
+    const pipOpen = isPipOpen();
+    const paused = !!(run && C.focusIsPaused(run));
+    const runMin = run ? Math.max(1, Number(run.min) || C.FOCUS_DEFAULT_MIN) : C.FOCUS_DEFAULT_MIN;
+    const elapsedMin = run ? Math.floor(C.focusElapsedMin(run, Date.now())) : 0;
+    const brkMin = brk ? Math.max(1, Number(brk.min) || C.BREAK_DEFAULT_MIN) : C.BREAK_DEFAULT_MIN;
     const recent = (S.thesis || []).slice().reverse().slice(0, 15);
     const desc = dK >= 0
       ? `Hạn nộp ${viDate(SET.thesisDate)} (còn ${dK} ngày). Làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ phiên tập trung 50 phút.`
       : `Hạn nộp dự kiến ${viDate(SET.thesisDate)}. Làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ phiên tập trung 50 phút.`;
+
+    let actionsHtml = '';
+    let statusHintHtml = '';
+    if (run) {
+      actionsHtml = `
+        <span class="timer thesis-big-timer${paused ? ' is-paused' : ''}">
+          ${I(paused ? 'pause' : 'timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b>${paused ? '<span class="thesis-pause-tag">Đang tạm dừng</span>' : ''}
+        </span>
+        <button class="btn ${paused ? 'primary' : ''}" data-act="thesis-toggle-pause">${I(paused ? 'play' : 'pause')}${paused ? 'Tiếp tục' : 'Tạm dừng'}</button>
+        <button class="btn" data-act="thesis-add5">${I('plus')}5 phút</button>
+        <button type="button" class="btn${pipOpen ? ' primary' : ''}" data-pip-toggle>${I('picture-in-picture-2')}${pipOpen ? 'Đóng đồng hồ nổi' : 'Đồng hồ nổi'}</button>
+        <button class="btn danger" data-act="thesis-stop">${I('square')}Dừng sớm</button>`;
+      statusHintHtml = `<div class="small muted">Phiên ${runMin} phút · đã tập trung <b data-thesis-elapsed>${elapsedMin}</b> phút (không tính lúc tạm dừng). Làm từ ${C.FOCUS_MIN_CREDIT} phút trở lên vẫn được tính khi dừng sớm.</div>`;
+    } else if (brk) {
+      actionsHtml = `
+        <span class="timer thesis-big-timer is-break">
+          ${I('coffee')}<span>Nghỉ ${brkMin} phút</span><b data-break-left>${fmtTime(breakLeft())}</b>
+        </span>
+        <button type="button" class="btn${pipOpen ? ' primary' : ''}" data-pip-toggle>${I('picture-in-picture-2')}${pipOpen ? 'Đóng đồng hồ nổi' : 'Đồng hồ nổi'}</button>
+        <button class="btn primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>
+        <button class="btn ghost" data-act="break-stop">${I('x')}Kết thúc nghỉ</button>`;
+      statusHintHtml = `<div class="small muted">Đang nghỉ giữa phiên. Hết giờ máy sẽ báo bíp để bạn quay lại phiên tiếp theo.</div>`;
+    } else {
+      actionsHtml = `
+        <button class="btn primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>
+        <button class="btn" data-act="break-start">${I('coffee')}Nghỉ 10 phút</button>
+        <button type="button" class="btn${pipOpen ? ' primary' : ''}" data-pip-toggle>${I('picture-in-picture-2')}${pipOpen ? 'Đóng đồng hồ nổi' : 'Đồng hồ nổi'}</button>
+        <button class="btn" data-act="thesis-log">${I('plus')}Đã làm 1 phiên (ghi tay)</button>`;
+    }
 
     view.innerHTML = page(`
       ${head('Phiên tập trung · Khóa luận', desc, 'Khóa luận')}
@@ -955,14 +1944,8 @@
               : `Còn thiếu ${round1(remainMin / 60)} giờ so với mục tiêu ${target} giờ.`)}
           · Hôm nay đã làm <b>${todaySessions.length} phiên</b> (${todayMin} phút).
         </div>
-        <div class="row thesis-actions" style="margin-top:6px">
-          ${run
-            ? `<span class="timer thesis-big-timer">${I('timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b></span>
-               <button class="btn danger" data-act="thesis-stop">${I('square')}Dừng sớm</button>
-               <span class="small muted">Làm từ 25 phút trở lên vẫn được tính khi dừng sớm.</span>`
-            : `<button class="btn primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>
-               <button class="btn" data-act="thesis-log">${I('plus')}Đã làm 1 phiên (ghi tay)</button>`}
-        </div>
+        <div class="row thesis-actions" style="margin-top:6px">${actionsHtml}</div>
+        ${statusHintHtml}
         <div class="small muted" style="margin-top:4px">Ghi chú: làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ.</div>
       </div>
 
@@ -981,9 +1964,13 @@
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const a = b.dataset.act;
-      if (a === 'thesis-start') startThesis(50);
+      if (a === 'thesis-start') startThesis(C.FOCUS_DEFAULT_MIN);
+      if (a === 'thesis-toggle-pause') togglePauseThesis();
+      if (a === 'thesis-add5') addThesisMinutes(5);
       if (a === 'thesis-stop') stopThesisEarly();
-      if (a === 'thesis-log' && confirm('Ghi nhận 1 phiên khóa luận 50 phút bạn đã làm?')) finishThesis(50, false);
+      if (a === 'break-start') startBreak(C.BREAK_DEFAULT_MIN);
+      if (a === 'break-stop') stopBreak();
+      if (a === 'thesis-log' && confirm('Ghi nhận 1 phiên khóa luận 50 phút bạn đã làm?')) finishThesis(C.FOCUS_DEFAULT_MIN, false, { manual: true });
     };
   }
 
@@ -1799,7 +2786,7 @@
       view.innerHTML = page(`
         <div class="game-head"><a class="btn ghost sm" href="#/tu-vung">${I('chevron-left')}Thoát</a><span class="spacer"></span><span class="timer ${endAt - Date.now() < 10000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(endAt - Date.now())}</span><span class="pill">Điểm <b>${score}</b></span><span class="pill combo ${m > 1 ? 'hot' : ''}">${I('flame')}x${m}</span></div>
         <div class="card q-card"><div class="q-inner">
-          <div class="q-meta">${q.src === 'ai' ? '<span class="badge soft">AI soạn</span> Chọn từ điền vào chỗ trống' : 'Từ nào có nghĩa là:'}</div>
+          <div class="q-meta">${q.src === 'ai' ? `<span class="badge soft">AI soạn</span> Chọn từ điền vào chỗ trống<span class="spacer"></span><button type="button" class="btn ghost sm" data-act="drop-q" title="Bỏ câu AI lỗi thời hoặc sai này (không tính sai hay mất combo)">${I('trash-2')}Bỏ câu này</button>` : 'Từ nào có nghĩa là:'}</div>
           <div class="q-body big">${q.src === 'ai' ? esc(q.sentence).replace('____', '<span class="blank">____</span>') : esc(q.prompt)}</div>
           <div class="opts">${q.options.map((o, j) => `<button class="opt" data-opt="${j}"><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`).join('')}</div>
         </div></div>`, 'game');
@@ -1842,6 +2829,15 @@
     }
     view.onclick = e => {
       if (e.target.closest('[data-act="go"]')) { endAt = Date.now() + 60000; every(250, tick); return renderQ(); }
+      if (e.target.closest('[data-act="drop-q"]')) {
+        if (locked || finished) return;
+        const curQ = qs[idx];
+        if (!curQ || curQ.src !== 'ai') return;
+        dropBufferItem('vocab_quiz', curQ);
+        toast('Đã bỏ câu này');
+        idx++;
+        return renderQ();
+      }
       const o = e.target.closest('[data-opt]');
       if (o) return pick(Number(o.dataset.opt));
       if (e.target.closest('[data-act="again"]')) return route();
@@ -3181,6 +4177,7 @@
       const pri = curPriority();
       box.innerHTML = `<span class="badge soft">${esc(topic.group)}</span>
         ${topic.source === 'bo-sung' ? '<span class="badge soft">Bổ sung TOEIC S&amp;W</span>' : ''}
+        ${topic.edited ? `<span class="badge soft" title="Chủ điểm đã sửa trong web, được giữ nguyên khi dựng lại từ CSV">đã sửa ${viDate(topic.edited)}</span>` : ''}
         <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
         <span class="badge ${st.due <= k || pri ? 'warn' : 'soft'}">${st.due <= k || pri ? 'Đến hạn hôm nay' : 'Ôn tiếp ' + viDate(st.due)}</span>
         <span class="small muted">Đã luyện ${st.n || 0} lần${topic.level !== null && topic.level !== undefined ? ' · mức ban đầu ' + topic.level + '%' : ''}</span>`;
@@ -3533,7 +4530,7 @@
 
     const speakSample = cleanSpeakEn(topic.example);
     view.innerHTML = page(`
-      <div class="game-head"><a class="btn ghost sm" href="#/ngu-phap">${I('chevron-left')}Ngữ pháp</a><b>${esc(topic.title)}</b></div>
+      <div class="game-head"><a class="btn ghost sm" href="#/ngu-phap">${I('chevron-left')}Ngữ pháp</a><b>${esc(topic.title)}</b><span class="spacer"></span><button type="button" class="btn ghost sm" data-outdated="grammar" data-oid="${esc(topic.id)}" title="Sửa quy tắc, ví dụ hoặc lưu ý nếu sai/lỗi thời">${I('pen-line')}Báo lỗi thời</button></div>
       <div id="gPriBanner"></div>
       <div class="card card-pad grammar-rule-card">
         <div class="row" id="gTopicMeta" style="margin-bottom:12px"></div>
@@ -3649,7 +4646,7 @@
       view.innerHTML = page(`
         <div class="game-head"><a class="btn ghost sm" href="#/ngu-phap">${I('chevron-left')}Thoát</a><span class="spacer"></span><span class="timer ${endAt - Date.now() < 10000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(endAt - Date.now())}</span><span class="pill">Điểm <b>${score}</b></span><span class="pill combo ${m > 1 ? 'hot' : ''}">${I('flame')}x${m}</span></div>
         <div class="card q-card"><div class="q-inner">
-          <div class="q-meta">${q.src === 'ai' ? '<span class="badge soft">AI soạn</span>' : '<span class="badge soft">Cơ bản</span>'}<span>${esc(q.topic)}</span><span class="spacer"></span><b>${stage === 'spot' ? 'Bước 1/2: Chọn chỗ sai' : 'Bước 2/2: Chọn cách sửa'}</b></div>
+          <div class="q-meta">${q.src === 'ai' ? '<span class="badge soft">AI soạn</span>' : '<span class="badge soft">Cơ bản</span>'}<span>${esc(q.topic)}</span><span class="spacer"></span><b>${stage === 'spot' ? 'Bước 1/2: Chọn chỗ sai' : 'Bước 2/2: Chọn cách sửa'}</b>${q.src === 'ai' ? `<button type="button" class="btn ghost sm" data-act="drop-q" title="Bỏ câu AI lỗi thời hoặc sai này (không tính sai hay mất combo)">${I('trash-2')}Bỏ câu này</button>` : ''}</div>
           <div class="seg-sentence">${q.segments.map((seg, si) => {
             const cls = stage === 'fix' ? (si === q.error_index ? ' sel' : ' dim') : '';
             return `<button class="seg-chip${cls}" data-gseg="${si}" ${stage !== 'spot' ? 'disabled' : ''}><span class="key">${si + 1}</span><span>${esc(seg)}</span></button>`;
@@ -3747,6 +4744,17 @@
 
     view.onclick = async e => {
       if (e.target.closest('[data-act="go"]')) { endAt = Date.now() + 60000; every(250, tick); return renderQ(); }
+      if (e.target.closest('[data-act="drop-q"]')) {
+        if (locked || finished) return;
+        const curQ = qs[idx];
+        if (!curQ || curQ.src !== 'ai') return;
+        dropBufferItem('grammar_spot', curQ);
+        toast('Đã bỏ câu này');
+        idx++;
+        stage = 'spot';
+        pickedSeg = null;
+        return renderQ();
+      }
       if (e.target.closest('[data-act="wait-ai"]')) {
         if (waitingAi) return;
         waitingAi = true; intro();
@@ -3794,9 +4802,12 @@
     const creditInner = src.page
       ? `<a href="${esc(src.page)}" target="_blank" rel="noopener">Ảnh: ${esc(creator)} · StockSnap (CC0)</a>`
       : `Ảnh: ${esc(creator)} · StockSnap (CC0)`;
+    const outdatedBtn = img.id && !o.noOutdated
+      ? ` <span class="muted">·</span> <button type="button" class="img-outdated-btn" data-outdated="image" data-oid="${esc(img.id)}" title="Sửa mô tả ảnh tiếng Anh (desc_en) và cặp từ mà AI dùng để chấm">${I('pen-line')}Báo lỗi thời</button>`
+      : '';
     return `<figure class="toeic-fig${o.compact ? ' compact' : ''}">
       <img src="data/toeic-images/${esc(img.file)}" alt="${esc(src.title || img.setting || img.id || 'Ảnh TOEIC')}" loading="lazy">
-      <figcaption class="img-credit">${creditInner}</figcaption>
+      <figcaption class="img-credit">${creditInner}${outdatedBtn}</figcaption>
     </figure>`;
   }
   function renderToeicTargetLine(mode) {
@@ -4201,7 +5212,7 @@
         <div class="write-layout">
           <div class="card card-pad task-box">${taskHtml(kind, item)}</div>
           <div class="card card-pad write-box">
-            <div class="row"><span class="timer ${started && left < 60000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(left)}</span><span class="pill">Số từ <b id="wc">${C.countWords(answerDraft)}</b></span><span class="spacer"></span>${started ? '' : `<button class="btn ghost sm" data-act="other">${I('shuffle')}Đổi đề</button>`}</div>
+            <div class="row"><span class="timer ${started && left < 60000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(left)}</span><span class="pill">Số từ <b id="wc">${C.countWords(answerDraft)}</b></span><span class="spacer"></span>${started ? '' : `<button class="btn ghost sm" data-act="drop-item" title="Bỏ đề AI lỗi thời/chưa ổn này và lấy đề khác ngay">${I('trash-2')}Bỏ câu này</button><button class="btn ghost sm" data-act="other">${I('shuffle')}Đổi đề</button>`}</div>
             <textarea class="input essay" id="ans" placeholder="${started ? 'Viết bài ở đây…' : 'Bấm Bắt đầu để tính giờ'}" ${started ? '' : 'disabled'} spellcheck="false">${esc(answerDraft)}</textarea>
             <div class="row">${started ? `<button class="btn primary" data-act="submit">${I('send')}Nộp bài</button><span class="small muted" id="draftNote">${resumeDraft ? 'Đã khôi phục bài đang viết · tự lưu nháp mỗi 1 giây.' : 'Như thi thật: không có kiểm tra chính tả · tự lưu nháp mỗi 1 giây.'}</span>` : `<button class="btn primary" data-act="start">${I('play')}Bắt đầu (${minutes} phút)</button>`}</div>
           </div>
@@ -4246,11 +5257,18 @@
         scheduleDraftSave();
       }
     };
-    view.onclick = e => {
+    view.onclick = async e => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
       if (act === 'other') return route();
+      if (act === 'drop-item') {
+        if (started) return;
+        b.disabled = true;
+        await dropBufferItem(kind, item);
+        toast('Đã bỏ đề này, đang lấy đề khác…');
+        return route();
+      }
       if (act === 'start') {
         started = Date.now();
         endAt = started + minutes * 60000;
@@ -4383,6 +5401,15 @@
     onCleanup(() => {
       if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
       if (started && !submitted) persistDraft(false);
+    });
+    onContentUpdated((knd, oid, updated) => {
+      if (knd !== 'image' || !updated) return;
+      qs.forEach(q => {
+        if (q && q.id === oid) {
+          q.desc_en = updated.desc_en;
+        }
+      });
+      return true;
     });
 
     function render() {
@@ -4592,6 +5619,18 @@
     const audio = [], blobs = [];
     let recorder = null, rec = null, phase = 'ready', stepI = 0, phaseEnd = 0, live = '', skipNow = false, dead = false, sayN = 0;
     onCleanup(() => { dead = true; if (rec) rec.stop(); if (recorder) recorder.close(); });
+    onContentUpdated((knd, oid, updated) => {
+      if (knd !== 'image' || kind !== 's_q34' || !updated) return;
+      ((item && item.images) || []).forEach(im => { if (im && im.id === oid) { im.desc_en = updated.desc_en; im.word_pairs = updated.word_pairs; } });
+      steps.forEach((st, idx) => {
+        if (st && st.image && st.image.id === oid) {
+          st.image.desc_en = updated.desc_en;
+          st.desc_en = updated.desc_en;
+          if (parts[idx]) parts[idx].desc_en = updated.desc_en;
+        }
+      });
+      return true;
+    });
     const qLabel = i => (kind === 's_q34' || kind === 's_q57' || kind === 's_q810' ? `<b>${partLabel(kind, i)}.</b> ` : '');
     const hideQ = s => s.hidden && canSay; // không có giọng đọc thì đành hiện chữ
     const qText = i => (hideQ(steps[i])
@@ -4604,7 +5643,10 @@
       let body = '';
       if (phase === 'ready' || phase === 'starting') {
         const showTask = kind === 's_q11' || kind === 's_q57';
-        body = `<div class="card card-pad">${showTask ? taskHtml(kind, item) : ''}<p class="small muted">${READY_NOTE[kind]} Nói vào micro, máy tự chuyển thành chữ. Nhớ bấm Cho phép khi trình duyệt hỏi micro.</p><div class="row"><button class="btn primary" data-act="begin" ${phase === 'starting' ? 'disabled' : ''}>${I('play')}Bắt đầu</button><button class="btn ghost" data-act="other">${I('shuffle')}Đổi đề</button></div></div>`;
+        const dropBtn = !info.local && phase === 'ready'
+          ? `<button class="btn ghost" data-act="drop-item" title="Bỏ đề AI lỗi thời/chưa ổn này và lấy đề khác ngay">${I('trash-2')}Bỏ câu này</button>`
+          : '';
+        body = `<div class="card card-pad">${showTask ? taskHtml(kind, item) : ''}<p class="small muted">${READY_NOTE[kind]} Nói vào micro, máy tự chuyển thành chữ. Nhớ bấm Cho phép khi trình duyệt hỏi micro.</p><div class="row"><button class="btn primary" data-act="begin" ${phase === 'starting' ? 'disabled' : ''}>${I('play')}Bắt đầu</button>${dropBtn}<button class="btn ghost" data-act="other">${I('shuffle')}Đổi đề</button></div></div>`;
       } else if (phase === 'info') body = `<div class="card card-pad stage"><div class="stage-label">Đọc thông tin, câu hỏi bắt đầu sau</div>${timer()}${infoHtml(item)}</div>`;
       else if (phase === 'intro') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${kind === 's_q810' ? 'Đang nghe người gọi…' : 'Đang đọc giới thiệu…'}</div>${kind === 's_q810' ? (canSay ? '' : `<div class="directions">${esc(item.caller)}</div>`) + infoHtml(item) : `<div class="directions">${esc(item.intro)}</div>`}</div>`;
       else if (phase === 'listen') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${sayN > 1 ? 'Đọc lại câu hỏi lần 2…' : 'Đang đọc câu hỏi…'}</div>${qText(stepI)}${below()}</div>`;
@@ -4684,11 +5726,18 @@
       uploadRecordings(att.id, blobs.slice());
       gradeAttempt(att);
     }
-    view.onclick = e => {
+    view.onclick = async e => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
       if (act === 'other') return route();
+      if (act === 'drop-item') {
+        if (phase !== 'ready' || info.local) return;
+        b.disabled = true;
+        await dropBufferItem(kind, item);
+        toast('Đã bỏ đề này, đang lấy đề khác…');
+        return route();
+      }
       if (act === 'begin') return begin();
       if (act === 'done-now') { skipNow = true; return; }
       if (act === 'grade') return grade();
@@ -4825,6 +5874,28 @@
       <details class="card card-pad res-sec" ${a.result ? '' : 'open'}><summary><b>Đề bài và bài làm của bạn</b> <span class="small muted">· ${fmtDate(a.t)}</span></summary>${taskHtml(a.kind, a.item)}<div class="res-title" style="margin-top:14px">Bài làm</div>${answerHtml}</details>
       ${a.result ? renderResult(a) : `<div class="card card-pad center-col"><p>Bài này chưa được chấm.</p><button class="btn primary" data-act="regrade">${I('sparkles')}Chấm ngay</button></div>`}
       <div class="row" style="margin-top:16px"><button class="btn primary" data-act="another">${I('shuffle')}Làm đề ${esc(info.short)} khác</button><a class="btn" href="${a.kind.startsWith('s_') ? '#/speaking' : '#/writing'}">Về ${a.kind.startsWith('s_') ? 'Speaking' : 'Writing'}</a></div>`);
+    if (a.kind === 's_q34' || a.kind === 'w_q15') {
+      onContentUpdated((knd, oid, updated) => {
+        if (knd !== 'image' || !updated) return;
+        let touched = false;
+        if (a.kind === 's_q34' && a.item && Array.isArray(a.item.images)) {
+          a.item.images.forEach((im, idx) => {
+            if (im && im.id === oid) {
+              im.desc_en = updated.desc_en;
+              if (a.parts && a.parts[idx]) a.parts[idx].desc_en = updated.desc_en;
+              touched = true;
+            }
+          });
+        }
+        if (a.kind === 'w_q15' && a.item && Array.isArray(a.item.questions)) {
+          a.item.questions.forEach(q => {
+            if (q && q.id === oid) { q.desc_en = updated.desc_en; touched = true; }
+          });
+        }
+        if (touched) save();
+        return true;
+      });
+    }
     view.onclick = e => {
       const s = e.target.closest('[data-say]');
       if (s) return speak(s.dataset.say);
@@ -5878,9 +6949,13 @@
   function renderReviewCard(card, review, lang, title) {
     if (!review) return '';
     const isProj = card && card.track === PROJECT_TRACK;
+    const isRealCard = !isProj && card && card.id && (CARDS.cards || []).some(x => x && x.id === card.id);
     const sourcesHtml = (card && card.sources && card.sources.length)
       ? `<div class="small muted src">Nguồn để đối chiếu: ${card.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 60))}</a>`).join(' · ')}</div>`
       : (isProj ? `<div class="small muted src">Nguồn mã nguồn: <code>${esc(card.concept)}</code></div>` : '');
+    const outdatedRow = isRealCard
+      ? `<div class="row" style="margin-top:10px;justify-content:flex-end"><button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(card.id)}" title="Thẻ kiến thức đang hỏi bị lỗi thời? Nhờ AI sửa ngay">${I('pen-line')}Báo lỗi thời</button></div>`
+      : '';
     return `<div class="card card-pad iv-review">
       <div class="row" style="margin-bottom:10px"><b>${esc(title || 'Nhận xét câu vừa rồi')}</b><span class="spacer"></span>${stars(Math.max(1, Math.min(5, Math.round(Number(review.score) || 3))))}</div>
       <div class="iv-rev-grid">
@@ -5896,7 +6971,7 @@
         <div class="model">${nl2br(review.model_answer)}</div>
         ${lang === 'en' && review.model_answer ? `<button class="btn sm ghost" style="margin-top:6px" data-say="${esc(review.model_answer)}">${I('volume-2')}Nghe mẫu</button>` : ''}
       </div>
-      ${sourcesHtml}
+      ${sourcesHtml}${outdatedRow}
     </div>`;
   }
 
@@ -6276,7 +7351,7 @@
           <div class="card" id="projBox"><div class="empty">Đang đọc danh sách file…</div></div>
           <p class="small muted">AI hỏi như người phỏng vấn thật về chính code của bạn: vì sao thiết kế vậy, luồng chạy, xử lý lỗi, mở rộng thế nào. Mỗi câu dựa trên một đoạn khoảng 200 dòng. Server chỉ đọc những file trong danh sách này; file .env và file có tên kiểu secret, credential không bao giờ được đọc, và chuỗi trông như khóa bí mật được che trước khi gửi cho AI.</p>`
         : `<div class="section-title">${I('brain')}Thẻ kiến thức · ${esc(trackName(cfg.track))} <span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ${staleN ? ' · ' + staleN + ' thẻ cần kiểm lại' : ''} · AI chỉ hỏi trong phạm vi thẻ</span></div>
-          <div class="card">${cardsOf.map(c => { const m = S.concepts[c.id]; const stale = C.cardStale(c, k); return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${m ? 'Lần gần nhất ' + m.last + '/5 · đã hỏi ' + m.n + ' lần' : 'Chưa hỏi'} · ${esc(c.applies_to || '')}</span></div>${stale ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}</div>`; }).join('')}</div>`;
+          <div class="card">${cardsOf.map(c => { const m = S.concepts[c.id]; const stale = C.cardStale(c, k); return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${m ? 'Lần gần nhất ' + m.last + '/5 · đã hỏi ' + m.n + ' lần' : 'Chưa hỏi'} · ${esc(c.applies_to || '')}</span></div>${stale ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(c.id)}" title="Báo thẻ lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button></div>`; }).join('')}</div>`;
       const actIv = C.ivNormalizeActive(S.ivActive);
       const past = S.interviews.slice(-5).reverse();
       const recentHtml = (actIv ? activeInterviewRowHtml(actIv) : '') + past.map(interviewRowHtml).join('');
@@ -6299,6 +7374,7 @@
 
     ivLive.setupRefresh = renderSetup;
     onCleanup(() => { if (ivLive.setupRefresh === renderSetup) ivLive.setupRefresh = null; });
+    onContentUpdated(knd => { if (knd === 'card') { renderSetup(); return true; } });
 
     view.onclick = e => {
       const c = e.target.closest('[data-cfg]');
@@ -6521,6 +7597,7 @@
 
     ivLive.viewRefresh = render;
     ivLive.onCompleted = handleCompleted;
+    onContentUpdated(knd => { if (knd === 'card') { render(); return true; } });
 
     async function toggleMic() {
       if (!S.ivActive) return;
@@ -6683,8 +7760,9 @@
       const card = it.card || { concept: x.cardId, sources: [] };
       const rev = it.review || null;
       const score = Math.max(1, Math.min(5, Math.round(Number(x.score) || 1)));
+      const isRealCard = card && card.id && card.track !== PROJECT_TRACK && (CARDS.cards || []).some(c => c && c.id === card.id);
       return `<div class="card card-pad res-sec">
-        <div class="row"><b>Câu ${i + 1} · ${esc(card.concept)}</b><span class="spacer"></span>${stars(score)}</div>
+        <div class="row"><b>Câu ${i + 1} · ${esc(card.concept)}</b><span class="spacer"></span>${stars(score)}${isRealCard ? `<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(card.id)}" title="Sửa thẻ kiến thức này nếu lỗi thời">${I('pen-line')}Báo lỗi thời</button>` : ''}</div>
         <p><b>Làm tốt:</b> ${esc(x.good)}</p>
         <p><b>Còn thiếu / sai:</b> ${esc(x.missing)}</p>
         ${rev && rev.rewrite ? `<div class="iv-rev-block"><div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div><div class="iv-rewrite">${nl2br(rev.rewrite)}</div></div>` : ''}
@@ -6733,21 +7811,24 @@
   function showSavedInterview(p) {
     document.onkeydown = null;
     view.oninput = null;
-    if (p.status === 'abandoned' || !p.summary) {
-      renderAbandonedInterview(p);
-    } else {
-      const sess = {
-        track: p.track, level: p.level || null, lang: p.lang || 'vi', summary: p.summary,
-        items: p.items.map(x => ({
-          card: resolveIvCard(x.cardId, x.concept),
-          turns: x.turns || [],
-          step: x.step || null,
-          review: x.review || null,
-          discuss: x.discuss || [],
-        })),
-      };
-      renderSummary(sess, true);
+    function paintSaved() {
+      if (p.status === 'abandoned' || !p.summary) {
+        renderAbandonedInterview(p);
+      } else {
+        const sess = {
+          track: p.track, level: p.level || null, lang: p.lang || 'vi', summary: p.summary,
+          items: p.items.map(x => ({
+            card: resolveIvCard(x.cardId, x.concept),
+            turns: x.turns || [],
+            step: x.step || null,
+            review: x.review || null,
+            discuss: x.discuss || [],
+          })),
+        };
+        renderSummary(sess, true);
+      }
     }
+    paintSaved();
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
       if (say) return speak(say.dataset.say);
@@ -6756,6 +7837,9 @@
       if (b.dataset.act === 'again') { if (location.hash === '#/phong-van') route(); else location.hash = '#/phong-van'; }
       if (b.dataset.act === 'report') report({ kind: 'interview', saved: p.id, summary: p.summary });
     };
+    onContentUpdated(knd => {
+      if (knd === 'card') { paintSaved(); return true; }
+    });
   }
 
   // ================= DSA NỘP CODE (Mục 6 & Đợt G: C++ mặc định) =================
@@ -7498,6 +8582,7 @@
         <span class="row" id="dsaHeadMeta"></span>
         <span class="spacer"></span>
         <div class="row">
+          <button type="button" class="btn sm ghost" data-outdated="dsa" data-oid="${esc(prob.id)}" title="Báo đề bài, ràng buộc hoặc gợi ý bị lỗi thời/sai (không sửa test hay lời giải)">${I('pen-line')}Báo lỗi thời</button>
           ${prevProb ? `<a class="btn sm ghost" href="#/dsa/${encodeURIComponent(prevProb.id)}" title="${esc(prevProb.title)}">${I('chevron-left')}Bài trước</a>` : ''}
           ${nextProb ? `<a class="btn sm ghost" href="#/dsa/${encodeURIComponent(nextProb.id)}" title="${esc(nextProb.title)}">Bài tiếp${I('chevron-right')}</a>` : ''}
         </div>
@@ -7743,13 +8828,16 @@
     const c = (CARDS.cards || []).find(x => x && x.id === cardId);
     if (!c) return toast('Chưa tìm thấy thẻ kiến thức: ' + cardId, 'bad');
     closeCardPeek();
+    const stale = C.cardStale(c, today());
     const wrap = document.createElement('div');
     wrap.id = 'cardPeekModal';
+    wrap.dataset.cardId = c.id;
     wrap.className = 'rm-modal-backdrop';
     wrap.innerHTML = `<div class="card card-pad rm-modal" role="dialog" aria-modal="true">
       <div class="row" style="margin-bottom:10px">
         <span class="badge soft">${esc(trackName(c.track))}</span>
         ${c.applies_to ? `<span class="small muted">${esc(c.applies_to)}</span>` : ''}
+        ${stale ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày">cần kiểm lại</span>` : ''}
         <span class="spacer"></span>
         <button class="icon-btn" data-close-peek aria-label="Đóng">${I('x')}</button>
       </div>
@@ -7760,6 +8848,7 @@
       ${(c.sources || []).length ? `<div class="small muted" style="margin-top:12px">Nguồn chính thức: ${c.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(s.replace(/^https?:\/\//, '').slice(0, 62))}</a>`).join(' · ')}</div>` : ''}
       <div class="row" style="margin-top:16px">
         <a class="btn primary sm" href="#/phong-van?track=${encodeURIComponent(c.track)}" data-close-peek>${I('message-square')}Phỏng vấn chủ đề ${esc(trackName(c.track))}</a>
+        <button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(c.id)}">${I('pen-line')}Báo lỗi thời</button>
         <span class="spacer"></span>
         <button class="btn sm" data-close-peek>Đóng</button>
       </div>
@@ -7775,7 +8864,7 @@
   }
   let cardPeekEscBound = false;
   function onCardPeekEsc(ev) {
-    if (ev.key === 'Escape' && document.getElementById('cardPeekModal')) closeCardPeek();
+    if (ev.key === 'Escape' && !document.getElementById('outdatedModal') && document.getElementById('cardPeekModal')) closeCardPeek();
   }
   function closeCardPeek() {
     const el = document.getElementById('cardPeekModal');
@@ -8212,6 +9301,7 @@
                 </div>
                 <div class="rm-ms-acts">
                   <a class="btn sm primary" href="#/lo-trinh/kotlin/${encodeURIComponent(mod.id)}">Vào học${I('arrow-right')}</a>
+                  <button type="button" class="btn sm ghost" data-outdated="milestone" data-oid="${esc(mod.id)}" title="Báo module lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>
                 </div>
               </div>
             </div>`;
@@ -8256,6 +9346,7 @@
                 </div>
                 <div class="rm-ms-acts">
                   <button class="btn sm" data-act="mentor-run" data-mid="${esc(m.id)}">${I('sparkles')}Nhờ mentor xem</button>
+                  <button type="button" class="btn sm ghost" data-outdated="milestone" data-oid="${esc(m.id)}" title="Báo mốc dự án lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>
                 </div>
               </div>
             </div>`;
@@ -8273,6 +9364,9 @@
                   <h3 class="rm-ms-title">${esc(m.title)}</h3>
                   <p class="small muted" style="margin:4px 0 8px">${esc(m.desc)}</p>
                   <div class="rm-donewhen"><b>Xong khi:</b> ${esc(m.doneWhen)}</div>
+                </div>
+                <div class="rm-ms-acts">
+                  <button type="button" class="btn sm ghost" data-outdated="milestone" data-oid="${esc(m.id)}" title="Báo mốc lộ trình lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>
                 </div>
               </div>
             </div>`;
@@ -8579,6 +9673,7 @@
             <span class="badge">${esc(q.topic || 'Kotlin')}</span>
             <span class="badge soft">${quiz.src === 'local' ? 'Offline' : 'AI soạn sẵn'}</span>
             <span class="spacer"></span>
+            ${quiz.src === 'ai' ? `<button type="button" class="btn ghost sm" data-act="drop-kq" title="Bỏ câu đoán code AI lỗi thời/sai này">${I('trash-2')}Bỏ câu này</button>` : ''}
             <span>Đúng <b>${quiz.ok}</b></span>
           </div>
           <pre class="kt-code-snip"><code>${esc(q.code)}</code></pre>
@@ -8653,6 +9748,46 @@
       if (quiz.xp > 0) addXp(quiz.xp);
       markPartDone('quiz');
       if (quiz.ok === quiz.items.length) celebrate();
+      renderQuizPanel();
+    }
+
+    async function dropKotlinQuizQuestion() {
+      if (tab !== 'quiz' || quiz.state !== 'active' || quiz.src !== 'ai') return;
+      const q = quiz.items[quiz.i];
+      if (!q) return;
+      await dropBufferItem('kotlin_quiz', q, { moduleId: mod.id });
+      if (dead) return;
+      if (quiz.picked !== null) {
+        toast('Đã bỏ câu này');
+        return nextQuiz();
+      }
+      let replacement = null;
+      try {
+        const r = await api('/buffer/take?kind=kotlin_quiz&moduleId=' + encodeURIComponent(mod.id) + '&n=1');
+        const cand = r && Array.isArray(r.items) ? r.items[0] : null;
+        if (cand && (!cand.id || !quiz.items.some(x => x && x.id === cand.id))) replacement = cand;
+      } catch (e) { /* bỏ qua */ }
+      if (dead) return;
+      if (replacement) {
+        quiz.items[quiz.i] = replacement;
+        quiz.picked = null;
+        toast('Đã bỏ câu này và lấy câu mới');
+        return renderQuizPanel();
+      }
+      quiz.items.splice(quiz.i, 1);
+      toast('Đã bỏ câu này');
+      if (!quiz.items.length) {
+        quiz.state = 'idle';
+        return renderQuizPanel();
+      }
+      if (quiz.i >= quiz.items.length) {
+        quiz.state = 'done';
+        if (quiz.ok > (entry.quizBest || 0)) entry.quizBest = quiz.ok;
+        if (quiz.xp > 0) addXp(quiz.xp);
+        markPartDone('quiz');
+        return renderQuizPanel();
+      }
+      quiz.picked = null;
       renderQuizPanel();
     }
 
@@ -8780,6 +9915,7 @@
         <div class="row">
           ${prevMod ? `<a class="btn sm ghost" href="#/lo-trinh/kotlin/${encodeURIComponent(prevMod.id)}">${I('chevron-left')}Trước</a>` : ''}
           ${nextMod ? `<a class="btn sm ghost" href="#/lo-trinh/kotlin/${encodeURIComponent(nextMod.id)}">Tiếp${I('chevron-right')}</a>` : ''}
+          <button type="button" class="btn sm ghost" data-outdated="milestone" data-oid="${esc(mod.id)}" title="Báo module Kotlin lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>
           <button class="btn sm" id="ktModDoneBtn" data-act="toggle-mod-done"></button>
         </div>
       </div>
@@ -8827,6 +9963,7 @@
       if (act === 'quiz-ai') return startQuizAI();
       if (act === 'quiz-local') return startQuizLocal();
       if (act === 'quiz-next') return nextQuiz();
+      if (act === 'drop-kq') return dropKotlinQuizQuestion();
       if (act === 'report-kq') return report({ kind: 'kotlin_quiz', moduleId: mod.id, item: quiz.items[quiz.i] });
       if (act === 'code-review') return runCodeReview();
       if (act === 'reset-kt-code') {
@@ -8846,7 +9983,7 @@
       if (act === 'report-kt-rev') return report({ kind: 'kotlin_review', moduleId: mod.id, review: entry.review });
     };
     document.onkeydown = e => {
-      if (e.key === 'Escape' && document.getElementById('cardPeekModal')) { closeCardPeek(); return; }
+      if (e.key === 'Escape' && !document.getElementById('outdatedModal') && document.getElementById('cardPeekModal')) { closeCardPeek(); return; }
       if (tab === 'lesson' && e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.id === 'ktLessonMsg') {
         e.preventDefault();
         return sendLesson();
@@ -8884,6 +10021,8 @@
       body.enabledTracks = trMap;
       const earlyCb = $('#earlyTracksCb');
       body.earlyTracks = !!(earlyCb && earlyCb.checked);
+      const autoPipCb = $('#autoPipFocusCb');
+      body.autoPipFocus = autoPipCb ? !!autoPipCb.checked : (SET.autoPipFocus !== false);
       return body;
     }
 
@@ -8896,6 +10035,10 @@
         </div>
         <label><span>Hạn nộp khóa luận</span><input class="input" type="date" name="thesisDate" value="${esc(SET.thesisDate)}"></label>
         <label><span>Mục tiêu giờ làm khóa luận</span><input class="input" type="number" min="1" name="thesisTargetHours" value="${esc(SET.thesisTargetHours)}"></label>
+        <label class="rm-toggle-row rm-early-row">
+          <input type="checkbox" class="check" id="autoPipFocusCb" ${SET.autoPipFocus !== false ? 'checked' : ''}>
+          <div><b>Tự mở đồng hồ nổi khi bắt đầu phiên</b><span class="small muted">Mặc định bật. Bấm "Bắt đầu phiên 50 phút" sẽ tự mở cửa sổ nhỏ luôn nổi trên các cửa sổ khác (dùng Chrome hoặc Edge 116 trở lên).</span></div>
+        </label>
         <label><span>Số từ mới mỗi ngày <small>mặc định 10 từ/lượt ở mục Học từ mới (không tính từ bấm Đã biết rồi)</small></span><input class="input" type="number" min="1" max="50" name="dailyNewWords" value="${esc(SET.dailyNewWords || 10)}"></label>
         <div class="rm-toggle-group">
           <div class="rm-toggle-title"><b>Track đưa vào nhiệm vụ hằng ngày</b><small>Mọi trang trong <a href="#/lo-trinh" style="text-decoration:underline">Lộ trình</a> luôn mở ngay, không khóa theo ngày. Kotlin và các dự án chỉ vào kế hoạch hằng ngày từ ngày gợi ý trong lộ trình (trừ khi bật tùy chọn bên dưới).</small></div>
@@ -8917,6 +10060,8 @@
         <div id="projOut" class="small"></div>
         <div class="row"><button class="btn primary">${I('check')}Lưu</button><button type="button" class="btn" data-act="test">${I('zap')}Thử gọi AI</button><span id="testOut" class="small muted"></span></div>
       </form></div>
+      <div class="section-title">${I('history')}Nội dung đã sửa <span class="spacer"></span><span class="small muted" id="contentLogCount"></span></div>
+      <div class="card" id="contentLogBox"><div class="empty small">Đang tải lịch sử sửa nội dung…</div></div>
       <div class="section-title">${I('archive')}Dữ liệu</div>
       <div class="card card-pad"><div class="row"><button class="btn" data-act="export">Tải bản sao lưu (JSON)</button></div><p class="small muted">Tiến độ, từ vựng và bài làm nằm trong thư mục <code>data/user</code> của dự án, không đưa lên GitHub.</p></div>
       <div class="section-title">${I('lightbulb')}Vì sao câu hỏi không bị cũ</div>
@@ -8924,8 +10069,50 @@
         <li>Không có ngân hàng câu cố định: mỗi lần chơi, AI soạn câu mới dựa trên chính những từ bạn đang cần ôn.</li>
         <li>Lặp lại từ và khái niệm, không lặp lại câu hỏi. Từ bạn hay sai sẽ quay lại dưới câu khác.</li>
         <li>Phỏng vấn dựa trên thẻ kiến thức có nguồn chính thức; AI hỏi vặn theo câu bạn vừa trả lời nên không buổi nào giống buổi nào.</li>
-        <li>Thấy câu sai thì bấm Báo sai, mọi báo cáo nằm trong <code>data/user/reports.json</code> để sửa.</li>
+        <li>Thấy câu sai thì bấm Báo sai, mọi báo cáo nằm trong <code>data/user/reports.json</code> để sửa. Thấy nội dung tĩnh lỗi thời thì bấm Báo lỗi thời để AI sửa ngay.</li>
       </ul></div>`);
+    let dead = false;
+    onCleanup(() => { dead = true; });
+    async function loadContentLog() {
+      const box = $('#contentLogBox');
+      const cnt = $('#contentLogCount');
+      if (!box) return;
+      try {
+        const res = await api('/content/log');
+        if (dead) return;
+        const list = (res && Array.isArray(res.log)) ? res.log : [];
+        if (cnt) cnt.textContent = list.length ? list.length + ' lần sửa' : '';
+        if (!list.length) {
+          box.innerHTML = '<div class="empty small">Chưa có mục nội dung nào được sửa trong web. Khi gặp thẻ, mốc, ngữ pháp, mô tả ảnh hay bài DSA lỗi thời, bấm <b>Báo lỗi thời</b> để AI soạn bản sửa.</div>';
+          return;
+        }
+        box.innerHTML = list.slice().reverse().map(e => {
+          const kindLbl = e.kindLabel || CONTENT_KIND_LABELS[e.kind] || e.kind;
+          const noteShort = e.note && e.note.length > 180 ? e.note.slice(0, 180) + '…' : (e.note || '');
+          return `<div class="content-log-row">
+            <div class="content-log-main">
+              <div class="row" style="gap:6px">
+                <span class="badge soft">${esc(kindLbl)}</span>
+                <b>${esc(e.title || e.id)}</b>
+                <code class="small">${esc(e.id)}</code>
+                <span class="small muted">· ${fmtDate(e.t)}</span>
+              </div>
+              ${(e.changes_vi && e.changes_vi.length) ? `<ul class="content-log-changes">${e.changes_vi.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+              ${noteShort ? `<div class="small muted"><b>Ghi chú:</b> ${esc(noteShort)}</div>` : ''}
+              ${(e.sources && e.sources.length) ? `<div class="content-log-sources"><b>Nguồn:</b> ${e.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(String(u).replace(/^https?:\/\//, '').slice(0, 72))}</a>`).join(' · ')}</div>` : ''}
+            </div>
+            <div class="content-log-acts">
+              ${e.undoneAt
+                ? `<span class="badge soft">Đã hoàn tác · ${fmtDate(e.undoneAt)}</span>`
+                : `<button type="button" class="btn sm" data-undo-log="${e.index}" data-undo-title="${esc(e.title || e.id)}">${I('rotate-ccw')}Hoàn tác</button>`}
+            </div>
+          </div>`;
+        }).join('');
+      } catch (err) {
+        if (!dead && box) box.innerHTML = `<div class="empty small">Không tải được lịch sử sửa nội dung: ${esc(err.message)}</div>`;
+      }
+    }
+    loadContentLog();
     api('/models').then(j => {
       if (!j.models || !j.models.length) return;
       const sel = (name, val) => `<div class="select"><select name="${name}">${(j.models.some(m => m.id === val) ? [] : [{ id: val, name: val }]).concat(j.models).map(m => `<option value="${esc(m.id)}" ${m.id === val ? 'selected' : ''}>${esc(m.name)} (${esc(m.id)})</option>`).join('')}</select></div>`;
@@ -8940,6 +10127,7 @@
         const j = await api('/settings', 'PUT', body);
         SET = j.settings;
         SET.earlyTracks = SET.earlyTracks === true;
+        SET.autoPipFocus = SET.autoPipFocus !== false;
         SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
         const k = today();
         S.days[k] = C.upgradeDayPlan(S.days[k], C.dailyPlan(k, buildPlanCtx(k)));
@@ -8950,6 +10138,24 @@
       } catch (err) { toast('Không lưu được: ' + err.message, 'bad'); }
     };
     view.onclick = async e => {
+      const undoBtn = e.target.closest('[data-undo-log]');
+      if (undoBtn) {
+        const idx = Number(undoBtn.dataset.undoLog);
+        const title = undoBtn.dataset.undoTitle || ('#' + idx);
+        if (!confirm('Hoàn tác thay đổi của "' + title + '" và khôi phục bản trước đó?')) return;
+        undoBtn.disabled = true;
+        try {
+          const r = await api('/content/undo', 'POST', { logIndex: idx });
+          await reloadContentData(r.kind);
+          renderSidebar();
+          toast('Đã hoàn tác và khôi phục bản cũ.', 'ok');
+          await loadContentLog();
+        } catch (err) {
+          undoBtn.disabled = false;
+          toast('Không hoàn tác được: ' + err.message, 'bad');
+        }
+        return;
+      }
       const cp = e.target.closest('[data-copy-cmd]');
       if (cp) return copyTextToClipboard(cp.dataset.copyCmd, 'Đã sao chép lệnh cài g++!');
       const b = e.target.closest('[data-act]');
@@ -9014,6 +10220,7 @@
       SET = j.settings || {};
       SET.enabledTracks = C.normalizeEnabledTracks(SET.enabledTracks);
       SET.earlyTracks = SET.earlyTracks === true;
+      SET.autoPipFocus = SET.autoPipFocus !== false;
       SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
       SET.roadmapProjects = SET.roadmapProjects || {};
       try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); CARDS = await r.json(); } catch (e) { /* không có thẻ */ }
@@ -9032,6 +10239,8 @@
     }
     currentDay = today();
     initSelectionPopup();
+    initOutdatedDelegate();
+    initPipDelegate();
     setInterval(checkDayRollover, 30000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flushSaves();

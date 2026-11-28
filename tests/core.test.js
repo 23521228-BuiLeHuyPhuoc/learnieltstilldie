@@ -1193,4 +1193,94 @@ t('Trắc nghiệm nghĩa từ mới: đáp án đúng không được là phư�
   assert.ok(C.meaningPool([{ word: 'a', pos: 'verb', meaning: 'x' }, { word: 'b', pos: 'noun', meaning: 'y' }], { word: 'z', pos: 'noun' })[0] === 'y');
 });
 
+t('Đợt J — contentValuesEqual & contentDiffFields so sánh từng trường để tô diff', () => {
+  assert.strictEqual(C.contentValuesEqual('a', 'a'), true);
+  assert.strictEqual(C.contentValuesEqual(['a', 'b'], ['a', 'b']), true);
+  assert.strictEqual(C.contentValuesEqual(['a', 'b'], ['a', 'c']), false);
+  assert.strictEqual(C.contentValuesEqual({ x: 1, y: [2] }, { y: [2], x: 1 }), true);
+  const diff = C.contentDiffFields(
+    { id: 'c1', concept: 'Hooks', summary: 'Cũ', key_points: ['1', '2'], verified: '2026-01-01' },
+    { id: 'c1', concept: 'Hooks', summary: 'Mới', key_points: ['1', '2'], verified: '2026-11-28' },
+    ['concept', 'summary', 'key_points', 'verified']
+  );
+  assert.strictEqual(diff.length, 4);
+  assert.strictEqual(diff[0].changed, false);
+  assert.strictEqual(diff[1].changed, true);
+  assert.strictEqual(diff[2].changed, false);
+  assert.strictEqual(diff[3].changed, true);
+});
+
+t('Đợt K — Đồng hồ tập trung: tạm dừng nhiều lần, +phút, phiên cũ không có pausedMs, ngưỡng 25 phút và giờ nghỉ', () => {
+  const M = 60000;
+  const t0 = 1764300000000;
+
+  // 1. Phiên cũ chỉ có { start, min }, không có pausedAt / pausedMs vẫn chạy đúng
+  const legacy = { start: t0, min: 50 };
+  assert.strictEqual(C.focusIsPaused(legacy), false);
+  assert.strictEqual(C.focusLeft(legacy, t0 + 10 * M), 40 * M);
+  assert.strictEqual(C.focusElapsedMin(legacy, t0 + 25 * M), 25);
+  assert.strictEqual(C.focusLeft(legacy, t0 + 55 * M), 0);
+
+  // 2. Tạm dừng nhiều lần (không đột biến object cũ) & ngưỡng 25 phút KHÔNG tính lúc tạm dừng
+  let run = { start: t0, min: 50, pausedAt: null, pausedMs: 0 };
+  // Tập trung 10 phút -> tạm dừng tại t0 + 10p
+  const p1 = C.focusPause(run, t0 + 10 * M);
+  assert.strictEqual(run.pausedAt, null); // hàm thuần không sửa run cũ
+  assert.strictEqual(C.focusIsPaused(p1), true);
+  assert.strictEqual(C.focusLeft(p1, t0 + 10 * M), 40 * M);
+  // Đứng yên suốt 7 phút tạm dừng
+  assert.strictEqual(C.focusLeft(p1, t0 + 17 * M), 40 * M);
+  assert.strictEqual(C.focusElapsedMin(p1, t0 + 17 * M), 10);
+  // Gọi pause lần nữa khi đang tạm dừng không đẩy pausedAt lên
+  assert.strictEqual(C.focusPause(p1, t0 + 15 * M).pausedAt, t0 + 10 * M);
+
+  // Tiếp tục tại t0 + 17p (đã nghỉ tạm 7 phút)
+  const r1 = C.focusResume(p1, t0 + 17 * M);
+  assert.strictEqual(C.focusIsPaused(r1), false);
+  assert.strictEqual(r1.pausedMs, 7 * M);
+  assert.strictEqual(C.focusLeft(r1, t0 + 17 * M), 40 * M);
+  // Gọi resume khi đang chạy không làm đổi pausedMs
+  assert.strictEqual(C.focusResume(r1, t0 + 20 * M).pausedMs, 7 * M);
+
+  // Tập trung thêm 8 phút (tổng tập trung 18p, giờ tường 25p) -> tạm dừng lần 2 tại t0 + 25p trong 12 phút
+  const p2 = C.focusPause(r1, t0 + 25 * M);
+  const r2 = C.focusResume(p2, t0 + 37 * M);
+  assert.strictEqual(r2.pausedMs, 19 * M);
+  // Tại t0 + 40p: đồng hồ tường đã qua 40 phút nhưng thực tập trung chỉ 21 phút (< 25 phút!)
+  assert.strictEqual(C.focusElapsedMin(r2, t0 + 40 * M), 21);
+  assert.ok(C.focusElapsedMin(r2, t0 + 40 * M) < C.FOCUS_MIN_CREDIT);
+  assert.strictEqual(C.focusLeft(r2, t0 + 40 * M), 29 * M);
+  // Tập trung thêm 4 phút nữa (t0 + 44p): đạt đúng 25 phút thực tập trung
+  assert.strictEqual(C.focusElapsedMin(r2, t0 + 44 * M), 25);
+  assert.ok(C.focusElapsedMin(r2, t0 + 44 * M) >= C.FOCUS_MIN_CREDIT);
+
+  // 3. Cộng phút (+5 phút) cả lúc đang chạy lẫn lúc đang tạm dừng
+  const plus5 = C.focusAddMinutes(r2, 5);
+  assert.strictEqual(plus5.min, 55);
+  assert.strictEqual(r2.min, 50); // không đột biến r2
+  assert.strictEqual(C.focusLeft(plus5, t0 + 44 * M), 30 * M);
+  assert.strictEqual(C.focusElapsedMin(plus5, t0 + 44 * M), 25);
+
+  const p2Plus5 = C.focusAddMinutes(p2, 5);
+  assert.strictEqual(C.focusIsPaused(p2Plus5), true);
+  assert.strictEqual(p2Plus5.min, 55);
+  assert.strictEqual(C.focusLeft(p2Plus5, t0 + 30 * M), 37 * M); // 55 - 18 = 37
+
+  // Phiên cũ không có pausedMs cộng phút vẫn giữ đúng
+  const legPlus = C.focusAddMinutes(legacy, 5);
+  assert.strictEqual(legPlus.min, 55);
+  assert.strictEqual(legPlus.pausedMs, 0);
+  assert.strictEqual(C.focusLeft(legPlus, t0 + 10 * M), 45 * M);
+
+  // 4. Giờ nghỉ giữa phiên (breakLeft)
+  assert.strictEqual(C.breakLeft(null, t0), 0);
+  const brk = { start: t0, min: 10 };
+  assert.strictEqual(C.breakLeft(brk, t0), 10 * M);
+  assert.strictEqual(C.breakLeft(brk, t0 + 3 * M), 7 * M);
+  assert.strictEqual(C.breakLeft(brk, t0 + 10 * M), 0);
+  assert.strictEqual(C.breakLeft(brk, t0 + 15 * M), 0);
+  // Thiếu min -> mặc định 10 phút
+  assert.strictEqual(C.breakLeft({ start: t0 }, t0 + 4 * M), 6 * M);
+});
+
 console.log(pass + ' test đạt');

@@ -12,8 +12,8 @@ Có hai cách sửa:
 |---|---|---|
 | Thẻ kiến thức (phỏng vấn React Native, JS/TS, OOP, DSA, Kotlin, Android) | `data/cards/cards.json` | Schema và cách kiểm từng thẻ: `docs/cap-nhat-the-kien-thuc.md`. AI chỉ hỏi và chấm trong phạm vi thẻ, nên thẻ sai thì chấm sai. |
 | Lộ trình, module Kotlin/Android, mốc dự án | `data/roadmap.json` | Mỗi mốc có `id`, `title`, `doneWhen`, `cardIds`. Module Kotlin có thêm `objectives`, `exercise`. |
-| Chủ điểm ngữ pháp | `data/grammar/topics.json` | Sinh từ `data/user/import/grammar.csv` bằng `node scripts/build-grammar.js`. Sửa thẳng `topics.json` thì nhớ sửa cả dòng tương ứng trong CSV, nếu không lần chạy build sau sẽ ghi đè. |
-| Bộ đề DSA | `data/dsa/problems.json` | Mỗi bài có test và lời giải mẫu (`solution_js`, có bài thêm `solution_cpp`). |
+| Chủ điểm ngữ pháp | `data/grammar/topics.json` | Sinh từ `data/user/import/grammar.csv` bằng `node scripts/build-grammar.js`. Chủ điểm sửa bằng nút **Báo lỗi thời** trong web được gắn trường `edited` (ngày sửa) và `build-grammar.js` sẽ **tự động giữ nguyên** thay vì ghi đè từ CSV. Nếu sửa tay trực tiếp trong `topics.json` mà không gắn `edited` thì nhớ sửa cả dòng tương ứng trong CSV. |
+| Bộ đề DSA | `data/dsa/problems.json` | Mỗi bài có test và lời giải mẫu (`solution_js`, có bài thêm `solution_cpp`). Sửa trong web chỉ được phép đổi `title`, `statement`, `constraints`, `hints` (không sửa `tests`, `solution_*`, `fn`, `params`, `types`). |
 | Ảnh TOEIC Speaking Q3–4, Writing Q1–5 | `data/toeic-images/images.json` | AI không nhìn được ảnh, chỉ đọc `desc_en`. Mô tả sai thì AI chấm sai. |
 | Định dạng đề TOEIC (số câu, thời gian, thang điểm) | `TASK_INFO` và `speakSteps` trong `js/app.js`; `SPEAK_KIND`, `BUFFER`, `TASKS` trong `server/prompts.js`; `dailyPlan`, `toeicReadiness` trong `js/core.js` | Chỉ phải sửa khi ETS đổi format đề. |
 | Câu hỏi và đề AI đã soạn sẵn (đề TOEIC, câu từ vựng, câu sửa lỗi ngữ pháp, câu đoán code Kotlin) | `data/user/buffer.json` | Không có trong git. **Tắt server trước khi sửa**, vì server giữ kho trong bộ nhớ và sẽ ghi đè file. Xóa mục lỗi thời, AI sẽ tự soạn mục mới. Nếu câu sai vì prompt thì sửa prompt trong `server/prompts.js`. |
@@ -39,7 +39,25 @@ Có hai cách sửa:
 7. **Báo lại bằng tiếng Việt:** sửa mục nào, theo nguồn nào, còn chỗ nào chưa chắc.
 
 ## Sửa trong web
-- Ở thẻ kiến thức, câu hỏi hay đề bài, bấm **Báo lỗi thời**, rồi ghi chỗ nào sai hoặc đã đổi.
-- AI đọc nội dung gốc cùng ghi chú của bạn, soạn bản sửa kèm giải thích và nguồn.
-- Web hiện bản cũ và bản mới cạnh nhau. Bấm **Áp dụng** thì server kiểm định dạng, lưu bản cũ vào `data/user/content-history/`, rồi mới ghi file.
-- Câu do AI soạn sẵn (đề TOEIC, câu từ vựng…) thì không cần sửa: bấm **Bỏ câu này**, AI sẽ soạn câu khác.
+
+### 1. Sửa nội dung tĩnh bằng nút **Báo lỗi thời**
+Nút **Báo lỗi thời** mở khung sửa chung dùng AI (model mạnh, task `content_fix`), hiện có ở:
+- **Thẻ kiến thức (`card` → `data/cards/cards.json`):** từng thẻ trong danh sách thẻ ở Phòng phỏng vấn, popup xem nhanh thẻ ở Lộ trình/Kotlin, thẻ nhận xét ngay sau mỗi câu phỏng vấn (thẻ đang hỏi), và tổng kết buổi phỏng vấn. Áp dụng xong tự đặt `verified` thành hôm nay để bỏ nhãn "cần kiểm lại".
+- **Mốc lộ trình & module Kotlin (`milestone` → `data/roadmap.json`):** trên trang chi tiết từng module Kotlin và từng mốc dự án / mục tiêu trong Lộ trình.
+- **Chủ điểm ngữ pháp (`grammar` → `data/grammar/topics.json`):** trên trang chi tiết chủ điểm ngữ pháp. Áp dụng xong tự gắn `edited` (ngày sửa) để `scripts/build-grammar.js` giữ nguyên thay vì ghi đè từ CSV.
+- **Ảnh TOEIC (`image` → `data/toeic-images/images.json`):** ngay dòng nguồn dưới mỗi ảnh ở Speaking Q3–4 và Writing Q1–5 (chỉ sửa `desc_en` và `word_pairs`, không đổi file hay giấy phép).
+- **Bài DSA (`dsa` → `data/dsa/problems.json`):** trên đầu trang làm bài DSA (chỉ sửa `title`, `statement`, `constraints`, `hints`; chặn tuyệt đối sửa `tests`, `solution_*`, `fn`, `params`, `types`).
+
+Quy trình trong khung **Báo lỗi thời**:
+1. Nhập ghi chú *"Chỗ nào lỗi thời hoặc sai? Có thể dán link hoặc đoạn tài liệu mới"* (tối đa 4.000 ký tự) rồi bấm **Nhờ AI sửa**.
+2. AI đọc bản gốc + ghi chú và trả đề xuất:
+   - Nếu cần cập nhật (`update`): web hiện **bản hiện tại** và **bản mới AI đề xuất** cạnh nhau, tô nổi những trường thay đổi cùng danh sách `changes_vi` và nguồn chính thức. Chọn **Áp dụng**, **Sửa lại ghi chú**, hoặc **Hủy**.
+   - Nếu chưa chắc (`need_info`) hoặc thấy vẫn đúng (`no_change`): web hiện lý do của AI để bạn bổ sung ghi chú/tài liệu rồi bấm **Gửi lại cho AI**.
+3. Khi bấm **Áp dụng**: server kiểm chống ghi đè bằng hash bản gốc (lệch trả `409`), kiểm schema qua `server/content.js`, lưu bản cũ vào `data/user/content-history/<thời-điểm>-<kind>-<id>.json`, ghi file nguyên tử (file tạm rồi đổi tên, giữ nguyên `id`, thứ tự và thụt lề), và thêm một dòng vào `data/user/content-log.json`. Web tự nạp lại dữ liệu mới vào bộ nhớ và vẽ lại trang.
+4. **Hoàn tác:** vào **Cài đặt → Nội dung đã sửa** để xem danh sách mọi lần đã áp dụng (ngày, loại, mục, thay đổi, nguồn) và bấm **Hoàn tác** cho từng dòng để khôi phục bản cũ từ `data/user/content-history/` (có kiểm hash để không hoàn tác đè lên bản mới hơn).
+5. Nhớ nhờ chatbot commit các thay đổi trong `data/` trên nhánh `tram-hoc-mvp` sau khi đã ưng ý.
+
+### 2. Bỏ câu do AI soạn sẵn bằng nút **Bỏ câu này**
+- Với các câu/đề nằm trong kho AI soạn sẵn — gồm **đề TOEIC** trước khi bấm bắt đầu (`w_email`, `w_essay`, `s_q12`, `s_q57`, `s_q810`, `s_q11`), câu **Đấu nhanh** (từ vựng AI), câu **Sửa lỗi 60 giây** (ngữ pháp AI), và câu **Đoán kết quả code Kotlin** (AI) — bấm **Bỏ câu này** để gọi `/api/buffer/drop`.
+- Server xóa câu đó khỏi kho, soạn câu khác thay thế, và ghi một dòng `type: "dropped"` vào `data/user/reports.json` để theo dõi prompt nào hay ra câu lỗi thời.
+- Nút **Báo sai** cũ vẫn giữ nguyên ở mọi màn hình để ghi báo cáo vào `data/user/reports.json`.

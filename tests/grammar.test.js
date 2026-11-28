@@ -78,4 +78,46 @@ t('data/grammar/topics.json khớp với buildFromCsv(grammar.csv)', () => {
   assert.deepStrictEqual(actual, expected);
 });
 
+t('Đợt J — buildFromCsv giữ nguyên chủ điểm có trường edited và cập nhật các chủ điểm còn lại', () => {
+  const csv = [
+    '"STT","Chủ điểm","Công thức","Ví dụ","Lưu ý","Mức"',
+    '"1","Inversion (Đảo ngữ)","Rule mới từ CSV","Example mới","Note mới","80%"',
+    '"2","Quá khứ đơn (Past Simple)","S + V2/ed (CSV)","I worked yesterday.","Đã kết thúc.","100%"',
+  ].join('\n') + '\n';
+  const prev = {
+    groups: G.GROUPS.slice(),
+    topics: [
+      {
+        id: 'inversion-dao-ngu',
+        group: 'Đảo ngữ / nhấn mạnh',
+        title: 'Inversion (đã sửa tay trong web)',
+        rule: 'Rule đã sửa trong web',
+        example: 'Not only did we finish on time, but we also cut costs.',
+        note: 'Giữ lại khi rebuild.',
+        level: 50,
+        source: 'sheet',
+        edited: '2026-11-28',
+      },
+      {
+        id: 'qua-khu-don-past-simple',
+        group: 'Thì',
+        title: 'Quá khứ đơn cũ',
+        rule: 'Rule cũ',
+        example: 'Old.',
+        note: 'Chưa từng sửa trong web.',
+        level: 0,
+        source: 'sheet',
+      },
+    ],
+  };
+  const out = G.buildFromCsv(csv, false, prev);
+  assert.strictEqual(out.topics.length, 2);
+  const t1 = out.topics.find(x => x.id === 'inversion-dao-ngu');
+  const t2 = out.topics.find(x => x.id === 'qua-khu-don-past-simple');
+  assert.strictEqual(t1.edited, '2026-11-28');
+  assert.strictEqual(t1.rule, 'Rule đã sửa trong web');
+  assert.strictEqual(t2.rule, 'S + V2/ed (CSV)');
+  assert.strictEqual(t2.edited, undefined);
+});
+
 console.log(pass + ' test ngữ pháp đạt');

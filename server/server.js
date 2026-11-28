@@ -15,6 +15,10 @@ const GrammarCache = require('./grammar-cache.js');
 const Wordlists = require('./wordlists.js');
 const Dsa = require('./dsa.js');
 const CppRunner = require('./cpp-runner.js');
+const Content = require('./content.js');
+const Lint = require('./lint.js');
+const KotlinRunner = require('./kotlin-runner.js');
+const Thesis = require('./thesis.js');
 
 const ROOT = path.join(__dirname, '..');
 const USER = process.env.TRAM_USER_DIR || path.join(ROOT, 'data', 'user');
@@ -51,8 +55,15 @@ const DEFAULT_SETTINGS = {
   enabledTracks: Core.normalizeEnabledTracks(null),
   // Đợt H: mặc định tắt — Kotlin và các dự án chỉ vào kế hoạch hằng ngày từ ngày bắt đầu gợi ý trong lộ trình
   earlyTracks: false,
+  // Đợt K: tự mở đồng hồ nổi (Document PiP) khi bắt đầu phiên tập trung khóa luận
+  autoPipFocus: true,
   // Mục 7: thư mục dự án riêng cho từng project trong Lộ trình (rn-project-2, kotlin-project-1, kotlin-project-2)
   roadmapProjects: {},
+  // Xưởng Kotlin: để trống thì tự tìm Kotlin trong IntelliJ IDEA; hoặc chỉ thư mục IntelliJ / kotlinc
+  kotlinHome: '',
+  // Khóa luận: sheet kế hoạch (chế độ ai có link cũng xem được) và repo KLTN trên máy
+  thesisSheetId: '1LmYDS_EgcnR4lH8aH6BwEVuVhvaWkN9nW_y1x6WVw_0',
+  thesisRepoDir: 'E:\\baitap\\KLTN\\KLTN',
 };
 function sanitizeRoadmapProjects(raw) {
   const out = {};
@@ -68,6 +79,7 @@ function sanitizeRoadmapProjects(raw) {
 let settings = Object.assign({}, DEFAULT_SETTINGS, readJson('settings.json', {}));
 settings.enabledTracks = Core.normalizeEnabledTracks(settings.enabledTracks);
 settings.earlyTracks = settings.earlyTracks === true;
+settings.autoPipFocus = settings.autoPipFocus !== false;
 settings.roadmapProjects = sanitizeRoadmapProjects(settings.roadmapProjects);
 settings.toeicTarget = Core.normalizeToeicTarget(settings.toeicTarget);
 const getSettings = () => settings;
@@ -105,7 +117,7 @@ function loadGrammarTopics() {
     return Array.isArray(raw) ? raw : (Array.isArray(raw && raw.topics) ? raw.topics : []);
   } catch (e) { return []; }
 }
-const grammarTopics = loadGrammarTopics();
+let grammarTopics = loadGrammarTopics();
 const etymologyEntries = Wordlists.loadEtymology(ROOT, USER);
 let wordlistCatalogCache = null;
 function getWordlistCatalog() {
@@ -116,6 +128,10 @@ let dsaCatalogCache = null;
 function getDsaCatalog() {
   if (!dsaCatalogCache) dsaCatalogCache = Dsa.loadDsaProblems(ROOT);
   return dsaCatalogCache;
+}
+function invalidateContentCache(kind) {
+  if (kind === 'grammar') grammarTopics = loadGrammarTopics();
+  if (kind === 'dsa') dsaCatalogCache = null;
 }
 function loadCardsData() {
   try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'cards', 'cards.json'), 'utf8')); }
@@ -393,6 +409,44 @@ function enrichMentor(input) {
   return Object.assign({}, input, { projectBundle: bundle });
 }
 
+// ---------- Xưởng Kotlin: tra bài tập theo id ----------
+function findKotlinExercise(id) {
+  if (!/^c\d{2}-(l\d{2}-e\d+|project)$/.test(id)) return null;
+  const ch = readStaticJson(path.join('data', 'kotlin', 'lessons', id.slice(0, 3) + '.json'));
+  if (!ch) return null;
+  if (ch.project && ch.project.id === id) return ch.project;
+  for (const l of ch.lessons || []) for (const ex of l.exercises || []) if (ex.id === id) return ex;
+  return null;
+}
+function readStaticJson(rel) {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch (e) { return null; }
+}
+
+// ---------- Khóa luận: đọc sheet (lưu đệm 10 phút trong thesis-cache.json) và repo ----------
+let thesisCache = readJson('thesis-cache.json', null);
+async function thesisData(refresh) {
+  const fresh = thesisCache && thesisCache.sheetId === settings.thesisSheetId && Date.now() - Date.parse(thesisCache.fetchedAt) < 10 * 60 * 1000;
+  let warning = '';
+  if (refresh || !fresh) {
+    try {
+      const plan = await Thesis.loadPlan(settings.thesisSheetId);
+      thesisCache = Object.assign({ sheetId: settings.thesisSheetId }, plan);
+      writeJson('thesis-cache.json', thesisCache);
+    } catch (e) {
+      if (!thesisCache) throw e;
+      warning = 'Chưa đọc lại được sheet (' + e.message + '), đang dùng bản lưu lúc ' + thesisCache.fetchedAt.slice(0, 16).replace('T', ' ');
+    }
+  }
+  const today = Core.dayKey();
+  return {
+    ok: true, warning, fetchedAt: thesisCache.fetchedAt, sheetUrl: 'https://docs.google.com/spreadsheets/d/' + settings.thesisSheetId + '/edit',
+    months: thesisCache.months,
+    summary: Thesis.summarize(thesisCache.months, today, settings.thesisDate),
+    next: Thesis.nextTasks(thesisCache.months, today, 8),
+    repo: await Thesis.repoInfo(settings.thesisRepoDir),
+  };
+}
+
 let modelsCache = null;
 function listModels() {
   return new Promise(resolve => {
@@ -578,6 +632,126 @@ async function api(req, res, pathname, query) {
     }
     return send(res, 200, { items, status: bufferStatus()[kind] });
   }
+  if (pathname === '/api/buffer/drop' && m === 'POST') {
+    const b = await readBody(req);
+    const kind = String(b.kind || '').trim();
+    if (!BUFFER[kind]) return send(res, 400, { error: 'Không có loại kho soạn sẵn ' + kind });
+    const itemId = String(b.itemId || '').trim();
+    const list = buffer.items[kind] || [];
+    let removedItem = null;
+    if (itemId) {
+      const idx = list.findIndex(it => it && it.id === itemId);
+      if (idx >= 0) {
+        removedItem = list[idx];
+        buffer.items[kind] = list.filter((_, i) => i !== idx);
+      }
+    }
+    const refItem = removedItem || (b.item && typeof b.item === 'object' ? b.item : null);
+    if (refItem && typeof refItem.topic === 'string' && refItem.topic.trim()) {
+      const recent = buffer.recent[kind] || [];
+      if (recent[recent.length - 1] !== refItem.topic.trim()) {
+        buffer.recent[kind] = recent.concat(refItem.topic.trim()).slice(-40);
+      }
+    }
+    saveBuffer();
+    const opts = {};
+    if (b.album) opts.album = String(b.album);
+    if (b.moduleId) opts.moduleId = String(b.moduleId);
+    refill(kind, Object.keys(opts).length ? opts : undefined);
+
+    const reports = readJson('reports.json', []);
+    reports.push({
+      t: new Date().toISOString(),
+      type: 'dropped',
+      kind,
+      itemId,
+      page: String(b.page || ''),
+      note: String(b.note || '').trim().slice(0, 500),
+      item: refItem,
+    });
+    writeJson('reports.json', reports);
+    return send(res, 200, { ok: true, kind, itemId, removed: !!removedItem, remaining: (buffer.items[kind] || []).length, status: bufferStatus()[kind] });
+  }
+  if (pathname === '/api/content/propose' && m === 'POST') {
+    const b = await readBody(req);
+    const kind = String(b.kind || '').trim();
+    const id = String(b.id || '').trim();
+    const note = String(b.note || '').trim().slice(0, 4000);
+    if (!Content.isValidKind(kind)) return send(res, 400, { error: 'Loại nội dung không hợp lệ: ' + kind });
+    if (!Content.isValidId(id)) return send(res, 400, { error: 'Mã mục nội dung không hợp lệ' });
+    if (!note) return send(res, 400, { error: 'Hãy ghi chỗ nào lỗi thời hoặc sai trước khi nhờ AI sửa.' });
+
+    const found = Content.getItem(kind, id, { rootDir: ROOT });
+    if (!found) return send(res, 404, { error: 'Không tìm thấy mục "' + id + '"' });
+
+    const today = Core.dayKey();
+    const validateCtx = { strict: true, checkFile: false, requireSource: kind === 'image' };
+    if (kind === 'card' && found.meta && found.meta.tracks) validateCtx.tracks = found.meta.tracks;
+    if (kind === 'milestone' && found.meta && Array.isArray(found.meta.cardIds)) validateCtx.cardIds = new Set(found.meta.cardIds);
+    if (kind === 'grammar' && found.meta && Array.isArray(found.meta.groups)) {
+      validateCtx.groups = new Set(found.meta.groups.map(g => (typeof g === 'string' ? g : g && (g.name || g.id || g.title))).filter(Boolean));
+    }
+
+    const input = { kind, item: found.item, note, today, meta: found.meta || {}, validateCtx };
+    const spec = TASKS.content_fix;
+    try {
+      const proposal = await ai.enqueue({
+        kind: 'content_fix',
+        tier: spec.tier,
+        priority: 'high',
+        prompt: spec.prompt(input),
+        validate: out => spec.validate(out, input),
+      });
+      return send(res, 200, {
+        kind: found.kind,
+        id: found.id,
+        title: found.title,
+        current: found.item,
+        proposal,
+        hash: found.hash,
+        editableFields: found.editableFields,
+      });
+    } catch (e) {
+      return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' });
+    }
+  }
+  if (pathname === '/api/content/apply' && m === 'POST') {
+    const b = await readBody(req);
+    const hash = typeof b.hash === 'string' ? b.hash.trim() : '';
+    if (!hash) return send(res, 400, { error: 'Thiếu hash của bản hiện tại' });
+    const r = Content.applyItem(b.kind, b.id, b.item, {
+      rootDir: ROOT,
+      userDir: USER,
+      hash,
+      note: b.note,
+      changes_vi: b.changes_vi,
+      sources: b.sources,
+      today: Core.dayKey(),
+    });
+    if (!r.ok) return send(res, r.status || 400, { error: r.error, code: r.code, errors: r.errors });
+    invalidateContentCache(r.kind);
+    return send(res, 200, { ok: true, kind: r.kind, id: r.id, item: r.item, hash: r.hash, logEntry: r.logEntry, logIndex: r.logIndex });
+  }
+  if (pathname === '/api/content/undo' && m === 'POST') {
+    const b = await readBody(req);
+    const r = Content.undoLogEntry(b.logIndex, {
+      rootDir: ROOT,
+      userDir: USER,
+      hash: typeof b.hash === 'string' && b.hash.trim() ? b.hash.trim() : undefined,
+    });
+    if (!r.ok) return send(res, r.status || 400, { error: r.error, code: r.code });
+    invalidateContentCache(r.kind);
+    return send(res, 200, { ok: true, kind: r.kind, id: r.id, item: r.item, hash: r.hash, logIndex: r.logIndex, undoneAt: r.undoneAt });
+  }
+  if (pathname === '/api/content/log' && m === 'GET') {
+    const raw = Content.readContentLog(USER);
+    const log = raw.map((entry, index) => Object.assign({}, entry, {
+      index,
+      kindLabel: (Content.KINDS[entry.kind] && Content.KINDS[entry.kind].label) || entry.kind,
+      canUndo: !entry.undoneAt,
+    }));
+    return send(res, 200, { log });
+  }
   if (pathname === '/api/recording' && m === 'POST') {
     const b = await readBody(req);
     const file = Rec.recordingPath(REC_DIR, b.attemptId, b.i);
@@ -634,6 +808,38 @@ async function api(req, res, pathname, query) {
       ? await CppRunner.runCppDsa({ problem, code: String(b.code || ''), mode, gppPath: settings.gppPath })
       : await Dsa.runPythonDsa({ problem, code: String(b.code || ''), mode });
     return send(res, 200, result);
+  }
+  // ---------- Kiểm lỗi khi đang gõ (ô code DSA, Xưởng Kotlin) ----------
+  if (pathname === '/api/lint' && m === 'POST') {
+    const b = await readBody(req);
+    const lang = String(b.lang || '').toLowerCase();
+    if (lang === 'kotlin' || lang === 'kt') return send(res, 200, await KotlinRunner.lintKotlin(String(b.code || ''), { kotlinHome: settings.kotlinHome }));
+    const g = lang === 'cpp' ? CppRunner.findGpp(settings.gppPath) : null;
+    return send(res, 200, await Lint.lintCode({ lang, code: String(b.code || '') }, { gppPath: g && g.found ? g.path : '' }));
+  }
+  // ---------- Xưởng Kotlin ----------
+  if (pathname === '/api/kotlin/status' && m === 'GET') {
+    const st = KotlinRunner.status({ kotlinHome: settings.kotlinHome });
+    if (st.ok && query.get('warm') === '1') KotlinRunner.warmUp({ kotlinHome: settings.kotlinHome }); // khởi động sẵn, không chờ
+    return send(res, 200, st);
+  }
+  if (pathname === '/api/kotlin/run' && m === 'POST') {
+    const b = await readBody(req);
+    try { return send(res, 200, await KotlinRunner.runProgram(String(b.code || ''), { kotlinHome: settings.kotlinHome, stdin: String(b.stdin || '') })); }
+    catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  if (pathname === '/api/kotlin/check' && m === 'POST') {
+    // Chấm bài tập theo id: test lấy từ data/kotlin/lessons trên máy, không nhận test từ trình duyệt.
+    const b = await readBody(req);
+    const ex = findKotlinExercise(String(b.exerciseId || ''));
+    if (!ex) return send(res, 404, { ok: false, error: 'Không tìm thấy bài tập ' + String(b.exerciseId || '') });
+    try { return send(res, 200, await KotlinRunner.runExercise({ code: String(b.code || ''), tests: ex.tests }, { kotlinHome: settings.kotlinHome })); }
+    catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  // ---------- Khóa luận: sheet kế hoạch + repo KLTN ----------
+  if (pathname === '/api/thesis' && m === 'GET') {
+    try { return send(res, 200, await thesisData(query.get('refresh') === '1')); }
+    catch (e) { return send(res, 502, { ok: false, error: e.message }); }
   }
   if (pathname === '/api/report' && m === 'POST') {
     const b = await readBody(req);

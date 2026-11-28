@@ -1,6 +1,7 @@
 /* Mẫu prompt và hàm kiểm kết quả cho từng loại việc gửi agy. */
 'use strict';
 
+const Content = require('./content.js');
 const HEAD = 'Do not use any tools. Do not read or write files. Do not browse the web. Reply with ONLY valid JSON (no markdown fences, no extra text).';
 
 const isStr = x => typeof x === 'string' && x.trim().length > 0;
@@ -1211,6 +1212,131 @@ Return a JSON object:
         gaps_vi: arr(out.gaps_vi).filter(isStr).map(s => s.trim()).slice(0, 8),
         next_steps_vi,
         interview_tip_vi: isStr(out.interview_tip_vi) ? out.interview_tip_vi.trim() : '',
+      };
+    },
+  },
+
+  // ---------------- Đợt J: Sửa nội dung lỗi thời ngay trong web ----------------
+  content_fix: {
+    tier: 'strong',
+    prompt: ({ kind, item, note, today, meta }) => {
+      const k = String(kind || '');
+      const cur = (item && typeof item === 'object') ? item : {};
+      const allowed = Content.editableFieldsFor(k, cur);
+      const userNote = String(note || '').trim().slice(0, 4000);
+      const day = Content.isDay(today) ? today : '';
+      const m = meta || {};
+
+      // Với bài DSA chỉ gửi phần đề & ngữ cảnh (không gửi tests hay solution_*) để prompt luôn gọn dưới 26.000 ký tự.
+      const itemForPrompt = k === 'dsa'
+        ? {
+            id: cur.id,
+            title: cur.title,
+            difficulty: cur.difficulty,
+            tags: cur.tags,
+            fn: cur.fn,
+            params: cur.params,
+            types: cur.types,
+            statement: cur.statement,
+            examples: cur.examples,
+            constraints: cur.constraints,
+            hints: cur.hints,
+          }
+        : cur;
+
+      const kindRules = {
+        card: `Content kind: "card" (technical interview knowledge card in Vietnamese).
+Editable fields ONLY: ${JSON.stringify(allowed)} (plus "verified" = "${day || 'YYYY-MM-DD'}").
+Keep "id" and "track" UNCHANGED.
+Schema requirements: "concept" & "summary" non-empty; "key_points" >= 2 strings; "pitfalls" >= 1 string; "applies_to" non-empty; "sources" >= 1 official https:// documentation URLs (reactnative.dev, react.dev, docs.expo.dev, developer.android.com, kotlinlang.org, developer.mozilla.org, typescriptlang.org... — NEVER blogs, NEVER fabricated URLs); "verified" = "${day || 'YYYY-MM-DD'}".`,
+        milestone: `Content kind: "milestone" (roadmap milestone or Kotlin/Android learning module in Vietnamese).
+Editable fields ONLY: ${JSON.stringify(allowed)}.
+Keep "id"${cur.number !== undefined ? ' and "number"' : ''} UNCHANGED.${Array.isArray(m.cardIds) && m.cardIds.length ? '\nIf you touch "cardIds", ONLY use IDs from this exact existing list: ' + JSON.stringify(m.cardIds) + '.' : '\nKeep "cardIds" unchanged unless the user explicitly asks to remove a bad ID.'}
+Schema requirements: "title" and "doneWhen" non-empty.${cur.exercise ? ' Keep "exercise" as {title, prompt_vi, requirements: [non-empty strings], starterCode: string}.' : ''}`,
+        grammar: `Content kind: "grammar" (English grammar topic for TOEIC S&W, Vietnamese explanations).
+Editable fields ONLY: ${JSON.stringify(allowed)} (plus "edited" = "${day || 'YYYY-MM-DD'}").
+Keep "id", "level", and "source" UNCHANGED.${Array.isArray(m.groups) && m.groups.length ? '\nAllowed "group" values: ' + JSON.stringify(m.groups) + '.' : ''}
+Schema requirements: "title", "rule", "example" non-empty strings; "note" string; "edited" = "${day || 'YYYY-MM-DD'}".`,
+        image: `Content kind: "image" (TOEIC Speaking Q3-4 / Writing Q1-5 photo metadata; AI grades answers strictly from "desc_en").
+Editable fields ONLY: ["desc_en", "word_pairs"].
+Keep "id", "file", "speak", "setting", and "source" 100% UNCHANGED.
+Schema requirements: "desc_en" must be clear English description with AT LEAST 15 words; "word_pairs" must be a non-empty array of [word1, word2] pairs (each a non-empty English word/short phrase matching the photo).`,
+        dsa: `Content kind: "dsa" (DSA coding problem in Vietnamese).
+Editable fields ONLY: ["title", "statement", "constraints", "hints"].
+STRICTLY FORBIDDEN to modify: "id", "difficulty", "tags", "fn", "params", "types", "compare", "examples", "tests", "solution_js", "solution_cpp", "cpp", or any "solution_*" field. Return ONLY the same "id" and the updated editable fields ("title", "statement", "constraints", "hints") — do NOT alter function signature or tests.
+Schema requirements: "title" & "statement" non-empty; "constraints" >= 1 non-empty strings; "hints" >= 1 non-empty strings.`,
+      };
+
+      return `${HEAD}
+You are a careful technical & curriculum editor maintaining the "Trạm học" study app (Vietnamese UI).
+Today's date: ${day || 'unknown'}.
+${kindRules[k] || ('Content kind: "' + k + '". Editable fields ONLY: ' + JSON.stringify(allowed) + '. Keep "id" unchanged.')}
+
+Current item JSON:
+${JSON.stringify(itemForPrompt, null, 2)}
+
+User report / note (may include pasted official documentation or links):
+"""
+${userNote}
+"""
+
+Editing rules:
+1. ONLY modify parts that the user reported as outdated or incorrect, plus anything directly dependent on that fix. Leave unrelated fields and wording untouched.
+2. NEVER change "id" or any non-editable field.
+3. Base technical updates ONLY on official documentation (or verified official text pasted by the user). Never guess or invent facts, version numbers, or URLs.
+4. Choose "verdict" carefully:
+   - "update": you are confident the reported part is outdated/wrong and have enough verified facts to fix it cleanly. Return the complete updated "item" (same "id", all required fields valid), a clear Vietnamese bullet list in "changes_vi", official https:// URLs in "sources" (may be [] for image/DSA wording fixes), and a concise summary in "reason_vi".
+   - "no_change": the current item is actually still accurate and up to date. Set "item": null, "changes_vi": [], list official https:// "sources" if relevant, and explain clearly in Vietnamese in "reason_vi".
+   - "need_info": you cannot verify the claim confidently (e.g. a brand-new release after your knowledge, unclear what is wrong in a photo, or missing official details). Set "item": null, "changes_vi": [], "sources": [], and in "reason_vi" ask the user specifically what information to paste (e.g. an official docs link, release note excerpt, or what they actually see in the photo).
+
+Return a JSON object:
+{"verdict": "update" | "no_change" | "need_info",
+ "item": object (updated item with same "id") or null,
+ "changes_vi": [short Vietnamese descriptions of each change],
+ "sources": [official https:// URLs],
+ "reason_vi": "concise Vietnamese explanation"}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object' && !Array.isArray(out), 'Phản hồi content_fix phải là object JSON');
+      const verdict = out.verdict;
+      need(verdict === 'update' || verdict === 'no_change' || verdict === 'need_info', 'verdict phải là update, no_change hoặc need_info');
+
+      const rawSources = arr(out.sources).filter(isStr).map(s => s.trim());
+      const badSrc = rawSources.find(s => !/^https:\/\//.test(s));
+      need(!badSrc, 'Mọi nguồn trong sources phải là link https:// chính thức: ' + (badSrc || ''));
+      const sources = Array.from(new Set(rawSources)).slice(0, 15);
+      const changes_vi = arr(out.changes_vi).filter(isStr).map(s => s.trim()).slice(0, 20);
+
+      if (verdict === 'no_change' || verdict === 'need_info') {
+        need(isStr(out.reason_vi), 'Thiếu lý do reason_vi cho verdict ' + verdict);
+        return {
+          verdict,
+          item: null,
+          changes_vi: [],
+          sources,
+          reason_vi: out.reason_vi.trim(),
+        };
+      }
+
+      need(out.item && typeof out.item === 'object' && !Array.isArray(out.item), 'Thiếu bản item đã sửa khi verdict là update');
+      const cur = input && input.item;
+      need(cur && typeof cur === 'object', 'Thiếu mục gốc trong input');
+      need(out.item.id === cur.id, 'AI không được đổi id (gốc "' + cur.id + '", nhận "' + String(out.item.id) + '")');
+      need(changes_vi.length >= 1, 'Thiếu mô tả thay đổi changes_vi');
+
+      const merged = Content.mergeAndCheckUpdate(input.kind, cur, out.item, {
+        today: input.today,
+        validateCtx: input.validateCtx,
+      });
+      need(merged.ok, merged.error || 'Bản sửa không khớp schema của ' + input.kind);
+
+      const reason_vi = isStr(out.reason_vi) ? out.reason_vi.trim() : changes_vi.join('; ');
+      return {
+        verdict: 'update',
+        item: merged.item,
+        changes_vi,
+        sources,
+        reason_vi,
       };
     },
   },

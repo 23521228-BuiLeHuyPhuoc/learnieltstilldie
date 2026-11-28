@@ -3625,6 +3625,121 @@
     return { speaking, writing };
   }
 
+  // ---------------- So sánh bản cũ và bản mới theo từng trường (đợt J: Báo lỗi thời) ----------------
+  function contentValuesEqual(a, b) {
+    if (a === b) return true;
+    if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+    const aArr = Array.isArray(a);
+    const bArr = Array.isArray(b);
+    if (aArr !== bArr) return false;
+    if (aArr) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (!contentValuesEqual(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    const ak = Object.keys(a).filter(k => a[k] !== undefined);
+    const bk = Object.keys(b).filter(k => b[k] !== undefined);
+    if (ak.length !== bk.length) return false;
+    for (let i = 0; i < ak.length; i++) {
+      const k = ak[i];
+      if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+      if (!contentValuesEqual(a[k], b[k])) return false;
+    }
+    return true;
+  }
+
+  function contentDiffFields(oldItem, newItem, fieldOrder) {
+    const a = (oldItem && typeof oldItem === 'object') ? oldItem : {};
+    const b = (newItem && typeof newItem === 'object') ? newItem : {};
+    const keys = [];
+    const seen = new Set();
+    const pushKey = k => { if (k && !seen.has(k)) { seen.add(k); keys.push(k); } };
+    if (Array.isArray(fieldOrder) && fieldOrder.length) {
+      fieldOrder.forEach(pushKey);
+    } else {
+      Object.keys(a).forEach(pushKey);
+      Object.keys(b).forEach(pushKey);
+    }
+    return keys
+      .filter(k => Object.prototype.hasOwnProperty.call(a, k) || Object.prototype.hasOwnProperty.call(b, k))
+      .map(key => {
+        const before = a[key];
+        const after = b[key];
+        return { key, changed: !contentValuesEqual(before, after), before, after };
+      });
+  }
+
+  // ---------------- Phiên tập trung & nghỉ giữa phiên (đợt K) ----------------
+  const FOCUS_MIN_CREDIT = 25;
+  const FOCUS_DEFAULT_MIN = 50;
+  const BREAK_DEFAULT_MIN = 10;
+
+  function focusIsPaused(run) {
+    return !!(run && typeof run === 'object' && run.pausedAt !== undefined && run.pausedAt !== null && Number.isFinite(Number(run.pausedAt)));
+  }
+
+  function focusElapsedMs(run, now) {
+    if (!run || typeof run !== 'object' || !Number.isFinite(Number(run.start))) return 0;
+    const tNow = now === undefined ? Date.now() : Number(now);
+    const start = Number(run.start);
+    const pausedMs = Math.max(0, Number(run.pausedMs) || 0);
+    const ref = focusIsPaused(run) ? Number(run.pausedAt) : tNow;
+    return Math.max(0, ref - start - pausedMs);
+  }
+
+  function focusElapsedMin(run, now) {
+    return focusElapsedMs(run, now) / 60000;
+  }
+
+  function focusLeft(run, now) {
+    if (!run || typeof run !== 'object' || !Number.isFinite(Number(run.start))) return 0;
+    const min = Math.max(1, Number(run.min) || FOCUS_DEFAULT_MIN);
+    return Math.max(0, min * 60000 - focusElapsedMs(run, now));
+  }
+
+  function focusPause(run, now) {
+    if (!run || typeof run !== 'object' || !Number.isFinite(Number(run.start))) return null;
+    const tNow = now === undefined ? Date.now() : Number(now);
+    const pausedMs = Math.max(0, Number(run.pausedMs) || 0);
+    if (focusIsPaused(run)) {
+      return Object.assign({}, run, { pausedAt: Number(run.pausedAt), pausedMs });
+    }
+    return Object.assign({}, run, { pausedAt: tNow, pausedMs });
+  }
+
+  function focusResume(run, now) {
+    if (!run || typeof run !== 'object' || !Number.isFinite(Number(run.start))) return null;
+    const tNow = now === undefined ? Date.now() : Number(now);
+    const pausedMs = Math.max(0, Number(run.pausedMs) || 0);
+    if (!focusIsPaused(run)) {
+      return Object.assign({}, run, { pausedAt: null, pausedMs });
+    }
+    const extra = Math.max(0, tNow - Number(run.pausedAt));
+    return Object.assign({}, run, { pausedAt: null, pausedMs: pausedMs + extra });
+  }
+
+  function focusAddMinutes(run, n) {
+    if (!run || typeof run !== 'object' || !Number.isFinite(Number(run.start))) return null;
+    const curMin = Math.max(1, Number(run.min) || FOCUS_DEFAULT_MIN);
+    const add = Number(n);
+    const nextMin = Number.isFinite(add) ? Math.max(1, curMin + add) : curMin;
+    return Object.assign({}, run, {
+      min: nextMin,
+      pausedAt: focusIsPaused(run) ? Number(run.pausedAt) : null,
+      pausedMs: Math.max(0, Number(run.pausedMs) || 0),
+    });
+  }
+
+  function breakLeft(run, now) {
+    if (!run || typeof run !== 'object' || !Number.isFinite(Number(run.start))) return 0;
+    const tNow = now === undefined ? Date.now() : Number(now);
+    const min = Math.max(1, Number(run.min) || BREAK_DEFAULT_MIN);
+    const elapsed = Math.max(0, tNow - Number(run.start));
+    return Math.max(0, min * 60000 - elapsed);
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, CARD_STALE_DAYS, cardStale,
@@ -3640,6 +3755,8 @@
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
     MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    contentValuesEqual, contentDiffFields,
+    FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

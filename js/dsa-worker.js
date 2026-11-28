@@ -40,6 +40,16 @@ function makeCloneSafe(val, seen, depth) {
   }
 }
 
+// Thông báo lỗi kèm dòng trong code người dùng. Code chạy qua new Function: thân hàm bắt đầu ở dòng 3 của
+// "<anonymous>", dòng 3 là '"use strict";', nên dòng 1 của người dùng là dòng 4.
+const USER_LINE_OFFSET = 3;
+function describeErr(err) {
+  const base = (err && err.name ? err.name + ': ' : '') + (err && err.message ? err.message : String(err));
+  const m = String(err && err.stack || '').match(/<anonymous>:(\d+):(\d+)/);
+  const line = m ? Number(m[1]) - USER_LINE_OFFSET : 0;
+  return line >= 1 ? base.replace(/^(\w+)(: )/, '$1 (dòng ' + line + ')$2') : base;
+}
+
 self.onmessage = function (ev) {
   const msg = ev.data || {};
   const problem = msg.problem;
@@ -66,12 +76,14 @@ self.onmessage = function (ev) {
   try {
     const factory = new Function(
       'ListNode', 'TreeNode', 'arrayToList', 'listToArray', 'arrayToTree', 'treeToArray', 'console',
-      '"use strict";\n' + code + '\n;return (typeof ' + problem.fn + ' === "function") ? ' + problem.fn + ' : null;'
+      '"use strict";\n' + code + '\n;return (typeof ' + problem.fn + ' === "function") ? ' + problem.fn + ' : ' +
+      // Kiểu LeetCode: class Solution { twoSum(nums, target) { … } }
+      '((typeof Solution === "function" && typeof Solution.prototype.' + problem.fn + ' === "function") ? (function (s) { return s.' + problem.fn + '.bind(s); })(new Solution()) : null);'
     );
     userFn = factory(C.ListNode, C.TreeNode, C.arrayToList, C.listToArray, C.arrayToTree, C.treeToArray, fakeConsole);
   } catch (err) {
     const totalMs = Math.round((performance.now() - tStart) * 100) / 100;
-    const errMsg = (err && err.name ? err.name + ': ' : '') + (err && err.message ? err.message : String(err));
+    const errMsg = describeErr(err);
     const out = C.dsaEvaluateRun({ error: errMsg, totalMs, results: [] }, tests, problem);
     self.postMessage(out);
     return;
@@ -101,7 +113,7 @@ self.onmessage = function (ev) {
       rawResults.push({ index: i, ok_run: true, actual, ms, stdout: logBuf });
     } catch (err) {
       const ms = Math.round((performance.now() - t0) * 100) / 100;
-      const errMsg = (err && err.name ? err.name + ': ' : '') + (err && err.message ? err.message : String(err));
+      const errMsg = describeErr(err);
       rawResults.push({ index: i, ok_run: false, error: errMsg, ms, stdout: logBuf });
     }
   }

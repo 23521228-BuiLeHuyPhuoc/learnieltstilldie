@@ -481,4 +481,139 @@ t('Đợt I: grade_speaking (s_q34) và grade_writing (w_q15) dùng desc_en và 
   assert.throws(() => TASKS.grade_writing.validate({ summary_vi: 'Thiếu sample', parts: wrInput.items.map(() => ({ score: 2, sample: '' })) }, wrInput));
 });
 
+t('Đợt J: content_fix (tier strong, prompt gọn dưới 25k, validate schema & chặn đổi id / trường cấm DSA)', () => {
+  const spec = TASKS.content_fix;
+  assert.strictEqual(spec.tier, 'strong');
+
+  const card = {
+    id: 'rn-flatlist',
+    track: 'rn',
+    concept: 'FlatList',
+    summary: 'Ảo hóa danh sách dài.',
+    key_points: ['windowSize', 'keyExtractor'],
+    pitfalls: ['index làm key'],
+    applies_to: 'React Native 0.74',
+    sources: ['https://reactnative.dev/docs/flatlist'],
+    verified: '2026-01-01',
+  };
+  const cardInput = {
+    kind: 'card',
+    item: card,
+    note: 'Cập nhật applies_to sang React Native 0.76+ theo docs chính thức.',
+    today: '2026-11-28',
+    meta: { tracks: { rn: 'React Native' } },
+    validateCtx: { tracks: { rn: 'React Native' }, strict: true },
+  };
+  const prCard = spec.prompt(cardInput);
+  assert.ok(prCard.includes('rn-flatlist'));
+  assert.ok(prCard.includes('2026-11-28'));
+  assert.ok(prCard.length < 25000);
+
+  // verdict: update hợp lệ -> tự đặt verified = today
+  const updCard = spec.validate({
+    verdict: 'update',
+    item: Object.assign({}, card, { applies_to: 'React Native 0.76+' }),
+    changes_vi: ['Cập nhật phiên bản áp dụng lên React Native 0.76+.'],
+    sources: ['https://reactnative.dev/docs/flatlist'],
+    reason_vi: 'Đã cập nhật phiên bản theo tài liệu chính thức.',
+  }, cardInput);
+  assert.strictEqual(updCard.verdict, 'update');
+  assert.strictEqual(updCard.item.id, 'rn-flatlist');
+  assert.strictEqual(updCard.item.verified, '2026-11-28');
+
+  // verdict: need_info và no_change hợp lệ
+  const needInfo = spec.validate({
+    verdict: 'need_info',
+    item: null,
+    changes_vi: [],
+    sources: [],
+    reason_vi: 'Bạn hãy dán link release notes chính thức để kiểm tra phiên bản mới.',
+  }, cardInput);
+  assert.strictEqual(needInfo.verdict, 'need_info');
+  assert.strictEqual(needInfo.item, null);
+
+  const noChg = spec.validate({
+    verdict: 'no_change',
+    item: null,
+    changes_vi: [],
+    sources: ['https://reactnative.dev/docs/flatlist'],
+    reason_vi: 'Nội dung thẻ hiện vẫn chính xác.',
+  }, cardInput);
+  assert.strictEqual(noChg.verdict, 'no_change');
+
+  // Chặn đổi id, chặn nguồn http://, chặn thiếu changes_vi
+  assert.throws(() => spec.validate({
+    verdict: 'update',
+    item: Object.assign({}, card, { id: 'rn-flatlist-new' }),
+    changes_vi: ['Đổi id'],
+    sources: ['https://reactnative.dev/docs/flatlist'],
+    reason_vi: 'Sai',
+  }, cardInput));
+  assert.throws(() => spec.validate({
+    verdict: 'update',
+    item: Object.assign({}, card, { applies_to: 'RN 0.76' }),
+    changes_vi: ['Sửa'],
+    sources: ['http://blog.example.com/rn'],
+    reason_vi: 'Nguồn không phải https',
+  }, cardInput));
+  assert.throws(() => spec.validate({
+    verdict: 'update',
+    item: Object.assign({}, card, { applies_to: 'RN 0.76' }),
+    changes_vi: [],
+    sources: ['https://reactnative.dev/docs/flatlist'],
+    reason_vi: 'Thiếu changes_vi',
+  }, cardInput));
+
+  // Bài DSA thật kèm ghi chú tối đa 4.000 ký tự: prompt không nhét solution_js/tests và dưới 25.000 ký tự
+  const root = path.join(__dirname, '..');
+  const dsaDoc = JSON.parse(fs.readFileSync(path.join(root, 'data', 'dsa', 'problems.json'), 'utf8'));
+  const dsaProb = dsaDoc.problems[0];
+  const dsaInput = {
+    kind: 'dsa',
+    item: dsaProb,
+    note: 'Làm rõ ràng buộc mảng. ' + 'x'.repeat(4000),
+    today: '2026-11-28',
+    validateCtx: { strict: true },
+  };
+  const prDsa = spec.prompt(dsaInput);
+  assert.ok(prDsa.length < 25000, 'prompt content_fix DSA quá dài: ' + prDsa.length);
+  // Tên trường "solution_js" được nhắc trong danh sách CẤM sửa; cái không được có là CODE lời giải và test.
+  assert.ok(!prDsa.includes(String(dsaProb.solution_js || '').slice(0, 60)), 'prompt DSA không nên nhét code solution_js');
+  assert.ok(!prDsa.includes('"tests"' + ':'), 'prompt DSA không nên nhét bộ test');
+
+  // Chặn AI sửa trường cấm của DSA (tests, fn, solution_js)
+  assert.throws(() => spec.validate({
+    verdict: 'update',
+    item: { id: dsaProb.id, title: dsaProb.title, statement: dsaProb.statement, constraints: dsaProb.constraints, hints: dsaProb.hints, fn: 'hackedFn' },
+    changes_vi: ['Đổi tên hàm'],
+    sources: [],
+    reason_vi: 'Cấm',
+  }, dsaInput));
+  assert.throws(() => spec.validate({
+    verdict: 'update',
+    item: { id: dsaProb.id, title: dsaProb.title, statement: dsaProb.statement, constraints: dsaProb.constraints, hints: dsaProb.hints, tests: [] },
+    changes_vi: ['Xóa test'],
+    sources: [],
+    reason_vi: 'Cấm',
+  }, dsaInput));
+
+  // Sửa 4 trường hợp lệ của DSA -> giữ nguyên tests & solution_js từ item gốc
+  const okDsa = spec.validate({
+    verdict: 'update',
+    item: {
+      id: dsaProb.id,
+      title: dsaProb.title,
+      statement: dsaProb.statement + '\n\nGhi chú thêm cho rõ ràng.',
+      constraints: dsaProb.constraints,
+      hints: dsaProb.hints,
+    },
+    changes_vi: ['Bổ sung một dòng giải thích cuối đề bài.'],
+    sources: [],
+    reason_vi: 'Làm rõ đề bài.',
+  }, dsaInput);
+  assert.strictEqual(okDsa.item.fn, dsaProb.fn);
+  assert.deepStrictEqual(okDsa.item.tests, dsaProb.tests);
+  assert.strictEqual(okDsa.item.solution_js, dsaProb.solution_js);
+});
+
 console.log(pass + ' test prompt đạt');

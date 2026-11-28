@@ -1,0 +1,721 @@
+{
+ "builtAt": "2026-11-28",
+ "parts": [
+  {
+   "id": "kotlin",
+   "title": "Phần 1 · Ngôn ngữ Kotlin",
+   "where": "Chạy và chấm ngay trong Trạm học"
+  },
+  {
+   "id": "android",
+   "title": "Phần 2 · Android với Kotlin",
+   "where": "Làm trong Android Studio; Trạm học đọc project, chạy test, xem log điện thoại"
+  },
+  {
+   "id": "project",
+   "title": "Phần 3 · Project thật",
+   "where": "Hai app hoàn chỉnh để đưa vào CV"
+  }
+ ],
+ "chapters": [
+  {
+   "id": "c01",
+   "part": "kotlin",
+   "title": "Khởi động: Kotlin cho người đã biết TypeScript",
+   "summary": "Viết và chạy chương trình Kotlin, khai báo biến, viết hàm, rẽ nhánh, vòng lặp và xử lý chuỗi. Mỗi bài đặt cạnh cách bạn đã viết trong TypeScript để học nhanh hơn.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c01-l01",
+     "title": "Chương trình Kotlin đầu tiên",
+     "minutes": 15,
+     "prereq": [],
+     "concepts": [
+      "main",
+      "println",
+      "string-template",
+      "comment"
+     ],
+     "goals": [
+      "Viết hàm main() là điểm bắt đầu của chương trình",
+      "In ra màn hình bằng println() và print()",
+      "Ghép biến vào chuỗi bằng $ten và ${biểu thức}"
+     ]
+    },
+    {
+     "id": "c01-l02",
+     "title": "Biến và kiểu dữ liệu: val, var, Int, Double…",
+     "minutes": 20,
+     "prereq": [
+      "c01-l01"
+     ],
+     "concepts": [
+      "val",
+      "var",
+      "type-inference",
+      "int",
+      "double",
+      "long",
+      "boolean",
+      "char",
+      "conversion",
+      "integer-division"
+     ],
+     "goals": [
+      "Chọn đúng val (không gán lại) và var (gán lại được)",
+      "Biết các kiểu cơ bản Int, Long, Double, Boolean, Char, String",
+      "Tránh bẫy chia số nguyên và chuyển kiểu bằng toDouble(), toInt()…"
+     ]
+    },
+    {
+     "id": "c01-l03",
+     "title": "Hàm: tham số mặc định, tham số có tên, hàm một dòng",
+     "minutes": 20,
+     "prereq": [
+      "c01-l02"
+     ],
+     "concepts": [
+      "fun",
+      "return-type",
+      "unit",
+      "single-expression",
+      "default-args",
+      "named-args"
+     ],
+     "goals": [
+      "Khai báo hàm với kiểu tham số và kiểu trả về",
+      "Viết hàm một biểu thức bằng dấu =",
+      "Dùng tham số mặc định và tham số có tên thay cho object options của TypeScript"
+     ]
+    },
+    {
+     "id": "c01-l04",
+     "title": "if và when là biểu thức",
+     "minutes": 20,
+     "prereq": [
+      "c01-l03"
+     ],
+     "concepts": [
+      "if-expression",
+      "when",
+      "range-check"
+     ],
+     "goals": [
+      "Dùng if như biểu thức thay cho toán tử ba ngôi ?: của TypeScript",
+      "Dùng when thay cho switch, kể cả kiểm khoảng bằng in",
+      "Biết khi nào when bắt buộc có else"
+     ]
+    },
+    {
+     "id": "c01-l05",
+     "title": "Vòng lặp và khoảng: for, while, repeat",
+     "minutes": 20,
+     "prereq": [
+      "c01-l04"
+     ],
+     "concepts": [
+      "for-range",
+      "until",
+      "downTo",
+      "step",
+      "while",
+      "repeat",
+      "break-continue"
+     ],
+     "goals": [
+      "Duyệt khoảng số bằng for (i in 1..n), until, downTo, step",
+      "Dùng while khi chưa biết trước số lần lặp",
+      "Ghép chuỗi trong vòng lặp bằng buildString"
+     ]
+    },
+    {
+     "id": "c01-l06",
+     "title": "Chuỗi và ký tự",
+     "minutes": 25,
+     "prereq": [
+      "c01-l05"
+     ],
+     "concepts": [
+      "string-index",
+      "string-functions",
+      "char-checks",
+      "split",
+      "string-iteration"
+     ],
+     "goals": [
+      "Lấy ký tự theo vị trí, cắt chuỗi, đổi hoa/thường, bỏ khoảng trắng",
+      "Duyệt từng ký tự và kiểm tra chữ/số",
+      "Tách chuỗi bằng split và ghép kết quả"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c01-project",
+    "title": "Project chương 1: Hóa đơn quán cà phê"
+   }
+  },
+  {
+   "id": "c02",
+   "part": "kotlin",
+   "title": "Null safety: hết lo undefined is not a function",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c02-l01",
+     "title": "Kiểu có thể null: String và String?",
+     "ready": false
+    },
+    {
+     "id": "c02-l02",
+     "title": "Gọi an toàn ?. và toán tử Elvis ?:",
+     "ready": false
+    },
+    {
+     "id": "c02-l03",
+     "title": "let, return sớm và smart cast",
+     "ready": false
+    },
+    {
+     "id": "c02-l04",
+     "title": "Toán tử !! và vì sao nên tránh",
+     "ready": false
+    },
+    {
+     "id": "c02-l05",
+     "title": "toIntOrNull, chuỗi rỗng và dữ liệu nhập từ người dùng",
+     "ready": false
+    },
+    {
+     "id": "c02-l06",
+     "title": "lateinit và by lazy",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c03",
+   "part": "kotlin",
+   "title": "Collection và lambda",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c03-l01",
+     "title": "List, MutableList và chỉ số",
+     "ready": false
+    },
+    {
+     "id": "c03-l02",
+     "title": "Map và Set",
+     "ready": false
+    },
+    {
+     "id": "c03-l03",
+     "title": "Lambda, it và tham chiếu hàm ::",
+     "ready": false
+    },
+    {
+     "id": "c03-l04",
+     "title": "filter, map, count, sum, any, all, first",
+     "ready": false
+    },
+    {
+     "id": "c03-l05",
+     "title": "sortedBy, groupBy, associateBy, partition",
+     "ready": false
+    },
+    {
+     "id": "c03-l06",
+     "title": "fold, reduce và tự viết hàm bậc cao",
+     "ready": false
+    },
+    {
+     "id": "c03-l07",
+     "title": "Sequence: khi nào lười tính có lợi",
+     "ready": false
+    },
+    {
+     "id": "c03-l08",
+     "title": "Scope function: let, apply, also, run, with",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c04",
+   "part": "kotlin",
+   "title": "Lập trình hướng đối tượng kiểu Kotlin",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c04-l01",
+     "title": "class, constructor, thuộc tính và init",
+     "ready": false
+    },
+    {
+     "id": "c04-l02",
+     "title": "data class: equals, copy, destructuring",
+     "ready": false
+    },
+    {
+     "id": "c04-l03",
+     "title": "Kế thừa: open, override, abstract",
+     "ready": false
+    },
+    {
+     "id": "c04-l04",
+     "title": "interface và đa hình",
+     "ready": false
+    },
+    {
+     "id": "c04-l05",
+     "title": "object, companion object và hằng const val",
+     "ready": false
+    },
+    {
+     "id": "c04-l06",
+     "title": "enum class và sealed class với when đầy đủ nhánh",
+     "ready": false
+    },
+    {
+     "id": "c04-l07",
+     "title": "Extension function và extension property",
+     "ready": false
+    },
+    {
+     "id": "c04-l08",
+     "title": "Phạm vi truy cập: private, internal, protected",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c05",
+   "part": "kotlin",
+   "title": "Lỗi, generic và mã sạch",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c05-l01",
+     "title": "Exception, try/catch là biểu thức",
+     "ready": false
+    },
+    {
+     "id": "c05-l02",
+     "title": "require, check, error và Result/runCatching",
+     "ready": false
+    },
+    {
+     "id": "c05-l03",
+     "title": "Generic: hàm và class tổng quát, ràng buộc kiểu",
+     "ready": false
+    },
+    {
+     "id": "c05-l04",
+     "title": "Delegation (by) và typealias",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c06",
+   "part": "kotlin",
+   "title": "Coroutines: lập trình bất đồng bộ",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c06-l01",
+     "title": "suspend function: so với async/await của TypeScript",
+     "ready": false
+    },
+    {
+     "id": "c06-l02",
+     "title": "launch, async/await và runBlocking",
+     "ready": false
+    },
+    {
+     "id": "c06-l03",
+     "title": "Structured concurrency: coroutineScope, Job",
+     "ready": false
+    },
+    {
+     "id": "c06-l04",
+     "title": "Dispatcher: Main, IO, Default",
+     "ready": false
+    },
+    {
+     "id": "c06-l05",
+     "title": "Hủy coroutine và timeout",
+     "ready": false
+    },
+    {
+     "id": "c06-l06",
+     "title": "Xử lý lỗi trong coroutine: try/catch, supervisorScope",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c07",
+   "part": "kotlin",
+   "title": "Flow",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c07-l01",
+     "title": "flow { emit() } và collect",
+     "ready": false
+    },
+    {
+     "id": "c07-l02",
+     "title": "Toán tử map, filter, onEach, catch",
+     "ready": false
+    },
+    {
+     "id": "c07-l03",
+     "title": "StateFlow và SharedFlow",
+     "ready": false
+    },
+    {
+     "id": "c07-l04",
+     "title": "combine, debounce và luồng dữ liệu cho UI",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c08",
+   "part": "kotlin",
+   "title": "Project Kotlin console: Quản lý chi tiêu",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c08-l01",
+     "title": "Phân tích yêu cầu và mô hình dữ liệu (data class, enum)",
+     "ready": false
+    },
+    {
+     "id": "c08-l02",
+     "title": "Xử lý nhập liệu và lỗi",
+     "ready": false
+    },
+    {
+     "id": "c08-l03",
+     "title": "Thống kê bằng collection",
+     "ready": false
+    },
+    {
+     "id": "c08-l04",
+     "title": "Viết test cho logic",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c09",
+   "part": "android",
+   "title": "Nền tảng Android",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c09-l01",
+     "title": "Cài Android Studio, tạo project, chạy trên điện thoại qua USB",
+     "ready": false
+    },
+    {
+     "id": "c09-l02",
+     "title": "Activity và vòng đời",
+     "ready": false
+    },
+    {
+     "id": "c09-l03",
+     "title": "Intent: mở màn hình khác, chia sẻ, mở link",
+     "ready": false
+    },
+    {
+     "id": "c09-l04",
+     "title": "AndroidManifest và quyền (runtime permission)",
+     "ready": false
+    },
+    {
+     "id": "c09-l05",
+     "title": "Đọc log và sửa crash bằng Logcat",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c10",
+   "part": "android",
+   "title": "Jetpack Compose cơ bản",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c10-l01",
+     "title": "Composable, Text, Button, Image, Modifier",
+     "ready": false
+    },
+    {
+     "id": "c10-l02",
+     "title": "Layout: Column, Row, Box, Spacer",
+     "ready": false
+    },
+    {
+     "id": "c10-l03",
+     "title": "State: remember, mutableStateOf, state hoisting",
+     "ready": false
+    },
+    {
+     "id": "c10-l04",
+     "title": "LazyColumn và danh sách",
+     "ready": false
+    },
+    {
+     "id": "c10-l05",
+     "title": "Theme, Material 3 và dark mode",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c11",
+   "part": "android",
+   "title": "ViewModel và kiến trúc UDF",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c11-l01",
+     "title": "ViewModel và vòng đời",
+     "ready": false
+    },
+    {
+     "id": "c11-l02",
+     "title": "StateFlow trong ViewModel, collectAsStateWithLifecycle",
+     "ready": false
+    },
+    {
+     "id": "c11-l03",
+     "title": "Unidirectional Data Flow: event lên, state xuống",
+     "ready": false
+    },
+    {
+     "id": "c11-l04",
+     "title": "SavedStateHandle và process death",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c12",
+   "part": "android",
+   "title": "Điều hướng",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c12-l01",
+     "title": "Navigation Compose: route và tham số",
+     "ready": false
+    },
+    {
+     "id": "c12-l02",
+     "title": "Back stack và điều hướng lồng nhau",
+     "ready": false
+    },
+    {
+     "id": "c12-l03",
+     "title": "Bottom navigation",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c13",
+   "part": "android",
+   "title": "Lưu dữ liệu",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c13-l01",
+     "title": "Room: Entity, DAO, Database",
+     "ready": false
+    },
+    {
+     "id": "c13-l02",
+     "title": "Room với Flow",
+     "ready": false
+    },
+    {
+     "id": "c13-l03",
+     "title": "DataStore cho cài đặt",
+     "ready": false
+    },
+    {
+     "id": "c13-l04",
+     "title": "Migration cơ bản",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c14",
+   "part": "android",
+   "title": "Gọi mạng",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c14-l01",
+     "title": "Retrofit và kotlinx.serialization",
+     "ready": false
+    },
+    {
+     "id": "c14-l02",
+     "title": "Xử lý lỗi mạng và trạng thái Loading/Success/Error",
+     "ready": false
+    },
+    {
+     "id": "c14-l03",
+     "title": "OkHttp interceptor: log, token",
+     "ready": false
+    },
+    {
+     "id": "c14-l04",
+     "title": "Offline-first: Room là nguồn sự thật",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c15",
+   "part": "android",
+   "title": "Dependency Injection và kiến trúc nhiều lớp",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c15-l01",
+     "title": "Vì sao cần DI",
+     "ready": false
+    },
+    {
+     "id": "c15-l02",
+     "title": "Hilt: @HiltAndroidApp, @Inject, @Module",
+     "ready": false
+    },
+    {
+     "id": "c15-l03",
+     "title": "Repository và UseCase",
+     "ready": false
+    },
+    {
+     "id": "c15-l04",
+     "title": "Tổ chức package theo tính năng",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c16",
+   "part": "android",
+   "title": "View truyền thống, chạy nền và hệ thống",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c16-l01",
+     "title": "XML layout và ViewBinding",
+     "ready": false
+    },
+    {
+     "id": "c16-l02",
+     "title": "RecyclerView, Adapter, DiffUtil",
+     "ready": false
+    },
+    {
+     "id": "c16-l03",
+     "title": "WorkManager",
+     "ready": false
+    },
+    {
+     "id": "c16-l04",
+     "title": "Notification và kênh thông báo",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c17",
+   "part": "android",
+   "title": "Kiểm thử và chuẩn bị phỏng vấn",
+   "summary": "",
+   "ready": false,
+   "lessons": [
+    {
+     "id": "c17-l01",
+     "title": "Unit test ViewModel với coroutines-test",
+     "ready": false
+    },
+    {
+     "id": "c17-l02",
+     "title": "Compose UI test",
+     "ready": false
+    },
+    {
+     "id": "c17-l03",
+     "title": "Gradle, build variant, ký app",
+     "ready": false
+    },
+    {
+     "id": "c17-l04",
+     "title": "Ôn phỏng vấn intern/fresher Android: câu hỏi hay gặp",
+     "ready": false
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "p01",
+   "part": "project",
+   "title": "Project Kotlin 1: Ghi chú chi tiêu (Compose + Room + ViewModel)",
+   "summary": "",
+   "ready": false,
+   "lessons": [],
+   "project": null
+  },
+  {
+   "id": "p02",
+   "part": "project",
+   "title": "Project Kotlin 2: App gọi API, offline-first (Retrofit + Room + Hilt + test)",
+   "summary": "",
+   "ready": false,
+   "lessons": [],
+   "project": null
+  }
+ ]
+}
