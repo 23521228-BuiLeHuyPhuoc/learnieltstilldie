@@ -226,6 +226,32 @@ t('phỏng vấn kiểu mới: interview_ask, interview_reply, interview_reply_p
   const dOut = TASKS.interview_discuss.validate({ reply: 'Ảo hóa nghĩa là chỉ giữ các item quanh màn hình.', follow_hint: 'Bạn muốn xem ví dụ keyExtractor không?' });
   assert.strictEqual(dOut.follow_hint, 'Bạn muốn xem ví dụ keyExtractor không?');
   assert.throws(() => TASKS.interview_discuss.validate({ reply: '' }));
+
+  // Track OOP chỉ hỏi, chấm, bàn luận và sửa thẻ theo C++ (không nhắc ngôn ngữ khác như Kotlin/Java/TypeScript)
+  const oopCard = {
+    id: 'oop-pillars',
+    track: 'oop',
+    concept: 'Bốn tính chất của OOP trong C++',
+    summary: 'Đóng gói, trừu tượng, kế thừa, đa hình trong C++.',
+    key_points: ['virtual và override'],
+    pitfalls: ['Quên virtual destructor'],
+    applies_to: 'C++ (C++17/20)',
+  };
+  const oopAsk = TASKS.interview_ask.prompt({ card: oopCard, lang: 'vi', level: 'easy', step: 1 });
+  assert.ok(oopAsk.includes('OOP in C++ ONLY'));
+  assert.ok(oopAsk.includes('C++17/20'));
+  assert.ok(!oopAsk.includes('React Native / Android'));
+  const oopReply = TASKS.interview_reply.prompt({ card: oopCard, lang: 'vi', turns: [{ role: 'interviewer', text: 'Đa hình là gì?' }], followupsLeft: 1, level: 'easy', step: 1 });
+  assert.ok(oopReply.includes('OOP in C++ ONLY'));
+  const oopDiscuss = TASKS.interview_discuss.prompt({ card: oopCard, lang: 'vi', level: 'easy', turns: [], discuss: [{ role: 'user', text: 'Cho ví dụ virtual?' }] });
+  assert.ok(oopDiscuss.includes('senior C++ software engineer'));
+  assert.ok(oopDiscuss.includes('OOP in C++ ONLY'));
+  const oopSummary = TASKS.interview_summary.prompt({ lang: 'vi', items: [{ card: oopCard, turns: [{ role: 'interviewer', text: 'Q?' }, { role: 'candidate', text: 'A.' }] }] });
+  assert.ok(oopSummary.includes('STRICT SCOPE for track "oop" cards'));
+  assert.ok(oopSummary.includes('C++ / software engineering internship'));
+  const oopFix = TASKS.content_fix.prompt({ kind: 'card', item: oopCard, note: 'Bổ sung ví dụ C++', today: '2026-11-28' });
+  assert.ok(oopFix.includes('STRICT SCOPE (track "oop")'));
+  assert.ok(oopFix.includes('en.cppreference.com'));
 });
 
 t('học từ mới: BUFFER.new_word_cards (lô 5) và TASKS.word_learn (tier fast, kèm gợi ý gốc từ)', () => {

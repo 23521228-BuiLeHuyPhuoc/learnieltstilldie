@@ -40,6 +40,21 @@ t('cards.json có đủ track kotlin (>=25 thẻ) và android (>=15 thẻ) đún
   assert.ok(andCards.length >= 29, 'cần ít nhất 29 thẻ android sau đợt I, hiện có ' + andCards.length);
 });
 
+t('track OOP trong cards.json chỉ nói về OOP trong C++ (không nhắc Kotlin/Java/TypeScript/JavaScript/React)', () => {
+  assert.strictEqual(cardsData.tracks.oop, 'OOP (C++)');
+  const oopCards = cardsData.cards.filter(c => c.track === 'oop');
+  assert.ok(oopCards.length >= 10, 'cần ít nhất 10 thẻ OOP C++, hiện có ' + oopCards.length);
+  const forbiddenRe = /\b(kotlin|java|javascript|typescript|react|c#|python)\b/i;
+  const keyOrder = 'id,track,concept,summary,key_points,pitfalls,applies_to,sources,verified';
+  oopCards.forEach(c => {
+    assert.strictEqual(Object.keys(c).join(','), keyOrder, 'sai thứ tự khóa ở ' + c.id);
+    assert.ok(c.applies_to.includes('C++'), 'applies_to phải ghi C++ ở ' + c.id);
+    const fullText = [c.id, c.concept, c.summary, ...c.key_points, ...c.pitfalls, c.applies_to, ...c.sources].join('\n');
+    const bad = fullText.match(forbiddenRe);
+    assert.ok(!bad, 'thẻ OOP ' + c.id + ' không được nhắc ngôn ngữ khác: ' + (bad && bad[0]));
+  });
+});
+
 t('roadmap.json có đủ 6 track, số mốc đúng spec, ngày hợp lệ và mọi cardId đều tồn tại', () => {
   assert.ok(Array.isArray(roadmap.tracks) && roadmap.tracks.length === 6, 'phải có đúng 6 track');
   const cardIds = new Set(cardsData.cards.map(c => c.id));

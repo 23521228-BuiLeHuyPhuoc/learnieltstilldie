@@ -156,7 +156,7 @@
           "title": "Logic lặp lại ngắt quãng Leitner & lịch ôn (thuần + unit test)",
           "desc": "Tách toàn bộ thuật toán hộp Leitner (hộp 1–5, tính ngày đến hạn, chuỗi ngày, thống kê) thành module TypeScript thuần không phụ thuộc UI/DB và viết test kiểm chứng.",
           "doneWhen": "Hàm reviewCard, getDueCards, calcStats chạy đúng với bộ unit test covering biên ngày, lên hộp, rớt về hộp 1 và chuỗi ngày.",
-          "cardIds": ["ts-generics", "oop-solid", "rn-hooks-rules"]
+          "cardIds": ["ts-generics", "js-copy-immutability", "rn-hooks-rules"]
         },
         {
           "id": "rn2-m4",
@@ -585,7 +585,7 @@
           "title": "Ôn phỏng vấn intern/fresher Android: MVVM, SOLID, Leak/ANR, Gradle & Git",
           "summary": "Hệ thống hóa nhóm câu hỏi kỹ thuật hay gặp nhất khi phỏng vấn intern/fresher Android tại Việt Nam: MVVM & Clean Architecture, nguyên tắc SOLID trong Kotlin, nguyên nhân & cách phòng tránh Memory Leak / ANR, cấu trúc Gradle cơ bản và quy trình Git làm việc nhóm.",
           "doneWhen": "Trả lời mạch lạc kèm ví dụ thực tế về MVVM/Clean Architecture, SOLID, 3 nguyên nhân gây memory leak/ANR, phân biệt implementation vs api trong Gradle và merge vs rebase trong Git; sửa được đoạn code Android có lỗi leak và kiến trúc.",
-          "cardIds": ["and-mvvm-clean-arch", "oop-solid", "and-memory-leak-anr", "and-gradle-basics", "and-git-workflow"],
+          "cardIds": ["and-mvvm-clean-arch", "kt-inheritance-open", "and-memory-leak-anr", "and-gradle-basics", "and-git-workflow"],
           "objectives": [
             "Trình bày rõ MVVM, Clean Architecture (Dependency Inversion) và áp dụng SOLID có ví dụ Android cụ thể",
             "Nhận diện và sửa các lỗi gây Memory Leak (Context, GlobalScope, listener) và ANR (chặn Main thread)",
@@ -715,7 +715,7 @@
             "Test DAO bằng in-memory database với Robolectric hoặc chuyển sang `androidTest` (bài 13.1).",
             "Bấm **Chạy test project** trong Trạm học: tất cả phải xanh. Không dùng `Thread.sleep()`."
           ],
-          "cardIds": ["and-testing", "kt-coroutines-basics", "oop-interface-abstract"]
+          "cardIds": ["and-testing", "kt-coroutines-basics", "kt-inheritance-open"]
         },
         {
           "id": "kt1-m8",
@@ -764,7 +764,7 @@
             "Viết `interface BaiVietRepository` + bản giả trả dữ liệu cứng, nối bằng `@Binds` trong module (bài 15.2).",
             "`@HiltViewModel` nhận repository, màn Compose lấy bằng `hiltViewModel()` và hiện danh sách giả."
           ],
-          "cardIds": ["and-hilt-di", "and-offline-first", "oop-solid"]
+          "cardIds": ["and-hilt-di", "and-offline-first", "kt-classes-constructors"]
         },
         {
           "id": "kt2-m2",
@@ -842,7 +842,7 @@
             "Test ViewModel tìm kiếm và danh sách bằng `runTest` + thời gian ảo (bài 17.1).",
             "Ít nhất 2 Compose UI test: tìm kiếm và bấm bookmark (bài 17.2). Bấm **Chạy test project** trong Trạm học: tất cả xanh."
           ],
-          "cardIds": ["and-testing", "kt-delegation", "oop-composition"]
+          "cardIds": ["and-testing", "kt-delegation", "and-viewmodel-udf"]
         },
         {
           "id": "kt2-m8",

@@ -3,7 +3,7 @@
   "tracks": {
     "rn": "React Native",
     "js": "JavaScript/TypeScript",
-    "oop": "OOP",
+    "oop": "OOP (C++)",
     "dsa": "DSA",
     "kotlin": "Kotlin",
     "android": "Android"
@@ -1217,115 +1217,246 @@
     {
       "id": "oop-pillars",
       "track": "oop",
-      "concept": "Bốn tính chất của OOP",
-      "summary": "Đóng gói (encapsulation) giấu dữ liệu bên trong và chỉ cho truy cập qua phương thức; trừu tượng (abstraction) chỉ lộ ra những gì cần dùng; kế thừa (inheritance) cho lớp con dùng lại và mở rộng lớp cha; đa hình (polymorphism) cho cùng một lời gọi chạy hành vi khác nhau tùy đối tượng.",
+      "concept": "Bốn tính chất của OOP trong C++",
+      "summary": "Đóng gói (encapsulation) ẩn dữ liệu qua private/protected và kiểm soát truy cập bằng phương thức công khai; trừu tượng (abstraction) chỉ lộ giao diện cần dùng qua lớp trừu tượng/hàm thuần ảo; kế thừa (inheritance) cho lớp con mở rộng lớp cha; đa hình (polymorphism) cho cùng một lời gọi thực thi hành vi khác nhau tùy kiểu đối tượng.",
       "key_points": [
-        "Đóng gói giúp giữ bất biến (invariant) của đối tượng, ví dụ số dư không âm",
-        "Trừu tượng thường thể hiện bằng interface hoặc abstract class",
-        "Đa hình lúc chạy: lớp con override phương thức, gọi qua kiểu cha",
-        "Đa hình lúc biên dịch: overload (Kotlin/Java có, TypeScript chỉ có overload chữ ký)",
-        "Ví dụ thực tế: PaymentMethod với pay() khác nhau cho Card, Momo"
+        "Đóng gói giữ bất biến (invariant) của đối tượng bằng private/protected và hàm thành viên kiểm tra hợp lệ, ví dụ số dư tài khoản không âm",
+        "Trừu tượng trong C++ thể hiện bằng lớp trừu tượng có hàm thuần ảo (virtual void f() = 0;) để tách giao diện khỏi cài đặt",
+        "Đa hình lúc chạy (runtime polymorphism): lớp con override hàm virtual và gọi qua con trỏ/tham chiếu lớp cha (Base* hoặc Base&)",
+        "Đa hình lúc biên dịch (compile-time polymorphism): nạp chồng hàm (function overloading), nạp chồng toán tử và template",
+        "Ví dụ thực tế: lớp trừu tượng PaymentMethod với virtual void pay(int amount) = 0; được cài đặt riêng cho CardPayment, MomoPayment và gọi qua std::unique_ptr<PaymentMethod>"
       ],
       "pitfalls": [
-        "Chỉ đọc định nghĩa mà không có ví dụ",
-        "Nhầm đóng gói với chỉ đặt private cho có"
+        "Chỉ đọc thuộc lòng tên 4 tính chất mà không đưa được ví dụ cụ thể bằng C++",
+        "Nhầm đóng gói với việc đặt private rồi viết getter/setter cho mọi thuộc tính mà không kiểm soát bất biến",
+        "Quên từ khóa virtual ở lớp cha hoặc gọi đa hình qua đối tượng theo giá trị thay vì con trỏ/tham chiếu"
       ],
-      "applies_to": "Kotlin, Java, TypeScript",
+      "applies_to": "C++ (C++17/20)",
       "sources": [
-        "https://kotlinlang.org/docs/classes.html",
-        "https://kotlinlang.org/docs/inheritance.html",
-        "https://www.typescriptlang.org/docs/handbook/2/classes.html"
+        "https://en.cppreference.com/w/cpp/language/classes",
+        "https://en.cppreference.com/w/cpp/language/access",
+        "https://en.cppreference.com/w/cpp/language/virtual"
       ],
-      "verified": "2026-11-27"
+      "verified": "2026-11-28"
     },
     {
       "id": "oop-interface-abstract",
       "track": "oop",
-      "concept": "Interface và abstract class",
-      "summary": "Interface mô tả một hợp đồng (những gì đối tượng làm được), một lớp có thể hiện thực nhiều interface. Abstract class là lớp cha chưa hoàn chỉnh, có thể có state và code dùng chung, một lớp chỉ kế thừa được một lớp.",
+      "concept": "Lớp trừu tượng, hàm thuần ảo và interface trong C++",
+      "summary": "C++ không có từ khóa interface riêng: lớp trừu tượng (abstract class) là lớp có ít nhất một hàm thuần ảo (= 0) và không thể khởi tạo trực tiếp, còn interface theo quy ước C++ là lớp trừu tượng thuần chỉ gồm hàm thuần ảo và virtual destructor, không chứa biến thành viên.",
       "key_points": [
-        "Kotlin: interface có thể có phương thức mặc định nhưng không giữ state (không có backing field)",
-        "Abstract class có constructor và thuộc tính có state",
-        "Chọn interface khi nhiều lớp không liên quan cùng có một khả năng (Comparable, Clickable)",
-        "Chọn abstract class khi các lớp con thật sự là một loại và dùng chung code",
-        "Lập trình theo interface giúp dễ thay thế và dễ test (mock)"
+        "Abstract class có thể chứa dữ liệu thành viên, constructor và hàm cài đặt chung cho các lớp con kế thừa",
+        "Interface (pure abstract class) chỉ gồm các hàm thuần ảo (= 0) và virtual ~Interface() = default;, không giữ state; nhờ C++ hỗ trợ đa kế thừa nên một lớp có thể cài đặt nhiều interface",
+        "Lớp cha dùng cho đa hình bắt buộc có destructor public virtual (hoặc protected non-virtual nếu không cho hủy qua con trỏ lớp cha — CppCoreGuidelines C.35)",
+        "Chọn interface thuần khi nhiều lớp không cùng họ vẫn chia sẻ chung một khả năng (ví dụ ISerializable, IPrintable); chọn abstract class khi các lớp con thật sự cùng họ và dùng chung mã cài đặt",
+        "Lập trình phụ thuộc vào lớp trừu tượng (Base& hoặc std::unique_ptr<Base>) giúp dễ thay đổi cài đặt và dễ truyền mock/fake khi viết unit test"
       ],
       "pitfalls": [
-        "Dùng kế thừa chỉ để dùng lại vài hàm tiện ích",
-        "Interface quá to, lớp hiện thực phải viết hàm rỗng"
+        "Quên khai báo virtual destructor ở lớp trừu tượng khiến delete qua con trỏ lớp cha gây undefined behavior và rò rỉ tài nguyên lớp con",
+        "Đặt dữ liệu thành viên vào lớp dùng để đa kế thừa khiến dễ vướng bài toán hình thoi (diamond problem)",
+        "Thiết kế interface quá to khiến lớp con phải override nhiều hàm rỗng không dùng tới"
       ],
-      "applies_to": "Kotlin, Java, TypeScript",
+      "applies_to": "C++ (C++17/20)",
       "sources": [
-        "https://kotlinlang.org/docs/interfaces.html",
-        "https://www.typescriptlang.org/docs/handbook/2/classes.html#abstract-classes-and-members"
+        "https://en.cppreference.com/w/cpp/language/abstract_class",
+        "https://en.cppreference.com/w/cpp/language/destructor",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines"
       ],
-      "verified": "2026-11-27"
+      "verified": "2026-11-28"
     },
     {
       "id": "oop-composition",
       "track": "oop",
-      "concept": "Composition thay vì inheritance",
-      "summary": "Thay vì kế thừa để lấy hành vi, đối tượng chứa (has-a) các đối tượng khác và ủy quyền việc cho chúng. Cách này linh hoạt hơn, đổi hành vi lúc chạy được và tránh cây kế thừa sâu, dễ vỡ.",
+      "concept": "Composition thay vì kế thừa trong C++",
+      "summary": "Thay vì kế thừa (is-a) chỉ để tái sử dụng mã, lớp chứa các đối tượng thành viên (has-a) trực tiếp theo giá trị hoặc sở hữu qua con trỏ thông minh và ủy quyền hành vi cho chúng. Composition linh hoạt hơn, đổi hành vi lúc chạy được và tránh cây kế thừa sâu, dễ vỡ.",
       "key_points": [
-        "Kế thừa là quan hệ is-a, composition là has-a",
-        "Lớp cha thay đổi có thể làm hỏng lớp con (fragile base class)",
-        "Kotlin hỗ trợ ủy quyền bằng từ khóa by",
-        "React cũng ưu tiên composition: ghép component và custom hook thay vì kế thừa"
+        "Kế thừa biểu diễn quan hệ is-a và khớp chặt lớp con với lớp cha; composition biểu diễn quan hệ has-a và giảm phụ thuộc",
+        "Lớp cha thay đổi chi tiết cài đặt có thể vô tình làm hỏng lớp con (fragile base class) và cây kế thừa sâu rất khó bảo trì",
+        "Trong C++, composition có thể chứa đối tượng trực tiếp làm thành viên hoặc giữ std::unique_ptr<IStrategy> / tham chiếu interface để đổi hành vi lúc chạy",
+        "Các thành viên được tự động hủy theo thứ tự ngược lúc khai báo, kết hợp tự nhiên với RAII và Rule of Zero",
+        "C++ Core Guidelines ưu tiên composition thay cho private inheritance, chỉ dùng kế thừa khi thật sự cần quan hệ phân cấp hoặc override hàm virtual"
       ],
       "pitfalls": [
-        "Cây kế thừa sâu nhiều tầng",
-        "Lớp con override làm phá vỡ hành vi mà lớp cha mong đợi"
+        "Dùng kế thừa public chỉ để tái sử dụng vài hàm tiện ích dù hai lớp không có quan hệ is-a",
+        "Xây cây kế thừa nhiều tầng dẫn tới object slicing, diamond problem hoặc override làm phá vỡ hợp đồng lớp cha"
       ],
-      "applies_to": "Kotlin, Java, TypeScript, React",
+      "applies_to": "C++ (C++17/20)",
       "sources": [
-        "https://en.wikipedia.org/wiki/Composition_over_inheritance",
-        "https://kotlinlang.org/docs/delegation.html"
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines",
+        "https://en.cppreference.com/w/cpp/language/derived_class"
       ],
-      "verified": "2026-11-27"
+      "verified": "2026-11-28"
     },
     {
       "id": "oop-solid",
       "track": "oop",
-      "concept": "Nguyên tắc SOLID",
-      "summary": "Năm nguyên tắc thiết kế: S mỗi lớp một lý do để thay đổi; O mở để mở rộng, đóng để sửa đổi; L lớp con thay được lớp cha mà không làm sai chương trình; I tách interface nhỏ theo người dùng; D phụ thuộc vào trừu tượng chứ không vào lớp cụ thể.",
+      "concept": "Nguyên tắc SOLID trong C++",
+      "summary": "Năm nguyên tắc thiết kế lớp giúp mã C++ dễ mở rộng và bảo trì: S mỗi lớp một trách nhiệm; O mở để mở rộng, đóng để sửa đổi; L lớp con thay được lớp cha mà không làm sai chương trình; I tách interface nhỏ theo nhu cầu người dùng; D phụ thuộc vào trừu tượng thay vì lớp cụ thể.",
       "key_points": [
-        "S: tách lớp gọi API, lớp xử lý dữ liệu, lớp hiển thị",
-        "O: thêm loại thanh toán mới bằng lớp mới thay vì thêm if-else",
-        "L: ví dụ kinh điển hình vuông kế thừa hình chữ nhật",
-        "I: không bắt lớp hiện thực những hàm nó không cần",
-        "D: tiêm phụ thuộc (dependency injection), ví dụ repository nhận interface ApiClient"
+        "S (Single Responsibility): tách riêng lớp xử lý nghiệp vụ, lớp lưu trữ dữ liệu và lớp định dạng/xuất thay vì gom tất cả vào một lớp lớn",
+        "O (Open/Closed): mở rộng bằng lớp con kế thừa lớp trừu tượng có hàm thuần ảo (= 0) hoặc dùng template, thay vì thêm nhánh if-else/switch vào mã cũ",
+        "L (Liskov Substitution): đối tượng lớp con phải thay thế được lớp cha qua Base& / Base* mà không phá vỡ bất biến — ví dụ kinh điển Square kế thừa Rectangle",
+        "I (Interface Segregation): tách lớp trừu tượng thuần thành nhiều interface nhỏ để lớp cài đặt không phải viết hàm rỗng",
+        "D (Dependency Inversion): lớp cấp cao nhận lớp trừu tượng qua constructor (ví dụ IStorage& hoặc std::unique_ptr<IStorage>) thay vì tự khởi tạo lớp cụ thể bên trong"
       ],
       "pitfalls": [
-        "Thuộc tên năm chữ nhưng không đưa được ví dụ",
-        "Áp dụng quá mức tạo ra quá nhiều lớp nhỏ không cần thiết"
+        "Thuộc lòng tên 5 chữ cái nhưng không nêu được ví dụ thiết kế lớp C++ cụ thể",
+        "Lạm dụng SOLID tách quá nhiều lớp trừu tượng và hàm virtual không cần thiết làm mã rườm rà và giảm hiệu năng"
       ],
-      "applies_to": "Mọi ngôn ngữ hướng đối tượng",
+      "applies_to": "C++ (C++17/20)",
       "sources": [
-        "https://en.wikipedia.org/wiki/SOLID"
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines",
+        "https://en.cppreference.com/w/cpp/language/abstract_class"
       ],
-      "verified": "2026-11-27"
+      "verified": "2026-11-28"
     },
     {
-      "id": "oop-data-class",
+      "id": "oop-ctor-dtor",
       "track": "oop",
-      "concept": "Đối tượng giá trị, equals/hashCode và data class",
-      "summary": "So sánh đối tượng có hai kiểu: cùng tham chiếu (identity) hoặc cùng giá trị (equality). Kotlin data class tự sinh equals, hashCode, toString, copy dựa trên các thuộc tính trong constructor chính.",
+      "concept": "Constructor, Destructor và Member Initializer List",
+      "summary": "Constructor khởi tạo trạng thái hợp lệ cho đối tượng C++ và destructor (~ClassName) dọn dẹp tài nguyên khi đối tượng kết thúc vòng đời. Dùng danh sách khởi tạo (member initializer list) giúp khởi tạo trực tiếp từng thành viên hiệu quả và đúng ngữ nghĩa hơn gán trong thân hàm.",
       "key_points": [
-        "Kotlin: == gọi equals (so giá trị), === so tham chiếu",
-        "Ghi đè equals thì phải ghi đè hashCode cho nhất quán, nếu không HashMap/HashSet hoạt động sai",
-        "Đối tượng bất biến (val, copy) an toàn hơn khi chia sẻ giữa nhiều luồng",
-        "JavaScript so sánh object bằng tham chiếu, nên React dựa vào tham chiếu mới để biết state đổi"
+        "Member initializer list (: a(x), b(y)) khởi tạo trực tiếp thành viên thay vì khởi tạo mặc định rồi gán lại; bắt buộc với thành viên const, tham chiếu (&) và kiểu không có default constructor",
+        "Thành viên được khởi tạo theo đúng thứ tự khai báo trong lớp (không theo thứ tự ghi trong initializer list); thứ tự hủy luôn ngược lại",
+        "Khi kế thừa: constructor lớp cha chạy trước rồi tới thành viên và thân lớp con; destructor chạy ngược lại (lớp con trước, lớp cha sau)",
+        "Đánh dấu explicit cho constructor 1 tham số để chặn trình biên dịch tự ép kiểu ngầm (implicit conversion) gây lỗi khó thấy",
+        "Destructor mặc định là noexcept và không nên để ngoại lệ thoát ra ngoài (nếu đang unwind stack sẽ gọi std::terminate)"
       ],
       "pitfalls": [
-        "Dùng thuộc tính có thể thay đổi làm khóa trong HashMap",
-        "Mutate object trong state React rồi thắc mắc vì sao không render lại"
+        "Viết thứ tự trong initializer list khác thứ tự khai báo và để thành viên sau phụ thuộc thành viên trước chưa khởi tạo",
+        "Quên explicit trên constructor 1 tham số làm hàm nhận nhầm kiểu khác qua ép kiểu ngầm",
+        "Gán thành viên trong thân constructor rồi báo lỗi biên dịch khi gặp thành viên const hoặc tham chiếu"
       ],
-      "applies_to": "Kotlin, Java, JavaScript",
+      "applies_to": "C++ (C++17/20)",
       "sources": [
-        "https://kotlinlang.org/docs/data-classes.html",
-        "https://kotlinlang.org/docs/equality.html"
+        "https://en.cppreference.com/w/cpp/language/constructor",
+        "https://en.cppreference.com/w/cpp/language/destructor"
       ],
-      "verified": "2026-11-27"
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "oop-virtual-vtable",
+      "track": "oop",
+      "concept": "Hàm virtual, vtable, override/final và Object Slicing",
+      "summary": "Đa hình lúc chạy trong C++ dựa vào hàm virtual được gọi qua con trỏ (Base*) hoặc tham chiếu (Base&), thường cài đặt bằng con trỏ ẩn vptr trỏ tới bảng hàm ảo vtable. Hiểu đúng cơ chế này giúp tránh lỗi gõ sai chữ ký, object slicing và lỗi gọi hàm ảo trong constructor/destructor.",
+      "key_points": [
+        "Mỗi lớp có hàm virtual thường có một vtable chứa địa chỉ các hàm ảo; mỗi đối tượng giữ con trỏ vptr để tra đúng bản override theo kiểu động lúc chạy",
+        "Luôn ghi từ khóa override ở lớp con để trình biên dịch báo lỗi ngay nếu gõ sai tên, sai kiểu tham số hoặc thiếu const",
+        "Dùng final cho hàm ảo (chặn override tiếp) hoặc cho lớp (chặn kế thừa tiếp)",
+        "Object slicing xảy ra khi truyền hoặc gán lớp con vào biến lớp cha theo giá trị (Base b = derived;), làm mất phần dữ liệu và hành vi riêng của lớp con — phải truyền qua Base& hoặc Base*",
+        "Không gọi hàm virtual trong constructor hoặc destructor vì lúc đó đối tượng mang kiểu động của lớp đang chạy, chưa (hoặc không còn) gọi bản override của lớp con"
+      ],
+      "pitfalls": [
+        "Quên const hoặc sai kiểu tham số khi định nghĩa lại hàm ở lớp con mà không ghi override nên vô tình tạo hàm mới thay vì override",
+        "Lưu đối tượng đa hình trực tiếp trong std::vector<Base> gây object slicing thay vì std::vector<std::unique_ptr<Base>>",
+        "Gọi hàm virtual trong constructor lớp cha và kỳ vọng chạy cài đặt của lớp con"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/virtual",
+        "https://en.cppreference.com/w/cpp/language/override"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "oop-raii-rule-of-five",
+      "track": "oop",
+      "concept": "RAII, Copy/Move và Rule of Three / Five / Zero",
+      "summary": "RAII (Resource Acquisition Is Initialization) gắn việc giữ và giải phóng tài nguyên vào vòng đời đối tượng C++: cấp phát ở constructor, giải phóng tự động ở destructor kể cả khi có ngoại lệ. Quy tắc Rule of Three, Five và Zero hướng dẫn cách quản lý các hàm thành viên đặc biệt an toàn.",
+      "key_points": [
+        "RAII bảo đảm không rò rỉ bộ nhớ, file handle hay khóa mutex khi rời khối lệnh bình thường, return sớm hoặc ném exception",
+        "Nếu lớp quản lý con trỏ thô (new/new[]), copy mặc định chỉ sao chép nông (shallow copy) khiến hai đối tượng cùng trỏ một vùng nhớ, dễ gây double-free hoặc dangling pointer",
+        "Rule of Three: đã tự viết destructor, copy constructor hoặc copy assignment thì thường phải viết cả ba; Rule of Five (từ C++11) thêm move constructor và move assignment (nên đánh dấu noexcept)",
+        "Move semantics (tham chiếu rvalue T&&, std::move) chuyển giao tài nguyên thay vì sao chép sâu, giúp tăng hiệu năng và giữ nguồn ở trạng thái hợp lệ để hủy an toàn",
+        "Rule of Zero (khuyến nghị hàng đầu trong C++ hiện đại): đừng tự quản lý tài nguyên thô trong lớp nghiệp vụ — hãy dùng std::vector, std::string, std::unique_ptr để trình biên dịch tự sinh đủ 5 hàm an toàn"
+      ],
+      "pitfalls": [
+        "Viết destructor giải phóng con trỏ thô nhưng quên viết hoặc xóa (= delete) copy constructor và copy assignment gây double-free",
+        "Quên xử lý tự gán (self-assignment, a = a) hoặc quên giải phóng tài nguyên cũ trong copy assignment",
+        "Dùng lại giá trị cũ của đối tượng sau khi std::move mà không gán lại trước"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/raii",
+        "https://en.cppreference.com/w/cpp/language/rule_of_three",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "oop-smart-pointers",
+      "track": "oop",
+      "concept": "Con trỏ thông minh và quyền sở hữu trong C++",
+      "summary": "C++ hiện đại thay new/delete thủ công bằng con trỏ thông minh trong <memory> (unique_ptr, shared_ptr, weak_ptr) để áp dụng RAII và thể hiện rõ quyền sở hữu đối tượng động trong thiết kế OOP.",
+      "key_points": [
+        "std::unique_ptr<T>: sở hữu độc quyền, không copy được mà chỉ chuyển quyền sở hữu qua std::move; chi phí gần như bằng con trỏ thô; nên khởi tạo bằng std::make_unique<T>(...)",
+        "std::shared_ptr<T>: đồng sở hữu qua bộ đếm tham chiếu trong control block, chỉ hủy đối tượng khi shared_ptr cuối cùng kết thúc; nên tạo bằng std::make_shared<T>(...) để gộp cấp phát",
+        "std::weak_ptr<T>: tham chiếu quan sát không tăng bộ đếm mạnh, dùng để phá vòng tham chiếu (cyclic reference) giữa các shared_ptr; gọi .lock() để lấy shared_ptr tạm trước khi dùng",
+        "Ưu tiên std::unique_ptr làm lựa chọn mặc định cho đối tượng đa hình trên heap, chỉ dùng std::shared_ptr khi thật sự cần nhiều chủ sở hữu",
+        "Hàm chỉ sử dụng đối tượng mà không nhận quyền sở hữu nên nhận tham chiếu (T& / const T&) hoặc con trỏ thô không sở hữu (T*) thay vì nhận shared_ptr"
+      ],
+      "pitfalls": [
+        "Tạo hai std::shared_ptr độc lập từ cùng một con trỏ thô (raw pointer) gây hai control block và double-free",
+        "Hai lớp giữ std::shared_ptr trỏ chéo lẫn nhau (ví dụ Parent và Child) làm bộ đếm không bao giờ về 0 gây rò rỉ bộ nhớ",
+        "Dùng con trỏ thông minh mọi nơi kể cả khi biến cục bộ theo giá trị trên stack đã đủ"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/memory/unique_ptr",
+        "https://en.cppreference.com/w/cpp/memory/shared_ptr",
+        "https://en.cppreference.com/w/cpp/memory/weak_ptr"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "oop-value-operators",
+      "track": "oop",
+      "concept": "Ngữ nghĩa giá trị, nạp chồng toán tử và const-correctness",
+      "summary": "Khác với nhiều mô hình chỉ dùng tham chiếu, C++ mặc định theo ngữ nghĩa giá trị (value semantics): đối tượng có thể nằm trực tiếp trên stack và được so sánh/biến đổi qua nạp chồng toán tử (operator==, operator+, operator<<) kết hợp const-correctness.",
+      "key_points": [
+        "So sánh giá trị trong C++ thực hiện qua operator== (từ C++20 có thể khai báo bool operator==(const T&) const = default;), còn kiểm tra cùng một đối tượng trong bộ nhớ là so địa chỉ (&a == &b)",
+        "Khi dùng lớp tự định nghĩa làm khóa trong std::unordered_map/std::unordered_set, phải cung cấp cả operator== và hàm băm std::hash<T> (hoặc functor hash riêng) nhất quán với nhau",
+        "Nạp chồng toán tử: các toán tử =, [], (), -> bắt buộc là hàm thành viên; toán tử hai ngôi đối xứng (+, ==) và toán tử luồng (<<, >>) thường viết dạng non-member (có thể khai báo friend khi cần đọc thành viên private)",
+        "const-correctness: thêm const ở cuối hàm thành viên không sửa trạng thái để gọi được trên đối tượng const, và truyền tham số kiểu const T& để tránh sao chép tốn kém",
+        "Trong C++, struct và class có năng lực OOP giống hệt nhau, chỉ khác quyền truy cập và kiểu kế thừa mặc định (public ở struct, private ở class)"
+      ],
+      "pitfalls": [
+        "Quên ghi const ở hàm thành viên (như getName() const) khiến không gọi được hàm đó khi nhận tham số const T&",
+        "Viết operator<< dạng hàm thành viên nên bị ngược thứ tự toán hạng (obj << std::cout thay vì std::cout << obj)",
+        "Tưởng struct trong C++ không có constructor, destructor hay kế thừa như class"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/operators",
+        "https://en.cppreference.com/w/cpp/language/default_comparisons",
+        "https://en.cppreference.com/w/cpp/utility/hash",
+        "https://en.cppreference.com/w/cpp/language/friend"
+      ],
+      "verified": "2026-11-28"
+    },
+    {
+      "id": "oop-multiple-inheritance",
+      "track": "oop",
+      "concept": "Đa kế thừa, Diamond Problem và thành viên static",
+      "summary": "C++ cho phép một lớp kế thừa đồng thời nhiều lớp cha; hữu ích khi ghép nhiều interface thuần nhưng dễ gây mơ hồ tên và nhân bản lớp gốc trong cấu trúc hình thoi (Diamond Problem). Ngoài ra, thành viên static cho phép chia sẻ dữ liệu hoặc hàm ở cấp lớp thay vì từng đối tượng.",
+      "key_points": [
+        "Diamond Problem xảy ra khi B và C cùng kế thừa A, rồi D kế thừa cả B và C: mặc định D chứa hai bản sao của A khiến truy cập thành viên A bị mơ hồ (ambiguous)",
+        "Kế thừa ảo (class B : virtual public A và class C : virtual public A) giúp D chỉ giữ một bản sao chung của A, và lớp con cuối cùng (D) chịu trách nhiệm trực tiếp khởi tạo A",
+        "Thực hành tốt trong C++: chỉ nên đa kế thừa các interface thuần (không chứa biến thành viên), hạn chế đa kế thừa cài đặt có state",
+        "Biến thành viên static dùng chung cho mọi đối tượng của lớp (từ C++17 có thể khai báo inline static để khởi tạo ngay trong định nghĩa lớp)",
+        "Hàm thành viên static thuộc về lớp nên không có con trỏ this, không thể đánh dấu const hay virtual và chỉ truy cập trực tiếp các thành viên static"
+      ],
+      "pitfalls": [
+        "Gọi hàm trùng tên từ hai lớp cha mà không chỉ rõ phạm vi (Base1::f() hoặc override trong lớp con) gây lỗi biên dịch ambiguous",
+        "Quên rằng khi dùng virtual inheritance, constructor của lớp con cuối cùng (D) gọi thẳng constructor của lớp gốc ảo (A) thay vì để B hay C gọi",
+        "Cố truy cập biến thành viên thường hoặc dùng this bên trong hàm thành viên static"
+      ],
+      "applies_to": "C++ (C++17/20)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/derived_class",
+        "https://en.cppreference.com/w/cpp/language/static"
+      ],
+      "verified": "2026-11-28"
     },
     {
       "id": "dsa-bigo",

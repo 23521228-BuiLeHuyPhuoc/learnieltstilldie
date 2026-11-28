@@ -35,6 +35,23 @@ function normStep(step, level) {
   if (n >= 1 && n <= 4) return n;
   return level === 'hard' ? 3 : level === 'medium' ? 2 : 1;
 }
+// Track OOP chỉ hỏi, chấm và bàn luận theo C++ (không đưa Kotlin/Java/TypeScript/React vào).
+function isOopTrack(card) {
+  return !!(card && card.track === 'oop');
+}
+function oopCppRule(card) {
+  return isOopTrack(card)
+    ? '\nSTRICT SCOPE (OOP in C++ ONLY): Discuss, question, and grade OOP strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in Kotlin, Java, TypeScript, JavaScript, C#, Python, or React.'
+    : '';
+}
+function cardRefObj(card, includeSummary) {
+  const o = { concept: card.concept };
+  if (includeSummary) o.summary = card.summary;
+  o.key_points = card.key_points;
+  o.pitfalls = card.pitfalls;
+  if (card.applies_to) o.applies_to = card.applies_to;
+  return o;
+}
 function validateInterviewReply(out, input) {
   need(out && isStr(out.feedback) && (out.action === 'followup' || out.action === 'done'), 'Sai định dạng lượt trả lời');
   const lvl = normLevel(input && input.level);
@@ -593,13 +610,16 @@ Return a JSON object:
     prompt: ({ card, lang, avoid, level, step }) => {
       const lvl = normLevel(level);
       const st = normStep(step, lvl);
+      const roleDesc = isOopTrack(card)
+        ? 'for a C++ / software engineering internship in Vietnam.'
+        : 'for a mobile developer internship (React Native / Android) in Vietnam.';
       return `${HEAD}
-You are a friendly, patient technical interviewer for a mobile developer internship (React Native / Android) in Vietnam.
+You are a friendly, patient technical interviewer ${roleDesc}
 Interview language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
 ${INTERVIEW_LEVEL_GUIDE[lvl]}
-${INTERVIEW_STEP_GUIDE[st]}
+${INTERVIEW_STEP_GUIDE[st]}${oopCppRule(card)}
 Base the question strictly on this knowledge card and do not go beyond it:
-${JSON.stringify({ concept: card.concept, summary: card.summary, key_points: card.key_points, pitfalls: card.pitfalls })}${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}
+${JSON.stringify(cardRefObj(card, true))}${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}
 Return a JSON object: {"question": string}`;
     },
     validate: out => { need(out && isStr(out.question), 'Thiếu câu hỏi'); return out; },
@@ -614,11 +634,14 @@ Return a JSON object: {"question": string}`;
       const left = Math.max(0, Number(followupsLeft) || 0);
       const canFollow = left > 0 && !(lvl === 'easy' && curStep >= cap);
       const nextStep = Math.min(cap, curStep + 1);
+      const roleDesc = isOopTrack(card)
+        ? 'for a C++ / software engineering internship.'
+        : 'for a mobile developer internship.';
       return `${HEAD}
-You are a friendly, supportive technical interviewer for a mobile developer internship. Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
+You are a friendly, supportive technical interviewer ${roleDesc} Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
 ${INTERVIEW_LEVEL_GUIDE[lvl]}
-Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}
-Knowledge card for this question (the reference truth): ${JSON.stringify({ concept: card.concept, summary: card.summary, key_points: card.key_points, pitfalls: card.pitfalls })}
+Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}${oopCppRule(card)}
+Knowledge card for this question (the reference truth): ${JSON.stringify(cardRefObj(card, true))}
 Conversation for this question so far:
 ${turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
 Follow-ups left: ${left}. Maximum step allowed for this difficulty: ${cap}/4.
@@ -701,12 +724,13 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
     project: true, // server tự kiểm: chỉ gắn excerpt nếu card.track === 'project'
     prompt: ({ card, lang, level, turns, review, discuss, excerpt, project }) => {
       const isProj = card && card.track === 'project';
+      const mentorRole = isOopTrack(card) ? 'senior C++ software engineer' : 'senior mobile engineer';
       const refBlock = isProj && excerpt
         ? `Candidate's project "${(project && project.name) || ''}" — ${codeBlock(excerpt)}`
-        : 'Knowledge card (stay faithful to this reference and do not invent unrelated facts):\n' + JSON.stringify({ concept: card.concept, summary: card.summary, key_points: card.key_points, pitfalls: card.pitfalls });
+        : 'Knowledge card (stay faithful to this reference and do not invent unrelated facts):\n' + JSON.stringify(cardRefObj(card, true));
       return `${HEAD}
-You are a warm, patient senior mobile engineer mentoring a Vietnamese student right after an interview question.
-Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}. Difficulty level of this session: ${normLevel(level)}.
+You are a warm, patient ${mentorRole} mentoring a Vietnamese student right after an interview question.
+Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}. Difficulty level of this session: ${normLevel(level)}.${oopCppRule(card)}
 ${refBlock}
 Interview Q&A just finished:
 ${(turns || []).map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
@@ -948,18 +972,27 @@ Return a JSON object: {"reply": string, "follow_hint": string}`;
   interview_summary: {
     tier: 'strong',
     project: true, // server gắn đoạn code (it.code) cho những câu về dự án của người dùng
-    prompt: ({ lang, items }) => `${HEAD}
-You interviewed a candidate for a mobile developer internship. Language for your feedback: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
+    prompt: ({ lang, items }) => {
+      const list = Array.isArray(items) ? items : [];
+      const hasOop = list.some(it => it && isOopTrack(it.card));
+      const allOop = list.length > 0 && list.every(it => it && isOopTrack(it.card));
+      const roleDesc = allOop ? 'for a C++ / software engineering internship.' : 'for a mobile developer internship.';
+      const oopNote = hasOop
+        ? '\nSTRICT SCOPE for track "oop" cards: Grade and write model answers strictly for OOP in C++ (C++17/20). Do NOT mention, compare with, or give examples in Kotlin, Java, TypeScript, JavaScript, C#, Python, or React.'
+        : '';
+      return `${HEAD}
+You interviewed a candidate ${roleDesc} Language for your feedback: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.${oopNote}
 For each question below you get the reference (a knowledge card, or an excerpt of the candidate's own code) and the full exchange.
-${items.map((it, i) => `### Question ${i + 1} (cardId: ${it.card.id})
+${list.map((it, i) => `### Question ${i + 1} (cardId: ${it.card.id})
 ${it.card.track === 'project'
     ? 'Excerpt of the candidate\'s own code, file ' + it.card.concept + ' (may be truncated; judge explanations about the rest of the project by plausibility):\n"""\n' + (it.code || '') + '\n"""'
-    : 'Card: ' + JSON.stringify({ concept: it.card.concept, key_points: it.card.key_points, pitfalls: it.card.pitfalls })}
+    : 'Card: ' + JSON.stringify(cardRefObj(it.card, false))}
 Exchange:
 ${it.turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}`).join('\n\n')}
 Return a JSON object:
 {"items": [{"cardId": string, "score": integer 1-5, "good": what the candidate did well, "missing": what was missing or wrong, "model_answer": a concise strong answer (3-6 sentences)}] (same order),
- "overall": 2-3 encouraging sentences with what to study next}`,
+ "overall": 2-3 encouraging sentences with what to study next}`;
+    },
     validate: (out, input) => {
       out.items = arr(out.items);
       need(out.items.length === input.items.length && out.items.every(it => it && isInt(Math.round(it.score), 1, 5)), 'Số câu tổng kết không khớp');
@@ -1396,8 +1429,8 @@ Return a JSON object:
       const kindRules = {
         card: `Content kind: "card" (technical interview knowledge card in Vietnamese).
 Editable fields ONLY: ${JSON.stringify(allowed)} (plus "verified" = "${day || 'YYYY-MM-DD'}").
-Keep "id" and "track" UNCHANGED.
-Schema requirements: "concept" & "summary" non-empty; "key_points" >= 2 strings; "pitfalls" >= 1 string; "applies_to" non-empty; "sources" >= 1 official https:// documentation URLs (reactnative.dev, react.dev, docs.expo.dev, developer.android.com, kotlinlang.org, developer.mozilla.org, typescriptlang.org... — NEVER blogs, NEVER fabricated URLs); "verified" = "${day || 'YYYY-MM-DD'}".`,
+Keep "id" and "track" UNCHANGED.${cur.track === 'oop' ? '\nSTRICT SCOPE (track "oop"): Keep this card strictly focused on OOP in C++ (C++17/20). Do NOT mention Kotlin, Java, TypeScript, JavaScript, C#, Python, or React; cite official C++ docs (en.cppreference.com, isocpp.github.io).' : ''}
+Schema requirements: "concept" & "summary" non-empty; "key_points" >= 2 strings; "pitfalls" >= 1 string; "applies_to" non-empty; "sources" >= 1 official https:// documentation URLs (reactnative.dev, react.dev, docs.expo.dev, developer.android.com, kotlinlang.org, developer.mozilla.org, typescriptlang.org, en.cppreference.com, isocpp.github.io... — NEVER blogs, NEVER fabricated URLs); "verified" = "${day || 'YYYY-MM-DD'}".`,
         milestone: `Content kind: "milestone" (roadmap milestone or Kotlin/Android learning module in Vietnamese).
 Editable fields ONLY: ${JSON.stringify(allowed)}.
 Keep "id"${cur.number !== undefined ? ' and "number"' : ''} UNCHANGED.${Array.isArray(m.cardIds) && m.cardIds.length ? '\nIf you touch "cardIds", ONLY use IDs from this exact existing list: ' + JSON.stringify(m.cardIds) + '.' : '\nKeep "cardIds" unchanged unless the user explicitly asks to remove a bad ID.'}
