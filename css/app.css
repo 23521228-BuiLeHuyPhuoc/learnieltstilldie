@@ -5742,3 +5742,523 @@ body.pip-body {
   .ktl-hero-main, .ktl-hero-cta { min-width: 0; max-width: 100%; }
   .ktl-hero-cta .btn, .ktl-big-btn { white-space: normal; height: auto; padding-top: 8px; padding-bottom: 8px; }
 }
+
+/* ==================== XƯỞNG KOTLIN PHẦN 2: ANDROID (ĐỢT O) ==================== */
+.ktl-steps-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+  margin: 12px 0;
+}
+.ktl-steps-box.is-compact {
+  margin: 10px 0 0;
+  background: var(--surface-2);
+}
+.ktl-steps-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: .88rem;
+}
+.ktl-steps-box.is-compact .ktl-steps-head {
+  padding: 7px 10px;
+  font-size: .84rem;
+}
+.ktl-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ktl-step-row {
+  border-radius: 6px;
+  transition: background .12s ease;
+}
+.ktl-step-row:hover {
+  background: var(--surface-2);
+}
+.ktl-step-lbl {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 6px;
+  cursor: pointer;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.ktl-step-lbl .check {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.ktl-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--muted);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.ktl-step-row.is-done .ktl-step-num {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+.ktl-step-txt {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ktl-step-row.is-done .ktl-step-txt {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* Thẻ trạng thái phòng lab & chuẩn bị */
+.and-lab-bar {
+  flex-wrap: wrap;
+}
+.and-prep-card {
+  border-color: var(--warn-border);
+}
+.and-prep-log {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: .78rem;
+  line-height: 1.45;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Tab file bài Android (cuộn ngang được trên màn hẹp 375px) */
+.and-ex-card,
+.and-task-card {
+  min-width: 0;
+  max-width: 100%;
+}
+.and-file-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+.and-file-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: .8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color .12s ease, background .12s ease, color .12s ease;
+}
+.and-file-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+.and-file-tab.on {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--fg);
+  font-weight: 600;
+}
+.and-file-tab.has-err {
+  border-color: var(--bad-border);
+}
+.and-tab-ro {
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: .7rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.and-tab-err {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: #fff;
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: .7rem;
+  font-weight: 700;
+}
+.and-tab-pane {
+  display: none;
+  min-width: 0;
+}
+.and-tab-pane.is-active {
+  display: block;
+}
+.and-readonly-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--surface-2);
+}
+.and-sup-pre {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.and-sol-tabs {
+  margin: 6px 0 8px;
+}
+
+/* Danh sách lỗi biên dịch bấm để nhảy dòng */
+.and-diag-wrap {
+  margin-top: 10px;
+}
+.and-diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.and-diag-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bad-border);
+  background: color-mix(in srgb, var(--bad-soft) 55%, var(--surface));
+  color: var(--fg);
+  font-size: .84rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.and-diag-item:hover {
+  background: var(--bad-soft);
+}
+.and-diag-loc {
+  font-family: var(--mono);
+  font-weight: 650;
+  color: var(--bad);
+  white-space: nowrap;
+}
+.and-diag-msg {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.and-jump-inline {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: var(--mono);
+  font-weight: 650;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Xem giao diện @Preview (Của bạn vs Mẫu) */
+.and-preview-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.and-preview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.and-preview-grid.has-sample {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.and-preview-card {
+  margin: 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.and-preview-card figcaption {
+  align-self: flex-start;
+}
+.and-preview-card img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+/* Bài task, USB guide, Điện thoại & Logcat, Đọc crash */
+.and-verify-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.and-task-donebar {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.and-usb-guide {
+  margin-bottom: 14px;
+}
+.and-usb-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  flex-wrap: wrap;
+}
+.and-usb-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.and-usb-inline {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn-border);
+  background: var(--warn-soft);
+}
+.and-usb-steps {
+  margin: 4px 0 0;
+  padding-left: 1.35em;
+  display: grid;
+  gap: 5px;
+  font-size: .88rem;
+  line-height: 1.5;
+}
+.and-device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.and-device-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+  transition: border-color .12s ease, background .12s ease;
+}
+.and-device-row:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.and-device-row.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface));
+}
+.and-dev-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.and-dev-select {
+  width: auto;
+  max-width: 100%;
+  min-width: 200px;
+}
+.and-phone-grid {
+  gap: 14px;
+}
+.and-phone-shot img {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin: 0 auto;
+}
+.and-fg-info {
+  display: grid;
+  gap: 8px;
+}
+
+/* Khối Đọc crash & AI giải thích */
+.and-crash-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.and-cr-devbar {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.and-crash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.and-crash-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+.and-crash-item:hover {
+  border-color: var(--border-strong);
+}
+.and-crash-item.is-selected {
+  border-color: var(--bad-border);
+  background: color-mix(in srgb, var(--bad-soft) 50%, var(--surface));
+}
+.and-crash-exc {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: .82rem;
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+.and-crash-detail {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.and-trace-pre {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: .78rem;
+  line-height: 1.45;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.and-crash-explain {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
+  font-size: .9rem;
+}
+.and-ce-summary {
+  margin: 0 0 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.and-ce-block {
+  margin-top: 10px;
+}
+.and-ce-lbl {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.and-ce-where {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.and-ce-steps {
+  margin: 0;
+  padding-left: 1.35em;
+  display: grid;
+  gap: 4px;
+}
+
+/* Phần 3: thẻ Project thật trên #/kotlin */
+.and-proj-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.and-proj-card:hover {
+  border-color: var(--accent);
+}
+.and-proj-test-card {
+  min-width: 0;
+}
+
+/* Responsive màn hẹp 375px */
+@media (max-width: 640px) {
+  .and-preview-grid.has-sample,
+  .and-phone-grid {
+    grid-template-columns: 1fr;
+  }
+  .and-device-row {
+    flex-wrap: wrap;
+  }
+  .and-cr-bar .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .and-lab-bar .btn {
+    white-space: normal;
+  }
+  .and-ex-card .ktl-ex-bar .btn {
+    white-space: normal;
+  }
+}

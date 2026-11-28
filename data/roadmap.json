@@ -628,14 +628,28 @@
           "id": "kt1-m1",
           "title": "Khởi tạo dự án Compose Material 3 & cấu trúc package",
           "desc": "Tạo dự án Android (Kotlin DSL, Version Catalog libs.versions.toml), thiết lập theme Material 3 hỗ trợ Dark mode và chia package rõ theo tầng/tính năng (ui/, data/, model/).",
-          "doneWhen": "Build và chạy được trên máy ảo Android, có Scaffold + TopAppBar + FloatingActionButton, hỗ trợ sáng/tối và tổ chức dependency qua libs.versions.toml.",
+          "doneWhen": "Build và chạy được trên điện thoại (hoặc máy ảo), có Scaffold + TopAppBar + FloatingActionButton, hỗ trợ sáng/tối và tổ chức dependency qua libs.versions.toml.",
+          "steps": [
+            "Android Studio → New Project → **Empty Activity**, tên `ChiTieu`, package `vn.<tên-bạn>.chitieu`, minSdk 26, Kotlin DSL. Lưu ở thư mục đã đặt cho project này trong Trạm học.",
+            "Tạo package theo tính năng (bài 15.4): `core/ui/theme`, `feature/chitieu/{data,domain,ui}`.",
+            "Viết `ChiTieuTheme` có bảng màu sáng/tối (bài 10.5); `MainActivity` gọi `ChiTieuTheme { … }`.",
+            "Màn đầu tiên: `Scaffold` có `TopAppBar` (\"Chi tiêu\") và `FloatingActionButton` (+), nội dung tạm là một dòng chữ.",
+            "Chạy lên điện thoại thật, bật/tắt chế độ tối của máy để kiểm tra theme đổi theo. Commit git: \"Khởi tạo project\"."
+          ],
           "cardIds": ["and-activity-lifecycle", "and-compose-basics", "and-compose-layouts"]
         },
         {
           "id": "kt1-m2",
           "title": "Xây dựng tầng Room Database (@Entity, @Dao, @Database)",
           "desc": "Tạo bảng lưu ghi chú/khoản chi tiêu (id, tiêu đề, số tiền/nội dung, danh mục, thời gian, ghim), viết DAO trả về Flow và hàm suspend thêm/sửa/xóa, tách Entity khỏi domain model.",
-          "doneWhen": "KSP biên dịch Room thành công, ghi và đọc lại dữ liệu thật trên máy ảo, tắt app mở lại vẫn giữ đủ bản ghi.",
+          "doneWhen": "KSP biên dịch Room thành công, ghi và đọc lại dữ liệu thật trên điện thoại, tắt app mở lại vẫn giữ đủ bản ghi.",
+          "steps": [
+            "Thêm Room + KSP vào `libs.versions.toml` và `app/build.gradle.kts` (bài 13.1). Sync thành công.",
+            "Viết `ChiTieuEntity` (id, tieuDe, soTien, danhMuc, ngay, ghim) và model domain `ChiTieu` riêng, kèm hàm ánh xạ `toDomain()`/`toEntity()` (bài 15.4).",
+            "`ChiTieuDao`: `theoDoi(): Flow<List<ChiTieuEntity>>`, `them/sua/xoa` là `suspend` (bài 13.2). `AppDb` version 1.",
+            "Tạm thời thêm một nút \"Thêm mẫu\" để ghi vài khoản chi, rồi tắt hẳn app (vuốt khỏi đa nhiệm) và mở lại: dữ liệu phải còn.",
+            "Bấm **Chạy test project** trong Trạm học sau khi viết 1 test DAO đầu tiên bằng in-memory database (bài 13.1)."
+          ],
           "cardIds": ["and-room", "kt-data-classes"]
         },
         {
@@ -643,6 +657,12 @@
           "title": "ViewModel & StateFlow theo chuẩn UDF cho màn danh sách",
           "desc": "Tạo UiState bất biến (sealed hoặc data class), ViewModel đọc Flow từ Repository bằng stateIn(WhileSubscribed(5_000)), hỗ trợ tìm kiếm và lọc theo danh mục ngay trên Flow.",
           "doneWhen": "Màn danh sách thu thập state qua collectAsStateWithLifecycle(), gõ tìm kiếm hoặc đổi chip danh mục lọc mượt mà, xoay màn hình không mất bộ lọc.",
+          "steps": [
+            "Viết `ChiTieuRepository` (interface) + `ChiTieuRepositoryRoom` (bài 13.2).",
+            "`ChiTieuUiState` (data class: danh sách, tổng tiền, từ khóa, danh mục đang lọc). ViewModel dùng `combine(repo.theoDoi(), tuKhoa, danhMuc) { … }.stateIn(viewModelScope, WhileSubscribed(5_000), …)` (bài 11.2, 13.2).",
+            "Lưu từ khóa và danh mục đang lọc vào `SavedStateHandle` để xoay màn hình hay process death vẫn giữ (bài 11.4).",
+            "Màn danh sách thu state bằng `collectAsStateWithLifecycle()`, có ô tìm kiếm và hàng chip danh mục gửi sự kiện lên ViewModel (bài 11.3)."
+          ],
           "cardIds": ["and-viewmodel-udf", "kt-stateflow-sharedflow", "and-compose-state", "and-compose-effects"]
         },
         {
@@ -650,6 +670,12 @@
           "title": "Màn danh sách LazyColumn, nhóm theo ngày & trạng thái rỗng",
           "desc": "Hiển thị danh sách bằng LazyColumn có key ổn định, thẻ tổng quan tháng/tổng số mục ở đầu trang, thao tác xóa kèm Snackbar Hoàn tác (Undo) dùng rememberCoroutineScope.",
           "doneWhen": "Danh sách cuộn mượt, xóa mục hiện Snackbar cho bấm Hoàn tác khôi phục lại vào Room, và có màn trạng thái rỗng dễ hiểu khi chưa có dữ liệu.",
+          "steps": [
+            "`LazyColumn` nhóm theo ngày, `key = { it.id }`, tiêu đề ngày kèm tổng tiền (bài 10.4).",
+            "Thẻ tổng quan tháng ở đầu danh sách (`item { … }`): tổng chi, số khoản, cảnh báo nếu vượt ngân sách (bài 10.5).",
+            "Xóa một khoản: gọi ViewModel xóa, rồi hiện `Snackbar` có nút \"Hoàn tác\" (dùng `SnackbarHostState` + `rememberCoroutineScope`); bấm Hoàn tác thì thêm lại vào Room.",
+            "Trạng thái rỗng: biểu tượng + câu hướng dẫn \"Bấm + để thêm khoản chi đầu tiên\"."
+          ],
           "cardIds": ["and-compose-layouts", "and-compose-effects", "kt-collection-ops"]
         },
         {
@@ -657,6 +683,12 @@
           "title": "Điều hướng Navigation Compose & màn Thêm/Sửa có validate",
           "desc": "Thiết lập NavHost type-safe với 3 đích (Danh sách, Thêm/Sửa theo id tùy chọn, Thống kê/Cài đặt). Màn Thêm/Sửa kiểm tra hợp lệ đầu vào (tiêu đề trống, số tiền âm) và hiển thị lỗi rõ.",
           "doneWhen": "Tạo mới và chỉnh sửa bản ghi hiện có đều hoạt động trơn tru, back stack sạch không lặp màn hình, dữ liệu sai bị chặn với thông báo tiếng Việt rõ ràng.",
+          "steps": [
+            "Thêm Navigation Compose và plugin serialization (bài 12.1, việc thực hành 12.3).",
+            "Route: `DanhSach`, `SuaChiTieu(val id: Long? = null)` (null = thêm mới), `ThongKe`. Màn hình chỉ nhận lambda, không nhận NavController.",
+            "Màn Thêm/Sửa có ViewModel riêng đọc `id` bằng `toRoute()` (bài 12.1); kiểm tra tên trống, số tiền không hợp lệ bằng UseCase (bài 15.3) và hiện lỗi dưới ô nhập.",
+            "Lưu xong thì `popBackStack()` về danh sách; mở Thống kê bằng `launchSingleTop = true` (bài 12.2). Bấm Back nhiều lần: không có màn lặp."
+          ],
           "cardIds": ["and-navigation-compose", "kt-null-safety", "kt-sealed-enum"]
         },
         {
@@ -664,6 +696,12 @@
           "title": "Màn tổng kết theo danh mục & cài đặt bằng DataStore",
           "desc": "Làm màn thống kê tổng tiền/số ghi chú theo từng danh mục/tháng và màn Cài đặt dùng Preferences DataStore lưu chế độ sáng/tối và ngân sách tháng.",
           "doneWhen": "Đổi theme hoặc ngân sách tháng lưu vào DataStore, tắt app mở lại vẫn giữ nguyên cài đặt và cảnh báo khi chi vượt ngân sách.",
+          "steps": [
+            "UseCase tổng kết tháng theo danh mục (bài 15.3), màn Thống kê hiện từng danh mục và phần trăm.",
+            "`CaiDatRepository` dùng Preferences DataStore: chế độ sáng/tối/theo hệ thống, ngân sách tháng (bài 13.3).",
+            "`MainActivity` đọc cài đặt theme từ DataStore để chọn `darkTheme` cho `ChiTieuTheme`.",
+            "Tắt app mở lại: theme và ngân sách giữ nguyên; chi vượt ngân sách thì thẻ tổng quan chuyển màu cảnh báo."
+          ],
           "cardIds": ["and-datastore", "kt-flow-basics", "kt-collection-ops"]
         },
         {
@@ -671,6 +709,12 @@
           "title": "Viết Unit test cho ViewModel & DAO test cơ bản",
           "desc": "Tạo FakeRepository viết unit test cho ViewModel (lọc, thêm, xóa, thống kê) dùng runTest + TestDispatcher, và test truy vấn Room bằng in-memory database.",
           "doneWhen": "Toàn bộ unit test và DAO test chạy xanh 100%, không dùng Thread.sleep().",
+          "steps": [
+            "Tạo `FakeChiTieuRepository` trong `src/test` (bài 13.2, 17.1).",
+            "Test ViewModel danh sách: lọc theo từ khóa, theo danh mục, xóa và hoàn tác, dùng `runTest` + `MainDispatcherRule` (bài 17.1).",
+            "Test DAO bằng in-memory database với Robolectric hoặc chuyển sang `androidTest` (bài 13.1).",
+            "Bấm **Chạy test project** trong Trạm học: tất cả phải xanh. Không dùng `Thread.sleep()`."
+          ],
           "cardIds": ["and-testing", "kt-coroutines-basics", "oop-interface-abstract"]
         },
         {
@@ -678,6 +722,12 @@
           "title": "Rà soát code, ảnh demo & README chuẩn tuyển dụng",
           "desc": "Chạy Lint, dọn warning, kiểm tra xoay màn hình/cỡ chữ lớn, viết README có ảnh màn hình, sơ đồ kiến trúc UDF + Room và nhờ Mentor review dự án.",
           "doneWhen": "App chạy ổn định không crash, README trình bày mạch lạc kiến trúc + các điểm tối ưu, và đã giải quyết các góp ý chính từ Mentor.",
+          "steps": [
+            "Chạy **Code → Inspect Code** (Lint), sửa các cảnh báo quan trọng; thử cỡ chữ lớn và xoay ngang.",
+            "Chụp 3–4 ảnh màn hình (trang Điện thoại của Trạm học có nút Chụp màn hình), đưa vào README cùng sơ đồ kiến trúc UI → ViewModel → Repository → Room.",
+            "Viết README: tính năng, kiến trúc, thư viện, cách chạy, cách chạy test.",
+            "Bấm **Nhờ mentor xem** trên trang này, sửa các góp ý chính, rồi làm bản release ký thật (bài 17.3)."
+          ],
           "cardIds": ["and-activity-lifecycle", "and-viewmodel-udf", "and-offline-first"]
         }
       ]
@@ -708,6 +758,12 @@
           "title": "Thiết lập kiến trúc nhiều lớp & Hilt DI khung dự án",
           "desc": "Tạo cấu trúc phân lớp rõ ràng (ui/, domain/, data/remote/, data/local/, data/repository/, di/), cấu hình @HiltAndroidApp, @AndroidEntryPoint và các Hilt Module cơ bản.",
           "doneWhen": "Build sạch với Hilt + KSP, tiêm thành công một repository giả vào @HiltViewModel và hiển thị được trên màn Compose qua hiltViewModel().",
+          "steps": [
+            "Tạo project mới, thêm Hilt + KSP (bài 15.2). Lớp `App` có `@HiltAndroidApp`, khai báo trong manifest; `MainActivity` có `@AndroidEntryPoint`.",
+            "Tạo package `core/{network,database,di}` và `feature/<tên>/{data,domain,ui}` (bài 15.4).",
+            "Viết `interface BaiVietRepository` + bản giả trả dữ liệu cứng, nối bằng `@Binds` trong module (bài 15.2).",
+            "`@HiltViewModel` nhận repository, màn Compose lấy bằng `hiltViewModel()` và hiện danh sách giả."
+          ],
           "cardIds": ["and-hilt-di", "and-offline-first", "oop-solid"]
         },
         {
@@ -715,6 +771,12 @@
           "title": "Tầng Remote: Retrofit, OkHttp Interceptor & DTO Mapper",
           "desc": "Kết nối một REST API công khai thật, cấu hình OkHttp timeout + logging interceptor (chỉ bật khi debug), parse JSON bằng kotlinx.serialization/Moshi và viết hàm safeApiCall chuẩn.",
           "doneWhen": "Gọi API lấy danh sách và chi tiết thành công, ánh xạ sạch DTO → Domain model, và bắt rõ 3 trường hợp: thành công, mất mạng (IOException), lỗi HTTP (4xx/5xx).",
+          "steps": [
+            "Chọn một API công khai không cần khóa (ví dụ dữ liệu sách, tin tức công nghệ, câu hỏi lập trình). Thêm quyền INTERNET.",
+            "`@Serializable` DTO + `Json { ignoreUnknownKeys = true }`, interface Retrofit với `suspend` (bài 14.1).",
+            "OkHttp: timeout, `HttpLoggingInterceptor` chỉ bật ở debug, interceptor gắn header nếu API cần (bài 14.3). Cung cấp qua `@Provides @Singleton` (bài 15.2).",
+            "Hàm `goiAnToan` phân loại IOException / HttpException / SerializationException (bài 14.2), mapper DTO → domain (bài 14.1)."
+          ],
           "cardIds": ["and-retrofit-okhttp", "kt-coroutine-exceptions", "kt-null-safety"]
         },
         {
@@ -722,6 +784,12 @@
           "title": "Tầng Local (Room) & Repository Single Source of Truth (SSOT)",
           "desc": "Thiết kế bảng cache + bảng đánh dấu yêu thích (bookmark) trong Room. Viết OfflineFirstRepository: UI chỉ quan sát Flow từ Room; refresh gọi API rồi upsert vào Room trong transaction.",
           "doneWhen": "Bật chế độ máy bay (offline) mở app vẫn xem được toàn bộ dữ liệu đã cache và danh sách bookmark; có mạng kéo làm mới dữ liệu cập nhật mượt không nháy trắng.",
+          "steps": [
+            "Room: bảng cache bài viết và bảng bookmark; DAO trả Flow; `thayTatCa` trong `@Transaction` (bài 14.4).",
+            "`OfflineFirstRepository`: UI chỉ đọc Flow từ Room; `lamMoi()` gọi API rồi ghi Room; lỗi mạng thì giữ dữ liệu cũ và trả lỗi (bài 14.4).",
+            "Chính sách làm mới: lần đầu, kéo xuống, hoặc quá 15 phút (bài 14.4).",
+            "Thử bật chế độ máy bay rồi mở app: vẫn thấy dữ liệu đã cache và bookmark."
+          ],
           "cardIds": ["and-offline-first", "and-room", "kt-flow-basics", "kt-dispatchers-cancel"]
         },
         {
@@ -729,6 +797,12 @@
           "title": "Tìm kiếm reactive với Flow (debounce + flatMapLatest) & phân trang",
           "desc": "Xây ô tìm kiếm kết hợp debounce(300), distinctUntilChanged và flatMapLatest để tránh gọi thừa và tránh kết quả cũ ghi đè kết quả mới; hỗ trợ tải thêm trang hoặc kéo làm mới (PullToRefresh).",
           "doneWhen": "Gõ nhanh nhiều ký tự chỉ kích hoạt 1 truy vấn cuối cùng, không bị nhảy kết quả cũ, và hiện rõ trạng thái đang tải / lỗi kèm nút Thử lại.",
+          "steps": [
+            "ViewModel tìm kiếm với `debounce(300)`, `distinctUntilChanged`, `flatMapLatest` (bài 17.4).",
+            "Hiện rõ Đang tải / Lỗi + Thử lại / Rỗng (bài 14.2).",
+            "Kéo xuống để làm mới (`PullToRefreshBox` của Material 3) gọi `lamMoi()`.",
+            "Viết test: gõ nhanh nhiều ký tự chỉ gọi API một lần (bài 17.4)."
+          ],
           "cardIds": ["kt-flow-basics", "kt-stateflow-sharedflow", "kt-structured-concurrency"]
         },
         {
@@ -736,6 +810,12 @@
           "title": "Màn Chi tiết, Bookmark offline & Navigation Compose hoàn chỉnh",
           "desc": "Xây BottomBar 2–3 tab (Khám phá, Đã lưu, Cài đặt) và màn Chi tiết theo id, thao tác lưu/bỏ lưu đồng bộ tức thì giữa mọi tab nhờ chung nguồn Room SSOT.",
           "doneWhen": "Bấm Lưu ở màn Chi tiết thì quay lại tab Khám phá và tab Đã lưu đều tự cập nhật ngay không cần gọi API lại; chuyển tab giữ nguyên vị trí cuộn.",
+          "steps": [
+            "Scaffold + `NavigationBar` 3 tab: Khám phá, Đã lưu, Cài đặt (bài 12.3).",
+            "Màn Chi tiết theo id (`toRoute()`), nút Lưu/Bỏ lưu ghi vào bảng bookmark.",
+            "Vì cả hai tab cùng đọc Room, lưu ở màn Chi tiết thì tab Đã lưu tự cập nhật, không gọi API lại.",
+            "Chuyển tab qua lại: giữ vị trí cuộn (`saveState`/`restoreState`, bài 12.3)."
+          ],
           "cardIds": ["and-navigation-compose", "and-viewmodel-udf", "and-compose-layouts"]
         },
         {
@@ -743,6 +823,12 @@
           "title": "Đồng bộ nền định kỳ với WorkManager & xử lý quyền/mạng",
           "desc": "Cài đặt SyncWorker (CoroutineWorker) đồng bộ dữ liệu mới định kỳ khi có mạng (NetworkType.CONNECTED) và pin ổn, dùng enqueueUniquePeriodicWork tránh chạy trùng.",
           "doneWhen": "Kiểm tra bằng WorkManager test hoặc App Inspection thấy worker xếp lịch đúng ràng buộc, trả Result.retry() khi gặp lỗi mạng tạm thời.",
+          "steps": [
+            "`SyncWorker : CoroutineWorker` gọi `lamMoi()`; lỗi mạng trả `Result.retry()` (bài 16.3). Dùng `@HiltWorker` + `HiltWorkerFactory` nếu cần tiêm repository.",
+            "Xếp lịch `enqueueUniquePeriodicWork` mỗi 6–12 giờ, điều kiện có mạng và pin không yếu (bài 16.3).",
+            "Tùy chọn: thông báo \"Có bài mới\" qua kênh riêng, xin quyền POST_NOTIFICATIONS đúng lúc (bài 16.4).",
+            "Kiểm tra trong **App Inspection → Background Task Inspector** của Android Studio thấy worker được xếp lịch."
+          ],
           "cardIds": ["and-workmanager", "and-permissions-manifest", "kt-coroutines-basics"]
         },
         {
@@ -750,6 +836,12 @@
           "title": "Bộ test đầy đủ: Repository test, ViewModel test & Compose UI test",
           "desc": "Viết unit test cho Mapper, OfflineFirstRepository (dùng FakeApi + FakeDao kiểm chứng SSOT khi mạng lỗi vẫn giữ cache), ViewModel test với runTest và tối thiểu 2 Compose UI test (tìm kiếm + bấm bookmark).",
           "doneWhen": "Chạy lệnh test pass 100% ở cả local unit test và Compose UI test, kiểm phủ được các nhánh lỗi mạng và hủy coroutine.",
+          "steps": [
+            "Unit test mapper và `goiAnToan` (MockWebServer, bài 14.2).",
+            "Test `OfflineFirstRepository` với FakeApi + Room in-memory: mạng lỗi vẫn giữ cache (bài 14.4).",
+            "Test ViewModel tìm kiếm và danh sách bằng `runTest` + thời gian ảo (bài 17.1).",
+            "Ít nhất 2 Compose UI test: tìm kiếm và bấm bookmark (bài 17.2). Bấm **Chạy test project** trong Trạm học: tất cả xanh."
+          ],
           "cardIds": ["and-testing", "kt-delegation", "oop-composition"]
         },
         {
@@ -757,6 +849,12 @@
           "title": "Hoàn thiện sản phẩm, kiểm tra rò rỉ & review Mentor trước khi nộp CV",
           "desc": "Kiểm tra lại bảo mật (không hardcode key), tắt log nhạy cảm bản release, viết sơ đồ kiến trúc nhiều lớp + ảnh/video demo trong README và chạy phiên Mentor review toàn bộ dự án.",
           "doneWhen": "Build release/debug sạch warning nghiêm trọng, README đầy đủ kiến trúc + cách chạy + kết quả test, sẵn sàng trình bày sâu trong buổi phỏng vấn Android Intern.",
+          "steps": [
+            "Rà bảo mật: không ghi cứng khóa API trong code (dùng `local.properties` + `buildConfigField`), không log nhạy cảm ở release.",
+            "Bật R8, chạy thử bản release trên điện thoại (bài 17.3).",
+            "README: sơ đồ kiến trúc nhiều lớp, quyết định thiết kế (vì sao offline-first, vì sao Hilt), kết quả test, ảnh/video demo.",
+            "Bấm **Nhờ mentor xem** cả project, sửa góp ý, rồi luyện kể về project trong Phòng phỏng vấn (bài 17.4)."
+          ],
           "cardIds": ["and-offline-first", "and-hilt-di", "and-testing"]
         }
       ]

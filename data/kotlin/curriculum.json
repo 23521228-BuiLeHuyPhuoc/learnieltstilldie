@@ -1034,33 +1034,103 @@
    "id": "c09",
    "part": "android",
    "title": "Nền tảng Android",
-   "summary": "",
-   "ready": false,
+   "summary": "Cài đặt và chạy app đầu tiên lên điện thoại thật, hiểu Activity và vòng đời, Intent để mở màn hình và chia sẻ, Manifest và quyền lúc chạy, đọc Logcat để sửa crash. So sánh liên tục với React Native mà bạn đã biết.",
+   "ready": true,
    "lessons": [
     {
      "id": "c09-l01",
-     "title": "Cài Android Studio, tạo project, chạy trên điện thoại qua USB",
-     "ready": false
+     "title": "Android Studio, project đầu tiên và chạy trên điện thoại qua USB",
+     "minutes": 45,
+     "prereq": [
+      "c08-l04"
+     ],
+     "concepts": [
+      "android-studio",
+      "gradle",
+      "project-structure",
+      "usb-debugging"
+     ],
+     "goals": [
+      "Biết một project Android gồm những phần nào và mỗi phần giống gì bên React Native",
+      "Tạo project Empty Activity trong Android Studio và chạy lên điện thoại thật qua USB",
+      "Làm quen với ô chấm bài Android của Trạm học"
+     ]
     },
     {
      "id": "c09-l02",
      "title": "Activity và vòng đời",
-     "ready": false
+     "minutes": 35,
+     "prereq": [
+      "c09-l01"
+     ],
+     "concepts": [
+      "activity",
+      "lifecycle",
+      "configuration-change",
+      "lifecycle-observer"
+     ],
+     "goals": [
+      "Biết Activity là gì và các trạng thái trong vòng đời của nó",
+      "Biết hàm nào được gọi khi mở app, chuyển app khác, quay lại, xoay màn hình",
+      "Viết một lớp tự bật/tắt theo vòng đời bằng DefaultLifecycleObserver"
+     ]
     },
     {
      "id": "c09-l03",
      "title": "Intent: mở màn hình khác, chia sẻ, mở link",
-     "ready": false
+     "minutes": 35,
+     "prereq": [
+      "c09-l02"
+     ],
+     "concepts": [
+      "intent",
+      "explicit-intent",
+      "implicit-intent",
+      "extras"
+     ],
+     "goals": [
+      "Phân biệt Intent tường minh (mở Activity cụ thể) và Intent ngầm (nhờ app khác làm)",
+      "Gửi và đọc dữ liệu kèm theo (extras)",
+      "Chia sẻ văn bản và mở đường link bằng app có sẵn trên máy"
+     ]
     },
     {
      "id": "c09-l04",
-     "title": "AndroidManifest và quyền (runtime permission)",
-     "ready": false
+     "title": "AndroidManifest và quyền lúc chạy",
+     "minutes": 35,
+     "prereq": [
+      "c09-l03"
+     ],
+     "concepts": [
+      "manifest",
+      "permission",
+      "runtime-permission",
+      "activity-result"
+     ],
+     "goals": [
+      "Đọc hiểu AndroidManifest.xml: application, activity, intent-filter, uses-permission",
+      "Phân biệt quyền thường (cấp khi cài) và quyền nguy hiểm (phải xin lúc chạy)",
+      "Viết đúng quy trình xin quyền: kiểm tra, giải thích, xin, xử lý khi bị từ chối"
+     ]
     },
     {
      "id": "c09-l05",
-     "title": "Đọc log và sửa crash bằng Logcat",
-     "ready": false
+     "title": "Đọc Logcat và sửa crash",
+     "minutes": 40,
+     "prereq": [
+      "c09-l04"
+     ],
+     "concepts": [
+      "logcat",
+      "stack-trace",
+      "crash",
+      "defensive-code"
+     ],
+     "goals": [
+      "Ghi log đúng mức (d, i, w, e) và lọc log trong Logcat",
+      "Đọc stack trace: tìm loại lỗi, dòng \"Caused by\" và dòng đầu tiên thuộc code của bạn",
+      "Sửa các crash hay gặp nhất của người mới: null, chuyển số, chỉ số mảng, lateinit"
+     ]
     }
    ],
    "project": null
@@ -1069,33 +1139,109 @@
    "id": "c10",
    "part": "android",
    "title": "Jetpack Compose cơ bản",
-   "summary": "",
-   "ready": false,
+   "summary": "Viết giao diện bằng hàm Kotlin giống React: composable, Modifier, bố cục Column/Row/Box, state với remember và nâng state lên cha, danh sách LazyColumn, theme Material 3 và chế độ tối.",
+   "ready": true,
    "lessons": [
     {
      "id": "c10-l01",
-     "title": "Composable, Text, Button, Image, Modifier",
-     "ready": false
+     "title": "Composable đầu tiên: Text, Button, Icon và Modifier",
+     "minutes": 35,
+     "prereq": [
+      "c09-l01"
+     ],
+     "concepts": [
+      "composable",
+      "modifier",
+      "text",
+      "button",
+      "preview"
+     ],
+     "goals": [
+      "Viết hàm @Composable nhận tham số như một component React nhận props",
+      "Dùng Text, Button, Icon và chuỗi Modifier (padding, fillMaxWidth, clickable)",
+      "Hiểu vì sao thứ tự Modifier quan trọng, và xem giao diện bằng @Preview"
+     ]
     },
     {
      "id": "c10-l02",
-     "title": "Layout: Column, Row, Box, Spacer",
-     "ready": false
+     "title": "Bố cục: Column, Row, Box, Spacer và weight",
+     "minutes": 35,
+     "prereq": [
+      "c10-l01"
+     ],
+     "concepts": [
+      "layout",
+      "row",
+      "column",
+      "box",
+      "weight",
+      "arrangement"
+     ],
+     "goals": [
+      "Xếp phần tử theo chiều dọc, chiều ngang và chồng lên nhau",
+      "Căn chỉnh bằng Arrangement, Alignment và chia chỗ bằng weight",
+      "Viết hàm định dạng tiền dùng chung cho giao diện"
+     ]
     },
     {
      "id": "c10-l03",
-     "title": "State: remember, mutableStateOf, state hoisting",
-     "ready": false
+     "title": "State: remember, mutableStateOf và nâng state lên cha",
+     "minutes": 40,
+     "prereq": [
+      "c10-l02"
+     ],
+     "concepts": [
+      "state",
+      "remember",
+      "recomposition",
+      "state-hoisting",
+      "remember-saveable",
+      "text-field"
+     ],
+     "goals": [
+      "Giữ state trong composable bằng remember { mutableStateOf(…) }",
+      "Hiểu khi nào giao diện vẽ lại (recomposition)",
+      "Nâng state lên cha (state hoisting) để composable con dễ dùng lại và dễ test"
+     ]
     },
     {
      "id": "c10-l04",
-     "title": "LazyColumn và danh sách",
-     "ready": false
+     "title": "Danh sách với LazyColumn",
+     "minutes": 35,
+     "prereq": [
+      "c10-l03"
+     ],
+     "concepts": [
+      "lazy-column",
+      "items-key",
+      "empty-state",
+      "list-ui"
+     ],
+     "goals": [
+      "Hiện danh sách dài hiệu quả bằng LazyColumn và items(key = …)",
+      "Xử lý trạng thái rỗng và bấm vào từng dòng",
+      "Chèn tiêu đề nhóm trong danh sách"
+     ]
     },
     {
      "id": "c10-l05",
-     "title": "Theme, Material 3 và dark mode",
-     "ready": false
+     "title": "Theme, Material 3 và chế độ tối",
+     "minutes": 30,
+     "prereq": [
+      "c10-l04"
+     ],
+     "concepts": [
+      "material3",
+      "theme",
+      "color-scheme",
+      "dark-mode",
+      "typography"
+     ],
+     "goals": [
+      "Dùng màu và kiểu chữ từ MaterialTheme thay vì ghi cứng",
+      "Viết theme riêng của app với bảng màu sáng và tối",
+      "Theo chế độ tối của hệ thống bằng isSystemInDarkTheme()"
+     ]
     }
    ],
    "project": null
@@ -1104,28 +1250,83 @@
    "id": "c11",
    "part": "android",
    "title": "ViewModel và kiến trúc UDF",
-   "summary": "",
-   "ready": false,
+   "summary": "Đưa state và logic ra khỏi giao diện: ViewModel sống qua xoay màn hình, StateFlow làm nguồn state duy nhất, luồng dữ liệu một chiều (sự kiện đi lên, state đi xuống), và SavedStateHandle để không mất dữ liệu khi hệ thống giết app.",
+   "ready": true,
    "lessons": [
     {
      "id": "c11-l01",
      "title": "ViewModel và vòng đời",
-     "ready": false
+     "minutes": 35,
+     "prereq": [
+      "c10-l03"
+     ],
+     "concepts": [
+      "viewmodel",
+      "viewmodel-scope",
+      "configuration-change",
+      "on-cleared"
+     ],
+     "goals": [
+      "Biết vì sao cần ViewModel: giữ dữ liệu qua xoay màn hình",
+      "Lấy ViewModel trong Activity (by viewModels()) và trong Compose (viewModel())",
+      "Chạy coroutine trong viewModelScope, tự hủy khi ViewModel bị dọn"
+     ]
     },
     {
      "id": "c11-l02",
-     "title": "StateFlow trong ViewModel, collectAsStateWithLifecycle",
-     "ready": false
+     "title": "StateFlow trong ViewModel và collectAsStateWithLifecycle",
+     "minutes": 40,
+     "prereq": [
+      "c11-l01"
+     ],
+     "concepts": [
+      "stateflow",
+      "ui-state",
+      "collect-as-state-with-lifecycle",
+      "immutable-state"
+     ],
+     "goals": [
+      "Gom state màn hình thành một data class UiState bất biến",
+      "Lộ StateFlow chỉ đọc, sửa bằng MutableStateFlow.update { … }",
+      "Thu state trong Compose bằng collectAsStateWithLifecycle"
+     ]
     },
     {
      "id": "c11-l03",
-     "title": "Unidirectional Data Flow: event lên, state xuống",
-     "ready": false
+     "title": "Luồng dữ liệu một chiều (UDF): sự kiện đi lên, state đi xuống",
+     "minutes": 40,
+     "prereq": [
+      "c11-l02"
+     ],
+     "concepts": [
+      "udf",
+      "sealed-event",
+      "stateless-screen",
+      "reducer"
+     ],
+     "goals": [
+      "Mô hình hóa thao tác người dùng thành sealed interface sự kiện",
+      "Viết hàm onSuKien xử lý mọi sự kiện ở một chỗ, giống reducer",
+      "Tách màn hình thành phần không state, dễ preview và dễ test"
+     ]
     },
     {
      "id": "c11-l04",
      "title": "SavedStateHandle và process death",
-     "ready": false
+     "minutes": 35,
+     "prereq": [
+      "c11-l03"
+     ],
+     "concepts": [
+      "saved-state-handle",
+      "process-death",
+      "navigation-arguments"
+     ],
+     "goals": [
+      "Hiểu process death: khi nào ViewModel cũng mất",
+      "Lưu state nhỏ (từ khóa, tab đang chọn) bằng SavedStateHandle",
+      "Đọc tham số màn hình từ SavedStateHandle"
+     ]
     }
    ],
    "project": null
@@ -1134,23 +1335,65 @@
    "id": "c12",
    "part": "android",
    "title": "Điều hướng",
-   "summary": "",
-   "ready": false,
+   "summary": "Chuyển màn hình bằng Navigation Compose: route an toàn kiểu với @Serializable, truyền tham số, quản lý back stack (popUpTo, launchSingleTop) và thanh điều hướng dưới với nhiều tab.",
+   "ready": true,
    "lessons": [
     {
      "id": "c12-l01",
      "title": "Navigation Compose: route và tham số",
-     "ready": false
+     "minutes": 40,
+     "prereq": [
+      "c11-l04"
+     ],
+     "concepts": [
+      "navigation-compose",
+      "type-safe-route",
+      "nav-host",
+      "to-route"
+     ],
+     "goals": [
+      "Khai báo các màn hình bằng route @Serializable (object và data class)",
+      "Dựng NavHost, chuyển màn hình bằng navController.navigate(...)",
+      "Đọc tham số bằng toRoute() trong composable và trong ViewModel"
+     ]
     },
     {
      "id": "c12-l02",
-     "title": "Back stack và điều hướng lồng nhau",
-     "ready": false
+     "title": "Back stack: popUpTo, launchSingleTop và luồng đăng nhập",
+     "minutes": 35,
+     "prereq": [
+      "c12-l01"
+     ],
+     "concepts": [
+      "back-stack",
+      "pop-up-to",
+      "launch-single-top",
+      "auth-flow"
+     ],
+     "goals": [
+      "Đọc và hình dung back stack sau mỗi lần navigate",
+      "Bỏ màn hình đăng nhập khỏi back stack sau khi đăng nhập (popUpTo inclusive)",
+      "Tránh mở trùng một màn hình hai lần (launchSingleTop)"
+     ]
     },
     {
      "id": "c12-l03",
-     "title": "Bottom navigation",
-     "ready": false
+     "title": "Thanh điều hướng dưới (bottom navigation)",
+     "minutes": 40,
+     "prereq": [
+      "c12-l02"
+     ],
+     "concepts": [
+      "bottom-navigation",
+      "navigation-bar",
+      "save-restore-state",
+      "scaffold"
+     ],
+     "goals": [
+      "Dựng Scaffold với NavigationBar nhiều tab",
+      "Đánh dấu tab đang chọn theo back stack hiện tại",
+      "Chuyển tab không làm phình back stack và giữ được state mỗi tab"
+     ]
     }
    ],
    "project": null
@@ -1159,28 +1402,83 @@
    "id": "c13",
    "part": "android",
    "title": "Lưu dữ liệu",
-   "summary": "",
-   "ready": false,
+   "summary": "Lưu dữ liệu trên máy: Room (SQLite có kiểm tra lúc biên dịch) với Entity, DAO, Database; DAO trả Flow để giao diện tự cập nhật; DataStore cho cài đặt nhỏ; nâng phiên bản database bằng Migration mà không mất dữ liệu.",
+   "ready": true,
    "lessons": [
     {
      "id": "c13-l01",
      "title": "Room: Entity, DAO, Database",
-     "ready": false
+     "minutes": 45,
+     "prereq": [
+      "c11-l02"
+     ],
+     "concepts": [
+      "room",
+      "entity",
+      "dao",
+      "database",
+      "sql"
+     ],
+     "goals": [
+      "Khai báo bảng bằng @Entity, truy vấn bằng @Dao, gom lại bằng @Database",
+      "Viết @Insert, @Update, @Delete và @Query có tham số",
+      "Hiểu vì sao hàm DAO là suspend và không được chạy trên luồng giao diện"
+     ]
     },
     {
      "id": "c13-l02",
-     "title": "Room với Flow",
-     "ready": false
+     "title": "Room với Flow: giao diện tự cập nhật",
+     "minutes": 40,
+     "prereq": [
+      "c13-l01"
+     ],
+     "concepts": [
+      "room-flow",
+      "repository",
+      "state-in",
+      "sharing-started"
+     ],
+     "goals": [
+      "Cho DAO trả Flow để mỗi lần dữ liệu đổi là có danh sách mới",
+      "Bọc DAO trong Repository",
+      "Biến Flow thành StateFlow trong ViewModel bằng stateIn"
+     ]
     },
     {
      "id": "c13-l03",
      "title": "DataStore cho cài đặt",
-     "ready": false
+     "minutes": 30,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "datastore",
+      "preferences-keys",
+      "settings"
+     ],
+     "goals": [
+      "Biết khi nào dùng DataStore thay vì Room",
+      "Đọc cài đặt bằng Flow, ghi bằng edit { }",
+      "Gom cài đặt thành một data class"
+     ]
     },
     {
      "id": "c13-l04",
-     "title": "Migration cơ bản",
-     "ready": false
+     "title": "Migration cơ bản: nâng phiên bản database không mất dữ liệu",
+     "minutes": 35,
+     "prereq": [
+      "c13-l01"
+     ],
+     "concepts": [
+      "room-migration",
+      "schema-version",
+      "alter-table"
+     ],
+     "goals": [
+      "Hiểu vì sao đổi Entity phải tăng version và viết Migration",
+      "Viết Migration thêm cột bằng ALTER TABLE, khớp đúng định nghĩa Entity",
+      "Biết rủi ro của fallbackToDestructiveMigration"
+     ]
     }
    ],
    "project": null
@@ -1189,28 +1487,85 @@
    "id": "c14",
    "part": "android",
    "title": "Gọi mạng",
-   "summary": "",
-   "ready": false,
+   "summary": "Gọi REST API bằng Retrofit và kotlinx.serialization, tách DTO khỏi model của app, xử lý lỗi mạng thành trạng thái Loading/Success/Error, chèn token và thử lại bằng OkHttp interceptor, và làm app offline-first với Room là nguồn sự thật.",
+   "ready": true,
    "lessons": [
     {
      "id": "c14-l01",
      "title": "Retrofit và kotlinx.serialization",
-     "ready": false
+     "minutes": 45,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "retrofit",
+      "kotlinx-serialization",
+      "dto",
+      "mapper"
+     ],
+     "goals": [
+      "Khai báo API bằng interface có @GET, @Path, @Query và hàm suspend",
+      "Chuyển JSON thành data class bằng @Serializable, bỏ qua trường lạ",
+      "Tách DTO (hình dạng JSON) khỏi model của app bằng hàm ánh xạ"
+     ]
     },
     {
      "id": "c14-l02",
-     "title": "Xử lý lỗi mạng và trạng thái Loading/Success/Error",
-     "ready": false
+     "title": "Xử lý lỗi mạng và trạng thái Loading / Success / Error",
+     "minutes": 40,
+     "prereq": [
+      "c14-l01"
+     ],
+     "concepts": [
+      "error-handling",
+      "http-exception",
+      "io-exception",
+      "result-type",
+      "loading-state"
+     ],
+     "goals": [
+      "Phân loại lỗi: mất mạng (IOException), lỗi HTTP (HttpException), dữ liệu sai (SerializationException)",
+      "Gói mọi lần gọi mạng thành kết quả sealed, không để exception lọt ra giao diện",
+      "Hiện Loading, dữ liệu hoặc thông báo lỗi kèm nút Thử lại"
+     ]
     },
     {
      "id": "c14-l03",
-     "title": "OkHttp interceptor: log, token",
-     "ready": false
+     "title": "OkHttp interceptor: log, token, thử lại",
+     "minutes": 35,
+     "prereq": [
+      "c14-l02"
+     ],
+     "concepts": [
+      "okhttp",
+      "interceptor",
+      "auth-header",
+      "retry"
+     ],
+     "goals": [
+      "Hiểu interceptor nằm ở đâu trong một lần gọi mạng",
+      "Tự gắn header Authorization cho mọi request",
+      "Viết interceptor thử lại khi server tạm lỗi"
+     ]
     },
     {
      "id": "c14-l04",
      "title": "Offline-first: Room là nguồn sự thật",
-     "ready": false
+     "minutes": 45,
+     "prereq": [
+      "c14-l03"
+     ],
+     "concepts": [
+      "offline-first",
+      "single-source-of-truth",
+      "cache",
+      "refresh"
+     ],
+     "goals": [
+      "Hiểu mô hình offline-first: giao diện chỉ đọc từ database",
+      "Viết Repository làm mới dữ liệu: gọi mạng rồi ghi vào Room",
+      "Giữ dữ liệu cũ và báo lỗi khi mất mạng"
+     ]
     }
    ],
    "project": null
@@ -1219,28 +1574,87 @@
    "id": "c15",
    "part": "android",
    "title": "Dependency Injection và kiến trúc nhiều lớp",
-   "summary": "",
-   "ready": false,
+   "summary": "Vì sao lớp không nên tự tạo thứ nó cần, DI bằng tay với constructor và container, Hilt (Inject, Module, Binds, Provides, Singleton, Qualifier), tầng domain với UseCase, và chia package theo tính năng như dự án thật.",
+   "ready": true,
    "lessons": [
     {
      "id": "c15-l01",
-     "title": "Vì sao cần DI",
-     "ready": false
+     "title": "Vì sao cần Dependency Injection",
+     "minutes": 35,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "dependency-injection",
+      "constructor-injection",
+      "fake",
+      "app-container"
+     ],
+     "goals": [
+      "Nhận ra lớp \"tự tạo phụ thuộc\" khó test và khó đổi",
+      "Chuyển sang nhận phụ thuộc qua constructor (constructor injection)",
+      "Gom việc tạo đối tượng vào một container dùng chung"
+     ]
     },
     {
      "id": "c15-l02",
-     "title": "Hilt: @HiltAndroidApp, @Inject, @Module",
-     "ready": false
+     "title": "Hilt: Inject, Module, Binds, Provides, Singleton",
+     "minutes": 45,
+     "prereq": [
+      "c15-l01"
+     ],
+     "concepts": [
+      "hilt",
+      "inject",
+      "module",
+      "binds",
+      "provides",
+      "singleton",
+      "qualifier",
+      "hilt-viewmodel"
+     ],
+     "goals": [
+      "Đánh dấu lớp Hilt tự tạo được bằng @Inject constructor",
+      "Dạy Hilt cách tạo interface (@Binds) và lớp của thư viện (@Provides) trong @Module",
+      "Dùng @Singleton và @Qualifier; biết @HiltAndroidApp, @AndroidEntryPoint, @HiltViewModel"
+     ]
     },
     {
      "id": "c15-l03",
-     "title": "Repository và UseCase",
-     "ready": false
+     "title": "Repository và UseCase: tầng domain",
+     "minutes": 40,
+     "prereq": [
+      "c15-l02"
+     ],
+     "concepts": [
+      "use-case",
+      "domain-layer",
+      "clean-architecture",
+      "operator-invoke"
+     ],
+     "goals": [
+      "Biết ba tầng UI, domain, data và mỗi tầng chịu trách nhiệm gì",
+      "Viết UseCase gói một nghiệp vụ, gọi như hàm bằng operator invoke",
+      "Test UseCase bằng Repository giả"
+     ]
     },
     {
      "id": "c15-l04",
      "title": "Tổ chức package theo tính năng",
-     "ready": false
+     "minutes": 30,
+     "prereq": [
+      "c15-l03"
+     ],
+     "concepts": [
+      "package-by-feature",
+      "layer-mapping",
+      "project-structure"
+     ],
+     "goals": [
+      "Chia code theo tính năng thay vì theo loại lớp",
+      "Biết model nào thuộc tầng nào (Entity, Dto, domain, UI) và ánh xạ giữa chúng",
+      "Sắp xếp lại project của bạn theo cấu trúc này"
+     ]
     }
    ],
    "project": null
@@ -1248,29 +1662,86 @@
   {
    "id": "c16",
    "part": "android",
-   "title": "View truyền thống, chạy nền và hệ thống",
-   "summary": "",
-   "ready": false,
+   "title": "View truyền thống, chạy nền và thông báo",
+   "summary": "Đọc và viết giao diện XML với ViewBinding, danh sách RecyclerView với ListAdapter và DiffUtil (vẫn rất phổ biến trong code công ty), chạy việc nền đáng tin cậy bằng WorkManager, và gửi thông báo đúng chuẩn với kênh thông báo và quyền Android 13.",
+   "ready": true,
    "lessons": [
     {
      "id": "c16-l01",
      "title": "XML layout và ViewBinding",
-     "ready": false
+     "minutes": 40,
+     "prereq": [
+      "c10-l03"
+     ],
+     "concepts": [
+      "xml-layout",
+      "view-binding",
+      "click-listener",
+      "saved-instance-state"
+     ],
+     "goals": [
+      "Đọc và viết layout XML: LinearLayout, TextView, Button, thuộc tính id",
+      "Truy cập view an toàn bằng ViewBinding thay cho findViewById",
+      "Giữ dữ liệu qua xoay màn hình bằng onSaveInstanceState"
+     ]
     },
     {
      "id": "c16-l02",
-     "title": "RecyclerView, Adapter, DiffUtil",
-     "ready": false
+     "title": "RecyclerView, ListAdapter và DiffUtil",
+     "minutes": 45,
+     "prereq": [
+      "c16-l01"
+     ],
+     "concepts": [
+      "recyclerview",
+      "view-holder",
+      "list-adapter",
+      "diffutil"
+     ],
+     "goals": [
+      "Hiểu RecyclerView tái sử dụng ViewHolder thế nào",
+      "Viết ListAdapter với layout item dùng ViewBinding",
+      "Viết DiffUtil.ItemCallback đúng để danh sách cập nhật mượt"
+     ]
     },
     {
      "id": "c16-l03",
-     "title": "WorkManager",
-     "ready": false
+     "title": "WorkManager: việc nền đáng tin cậy",
+     "minutes": 40,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "workmanager",
+      "coroutine-worker",
+      "constraints",
+      "periodic-work",
+      "unique-work"
+     ],
+     "goals": [
+      "Biết khi nào dùng WorkManager (việc phải chạy kể cả khi app tắt)",
+      "Viết CoroutineWorker nhận dữ liệu vào, trả kết quả success/retry/failure",
+      "Xếp lịch việc định kỳ có điều kiện, không bị trùng lặp"
+     ]
     },
     {
      "id": "c16-l04",
      "title": "Notification và kênh thông báo",
-     "ready": false
+     "minutes": 40,
+     "prereq": [
+      "c16-l03"
+     ],
+     "concepts": [
+      "notification",
+      "notification-channel",
+      "pending-intent",
+      "post-notifications"
+     ],
+     "goals": [
+      "Tạo kênh thông báo (bắt buộc từ Android 8)",
+      "Dựng thông báo bằng NotificationCompat, bấm vào thì mở app (PendingIntent)",
+      "Kiểm tra quyền POST_NOTIFICATIONS trên Android 13+ trước khi gửi"
+     ]
     }
    ],
    "project": null
@@ -1279,28 +1750,92 @@
    "id": "c17",
    "part": "android",
    "title": "Kiểm thử và chuẩn bị phỏng vấn",
-   "summary": "",
-   "ready": false,
+   "summary": "Tự viết unit test cho ViewModel có coroutine và Flow, viết Compose UI test, hiểu Gradle, build variant và ký app để phát hành, rồi ôn các câu hỏi phỏng vấn intern/fresher Android hay gặp kèm bài code thường được ra.",
+   "ready": true,
    "lessons": [
     {
      "id": "c17-l01",
-     "title": "Unit test ViewModel với coroutines-test",
-     "ready": false
+     "title": "Tự viết unit test cho ViewModel với coroutines-test",
+     "minutes": 50,
+     "prereq": [
+      "c11-l02"
+     ],
+     "concepts": [
+      "unit-test",
+      "junit",
+      "fake",
+      "run-test",
+      "test-dispatcher",
+      "turbine",
+      "given-when-then"
+     ],
+     "goals": [
+      "Viết test theo khuôn Chuẩn bị → Hành động → Kiểm tra (Given–When–Then)",
+      "Dùng đồ giả (fake) thay cho database/mạng",
+      "Test code coroutine bằng runTest, MainDispatcherRule và thời gian ảo"
+     ]
     },
     {
      "id": "c17-l02",
      "title": "Compose UI test",
-     "ready": false
+     "minutes": 40,
+     "prereq": [
+      "c17-l01"
+     ],
+     "concepts": [
+      "compose-ui-test",
+      "semantics",
+      "finder",
+      "assertion",
+      "test-tag"
+     ],
+     "goals": [
+      "Viết Compose UI test: tìm phần tử (finder), thao tác (action), kiểm tra (assertion)",
+      "Tìm theo chữ, theo contentDescription và theo testTag",
+      "Test luồng người dùng thật: gõ, bấm, thấy kết quả"
+     ]
     },
     {
      "id": "c17-l03",
-     "title": "Gradle, build variant, ký app",
-     "ready": false
+     "title": "Gradle, build variant và ký app",
+     "minutes": 35,
+     "prereq": [
+      "c17-l01"
+     ],
+     "concepts": [
+      "gradle",
+      "build-variant",
+      "build-type",
+      "signing",
+      "r8",
+      "aab",
+      "version-code"
+     ],
+     "goals": [
+      "Đọc hiểu build.gradle.kts: plugins, android { }, dependencies",
+      "Phân biệt debug và release, bật R8 thu gọn code ở release",
+      "Ký app và xuất AAB lên Play Store; quản lý versionCode"
+     ]
     },
     {
      "id": "c17-l04",
-     "title": "Ôn phỏng vấn intern/fresher Android: câu hỏi hay gặp",
-     "ready": false
+     "title": "Ôn phỏng vấn intern/fresher Android",
+     "minutes": 60,
+     "prereq": [
+      "c17-l02"
+     ],
+     "concepts": [
+      "interview",
+      "debounce",
+      "flat-map-latest",
+      "memory-leak",
+      "anr"
+     ],
+     "goals": [
+      "Trả lời gọn, đúng các câu lý thuyết hay gặp (vòng đời, ViewModel, coroutine, Compose, Room, Hilt)",
+      "Làm được hai dạng bài code thường gặp: tìm kiếm có debounce và sửa rò rỉ bộ nhớ",
+      "Kể về project của mình theo cấu trúc rõ ràng"
+     ]
     }
    ],
    "project": null

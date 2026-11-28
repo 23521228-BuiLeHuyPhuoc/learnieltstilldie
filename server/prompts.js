@@ -1243,6 +1243,38 @@ Return a JSON object:
     },
   },
 
+  // Phần 2 Xưởng Kotlin: giải thích một crash Android (log từ adb logcat -b crash) cho người mới học.
+  android_crash_explain: {
+    tier: 'strong',
+    prompt: ({ crash, code, lessonTitle }) => `${HEAD}
+You are a patient Android mentor for a Vietnamese student who is new to Android (they know TypeScript/React Native and just learned Kotlin basics).
+Their app crashed on a real phone. Explain the crash in clear, friendly Vietnamese. Use only what the log (and code, if given) actually shows; if something is uncertain, say so instead of guessing.
+${lessonTitle ? 'Current lesson: ' + String(lessonTitle).slice(0, 200) + '\n' : ''}Crash log (from adb logcat, crash buffer):
+"""
+${String(crash || '').slice(0, 6000)}
+"""
+${code ? 'Related code the student pasted:\n"""\n' + String(code).slice(0, 5000) + '\n"""\n' : ''}Return a JSON object:
+{"summary_vi": "1-2 sentences: what went wrong, in plain Vietnamese",
+ "exception": "the exception class name, e.g. java.lang.NullPointerException",
+ "where": "file:line in the student's own code where it crashed (first stack frame from their package), or empty string",
+ "cause_vi": "why it happened, 2-4 sentences, explain the Android/Kotlin concept involved",
+ "fix_steps_vi": ["2-5 concrete steps to fix it"],
+ "fix_code": "a short corrected Kotlin snippet if you are confident, else empty string",
+ "prevent_vi": "1 sentence on how to avoid this kind of crash next time"}`,
+    validate: out => {
+      need(out && typeof out === 'object' && isStr(out.summary_vi), 'Thiếu phần giải thích crash');
+      return {
+        summary_vi: out.summary_vi.trim(),
+        exception: isStr(out.exception) ? out.exception.trim().slice(0, 200) : '',
+        where: isStr(out.where) ? out.where.trim().slice(0, 200) : '',
+        cause_vi: isStr(out.cause_vi) ? out.cause_vi.trim() : '',
+        fix_steps_vi: arr(out.fix_steps_vi).filter(isStr).map(s => s.trim()).slice(0, 6),
+        fix_code: isStr(out.fix_code) ? out.fix_code.replace(/\r\n/g, '\n').trim() : '',
+        prevent_vi: isStr(out.prevent_vi) ? out.prevent_vi.trim() : '',
+      };
+    },
+  },
+
   project_mentor: {
     tier: 'strong',
     mentor: true, // server đọc cây thư mục và file chính an toàn qua server/project.js

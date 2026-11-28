@@ -41,6 +41,7 @@
   // ---------------- Dữ liệu ----------------
   let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, WORDLISTS = null;
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
+  let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
   const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
@@ -565,7 +566,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -620,6 +621,7 @@
       case 'toeic': return parts[1] ? viewTask(parts[1]) : viewToeic('all');
       case 'khoa-luan': return viewThesis();
       case 'kotlin':
+        if (parts[1] === 'dien-thoai') return viewAndroidPhone();
         if (parts[1] === 'bai' && parts[2]) return viewKotlinLesson(decodeURIComponent(parts[2]));
         if (parts[1] === 'project' && parts[2]) return viewKotlinProject(decodeURIComponent(parts[2]));
         return viewKotlinLab();
@@ -10106,6 +10108,7 @@
     }
     const k = today();
     const items = C.roadmapTrackItems(track);
+    const isAndroidProject = track.id === 'kotlin-project-1' || track.id === 'kotlin-project-2';
     let dead = false;
     let folderInfo = null;
     let folderBusy = false;
@@ -10114,6 +10117,8 @@
     let mentorFocusId = '';
     let mentorNote = '';
     let mentorTimer = null;
+    let androidTestWidget = null;
+    let lastProjectTest = null;
     let dirDraft = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].dir) || '';
     let filesDraft = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].files) || '';
 
@@ -10121,6 +10126,7 @@
       dead = true;
       closeCardPeek();
       if (mentorTimer) { clearInterval(mentorTimer); mentorTimer = null; }
+      if (androidTestWidget) { androidTestWidget.destroy(); androidTestWidget = null; }
     });
 
     function renderFolderInfo() {
@@ -10330,7 +10336,7 @@
           }).join('')}</div>`;
       } else if (track.type === 'project') {
         bodyHtml = `
-          <div class="section-title">${I('sparkles')}Thư mục dự án &amp; Mentor dự án (Neon)</div>
+          <div class="section-title">${I('sparkles')}Thư mục dự án &amp; Mentor dự án (Neon)${isAndroidProject ? `<span class="spacer"></span><a class="btn sm" href="#/kotlin/dien-thoai">${I('smartphone')}Điện thoại &amp; Logcat</a>` : ''}</div>
           <div class="card card-pad rm-mentor-cfg">
             <div class="row" style="align-items:flex-end">
               <label style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:4px">
@@ -10349,10 +10355,14 @@
             </div>
             <div id="rmFolderInfo" style="margin-top:10px"></div>
           </div>
+          ${isAndroidProject ? `<div class="section-title">${I('code-xml')}Chạy test project Android</div><div id="rmAndroidTestHost" style="margin-bottom:14px"></div>` : ''}
           <div id="rmMentorBox" style="margin-top:12px"></div>
           <div class="section-title">${I('list-checks')}Các mốc dự án (${pr.done}/${pr.total})</div>
           <div class="rm-ms-list">${items.map((m, idx) => {
             const done = !!S.roadmap.done[m.id];
+            const stepsHtml = (Array.isArray(m.steps) && m.steps.length)
+              ? renderStepsChecklistHtml('rm:' + m.id, m.steps, { title: 'Các bước thực hiện', compact: true })
+              : '';
             return `<div class="card card-pad rm-ms-card ${done ? 'done' : ''}">
               <div class="rm-ms-top">
                 <input type="checkbox" class="check" data-tick="${esc(m.id)}" ${done ? 'checked' : ''} aria-label="Đánh dấu xong mốc ${idx + 1}">
@@ -10365,6 +10375,7 @@
                   <p class="small muted" style="margin:4px 0 8px">${esc(m.desc)}</p>
                   <div class="rm-donewhen"><b>Xong khi:</b> ${esc(m.doneWhen)}</div>
                   ${renderCardChips(m.cardIds)}
+                  ${stepsHtml}
                 </div>
                 <div class="rm-ms-acts">
                   <button class="btn sm" data-act="mentor-run" data-mid="${esc(m.id)}">${I('sparkles')}Nhờ mentor xem</button>
@@ -10378,6 +10389,9 @@
           <div class="section-title">${I('list-checks')}Các mốc mục tiêu (${pr.done}/${pr.total}) <span class="spacer"></span>${track.actionHref ? `<a class="btn sm primary" href="${esc(track.id === 'thesis' ? '#/khoa-luan' : track.actionHref)}">${esc(track.actionLabel || 'Mở ngay')}${I('arrow-right')}</a>` : ''}</div>
           <div class="rm-ms-list">${items.map((m, idx) => {
             const done = !!S.roadmap.done[m.id];
+            const stepsHtml = (Array.isArray(m.steps) && m.steps.length)
+              ? renderStepsChecklistHtml('rm:' + m.id, m.steps, { title: 'Các bước thực hiện', compact: true })
+              : '';
             return `<div class="card card-pad rm-ms-card ${done ? 'done' : ''}">
               <div class="rm-ms-top">
                 <input type="checkbox" class="check" data-tick="${esc(m.id)}" ${done ? 'checked' : ''} aria-label="Đánh dấu xong mốc ${idx + 1}">
@@ -10386,6 +10400,7 @@
                   <h3 class="rm-ms-title">${esc(m.title)}</h3>
                   <p class="small muted" style="margin:4px 0 8px">${esc(m.desc)}</p>
                   <div class="rm-donewhen"><b>Xong khi:</b> ${esc(m.doneWhen)}</div>
+                  ${stepsHtml}
                 </div>
                 <div class="rm-ms-acts">
                   <button type="button" class="btn sm ghost" data-outdated="milestone" data-oid="${esc(m.id)}" title="Báo mốc lộ trình lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>
@@ -10400,6 +10415,8 @@
       const trackTodayHere = track.id === 'kotlin-android'
         ? renderTodayHereCard('kotlin')
         : (track.type === 'project' ? renderTodayHereCard('projects', { trackId: track.id }) : '');
+
+      if (androidTestWidget) { androidTestWidget.destroy(); androidTestWidget = null; }
 
       view.innerHTML = page(`
         <div class="game-head">
@@ -10425,6 +10442,34 @@
       if (track.type === 'project') {
         renderFolderInfo();
         renderMentorBox();
+        if (isAndroidProject) {
+          const tHost = $('#rmAndroidTestHost');
+          if (tHost) {
+            androidTestWidget = mountAndroidProjectTestWidget(tHost, track.id, {
+              showProjectLink: false,
+              initialResult: lastProjectTest,
+              onResult: res => { lastProjectTest = res; },
+              beforeRun: async () => {
+                const dEl = $('#rmProjDir');
+                const fEl = $('#rmProjFiles');
+                if (dEl) dirDraft = dEl.value.trim();
+                if (fEl) filesDraft = fEl.value;
+                if (!dirDraft) {
+                  toast('Nhập đường dẫn thư mục project Android ở trên trước khi chạy test nhé!', 'bad');
+                  if (dEl) { dEl.focus(); dEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                  return false;
+                }
+                const savedDir = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].dir) || '';
+                const savedFiles = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].files) || '';
+                if (dirDraft !== savedDir || filesDraft !== savedFiles) {
+                  const chk = await saveAndCheckFolder(true);
+                  if (!chk || !chk.exists) return false;
+                }
+                return true;
+              },
+            });
+          }
+        }
       }
     }
 
@@ -10443,6 +10488,11 @@
       if (e.target.id === 'rmMentorQ') mentorNote = e.target.value;
     };
     view.onchange = e => {
+      const stepCb = e.target.closest('[data-step-key]');
+      if (stepCb) {
+        handleStepCheckboxChange(stepCb);
+        return;
+      }
       const cb = e.target.closest('[data-tick]');
       if (!cb) return;
       const item = items.find(x => x.id === cb.dataset.tick);
@@ -11715,8 +11765,2189 @@
     return { destroy, flushDraft };
   }
 
+  // ================= XƯỞNG KOTLIN PHẦN 2: ANDROID =================
+  const ANDROID_PKG_LS_KEY = 'tramhoc_android_pkg';
+  const KOTLIN_PROJECT_TRACK_MAP = { p01: 'kotlin-project-1', p02: 'kotlin-project-2' };
+
+  function androidFileLang(path) {
+    return /\.xml$/i.test(String(path || '')) ? 'xml' : 'kotlin';
+  }
+
+  function androidBaseName(path) {
+    return String(path || '').split(/[/\\]/).pop() || '';
+  }
+
+  function readSavedAndroidPkg() {
+    try { return String(localStorage.getItem(ANDROID_PKG_LS_KEY) || '').trim(); }
+    catch (e) { return ''; }
+  }
+
+  function saveAndroidPkg(pkg) {
+    try { localStorage.setItem(ANDROID_PKG_LS_KEY, String(pkg || '').trim()); }
+    catch (e) { /* bỏ qua khi trình duyệt chặn storage */ }
+  }
+
+  function fetchAndroidStatus() {
+    return api('/android/status')
+      .then(st => { androidStatus = st; return st; })
+      .catch(e => {
+        const errSt = { ok: false, error: (e && e.message) || 'Không kết nối được server để kiểm tra phòng lab Android' };
+        androidStatus = errSt;
+        return errSt;
+      });
+  }
+
+  function renderUsbGuideHtml(opts) {
+    const o = opts || {};
+    const listHtml = `<ol class="and-usb-steps">
+      <li>Bật <b>Tùy chọn nhà phát triển</b>: <i>Cài đặt → Giới thiệu điện thoại → bấm 7 lần vào Số bản dựng / Phiên bản phần mềm</i>.</li>
+      <li>Bật <b>Gỡ lỗi USB</b>: <i>Cài đặt → Tùy chọn nhà phát triển → bật Gỡ lỗi USB</i>.</li>
+      <li>Cắm <b>cáp dữ liệu</b> (không dùng cáp chỉ sạc) nối điện thoại với máy tính.</li>
+      <li>Trên điện thoại, chọn chế độ USB là <b>Truyền tệp</b> (File Transfer / MTP).</li>
+      <li>Khi hiện thông báo <i>Cho phép gỡ lỗi USB?</i>, tích nhớ máy tính này rồi bấm <b>Cho phép</b>.</li>
+    </ol>`;
+    if (o.collapsible) {
+      return `<details class="card card-pad and-usb-guide" ${o.open ? 'open' : ''}>
+        <summary class="and-usb-summary">${I('smartphone')}<b>Hướng dẫn kết nối điện thoại Android (Gỡ lỗi USB)</b><span class="small muted"> · 5 bước ngắn</span></summary>
+        <div class="and-usb-body">${listHtml}</div>
+      </details>`;
+    }
+    return `<div class="and-usb-inline">
+      <div class="row" style="gap:6px;margin-bottom:6px">
+        ${I('smartphone')}<b>Chưa thấy điện thoại nào đang kết nối</b>
+        ${o.showPhoneLink ? `<span class="spacer"></span><a class="btn sm" href="#/kotlin/dien-thoai">${I('smartphone')}Mở trang Điện thoại &amp; Logcat</a>` : ''}
+      </div>
+      ${listHtml}
+    </div>`;
+  }
+
+  function renderStepsChecklistHtml(stepKey, items, opts) {
+    const o = opts || {};
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) return '';
+    const lab = ensureKotlinLab();
+    const saved = Array.isArray(lab.steps && lab.steps[stepKey]) ? lab.steps[stepKey] : [];
+    const doneCnt = list.reduce((acc, _, i) => acc + (saved[i] ? 1 : 0), 0);
+    const title = o.title || 'Các bước thực hiện';
+    return `<div class="ktl-steps-box${o.compact ? ' is-compact' : ''}">
+      <div class="ktl-steps-head">
+        <b>${I('list-checks')}${esc(title)}</b>
+        <span class="spacer"></span>
+        <span class="badge ${doneCnt === list.length ? 'ok' : 'soft'}" data-step-count="${esc(stepKey)}">${doneCnt}/${list.length} bước</span>
+      </div>
+      <ol class="ktl-steps-list">${list.map((md, i) => {
+        const checked = !!saved[i];
+        return `<li class="ktl-step-row${checked ? ' is-done' : ''}">
+          <label class="ktl-step-lbl">
+            <input type="checkbox" class="check" data-step-key="${esc(stepKey)}" data-step-idx="${i}" data-step-total="${list.length}" ${checked ? 'checked' : ''}>
+            <span class="ktl-step-num">${i + 1}</span>
+            <span class="ktl-step-txt">${C.renderSimpleInlineMarkdown(md)}</span>
+          </label>
+        </li>`;
+      }).join('')}</ol>
+    </div>`;
+  }
+
+  function handleStepCheckboxChange(cb) {
+    if (!cb || !cb.dataset) return;
+    const key = cb.dataset.stepKey;
+    const idx = Number(cb.dataset.stepIdx);
+    const total = Number(cb.dataset.stepTotal) || 0;
+    if (!key || !Number.isInteger(idx) || idx < 0) return;
+    const lab = ensureKotlinLab();
+    if (!lab.steps || typeof lab.steps !== 'object') lab.steps = {};
+    const prev = Array.isArray(lab.steps[key]) ? lab.steps[key].slice() : [];
+    const len = Math.max(prev.length, total, idx + 1);
+    while (prev.length < len) prev.push(false);
+    prev[idx] = !!cb.checked;
+    lab.steps[key] = prev;
+    save();
+    const row = cb.closest('.ktl-step-row');
+    if (row) row.classList.toggle('is-done', !!cb.checked);
+    const box = cb.closest('.ktl-steps-box');
+    const badge = box ? box.querySelector('[data-step-count]') : null;
+    if (badge) {
+      const n = total || prev.length;
+      const done = prev.slice(0, n).filter(Boolean).length;
+      badge.textContent = done + '/' + n + ' bước';
+      badge.className = 'badge ' + (done === n ? 'ok' : 'soft');
+    }
+  }
+
+  // Thẻ trạng thái phòng lab Android: dùng chung ở đầu Phần 2 (#/kotlin) và trong ô bài Android khi needPrepare.
+  function mountAndroidLabStatusCard(hostEl, opts) {
+    const o = opts || {};
+    let dead = false;
+    let loading = !o.initialStatus;
+    let st = o.initialStatus || null;
+    let startingPrep = false;
+    let pollTimer = null;
+
+    function stopPoll() {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    }
+
+    function schedulePoll() {
+      stopPoll();
+      if (dead) return;
+      pollTimer = setTimeout(async () => {
+        if (dead) return;
+        const prevPrep = Boolean(st && st.preparing);
+        const next = await fetchAndroidStatus();
+        if (dead) return;
+        st = next;
+        loading = false;
+        render();
+        if (st && st.preparing) {
+          schedulePoll();
+        } else if (prevPrep && st && st.ok && st.labReady) {
+          toast('Phòng lab Android đã sẵn sàng!', 'ok');
+          if (typeof o.onReady === 'function') o.onReady(st);
+        }
+      }, 3000);
+    }
+
+    function tailLines(text, maxLines) {
+      const lines = String(text || '').replace(/\r\n/g, '\n').split('\n').filter(l => l.trim().length > 0);
+      return lines.slice(-maxLines).join('\n');
+    }
+
+    function render() {
+      if (dead || !hostEl) return;
+      const phoneLink = o.showPhoneLink
+        ? `<a class="btn sm" href="#/kotlin/dien-thoai">${I('smartphone')}Điện thoại &amp; Logcat</a>`
+        : '';
+
+      if (loading && !st) {
+        hostEl.innerHTML = `<div class="ktl-status-bar is-checking and-lab-bar">
+          <span class="ktl-sdot"></span>
+          <span>Đang kiểm tra phòng lab Android…</span>
+          <span class="spacer"></span>
+          ${phoneLink}
+        </div>`;
+        return;
+      }
+
+      if (st && st.ok && st.labReady) {
+        hostEl.innerHTML = `<div class="ktl-status-bar is-ok and-lab-bar">
+          <span class="ktl-sdot"></span>
+          <span><b>Phòng lab Android sẵn sàng</b> <span class="muted">· Android Studio, SDK, chấm bằng Robolectric</span></span>
+          <span class="spacer"></span>
+          ${phoneLink}
+        </div>`;
+        return;
+      }
+
+      if (st && st.ok && !st.labReady) {
+        const logTail = tailLines(st.prepareLog, 12);
+        const isPrep = Boolean(st.preparing || startingPrep);
+        const secs = Math.max(0, Number(st.prepareSeconds) || 0);
+        hostEl.innerHTML = `<div class="card card-pad and-prep-card">
+          <div class="row" style="gap:10px;align-items:flex-start;flex-wrap:wrap">
+            <div style="flex:1;min-width:220px">
+              <div class="row" style="gap:6px;margin-bottom:4px">
+                <span class="badge warn">${I('settings-2')}Phòng lab Android chưa chuẩn bị</span>
+                ${isPrep ? `<span class="badge soft">${I('timer')}Đang chuẩn bị · ${secs} giây</span>` : ''}
+              </div>
+              <p class="small muted" style="margin:4px 0 8px">
+                ${isPrep
+                  ? 'Đang tải thư viện Android &amp; Robolectric lần đầu (thường mất vài phút). Bạn cứ để yên hoặc đọc bài học, web tự kiểm tra lại mỗi 3 giây.'
+                  : 'Đã thấy Android Studio và Android SDK. Lần đầu cần chuẩn bị phòng lab (tải Gradle + Robolectric) để chấm bài tập Android bằng unit test thật.'}
+              </p>
+              ${st.prepareError && !isPrep ? `<div class="ktl-err-box" style="margin:8px 0"><div class="ktl-err-title">${I('circle-alert')}<b>Chuẩn bị chưa thành công</b></div><div class="ktl-err-body">${esc(st.prepareError)}</div></div>` : ''}
+              ${logTail ? `<pre class="and-prep-log">${esc(logTail)}</pre>` : ''}
+              <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+                ${isPrep
+                  ? `<div class="row" style="gap:8px"><div class="spinner"></div><span class="small">Đang tải thư viện… (${secs}s)</span></div>`
+                  : `<button type="button" class="btn sm primary" data-lab-act="prepare">${I('download')}Chuẩn bị phòng lab (lần đầu tải thư viện, vài phút)</button>`}
+                ${!isPrep ? `<button type="button" class="btn sm ghost" data-lab-act="recheck">${I('rotate-ccw')}Kiểm tra lại</button>` : ''}
+                ${phoneLink}
+              </div>
+            </div>
+          </div>
+        </div>`;
+        return;
+      }
+
+      const errMsg = (st && st.error) || 'Chưa tìm thấy Android Studio hoặc Android SDK trên máy.';
+      hostEl.innerHTML = `<div class="card card-pad ktl-missing-box and-prep-card">
+        <div class="row" style="align-items:flex-start;gap:10px">
+          ${I('circle-alert')}
+          <div style="flex:1;min-width:0">
+            <b>Chưa thiết lập xong môi trường Android</b>
+            <p class="small muted" style="margin:4px 0 8px">${esc(errMsg)}</p>
+            <ul class="small" style="margin:0 0 10px;padding-left:1.3em">
+              <li>Cài <b>Android Studio</b> và mở một lần để trình hướng dẫn tự tải <b>Android SDK</b>.</li>
+              <li>Nếu đã cài ở thư mục khác, vào <b>Cài đặt</b> nhập <code>androidStudioDir</code>, <code>androidSdkDir</code>, <code>androidLabDir</code> (để trống để tự tìm).</li>
+            </ul>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <a class="btn sm primary" href="#/cai-dat">${I('settings-2')}Mở Cài đặt</a>
+              <button type="button" class="btn sm" data-lab-act="recheck" ${loading ? 'disabled' : ''}>${I('rotate-ccw')}${loading ? 'Đang kiểm tra…' : 'Kiểm tra lại'}</button>
+              ${phoneLink}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    async function refresh() {
+      loading = true;
+      render();
+      const next = await fetchAndroidStatus();
+      if (dead) return;
+      st = next;
+      loading = false;
+      render();
+      if (st && st.preparing) schedulePoll();
+      else if (st && st.ok && st.labReady && o.notifyReadyOnLoad && typeof o.onReady === 'function') o.onReady(st);
+    }
+
+    async function startPrepare() {
+      if (startingPrep || (st && st.preparing)) return;
+      startingPrep = true;
+      render();
+      try {
+        const r = await api('/android/prepare', 'POST', {});
+        if (dead) return;
+        startingPrep = false;
+        if (r && r.ok === false) {
+          toast(r.error || 'Không bắt đầu chuẩn bị được', 'bad');
+          await refresh();
+          return;
+        }
+        const next = await fetchAndroidStatus();
+        if (dead) return;
+        st = next;
+        render();
+        if (st && st.preparing) schedulePoll();
+        else if (st && st.ok && st.labReady) {
+          toast('Phòng lab Android đã sẵn sàng!', 'ok');
+          if (typeof o.onReady === 'function') o.onReady(st);
+        }
+      } catch (e) {
+        if (dead) return;
+        startingPrep = false;
+        toast('Lỗi chuẩn bị phòng lab: ' + e.message, 'bad');
+        await refresh();
+      }
+    }
+
+    function onClick(e) {
+      const btn = e.target.closest('[data-lab-act]');
+      if (!btn || !hostEl.contains(btn)) return;
+      const act = btn.dataset.labAct;
+      if (act === 'prepare') return startPrepare();
+      if (act === 'recheck') return refresh();
+    }
+
+    hostEl.addEventListener('click', onClick);
+    render();
+    if (!o.initialStatus || o.refreshOnMount !== false) {
+      refresh();
+    } else if (st && st.preparing) {
+      schedulePoll();
+    }
+
+    return {
+      refresh,
+      destroy() {
+        dead = true;
+        stopPoll();
+        hostEl.removeEventListener('click', onClick);
+      },
+    };
+  }
+
+  // Khối Đọc crash & Nhờ AI giải thích: dùng chung cho trang #/kotlin/dien-thoai và bài task verify 'crash'.
+  function mountCrashReaderWidget(hostEl, opts) {
+    const o = opts || {};
+    let dead = false;
+    let devices = [];
+    let devLoading = false;
+    let devErr = '';
+    let localSerial = '';
+    let pkgDraft = readSavedAndroidPkg() || o.defaultPkg || '';
+    let reading = false;
+    let readErr = '';
+    let crashes = null;
+    let selectedIdx = 0;
+    let codeDraft = '';
+    let aiBusy = false;
+    let aiErr = '';
+    let aiSecs = 0;
+    let aiTimer = null;
+    let aiResult = null;
+
+    function currentSerial() {
+      if (typeof o.getSerial === 'function') return o.getSerial() || '';
+      return localSerial;
+    }
+
+    function stopAiTimer() {
+      if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+    }
+
+    async function loadDevices() {
+      if (!o.ownDevicePicker || devLoading) return;
+      devLoading = true;
+      devErr = '';
+      render();
+      try {
+        const r = await api('/android/devices');
+        if (dead) return;
+        devLoading = false;
+        if (r && r.ok === false) {
+          devErr = r.error || 'Không đọc được danh sách thiết bị';
+          devices = [];
+        } else {
+          devices = Array.isArray(r && r.devices) ? r.devices : [];
+          const ready = devices.filter(d => d && d.state === 'device');
+          if (ready.length && !ready.some(d => d.serial === localSerial)) {
+            localSerial = ready[0].serial;
+          } else if (!ready.length) {
+            localSerial = '';
+          }
+        }
+      } catch (e) {
+        if (dead) return;
+        devLoading = false;
+        devErr = e.message || 'Lỗi gọi /api/android/devices';
+        devices = [];
+      }
+      render();
+    }
+
+    async function doReadCrashes() {
+      if (reading) return;
+      const pkgInput = hostEl.querySelector('[data-cr-pkg]');
+      if (pkgInput) pkgDraft = pkgInput.value.trim();
+      saveAndroidPkg(pkgDraft);
+
+      if (o.ownDevicePicker && !currentSerial()) {
+        await loadDevices();
+        if (dead || !currentSerial()) return;
+      }
+      const serial = currentSerial();
+      if (!serial) {
+        readErr = 'Hãy chọn một điện thoại ở trạng thái sẵn sàng trước khi đọc crash.';
+        render();
+        return;
+      }
+
+      reading = true;
+      readErr = '';
+      aiErr = '';
+      render();
+      try {
+        const r = await api('/android/crashes', 'POST', { serial, pkg: pkgDraft || undefined });
+        if (dead) return;
+        reading = false;
+        if (r && r.ok === false) {
+          readErr = r.error || 'Không đọc được logcat từ điện thoại.';
+          crashes = null;
+        } else {
+          crashes = Array.isArray(r && r.crashes) ? r.crashes : [];
+          selectedIdx = 0;
+          aiResult = null;
+          aiErr = '';
+        }
+      } catch (e) {
+        if (dead) return;
+        reading = false;
+        readErr = e.message || 'Lỗi gọi API đọc crash';
+        crashes = null;
+      }
+      render();
+    }
+
+    async function doExplainCrash() {
+      if (aiBusy) return;
+      const sel = Array.isArray(crashes) ? crashes[selectedIdx] : null;
+      if (!sel || !sel.text) return toast('Chọn một crash trước khi nhờ AI giải thích nhé!', 'bad');
+      const codeTa = hostEl.querySelector('[data-cr-code]');
+      if (codeTa) codeDraft = codeTa.value;
+
+      aiBusy = true;
+      aiErr = '';
+      aiSecs = 0;
+      render();
+      const t0 = Date.now();
+      stopAiTimer();
+      aiTimer = setInterval(() => {
+        aiSecs = Math.round((Date.now() - t0) / 1000);
+        const el = hostEl.querySelector('[data-cr-aisec]');
+        if (el) el.textContent = String(aiSecs);
+      }, 1000);
+
+      try {
+        const r = await runAI('android_crash_explain', {
+          crash: sel.text,
+          code: codeDraft.trim() || undefined,
+          lessonTitle: o.lessonTitle || undefined,
+        });
+        stopAiTimer();
+        if (dead) return;
+        aiBusy = false;
+        aiResult = r;
+        render();
+        if (typeof o.onExplained === 'function') o.onExplained(r, sel);
+      } catch (e) {
+        stopAiTimer();
+        if (dead) return;
+        aiBusy = false;
+        aiErr = e.code === 'het_luot'
+          ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.'
+          : (e.message || 'Không gọi được AI giải thích crash');
+        render();
+      }
+    }
+
+    function renderDevicePickerHtml() {
+      if (!o.ownDevicePicker) return '';
+      const ready = devices.filter(d => d && d.state === 'device');
+      const unauth = devices.filter(d => d && d.state === 'unauthorized');
+      let noteHtml = '';
+      if (devErr) {
+        noteHtml = `<div class="ktl-err-box" style="margin-top:8px"><div class="ktl-err-title">${I('circle-alert')}<b>Không tìm được thiết bị</b></div><div class="ktl-err-body">${esc(devErr)}</div></div>`;
+      } else if (!devLoading && devices.length === 0) {
+        noteHtml = renderUsbGuideHtml({ compact: true, showPhoneLink: true });
+      } else if (!devLoading && ready.length === 0 && unauth.length > 0) {
+        noteHtml = `<div class="banner warn" style="margin-top:8px">${I('smartphone')}<span>Điện thoại đang ở trạng thái <b>Chưa cho phép (unauthorized)</b>. Mở khóa màn hình điện thoại và bấm <b>Cho phép</b> trên hộp thoại Gỡ lỗi USB, rồi bấm <b>Làm mới máy</b>.</span></div>`;
+      } else if (ready.length > 1) {
+        noteHtml = `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+          <label class="small muted" for="crDevSel">Chọn máy:</label>
+          <select id="crDevSel" class="input and-dev-select" data-cr-dev>${ready.map(d => `<option value="${esc(d.serial)}" ${d.serial === localSerial ? 'selected' : ''}>${esc((d.model || 'Android') + ' (' + d.serial + ')')}</option>`).join('')}</select>
+        </div>`;
+      } else if (ready.length === 1) {
+        const d = ready[0];
+        noteHtml = `<div class="row" style="gap:6px;margin-top:6px"><span class="badge ok">${I('smartphone')}${esc(d.model || 'Android')}</span><code class="small">${esc(d.serial)}</code></div>`;
+      }
+      return `<div class="and-cr-devbar">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn sm" data-cr-act="refresh-dev" ${devLoading ? 'disabled' : ''}>${I('rotate-ccw')}${devLoading ? 'Đang tìm máy…' : 'Làm mới máy'}</button>
+          <a class="btn sm ghost" href="#/kotlin/dien-thoai">${I('smartphone')}Mở trang Điện thoại &amp; Logcat</a>
+        </div>
+        ${noteHtml}
+      </div>`;
+    }
+
+    function renderExplainHtml() {
+      if (aiBusy) {
+        return `<div class="ktl-busy-box" style="margin-top:10px"><div class="spinner"></div><div><b>AI đang phân tích crash Android… <span data-cr-aisec>${aiSecs}</span>s</b><div class="small muted">Đang đọc stack trace để tìm nguyên nhân gốc và cách sửa.</div></div></div>`;
+      }
+      if (aiErr) {
+        return `<div class="ktl-err-box" style="margin-top:10px"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa giải thích được crash</b></div><div class="ktl-err-body">${esc(aiErr)}<div class="row" style="margin-top:8px"><button type="button" class="btn sm primary" data-cr-act="explain">${I('rotate-ccw')}Thử lại</button></div></div></div>`;
+      }
+      if (!aiResult) return '';
+      const r = aiResult;
+      const steps = Array.isArray(r.fix_steps_vi) ? r.fix_steps_vi.filter(Boolean) : [];
+      return `<div class="and-crash-explain">
+        <div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <b>${I('sparkles')}AI giải thích crash</b>
+          ${r.exception ? `<span class="badge bad">${esc(r.exception)}</span>` : ''}
+          <span class="spacer"></span>
+          <button type="button" class="btn sm ghost" data-cr-act="report-crash">${I('flag')}Báo sai</button>
+        </div>
+        ${r.summary_vi ? `<p class="and-ce-summary">${nl2br(r.summary_vi)}</p>` : ''}
+        ${r.where ? `<div class="and-ce-block"><div class="and-ce-lbl">Chỗ phát sinh lỗi</div><code class="and-ce-where">${esc(r.where)}</code></div>` : ''}
+        ${r.cause_vi ? `<div class="and-ce-block"><div class="and-ce-lbl">Nguyên nhân</div><div class="ktl-md">${C.renderSimpleMarkdown(r.cause_vi)}</div></div>` : ''}
+        ${steps.length ? `<div class="and-ce-block"><div class="and-ce-lbl">Các bước sửa</div><ol class="and-ce-steps">${steps.map(s => `<li>${C.renderSimpleInlineMarkdown(s)}</li>`).join('')}</ol></div>` : ''}
+        ${r.fix_code ? `<div class="and-ce-block">
+          <div class="row" style="margin-bottom:4px"><span class="and-ce-lbl" style="margin:0">Code sửa gợi ý</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-cr-act="copy-fix">${I('copy')}Sao chép</button></div>
+          <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(r.fix_code, 'kotlin')}</code></pre>
+        </div>` : ''}
+        ${r.prevent_vi ? `<div class="ktl-callout ktl-tip" style="margin:8px 0 0"><div class="ktl-callout-ic">${I('lightbulb')}</div><div class="ktl-callout-body"><b>Cách phòng tránh:</b> ${C.renderSimpleInlineMarkdown(r.prevent_vi)}</div></div>` : ''}
+      </div>`;
+    }
+
+    function render() {
+      if (dead || !hostEl) return;
+      const serial = currentSerial();
+      const selCrash = (Array.isArray(crashes) && crashes[selectedIdx]) ? crashes[selectedIdx] : null;
+      let listHtml = '';
+      if (reading) {
+        listHtml = `<div class="ktl-busy-box" style="margin-top:10px"><div class="spinner"></div><div><b>Đang đọc log crash từ điện thoại…</b></div></div>`;
+      } else if (readErr) {
+        listHtml = `<div class="ktl-err-box" style="margin-top:10px"><div class="ktl-err-title">${I('circle-alert')}<b>Không đọc được crash</b></div><div class="ktl-err-body">${esc(readErr)}</div></div>`;
+      } else if (Array.isArray(crashes) && crashes.length === 0) {
+        listHtml = `<div class="small muted" style="margin-top:10px">Không tìm thấy crash nào trong bộ đệm logcat${pkgDraft ? ' cho gói <code>' + esc(pkgDraft) + '</code>' : ''}. Hãy thử mở app trên điện thoại gây crash rồi bấm <b>Đọc crash trên điện thoại</b> lại.</div>`;
+      } else if (Array.isArray(crashes) && crashes.length > 0) {
+        listHtml = `<div class="and-crash-list">
+          ${crashes.map((c, i) => `<button type="button" class="and-crash-item${i === selectedIdx ? ' is-selected' : ''}" data-cr-pick="${i}">
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <span class="badge ${i === selectedIdx ? 'bad' : 'soft'}">#${i + 1}</span>
+              ${c.time ? `<span class="small muted">${esc(c.time)}</span>` : ''}
+              ${c.process ? `<code class="small">${esc(c.process)}</code>` : ''}
+            </div>
+            <div class="and-crash-exc">${esc(c.exception || 'Crash Android')}</div>
+          </button>`).join('')}
+        </div>`;
+      }
+
+      const detailHtml = selCrash ? `<div class="and-crash-detail">
+        <div class="row" style="margin-bottom:6px;gap:8px;flex-wrap:wrap">
+          <b>${I('bug')}Stack trace đầy đủ</b>
+          <span class="spacer"></span>
+          <button type="button" class="btn sm ghost" data-cr-act="copy-trace">${I('copy')}Sao chép log</button>
+        </div>
+        <pre class="and-trace-pre">${esc(selCrash.text || '')}</pre>
+        <div class="and-crash-ai-form">
+          <label class="small muted" style="display:block;margin-bottom:4px">Dán thêm đoạn code liên quan (tùy chọn — giúp AI chỉ đúng dòng cần sửa):</label>
+          <textarea class="input ktl-stdin-ta" rows="3" data-cr-code placeholder="Ví dụ: hàm onCreate hoặc chỗ đang nghi gây crash…" spellcheck="false">${esc(codeDraft)}</textarea>
+          <div class="row" style="margin-top:8px">
+            <button type="button" class="btn sm primary" data-cr-act="explain" ${aiBusy ? 'disabled' : ''}>${I('sparkles')}${aiBusy ? 'AI đang giải thích…' : 'Nhờ AI giải thích'}</button>
+          </div>
+        </div>
+        ${renderExplainHtml()}
+      </div>` : '';
+
+      hostEl.innerHTML = `<div class="and-crash-box">
+        ${renderDevicePickerHtml()}
+        <div class="row and-cr-bar" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <label style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:4px">
+            <span class="small muted">Lọc theo tên gói (tùy chọn, nhớ tự động)</span>
+            <input class="input" data-cr-pkg value="${esc(pkgDraft)}" placeholder="Ví dụ: com.example.myapp (để trống = tất cả)" spellcheck="false">
+          </label>
+          <button type="button" class="btn primary" data-cr-act="read" ${reading || (!o.ownDevicePicker && !serial) ? 'disabled' : ''}>${I('bug')}${reading ? 'Đang đọc…' : 'Đọc crash trên điện thoại'}</button>
+        </div>
+        ${listHtml}
+        ${detailHtml}
+      </div>`;
+    }
+
+    function onInput(e) {
+      if (e.target && e.target.matches('[data-cr-pkg]')) {
+        pkgDraft = e.target.value;
+        saveAndroidPkg(pkgDraft);
+      }
+      if (e.target && e.target.matches('[data-cr-code]')) {
+        codeDraft = e.target.value;
+      }
+    }
+
+    function onChange(e) {
+      if (e.target && e.target.matches('[data-cr-dev]')) {
+        localSerial = e.target.value;
+      }
+    }
+
+    function onClick(e) {
+      const pick = e.target.closest('[data-cr-pick]');
+      if (pick && hostEl.contains(pick)) {
+        const idx = Number(pick.dataset.crPick);
+        if (Number.isInteger(idx) && idx >= 0 && Array.isArray(crashes) && idx < crashes.length && idx !== selectedIdx) {
+          selectedIdx = idx;
+          aiResult = null;
+          aiErr = '';
+          render();
+        }
+        return;
+      }
+      const btn = e.target.closest('[data-cr-act]');
+      if (!btn || !hostEl.contains(btn)) return;
+      const act = btn.dataset.crAct;
+      if (act === 'refresh-dev') return loadDevices();
+      if (act === 'read') return doReadCrashes();
+      if (act === 'explain') return doExplainCrash();
+      if (act === 'copy-trace') {
+        const sel = Array.isArray(crashes) ? crashes[selectedIdx] : null;
+        return copyTextToClipboard((sel && sel.text) || '', 'Đã sao chép stack trace!');
+      }
+      if (act === 'copy-fix') {
+        return copyTextToClipboard((aiResult && aiResult.fix_code) || '', 'Đã sao chép code sửa!');
+      }
+      if (act === 'report-crash') {
+        const sel = Array.isArray(crashes) ? crashes[selectedIdx] : null;
+        return report({ kind: 'android_crash_explain', crash: sel && sel.text, result: aiResult });
+      }
+    }
+
+    hostEl.addEventListener('input', onInput);
+    hostEl.addEventListener('change', onChange);
+    hostEl.addEventListener('click', onClick);
+    render();
+    if (o.ownDevicePicker) loadDevices();
+
+    return {
+      refreshView: render,
+      destroy() {
+        dead = true;
+        stopAiTimer();
+        hostEl.removeEventListener('input', onInput);
+        hostEl.removeEventListener('change', onChange);
+        hostEl.removeEventListener('click', onClick);
+      },
+    };
+  }
+
+  // Khối Chạy unit test project Android: dùng chung cho task verify 'project-test' và trang dự án #/lo-trinh/kotlin-project-*.
+  function mountAndroidProjectTestWidget(hostEl, projectId, opts) {
+    const o = opts || {};
+    let dead = false;
+    let running = false;
+    let secs = 0;
+    let timer = null;
+    let lastRes = o.initialResult || null;
+    let lastErr = '';
+
+    function stopTimer() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function configuredDir() {
+      return (SET.roadmapProjects && SET.roadmapProjects[projectId] && SET.roadmapProjects[projectId].dir) || '';
+    }
+
+    async function runTests() {
+      if (running) return;
+      if (typeof o.beforeRun === 'function') {
+        const okToGo = await o.beforeRun();
+        if (!okToGo || dead) return;
+      }
+      const dir = configuredDir();
+      if (!dir) {
+        lastErr = 'Chưa đặt thư mục project trên máy cho dự án này.';
+        lastRes = null;
+        render();
+        return;
+      }
+      running = true;
+      lastErr = '';
+      secs = 0;
+      render();
+      const t0 = Date.now();
+      stopTimer();
+      timer = setInterval(() => {
+        secs = Math.round((Date.now() - t0) / 1000);
+        const el = hostEl.querySelector('[data-pt-sec]');
+        if (el) el.textContent = String(secs);
+      }, 1000);
+
+      try {
+        const r = await api('/android/project-test', 'POST', { projectId });
+        stopTimer();
+        if (dead) return;
+        running = false;
+        lastRes = r;
+        if (typeof o.onResult === 'function') o.onResult(r);
+      } catch (e) {
+        stopTimer();
+        if (dead) return;
+        running = false;
+        lastErr = e.message || 'Không chạy được test của project Android';
+        lastRes = null;
+      }
+      render();
+    }
+
+    function renderResultHtml() {
+      if (running) {
+        return `<div class="ktl-busy-box" style="margin-top:10px"><div class="spinner"></div><div><b>Đang chạy unit test trong project Android… <span data-pt-sec>${secs}</span>s</b><div class="small muted">Gradle đang biên dịch và chạy <code>testDebugUnitTest</code> (lần đầu có thể mất 1–2 phút).</div></div></div>`;
+      }
+      if (lastErr) {
+        return `<div class="ktl-err-box" style="margin-top:10px">
+          <div class="ktl-err-title">${I('circle-alert')}<b>Chưa chạy được test project</b></div>
+          <div class="ktl-err-body">${esc(lastErr)}${o.showProjectLink ? ` <a href="#/lo-trinh/${encodeURIComponent(projectId)}" style="text-decoration:underline;margin-left:6px">Đặt thư mục ở trang dự án</a>` : ''}</div>
+        </div>`;
+      }
+      if (!lastRes) return '';
+      const r = lastRes;
+      const results = Array.isArray(r.results) ? r.results : [];
+      const failed = results.filter(x => x && x.status !== 'OK');
+      const passed = Number(r.passed) || 0;
+      const total = Number(r.total) || 0;
+      const msText = typeof r.ms === 'number' ? ((r.ms / 1000).toFixed(1) + ' giây') : '';
+
+      let tone = 'bad';
+      let icon = 'circle-x';
+      let title = 'Chưa đạt (' + passed + '/' + total + ' test đạt)';
+      if (r.timedOut) {
+        tone = 'warn'; icon = 'clock'; title = 'Quá thời gian chạy test project';
+      } else if (r.buildOk === false) {
+        tone = 'bad'; icon = 'circle-x'; title = 'Lỗi biên dịch project Android';
+      } else if (r.ok && total > 0 && passed === total) {
+        tone = 'ok'; icon = 'circle-check-big'; title = 'Đạt hết ' + passed + '/' + total + ' unit test!';
+      } else if (r.ok && total === 0) {
+        tone = 'warn'; icon = 'info'; title = 'Build thành công nhưng chưa có unit test nào (0 test)';
+      }
+
+      const diagHtml = (Array.isArray(r.diagnostics) && r.diagnostics.length)
+        ? `<div class="ktl-err-box" style="margin-top:8px"><div class="ktl-err-title">${I('circle-alert')}<b>Lỗi biên dịch (${r.diagnostics.length})</b></div><div class="ktl-err-body"><ul class="ktl-diag-ul">${r.diagnostics.map(d => `<li><b>${esc(androidBaseName(d.file) || d.file || 'File')}${d.line ? ' dòng ' + d.line : ''}:</b> ${esc(d.message)}${d.hint ? ' · <span class="muted">' + esc(d.hint) + '</span>' : ''}</li>`).join('')}</ul></div></div>`
+        : '';
+
+      const failedHtml = failed.length
+        ? `<div class="ktl-tests-list">${failed.map(tc => `<div class="ktl-test-row is-bad">
+            <div class="ktl-test-head">
+              <span class="ktl-test-ic">${I('circle-x')}</span>
+              <b>${esc(tc.name || 'Test')}</b>
+              ${tc.className ? `<code class="small ktl-test-expr">${esc(tc.className)}</code>` : ''}
+              <span class="spacer"></span>
+              <span class="badge bad">${tc.status === 'RE' ? 'Lỗi khi chạy' : 'Sai'}</span>
+            </div>
+            ${tc.message ? `<div class="ktl-test-err">${esc(tc.message)}</div>` : ''}
+          </div>`).join('')}</div>`
+        : '';
+
+      const allTestsHtml = (results.length > 0 && results.length !== failed.length)
+        ? `<details style="margin-top:8px"><summary class="small muted">Xem danh sách đủ ${results.length} test</summary><div class="ktl-tests-list">${results.map(tc => `<div class="ktl-test-row is-${tc.status === 'OK' ? 'ok' : 'bad'}">
+            <div class="ktl-test-head">
+              <span class="ktl-test-ic">${I(tc.status === 'OK' ? 'circle-check-big' : 'circle-x')}</span>
+              <b>${esc(tc.name)}</b>
+              ${tc.className ? `<code class="small ktl-test-expr">${esc(tc.className)}</code>` : ''}
+              <span class="spacer"></span>
+              <span class="badge ${tc.status === 'OK' ? 'ok' : 'bad'}">${tc.status === 'OK' ? 'Đạt' : (tc.status === 'RE' ? 'Lỗi khi chạy' : 'Sai')}</span>
+            </div>
+          </div>`).join('')}</div></details>`
+        : '';
+
+      const tailHtml = r.tail
+        ? `<details style="margin-top:8px"><summary class="small muted">Xem log Gradle (đoạn cuối)</summary><pre class="and-prep-log" style="margin-top:6px">${esc(r.tail)}</pre></details>`
+        : '';
+
+      return `<div class="ktl-check-res" style="margin-top:10px">
+        <div class="dsa-verdict-bar ${tone}">
+          ${I(icon, 'i-lg')}
+          <div style="flex:1;min-width:0">
+            <b>${esc(title)}</b>
+            ${msText ? `<div class="small">${esc(msText)}</div>` : ''}
+            ${r.error ? `<div class="small">${esc(r.error)}</div>` : ''}
+          </div>
+        </div>
+        ${diagHtml}
+        ${failedHtml}
+        ${allTestsHtml}
+        ${tailHtml}
+      </div>`;
+    }
+
+    function render() {
+      if (dead || !hostEl) return;
+      const dir = configuredDir();
+      const missingNotice = (!dir && o.showProjectLink)
+        ? `<div class="banner warn" style="margin-bottom:10px">${I('info')}<span>Chưa đặt thư mục project cho <b>${esc(projectId)}</b>. Vào <a href="#/lo-trinh/${encodeURIComponent(projectId)}" style="text-decoration:underline;font-weight:600">trang dự án</a> để chỉ đường dẫn thư mục project Android trên máy.</span></div>`
+        : '';
+      hostEl.innerHTML = `<div class="card card-pad and-proj-test-card">
+        ${missingNotice}
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn primary" data-pt-act="run" ${running ? 'disabled' : ''}>${I('play')}${running ? 'Đang chạy test…' : (o.buttonLabel || 'Chạy test project')}</button>
+          ${dir ? `<span class="small muted">Thư mục: <code>${esc(dir)}</code></span>` : `<span class="small muted">Chạy lệnh Gradle <code>testDebugUnitTest</code> trong thư mục project của bạn.</span>`}
+          <span class="spacer"></span>
+          ${o.showProjectLink ? `<a class="btn sm ghost" href="#/lo-trinh/${encodeURIComponent(projectId)}">Mở trang dự án${I('arrow-right')}</a>` : ''}
+        </div>
+        ${renderResultHtml()}
+      </div>`;
+    }
+
+    function onClick(e) {
+      const btn = e.target.closest('[data-pt-act]');
+      if (!btn || !hostEl.contains(btn)) return;
+      if (btn.dataset.ptAct === 'run') runTests();
+    }
+
+    hostEl.addEventListener('click', onClick);
+    render();
+
+    return {
+      refreshView: render,
+      destroy() {
+        dead = true;
+        stopTimer();
+        hostEl.removeEventListener('click', onClick);
+      },
+    };
+  }
+
+  // Ô làm bài tập Android nhiều file (chấm bằng phòng lab Gradle + Robolectric).
+  function mountAndroidExerciseWidget(hostEl, ex, opts) {
+    const o = opts || {};
+    const lab0 = ensureKotlinLab();
+    const exId = ex.id;
+    const hints = Array.isArray(ex.hints) ? ex.hints : [];
+    const editFiles = Array.isArray(ex.files) ? ex.files : [];
+    const supportFiles = Array.isArray(ex.support) ? ex.support : [];
+    const allTabs = [
+      ...editFiles.map(f => ({ path: f.path, readOnly: false, starter: f.starter || '', solution: f.solution || '' })),
+      ...supportFiles.map(f => ({ path: f.path, readOnly: true, code: f.code || '' })),
+    ];
+
+    let activePath = allTabs[0] ? allTabs[0].path : '';
+    let solActivePath = editFiles[0] ? editFiles[0].path : '';
+    const editors = {}; // path -> CodeEditor instance
+    const textareas = {}; // path -> HTMLTextAreaElement
+    let diagCounts = {}; // path -> number of diagnostics
+
+    let dead = false;
+    let checking = false;
+    let checkSecs = 0;
+    let checkTimer = null;
+    let lastCheck = null;
+    let showTestCode = false;
+    let showSolution = false;
+
+    let previewBusy = false;
+    let previewSecs = 0;
+    let previewTimer = null;
+    let previewRes = null;
+    let previewSampleUrl = null;
+
+    let inlinePrepWidget = null;
+    let previewPrepWidget = null;
+    let aiBusy = false;
+    let aiErr = '';
+    let aiTimer = null;
+    let draftTimer = null;
+    let draftDirty = false;
+
+    const getExState = () => {
+      const l = ensureKotlinLab();
+      return (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : {};
+    };
+    const isSolved = () => C.kotlinIsExerciseDone(getExState());
+
+    const savedDraft = lab0.drafts && lab0.drafts[exId];
+    const draftObj = (savedDraft && typeof savedDraft === 'object' && !Array.isArray(savedDraft)) ? savedDraft : null;
+
+    function initialCodeFor(f) {
+      if (draftObj && typeof draftObj[f.path] === 'string') return draftObj[f.path];
+      if (typeof savedDraft === 'string' && editFiles.length === 1) return savedDraft;
+      return f.starter || '';
+    }
+
+    function getFileCode(path) {
+      const ta = textareas[path];
+      if (ta) return ta.value;
+      const f = editFiles.find(x => x.path === path);
+      return f ? (f.starter || '') : '';
+    }
+
+    function collectFilesPayload() {
+      return editFiles.map(f => ({ path: f.path, code: getFileCode(f.path) }));
+    }
+
+    function matchEditablePath(fileName) {
+      if (!fileName) return editFiles.length === 1 ? editFiles[0].path : '';
+      const exact = editFiles.find(f => f.path === fileName);
+      if (exact) return exact.path;
+      const b = androidBaseName(fileName).toLowerCase();
+      const byBase = editFiles.find(f => androidBaseName(f.path).toLowerCase() === b);
+      if (byBase) return byBase.path;
+      return editFiles.length === 1 ? editFiles[0].path : '';
+    }
+
+    function matchAnyTabPath(fileName) {
+      const edPath = matchEditablePath(fileName);
+      if (edPath) return edPath;
+      const b = androidBaseName(fileName).toLowerCase();
+      const sup = supportFiles.find(f => f.path === fileName || androidBaseName(f.path).toLowerCase() === b);
+      return sup ? sup.path : '';
+    }
+
+    function stopTimers() {
+      if (checkTimer) { clearInterval(checkTimer); checkTimer = null; }
+      if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+      if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+    }
+
+    function destroyInlinePrep() {
+      if (inlinePrepWidget) { inlinePrepWidget.destroy(); inlinePrepWidget = null; }
+    }
+
+    function destroyPreviewPrep() {
+      if (previewPrepWidget) { previewPrepWidget.destroy(); previewPrepWidget = null; }
+    }
+
+    const levelLabel = o.isProject ? 'Project cuối chương' : ('Mức ' + (ex.level || 1));
+
+    hostEl.innerHTML = `<div class="card card-pad ktl-ex-card and-ex-card">
+      <div class="ktl-ex-head">
+        <div class="row" style="gap:8px;flex:1;min-width:200px">
+          <span class="badge ${o.isProject ? 'warn' : 'soft'}">${esc(levelLabel)}</span>
+          <span class="badge soft">Android · Robolectric</span>
+          <h3 class="ktl-ex-title">${esc(ex.title)}</h3>
+          <span id="andExSolvedBadge">${isSolved() ? `<span class="badge ok">${I('circle-check-big')}Đã đạt</span>` : ''}</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="small muted" id="andDraftNote"></span>
+          <button type="button" class="btn sm ghost" data-and-act="reset" title="Khôi phục code ban đầu">${I('rotate-ccw')}Khôi phục code ban đầu</button>
+        </div>
+      </div>
+      <div class="ktl-md ktl-ex-prompt">${C.renderSimpleMarkdown(ex.prompt)}</div>
+      <div class="and-file-tabs" id="andFileTabs" role="tablist"></div>
+      <div class="and-editor-panes" id="andEditorPanes">
+        ${allTabs.map((t, i) => {
+          if (t.readOnly) {
+            return `<div class="and-tab-pane${t.path === activePath ? ' is-active' : ''}" data-pane-path="${esc(t.path)}">
+              <div class="and-readonly-bar">
+                <span class="badge soft">Cho sẵn · Chỉ đọc</span>
+                <span class="small muted">${esc(t.path)}</span>
+                <span class="spacer"></span>
+                <button type="button" class="btn sm ghost" data-and-copy-sup="${esc(t.path)}">${I('copy')}Sao chép</button>
+              </div>
+              <pre class="ktl-code-pre and-sup-pre"><code>${highlightCodeReadOnly(t.code, androidFileLang(t.path))}</code></pre>
+            </div>`;
+          }
+          return `<div class="and-tab-pane${t.path === activePath ? ' is-active' : ''}" data-pane-path="${esc(t.path)}">
+            <div class="ktl-editor-shell">
+              <textarea id="andExTa${i}" class="ktl-ta" data-file-path="${esc(t.path)}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="row ktl-ex-bar">
+        <button type="button" class="btn primary" id="andCheckBtn" data-and-act="check">${I('check')}Chấm <kbd>Ctrl+Enter</kbd></button>
+        ${ex.preview ? `<button type="button" class="btn" id="andPreviewBtn" data-and-act="preview">${I('eye')}Xem giao diện</button>` : ''}
+        <span id="andTestBtnWrap"></span>
+        <span class="spacer"></span>
+        <span class="small muted">Tab chèn 4 dấu cách · tự lưu nháp từng file</span>
+      </div>
+      <div id="andCheckOut"></div>
+      <div id="andPreviewOut"></div>
+      <div id="andTestCodeBox"></div>
+      <div id="andAiReviewBox"></div>
+      <div class="ktl-hints-panel" id="andHintsPanel"></div>
+    </div>`;
+
+    function flushDraft(immediate) {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+      if (!draftDirty) return;
+      draftDirty = false;
+      const l = ensureKotlinLab();
+      const map = {};
+      editFiles.forEach(f => { map[f.path] = getFileCode(f.path); });
+      l.drafts[exId] = map;
+      save(immediate);
+      const note = hostEl.querySelector('#andDraftNote');
+      if (note && !dead) note.textContent = 'Đã lưu nháp';
+    }
+
+    function scheduleDraft() {
+      draftDirty = true;
+      const note = hostEl.querySelector('#andDraftNote');
+      if (note) note.textContent = 'Đang lưu nháp…';
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => flushDraft(false), 1000);
+    }
+
+    function renderFileTabs() {
+      const bar = hostEl.querySelector('#andFileTabs');
+      if (!bar) return;
+      bar.innerHTML = allTabs.map(t => {
+        const errN = diagCounts[t.path] || 0;
+        const active = t.path === activePath;
+        return `<button type="button" role="tab" aria-selected="${active ? 'true' : 'false'}" class="and-file-tab${active ? ' on' : ''}${t.readOnly ? ' is-ro' : ''}${errN > 0 ? ' has-err' : ''}" data-and-tab="${esc(t.path)}">
+          <span class="and-tab-name">${esc(androidBaseName(t.path) || t.path)}</span>
+          ${t.readOnly ? '<span class="and-tab-ro">Cho sẵn</span>' : ''}
+          ${errN > 0 ? `<span class="and-tab-err">${errN}</span>` : ''}
+        </button>`;
+      }).join('');
+    }
+
+    function switchTab(path) {
+      if (!path || !allTabs.some(t => t.path === path)) return;
+      activePath = path;
+      renderFileTabs();
+      hostEl.querySelectorAll('.and-tab-pane').forEach(p => {
+        p.classList.toggle('is-active', p.dataset.panePath === activePath);
+      });
+      if (editors[activePath]) {
+        try { editors[activePath].refresh(); } catch (e) { /* bỏ qua */ }
+      }
+    }
+
+    function jumpToFileLine(fileName, line, col) {
+      const target = matchAnyTabPath(fileName);
+      if (target) switchTab(target);
+      const ed = target ? editors[target] : null;
+      if (ed && line > 0) {
+        try { ed.goTo(line, col || 1); } catch (e) { /* bỏ qua */ }
+      }
+    }
+
+    function applyDiagnosticsToEditors(diags) {
+      const list = Array.isArray(diags) ? diags : [];
+      const byPath = {};
+      editFiles.forEach(f => { byPath[f.path] = []; });
+      list.forEach(d => {
+        if (!d) return;
+        const p = matchEditablePath(d.file);
+        if (p && byPath[p]) byPath[p].push(d);
+      });
+      diagCounts = {};
+      editFiles.forEach(f => {
+        const arr = byPath[f.path] || [];
+        diagCounts[f.path] = arr.length;
+        if (editors[f.path]) {
+          try { editors[f.path].setDiagnostics(arr); } catch (e) { /* bỏ qua */ }
+        }
+      });
+      renderFileTabs();
+    }
+
+    // Mount CodeEditor cho từng file sửa được
+    const taList = Array.from(hostEl.querySelectorAll('textarea[data-file-path]'));
+    editFiles.forEach(f => {
+      const ta = taList.find(el => el.dataset.filePath === f.path);
+      if (!ta) return;
+      textareas[f.path] = ta;
+      ta.value = initialCodeFor(f);
+      ta.addEventListener('input', () => scheduleDraft());
+      attachKotlinEditorKeys(ta, () => scheduleDraft(), () => doCheck(), () => editors[f.path]);
+      if (window.CodeEditor) {
+        const lang = androidFileLang(f.path);
+        editors[f.path] = window.CodeEditor.mount(ta, {
+          lang,
+          lintDelay: 1200,
+          lint: lang === 'kotlin'
+            ? code => api('/lint', 'POST', { lang: 'kotlin-android', code })
+            : null,
+        });
+      }
+    });
+
+    function syncActionBtns() {
+      const cBtn = hostEl.querySelector('#andCheckBtn');
+      if (cBtn) {
+        cBtn.disabled = checking || previewBusy;
+        cBtn.innerHTML = checking ? `${I('timer')}Đang chấm…` : `${I('check')}Chấm <kbd>Ctrl+Enter</kbd>`;
+      }
+      const pBtn = hostEl.querySelector('#andPreviewBtn');
+      if (pBtn) {
+        pBtn.disabled = checking || previewBusy;
+        pBtn.innerHTML = previewBusy ? `${I('timer')}Đang dựng…` : `${I('eye')}Xem giao diện`;
+      }
+      const sb = hostEl.querySelector('#andExSolvedBadge');
+      if (sb) sb.innerHTML = isSolved() ? `<span class="badge ok">${I('circle-check-big')}Đã đạt</span>` : '';
+
+      const testWrap = hostEl.querySelector('#andTestBtnWrap');
+      if (testWrap) {
+        const st = getExState();
+        const shown = Math.max(0, Number(st.hintsShown) || 0);
+        const canSeeTest = Boolean(ex.testCode) && (Boolean(lastCheck) || Number(st.attempts || 0) > 0 || (hints.length > 0 && shown >= hints.length) || isSolved());
+        testWrap.innerHTML = canSeeTest
+          ? `<button type="button" class="btn sm ${showTestCode ? 'primary' : 'ghost'}" data-and-act="toggle-test">${I('code-xml')}${showTestCode ? 'Ẩn code test' : 'Xem code test'}</button>`
+          : '';
+      }
+    }
+
+    function renderDiagListHtml(diags) {
+      if (!Array.isArray(diags) || !diags.length) return '';
+      return `<div class="and-diag-list">${diags.map(d => {
+        const fname = androidBaseName(d.file) || d.file || 'File';
+        const lineTxt = d.line > 0 ? (' dòng ' + d.line) : '';
+        return `<button type="button" class="and-diag-item" data-jump-file="${esc(d.file || '')}" data-jump-line="${Number(d.line) || 1}" data-jump-col="${Number(d.col) || 1}">
+          <span class="and-diag-loc">${esc(fname + lineTxt)}:</span>
+          <span class="and-diag-msg">${esc(d.message || '')}${d.hint ? ` · <span class="muted">${esc(d.hint)}</span>` : ''}</span>
+        </button>`;
+      }).join('')}</div>`;
+    }
+
+    function renderCheckResults() {
+      const box = hostEl.querySelector('#andCheckOut');
+      if (!box) return;
+      destroyInlinePrep();
+      if (checking) {
+        const firstNote = androidCheckedOnce
+          ? 'Thường mất khoảng 7–20 giây.'
+          : 'Lần đầu có thể mất 1 phút (Gradle + Robolectric khởi động), các lần sau khoảng 7–20 giây.';
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>Đang chấm trên phòng lab Android… <span data-and-csec>${checkSecs}</span> giây</b><div class="small muted">${esc(firstNote)}</div></div></div>`;
+        return;
+      }
+      if (!lastCheck) { box.innerHTML = ''; return; }
+      const r = lastCheck;
+
+      if (r.needPrepare) {
+        box.innerHTML = `<div id="andInlinePrepHost" style="margin-top:8px"></div>`;
+        const prepHost = box.querySelector('#andInlinePrepHost');
+        if (prepHost) {
+          inlinePrepWidget = mountAndroidLabStatusCard(prepHost, {
+            inline: true,
+            onReady: () => toast('Phòng lab Android đã sẵn sàng — bấm Chấm lại nhé!', 'ok'),
+          });
+        }
+        return;
+      }
+
+      if (r.needSetup) {
+        box.innerHTML = `<div class="ktl-err-box" style="margin-top:8px">
+          <div class="ktl-err-title">${I('circle-alert')}<b>Chưa cài hoặc chưa tìm thấy Android Studio / SDK</b></div>
+          <div class="ktl-err-body">
+            <p style="margin:0 0 8px">${esc(r.error || 'Cần Android Studio và Android SDK để chấm bài Android trên máy.')}</p>
+            <p class="small muted" style="margin:0 0 8px">Cài Android Studio và mở một lần để tải Android SDK, hoặc vào Cài đặt chỉ rõ <code>androidStudioDir</code> và <code>androidSdkDir</code>.</p>
+            <a class="btn sm primary" href="#/cai-dat">${I('settings-2')}Mở Cài đặt</a>
+          </div>
+        </div>`;
+        return;
+      }
+
+      const sum = C.androidCheckSummary(r);
+      const vCls = sum.tone === 'ok' ? 'ok' : sum.tone === 'warn' ? 'warn' : 'bad';
+      const vIcon = sum.tone === 'ok' ? 'circle-check-big' : sum.tone === 'warn' ? 'clock' : 'circle-x';
+      const msText = typeof r.ms === 'number' ? ((r.ms / 1000).toFixed(1) + ' giây') : '';
+      const diags = Array.isArray(r.diagnostics) ? r.diagnostics : [];
+      const results = Array.isArray(r.results) ? r.results : [];
+
+      const diagBlock = (r.verdict === 'Compile Error' || diags.length > 0)
+        ? `${diags.length ? `<div class="and-diag-wrap"><div class="small muted" style="margin-bottom:6px">Bấm vào từng lỗi để nhảy sang đúng file và dòng:</div>${renderDiagListHtml(diags)}</div>` : ''}
+           ${r.error ? `<div class="ktl-err-box" style="margin-top:8px"><div class="ktl-err-title">${I('circle-alert')}<b>Chi tiết lỗi biên dịch / kiểm tra</b></div><div class="ktl-err-body">${esc(r.error)}</div></div>` : ''}`
+        : (r.error && r.verdict !== 'Accepted'
+          ? `<div class="ktl-err-box" style="margin-top:8px"><div class="ktl-err-title">${I('circle-alert')}<b>Chi tiết lỗi</b></div><div class="ktl-err-body">${esc(r.error)}</div></div>`
+          : '');
+
+      const rowsHtml = results.length
+        ? `<div class="ktl-tests-list">${results.map(tc => {
+            const stCls = tc.status === 'OK' ? 'ok' : 'bad';
+            const stText = tc.status === 'OK' ? 'Đạt' : tc.status === 'WA' ? 'Sai' : 'Lỗi khi chạy';
+            const stIc = tc.status === 'OK' ? 'circle-check-big' : 'circle-x';
+            let detail = '';
+            if (tc.status === 'WA') {
+              const hasExpAct = (tc.expected !== undefined && tc.expected !== null && String(tc.expected) !== '') ||
+                (tc.actual !== undefined && tc.actual !== null && String(tc.actual) !== '');
+              if (hasExpAct) {
+                detail = `<div class="ktl-test-diff">
+                  <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
+                  <div class="ktl-kv bad"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
+                </div>`;
+              } else if (tc.message) {
+                detail = `<div class="ktl-test-err">${esc(tc.message)}</div>`;
+              }
+            } else if (tc.status === 'RE') {
+              const locStr = [tc.file ? androidBaseName(tc.file) : '', tc.line > 0 ? ('dòng ' + tc.line) : ''].filter(Boolean).join(' ');
+              const canJump = tc.file && matchAnyTabPath(tc.file) && tc.line > 0;
+              detail = `<div class="ktl-test-err">
+                ${locStr ? (canJump
+                  ? `<button type="button" class="and-jump-inline" data-jump-file="${esc(tc.file)}" data-jump-line="${Number(tc.line)}" data-jump-col="1">${esc(locStr)}</button> `
+                  : `<b>${esc(locStr)}:</b> `) : ''}
+                ${esc(tc.message || 'Lỗi khi chạy test này')}
+              </div>`;
+            }
+            return `<div class="ktl-test-row is-${stCls}">
+              <div class="ktl-test-head">
+                <span class="ktl-test-ic">${I(stIc)}</span>
+                <b>${esc(tc.name || 'Test')}</b>
+                <span class="spacer"></span>
+                <span class="badge ${stCls}">${stText}</span>
+              </div>
+              ${detail}
+            </div>`;
+          }).join('')}</div>`
+        : '';
+
+      const nextBanner = (r.verdict === 'Accepted' && o.nextAfterAcceptHtml)
+        ? `<div class="row" style="margin-top:10px">${o.nextAfterAcceptHtml}</div>`
+        : '';
+
+      box.innerHTML = `<div class="ktl-check-res">
+        <div class="dsa-verdict-bar ${vCls}">
+          ${I(vIcon, 'i-lg')}
+          <div style="flex:1;min-width:0">
+            <b>${esc(sum.label)}</b>
+            ${msText ? `<div class="small">${esc(msText)}</div>` : ''}
+          </div>
+          ${r.verdict === 'Accepted' ? `<button type="button" class="btn sm" data-and-act="ai-review" ${aiBusy ? 'disabled' : ''}>${I('sparkles')}Nhờ AI nhận xét cách viết</button>` : ''}
+        </div>
+        ${diagBlock}
+        ${rowsHtml}
+        ${nextBanner}
+      </div>`;
+    }
+
+    function renderPreviewOut() {
+      const box = hostEl.querySelector('#andPreviewOut');
+      if (!box) return;
+      destroyPreviewPrep();
+      if (previewBusy) {
+        box.innerHTML = `<div class="ktl-busy-box" style="margin-top:10px"><div class="spinner"></div><div><b>Đang dựng giao diện… (20–100 giây) · <span data-and-psec>${previewSecs}</span>s</b><div class="small muted">Phòng lab đang render <code>@Preview</code> của Compose ra ảnh PNG.</div></div></div>`;
+        return;
+      }
+      if (!previewRes) { box.innerHTML = ''; return; }
+      const r = previewRes;
+      if (r.needPrepare) {
+        box.innerHTML = `<div id="andPreviewPrepHost" style="margin-top:10px"></div>`;
+        const prepHost = box.querySelector('#andPreviewPrepHost');
+        if (prepHost) {
+          previewPrepWidget = mountAndroidLabStatusCard(prepHost, {
+            inline: true,
+            onReady: () => toast('Phòng lab Android đã sẵn sàng — bấm Xem giao diện lại nhé!', 'ok'),
+          });
+        }
+        return;
+      }
+      if (!r.ok || !r.image) {
+        const diags = Array.isArray(r.diagnostics) ? r.diagnostics : [];
+        box.innerHTML = `<div class="ktl-err-box" style="margin-top:10px">
+          <div class="ktl-err-title">${I('circle-alert')}<b>Chưa dựng được ảnh giao diện</b></div>
+          <div class="ktl-err-body">${esc(r.error || 'Có lỗi khi dựng @Preview.')}${renderDiagListHtml(diags)}</div>
+        </div>`;
+        return;
+      }
+      const msTxt = typeof r.ms === 'number' ? ((r.ms / 1000).toFixed(1) + ' giây') : '';
+      box.innerHTML = `<div class="and-preview-box">
+        <div class="row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
+          <b>${I('eye')}Xem trước giao diện Compose</b>
+          ${msTxt ? `<span class="small muted">(${esc(msTxt)})</span>` : ''}
+          <span class="spacer"></span>
+          <a class="btn sm ghost" href="${esc(r.image)}" download="${esc(exId)}-preview.png">${I('download')}Tải ảnh</a>
+        </div>
+        <div class="and-preview-grid${previewSampleUrl ? ' has-sample' : ''}">
+          <figure class="and-preview-card">
+            <figcaption><span class="badge soft">Của bạn</span></figcaption>
+            <img src="${esc(r.image)}" alt="Giao diện bài làm của bạn">
+          </figure>
+          ${previewSampleUrl ? `<figure class="and-preview-card">
+            <figcaption><span class="badge ok">Mẫu</span></figcaption>
+            <img src="${esc(previewSampleUrl)}" alt="Giao diện mẫu tham khảo">
+          </figure>` : ''}
+        </div>
+      </div>`;
+    }
+
+    function renderTestCodeBox() {
+      const box = hostEl.querySelector('#andTestCodeBox');
+      if (!box) return;
+      if (!showTestCode || !ex.testCode) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="ktl-sol-box" style="margin-top:10px">
+        <div class="row" style="margin-bottom:6px;gap:8px;flex-wrap:wrap">
+          <b>${I('code-xml')}Code test dùng để chấm bài</b>
+          <span class="spacer"></span>
+          <button type="button" class="btn sm ghost" data-and-act="copy-test">${I('copy')}Sao chép</button>
+          <button type="button" class="btn sm ghost" data-and-act="toggle-test">Ẩn</button>
+        </div>
+        <p class="small muted" style="margin:0 0 8px">Test này là code Kotlin bình thường (JUnit + Robolectric), chương 17 sẽ dạy viết test.</p>
+        <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(ex.testCode, 'kotlin')}</code></pre>
+      </div>`;
+    }
+
+    function renderAiReview() {
+      const box = hostEl.querySelector('#andAiReviewBox');
+      if (!box) return;
+      if (aiBusy) {
+        box.innerHTML = `<div class="ktl-busy-box" style="margin-top:10px"><div class="spinner"></div><div><b>AI đang nhận xét cách viết Android/Kotlin của bạn… <span id="andAiEl">0</span>s</b></div></div>`;
+        return;
+      }
+      if (aiErr) {
+        box.innerHTML = `<div class="ktl-err-box" style="margin-top:10px"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa nhận xét được</b></div><div class="ktl-err-body">${esc(aiErr)}<div class="row" style="margin-top:8px"><button type="button" class="btn sm primary" data-and-act="ai-review">${I('rotate-ccw')}Thử lại</button></div></div></div>`;
+        return;
+      }
+      const savedRev = ensureKotlinLab().reviews[exId];
+      if (!savedRev) {
+        if (isSolved() && !(lastCheck && lastCheck.verdict === 'Accepted')) {
+          box.innerHTML = `<div class="ktl-ai-prompt-row" style="margin-top:10px">
+            <span class="small muted">Bài tập này đã đạt. Muốn AI nhận xét cách viết gọn và chuẩn Kotlin/Android hơn không?</span>
+            <button type="button" class="btn sm" data-and-act="ai-review">${I('sparkles')}Nhờ AI nhận xét cách viết</button>
+          </div>`;
+        } else {
+          box.innerHTML = '';
+        }
+        return;
+      }
+      box.innerHTML = `<div class="ktl-ai-card" style="margin-top:10px">
+        <div class="row" style="margin-bottom:8px">
+          <b>${I('sparkles')}Nhận xét cách viết Kotlin / Android</b>
+          <span class="spacer"></span>
+          ${savedRev.t ? `<span class="small muted">${fmtDate(savedRev.t)}</span>` : ''}
+          <button type="button" class="btn sm ghost" data-and-act="ai-review">${I('rotate-ccw')}Nhận xét lại</button>
+        </div>
+        <p style="margin:0 0 8px">${nl2br(savedRev.praise_vi)}</p>
+        ${(savedRev.tips_vi || []).length ? `<ul class="ktl-ai-tips">${savedRev.tips_vi.map(x => `<li>${C.renderSimpleInlineMarkdown(x)}</li>`).join('')}</ul>` : ''}
+        ${savedRev.ts_note_vi ? `<div class="small muted" style="margin:8px 0">${I('info')} ${C.renderSimpleInlineMarkdown(savedRev.ts_note_vi)}</div>` : ''}
+        ${savedRev.improved_code ? `<details style="margin-top:8px"><summary><b>Gợi ý viết gọn hơn</b></summary><pre class="ktl-code-pre" style="margin-top:8px"><code>${highlightCodeReadOnly(savedRev.improved_code, 'kotlin')}</code></pre><div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-and-act="copy-ai-code">${I('copy')}Sao chép code gợi ý</button></div></details>` : ''}
+        <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-and-act="report-ai-rev">${I('flag')}Báo sai</button></div>
+      </div>`;
+    }
+
+    function renderHintsPanel() {
+      const box = hostEl.querySelector('#andHintsPanel');
+      if (!box) return;
+      const st = getExState();
+      const shown = Math.max(0, Math.min(hints.length, Number(st.hintsShown) || 0));
+      const solved = isSolved();
+      const solFiles = editFiles.filter(f => f && f.solution);
+      const canSeeSol = solFiles.length > 0 && (solved || shown >= hints.length);
+      if (solFiles.length && !solFiles.some(f => f.path === solActivePath)) {
+        solActivePath = solFiles[0].path;
+      }
+
+      const listHtml = hints.slice(0, shown).map((h, i) => `
+        <div class="ktl-hint-item">
+          <span class="badge soft">Gợi ý ${i + 1}/${hints.length}</span>
+          <div>${C.renderSimpleInlineMarkdown(h)}</div>
+        </div>`).join('');
+
+      const activeSol = solFiles.find(f => f.path === solActivePath) || solFiles[0];
+      const solHtml = showSolution && canSeeSol && activeSol
+        ? `<div class="ktl-sol-box">
+            <div class="row" style="margin-bottom:6px;gap:8px;flex-wrap:wrap">
+              <b>${I('eye')}Lời giải mẫu</b>
+              <span class="spacer"></span>
+              <button type="button" class="btn sm ghost" data-and-act="copy-sol">${I('copy')}Sao chép file này</button>
+              <button type="button" class="btn sm ghost" data-and-act="toggle-sol">Ẩn</button>
+            </div>
+            ${solFiles.length > 1 ? `<div class="and-file-tabs and-sol-tabs">${solFiles.map(sf => `<button type="button" class="and-file-tab${sf.path === solActivePath ? ' on' : ''}" data-and-sol-tab="${esc(sf.path)}">${esc(androidBaseName(sf.path) || sf.path)}</button>`).join('')}</div>` : ''}
+            <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(activeSol.solution, androidFileLang(activeSol.path))}</code></pre>
+          </div>`
+        : '';
+
+      box.innerHTML = `
+        <div class="row ktl-hints-bar">
+          ${hints.length > 0
+            ? (shown < hints.length
+              ? `<button type="button" class="btn sm" data-and-act="hint-more">${I('lightbulb')}Gợi ý ${shown + 1}/${hints.length}</button>`
+              : `<span class="small muted">${I('lightbulb')}Đã mở đủ ${hints.length} gợi ý</span>`)
+            : ''}
+          ${shown > 0 ? `<button type="button" class="btn sm ghost" data-and-act="hint-hide">Thu gọn gợi ý</button>` : ''}
+          <span class="spacer"></span>
+          ${solFiles.length > 0
+            ? (canSeeSol
+              ? `<button type="button" class="btn sm ${showSolution ? 'primary' : ''}" data-and-act="toggle-sol">${I('eye')}${showSolution ? 'Ẩn lời giải mẫu' : 'Xem lời giải mẫu'}</button>`
+              : `<span class="small muted">Xem đủ ${hints.length} gợi ý hoặc làm đạt để mở lời giải mẫu</span>`)
+            : ''}
+        </div>
+        ${listHtml ? `<div class="ktl-hints-list">${listHtml}</div>` : ''}
+        ${solHtml}`;
+    }
+
+    async function doCheck() {
+      if (checking || previewBusy) return;
+      flushDraft(false);
+      const files = collectFilesPayload();
+      if (!files.some(f => f.code.trim())) return toast('Viết code trước khi chấm nhé!', 'bad');
+      checking = true;
+      checkSecs = 0;
+      lastCheck = null;
+      syncActionBtns();
+      renderCheckResults();
+      const t0 = Date.now();
+      if (checkTimer) clearInterval(checkTimer);
+      checkTimer = setInterval(() => {
+        checkSecs = Math.round((Date.now() - t0) / 1000);
+        const el = hostEl.querySelector('[data-and-csec]');
+        if (el) el.textContent = String(checkSecs);
+      }, 1000);
+
+      try {
+        const r = await api('/android/check', 'POST', { exerciseId: exId, files });
+        if (checkTimer) { clearInterval(checkTimer); checkTimer = null; }
+        if (dead) return;
+        checking = false;
+        lastCheck = r;
+        if (r && r.ok !== false && !r.needPrepare && !r.needSetup) androidCheckedOnce = true;
+        applyDiagnosticsToEditors(r && r.diagnostics);
+
+        if (r && !r.needPrepare && !r.needSetup && r.ok !== false) {
+          const accepted = r.verdict === 'Accepted';
+          const rec = C.kotlinRecordExerciseResult(ensureKotlinLab(), exId, { accepted, now: Date.now(), today: today() });
+          S.kotlinLab = rec.kotlinLab;
+          if (accepted) {
+            if (rec.firstSolve) {
+              gain(o.isProject ? C.XP.kotlin_project : C.XP.kotlin_exercise, (o.isProject ? 'xong project: ' : 'đạt bài tập Android: ') + ex.title);
+              celebrate();
+            } else {
+              beepShort();
+              toast('Đạt hết ' + r.passed + '/' + r.total + ' test!', 'ok');
+            }
+          }
+          save();
+          if (accepted && typeof o.onAccepted === 'function') o.onAccepted({ firstSolve: rec.firstSolve, result: r });
+          if (typeof o.onStateChange === 'function') o.onStateChange();
+        }
+        syncActionBtns();
+        renderCheckResults();
+        renderAiReview();
+        renderHintsPanel();
+      } catch (e) {
+        if (checkTimer) { clearInterval(checkTimer); checkTimer = null; }
+        if (dead) return;
+        checking = false;
+        lastCheck = { ok: false, verdict: 'Error', error: e.message || 'Không gọi được API chấm bài Android' };
+        syncActionBtns();
+        renderCheckResults();
+      }
+    }
+
+    async function doPreview() {
+      if (checking || previewBusy) return;
+      flushDraft(false);
+      const files = collectFilesPayload();
+      previewBusy = true;
+      previewSecs = 0;
+      previewRes = null;
+      previewSampleUrl = null;
+      syncActionBtns();
+      renderPreviewOut();
+      const t0 = Date.now();
+      if (previewTimer) clearInterval(previewTimer);
+      previewTimer = setInterval(() => {
+        previewSecs = Math.round((Date.now() - t0) / 1000);
+        const el = hostEl.querySelector('[data-and-psec]');
+        if (el) el.textContent = String(previewSecs);
+      }, 1000);
+
+      try {
+        const sampleCandidate = 'data/kotlin/previews/' + encodeURIComponent(exId) + '.png';
+        const [r, sampleOk] = await Promise.all([
+          api('/android/preview', 'POST', { exerciseId: exId, files }),
+          fetch(sampleCandidate).then(resp => resp.ok && /^image\//i.test(resp.headers.get('content-type') || '')).catch(() => false),
+        ]);
+        if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+        if (dead) return;
+        previewBusy = false;
+        previewRes = r;
+        previewSampleUrl = sampleOk ? sampleCandidate : null;
+        if (r && Array.isArray(r.diagnostics) && r.diagnostics.length) {
+          applyDiagnosticsToEditors(r.diagnostics);
+        }
+      } catch (e) {
+        if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+        if (dead) return;
+        previewBusy = false;
+        previewRes = { ok: false, error: e.message || 'Không gọi được API dựng giao diện' };
+      }
+      syncActionBtns();
+      renderPreviewOut();
+    }
+
+    async function doAiReview() {
+      if (aiBusy) return;
+      flushDraft(false);
+      const joinedCode = editFiles.map(f => '// File: ' + f.path + '\n' + getFileCode(f.path)).join('\n\n').trim();
+      if (!joinedCode) return toast('Chưa có code để nhận xét', 'bad');
+      aiBusy = true;
+      aiErr = '';
+      renderAiReview();
+      const t0 = Date.now();
+      if (aiTimer) clearInterval(aiTimer);
+      aiTimer = setInterval(() => {
+        const el = hostEl.querySelector('#andAiEl');
+        if (el) el.textContent = String(Math.round((Date.now() - t0) / 1000));
+      }, 1000);
+
+      try {
+        const concepts = C.kotlinConceptsForReview(KOTLIN_CURRICULUM, ensureKotlinLab(), o.lessonId || o.chapterId);
+        const r = await runAI('kotlin_lab_review', {
+          lessonTitle: o.lessonTitle || '',
+          exerciseTitle: ex.title || '',
+          prompt: ex.prompt || '',
+          code: joinedCode,
+          learnedConcepts: concepts,
+        });
+        if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+        if (dead) return;
+        aiBusy = false;
+        const l = ensureKotlinLab();
+        l.reviews[exId] = Object.assign({ t: Date.now() }, r);
+        save();
+        renderAiReview();
+      } catch (e) {
+        if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+        if (dead) return;
+        aiBusy = false;
+        aiErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        renderAiReview();
+      }
+    }
+
+    function onClick(e) {
+      const tab = e.target.closest('[data-and-tab]');
+      if (tab && hostEl.contains(tab)) {
+        switchTab(tab.dataset.andTab);
+        return;
+      }
+      const solTab = e.target.closest('[data-and-sol-tab]');
+      if (solTab && hostEl.contains(solTab)) {
+        solActivePath = solTab.dataset.andSolTab;
+        renderHintsPanel();
+        return;
+      }
+      const jump = e.target.closest('[data-jump-file]');
+      if (jump && hostEl.contains(jump)) {
+        jumpToFileLine(jump.dataset.jumpFile, Number(jump.dataset.jumpLine) || 1, Number(jump.dataset.jumpCol) || 1);
+        return;
+      }
+      const cpSup = e.target.closest('[data-and-copy-sup]');
+      if (cpSup && hostEl.contains(cpSup)) {
+        const sf = supportFiles.find(x => x.path === cpSup.dataset.andCopySup);
+        return copyTextToClipboard((sf && sf.code) || '', 'Đã sao chép file ' + androidBaseName(cpSup.dataset.andCopySup) + '!');
+      }
+      const btn = e.target.closest('[data-and-act]');
+      if (!btn || !hostEl.contains(btn)) return;
+      const act = btn.dataset.andAct;
+      if (act === 'check') return doCheck();
+      if (act === 'preview') return doPreview();
+      if (act === 'ai-review') return doAiReview();
+      if (act === 'toggle-test') {
+        showTestCode = !showTestCode;
+        syncActionBtns();
+        renderTestCodeBox();
+        return;
+      }
+      if (act === 'copy-test') {
+        return copyTextToClipboard(ex.testCode || '', 'Đã sao chép code test!');
+      }
+      if (act === 'reset') {
+        if (!confirm('Khôi phục toàn bộ file của bài tập này về code ban đầu?')) return;
+        clearTimeout(draftTimer); draftTimer = null; draftDirty = false;
+        editFiles.forEach(f => {
+          const ta = textareas[f.path];
+          if (ta) ta.value = f.starter || '';
+          if (editors[f.path]) {
+            try { editors[f.path].setDiagnostics([]); editors[f.path].refresh(); } catch (err) { /* bỏ qua */ }
+          }
+        });
+        diagCounts = {};
+        const l = ensureKotlinLab();
+        delete l.drafts[exId];
+        save();
+        renderFileTabs();
+        const note = hostEl.querySelector('#andDraftNote');
+        if (note) note.textContent = '';
+        toast('Đã khôi phục code ban đầu', 'ok');
+        return;
+      }
+      if (act === 'hint-more') {
+        const l = ensureKotlinLab();
+        const cur = (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : { status: 'todo', attempts: 0, solvedAt: null, hintsShown: 0 };
+        const nextShown = Math.min(hints.length, (Number(cur.hintsShown) || 0) + 1);
+        l.exercises[exId] = Object.assign({ status: 'todo', attempts: 0, solvedAt: null }, cur, { hintsShown: nextShown });
+        save();
+        syncActionBtns();
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'hint-hide') {
+        const l = ensureKotlinLab();
+        if (l.exercises[exId]) {
+          l.exercises[exId] = Object.assign({}, l.exercises[exId], { hintsShown: 0 });
+          save();
+        }
+        syncActionBtns();
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'toggle-sol') {
+        showSolution = !showSolution;
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'copy-sol') {
+        const sf = editFiles.find(x => x.path === solActivePath) || editFiles[0];
+        return copyTextToClipboard((sf && sf.solution) || '', 'Đã sao chép lời giải mẫu!');
+      }
+      if (act === 'copy-ai-code') {
+        const sr = ensureKotlinLab().reviews[exId];
+        return copyTextToClipboard((sr && sr.improved_code) || '', 'Đã sao chép code gợi ý!');
+      }
+      if (act === 'report-ai-rev') {
+        return report({ kind: 'kotlin_lab_review', exerciseId: exId, review: ensureKotlinLab().reviews[exId] });
+      }
+    }
+
+    hostEl.addEventListener('click', onClick);
+    renderFileTabs();
+    syncActionBtns();
+    renderHintsPanel();
+    renderAiReview();
+
+    const beforeFlushHook = () => flushDraft(true);
+    const offBeforeFlush = typeof o.registerBeforeFlush === 'function' ? o.registerBeforeFlush(beforeFlushHook) : null;
+
+    function destroy() {
+      if (dead) return;
+      flushDraft(false);
+      dead = true;
+      if (typeof offBeforeFlush === 'function') offBeforeFlush();
+      clearTimeout(draftTimer); draftTimer = null;
+      stopTimers();
+      destroyInlinePrep();
+      destroyPreviewPrep();
+      Object.keys(editors).forEach(k => {
+        try { editors[k].destroy(); } catch (err) { /* bỏ qua */ }
+        delete editors[k];
+      });
+      hostEl.removeEventListener('click', onClick);
+    }
+    if (typeof o.registerCleanup === 'function') o.registerCleanup(destroy);
+    return { destroy, flushDraft };
+  }
+
+  // Ô bài tập thực hành trên Android Studio / điện thoại (kind: 'task').
+  function mountTaskExerciseWidget(hostEl, ex, opts) {
+    const o = opts || {};
+    const exId = ex.id;
+    const hints = Array.isArray(ex.hints) ? ex.hints : [];
+    const steps = Array.isArray(ex.steps) ? ex.steps : [];
+    const verify = ex.verify || null;
+
+    let dead = false;
+    let fgBusy = false;
+    let fgDevices = null;
+    let fgSerial = '';
+    let fgRes = null;
+    let fgErr = '';
+    let crashVerifyOk = false;
+    let crashWidget = null;
+    let projTestWidget = null;
+
+    const getExState = () => {
+      const l = ensureKotlinLab();
+      return (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : {};
+    };
+    const isSolved = () => C.kotlinIsExerciseDone(getExState());
+
+    function markTaskDone(fromVerify) {
+      const rec = C.kotlinRecordExerciseResult(ensureKotlinLab(), exId, { accepted: true, now: Date.now(), today: today() });
+      S.kotlinLab = rec.kotlinLab;
+      if (rec.firstSolve) {
+        gain(C.XP.kotlin_exercise, 'xong bài thực hành Android: ' + ex.title);
+        celebrate();
+      } else {
+        beepShort();
+        toast(fromVerify ? 'Kiểm tra đạt — đã ghi nhận hoàn thành!' : 'Đã đánh dấu hoàn thành bài thực hành!', 'ok');
+      }
+      save();
+      if (typeof o.onAccepted === 'function') o.onAccepted({ firstSolve: rec.firstSolve });
+      if (typeof o.onStateChange === 'function') o.onStateChange();
+      renderStatusAndDone();
+    }
+
+    function renderStatusAndDone() {
+      const sb = hostEl.querySelector('#tkSolvedBadge');
+      if (sb) sb.innerHTML = isSolved() ? `<span class="badge ok">${I('circle-check-big')}Đã đạt</span>` : '';
+      const bar = hostEl.querySelector('#tkDoneBar');
+      if (!bar) return;
+      if (isSolved()) {
+        bar.innerHTML = `<div class="dsa-verdict-bar ok" style="margin-top:0">
+          ${I('circle-check-big', 'i-lg')}
+          <div style="flex:1;min-width:0">
+            <b>Bạn đã hoàn thành bài thực hành này!</b>
+            <div class="small">Bạn vẫn có thể kiểm tra lại trên điện thoại bất cứ lúc nào.</div>
+          </div>
+          ${o.nextAfterAcceptHtml || ''}
+        </div>`;
+      } else {
+        bar.innerHTML = `<div class="row" style="gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn primary" data-tk-act="mark-done">${I('circle-check-big')}Tui làm xong rồi</button>
+          <span class="small muted">Tick các bước ở trên${verify ? ' và kiểm tra xong' : ''} rồi bấm để ghi nhận hoàn thành.</span>
+        </div>`;
+      }
+    }
+
+    function renderFgOut() {
+      const box = hostEl.querySelector('#tkFgOut');
+      if (!box) return;
+      if (fgBusy) {
+        box.innerHTML = `<div class="ktl-busy-box" style="margin-top:10px"><div class="spinner"></div><div><b>Đang kiểm tra app đang mở trên điện thoại…</b></div></div>`;
+        return;
+      }
+      if (fgErr) {
+        box.innerHTML = `<div class="ktl-err-box" style="margin-top:10px"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa kiểm tra được</b></div><div class="ktl-err-body">${esc(fgErr)}</div></div>`;
+        return;
+      }
+      if (fgDevices !== null) {
+        const ready = fgDevices.filter(d => d && d.state === 'device');
+        const unauth = fgDevices.filter(d => d && d.state === 'unauthorized');
+        if (fgDevices.length === 0) {
+          box.innerHTML = `<div style="margin-top:10px">${renderUsbGuideHtml({ compact: true, showPhoneLink: true })}</div>`;
+          return;
+        }
+        if (ready.length === 0 && unauth.length > 0) {
+          box.innerHTML = `<div class="banner warn" style="margin-top:10px">${I('smartphone')}<span>Điện thoại đang chờ bạn xác nhận (<code>unauthorized</code>). Hãy mở khóa màn hình và bấm <b>Cho phép</b> trên hộp thoại Gỡ lỗi USB, rồi bấm <b>Kiểm tra trên điện thoại</b> lại.</span></div>`;
+          return;
+        }
+        if (ready.length === 0) {
+          box.innerHTML = `<div class="banner warn" style="margin-top:10px">${I('smartphone')}<span>Thiết bị đang ở trạng thái <code>offline</code>. Rút cáp cắm lại rồi bấm kiểm tra lại.</span></div>`;
+          return;
+        }
+        const pickerHtml = ready.length > 1
+          ? `<div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap">
+              <label class="small muted" for="tkFgSel">Chọn điện thoại:</label>
+              <select id="tkFgSel" class="input and-dev-select" data-tk-fg-dev>${ready.map(d => `<option value="${esc(d.serial)}" ${d.serial === fgSerial ? 'selected' : ''}>${esc((d.model || 'Android') + ' (' + d.serial + ')')}</option>`).join('')}</select>
+              <button type="button" class="btn sm" data-tk-act="verify-fg-only">Kiểm tra máy này</button>
+            </div>`
+          : '';
+        if (!fgRes) { box.innerHTML = `<div style="margin-top:10px">${pickerHtml}</div>`; return; }
+        const chk = C.androidForegroundOk(fgRes.package, verify && verify.packagePrefix);
+        box.innerHTML = `<div style="margin-top:10px">
+          ${pickerHtml}
+          <div class="dsa-verdict-bar ${chk.ok ? 'ok' : 'warn'}" style="margin-top:0">
+            ${I(chk.ok ? 'circle-check-big' : 'circle-alert', 'i-lg')}
+            <div style="flex:1;min-width:0">
+              <b>${esc(chk.ok ? 'Kiểm tra đạt — đã tự đánh dấu hoàn thành!' : 'Chưa đạt — hãy kiểm tra lại')}</b>
+              <div class="small">${esc(chk.reason)}</div>
+              <div class="small" style="margin-top:4px">Gói đang mở: <code>${esc(fgRes.package || '(không rõ)')}</code>${fgRes.activity ? ' · Activity: <code>' + esc(fgRes.activity) + '</code>' : ''}</div>
+            </div>
+          </div>
+        </div>`;
+        return;
+      }
+      box.innerHTML = '';
+    }
+
+    async function runForegroundCheck(skipDeviceList) {
+      if (fgBusy) return;
+      fgBusy = true;
+      fgErr = '';
+      fgRes = null;
+      renderFgOut();
+      try {
+        if (!skipDeviceList || !fgSerial) {
+          const dr = await api('/android/devices');
+          if (dead) return;
+          if (dr && dr.ok === false) {
+            fgBusy = false;
+            fgErr = dr.error || 'Không chạy được adb để tìm điện thoại.';
+            renderFgOut();
+            return;
+          }
+          fgDevices = Array.isArray(dr && dr.devices) ? dr.devices : [];
+          const ready = fgDevices.filter(d => d && d.state === 'device');
+          if (ready.length === 0) {
+            fgBusy = false;
+            renderFgOut();
+            return;
+          }
+          if (!ready.some(d => d.serial === fgSerial)) fgSerial = ready[0].serial;
+        }
+        const fr = await api('/android/foreground', 'POST', { serial: fgSerial });
+        if (dead) return;
+        fgBusy = false;
+        if (fr && fr.ok === false) {
+          fgErr = fr.error || 'Không đọc được app đang mở trên điện thoại.';
+          renderFgOut();
+          return;
+        }
+        fgRes = fr;
+        const chk = C.androidForegroundOk(fr.package, verify && verify.packagePrefix);
+        renderFgOut();
+        if (chk.ok) markTaskDone(true);
+      } catch (e) {
+        if (dead) return;
+        fgBusy = false;
+        fgErr = e.message || 'Lỗi khi kiểm tra trên điện thoại';
+        renderFgOut();
+      }
+    }
+
+    function renderCrashVerifyBadge() {
+      const el = hostEl.querySelector('#tkCrashBadge');
+      if (!el) return;
+      el.innerHTML = crashVerifyOk
+        ? `<div class="banner ok" style="margin-bottom:10px">${I('circle-check-big')}<span>Đã hoàn thành bước đọc &amp; nhờ AI giải thích crash! Sau khi bạn sửa xong lỗi trong Android Studio và chạy lại app ổn định, bấm <b>Tui làm xong rồi</b> bên dưới.</span></div>`
+        : '';
+    }
+
+    function renderHintsPanel() {
+      const box = hostEl.querySelector('#tkHintsPanel');
+      if (!box) return;
+      if (!hints.length) { box.innerHTML = ''; return; }
+      const st = getExState();
+      const shown = Math.max(0, Math.min(hints.length, Number(st.hintsShown) || 0));
+      const listHtml = hints.slice(0, shown).map((h, i) => `
+        <div class="ktl-hint-item">
+          <span class="badge soft">Gợi ý ${i + 1}/${hints.length}</span>
+          <div>${C.renderSimpleInlineMarkdown(h)}</div>
+        </div>`).join('');
+      box.innerHTML = `
+        <div class="row ktl-hints-bar">
+          ${shown < hints.length
+            ? `<button type="button" class="btn sm" data-tk-act="hint-more">${I('lightbulb')}Gợi ý ${shown + 1}/${hints.length}</button>`
+            : `<span class="small muted">${I('lightbulb')}Đã mở đủ ${hints.length} gợi ý</span>`}
+          ${shown > 0 ? `<button type="button" class="btn sm ghost" data-tk-act="hint-hide">Thu gọn gợi ý</button>` : ''}
+        </div>
+        ${listHtml ? `<div class="ktl-hints-list">${listHtml}</div>` : ''}`;
+    }
+
+    let verifyHtml = '';
+    if (verify && verify.type === 'foreground') {
+      verifyHtml = `<div class="and-verify-box">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn primary" data-tk-act="verify-fg">${I('smartphone')}Kiểm tra trên điện thoại</button>
+          <a class="btn sm ghost" href="#/kotlin/dien-thoai">${I('smartphone')}Trang Điện thoại &amp; Logcat</a>
+        </div>
+        ${verify.packagePrefix ? `<div class="small muted" style="margin-top:6px">Yêu cầu app đang mở có tên gói bắt đầu bằng <code>${esc(verify.packagePrefix)}</code>.</div>` : ''}
+        <div id="tkFgOut"></div>
+      </div>`;
+    } else if (verify && verify.type === 'crash') {
+      verifyHtml = `<div class="and-verify-box">
+        <div id="tkCrashBadge"></div>
+        <div id="tkCrashHost"></div>
+      </div>`;
+    } else if (verify && verify.type === 'project-test') {
+      verifyHtml = `<div class="and-verify-box">
+        <div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <b>${I('code-xml')}Kiểm tra bằng unit test trong project</b>
+          <span class="spacer"></span>
+          <a class="btn sm ghost" href="#/kotlin/dien-thoai">${I('smartphone')}Trang Điện thoại &amp; Logcat</a>
+        </div>
+        <div id="tkProjTestHost"></div>
+      </div>`;
+    }
+
+    hostEl.innerHTML = `<div class="card card-pad ktl-ex-card and-task-card">
+      <div class="ktl-ex-head">
+        <div class="row" style="gap:8px;flex:1;min-width:200px">
+          <span class="badge soft">Mức ${ex.level || 1}</span>
+          <span class="badge soft">${I('smartphone')}Thực hành trên máy / điện thoại</span>
+          <h3 class="ktl-ex-title">${esc(ex.title)}</h3>
+          <span id="tkSolvedBadge"></span>
+        </div>
+      </div>
+      <div class="ktl-md ktl-ex-prompt">${C.renderSimpleMarkdown(ex.prompt)}</div>
+      ${renderStepsChecklistHtml(exId, steps, { title: 'Các bước thực hiện' })}
+      ${verifyHtml}
+      <div id="tkDoneBar" class="and-task-donebar"></div>
+      <div class="ktl-hints-panel" id="tkHintsPanel"></div>
+    </div>`;
+
+    if (verify && verify.type === 'crash') {
+      const ch = hostEl.querySelector('#tkCrashHost');
+      if (ch) {
+        crashWidget = mountCrashReaderWidget(ch, {
+          ownDevicePicker: true,
+          lessonTitle: o.lessonTitle || '',
+          onExplained: () => {
+            crashVerifyOk = true;
+            renderCrashVerifyBadge();
+          },
+        });
+      }
+    } else if (verify && verify.type === 'project-test') {
+      const ph = hostEl.querySelector('#tkProjTestHost');
+      if (ph) {
+        projTestWidget = mountAndroidProjectTestWidget(ph, verify.projectId, {
+          showProjectLink: true,
+          buttonLabel: 'Chạy test project',
+        });
+      }
+    }
+
+    function onChange(e) {
+      if (e.target && e.target.matches('[data-tk-fg-dev]')) {
+        fgSerial = e.target.value;
+      }
+    }
+
+    function onClick(e) {
+      const btn = e.target.closest('[data-tk-act]');
+      if (!btn || !hostEl.contains(btn)) return;
+      const act = btn.dataset.tkAct;
+      if (act === 'mark-done') return markTaskDone(false);
+      if (act === 'verify-fg') return runForegroundCheck(false);
+      if (act === 'verify-fg-only') return runForegroundCheck(true);
+      if (act === 'hint-more') {
+        const l = ensureKotlinLab();
+        const cur = (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : { status: 'todo', attempts: 0, solvedAt: null, hintsShown: 0 };
+        const nextShown = Math.min(hints.length, (Number(cur.hintsShown) || 0) + 1);
+        l.exercises[exId] = Object.assign({ status: 'todo', attempts: 0, solvedAt: null }, cur, { hintsShown: nextShown });
+        save();
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'hint-hide') {
+        const l = ensureKotlinLab();
+        if (l.exercises[exId]) {
+          l.exercises[exId] = Object.assign({}, l.exercises[exId], { hintsShown: 0 });
+          save();
+        }
+        renderHintsPanel();
+        return;
+      }
+    }
+
+    hostEl.addEventListener('change', onChange);
+    hostEl.addEventListener('click', onClick);
+    renderStatusAndDone();
+    renderHintsPanel();
+
+    function destroy() {
+      dead = true;
+      if (crashWidget) { crashWidget.destroy(); crashWidget = null; }
+      if (projTestWidget) { projTestWidget.destroy(); projTestWidget = null; }
+      hostEl.removeEventListener('change', onChange);
+      hostEl.removeEventListener('click', onClick);
+    }
+    if (typeof o.registerCleanup === 'function') o.registerCleanup(destroy);
+    return { destroy };
+  }
+
+  // Trang Điện thoại & Logcat (#/kotlin/dien-thoai)
+  function viewAndroidPhone() {
+    let dead = false;
+    let loadingDevs = true;
+    let devErr = '';
+    let devices = [];
+    let selectedSerial = '';
+    let shotBusy = false;
+    let shotImg = '';
+    let shotErr = '';
+    let fgBusy = false;
+    let fgRes = null;
+    let fgErr = '';
+    let crashWidget = null;
+
+    onCleanup(() => {
+      dead = true;
+      if (crashWidget) { crashWidget.destroy(); crashWidget = null; }
+    });
+
+    function selectedDevice() {
+      return devices.find(d => d && d.serial === selectedSerial) || null;
+    }
+
+    function readySerial() {
+      const d = selectedDevice();
+      return (d && d.state === 'device') ? d.serial : '';
+    }
+
+    function renderDevicesBox() {
+      const box = $('#andPhoneDevs');
+      if (!box) return;
+      if (loadingDevs) {
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>Đang tìm điện thoại Android qua adb…</b></div></div>`;
+        return;
+      }
+      if (devErr) {
+        box.innerHTML = `<div class="ktl-err-box"><div class="ktl-err-title">${I('circle-alert')}<b>Không gọi được adb</b></div><div class="ktl-err-body">${esc(devErr)} <a href="#/cai-dat" style="text-decoration:underline;margin-left:6px">Mở Cài đặt</a></div></div>`;
+        return;
+      }
+      if (!devices.length) {
+        box.innerHTML = `<div class="empty small" style="padding:18px 8px">
+          <p style="margin:0 0 8px">Chưa thấy điện thoại nào đang cắm vào máy tính.</p>
+          <p class="muted" style="margin:0">Mở mục <b>Hướng dẫn kết nối điện thoại Android</b> ở trên, cắm cáp dữ liệu rồi bấm <b>Làm mới</b>.</p>
+        </div>`;
+        return;
+      }
+      box.innerHTML = `<div class="and-device-list">${devices.map(d => {
+        const isReady = d.state === 'device';
+        const isUnauth = d.state === 'unauthorized';
+        const badgeCls = isReady ? 'ok' : isUnauth ? 'warn' : 'bad';
+        const stateTxt = isReady ? 'Sẵn sàng' : isUnauth ? 'Chưa cho phép' : (d.state || 'Ngoại tuyến');
+        const sel = d.serial === selectedSerial;
+        return `<button type="button" class="and-device-row${sel ? ' is-selected' : ''}" data-ph-dev="${esc(d.serial)}">
+          <span class="and-dev-ic">${I('smartphone')}</span>
+          <div style="flex:1;min-width:0;text-align:left">
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <b>${esc(d.model || 'Thiết bị Android')}</b>
+              <code class="small">${esc(d.serial)}</code>
+            </div>
+            ${isUnauth ? `<div class="small" style="color:var(--warn);margin-top:3px">Mở khóa điện thoại và bấm <b>Cho phép</b> trên hộp thoại Gỡ lỗi USB, rồi bấm Làm mới.</div>` : ''}
+          </div>
+          <span class="badge ${badgeCls}">${esc(stateTxt)}</span>
+        </button>`;
+      }).join('')}</div>`;
+    }
+
+    function renderActionsBox() {
+      const wrap = $('#andPhoneTools');
+      if (!wrap) return;
+      const serial = readySerial();
+      if (!serial) {
+        if (crashWidget) { crashWidget.destroy(); crashWidget = null; }
+        wrap.innerHTML = `<div class="card card-pad small muted">Chọn một điện thoại ở trạng thái <b>Sẵn sàng</b> phía trên để chụp màn hình, xem app đang mở và đọc crash logcat.</div>`;
+        return;
+      }
+      if (!wrap.querySelector('#andPhoneCrashHost')) {
+        wrap.innerHTML = `
+          <div class="grid cols-2 and-phone-grid">
+            <div class="card card-pad">
+              <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+                <b>${I('camera')}Chụp màn hình</b>
+                <span class="spacer"></span>
+                <button type="button" class="btn sm primary" id="phShotBtn" data-ph-act="shot">${I('camera')}Chụp màn hình</button>
+              </div>
+              <div id="phShotOut" class="small muted">Bấm để chụp ảnh màn hình hiện tại của điện thoại.</div>
+            </div>
+            <div class="card card-pad">
+              <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+                <b>${I('smartphone')}App đang mở</b>
+                <span class="spacer"></span>
+                <button type="button" class="btn sm primary" id="phFgBtn" data-ph-act="fg">${I('eye')}Kiểm tra app đang mở</button>
+              </div>
+              <div id="phFgOut" class="small muted">Xem tên gói (package) và Activity đang hiện trên màn hình điện thoại.</div>
+            </div>
+          </div>
+          <div class="section-title" style="margin-top:20px">${I('bug')}Đọc crash &amp; Nhờ AI giải thích</div>
+          <div class="card card-pad" id="andPhoneCrashHost"></div>`;
+        const ch = wrap.querySelector('#andPhoneCrashHost');
+        crashWidget = mountCrashReaderWidget(ch, {
+          getSerial: () => readySerial(),
+          ownDevicePicker: false,
+        });
+      }
+      renderShotOut();
+      renderFgOut();
+      if (crashWidget) crashWidget.refreshView();
+    }
+
+    function renderShotOut() {
+      const box = $('#phShotOut');
+      const btn = $('#phShotBtn');
+      if (btn) {
+        btn.disabled = shotBusy;
+        btn.innerHTML = shotBusy ? `${I('timer')}Đang chụp…` : `${I('camera')}Chụp màn hình`;
+      }
+      if (!box) return;
+      if (shotBusy) {
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>Đang chụp màn hình điện thoại…</b></div></div>`;
+        return;
+      }
+      if (shotErr) {
+        box.innerHTML = `<div class="ktl-err-box"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa chụp được</b></div><div class="ktl-err-body">${esc(shotErr)}</div></div>`;
+        return;
+      }
+      if (!shotImg) {
+        box.innerHTML = '<span class="small muted">Bấm để chụp ảnh màn hình hiện tại của điện thoại.</span>';
+        return;
+      }
+      const fname = 'android-screenshot-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png';
+      box.innerHTML = `<div class="and-phone-shot">
+        <img src="${esc(shotImg)}" alt="Ảnh chụp màn hình điện thoại">
+        <div class="row" style="margin-top:8px">
+          <a class="btn sm" href="${esc(shotImg)}" download="${esc(fname)}">${I('download')}Tải ảnh PNG</a>
+        </div>
+      </div>`;
+    }
+
+    function renderFgOut() {
+      const box = $('#phFgOut');
+      const btn = $('#phFgBtn');
+      if (btn) {
+        btn.disabled = fgBusy;
+        btn.innerHTML = fgBusy ? `${I('timer')}Đang đọc…` : `${I('eye')}App đang mở`;
+      }
+      if (!box) return;
+      if (fgBusy) {
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>Đang kiểm tra app đang mở…</b></div></div>`;
+        return;
+      }
+      if (fgErr) {
+        box.innerHTML = `<div class="ktl-err-box"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa đọc được</b></div><div class="ktl-err-body">${esc(fgErr)}</div></div>`;
+        return;
+      }
+      if (!fgRes) {
+        box.innerHTML = '<span class="small muted">Xem tên gói (package) và Activity đang hiện trên màn hình điện thoại.</span>';
+        return;
+      }
+      box.innerHTML = `<div class="and-fg-info">
+        <div class="ktl-kv"><span>Package</span><code>${esc(fgRes.package || '(không rõ)')}</code></div>
+        <div class="ktl-kv"><span>Activity</span><code>${esc(fgRes.activity || '(không rõ)')}</code></div>
+      </div>`;
+    }
+
+    async function refreshDevices() {
+      loadingDevs = true;
+      devErr = '';
+      renderDevicesBox();
+      try {
+        const r = await api('/android/devices');
+        if (dead) return;
+        loadingDevs = false;
+        if (r && r.ok === false) {
+          devErr = r.error || 'Không chạy được adb';
+          devices = [];
+        } else {
+          devices = Array.isArray(r && r.devices) ? r.devices : [];
+          const ready = devices.filter(d => d && d.state === 'device');
+          if (ready.length && !ready.some(d => d.serial === selectedSerial)) {
+            selectedSerial = ready[0].serial;
+          } else if (!devices.some(d => d && d.serial === selectedSerial)) {
+            selectedSerial = devices[0] ? devices[0].serial : '';
+          }
+        }
+      } catch (e) {
+        if (dead) return;
+        loadingDevs = false;
+        devErr = e.message || 'Lỗi kết nối API thiết bị';
+        devices = [];
+      }
+      renderDevicesBox();
+      renderActionsBox();
+    }
+
+    async function takeScreenshot() {
+      const serial = readySerial();
+      if (!serial || shotBusy) return;
+      shotBusy = true;
+      shotErr = '';
+      renderShotOut();
+      try {
+        const r = await api('/android/screenshot', 'POST', { serial });
+        if (dead) return;
+        shotBusy = false;
+        if (r && r.ok && r.image) {
+          shotImg = r.image;
+        } else {
+          shotErr = (r && r.error) || 'Không nhận được ảnh chụp màn hình.';
+        }
+      } catch (e) {
+        if (dead) return;
+        shotBusy = false;
+        shotErr = e.message || 'Lỗi chụp màn hình';
+      }
+      renderShotOut();
+    }
+
+    async function checkForeground() {
+      const serial = readySerial();
+      if (!serial || fgBusy) return;
+      fgBusy = true;
+      fgErr = '';
+      renderFgOut();
+      try {
+        const r = await api('/android/foreground', 'POST', { serial });
+        if (dead) return;
+        fgBusy = false;
+        if (r && r.ok === false) {
+          fgErr = r.error || 'Không đọc được app đang mở.';
+        } else {
+          fgRes = r;
+        }
+      } catch (e) {
+        if (dead) return;
+        fgBusy = false;
+        fgErr = e.message || 'Lỗi kiểm tra app đang mở';
+      }
+      renderFgOut();
+    }
+
+    view.innerHTML = page(`
+      <div class="game-head">
+        <a class="btn ghost sm" href="#/kotlin">${I('chevron-left')}Xưởng Kotlin</a>
+        <span class="badge soft">${I('smartphone')}Công cụ Android</span>
+      </div>
+      ${head('Điện thoại & Logcat', 'Kết nối điện thoại Android qua USB để chụp màn hình, kiểm tra app đang mở và đọc crash logcat có AI giải thích.', 'Xưởng Kotlin · Phần 2')}
+      ${renderUsbGuideHtml({ collapsible: true, open: false })}
+      <div class="section-title" style="margin-top:18px">
+        ${I('smartphone')}Thiết bị đang kết nối
+        <span class="spacer"></span>
+        <button type="button" class="btn sm" data-ph-act="refresh">${I('rotate-ccw')}Làm mới</button>
+      </div>
+      <div class="card card-pad" id="andPhoneDevs" style="margin-bottom:16px"></div>
+      <div id="andPhoneTools"></div>`, 'narrow');
+
+    view.onclick = e => {
+      const devBtn = e.target.closest('[data-ph-dev]');
+      if (devBtn) {
+        selectedSerial = devBtn.dataset.phDev;
+        shotImg = ''; shotErr = ''; fgRes = null; fgErr = '';
+        renderDevicesBox();
+        renderActionsBox();
+        return;
+      }
+      const actBtn = e.target.closest('[data-ph-act]');
+      if (!actBtn) return;
+      const act = actBtn.dataset.phAct;
+      if (act === 'refresh') return refreshDevices();
+      if (act === 'shot') return takeScreenshot();
+      if (act === 'fg') return checkForeground();
+    };
+
+    refreshDevices();
+  }
+
   function viewKotlinLab() {
     ensureKotlinLab();
+    ensureRoadmapState();
     const cur = KOTLIN_CURRICULUM;
     if (!cur || !Array.isArray(cur.chapters)) {
       view.innerHTML = page(`${head('Xưởng Kotlin', 'Chưa tải được dữ liệu lộ trình (data/kotlin/curriculum.json).', 'Đi làm Android / React Native')}<div class="card card-pad empty">Kiểm tra lại file <code>data/kotlin/curriculum.json</code> hoặc chạy <code>node scripts/build-kotlin.js</code>.</div>`);
@@ -11726,8 +13957,12 @@
     let dead = false;
     let statusChecking = true;
     let showConcepts = false;
+    let androidLabWidget = null;
 
-    onCleanup(() => { dead = true; });
+    onCleanup(() => {
+      dead = true;
+      if (androidLabWidget) { androidLabWidget.destroy(); androidLabWidget = null; }
+    });
 
     function render() {
       if (dead) return;
@@ -11813,6 +14048,36 @@
       const partsHtml = (cur.parts || []).map(part => {
         const partChaps = (cur.chapters || []).filter(ch => ch && ch.part === part.id);
         const chapsHtml = partChaps.map((ch, idx) => {
+          if (part.id === 'project' && KOTLIN_PROJECT_TRACK_MAP[ch.id]) {
+            const trackId = KOTLIN_PROJECT_TRACK_MAP[ch.id];
+            const track = roadmapTrackById(trackId);
+            const pr = track ? C.roadmapTrackProgress(track, S.roadmap.done) : { done: 0, total: 0, pct: 0 };
+            const trackItems = track ? C.roadmapTrackItems(track) : [];
+            const nextMs = trackItems.find(m => !S.roadmap.done[m.id]);
+            const stackHtml = (track && Array.isArray(track.stack) && track.stack.length)
+              ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${track.stack.map(s => `<span class="badge soft">${esc(s)}</span>`).join('')}</div>`
+              : '';
+            return `<a class="card card-pad and-proj-card" href="#/lo-trinh/${encodeURIComponent(trackId)}">
+              <div class="ktl-ch-head" style="padding:0;border:0">
+                <div style="flex:1;min-width:220px">
+                  <div class="row" style="gap:8px;margin-bottom:4px">
+                    <span class="badge ${pr.total > 0 && pr.done === pr.total ? 'ok' : 'soft'}">Project ${idx + 1}</span>
+                    <span class="small muted">${pr.done}/${pr.total} mốc hoàn thành</span>
+                  </div>
+                  <h3 class="ktl-ch-title">${esc((track && track.title) || ch.title)}</h3>
+                  ${(track && track.summary) ? `<p class="small muted" style="margin:4px 0 0">${esc(track.summary)}</p>` : ''}
+                  ${stackHtml}
+                  ${nextMs ? `<div class="small muted" style="margin-top:8px">Mốc tiếp theo: <b>${esc(nextMs.title)}</b></div>` : (pr.total > 0 ? `<div class="small" style="color:var(--ok);margin-top:8px">Đã xong toàn bộ ${pr.total} mốc!</div>` : '')}
+                </div>
+                <div class="ktl-ch-pct">
+                  <b>${pr.pct}%</b>
+                  <div class="progress thin" style="width:86px;margin-top:4px"><i style="width:${pr.pct}%"></i></div>
+                  <span class="btn sm primary" style="margin-top:10px">Mở dự án${I('arrow-right')}</span>
+                </div>
+              </div>
+            </a>`;
+          }
+
           const chData = KOTLIN_CHAPTERS[ch.id] || null;
           const chSt = C.kotlinChapterStats(ch, lab, chData);
           const chNumMatch = String(ch.id || '').match(/^c(\d+)$/);
@@ -11910,9 +14175,12 @@
             <span class="spacer"></span>
             <span class="small muted">${esc(part.where || '')}</span>
           </div>
+          ${part.id === 'android' ? '<div id="ktlAndroidLabHost" style="margin-bottom:14px"></div>' : ''}
           <div class="ktl-ch-list">${chapsHtml}</div>
         </section>`;
       }).join('');
+
+      if (androidLabWidget) { androidLabWidget.destroy(); androidLabWidget = null; }
 
       view.innerHTML = page(`
         ${head('Xưởng Kotlin', 'Học Kotlin từng bước từ nền tảng TypeScript/JavaScript của bạn — chạy code thật, chấm bằng test thật, xong chương có project thật.', 'Đi làm Android / React Native')}
@@ -11945,10 +14213,20 @@
         ${wrongQuizHtml}
         ${partsHtml}
         <div class="row" style="margin-top:20px;gap:10px">
+          <a class="btn sm ghost" href="#/kotlin/dien-thoai">${I('smartphone')}Điện thoại &amp; Logcat</a>
           <a class="btn sm ghost" href="#/lo-trinh/kotlin-android">${I('flag')}Xem lộ trình 16 module (bản cũ)</a>
           <a class="btn sm ghost" href="#/phong-van?track=kotlin">${I('message-square')}Phỏng vấn thẻ Kotlin</a>
           <a class="btn sm ghost" href="#/phong-van?track=android">${I('message-square')}Phỏng vấn thẻ Android</a>
         </div>`);
+
+      const labHost = $('#ktlAndroidLabHost');
+      if (labHost) {
+        androidLabWidget = mountAndroidLabStatusCard(labHost, {
+          showPhoneLink: true,
+          initialStatus: androidStatus,
+          refreshOnMount: !androidStatus || !androidStatus.labReady || androidStatus.preparing,
+        });
+      }
     }
 
     render();
@@ -12007,7 +14285,7 @@
       exampleEditors.length = 0;
     });
 
-    if (!kotlinWarm) checkKotlinStatus(true);
+    if (!(meta && meta.part === 'android') && !kotlinWarm) checkKotlinStatus(true);
 
     view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Đang tải bài học Kotlin…</p></div>`);
 
@@ -12018,6 +14296,7 @@
         view.innerHTML = page(`${head('Không tìm thấy bài học', 'Bài học "' + esc(lessonId) + '" chưa có nội dung.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
         return;
       }
+      const isAndroidChapter = (chData && chData.part === 'android') || Boolean(meta && meta.part === 'android');
 
       // Đánh dấu bắt đầu học (in_progress) nếu chưa xong
       const initSync = C.kotlinSyncLessonStatus(ensureKotlinLab(), lesson, { markStarted: true, today: today() });
@@ -12105,7 +14384,7 @@
           ? `<button type="button" class="btn sm primary" data-ktl-ex-tab="${pickNext}">Sang bài tập tiếp: ${esc(exercises[pickNext].title)}${I('arrow-right')}</button>`
           : (quizList.length ? `<a class="btn sm primary" href="#ktlQuizAnchor" data-ktl-scroll-quiz>Sang câu hỏi nhanh${I('arrow-right')}</a>` : '');
 
-        exWidget = mountKotlinExerciseWidget(host, ex, {
+        const widgetOpts = {
           lessonId: lesson.id,
           lessonTitle: lesson.title,
           chapterId: chId,
@@ -12120,7 +14399,10 @@
             renderExerciseTabs();
             renderCompletionBar();
           },
-        });
+        };
+        if (ex.kind === 'android') exWidget = mountAndroidExerciseWidget(host, ex, widgetOpts);
+        else if (ex.kind === 'task') exWidget = mountTaskExerciseWidget(host, ex, widgetOpts);
+        else exWidget = mountKotlinExerciseWidget(host, ex, widgetOpts);
       }
 
       function renderQuizSection() {
@@ -12254,15 +14536,20 @@
             <div class="ktl-callout-body ktl-md">${C.renderSimpleMarkdown(sec.md)}</div>
           </div>`;
         }
+        if (sec.type === 'steps') {
+          return renderStepsChecklistHtml(lesson.id + ':' + idx, sec.items || [], { title: sec.title });
+        }
         if (sec.type === 'compare') {
+          const tsLbl = sec.tsLabel || (isAndroidChapter ? 'React Native' : 'TypeScript bạn đã biết');
+          const ktLbl = sec.ktLabel || (isAndroidChapter ? 'Android (Kotlin)' : 'Kotlin');
           return `<div class="card ktl-compare">
             <div class="ktl-compare-grid">
               <div class="ktl-compare-col">
-                <div class="ktl-compare-lbl">TypeScript bạn đã biết</div>
+                <div class="ktl-compare-lbl">${esc(tsLbl)}</div>
                 <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.ts, 'js')}</code></pre>
               </div>
               <div class="ktl-compare-col">
-                <div class="ktl-compare-lbl is-kt">Kotlin</div>
+                <div class="ktl-compare-lbl is-kt">${esc(ktLbl)}</div>
                 <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.kt, 'kotlin')}</code></pre>
               </div>
             </div>
@@ -12270,6 +14557,19 @@
           </div>`;
         }
         if (sec.type === 'example') {
+          if (isAndroidChapter) {
+            const exLang = /^\s*</.test(String(sec.code || '')) ? 'xml' : 'kotlin';
+            return `<div class="card ktl-example" data-ktl-exsec="${idx}">
+              <div class="ktl-example-head">
+                <b>${I('code-xml')}${esc(sec.title || 'Ví dụ Android')}</b>
+                <span class="spacer"></span>
+                <button type="button" class="btn sm ghost" data-ktl-exsec-act="copy:${idx}">${I('copy')}Sao chép</button>
+              </div>
+              <div class="ktl-example-body" id="ktlExSecBody${idx}">
+                <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.code, exLang)}</code></pre>
+              </div>
+            </div>`;
+          }
           exSecState[idx] = { code: sec.code, editing: false, running: false, result: null, editor: null };
           return `<div class="card ktl-example" data-ktl-exsec="${idx}">
             <div class="ktl-example-head">
@@ -12377,7 +14677,7 @@
           <ul class="ktl-goals-list">${lesson.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
         </div>` : ''}
         <div class="ktl-sections">${(lesson.sections || []).map(renderSectionHtml).join('')}</div>
-        ${exercises.length ? `<div class="section-title" style="margin-top:28px">${I('code-xml')}Bài tập thực hành (${exercises.length} bài · chấm bằng test thật)</div>
+        ${exercises.length ? `<div class="section-title" style="margin-top:28px">${I('code-xml')}${isAndroidChapter ? `Bài tập thực hành (${exercises.length} bài)` : `Bài tập thực hành (${exercises.length} bài · chấm bằng test thật)`}</div>
           <div class="ktl-ex-tabs" id="ktlExTabs"></div>
           <div id="ktlExHost"></div>` : ''}
         ${quizList.length ? `<div class="section-title" id="ktlQuizAnchor" style="margin-top:28px">${I('list-checks')}Câu hỏi nhanh (${quizList.length} câu)</div>
@@ -12389,6 +14689,11 @@
       mountActiveExercise();
       renderQuizSection();
       renderCompletionBar();
+
+      view.onchange = e => {
+        const stepCb = e.target.closest('[data-step-key]');
+        if (stepCb) handleStepCheckboxChange(stepCb);
+      };
 
       view.onclick = e => {
         const scrollQ = e.target.closest('[data-ktl-scroll-quiz]');
@@ -12412,6 +14717,10 @@
         if (exSecBtn) {
           const [act, rawIdx] = exSecBtn.dataset.ktlExsecAct.split(':');
           const idx = Number(rawIdx);
+          if (act === 'copy') {
+            const sec = (lesson.sections || [])[idx];
+            return copyTextToClipboard((sec && sec.code) || '', 'Đã sao chép code ví dụ!');
+          }
           if (act === 'run') return runExampleSection(idx);
           if (act === 'edit') return toggleEditExample(idx);
           if (act === 'reset') {
@@ -12560,7 +14869,7 @@
         </div>`, 'narrow');
 
       const host = $('#ktlProjHost');
-      exWidget = mountKotlinExerciseWidget(host, proj, {
+      const projOpts = {
         chapterId: chId,
         lessonTitle: chData.title,
         isProject: true,
@@ -12570,7 +14879,10 @@
           if (firstSolve) progress('kotlin', 1);
           renderSidebar();
         },
-      });
+      };
+      exWidget = proj.kind === 'android'
+        ? mountAndroidExerciseWidget(host, proj, projOpts)
+        : mountKotlinExerciseWidget(host, proj, projOpts);
     });
   }
 
@@ -12640,6 +14952,11 @@
         <label><span>Thư mục Kotlin / IntelliJ IDEA <small>cho Xưởng Kotlin — bỏ trống để tự tìm kotlinc trong IntelliJ IDEA</small></span><input class="input" name="kotlinHome" value="${esc(SET.kotlinHome || '')}" placeholder="Để trống để tự tìm hoặc nhập thư mục IntelliJ / kotlinc" spellcheck="false"></label>
         <div class="row"><button type="button" class="btn" data-act="ktcheck">${I('code-xml')}Lưu và kiểm tra Kotlin</button></div>
         <div id="ktOut" class="small"></div>
+        <label><span>Thư mục Android Studio <small>cho Xưởng Kotlin Phần 2 (Android) — để trống để tự tìm</small></span><input class="input" name="androidStudioDir" value="${esc(SET.androidStudioDir || '')}" placeholder="Để trống để tự tìm (ví dụ: C:\\Program Files\\Android\\Android Studio)" spellcheck="false"></label>
+        <label><span>Thư mục Android SDK <small>để trống để tự tìm</small></span><input class="input" name="androidSdkDir" value="${esc(SET.androidSdkDir || '')}" placeholder="Để trống để tự tìm (ví dụ: %LOCALAPPDATA%\\Android\\Sdk)" spellcheck="false"></label>
+        <label><span>Thư mục phòng lab Android <small>nơi lưu project Gradle dùng để chấm bài — để trống để tự tìm</small></span><input class="input" name="androidLabDir" value="${esc(SET.androidLabDir || '')}" placeholder="Để trống để dùng thư mục mặc định" spellcheck="false"></label>
+        <div class="row"><button type="button" class="btn" data-act="andcheck">${I('smartphone')}Kiểm tra phòng lab Android</button></div>
+        <div id="andOut" class="small"></div>
         <label><span>Thư mục dự án <small>cho chủ đề "Dự án của bạn" ở Phòng phỏng vấn (riêng từng project trong Lộ trình chỉnh trực tiếp ở trang Lộ trình)</small></span><input class="input" name="projectDir" value="${esc(SET.projectDir || '')}" spellcheck="false"></label>
         <label><span>File quan trọng của dự án <small>mỗi dòng một đường dẫn tương đối trong thư mục dự án, tối đa 12 file; .env và file bí mật luôn bị bỏ qua</small></span><textarea class="input" name="projectFiles" rows="6" spellcheck="false">${esc(SET.projectFiles || '')}</textarea></label>
         <div class="row"><button type="button" class="btn" data-act="projcheck">${I('code-xml')}Lưu và kiểm tra file dự án</button></div>
@@ -12780,6 +15097,28 @@
             out.innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="badge ok">${I('circle-check-big')}${esc(formatKotlinStatusLine(info))}</span><code>${esc(info.source || '')}</code></div>`;
           } else {
             out.innerHTML = `<span class="badge bad">${I('circle-x')}Chưa tìm thấy Kotlin</span> <span class="muted">${esc((info && info.error) || 'Cài IntelliJ IDEA Community hoặc nhập đường dẫn thư mục IntelliJ / kotlinc.')}</span>`;
+          }
+        } catch (err) { out.textContent = 'Lỗi: ' + err.message; }
+      }
+      if (b.dataset.act === 'andcheck') {
+        const out = $('#andOut');
+        out.textContent = 'Đang kiểm tra phòng lab Android…';
+        try {
+          const j = await api('/settings', 'PUT', collectSettingsPayload());
+          SET = j.settings;
+          const info = await fetchAndroidStatus();
+          if (info && info.ok) {
+            const readyBadge = info.labReady
+              ? `<span class="badge ok">${I('circle-check-big')}Phòng lab sẵn sàng</span>`
+              : (info.preparing
+                ? `<span class="badge warn">${I('timer')}Đang chuẩn bị (${Number(info.prepareSeconds) || 0}s)</span>`
+                : `<span class="badge warn">Chưa chuẩn bị phòng lab (vào Xưởng Kotlin Phần 2 để chuẩn bị)</span>`);
+            out.innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:4px">${readyBadge}</div>
+              <div class="muted">Studio: <code>${esc(info.studio || '—')}</code></div>
+              <div class="muted">SDK: <code>${esc(info.sdk || '—')}</code>${info.adb ? ' · ADB: <code>' + esc(info.adb) + '</code>' : ''}</div>
+              ${info.labDir ? `<div class="muted">Phòng lab: <code>${esc(info.labDir)}</code></div>` : ''}`;
+          } else {
+            out.innerHTML = `<span class="badge bad">${I('circle-x')}Chưa tìm thấy môi trường Android</span> <span class="muted">${esc((info && info.error) || 'Cài Android Studio và Android SDK hoặc điền đường dẫn phía trên.')}</span>`;
           }
         } catch (err) { out.textContent = 'Lỗi: ' + err.message; }
       }

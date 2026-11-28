@@ -1824,4 +1824,160 @@ t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương
   assert.notStrictEqual(upKt.quests.find(q => q.id === 'job').kind, 'kotlin');
 });
 
+t('Đợt O: normalizeKotlinLab giữ steps và drafts cả chuỗi (Phần 1) lẫn object (Phần 2)', () => {
+  const blank = C.blankKotlinLab();
+  assert.deepStrictEqual(blank.steps, {});
+
+  const legacy = {
+    lessons: { 'c01-l01': { status: 'done', startedAt: 1, doneAt: 2 } },
+    exercises: { 'c01-l01-e1': { status: 'done', attempts: 1, solvedAt: 2, hintsShown: 0 } },
+    drafts: {
+      'c01-l01-e1': 'fun main() { println("hi") }', // nháp cũ Phần 1 (chuỗi)
+      'c09-l03-e1': { 'DieuHuongIntent.kt': 'package vn.tramhoc.lab.bai', 'ChiTietActivity.kt': 'class ChiTietActivity', bad: 123 },
+      invalidArr: ['a'],
+      invalidNum: 42,
+    },
+    steps: {
+      'c09-l01:3': [true, 1, false, 0],
+      'c09-l01-e1': [true, true],
+      badNotArr: { a: true },
+    },
+    days: ['2026-11-28'],
+  };
+  const norm = C.normalizeKotlinLab(legacy);
+  // Nháp chuỗi cũ của Phần 1 giữ nguyên không mất
+  assert.strictEqual(norm.drafts['c01-l01-e1'], 'fun main() { println("hi") }');
+  // Nháp nhiều file của Phần 2 giữ các key string và loại bỏ giá trị không phải chuỗi
+  assert.deepStrictEqual(norm.drafts['c09-l03-e1'], {
+    'DieuHuongIntent.kt': 'package vn.tramhoc.lab.bai',
+    'ChiTietActivity.kt': 'class ChiTietActivity',
+  });
+  assert.strictEqual(norm.drafts.invalidArr, undefined);
+  assert.strictEqual(norm.drafts.invalidNum, undefined);
+  // Steps chỉ giữ mảng boolean
+  assert.deepStrictEqual(norm.steps['c09-l01:3'], [true, true, false, false]);
+  assert.deepStrictEqual(norm.steps['c09-l01-e1'], [true, true]);
+  assert.strictEqual(norm.steps.badNotArr, undefined);
+  // Không giữ tham chiếu trực tiếp tới object cũ
+  norm.drafts['c09-l03-e1']['DieuHuongIntent.kt'] = 'changed';
+  assert.strictEqual(legacy.drafts['c09-l03-e1']['DieuHuongIntent.kt'], 'package vn.tramhoc.lab.bai');
+
+  // kotlinLessonStatus nhận biết cả nháp dạng object và bước đã tick
+  assert.strictEqual(C.kotlinLessonStatus('c09-l03', { drafts: { 'c09-l03-e1': { 'A.kt': 'fun a() {}' } } }), 'in_progress');
+  assert.strictEqual(C.kotlinLessonStatus('c09-l02', { drafts: { 'c09-l02-e1': { 'A.kt': '   ' } } }), 'todo');
+  assert.strictEqual(C.kotlinLessonStatus('c09-l01', { steps: { 'c09-l01:3': [false, true] } }), 'in_progress');
+  assert.strictEqual(C.kotlinLessonStatus('c09-l04', { steps: { 'c09-l04:1': [false, false] } }), 'todo');
+});
+
+t('Đợt O: androidForegroundOk kiểm tra app đang mở trên điện thoại', () => {
+  // Đạt không có prefix
+  const ok1 = C.androidForegroundOk('vn.sinhvien.xinchao');
+  assert.strictEqual(ok1.ok, true);
+  assert.ok(ok1.reason.includes('vn.sinhvien.xinchao'));
+
+  // Đạt có prefix
+  const ok2 = C.androidForegroundOk('com.example.xinchao', 'com.example');
+  assert.strictEqual(ok2.ok, true);
+
+  // Thiếu package
+  const empty = C.androidForegroundOk('');
+  assert.strictEqual(empty.ok, false);
+
+  // Màn hình chính / launcher / home / systemui (không phân biệt hoa thường)
+  ['com.sec.android.app.launcher', 'com.google.android.apps.nexuslauncher', 'com.miui.HOME', 'com.android.SystemUI'].forEach(p => {
+    const r = C.androidForegroundOk(p, '');
+    assert.strictEqual(r.ok, false, 'phải từ chối ' + p);
+    assert.ok(r.reason.length > 0);
+  });
+
+  // Sai prefix
+  const wrongPref = C.androidForegroundOk('com.other.app', 'com.example');
+  assert.strictEqual(wrongPref.ok, false);
+  assert.ok(wrongPref.reason.includes('com.example'));
+});
+
+t('Đợt O: androidCheckSummary gom đủ các nhánh verdict và needPrepare/needSetup', () => {
+  // needSetup & needPrepare & lỗi kết nối
+  const setup = C.androidCheckSummary({ ok: false, needSetup: true, error: 'Chưa tìm thấy Android SDK' });
+  assert.strictEqual(setup.tone, 'warn');
+  assert.ok(setup.lines[0].includes('Android SDK'));
+
+  const prep = C.androidCheckSummary({ ok: false, needPrepare: true, error: 'Phòng lab chưa chuẩn bị' });
+  assert.strictEqual(prep.tone, 'warn');
+  assert.ok(prep.label.includes('chưa chuẩn bị'));
+
+  const netErr = C.androidCheckSummary({ ok: false, error: 'Mất kết nối' });
+  assert.strictEqual(netErr.tone, 'bad');
+  assert.strictEqual(netErr.lines[0], 'Mất kết nối');
+
+  // Accepted
+  const ac = C.androidCheckSummary({ ok: true, verdict: 'Accepted', passed: 4, total: 4, results: [] });
+  assert.strictEqual(ac.tone, 'ok');
+  assert.ok(ac.label.includes('4/4'));
+  assert.deepStrictEqual(ac.lines, []);
+
+  // Wrong Answer
+  const wa = C.androidCheckSummary({
+    ok: true,
+    verdict: 'Wrong Answer',
+    passed: 2,
+    total: 3,
+    results: [
+      { name: 'test 1', status: 'OK' },
+      { name: 'test 2', status: 'OK' },
+      { name: 'bấm Home: thêm onPause, onStop', status: 'WA', expected: '[a, b]', actual: '[a]' },
+    ],
+  });
+  assert.strictEqual(wa.tone, 'bad');
+  assert.ok(wa.label.includes('2/3'));
+  assert.ok(wa.lines[0].includes('bấm Home'));
+  assert.ok(wa.lines[0].includes('[a, b]'));
+
+  // Runtime Error
+  const re = C.androidCheckSummary({
+    ok: true,
+    verdict: 'Runtime Error',
+    passed: 1,
+    total: 2,
+    results: [
+      { name: 'ok', status: 'OK' },
+      { name: 'tên null', status: 'RE', file: 'ChuaCrash.kt', line: 10, message: 'NullPointerException' },
+    ],
+  });
+  assert.strictEqual(re.tone, 'bad');
+  assert.ok(re.label.includes('Lỗi khi chạy'));
+  assert.ok(re.lines[0].includes('ChuaCrash.kt dòng 10'));
+
+  // Compile Error (diagnostics + error)
+  const ce = C.androidCheckSummary({
+    ok: true,
+    verdict: 'Compile Error',
+    diagnostics: [{ file: 'LoiChao.kt', line: 5, col: 10, severity: 'error', message: 'Unresolved reference', hint: 'Kiểm tra chính tả' }],
+    error: '',
+  });
+  assert.strictEqual(ce.tone, 'bad');
+  assert.strictEqual(ce.label, 'Lỗi biên dịch');
+  assert.ok(ce.lines[0].includes('LoiChao.kt dòng 5'));
+  assert.ok(ce.lines[0].includes('Kiểm tra chính tả'));
+
+  const ceSig = C.androidCheckSummary({
+    ok: true,
+    verdict: 'Compile Error',
+    diagnostics: [],
+    error: 'Code biên dịch được nhưng chưa khớp tên hàm',
+  });
+  assert.strictEqual(ceSig.tone, 'bad');
+  assert.ok(ceSig.lines[0].includes('chưa khớp tên hàm'));
+
+  // Time Limit Exceeded
+  const tle = C.androidCheckSummary({ ok: true, verdict: 'Time Limit Exceeded', error: 'Quá 240 giây' });
+  assert.strictEqual(tle.tone, 'warn');
+  assert.ok(tle.label.includes('Quá thời gian'));
+
+  // Error
+  const er = C.androidCheckSummary({ ok: true, verdict: 'Error', error: 'Không đọc được XML' });
+  assert.strictEqual(er.tone, 'bad');
+  assert.strictEqual(er.lines[0], 'Không đọc được XML');
+});
+
 console.log(pass + ' test đạt');

@@ -23,13 +23,64 @@
   };
   const sets = {};
   Object.keys(KW).forEach(l => { sets[l] = { kw: new Set(KW[l].split(' ')), ty: new Set(TYPES[l].split(' ')) }; });
-  const ALIAS = { 'c++': 'cpp', javascript: 'js', py: 'python', kt: 'kotlin' };
+  sets.xml = { kw: new Set(), ty: new Set() };
+  const ALIAS = { 'c++': 'cpp', javascript: 'js', py: 'python', kt: 'kotlin', xml: 'xml' };
   const normLang = l => { const s = String(l || '').toLowerCase(); return sets[ALIAS[s] || s] ? (ALIAS[s] || s) : 'js'; };
 
   const esc = s => s.replace(/[&<>]/g, c => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
 
+  function tokenizeXml(code) {
+    const out = [];
+    const n = code.length;
+    let i = 0;
+    const push = (k, s) => { if (s) out.push([k, s]); };
+    while (i < n) {
+      if (code.startsWith('<!--', i)) {
+        let j = code.indexOf('-->', i + 4); j = j < 0 ? n : j + 3;
+        push('com', code.slice(i, j)); i = j; continue;
+      }
+      if (code.startsWith('<?', i)) {
+        let j = code.indexOf('?>', i + 2); j = j < 0 ? n : j + 2;
+        push('pre', code.slice(i, j)); i = j; continue;
+      }
+      if (code[i] === '<') {
+        let j = i + 1;
+        if (code[j] === '/') j++;
+        push('txt', code.slice(i, j)); i = j;
+        let nameEnd = i;
+        while (nameEnd < n && /[\w:.-]/.test(code[nameEnd])) nameEnd++;
+        if (nameEnd > i) { push('kw', code.slice(i, nameEnd)); i = nameEnd; }
+        while (i < n && code[i] !== '>') {
+          if (/\s/.test(code[i])) {
+            let ws = i + 1; while (ws < n && /\s/.test(code[ws])) ws++;
+            push('txt', code.slice(i, ws)); i = ws; continue;
+          }
+          if (code[i] === '/' && code[i + 1] === '>') { push('txt', '/>'); i += 2; break; }
+          if (code[i] === '"' || code[i] === "'") {
+            const q = code[i]; let sEnd = i + 1;
+            while (sEnd < n && code[sEnd] !== q) sEnd++;
+            sEnd = Math.min(n, sEnd + 1);
+            push('str', code.slice(i, sEnd)); i = sEnd; continue;
+          }
+          if (/[\w:.-]/.test(code[i])) {
+            let aEnd = i + 1; while (aEnd < n && /[\w:.-]/.test(code[aEnd])) aEnd++;
+            push('ty', code.slice(i, aEnd)); i = aEnd; continue;
+          }
+          push('txt', code[i]); i++;
+        }
+        if (i < n && code[i] === '>') { push('txt', '>'); i++; }
+        continue;
+      }
+      let next = code.indexOf('<', i);
+      if (next < 0) next = n;
+      push('txt', code.slice(i, next)); i = next;
+    }
+    return out;
+  }
+
   // Tách code thành token [loại, chữ]. Loại: com, str, num, kw, ty, fn, pre (tiền xử lý C++ / annotation Kotlin / decorator Python), txt.
   function tokenize(code, lang) {
+    if (lang === 'xml') return tokenizeXml(code);
     const out = [];
     const L = sets[lang];
     const n = code.length;
@@ -227,6 +278,7 @@
     function setStatus(kind, msg) {
       status.className = 'ce-status' + (kind ? ' ' + kind : '');
       status.querySelector('.ce-msg').textContent = msg || '';
+      status.style.display = (typeof opts.lint === 'function' || msg || diags.length) ? '' : 'none';
     }
     function renderList() {
       if (!opts.showList) { list.innerHTML = ''; return; }
@@ -240,7 +292,8 @@
       const nWarn = diags.length - nErr;
       if (nErr) setStatus('bad', nErr + ' lỗi' + (nWarn ? ', ' + nWarn + ' cảnh báo' : '') + ' (gạch đỏ trong code)');
       else if (nWarn) setStatus('warn', nWarn + ' cảnh báo');
-      else setStatus('ok', 'Không thấy lỗi cú pháp');
+      else if (typeof opts.lint === 'function') setStatus('ok', 'Không thấy lỗi cú pháp');
+      else setStatus('', '');
       renderList(); schedule();
     }
     function goTo(line, col) {
@@ -338,6 +391,7 @@
       },
     };
     textarea.__ce = api;
+    if (typeof opts.lint !== 'function') status.style.display = 'none';
     render();
     scheduleLint();
     return api;

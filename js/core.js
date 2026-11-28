@@ -4417,7 +4417,7 @@
   }
 
   function blankKotlinLab() {
-    return { lessons: {}, exercises: {}, quiz: {}, drafts: {}, reviews: {}, days: [] };
+    return { lessons: {}, exercises: {}, quiz: {}, drafts: {}, reviews: {}, steps: {}, days: [] };
   }
 
   function normalizeKotlinLab(raw) {
@@ -4426,12 +4426,34 @@
     if (Array.isArray(r.days)) {
       r.days.forEach(d => { if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) daysSet.add(d); });
     }
+    const drafts = {};
+    if (r.drafts && typeof r.drafts === 'object' && !Array.isArray(r.drafts)) {
+      Object.keys(r.drafts).forEach(k => {
+        const v = r.drafts[k];
+        if (typeof v === 'string') {
+          drafts[k] = v;
+        } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+          const fileMap = {};
+          Object.keys(v).forEach(p => {
+            if (typeof v[p] === 'string') fileMap[p] = v[p];
+          });
+          drafts[k] = fileMap;
+        }
+      });
+    }
+    const steps = {};
+    if (r.steps && typeof r.steps === 'object' && !Array.isArray(r.steps)) {
+      Object.keys(r.steps).forEach(k => {
+        if (Array.isArray(r.steps[k])) steps[k] = r.steps[k].map(Boolean);
+      });
+    }
     return {
       lessons: (r.lessons && typeof r.lessons === 'object' && !Array.isArray(r.lessons)) ? Object.assign({}, r.lessons) : {},
       exercises: (r.exercises && typeof r.exercises === 'object' && !Array.isArray(r.exercises)) ? Object.assign({}, r.exercises) : {},
       quiz: (r.quiz && typeof r.quiz === 'object' && !Array.isArray(r.quiz)) ? Object.assign({}, r.quiz) : {},
-      drafts: (r.drafts && typeof r.drafts === 'object' && !Array.isArray(r.drafts)) ? Object.assign({}, r.drafts) : {},
+      drafts,
       reviews: (r.reviews && typeof r.reviews === 'object' && !Array.isArray(r.reviews)) ? Object.assign({}, r.reviews) : {},
+      steps,
       days: Array.from(daysSet).sort(),
     };
   }
@@ -4526,8 +4548,19 @@
     if (hasExActivity) return 'in_progress';
     const qRec = lab.quiz[id];
     if (qRec && Number(qRec.total) > 0) return 'in_progress';
-    const hasDraft = Object.keys(lab.drafts).some(k => k.startsWith(prefix) && typeof lab.drafts[k] === 'string' && lab.drafts[k].trim());
+    const hasDraft = Object.keys(lab.drafts).some(k => {
+      if (!k.startsWith(prefix)) return false;
+      const v = lab.drafts[k];
+      if (typeof v === 'string') return Boolean(v.trim());
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        return Object.values(v).some(code => typeof code === 'string' && Boolean(code.trim()));
+      }
+      return false;
+    });
     if (hasDraft) return 'in_progress';
+    const stepPrefix = id + ':';
+    const hasSteps = Object.keys(lab.steps).some(k => (k.startsWith(stepPrefix) || k.startsWith(prefix)) && Array.isArray(lab.steps[k]) && lab.steps[k].some(Boolean));
+    if (hasSteps) return 'in_progress';
     return 'todo';
   }
 
@@ -4845,6 +4878,113 @@
     };
   }
 
+  // ---------------- Xưởng Kotlin Phần 2 (Android, đợt O) ----------------
+  function androidForegroundOk(pkg, packagePrefix) {
+    const p = String(pkg || '').trim();
+    const pref = String(packagePrefix || '').trim();
+    if (!p) {
+      return { ok: false, reason: 'Không đọc được tên gói của app đang mở. Hãy mở khóa điện thoại và mở app của bạn rồi kiểm tra lại.' };
+    }
+    const low = p.toLowerCase();
+    if (low.includes('launcher') || low.includes('home')) {
+      return { ok: false, reason: 'Đang ở màn hình chính (' + p + '), hãy mở app của bạn rồi kiểm tra lại.' };
+    }
+    if (low.includes('systemui')) {
+      return { ok: false, reason: 'Đang ở màn hình khóa hoặc giao diện hệ thống (' + p + '), hãy mở app của bạn rồi kiểm tra lại.' };
+    }
+    if (pref && !p.startsWith(pref)) {
+      return { ok: false, reason: 'App đang mở là ' + p + ', chưa bắt đầu bằng "' + pref + '". Hãy mở đúng app của bài học (hoặc bấm "Tui làm xong rồi" nếu bạn đặt tên gói khác).' };
+    }
+    return { ok: true, reason: 'Đã xác nhận app ' + p + ' đang mở trên điện thoại.' };
+  }
+
+  function androidCheckSummary(res) {
+    if (!res || typeof res !== 'object') {
+      return { label: 'Chưa chấm được bài', tone: 'bad', lines: ['Không nhận được phản hồi từ phòng lab Android.'] };
+    }
+    if (res.ok === false) {
+      if (res.needSetup) {
+        return {
+          label: 'Chưa tìm thấy Android Studio hoặc SDK',
+          tone: 'warn',
+          lines: [String(res.error || 'Cần cài Android Studio và Android SDK, hoặc chỉ đường dẫn trong Cài đặt.')],
+        };
+      }
+      if (res.needPrepare) {
+        return {
+          label: 'Phòng lab Android chưa chuẩn bị',
+          tone: 'warn',
+          lines: [String(res.error || 'Lần đầu cần tải thư viện cho phòng lab Android (mất vài phút).')],
+        };
+      }
+      return {
+        label: 'Chưa chấm được bài',
+        tone: 'bad',
+        lines: [String(res.error || 'Không kết nối được phòng lab Android.')],
+      };
+    }
+    const verdict = String(res.verdict || '');
+    const results = Array.isArray(res.results) ? res.results : [];
+    const diags = Array.isArray(res.diagnostics) ? res.diagnostics : [];
+    const total = Number.isFinite(Number(res.total)) ? Number(res.total) : results.length;
+    const passed = Number.isFinite(Number(res.passed))
+      ? Number(res.passed)
+      : results.filter(t => t && t.status === 'OK').length;
+    const errMsg = String(res.error || '').trim();
+
+    if (verdict === 'Accepted') {
+      return {
+        label: total > 0 ? ('Đạt hết ' + passed + '/' + total + ' test!') : 'Đạt!',
+        tone: 'ok',
+        lines: [],
+      };
+    }
+    if (verdict === 'Compile Error') {
+      const lines = [];
+      diags.filter(d => d && d.severity !== 'warning').slice(0, 6).forEach(d => {
+        const where = (d.file ? d.file + ' ' : '') + 'dòng ' + (d.line || 1);
+        lines.push(where + ': ' + String(d.message || '') + (d.hint ? ' · ' + d.hint : ''));
+      });
+      if (errMsg) lines.push(errMsg);
+      if (!lines.length) lines.push('Code chưa biên dịch được. Kiểm tra lại cú pháp, tên hàm và kiểu dữ liệu.');
+      return { label: 'Lỗi biên dịch', tone: 'bad', lines };
+    }
+    if (verdict === 'Wrong Answer') {
+      const failed = results.filter(t => t && t.status !== 'OK');
+      const lines = failed.slice(0, 4).map(t => {
+        if (t.expected !== undefined && t.actual !== undefined) {
+          return t.name + ': mong đợi ' + t.expected + ', nhận được ' + t.actual;
+        }
+        return t.name + (t.message ? ': ' + t.message : '');
+      });
+      if (failed.length > 4) lines.push('… và còn ' + (failed.length - 4) + ' test sai khác.');
+      if (!lines.length && errMsg) lines.push(errMsg);
+      return { label: 'Chưa đúng (' + passed + '/' + total + ' test đạt)', tone: 'bad', lines };
+    }
+    if (verdict === 'Runtime Error') {
+      const crashed = results.filter(t => t && t.status === 'RE');
+      const lines = crashed.slice(0, 4).map(t => {
+        const loc = t.file && t.line ? (' (' + t.file + ' dòng ' + t.line + ')') : (t.line ? (' (dòng ' + t.line + ')') : '');
+        return t.name + loc + (t.message ? ': ' + t.message : '');
+      });
+      if (!lines.length && errMsg) lines.push(errMsg);
+      if (!lines.length) lines.push('Chương trình gặp lỗi trong lúc chạy test.');
+      return { label: 'Lỗi khi chạy (' + passed + '/' + total + ' test đạt)', tone: 'bad', lines };
+    }
+    if (verdict === 'Time Limit Exceeded') {
+      return {
+        label: 'Quá thời gian chạy',
+        tone: 'warn',
+        lines: [errMsg || 'Quá thời gian chạy test. Kiểm tra vòng lặp vô hạn hoặc coroutine/Flow không kết thúc.'],
+      };
+    }
+    return {
+      label: 'Lỗi chấm bài',
+      tone: 'bad',
+      lines: [errMsg || (verdict ? 'Phán quyết: ' + verdict : 'Không đọc được kết quả chấm.')],
+    };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, CARD_STALE_DAYS, cardStale,
@@ -4864,6 +5004,7 @@
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,
     renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
+    androidForegroundOk, androidCheckSummary,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

@@ -594,3 +594,55 @@ Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài re
   - AGP 9.0.1 chỉ được thử tới compileSdk 36.1 nên có cảnh báo. Project chấm bài nên dùng AGP mới hơn (9.5.x) hoặc compileSdk 36.
 - **adb**: máy có hai bản, `C:\platform-tools` (37.0.1, đang nằm trong PATH) và bản của SDK (37.0.3). Nên dùng một bản cố định để server adb không bị khởi động lại. Ngày 28/11 chưa có điện thoại nào cắm vào.
 - Android CLI còn có `android layout` (cây giao diện của app đang chạy), `android input` (chạm, gõ phím), `android device` (chiếu màn hình) và `android install`. Các lệnh này dùng được cho phần "cắm điện thoại để Trạm học xem".
+
+## Cập nhật v2 — Đợt O: Xưởng Kotlin Phần 2 (Android), giao diện
+- **Logic thuần & test (`js/core.js`, `tests/core.test.js`):**
+  - Cập nhật `blankKotlinLab`, `normalizeKotlinLab`, `kotlinLessonStatus`: giữ thêm `steps` (`{ [key]: boolean[] }`) và chấp nhận `drafts` dạng cả chuỗi (nháp cũ Phần 1 không mất) lẫn object `{ [path]: code }` (nhiều file Phần 2).
+  - Thêm `androidForegroundOk(pkg, packagePrefix)` và `androidCheckSummary(res)` gom các nhánh phán quyết (`Accepted`, `Wrong Answer`, `Runtime Error`, `Compile Error`, `Time Limit Exceeded`, `Error`, `needPrepare`, `needSetup`).
+  - Viết 3 bộ test mới trong `tests/core.test.js`.
+- **Tô màu XML & icon (`js/code-editor.js`, `js/icons.js`):**
+  - Thêm tô màu nhẹ cho `.xml` trong `CodeEditor`, ẩn thanh trạng thái lint khi editor không có hàm lint (`lint: null`) và không có lỗi.
+  - Thêm icon Lucide `bug`, `camera`, `copy`, `download`, `smartphone`.
+- **Giao diện Android (`js/app.js`, `css/app.css`):**
+  - Trang bài học (`#/kotlin/bai/<id>`): hỗ trợ section `steps` (danh sách đánh số có ô tick lưu vào `S.kotlinLab.steps`), `compare` dùng `tsLabel`/`ktLabel` (mặc định `'React Native'` / `'Android (Kotlin)'` ở Phần 2), `example` trong chương `part === 'android'` chỉ tô màu + nút Sao chép.
+  - Ô làm bài `kind: 'android'` (`mountAndroidExerciseWidget`): tab nhiều file sửa được + tab `support` chỉ đọc ("Cho sẵn") cuộn ngang được, lint `.kt` qua `/api/lint { lang: 'kotlin-android' }`, `.xml` tô màu không lint, tự lưu nháp theo từng file, Khôi phục code ban đầu, Chấm (`Ctrl+Enter`) kèm bộ đếm giây & ghi chú lần đầu, hiển thị kết quả Đạt/Sai/Lỗi khi chạy + Mong đợi/Nhận được + lỗi biên dịch gạch đỏ đúng tab và bấm nhảy tới dòng, thẻ chuẩn bị phòng lab ngay trong ô bài khi `needPrepare`, hướng dẫn Cài đặt khi `needSetup`, Xem code test (hiện sau lần chấm đầu hoặc đủ 3 gợi ý), Xem giao diện `@Preview` cạnh ảnh mẫu `data/kotlin/previews/<exId>.png` nếu có, 3 gợi ý + lời giải mẫu theo tab, XP/chúc mừng & nhận xét AI (`kotlin_lab_review` nối file với `// File: ...`).
+  - Ô bài `kind: 'task'` (`mountTaskExerciseWidget`): prompt, danh sách bước tick được, nút "Tui làm xong rồi", gợi ý, và kiểm tra `verify` cho cả 3 loại `foreground`, `crash` (dùng chung khối Đọc crash + AI `android_crash_explain`) và `project-test`.
+  - Thẻ trạng thái phòng lab Android (`mountAndroidLabStatusCard`): đặt đầu Phần 2 trên `#/kotlin` và nhúng trong ô bài khi `needPrepare`, hỏi `/api/android/status` mỗi 3 giây khi đang `prepare`. Thêm 3 ô `androidStudioDir`, `androidSdkDir`, `androidLabDir` và nút "Kiểm tra phòng lab Android" trong `#/cai-dat`.
+  - Trang Điện thoại & Logcat (`#/kotlin/dien-thoai`, `viewAndroidPhone`): hướng dẫn bật gỡ lỗi USB gập/mở được, danh sách máy + Làm mới + nhắc `unauthorized`, Chụp màn hình kèm link tải PNG, App đang mở, và khối Đọc crash dùng chung (nhớ tên gói qua `localStorage` bọc `try/catch`).
+  - Trang `#/kotlin` Phần 2–3 và trang dự án (`#/lo-trinh/kotlin-project-1`, `kotlin-project-2`): Phần 3 (`p01`, `p02`) nối thẳng tới 2 trang dự án kèm tiến độ mốc từ `S.roadmap.done`; trang dự án thêm khối "Chạy test project Android" (`/api/android/project-test`), link "Điện thoại & Logcat", và hiện danh sách bước tick được cho các mốc có `steps`.
+  - Bổ sung CSS dùng biến chủ đề (tương thích chế độ tối) và responsive cho màn hẹp 375 px trong `css/app.css`.
+- **Chưa làm / cần kiểm lại:**
+  - Chưa chạy được `node --check`, các file test trong `tests/` và `node scripts/check-content.js` trong phiên này vì quyền chạy lệnh shell bị từ chối; cần chạy lại trên máy (và Claude kiểm tra trên trình duyệt với Gradle + điện thoại thật).
+
+## Claude: phòng lab Android và nội dung Phần 2 Xưởng Kotlin (2026-11-28 chiều tối)
+**Chấm bài Android bằng code thật** (`server/android-lab.js`, test ở `tests/android-lab.test.js`):
+- Project mẫu dùng để chấm nằm trong repo ở `data/android/lab-template/`: AGP 9.5.3, Gradle 9.9.3, Kotlin 2.4.10, Compose BOM 2026.03.01, Navigation 2.10.2, Room 2.8.4 + KSP 2.3.14, DataStore 1.2.1, WorkManager 2.11.2, Retrofit 3.0.0 + OkHttp 4.12.0, Hilt 2.60.1, Robolectric 4.18, Turbine.
+  - Bản chạy thật được chép ra `E:\Android\tram-hoc-lab\lab`, có file đánh dấu `.tram-hoc-ready` (mã băm của template).
+  - Đổi template thì phòng lab tự chuẩn bị lại (`/api/android/prepare`).
+- Mỗi lần chấm:
+  1. Xóa rồi ghi code bài vào gói `vn.tramhoc.lab.bai` (`app/src/main`; file có `dir: 'test'` thì vào `app/src/test`). Layout ghi thành `res/layout/bai_*.xml`.
+  2. Ghi test chấm vào `BaiTest.kt`.
+  3. Chạy `gradlew --offline :app:testDebugUnitTest --tests vn.tramhoc.lab.bai.*`.
+  4. Đọc kết quả JUnit XML và lỗi biên dịch (`e: file:///…`, `[ksp]`, `AAPT`).
+  - Mỗi lần chấm chạy một bài, xếp hàng chờ nhau.
+  - Mất khoảng 6–60 giây (Compose UI test và Robolectric lâu nhất).
+- Những điều đã gặp:
+  - Robolectric giả lập Android 16 (API 36) đòi Java 21, nên `robolectric.properties` để `sdk=35`.
+  - DataStore ghi file trên Windows lỗi khi đổi tên file tạm. Bài DataStore chấm bằng kho giả trong bộ nhớ.
+  - Tên test trong dấu backtick không được chứa `. ; [ ] / < > : \` (lỗi "Name contains illegal characters"); `scripts/build-kotlin.js` đã kiểm sẵn.
+  - Môi trường có `NoDefaultCurrentDirectoryInExePath`, nên gọi `gradlew.bat` bằng đường dẫn đầy đủ.
+- API (trong `server/server.js`):
+  - Phòng lab: `/api/android/status`, `prepare`, `check`, `preview`.
+  - Điện thoại: `devices`, `screenshot`, `crashes`, `foreground`.
+  - Project của người học: `project-test` (thư mục lấy từ `roadmapProjects`).
+  - Lint: `/api/lint` với `lang: 'kotlin-android'` (chỉ giữ lỗi cú pháp).
+  - Prompt `android_crash_explain`.
+
+**Nội dung Phần 2:** `data/kotlin/src/c09.js` … `c17.js`, gồm 36 bài, chủ yếu bài kind `android` (chấm bằng test), cùng một số việc thực hành kind `task` (làm trên Android Studio hoặc điện thoại, kiểm bằng adb).
+- c09 Nền tảng Android, c10 Compose cơ bản, c11 ViewModel/UDF, c12 Điều hướng, c13 Room/DataStore/Migration, c14 Retrofit/offline-first, c15 DI/Hilt/UseCase, c16 XML/RecyclerView/WorkManager/Notification, c17 Kiểm thử + phỏng vấn.
+- Chương 17 có bài **tự viết test** chấm kiểu mutation testing:
+  - `BaiTest` chạy test của người học bằng `JUnitCore`, với bản đúng (phải đạt) và các bản cố tình có lỗi (phải bị bắt).
+  - Đối tượng cần test được tạo qua biến `taoGioHang`, `taoDemNguoc`, để khi chấm thay được bằng bản lỗi.
+  - Riêng bài Compose UI test, Robolectric nạp lớp trong classloader riêng nên biến toàn cục không truyền vào được. Màn hình dựng qua `ManHinhCanTest`, hàm này đọc thuộc tính hệ thống `tramhoc.thay_the` (tên lớp `object` cài `ManHinhThayThe`), và `BaiTest` đặt thuộc tính đó để chọn bản lỗi.
+- Phần 3: hai project ở `data/roadmap.json` (`kotlin-project-1`, `kotlin-project-2`), mỗi mốc có thêm `steps` hướng dẫn kèm bài cần ôn.
+- Cách sửa nội dung và nâng phiên bản thư viện: `docs/sua-noi-dung-loi-thoi.md`.

@@ -18,6 +18,7 @@ const CppRunner = require('./cpp-runner.js');
 const Content = require('./content.js');
 const Lint = require('./lint.js');
 const KotlinRunner = require('./kotlin-runner.js');
+const AndroidLab = require('./android-lab.js');
 const Thesis = require('./thesis.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -62,6 +63,10 @@ const DEFAULT_SETTINGS = {
   roadmapProjects: {},
   // Xưởng Kotlin: để trống thì tự tìm Kotlin trong IntelliJ IDEA; hoặc chỉ thư mục IntelliJ / kotlinc
   kotlinHome: '',
+  // Xưởng Kotlin Phần 2 (Android): để trống thì tự tìm (Android Studio ở Program Files, SDK theo ANDROID_HOME hoặc E:\Android\Sdk)
+  androidStudioDir: '',
+  androidSdkDir: '',
+  androidLabDir: '',
   // Khóa luận: sheet kế hoạch (chế độ ai có link cũng xem được) và repo KLTN trên máy
   thesisSheetId: '1LmYDS_EgcnR4lH8aH6BwEVuVhvaWkN9nW_y1x6WVw_0',
   thesisRepoDir: 'E:\\baitap\\KLTN\\KLTN',
@@ -524,6 +529,7 @@ async function api(req, res, pathname, query) {
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();
+    ['androidStudioDir', 'androidSdkDir', 'androidLabDir'].forEach(k => { next[k] = String(next[k] || '').trim(); });
     const rawSheet = String(next.thesisSheetId || '').trim();
     const sheetUrlM = rawSheet.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
     next.thesisSheetId = sheetUrlM ? sheetUrlM[1] : rawSheet;
@@ -822,6 +828,11 @@ async function api(req, res, pathname, query) {
     const b = await readBody(req);
     const lang = String(b.lang || '').toLowerCase();
     if (lang === 'kotlin' || lang === 'kt') return send(res, 200, await KotlinRunner.lintKotlin(String(b.code || ''), { kotlinHome: settings.kotlinHome }));
+    if (lang === 'kotlin-android') {
+      const r = await KotlinRunner.lintKotlin(String(b.code || ''), { kotlinHome: settings.kotlinHome });
+      const syntax = /Expecting|Unexpected tokens|Syntax error|Unclosed|Missing '|Unresolved string|Incomplete code/i;
+      return send(res, 200, Object.assign({}, r, { diagnostics: (r.diagnostics || []).filter(d => d.severity === 'error' && syntax.test(d.message)) }));
+    }
     const g = lang === 'cpp' ? CppRunner.findGpp(settings.gppPath) : null;
     return send(res, 200, await Lint.lintCode({ lang, code: String(b.code || '') }, { gppPath: g && g.found ? g.path : '' }));
   }
@@ -842,6 +853,40 @@ async function api(req, res, pathname, query) {
     const ex = findKotlinExercise(String(b.exerciseId || ''));
     if (!ex) return send(res, 404, { ok: false, error: 'Không tìm thấy bài tập ' + String(b.exerciseId || '') });
     try { return send(res, 200, await KotlinRunner.runExercise({ code: String(b.code || ''), tests: ex.tests }, { kotlinHome: settings.kotlinHome })); }
+    catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  // ---------- Xưởng Kotlin Phần 2: phòng lab Android, điện thoại qua USB ----------
+  if (pathname === '/api/android/status' && m === 'GET') return send(res, 200, AndroidLab.status(settings));
+  if (pathname === '/api/android/prepare' && m === 'POST') return send(res, 200, AndroidLab.prepareLab(settings));
+  if ((pathname === '/api/android/check' || pathname === '/api/android/preview') && m === 'POST') {
+    // Test và tên Preview lấy từ data/kotlin/lessons trên máy; trình duyệt chỉ gửi code của các file mà đề cho sửa.
+    const b = await readBody(req);
+    const ex = findKotlinExercise(String(b.exerciseId || ''));
+    if (!ex || ex.kind !== 'android') return send(res, 404, { ok: false, error: 'Không tìm thấy bài tập Android ' + String(b.exerciseId || '') });
+    const allowed = (ex.files || []).map(f => f.path);
+    const sent = Array.isArray(b.files) ? b.files : [];
+    const files = allowed.map(p => {
+      const got = sent.find(f => f && f.path === p);
+      const def = (ex.files || []).find(f => f.path === p);
+      return { path: p, dir: def.dir, code: got && typeof got.code === 'string' ? got.code : (def.starter || '') };
+    }).concat((ex.support || []).map(f => ({ path: f.path, dir: f.dir, code: f.code })));
+    try {
+      if (pathname === '/api/android/check') return send(res, 200, await AndroidLab.checkExercise({ files, testCode: ex.testCode }, settings));
+      if (!ex.preview) return send(res, 400, { ok: false, error: 'Bài này không có Preview' });
+      return send(res, 200, await AndroidLab.renderPreview({ files, fqn: ex.preview }, settings));
+    } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  if (pathname === '/api/android/devices' && m === 'GET') return send(res, 200, await AndroidLab.devices(settings));
+  if (pathname === '/api/android/screenshot' && m === 'POST') { const b = await readBody(req); return send(res, 200, await AndroidLab.screenshot(String(b.serial || ''), settings)); }
+  if (pathname === '/api/android/crashes' && m === 'POST') { const b = await readBody(req); return send(res, 200, await AndroidLab.crashLog(String(b.serial || ''), String(b.pkg || ''), settings)); }
+  if (pathname === '/api/android/foreground' && m === 'POST') { const b = await readBody(req); return send(res, 200, await AndroidLab.foreground(String(b.serial || ''), settings)); }
+  if (pathname === '/api/android/project-test' && m === 'POST') {
+    // Chạy unit test trong project Android của người học; thư mục lấy từ Cài đặt (roadmapProjects), không nhận đường dẫn từ trình duyệt.
+    const b = await readBody(req);
+    const id = String(b.projectId || '');
+    const cfg = /^[a-z0-9-]+$/.test(id) && settings.roadmapProjects ? settings.roadmapProjects[id] : null;
+    if (!cfg || !cfg.dir) return send(res, 400, { ok: false, error: 'Chưa đặt thư mục project cho ' + id + ' trong Cài đặt' });
+    try { return send(res, 200, await AndroidLab.runProjectTests(cfg.dir, settings)); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
   // ---------- Khóa luận: sheet kế hoạch + repo KLTN ----------
