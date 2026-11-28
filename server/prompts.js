@@ -1,0 +1,1157 @@
+/* Mẫu prompt và hàm kiểm kết quả cho từng loại việc gửi agy. */
+'use strict';
+
+const HEAD = 'Do not use any tools. Do not read or write files. Do not browse the web. Reply with ONLY valid JSON (no markdown fences, no extra text).';
+
+const isStr = x => typeof x === 'string' && x.trim().length > 0;
+const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+const arr = x => (Array.isArray(x) ? x : x && Array.isArray(x.items) ? x.items : []);
+function need(cond, msg) { if (!cond) throw new Error(msg); }
+const words = s => (String(s || '').match(/[A-Za-z0-9'’$:.-]+/g) || []).length;
+// Đoạn code dự án của người dùng (đã che bí mật trên server).
+function codeBlock(ex) {
+  return 'Code excerpt from ' + ex.file + ' (lines ' + ex.start + '-' + ex.end + ' of ' + ex.totalLines + (ex.total > 1 ? ', part ' + (ex.index + 1) + ' of ' + ex.total : '') + '):\n"""\n' + ex.text + '\n"""';
+}
+function avoidLine(avoid) { return avoid && avoid.length ? '\nAvoid these topics that were used recently: ' + JSON.stringify(avoid.slice(-25)) + '.' : ''; }
+
+// Mức độ và thang hỏi 4 bậc cho Phỏng vấn kiểu mới (mục 3).
+const INTERVIEW_LEVEL_GUIDE = {
+  easy: 'Difficulty: EASY (gentle, confidence-building). Ask ONE very short question about ONE single idea only. Maximum 2 short sentences. Simple wording, no bundled sub-questions, no complex architectural trade-offs.',
+  medium: 'Difficulty: MEDIUM. Focus on "why" and clear comparisons between approaches. Keep the question focused (2-3 sentences max).',
+  hard: 'Difficulty: HARD. Focus on realistic production scenarios, edge cases, debugging, and engineering trade-offs.',
+};
+const INTERVIEW_STEP_GUIDE = {
+  1: 'Ladder step 1/4 — DEFINITION: ask simply what the concept is or what problem it solves.',
+  2: 'Ladder step 2/4 — WHY: ask why it works this way, or compare it briefly with an alternative.',
+  3: 'Ladder step 3/4 — EXAMPLE: ask for a concrete example or how to apply it in code.',
+  4: 'Ladder step 4/4 — SCENARIO & TRADE-OFF: ask how to handle a realistic scenario, pitfall, or trade-off.',
+};
+function normLevel(level) {
+  return level === 'medium' || level === 'hard' ? level : 'easy';
+}
+function normStep(step, level) {
+  const n = Math.round(Number(step));
+  if (n >= 1 && n <= 4) return n;
+  return level === 'hard' ? 3 : level === 'medium' ? 2 : 1;
+}
+function validateInterviewReply(out, input) {
+  need(out && isStr(out.feedback) && (out.action === 'followup' || out.action === 'done'), 'Sai định dạng lượt trả lời');
+  const lvl = normLevel(input && input.level);
+  const curStep = normStep(input && input.step, lvl);
+  const cap = isInt(Number(input && input.maxStep), 1, 4) ? Number(input.maxStep) : (lvl === 'easy' ? 3 : 4);
+  const hasLeft = input && input.followupsLeft !== undefined && input.followupsLeft !== null;
+  const canFollow = (!hasLeft || Number(input.followupsLeft) > 0) && !(lvl === 'easy' && curStep >= cap);
+  if (!canFollow) {
+    need(out.action === 'done', 'Đã hết lượt hỏi vặn hoặc đạt bậc tối đa, phải trả action="done" kèm review');
+  }
+  if (out.action === 'followup') {
+    need(isStr(out.followup), 'Thiếu câu hỏi vặn');
+    return { feedback: out.feedback.trim(), action: 'followup', followup: out.followup.trim(), review: null };
+  }
+  const rv = out.review;
+  need(rv && typeof rv === 'object', 'Thiếu thẻ nhận xét review khi kết thúc câu');
+  need(isStr(rv.good) && isStr(rv.missing) && isStr(rv.rewrite) && isStr(rv.model_answer), 'Thẻ nhận xét phải đủ good, missing, rewrite và model_answer');
+  const sc = Math.round(Number(rv.score));
+  return {
+    feedback: out.feedback.trim(),
+    action: 'done',
+    followup: '',
+    review: {
+      score: isInt(sc, 1, 5) ? sc : 3,
+      good: rv.good.trim(),
+      missing: rv.missing.trim(),
+      rewrite: rv.rewrite.trim(),
+      model_answer: rv.model_answer.trim(),
+    },
+  };
+}
+
+// Học từ mới (mục 4): dùng chung cho kho soạn sẵn new_word_cards và task chạy ngay word_learn (lô 5 từ).
+function wordLearnPrompt({ words: wordList, etymology }) {
+  const list = (Array.isArray(wordList) ? wordList : []).slice(0, 5).map(w => {
+    const o = { id: w.id, word: w.word };
+    if (w.pos) o.pos = w.pos;
+    if (w.meaning) o.meaning_hint = w.meaning;
+    if (w.album) o.album = w.album;
+    if (w.context) o.context = String(w.context).slice(0, 200);
+    return o;
+  });
+  const hasEty = Array.isArray(etymology) && etymology.length > 0;
+  const etyBlock = hasEty
+    ? '\nWord-root hints from the learner\'s Etymology Notebook (ONLY use a hint when it genuinely matches the target word\'s real etymology; ignore coincidental spelling overlap):\n' +
+      JSON.stringify(etymology.slice(0, 8).map(e => ({
+        target: e.target,
+        root: e.root,
+        breakdown: e.breakdown,
+        sample: e.sampleWord,
+        logic: e.logic,
+      })))
+    : '';
+  return `${HEAD}
+You are an engaging English vocabulary coach for a Vietnamese learner preparing for TOEIC & IELTS.
+Create a rich, memory-boosting learning card for EACH English word below (copy each exact "id" into "wordId").
+Words: ${JSON.stringify(list)}${etyBlock}
+Requirements for EACH word:
+- "wordId": exact "id" from the list above.
+- "word": the English word.
+- "ipa": American IPA between slashes (e.g. "/rɪˈteɪn/").
+- "pos": one of "noun","verb","adj","adv","phrase","prep".
+- "meaning_vi": concise, accurate Vietnamese meaning (max 12 words).
+- "definition_en": one short, clear English definition (max 18 words).
+- "guess_sentence": one natural IELTS/TOEIC context sentence (10-22 words) containing the target word so the learner can guess its meaning from context.
+- "distractors_vi": array of 3 unique, plausible WRONG Vietnamese meanings (same part of speech/register, clearly different from "meaning_vi").
+- "mnemonic_vi": 1-2 memorable Vietnamese sentences helping remember the word via sound association, vivid imagery, or word roots${hasEty ? ' (incorporate the matching Etymology Notebook root if genuinely applicable)' : ''}.
+- "etymology_vi": short Vietnamese root/prefix/suffix breakdown if genuinely applicable, else "".
+- "word_family": array of 1-4 related word forms [{"pos":"noun|verb|adj|adv","word":string,"meaning_vi":short Vietnamese meaning}].
+- "collocations": array of 2-3 useful collocations [{"en":string,"vi":short Vietnamese meaning}].
+- "examples": array of 2 realistic IELTS/TOEIC example sentences [{"en":string,"vi":Vietnamese translation}] (different from "guess_sentence").
+- "synonyms": array of 1-3 English synonyms (strings; may be [] if none).
+- "antonyms": array of 0-3 English antonyms (strings).
+- "check_fill": {"sentence": a NEW natural IELTS/TOEIC sentence (different from "guess_sentence") with the target word (in the right grammatical form) replaced by "____" exactly once, "options": [4 unique English strings: correct form + 3 plausible distractors of same POS], "answer": integer 0-3, "explain_vi": 1 short Vietnamese sentence}.
+Return a JSON array of objects matching this schema (one per word).`;
+}
+
+function validateWordLearn(out, input) {
+  const inputWords = Array.isArray(input && input.words) ? input.words : [];
+  const byId = new Map(inputWords.map(w => [w.id, w]));
+  const byWord = new Map(inputWords.map(w => [String(w.word || '').trim().toLowerCase(), w]));
+  const seen = new Set();
+  const items = [];
+
+  arr(out).forEach(it => {
+    if (!it || typeof it !== 'object') return;
+    const matched = (isStr(it.wordId) && byId.get(it.wordId.trim())) ||
+      (isStr(it.word) && byWord.get(it.word.trim().toLowerCase())) ||
+      null;
+    if (inputWords.length && !matched) return;
+    const wordId = matched ? matched.id : (isStr(it.wordId) ? it.wordId.trim() : '');
+    if (inputWords.length && !wordId) return;
+    if (wordId && seen.has(wordId)) return;
+
+    const word = isStr(it.word) ? it.word.trim() : (matched ? matched.word : '');
+    const meaning_vi = isStr(it.meaning_vi) ? it.meaning_vi.trim() : '';
+    const definition_en = isStr(it.definition_en) ? it.definition_en.trim() : '';
+    const guess_sentence = isStr(it.guess_sentence) ? it.guess_sentence.trim() : '';
+    const mnemonic_vi = isStr(it.mnemonic_vi) ? it.mnemonic_vi.trim() : '';
+    if (!word || !meaning_vi || !definition_en || !guess_sentence || !mnemonic_vi) return;
+
+    let rawDist = arr(it.distractors_vi).filter(isStr);
+    if (rawDist.length < 3 && Array.isArray(it.guess_options)) {
+      rawDist = it.guess_options.filter(isStr);
+    }
+    const distSeen = new Set([meaning_vi.toLowerCase()]);
+    const distractors_vi = [];
+    rawDist.forEach(d => {
+      const s = d.trim();
+      if (!s || distSeen.has(s.toLowerCase()) || distractors_vi.length >= 3) return;
+      distSeen.add(s.toLowerCase());
+      distractors_vi.push(s);
+    });
+    if (distractors_vi.length < 3) return;
+
+    const cf = it.check_fill;
+    if (!cf || typeof cf !== 'object' || !isStr(cf.sentence) || !cf.sentence.includes('____') ||
+      !Array.isArray(cf.options) || cf.options.length !== 4 || !cf.options.every(isStr) ||
+      new Set(cf.options.map(x => x.trim().toLowerCase())).size !== 4 ||
+      !isInt(cf.answer, 0, 3) || !isStr(cf.explain_vi)) return;
+
+    const collocations = arr(it.collocations)
+      .filter(c => c && isStr(c.en))
+      .slice(0, 4)
+      .map(c => ({ en: c.en.trim(), vi: isStr(c.vi) ? c.vi.trim() : '' }));
+    const examples = arr(it.examples)
+      .filter(e => e && isStr(e.en))
+      .slice(0, 3)
+      .map(e => ({ en: e.en.trim(), vi: isStr(e.vi) ? e.vi.trim() : '' }));
+    if (!collocations.length || !examples.length) return;
+
+    const word_family = arr(it.word_family)
+      .filter(f => f && isStr(f.word))
+      .slice(0, 4)
+      .map(f => ({
+        pos: isStr(f.pos) ? f.pos.trim() : '',
+        word: f.word.trim(),
+        meaning_vi: isStr(f.meaning_vi) ? f.meaning_vi.trim() : '',
+      }));
+    const synonyms = arr(it.synonyms).filter(isStr).map(s => s.trim()).slice(0, 4);
+    const antonyms = arr(it.antonyms).filter(isStr).map(s => s.trim()).slice(0, 4);
+
+    if (wordId) seen.add(wordId);
+    items.push({
+      wordId,
+      word,
+      ipa: isStr(it.ipa) ? it.ipa.trim() : '',
+      pos: isStr(it.pos) ? it.pos.trim() : '',
+      meaning_vi,
+      definition_en,
+      guess_sentence,
+      distractors_vi,
+      mnemonic_vi,
+      etymology_vi: isStr(it.etymology_vi) ? it.etymology_vi.trim() : '',
+      word_family,
+      collocations,
+      examples,
+      synonyms,
+      antonyms,
+      check_fill: {
+        sentence: cf.sentence.trim(),
+        options: cf.options.map(x => x.trim()),
+        answer: cf.answer,
+        explain_vi: cf.explain_vi.trim(),
+      },
+    });
+  });
+
+  need(items.length, 'Không có thẻ học từ mới hợp lệ');
+  return items;
+}
+
+// Kotlin & Android: đoán kết quả code (dùng chung cho kho soạn sẵn BUFFER.kotlin_quiz và task TASKS.kotlin_quiz).
+function kotlinQuizPrompt({ n, module: mod, cards, avoid }) {
+  const count = Math.max(1, Math.min(8, Number(n) || 5));
+  const m = mod || {};
+  const cardList = (Array.isArray(cards) ? cards : []).slice(0, 8).map(c => ({
+    id: c.id,
+    concept: c.concept,
+    summary: c.summary,
+    key_points: (c.key_points || []).slice(0, 4),
+    pitfalls: (c.pitfalls || []).slice(0, 3),
+  }));
+  return `${HEAD}
+You are a patient Kotlin & Android mentor creating ${count} "predict the output / behavior" multiple-choice questions for a Vietnamese student transitioning from TypeScript/React Native.
+Target module: ${m.id || 'kotlin'} — ${m.title || 'Kotlin & Android'}${m.summary ? ' (' + m.summary + ')' : ''}
+Knowledge cards (base EVERY question strictly on accurate Kotlin 2 / modern Android / Jetpack Compose behavior covered in these cards):
+${JSON.stringify(cardList)}${avoidLine(avoid)}
+Requirements for EACH question:
+- "moduleId": "${m.id || ''}"
+- "cardId": exact card "id" from the list above (or "" if none)
+- "topic": short label (3-6 words) describing the specific concept tested
+- "code": a short, self-contained, 100% syntactically valid Kotlin / Compose snippet (3-12 lines, clean indentation) whose output or behavior is unambiguous
+- "question_vi": concise Vietnamese question asking what the snippet prints, returns, or does
+- "options": array of EXACTLY 4 unique strings (1 unambiguously correct option + 3 plausible misconceptions)
+- "answer": integer 0-3 (index of the single correct option — double check your Kotlin semantics!)
+- "explain_vi": 1-2 clear Vietnamese sentences explaining WHY that option is right
+Return a JSON array of ${count} objects matching this schema.`;
+}
+
+function validateKotlinQuiz(out, input) {
+  const modId = String((input && input.module && input.module.id) || '').trim();
+  const validCards = new Set(((input && input.cards) || []).map(c => c && c.id).filter(Boolean));
+  const seenCode = new Set();
+  const items = [];
+  arr(out).forEach(it => {
+    if (!it || typeof it !== 'object') return;
+    if (!isStr(it.code) || !isStr(it.question_vi) || !isStr(it.explain_vi)) return;
+    if (!Array.isArray(it.options) || it.options.length !== 4 || !it.options.every(isStr)) return;
+    const opts = it.options.map(x => x.trim());
+    if (new Set(opts).size !== 4) return;
+    if (!isInt(it.answer, 0, 3)) return;
+    const codeKey = it.code.replace(/\s+/g, ' ').trim();
+    if (seenCode.has(codeKey)) return;
+    seenCode.add(codeKey);
+    const cid = isStr(it.cardId) ? it.cardId.trim() : '';
+    items.push({
+      moduleId: isStr(it.moduleId) ? it.moduleId.trim() : modId,
+      cardId: (!validCards.size || validCards.has(cid)) ? cid : '',
+      topic: isStr(it.topic) ? it.topic.trim() : (input && input.module && input.module.title) || 'Kotlin',
+      code: it.code.replace(/\r\n/g, '\n').trim(),
+      question_vi: it.question_vi.trim(),
+      options: opts,
+      answer: it.answer,
+      explain_vi: it.explain_vi.trim(),
+    });
+  });
+  need(items.length, 'Không có câu đoán kết quả Kotlin hợp lệ');
+  return items;
+}
+
+// ---------------- Soạn sẵn (buffer) ----------------
+const BUFFER = {
+  vocab_quiz: {
+    target: 30, batch: 12,
+    prompt: ({ words }) => `${HEAD}
+Create one TOEIC Part 5 style fill-in-the-blank question for EACH word below.
+- Business or office context, 12-24 words, realistic. Use a different situation for every question.
+- Replace the target word (in the grammatically correct form) with "____" exactly once.
+- Give 4 options: the correct form of the target word plus 3 plausible distractors that are real English words of the same part of speech.
+Words (copy each "id" into "wordId"): ${JSON.stringify(words.map(w => ({ id: w.id, word: w.word, pos: w.pos, meaning_vi: w.meaning })))}
+Return a JSON array; each item: {"wordId": string, "sentence": string containing ____, "options": [4 strings], "answer": index 0-3 of the correct option, "explain_vi": one short Vietnamese sentence, "translation_vi": Vietnamese translation of the complete sentence}`,
+    validate: (out, { words }) => {
+      const ids = new Set(words.map(w => w.id));
+      const items = arr(out).filter(it => it && ids.has(it.wordId) && isStr(it.sentence) && it.sentence.includes('____') &&
+        Array.isArray(it.options) && it.options.length === 4 && it.options.every(isStr) && new Set(it.options).size === 4 && isInt(it.answer, 0, 3));
+      need(items.length, 'Không có câu trắc nghiệm hợp lệ');
+      return items;
+    },
+  },
+  s_q12: {
+    target: 4, batch: 4,
+    prompt: ({ n, avoid }) => `${HEAD}
+Create ${n} TOEIC Speaking Questions 1-2 ("Read a text aloud") passages.
+- Each passage is 40-70 words, a realistic text that is read aloud: a public announcement, a radio or TV advertisement, a recorded telephone message, an introduction of a speaker or a TV/radio program, a tour or event announcement, a short news or weather report.
+- Use a different type and situation for every passage. Include features that test pronunciation and intonation: at least one list of three items (e.g. "shoes, bags, and jackets"), a question, some proper nouns, and a number, time or price.${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label (2-5 words), "type": e.g. "announcement", "text": the passage}`,
+    validate: out => {
+      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.text) && words(it.text) >= 30 && words(it.text) <= 90);
+      need(items.length, 'Không có đoạn đọc hợp lệ'); return items;
+    },
+  },
+  s_q810: {
+    target: 2, batch: 2,
+    prompt: ({ n, avoid }) => `${HEAD}
+Create ${n} TOEIC Speaking Questions 8-10 sets ("Respond to questions using information provided").
+Each set has:
+- "title": the title of a written document such as a conference agenda, a travel itinerary, a job interview schedule, a class or workshop timetable, an event program, or a price list.
+- "lines": 7-12 lines of that document as plain text. Use " | " to separate columns in table rows (e.g. "9:00 A.M. | Opening remarks | Dr. Linda Park"). Include a date, a location, times, names and one or two notes (e.g. a cancellation, a fee, "lunch provided").
+- "caller": 1-2 sentences in which a person calls (or asks) the test taker about the document, e.g. "Hi, this is Mark. I'm attending the workshop next week, and I'd like to ask a few questions."
+- "questions": exactly 3 spoken questions from that person:
+  Question 8 asks for one or two basic facts (date, time, place, price).
+  Question 9 states something the caller BELIEVES that is WRONG according to the document and asks for confirmation, so the test taker must correct it.
+  Question 10 asks for all details about two or more related items (e.g. "Could you tell me about all the sessions in the afternoon?").
+Every answer must be findable in the lines.${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label, "title": string, "lines": [strings], "caller": string, "questions": [q8, q9, q10]}`,
+    validate: out => {
+      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.title) && Array.isArray(it.lines) && it.lines.length >= 4 && it.lines.every(isStr) &&
+        Array.isArray(it.questions) && it.questions.length === 3 && it.questions.every(isStr));
+      items.forEach(it => { if (!isStr(it.caller)) it.caller = ''; });
+      need(items.length, 'Không có bộ đề Q8–10 hợp lệ'); return items;
+    },
+  },
+  s_q11: {
+    target: 4, batch: 4,
+    prompt: ({ n, avoid }) => `${HEAD}
+Create ${n} TOEIC Speaking Question 11 ("Express an opinion") prompts.
+Each asks for the test taker's opinion on a familiar topic (work, study, technology, community, daily life). Mix the formats: agree/disagree with a statement, choose between two or three options, or "what is the most important ...". End each prompt with "Give specific reasons and examples to support your opinion."${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label (2-5 words), "question": the full prompt}`,
+    validate: out => { const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.question)); need(items.length, 'Không có đề hợp lệ'); return items; },
+  },
+  s_q57: {
+    target: 3, batch: 3,
+    prompt: ({ n, avoid }) => `${HEAD}
+Create ${n} TOEIC Speaking Questions 5-7 sets ("Respond to questions").
+Each set has an intro such as "Imagine that a [company/organization] is doing research in your area. You have agreed to participate in a telephone interview about [topic]." followed by 3 questions:
+- Question 5 and Question 6: short questions (when, where, how often, who with, what kind...). Question 6 may contain two small parts.
+- Question 7: a longer question asking for a preference, recommendation or explanation with reasons.${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label, "intro": string, "questions": [q5, q6, q7]}`,
+    validate: out => {
+      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.intro) && Array.isArray(it.questions) && it.questions.length === 3 && it.questions.every(isStr));
+      need(items.length, 'Không có bộ đề hợp lệ'); return items;
+    },
+  },
+  w_email: {
+    target: 3, batch: 3,
+    prompt: ({ n, avoid }) => `${HEAD}
+Create ${n} TOEIC Writing Questions 6-7 tasks ("Respond to a written request").
+Each task: a realistic workplace or customer email of 60-110 words with sender, recipient, subject and date, plus directions such as "Respond to the email as if you are [role]. In your email, ask TWO questions and make ONE suggestion." Vary the required elements between tasks (e.g. give TWO suggestions and ask ONE question; describe TWO problems and make ONE request; give THREE pieces of information).${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label, "email": {"from": string, "to": string, "subject": string, "sent": string, "body": string}, "directions": string}`,
+    validate: out => {
+      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.directions) && it.email && isStr(it.email.body) && isStr(it.email.subject));
+      need(items.length, 'Không có đề email hợp lệ'); return items;
+    },
+  },
+  w_essay: {
+    target: 3, batch: 3,
+    prompt: ({ n, avoid }) => `${HEAD}
+Create ${n} TOEIC Writing Question 8 prompts ("Write an opinion essay").
+Each presents a familiar issue (workplace, education, technology, society) as an agree/disagree statement or a choice between options, and ends with "Give reasons or examples to support your opinion."${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label, "question": the full prompt}`,
+    validate: out => { const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.question)); need(items.length, 'Không có đề hợp lệ'); return items; },
+  },
+  grammar_spot: {
+    target: 24, batch: 10,
+    prompt: ({ n, topics, avoid }) => `${HEAD}
+Create ${n || 10} English grammar error-spotting sentences for a Vietnamese learner preparing for TOEIC Speaking & Writing.
+- Business, office, or realistic workplace context, 10-20 words each. Use a different situation for every sentence.
+- Split each sentence into EXACTLY 4 consecutive non-empty parts ("segments") so that joining them with spaces forms the complete sentence naturally.
+- Put EXACTLY ONE clear grammar mistake inside ONE segment ("error_index": 0, 1, 2, or 3). The other 3 segments MUST be 100% grammatically correct.
+- Give 4 unique replacement options in "fixes" for segments[error_index]: exactly ONE ("fix_answer": 0-3) fixes the sentence cleanly and naturally (and MUST differ from segments[error_index]); the other 3 distractors must remain ungrammatical or wrong in context.${Array.isArray(topics) && topics.length ? '\nBase each sentence on one of these grammar topics and copy its exact "id" into "topicId": ' + JSON.stringify(topics.map(t => ({ id: t.id, title: t.title, rule: t.rule }))) : ''}${avoidLine(avoid)}
+Return a JSON array; each item: {"topicId": string (exact id from list or ""), "topic": short label (2-5 words), "segments": [4 strings], "error_index": 0-3, "fixes": [4 unique strings], "fix_answer": 0-3, "explain_vi": one concise Vietnamese sentence explaining the error and why the fix is right}`,
+    validate: (out, input) => {
+      const validIds = new Set(((input && input.topics) || []).map(t => t && t.id).filter(Boolean));
+      const items = arr(out).filter(it =>
+        it && isStr(it.topic) && isStr(it.explain_vi) &&
+        Array.isArray(it.segments) && it.segments.length === 4 && it.segments.every(isStr) &&
+        isInt(it.error_index, 0, 3) &&
+        Array.isArray(it.fixes) && it.fixes.length === 4 && it.fixes.every(isStr) &&
+        new Set(it.fixes.map(x => x.trim().toLowerCase())).size === 4 &&
+        isInt(it.fix_answer, 0, 3) &&
+        it.fixes[it.fix_answer].trim().toLowerCase() !== it.segments[it.error_index].trim().toLowerCase()
+      ).map(it => ({
+        topicId: isStr(it.topicId) && (!validIds.size || validIds.has(it.topicId.trim())) ? it.topicId.trim() : '',
+        topic: it.topic.trim(),
+        segments: it.segments.map(s => s.trim()),
+        error_index: it.error_index,
+        fixes: it.fixes.map(s => s.trim()),
+        fix_answer: it.fix_answer,
+        explain_vi: it.explain_vi.trim(),
+      }));
+      need(items.length, 'Không có câu sửa lỗi ngữ pháp hợp lệ');
+      return items;
+    },
+  },
+  new_word_cards: {
+    target: 15, batch: 5,
+    prompt: wordLearnPrompt,
+    validate: validateWordLearn,
+  },
+  kotlin_quiz: {
+    target: 15, batch: 5,
+    prompt: kotlinQuizPrompt,
+    validate: validateKotlinQuiz,
+  },
+};
+
+// Mô tả và thang điểm từng dạng Speaking (dùng khi chấm).
+const SPEAK_KIND = {
+  s_q12: { max: 3, desc: 'Questions 1-2, read a text aloud (45 seconds to prepare, 45 seconds to read). Score scale 0-3. ETS rates pronunciation, and intonation and stress.',
+    rate: 'Compare the transcript with the original text word by word. Words that were replaced by a different word or skipped suggest a pronunciation problem or a reading slip. Intonation cannot be heard from a transcript, so give only general advice for this text. Do not penalize punctuation or capitalization differences, and treat numbers written as digits or words as equal.',
+    better: 'the original text with " / " marking natural pauses' },
+  s_q57: { max: 3, desc: 'Questions 5-7, respond to questions (15, 15, 30 seconds). Score scale 0-3 for each question.',
+    rate: 'Rate relevance and completeness, grammar, vocabulary, cohesion, and whether the amount of speech fits the time.',
+    better: 'a natural model answer the learner could say within the time limit' },
+  s_q810: { max: 3, desc: 'Questions 8-10, respond to questions using information provided (15, 15, 30 seconds). Score scale 0-3 for each question.',
+    rate: 'Most important: is the answer accurate and complete according to the information? Question 9 contains a wrong belief that must be corrected; Question 10 must cover every requested item. Also rate grammar, vocabulary and whether the answer sounds natural and polite.',
+    better: 'a natural, accurate model answer based on the information, sayable within the time limit' },
+  s_q11: { max: 5, desc: 'Question 11, express an opinion (60 seconds). Score scale 0-5.',
+    rate: 'Rate relevance and completeness, grammar, vocabulary, cohesion, and whether the amount of speech fits the time.',
+    better: 'a natural model answer the learner could say within the time limit' },
+};
+
+// ---------------- Việc có người đang chờ ----------------
+const TASKS = {
+  word_fill: {
+    tier: 'fast',
+    prompt: ({ word, hint, context }) => `${HEAD}
+Give dictionary information for the English word or phrase "${word}" as commonly used in business / TOEIC contexts${hint ? ' (Vietnamese meaning hint: ' + hint + ')' : ''}.${context ? '\nContext sentence where the learner saw it: """' + String(context).slice(0, 300) + '"""\nChoose the part of speech and Vietnamese meaning that best fits this context.' : ''}
+Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pos": one of "noun","verb","adj","adv","phrase","prep", "meaning": concise Vietnamese meaning (max 12 words), "examples": [{"en": string, "vi": string}, {"en": string, "vi": string}]}`,
+    validate: out => { need(out && isStr(out.word) && isStr(out.meaning), 'Thiếu từ hoặc nghĩa'); out.examples = arr(out.examples).filter(e => e && isStr(e.en)); return out; },
+  },
+
+  word_learn: {
+    tier: 'fast',
+    etymology: true, // server tự gắn gợi ý gốc từ khớp từ data/user/import/etymology.csv
+    prompt: wordLearnPrompt,
+    validate: validateWordLearn,
+  },
+
+  grade_sentence: {
+    tier: 'fast',
+    prompt: ({ word, pos, meaning, sentence }) => `${HEAD}
+You are a supportive English tutor for a Vietnamese learner preparing for TOEIC Writing.
+Target word: "${word}"${pos ? ' (' + pos + ')' : ''}${meaning ? ', Vietnamese meaning: ' + meaning : ''}.
+The learner wrote ONE English sentence that must use the target word (any correct inflected form is fine):
+"""${sentence}"""
+Judge it: "ok" is true only if the sentence is grammatical, uses the target word (or its correct form) with the right meaning and part of speech, and makes sense. Small punctuation or capitalization slips alone do not make it false.
+Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, "better": one natural example sentence using the target word in a business or office context}`,
+    validate: (out, input) => {
+      need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu');
+      if (!isStr(out.fixed)) out.fixed = input.sentence;
+      if (!isStr(out.better)) out.better = '';
+      return out;
+    },
+  },
+
+  grade_writing: {
+    tier: 'strong',
+    prompt: ({ kind, task, answer, minutes, recurring }) => {
+      const isEmail = kind === 'w_email';
+      return `${HEAD}
+You are an experienced TOEIC Writing rater and a supportive tutor for a Vietnamese learner.
+Task type: ${isEmail ? 'Questions 6-7, respond to a written request (email). ETS score scale 0-4.' : 'Question 8, opinion essay (about 300 words expected). ETS score scale 0-5.'}
+Task:
+"""${task}"""
+Learner's answer (written in about ${minutes} minutes):
+"""${answer}"""
+${recurring && recurring.length ? 'Mistake types this learner made in earlier attempts (check whether they repeat): ' + JSON.stringify(recurring) : ''}
+Rate with the official TOEIC Writing criteria (${isEmail ? 'completes every required element, quality and variety of sentences, vocabulary, organization, appropriate tone' : 'opinion supported by reasons and examples, organization, grammar, vocabulary, length'}).
+Return a JSON object:
+{"score": number, "score_max": ${isEmail ? 4 : 5},
+ "summary_vi": 2-3 Vietnamese sentences,
+ "task_check": [{"requirement": string, "met": boolean, "note_vi": string}] (${isEmail ? 'each required element from the directions' : 'clear opinion, reasons, examples, conclusion, length'}),
+ "issues": [{"quote": text copied exactly from the answer, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"spelling"|"style"|"task"}] (most important first, max 10),
+ "upgrades": [{"from": phrase from the answer, "to": a more natural or advanced alternative}] (max 5),
+ "improved": the full answer corrected and improved while keeping the learner's ideas,
+ "tips_vi": [2-3 concrete Vietnamese tips],
+ "recurring": [short English labels of mistake types found, e.g. "articles", "verb tense"]}`;
+    },
+    validate: out => { need(out && typeof out.score === 'number' && isStr(out.summary_vi), 'Thiếu điểm hoặc nhận xét'); out.issues = arr(out.issues); out.task_check = arr(out.task_check); out.upgrades = arr(out.upgrades); out.tips_vi = arr(out.tips_vi); out.recurring = arr(out.recurring); return out; },
+  },
+
+  grade_speaking: {
+    tier: 'strong',
+    prompt: ({ kind, intro, parts, recurring, passage, info }) => {
+      const k = SPEAK_KIND[kind] || SPEAK_KIND.s_q11;
+      return `${HEAD}
+You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.
+You only get an automatic speech-to-text transcript. It may contain recognition errors; a word that looks misrecognized can hint at unclear pronunciation, so mention such cases carefully as possible pronunciation issues.
+Task type: ${k.desc}
+${kind === 's_q12' && passage ? 'Original text the learner had to read aloud: """' + passage + '"""' : ''}
+${kind === 's_q810' && info ? 'Information shown to the learner (document "' + info.title + '"):\n"""' + (info.lines || []).join('\n') + '"""' + (info.caller ? '\nThe caller said first: "' + info.caller + '"' : '') : ''}
+${intro ? 'Intro: """' + intro + '"""' : ''}
+${parts.map((p, i) => `Part ${i + 1}. ${kind === 's_q12' ? 'Task: read the text aloud.' : 'Question: """' + p.question + '"""'} Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""`).join('\n')}
+${recurring && recurring.length ? 'Mistake types from earlier attempts: ' + JSON.stringify(recurring) : ''}
+${k.rate}
+Return a JSON object:
+{"parts": [{"score": number, "score_max": ${k.max}, "comment_vi": string, "better_answer": ${k.better}}] (one per part, same order),
+ "summary_vi": 2-3 Vietnamese sentences,
+ "issues": [{"quote": text from the transcript, "fix": corrected English, "why_vi": short Vietnamese explanation}] (max 8${kind === 's_q12' ? '; may be empty' : ''}),
+ "pronunciation_hints_vi": [Vietnamese notes about words that may have been mispronounced],${kind === 's_q12' ? `
+ "reading_check": [{"word": word or short phrase from the original text, "heard": what the transcript shows instead ("" if it was skipped), "note_vi": short Vietnamese pronunciation tip}] (max 10, most important first),
+ "intonation_vi": [2-3 Vietnamese tips about pausing, stress and intonation for THIS text, e.g. where to pause, rising/falling tone in the list and the question],` : ''}
+ "tips_vi": [2-3 concrete Vietnamese tips],
+ "recurring": [short English labels of mistake types]}`;
+    },
+    validate: (out, input) => {
+      out.parts = arr(out.parts);
+      need(out.parts.length === input.parts.length && out.parts.every(p => p && typeof p.score === 'number'), 'Số phần chấm không khớp');
+      const max = (SPEAK_KIND[input.kind] || SPEAK_KIND.s_q11).max;
+      out.parts.forEach(p => { if (typeof p.score_max !== 'number' || p.score_max <= 0) p.score_max = max; p.score = Math.max(0, Math.min(p.score_max, p.score)); });
+      out.issues = arr(out.issues); out.tips_vi = arr(out.tips_vi); out.pronunciation_hints_vi = arr(out.pronunciation_hints_vi); out.recurring = arr(out.recurring);
+      if (input.kind === 's_q12') { out.reading_check = arr(out.reading_check).filter(x => x && isStr(x.word)); out.intonation_vi = arr(out.intonation_vi); }
+      return out;
+    },
+  },
+
+  interview_ask: {
+    tier: 'fast',
+    prompt: ({ card, lang, avoid, level, step }) => {
+      const lvl = normLevel(level);
+      const st = normStep(step, lvl);
+      return `${HEAD}
+You are a friendly, patient technical interviewer for a mobile developer internship (React Native / Android) in Vietnam.
+Interview language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
+${INTERVIEW_LEVEL_GUIDE[lvl]}
+${INTERVIEW_STEP_GUIDE[st]}
+Base the question strictly on this knowledge card and do not go beyond it:
+${JSON.stringify({ concept: card.concept, summary: card.summary, key_points: card.key_points, pitfalls: card.pitfalls })}${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}
+Return a JSON object: {"question": string}`;
+    },
+    validate: out => { need(out && isStr(out.question), 'Thiếu câu hỏi'); return out; },
+  },
+
+  interview_reply: {
+    tier: 'fast',
+    prompt: ({ card, lang, turns, followupsLeft, level, step, maxStep }) => {
+      const lvl = normLevel(level);
+      const curStep = normStep(step, lvl);
+      const cap = isInt(Number(maxStep), 1, 4) ? Number(maxStep) : (lvl === 'easy' ? 3 : 4);
+      const left = Math.max(0, Number(followupsLeft) || 0);
+      const canFollow = left > 0 && !(lvl === 'easy' && curStep >= cap);
+      const nextStep = Math.min(cap, curStep + 1);
+      return `${HEAD}
+You are a friendly, supportive technical interviewer for a mobile developer internship. Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
+${INTERVIEW_LEVEL_GUIDE[lvl]}
+Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}
+Knowledge card for this question (the reference truth): ${JSON.stringify({ concept: card.concept, summary: card.summary, key_points: card.key_points, pitfalls: card.pitfalls })}
+Conversation for this question so far:
+${turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
+Follow-ups left: ${left}. Maximum step allowed for this difficulty: ${cap}/4.
+${canFollow
+    ? `Decision rule:
+- If you should climb to the next ladder step (${INTERVIEW_STEP_GUIDE[nextStep]}) OR gently clarify an incomplete/vague answer: set "action": "followup", give 1 short encouraging sentence in "feedback" WITHOUT giving the full answer, ask ONE follow-up in "followup"${lvl === 'easy' ? ' (STRICT for EASY: max 2 short sentences, ONE single idea only, never ask complex trade-offs; if already at step 2 and the candidate answered clearly or struggled, prefer action="done")' : ''}, and set "review": null.
+- Otherwise (if the candidate answered well enough to wrap up this card${lvl === 'easy' ? ' at step 2-3' : ''}): set "action": "done", "followup": "", and fill "review" completely.`
+    : `Follow-ups left is 0 (or maximum ladder step reached). You MUST set "action": "done", "followup": "", give 1-2 encouraging sentences in "feedback", and fill "review" completely.`}
+When "action" is "done", "review" MUST be an object:
+{"score": integer 1-5,
+ "good": concise explanation of what the candidate got right,
+ "missing": concise explanation of what was wrong or missing (say "Không có thiếu sót lớn." / "No major gaps." if complete),
+ "rewrite": keep the candidate's own ideas and wording as much as possible, fixing wrong parts and filling key missing points so it becomes a strong accurate answer (2-4 sentences),
+ "model_answer": a concise, clear model answer based on the card (2-4 sentences)}
+Return a JSON object: {"feedback": string, "action": "followup" or "done", "followup": string (empty when done), "review": null or review object}`;
+    },
+    validate: (out, input) => validateInterviewReply(out, input),
+  },
+
+  // "Dự án của bạn": server gắn sẵn input.excerpt (đoạn code đã che bí mật) và input.project trước khi gọi prompt.
+  interview_ask_project: {
+    tier: 'fast',
+    project: true,
+    prompt: ({ project, excerpt, lang, avoid, level, step }) => {
+      const lvl = normLevel(level);
+      const st = normStep(step, lvl);
+      return `${HEAD}
+You are a senior engineer interviewing a candidate for a React Native / mobile developer internship in Vietnam. This part of the interview is about the candidate's OWN project "${project.name}", which they wrote themselves.
+Interview language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
+${INTERVIEW_LEVEL_GUIDE[lvl]}
+${INTERVIEW_STEP_GUIDE[st]}
+${project.readme ? 'Project README (excerpt):\n"""' + project.readme + '"""\n' : ''}${codeBlock(excerpt)}
+Ask ONE question that a real interviewer would ask the author about this code, matching the difficulty and ladder step above:
+- Easy / step 1: ask simply what a concrete function, state, or flow in this excerpt does (max 2 short sentences, ONE single idea).
+- Medium / step 2-3: ask why it is designed this way, compare an alternative, or walk through a concrete input/flow.
+- Hard / step 3-4: ask about edge cases, error handling, race conditions, security, testing, or scaling trade-offs.
+Refer to concrete names (functions, classes, events, fields) that appear in the excerpt. Do not ask the candidate to recite code, and do not ask about things that are not in the excerpt or the README.${avoid && avoid.length ? '\nDo not repeat these questions asked before: ' + JSON.stringify(avoid.slice(-8)) : ''}
+Return a JSON object: {"question": string, "angle": short English label of the angle}`;
+    },
+    validate: out => { need(out && isStr(out.question), 'Thiếu câu hỏi'); return out; },
+  },
+
+  interview_reply_project: {
+    tier: 'fast',
+    project: true,
+    prompt: ({ project, excerpt, lang, turns, followupsLeft, level, step, maxStep }) => {
+      const lvl = normLevel(level);
+      const curStep = normStep(step, lvl);
+      const cap = isInt(Number(maxStep), 1, 4) ? Number(maxStep) : (lvl === 'easy' ? 3 : 4);
+      const left = Math.max(0, Number(followupsLeft) || 0);
+      const canFollow = left > 0 && !(lvl === 'easy' && curStep >= cap);
+      const nextStep = Math.min(cap, curStep + 1);
+      return `${HEAD}
+You are a senior engineer interviewing a candidate about their OWN project "${project.name}" for a mobile developer internship. Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
+${INTERVIEW_LEVEL_GUIDE[lvl]}
+Current ladder step just answered: ${INTERVIEW_STEP_GUIDE[curStep]}
+${codeBlock(excerpt)}
+The code above is the reference truth. If the candidate describes behaviour that contradicts the excerpt, point it out gently. If they talk about code outside the excerpt, accept plausible explanations but do not invent details about it.
+Conversation for this question so far:
+${turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
+Follow-ups left: ${left}. Maximum step allowed for this difficulty: ${cap}/4.
+${canFollow
+    ? `Decision rule:
+- If the candidate's answer is vague/incomplete OR ready to climb to ${INTERVIEW_STEP_GUIDE[nextStep]}: set "action": "followup", give 1-2 encouraging sentences in "feedback" WITHOUT giving the full answer, ask ONE follow-up in "followup"${lvl === 'easy' ? ' (STRICT for EASY: max 2 short sentences, ONE single idea only; prefer action="done" once step 2 is covered)' : ''}, and set "review": null.
+- Otherwise: set "action": "done", "followup": "", and fill "review" completely.`
+    : `Follow-ups left is 0 (or maximum ladder step reached). You MUST set "action": "done", "followup": "", give 1-2 encouraging sentences in "feedback", and fill "review" completely.`}
+When "action" is "done", "review" MUST be an object:
+{"score": integer 1-5,
+ "good": what the candidate explained well about their code,
+ "missing": what was missing, vague, or contradicted the excerpt (say "Không có thiếu sót lớn." / "No major gaps." if solid),
+ "rewrite": rewrite the candidate's own answer keeping their ideas while fixing inaccuracies and clarifying key details from the code (2-4 sentences),
+ "model_answer": a concise, strong answer grounded in the excerpt (2-4 sentences)}
+Return a JSON object: {"feedback": string, "action": "followup" or "done", "followup": string (empty when done), "review": null or review object}`;
+    },
+    validate: (out, input) => validateInterviewReply(out, input),
+  },
+
+  interview_discuss: {
+    tier: 'fast',
+    project: true, // server tự kiểm: chỉ gắn excerpt nếu card.track === 'project'
+    prompt: ({ card, lang, level, turns, review, discuss, excerpt, project }) => {
+      const isProj = card && card.track === 'project';
+      const refBlock = isProj && excerpt
+        ? `Candidate's project "${(project && project.name) || ''}" — ${codeBlock(excerpt)}`
+        : 'Knowledge card (stay faithful to this reference and do not invent unrelated facts):\n' + JSON.stringify({ concept: card.concept, summary: card.summary, key_points: card.key_points, pitfalls: card.pitfalls });
+      return `${HEAD}
+You are a warm, patient senior mobile engineer mentoring a Vietnamese student right after an interview question.
+Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}. Difficulty level of this session: ${normLevel(level)}.
+${refBlock}
+Interview Q&A just finished:
+${(turns || []).map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}
+${review ? 'Per-question review shown to candidate: ' + JSON.stringify({ good: review.good, missing: review.missing, rewrite: review.rewrite, model_answer: review.model_answer }) : ''}
+Free discussion so far:
+${(discuss || []).map(m => (m.role === 'user' ? 'Learner: ' : 'Mentor: ') + m.text).join('\n')}
+Answer the learner's latest message directly and clearly (2-5 short sentences or brief bullet points). Explain concepts simply, give a concrete example if helpful, and stay faithful to the reference card/code.
+Optionally provide "follow_hint": ONE short guiding question or topic the learner could explore next (or "" if not needed).
+Return a JSON object: {"reply": string, "follow_hint": string}`;
+    },
+    validate: out => {
+      need(out && isStr(out.reply), 'Thiếu câu trả lời bàn luận');
+      out.reply = out.reply.trim();
+      out.follow_hint = isStr(out.follow_hint) ? out.follow_hint.trim() : '';
+      return out;
+    },
+  },
+
+  grammar_explain: {
+    tier: 'fast',
+    prompt: ({ topic }) => `${HEAD}
+You are a supportive English grammar tutor for a Vietnamese student preparing for TOEIC Speaking & Writing.
+Explain this grammar topic in clear, everyday Vietnamese (no dry academic jargon):
+${JSON.stringify({ title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note })}
+Include:
+- "summary_vi": 3-5 clear, memorable Vietnamese sentences explaining how the structure works and the key intuition.
+- "examples": exactly 3 realistic workplace / business / TOEIC English examples, each with Vietnamese translation and a short note pointing out the structure used.
+- "vietnamese_mistakes": 2-3 specific mistakes Vietnamese learners frequently make with this structure (wrong sentence, corrected sentence, short Vietnamese reason).
+- "toeic_usage_vi": 2-3 concrete Vietnamese sentences on when and how to apply this structure in TOEIC Speaking & Writing.
+Return a JSON object:
+{"summary_vi": string,
+ "examples": [{"en": string, "vi": string, "highlight": short note}],
+ "vietnamese_mistakes": [{"wrong": string, "right": string, "why_vi": string}],
+ "toeic_usage_vi": string}`,
+    validate: out => {
+      need(out && isStr(out.summary_vi) && isStr(out.toeic_usage_vi), 'Thiếu nội dung giải thích ngữ pháp');
+      const examples = arr(out.examples)
+        .filter(e => e && isStr(e.en) && isStr(e.vi))
+        .slice(0, 4)
+        .map(e => ({ en: e.en.trim(), vi: e.vi.trim(), highlight: isStr(e.highlight) ? e.highlight.trim() : '' }));
+      need(examples.length >= 1, 'Thiếu ví dụ ngữ cảnh công sở');
+      const mistakes = arr(out.vietnamese_mistakes)
+        .filter(m => m && isStr(m.wrong) && isStr(m.right) && isStr(m.why_vi))
+        .slice(0, 4)
+        .map(m => ({ wrong: m.wrong.trim(), right: m.right.trim(), why_vi: m.why_vi.trim() }));
+      need(mistakes.length >= 1, 'Thiếu lỗi người Việt hay mắc');
+      return {
+        summary_vi: out.summary_vi.trim(),
+        examples,
+        vietnamese_mistakes: mistakes,
+        toeic_usage_vi: out.toeic_usage_vi.trim(),
+      };
+    },
+  },
+
+  grammar_practice: {
+    tier: 'fast',
+    prompt: ({ topic }) => `${HEAD}
+You are an English grammar tutor creating a 5-question practice set for a Vietnamese learner preparing for TOEIC Speaking & Writing.
+Target grammar topic:
+${JSON.stringify({ title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note })}
+Create EXACTLY 5 brand-new questions in realistic workplace/office contexts, mixing ALL 4 types below:
+1. Two items of type "mcq" (choose the correct option to fill "____"):
+   {"type": "mcq", "prompt_vi": "Chọn đáp án đúng để điền vào chỗ trống.", "sentence": English sentence with "____" once, "options": [4 unique strings], "answer": 0-3, "explain_vi": short Vietnamese explanation}
+2. One item of type "fix_error" (spot the wrong segment among 4 consecutive parts and pick the right fix):
+   {"type": "fix_error", "prompt_vi": "Tìm phần sai trong câu rồi chọn cách sửa đúng.", "segments": [4 consecutive non-empty strings that join with spaces into 1 full sentence; ONLY segments[error_index] has a grammar error], "error_index": 0-3, "fixes": [4 unique replacement strings for segments[error_index]; fixes[fix_answer] MUST differ from segments[error_index] and make the sentence grammatical], "fix_answer": 0-3, "explain_vi": short Vietnamese explanation}
+3. One item of type "rewrite" (rewrite the sentence using this grammar structure):
+   {"type": "rewrite", "prompt_vi": concise Vietnamese instruction, "original": English sentence to rewrite, "starter": optional opening words or "", "answer": one correct rewritten English sentence, "accept": [0-2 other valid rewrites], "explain_vi": short Vietnamese explanation}
+4. One item of type "write" (learner writes 1 original workplace English sentence using this grammar structure, to be graded by AI):
+   {"type": "write", "prompt_vi": concrete Vietnamese workplace situation asking learner to write 1 English sentence using this structure, "hint_en": short structure pattern or key cues, "sample": one natural model English sentence}
+Return a JSON object: {"items": [5 items: 2 mcq, 1 fix_error, 1 rewrite, 1 write]}`,
+    validate: out => {
+      const raw = arr(out);
+      const valid = [];
+      raw.forEach(it => {
+        if (!it || typeof it !== 'object') return;
+        if (it.type === 'mcq') {
+          if (isStr(it.sentence) && it.sentence.includes('____') &&
+            Array.isArray(it.options) && it.options.length === 4 && it.options.every(isStr) &&
+            new Set(it.options.map(x => x.trim().toLowerCase())).size === 4 &&
+            isInt(it.answer, 0, 3) && isStr(it.explain_vi)) {
+            valid.push({
+              type: 'mcq',
+              prompt_vi: isStr(it.prompt_vi) ? it.prompt_vi.trim() : 'Chọn đáp án đúng để điền vào chỗ trống.',
+              sentence: it.sentence.trim(),
+              options: it.options.map(x => x.trim()),
+              answer: it.answer,
+              explain_vi: it.explain_vi.trim(),
+            });
+          }
+        } else if (it.type === 'fix_error') {
+          if (Array.isArray(it.segments) && it.segments.length === 4 && it.segments.every(isStr) &&
+            isInt(it.error_index, 0, 3) &&
+            Array.isArray(it.fixes) && it.fixes.length === 4 && it.fixes.every(isStr) &&
+            new Set(it.fixes.map(x => x.trim().toLowerCase())).size === 4 &&
+            isInt(it.fix_answer, 0, 3) &&
+            it.fixes[it.fix_answer].trim().toLowerCase() !== it.segments[it.error_index].trim().toLowerCase() &&
+            isStr(it.explain_vi)) {
+            valid.push({
+              type: 'fix_error',
+              prompt_vi: isStr(it.prompt_vi) ? it.prompt_vi.trim() : 'Tìm phần sai trong câu rồi chọn cách sửa đúng.',
+              segments: it.segments.map(x => x.trim()),
+              error_index: it.error_index,
+              fixes: it.fixes.map(x => x.trim()),
+              fix_answer: it.fix_answer,
+              explain_vi: it.explain_vi.trim(),
+            });
+          }
+        } else if (it.type === 'rewrite') {
+          if (isStr(it.original) && isStr(it.answer) && isStr(it.explain_vi)) {
+            valid.push({
+              type: 'rewrite',
+              prompt_vi: isStr(it.prompt_vi) ? it.prompt_vi.trim() : 'Viết lại câu sau dùng đúng cấu trúc ngữ pháp.',
+              original: it.original.trim(),
+              starter: isStr(it.starter) ? it.starter.trim() : '',
+              answer: it.answer.trim(),
+              accept: arr(it.accept).filter(isStr).map(x => x.trim()).slice(0, 3),
+              explain_vi: it.explain_vi.trim(),
+            });
+          }
+        } else if (it.type === 'write') {
+          if (isStr(it.prompt_vi) && isStr(it.sample)) {
+            valid.push({
+              type: 'write',
+              prompt_vi: it.prompt_vi.trim(),
+              hint_en: isStr(it.hint_en) ? it.hint_en.trim() : '',
+              sample: it.sample.trim(),
+            });
+          }
+        }
+      });
+      const reqTypes = ['mcq', 'fix_error', 'rewrite', 'write'];
+      const types = new Set(valid.map(x => x.type));
+      need(valid.length >= 5 && reqTypes.every(t => types.has(t)), 'Cần đủ 5 câu hợp lệ gồm cả 4 dạng: mcq, fix_error, rewrite, write');
+      // Nếu AI trả hơn 5 câu, giữ đủ 4 dạng rồi lấy đủ 5 câu theo thứ tự.
+      const picked = [];
+      const usedIdx = new Set();
+      reqTypes.forEach(tp => {
+        const idx = valid.findIndex((x, i) => !usedIdx.has(i) && x.type === tp);
+        if (idx >= 0) { usedIdx.add(idx); picked.push(idx); }
+      });
+      for (let i = 0; i < valid.length && picked.length < 5; i++) {
+        if (!usedIdx.has(i)) { usedIdx.add(i); picked.push(i); }
+      }
+      picked.sort((a, b) => a - b);
+      return { items: picked.map(i => valid[i]) };
+    },
+  },
+
+  grammar_check: {
+    tier: 'fast',
+    prompt: ({ topic, mode, prompt_vi, original, sample, sentence }) => `${HEAD}
+You are a supportive English grammar tutor grading a Vietnamese learner's sentence for TOEIC Writing practice.
+Target grammar topic: "${topic && topic.title ? topic.title : ''}"
+Rule: "${topic && topic.rule ? topic.rule : ''}"${topic && topic.example ? '\nReference example: "' + topic.example + '"' : ''}
+Task type: ${mode === 'rewrite' ? 'Rewrite the original sentence using the target grammar structure.' : 'Write one original workplace English sentence using the target grammar structure.'}
+${prompt_vi ? 'Instruction: ' + prompt_vi : ''}
+${mode === 'rewrite' && original ? 'Original sentence: """' + original + '"""' : ''}
+${sample ? 'One valid reference answer: """' + sample + '"""' : ''}
+Learner's sentence:
+"""${sentence}"""
+Judge fairly:
+- "used_structure": true if the learner actually applied the target grammar structure (even if there is a minor slip elsewhere).
+- "ok": true if the sentence is grammatical, natural, ${mode === 'rewrite' ? 'preserves the meaning of the original sentence, ' : 'fits the instruction, '}and applies the target grammar structure properly. Minor punctuation or capitalization slips alone do not make it false.
+Return a JSON object:
+{"ok": boolean, "used_structure": boolean, "fixed": learner's sentence with minimal corrections (identical if nothing is wrong), "why_vi": 1-2 short clear Vietnamese sentences explaining what is right or wrong, "better": one natural workplace example sentence using this grammar structure}`,
+    validate: (out, input) => {
+      need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu ngữ pháp');
+      return {
+        ok: out.ok,
+        used_structure: typeof out.used_structure === 'boolean' ? out.used_structure : out.ok,
+        fixed: isStr(out.fixed) ? out.fixed.trim() : String((input && input.sentence) || ''),
+        why_vi: out.why_vi.trim(),
+        better: isStr(out.better) ? out.better.trim() : String((input && input.sample) || ''),
+      };
+    },
+  },
+
+  interview_summary: {
+    tier: 'strong',
+    project: true, // server gắn đoạn code (it.code) cho những câu về dự án của người dùng
+    prompt: ({ lang, items }) => `${HEAD}
+You interviewed a candidate for a mobile developer internship. Language for your feedback: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
+For each question below you get the reference (a knowledge card, or an excerpt of the candidate's own code) and the full exchange.
+${items.map((it, i) => `### Question ${i + 1} (cardId: ${it.card.id})
+${it.card.track === 'project'
+    ? 'Excerpt of the candidate\'s own code, file ' + it.card.concept + ' (may be truncated; judge explanations about the rest of the project by plausibility):\n"""\n' + (it.code || '') + '\n"""'
+    : 'Card: ' + JSON.stringify({ concept: it.card.concept, key_points: it.card.key_points, pitfalls: it.card.pitfalls })}
+Exchange:
+${it.turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + t.text).join('\n')}`).join('\n\n')}
+Return a JSON object:
+{"items": [{"cardId": string, "score": integer 1-5, "good": what the candidate did well, "missing": what was missing or wrong, "model_answer": a concise strong answer (3-6 sentences)}] (same order),
+ "overall": 2-3 encouraging sentences with what to study next}`,
+    validate: (out, input) => {
+      out.items = arr(out.items);
+      need(out.items.length === input.items.length && out.items.every(it => it && isInt(Math.round(it.score), 1, 5)), 'Số câu tổng kết không khớp');
+      need(isStr(out.overall), 'Thiếu nhận xét chung');
+      return out;
+    },
+  },
+
+  dsa_review: {
+    tier: 'strong',
+    prompt: ({ problem, lang, code, verdict, passed, total, failedSample, triggerReason }) => {
+      const p = problem || {};
+      const failBlock = failedSample
+        ? '\nSample failing test / error:\n' + JSON.stringify(failedSample).slice(0, 1200)
+        : '';
+      const langLabel = lang === 'cpp' ? 'C++17' : lang === 'python' ? 'Python' : 'JavaScript';
+      const sigLine = (lang === 'cpp' && p.cpp && Array.isArray(p.cpp.params) && p.cpp.return)
+        ? `${p.cpp.return} ${p.fn || ''}(${(p.params || []).map((nm, i) => (p.cpp.params[i] || 'auto') + ' ' + nm).join(', ')})`
+        : `${p.fn || ''}(${(p.params || []).join(', ')})`;
+      return `${HEAD}
+You are a senior software engineer reviewing a Vietnamese CS student's DSA solution for mobile / software internship preparation.
+Write all feedback in clear, encouraging Vietnamese (English CS terms like HashMap, O(n), two pointers, edge case, monotonic stack are fine).
+Problem: ${p.title || ''} (${p.id || ''}, difficulty: ${p.difficulty || 'easy'}, tags: ${JSON.stringify(p.tags || [])})
+Function signature: ${sigLine}
+Problem summary:
+"""${String(p.statement || '').slice(0, 1200)}"""
+Language: ${langLabel}
+Submission verdict: ${verdict || 'Unknown'} (${Number(passed) || 0}/${Number(total) || 0} tests passed)
+Review trigger: ${triggerReason === 'wrong_3' ? 'Failed 3 times — help pinpoint the bug/misconception clearly without discouraging them, then explain how to fix it.' : 'Accepted — analyze complexity, code quality, possible optimizations, and drill with interview follow-ups.'}${failBlock}
+Learner's code:
+"""
+${String(code || '').slice(0, 6000)}
+"""
+Return a JSON object:
+{"summary_vi": "2-3 concise Vietnamese sentences summarizing what worked or the root bug",
+ "time_complexity": "Big-O time complexity of the learner's code (e.g. O(n), O(n log n), O(n²))",
+ "space_complexity": "Big-O auxiliary space complexity (e.g. O(1), O(n))",
+ "complexity_note_vi": "1-2 short Vietnamese sentences explaining that time & space complexity",
+ "code_quality_vi": ["2-4 concrete Vietnamese observations about readability, naming, edge cases, or bugs"],
+ "better_approach_vi": "2-4 Vietnamese sentences on a faster/cleaner approach, or confirming optimality and noting trade-offs",
+ "interview_questions": [{"q_vi": "realistic interview follow-up question in Vietnamese", "hint_vi": "1-2 short Vietnamese sentences hinting how to answer"}, {"q_vi": "second interview follow-up question in Vietnamese", "hint_vi": "1-2 short Vietnamese sentences hinting how to answer"}],
+ "weak_concepts": ["1-4 short labels of mistakes or DSA/programming concepts to review"]}`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object', 'Thiếu kết quả review DSA');
+      need(isStr(out.summary_vi) && isStr(out.time_complexity) && isStr(out.space_complexity) && isStr(out.better_approach_vi), 'Thiếu nhận xét, độ phức tạp hoặc cách tối ưu');
+      const code_quality_vi = arr(out.code_quality_vi).filter(isStr).map(s => s.trim()).slice(0, 6);
+      need(code_quality_vi.length >= 1, 'Thiếu nhận xét chất lượng code');
+      const interview_questions = arr(out.interview_questions).map(q => {
+        if (isStr(q)) return { q_vi: q.trim(), hint_vi: '' };
+        if (q && typeof q === 'object' && isStr(q.q_vi || q.question)) {
+          return { q_vi: String(q.q_vi || q.question).trim(), hint_vi: isStr(q.hint_vi || q.hint) ? String(q.hint_vi || q.hint).trim() : '' };
+        }
+        return null;
+      }).filter(Boolean).slice(0, 3);
+      need(interview_questions.length >= 2, 'Cần ít nhất 2 câu hỏi vặn kiểu phỏng vấn');
+      const weak_concepts = arr(out.weak_concepts).filter(isStr).map(s => s.trim()).slice(0, 8);
+      return {
+        summary_vi: out.summary_vi.trim(),
+        time_complexity: out.time_complexity.trim(),
+        space_complexity: out.space_complexity.trim(),
+        complexity_note_vi: isStr(out.complexity_note_vi) ? out.complexity_note_vi.trim() : '',
+        code_quality_vi,
+        better_approach_vi: out.better_approach_vi.trim(),
+        interview_questions,
+        weak_concepts,
+      };
+    },
+  },
+
+  update_study_plan: {
+    tier: 'strong',
+    prompt: ({ source, kind, summary, mistakes, grammarIds, cardIds }) => {
+      const gList = Array.isArray(grammarIds) && grammarIds.length
+        ? '\nAvailable grammar topic IDs (ONLY choose IDs from this exact list):\n' + grammarIds.map(g => (typeof g === 'string' ? g : g.id + ': ' + g.title)).join('\n')
+        : '';
+      const cList = Array.isArray(cardIds) && cardIds.length
+        ? '\nAvailable interview knowledge card IDs (ONLY choose cardIds from this exact list):\n' + cardIds.map(c => (typeof c === 'string' ? c : c.id + ': ' + c.concept)).join('\n')
+        : '';
+      return `${HEAD}
+You are a personal study planner for a Vietnamese CS student preparing for TOEIC Speaking & Writing and mobile developer internships (React Native / Android).
+The learner just completed: ${source || kind || 'a practice session'}.
+${summary ? 'Evaluator summary: ' + String(summary).slice(0, 600) : ''}
+Mistakes and gaps from this session:
+${JSON.stringify(mistakes || []).slice(0, 4000)}${gList}${cList}
+Based ONLY on the mistakes above, recommend targeted review items:
+- "grammar": 0-4 grammar topic IDs from the available grammar list that directly match the learner's grammar errors (empty array if no grammar list was provided or no grammar errors).
+- "words": 0-4 useful English words or short phrases (1-4 words) the learner misused, lacked, or should learn from the corrections/upgrades, each with a short English context sentence (empty array if not relevant, e.g. Vietnamese technical interview).
+- "concepts": 0-4 cardIds from the available card list where the learner had gaps (empty array if no card list was provided or no gaps).
+- "note_vi": 1-2 short, encouraging, concrete Vietnamese sentences summarizing what to review next.
+Return a JSON object:
+{"grammar": [{"id": string, "why_vi": short Vietnamese reason}],
+ "words": [{"word": string, "context": short English sentence}],
+ "concepts": [{"cardId": string, "why_vi": short Vietnamese reason}],
+ "note_vi": string}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object' && isStr(out.note_vi), 'Thiếu lời khuyên cập nhật kế hoạch');
+      const hasG = !!(input && Array.isArray(input.grammarIds));
+      const hasC = !!(input && Array.isArray(input.cardIds));
+      const validG = new Set((hasG ? input.grammarIds : []).map(x => (typeof x === 'string' ? x : x && x.id)).filter(Boolean));
+      const validC = new Set((hasC ? input.cardIds : []).map(x => (typeof x === 'string' ? x : x && x.id)).filter(Boolean));
+
+      const seenG = new Set();
+      const grammar = arr(out.grammar).filter(x => {
+        if (!x || !isStr(x.id)) return false;
+        const id = x.id.trim();
+        if (hasG && !validG.has(id)) return false;
+        if (seenG.has(id)) return false;
+        seenG.add(id);
+        return true;
+      }).slice(0, 6).map(x => ({ id: x.id.trim(), why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '' }));
+
+      const seenW = new Set();
+      const wordsOut = arr(out.words).filter(x => {
+        if (!x || !isStr(x.word)) return false;
+        const key = x.word.trim().toLowerCase();
+        if (seenW.has(key)) return false;
+        seenW.add(key);
+        return true;
+      }).slice(0, 6).map(x => ({ word: x.word.trim(), context: isStr(x.context) ? x.context.trim().slice(0, 240) : '' }));
+
+      const seenC = new Set();
+      const concepts = arr(out.concepts).filter(x => {
+        if (!x || !isStr(x.cardId)) return false;
+        const id = x.cardId.trim();
+        if (hasC && !validC.has(id)) return false;
+        if (seenC.has(id)) return false;
+        seenC.add(id);
+        return true;
+      }).slice(0, 6).map(x => ({ cardId: x.cardId.trim(), why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '' }));
+
+      return { grammar, words: wordsOut, concepts, note_vi: out.note_vi.trim() };
+    },
+  },
+
+  // ---------------- Mục 7: Học Kotlin & Mentor dự án ----------------
+  kotlin_lesson: {
+    tier: 'fast',
+    prompt: ({ module: mod, cards, turns, finish }) => {
+      const m = mod || {};
+      const cardList = (Array.isArray(cards) ? cards : []).slice(0, 8).map(c => ({
+        id: c.id,
+        concept: c.concept,
+        summary: c.summary,
+        key_points: (c.key_points || []).slice(0, 5),
+        pitfalls: (c.pitfalls || []).slice(0, 3),
+      }));
+      const hist = Array.isArray(turns) ? turns.slice(-12) : [];
+      const userCount = hist.filter(t => t && t.role === 'learner').length;
+      const mustFinish = !!finish || userCount >= 4;
+      return `${HEAD}
+You are a friendly, patient Kotlin & Android tutor teaching a Vietnamese CS student who already knows TypeScript and React Native.
+Speak in clear, natural Vietnamese (English technical terms like val, nullable, StateFlow, Composable are fine). Make helpful brief analogies to TypeScript/React Native where accurate.
+Module: ${m.title || 'Kotlin & Android'}
+Summary: ${m.summary || ''}
+Objectives: ${JSON.stringify(m.objectives || [])}
+Reference knowledge cards (stay strictly accurate and grounded in these cards):
+${JSON.stringify(cardList)}
+Dialogue so far:
+${hist.length ? hist.map(t => (t.role === 'learner' ? 'Learner: ' : 'Tutor: ') + t.text).join('\n') : '(Start of lesson — introduce the module warmly in 2-4 concise sentences, show 1 tiny Kotlin snippet if useful, and ask ONE small guiding question to check intuition.)'}
+${mustFinish
+    ? 'The learner has finished the dialogue (or asked to wrap up). React briefly to their last message if any, set "done": true, "question": "", and provide 3-4 crisp Vietnamese bullet points in "takeaways".'
+    : 'Respond concisely (2-5 short sentences) reacting to the learner, explaining ONE small idea clearly (with an optional short Kotlin snippet <= 10 lines in "code"), then ask ONE small guiding question in "question" to keep them thinking actively. Provide 2-3 short suggested reply chips in "quick_replies". Set "done": false unless the learner has already mastered all objectives.'}
+Return a JSON object:
+{"reply": string, "code": string (short valid Kotlin snippet or ""), "question": string (empty when done is true), "done": boolean, "takeaways": [strings, filled when done is true], "quick_replies": [0-3 short Vietnamese reply ideas]}`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object' && isStr(out.reply), 'Thiếu nội dung bài học đối thoại Kotlin');
+      const done = Boolean(out.done);
+      const question = isStr(out.question) ? out.question.trim() : '';
+      if (!done) need(question.length > 0, 'Bài học chưa kết thúc nên cần câu hỏi gợi mở');
+      return {
+        reply: out.reply.trim(),
+        code: isStr(out.code) ? out.code.replace(/\r\n/g, '\n').trim() : '',
+        question: done ? '' : question,
+        done,
+        takeaways: arr(out.takeaways).filter(isStr).map(s => s.trim()).slice(0, 6),
+        quick_replies: done ? [] : arr(out.quick_replies).filter(isStr).map(s => s.trim()).slice(0, 3),
+      };
+    },
+  },
+
+  kotlin_quiz: {
+    tier: 'fast',
+    prompt: kotlinQuizPrompt,
+    validate: validateKotlinQuiz,
+  },
+
+  kotlin_review: {
+    tier: 'strong',
+    prompt: ({ module: mod, exercise, cards, code }) => {
+      const m = mod || {};
+      const ex = exercise || {};
+      const cardList = (Array.isArray(cards) ? cards : []).slice(0, 6).map(c => ({
+        id: c.id,
+        concept: c.concept,
+        key_points: (c.key_points || []).slice(0, 4),
+        pitfalls: (c.pitfalls || []).slice(0, 3),
+      }));
+      return `${HEAD}
+You are a senior Kotlin & Android engineer reviewing a Vietnamese intern candidate's Kotlin coding exercise.
+Write all explanations in clear, encouraging Vietnamese (English technical terms are fine).
+Module: ${m.title || ''} (${m.id || ''})
+Exercise: ${ex.title || ''}
+Prompt: ${String(ex.prompt_vi || '').slice(0, 1200)}
+Requirements: ${JSON.stringify(ex.requirements || [])}
+Reference cards: ${JSON.stringify(cardList)}
+Learner's Kotlin code:
+"""
+${String(code || '').slice(0, 7000)}
+"""
+Review thoroughly like a real Kotlin/Android compiler + code reviewer:
+- Check syntax, types, null safety, immutability, coroutine/Compose best practices, and every requirement above.
+- Do not fabricate errors if the code is valid; conversely, point out real compile errors or subtle bugs clearly.
+- Provide a clean, idiomatic "improved_code" in Kotlin (runnable on Kotlin Playground when the exercise is pure Kotlin).
+Return a JSON object:
+{"passed": boolean,
+ "score": integer 1-5,
+ "summary_vi": "2-3 concise Vietnamese sentences summarizing what worked and what needs fixing",
+ "correctness_vi": "1-3 Vietnamese sentences on compile/runtime correctness, null safety and edge cases",
+ "issues": [{"line_or_part": string, "problem_vi": string, "fix_kotlin": string}] (max 8; [] if none),
+ "idiomatic_tips_vi": ["1-4 concrete tips to write cleaner idiomatic Kotlin"],
+ "improved_code": "complete improved Kotlin solution",
+ "next_challenge_vi": "1 short optional follow-up idea to practice further"}`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object' && typeof out.passed === 'boolean', 'Thiếu kết quả passed khi review Kotlin');
+      need(isStr(out.summary_vi) && isStr(out.correctness_vi) && isStr(out.improved_code), 'Thiếu nhận xét hoặc code mẫu khi review Kotlin');
+      const sc = Math.round(Number(out.score));
+      const issues = arr(out.issues)
+        .filter(x => x && isStr(x.problem_vi))
+        .slice(0, 8)
+        .map(x => ({
+          line_or_part: isStr(x.line_or_part) ? x.line_or_part.trim() : '',
+          problem_vi: x.problem_vi.trim(),
+          fix_kotlin: isStr(x.fix_kotlin) ? x.fix_kotlin.trim() : '',
+        }));
+      const idiomatic_tips_vi = arr(out.idiomatic_tips_vi).filter(isStr).map(s => s.trim()).slice(0, 6);
+      return {
+        passed: out.passed,
+        score: isInt(sc, 1, 5) ? sc : (out.passed ? 4 : 2),
+        summary_vi: out.summary_vi.trim(),
+        correctness_vi: out.correctness_vi.trim(),
+        issues,
+        idiomatic_tips_vi,
+        improved_code: out.improved_code.replace(/\r\n/g, '\n').trim(),
+        next_challenge_vi: isStr(out.next_challenge_vi) ? out.next_challenge_vi.trim() : '',
+      };
+    },
+  },
+
+  project_mentor: {
+    tier: 'strong',
+    mentor: true, // server đọc cây thư mục và file chính an toàn qua server/project.js
+    prompt: ({ projectId, trackTitle, projectGoal, milestoneId, milestones, question, projectBundle }) => {
+      const bundle = projectBundle || { name: projectId || 'project', tree: [], files: [] };
+      const ms = (Array.isArray(milestones) ? milestones : []).map(m => ({
+        id: m.id,
+        title: m.title,
+        doneWhen: m.doneWhen,
+        markedDone: !!m.done,
+      }));
+      const focusMs = milestoneId ? ms.find(m => m.id === milestoneId) : null;
+      const filesText = (bundle.files || [])
+        .filter(f => f && f.ok && f.excerpt)
+        .map(f => `--- FILE: ${f.path} (${f.lines} lines${f.truncated ? ', truncated' : ''}) ---\n${f.excerpt}`)
+        .join('\n\n');
+      return `${HEAD}
+You are a senior mobile engineer (React Native & Android/Kotlin) mentoring a Vietnamese CS student building a portfolio project for an internship.
+Write all feedback in warm, honest, concrete Vietnamese (English technical terms are fine).
+Project: ${trackTitle || bundle.name} (id: ${projectId || ''})
+Goal: ${String(projectGoal || '').slice(0, 600)}
+${focusMs ? 'Focused milestone requested by learner: ' + JSON.stringify(focusMs) : 'Mode: overall project progress check against all milestones.'}
+${question ? 'Learner note/question: """' + String(question).slice(0, 500) + '"""' : ''}
+Milestones checklist:
+${JSON.stringify(ms)}
+Discovered safe file tree in "${bundle.name}" (${(bundle.tree || []).length} files shown):
+${JSON.stringify((bundle.tree || []).slice(0, 50))}
+Main file excerpts (secrets redacted; only inspect what is shown and DO NOT invent unseen code):
+${filesText || '(Thư mục hiện chưa có file code nào đọc được — hướng dẫn sinh viên cách bắt đầu mốc đầu tiên thật cụ thể.)'}
+Assess real progress honestly based ONLY on the files above against the milestone "doneWhen" criteria, and propose concrete, intern-level next steps.
+Return a JSON object:
+{"summary_vi": "2-3 concrete Vietnamese sentences evaluating current progress",
+ "milestone_status": [{"id": "exact milestone id from checklist", "status": "done"|"in_progress"|"not_started", "note_vi": "1 short honest Vietnamese sentence referencing real files or what is missing"}],
+ "strengths_vi": ["1-4 concrete things done well (or good setup choices)"],
+ "gaps_vi": ["1-5 concrete missing items, bugs, security/architecture risks, or unmet doneWhen criteria"],
+ "next_steps_vi": [{"step": "concrete next action", "detail_vi": "1-2 sentences naming specific files/components/tests to build next"}] (2-5 items),
+ "interview_tip_vi": "1-2 Vietnamese sentences on how to talk about this work in an internship interview"}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object' && isStr(out.summary_vi), 'Thiếu đánh giá tổng quan từ Mentor dự án');
+      const validIds = new Set(((input && input.milestones) || []).map(m => m && m.id).filter(Boolean));
+      const allowedStatus = new Set(['done', 'in_progress', 'not_started']);
+      const seenMs = new Set();
+      const milestone_status = arr(out.milestone_status).filter(x => {
+        if (!x || !isStr(x.id)) return false;
+        const id = x.id.trim();
+        if (validIds.size && !validIds.has(id)) return false;
+        if (seenMs.has(id)) return false;
+        seenMs.add(id);
+        return true;
+      }).map(x => ({
+        id: x.id.trim(),
+        status: allowedStatus.has(x.status) ? x.status : 'in_progress',
+        note_vi: isStr(x.note_vi) ? x.note_vi.trim() : '',
+      }));
+      const next_steps_vi = arr(out.next_steps_vi).map(s => {
+        if (isStr(s)) return { step: s.trim(), detail_vi: '' };
+        if (s && typeof s === 'object' && isStr(s.step || s.title)) {
+          return {
+            step: String(s.step || s.title).trim(),
+            detail_vi: isStr(s.detail_vi || s.detail) ? String(s.detail_vi || s.detail).trim() : '',
+          };
+        }
+        return null;
+      }).filter(Boolean).slice(0, 6);
+      need(next_steps_vi.length >= 1, 'Mentor dự án cần đề xuất ít nhất 1 bước tiếp theo');
+      return {
+        summary_vi: out.summary_vi.trim(),
+        milestone_status,
+        strengths_vi: arr(out.strengths_vi).filter(isStr).map(s => s.trim()).slice(0, 6),
+        gaps_vi: arr(out.gaps_vi).filter(isStr).map(s => s.trim()).slice(0, 8),
+        next_steps_vi,
+        interview_tip_vi: isStr(out.interview_tip_vi) ? out.interview_tip_vi.trim() : '',
+      };
+    },
+  },
+};
+
+module.exports = { BUFFER, TASKS };

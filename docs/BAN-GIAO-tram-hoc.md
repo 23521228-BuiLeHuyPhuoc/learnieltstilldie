@@ -1,0 +1,343 @@
+# Bàn giao: Trạm học (cho phiên Claude Code tiếp theo)
+
+Cập nhật 2026-11-27. Đọc hết file này trước khi làm gì.
+
+## Người dùng và cách làm việc
+- Trả lời bằng **tiếng Việt**, giọng thân mật ("tui"/"bạn"). Viết giao diện và nội dung bằng tiếng Việt.
+- Khi người dùng nói "tui muốn…" là **đang bàn**, chưa phải lệnh. Đưa kế hoạch ra và hỏi trước khi sửa hoặc xóa file.
+- Chỉ commit hoặc push khi người dùng bảo. Mọi việc làm trên nhánh `tram-hoc-mvp`. Không đưa lên `main` trước 30/11, vì bản web ĐGNL cũ có thể đang dùng cho kỳ thi 28–29/11.
+- Người dùng là sinh viên năm cuối, cần việc thực tập Android/React Native sớm. Hạn cứng:
+  - TOEIC Speaking & Writing thi **25/12/2026**.
+  - Khóa luận nộp **31/12/2026** (repo riêng `E:\baitap\KLTN\KLTN`).
+- Họ đang ngợp. Web này phải giúp họ học vui và có cảm giác học thật, chứ không phải thêm việc.
+
+## Trạm học là gì
+Web học chạy trên máy (localhost), giữ giao diện cũ của ai-thucchien. AI chạy qua Antigravity CLI `agy`, vì người dùng có 4 tài khoản Pro. Thiết kế đầy đủ nằm ở `docs/superpowers/specs/2026-11-27-tram-hoc-design.md`.
+
+Chạy: nhấp đúp `start.bat`, hoặc `node server/server.js --open`, rồi mở http://localhost:8777. Không dùng cổng 8765, vì công cụ gán nhãn của khóa luận hay chiếm cổng đó.
+
+## Đã làm (chưa commit)
+**Phần lõi**
+- `js/core.js`: logic thuần, có 15 test (`node tests/core.test.js`). Gồm hộp Leitner (khoảng cách 1, 2, 4, 8, 16 ngày), XP và cấp, chuỗi ngày (mỗi tuần 1 khiên), 4 nhiệm vụ trong ngày (được đổi 1 việc), độ sẵn sàng của boss TOEIC, hàm đọc JSON từ câu trả lời của AI, chọn từ khó (`hardWords`) và tính một đòn trong trận boss từ vựng (`bossHit`), đối chiếu đoạn đọc to với bản máy nghe được (`readingDiff`, so LCS theo từ, dùng cho Speaking Q1–2), thẻ kiến thức cần kiểm lại (`cardStale`, ngưỡng `CARD_STALE_DAYS` = 45 ngày, test nằm trong `tests/project.test.js`).
+
+**Server**
+- `server/server.js`: phục vụ file tĩnh và API. Dữ liệu cá nhân lưu ở `data/user/` (đã gitignore). Biến môi trường `TRAM_USER_DIR` dùng để chạy thử với thư mục dữ liệu khác.
+- `server/ai.js`: hàng đợi agy, mỗi lúc chỉ chạy một tiến trình. Việc có người chờ (high) được chạy trước việc soạn sẵn (low). `promote(kind)` đẩy một việc soạn nền lên ưu tiên cao khi có người đang chờ đúng loại đó. Prompt dài quá `MAX_PROMPT_CHARS` (26.000 ký tự) bị từ chối với mã `too_long`, vì prompt đi qua dòng lệnh mà Windows giới hạn khoảng 32.767 ký tự. Nhận biết lỗi 429 hết lượt, khi đó người dùng tự đổi tài khoản trong Antigravity rồi bấm Thử lại. Không bao giờ gọi model `claude-*` qua agy.
+- `server/prompts.js`: mẫu prompt và hàm kiểm tra kết quả. Gồm các kho soạn sẵn (`vocab_quiz`, `s_q12`, `s_q57`, `s_q810`, `s_q11`, `w_email`, `w_essay`) và các việc chạy ngay (`word_fill`, `grade_sentence`, `grade_writing`, `grade_speaking`, `interview_ask`, `interview_reply`, `interview_ask_project`, `interview_reply_project`, `interview_summary`). Task có cờ `project: true` được server gắn code vào input trước khi dựng prompt (`enrichProject` trong `server.js`).
+- `server/project.js`: hàm cho "Dự án của bạn", gồm đọc danh sách file (tối đa 12), chặn đường dẫn tuyệt đối hoặc `..`, chặn `.git`/`node_modules`/`.expo`, chặn file bí mật (`.env*`, `.npmrc`, tên chứa secret/credential, `google-services.json`, khóa `.pem/.key/.keystore`...), chỉ đọc đuôi code hoặc văn bản. `safeRead` kiểm cả sau khi giải symlink, tối đa 400 KB. `chunkText` cắt theo dòng thành đoạn khoảng 9.000 ký tự; `redactSecrets` che chuỗi trông như khóa (api key, password, token, URI có user:pass, sk-…, AIza…). Test ở `node tests/project.test.js` (6 test).
+- API dự án: `GET /api/project/files` (trạng thái từng file, số dòng, các đoạn) và `GET /api/project/excerpt?file=&chunk=`. Chỉ đọc file **có trong danh sách của Cài đặt** và nằm trong thư mục dự án. Khi tổng kết, mỗi câu dự án kèm tối đa 2.500 ký tự code; ngân sách 10.000 ký tự chia đều cho số câu dự án.
+- `grade_speaking` chấm cả 4 dạng; mô tả và thang điểm từng dạng nằm trong `SPEAK_KIND` (Q1–2 0–3, Q5–7 0–3 mỗi câu, Q8–10 0–3 mỗi câu, Q11 0–5). Với Q1–2, AI nhận đoạn văn gốc và trả thêm `reading_check` (từ đọc sai hoặc bỏ sót) và `intonation_vi` (góp ý chung về ngắt hơi và ngữ điệu). Với Q8–10, AI nhận bảng thông tin để chấm độ chính xác.
+- `server/recordings.js`: hàm thuần cho file ghi âm, gồm kiểm tên `<attemptId>-<i>.webm` (attemptId chỉ có chữ thường và số, i từ 0 đến 9), giữ đường dẫn trong thư mục ghi âm, giải mã base64 và kiểm đầu file WebM, chọn bản cũ để xóa. Test ở `node tests/recordings.test.js` (4 test).
+- API ghi âm: `POST /api/recording` `{attemptId, i, data: base64 hoặc data URL}` lưu vào `<thư mục user>/recordings/`, tối đa 3 MB mỗi file. Tổng thư mục vượt 300 MB thì xóa bản cũ nhất. `GET /api/recording?attemptId=…&i=…` trả về `audio/webm`.
+- Kho soạn sẵn: mỗi loại chỉ có một lượt soạn chạy cùng lúc (`inflight` trong `server.js`). Mục trùng chủ đề (hoặc trùng `wordId` với `vocab_quiz`) bị bỏ khi thêm vào kho và khi nạp `buffer.json` lúc khởi động.
+
+**Giao diện** (`js/app.js`, `index.html` và `css/app.css` do Neon viết)
+- Hôm nay: nhiệm vụ, boss TOEIC, boss Khóa luận có đồng hồ phiên 50 phút.
+- Từ vựng: 6 game (Lật thẻ, Đấu nhanh 60 giây, Ghép cặp, Nghe rồi gõ, Boss từ khó, Đặt câu) và chức năng thêm từ, AI tự điền thông tin.
+  - Boss từ khó (`gameBoss`): tối đa 8 từ có `lapses` cao nhất hoặc đang ở hộp 1 (thiếu thì bù từ hộp thấp cho đủ 4). Máu boss bằng số từ × 2. Đúng thì trừ 1 máu, sai thì boss hồi 1 máu, sai 3 câu liên tiếp là thua. Câu hỏi dùng `C.localMcq`, không cần AI.
+  - Đặt câu (`gameSentence`): 5 từ đến hạn, người dùng viết một câu, AI chấm bằng `grade_sentence` (model nhanh, khoảng 9 giây). Chỉ lần chấm đầu tiên của mỗi từ mới tính Leitner; bấm "Viết lại" thì không tính lại.
+- TOEIC: Speaking Q1–2, Q5–7, Q8–10, Q11, Writing email, Writing Q8. Có AI chấm.
+  - Q1–2 (`s_q12`): đoạn văn chỉ hiện khi bắt đầu chuẩn bị (45 giây), rồi đọc to 45 giây; máy không đọc mẫu. Kết quả có mục "Đối chiếu với đoạn văn", tô đỏ từ máy không nghe ra (`readingDiff`), kèm "Từ cần luyện đọc" và "Ngữ điệu và chỗ ngắt hơi".
+  - Q8–10 (`s_q810`): bảng thông tin (dòng có ` | ` được gộp thành bảng, xem `infoHtml`) hiện 45 giây, rồi máy đọc lời người gọi và 3 câu hỏi. Câu hỏi **không hiện chữ**; trình duyệt không có giọng đọc thì đành hiện chữ. Q10 đọc 2 lần. Bảng vẫn hiện trong lúc trả lời. Chữ câu hỏi chỉ hiện ở màn xem lại.
+  - `runSpeaking` dùng `speakSteps(kind)` để mô tả từng bước (số lần đọc, chuẩn bị, thời gian nói, ẩn chữ).
+  - Ghi âm: khi bấm Chấm bài, giao diện gửi file ghi âm lên server ở chế độ nền (`uploadRecordings`) và đánh dấu `attempt.rec[i] = true`. Trang xem bài phát lại từ `/api/recording`.
+- Phòng phỏng vấn: dựa trên thẻ kiến thức trong `data/cards/cards.json`, gồm 61 thẻ (React Native 30, JavaScript/TypeScript 20 với track `js`, OOP 5, DSA 6). Mọi thẻ đều có nguồn chính thức và `verified` 2026-11-27.
+  - Thẻ quá 45 ngày hiện nhãn vàng "cần kiểm lại", tiêu đề danh sách ghi số thẻ cần kiểm. Cách kiểm lại ở `docs/cap-nhat-the-kien-thuc.md`.
+  - Chủ đề "Dự án của bạn" (track `project`, không có trong `cards.json`): mỗi câu hỏi dựa trên một đoạn của một file trong danh sách Cài đặt. Đoạn được chọn theo thứ tự: chưa hỏi hoặc điểm thấp trước, mỗi câu một file khác nhau. Id dạng `project:<file>#<đoạn>`, điểm lưu trong `state.concepts` như thẻ thường. Có khung "Xem đoạn code đang được hỏi". Tổng kết dùng chung `interview_summary`.
+- Lịch sử, Cài đặt. Cài đặt có thêm "Thư mục dự án" (mặc định `E:\baitap\xom-lay`) và "File quan trọng" (mặc định 6 file: `server/src/room.ts`, `server/src/roomManager.ts`, `server/src/games/engine.ts`, `server/src/games/wordchain.ts`, `app/src/useGame.ts`, `app/src/screens/WordChainScreen.tsx`), kèm nút "Lưu và kiểm tra file dự án".
+
+**Dữ liệu và bản cũ**
+- 250 dòng từ vựng lấy từ Google Sheet nằm ở `data/user/import/`. Lần chạy đầu sinh ra `data/user/vocab.json` gồm 246 từ (đã bỏ từ trùng).
+- Web ĐGNL cũ chuyển nguyên vẹn vào `archive/dgnl/`.
+
+## Đã kiểm thử API với agy thật (27/11, cổng 8779, thư mục dữ liệu tạm)
+| Gọi | Thời gian | Kết quả |
+|---|---|---|
+| `buffer/take vocab_quiz n=5 wait=1` (kho rỗng) | 35 s | 5 câu đúng schema |
+| `word_fill` "reimburse" | 8 s | đủ ipa, pos, meaning, 2 ví dụ |
+| `interview_ask` (thẻ rn-flatlist, vi) | 10 s | đúng schema |
+| `interview_reply` | 9,5 s | `action: followup` kèm câu hỏi vặn |
+| `interview_summary` | 27 s | điểm 3/5, good/missing/model_answer, overall |
+| `grade_speaking` s_q11 | 31 s | đủ parts, score_max, issues, tips |
+| `buffer/take s_q57` / `w_essay` (kho rỗng) | 19 s / 18 s | đúng schema |
+| `buffer/take s_q11` (kho rỗng, sau khi sửa lỗi soạn đôi) | 10 s | đúng schema, chỉ chạy một lượt soạn |
+| `grade_sentence` câu đúng / câu sai | 9 s / 9 s | ok true / ok false, có fixed, why_vi, better |
+| `buffer/take s_q12` (kho rỗng) | 13,5 s | đoạn thông báo 55 từ, có danh sách 3 mục, câu hỏi, giờ, tên riêng |
+| `grade_speaking` s_q12 (transcript giả bỏ và đọc sai vài từ) | 39,6 s | 1,5/3, bắt đúng các từ bị bỏ (severe, coffee, choosing) và bị nghe thành "the"; better_answer có dấu / ngắt hơi |
+| `buffer/take s_q810` (kho rỗng) | 11,4 s | lịch hội thảo 10 dòng; Q9 chứa thông tin sai (phiên đã hủy); Q10 hỏi mọi phiên buổi sáng |
+| `grade_speaking` s_q810 (trả lời sai cố ý) | 34,0 s | 0/3 mỗi câu, chỉ đúng chỗ sai theo bảng; câu mẫu chính xác |
+| `/api/recording`: POST hợp lệ, GET, GET không có, đường dẫn `../`, không phải WebM, 3,5 MB, i=10 | < 0,2 s | 200, 200 audio/webm, 404, 400, 400, 400, 400 |
+| `GET /api/project/files` (6 file mặc định của xom-lay) | 0,1 s | đọc được cả 6; `room.ts` 759 dòng chia 4 đoạn |
+| `/api/project/excerpt`, `interview_ask_project` với file ngoài danh sách, `.env`, `../` | < 0,1 s | 400 "không có trong danh sách file của Cài đặt" |
+| Cài đặt chứa `.env`, `../../secret.ts`, `.png`, file không có; thư mục sai | < 0,1 s | từng file báo đúng lý do từ chối; `exists: false` |
+| `interview_ask_project` (room.ts đoạn 1) | 10,3 s | hỏi đúng `scheduleBots()` và `botTimer` có thật trong code |
+| `interview_reply_project` | 9,2 s | chỉ ra câu trả lời lạc đề, hỏi vặn đúng chỗ |
+| `interview_summary` (1 câu dự án + 1 thẻ `js-event-loop`) | 33,1 s | chấm cả hai loại; câu mẫu dự án bám code |
+| `interview_ask` thẻ `ts-narrowing` (en) | 9,1 s | đúng schema |
+
+## Đã kiểm thử trên trình duyệt
+Thử bằng Edge headless điều khiển qua CDP. Script thử nằm ngoài repo, ở `C:\Users\HP\AppData\Local\Temp\tram-hoc-test\` (`run-server.js` chạy server cổng 8779 với thư mục `user` tạm; `ui-speak.js` chạy hai bài Speaking với micro giả `--use-fake-device-for-media-stream`; `ui-interview.js` chạy Cài đặt dự án và một buổi phỏng vấn dự án; `ui-stale.js` giả ngày để xem nhãn "cần kiểm lại"). Thư mục tạm có thể bị dọn. Cách làm: `msedge --headless=new --remote-debugging-port=...`, rồi dùng WebSocket có sẵn trong Node để gọi `Runtime.evaluate`.
+- Đấu nhanh dùng câu AI soạn sẵn, Ghép cặp đủ 3 ván, Nghe rồi gõ (Enter khi ô trống không bị tính sai), Boss từ khó (cả thắng lẫn thua), Đặt câu với AI thật. Không có lỗi console. Tiến độ nhiệm vụ, XP và Leitner đều được lưu.
+- Màn hẹp (khoảng 474 px): trang Từ vựng, Boss, Đặt câu không bị tràn ngang.
+- Speaking Q1–2 và Q8–10 trọn vòng với micro giả và AI chấm thật (chấm mất 48 s và 32 s). Đã kiểm: màn chuẩn bị không lộ đoạn văn hay bảng; câu hỏi Q8–10 không hiện chữ ở bất kỳ bước nào trước màn xem lại; Q10 đọc 2 lần; bảng hiện trong lúc trả lời; file ghi âm (1 và 3 file, khoảng 50 KB mỗi file) được lưu, mở lại từ Lịch sử thì phát được; mục đối chiếu tô đỏ đúng. Không có lỗi console.
+- Phòng phỏng vấn "Dự án của bạn" trọn buổi 3 câu với AI thật (171 s, 9 lượt trả lời). Mỗi câu một file khác nhau, câu hỏi bám đúng tên hàm trong code; khung xem đoạn code hiện; tổng kết, Lịch sử và mở lại buổi đều đúng. Nút "Lưu và kiểm tra file dự án" trong Cài đặt liệt kê đúng 6 file. Màn hẹp không tràn ngang. Không có lỗi console.
+- Nhãn "cần kiểm lại": giả ngày 01/02/2027 thì hiện trên cả 30 + 20 + 5 thẻ; ở ngày thật thì không hiện.
+
+## Đã kiểm thử trên trình duyệt thật (phiên trước, cổng 8778, thư mục dữ liệu tạm)
+- Trang Hôm nay và Từ vựng hiện đúng, không có lỗi console.
+- Lật thẻ: lật thẻ, chấm Nhớ, chuỗi ngày tăng.
+- Writing email chạy trọn vòng với agy thật: AI soạn đề trong khoảng 40 giây, Neon chấm ra 3/4 điểm kèm nhận xét tiếng Việt và phần kiểm tra yêu cầu.
+
+## Chưa kiểm thử
+- Speaking với micro thật và Web Speech (nhận giọng nói). Edge headless không có nhận giọng nói nên bản chữ được gõ tay khi thử. Luồng, đồng hồ, ghi âm, lưu file và chấm đã thử.
+- Phòng phỏng vấn trả lời bằng giọng nói (Web Speech tiếng Việt). Phần gõ phím đã thử trọn buổi.
+- Phòng phỏng vấn với thẻ kiến thức (không phải dự án) trọn buổi trên giao diện. Dùng chung code với buổi dự án; các API đã thử thật.
+- Thêm từ có AI điền trên giao diện. API `word_fill` đã thử thật.
+- Màn hình hẹp cho trang TOEIC.
+
+## Việc còn lại
+**Cần người dùng quyết:**
+1. Tải bộ ảnh có giấy phép tự do (Unsplash hoặc Pexels, khoảng 40 ảnh) cho Speaking Q3–4 và Writing Q1–5. Phải hỏi người dùng trước khi tải (tên, nguồn, dung lượng).
+2. Thi thử đầy đủ: chỉ làm được sau khi có Q3–4 và Writing Q1–5.
+3. Commit, và khi nào gộp `tram-hoc-mvp` vào `main` (theo spec thì không trước 30/11; sau đó bỏ `render.yaml`).
+
+**Làm tiếp được ngay:**
+4. Thử trên Chrome hoặc Edge thật có micro: Speaking cả 4 dạng (Web Speech nhận chữ có ổn không, nhất là Q1–2) và phỏng vấn trả lời bằng giọng nói.
+5. Kiểm lại thẻ theo `docs/cap-nhat-the-kien-thuc.md` trước 11/01/2027 (45 ngày sau 27/11/2026), và xử lý `reports.json` khi có Báo sai.
+6. Giai đoạn 3 (sau 25/12): track Kotlin/Android. Chỉ cần thêm khóa vào `tracks` và thêm thẻ, giao diện tự hiện chủ đề mới.
+
+## Gọi agy (Neon) để giao việc code
+- `C:\Users\HP\.gemini\bin\agy.exe -p "<brief>" --model gemini-4-neon-xhigh --settings <file.json>`
+- Nối tiếp hội thoại: `agy -c -p "..."`. Không chạy hai vòng `-c` cùng lúc.
+- File quyền: `{"permissions":{"allow":["read_file(E:\\ai-thucchien)","write_file(E:\\ai-thucchien)","command(node)"]}}`.
+  - Viết file này bằng công cụ ghi file, không dùng heredoc của Git Bash vì nó nuốt mất dấu `\`.
+  - Lệnh có `|`, `&&`, `;`, `>` sẽ bị từ chối.
+- Neon xong thì Claude phải tự xem diff và chạy kiểm tra.
+
+## Chuỗi việc đang chạy nền (từ 2026-11-27 22:56)
+- Claude tài khoản mới đang chạy ở chế độ không giao diện, như một tiến trình Windows độc lập với app. Kịch bản là `.claude/jobs/pipeline.sh`, chạy đợt 2 (`prompt-2c.md`) rồi đợt 3 (`prompt-3.md`).
+- Tiến độ ghi ở `.claude/jobs/log.txt`. Xong mỗi đợt có báo cáo ở `.claude/jobs/bao-cao-<đợt>.md`; báo cáo đợt 1b nằm ở `bao-cao-1b.md`. Dòng `PIPELINE_DONE` trong log nghĩa là đã xong hết.
+- Trong lúc chuỗi còn chạy, đừng mở thêm phiên nào sửa cùng file. Khi xong: đọc các báo cáo, xem `git diff`, chạy `node tests/core.test.js`, thử trên trình duyệt, rồi hỏi người dùng có commit không.
+
+## Cập nhật v2 — Đợt A (2026-11-28, chưa commit)
+**Đã làm:**
+- **Dữ liệu ngữ pháp:** viết `scripts/build-grammar.js` (parse CSV chuẩn RFC 4180, bỏ dòng tiêu đề gộp, tạo slug ổn định, phân đúng 15 nhóm theo spec mục 2, parse `%` sang `0–100` hoặc `null`) và tạo `data/grammar/topics.json` dạng `{ groups: [...15 nhóm], topics: [...133 chủ điểm] }` gồm 121 chủ điểm `source: "sheet"` và 12 chủ điểm `source: "bo-sung"` cho TOEIC S&W. Có test ở `tests/grammar.test.js`.
+- **Mục 5 (Nhiệm vụ hôm nay):**
+  - Nguyên nhân lỗi: (1) phỏng vấn chỉ gọi `progress('interview', 1)` ở cuối `summarize()` nên rời giữa chừng hoặc tổng kết lỗi là mất; (2) `save()` debounce 300 ms không flush khi đóng/tải lại trang; (3) không xử lý qua ngày khi trang đang mở và `viewToday()` giữ biến `k` cũ khi đổi việc; (4) `progress()` không vẽ lại màn Hôm nay khi đang mở trang Hôm nay.
+  - Đã sửa: tính `progress('interview', 1)` ngay khi xong câu phỏng vấn đầu tiên (`it.state === 'next'`), thêm `flushSaves()` khi ẩn/rời trang, thêm `checkDayRollover()` (30 giây + `visibilitychange` + `focus`), vẽ lại Hôm nay trong `progress()` và khi đổi việc, rà toàn bộ game từ vựng / TOEIC / khóa luận / phỏng vấn.
+  - Đổi `makeQuests` sang 4 ô mới: ô 1 `vocab` (hỗ trợ cả `vocab_new`), ô 2 `speaking`/`writing`, ô 3 `thesis`, ô 4 `id: 'focus'` xoay vòng theo ngày giữa `grammar`, `interview`, `dsa` (ưu tiên phần có nhiều mục lỗi nhất từ `S.studyPlan`). Cập nhật `QUEST_ALT` và bổ sung test ở `tests/core.test.js`.
+- **Mục 1 (Bôi đen để thêm từ):** thêm hàm thuần `parseSelectionWord`, `extractContextSentence`, `findInVocab` trong `js/core.js`. Gắn popup nổi `#selPop` trên toàn trang (trừ ô nhập liệu, topbar, toast) với 3 nút **Thêm vào sổ từ** (hoặc báo "Đã có, hộp n"), **Nghe**, **Tra nhanh**; đóng khi bấm ngoài, nhấn Esc hoặc đổi trang. `word_fill` trong `server/prompts.js` nhận thêm `context`; từ thêm từ popup lưu `src` là hash trang đang mở và tái sử dụng kết quả nếu đã Tra nhanh.
+- **Mục 8 (Vòng điều chỉnh tự động):** thêm task `update_study_plan` (`tier: 'strong'`, validate chặt danh sách id ngữ pháp và thẻ kiến thức) trong `server/prompts.js` và test ở `tests/prompts.test.js`. Gọi nền ngay sau khi chấm Writing/Speaking và sau tổng kết phỏng vấn. Thêm hàm thuần `blankStudyPlan`, `applyStudyPlan`, `pickInterviewCards` trong `js/core.js`: lưu vào `S.studyPlan` (`grammarPriority`, `conceptBoost`, `dsaPriority`, `note_vi`, `history`), tự thêm từ mới chưa có vào sổ (kèm `context`, `status: 'new'`, chạy `word_fill` nền), ưu tiên `conceptBoost` trong `pickCards` (và `pickProjectCards`), gỡ boost khi trả lời phỏng vấn >= 4/5, hiển thị mục **Ôn theo lỗi gần đây** kèm lịch sử điều chỉnh trên màn Hôm nay, và hiện toast `"Đã cập nhật danh sách ôn theo lỗi vừa rồi"`.
+
+**Chưa làm (các đợt sau & kiểm tra cần chạy ngoài phiên):**
+- Trang Ngữ pháp `#/ngu-phap` và Phỏng vấn kiểu mới (đợt B); hiện `#/ngu-phap` và `#/dsa` có trang chờ tạm hiển thị danh sách chủ điểm ngữ pháp đã đánh dấu ưu tiên.
+- Học từ mới và kho IELTS (đợt C), DSA nộp code (đợt D), Lộ trình và dự án React Native / Kotlin (đợt E).
+- **Lưu ý kiểm tra:** phiên chạy không có quyền thực thi lệnh `node` (`run_command` bị từ chối quyền), nên cần Claude chạy lại để xác nhận: `node scripts/build-grammar.js`, `node --check` cho các file JS đã sửa/tạo, và chạy toàn bộ test (`node tests/core.test.js`, `node tests/grammar.test.js`, `node tests/prompts.test.js`, `node tests/project.test.js`, `node tests/recordings.test.js`), sau đó thử giao diện và gọi `update_study_plan` / `word_fill` với agy thật.
+
+## Cập nhật v2 — Đợt B (2026-11-28, chưa commit)
+**Đã làm:**
+- **Mục 2 (Ngữ pháp, `#/ngu-phap`):**
+  - Thêm logic thuần trong `js/core.js`: hộp Leitner cho ngữ pháp (`grammarInitBox` đổi 100% → hộp 3, 50%/trống → hộp 1; `grammarEntry`, `initGrammarState`, `reviewGrammar`), danh sách ưu tiên cần ôn (`grammarDueList` ưu tiên `S.studyPlan.grammarPriority` từ mục 8 trước rồi mới tới chủ điểm đến hạn Leitner), thống kê 5 hộp (`grammarStats`), tìm kiếm không dấu tiếng Việt và lọc nhóm/trạng thái (`stripDiacritics`, `filterGrammarTopics`), so khớp viết lại câu (`normalizeGrammarSentence`, `matchGrammarRewrite`), và kho dự phòng offline 16 câu `LOCAL_GRAMMAR_SPOT` gắn đúng `topicId` từ `data/grammar/topics.json`.
+  - Thêm module thuần `server/grammar-cache.js` và API `GET/PUT /api/grammar/cache` trong `server/server.js` để đọc/ghi `data/user/grammar-cache.json` theo từng khóa chủ điểm (mỗi chủ điểm một khóa, kiểm tra slug chặt).
+  - Thêm prompt + validator trong `server/prompts.js`: buffer `grammar_spot` (có kho soạn sẵn, ưu tiên chủ điểm từ `studyPlan.grammarPriority`), task `grammar_explain` (`tier: 'fast'`), `grammar_practice` (`tier: 'fast'`, 5 câu trộn đủ 4 dạng `mcq`, `fix_error`, `rewrite`, `write`), `grammar_check` (`tier: 'fast'`, chấm câu tự viết và dự phòng cho viết lại câu).
+  - Giao diện `js/app.js` + `css/app.css`: thêm mục **Ngữ pháp** vào sidebar (kèm số chủ điểm cần ôn); liên kết mục ngữ pháp ưu tiên ở Hôm nay sang thẳng `#/ngu-phap/<id>`; trang danh sách theo 15 nhóm có tìm kiếm, bộ lọc và mục **Chủ điểm cần ôn** ở đầu; trang chủ điểm hiển thị thẻ quy tắc từ sheet, nút **Giải thích dễ hiểu** (lưu cache), bài luyện 5 câu trộn 4 dạng cập nhật Leitner và gỡ ưu tiên khi đạt ≥ 4/5; game **Sửa lỗi 60 giây** (`#/ngu-phap/sua-loi`) 2 bước (chọn chỗ sai → chọn cách sửa, combo, phím 1–4); gọi `progress('grammar', 1)`.
+- **Mục 3 (Phỏng vấn kiểu mới):**
+  - Thêm cấu hình mức độ (`INTERVIEW_LEVELS`: Dễ/Vừa/Khó, mặc định Dễ) và thang 4 bậc (`INTERVIEW_STEPS`: Định nghĩa → Vì sao → Ví dụ → Tình huống, `nextInterviewStep` chặn mức Dễ ở bậc 2–3) trong `js/core.js`.
+  - Sửa prompt + validator `interview_ask`, `interview_reply`, `interview_ask_project`, `interview_reply_project` theo mức độ và thang bậc: mức Dễ ép câu ngắn tối đa 2 câu, một ý duy nhất; khi kết thúc câu (`action: 'done'`) bắt buộc trả kèm thẻ nhận xét `review` (`score`, `good`, `missing`, `rewrite`, `model_answer`).
+  - Thêm task `interview_discuss` (`tier: 'fast'`, hỗ trợ cả thẻ kiến thức lẫn đoạn code dự án qua `enrichProject`) cho khung **Bàn luận thêm** chat tự do ngay dưới thẻ nhận xét (có chip gợi ý nhanh, `follow_hint` bấm được, nút **Câu tiếp theo** quay lại buổi phỏng vấn).
+  - Lưu mức độ (`level`), thẻ nhận xét từng câu (`review`), bậc (`step`) và nội dung bàn luận (`discuss`) vào `S.interviews` và hiển thị đầy đủ trong màn tổng kết & Lịch sử.
+- **Test mới/cập nhật:** bổ sung test ngữ pháp & phỏng vấn vào `tests/core.test.js`, test prompt/validate vào `tests/prompts.test.js`, và tạo mới `tests/grammar-cache.test.js`.
+
+**Chưa làm (các đợt sau & kiểm tra cần chạy ngoài phiên):**
+- Học từ mới và kho IELTS (đợt C), DSA nộp code (đợt D), Lộ trình & dự án React Native / Kotlin + thẻ track Kotlin/Android (đợt E).
+- **Lưu ý kiểm tra:** phiên chạy này tiếp tục bị từ chối quyền thực thi `run_command` (`node`), nên cần Claude chạy lại kiểm tra cú pháp (`node --check` cho `js/core.js`, `js/app.js`, `server/grammar-cache.js`, `server/prompts.js`, `server/server.js`, `tests/core.test.js`, `tests/prompts.test.js`, `tests/grammar-cache.test.js`), chạy toàn bộ test (`node tests/core.test.js`, `node tests/grammar.test.js`, `node tests/grammar-cache.test.js`, `node tests/prompts.test.js`, `node tests/project.test.js`, `node tests/recordings.test.js`), và kiểm thử giao diện + gọi agy thật cho các task mới (`grammar_explain`, `grammar_practice`, `grammar_check`, `grammar_spot`, `interview_ask`/`interview_reply` mức Dễ, `interview_discuss`).
+
+## Cập nhật v2 — Đợt C (2026-11-28, chưa commit)
+**Đã làm:**
+- **Dữ liệu từ mới, kho album TOEIC/IELTS & gốc từ (`server/wordlists.js`, `data/samples/new-words-sample.json`, `server/server.js`):**
+  - Tạo file mẫu `data/samples/new-words-sample.json` (2 album nhỏ TOEIC và IELTS học thuật) làm dự phòng khi chưa có `data/user/import/new-words.json`.
+  - Viết module thuần `server/wordlists.js`: nạp danh sách album từ `data/user/import/new-words.json` (hoặc file mẫu), phân 5 nhóm (`TOEIC`, `Công sở`, `IELTS học thuật`, `Cốt lõi`, `Mở rộng`), thống kê tiến độ từng album theo sổ từ, nhập album vào sổ với `status: 'new'` và trường `album` (tự bỏ qua từ đã có), đọc file người dùng tải lên (JSON nhiều định dạng và CSV chuẩn RFC 4180 có/không tiêu đề), và đọc `data/user/import/etymology.csv` (50 dòng, 10 họ gốc từ) để chọn gợi ý gốc từ khớp theo từ / họ từ / gốc từ.
+  - Thêm API trong `server/server.js`: `GET /api/wordlists`, `GET /api/wordlists/album`, `POST /api/vocab/import-album`, `POST /api/vocab/import-file`, và cài đặt `dailyNewWords` (mặc định 10, kẹp 1–50).
+- **Prompt & kho soạn sẵn (`server/prompts.js`, `server/server.js`):**
+  - Thêm task `word_learn` (`tier: 'fast'`, lô 5 từ, tự gắn gợi ý gốc từ từ `etymology.csv` trên server) và kho soạn sẵn `BUFFER.new_word_cards` (`batch: 5`, `target: 15`, hỗ trợ làm ấm và lấy theo `album` / `wordIds`). Đảm bảo `vocab_quiz` không lấy từ có `status: 'new'`.
+- **Logic thuần (`js/core.js`):**
+  - Thêm `isNewWord`, `isLearnedWord`, `learnedWords`, `newWordsList`; cập nhật `isDue`, `dueList`, `pickWords`, `hardWords`, `localMcq`, `vocabStats`, `toeicReadiness` để loại trừ từ `status === 'new'` khỏi toàn bộ phần ôn tập.
+  - Thêm `dailyNewQuota`, `newVocabStats`, `pickNewWordsForSession` (ưu tiên từ `wantLearn` từ Lướt nhanh), `completeNewWord` (chuyển vào hộp 1, hẹn ôn ngày mai, lưu nghĩa/phiên âm/từ loại/mẹo nhớ/họ từ/collocation/ví dụ/đồng-trái nghĩa), `markWordKnown` (chuyển thẳng hộp 4 +8 ngày, không tính hạn mức ngày), `markWordWantLearn`, `unmarkWordSkim`, `buildGuessOptions`, `matchNewWordGuess`, `splitHighlight`, `buildNewWordMixQuestions`, cùng XP `new_word` / `new_word_session`.
+- **Giao diện (`js/app.js`, `css/app.css`, `README.md`):**
+  - Trang Từ vựng (`#/tu-vung`) tách 2 tab **Đang ôn** và **Từ mới (TOEIC/IELTS)** với số liệu riêng; trình duyệt kho album theo 5 nhóm + `Đã nhập`, tìm kiếm album, nút **Nhập file từ mới (JSON/CSV)**; cả 6 game ôn tập chỉ lấy từ đã học (`status !== 'new'`).
+  - Luồng `#/tu-vung/hoc-moi` đúng 4 bước: (1) Gặp từ (phiên âm, nghe phát âm, từ loại, nút **Đã biết rồi** chuyển thẳng hộp 4 không tốn hạn mức ngày và tự bù từ mới), (2) Đoán nghĩa trước trong câu (gõ hoặc chọn 4 phương án), (3) Lật thẻ đầy đủ nghĩa, định nghĩa Anh, mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa, (4) Kiểm tra ngay 2 câu (chọn nghĩa + điền từ vào câu), rồi **Ôn trộn lẫn cuối lượt** → vào hộp 1 hẹn ôn ngày mai và gọi `progress('vocab', ...)`. Tự lấy từ kho `new_word_cards` và soạn trước lô 5 từ tiếp theo ở chế độ nền.
+  - Chế độ **Lướt nhanh album** (`#/tu-vung/luot-nhanh`): hiện lần lượt từng từ với 2 nút **Đã biết** (hộp 4) / **Học từ này** (`wantLearn`), hỗ trợ Hoàn tác (`Z`) và phím tắt (`1`/`2`/`←`/`→`/`Space`), sau đó bấm vào học ngay các từ đã chọn.
+  - Thêm chỉnh **Số từ mới mỗi ngày** trong Cài đặt (`#/cai-dat`). Ghi nguồn NGSL/TSL/BSL/NAWL và giấy phép **CC BY-SA 4.0** trong `README.md`, trang Từ mới, Học từ mới và Lướt nhanh album.
+- **Test mới/cập nhật:** tạo `tests/wordlists.test.js`, bổ sung test vào `tests/core.test.js` và `tests/prompts.test.js`.
+
+**Chưa làm (các đợt sau & kiểm tra cần chạy ngoài phiên):**
+- DSA nộp code (đợt D), Lộ trình & dự án React Native / Kotlin + thẻ track Kotlin/Android (đợt E).
+- **Lưu ý kiểm tra:** phiên chạy này bị từ chối quyền `run_command` (cả `node` và `python`), nên cần Claude chạy kiểm tra cú pháp (`node --check` cho `js/core.js`, `js/app.js`, `server/wordlists.js`, `server/prompts.js`, `server/server.js`, `tests/core.test.js`, `tests/prompts.test.js`, `tests/wordlists.test.js`), chạy toàn bộ test (`node tests/core.test.js`, `node tests/wordlists.test.js`, `node tests/prompts.test.js`, `node tests/grammar.test.js`, `node tests/grammar-cache.test.js`, `node tests/project.test.js`, `node tests/recordings.test.js`), và thử giao diện + gọi agy thật cho `word_learn` / `new_word_cards`.
+
+## Cập nhật v2 — Đợt D (2026-11-28, chưa commit)
+**Đã làm:**
+- **Bộ đề DSA (`data/dsa/problems.json`, `scripts/check-dsa.js`):**
+  - Tạo 40 bài Easy/Medium (19 Easy, 21 Medium) tự viết lời bằng tiếng Việt, phủ đủ cả 11 tag trong spec (`array-hash`, `two-pointers`, `sliding-window`, `stack`, `binary-search`, `linked-list`, `tree`, `graph`, `dp`, `interval`, `heap`), mỗi tag đều có cả bài Easy lẫn Medium.
+  - Mỗi bài có đủ `id`, `title`, `difficulty`, `tags`, `statement`, `fn`, `params`, `types`, `compare`, `examples`, `constraints`, 11 test (có test ví dụ `sample: true` và test biên), `solution_js`, và `hints` 3 nấc. Các bài danh sách liên kết và cây biểu diễn bằng mảng và tự chuyển đổi qua `ListNode`/`TreeNode`.
+  - Viết `scripts/check-dsa.js` kiểm cấu trúc bộ đề và chạy `solution_js` của toàn bộ 40 bài qua tất cả 440 test bằng `vm` để đảm bảo đạt 100%.
+- **Logic thuần & Runner (`js/core.js`, `js/dsa-worker.js`, `server/dsa.js`, `server/server.js`):**
+  - Thêm vào `js/core.js`: cấu trúc `ListNode`, `TreeNode`, helper chuyển đổi có chống chu trình (`arrayToList`, `listToArray`, `arrayToTree`, `treeToArray`), so sánh sâu (`dsaDeepEqual`, `dsaCompare` hỗ trợ `exact`, `unordered`, `unordered-2d`, `float`), phán quyết & đánh giá kết quả (`dsaVerdict`, `dsaEvaluateRun`), sinh code mẫu (`dsaStarterCode`, `dsaCamelToSnake`), lọc & thống kê (`dsaProblemStatus`, `filterDsaProblems`, `dsaStats`), điều kiện kích hoạt review (`dsaShouldTriggerReview`), XP `dsa_easy`/`dsa_medium`, và cập nhật `applyStudyPlan` hỗ trợ `dsaPriority`.
+  - Runner JS (`js/dsa-worker.js`): chạy trong Web Worker trình duyệt, tự nạp `core.js`, bắt `console.log`, bắt lỗi cú pháp/runtime, so sánh sâu và bị hủy sau giới hạn 2 giây (Time Limit) ở phía client.
+  - Runner Python (`server/dsa.js`, `POST /api/dsa/run` trong `server/server.js`): ghi `solution.py`, `tests.json`, `harness.py` vào thư mục tạm (`os.tmpdir()`), chạy `python -I -B -X utf8 harness.py` với timeout 5 giây và giới hạn output 256 KB, hỗ trợ sẵn `ListNode`/`TreeNode` và cả tên hàm `camelCase` lẫn `snake_case`, đối chiếu kết quả bằng `Core.dsaEvaluateRun`, luôn dọn thư mục tạm trong `finally`.
+- **AI Review & Vòng điều chỉnh (`server/prompts.js`, `js/app.js`):**
+  - Thêm task `dsa_review` (`tier: 'strong'`) trong `server/prompts.js` kèm validate chặt: độ phức tạp thời gian/bộ nhớ, chất lượng code, cách tốt hơn, và ít nhất 2 câu hỏi vặn kiểu phỏng vấn.
+  - Sau khi review (tự kích hoạt khi nộp đạt Accepted hoặc sai liên tiếp 3 lần), lưu review vào `S.dsa[id]`, cập nhật `S.studyPlan.dsaPriority` và gọi ngay `update_study_plan` ở chế độ nền (mục 8).
+- **Giao diện (`js/app.js`, `css/app.css`):**
+  - Thêm **DSA nộp code** vào sidebar (kèm bộ đếm `đã giải/tổng`).
+  - Trang danh sách `#/dsa`: 3 thẻ thống kê, lưới chip thống kê theo 11 tag bấm lọc được, mục bài cần củng cố (nếu có), bộ lọc tìm kiếm không dấu / độ khó / trạng thái / tag.
+  - Trang làm bài `#/dsa/<id>`: bố cục 2 cột (đề bài bên trái, ô code bên phải), ghi chú rõ Kotlin chưa hỗ trợ vì chưa có compiler, ô code font mono có Tab chèn 2 dấu cách, Shift+Tab bỏ thụt, tự thụt dòng khi Enter, `Ctrl+Enter` Chạy / `Ctrl+Shift+Enter` Nộp, tự lưu code riêng từng bài theo ngôn ngữ, gợi ý 3 nấc mở dần, kết quả từng test kèm phán quyết & thời gian, thẻ AI review, gọi `progress('dsa', 1)` khi Accepted. Hiển thị mục DSA trong Lịch sử và "Ôn theo lỗi gần đây" ở màn Hôm nay.
+- **Test mới/cập nhật:** tạo `tests/dsa.test.js` (test logic thuần, kiểm toàn bộ 40 bài `solution_js`, và chạy thử runner Python thật cho Accepted/WA/RE/TLE + ListNode + TreeNode), bổ sung test vào `tests/core.test.js` và `tests/prompts.test.js`.
+
+**Chưa làm (đợt sau & kiểm tra cần chạy ngoài phiên):**
+- Mục 7: Lộ trình và dự án React Native / Kotlin + thẻ kiến thức track Kotlin/Android (đợt E).
+- **Lưu ý kiểm tra:** phiên chạy này bị từ chối quyền `run_command` (`node`), nên cần Claude chạy kiểm tra cú pháp (`node --check` cho `js/core.js`, `js/dsa-worker.js`, `js/app.js`, `server/dsa.js`, `server/prompts.js`, `server/server.js`, `scripts/check-dsa.js`, `tests/dsa.test.js`, `tests/core.test.js`, `tests/prompts.test.js`), chạy `node scripts/check-dsa.js`, chạy toàn bộ test (`node tests/dsa.test.js`, `node tests/core.test.js`, `node tests/prompts.test.js`, `node tests/wordlists.test.js`, `node tests/grammar.test.js`, `node tests/grammar-cache.test.js`, `node tests/project.test.js`, `node tests/recordings.test.js`), và thử giao diện `#/dsa` + gọi `dsa_review` với agy thật.
+
+## Cập nhật v2 — Đợt E (2026-11-28, chưa commit)
+**Đã làm:**
+- **Thẻ kiến thức Kotlin & Android (`data/cards/cards.json`):**
+  - Thêm 2 track mới vào `tracks`: `kotlin` ("Kotlin") và `android` ("Android") để Phòng phỏng vấn dùng được ngay.
+  - Bổ sung 40 thẻ kiến thức mới đúng schema (25 thẻ `kotlin`: `kt-val-var` → `kt-stateflow-sharedflow`; 15 thẻ `android`: `and-activity-lifecycle` → `and-testing`), đều có nguồn chính thức (`kotlinlang.org`, `developer.android.com`, `square.github.io/retrofit`) và `verified: "2026-11-28"`. Tổng cộng 101 thẻ.
+- **Dữ liệu lộ trình 6 track (`data/roadmap.json`):**
+  - Tạo kế hoạch tĩnh gồm 6 track từ 28/11/2026 tới 31/03/2027 kèm ngày bắt đầu/kết thúc gợi ý: TOEIC S&W (6 mốc), Khóa luận (6 mốc), Project React Native 2 — app học từ vựng offline-first (8 mốc), Kotlin cơ bản & Android (12 module kèm mục tiêu học và bài tập viết code thực tế), Project Kotlin 1 — app ghi chú/chi tiêu Compose + Room + ViewModel (8 mốc), Project Kotlin 2 — app gọi mạng offline-first Retrofit + Room SSOT + Hilt + test (8 mốc).
+  - Mọi mốc/module đều có tiêu chí `doneWhen` ("xong khi") và `cardIds` khớp chính xác với `data/cards/cards.json`.
+- **Logic thuần (`js/core.js`):**
+  - Bật/tắt track nhiệm vụ hằng ngày: `DAILY_TRACKS`, `DEFAULT_ENABLED_TRACKS`, `normalizeEnabledTracks`, `enabledFocusKinds`, `syncTodayQuests`. Mở rộng `FOCUS_ORDER` và `FOCUS_QUESTS` đủ 6 loại xoay vòng ở ô nhiệm vụ 4 (`grammar`, `interview`, `dsa`, `kotlin`, `project_rn`, `project_kt`), cập nhật `pickFocusKind`, `makeQuests`, `QUEST_ALT`, `rerollQuest` để chỉ xoay vòng và ưu tiên lỗi mục 8 trong các loại đang bật (mặc định bật hết).
+  - Logic lộ trình không bao giờ khóa theo ngày (`unlocked: true` luôn luôn): `roadmapTrackItems`, `roadmapTrackProgress`, `roadmapTrackStatus` (làm nổi track đang tới hạn/quá hạn gợi ý), `roadmapOverview`, `toggleRoadmapItem`, `kotlinModuleProgress`, kho dự phòng offline 14 câu `LOCAL_KOTLIN_QUIZ` và XP mới (`kotlin_lesson`, `kotlin_quiz_ok`, `kotlin_review`, `roadmap_milestone`, `project_mentor`).
+- **Server & Prompt AI (`server/project.js`, `server/prompts.js`, `server/server.js`):**
+  - Mở rộng `server/project.js` với `scanProjectFiles` và `buildMentorBundle`: tự quét tối đa 12 file code chính trong thư mục dự án (hoặc dùng danh sách chỉ định), chặn tuyệt đối `.env`/file bí mật/symlink thoát root/thư mục build (`.git`, `node_modules`, `.gradle`, `build`...), che bí mật bằng `redactSecrets` và giới hạn ngân sách ký tự an toàn dưới 26.000 ký tự.
+  - Thêm prompt + validator trong `server/prompts.js`: `kotlin_lesson` (`tier: 'fast'`), `kotlin_quiz` (vừa có kho soạn sẵn `BUFFER.kotlin_quiz` vừa có `TASKS.kotlin_quiz` `tier: 'fast'`), `kotlin_review` (`tier: 'strong'`), `project_mentor` (`tier: 'strong'`, `mentor: true`).
+  - Cập nhật `server/server.js`: lưu/sanitize `enabledTracks` và `roadmapProjects` trong `settings.json`, thêm `PUT /api/roadmap/project` và `GET /api/roadmap/project/files`, hỗ trợ `moduleId` cho kho soạn sẵn `kotlin_quiz`, và gắn `enrichMentor` cho `project_mentor`.
+- **Giao diện (`js/app.js`, `css/app.css`):**
+  - Thêm mục **Lộ trình & Dự án** (`#/lo-trinh`) vào sidebar (kèm tiến độ `x/y` mốc) và dải tóm tắt trên màn Hôm nay.
+  - Trang dòng thời gian `#/lo-trinh`: thanh timeline 11/2026–03/2027 có vạch "Hôm nay", làm nổi track đang tới hạn, tick nhanh mốc đã xong, mở toàn bộ 6 track ngay không khóa theo ngày.
+  - Trang chi tiết track `#/lo-trinh/<trackId>`: với 3 project có mục chọn thư mục dự án riêng cho từng project, nút **Lưu & kiểm tra thư mục**, nút **Nhờ mentor xem tổng thể** và nút **Nhờ mentor xem** trên từng mốc, kèm popup xem nhanh thẻ kiến thức (`cardIds`) nối sang Phòng phỏng vấn (`#/phong-van?track=...`).
+  - Trang module Kotlin `#/lo-trinh/kotlin/<moduleId>`: đủ 3 phần **Bài học đối thoại** (`kotlin_lesson`), **Đoán kết quả code** (`kotlin_quiz` kho soạn sẵn + chế độ offline), **Bài tập viết code** (`kotlin_review` tier strong, ô editor có Tab/auto-indent, nút mở `https://play.kotlinlang.org` trong tab mới và nút sao chép code), kèm hướng dẫn cài **JDK 17** và **kotlinc** trên Windows.
+  - Cài đặt (`#/cai-dat`): thêm mục **Track đưa vào nhiệm vụ hằng ngày** (8 checkbox, mặc định bật hết) tự đồng bộ ngay nhiệm vụ hôm nay khi lưu.
+- **Test mới/cập nhật:** tạo mới `tests/roadmap.test.js`, cập nhật `tests/core.test.js`, `tests/prompts.test.js`, `tests/project.test.js`.
+
+**Chưa làm (và kiểm tra cần chạy ngoài phiên):**
+- Chạy Kotlin trực tiếp trên máy (chỉ thêm sau khi người dùng cài JDK 17 và `kotlinc` theo hướng dẫn trên trang).
+- **Lưu ý kiểm tra:** phiên chạy này bị từ chối quyền `run_command` (`node`), nên cần Claude chạy kiểm tra cú pháp (`node --check` cho `js/core.js`, `js/app.js`, `server/project.js`, `server/prompts.js`, `server/server.js`, `tests/core.test.js`, `tests/prompts.test.js`, `tests/project.test.js`, `tests/roadmap.test.js`), chạy toàn bộ test (`node tests/roadmap.test.js`, `node tests/core.test.js`, `node tests/prompts.test.js`, `node tests/project.test.js`, `node tests/dsa.test.js`, `node tests/wordlists.test.js`, `node tests/grammar.test.js`, `node tests/grammar-cache.test.js`, `node tests/recordings.test.js`), và thử giao diện `#/lo-trinh`, `#/lo-trinh/kotlin/kt-m01-basics`, Cài đặt bật/tắt track + gọi agy thật cho `kotlin_lesson`, `kotlin_quiz`, `kotlin_review`, `project_mentor`.
+
+## Cập nhật v2 — Đợt F (2026-11-28, chưa commit)
+**Đã làm:**
+- **Logic thuần (`js/core.js`, `tests/core.test.js`):**
+  - Phỏng vấn bền vững: `ivCreateSession` (chỉ lưu `cardId`, không chép nội dung thẻ vào state; riêng track `project` giữ thêm `concept` ngắn, không lưu code), `ivNormalizeActive`, `hasActiveInterview`, `ivRestoreSession`, `ivSetPending`, `ivSetDraft`, `ivApplyAsk`, `ivApplyCandidateAnswer`, `ivApplyReply`, `ivMarkQuestCounted`, `ivSetDiscussing`, `ivAddDiscussUser`, `ivSetDiscussPending`, `ivApplyDiscussReply`, `ivAdvanceQuestion`, `ivDetectPending` (phân biệt `waiting` trong tab hiện tại, `error`, và `interrupted` sau khi tải lại trang kèm fallback theo cấu trúc lượt), `ivItemsForSummary`, `ivProgressInfo`, `ivToCompletedRecord`, `ivToAbandonedRecord`.
+  - Lưu nháp Writing: `WRITE_DRAFT_MINUTES`, `writeDraftCreate`, `writeDraftUpdate`, `writeDraftStatus` (tính thời gian còn lại theo giờ thật, phát hiện hết giờ và kẹp `elapsedSec` tối đa theo thời lượng bài thi), `writeDraftSet`, `writeDraftClear`, `writeDraftList`.
+  - Bổ sung 2 bộ test chi tiết cho phỏng vấn bền vững và nháp Writing vào `tests/core.test.js`.
+- **Phòng phỏng vấn không mất hội thoại (`js/app.js`, `css/app.css`):**
+  - Lưu bền buổi phỏng vấn đang dở vào `S.ivActive` (gọi `save()` sau mọi thay đổi: câu hỏi mới, trả lời, hỏi vặn, nhận xét, mở/đóng & nhắn trong khung Bàn luận thêm, chuyển câu, cấu hình mức độ/chủ đề, và bản nháp ô nhập `#msg` / `#dMsg` kèm `onBeforeFlush` khi đóng/ẩn trang).
+  - Tách bộ điều phối `ivLive` và các hàm gọi AI (`ivCallAsk`, `ivCallReply`, `ivCallDiscuss`, `ivCallSummary`) ra ngoài `viewInterview`: rời trang khi đang chờ AI thì kết quả về sau vẫn ghi thẳng vào `S.ivActive` (hoặc chốt vào `S.interviews` khi tổng kết xong) và báo toast, không vứt bỏ. Nếu tải lại trang giữa lúc chờ AI, `ivDetectPending` phát hiện đúng lượt bị ngắt và hiện nút **Hỏi lại AI** để gửi lại đúng lượt đó mà không nhân đôi tin nhắn.
+  - Khi vào `#/phong-van` mà `S.ivActive` còn: hiện khung **Buổi phỏng vấn đang dở** (chủ đề, mức độ, câu `x/y`, giờ bắt đầu) với 3 nút **Tiếp tục**, **Kết thúc và tổng kết**, **Bỏ buổi này**. Bấm **Tiếp tục** dựng lại nguyên giao diện chat, bubble, thẻ nhận xét, khung Bàn luận thêm và bản nháp ô nhập.
+  - Buổi hoàn tất chuyển từ `S.ivActive` sang `S.interviews` (`status: 'completed'`, kèm `review` từng câu và `discuss`), giữ nguyên tính nhiệm vụ phỏng vấn ngay sau câu đầu tiên và gọi nền `update_study_plan` sau tổng kết. Buổi bị bỏ lưu vào `S.interviews` với `status: 'abandoned'` để xem lại toàn bộ hội thoại (kèm `renderAbandonedInterview`).
+  - Trang **Lịch sử** (`#/lich-su`) và danh sách **Buổi gần đây** (`#/phong-van`) hiển thị cả buổi **Đang dở** (bấm vào tiếp tục ngay qua `#/phong-van?resume=1`) lẫn buổi **Bỏ dở** (bấm vào xem lại hội thoại).
+  - **Sidebar**: mục Phòng phỏng vấn hiện chấm báo `.nav-dot` khi có `S.ivActive`.
+- **Lưu nháp TOEIC Writing (`js/app.js`, `css/app.css`):**
+  - Trong `runWriting`, lưu đề bài, nội dung bài và thời điểm bắt đầu vào `S.writeDraft[kind]` khi bắt đầu và mỗi khi gõ (debounce 1 giây + tự flush khi rời trang/đóng tab).
+  - Quay lại `#/toeic/w_email` hoặc `#/toeic/w_essay` khi còn nháp còn hạn thì hiện thẻ hỏi **"Làm tiếp bài đang viết?"** (kèm đồng hồ chạy theo giờ thật, số từ và nút Bỏ nháp); nếu đã hết giờ thì nộp ngay bản nháp để AI chấm và xóa nháp. Nộp thủ công xong cũng xóa nháp ngay.
+  - Trang **TOEIC** (`#/toeic`) hiển thị mục **Bài Writing đang viết dở** (đếm ngược theo giờ thật, nút Làm tiếp / Nộp chấm ngay / Bỏ nháp) và gắn nhãn ngay trên thẻ bài tương ứng.
+
+**Chưa làm (và kiểm tra cần chạy ngoài phiên):**
+- **Lưu ý kiểm tra:** phiên chạy này tiếp tục bị từ chối quyền `run_command` (`node`), nên cần Claude chạy kiểm tra cú pháp (`node --check js/core.js`, `node --check js/app.js`, `node --check tests/core.test.js`), chạy toàn bộ test trong `tests/` (`node tests/core.test.js`, `node tests/prompts.test.js`, `node tests/project.test.js`, `node tests/recordings.test.js`, `node tests/grammar.test.js`, `node tests/grammar-cache.test.js`, `node tests/wordlists.test.js`, `node tests/dsa.test.js`, `node tests/roadmap.test.js`), và thử trên trình duyệt các kịch bản rời trang/tải lại trang giữa buổi phỏng vấn và lưu nháp Writing.
+
+## Bàn giao 2026-11-28 08:45 (phiên Claude trước sắp hết token, người dùng chuyển tài khoản)
+
+**Đọc trước:**
+- Spec v2: `docs/superpowers/specs/2026-11-28-tram-hoc-v2-design.md`.
+- Các brief Neon và nhật ký: `.claude/jobs/neon/`. Gồm `common.md`, `dot-A..G.md`, `log.txt`, và các báo cáo `bao-cao-*.md`.
+
+**Đã xong và đã kiểm (sáng 28/11):**
+- Các đợt A–E của spec v2: popup bôi đen, `update_study_plan`, ngữ pháp 133 chủ điểm, phỏng vấn có mức độ, nhận xét từng câu và Bàn luận thêm, học từ mới 15.055 từ (NGSL, CC BY-SA), DSA 40 bài (JS, Python), lộ trình kèm thẻ Kotlin và Android.
+- 9 file test đều đạt, `scripts/check-dsa.js` đạt 100%, chạy thử từng trang trên trình duyệt đều ổn.
+
+**Đang chạy nền** (tiến trình Windows độc lập, `.claude/jobs/neon/run-FG.sh`):
+- Đợt F: buổi phỏng vấn mất khi chuyển trang. Sửa bằng cách lưu bền `S.ivActive` và cho tiếp tục buổi dở; thêm lưu nháp bài Writing.
+- Đợt G: DSA nộp code bằng C++. Người dùng code bằng C++.
+- Xem `log.txt`: dòng `FG_DONE` nghĩa là xong. Khi xong phải kiểm lại:
+  - `node --check` các file đã sửa và chạy mọi test trong `tests/`.
+  - Thử trên trình duyệt: phỏng vấn vài câu, chuyển sang mục khác, quay lại xem hội thoại còn và tiếp tục được.
+
+**Việc chờ người dùng quyết:**
+1. **Trình biên dịch C++:** máy chưa có g++. Người dùng tự chạy `winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT`, rồi mở lại terminal và Trạm học. Không tự cài.
+2. **Sao lưu:** đề xuất giữ file JSON trên máy, thêm sao lưu tự động (mỗi lần mở server và mỗi ngày, giữ 14 bản), cho chọn thêm thư mục Google Drive hoặc OneDrive, và có nút khôi phục. Phương án khác là MongoDB. Người dùng chưa trả lời.
+3. **Commit:** toàn bộ vẫn chưa commit, đang ở nhánh `tram-hoc-mvp`. Chỉ commit khi người dùng bảo.
+
+**Dữ liệu thật:**
+- Chỉ ở cổng 8777 (`start.bat`), thư mục `data/user/`.
+- Tối 27/11 người dùng lỡ học trên server thử cổng 8779, dữ liệu nằm trong thư mục tạm. Sáng 28/11 đã gộp về `data/user`. Bản sao lưu trước khi gộp ở `data/user/backup-2026-11-28T01-29-28`.
+- Muốn chạy thử thì luôn dùng `TRAM_USER_DIR` trỏ vào thư mục tạm và cổng khác, và nói rõ với người dùng rằng dữ liệu ở đó là dữ liệu thử.
+- Trước khi sửa file trong `data/user`, tắt server và nhắc người dùng bấm F5 ở tab web, vì tab cũ có thể ghi đè.
+
+**Cách làm việc người dùng muốn:**
+- Giao phần lớn việc code cho Neon (agy, `gemini-4-neon-xhigh`). Claude viết brief, điều phối và kiểm tra lại.
+- Không khóa tính năng theo mốc TOEIC 25/12 hay khóa luận 31/12; làm hết mọi thứ có thể.
+- Trả lời bằng tiếng Việt.
+
+## Cập nhật v2 — Đợt G (2026-11-28, chưa commit)
+**Đã làm:**
+- **Ngôn ngữ mặc định C++17 & giao diện DSA (`js/app.js`, `css/app.css`, `server/prompts.js`):**
+  - Đặt C++ làm ngôn ngữ mặc định ở trang làm bài DSA (`#/dsa/<id>`), vẫn giữ JavaScript và Python (nếu bài đã có code/lịch sử nộp JS hoặc Python trước đó thì tự mở ngôn ngữ đã dùng).
+  - Cập nhật nhãn ngôn ngữ, chữ ký hàm, ghi chú `ListNode`/`TreeNode`, Lịch sử (`#/lich-su`), kết quả `"Compile Error"` (hiển thị thông báo lỗi `g++` đã cắt gọn + thời gian biên dịch), và prompt `dsa_review` (`server/prompts.js`) cho C++17.
+  - Khi máy chưa có `g++`, giao diện hiển thị hướng dẫn cài đặt kèm lệnh `winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT` (có nút sao chép), nhắc mở lại terminal và Trạm học, nút **Kiểm tra lại g++** và **Mở Cài đặt**; không tự cài gì và không cộng lần nộp sai khi thiếu compiler.
+  - Thêm mục **Đường dẫn g++** cùng nút **Lưu và kiểm tra g++** trong Cài đặt (`#/cai-dat`).
+- **Dữ liệu C++ trong `data/dsa/problems.json`:**
+  - Bổ sung trường `cpp` (`params`, `return`, `starter` theo chuẩn thống nhất `class Solution { public: ... };`, dùng `ListNode*`/`TreeNode*` cho danh sách liên kết và cây trong khi input/output JSON vẫn là mảng) cho toàn bộ 40 bài.
+  - Bổ sung `solution_cpp` cho 15 bài đại diện phủ đủ 11 tag và mọi kiểu dữ liệu C++ (`two-sum`, `valid-anagram`, `group-anagrams`, `valid-palindrome`, `longest-unique-substring`, `decode-string`, `binary-search`, `reverse-linked-list`, `invert-binary-tree`, `level-order-tree`, `validate-bst`, `num-islands`, `coin-change`, `merge-intervals`, `last-stone-weight`).
+- **Logic thuần & Runner C++ (`js/core.js`, `server/cpp-runner.js`, `server/server.js`):**
+  - `js/core.js`: thêm phán quyết `'Compile Error'` trong `dsaVerdict` / `dsaEvaluateRun`, các hàm thuần xử lý/kiểm tra kiểu C++ (`dsaNormalizeCppType`, `dsaIsValidCppType`, `dsaCppParamDecl`, `dsaCppDefaultReturn`), và mở rộng `dsaStarterCode` cho `lang === 'cpp'`.
+  - `server/cpp-runner.js`: tìm `g++` theo đúng 5 thứ tự ưu tiên (Cài đặt `gppPath` → `PATH` → `C:\msys64\ucrt64\bin\g++.exe` → `C:\msys64\mingw64\bin\g++.exe` → thư mục WinLibs trong `%LOCALAPPDATA%\Microsoft\WinGet\Packages`); sinh harness C++17 gồm parser JSON viết tay (số nguyên 64-bit/thực, bool, chuỗi có escape/UTF-8, mảng lồng nhau, null), `struct ListNode`/`TreeNode` kèm hàm dựng & đọc lại từ mảng (có chặn vòng lặp/quá số node), bắt `cout` có giới hạn dung lượng, và `main()` đọc toàn bộ test dạng mảng JSON từ `stdin`, bọc `try/catch` + đo thời gian cho từng test rồi in JSON kết quả; biên dịch MỘT lần bằng `g++ -std=c++17 -O2` trong thư mục tạm (timeout 20 giây), chạy MỘT lần cho mọi test (timeout 5 giây, giới hạn output 256 KB, tự thêm thư mục `g++` vào `PATH` để tìm DLL MinGW/WinLibs), cắt gọn lỗi biên dịch thành `"Compile Error"`, và dùng lại `Core.dsaEvaluateRun` để so sánh kết quả.
+  - `server/server.js`: thêm `gppPath` vào `DEFAULT_SETTINGS` và `PUT /api/settings`, thêm `GET /api/dsa/cpp-status`, và định tuyến `lang === 'cpp'` trong `POST /api/dsa/run` sang `CppRunner.runCppDsa`.
+- **Kiểm thử (`tests/cpp-runner.test.js`, `tests/dsa.test.js`, `tests/prompts.test.js`, `scripts/check-dsa.js`):**
+  - Tạo `tests/cpp-runner.test.js`: kiểm tra helper C++ + `Compile Error`, thứ tự tìm `g++` (đủ 5 mức), sinh harness cho 3 bài (mảng `two-sum`, chuỗi `decode-string`, cây `invert-binary-tree`) kiểm đúng chữ ký hàm, kiểm schema C++ 40 bài + số lượng `solution_cpp`, và tự động biên dịch/chạy thật khi có `g++` (bỏ qua có in lý do nếu không có `g++`).
+  - Cập nhật `tests/dsa.test.js` (`Compile Error` và `dsaStarterCode` C++), `tests/prompts.test.js` (`dsa_review` với `lang: 'cpp'`), và `scripts/check-dsa.js` (kiểm schema + sinh harness C++ cả 40 bài và chạy kiểm toàn bộ `solution_cpp` khi có `g++`).
+
+**Chưa làm (và kiểm tra cần chạy ngoài phiên):**
+- Máy hiện chưa cài `g++` (người dùng tự chạy `winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT` rồi mở lại terminal và Trạm học; không tự cài).
+- **Lưu ý kiểm tra:** phiên chạy này bị từ chối quyền `run_command` (`node`), nên chưa thể chạy trực tiếp lệnh kiểm tra trong phiên. Cần chạy ngoài phiên:
+  - `node --check` cho: `js/core.js`, `js/app.js`, `server/cpp-runner.js`, `server/server.js`, `server/prompts.js`, `scripts/check-dsa.js`, `tests/cpp-runner.test.js`, `tests/dsa.test.js`, `tests/prompts.test.js`.
+  - Chạy toàn bộ test trong `tests/`: `node tests/cpp-runner.test.js`, `node tests/dsa.test.js`, `node tests/core.test.js`, `node tests/prompts.test.js`, `node tests/wordlists.test.js`, `node tests/grammar.test.js`, `node tests/grammar-cache.test.js`, `node tests/project.test.js`, `node tests/recordings.test.js`, `node tests/roadmap.test.js`.
+  - Chạy `node scripts/check-dsa.js` (kiểm cả JS và C++ nếu đã cài `g++`).
+  - Thử trên trình duyệt trang `#/dsa/two-sum` (mặc định tab C++, hướng dẫn cài `g++` hoặc chạy thật nếu đã có `g++`, đổi sang JS/Python) và `#/cai-dat` (mục Đường dẫn `g++`).
+
+## Cập nhật v2 — Đợt H (2026-11-28, chưa commit)
+**Đã làm:**
+- **Kế hoạch hằng ngày theo khối lượng kiến thức còn lại (`js/core.js`):**
+  - Thêm `dailyPlan(today, ctx)` trả về mảng bước theo đúng thứ tự nên làm (`review`, `new`, `grammar`, `speaking`, `writing`, `thesis`, `job`), có đầy đủ `{ id, kind, label, target, progress, xp, href, group, detail, unit, minutes }`.
+    - Từ đến hạn: `min(due, 60)` (0 từ thì bỏ bước); từ mới: `dailyNewWords` (mặc định 10), giảm một nửa làm tròn lên khi tồn > 100, tạm ngưng (bỏ bước + ghi lý do ở bước 1) khi tồn > 200.
+    - Ngữ pháp: `clamp(ceil(số chủ điểm cần ôn / ngày còn tới toeicDate), 1, 3)`, qua hạn hoặc hết tồn là 1.
+    - Speaking (`clamp(ceil(max(0, 30 - đã làm)/ngày còn), 1, 3)`, gợi ý dạng ít nhất theo thứ tự `s_q12, s_q57, s_q810, s_q11`) và Writing (`clamp(ceil(max(0, 20 - đã làm)/ngày còn), 1, 2)`, gợi ý `w_email` hoặc `w_essay` ít hơn); chỉ có khi track `toeic` bật và chưa qua `toeicDate`.
+    - Khóa luận: `clamp(ceil(phút thiếu / (50 * ngày còn)), 1, 4)`, trỏ `#/khoa-luan`, bỏ khi đủ giờ / qua hạn / tắt track; phút tính riêng không cộng vào tổng phút học.
+    - Bước `job`: `interview` và `dsa` luôn được chọn; `kotlin`, `project_rn`, `project_kt` chỉ vào kế hoạch khi `today >= ngày bắt đầu gợi ý` trong `data/roadmap.json` trừ khi bật `settings.earlyTracks`; ưu tiên loại nhiều lỗi trong `S.studyPlan`, không có lỗi thì xoay vòng theo ngày.
+  - Thêm `planSummary(steps)`, `eligibleJobKinds`, `upgradeDayPlan(day, fresh)`, `albumStatusInfo(a)`; nối `makeQuests` → `dailyPlan` và đánh dấu `day.planV = 2`.
+  - Cập nhật `applyEvent`: tách riêng `vocab` và `vocab_new` ở kế hoạch mới; ngày cũ chưa có `planV` và chưa có bước `vocab_new` vẫn gộp như trước. Luồng `#/tu-vung/hoc-moi` trong `js/app.js` gọi `progress('vocab_new', n)` (Lướt nhanh "Đã biết" không tính), 6 game ôn tập vẫn gọi `'vocab'`.
+  - Cập nhật `rerollQuest` (1 lần/ngày): bước `job` đổi sang loại Đi làm hợp lệ kế tiếp; `speaking`/`writing` đổi dạng bài gợi ý; các bước khác thành `(bản nhẹ)` (giảm target một nửa, tối thiểu 1).
+- **Sidebar chia theo mục tiêu & Route/trang mới (`js/app.js`, `css/app.css`):**
+  - Nhóm sidebar thành: **Hôm nay** (`Kế hoạch hôm nay` kèm `x/y` bước), **TOEIC S&W · còn N ngày** (`Từ vựng`, `Ngữ pháp`, `Speaking`, `Writing`), **Khóa luận · còn N ngày** (`Phiên tập trung` `#/khoa-luan` kèm `x/y giờ`), **Đi làm Android / React Native** (`Phỏng vấn` giữ chấm báo buổi dở đợt F, `DSA`, `Kotlin & Android` `#/kotlin`, `Dự án` `#/du-an`), **Khác** (`Lộ trình`, `Lịch sử`, `Cài đặt`, `Lưu trữ ĐGNL`). Hàm `activeNavKey()` làm sáng đúng mục cả ở mọi trang con.
+  - Thêm route `#/speaking`, `#/writing` (tái sử dụng `viewToeic` lọc đúng loại, Boss TOEIC thu nhỏ, lịch sử đúng loại; `#/toeic` vẫn hoạt động đủ hai loại), `#/khoa-luan` (chuyển Boss Khóa luận & đồng hồ 50 phút sang đây kèm tốc độ phiên/ngày, phiên hôm nay, ghi tay, danh sách phiên gần đây), `#/kotlin` (`viewRoadmapTrack('kotlin-android')`), và `#/du-an` (liệt kê 3 dự án, làm nổi dự án đang trong kế hoạch hôm nay).
+- **Trang Hôm nay dựng lại & Thẻ "Hôm nay ở đây" (`js/app.js`, `css/app.css`):**
+  - `viewToday` có lời chào, dòng tóm tắt số bước / tổng phút học + phiên khóa luận, MỘT nút chính **"Làm bước tiếp theo"** (xong hết hiện lời khen + gợi ý học thêm), danh sách bước đánh số kèm detail, tiến độ, phút ước tính, nhãn nhóm, nút Đi / Đổi việc; phía dưới thu gọn hàng chỉ số, khối mở/đóng "Ôn theo lỗi gần đây", Boss TOEIC nhỏ và Lộ trình nhỏ (không còn Boss Khóa luận).
+  - Thêm hàm dùng chung `renderTodayHereCard` ở đầu các trang Từ vựng, Ngữ pháp, Speaking, Writing, Khóa luận, và có điều kiện cho Phỏng vấn / DSA / Kotlin / Dự án (chỉ hiện khi bước `job` hôm nay đúng loại đó).
+  - Trang Từ vựng: tab **Đang ôn** là mặc định đứng trước với 6 game ôn tập ngay dưới; kho 153 album đặt trong khối thu gọn **Kho album** ở cuối tab Từ mới; sửa lỗi nhãn album nhập một phần (hiển thị `"đã học hết phần đã nhập (x/y)"` kèm nút **Nhập tiếp** thay vì `"đã học hết"`).
+- **Cài đặt (`server/server.js`, `js/app.js`):**
+  - Thêm `earlyTracks: false` vào `DEFAULT_SETTINGS` và xử lý kiểu boolean trong `PUT /api/settings`. Thêm checkbox **"Đưa vào kế hoạch ngay, không chờ ngày gợi ý"** cùng ghi chú trong Cài đặt; lưu cài đặt cập nhật kế hoạch hôm nay qua `upgradeDayPlan` vẫn giữ tiến độ.
+- **Sửa 2 test hỏng từ trước & bổ sung test (`server/wordlists.js`, `server/prompts.js`, `tests/core.test.js`, `tests/wordlists.test.js`):**
+  - `server/wordlists.js`: sửa `parseEtymologyCsv` kiểm đúng cột 0 (`Gốc từ`) và cột 2 (`Từ vựng`) thay vì gộp cả hàng, tránh khớp nhầm dòng tóm tắt `"⚡ GỐC TỪ = CHÌA KHÓA TỪ VỰNG"` khiến đọc thừa dòng tiêu đề cột thành 51 thay vì 50.
+  - `server/prompts.js`: sửa `wordLearnPrompt` chỉ nhắc `Etymology Notebook` trong dòng hướng dẫn `mnemonic_vi` khi thực sự có gợi ý gốc từ (`etymology` không rỗng).
+  - Cập nhật test nhiệm vụ cũ trong `tests/core.test.js` theo kế hoạch mới (thay test 4 ô cũ / ô `focus` bằng bộ test đầy đủ cho `dailyPlan`, `planSummary`, `applyEvent`, `upgradeDayPlan`, `rerollQuest`, `albumStatusInfo`) và thêm test CSV mẫu trong `tests/wordlists.test.js`.
+
+**Chưa làm / Lưu ý kiểm tra:**
+- Các đợt kiểm thử trình duyệt và chạy `node --check` / toàn bộ test trong `tests/` (xem kết quả kiểm tra bên dưới nếu lệnh `node` bị chặn quyền).
+
+## Claude kiểm tra đợt F, G, H (2026-11-28 khoảng 10:00)
+- Đợt H bị ngắt sau lượt đầu (20 phút) vì lúc đổi tài khoản Antigravity, `gemini-4-neon-xhigh` tạm báo "not recognized"; vòng lặp `run-H.sh` đã được dừng tay. Lượt đầu đã làm xong gần hết brief `.claude/jobs/neon/dot-H.md`.
+- `node --check` mọi file đạt; 10 file test đều đạt, không còn dòng ✗ (đã sửa 2 test hỏng `wordlists` và `prompts`).
+- Thử trên trình duyệt (cổng 8780, bản sao dữ liệu tạm):
+  - Đợt F: phỏng vấn, chuyển trang rồi quay lại thì hiện "Buổi phỏng vấn đang dở"; Tiếp tục thì về đúng câu, giữ chữ đang gõ.
+  - Đợt H: sidebar chia nhóm và sáng đúng mục ở trang con; mọi route mới chạy; không có lỗi JS; ở 375 px không trang nào tràn ngang. Ngày cũ chuyển sang kế hoạch mới giữ tiến độ. Chơi 3 thẻ Lật thẻ thì bước "Ôn từ" lên 3/60, bước "Từ mới" không đổi.
+- Claude sửa thêm trong `js/core.js`: bước ôn từ trỏ thẳng `#/tu-vung/lat-the`, bước ngữ pháp trỏ thẳng chủ điểm đầu tiên; `upgradeDayPlan` giữ việc Đi làm đã xong của ngày cũ (ví dụ phỏng vấn) thay vì đổi sang loại mới; thêm test.
+- Chưa thử: DSA bằng C++ (máy chưa có g++), Speaking với micro thật, đổi Cài đặt "Đưa vào kế hoạch ngay" trên giao diện.

@@ -1,0 +1,411 @@
+// node tests/prompts.test.js
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { BUFFER, TASKS } = require('../server/prompts.js');
+
+let pass = 0;
+function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
+
+t('mọi task và buffer đều có prompt, validate và tier hợp lệ', () => {
+  Object.entries(TASKS).forEach(([k, spec]) => {
+    assert.ok(spec.tier === 'fast' || spec.tier === 'strong', k + ' sai tier');
+    assert.strictEqual(typeof spec.prompt, 'function', k + ' thiếu prompt');
+    assert.strictEqual(typeof spec.validate, 'function', k + ' thiếu validate');
+  });
+  Object.entries(BUFFER).forEach(([k, spec]) => {
+    assert.strictEqual(typeof spec.prompt, 'function', k + ' thiếu prompt');
+    assert.strictEqual(typeof spec.validate, 'function', k + ' thiếu validate');
+  });
+});
+
+t('word_fill: hỗ trợ context và validate đúng', () => {
+  assert.strictEqual(TASKS.word_fill.tier, 'fast');
+  const pNoCtx = TASKS.word_fill.prompt({ word: 'charge' });
+  const pWithCtx = TASKS.word_fill.prompt({ word: 'charge', context: 'The hotel will charge a late fee.' });
+  assert.ok(!pNoCtx.includes('Context sentence'));
+  assert.ok(pWithCtx.includes('The hotel will charge a late fee.'));
+  const ok = TASKS.word_fill.validate({ word: 'charge', ipa: '/tʃɑːrdʒ/', pos: 'verb', meaning: 'tính phí', examples: [{ en: 'They charge $10.', vi: 'Họ tính 10 đô.' }] });
+  assert.strictEqual(ok.examples.length, 1);
+  assert.throws(() => TASKS.word_fill.validate({ word: 'charge' }));
+});
+
+t('update_study_plan: tier strong, lọc id hợp lệ và chống trùng', () => {
+  const spec = TASKS.update_study_plan;
+  assert.strictEqual(spec.tier, 'strong');
+  const input = {
+    source: 'Writing email',
+    summary: 'Thiếu mạo từ',
+    mistakes: [{ quote: 'send report', fix: 'send the report' }],
+    grammarIds: [{ id: 'bo-sung-mao-tu-a-an-the', title: 'Mạo từ' }],
+    cardIds: [{ id: 'rn-useeffect', concept: 'useEffect' }],
+  };
+  const pr = spec.prompt(input);
+  assert.ok(pr.includes('bo-sung-mao-tu-a-an-the'));
+  assert.ok(pr.includes('rn-useeffect'));
+  assert.ok(pr.includes('send report'));
+
+  const out = spec.validate({
+    grammar: [
+      { id: 'bo-sung-mao-tu-a-an-the', why_vi: 'Thiếu the' },
+      { id: 'bo-sung-mao-tu-a-an-the', why_vi: 'Trùng' },
+      { id: 'id-bia-ra', why_vi: 'Không có trong danh sách' },
+    ],
+    words: [
+      { word: 'reimburse', context: 'We will reimburse you.' },
+      { word: 'Reimburse', context: 'Duplicate case' },
+    ],
+    concepts: [
+      { cardId: 'rn-useeffect', why_vi: 'Thiếu cleanup' },
+      { cardId: 'khong-ton-tai', why_vi: 'Bịa' },
+    ],
+    note_vi: 'Tập trung ôn mạo từ trước khi viết bài tiếp theo.',
+  }, input);
+  assert.deepStrictEqual(out.grammar, [{ id: 'bo-sung-mao-tu-a-an-the', why_vi: 'Thiếu the' }]);
+  assert.deepStrictEqual(out.words, [{ word: 'reimburse', context: 'We will reimburse you.' }]);
+  assert.deepStrictEqual(out.concepts, [{ cardId: 'rn-useeffect', why_vi: 'Thiếu cleanup' }]);
+
+  // Khi truyền cardIds rỗng thì lọc bỏ toàn bộ concepts AI bịa ra
+  const outNoCards = spec.validate({
+    grammar: [{ id: 'bo-sung-mao-tu-a-an-the', why_vi: 'OK' }],
+    words: [],
+    concepts: [{ cardId: 'rn-useeffect', why_vi: 'Không yêu cầu' }],
+    note_vi: 'Ôn ngữ pháp.',
+  }, { grammarIds: input.grammarIds, cardIds: [] });
+  assert.deepStrictEqual(outNoCards.concepts, []);
+
+  assert.throws(() => spec.validate({ grammar: [], words: [], concepts: [] }, input));
+});
+
+t('update_study_plan: prompt thật với đủ 133 ngữ pháp + 61 thẻ vẫn dưới giới hạn 26.000 ký tự', () => {
+  const root = path.join(__dirname, '..');
+  const grammar = JSON.parse(fs.readFileSync(path.join(root, 'data', 'grammar', 'topics.json'), 'utf8'));
+  const cards = JSON.parse(fs.readFileSync(path.join(root, 'data', 'cards', 'cards.json'), 'utf8'));
+  const pr = TASKS.update_study_plan.prompt({
+    source: 'Phỏng vấn React Native',
+    kind: 'interview',
+    summary: 'Cần củng cố useEffect và mạo từ tiếng Anh.',
+    mistakes: [{ cardId: 'rn-useeffect', score: 2, missing: 'Thiếu cleanup và dependency array.' }],
+    grammarIds: grammar.topics.map(t => ({ id: t.id, title: t.title })),
+    cardIds: cards.cards.map(c => ({ id: c.id, concept: c.concept })),
+  });
+  assert.ok(pr.length < 25000, 'prompt quá dài: ' + pr.length);
+});
+
+t('grammar_spot buffer: lọc câu hợp lệ, chống sửa y nguyên và lọc topicId', () => {
+  const spec = BUFFER.grammar_spot;
+  const input = { n: 2, topics: [{ id: 'bo-sung-mao-tu-a-an-the', title: 'Mạo từ', rule: 'a/an/the' }] };
+  const pr = spec.prompt(input);
+  assert.ok(pr.includes('bo-sung-mao-tu-a-an-the'));
+  const out = spec.validate([
+    {
+      topicId: 'bo-sung-mao-tu-a-an-the',
+      topic: 'Articles',
+      segments: ['She hired', 'a experienced dev', 'for the', 'new project.'],
+      error_index: 1,
+      fixes: ['an experienced dev', 'the experienced devs', 'experienced dev', 'a experience dev'],
+      fix_answer: 0,
+      explain_vi: 'Dùng an trước âm nguyên âm.',
+    },
+    {
+      topicId: 'id-khong-co',
+      topic: 'Same fix rejected',
+      segments: ['He', 'go', 'to work', 'daily.'],
+      error_index: 1,
+      fixes: ['go', 'goes', 'went', 'going'],
+      fix_answer: 0, // trùng nguyên đoạn sai -> phải loại
+      explain_vi: 'Sai.',
+    },
+    {
+      topicId: 'id-khong-co',
+      topic: 'Valid with unknown id',
+      segments: ['He', 'go', 'to work', 'every day.'],
+      error_index: 1,
+      fixes: ['goes', 'going', 'gone', 'are going'],
+      fix_answer: 0,
+      explain_vi: 'Chủ ngữ số ít thêm es.',
+    },
+  ], input);
+  assert.strictEqual(out.length, 2);
+  assert.strictEqual(out[0].topicId, 'bo-sung-mao-tu-a-an-the');
+  assert.strictEqual(out[1].topicId, '');
+  assert.throws(() => spec.validate([], input));
+});
+
+t('grammar_explain, grammar_practice và grammar_check: tier fast và validate chặt', () => {
+  const topic = { id: 'inversion-dao-ngu', group: 'Đảo ngữ / nhấn mạnh', title: 'Inversion', rule: 'Not only + Aux + S + V', example: 'Not only is she smart, but she is also kind.', note: 'Đảo trợ động từ.' };
+  assert.strictEqual(TASKS.grammar_explain.tier, 'fast');
+  assert.strictEqual(TASKS.grammar_practice.tier, 'fast');
+  assert.strictEqual(TASKS.grammar_check.tier, 'fast');
+
+  assert.ok(TASKS.grammar_explain.prompt({ topic }).includes('Inversion'));
+  const exp = TASKS.grammar_explain.validate({
+    summary_vi: 'Đảo ngữ dùng để nhấn mạnh.',
+    examples: [{ en: 'Not only did we finish early, but we also stayed under budget.', vi: 'Không những xong sớm mà còn dưới ngân sách.', highlight: 'Not only did we' }],
+    vietnamese_mistakes: [{ wrong: 'Not only she is smart.', right: 'Not only is she smart.', why_vi: 'Quên đảo động từ.' }],
+    toeic_usage_vi: 'Dùng trong đoạn thân bài Writing Q8 để nâng điểm cấu trúc câu.',
+  });
+  assert.strictEqual(exp.examples.length, 1);
+  assert.throws(() => TASKS.grammar_explain.validate({ summary_vi: 'Thiếu ví dụ', examples: [], vietnamese_mistakes: [], toeic_usage_vi: 'ok' }));
+
+  const validPractice = {
+    items: [
+      { type: 'mcq', prompt_vi: 'Chọn đáp án', sentence: 'Not only ____ the budget approved, but the timeline was extended.', options: ['was', 'is', 'were', 'did'], answer: 0, explain_vi: 'Bị động quá khứ đơn.' },
+      { type: 'mcq', prompt_vi: 'Chọn đáp án', sentence: 'Rarely ____ such a smooth deployment.', options: ['have we seen', 'we have seen', 'we saw', 'did we saw'], answer: 0, explain_vi: 'Đảo trợ động từ have.' },
+      { type: 'fix_error', prompt_vi: 'Sửa lỗi', segments: ['Not only', 'she finished', 'the report,', 'but she also tested it.'], error_index: 1, fixes: ['did she finish', 'she did finish', 'does she finished', 'was she finish'], fix_answer: 0, explain_vi: 'Phải đảo did lên trước she.' },
+      { type: 'rewrite', prompt_vi: 'Viết lại câu', original: 'He speaks English and French.', starter: 'Not only', answer: 'Not only does he speak English, but he also speaks French.', accept: ['Not only does he speak English but also French.'], explain_vi: 'Đảo trợ động từ does.' },
+      { type: 'write', prompt_vi: 'Viết 1 câu khen đồng nghiệp.', hint_en: 'Not only ... but also ...', sample: 'Not only does Lan write clean code, but she also reviews PRs quickly.' },
+    ],
+  };
+  const prac = TASKS.grammar_practice.validate(validPractice);
+  assert.strictEqual(prac.items.length, 5);
+  // Thiếu dạng write -> phải báo lỗi
+  assert.throws(() => TASKS.grammar_practice.validate({ items: validPractice.items.slice(0, 4) }));
+
+  const chkPrompt = TASKS.grammar_check.prompt({ topic, mode: 'write', prompt_vi: 'Viết 1 câu', sample: 'Not only did we launch on time, but we also gained users.', sentence: 'Not only did we finish, we also saved cost.' });
+  assert.ok(chkPrompt.includes('Inversion'));
+  const chk = TASKS.grammar_check.validate({ ok: true, used_structure: true, why_vi: 'Đúng cấu trúc đảo ngữ.' }, { sentence: 'Not only did we finish, we also saved cost.', sample: 'Sample.' });
+  assert.strictEqual(chk.fixed, 'Not only did we finish, we also saved cost.');
+  assert.strictEqual(chk.better, 'Sample.');
+  assert.throws(() => TASKS.grammar_check.validate({ ok: true }, { sentence: 'x' }));
+});
+
+t('phỏng vấn kiểu mới: interview_ask, interview_reply, interview_reply_project và interview_discuss', () => {
+  const card = { id: 'rn-flatlist', track: 'rn', concept: 'FlatList', summary: 'Ảo hóa danh sách.', key_points: ['windowSize'], pitfalls: ['index key'] };
+  const askEasy = TASKS.interview_ask.prompt({ card, lang: 'vi', level: 'easy', step: 1 });
+  assert.ok(askEasy.includes('EASY'));
+  assert.ok(askEasy.includes('Maximum 2 short sentences'));
+  assert.ok(askEasy.includes('DEFINITION'));
+
+  const askHard = TASKS.interview_ask.prompt({ card, lang: 'en', level: 'hard', step: 4 });
+  assert.ok(askHard.includes('HARD'));
+  assert.ok(askHard.includes('SCENARIO'));
+
+  // followup hợp lệ khi còn lượt
+  const rFollow = TASKS.interview_reply.validate({ feedback: 'Đúng ý cơ bản.', action: 'followup', followup: 'Vì sao không dùng ScrollView cho 1000 dòng?', review: null }, { level: 'easy', step: 1, maxStep: 3, followupsLeft: 2 });
+  assert.strictEqual(rFollow.action, 'followup');
+  assert.strictEqual(rFollow.review, null);
+
+  // Hết lượt hỏi vặn mà vẫn trả followup -> lỗi
+  assert.throws(() => TASKS.interview_reply.validate({ feedback: 'Ok', action: 'followup', followup: 'Hỏi nữa?', review: null }, { level: 'easy', step: 2, maxStep: 3, followupsLeft: 0 }));
+  // Mức Dễ ở bậc 3/3 mà vẫn trả followup -> lỗi
+  assert.throws(() => TASKS.interview_reply.validate({ feedback: 'Ok', action: 'followup', followup: 'Hỏi bậc 4?', review: null }, { level: 'easy', step: 3, maxStep: 3, followupsLeft: 1 }));
+  // action done mà thiếu review -> lỗi
+  assert.throws(() => TASKS.interview_reply.validate({ feedback: 'Xong câu.', action: 'done', followup: '' }, { level: 'easy', step: 2, maxStep: 3, followupsLeft: 0 }));
+
+  // action done kèm đầy đủ review -> hợp lệ
+  const rDone = TASKS.interview_reply.validate({
+    feedback: 'Bạn nắm được ý chính.',
+    action: 'done',
+    followup: '',
+    review: {
+      score: 4,
+      good: 'Nêu đúng FlatList chỉ render item gần màn hình.',
+      missing: 'Chưa nhắc keyExtractor ổn định.',
+      rewrite: 'FlatList ảo hóa danh sách nên chỉ render item trong vùng nhìn thấy, và cần keyExtractor ổn định để tránh render sai.',
+      model_answer: 'FlatList chỉ render các phần tử gần viewport nhờ VirtualizedList, giúp tiết kiệm RAM với danh sách dài.',
+    },
+  }, { level: 'easy', step: 2, maxStep: 3, followupsLeft: 0 });
+  assert.strictEqual(rDone.action, 'done');
+  assert.strictEqual(rDone.review.score, 4);
+
+  // interview_discuss cho cả thẻ thường và dự án
+  assert.strictEqual(TASKS.interview_discuss.tier, 'fast');
+  const dCard = TASKS.interview_discuss.prompt({ card, lang: 'vi', level: 'easy', turns: [{ role: 'interviewer', text: 'FlatList là gì?' }], review: rDone.review, discuss: [{ role: 'user', text: 'Ảo hóa nghĩa là gì?' }] });
+  assert.ok(dCard.includes('FlatList'));
+  assert.ok(dCard.includes('Ảo hóa nghĩa là gì?'));
+
+  const dProj = TASKS.interview_discuss.prompt({
+    card: { id: 'project:a.ts#0', track: 'project', concept: 'a.ts', file: 'a.ts', chunk: 0 },
+    project: { name: 'xom-lay' },
+    excerpt: { file: 'a.ts', start: 1, end: 10, totalLines: 10, index: 0, total: 1, text: 'function start() {}' },
+    lang: 'vi', level: 'medium', turns: [], discuss: [{ role: 'user', text: 'Giải thích hàm start?' }],
+  });
+  assert.ok(dProj.includes('function start()'));
+
+  const dOut = TASKS.interview_discuss.validate({ reply: 'Ảo hóa nghĩa là chỉ giữ các item quanh màn hình.', follow_hint: 'Bạn muốn xem ví dụ keyExtractor không?' });
+  assert.strictEqual(dOut.follow_hint, 'Bạn muốn xem ví dụ keyExtractor không?');
+  assert.throws(() => TASKS.interview_discuss.validate({ reply: '' }));
+});
+
+t('học từ mới: BUFFER.new_word_cards (lô 5) và TASKS.word_learn (tier fast, kèm gợi ý gốc từ)', () => {
+  assert.strictEqual(BUFFER.new_word_cards.batch, 5);
+  assert.strictEqual(TASKS.word_learn.tier, 'fast');
+  assert.strictEqual(TASKS.word_learn.etymology, true);
+
+  const input = {
+    words: [
+      { id: 'retain_v', word: 'retain', album: 'TOEIC · 1' },
+      { id: 'invoice_n', word: 'invoice', album: 'TOEIC · 1' },
+    ],
+    etymology: [
+      { target: 'retain', match: 'exact', root: 'TAIN / TEN (Giữ)', breakdown: 're- + tain', sampleWord: 'retain', logic: 'giữ lại ở phía sau' },
+    ],
+  };
+  const pr = TASKS.word_learn.prompt(input);
+  assert.ok(pr.includes('retain_v'));
+  assert.ok(pr.includes('TAIN / TEN'));
+  assert.ok(pr.length < 25000);
+
+  const prNoEty = TASKS.word_learn.prompt({ words: input.words });
+  assert.ok(!prNoEty.includes('Etymology Notebook'));
+
+  const validCard = {
+    wordId: 'retain_v',
+    word: 'retain',
+    ipa: '/rɪˈteɪn/',
+    pos: 'verb',
+    meaning_vi: 'giữ lại, duy trì',
+    definition_en: 'to keep or continue to have something',
+    guess_sentence: 'The firm offered bonuses to retain experienced engineers.',
+    distractors_vi: ['hủy bỏ hợp đồng', 'phân phối hàng hóa', 'đề xuất ý tưởng'],
+    mnemonic_vi: 're- (lại) + tain (giữ) → giữ lại không để mất.',
+    etymology_vi: 're- (lại) + tain (nắm giữ)',
+    word_family: [{ pos: 'noun', word: 'retention', meaning_vi: 'sự giữ chân' }],
+    collocations: [{ en: 'retain customers', vi: 'giữ chân khách hàng' }],
+    examples: [{ en: 'Good leadership helps retain top talent.', vi: 'Lãnh đạo tốt giúp giữ chân nhân tài.' }],
+    synonyms: ['keep', 'preserve'],
+    antonyms: ['lose'],
+    check_fill: {
+      sentence: 'We need clear policies to ____ skilled staff.',
+      options: ['retain', 'cancel', 'export', 'borrow'],
+      answer: 0,
+      explain_vi: 'retain staff = giữ chân nhân sự.',
+    },
+  };
+  const badCard = Object.assign({}, validCard, { wordId: 'invoice_n', word: 'invoice', check_fill: { sentence: 'No blank here', options: ['a', 'b', 'c', 'd'], answer: 0, explain_vi: 'x' } });
+  const out = TASKS.word_learn.validate([validCard, badCard, validCard], input);
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].wordId, 'retain_v');
+  assert.strictEqual(out[0].distractors_vi.length, 3);
+  assert.strictEqual(out[0].check_fill.answer, 0);
+  assert.throws(() => TASKS.word_learn.validate([badCard], input));
+});
+
+t('dsa_review: tier strong, dựng prompt gọn và validate đủ độ phức tạp + 2 câu hỏi vặn', () => {
+  const spec = TASKS.dsa_review;
+  assert.strictEqual(spec.tier, 'strong');
+  const input = {
+    problem: { id: 'two-sum', title: 'Tìm cặp số có tổng cho trước', difficulty: 'easy', tags: ['array-hash'], fn: 'twoSum', params: ['nums', 'target'], statement: 'Tìm hai chỉ số có tổng bằng target.' },
+    lang: 'js',
+    code: 'function twoSum(nums, target) { const m = new Map(); for (let i = 0; i < nums.length; i++) { if (m.has(target - nums[i])) return [m.get(target - nums[i]), i]; m.set(nums[i], i); } }',
+    verdict: 'Accepted',
+    passed: 11,
+    total: 11,
+    triggerReason: 'accepted',
+  };
+  const pr = spec.prompt(input);
+  assert.ok(pr.includes('two-sum'));
+  assert.ok(pr.includes('Accepted'));
+  assert.ok(pr.length < 25000);
+
+  const prCpp = spec.prompt(Object.assign({}, input, {
+    lang: 'cpp',
+    problem: Object.assign({}, input.problem, { cpp: { params: ['vector<int>', 'int'], return: 'vector<int>' } }),
+  }));
+  assert.ok(prCpp.includes('Language: C++17'));
+  assert.ok(prCpp.includes('vector<int> twoSum(vector<int> nums, int target)'));
+
+  const valid = spec.validate({
+    summary_vi: 'Lời giải dùng Hash Map đạt O(n), xử lý sạch và đúng mọi biên.',
+    time_complexity: 'O(n)',
+    space_complexity: 'O(n)',
+    complexity_note_vi: 'Duyệt mảng một lần và lưu tối đa n phần tử vào Map.',
+    code_quality_vi: ['Đặt tên biến rõ ràng.', 'Tránh dùng 2 vòng lặp O(n²).'],
+    better_approach_vi: 'Đã đạt độ phức tạp thời gian tối ưu O(n); nếu mảng đã sắp xếp có thể dùng hai con trỏ O(1) bộ nhớ.',
+    interview_questions: [
+      { q_vi: 'Nếu mảng đã sắp xếp sẵn thì tối ưu bộ nhớ thành O(1) thế nào?', hint_vi: 'Dùng hai con trỏ l và r.' },
+      { q_vi: 'Nếu đề yêu cầu trả về tất cả các cặp không trùng giá trị thì sửa ra sao?', hint_vi: 'Sắp xếp rồi bỏ qua giá trị lặp.' },
+    ],
+    weak_concepts: ['edge case return value'],
+  });
+  assert.strictEqual(valid.time_complexity, 'O(n)');
+  assert.strictEqual(valid.interview_questions.length, 2);
+
+  // Thiếu 2 câu hỏi vặn hoặc thiếu độ phức tạp -> phải báo lỗi
+  assert.throws(() => spec.validate({
+    summary_vi: 'OK', time_complexity: 'O(n)', space_complexity: 'O(n)',
+    code_quality_vi: ['Tốt'], better_approach_vi: 'Tối ưu',
+    interview_questions: [{ q_vi: 'Chỉ có 1 câu' }],
+  }));
+  assert.throws(() => spec.validate({ summary_vi: 'Thiếu complexity' }));
+});
+
+t('mục 7: kotlin_lesson, kotlin_quiz (buffer + task), kotlin_review (strong) và project_mentor (strong)', () => {
+  const mod = { id: 'kt-m02-null-safety', title: 'Null safety', summary: '?, ?., ?:, !!', objectives: ['Tránh !!'] };
+  const cards = [{ id: 'kt-null-safety', concept: 'Null safety', summary: 'String vs String?', key_points: ['?.', '?:'], pitfalls: ['!!'] }];
+
+  // 1. kotlin_lesson (tier fast)
+  assert.strictEqual(TASKS.kotlin_lesson.tier, 'fast');
+  const lp = TASKS.kotlin_lesson.prompt({ module: mod, cards, turns: [] });
+  assert.ok(lp.includes('Null safety') && lp.length < 25000);
+  const lOut = TASKS.kotlin_lesson.validate({ reply: 'Trong Kotlin String khác String?.', code: 'val s: String? = null', question: 'Theo bạn s?.length trả về gì?', done: false, takeaways: [], quick_replies: ['Trả về null', 'Ném lỗi'] });
+  assert.strictEqual(lOut.done, false);
+  assert.strictEqual(lOut.quick_replies.length, 2);
+  assert.throws(() => TASKS.kotlin_lesson.validate({ reply: 'Chưa xong nhưng quên câu hỏi', done: false, question: '' }));
+  const lDone = TASKS.kotlin_lesson.validate({ reply: 'Tuyệt vời!', done: true, takeaways: ['Dùng ?. và ?: thay cho !!'] });
+  assert.strictEqual(lDone.done, true);
+  assert.strictEqual(lDone.question, '');
+
+  // 2. kotlin_quiz (BUFFER + TASKS, tier fast)
+  assert.strictEqual(TASKS.kotlin_quiz.tier, 'fast');
+  assert.strictEqual(BUFFER.kotlin_quiz.batch, 5);
+  const qp = BUFFER.kotlin_quiz.prompt({ n: 5, module: mod, cards, avoid: [] });
+  assert.ok(qp.includes('kt-m02-null-safety') && qp.length < 25000);
+  const qOut = BUFFER.kotlin_quiz.validate([
+    { moduleId: 'kt-m02-null-safety', cardId: 'kt-null-safety', topic: 'Elvis', code: 'val s: String? = null\nprintln(s?.length ?: 0)', question_vi: 'In ra gì?', options: ['0', 'null', '-1', 'Lỗi'], answer: 0, explain_vi: 'Elvis trả 0.' },
+    { moduleId: 'kt-m02-null-safety', cardId: 'kt-null-safety', topic: 'Trùng đáp án', code: 'println(1)', question_vi: 'In gì?', options: ['1', '1', '2', '3'], answer: 0, explain_vi: 'Sai.' },
+  ], { module: mod, cards });
+  assert.strictEqual(qOut.length, 1);
+  assert.strictEqual(qOut[0].cardId, 'kt-null-safety');
+  assert.throws(() => BUFFER.kotlin_quiz.validate([], { module: mod, cards }));
+
+  // 3. kotlin_review (tier strong)
+  assert.strictEqual(TASKS.kotlin_review.tier, 'strong');
+  const rp = TASKS.kotlin_review.prompt({ module: mod, exercise: { title: 'Test', prompt_vi: 'Viết hàm không dùng !!', requirements: ['Không !!'] }, cards, code: 'fun main() { println("hi") }' });
+  assert.ok(rp.includes('Viết hàm không dùng !!') && rp.length < 25000);
+  const rOut = TASKS.kotlin_review.validate({
+    passed: true,
+    score: 5,
+    summary_vi: 'Code sạch, dùng an toàn ?. và ?:.',
+    correctness_vi: 'Biên dịch tốt, không có nguy cơ NPE.',
+    issues: [],
+    idiomatic_tips_vi: ['Có thể dùng takeIf cho chuỗi trống.'],
+    improved_code: 'fun main() { println("ok") }',
+    next_challenge_vi: 'Thử thêm kiểm tra email hợp lệ.',
+  });
+  assert.strictEqual(rOut.passed, true);
+  assert.strictEqual(rOut.score, 5);
+  assert.throws(() => TASKS.kotlin_review.validate({ passed: true, summary_vi: 'Thiếu improved_code' }));
+
+  // 4. project_mentor (tier strong, mentor: true)
+  assert.strictEqual(TASKS.project_mentor.tier, 'strong');
+  assert.strictEqual(TASKS.project_mentor.mentor, true);
+  const mInput = {
+    projectId: 'rn-project-2',
+    trackTitle: 'Project React Native 2',
+    projectGoal: 'App học từ vựng offline-first',
+    milestoneId: 'rn2-m1',
+    milestones: [{ id: 'rn2-m1', title: 'Khung Expo Router', doneWhen: 'Chạy 4 tab', done: false }],
+    projectBundle: { name: 'rn-vocab', tree: ['package.json', 'app/_layout.tsx'], files: [{ path: 'package.json', ok: true, lines: 20, excerpt: '{"name":"rn-vocab"}', truncated: false }] },
+  };
+  const mp = TASKS.project_mentor.prompt(mInput);
+  assert.ok(mp.includes('rn-vocab') && mp.includes('app/_layout.tsx') && mp.length < 25000);
+  const mOut = TASKS.project_mentor.validate({
+    summary_vi: 'Dự án mới có khung khởi tạo ban đầu.',
+    milestone_status: [
+      { id: 'rn2-m1', status: 'in_progress', note_vi: 'Đã có package.json và _layout.tsx.' },
+      { id: 'id-bia', status: 'done', note_vi: 'Bị lọc bỏ.' },
+    ],
+    strengths_vi: ['Cấu trúc thư mục gọn.'],
+    gaps_vi: ['Chưa thấy schema SQLite.'],
+    next_steps_vi: [{ step: 'Tạo tầng SQLite', detail_vi: 'Tạo src/db/schema.ts dùng expo-sqlite.' }],
+    interview_tip_vi: 'Nhấn mạnh lý do chọn SQLite thay AsyncStorage.',
+  }, mInput);
+  assert.strictEqual(mOut.milestone_status.length, 1);
+  assert.strictEqual(mOut.milestone_status[0].id, 'rn2-m1');
+  assert.strictEqual(mOut.next_steps_vi.length, 1);
+  assert.throws(() => TASKS.project_mentor.validate({ summary_vi: 'Thiếu next_steps', next_steps_vi: [] }, mInput));
+});
+
+console.log(pass + ' test prompt đạt');

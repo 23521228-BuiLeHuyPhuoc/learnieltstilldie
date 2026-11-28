@@ -1,92 +1,298 @@
-/* Giao diện: router theo hash, các màn hình, lưu tiến độ vào localStorage. */
+/* Trạm học: giao diện. Router theo hash, dữ liệu và AI đi qua server chạy trên máy (server/server.js). */
 (function () {
   'use strict';
-
-  const QB = window.QB || {};
-  QB.mcq = QB.mcq || []; QB.essays = QB.essays || []; QB.notes = QB.notes || {};
-  const { md, esc, shuffle, gradeObjective, isBlank, buildMock, scoreMock } = window.Core;
+  const C = window.Core;
   const I = window.icon || (() => '');
-
-  const MODS = {
-    A: { name: 'Toán & tư duy định lượng', short: 'Toán & định lượng', icon: 'sigma', desc: 'Xác suất, thống kê, đại số tuyến tính, đạo hàm, softmax' },
-    B: { name: 'Lập trình & xử lý dữ liệu', short: 'Lập trình & dữ liệu', icon: 'code-xml', desc: 'Python, Big-O, NumPy, pandas, SQL, code viết tay' },
-    C: { name: 'Kiến thức AI & tư duy sản phẩm', short: 'AI & sản phẩm AI', icon: 'brain', desc: 'ML, deep learning, LLM, RAG, Agent, MLOps' },
-    D: { name: 'Logic, đạo đức & hành vi', short: 'Logic & đạo đức', icon: 'scale', desc: 'Logic, ngụy biện, đạo đức AI, dữ liệu cá nhân, ứng xử' },
-  };
-  const MKEYS = ['A', 'B', 'C', 'D'];
-  const LEVEL = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
-  const LETTERS = 'ABCDEFGH';
-  const TYPE_LABEL = { code: 'Code viết tay', essay: 'Tình huống' };
-  const EXAM_MS = 90 * 60 * 1000;
-
   const view = document.getElementById('view');
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('backdrop');
-  const qById = Object.fromEntries(QB.mcq.map(q => [q.id, q]));
-  const eById = Object.fromEntries(QB.essays.map(e => [e.id, e]));
-
-  // ---------------- Lưu trữ ----------------
-  const KEY = 'aitc.v1';
-  const blankState = () => ({ q: {}, w: {}, mocks: [], current: null });
-  function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && typeof s === 'object') return Object.assign(blankState(), s);
-    } catch (e) { /* dữ liệu hỏng */ }
-    return blankState();
-  }
-  let ST = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* không lưu được */ } }
-  function record(id, correct) {
-    const r = ST.q[id] || { n: 0, ok: 0 };
-    r.n++; if (correct) r.ok++; r.last = !!correct; r.t = Date.now();
-    ST.q[id] = r; save();
-  }
+  const banner = document.getElementById('banner');
+  const toasts = document.getElementById('toasts');
 
   // ---------------- Tiện ích ----------------
+  const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nl2br = s => esc(s).replace(/\n/g, '<br>');
   const $ = sel => view.querySelector(sel);
-  const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
-  function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h; }
-  function fmtTime(ms) {
-    const t = Math.max(0, Math.ceil(ms / 1000));
-    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  const $$ = sel => Array.from(view.querySelectorAll(sel));
+  const fmtTime = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const fmtDate = ts => { const d = new Date(ts); return d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); };
+  const viDate = k => String(k || '').split('-').reverse().join('/');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const round1 = x => Math.round(x * 10) / 10;
+
+  // ---------------- API ----------------
+  async function api(p, method, body) {
+    const r = await fetch('/api' + p, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* không có JSON */ }
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Lỗi ' + r.status), { code: j.code });
+    return j;
   }
-  function fmtDate(ts) {
-    const d = new Date(ts);
-    return d.toLocaleDateString('vi-VN') + ' · ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const runAI = (task, input) => api('/ai/run', 'POST', { task, input }).then(j => j.result);
+
+  // ---------------- Dữ liệu ----------------
+  let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, WORDLISTS = null;
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, attempts: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
+  let saveTimer = null, vocabTimer = null;
+  let beforeFlush = [];
+  function onBeforeFlush(f) {
+    beforeFlush.push(f);
+    onCleanup(() => { beforeFlush = beforeFlush.filter(x => x !== f); });
   }
-  function topicsOf(m) {
-    const seen = new Map();
-    QB.mcq.filter(q => m === 'all' || q.module === m).forEach(q => seen.set(q.topic, (seen.get(q.topic) || 0) + 1));
-    return [...seen.entries()];
+  function sendState(keepalive) {
+    if (!S) return Promise.resolve();
+    const body = JSON.stringify({ state: S });
+    if (keepalive && body.length < 60000) return fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    return api('/state', 'PUT', { state: S }).catch(e => toast('Không lưu được tiến độ: ' + e.message, 'bad'));
   }
-  function moduleStats(m) {
-    const qs = QB.mcq.filter(q => q.module === m);
-    let done = 0, ok = 0;
-    qs.forEach(q => { const r = ST.q[q.id]; if (r) { done++; if (r.last) ok++; } });
-    return { total: qs.length, done, ok };
+  function sendVocab(keepalive) {
+    if (!V) return Promise.resolve();
+    const body = JSON.stringify({ vocab: V });
+    if (keepalive && body.length < 60000) return fetch('/api/vocab', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    return api('/vocab', 'PUT', { vocab: V }).catch(e => toast('Không lưu được từ vựng: ' + e.message, 'bad'));
   }
-  function wrongIds() { return QB.mcq.filter(q => ST.q[q.id] && ST.q[q.id].last === false).map(q => q.id); }
-  function answerText(q) { return q.type === 'numeric' ? (q.answerText || String(q.answer)) : q.options[q.answer]; }
-  function daysUntil(iso) {
-    const now = new Date(); now.setHours(0, 0, 0, 0);
-    return Math.round((new Date(iso + 'T00:00:00') - now) / 86400000);
+  function save(immediate) {
+    clearTimeout(saveTimer); saveTimer = null;
+    if (immediate) return sendState(false);
+    saveTimer = setTimeout(() => { saveTimer = null; sendState(false); }, 300);
   }
-  function nextExam() { return (QB.examDates || []).find(e => daysUntil(e.date) >= 0) || null; }
-  const shortLabel = l => l.replace(/^Thi ĐGNL\s*/, '');
-  const modBadge = m => `<span class="badge"><i class="dot ${m}"></i>Module ${m}</span>`;
-  let animateNext = true; // chỉ chạy hiệu ứng vào trang khi đổi route, không chạy khi vẽ lại trong cùng trang
-  const page = (html, cls) => {
-    const a = animateNext ? ' animate' : '';
-    animateNext = false;
-    return `<div class="page ${cls || ''}${a}">${html}</div>`;
-  };
-  const head = (title, desc, eyebrow) => `<div class="page-head">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${title}</h1>${desc ? `<p>${desc}</p>` : ''}</div>`;
-  function qsLink(base, params) {
-    const p = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => { if (v) p.set(k, v); });
-    const s = p.toString();
-    return base + (s ? '?' + s : '');
+  function saveVocab(immediate) {
+    clearTimeout(vocabTimer); vocabTimer = null;
+    if (immediate) return sendVocab(false);
+    vocabTimer = setTimeout(() => { vocabTimer = null; sendVocab(false); }, 300);
+  }
+  function flushVocabNow() {
+    if (!vocabTimer) return Promise.resolve();
+    clearTimeout(vocabTimer); vocabTimer = null;
+    return sendVocab(false);
+  }
+  function flushSaves() {
+    beforeFlush.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } });
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; sendState(true); }
+    if (vocabTimer) { clearTimeout(vocabTimer); vocabTimer = null; sendVocab(true); }
+  }
+  const today = () => C.dayKey();
+  let currentDay = today();
+  const routeKey = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean)[0] || 'home';
+  function routeQuery() {
+    const idx = location.hash.indexOf('?');
+    return new URLSearchParams(idx >= 0 ? location.hash.slice(idx + 1) : '');
+  }
+  const isTodayRoute = () => routeKey() === 'home';
+  function refreshToday() { if (isTodayRoute() && S) { animateNext = false; viewToday(); } }
+
+  function buildPlanCtx(k) {
+    return {
+      vocab: V,
+      state: S,
+      grammarTopics: (GRAMMAR && GRAMMAR.topics) || [],
+      roadmap: ROADMAP,
+      settings: SET,
+      today: k || today(),
+    };
+  }
+  function ensureDay() {
+    const k = today();
+    const cur = S.days[k];
+    if (!cur || !Array.isArray(cur.quests)) {
+      S.days[k] = { planV: 2, quests: C.dailyPlan(k, buildPlanCtx(k)), rerolled: false, full: false, xp: 0 };
+      save();
+    } else if (!(Number(cur.planV) >= 2)) {
+      S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
+      save();
+    }
+    return S.days[k];
+  }
+  function checkDayRollover() {
+    if (!S) return;
+    const k = today();
+    if (k === currentDay) return;
+    currentDay = k;
+    ensureDay();
+    renderTop();
+    renderSidebar();
+    refreshToday();
+  }
+  function addXp(n) { S.xp += n; const d = ensureDay(); d.xp = (d.xp || 0) + n; }
+  function gain(n, why) { if (!n) return; addXp(n); save(); renderTop(); if (why) toast('+' + n + ' XP · ' + why, 'xp'); }
+  function progress(kind, amount) {
+    const k = today();
+    currentDay = k;
+    const r = C.applyEvent(ensureDay(), kind, amount === undefined ? 1 : amount);
+    S.days[k] = r.day;
+    S.streak = C.touchStreak(S.streak, k);
+    r.completed.forEach(q => { addXp(q.xp); toast('Xong bước: ' + q.label + ' · +' + q.xp + ' XP', 'quest'); });
+    if (r.fullDay) { addXp(C.XP.full_day); toast('Ngày trọn vẹn! +' + C.XP.full_day + ' XP', 'quest'); celebrate(); }
+    save(); renderTop(); renderSidebar(); refreshToday();
+  }
+  function reviewWord(id, ok) {
+    const i = V.findIndex(x => x.id === id);
+    if (i < 0) return;
+    V[i] = C.review(V[i], ok, today());
+    saveVocab();
+  }
+  function topRecurring() { return Object.entries(S.recurring || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]); }
+  function grammarTopicFor(id) { return (GRAMMAR.topics || []).find(t => t.id === id) || null; }
+  function reviewGrammarTopic(id, ok) {
+    const topic = grammarTopicFor(id);
+    if (!topic) return null;
+    const k = today();
+    S.grammar = S.grammar || {};
+    const prev = C.grammarEntry(topic, S.grammar, k);
+    const next = C.reviewGrammar(prev, ok, k);
+    S.grammar[id] = next;
+    if (ok && S.studyPlan && Array.isArray(S.studyPlan.grammarPriority)) {
+      S.studyPlan.grammarPriority = S.studyPlan.grammarPriority.filter(g => g.id !== id);
+    }
+    save();
+    renderSidebar(routeKey());
+    return { prev, next };
+  }
+  function applyStudyPlanResult(r, source) {
+    const k = today();
+    const applied = C.applyStudyPlan(S.studyPlan, r, { today: k, now: Date.now(), source, vocab: V });
+    S.studyPlan = applied.studyPlan;
+    S.grammar = S.grammar || {};
+    (r.grammar || []).forEach(g => {
+      if (!g || !g.id) return;
+      const cur = C.grammarEntry(grammarTopicFor(g.id) || { id: g.id }, S.grammar, k);
+      S.grammar[g.id] = Object.assign({}, cur, { due: k, priority: true });
+    });
+    save();
+    renderSidebar(routeKey());
+    applied.newWords.forEach(nw => {
+      addWord(nw.word, nw.meaning_vi || '', { context: nw.context, src: 'study-plan', status: 'new', silent: true });
+    });
+    toast('Đã cập nhật danh sách ôn theo lỗi vừa rồi', 'ok');
+    refreshToday();
+  }
+  function triggerStudyPlanUpdate(payload) {
+    if (!S || !payload) return;
+    const grammarIds = payload.useGrammar ? (GRAMMAR.topics || []).map(t => ({ id: t.id, title: t.title })) : [];
+    const cardIds = payload.useCards ? (CARDS.cards || []).map(c => ({ id: c.id, concept: c.concept })) : [];
+    runAI('update_study_plan', {
+      source: payload.source || '',
+      kind: payload.kind || '',
+      summary: payload.summary || '',
+      mistakes: payload.mistakes || [],
+      grammarIds,
+      cardIds,
+    }).then(r => applyStudyPlanResult(r, payload.source || '')).catch(() => { /* chạy nền, không làm phiền người dùng */ });
+  }
+
+  // ---------------- Thông báo, hiệu ứng, âm thanh ----------------
+  function toast(msg, kind) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.textContent = msg;
+    toasts.appendChild(el);
+    setTimeout(() => el.classList.add('out'), 3400);
+    setTimeout(() => el.remove(), 3900);
+  }
+  function celebrate() {
+    const box = document.createElement('div');
+    box.className = 'burst';
+    const em = Array.from('🎉✨🔥⭐🎯💪🏆');
+    for (let i = 0; i < 22; i++) {
+      const s = document.createElement('span');
+      s.textContent = em[i % em.length];
+      s.style.left = (10 + Math.random() * 80) + '%';
+      s.style.animationDelay = (Math.random() * 0.4) + 's';
+      s.style.fontSize = (18 + Math.random() * 18) + 'px';
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 2600);
+  }
+  function tone(freq, dur, vol) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(vol || 0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      o.start(); o.stop(ctx.currentTime + dur);
+      setTimeout(() => ctx.close(), (dur + 0.2) * 1000);
+    } catch (e) { /* không có âm thanh */ }
+  }
+  const beep = () => tone(880, 0.5);
+  const beepShort = () => tone(660, 0.18);
+  function notify(title, body) { try { if (window.Notification && Notification.permission === 'granted') new Notification(title, { body }); } catch (e) { /* bỏ qua */ } }
+
+  // ---------------- Giọng nói ----------------
+  let voices = [];
+  function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+  if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  function speak(text, opts) {
+    const o = opts || {};
+    return new Promise(res => {
+      if (!window.speechSynthesis || !text) return res();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = o.lang || 'en-US'; u.rate = o.rate || 0.95;
+      const v = voices.find(x => x.lang === u.lang && /natural|online/i.test(x.name)) || voices.find(x => x.lang === u.lang) || voices.find(x => x.lang && x.lang.slice(0, 2) === u.lang.slice(0, 2));
+      if (v) u.voice = v;
+      let done = false;
+      const fin = () => { if (!done) { done = true; res(); } };
+      u.onend = fin; u.onerror = fin;
+      setTimeout(fin, Math.max(5000, text.length * 110));
+      speechSynthesis.speak(u);
+    });
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function makeRecognizer(lang, onUpdate) {
+    if (!SR) return null;
+    let rec = null, finalText = '', interim = '', active = false;
+    function startOne() {
+      rec = new SR();
+      rec.lang = lang; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = e => {
+        interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) finalText += r[0].transcript.trim() + ' ';
+          else interim += r[0].transcript;
+        }
+        if (onUpdate) onUpdate((finalText + interim).trim());
+      };
+      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { active = false; toast('Trình duyệt chưa cho dùng micro', 'bad'); } };
+      rec.onend = () => { if (active) { try { startOne(); } catch (err) { /* bỏ qua */ } } };
+      try { rec.start(); } catch (e) { /* đang chạy */ }
+    }
+    return {
+      start() { active = true; finalText = ''; interim = ''; startOne(); },
+      stop() {
+        active = false;
+        return new Promise(res => {
+          let done = false;
+          const fin = () => { if (!done) { done = true; res((finalText + ' ' + interim).trim()); } };
+          if (!rec) return fin();
+          rec.onend = fin;
+          try { rec.stop(); } catch (e) { fin(); }
+          setTimeout(fin, 1500);
+        });
+      },
+    };
+  }
+  async function makeRecorder() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) return null;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      let chunks = [];
+      mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      return {
+        start() { chunks = []; try { mr.start(); } catch (e) { /* bỏ qua */ } },
+        stop() {
+          return new Promise(res => {
+            if (mr.state === 'inactive') return res(null);
+            mr.onstop = () => { const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' }); res({ blob, url: URL.createObjectURL(blob) }); };
+            mr.stop();
+          });
+        },
+        close() { try { if (mr.state !== 'inactive') mr.stop(); } catch (e) { /* bỏ qua */ } stream.getTracks().forEach(t => t.stop()); },
+      };
+    } catch (e) { toast('Không mở được micro: ' + e.message, 'bad'); return null; }
   }
 
   // ---------------- Khung: topbar, sidebar, theme ----------------
@@ -112,640 +318,7298 @@
   });
   backdrop.addEventListener('click', closeMenu);
 
-  function renderChrome(active) {
-    const ne = nextExam();
-    document.getElementById('countdown').innerHTML = ne
-      ? `<span class="pill" title="${esc(ne.label)}">${I('calendar-days')}<span>Còn <b>${daysUntil(ne.date)}</b> ngày<span class="hide-sm"> · ${esc(shortLabel(ne.label))}</span></span></span>` : '';
-    const item = (href, key, ic, label, count) =>
-      `<a class="nav-item ${active === key ? 'active' : ''}" href="${href}">${ic}<span>${label}</span>${count !== undefined ? `<span class="count">${count}</span>` : ''}</a>`;
-    const wrong = wrongIds().length;
+  const thesisLeft = () => (S && S.thesisRun ? S.thesisRun.start + S.thesisRun.min * 60000 - Date.now() : 0);
+  function renderTop() {
+    if (!S) return;
+    const lv = C.levelInfo(S.xp);
+    const st = C.streakNow(S.streak, today());
+    document.getElementById('topStats').innerHTML =
+      (S.thesisRun ? `<a class="pill thesis-pill" href="#/khoa-luan" title="Phiên khóa luận đang chạy">${I('timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b></a>` : '') +
+      `<span class="pill" title="Chuỗi ngày học · ${st.shields} khiên tuần này">${I('flame')}<b>${st.count}</b><span class="hide-sm">ngày</span>${st.shields ? `<span class="shield-mini">${I('shield')}${st.shields}</span>` : ''}</span>` +
+      `<span class="pill" title="${S.xp} XP">${I('zap')}<span>Cấp <b>${lv.level}</b></span><span class="lvbar hide-sm"><i style="width:${lv.pct}%"></i></span></span>`;
+  }
+  function activeNavKey() {
+    const parts = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    const p0 = parts[0] || '';
+    const p1 = parts[1] || '';
+    if (!p0 || p0 === 'home') return 'home';
+    if (p0 === 'tu-vung') return 'tu-vung';
+    if (p0 === 'ngu-phap') return 'ngu-phap';
+    if (p0 === 'speaking') return 'speaking';
+    if (p0 === 'writing') return 'writing';
+    if (p0 === 'toeic') {
+      if (p1.startsWith('s_')) return 'speaking';
+      if (p1.startsWith('w_')) return 'writing';
+      return 'toeic';
+    }
+    if (p0 === 'khoa-luan') return 'khoa-luan';
+    if (p0 === 'phong-van') return 'phong-van';
+    if (p0 === 'dsa') return 'dsa';
+    if (p0 === 'kotlin') return 'kotlin';
+    if (p0 === 'du-an') return 'du-an';
+    if (p0 === 'lo-trinh') {
+      if (p1 === 'kotlin-android' || p1 === 'kotlin') return 'kotlin';
+      if (p1 === 'rn-project-2' || p1 === 'kotlin-project-1' || p1 === 'kotlin-project-2') return 'du-an';
+      return 'lo-trinh';
+    }
+    if (p0 === 'lich-su') return 'lich-su';
+    if (p0 === 'cai-dat') return 'cai-dat';
+    return 'home';
+  }
+  function renderSidebar() {
+    const active = activeNavKey();
+    const k = today();
+    const due = C.dueList(V, k).length;
+    const gDue = C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
+    const hasIvActive = C.hasActiveInterview(S && S.ivActive);
+    const dsaProbs = DSA.problems || [];
+    const dsaBadge = dsaProbs.length ? C.dsaStats(dsaProbs, S && S.dsa).solved + '/' + dsaProbs.length : '';
+
+    let todayBadge = '';
+    if (S) {
+      const dayObj = ensureDay();
+      const ps = C.planSummary(dayObj && dayObj.quests);
+      if (ps.totalSteps > 0) todayBadge = ps.doneSteps + '/' + ps.totalSteps;
+    }
+
+    const dT = C.diffDays(k, (SET && SET.toeicDate) || '2026-12-25');
+    const toeicGrpLabel = dT >= 0 ? ('TOEIC S&W · còn ' + dT + ' ngày') : 'TOEIC S&W';
+    const toe = C.toeicReadiness(V, (S && S.attempts) || []);
+
+    const dK = C.diffDays(k, (SET && SET.thesisDate) || '2026-12-31');
+    const thesisGrpLabel = dK >= 0 ? ('Khóa luận · còn ' + dK + ' ngày') : 'Khóa luận';
+    const thesisMin = ((S && S.thesis) || []).reduce((a, x) => a + (Number(x && x.min) || 0), 0);
+    const thesisHrs = round1(thesisMin / 60);
+    const thesisTarget = Math.max(1, Number((SET && SET.thesisTargetHours) || 40));
+    const thesisBadge = thesisHrs + '/' + thesisTarget + ' giờ';
+
+    const doneMap = (S && S.roadmap && S.roadmap.done) || {};
+    const ktTrack = roadmapTrackById('kotlin-android');
+    const ktPr = ktTrack ? C.roadmapTrackProgress(ktTrack, doneMap) : null;
+    const ktBadge = ktPr && ktPr.total ? ktPr.done + '/' + ktPr.total : '';
+
+    const projIds = ['rn-project-2', 'kotlin-project-1', 'kotlin-project-2'];
+    let projDone = 0, projTotal = 0;
+    projIds.forEach(pid => {
+      const tr = roadmapTrackById(pid);
+      if (!tr) return;
+      const pr = C.roadmapTrackProgress(tr, doneMap);
+      projDone += pr.done;
+      projTotal += pr.total;
+    });
+    const projBadge = projTotal ? projDone + '/' + projTotal : '';
+
+    const rmOv = (ROADMAP && ROADMAP.tracks && ROADMAP.tracks.length) ? C.roadmapOverview(ROADMAP, doneMap, k) : null;
+    const rmBadge = rmOv && rmOv.totalMilestones ? rmOv.doneMilestones + '/' + rmOv.totalMilestones : '';
+
+    const item = (href, key, ic, label, count, dotTitle) => `<a class="nav-item ${active === key ? 'active' : ''}" href="${href}">${I(ic)}<span>${label}</span>${dotTitle ? `<span class="nav-dot" title="${esc(dotTitle)}" aria-label="${esc(dotTitle)}"></span>` : (count ? `<span class="count">${count}</span>` : '')}</a>`;
     sidebar.innerHTML = `
-      <div class="nav-label">Tổng quan</div>
-      ${item('#/', 'home', I('house'), 'Trang chủ')}
-      ${item('#/de-thi', 'de-thi', I('info'), 'Về kỳ thi ĐGNL')}
-      <div class="nav-label">Kiến thức</div>
-      ${MKEYS.map(m => item('#/kien-thuc/' + m, 'kt-' + m, `<i class="dot ${m}" style="margin:0 4px"></i>`, `${m} · ${MODS[m].short}`)).join('')}
-      <div class="nav-label">Luyện tập</div>
-      ${item('#/luyen', 'luyen', I('list-checks'), 'Trắc nghiệm', QB.mcq.length)}
-      ${item('#/tu-luan', 'tu-luan', I('pen-line'), 'Tự luận & code', QB.essays.length)}
-      ${item('#/on-sai', 'on-sai', I('rotate-ccw'), 'Ôn câu sai', wrong || undefined)}
-      <div class="nav-label">Thi</div>
-      ${item('#/thi-thu', 'thi-thu', I('timer'), 'Thi thử 90 phút', ST.current && !ST.current.submitted ? '●' : undefined)}
-      <div class="sidebar-note">Câu hỏi tự soạn theo cấu trúc đề các khóa trước, <b>không phải đề thật</b>. Tiến độ lưu trên trình duyệt này.</div>`;
+      <div class="nav-label">Hôm nay</div>
+      ${item('#/', 'home', 'house', 'Kế hoạch hôm nay', todayBadge)}
+      <div class="nav-label">${esc(toeicGrpLabel)}</div>
+      ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', due)}
+      ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
+      ${item('#/speaking', 'speaking', 'mic', 'Speaking', toe.sp + '/30')}
+      ${item('#/writing', 'writing', 'pen-line', 'Writing', toe.wr + '/20')}
+      <div class="nav-label">${esc(thesisGrpLabel)}</div>
+      ${item('#/khoa-luan', 'khoa-luan', 'timer', 'Phiên tập trung', thesisBadge)}
+      <div class="nav-label">Đi làm Android / React Native</div>
+      ${item('#/phong-van', 'phong-van', 'message-square', 'Phỏng vấn', 0, hasIvActive ? 'Có buổi phỏng vấn đang dở' : '')}
+      ${item('#/dsa', 'dsa', 'code-xml', 'DSA', dsaBadge)}
+      ${item('#/kotlin', 'kotlin', 'graduation-cap', 'Kotlin &amp; Android', ktBadge)}
+      ${item('#/du-an', 'du-an', 'target', 'Dự án', projBadge)}
+      <div class="nav-label">Khác</div>
+      ${item('#/lo-trinh', 'lo-trinh', 'flag', 'Lộ trình', rmBadge)}
+      ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
+      ${item('#/cai-dat', 'cai-dat', 'settings-2', 'Cài đặt')}
+      <a class="nav-item" href="archive/dgnl/index.html" target="_blank" rel="noopener">${I('archive')}<span>Lưu trữ ĐGNL</span>${I('external-link')}</a>
+      <div class="sidebar-note">Câu hỏi do AI soạn mới mỗi lần. Thấy sai thì bấm <b>Báo sai</b>. Dữ liệu lưu ở <code>data/user</code> trên máy bạn.</div>`;
+  }
+
+  // ---------------- Trạng thái AI ----------------
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn' };
+  let aiInfo = null;
+  function paintAi(j) {
+    const el = document.getElementById('aiStatus');
+    if (!j) { el.innerHTML = `<span class="pill ai bad">${I('circle-alert')}<span class="hide-sm">Mất kết nối server</span></span>`; return; }
+    const a = j.ai;
+    let cls = 'ok', txt = 'AI sẵn sàng';
+    if (a.state === 'busy') { cls = 'busy'; txt = 'AI đang ' + (KIND_VI[a.running && a.running.kind] || 'làm việc') + (a.queued.length ? ' (+' + a.queued.length + ')' : ''); }
+    else if (a.state === 'het_luot') { cls = 'bad'; txt = 'Hết lượt AI'; }
+    else if (a.state === 'missing') { cls = 'bad'; txt = 'Không thấy agy'; }
+    el.innerHTML = `<span class="pill ai ${cls}" title="${esc(a.lastError || txt)}"><span class="aidot"></span><span class="hide-sm">${esc(txt)}</span></span>`;
+    if (a.state === 'het_luot') banner.innerHTML = `<div class="banner bad">${I('circle-alert')}<span>Tài khoản Antigravity này hết lượt. Đổi tài khoản trong Antigravity rồi bấm Thử lại. Câu đã soạn sẵn vẫn chơi bình thường.</span><button class="btn sm" id="aiRetry">Thử lại</button></div>`;
+    else if (a.state === 'missing') banner.innerHTML = `<div class="banner bad">${I('circle-alert')}<span>${esc(a.lastError)}</span><a class="btn sm" href="#/cai-dat">Mở Cài đặt</a></div>`;
+    else banner.innerHTML = '';
+    const rb = document.getElementById('aiRetry');
+    if (rb) rb.onclick = () => api('/ai/retry', 'POST').then(() => api('/ai/status')).then(paintAi).catch(() => {});
+  }
+  async function pollAi() {
+    try { const j = await api('/ai/status'); aiInfo = j.ai; paintAi(j); } catch (e) { aiInfo = null; paintAi(null); }
+    setTimeout(pollAi, aiInfo && (aiInfo.state === 'busy' || aiInfo.queued.length) ? 2500 : 6000);
   }
 
   // ---------------- Router ----------------
-  let timer = null;
   let cleanups = [];
-  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  const onCleanup = f => cleanups.push(f);
+  function every(ms, f) { const t = setInterval(f, ms); onCleanup(() => clearInterval(t)); return t; }
+  function later(ms, f) { const t = setTimeout(f, ms); onCleanup(() => clearTimeout(t)); return t; }
+  let animateNext = true;
+  const page = (html, cls) => { const a = animateNext ? ' animate' : ''; animateNext = false; return `<div class="page ${cls || ''}${a}">${html}</div>`; };
+  const head = (title, desc, eyebrow) => `<div class="page-head">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${title}</h1>${desc ? `<p>${desc}</p>` : ''}</div>`;
 
   function route() {
-    stopTimer();
-    cleanups.forEach(f => f()); cleanups = [];
-    document.onkeydown = null;
-    view.onclick = null; view.oninput = null; view.onchange = null;
-    const h = location.hash.replace(/^#\/?/, '');
-    const [path, qs] = h.split('?');
-    const parts = path.split('/').filter(Boolean);
-    const params = new URLSearchParams(qs || '');
-    const active = !parts.length ? 'home' : parts[0] === 'kien-thuc' ? 'kt-' + (MODS[parts[1]] ? parts[1] : 'A') : parts[0];
+    hideSelPop();
+    cleanups.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } });
+    cleanups = [];
+    document.onkeydown = null; view.onclick = null; view.oninput = null; view.onchange = null;
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     animateNext = true;
-    renderChrome(active);
+    renderSidebar();
     closeMenu();
     window.scrollTo(0, 0);
+    renderTop();
     switch (parts[0]) {
-      case 'de-thi': return viewExamInfo();
-      case 'kien-thuc': return viewNotes(MODS[parts[1]] ? parts[1] : 'A');
-      case 'luyen': return viewPractice(params);
-      case 'tu-luan': return parts[1] ? viewWritten(parts[1]) : viewWrittenList(params);
-      case 'on-sai': return viewWrong();
-      case 'thi-thu': return viewMock();
-      default: return viewHome();
+      case 'tu-vung': return parts[1] ? viewGame(parts[1]) : viewVocab();
+      case 'speaking': return viewToeic('speaking');
+      case 'writing': return viewToeic('writing');
+      case 'toeic': return parts[1] ? viewTask(parts[1]) : viewToeic('all');
+      case 'khoa-luan': return viewThesis();
+      case 'kotlin': return viewRoadmapTrack('kotlin-android');
+      case 'du-an': return viewProjects();
+      case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
+      case 'phong-van': return viewInterview();
+      case 'ngu-phap':
+        if (!parts[1]) return viewGrammar();
+        if (parts[1] === 'sua-loi') return gameGrammarSpot();
+        return viewGrammarTopic(decodeURIComponent(parts[1]));
+      case 'dsa': return parts[1] ? viewDsaProblem(decodeURIComponent(parts[1])) : viewDsaList();
+      case 'lo-trinh':
+        if (!parts[1]) return viewRoadmap();
+        if (parts[1] === 'kotlin' && parts[2]) return viewKotlinModule(decodeURIComponent(parts[2]));
+        return viewRoadmapTrack(decodeURIComponent(parts[1]));
+      case 'cai-dat': return viewSettings();
+      default: return viewToday();
     }
   }
-  window.addEventListener('hashchange', route);
-
-  // ---------------- Câu hỏi ----------------
-  function renderOptions(q, order, chosen, reveal, opts) {
-    opts = opts || {};
-    if (q.type === 'numeric') {
-      let cls = '';
-      if (reveal) cls = gradeObjective(q, chosen) ? 'right' : 'wrong';
-      return `<div class="num-input">
-          <input type="text" inputmode="decimal" autocomplete="off" placeholder="Nhập đáp số" value="${esc(chosen || '')}"
-            data-num="${q.id}" class="${cls}" ${reveal ? 'disabled' : ''}>
-          ${reveal || opts.noCheck ? '' : '<button class="btn primary" data-action="check-num">Kiểm tra</button>'}
-        </div>
-        <div class="hint">Dùng dấu phẩy hoặc chấm. Nhập được phân số (3/8) hoặc phần trăm (37,5%).</div>`;
-    }
-    return '<div class="opts">' + order.map((orig, k) => {
-      let cls = '', mark = '';
-      if (reveal) {
-        if (orig === q.answer) { cls = 'right'; mark = I('check', 'mark'); }
-        else if (orig === chosen) { cls = 'wrong'; mark = I('x', 'mark'); }
-        else cls = 'dim';
-      } else if (orig === chosen) cls = 'sel';
-      return `<button class="opt ${cls}" data-opt="${orig}" ${reveal ? 'disabled' : ''}>
-        <span class="key">${LETTERS[k]}</span><span class="txt">${md(q.options[orig])}</span>${mark}</button>`;
-    }).join('') + '</div>';
-  }
-  function renderExplain(q, chosen) {
-    const blank = isBlank(chosen);
-    const ok = gradeObjective(q, chosen);
-    const verdict = blank ? `${I('circle-alert')}Bỏ trống` : ok ? `${I('circle-check-big')}Chính xác` : `${I('circle-x')}Chưa đúng`;
-    const ans = q.type === 'numeric' || blank ? `<p><b>Đáp án:</b> ${esc(answerText(q))}</p>` : '';
-    return `<div class="explain ${ok ? 'ok' : 'bad'}"><div class="verdict">${verdict}</div>${ans}${md(q.explain || '')}</div>`;
-  }
-  function qMeta(q, right) {
-    return `<div class="q-meta">${modBadge(q.module)}<span>${esc(q.topic)}</span><span class="badge soft">${LEVEL[q.level] || ''}</span>
-      <span class="spacer"></span>${right || ''}</div>`;
+  function viewComingSoon(title, slug) {
+    const gp = slug === 'ngu-phap' && S && S.studyPlan ? (S.studyPlan.grammarPriority || []) : [];
+    const list = gp.length
+      ? `<div class="section-title">${I('sparkles')}Chủ điểm ngữ pháp đã đánh dấu ưu tiên (${gp.length})</div><div class="card">${gp.map(g => {
+        const topic = grammarTopicFor(g.id);
+        return `<div class="list-row"><div class="title"><b>${esc(topic ? topic.title : g.id)}</b><span>${esc(g.why_vi || (topic ? topic.rule : ''))}</span></div><span class="badge warn">đến hạn</span></div>`;
+      }).join('')}</div>`
+      : '';
+    view.innerHTML = page(`${head(title, slug === 'ngu-phap' ? 'Trang luyện Ngữ pháp sẽ mở ở đợt tiếp theo. Các chủ điểm ưu tiên từ lỗi Writing/Speaking đã được lưu sẵn.' : 'Trang luyện DSA nộp code sẽ mở ở đợt tiếp theo.', 'Sắp có')}${list}<div class="card card-pad"><p class="small muted" style="margin-top:0">Trong lúc chờ, bạn có thể đổi nhiệm vụ hôm nay (biểu tượng xoay) ở màn Hôm nay sang Phòng phỏng vấn hoặc Speaking/Writing.</p><div class="row"><a class="btn primary" href="#/">Về Hôm nay</a><a class="btn" href="#/phong-van">Mở Phòng phỏng vấn</a></div></div>`);
   }
 
-  // ---------------- Trang chủ ----------------
-  function viewHome() {
-    const total = QB.mcq.length;
-    let done = 0, ok = 0, wrong = 0;
-    QB.mcq.forEach(q => { const r = ST.q[q.id]; if (r) { done++; if (r.last) ok++; else wrong++; } });
-    const best = ST.mocks.length ? Math.max(...ST.mocks.map(m => m.total)) : null;
-    const wDone = QB.essays.filter(e => ST.w[e.id] && ST.w[e.id].revealed).length;
-    const ne = nextExam();
+  async function report(item, note) {
+    const n = note !== undefined ? note : prompt('Chỗ này sai ở đâu? (ghi ngắn, có thể để trống)');
+    if (n === null) return;
+    try { await api('/report', 'POST', { item, note: n, page: location.hash }); toast('Đã ghi lại để sửa. Cảm ơn bạn!', 'ok'); }
+    catch (e) { toast('Không gửi được: ' + e.message, 'bad'); }
+  }
+  function showError(e, retry, extra) {
+    const out = e.code === 'het_luot';
+    view.innerHTML = page(`<div class="card card-pad center-col">${I('circle-alert', 'i-lg')}<h3>${out ? 'Tài khoản Antigravity hết lượt' : 'AI chưa làm được'}</h3><p class="muted">${out ? 'Đổi sang tài khoản khác trong Antigravity rồi bấm Thử lại.' : esc(e.message)}</p>${extra ? `<p class="small muted">${esc(extra)}</p>` : ''}<div class="row center"><button class="btn primary" data-act="retry">${I('rotate-ccw')}Thử lại</button><a class="btn" href="#/">Về Hôm nay</a></div></div>`);
+    view.onclick = ev => { if (ev.target.closest('[data-act="retry"]')) { (out ? api('/ai/retry', 'POST') : Promise.resolve()).catch(() => {}).then(retry); } };
+  }
 
-    const stats = MKEYS.map(m => Object.assign({ m }, moduleStats(m)));
-    const tried = stats.filter(s => s.done >= 5);
-    const weakest = tried.length ? tried.sort((a, b) => a.ok / a.done - b.ok / b.done)[0] : stats.slice().sort((a, b) => a.done / a.total - b.done / b.total)[0];
-    const sugg = [];
-    if (wrong) sugg.push({ href: '#/on-sai', ic: 'rotate-ccw', t: `Ôn lại ${wrong} câu làm sai`, s: 'Làm đúng lại thì câu tự biến khỏi danh sách' });
-    sugg.push({ href: '#/luyen?m=' + weakest.m, ic: MODS[weakest.m].icon, t: `Luyện Module ${weakest.m} · ${MODS[weakest.m].name}`,
-      s: tried.length ? `Module đang yếu nhất, đúng ${pct(weakest.ok, weakest.done)}%` : `Mới làm ${weakest.done}/${weakest.total} câu` });
-    if (!ST.mocks.length) sugg.push({ href: '#/thi-thu', ic: 'timer', t: 'Làm bài thi thử đầu tiên', s: '90 phút, 40 câu khách quan + 2 bài viết' });
-    else if (wDone < QB.essays.length) sugg.push({ href: '#/tu-luan', ic: 'pen-line', t: 'Viết một bài tự luận / code', s: `Đã làm ${wDone}/${QB.essays.length} bài` });
+  // ---------------- Khóa luận: phiên tập trung ----------------
+  function startThesis(min) {
+    if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* bỏ qua */ } }
+    S.thesisRun = { start: Date.now(), min: min || 50 };
+    save(); route();
+  }
+  function finishThesis(minutes, auto) {
+    S.thesis.push({ t: Date.now(), min: Math.round(minutes) });
+    S.thesisRun = null;
+    gain(C.XP.thesis, 'phiên khóa luận');
+    progress('thesis', 1);
+    if (auto) { beep(); notify('Hết phiên khóa luận 50 phút', 'Nghỉ 10 phút rồi làm tiếp nhé!'); toast('Hết phiên 50 phút. Nghỉ 10 phút nhé!', 'quest'); }
+    if (routeKey() === 'khoa-luan') { animateNext = false; viewThesis(); }
+  }
+  function stopThesisEarly() {
+    const el = (Date.now() - S.thesisRun.start) / 60000;
+    if (el >= 25) return finishThesis(el, false);
+    if (!confirm('Phiên mới được ' + Math.floor(el) + ' phút, dưới 25 phút nên không tính. Vẫn dừng?')) return;
+    S.thesisRun = null; save(); route();
+  }
+  setInterval(() => {
+    if (!S || !S.thesisRun) return;
+    const left = thesisLeft();
+    if (left <= 0) return finishThesis(S.thesisRun.min, true);
+    document.querySelectorAll('[data-thesis-left]').forEach(el => { el.textContent = fmtTime(left); });
+  }, 1000);
 
-    view.innerHTML = page(`
-      ${head('Hôm nay ôn gì?', 'Bám theo cấu trúc đề ĐGNL các khóa trước: 90 phút, 4 module, trắc nghiệm kết hợp tình huống và code viết tay.', `${I('sparkles')}AI Thực Chiến · Vingroup × VinUni`)}
-      <div class="card hero">
-        <div>
-          ${ne ? `<div class="count">${daysUntil(ne.date)}<small>ngày</small></div>
-            <h2>đến ${esc(ne.label)}</h2><p>${new Date(ne.date + 'T00:00:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })}</p>`
-            : '<div class="count">Sẵn sàng</div><h2>Chưa có lịch thi mới</h2>'}
-        </div>
-        <div class="actions">
-          <a class="btn primary" href="#/luyen">${I('play')}Luyện tiếp</a>
-          <a class="btn" href="#/thi-thu">${I('timer')}Thi thử 90 phút</a>
-        </div>
+  // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
+  const PLAN_GROUP_LABEL = { toeic: 'TOEIC', thesis: 'Khóa luận', job: 'Đi làm' };
+
+  function rerollHintFor(q) {
+    if (!q) return 'Đổi việc (1 lần/ngày)';
+    if (q.id === 'job' || q.group === 'job') return 'Đổi sang việc Đi làm hợp lệ khác (1 lần/ngày)';
+    if (q.kind === 'speaking' || q.kind === 'writing') return 'Đổi dạng bài gợi ý (1 lần/ngày)';
+    return 'Đổi sang bản nhẹ giảm một nửa (1 lần/ngày)';
+  }
+
+  function renderStudyPlanCollapsible() {
+    const sp = (S && S.studyPlan) || C.blankStudyPlan();
+    const gp = sp.grammarPriority || [];
+    const cb = sp.conceptBoost || [];
+    const dp = sp.dsaPriority || [];
+    const hist = sp.history || [];
+    if (!sp.note_vi && !gp.length && !cb.length && !dp.length && !hist.length) return '';
+    const totalCount = gp.length + cb.length + dp.length;
+    const gHtml = gp.length ? `<div class="study-plan-group"><div class="study-plan-sub">Ngữ pháp cần ôn (${gp.length})</div><div class="study-plan-list">${gp.slice(0, 5).map(g => {
+      const topic = grammarTopicFor(g.id);
+      return `<div class="study-plan-item"><div><b>${esc(topic ? topic.title : g.id)}</b>${g.why_vi ? `<span>${esc(g.why_vi)}</span>` : ''}</div><span class="badge warn">đến hạn</span><a class="btn sm ghost" href="#/ngu-phap/${encodeURIComponent(g.id)}">Ôn ngay${I('arrow-right')}</a></div>`;
+    }).join('')}</div></div>` : '';
+    const cHtml = cb.length ? `<div class="study-plan-group"><div class="study-plan-sub">Kiến thức phỏng vấn ưu tiên (${cb.length})</div><div class="study-plan-list">${cb.slice(0, 5).map(c => {
+      const card = cardFor(c.cardId);
+      return `<div class="study-plan-item"><div><b>${esc(card.concept)}</b>${c.why_vi ? `<span>${esc(c.why_vi)}</span>` : ''}</div><a class="btn sm ghost" href="#/phong-van">Luyện${I('arrow-right')}</a></div>`;
+    }).join('')}</div></div>` : '';
+    const dHtml = dp.length ? `<div class="study-plan-group"><div class="study-plan-sub">Bài DSA cần củng cố (${dp.length})</div><div class="study-plan-list">${dp.slice(0, 5).map(d => {
+      const p = dsaProblemFor(d.id);
+      return `<div class="study-plan-item"><div><b>${esc(p ? p.title : (d.title || d.id))}</b>${d.why_vi ? `<span>${esc(d.why_vi)}</span>` : ''}</div><a class="btn sm ghost" href="#/dsa/${encodeURIComponent(d.id)}">Làm lại${I('arrow-right')}</a></div>`;
+    }).join('')}</div></div>` : '';
+    const hHtml = hist.length ? `<details class="study-plan-hist"><summary>Lịch sử điều chỉnh (${hist.length})</summary>${hist.slice(0, 10).map(h => {
+      const tags = [];
+      if (h.grammar && h.grammar.length) tags.push(h.grammar.length + ' ngữ pháp');
+      if (h.words && h.words.length) tags.push(h.words.length + ' từ mới');
+      if (h.concepts && h.concepts.length) tags.push(h.concepts.length + ' thẻ phỏng vấn');
+      if (h.dsa && h.dsa.length) tags.push(h.dsa.length + ' bài DSA');
+      return `<div class="study-plan-hist-row"><div><b>${esc(h.source || 'Điều chỉnh')}</b> <span class="small muted">· ${h.t ? fmtDate(h.t) : viDate(h.day)}</span>${tags.length ? ' <span class="badge soft">' + esc(tags.join(' · ')) + '</span>' : ''}</div>${h.note_vi ? `<div>${esc(h.note_vi)}</div>` : ''}</div>`;
+    }).join('')}</details>` : '';
+    return `<details class="card card-pad today-details study-plan-card">
+      <summary class="today-details-sum">
+        <span class="row" style="gap:8px;flex:1;min-width:0">
+          ${I('sparkles')}<b>Ôn theo lỗi gần đây</b>
+          ${totalCount ? `<span class="badge warn">${totalCount} mục ưu tiên</span>` : ''}
+          ${sp.updatedAt ? `<span class="small muted hide-sm">${sp.source ? esc(sp.source) + ' · ' : ''}${fmtDate(sp.updatedAt)}</span>` : ''}
+        </span>
+        <span class="small muted">Mở / thu gọn</span>
+      </summary>
+      <div class="today-details-body">
+        ${sp.note_vi ? `<p class="study-plan-note">${esc(sp.note_vi)}</p>` : ''}
+        ${gHtml}${cHtml}${dHtml}${hHtml}
       </div>
-      <div class="grid cols-4" style="margin-top:12px">
-        <div class="card stat"><div class="k">${I('list-checks')}Câu đã làm</div><div class="v">${done}<small> / ${total}</small></div>
-          <div class="progress thin" style="margin-top:10px"><i style="width:${pct(done, total)}%"></i></div></div>
-        <div class="card stat"><div class="k">${I('target')}Tỉ lệ đúng</div><div class="v">${pct(ok, done)}%</div><div class="s">${ok} câu đúng ở lần gần nhất</div></div>
-        <div class="card stat"><div class="k">${I('rotate-ccw')}Câu sai cần ôn</div><div class="v">${wrong}</div><div class="s">${wrong ? '<a href="#/on-sai" style="text-decoration:underline">Ôn ngay</a>' : 'Chưa có câu sai'}</div></div>
-        <div class="card stat"><div class="k">${I('trophy')}Thi thử cao nhất</div><div class="v">${best === null ? '–' : best}${best === null ? '' : '<small> / 100</small>'}</div><div class="s">${ST.mocks.length} lần thi</div></div>
-      </div>
-      <div class="section-title">Tiến độ theo module<span class="spacer"></span><a class="btn ghost sm" href="#/de-thi">Cấu trúc đề ${I('arrow-right')}</a></div>
-      <div class="card mod-list">
-        ${stats.map(s => `<div class="mod-row">
-          <div class="mod-icon ${s.m}">${I(MODS[s.m].icon)}</div>
-          <div><div class="name">Module ${s.m} · ${MODS[s.m].name}</div><div class="desc">${MODS[s.m].desc}</div></div>
-          <div class="prog"><div class="progress ${s.m}"><i style="width:${pct(s.done, s.total)}%"></i></div>
-            <div class="meta"><span>${s.done}/${s.total} câu</span><span>${s.done ? 'đúng ' + pct(s.ok, s.done) + '%' : 'chưa làm'}</span></div></div>
-          <div class="acts row"><a class="btn ghost sm" href="#/kien-thuc/${s.m}">${I('book-open')}Học</a><a class="btn sm" href="#/luyen?m=${s.m}">Luyện</a></div>
-        </div>`).join('')}
-      </div>
-      <div class="section-title">Gợi ý tiếp theo</div>
-      <div class="card list">${sugg.map(g => `<a class="list-row" href="${g.href}"><div class="mod-icon">${I(g.ic)}</div>
-        <div class="title"><b>${esc(g.t)}</b><span>${esc(g.s)}</span></div><span class="chev">${I('chevron-right')}</span></a>`).join('')}</div>`);
+    </details>`;
   }
 
-  // ---------------- Về kỳ thi & Kiến thức (dùng chung bố cục có mục lục) ----------------
-  function proseWithToc(html) {
-    return `<div class="notes-layout"><article class="card notes-card prose" id="prose">${html}</article>
-      <nav class="toc" id="toc"></nav></div>`;
-  }
-  function wireToc() {
-    const heads = [...view.querySelectorAll('#prose h2')];
-    const toc = $('#toc');
-    heads.forEach((h, i) => { h.id = 'sec-' + i; });
-    toc.innerHTML = '<div class="toc-title">Trong trang này</div>' +
-      heads.map((h, i) => `<a href="javascript:void 0" data-scroll="sec-${i}">${esc(h.textContent)}</a>`).join('');
-    const links = [...toc.querySelectorAll('a')];
-    const setOn = id => links.forEach(a => a.classList.toggle('on', a.dataset.scroll === id));
-    if (heads[0]) setOn(heads[0].id);
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        let cur = heads[0];
-        for (const h of heads) { if (h.getBoundingClientRect().top < 140) cur = h; else break; }
-        if (cur) setOn(cur.id);
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    cleanups.push(() => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); });
-    view.onclick = e => {
-      const a = e.target.closest('[data-scroll]');
-      if (a) { e.preventDefault(); document.getElementById(a.dataset.scroll).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    };
-  }
-  function viewExamInfo() {
-    view.innerHTML = page(head('Về kỳ thi ĐGNL', 'Tổng hợp từ thông báo chính thức, chia sẻ của người thi trước và tài liệu cộng đồng.', `${I('info')}Tổng quan`) + proseWithToc(md(QB.overview || '')));
-    wireToc();
-  }
-  function viewNotes(m) {
-    view.innerHTML = page(`
-      ${head(`Module ${m} · ${MODS[m].name}`, MODS[m].desc + '.', `${I('book-open')}Kiến thức`)}
-      <div class="row" style="margin-bottom:18px">
-        <div class="seg">${MKEYS.map(k => `<a class="${k === m ? 'on' : ''}" href="#/kien-thuc/${k}"><i class="dot ${k}"></i>Module ${k}</a>`).join('')}</div>
-        <span class="spacer"></span><a class="btn sm" href="#/luyen?m=${m}">${I('list-checks')}Luyện câu hỏi Module ${m}</a>
-      </div>
-      ${proseWithToc(md(QB.notes[m] || 'Đang cập nhật.'))}`);
-    wireToc();
-  }
+  // Thẻ "Hôm nay ở đây" dùng chung ở đầu các trang (đợt H, mục 5).
+  function renderTodayHereCard(section, opts) {
+    if (!S) return '';
+    const o = opts || {};
+    const k = today();
+    const d = ensureDay();
+    const steps = (d && Array.isArray(d.quests)) ? d.quests : [];
 
-  // ---------------- Luyện trắc nghiệm ----------------
-  let PS = null;
-  function viewPractice(params) {
-    const src = params.get('src') === 'sai' ? 'sai' : 'bank';
-    const m = MODS[params.get('m')] ? params.get('m') : 'all';
-    const t = params.get('t') || '';
-    const mode = params.get('mode') === 'tron' ? 'tron' : 'moi';
-    const key = [src, m, t, mode].join('|');
-    if (!PS || PS.key !== key) {
-      let pool = src === 'sai' ? wrongIds().map(id => qById[id]) : QB.mcq.slice();
-      if (m !== 'all') pool = pool.filter(q => q.module === m);
-      if (t) pool = pool.filter(q => q.topic === t);
-      pool = shuffle(pool);
-      if (mode === 'moi' && src === 'bank') pool.sort((a, b) => (ST.q[a.id] ? 1 : 0) - (ST.q[b.id] ? 1 : 0));
-      PS = { key, ids: pool.map(q => q.id), idx: 0, orders: {}, chosen: {}, revealed: {}, ok: 0, done: 0 };
-    }
-    const link = o => {
-      const v = Object.assign({ src, m, t, mode }, o);
-      return qsLink('#/luyen', { src: v.src === 'sai' ? 'sai' : '', m: v.m !== 'all' ? v.m : '', t: v.t, mode: v.mode === 'tron' ? 'tron' : '' });
-    };
-    const topics = m === 'all' ? [] : topicsOf(m);
-    const header = head(src === 'sai' ? 'Luyện lại câu sai' : 'Luyện trắc nghiệm',
-      src === 'sai' ? 'Các câu bạn làm sai ở lần gần nhất.' : 'Chọn đáp án là thấy ngay đúng sai và lời giải.', `${I('list-checks')}Luyện tập`) + `
-      <div class="card toolbar">
-        <div class="seg">
-          <a class="${m === 'all' ? 'on' : ''}" href="${link({ m: 'all', t: '' })}">Tất cả</a>
-          ${MKEYS.map(k => `<a class="${m === k ? 'on' : ''}" href="${link({ m: k, t: '' })}"><i class="dot ${k}"></i>${k}</a>`).join('')}
+    if (section === 'vocab') {
+      const rev = steps.find(q => q.id === 'review' || q.kind === 'vocab');
+      const nw = steps.find(q => q.id === 'new' || q.kind === 'vocab_new');
+      if (!rev && !nw) return '';
+      const allDone = (!rev || rev.done) && (!nw || nw.done);
+      let title = '', sub = '';
+      if (allDone) {
+        title = 'Đã xong phần hôm nay';
+        sub = 'Hoàn thành kế hoạch từ vựng hôm nay' + (rev ? ' · ôn ' + rev.progress + '/' + rev.target : '') + (nw ? ' · học mới ' + nw.progress + '/' + nw.target : '') + '.';
+      } else if (rev && nw) {
+        title = 'Hôm nay: ôn ' + rev.target + ' từ đến hạn, rồi học ' + nw.target + ' từ mới';
+        sub = 'Ôn tập: ' + (rev.progress || 0) + '/' + rev.target + ' từ · Từ mới: ' + (nw.progress || 0) + '/' + nw.target + ' từ.';
+      } else if (rev) {
+        title = 'Hôm nay: ôn ' + rev.target + ' từ đến hạn';
+        sub = (rev.progress || 0) + '/' + rev.target + ' từ · ' + (rev.detail || '');
+      } else {
+        title = 'Hôm nay: học ' + nw.target + ' từ mới';
+        sub = (nw.progress || 0) + '/' + nw.target + ' từ · ' + (nw.detail || '');
+      }
+      const primaryIsNew = !allDone && (!rev || rev.done) && nw && !nw.done;
+      const acts = allDone
+        ? `<a class="btn sm primary" href="#/tu-vung/lat-the">${I('play')}Học thêm</a><a class="btn sm" href="#/tu-vung/hoc-moi">${I('sparkles')}Học từ mới</a>`
+        : (primaryIsNew
+          ? `<a class="btn sm primary" href="#/tu-vung/hoc-moi">${I('sparkles')}Học từ mới</a><a class="btn sm" href="#/tu-vung/lat-the">${I('layers')}Ôn ngay</a>`
+          : `<a class="btn sm primary" href="#/tu-vung/lat-the">${I('play')}Ôn ngay</a>${nw ? `<a class="btn sm" href="#/tu-vung/hoc-moi">${I('sparkles')}Học từ mới</a>` : ''}`);
+      return `<div class="card card-pad today-here ${allDone ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${allDone ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span></div>
+          <b>${esc(title)}</b>
+          ${sub ? `<div class="small muted">${esc(sub)}</div>` : ''}
         </div>
-        ${src === 'bank' ? `<div class="select"><select id="topicSel" ${m === 'all' ? 'disabled' : ''} aria-label="Chủ đề">
-          <option value="">${m === 'all' ? 'Chọn module để lọc chủ đề' : 'Mọi chủ đề'}</option>
-          ${topics.map(([name, n]) => `<option value="${esc(name)}" ${t === name ? 'selected' : ''}>${esc(name)} (${n})</option>`).join('')}
-        </select></div>
-        <div class="seg"><a class="${mode === 'moi' ? 'on' : ''}" href="${link({ mode: 'moi' })}">Chưa làm trước</a>
-          <a class="${mode === 'tron' ? 'on' : ''}" href="${link({ mode: 'tron' })}">${I('shuffle')}Ngẫu nhiên</a></div>` : ''}
-        <span class="spacer"></span><span class="small muted" id="sessStat"></span>
+        <div class="row today-here-acts">${acts}</div>
       </div>`;
+    }
 
-    function render() {
-      if (!PS.ids.length) {
-        view.innerHTML = page(header + `<div class="card empty">${I('circle-check-big')}<div>${src === 'sai' ? 'Không còn câu sai nào. Làm thêm câu mới nhé!' : 'Không có câu hỏi phù hợp bộ lọc.'}</div></div>`, 'narrow');
+    if (section === 'grammar') {
+      const gStep = steps.find(q => q.id === 'grammar' || q.kind === 'grammar');
+      if (!gStep) return '';
+      const topics = GRAMMAR.topics || [];
+      const dueItems = C.grammarDueList(topics, S.grammar || {}, S.studyPlan, k);
+      const nextList = dueItems.length ? dueItems.slice(0, gStep.target).map(x => x.topic) : topics.slice(0, gStep.target);
+      const firstHref = nextList[0] ? '#/ngu-phap/' + encodeURIComponent(nextList[0].id) : '#/ngu-phap/sua-loi';
+      const done = !!gStep.done;
+      const chipsHtml = !done && nextList.length
+        ? `<div class="today-here-chips">${nextList.map((t, idx) => `<a class="today-topic-chip" href="#/ngu-phap/${encodeURIComponent(t.id)}"><b>${idx + 1}.</b> ${esc(t.title)}</a>`).join('')}</div>`
+        : '';
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${gStep.progress || 0}/${gStep.target} chủ điểm</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : 'Hôm nay: ' + gStep.target + ' chủ điểm'}</b>
+          ${done ? `<div class="small muted">Bạn đã hoàn thành ${gStep.progress}/${gStep.target} chủ điểm ngữ pháp hôm nay.</div>` : chipsHtml}
+        </div>
+        <div class="row today-here-acts">
+          <a class="btn sm primary" href="${firstHref}">${I('play')}${done ? 'Học thêm' : 'Bắt đầu'}</a>
+        </div>
+      </div>`;
+    }
+
+    if (section === 'speaking' || section === 'writing') {
+      const step = steps.find(q => q.kind === section);
+      if (!step) return '';
+      const fallbackKind = section === 'speaking' ? 's_q12' : 'w_email';
+      const sugKind = step.suggestedKind || (String(step.href || '').startsWith('#/toeic/') ? String(step.href).slice(8) : fallbackKind);
+      const sugInfo = TASK_INFO[sugKind] || { title: sugKind };
+      const done = !!step.done;
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${step.progress || 0}/${step.target} bài</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : 'Hôm nay nên làm: ' + esc(sugInfo.title)}</b>
+          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + (section === 'speaking' ? 'Speaking' : 'Writing') + ' hôm nay.' : (step.detail || ''))}</div>
+        </div>
+        <div class="row today-here-acts">
+          <a class="btn sm primary" href="#/toeic/${encodeURIComponent(sugKind)}">${I('play')}${done ? 'Học thêm' : 'Làm ngay'}</a>
+        </div>
+      </div>`;
+    }
+
+    if (section === 'thesis') {
+      const tStep = steps.find(q => q.id === 'thesis' || q.kind === 'thesis');
+      if (!tStep) return '';
+      const done = !!tStep.done;
+      const run = S.thesisRun;
+      const btn = run
+        ? `<button class="btn sm" data-act="thesis-stop">${I('square')}Dừng sớm</button>`
+        : `<button class="btn sm primary" data-act="thesis-start">${I('play')}${done ? 'Học thêm' : 'Bắt đầu phiên 50 phút'}</button>`;
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${tStep.progress || 0}/${tStep.target} phiên</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : 'Hôm nay: ' + (tStep.progress || 0) + '/' + tStep.target + ' phiên tập trung 50 phút'}</b>
+          <div class="small muted">${esc(tStep.detail || '')}</div>
+        </div>
+        <div class="row today-here-acts">${btn}</div>
+      </div>`;
+    }
+
+    // Phỏng vấn, DSA, Kotlin, Dự án: chỉ hiện khi bước 'job' hôm nay đúng loại đó.
+    const job = steps.find(q => q.id === 'job');
+    if (!job) return '';
+    if (section === 'interview' && job.kind === 'interview') {
+      const done = !!job.done;
+      const hasAct = C.hasActiveInterview(S.ivActive);
+      const btn = hasAct
+        ? `<button class="btn sm primary" data-act="iv-resume">${I('play')}Tiếp tục buổi dở</button>`
+        : `<button class="btn sm primary" data-act="start">${I('play')}${done ? 'Học thêm' : 'Bắt đầu phỏng vấn'}</button>`;
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây · Đi làm</span><span class="badge ${done ? 'ok' : 'soft'}">${job.progress || 0}/${job.target}</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : esc(job.label)}</b>
+          <div class="small muted">${esc(job.detail || '')}</div>
+        </div>
+        <div class="row today-here-acts">${btn}</div>
+      </div>`;
+    }
+    if (section === 'dsa' && job.kind === 'dsa') {
+      const done = !!job.done;
+      const probs = DSA.problems || [];
+      const pri = ((S.studyPlan && S.studyPlan.dsaPriority) || []).map(x => dsaProblemFor(x.id)).find(Boolean);
+      const nextProb = pri || probs.find(p => C.dsaProblemStatus(S.dsa && S.dsa[p.id]) !== 'solved') || probs[0];
+      const href = nextProb ? '#/dsa/' + encodeURIComponent(nextProb.id) : '#/dsa';
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây · Đi làm</span><span class="badge ${done ? 'ok' : 'soft'}">${job.progress || 0}/${job.target}</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : esc(job.label)}</b>
+          <div class="small muted">${nextProb ? 'Gợi ý: ' + esc(nextProb.title) : esc(job.detail || '')}</div>
+        </div>
+        <div class="row today-here-acts"><a class="btn sm primary" href="${href}">${I('play')}${done ? 'Học thêm' : 'Mở bài gợi ý'}</a></div>
+      </div>`;
+    }
+    if (section === 'kotlin' && job.kind === 'kotlin') {
+      const done = !!job.done;
+      const ktTrack = roadmapTrackById('kotlin-android');
+      const nextMod = ktTrack ? C.roadmapTrackProgress(ktTrack, S.roadmap && S.roadmap.done).nextItem : null;
+      const href = nextMod ? '#/lo-trinh/kotlin/' + encodeURIComponent(nextMod.id) : '#/kotlin';
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây · Đi làm</span><span class="badge ${done ? 'ok' : 'soft'}">${job.progress || 0}/${job.target}</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : esc(job.label)}</b>
+          <div class="small muted">${nextMod ? 'Module tiếp theo: ' + esc(nextMod.title) : esc(job.detail || '')}</div>
+        </div>
+        <div class="row today-here-acts"><a class="btn sm primary" href="${href}">${I('play')}${done ? 'Học thêm' : 'Vào học ngay'}</a></div>
+      </div>`;
+    }
+    if (section === 'projects' && (job.kind === 'project_rn' || job.kind === 'project_kt')) {
+      const activePid = job.projectId || (job.kind === 'project_rn' ? 'rn-project-2' : 'kotlin-project-1');
+      if (o.trackId && o.trackId !== activePid) return '';
+      const done = !!job.done;
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây · Đi làm</span><span class="badge ${done ? 'ok' : 'soft'}">${job.progress || 0}/${job.target}</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : esc(job.label)}</b>
+          <div class="small muted">${esc(job.detail || '')}</div>
+        </div>
+        <div class="row today-here-acts"><a class="btn sm primary" href="#/lo-trinh/${encodeURIComponent(activePid)}">${I('play')}${done ? 'Học thêm' : 'Mở dự án'}</a></div>
+      </div>`;
+    }
+    return '';
+  }
+
+  function viewToday() {
+    const k = today();
+    currentDay = k;
+    const d = ensureDay();
+    const steps = Array.isArray(d.quests) ? d.quests : [];
+    const sum = C.planSummary(steps);
+    const lv = C.levelInfo(S.xp);
+    const st = C.streakNow(S.streak, k);
+    const vs = C.vocabStats(V, k);
+    const toe = C.toeicReadiness(V, S.attempts);
+    const dT = C.diffDays(k, SET.toeicDate);
+    const hr = new Date().getHours();
+    const hello = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+    const dateEyebrow = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
+    const summaryLine = `Hôm nay ${sum.totalSteps} bước · khoảng ${sum.studyMinutes} phút${sum.thesisSessions > 0 ? ' + ' + sum.thesisSessions + ' phiên khóa luận' : ''}`;
+
+    const nextIdx = sum.nextStep ? steps.findIndex(q => q.id === sum.nextStep.id) + 1 : 0;
+    let heroCtaHtml = '';
+    if (!sum.allDone && sum.nextStep) {
+      heroCtaHtml = `<div class="today-hero-cta">
+        <a class="btn primary" href="${esc(sum.nextStep.href)}">${I('play')}Làm bước tiếp theo${I('arrow-right')}</a>
+        <span class="small muted">Bước ${nextIdx}/${sum.totalSteps}: <b>${esc(sum.nextStep.label)}</b></span>
+      </div>`;
+    } else {
+      const todayJob = steps.find(q => q.id === 'job');
+      const altJobs = [
+        { kind: 'interview', label: 'Phỏng vấn ngắn', href: '#/phong-van' },
+        { kind: 'dsa', label: 'Giải thêm 1 bài DSA', href: '#/dsa' },
+        { kind: 'kotlin', label: 'Học 1 phần Kotlin', href: '#/kotlin' },
+      ].filter(x => !todayJob || x.kind !== todayJob.kind).slice(0, 2);
+      heroCtaHtml = `<div class="today-done-banner">
+        <div class="row" style="gap:8px;margin-bottom:6px">${I('trophy')}<b>Trọn vẹn cả ${sum.totalSteps} bước hôm nay rồi! Tuyệt vời!</b></div>
+        <div class="row" style="gap:8px">
+          <span class="small muted">Muốn học thêm:</span>
+          <a class="btn sm" href="#/tu-vung/lat-the">Ôn nhẹ thêm từ vựng</a>
+          ${altJobs.map(a => `<a class="btn sm" href="${a.href}">${esc(a.label)}</a>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    const questsHtml = steps.length
+      ? steps.map((q, idx) => {
+        const pct = Math.min(100, Math.round((100 * (Number(q.progress) || 0)) / Math.max(1, q.target)));
+        const isNext = !q.done && sum.nextStep && sum.nextStep.id === q.id;
+        const grpLabel = PLAN_GROUP_LABEL[q.group] || 'Học';
+        return `<div class="quest plan-step ${q.done ? 'done' : ''} ${isNext ? 'is-next' : ''}">
+          <span class="qcheck" title="${q.done ? 'Đã hoàn thành' : 'Bước ' + (idx + 1)}">${q.done ? I('check') : (idx + 1)}</span>
+          <div class="qbody">
+            <div class="qtitle-row">
+              <b>${esc(q.label)}</b>
+              <span class="badge soft grp-${esc(q.group || 'toeic')}">${esc(grpLabel)}</span>
+            </div>
+            ${q.detail ? `<div class="qdetail">${esc(q.detail)}</div>` : ''}
+            <div class="progress thin"><i style="width:${pct}%"></i></div>
+          </div>
+          <div class="qmeta">
+            <span class="qnum">${q.progress || 0}/${q.target}${q.unit ? ' ' + esc(q.unit) : ''}</span>
+            <span class="badge soft qmin">${I('clock')}~${Number(q.minutes) || 0}p</span>
+            <span class="badge soft hide-sm">+${q.xp} XP</span>
+            ${q.done ? '' : `<a class="btn sm ${isNext ? 'primary' : ''}" href="${esc(q.href)}">Đi${I('arrow-right')}</a>`}
+            ${!q.done && !d.rerolled ? `<button class="btn sm ghost" data-reroll="${esc(q.id)}" title="${esc(rerollHintFor(q))}">${I('shuffle')}</button>` : ''}
+          </div>
+        </div>`;
+      }).join('')
+      : '<div class="empty">Chưa có bước nào trong kế hoạch hôm nay. Kiểm tra mục Track trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>';
+
+    const rmOv = (ROADMAP && ROADMAP.tracks && ROADMAP.tracks.length) ? C.roadmapOverview(ROADMAP, S.roadmap && S.roadmap.done, k) : null;
+    const rmHot = rmOv ? rmOv.tracks.filter(x => x.status.highlight).slice(0, 2) : [];
+    const rmMiniHtml = rmOv ? `<div class="card boss boss-mini">
+      <div class="boss-head"><b>Lộ trình</b><span class="badge soft">${rmOv.doneMilestones}/${rmOv.totalMilestones} mốc</span></div>
+      <div class="progress thin"><i style="width:${rmOv.pct}%"></i></div>
+      <div class="small muted">${rmHot.length ? 'Đang tới hạn: ' + rmHot.map(x => esc(x.track.short || x.track.title)).join(' · ') : 'Mọi track mở ngay · tiến độ ' + rmOv.pct + '%'}</div>
+      <div class="row" style="margin-top:auto;padding-top:4px"><a class="btn sm" href="#/lo-trinh">${I('flag')}Xem dòng thời gian</a></div>
+    </div>` : '';
+
+    view.innerHTML = page(`
+      <div class="card card-pad today-hero">
+        <div class="eyebrow">${esc(dateEyebrow)}</div>
+        <h1 class="today-hello">${hello}!</h1>
+        <p class="today-sum">${esc(summaryLine)}${sum.doneSteps > 0 && !sum.allDone ? ` · đã xong <b>${sum.doneSteps}/${sum.totalSteps}</b>` : ''}</p>
+        ${heroCtaHtml}
+      </div>
+
+      <div class="section-title">${I('list-checks')}Kế hoạch hôm nay <span class="spacer"></span><span class="small muted">${sum.doneSteps}/${sum.totalSteps} bước${d.rerolled ? ' · đã đổi 1 việc' : ' · được đổi 1 việc'}</span></div>
+      <div class="card quests">${questsHtml}</div>
+
+      <div class="grid cols-4 today-metrics">
+        <div class="card stat-mini"><div class="k">${I('zap')}Cấp ${lv.level}</div><div class="v">${lv.pct}%</div><div class="progress thin" style="margin-top:5px"><i style="width:${lv.pct}%"></i></div></div>
+        <div class="card stat-mini"><div class="k">${I('sparkles')}Tổng XP</div><div class="v">${S.xp.toLocaleString('vi-VN')}</div><div class="s">Hôm nay +${d.xp || 0} XP</div></div>
+        <div class="card stat-mini"><div class="k">${I('flame')}Chuỗi ngày</div><div class="v">${st.count} <small>ngày</small></div><div class="s">${st.shields} khiên${st.atRisk ? ' · giữ chuỗi hôm nay' : ''}</div></div>
+        <div class="card stat-mini"><div class="k">${I('layers')}Từ đến hạn</div><div class="v">${vs.due} <small>/ ${vs.total}</small></div><div class="s">${vs.mastered} đã thuộc</div></div>
+      </div>
+
+      ${renderStudyPlanCollapsible()}
+
+      <div class="grid cols-2 today-bottom-grid">
+        <div class="card boss boss-mini">
+          <div class="boss-head"><b>Boss TOEIC S&amp;W</b>${dT >= 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : '<span class="badge soft">đã qua ngày thi</span>'}</div>
+          <div class="hpbar"><i style="width:${toe.pct}%"></i><span>Sẵn sàng ${toe.pct}%</span></div>
+          <div class="small muted">Từ thuộc ${Math.round(toe.parts.vocab * 100)}% · Speaking ${toe.sp}/30 · Writing ${toe.wr}/20</div>
+          <div class="row" style="margin-top:auto;padding-top:4px"><a class="btn sm" href="#/speaking">${I('mic')}Speaking</a><a class="btn sm" href="#/writing">${I('pen-line')}Writing</a></div>
+        </div>
+        ${rmMiniHtml}
+      </div>`);
+
+    view.onclick = e => {
+      const b = e.target.closest('[data-reroll]');
+      if (!b) return;
+      const dk = today();
+      S.days[dk] = C.rerollQuest(ensureDay(), b.dataset.reroll, buildPlanCtx(dk));
+      save();
+      renderSidebar();
+      refreshToday();
+    };
+  }
+
+  // ================= KHÓA LUẬN (#/khoa-luan) =================
+  function viewThesis() {
+    const k = today();
+    const dK = C.diffDays(k, SET.thesisDate);
+    const totalMin = (S.thesis || []).reduce((a, x) => a + (Number(x && x.min) || 0), 0);
+    const hours = totalMin / 60;
+    const target = Math.max(1, Number(SET.thesisTargetHours) || 40);
+    const hp = Math.min(100, Math.round((100 * hours) / target));
+    const remainMin = Math.max(0, target * 60 - totalMin);
+    const daysLeft = Math.max(1, dK);
+    const perDay = remainMin > 0 && dK >= 0 ? Math.max(1, Math.ceil(remainMin / (50 * daysLeft))) : 0;
+    const todaySessions = (S.thesis || []).filter(x => x && C.dayKey(x.t) === k);
+    const todayMin = todaySessions.reduce((a, x) => a + (Number(x.min) || 0), 0);
+    const run = S.thesisRun;
+    const recent = (S.thesis || []).slice().reverse().slice(0, 15);
+    const desc = dK >= 0
+      ? `Hạn nộp ${viDate(SET.thesisDate)} (còn ${dK} ngày). Làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ phiên tập trung 50 phút.`
+      : `Hạn nộp dự kiến ${viDate(SET.thesisDate)}. Làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ phiên tập trung 50 phút.`;
+
+    view.innerHTML = page(`
+      ${head('Phiên tập trung · Khóa luận', desc, 'Khóa luận')}
+      ${renderTodayHereCard('thesis')}
+      <div class="card card-pad boss thesis-focus-card">
+        <div class="boss-head">
+          <b>Tiến độ Khóa luận</b>
+          ${dK >= 0 ? `<span class="badge ${dK <= 7 ? 'bad' : ''}">còn ${dK} ngày</span>` : '<span class="badge soft">đã qua hạn dự kiến</span>'}
+        </div>
+        <div class="hpbar thesis"><i style="width:${hp}%"></i><span>${hours.toFixed(1)} / ${target} giờ (${hp}%)</span></div>
+        <div class="small muted">
+          ${remainMin <= 0
+            ? 'Đã đạt mục tiêu ' + target + ' giờ khóa luận!'
+            : (dK >= 0
+              ? `Còn thiếu ${round1(remainMin / 60)} giờ · cần khoảng <b>${perDay} phiên</b> (50 phút) mỗi ngày.`
+              : `Còn thiếu ${round1(remainMin / 60)} giờ so với mục tiêu ${target} giờ.`)}
+          · Hôm nay đã làm <b>${todaySessions.length} phiên</b> (${todayMin} phút).
+        </div>
+        <div class="row thesis-actions" style="margin-top:6px">
+          ${run
+            ? `<span class="timer thesis-big-timer">${I('timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b></span>
+               <button class="btn danger" data-act="thesis-stop">${I('square')}Dừng sớm</button>
+               <span class="small muted">Làm từ 25 phút trở lên vẫn được tính khi dừng sớm.</span>`
+            : `<button class="btn primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>
+               <button class="btn" data-act="thesis-log">${I('plus')}Đã làm 1 phiên (ghi tay)</button>`}
+        </div>
+        <div class="small muted" style="margin-top:4px">Ghi chú: làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ.</div>
+      </div>
+
+      <div class="grid cols-3" style="margin-top:12px">
+        <div class="card stat"><div class="k">${I('clock')}Tổng thời gian</div><div class="v">${round1(hours)} <small>/ ${target} giờ</small></div><div class="s">Còn ${round1(remainMin / 60)} giờ</div></div>
+        <div class="card stat"><div class="k">${I('timer')}Phiên hôm nay</div><div class="v">${todaySessions.length} <small>phiên</small></div><div class="s">${todayMin} phút tập trung hôm nay</div></div>
+        <div class="card stat"><div class="k">${I('trophy')}Tổng số phiên</div><div class="v">${(S.thesis || []).length}</div><div class="s">${totalMin} phút tích lũy</div></div>
+      </div>
+
+      <div class="section-title">${I('history')}Phiên gần đây (${(S.thesis || []).length})</div>
+      <div class="card">${recent.length
+        ? recent.map(x => `<div class="list-row"><div class="title"><b>Phiên tập trung · ${x.min || 50} phút</b><span>${fmtDate(x.t)}</span></div><span class="badge ok">+${x.min || 50}p</span></div>`).join('')
+        : '<div class="empty">Chưa có phiên nào. Bấm <b>Bắt đầu phiên 50 phút</b> để vào việc nhé!</div>'}</div>`);
+
+    view.onclick = e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const a = b.dataset.act;
+      if (a === 'thesis-start') startThesis(50);
+      if (a === 'thesis-stop') stopThesisEarly();
+      if (a === 'thesis-log' && confirm('Ghi nhận 1 phiên khóa luận 50 phút bạn đã làm?')) finishThesis(50, false);
+    };
+  }
+
+  // ================= DỰ ÁN (#/du-an) =================
+  function viewProjects() {
+    ensureRoadmapState();
+    const k = today();
+    const projIds = ['rn-project-2', 'kotlin-project-1', 'kotlin-project-2'];
+    const tracks = projIds.map(id => roadmapTrackById(id)).filter(Boolean);
+    const d = ensureDay();
+    const job = (d && Array.isArray(d.quests)) ? d.quests.find(q => q.id === 'job') : null;
+    const todayProjectId = job && (job.kind === 'project_rn' || job.kind === 'project_kt')
+      ? (job.projectId || (job.kind === 'project_rn' ? 'rn-project-2' : 'kotlin-project-1'))
+      : '';
+
+    let totalDone = 0, totalMs = 0;
+    const cardsHtml = tracks.map(tr => {
+      const pr = C.roadmapTrackProgress(tr, S.roadmap.done);
+      const st = C.roadmapTrackStatus(tr, S.roadmap.done, k);
+      totalDone += pr.done;
+      totalMs += pr.total;
+      const isToday = todayProjectId === tr.id;
+      const savedDir = (SET.roadmapProjects && SET.roadmapProjects[tr.id] && SET.roadmapProjects[tr.id].dir) || '';
+      const statusCls = st.state === 'completed' ? 'ok' : st.state === 'overdue' ? 'bad' : st.highlight ? 'warn' : 'soft';
+      return `<div class="card card-pad rm-track-card ${isToday ? 'is-today-plan' : (st.highlight ? 'is-hot' : '')} ${st.state === 'completed' ? 'is-done' : ''}">
+        <div class="rm-track-head">
+          <div style="flex:1;min-width:220px">
+            <div class="row" style="gap:6px;margin-bottom:6px">
+              ${isToday ? '<span class="badge ok">Trong kế hoạch hôm nay</span>' : ''}
+              <span class="badge ${statusCls}">${esc(st.label)}</span>
+              <span class="badge soft">${I('calendar-days')}Gợi ý ${viDate(tr.start)} – ${viDate(tr.end)}</span>
+            </div>
+            <h3 class="rm-track-title">${esc(tr.title)}</h3>
+            <p class="small muted" style="margin:4px 0 0">${esc(tr.summary)}</p>
+          </div>
+          <div class="rm-track-pct">
+            <b>${pr.done}/${pr.total}</b>
+            <span class="small muted">mốc (${pr.pct}%)</span>
+          </div>
+        </div>
+        <div class="progress thin" style="margin:12px 0"><i style="width:${pr.pct}%"></i></div>
+        ${Array.isArray(tr.stack) && tr.stack.length ? `<div class="row" style="gap:6px;margin-bottom:10px">${tr.stack.map(s => `<span class="badge soft">${esc(s)}</span>`).join('')}</div>` : ''}
+        <div class="small muted" style="margin-bottom:12px">
+          ${pr.nextItem ? `<b>Mốc tiếp theo:</b> ${esc(pr.nextItem.title)}` : 'Đã hoàn thành tất cả các mốc!'}
+          ${savedDir ? ` · Thư mục: <code>${esc(savedDir)}</code>` : ''}
+        </div>
+        <div class="row">
+          <a class="btn sm ${isToday ? 'primary' : ''}" href="#/lo-trinh/${encodeURIComponent(tr.id)}">Mở mốc &amp; Mentor dự án${I('arrow-right')}</a>
+        </div>
+      </div>`;
+    }).join('');
+
+    view.innerHTML = page(`
+      ${head('Dự án Android & React Native', `3 dự án portfolio giúp nổi bật CV thực tập (${totalDone}/${totalMs} mốc đã xong). Mọi dự án đều mở ngay; ngày gợi ý chỉ quyết định thời điểm tự đưa vào kế hoạch hằng ngày.`, 'Đi làm Android / React Native')}
+      ${renderTodayHereCard('projects')}
+      <div class="rm-track-list">${cardsHtml || '<div class="card card-pad empty">Chưa tải được dữ liệu dự án từ <code>data/roadmap.json</code>.</div>'}</div>`);
+  }
+
+  // ================= TỪ VỰNG =================
+  function renderWordlistAttribution(usingSample) {
+    return `<div class="card card-pad license-note small muted">
+      <div><b>Nguồn kho từ mới &amp; giấy phép:</b> Dự án <a href="https://www.newgeneralservicelist.com" target="_blank" rel="noopener">New General Service List</a> (Browne, Culligan, Phillips) — TSL 1.2 (TOEIC), BSL 1.20 (Công sở), NAWL 1.2 (IELTS học thuật), NGSL 1.2 (Cốt lõi) và danh sách tần suất NGSL 31K. Giấy phép <b>CC BY-SA 4.0</b> (Creative Commons Attribution-ShareAlike 4.0 International). Trạm học chỉ dùng danh sách từ mở; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.${usingSample ? ' <span class="badge warn">Đang dùng file mẫu data/samples/new-words-sample.json</span>' : ''}</div>
+    </div>`;
+  }
+  function mergeAddedEntries(entries) {
+    if (!Array.isArray(entries) || !entries.length) return;
+    const ids = new Set(V.map(w => w.id));
+    entries.forEach(e => {
+      if (e && e.id && !ids.has(e.id)) { ids.add(e.id); V.push(e); }
+    });
+  }
+  async function loadWordlists(force) {
+    if (WORDLISTS && !force) return WORDLISTS;
+    WORDLISTS = await api('/wordlists');
+    return WORDLISTS;
+  }
+  async function importAlbumByName(albumName, source) {
+    await flushVocabNow();
+    const r = await api('/vocab/import-album', 'POST', { album: albumName, source: source || '' });
+    mergeAddedEntries(r.addedEntries);
+    WORDLISTS = null;
+    renderSidebar(routeKey());
+    return r;
+  }
+  function defaultNewAlbum() {
+    if (S && S.newWordAlbum) return S.newWordAlbum;
+    const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+    const first = ns.albums.find(a => a.pending > 0 && a.album);
+    if (first) return first.album;
+    if (ns.pending > 0) return '__all__';
+    if (WORDLISTS && WORDLISTS.albums && WORDLISTS.albums.length) return WORDLISTS.albums[0].album;
+    return '';
+  }
+  function albumDisplayName(alb) {
+    if (!alb || alb === '__all__') return 'Tất cả từ mới trong sổ';
+    if (alb === '__unassigned__') return 'Từ mới chưa phân album';
+    return alb;
+  }
+  function formatHighlight(sentence, word) {
+    return C.splitHighlight(sentence, word).map(seg => seg.hit ? `<mark class="hl-word">${esc(seg.text)}</mark>` : esc(seg.text)).join('');
+  }
+
+  function viewVocab() {
+    const k = today();
+    const qTab = routeQuery().get('tab');
+    let tab = qTab === 'moi' ? 'new' : 'review';
+    S.vocabTab = tab;
+    let showImport = false, importBusy = false, importFileObj = null, importAlbumText = '';
+    let albGroup = 'Tất cả', albSearch = '', albLimit = 24, catalogOpen = false;
+    let reviewQ = '', newQ = '', newAlbFilter = '';
+    let bufCounts = { vocab_quiz: null, new_word_cards: null };
+    let dead = false;
+    onCleanup(() => { dead = true; });
+
+    api('/buffer/warm', 'POST', { kinds: ['vocab_quiz'] }).catch(() => {});
+    const selAlb0 = defaultNewAlbum();
+    if (selAlb0 && selAlb0 !== '__all__' && C.newWordsList(V, selAlb0).length) {
+      api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: selAlb0 }).catch(() => {});
+    }
+
+    const games = [
+      ['lat-the', 'layers', 'Lật thẻ', 'Xem từ, tự nhớ nghĩa rồi lật. Ôn đúng các từ đến hạn.', 'Không cần AI'],
+      ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', 'Điền từ vào câu kiểu TOEIC Part 5. Đúng liên tiếp để nhân điểm.', 'AI soạn câu mới'],
+      ['ghep-cap', 'shuffle', 'Ghép cặp', '6 từ, 6 nghĩa, ghép càng nhanh càng tốt. 3 ván.', 'Không cần AI'],
+      ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Máy đọc từ, bạn gõ lại cho đúng chính tả.', 'Không cần AI'],
+      ['boss', 'swords', 'Boss từ khó', 'Những từ bạn sai nhiều nhất thành con boss. Đúng thì trừ máu, sai thì boss hồi máu.', 'Không cần AI'],
+      ['dat-cau', 'pen-line', 'Đặt câu', 'Viết một câu tiếng Anh với từ đến hạn, AI chấm và sửa. Luyện luôn Writing Q1–5.', 'AI chấm câu'],
+    ];
+
+    function refreshBufferText() {
+      const qEl = $('[data-qcount]');
+      if (qEl && bufCounts.vocab_quiz) qEl.textContent = bufCounts.vocab_quiz.count + ' câu AI sẵn' + (bufCounts.vocab_quiz.pending ? ' · đang soạn thêm' : '');
+      const nEl = $('[data-ncount]');
+      if (nEl && bufCounts.new_word_cards) nEl.textContent = bufCounts.new_word_cards.count + ' thẻ AI sẵn' + (bufCounts.new_word_cards.pending ? ' · đang soạn thêm' : '');
+    }
+
+    function renderImportPanel() {
+      if (!showImport) return '';
+      return `<div class="card card-pad import-box" id="importBox">
+        <div class="row" style="margin-bottom:8px"><b>${I('file-text')}Nhập file từ mới (JSON / CSV)</b><span class="spacer"></span><button class="btn sm ghost" data-act="toggle-import">${I('x')}Đóng</button></div>
+        <p class="small muted" style="margin:0 0 12px">Hỗ trợ file JSON (dạng <code>[{album, source, words:[...]}]</code>, mảng từ, hoặc mảng object <code>{word, meaning}</code>) và CSV (1 cột từ hoặc có cột <code>word, meaning, pos, ipa, album</code>). Từ nhập vào có trạng thái <b>từ mới</b>, tự bỏ qua từ đã có trong sổ.</p>
+        <div class="row">
+          <input class="input" type="file" id="importFile" accept=".json,.csv,.txt" style="flex:2;min-width:210px;padding-top:7px">
+          <input class="input" id="importAlbum" placeholder="Tên album (bỏ trống sẽ lấy theo tên file)" value="${esc(importAlbumText)}" style="flex:2;min-width:190px">
+          <button class="btn primary" data-act="do-import" ${importBusy ? 'disabled' : ''}>${I('plus')}${importBusy ? 'Đang nhập…' : 'Nhập vào sổ từ mới'}</button>
+        </div>
+        ${importFileObj ? `<div class="small muted" style="margin-top:6px">Đã chọn: <b>${esc(importFileObj.name)}</b> (${Math.max(1, Math.round(importFileObj.size / 1024))} KB)</div>` : ''}
+      </div>`;
+    }
+
+    function renderReviewWordList() {
+      const el = $('#wordList');
+      if (!el) return;
+      const n = String(reviewQ || '').toLowerCase().trim();
+      const list = C.learnedWords(V).filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n));
+      const shown = list.slice(0, 60);
+      el.innerHTML = shown.length
+        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.album ? ` <span class="badge soft">${esc(w.album)}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
+          (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ nữa, gõ để tìm.</div>` : '')
+        : '<div class="empty">Không có từ đang ôn nào khớp.</div>';
+    }
+
+    function renderNewWordList() {
+      const el = $('#newWordList');
+      if (!el) return;
+      const n = String(newQ || '').toLowerCase().trim();
+      const list = C.newWordsList(V, newAlbFilter || '__all__').filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n));
+      const shown = list.slice(0, 60);
+      el.innerHTML = shown.length
+        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)}${w.wantLearn ? ' <span class="badge ok">chọn học</span>' : ''}${w.album ? ` <span class="badge soft">${esc(w.album)}</span>` : ' <span class="badge soft">chưa phân album</span>'}</b><span>${esc(w.meaning || 'Chưa học — AI sẽ soạn nghĩa, mẹo nhớ và ví dụ khi vào lượt học')}</span></div><button class="btn sm ghost" data-known="${esc(w.id)}" title="Chuyển thẳng hộp 4, không tính hạn mức ngày">Đã biết</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
+          (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ mới nữa, gõ hoặc lọc theo album để xem.</div>` : '')
+        : '<div class="empty">Chưa có từ mới nào chờ học trong bộ lọc này. Hãy chọn và nhập một album ở phía trên!</div>';
+    }
+
+    function renderAlbumCards() {
+      const box = $('#albumGridBox');
+      if (!box || !WORDLISTS) return;
+      const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+      const selAlb = defaultNewAlbum();
+      const catalogAlbums = WORDLISTS.albums || [];
+      const catNames = new Set(catalogAlbums.map(a => a.album));
+      // Gộp thêm các album tùy chỉnh đã nhập từ file hoặc từ study-plan (không có trong catalog gốc)
+      const customAlbums = ns.albums.filter(a => a.album && !catNames.has(a.album)).map(a => ({
+        album: a.album,
+        group: 'Đã nhập',
+        source: 'Tự nhập',
+        count: a.total,
+        inVocab: a.total,
+        newCount: a.pending,
+        wantLearnCount: a.wantLearn,
+        learnedCount: a.learned,
+        knownCount: a.known,
+        custom: true,
+      }));
+      const allAlbums = customAlbums.concat(catalogAlbums);
+      const q = C.stripDiacritics(albSearch).trim();
+      const filtered = allAlbums.filter(a => {
+        if (albGroup === 'Đã nhập' && !(a.inVocab > 0 || a.custom)) return false;
+        if (albGroup !== 'Tất cả' && albGroup !== 'Đã nhập' && a.group !== albGroup) return false;
+        if (q) {
+          const hay = C.stripDiacritics(a.album + ' ' + a.source + ' ' + a.group);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const shown = filtered.slice(0, albLimit);
+      box.innerHTML = (shown.length ? `<div class="grid cols-2 album-grid">${shown.map(a => {
+        const st = C.albumStatusInfo(a);
+        const done = st.done;
+        const pct = a.count ? Math.round((100 * done) / a.count) : 0;
+        const active = selAlb === a.album;
+        return `<div class="card album-card ${active ? 'active' : ''}">
+          <div class="album-head">
+            <div><b>${esc(a.album)}</b><div class="small muted">${esc(a.source || a.group)} · ${a.count} từ</div></div>
+            <span class="badge ${st.cls}">${esc(st.badge)}</span>
+          </div>
+          ${a.inVocab > 0 ? `<div class="progress thin"><i style="width:${pct}%"></i></div><div class="small muted">${done}/${a.count} đã xong${a.inVocab < a.count ? ' · ' + a.inVocab + '/' + a.count + ' trong sổ' : ''}${a.wantLearnCount ? ' · <b>' + a.wantLearnCount + ' chọn học</b>' : ''}${a.knownCount ? ' · ' + a.knownCount + ' đã biết' : ''}</div>` : `<div class="small muted">Nhấn Học ngay hoặc Lướt nhanh sẽ tự nhập album vào sổ từ mới (bỏ qua từ đã có).</div>`}
+          <div class="row album-acts">
+            <button class="btn sm primary" data-learn-album="${esc(a.album)}" data-src="${esc(a.source || '')}">${I('sparkles')}Học ngay</button>
+            <button class="btn sm" data-skim-album="${esc(a.album)}" data-src="${esc(a.source || '')}">${I('eye')}Lướt nhanh</button>
+            ${st.needsImport ? `<button class="btn sm ghost" data-import-album="${esc(a.album)}" data-src="${esc(a.source || '')}">${I('plus')}${esc(st.importLabel)}</button>` : `<button class="btn sm ghost" data-pick-album="${esc(a.album)}">${active ? 'Đang chọn' : 'Chọn'}</button>`}
+          </div>
+        </div>`;
+      }).join('')}</div>` : '<div class="card card-pad empty">Không có album nào khớp bộ lọc.</div>') +
+        (filtered.length > shown.length ? `<div class="center" style="margin-top:12px"><button class="btn" data-act="more-albums">Xem thêm (${filtered.length - shown.length} album nữa)</button></div>` : '');
+    }
+
+    function renderCatalogBox() {
+      const box = $('#albumCatalog');
+      if (!box) return;
+      if (!WORDLISTS) {
+        box.innerHTML = '<div class="card card-pad small muted">Đang tải danh sách album TOEIC / IELTS…</div>';
         return;
       }
-      if (PS.idx >= PS.ids.length) {
-        const wrongRun = PS.ids.filter(id => PS.revealed[id] && !gradeObjective(qById[id], PS.chosen[id]));
-        view.innerHTML = page(header + `<div class="card card-pad" style="text-align:center;padding:40px 24px">
-          <div class="mod-icon" style="margin:0 auto 12px">${I('trophy')}</div>
-          <h2 style="margin:0 0 4px;font-size:1.2rem">Hết lượt</h2>
-          <p class="muted" style="margin:0 0 18px">Bạn làm ${PS.done} câu, đúng <b style="color:var(--fg)">${PS.ok}</b> (${pct(PS.ok, PS.done)}%).</p>
-          <div class="row" style="justify-content:center">${wrongRun.length ? `<button class="btn primary" data-action="redo-wrong">${I('rotate-ccw')}Làm lại ${wrongRun.length} câu sai</button>` : ''}
-          <button class="btn" data-action="restart">Lượt mới</button></div></div>`, 'narrow');
+      const groups = ['Tất cả', 'Đã nhập'].concat(WORDLISTS.groups || []);
+      box.innerHTML = `
+        <div class="card toolbar album-toolbar">
+          <div class="seg" id="albGroupSeg">${groups.map(g => `<button class="${albGroup === g ? 'on' : ''}" data-agroup="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+          <input class="input sm-input" id="albSearch" placeholder="Tìm album…" value="${esc(albSearch)}" style="flex:1;min-width:170px">
+        </div>
+        <div id="albumGridBox"></div>`;
+      renderAlbumCards();
+    }
+
+    function render() {
+      const vs = C.vocabStats(V, k);
+      const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+      const maxBox = Math.max(1, ...vs.boxes.slice(1));
+      const selAlb = defaultNewAlbum();
+      const selPending = selAlb ? C.newWordsList(V, selAlb) : [];
+      const selWant = selPending.filter(w => w.wantLearn).length;
+      const dailyTarget = ns.quota.remaining > 0 ? ns.quota.remaining : ns.quota.limit;
+
+      let body = '';
+      if (tab === 'review') {
+        body = `
+          <div class="section-title" style="margin-top:16px">${I('swords')}Game ôn tập <span class="spacer"></span><span class="small muted">${vs.due} từ đến hạn · chỉ lấy từ đang ôn</span></div>
+          <div class="grid cols-2">${games.map(g => `<a class="card game-card" href="#/tu-vung/${g[0]}"><span class="gicon">${I(g[1], 'i-lg')}</span><div><b>${g[2]}</b><p>${g[3]}</p><span class="badge soft">${g[4]}</span>${g[0] === 'dau-nhanh' ? ' <span class="badge soft" data-qcount>…</span>' : ''}</div></a>`).join('')}</div>
+          <div class="grid cols-3" style="margin-top:14px">
+            <div class="card stat"><div class="k">${I('book-open')}Đang ôn</div><div class="v">${vs.total}</div><div class="s">Từ sheet + từ mới đã học (không tính từ mới chưa học)</div></div>
+            <div class="card stat"><div class="k">${I('clock')}Đến hạn hôm nay</div><div class="v">${vs.due}</div><div class="s">Ưu tiên ôn trong cả 6 game</div></div>
+            <div class="card stat"><div class="k">${I('trophy')}Đã thuộc (hộp 4–5)</div><div class="v">${vs.mastered}</div>
+              <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${vs.boxes[b]} từ"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * vs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
+          </div>
+          <div class="section-title">${I('plus')}Thêm từ vào sổ ôn</div>
+          <div class="card card-pad"><form class="row" id="addForm"><input class="input" name="word" placeholder="Từ hoặc cụm từ tiếng Anh" required style="flex:2;min-width:180px"><input class="input" name="hint" placeholder="Nghĩa (không bắt buộc)" style="flex:2;min-width:160px"><button class="btn primary">${I('sparkles')}Thêm, AI điền giúp</button></form>
+            <div class="small muted" style="margin-top:8px">AI tự điền phiên âm, từ loại, nghĩa và 2 câu ví dụ. Từ thêm ở đây vào ngay hộp 1 để ôn hôm nay.</div></div>
+          <div class="section-title">${I('book-open')}Sổ từ đang ôn (${vs.total}) <span class="spacer"></span><input class="input sm-input" id="q" placeholder="Tìm từ, nghĩa hoặc album…" value="${esc(reviewQ)}"></div>
+          <div class="card" id="wordList"></div>`;
+      } else {
+        const importedAlbumOpts = ns.albums.filter(a => a.pending > 0);
+        body = `
+          <div class="grid cols-3">
+            <div class="card stat"><div class="k">${I('graduation-cap')}Từ mới hôm nay</div><div class="v">${ns.quota.learned} <small>/ ${ns.quota.limit}</small></div><div class="s">${ns.quota.remaining > 0 ? 'Còn ' + ns.quota.remaining + ' từ theo hạn mức · ' : 'Đạt mục tiêu hôm nay! · '}<a href="#/cai-dat" style="text-decoration:underline">Đổi trong Cài đặt</a></div></div>
+            <div class="card stat"><div class="k">${I('sparkles')}Từ mới chờ học</div><div class="v">${ns.pending}</div><div class="s">${ns.wantLearn ? ns.wantLearn + ' từ đã đánh dấu Học từ này' : 'Tách riêng khỏi các game ôn tập'}</div></div>
+            <div class="card stat"><div class="k">${I('circle-check-big')}Đã qua từ kho mới</div><div class="v">${ns.learnedFromAlbums + ns.knownCount}</div><div class="s">${ns.learnedFromAlbums} đã học · ${ns.knownCount} đã biết sẵn (hộp 4)</div></div>
+          </div>
+          <div class="card card-pad new-hero">
+            <div class="new-hero-main">
+              <div class="eyebrow">${I('sparkles')}Luồng học 4 bước · Gặp từ → Đoán nghĩa → Lật thẻ mẹo nhớ → Kiểm tra ngay</div>
+              <h3 style="margin:0 0 4px">Album đang chọn: ${esc(albumDisplayName(selAlb))}</h3>
+              <p class="small muted" style="margin:0">
+                ${selPending.length ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.` : 'Mở Kho album bên dưới để chọn album TOEIC / Công sở / IELTS / Cốt lõi muốn học.'}
+                <span class="badge soft" data-ncount style="margin-left:6px">…</span>
+              </p>
+            </div>
+            <div class="row">
+              <button class="btn primary" data-act="go-learn">${I('play')}Học từ mới${selPending.length ? ' (' + Math.min(dailyTarget, selPending.length) + ' từ)' : ''}</button>
+              <button class="btn" data-act="go-skim">${I('eye')}Lướt nhanh album</button>
+            </div>
+          </div>
+          <div class="section-title">${I('list-checks')}Từ mới đang chờ học trong sổ (${ns.pending}) <span class="spacer"></span>
+            <div class="row">
+              ${importedAlbumOpts.length ? `<div class="select"><select id="newAlbFilter"><option value="">Tất cả album (${ns.pending})</option>${importedAlbumOpts.map(a => `<option value="${esc(a.key)}" ${newAlbFilter === a.key ? 'selected' : ''}>${esc(a.album || 'Chưa phân album')} (${a.pending})</option>`).join('')}</select></div>` : ''}
+              <input class="input sm-input" id="nq" placeholder="Tìm từ mới…" value="${esc(newQ)}">
+            </div>
+          </div>
+          <div class="card" id="newWordList"></div>
+          <details class="card card-pad album-catalog-details" id="albumCatalogDetails" ${catalogOpen ? 'open' : ''} style="margin-top:20px">
+            <summary class="today-details-sum">
+              <span class="row" style="gap:8px;flex:1;min-width:0">${I('layers')}<b>Kho album</b><span class="small muted">${WORDLISTS ? WORDLISTS.totalAlbums + ' album · ' + WORDLISTS.totalWords.toLocaleString('vi-VN') + ' từ (TOEIC · Công sở · IELTS · Cốt lõi · Mở rộng)' : 'Đang tải danh sách album…'}</span></span>
+              <span class="small muted">Mở / thu gọn</span>
+            </summary>
+            <div id="albumCatalog" style="margin-top:14px"></div>
+          </details>
+          ${renderWordlistAttribution(WORDLISTS && WORDLISTS.usingSample)}`;
+      }
+
+      view.innerHTML = page(`
+        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (TOEIC / Công sở / IELTS / Cốt lõi) với luồng học 4 bước giúp nhớ lâu.', 'TOEIC S&W')}
+        ${renderTodayHereCard('vocab')}
+        <div class="row vocab-tabs-bar">
+          <div class="seg">
+            <button class="${tab === 'review' ? 'on' : ''}" data-vtab="review">${I('layers')}Đang ôn (${vs.total})</button>
+            <button class="${tab === 'new' ? 'on' : ''}" data-vtab="new">${I('sparkles')}Từ mới (TOEIC/IELTS)${ns.pending ? ' · ' + ns.pending : ''}</button>
+          </div>
+          <span class="spacer"></span>
+          <button class="btn sm" data-act="toggle-import">${I('file-text')}Nhập file từ mới (JSON/CSV)</button>
+        </div>
+        ${renderImportPanel()}
+        ${body}`);
+
+      if (tab === 'review') {
+        renderReviewWordList();
+        const form = $('#addForm');
+        if (form) form.onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); addWord(String(f.get('word')).trim(), String(f.get('hint')).trim()); e.target.reset(); };
+      } else {
+        const det = $('#albumCatalogDetails');
+        if (det) det.addEventListener('toggle', () => { catalogOpen = det.open; });
+        renderCatalogBox();
+        renderNewWordList();
+      }
+      refreshBufferText();
+    }
+
+    render();
+    api('/buffer/status').then(st => {
+      if (dead) return;
+      bufCounts = st || {};
+      refreshBufferText();
+    }).catch(() => {});
+    loadWordlists(true).then(() => {
+      if (dead) return;
+      if (tab === 'new') render();
+    }).catch(() => {});
+
+    view.oninput = e => {
+      if (e.target.id === 'q') { reviewQ = e.target.value; renderReviewWordList(); }
+      if (e.target.id === 'nq') { newQ = e.target.value; renderNewWordList(); }
+      if (e.target.id === 'albSearch') { albSearch = e.target.value; albLimit = 24; renderAlbumCards(); }
+      if (e.target.id === 'importAlbum') importAlbumText = e.target.value;
+    };
+    view.onchange = e => {
+      if (e.target.id === 'importFile') {
+        importFileObj = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+        render();
+      }
+      if (e.target.id === 'newAlbFilter') {
+        newAlbFilter = e.target.value;
+        renderNewWordList();
+      }
+    };
+    view.onclick = async e => {
+      const vt = e.target.closest('[data-vtab]');
+      if (vt) {
+        tab = vt.dataset.vtab;
+        S.vocabTab = tab; save();
+        render();
+        if (tab === 'new' && !WORDLISTS) loadWordlists(true).then(() => { if (!dead && tab === 'new') render(); }).catch(() => {});
+        return;
+      }
+      const ag = e.target.closest('[data-agroup]');
+      if (ag) {
+        albGroup = ag.dataset.agroup;
+        albLimit = 24;
+        $$('#albGroupSeg button').forEach(b => b.classList.toggle('on', b.dataset.agroup === albGroup));
+        return renderAlbumCards();
+      }
+      const say = e.target.closest('[data-say]');
+      if (say) return speak(say.dataset.say);
+      const del = e.target.closest('[data-del]');
+      if (del && confirm('Xóa từ này khỏi sổ?')) {
+        V = V.filter(w => w.id !== del.dataset.del);
+        saveVocab();
+        renderSidebar(routeKey());
+        return render();
+      }
+      const kn = e.target.closest('[data-known]');
+      if (kn) {
+        const idx = V.findIndex(w => w.id === kn.dataset.known);
+        if (idx >= 0) {
+          const w = V[idx];
+          V[idx] = C.markWordKnown(w, today());
+          saveVocab();
+          toast('Đã chuyển "' + w.word + '" vào hộp 4 (không tính hạn mức ngày)', 'ok');
+          WORDLISTS = null;
+          loadWordlists(true).then(() => { if (!dead) render(); }).catch(() => { if (!dead) render(); });
+        }
+        return;
+      }
+      const imp = e.target.closest('[data-import-album]');
+      if (imp) {
+        const alb = imp.dataset.importAlbum;
+        const src = imp.dataset.src || '';
+        imp.disabled = true;
+        try {
+          const r = await importAlbumByName(alb, src);
+          S.newWordAlbum = alb; save();
+          toast('Đã nhập album "' + alb + '": thêm ' + r.added + ' từ mới' + (r.skipped ? ' (bỏ qua ' + r.skipped + ' từ đã có)' : ''), 'ok');
+          await loadWordlists(true);
+          if (!dead) render();
+        } catch (err) {
+          toast('Không nhập được album: ' + err.message, 'bad');
+          imp.disabled = false;
+        }
+        return;
+      }
+      const pick = e.target.closest('[data-pick-album]');
+      if (pick) {
+        S.newWordAlbum = pick.dataset.pickAlbum;
+        save();
+        api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: S.newWordAlbum }).catch(() => {});
+        toast('Đã chọn album "' + S.newWordAlbum + '"', 'ok');
+        return render();
+      }
+      const lrn = e.target.closest('[data-learn-album]');
+      if (lrn) {
+        const alb = lrn.dataset.learnAlbum;
+        const src = lrn.dataset.src || '';
+        lrn.disabled = true;
+        try {
+          const existingNew = C.newWordsList(V, alb).length;
+          if (!existingNew) {
+            const r = await importAlbumByName(alb, src);
+            if (r.added > 0) toast('Đã nhập ' + r.added + ' từ mới từ "' + alb + '"', 'ok');
+          }
+          S.newWordAlbum = alb; save();
+          location.hash = '#/tu-vung/hoc-moi?album=' + encodeURIComponent(alb);
+        } catch (err) {
+          toast('Lỗi: ' + err.message, 'bad');
+          lrn.disabled = false;
+        }
+        return;
+      }
+      const skm = e.target.closest('[data-skim-album]');
+      if (skm) {
+        const alb = skm.dataset.skimAlbum;
+        const src = skm.dataset.src || '';
+        skm.disabled = true;
+        try {
+          const existingNew = C.newWordsList(V, alb).length;
+          if (!existingNew) {
+            const r = await importAlbumByName(alb, src);
+            if (r.added > 0) toast('Đã nhập ' + r.added + ' từ mới từ "' + alb + '"', 'ok');
+          }
+          S.newWordAlbum = alb; save();
+          location.hash = '#/tu-vung/luot-nhanh?album=' + encodeURIComponent(alb);
+        } catch (err) {
+          toast('Lỗi: ' + err.message, 'bad');
+          skm.disabled = false;
+        }
+        return;
+      }
+      const act = e.target.closest('[data-act]');
+      if (!act) return;
+      const a = act.dataset.act;
+      if (a === 'toggle-import') { showImport = !showImport; return render(); }
+      if (a === 'more-albums') { albLimit += 24; return renderAlbumCards(); }
+      if (a === 'go-learn') {
+        const alb = defaultNewAlbum();
+        if (alb && alb !== '__all__' && !C.newWordsList(V, alb).length && WORDLISTS && (WORDLISTS.albums || []).some(x => x.album === alb)) {
+          try { await importAlbumByName(alb); } catch (err) { return toast('Không nhập được album: ' + err.message, 'bad'); }
+        }
+        location.hash = '#/tu-vung/hoc-moi' + (alb ? '?album=' + encodeURIComponent(alb) : '');
+        return;
+      }
+      if (a === 'go-skim') {
+        const alb = defaultNewAlbum();
+        if (alb && alb !== '__all__' && !C.newWordsList(V, alb).length && WORDLISTS && (WORDLISTS.albums || []).some(x => x.album === alb)) {
+          try { await importAlbumByName(alb); } catch (err) { return toast('Không nhập được album: ' + err.message, 'bad'); }
+        }
+        location.hash = '#/tu-vung/luot-nhanh' + (alb ? '?album=' + encodeURIComponent(alb) : '');
+        return;
+      }
+      if (a === 'do-import') {
+        if (!importFileObj) return toast('Hãy chọn một file JSON hoặc CSV trước đã', 'bad');
+        importBusy = true; render();
+        try {
+          const content = await importFileObj.text();
+          await flushVocabNow();
+          const r = await api('/vocab/import-file', 'POST', {
+            filename: importFileObj.name,
+            content,
+            album: importAlbumText.trim() || undefined,
+          });
+          mergeAddedEntries(r.addedEntries);
+          if (r.albums && r.albums[0]) S.newWordAlbum = r.albums[0];
+          S.vocabTab = 'new'; tab = 'new'; save();
+          WORDLISTS = null;
+          showImport = false; importFileObj = null; importAlbumText = ''; importBusy = false;
+          toast('Đã nhập ' + r.added + ' từ mới' + (r.skipped ? ' (bỏ qua ' + r.skipped + ' từ đã có)' : ''), 'ok');
+          renderSidebar(routeKey());
+          await loadWordlists(true).catch(() => {});
+          if (!dead) render();
+        } catch (err) {
+          importBusy = false;
+          toast('Nhập file thất bại: ' + err.message, 'bad');
+          if (!dead) render();
+        }
+      }
+    };
+  }
+  function renderWordList(q) {
+    const el = $('#wordList');
+    if (!el) return;
+    const n = String(q || '').toLowerCase().trim();
+    const list = C.learnedWords(V).filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n));
+    const k = today();
+    const shown = list.slice(0, 60);
+    el.innerHTML = shown.length
+      ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span></b><span>${esc(w.meaning)}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
+        (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ nữa, gõ để tìm.</div>` : '')
+      : '<div class="empty">Không có từ nào khớp.</div>';
+  }
+  async function addWord(word, hint, opts) {
+    const clean = String(word || '').trim();
+    if (!clean) return null;
+    const o = opts || {};
+    const existing = C.findInVocab(V, clean);
+    if (existing) {
+      if (!o.silent) toast('Từ "' + existing.word + '" đã có trong sổ (hộp ' + (existing.box || 1) + ')');
+      return existing;
+    }
+    const k = today();
+    const id = C.wordId(clean, '') + '_' + uid().slice(-5);
+    const entry = {
+      id, word: clean, ipa: '', pos: '', meaning: hint || '', examples: [],
+      box: 1, due: k, n: 0, ok: 0, lapses: 0, added: k,
+      src: o.src || 'me',
+      pending: !o.prefill,
+    };
+    if (o.context) entry.context = o.context;
+    if (o.status) entry.status = o.status;
+    if (o.prefill) {
+      Object.assign(entry, {
+        word: o.prefill.word || clean,
+        ipa: o.prefill.ipa || '',
+        pos: C.normPos(o.prefill.pos),
+        meaning: hint || o.prefill.meaning || '',
+        examples: (o.prefill.examples || []).slice(0, 3),
+        pending: false,
+      });
+    }
+    V.unshift(entry);
+    saveVocab();
+    renderSidebar(routeKey());
+    if ($('#wordList')) renderWordList($('#q') ? $('#q').value : '');
+    if (o.prefill) {
+      if (!o.silent) toast('Đã thêm "' + entry.word + '" vào sổ từ', 'ok');
+      return entry;
+    }
+    if (!o.silent) toast('Đã thêm "' + clean + '". AI đang điền thông tin…');
+    try {
+      const r = await runAI('word_fill', { word: clean, hint: hint || undefined, context: o.context || undefined });
+      const cur = V.find(x => x.id === id);
+      if (cur) {
+        Object.assign(cur, { word: r.word || clean, ipa: r.ipa || '', pos: C.normPos(r.pos), meaning: hint || r.meaning, examples: (r.examples || []).slice(0, 3), pending: false });
+        saveVocab();
+        if (!o.silent) toast('AI đã điền xong "' + cur.word + '"', 'ok');
+      }
+    } catch (e) {
+      const cur = V.find(x => x.id === id);
+      if (cur) { cur.pending = false; saveVocab(); }
+      if (!o.silent) toast('AI chưa điền được: ' + e.message, 'bad');
+    }
+    if ($('#wordList')) renderWordList($('#q') ? $('#q').value : '');
+    return V.find(x => x.id === id) || entry;
+  }
+
+  // ---------------- Popup bôi đen thêm từ (mục 1) ----------------
+  let selPop = null, popState = null, popToken = 0;
+  function hideSelPop() {
+    popToken++;
+    popState = null;
+    if (selPop) { selPop.hidden = true; selPop.innerHTML = ''; }
+  }
+  function isEditableNode(node) {
+    let el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    while (el) {
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION') return true;
+      if (el.isContentEditable) return true;
+      if (el.id === 'selPop' || el.id === 'toasts' || (el.classList && el.classList.contains('topbar'))) return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+  function getSelectionContext(range, rawText) {
+    let node = range.commonAncestorContainer;
+    let el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    while (el && el !== view && el !== document.body && !/^(P|DIV|LI|TD|TH|BLOCKQUOTE|PRE|DD|DT|H1|H2|H3|H4|SECTION|ARTICLE)$/.test(el.tagName)) {
+      el = el.parentElement;
+    }
+    if (!el) return '';
+    let offset = -1;
+    try {
+      const pre = document.createRange();
+      pre.selectNodeContents(el);
+      pre.setEnd(range.startContainer, range.startOffset);
+      offset = pre.toString().length;
+    } catch (e) { offset = -1; }
+    return C.extractContextSentence(el.textContent || '', rawText, offset);
+  }
+  function positionSelPop(rect) {
+    if (!selPop || selPop.hidden || !rect) return;
+    const pw = selPop.offsetWidth || 280;
+    const ph = selPop.offsetHeight || 96;
+    const pad = 12;
+    let left = rect.left + rect.width / 2 - pw / 2;
+    left = Math.max(pad, Math.min(window.innerWidth - pw - pad, left));
+    let top = rect.top - ph - 10;
+    if (top < 68) top = rect.bottom + 10;
+    if (top + ph > window.innerHeight - pad) top = Math.max(68, window.innerHeight - ph - pad);
+    selPop.style.left = Math.round(left) + 'px';
+    selPop.style.top = Math.round(top) + 'px';
+  }
+  function renderSelPop() {
+    if (!selPop || !popState) return;
+    const existing = C.findInVocab(V, popState.word);
+    let resHtml = '';
+    if (popState.loading) {
+      resHtml = `<div class="sel-pop-res"><div class="sel-pop-load"><span class="spinner"></span><span>AI đang tra nghĩa…</span></div></div>`;
+    } else if (popState.error) {
+      resHtml = `<div class="sel-pop-res"><span class="muted">${esc(popState.error)}</span></div>`;
+    } else if (popState.lookup) {
+      const r = popState.lookup;
+      const ex = (r.examples || [])[0];
+      resHtml = `<div class="sel-pop-res"><div><b>${esc(r.word || popState.word)}</b> <span class="muted small">${esc(r.ipa || '')}${r.pos ? ' · ' + esc(C.normPos(r.pos)) : ''}</span></div><div class="sel-pop-meaning">${esc(r.meaning)}</div>${ex ? `<div class="sel-pop-ex">${esc(ex.en)}${ex.vi ? `<span>${esc(ex.vi)}</span>` : ''}</div>` : ''}</div>`;
+    }
+    const existLabel = existing ? (C.isNewWord(existing) ? 'Đã có (từ mới)' : 'Đã có, hộp ' + (existing.box || 1)) : '';
+    selPop.innerHTML = `
+      <div class="sel-pop-head"><span class="sel-pop-word">${esc(popState.word)}</span>${existing ? `<span class="badge ok">${existLabel}</span>` : ''}</div>
+      <div class="sel-pop-acts">
+        ${existing ? `<button class="btn sm" disabled>${I('check')}${existLabel}</button>` : `<button class="btn sm primary" data-pop="add">${I('plus')}Thêm vào sổ từ</button>`}
+        <button class="btn sm" data-pop="say">${I('volume-2')}Nghe</button>
+        <button class="btn sm" data-pop="lookup" ${popState.loading ? 'disabled' : ''}>${I('search')}Tra nhanh</button>
+      </div>
+      ${resHtml}`;
+    selPop.hidden = false;
+    positionSelPop(popState.rect);
+  }
+  function checkTextSelection(ev) {
+    if (!S) return;
+    if (ev && ev.target && isEditableNode(ev.target)) return;
+    const active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && active.selectionStart !== active.selectionEnd) return;
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    if (isEditableNode(sel.anchorNode) || isEditableNode(sel.focusNode)) return;
+    const raw = sel.toString();
+    const word = C.parseSelectionWord(raw);
+    if (!word) { hideSelPop(); return; }
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) return;
+    const context = getSelectionContext(range, raw);
+    popToken++;
+    popState = { word, context, rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height }, loading: false, lookup: null, error: null };
+    renderSelPop();
+  }
+  function initSelectionPopup() {
+    if (selPop) return;
+    selPop = document.createElement('div');
+    selPop.id = 'selPop';
+    selPop.className = 'sel-pop';
+    selPop.hidden = true;
+    document.body.appendChild(selPop);
+    selPop.addEventListener('mousedown', e => e.stopPropagation());
+    selPop.addEventListener('mouseup', e => e.stopPropagation());
+    selPop.addEventListener('click', async e => {
+      const b = e.target.closest('[data-pop]');
+      if (!b || !popState) return;
+      const act = b.dataset.pop;
+      if (act === 'say') return speak(popState.word);
+      if (act === 'add') {
+        const src = location.hash || '#/';
+        const p = addWord(popState.word, '', { context: popState.context, src, prefill: popState.lookup });
+        renderSelPop();
+        await p;
+        if (popState) renderSelPop();
+        return;
+      }
+      if (act === 'lookup') {
+        const tok = ++popToken;
+        popState.loading = true; popState.error = null;
+        renderSelPop();
+        try {
+          const r = await runAI('word_fill', { word: popState.word, context: popState.context || undefined });
+          if (tok !== popToken || !popState) return;
+          popState.loading = false; popState.lookup = r;
+          renderSelPop();
+        } catch (err) {
+          if (tok !== popToken || !popState) return;
+          popState.loading = false;
+          popState.error = err.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt.' : 'Chưa tra được: ' + err.message;
+          renderSelPop();
+        }
+      }
+    });
+    document.addEventListener('mouseup', e => { if (selPop && selPop.contains(e.target)) return; setTimeout(() => checkTextSelection(e), 10); });
+    document.addEventListener('keyup', e => {
+      if (e.key === 'Escape') return hideSelPop();
+      if (e.shiftKey) setTimeout(() => checkTextSelection(e), 10);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hideSelPop(); });
+    document.addEventListener('mousedown', e => { if (selPop && !selPop.hidden && !selPop.contains(e.target)) hideSelPop(); });
+    window.addEventListener('resize', hideSelPop);
+  }
+
+  // ---------------- Game ----------------
+  const gameHead = (title, a, b, back) => `<div class="game-head"><a class="btn ghost sm" href="${back || '#/tu-vung'}">${I('chevron-left')}${back ? 'Quay lại' : 'Từ vựng'}</a><b>${title}</b><span class="spacer"></span>${a ? `<span class="pill">${a}</span>` : ''}${b ? `<span class="pill">${b}</span>` : ''}</div>`;
+  const gameEnd = (title, stats, extra) => `<div class="card card-pad center-col endcard"><div class="big-emoji">🏁</div><h2>${title}</h2><div class="endstats">${stats.map(s => `<div><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>${extra || ''}<div class="row center"><button class="btn primary" data-act="again">${I('rotate-ccw')}Chơi lại</button><a class="btn" href="#/tu-vung">Về Từ vựng</a><a class="btn ghost" href="#/">Hôm nay</a></div></div>`;
+  function noWords() { view.innerHTML = page(`<div class="card card-pad empty">Chưa có từ đang ôn nào. Thêm từ hoặc hoàn thành một lượt <a href="#/tu-vung/hoc-moi" style="text-decoration:underline">Học từ mới</a> trước nhé.</div>`); }
+  function viewGame(name) {
+    if (name === 'hoc-moi') return viewLearnNew();
+    if (name === 'luot-nhanh') return viewSkimAlbum();
+    if (!C.learnedWords(V).length) return noWords();
+    if (name === 'lat-the') return gameFlash();
+    if (name === 'dau-nhanh') return gameQuick();
+    if (name === 'ghep-cap') return gameMatch();
+    if (name === 'nghe-go') return gameDictation();
+    if (name === 'boss') return gameBoss();
+    if (name === 'dat-cau') return gameSentence();
+    return viewVocab();
+  }
+
+  function gameFlash() {
+    const k = today();
+    const queue = C.pickWords(C.learnedWords(V), k, 20).map(w => ({ id: w.id, again: false }));
+    if (!queue.length) return noWords();
+    let i = 0, flipped = false, ok = 0, fail = 0, xp = 0;
+    const word = () => V.find(w => w.id === queue[i].id);
+    function render() {
+      if (i >= queue.length) return end();
+      const w = word();
+      view.innerHTML = page(`
+        ${gameHead('Lật thẻ', (i + 1) + '/' + queue.length, 'Nhớ ' + ok + ' · Quên ' + fail)}
+        <div class="flash ${flipped ? 'flipped' : ''}" id="card">
+          <div class="face front"><div class="fw">${esc(w.word)}</div><div class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</div>${queue[i].again ? '<span class="badge soft">ôn lại</span>' : ''}<div class="small muted hint-line">Bấm vào thẻ hoặc phím Space để lật</div></div>
+          <div class="face back"><div class="fw sm">${esc(w.word)}</div><div class="meaning">${esc(w.meaning)}</div>${w.mnemonic_vi ? `<div class="ex"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</div>` : ''}${(w.examples || []).slice(0, 2).map(x => `<div class="ex">${esc(x.en)}${x.vi ? `<span>${esc(x.vi)}</span>` : ''}</div>`).join('')}</div>
+        </div>
+        <div class="row center" style="margin-top:18px">
+          <button class="btn" data-say="${esc(w.word)}">${I('volume-2')}Nghe</button>
+          ${flipped ? `<button class="btn danger" data-ans="0">${I('x')}Quên <kbd>1</kbd></button><button class="btn primary" data-ans="1">${I('check')}Nhớ <kbd>2</kbd></button>` : `<button class="btn primary" data-flip>Lật thẻ <kbd>Space</kbd></button>`}
+        </div>`, 'game');
+    }
+    function answer(good) {
+      const q = queue[i];
+      if (!q.again) { reviewWord(q.id, good); progress('vocab', 1); }
+      if (good) { ok++; xp += C.XP.review_ok; } else { fail++; xp += C.XP.review_fail; if (!q.again) queue.push({ id: q.id, again: true }); }
+      i++; flipped = false; render();
+    }
+    function end() {
+      addXp(xp); save(); renderTop();
+      view.innerHTML = page(gameHead('Lật thẻ', 'Xong!') + gameEnd('Xong lượt lật thẻ!', [['Nhớ', ok], ['Quên', fail], ['XP', '+' + xp]]), 'game');
+    }
+    view.onclick = e => {
+      if (e.target.closest('[data-act="again"]')) return route();
+      const s = e.target.closest('[data-say]');
+      if (s) return speak(s.dataset.say);
+      const a = e.target.closest('[data-ans]');
+      if (a) return answer(a.dataset.ans === '1');
+      if ((e.target.closest('[data-flip]') || e.target.closest('#card')) && !flipped) { flipped = true; render(); }
+    };
+    document.onkeydown = e => {
+      if (i >= queue.length || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); if (!flipped) { flipped = true; render(); } }
+      else if (flipped && e.key === '1') answer(false);
+      else if (flipped && e.key === '2') answer(true);
+    };
+    render();
+  }
+
+  async function gameQuick() {
+    const k = today();
+    const myHash = location.hash;
+    view.innerHTML = page(gameHead('Đấu nhanh 60 giây', 'Đang chuẩn bị…') + '<div class="card card-pad center-col"><div class="spinner"></div><p>Đang lấy câu hỏi…</p></div>', 'game');
+    let aiItems = [];
+    try { aiItems = (await api('/buffer/take?kind=vocab_quiz&n=20')).items; } catch (e) { /* dùng câu trên máy */ }
+    if (location.hash !== myHash) return;
+    const learned = C.learnedWords(V);
+    const byId = new Map(learned.map(w => [w.id, w]));
+    aiItems = aiItems.filter(it => byId.has(it.wordId));
+    const used = new Set(aiItems.map(it => it.wordId));
+    // Từ chưa có nghĩa (AI điền lỗi) sẽ ra câu hỏi trống, nên bỏ qua. Chỉ lấy từ đã học (status !== 'new').
+    const locals = C.pickWords(learned.filter(w => !used.has(w.id) && String(w.meaning || '').trim()), k, 40).map(w => C.localMcq(learned, w));
+    const qs = C.shuffle(aiItems).map(it => Object.assign({ src: 'ai' }, it)).concat(locals);
+    if (!qs.length) return noWords();
+    let idx = 0, score = 0, combo = 0, bestCombo = 0, correct = 0, answered = 0, endAt = 0, locked = false, finished = false;
+    const wrong = [];
+    const counted = new Set();
+    const best = (S.best && S.best.quick) || 0;
+    const mult = () => 1 + Math.min(3, Math.floor(combo / 3));
+    function intro() {
+      view.innerHTML = page(gameHead('Đấu nhanh 60 giây', aiItems.length + ' câu AI mới') + `<div class="card card-pad center-col"><div class="big-emoji">⚡</div><h2>Sẵn sàng chưa?</h2><p class="muted">60 giây, trả lời càng nhiều càng tốt. Đúng 3 câu liên tiếp thì điểm x2, 6 câu x3, 9 câu x4. Phím 1–4 để chọn nhanh.</p><p class="small muted">Kỷ lục của bạn: <b>${best}</b> điểm</p><button class="btn primary" data-act="go">${I('play')}Bắt đầu</button>${aiItems.length ? '' : '<p class="small muted">Chưa có câu AI soạn sẵn nên lượt này dùng câu tạo trên máy (cho nghĩa, chọn từ). AI đang soạn thêm cho lượt sau.</p>'}</div>`, 'game');
+    }
+    function renderQ() {
+      const q = qs[idx];
+      if (!q) return finish();
+      const m = mult();
+      view.innerHTML = page(`
+        <div class="game-head"><a class="btn ghost sm" href="#/tu-vung">${I('chevron-left')}Thoát</a><span class="spacer"></span><span class="timer ${endAt - Date.now() < 10000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(endAt - Date.now())}</span><span class="pill">Điểm <b>${score}</b></span><span class="pill combo ${m > 1 ? 'hot' : ''}">${I('flame')}x${m}</span></div>
+        <div class="card q-card"><div class="q-inner">
+          <div class="q-meta">${q.src === 'ai' ? '<span class="badge soft">AI soạn</span> Chọn từ điền vào chỗ trống' : 'Từ nào có nghĩa là:'}</div>
+          <div class="q-body big">${q.src === 'ai' ? esc(q.sentence).replace('____', '<span class="blank">____</span>') : esc(q.prompt)}</div>
+          <div class="opts">${q.options.map((o, j) => `<button class="opt" data-opt="${j}"><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`).join('')}</div>
+        </div></div>`, 'game');
+    }
+    function pick(j) {
+      if (locked || finished) return;
+      const q = qs[idx];
+      if (!q) return;
+      locked = true;
+      const good = j === q.answer;
+      answered++;
+      $$('.opt').forEach((b, x) => { b.disabled = true; if (x === q.answer) b.classList.add('right'); else if (x === j) b.classList.add('wrong'); });
+      const w = byId.get(q.wordId);
+      if (good) { score += 10 * mult(); combo++; bestCombo = Math.max(bestCombo, combo); correct++; if (w && C.isDue(w, k)) reviewWord(w.id, true); beepShort(); }
+      else { combo = 0; wrong.push(Object.assign({ picked: j }, q)); if (w) reviewWord(w.id, false); }
+      if (!counted.has(q.wordId)) { counted.add(q.wordId); progress('vocab', 1); }
+      later(good ? 350 : 1000, () => { locked = false; idx++; if (Date.now() < endAt) renderQ(); else finish(); });
+    }
+    function finish() {
+      if (finished) return;
+      finished = true;
+      const xp = correct * C.XP.quick_ok;
+      addXp(xp);
+      S.best = S.best || {};
+      const rec = score > (S.best.quick || 0);
+      if (rec) S.best.quick = score;
+      save(); renderTop();
+      if (rec && score > 0) celebrate();
+      const mist = wrong.map((q, x) => q.src === 'ai'
+        ? `<div class="issue"><div>${esc(q.sentence).replace('____', `<b>${esc(q.options[q.answer])}</b>`)}</div><span>${esc(q.explain_vi || '')}${q.translation_vi ? ' · ' + esc(q.translation_vi) : ''}</span><button class="btn sm ghost" data-report="${x}">${I('flag')}Báo sai</button></div>`
+        : `<div class="issue"><div>${esc(q.prompt)} → <b>${esc(q.options[q.answer])}</b></div><span>Bạn chọn: ${esc(q.options[q.picked])}</span></div>`).join('');
+      view.innerHTML = page(gameHead('Đấu nhanh 60 giây', 'Hết giờ!') + gameEnd(rec && score > 0 ? 'Kỷ lục mới!' : 'Hết giờ!', [['Điểm', score], ['Đúng', correct + '/' + answered], ['Combo dài nhất', bestCombo], ['XP', '+' + xp]], wrong.length ? `<div class="mistakes"><div class="res-title">Câu sai, xem lại cho nhớ</div>${mist}</div>` : ''), 'game');
+    }
+    function tick() {
+      if (finished || !endAt) return;
+      const left = endAt - Date.now();
+      const tm = $('#tm');
+      if (tm) { tm.innerHTML = I('timer') + fmtTime(left); tm.classList.toggle('low', left < 10000); }
+      if (left <= 0 && !locked) finish();
+    }
+    view.onclick = e => {
+      if (e.target.closest('[data-act="go"]')) { endAt = Date.now() + 60000; every(250, tick); return renderQ(); }
+      const o = e.target.closest('[data-opt]');
+      if (o) return pick(Number(o.dataset.opt));
+      if (e.target.closest('[data-act="again"]')) return route();
+      const r = e.target.closest('[data-report]');
+      if (r) report({ kind: 'vocab_quiz', item: wrong[Number(r.dataset.report)] });
+    };
+    document.onkeydown = e => { if (endAt && !finished && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1); };
+    intro();
+  }
+
+  function gameMatch() {
+    const k = today();
+    const PAIRS = 6;
+    const words = C.pickWords(C.learnedWords(V).filter(w => String(w.meaning || '').trim()), k, 18); // ô nghĩa trống thì không ghép được
+    const ROUNDS = Math.floor(words.length / PAIRS);
+    if (!ROUNDS) return noWords();
+    let round = 0, start = 0, penalty = 0, selL = null, matched = new Set(), missed = new Set(), left = [], right = [];
+    const times = [];
+    const elapsed = () => Date.now() - start + penalty * 1000;
+    function setup() {
+      const ws = words.slice(round * PAIRS, round * PAIRS + PAIRS);
+      left = C.shuffle(ws); right = C.shuffle(ws);
+      matched = new Set(); missed = new Set(); selL = null; penalty = 0; start = Date.now();
+      render();
+    }
+    function render() {
+      view.innerHTML = page(`${gameHead('Ghép cặp', 'Ván ' + (round + 1) + '/' + ROUNDS, `<span id="tm">${fmtTime(elapsed())}</span>`)}
+        <div class="match">
+          <div class="mcol">${left.map(w => `<button class="mitem ${matched.has(w.id) ? 'gone' : ''} ${selL === w.id ? 'sel' : ''}" data-l="${esc(w.id)}" ${matched.has(w.id) ? 'disabled' : ''}>${esc(w.word)}</button>`).join('')}</div>
+          <div class="mcol">${right.map(w => `<button class="mitem mean ${matched.has(w.id) ? 'gone' : ''}" data-r="${esc(w.id)}" ${matched.has(w.id) ? 'disabled' : ''}>${esc(w.meaning)}</button>`).join('')}</div>
+        </div>
+        <p class="small muted center">Chọn một từ bên trái rồi chọn nghĩa bên phải. Ghép sai bị cộng 3 giây.</p>`, 'game');
+    }
+    function pickRight(id, el) {
+      if (!selL) { toast('Chọn từ bên trái trước'); return; }
+      if (id === selL) {
+        matched.add(id);
+        if (!missed.has(id)) { const w = V.find(x => x.id === id); if (w && C.isDue(w, k)) reviewWord(id, true); }
+        progress('vocab', 1);
+        selL = null; beepShort();
+        if (matched.size === PAIRS) {
+          times.push(elapsed()); round++;
+          if (round < ROUNDS) { view.innerHTML = page(gameHead('Ghép cặp', 'Ván ' + round + ' xong') + `<div class="card card-pad center-col"><div class="big-emoji">✅</div><h2>${fmtTime(times[times.length - 1])}</h2><button class="btn primary" data-act="next">Ván tiếp theo</button></div>`, 'game'); }
+          else finish();
+          return;
+        }
+        render();
+      } else {
+        penalty += 3;
+        if (!missed.has(selL)) { missed.add(selL); reviewWord(selL, false); }
+        el.classList.add('shake');
+        const l = $(`[data-l="${CSS.escape(selL)}"]`);
+        if (l) l.classList.add('shake');
+        later(400, () => { el.classList.remove('shake'); if (l) l.classList.remove('shake'); });
+      }
+    }
+    function finish() {
+      const total = times.reduce((a, b) => a + b, 0);
+      const xp = C.XP.match_round * ROUNDS;
+      addXp(xp);
+      S.best = S.best || {};
+      const rec = ROUNDS === 3 && (!S.best.match || total < S.best.match);
+      if (rec) { S.best.match = total; celebrate(); }
+      save(); renderTop();
+      view.innerHTML = page(gameHead('Ghép cặp', 'Xong!') + gameEnd(rec ? 'Kỷ lục mới!' : 'Ghép xong!', [['Tổng thời gian', fmtTime(total)], ['Kỷ lục', S.best.match ? fmtTime(S.best.match) : '—'], ['XP', '+' + xp]]), 'game');
+    }
+    view.onclick = e => {
+      if (e.target.closest('[data-act="again"]')) return route();
+      if (e.target.closest('[data-act="next"]')) return setup();
+      const l = e.target.closest('[data-l]');
+      if (l) { selL = selL === l.dataset.l ? null : l.dataset.l; $$('[data-l]').forEach(b => b.classList.toggle('sel', b.dataset.l === selL)); const w = V.find(x => x.id === l.dataset.l); if (w && selL) speak(w.word); return; }
+      const r = e.target.closest('[data-r]');
+      if (r) pickRight(r.dataset.r, r);
+    };
+    every(500, () => { const tm = $('#tm'); if (tm && start) tm.textContent = fmtTime(elapsed()); });
+    setup();
+  }
+
+  function gameDictation() {
+    const k = today();
+    const list = C.pickWords(C.learnedWords(V), k, 10);
+    if (!list.length) return noWords();
+    let i = 0, ok = 0, checked = false, lastGood = false, typed = '';
+    const missed = [];
+    function render() {
+      if (i >= list.length) return end();
+      const w = list[i];
+      view.innerHTML = page(`${gameHead('Nghe rồi gõ', (i + 1) + '/' + list.length, 'Đúng ' + ok)}
+        <div class="card card-pad center-col">
+          <div class="row center"><button class="btn primary" data-act="say">${I('volume-2')}Nghe</button><button class="btn" data-act="slow">Nghe chậm</button></div>
+          <input class="input big-input" id="ans" placeholder="Gõ từ bạn nghe được rồi Enter" autocomplete="off" spellcheck="false" ${checked ? 'disabled' : ''} value="${esc(typed)}">
+          ${checked ? `<div class="explain ${lastGood ? 'ok' : 'bad'}"><div class="verdict">${lastGood ? I('circle-check-big') + 'Chính xác!' : I('circle-x') + 'Chưa đúng'}</div><p><b>${esc(w.word)}</b> ${esc(w.ipa)} · ${esc(w.meaning)}</p></div><button class="btn primary" data-act="next">Tiếp <kbd>Enter</kbd></button>` : `<button class="btn ghost sm" data-act="skip">Chịu, xem đáp án</button>`}
+        </div>`, 'game');
+      if (!checked) { const inp = $('#ans'); inp.focus(); later(300, () => speak(w.word)); }
+    }
+    function check(skip) {
+      const w = list[i];
+      typed = skip ? '' : $('#ans').value;
+      // Lỡ bấm Enter khi ô còn trống thì không tính là sai (tránh đẩy từ về hộp 1).
+      if (!skip && !typed.trim()) { toast('Gõ từ bạn nghe được trước đã'); return; }
+      lastGood = !skip && C.normalizeText(typed) === C.normalizeText(w.word);
+      if (lastGood) ok++; else missed.push(w);
+      reviewWord(w.id, lastGood);
+      progress('vocab', 1);
+      checked = true; render();
+    }
+    function next() { i++; checked = false; typed = ''; render(); }
+    function end() {
+      const xp = ok * C.XP.dictation_ok;
+      addXp(xp); save(); renderTop();
+      view.innerHTML = page(gameHead('Nghe rồi gõ', 'Xong!') + gameEnd('Xong lượt nghe!', [['Đúng', ok + '/' + list.length], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ cần nghe lại</div>${missed.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)}</div><span>${esc(w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
+    }
+    view.onclick = e => {
+      const a = e.target.closest('[data-act]');
+      const s = e.target.closest('[data-say]');
+      if (s) return speak(s.dataset.say);
+      if (!a) return;
+      const act = a.dataset.act;
+      if (act === 'again') return route();
+      if (act === 'say') return speak(list[i].word);
+      if (act === 'slow') return speak(list[i].word, { rate: 0.6 });
+      if (act === 'skip') return check(true);
+      if (act === 'next') return next();
+    };
+    document.onkeydown = e => {
+      if (e.key !== 'Enter' || i >= list.length) return;
+      e.preventDefault();
+      if (checked) next(); else check(false);
+    };
+    render();
+  }
+
+  function gameBoss() {
+    const k = today();
+    const learned = C.learnedWords(V);
+    if (learned.filter(w => String(w.meaning || '').trim()).length < 4) return noWords();
+    const words = C.hardWords(learned, 8);
+    let boss = { hp: words.length * 2, max: words.length * 2, miss: 0, won: false, lost: false };
+    let order = [], q = null, locked = false, started = false, hits = 0, misses = 0;
+    const asked = new Set(), failed = new Set();
+    const lapsesTotal = words.reduce((a, w) => a + (w.lapses || 0), 0);
+    function nextQ() {
+      if (!order.length) {
+        order = C.shuffle(words);
+        if (q && order.length > 1 && order[0].id === q.wordId) order.push(order.shift()); // không hỏi một từ hai lần liền
+      }
+      const w = order.shift();
+      q = C.localMcq(learned, learned.find(x => x.id === w.id) || w);
+    }
+    const lives = () => `<span class="lives" title="Sai 3 câu liên tiếp là thua">${'❤️'.repeat(3 - boss.miss)}<i>${'🖤'.repeat(boss.miss)}</i></span>`;
+    const face = () => (boss.hp <= boss.max / 4 ? '😵' : boss.miss >= 2 ? '😈' : '👹');
+    function intro() {
+      view.innerHTML = page(gameHead('Boss từ khó', words.length + ' từ') + `<div class="card card-pad center-col"><div class="big-emoji">👹</div><h2>Boss ${words.length} từ khó</h2><p class="muted">Boss được ghép từ những từ bạn sai nhiều nhất (tổng ${lapsesTotal} lần sai) và từ đang ở hộp 1. Máu boss: <b>${boss.max}</b>.</p><p class="small muted">Chọn đúng từ theo nghĩa: boss mất 1 máu. Chọn sai: boss hồi 1 máu. Sai 3 câu liên tiếp là thua. Phím 1–4 để chọn nhanh.</p><button class="btn primary" data-act="go">${I('swords')}Vào trận</button></div>`, 'game');
+    }
+    function render() {
+      view.innerHTML = page(`${gameHead('Boss từ khó', 'Đánh trúng ' + hits, lives())}
+        <div class="card card-pad boss-arena"><div class="boss-face">${face()}</div><div class="hpbar boss-hp"><i style="width:${Math.round((100 * boss.hp) / boss.max)}%"></i><span>Máu boss ${boss.hp}/${boss.max}</span></div></div>
+        <div class="card q-card"><div class="q-inner">
+          <div class="q-meta">Từ nào có nghĩa là:</div>
+          <div class="q-body big">${esc(q.prompt)}</div>
+          <div class="opts">${q.options.map((o, j) => `<button class="opt" data-opt="${j}"><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`).join('')}</div>
+        </div></div>`, 'game');
+    }
+    function pick(j) {
+      if (!started || locked || boss.won || boss.lost || !q || j >= q.options.length) return;
+      locked = true;
+      const good = j === q.answer;
+      $$('.opt').forEach((b, x) => { b.disabled = true; if (x === q.answer) b.classList.add('right'); else if (x === j) b.classList.add('wrong'); });
+      const id = q.wordId;
+      const w = V.find(x => x.id === id);
+      // Leitner: lần gặp đầu tiên trong trận mới tính lên hộp (và chỉ khi từ đến hạn, như Đấu nhanh); sai lần nào cũng về hộp 1 nhưng chỉ ghi một lần.
+      if (!asked.has(id)) { asked.add(id); progress('vocab', 1); if (good && w && C.isDue(w, k)) reviewWord(id, true); }
+      if (!good && !failed.has(id)) { failed.add(id); reviewWord(id, false); }
+      if (good) { hits++; beepShort(); } else misses++;
+      boss = C.bossHit(boss, good);
+      const arena = $('.boss-arena');
+      if (arena) {
+        arena.classList.add(good ? 'hit' : 'heal');
+        arena.querySelector('.boss-face').textContent = face();
+        arena.querySelector('.hpbar i').style.width = Math.round((100 * boss.hp) / boss.max) + '%';
+        arena.querySelector('.hpbar span').textContent = 'Máu boss ' + boss.hp + '/' + boss.max;
+      }
+      const lv = $('.lives');
+      if (lv) lv.outerHTML = lives();
+      later(good ? 450 : 1100, () => { locked = false; if (boss.won || boss.lost) return end(); nextQ(); render(); });
+    }
+    function end() {
+      const xp = hits * C.XP.boss_hit + (boss.won ? C.XP.boss_win : 0);
+      addXp(xp); save(); renderTop();
+      if (boss.won) { celebrate(); toast('Hạ gục boss! +' + C.XP.boss_win + ' XP thưởng', 'quest'); }
+      const list = words.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)}${failed.has(w.id) ? ' <span class="badge bad">sai trong trận</span>' : ''}</div><span>${esc(w.meaning)}</span></div>`).join('');
+      view.innerHTML = page(gameHead('Boss từ khó', boss.won ? 'Thắng!' : 'Thua') + gameEnd(boss.won ? 'Hạ gục boss!' : 'Boss thắng ván này, thử lại nhé!', [['Đánh trúng', hits], ['Đánh trượt', misses], ['Máu boss còn', boss.hp + '/' + boss.max], ['XP', '+' + xp]], `<div class="mistakes"><div class="res-title">Các từ của boss</div>${list}</div>`), 'game');
+    }
+    view.onclick = e => {
+      if (e.target.closest('[data-act="again"]')) return route();
+      if (e.target.closest('[data-act="go"]')) { started = true; nextQ(); return render(); }
+      const s = e.target.closest('[data-say]');
+      if (s) return speak(s.dataset.say);
+      const o = e.target.closest('[data-opt]');
+      if (o) pick(Number(o.dataset.opt));
+    };
+    document.onkeydown = e => { if (started && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1); };
+    intro();
+  }
+
+  function gameSentence() {
+    const k = today();
+    const list = C.pickWords(C.learnedWords(V).filter(w => String(w.meaning || '').trim()), k, 5);
+    if (!list.length) return noWords();
+    let i = 0, phase = 'write', draft = '', res = null, err = null, okN = 0, xp = 0, dead = false;
+    const graded = new Set();
+    const log = [];
+    onCleanup(() => { dead = true; });
+    function render() {
+      if (i >= list.length) return end();
+      const w = list[i];
+      let body = '';
+      if (phase === 'write') {
+        body = `<textarea class="input sent-input" id="sent" rows="3" placeholder="Viết một câu tiếng Anh có dùng “${esc(w.word)}”… (Ctrl+Enter để chấm)" spellcheck="false">${esc(draft)}</textarea>
+          ${err ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(err)}</div></div>` : ''}
+          <div class="row center"><button class="btn primary" data-act="grade">${I('sparkles')}${err ? 'Thử chấm lại' : 'Chấm câu'} <kbd>Ctrl+Enter</kbd></button><button class="btn ghost sm" data-act="skip">Chịu, xem câu ví dụ</button></div>`;
+      } else if (phase === 'wait') {
+        body = `<div class="center-col"><div class="spinner"></div><p>AI đang chấm câu… <span id="el">0</span> giây</p></div>`;
+      } else if (phase === 'skip') {
+        const ex = (w.examples || []).filter(x => x && x.en).slice(0, 2);
+        body = `<div class="explain bad"><div class="verdict">${I('circle-x')}Lần sau thử nhé</div>${ex.length ? ex.map(x => `<p>${esc(x.en)} <button class="icon-btn" data-say="${esc(x.en)}">${I('volume-2')}</button>${x.vi ? `<br><span class="small muted">${esc(x.vi)}</span>` : ''}</p>`).join('') : '<p class="small muted">Từ này chưa có câu ví dụ trong sổ.</p>'}</div>
+          <div class="row center"><button class="btn primary" data-act="next">Từ tiếp theo <kbd>Enter</kbd></button></div>`;
+      } else {
+        const changed = res.fixed && C.normalizeText(res.fixed) !== C.normalizeText(draft);
+        body = `<div class="explain ${res.ok ? 'ok' : 'bad'}"><div class="verdict">${I(res.ok ? 'circle-check-big' : 'circle-x')}${res.ok ? 'Câu đúng rồi!' : 'Chưa ổn'}</div>
+            <p><span class="small muted">Câu của bạn:</span><br>${esc(draft)}</p>
+            ${changed ? `<p><span class="small muted">Sửa lại:</span><br><b>${esc(res.fixed)}</b></p>` : ''}
+            <p>${esc(res.why_vi)}</p>
+            ${res.better ? `<p><span class="small muted">Câu mẫu:</span><br>${esc(res.better)} <button class="icon-btn" data-say="${esc(res.better)}">${I('volume-2')}</button></p>` : ''}</div>
+          <div class="row center">${res.ok ? '' : `<button class="btn" data-act="rewrite">${I('rotate-ccw')}Viết lại</button>`}<button class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button><button class="btn primary" data-act="next">Từ tiếp theo <kbd>Enter</kbd></button></div>`;
+      }
+      view.innerHTML = page(`${gameHead('Đặt câu', (i + 1) + '/' + list.length, 'Đúng ' + okN)}
+        <div class="card card-pad sentence-card">
+          <div class="sword"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><b>${esc(w.word)}</b><span class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span></div>
+          <div class="smeaning">${esc(w.meaning)}</div>
+          ${body}
+        </div>
+        <p class="small muted center">Viết câu kiểu công sở như Writing Q1–5. AI chấm ngữ pháp và cách dùng từ; lần chấm đầu tiên của mỗi từ mới được tính vào ôn tập.</p>`, 'game');
+      const ta = $('#sent');
+      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    }
+    async function grade() {
+      if (phase !== 'write') return;
+      const ta = $('#sent');
+      draft = (ta ? ta.value : draft).trim();
+      if (C.countWords(draft) < 3) return toast('Viết một câu đầy đủ (ít nhất 3 từ) nhé', 'bad');
+      const w = list[i];
+      phase = 'wait'; err = null; render();
+      const t0 = Date.now();
+      const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+      onCleanup(() => clearInterval(tk));
+      let r;
+      try { r = await runAI('grade_sentence', { word: w.word, pos: w.pos, meaning: w.meaning, sentence: draft }); }
+      catch (e) {
+        clearInterval(tk);
+        if (dead) return;
+        err = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử chấm lại.' : 'AI chưa chấm được: ' + e.message;
+        if (e.code === 'het_luot') api('/ai/retry', 'POST').catch(() => {});
+        phase = 'write'; return render();
+      }
+      clearInterval(tk);
+      // Ghi ôn tập kể cả khi người dùng đã rời trang trong lúc chờ: câu đã được chấm thật.
+      if (!graded.has(w.id)) {
+        graded.add(w.id);
+        reviewWord(w.id, r.ok);
+        progress('vocab', 1);
+        xp += r.ok ? C.XP.sentence_ok : C.XP.sentence_try;
+        if (r.ok) okN++;
+        log.push({ w, sentence: draft, res: r });
+      }
+      if (dead) return;
+      res = r; phase = 'result'; render();
+    }
+    function skip() {
+      const w = list[i];
+      if (!graded.has(w.id)) { graded.add(w.id); reviewWord(w.id, false); progress('vocab', 1); log.push({ w, sentence: '', res: null }); }
+      phase = 'skip'; render();
+    }
+    function next() { i++; phase = 'write'; draft = ''; res = null; err = null; render(); }
+    function end() {
+      addXp(xp); save(); renderTop();
+      if (okN === list.length) celebrate();
+      const rows = log.map(x => `<div class="issue"><div><b>${esc(x.w.word)}</b> ${x.res ? (x.res.ok ? '<span class="badge ok">đúng</span>' : '<span class="badge bad">chưa ổn</span>') : '<span class="badge">bỏ qua</span>'}</div>${x.sentence ? `<span>${esc(x.res && !x.res.ok ? x.res.fixed : x.sentence)}</span>` : ''}</div>`).join('');
+      view.innerHTML = page(gameHead('Đặt câu', 'Xong!') + gameEnd(okN === list.length ? 'Câu nào cũng chuẩn!' : 'Xong lượt đặt câu!', [['Đúng', okN + '/' + list.length], ['XP', '+' + xp]], rows ? `<div class="mistakes"><div class="res-title">Các câu bạn viết (câu sai hiện bản đã sửa)</div>${rows}</div>` : ''), 'game');
+    }
+    view.oninput = e => { if (e.target.id === 'sent') draft = e.target.value; };
+    view.onclick = e => {
+      const s = e.target.closest('[data-say]');
+      if (s) return speak(s.dataset.say);
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'again') return route();
+      if (act === 'grade') return grade();
+      if (act === 'skip') return skip();
+      if (act === 'next') return next();
+      if (act === 'rewrite') { phase = 'write'; res = null; return render(); }
+      if (act === 'report') return report({ kind: 'grade_sentence', word: list[i].word, sentence: draft, result: res });
+    };
+    document.onkeydown = e => {
+      if (i >= list.length) return;
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && phase === 'write') { e.preventDefault(); return grade(); }
+      if (e.key === 'Enter' && !e.ctrlKey && (phase === 'result' || phase === 'skip') && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); next(); }
+    };
+    render();
+  }
+
+  // ---------------- Học từ mới 4 bước + ôn trộn lẫn (#/tu-vung/hoc-moi, mục 4) ----------------
+  function viewLearnNew() {
+    const k = today();
+    let dead = false;
+    let loadingTimer = null;
+    onCleanup(() => { dead = true; clearInterval(loadingTimer); });
+
+    const limit = Math.max(1, Math.min(50, Math.round(Number(SET.dailyNewWords) || 10)));
+    let album = routeQuery().get('album') || defaultNewAlbum();
+    if (album) S.newWordAlbum = album;
+
+    let phase = 'setup'; // setup | loading | learn | mix | done | error
+    let errMsg = '', errOut = false, retryAction = null;
+    let queue = [], seenIds = new Set(), cardMap = new Map(), inflightBatch = null;
+    let idx = 0, step = 1;
+    let guessDraft = '', guessResult = null;
+    let checkSub = 0, checkAnswered = null, checkRightForWord = 0;
+    let learnedSession = [], knownSkipped = [];
+    let mixQs = [], mixIdx = 0, mixPicked = null, mixRight = 0, mixTotalFirst = 0, mixXp = 0;
+    let loadingSec = 0, loadingLabel = 'AI đang soạn lô 5 thẻ từ mới (nghĩa, mẹo nhớ, gốc từ, ví dụ)…';
+    let catalogReady = !!WORDLISTS;
+
+    function stopLoadingTimer() { clearInterval(loadingTimer); loadingTimer = null; }
+    function startLoading(label) {
+      stopLoadingTimer();
+      loadingSec = 0;
+      loadingLabel = label || 'AI đang soạn lô 5 thẻ từ mới…';
+      phase = 'loading';
+      render();
+      loadingTimer = setInterval(() => {
+        loadingSec++;
+        const el = $('#nwEl');
+        if (el) el.textContent = String(loadingSec);
+      }, 1000);
+    }
+
+    function attachCards(cards) {
+      let changed = false;
+      (Array.isArray(cards) ? cards : []).forEach(card => {
+        if (!card || !card.wordId) return;
+        cardMap.set(card.wordId, card);
+        const w = V.find(x => x.id === card.wordId);
+        if (w && C.isNewWord(w)) { w.learnCard = card; changed = true; }
+      });
+      if (changed) saveVocab();
+    }
+
+    function requestBatch(wordsBatch) {
+      const list = (wordsBatch || []).filter(w => w && !cardMap.has(w.id)).slice(0, 5);
+      if (!list.length) return Promise.resolve([]);
+      const ids = new Set(list.map(w => w.id));
+      const promise = runAI('word_learn', {
+        words: list.map(w => ({ id: w.id, word: w.word, pos: w.pos || '', meaning: w.meaning || '', album: w.album || '', context: w.context || '' })),
+      }).then(cards => {
+        attachCards(cards);
+        return cards;
+      }).finally(() => {
+        if (inflightBatch && inflightBatch.promise === promise) inflightBatch = null;
+      });
+      inflightBatch = { ids, promise };
+      return promise;
+    }
+
+    function prefetchAhead() {
+      if (dead || inflightBatch) return;
+      const missing = queue.slice(idx + 1).filter(w => w && !cardMap.has(w.id)).slice(0, 5);
+      if (missing.length) requestBatch(missing).catch(() => {});
+    }
+
+    async function ensureWordCardReady(targetIdx) {
+      if (dead) return;
+      if (targetIdx >= queue.length) {
+        if (learnedSession.length > 0) return startMixReview();
+        return finishSession();
+      }
+      const w = queue[targetIdx];
+      if (w.learnCard && !cardMap.has(w.id)) cardMap.set(w.id, w.learnCard);
+      if (cardMap.has(w.id)) {
+        stopLoadingTimer();
+        idx = targetIdx;
+        step = 1;
+        guessDraft = '';
+        guessResult = null;
+        checkSub = 0;
+        checkAnswered = null;
+        checkRightForWord = 0;
+        phase = 'learn';
+        render();
+        later(220, () => {
+          if (!dead && phase === 'learn' && step === 1 && queue[idx] && queue[idx].id === w.id) speak(w.word);
+        });
+        prefetchAhead();
+        return;
+      }
+
+      startLoading('AI đang soạn thẻ học cho lô 5 từ (kèm mẹo nhớ và gợi ý gốc từ)…');
+      try {
+        if (inflightBatch && inflightBatch.ids.has(w.id)) {
+          await inflightBatch.promise.catch(() => {});
+        }
+        if (dead) return;
+        if (!cardMap.has(w.id)) {
+          const missing = queue.slice(targetIdx).filter(x => x && !cardMap.has(x.id)).slice(0, 5);
+          await requestBatch(missing);
+        }
+        if (dead) return;
+        stopLoadingTimer();
+        if (cardMap.has(w.id)) return ensureWordCardReady(targetIdx);
+        errOut = false;
+        errMsg = 'AI chưa trả về thẻ cho từ "' + w.word + '". Bạn có thể thử lại hoặc bỏ qua từ này.';
+        retryAction = () => ensureWordCardReady(targetIdx);
+        phase = 'error';
+        render();
+      } catch (e) {
+        stopLoadingTimer();
+        if (dead) return;
+        errOut = e.code === 'het_luot';
+        errMsg = errOut ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        retryAction = () => ensureWordCardReady(targetIdx);
+        phase = 'error';
+        render();
+      }
+    }
+
+    async function startLearning(forceExtra) {
+      const selAlb = album || '__all__';
+      if (selAlb !== '__all__' && selAlb !== '__unassigned__' && !C.newWordsList(V, selAlb).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === selAlb)) {
+        startLoading('Đang nhập album "' + selAlb + '" vào sổ từ mới…');
+        try { await importAlbumByName(selAlb); } catch (e) {
+          stopLoadingTimer();
+          if (!dead) { toast('Không nhập được album: ' + e.message, 'bad'); phase = 'setup'; render(); }
+          return;
+        }
+      }
+      if (dead) return;
+      const quota = C.dailyNewQuota(ensureDay(), limit);
+      const count = forceExtra ? limit : (quota.remaining > 0 ? quota.remaining : limit);
+      queue = C.pickNewWordsForSession(V, selAlb, count);
+      if (!queue.length) {
+        stopLoadingTimer();
+        toast('Không còn từ mới nào chờ học trong album này. Hãy chọn album khác!', 'bad');
+        phase = 'setup';
+        return render();
+      }
+      if (selAlb !== '__all__') { S.newWordAlbum = selAlb; save(); }
+      seenIds = new Set(queue.map(w => w.id));
+      cardMap = new Map();
+      learnedSession = [];
+      knownSkipped = [];
+      idx = 0;
+      queue.forEach(w => { if (w.learnCard) cardMap.set(w.id, w.learnCard); });
+      const needFromBuf = queue.filter(w => !cardMap.has(w.id)).map(w => w.id);
+      if (needFromBuf.length) {
+        startLoading('Đang kiểm tra kho thẻ soạn sẵn…');
+        try {
+          const r = await api('/buffer/take?kind=new_word_cards&n=' + needFromBuf.length + '&wordIds=' + encodeURIComponent(needFromBuf.join(',')));
+          if (!dead && r && Array.isArray(r.items)) attachCards(r.items);
+        } catch (e) { /* sẽ gọi word_learn trực tiếp */ }
+      }
+      if (dead) return;
+      ensureWordCardReady(0);
+    }
+
+    function markCurrentKnown() {
+      if (phase !== 'learn' || step !== 1) return;
+      const w = queue[idx];
+      if (!w) return;
+      const vi = V.findIndex(x => x.id === w.id);
+      if (vi >= 0) {
+        V[vi] = C.markWordKnown(V[vi], today());
+        saveVocab();
+      }
+      knownSkipped.push(w);
+      toast('Đã chuyển "' + w.word + '" vào hộp 4 (không tính vào hạn mức hôm nay)', 'ok');
+      const repl = C.pickNewWordsForSession(V, album || '__all__', 1, seenIds);
+      if (repl.length) {
+        seenIds.add(repl[0].id);
+        queue.push(repl[0]);
+        if (repl[0].learnCard) cardMap.set(repl[0].id, repl[0].learnCard);
+      }
+      ensureWordCardReady(idx + 1);
+    }
+
+    function submitGuess(mode, optIdx) {
+      if (phase !== 'learn' || step !== 2) return;
+      const w = queue[idx];
+      const card = cardMap.get(w.id);
+      if (!card) return;
+      if (mode === 'type') {
+        const inp = $('#guessInp');
+        guessDraft = (inp ? inp.value : guessDraft).trim();
+        if (!guessDraft) return toast('Gõ nghĩa bạn đoán hoặc chọn 1 phương án bên dưới nhé');
+        guessResult = { mode: 'type', text: guessDraft, ok: C.matchNewWordGuess(guessDraft, card.meaning_vi) };
+      } else if (mode === 'mcq') {
+        const g = C.buildGuessOptions(card, 'step2');
+        if (optIdx < 0 || optIdx >= g.options.length) return;
+        const ok = optIdx === g.answer;
+        if (ok) beepShort();
+        guessResult = { mode: 'mcq', picked: optIdx, text: g.options[optIdx], ok };
+      } else {
+        guessResult = { mode: 'skip', text: '', ok: false };
+      }
+      step = 3;
+      render();
+    }
+
+    function pickCheckOption(j) {
+      if (phase !== 'learn' || step !== 4 || checkAnswered) return;
+      const w = queue[idx];
+      const card = cardMap.get(w.id);
+      if (!card) return;
+      if (checkSub === 0) {
+        const g = C.buildGuessOptions(card, 'step4');
+        if (j < 0 || j >= g.options.length) return;
+        const ok = j === g.answer;
+        if (ok) { checkRightForWord++; beepShort(); }
+        checkAnswered = { picked: j, answer: g.answer, ok, explain: 'Nghĩa đúng: ' + card.meaning_vi };
+      } else {
+        const cf = card.check_fill;
+        if (j < 0 || j >= cf.options.length) return;
+        const ok = j === cf.answer;
+        if (ok) { checkRightForWord++; beepShort(); }
+        checkAnswered = { picked: j, answer: cf.answer, ok, explain: cf.explain_vi };
+      }
+      render();
+    }
+
+    function advanceCheck() {
+      if (phase !== 'learn' || step !== 4 || !checkAnswered) return;
+      if (checkSub === 0) {
+        checkSub = 1;
+        checkAnswered = null;
+        return render();
+      }
+      const w = queue[idx];
+      const card = cardMap.get(w.id);
+      learnedSession.push({ wordObj: w, card, checkOk: checkRightForWord });
+      ensureWordCardReady(idx + 1);
+    }
+
+    function startMixReview() {
+      stopLoadingTimer();
+      if (!learnedSession.length) return finishSession();
+      mixQs = C.buildNewWordMixQuestions(learnedSession, V);
+      mixTotalFirst = mixQs.length;
+      mixIdx = 0;
+      mixPicked = null;
+      mixRight = 0;
+      phase = 'mix';
+      render();
+    }
+
+    function pickMixOption(j) {
+      if (phase !== 'mix' || mixPicked) return;
+      const q = mixQs[mixIdx];
+      if (!q || j < 0 || j >= q.options.length) return;
+      const ok = j === q.answer;
+      if (ok) {
+        beepShort();
+        if (!q.again) mixRight++;
+      } else if (!q.again) {
+        mixQs.push(Object.assign({}, q, { again: true }));
+      }
+      mixPicked = { picked: j, ok };
+      render();
+    }
+
+    function advanceMix() {
+      if (phase !== 'mix' || !mixPicked) return;
+      mixIdx++;
+      mixPicked = null;
+      if (mixIdx >= mixQs.length) return finishSession();
+      render();
+    }
+
+    function finishSession() {
+      stopLoadingTimer();
+      const dk = today();
+      learnedSession.forEach(item => {
+        const vi = V.findIndex(x => x.id === item.wordObj.id);
+        if (vi >= 0) V[vi] = C.completeNewWord(V[vi], item.card, dk);
+      });
+      if (learnedSession.length > 0) {
+        const d = ensureDay();
+        d.newLearned = (d.newLearned || 0) + learnedSession.length;
+        mixXp = learnedSession.length * C.XP.new_word + C.XP.new_word_session;
+        addXp(mixXp);
+        progress('vocab_new', learnedSession.length);
+        celebrate();
+      } else {
+        mixXp = 0;
+      }
+      save(true);
+      saveVocab(true);
+      WORDLISTS = null;
+      renderSidebar(routeKey());
+      renderTop();
+      phase = 'done';
+      render();
+    }
+
+    function renderStepper(curStep) {
+      const steps = ['Gặp từ', 'Đoán nghĩa', 'Lật thẻ', 'Kiểm tra ngay'];
+      return `<div class="ladder">${steps.map((lb, si) => {
+        const n = si + 1;
+        const cls = n < curStep ? 'done' : n === curStep ? 'cur' : '';
+        return `<span class="ladder-step ${cls}"><i>${n}</i>${lb}</span>`;
+      }).join('')}</div>`;
+    }
+
+    function render() {
+      const quota = C.dailyNewQuota(ensureDay(), limit);
+      const ns = C.newVocabStats(V, ensureDay(), limit);
+      const usingSample = WORDLISTS && WORDLISTS.usingSample;
+
+      if (phase === 'setup') {
+        const importedWithPending = ns.albums.filter(a => a.pending > 0);
+        const importedKeys = new Set(importedWithPending.map(a => a.key));
+        const catAlbums = (WORDLISTS && WORDLISTS.albums) || [];
+        const extraCat = catAlbums.filter(a => !importedKeys.has(a.album));
+        const catSlice = extraCat.slice(0, 60);
+        if (album && album !== '__all__' && !importedKeys.has(album) && !catSlice.some(a => a.album === album)) {
+          const hit = extraCat.find(a => a.album === album);
+          if (hit) catSlice.unshift(hit);
+        }
+        const optHtml = [
+          ns.pending ? `<option value="__all__" ${album === '__all__' ? 'selected' : ''}>Tất cả từ mới trong sổ (${ns.pending} từ)</option>` : '',
+          importedWithPending.length ? `<optgroup label="Đã nhập vào sổ">${importedWithPending.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album || 'Chưa phân album')} (${a.pending} chờ học${a.wantLearn ? ', ' + a.wantLearn + ' chọn học' : ''})</option>`).join('')}</optgroup>` : '',
+          catSlice.length ? `<optgroup label="Kho album TOEIC / Công sở / IELTS / Cốt lõi">${catSlice.map(a => `<option value="${esc(a.album)}" ${album === a.album ? 'selected' : ''}>${esc(a.album)} (${a.inVocab > 0 ? a.newCount + ' chờ học' : a.count + ' từ'})</option>`).join('')}</optgroup>` : '',
+        ].join('');
+        const selNew = album ? C.newWordsList(V, album) : [];
+        const selWant = selNew.filter(w => w.wantLearn).length;
+        const isCoreAlbum = /^cốt lõi/i.test(album || '');
+        const dailyReached = quota.remaining === 0;
+        view.innerHTML = page(`
+          ${gameHead('Học từ mới', 'Hôm nay ' + quota.learned + '/' + quota.limit, '', '#/tu-vung?tab=moi')}
+          <div class="card card-pad learn-setup">
+            <div class="eyebrow">${I('sparkles')}4 bước giúp nhớ lâu · Cuối lượt ôn trộn lẫn → vào hộp 1 (hẹn ôn ngày mai)</div>
+            <h2 style="margin:0 0 6px">Bắt đầu lượt học từ mới</h2>
+            <p class="small muted" style="margin:0 0 14px">Mỗi từ đi qua: <b>1. Gặp từ</b> (nghe phát âm, có nút <i>Đã biết rồi</i> vào hộp 4) → <b>2. Đoán nghĩa trước</b> trong câu → <b>3. Lật thẻ</b> (mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa) → <b>4. Kiểm tra ngay</b> 2 câu.</p>
+            <div class="setup-row">
+              <span>Chọn album</span>
+              <div class="select" style="flex:1;min-width:220px"><select id="learnAlbSel" style="width:100%;max-width:460px">${optHtml || '<option value="">Chưa có album</option>'}</select></div>
+            </div>
+            ${selNew.length ? `<div class="small muted">Album hiện có <b>${selNew.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh sẽ học trước)' : ''}.</div>` : (catalogReady ? '<div class="small muted">Album chưa nhập vào sổ; bấm Bắt đầu sẽ tự nhập (bỏ qua từ đã có).</div>' : '')}
+            ${isCoreAlbum ? `<div class="banner warn">${I('lightbulb')}<span>Album <b>Cốt lõi</b> có nhiều từ rất quen thuộc (the, be, and…). Bạn nên bấm <b>Lướt nhanh album</b> trước để đánh dấu nhanh từ đã biết vào hộp 4!</span></div>` : ''}
+            ${dailyReached ? `<div class="banner" style="background:var(--ok-soft);border-color:var(--ok-border)">${I('circle-check-big')}<span>Hôm nay bạn đã hoàn thành hạn mức <b>${quota.learned}/${quota.limit}</b> từ mới! Bạn vẫn có thể học thêm một lượt nữa nếu muốn.</span></div>` : ''}
+            <div class="row" style="margin-top:14px">
+              <button class="btn primary" data-act="start" ${!album && !ns.pending ? 'disabled' : ''}>${I('play')}${dailyReached ? 'Học thêm lượt mới (' + limit + ' từ)' : 'Bắt đầu học (' + quota.remaining + ' từ)'}</button>
+              <button class="btn" data-act="go-skim" ${!album || album === '__all__' ? 'disabled' : ''}>${I('eye')}Lướt nhanh album trước</button>
+              <a class="btn ghost sm" href="#/cai-dat">Chỉnh số từ/ngày (${limit})</a>
+            </div>
+          </div>
+          ${renderWordlistAttribution(usingSample)}`, 'game');
+        return;
+      }
+
+      if (phase === 'loading') {
+        view.innerHTML = page(`
+          ${gameHead('Học từ mới', esc(albumDisplayName(album)), '', '#/tu-vung?tab=moi')}
+          <div class="card card-pad center-col">
+            <div class="spinner"></div>
+            <p>${esc(loadingLabel)} <b id="nwEl">${loadingSec}</b> giây</p>
+            <p class="small muted">Soạn theo lô 5 từ bằng model nhanh và tự động soạn sẵn lô kế tiếp trong lúc bạn học.</p>
+          </div>
+          ${renderWordlistAttribution(usingSample)}`, 'game');
+        return;
+      }
+
+      if (phase === 'error') {
+        view.innerHTML = page(`
+          ${gameHead('Học từ mới', 'Tạm dừng', '', '#/tu-vung?tab=moi')}
+          <div class="card card-pad center-col">
+            ${I('circle-alert', 'i-lg')}
+            <h3>${errOut ? 'Tài khoản Antigravity hết lượt' : 'AI chưa soạn được thẻ từ mới'}</h3>
+            <p class="muted">${esc(errMsg)}</p>
+            <div class="row center">
+              <button class="btn primary" data-act="retry">${I('rotate-ccw')}Thử lại</button>
+              ${queue[idx] ? `<button class="btn" data-act="skip-err-word">Bỏ qua từ "${esc(queue[idx].word)}"</button>` : ''}
+              ${learnedSession.length ? `<button class="btn" data-act="mix-now">Ôn trộn lẫn ${learnedSession.length} từ đã học</button>` : ''}
+              <a class="btn ghost" href="#/tu-vung?tab=moi">Về Từ vựng</a>
+            </div>
+          </div>`, 'game');
+        return;
+      }
+
+      if (phase === 'learn') {
+        const w = queue[idx];
+        const card = cardMap.get(w.id);
+        const doneN = learnedSession.length;
+        const totalExpected = doneN + (queue.length - idx);
+        const progressText = 'Từ ' + (doneN + 1) + '/' + Math.max(doneN + 1, totalExpected);
+        let cardBody = '';
+
+        if (step === 1) {
+          cardBody = `
+            <div class="card card-pad center-col learn-card-step1">
+              <div class="row center">${w.album ? `<span class="badge soft">${esc(w.album)}</span>` : ''}${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}</div>
+              <div class="learn-big-word">${esc(card.word || w.word)}</div>
+              ${card.ipa ? `<div class="learn-ipa">${esc(card.ipa)}</div>` : ''}
+              <div class="row center" style="margin-top:4px">
+                <button class="btn" data-say="${esc(card.word || w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
+                <button class="btn ghost sm" data-say-slow="${esc(card.word || w.word)}">Nghe chậm</button>
+              </div>
+              <div class="learn-step1-acts">
+                <button class="btn primary" data-act="to-guess">Tiếp: Đoán nghĩa trong câu ${I('arrow-right')} <kbd>Enter</kbd></button>
+                <button class="btn" data-act="known" title="Chuyển thẳng vào hộp 4, không tính vào hạn mức từ mới hôm nay">${I('check')}Đã biết rồi (vào hộp 4) <kbd>K</kbd></button>
+              </div>
+              <p class="small muted">Từ bạn đã quen thuộc thì bấm <b>Đã biết rồi</b>: chuyển thẳng vào hộp 4 và không tốn hạn mức ${limit} từ mới hôm nay.</p>
+            </div>`;
+        } else if (step === 2) {
+          const g = C.buildGuessOptions(card, 'step2');
+          cardBody = `
+            <div class="card q-card">
+              <div class="q-inner">
+                <div class="q-meta">
+                  <span class="badge soft">Bước 2/4 · Đoán nghĩa trước</span>
+                  <button class="icon-btn" data-say="${esc(card.guess_sentence)}" title="Nghe câu ví dụ">${I('volume-2')}</button>
+                  <span class="spacer"></span>
+                  <b>${esc(card.word)}</b> <span class="muted">${esc(card.ipa)}</span>
+                </div>
+                <div class="learn-guess-sent">${formatHighlight(card.guess_sentence, card.word)}</div>
+                <div class="small muted" style="margin:12px 0 6px">Tự đoán nghĩa trước khi lật thẻ giúp não nhớ lâu hơn. Bạn có thể gõ nhanh hoặc chọn 1 trong 4 nghĩa:</div>
+                <form class="row" id="guessForm" style="margin-bottom:14px">
+                  <input class="input" id="guessInp" placeholder="Gõ nghĩa tiếng Việt bạn đoán…" value="${esc(guessDraft)}" style="flex:1;min-width:200px" autocomplete="off">
+                  <button class="btn primary" type="submit">Đoán &amp; Lật thẻ <kbd>Enter</kbd></button>
+                </form>
+                <div class="opts">${g.options.map((o, j) => `<button class="opt" data-gopt="${j}"><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`).join('')}</div>
+                <div class="row" style="margin-top:12px;justify-content:flex-end">
+                  <button class="btn ghost sm" data-act="guess-skip">Chưa đoán được, lật xem luôn</button>
+                </div>
+              </div>
+            </div>`;
+        } else if (step === 3) {
+          let guessBanner = '';
+          if (guessResult && guessResult.mode === 'mcq') {
+            guessBanner = `<div class="explain ${guessResult.ok ? 'ok' : 'bad'}" style="margin-top:0;margin-bottom:14px"><div class="verdict">${I(guessResult.ok ? 'circle-check-big' : 'info')}${guessResult.ok ? 'Bạn đoán chuẩn rồi!' : 'Bạn chọn: "' + esc(guessResult.text) + '"'}</div>${guessResult.ok ? '' : '<p>Nghĩa đúng ở ngay bên dưới, xem mẹo nhớ để khắc sâu nhé!</p>'}</div>`;
+          } else if (guessResult && guessResult.mode === 'type') {
+            guessBanner = `<div class="explain ${guessResult.ok ? 'ok' : ''}" style="margin-top:0;margin-bottom:14px"><div class="verdict">${I(guessResult.ok ? 'circle-check-big' : 'info')}${guessResult.ok ? 'Khá sát nghĩa rồi!' : 'Bạn đã đoán: "' + esc(guessResult.text) + '"'}</div><p>Đối chiếu với nghĩa chuẩn bên dưới để ghi nhớ nhé.</p></div>`;
+          }
+          const famHtml = (card.word_family || []).length
+            ? `<div class="learn-sec"><div class="learn-sec-title">Họ từ (Word family)</div><div class="chip-grid">${card.word_family.map(f => `<span class="word-chip"><b>${esc(f.word)}</b>${f.pos ? ` <small class="muted">(${esc(f.pos)})</small>` : ''}${f.meaning_vi ? ` · ${esc(f.meaning_vi)}` : ''}</span>`).join('')}</div></div>`
+            : '';
+          const colHtml = (card.collocations || []).length
+            ? `<div class="learn-sec"><div class="learn-sec-title">Collocations hay dùng</div><div class="colloc-list">${card.collocations.map(c => `<div class="colloc-item"><button class="icon-btn" data-say="${esc(c.en)}" title="Nghe">${I('volume-2')}</button><div><b>${esc(c.en)}</b>${c.vi ? `<span>${esc(c.vi)}</span>` : ''}</div></div>`).join('')}</div></div>`
+            : '';
+          const exHtml = (card.examples || []).length
+            ? `<div class="learn-sec"><div class="learn-sec-title">Ví dụ ngữ cảnh IELTS / TOEIC</div><div class="grammar-ex-list">${card.examples.map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, card.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`
+            : '';
+          const synAntHtml = ((card.synonyms || []).length || (card.antonyms || []).length)
+            ? `<div class="learn-sec syn-ant-row">${(card.synonyms || []).length ? `<div><span class="learn-sec-title">Đồng nghĩa</span><div class="chip-grid">${card.synonyms.map(s => `<span class="badge ok">${esc(s)}</span>`).join('')}</div></div>` : ''}${(card.antonyms || []).length ? `<div><span class="learn-sec-title">Trái nghĩa</span><div class="chip-grid">${card.antonyms.map(s => `<span class="badge bad">${esc(s)}</span>`).join('')}</div></div>` : ''}</div>`
+            : '';
+
+          cardBody = `
+            <div class="card card-pad learn-reveal">
+              ${guessBanner}
+              <div class="learn-reveal-head">
+                <button class="icon-btn" data-say="${esc(card.word)}" title="Nghe phát âm">${I('volume-2', 'i-lg')}</button>
+                <div style="flex:1;min-width:0">
+                  <div class="row"><span class="learn-rev-word">${esc(card.word)}</span><span class="muted">${esc(card.ipa)}</span>${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}</div>
+                  <div class="learn-rev-vi">${esc(card.meaning_vi)}</div>
+                  <div class="small muted">${esc(card.definition_en)}</div>
+                </div>
+              </div>
+              <div class="mnemonic-box">
+                <div class="mnemonic-head">${I('lightbulb')}<b>Mẹo nhớ</b></div>
+                <div>${nl2br(card.mnemonic_vi)}</div>
+                ${card.etymology_vi ? `<div class="etym-line"><b>Gốc từ:</b> ${esc(card.etymology_vi)}</div>` : ''}
+              </div>
+              ${famHtml}
+              ${colHtml}
+              ${exHtml}
+              ${synAntHtml}
+              <div class="row" style="margin-top:16px">
+                <button class="btn ghost sm" data-act="report-card">${I('flag')}Báo sai</button>
+                <span class="spacer"></span>
+                <button class="btn primary" data-act="to-check">Tiếp: Kiểm tra ngay (2 câu) ${I('arrow-right')} <kbd>Enter</kbd></button>
+              </div>
+            </div>`;
+        } else {
+          // Step 4: Kiểm tra ngay (2 câu nhỏ: 0 = chọn nghĩa, 1 = điền từ vào câu)
+          let qPrompt = '', qBodyHtml = '', opts = [], ansIdx = 0;
+          if (checkSub === 0) {
+            const g = C.buildGuessOptions(card, 'step4');
+            qPrompt = 'Câu 1/2 · Chọn nghĩa đúng';
+            qBodyHtml = `<div class="row"><button class="icon-btn" data-say="${esc(card.word)}">${I('volume-2')}</button><b>${esc(card.word)}</b><span class="muted">${esc(card.ipa)}</span></div>`;
+            opts = g.options;
+            ansIdx = g.answer;
+          } else {
+            const cf = card.check_fill;
+            qPrompt = 'Câu 2/2 · Điền từ vào câu';
+            qBodyHtml = esc(cf.sentence).replace('____', '<span class="blank">____</span>');
+            opts = cf.options;
+            ansIdx = cf.answer;
+          }
+          const isLastWord = idx >= queue.length - 1;
+          const nextBtnLabel = checkSub === 0
+            ? 'Câu 2/2 ' + I('arrow-right')
+            : (isLastWord ? 'Vào ôn trộn lẫn cuối lượt ' + I('arrow-right') : 'Từ tiếp theo ' + I('arrow-right'));
+          cardBody = `
+            <div class="card q-card">
+              <div class="q-inner">
+                <div class="q-meta"><span class="badge soft">Bước 4/4 · Kiểm tra ngay</span><span>${qPrompt}</span></div>
+                <div class="q-body big">${qBodyHtml}</div>
+                <div class="opts">${opts.map((o, j) => {
+                  let cls = '';
+                  if (checkAnswered) {
+                    if (j === ansIdx) cls = ' right';
+                    else if (j === checkAnswered.picked) cls = ' wrong';
+                    else cls = ' dim';
+                  }
+                  return `<button class="opt${cls}" data-copt="${j}" ${checkAnswered ? 'disabled' : ''}><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`;
+                }).join('')}</div>
+                ${checkAnswered ? `<div class="explain ${checkAnswered.ok ? 'ok' : 'bad'}"><div class="verdict">${I(checkAnswered.ok ? 'circle-check-big' : 'circle-x')}${checkAnswered.ok ? 'Chính xác!' : 'Chưa đúng rồi'}</div><p>${esc(checkAnswered.explain)}</p></div>
+                  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn primary" data-act="check-next">${nextBtnLabel} <kbd>Enter</kbd></button></div>` : ''}
+              </div>
+            </div>`;
+        }
+
+        view.innerHTML = page(`
+          <div class="game-head">
+            <a class="btn ghost sm" href="#/tu-vung?tab=moi">${I('chevron-left')}Từ vựng</a>
+            <b>Học từ mới</b>
+            <span class="spacer"></span>
+            <span class="pill">${progressText}</span>
+            ${knownSkipped.length ? `<span class="pill">Đã biết: <b>${knownSkipped.length}</b></span>` : ''}
+            ${learnedSession.length ? `<button class="btn sm" data-act="mix-now">Ôn trộn lẫn (${learnedSession.length})</button>` : ''}
+          </div>
+          ${renderStepper(step)}
+          ${cardBody}
+          ${renderWordlistAttribution(usingSample)}`, 'game');
+
+        if (step === 2) {
+          const form = $('#guessForm');
+          if (form) form.onsubmit = ev => { ev.preventDefault(); submitGuess('type'); };
+        }
+        return;
+      }
+
+      if (phase === 'mix') {
+        const q = mixQs[mixIdx];
+        let bodyHtml = '';
+        if (q.type === 'fill') {
+          bodyHtml = `<div class="q-body big">${esc(q.sentence).replace('____', '<span class="blank">____</span>')}</div>`;
+        } else if (q.type === 'word_to_meaning') {
+          bodyHtml = `<div class="q-body big"><div class="row"><button class="icon-btn" data-say="${esc(q.word)}">${I('volume-2')}</button><b>${esc(q.word)}</b><span class="muted">${esc(q.ipa)}</span></div></div>`;
+        } else {
+          bodyHtml = `<div class="q-body big">${esc(q.meaning_vi)}${q.definition_en ? `<div class="small muted" style="margin-top:4px">${esc(q.definition_en)}</div>` : ''}</div>`;
+        }
+        view.innerHTML = page(`
+          ${gameHead('Ôn trộn lẫn cuối lượt', (mixIdx + 1) + '/' + mixQs.length, 'Đúng ' + mixRight + '/' + mixTotalFirst, '#/tu-vung?tab=moi')}
+          <div class="card q-card">
+            <div class="progress"><i style="width:${Math.round((100 * mixIdx) / Math.max(1, mixQs.length))}%"></i></div>
+            <div class="q-inner">
+              <div class="q-meta"><span class="badge soft">Ôn trộn lẫn</span><span>${esc(q.prompt)}</span>${q.again ? '<span class="badge warn">ôn lại câu vừa nhầm</span>' : ''}</div>
+              ${bodyHtml}
+              <div class="opts">${q.options.map((o, j) => {
+                let cls = '';
+                if (mixPicked) {
+                  if (j === q.answer) cls = ' right';
+                  else if (j === mixPicked.picked) cls = ' wrong';
+                  else cls = ' dim';
+                }
+                return `<button class="opt${cls}" data-mopt="${j}" ${mixPicked ? 'disabled' : ''}><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`;
+              }).join('')}</div>
+              ${mixPicked ? `<div class="explain ${mixPicked.ok ? 'ok' : 'bad'}"><div class="verdict">${I(mixPicked.ok ? 'circle-check-big' : 'circle-x')}${mixPicked.ok ? 'Nhớ chuẩn!' : 'Chưa đúng — sẽ hỏi lại cuối lượt nhé'}</div><p>${esc(q.explain_vi)}</p></div>
+                <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn primary" data-act="mix-next">${mixIdx >= mixQs.length - 1 ? 'Hoàn tất &amp; lưu vào hộp 1' : 'Câu tiếp theo ' + I('arrow-right')} <kbd>Enter</kbd></button></div>` : ''}
+            </div>
+          </div>
+          ${renderWordlistAttribution(usingSample)}`, 'game');
+        return;
+      }
+
+      // phase === 'done'
+      const learnedHtml = learnedSession.length
+        ? `<div class="mistakes"><div class="res-title">Các từ vừa học (đã vào hộp 1 · hẹn ôn ngày mai)</div>${learnedSession.map(x => `<div class="issue"><div><button class="icon-btn" data-say="${esc(x.card.word)}">${I('volume-2')}</button><b>${esc(x.card.word)}</b> <span class="muted small">${esc(x.card.ipa)}</span> <span class="badge boxb b1">Hộp 1</span></div><span>${esc(x.card.meaning_vi)}</span></div>`).join('')}</div>`
+        : '';
+      const knownHtml = knownSkipped.length
+        ? `<div class="mistakes"><div class="res-title">Các từ bấm "Đã biết rồi" (đã vào hộp 4 · không tốn hạn mức ngày)</div><div class="chip-grid" style="margin-top:6px">${knownSkipped.map(w => `<span class="badge ok">${esc(w.word)}</span>`).join('')}</div></div>`
+        : '';
+      view.innerHTML = page(`
+        ${gameHead('Học từ mới', 'Xong!', '', '#/tu-vung?tab=moi')}
+        <div class="card card-pad center-col endcard">
+          <div class="big-emoji">${learnedSession.length ? '🎉' : '⚡'}</div>
+          <h2>${learnedSession.length ? 'Xong lượt học từ mới!' : 'Đã lướt nhanh các từ quen thuộc!'}</h2>
+          <div class="endstats">
+            <div><b>${learnedSession.length}</b><span>Từ mới vào hộp 1</span></div>
+            ${learnedSession.length ? `<div><b>${mixRight}/${mixTotalFirst}</b><span>Ôn trộn lẫn</span></div>` : ''}
+            ${knownSkipped.length ? `<div><b>${knownSkipped.length}</b><span>Đã biết (hộp 4)</span></div>` : ''}
+            <div><b>+${mixXp}</b><span>XP</span></div>
+          </div>
+          ${learnedHtml}
+          ${knownHtml}
+          <div class="row center" style="margin-top:8px">
+            <button class="btn primary" data-act="again">${I('rotate-ccw')}Học lượt tiếp</button>
+            <a class="btn" href="#/tu-vung?tab=moi">Về Từ mới</a>
+            <a class="btn ghost" href="#/">Hôm nay</a>
+          </div>
+        </div>
+        ${renderWordlistAttribution(usingSample)}`, 'game');
+    }
+
+    view.oninput = e => { if (e.target.id === 'guessInp') guessDraft = e.target.value; };
+    view.onchange = e => {
+      if (e.target.id === 'learnAlbSel') {
+        album = e.target.value;
+        S.newWordAlbum = album; save();
+        if (album && album !== '__all__' && C.newWordsList(V, album).length) {
+          api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album }).catch(() => {});
+        }
+        render();
+      }
+    };
+    view.onclick = e => {
+      const say = e.target.closest('[data-say]');
+      if (say) return speak(say.dataset.say);
+      const slow = e.target.closest('[data-say-slow]');
+      if (slow) return speak(slow.dataset.saySlow, { rate: 0.62 });
+      const go = e.target.closest('[data-gopt]');
+      if (go) return submitGuess('mcq', Number(go.dataset.gopt));
+      const co = e.target.closest('[data-copt]');
+      if (co) return pickCheckOption(Number(co.dataset.copt));
+      const mo = e.target.closest('[data-mopt]');
+      if (mo) return pickMixOption(Number(mo.dataset.mopt));
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'start') {
+        const q = C.dailyNewQuota(ensureDay(), limit);
+        return startLearning(q.remaining === 0);
+      }
+      if (act === 'go-skim') {
+        if (album && album !== '__all__') location.hash = '#/tu-vung/luot-nhanh?album=' + encodeURIComponent(album);
+        return;
+      }
+      if (act === 'to-guess') { step = 2; guessDraft = ''; return render(); }
+      if (act === 'known') return markCurrentKnown();
+      if (act === 'guess-skip') return submitGuess('skip');
+      if (act === 'to-check') { step = 4; checkSub = 0; checkAnswered = null; checkRightForWord = 0; return render(); }
+      if (act === 'check-next') return advanceCheck();
+      if (act === 'mix-now') return startMixReview();
+      if (act === 'mix-next') return advanceMix();
+      if (act === 'again') { phase = 'setup'; return render(); }
+      if (act === 'retry' && retryAction) {
+        return (errOut ? api('/ai/retry', 'POST') : Promise.resolve()).catch(() => {}).then(retryAction);
+      }
+      if (act === 'skip-err-word') return ensureWordCardReady(idx + 1);
+      if (act === 'report-card') {
+        const w = queue[idx];
+        return report({ kind: 'word_learn', word: w && w.word, card: w && cardMap.get(w.id) });
+      }
+    };
+    document.onkeydown = e => {
+      const inField = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT');
+      if (phase === 'learn') {
+        const w = queue[idx];
+        if (!w) return;
+        if (step === 1 && !inField) {
+          if (e.code === 'Space') { e.preventDefault(); return speak(w.word); }
+          if (e.key === 'Enter') { e.preventDefault(); step = 2; guessDraft = ''; return render(); }
+          if (e.key === 'k' || e.key === 'K') { e.preventDefault(); return markCurrentKnown(); }
+        } else if (step === 2 && !inField && /^[1-4]$/.test(e.key)) {
+          e.preventDefault(); return submitGuess('mcq', Number(e.key) - 1);
+        } else if (step === 3 && !inField && e.key === 'Enter') {
+          e.preventDefault(); step = 4; checkSub = 0; checkAnswered = null; checkRightForWord = 0; return render();
+        } else if (step === 4 && !inField) {
+          if (!checkAnswered && /^[1-4]$/.test(e.key)) { e.preventDefault(); return pickCheckOption(Number(e.key) - 1); }
+          if (checkAnswered && e.key === 'Enter') { e.preventDefault(); return advanceCheck(); }
+        }
+      } else if (phase === 'mix' && !inField) {
+        if (!mixPicked && /^[1-4]$/.test(e.key)) { e.preventDefault(); return pickMixOption(Number(e.key) - 1); }
+        if (mixPicked && e.key === 'Enter') { e.preventDefault(); return advanceMix(); }
+      }
+    };
+
+    render();
+    loadWordlists(false).then(() => {
+      if (dead) return;
+      catalogReady = true;
+      if (!album && WORDLISTS && WORDLISTS.albums && WORDLISTS.albums.length) album = WORDLISTS.albums[0].album;
+      if (phase === 'setup') render();
+    }).catch(() => {});
+  }
+
+  // ---------------- Lướt nhanh album (#/tu-vung/luot-nhanh, mục 4) ----------------
+  function viewSkimAlbum() {
+    let dead = false;
+    onCleanup(() => { dead = true; });
+    let album = routeQuery().get('album') || defaultNewAlbum();
+    let list = [], idx = 0, knownN = 0, wantN = 0, undoStack = [], busy = false;
+
+    async function loadAlbumQueue(alb) {
+      album = alb || '';
+      if (!album || album === '__all__') {
+        list = C.newWordsList(V, '__all__').filter(w => !w.wantLearn);
+        idx = 0; knownN = 0; wantN = 0; undoStack = [];
+        return render();
+      }
+      S.newWordAlbum = album; save();
+      if (!C.newWordsList(V, album).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === album)) {
+        busy = true; render();
+        try { await importAlbumByName(album); } catch (e) { toast('Không nhập được album: ' + e.message, 'bad'); }
+        busy = false;
+        if (dead) return;
+      }
+      list = C.newWordsList(V, album).filter(w => !w.wantLearn);
+      idx = 0; knownN = 0; wantN = 0; undoStack = [];
+      if (list.length) api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album }).catch(() => {});
+      render();
+    }
+
+    function decide(act) {
+      if (busy || idx >= list.length) return;
+      const w = list[idx];
+      const vi = V.findIndex(x => x.id === w.id);
+      const prev = vi >= 0 ? Object.assign({}, V[vi]) : Object.assign({}, w);
+      if (act === 'known') {
+        if (vi >= 0) V[vi] = C.markWordKnown(V[vi], today());
+        knownN++;
+      } else {
+        if (vi >= 0) V[vi] = C.markWordWantLearn(V[vi]);
+        wantN++;
+      }
+      undoStack.push({ id: w.id, prev, act });
+      saveVocab();
+      idx++;
+      render();
+    }
+
+    function undo() {
+      if (busy || !undoStack.length || idx <= 0) return;
+      const last = undoStack.pop();
+      const vi = V.findIndex(x => x.id === last.id);
+      if (vi >= 0) V[vi] = C.unmarkWordSkim(V[vi], last.prev);
+      if (last.act === 'known') knownN = Math.max(0, knownN - 1);
+      else wantN = Math.max(0, wantN - 1);
+      saveVocab();
+      idx--;
+      render();
+    }
+
+    function render() {
+      const usingSample = WORDLISTS && WORDLISTS.usingSample;
+      const catAlbums = (WORDLISTS && WORDLISTS.albums) || [];
+      const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+      const alreadyWant = album ? C.newWordsList(V, album).filter(w => w.wantLearn).length : ns.wantLearn;
+      const skimImported = ns.albums.filter(a => a.pending > 0);
+      const skimKeys = new Set(skimImported.map(a => a.key));
+      const skimExtra = catAlbums.filter(a => !skimKeys.has(a.album));
+      const skimSlice = skimExtra.slice(0, 60);
+      if (album && album !== '__all__' && !skimKeys.has(album) && !skimSlice.some(a => a.album === album)) {
+        const hit = skimExtra.find(a => a.album === album);
+        if (hit) skimSlice.unshift(hit);
+      }
+      const albSelect = `<div class="select" style="flex:1;min-width:200px"><select id="skimAlbSel" style="width:100%;max-width:420px">${
+        skimImported.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album || 'Chưa phân album')} (${a.pending} chờ học)</option>`).join('') +
+        skimSlice.map(a => `<option value="${esc(a.album)}" ${album === a.album ? 'selected' : ''}>${esc(a.album)} (${a.count} từ)</option>`).join('')
+      }</select></div>`;
+
+      if (busy) {
+        view.innerHTML = page(`${gameHead('Lướt nhanh album', esc(albumDisplayName(album)), '', '#/tu-vung?tab=moi')}<div class="card card-pad center-col"><div class="spinner"></div><p>Đang nạp danh sách từ của album…</p></div>`, 'game');
+        return;
+      }
+
+      let body = '';
+      if (idx < list.length) {
+        const w = list[idx];
+        const pct = Math.round((100 * idx) / Math.max(1, list.length));
+        body = `
+          <div class="card card-pad skim-card">
+            <div class="progress thin" style="width:100%"><i style="width:${pct}%"></i></div>
+            <div class="row" style="width:100%">
+              <span class="small muted">Từ ${idx + 1}/${list.length}</span>
+              <span class="spacer"></span>
+              <span class="badge ok">Chọn học: ${alreadyWant}</span>
+              <span class="badge soft">Đã biết (hộp 4): ${knownN}</span>
+            </div>
+            <div class="skim-word">${esc(w.word)}</div>
+            ${w.ipa || w.pos ? `<div class="small muted">${esc(w.ipa || '')}${w.pos ? ' · ' + esc(w.pos) : ''}</div>` : ''}
+            <button class="btn sm ghost" data-say="${esc(w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
+            <div class="skim-btns">
+              <button class="btn skim-btn known" data-act="known">${I('check')}<span><b>Đã biết</b><small>Vào hộp 4 · không tốn hạn mức</small></span><kbd>1</kbd></button>
+              <button class="btn primary skim-btn learn" data-act="learn">${I('sparkles')}<span><b>Học từ này</b><small>Đưa lên đầu lượt học</small></span><kbd>2</kbd></button>
+            </div>
+            <div class="row" style="width:100%;margin-top:8px">
+              <button class="btn sm ghost" data-act="undo" ${undoStack.length ? '' : 'disabled'}>${I('rotate-ccw')}Hoàn tác <kbd>Z</kbd></button>
+              <span class="spacer"></span>
+              ${alreadyWant ? `<button class="btn sm primary" data-act="go-learn">Vào học ngay (${alreadyWant} từ đã chọn) ${I('arrow-right')}</button>` : ''}
+            </div>
+          </div>`;
+      } else {
+        body = `
+          <div class="card card-pad center-col endcard">
+            <div class="big-emoji">⚡</div>
+            <h2>${list.length ? 'Đã lướt xong album!' : 'Không còn từ chưa lướt trong album này'}</h2>
+            <p class="muted">Các từ bạn chọn <b>Học từ này</b> sẽ được ưu tiên đưa vào đầu lượt học 4 bước; các từ <b>Đã biết</b> đã chuyển thẳng vào hộp 4.</p>
+            <div class="endstats">
+              <div><b>${alreadyWant}</b><span>Từ sẵn sàng học</span></div>
+              <div><b>${knownN}</b><span>Đã biết (hộp 4)</span></div>
+            </div>
+            <div class="row center">
+              ${alreadyWant || C.newWordsList(V, album).length ? `<button class="btn primary" data-act="go-learn">${I('play')}Bắt đầu học từ mới ngay</button>` : ''}
+              <a class="btn" href="#/tu-vung?tab=moi">Chọn album khác</a>
+            </div>
+          </div>`;
+      }
+
+      view.innerHTML = page(`
+        ${gameHead('Lướt nhanh album', esc(albumDisplayName(album)), '', '#/tu-vung?tab=moi')}
+        <div class="card toolbar" style="margin-bottom:14px">
+          <span class="small muted">Album:</span>
+          ${albSelect}
+        </div>
+        ${body}
+        ${renderWordlistAttribution(usingSample)}`, 'game');
+    }
+
+    view.onchange = e => {
+      if (e.target.id === 'skimAlbSel') loadAlbumQueue(e.target.value);
+    };
+    view.onclick = async e => {
+      const say = e.target.closest('[data-say]');
+      if (say) return speak(say.dataset.say);
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'known') return decide('known');
+      if (act === 'learn') return decide('learn');
+      if (act === 'undo') return undo();
+      if (act === 'go-learn') {
+        await flushVocabNow();
+        WORDLISTS = null;
+        location.hash = '#/tu-vung/hoc-moi' + (album ? '?album=' + encodeURIComponent(album) : '');
+      }
+    };
+    document.onkeydown = e => {
+      if (busy || (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT'))) return;
+      if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); return decide('known'); }
+      if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); return decide('learn'); }
+      if (e.code === 'Space' && idx < list.length) { e.preventDefault(); return speak(list[idx].word); }
+      if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); return undo(); }
+    };
+
+    loadWordlists(false).then(() => {
+      if (dead) return;
+      if (!album && WORDLISTS && WORDLISTS.albums && WORDLISTS.albums.length) album = WORDLISTS.albums[0].album;
+      loadAlbumQueue(album);
+    }).catch(() => { if (!dead) loadAlbumQueue(album); });
+  }
+
+  // ================= NGỮ PHÁP (Mục 2) =================
+  function cleanSpeakEn(s) {
+    return String(s || '').replace(/\([^)]*Sai:[^)]*\)/gi, '').replace(/Đúng:\s*/gi, '').replace(/Sai:\s*[^/]+/gi, '').split('/')[0].trim();
+  }
+  function renderGrammarRow(t, k, priMap) {
+    const st = C.grammarEntry(t, S.grammar, k);
+    const pri = priMap.get(t.id);
+    const isDueNow = !!pri || st.priority || st.due <= k;
+    return `<a class="list-row grammar-row" href="#/ngu-phap/${encodeURIComponent(t.id)}">
+      <div class="title">
+        <b>${esc(t.title)}${t.source === 'bo-sung' ? ' <span class="badge soft">TOEIC S&amp;W</span>' : ''}${pri ? ' <span class="badge warn">ưu tiên</span>' : ''}</b>
+        <span>${pri && pri.why_vi ? esc(pri.why_vi) : esc(t.rule)}</span>
+      </div>
+      <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
+      <span class="small muted hide-sm due">${isDueNow ? 'đến hạn' : 'ôn ' + viDate(st.due).slice(0, 5)}</span>
+      <span class="chev">${I('chevron-right')}</span>
+    </a>`;
+  }
+
+  function viewGrammar() {
+    const k = today();
+    const topics = GRAMMAR.topics || [];
+    const groups = (GRAMMAR.groups && GRAMMAR.groups.length) ? GRAMMAR.groups : Array.from(new Set(topics.map(t => t.group)));
+    if (!topics.length) {
+      view.innerHTML = page(`${head('Ngữ pháp', 'Chưa tải được dữ liệu chủ điểm ngữ pháp (data/grammar/topics.json).', 'Học')}<div class="card card-pad empty">Kiểm tra lại file <code>data/grammar/topics.json</code>.</div>`);
+      return;
+    }
+    api('/buffer/warm', 'POST', { kinds: ['grammar_spot'] }).catch(() => {});
+    const gs = C.grammarStats(topics, S.grammar, S.studyPlan, k);
+    const dueItems = C.grammarDueList(topics, S.grammar, S.studyPlan, k);
+    const priMap = new Map(((S.studyPlan && S.studyPlan.grammarPriority) || []).map(p => [p.id, p]));
+    const maxBox = Math.max(1, ...gs.boxes.slice(1));
+    const groupCounts = new Map();
+    topics.forEach(t => groupCounts.set(t.group, (groupCounts.get(t.group) || 0) + 1));
+    const bestSpot = (S.best && S.best.grammarSpot) || 0;
+    let query = '', selGroup = '', mode = 'all', showAllDue = false;
+
+    function renderDueSection() {
+      const box = $('#gDueBox');
+      if (!box) return;
+      if (!dueItems.length) {
+        box.innerHTML = `<div class="card card-pad small muted">Hôm nay chưa có chủ điểm nào đến hạn. Bạn có thể chọn bất kỳ chủ điểm nào bên dưới để luyện hoặc chơi Sửa lỗi 60 giây!</div>`;
+        return;
+      }
+      const shown = showAllDue ? dueItems : dueItems.slice(0, 8);
+      box.innerHTML = `<div class="card">${shown.map(item => {
+        const t = item.topic;
+        const st = item.state;
+        return `<a class="list-row grammar-row" href="#/ngu-phap/${encodeURIComponent(t.id)}">
+          <div class="title">
+            <b>${esc(t.title)} ${item.priority ? '<span class="badge warn">ưu tiên</span>' : '<span class="badge soft">đến hạn</span>'}</b>
+            <span>${item.why_vi ? esc(item.why_vi) : esc(t.group) + ' · ' + esc(t.rule)}</span>
+          </div>
+          <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
+          <span class="chev">${I('chevron-right')}</span>
+        </a>`;
+      }).join('')}${dueItems.length > 8 ? `<div class="grammar-more"><button class="btn ghost sm" data-act="toggle-due">${showAllDue ? 'Thu gọn danh sách cần ôn' : 'Xem tất cả ' + dueItems.length + ' chủ điểm cần ôn'}</button></div>` : ''}</div>`;
+    }
+
+    function renderList() {
+      const el = $('#grammarList');
+      if (!el) return;
+      const filtered = C.filterGrammarTopics(topics, { query, group: selGroup, mode, grammarMap: S.grammar, studyPlan: S.studyPlan, today: k });
+      const countEl = $('#gFoundCount');
+      if (countEl) countEl.textContent = filtered.length + '/' + topics.length + ' chủ điểm';
+      if (!filtered.length) {
+        el.innerHTML = '<div class="card card-pad empty">Không có chủ điểm nào khớp với bộ lọc hiện tại.</div>';
+        return;
+      }
+      const byGroup = new Map();
+      filtered.forEach(t => {
+        if (!byGroup.has(t.group)) byGroup.set(t.group, []);
+        byGroup.get(t.group).push(t);
+      });
+      const order = groups.filter(g => byGroup.has(g)).concat(Array.from(byGroup.keys()).filter(g => !groups.includes(g)));
+      el.innerHTML = order.map(g => {
+        const list = byGroup.get(g);
+        const dueN = list.filter(t => { const st = C.grammarEntry(t, S.grammar, k); return priMap.has(t.id) || st.priority || st.due <= k; }).length;
+        return `<div class="card grammar-group">
+          <div class="grammar-group-head"><b>${esc(g)}</b><span class="spacer"></span>${dueN ? `<span class="badge warn">${dueN} cần ôn</span>` : ''}<span class="badge soft">${list.length} chủ điểm</span></div>
+          ${list.map(t => renderGrammarRow(t, k, priMap)).join('')}
+        </div>`;
+      }).join('');
+    }
+
+    view.innerHTML = page(`
+      ${head('Ngữ pháp', 'Hệ thống chủ điểm ngữ pháp theo nhóm, kèm giải thích dễ hiểu bằng AI, bài luyện 5 câu trộn 4 dạng và lặp lại ngắt quãng Leitner.', 'TOEIC S&W')}
+      ${renderTodayHereCard('grammar')}
+      <div class="grid cols-3">
+        <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung TOEIC S&amp;W</div></div>
+        <div class="card stat"><div class="k">${I('clock')}Cần ôn hôm nay</div><div class="v">${gs.due}</div><div class="s">${gs.priorityCount ? gs.priorityCount + ' chủ điểm ưu tiên từ lỗi gần đây' : 'Theo lịch Leitner hằng ngày'}</div></div>
+        <div class="card stat"><div class="k">${I('trophy')}Đã vững (hộp 4–5)</div><div class="v">${gs.mastered}</div>
+          <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${gs.boxes[b]} chủ điểm"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * gs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
+      </div>
+      <div class="section-title">${I('zap')}Luyện phản xạ nhanh</div>
+      <a class="card game-card" href="#/ngu-phap/sua-loi">
+        <span class="gicon">${I('zap', 'i-lg')}</span>
+        <div>
+          <b>Sửa lỗi 60 giây</b>
+          <p>Mỗi câu có một lỗi ngữ pháp: chọn đúng cụm bị sai rồi chọn cách sửa chuẩn. Đúng liên tiếp nhân điểm combo.</p>
+          <div class="row">
+            <span class="badge soft">AI soạn sẵn</span>
+            <span class="badge soft" data-gspot>…</span>
+            ${bestSpot ? `<span class="badge ok">Kỷ lục ${bestSpot} điểm</span>` : ''}
+          </div>
+        </div>
+      </a>
+      <div class="section-title">${I('sparkles')}Chủ điểm cần ôn <span class="spacer"></span><span class="small muted">${dueItems.length} chủ điểm</span></div>
+      <div id="gDueBox"></div>
+      <div class="section-title">${I('list-checks')}Tất cả chủ điểm theo nhóm <span class="spacer"></span><span class="small muted" id="gFoundCount">${topics.length}/${topics.length} chủ điểm</span></div>
+      <div class="card toolbar grammar-toolbar">
+        <input class="input" id="gSearch" placeholder="Tìm chủ điểm, công thức, ví dụ…" style="flex:1;min-width:200px">
+        <div class="seg" id="gMode">
+          <button class="on" data-gmode="all">Tất cả</button>
+          <button data-gmode="due">Cần ôn</button>
+          <button data-gmode="bo-sung">TOEIC S&amp;W</button>
+          <button data-gmode="mastered">Đã vững</button>
+        </div>
+        <div class="select">
+          <select id="gGroup">
+            <option value="">Tất cả nhóm (${groups.length})</option>
+            ${groups.map(g => `<option value="${esc(g)}">${esc(g)} (${groupCounts.get(g) || 0})</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="grammarList" class="grammar-groups"></div>`);
+
+    renderDueSection();
+    renderList();
+    api('/buffer/status').then(st => {
+      const el = $('[data-gspot]');
+      if (el && st.grammar_spot) el.textContent = st.grammar_spot.count + ' câu AI sẵn' + (st.grammar_spot.pending ? ' · đang soạn thêm' : '');
+    }).catch(() => {});
+
+    view.oninput = e => {
+      if (e.target.id === 'gSearch') { query = e.target.value; renderList(); }
+    };
+    view.onchange = e => {
+      if (e.target.id === 'gGroup') { selGroup = e.target.value; renderList(); }
+    };
+    view.onclick = e => {
+      const m = e.target.closest('[data-gmode]');
+      if (m) {
+        mode = m.dataset.gmode;
+        $$('#gMode button').forEach(b => b.classList.toggle('on', b.dataset.gmode === mode));
+        return renderList();
+      }
+      if (e.target.closest('[data-act="toggle-due"]')) {
+        showAllDue = !showAllDue;
+        return renderDueSection();
+      }
+    };
+  }
+
+  function viewGrammarTopic(id) {
+    const topic = grammarTopicFor(id);
+    if (!topic) {
+      view.innerHTML = page(`${head('Không tìm thấy chủ điểm', 'Chủ điểm này không có trong danh sách ngữ pháp.', 'Ngữ pháp')}<div class="card card-pad"><a class="btn primary" href="#/ngu-phap">Về danh sách Ngữ pháp</a></div>`);
+      return;
+    }
+    const topicPayload = { id: topic.id, title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note };
+    let dead = false;
+    let cacheState = 'loading', explain = null, explainErr = '';
+    let prac = { state: 'idle', error: '', items: [], idx: 0, sub: null, draft: '', checking: false, res: null, log: [], ok: 0, xp: 0, prevBox: 1, nextBox: 1, nextDue: today(), passed: false };
+    onCleanup(() => { dead = true; });
+
+    function curPriority() {
+      return ((S.studyPlan && S.studyPlan.grammarPriority) || []).find(p => p && p.id === topic.id) || null;
+    }
+    function renderTopicMeta() {
+      const box = $('#gTopicMeta');
+      if (!box) return;
+      const k = today();
+      const st = C.grammarEntry(topic, S.grammar, k);
+      const pri = curPriority();
+      box.innerHTML = `<span class="badge soft">${esc(topic.group)}</span>
+        ${topic.source === 'bo-sung' ? '<span class="badge soft">Bổ sung TOEIC S&amp;W</span>' : ''}
+        <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
+        <span class="badge ${st.due <= k || pri ? 'warn' : 'soft'}">${st.due <= k || pri ? 'Đến hạn hôm nay' : 'Ôn tiếp ' + viDate(st.due)}</span>
+        <span class="small muted">Đã luyện ${st.n || 0} lần${topic.level !== null && topic.level !== undefined ? ' · mức ban đầu ' + topic.level + '%' : ''}</span>`;
+      const priBanner = $('#gPriBanner');
+      if (priBanner) {
+        priBanner.innerHTML = pri ? `<div class="banner warn">${I('sparkles')}<span><b>Ưu tiên ôn lại từ lỗi gần đây:</b> ${esc(pri.why_vi || 'AI đề xuất củng cố chủ điểm này.')}</span></div>` : '';
+      }
+    }
+
+    function renderExplain() {
+      const box = $('#gExplainSec');
+      if (!box) return;
+      if (cacheState === 'loading') {
+        box.innerHTML = `<div class="card card-pad small muted">Đang kiểm tra bản giải thích đã lưu trên máy…</div>`;
+        return;
+      }
+      if (cacheState === 'empty') {
+        box.innerHTML = `<div class="card card-pad">
+          <div class="row">
+            <div style="flex:1;min-width:220px"><b>Chưa có bản giải thích dễ hiểu</b><div class="small muted" style="margin-top:4px">AI sẽ soạn giải thích tiếng Việt ngắn gọn, 3 ví dụ công sở, lỗi người Việt hay mắc và cách áp dụng trong TOEIC S&amp;W, rồi lưu cache để lần sau mở ra là thấy ngay.</div></div>
+            <button class="btn primary" data-act="explain">${I('sparkles')}Giải thích dễ hiểu</button>
+          </div>
+        </div>`;
+        return;
+      }
+      if (cacheState === 'busy') {
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang soạn giải thích dễ hiểu… <span id="exEl">0</span> giây</p><p class="small muted">Soạn một lần duy nhất rồi lưu vào <code>data/user/grammar-cache.json</code>.</p></div>`;
+        return;
+      }
+      if (cacheState === 'error') {
+        box.innerHTML = `<div class="card card-pad"><div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}AI chưa soạn được giải thích</div><p>${esc(explainErr)}</p></div><div class="row" style="margin-top:12px"><button class="btn primary" data-act="explain">${I('rotate-ccw')}Thử lại</button></div></div>`;
+        return;
+      }
+      const ex = explain;
+      box.innerHTML = `<div class="card card-pad grammar-explain-sec">
+        <p class="grammar-explain-summary">${nl2br(ex.summary_vi)}</p>
+        ${(ex.examples || []).length ? `<div class="res-title" style="margin-top:14px">Ví dụ ngữ cảnh công sở</div>
+          <div class="grammar-ex-list">${ex.examples.map(e => `<div class="grammar-ex-card">
+            <div class="row" style="align-items:flex-start"><button class="icon-btn" data-say="${esc(e.en)}" title="Nghe">${I('volume-2')}</button><div style="flex:1;min-width:0"><b>${esc(e.en)}</b><div class="small muted">${esc(e.vi)}</div>${e.highlight ? `<div class="grammar-hl">${esc(e.highlight)}</div>` : ''}</div></div>
+          </div>`).join('')}</div>` : ''}
+        ${(ex.vietnamese_mistakes || []).length ? `<div class="res-title" style="margin-top:16px">Lỗi người Việt hay mắc</div>
+          ${ex.vietnamese_mistakes.map(m => `<div class="issue"><div><s>${esc(m.wrong)}</s> → <b>${esc(m.right)}</b></div><span>${esc(m.why_vi)}</span></div>`).join('')}` : ''}
+        ${ex.toeic_usage_vi ? `<div class="res-title" style="margin-top:16px">Áp dụng trong TOEIC Speaking &amp; Writing</div><div class="directions" style="margin-bottom:0">${nl2br(ex.toeic_usage_vi)}</div>` : ''}
+        <div class="row" style="margin-top:14px">
+          <span class="small muted">Đã lưu sẵn trên máy${ex.updatedAt ? ' · ' + fmtDate(ex.updatedAt) : ''}</span>
+          <span class="spacer"></span>
+          <button class="btn sm ghost" data-act="explain-regen">${I('rotate-ccw')}Soạn lại</button>
+          <button class="btn sm ghost" data-act="report-explain">${I('flag')}Báo sai</button>
+        </div>
+      </div>`;
+    }
+
+    const TYPE_LABEL = { mcq: 'Chọn đáp án', fix_error: 'Tìm & sửa lỗi', rewrite: 'Viết lại câu', write: 'Tự viết câu (AI chấm)' };
+
+    function renderPractice() {
+      const box = $('#gPracticeSec');
+      if (!box) return;
+      if (prac.state === 'idle') {
+        box.innerHTML = `<div class="card card-pad">
+          <div class="row">
+            <div style="flex:1;min-width:220px"><b>Luyện tập 5 câu mới (trộn 4 dạng)</b><div class="small muted" style="margin-top:4px">Gồm chọn đáp án, tìm và sửa lỗi sai, viết lại câu, và tự viết một câu có AI chấm. Đạt từ 4/5 câu để lên hộp Leitner tiếp theo.</div></div>
+            <button class="btn primary" data-act="prac-start">${I('play')}Bắt đầu luyện 5 câu</button>
+          </div>
+        </div>`;
+        return;
+      }
+      if (prac.state === 'loading') {
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang soạn 5 câu luyện tập… <span id="prEl">0</span> giây</p><p class="small muted">Trộn đủ 4 dạng cho chủ điểm "${esc(topic.title)}".</p></div>`;
+        return;
+      }
+      if (prac.state === 'error') {
+        box.innerHTML = `<div class="card card-pad"><div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}Chưa soạn được bài luyện tập</div><p>${esc(prac.error)}</p></div><div class="row" style="margin-top:12px"><button class="btn primary" data-act="prac-start">${I('rotate-ccw')}Thử lại</button></div></div>`;
+        return;
+      }
+      if (prac.state === 'done') {
+        const rows = prac.log.map((entry, idx) => {
+          const q = entry.q;
+          let detail = '';
+          if (q.type === 'mcq') detail = esc(q.sentence).replace('____', `<b>${esc(q.options[q.answer])}</b>`);
+          else if (q.type === 'fix_error') detail = q.segments.map((s, si) => si === q.error_index ? `<s>${esc(s)}</s> → <b>${esc(q.fixes[q.fix_answer])}</b>` : esc(s)).join(' ');
+          else if (q.type === 'rewrite') detail = `Đáp án chuẩn: <b>${esc(q.answer)}</b>` + (entry.user ? `<br>Bạn viết: ${esc(entry.user)}` : '');
+          else detail = (entry.fixed ? `Bản chuẩn: <b>${esc(entry.fixed)}</b>` : `Câu mẫu: <b>${esc(q.sample)}</b>`) + (entry.user ? `<br>Bạn viết: ${esc(entry.user)}` : '');
+          return `<div class="issue"><div><span class="badge ${entry.ok ? 'ok' : 'bad'}">${entry.ok ? 'Đúng' : 'Chưa đúng'}</span> <span class="badge soft">${TYPE_LABEL[q.type]}</span> Câu ${idx + 1}</div><div>${detail}</div>${entry.why ? `<span>${esc(entry.why)}</span>` : ''}</div>`;
+        }).join('');
+        box.innerHTML = `<div class="card card-pad center-col endcard">
+          <div class="big-emoji">${prac.passed ? '🎯' : '💪'}</div>
+          <h2>${prac.passed ? 'Lên hộp Leitner!' : 'Xong lượt luyện tập!'}</h2>
+          <p class="muted">${prac.passed ? 'Bạn nắm chắc chủ điểm này rồi. Hệ thống đã giãn lịch ôn tiếp theo.' : 'Cần đạt từ 4/5 câu để lên hộp. Xem lại chỗ sai bên dưới rồi thử thêm một lượt nhé.'}</p>
+          <div class="endstats">
+            <div><b>${prac.ok}/${prac.items.length}</b><span>Số câu đúng</span></div>
+            <div><b>Hộp ${prac.prevBox} → ${prac.nextBox}</b><span>Leitner</span></div>
+            <div><b>${viDate(prac.nextDue).slice(0, 5)}</b><span>Ôn tiếp</span></div>
+            <div><b>+${prac.xp}</b><span>XP</span></div>
+          </div>
+          <div class="mistakes"><div class="res-title">Tổng hợp 5 câu vừa làm</div>${rows}</div>
+          <div class="row center" style="margin-top:12px">
+            <button class="btn primary" data-act="prac-start">${I('rotate-ccw')}Luyện 5 câu mới</button>
+            <a class="btn" href="#/ngu-phap">Về Ngữ pháp</a>
+            <a class="btn ghost" href="#/">Hôm nay</a>
+          </div>
+        </div>`;
+        return;
+      }
+
+      const q = prac.items[prac.idx];
+      const pct = Math.round((100 * (prac.idx + (prac.res ? 1 : 0))) / prac.items.length);
+      let body = '';
+      if (q.type === 'mcq') {
+        const picked = prac.res ? prac.res.picked : null;
+        body = `<div class="q-body big">${esc(q.sentence).replace('____', '<span class="blank">____</span>')}</div>
+          <div class="opts">${q.options.map((o, j) => {
+            let cls = '';
+            if (prac.res) cls = j === q.answer ? ' right' : (j === picked ? ' wrong' : ' dim');
+            return `<button class="opt${cls}" data-popt="${j}" ${prac.res ? 'disabled' : ''}><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`;
+          }).join('')}</div>`;
+      } else if (q.type === 'fix_error') {
+        const sub = prac.sub || { stage: 'spot', pickedSeg: null, pickedFix: null };
+        const stepHint = sub.stage === 'spot' ? 'Bước 1/2: Bấm vào cụm từ bị sai trong câu (phím 1–4)' : sub.stage === 'fix' ? 'Bước 2/2: Chọn cách sửa đúng cho cụm từ vừa tìm (phím 1–4)' : 'Kết quả sửa lỗi';
+        body = `<div class="small muted" style="margin-bottom:10px">${stepHint}</div>
+          <div class="seg-sentence">${q.segments.map((seg, si) => {
+            let cls = '';
+            if (sub.stage === 'fix') cls = si === q.error_index ? ' sel' : ' dim';
+            else if (sub.stage === 'done') {
+              if (si === q.error_index) cls = sub.pickedSeg === q.error_index ? ' right' : ' wrong';
+              else if (si === sub.pickedSeg) cls = ' wrong';
+              else cls = ' dim';
+            }
+            return `<button class="seg-chip${cls}" data-pseg="${si}" ${sub.stage !== 'spot' ? 'disabled' : ''}><span class="key">${si + 1}</span><span>${esc(seg)}</span></button>`;
+          }).join('')}</div>`;
+        if (sub.stage === 'fix' || (sub.stage === 'done' && sub.pickedFix !== null)) {
+          body += `<div class="opts">${q.fixes.map((fx, fi) => {
+            let cls = '';
+            if (sub.stage === 'done') cls = fi === q.fix_answer ? ' right' : (fi === sub.pickedFix ? ' wrong' : ' dim');
+            return `<button class="opt${cls}" data-pfix="${fi}" ${sub.stage !== 'fix' ? 'disabled' : ''}><span class="key">${fi + 1}</span><span class="txt">${esc(fx)}</span></button>`;
+          }).join('')}</div>`;
+        }
+      } else if (q.type === 'rewrite') {
+        body = `<div class="rewrite-orig"><span class="small muted">Câu gốc:</span><div>${esc(q.original)}</div>${q.starter ? `<div class="small muted" style="margin-top:6px">Gợi ý mở đầu: <code>${esc(q.starter)}</code></div>` : ''}</div>`;
+        if (prac.checking) {
+          body += `<div class="center-col" style="padding:18px 0"><div class="spinner"></div><p>AI đang kiểm tra câu viết lại…</p></div>`;
+        } else if (!prac.res) {
+          body += `<textarea class="input" id="gAns" rows="3" placeholder="Viết lại câu hoàn chỉnh bằng tiếng Anh… (Ctrl+Enter để kiểm tra)" spellcheck="false">${esc(prac.draft)}</textarea>
+            ${prac.error ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(prac.error)}</div></div>` : ''}
+            <div class="row" style="margin-top:12px"><button class="btn primary" data-act="prac-check">${I('check')}Kiểm tra <kbd>Ctrl+Enter</kbd></button><button class="btn ghost sm" data-act="prac-skip">Chịu, xem đáp án</button></div>`;
+        }
+      } else if (q.type === 'write') {
+        body = `${q.hint_en ? `<div class="directions" style="margin-bottom:12px">Gợi ý cấu trúc: <b>${esc(q.hint_en)}</b></div>` : ''}`;
+        if (prac.checking) {
+          body += `<div class="center-col" style="padding:18px 0"><div class="spinner"></div><p>AI đang chấm câu bạn viết…</p></div>`;
+        } else if (!prac.res) {
+          body += `<textarea class="input" id="gAns" rows="3" placeholder="Viết 1 câu tiếng Anh dùng chủ điểm này… (Ctrl+Enter để chấm)" spellcheck="false">${esc(prac.draft)}</textarea>
+            ${prac.error ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(prac.error)}</div></div>` : ''}
+            <div class="row" style="margin-top:12px"><button class="btn primary" data-act="prac-check">${I('sparkles')}AI chấm câu <kbd>Ctrl+Enter</kbd></button><button class="btn ghost sm" data-act="prac-skip">Chịu, xem câu mẫu</button></div>`;
+        }
+      }
+
+      let explainHtml = '';
+      if (prac.res) {
+        const r = prac.res;
+        const fullCorrected = q.type === 'fix_error'
+          ? q.segments.map((s, si) => si === q.error_index ? q.fixes[q.fix_answer] : s).join(' ')
+          : '';
+        explainHtml = `<div class="explain ${r.ok ? 'ok' : 'bad'}">
+          <div class="verdict">${I(r.ok ? 'circle-check-big' : 'circle-x')}${r.ok ? 'Chính xác!' : 'Chưa đúng rồi'}${q.type === 'write' && r.used_structure !== undefined ? ` <span class="badge ${r.used_structure ? 'ok' : 'warn'}">${r.used_structure ? 'Đúng cấu trúc' : 'Chưa dùng đúng cấu trúc'}</span>` : ''}</div>
+          ${r.user ? `<p><span class="small muted">Câu của bạn:</span> ${esc(r.user)}</p>` : ''}
+          ${r.fixed && C.normalizeText(r.fixed) !== C.normalizeText(r.user || '') ? `<p><span class="small muted">Sửa lại:</span> <b>${esc(r.fixed)}</b></p>` : ''}
+          ${fullCorrected ? `<p><span class="small muted">Câu đúng:</span> <b>${esc(fullCorrected)}</b> <button class="icon-btn" data-say="${esc(fullCorrected)}" title="Nghe">${I('volume-2')}</button></p>` : ''}
+          ${r.why ? `<p>${esc(r.why)}</p>` : ''}
+          ${r.better ? `<p><span class="small muted">Câu mẫu:</span> ${esc(r.better)} <button class="icon-btn" data-say="${esc(r.better)}" title="Nghe">${I('volume-2')}</button></p>` : ''}
+        </div>`;
+      }
+
+      box.innerHTML = `<div class="card q-card">
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <div class="q-inner">
+          <div class="q-meta"><span class="badge soft">Câu ${prac.idx + 1}/${prac.items.length}</span><span class="badge">${TYPE_LABEL[q.type]}</span><span class="spacer"></span><span>Đúng <b>${prac.ok}</b></span></div>
+          <div class="q-body" style="margin-bottom:12px">${esc(q.prompt_vi)}</div>
+          ${body}
+          ${explainHtml}
+        </div>
+        ${prac.res ? `<div class="q-foot"><button class="btn ghost sm" data-act="report-q">${I('flag')}Báo sai</button><span class="spacer"></span><button class="btn primary" data-act="prac-next">${prac.idx < prac.items.length - 1 ? 'Câu tiếp theo' : 'Xem kết quả'} <kbd>Enter</kbd></button></div>` : ''}
+      </div>`;
+      const ta = $('#gAns');
+      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    }
+
+    async function loadExplain(force) {
+      if (!force && explain) return;
+      cacheState = 'busy'; explainErr = ''; renderExplain();
+      const t0 = Date.now();
+      const tk = setInterval(() => { const el = $('#exEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+      onCleanup(() => clearInterval(tk));
+      try {
+        const r = await runAI('grammar_explain', { topic: topicPayload });
+        clearInterval(tk);
+        let saved = Object.assign({ updatedAt: Date.now() }, r);
+        try {
+          const putRes = await api('/grammar/cache', 'PUT', { id: topic.id, data: r });
+          if (putRes && putRes.item) saved = putRes.item;
+        } catch (ce) { /* vẫn hiện dù ghi cache lỗi */ }
+        if (dead) return;
+        explain = saved; cacheState = 'ready'; renderExplain();
+      } catch (e) {
+        clearInterval(tk);
+        if (dead) return;
+        explainErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        cacheState = 'error'; renderExplain();
+      }
+    }
+
+    async function startPractice() {
+      prac = { state: 'loading', error: '', items: [], idx: 0, sub: null, draft: '', checking: false, res: null, log: [], ok: 0, xp: 0, prevBox: 1, nextBox: 1, nextDue: today(), passed: false };
+      renderPractice();
+      const t0 = Date.now();
+      const tk = setInterval(() => { const el = $('#prEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+      onCleanup(() => clearInterval(tk));
+      try {
+        const r = await runAI('grammar_practice', { topic: topicPayload });
+        clearInterval(tk);
+        if (dead) return;
+        prac.items = r.items || [];
+        if (!prac.items.length) throw new Error('Không nhận được câu luyện tập');
+        prac.state = 'active';
+        prac.idx = 0;
+        setupQuestion();
+        renderPractice();
+      } catch (e) {
+        clearInterval(tk);
+        if (dead) return;
+        prac.state = 'error';
+        prac.error = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        renderPractice();
+      }
+    }
+
+    function setupQuestion() {
+      const q = prac.items[prac.idx];
+      prac.res = null;
+      prac.checking = false;
+      prac.error = '';
+      prac.draft = q && q.type === 'rewrite' && q.starter ? q.starter + ' ' : '';
+      prac.sub = q && q.type === 'fix_error' ? { stage: 'spot', pickedSeg: null, pickedFix: null } : null;
+    }
+
+    function recordAnswer(ok, info) {
+      const q = prac.items[prac.idx];
+      if (ok) { prac.ok++; beepShort(); }
+      prac.res = Object.assign({ ok }, info || {});
+      prac.log.push({ q, ok, user: (info && info.user) || '', fixed: (info && info.fixed) || '', why: (info && info.why) || '' });
+      renderPractice();
+    }
+
+    function pickMcq(j) {
+      if (prac.state !== 'active' || prac.res) return;
+      const q = prac.items[prac.idx];
+      if (!q || q.type !== 'mcq' || j < 0 || j >= q.options.length) return;
+      recordAnswer(j === q.answer, { picked: j, why: q.explain_vi });
+    }
+
+    function pickSeg(si) {
+      if (prac.state !== 'active' || prac.res) return;
+      const q = prac.items[prac.idx];
+      if (!q || q.type !== 'fix_error' || !prac.sub || prac.sub.stage !== 'spot' || si < 0 || si >= q.segments.length) return;
+      prac.sub.pickedSeg = si;
+      if (si === q.error_index) {
+        prac.sub.stage = 'fix';
+        beepShort();
+        renderPractice();
+      } else {
+        prac.sub.stage = 'done';
+        recordAnswer(false, { why: 'Cụm bị sai là "' + q.segments[q.error_index] + '" → sửa thành "' + q.fixes[q.fix_answer] + '". ' + q.explain_vi });
+      }
+    }
+
+    function pickFix(fi) {
+      if (prac.state !== 'active' || prac.res) return;
+      const q = prac.items[prac.idx];
+      if (!q || q.type !== 'fix_error' || !prac.sub || prac.sub.stage !== 'fix' || fi < 0 || fi >= q.fixes.length) return;
+      prac.sub.pickedFix = fi;
+      prac.sub.stage = 'done';
+      recordAnswer(fi === q.fix_answer, { why: q.explain_vi });
+    }
+
+    async function checkTextAnswer(skip) {
+      if (prac.state !== 'active' || prac.res || prac.checking) return;
+      const q = prac.items[prac.idx];
+      if (!q || (q.type !== 'rewrite' && q.type !== 'write')) return;
+      const ta = $('#gAns');
+      prac.draft = skip ? '' : (ta ? ta.value : prac.draft).trim();
+      if (skip) {
+        return recordAnswer(false, {
+          user: '',
+          why: q.type === 'rewrite' ? q.explain_vi : 'Xem câu mẫu bên dưới để nhớ cách áp dụng cấu trúc nhé.',
+          better: q.type === 'rewrite' ? q.answer : q.sample,
+        });
+      }
+      if (C.countWords(prac.draft) < 2) return toast('Viết một câu đầy đủ hơn rồi hãy kiểm tra nhé', 'bad');
+      if (q.type === 'rewrite') {
+        const accepted = [q.answer].concat(q.accept || []);
+        if (C.matchGrammarRewrite(prac.draft, accepted)) {
+          return recordAnswer(true, { user: prac.draft, fixed: prac.draft, why: 'Khớp chính xác! ' + q.explain_vi, better: q.answer });
+        }
+      }
+      prac.checking = true; prac.error = ''; renderPractice();
+      try {
+        const r = await runAI('grammar_check', {
+          topic: topicPayload,
+          mode: q.type,
+          prompt_vi: q.prompt_vi,
+          original: q.original || undefined,
+          sample: q.type === 'rewrite' ? q.answer : q.sample,
+          sentence: prac.draft,
+        });
+        if (dead) return;
+        prac.checking = false;
+        recordAnswer(r.ok, { user: prac.draft, fixed: r.fixed, used_structure: r.used_structure, why: r.why_vi, better: r.better || (q.type === 'rewrite' ? q.answer : q.sample) });
+      } catch (e) {
+        if (dead) return;
+        prac.checking = false;
+        if (q.type === 'rewrite') {
+          recordAnswer(false, { user: prac.draft, why: 'Chưa gọi được AI kiểm tra thêm (' + e.message + '). Đối chiếu với đáp án mẫu: ' + q.explain_vi, better: q.answer });
+        } else {
+          prac.error = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm chấm lại.' : 'AI chưa chấm được: ' + e.message;
+          renderPractice();
+        }
+      }
+    }
+
+    function nextQuestion() {
+      if (prac.state !== 'active' || !prac.res) return;
+      if (prac.idx < prac.items.length - 1) {
+        prac.idx++;
+        setupQuestion();
+        renderPractice();
+        return;
+      }
+      prac.passed = prac.ok >= Math.ceil(prac.items.length * 0.75);
+      const rev = reviewGrammarTopic(topic.id, prac.passed);
+      prac.prevBox = rev ? rev.prev.box : 1;
+      prac.nextBox = rev ? rev.next.box : 1;
+      prac.nextDue = rev ? rev.next.due : today();
+      prac.xp = prac.ok * C.XP.grammar_q + (prac.passed ? C.XP.grammar_done : 0);
+      addXp(prac.xp);
+      progress('grammar', 1);
+      if (prac.ok === prac.items.length) celebrate();
+      prac.state = 'done';
+      renderTopicMeta();
+      renderPractice();
+    }
+
+    const speakSample = cleanSpeakEn(topic.example);
+    view.innerHTML = page(`
+      <div class="game-head"><a class="btn ghost sm" href="#/ngu-phap">${I('chevron-left')}Ngữ pháp</a><b>${esc(topic.title)}</b></div>
+      <div id="gPriBanner"></div>
+      <div class="card card-pad grammar-rule-card">
+        <div class="row" id="gTopicMeta" style="margin-bottom:12px"></div>
+        <div class="grammar-rule-box"><div class="small muted">Cấu trúc / Quy tắc</div><code>${esc(topic.rule)}</code></div>
+        <div class="grammar-field"><div class="small muted">Ví dụ</div><div class="row" style="align-items:flex-start">${speakSample ? `<button class="icon-btn" data-say="${esc(speakSample)}" title="Nghe ví dụ">${I('volume-2')}</button>` : ''}<div style="flex:1;min-width:0">${esc(topic.example)}</div></div></div>
+        <div class="grammar-field"><div class="small muted">Lưu ý</div><div>${esc(topic.note)}</div></div>
+      </div>
+      <div class="section-title">${I('lightbulb')}Giải thích dễ hiểu</div>
+      <div id="gExplainSec"></div>
+      <div class="section-title">${I('pen-line')}Luyện tập</div>
+      <div id="gPracticeSec"></div>`, 'narrow');
+
+    renderTopicMeta();
+    renderExplain();
+    renderPractice();
+
+    api('/grammar/cache?id=' + encodeURIComponent(topic.id)).then(j => {
+      if (dead) return;
+      if (j && j.item) { explain = j.item; cacheState = 'ready'; }
+      else cacheState = 'empty';
+      renderExplain();
+    }).catch(() => {
+      if (dead) return;
+      cacheState = 'empty';
+      renderExplain();
+    });
+
+    view.oninput = e => {
+      if (e.target.id === 'gAns') prac.draft = e.target.value;
+    };
+    view.onclick = e => {
+      const say = e.target.closest('[data-say]');
+      if (say) return speak(say.dataset.say);
+      const po = e.target.closest('[data-popt]');
+      if (po) return pickMcq(Number(po.dataset.popt));
+      const ps = e.target.closest('[data-pseg]');
+      if (ps) return pickSeg(Number(ps.dataset.pseg));
+      const pf = e.target.closest('[data-pfix]');
+      if (pf) return pickFix(Number(pf.dataset.pfix));
+      const act = e.target.closest('[data-act]');
+      if (!act) return;
+      const a = act.dataset.act;
+      if (a === 'explain') return loadExplain(false);
+      if (a === 'explain-regen') return loadExplain(true);
+      if (a === 'report-explain') return report({ kind: 'grammar_explain', topicId: topic.id, explain });
+      if (a === 'prac-start') return startPractice();
+      if (a === 'prac-check') return checkTextAnswer(false);
+      if (a === 'prac-skip') return checkTextAnswer(true);
+      if (a === 'prac-next') return nextQuestion();
+      if (a === 'report-q') return report({ kind: 'grammar_practice', topicId: topic.id, item: prac.items[prac.idx] });
+    };
+    document.onkeydown = e => {
+      if (prac.state !== 'active') return;
+      const q = prac.items[prac.idx];
+      if (!q) return;
+      const inField = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (q.type === 'rewrite' || q.type === 'write') && !prac.res && !prac.checking) {
+        e.preventDefault();
+        return checkTextAnswer(false);
+      }
+      if (e.key === 'Enter' && !e.ctrlKey && prac.res && !inField) {
+        e.preventDefault();
+        return nextQuestion();
+      }
+      if (!inField && !prac.res && /^[1-4]$/.test(e.key)) {
+        const n = Number(e.key) - 1;
+        if (q.type === 'mcq') return pickMcq(n);
+        if (q.type === 'fix_error' && prac.sub) {
+          if (prac.sub.stage === 'spot') return pickSeg(n);
+          if (prac.sub.stage === 'fix') return pickFix(n);
+        }
+      }
+    };
+  }
+
+  async function gameGrammarSpot() {
+    const k = today();
+    const myHash = location.hash;
+    view.innerHTML = page(gameHead('Sửa lỗi 60 giây', 'Đang chuẩn bị…', '', '#/ngu-phap') + '<div class="card card-pad center-col"><div class="spinner"></div><p>Đang lấy câu hỏi…</p></div>', 'game');
+    let aiItems = [];
+    try { aiItems = (await api('/buffer/take?kind=grammar_spot&n=15')).items || []; } catch (e) { /* dùng kho dự phòng */ }
+    if (location.hash !== myHash) return;
+    let qs = [];
+    function rebuildQueue() {
+      const locals = C.shuffle(C.LOCAL_GRAMMAR_SPOT).map(it => Object.assign({ src: 'local' }, it));
+      qs = C.shuffle(aiItems).map(it => Object.assign({ src: 'ai' }, it)).concat(locals);
+    }
+    rebuildQueue();
+    let idx = 0, stage = 'spot', pickedSeg = null, score = 0, combo = 0, bestCombo = 0, correct = 0, answered = 0, endAt = 0, locked = false, finished = false, questCounted = false, waitingAi = false;
+    const wrong = [];
+    const reviewedTopics = new Set();
+    const best = (S.best && S.best.grammarSpot) || 0;
+    const mult = () => 1 + Math.min(3, Math.floor(combo / 3));
+
+    function intro() {
+      view.innerHTML = page(gameHead('Sửa lỗi 60 giây', aiItems.length + ' câu AI sẵn', '', '#/ngu-phap') + `<div class="card card-pad center-col">
+        <div class="big-emoji">⚡</div>
+        <h2>Sửa lỗi 60 giây</h2>
+        <p class="muted">Mỗi câu có đúng một chỗ sai ngữ pháp. <b>Bước 1:</b> chọn cụm bị sai. <b>Bước 2:</b> chọn cách sửa đúng. Đúng liên tiếp 3 câu x2, 6 câu x3, 9 câu x4. Phím 1–4 chọn nhanh ở cả hai bước.</p>
+        <p class="small muted">Kỷ lục của bạn: <b>${best}</b> điểm</p>
+        <div class="row center">
+          <button class="btn primary" data-act="go" ${waitingAi ? 'disabled' : ''}>${I('play')}Bắt đầu</button>
+          ${!aiItems.length ? `<button class="btn" data-act="wait-ai" ${waitingAi ? 'disabled' : ''}>${I('sparkles')}${waitingAi ? 'Đang soạn đề AI…' : 'Soạn thêm đề AI (~15s)'}</button>` : ''}
+        </div>
+        ${aiItems.length ? '' : '<p class="small muted">Kho AI đang trống nên lượt này dùng bộ 16 câu lỗi hay gặp của người Việt (chạy ngay offline). AI cũng đang tự soạn thêm cho lượt sau.</p>'}
+      </div>`, 'game');
+    }
+
+    function renderQ() {
+      const q = qs[idx];
+      if (!q) return finish();
+      const m = mult();
+      view.innerHTML = page(`
+        <div class="game-head"><a class="btn ghost sm" href="#/ngu-phap">${I('chevron-left')}Thoát</a><span class="spacer"></span><span class="timer ${endAt - Date.now() < 10000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(endAt - Date.now())}</span><span class="pill">Điểm <b>${score}</b></span><span class="pill combo ${m > 1 ? 'hot' : ''}">${I('flame')}x${m}</span></div>
+        <div class="card q-card"><div class="q-inner">
+          <div class="q-meta">${q.src === 'ai' ? '<span class="badge soft">AI soạn</span>' : '<span class="badge soft">Cơ bản</span>'}<span>${esc(q.topic)}</span><span class="spacer"></span><b>${stage === 'spot' ? 'Bước 1/2: Chọn chỗ sai' : 'Bước 2/2: Chọn cách sửa'}</b></div>
+          <div class="seg-sentence">${q.segments.map((seg, si) => {
+            const cls = stage === 'fix' ? (si === q.error_index ? ' sel' : ' dim') : '';
+            return `<button class="seg-chip${cls}" data-gseg="${si}" ${stage !== 'spot' ? 'disabled' : ''}><span class="key">${si + 1}</span><span>${esc(seg)}</span></button>`;
+          }).join('')}</div>
+          ${stage === 'fix' ? `<div class="opts">${q.fixes.map((fx, fi) => `<button class="opt" data-gfix="${fi}"><span class="key">${fi + 1}</span><span class="txt">${esc(fx)}</span></button>`).join('')}</div>` : ''}
+        </div></div>`, 'game');
+    }
+
+    function touchTopicLeitner(q, good) {
+      if (!q.topicId || reviewedTopics.has(q.topicId)) return;
+      const t = grammarTopicFor(q.topicId);
+      if (!t) return;
+      reviewedTopics.add(q.topicId);
+      const st = C.grammarEntry(t, S.grammar, k);
+      if (good && st.due <= k) reviewGrammarTopic(q.topicId, true);
+      else if (!good) reviewGrammarTopic(q.topicId, false);
+    }
+
+    function countProgress() {
+      if (!questCounted) { questCounted = true; progress('grammar', 1); }
+    }
+
+    function pickSeg(si) {
+      if (locked || finished || stage !== 'spot') return;
+      const q = qs[idx];
+      if (!q || si < 0 || si >= q.segments.length) return;
+      pickedSeg = si;
+      if (si === q.error_index) {
+        stage = 'fix';
+        beepShort();
+        renderQ();
+      } else {
+        locked = true;
+        answered++;
+        combo = 0;
+        countProgress();
+        wrong.push(Object.assign({ missStep: 'spot', pickedSeg: si }, q));
+        touchTopicLeitner(q, false);
+        $$('[data-gseg]').forEach((b, x) => { b.disabled = true; if (x === q.error_index) b.classList.add('right'); else if (x === si) b.classList.add('wrong'); });
+        later(950, () => { locked = false; idx++; stage = 'spot'; pickedSeg = null; if (Date.now() < endAt) renderQ(); else finish(); });
+      }
+    }
+
+    function pickFix(fi) {
+      if (locked || finished || stage !== 'fix') return;
+      const q = qs[idx];
+      if (!q || fi < 0 || fi >= q.fixes.length) return;
+      locked = true;
+      answered++;
+      countProgress();
+      const good = fi === q.fix_answer;
+      $$('[data-gfix]').forEach((b, x) => { b.disabled = true; if (x === q.fix_answer) b.classList.add('right'); else if (x === fi) b.classList.add('wrong'); });
+      if (good) { score += 10 * mult(); combo++; bestCombo = Math.max(bestCombo, combo); correct++; beepShort(); touchTopicLeitner(q, true); }
+      else { combo = 0; wrong.push(Object.assign({ missStep: 'fix', pickedFix: fi }, q)); touchTopicLeitner(q, false); }
+      later(good ? 350 : 1000, () => { locked = false; idx++; stage = 'spot'; pickedSeg = null; if (Date.now() < endAt) renderQ(); else finish(); });
+    }
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+      const xp = correct * C.XP.grammar_spot_ok;
+      addXp(xp);
+      S.best = S.best || {};
+      const rec = score > (S.best.grammarSpot || 0);
+      if (rec) S.best.grammarSpot = score;
+      save(); renderTop();
+      if (rec && score > 0) celebrate();
+      const mist = wrong.map((q, x) => {
+        const sent = q.segments.map((s, si) => si === q.error_index ? `<s>${esc(s)}</s> → <b>${esc(q.fixes[q.fix_answer])}</b>` : esc(s)).join(' ');
+        const link = q.topicId && grammarTopicFor(q.topicId) ? `<a class="btn sm ghost" href="#/ngu-phap/${encodeURIComponent(q.topicId)}">Ôn chủ điểm${I('arrow-right')}</a>` : '';
+        const rep = q.src === 'ai' ? `<button class="btn sm ghost" data-report="${x}">${I('flag')}Báo sai</button>` : '';
+        return `<div class="issue"><div>${sent}</div><span>${esc(q.explain_vi || '')}</span>${link || rep ? `<div class="row">${link}${rep}</div>` : ''}</div>`;
+      }).join('');
+      view.innerHTML = page(gameHead('Sửa lỗi 60 giây', 'Hết giờ!', '', '#/ngu-phap') + `<div class="card card-pad center-col endcard">
+        <div class="big-emoji">🏁</div>
+        <h2>${rec && score > 0 ? 'Kỷ lục mới!' : 'Hết giờ!'}</h2>
+        <div class="endstats">
+          <div><b>${score}</b><span>Điểm</span></div>
+          <div><b>${correct}/${answered}</b><span>Đúng</span></div>
+          <div><b>${bestCombo}</b><span>Combo dài nhất</span></div>
+          <div><b>+${xp}</b><span>XP</span></div>
+        </div>
+        ${wrong.length ? `<div class="mistakes"><div class="res-title">Câu sai, xem lại cho nhớ</div>${mist}</div>` : ''}
+        <div class="row center"><button class="btn primary" data-act="again">${I('rotate-ccw')}Chơi lại</button><a class="btn" href="#/ngu-phap">Về Ngữ pháp</a><a class="btn ghost" href="#/">Hôm nay</a></div>
+      </div>`, 'game');
+    }
+
+    function tick() {
+      if (finished || !endAt) return;
+      const left = endAt - Date.now();
+      const tm = $('#tm');
+      if (tm) { tm.innerHTML = I('timer') + fmtTime(left); tm.classList.toggle('low', left < 10000); }
+      if (left <= 0 && !locked) finish();
+    }
+
+    view.onclick = async e => {
+      if (e.target.closest('[data-act="go"]')) { endAt = Date.now() + 60000; every(250, tick); return renderQ(); }
+      if (e.target.closest('[data-act="wait-ai"]')) {
+        if (waitingAi) return;
+        waitingAi = true; intro();
+        try {
+          const r = await api('/buffer/take?kind=grammar_spot&n=10&wait=1');
+          if (location.hash !== myHash) return;
+          aiItems = r.items || [];
+          rebuildQueue();
+        } catch (err) {
+          if (location.hash !== myHash) return;
+          toast('AI chưa soạn được: ' + err.message, 'bad');
+        }
+        waitingAi = false;
+        return intro();
+      }
+      const sg = e.target.closest('[data-gseg]');
+      if (sg) return pickSeg(Number(sg.dataset.gseg));
+      const fx = e.target.closest('[data-gfix]');
+      if (fx) return pickFix(Number(fx.dataset.gfix));
+      if (e.target.closest('[data-act="again"]')) return route();
+      const rep = e.target.closest('[data-report]');
+      if (rep) report({ kind: 'grammar_spot', item: wrong[Number(rep.dataset.report)] });
+    };
+    document.onkeydown = e => {
+      if (!endAt || finished || !/^[1-4]$/.test(e.key)) return;
+      const n = Number(e.key) - 1;
+      if (stage === 'spot') pickSeg(n);
+      else if (stage === 'fix') pickFix(n);
+    };
+    intro();
+  }
+
+  // ================= TOEIC =================
+  const TASK_INFO = {
+    s_q12: { title: 'Speaking Q1–2 · Đọc to đoạn văn', short: 'Speaking Q1–2', desc: 'Đoạn văn 40–70 từ. Chuẩn bị 45 giây, đọc to 45 giây. Máy so bản nghe được với đoạn văn để tìm từ đọc sai.', icon: 'mic', quest: 'speaking' },
+    s_q57: { title: 'Speaking Q5–7 · Trả lời câu hỏi', short: 'Speaking Q5–7', desc: '3 câu hỏi, mỗi câu chuẩn bị 3 giây, nói 15 / 15 / 30 giây.', icon: 'mic', quest: 'speaking' },
+    s_q810: { title: 'Speaking Q8–10 · Trả lời theo thông tin', short: 'Speaking Q8–10', desc: 'Đọc bảng thông tin 45 giây, rồi nghe 3 câu hỏi (không hiện chữ) và trả lời 15 / 15 / 30 giây.', icon: 'mic', quest: 'speaking' },
+    s_q11: { title: 'Speaking Q11 · Nêu ý kiến', short: 'Speaking Q11', desc: 'Máy đọc đề, chuẩn bị 45 giây, nói 60 giây.', icon: 'mic', quest: 'speaking' },
+    w_email: { title: 'Writing Q6–7 · Trả lời email', short: 'Writing email', desc: 'Đọc email và viết thư trả lời trong 10 phút.', icon: 'pen-line', quest: 'writing', minutes: 10 },
+    w_essay: { title: 'Writing Q8 · Bài luận nêu ý kiến', short: 'Writing Q8', desc: 'Viết khoảng 300 từ trong 30 phút.', icon: 'pen-line', quest: 'writing', minutes: 30 },
+  };
+  const taskHead = (info, item) => {
+    const backHref = info && info.quest === 'speaking' ? '#/speaking' : info && info.quest === 'writing' ? '#/writing' : '#/toeic';
+    const backLbl = info && info.quest === 'speaking' ? 'Speaking' : info && info.quest === 'writing' ? 'Writing' : 'TOEIC';
+    return `<div class="game-head"><a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${backLbl}</a><b>${esc(info.title)}</b><span class="spacer"></span>${item && item.topic ? `<span class="pill hide-sm">${esc(item.topic)}</span>` : ''}</div>`;
+  };
+  function taskText(kind, item) {
+    if (kind === 'w_email') { const m = item.email; return 'Directions: ' + item.directions + '\n\nFrom: ' + m.from + '\nTo: ' + m.to + '\nSubject: ' + m.subject + '\nSent: ' + m.sent + '\n\n' + m.body; }
+    if (kind === 's_q57') return item.intro + '\n' + item.questions.map((q, i) => 'Q' + (i + 5) + '. ' + q).join('\n');
+    return item.question;
+  }
+  function taskHtml(kind, item) {
+    if (kind === 'w_email') { const m = item.email; return `<div class="directions">${esc(item.directions)}</div><div class="email"><div><b>From:</b> ${esc(m.from)}</div><div><b>To:</b> ${esc(m.to)}</div><div><b>Subject:</b> ${esc(m.subject)}</div><div><b>Sent:</b> ${esc(m.sent)}</div><div class="email-body">${nl2br(m.body)}</div></div>`; }
+    if (kind === 's_q57') return `<div class="directions">${esc(item.intro)}</div><ol start="5" class="qlist">${item.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol>`;
+    if (kind === 's_q12') return `<div class="read-passage">${nl2br(item.text)}</div>`;
+    if (kind === 's_q810') return infoHtml(item) + (item.caller ? `<div class="directions">${esc(item.caller)}</div>` : '') + `<ol start="8" class="qlist">${item.questions.map((q, i) => `<li>${esc(q)}${i === 2 ? ' <span class="badge soft">đọc 2 lần</span>' : ''}</li>`).join('')}</ol>`;
+    return `<div class="prompt-text">${nl2br(item.question)}</div>`;
+  }
+  // Bảng thông tin Q8–10: dòng có " | " là một hàng của bảng, các hàng liền nhau gộp thành một bảng.
+  function infoHtml(item) {
+    let html = '', rows = [];
+    const flush = () => { if (rows.length) { html += `<div class="info-table"><table>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`; rows = []; } };
+    (item.lines || []).forEach(l => {
+      if (l.includes('|')) rows.push(l.split('|').map(c => c.trim()));
+      else { flush(); html += `<div class="info-line">${esc(l)}</div>`; }
+    });
+    flush();
+    return `<div class="info-sheet"><div class="info-title">${esc(item.title)}</div>${html}</div>`;
+  }
+  const PART_MAX = { s_q12: 3, s_q57: 3, s_q810: 3, s_q11: 5 };
+  const partLabel = (kind, i) => (kind === 's_q57' ? 'Q' + (i + 5) : kind === 's_q810' ? 'Q' + (i + 8) : kind === 's_q12' ? 'Đọc to' : 'Câu trả lời');
+  function scoreOf(a) {
+    const r = a.result;
+    if (!r) return null;
+    if (a.kind.startsWith('s_')) {
+      const parts = r.parts || [];
+      return { score: round1(parts.reduce((x, p) => x + (Number(p.score) || 0), 0)), max: parts.reduce((x, p) => x + (Number(p.score_max) || PART_MAX[a.kind] || 3), 0) };
+    }
+    return { score: r.score, max: r.score_max || (a.kind === 'w_email' ? 4 : 5) };
+  }
+  function attemptRow(a) {
+    const sc = scoreOf(a);
+    return `<a class="list-row" href="#/lich-su/${a.id}"><div class="title"><b>${esc(TASK_INFO[a.kind] ? TASK_INFO[a.kind].short : a.kind)} · ${esc(a.topic || '')}</b><span>${fmtDate(a.t)}</span></div>${sc ? `<span class="score-chip">${sc.score}<small>/${sc.max}</small></span>` : '<span class="badge">chưa chấm</span>'}<span class="chev">${I('chevron-right')}</span></a>`;
+  }
+
+  function viewToeic(filterMode) {
+    const mode = filterMode === 'speaking' || filterMode === 'writing' ? filterMode : 'all';
+    const entries = Object.entries(TASK_INFO).filter(([id]) => (
+      mode === 'speaking' ? id.startsWith('s_') : mode === 'writing' ? id.startsWith('w_') : true
+    ));
+    const visibleKinds = entries.map(([id]) => id);
+    api('/buffer/warm', 'POST', { kinds: visibleKinds }).catch(() => {});
+    const k = today();
+    const toe = C.toeicReadiness(V, S.attempts);
+    const dT = C.diffDays(k, SET.toeicDate);
+    const recent = S.attempts.filter(a => (
+      mode === 'speaking' ? String(a.kind).startsWith('s_') : mode === 'writing' ? String(a.kind).startsWith('w_') : true
+    )).slice(-6).reverse();
+
+    const dayObj = ensureDay();
+    const planSteps = (dayObj && Array.isArray(dayObj.quests)) ? dayObj.quests : [];
+    const spStep = planSteps.find(q => q.kind === 'speaking');
+    const wrStep = planSteps.find(q => q.kind === 'writing');
+    const suggestedIds = new Set();
+    if (mode !== 'writing' && spStep && !spStep.done && spStep.suggestedKind) suggestedIds.add(spStep.suggestedKind);
+    if (mode !== 'speaking' && wrStep && !wrStep.done && wrStep.suggestedKind) suggestedIds.add(wrStep.suggestedKind);
+
+    const drafts = mode === 'speaking' ? [] : C.writeDraftList(S.writeDraft, Date.now());
+    const draftByKind = new Map(drafts.map(d => [d.kind, d]));
+    const draftBannerHtml = drafts.length
+      ? `<div class="section-title">${I('pen-line')}Bài Writing đang viết dở (${drafts.length})</div>
+        <div class="card write-draft-card">${drafts.map(({ kind: dk, draft, status }) => {
+          const tInfo = TASK_INFO[dk] || { title: dk, short: dk };
+          return `<div class="list-row write-draft-row">
+            <div class="title">
+              <b>${esc(tInfo.short)}${draft.item && draft.item.topic ? ' · ' + esc(draft.item.topic) : ''} <span class="badge ${status.expired ? 'bad' : 'warn'}" data-wd-badge="${esc(dk)}">${status.expired ? 'Đã hết giờ' : 'Đang viết dở'}</span></b>
+              <span>${status.words} từ · bắt đầu ${fmtDate(status.startedAt)} · <b data-wd-time="${esc(dk)}">${status.expired ? 'Hết giờ — mở để nộp chấm ngay' : 'còn ' + fmtTime(status.leftMs)}</b></span>
+            </div>
+            <div class="row">
+              <a class="btn sm primary" href="#/toeic/${esc(dk)}?resume=1" data-wd-go="${esc(dk)}">${I(status.expired ? 'send' : 'play')}${status.expired ? 'Nộp chấm ngay' : 'Làm tiếp'}</a>
+              <button class="btn sm ghost" data-drop-draft="${esc(dk)}" title="Xóa nháp này">${I('trash-2')}Bỏ nháp</button>
+            </div>
+          </div>`;
+        }).join('')}</div>`
+      : '';
+
+    const timeNote = dT >= 0 ? `Thi ngày ${viDate(SET.toeicDate)}, còn ${dT} ngày.` : `Ngày thi dự kiến ${viDate(SET.toeicDate)}.`;
+    const pageTitle = mode === 'speaking' ? 'TOEIC Speaking' : mode === 'writing' ? 'TOEIC Writing' : 'TOEIC Speaking & Writing';
+    const pageDesc = mode === 'speaking'
+      ? `${timeNote} 4 dạng Speaking do AI soạn đề mới mỗi lần, chấm theo tiêu chí ETS và chỉ lỗi phát âm / diễn đạt.`
+      : mode === 'writing'
+        ? `${timeNote} 2 dạng Writing (Email Q6–7 và Bài luận Q8), tự lưu nháp theo giờ thật, AI chấm theo tiêu chí ETS.`
+        : `${timeNote} Mỗi lần vào là một đề mới do AI soạn; AI chấm theo tiêu chí ETS và chỉ ra lỗi cụ thể.`;
+
+    const todayHereHtml = mode === 'speaking'
+      ? renderTodayHereCard('speaking')
+      : mode === 'writing'
+        ? renderTodayHereCard('writing')
+        : (renderTodayHereCard('speaking') + renderTodayHereCard('writing'));
+
+    const bossHtml = mode === 'all'
+      ? `<div class="card boss"><div class="boss-head"><b>Boss TOEIC S&amp;W</b>${dT >= 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : ''}</div><div class="hpbar"><i style="width:${toe.pct}%"></i><span>Sẵn sàng ${toe.pct}%</span></div><div class="small muted">Speaking ${toe.sp}/30 bài · Writing ${toe.wr}/20 bài · từ thuộc ${Math.round(toe.parts.vocab * 100)}%</div></div>`
+      : `<div class="card boss boss-mini"><div class="boss-head"><b>Boss TOEIC S&amp;W</b><span class="small muted">Sẵn sàng ${toe.pct}% · ${mode === 'speaking' ? 'Speaking ' + toe.sp + '/30 bài' : 'Writing ' + toe.wr + '/20 bài'}</span>${dT >= 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : ''}</div><div class="progress thin"><i style="width:${toe.pct}%"></i></div></div>`;
+
+    const upcomingNote = mode === 'speaking'
+      ? 'Sắp có: Speaking Q3–4 mô tả tranh (cần bộ ảnh), sau đó là thi thử đầy đủ.'
+      : mode === 'writing'
+        ? 'Sắp có: Writing Q1–5 viết câu theo tranh (cần bộ ảnh), sau đó là thi thử đầy đủ.'
+        : 'Sắp có: Speaking Q3–4 mô tả tranh và Writing Q1–5 viết câu theo tranh (cần bộ ảnh), sau đó là thi thử đầy đủ.';
+
+    view.innerHTML = page(`${head(pageTitle, pageDesc, 'TOEIC S&W')}
+      ${todayHereHtml}
+      ${bossHtml}
+      ${!SR && mode !== 'writing' ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không nhận giọng nói. Mở bằng Chrome hoặc Edge để làm Speaking; nếu không, bạn sẽ phải gõ lại câu trả lời.</span></div>` : ''}
+      ${draftBannerHtml}
+      <div class="section-title">${I('target')}Chọn dạng bài</div>
+      <div class="grid cols-2">${entries.map(([id, t]) => {
+        const wd = draftByKind.get(id);
+        const isSug = suggestedIds.has(id);
+        const wdChip = wd
+          ? `<span class="badge ${wd.status.expired ? 'bad' : 'warn'}" data-wd-card="${esc(id)}">${wd.status.expired ? 'Hết giờ · chờ nộp' : 'Đang viết dở · ' + fmtTime(wd.status.leftMs)}</span>`
+          : '';
+        return `<a class="card game-card ${isSug ? 'is-suggested' : ''}" href="#/toeic/${id}"><span class="gicon">${I(t.icon, 'i-lg')}</span><div><b>${t.title}</b><p>${t.desc}</p><div class="row">${isSug ? '<span class="badge ok">Gợi ý hôm nay</span>' : ''}<span class="badge soft" data-buf="${id}">…</span>${wdChip}</div></div></a>`;
+      }).join('')}</div>
+      <p class="small muted">${upcomingNote}</p>
+      <div class="section-title">${I('history')}${mode === 'speaking' ? 'Bài Speaking gần đây' : mode === 'writing' ? 'Bài Writing gần đây' : 'Bài gần đây'} <span class="spacer"></span><a class="btn ghost sm" href="#/lich-su">Xem hết</a></div>
+      <div class="card">${recent.length ? recent.map(attemptRow).join('') : '<div class="empty">Chưa có bài nào. Làm thử một câu đi!</div>'}</div>`);
+    const paint = st => visibleKinds.forEach(id => {
+      const el = $(`[data-buf="${id}"]`);
+      if (el && st[id]) el.textContent = st[id].count ? 'Sẵn ' + st[id].count + ' đề' : st[id].pending ? 'AI đang soạn đề…' : 'Chưa có đề sẵn';
+    });
+    api('/buffer/status').then(paint).catch(() => {});
+    every(4000, () => api('/buffer/status').then(paint).catch(() => {}));
+    if (drafts.length) {
+      every(1000, () => {
+        const now = Date.now();
+        C.writeDraftList(S.writeDraft, now).forEach(({ kind: dk, status }) => {
+          const tmEl = $(`[data-wd-time="${dk}"]`);
+          if (tmEl) tmEl.textContent = status.expired ? 'Hết giờ — mở để nộp chấm ngay' : 'còn ' + fmtTime(status.leftMs);
+          const bgEl = $(`[data-wd-badge="${dk}"]`);
+          if (bgEl) {
+            bgEl.className = 'badge ' + (status.expired ? 'bad' : 'warn');
+            bgEl.textContent = status.expired ? 'Đã hết giờ' : 'Đang viết dở';
+          }
+          const cardEl = $(`[data-wd-card="${dk}"]`);
+          if (cardEl) {
+            cardEl.className = 'badge ' + (status.expired ? 'bad' : 'warn');
+            cardEl.textContent = status.expired ? 'Hết giờ · chờ nộp' : 'Đang viết dở · ' + fmtTime(status.leftMs);
+          }
+          const goEl = $(`[data-wd-go="${dk}"]`);
+          if (goEl && status.expired) goEl.innerHTML = I('send') + 'Nộp chấm ngay';
+        });
+      });
+    }
+    view.onclick = e => {
+      const drop = e.target.closest('[data-drop-draft]');
+      if (!drop) return;
+      const dk = drop.dataset.dropDraft;
+      const tInfo = TASK_INFO[dk] || { short: dk };
+      if (!confirm('Xóa bản nháp bài ' + tInfo.short + '?')) return;
+      S.writeDraft = C.writeDraftClear(S.writeDraft, dk);
+      save(true);
+      toast('Đã xóa bản nháp ' + tInfo.short);
+      route();
+    };
+  }
+
+  async function viewTask(kind) {
+    const info = TASK_INFO[kind];
+    if (!info) return viewToeic();
+    const myHash = location.hash;
+
+    async function loadFreshTask() {
+      view.innerHTML = page(taskHead(info) + '<div class="card card-pad center-col"><div class="spinner"></div><p>Đang lấy đề… <span id="el">0</span> giây</p><p class="small muted">Nếu chưa có đề soạn sẵn, AI cần khoảng 15–40 giây để soạn.</p></div>');
+      const t0 = Date.now();
+      const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+      onCleanup(() => clearInterval(tk));
+      let item;
+      try { item = (await api('/buffer/take?kind=' + kind + '&n=1&wait=1')).items[0]; }
+      catch (e) { clearInterval(tk); if (location.hash === myHash) showError(e, route); return; }
+      clearInterval(tk);
+      if (location.hash !== myHash) return;
+      if (!item) return showError(new Error('AI chưa soạn được đề'), route);
+      if (kind.startsWith('w_')) runWriting(kind, item, null); else runSpeaking(kind, item);
+    }
+
+    if (kind.startsWith('w_')) {
+      const existing = S.writeDraft && S.writeDraft[kind];
+      const st = C.writeDraftStatus(existing, Date.now());
+      if (st.exists) {
+        if (st.expired || routeQuery().get('resume') === '1') {
+          return runWriting(kind, existing.item, existing);
+        }
+        const preview = String(existing.answer || '').trim();
+        const snippet = preview.length > 260 ? preview.slice(0, 260) + '…' : preview;
+        view.innerHTML = page(`${taskHead(info, existing.item)}
+          <div class="card card-pad write-resume-card">
+            <div class="row" style="margin-bottom:8px">
+              <span class="badge warn">${I('pen-line')}Bài đang viết dở</span>
+              <span class="spacer"></span>
+              <span class="timer ${st.leftMs < 60000 ? 'low' : ''}" id="wdAskTm">${I('timer')}${fmtTime(st.leftMs)}</span>
+            </div>
+            <h2 style="margin:0 0 6px">Làm tiếp bài đang viết?</h2>
+            <p class="small muted" style="margin:0 0 12px">Bắt đầu lúc <b>${fmtDate(st.startedAt)}</b> · đã viết <b>${st.words}</b> từ${st.topic ? ' · chủ đề <b>' + esc(st.topic) + '</b>' : ''}. Đồng hồ vẫn tính theo giờ thật như thi thật; nếu hết giờ bản nháp sẽ được nộp ngay để chấm.</p>
+            ${snippet ? `<div class="answer-box" style="margin:0 0 14px">${nl2br(snippet)}</div>` : ''}
+            <div class="row">
+              <button class="btn primary" data-act="resume-draft">${I('play')}Làm tiếp bài đang viết</button>
+              <button class="btn" data-act="discard-draft">${I('shuffle')}Bỏ nháp, lấy đề mới</button>
+              <a class="btn ghost" href="#/writing">Về Writing</a>
+            </div>
+          </div>`, 'narrow');
+        let resolved = false;
+        const promptTk = every(500, () => {
+          if (resolved) return;
+          const curSt = C.writeDraftStatus(S.writeDraft && S.writeDraft[kind], Date.now());
+          if (!curSt.exists) { resolved = true; clearInterval(promptTk); return; }
+          const el = $('#wdAskTm');
+          if (el) { el.innerHTML = I('timer') + fmtTime(curSt.leftMs); el.classList.toggle('low', curSt.leftMs < 60000); }
+          if (curSt.expired) {
+            resolved = true;
+            clearInterval(promptTk);
+            runWriting(kind, existing.item, existing);
+          }
+        });
         view.onclick = e => {
-          const a = e.target.closest('[data-action]');
-          if (!a) return;
-          if (a.dataset.action === 'restart') { PS = null; viewPractice(params); }
-          if (a.dataset.action === 'redo-wrong') { PS = { key, ids: shuffle(wrongRun), idx: 0, orders: {}, chosen: {}, revealed: {}, ok: 0, done: 0 }; render(); }
+          const b = e.target.closest('[data-act]');
+          if (!b || resolved) return;
+          if (b.dataset.act === 'resume-draft') {
+            resolved = true;
+            clearInterval(promptTk);
+            runWriting(kind, existing.item, existing);
+          } else if (b.dataset.act === 'discard-draft') {
+            if (st.words >= 5 && !confirm('Xóa bản nháp ' + st.words + ' từ này để lấy đề mới?')) return;
+            resolved = true;
+            clearInterval(promptTk);
+            S.writeDraft = C.writeDraftClear(S.writeDraft, kind);
+            save(true);
+            loadFreshTask();
+          }
         };
         return;
       }
-      const id = PS.ids[PS.idx];
-      const q = qById[id];
-      if (!PS.orders[id]) PS.orders[id] = shuffle(q.options ? q.options.map((_, i) => i) : []);
-      const rev = !!PS.revealed[id];
-      const prev = ST.q[id] && !rev ? `<span class="badge ${ST.q[id].last ? 'ok' : 'bad'}">${ST.q[id].last ? 'Lần trước đúng' : 'Lần trước sai'}</span>` : '';
-      view.innerHTML = page(header + `
-        <div class="card q-card">
-          <div class="progress"><i style="width:${pct(PS.idx + 1, PS.ids.length)}%"></i></div>
-          <div class="q-inner">
-            ${qMeta(q, `${prev}<span class="small muted">Câu ${PS.idx + 1}/${PS.ids.length}</span>`)}
-            <div class="q-body">${md(q.q)}</div>
-            ${renderOptions(q, PS.orders[id], PS.chosen[id], rev)}
-            ${rev ? renderExplain(q, PS.chosen[id]) : ''}
-          </div>
-          <div class="q-foot">
-            <button class="btn ghost sm" data-action="prev" ${PS.idx === 0 ? 'disabled' : ''}>${I('chevron-left')}Câu trước</button>
-            <span class="kbd-hint hide-sm">${q.type === 'numeric' ? '' : '<kbd>1</kbd>–<kbd>4</kbd> chọn ·'} <kbd>Enter</kbd> câu tiếp</span>
-            <span class="spacer"></span>
-            <button class="btn ${rev ? 'primary' : 'ghost'} sm" data-action="next">${rev ? 'Câu tiếp' : 'Bỏ qua'}${I('chevron-right')}</button>
-          </div>
-        </div>`, 'narrow');
-      $('#sessStat').textContent = PS.done ? `Lượt này: đúng ${PS.ok}/${PS.done}` : '';
-      const inp = view.querySelector('input[data-num]');
-      if (inp && !rev) inp.focus();
     }
 
-    function answer(val) {
-      const id = PS.ids[PS.idx];
-      if (PS.revealed[id]) return;
-      const q = qById[id];
-      if (q.type === 'numeric' && isBlank(val)) return;
-      PS.chosen[id] = val; PS.revealed[id] = true;
-      const ok = gradeObjective(q, val);
-      PS.done++; if (ok) PS.ok++;
-      record(id, ok);
-      render();
+    loadFreshTask();
+  }
+
+  function runWriting(kind, item, resumeDraft) {
+    const info = TASK_INFO[kind];
+    const minutes = (resumeDraft && Number(resumeDraft.minutes)) || info.minutes;
+    let started = resumeDraft ? Number(resumeDraft.startedAt) : 0;
+    let endAt = started ? started + minutes * 60000 : 0;
+    let answerDraft = resumeDraft ? String(resumeDraft.answer || '') : '';
+    let submitted = false;
+    let draftTimer = null;
+    let clockStarted = false;
+
+    function persistDraft(immediate) {
+      if (!started || submitted) return;
+      clearTimeout(draftTimer); draftTimer = null;
+      const ta = $('#ans');
+      if (ta) answerDraft = ta.value;
+      const now = Date.now();
+      const base = (S.writeDraft && S.writeDraft[kind]) || C.writeDraftCreate(kind, item, { startedAt: started, minutes, answer: answerDraft, now });
+      S.writeDraft = C.writeDraftSet(S.writeDraft, kind, C.writeDraftUpdate(base, answerDraft, now));
+      save(!!immediate);
     }
-    view.onchange = e => {
-      if (e.target.id === 'topicSel') location.hash = link({ t: e.target.value });
-    };
-    view.onclick = e => {
-      const opt = e.target.closest('[data-opt]');
-      if (opt && !opt.disabled) return answer(Number(opt.dataset.opt));
-      const a = e.target.closest('[data-action]');
-      if (!a) return;
-      if (a.dataset.action === 'next') { PS.idx++; render(); }
-      if (a.dataset.action === 'prev') { PS.idx = Math.max(0, PS.idx - 1); render(); }
-      if (a.dataset.action === 'check-num') answer(view.querySelector('input[data-num]').value);
-    };
-    document.onkeydown = e => {
-      if (!PS || PS.idx >= PS.ids.length || e.target.tagName === 'SELECT') return;
-      const id = PS.ids[PS.idx];
-      const q = qById[id];
-      const inInput = e.target.tagName === 'INPUT';
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (inInput && !PS.revealed[id]) return answer(e.target.value);
-        if (PS.revealed[id]) { PS.idx++; render(); }
-        return;
-      }
-      if (inInput || PS.revealed[id] || q.type === 'numeric' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const n = '1234'.indexOf(e.key) >= 0 ? Number(e.key) - 1 : 'abcd'.indexOf(e.key.toLowerCase());
-      if (n >= 0 && n < PS.orders[id].length) answer(PS.orders[id][n]);
-    };
-    render();
-  }
 
-  // ---------------- Ôn câu sai ----------------
-  function viewWrong() {
-    const ids = wrongIds();
-    const by = { A: 0, B: 0, C: 0, D: 0 };
-    ids.forEach(id => by[qById[id].module]++);
-    view.innerHTML = page(`
-      ${head('Ôn câu sai', 'Những câu lần gần nhất bạn làm sai, kể cả trong thi thử. Làm đúng lại thì câu tự biến khỏi danh sách.', `${I('rotate-ccw')}Luyện tập`)}
-      <div class="grid cols-4">${MKEYS.map(m => `<div class="card stat"><div class="k"><i class="dot ${m}"></i>Module ${m}</div><div class="v">${by[m]}</div></div>`).join('')}</div>
-      ${ids.length ? `<div class="row" style="margin:16px 0"><a class="btn primary" href="#/luyen?src=sai">${I('play')}Luyện lại ${ids.length} câu</a></div>
-        ${ids.map(id => { const q = qById[id]; return `<div class="card q-card"><div class="q-inner">${qMeta(q)}<div class="q-body">${md(q.q)}</div>
-          <details style="margin-top:10px"><summary>${I('eye')}Xem đáp án</summary><div class="explain"><p><b>Đáp án:</b></p>${md(answerText(q))}${md(q.explain || '')}</div></details></div></div>`; }).join('')}`
-        : `<div class="card empty" style="margin-top:16px">${I('circle-check-big')}<div>Chưa có câu sai nào.</div></div>`}`, 'narrow');
-  }
+    function scheduleDraftSave() {
+      if (!started || submitted) return;
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => {
+        draftTimer = null;
+        persistDraft(false);
+        const dn = $('#draftNote');
+        if (dn) dn.textContent = 'Đã lưu nháp lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · rời trang đồng hồ vẫn chạy.';
+      }, 1000);
+    }
 
-  // ---------------- Tự luận & code ----------------
-  function writtenScore(e) {
-    const w = ST.w[e.id];
-    return w && w.checks ? w.checks.reduce((s, i) => s + (e.rubric[i] ? e.rubric[i].p : 0), 0) : 0;
-  }
-  function viewWrittenList(params) {
-    const m = MODS[params.get('m')] ? params.get('m') : 'all';
-    const type = TYPE_LABEL[params.get('type')] ? params.get('type') : 'all';
-    const link = (mm, tt) => qsLink('#/tu-luan', { m: mm !== 'all' ? mm : '', type: tt !== 'all' ? tt : '' });
-    const list = QB.essays.filter(e => (m === 'all' || e.module === m) && (type === 'all' || e.type === type));
-    view.innerHTML = page(`
-      ${head('Tự luận & code viết tay', 'Viết câu trả lời của bạn trước, sau đó mở đáp án mẫu và tự chấm theo rubric.', `${I('pen-line')}Luyện tập`)}
-      <div class="card toolbar">
-        <div class="seg"><a class="${m === 'all' ? 'on' : ''}" href="${link('all', type)}">Tất cả</a>
-          ${MKEYS.map(k => `<a class="${m === k ? 'on' : ''}" href="${link(k, type)}"><i class="dot ${k}"></i>${k}</a>`).join('')}</div>
-        <div class="seg"><a class="${type === 'all' ? 'on' : ''}" href="${link(m, 'all')}">Mọi dạng</a>
-          <a class="${type === 'code' ? 'on' : ''}" href="${link(m, 'code')}">${I('code-xml')}Code</a>
-          <a class="${type === 'essay' ? 'on' : ''}" href="${link(m, 'essay')}">${I('file-text')}Tình huống</a></div>
-        <span class="spacer"></span><span class="small muted">${list.length} bài</span>
-      </div>
-      <div class="card list">${list.map(e => {
-        const w = ST.w[e.id];
-        const status = w && w.revealed ? `<span class="score-chip">${writtenScore(e)}<small>/${e.points}</small></span>`
-          : w && w.draft ? '<span class="badge soft">Đang viết</span>' : '<span class="badge">Chưa làm</span>';
-        return `<a class="list-row" href="#/tu-luan/${e.id}"><div class="mod-icon ${e.module}">${I(e.type === 'code' ? 'code-xml' : 'file-text')}</div>
-          <div class="title"><b>${esc(e.title)}</b><span>Module ${e.module} · ${TYPE_LABEL[e.type]} · ${esc(e.topic)}${e.time ? ` · ~${e.time} phút` : ''}</span></div>
-          ${status}<span class="chev">${I('chevron-right')}</span></a>`;
-      }).join('') || '<div class="empty">Không có bài phù hợp.</div>'}</div>`);
-  }
+    onBeforeFlush(() => {
+      if (started && !submitted && draftTimer) persistDraft(false);
+    });
+    onCleanup(() => {
+      if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
+      if (started && !submitted) persistDraft(false);
+    });
 
-  function viewWritten(id) {
-    const e = eById[id];
-    if (!e) { location.hash = '#/tu-luan'; return; }
-    const idx = QB.essays.indexOf(e);
-    const prev = QB.essays[idx - 1], next = QB.essays[idx + 1];
-    const w = ST.w[id] || (ST.w[id] = { draft: '', checks: [], revealed: false });
     function render() {
-      view.innerHTML = page(`
-        <div class="row" style="margin-bottom:14px"><a class="btn ghost sm" href="#/tu-luan">${I('chevron-left')}Danh sách</a><span class="spacer"></span>
-          ${prev ? `<a class="btn ghost sm" href="#/tu-luan/${prev.id}">${I('chevron-left')}Bài trước</a>` : ''}
-          ${next ? `<a class="btn ghost sm" href="#/tu-luan/${next.id}">Bài sau${I('chevron-right')}</a>` : ''}</div>
-        ${head(esc(e.title), '', `${I(e.type === 'code' ? 'code-xml' : 'file-text')}${TYPE_LABEL[e.type]} · ${e.points} điểm${e.time ? ` · gợi ý ${e.time} phút` : ''}`)}
-        <div class="card"><div class="q-inner"><div class="q-meta">${modBadge(e.module)}<span>${esc(e.topic)}</span></div><div class="q-body">${md(e.q)}</div></div></div>
-        <div class="section-title">Bài làm của bạn<span class="spacer"></span><span class="small muted" id="saved" style="font-weight:400"></span></div>
-        <textarea class="answer ${e.type === 'essay' ? 'text' : ''}" id="draft" spellcheck="false"
-          placeholder="${e.type === 'code' ? 'Viết code Python ở đây…' : 'Trình bày theo gạch đầu dòng: vấn đề → giải pháp → đo lường → rủi ro…'}">${esc(w.draft || '')}</textarea>
-        ${w.revealed ? `
-          <div class="section-title">Tự chấm<span class="spacer"></span><span class="score-chip"><span id="score">${writtenScore(e)}</span><small>/${e.points} điểm</small></span></div>
-          <div class="card card-pad" style="padding-top:6px;padding-bottom:6px"><ul class="rubric">${e.rubric.map((r, i) => `<li><label>
-            <input type="checkbox" class="check" data-check="${i}" ${w.checks.includes(i) ? 'checked' : ''}><span>${md(r.c)}</span><span class="pts">+${r.p}</span></label></li>`).join('')}</ul></div>
-          <div class="section-title">Đáp án mẫu</div><div class="model">${md(e.model)}</div>
-          <div class="row" style="margin-top:16px"><button class="btn ghost sm danger" data-action="reset">${I('trash-2')}Làm lại bài này</button></div>`
-        : `<div class="row" style="margin-top:14px"><button class="btn primary" data-action="reveal">${I('eye')}Xem đáp án mẫu & tự chấm</button></div>`}`, 'narrow');
-    }
-    let tmo = null;
-    view.oninput = ev => {
-      if (ev.target.id !== 'draft') return;
-      w.draft = ev.target.value;
-      clearTimeout(tmo);
-      tmo = setTimeout(() => { save(); const s = $('#saved'); if (s) s.textContent = 'Đã lưu nháp'; }, 400);
-    };
-    view.onchange = ev => {
-      const c = ev.target.closest('[data-check]');
-      if (!c) return;
-      const i = Number(c.dataset.check);
-      w.checks = w.checks.filter(x => x !== i);
-      if (c.checked) w.checks.push(i);
-      save();
-      $('#score').textContent = writtenScore(e);
-    };
-    view.onclick = ev => {
-      const a = ev.target.closest('[data-action]');
-      if (!a) return;
-      if (a.dataset.action === 'reveal') {
-        if (!w.draft.trim() && !confirm('Bạn chưa viết gì. Vẫn mở đáp án mẫu?')) return;
-        w.revealed = true; save(); render();
-      }
-      if (a.dataset.action === 'reset' && confirm('Xóa bài làm và điểm tự chấm của bài này?')) {
-        ST.w[id] = { draft: '', checks: [], revealed: false }; save(); viewWritten(id);
-      }
-    };
-    render();
-  }
-
-  // ---------------- Thi thử ----------------
-  function mockItems(cur) {
-    const objective = cur.ids.map(id => qById[id]).filter(Boolean);
-    const written = cur.wids.map(id => eById[id]).filter(Boolean);
-    return { objective, written, all: [...objective, ...written] };
-  }
-  const mockOrder = (cur, q) => shuffle(q.options.map((_, i) => i), cur.seed + hashStr(q.id));
-  function writtenSelf(cur, e) {
-    const w = cur.written[e.id];
-    return w && w.checks ? w.checks.reduce((s, i) => s + (e.rubric[i] ? e.rubric[i].p : 0), 0) : 0;
-  }
-  function computeMock(cur) {
-    const items = mockItems(cur);
-    const self = {};
-    items.written.forEach(e => { self[e.id] = writtenSelf(cur, e); });
-    const s = scoreMock({ objective: items.objective, written: items.written }, cur.answers, self);
-    const perModule = { A: 0, B: 0, C: 0, D: 0 };
-    items.objective.forEach(q => { if (gradeObjective(q, cur.answers[q.id])) perModule[q.module]++; });
-    return Object.assign(s, { perModule });
-  }
-  function startMock() {
-    const mock = buildMock(QB.mcq, QB.essays);
-    ST.current = { seed: mock.seed, startedAt: Date.now(), duration: EXAM_MS, ids: mock.objective.map(q => q.id), wids: mock.written.map(e => e.id),
-      answers: {}, written: {}, flags: {}, idx: 0, submitted: false };
-    save();
-  }
-  function submitMock() {
-    const cur = ST.current;
-    if (!cur || cur.submitted) return;
-    cur.submitted = true;
-    cur.submittedAt = Date.now();
-    mockItems(cur).objective.forEach(q => { if (!isBlank(cur.answers[q.id])) record(q.id, gradeObjective(q, cur.answers[q.id])); });
-    const s = computeMock(cur);
-    ST.mocks.push({ at: cur.submittedAt, seed: cur.seed, objective: s.objective, correct: s.correct, blank: s.blank,
-      written: 0, writtenGraded: false, total: s.objective, perModule: s.perModule, mins: Math.round((cur.submittedAt - cur.startedAt) / 60000) });
-    cur.historyIdx = ST.mocks.length - 1;
-    save();
-  }
-  function viewMock() {
-    const cur = ST.current;
-    if (cur && !cur.submitted) {
-      if (Date.now() >= cur.startedAt + cur.duration) { submitMock(); renderChrome('thi-thu'); return viewMockResult(); }
-      return viewMockExam();
-    }
-    if (cur && cur.submitted) return viewMockResult();
-    return viewMockStart();
-  }
-  function historyTable() {
-    if (!ST.mocks.length) return `<div class="card empty">${I('clock')}<div>Chưa có lần thi nào.</div></div>`;
-    return `<table class="history"><tr><th>Thời gian</th><th>Tổng</th><th>Khách quan</th><th>Viết</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Phút</th></tr>
-      ${ST.mocks.slice().reverse().map(h => `<tr><td>${fmtDate(h.at)}</td><td><b>${h.total}</b></td><td>${h.objective}/80</td>
-        <td>${h.writtenGraded ? h.written + '/20' : '<span class="muted">chưa chấm</span>'}</td>
-        ${MKEYS.map(m => `<td>${h.perModule[m]}/10</td>`).join('')}<td>${h.mins}</td></tr>`).join('')}</table>`;
-  }
-  function viewMockStart() {
-    view.innerHTML = page(`
-      ${head('Thi thử 90 phút', 'Mô phỏng cấu trúc đề ĐGNL. Câu hỏi bốc ngẫu nhiên từ ngân hàng mỗi lần thi; tải lại trang vẫn giữ bài làm và đồng hồ.', `${I('timer')}Thi thử`)}
-      <div class="grid cols-3">
-        <div class="card stat"><div class="k">${I('list-checks')}Khách quan</div><div class="v">40<small> câu</small></div><div class="s">10 câu mỗi module · 2 điểm/câu</div></div>
-        <div class="card stat"><div class="k">${I('pen-line')}Phần viết</div><div class="v">2<small> bài</small></div><div class="s">1 code + 1 tình huống · 10 điểm/bài</div></div>
-        <div class="card stat"><div class="k">${I('clock')}Thời gian</div><div class="v">90<small> phút</small></div><div class="s">Tự nộp khi hết giờ · tổng 100 điểm</div></div>
-      </div>
-      <div class="card card-pad" style="margin-top:12px">
-        <div class="section-title" style="margin-top:0">${I('lightbulb')}Chiến lược gợi ý</div>
-        <div class="prose small">${md('1. **Phút 0–30:** quét đề, làm ngay câu dễ (logic, lý thuyết).\n2. **Phút 30–65:** câu tính toán module A và đọc code module B.\n3. **Phút 65–80:** phần viết, trình bày theo gạch đầu dòng.\n4. **Phút 80–90:** soát lại, không bỏ trống câu trắc nghiệm.')}</div>
-        <div class="row" style="margin-top:14px"><button class="btn primary" data-action="start">${I('play')}Bắt đầu làm bài</button>
-          <span class="small muted">Tỉ lệ điểm do website đặt để luyện tập; đề thật có thể khác.</span></div>
-      </div>
-      <div class="section-title">Lịch sử thi thử</div>${historyTable()}`);
-    view.onclick = e => { if (e.target.closest('[data-action="start"]')) { startMock(); renderChrome('thi-thu'); viewMock(); } };
-  }
-  function viewMockExam() {
-    const cur = ST.current;
-    const items = mockItems(cur);
-    const nObj = items.objective.length;
-    if (cur.idx >= items.all.length) cur.idx = 0;
-    const answered = it => it.rubric ? !!(cur.written[it.id] && cur.written[it.id].text && cur.written[it.id].text.trim()) : !isBlank(cur.answers[it.id]);
-    function render() {
-      const it = items.all[cur.idx];
-      const isW = !!it.rubric;
-      const body = isW
-        ? `<div class="q-meta">${modBadge(it.module)}<span>${TYPE_LABEL[it.type]}</span><span class="badge soft">${it.points} điểm</span></div>
-           <div class="q-body">${md(it.q)}</div>
-           <textarea class="answer ${it.type === 'essay' ? 'text' : ''}" data-written="${it.id}" spellcheck="false" style="margin-top:14px"
-             placeholder="${it.type === 'code' ? 'Viết code Python…' : 'Trình bày ý chính theo gạch đầu dòng…'}">${esc((cur.written[it.id] || {}).text || '')}</textarea>`
-        : `<div class="q-meta">${modBadge(it.module)}<span>${esc(it.topic)}</span></div><div class="q-body">${md(it.q)}</div>
-           ${renderOptions(it, it.options ? mockOrder(cur, it) : [], cur.answers[it.id], false, { noCheck: true })}`;
-      const doneCount = items.all.filter(answered).length;
-      const navBtn = (x, i) => `<button data-go="${i}" title="${x.rubric ? 'Bài viết' : 'Module ' + x.module}" class="${answered(x) ? 'done' : ''} ${i === cur.idx ? 'cur' : ''} ${cur.flags[x.id] ? 'flag' : ''}">${i + 1}</button>`;
-      view.innerHTML = page(`
-        <div class="exam-bar"><span class="timer" id="timer">${I('clock')}<span id="timerTxt">${fmtTime(cur.startedAt + cur.duration - Date.now())}</span></span>
-          <span class="small muted hide-sm">Đã làm ${doneCount}/${items.all.length}</span><span class="spacer"></span>
-          <button class="btn ghost sm" data-action="abandon">Hủy bài</button>
-          <button class="btn primary sm" data-action="submit">${I('send')}Nộp bài</button></div>
-        <div class="exam-layout">
-          <div class="card q-card">
-            <div class="progress"><i style="width:${pct(doneCount, items.all.length)}%"></i></div>
-            <div class="q-inner">
-              <div class="row" style="margin-bottom:6px"><b>Câu ${cur.idx + 1}</b><span class="muted small">/ ${items.all.length}</span><span class="spacer"></span>
-                <button class="btn ghost sm" data-action="flag">${I('flag')}${cur.flags[it.id] ? 'Bỏ đánh dấu' : 'Đánh dấu'}</button></div>
-              ${body}
-            </div>
-            <div class="q-foot"><button class="btn ghost sm" data-action="prev" ${cur.idx === 0 ? 'disabled' : ''}>${I('chevron-left')}Câu trước</button>
-              <span class="spacer"></span><button class="btn sm" data-action="next" ${cur.idx === items.all.length - 1 ? 'disabled' : ''}>Câu sau${I('chevron-right')}</button></div>
+      const left = started ? Math.max(0, endAt - Date.now()) : minutes * 60000;
+      view.innerHTML = page(`${taskHead(info, item)}
+        <div class="write-layout">
+          <div class="card card-pad task-box">${taskHtml(kind, item)}</div>
+          <div class="card card-pad write-box">
+            <div class="row"><span class="timer ${started && left < 60000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(left)}</span><span class="pill">Số từ <b id="wc">${C.countWords(answerDraft)}</b></span><span class="spacer"></span>${started ? '' : `<button class="btn ghost sm" data-act="other">${I('shuffle')}Đổi đề</button>`}</div>
+            <textarea class="input essay" id="ans" placeholder="${started ? 'Viết bài ở đây…' : 'Bấm Bắt đầu để tính giờ'}" ${started ? '' : 'disabled'} spellcheck="false">${esc(answerDraft)}</textarea>
+            <div class="row">${started ? `<button class="btn primary" data-act="submit">${I('send')}Nộp bài</button><span class="small muted" id="draftNote">${resumeDraft ? 'Đã khôi phục bài đang viết · tự lưu nháp mỗi 1 giây.' : 'Như thi thật: không có kiểm tra chính tả · tự lưu nháp mỗi 1 giây.'}</span>` : `<button class="btn primary" data-act="start">${I('play')}Bắt đầu (${minutes} phút)</button>`}</div>
           </div>
-          <aside class="card exam-side">
-            <div class="small muted" style="margin-bottom:8px;font-weight:550">Khách quan · 1–${nObj}</div>
-            <div class="navgrid">${items.objective.map(navBtn).join('')}</div>
-            <div class="small muted" style="margin:14px 0 8px;font-weight:550">Phần viết</div>
-            <div class="navgrid">${items.written.map((x, k) => navBtn(x, nObj + k)).join('')}</div>
-            <div class="legend"><span><i style="background:var(--surface-2)"></i>Đã làm</span><span><i style="border-color:var(--fg)"></i>Đang xem</span><span><i style="background:#f59e0b;border-color:#f59e0b;border-radius:50%"></i>Đánh dấu</span></div>
-          </aside>
         </div>`);
     }
-    function go(i) { cur.idx = Math.max(0, Math.min(items.all.length - 1, i)); save(); render(); window.scrollTo(0, 0); }
-    function tick() {
-      const left = cur.startedAt + cur.duration - Date.now();
-      const t = document.getElementById('timerTxt');
-      if (t) { t.textContent = fmtTime(left); document.getElementById('timer').classList.toggle('low', left < 10 * 60 * 1000); }
-      if (left <= 0) { stopTimer(); submitMock(); alert('Hết giờ! Bài đã được nộp tự động.'); renderChrome('thi-thu'); viewMockResult(); }
+
+    function submit(auto) {
+      if (submitted) return;
+      const ta = $('#ans');
+      const answer = ta ? ta.value : answerDraft;
+      if (!auto && C.countWords(answer) < 5) return toast('Viết thêm chút nữa rồi hãy nộp nhé', 'bad');
+      submitted = true;
+      clearTimeout(draftTimer); draftTimer = null;
+      const now = Date.now();
+      const st = C.writeDraftStatus({ kind, item, answer, startedAt: started || now, minutes }, now);
+      S.writeDraft = C.writeDraftClear(S.writeDraft, kind);
+      const att = { id: uid(), t: now, kind, topic: item.topic, item, answer, seconds: Math.max(1, st.elapsedSec || Math.round((now - started) / 1000)), result: null };
+      S.attempts.push(att);
+      save(true);
+      gain(kind === 'w_email' ? C.XP.writing_email : C.XP.writing_essay, 'nộp bài ' + info.short);
+      progress('writing', 1);
+      gradeAttempt(att);
+    }
+
+    function startClock() {
+      if (clockStarted) return;
+      clockStarted = true;
+      every(500, () => {
+        if (submitted || !started) return;
+        const left = endAt - Date.now();
+        const tm = $('#tm');
+        if (tm) { tm.innerHTML = I('timer') + fmtTime(left); tm.classList.toggle('low', left < 60000); }
+        if (left <= 0) { toast('Hết giờ! Bài được nộp tự động.', 'quest'); submit(true); }
+      });
+    }
+
+    view.oninput = e => {
+      if (e.target.id === 'ans') {
+        answerDraft = e.target.value;
+        const wc = $('#wc');
+        if (wc) wc.textContent = C.countWords(answerDraft);
+        scheduleDraftSave();
+      }
+    };
+    view.onclick = e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'other') return route();
+      if (act === 'start') {
+        started = Date.now();
+        endAt = started + minutes * 60000;
+        S.writeDraft = C.writeDraftSet(S.writeDraft, kind, C.writeDraftCreate(kind, item, { startedAt: started, minutes, answer: '', now: started }));
+        save();
+        render();
+        const ta = $('#ans');
+        if (ta) ta.focus();
+        startClock();
+      }
+      if (act === 'submit' && confirm('Nộp bài để AI chấm?')) submit(false);
+    };
+
+    if (resumeDraft) {
+      const st = C.writeDraftStatus(resumeDraft, Date.now());
+      if (st.expired) {
+        toast('Đã hết giờ làm bài! Bản nháp được nộp tự động để chấm.', 'quest');
+        submit(true);
+        return;
+      }
+      render();
+      const ta = $('#ans');
+      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      startClock();
+    } else {
+      render();
+    }
+  }
+
+  // Các bước của một bài Speaking. say: số lần máy đọc câu hỏi (0 = không đọc). hidden: câu hỏi chỉ nghe, không hiện chữ.
+  function speakSteps(kind, item) {
+    if (kind === 's_q11') return [{ question: item.question, prep: 45, seconds: 60, say: 1 }];
+    if (kind === 's_q12') return [{ question: 'Read the text aloud.', prep: 45, seconds: 45, say: 0 }];
+    if (kind === 's_q810') return item.questions.map((q, i) => ({ question: q, prep: 3, seconds: i === 2 ? 30 : 15, say: i === 2 ? 2 : 1, hidden: true }));
+    return item.questions.map((q, i) => ({ question: q, prep: 3, seconds: i === 2 ? 30 : 15, say: 1 }));
+  }
+  const READY_NOTE = {
+    s_q11: 'Máy đọc đề, sau đó bạn có 45 giây chuẩn bị và 60 giây để nói.',
+    s_q57: 'Máy đọc phần giới thiệu rồi đọc từng câu. Mỗi câu chuẩn bị 3 giây, sau đó nói 15, 15 và 30 giây.',
+    s_q12: 'Bấm Bắt đầu thì đoạn văn hiện ra. Bạn có 45 giây đọc thầm để chuẩn bị, nghe tiếng bíp thì đọc to trong 45 giây. Máy không đọc mẫu.',
+    s_q810: 'Bấm Bắt đầu thì bảng thông tin hiện ra, bạn có 45 giây để đọc. Sau đó người gọi hỏi 3 câu. Câu hỏi chỉ được đọc, không hiện chữ (Q10 đọc 2 lần) như thi thật, nên bật loa hoặc đeo tai nghe. Mỗi câu chuẩn bị 3 giây, trả lời 15, 15 và 30 giây. Bảng thông tin vẫn hiện trong lúc trả lời.',
+  };
+  function blobToBase64(blob) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+  }
+  // Gửi file ghi âm lên server (data/user/recordings). Chạy nền, không chặn việc chấm bài.
+  async function uploadRecordings(attemptId, blobs) {
+    let failed = 0;
+    for (let i = 0; i < blobs.length; i++) {
+      const b = blobs[i];
+      if (!b || !b.size) continue;
+      if (b.size > 3 * 1024 * 1024) { failed++; continue; }
+      try {
+        await api('/recording', 'POST', { attemptId, i, data: await blobToBase64(b) });
+        const a = S.attempts.find(x => x.id === attemptId);
+        if (a) { a.rec = a.rec || []; a.rec[i] = true; save(); }
+      } catch (e) { failed++; }
+    }
+    if (failed) toast('Không lưu được ' + failed + ' file ghi âm. Bài vẫn được chấm bình thường.', 'bad');
+  }
+
+  function runSpeaking(kind, item) {
+    const info = TASK_INFO[kind];
+    const canSay = !!window.speechSynthesis;
+    const steps = speakSteps(kind, item);
+    const parts = steps.map(s => ({ question: s.question, seconds: s.seconds, transcript: '' }));
+    const audio = [], blobs = [];
+    let recorder = null, rec = null, phase = 'ready', stepI = 0, phaseEnd = 0, live = '', skipNow = false, dead = false, sayN = 0;
+    onCleanup(() => { dead = true; if (rec) rec.stop(); if (recorder) recorder.close(); });
+    const qLabel = i => (kind === 's_q57' || kind === 's_q810' ? `<b>${partLabel(kind, i)}.</b> ` : '');
+    const hideQ = s => s.hidden && canSay; // không có giọng đọc thì đành hiện chữ
+    const qText = i => (hideQ(steps[i])
+      ? `<div class="prompt-text hidden-q">${qLabel(i)}<span class="muted">Câu hỏi chỉ được đọc, không hiện chữ (như thi thật).</span></div>`
+      : `<div class="prompt-text">${qLabel(i)}${esc(steps[i].question)}</div>`);
+    const below = () => (kind === 's_q810' ? infoHtml(item) : '');
+    const timer = () => `<div class="bigtime" id="tm">${fmtTime(phaseEnd - Date.now())}</div>`;
+    function render() {
+      let body = '';
+      if (phase === 'ready' || phase === 'starting') {
+        const showTask = kind === 's_q11' || kind === 's_q57';
+        body = `<div class="card card-pad">${showTask ? taskHtml(kind, item) : ''}<p class="small muted">${READY_NOTE[kind]} Nói vào micro, máy tự chuyển thành chữ. Nhớ bấm Cho phép khi trình duyệt hỏi micro.</p><div class="row"><button class="btn primary" data-act="begin" ${phase === 'starting' ? 'disabled' : ''}>${I('play')}Bắt đầu</button><button class="btn ghost" data-act="other">${I('shuffle')}Đổi đề</button></div></div>`;
+      } else if (phase === 'info') body = `<div class="card card-pad stage"><div class="stage-label">Đọc thông tin, câu hỏi bắt đầu sau</div>${timer()}${infoHtml(item)}</div>`;
+      else if (phase === 'intro') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${kind === 's_q810' ? 'Đang nghe người gọi…' : 'Đang đọc giới thiệu…'}</div>${kind === 's_q810' ? (canSay ? '' : `<div class="directions">${esc(item.caller)}</div>`) + infoHtml(item) : `<div class="directions">${esc(item.intro)}</div>`}</div>`;
+      else if (phase === 'listen') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${sayN > 1 ? 'Đọc lại câu hỏi lần 2…' : 'Đang đọc câu hỏi…'}</div>${qText(stepI)}${below()}</div>`;
+      else if (phase === 'prep') body = `<div class="card card-pad stage"><div class="stage-label">${kind === 's_q12' ? 'Chuẩn bị: đọc thầm đoạn văn' : 'Chuẩn bị'}</div>${kind === 's_q12' ? `<div class="read-passage">${nl2br(item.text)}</div>` : qText(stepI)}${timer()}${below()}</div>`;
+      else if (phase === 'speak') body = `<div class="card card-pad stage speaking"><div class="stage-label"><span class="recdot"></span>${kind === 's_q12' ? 'Đang ghi âm, đọc to đi!' : 'Đang ghi âm, nói đi!'}</div>${kind === 's_q12' ? `<div class="read-passage">${nl2br(item.text)}</div>` : qText(stepI)}${timer()}<div class="live" id="live">${live ? esc(live) : `<span class="muted">${SR ? 'Chữ sẽ hiện ở đây khi bạn nói…' : 'Trình duyệt không nhận giọng nói; nói xong bạn sẽ gõ lại ý chính.'}</span>`}</div><button class="btn sm ghost" data-act="done-now">Nói xong rồi</button>${below()}</div>`;
+      else if (phase === 'review') {
+        const note = kind === 's_q12'
+          ? 'Đừng sửa bản chữ cho giống đoạn văn: chỗ máy nghe sai thường là chỗ bạn đọc chưa rõ, AI cần thấy đúng như vậy. Chỉ gõ khi máy không nhận được gì.'
+          : 'Máy có thể nghe nhầm vài chữ. Sửa những chỗ máy nghe nhầm (đừng thêm ý mới), rồi bấm Chấm bài.';
+        body = `<div class="card card-pad"><h3 style="margin-top:0">Xem lại trước khi chấm</h3><p class="small muted">${note}</p>${steps.map((st, i) => `<div class="review-part"><div class="small">${kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : qLabel(i) + esc(st.question)}</div>${audio[i] ? `<audio controls src="${audio[i]}"></audio>` : ''}<textarea class="input" data-tr="${i}" rows="3" placeholder="(không nhận được giọng nói, hãy gõ lại ${kind === 's_q12' ? 'những gì bạn đã đọc' : 'ý bạn đã nói'})">${esc(parts[i].transcript)}</textarea></div>`).join('')}<div class="row"><button class="btn primary" data-act="grade">${I('sparkles')}Chấm bài</button><button class="btn ghost" data-act="redo">${I('rotate-ccw')}Làm lại đề này</button></div></div>`;
+      }
+      view.innerHTML = page(taskHead(info, item) + body);
+    }
+    function waitUntil(t) {
+      return new Promise(res => {
+        const tk = setInterval(() => {
+          const left = t - Date.now();
+          const el = $('#tm');
+          if (el) { el.textContent = fmtTime(left); el.classList.toggle('low', left < 5000); }
+          if (left <= 0 || dead || skipNow) { clearInterval(tk); res(); }
+        }, 200);
+        onCleanup(() => { clearInterval(tk); res(); });
+      });
+    }
+    const pause = ms => new Promise(res => { later(ms, res); onCleanup(res); });
+    async function begin() {
+      // Nút Bắt đầu vẫn còn trên màn hình trong lúc trình duyệt hỏi quyền micro; bấm lần hai sẽ chạy hai luồng song song.
+      if (phase !== 'ready') return;
+      phase = 'starting'; render();
+      recorder = await makeRecorder();
+      if (dead) return;
+      stepI = 0;
+      if (kind === 's_q57') { phase = 'intro'; render(); await speak(item.intro); if (dead) return; }
+      if (kind === 's_q810') {
+        phase = 'info'; phaseEnd = Date.now() + 45000; render(); beepShort();
+        await waitUntil(phaseEnd);
+        if (dead) return;
+        if (item.caller) { phase = 'intro'; render(); await speak(item.caller); if (dead) return; }
+      }
+      runStep();
+    }
+    async function runStep() {
+      const s = steps[stepI];
+      for (sayN = 1; sayN <= s.say; sayN++) {
+        phase = 'listen'; render();
+        if (sayN > 1) { await pause(700); if (dead) return; }
+        await speak(s.question);
+        if (dead) return;
+      }
+      phase = 'prep'; phaseEnd = Date.now() + s.prep * 1000; render(); beepShort();
+      await waitUntil(phaseEnd);
+      if (dead) return;
+      phase = 'speak'; live = ''; skipNow = false; phaseEnd = Date.now() + s.seconds * 1000; render(); beep();
+      if (recorder) recorder.start();
+      rec = makeRecognizer('en-US', t => { live = t; const el = $('#live'); if (el) el.textContent = t; });
+      if (rec) rec.start();
+      await waitUntil(phaseEnd);
+      skipNow = false;
+      if (dead) return;
+      parts[stepI].transcript = rec ? await rec.stop() : '';
+      rec = null;
+      const r = recorder ? await recorder.stop() : null;
+      audio[stepI] = r && r.url; blobs[stepI] = r && r.blob;
+      if (dead) return;
+      stepI++;
+      if (stepI < steps.length) return runStep();
+      if (recorder) { recorder.close(); recorder = null; }
+      phase = 'review'; render();
+    }
+    function grade() {
+      $$('[data-tr]').forEach(t => { parts[Number(t.dataset.tr)].transcript = t.value.trim(); });
+      if (!parts.some(p => p.transcript)) return toast('Chưa có câu trả lời nào để chấm', 'bad');
+      const att = { id: uid(), t: Date.now(), kind, topic: item.topic, item, parts: parts.map(p => Object.assign({}, p)), seconds: steps.reduce((a, s) => a + s.seconds, 0), result: null, rec: [] };
+      S.attempts.push(att);
+      gain(C.XP.speaking, 'làm bài ' + info.short);
+      progress('speaking', 1);
+      uploadRecordings(att.id, blobs.slice());
+      gradeAttempt(att);
     }
     view.onclick = e => {
-      const opt = e.target.closest('[data-opt]');
-      if (opt) {
-        const it = items.all[cur.idx];
-        const v = Number(opt.dataset.opt);
-        cur.answers[it.id] = cur.answers[it.id] === v ? null : v;
-        save(); render(); return;
-      }
-      const g = e.target.closest('[data-go]');
-      if (g) return go(Number(g.dataset.go));
-      const a = e.target.closest('[data-action]');
-      if (!a) return;
-      const act = a.dataset.action;
-      if (act === 'next') go(cur.idx + 1);
-      if (act === 'prev') go(cur.idx - 1);
-      if (act === 'flag') { const id = items.all[cur.idx].id; cur.flags[id] = !cur.flags[id]; save(); render(); }
-      if (act === 'submit') {
-        const left = items.all.filter(it => !answered(it)).length;
-        if (confirm(left ? `Còn ${left} câu chưa làm. Nộp bài luôn?` : 'Nộp bài?')) { stopTimer(); submitMock(); renderChrome('thi-thu'); viewMockResult(); }
-      }
-      if (act === 'abandon' && confirm('Hủy bài thi này? Bài làm sẽ không được lưu.')) { stopTimer(); ST.current = null; save(); renderChrome('thi-thu'); viewMockStart(); }
-    };
-    view.oninput = e => {
-      const it = items.all[cur.idx];
-      if (e.target.dataset.num) { cur.answers[it.id] = e.target.value; save(); }
-      if (e.target.dataset.written) { cur.written[it.id] = { text: e.target.value }; save(); }
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'other') return route();
+      if (act === 'begin') return begin();
+      if (act === 'done-now') { skipNow = true; return; }
+      if (act === 'grade') return grade();
+      if (act === 'redo') { parts.forEach(p => { p.transcript = ''; }); audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
     };
     render();
-    timer = setInterval(tick, 1000);
   }
-  function viewMockResult(onlyWrong) {
-    const cur = ST.current;
-    const items = mockItems(cur);
-    const hist = ST.mocks[cur.historyIdx];
-    function sync() {
-      const s = computeMock(cur);
-      if (hist) {
-        hist.written = s.written; hist.total = s.total;
-        hist.writtenGraded = items.written.every(e => cur.written[e.id] && cur.written[e.id].graded);
+
+  async function gradeAttempt(att) {
+    const info = TASK_INFO[att.kind];
+    const myHash = location.hash;
+    view.innerHTML = page(taskHead(info, att.item) + `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang chấm bài… <span id="el">0</span> giây</p><p class="small muted">Model ${esc(SET.modelStrong)} thường mất 20–60 giây. Bài đã được lưu; bạn có thể rời trang, chấm xong sẽ có thông báo và xem lại trong Lịch sử.</p></div>`);
+    const t0 = Date.now();
+    const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+    try {
+      const isW = att.kind.startsWith('w_');
+      const input = isW
+        ? { kind: att.kind, task: taskText(att.kind, att.item), answer: att.answer, minutes: Math.max(1, Math.round(att.seconds / 60)), recurring: topRecurring() }
+        : {
+          kind: att.kind, intro: att.kind === 's_q57' ? att.item.intro : '',
+          parts: att.parts.map(p => ({ question: p.question, seconds: p.seconds, transcript: p.transcript })), recurring: topRecurring(),
+          passage: att.kind === 's_q12' ? att.item.text : undefined,
+          info: att.kind === 's_q810' ? { title: att.item.title, lines: att.item.lines, caller: att.item.caller } : undefined,
+        };
+      const r = await runAI(isW ? 'grade_writing' : 'grade_speaking', input);
+      const a = S.attempts.find(x => x.id === att.id);
+      if (a) {
+        a.result = r;
+        (r.recurring || []).forEach(l => { const key = String(l).toLowerCase().trim().slice(0, 40); if (key) S.recurring[key] = (S.recurring[key] || 0) + 1; });
+        save();
       }
+      // Mục 8: gửi lỗi vừa chấm cho Neon điều chỉnh kế hoạch ôn (chạy nền, không chặn màn kết quả).
+      triggerStudyPlanUpdate({
+        source: info.short + (att.topic ? ' · ' + att.topic : ''),
+        kind: att.kind,
+        summary: r.summary_vi || '',
+        mistakes: {
+          issues: (r.issues || []).slice(0, 10),
+          upgrades: (r.upgrades || []).slice(0, 5),
+          recurring: (r.recurring || []).slice(0, 8),
+          tips_vi: (r.tips_vi || []).slice(0, 4),
+          task_unmet: (r.task_check || []).filter(t => !t.met).slice(0, 5),
+          reading_check: (r.reading_check || []).slice(0, 8),
+        },
+        useGrammar: true,
+        useCards: false,
+      });
+      clearInterval(tk);
+      if (location.hash === myHash) showAttempt(a || att);
+      else toast('Đã chấm xong bài ' + info.short + '. Xem trong Lịch sử.', 'ok');
+    } catch (e) {
+      clearInterval(tk);
       save();
-      return s;
+      if (location.hash === myHash) showError(e, () => gradeAttempt(att), 'Bài đã được lưu. Bạn có thể chấm lại sau trong Lịch sử.');
+      else toast('Chấm bài lỗi: ' + e.message, 'bad');
     }
-    const s = sync();
-    view.innerHTML = page(`
-      ${head('Kết quả thi thử', cur.submittedAt ? `Nộp lúc ${fmtDate(cur.submittedAt)} · làm trong ${Math.round((cur.submittedAt - cur.startedAt) / 60000)} phút` : '', `${I('trophy')}Thi thử`)}
-      <div class="card score-hero">
-        <div class="ring" id="ring" style="--p:${s.total}"><div><div><b id="total">${s.total}</b><small>/ 100 điểm</small></div></div></div>
-        <div class="bars">
-          ${MKEYS.map(m => `<div class="bar-row"><span><i class="dot ${m}"></i> Module ${m}</span><div class="progress ${m}"><i style="width:${s.perModule[m] * 10}%"></i></div><span class="v">${s.perModule[m]}/10</span></div>`).join('')}
+  }
+
+  const section = (title, inner) => `<div class="card card-pad res-sec"><div class="res-title">${title}</div>${inner}</div>`;
+  function renderResult(a) {
+    const r = a.result;
+    const sc = scoreOf(a);
+    const pct = Math.round((100 * sc.score) / (sc.max || 1));
+    let html = `<div class="card score-hero"><div class="ring" style="--p:${pct}"><div><b>${sc.score}</b><small>/ ${sc.max}</small></div></div><div style="flex:1;min-width:240px"><div class="eyebrow">Điểm ước lượng của AI (thang ETS)</div><p>${esc(r.summary_vi)}</p><button class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button></div></div>`;
+    if (a.kind.startsWith('w_')) {
+      if (r.task_check && r.task_check.length) html += section('Yêu cầu của đề', r.task_check.map(t => `<div class="check-row ${t.met ? 'ok' : 'bad'}">${I(t.met ? 'circle-check-big' : 'circle-x')}<div><b>${esc(t.requirement)}</b><span>${esc(t.note_vi)}</span></div></div>`).join(''));
+    } else {
+      const isRead = a.kind === 's_q12';
+      html += section(isRead ? 'Nhận xét' : 'Từng câu', r.parts.map((p, i) => `<div class="part-res"><div class="row"><b>${partLabel(a.kind, i)}</b><span class="score-chip">${p.score}<small>/${p.score_max || PART_MAX[a.kind] || 3}</small></span></div><p>${esc(p.comment_vi)}</p>${p.better_answer ? `<details><summary>${isRead ? 'Đoạn văn có đánh dấu chỗ ngắt hơi ( / )' : 'Câu trả lời mẫu'}</summary><div class="model">${nl2br(p.better_answer)}</div><button class="btn sm ghost" data-say="${esc(String(p.better_answer).replace(/\s*\/\s*/g, ' '))}">${I('volume-2')}Nghe mẫu</button></details>` : ''}</div>`).join(''));
+      if (isRead && a.parts[0]) {
+        const d = C.readingDiff(a.item.text, a.parts[0].transcript);
+        html += section('Đối chiếu với đoạn văn', `<p class="small muted">Máy nghe khớp <b>${d.matched}/${d.total}</b> từ (${d.pct}%). Từ tô đỏ là từ máy không nghe ra: có thể bạn đọc sai, đọc lướt hoặc bỏ sót, cũng có thể máy nghe nhầm (hay gặp với số và tên riêng).</p><div class="read-passage diff">${d.words.map(w => (w.ok ? esc(w.w) : `<mark class="miss">${esc(w.w)}</mark>`)).join(' ')}</div>` +
+          (r.reading_check && r.reading_check.length ? `<div class="res-title" style="margin-top:14px">Từ cần luyện đọc</div>` + r.reading_check.map(x => `<div class="issue"><div><button class="icon-btn" data-say="${esc(x.word)}">${I('volume-2')}</button><b>${esc(x.word)}</b>${x.heard ? ` → máy nghe thành <s>${esc(x.heard)}</s>` : ' <span class="badge soft">bỏ sót</span>'}</div><span>${esc(x.note_vi || '')}</span></div>`).join('') : ''));
+        if (r.intonation_vi && r.intonation_vi.length) html += section('Ngữ điệu và chỗ ngắt hơi', '<ul>' + r.intonation_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul><p class="small muted">Máy chỉ có bản chữ nên đây là góp ý chung cho đoạn văn này, không phải nhận xét giọng của bạn.</p>');
+      }
+    }
+    if (r.issues && r.issues.length) html += section('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join(''));
+    if (r.upgrades && r.upgrades.length) html += section('Nâng cấp cách diễn đạt', r.upgrades.map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div></div>`).join(''));
+    if (r.pronunciation_hints_vi && r.pronunciation_hints_vi.length) html += section('Có thể phát âm chưa rõ', '<ul>' + r.pronunciation_hints_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul><p class="small muted">Chỉ là phỏng đoán dựa trên những chữ máy nghe nhầm.</p>');
+    if (r.improved) html += `<details class="card card-pad res-sec"><summary><b>Bài đã sửa và nâng cấp</b></summary><div class="model">${nl2br(r.improved)}</div></details>`;
+    if (r.tips_vi && r.tips_vi.length) html += section('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
+    return html;
+  }
+  function showAttempt(a) {
+    const info = TASK_INFO[a.kind] || { title: a.kind, short: a.kind };
+    const answerHtml = a.kind.startsWith('w_')
+      ? `<div class="answer-box">${nl2br(a.answer)}</div><div class="small muted">${C.countWords(a.answer)} từ · ${Math.max(1, Math.round(a.seconds / 60))} phút</div>`
+      : a.parts.map((p, i) => `<div class="review-part"><div class="small">${a.kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : (a.kind === 's_q57' || a.kind === 's_q810' ? `<b>${partLabel(a.kind, i)}.</b> ` : '') + esc(p.question)}</div>${a.rec && a.rec[i] ? `<audio controls preload="none" src="/api/recording?attemptId=${encodeURIComponent(a.id)}&i=${i}"></audio>` : ''}<div class="answer-box">${p.transcript ? esc(p.transcript) : '<i class="muted">(không có câu trả lời)</i>'}</div></div>`).join('');
+    view.innerHTML = page(`${taskHead(info, a.item)}
+      <details class="card card-pad res-sec" ${a.result ? '' : 'open'}><summary><b>Đề bài và bài làm của bạn</b> <span class="small muted">· ${fmtDate(a.t)}</span></summary>${taskHtml(a.kind, a.item)}<div class="res-title" style="margin-top:14px">Bài làm</div>${answerHtml}</details>
+      ${a.result ? renderResult(a) : `<div class="card card-pad center-col"><p>Bài này chưa được chấm.</p><button class="btn primary" data-act="regrade">${I('sparkles')}Chấm ngay</button></div>`}
+      <div class="row" style="margin-top:16px"><button class="btn primary" data-act="another">${I('shuffle')}Làm đề ${esc(info.short)} khác</button><a class="btn" href="${a.kind.startsWith('s_') ? '#/speaking' : '#/writing'}">Về ${a.kind.startsWith('s_') ? 'Speaking' : 'Writing'}</a></div>`);
+    view.onclick = e => {
+      const s = e.target.closest('[data-say]');
+      if (s) return speak(s.dataset.say);
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'regrade') gradeAttempt(a);
+      if (act === 'another') { if (location.hash === '#/toeic/' + a.kind) route(); else location.hash = '#/toeic/' + a.kind; }
+      if (act === 'report') report({ kind: a.kind, item: a.item, result: a.result });
+    };
+  }
+  function viewAttempt(id) {
+    const a = S.attempts.find(x => x.id === id);
+    if (!a) return viewHistory();
+    showAttempt(a);
+  }
+  function viewHistory() {
+    const list = S.attempts.slice().reverse();
+    const rec = Object.entries(S.recurring || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const actIv = C.ivNormalizeActive(S.ivActive);
+    const ivs = S.interviews.slice().reverse();
+    const ivTotal = ivs.length + (actIv ? 1 : 0);
+    const ivRowsHtml = (actIv ? activeInterviewRowHtml(actIv) : '') + ivs.map(interviewRowHtml).join('');
+    const dsaDone = Object.entries(S.dsa || {})
+      .filter(([, e]) => e && (e.attempts || 0) > 0)
+      .sort((a, b) => (b[1].lastAt || 0) - (a[1].lastAt || 0))
+      .slice(0, 15);
+    view.innerHTML = page(`${head('Lịch sử', 'Mọi bài Speaking, Writing, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
+      ${rec.length ? `<div class="card card-pad"><div class="res-title">Lỗi bạn hay lặp lại</div><div class="row">${rec.map(([k2, n]) => `<span class="badge">${esc(k2)} · ${n}</span>`).join('')}</div><p class="small muted">AI được nhắc các lỗi này khi chấm bài sau để theo dõi.</p></div>` : ''}
+      <div class="section-title">${I('mic')}TOEIC (${list.length})</div>
+      <div class="card">${list.length ? list.map(attemptRow).join('') : '<div class="empty">Chưa có bài nào.</div>'}</div>
+      <div class="section-title">${I('message-square')}Phỏng vấn (${ivTotal})</div>
+      <div class="card">${ivRowsHtml || '<div class="empty">Chưa có buổi nào.</div>'}</div>
+      <div class="section-title">${I('code-xml')}DSA nộp code (${dsaDone.length})</div>
+      <div class="card">${dsaDone.length ? dsaDone.map(([pid, e]) => {
+        const p = dsaProblemFor(pid);
+        const vCls = e.lastVerdict === 'Accepted' ? 'ok' : e.lastVerdict ? 'bad' : 'soft';
+        return `<a class="list-row" href="#/dsa/${encodeURIComponent(pid)}"><div class="title"><b>${esc(p ? p.title : pid)}</b><span>${e.lastAt ? fmtDate(e.lastAt) + ' · ' : ''}${e.attempts} lượt nộp${e.lang ? ' · ' + dsaLangLabel(e.lang) : ''}</span></div><span class="badge ${vCls}">${esc(e.lastVerdict || (e.solved ? 'Accepted' : 'Đang làm'))}</span><span class="chev">${I('chevron-right')}</span></a>`;
+      }).join('') : '<div class="empty">Chưa nộp bài DSA nào.</div>'}</div>`);
+    view.onclick = e => {
+      const iv = e.target.closest('[data-iv]');
+      if (iv) { e.preventDefault(); const p = S.interviews.find(x => x.id === iv.dataset.iv); if (p) showSavedInterview(p); }
+    };
+  }
+
+  // ================= PHỎNG VẤN =================
+  function pickCards(track, n) {
+    return C.pickInterviewCards(CARDS.cards, S.concepts, S.studyPlan, track, n, today());
+  }
+  const flatTurns = it => it.turns.map(t => ({ role: t.role, text: t.role === 'interviewer' ? [t.feedback, t.text].filter(Boolean).join(' ') : t.text }));
+  const stars = n => '<span class="stars">' + [1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('') + '</span>';
+  // "Dự án của bạn": không dùng thẻ kiến thức mà hỏi về code thật; mỗi "thẻ" là một đoạn của một file (id project:<file>#<đoạn>).
+  const PROJECT_TRACK = 'project';
+  const allTracks = () => Object.assign({}, CARDS.tracks, { [PROJECT_TRACK]: 'Dự án của bạn' });
+  const trackName = k => allTracks()[k] || k;
+  function cardFor(id) {
+    const c = CARDS.cards.find(x => x.id === id);
+    if (c) return c;
+    const m = /^project:(.+)#(\d+)$/.exec(String(id));
+    if (m) return { id, track: PROJECT_TRACK, concept: m[1] + ' (đoạn ' + (Number(m[2]) + 1) + ')', file: m[1], chunk: Number(m[2]), sources: [] };
+    return { id, concept: id, sources: [] };
+  }
+  // Ưu tiên đoạn chưa hỏi hoặc điểm thấp; nếu đủ file thì mỗi câu một file khác nhau.
+  function pickProjectCards(info, n) {
+    const k = today();
+    const all = [];
+    (info.files || []).filter(f => f.ok).forEach(f => f.chunks.forEach((ch, i) => all.push({ id: 'project:' + f.path + '#' + i, track: PROJECT_TRACK, concept: f.path + ' · dòng ' + ch.start + '–' + ch.end, file: f.path, chunk: i, sources: [] })));
+    const boosts = new Map(((S.studyPlan && S.studyPlan.conceptBoost) || []).map(b => [b.cardId, Number(b.boost) || 1]));
+    const ranked = all.map(c => {
+      const m = S.concepts[c.id];
+      const base = m ? m.last * 10 - Math.min(10, C.diffDays(m.day || k, k)) : 0;
+      const b = boosts.get(c.id) || 0;
+      return { c, pri: base - (b > 0 ? 50 + b * 10 : 0) + Math.random() * 4 };
+    }).sort((a, b) => a.pri - b.pri).map(x => x.c);
+    const out = [], usedFiles = new Set();
+    ranked.forEach(c => { if (out.length < n && !usedFiles.has(c.file)) { out.push(c); usedFiles.add(c.file); } });
+    ranked.forEach(c => { if (out.length < n && !out.includes(c)) out.push(c); });
+    return out;
+  }
+  function renderProjectBox() {
+    api('/project/files').then(info => {
+      const box = $('#projBox');
+      if (!box) return;
+      const nm = $('#projName'); if (nm) nm.textContent = info.name || '';
+      if (!info.exists) { box.innerHTML = `<div class="empty">Không thấy thư mục <code>${esc(info.dir)}</code>. Sửa trong <a href="#/cai-dat">Cài đặt</a>.</div>`; return; }
+      box.innerHTML = info.files.length ? info.files.map(f => {
+        const asked = f.ok ? f.chunks.map((c, i) => S.concepts['project:' + f.path + '#' + i]).filter(Boolean) : [];
+        const last = asked.length ? Math.min(...asked.map(m => m.last)) : null;
+        return `<div class="list-row"><div class="title"><b><code>${esc(f.path)}</code></b><span>${f.ok ? f.lines + ' dòng · ' + f.chunks.length + ' đoạn · ' + (asked.length ? 'đã hỏi ' + asked.length + ' đoạn' : 'chưa hỏi') : esc(f.error)}</span></div>${f.ok ? (last !== null ? `<span class="badge ${last >= 4 ? 'ok' : last <= 2 ? 'bad' : ''}">thấp nhất ${last}/5</span>` : '') : '<span class="badge bad">không đọc được</span>'}</div>`;
+      }).join('') : '<div class="empty">Chưa chọn file nào. Thêm danh sách file trong <a href="#/cai-dat">Cài đặt</a>.</div>';
+    }).catch(e => { const box = $('#projBox'); if (box) box.innerHTML = `<div class="empty">Không đọc được danh sách file: ${esc(e.message)}</div>`; });
+  }
+
+  function renderLadder(step, maxStep) {
+    return `<div class="ladder">${C.INTERVIEW_STEPS.map(s => {
+      const cls = s.step > maxStep ? 'cap' : s.step < step ? 'done' : s.step === step ? 'cur' : '';
+      return `<span class="ladder-step ${cls}" title="${esc(s.desc)}${s.step > maxStep ? ' (mức Dễ dừng ở bậc 2–3)' : ''}"><i>${s.step}</i>${esc(s.label)}</span>`;
+    }).join('')}</div>`;
+  }
+
+  function renderReviewCard(card, review, lang, title) {
+    if (!review) return '';
+    const isProj = card && card.track === PROJECT_TRACK;
+    const sourcesHtml = (card && card.sources && card.sources.length)
+      ? `<div class="small muted src">Nguồn để đối chiếu: ${card.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 60))}</a>`).join(' · ')}</div>`
+      : (isProj ? `<div class="small muted src">Nguồn mã nguồn: <code>${esc(card.concept)}</code></div>` : '');
+    return `<div class="card card-pad iv-review">
+      <div class="row" style="margin-bottom:10px"><b>${esc(title || 'Nhận xét câu vừa rồi')}</b><span class="spacer"></span>${stars(Math.max(1, Math.min(5, Math.round(Number(review.score) || 3))))}</div>
+      <div class="iv-rev-grid">
+        <div class="check-row ok">${I('circle-check-big')}<div><b>Đúng chỗ nào</b><span>${nl2br(review.good)}</span></div></div>
+        <div class="check-row bad">${I('circle-alert')}<div><b>Sai hoặc thiếu</b><span>${nl2br(review.missing)}</span></div></div>
+      </div>
+      <div class="iv-rev-block">
+        <div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div>
+        <div class="iv-rewrite">${nl2br(review.rewrite)}</div>
+      </div>
+      <div class="iv-rev-block">
+        <div class="small muted"><b>Đáp án mẫu ngắn</b></div>
+        <div class="model">${nl2br(review.model_answer)}</div>
+        ${lang === 'en' && review.model_answer ? `<button class="btn sm ghost" style="margin-top:6px" data-say="${esc(review.model_answer)}">${I('volume-2')}Nghe mẫu</button>` : ''}
+      </div>
+      ${sourcesHtml}
+    </div>`;
+  }
+
+  // Bộ điều phối phiên phỏng vấn đang dở: sống ngoài viewInterview để kết quả AI luôn được ghi vào S.ivActive kể cả khi rời trang.
+  const ivLive = {
+    mainOp: null,       // { sessionId, type, qIndex, forceDone, startedAt }
+    discussOp: null,    // { sessionId, qIndex, startedAt }
+    codeCache: new Map(), // cardId -> đoạn code dự án (chỉ giữ trong RAM, không lưu vào state.json)
+    viewRefresh: null,  // hàm vẽ lại màn chat phỏng vấn khi đang mở
+    setupRefresh: null, // hàm vẽ lại màn #/phong-van setup khi đang đứng ở đó
+    onCompleted: null,  // hàm hiện màn tổng kết khi tổng kết xong ngay lúc đang mở phỏng vấn
+  };
+
+  function resolveIvCard(cardId, concept) {
+    const base = cardFor(cardId);
+    return concept ? Object.assign({}, base, { concept }) : base;
+  }
+  function isIvMainLive(sess) {
+    return !!(ivLive.mainOp && sess && ivLive.mainOp.sessionId === sess.id);
+  }
+  function isIvDiscussLive(sess, qIndex) {
+    return !!(ivLive.discussOp && sess && ivLive.discussOp.sessionId === sess.id && ivLive.discussOp.qIndex === qIndex);
+  }
+  function ivPendingLabel(p) {
+    if (!p) return 'Người phỏng vấn đang suy nghĩ…';
+    if (p.type === 'ask') return 'Người phỏng vấn đang chọn câu hỏi…';
+    if (p.type === 'reply') return p.forceDone ? 'Người phỏng vấn đang tổng hợp nhận xét câu này…' : 'Người phỏng vấn đang nghe và suy nghĩ…';
+    if (p.type === 'summary') return 'Người phỏng vấn đang tổng kết buổi (model mạnh, khoảng 20–60 giây)…';
+    return 'Người phỏng vấn đang suy nghĩ…';
+  }
+  function ivInterruptedLabel(p) {
+    if (!p) return 'Lượt gọi AI trước đó bị ngắt khi tải lại trang.';
+    if (p.type === 'ask') return 'Lượt tạo câu hỏi cho Câu ' + (p.qIndex + 1) + ' bị ngắt khi tải lại trang.';
+    if (p.type === 'reply') return p.forceDone
+      ? 'Lượt AI tổng hợp nhận xét cho Câu ' + (p.qIndex + 1) + ' bị ngắt khi tải lại trang.'
+      : 'Lượt AI nhận xét câu trả lời ở Câu ' + (p.qIndex + 1) + ' bị ngắt khi tải lại trang.';
+    if (p.type === 'summary') return 'Lượt AI tổng kết buổi phỏng vấn bị ngắt khi tải lại trang.';
+    return 'Lượt gọi AI trước đó bị ngắt khi tải lại trang.';
+  }
+  function notifyIvViews() {
+    renderSidebar(routeKey());
+    if (ivLive.viewRefresh) ivLive.viewRefresh();
+    else if (ivLive.setupRefresh) ivLive.setupRefresh();
+  }
+  function ensureProjectCode(card) {
+    if (!card || card.track !== PROJECT_TRACK || !card.file || ivLive.codeCache.has(card.id)) return;
+    ivLive.codeCache.set(card.id, '');
+    api('/project/excerpt?file=' + encodeURIComponent(card.file) + '&chunk=' + card.chunk).then(ex => {
+      if (ex && ex.text) {
+        ivLive.codeCache.set(card.id, ex.text);
+        if (ivLive.viewRefresh) ivLive.viewRefresh();
+      } else {
+        ivLive.codeCache.delete(card.id);
+      }
+    }).catch(() => { ivLive.codeCache.delete(card.id); });
+  }
+
+  function activeInterviewRowHtml(act) {
+    const prog = C.ivProgressInfo(act);
+    const pend = C.ivDetectPending(act, { main: isIvMainLive(act), discuss: isIvDiscussLive(act, act.i) });
+    let stNote = '';
+    if ((pend.main && pend.main.status === 'waiting') || (pend.discuss && pend.discuss.status === 'waiting')) stNote = ' · đang chờ AI trả lời…';
+    else if ((pend.main && pend.main.status !== 'waiting') || (pend.discuss && pend.discuss.status !== 'waiting')) stNote = ' · cần hỏi lại AI';
+    return `<a class="list-row iv-active-row" href="#/phong-van?resume=1" data-iv-resume="1">
+      <div class="title">
+        <b>${esc(trackName(act.track))} · Câu ${prog.current}/${prog.total} <span class="badge soft">${esc(C.interviewLevelConfig(act.level).label)}</span> <span class="badge warn">Đang dở</span></b>
+        <span>Bắt đầu ${fmtDate(act.t)}${stNote} · bấm để tiếp tục</span>
+      </div>
+      <span class="badge ok">Tiếp tục</span>
+      <span class="chev">${I('chevron-right')}</span>
+    </a>`;
+  }
+
+  function interviewRowHtml(p) {
+    const abandoned = p.status === 'abandoned' || !p.summary;
+    const totalN = (p.items || []).length;
+    const ansN = typeof p.answeredCount === 'number'
+      ? p.answeredCount
+      : (p.items || []).filter(it => Array.isArray(it.turns) && it.turns.some(t => t.role === 'candidate')).length;
+    const titleMeta = abandoned ? (ansN + '/' + totalN + ' câu') : (totalN + ' câu');
+    const rightBadge = abandoned
+      ? '<span class="badge warn">Bỏ dở</span>'
+      : `<span class="score-chip">${p.avg}<small>/5</small></span>`;
+    return `<a class="list-row" href="#/phong-van" data-iv="${esc(p.id)}">
+      <div class="title">
+        <b>${esc(trackName(p.track))} · ${titleMeta}${p.level ? ` <span class="badge soft">${esc(C.interviewLevelConfig(p.level).label)}</span>` : ''}</b>
+        <span>${fmtDate(p.t)}${abandoned ? ' · lưu hội thoại để xem lại' : ''}</span>
+      </div>
+      ${rightBadge}
+      <span class="chev">${I('chevron-right')}</span>
+    </a>`;
+  }
+
+  async function ivCallAsk(sessionId, qIndex) {
+    if (!S.ivActive || S.ivActive.id !== sessionId || isIvMainLive(S.ivActive)) return;
+    const it = S.ivActive.items[qIndex];
+    if (!it) return;
+    const now = Date.now();
+    S.ivActive = C.ivSetPending(S.ivActive, { type: 'ask', qIndex, forceDone: false, startedAt: now }, now);
+    save(true);
+    ivLive.mainOp = { sessionId, type: 'ask', qIndex, forceDone: false, startedAt: now };
+    notifyIvViews();
+
+    const card = resolveIvCard(it.cardId, it.concept);
+    const isProj = S.ivActive.track === PROJECT_TRACK;
+    const avoid = S.askedQs[card.id] || [];
+    try {
+      const r = isProj
+        ? await runAI('interview_ask_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid })
+        : await runAI('interview_ask', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid });
+      if (isProj && !ivLive.codeCache.get(card.id)) {
+        try {
+          const ex = await api('/project/excerpt?file=' + encodeURIComponent(card.file) + '&chunk=' + card.chunk);
+          if (ex && ex.text) ivLive.codeCache.set(card.id, ex.text);
+        } catch (e) { /* chỉ để xem, không bắt buộc */ }
+      }
+      if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      S.ivActive = C.ivApplyAsk(S.ivActive, qIndex, r.question, Date.now());
+      S.askedQs[card.id] = (S.askedQs[card.id] || []).concat(r.question).slice(-10);
+      save(true);
+      if (ivLive.viewRefresh) {
+        ivLive.viewRefresh();
+        if (S.ivActive.lang === 'en') speak(r.question);
+      } else {
+        if (ivLive.setupRefresh) ivLive.setupRefresh();
+        toast('AI đã đặt câu hỏi phỏng vấn (Câu ' + (qIndex + 1) + '). Quay lại Phòng phỏng vấn để trả lời.', 'ok');
+      }
+    } catch (e) {
+      if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      const msg = e.code === 'het_luot'
+        ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản trong Antigravity rồi bấm Hỏi lại AI.'
+        : 'AI lỗi: ' + e.message;
+      S.ivActive = C.ivSetPending(S.ivActive, { type: 'ask', qIndex, forceDone: false, startedAt: now, error: msg, errorCode: e.code || '' }, Date.now());
+      save(true);
+      notifyIvViews();
+      if (!ivLive.viewRefresh) toast('Phỏng vấn: tạo câu hỏi bị lỗi, quay lại để Hỏi lại AI.', 'bad');
+    }
+  }
+
+  async function ivCallReply(sessionId, qIndex, forceDone) {
+    if (!S.ivActive || S.ivActive.id !== sessionId || isIvMainLive(S.ivActive)) return;
+    const it = S.ivActive.items[qIndex];
+    if (!it) return;
+    const now = Date.now();
+    S.ivActive = C.ivSetPending(S.ivActive, { type: 'reply', qIndex, forceDone: !!forceDone, startedAt: now }, now);
+    save(true);
+    ivLive.mainOp = { sessionId, type: 'reply', qIndex, forceDone: !!forceDone, startedAt: now };
+    notifyIvViews();
+
+    const card = resolveIvCard(it.cardId, it.concept);
+    const isProj = S.ivActive.track === PROJECT_TRACK;
+    const left = forceDone ? 0 : it.followupsLeft;
+    try {
+      const r = isProj
+        ? await runAI('interview_reply_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left })
+        : await runAI('interview_reply', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left });
+      if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      const applied = C.ivApplyReply(S.ivActive, qIndex, r, !!forceDone, Date.now());
+      S.ivActive = applied.active;
+      // Tính nhiệm vụ phỏng vấn ngay khi xong câu đầu tiên (tránh mất nếu rời giữa chừng hoặc tổng kết lỗi).
+      if (applied.shouldCountQuest) {
+        S.ivActive = C.ivMarkQuestCounted(S.ivActive, Date.now());
+        progress('interview', 1);
+      }
+      save(true);
+      if (ivLive.viewRefresh) {
+        ivLive.viewRefresh();
+        if (!applied.finishedQuestion && S.ivActive.lang === 'en' && r.followup) speak(r.followup);
+      } else {
+        if (ivLive.setupRefresh) ivLive.setupRefresh();
+        toast(applied.finishedQuestion
+          ? 'AI đã nhận xét xong Câu ' + (qIndex + 1) + ' phỏng vấn. Quay lại Phòng phỏng vấn để xem.'
+          : 'AI đã hỏi vặn Câu ' + (qIndex + 1) + ' phỏng vấn. Quay lại Phòng phỏng vấn để trả lời.', 'ok');
+      }
+    } catch (e) {
+      if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      const msg = e.code === 'het_luot'
+        ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản trong Antigravity rồi bấm Hỏi lại AI.'
+        : 'AI lỗi: ' + e.message;
+      S.ivActive = C.ivSetPending(S.ivActive, { type: 'reply', qIndex, forceDone: !!forceDone, startedAt: now, error: msg, errorCode: e.code || '' }, Date.now());
+      save(true);
+      notifyIvViews();
+      if (!ivLive.viewRefresh) toast('Phỏng vấn: AI chưa phản hồi được, quay lại để Hỏi lại AI.', 'bad');
+    }
+  }
+
+  async function ivCallDiscuss(sessionId, qIndex) {
+    if (!S.ivActive || S.ivActive.id !== sessionId || isIvDiscussLive(S.ivActive, qIndex)) return;
+    const it = S.ivActive.items[qIndex];
+    if (!it) return;
+    const now = Date.now();
+    S.ivActive = C.ivSetDiscussPending(S.ivActive, qIndex, { startedAt: now }, now);
+    save(true);
+    ivLive.discussOp = { sessionId, qIndex, startedAt: now };
+    notifyIvViews();
+
+    const card = resolveIvCard(it.cardId, it.concept);
+    try {
+      const r = await runAI('interview_discuss', {
+        card,
+        lang: S.ivActive.lang,
+        level: S.ivActive.level,
+        turns: flatTurns(it),
+        review: it.review,
+        discuss: it.discuss.slice(-10).map(m => ({ role: m.role, text: m.text })),
+      });
+      if (ivLive.discussOp && ivLive.discussOp.sessionId === sessionId && ivLive.discussOp.startedAt === now) ivLive.discussOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      S.ivActive = C.ivApplyDiscussReply(S.ivActive, qIndex, r, Date.now());
+      save(true);
+      if (ivLive.viewRefresh) ivLive.viewRefresh();
+      else {
+        if (ivLive.setupRefresh) ivLive.setupRefresh();
+        toast('AI đã trả lời trong khung Bàn luận thêm. Quay lại Phòng phỏng vấn để xem.', 'ok');
+      }
+    } catch (e) {
+      if (ivLive.discussOp && ivLive.discussOp.sessionId === sessionId && ivLive.discussOp.startedAt === now) ivLive.discussOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      const msg = e.code === 'het_luot'
+        ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Hỏi lại AI.'
+        : 'AI chưa trả lời được: ' + e.message;
+      S.ivActive = C.ivSetDiscussPending(S.ivActive, qIndex, { startedAt: now, error: msg, errorCode: e.code || '' }, Date.now());
+      save(true);
+      notifyIvViews();
+      if (!ivLive.viewRefresh) toast('Bàn luận thêm bị lỗi, quay lại Phòng phỏng vấn để Hỏi lại AI.', 'bad');
+    }
+  }
+
+  async function ivCallSummary(sessionId) {
+    if (!S.ivActive || S.ivActive.id !== sessionId || isIvMainLive(S.ivActive)) return;
+    const sumItems = C.ivItemsForSummary(S.ivActive);
+    if (!sumItems.length) {
+      toast('Bạn chưa trả lời câu nào nên chưa thể tổng kết. Bấm Tiếp tục hoặc Bỏ buổi này nhé.', 'bad');
+      return;
+    }
+    const now = Date.now();
+    S.ivActive = C.ivSetPending(S.ivActive, { type: 'summary', qIndex: S.ivActive.i, forceDone: false, startedAt: now }, now);
+    save(true);
+    ivLive.mainOp = { sessionId, type: 'summary', qIndex: S.ivActive.i, forceDone: false, startedAt: now };
+    notifyIvViews();
+
+    try {
+      const r = await runAI('interview_summary', {
+        lang: S.ivActive.lang,
+        items: sumItems.map(it => ({ card: resolveIvCard(it.cardId, it.concept), turns: flatTurns(it) })),
+      });
+      if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      const snap = S.ivActive;
+      const built = C.ivToCompletedRecord(snap, r, Date.now());
+      const k = today();
+      built.record.items.forEach((it, idx) => {
+        const id = it.cardId;
+        const sc = built.scores[idx];
+        const m = S.concepts[id] || { n: 0, sum: 0 };
+        S.concepts[id] = { n: m.n + 1, sum: (m.sum || 0) + sc, last: sc, day: k };
+        // Nếu trả lời tốt (>= 4/5) thì gỡ khỏi danh sách ưu tiên ôn lại trước khi AI cập nhật đợt mới.
+        if (sc >= 4 && S.studyPlan && Array.isArray(S.studyPlan.conceptBoost)) {
+          S.studyPlan.conceptBoost = S.studyPlan.conceptBoost.filter(b => b.cardId !== id);
+        }
+      });
+      S.interviews.push(built.record);
+      S.ivActive = null;
+      ivLive.codeCache.clear();
+      gain(C.XP.interview + C.XP.interview_q * built.record.items.length, 'buổi phỏng vấn');
+      if (!snap.questCounted) progress('interview', 1);
+      save(true);
+      renderSidebar(routeKey());
+      if (built.avg >= 4) celebrate();
+      // Mục 8: gửi lỗi phỏng vấn cho Neon điều chỉnh kế hoạch ôn (chạy nền).
+      const lvlCfg = C.interviewLevelConfig(snap.level);
+      triggerStudyPlanUpdate({
+        source: 'Phỏng vấn ' + trackName(snap.track) + ' (' + lvlCfg.label + ')',
+        kind: 'interview',
+        summary: r.overall || '',
+        mistakes: r.items.map((x, idx) => {
+          const it = built.record.items[idx];
+          const card = resolveIvCard(it.cardId, it.concept);
+          return { cardId: card.id, concept: card.concept, score: built.scores[idx], missing: x.missing || '' };
+        }),
+        useGrammar: snap.lang === 'en',
+        useCards: true,
+      });
+      if (ivLive.onCompleted) {
+        ivLive.onCompleted(built.record);
+      } else {
+        if (ivLive.setupRefresh) ivLive.setupRefresh();
+        toast('Đã tổng kết xong buổi phỏng vấn! Xem kết quả trong Lịch sử.', 'ok');
+      }
+    } catch (e) {
+      if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
+      if (!S.ivActive || S.ivActive.id !== sessionId) return;
+      const msg = e.code === 'het_luot'
+        ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản trong Antigravity rồi bấm Hỏi lại AI.'
+        : 'AI lỗi: ' + e.message;
+      S.ivActive = C.ivSetPending(S.ivActive, { type: 'summary', qIndex: S.ivActive.i, forceDone: false, startedAt: now, error: msg, errorCode: e.code || '' }, Date.now());
+      save(true);
+      notifyIvViews();
+      if (!ivLive.viewRefresh) toast('Tổng kết phỏng vấn bị lỗi, quay lại để Hỏi lại AI.', 'bad');
+    }
+  }
+
+  function abandonActiveInterview(silent) {
+    if (!C.hasActiveInterview(S.ivActive)) return null;
+    const act = S.ivActive;
+    if (ivLive.mainOp && ivLive.mainOp.sessionId === act.id) ivLive.mainOp = null;
+    if (ivLive.discussOp && ivLive.discussOp.sessionId === act.id) ivLive.discussOp = null;
+    const rec = C.ivToAbandonedRecord(act, Date.now());
+    S.interviews.push(rec);
+    S.ivActive = null;
+    ivLive.codeCache.clear();
+    save(true);
+    renderSidebar(routeKey());
+    if (!silent) toast('Đã lưu buổi bỏ dở vào Lịch sử để xem lại hội thoại.');
+    return rec;
+  }
+
+  function viewInterview() {
+    if (routeQuery().get('resume') === '1' && C.hasActiveInterview(S.ivActive)) {
+      return openActiveInterview();
+    }
+    const cfg = Object.assign({ track: 'rn', level: 'easy', n: 3, lang: 'vi', mode: 'type' }, S.ivCfg || {});
+    const qTrack = routeQuery().get('track');
+    if (qTrack && allTracks()[qTrack]) cfg.track = qTrack;
+    if (!allTracks()[cfg.track]) cfg.track = Object.keys(CARDS.tracks)[0] || 'rn';
+    cfg.level = C.interviewLevelConfig(cfg.level).id;
+
+    function renderActiveCard() {
+      const act = C.ivNormalizeActive(S.ivActive);
+      if (!act) return '';
+      const prog = C.ivProgressInfo(act);
+      const pend = C.ivDetectPending(act, { main: isIvMainLive(act), discuss: isIvDiscussLive(act, act.i) });
+      const waitingNow = (pend.main && pend.main.status === 'waiting') || (pend.discuss && pend.discuss.status === 'waiting');
+      const needRetry = (!waitingNow) && ((pend.main && pend.main.status !== 'waiting') || (pend.discuss && pend.discuss.status !== 'waiting'));
+      const statusBadge = waitingNow
+        ? '<span class="badge warn">AI đang trả lời…</span>'
+        : needRetry
+          ? '<span class="badge bad">Lượt AI bị ngắt · cần hỏi lại</span>'
+          : '<span class="badge warn">Đang dở</span>';
+      const draftHint = (act.draft || '').trim() || (act.discussDraft || '').trim()
+        ? ' · có bản nháp đang gõ dở'
+        : '';
+      return `<div class="card card-pad iv-resume-card">
+        <div class="row" style="margin-bottom:8px">
+          <b>${I('clock')}Buổi phỏng vấn đang dở</b>
+          ${statusBadge}
+          <span class="spacer"></span>
+          <span class="badge soft">Câu ${prog.current}/${prog.total}</span>
         </div>
-        <div style="min-width:170px">
-          <div class="small muted">Khách quan</div><div style="font-weight:700;font-size:1.2rem">${s.objective}<span class="small muted">/80</span></div>
-          <div class="small muted" style="margin-bottom:8px">${s.correct} đúng · ${s.wrong} sai · ${s.blank} trống</div>
-          <div class="small muted">Phần viết (tự chấm)</div><div style="font-weight:700;font-size:1.2rem"><span id="wscore">${s.written}</span><span class="small muted">/20</span></div>
+        <div class="iv-resume-meta">
+          <span><b>Chủ đề:</b> ${esc(trackName(act.track))}</span>
+          <span><b>Mức độ:</b> ${esc(C.interviewLevelConfig(act.level).label)}</span>
+          <span><b>Ngôn ngữ:</b> ${act.lang === 'en' ? 'English' : 'Tiếng Việt'}</span>
+          <span><b>Bắt đầu:</b> ${fmtDate(act.t)}</span>
+        </div>
+        <p class="small muted" style="margin:6px 0 12px">Đã trả lời ${prog.answeredCount}/${prog.total} câu${draftHint}. Toàn bộ câu hỏi, nhận xét, khung Bàn luận thêm và bản nháp đang gõ đã được lưu lại.</p>
+        <div class="row">
+          <button class="btn primary" data-act="iv-resume">${I('play')}Tiếp tục</button>
+          <button class="btn" data-act="iv-finish" ${prog.canSummarize && !waitingNow ? '' : 'disabled'} title="${prog.canSummarize ? 'Tổng kết các câu đã trả lời và lưu vào Lịch sử' : 'Cần trả lời ít nhất 1 câu mới tổng kết được'}">${I('trophy')}Kết thúc và tổng kết</button>
+          <button class="btn danger" data-act="iv-abandon">${I('trash-2')}Bỏ buổi này</button>
+        </div>
+      </div>`;
+    }
+
+    function renderSetup() {
+      const k = today();
+      const isProj = cfg.track === PROJECT_TRACK;
+      const lvlCfg = C.interviewLevelConfig(cfg.level);
+      const cardsOf = CARDS.cards.filter(c => c.track === cfg.track);
+      const staleN = cardsOf.filter(c => C.cardStale(c, k)).length;
+      const lower = isProj
+        ? `<div class="section-title">${I('code-xml')}Dự án của bạn · <span id="projName"></span><span class="spacer"></span><a class="btn ghost sm" href="#/cai-dat">Đổi trong Cài đặt</a></div>
+          <div class="card" id="projBox"><div class="empty">Đang đọc danh sách file…</div></div>
+          <p class="small muted">AI hỏi như người phỏng vấn thật về chính code của bạn: vì sao thiết kế vậy, luồng chạy, xử lý lỗi, mở rộng thế nào. Mỗi câu dựa trên một đoạn khoảng 200 dòng. Server chỉ đọc những file trong danh sách này; file .env và file có tên kiểu secret, credential không bao giờ được đọc, và chuỗi trông như khóa bí mật được che trước khi gửi cho AI.</p>`
+        : `<div class="section-title">${I('brain')}Thẻ kiến thức · ${esc(trackName(cfg.track))} <span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ${staleN ? ' · ' + staleN + ' thẻ cần kiểm lại' : ''} · AI chỉ hỏi trong phạm vi thẻ</span></div>
+          <div class="card">${cardsOf.map(c => { const m = S.concepts[c.id]; const stale = C.cardStale(c, k); return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${m ? 'Lần gần nhất ' + m.last + '/5 · đã hỏi ' + m.n + ' lần' : 'Chưa hỏi'} · ${esc(c.applies_to || '')}</span></div>${stale ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}</div>`; }).join('')}</div>`;
+      const actIv = C.ivNormalizeActive(S.ivActive);
+      const past = S.interviews.slice(-5).reverse();
+      const recentHtml = (actIv ? activeInterviewRowHtml(actIv) : '') + past.map(interviewRowHtml).join('');
+      view.innerHTML = page(`${head('Phòng phỏng vấn', 'Chọn mức độ vừa sức (mặc định Dễ, hỏi từng ý nhỏ theo thang bậc). Ngay sau mỗi câu có thẻ nhận xét chi tiết, câu viết lại, đáp án mẫu và khung Bàn luận thêm.', 'Đi làm Android / React Native')}
+        ${renderTodayHereCard('interview')}
+        ${renderActiveCard()}
+        <div class="card card-pad setup">
+          <div class="setup-row"><span>Chủ đề</span><div class="seg">${Object.entries(allTracks()).map(([k2, v]) => `<button class="${cfg.track === k2 ? 'on' : ''}" data-cfg="track" data-v="${k2}">${esc(v)}</button>`).join('')}</div></div>
+          <div class="setup-row"><span>Mức độ</span><div class="seg">${['easy', 'medium', 'hard'].map(lv => `<button class="${cfg.level === lv ? 'on' : ''}" data-cfg="level" data-v="${lv}">${esc(C.INTERVIEW_LEVELS[lv].label)}</button>`).join('')}</div></div>
+          <div class="small muted" style="margin-top:-6px">${esc(lvlCfg.desc)}</div>
+          <div class="setup-row"><span>Số câu</span><div class="seg">${[3, 5].map(n => `<button class="${cfg.n === n ? 'on' : ''}" data-cfg="n" data-v="${n}">${n} câu</button>`).join('')}</div></div>
+          <div class="setup-row"><span>Ngôn ngữ</span><div class="seg"><button class="${cfg.lang === 'vi' ? 'on' : ''}" data-cfg="lang" data-v="vi">Tiếng Việt</button><button class="${cfg.lang === 'en' ? 'on' : ''}" data-cfg="lang" data-v="en">English</button></div></div>
+          <div class="setup-row"><span>Trả lời bằng</span><div class="seg"><button class="${cfg.mode === 'type' ? 'on' : ''}" data-cfg="mode" data-v="type">Gõ phím</button><button class="${cfg.mode === 'voice' ? 'on' : ''}" data-cfg="mode" data-v="voice" ${SR ? '' : 'disabled title="Trình duyệt không hỗ trợ"'}>Giọng nói</button></div></div>
+          <div class="row"><button class="btn primary" data-act="start">${I('play')}Bắt đầu phỏng vấn</button><span class="small muted">Mỗi lượt AI cần khoảng 10–15 giây để suy nghĩ.</span></div>
+        </div>
+        ${lower}
+        ${recentHtml ? `<div class="section-title">${I('history')}Buổi gần đây</div><div class="card">${recentHtml}</div>` : ''}`);
+      if (isProj) renderProjectBox();
+    }
+
+    ivLive.setupRefresh = renderSetup;
+    onCleanup(() => { if (ivLive.setupRefresh === renderSetup) ivLive.setupRefresh = null; });
+
+    view.onclick = e => {
+      const c = e.target.closest('[data-cfg]');
+      if (c) { cfg[c.dataset.cfg] = c.dataset.cfg === 'n' ? Number(c.dataset.v) : c.dataset.v; S.ivCfg = Object.assign({}, cfg); save(); return renderSetup(); }
+      const resumeLink = e.target.closest('[data-iv-resume]');
+      if (resumeLink) { e.preventDefault(); return openActiveInterview(); }
+      const b = e.target.closest('[data-act]');
+      if (b) {
+        const act = b.dataset.act;
+        if (act === 'start') return startSession(Object.assign({}, cfg));
+        if (act === 'iv-resume') return openActiveInterview();
+        if (act === 'iv-finish') {
+          const curAct = C.ivNormalizeActive(S.ivActive);
+          if (!curAct) return renderSetup();
+          const prog = C.ivProgressInfo(curAct);
+          if (!prog.canSummarize) return toast('Bạn chưa trả lời câu nào nên chưa thể tổng kết. Bấm Tiếp tục hoặc Bỏ buổi này nhé.', 'bad');
+          if (!confirm('Kết thúc buổi phỏng vấn này (đã trả lời ' + prog.answeredCount + '/' + prog.total + ' câu) và nhờ AI tổng kết ngay?')) return;
+          ivLive.setupRefresh = null;
+          ivCallSummary(curAct.id);
+          openActiveInterview();
+          return;
+        }
+        if (act === 'iv-abandon') {
+          if (!confirm('Bỏ buổi phỏng vấn đang dở này? Hội thoại đã làm vẫn được lưu trong Lịch sử với trạng thái "bỏ dở".')) return;
+          abandonActiveInterview(false);
+          return renderSetup();
+        }
+      }
+      const iv = e.target.closest('[data-iv]');
+      if (iv) { e.preventDefault(); const p = S.interviews.find(x => x.id === iv.dataset.iv); if (p) showSavedInterview(p); }
+    };
+    renderSetup();
+  }
+
+  async function startSession(cfg) {
+    if (C.hasActiveInterview(S.ivActive)) {
+      if (!confirm('Bạn đang có một buổi phỏng vấn dở. Bắt đầu buổi mới sẽ chuyển buổi cũ vào Lịch sử với trạng thái "bỏ dở". Tiếp tục?')) return;
+      abandonActiveInterview(true);
+    }
+    const isProj = cfg.track === PROJECT_TRACK;
+    let cards;
+    if (isProj) {
+      const myHash = location.hash;
+      let info;
+      try { info = await api('/project/files'); } catch (e) { return toast('Không đọc được danh sách file dự án: ' + e.message, 'bad'); }
+      if (location.hash !== myHash) return;
+      cards = pickProjectCards(info, cfg.n);
+      if (!cards.length) return toast('Chưa đọc được file nào của dự án. Kiểm tra thư mục và danh sách file trong Cài đặt.', 'bad');
+    } else cards = pickCards(cfg.track, cfg.n);
+    if (!cards.length) return toast('Chủ đề này chưa có thẻ kiến thức', 'bad');
+    S.ivActive = C.ivCreateSession(cfg, cards, { id: uid(), now: Date.now() });
+    ivLive.codeCache.clear();
+    ivLive.setupRefresh = null;
+    ivCallAsk(S.ivActive.id, 0);
+    openActiveInterview();
+  }
+
+  function openActiveInterview() {
+    const restored0 = C.ivRestoreSession(S.ivActive, resolveIvCard);
+    if (!restored0) return viewInterview();
+    ivLive.setupRefresh = null;
+    let rec = null;
+
+    function syncDraftFromDom() {
+      if (!S.ivActive) return;
+      const msgEl = $('#msg');
+      const dMsgEl = $('#dMsg');
+      let changed = false;
+      if (msgEl && msgEl.value !== S.ivActive.draft) {
+        S.ivActive = C.ivSetDraft(S.ivActive, 'draft', msgEl.value, Date.now());
+        changed = true;
+      }
+      if (dMsgEl && dMsgEl.value !== S.ivActive.discussDraft) {
+        S.ivActive = C.ivSetDraft(S.ivActive, 'discussDraft', dMsgEl.value, Date.now());
+        changed = true;
+      }
+      if (changed) save();
+    }
+
+    onBeforeFlush(syncDraftFromDom);
+    onCleanup(() => {
+      syncDraftFromDom();
+      if (rec) { rec.stop(); rec = null; }
+      if (ivLive.viewRefresh === render) ivLive.viewRefresh = null;
+      if (ivLive.onCompleted === handleCompleted) ivLive.onCompleted = null;
+    });
+
+    function handleCompleted(record) {
+      if (rec) { rec.stop(); rec = null; }
+      if (ivLive.viewRefresh === render) ivLive.viewRefresh = null;
+      if (ivLive.onCompleted === handleCompleted) ivLive.onCompleted = null;
+      showSavedInterview(record);
+    }
+
+    function discussChipsFor(lang) {
+      return lang === 'en'
+        ? ['Explain this more simply', 'Give me a real app example', 'Why was my answer incomplete?', 'Ask me a small guiding question']
+        : ['Giải thích lại thật dễ hiểu', 'Cho ví dụ thực tế trong app', 'Vì sao câu của mình bị thiếu?', 'Hỏi gợi mở thêm 1 ý nhỏ'];
+    }
+
+    function renderDiscussBox(sess, it, card, dPend) {
+      const nextLabel = sess.i < sess.items.length - 1 ? 'Câu tiếp theo' + I('arrow-right') : I('trophy') + 'Kết thúc và xem tổng kết';
+      const dBusy = !!(dPend && dPend.status === 'waiting');
+      const dElapsed = dBusy ? Math.max(0, Math.round((Date.now() - (dPend.pending.startedAt || Date.now())) / 1000)) : 0;
+      const dAlert = dPend && dPend.status === 'interrupted'
+        ? `<div class="bubble err"><span>Lượt trả lời bàn luận bị ngắt khi tải lại trang.</span><button class="btn sm primary" data-act="discuss-retry">${I('rotate-ccw')}Hỏi lại AI</button></div>`
+        : dPend && dPend.status === 'error'
+          ? `<div class="bubble err"><span>${esc(dPend.error)}</span><button class="btn sm primary" data-act="discuss-retry">${I('rotate-ccw')}Hỏi lại AI</button></div>`
+          : '';
+      const msgs = it.discuss.map(m => m.role === 'user'
+        ? `<div class="bubble me">${nl2br(m.text)}</div>`
+        : `<div class="bubble ai"><div>${nl2br(m.text)}</div>${m.follow_hint ? `<button class="discuss-hint" data-dhint="${esc(m.follow_hint)}">${I('lightbulb')}<span>${esc(m.follow_hint)}</span></button>` : ''}</div>`).join('');
+      return `<div class="card card-pad discuss-box">
+        <div class="discuss-head">
+          <div><b>${I('message-square')}Bàn luận thêm · ${esc(card.concept)}</b><div class="small muted">Hỏi tự do về câu vừa rồi. AI bám đúng thẻ kiến thức để giải thích và gợi mở.</div></div>
+          <button class="btn sm ghost" data-act="discuss-close">Thu gọn</button>
+        </div>
+        <div class="discuss-chips">${discussChipsFor(sess.lang).map(ch => `<button class="discuss-chip" data-dchip="${esc(ch)}" ${dBusy ? 'disabled' : ''}>${esc(ch)}</button>`).join('')}</div>
+        <div class="discuss-chat">
+          ${msgs || `<div class="small muted">Chọn một gợi ý nhanh ở trên hoặc gõ thắc mắc của bạn bên dưới.</div>`}
+          ${dBusy ? `<div class="bubble ai thinking"><span class="dots"><i></i><i></i><i></i></span>Đang trả lời bàn luận… <span id="del">${dElapsed}</span>s</div>` : ''}
+          ${dAlert}
+        </div>
+        <div class="discuss-input-row">
+          <textarea class="input" id="dMsg" rows="2" placeholder="Hỏi thêm về câu này… (Ctrl+Enter để gửi)" ${dBusy ? 'disabled' : ''}>${esc(sess.discussDraft || '')}</textarea>
+          <button class="btn primary" data-act="discuss-send" ${dBusy ? 'disabled' : ''}>${I('send')}Gửi</button>
+        </div>
+        <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn primary" data-act="next">${nextLabel}</button></div>
+      </div>`;
+    }
+
+    function render() {
+      const restored = C.ivRestoreSession(S.ivActive, resolveIvCard);
+      if (!restored) {
+        if (ivLive.viewRefresh === render) ivLive.viewRefresh = null;
+        return viewInterview();
+      }
+      const sess = restored.active;
+      const cards = restored.cards;
+      const lvlCfg = C.interviewLevelConfig(sess.level);
+      const it = sess.items[sess.i];
+      const curCard = cards[sess.i];
+      const pend = C.ivDetectPending(sess, { main: isIvMainLive(sess), discuss: isIvDiscussLive(sess, sess.i) });
+      const mPend = pend.main;
+      const dPend = pend.discuss;
+      const mainWaiting = !!(mPend && mPend.status === 'waiting');
+      const mainElapsed = mainWaiting ? Math.max(0, Math.round((Date.now() - (mPend.pending.startedAt || Date.now())) / 1000)) : 0;
+
+      if (sess.track === PROJECT_TRACK) {
+        sess.items.slice(0, sess.i + 1).forEach((x, qi) => {
+          if (x.turns.length > 0) ensureProjectCode(cards[qi]);
+        });
+      }
+
+      const bubbles = sess.items.slice(0, sess.i + 1).map((x, qi) => {
+        const card = cards[qi];
+        const isCurrent = qi === sess.i;
+        const turnHtml = x.turns.map(t => {
+          const stepTag = t.role === 'interviewer' && t.step ? `<div class="step-tag">Bậc ${t.step} · ${esc(C.interviewStepInfo(t.step).label)}</div>` : '';
+          return `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${stepTag}${t.feedback ? `<div class="fb">${esc(t.feedback)}</div>` : ''}${t.text ? `<div>${nl2br(t.text)}</div>` : ''}</div>`;
+        }).join('');
+        const revHtml = x.review
+          ? (isCurrent
+            ? renderReviewCard(card, x.review, sess.lang, 'Nhận xét câu ' + (qi + 1))
+            : `<details class="card card-pad res-sec"><summary><b>Nhận xét câu ${qi + 1}</b> · ${stars(x.review.score)}</summary>${renderReviewCard(card, x.review, sess.lang, 'Nhận xét câu ' + (qi + 1))}</details>`)
+          : '';
+        const codeText = sess.track === PROJECT_TRACK ? (ivLive.codeCache.get(card.id) || '') : '';
+        return `<div class="qsep">Câu ${qi + 1} · ${esc(card.concept)}</div>${renderLadder(x.step, x.maxStep)}` +
+          (codeText ? `<details class="code-peek"><summary>Xem đoạn code đang được hỏi</summary><pre><code>${esc(codeText)}</code></pre></details>` : '') +
+          turnHtml + revHtml;
+      }).join('');
+
+      let statusBubble = '';
+      if (mainWaiting) {
+        statusBubble = `<div class="bubble ai thinking"><span class="dots"><i></i><i></i><i></i></span>${esc(ivPendingLabel(mPend.pending))} <span id="el">${mainElapsed}</span>s</div>`;
+      } else if (mPend && mPend.status === 'interrupted') {
+        statusBubble = `<div class="bubble err"><span>${esc(ivInterruptedLabel(mPend.pending))}</span><button class="btn sm primary" data-act="retry-pending">${I('rotate-ccw')}Hỏi lại AI</button></div>`;
+      } else if (mPend && mPend.status === 'error') {
+        statusBubble = `<div class="bubble err"><span>${esc(mPend.error)}</span><button class="btn sm primary" data-act="retry-pending">${I('rotate-ccw')}Hỏi lại AI</button></div>`;
+      }
+
+      let foot = '';
+      if (!mPend) {
+        if (it.state === 'answer') {
+          const answeredOnce = it.turns.some(t => t.role === 'candidate');
+          const stepInfo = C.interviewStepInfo(it.step);
+          foot = `<div class="card card-pad composer"><textarea class="input" id="msg" rows="4" placeholder="${sess.mode === 'voice' ? 'Bấm micro rồi nói, chữ sẽ hiện ở đây. Sửa lại nếu cần.' : 'Trả lời như đang phỏng vấn thật… (Ctrl+Enter để gửi)'}">${esc(sess.draft || '')}</textarea><div class="row">${SR ? `<button class="btn ${rec ? 'danger' : ''}" data-act="mic">${I(rec ? 'square' : 'mic')}${rec ? 'Dừng ghi' : 'Nói'}</button>` : ''}<button class="btn primary" data-act="send">${I('send')}Gửi</button>${answeredOnce ? `<button class="btn ghost sm" data-act="finish-q">Chốt câu &amp; xem nhận xét</button>` : ''}<span class="small muted">Bậc ${it.step}/${it.maxStep}: ${esc(stepInfo.label)} · còn ${it.followupsLeft} lượt hỏi vặn</span></div></div>`;
+        } else if (it.state === 'next') {
+          if (it.discussing || dPend) foot = renderDiscussBox(sess, it, curCard, dPend);
+          else {
+            const nextLabel = sess.i < sess.items.length - 1 ? 'Câu tiếp theo' + I('arrow-right') : I('trophy') + 'Kết thúc và xem tổng kết';
+            foot = `<div class="row center"><button class="btn" data-act="discuss">${I('message-square')}Bàn luận thêm${it.discuss.length ? ' (' + it.discuss.length + ')' : ''}</button><button class="btn primary" data-act="next">${nextLabel}</button></div>`;
+          }
+        }
+      }
+
+      view.innerHTML = page(`<div class="game-head"><button class="btn ghost sm" data-act="exit-iv">${I('chevron-left')}Tạm rời</button><b>Phỏng vấn ${esc(trackName(sess.track))}</b><span class="badge soft">Mức ${esc(lvlCfg.label)}</span><span class="spacer"></span><span class="pill">Câu ${sess.i + 1}/${sess.items.length}</span></div>
+        <div class="chat">${bubbles}${statusBubble}</div>${foot}`, 'interview');
+      const dc = $('.discuss-chat');
+      if (dc) dc.scrollTop = dc.scrollHeight;
+      window.scrollTo(0, document.body.scrollHeight);
+      const ta = $('#dMsg') || $('#msg');
+      if (ta && !ta.disabled && (it.discussing || sess.mode === 'type')) {
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    }
+
+    every(1000, () => {
+      if (!S.ivActive) return;
+      if (isIvMainLive(S.ivActive) && ivLive.mainOp) {
+        const el = document.getElementById('el');
+        if (el) el.textContent = String(Math.max(0, Math.round((Date.now() - ivLive.mainOp.startedAt) / 1000)));
+      }
+      if (isIvDiscussLive(S.ivActive, S.ivActive.i) && ivLive.discussOp) {
+        const del = document.getElementById('del');
+        if (del) del.textContent = String(Math.max(0, Math.round((Date.now() - ivLive.discussOp.startedAt) / 1000)));
+      }
+    });
+
+    ivLive.viewRefresh = render;
+    ivLive.onCompleted = handleCompleted;
+
+    async function toggleMic() {
+      if (!S.ivActive) return;
+      const ta = $('#msg');
+      if (rec) {
+        const r = rec; rec = null;
+        const val = ta ? ta.value : (S.ivActive.draft || '');
+        await r.stop();
+        if (S.ivActive) { S.ivActive = C.ivSetDraft(S.ivActive, 'draft', val, Date.now()); save(); }
+        return render();
+      }
+      const curVal = ta ? ta.value : (S.ivActive.draft || '');
+      const base = curVal ? curVal.trim() + ' ' : '';
+      rec = makeRecognizer(S.ivActive.lang === 'en' ? 'en-US' : 'vi-VN', t => {
+        const nextVal = base + t;
+        const el = $('#msg');
+        if (el) el.value = nextVal;
+        if (S.ivActive) { S.ivActive = C.ivSetDraft(S.ivActive, 'draft', nextVal, Date.now()); save(); }
+      });
+      if (rec) rec.start();
+      render();
+    }
+
+    async function send() {
+      if (!S.ivActive || isIvMainLive(S.ivActive)) return;
+      const ta = $('#msg');
+      const text = (ta ? ta.value : (S.ivActive.draft || '')).trim();
+      if (!text) return toast('Trả lời vài câu đã nhé', 'bad');
+      if (rec) { const r = rec; rec = null; await r.stop(); }
+      const sid = S.ivActive.id;
+      const qi = S.ivActive.i;
+      S.ivActive = C.ivApplyCandidateAnswer(S.ivActive, qi, text, { forceDone: false }, Date.now());
+      ivCallReply(sid, qi, false);
+    }
+
+    async function finishQuestionEarly() {
+      if (!S.ivActive || isIvMainLive(S.ivActive)) return;
+      if (rec) { const r = rec; rec = null; await r.stop(); }
+      const sid = S.ivActive.id;
+      const qi = S.ivActive.i;
+      const text = S.ivActive.lang === 'en'
+        ? '(I would like to wrap up this question and see the feedback.)'
+        : '(Mình xin chốt câu này để xem nhận xét và đáp án mẫu.)';
+      S.ivActive = C.ivApplyCandidateAnswer(S.ivActive, qi, text, { forceDone: true }, Date.now());
+      ivCallReply(sid, qi, true);
+    }
+
+    function sendDiscuss(presetText) {
+      if (!S.ivActive) return;
+      const qi = S.ivActive.i;
+      const it = S.ivActive.items[qi];
+      if (!it || it.state !== 'next' || isIvDiscussLive(S.ivActive, qi)) return;
+      const ta = $('#dMsg');
+      const text = (presetText !== undefined ? String(presetText) : (ta ? ta.value : (S.ivActive.discussDraft || ''))).trim();
+      if (!text) return toast('Nhập câu hỏi bạn muốn bàn luận nhé', 'bad');
+      const sid = S.ivActive.id;
+      S.ivActive = C.ivAddDiscussUser(S.ivActive, qi, text, Date.now());
+      ivCallDiscuss(sid, qi);
+    }
+
+    function retryPendingMain() {
+      if (!S.ivActive || isIvMainLive(S.ivActive)) return;
+      const pend = C.ivDetectPending(S.ivActive, { main: false, discuss: isIvDiscussLive(S.ivActive, S.ivActive.i) }).main;
+      if (!pend || !pend.pending) return render();
+      const p = pend.pending;
+      const sid = S.ivActive.id;
+      const pre = pend.errorCode === 'het_luot' ? api('/ai/retry', 'POST').catch(() => {}) : Promise.resolve();
+      pre.then(() => {
+        if (!S.ivActive || S.ivActive.id !== sid) return;
+        if (p.type === 'ask') ivCallAsk(sid, p.qIndex);
+        else if (p.type === 'reply') ivCallReply(sid, p.qIndex, !!p.forceDone);
+        else if (p.type === 'summary') ivCallSummary(sid);
+      });
+    }
+
+    function retryPendingDiscuss() {
+      if (!S.ivActive) return;
+      const qi = S.ivActive.i;
+      if (isIvDiscussLive(S.ivActive, qi)) return;
+      const dPend = C.ivDetectPending(S.ivActive, { main: isIvMainLive(S.ivActive), discuss: false }).discuss;
+      const sid = S.ivActive.id;
+      const pre = dPend && dPend.errorCode === 'het_luot' ? api('/ai/retry', 'POST').catch(() => {}) : Promise.resolve();
+      pre.then(() => {
+        if (!S.ivActive || S.ivActive.id !== sid) return;
+        ivCallDiscuss(sid, qi);
+      });
+    }
+
+    view.onclick = e => {
+      const say = e.target.closest('[data-say]');
+      if (say) return speak(say.dataset.say);
+      const chip = e.target.closest('[data-dchip]');
+      if (chip) return sendDiscuss(chip.dataset.dchip);
+      const hint = e.target.closest('[data-dhint]');
+      if (hint) return sendDiscuss(hint.dataset.dhint);
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'exit-iv') {
+        syncDraftFromDom();
+        save(true);
+        if (location.hash !== '#/phong-van') location.hash = '#/phong-van';
+        else route();
+        return;
+      }
+      if (act === 'send') return send();
+      if (act === 'finish-q') return finishQuestionEarly();
+      if (act === 'mic') return toggleMic();
+      if (act === 'retry-pending') return retryPendingMain();
+      if (act === 'discuss') {
+        if (!S.ivActive) return;
+        S.ivActive = C.ivSetDiscussing(S.ivActive, S.ivActive.i, true, false, Date.now());
+        save();
+        return render();
+      }
+      if (act === 'discuss-close') {
+        if (!S.ivActive) return;
+        syncDraftFromDom();
+        S.ivActive = C.ivSetDiscussing(S.ivActive, S.ivActive.i, false, false, Date.now());
+        save();
+        return render();
+      }
+      if (act === 'discuss-send') return sendDiscuss();
+      if (act === 'discuss-retry') return retryPendingDiscuss();
+      if (act === 'next') {
+        if (!S.ivActive || isIvMainLive(S.ivActive)) return;
+        const sid = S.ivActive.id;
+        const adv = C.ivAdvanceQuestion(S.ivActive, Date.now());
+        S.ivActive = adv.active;
+        if (!adv.readyToSummarize) return ivCallAsk(sid, S.ivActive.i);
+        return ivCallSummary(sid);
+      }
+    };
+    view.oninput = e => {
+      if (!S.ivActive) return;
+      if (e.target.id === 'msg') {
+        S.ivActive = C.ivSetDraft(S.ivActive, 'draft', e.target.value, Date.now());
+        save();
+      }
+      if (e.target.id === 'dMsg') {
+        S.ivActive = C.ivSetDraft(S.ivActive, 'discussDraft', e.target.value, Date.now());
+        save();
+      }
+    };
+    document.onkeydown = e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        if ($('#dMsg')) { e.preventDefault(); return sendDiscuss(); }
+        if ($('#msg')) { e.preventDefault(); return send(); }
+      }
+    };
+
+    render();
+  }
+
+  function renderSummary(sess, saved) {
+    const r = sess.summary;
+    const lvlLabel = sess.level ? ' · Mức ' + C.interviewLevelConfig(sess.level).label : '';
+    const items = r.items.map((x, i) => {
+      const it = sess.items[i] || {};
+      const card = it.card || { concept: x.cardId, sources: [] };
+      const rev = it.review || null;
+      const score = Math.max(1, Math.min(5, Math.round(Number(x.score) || 1)));
+      return `<div class="card card-pad res-sec">
+        <div class="row"><b>Câu ${i + 1} · ${esc(card.concept)}</b><span class="spacer"></span>${stars(score)}</div>
+        <p><b>Làm tốt:</b> ${esc(x.good)}</p>
+        <p><b>Còn thiếu / sai:</b> ${esc(x.missing)}</p>
+        ${rev && rev.rewrite ? `<div class="iv-rev-block"><div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div><div class="iv-rewrite">${nl2br(rev.rewrite)}</div></div>` : ''}
+        <details><summary>Câu trả lời mẫu</summary><div class="model">${nl2br(x.model_answer)}</div></details>
+        ${saved && rev ? `<details><summary>Nhận xét ngay sau câu (${rev.score}/5)</summary><div class="iv-saved-rev"><p><b>Đúng:</b> ${esc(rev.good)}</p><p><b>Sai/thiếu:</b> ${esc(rev.missing)}</p><p><b>Đáp án mẫu ngắn:</b> ${esc(rev.model_answer)}</p></div></details>` : ''}
+        ${saved && it.turns ? `<details><summary>Xem lại cuộc hỏi đáp</summary>${it.turns.map(t => `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${t.feedback ? `<div class="fb">${esc(t.feedback)}</div>` : ''}${t.text ? nl2br(t.text) : ''}</div>`).join('')}</details>` : ''}
+        ${saved && it.discuss && it.discuss.length ? `<details><summary>Xem lại phần bàn luận (${it.discuss.length} tin nhắn)</summary>${it.discuss.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'ai'}">${nl2br(m.text)}</div>`).join('')}</details>` : ''}
+        ${(card.sources || []).length ? `<div class="small muted src">Nguồn để đối chiếu: ${card.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 60))}</a>`).join(' · ')}</div>` : ''}
+      </div>`;
+    }).join('');
+    view.innerHTML = page(`${head('Tổng kết buổi phỏng vấn', esc(r.overall), esc(trackName(sess.track) + lvlLabel))}${items}<div class="row" style="margin-top:12px"><button class="btn primary" data-act="again">${I('rotate-ccw')}Phỏng vấn tiếp</button><button class="btn ghost" data-act="report">${I('flag')}Báo sai</button><a class="btn" href="#/">Về Hôm nay</a></div>`);
+  }
+
+  function renderAbandonedInterview(p) {
+    const lvlLabel = p.level ? ' · Mức ' + C.interviewLevelConfig(p.level).label : '';
+    const items = (p.items || []).map((x, qi) => {
+      const card = resolveIvCard(x.cardId, x.concept);
+      const turns = Array.isArray(x.turns) ? x.turns : [];
+      const discuss = Array.isArray(x.discuss) ? x.discuss : [];
+      const badge = x.review
+        ? stars(Math.max(1, Math.min(5, Math.round(Number(x.review.score) || 3))))
+        : (turns.length ? '<span class="badge soft">Chưa chốt câu</span>' : '<span class="badge">Chưa hỏi</span>');
+      const chatHtml = turns.length
+        ? `<div class="chat" style="margin-top:10px;margin-bottom:8px">${turns.map(t => {
+          const stepTag = t.role === 'interviewer' && t.step ? `<div class="step-tag">Bậc ${t.step} · ${esc(C.interviewStepInfo(t.step).label)}</div>` : '';
+          return `<div class="bubble ${t.role === 'interviewer' ? 'ai' : 'me'}">${stepTag}${t.feedback ? `<div class="fb">${esc(t.feedback)}</div>` : ''}${t.text ? `<div>${nl2br(t.text)}</div>` : ''}</div>`;
+        }).join('')}</div>`
+        : '<p class="small muted" style="margin:8px 0 0">Câu này chưa được hỏi trước khi bỏ buổi.</p>';
+      const revHtml = x.review ? renderReviewCard(card, x.review, p.lang || 'vi', 'Nhận xét câu ' + (qi + 1)) : '';
+      const discHtml = discuss.length
+        ? `<details open><summary>Bàn luận thêm (${discuss.length} tin nhắn)</summary><div class="chat" style="margin-top:8px;margin-bottom:4px">${discuss.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'ai'}">${nl2br(m.text)}</div>`).join('')}</div></details>`
+        : '';
+      const srcHtml = !x.review && (card.sources || []).length
+        ? `<div class="small muted src">Nguồn để đối chiếu: ${card.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 60))}</a>`).join(' · ')}</div>`
+        : '';
+      return `<div class="card card-pad res-sec">
+        <div class="row"><b>Câu ${qi + 1} · ${esc(card.concept)}</b><span class="spacer"></span>${badge}</div>
+        ${chatHtml}${revHtml}${discHtml}${srcHtml}
+      </div>`;
+    }).join('');
+    view.innerHTML = page(`${head('Xem lại buổi phỏng vấn (bỏ dở)', 'Bắt đầu lúc ' + fmtDate(p.t) + (p.abandonedAt ? ' · bỏ dở lúc ' + fmtDate(p.abandonedAt) : '') + '. Hội thoại vẫn được giữ lại để bạn ôn tập.', esc(trackName(p.track) + lvlLabel))}
+      ${items || '<div class="card card-pad empty">Buổi này chưa có hội thoại nào.</div>'}
+      <div class="row" style="margin-top:14px"><button class="btn primary" data-act="again">${I('play')}Bắt đầu buổi mới</button><a class="btn" href="#/lich-su">Về Lịch sử</a><a class="btn ghost" href="#/">Về Hôm nay</a></div>`);
+  }
+
+  function showSavedInterview(p) {
+    document.onkeydown = null;
+    view.oninput = null;
+    if (p.status === 'abandoned' || !p.summary) {
+      renderAbandonedInterview(p);
+    } else {
+      const sess = {
+        track: p.track, level: p.level || null, lang: p.lang || 'vi', summary: p.summary,
+        items: p.items.map(x => ({
+          card: resolveIvCard(x.cardId, x.concept),
+          turns: x.turns || [],
+          step: x.step || null,
+          review: x.review || null,
+          discuss: x.discuss || [],
+        })),
+      };
+      renderSummary(sess, true);
+    }
+    view.onclick = e => {
+      const say = e.target.closest('[data-say]');
+      if (say) return speak(say.dataset.say);
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'again') { if (location.hash === '#/phong-van') route(); else location.hash = '#/phong-van'; }
+      if (b.dataset.act === 'report') report({ kind: 'interview', saved: p.id, summary: p.summary });
+    };
+  }
+
+  // ================= DSA NỘP CODE (Mục 6 & Đợt G: C++ mặc định) =================
+  const CPP_INSTALL_CMD = 'winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT';
+  function dsaLangLabel(l) {
+    if (l === 'cpp') return 'C++17';
+    if (l === 'python') return 'Python';
+    return 'JavaScript';
+  }
+  function dsaCppSignature(prob) {
+    if (!prob || !prob.cpp || !Array.isArray(prob.cpp.params) || !prob.cpp.return) {
+      return (prob ? prob.fn : '') + '(' + ((prob && prob.params) || []).join(', ') + ')';
+    }
+    const ps = (prob.params || []).map((nm, i) => C.dsaCppParamDecl(prob.cpp.params[i] || 'int', nm));
+    return C.dsaNormalizeCppType(prob.cpp.return) + ' ' + prob.fn + '(' + ps.join(', ') + ')';
+  }
+  function renderGppInstallGuide(opts) {
+    const o = opts || {};
+    const cmd = o.installCommand || CPP_INSTALL_CMD;
+    return `<div class="dsa-gpp-guide">
+      <div class="row" style="gap:8px;align-items:flex-start">
+        ${I('circle-alert')}
+        <div style="flex:1;min-width:0">
+          <b>Chưa tìm thấy trình biên dịch C++ (g++) trên máy</b>
+          <p class="small" style="margin:4px 0 8px">Trạm học đã tự tìm theo thứ tự: <i>Đường dẫn g++</i> trong Cài đặt, <code>PATH</code>, MSYS2 (<code>C:\\msys64\\ucrt64</code> / <code>mingw64</code>) và WinLibs nhưng chưa thấy <code>g++</code>. Hãy mở PowerShell/Terminal rồi chạy lệnh sau để cài WinLibs (không tự cài):</p>
+          <div class="dsa-gpp-cmd">
+            <code>${esc(cmd)}</code>
+            <button type="button" class="btn sm" data-copy-cmd="${esc(cmd)}">Sao chép lệnh</button>
+          </div>
+          <p class="small muted" style="margin:8px 0 0">Sau khi cài xong, <b>đóng và mở lại terminal rồi khởi động lại Trạm học</b> (hoặc dán đường dẫn <code>g++.exe</code> vào mục <b>Đường dẫn g++</b> trong Cài đặt). Trong lúc chờ, bạn vẫn có thể chuyển sang JavaScript hoặc Python.</p>
+          ${o.showSettingsLink ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-act="recheck-gpp" ${o.checking ? 'disabled' : ''}>${I('rotate-ccw')}${o.checking ? 'Đang kiểm tra…' : 'Kiểm tra lại g++'}</button><a class="btn sm ghost" href="#/cai-dat">${I('settings-2')}Mở Cài đặt</a></div>` : ''}
         </div>
       </div>
-      <div class="row" style="margin:14px 0 0"><button class="btn primary" data-action="new">${I('rotate-ccw')}Làm đề mới</button><a class="btn" href="#/on-sai">Ôn câu sai</a></div>
-      <div class="section-title">Chấm phần viết</div>
-      ${items.written.map(e => {
-        const w = cur.written[e.id] || (cur.written[e.id] = { text: '', checks: [] });
-        w.checks = w.checks || [];
-        return `<div class="card"><div class="q-inner">
-          <div class="q-meta">${modBadge(e.module)}<span>${TYPE_LABEL[e.type]}</span><span class="spacer"></span><span class="score-chip"><span data-ws="${e.id}">${writtenSelf(cur, e)}</span><small>/${e.points}</small></span></div>
-          <div class="q-body">${md(e.q)}</div>
-          <div class="section-title" style="font-size:.9rem">Bài làm của bạn</div><pre><code>${esc(w.text || '(bỏ trống)')}</code></pre>
-          <div class="section-title" style="font-size:.9rem">Tick các ý bạn đã có</div>
-          <ul class="rubric">${e.rubric.map((r, i) => `<li><label><input type="checkbox" class="check" data-wid="${e.id}" data-check="${i}" ${w.checks.includes(i) ? 'checked' : ''}>
-            <span>${md(r.c)}</span><span class="pts">+${r.p}</span></label></li>`).join('')}</ul>
-          <details style="margin-top:10px"><summary>${I('eye')}Xem đáp án mẫu</summary><div class="model" style="margin-top:10px">${md(e.model)}</div></details>
-        </div></div>`;
-      }).join('')}
-      <div class="section-title">Xem lại phần khách quan<span class="spacer"></span>
-        <label class="small row" style="font-weight:500;cursor:pointer"><input type="checkbox" class="check" id="onlyWrong" ${onlyWrong ? 'checked' : ''}>Chỉ câu sai / bỏ trống</label></div>
-      ${items.objective.map((q, i) => {
-        const a = cur.answers[q.id];
-        if (onlyWrong && gradeObjective(q, a)) return '';
-        return `<div class="card q-card"><div class="q-inner">${qMeta(q, `<span class="small muted">Câu ${i + 1}</span>`)}<div class="q-body">${md(q.q)}</div>
-          ${renderOptions(q, q.options ? mockOrder(cur, q) : [], a, true)}${renderExplain(q, a)}</div></div>`;
-      }).join('')}`);
+    </div>`;
+  }
+  function copyTextToClipboard(text, okMsg) {
+    if (navigator.clipboard && text) {
+      navigator.clipboard.writeText(text).then(() => toast(okMsg || 'Đã sao chép!', 'ok')).catch(() => toast('Không sao chép tự động được, bạn bôi đen và Ctrl+C nhé', 'bad'));
+    } else {
+      toast('Bạn bôi đen lệnh rồi bấm Ctrl+C để sao chép nhé');
+    }
+  }
+  function dsaProblemFor(id) {
+    return (DSA.problems || []).find(p => p && p.id === id) || null;
+  }
+  function dsaEntry(id) {
+    S.dsa = S.dsa || {};
+    if (!S.dsa[id] || typeof S.dsa[id] !== 'object') {
+      S.dsa[id] = { solved: false, attempts: 0, failStreak: 0, lastVerdict: '', lastAt: 0, lang: 'cpp', code: {}, hintsOpen: 0, review: null, solvedLangs: [] };
+    }
+    if (!S.dsa[id].code || typeof S.dsa[id].code !== 'object') S.dsa[id].code = {};
+    if (!Array.isArray(S.dsa[id].solvedLangs)) S.dsa[id].solvedLangs = [];
+    return S.dsa[id];
+  }
+  function dsaDiffBadge(diff) {
+    return diff === 'medium'
+      ? '<span class="badge warn">Medium</span>'
+      : '<span class="badge ok">Easy</span>';
+  }
+  function dsaVerdictBadge(verdict) {
+    if (!verdict) return '';
+    if (verdict === 'Accepted') return '<span class="badge ok">Accepted</span>';
+    if (verdict === 'Time Limit') return '<span class="badge warn">Time Limit</span>';
+    return `<span class="badge bad">${esc(verdict)}</span>`;
+  }
+  function formatDsaText(text) {
+    return String(text || '')
+      .split(/\n\s*\n/)
+      .map(para => {
+        let html = esc(para.trim());
+        html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+        html = html.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+        html = html.replace(/\n/g, '<br>');
+        return '<p>' + html + '</p>';
+      })
+      .join('');
+  }
+  function formatDsaArgs(params, args) {
+    const pList = Array.isArray(params) ? params : [];
+    const aList = Array.isArray(args) ? args : [];
+    return aList.map((val, i) => (pList[i] ? pList[i] + ' = ' : '') + C.dsaFormatValue(val, 220)).join(', ');
+  }
+
+  function viewDsaList() {
+    const problems = DSA.problems || [];
+    if (!problems.length) {
+      view.innerHTML = page(`${head('DSA nộp code', 'Chưa tải được bộ đề DSA (data/dsa/problems.json).', 'Học')}<div class="card card-pad empty">Kiểm tra lại file <code>data/dsa/problems.json</code>.</div>`);
+      return;
+    }
+    const stats = C.dsaStats(problems, S.dsa);
+    const indexById = new Map(problems.map((p, idx) => [p.id, idx + 1]));
+    const priList = ((S.studyPlan && S.studyPlan.dsaPriority) || []).filter(d => d && dsaProblemFor(d.id));
+    const tagsTouched = stats.byTag.filter(t => t.solved > 0).length;
+    const tagPct = stats.byTag.length ? Math.round((100 * tagsTouched) / stats.byTag.length) : 0;
+
+    let query = '', difficulty = '', status = '', tag = '';
+
+    function renderTagChips() {
+      const box = $('#dsaTagChips');
+      if (!box) return;
+      box.innerHTML = stats.byTag.map(t => `
+        <button class="dsa-tag-chip ${tag === t.id ? 'on' : ''} ${t.solved === t.total ? 'done' : ''}" data-dtag="${esc(t.id)}">
+          <span>${esc(t.label)}</span>
+          <b>${t.solved}/${t.total}</b>
+        </button>`).join('');
+    }
+
+    function renderList() {
+      const el = $('#dsaList');
+      if (!el) return;
+      const filtered = C.filterDsaProblems(problems, { query, difficulty, status, tag, dsaMap: S.dsa });
+      const countEl = $('#dsaFoundCount');
+      if (countEl) countEl.textContent = filtered.length + '/' + problems.length + ' bài';
+      if (!filtered.length) {
+        el.innerHTML = '<div class="empty">Không có bài nào khớp với bộ lọc hiện tại.</div>';
+        return;
+      }
+      el.innerHTML = filtered.map(p => {
+        const e = (S.dsa && S.dsa[p.id]) || null;
+        const st = C.dsaProblemStatus(e);
+        const stIcon = st === 'solved'
+          ? `<span class="dsa-st solved" title="Đã giải">${I('circle-check-big')}</span>`
+          : st === 'attempted'
+            ? `<span class="dsa-st attempted" title="Đang làm">${I('clock')}</span>`
+            : `<span class="dsa-st todo" title="Chưa làm"></span>`;
+        const num = String(indexById.get(p.id) || 0).padStart(2, '0');
+        const tagsHtml = (p.tags || []).map(tid => `<span class="badge soft">${esc(C.DSA_TAG_LABELS[tid] || tid)}</span>`).join(' ');
+        const meta = e && e.attempts
+          ? `${e.attempts} lượt nộp${e.lastVerdict ? ' · ' + e.lastVerdict : ''}`
+          : 'Chưa nộp';
+        return `<a class="list-row dsa-row" href="#/dsa/${encodeURIComponent(p.id)}">
+          ${stIcon}
+          <div class="title">
+            <b><span class="dsa-num">#${num}</span> ${esc(p.title)}</b>
+            <div class="dsa-row-tags">${tagsHtml} <span class="small muted hide-sm">· ${esc(meta)}</span></div>
+          </div>
+          ${dsaDiffBadge(p.difficulty)}
+          <span class="chev">${I('chevron-right')}</span>
+        </a>`;
+      }).join('');
+    }
+
+    const priHtml = priList.length
+      ? `<div class="section-title">${I('sparkles')}Bài cần củng cố (${priList.length})</div>
+        <div class="card">${priList.map(d => {
+          const p = dsaProblemFor(d.id);
+          return `<a class="list-row dsa-row" href="#/dsa/${encodeURIComponent(p.id)}">
+            <span class="dsa-st attempted">${I('circle-alert')}</span>
+            <div class="title"><b>${esc(p.title)}</b><span>${esc(d.why_vi || 'Đã gặp khó ở bài này — thử làm lại sau khi xem review nhé.')}</span></div>
+            ${dsaDiffBadge(p.difficulty)}
+            <span class="chev">${I('chevron-right')}</span>
+          </a>`;
+        }).join('')}</div>`
+      : '';
+
+    view.innerHTML = page(`
+      ${head('DSA nộp code', 'Bộ 40 bài Easy/Medium tự viết bằng tiếng Việt cho phỏng vấn thực tập. Mặc định nộp bằng C++17 (biên dịch g++ trên máy), kèm JavaScript (Web Worker) và Python, có gợi ý 3 nấc và AI review.', 'Đi làm Android / React Native')}
+      ${renderTodayHereCard('dsa')}
+      <div class="grid cols-3">
+        <div class="card stat">
+          <div class="k">${I('circle-check-big')}Đã giải</div>
+          <div class="v">${stats.solved} <small>/ ${stats.total}</small></div>
+          <div class="s">Easy ${stats.easySolved}/${stats.easyTotal} · Medium ${stats.mediumSolved}/${stats.mediumTotal}</div>
+        </div>
+        <div class="card stat">
+          <div class="k">${I('send')}Lượt nộp</div>
+          <div class="v">${stats.submissions}</div>
+          <div class="s">${stats.attempted} bài đang làm · ${stats.todo} bài chưa mở</div>
+        </div>
+        <div class="card stat">
+          <div class="k">${I('layers')}Chủ đề đã chạm</div>
+          <div class="v">${tagsTouched} <small>/ ${stats.byTag.length}</small></div>
+          <div class="progress thin" style="margin-top:8px"><i style="width:${tagPct}%"></i></div>
+          <div class="s">Bấm thẻ chủ đề bên dưới để lọc nhanh</div>
+        </div>
+      </div>
+      <div class="section-title">${I('code-xml')}Thống kê theo chủ đề</div>
+      <div class="dsa-tag-grid" id="dsaTagChips"></div>
+      ${priHtml}
+      <div class="section-title">${I('list-checks')}Danh sách bài tập <span class="spacer"></span><span class="small muted" id="dsaFoundCount">${problems.length}/${problems.length} bài</span></div>
+      <div class="card toolbar dsa-toolbar">
+        <input class="input" id="dsaSearch" placeholder="Tìm theo tên bài, hàm, chủ đề…" style="flex:1;min-width:190px">
+        <div class="seg" id="dsaDiffSeg">
+          <button class="on" data-ddiff="">Tất cả</button>
+          <button data-ddiff="easy">Easy</button>
+          <button data-ddiff="medium">Medium</button>
+        </div>
+        <div class="seg" id="dsaStatSeg">
+          <button class="on" data-dstat="">Mọi trạng thái</button>
+          <button data-dstat="todo">Chưa làm</button>
+          <button data-dstat="attempted">Đang làm</button>
+          <button data-dstat="solved">Đã giải</button>
+        </div>
+        <div class="select">
+          <select id="dsaTagSel">
+            <option value="">Tất cả chủ đề (${stats.byTag.length})</option>
+            ${stats.byTag.map(t => `<option value="${esc(t.id)}">${esc(t.label)} (${t.solved}/${t.total})</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="card" id="dsaList"></div>`);
+
+    renderTagChips();
+    renderList();
+
+    view.oninput = e => {
+      if (e.target.id === 'dsaSearch') { query = e.target.value; renderList(); }
+    };
     view.onchange = e => {
-      if (e.target.id === 'onlyWrong') return viewMockResult(e.target.checked);
-      const c = e.target.closest('[data-check]');
-      if (!c) return;
-      const w = cur.written[c.dataset.wid];
-      const i = Number(c.dataset.check);
-      w.checks = w.checks.filter(x => x !== i);
-      if (c.checked) w.checks.push(i);
-      w.graded = true;
-      const s2 = sync();
-      view.querySelector(`[data-ws="${c.dataset.wid}"]`).textContent = writtenSelf(cur, eById[c.dataset.wid]);
-      $('#wscore').textContent = s2.written;
-      $('#total').textContent = s2.total;
-      $('#ring').style.setProperty('--p', s2.total);
+      if (e.target.id === 'dsaTagSel') { tag = e.target.value; renderTagChips(); renderList(); }
     };
     view.onclick = e => {
-      if (e.target.closest('[data-action="new"]')) {
-        if (hist && !hist.writtenGraded && !confirm('Bạn chưa chấm xong phần viết. Vẫn làm đề mới?')) return;
-        ST.current = null; save(); renderChrome('thi-thu'); viewMockStart();
+      const df = e.target.closest('[data-ddiff]');
+      if (df) {
+        difficulty = df.dataset.ddiff;
+        $$('#dsaDiffSeg button').forEach(b => b.classList.toggle('on', b.dataset.ddiff === difficulty));
+        return renderList();
+      }
+      const st = e.target.closest('[data-dstat]');
+      if (st) {
+        status = st.dataset.dstat;
+        $$('#dsaStatSeg button').forEach(b => b.classList.toggle('on', b.dataset.dstat === status));
+        return renderList();
+      }
+      const tg = e.target.closest('[data-dtag]');
+      if (tg) {
+        const clicked = tg.dataset.dtag;
+        tag = tag === clicked ? '' : clicked;
+        const sel = $('#dsaTagSel');
+        if (sel) sel.value = tag;
+        renderTagChips();
+        return renderList();
       }
     };
   }
 
-  route();
+  function viewDsaProblem(id) {
+    const problems = DSA.problems || [];
+    const idx = problems.findIndex(p => p && p.id === id);
+    if (idx < 0) {
+      view.innerHTML = page(`${head('Không tìm thấy bài DSA', 'Bài toán này không có trong bộ đề.', 'DSA')}<div class="card card-pad"><a class="btn primary" href="#/dsa">Về danh sách DSA</a></div>`);
+      return;
+    }
+    const prob = problems[idx];
+    const prevProb = idx > 0 ? problems[idx - 1] : null;
+    const nextProb = idx < problems.length - 1 ? problems[idx + 1] : null;
+    const entry = dsaEntry(prob.id);
+
+    let lang = 'cpp';
+    if (entry.lang === 'cpp') lang = 'cpp';
+    else if ((entry.lang === 'js' || entry.lang === 'python') && (entry.attempts > 0 || (entry.code && typeof entry.code[entry.lang] === 'string' && entry.code[entry.lang].trim()))) {
+      lang = entry.lang;
+    }
+    let cppStatus = null;
+    let cppChecking = false;
+    let running = false;
+    let runMode = '';
+    let lastRun = null;
+    let selTestIdx = 0;
+    let reviewBusy = false;
+    let reviewErr = '';
+    let reviewTimer = null;
+    let activeWorker = null;
+    let dead = false;
+
+    onCleanup(() => {
+      dead = true;
+      if (reviewTimer) { clearInterval(reviewTimer); reviewTimer = null; }
+      if (activeWorker) { try { activeWorker.terminate(); } catch (e) { /* bỏ qua */ } activeWorker = null; }
+    });
+
+    const getCode = l => (entry.code && typeof entry.code[l] === 'string' ? entry.code[l] : C.dsaStarterCode(prob, l));
+    const saveEditorCode = immediate => {
+      const ta = $('#dsaCode');
+      if (ta) entry.code[lang] = ta.value;
+      entry.lang = lang;
+      save(immediate);
+    };
+
+    function renderCppBanner() {
+      const box = $('#dsaCppBanner');
+      if (!box) return;
+      if (lang === 'cpp' && cppStatus && !cppStatus.found) {
+        box.innerHTML = renderGppInstallGuide({ showSettingsLink: true, checking: cppChecking, installCommand: cppStatus.installCommand });
+      } else {
+        box.innerHTML = '';
+      }
+    }
+
+    async function checkCppCompiler(showToast) {
+      cppChecking = true;
+      renderCppBanner();
+      try {
+        const st = await api('/dsa/cpp-status');
+        if (dead) return;
+        cppStatus = st;
+        cppChecking = false;
+        renderCppBanner();
+        renderRunBar();
+        if (showToast) {
+          toast(st.found ? 'Đã tìm thấy g++: ' + st.path : 'Vẫn chưa tìm thấy g++ trên máy', st.found ? 'ok' : 'bad');
+        }
+      } catch (e) {
+        if (dead) return;
+        cppChecking = false;
+        renderCppBanner();
+      }
+    }
+
+    const pTypes = (prob.types && Array.isArray(prob.types.params)) ? prob.types.params : [];
+    const retType = (prob.types && prob.types.return) || 'raw';
+    const usesList = pTypes.includes('list') || retType === 'list';
+    const usesTree = pTypes.includes('tree') || retType === 'tree';
+
+    function runJsInWorker(code, tests) {
+      return new Promise(resolve => {
+        if (activeWorker) { try { activeWorker.terminate(); } catch (e) { /* bỏ qua */ } activeWorker = null; }
+        let settled = false;
+        let worker;
+        try {
+          worker = new Worker('js/dsa-worker.js');
+        } catch (e) {
+          return resolve(C.dsaEvaluateRun({ error: 'Không khởi tạo được Web Worker: ' + e.message, totalMs: 0, results: [] }, tests, prob));
+        }
+        activeWorker = worker;
+        const finish = out => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (activeWorker === worker) activeWorker = null;
+          try { worker.terminate(); } catch (e) { /* bỏ qua */ }
+          resolve(out);
+        };
+        const timer = setTimeout(() => {
+          finish(C.dsaEvaluateRun({
+            timedOut: true,
+            totalMs: 2000,
+            error: 'Quá giới hạn 2 giây trong Web Worker (Time Limit Exceeded). Kiểm tra xem code có vòng lặp vô hạn không nhé!',
+            results: [],
+          }, tests, prob));
+        }, 2000);
+        worker.onmessage = ev => finish(ev.data);
+        worker.onerror = err => finish(C.dsaEvaluateRun({
+          error: 'Lỗi chạy Web Worker: ' + (err && err.message ? err.message : 'Runtime Error'),
+          totalMs: 0,
+          results: [],
+        }, tests, prob));
+        worker.postMessage({
+          problem: { id: prob.id, fn: prob.fn, params: prob.params, types: prob.types, compare: prob.compare },
+          code,
+          tests,
+        });
+      });
+    }
+
+    function renderHeadMeta() {
+      const box = $('#dsaHeadMeta');
+      if (!box) return;
+      const st = C.dsaProblemStatus(entry);
+      box.innerHTML = `${dsaDiffBadge(prob.difficulty)}
+        ${st === 'solved' ? '<span class="badge ok">' + I('check') + 'Đã giải</span>' : st === 'attempted' ? '<span class="badge warn">Đang làm</span>' : ''}
+        ${entry.attempts ? `<span class="small muted">${entry.attempts} lượt nộp</span>` : ''}`;
+    }
+
+    function renderHints() {
+      const box = $('#dsaHintsBox');
+      if (!box) return;
+      const hints = Array.isArray(prob.hints) ? prob.hints : [];
+      const opened = Math.max(0, Math.min(hints.length, Number(entry.hintsOpen) || 0));
+      const labels = ['Nấc 1 · Hướng tiếp cận', 'Nấc 2 · Cấu trúc dữ liệu / Kỹ thuật', 'Nấc 3 · Các bước chi tiết'];
+      const listHtml = hints.slice(0, opened).map((h, i) => `
+        <div class="dsa-hint-item">
+          <div class="dsa-hint-lbl">${I('lightbulb')}<b>${labels[i] || ('Gợi ý ' + (i + 1))}</b></div>
+          <div>${esc(h)}</div>
+        </div>`).join('');
+      box.innerHTML = `
+        <div class="row" style="margin-bottom:${opened ? '10px' : '0'}">
+          <b>${I('lightbulb')}Gợi ý 3 nấc</b>
+          <span class="small muted">(${opened}/${hints.length} đã mở)</span>
+          <span class="spacer"></span>
+          ${opened > 0 ? '<button class="btn sm ghost" data-act="hint-hide">Thu gọn</button>' : ''}
+          ${opened < hints.length ? `<button class="btn sm" data-act="hint-more">Mở gợi ý nấc ${opened + 1}/${hints.length}</button>` : ''}
+        </div>
+        ${listHtml}`;
+    }
+
+    function renderRunBar() {
+      const box = $('#dsaRunBar');
+      if (!box) return;
+      const hint = lang === 'cpp'
+        ? (cppStatus && !cppStatus.found ? 'C++17 · chưa thấy g++' : 'C++17 · g++ -O2 · biên dịch 20s / chạy 5s')
+        : (lang === 'python' ? 'Python · server · tối đa 5s' : 'JS · Web Worker · tối đa 2s');
+      box.innerHTML = `
+        <button class="btn" data-act="run-sample" ${running ? 'disabled' : ''}>${I('play')}${running && runMode === 'sample' ? 'Đang chạy…' : 'Chạy (test ví dụ)'}</button>
+        <button class="btn primary" data-act="run-submit" ${running ? 'disabled' : ''}>${I('send')}${running && runMode === 'submit' ? 'Đang chấm…' : 'Nộp bài (' + prob.tests.length + ' test)'}</button>
+        <span class="spacer"></span>
+        <span class="small muted">${hint}</span>`;
+    }
+
+    function renderLangBar() {
+      $$('#dsaLangSeg button[data-dlang]').forEach(b => b.classList.toggle('on', b.dataset.dlang === lang));
+      const sigEl = $('#dsaSigCode');
+      if (sigEl) {
+        sigEl.textContent = lang === 'cpp'
+          ? dsaCppSignature(prob)
+          : (prob.fn + '(' + (prob.params || []).join(', ') + ')');
+      }
+      const note = $('#dsaLangNote');
+      if (note) {
+        if (lang === 'cpp') {
+          note.textContent = 'Biên dịch một lần bằng g++ -std=c++17 -O2 (timeout 20s) và chạy toàn bộ test (timeout 5s). Viết trong class Solution (giữ nguyên tên hàm ' + prob.fn + ') · Tab chèn 2 dấu cách · Ctrl+Enter Chạy · Ctrl+Shift+Enter Nộp.';
+        } else if (lang === 'python') {
+          note.textContent = 'Chạy trong thư mục tạm trên server bằng Python (giới hạn 5 giây). Dùng tên hàm ' + prob.fn + (C.dsaCamelToSnake(prob.fn) !== prob.fn ? ' hoặc ' + C.dsaCamelToSnake(prob.fn) : '') + ' · Tab chèn 2 dấu cách · Ctrl+Enter Chạy · Ctrl+Shift+Enter Nộp.';
+        } else {
+          note.textContent = 'Chạy ngay trong Web Worker ở trình duyệt (giới hạn 2 giây). Tab chèn 2 dấu cách · Ctrl+Enter Chạy · Ctrl+Shift+Enter Nộp.';
+        }
+      }
+      renderCppBanner();
+      renderRunBar();
+    }
+
+    function renderResults() {
+      const box = $('#dsaResultsBox');
+      if (!box) return;
+      if (running) {
+        const busyText = lang === 'cpp'
+          ? (runMode === 'submit' ? 'Đang biên dịch C++17 và chấm toàn bộ ' + prob.tests.length + ' test…' : 'Đang biên dịch C++17 và chạy các test ví dụ…')
+          : (runMode === 'submit' ? 'Đang chấm toàn bộ ' + prob.tests.length + ' test…' : 'Đang chạy các test ví dụ…');
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>${busyText}</p></div>`;
+        return;
+      }
+      if (!lastRun) {
+        box.innerHTML = `<div class="card card-pad small muted">Bấm <b>Chạy</b> để thử nhanh với các test ví dụ, hoặc bấm <b>Nộp bài</b> để chấm toàn bộ ${prob.tests.length} test (gồm test biên).</div>`;
+        return;
+      }
+      const r = lastRun;
+      if (r.compilerMissing) {
+        box.innerHTML = `<div class="card card-pad dsa-res-card">
+          <div class="dsa-verdict-bar warn">
+            ${I('circle-alert', 'i-lg')}
+            <div>
+              <b>Chưa tìm thấy g++</b>
+              <div class="small">Cần cài trình biên dịch C++ để chạy &amp; chấm code C++ trên máy.</div>
+            </div>
+          </div>
+          ${renderGppInstallGuide({ showSettingsLink: true, checking: cppChecking, installCommand: r.installCommand })}
+        </div>`;
+        return;
+      }
+      const vCls = r.verdict === 'Accepted' ? 'ok' : r.verdict === 'Time Limit' ? 'warn' : 'bad';
+      const vIcon = r.verdict === 'Accepted' ? 'circle-check-big' : r.verdict === 'Time Limit' ? 'clock' : 'circle-x';
+      const results = Array.isArray(r.results) ? r.results : [];
+      if (selTestIdx >= results.length) selTestIdx = 0;
+
+      const tabsHtml = results.length
+        ? `<div class="dsa-test-tabs">${results.map((tc, i) => {
+          const cls = tc.passed ? 'ok' : tc.status === 'TLE' ? 'warn' : 'bad';
+          return `<button class="dsa-tc-tab ${cls} ${i === selTestIdx ? 'on' : ''}" data-tc="${i}">${tc.passed ? I('check') : I('x')}<span>Test ${i + 1}</span></button>`;
+        }).join('')}</div>`
+        : '';
+
+      let detailHtml = '';
+      if (results.length && results[selTestIdx]) {
+        const cur = results[selTestIdx];
+        const statusText = cur.passed ? 'Đạt' : cur.status === 'RE' ? 'Runtime Error' : cur.status === 'TLE' ? 'Time Limit' : 'Sai kết quả';
+        const statusCls = cur.passed ? 'ok' : cur.status === 'TLE' ? 'warn' : 'bad';
+        detailHtml = `<div class="dsa-tc-detail">
+          <div class="row" style="margin-bottom:8px">
+            <b>Test #${cur.index + 1}${cur.sample ? ' (ví dụ)' : ' (kiểm thử)'}</b>
+            <span class="badge ${statusCls}">${statusText}</span>
+            <span class="spacer"></span>
+            <span class="small muted">${cur.ms} ms</span>
+          </div>
+          <div class="dsa-kv"><span>Đầu vào</span><code>${esc(formatDsaArgs(prob.params, cur.input))}</code></div>
+          <div class="dsa-kv"><span>Mong đợi</span><code>${esc(C.dsaFormatValue(cur.expected, 400))}</code></div>
+          ${cur.error
+            ? `<div class="dsa-kv bad"><span>Lỗi</span><pre class="dsa-err-pre">${esc(cur.error)}</pre></div>`
+            : `<div class="dsa-kv ${cur.passed ? 'ok' : 'bad'}"><span>Nhận được</span><code>${esc(C.dsaFormatValue(cur.actual, 400))}</code></div>`}
+          ${cur.stdout ? `<div class="dsa-kv"><span>Console / Print / cout</span><pre class="dsa-err-pre">${esc(cur.stdout)}</pre></div>` : ''}
+        </div>`;
+      }
+
+      const compileMeta = (r.lang === 'cpp' && typeof r.compileMs === 'number' && r.verdict !== 'Compile Error')
+        ? ` · biên dịch ${r.compileMs} ms`
+        : '';
+      const subMeta = r.verdict === 'Compile Error'
+        ? `${r.mode === 'submit' ? 'Nộp bài' : 'Chạy thử'} · ${dsaLangLabel(r.lang)}${typeof r.compileMs === 'number' ? ' · ' + r.compileMs + ' ms' : ''}`
+        : `${r.mode === 'submit' ? 'Nộp bài' : 'Chạy thử'} · ${r.passed}/${r.total} test đạt · ${r.totalMs} ms${compileMeta} · ${dsaLangLabel(r.lang)}`;
+
+      box.innerHTML = `<div class="card card-pad dsa-res-card">
+        <div class="dsa-verdict-bar ${vCls}">
+          ${I(vIcon, 'i-lg')}
+          <div>
+            <b>${esc(r.verdict)}</b>
+            <div class="small">${subMeta}</div>
+          </div>
+          <span class="spacer"></span>
+          ${r.mode === 'submit' && r.verdict !== 'Accepted' && entry.failStreak > 0 && entry.failStreak < 3 ? `<span class="badge soft">Sai liên tiếp ${entry.failStreak}/3</span>` : ''}
+        </div>
+        ${r.error ? `<pre class="dsa-err-pre">${esc(r.error)}</pre>` : ''}
+        ${tabsHtml}
+        ${detailHtml}
+      </div>`;
+    }
+
+    function renderReview() {
+      const box = $('#dsaReviewBox');
+      if (!box) return;
+      if (reviewBusy) {
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>Neon đang review code của bạn… <b id="dsaRevEl">0</b> giây</p><p class="small muted">Phân tích độ phức tạp, chất lượng code, cách tối ưu và 2 câu hỏi vặn kiểu phỏng vấn, sau đó tự cập nhật kế hoạch ôn.</p></div>`;
+        return;
+      }
+      if (reviewErr) {
+        box.innerHTML = `<div class="card card-pad"><div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}Chưa review được code</div><p>${esc(reviewErr)}</p></div><div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="review-now">${I('rotate-ccw')}Thử lại</button></div></div>`;
+        return;
+      }
+      const rv = entry.review;
+      const canManualReview = entry.solved || (entry.failStreak || 0) >= 3 || (entry.attempts || 0) >= 3;
+      if (!rv) {
+        box.innerHTML = `<div class="card card-pad">
+          <div class="row">
+            <div style="flex:1;min-width:200px">
+              <b>${I('sparkles')}AI Review (Neon)</b>
+              <div class="small muted" style="margin-top:3px">Sau khi bạn nộp đạt <b>Accepted</b> hoặc nộp sai <b>3 lần</b>, Neon sẽ tự động phân tích độ phức tạp, chất lượng code, cách tốt hơn và hỏi vặn 2 câu phỏng vấn.</div>
+            </div>
+            ${canManualReview ? `<button class="btn sm primary" data-act="review-now">${I('sparkles')}Nhờ Neon review</button>` : ''}
+          </div>
+        </div>`;
+        return;
+      }
+      const reasonBadge = rv.reason === 'wrong_3'
+        ? '<span class="badge warn">Gỡ vướng sau 3 lần sai</span>'
+        : '<span class="badge ok">Review sau Accepted</span>';
+      box.innerHTML = `<div class="card card-pad dsa-review-card">
+        <div class="row">
+          <b>${I('sparkles')}AI Review · Neon</b>
+          ${reasonBadge}
+          <span class="badge soft">${dsaLangLabel(rv.lang)}</span>
+          <span class="spacer"></span>
+          ${rv.t ? `<span class="small muted">${fmtDate(rv.t)}</span>` : ''}
+        </div>
+        <p class="dsa-rev-summary">${nl2br(rv.summary_vi)}</p>
+        <div class="grid cols-2 dsa-cx-grid">
+          <div class="dsa-cx-box"><span>Độ phức tạp thời gian</span><b>${esc(rv.time_complexity)}</b></div>
+          <div class="dsa-cx-box"><span>Độ phức tạp bộ nhớ</span><b>${esc(rv.space_complexity)}</b></div>
+        </div>
+        ${rv.complexity_note_vi ? `<div class="small muted">${esc(rv.complexity_note_vi)}</div>` : ''}
+        <div class="dsa-rev-sec">
+          <div class="res-title">Chất lượng code &amp; biên</div>
+          <ul class="dsa-rev-list">${(rv.code_quality_vi || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        </div>
+        <div class="dsa-rev-sec">
+          <div class="res-title">Cách tốt hơn / Tối ưu</div>
+          <div class="directions" style="margin-bottom:0">${nl2br(rv.better_approach_vi)}</div>
+        </div>
+        <div class="dsa-rev-sec">
+          <div class="res-title">Câu hỏi vặn kiểu phỏng vấn</div>
+          <div class="dsa-iq-list">${(rv.interview_questions || []).map((q, i) => `
+            <div class="dsa-iq-item">
+              <div><b>Câu ${i + 1}:</b> ${esc(q.q_vi)}</div>
+              ${q.hint_vi ? `<details style="margin-top:6px"><summary>Gợi ý hướng trả lời</summary><div class="small muted" style="margin-top:4px">${esc(q.hint_vi)}</div></details>` : ''}
+            </div>`).join('')}</div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn sm" data-act="review-now">${I('rotate-ccw')}Review bản code hiện tại</button>
+          <button class="btn sm ghost" data-act="report-review">${I('flag')}Báo sai</button>
+        </div>
+      </div>`;
+    }
+
+    async function requestDsaReview(reason, runRes) {
+      if (reviewBusy) return;
+      saveEditorCode(false);
+      const code = getCode(lang);
+      const resObj = runRes || lastRun || { verdict: entry.lastVerdict || (entry.solved ? 'Accepted' : 'Wrong Answer'), passed: 0, total: prob.tests.length, results: [] };
+      const firstFail = (resObj.results || []).find(x => !x.passed);
+      const failedSample = firstFail
+        ? { input: firstFail.input, expected: firstFail.expected, actual: firstFail.actual, error: firstFail.error || '' }
+        : (resObj.error ? { error: resObj.error } : null);
+
+      reviewBusy = true;
+      reviewErr = '';
+      renderReview();
+      const t0 = Date.now();
+      if (reviewTimer) clearInterval(reviewTimer);
+      reviewTimer = setInterval(() => {
+        const el = $('#dsaRevEl');
+        if (el) el.textContent = Math.round((Date.now() - t0) / 1000);
+      }, 1000);
+
+      try {
+        const rv = await runAI('dsa_review', {
+          problem: { id: prob.id, title: prob.title, difficulty: prob.difficulty, tags: prob.tags, fn: prob.fn, params: prob.params, cpp: prob.cpp, statement: prob.statement },
+          lang,
+          code,
+          verdict: resObj.verdict,
+          passed: resObj.passed,
+          total: resObj.total,
+          failedSample,
+          triggerReason: reason,
+        });
+        if (reviewTimer) { clearInterval(reviewTimer); reviewTimer = null; }
+        reviewBusy = false;
+        entry.review = Object.assign({ t: Date.now(), lang, verdict: resObj.verdict, reason }, rv);
+        if (reason === 'wrong_3' && !entry.solved) {
+          const curP = (S.studyPlan && Array.isArray(S.studyPlan.dsaPriority)) ? S.studyPlan.dsaPriority.filter(x => x && x.id !== prob.id) : [];
+          curP.unshift({ id: prob.id, title: prob.title, why_vi: rv.summary_vi, added: today(), updated: today(), count: 1 });
+          S.studyPlan = Object.assign(C.blankStudyPlan(), S.studyPlan || {}, { dsaPriority: curP.slice(0, 20) });
+        }
+        save();
+        if (!dead) renderReview();
+        // Mục 8: đẩy kết quả review DSA sang Neon để điều chỉnh danh sách ôn (thẻ kiến thức DSA/JS + lời khuyên).
+        triggerStudyPlanUpdate({
+          source: 'DSA · ' + prob.title + ' (' + resObj.verdict + ')',
+          kind: 'dsa',
+          summary: rv.summary_vi || '',
+          mistakes: {
+            problemId: prob.id,
+            title: prob.title,
+            difficulty: prob.difficulty,
+            tags: prob.tags,
+            verdict: resObj.verdict,
+            passed: resObj.passed,
+            total: resObj.total,
+            time_complexity: rv.time_complexity,
+            space_complexity: rv.space_complexity,
+            code_quality_vi: rv.code_quality_vi,
+            better_approach_vi: rv.better_approach_vi,
+            weak_concepts: rv.weak_concepts,
+          },
+          useGrammar: false,
+          useCards: true,
+        });
+      } catch (e) {
+        if (reviewTimer) { clearInterval(reviewTimer); reviewTimer = null; }
+        reviewBusy = false;
+        reviewErr = e.code === 'het_luot'
+          ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.'
+          : 'AI lỗi: ' + e.message;
+        if (!dead) renderReview();
+      }
+    }
+
+    async function executeCode(mode) {
+      if (running) return;
+      saveEditorCode(true);
+      const code = getCode(lang);
+      if (!code.trim()) return toast('Viết code trước khi chạy nhé!', 'bad');
+      running = true;
+      runMode = mode;
+      renderRunBar();
+      renderResults();
+
+      const sampleTests = prob.tests.filter(tc => tc && tc.sample);
+      const testsToRun = mode === 'sample' ? (sampleTests.length ? sampleTests : prob.tests.slice(0, 3)) : prob.tests;
+      let res;
+      try {
+        if (lang === 'cpp' || lang === 'python') {
+          res = await api('/dsa/run', 'POST', { problemId: prob.id, code, mode, lang });
+        } else {
+          const out = await runJsInWorker(code, testsToRun);
+          res = Object.assign(out, { mode, lang: 'js' });
+        }
+      } catch (e) {
+        res = Object.assign(
+          C.dsaEvaluateRun({ error: e.message || 'Không gọi được runner', totalMs: 0, results: [] }, testsToRun, prob),
+          { mode, lang }
+        );
+      }
+
+      if (dead) return;
+      running = false;
+      lastRun = res;
+      if (res.compilerMissing) {
+        cppStatus = { found: false, installCommand: res.installCommand || CPP_INSTALL_CMD };
+        renderCppBanner();
+        renderRunBar();
+        renderResults();
+        return;
+      }
+      const failIdx = (res.results || []).findIndex(tc => !tc.passed);
+      selTestIdx = failIdx >= 0 ? failIdx : 0;
+
+      if (mode === 'submit') {
+        entry.attempts = (entry.attempts || 0) + 1;
+        entry.lastVerdict = res.verdict;
+        entry.lastAt = Date.now();
+        if (res.verdict === 'Accepted') {
+          const firstSolve = !entry.solved;
+          entry.solved = true;
+          entry.failStreak = 0;
+          if (!entry.solvedLangs.includes(lang)) entry.solvedLangs.push(lang);
+          if (S.studyPlan && Array.isArray(S.studyPlan.dsaPriority)) {
+            S.studyPlan.dsaPriority = S.studyPlan.dsaPriority.filter(x => x && x.id !== prob.id);
+          }
+          if (firstSolve) {
+            gain(prob.difficulty === 'medium' ? C.XP.dsa_medium : C.XP.dsa_easy, 'giải bài DSA: ' + prob.title);
+            celebrate();
+          } else {
+            toast('Accepted! Đạt ' + res.passed + '/' + res.total + ' test.', 'ok');
+          }
+          progress('dsa', 1);
+          renderSidebar('dsa');
+        } else {
+          entry.failStreak = (entry.failStreak || 0) + 1;
+          save();
+        }
+        renderHeadMeta();
+        renderRunBar();
+        renderResults();
+        renderReview();
+
+        const trig = C.dsaShouldTriggerReview(res.verdict, entry.failStreak);
+        if (trig.trigger) {
+          requestDsaReview(trig.reason, res);
+        }
+      } else {
+        renderRunBar();
+        renderResults();
+      }
+    }
+
+    const structNoteHtml = (usesList || usesTree)
+      ? `<div class="directions dsa-struct-note">${usesList ? '<div><b>ListNode:</b> <code>val</code>, <code>next</code> (C++: <code>struct ListNode { int val; ListNode* next; ... };</code>). Đã khai báo sẵn; đầu vào và kết quả tự chuyển đổi giữa mảng và <code>ListNode</code>.</div>' : ''}${usesTree ? '<div><b>TreeNode:</b> <code>val</code>, <code>left</code>, <code>right</code> (C++: <code>struct TreeNode { int val; TreeNode* left; TreeNode* right; ... };</code>). Đã khai báo sẵn; đầu vào và kết quả tự chuyển đổi giữa mảng level-order và <code>TreeNode</code>.</div>' : ''}</div>`
+      : '';
+
+    const examplesHtml = (prob.examples || []).map((ex, i) => `
+      <div class="dsa-example">
+        <div class="dsa-ex-lbl">Ví dụ ${i + 1}</div>
+        <div><b>Đầu vào:</b> <code>${esc(ex.input)}</code></div>
+        <div><b>Đầu ra:</b> <code>${esc(ex.output)}</code></div>
+        ${ex.explain ? `<div class="small muted"><b>Giải thích:</b> ${esc(ex.explain)}</div>` : ''}
+      </div>`).join('');
+
+    const numStr = String(idx + 1).padStart(2, '0');
+    view.innerHTML = page(`
+      <div class="game-head dsa-top-head">
+        <a class="btn ghost sm" href="#/dsa">${I('chevron-left')}Danh sách</a>
+        <b>#${numStr} · ${esc(prob.title)}</b>
+        <span class="row" id="dsaHeadMeta"></span>
+        <span class="spacer"></span>
+        <div class="row">
+          ${prevProb ? `<a class="btn sm ghost" href="#/dsa/${encodeURIComponent(prevProb.id)}" title="${esc(prevProb.title)}">${I('chevron-left')}Bài trước</a>` : ''}
+          ${nextProb ? `<a class="btn sm ghost" href="#/dsa/${encodeURIComponent(nextProb.id)}" title="${esc(nextProb.title)}">Bài tiếp${I('chevron-right')}</a>` : ''}
+        </div>
+      </div>
+      <div class="dsa-split">
+        <section class="dsa-left">
+          <div class="card card-pad dsa-stmt-card">
+            <div class="row" style="margin-bottom:10px">
+              ${(prob.tags || []).map(tid => `<span class="badge soft">${esc(C.DSA_TAG_LABELS[tid] || tid)}</span>`).join('')}
+              <span class="spacer"></span>
+              <code class="small" id="dsaSigCode">${esc(lang === 'cpp' ? dsaCppSignature(prob) : (prob.fn + '(' + (prob.params || []).join(', ') + ')'))}</code>
+            </div>
+            <div class="dsa-stmt-body">${formatDsaText(prob.statement)}</div>
+            ${structNoteHtml}
+            <div class="res-title" style="margin-top:16px">Ví dụ</div>
+            <div class="dsa-examples">${examplesHtml}</div>
+            <div class="res-title" style="margin-top:16px">Ràng buộc</div>
+            <ul class="dsa-constraints">${(prob.constraints || []).map(c => `<li><code>${esc(c)}</code></li>`).join('')}</ul>
+          </div>
+          <div class="card card-pad dsa-hints-card" id="dsaHintsBox"></div>
+        </section>
+        <section class="dsa-right">
+          <div class="card card-pad dsa-editor-card">
+            <div class="dsa-editor-head">
+              <div class="seg" id="dsaLangSeg">
+                <button class="${lang === 'cpp' ? 'on' : ''}" data-dlang="cpp">C++</button>
+                <button class="${lang === 'js' ? 'on' : ''}" data-dlang="js">JavaScript</button>
+                <button class="${lang === 'python' ? 'on' : ''}" data-dlang="python">Python</button>
+                <button disabled title="Máy chưa có kotlinc / JDK 17+ để chạy Kotlin cục bộ">Kotlin (chưa có compiler)</button>
+              </div>
+              <span class="spacer"></span>
+              <button class="btn sm ghost" data-act="reset-code" title="Khôi phục code khung ban đầu">${I('rotate-ccw')}Code mẫu</button>
+            </div>
+            <div id="dsaCppBanner"></div>
+            <div class="small muted dsa-lang-note" id="dsaLangNote"></div>
+            <textarea id="dsaCode" class="dsa-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+            <div class="row dsa-run-bar" id="dsaRunBar"></div>
+          </div>
+          <div id="dsaResultsBox"></div>
+          <div id="dsaReviewBox"></div>
+        </section>
+      </div>`, 'dsa-page');
+
+    const ta = $('#dsaCode');
+    ta.value = getCode(lang);
+
+    ta.addEventListener('input', () => {
+      entry.code[lang] = ta.value;
+      entry.lang = lang;
+      save();
+    });
+
+    ta.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        return executeCode(e.shiftKey ? 'submit' : 'sample');
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const val = ta.value;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        if (e.shiftKey) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const block = val.slice(lineStart, end);
+          const lines = block.split('\n');
+          let removedFirst = 0;
+          let totalRemoved = 0;
+          const updated = lines.map((ln, li) => {
+            const m = ln.match(/^ {1,2}|\t/);
+            if (!m) return ln;
+            const n = m[0].length;
+            if (li === 0) removedFirst = n;
+            totalRemoved += n;
+            return ln.slice(n);
+          }).join('\n');
+          ta.value = val.slice(0, lineStart) + updated + val.slice(end);
+          ta.selectionStart = Math.max(lineStart, start - removedFirst);
+          ta.selectionEnd = Math.max(ta.selectionStart, end - totalRemoved);
+        } else if (start === end) {
+          ta.value = val.slice(0, start) + '  ' + val.slice(end);
+          ta.selectionStart = ta.selectionEnd = start + 2;
+        } else {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const block = val.slice(lineStart, end);
+          const lines = block.split('\n');
+          const updated = lines.map(ln => '  ' + ln).join('\n');
+          ta.value = val.slice(0, lineStart) + updated + val.slice(end);
+          ta.selectionStart = start + 2;
+          ta.selectionEnd = end + lines.length * 2;
+        }
+        entry.code[lang] = ta.value;
+        save();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = ta.value;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const lineBefore = val.slice(lineStart, start);
+        const baseIndent = (lineBefore.match(/^[ \t]*/) || [''])[0];
+        const trimmed = lineBefore.trimEnd();
+        const extra = (trimmed.endsWith('{') || trimmed.endsWith(':')) ? '  ' : '';
+        const ins = '\n' + baseIndent + extra;
+        ta.value = val.slice(0, start) + ins + val.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + ins.length;
+        entry.code[lang] = ta.value;
+        save();
+      }
+    });
+
+    view.onclick = e => {
+      const cp = e.target.closest('[data-copy-cmd]');
+      if (cp) return copyTextToClipboard(cp.dataset.copyCmd, 'Đã sao chép lệnh cài g++!');
+      const lb = e.target.closest('[data-dlang]');
+      if (lb) {
+        const nextLang = lb.dataset.dlang;
+        if (nextLang !== lang) {
+          saveEditorCode(false);
+          lang = nextLang;
+          entry.lang = lang;
+          ta.value = getCode(lang);
+          save();
+          renderLangBar();
+        }
+        return;
+      }
+      const tc = e.target.closest('[data-tc]');
+      if (tc) {
+        selTestIdx = Number(tc.dataset.tc) || 0;
+        return renderResults();
+      }
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'run-sample') return executeCode('sample');
+      if (act === 'run-submit') return executeCode('submit');
+      if (act === 'recheck-gpp') return checkCppCompiler(true);
+      if (act === 'reset-code') {
+        if (!confirm('Khôi phục code ' + dsaLangLabel(lang) + ' của bài này về khung mẫu ban đầu?')) return;
+        const starter = C.dsaStarterCode(prob, lang);
+        entry.code[lang] = starter;
+        ta.value = starter;
+        save();
+        toast('Đã khôi phục code mẫu', 'ok');
+        return;
+      }
+      if (act === 'hint-more') {
+        entry.hintsOpen = Math.min((prob.hints || []).length, (Number(entry.hintsOpen) || 0) + 1);
+        save();
+        return renderHints();
+      }
+      if (act === 'hint-hide') {
+        entry.hintsOpen = 0;
+        save();
+        return renderHints();
+      }
+      if (act === 'review-now') {
+        return requestDsaReview(entry.solved ? 'accepted' : 'wrong_3', lastRun);
+      }
+      if (act === 'report-review') {
+        return report({ kind: 'dsa_review', problemId: prob.id, lang, review: entry.review });
+      }
+    };
+
+    renderHeadMeta();
+    renderHints();
+    renderLangBar();
+    renderResults();
+    renderReview();
+    checkCppCompiler(false);
+  }
+
+  // ================= LỘ TRÌNH & DỰ ÁN (Mục 7) =================
+  function ensureRoadmapState() {
+    S.roadmap = S.roadmap && typeof S.roadmap === 'object' ? S.roadmap : {};
+    S.roadmap.done = S.roadmap.done && typeof S.roadmap.done === 'object' ? S.roadmap.done : {};
+    S.roadmap.rewarded = S.roadmap.rewarded && typeof S.roadmap.rewarded === 'object' ? S.roadmap.rewarded : {};
+    S.roadmap.kotlin = S.roadmap.kotlin && typeof S.roadmap.kotlin === 'object' ? S.roadmap.kotlin : {};
+    S.roadmap.mentor = S.roadmap.mentor && typeof S.roadmap.mentor === 'object' ? S.roadmap.mentor : {};
+    return S.roadmap;
+  }
+  function roadmapTrackById(id) {
+    return (ROADMAP && Array.isArray(ROADMAP.tracks) ? ROADMAP.tracks : []).find(t => t && t.id === id) || null;
+  }
+  function kotlinModulesList() {
+    const t = roadmapTrackById('kotlin-android');
+    return t ? C.roadmapTrackItems(t) : [];
+  }
+  function kotlinModuleById(id) {
+    return kotlinModulesList().find(m => m && m.id === id) || null;
+  }
+  function kotlinEntry(moduleId) {
+    const rm = ensureRoadmapState();
+    if (!rm.kotlin[moduleId] || typeof rm.kotlin[moduleId] !== 'object') {
+      rm.kotlin[moduleId] = { lessonTurns: [], lessonDone: false, takeaways: [], quizDone: false, quizBest: 0, code: '', codeDone: false, review: null };
+    }
+    const e = rm.kotlin[moduleId];
+    if (!Array.isArray(e.lessonTurns)) e.lessonTurns = [];
+    if (!Array.isArray(e.takeaways)) e.takeaways = [];
+    return e;
+  }
+  function cardsForList(ids) {
+    const list = Array.isArray(ids) ? ids : [];
+    return list.map(id => (CARDS.cards || []).find(c => c && c.id === id)).filter(Boolean);
+  }
+  function toggleMilestoneDone(track, item) {
+    if (!track || !item || !item.id) return false;
+    const rm = ensureRoadmapState();
+    const k = today();
+    const res = C.toggleRoadmapItem(rm.done, item.id, k);
+    rm.done = res.doneMap;
+    if (res.done) {
+      if (!rm.rewarded[item.id]) {
+        rm.rewarded[item.id] = k;
+        gain(C.XP.roadmap_milestone, 'xong mốc: ' + item.title);
+      } else {
+        toast('Đã đánh dấu xong mốc: ' + item.title, 'ok');
+      }
+      if (track.questKey === 'kotlin' || track.questKey === 'project_rn' || track.questKey === 'project_kt') {
+        progress(track.questKey, 1);
+      }
+    }
+    save();
+    renderSidebar(routeKey());
+    return res.done;
+  }
+  function renderTodayRoadmapStrip(k) {
+    if (!ROADMAP || !Array.isArray(ROADMAP.tracks) || !ROADMAP.tracks.length) return '';
+    const ov = C.roadmapOverview(ROADMAP, S && S.roadmap && S.roadmap.done, k);
+    const hot = ov.tracks.filter(x => x.status.highlight).slice(0, 3);
+    const shown = hot.length ? hot : ov.tracks.slice(0, 3);
+    return `<div class="section-title">${I('flag')}Lộ trình &amp; Dự án <span class="spacer"></span><a class="btn ghost sm" href="#/lo-trinh">Xem dòng thời gian (${ov.doneMilestones}/${ov.totalMilestones})${I('arrow-right')}</a></div>
+      <div class="grid cols-3">${shown.map(({ track, progress: pr, status }) => `
+        <a class="card card-pad rm-mini-card ${status.highlight ? 'is-hot' : ''}" href="#/lo-trinh/${encodeURIComponent(track.id)}">
+          <div class="row" style="margin-bottom:6px"><b>${esc(track.short || track.title)}</b><span class="spacer"></span><span class="badge ${status.state === 'completed' ? 'ok' : status.highlight ? 'warn' : 'soft'}">${pr.done}/${pr.total}</span></div>
+          <div class="progress thin"><i style="width:${pr.pct}%"></i></div>
+          <div class="small muted" style="margin-top:8px">${esc(status.label)}</div>
+        </a>`).join('')}</div>`;
+  }
+  function openCardPeek(cardId) {
+    const c = (CARDS.cards || []).find(x => x && x.id === cardId);
+    if (!c) return toast('Chưa tìm thấy thẻ kiến thức: ' + cardId, 'bad');
+    closeCardPeek();
+    const wrap = document.createElement('div');
+    wrap.id = 'cardPeekModal';
+    wrap.className = 'rm-modal-backdrop';
+    wrap.innerHTML = `<div class="card card-pad rm-modal" role="dialog" aria-modal="true">
+      <div class="row" style="margin-bottom:10px">
+        <span class="badge soft">${esc(trackName(c.track))}</span>
+        ${c.applies_to ? `<span class="small muted">${esc(c.applies_to)}</span>` : ''}
+        <span class="spacer"></span>
+        <button class="icon-btn" data-close-peek aria-label="Đóng">${I('x')}</button>
+      </div>
+      <h3 style="margin:0 0 8px">${esc(c.concept)}</h3>
+      <p style="margin:0 0 12px">${esc(c.summary)}</p>
+      ${(c.key_points || []).length ? `<div class="res-title">Ý chính</div><ul class="dsa-rev-list">${c.key_points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+      ${(c.pitfalls || []).length ? `<div class="res-title" style="margin-top:12px">Lỗi hay gặp</div><ul class="dsa-rev-list">${c.pitfalls.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+      ${(c.sources || []).length ? `<div class="small muted" style="margin-top:12px">Nguồn chính thức: ${c.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(s.replace(/^https?:\/\//, '').slice(0, 62))}</a>`).join(' · ')}</div>` : ''}
+      <div class="row" style="margin-top:16px">
+        <a class="btn primary sm" href="#/phong-van?track=${encodeURIComponent(c.track)}" data-close-peek>${I('message-square')}Phỏng vấn chủ đề ${esc(trackName(c.track))}</a>
+        <span class="spacer"></span>
+        <button class="btn sm" data-close-peek>Đóng</button>
+      </div>
+    </div>`;
+    wrap.addEventListener('click', ev => {
+      if (ev.target === wrap || ev.target.closest('[data-close-peek]')) closeCardPeek();
+    });
+    document.body.appendChild(wrap);
+    if (!cardPeekEscBound) {
+      cardPeekEscBound = true;
+      window.addEventListener('keydown', onCardPeekEsc);
+    }
+  }
+  let cardPeekEscBound = false;
+  function onCardPeekEsc(ev) {
+    if (ev.key === 'Escape' && document.getElementById('cardPeekModal')) closeCardPeek();
+  }
+  function closeCardPeek() {
+    const el = document.getElementById('cardPeekModal');
+    if (el) el.remove();
+  }
+  function renderCardChips(cardIds) {
+    const cards = cardsForList(cardIds);
+    if (!cards.length) return '';
+    return `<div class="rm-card-chips">${cards.map(c => `<button type="button" class="rm-card-chip" data-peek-card="${esc(c.id)}" title="${esc(c.summary)}">${I('brain')}<span>${esc(c.concept)}</span></button>`).join('')}</div>`;
+  }
+  function renderJdkInstallGuide() {
+    return `<details class="card card-pad rm-jdk-card">
+      <summary><b>${I('info')}Hướng dẫn cài JDK 17 và kotlinc trên Windows (để sau này chạy Kotlin trực tiếp trên máy)</b></summary>
+      <div class="prose small" style="margin-top:12px">
+        <p>Hiện tại máy mới có Java 8 (quá cũ cho Kotlin 2 và Android hiện đại) và chưa cài trình biên dịch <code>kotlinc</code>, nên trước mắt bạn chạy thử code trên <a href="https://play.kotlinlang.org" target="_blank" rel="noopener">Kotlin Playground</a> và nhờ Neon review ngay tại đây.</p>
+        <ol>
+          <li><b>Cài JDK 17 (Eclipse Temurin 17 LTS):</b> mở PowerShell và chạy <code>winget install EclipseAdoptium.Temurin.17.JDK</code> (hoặc tải bản cài MSI tại <a href="https://adoptium.net/temurin/releases/?version=17" target="_blank" rel="noopener">adoptium.net</a>). Đặt biến môi trường <code>JAVA_HOME</code> trỏ tới thư mục JDK 17 và đưa <code>%JAVA_HOME%\\bin</code> lên đầu <code>PATH</code>.</li>
+          <li><b>Cài Kotlin Compiler (<code>kotlinc</code>):</b> tải file <code>kotlin-compiler-2.x.x.zip</code> từ <a href="https://github.com/JetBrains/kotlin/releases" target="_blank" rel="noopener">GitHub Releases của JetBrains/kotlin</a>, giải nén vào ví dụ <code>C:\\tools\\kotlinc</code> rồi thêm <code>C:\\tools\\kotlinc\\bin</code> vào <code>PATH</code> (hoặc cài qua SDKMAN/Scoop: <code>scoop install kotlin</code>).</li>
+          <li><b>Kiểm tra lại sau khi mở terminal mới:</b> chạy <code>java -version</code> (thấy bản 17+) và <code>kotlinc -version</code> (thấy Kotlin 2.x). Khi đủ cả hai, Trạm học có thể bật thêm runner chạy Kotlin cục bộ giống Python ở trang DSA.</li>
+        </ol>
+      </div>
+    </details>`;
+  }
+  function shortDateVi(iso) {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] : iso;
+  }
+  function attachCodeEditorKeys(ta, onUpdate, onCtrlEnter) {
+    ta.addEventListener('keydown', e => {
+      if (onCtrlEnter && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        return onCtrlEnter(e.shiftKey);
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const val = ta.value, start = ta.selectionStart, end = ta.selectionEnd;
+        if (e.shiftKey) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const lines = val.slice(lineStart, end).split('\n');
+          let removedFirst = 0, totalRemoved = 0;
+          const updated = lines.map((ln, li) => {
+            const m = ln.match(/^ {1,2}|\t/);
+            if (!m) return ln;
+            const n = m[0].length;
+            if (li === 0) removedFirst = n;
+            totalRemoved += n;
+            return ln.slice(n);
+          }).join('\n');
+          ta.value = val.slice(0, lineStart) + updated + val.slice(end);
+          ta.selectionStart = Math.max(lineStart, start - removedFirst);
+          ta.selectionEnd = Math.max(ta.selectionStart, end - totalRemoved);
+        } else if (start === end) {
+          ta.value = val.slice(0, start) + '  ' + val.slice(end);
+          ta.selectionStart = ta.selectionEnd = start + 2;
+        } else {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const lines = val.slice(lineStart, end).split('\n');
+          ta.value = val.slice(0, lineStart) + lines.map(ln => '  ' + ln).join('\n') + val.slice(end);
+          ta.selectionStart = start + 2;
+          ta.selectionEnd = end + lines.length * 2;
+        }
+        onUpdate(ta.value);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = ta.value, start = ta.selectionStart, end = ta.selectionEnd;
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const lineBefore = val.slice(lineStart, start);
+        const baseIndent = (lineBefore.match(/^[ \t]*/) || [''])[0];
+        const trimmed = lineBefore.trimEnd();
+        const extra = (trimmed.endsWith('{') || trimmed.endsWith('(')) ? '  ' : '';
+        const ins = '\n' + baseIndent + extra;
+        ta.value = val.slice(0, start) + ins + val.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + ins.length;
+        onUpdate(ta.value);
+      }
+    });
+  }
+
+  function viewRoadmap() {
+    ensureRoadmapState();
+    const k = today();
+    const tracks = (ROADMAP && Array.isArray(ROADMAP.tracks)) ? ROADMAP.tracks : [];
+    if (!tracks.length) {
+      view.innerHTML = page(`${head('Lộ trình & Dự án', 'Chưa tải được file data/roadmap.json.', 'Học')}<div class="card card-pad empty">Kiểm tra lại file <code>data/roadmap.json</code>.</div>`);
+      return;
+    }
+    const expanded = {};
+    const ktCount = (CARDS.cards || []).filter(c => c.track === 'kotlin').length;
+    const andCount = (CARDS.cards || []).filter(c => c.track === 'android').length;
+    const enabled = C.normalizeEnabledTracks(SET.enabledTracks);
+
+    const rangeStart = (ROADMAP.range && ROADMAP.range.start) || '2026-11-28';
+    const rangeEnd = (ROADMAP.range && ROADMAP.range.end) || '2027-03-31';
+    const spanDays = Math.max(1, C.diffDays(rangeStart, rangeEnd));
+    const clampPct = d => Math.max(0, Math.min(100, (100 * C.diffDays(rangeStart, d)) / spanDays));
+    const todayPct = clampPct(k);
+
+    onCleanup(() => closeCardPeek());
+
+    function render() {
+      const ov = C.roadmapOverview(ROADMAP, S.roadmap.done, k);
+      const hotNames = ov.tracks.filter(x => x.status.highlight).map(x => x.track.short || x.track.title);
+
+      const timelineRows = ov.tracks.map(({ track, progress: pr, status }) => {
+        const left = clampPct(track.start);
+        const right = clampPct(track.end);
+        const width = Math.max(8, right - left);
+        return `<a class="rm-tl-row ${status.highlight ? 'is-hot' : ''}" href="#/lo-trinh/${encodeURIComponent(track.id)}">
+          <div class="rm-tl-lbl">
+            <b>${esc(track.short || track.title)}</b>
+            <span>${shortDateVi(track.start)} – ${shortDateVi(track.end)}</span>
+          </div>
+          <div class="rm-tl-lane">
+            <span class="rm-tl-today" style="left:${todayPct.toFixed(1)}%"></span>
+            <div class="rm-tl-bar ${status.state === 'completed' ? 'ok' : status.highlight ? 'hot' : ''}" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%">
+              <i style="width:${pr.pct}%"></i>
+              <span>${pr.done}/${pr.total}</span>
+            </div>
+          </div>
+        </a>`;
+      }).join('');
+
+      const trackCards = ov.tracks.map(({ track, progress: pr, status }) => {
+        const items = C.roadmapTrackItems(track);
+        const isOpen = expanded[track.id] !== undefined ? expanded[track.id] : status.highlight;
+        const inDaily = !track.questKey || enabled[track.questKey] !== false;
+        const ctaLabel = track.type === 'modules'
+          ? 'Mở 12 module Kotlin & Android'
+          : track.type === 'project'
+            ? 'Mở mốc & Mentor dự án'
+            : 'Xem chi tiết track';
+        const statusCls = status.state === 'completed' ? 'ok' : status.state === 'overdue' ? 'bad' : status.highlight ? 'warn' : 'soft';
+
+        const msRows = isOpen
+          ? `<div class="rm-ms-preview">${items.map((it, idx) => {
+              const checked = !!S.roadmap.done[it.id];
+              const modProg = track.type === 'modules' ? C.kotlinModuleProgress(it.id, S.roadmap.kotlin) : null;
+              return `<div class="rm-ms-mini ${checked ? 'done' : ''}">
+                <input type="checkbox" class="check" data-tick="${esc(track.id)}::${esc(it.id)}" ${checked ? 'checked' : ''} aria-label="Đánh dấu xong ${esc(it.title)}">
+                <div class="rm-ms-mini-body">
+                  <div class="row" style="gap:6px">
+                    <b>${String(idx + 1).padStart(2, '0')}. ${esc(it.title)}</b>
+                    ${modProg && modProg.count ? `<span class="badge ${modProg.complete ? 'ok' : 'soft'}">${modProg.count}/3 phần</span>` : ''}
+                  </div>
+                  <div class="small muted"><b>Xong khi:</b> ${esc(it.doneWhen)}</div>
+                </div>
+                ${track.type === 'modules' ? `<a class="btn sm ghost" href="#/lo-trinh/kotlin/${encodeURIComponent(it.id)}">Học${I('arrow-right')}</a>` : ''}
+              </div>`;
+            }).join('')}</div>`
+          : '';
+
+        return `<div class="card card-pad rm-track-card ${status.highlight ? 'is-hot' : ''} ${status.state === 'completed' ? 'is-done' : ''}">
+          <div class="rm-track-head">
+            <div style="flex:1;min-width:220px">
+              <div class="row" style="gap:6px;margin-bottom:4px">
+                <span class="badge ${statusCls}">${esc(status.label)}</span>
+                <span class="badge soft">${I('calendar-days')}Gợi ý ${viDate(track.start)} – ${viDate(track.end)}</span>
+                <span class="badge ${inDaily ? 'ok' : 'soft'}">${inDaily ? 'Có trong nhiệm vụ ngày' : 'Đang tắt ở nhiệm vụ ngày'}</span>
+              </div>
+              <h3 class="rm-track-title">${esc(track.title)}</h3>
+              <p class="small muted" style="margin:4px 0 0">${esc(track.summary)}</p>
+            </div>
+            <div class="rm-track-pct">
+              <b>${pr.done}/${pr.total}</b>
+              <span class="small muted">${track.type === 'modules' ? 'module' : 'mốc'} (${pr.pct}%)</span>
+            </div>
+          </div>
+          <div class="progress thin" style="margin:12px 0"><i style="width:${pr.pct}%"></i></div>
+          ${Array.isArray(track.stack) && track.stack.length ? `<div class="row" style="gap:6px;margin-bottom:12px">${track.stack.map(s => `<span class="badge soft">${esc(s)}</span>`).join('')}</div>` : ''}
+          <div class="row">
+            <a class="btn sm primary" href="${track.id === 'kotlin-android' ? '#/kotlin' : '#/lo-trinh/' + encodeURIComponent(track.id)}">${esc(ctaLabel)}${I('arrow-right')}</a>
+            ${track.actionHref ? `<a class="btn sm" href="${esc(track.id === 'thesis' ? '#/khoa-luan' : track.actionHref)}">${esc(track.actionLabel || 'Mở')}</a>` : ''}
+            <button class="btn sm ghost" data-toggle-track="${esc(track.id)}">${isOpen ? 'Ẩn danh sách mốc' : 'Xem & tick nhanh ' + items.length + (track.type === 'modules' ? ' module' : ' mốc')}</button>
+          </div>
+          ${msRows}
+        </div>`;
+      }).join('');
+
+      view.innerHTML = page(`
+        ${head('Lộ trình', 'Tổng quan dòng thời gian 6 track từ nay tới 31/03/2027. Mọi trang luôn mở ngay, không khóa theo ngày; ngày gợi ý chỉ quyết định thời điểm tự đưa vào kế hoạch hằng ngày.', 'Khác')}
+        <div class="grid cols-3">
+          <div class="card stat">
+            <div class="k">${I('flag')}Tổng tiến độ lộ trình</div>
+            <div class="v">${ov.doneMilestones} <small>/ ${ov.totalMilestones}</small></div>
+            <div class="progress thin" style="margin-top:8px"><i style="width:${ov.pct}%"></i></div>
+            <div class="s">Hoàn thành ${ov.pct}% tổng số mốc &amp; module</div>
+          </div>
+          <div class="card stat">
+            <div class="k">${I('clock')}Đang tới hạn gợi ý</div>
+            <div class="v">${ov.highlightedCount} <small>/ ${ov.tracks.length} track</small></div>
+            <div class="s">${hotNames.length ? esc(hotNames.join(' · ')) : 'Mọi track đang đúng nhịp'}</div>
+          </div>
+          <div class="card stat">
+            <div class="k">${I('brain')}Kho thẻ Kotlin &amp; Android</div>
+            <div class="v">${ktCount + andCount} <small>thẻ</small></div>
+            <div class="s">${ktCount} thẻ Kotlin · ${andCount} thẻ Android · <a href="#/phong-van?track=kotlin" style="text-decoration:underline">Phỏng vấn ngay</a></div>
+          </div>
+        </div>
+        <div class="section-title">${I('calendar-days')}Dòng thời gian (11/2026 – 03/2027) <span class="spacer"></span><span class="small muted">Vạch dọc là hôm nay (${viDate(k)}) · bấm track để mở</span></div>
+        <div class="card card-pad rm-timeline">
+          <div class="rm-tl-axis"><span>11/2026</span><span>12/2026</span><span>01/2027</span><span>02/2027</span><span>03/2027</span></div>
+          ${timelineRows}
+        </div>
+        <div class="section-title">${I('list-checks')}6 Track lộ trình <span class="spacer"></span><a class="btn sm ghost" href="#/cai-dat">${I('settings-2')}Bật/tắt track trong nhiệm vụ ngày</a></div>
+        <div class="rm-track-list">${trackCards}</div>`);
+    }
+
+    render();
+    view.onchange = e => {
+      const cb = e.target.closest('[data-tick]');
+      if (!cb) return;
+      const [tid, iid] = cb.dataset.tick.split('::');
+      const tr = roadmapTrackById(tid);
+      const item = tr && C.roadmapTrackItems(tr).find(x => x.id === iid);
+      if (tr && item) {
+        toggleMilestoneDone(tr, item);
+        render();
+      }
+    };
+    view.onclick = e => {
+      const pk = e.target.closest('[data-peek-card]');
+      if (pk) return openCardPeek(pk.dataset.peekCard);
+      const tg = e.target.closest('[data-toggle-track]');
+      if (tg) {
+        const id = tg.dataset.toggleTrack;
+        const tr = roadmapTrackById(id);
+        const st = tr ? C.roadmapTrackStatus(tr, S.roadmap.done, k) : { highlight: false };
+        const cur = expanded[id] !== undefined ? expanded[id] : st.highlight;
+        expanded[id] = !cur;
+        return render();
+      }
+    };
+  }
+
+  function viewRoadmapTrack(trackId) {
+    ensureRoadmapState();
+    const track = roadmapTrackById(trackId);
+    if (!track) {
+      view.innerHTML = page(`${head('Không tìm thấy track', 'Track này không có trong lộ trình.', 'Lộ trình')}<div class="card card-pad"><a class="btn primary" href="#/lo-trinh">Về Lộ trình</a></div>`);
+      return;
+    }
+    const k = today();
+    const items = C.roadmapTrackItems(track);
+    let dead = false;
+    let folderInfo = null;
+    let folderBusy = false;
+    let mentorBusy = false;
+    let mentorErr = '';
+    let mentorFocusId = '';
+    let mentorNote = '';
+    let mentorTimer = null;
+    let dirDraft = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].dir) || '';
+    let filesDraft = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].files) || '';
+
+    onCleanup(() => {
+      dead = true;
+      closeCardPeek();
+      if (mentorTimer) { clearInterval(mentorTimer); mentorTimer = null; }
+    });
+
+    function renderFolderInfo() {
+      const box = $('#rmFolderInfo');
+      if (!box) return;
+      if (folderBusy) { box.innerHTML = '<div class="small muted">Đang kiểm tra thư mục dự án…</div>'; return; }
+      if (!folderInfo) {
+        box.innerHTML = dirDraft
+          ? '<div class="small muted">Bấm <b>Lưu &amp; kiểm tra thư mục</b> để xem danh sách file an toàn mà Mentor sẽ đọc.</div>'
+          : '<div class="small muted">Nhập đường dẫn thư mục dự án trên máy bạn (ví dụ <code>' + esc(track.defaultDir || 'E:\\baitap\\my-project') + '</code>) rồi bấm <b>Lưu &amp; kiểm tra thư mục</b>. File <code>.env</code>, khóa bí mật và thư mục build luôn bị chặn.</div>';
+        return;
+      }
+      if (!folderInfo.exists) {
+        box.innerHTML = `<div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}Chưa đọc được thư mục</div><p>${esc(folderInfo.error || 'Không thấy thư mục')} <code>${esc(folderInfo.dir || dirDraft)}</code></p></div>`;
+        return;
+      }
+      const okFiles = (folderInfo.files || []).filter(f => f.ok);
+      box.innerHTML = `<div class="rm-folder-ok">
+        <div class="row" style="margin-bottom:6px">
+          <span class="badge ok">${I('circle-check-big')}Đọc được ${okFiles.length}/${(folderInfo.files || []).length} file chính</span>
+          <span class="badge soft">${folderInfo.auto ? 'Tự quét file chính' : 'Theo danh sách chỉ định'}</span>
+          <span class="small muted">Tìm thấy ${folderInfo.totalFound || (folderInfo.tree || []).length} file an toàn (đã bỏ qua .git, node_modules, build và file bí mật)</span>
+        </div>
+        <div class="rm-file-list">${(folderInfo.files || []).map(f => `<div class="small">${f.ok ? I('circle-check-big') : I('circle-x')} <code>${esc(f.path)}</code> · ${f.ok ? f.lines + ' dòng' + (f.truncated ? ' (gửi đoạn đầu)' : '') : esc(f.error)}</div>`).join('') || '<div class="small muted">Thư mục hiện chưa có file code nào.</div>'}</div>
+      </div>`;
+    }
+
+    function renderMentorBox() {
+      const box = $('#rmMentorBox');
+      if (!box) return;
+      if (mentorBusy) {
+        const focusItem = mentorFocusId ? items.find(x => x.id === mentorFocusId) : null;
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>Mentor dự án (Neon) đang đọc code và đối chiếu mốc… <b id="rmMenEl">0</b> giây</p><p class="small muted">${focusItem ? 'Đang xem kỹ mốc: ' + esc(focusItem.title) : 'Đang đánh giá tổng thể toàn dự án theo các tiêu chí "xong khi".'}</p></div>`;
+        return;
+      }
+      if (mentorErr) {
+        box.innerHTML = `<div class="card card-pad"><div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}Mentor chưa xem được dự án</div><p>${esc(mentorErr)}</p></div><div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="mentor-run" data-mid="${esc(mentorFocusId)}">${I('rotate-ccw')}Thử lại</button></div></div>`;
+        return;
+      }
+      const saved = S.roadmap.mentor[track.id];
+      if (!saved) {
+        box.innerHTML = `<div class="card card-pad small muted">Chưa có nhận xét nào từ Mentor cho dự án này. Hãy chọn thư mục dự án ở trên rồi bấm <b>Nhờ mentor xem tổng thể</b> hoặc bấm <b>Nhờ mentor xem</b> ngay trên từng mốc bên dưới.</div>`;
+        return;
+      }
+      const stLabel = { done: ['ok', 'Đạt'], in_progress: ['warn', 'Đang làm'], not_started: ['soft', 'Chưa bắt đầu'] };
+      const focusItem = saved.milestoneId ? items.find(x => x.id === saved.milestoneId) : null;
+      box.innerHTML = `<div class="card card-pad dsa-review-card">
+        <div class="row">
+          <b>${I('sparkles')}Nhận xét Mentor dự án · Neon</b>
+          ${focusItem ? `<span class="badge soft">Mốc: ${esc(focusItem.title)}</span>` : '<span class="badge soft">Tổng thể dự án</span>'}
+          <span class="spacer"></span>
+          ${saved.t ? `<span class="small muted">${fmtDate(saved.t)}</span>` : ''}
+        </div>
+        <p class="dsa-rev-summary">${nl2br(saved.summary_vi)}</p>
+        ${(saved.milestone_status || []).length ? `<div class="dsa-rev-sec"><div class="res-title">Đối chiếu tiến độ theo mốc</div>
+          <div class="rm-mentor-ms">${saved.milestone_status.map(ms => {
+            const it = items.find(x => x.id === ms.id);
+            const [cls, txt] = stLabel[ms.status] || ['soft', ms.status];
+            return `<div class="rm-mentor-ms-row"><span class="badge ${cls}">${txt}</span><div><b>${esc(it ? it.title : ms.id)}</b>${ms.note_vi ? `<div class="small muted">${esc(ms.note_vi)}</div>` : ''}</div></div>`;
+          }).join('')}</div></div>` : ''}
+        ${(saved.strengths_vi || []).length ? `<div class="dsa-rev-sec"><div class="res-title">Điểm làm tốt</div><ul class="dsa-rev-list">${saved.strengths_vi.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+        ${(saved.gaps_vi || []).length ? `<div class="dsa-rev-sec"><div class="res-title">Chỗ còn thiếu / Cần sửa</div><ul class="dsa-rev-list">${saved.gaps_vi.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+        ${(saved.next_steps_vi || []).length ? `<div class="dsa-rev-sec"><div class="res-title">Bước tiếp theo đề xuất</div>
+          <div class="dsa-iq-list">${saved.next_steps_vi.map((st, i) => `<div class="dsa-iq-item"><b>Bước ${i + 1}: ${esc(st.step)}</b>${st.detail_vi ? `<div class="small muted" style="margin-top:4px">${esc(st.detail_vi)}</div>` : ''}</div>`).join('')}</div></div>` : ''}
+        ${saved.interview_tip_vi ? `<div class="directions" style="margin-bottom:0"><b>Mẹo kể khi phỏng vấn:</b> ${esc(saved.interview_tip_vi)}</div>` : ''}
+        <div class="row" style="margin-top:6px">
+          <button class="btn sm ghost" data-act="report-mentor">${I('flag')}Báo sai</button>
+        </div>
+      </div>`;
+    }
+
+    async function saveAndCheckFolder(silentToast) {
+      const dEl = $('#rmProjDir');
+      const fEl = $('#rmProjFiles');
+      if (dEl) dirDraft = dEl.value.trim();
+      if (fEl) filesDraft = fEl.value;
+      folderBusy = true;
+      renderFolderInfo();
+      try {
+        const j = await api('/roadmap/project', 'PUT', { projectId: track.id, dir: dirDraft, files: filesDraft });
+        if (j && j.settings) SET = j.settings;
+        folderInfo = j.info || null;
+        folderBusy = false;
+        if (!dead) {
+          renderFolderInfo();
+          if (!silentToast) toast(folderInfo && folderInfo.exists ? 'Đã lưu thư mục dự án' : 'Đã lưu đường dẫn (chưa thấy thư mục này trên máy)', folderInfo && folderInfo.exists ? 'ok' : 'bad');
+        }
+        return folderInfo;
+      } catch (e) {
+        folderBusy = false;
+        if (!dead) {
+          folderInfo = { exists: false, dir: dirDraft, error: e.message };
+          renderFolderInfo();
+          toast('Không lưu được thư mục: ' + e.message, 'bad');
+        }
+        return null;
+      }
+    }
+
+    async function askMentor(milestoneId) {
+      if (mentorBusy) return;
+      const dEl = $('#rmProjDir');
+      const fEl = $('#rmProjFiles');
+      const qEl = $('#rmMentorQ');
+      if (dEl) dirDraft = dEl.value.trim();
+      if (fEl) filesDraft = fEl.value;
+      if (qEl) mentorNote = qEl.value.trim();
+      if (!dirDraft) {
+        toast('Hãy nhập đường dẫn thư mục dự án trước khi nhờ mentor xem nhé!', 'bad');
+        if (dEl) { dEl.focus(); dEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        return;
+      }
+      const savedDir = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].dir) || '';
+      const savedFiles = (SET.roadmapProjects && SET.roadmapProjects[track.id] && SET.roadmapProjects[track.id].files) || '';
+      if (dirDraft !== savedDir || filesDraft !== savedFiles) {
+        const chk = await saveAndCheckFolder(true);
+        if (!chk || !chk.exists) return;
+      }
+      mentorFocusId = milestoneId || '';
+      mentorBusy = true;
+      mentorErr = '';
+      renderMentorBox();
+      const box = $('#rmMentorBox');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      const t0 = Date.now();
+      if (mentorTimer) clearInterval(mentorTimer);
+      mentorTimer = setInterval(() => { const el = $('#rmMenEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+
+      try {
+        const r = await runAI('project_mentor', {
+          projectId: track.id,
+          trackTitle: track.title,
+          projectGoal: track.summary,
+          milestoneId: mentorFocusId || undefined,
+          milestones: items.map(m => ({ id: m.id, title: m.title, doneWhen: m.doneWhen, done: !!S.roadmap.done[m.id] })),
+          question: mentorNote || undefined,
+        });
+        if (mentorTimer) { clearInterval(mentorTimer); mentorTimer = null; }
+        mentorBusy = false;
+        S.roadmap.mentor[track.id] = Object.assign({ t: Date.now(), milestoneId: mentorFocusId }, r);
+        gain(C.XP.project_mentor, 'Mentor xem dự án');
+        if (track.questKey === 'project_rn' || track.questKey === 'project_kt') progress(track.questKey, 1);
+        save();
+        if (!dead) renderMentorBox();
+      } catch (e) {
+        if (mentorTimer) { clearInterval(mentorTimer); mentorTimer = null; }
+        mentorBusy = false;
+        mentorErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        if (!dead) renderMentorBox();
+      }
+    }
+
+    function render() {
+      const pr = C.roadmapTrackProgress(track, S.roadmap.done);
+      const st = C.roadmapTrackStatus(track, S.roadmap.done, k);
+      const statusCls = st.state === 'completed' ? 'ok' : st.state === 'overdue' ? 'bad' : st.highlight ? 'warn' : 'soft';
+      let bodyHtml = '';
+
+      if (track.type === 'modules') {
+        let partsDone = 0;
+        items.forEach(m => { partsDone += C.kotlinModuleProgress(m.id, S.roadmap.kotlin).count; });
+        bodyHtml = `
+          <div class="grid cols-3" style="margin-bottom:16px">
+            <div class="card stat"><div class="k">${I('graduation-cap')}Module hoàn thành</div><div class="v">${pr.done} <small>/ ${pr.total}</small></div><div class="progress thin" style="margin-top:8px"><i style="width:${pr.pct}%"></i></div></div>
+            <div class="card stat"><div class="k">${I('layers')}Phần học đã xong</div><div class="v">${partsDone} <small>/ ${pr.total * 3}</small></div><div class="s">Mỗi module có Đối thoại · Đoán code · Viết code</div></div>
+            <div class="card stat"><div class="k">${I('message-square')}Phỏng vấn liên kết</div><div class="row" style="margin-top:10px"><a class="btn sm" href="#/phong-van?track=kotlin">Kotlin</a><a class="btn sm" href="#/phong-van?track=android">Android</a></div></div>
+          </div>
+          <div class="section-title">${I('book-open')}12 Module Kotlin &amp; Android</div>
+          <div class="rm-ms-list">${items.map((mod, idx) => {
+            const done = !!S.roadmap.done[mod.id];
+            const mp = C.kotlinModuleProgress(mod.id, S.roadmap.kotlin);
+            return `<div class="card card-pad rm-ms-card ${done ? 'done' : ''}">
+              <div class="rm-ms-top">
+                <input type="checkbox" class="check" data-tick="${esc(mod.id)}" ${done ? 'checked' : ''} aria-label="Đánh dấu xong module ${idx + 1}">
+                <div style="flex:1;min-width:200px">
+                  <div class="row" style="gap:6px;margin-bottom:4px">
+                    <span class="badge soft">Module ${String(mod.number || (idx + 1)).padStart(2, '0')}</span>
+                    <span class="badge ${mp.lesson ? 'ok' : 'soft'}">${mp.lesson ? I('check') : ''}Đối thoại</span>
+                    <span class="badge ${mp.quiz ? 'ok' : 'soft'}">${mp.quiz ? I('check') : ''}Đoán code</span>
+                    <span class="badge ${mp.code ? 'ok' : 'soft'}">${mp.code ? I('check') : ''}Viết code</span>
+                  </div>
+                  <h3 class="rm-ms-title">${esc(mod.title)}</h3>
+                  <p class="small muted" style="margin:4px 0 8px">${esc(mod.summary)}</p>
+                  <div class="rm-donewhen"><b>Xong khi:</b> ${esc(mod.doneWhen)}</div>
+                  ${renderCardChips(mod.cardIds)}
+                </div>
+                <div class="rm-ms-acts">
+                  <a class="btn sm primary" href="#/lo-trinh/kotlin/${encodeURIComponent(mod.id)}">Vào học${I('arrow-right')}</a>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}</div>
+          <div style="margin-top:16px">${renderJdkInstallGuide()}</div>`;
+      } else if (track.type === 'project') {
+        bodyHtml = `
+          <div class="section-title">${I('sparkles')}Thư mục dự án &amp; Mentor dự án (Neon)</div>
+          <div class="card card-pad rm-mentor-cfg">
+            <div class="row" style="align-items:flex-end">
+              <label style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:4px">
+                <span class="small"><b>Thư mục dự án trên máy</b> <span class="muted">(lưu riêng cho ${esc(track.short)})</span></span>
+                <input class="input" id="rmProjDir" value="${esc(dirDraft)}" placeholder="${esc(track.defaultDir || 'E:\\baitap\\my-project')}" spellcheck="false">
+              </label>
+              <button class="btn" data-act="folder-save">${I('code-xml')}Lưu &amp; kiểm tra thư mục</button>
+              <button class="btn primary" data-act="mentor-run" data-mid="">${I('sparkles')}Nhờ mentor xem tổng thể</button>
+            </div>
+            <details style="margin-top:10px">
+              <summary>Tùy chọn: chỉ định danh sách file ưu tiên (bỏ trống để tự quét tối đa 12 file chính)</summary>
+              <textarea class="input" id="rmProjFiles" rows="4" style="margin-top:8px" placeholder="Ví dụ:\nREADME.md\napp/src/main/java/.../MainViewModel.kt" spellcheck="false">${esc(filesDraft)}</textarea>
+            </details>
+            <div style="margin-top:10px">
+              <input class="input" id="rmMentorQ" value="${esc(mentorNote)}" placeholder="Câu hỏi hoặc ghi chú gửi Mentor (không bắt buộc, ví dụ: Mình tách Room và Repository vậy ổn chưa?)">
+            </div>
+            <div id="rmFolderInfo" style="margin-top:10px"></div>
+          </div>
+          <div id="rmMentorBox" style="margin-top:12px"></div>
+          <div class="section-title">${I('list-checks')}Các mốc dự án (${pr.done}/${pr.total})</div>
+          <div class="rm-ms-list">${items.map((m, idx) => {
+            const done = !!S.roadmap.done[m.id];
+            return `<div class="card card-pad rm-ms-card ${done ? 'done' : ''}">
+              <div class="rm-ms-top">
+                <input type="checkbox" class="check" data-tick="${esc(m.id)}" ${done ? 'checked' : ''} aria-label="Đánh dấu xong mốc ${idx + 1}">
+                <div style="flex:1;min-width:200px">
+                  <div class="row" style="gap:6px;margin-bottom:4px">
+                    <span class="badge ${done ? 'ok' : 'soft'}">Mốc ${idx + 1}/${items.length}</span>
+                    ${done ? `<span class="small muted">Hoàn thành ${viDate(S.roadmap.done[m.id])}</span>` : ''}
+                  </div>
+                  <h3 class="rm-ms-title">${esc(m.title)}</h3>
+                  <p class="small muted" style="margin:4px 0 8px">${esc(m.desc)}</p>
+                  <div class="rm-donewhen"><b>Xong khi:</b> ${esc(m.doneWhen)}</div>
+                  ${renderCardChips(m.cardIds)}
+                </div>
+                <div class="rm-ms-acts">
+                  <button class="btn sm" data-act="mentor-run" data-mid="${esc(m.id)}">${I('sparkles')}Nhờ mentor xem</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}</div>`;
+      } else {
+        bodyHtml = `
+          <div class="section-title">${I('list-checks')}Các mốc mục tiêu (${pr.done}/${pr.total}) <span class="spacer"></span>${track.actionHref ? `<a class="btn sm primary" href="${esc(track.id === 'thesis' ? '#/khoa-luan' : track.actionHref)}">${esc(track.actionLabel || 'Mở ngay')}${I('arrow-right')}</a>` : ''}</div>
+          <div class="rm-ms-list">${items.map((m, idx) => {
+            const done = !!S.roadmap.done[m.id];
+            return `<div class="card card-pad rm-ms-card ${done ? 'done' : ''}">
+              <div class="rm-ms-top">
+                <input type="checkbox" class="check" data-tick="${esc(m.id)}" ${done ? 'checked' : ''} aria-label="Đánh dấu xong mốc ${idx + 1}">
+                <div style="flex:1;min-width:200px">
+                  <div class="row" style="gap:6px;margin-bottom:4px"><span class="badge ${done ? 'ok' : 'soft'}">Mốc ${idx + 1}/${items.length}</span></div>
+                  <h3 class="rm-ms-title">${esc(m.title)}</h3>
+                  <p class="small muted" style="margin:4px 0 8px">${esc(m.desc)}</p>
+                  <div class="rm-donewhen"><b>Xong khi:</b> ${esc(m.doneWhen)}</div>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}</div>`;
+      }
+
+      const backHref = track.type === 'project' ? '#/du-an' : '#/lo-trinh';
+      const backLabel = track.type === 'project' ? 'Dự án' : 'Lộ trình';
+      const trackTodayHere = track.id === 'kotlin-android'
+        ? renderTodayHereCard('kotlin')
+        : (track.type === 'project' ? renderTodayHereCard('projects', { trackId: track.id }) : '');
+
+      view.innerHTML = page(`
+        <div class="game-head">
+          <a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${backLabel}</a>
+          <b>${esc(track.short || track.title)}</b>
+          <span class="badge ${statusCls}">${esc(st.label)}</span>
+          <span class="spacer"></span>
+          <span class="badge soft">${pr.done}/${pr.total} (${pr.pct}%)</span>
+        </div>
+        ${trackTodayHere}
+        <div class="card card-pad" style="margin-bottom:16px">
+          <div class="row" style="gap:6px;margin-bottom:6px">
+            <span class="badge soft">${I('calendar-days')}Gợi ý ${viDate(track.start)} – ${viDate(track.end)}</span>
+            <span class="badge ok">Mở ngay · không khóa theo ngày</span>
+          </div>
+          <h2 style="margin:4px 0 6px;font-size:1.3rem">${esc(track.title)}</h2>
+          <p class="small muted" style="margin:0 0 12px">${esc(track.summary)}</p>
+          <div class="progress thin"><i style="width:${pr.pct}%"></i></div>
+          ${Array.isArray(track.stack) && track.stack.length ? `<div class="row" style="gap:6px;margin-top:12px">${track.stack.map(s => `<span class="badge soft">${esc(s)}</span>`).join('')}</div>` : ''}
+        </div>
+        ${bodyHtml}`);
+
+      if (track.type === 'project') {
+        renderFolderInfo();
+        renderMentorBox();
+      }
+    }
+
+    render();
+    if (track.type === 'project' && dirDraft) {
+      api('/roadmap/project/files?projectId=' + encodeURIComponent(track.id)).then(info => {
+        if (dead) return;
+        folderInfo = info;
+        renderFolderInfo();
+      }).catch(() => {});
+    }
+
+    view.oninput = e => {
+      if (e.target.id === 'rmProjDir') dirDraft = e.target.value;
+      if (e.target.id === 'rmProjFiles') filesDraft = e.target.value;
+      if (e.target.id === 'rmMentorQ') mentorNote = e.target.value;
+    };
+    view.onchange = e => {
+      const cb = e.target.closest('[data-tick]');
+      if (!cb) return;
+      const item = items.find(x => x.id === cb.dataset.tick);
+      if (item) {
+        toggleMilestoneDone(track, item);
+        render();
+      }
+    };
+    view.onclick = e => {
+      const pk = e.target.closest('[data-peek-card]');
+      if (pk) return openCardPeek(pk.dataset.peekCard);
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'folder-save') return saveAndCheckFolder(false);
+      if (act === 'mentor-run') return askMentor(b.dataset.mid || '');
+      if (act === 'report-mentor') return report({ kind: 'project_mentor', projectId: track.id, review: S.roadmap.mentor[track.id] });
+    };
+  }
+
+  function viewKotlinModule(moduleId) {
+    ensureRoadmapState();
+    const track = roadmapTrackById('kotlin-android');
+    const mods = kotlinModulesList();
+    const idx = mods.findIndex(m => m && m.id === moduleId);
+    if (idx < 0) {
+      view.innerHTML = page(`${head('Không tìm thấy module', 'Module Kotlin & Android này không tồn tại.', 'Kotlin & Android')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về 12 module Kotlin</a></div>`);
+      return;
+    }
+    const mod = mods[idx];
+    const prevMod = idx > 0 ? mods[idx - 1] : null;
+    const nextMod = idx < mods.length - 1 ? mods[idx + 1] : null;
+    const cards = cardsForList(mod.cardIds);
+    const entry = kotlinEntry(mod.id);
+    if (!entry.code && mod.exercise && mod.exercise.starterCode) entry.code = mod.exercise.starterCode;
+
+    let tab = 'lesson'; // 'lesson' | 'quiz' | 'code'
+    let dead = false;
+    let lessonBusy = false, lessonErr = '', lessonDraft = '', lessonTimer = null;
+    let quiz = { state: 'idle', src: 'ai', items: [], i: 0, picked: null, ok: 0, xp: 0, err: '', bufCount: null };
+    let revBusy = false, revErr = '', revTimer = null;
+
+    onCleanup(() => {
+      dead = true;
+      closeCardPeek();
+      if (lessonTimer) { clearInterval(lessonTimer); lessonTimer = null; }
+      if (revTimer) { clearInterval(revTimer); revTimer = null; }
+    });
+
+    api('/buffer/warm', 'POST', { kinds: ['kotlin_quiz'], moduleId: mod.id }).catch(() => {});
+    api('/buffer/status').then(st => {
+      if (dead) return;
+      if (st && st.kotlin_quiz) {
+        quiz.bufCount = st.kotlin_quiz.count;
+        const el = $('[data-kqbuf]');
+        if (el) el.textContent = st.kotlin_quiz.count + ' câu AI trong kho' + (st.kotlin_quiz.pending ? ' · đang soạn thêm' : '');
+      }
+    }).catch(() => {});
+
+    const modPayload = { id: mod.id, title: mod.title, summary: mod.summary, objectives: mod.objectives || [] };
+    const cardsPayload = cards.map(c => ({ id: c.id, concept: c.concept, summary: c.summary, key_points: c.key_points, pitfalls: c.pitfalls }));
+
+    function markPartDone(part) {
+      if (part === 'lesson' && !entry.lessonDone) {
+        entry.lessonDone = true;
+        gain(C.XP.kotlin_lesson, 'bài học đối thoại: ' + mod.title);
+      } else if (part === 'quiz') {
+        entry.quizDone = true;
+      } else if (part === 'code' && !entry.codeDone) {
+        entry.codeDone = true;
+        gain(C.XP.kotlin_review, 'review code Kotlin: ' + mod.title);
+      }
+      progress('kotlin', 1);
+      save();
+      renderTabs();
+    }
+
+    function renderTabs() {
+      const box = $('#ktTabBar');
+      if (!box) return;
+      const mp = C.kotlinModuleProgress(mod.id, S.roadmap.kotlin);
+      box.innerHTML = `<div class="seg">
+        <button class="${tab === 'lesson' ? 'on' : ''}" data-ktab="lesson">${mp.lesson ? I('check') : ''}1. Bài học đối thoại</button>
+        <button class="${tab === 'quiz' ? 'on' : ''}" data-ktab="quiz">${mp.quiz ? I('check') : ''}2. Đoán kết quả code</button>
+        <button class="${tab === 'code' ? 'on' : ''}" data-ktab="code">${mp.code ? I('check') : ''}3. Bài tập viết code</button>
+      </div>`;
+    }
+
+    function renderDoneBtn() {
+      const btn = $('#ktModDoneBtn');
+      if (!btn) return;
+      const done = !!S.roadmap.done[mod.id];
+      btn.className = 'btn sm ' + (done ? 'ok' : '');
+      btn.innerHTML = (done ? I('circle-check-big') + 'Đã xong module' : I('check') + 'Đánh dấu xong module');
+    }
+
+    function renderLessonPanel() {
+      const box = $('#ktPanel');
+      if (!box) return;
+      const turns = entry.lessonTurns || [];
+      const lastTutor = turns.slice().reverse().find(t => t.role === 'tutor');
+      const chips = (lastTutor && !entry.lessonDone && Array.isArray(lastTutor.quick_replies)) ? lastTutor.quick_replies : [];
+
+      if (!turns.length && !lessonBusy && !lessonErr) {
+        box.innerHTML = `<div class="card card-pad center-col">
+          <div class="big-emoji">💬</div>
+          <h3>Bài học đối thoại · ${esc(mod.title)}</h3>
+          <p class="muted">AI sẽ dạy từng ý nhỏ bám sát ${cards.length} thẻ kiến thức của module này, so sánh nhanh với TypeScript/React Native và đặt câu hỏi gợi mở để bạn hiểu sâu chứ không chỉ đọc lý thuyết.</p>
+          <div class="row center"><button class="btn primary" data-act="lesson-start">${I('play')}Bắt đầu bài học đối thoại</button></div>
+        </div>`;
+        return;
+      }
+
+      const bubbles = turns.map(t => {
+        if (t.role === 'learner') return `<div class="bubble me">${nl2br(t.text)}</div>`;
+        return `<div class="bubble ai">
+          <div>${nl2br(t.text)}</div>
+          ${t.code ? `<pre class="kt-code-snip"><code>${esc(t.code)}</code></pre>` : ''}
+          ${t.question ? `<div class="kt-q-prompt"><b>Gợi mở:</b> ${nl2br(t.question)}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      const takeawaysHtml = entry.lessonDone && (entry.takeaways || []).length
+        ? `<div class="card card-pad model" style="margin-top:12px">
+            <b>${I('circle-check-big')}Điểm cốt lõi cần nhớ</b>
+            <ul style="margin:8px 0 0;padding-left:1.3em">${entry.takeaways.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            <div class="row" style="margin-top:12px">
+              <button class="btn sm primary" data-ktab="quiz">Sang phần 2: Đoán kết quả code${I('arrow-right')}</button>
+              <button class="btn sm ghost" data-act="lesson-reset">${I('rotate-ccw')}Học lại từ đầu</button>
+            </div>
+          </div>`
+        : '';
+
+      const composerHtml = !lessonBusy && !entry.lessonDone && turns.length
+        ? `<div class="card card-pad composer" style="margin-top:12px">
+            ${chips.length ? `<div class="discuss-chips" style="margin-bottom:8px">${chips.map(ch => `<button class="discuss-chip" data-lchip="${esc(ch)}">${esc(ch)}</button>`).join('')}</div>` : ''}
+            <textarea class="input" id="ktLessonMsg" rows="3" placeholder="Trả lời câu hỏi gợi mở hoặc hỏi lại chỗ chưa rõ… (Ctrl+Enter để gửi)">${esc(lessonDraft)}</textarea>
+            <div class="row">
+              <button class="btn primary" data-act="lesson-send">${I('send')}Gửi</button>
+              <button class="btn sm ghost" data-act="lesson-finish">Tổng kết bài học</button>
+              <span class="spacer"></span>
+              <button class="btn sm ghost" data-act="lesson-reset">${I('rotate-ccw')}Học lại</button>
+            </div>
+          </div>`
+        : '';
+
+      box.innerHTML = `<div class="chat">
+        ${bubbles}
+        ${lessonBusy ? `<div class="bubble ai thinking"><span class="dots"><i></i><i></i><i></i></span>Gia sư Kotlin đang chuẩn bị… <span id="ktLEl">0</span>s</div>` : ''}
+        ${lessonErr ? `<div class="bubble err">${esc(lessonErr)} <button class="btn sm" data-act="lesson-retry">${I('rotate-ccw')}Thử lại</button></div>` : ''}
+      </div>${takeawaysHtml}${composerHtml}`;
+
+      const ta = $('#ktLessonMsg');
+      if (ta) ta.focus();
+    }
+
+    async function callLesson(finish) {
+      if (lessonBusy) return;
+      lessonBusy = true;
+      lessonErr = '';
+      renderLessonPanel();
+      const t0 = Date.now();
+      if (lessonTimer) clearInterval(lessonTimer);
+      lessonTimer = setInterval(() => { const el = $('#ktLEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+      try {
+        const flat = entry.lessonTurns.map(t => ({
+          role: t.role,
+          text: t.role === 'tutor' ? [t.text, t.code ? '\n```\n' + t.code + '\n```' : '', t.question ? '\nQuestion: ' + t.question : ''].filter(Boolean).join('') : t.text,
+        }));
+        const r = await runAI('kotlin_lesson', { module: modPayload, cards: cardsPayload, turns: flat, finish: !!finish });
+        if (lessonTimer) { clearInterval(lessonTimer); lessonTimer = null; }
+        lessonBusy = false;
+        entry.lessonTurns.push({ role: 'tutor', text: r.reply, code: r.code || '', question: r.question || '', quick_replies: r.quick_replies || [] });
+        if (r.done) {
+          entry.takeaways = r.takeaways || [];
+          markPartDone('lesson');
+        } else {
+          save();
+        }
+        if (!dead && tab === 'lesson') renderLessonPanel();
+      } catch (e) {
+        if (lessonTimer) { clearInterval(lessonTimer); lessonTimer = null; }
+        lessonBusy = false;
+        lessonErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        if (!dead && tab === 'lesson') renderLessonPanel();
+      }
+    }
+
+    function sendLesson(textOpt) {
+      if (lessonBusy) return;
+      const ta = $('#ktLessonMsg');
+      const txt = (textOpt !== undefined ? String(textOpt) : (ta ? ta.value : lessonDraft)).trim();
+      if (!txt) return toast('Nhập câu trả lời hoặc câu hỏi đã nhé', 'bad');
+      lessonDraft = '';
+      entry.lessonTurns.push({ role: 'learner', text: txt });
+      save();
+      callLesson(false);
+    }
+
+    function renderQuizPanel() {
+      const box = $('#ktPanel');
+      if (!box) return;
+      if (quiz.state === 'loading') {
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>Đang lấy 5 câu đoán kết quả code Kotlin…</p><p class="small muted">Lấy từ kho soạn sẵn (<code>kotlin_quiz</code>) hoặc nhờ AI soạn mới cho module này.</p></div>`;
+        return;
+      }
+      if (quiz.state === 'error') {
+        box.innerHTML = `<div class="card card-pad"><div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}Chưa lấy được câu AI</div><p>${esc(quiz.err)}</p></div><div class="row" style="margin-top:12px"><button class="btn primary" data-act="quiz-ai">${I('rotate-ccw')}Thử lại</button><button class="btn" data-act="quiz-local">Chơi bộ offline ngay</button></div></div>`;
+        return;
+      }
+      if (quiz.state === 'done') {
+        box.innerHTML = `<div class="card card-pad center-col endcard">
+          <div class="big-emoji">${quiz.ok >= Math.ceil(quiz.items.length * 0.8) ? '🎯' : '⚡'}</div>
+          <h2>Xong lượt đoán kết quả code!</h2>
+          <p class="muted">Đọc hiểu code trước khi chạy giúp nhớ sâu cơ chế null safety, scope function, coroutine và Compose.</p>
+          <div class="endstats">
+            <div><b>${quiz.ok}/${quiz.items.length}</b><span>Số câu đúng</span></div>
+            <div><b>+${quiz.xp}</b><span>XP</span></div>
+          </div>
+          <div class="row center">
+            <button class="btn primary" data-act="quiz-ai">${I('rotate-ccw')}Lượt 5 câu AI mới</button>
+            <button class="btn" data-ktab="code">Sang phần 3: Bài tập viết code${I('arrow-right')}</button>
+          </div>
+        </div>`;
+        return;
+      }
+      if (quiz.state === 'idle') {
+        box.innerHTML = `<div class="card card-pad">
+          <div class="row" style="margin-bottom:8px">
+            <b>${I('zap')}Đoán kết quả đoạn code Kotlin</b>
+            <span class="spacer"></span>
+            <span class="badge soft" data-kqbuf>${quiz.bufCount !== null ? quiz.bufCount + ' câu AI trong kho' : 'Kho soạn sẵn AI'}</span>
+          </div>
+          <p class="small muted" style="margin:0 0 14px">Đọc đoạn code ngắn dựa trên các thẻ của module <b>${esc(mod.title)}</b>, đoán kết quả in ra hoặc hành vi chạy rồi xem giải thích ngay. Hỗ trợ phím <code>1–4</code> và <code>Enter</code>.</p>
+          <div class="row">
+            <button class="btn primary" data-act="quiz-ai">${I('sparkles')}Chơi 5 câu AI (kho soạn sẵn)</button>
+            <button class="btn" data-act="quiz-local">${I('play')}Chơi nhanh 5 câu offline</button>
+          </div>
+        </div>`;
+        return;
+      }
+
+      const q = quiz.items[quiz.i];
+      const pct = Math.round((100 * (quiz.i + (quiz.picked !== null ? 1 : 0))) / Math.max(1, quiz.items.length));
+      box.innerHTML = `<div class="card q-card">
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <div class="q-inner">
+          <div class="q-meta">
+            <span class="badge soft">Câu ${quiz.i + 1}/${quiz.items.length}</span>
+            <span class="badge">${esc(q.topic || 'Kotlin')}</span>
+            <span class="badge soft">${quiz.src === 'local' ? 'Offline' : 'AI soạn sẵn'}</span>
+            <span class="spacer"></span>
+            <span>Đúng <b>${quiz.ok}</b></span>
+          </div>
+          <pre class="kt-code-snip"><code>${esc(q.code)}</code></pre>
+          <div class="q-body" style="margin-top:12px">${esc(q.question_vi)}</div>
+          <div class="opts">${q.options.map((o, j) => {
+            let cls = '';
+            if (quiz.picked !== null) cls = j === q.answer ? ' right' : (j === quiz.picked ? ' wrong' : ' dim');
+            return `<button class="opt${cls}" data-qopt="${j}" ${quiz.picked !== null ? 'disabled' : ''}><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`;
+          }).join('')}</div>
+          ${quiz.picked !== null ? `<div class="explain ${quiz.picked === q.answer ? 'ok' : 'bad'}"><div class="verdict">${I(quiz.picked === q.answer ? 'circle-check-big' : 'circle-x')}${quiz.picked === q.answer ? 'Chuẩn xác!' : 'Chưa đúng rồi'}</div><p>${esc(q.explain_vi)}</p></div>` : ''}
+        </div>
+        ${quiz.picked !== null ? `<div class="q-foot"><button class="btn ghost sm" data-act="report-kq">${I('flag')}Báo sai</button><span class="spacer"></span><button class="btn primary" data-act="quiz-next">${quiz.i < quiz.items.length - 1 ? 'Câu tiếp theo' : 'Xem kết quả'} <kbd>Enter</kbd></button></div>` : ''}
+      </div>`;
+    }
+
+    async function startQuizAI() {
+      quiz = Object.assign(quiz, { state: 'loading', src: 'ai', items: [], i: 0, picked: null, ok: 0, xp: 0, err: '' });
+      renderQuizPanel();
+      try {
+        let items = [];
+        try {
+          const r = await api('/buffer/take?kind=kotlin_quiz&moduleId=' + encodeURIComponent(mod.id) + '&n=5&wait=1');
+          items = (r && Array.isArray(r.items)) ? r.items : [];
+        } catch (be) { /* thử gọi trực tiếp bên dưới */ }
+        if (!items.length) {
+          items = await runAI('kotlin_quiz', { n: 5, module: modPayload, cards: cardsPayload });
+        }
+        if (dead) return;
+        if (!Array.isArray(items) || !items.length) throw new Error('Không nhận được câu hỏi nào');
+        quiz.items = items.slice(0, 5);
+        quiz.state = 'active';
+        if (tab === 'quiz') renderQuizPanel();
+      } catch (e) {
+        if (dead) return;
+        quiz.state = 'error';
+        quiz.err = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại, hoặc chơi bộ offline.' : e.message;
+        if (tab === 'quiz') renderQuizPanel();
+      }
+    }
+
+    function startQuizLocal() {
+      const same = C.LOCAL_KOTLIN_QUIZ.filter(q => q.moduleId === mod.id);
+      const rest = C.shuffle(C.LOCAL_KOTLIN_QUIZ.filter(q => q.moduleId !== mod.id));
+      const pool = same.concat(rest).slice(0, 5).map(q => {
+        const ans = q.options[q.answer];
+        const opts = C.shuffle(q.options);
+        return Object.assign({}, q, { options: opts, answer: opts.indexOf(ans) });
+      });
+      quiz = Object.assign(quiz, { state: 'active', src: 'local', items: pool, i: 0, picked: null, ok: 0, xp: 0, err: '' });
+      renderQuizPanel();
+    }
+
+    function pickQuizOpt(j) {
+      if (tab !== 'quiz' || quiz.state !== 'active' || quiz.picked !== null) return;
+      const q = quiz.items[quiz.i];
+      if (!q || j < 0 || j >= q.options.length) return;
+      quiz.picked = j;
+      if (j === q.answer) { quiz.ok++; quiz.xp += C.XP.kotlin_quiz_ok; beepShort(); }
+      renderQuizPanel();
+    }
+
+    function nextQuiz() {
+      if (tab !== 'quiz' || quiz.state !== 'active' || quiz.picked === null) return;
+      if (quiz.i < quiz.items.length - 1) {
+        quiz.i++;
+        quiz.picked = null;
+        renderQuizPanel();
+        return;
+      }
+      quiz.state = 'done';
+      if (quiz.ok > (entry.quizBest || 0)) entry.quizBest = quiz.ok;
+      if (quiz.xp > 0) addXp(quiz.xp);
+      markPartDone('quiz');
+      if (quiz.ok === quiz.items.length) celebrate();
+      renderQuizPanel();
+    }
+
+    function renderCodeReview() {
+      const box = $('#ktRevBox');
+      if (!box) return;
+      if (revBusy) {
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>Neon đang review code Kotlin của bạn… <b id="ktREl">0</b> giây</p><p class="small muted">Kiểm tra cú pháp, null safety, yêu cầu đề bài và gợi ý viết đúng idiom Kotlin.</p></div>`;
+        return;
+      }
+      if (revErr) {
+        box.innerHTML = `<div class="card card-pad"><div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}Chưa review được code Kotlin</div><p>${esc(revErr)}</p></div><div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="code-review">${I('rotate-ccw')}Thử lại</button></div></div>`;
+        return;
+      }
+      const rv = entry.review;
+      if (!rv) {
+        box.innerHTML = `<div class="card card-pad small muted">Viết lời giải Kotlin ở ô trên (có thể bấm <b>Mở Kotlin Playground</b> để tự chạy thử trước), rồi bấm <b>Nhờ Neon review code</b>.</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="card card-pad dsa-review-card">
+        <div class="row">
+          <b>${I('sparkles')}Review code Kotlin · Neon</b>
+          <span class="badge ${rv.passed ? 'ok' : 'warn'}">${rv.passed ? 'Đạt yêu cầu' : 'Cần chỉnh thêm'}</span>
+          <span class="score-chip">${rv.score}<small>/5</small></span>
+          <span class="spacer"></span>
+          ${rv.t ? `<span class="small muted">${fmtDate(rv.t)}</span>` : ''}
+        </div>
+        <p class="dsa-rev-summary">${nl2br(rv.summary_vi)}</p>
+        <div class="directions" style="margin-bottom:0"><b>Tính đúng đắn &amp; null safety:</b> ${nl2br(rv.correctness_vi)}</div>
+        ${(rv.issues || []).length ? `<div class="dsa-rev-sec"><div class="res-title">Điểm cần sửa</div>${rv.issues.map(x => `<div class="issue"><div>${x.line_or_part ? `<code>${esc(x.line_or_part)}</code> · ` : ''}${esc(x.problem_vi)}</div>${x.fix_kotlin ? `<span>Gợi ý sửa: <code>${esc(x.fix_kotlin)}</code></span>` : ''}</div>`).join('')}</div>` : ''}
+        ${(rv.idiomatic_tips_vi || []).length ? `<div class="dsa-rev-sec"><div class="res-title">Mẹo viết chuẩn idiom Kotlin</div><ul class="dsa-rev-list">${rv.idiomatic_tips_vi.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+        <details class="dsa-rev-sec" ${rv.passed ? '' : 'open'}>
+          <summary><b>Code Kotlin mẫu đã tối ưu</b></summary>
+          <pre class="kt-code-snip" style="margin-top:8px"><code>${esc(rv.improved_code)}</code></pre>
+          <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act="copy-improved">Sao chép code mẫu</button></div>
+        </details>
+        ${rv.next_challenge_vi ? `<div class="small muted"><b>Thử thách thêm:</b> ${esc(rv.next_challenge_vi)}</div>` : ''}
+        <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act="report-kt-rev">${I('flag')}Báo sai</button></div>
+      </div>`;
+    }
+
+    function renderCodePanel() {
+      const box = $('#ktPanel');
+      if (!box) return;
+      const ex = mod.exercise || { title: 'Bài tập viết code', prompt_vi: 'Viết một đoạn code Kotlin áp dụng kiến thức của module này.', requirements: [], starterCode: 'fun main() {\n  \n}\n' };
+      box.innerHTML = `
+        <div class="card card-pad" style="margin-bottom:12px">
+          <div class="row" style="margin-bottom:8px">
+            <b>${I('code-xml')}${esc(ex.title)}</b>
+            <span class="spacer"></span>
+            <a class="btn sm" href="https://play.kotlinlang.org" target="_blank" rel="noopener">${I('external-link')}Mở Kotlin Playground</a>
+          </div>
+          <p style="margin:0 0 10px">${nl2br(ex.prompt_vi)}</p>
+          ${(ex.requirements || []).length ? `<div class="res-title">Yêu cầu</div><ul class="dsa-rev-list">${ex.requirements.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+        </div>
+        <div class="card card-pad dsa-editor-card" style="margin-bottom:12px">
+          <div class="dsa-editor-head">
+            <span class="badge soft">Kotlin</span>
+            <span class="small muted">Tab chèn 2 dấu cách · Ctrl+Enter gửi Neon review</span>
+            <span class="spacer"></span>
+            <button class="btn sm ghost" data-act="copy-code">Sao chép code</button>
+            <button class="btn sm ghost" data-act="reset-kt-code">${I('rotate-ccw')}Code mẫu</button>
+          </div>
+          <textarea id="ktCode" class="dsa-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+          <div class="row">
+            <button class="btn primary" data-act="code-review" ${revBusy ? 'disabled' : ''}>${I('sparkles')}${revBusy ? 'Đang review…' : 'Nhờ Neon review code'}</button>
+            <a class="btn" href="https://play.kotlinlang.org" target="_blank" rel="noopener">${I('external-link')}Chạy thử trên play.kotlinlang.org</a>
+          </div>
+        </div>
+        <div id="ktRevBox"></div>
+        <div style="margin-top:12px">${renderJdkInstallGuide()}</div>`;
+
+      const ta = $('#ktCode');
+      ta.value = entry.code || ex.starterCode || '';
+      ta.addEventListener('input', () => { entry.code = ta.value; save(); });
+      attachCodeEditorKeys(ta, val => { entry.code = val; save(); }, () => runCodeReview());
+      renderCodeReview();
+    }
+
+    async function runCodeReview() {
+      if (revBusy) return;
+      const ta = $('#ktCode');
+      if (ta) entry.code = ta.value;
+      const code = String(entry.code || '').trim();
+      if (!code) return toast('Viết code Kotlin trước khi gửi review nhé!', 'bad');
+      save(true);
+      revBusy = true;
+      revErr = '';
+      renderCodeReview();
+      const t0 = Date.now();
+      if (revTimer) clearInterval(revTimer);
+      revTimer = setInterval(() => { const el = $('#ktREl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+      try {
+        const r = await runAI('kotlin_review', {
+          module: modPayload,
+          exercise: mod.exercise || {},
+          cards: cardsPayload,
+          code,
+        });
+        if (revTimer) { clearInterval(revTimer); revTimer = null; }
+        revBusy = false;
+        entry.review = Object.assign({ t: Date.now() }, r);
+        markPartDone('code');
+        if (r.passed) celebrate();
+        if (!dead && tab === 'code') renderCodeReview();
+      } catch (e) {
+        if (revTimer) { clearInterval(revTimer); revTimer = null; }
+        revBusy = false;
+        revErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        if (!dead && tab === 'code') renderCodeReview();
+      }
+    }
+
+    function renderActivePanel() {
+      renderTabs();
+      if (tab === 'lesson') renderLessonPanel();
+      else if (tab === 'quiz') renderQuizPanel();
+      else renderCodePanel();
+    }
+
+    view.innerHTML = page(`
+      <div class="game-head">
+        <a class="btn ghost sm" href="#/kotlin">${I('chevron-left')}Kotlin &amp; Android</a>
+        <b>Module ${String(mod.number || (idx + 1)).padStart(2, '0')} · ${esc(mod.title)}</b>
+        <span class="spacer"></span>
+        <div class="row">
+          ${prevMod ? `<a class="btn sm ghost" href="#/lo-trinh/kotlin/${encodeURIComponent(prevMod.id)}">${I('chevron-left')}Trước</a>` : ''}
+          ${nextMod ? `<a class="btn sm ghost" href="#/lo-trinh/kotlin/${encodeURIComponent(nextMod.id)}">Tiếp${I('chevron-right')}</a>` : ''}
+          <button class="btn sm" id="ktModDoneBtn" data-act="toggle-mod-done"></button>
+        </div>
+      </div>
+      <div class="card card-pad" style="margin-bottom:14px">
+        <p style="margin:0 0 8px">${esc(mod.summary)}</p>
+        ${(mod.objectives || []).length ? `<ul class="dsa-rev-list" style="margin-bottom:10px">${mod.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
+        <div class="rm-donewhen"><b>Xong khi:</b> ${esc(mod.doneWhen)}</div>
+        ${renderCardChips(mod.cardIds)}
+      </div>
+      <div class="row" style="margin-bottom:14px" id="ktTabBar"></div>
+      <div id="ktPanel"></div>`, 'narrow');
+
+    renderDoneBtn();
+    renderActivePanel();
+
+    view.oninput = e => {
+      if (e.target.id === 'ktLessonMsg') lessonDraft = e.target.value;
+    };
+    view.onclick = e => {
+      const pk = e.target.closest('[data-peek-card]');
+      if (pk) return openCardPeek(pk.dataset.peekCard);
+      const kt = e.target.closest('[data-ktab]');
+      if (kt) { tab = kt.dataset.ktab; return renderActivePanel(); }
+      const lc = e.target.closest('[data-lchip]');
+      if (lc) return sendLesson(lc.dataset.lchip);
+      const qo = e.target.closest('[data-qopt]');
+      if (qo) return pickQuizOpt(Number(qo.dataset.qopt));
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'toggle-mod-done') { toggleMilestoneDone(track, mod); renderDoneBtn(); return; }
+      if (act === 'lesson-start' || act === 'lesson-retry') return callLesson(false);
+      if (act === 'lesson-send') return sendLesson();
+      if (act === 'lesson-finish') return callLesson(true);
+      if (act === 'lesson-reset') {
+        if (!confirm('Bắt đầu lại cuộc đối thoại bài học này từ đầu?')) return;
+        entry.lessonTurns = [];
+        entry.lessonDone = false;
+        entry.takeaways = [];
+        lessonDraft = '';
+        save();
+        renderTabs();
+        return callLesson(false);
+      }
+      if (act === 'quiz-ai') return startQuizAI();
+      if (act === 'quiz-local') return startQuizLocal();
+      if (act === 'quiz-next') return nextQuiz();
+      if (act === 'report-kq') return report({ kind: 'kotlin_quiz', moduleId: mod.id, item: quiz.items[quiz.i] });
+      if (act === 'code-review') return runCodeReview();
+      if (act === 'reset-kt-code') {
+        if (!confirm('Khôi phục code Kotlin mẫu ban đầu?')) return;
+        entry.code = (mod.exercise && mod.exercise.starterCode) || '';
+        const ta = $('#ktCode');
+        if (ta) ta.value = entry.code;
+        save();
+        toast('Đã khôi phục code mẫu', 'ok');
+        return;
+      }
+      if (act === 'copy-code' || act === 'copy-improved') {
+        const text = act === 'copy-improved' ? ((entry.review && entry.review.improved_code) || '') : (($('#ktCode') && $('#ktCode').value) || entry.code || '');
+        if (navigator.clipboard && text) navigator.clipboard.writeText(text).then(() => toast('Đã sao chép code Kotlin — dán sang play.kotlinlang.org để chạy thử!', 'ok')).catch(() => toast('Không sao chép tự động được, bạn chọn và Ctrl+C nhé', 'bad'));
+        return;
+      }
+      if (act === 'report-kt-rev') return report({ kind: 'kotlin_review', moduleId: mod.id, review: entry.review });
+    };
+    document.onkeydown = e => {
+      if (e.key === 'Escape' && document.getElementById('cardPeekModal')) { closeCardPeek(); return; }
+      if (tab === 'lesson' && e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.id === 'ktLessonMsg') {
+        e.preventDefault();
+        return sendLesson();
+      }
+      if (tab === 'quiz' && quiz.state === 'active') {
+        const inField = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+        if (!inField && quiz.picked === null && /^[1-4]$/.test(e.key)) { e.preventDefault(); return pickQuizOpt(Number(e.key) - 1); }
+        if (!inField && quiz.picked !== null && e.key === 'Enter') { e.preventDefault(); return nextQuiz(); }
+      }
+    };
+  }
+
+  // ================= CÀI ĐẶT =================
+  function viewSettings() {
+    const modelField = (name, val) => `<input class="input" name="${name}" value="${esc(val)}" data-model>`;
+    const enabledTracks = C.normalizeEnabledTracks(SET.enabledTracks);
+    const trackTogglesHtml = C.DAILY_TRACKS.map(t => `
+      <label class="rm-toggle-row">
+        <input type="checkbox" class="check" data-track-toggle="${esc(t.key)}" ${enabledTracks[t.key] !== false ? 'checked' : ''}>
+        <div><b>${esc(t.label)}</b><span class="small muted">${esc(t.slot)}</span></div>
+      </label>`).join('');
+
+    function collectSettingsPayload() {
+      const fd = new FormData($('#setForm'));
+      const body = Object.fromEntries(fd.entries());
+      const trMap = {};
+      $$('[data-track-toggle]').forEach(cb => { trMap[cb.dataset.trackToggle] = !!cb.checked; });
+      body.enabledTracks = trMap;
+      const earlyCb = $('#earlyTracksCb');
+      body.earlyTracks = !!(earlyCb && earlyCb.checked);
+      return body;
+    }
+
+    view.innerHTML = page(`${head('Cài đặt', 'Ngày thi, mục tiêu, track nhiệm vụ hằng ngày và nguồn AI.', 'Khác')}
+      <div class="card card-pad"><form id="setForm" class="form">
+        <label><span>Ngày thi TOEIC</span><input class="input" type="date" name="toeicDate" value="${esc(SET.toeicDate)}"></label>
+        <label><span>Hạn nộp khóa luận</span><input class="input" type="date" name="thesisDate" value="${esc(SET.thesisDate)}"></label>
+        <label><span>Mục tiêu giờ làm khóa luận</span><input class="input" type="number" min="1" name="thesisTargetHours" value="${esc(SET.thesisTargetHours)}"></label>
+        <label><span>Số từ mới mỗi ngày <small>mặc định 10 từ/lượt ở mục Học từ mới (không tính từ bấm Đã biết rồi)</small></span><input class="input" type="number" min="1" max="50" name="dailyNewWords" value="${esc(SET.dailyNewWords || 10)}"></label>
+        <div class="rm-toggle-group">
+          <div class="rm-toggle-title"><b>Track đưa vào nhiệm vụ hằng ngày</b><small>Mọi trang trong <a href="#/lo-trinh" style="text-decoration:underline">Lộ trình</a> luôn mở ngay, không khóa theo ngày. Kotlin và các dự án chỉ vào kế hoạch hằng ngày từ ngày gợi ý trong lộ trình (trừ khi bật tùy chọn bên dưới).</small></div>
+          <div class="rm-toggle-grid">${trackTogglesHtml}</div>
+          <label class="rm-toggle-row rm-early-row">
+            <input type="checkbox" class="check" id="earlyTracksCb" ${SET.earlyTracks ? 'checked' : ''}>
+            <div><b>Đưa vào kế hoạch ngay, không chờ ngày gợi ý</b><span class="small muted">Mặc định tắt. Bật nếu muốn Kotlin, Project React Native 2 và Project Kotlin xuất hiện trong bước Đi làm ngay từ hôm nay.</span></div>
+          </label>
+        </div>
+        <label><span>Model nhanh <small>soạn câu, hỏi đáp phỏng vấn, điền từ</small></span><span id="mFast">${modelField('modelFast', SET.modelFast)}</span></label>
+        <label><span>Model mạnh <small>chấm Writing/Speaking, tổng kết phỏng vấn, review code, mentor dự án</small></span><span id="mStrong">${modelField('modelStrong', SET.modelStrong)}</span></label>
+        <label><span>Đường dẫn agy.exe</span><input class="input" name="agyPath" value="${esc(SET.agyPath)}"></label>
+        <label><span>Đường dẫn g++ <small>cho DSA nộp code bằng C++ (bỏ trống để tự tìm trong PATH, MSYS2, WinLibs)</small></span><input class="input" name="gppPath" value="${esc(SET.gppPath || '')}" placeholder="Ví dụ: C:\\msys64\\ucrt64\\bin\\g++.exe (để trống để tự tìm)" spellcheck="false"></label>
+        <div class="row"><button type="button" class="btn" data-act="gppcheck">${I('code-xml')}Lưu và kiểm tra g++</button></div>
+        <div id="gppOut" class="small"></div>
+        <label><span>Thư mục dự án <small>cho chủ đề "Dự án của bạn" ở Phòng phỏng vấn (riêng từng project trong Lộ trình chỉnh trực tiếp ở trang Lộ trình)</small></span><input class="input" name="projectDir" value="${esc(SET.projectDir || '')}" spellcheck="false"></label>
+        <label><span>File quan trọng của dự án <small>mỗi dòng một đường dẫn tương đối trong thư mục dự án, tối đa 12 file; .env và file bí mật luôn bị bỏ qua</small></span><textarea class="input" name="projectFiles" rows="6" spellcheck="false">${esc(SET.projectFiles || '')}</textarea></label>
+        <div class="row"><button type="button" class="btn" data-act="projcheck">${I('code-xml')}Lưu và kiểm tra file dự án</button></div>
+        <div id="projOut" class="small"></div>
+        <div class="row"><button class="btn primary">${I('check')}Lưu</button><button type="button" class="btn" data-act="test">${I('zap')}Thử gọi AI</button><span id="testOut" class="small muted"></span></div>
+      </form></div>
+      <div class="section-title">${I('archive')}Dữ liệu</div>
+      <div class="card card-pad"><div class="row"><button class="btn" data-act="export">Tải bản sao lưu (JSON)</button></div><p class="small muted">Tiến độ, từ vựng và bài làm nằm trong thư mục <code>data/user</code> của dự án, không đưa lên GitHub.</p></div>
+      <div class="section-title">${I('lightbulb')}Vì sao câu hỏi không bị cũ</div>
+      <div class="card card-pad prose small"><ul>
+        <li>Không có ngân hàng câu cố định: mỗi lần chơi, AI soạn câu mới dựa trên chính những từ bạn đang cần ôn.</li>
+        <li>Lặp lại từ và khái niệm, không lặp lại câu hỏi. Từ bạn hay sai sẽ quay lại dưới câu khác.</li>
+        <li>Phỏng vấn dựa trên thẻ kiến thức có nguồn chính thức; AI hỏi vặn theo câu bạn vừa trả lời nên không buổi nào giống buổi nào.</li>
+        <li>Thấy câu sai thì bấm Báo sai, mọi báo cáo nằm trong <code>data/user/reports.json</code> để sửa.</li>
+      </ul></div>`);
+    api('/models').then(j => {
+      if (!j.models || !j.models.length) return;
+      const sel = (name, val) => `<div class="select"><select name="${name}">${(j.models.some(m => m.id === val) ? [] : [{ id: val, name: val }]).concat(j.models).map(m => `<option value="${esc(m.id)}" ${m.id === val ? 'selected' : ''}>${esc(m.name)} (${esc(m.id)})</option>`).join('')}</select></div>`;
+      const f = $('#mFast'), s = $('#mStrong');
+      if (f) f.innerHTML = sel('modelFast', SET.modelFast);
+      if (s) s.innerHTML = sel('modelStrong', SET.modelStrong);
+    }).catch(() => {});
+    $('#setForm').onsubmit = async e => {
+      e.preventDefault();
+      const body = collectSettingsPayload();
+      try {
+        const j = await api('/settings', 'PUT', body);
+        SET = j.settings;
+        SET.earlyTracks = SET.earlyTracks === true;
+        const k = today();
+        S.days[k] = C.upgradeDayPlan(S.days[k], C.dailyPlan(k, buildPlanCtx(k)));
+        save();
+        toast('Đã lưu cài đặt và cập nhật kế hoạch hôm nay', 'ok');
+        renderTop();
+        renderSidebar();
+      } catch (err) { toast('Không lưu được: ' + err.message, 'bad'); }
+    };
+    view.onclick = async e => {
+      const cp = e.target.closest('[data-copy-cmd]');
+      if (cp) return copyTextToClipboard(cp.dataset.copyCmd, 'Đã sao chép lệnh cài g++!');
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'gppcheck') {
+        const out = $('#gppOut');
+        out.textContent = 'Đang kiểm tra g++…';
+        try {
+          const j = await api('/settings', 'PUT', collectSettingsPayload());
+          SET = j.settings;
+          const info = await api('/dsa/cpp-status');
+          if (info.found) {
+            out.innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="badge ok">${I('circle-check-big')}Đã tìm thấy g++</span><code>${esc(info.path)}</code>${info.version ? `<span class="muted">${esc(info.version)}</span>` : ''}</div>`;
+          } else {
+            out.innerHTML = renderGppInstallGuide({ showSettingsLink: false, installCommand: info.installCommand });
+          }
+        } catch (err) { out.textContent = 'Lỗi: ' + err.message; }
+      }
+      if (b.dataset.act === 'test') {
+        const out = $('#testOut');
+        out.textContent = 'Đang gọi model nhanh…';
+        const t0 = Date.now();
+        try { const r = await runAI('word_fill', { word: 'reassure' }); out.textContent = 'Chạy được sau ' + Math.round((Date.now() - t0) / 1000) + ' giây: ' + r.word + ' ' + (r.ipa || '') + ' = ' + r.meaning; }
+        catch (err) { out.textContent = 'Lỗi: ' + err.message; }
+      }
+      if (b.dataset.act === 'projcheck') {
+        const out = $('#projOut');
+        out.textContent = 'Đang kiểm…';
+        try {
+          const j = await api('/settings', 'PUT', collectSettingsPayload());
+          SET = j.settings;
+          const info = await api('/project/files');
+          if (!info.exists) { out.innerHTML = `<span class="badge bad">Không thấy thư mục</span> <code>${esc(info.dir)}</code>`; return; }
+          out.innerHTML = info.files.map(f => `<div>${f.ok ? I('circle-check-big') : I('circle-x')} <code>${esc(f.path)}</code> · ${f.ok ? f.lines + ' dòng, ' + f.chunks.length + ' đoạn' : esc(f.error)}</div>`).join('') || 'Danh sách file trống.';
+        } catch (err) { out.textContent = 'Lỗi: ' + err.message; }
+      }
+      if (b.dataset.act === 'export') {
+        const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), state: S, vocab: V }, null, 1)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'tram-hoc-sao-luu-' + today() + '.json';
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+    };
+  }
+
+  // ---------------- Khởi động ----------------
+  async function boot() {
+    try {
+      const j = await api('/state');
+      S = Object.assign(blankState(), j.state || {});
+      S.ivActive = C.ivNormalizeActive(S.ivActive);
+      S.writeDraft = S.writeDraft && typeof S.writeDraft === 'object' ? S.writeDraft : {};
+      S.studyPlan = Object.assign(C.blankStudyPlan(), S.studyPlan || {});
+      ensureRoadmapState();
+      V = j.vocab || [];
+      // Từ đang "AI đang điền…" lúc tải lại trang sẽ không bao giờ được điền nữa, nên bỏ nhãn đó.
+      if (V.some(w => w.pending)) { V.forEach(w => { if (w.pending) w.pending = false; }); saveVocab(); }
+      SET = j.settings || {};
+      SET.enabledTracks = C.normalizeEnabledTracks(SET.enabledTracks);
+      SET.earlyTracks = SET.earlyTracks === true;
+      SET.roadmapProjects = SET.roadmapProjects || {};
+      try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); CARDS = await r.json(); } catch (e) { /* không có thẻ */ }
+      try { const r = await fetch('data/grammar/topics.json', { cache: 'no-store' }); const g = await r.json(); GRAMMAR = Array.isArray(g) ? { groups: [], topics: g } : (g || { groups: [], topics: [] }); } catch (e) { /* chưa có ngữ pháp */ }
+      try { const r = await fetch('data/dsa/problems.json', { cache: 'no-store' }); const d = await r.json(); DSA = (d && Array.isArray(d.problems)) ? d : { tags: C.DSA_TAGS, problems: [] }; } catch (e) { /* chưa có đề DSA */ }
+      try { const r = await fetch('data/roadmap.json', { cache: 'no-store' }); const rm = await r.json(); ROADMAP = (rm && Array.isArray(rm.tracks)) ? rm : { tracks: [] }; } catch (e) { /* chưa có lộ trình */ }
+      S.dsa = S.dsa || {};
+      const prevGKeys = Object.keys(S.grammar || {}).length;
+      S.grammar = C.initGrammarState(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
+      if (Object.keys(S.grammar).length !== prevGKeys) save();
+      ensureDay();
+    } catch (e) {
+      view.innerHTML = '<div class="card card-pad empty">Không kết nối được server của Trạm học.<br>Nhấp đúp <code>start.bat</code> (hoặc chạy <code>node server/server.js</code>) rồi mở <b>http://localhost:8777</b>.</div>';
+      return;
+    }
+    currentDay = today();
+    initSelectionPopup();
+    setInterval(checkDayRollover, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushSaves();
+      else checkDayRollover();
+    });
+    window.addEventListener('focus', checkDayRollover);
+    window.addEventListener('pagehide', flushSaves);
+    window.addEventListener('hashchange', route);
+    route();
+    pollAi();
+  }
+  boot();
 })();

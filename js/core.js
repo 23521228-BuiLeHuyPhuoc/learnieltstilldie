@@ -1,170 +1,2845 @@
-/* Logic thuần dùng chung cho trình duyệt và Node (test). Không đụng DOM. */
+/* Logic thuần của Trạm học, dùng chung cho trình duyệt và Node (server + test). Không đụng DOM. */
 (function (root) {
   'use strict';
 
-  // PRNG có seed (mulberry32) để đề thi thử tái lập được.
+  // ---------------- Ngày tháng (theo giờ máy, dạng YYYY-MM-DD) ----------------
+  function dayKey(d) {
+    const x = d === undefined ? new Date() : new Date(d);
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+  function parseDay(k) { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d); }
+  function addDays(k, n) { const d = parseDay(k); d.setDate(d.getDate() + n); return dayKey(d); }
+  function diffDays(a, b) { return Math.round((parseDay(b) - parseDay(a)) / 86400000); } // b - a
+  function weekKey(k) { // tuần bắt đầu từ thứ Hai
+    const d = parseDay(k); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return dayKey(d);
+  }
+
+  // ---------------- Ngẫu nhiên ----------------
+  function hashStr(s) { let h = 5381; s = String(s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h; }
   function rng(seed) {
     let a = (seed >>> 0) || 1;
     return function () {
-      a = (a + 0x6D2B79F5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      a = (a + 0x6D2B79F5) >>> 0; let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  function shuffle(arr, rand) {
+    const r = rand || Math.random; const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+  }
 
-  function shuffle(arr, seed) {
-    const out = arr.slice();
-    const rand = seed === undefined ? Math.random : rng(seed);
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [out[i], out[j]] = [out[j], out[i]];
+  // ---------------- Từ vựng: hộp Leitner ----------------
+  const BOX_DAYS = [0, 1, 2, 4, 8, 16]; // chỉ số = hộp 1..5
+  const LEVEL_BOX = { 'Mới học hôm bữa': 1, 'Nhớ sương sương': 2, 'Thuộc luôn': 4 };
+
+  // "Perseverance /ˌpɜː.sɪˈvɪə.rəns/ (n)" -> { word, ipa, pos }
+  function parseSheetWord(raw) {
+    const s = String(raw || '').trim();
+    const posM = s.match(/\(([^()]+)\)\s*$/);
+    const pos = posM ? posM[1].trim() : '';
+    const rest = posM ? s.slice(0, posM.index).trim() : s;
+    const slash = rest.indexOf('/');
+    return { word: (slash >= 0 ? rest.slice(0, slash) : rest).trim(), ipa: slash >= 0 ? rest.slice(slash).trim() : '', pos };
+  }
+  const POS_SHORT = { n: 'noun', v: 'verb', adj: 'adj', adv: 'adv', prep: 'prep' };
+  function normPos(p) { const k = String(p || '').toLowerCase().trim(); return POS_SHORT[k] || k; }
+  function wordId(word, pos) {
+    const w = String(word).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const p = normPos(pos).replace(/[^a-z]+/g, '');
+    return p ? w + '_' + p : w;
+  }
+
+  // Nhập từ sheet. Rải ngày ôn đầu tiên để không dồn hết vào hôm nay.
+  function importSheet(rows, levels, today) {
+    const out = []; const seen = new Set();
+    rows.forEach((r, i) => {
+      const p = parseSheetWord(r[0]);
+      if (!p.word) return;
+      const pos = normPos(p.pos);
+      const id = wordId(p.word, pos);
+      if (seen.has(id)) return;
+      seen.add(id);
+      const box = LEVEL_BOX[(levels[i] && levels[i][0]) || ''] || 1;
+      const spread = box === 1 ? hashStr(id) % 3 : hashStr(id) % BOX_DAYS[box];
+      out.push({ id, word: p.word, ipa: p.ipa, pos, meaning: String(r[1] || '').trim(), examples: [], box, due: addDays(today, spread), n: 0, ok: 0, lapses: 0, added: today, src: 'sheet' });
+    });
+    return out;
+  }
+
+  function isNewWord(w) { return !!(w && w.status === 'new'); }
+  function isLearnedWord(w) { return !!(w && w.status !== 'new'); }
+  function learnedWords(vocab) { return (Array.isArray(vocab) ? vocab : []).filter(isLearnedWord); }
+  function newWordsList(vocab, album) {
+    return (Array.isArray(vocab) ? vocab : []).filter(w => {
+      if (!isNewWord(w)) return false;
+      if (!album || album === '__all__') return true;
+      if (album === '__unassigned__') return !w.album;
+      return w.album === album;
+    });
+  }
+  function isDue(w, today) { return !!w && !isNewWord(w) && w.due <= today; }
+  function dueList(vocab, today) {
+    return (Array.isArray(vocab) ? vocab : []).filter(w => isDue(w, today)).sort((a, b) => a.box - b.box || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  }
+  function review(w, correct, today) {
+    const n = Object.assign({}, w);
+    n.n = (n.n || 0) + 1; n.last = today;
+    if (n.status === 'new') n.status = 'learning';
+    if (correct) { n.ok = (n.ok || 0) + 1; n.box = Math.min(5, (n.box || 1) + 1); n.due = addDays(today, BOX_DAYS[n.box]); }
+    else { n.lapses = (n.lapses || 0) + 1; n.box = 1; n.due = addDays(today, 1); }
+    return n;
+  }
+  function vocabStats(vocab, today) {
+    const list = Array.isArray(vocab) ? vocab : [];
+    const active = learnedWords(list);
+    const boxes = [0, 0, 0, 0, 0, 0];
+    active.forEach(w => { boxes[Math.max(1, Math.min(5, w.box || 1))]++; });
+    const newCount = list.length - active.length;
+    return { total: active.length, due: active.filter(w => isDue(w, today)).length, mastered: boxes[4] + boxes[5], boxes, newCount };
+  }
+  // Chọn từ để chơi: chỉ lấy từ đã học (status khác 'new'), từ đến hạn trước, thiếu thì lấy thêm từ hộp thấp.
+  function pickWords(vocab, today, n, rand) {
+    const active = learnedWords(vocab);
+    const due = shuffle(dueList(active, today), rand).sort((a, b) => a.box - b.box);
+    if (due.length >= n) return due.slice(0, n);
+    const ids = new Set(due.map(w => w.id));
+    const extra = shuffle(active.filter(w => !ids.has(w.id)), rand).sort((a, b) => a.box - b.box);
+    return due.concat(extra).slice(0, n);
+  }
+  // Trắc nghiệm tạo ngay trên máy (không cần AI): cho nghĩa, chọn từ.
+  function localMcq(vocab, target, rand) {
+    const r = rand || Math.random;
+    const pool = learnedWords(vocab).filter(w => w.id !== target.id && w.word.toLowerCase() !== target.word.toLowerCase());
+    const same = shuffle(pool.filter(w => w.pos === target.pos), r);
+    const other = shuffle(pool.filter(w => w.pos !== target.pos), r);
+    const picked = []; const words = new Set([target.word.toLowerCase()]);
+    for (const w of same.concat(other)) {
+      if (picked.length >= 3) break;
+      if (words.has(w.word.toLowerCase())) continue;
+      words.add(w.word.toLowerCase()); picked.push(w.word);
+    }
+    const options = shuffle([target.word].concat(picked), r);
+    return { src: 'local', wordId: target.id, prompt: target.meaning, options, answer: options.indexOf(target.word) };
+  }
+  // Boss từ khó: các từ đã học sai nhiều nhất (lapses cao), rồi tới từ hộp 1. Chỉ lấy từ có nghĩa để ra câu hỏi.
+  // Nếu chưa đủ `min` từ khó (mới cài, chưa sai từ nào) thì lấy thêm từ hộp thấp cho đủ một trận.
+  function hardWords(vocab, n, min) {
+    const lo = Math.min(n, min === undefined ? 4 : min);
+    const has = learnedWords(vocab).filter(w => String(w.meaning || '').trim());
+    const rank = (a, b) => (b.lapses || 0) - (a.lapses || 0) || (a.box || 1) - (b.box || 1) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+    const hard = has.filter(w => (w.lapses || 0) > 0 || (w.box || 1) === 1).sort(rank).slice(0, n);
+    if (hard.length >= lo) return hard;
+    const ids = new Set(hard.map(w => w.id));
+    return hard.concat(has.filter(w => !ids.has(w.id)).sort(rank)).slice(0, lo);
+  }
+  // Một đòn trong trận boss. Đúng: boss mất 1 máu. Sai: boss hồi 1 máu (không quá máu tối đa), tính 1 lần sai liên tiếp.
+  // Thắng khi máu về 0; thua khi sai liên tiếp `maxMiss` lần.
+  function bossHit(st, correct, maxMiss) {
+    const lim = maxMiss || 3;
+    const n = Object.assign({}, st);
+    if (correct) { n.hp = Math.max(0, n.hp - 1); n.miss = 0; }
+    else { n.hp = Math.min(n.max, n.hp + 1); n.miss = (n.miss || 0) + 1; }
+    n.won = n.hp === 0; n.lost = !n.won && n.miss >= lim;
+    return n;
+  }
+  function normalizeText(s) {
+    return String(s || '').toLowerCase().normalize('NFKC').replace(/[’‘`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Bôi đen trên trang để thêm từ: chấp nhận 1–6 từ tiếng Anh (chữ Latin, dấu cách, '-', "'").
+  function parseSelectionWord(raw) {
+    if (typeof raw !== 'string') return null;
+    let s = raw.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+    s = s.replace(/^["“”()[\]{}.,;:!?]+|["“”()[\]{}.,;:!?]+$/g, '').trim();
+    if (!s || s.length < 2 || s.length > 80) return null;
+    if (!/^[A-Za-z][A-Za-z\s'-]*[A-Za-z]$/.test(s)) return null;
+    const parts = s.split(' ').filter(Boolean);
+    if (parts.length < 1 || parts.length > 6) return null;
+    if (!parts.every(p => /[A-Za-z]/.test(p) && /^[A-Za-z'-]+$/.test(p))) return null;
+    return parts.join(' ');
+  }
+
+  // Tách câu ngữ cảnh chứa từ đang bôi đen (giới hạn 240 ký tự).
+  function extractContextSentence(fullText, selectedText, offset) {
+    const text = String(fullText || '').replace(/\r\n/g, '\n');
+    const sel = String(selectedText || '').trim();
+    if (!text.trim() || !sel) return '';
+    let idx = typeof offset === 'number' && offset >= 0 && offset <= text.length ? offset : text.indexOf(sel);
+    if (idx < 0) idx = text.toLowerCase().indexOf(sel.toLowerCase());
+    if (idx < 0) return text.replace(/\s+/g, ' ').trim().slice(0, 240);
+    let start = idx;
+    while (start > 0) {
+      const ch = text[start - 1];
+      if (ch === '\n' || ch === '!' || ch === '?') break;
+      if (ch === '.' && (start >= text.length || /\s/.test(text[start]))) break;
+      start--;
+    }
+    let end = idx + sel.length;
+    while (end < text.length) {
+      const ch = text[end];
+      if (ch === '\n') break;
+      if (ch === '!' || ch === '?') { end++; break; }
+      if (ch === '.' && (end + 1 >= text.length || /\s/.test(text[end + 1]))) { end++; break; }
+      end++;
+    }
+    let sent = text.slice(start, end).replace(/\s+/g, ' ').trim();
+    if (sent.length > 240) {
+      const rel = Math.max(0, sent.toLowerCase().indexOf(sel.toLowerCase()));
+      const cutStart = Math.max(0, rel - 100);
+      sent = sent.slice(cutStart, cutStart + 240).trim();
+    }
+    return sent;
+  }
+
+  function findInVocab(vocab, text) {
+    const needle = normalizeText(text);
+    if (!needle || !Array.isArray(vocab)) return null;
+    return vocab.find(w => w && normalizeText(w.word) === needle) || null;
+  }
+
+  // Speaking Q1–2: so đoạn văn gốc với bản máy nghe được (LCS theo từ, không phân biệt hoa thường, dấu câu).
+  // Mỗi từ gốc có ok=true nếu máy nghe thấy đúng từ đó. "9:30" được tách thành "9" và "30" khi so.
+  function readingDiff(reference, heard) {
+    const ref = String(reference || '').split(/\s+/).filter(Boolean);
+    const subs = []; // từng mảnh của từ gốc, kèm chỉ số từ gốc
+    ref.forEach((w, i) => normalizeText(w).replace(/'/g, '').split(' ').filter(Boolean).forEach(t => subs.push({ t, i })));
+    const b = normalizeText(heard).replace(/'/g, '').split(' ').filter(Boolean);
+    const n = subs.length, m = b.length;
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let x = n - 1; x >= 0; x--) for (let y = m - 1; y >= 0; y--) dp[x][y] = subs[x].t === b[y] ? dp[x + 1][y + 1] + 1 : Math.max(dp[x + 1][y], dp[x][y + 1]);
+    const hit = new Array(n).fill(false);
+    for (let x = 0, y = 0; x < n && y < m;) {
+      if (subs[x].t === b[y]) { hit[x] = true; x++; y++; } else if (dp[x + 1][y] >= dp[x][y + 1]) x++; else y++;
+    }
+    const okWord = ref.map(() => true);
+    subs.forEach((s, x) => { if (!hit[x]) okWord[s.i] = false; });
+    const scored = ref.filter((w, i) => subs.some(s => s.i === i));
+    const good = ref.filter((w, i) => okWord[i] && subs.some(s => s.i === i)).length;
+    return { words: ref.map((w, i) => ({ w, ok: okWord[i] })), matched: good, total: scored.length, pct: scored.length ? Math.round((100 * good) / scored.length) : 0 };
+  }
+
+  // ---------------- Thẻ kiến thức ----------------
+  // Thẻ cần kiểm lại khi verified quá maxDays ngày (mặc định 45) hoặc không có/không đúng dạng ngày.
+  const CARD_STALE_DAYS = 45;
+  function cardStale(card, today, maxDays) {
+    const v = String((card && card.verified) || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return true;
+    return diffDays(v, today) > (maxDays === undefined ? CARD_STALE_DAYS : maxDays);
+  }
+
+  // ---------------- XP, cấp, chuỗi ----------------
+  const XP = {
+    review_ok: 2, review_fail: 1, quick_ok: 3, match_round: 15, dictation_ok: 3, boss_hit: 3, boss_win: 30, sentence_ok: 8, sentence_try: 3,
+    new_word: 6, new_word_session: 20,
+    grammar_q: 4, grammar_done: 20, grammar_spot_ok: 4,
+    dsa_easy: 35, dsa_medium: 50, dsa_try: 5,
+    kotlin_lesson: 20, kotlin_quiz_ok: 5, kotlin_review: 30, roadmap_milestone: 35, project_mentor: 25,
+    speaking: 30, writing_email: 40, writing_essay: 60, interview: 50, interview_q: 10, thesis: 40, full_day: 50,
+  };
+  function levelInfo(xp) {
+    let level = 1, base = 0, need = 100;
+    while (xp >= base + need) { base += need; level++; need = 100 * level; }
+    return { level, into: xp - base, need, pct: Math.round((100 * (xp - base)) / need) };
+  }
+  function touchStreak(st, today) {
+    const s = Object.assign({ count: 0, last: null, shields: 1, week: null, best: 0 }, st || {});
+    const wk = weekKey(today);
+    if (s.week !== wk) { s.week = wk; s.shields = 1; }
+    if (s.last === today) return s;
+    if (!s.last) s.count = 1;
+    else {
+      const gap = diffDays(s.last, today);
+      if (gap === 1) s.count++;
+      else if (gap === 2 && s.shields > 0) { s.shields--; s.count++; s.shieldUsed = today; }
+      else s.count = 1;
+    }
+    s.last = today; s.best = Math.max(s.best || 0, s.count);
+    return s;
+  }
+  // Chuỗi đang hiển thị: còn giữ được nếu hôm qua có học, hoặc lỡ 1 ngày mà còn khiên.
+  function streakNow(st, today) {
+    if (!st || !st.last) return { count: 0, shields: 1, atRisk: false };
+    const gap = diffDays(st.last, today);
+    const shields = st.week === weekKey(today) ? st.shields : 1;
+    if (gap <= 0) return { count: st.count, shields, atRisk: false };
+    if (gap === 1) return { count: st.count, shields, atRisk: true };
+    if (gap === 2 && shields > 0) return { count: st.count, shields, atRisk: true, needShield: true };
+    return { count: 0, shields, atRisk: false };
+  }
+
+  // ---------------- Kế hoạch hằng ngày & Bật/tắt track (đợt H, mục 5 & mục 7) ----------------
+  // Không bao giờ khóa trang nào theo ngày: mọi trang luôn mở; ngày trong lộ trình chỉ quyết định việc gì được đưa vào kế hoạch hằng ngày.
+  const DAILY_TRACKS = [
+    { key: 'toeic', label: 'TOEIC Speaking & Writing', slot: 'Speaking & Writing (tới ngày thi)', roadmapIds: ['toeic'] },
+    { key: 'thesis', label: 'Khóa luận tốt nghiệp', slot: 'Phiên tập trung 50 phút (tới hạn nộp)', roadmapIds: ['thesis'] },
+    { key: 'grammar', label: 'Ngữ pháp', slot: 'Chủ điểm ngữ pháp hằng ngày', roadmapIds: [] },
+    { key: 'interview', label: 'Phòng phỏng vấn', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
+    { key: 'dsa', label: 'DSA nộp code', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
+    { key: 'kotlin', label: 'Kotlin cơ bản & Android', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-android'] },
+    { key: 'project_rn', label: 'Project React Native 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['rn-project-2'] },
+    { key: 'project_kt', label: 'Project Kotlin 1 & 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-project-1', 'kotlin-project-2'] },
+  ];
+  const DEFAULT_ENABLED_TRACKS = Object.fromEntries(DAILY_TRACKS.map(t => [t.key, true]));
+  const TRACK_ALIASES = {
+    'rn-project-2': 'project_rn',
+    'kotlin-android': 'kotlin',
+    'kotlin-project-1': 'project_kt',
+    'kotlin-project-2': 'project_kt',
+  };
+  function normalizeEnabledTracks(raw) {
+    const out = Object.assign({}, DEFAULT_ENABLED_TRACKS);
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(k => {
+      const target = Object.prototype.hasOwnProperty.call(out, k) ? k : TRACK_ALIASES[k];
+      if (target) out[target] = raw[k] !== false;
+    });
+    return out;
+  }
+
+  // Giữ export cũ FOCUS_ORDER / FOCUS_QUESTS / enabledFocusKinds / pickFocusKind để không gãy code/test cũ, nhưng đường chạy chính dùng dailyPlan.
+  const FOCUS_ORDER = ['grammar', 'interview', 'dsa', 'kotlin', 'project_rn', 'project_kt'];
+  const FOCUS_QUESTS = {
+    grammar: { id: 'focus', kind: 'grammar', label: 'Ngữ pháp: luyện 1 chủ điểm', target: 1, progress: 0, xp: 35, href: '#/ngu-phap' },
+    interview: { id: 'focus', kind: 'interview', label: 'Phỏng vấn: hoàn thành ít nhất 1 câu', target: 1, progress: 0, xp: 40, href: '#/phong-van' },
+    dsa: { id: 'focus', kind: 'dsa', label: 'DSA: giải 1 bài', target: 1, progress: 0, xp: 40, href: '#/dsa' },
+    kotlin: { id: 'focus', kind: 'kotlin', label: 'Kotlin & Android: học 1 phần trong module', target: 1, progress: 0, xp: 40, href: '#/kotlin' },
+    project_rn: { id: 'focus', kind: 'project_rn', label: 'Project React Native 2: xong 1 mốc hoặc hỏi mentor', target: 1, progress: 0, xp: 45, href: '#/lo-trinh/rn-project-2' },
+    project_kt: { id: 'focus', kind: 'project_kt', label: 'Project Kotlin: xong 1 mốc hoặc hỏi mentor', target: 1, progress: 0, xp: 45, href: '#/lo-trinh/kotlin-project-1' },
+  };
+  function enabledFocusKinds(enabledTracks) {
+    const en = normalizeEnabledTracks(enabledTracks);
+    return FOCUS_ORDER.filter(k => en[k] !== false);
+  }
+  function pickFocusKind(today, ctx) {
+    const c = ctx || {};
+    const active = enabledFocusKinds(c.enabledTracks);
+    if (!active.length) return null;
+    const sp = c.studyPlan || {};
+    const counts = {
+      grammar: Array.isArray(sp.grammarPriority) ? sp.grammarPriority.length : (Number(c.grammarErrors) || 0),
+      interview: Array.isArray(sp.conceptBoost) ? sp.conceptBoost.length : (Number(c.conceptErrors) || 0),
+      dsa: Array.isArray(sp.dsaPriority) ? sp.dsaPriority.length : (Number(c.dsaErrors) || 0),
+      kotlin: 0,
+      project_rn: 0,
+      project_kt: 0,
+    };
+    const dayIdx = diffDays('2026-01-01', today);
+    const max = Math.max.apply(null, active.map(k => counts[k] || 0));
+    if (max > 0) {
+      const tied = active.filter(k => (counts[k] || 0) === max);
+      return tied[((dayIdx % tied.length) + tied.length) % tied.length];
+    }
+    return active[((dayIdx % active.length) + active.length) % active.length];
+  }
+
+  const REVIEW_CAP = 60;
+  const SPEAKING_ORDER = ['s_q12', 's_q57', 's_q810', 's_q11'];
+  const SPEAKING_NAMES = {
+    s_q12: 'Speaking Q1–2 · Đọc to đoạn văn',
+    s_q57: 'Speaking Q5–7 · Trả lời câu hỏi',
+    s_q810: 'Speaking Q8–10 · Trả lời theo thông tin',
+    s_q11: 'Speaking Q11 · Nêu ý kiến',
+  };
+  const WRITING_ORDER = ['w_email', 'w_essay'];
+  const WRITING_NAMES = {
+    w_email: 'Writing Q6–7 · Trả lời email',
+    w_essay: 'Writing Q8 · Bài luận nêu ý kiến',
+  };
+  const JOB_ORDER = ['interview', 'dsa', 'kotlin', 'project_rn', 'project_kt'];
+  const DEFAULT_TRACK_STARTS = {
+    kotlin: '2027-01-01',
+    project_rn: '2026-12-26',
+    project_kt: '2027-02-01',
+  };
+  const JOB_ROADMAP_IDS = {
+    kotlin: ['kotlin-android'],
+    project_rn: ['rn-project-2'],
+    project_kt: ['kotlin-project-1', 'kotlin-project-2'],
+  };
+
+  function clampNum(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+  function planTrackStart(kind, roadmap) {
+    const ids = JOB_ROADMAP_IDS[kind];
+    if (!ids) return '';
+    const tracks = (roadmap && Array.isArray(roadmap.tracks)) ? roadmap.tracks : [];
+    const starts = ids
+      .map(id => tracks.find(t => t && t.id === id))
+      .map(t => t && typeof t.start === 'string' ? t.start : '')
+      .filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s))
+      .sort();
+    return starts[0] || DEFAULT_TRACK_STARTS[kind] || '';
+  }
+  function pickKtProjectId(roadmap, doneMap) {
+    const tracks = (roadmap && Array.isArray(roadmap.tracks)) ? roadmap.tracks : [];
+    const kt1 = tracks.find(t => t && t.id === 'kotlin-project-1');
+    const kt2 = tracks.find(t => t && t.id === 'kotlin-project-2');
+    if (kt1 && kt2) {
+      const p1 = roadmapTrackProgress(kt1, doneMap);
+      const p2 = roadmapTrackProgress(kt2, doneMap);
+      if (p1.total > 0 && p1.done >= p1.total && p2.done < p2.total) return 'kotlin-project-2';
+    }
+    return 'kotlin-project-1';
+  }
+  function eligibleJobKinds(today, ctx) {
+    const k = today || dayKey();
+    const c = ctx || {};
+    const set = c.settings || {};
+    const enabled = normalizeEnabledTracks(set.enabledTracks !== undefined ? set.enabledTracks : c.enabledTracks);
+    const earlyTracks = Boolean(set.earlyTracks !== undefined ? set.earlyTracks : c.earlyTracks);
+    const roadmap = c.roadmap || null;
+    return JOB_ORDER.filter(kind => {
+      if (enabled[kind] === false) return false;
+      if (kind === 'interview' || kind === 'dsa') return true;
+      if (earlyTracks) return true;
+      const start = planTrackStart(kind, roadmap);
+      return !start || k >= start;
+    });
+  }
+  function buildJobStep(kind, ctx, pool, planDate) {
+    const c = ctx || {};
+    const state = c.state || {};
+    const sp = state.studyPlan || c.studyPlan || {};
+    const roadmap = c.roadmap || null;
+    const doneMap = (state.roadmap && state.roadmap.done) || {};
+    const tracks = (roadmap && Array.isArray(roadmap.tracks)) ? roadmap.tracks : [];
+    const jobPool = Array.isArray(pool) && pool.length ? pool.slice() : [kind];
+    const meta = planDate ? { jobPool, planDate } : { jobPool };
+    if (kind === 'interview') {
+      const boostN = Array.isArray(sp.conceptBoost) ? sp.conceptBoost.length : 0;
+      return Object.assign({
+        id: 'job', kind: 'interview', group: 'job',
+        label: 'Phỏng vấn: hoàn thành ít nhất 1 câu',
+        detail: boostN ? ('Có ' + boostN + ' thẻ kiến thức cần củng cố từ lỗi gần đây') : 'Luyện 1 phiên ngắn (tính ngay sau câu đầu tiên)',
+        target: 1, progress: 0, xp: 40, href: '#/phong-van', unit: 'câu', minutes: 15,
+      }, meta);
+    }
+    if (kind === 'dsa') {
+      const dsaN = Array.isArray(sp.dsaPriority) ? sp.dsaPriority.length : 0;
+      return Object.assign({
+        id: 'job', kind: 'dsa', group: 'job',
+        label: 'DSA: giải 1 bài',
+        detail: dsaN ? ('Có ' + dsaN + ' bài cần củng cố từ review gần đây') : 'Chọn 1 bài Easy/Medium và nộp đạt Accepted',
+        target: 1, progress: 0, xp: 40, href: '#/dsa', unit: 'bài', minutes: 30,
+      }, meta);
+    }
+    if (kind === 'kotlin') {
+      const ktTrack = tracks.find(t => t && t.id === 'kotlin-android');
+      const nextMod = ktTrack ? roadmapTrackProgress(ktTrack, doneMap).nextItem : null;
+      return Object.assign({
+        id: 'job', kind: 'kotlin', group: 'job',
+        label: 'Kotlin & Android: học 1 phần trong module',
+        detail: nextMod ? ('Tiếp theo: ' + nextMod.title) : 'Đối thoại AI, đoán kết quả code hoặc bài tập viết code',
+        target: 1, progress: 0, xp: 40, href: '#/kotlin', unit: 'phần', minutes: 20,
+      }, meta);
+    }
+    if (kind === 'project_rn') {
+      const rnTrack = tracks.find(t => t && t.id === 'rn-project-2');
+      const nextMs = rnTrack ? roadmapTrackProgress(rnTrack, doneMap).nextItem : null;
+      return Object.assign({
+        id: 'job', kind: 'project_rn', group: 'job',
+        label: 'Project React Native 2: xong 1 mốc hoặc hỏi mentor',
+        detail: nextMs ? ('Mốc tiếp theo: ' + nextMs.title) : 'Hoàn thành 1 mốc hoặc nhờ Mentor xem code',
+        target: 1, progress: 0, xp: 45, href: '#/lo-trinh/rn-project-2', unit: 'mốc', minutes: 40, projectId: 'rn-project-2',
+      }, meta);
+    }
+    const projId = pickKtProjectId(roadmap, doneMap);
+    const ktProj = tracks.find(t => t && t.id === projId);
+    const nextKt = ktProj ? roadmapTrackProgress(ktProj, doneMap).nextItem : null;
+    return Object.assign({
+      id: 'job', kind: 'project_kt', group: 'job',
+      label: (projId === 'kotlin-project-2' ? 'Project Kotlin 2' : 'Project Kotlin 1') + ': xong 1 mốc hoặc hỏi mentor',
+      detail: nextKt ? ('Mốc tiếp theo: ' + nextKt.title) : 'Hoàn thành 1 mốc hoặc nhờ Mentor xem code',
+      target: 1, progress: 0, xp: 45, href: '#/lo-trinh/' + projId, unit: 'mốc', minutes: 40, projectId: projId,
+    }, meta);
+  }
+
+  // Kế hoạch hôm nay: trả về mảng các bước theo đúng thứ tự nên làm, tính theo khối lượng kiến thức còn lại.
+  function dailyPlan(today, ctx) {
+    const k = today || dayKey();
+    const c = ctx || {};
+    const state = c.state || {};
+    const set = c.settings || {};
+    const sp = state.studyPlan || c.studyPlan || {};
+    const enabled = normalizeEnabledTracks(set.enabledTracks !== undefined ? set.enabledTracks : c.enabledTracks);
+    const toeicDate = String(set.toeicDate || c.toeicDate || '2026-12-25');
+    const thesisDate = String(set.thesisDate || c.thesisDate || '2026-12-31');
+    const thesisTargetHours = Math.max(1, Number(set.thesisTargetHours !== undefined ? set.thesisTargetHours : c.thesisTargetHours) || 40);
+    const dailyNewWords = clampNum(Math.round(Number(set.dailyNewWords !== undefined ? set.dailyNewWords : c.dailyNewWords) || 10), 1, 50);
+
+    const dueCount = Array.isArray(c.vocab)
+      ? dueList(c.vocab, k).length
+      : Math.max(0, Math.round(Number(c.dueCount) || 0));
+
+    const toeicDiff = diffDays(k, toeicDate);
+    const pastToeic = toeicDiff < 0;
+    const daysToToeic = Math.max(1, toeicDiff);
+
+    const thesisDiff = diffDays(k, thesisDate);
+    const pastThesis = thesisDiff < 0;
+    const daysToThesis = Math.max(1, thesisDiff);
+
+    const steps = [];
+
+    // 1. Ôn từ đến hạn (tối đa REVIEW_CAP = 60; không có từ đến hạn thì bỏ bước).
+    if (dueCount > 0) {
+      const target = Math.min(dueCount, REVIEW_CAP);
+      let detail = dueCount > REVIEW_CAP
+        ? (target + ' của ' + dueCount + ' từ đến hạn, phần còn lại dời sang mai')
+        : ('Ôn hết ' + dueCount + ' từ đến hạn hôm nay');
+      if (dueCount > 200) detail += ' · tạm ngưng từ mới cho tới khi bớt tồn';
+      steps.push({
+        id: 'review',
+        kind: 'vocab',
+        group: 'toeic',
+        label: 'Ôn ' + target + ' từ đến hạn',
+        detail,
+        target,
+        progress: 0,
+        xp: clampNum(20 + Math.round((target / REVIEW_CAP) * 40), 20, 60),
+        href: '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
+        unit: 'từ',
+        minutes: Math.max(1, Math.round(target / 6)),
+      });
+    }
+
+    // 2. Học từ mới (giảm một nửa nếu tồn > 100, bỏ nếu tồn > 200).
+    if (dueCount <= 200) {
+      const target = dueCount > 100 ? Math.ceil(dailyNewWords / 2) : dailyNewWords;
+      const detail = dueCount > 100
+        ? ('Giảm một nửa vì còn ' + dueCount + ' từ đến hạn (mặc định ' + dailyNewWords + ' từ/ngày)')
+        : 'Luồng 4 bước giúp nhớ lâu · vào hộp 1 hẹn ôn ngày mai';
+      steps.push({
+        id: 'new',
+        kind: 'vocab_new',
+        group: 'toeic',
+        label: 'Học ' + target + ' từ mới',
+        detail,
+        target,
+        progress: 0,
+        xp: clampNum(Math.round(15 + target * 2.5), 25, 55),
+        href: '#/tu-vung/hoc-moi',
+        unit: 'từ',
+        minutes: Math.max(1, Math.round(1.2 * target)),
+      });
+    }
+
+    // 3. Ngữ pháp: tính theo số chủ điểm cần ôn chia số ngày còn tới toeicDate (kẹp 1..3; qua ngày thi hoặc hết tồn thì 1).
+    if (enabled.grammar !== false) {
+      const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
+      const gDueItems = topics.length ? grammarDueList(topics, state.grammar || {}, sp, k) : [];
+      const gDueCount = topics.length
+        ? gDueItems.length
+        : Math.max(0, Math.round(Number(c.grammarDueCount) || 0));
+      const target = (pastToeic || gDueCount <= 0) ? 1 : clampNum(Math.ceil(gDueCount / daysToToeic), 1, 3);
+      let detail;
+      if (gDueCount > 0) {
+        detail = pastToeic
+          ? (gDueCount + ' chủ điểm cần ôn · duy trì 1 chủ điểm/ngày')
+          : (gDueCount + ' chủ điểm cần ôn · còn ' + daysToToeic + ' ngày tới thi TOEIC');
+        if (gDueItems[0] && gDueItems[0].topic) detail += ' · bắt đầu: ' + gDueItems[0].topic.title;
+      } else {
+        detail = 'Ôn chủ điểm đến hạn Leitner hoặc chơi Sửa lỗi 60 giây';
+      }
+      steps.push({
+        id: 'grammar',
+        kind: 'grammar',
+        group: 'toeic',
+        label: 'Ngữ pháp: luyện ' + target + ' chủ điểm',
+        detail,
+        target,
+        progress: 0,
+        xp: clampNum(25 + target * 10, 30, 55),
+        href: gDueItems[0] && gDueItems[0].topic && gDueItems[0].topic.id ? '#/ngu-phap/' + encodeURIComponent(gDueItems[0].topic.id) : '#/ngu-phap',
+        unit: 'chủ điểm',
+        minutes: target * 8,
+      });
+    }
+
+    // 4 & 5. Speaking và Writing (chỉ khi track 'toeic' đang bật và chưa qua toeicDate).
+    const attempts = Array.isArray(state.attempts) ? state.attempts : [];
+    if (enabled.toeic !== false && !pastToeic) {
+      const spByKind = { s_q12: 0, s_q57: 0, s_q810: 0, s_q11: 0 };
+      let spTotal = 0;
+      const wrByKind = { w_email: 0, w_essay: 0 };
+      let wrTotal = 0;
+      attempts.forEach(a => {
+        if (!a || !a.kind) return;
+        const kind = String(a.kind);
+        if (kind.startsWith('s_')) {
+          spTotal++;
+          if (Object.prototype.hasOwnProperty.call(spByKind, kind)) spByKind[kind]++;
+        } else if (kind.startsWith('w_')) {
+          wrTotal++;
+          if (Object.prototype.hasOwnProperty.call(wrByKind, kind)) wrByKind[kind]++;
+        }
+      });
+
+      const spTarget = clampNum(Math.ceil(Math.max(0, 30 - spTotal) / daysToToeic), 1, 3);
+      let bestSp = SPEAKING_ORDER[0];
+      SPEAKING_ORDER.forEach(sk => { if (spByKind[sk] < spByKind[bestSp]) bestSp = sk; });
+      steps.push({
+        id: 'speaking',
+        kind: 'speaking',
+        group: 'toeic',
+        label: 'Speaking: làm ' + spTarget + ' bài',
+        detail: 'Gợi ý: ' + SPEAKING_NAMES[bestSp] + ' (đã làm ' + spTotal + '/30 bài)',
+        target: spTarget,
+        progress: 0,
+        xp: clampNum(15 + spTarget * 15, 30, 60),
+        href: '#/toeic/' + bestSp,
+        suggestedKind: bestSp,
+        unit: 'bài',
+        minutes: spTarget * 8,
+      });
+
+      const wrTarget = clampNum(Math.ceil(Math.max(0, 20 - wrTotal) / daysToToeic), 1, 2);
+      const bestWr = wrByKind.w_essay < wrByKind.w_email ? 'w_essay' : 'w_email';
+      steps.push({
+        id: 'writing',
+        kind: 'writing',
+        group: 'toeic',
+        label: 'Writing: làm ' + wrTarget + ' bài',
+        detail: 'Gợi ý: ' + WRITING_NAMES[bestWr] + ' (đã làm ' + wrTotal + '/20 bài)',
+        target: wrTarget,
+        progress: 0,
+        xp: clampNum(25 + wrTarget * 15, 35, 60),
+        href: '#/toeic/' + bestWr,
+        suggestedKind: bestWr,
+        unit: 'bài',
+        minutes: wrTarget * (bestWr === 'w_essay' ? 30 : 12),
+      });
+    }
+
+    // 6. Khóa luận: số phiên 50 phút theo giờ còn thiếu / số ngày còn (kẹp 1..4; đủ giờ, qua hạn hoặc tắt track thì bỏ).
+    if (enabled.thesis !== false && !pastThesis) {
+      const thesisList = Array.isArray(state.thesis) ? state.thesis : [];
+      const doneMin = thesisList.reduce((sum, x) => sum + (Number(x && x.min) || 0), 0);
+      const remainMin = thesisTargetHours * 60 - doneMin;
+      if (remainMin > 0) {
+        const target = clampNum(Math.ceil(remainMin / (50 * daysToThesis)), 1, 4);
+        const doneHrs = Math.round((doneMin / 60) * 10) / 10;
+        steps.push({
+          id: 'thesis',
+          kind: 'thesis',
+          group: 'thesis',
+          label: 'Khóa luận: ' + target + ' phiên tập trung 50 phút',
+          detail: 'Đã làm ' + doneHrs + '/' + thesisTargetHours + ' giờ · còn ' + daysToThesis + ' ngày',
+          target,
+          progress: 0,
+          xp: clampNum(20 + target * 15, 30, 60),
+          href: '#/khoa-luan',
+          unit: 'phiên',
+          minutes: target * 50,
+        });
+      }
+    }
+
+    // 7. Một việc Đi làm: ưu tiên mục nhiều lỗi trong studyPlan, không có lỗi thì xoay vòng theo ngày trong các loại hợp lệ.
+    const pool = eligibleJobKinds(k, c);
+    if (pool.length) {
+      const errCounts = {
+        interview: Array.isArray(sp.conceptBoost) ? sp.conceptBoost.length : (Number(c.conceptErrors) || 0),
+        dsa: Array.isArray(sp.dsaPriority) ? sp.dsaPriority.length : (Number(c.dsaErrors) || 0),
+        kotlin: 0,
+        project_rn: 0,
+        project_kt: 0,
+      };
+      const dayIdx = diffDays('2026-01-01', k);
+      const maxErr = Math.max.apply(null, pool.map(jk => errCounts[jk] || 0));
+      let chosen;
+      if (maxErr > 0) {
+        const tied = pool.filter(jk => (errCounts[jk] || 0) === maxErr);
+        chosen = tied[((dayIdx % tied.length) + tied.length) % tied.length];
+      } else {
+        chosen = pool[((dayIdx % pool.length) + pool.length) % pool.length];
+      }
+      steps.push(buildJobStep(chosen, c, pool, k));
+    }
+
+    return steps;
+  }
+
+  function planSummary(steps) {
+    const list = Array.isArray(steps) ? steps : [];
+    let doneSteps = 0;
+    let studyMinutes = 0;
+    let thesisSessions = 0;
+    let thesisMinutes = 0;
+    let nextStep = null;
+    list.forEach(s => {
+      if (!s) return;
+      if (s.done) doneSteps++;
+      else if (!nextStep) nextStep = s;
+      if (s.group === 'thesis' || s.kind === 'thesis') {
+        thesisSessions += Number(s.target) || 0;
+        thesisMinutes += Number(s.minutes) || ((Number(s.target) || 0) * 50);
+      } else {
+        studyMinutes += Number(s.minutes) || 0;
+      }
+    });
+    return {
+      totalSteps: list.length,
+      doneSteps,
+      remainingSteps: list.length - doneSteps,
+      studyMinutes,
+      thesisSessions,
+      thesisMinutes,
+      nextStep,
+      allDone: list.length > 0 && doneSteps >= list.length,
+    };
+  }
+
+  function makeQuests(today, ctx) {
+    return dailyPlan(today, ctx);
+  }
+
+  function lightStepLabel(q, newTarget) {
+    const base = String(q.label || '').replace(/\s*\(bản nhẹ\)\s*$/i, '').trim();
+    if (q.kind === 'vocab') return 'Ôn ' + newTarget + ' từ đến hạn (bản nhẹ)';
+    if (q.kind === 'vocab_new') return 'Học ' + newTarget + ' từ mới (bản nhẹ)';
+    if (q.kind === 'grammar') return 'Ngữ pháp: luyện ' + newTarget + ' chủ điểm (bản nhẹ)';
+    if (q.kind === 'thesis') return 'Khóa luận: ' + newTarget + ' phiên tập trung 50 phút (bản nhẹ)';
+    return base + ' (bản nhẹ)';
+  }
+  function lightStepMinutes(q, newTarget) {
+    if (q.kind === 'vocab') return Math.max(1, Math.round(newTarget / 6));
+    if (q.kind === 'vocab_new') return Math.max(1, Math.round(1.2 * newTarget));
+    if (q.kind === 'grammar') return newTarget * 8;
+    if (q.kind === 'thesis') return newTarget * 50;
+    const oldT = Math.max(1, Number(q.target) || 1);
+    return Math.max(1, Math.round((Number(q.minutes) || 10) * (newTarget / oldT)));
+  }
+
+  // Đổi việc (1 lần/ngày):
+  // - bước 'job' đổi sang loại Đi làm hợp lệ kế tiếp;
+  // - bước 'speaking' hoặc 'writing' đổi dạng bài gợi ý;
+  // - các bước khác thành "bản nhẹ" (target giảm một nửa, tối thiểu 1, label thêm "(bản nhẹ)").
+  function rerollQuest(day, questId, ctxOrEnabled) {
+    if (!day || day.rerolled || !Array.isArray(day.quests)) return day;
+    let ctx = null;
+    if (ctxOrEnabled && typeof ctxOrEnabled === 'object') {
+      const hasCtxKey = ['settings', 'roadmap', 'state', 'vocab', 'today', 'earlyTracks', 'enabledTracks', 'grammarTopics'].some(k => Object.prototype.hasOwnProperty.call(ctxOrEnabled, k));
+      ctx = hasCtxKey ? ctxOrEnabled : { enabledTracks: ctxOrEnabled };
+    }
+    let changed = false;
+    const quests = day.quests.map(q => {
+      if (!q || q.id !== questId || q.done) return q;
+      changed = true;
+      if (q.id === 'job' || q.group === 'job') {
+        const refDay = (ctx && ctx.today) || day.date || q.planDate || dayKey();
+        const pool = ctx
+          ? eligibleJobKinds(refDay, ctx)
+          : (Array.isArray(q.jobPool) && q.jobPool.length ? q.jobPool : ['interview', 'dsa']);
+        const idx = pool.indexOf(q.kind);
+        const nextKind = pool.length > 1
+          ? pool[idx >= 0 ? (idx + 1) % pool.length : 0]
+          : null;
+        if (nextKind && nextKind !== q.kind) {
+          return Object.assign(buildJobStep(nextKind, ctx || {}, pool, refDay), { id: q.id, progress: 0, rerolled: true });
+        }
+        return Object.assign({}, q, { rerolled: true });
+      }
+      if (q.kind === 'speaking') {
+        const cur = q.suggestedKind || (String(q.href || '').startsWith('#/toeic/') ? String(q.href).slice(8) : SPEAKING_ORDER[0]);
+        const idx = SPEAKING_ORDER.indexOf(cur);
+        const nextSp = SPEAKING_ORDER[(idx + 1) % SPEAKING_ORDER.length];
+        return Object.assign({}, q, {
+          href: '#/toeic/' + nextSp,
+          suggestedKind: nextSp,
+          detail: 'Gợi ý: ' + SPEAKING_NAMES[nextSp] + ' (đã đổi dạng)',
+          rerolled: true,
+        });
+      }
+      if (q.kind === 'writing') {
+        const cur = q.suggestedKind || (q.href === '#/toeic/w_essay' ? 'w_essay' : 'w_email');
+        const nextWr = cur === 'w_email' ? 'w_essay' : 'w_email';
+        const target = Math.max(1, Number(q.target) || 1);
+        return Object.assign({}, q, {
+          href: '#/toeic/' + nextWr,
+          suggestedKind: nextWr,
+          detail: 'Gợi ý: ' + WRITING_NAMES[nextWr] + ' (đã đổi dạng)',
+          minutes: target * (nextWr === 'w_essay' ? 30 : 12),
+          rerolled: true,
+        });
+      }
+      const oldTarget = Math.max(1, Number(q.target) || 1);
+      const newTarget = Math.max(1, Math.floor(oldTarget / 2));
+      const newProg = Math.min(newTarget, Math.max(0, Number(q.progress) || 0));
+      const nq = Object.assign({}, q, {
+        target: newTarget,
+        progress: newProg,
+        label: lightStepLabel(q, newTarget),
+        minutes: lightStepMinutes(q, newTarget),
+        xp: Math.max(15, Math.round((Number(q.xp) || 30) * (newTarget < oldTarget ? 0.7 : 1))),
+        rerolled: true,
+        light: true,
+      });
+      if (newProg >= newTarget) nq.done = true;
+      return nq;
+    });
+    if (!changed) return day;
+    const allDone = quests.length > 0 && quests.every(q => q.done);
+    return Object.assign({}, day, { quests, rerolled: true, full: Boolean(day.full || allDone) });
+  }
+
+  // Chuyển ngày cũ (không có planV) hoặc cập nhật khi đổi Cài đặt sang kế hoạch mới nhưng vẫn GIỮ tiến độ.
+  function upgradeDayPlan(day, fresh) {
+    const freshList = Array.isArray(fresh) ? fresh.map(q => Object.assign({}, q)) : [];
+    if (!day || !Array.isArray(day.quests) || !day.quests.length) {
+      return Object.assign({ rerolled: false, full: false, xp: 0 }, day || {}, { planV: 2, quests: freshList });
+    }
+    const isV2 = Number(day.planV) >= 2;
+    const prevById = new Map();
+    const prevByKind = new Map();
+    day.quests.forEach(q => {
+      if (!q) return;
+      if (q.id && !prevById.has(q.id)) prevById.set(q.id, q);
+      if (q.kind) {
+        const cur = prevByKind.get(q.kind);
+        const curProg = cur ? (Number(cur.progress) || 0) : -1;
+        const qProg = Number(q.progress) || 0;
+        if (!cur || qProg > curProg || (q.done && !cur.done)) prevByKind.set(q.kind, q);
+      }
+    });
+
+    // Ngày cũ đã làm (hoặc xong) một việc Đi làm khác loại với bước job mới: giữ loại cũ để không mất công sức trong ngày.
+    if (!isV2) {
+      const jobIdx = freshList.findIndex(q => q && q.id === 'job');
+      const oldJob = day.quests.find(q => q && JOB_ORDER.includes(q.kind) && (q.done || (Number(q.progress) || 0) > 0));
+      if (jobIdx >= 0 && oldJob && oldJob.kind !== freshList[jobIdx].kind) {
+        freshList[jobIdx] = Object.assign({}, freshList[jobIdx], {
+          kind: oldJob.kind, label: oldJob.label || freshList[jobIdx].label, href: oldJob.href || freshList[jobIdx].href,
+          detail: 'Đã làm từ trước khi đổi sang kế hoạch mới',
+        });
+      }
+    }
+
+    const out = [];
+    const usedIds = new Set();
+    const usedKinds = new Set();
+
+    freshList.forEach(fq => {
+      const pId = prevById.get(fq.id);
+      if (isV2 && pId && pId.rerolled) {
+        out.push(Object.assign({}, pId));
+        usedIds.add(pId.id);
+        if (pId.kind) usedKinds.add(pId.kind);
+        return;
+      }
+      if (isV2 && pId && pId.kind !== fq.kind && (pId.done || (Number(pId.progress) || 0) > 0)) {
+        out.push(Object.assign({}, pId));
+        usedIds.add(pId.id);
+        if (pId.kind) usedKinds.add(pId.kind);
+        return;
+      }
+      const pKind = (pId && pId.kind === fq.kind) ? pId : prevByKind.get(fq.kind);
+      let rawProg = pKind ? (Number(pKind.progress) || 0) : 0;
+      if (!isV2 && !pKind && fq.kind === 'vocab_new' && Number(day.newLearned) > 0) {
+        rawProg = Number(day.newLearned) || 0;
+      }
+      const target = Math.max(1, Number(fq.target) || 1);
+      const prog = Math.min(target, Math.max(0, rawProg));
+      const nq = Object.assign({}, fq, { progress: prog });
+      if (prog >= target) nq.done = true;
+      else delete nq.done;
+      out.push(nq);
+      usedIds.add(nq.id);
+      if (nq.kind) usedKinds.add(nq.kind);
+    });
+
+    // Khi đã ở planV >= 2 và người dùng vừa tắt một track đã bắt đầu/xong hôm nay, vẫn giữ bước đó để không mất công sức.
+    if (isV2) {
+      day.quests.forEach(prev => {
+        if (!prev) return;
+        const hasProgress = prev.done || (Number(prev.progress) || 0) > 0;
+        if (hasProgress && !usedIds.has(prev.id) && !usedKinds.has(prev.kind)) {
+          out.push(Object.assign({}, prev));
+          usedIds.add(prev.id);
+          if (prev.kind) usedKinds.add(prev.kind);
+        }
+      });
+    }
+
+    const allDone = out.length > 0 && out.every(q => q.done);
+    return Object.assign({}, day, { planV: 2, quests: out, full: Boolean(day.full || allDone) });
+  }
+
+  function syncTodayQuests(day, today, ctx) {
+    return upgradeDayPlan(day, dailyPlan(today, ctx));
+  }
+
+  // Bước kind 'vocab' chỉ nhận 'vocab'; 'vocab_new' chỉ nhận 'vocab_new'.
+  // Riêng ngày cũ (chưa có planV >= 2 và không có bước 'vocab_new') thì 'vocab' nhận cả hai như trước.
+  function applyEvent(day, kind, amount) {
+    const list = day && Array.isArray(day.quests) ? day.quests : [];
+    const inc = amount === undefined ? 1 : Number(amount);
+    if (!kind || !(inc > 0) || !list.length) return { day, completed: [], fullDay: false };
+    const hasVocabNewStep = list.some(q => q && q.kind === 'vocab_new');
+    const isLegacyVocab = !(day && Number(day.planV) >= 2) && !hasVocabNewStep;
+    const completed = [];
+    const quests = list.map(q => {
+      const match = q.kind === kind || (isLegacyVocab && q.kind === 'vocab' && kind === 'vocab_new');
+      if (!match || q.done) return q;
+      const nq = Object.assign({}, q, { progress: Math.min(q.target, (Number(q.progress) || 0) + inc) });
+      if (nq.progress >= nq.target) { nq.done = true; completed.push(nq); }
+      return nq;
+    });
+    const allDone = quests.length > 0 && quests.every(q => q.done);
+    const fullDay = allDone && !day.full;
+    return { day: Object.assign({}, day, { quests, full: day.full || allDone }), completed, fullDay };
+  }
+
+  // Trạng thái hiển thị cho thẻ album trong kho từ mới (mục 7 đợt H):
+  // chỉ ghi "đã học hết" khi cả album đã có trong sổ và không còn từ chờ học.
+  function albumStatusInfo(a) {
+    const count = Math.max(0, Number(a && a.count) || 0);
+    const inVocab = Math.max(0, Number(a && a.inVocab) || 0);
+    const newCount = Math.max(0, Number(a && a.newCount) || 0);
+    const done = (Number(a && a.learnedCount) || 0) + (Number(a && a.knownCount) || 0);
+    const fullImported = !!(a && a.custom) || (count > 0 && inVocab >= count);
+    if (inVocab === 0) {
+      return { badge: 'chưa nhập', cls: 'soft', needsImport: !a || !a.custom, importLabel: 'Nhập sổ', fullyDone: false, done };
+    }
+    if (newCount > 0) {
+      return { badge: newCount + ' chờ học', cls: 'soft', needsImport: !fullImported, importLabel: 'Nhập tiếp', fullyDone: false, done };
+    }
+    if (fullImported) {
+      return { badge: 'đã học hết', cls: 'ok', needsImport: false, importLabel: '', fullyDone: true, done };
+    }
+    return {
+      badge: 'đã học hết phần đã nhập (' + inVocab + '/' + count + ')',
+      cls: 'soft',
+      needsImport: true,
+      importLabel: 'Nhập tiếp',
+      fullyDone: false,
+      done,
+    };
+  }
+
+  // ---------------- Vòng điều chỉnh kế hoạch ôn (mục 8) ----------------
+  function blankStudyPlan() {
+    return { grammarPriority: [], conceptBoost: [], dsaPriority: [], note_vi: '', updatedAt: null, source: '', history: [] };
+  }
+  function applyStudyPlan(current, plan, meta) {
+    const m = meta || {};
+    const today = m.today || dayKey();
+    const now = m.now || Date.now();
+    const source = String(m.source || '');
+    const vocab = Array.isArray(m.vocab) ? m.vocab : [];
+    const base = Object.assign(blankStudyPlan(), current || {});
+    const gp = (base.grammarPriority || []).map(x => Object.assign({}, x));
+    const cb = (base.conceptBoost || []).map(x => Object.assign({}, x));
+    const dp = (base.dsaPriority || []).map(x => Object.assign({}, x));
+    const hist = (base.history || []).slice();
+
+    const grammarIn = Array.isArray(plan && plan.grammar) ? plan.grammar : [];
+    const wordsIn = Array.isArray(plan && plan.words) ? plan.words : [];
+    const conceptsIn = Array.isArray(plan && plan.concepts) ? plan.concepts : [];
+    const dsaIn = Array.isArray(plan && plan.dsa) ? plan.dsa : [];
+    const note_vi = String((plan && plan.note_vi) || '').trim();
+
+    grammarIn.slice().reverse().forEach(item => {
+      if (!item || !item.id) return;
+      const id = String(item.id).trim();
+      if (!id) return;
+      const idx = gp.findIndex(x => x.id === id);
+      const prev = idx >= 0 ? gp.splice(idx, 1)[0] : null;
+      gp.unshift({
+        id,
+        why_vi: String(item.why_vi || (prev && prev.why_vi) || '').trim(),
+        due: today,
+        priority: true,
+        added: (prev && prev.added) || today,
+        updated: today,
+        count: prev ? (prev.count || 1) + 1 : 1,
+      });
+    });
+
+    conceptsIn.slice().reverse().forEach(item => {
+      if (!item || !item.cardId) return;
+      const cardId = String(item.cardId).trim();
+      if (!cardId) return;
+      const idx = cb.findIndex(x => x.cardId === cardId);
+      const prev = idx >= 0 ? cb.splice(idx, 1)[0] : null;
+      cb.unshift({
+        cardId,
+        why_vi: String(item.why_vi || (prev && prev.why_vi) || '').trim(),
+        boost: Math.min(5, prev ? (prev.boost || 1) + 1 : 1),
+        added: (prev && prev.added) || today,
+        updated: today,
+      });
+    });
+
+    dsaIn.slice().reverse().forEach(item => {
+      if (!item || !item.id) return;
+      const id = String(item.id).trim();
+      if (!id) return;
+      const idx = dp.findIndex(x => x.id === id);
+      const prev = idx >= 0 ? dp.splice(idx, 1)[0] : null;
+      dp.unshift({
+        id,
+        title: String(item.title || (prev && prev.title) || '').trim(),
+        why_vi: String(item.why_vi || (prev && prev.why_vi) || '').trim(),
+        added: (prev && prev.added) || today,
+        updated: today,
+        count: prev ? (prev.count || 1) + 1 : 1,
+      });
+    });
+
+    const newWords = [];
+    const seenW = new Set();
+    wordsIn.forEach(item => {
+      if (!item || !item.word) return;
+      const clean = parseSelectionWord(String(item.word)) || String(item.word).trim();
+      if (!clean) return;
+      const key = normalizeText(clean);
+      if (!key || seenW.has(key) || findInVocab(vocab, clean)) return;
+      seenW.add(key);
+      newWords.push({
+        word: clean,
+        context: String(item.context || '').trim().slice(0, 240),
+        meaning_vi: String(item.meaning_vi || '').trim(),
+      });
+    });
+
+    if (note_vi || grammarIn.length || conceptsIn.length || wordsIn.length || dsaIn.length) {
+      hist.unshift({
+        t: now,
+        day: today,
+        source,
+        note_vi,
+        grammar: grammarIn.map(x => ({ id: x.id, why_vi: x.why_vi || '' })),
+        words: wordsIn.map(x => ({ word: x.word, context: x.context || '' })),
+        concepts: conceptsIn.map(x => ({ cardId: x.cardId, why_vi: x.why_vi || '' })),
+        dsa: dsaIn.map(x => ({ id: x.id, why_vi: x.why_vi || '' })),
+      });
+    }
+
+    return {
+      studyPlan: {
+        grammarPriority: gp.slice(0, 20),
+        conceptBoost: cb.slice(0, 20),
+        dsaPriority: dp.slice(0, 20),
+        note_vi: note_vi || base.note_vi,
+        updatedAt: now,
+        source: source || base.source,
+        history: hist.slice(0, 30),
+      },
+      newWords,
+    };
+  }
+
+  // Chọn thẻ phỏng vấn: ưu tiên conceptBoost (từ mục 8), rồi tới thẻ chưa hỏi hoặc điểm thấp / lâu chưa ôn.
+  function pickInterviewCards(cards, concepts, studyPlan, track, n, today, rand) {
+    const r = rand || Math.random;
+    const k = today || dayKey();
+    const cmap = concepts || {};
+    const boosts = new Map();
+    ((studyPlan && studyPlan.conceptBoost) || []).forEach(b => {
+      if (b && b.cardId) boosts.set(b.cardId, Number(b.boost) || 1);
+    });
+    return (cards || [])
+      .filter(c => c.track === track)
+      .map(c => {
+        const m = cmap[c.id];
+        const basePri = m ? m.last * 10 - Math.min(10, diffDays(m.day || k, k)) : 0;
+        const boost = boosts.get(c.id) || 0;
+        const pri = basePri - (boost > 0 ? 50 + boost * 10 : 0) + r() * 4;
+        return { c, pri };
+      })
+      .sort((a, b) => a.pri - b.pri)
+      .slice(0, n)
+      .map(x => x.c);
+  }
+
+  // ---------------- Boss ----------------
+  function toeicReadiness(vocab, attempts) {
+    const active = learnedWords(vocab);
+    const total = active.length || 1;
+    const learned = active.filter(w => (w.box || 1) >= 3).length / total;
+    const sp = attempts.filter(a => String(a.kind).startsWith('s_')).length;
+    const wr = attempts.filter(a => String(a.kind).startsWith('w_')).length;
+    const parts = { vocab: Math.min(1, learned), speaking: Math.min(1, sp / 30), writing: Math.min(1, wr / 20) };
+    return { pct: Math.round(100 * (0.4 * parts.vocab + 0.3 * parts.speaking + 0.3 * parts.writing)), parts, sp, wr };
+  }
+
+  // ---------------- Đọc JSON từ câu trả lời của AI ----------------
+  function extractJson(text) {
+    let t = String(text || '').trim();
+    const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) t = fence[1].trim();
+    try { return JSON.parse(t); } catch (e) { /* thử cắt phần JSON */ }
+    const starts = ['[', '{'].map(ch => t.indexOf(ch)).filter(i => i >= 0);
+    const s = starts.length ? Math.min.apply(null, starts) : -1;
+    const e = Math.max(t.lastIndexOf(']'), t.lastIndexOf('}'));
+    if (s >= 0 && e > s) { try { return JSON.parse(t.slice(s, e + 1)); } catch (err) { /* hỏng */ } }
+    throw new Error('Không đọc được JSON trong câu trả lời của AI');
+  }
+
+  function countWords(s) { const m = String(s || '').trim().match(/[A-Za-z0-9'’-]+/g); return m ? m.length : 0; }
+
+  // ---------------- Ngữ pháp: Leitner, tìm kiếm, chấm viết lại & câu sửa lỗi mẫu (mục 2) ----------------
+  function stripDiacritics(s) {
+    return String(s || '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'd')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  // Mức hiểu % trong sheet đổi sang hộp Leitner ban đầu: 100% -> hộp 3, 50% (hoặc trống) -> hộp 1.
+  function grammarInitBox(level) {
+    if (typeof level === 'number' && Number.isFinite(level)) {
+      if (level >= 90) return 3;
+      if (level >= 70) return 2;
+    }
+    return 1;
+  }
+
+  function grammarEntry(topic, map, today) {
+    const k = today || dayKey();
+    const id = topic && topic.id;
+    const existing = id && map && map[id];
+    if (existing && typeof existing === 'object') {
+      return Object.assign({ box: grammarInitBox(topic && topic.level), due: k, n: 0, ok: 0, lapses: 0, priority: false }, existing);
+    }
+    const box = grammarInitBox(topic && topic.level);
+    const h = hashStr(id || '');
+    const spread = box === 1 ? (h % 3) : (1 + (h % BOX_DAYS[box]));
+    return { box, due: addDays(k, spread), n: 0, ok: 0, lapses: 0, priority: false };
+  }
+
+  function initGrammarState(topics, existingMap, studyPlan, today) {
+    const k = today || dayKey();
+    const out = {};
+    if (existingMap && typeof existingMap === 'object') {
+      Object.keys(existingMap).forEach(id => {
+        if (existingMap[id] && typeof existingMap[id] === 'object') out[id] = Object.assign({}, existingMap[id]);
+      });
+    }
+    (topics || []).forEach(t => {
+      if (!t || !t.id) return;
+      if (!out[t.id]) out[t.id] = grammarEntry(t, null, k);
+    });
+    const gp = (studyPlan && Array.isArray(studyPlan.grammarPriority)) ? studyPlan.grammarPriority : [];
+    gp.forEach(item => {
+      if (!item || !item.id) return;
+      const cur = out[item.id] || { box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: true };
+      out[item.id] = Object.assign({}, cur, { due: cur.due && cur.due < k ? cur.due : k, priority: true });
+    });
+    return out;
+  }
+
+  function reviewGrammar(entry, correct, today) {
+    const k = today || dayKey();
+    const n = Object.assign({ box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: false }, entry || {});
+    n.n = (n.n || 0) + 1;
+    n.last = k;
+    if (correct) {
+      n.ok = (n.ok || 0) + 1;
+      n.box = Math.min(5, (n.box || 1) + 1);
+      n.due = addDays(k, BOX_DAYS[n.box]);
+      n.priority = false;
+    } else {
+      n.lapses = (n.lapses || 0) + 1;
+      n.box = 1;
+      n.due = addDays(k, 1);
+    }
+    return n;
+  }
+
+  // Danh sách "Chủ điểm cần ôn": ưu tiên các chủ điểm từ mục 8 (S.studyPlan.grammarPriority) trước,
+  // sau đó đến các chủ điểm đến hạn Leitner theo hộp thấp -> hạn cũ -> sai nhiều.
+  function grammarDueList(topics, grammarMap, studyPlan, today) {
+    const k = today || dayKey();
+    const list = Array.isArray(topics) ? topics : [];
+    const byId = new Map(list.map(t => [t.id, t]));
+    const seen = new Set();
+    const out = [];
+    const gp = (studyPlan && Array.isArray(studyPlan.grammarPriority)) ? studyPlan.grammarPriority : [];
+    gp.forEach(p => {
+      if (!p || !p.id || seen.has(p.id) || !byId.has(p.id)) return;
+      seen.add(p.id);
+      const topic = byId.get(p.id);
+      const state = Object.assign({}, grammarEntry(topic, grammarMap, k), { priority: true });
+      out.push({ topic, state, priority: true, why_vi: String(p.why_vi || '').trim() });
+    });
+    const dueOthers = [];
+    list.forEach(topic => {
+      if (!topic || !topic.id || seen.has(topic.id)) return;
+      const state = grammarEntry(topic, grammarMap, k);
+      if (state.due <= k || state.priority) {
+        dueOthers.push({ topic, state, priority: !!state.priority, why_vi: '' });
+      }
+    });
+    dueOthers.sort((a, b) =>
+      Number(b.priority) - Number(a.priority) ||
+      (a.state.box || 1) - (b.state.box || 1) ||
+      (a.state.due < b.state.due ? -1 : a.state.due > b.state.due ? 1 : 0) ||
+      (b.state.lapses || 0) - (a.state.lapses || 0)
+    );
+    return out.concat(dueOthers);
+  }
+
+  function grammarStats(topics, grammarMap, studyPlan, today) {
+    const k = today || dayKey();
+    const list = Array.isArray(topics) ? topics : [];
+    const boxes = [0, 0, 0, 0, 0, 0];
+    list.forEach(t => {
+      const st = grammarEntry(t, grammarMap, k);
+      const b = Math.max(1, Math.min(5, st.box || 1));
+      boxes[b]++;
+    });
+    const dueItems = grammarDueList(list, grammarMap, studyPlan, k);
+    const byId = new Set(list.map(t => t.id));
+    const priorityCount = ((studyPlan && studyPlan.grammarPriority) || []).filter(p => p && byId.has(p.id)).length;
+    return { total: list.length, due: dueItems.length, priorityCount, mastered: boxes[4] + boxes[5], boxes };
+  }
+
+  function filterGrammarTopics(topics, opts) {
+    const o = opts || {};
+    const list = Array.isArray(topics) ? topics : [];
+    const k = o.today || dayKey();
+    const q = stripDiacritics(o.query || '').trim();
+    const group = String(o.group || '').trim();
+    const mode = String(o.mode || 'all');
+    const priIds = new Set(((o.studyPlan && o.studyPlan.grammarPriority) || []).map(p => p && p.id).filter(Boolean));
+    return list.filter(t => {
+      if (!t || !t.id) return false;
+      if (group && t.group !== group) return false;
+      const st = grammarEntry(t, o.grammarMap, k);
+      if (mode === 'due' && !(priIds.has(t.id) || st.priority || st.due <= k)) return false;
+      if (mode === 'bo-sung' && t.source !== 'bo-sung') return false;
+      if (mode === 'mastered' && (st.box || 1) < 4) return false;
+      if (q) {
+        const hay = stripDiacritics([t.title, t.group, t.rule, t.example, t.note].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  const CONTRACTIONS = [
+    [/\bcan't\b/g, 'cannot'], [/\bcan not\b/g, 'cannot'],
+    [/\bwon't\b/g, 'will not'], [/\bshan't\b/g, 'shall not'],
+    [/\bdon't\b/g, 'do not'], [/\bdoesn't\b/g, 'does not'], [/\bdidn't\b/g, 'did not'],
+    [/\bisn't\b/g, 'is not'], [/\baren't\b/g, 'are not'], [/\bwasn't\b/g, 'was not'], [/\bweren't\b/g, 'were not'],
+    [/\bhaven't\b/g, 'have not'], [/\bhasn't\b/g, 'has not'], [/\bhadn't\b/g, 'had not'],
+    [/\bwouldn't\b/g, 'would not'], [/\bcouldn't\b/g, 'could not'], [/\bshouldn't\b/g, 'should not'], [/\bmustn't\b/g, 'must not'],
+    [/\bi'm\b/g, 'i am'], [/\byou're\b/g, 'you are'], [/\bwe're\b/g, 'we are'], [/\bthey're\b/g, 'they are'],
+    [/\bit's\b/g, 'it is'], [/\bthat's\b/g, 'that is'], [/\bthere's\b/g, 'there is'],
+    [/\bi've\b/g, 'i have'], [/\byou've\b/g, 'you have'], [/\bwe've\b/g, 'we have'], [/\bthey've\b/g, 'they have'],
+    [/\bi'll\b/g, 'i will'], [/\byou'll\b/g, 'you will'], [/\bwe'll\b/g, 'we will'], [/\bthey'll\b/g, 'they will'], [/\bhe'll\b/g, 'he will'], [/\bshe'll\b/g, 'she will'],
+  ];
+  function normalizeGrammarSentence(s) {
+    let t = normalizeText(s);
+    CONTRACTIONS.forEach(([re, rep]) => { t = t.replace(re, rep); });
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function matchGrammarRewrite(userInput, accepted) {
+    const u = normalizeGrammarSentence(userInput);
+    if (!u) return false;
+    const list = Array.isArray(accepted) ? accepted : [accepted];
+    return list.some(a => a && (normalizeGrammarSentence(a) === u || normalizeText(a) === normalizeText(userInput)));
+  }
+
+  // Kho dự phòng offline cho game "Sửa lỗi 60 giây" (khi kho AI grammar_spot chưa kịp soạn hoặc đang offline).
+  const LOCAL_GRAMMAR_SPOT = [
+    { topicId: 'bo-sung-mao-tu-a-an-the', topic: 'Mạo từ a/an/the', segments: ['Our department hired', 'a experienced designer', 'to lead', 'the mobile project.'], error_index: 1, fixes: ['an experienced designer', 'the experienced designers', 'experienced designer', 'a experiencing designer'], fix_answer: 0, explain_vi: 'Trước âm nguyên âm "experienced" phải dùng mạo từ "an", không dùng "a".' },
+    { topicId: 'bo-sung-loi-nguoi-viet-dong-tu-chu-ngu', topic: 'Ghép to be + V thường', segments: ['Most employees', 'are agree', 'with the new', 'remote work policy.'], error_index: 1, fixes: ['agree', 'are agreed', 'is agreeing', 'agreeing'], fix_answer: 0, explain_vi: '"Agree" là động từ thường nên không ghép với "are" ở thể chủ động (viết: "agree").' },
+    { topicId: 'bo-sung-gioi-tu-thoi-gian-noi-chon', topic: 'Giới từ thời gian', segments: ['The quarterly review', 'will take place', 'in Friday morning', 'at Conference Room B.'], error_index: 2, fixes: ['on Friday morning', 'at Friday morning', 'by Friday morning', 'for Friday morning'], fix_answer: 0, explain_vi: 'Trước thứ/ngày cụ thể (kể cả buổi của ngày đó) dùng giới từ "on", không dùng "in".' },
+    { topicId: 'bo-sung-so-sanh-hon-so-sanh-nhat', topic: 'So sánh hơn', segments: ['Automated testing is', 'much more faster', 'than checking', 'every screen manually.'], error_index: 1, fixes: ['much faster', 'more fast', 'very faster', 'the fastest'], fix_answer: 0, explain_vi: 'Không dùng kép "more" với tính từ ngắn đã thêm "-er"; dùng "much faster".' },
+    { topicId: 'bo-sung-tu-loai-word-form', topic: 'Từ loại (Word Form)', segments: ['The support team', 'responded quick', 'to every urgent', 'customer request.'], error_index: 1, fixes: ['responded quickly', 'response quick', 'responded quickness', 'responding quick'], fix_answer: 0, explain_vi: 'Bổ nghĩa cho động từ thường "responded" phải dùng trạng từ "quickly", không dùng tính từ "quick".' },
+    { topicId: 'bo-sung-danh-tu-ghep', topic: 'Danh từ ghép', segments: ['We scheduled', 'a two-hours workshop', 'for all new', 'software interns.'], error_index: 1, fixes: ['a two-hour workshop', 'two-hours workshop', 'a two-hours workshops', 'the two hours workshop'], fix_answer: 0, explain_vi: 'Cụm đo lường có gạch nối bổ nghĩa cho danh từ không thêm "-s": "a two-hour workshop".' },
+    { topicId: 'bo-sung-lien-ket-y-bai-luan', topic: 'Liên từ Because/So', segments: ['Because the server', 'crashed last night,', 'so the release', 'was delayed today.'], error_index: 2, fixes: ['the release', 'therefore the release', 'but the release', 'and so the release'], fix_answer: 0, explain_vi: 'Trong tiếng Anh không dùng cả "Because" lẫn "so" trong cùng một câu; bỏ "so".' },
+    { topicId: 'bo-sung-danh-tu-so-it-so-nhieu', topic: 'Danh từ không đếm được', segments: ['Thank you for', 'providing these useful', 'informations before', 'our client meeting.'], error_index: 2, fixes: ['information before', 'an information before', 'informative before', 'informings before'], fix_answer: 0, explain_vi: '"Information" là danh từ không đếm được nên không thêm "-s" (và không đi với "a/an").' },
+    { topicId: 'loi-hoa-hop-chu-vi-gioi-tu-thong-dung', topic: 'Discuss không có about', segments: ['Let us meet', 'at 3 P.M. to', 'discuss about the budget', 'for next quarter.'], error_index: 2, fixes: ['discuss the budget', 'discuss on the budget', 'discussed about the budget', 'discussing about the budget'], fix_answer: 0, explain_vi: '"Discuss" là ngoại động từ, đi thẳng với tân ngữ ("discuss the budget"), không dùng "about".' },
+    { topicId: 'loi-pho-bien-comma-splice-ghep-lien-tu-sai', topic: 'Although không đi với but', segments: ['Although the deadline', 'was very tight,', 'but the team', 'delivered on time.'], error_index: 2, fixes: ['the team', 'however the team', 'yet but the team', 'so the team'], fix_answer: 0, explain_vi: 'Không ghép cặp "Although ... but" trong cùng một câu; chỉ giữ một liên từ.' },
+    { topicId: 'inversion-dao-ngu', topic: 'Đảo ngữ Not only', segments: ['Not only', 'the app loads faster,', 'but it also', 'uses less battery.'], error_index: 1, fixes: ['does the app load faster,', 'the app loaded faster,', 'is the app load faster,', 'the app does load faster,'], fix_answer: 0, explain_vi: 'Khi "Not only" đứng đầu câu phải đảo trợ động từ lên trước chủ ngữ: "Not only does the app load...".' },
+    { topicId: 'phan-biet-by-vs-until-thoi-han', topic: 'By vs Until', segments: ['Please submit', 'your expense receipts', 'until Friday afternoon', 'to get reimbursed.'], error_index: 2, fixes: ['by Friday afternoon', 'during Friday afternoon', 'since Friday afternoon', 'for Friday afternoon'], fix_answer: 0, explain_vi: 'Hành động hoàn tất trước hạn chót dùng "by" ("by Friday"), không dùng "until".' },
+    { topicId: 'phan-biet-during-vs-while-trong-khi', topic: 'During vs While', segments: ['Several questions', 'came up', 'during we were', 'testing the checkout flow.'], error_index: 2, fixes: ['while we were', 'during of we were', 'for we were', 'since we are'], fix_answer: 0, explain_vi: '"During" chỉ đi với cụm danh từ; trước mệnh đề đầy đủ (S + V) phải dùng "while".' },
+    { topicId: 'phan-biet-say-vs-tell-vs-speak-vs-talk', topic: 'Say vs Tell', segments: ['The manager', 'said me that', 'the interview', 'was moved to Tuesday.'], error_index: 1, fixes: ['told me that', 'spoke me that', 'talked me that', 'saying me that'], fix_answer: 0, explain_vi: 'Trước tân ngữ chỉ người trực tiếp phải dùng "told me", không dùng "said me".' },
+    { topicId: 'bo-sung-de-nghi-yeu-cau-email', topic: 'Đề nghị trong email', segments: ['Would you mind', 'to send me', 'the updated slides', 'before tomorrow noon?'], error_index: 1, fixes: ['sending me', 'send me', 'sent me', 'to sending me'], fix_answer: 0, explain_vi: 'Sau "Would you mind" phải dùng V-ing ("Would you mind sending me...").' },
+    { topicId: 'bo-sung-cum-tu-neu-y-kien', topic: 'Nêu ý kiến TOEIC', segments: ['In my opinion,', 'I think that', 'flexible hours', 'boost employee morale.'], error_index: 1, fixes: ['it is clear that', 'that I think', 'thinking that', 'I am think that'], fix_answer: 0, explain_vi: 'Tránh lặp ý "In my opinion, I think..."; sau "In my opinion," đi thẳng vào mệnh đề chính.' },
+  ];
+
+  // ---------------- Phỏng vấn kiểu mới: mức độ và thang hỏi (mục 3) ----------------
+  const INTERVIEW_STEPS = [
+    { step: 1, key: 'define', label: 'Định nghĩa', desc: 'Khái niệm là gì, dùng để làm gì' },
+    { step: 2, key: 'why', label: 'Vì sao', desc: 'Cơ chế, lý do và so sánh cơ bản' },
+    { step: 3, key: 'example', label: 'Ví dụ', desc: 'Ví dụ cụ thể hoặc áp dụng trong code' },
+    { step: 4, key: 'scenario', label: 'Tình huống', desc: 'Tình huống thực tế, lỗi hay gặp và trade-off' },
+  ];
+  const INTERVIEW_LEVELS = {
+    easy: {
+      id: 'easy',
+      label: 'Dễ',
+      desc: 'Hỏi từng ý nhỏ, mỗi câu tối đa 2 câu ngắn và 1 ý duy nhất. Đi từ định nghĩa → vì sao → ví dụ (dừng ở bậc 2–3).',
+      startStep: 1,
+      maxStep: 3,
+      followups: 2,
+    },
+    medium: {
+      id: 'medium',
+      label: 'Vừa',
+      desc: 'Hỏi "vì sao" và so sánh. Đi từ vì sao → ví dụ → tình huống.',
+      startStep: 2,
+      maxStep: 4,
+      followups: 2,
+    },
+    hard: {
+      id: 'hard',
+      label: 'Khó',
+      desc: 'Tình huống thực tế, edge case và đánh đổi (trade-off).',
+      startStep: 3,
+      maxStep: 4,
+      followups: 2,
+    },
+  };
+  function interviewLevelConfig(level) {
+    return INTERVIEW_LEVELS[level] || INTERVIEW_LEVELS.easy;
+  }
+  function interviewStepInfo(step) {
+    const n = Math.max(1, Math.min(4, Math.round(Number(step) || 1)));
+    return INTERVIEW_STEPS[n - 1];
+  }
+  function nextInterviewStep(level, currentStep, followupsLeft) {
+    const cfg = interviewLevelConfig(level);
+    const cur = Math.max(1, Math.min(4, Math.round(Number(currentStep) || cfg.startStep)));
+    const left = Math.max(0, Math.round(Number(followupsLeft) || 0));
+    if (left <= 0) return { canFollowup: false, nextStep: Math.min(cfg.maxStep, cur), nextFollowupsLeft: 0 };
+    if (cfg.id === 'easy' && cur >= cfg.maxStep) return { canFollowup: false, nextStep: cfg.maxStep, nextFollowupsLeft: 0 };
+    const nextStep = Math.min(cfg.maxStep, cur + 1);
+    return { canFollowup: true, nextStep, nextFollowupsLeft: left - 1 };
+  }
+
+  // ---------------- Lưu bền buổi phỏng vấn đang dở (đợt F) ----------------
+  function ivSanitizeTurns(turns) {
+    if (!Array.isArray(turns)) return [];
+    const out = [];
+    turns.forEach(t => {
+      if (!t || typeof t !== 'object') return;
+      const role = t.role === 'candidate' ? 'candidate' : (t.role === 'interviewer' ? 'interviewer' : '');
+      if (!role) return;
+      const item = { role, text: String(t.text || '') };
+      if (role === 'interviewer') {
+        const st = Math.round(Number(t.step));
+        if (st >= 1 && st <= 4) item.step = st;
+        if (t.feedback) item.feedback = String(t.feedback);
+      }
+      out.push(item);
+    });
+    return out;
+  }
+
+  function ivSanitizeReview(rv) {
+    if (!rv || typeof rv !== 'object') return null;
+    const sc = Math.round(Number(rv.score));
+    return {
+      score: sc >= 1 && sc <= 5 ? sc : 3,
+      good: String(rv.good || ''),
+      missing: String(rv.missing || ''),
+      rewrite: String(rv.rewrite || ''),
+      model_answer: String(rv.model_answer || ''),
+    };
+  }
+
+  function ivSanitizeDiscuss(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    list.forEach(m => {
+      if (!m || typeof m !== 'object') return;
+      const role = m.role === 'user' ? 'user' : (m.role === 'assistant' ? 'assistant' : '');
+      if (!role) return;
+      const item = { role, text: String(m.text || '') };
+      if (role === 'assistant' && m.follow_hint) item.follow_hint = String(m.follow_hint);
+      out.push(item);
+    });
+    return out;
+  }
+
+  function ivSanitizePending(p, maxIdx) {
+    if (!p || typeof p !== 'object') return null;
+    const type = (p.type === 'ask' || p.type === 'reply' || p.type === 'summary') ? p.type : '';
+    if (!type) return null;
+    const hi = maxIdx === undefined ? 99 : Math.max(0, maxIdx);
+    const qIndex = Math.max(0, Math.min(hi, Math.round(Number(p.qIndex) || 0)));
+    return {
+      type,
+      qIndex,
+      forceDone: !!p.forceDone,
+      startedAt: Number(p.startedAt) || 0,
+      error: p.error ? String(p.error) : '',
+      errorCode: p.errorCode ? String(p.errorCode) : '',
+    };
+  }
+
+  function ivSanitizeDiscussPending(p) {
+    if (!p || typeof p !== 'object') return null;
+    return {
+      startedAt: Number(p.startedAt) || 0,
+      error: p.error ? String(p.error) : '',
+      errorCode: p.errorCode ? String(p.errorCode) : '',
+    };
+  }
+
+  // Tạo trạng thái buổi phỏng vấn đang dở. Chỉ lưu cardId (không chép nội dung thẻ vào state).
+  function ivCreateSession(cfg, cards, opts) {
+    const c = cfg || {};
+    const o = opts || {};
+    const lvl = interviewLevelConfig(c.level);
+    const now = Number(o.now) || Date.now();
+    const track = String(c.track || 'rn');
+    const isProj = track === 'project';
+    const items = [];
+    (Array.isArray(cards) ? cards : []).forEach(card => {
+      const cardId = typeof card === 'string'
+        ? card.trim()
+        : String((card && (card.cardId || card.id)) || '').trim();
+      if (!cardId) return;
+      const entry = {
+        cardId,
+        turns: [],
+        step: lvl.startStep,
+        maxStep: lvl.maxStep,
+        followupsLeft: lvl.followups,
+        state: 'asking',
+        review: null,
+        discussing: false,
+        discuss: [],
+        discussPending: null,
+      };
+      if (isProj && card && typeof card === 'object' && card.concept) {
+        entry.concept = String(card.concept);
+      }
+      items.push(entry);
+    });
+    if (!items.length) return null;
+    return {
+      id: String(o.id || ('iv_' + now)),
+      t: now,
+      updatedAt: now,
+      track,
+      level: lvl.id,
+      lang: c.lang === 'en' ? 'en' : 'vi',
+      mode: c.mode === 'voice' ? 'voice' : 'type',
+      i: 0,
+      questCounted: false,
+      draft: '',
+      discussDraft: '',
+      pending: null,
+      items,
+    };
+  }
+
+  // Chuẩn hóa dữ liệu S.ivActive đọc từ file (đồng thời loại bỏ hoàn toàn nếu lỡ có object card/code thừa).
+  function ivNormalizeActive(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items) || !raw.items.length) return null;
+    const lvl = interviewLevelConfig(raw.level);
+    const track = String(raw.track || 'rn');
+    const isProj = track === 'project';
+    const items = [];
+    raw.items.forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      const cardId = String(x.cardId || (x.card && x.card.id) || '').trim();
+      if (!cardId) return;
+      const turns = ivSanitizeTurns(x.turns);
+      const review = ivSanitizeReview(x.review);
+      const validState = x.state === 'asking' || x.state === 'answer' || x.state === 'wait' || x.state === 'next';
+      const inferredState = review
+        ? 'next'
+        : (turns.length ? (turns[turns.length - 1].role === 'candidate' ? 'wait' : 'answer') : 'asking');
+      const step = Math.max(1, Math.min(4, Math.round(Number(x.step) || lvl.startStep)));
+      const maxStep = Math.max(step, Math.min(4, Math.round(Number(x.maxStep) || lvl.maxStep)));
+      const fLeft = Math.max(0, Math.round(x.followupsLeft === undefined ? lvl.followups : Number(x.followupsLeft) || 0));
+      const entry = {
+        cardId,
+        turns,
+        step,
+        maxStep,
+        followupsLeft: fLeft,
+        state: validState ? x.state : inferredState,
+        review,
+        discussing: !!x.discussing,
+        discuss: ivSanitizeDiscuss(x.discuss),
+        discussPending: ivSanitizeDiscussPending(x.discussPending),
+      };
+      if (isProj) {
+        const concept = String(x.concept || (x.card && x.card.concept) || '').trim();
+        if (concept) entry.concept = concept;
+      }
+      items.push(entry);
+    });
+    if (!items.length) return null;
+    const i = Math.max(0, Math.min(items.length - 1, Math.round(Number(raw.i) || 0)));
+    const t = Number(raw.t) || 0;
+    const updatedAt = Number(raw.updatedAt) || t;
+    return {
+      id: String(raw.id || ('iv_' + (t || 0))),
+      t,
+      updatedAt,
+      track,
+      level: lvl.id,
+      lang: raw.lang === 'en' ? 'en' : 'vi',
+      mode: raw.mode === 'voice' ? 'voice' : 'type',
+      i,
+      questCounted: !!raw.questCounted,
+      draft: String(raw.draft || ''),
+      discussDraft: String(raw.discussDraft || ''),
+      pending: ivSanitizePending(raw.pending, items.length - 1),
+      items,
+    };
+  }
+
+  function hasActiveInterview(raw) {
+    return !!ivNormalizeActive(raw);
+  }
+
+  function ivRestoreSession(raw, resolveCard) {
+    const active = ivNormalizeActive(raw);
+    if (!active) return null;
+    const cards = active.items.map(it => (
+      typeof resolveCard === 'function'
+        ? resolveCard(it.cardId, it.concept)
+        : { id: it.cardId, track: active.track, concept: it.concept || it.cardId, sources: [] }
+    ));
+    return { active, cards };
+  }
+
+  function ivCloneActive(active, now) {
+    const norm = ivNormalizeActive(active);
+    if (!norm) return null;
+    if (now !== undefined) norm.updatedAt = Number(now) || norm.updatedAt;
+    return norm;
+  }
+
+  function ivSetPending(active, pending, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    next.pending = ivSanitizePending(pending, next.items.length - 1);
+    return next;
+  }
+
+  function ivSetDraft(active, field, value, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    if (field === 'discussDraft') next.discussDraft = String(value || '');
+    else next.draft = String(value || '');
+    return next;
+  }
+
+  function ivApplyAsk(active, qIndex, question, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    const idx = Math.max(0, Math.min(next.items.length - 1, Math.round(Number(qIndex) || 0)));
+    const it = next.items[idx];
+    it.turns.push({ role: 'interviewer', step: it.step, text: String(question || '') });
+    it.state = 'answer';
+    if (next.pending && next.pending.type === 'ask' && next.pending.qIndex === idx) next.pending = null;
+    return next;
+  }
+
+  function ivApplyCandidateAnswer(active, qIndex, text, opts, now) {
+    const tNow = Number(now) || Date.now();
+    const next = ivCloneActive(active, tNow);
+    if (!next) return null;
+    const idx = Math.max(0, Math.min(next.items.length - 1, Math.round(Number(qIndex) || 0)));
+    const it = next.items[idx];
+    it.turns.push({ role: 'candidate', text: String(text || '') });
+    it.state = 'wait';
+    next.draft = '';
+    next.pending = ivSanitizePending({
+      type: 'reply',
+      qIndex: idx,
+      forceDone: !!(opts && opts.forceDone),
+      startedAt: tNow,
+    }, next.items.length - 1);
+    return next;
+  }
+
+  function ivApplyReply(active, qIndex, replyRes, forceDone, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return { active: null, finishedQuestion: false, shouldCountQuest: false };
+    const idx = Math.max(0, Math.min(next.items.length - 1, Math.round(Number(qIndex) || 0)));
+    const it = next.items[idx];
+    const left = forceDone ? 0 : it.followupsLeft;
+    const adv = nextInterviewStep(next.level, it.step, left);
+    let finishedQuestion = false;
+    if (replyRes && replyRes.action === 'followup' && adv.canFollowup) {
+      it.step = adv.nextStep;
+      it.followupsLeft = adv.nextFollowupsLeft;
+      const turn = { role: 'interviewer', step: it.step, text: String(replyRes.followup || '') };
+      if (replyRes.feedback) turn.feedback = String(replyRes.feedback);
+      it.turns.push(turn);
+      it.state = 'answer';
+    } else {
+      const turn = { role: 'interviewer', text: '' };
+      if (replyRes && replyRes.feedback) turn.feedback = String(replyRes.feedback);
+      it.turns.push(turn);
+      it.review = ivSanitizeReview(replyRes && replyRes.review);
+      it.state = 'next';
+      finishedQuestion = true;
+    }
+    if (next.pending && next.pending.type === 'reply' && next.pending.qIndex === idx) next.pending = null;
+    return { active: next, finishedQuestion, shouldCountQuest: finishedQuestion && !next.questCounted };
+  }
+
+  function ivMarkQuestCounted(active, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    next.questCounted = true;
+    return next;
+  }
+
+  function ivSetDiscussing(active, qIndex, open, clearDraft, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    const idx = Math.max(0, Math.min(next.items.length - 1, Math.round(Number(qIndex) || 0)));
+    next.items[idx].discussing = !!open;
+    if (clearDraft) next.discussDraft = '';
+    return next;
+  }
+
+  function ivAddDiscussUser(active, qIndex, text, now) {
+    const tNow = Number(now) || Date.now();
+    const next = ivCloneActive(active, tNow);
+    if (!next) return null;
+    const idx = Math.max(0, Math.min(next.items.length - 1, Math.round(Number(qIndex) || 0)));
+    const it = next.items[idx];
+    it.discussing = true;
+    it.discuss.push({ role: 'user', text: String(text || '') });
+    it.discussPending = { startedAt: tNow, error: '', errorCode: '' };
+    next.discussDraft = '';
+    return next;
+  }
+
+  function ivSetDiscussPending(active, qIndex, pending, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    const idx = Math.max(0, Math.min(next.items.length - 1, Math.round(Number(qIndex) || 0)));
+    next.items[idx].discussPending = ivSanitizeDiscussPending(pending);
+    return next;
+  }
+
+  function ivApplyDiscussReply(active, qIndex, replyRes, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return null;
+    const idx = Math.max(0, Math.min(next.items.length - 1, Math.round(Number(qIndex) || 0)));
+    const it = next.items[idx];
+    const msg = { role: 'assistant', text: String((replyRes && replyRes.reply) || '') };
+    if (replyRes && replyRes.follow_hint) msg.follow_hint = String(replyRes.follow_hint);
+    it.discuss.push(msg);
+    it.discussPending = null;
+    return next;
+  }
+
+  function ivAdvanceQuestion(active, now) {
+    const next = ivCloneActive(active, now);
+    if (!next) return { active: null, readyToSummarize: false };
+    const curItem = next.items[next.i];
+    if (curItem) curItem.discussing = false;
+    next.draft = '';
+    next.discussDraft = '';
+    if (next.i < next.items.length - 1) {
+      next.i++;
+      if (!next.items[next.i].turns.length) next.items[next.i].state = 'asking';
+      return { active: next, readyToSummarize: false };
+    }
+    return { active: next, readyToSummarize: true };
+  }
+
+  // Phát hiện lượt gọi AI đang chờ, bị lỗi, hoặc bị ngắt do tải lại trang (để hiện nút "Hỏi lại AI").
+  function ivDetectPending(active, liveFlags) {
+    const norm = ivNormalizeActive(active);
+    if (!norm) return { main: null, discuss: null };
+    const live = liveFlags || {};
+    const it = norm.items[norm.i];
+
+    let main = null;
+    if (norm.pending) {
+      if (live.main) main = { status: 'waiting', pending: norm.pending };
+      else if (norm.pending.error) main = { status: 'error', pending: norm.pending, error: norm.pending.error, errorCode: norm.pending.errorCode || '' };
+      else main = { status: 'interrupted', pending: norm.pending };
+    } else if (it) {
+      if (it.state === 'asking' && it.turns.length === 0) {
+        main = {
+          status: live.main ? 'waiting' : 'interrupted',
+          pending: { type: 'ask', qIndex: norm.i, forceDone: false, startedAt: norm.updatedAt || norm.t, error: '', errorCode: '' },
+        };
+      } else if (it.state === 'wait' || (it.state !== 'next' && it.turns.length > 0 && it.turns[it.turns.length - 1].role === 'candidate')) {
+        main = {
+          status: live.main ? 'waiting' : 'interrupted',
+          pending: { type: 'reply', qIndex: norm.i, forceDone: false, startedAt: norm.updatedAt || norm.t, error: '', errorCode: '' },
+        };
+      }
+    }
+
+    let discuss = null;
+    if (it) {
+      if (it.discussPending) {
+        if (live.discuss) discuss = { status: 'waiting', pending: it.discussPending, qIndex: norm.i };
+        else if (it.discussPending.error) discuss = { status: 'error', pending: it.discussPending, qIndex: norm.i, error: it.discussPending.error, errorCode: it.discussPending.errorCode || '' };
+        else discuss = { status: 'interrupted', pending: it.discussPending, qIndex: norm.i };
+      } else if (it.discuss.length > 0 && it.discuss[it.discuss.length - 1].role === 'user') {
+        discuss = {
+          status: live.discuss ? 'waiting' : 'interrupted',
+          pending: { startedAt: norm.updatedAt || norm.t, error: '', errorCode: '' },
+          qIndex: norm.i,
+        };
+      }
+    }
+
+    return { main, discuss };
+  }
+
+  function ivItemsForSummary(active) {
+    const norm = ivNormalizeActive(active);
+    if (!norm) return [];
+    return norm.items.filter(it => it.turns.some(t => t.role === 'candidate'));
+  }
+
+  function ivProgressInfo(active) {
+    const norm = ivNormalizeActive(active);
+    if (!norm) return null;
+    const askedCount = norm.items.filter(it => it.turns.length > 0).length;
+    const answeredCount = norm.items.filter(it => it.turns.some(t => t.role === 'candidate')).length;
+    const reviewedCount = norm.items.filter(it => !!it.review).length;
+    return {
+      current: norm.i + 1,
+      total: norm.items.length,
+      askedCount,
+      answeredCount,
+      reviewedCount,
+      canSummarize: answeredCount > 0,
+      startedAt: norm.t,
+      updatedAt: norm.updatedAt,
+    };
+  }
+
+  function ivPackHistoryItems(items, isProj) {
+    return items.map(it => Object.assign(
+      { cardId: it.cardId, turns: it.turns, step: it.step, review: it.review || null },
+      it.discuss && it.discuss.length ? { discuss: it.discuss } : {},
+      isProj && it.concept ? { concept: it.concept } : {}
+    ));
+  }
+
+  function ivToCompletedRecord(active, summaryRes, now) {
+    const norm = ivNormalizeActive(active);
+    if (!norm || !summaryRes || !Array.isArray(summaryRes.items)) return null;
+    const isProj = norm.track === 'project';
+    const answered = ivItemsForSummary(norm);
+    const chosen = summaryRes.items.length === norm.items.length
+      ? norm.items
+      : (summaryRes.items.length === answered.length ? answered : norm.items.slice(0, summaryRes.items.length));
+    const scores = summaryRes.items.map(x => Math.max(1, Math.min(5, Math.round(Number(x && x.score) || 1))));
+    const avg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : 0;
+    const record = {
+      id: norm.id,
+      t: norm.t,
+      finishedAt: Number(now) || Date.now(),
+      status: 'completed',
+      track: norm.track,
+      level: norm.level,
+      lang: norm.lang,
+      avg,
+      items: ivPackHistoryItems(chosen, isProj),
+      summary: summaryRes,
+    };
+    return { record, scores, avg };
+  }
+
+  function ivToAbandonedRecord(active, now) {
+    const norm = ivNormalizeActive(active);
+    if (!norm) return null;
+    const isProj = norm.track === 'project';
+    const prog = ivProgressInfo(norm);
+    return {
+      id: norm.id,
+      t: norm.t,
+      abandonedAt: Number(now) || Date.now(),
+      status: 'abandoned',
+      track: norm.track,
+      level: norm.level,
+      lang: norm.lang,
+      avg: null,
+      i: norm.i,
+      answeredCount: prog.answeredCount,
+      items: ivPackHistoryItems(norm.items, isProj),
+      summary: null,
+    };
+  }
+
+  // ---------------- Lưu nháp Writing theo giờ thật (đợt F) ----------------
+  const WRITE_DRAFT_MINUTES = { w_email: 10, w_essay: 30 };
+
+  function writeDraftCreate(kind, item, opts) {
+    if (!kind || !item || typeof item !== 'object') return null;
+    const o = opts || {};
+    const now = Number(o.now) || Date.now();
+    const startedAt = Number(o.startedAt) || now;
+    const minutes = Math.max(1, Math.round(Number(o.minutes) || WRITE_DRAFT_MINUTES[kind] || 10));
+    return {
+      kind: String(kind),
+      item,
+      answer: String(o.answer || ''),
+      startedAt,
+      minutes,
+      updatedAt: now,
+    };
+  }
+
+  function writeDraftUpdate(draft, answer, now) {
+    if (!draft || typeof draft !== 'object' || !draft.item) return null;
+    return Object.assign({}, draft, {
+      answer: String(answer === undefined ? (draft.answer || '') : answer),
+      updatedAt: Number(now) || Date.now(),
+    });
+  }
+
+  function writeDraftStatus(draft, now) {
+    const tNow = now === undefined ? Date.now() : Number(now);
+    if (!draft || typeof draft !== 'object' || !draft.item || !Number.isFinite(Number(draft.startedAt)) || Number(draft.startedAt) <= 0) {
+      return { exists: false, expired: false, leftMs: 0, elapsedSec: 0, durationMs: 0, endAt: 0, words: 0 };
+    }
+    const kind = String(draft.kind || '');
+    const minutes = Math.max(1, Math.round(Number(draft.minutes) || WRITE_DRAFT_MINUTES[kind] || 10));
+    const startedAt = Number(draft.startedAt);
+    const durationMs = minutes * 60000;
+    const endAt = startedAt + durationMs;
+    const leftMs = Math.max(0, endAt - tNow);
+    const expired = leftMs <= 0;
+    const rawElapsed = Math.max(0, Math.round((tNow - startedAt) / 1000));
+    const elapsedSec = Math.min(minutes * 60, rawElapsed);
+    const words = countWords(draft.answer || '');
+    return {
+      exists: true,
+      expired,
+      leftMs,
+      endAt,
+      durationMs,
+      elapsedSec,
+      words,
+      startedAt,
+      minutes,
+      kind,
+      topic: String((draft.item && draft.item.topic) || ''),
+    };
+  }
+
+  function writeDraftSet(draftMap, kind, draft) {
+    const next = Object.assign({}, draftMap && typeof draftMap === 'object' ? draftMap : {});
+    if (kind && draft) next[kind] = draft;
+    return next;
+  }
+
+  function writeDraftClear(draftMap, kind) {
+    const next = Object.assign({}, draftMap && typeof draftMap === 'object' ? draftMap : {});
+    if (kind) delete next[kind];
+    return next;
+  }
+
+  function writeDraftList(draftMap, now) {
+    if (!draftMap || typeof draftMap !== 'object') return [];
+    const out = [];
+    Object.keys(draftMap).forEach(kind => {
+      const draft = draftMap[kind];
+      const status = writeDraftStatus(draft, now);
+      if (status.exists) out.push({ kind, draft, status });
+    });
+    out.sort((a, b) => (Number(b.draft.updatedAt) || 0) - (Number(a.draft.updatedAt) || 0));
+    return out;
+  }
+
+  // ---------------- Học từ mới & kho TOEIC/IELTS (mục 4) ----------------
+  function dailyNewQuota(dayObj, limit) {
+    const lim = Math.max(1, Math.min(50, Math.round(Number(limit) || 10)));
+    const learned = Math.max(0, Math.round(Number(dayObj && dayObj.newLearned) || 0));
+    return { limit: lim, learned, remaining: Math.max(0, lim - learned) };
+  }
+
+  function newVocabStats(vocab, dayObj, limit) {
+    const list = Array.isArray(vocab) ? vocab : [];
+    const byAlbum = new Map();
+    let pending = 0, wantLearn = 0, learnedFromAlbums = 0, knownCount = 0;
+    list.forEach(w => {
+      if (!w) return;
+      const isNew = isNewWord(w);
+      if (isNew) {
+        pending++;
+        if (w.wantLearn) wantLearn++;
+      } else if (w.status === 'known') {
+        knownCount++;
+      } else if (w.album || w.learnedAt) {
+        learnedFromAlbums++;
+      }
+      if (w.album || isNew) {
+        const key = w.album || '__unassigned__';
+        const cur = byAlbum.get(key) || { album: w.album || '', key, total: 0, pending: 0, wantLearn: 0, learned: 0, known: 0 };
+        cur.total++;
+        if (isNew) {
+          cur.pending++;
+          if (w.wantLearn) cur.wantLearn++;
+        } else if (w.status === 'known') {
+          cur.known++;
+        } else {
+          cur.learned++;
+        }
+        byAlbum.set(key, cur);
+      }
+    });
+    return {
+      pending,
+      wantLearn,
+      learnedFromAlbums,
+      knownCount,
+      albums: Array.from(byAlbum.values()),
+      quota: dailyNewQuota(dayObj, limit),
+    };
+  }
+
+  // Chọn từ mới cho lượt học: ưu tiên từ người dùng đã chọn ở "Lướt nhanh album" (wantLearn) trước.
+  function pickNewWordsForSession(vocab, album, count, excludeIds) {
+    const excl = excludeIds instanceof Set ? excludeIds : new Set(Array.isArray(excludeIds) ? excludeIds : []);
+    const pool = newWordsList(vocab, album).filter(w => !excl.has(w.id));
+    const wanted = pool.filter(w => w.wantLearn);
+    const rest = pool.filter(w => !w.wantLearn);
+    return wanted.concat(rest).slice(0, Math.max(0, Number(count) || 0));
+  }
+
+  // Hoàn tất học 1 từ mới: chuyển vào hộp 1, hẹn ôn ngày mai, lưu đầy đủ thông tin thẻ học.
+  function completeNewWord(w, card, today) {
+    const k = today || dayKey();
+    const n = Object.assign({}, w);
+    n.status = 'learning';
+    n.box = 1;
+    n.due = addDays(k, 1);
+    n.learnedAt = k;
+    n.last = k;
+    n.n = (n.n || 0) + 1;
+    n.ok = (n.ok || 0) + 1;
+    n.pending = false;
+    delete n.wantLearn;
+    delete n.learnCard;
+    if (card && typeof card === 'object') {
+      if (card.word) n.word = String(card.word).trim();
+      if (card.ipa) n.ipa = String(card.ipa).trim();
+      if (card.pos) n.pos = normPos(card.pos);
+      if (card.meaning_vi) n.meaning = String(card.meaning_vi).trim();
+      if (card.definition_en) n.definition_en = String(card.definition_en).trim();
+      if (card.mnemonic_vi) n.mnemonic_vi = String(card.mnemonic_vi).trim();
+      if (card.etymology_vi) n.etymology_vi = String(card.etymology_vi).trim();
+      if (Array.isArray(card.word_family) && card.word_family.length) n.word_family = card.word_family.slice(0, 4);
+      if (Array.isArray(card.collocations) && card.collocations.length) n.collocations = card.collocations.slice(0, 4);
+      if (Array.isArray(card.examples) && card.examples.length) n.examples = card.examples.slice(0, 3);
+      if (Array.isArray(card.synonyms) && card.synonyms.length) n.synonyms = card.synonyms.slice(0, 4);
+      if (Array.isArray(card.antonyms) && card.antonyms.length) n.antonyms = card.antonyms.slice(0, 4);
+    }
+    return n;
+  }
+
+  // "Đã biết rồi": chuyển thẳng vào hộp 4, không tính vào hạn mức từ mới trong ngày.
+  function markWordKnown(w, today) {
+    const k = today || dayKey();
+    const n = Object.assign({}, w);
+    n.status = 'known';
+    n.box = 4;
+    n.due = addDays(k, BOX_DAYS[4]);
+    n.knownAt = k;
+    n.pending = false;
+    delete n.wantLearn;
+    delete n.learnCard;
+    return n;
+  }
+
+  function markWordWantLearn(w) {
+    const n = Object.assign({}, w);
+    n.status = 'new';
+    n.wantLearn = true;
+    return n;
+  }
+
+  function unmarkWordSkim(w, prevSnapshot) {
+    if (prevSnapshot && typeof prevSnapshot === 'object') return Object.assign({}, prevSnapshot);
+    const n = Object.assign({}, w);
+    n.status = 'new';
+    n.box = 1;
+    delete n.wantLearn;
+    delete n.knownAt;
+    return n;
+  }
+
+  function buildGuessOptions(card, seed, rand) {
+    const meaning = String((card && (card.meaning_vi || card.meaning)) || '').trim();
+    const rawDist = (card && Array.isArray(card.distractors_vi)) ? card.distractors_vi : [];
+    const seen = new Set(meaning ? [meaning.toLowerCase()] : []);
+    const opts = meaning ? [meaning] : [];
+    rawDist.forEach(d => {
+      const s = String(d || '').trim();
+      if (!s || seen.has(s.toLowerCase()) || opts.length >= 4) return;
+      seen.add(s.toLowerCase());
+      opts.push(s);
+    });
+    const r = rand || rng(hashStr((card && (card.wordId || card.word) || 'w') + ':' + (seed || 0)));
+    const shuffled = shuffle(opts, r);
+    return { options: shuffled, answer: shuffled.indexOf(meaning) };
+  }
+
+  const VI_STOP_WORDS = new Set(['su', 'viec', 'cach', 'cua', 'mot', 'nhung', 'cac', 'cho', 'voi', 'trong', 'nguoi', 'dieu', 'tinh', 'lam', 'co', 'bi', 'duoc', 'hay', 'hoac', 'va', 'la']);
+  function matchNewWordGuess(typed, meaningVi) {
+    const u = stripDiacritics(typed).replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const m = stripDiacritics(meaningVi).replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!u || !m || u.length < 2) return false;
+    if (m.includes(u) || u.includes(m)) return true;
+    const uTokens = u.split(' ').filter(t => t.length >= 2 && !VI_STOP_WORDS.has(t));
+    const mTokens = new Set(m.split(' ').filter(t => t.length >= 2 && !VI_STOP_WORDS.has(t)));
+    if (!uTokens.length || !mTokens.size) return false;
+    const hits = uTokens.filter(t => mTokens.has(t)).length;
+    return hits >= Math.min(2, mTokens.size) || (hits >= 1 && uTokens.length === 1 && mTokens.size <= 3);
+  }
+
+  // Tách câu thành các đoạn để tô sáng từ mục tiêu (kể cả biến thể thêm hậu tố -s/-ed/-ing/-er/-ly) một cách an toàn.
+  function splitHighlight(sentence, word) {
+    const text = String(sentence || '');
+    const w = String(word || '').trim();
+    if (!text || !w) return [{ text, hit: false }];
+    const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const stems = [escRe(w)];
+    if (!w.includes(' ') && w.length >= 4) {
+      const noE = w.endsWith('e') ? w.slice(0, -1) : w;
+      const noY = w.endsWith('y') ? w.slice(0, -1) + 'i' : null;
+      stems.push(escRe(noE) + '(?:s|es|ed|ing|er|ers|est|ly|al|tion|ation|ment|ity|ive)?');
+      if (noY) stems.push(escRe(noY) + '(?:es|ed|er|est|ly)');
+    }
+    const re = new RegExp('\\b(?:' + stems.join('|') + ')\\b', 'gi');
+    const out = [];
+    let last = 0;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) out.push({ text: text.slice(last, m.index), hit: false });
+      out.push({ text: m[0], hit: true });
+      last = m.index + m[0].length;
+      if (m[0].length === 0) re.lastIndex++;
+    }
+    if (last < text.length) out.push({ text: text.slice(last), hit: false });
+    return out.length ? out : [{ text, hit: false }];
+  }
+
+  // Dựng bộ câu ôn trộn lẫn cuối lượt học từ mới (mỗi từ vừa học ít nhất 1 câu, trộn 3 dạng).
+  function buildNewWordMixQuestions(learnedItems, allVocab, rand) {
+    const items = Array.isArray(learnedItems) ? learnedItems.filter(x => x && x.card) : [];
+    if (!items.length) return [];
+    const r = rand || Math.random;
+    const wordPool = [];
+    const seenPool = new Set();
+    items.forEach(x => {
+      const w = String((x.card && x.card.word) || (x.wordObj && x.wordObj.word) || '').trim();
+      if (w && !seenPool.has(w.toLowerCase())) { seenPool.add(w.toLowerCase()); wordPool.push(w); }
+    });
+    (Array.isArray(allVocab) ? allVocab : []).forEach(v => {
+      const w = String((v && v.word) || '').trim();
+      if (w && !seenPool.has(w.toLowerCase()) && wordPool.length < 40) { seenPool.add(w.toLowerCase()); wordPool.push(w); }
+    });
+
+    const makeWordToMeaning = (it, salt) => {
+      const g = buildGuessOptions(it.card, 'mix-w2m-' + salt, r);
+      return {
+        type: 'word_to_meaning',
+        wordId: (it.wordObj && it.wordObj.id) || it.card.wordId,
+        word: it.card.word,
+        ipa: it.card.ipa || '',
+        pos: it.card.pos || '',
+        prompt: 'Chọn nghĩa đúng của từ này:',
+        options: g.options,
+        answer: g.answer,
+        explain_vi: it.card.meaning_vi + (it.card.mnemonic_vi ? ' · ' + it.card.mnemonic_vi : ''),
+      };
+    };
+
+    const makeFill = (it) => {
+      const cf = it.card.check_fill;
+      if (!cf || !cf.sentence || !Array.isArray(cf.options) || cf.options.length < 2) return null;
+      const ansWord = cf.options[cf.answer];
+      const opts = shuffle(cf.options, r);
+      return {
+        type: 'fill',
+        wordId: (it.wordObj && it.wordObj.id) || it.card.wordId,
+        word: it.card.word,
+        sentence: cf.sentence,
+        prompt: 'Chọn từ điền vào chỗ trống:',
+        options: opts,
+        answer: opts.indexOf(ansWord),
+        explain_vi: cf.explain_vi || it.card.meaning_vi,
+      };
+    };
+
+    const makeMeaningToWord = (it) => {
+      const target = String(it.card.word || '').trim();
+      const cand = [];
+      const seen = new Set([target.toLowerCase()]);
+      const cfOpts = (it.card.check_fill && Array.isArray(it.card.check_fill.options)) ? it.card.check_fill.options : [];
+      shuffle(wordPool, r).concat(shuffle(cfOpts, r)).forEach(w => {
+        const s = String(w || '').trim();
+        if (!s || seen.has(s.toLowerCase()) || cand.length >= 3) return;
+        seen.add(s.toLowerCase());
+        cand.push(s);
+      });
+      if (cand.length < 3) return null;
+      const opts = shuffle([target].concat(cand), r);
+      return {
+        type: 'meaning_to_word',
+        wordId: (it.wordObj && it.wordObj.id) || it.card.wordId,
+        word: target,
+        meaning_vi: it.card.meaning_vi,
+        definition_en: it.card.definition_en || '',
+        prompt: 'Từ tiếng Anh nào có nghĩa là:',
+        options: opts,
+        answer: opts.indexOf(target),
+        explain_vi: target + (it.card.ipa ? ' ' + it.card.ipa : '') + ' — ' + it.card.meaning_vi,
+      };
+    };
+
+    const ordered = shuffle(items, r);
+    const qs = [];
+    ordered.forEach((it, idx) => {
+      const mod = idx % 3;
+      let q = null;
+      if (mod === 0) q = makeFill(it) || makeWordToMeaning(it, idx);
+      else if (mod === 1) q = makeMeaningToWord(it) || makeWordToMeaning(it, idx);
+      else q = makeWordToMeaning(it, idx);
+      if (q) qs.push(q);
+    });
+    if (ordered.length === 1) {
+      const extra = makeWordToMeaning(ordered[0], 99);
+      if (extra && (!qs[0] || qs[0].type !== 'word_to_meaning')) qs.push(extra);
+    }
+    return qs;
+  }
+
+  // ---------------- DSA nộp code: cấu trúc dữ liệu, so sánh sâu, phán quyết & thống kê (mục 6) ----------------
+  const DSA_TAGS = [
+    { id: 'array-hash', label: 'Mảng / Hash' },
+    { id: 'two-pointers', label: 'Hai con trỏ' },
+    { id: 'sliding-window', label: 'Cửa sổ trượt' },
+    { id: 'stack', label: 'Stack' },
+    { id: 'binary-search', label: 'Binary Search' },
+    { id: 'linked-list', label: 'Danh sách liên kết' },
+    { id: 'tree', label: 'Cây nhị phân' },
+    { id: 'graph', label: 'Đồ thị / BFS / DFS' },
+    { id: 'dp', label: 'Quy hoạch động' },
+    { id: 'interval', label: 'Khoảng (Interval)' },
+    { id: 'heap', label: 'Heap' },
+  ];
+  const DSA_TAG_LABELS = Object.fromEntries(DSA_TAGS.map(t => [t.id, t.label]));
+
+  class ListNode {
+    constructor(val = 0, next = null) {
+      this.val = val;
+      this.next = next;
+    }
+  }
+  class TreeNode {
+    constructor(val = 0, left = null, right = null) {
+      this.val = val;
+      this.left = left;
+      this.right = right;
+    }
+  }
+
+  function arrayToList(arr) {
+    if (!Array.isArray(arr) || !arr.length) return null;
+    const dummy = new ListNode(0);
+    let cur = dummy;
+    for (let i = 0; i < arr.length; i++) {
+      cur.next = new ListNode(arr[i]);
+      cur = cur.next;
+    }
+    return dummy.next;
+  }
+
+  function listToArray(head, maxLen) {
+    const lim = maxLen === undefined ? 10000 : maxLen;
+    if (head === null || head === undefined) return [];
+    const out = [];
+    const seen = new Set();
+    let cur = head;
+    while (cur !== null && cur !== undefined) {
+      if (typeof cur !== 'object' || !('val' in cur)) {
+        throw new Error('Giá trị trả về không phải ListNode hợp lệ');
+      }
+      if (seen.has(cur)) throw new Error('Phát hiện chu trình trong danh sách liên kết trả về');
+      if (out.length >= lim) throw new Error('Danh sách liên kết trả về quá dài (>' + lim + ' nút)');
+      seen.add(cur);
+      out.push(cur.val);
+      cur = cur.next === undefined ? null : cur.next;
     }
     return out;
   }
 
-  // "0,96" -> 0.96 ; "96%" -> 0.96 ; "1 000" -> 1000 ; "35/12" -> 2.9166…
-  function parseNumber(str) {
-    if (str === null || str === undefined) return NaN;
-    let s = String(str).replace(/[\s ]/g, '').replace(/,/g, '.');
-    if (s === '') return NaN;
-    let pct = false;
-    if (s.endsWith('%')) { pct = true; s = s.slice(0, -1); }
-    let v;
-    const frac = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
-    if (frac) v = Number(frac[1]) / Number(frac[2]);
-    else if (/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(s)) v = Number(s);
-    else return NaN;
-    return pct ? v / 100 : v;
-  }
-
-  function isBlank(ans) {
-    return ans === undefined || ans === null || (typeof ans === 'string' && ans.trim() === '');
-  }
-
-  function gradeObjective(q, ans) {
-    if (isBlank(ans)) return false;
-    if (q.type === 'numeric') {
-      const x = parseNumber(ans);
-      if (Number.isNaN(x)) return false;
-      const tol = q.tol !== undefined ? q.tol : Math.max(1e-9, Math.abs(q.answer) * 1e-6);
-      return Math.abs(x - q.answer) <= tol + 1e-12;
+  function arrayToTree(arr) {
+    if (!Array.isArray(arr) || !arr.length || arr[0] === null || arr[0] === undefined) return null;
+    const root = new TreeNode(arr[0]);
+    const q = [root];
+    let head = 0;
+    let i = 1;
+    while (head < q.length && i < arr.length) {
+      const node = q[head++];
+      if (i < arr.length && arr[i] !== null && arr[i] !== undefined) {
+        node.left = new TreeNode(arr[i]);
+        q.push(node.left);
+      }
+      i++;
+      if (i < arr.length && arr[i] !== null && arr[i] !== undefined) {
+        node.right = new TreeNode(arr[i]);
+        q.push(node.right);
+      }
+      i++;
     }
-    return Number(ans) === q.answer;
+    return root;
   }
 
-  const MODULES = ['A', 'B', 'C', 'D'];
-  const PER_MODULE = 10;
-  const POINTS_PER_OBJECTIVE = 2;
+  function treeToArray(root, maxNodes) {
+    const lim = maxNodes === undefined ? 10000 : maxNodes;
+    if (root === null || root === undefined) return [];
+    if (typeof root !== 'object' || !('val' in root)) {
+      throw new Error('Giá trị trả về không phải TreeNode hợp lệ');
+    }
+    const out = [];
+    const seen = new Set();
+    const q = [root];
+    let head = 0;
+    let count = 0;
+    while (head < q.length) {
+      const node = q[head++];
+      if (node === null || node === undefined) {
+        out.push(null);
+        continue;
+      }
+      if (typeof node !== 'object' || !('val' in node)) {
+        throw new Error('Nút con trong cây trả về không phải TreeNode hợp lệ');
+      }
+      if (seen.has(node)) throw new Error('Phát hiện chu trình trong cây trả về');
+      count++;
+      if (count > lim) throw new Error('Cây trả về quá lớn (>' + lim + ' nút)');
+      seen.add(node);
+      out.push(node.val);
+      q.push(node.left === undefined ? null : node.left);
+      q.push(node.right === undefined ? null : node.right);
+    }
+    while (out.length && out[out.length - 1] === null) out.pop();
+    return out;
+  }
 
-  function buildMock(bank, essays, seed) {
-    const s = seed === undefined ? Math.floor(Math.random() * 1e9) : seed;
-    const objective = [];
-    MODULES.forEach((m, i) => {
-      const pool = bank.filter(q => q.module === m);
-      objective.push(...shuffle(pool, s + i * 101).slice(0, PER_MODULE));
+  function dsaClone(val) {
+    if (val === null || val === undefined || typeof val !== 'object') return val;
+    if (Array.isArray(val)) return val.map(dsaClone);
+    const out = {};
+    Object.keys(val).forEach(k => { out[k] = dsaClone(val[k]); });
+    return out;
+  }
+
+  function dsaPrepArgs(rawArgs, problem) {
+    const args = dsaClone(Array.isArray(rawArgs) ? rawArgs : []);
+    const pTypes = problem && problem.types && Array.isArray(problem.types.params) ? problem.types.params : [];
+    return args.map((arg, i) => {
+      const tp = pTypes[i];
+      if (tp === 'list') return arrayToList(arg);
+      if (tp === 'tree') return arrayToTree(arg);
+      return arg;
     });
-    const codes = shuffle(essays.filter(e => e.type === 'code'), s + 7);
-    const cases = shuffle(essays.filter(e => e.type === 'essay'), s + 13);
-    const written = [];
-    if (codes[0]) written.push(codes[0]);
-    if (cases[0]) written.push(cases[0]);
-    return { seed: s, objective, written };
   }
 
-  function scoreMock(mock, answers, selfScores) {
-    let correct = 0, blank = 0;
-    mock.objective.forEach(q => {
-      const a = answers[q.id];
-      if (isBlank(a)) blank++;
-      else if (gradeObjective(q, a)) correct++;
+  function dsaConvertOutput(value, problem) {
+    const ret = problem && problem.types ? problem.types.return : 'raw';
+    if (ret === 'list') return listToArray(value);
+    if (ret === 'tree') return treeToArray(value);
+    return value;
+  }
+
+  function dsaDeepEqual(a, b) {
+    if (a === b) return true;
+    if (typeof a === 'number' && typeof b === 'number' && Number.isNaN(a) && Number.isNaN(b)) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    const aArr = Array.isArray(a);
+    const bArr = Array.isArray(b);
+    if (aArr !== bArr) return false;
+    if (aArr) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (!dsaDeepEqual(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    const ka = Object.keys(a);
+    const kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (let i = 0; i < ka.length; i++) {
+      const k = ka[i];
+      if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+      if (!dsaDeepEqual(a[k], b[k])) return false;
+    }
+    return true;
+  }
+
+  function dsaFloatEqual(a, b, eps) {
+    const tol = eps === undefined ? 1e-5 : eps;
+    if (typeof a === 'number' && typeof b === 'number') {
+      if (Number.isNaN(a) && Number.isNaN(b)) return true;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+      return Math.abs(a - b) <= tol;
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (!dsaFloatEqual(a[i], b[i], tol)) return false;
+      }
+      return true;
+    }
+    return dsaDeepEqual(a, b);
+  }
+
+  function dsaCanonical(val) {
+    if (val === null) return 'null';
+    if (val === undefined) return 'undefined';
+    const tp = typeof val;
+    if (tp === 'number') return Number.isNaN(val) ? 'n:NaN' : 'n:' + (Object.is(val, -0) ? 0 : val);
+    if (tp === 'boolean') return 'b:' + (val ? '1' : '0');
+    if (tp === 'string') return 's:' + JSON.stringify(val);
+    if (Array.isArray(val)) return '[' + val.map(dsaCanonical).join(',') + ']';
+    if (tp === 'object') {
+      const keys = Object.keys(val).sort();
+      return '{' + keys.map(k => JSON.stringify(k) + ':' + dsaCanonical(val[k])).join(',') + '}';
+    }
+    return String(val);
+  }
+
+  function dsaCmpCanonical(x, y) {
+    const sx = dsaCanonical(x);
+    const sy = dsaCanonical(y);
+    return sx < sy ? -1 : sx > sy ? 1 : 0;
+  }
+
+  function dsaCompare(actual, expected, mode) {
+    const m = mode || 'exact';
+    if (m === 'float') return dsaFloatEqual(actual, expected);
+    if (m === 'unordered') {
+      if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+      const sa = actual.slice().sort(dsaCmpCanonical);
+      const se = expected.slice().sort(dsaCmpCanonical);
+      return dsaDeepEqual(sa, se);
+    }
+    if (m === 'unordered-2d') {
+      if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+      if (!actual.every(Array.isArray) || !expected.every(Array.isArray)) return false;
+      const sa = actual.map(row => row.slice().sort(dsaCmpCanonical)).sort(dsaCmpCanonical);
+      const se = expected.map(row => row.slice().sort(dsaCmpCanonical)).sort(dsaCmpCanonical);
+      return dsaDeepEqual(sa, se);
+    }
+    return dsaDeepEqual(actual, expected);
+  }
+
+  function dsaFormatValue(val, maxLen) {
+    const lim = maxLen === undefined ? 240 : maxLen;
+    if (val === undefined) return 'undefined';
+    if (typeof val === 'number' && Number.isNaN(val)) return 'NaN';
+    let s;
+    try {
+      s = JSON.stringify(val);
+    } catch (e) {
+      s = String(val);
+    }
+    if (s === undefined) s = String(val);
+    return s.length > lim ? s.slice(0, lim - 1) + '…' : s;
+  }
+
+  function dsaVerdict(results, timedOut, runtimeError, compileError) {
+    if (compileError) return 'Compile Error';
+    if (timedOut) return 'Time Limit';
+    const list = Array.isArray(results) ? results : [];
+    if (list.some(r => r && r.status === 'TLE')) return 'Time Limit';
+    if (runtimeError || list.some(r => r && r.status === 'RE')) return 'Runtime Error';
+    if (list.length > 0 && list.every(r => r && r.passed)) return 'Accepted';
+    return 'Wrong Answer';
+  }
+
+  function dsaEvaluateRun(rawRun, tests, problem) {
+    const run = rawRun || {};
+    const list = Array.isArray(tests) ? tests : [];
+    const mode = (problem && problem.compare) || 'exact';
+    if (run.compileError) {
+      return {
+        verdict: 'Compile Error',
+        passed: 0,
+        total: list.length,
+        totalMs: Number(run.totalMs) || 0,
+        error: String(run.error || (typeof run.compileError === 'string' ? run.compileError : 'Lỗi biên dịch C++.')),
+        results: [],
+      };
+    }
+    if (run.timedOut) {
+      return {
+        verdict: 'Time Limit',
+        passed: 0,
+        total: list.length,
+        totalMs: Number(run.totalMs) || 0,
+        error: run.error || 'Quá thời gian cho phép (vòng lặp vô hạn hoặc thuật toán quá chậm).',
+        results: [],
+      };
+    }
+    if (run.error && (!Array.isArray(run.results) || !run.results.length)) {
+      return {
+        verdict: 'Runtime Error',
+        passed: 0,
+        total: list.length,
+        totalMs: Number(run.totalMs) || 0,
+        error: String(run.error),
+        results: [],
+      };
+    }
+    const rawRes = Array.isArray(run.results) ? run.results : [];
+    const evaluated = list.map((tc, i) => {
+      const r = rawRes[i];
+      if (!r) {
+        return { index: i, sample: !!tc.sample, passed: false, status: 'RE', input: tc.args, expected: tc.expected, actual: undefined, error: 'Không nhận được kết quả cho test này', ms: 0, stdout: '' };
+      }
+      if (r.status === 'TLE') {
+        return { index: i, sample: !!tc.sample, passed: false, status: 'TLE', input: tc.args, expected: tc.expected, actual: undefined, error: r.error || 'Quá thời gian', ms: Number(r.ms) || 0, stdout: String(r.stdout || '') };
+      }
+      if (r.ok_run === false || r.error) {
+        return { index: i, sample: !!tc.sample, passed: false, status: 'RE', input: tc.args, expected: tc.expected, actual: undefined, error: String(r.error || 'Lỗi khi chạy'), ms: Number(r.ms) || 0, stdout: String(r.stdout || '') };
+      }
+      const passed = dsaCompare(r.actual, tc.expected, mode);
+      return {
+        index: i,
+        sample: !!tc.sample,
+        passed,
+        status: passed ? 'OK' : 'WA',
+        input: tc.args,
+        expected: tc.expected,
+        actual: r.actual,
+        error: '',
+        ms: Number(r.ms) || 0,
+        stdout: String(r.stdout || ''),
+      };
     });
-    let written = 0;
-    mock.written.forEach(e => {
-      const v = Number(selfScores[e.id]) || 0;
-      written += Math.min(Math.max(v, 0), e.points);
-    });
-    const objective = correct * POINTS_PER_OBJECTIVE;
-    return { correct, blank, wrong: mock.objective.length - correct - blank, objective, written, total: objective + written };
+    const passed = evaluated.filter(r => r.passed).length;
+    const totalMs = Number(run.totalMs) || Math.round(evaluated.reduce((a, r) => a + (r.ms || 0), 0) * 100) / 100;
+    const verdict = dsaVerdict(evaluated, false, run.error, false);
+    return { verdict, passed, total: list.length, totalMs, error: run.error ? String(run.error) : '', results: evaluated };
   }
 
-  // ---------- Markdown rút gọn ----------
-  function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  function dsaCamelToSnake(name) {
+    return String(name || '')
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+      .toLowerCase();
   }
 
-  function inline(text) {
-    const codes = [];
-    let s = esc(text).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + codes[Number(i)] + '</code>');
+  const DSA_CPP_SCALARS = new Set(['int', 'long long', 'double', 'bool', 'char', 'string', 'ListNode*', 'TreeNode*']);
+  function dsaNormalizeCppType(raw) {
+    let s = String(raw || '').trim().replace(/\s+/g, ' ');
+    s = s.replace(/\s*\*\s*/g, '*').replace(/\s*<\s*/g, '<').replace(/\s*>\s*/g, '>');
+    s = s.replace(/^std::/, '').replace(/<std::/g, '<');
     return s;
   }
-
-  function splitRow(line) {
-    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
-  }
-
-  function md(src) {
-    const lines = String(src || '').replace(/\r/g, '').split('\n');
-    const out = [];
-    let i = 0;
-    while (i < lines.length) {
-      const line = lines[i];
-      if (/^(```|~~~)/.test(line)) {
-        const buf = [];
-        i++;
-        while (i < lines.length && !/^(```|~~~)/.test(lines[i])) buf.push(lines[i++]);
-        i++;
-        out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
-        continue;
-      }
-      const h = line.match(/^(#{1,4})\s+(.*)$/);
-      if (h) { const n = h[1].length; out.push(`<h${n}>${inline(h[2])}</h${n}>`); i++; continue; }
-      if (/^\s*\|/.test(line)) {
-        const rows = [];
-        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
-        const body = rows.filter(r => !/^\s*\|[\s:|-]+\|?\s*$/.test(r));
-        const hasHead = rows.length > 1 && /^\s*\|[\s:|-]+\|?\s*$/.test(rows[1]);
-        let html = '<table>';
-        body.forEach((r, k) => {
-          const tag = hasHead && k === 0 ? 'th' : 'td';
-          html += '<tr>' + splitRow(r).map(c => `<${tag}>${inline(c)}</${tag}>`).join('') + '</tr>';
-        });
-        out.push(html + '</table>');
-        continue;
-      }
-      if (/^\s*[-*]\s+/.test(line)) {
-        const items = [];
-        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, ''));
-        out.push('<ul>' + items.map(t => `<li>${inline(t)}</li>`).join('') + '</ul>');
-        continue;
-      }
-      if (/^\s*\d+[.)]\s+/.test(line)) {
-        const items = [];
-        while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ''));
-        const start = parseInt(line.trim(), 10);
-        out.push(`<ol${start > 1 ? ` start="${start}"` : ''}>` + items.map(t => `<li>${inline(t)}</li>`).join('') + '</ol>');
-        continue;
-      }
-      if (/^>\s?/.test(line)) {
-        const buf = [];
-        while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ''));
-        out.push('<blockquote>' + buf.map(inline).join('<br>') + '</blockquote>');
-        continue;
-      }
-      if (line.trim() === '') { i++; continue; }
-      const buf = [];
-      while (i < lines.length && lines[i].trim() !== '' && !/^(```|~~~|#{1,4}\s|\s*\||\s*[-*]\s+|\s*\d+[.)]\s+|>)/.test(lines[i])) buf.push(lines[i++]);
-      if (buf.length === 0) { buf.push(lines[i++]); }
-      out.push('<p>' + buf.map(inline).join('<br>') + '</p>');
+  function dsaIsValidCppType(raw, depth) {
+    const d = depth || 0;
+    if (d > 3) return false;
+    const t = dsaNormalizeCppType(raw);
+    if (DSA_CPP_SCALARS.has(t)) return true;
+    if (t.startsWith('vector<') && t.endsWith('>')) {
+      return dsaIsValidCppType(t.slice(7, -1), d + 1);
     }
-    return out.join('\n');
+    return false;
+  }
+  function dsaCppParamDecl(type, name) {
+    const t = dsaNormalizeCppType(type);
+    const nm = String(name || 'arg').trim();
+    if (t.startsWith('vector<')) return t + '& ' + nm;
+    return t + ' ' + nm;
+  }
+  function dsaCppDefaultReturn(retType) {
+    const t = dsaNormalizeCppType(retType);
+    if (t === 'bool') return 'false';
+    if (t === 'double') return '0.0';
+    if (t === 'char') return "'\\0'";
+    if (t === 'string') return '""';
+    if (t === 'ListNode*' || t === 'TreeNode*') return 'nullptr';
+    if (t.startsWith('vector<')) return '{}';
+    return '0';
   }
 
-  const Core = { rng, shuffle, parseNumber, isBlank, gradeObjective, buildMock, scoreMock, md, esc, MODULES, PER_MODULE, POINTS_PER_OBJECTIVE };
+  function dsaStarterCode(problem, lang) {
+    if (!problem) return '';
+    const fn = problem.fn || 'solve';
+    const params = Array.isArray(problem.params) ? problem.params : [];
+    const pTypes = problem.types && Array.isArray(problem.types.params) ? problem.types.params : [];
+    const rType = problem.types ? problem.types.return : 'raw';
+    const usesList = pTypes.includes('list') || rType === 'list';
+    const usesTree = pTypes.includes('tree') || rType === 'tree';
+    if (lang === 'cpp') {
+      if (problem.cpp && typeof problem.cpp.starter === 'string' && problem.cpp.starter.trim()) {
+        return problem.cpp.starter.endsWith('\n') ? problem.cpp.starter : problem.cpp.starter + '\n';
+      }
+      const cppParams = (problem.cpp && Array.isArray(problem.cpp.params)) ? problem.cpp.params : [];
+      const cppRet = (problem.cpp && problem.cpp.return)
+        ? dsaNormalizeCppType(problem.cpp.return)
+        : (rType === 'list' ? 'ListNode*' : rType === 'tree' ? 'TreeNode*' : 'int');
+      const sigParams = params.map((nm, i) => {
+        const tp = cppParams[i]
+          ? dsaNormalizeCppType(cppParams[i])
+          : (pTypes[i] === 'list' ? 'ListNode*' : pTypes[i] === 'tree' ? 'TreeNode*' : 'int');
+        return dsaCppParamDecl(tp, nm);
+      }).join(', ');
+      const notes = [];
+      if (usesList || cppParams.some(t => dsaNormalizeCppType(t) === 'ListNode*') || cppRet === 'ListNode*') {
+        notes.push('// struct ListNode { int val; ListNode* next; ... }; đã khai báo sẵn (đầu vào/ra tự chuyển đổi với mảng).');
+      }
+      if (usesTree || cppParams.some(t => dsaNormalizeCppType(t) === 'TreeNode*') || cppRet === 'TreeNode*') {
+        notes.push('// struct TreeNode { int val; TreeNode* left; TreeNode* right; ... }; đã khai báo sẵn (đầu vào/ra tự chuyển đổi với mảng).');
+      }
+      return (notes.length ? notes.join('\n') + '\n' : '') +
+        'class Solution {\npublic:\n  ' + cppRet + ' ' + fn + '(' + sigParams + ') {\n    // Viết lời giải của bạn ở đây\n    return ' + dsaCppDefaultReturn(cppRet) + ';\n  }\n};\n';
+    }
+    if (lang === 'python') {
+      const notes = [];
+      if (usesList) notes.push('# ListNode(val=0, next=None) đã khai báo sẵn (đầu vào/ra tự chuyển đổi với mảng).');
+      if (usesTree) notes.push('# TreeNode(val=0, left=None, right=None) đã khai báo sẵn (đầu vào/ra tự chuyển đổi với mảng).');
+      return (notes.length ? notes.join('\n') + '\n' : '') + 'def ' + fn + '(' + params.join(', ') + '):\n  # Viết lời giải của bạn ở đây\n  pass\n';
+    }
+    const notes = [];
+    if (usesList) notes.push('// ListNode(val, next) đã khai báo sẵn (đầu vào/ra tự chuyển đổi với mảng).');
+    if (usesTree) notes.push('// TreeNode(val, left, right) đã khai báo sẵn (đầu vào/ra tự chuyển đổi với mảng).');
+    return (notes.length ? notes.join('\n') + '\n' : '') + 'function ' + fn + '(' + params.join(', ') + ') {\n  // Viết lời giải của bạn ở đây\n  \n}\n';
+  }
+
+  function dsaProblemStatus(entry) {
+    if (!entry || typeof entry !== 'object') return 'todo';
+    if (entry.solved) return 'solved';
+    if ((entry.attempts || 0) > 0) return 'attempted';
+    return 'todo';
+  }
+
+  function filterDsaProblems(problems, opts) {
+    const o = opts || {};
+    const list = Array.isArray(problems) ? problems : [];
+    const dsaMap = o.dsaMap && typeof o.dsaMap === 'object' ? o.dsaMap : {};
+    const diff = String(o.difficulty || '').trim().toLowerCase();
+    const tag = String(o.tag || '').trim();
+    const status = String(o.status || '').trim();
+    const q = stripDiacritics(o.query || '').trim();
+    return list.filter(p => {
+      if (!p || !p.id) return false;
+      if (diff && p.difficulty !== diff) return false;
+      if (tag && (!Array.isArray(p.tags) || !p.tags.includes(tag))) return false;
+      const st = dsaProblemStatus(dsaMap[p.id]);
+      if (status && st !== status) return false;
+      if (q) {
+        const tagText = (p.tags || []).map(t => t + ' ' + (DSA_TAG_LABELS[t] || '')).join(' ');
+        const hay = stripDiacritics([p.id, p.title, p.fn, tagText, p.statement].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function dsaStats(problems, dsaMap) {
+    const list = Array.isArray(problems) ? problems : [];
+    const map = dsaMap && typeof dsaMap === 'object' ? dsaMap : {};
+    let solved = 0, attempted = 0, easyTotal = 0, easySolved = 0, mediumTotal = 0, mediumSolved = 0, submissions = 0;
+    const tagMap = new Map();
+    DSA_TAGS.forEach(t => tagMap.set(t.id, { id: t.id, label: t.label, total: 0, solved: 0 }));
+
+    list.forEach(p => {
+      if (!p || !p.id) return;
+      const e = map[p.id];
+      const st = dsaProblemStatus(e);
+      if (st === 'solved') solved++;
+      else if (st === 'attempted') attempted++;
+      if (p.difficulty === 'easy') { easyTotal++; if (st === 'solved') easySolved++; }
+      else if (p.difficulty === 'medium') { mediumTotal++; if (st === 'solved') mediumSolved++; }
+      if (e && e.attempts) submissions += Number(e.attempts) || 0;
+      (p.tags || []).forEach(tid => {
+        const cur = tagMap.get(tid) || { id: tid, label: DSA_TAG_LABELS[tid] || tid, total: 0, solved: 0 };
+        cur.total++;
+        if (st === 'solved') cur.solved++;
+        tagMap.set(tid, cur);
+      });
+    });
+    const byTag = Array.from(tagMap.values()).filter(t => t.total > 0);
+    return {
+      total: list.length,
+      solved,
+      attempted,
+      todo: Math.max(0, list.length - solved - attempted),
+      easyTotal,
+      easySolved,
+      mediumTotal,
+      mediumSolved,
+      submissions,
+      byTag,
+    };
+  }
+
+  // Kích hoạt AI review sau khi Accepted hoặc sau mỗi lần sai chạm mốc 3 lần liên tiếp.
+  function dsaShouldTriggerReview(verdict, failStreak) {
+    if (verdict === 'Accepted') return { trigger: true, reason: 'accepted' };
+    const streak = Math.max(0, Math.round(Number(failStreak) || 0));
+    if (streak >= 3 && streak % 3 === 0) return { trigger: true, reason: 'wrong_3' };
+    return { trigger: false, reason: '' };
+  }
+
+  // ---------------- Lộ trình, Dự án & Kotlin (mục 7) ----------------
+  function roadmapTrackItems(track) {
+    if (!track || typeof track !== 'object') return [];
+    if (Array.isArray(track.milestones)) return track.milestones;
+    if (Array.isArray(track.modules)) return track.modules;
+    return [];
+  }
+
+  function roadmapTrackProgress(track, doneMap) {
+    const items = roadmapTrackItems(track);
+    const map = doneMap && typeof doneMap === 'object' ? doneMap : {};
+    let done = 0;
+    let nextItem = null;
+    items.forEach(it => {
+      if (it && it.id && map[it.id]) done++;
+      else if (!nextItem && it) nextItem = it;
+    });
+    const total = items.length;
+    return { done, total, pct: total ? Math.round((100 * done) / total) : 0, nextItem };
+  }
+
+  // Không bao giờ khóa track theo ngày: unlocked luôn là true. Ngày bắt đầu/kết thúc chỉ dùng để gợi ý và làm nổi track đang tới hạn.
+  function roadmapTrackStatus(track, doneMap, today) {
+    const k = today || dayKey();
+    const prog = roadmapTrackProgress(track, doneMap);
+    const start = String((track && track.start) || k);
+    const end = String((track && track.end) || k);
+    const daysToStart = diffDays(k, start);
+    const daysToEnd = diffDays(k, end);
+    const isActiveWindow = k >= start && k <= end;
+
+    if (prog.total > 0 && prog.done >= prog.total) {
+      return { state: 'completed', label: 'Đã hoàn thành', highlight: false, unlocked: true, daysToStart, daysToEnd, isActiveWindow };
+    }
+    if (daysToEnd < 0) {
+      return { state: 'overdue', label: 'Quá hạn gợi ý ' + Math.abs(daysToEnd) + ' ngày', highlight: true, unlocked: true, daysToStart, daysToEnd, isActiveWindow };
+    }
+    if (isActiveWindow || daysToEnd <= 14 || (daysToStart >= 0 && daysToStart <= 7)) {
+      const label = isActiveWindow
+        ? (daysToEnd === 0 ? 'Tới hạn gợi ý hôm nay' : 'Đang tới hạn · còn ' + daysToEnd + ' ngày')
+        : ('Sắp tới · gợi ý sau ' + daysToStart + ' ngày');
+      return { state: 'due_soon', label, highlight: true, unlocked: true, daysToStart, daysToEnd, isActiveWindow };
+    }
+    return { state: 'open', label: 'Mở ngay · gợi ý ' + start.slice(5).split('-').reverse().join('/'), highlight: false, unlocked: true, daysToStart, daysToEnd, isActiveWindow };
+  }
+
+  function roadmapOverview(roadmap, doneMap, today) {
+    const k = today || dayKey();
+    const list = (roadmap && Array.isArray(roadmap.tracks)) ? roadmap.tracks : [];
+    let totalMilestones = 0;
+    let doneMilestones = 0;
+    let highlightedCount = 0;
+    const tracks = list.map(track => {
+      const progress = roadmapTrackProgress(track, doneMap);
+      const status = roadmapTrackStatus(track, doneMap, k);
+      totalMilestones += progress.total;
+      doneMilestones += progress.done;
+      if (status.highlight) highlightedCount++;
+      return { track, progress, status };
+    });
+    return {
+      totalMilestones,
+      doneMilestones,
+      pct: totalMilestones ? Math.round((100 * doneMilestones) / totalMilestones) : 0,
+      highlightedCount,
+      tracks,
+    };
+  }
+
+  function toggleRoadmapItem(doneMap, itemId, today) {
+    const k = today || dayKey();
+    const next = Object.assign({}, doneMap && typeof doneMap === 'object' ? doneMap : {});
+    if (!itemId) return { doneMap: next, done: false };
+    if (next[itemId]) {
+      delete next[itemId];
+      return { doneMap: next, done: false };
+    }
+    next[itemId] = k;
+    return { doneMap: next, done: true };
+  }
+
+  function kotlinModuleProgress(moduleId, ktMap) {
+    const entry = (ktMap && typeof ktMap === 'object' && ktMap[moduleId]) || {};
+    const lesson = !!entry.lessonDone;
+    const quiz = !!entry.quizDone;
+    const code = !!entry.codeDone;
+    const count = Number(lesson) + Number(quiz) + Number(code);
+    return { lesson, quiz, code, count, complete: count === 3 };
+  }
+
+  // Kho dự phòng offline cho phần "Đoán kết quả code" trong các module Kotlin & Android.
+  const LOCAL_KOTLIN_QUIZ = [
+    {
+      moduleId: 'kt-m01-basics',
+      cardId: 'kt-types-strings',
+      topic: 'Biểu thức when và String template',
+      code: 'val x = 7\nval label = when (x) {\n  in 1..5 -> "low"\n  in 6..10 -> "mid"\n  else -> "high"\n}\nprintln("$x:$label")',
+      question_vi: 'Đoạn code Kotlin trên in ra kết quả nào?',
+      options: ['7:mid', '7:low', '$x:$label', 'Lỗi biên dịch vì thiếu break'],
+      answer: 0,
+      explain_vi: 'when trong Kotlin là biểu thức (không cần break), 7 nằm trong khoảng 6..10 nên label = "mid", string template in "7:mid".',
+    },
+    {
+      moduleId: 'kt-m01-basics',
+      cardId: 'kt-val-var',
+      topic: 'val với MutableList',
+      code: 'val nums = mutableListOf(1, 2)\nnums.add(3)\nprintln(nums.size)',
+      question_vi: 'Đoạn code trên chạy ra kết quả gì?',
+      options: ['3', '2', 'Lỗi biên dịch vì nums là val', 'RuntimeException'],
+      answer: 0,
+      explain_vi: 'val chỉ cấm gán lại biến nums sang tham chiếu khác, còn nội dung bên trong MutableList vẫn gọi add() được nên size là 3.',
+    },
+    {
+      moduleId: 'kt-m02-null-safety',
+      cardId: 'kt-null-safety',
+      topic: 'Safe call ?. và toán tử Elvis ?:',
+      code: 'val name: String? = null\nval len = name?.length ?: -1\nprintln(len)',
+      question_vi: 'Giá trị được in ra là gì?',
+      options: ['-1', 'null', '0', 'NullPointerException'],
+      answer: 0,
+      explain_vi: 'name là null nên name?.length trả về null; toán tử Elvis ?: lấy giá trị dự phòng bên phải là -1.',
+    },
+    {
+      moduleId: 'kt-m02-null-safety',
+      cardId: 'kt-safe-cast-lateinit',
+      topic: 'Ép kiểu an toàn as?',
+      code: 'val raw: Any = "42"\nval n = (raw as? Int) ?: 0\nprintln(n)',
+      question_vi: 'Đoạn code trên in ra gì?',
+      options: ['0', '42', 'null', 'ClassCastException'],
+      answer: 0,
+      explain_vi: 'raw là String chứ không phải Int nên raw as? Int trả về null (không ném lỗi), sau đó ?: chọn 0.',
+    },
+    {
+      moduleId: 'kt-m03-collections-lambda',
+      cardId: 'kt-collection-ops',
+      topic: 'filter và map trên List',
+      code: 'val out = listOf(1, 2, 3, 4)\n  .filter { it % 2 == 0 }\n  .map { it * 10 }\nprintln(out)',
+      question_vi: 'Kết quả in ra là gì?',
+      options: ['[20, 40]', '[10, 30]', '[2, 4]', '[10, 20, 30, 40]'],
+      answer: 0,
+      explain_vi: 'filter giữ số chẵn [2, 4], sau đó map nhân 10 cho mỗi phần tử thành [20, 40].',
+    },
+    {
+      moduleId: 'kt-m03-collections-lambda',
+      cardId: 'kt-scope-functions',
+      topic: 'Giá trị trả về của apply so với let',
+      code: 'val a = StringBuilder("Hi").apply { append("!") }\nval b = "Hi".let { it.length }\nprintln("$a-$b")',
+      question_vi: 'Đoạn code trên in ra gì?',
+      options: ['Hi!-2', 'Unit-2', 'Hi!-Hi', '2-Hi!'],
+      answer: 0,
+      explain_vi: 'apply trả về chính đối tượng receiver (StringBuilder chứa "Hi!"), còn let trả về kết quả dòng cuối của lambda (2).',
+    },
+    {
+      moduleId: 'kt-m03-collections-lambda',
+      cardId: 'kt-sequences',
+      topic: 'Đánh giá lười của Sequence',
+      code: 'val seq = listOf(1, 2, 3).asSequence()\n  .map { println("m$it"); it * 2 }\nprintln("end")',
+      question_vi: 'Đoạn code trên in ra chính xác những gì?',
+      options: ['Chỉ in "end"', 'In m1, m2, m3 rồi end', 'In end rồi m1, m2, m3', 'Lỗi biên dịch'],
+      answer: 0,
+      explain_vi: 'Sequence đánh giá lười: vì không có toán tử kết thúc (như toList() hay first()), khối map hoàn toàn không chạy.',
+    },
+    {
+      moduleId: 'kt-m04-oop',
+      cardId: 'kt-data-classes',
+      topic: 'So sánh == và copy() trên data class',
+      code: 'data class User(val id: Int, val name: String)\nval u1 = User(1, "An")\nval u2 = u1.copy()\nprintln("${u1 == u2} ${u1 === u2}")',
+      question_vi: 'Kết quả in ra là gì?',
+      options: ['true false', 'true true', 'false false', 'false true'],
+      answer: 0,
+      explain_vi: 'data class tự sinh equals so sánh theo giá trị (== là true), còn copy() tạo thể hiện mới nên so tham chiếu (===) là false.',
+    },
+    {
+      moduleId: 'kt-m04-oop',
+      cardId: 'kt-extensions',
+      topic: 'Phân giải tĩnh của Extension function',
+      code: 'open class A\nclass B : A()\nfun A.tag() = "A"\nfun B.tag() = "B"\nval x: A = B()\nprintln(x.tag())',
+      question_vi: 'Đoạn code trên in ra chữ nào?',
+      options: ['A', 'B', 'AB', 'Lỗi biên dịch'],
+      answer: 0,
+      explain_vi: 'Extension function được phân giải tĩnh theo kiểu khai báo lúc biên dịch: x khai báo kiểu A nên gọi A.tag() trả về "A".',
+    },
+    {
+      moduleId: 'kt-m04-oop',
+      cardId: 'kt-sealed-enum',
+      topic: 'when trên sealed interface',
+      code: 'sealed interface Res {\n  data class Ok(val v: Int) : Res\n  data object Err : Res\n}\nfun msg(r: Res) = when (r) {\n  is Res.Ok -> "ok:${r.v}"\n  Res.Err -> "err"\n}\nprintln(msg(Res.Ok(5)))',
+      question_vi: 'Kết quả in ra là gì?',
+      options: ['ok:5', 'err', 'Res.Ok(v=5)', 'Lỗi vì thiếu else'],
+      answer: 0,
+      explain_vi: 'sealed interface đóng toàn bộ nhánh nên when không cần else; Res.Ok(5) khớp nhánh is Res.Ok (smart cast) và in "ok:5".',
+    },
+    {
+      moduleId: 'kt-m05-coroutines-flow',
+      cardId: 'kt-flow-basics',
+      topic: 'Cold Flow và collect',
+      code: 'var runs = 0\nval f = flow { runs++; emit(1) }\n// giả sử chạy trong runBlocking:\nval a = f.first()\nval b = f.first()\nprintln("$a-$b-$runs")',
+      question_vi: 'Giá trị được in ra là gì?',
+      options: ['1-1-2', '1-1-1', '1-2-2', '0-0-0'],
+      answer: 0,
+      explain_vi: 'Flow là cold stream: mỗi lần collect/first() lại chạy khối builder flow {} từ đầu, nên runs tăng lên 2 và cả hai lần đều nhận 1.',
+    },
+    {
+      moduleId: 'kt-m05-coroutines-flow',
+      cardId: 'kt-stateflow-sharedflow',
+      topic: 'StateFlow bỏ qua giá trị trùng',
+      code: 'val s = MutableStateFlow(1)\ns.value = 1\ns.value = 2\nprintln(s.value)',
+      question_vi: 'Phát biểu nào đúng về StateFlow ở đoạn trên?',
+      options: ['s.value là 2; lần gán s.value = 1 trùng giá trị cũ nên không phát lại cho collector', 'Collector nhận đủ 3 lần: 1, 1, 2', 'StateFlow ném lỗi khi gán giá trị trùng', 'StateFlow không có thuộc tính .value'],
+      answer: 0,
+      explain_vi: 'StateFlow luôn giữ giá trị mới nhất qua .value và tự lọc trùng bằng equals(), nên gán lại 1 không kích hoạt phát mới.',
+    },
+    {
+      moduleId: 'kt-m06-compose-basics',
+      cardId: 'and-compose-layouts',
+      topic: 'Thứ tự chuỗi Modifier trong Compose',
+      code: 'Box(\n  Modifier\n    .padding(16.dp)\n    .background(Color.Blue)\n    .clickable { onTap() }\n)',
+      question_vi: 'Thứ tự Modifier trên tạo hiệu ứng nào?',
+      options: ['Khoảng trống 16.dp nằm NGOÀI nền xanh và KHÔNG bấm được', 'Nền xanh phủ cả phần padding 16.dp và bấm được cả 16.dp', 'Thứ tự Modifier không ảnh hưởng giao diện', 'Lỗi biên dịch vì padding phải đứng cuối'],
+      answer: 0,
+      explain_vi: 'Modifier áp dụng tuần tự từ trên xuống: padding(16.dp) chừa lề ngoài trước, rồi background và clickable chỉ áp cho vùng bên trong.',
+    },
+    {
+      moduleId: 'kt-m07-state-viewmodel',
+      cardId: 'and-compose-state',
+      topic: 'mutableStateOf thiếu remember',
+      code: '@Composable\nfun BadCounter() {\n  var n by mutableStateOf(0)\n  Button(onClick = { n++ }) { Text("$n") }\n}',
+      question_vi: 'Điều gì xảy ra khi người dùng bấm nút trên?',
+      options: ['Sau mỗi lần recompose, n bị tạo lại về 0 nên số vẫn hiện 0', 'n tăng 1, 2, 3 bình thường', 'App crash ngay khi mở màn hình', 'n tăng nhưng chỉ khi xoay màn hình'],
+      answer: 0,
+      explain_vi: 'Không bọc remember { mutableStateOf(0) } nên mỗi lần BadCounter recompose, biến n lại được khởi tạo mới về 0.',
+    },
+  ];
+
+  const Core = {
+    dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
+    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, CARD_STALE_DAYS, cardStale,
+    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, JOB_ORDER, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, toeicReadiness, extractJson, countWords,
+    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, LOCAL_GRAMMAR_SPOT,
+    INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
+    ivCreateSession, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
+    WRITE_DRAFT_MINUTES, writeDraftCreate, writeDraftUpdate, writeDraftStatus, writeDraftSet, writeDraftClear, writeDraftList,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview,
+    roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
+  };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
 })(typeof window !== 'undefined' ? window : globalThis);

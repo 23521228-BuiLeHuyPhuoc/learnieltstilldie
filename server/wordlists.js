@@ -1,0 +1,554 @@
+/* Hàm thuần đọc kho từ mới (new-words.json / sample), nhập từ file JSON/CSV, và tra gợi ý gốc từ (etymology.csv). */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const Core = require('../js/core.js');
+
+const WORDLIST_GROUPS = ['TOEIC', 'Công sở', 'IELTS học thuật', 'Cốt lõi', 'Mở rộng', 'Khác'];
+
+const LICENSE_INFO = {
+  project: 'New General Service List (Browne, Culligan, Phillips)',
+  url: 'https://www.newgeneralservicelist.com',
+  license: 'CC BY-SA 4.0',
+  licenseFull: 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)',
+  lists: ['TSL 1.2', 'BSL 1.20', 'NAWL 1.2', 'NGSL 1.2', 'NGSL 31K'],
+  note_vi: 'Trạm học chỉ dùng danh sách từ mở; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.',
+};
+
+// Đọc CSV theo chuẩn RFC 4180: hỗ trợ ngoặc kép, "" thoát ngoặc kép, dấu phẩy và xuống dòng trong ô.
+function parseCsv(text) {
+  const s = String(text || '').replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\r') {
+      if (s[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(c => String(c).trim() !== ''));
+}
+
+function classifyAlbumGroup(albumName, source) {
+  const name = String(albumName || '').trim();
+  const src = String(source || '').trim();
+  const lo = (name + ' ' + src).toLowerCase();
+  if (/^toeic\b|\btsl\b/.test(lo)) return 'TOEIC';
+  if (/^công sở\b|\bbsl\b|business/.test(lo)) return 'Công sở';
+  if (/^ielts\b|\bnawl\b|academic/.test(lo)) return 'IELTS học thuật';
+  if (/^cốt lõi\b|\bngsl 1\.2\b/.test(lo)) return 'Cốt lõi';
+  if (/^mở rộng\b|31k|frequency/.test(lo)) return 'Mở rộng';
+  return 'Khác';
+}
+
+function cleanWordStr(raw) {
+  const s = String(raw === undefined || raw === null ? '' : raw)
+    .replace(/[’‘`]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s || s.length > 80) return '';
+  return s;
+}
+
+function normalizeAlbums(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  rawList.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const album = String(item.album || ('Album ' + (idx + 1))).trim();
+    const source = String(item.source || '').trim();
+    const seen = new Set();
+    const words = [];
+    (Array.isArray(item.words) ? item.words : []).forEach(w => {
+      const text = typeof w === 'string' ? cleanWordStr(w) : (w && typeof w === 'object' ? cleanWordStr(w.word) : '');
+      if (!text) return;
+      const key = Core.normalizeText(text);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      words.push(text);
+    });
+    if (!words.length) return;
+    out.push({
+      album,
+      group: classifyAlbumGroup(album, source),
+      source,
+      words,
+    });
+  });
+  return out;
+}
+
+function loadWordlistCatalog(rootDir, userDir) {
+  const candidates = [];
+  if (userDir) candidates.push({ file: path.join(userDir, 'import', 'new-words.json'), sample: false });
+  if (rootDir) {
+    const mainFile = path.join(rootDir, 'data', 'user', 'import', 'new-words.json');
+    if (!candidates.some(c => c.file === mainFile)) candidates.push({ file: mainFile, sample: false });
+    candidates.push({ file: path.join(rootDir, 'data', 'samples', 'new-words-sample.json'), sample: true });
+  }
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    try {
+      if (!fs.existsSync(c.file)) continue;
+      const parsed = JSON.parse(fs.readFileSync(c.file, 'utf8'));
+      const albums = normalizeAlbums(parsed);
+      if (albums.length) {
+        return { albums, usingSample: c.sample, filePath: c.file, license: LICENSE_INFO };
+      }
+    } catch (e) { /* thử nguồn tiếp theo */ }
+  }
+  return { albums: [], usingSample: true, filePath: null, license: LICENSE_INFO };
+}
+
+function summarizeCatalog(catalog, vocab) {
+  const list = Array.isArray(vocab) ? vocab : [];
+  const byNorm = new Map();
+  list.forEach(w => {
+    const k = Core.normalizeText(w && w.word);
+    if (k && !byNorm.has(k)) byNorm.set(k, w);
+  });
+  const albums = (catalog.albums || []).map(a => {
+    let inVocab = 0, newCount = 0, wantLearnCount = 0, learnedCount = 0, knownCount = 0;
+    a.words.forEach(word => {
+      const found = byNorm.get(Core.normalizeText(word));
+      if (!found) return;
+      inVocab++;
+      if (Core.isNewWord(found)) {
+        newCount++;
+        if (found.wantLearn) wantLearnCount++;
+      } else if (found.status === 'known') {
+        knownCount++;
+      } else {
+        learnedCount++;
+      }
+    });
+    return {
+      album: a.album,
+      group: a.group,
+      source: a.source,
+      count: a.words.length,
+      inVocab,
+      newCount,
+      wantLearnCount,
+      learnedCount,
+      knownCount,
+    };
+  });
+  const groupCounts = {};
+  WORDLIST_GROUPS.forEach(g => { groupCounts[g] = 0; });
+  albums.forEach(a => { groupCounts[a.group] = (groupCounts[a.group] || 0) + 1; });
+  return {
+    usingSample: !!catalog.usingSample,
+    license: catalog.license || LICENSE_INFO,
+    groups: WORDLIST_GROUPS.filter(g => groupCounts[g] > 0),
+    groupCounts,
+    totalAlbums: albums.length,
+    totalWords: albums.reduce((sum, a) => sum + a.count, 0),
+    albums,
+  };
+}
+
+// Nhập một danh sách từ vào sổ với status: 'new' và trường album, bỏ qua từ đã có trong sổ.
+function importWordsIntoVocab(vocab, items, opts) {
+  const o = opts || {};
+  const today = o.today || Core.dayKey();
+  const defaultAlbum = String(o.album || '').trim();
+  const defaultSource = String(o.source || 'wordlist').trim();
+  const base = Array.isArray(vocab) ? vocab.slice() : [];
+  const existingWords = new Set();
+  const existingIds = new Set();
+  base.forEach(w => {
+    if (!w) return;
+    if (w.id) existingIds.add(w.id);
+    const k = Core.normalizeText(w.word);
+    if (k) existingWords.add(k);
+  });
+
+  const addedEntries = [];
+  let skipped = 0;
+  let seq = 1;
+
+  (Array.isArray(items) ? items : []).forEach(raw => {
+    const obj = typeof raw === 'string' ? { word: raw } : (raw && typeof raw === 'object' ? raw : null);
+    if (!obj) return;
+    const word = cleanWordStr(obj.word);
+    if (!word) return;
+    const key = Core.normalizeText(word);
+    if (!key) return;
+    if (existingWords.has(key)) {
+      skipped++;
+      return;
+    }
+    existingWords.add(key);
+    const pos = Core.normPos(obj.pos || '');
+    const idBase = Core.wordId(word, pos) || ('w-' + Core.hashStr(key).toString(36));
+    let id = idBase;
+    while (existingIds.has(id)) {
+      id = idBase + '_' + (seq++);
+    }
+    existingIds.add(id);
+
+    const entry = {
+      id,
+      word,
+      ipa: String(obj.ipa || '').trim(),
+      pos,
+      meaning: String(obj.meaning || obj.meaning_vi || '').trim(),
+      examples: Array.isArray(obj.examples) ? obj.examples.filter(e => e && e.en).slice(0, 3) : [],
+      box: 1,
+      due: today,
+      n: 0,
+      ok: 0,
+      lapses: 0,
+      added: today,
+      src: String(obj.source || defaultSource || 'wordlist').trim(),
+      status: 'new',
+      album: String(obj.album || defaultAlbum).trim(),
+    };
+    if (obj.context) entry.context = String(obj.context).trim().slice(0, 240);
+    base.push(entry);
+    addedEntries.push(entry);
+  });
+
+  return {
+    vocab: base,
+    added: addedEntries.length,
+    skipped,
+    addedEntries,
+  };
+}
+
+// Đọc file JSON hoặc CSV do người dùng tải lên từ trang Từ vựng.
+// Trả về { items: [{ word, meaning, pos, ipa, album, source }], albums: [tên album] } hoặc { error }.
+function parseUploadedWordFile(content, opts) {
+  const o = opts || {};
+  const text = String(content || '').replace(/^\uFEFF/, '').trim();
+  if (!text) return { error: 'Nội dung file trống' };
+  const filename = String(o.filename || '').trim();
+  const baseName = filename.replace(/\.[^.]+$/, '').trim() || 'Nhập thủ công';
+  const defaultAlbum = String(o.album || baseName).trim();
+  const defaultSource = String(o.source || ('file:' + (filename || 'custom'))).trim();
+  let fmt = String(o.format || '').toLowerCase().trim();
+  if (!fmt) {
+    if (/\.json$/i.test(filename) || /^[\[{]/.test(text)) fmt = 'json';
+    else fmt = 'csv';
+  }
+
+  const items = [];
+  const albumSet = new Set();
+
+  if (fmt === 'json') {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { return { error: 'File JSON không hợp lệ: ' + e.message }; }
+    const pushObj = (w, alb, src) => {
+      if (typeof w === 'string') {
+        const word = cleanWordStr(w);
+        if (!word) return;
+        const a = String(alb || defaultAlbum).trim();
+        albumSet.add(a);
+        items.push({ word, meaning: '', pos: '', ipa: '', album: a, source: String(src || defaultSource).trim() });
+      } else if (w && typeof w === 'object') {
+        const word = cleanWordStr(w.word || w.term || w.en);
+        if (!word) return;
+        const a = String(w.album || alb || defaultAlbum).trim();
+        albumSet.add(a);
+        items.push({
+          word,
+          meaning: String(w.meaning || w.meaning_vi || w.vi || '').trim(),
+          pos: String(w.pos || w.partOfSpeech || '').trim(),
+          ipa: String(w.ipa || '').trim(),
+          album: a,
+          source: String(w.source || src || defaultSource).trim(),
+          context: String(w.context || '').trim(),
+        });
+      }
+    };
+
+    if (Array.isArray(data)) {
+      data.forEach(el => {
+        if (el && typeof el === 'object' && Array.isArray(el.words)) {
+          const alb = String(el.album || defaultAlbum).trim();
+          const src = String(el.source || defaultSource).trim();
+          el.words.forEach(w => pushObj(w, alb, src));
+        } else {
+          pushObj(el, defaultAlbum, defaultSource);
+        }
+      });
+    } else if (data && typeof data === 'object' && Array.isArray(data.words)) {
+      const alb = String(data.album || defaultAlbum).trim();
+      const src = String(data.source || defaultSource).trim();
+      data.words.forEach(w => pushObj(w, alb, src));
+    } else {
+      return { error: 'JSON phải là mảng album [{album, words}], mảng từ [...], hoặc đối tượng {album, words}' };
+    }
+  } else {
+    const rows = parseCsv(text);
+    if (!rows.length) return { error: 'Không đọc được dòng dữ liệu nào trong file CSV' };
+    const first = rows[0].map(c => Core.stripDiacritics(String(c || '').trim()));
+    const findCol = re => first.findIndex(c => re.test(c));
+    const idxWord = findCol(/^(word|tu|tu vung|vocabulary|term|english|en)$/);
+    const idxMean = findCol(/^(meaning|meaning_vi|nghia|nghia tieng viet|vietnamese|vi|definition)$/);
+    const idxPos = findCol(/^(pos|loai tu|tu loai|part of speech)$/);
+    const idxIpa = findCol(/^(ipa|phien am|pronunciation)$/);
+    const idxAlbum = findCol(/^(album|nhom|group|deck|topic|chu de)$/);
+    const idxSource = findCol(/^(source|nguon)$/);
+    const hasHeader = idxWord >= 0 || idxMean >= 0 || idxAlbum >= 0;
+    const dataRows = hasHeader ? rows.slice(1) : rows;
+    const wCol = idxWord >= 0 ? idxWord : 0;
+    const mCol = hasHeader ? idxMean : (rows[0].length >= 2 ? 1 : -1);
+    const aCol = idxAlbum >= 0 ? idxAlbum : -1;
+
+    dataRows.forEach(r => {
+      const rawW = String(r[wCol] || '').trim();
+      if (!rawW) return;
+      // Hỗ trợ cả ô kiểu sheet: "Perseverance /.../ (n)"
+      const parsed = /[/(]/.test(rawW) ? Core.parseSheetWord(rawW) : { word: rawW, ipa: '', pos: '' };
+      const word = cleanWordStr(parsed.word);
+      if (!word) return;
+      const alb = (aCol >= 0 && String(r[aCol] || '').trim()) ? String(r[aCol]).trim() : defaultAlbum;
+      const src = (idxSource >= 0 && String(r[idxSource] || '').trim()) ? String(r[idxSource]).trim() : defaultSource;
+      albumSet.add(alb);
+      items.push({
+        word,
+        meaning: mCol >= 0 ? String(r[mCol] || '').trim() : '',
+        pos: (idxPos >= 0 ? String(r[idxPos] || '').trim() : '') || parsed.pos || '',
+        ipa: (idxIpa >= 0 ? String(r[idxIpa] || '').trim() : '') || parsed.ipa || '',
+        album: alb,
+        source: src,
+      });
+    });
+  }
+
+  if (!items.length) return { error: 'Không tìm thấy từ hợp lệ nào trong file' };
+  return { items, albums: Array.from(albumSet) };
+}
+
+// ---------------- Gốc từ (data/user/import/etymology.csv) ----------------
+const ROOT_VARIANTS = {
+  tain: ['tain', 'ten'],
+  ten: ['ten', 'tain'],
+  ced: ['ced', 'cede', 'cess', 'ceed'],
+  cess: ['cess', 'ced', 'cede', 'ceed'],
+  ceed: ['ceed', 'ced', 'cede', 'cess'],
+  plic: ['plic', 'ply', 'pli', 'plex', 'ple'],
+  ply: ['ply', 'plic', 'pli', 'plex'],
+  plex: ['plex', 'plic', 'ply'],
+  cis: ['cis', 'cise', 'cid', 'cide'],
+  cid: ['cid', 'cide', 'cis', 'cise'],
+  voc: ['voc', 'vok', 'voke'],
+  vok: ['vok', 'voke', 'voc'],
+  pend: ['pend', 'pens', 'pense'],
+  pens: ['pens', 'pense', 'pend'],
+  trib: ['trib', 'tribut'],
+  sta: ['sta', 'sist', 'stit'],
+  sist: ['sist', 'stit', 'sta'],
+  stit: ['stit', 'sist', 'sta'],
+  serv: ['serv', 'serve'],
+  fic: ['fic', 'fac', 'fect', 'fici'],
+  fac: ['fac', 'fic', 'fect', 'facil'],
+  fect: ['fect', 'fic', 'fac'],
+};
+
+const COMMON_PREFIX_RE = /^(?:re|con|com|co|de|ex|ef|in|im|en|em|pre|pro|sub|suc|sus|sup|ob|ad|ac|ap|at|per|dis|un|non|inter|trans|over|under|out|main|manu)/;
+
+function extractRootTokens(rootCol) {
+  const head = String(rootCol || '').split('(')[0];
+  const rawTokens = head.split(/[/,&]+/).map(x => x.trim().toLowerCase().replace(/[^a-z]/g, '')).filter(t => t.length >= 3);
+  const out = new Set();
+  rawTokens.forEach(tok => {
+    out.add(tok);
+    if (ROOT_VARIANTS[tok]) ROOT_VARIANTS[tok].forEach(v => out.add(v));
+  });
+  return Array.from(out);
+}
+
+function parseEtymologyCsv(csvText) {
+  const rows = parseCsv(csvText);
+  if (!rows.length) return [];
+  // Tìm dòng tiêu đề cột thực sự: cột 0 là "Gốc từ" và cột 2 là "Từ vựng"
+  // (tránh khớp nhầm dòng tóm tắt đầu trang như "⚡ GỐC TỪ = CHÌA KHÓA TỪ VỰNG").
+  let startIdx = 0;
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const c0 = Core.stripDiacritics(String(rows[i][0] || ''));
+    const c2 = Core.stripDiacritics(String(rows[i][2] || ''));
+    if (c0.includes('goc tu') && c2.includes('tu vung')) {
+      startIdx = i + 1;
+      break;
+    }
+  }
+  const entries = [];
+  for (let i = startIdx; i < rows.length; i++) {
+    const r = rows[i];
+    const root = String(r[0] || '').trim();
+    const breakdown = String(r[1] || '').trim();
+    const word = cleanWordStr(r[2] || '').toLowerCase();
+    const posIpa = String(r[3] || '').trim();
+    const meaning = String(r[4] || '').trim();
+    const logic = String(r[5] || '').trim();
+    if (!root || !word) continue;
+    entries.push({
+      root,
+      roots: extractRootTokens(root),
+      breakdown,
+      word,
+      posIpa,
+      meaning,
+      logic,
+    });
+  }
+  return entries;
+}
+
+function loadEtymology(rootDir, userDir) {
+  const candidates = [];
+  if (userDir) candidates.push(path.join(userDir, 'import', 'etymology.csv'));
+  if (rootDir) {
+    const mainFile = path.join(rootDir, 'data', 'user', 'import', 'etymology.csv');
+    if (!candidates.includes(mainFile)) candidates.push(mainFile);
+  }
+  for (let i = 0; i < candidates.length; i++) {
+    try {
+      if (!fs.existsSync(candidates[i])) continue;
+      const entries = parseEtymologyCsv(fs.readFileSync(candidates[i], 'utf8'));
+      if (entries.length) return entries;
+    } catch (e) { /* bỏ qua nếu không đọc được */ }
+  }
+  return [];
+}
+
+function wordMatchesRootToken(wordLower, token) {
+  if (!wordLower || !token || wordLower.length < 4) return false;
+  if (token.length >= 4) return wordLower.includes(token);
+  // Với gốc 3 chữ cái (vd: cis, cid, voc, fic, fac, ply, ten, sta, ced): chỉ khớp khi đi kèm tiền tố quen thuộc hoặc đứng đầu từ dài >= 5.
+  if (wordLower.length < 5) return false;
+  const idx = wordLower.indexOf(token);
+  if (idx < 0) return false;
+  if (idx === 0) return wordLower.length >= 5;
+  const pre = wordLower.slice(0, idx);
+  return COMMON_PREFIX_RE.test(pre) && pre.length <= 6;
+}
+
+// Chọn các dòng gốc từ liên quan cho một lô từ (để đưa vào prompt word_learn).
+function matchEtymology(entries, targetWords, maxHints) {
+  const list = Array.isArray(entries) ? entries : [];
+  const lim = maxHints || 8;
+  if (!list.length || !Array.isArray(targetWords) || !targetWords.length) return [];
+
+  const byWord = new Map();
+  list.forEach(e => { byWord.set(e.word, e); });
+
+  const hints = [];
+  const seenKey = new Set();
+
+  targetWords.forEach(item => {
+    if (hints.length >= lim) return;
+    const raw = typeof item === 'string' ? item : (item && item.word);
+    const w = cleanWordStr(raw).toLowerCase();
+    if (!w) return;
+
+    // 1. Khớp đúng từ trong sổ gốc từ
+    const exact = byWord.get(w);
+    if (exact) {
+      const k = w + '::' + exact.word;
+      if (!seenKey.has(k)) {
+        seenKey.add(k);
+        hints.push({
+          target: w,
+          match: 'exact',
+          root: exact.root,
+          breakdown: exact.breakdown,
+          sampleWord: exact.word,
+          meaning_vi: exact.meaning,
+          logic: exact.logic,
+        });
+      }
+      return;
+    }
+
+    // 2. Khớp biến thể trực tiếp của một từ trong sổ (vd: retaining -> retain, compliance -> compliant)
+    const stemHit = list.find(e => e.word.length >= 5 && (w.startsWith(e.word.slice(0, -1)) && Math.abs(w.length - e.word.length) <= 5));
+    if (stemHit) {
+      const k = w + '::' + stemHit.word;
+      if (!seenKey.has(k)) {
+        seenKey.add(k);
+        hints.push({
+          target: w,
+          match: 'family',
+          root: stemHit.root,
+          breakdown: stemHit.breakdown,
+          sampleWord: stemHit.word,
+          meaning_vi: stemHit.meaning,
+          logic: stemHit.logic,
+        });
+      }
+      return;
+    }
+
+    // 3. Khớp gốc từ (root token)
+    const rootHit = list.find(e => e.roots.some(tok => wordMatchesRootToken(w, tok)));
+    if (rootHit) {
+      const k = w + '::' + rootHit.root;
+      if (!seenKey.has(k)) {
+        seenKey.add(k);
+        hints.push({
+          target: w,
+          match: 'root',
+          root: rootHit.root,
+          breakdown: rootHit.breakdown,
+          sampleWord: rootHit.word,
+          meaning_vi: rootHit.meaning,
+          logic: rootHit.logic,
+        });
+      }
+    }
+  });
+
+  return hints.slice(0, lim);
+}
+
+module.exports = {
+  WORDLIST_GROUPS,
+  LICENSE_INFO,
+  parseCsv,
+  classifyAlbumGroup,
+  normalizeAlbums,
+  loadWordlistCatalog,
+  summarizeCatalog,
+  importWordsIntoVocab,
+  parseUploadedWordFile,
+  extractRootTokens,
+  parseEtymologyCsv,
+  loadEtymology,
+  matchEtymology,
+};

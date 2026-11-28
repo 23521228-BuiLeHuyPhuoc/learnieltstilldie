@@ -1,0 +1,666 @@
+{
+  "version": 1,
+  "note": "Kế hoạch 6 track từ 28/11/2026 tới 31/03/2027. Mọi track đều mở ngay từ hôm nay, không khóa theo ngày; ngày bắt đầu và kết thúc chỉ là gợi ý hiển thị.",
+  "range": {
+    "start": "2026-11-28",
+    "end": "2027-03-31"
+  },
+  "tracks": [
+    {
+      "id": "toeic",
+      "title": "TOEIC Speaking & Writing",
+      "short": "TOEIC S&W",
+      "type": "milestone",
+      "questKey": "toeic",
+      "start": "2026-11-28",
+      "end": "2026-12-25",
+      "summary": "Luyện đều cả 4 dạng Speaking (Q1–2, Q5–7, Q8–10, Q11) và 2 dạng Writing (Email Q6–7, Essay Q8) cùng kho từ vựng & ngữ pháp trước ngày thi 25/12.",
+      "actionHref": "#/toeic",
+      "actionLabel": "Mở phòng luyện TOEIC",
+      "milestones": [
+        {
+          "id": "toeic-m1",
+          "title": "Củng cố nền từ vựng công sở & lỗi ngữ pháp lặp",
+          "desc": "Đưa đa số từ trong sheet lên hộp Leitner 3+ và dọn sạch danh sách chủ điểm ngữ pháp ưu tiên từ mục 8.",
+          "doneWhen": "Ít nhất 70% từ đang ôn ở hộp 3–5 và không còn chủ điểm ngữ pháp bị đánh dấu lỗi lặp lại nhiều lần.",
+          "cardIds": []
+        },
+        {
+          "id": "toeic-m2",
+          "title": "Thành thạo Speaking Q1–2 (Read a text aloud)",
+          "desc": "Luyện phát âm âm cuối, trọng âm, ngữ điệu liệt kê và ngắt hơi theo cụm ý trong 45 giây.",
+          "doneWhen": "Làm ít nhất 6 bài Q1–2 đạt từ 2,5/3 điểm trở lên, tỉ lệ khớp chữ đọc trên 85%.",
+          "cardIds": []
+        },
+        {
+          "id": "toeic-m3",
+          "title": "Phản xạ nhanh Speaking Q5–7 (Respond to questions)",
+          "desc": "Trả lời thẳng trọng tâm trong 15s/15s/30s mà không ngập ngừng kéo dài hay lạc câu hỏi.",
+          "doneWhen": "Hoàn thành ít nhất 6 bộ Q5–7 đạt trung bình từ 2,2/3 mỗi câu, Q7 nêu được lý do và ví dụ rõ.",
+          "cardIds": []
+        },
+        {
+          "id": "toeic-m4",
+          "title": "Đọc bảng và sửa thông tin sai ở Speaking Q8–10",
+          "desc": "Đọc nhanh bảng lịch trình/bảng giá trong 45s, nghe câu hỏi không hiện chữ, sửa đúng bẫy Q9 và đủ ý Q10.",
+          "doneWhen": "Hoàn thành ít nhất 6 bộ Q8–10 đạt trung bình từ 2,2/3, không bỏ sót thông tin ở Q9 và Q10.",
+          "cardIds": []
+        },
+        {
+          "id": "toeic-m5",
+          "title": "Lập luận mượt cho Speaking Q11 (Express an opinion)",
+          "desc": "Dùng khung Nêu quan điểm → 2 lý do + ví dụ công sở/đời sống → Chốt ý gọn trong 60 giây.",
+          "doneWhen": "Hoàn thành ít nhất 8 bài Q11 đạt từ 3,5/5 trở lên, nói đủ 45–60 giây không bị khựng giữa chừng.",
+          "cardIds": []
+        },
+        {
+          "id": "toeic-m6",
+          "title": "Viết Email Q6–7 và Essay Q8 đủ ý, đúng giờ",
+          "desc": "Hoàn thiện email lịch sự dưới 10 phút và bài luận 300+ từ dưới 30 phút với ngữ pháp chắc và từ vựng tự nhiên.",
+          "doneWhen": "Đạt từ 3/4 ở ít nhất 6 bài Email và từ 4/5 ở ít nhất 6 bài Essay liên tiếp, đáp ứng đủ 100% task check.",
+          "cardIds": []
+        }
+      ]
+    },
+    {
+      "id": "thesis",
+      "title": "Khóa luận tốt nghiệp",
+      "short": "Khóa luận",
+      "type": "milestone",
+      "questKey": "thesis",
+      "start": "2026-11-28",
+      "end": "2026-12-31",
+      "summary": "Giữ nhịp 2 phiên tập trung 50 phút mỗi ngày tại repo KLTN, chốt sớm dữ liệu, thực nghiệm và bản báo cáo hoàn chỉnh trước hạn 31/12.",
+      "actionHref": "#/",
+      "actionLabel": "Bấm giờ phiên 50 phút",
+      "milestones": [
+        {
+          "id": "thesis-m1",
+          "title": "Chốt bộ dữ liệu & quy trình gán nhãn",
+          "desc": "Hoàn tất làm sạch dữ liệu, thống nhất quy tắc nhãn và chia tập train/val/test rõ ràng.",
+          "doneWhen": "Có thống kê số lượng mẫu, tỉ lệ nhãn và script tái lập bộ dữ liệu chạy sạch không lỗi.",
+          "cardIds": []
+        },
+        {
+          "id": "thesis-m2",
+          "title": "Hoàn thiện baseline và mô hình chính",
+          "desc": "Chạy được pipeline huấn luyện/suy luận cho mô hình nền và phương pháp đề xuất.",
+          "doneWhen": "Pipeline chạy từ đầu tới cuối có log rõ ràng, kết quả tái lập được và vượt mốc baseline.",
+          "cardIds": []
+        },
+        {
+          "id": "thesis-m3",
+          "title": "Đánh giá, phân tích lỗi và xuất biểu đồ",
+          "desc": "Tổng hợp bảng so sánh metric, ablation study và phân tích các trường hợp mô hình dự đoán sai.",
+          "doneWhen": "Đủ bảng số liệu, confusion matrix/biểu đồ sắc nét sẵn sàng chèn vào báo cáo.",
+          "cardIds": []
+        },
+        {
+          "id": "thesis-m4",
+          "title": "Viết hoàn chỉnh các chương báo cáo KLTN",
+          "desc": "Viết đủ mở đầu, cơ sở lý thuyết, phương pháp, thực nghiệm và kết luận theo mẫu trường.",
+          "doneWhen": "Bản nháp đầy đủ tất cả các chương được gửi giảng viên hướng dẫn góp ý.",
+          "cardIds": []
+        },
+        {
+          "id": "thesis-m5",
+          "title": "Chỉnh sửa theo góp ý & rà soát trích dẫn",
+          "desc": "Sửa các điểm giảng viên góp ý, kiểm lỗi chính tả, đánh số hình/bảng và danh mục tài liệu tham khảo.",
+          "doneWhen": "Xuất PDF bản hoàn chỉnh đúng quy cách trình bày, không vỡ trang hay thiếu hình.",
+          "cardIds": []
+        },
+        {
+          "id": "thesis-m6",
+          "title": "Nộp khóa luận, làm slide và chạy thử demo",
+          "desc": "Nộp đúng hạn 31/12, chuẩn bị slide ngắn gọn và diễn tập demo cho buổi bảo vệ.",
+          "doneWhen": "Đã nộp bản cuối đúng hạn, chạy thử demo trơn tru và soạn sẵn câu trả lời cho các câu hỏi phản biện chính.",
+          "cardIds": []
+        }
+      ]
+    },
+    {
+      "id": "rn-project-2",
+      "title": "Project React Native 2 · App học từ vựng Offline-first",
+      "short": "Project RN 2",
+      "type": "project",
+      "questKey": "project_rn",
+      "start": "2026-12-26",
+      "end": "2027-01-23",
+      "summary": "Đề tài gợi ý: app học từ vựng offline-first dùng Expo Router, SQLite, lặp lại ngắt quãng Leitner, thông báo nhắc ôn hằng ngày và cử chỉ vuốt thẻ. Dùng lại kinh nghiệm từ Trạm học để có sản phẩm hoàn chỉnh cho CV thực tập React Native.",
+      "stack": [
+        "React Native + TypeScript",
+        "Expo Router",
+        "expo-sqlite",
+        "Zustand",
+        "expo-notifications",
+        "Gesture Handler & Reanimated"
+      ],
+      "defaultDir": "E:\\baitap\\rn-vocab-offline",
+      "milestones": [
+        {
+          "id": "rn2-m1",
+          "title": "Khởi tạo Expo + TypeScript strict & khung Expo Router",
+          "desc": "Tạo dự án Expo mới, bật TypeScript strict, thiết lập cấu trúc thư mục rõ ràng (app/, src/db/, src/domain/, src/store/) và điều hướng Tabs + Stack bằng Expo Router.",
+          "doneWhen": "Chạy được trên máy ảo/điện thoại với 4 tab chính (Hôm nay, Bộ từ, Ôn tập, Cài đặt), chuyển được sang màn chi tiết bộ từ [deckId] và không có lỗi TypeScript.",
+          "cardIds": ["rn-expo-router", "rn-flexbox-style", "ts-narrowing"]
+        },
+        {
+          "id": "rn2-m2",
+          "title": "Thiết kế schema SQLite & tầng Repository",
+          "desc": "Tạo bảng decks, cards, review_logs bằng expo-sqlite có khóa ngoại, chỉ mục theo due_date, cơ chế migration version và các hàm CRUD + seed bộ từ mẫu chạy offline.",
+          "doneWhen": "Thêm/sửa/xóa bộ từ và thẻ được lưu thật vào SQLite; tắt app mở lại dữ liệu vẫn còn nguyên và có hàm migration version an toàn.",
+          "cardIds": ["rn-storage", "rn-offline-first"]
+        },
+        {
+          "id": "rn2-m3",
+          "title": "Logic lặp lại ngắt quãng Leitner & lịch ôn (thuần + unit test)",
+          "desc": "Tách toàn bộ thuật toán hộp Leitner (hộp 1–5, tính ngày đến hạn, chuỗi ngày, thống kê) thành module TypeScript thuần không phụ thuộc UI/DB và viết test kiểm chứng.",
+          "doneWhen": "Hàm reviewCard, getDueCards, calcStats chạy đúng với bộ unit test covering biên ngày, lên hộp, rớt về hộp 1 và chuỗi ngày.",
+          "cardIds": ["ts-generics", "oop-solid", "rn-hooks-rules"]
+        },
+        {
+          "id": "rn2-m4",
+          "title": "Màn danh sách bộ từ & tìm kiếm mượt với FlatList",
+          "desc": "Xây màn hình danh sách bộ từ và danh sách thẻ dài có lọc theo hộp Leitner, tìm kiếm debounce, dùng FlatList tối ưu (keyExtractor, memo item) và form thêm/sửa thẻ có kiểm tra đầu vào.",
+          "doneWhen": "Cuộn mượt với hơn 300 thẻ mẫu, tìm kiếm/lọc phản hồi tức thì, thêm hoặc xóa thẻ cập nhật lại SQLite và bộ đếm đến hạn ngay.",
+          "cardIds": ["rn-flatlist", "rn-memo", "rn-useeffect"]
+        },
+        {
+          "id": "rn2-m5",
+          "title": "Màn lật thẻ với cử chỉ vuốt (Reanimated + Gesture Handler)",
+          "desc": "Làm thẻ flashcard có hiệu ứng lật 3D và vuốt phải = Nhớ / vuốt trái = Quên chạy mượt 60fps trên UI thread, kèm nút bấm dự phòng và phát âm từ.",
+          "doneWhen": "Vuốt trái/phải mượt không giật khi ôn liên tục 20 thẻ, kết quả ghi ngay vào bảng cards + review_logs và hiện màn tổng kết lượt ôn.",
+          "cardIds": ["rn-threads", "rn-state", "rn-zustand"]
+        },
+        {
+          "id": "rn2-m6",
+          "title": "Thông báo nhắc ôn hằng ngày & xử lý AppState",
+          "desc": "Cài đặt giờ nhắc ôn trong màn Cài đặt bằng expo-notifications (local notification, tạo Android channel, xin quyền đúng lúc, xử lý từ chối) và tự làm mới danh sách đến hạn khi app quay lại active qua AppState.",
+          "doneWhen": "Đặt giờ nhắc bật/tắt được, nhận thông báo local trên máy thật (hoặc development build), bấm vào thông báo mở thẳng màn Ôn tập, và tự cập nhật ngày mới khi quay lại app.",
+          "cardIds": ["rn-notifications", "rn-appstate", "rn-dev-build"]
+        },
+        {
+          "id": "rn2-m7",
+          "title": "Thống kê tiến độ, nhập/xuất JSON & chế độ sáng/tối",
+          "desc": "Hiển thị biểu đồ phân bố 5 hộp Leitner, chuỗi ngày, lịch sử ôn 7 ngày; hỗ trợ sao lưu/khôi phục bộ từ dạng JSON và hỗ trợ sáng/tối nhất quán.",
+          "doneWhen": "Xuất và nhập lại file JSON không tạo từ trùng, biểu đồ 5 hộp khớp số liệu SQLite, giao diện sáng/tối đọc rõ ở mọi màn hình.",
+          "cardIds": ["rn-storage", "rn-state", "rn-flexbox-style"]
+        },
+        {
+          "id": "rn2-m8",
+          "title": "Đóng gói bản build thử, tối ưu & hoàn thiện README portfolio",
+          "desc": "Kiểm tra lại hiệu năng, xử lý trạng thái rỗng/lỗi, tạo Android preview APK bằng EAS Build và viết README rõ kiến trúc, ảnh chụp màn hình và các quyết định kỹ thuật để trình bày khi phỏng vấn.",
+          "doneWhen": "Có file APK cài thử được trên máy Android, README đủ ảnh/GIF + sơ đồ SQLite + phần trade-off kỹ thuật, và đã nhờ Mentor review ít nhất 1 lần.",
+          "cardIds": ["rn-dev-build", "rn-eas-update", "rn-new-arch"]
+        }
+      ]
+    },
+    {
+      "id": "kotlin-android",
+      "title": "Kotlin cơ bản & Android",
+      "short": "Kotlin & Android",
+      "type": "modules",
+      "questKey": "kotlin",
+      "start": "2027-01-01",
+      "end": "2027-02-15",
+      "summary": "12 module đi từ Kotlin cơ bản (so sánh trực tiếp với TypeScript/JS) tới Jetpack Compose, ViewModel, Navigation, Room, Retrofit, Hilt và Testing. Mỗi module gồm 3 phần: bài học đối thoại AI, đoán kết quả code và bài tập viết code có Neon review.",
+      "stack": [
+        "Kotlin 2",
+        "Coroutines & Flow",
+        "Jetpack Compose",
+        "ViewModel & UDF",
+        "Navigation Compose",
+        "Room & DataStore",
+        "Retrofit & OkHttp",
+        "Hilt DI",
+        "JUnit & Compose Test"
+      ],
+      "milestones": [
+        {
+          "id": "kt-m01-basics",
+          "number": 1,
+          "title": "Kotlin cơ bản (so sánh với TypeScript)",
+          "summary": "Làm quen val/var, suy luận kiểu, không tự ép kiểu số, string template, biểu thức if/when và hàm có tham số mặc định/named argument.",
+          "doneWhen": "Hoàn thành bài học đối thoại, đoán đúng ít nhất 4/5 câu và viết được hàm Kotlin dùng when + named arguments sạch đẹp được Neon chấm đạt.",
+          "cardIds": ["kt-val-var", "kt-types-strings", "kt-functions"],
+          "objectives": [
+            "Phân biệt val vs var và so sánh với const/let trong TypeScript",
+            "Viết biểu thức if và when trả về giá trị thay cho toán tử 3 ngôi và switch",
+            "Dùng tham số mặc định, named arguments và string template đúng idiom Kotlin"
+          ],
+          "exercise": {
+            "title": "Hàm tính xếp loại & định dạng báo cáo học tập",
+            "prompt_vi": "Viết hàm Kotlin `formatStudyReport(name: String, score: Int, bonus: Int = 0): String` tính tổng điểm (kẹp tối đa 100), dùng biểu thức `when` để xếp loại (90..100: \"Xuất sắc\", 75..89: \"Khá\", 50..74: \"Đạt\", còn lại: \"Cần ôn thêm\") và trả về chuỗi bằng string template. Viết thêm hàm `main()` gọi thử hàm với named arguments.",
+            "requirements": [
+              "Dùng val thay vì var ở mọi nơi có thể",
+              "Dùng biểu thức when (không dùng if-else dài) trả về chuỗi xếp loại",
+              "Kẹp tổng điểm trong khoảng 0..100 (có thể dùng coerceIn(0, 100))",
+              "Gọi hàm trong main() có ít nhất 1 lần dùng named arguments"
+            ],
+            "starterCode": "fun formatStudyReport(name: String, score: Int, bonus: Int = 0): String {\n  // TODO: tính tổng điểm (0..100), xếp loại bằng when và trả về chuỗi template\n  return \"\"\n}\n\nfun main() {\n  println(formatStudyReport(name = \"Minh\", score = 82, bonus = 10))\n  println(formatStudyReport(\"An\", 45))\n}\n"
+          }
+        },
+        {
+          "id": "kt-m02-null-safety",
+          "number": 2,
+          "title": "Null safety, Smart cast, lateinit & by lazy",
+          "summary": "Làm chủ kiểu nullable String?, toán tử ?., ?: (Elvis), tránh !!, kiểm kiểu is / as? và phân biệt lateinit với by lazy.",
+          "doneWhen": "Giải thích được vì sao nên tránh !!, phân biệt rõ lateinit và by lazy, và hoàn thành bài tập xử lý dữ liệu nullable không dùng !!.",
+          "cardIds": ["kt-null-safety", "kt-safe-cast-lateinit"],
+          "objectives": [
+            "Dùng thuần thục ?., ?: và return/throw sớm với Elvis",
+            "Áp dụng smart cast với is và ép kiểu an toàn as?",
+            "Chọn đúng giữa lateinit var và by lazy theo tình huống"
+          ],
+          "exercise": {
+            "title": "Trích xuất thông tin người dùng an toàn không dùng !!",
+            "prompt_vi": "Cho `data class Profile(val email: String?, val nickname: String?, val ageRaw: Any?)`. Viết hàm `displayUser(p: Profile?): String` trả về \"Khách\" nếu `p == null`; ngược lại lấy `nickname` (nếu không null và không rỗng), nếu thiếu thì lấy phần trước `@` của `email`, nếu vẫn thiếu thì \"Ẩn danh\"; đồng thời ép kiểu an toàn `ageRaw` sang `Int` bằng `as?` để hiển thị tuổi (hoặc \"chưa rõ\"). Tuyệt đối không dùng `!!`.",
+            "requirements": [
+              "Không dùng toán tử !! ở bất kỳ dòng nào",
+              "Dùng ?. và ?: kết hợp takeIf / isNullOrBlank để xử lý chuỗi trống",
+              "Dùng as? để đọc ageRaw an toàn",
+              "Kiểm tra cả trường hợp p == null, email thiếu @ và ageRaw là String"
+            ],
+            "starterCode": "data class Profile(val email: String?, val nickname: String?, val ageRaw: Any?)\n\nfun displayUser(p: Profile?): String {\n  // TODO: xử lý an toàn null mà không dùng !!\n  return \"\"\n}\n\nfun main() {\n  println(displayUser(null))\n  println(displayUser(Profile(\"lan@example.com\", \"  \", 22)))\n  println(displayUser(Profile(null, null, \"22\")))\n}\n"
+          }
+        },
+        {
+          "id": "kt-m03-collections-lambda",
+          "number": 3,
+          "title": "Collection, Lambda, Sequence & Scope functions",
+          "summary": "Tách List chỉ đọc với MutableList, viết chuỗi map/filter/groupBy/fold, biết khi nào dùng Sequence và chọn đúng let/run/with/apply/also.",
+          "doneWhen": "Phân biệt rõ 5 scope function theo (this/it và giá trị trả về) và viết được pipeline xử lý danh sách chuẩn idiom Kotlin.",
+          "cardIds": ["kt-collections", "kt-lambdas-hof", "kt-collection-ops", "kt-sequences", "kt-scope-functions"],
+          "objectives": [
+            "Tách biệt read-only List/Map với MutableList/MutableMap",
+            "Viết thành thạo mapNotNull, filter, groupBy, sortedByDescending, fold",
+            "Chọn đúng let, apply, also, run, with và biết khi nào cần asSequence()"
+          ],
+          "exercise": {
+            "title": "Thống kê chi tiêu theo danh mục bằng Collection API",
+            "prompt_vi": "Cho `data class Expense(val title: String, val category: String, val amount: Int, val note: String? = null)`. Viết hàm `summarizeByCategory(items: List<Expense>): Map<String, Int>` lọc các khoản `amount > 0`, gom theo `category` và tính tổng từng danh mục (dùng `groupBy`/`groupingBy` + `fold`/`sumOf`), sắp xếp giảm dần theo tổng tiền. Viết thêm hàm `buildReceipt(items: List<Expense>): String` dùng `buildString` hoặc `apply`.",
+            "requirements": [
+              "Không dùng vòng for cộng tay kiểu mệnh lệnh khi collection API làm gọn hơn",
+              "Loại bỏ các khoản có amount <= 0 trước khi tổng hợp",
+              "Dùng ít nhất một scope function hợp lý (ví dụ let cho note nullable hoặc also/apply)",
+              "Hàm xử lý an toàn khi danh sách rỗng"
+            ],
+            "starterCode": "data class Expense(val title: String, val category: String, val amount: Int, val note: String? = null)\n\nfun summarizeByCategory(items: List<Expense>): Map<String, Int> {\n  // TODO: lọc amount > 0, gom theo category, tính tổng và sắp xếp giảm dần\n  return emptyMap()\n}\n\nfun main() {\n  val sample = listOf(\n    Expense(\"Cà phê\", \"Ăn uống\", 35000),\n    Expense(\"Cơm trưa\", \"Ăn uống\", 45000),\n    Expense(\"Sách Kotlin\", \"Học tập\", 180000),\n    Expense(\"Lỗi nhập\", \"Khác\", -1000)\n  )\n  println(summarizeByCategory(sample))\n}\n"
+          }
+        },
+        {
+          "id": "kt-m04-oop",
+          "number": 4,
+          "title": "OOP trong Kotlin: data class, sealed, object, extension & by",
+          "summary": "Hiểu class mặc định final/open, data class, sealed interface cho UiState, object/companion object, extension function, generics out/in và ủy quyền by.",
+          "doneWhen": "Thiết kế được mô hình trạng thái màn hình bằng sealed interface + data class + data object và giải thích được vì sao Kotlin mặc định final.",
+          "cardIds": ["kt-classes-constructors", "kt-inheritance-open", "kt-data-classes", "kt-sealed-enum", "kt-object-companion", "kt-extensions", "kt-generics-variance", "kt-delegation", "kt-inline-value"],
+          "objectives": [
+            "Dùng data class + copy() cho trạng thái bất biến và biết giới hạn của nó",
+            "Mô hình hóa trạng thái/sự kiện bằng sealed interface + data object không cần nhánh else",
+            "Áp dụng extension function và class delegation (by) gọn gàng"
+          ],
+          "exercise": {
+            "title": "Mô hình hóa UiState bằng sealed interface & extension",
+            "prompt_vi": "Định nghĩa `sealed interface LoadState<out T>` gồm 3 nhánh: `data object Loading : LoadState<Nothing>`, `data class Success<T>(val data: T) : LoadState<T>`, và `data class Error(val message: String, val retryable: Boolean = true) : LoadState<Nothing>`. Viết extension `fun <T, R> LoadState<T>.mapData(transform: (T) -> R): LoadState<R>` và hàm `renderState(state: LoadState<List<String>>): String` dùng `when` đầy đủ không có nhánh `else`.",
+            "requirements": [
+              "Dùng đúng variance `out T` cho LoadState<out T> để Loading/Error dùng chung được với mọi T",
+              "when trên LoadState không có nhánh else (exhaustive)",
+              "Viết extension function mapData giữ nguyên Loading và Error, chỉ biến đổi Success",
+              "Chạy thử cả 3 trạng thái trong main()"
+            ],
+            "starterCode": "// TODO: khai báo sealed interface LoadState<out T> và 3 nhánh\n\n// TODO: viết extension mapData và hàm renderState\n\nfun main() {\n  // TODO: kiểm thử Loading, Success, Error và mapData\n}\n"
+          }
+        },
+        {
+          "id": "kt-m05-coroutines-flow",
+          "number": 5,
+          "title": "Coroutines, Structured Concurrency & Flow / StateFlow",
+          "summary": "Nắm vững suspend, launch vs async, CoroutineScope/SupervisorJob, Dispatchers, hủy hợp tác, cold Flow và hot StateFlow/SharedFlow.",
+          "doneWhen": "Phân biệt rõ launch/async, cold Flow vs StateFlow, biết rethrow CancellationException và viết được luồng kết hợp async + Flow.",
+          "cardIds": ["kt-coroutines-basics", "kt-structured-concurrency", "kt-dispatchers-cancel", "kt-coroutine-exceptions", "kt-flow-basics", "kt-stateflow-sharedflow"],
+          "objectives": [
+            "Chạy song song tác vụ độc lập bằng coroutineScope + async/await",
+            "Chọn đúng Dispatchers.Main/IO/Default và không nuốt CancellationException",
+            "Phân biệt cold Flow với StateFlow/SharedFlow và cách đổi luồng bằng flowOn"
+          ],
+          "exercise": {
+            "title": "Tải song song hồ sơ & chuyển đổi luồng tìm kiếm bằng Flow",
+            "prompt_vi": "Viết hai phần nhỏ trong Kotlin (giả lập suspend bằng `delay` hoặc hàm giả):\n1) Hàm `suspend fun loadDashboard(fetchUser: suspend () -> String, fetchStats: suspend () -> Int): Pair<String, Int>` dùng `coroutineScope` + `async` để chạy song song cả hai hàm thay vì tuần tự.\n2) Hàm `fun searchTitles(queries: Flow<String>, items: List<String>): Flow<List<String>>` chuẩn hóa từ khóa (`trim().lowercase()`), bỏ qua truy vấn trùng liên tiếp (`distinctUntilChanged`) và lọc danh sách bằng `map`.",
+            "requirements": [
+              "Dùng coroutineScope { val a = async { ... }; val b = async { ... }; a.await() to b.await() }",
+              "Không gọi async { ... }.await() ngay lập tức trên từng dòng riêng",
+              "Không dùng GlobalScope hay runBlocking bên trong hàm suspend",
+              "Dùng đúng toán tử Flow (map, distinctUntilChanged)"
+            ],
+            "starterCode": "import kotlinx.coroutines.*\nimport kotlinx.coroutines.flow.*\n\nsuspend fun loadDashboard(\n  fetchUser: suspend () -> String,\n  fetchStats: suspend () -> Int\n): Pair<String, Int> = coroutineScope {\n  // TODO: gọi song song fetchUser và fetchStats\n  \"\" to 0\n}\n\nfun searchTitles(queries: Flow<String>, items: List<String>): Flow<List<String>> {\n  // TODO: trim, lowercase, distinctUntilChanged và lọc items\n  return flowOf(emptyList())\n}\n"
+          }
+        },
+        {
+          "id": "kt-m06-compose-basics",
+          "number": 6,
+          "title": "Jetpack Compose cơ bản, Layouts & LazyColumn",
+          "summary": "Chuyển từ tư duy React/React Native sang @Composable, recomposition, Column/Row/Box, thứ tự Modifier và danh sách ảo hóa LazyColumn.",
+          "doneWhen": "Hiểu thứ tự Modifier ảnh hưởng layout/vùng bấm thế nào, dùng LazyColumn với key ổn định và viết được màn danh sách sạch gọn.",
+          "cardIds": ["and-activity-lifecycle", "and-compose-basics", "and-compose-layouts"],
+          "objectives": [
+            "So sánh @Composable với React functional component và quy tắc thuần khiết khi recompose",
+            "Hiểu thứ tự chuỗi Modifier (padding, background, clickable, fillMaxWidth)",
+            "Xây danh sách cuộn bằng LazyColumn có key ổn định và trạng thái rỗng"
+          ],
+          "exercise": {
+            "title": "Composable thẻ ghi chú & danh sách LazyColumn",
+            "prompt_vi": "Viết `data class NoteItem(val id: Long, val title: String, val tag: String, val pinned: Boolean)` và 2 composable:\n1) `NoteCard(note: NoteItem, onClick: () -> Unit, modifier: Modifier = Modifier)` dùng `Card`, `Row`/`Column`, hiện huy hiệu \"Ghim\" nếu `pinned == true`, vùng bấm phủ toàn thẻ.\n2) `NoteList(notes: List<NoteItem>, onSelect: (Long) -> Unit, modifier: Modifier = Modifier)` dùng `LazyColumn` có `key = { it.id }` và hiện thông báo rỗng nếu `notes.isEmpty()`.",
+            "requirements": [
+              "Nhận modifier: Modifier = Modifier ở cả 2 composable và gắn đúng phần tử gốc",
+              "Truyền key = { it.id } cho items() trong LazyColumn",
+              "Đặt thứ tự Modifier hợp lý (padding bên ngoài/bên trong đúng chỗ, clickable trước padding nội dung)",
+              "Không gọi side-effect hay tạo state không cần thiết bên trong NoteCard"
+            ],
+            "starterCode": "data class NoteItem(val id: Long, val title: String, val tag: String, val pinned: Boolean)\n\n// Viết mã Jetpack Compose (Neon sẽ review chuẩn cú pháp và best practice):\n@Composable\nfun NoteCard(\n  note: NoteItem,\n  onClick: () -> Unit,\n  modifier: Modifier = Modifier\n) {\n  // TODO\n}\n\n@Composable\nfun NoteList(\n  notes: List<NoteItem>,\n  onSelect: (Long) -> Unit,\n  modifier: Modifier = Modifier\n) {\n  // TODO\n}\n"
+          }
+        },
+        {
+          "id": "kt-m07-state-viewmodel",
+          "number": 7,
+          "title": "State, Side-effects & ViewModel (UDF)",
+          "summary": "Quản lý state bằng remember/rememberSaveable, State Hoisting, LaunchedEffect/DisposableEffect và kiến trúc ViewModel + StateFlow một chiều (UDF).",
+          "doneWhen": "Viết được một ViewModel chuẩn UDF (private MutableStateFlow, public StateFlow, update bất biến) và nối vào Composable bằng collectAsStateWithLifecycle.",
+          "cardIds": ["and-compose-state", "and-compose-effects", "and-viewmodel-udf"],
+          "objectives": [
+            "Áp dụng State Hoisting để tách Stateful screen khỏi Stateless content",
+            "Chọn đúng LaunchedEffect, DisposableEffect và rememberCoroutineScope",
+            "Xây ViewModel chuẩn UDF với _uiState.update { it.copy(...) } và viewModelScope"
+          ],
+          "exercise": {
+            "title": "Counter / Bộ lọc công việc theo chuẩn ViewModel + UDF",
+            "prompt_vi": "Viết `data class TodoUiState(val query: String = \"\", val items: List<String> = emptyList(), val onlyShort: Boolean = false)` kèm thuộc tính tính toán `val filtered: List<String>`, và lớp `TodoViewModel : ViewModel()` quản lý `_uiState = MutableStateFlow(TodoUiState())` (lộ `val uiState: StateFlow<TodoUiState>`). Cài đặt các hàm `onQueryChange`, `onToggleShort`, `onAddItem`. Viết thêm composable `TodoScreen(viewModel: TodoViewModel)` thu thập state bằng `collectAsStateWithLifecycle()` và tách phần hiển thị stateless.",
+            "requirements": [
+              "Không lộ MutableStateFlow ra ngoài ViewModel",
+              "Cập nhật state bằng _uiState.update { ... } và tạo list mới bất biến (không mutate list cũ)",
+              "Tách TodoScreen (stateful) và TodoContent (stateless nhận state + callbacks)",
+              "Dùng collectAsStateWithLifecycle() thay vì đọc trực tiếp .value trong Composable"
+            ],
+            "starterCode": "data class TodoUiState(\n  val query: String = \"\",\n  val items: List<String> = emptyList(),\n  val onlyShort: Boolean = false\n) {\n  // TODO: thuộc tính filtered\n}\n\nclass TodoViewModel : ViewModel() {\n  // TODO: _uiState, uiState và các hàm xử lý sự kiện\n}\n\n@Composable\nfun TodoScreen(viewModel: TodoViewModel) {\n  // TODO\n}\n"
+          }
+        },
+        {
+          "id": "kt-m08-navigation",
+          "number": 8,
+          "title": "Navigation Compose & Back Stack",
+          "summary": "Thiết kế đồ thị điều hướng bằng NavHost, route định kiểu an toàn @Serializable, truyền id tối giản, popUpTo/launchSingleTop và không truyền NavController xuống con.",
+          "doneWhen": "Thiết kế được NavHost cho app 3 màn hình (Danh sách, Chi tiết theo id, Thêm mới) với callback sạch và quản lý back stack chuẩn.",
+          "cardIds": ["and-navigation-compose"],
+          "objectives": [
+            "Khai báo route an toàn kiểu với @Serializable (Navigation 2.8+)",
+            "Truyền chỉ id qua route, giữ màn hình con độc lập với NavController",
+            "Dùng launchSingleTop, popUpTo và saveState/restoreState đúng tình huống"
+          ],
+          "exercise": {
+            "title": "Đồ thị điều hướng App Ghi chú 3 màn hình",
+            "prompt_vi": "Khai báo các route `@Serializable`: `NoteListRoute`, `NoteDetailRoute(val noteId: Long)`, `NoteEditRoute(val noteId: Long? = null)`. Viết hàm `@Composable fun AppNavHost(navController: NavHostController)` định nghĩa `NavHost` nối 3 màn hình: từ danh sách bấm item mở chi tiết, từ chi tiết bấm Sửa mở NoteEditRoute(noteId), sau khi lưu ở Edit quay lại màn trước an toàn bằng `popBackStack()`.",
+            "requirements": [
+              "Chỉ truyền noteId (Long/Long?), không truyền cả object Note qua route",
+              "Không truyền trực tiếp NavController vào các màn hình composable con — truyền lambda callback",
+              "Dùng launchSingleTop = true khi mở chi tiết để tránh mở đúp màn hình",
+              "Đọc route argument đúng cách bằng backStackEntry.toRoute<NoteDetailRoute>()"
+            ],
+            "starterCode": "@Serializable object NoteListRoute\n// TODO: khai báo NoteDetailRoute và NoteEditRoute\n\n@Composable\nfun AppNavHost(navController: NavHostController) {\n  // TODO: thiết lập NavHost với 3 composable destinations\n}\n"
+          }
+        },
+        {
+          "id": "kt-m09-room-storage",
+          "number": 9,
+          "title": "Room Database & Jetpack DataStore",
+          "summary": "Xây dựng lưu trữ cục bộ chuẩn Android: @Entity, @Dao trả về Flow và suspend, @Database, Migration an toàn và Preferences DataStore cho cài đặt.",
+          "doneWhen": "Viết được cặp @Entity + @Dao + Repository đầy đủ cho bảng chi tiêu/ghi chú có truy vấn Flow lọc theo danh mục và biết cách lưu cài đặt bằng DataStore.",
+          "cardIds": ["and-room", "and-datastore"],
+          "objectives": [
+            "Khai báo @Entity có @PrimaryKey, kiểu dữ liệu rõ ràng và @Dao với Flow + suspend",
+            "Phân biệt khi nào dùng Room (dữ liệu có cấu trúc) vs DataStore (cài đặt nhỏ)",
+            "Hiểu quy trình Migration và vì sao không dùng fallbackToDestructiveMigration trên production"
+          ],
+          "exercise": {
+            "title": "Entity & DAO cho ứng dụng quản lý chi tiêu",
+            "prompt_vi": "Viết:\n1) `@Entity(tableName = \"expenses\") data class ExpenseEntity(...)` gồm `id: Long = 0`, `title: String`, `category: String`, `amountVnd: Long`, `createdAt: Long`.\n2) `@Dao interface ExpenseDao` gồm: `observeAll(): Flow<List<ExpenseEntity>>` (sắp xếp mới nhất trước), `observeTotalByCategory(category: String): Flow<Long?>`, `suspend fun upsert(item: ExpenseEntity)`, `suspend fun deleteById(id: Long)`.\n3) Ghi chú ngắn 1–2 dòng comment cách tách `ExpenseEntity` sang domain model `Expense`.",
+            "requirements": [
+              "Đánh dấu @PrimaryKey(autoGenerate = true) cho id",
+              "Các hàm đọc danh sách trả về Flow (không phải suspend) để UI tự cập nhật",
+              "Các hàm ghi/xóa là suspend fun (không chặn Main thread)",
+              "Câu SQL @Query dùng đúng tên bảng và tên tham số :category, :id"
+            ],
+            "starterCode": "@Entity(tableName = \"expenses\")\ndata class ExpenseEntity(\n  // TODO\n)\n\n@Dao\ninterface ExpenseDao {\n  // TODO: observeAll, observeTotalByCategory, upsert, deleteById\n}\n"
+          }
+        },
+        {
+          "id": "kt-m10-retrofit-network",
+          "number": 10,
+          "title": "Retrofit, OkHttp & Xử lý lỗi mạng",
+          "summary": "Khai báo Retrofit API với suspend, tách DTO mạng với domain model, cấu hình OkHttp interceptor và xử lý an toàn IOException / HttpException / CancellationException.",
+          "doneWhen": "Viết được Retrofit interface + hàm bọc safeApiCall phân loại lỗi mạng/HTTP đúng chuẩn và không nuốt CancellationException.",
+          "cardIds": ["and-retrofit-okhttp", "kt-coroutine-exceptions"],
+          "objectives": [
+            "Viết Retrofit interface với @GET, @Query, @Path và suspend function",
+            "Tách DTO mạng (có @SerialName) khỏi domain model qua hàm mapper toDomain()",
+            "Bắt riêng IOException, HttpException và luôn rethrow CancellationException"
+          ],
+          "exercise": {
+            "title": "Retrofit API & hàm bọc safeApiCall chuẩn production",
+            "prompt_vi": "Viết:\n1) `@Serializable data class ArticleDto(...)` và hàm mapper `fun ArticleDto.toDomain(): Article`.\n2) `interface ArticleApi` với `@GET(\"articles\") suspend fun getArticles(@Query(\"page\") page: Int = 1): List<ArticleDto>`.\n3) `sealed interface ApiResult<out T>` (`Success`, `NetworkError`, `HttpError(code, msg)`) và `suspend fun <T> safeApiCall(block: suspend () -> T): ApiResult<T>` bắt đúng `IOException`, `HttpException` và **ném tiếp** `CancellationException`.",
+            "requirements": [
+              "Luôn kiểm tra và rethrow CancellationException trước (hoặc trong catch riêng)",
+              "Phân biệt rõ lỗi mất mạng (IOException) với lỗi HTTP 4xx/5xx (HttpException)",
+              "Tách biệt ArticleDto với domain model Article",
+              "Hàm API là suspend fun, không dùng Call<T> kiểu cũ"
+            ],
+            "starterCode": "sealed interface ApiResult<out T> {\n  data class Success<T>(val data: T) : ApiResult<T>\n  data class HttpError(val code: Int, val message: String) : ApiResult<Nothing>\n  data class NetworkError(val message: String) : ApiResult<Nothing>\n}\n\nsuspend fun <T> safeApiCall(block: suspend () -> T): ApiResult<T> {\n  // TODO: xử lý IOException, HttpException và CancellationException đúng cách\n  TODO()\n}\n"
+          }
+        },
+        {
+          "id": "kt-m11-hilt-arch",
+          "number": 11,
+          "title": "Hilt DI, Kiến trúc nhiều lớp & Offline-first SSOT",
+          "summary": "Gắn kết UI / Data / Repository theo mô hình Single Source of Truth (Room là nguồn duy nhất), tiêm phụ thuộc qua Hilt (@Module, @Provides, @Binds, @HiltViewModel) và dùng WorkManager cho đồng bộ nền.",
+          "doneWhen": "Viết được một OfflineFirstRepository chuẩn SSOT cùng Hilt @Module nối interface Repository và giải thích được vai trò từng lớp.",
+          "cardIds": ["and-offline-first", "and-hilt-di", "and-permissions-manifest", "and-workmanager"],
+          "objectives": [
+            "Cài đặt Repository theo SSOT: observe từ Room Flow, refresh gọi API rồi upsert vào Room",
+            "Viết Hilt @Module dùng @Provides cho thư viện ngoài và @Binds cho interface của mình",
+            "Biết khi nào dùng WorkManager thay cho viewModelScope và quản lý quyền/Context an toàn"
+          ],
+          "exercise": {
+            "title": "OfflineFirstArticleRepository + Hilt Module",
+            "prompt_vi": "Viết:\n1) `interface ArticleRepository` có `fun observeArticles(): Flow<List<Article>>` và `suspend fun refresh(): Result<Unit>`.\n2) `class OfflineFirstArticleRepository @Inject constructor(private val api: ArticleApi, private val dao: ArticleDao, private val ioDispatcher: CoroutineDispatcher) : ArticleRepository` thực thi SSOT: `observeArticles()` chỉ đọc Flow từ `dao` và map sang domain; `refresh()` chạy trên `ioDispatcher`, gọi `api`, chuyển DTO sang Entity rồi `dao.upsertAll(...)` (nhớ không nuốt `CancellationException`).\n3) `@Module @InstallIn(SingletonComponent::class) abstract class RepoModule` dùng `@Binds` gắn interface với implementation.",
+            "requirements": [
+              "UI chỉ quan sát Flow từ Room (Single Source of Truth)",
+              "Tiêm CoroutineDispatcher qua constructor để dễ test (không hardcode Dispatchers.IO)",
+              "Dùng @Binds trong abstract module để nối ArticleRepository với OfflineFirstArticleRepository",
+              "Xử lý CancellationException an toàn trong refresh()"
+            ],
+            "starterCode": "interface ArticleRepository {\n  fun observeArticles(): Flow<List<Article>>\n  suspend fun refresh(): Result<Unit>\n}\n\n// TODO: OfflineFirstArticleRepository (@Inject constructor) và Hilt RepoModule (@Binds)\n"
+          }
+        },
+        {
+          "id": "kt-m12-testing",
+          "number": 12,
+          "title": "Kiểm thử Android: Unit test, Coroutines test & Compose UI test",
+          "summary": "Viết unit test nhanh trên JVM với FakeRepository, kiểm thử ViewModel/Flow bằng runTest + StandardTestDispatcher và viết Compose UI test cơ bản.",
+          "doneWhen": "Viết được FakeRepository + 2 unit test cho ViewModel dùng runTest (không dùng Thread.sleep) và 1 Compose UI test kiểm tra tương tác nút bấm.",
+          "cardIds": ["and-testing", "and-viewmodel-udf"],
+          "objectives": [
+            "Dùng FakeRepository theo interface để test ViewModel nhanh và ổn định trên JVM",
+            "Dùng runTest + StandardTestDispatcher + advanceUntilIdle() thay cho Thread.sleep",
+            "Viết Compose UI test với createComposeRule(), onNodeWithText/Tag và performClick()"
+          ],
+          "exercise": {
+            "title": "Unit test cho ViewModel dùng FakeRepository & runTest",
+            "prompt_vi": "Giả sử có `ArticleRepository` (từ Module 11) và `ArticleListViewModel(repo: ArticleRepository)` lộ `uiState: StateFlow<ArticleUiState>` có hàm `onRefresh()`. Viết:\n1) `class FakeArticleRepository : ArticleRepository` dùng `MutableStateFlow<List<Article>>` và cờ `var shouldFailRefresh = false` để giả lập thành công/lỗi.\n2) Hai test JUnit dùng `runTest`: một test kiểm tra `uiState` hiển thị danh sách khi `FakeArticleRepository` phát dữ liệu, và một test kiểm tra `errorMessage` được đặt khi `onRefresh()` thất bại.",
+            "requirements": [
+              "Không dùng Thread.sleep() trong test",
+              "Dùng runTest và TestDispatcher (hoặc MainDispatcherRule) kiểm soát coroutine",
+              "Kiểm tra cả kịch bản thành công lẫn kịch bản lỗi khi refresh",
+              "Thu thập StateFlow bằng backgroundScope hoặc kiểm tra sau advanceUntilIdle()"
+            ],
+            "starterCode": "class FakeArticleRepository : ArticleRepository {\n  // TODO: MutableStateFlow + cờ shouldFailRefresh\n}\n\nclass ArticleListViewModelTest {\n  // TODO: 2 test dùng @Test và runTest\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kotlin-project-1",
+      "title": "Project Kotlin 1 · App Ghi chú / Quản lý Chi tiêu",
+      "short": "Project Kotlin 1",
+      "type": "project",
+      "questKey": "project_kt",
+      "start": "2027-02-01",
+      "end": "2027-02-28",
+      "summary": "App Android native đầu tay dùng hoàn toàn Jetpack Compose (Material 3), Room Database, ViewModel + StateFlow (UDF), Navigation Compose và DataStore. Mục tiêu là code sạch, kiến trúc chuẩn để chứng minh kỹ năng Android intern.",
+      "stack": [
+        "Kotlin",
+        "Jetpack Compose Material 3",
+        "Room Database",
+        "ViewModel + StateFlow",
+        "Navigation Compose",
+        "Preferences DataStore"
+      ],
+      "defaultDir": "E:\\baitap\\kt-expense-notes",
+      "milestones": [
+        {
+          "id": "kt1-m1",
+          "title": "Khởi tạo dự án Compose Material 3 & cấu trúc package",
+          "desc": "Tạo dự án Android (Kotlin DSL, Version Catalog libs.versions.toml), thiết lập theme Material 3 hỗ trợ Dark mode và chia package rõ theo tầng/tính năng (ui/, data/, model/).",
+          "doneWhen": "Build và chạy được trên máy ảo Android, có Scaffold + TopAppBar + FloatingActionButton, hỗ trợ sáng/tối và tổ chức dependency qua libs.versions.toml.",
+          "cardIds": ["and-activity-lifecycle", "and-compose-basics", "and-compose-layouts"]
+        },
+        {
+          "id": "kt1-m2",
+          "title": "Xây dựng tầng Room Database (@Entity, @Dao, @Database)",
+          "desc": "Tạo bảng lưu ghi chú/khoản chi tiêu (id, tiêu đề, số tiền/nội dung, danh mục, thời gian, ghim), viết DAO trả về Flow và hàm suspend thêm/sửa/xóa, tách Entity khỏi domain model.",
+          "doneWhen": "KSP biên dịch Room thành công, ghi và đọc lại dữ liệu thật trên máy ảo, tắt app mở lại vẫn giữ đủ bản ghi.",
+          "cardIds": ["and-room", "kt-data-classes"]
+        },
+        {
+          "id": "kt1-m3",
+          "title": "ViewModel & StateFlow theo chuẩn UDF cho màn danh sách",
+          "desc": "Tạo UiState bất biến (sealed hoặc data class), ViewModel đọc Flow từ Repository bằng stateIn(WhileSubscribed(5_000)), hỗ trợ tìm kiếm và lọc theo danh mục ngay trên Flow.",
+          "doneWhen": "Màn danh sách thu thập state qua collectAsStateWithLifecycle(), gõ tìm kiếm hoặc đổi chip danh mục lọc mượt mà, xoay màn hình không mất bộ lọc.",
+          "cardIds": ["and-viewmodel-udf", "kt-stateflow-sharedflow", "and-compose-state", "and-compose-effects"]
+        },
+        {
+          "id": "kt1-m4",
+          "title": "Màn danh sách LazyColumn, nhóm theo ngày & trạng thái rỗng",
+          "desc": "Hiển thị danh sách bằng LazyColumn có key ổn định, thẻ tổng quan tháng/tổng số mục ở đầu trang, thao tác xóa kèm Snackbar Hoàn tác (Undo) dùng rememberCoroutineScope.",
+          "doneWhen": "Danh sách cuộn mượt, xóa mục hiện Snackbar cho bấm Hoàn tác khôi phục lại vào Room, và có màn trạng thái rỗng dễ hiểu khi chưa có dữ liệu.",
+          "cardIds": ["and-compose-layouts", "and-compose-effects", "kt-collection-ops"]
+        },
+        {
+          "id": "kt1-m5",
+          "title": "Điều hướng Navigation Compose & màn Thêm/Sửa có validate",
+          "desc": "Thiết lập NavHost type-safe với 3 đích (Danh sách, Thêm/Sửa theo id tùy chọn, Thống kê/Cài đặt). Màn Thêm/Sửa kiểm tra hợp lệ đầu vào (tiêu đề trống, số tiền âm) và hiển thị lỗi rõ.",
+          "doneWhen": "Tạo mới và chỉnh sửa bản ghi hiện có đều hoạt động trơn tru, back stack sạch không lặp màn hình, dữ liệu sai bị chặn với thông báo tiếng Việt rõ ràng.",
+          "cardIds": ["and-navigation-compose", "kt-null-safety", "kt-sealed-enum"]
+        },
+        {
+          "id": "kt1-m6",
+          "title": "Màn tổng kết theo danh mục & cài đặt bằng DataStore",
+          "desc": "Làm màn thống kê tổng tiền/số ghi chú theo từng danh mục/tháng và màn Cài đặt dùng Preferences DataStore lưu chế độ sáng/tối và ngân sách tháng.",
+          "doneWhen": "Đổi theme hoặc ngân sách tháng lưu vào DataStore, tắt app mở lại vẫn giữ nguyên cài đặt và cảnh báo khi chi vượt ngân sách.",
+          "cardIds": ["and-datastore", "kt-flow-basics", "kt-collection-ops"]
+        },
+        {
+          "id": "kt1-m7",
+          "title": "Viết Unit test cho ViewModel & DAO test cơ bản",
+          "desc": "Tạo FakeRepository viết unit test cho ViewModel (lọc, thêm, xóa, thống kê) dùng runTest + TestDispatcher, và test truy vấn Room bằng in-memory database.",
+          "doneWhen": "Toàn bộ unit test và DAO test chạy xanh 100%, không dùng Thread.sleep().",
+          "cardIds": ["and-testing", "kt-coroutines-basics", "oop-interface-abstract"]
+        },
+        {
+          "id": "kt1-m8",
+          "title": "Rà soát code, ảnh demo & README chuẩn tuyển dụng",
+          "desc": "Chạy Lint, dọn warning, kiểm tra xoay màn hình/cỡ chữ lớn, viết README có ảnh màn hình, sơ đồ kiến trúc UDF + Room và nhờ Mentor review dự án.",
+          "doneWhen": "App chạy ổn định không crash, README trình bày mạch lạc kiến trúc + các điểm tối ưu, và đã giải quyết các góp ý chính từ Mentor.",
+          "cardIds": ["and-activity-lifecycle", "and-viewmodel-udf", "and-offline-first"]
+        }
+      ]
+    },
+    {
+      "id": "kotlin-project-2",
+      "title": "Project Kotlin 2 · App gọi mạng Offline-first & Kiến trúc nhiều lớp",
+      "short": "Project Kotlin 2",
+      "type": "project",
+      "questKey": "project_kt",
+      "start": "2027-02-22",
+      "end": "2027-03-31",
+      "summary": "App Android hoàn chỉnh ngang chuẩn dự án thực tế: gọi REST API công khai (ví dụ tin công nghệ/sách/việc làm) bằng Retrofit + OkHttp, cache offline qua Room theo mô hình Single Source of Truth (SSOT), tách rõ UI/Domain/Data, tiêm phụ thuộc bằng Hilt và có bộ test tự động.",
+      "stack": [
+        "Kotlin",
+        "Jetpack Compose",
+        "Retrofit + OkHttp",
+        "kotlinx.serialization",
+        "Room SSOT",
+        "Hilt DI",
+        "WorkManager",
+        "JUnit + Compose UI Test"
+      ],
+      "defaultDir": "E:\\baitap\\kt-offline-reader",
+      "milestones": [
+        {
+          "id": "kt2-m1",
+          "title": "Thiết lập kiến trúc nhiều lớp & Hilt DI khung dự án",
+          "desc": "Tạo cấu trúc phân lớp rõ ràng (ui/, domain/, data/remote/, data/local/, data/repository/, di/), cấu hình @HiltAndroidApp, @AndroidEntryPoint và các Hilt Module cơ bản.",
+          "doneWhen": "Build sạch với Hilt + KSP, tiêm thành công một repository giả vào @HiltViewModel và hiển thị được trên màn Compose qua hiltViewModel().",
+          "cardIds": ["and-hilt-di", "and-offline-first", "oop-solid"]
+        },
+        {
+          "id": "kt2-m2",
+          "title": "Tầng Remote: Retrofit, OkHttp Interceptor & DTO Mapper",
+          "desc": "Kết nối một REST API công khai thật, cấu hình OkHttp timeout + logging interceptor (chỉ bật khi debug), parse JSON bằng kotlinx.serialization/Moshi và viết hàm safeApiCall chuẩn.",
+          "doneWhen": "Gọi API lấy danh sách và chi tiết thành công, ánh xạ sạch DTO → Domain model, và bắt rõ 3 trường hợp: thành công, mất mạng (IOException), lỗi HTTP (4xx/5xx).",
+          "cardIds": ["and-retrofit-okhttp", "kt-coroutine-exceptions", "kt-null-safety"]
+        },
+        {
+          "id": "kt2-m3",
+          "title": "Tầng Local (Room) & Repository Single Source of Truth (SSOT)",
+          "desc": "Thiết kế bảng cache + bảng đánh dấu yêu thích (bookmark) trong Room. Viết OfflineFirstRepository: UI chỉ quan sát Flow từ Room; refresh gọi API rồi upsert vào Room trong transaction.",
+          "doneWhen": "Bật chế độ máy bay (offline) mở app vẫn xem được toàn bộ dữ liệu đã cache và danh sách bookmark; có mạng kéo làm mới dữ liệu cập nhật mượt không nháy trắng.",
+          "cardIds": ["and-offline-first", "and-room", "kt-flow-basics", "kt-dispatchers-cancel"]
+        },
+        {
+          "id": "kt2-m4",
+          "title": "Tìm kiếm reactive với Flow (debounce + flatMapLatest) & phân trang",
+          "desc": "Xây ô tìm kiếm kết hợp debounce(300), distinctUntilChanged và flatMapLatest để tránh gọi thừa và tránh kết quả cũ ghi đè kết quả mới; hỗ trợ tải thêm trang hoặc kéo làm mới (PullToRefresh).",
+          "doneWhen": "Gõ nhanh nhiều ký tự chỉ kích hoạt 1 truy vấn cuối cùng, không bị nhảy kết quả cũ, và hiện rõ trạng thái đang tải / lỗi kèm nút Thử lại.",
+          "cardIds": ["kt-flow-basics", "kt-stateflow-sharedflow", "kt-structured-concurrency"]
+        },
+        {
+          "id": "kt2-m5",
+          "title": "Màn Chi tiết, Bookmark offline & Navigation Compose hoàn chỉnh",
+          "desc": "Xây BottomBar 2–3 tab (Khám phá, Đã lưu, Cài đặt) và màn Chi tiết theo id, thao tác lưu/bỏ lưu đồng bộ tức thì giữa mọi tab nhờ chung nguồn Room SSOT.",
+          "doneWhen": "Bấm Lưu ở màn Chi tiết thì quay lại tab Khám phá và tab Đã lưu đều tự cập nhật ngay không cần gọi API lại; chuyển tab giữ nguyên vị trí cuộn.",
+          "cardIds": ["and-navigation-compose", "and-viewmodel-udf", "and-compose-layouts"]
+        },
+        {
+          "id": "kt2-m6",
+          "title": "Đồng bộ nền định kỳ với WorkManager & xử lý quyền/mạng",
+          "desc": "Cài đặt SyncWorker (CoroutineWorker) đồng bộ dữ liệu mới định kỳ khi có mạng (NetworkType.CONNECTED) và pin ổn, dùng enqueueUniquePeriodicWork tránh chạy trùng.",
+          "doneWhen": "Kiểm tra bằng WorkManager test hoặc App Inspection thấy worker xếp lịch đúng ràng buộc, trả Result.retry() khi gặp lỗi mạng tạm thời.",
+          "cardIds": ["and-workmanager", "and-permissions-manifest", "kt-coroutines-basics"]
+        },
+        {
+          "id": "kt2-m7",
+          "title": "Bộ test đầy đủ: Repository test, ViewModel test & Compose UI test",
+          "desc": "Viết unit test cho Mapper, OfflineFirstRepository (dùng FakeApi + FakeDao kiểm chứng SSOT khi mạng lỗi vẫn giữ cache), ViewModel test với runTest và tối thiểu 2 Compose UI test (tìm kiếm + bấm bookmark).",
+          "doneWhen": "Chạy lệnh test pass 100% ở cả local unit test và Compose UI test, kiểm phủ được các nhánh lỗi mạng và hủy coroutine.",
+          "cardIds": ["and-testing", "kt-delegation", "oop-composition"]
+        },
+        {
+          "id": "kt2-m8",
+          "title": "Hoàn thiện sản phẩm, kiểm tra rò rỉ & review Mentor trước khi nộp CV",
+          "desc": "Kiểm tra lại bảo mật (không hardcode key), tắt log nhạy cảm bản release, viết sơ đồ kiến trúc nhiều lớp + ảnh/video demo trong README và chạy phiên Mentor review toàn bộ dự án.",
+          "doneWhen": "Build release/debug sạch warning nghiêm trọng, README đầy đủ kiến trúc + cách chạy + kết quả test, sẵn sàng trình bày sâu trong buổi phỏng vấn Android Intern.",
+          "cardIds": ["and-offline-first", "and-hilt-di", "and-testing"]
+        }
+      ]
+    }
+  ]
+}
