@@ -47,6 +47,7 @@ const DEFAULT_SETTINGS = {
   toeicTarget: Core.normalizeToeicTarget(null),
   thesisDate: '2026-12-31',
   thesisTargetHours: 40,
+  thesisMaxSessions: 4,
   dailyNewWords: 10,
   // "Dự án của bạn" trong Phòng phỏng vấn: thư mục dự án và các file AI được đọc (mỗi dòng một đường dẫn tương đối)
   projectDir: 'E:\\baitap\\xom-lay',
@@ -82,6 +83,7 @@ settings.earlyTracks = settings.earlyTracks === true;
 settings.autoPipFocus = settings.autoPipFocus !== false;
 settings.roadmapProjects = sanitizeRoadmapProjects(settings.roadmapProjects);
 settings.toeicTarget = Core.normalizeToeicTarget(settings.toeicTarget);
+settings.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(settings.thesisMaxSessions) || 4)));
 const getSettings = () => settings;
 
 // ---------------- Từ vựng: nhập từ sheet lần đầu ----------------
@@ -519,7 +521,13 @@ async function api(req, res, pathname, query) {
       else next[k] = typeof DEFAULT_SETTINGS[k] === 'number' ? Number(b[k]) : String(b[k]);
     });
     next.dailyNewWords = Math.max(1, Math.min(50, Math.round(Number(next.dailyNewWords) || 10)));
+    next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
     next.gppPath = String(next.gppPath || '').trim();
+    next.kotlinHome = String(next.kotlinHome || '').trim();
+    const rawSheet = String(next.thesisSheetId || '').trim();
+    const sheetUrlM = rawSheet.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
+    next.thesisSheetId = sheetUrlM ? sheetUrlM[1] : rawSheet;
+    next.thesisRepoDir = String(next.thesisRepoDir || '').trim();
     if (/^claude-/i.test(next.modelFast) || /^claude-/i.test(next.modelStrong)) return send(res, 400, { error: 'Không dùng model Claude qua agy' });
     if (next.agyPath !== settings.agyPath) modelsCache = null;
     settings = next; writeJson('settings.json', settings);

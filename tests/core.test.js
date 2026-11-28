@@ -117,7 +117,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     roadmap,
     settings: baseSettings,
   });
-  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'speaking', 'writing', 'thesis', 'job']);
+  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'speaking', 'writing', 'thesis', 'kotlin', 'job']);
   const byId = Object.fromEntries(plan1.map(s => [s.id, s]));
   assert.strictEqual(byId.review.target, 60);
   assert.strictEqual(byId.review.kind, 'vocab');
@@ -130,14 +130,17 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.strictEqual(byId.new.minutes, 6);
 
   assert.strictEqual(byId.grammar.target, 2); // ceil(48 / 27) = 2
+  assert.strictEqual(byId.grammar.href, '#/ngu-phap/tiep-theo');
   assert.strictEqual(byId.grammar.minutes, 16);
 
   assert.strictEqual(byId.speaking.target, 2); // ceil(30 / 27) = 2
-  assert.strictEqual(byId.speaking.href, '#/toeic/s_q12'); // hòa 0 hết -> ưu tiên s_q12
+  assert.strictEqual(byId.speaking.href, '#/speaking/tiep-theo');
+  assert.strictEqual(byId.speaking.suggestedKind, 's_q12'); // hòa 0 hết -> ưu tiên s_q12
   assert.strictEqual(byId.speaking.minutes, 16);
 
   assert.strictEqual(byId.writing.target, 1); // ceil(19 / 27) = 1
-  assert.strictEqual(byId.writing.href, '#/toeic/w_q15'); // đã làm 1 w_email, 0 w_q15 -> gợi ý w_q15 (8 phút)
+  assert.strictEqual(byId.writing.href, '#/writing/tiep-theo');
+  assert.strictEqual(byId.writing.suggestedKind, 'w_q15'); // đã làm 1 w_email, 0 w_q15 -> gợi ý w_q15 (8 phút)
   assert.strictEqual(byId.writing.minutes, 8);
 
   assert.strictEqual(byId.thesis.target, 2); // (40*60 - 50) / (50 * 33) = 1.424 -> 2 phiên
@@ -145,12 +148,19 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.strictEqual(byId.thesis.group, 'thesis');
   assert.strictEqual(byId.thesis.minutes, 100);
 
+  assert.strictEqual(byId.kotlin.kind, 'kotlin');
+  assert.strictEqual(byId.kotlin.group, 'job');
+  assert.strictEqual(byId.kotlin.label, 'Kotlin: học 1 bài');
+  assert.strictEqual(byId.kotlin.href, '#/kotlin/tiep-theo');
+  assert.strictEqual(byId.kotlin.minutes, 20);
+  assert.strictEqual(byId.kotlin.target, 1);
+
   assert.strictEqual(byId.job.group, 'job');
   assert.ok(byId.job.kind === 'interview' || byId.job.kind === 'dsa');
 
   // planSummary: tổng phút học không tính khóa luận
   const sum1 = C.planSummary(plan1);
-  assert.strictEqual(sum1.totalSteps, 7);
+  assert.strictEqual(sum1.totalSteps, 8);
   assert.strictEqual(sum1.doneSteps, 0);
   assert.strictEqual(sum1.thesisSessions, 2);
   assert.strictEqual(sum1.studyMinutes, plan1.filter(s => s.group !== 'thesis').reduce((a, s) => a + s.minutes, 0));
@@ -194,7 +204,8 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     roadmap,
     settings: baseSettings,
   });
-  assert.strictEqual(planSp.find(s => s.id === 'speaking').href, '#/toeic/s_q34');
+  assert.strictEqual(planSp.find(s => s.id === 'speaking').href, '#/speaking/tiep-theo');
+  assert.strictEqual(planSp.find(s => s.id === 'speaking').suggestedKind, 's_q34');
   assert.ok(!planSp.some(s => s.id === 'thesis')); // đã đủ giờ khóa luận
   const planSp2 = C.dailyPlan('2026-11-28', {
     vocab: [],
@@ -208,8 +219,10 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     roadmap,
     settings: baseSettings,
   });
-  assert.strictEqual(planSp2.find(s => s.id === 'speaking').href, '#/toeic/s_q810');
-  assert.strictEqual(planSp2.find(s => s.id === 'writing').href, '#/toeic/w_essay');
+  assert.strictEqual(planSp2.find(s => s.id === 'speaking').href, '#/speaking/tiep-theo');
+  assert.strictEqual(planSp2.find(s => s.id === 'speaking').suggestedKind, 's_q810');
+  assert.strictEqual(planSp2.find(s => s.id === 'writing').href, '#/writing/tiep-theo');
+  assert.strictEqual(planSp2.find(s => s.id === 'writing').suggestedKind, 'w_essay');
   assert.strictEqual(planSp2.find(s => s.id === 'writing').minutes, 30);
 
   // 5. Bước job theo ngày gợi ý, earlyTracks, tắt track và ưu tiên lỗi mục 8
@@ -220,26 +233,26 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     assert.ok(jk === 'interview' || jk === 'dsa', 'Ngày ' + dayStr + ' không được ra ' + jk);
   }
 
-  // earlyTracks = true -> ngày 28/11 có thể ra kotlin / project_rn / project_kt
+  // earlyTracks = true -> ngày 28/11 bước job có thể ra project_rn / project_kt, KHÔNG chọn kotlin (kotlin là bước riêng)
   const earlySeen = new Set();
   for (let d = 0; d < 10; d++) {
     const dayStr = C.addDays('2026-11-28', d);
     const p = C.dailyPlan(dayStr, { vocab: [], state: { attempts: [], thesis: [], studyPlan: C.blankStudyPlan() }, roadmap, settings: Object.assign({}, baseSettings, { earlyTracks: true }) });
+    assert.ok(p.some(s => s.id === 'kotlin'));
     earlySeen.add(p.find(s => s.id === 'job').kind);
   }
-  assert.ok(earlySeen.has('kotlin') && earlySeen.has('project_rn') && earlySeen.has('project_kt'));
+  assert.ok(!earlySeen.has('kotlin') && earlySeen.has('project_rn') && earlySeen.has('project_kt'));
 
-  // Ngày 05/01/2027 (sau start kotlin-android 01/01/2027, trước project_kt 01/02/2027): có thể ra kotlin, chưa ra project_kt
+  // Ngày 05/01/2027 (trước project_kt 01/02/2027): bước job có project_rn, không có kotlin (vì đã tách bước riêng) và chưa có project_kt
   const janPool = C.eligibleJobKinds('2027-01-05', { roadmap, settings: baseSettings });
-  assert.ok(janPool.includes('kotlin') && janPool.includes('project_rn') && !janPool.includes('project_kt'));
-  const janKotlin = C.dailyPlan('2027-01-05', {
+  assert.ok(!janPool.includes('kotlin') && janPool.includes('project_rn') && !janPool.includes('project_kt'));
+  const ktOff = C.dailyPlan('2026-11-28', {
     vocab: [],
     state: { attempts: [], thesis: [], studyPlan: C.blankStudyPlan() },
     roadmap,
-    settings: Object.assign({}, baseSettings, { enabledTracks: { interview: false, dsa: false, project_rn: false, kotlin: true, project_kt: true } }),
+    settings: Object.assign({}, baseSettings, { enabledTracks: { kotlin: false } }),
   });
-  assert.strictEqual(janKotlin.find(s => s.id === 'job').kind, 'kotlin');
-  assert.strictEqual(janKotlin.find(s => s.id === 'job').href, '#/kotlin');
+  assert.ok(!ktOff.some(s => s.id === 'kotlin'));
 
   // Track tắt thì không ra; ưu tiên mục có nhiều lỗi trong studyPlan
   const noDsa = C.dailyPlan('2026-11-28', {
@@ -1281,6 +1294,534 @@ t('Đợt K — Đồng hồ tập trung: tạm dừng nhiều lần, +phút, ph
   assert.strictEqual(C.breakLeft(brk, t0 + 15 * M), 0);
   // Thiếu min -> mặc định 10 phút
   assert.strictEqual(C.breakLeft({ start: t0 }, t0 + 4 * M), 6 * M);
+});
+
+t('Đợt L — Việc tiếp theo (ngữ pháp bỏ chủ điểm đã luyện hôm nay, Speaking/Writing động), detail động, migrate planV 2 & thẻ ngữ pháp', () => {
+  const k = '2026-11-28';
+  const topics = [
+    { id: 'topic-a', title: 'Đảo ngữ Not only', group: 'Đảo ngữ / nhấn mạnh', rule: 'Not only + Aux + S + V', example: 'Not only did...', note: 'n', level: 50 },
+    { id: 'topic-b', title: 'Mạo từ a/an/the', group: 'TOEIC S&W', rule: 'a/an/the', example: 'An apple', note: 'n', level: 50 },
+    { id: 'topic-c', title: 'Câu điều kiện loại 2', group: 'Điều kiện', rule: 'If + V2', example: 'If I were...', note: 'n', level: 100 },
+  ];
+  const gMap0 = {
+    'topic-a': { box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: true },
+    'topic-b': { box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: false },
+    'topic-c': { box: 4, due: '2026-12-10', n: 3, ok: 3, lapses: 0, priority: false },
+  };
+  const sp0 = { grammarPriority: [{ id: 'topic-a', why_vi: 'Sai đảo ngữ trong Writing' }] };
+  const baseSettings = { toeicDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, dailyNewWords: 10, enabledTracks: C.DEFAULT_ENABLED_TRACKS, earlyTracks: false };
+
+  // 1. Trước khi luyện: bước tiếp theo là A
+  assert.strictEqual(C.nextGrammarTopic(topics, gMap0, sp0, k).id, 'topic-a');
+  assert.strictEqual(C.resolveNextRoute('#/ngu-phap/tiep-theo', { today: k, grammarTopics: topics, state: { grammar: gMap0, studyPlan: sp0 } }), '#/ngu-phap/topic-a');
+
+  // 2. Luyện xong A đạt (lên hộp, xóa khỏi priority) -> bước tiếp theo là B
+  const gMapAfterOk = Object.assign({}, gMap0, { 'topic-a': C.reviewGrammar(gMap0['topic-a'], true, k) });
+  const spAfterOk = { grammarPriority: [] };
+  assert.strictEqual(C.nextGrammarTopic(topics, gMapAfterOk, spAfterOk, k).id, 'topic-b');
+  assert.strictEqual(C.resolveNextRoute('ngu-phap', { today: k, grammarTopics: topics, state: { grammar: gMapAfterOk, studyPlan: spAfterOk } }), '#/ngu-phap/topic-b');
+
+  // 3. Luyện xong A KHÔNG đạt (A vẫn nằm trong studyPlan.grammarPriority, nhưng last === k) -> VẪN bỏ qua A và chuyển sang B
+  const gMapAfterFail = Object.assign({}, gMap0, { 'topic-a': C.reviewGrammar(gMap0['topic-a'], false, k) });
+  assert.strictEqual(gMapAfterFail['topic-a'].last, k);
+  assert.strictEqual(C.grammarDueList(topics, gMapAfterFail, sp0, k)[0].topic.id, 'topic-a');
+  assert.strictEqual(C.nextGrammarDueList(topics, gMapAfterFail, sp0, k).map(x => x.topic.id).join(','), 'topic-b');
+  assert.strictEqual(C.nextGrammarTopic(topics, gMapAfterFail, sp0, k).id, 'topic-b');
+
+  // 4. Luyện xong cả A và B trong hôm nay -> hết chủ điểm, về '#/ngu-phap'
+  const gMapAllDoneToday = Object.assign({}, gMapAfterOk, { 'topic-b': C.reviewGrammar(gMap0['topic-b'], true, k) });
+  assert.strictEqual(C.nextGrammarTopic(topics, gMapAllDoneToday, spAfterOk, k), null);
+  assert.strictEqual(C.resolveNextRoute('ngu-phap', { today: k, grammarTopics: topics, state: { grammar: gMapAllDoneToday, studyPlan: spAfterOk } }), '#/ngu-phap');
+
+  // Qua ngày hôm sau: A bị fail hôm qua (due = 2026-11-29) lại quay về đầu danh sách
+  assert.strictEqual(C.nextGrammarTopic(topics, gMapAfterFail, sp0, '2026-11-29').id, 'topic-a');
+
+  // 5. Speaking & Writing tiếp theo: luôn chọn dạng làm ít nhất tính tới lúc bấm
+  assert.strictEqual(C.nextSpeakingKind([]), 's_q12');
+  assert.strictEqual(C.resolveNextRoute('speaking', { state: { attempts: [] } }), '#/toeic/s_q12');
+  assert.strictEqual(C.nextSpeakingKind([{ kind: 's_q12' }]), 's_q34');
+  assert.strictEqual(C.resolveNextRoute('#/speaking/tiep-theo', { state: { attempts: [{ kind: 's_q12' }, { kind: 's_q34' }] } }), '#/toeic/s_q57');
+  assert.strictEqual(C.nextWritingKind([]), 'w_q15');
+  assert.strictEqual(C.resolveNextRoute('writing', { state: { attempts: [{ kind: 'w_q15' }] } }), '#/toeic/w_email');
+  assert.strictEqual(C.resolveNextRoute('writing', { state: { attempts: [{ kind: 'w_q15' }, { kind: 'w_email' }] } }), '#/toeic/w_essay');
+
+  // 6. planStepDetail tính động mỗi lần vẽ Hôm nay
+  const gStep0 = { id: 'grammar', kind: 'grammar', progress: 0, target: 2, detail: 'chữ cũ lúc sáng' };
+  const detG0 = C.planStepDetail(gStep0, k, { grammarTopics: topics, state: { grammar: gMap0, studyPlan: sp0 }, settings: baseSettings });
+  assert.ok(detG0.includes('bắt đầu: Đảo ngữ Not only'), detG0);
+
+  const gStep1 = { id: 'grammar', kind: 'grammar', progress: 1, target: 2, detail: 'chữ cũ lúc sáng' };
+  const detG1 = C.planStepDetail(gStep1, k, { grammarTopics: topics, state: { grammar: gMapAfterOk, studyPlan: spAfterOk }, settings: baseSettings });
+  assert.ok(detG1.includes('tiếp theo: Mạo từ a/an/the'), detG1);
+  assert.ok(!detG1.includes('Đảo ngữ Not only'), detG1);
+
+  const spStep = { id: 'speaking', kind: 'speaking', progress: 1, target: 2, detail: 'Gợi ý: Speaking Q1–2 (lúc sáng)' };
+  const detSp = C.planStepDetail(spStep, k, { state: { attempts: [{ kind: 's_q12' }] }, settings: baseSettings });
+  assert.ok(detSp.includes('Speaking Q3–4') && detSp.includes('1/30 bài'), detSp);
+
+  const spRerolled = { id: 'speaking', kind: 'speaking', progress: 0, target: 2, rerolled: true, suggestedKind: 's_q11', href: '#/toeic/s_q11' };
+  const detSpR = C.planStepDetail(spRerolled, k, { state: { attempts: [{ kind: 's_q12' }] }, settings: baseSettings });
+  assert.ok(detSpR.includes('Speaking Q11') && detSpR.includes('1/30 bài'), detSpR);
+
+  // 7. migrateDayPlanRoutes: kế hoạch planV 2 cũ tự đổi href sang route động và giữ nguyên tiến độ
+  const oldV2 = {
+    planV: 2,
+    rerolled: false,
+    full: false,
+    xp: 45,
+    quests: [
+      { id: 'grammar', kind: 'grammar', label: 'Ngữ pháp: luyện 2 chủ điểm', target: 2, progress: 1, xp: 45, href: '#/ngu-phap/topic-a' },
+      { id: 'speaking', kind: 'speaking', label: 'Speaking: làm 2 bài', target: 2, progress: 1, xp: 45, href: '#/toeic/s_q12', suggestedKind: 's_q12' },
+      { id: 'writing', kind: 'writing', label: 'Writing: làm 1 bài', target: 1, progress: 0, xp: 40, href: '#/toeic/w_q15', suggestedKind: 'w_q15' },
+      { id: 'thesis', kind: 'thesis', label: 'Khóa luận', target: 2, progress: 1, xp: 50, href: '#/khoa-luan' },
+    ],
+  };
+  const mig1 = C.migrateDayPlanRoutes(oldV2);
+  assert.strictEqual(mig1.changed, true);
+  assert.strictEqual(oldV2.quests[0].href, '#/ngu-phap/topic-a'); // không đột biến bản gốc
+  assert.strictEqual(mig1.day.quests[0].href, '#/ngu-phap/tiep-theo');
+  assert.strictEqual(mig1.day.quests[0].progress, 1);
+  assert.strictEqual(mig1.day.quests[1].href, '#/speaking/tiep-theo');
+  assert.strictEqual(mig1.day.quests[1].progress, 1);
+  assert.strictEqual(mig1.day.quests[2].href, '#/writing/tiep-theo');
+  assert.strictEqual(mig1.day.quests[3].href, '#/khoa-luan');
+  assert.strictEqual(mig1.day.xp, 45);
+  // Chạy lần 2 không báo changed nữa
+  assert.strictEqual(C.migrateDayPlanRoutes(mig1.day).changed, false);
+  // Bước speaking đã rerolled giữ nguyên dạng đã đổi, còn grammar bản nhẹ vẫn đổi sang tiep-theo
+  const rerolledV2 = {
+    planV: 2,
+    rerolled: true,
+    quests: [
+      { id: 'grammar', kind: 'grammar', target: 1, progress: 0, rerolled: true, light: true, href: '#/ngu-phap/topic-a' },
+      { id: 'speaking', kind: 'speaking', target: 2, progress: 0, rerolled: true, suggestedKind: 's_q810', href: '#/toeic/s_q810' },
+    ],
+  };
+  const migR = C.migrateDayPlanRoutes(rerolledV2);
+  assert.strictEqual(migR.changed, true);
+  assert.strictEqual(migR.day.quests[0].href, '#/ngu-phap/tiep-theo');
+  assert.strictEqual(migR.day.quests[1].href, '#/toeic/s_q810');
+
+  // 8. grammarVerdictInfo & grammarBuildSessionRecord
+  const vOk = C.grammarVerdictInfo({ ok: true, used_structure: true });
+  assert.strictEqual(vOk.cls, 'ok');
+  assert.strictEqual(vOk.title, 'Chính xác!');
+  assert.strictEqual(vOk.badgeText, 'Đúng cấu trúc');
+
+  const vPartial = C.grammarVerdictInfo({ ok: false, used_structure: true });
+  assert.strictEqual(vPartial.cls, 'warn');
+  assert.strictEqual(vPartial.title, 'Đúng cấu trúc · chưa khớp ý đề');
+  assert.strictEqual(vPartial.badgeText, '');
+
+  const vBadStruct = C.grammarVerdictInfo({ ok: false, used_structure: false });
+  assert.strictEqual(vBadStruct.cls, 'bad');
+  assert.strictEqual(vBadStruct.title, 'Chưa đúng rồi');
+  assert.strictEqual(vBadStruct.badgeText, 'Chưa dùng đúng cấu trúc');
+
+  const sess = C.grammarBuildSessionRecord(topics[0], [
+    {
+      q: { type: 'write', prompt_vi: 'Viết 1 câu về đồng nghiệp dùng Not only...', sample: 'Not only did Minh finish on time, but he also helped new hires.' },
+      ok: false,
+      used_structure: true,
+      user: 'Not only did Phuc complete the project in time, but he also helped me a lot with my course-work',
+      fixed: 'Not only did Phuc complete the project on time, but he also helped new members.',
+      why: 'Đúng cấu trúc nhưng in time lệch sắc thái và chưa đúng ý đề đồng nghiệp.',
+      better: 'Not only did Minh complete the project on time, but he also mentored new hires.',
+      rechecks: [{ sentence: 'Not only did Phuc complete the project on time, but he also supported new teammates.', ok: true, used_structure: true, fixed: 'Not only did Phuc complete the project on time, but he also supported new teammates.', why_vi: 'Rất tốt!', t: 2000 }],
+      discuss: [
+        { role: 'user', text: 'in time sai hẳn hay chỉ kém tự nhiên?' },
+        { role: 'assistant', text: 'Không sai ngữ pháp, nhưng on time hợp với đúng hạn deadline hơn.', follow_hint: 'Xem thêm ví dụ on time vs in time?' },
+        { role: 'user', text: '   ' }, // bị lọc bỏ
+      ],
+    },
+  ], { id: 'gp_1', t: 3000, day: k, ok: 0, total: 1, passed: false, prevBox: 1, nextBox: 1 });
+  assert.strictEqual(sess.topicId, 'topic-a');
+  assert.strictEqual(sess.ok, 0); // chấm lại và bàn luận KHÔNG đổi điểm lần đầu
+  assert.strictEqual(sess.items[0].used_structure, true);
+  assert.strictEqual(sess.items[0].rechecks.length, 1);
+  assert.strictEqual(sess.items[0].rechecks[0].ok, true);
+  assert.strictEqual(sess.items[0].discuss.length, 2);
+  assert.strictEqual(sess.items[0].discuss[1].follow_hint, 'Xem thêm ví dụ on time vs in time?');
+});
+
+t('Đợt M — dsaErrorDiagnostics trích lỗi đúng dòng/cột từ chuỗi lỗi thật của C++, Python, JavaScript', () => {
+  // 1. C++ Compile Error thật từ g++ (gồm error, warning, bỏ note: và bỏ harness_main.cpp)
+  const cppErr = [
+    'In file included from harness_main.cpp:42:',
+    'solution.cpp: In member function \'std::vector<int> Solution::twoSum(std::vector<int>&, int)\':',
+    'solution.cpp:5:12: error: expected \';\' before \'return\'',
+    '    5 |     return {};',
+    '      |            ^',
+    'solution.cpp:4:9: warning: unused variable \'tmp\' [-Wunused-variable]',
+    'solution.cpp:4:9: note: suggested alternative: \'tm\'',
+    'harness_main.cpp:210:5: error: unrelated harness line',
+    'C:\\Users\\HP\\AppData\\Local\\Temp\\dsa\\solution.cpp:9:3: fatal error: bad.h: No such file or directory',
+  ].join('\n');
+  const cppDiags = C.dsaErrorDiagnostics({ verdict: 'Compile Error', error: cppErr, results: [] }, 'cpp');
+  assert.strictEqual(cppDiags.length, 3);
+  assert.deepStrictEqual(cppDiags[0], { line: 4, col: 9, severity: 'warning', message: "unused variable 'tmp' [-Wunused-variable]" });
+  assert.deepStrictEqual(cppDiags[1], { line: 5, col: 12, severity: 'error', message: "expected ';' before 'return'" });
+  assert.deepStrictEqual(cppDiags[2], { line: 9, col: 3, severity: 'error', message: 'bad.h: No such file or directory' });
+
+  // 2. Python SyntaxError (trong result.error) và Runtime Error lặp trên nhiều test (trong results[i].error -> tự loại trùng)
+  const pySyn = C.dsaErrorDiagnostics({ verdict: 'Runtime Error', error: "SyntaxError (dòng 3): expected ':'", results: [] }, 'python');
+  assert.deepStrictEqual(pySyn, [{ line: 3, col: 1, severity: 'error', message: "SyntaxError: expected ':'" }]);
+
+  const pyRe = C.dsaErrorDiagnostics({
+    verdict: 'Runtime Error',
+    error: '',
+    results: [
+      { index: 0, passed: false, error: 'ZeroDivisionError (dòng 6): division by zero' },
+      { index: 1, passed: false, error: 'ZeroDivisionError (dòng 6): division by zero' },
+      { index: 2, passed: false, error: 'IndexError (dòng 8): list index out of range' },
+    ],
+  }, 'python');
+  assert.strictEqual(pyRe.length, 2);
+  assert.strictEqual(pyRe[0].line, 6);
+  assert.ok(pyRe[0].message.includes('ZeroDivisionError'));
+  assert.strictEqual(pyRe[1].line, 8);
+  assert.ok(pyRe[1].message.includes('IndexError'));
+
+  // 3. JavaScript (Web Worker) lỗi biên dịch và runtime
+  const jsSyn = C.dsaErrorDiagnostics({ verdict: 'Runtime Error', error: "SyntaxError (dòng 2): Unexpected token ';'", results: [] }, 'js');
+  assert.deepStrictEqual(jsSyn, [{ line: 2, col: 1, severity: 'error', message: "SyntaxError: Unexpected token ';'" }]);
+
+  const jsRe = C.dsaErrorDiagnostics({
+    verdict: 'Runtime Error',
+    results: [{ index: 0, passed: false, error: 'ReferenceError (dòng 4): ans is not defined' }],
+  }, 'js');
+  assert.deepStrictEqual(jsRe, [{ line: 4, col: 1, severity: 'error', message: 'ReferenceError: ans is not defined' }]);
+
+  // 4. Accepted hoặc Time Limit không có dòng cụ thể -> mảng rỗng
+  assert.deepStrictEqual(C.dsaErrorDiagnostics({ verdict: 'Accepted', results: [] }, 'cpp'), []);
+  assert.deepStrictEqual(C.dsaErrorDiagnostics({ verdict: 'Time Limit', error: 'Quá giới hạn 2 giây', results: [] }, 'js'), []);
+});
+
+t('Đợt M — dsaDiffHint & dsaDiffDetail chỉ ra chỗ lệch đầu tiên (mảng, 2D, chuỗi, bool, null/rỗng)', () => {
+  // Bằng nhau -> rỗng
+  assert.strictEqual(C.dsaDiffHint([1, 2], [1, 2]), '');
+  assert.strictEqual(C.dsaDiffDetail([1, 2], [1, 2]).kind, 'equal');
+
+  // Mảng khác độ dài
+  assert.strictEqual(C.dsaDiffHint([1, 2, 3], [1, 2]), 'Mong đợi 3 phần tử, nhận 2');
+  assert.strictEqual(C.dsaDiffDetail([1, 2, 3], [1, 2]).kind, 'array-len');
+  assert.ok(C.dsaDiffHint([1, 2], []).includes('mảng rỗng'));
+
+  // Mảng khác ở vị trí [2]
+  assert.strictEqual(C.dsaDiffHint([1, 2, 4], [1, 2, 5]), 'Khác ở vị trí [2]: mong đợi 4, nhận 5');
+  const dArr = C.dsaDiffDetail([1, 2, 4], [1, 2, 5]);
+  assert.strictEqual(dArr.kind, 'array-elem');
+  assert.deepStrictEqual(dArr.path, [2]);
+
+  // Mảng 2 chiều khác ở [1][0] và khác độ dài hàng con
+  const h2d = C.dsaDiffHint([[1, 2], [3, 4]], [[1, 2], [9, 4]]);
+  assert.strictEqual(h2d, 'Khác ở vị trí [1][0]: mong đợi 3, nhận 9');
+  assert.deepStrictEqual(C.dsaDiffDetail([[1, 2], [3, 4]], [[1, 2], [9, 4]]).path, [1, 0]);
+  assert.strictEqual(C.dsaDiffHint([[1, 2], [3, 4]], [[1, 2], [3]]), 'Khác ở vị trí [1]: mong đợi 2 phần tử, nhận 1');
+
+  // Chuỗi: khác ký tự đầu tiên, thiếu ký tự, chuỗi rỗng
+  const dStr = C.dsaDiffDetail('hello', 'hxllo');
+  assert.strictEqual(dStr.kind, 'string');
+  assert.strictEqual(dStr.charIndex, 1);
+  assert.ok(dStr.hint.includes('[1]') && dStr.hint.includes('"e"') && dStr.hint.includes('"x"'), dStr.hint);
+
+  const dStrShort = C.dsaDiffDetail('hello', 'hel');
+  assert.strictEqual(dStrShort.charIndex, 3);
+  assert.ok(dStrShort.hint.includes('độ dài 5') && dStrShort.hint.includes('nhận 3'), dStrShort.hint);
+
+  assert.ok(C.dsaDiffHint('abc', '').includes('chuỗi rỗng'));
+
+  // true/false
+  assert.strictEqual(C.dsaDiffHint(true, false), 'Mong đợi true, nhưng nhận false');
+
+  // null / undefined / khác kiểu
+  assert.ok(C.dsaDiffHint([1, 2], null).includes('null'));
+  assert.ok(C.dsaDiffHint(5, undefined).includes('undefined'));
+  assert.ok(C.dsaDiffHint([1], 1).includes('Khác kiểu dữ liệu'));
+});
+
+t('Đợt M — Khóa luận: cộng phút theo bước, link VS Code, chuẩn hóa summary, giữ step khi tạm dừng/+phút', () => {
+  // Cộng phút theo bước
+  const byStep = C.thesisMinutesByStep([
+    { t: 1000, min: 50, step: 'b28', stepTitle: 'Bước 28 · Thu thập' },
+    { t: 2000, min: 35, step: 'b28' },
+    { t: 3000, min: 50, step: 'b34' },
+    { t: 4000, min: 50 }, // phiên chung không gắn bước
+    { t: 5000, min: 0, step: 'b34' },
+  ]);
+  assert.deepStrictEqual(byStep, { b28: 85, b34: 50 });
+
+  // Trạng thái xong / bỏ qua
+  assert.strictEqual(C.thesisIsDoneStatus('Xong'), true);
+  assert.strictEqual(C.thesisIsDoneStatus('Bỏ qua'), true);
+  assert.strictEqual(C.thesisIsDoneStatus('Đang làm'), false);
+  assert.strictEqual(C.thesisIsDoneStatus('Chưa làm'), false);
+
+  // Link VS Code: đổi \ sang /, encodeURI, gắn :dòng
+  assert.strictEqual(
+    C.thesisVscodeUrl('E:\\baitap\\KLTN\\KLTN\\ke_hoach\\KE_HOACH.md', 412),
+    'vscode://file/E:/baitap/KLTN/KLTN/ke_hoach/KE_HOACH.md:412'
+  );
+  assert.strictEqual(
+    C.thesisVscodeUrl('E:\\my folder\\kế hoạch.md', 15),
+    'vscode://file/E:/my%20folder/k%E1%BA%BF%20ho%E1%BA%A1ch.md:15'
+  );
+  assert.strictEqual(C.thesisVscodeUrl('', 10), '');
+
+  // Các hàm đồng hồ tập trung giữ nguyên step và stepTitle
+  const t0 = 1764300000000;
+  const run0 = { start: t0, min: 50, pausedAt: null, pausedMs: 0, step: 'b28', stepTitle: 'Bước 28 · API' };
+  const p = C.focusPause(run0, t0 + 600000);
+  assert.strictEqual(p.step, 'b28');
+  assert.strictEqual(p.stepTitle, 'Bước 28 · API');
+  const r = C.focusResume(p, t0 + 900000);
+  assert.strictEqual(r.step, 'b28');
+  assert.strictEqual(r.stepTitle, 'Bước 28 · API');
+  const a = C.focusAddMinutes(r, 5);
+  assert.strictEqual(a.step, 'b28');
+  assert.strictEqual(a.stepTitle, 'Bước 28 · API');
+
+  // thesisNormalizeSummary rút gọn gọn để lưu trong S.thesisSummary
+  const norm = C.thesisNormalizeSummary({
+    fetchedAt: '2026-11-28T09:00:00Z',
+    summary: { tasks: 194, tasksDone: 118, pct: 61, hoursLeft: 86.5, daysLeft: 33, hoursPerDay: 2.6 },
+    next: [{ step: 'b33', stepLabel: 'Bước 33', stepTitle: 'Khóa cấu hình', overdue: true, task: { id: '33.1', text: 'Chọn cấu hình cuối' } }],
+  });
+  assert.strictEqual(norm.hoursLeft, 86.5);
+  assert.strictEqual(norm.daysLeft, 33);
+  assert.strictEqual(norm.hoursPerDay, 2.6);
+  assert.strictEqual(norm.tasksDone, 118);
+  assert.strictEqual(norm.tasks, 194);
+  assert.strictEqual(norm.nextTask.step, 'b33');
+  assert.strictEqual(norm.nextTask.taskText, 'Chọn cấu hình cuối');
+  assert.strictEqual(C.thesisNormalizeSummary(null), null);
+});
+
+t('Đợt M — dailyPlan & planStepDetail tính số phiên khóa luận theo thesisSummary và mức trần thesisMaxSessions', () => {
+  const k = '2026-11-28';
+  const baseSet = {
+    toeicDate: '2026-12-25',
+    thesisDate: '2026-12-31',
+    thesisTargetHours: 40,
+    thesisMaxSessions: 4,
+    dailyNewWords: 10,
+    enabledTracks: C.DEFAULT_ENABLED_TRACKS,
+    earlyTracks: false,
+  };
+
+  // 1. Có thesisSummary: hoursPerDay = 2.6 -> ceil(2.6 * 60 / 50) = ceil(3.12) = 4 phiên (đúng mức trần 4)
+  const ts1 = { hoursLeft: 86, daysLeft: 33, hoursPerDay: 2.6, fetchedAt: '2026-11-28T08:00:00Z' };
+  const next1 = [{ step: 'b33', stepLabel: 'Bước 33', stepTitle: 'Khóa cấu hình', task: { id: '33.1', text: 'Tạo tag khóa' } }];
+  const plan1 = C.dailyPlan(k, { settings: baseSet, thesisSummary: ts1, thesisNext: next1, state: { thesis: [] } });
+  const th1 = plan1.find(s => s.id === 'thesis');
+  assert.ok(th1);
+  assert.strictEqual(th1.target, 4);
+  assert.strictEqual(th1.href, '#/khoa-luan');
+  assert.ok(th1.detail.includes('Sheet: còn ~86 giờ / 33 ngày ≈ 2.6 giờ/ngày · mức trần 4 phiên'), th1.detail);
+  assert.ok(th1.detail.includes('Bước 33 · Khóa cấu hình: Tạo tag khóa'), th1.detail);
+
+  // 2. Đổi thesisMaxSessions = 6 và hoursPerDay = 5 -> ceil(300 / 50) = 6 phiên; với max = 2 thì kẹp ở 2
+  const tsHeavy = { hoursLeft: 165, daysLeft: 33, hoursPerDay: 5, fetchedAt: '2026-11-28T08:00:00Z' };
+  const planMax6 = C.dailyPlan(k, { settings: Object.assign({}, baseSet, { thesisMaxSessions: 6 }), thesisSummary: tsHeavy, state: { thesis: [] } });
+  assert.strictEqual(planMax6.find(s => s.id === 'thesis').target, 6);
+  const planMax2 = C.dailyPlan(k, { settings: Object.assign({}, baseSet, { thesisMaxSessions: 2 }), thesisSummary: tsHeavy, state: { thesis: [] } });
+  assert.strictEqual(planMax2.find(s => s.id === 'thesis').target, 2);
+
+  // 3. hoursPerDay rất nhỏ (0.2h/ngày) -> kẹp tối thiểu 1 phiên; hoursLeft = 0 -> bỏ bước khóa luận
+  const tsLight = { hoursLeft: 5, daysLeft: 33, hoursPerDay: 0.2, fetchedAt: '2026-11-28T08:00:00Z' };
+  assert.strictEqual(C.dailyPlan(k, { settings: baseSet, thesisSummary: tsLight, state: { thesis: [] } }).find(s => s.id === 'thesis').target, 1);
+
+  const tsDone = { hoursLeft: 0, daysLeft: 33, hoursPerDay: 0, fetchedAt: '2026-11-28T08:00:00Z' };
+  assert.strictEqual(C.dailyPlan(k, { settings: baseSet, thesisSummary: tsDone, state: { thesis: [] } }).find(s => s.id === 'thesis'), undefined);
+
+  // 4. Không có dữ liệu sheet -> quay về cách cũ dùng thesisTargetHours (40h / 33 ngày -> 2 phiên)
+  const planFallback = C.dailyPlan(k, { settings: baseSet, thesisSummary: null, state: { thesis: [] } });
+  const thFb = planFallback.find(s => s.id === 'thesis');
+  assert.ok(thFb);
+  assert.strictEqual(thFb.target, 2);
+  assert.ok(thFb.detail.includes('Đã làm 0/40 giờ'), thFb.detail);
+});
+
+t('Đợt N — renderSimpleMarkdown an toàn (escape HTML, **đậm**, `code`, danh sách "- ")', () => {
+  // 1. Escape XSS trước khi định dạng
+  const xss = C.renderSimpleMarkdown('<script>alert(1)</script> **đậm** `<img onerror=x>` & "quote"');
+  assert.ok(!xss.includes('<script>') && !xss.includes('<img'));
+  assert.ok(xss.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(xss.includes('<strong>đậm</strong>'));
+  assert.ok(xss.includes('<code>&lt;img onerror=x&gt;</code>'));
+  assert.ok(xss.includes('&amp; &quot;quote&quot;'));
+
+  // 2. **`main`** (đậm bọc code) và ** bên trong `code` không bị đổi thành <strong>
+  const mixed = C.renderSimpleInlineMarkdown('Hàm **`main`** và `2 ** 3` là **rất quan trọng**');
+  assert.strictEqual(mixed, 'Hàm <strong><code>main</code></strong> và <code>2 ** 3</code> là <strong>rất quan trọng</strong>');
+
+  // 3. Đoạn văn và danh sách gạch đầu dòng (kể cả không có dòng trống ngăn cách)
+  const md = 'Đoạn mở đầu:\n- Mục **một** dùng `val`\n- Mục hai\n\nĐoạn kết.';
+  const html = C.renderSimpleMarkdown(md);
+  assert.strictEqual(html, '<p>Đoạn mở đầu:</p><ul><li>Mục <strong>một</strong> dùng <code>val</code></li><li>Mục hai</li></ul><p>Đoạn kết.</p>');
+  assert.strictEqual(C.renderSimpleMarkdown(''), '');
+});
+
+t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương, khái niệm, chuỗi ngày, xáo quiz và dailyPlan', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const cur = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'kotlin', 'curriculum.json'), 'utf8'));
+  const c01 = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'kotlin', 'lessons', 'c01.json'), 'utf8'));
+  const roadmap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'roadmap.json'), 'utf8'));
+
+  // 1. Helpers cơ bản
+  assert.strictEqual(C.kotlinHasMain('fun main() { println(1) }'), true);
+  assert.strictEqual(C.kotlinHasMain('fun main(args: Array<String>) {}'), true);
+  assert.strictEqual(C.kotlinHasMain('fun add(a: Int, b: Int) = a + b'), false);
+
+  const ready = C.kotlinReadyLessons(cur);
+  assert.ok(ready.length >= 6);
+  assert.strictEqual(ready[0].id, 'c01-l01');
+  assert.strictEqual(C.kotlinFindLesson(cur, 'c01-l01').chapterId, 'c01');
+  assert.strictEqual(C.kotlinFindLesson(cur, 'khong-ton-tai'), null);
+
+  // 2. Bắt đầu trắng: bài kế tiếp là c01-l01, trạng thái todo, prereq c01-l02 chưa xong
+  let lab = C.blankKotlinLab();
+  assert.strictEqual(C.kotlinNextLesson(cur, lab).id, 'c01-l01');
+  assert.strictEqual(C.kotlinLessonStatus('c01-l01', lab, c01.lessons[0]), 'todo');
+  const unmet02 = C.kotlinUnmetPrereqs(cur.chapters[0].lessons[1], cur, lab);
+  assert.strictEqual(unmet02.length, 1);
+  assert.strictEqual(unmet02[0].id, 'c01-l01');
+
+  // 3. Mở bài c01-l01 -> in_progress; làm từng bài tập và quiz -> chỉ xong khi ĐỦ mọi bài tập + đã làm quiz
+  const t27 = Date.parse('2026-11-27T10:00:00Z');
+  const t28 = Date.parse('2026-11-28T10:00:00Z');
+  const l1 = c01.lessons[0];
+  let sync = C.kotlinSyncLessonStatus(lab, l1, { markStarted: true, today: '2026-11-27', now: t27 });
+  lab = sync.kotlinLab;
+  assert.strictEqual(sync.status, 'in_progress');
+  assert.strictEqual(sync.justDone, false);
+
+  // Thử sai rồi đúng cho bài tập đầu tiên
+  const ex1 = l1.exercises[0];
+  let rFail = C.kotlinRecordExerciseResult(lab, ex1.id, { accepted: false, hintsShown: 2, today: '2026-11-27', now: t27 + 1000 });
+  lab = rFail.kotlinLab;
+  assert.strictEqual(rFail.firstSolve, false);
+  assert.strictEqual(lab.exercises[ex1.id].attempts, 1);
+  assert.strictEqual(lab.exercises[ex1.id].hintsShown, 2);
+  assert.strictEqual(C.kotlinIsExerciseDone(lab.exercises[ex1.id]), false);
+
+  let rOk = C.kotlinRecordExerciseResult(lab, ex1.id, { accepted: true, today: '2026-11-27', now: t27 + 2000 });
+  lab = rOk.kotlinLab;
+  assert.strictEqual(rOk.firstSolve, true);
+  assert.strictEqual(lab.exercises[ex1.id].attempts, 2);
+  assert.strictEqual(lab.exercises[ex1.id].hintsShown, 2); // giữ hintsShown cũ
+
+  // Giải lại lần 2 không tính firstSolve
+  let rOk2 = C.kotlinRecordExerciseResult(lab, ex1.id, { accepted: true, today: '2026-11-27', now: t27 + 3000 });
+  assert.strictEqual(rOk2.firstSolve, false);
+
+  // Giải hết các bài tập còn lại của bài 1, nhưng CHƯA làm quiz -> bài chưa xong
+  for (let i = 1; i < l1.exercises.length; i++) {
+    lab = C.kotlinRecordExerciseResult(lab, l1.exercises[i].id, { accepted: true, today: '2026-11-27', now: t27 + 4000 + i * 1000 }).kotlinLab;
+  }
+  const exCnt1 = C.kotlinLessonExercisesCount(l1.id, lab, l1);
+  assert.strictEqual(exCnt1.solved, l1.exercises.length);
+  assert.strictEqual(exCnt1.total, l1.exercises.length);
+  assert.strictEqual(C.kotlinCheckLessonDone(l1, lab), false);
+
+  // Làm quiz với 1 câu sai (index 1) -> vẫn hoàn thành bài và ghi câu sai vào danh sách ôn
+  const qRes = C.kotlinRecordQuizResult(lab, l1.id, [1, 1, 99], l1.quiz.length, { today: '2026-11-28', now: t28 });
+  lab = qRes.kotlinLab;
+  assert.deepStrictEqual(qRes.quiz.wrong, [1]);
+  assert.strictEqual(qRes.quiz.correct, l1.quiz.length - 1);
+  assert.strictEqual(C.kotlinCheckLessonDone(l1, lab), true);
+
+  sync = C.kotlinSyncLessonStatus(lab, l1, { today: '2026-11-28', now: t28 + 1000 });
+  lab = sync.kotlinLab;
+  assert.strictEqual(sync.status, 'done');
+  assert.strictEqual(sync.justDone, true);
+  // Đồng bộ lần 2 không báo justDone nữa
+  assert.strictEqual(C.kotlinSyncLessonStatus(lab, l1, { today: '2026-11-28', now: t28 + 2000 }).justDone, false);
+
+  // 4. Sau khi xong c01-l01: bài kế tiếp là c01-l02, prereq c01-l02 đã thỏa, concepts đã học gồm concepts bài 1
+  assert.strictEqual(C.kotlinNextLesson(cur, lab).id, 'c01-l02');
+  assert.deepStrictEqual(C.kotlinUnmetPrereqs(cur.chapters[0].lessons[1], cur, lab), []);
+  const learned = C.kotlinLearnedConcepts(cur, lab);
+  l1.concepts.forEach(c => assert.ok(learned.includes(c), 'thiếu concept đã học ' + c));
+
+  // kotlinConceptsForReview cho c01-l02 gồm concepts bài 1 + bài 2, không chứa concepts chương 2
+  const forRev = C.kotlinConceptsForReview(cur, lab, 'c01-l02');
+  cur.chapters[0].lessons[1].concepts.forEach(c => assert.ok(forRev.includes(c)));
+  assert.ok(!forRev.includes('coroutines'));
+
+  // 5. Thống kê chương 1, chuỗi ngày học (27/11 và 28/11 -> 2 ngày) và tổng quan Xưởng Kotlin
+  const ch1Stats = C.kotlinChapterStats(cur.chapters[0], lab, c01);
+  assert.strictEqual(ch1Stats.doneLessons, 1);
+  assert.strictEqual(ch1Stats.totalLessons, c01.lessons.length);
+  assert.strictEqual(ch1Stats.exercisesSolved, l1.exercises.length);
+  assert.strictEqual(ch1Stats.projectDone, false);
+
+  const labStats = C.kotlinLabStats(cur, lab, '2026-11-28', { c01 });
+  assert.strictEqual(labStats.doneLessons, 1);
+  assert.strictEqual(labStats.exercisesSolved, l1.exercises.length);
+  assert.strictEqual(labStats.streak.count, 2);
+  assert.strictEqual(labStats.streak.activeToday, true);
+  assert.strictEqual(labStats.wrongQuizCount, 1);
+  assert.strictEqual(labStats.wrongQuizLessons[0].lessonId, 'c01-l01');
+
+  // Chuỗi ngày bị đứt khi bỏ qua 2 ngày
+  assert.strictEqual(C.kotlinLabStreak(lab, '2026-11-30').count, 0);
+  // Hôm qua học, hôm nay chưa học -> vẫn giữ chuỗi 2 ngày
+  const stYest = C.kotlinLabStreak(lab, '2026-11-29');
+  assert.strictEqual(stYest.count, 2);
+  assert.strictEqual(stYest.activeToday, false);
+
+  // 6. kotlinNextAfterLesson: bài giữa -> bài kế tiếp; bài cuối chương 1 -> project c01
+  assert.strictEqual(C.kotlinNextAfterLesson(cur, 'c01-l01').href, '#/kotlin/bai/c01-l02');
+  const lastC01 = cur.chapters[0].lessons[cur.chapters[0].lessons.length - 1];
+  const afterLast = C.kotlinNextAfterLesson(cur, lastC01.id);
+  assert.strictEqual(afterLast.kind, 'project');
+  assert.strictEqual(afterLast.href, '#/kotlin/project/c01');
+
+  // 7. Xáo đáp án quiz cố định theo seed, giữ đúng đáp án thật
+  const q0 = l1.quiz[0];
+  const shA = C.kotlinQuizShuffledOptions(q0, 'c01-l01#0');
+  const shB = C.kotlinQuizShuffledOptions(q0, 'c01-l01#0');
+  assert.deepStrictEqual(shA, shB);
+  assert.strictEqual(shA.options.length, q0.options.length);
+  assert.strictEqual(shA.options[shA.answer], q0.options[q0.answer]);
+
+  // 8. Tích hợp dailyPlan, resolveNextRoute, planStepDetail, applyEvent, rerollQuest và upgradeDayPlan
+  const ctx = {
+    vocab: [],
+    state: { attempts: [], thesis: [], grammar: {}, kotlinLab: lab, studyPlan: C.blankStudyPlan() },
+    roadmap,
+    kotlinCurriculum: cur,
+    today: '2026-11-28',
+    settings: { toeicDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, dailyNewWords: 10, enabledTracks: C.DEFAULT_ENABLED_TRACKS, earlyTracks: false },
+  };
+  const plan = C.dailyPlan('2026-11-28', ctx);
+  const ktStep = plan.find(s => s.id === 'kotlin');
+  assert.ok(ktStep);
+  assert.strictEqual(ktStep.href, '#/kotlin/tiep-theo');
+  assert.strictEqual(ktStep.detail, 'Tiếp theo: ' + cur.chapters[0].lessons[1].title);
+  assert.strictEqual(C.resolveNextRoute('kotlin', ctx), '#/kotlin/bai/c01-l02');
+
+  let day = { planV: 2, quests: plan, rerolled: false, full: false };
+  // Đổi việc bước kotlin -> bản nhẹ (không biến thành interview/dsa gây trùng bước job)
+  const rerolledKt = C.rerollQuest(day, 'kotlin', ctx);
+  assert.strictEqual(rerolledKt.quests.find(q => q.id === 'kotlin').kind, 'kotlin');
+  assert.ok(rerolledKt.quests.find(q => q.id === 'kotlin').label.includes('(bản nhẹ)'));
+
+  // Xong 1 bài Kotlin -> progress('kotlin', 1) đánh dấu xong bước kotlin
+  day = C.applyEvent(day, 'kotlin', 1).day;
+  assert.strictEqual(day.quests.find(q => q.id === 'kotlin').progress, 1);
+  assert.strictEqual(day.quests.find(q => q.id === 'kotlin').done, true);
+
+  // upgradeDayPlan từ ngày cũ có job.kind === 'kotlin' -> giữ tiến độ ở bước 'kotlin' mới, KHÔNG nhân đôi sang bước 'job'
+  const legacyKtJob = {
+    planV: 2,
+    quests: [{ id: 'job', kind: 'kotlin', group: 'job', label: 'Kotlin cũ', target: 1, progress: 1, done: true, href: '#/kotlin' }],
+  };
+  const upKt = C.upgradeDayPlan(legacyKtJob, plan);
+  assert.strictEqual(upKt.quests.find(q => q.id === 'kotlin').done, true);
+  assert.notStrictEqual(upKt.quests.find(q => q.id === 'job').kind, 'kotlin');
 });
 
 console.log(pass + ' test đạt');

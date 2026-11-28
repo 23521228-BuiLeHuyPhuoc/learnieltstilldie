@@ -40,12 +40,16 @@
 
   // ---------------- Dữ liệu ----------------
   let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, WORDLISTS = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
+  let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
+  let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
     beforeFlush.push(f);
-    onCleanup(() => { beforeFlush = beforeFlush.filter(x => x !== f); });
+    const off = () => { beforeFlush = beforeFlush.filter(x => x !== f); };
+    onCleanup(off);
+    return off;
   }
   // Lưu kèm số phiên bản (baseRev). Server thấy lệch thì trả 409: tab này đã cũ, ngừng lưu và nhắc tải lại,
   // để không ghi đè tiến độ vừa lưu ở tab khác. Mỗi loại dữ liệu chỉ có một yêu cầu lưu đang chạy.
@@ -121,9 +125,63 @@
       state: S,
       grammarTopics: (GRAMMAR && GRAMMAR.topics) || [],
       roadmap: ROADMAP,
+      kotlinCurriculum: KOTLIN_CURRICULUM,
       settings: SET,
+      thesisSummary: (THESIS_DATA && C.thesisNormalizeSummary(THESIS_DATA)) || (S && S.thesisSummary) || null,
+      thesisNext: (THESIS_DATA && Array.isArray(THESIS_DATA.next)) ? THESIS_DATA.next : null,
       today: k || today(),
     };
+  }
+  async function fetchThesisData(refresh) {
+    if (thesisInflight && !refresh) return thesisInflight;
+    const isRef = !!refresh;
+    thesisLoading = !THESIS_DATA;
+    thesisRefreshing = isRef;
+    if (isRef) thesisLoadErr = '';
+    const p = api('/thesis' + (isRef ? '?refresh=1' : ''))
+      .then(res => {
+        THESIS_DATA = res;
+        thesisLoadErr = '';
+        thesisLoading = false;
+        thesisRefreshing = false;
+        if (thesisInflight === p) thesisInflight = null;
+        if (S) {
+          const norm = C.thesisNormalizeSummary(res);
+          if (norm) {
+            const prevStr = JSON.stringify(S.thesisSummary || null);
+            const nextStr = JSON.stringify(norm);
+            const k = today();
+            const curDay = ensureDay();
+            const upgraded = C.upgradeDayPlan(curDay, C.dailyPlan(k, buildPlanCtx(k)));
+            const dayChanged = JSON.stringify(curDay) !== JSON.stringify(upgraded);
+            if (prevStr !== nextStr || dayChanged) {
+              S.thesisSummary = norm;
+              S.days[k] = upgraded;
+              save();
+            }
+          }
+        }
+        renderSidebar();
+        refreshToday();
+        if (routeKey() === 'khoa-luan') {
+          animateNext = false;
+          viewThesis();
+        }
+        return res;
+      })
+      .catch(e => {
+        thesisLoadErr = (e && e.message) || 'Không đọc được kế hoạch khóa luận';
+        thesisLoading = false;
+        thesisRefreshing = false;
+        if (thesisInflight === p) thesisInflight = null;
+        if (routeKey() === 'khoa-luan') {
+          animateNext = false;
+          viewThesis();
+        }
+        throw e;
+      });
+    thesisInflight = p;
+    return p;
   }
   function ensureDay() {
     const k = today();
@@ -134,6 +192,19 @@
     } else if (!(Number(cur.planV) >= 2)) {
       S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
       save();
+    } else {
+      const ktEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.kotlin !== false;
+      const missingKotlin = ktEnabled && !cur.quests.some(q => q && q.id === 'kotlin');
+      if (missingKotlin) {
+        S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
+        save();
+      } else {
+        const mig = C.migrateDayPlanRoutes(cur);
+        if (mig.changed) {
+          S.days[k] = mig.day;
+          save();
+        }
+      }
     }
     return S.days[k];
   }
@@ -372,8 +443,10 @@
     let focusPill = '';
     if (S.thesisRun) {
       const paused = C.focusIsPaused(S.thesisRun);
+      const stepLbl = thesisRunStepLabel(S.thesisRun);
+      const tip = (paused ? 'Phiên khóa luận đang tạm dừng' : 'Phiên khóa luận đang chạy') + (stepLbl ? ' · ' + stepLbl : '');
       focusPill = `<span class="thesis-top-group${paused ? ' is-paused' : ''}">` +
-        `<a class="pill thesis-pill${paused ? ' is-paused' : ''}" href="#/khoa-luan" title="${paused ? 'Phiên khóa luận đang tạm dừng' : 'Phiên khóa luận đang chạy'}">${I(paused ? 'pause' : 'timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b>${paused ? '<span class="thesis-pill-tag hide-sm">Tạm dừng</span>' : ''}</a>` +
+        `<a class="pill thesis-pill${paused ? ' is-paused' : ''}" href="#/khoa-luan" title="${esc(tip)}">${I(paused ? 'pause' : 'timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b>${paused ? '<span class="thesis-pill-tag hide-sm">Tạm dừng</span>' : ''}</a>` +
         `<button type="button" class="pill thesis-pip-btn${pipOpen ? ' active' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}" aria-label="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi'}">${I('picture-in-picture-2')}<span class="hide-sm">${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</span></button>` +
         `</span>`;
     } else if (S.breakRun) {
@@ -443,12 +516,14 @@
     const thesisMin = ((S && S.thesis) || []).reduce((a, x) => a + (Number(x && x.min) || 0), 0);
     const thesisHrs = round1(thesisMin / 60);
     const thesisTarget = Math.max(1, Number((SET && SET.thesisTargetHours) || 40));
-    const thesisBadge = thesisHrs + '/' + thesisTarget + ' giờ';
+    const tsBadgeSrc = (THESIS_DATA && THESIS_DATA.summary) || (S && S.thesisSummary) || null;
+    const thesisBadge = (tsBadgeSrc && Number(tsBadgeSrc.tasks) > 0)
+      ? (tsBadgeSrc.tasksDone + '/' + tsBadgeSrc.tasks)
+      : (thesisHrs + '/' + thesisTarget + ' giờ');
 
     const doneMap = (S && S.roadmap && S.roadmap.done) || {};
-    const ktTrack = roadmapTrackById('kotlin-android');
-    const ktPr = ktTrack ? C.roadmapTrackProgress(ktTrack, doneMap) : null;
-    const ktBadge = ktPr && ktPr.total ? ktPr.done + '/' + ktPr.total : '';
+    const klStats = KOTLIN_CURRICULUM ? C.kotlinLabStats(KOTLIN_CURRICULUM, S && S.kotlinLab, k, KOTLIN_CHAPTERS) : null;
+    const ktBadge = klStats && klStats.readyLessons ? (klStats.doneLessons + '/' + klStats.readyLessons) : '';
 
     const projIds = ['rn-project-2', 'kotlin-project-1', 'kotlin-project-2'];
     let projDone = 0, projTotal = 0;
@@ -490,7 +565,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -528,6 +603,10 @@
     document.onkeydown = null; view.onclick = null; view.oninput = null; view.onchange = null;
     if (window.speechSynthesis) speechSynthesis.cancel();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'speaking' || parts[0] === 'writing' || parts[0] === 'kotlin')) {
+      location.replace(C.resolveNextRoute(parts[0], buildPlanCtx(today())));
+      return;
+    }
     animateNext = true;
     renderSidebar();
     closeMenu();
@@ -540,7 +619,10 @@
       case 'thi-thu': return parts[1] ? viewMockResult(decodeURIComponent(parts[1])) : viewMockExam();
       case 'toeic': return parts[1] ? viewTask(parts[1]) : viewToeic('all');
       case 'khoa-luan': return viewThesis();
-      case 'kotlin': return viewRoadmapTrack('kotlin-android');
+      case 'kotlin':
+        if (parts[1] === 'bai' && parts[2]) return viewKotlinLesson(decodeURIComponent(parts[2]));
+        if (parts[1] === 'project' && parts[2]) return viewKotlinProject(decodeURIComponent(parts[2]));
+        return viewKotlinLab();
       case 'du-an': return viewProjects();
       case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
       case 'phong-van': return viewInterview();
@@ -1051,6 +1133,10 @@
   // ---------------- Khóa luận: phiên tập trung, nghỉ giữa phiên & Đồng hồ nổi (PiP) ----------------
   const PIP_RING_R = 52;
   const PIP_RING_CIRC = 2 * Math.PI * PIP_RING_R;
+  function thesisRunStepLabel(run) {
+    if (!run || typeof run !== 'object') return '';
+    return String(run.stepTitle || run.step || '').trim();
+  }
 
   function thesisTodayCount() {
     if (!S) return { done: 0, target: 0 };
@@ -1160,13 +1246,15 @@
       const left = C.focusLeft(S.thesisRun, now);
       const ratio = Math.max(0, Math.min(1, left / (min * 60000)));
       const offset = PIP_RING_CIRC * (1 - ratio);
-      modeKey = 'focus:' + (paused ? 'p' : 'r') + ':' + min + ':' + countTxt;
+      const stepLbl = thesisRunStepLabel(S.thesisRun);
+      modeKey = 'focus:' + (paused ? 'p' : 'r') + ':' + min + ':' + (S.thesisRun.step || '') + ':' + stepLbl + ':' + countTxt;
       if (force || modeKey !== pipRenderedKey) {
         html = `
           <div class="pip-head">
             <span class="pip-label">${I('timer')}Khóa luận · phiên ${min} phút</span>
             <span class="pip-head-right">${countBadge}${backBtn}</span>
           </div>
+          ${stepLbl ? `<div class="pip-step" title="${esc(stepLbl)}">${esc(stepLbl)}</div>` : ''}
           <div class="pip-main">
             <div class="pip-ring-wrap">
               <svg class="pip-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
@@ -1191,13 +1279,15 @@
       const left = C.breakLeft(S.breakRun, now);
       const ratio = Math.max(0, Math.min(1, left / (min * 60000)));
       const offset = PIP_RING_CIRC * (1 - ratio);
-      modeKey = 'break:' + min + ':' + countTxt;
+      const stepLbl = thesisRunStepLabel(S.breakRun);
+      modeKey = 'break:' + min + ':' + stepLbl + ':' + countTxt;
       if (force || modeKey !== pipRenderedKey) {
         html = `
           <div class="pip-head">
             <span class="pip-label is-break">${I('coffee')}Nghỉ giữa phiên · ${min} phút</span>
             <span class="pip-head-right">${countBadge}${backBtn}</span>
           </div>
+          ${stepLbl ? `<div class="pip-step" title="${esc(stepLbl)}">Tiếp theo: ${esc(stepLbl)}</div>` : ''}
           <div class="pip-main">
             <div class="pip-ring-wrap">
               <svg class="pip-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
@@ -1217,7 +1307,8 @@
           </div>`;
       }
     } else if (pipPhase && pipPhase.type === 'focus_done') {
-      modeKey = 'focus_done:' + pipPhase.min + ':' + pipPhase.xp + ':' + countTxt;
+      const doneStep = pipPhase.stepTitle || pipPhase.step || '';
+      modeKey = 'focus_done:' + pipPhase.min + ':' + pipPhase.xp + ':' + doneStep + ':' + countTxt;
       if (force || modeKey !== pipRenderedKey) {
         html = `
           <div class="pip-head">
@@ -1226,7 +1317,7 @@
           </div>
           <div class="pip-done">
             <div class="pip-done-title">${I('circle-check-big')}<span>Xong phiên! +${pipPhase.xp} XP</span></div>
-            <div class="pip-done-sub">Đã ghi nhận ${pipPhase.min} phút tập trung${cnt.target > 0 ? ' · hôm nay ' + cnt.done + '/' + cnt.target + ' phiên' : ''}.</div>
+            <div class="pip-done-sub">Đã ghi nhận ${pipPhase.min} phút tập trung${doneStep ? ' · ' + esc(doneStep) : ''}${cnt.target > 0 ? ' · hôm nay ' + cnt.done + '/' + cnt.target + ' phiên' : ''}.</div>
             <div class="pip-actions">
               <button type="button" class="btn sm primary" data-pip-act="start-break">${I('coffee')}Nghỉ 10 phút</button>
               <button type="button" class="btn sm" data-pip-act="dismiss-pip">Để sau</button>
@@ -1234,7 +1325,8 @@
           </div>`;
       }
     } else if (pipPhase && pipPhase.type === 'break_done') {
-      modeKey = 'break_done:' + countTxt;
+      const nextStepLbl = pipPhase.stepTitle || pipPhase.step || '';
+      modeKey = 'break_done:' + nextStepLbl + ':' + countTxt;
       if (force || modeKey !== pipRenderedKey) {
         html = `
           <div class="pip-head">
@@ -1243,7 +1335,7 @@
           </div>
           <div class="pip-done">
             <div class="pip-done-title is-break">${I('timer')}<span>Hết giờ nghỉ</span></div>
-            <div class="pip-done-sub">Sẵn sàng quay lại phiên tập trung 50 phút tiếp theo nhé!</div>
+            <div class="pip-done-sub">${nextStepLbl ? 'Quay lại: ' + esc(nextStepLbl) : 'Sẵn sàng quay lại phiên tập trung 50 phút tiếp theo nhé!'}</div>
             <div class="pip-actions">
               <button type="button" class="btn sm primary" data-pip-act="start-next">${I('play')}Bắt đầu phiên tiếp</button>
               <button type="button" class="btn sm" data-pip-act="dismiss-pip">Để sau</button>
@@ -1286,10 +1378,16 @@
     else if (act === 'confirm-stop-yes') cancelThesisRun();
     else if (act === 'confirm-stop-no') { pipConfirmStop = false; renderPip(true); }
     else if (act === 'focus-main') focusMainTab();
-    else if (act === 'start-break') startBreak(C.BREAK_DEFAULT_MIN);
-    else if (act === 'stop-break') stopBreak();
-    else if (act === 'start-next') startThesis(C.FOCUS_DEFAULT_MIN);
-    else if (act === 'dismiss-pip') { pipPhase = null; closeFocusPip(); }
+    else if (act === 'start-break') {
+      const stp = (pipPhase && pipPhase.step) ? { step: pipPhase.step, stepTitle: pipPhase.stepTitle || '' } : {};
+      startBreak(C.BREAK_DEFAULT_MIN, stp);
+    } else if (act === 'stop-break') stopBreak();
+    else if (act === 'start-next') {
+      const nextStep = (S && S.breakRun && S.breakRun.step)
+        ? { step: S.breakRun.step, stepTitle: S.breakRun.stepTitle || '' }
+        : (pipPhase && pipPhase.step ? { step: pipPhase.step, stepTitle: pipPhase.stepTitle || '' } : {});
+      startThesis(C.FOCUS_DEFAULT_MIN, nextStep);
+    } else if (act === 'dismiss-pip') { pipPhase = null; closeFocusPip(); }
   }
 
   async function openFocusPip(opts) {
@@ -1390,7 +1488,12 @@
   function startThesis(min, opts) {
     const o = opts || {};
     const runMin = Math.max(1, Number(min) || C.FOCUS_DEFAULT_MIN);
-    S.thesisRun = { start: Date.now(), min: runMin, pausedAt: null, pausedMs: 0 };
+    const runObj = { start: Date.now(), min: runMin, pausedAt: null, pausedMs: 0 };
+    if (o.step) {
+      runObj.step = String(o.step).trim();
+      if (o.stepTitle) runObj.stepTitle = String(o.stepTitle).trim();
+    }
+    S.thesisRun = runObj;
     S.breakRun = null;
     pipPhase = null;
     pipConfirmStop = false;
@@ -1400,6 +1503,32 @@
     if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* bỏ qua */ } }
     save();
     syncFocusUI();
+  }
+
+  function startThesisForStep(step, stepTitle) {
+    const stId = String(step || '').trim();
+    const stTitle = String(stepTitle || stId).trim();
+    if (S && S.thesisRun) {
+      if (S.thesisRun.step === stId) {
+        toast('Phiên hiện tại đã gắn với ' + stTitle);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const curLbl = thesisRunStepLabel(S.thesisRun);
+      const msg = curLbl
+        ? 'Phiên đang chạy đang gắn "' + curLbl + '". Đổi sang "' + stTitle + '" (giữ nguyên giờ đang chạy)?'
+        : 'Đang có phiên tập trung đang chạy. Gắn phiên này vào "' + stTitle + '" (giữ nguyên giờ đang chạy)?';
+      if (!confirm(msg)) return;
+      S.thesisRun.step = stId;
+      S.thesisRun.stepTitle = stTitle;
+      save();
+      syncFocusUI();
+      toast('Đã gắn phiên hiện tại vào ' + stTitle, 'ok');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    startThesis(C.FOCUS_DEFAULT_MIN, { step: stId, stepTitle: stTitle });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function togglePauseThesis() {
@@ -1433,15 +1562,24 @@
   function finishThesis(minutes, auto, opts) {
     const o = opts || {};
     const minDone = Math.max(1, Math.round(Number(minutes) || C.FOCUS_DEFAULT_MIN));
-    S.thesis.push({ t: Date.now(), min: minDone });
+    const runStep = (S.thesisRun && S.thesisRun.step) ? String(S.thesisRun.step).trim() : (o.step ? String(o.step).trim() : '');
+    const runStepTitle = (S.thesisRun && S.thesisRun.stepTitle) ? String(S.thesisRun.stepTitle).trim() : (o.stepTitle ? String(o.stepTitle).trim() : '');
+    const rec = { t: Date.now(), min: minDone };
+    if (runStep) {
+      rec.step = runStep;
+      if (runStepTitle) rec.stepTitle = runStepTitle;
+    }
+    S.thesis.push(rec);
     S.thesisRun = null;
     pipConfirmStop = false;
-    pipPhase = (!o.manual && (auto || isPipOpen())) ? { type: 'focus_done', min: minDone, xp: C.XP.thesis } : null;
+    pipPhase = (!o.manual && (auto || isPipOpen()))
+      ? { type: 'focus_done', min: minDone, xp: C.XP.thesis, step: runStep, stepTitle: runStepTitle }
+      : null;
     gain(C.XP.thesis, 'phiên khóa luận');
     progress('thesis', 1);
     if (auto) {
       beep();
-      notify('Hết phiên khóa luận ' + minDone + ' phút', 'Nghỉ 10 phút rồi làm tiếp nhé!');
+      notify('Hết phiên khóa luận ' + minDone + ' phút', (runStepTitle ? runStepTitle + ' · ' : '') + 'Nghỉ 10 phút rồi làm tiếp nhé!');
       toast('Hết phiên ' + minDone + ' phút. Nghỉ 10 phút nhé!', 'quest');
     }
     syncFocusUI();
@@ -1463,10 +1601,16 @@
     cancelThesisRun();
   }
 
-  function startBreak(min) {
+  function startBreak(min, opts) {
+    const o = opts || {};
     const bMin = Math.max(1, Number(min) || C.BREAK_DEFAULT_MIN);
+    const brk = { start: Date.now(), min: bMin };
+    if (o.step) {
+      brk.step = String(o.step).trim();
+      if (o.stepTitle) brk.stepTitle = String(o.stepTitle).trim();
+    }
     S.thesisRun = null;
-    S.breakRun = { start: Date.now(), min: bMin };
+    S.breakRun = brk;
     pipPhase = null;
     pipConfirmStop = false;
     save();
@@ -1483,8 +1627,10 @@
 
   function finishBreak(auto) {
     const bMin = (S && S.breakRun && Number(S.breakRun.min)) || C.BREAK_DEFAULT_MIN;
+    const bStep = (S && S.breakRun && S.breakRun.step) ? String(S.breakRun.step).trim() : '';
+    const bStepTitle = (S && S.breakRun && S.breakRun.stepTitle) ? String(S.breakRun.stepTitle).trim() : '';
     S.breakRun = null;
-    pipPhase = (auto || isPipOpen()) ? { type: 'break_done', min: bMin } : null;
+    pipPhase = (auto || isPipOpen()) ? { type: 'break_done', min: bMin, step: bStep, stepTitle: bStepTitle } : null;
     save();
     if (auto) {
       beep();
@@ -1520,7 +1666,7 @@
 
   function rerollHintFor(q) {
     if (!q) return 'Đổi việc (1 lần/ngày)';
-    if (q.id === 'job' || q.group === 'job') return 'Đổi sang việc Đi làm hợp lệ khác (1 lần/ngày)';
+    if (q.id === 'job') return 'Đổi sang việc Đi làm hợp lệ khác (1 lần/ngày)';
     if (q.kind === 'speaking' || q.kind === 'writing') return 'Đổi dạng bài gợi ý (1 lần/ngày)';
     return 'Đổi sang bản nhẹ giảm một nửa (1 lần/ngày)';
   }
@@ -1616,13 +1762,15 @@
       const gStep = steps.find(q => q.id === 'grammar' || q.kind === 'grammar');
       if (!gStep) return '';
       const topics = GRAMMAR.topics || [];
-      const dueItems = C.grammarDueList(topics, S.grammar || {}, S.studyPlan, k);
-      const nextList = dueItems.length ? dueItems.slice(0, gStep.target).map(x => x.topic) : topics.slice(0, gStep.target);
+      const dueItems = C.nextGrammarDueList(topics, S.grammar || {}, S.studyPlan, k);
+      const remain = Math.max(1, (Number(gStep.target) || 1) - (Number(gStep.progress) || 0));
+      const nextList = dueItems.slice(0, remain).map(x => x.topic);
       const firstHref = nextList[0] ? '#/ngu-phap/' + encodeURIComponent(nextList[0].id) : '#/ngu-phap/sua-loi';
       const done = !!gStep.done;
       const chipsHtml = !done && nextList.length
         ? `<div class="today-here-chips">${nextList.map((t, idx) => `<a class="today-topic-chip" href="#/ngu-phap/${encodeURIComponent(t.id)}"><b>${idx + 1}.</b> ${esc(t.title)}</a>`).join('')}</div>`
-        : '';
+        : (!done ? '<div class="small muted">Đã luyện hết chủ điểm đến hạn hôm nay. Chọn thêm chủ điểm bên dưới hoặc chơi Sửa lỗi 60 giây nhé!</div>' : '');
+      const btnLabel = done ? 'Học thêm' : (nextList.length ? ((gStep.progress || 0) > 0 ? 'Luyện tiếp' : 'Bắt đầu') : 'Sửa lỗi 60 giây');
       return `<div class="card card-pad today-here ${done ? 'done' : ''}">
         <div class="today-here-body">
           <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${gStep.progress || 0}/${gStep.target} chủ điểm</span></div>
@@ -1630,7 +1778,7 @@
           ${done ? `<div class="small muted">Bạn đã hoàn thành ${gStep.progress}/${gStep.target} chủ điểm ngữ pháp hôm nay.</div>` : chipsHtml}
         </div>
         <div class="row today-here-acts">
-          <a class="btn sm primary" href="${firstHref}">${I('play')}${done ? 'Học thêm' : 'Bắt đầu'}</a>
+          <a class="btn sm primary" href="${firstHref}">${I('play')}${btnLabel}</a>
         </div>
       </div>`;
     }
@@ -1638,15 +1786,17 @@
     if (section === 'speaking' || section === 'writing') {
       const step = steps.find(q => q.kind === section);
       if (!step) return '';
-      const fallbackKind = section === 'speaking' ? 's_q12' : 'w_email';
-      const sugKind = step.suggestedKind || (String(step.href || '').startsWith('#/toeic/') ? String(step.href).slice(8) : fallbackKind);
+      const sugKind = (step.rerolled && step.suggestedKind)
+        ? step.suggestedKind
+        : (section === 'speaking' ? C.nextSpeakingKind(S.attempts) : C.nextWritingKind(S.attempts));
       const sugInfo = TASK_INFO[sugKind] || { title: sugKind };
+      const liveDetail = C.planStepDetail(step, k, buildPlanCtx(k));
       const done = !!step.done;
       return `<div class="card card-pad today-here ${done ? 'done' : ''}">
         <div class="today-here-body">
           <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${step.progress || 0}/${step.target} bài</span></div>
           <b>${done ? 'Đã xong phần hôm nay' : 'Hôm nay nên làm: ' + esc(sugInfo.title)}</b>
-          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + (section === 'speaking' ? 'Speaking' : 'Writing') + ' hôm nay.' : (step.detail || ''))}</div>
+          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + (section === 'speaking' ? 'Speaking' : 'Writing') + ' hôm nay.' : liveDetail)}</div>
         </div>
         <div class="row today-here-acts">
           <a class="btn sm primary" href="#/toeic/${encodeURIComponent(sugKind)}">${I('play')}${done ? 'Học thêm' : 'Làm ngay'}</a>
@@ -1670,17 +1820,35 @@
           ? `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle>${I('picture-in-picture-2')}${pipOpen ? 'Đóng nổi' : 'Đồng hồ nổi'}</button>` +
             `<button class="btn sm primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>`
           : `<button class="btn sm primary" data-act="thesis-start">${I('play')}${done ? 'Học thêm' : 'Bắt đầu phiên 50 phút'}</button>`;
+      const liveDetail = C.planStepDetail(tStep, k, buildPlanCtx(k));
       return `<div class="card card-pad today-here ${done ? 'done' : ''}">
         <div class="today-here-body">
           <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${tStep.progress || 0}/${tStep.target} phiên</span></div>
           <b>${done ? 'Đã xong phần hôm nay' : 'Hôm nay: ' + (tStep.progress || 0) + '/' + tStep.target + ' phiên tập trung 50 phút'}</b>
-          <div class="small muted">${esc(tStep.detail || '')}</div>
+          <div class="small muted">${esc(liveDetail)}</div>
         </div>
         <div class="row today-here-acts">${btn}</div>
       </div>`;
     }
 
-    // Phỏng vấn, DSA, Kotlin, Dự án: chỉ hiện khi bước 'job' hôm nay đúng loại đó.
+    if (section === 'kotlin') {
+      const ktStep = steps.find(q => q.id === 'kotlin' || q.kind === 'kotlin');
+      if (!ktStep) return '';
+      const done = !!ktStep.done;
+      const nextLesson = C.kotlinNextLesson(KOTLIN_CURRICULUM, S.kotlinLab);
+      const liveDetail = C.planStepDetail(ktStep, k, buildPlanCtx(k));
+      const href = nextLesson ? '#/kotlin/bai/' + encodeURIComponent(nextLesson.id) : '#/kotlin';
+      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
+        <div class="today-here-body">
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây · Đi làm</span><span class="badge ${done ? 'ok' : 'soft'}">${ktStep.progress || 0}/${ktStep.target} bài</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : esc(ktStep.label)}</b>
+          <div class="small muted">${esc(done ? 'Bạn đã hoàn thành bài Kotlin hôm nay.' : liveDetail)}</div>
+        </div>
+        <div class="row today-here-acts"><a class="btn sm primary" href="${href}">${I('play')}${done ? 'Học tiếp' : 'Vào học ngay'}</a></div>
+      </div>`;
+    }
+
+    // Phỏng vấn, DSA, Dự án: chỉ hiện khi bước 'job' hôm nay đúng loại đó.
     const job = steps.find(q => q.id === 'job');
     if (!job) return '';
     if (section === 'interview' && job.kind === 'interview') {
@@ -1713,20 +1881,6 @@
         <div class="row today-here-acts"><a class="btn sm primary" href="${href}">${I('play')}${done ? 'Học thêm' : 'Mở bài gợi ý'}</a></div>
       </div>`;
     }
-    if (section === 'kotlin' && job.kind === 'kotlin') {
-      const done = !!job.done;
-      const ktTrack = roadmapTrackById('kotlin-android');
-      const nextMod = ktTrack ? C.roadmapTrackProgress(ktTrack, S.roadmap && S.roadmap.done).nextItem : null;
-      const href = nextMod ? '#/lo-trinh/kotlin/' + encodeURIComponent(nextMod.id) : '#/kotlin';
-      return `<div class="card card-pad today-here ${done ? 'done' : ''}">
-        <div class="today-here-body">
-          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây · Đi làm</span><span class="badge ${done ? 'ok' : 'soft'}">${job.progress || 0}/${job.target}</span></div>
-          <b>${done ? 'Đã xong phần hôm nay' : esc(job.label)}</b>
-          <div class="small muted">${nextMod ? 'Module tiếp theo: ' + esc(nextMod.title) : esc(job.detail || '')}</div>
-        </div>
-        <div class="row today-here-acts"><a class="btn sm primary" href="${href}">${I('play')}${done ? 'Học thêm' : 'Vào học ngay'}</a></div>
-      </div>`;
-    }
     if (section === 'projects' && (job.kind === 'project_rn' || job.kind === 'project_kt')) {
       const activePid = job.projectId || (job.kind === 'project_rn' ? 'rn-project-2' : 'kotlin-project-1');
       if (o.trackId && o.trackId !== activePid) return '';
@@ -1748,6 +1902,7 @@
     currentDay = k;
     const d = ensureDay();
     const steps = Array.isArray(d.quests) ? d.quests : [];
+    const planCtx = buildPlanCtx(k);
     const sum = C.planSummary(steps);
     const lv = C.levelInfo(S.xp);
     const st = C.streakNow(S.streak, k);
@@ -1771,7 +1926,7 @@
       const altJobs = [
         { kind: 'interview', label: 'Phỏng vấn ngắn', href: '#/phong-van' },
         { kind: 'dsa', label: 'Giải thêm 1 bài DSA', href: '#/dsa' },
-        { kind: 'kotlin', label: 'Học 1 phần Kotlin', href: '#/kotlin' },
+        { kind: 'kotlin', label: 'Học thêm 1 bài Kotlin', href: '#/kotlin/tiep-theo' },
       ].filter(x => !todayJob || x.kind !== todayJob.kind).slice(0, 2);
       heroCtaHtml = `<div class="today-done-banner">
         <div class="row" style="gap:8px;margin-bottom:6px">${I('trophy')}<b>Trọn vẹn cả ${sum.totalSteps} bước hôm nay rồi! Tuyệt vời!</b></div>
@@ -1789,6 +1944,7 @@
         const pct = Math.min(100, Math.round((100 * (Number(q.progress) || 0)) / Math.max(1, q.target)));
         const isNext = !q.done && sum.nextStep && sum.nextStep.id === q.id;
         const grpLabel = PLAN_GROUP_LABEL[q.group] || 'Học';
+        const liveDetail = C.planStepDetail(q, k, planCtx);
         let thesisLiveHtml = '';
         if (q.id === 'thesis' || q.kind === 'thesis') {
           if (S.thesisRun) {
@@ -1807,7 +1963,7 @@
               <b>${esc(q.label)}</b>
               <span class="badge soft grp-${esc(q.group || 'toeic')}">${esc(grpLabel)}</span>
             </div>
-            ${q.detail ? `<div class="qdetail">${esc(q.detail)}</div>` : ''}
+            ${liveDetail ? `<div class="qdetail">${esc(liveDetail)}</div>` : ''}
             <div class="progress thin"><i style="width:${pct}%"></i></div>
           </div>
           <div class="qmeta">
@@ -1874,18 +2030,48 @@
   }
 
   // ================= KHÓA LUẬN (#/khoa-luan) =================
+  function thesisStatusBadge(status) {
+    const t = String(status || 'Chưa làm').trim() || 'Chưa làm';
+    if (C.thesisIsDoneStatus(t)) return `<span class="badge ok">${esc(t)}</span>`;
+    if (/đang làm/i.test(t)) return `<span class="badge warn">${esc(t)}</span>`;
+    return `<span class="badge soft">${esc(t)}</span>`;
+  }
+  function thesisActualLine(stepId, plannedHours, minByStep) {
+    const mins = (minByStep && minByStep[stepId]) || 0;
+    const hrs = Number(plannedHours) || 0;
+    const actualTxt = mins > 0 ? (mins + ' phút' + (mins >= 60 ? ' (~' + round1(mins / 60) + ' giờ)' : '')) : '0 phút';
+    if (hrs > 0) return `Tập trung: ${actualTxt} · dự kiến ${hrs} giờ`;
+    return mins > 0 ? `Tập trung: ${actualTxt}` : '';
+  }
+  function thesisTaskListHtml(tasks) {
+    const list = Array.isArray(tasks) ? tasks : [];
+    if (!list.length) return '';
+    return `<ul class="thesis-subtasks">${list.map(t => {
+      const done = C.thesisIsDoneStatus(t.status);
+      const inProg = !done && /đang làm/i.test(t.status || '');
+      return `<li class="${done ? 'is-done' : (inProg ? 'is-prog' : '')}">
+        <span class="thesis-sub-ic" aria-hidden="true">${done ? I('circle-check-big') : (inProg ? I('clock') : '<span class="thesis-sub-dot"></span>')}</span>
+        <div class="thesis-sub-body">
+          <div><code class="small">${esc(t.id)}</code> <span class="thesis-sub-txt">${esc(t.text)}</span>${inProg ? ' <span class="badge warn">Đang làm</span>' : ''}</div>
+          ${(t.doneDate || t.note) ? `<div class="small muted thesis-sub-meta">${t.doneDate ? `<span>Xong: ${esc(t.doneDate)}</span>` : ''}${t.note ? `<span>${esc(t.note)}</span>` : ''}</div>` : ''}
+        </div>
+      </li>`;
+    }).join('')}</ul>`;
+  }
+
   function viewThesis() {
     const k = today();
     const dK = C.diffDays(k, SET.thesisDate);
     const totalMin = (S.thesis || []).reduce((a, x) => a + (Number(x && x.min) || 0), 0);
     const hours = totalMin / 60;
     const target = Math.max(1, Number(SET.thesisTargetHours) || 40);
-    const hp = Math.min(100, Math.round((100 * hours) / target));
     const remainMin = Math.max(0, target * 60 - totalMin);
     const daysLeft = Math.max(1, dK);
     const perDay = remainMin > 0 && dK >= 0 ? Math.max(1, Math.ceil(remainMin / (50 * daysLeft))) : 0;
     const todaySessions = (S.thesis || []).filter(x => x && C.dayKey(x.t) === k);
     const todayMin = todaySessions.reduce((a, x) => a + (Number(x.min) || 0), 0);
+    const minByStep = C.thesisMinutesByStep(S.thesis);
+
     const run = S.thesisRun;
     const brk = !run && S.breakRun;
     const pipOpen = isPipOpen();
@@ -1893,10 +2079,13 @@
     const runMin = run ? Math.max(1, Number(run.min) || C.FOCUS_DEFAULT_MIN) : C.FOCUS_DEFAULT_MIN;
     const elapsedMin = run ? Math.floor(C.focusElapsedMin(run, Date.now())) : 0;
     const brkMin = brk ? Math.max(1, Number(brk.min) || C.BREAK_DEFAULT_MIN) : C.BREAK_DEFAULT_MIN;
+    const runStepLbl = thesisRunStepLabel(run);
     const recent = (S.thesis || []).slice().reverse().slice(0, 15);
+
+    const data = THESIS_DATA;
     const desc = dK >= 0
-      ? `Hạn nộp ${viDate(SET.thesisDate)} (còn ${dK} ngày). Làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ phiên tập trung 50 phút.`
-      : `Hạn nộp dự kiến ${viDate(SET.thesisDate)}. Làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ phiên tập trung 50 phút.`;
+      ? `Hạn nộp ${viDate(SET.thesisDate)} (còn ${dK} ngày). Tiến độ đọc từ Google Sheet kế hoạch và repo KLTN; trạng thái việc bạn vẫn sửa trực tiếp trong sheet.`
+      : `Hạn nộp dự kiến ${viDate(SET.thesisDate)}. Tiến độ đọc từ Google Sheet kế hoạch và repo KLTN; trạng thái việc bạn vẫn sửa trực tiếp trong sheet.`;
 
     let actionsHtml = '';
     let statusHintHtml = '';
@@ -1911,6 +2100,7 @@
         <button class="btn danger" data-act="thesis-stop">${I('square')}Dừng sớm</button>`;
       statusHintHtml = `<div class="small muted">Phiên ${runMin} phút · đã tập trung <b data-thesis-elapsed>${elapsedMin}</b> phút (không tính lúc tạm dừng). Làm từ ${C.FOCUS_MIN_CREDIT} phút trở lên vẫn được tính khi dừng sớm.</div>`;
     } else if (brk) {
+      const brkStepLbl = thesisRunStepLabel(brk);
       actionsHtml = `
         <span class="timer thesis-big-timer is-break">
           ${I('coffee')}<span>Nghỉ ${brkMin} phút</span><b data-break-left>${fmtTime(breakLeft())}</b>
@@ -1918,7 +2108,7 @@
         <button type="button" class="btn${pipOpen ? ' primary' : ''}" data-pip-toggle>${I('picture-in-picture-2')}${pipOpen ? 'Đóng đồng hồ nổi' : 'Đồng hồ nổi'}</button>
         <button class="btn primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>
         <button class="btn ghost" data-act="break-stop">${I('x')}Kết thúc nghỉ</button>`;
-      statusHintHtml = `<div class="small muted">Đang nghỉ giữa phiên. Hết giờ máy sẽ báo bíp để bạn quay lại phiên tiếp theo.</div>`;
+      statusHintHtml = `<div class="small muted">Đang nghỉ giữa phiên${brkStepLbl ? ' · bước tiếp theo: <b>' + esc(brkStepLbl) + '</b>' : ''}. Hết giờ máy sẽ báo bíp để bạn quay lại phiên tiếp theo.</div>`;
     } else {
       actionsHtml = `
         <button class="btn primary" data-act="thesis-start">${I('play')}Bắt đầu phiên 50 phút</button>
@@ -1927,43 +2117,305 @@
         <button class="btn" data-act="thesis-log">${I('plus')}Đã làm 1 phiên (ghi tay)</button>`;
     }
 
-    view.innerHTML = page(`
-      ${head('Phiên tập trung · Khóa luận', desc, 'Khóa luận')}
-      ${renderTodayHereCard('thesis')}
+    const focusCardHtml = `
       <div class="card card-pad boss thesis-focus-card">
         <div class="boss-head">
-          <b>Tiến độ Khóa luận</b>
-          ${dK >= 0 ? `<span class="badge ${dK <= 7 ? 'bad' : ''}">còn ${dK} ngày</span>` : '<span class="badge soft">đã qua hạn dự kiến</span>'}
+          <b>${I('timer')}Đồng hồ phiên tập trung</b>
+          <span class="small muted">Hôm nay: <b>${todaySessions.length} phiên</b> (${todayMin}p) · Tổng: <b>${round1(hours)} giờ</b> (${(S.thesis || []).length} phiên)</span>
         </div>
-        <div class="hpbar thesis"><i style="width:${hp}%"></i><span>${hours.toFixed(1)} / ${target} giờ (${hp}%)</span></div>
-        <div class="small muted">
-          ${remainMin <= 0
-            ? 'Đã đạt mục tiêu ' + target + ' giờ khóa luận!'
-            : (dK >= 0
-              ? `Còn thiếu ${round1(remainMin / 60)} giờ · cần khoảng <b>${perDay} phiên</b> (50 phút) mỗi ngày.`
-              : `Còn thiếu ${round1(remainMin / 60)} giờ so với mục tiêu ${target} giờ.`)}
-          · Hôm nay đã làm <b>${todaySessions.length} phiên</b> (${todayMin} phút).
-        </div>
-        <div class="row thesis-actions" style="margin-top:6px">${actionsHtml}</div>
+        ${run && runStepLbl ? `<div class="thesis-run-step">${I('target')}<span>Đang tập trung cho: <b>${esc(runStepLbl)}</b></span></div>` : ''}
+        <div class="row thesis-actions">${actionsHtml}</div>
         ${statusHintHtml}
-        <div class="small muted" style="margin-top:4px">Ghi chú: làm khóa luận ở repo KLTN, ở đây chỉ bấm giờ.</div>
-      </div>
+        ${!data ? `<div class="small muted">${remainMin <= 0 ? 'Đã đạt mục tiêu ' + target + ' giờ khóa luận!' : (dK >= 0 ? `Dự phòng khi chưa có sheet: còn thiếu ${round1(remainMin / 60)} giờ · cần khoảng <b>${perDay} phiên</b>/ngày.` : `Còn thiếu ${round1(remainMin / 60)} giờ so với mục tiêu ${target} giờ.`)}</div>` : ''}
+      </div>`;
 
-      <div class="grid cols-3" style="margin-top:12px">
-        <div class="card stat"><div class="k">${I('clock')}Tổng thời gian</div><div class="v">${round1(hours)} <small>/ ${target} giờ</small></div><div class="s">Còn ${round1(remainMin / 60)} giờ</div></div>
-        <div class="card stat"><div class="k">${I('timer')}Phiên hôm nay</div><div class="v">${todaySessions.length} <small>phiên</small></div><div class="s">${todayMin} phút tập trung hôm nay</div></div>
-        <div class="card stat"><div class="k">${I('trophy')}Tổng số phiên</div><div class="v">${(S.thesis || []).length}</div><div class="s">${totalMin} phút tích lũy</div></div>
-      </div>
+    let sheetHtml = '';
+    if (!data && thesisLoading) {
+      sheetHtml = `<div class="card card-pad center-col" style="margin-top:14px"><div class="spinner"></div><p>Đang đọc Google Sheet kế hoạch và repo KLTN…</p><p class="small muted">Đồng hồ phiên tập trung ở trên vẫn bấm được bình thường trong lúc chờ.</p></div>`;
+    } else if (!data && thesisLoadErr) {
+      sheetHtml = `<div class="banner bad" style="margin-top:14px">${I('circle-alert')}<span>Chưa đọc được sheet kế hoạch khóa luận: ${esc(thesisLoadErr)}</span><button type="button" class="btn sm" data-act="thesis-refresh">${I('rotate-ccw')}Thử lại</button><a class="btn sm ghost" href="#/cai-dat">Mở Cài đặt</a></div>`;
+    } else if (data) {
+      const sum = data.summary || {};
+      const months = Array.isArray(data.months) ? data.months : [];
+      const nextList = Array.isArray(data.next) ? data.next : [];
+      const repo = data.repo || {};
+      const allSteps = [];
+      const stepById = new Map();
+      months.forEach(m => (m.steps || []).forEach(s => { allSteps.push(s); stepById.set(s.id, s); }));
+      const overdueIds = Array.isArray(sum.overdue) ? sum.overdue : [];
+      const overdueSet = new Set(overdueIds);
+      const overdueSteps = overdueIds.map(id => stepById.get(id)).filter(Boolean);
+      const inProgressSteps = (Array.isArray(sum.inProgress) ? sum.inProgress : []).map(id => stepById.get(id)).filter(Boolean);
+      const milestones = allSteps.filter(s => s.kind === 'milestone');
+      const vscodeFor = id => (repo.planFile && repo.planSteps && repo.planSteps[id]) ? C.thesisVscodeUrl(repo.planFile, repo.planSteps[id]) : '';
 
-      <div class="section-title">${I('history')}Phiên gần đây (${(S.thesis || []).length})</div>
+      const warnHtml = data.warning
+        ? `<div class="banner warn" style="margin-bottom:14px">${I('circle-alert')}<span>${esc(data.warning)}</span></div>`
+        : '';
+
+      const byMonthHtml = (sum.byMonth || []).length
+        ? `<div class="grid cols-3 thesis-months-grid">${sum.byMonth.map(bm => {
+          const mpct = bm.total ? Math.round((100 * bm.done) / bm.total) : 0;
+          return `<div class="thesis-month-bar">
+            <div class="row" style="justify-content:space-between;gap:6px">
+              <b>${esc(bm.sheet)}</b>
+              <span class="small muted">${bm.done}/${bm.total} (${mpct}%)</span>
+            </div>
+            <div class="progress thin" style="margin-top:6px"><i style="width:${mpct}%"></i></div>
+          </div>`;
+        }).join('')}</div>`
+        : '';
+
+      const overviewHtml = `
+        ${warnHtml}
+        <div class="card card-pad thesis-overview">
+          <div class="row thesis-ov-head">
+            <div>
+              <div class="thesis-ov-title"><b>${sum.tasksDone || 0}/${sum.tasks || 0} việc (${sum.pct || 0}%)</b> <span class="badge soft">${sum.stepsDone || 0}/${sum.steps || 0} bước xong</span></div>
+              <div class="small muted" style="margin-top:4px">
+                Còn <b>~${sum.hoursLeft || 0} giờ</b> / <b>${sum.daysLeft || daysLeft} ngày</b> ≈ <b>${sum.hoursPerDay || 0} giờ/ngày</b>
+                <span>(ước tính theo việc con còn lại trong sheet)</span>
+              </div>
+            </div>
+            <span class="spacer"></span>
+            <div class="row">
+              <button type="button" class="btn sm" data-act="thesis-refresh" ${thesisRefreshing ? 'disabled' : ''}>${I('rotate-ccw')}${thesisRefreshing ? 'Đang đọc…' : 'Đọc lại sheet'}</button>
+              ${data.sheetUrl ? `<a class="btn sm" href="${esc(data.sheetUrl)}" target="_blank" rel="noopener">${I('external-link')}Mở sheet</a>` : ''}
+            </div>
+          </div>
+          <div class="hpbar thesis" style="margin-top:10px"><i style="width:${sum.pct || 0}%"></i><span>${sum.tasksDone || 0}/${sum.tasks || 0} việc (${sum.pct || 0}%)</span></div>
+          ${byMonthHtml}
+          <div class="row thesis-ov-foot small muted">
+            <span>Đọc gần nhất: ${data.fetchedAt ? fmtDate(data.fetchedAt) : 'vừa xong'}</span>
+            <span class="spacer"></span>
+            <span>Chỉ đọc từ sheet · sửa trạng thái trực tiếp trong Google Sheet</span>
+          </div>
+        </div>`;
+
+      const nextHtml = `
+        <div class="section-title">${I('play')}Làm tiếp (${nextList.length}) <span class="spacer"></span><span class="small muted">Bước trễ hạn lên trước</span></div>
+        <div class="card">${nextList.length ? nextList.map(it => {
+          const fullTitle = [it.stepLabel, it.stepTitle].filter(Boolean).join(' · ');
+          const stepMins = minByStep[it.step] || 0;
+          const isCurRun = !!(run && run.step === it.step);
+          return `<div class="list-row thesis-next-row ${it.overdue ? 'is-overdue' : ''}">
+            <div class="title">
+              <div class="row" style="gap:6px;margin-bottom:3px">
+                <b>${esc(fullTitle)}</b>
+                ${it.overdue ? '<span class="badge bad">Trễ hạn</span>' : ''}
+                ${isCurRun ? '<span class="badge ok">Đang chạy phiên</span>' : ''}
+                ${stepMins > 0 ? `<span class="badge soft">${stepMins}p đã tập trung</span>` : ''}
+              </div>
+              <div class="thesis-next-task"><code class="small">${esc(it.task && it.task.id)}</code> ${esc(it.task && it.task.text)}</div>
+              ${it.task && it.task.note ? `<div class="small muted" style="margin-top:2px">${esc(it.task.note)}</div>` : ''}
+            </div>
+            <button type="button" class="btn sm ${it.overdue ? 'primary' : ''}" data-start-step="${esc(it.step)}" data-start-title="${esc(fullTitle)}">${I('play')}Bắt đầu phiên 50 phút cho bước này</button>
+          </div>`;
+        }).join('') : '<div class="empty">Tuyệt vời! Không còn việc con nào chưa xong trong sheet.</div>'}</div>`;
+
+      const overdueHtml = overdueSteps.length
+        ? `<div class="section-title">${I('circle-alert')}Trễ hạn (${overdueSteps.length})</div>
+          <div class="card thesis-overdue-card">${overdueSteps.map(s => {
+            const fullTitle = s.label + ' · ' + s.title;
+            const leftTasks = (s.tasks || []).filter(t => !C.thesisIsDoneStatus(t.status)).length;
+            const lateDays = s.end ? Math.max(1, C.diffDays(s.end, k)) : 0;
+            const vsUrl = vscodeFor(s.id);
+            const actualTxt = s.kind === 'step' ? thesisActualLine(s.id, s.hours, minByStep) : '';
+            return `<div class="list-row thesis-overdue-row">
+              <div class="title">
+                <div class="row" style="gap:6px;margin-bottom:2px">
+                  <b>${esc(fullTitle)}</b>
+                  <span class="badge bad">Trễ ${lateDays} ngày</span>
+                  ${s.kind === 'milestone' ? '<span class="badge warn">Mốc CBHD</span>' : ''}
+                </div>
+                <span>Hạn kết thúc: <b>${viDate(s.end)}</b> · ${s.tasks && s.tasks.length ? `còn <b>${leftTasks}/${s.tasks.length}</b> việc con` : 'chưa hoàn thành'}${actualTxt ? ' · ' + actualTxt : ''}</span>
+              </div>
+              <div class="row" style="flex-shrink:0">
+                ${vsUrl ? `<a class="btn sm ghost" href="${esc(vsUrl)}" title="Mở đúng dòng bước này trong VS Code">${I('code-xml')}VS Code</a>` : ''}
+                ${s.kind === 'step' ? `<button type="button" class="btn sm" data-start-step="${esc(s.id)}" data-start-title="${esc(fullTitle)}">${I('play')}Phiên 50p</button>` : ''}
+              </div>
+            </div>`;
+          }).join('')}</div>`
+        : '';
+
+      const inProgHtml = `
+        <div class="section-title">${I('sparkles')}Bước đang làm (${inProgressSteps.length})</div>
+        ${inProgressSteps.length ? `<div class="thesis-prog-list">${inProgressSteps.map(s => {
+          const fullTitle = s.label + ' · ' + s.title;
+          const isOver = overdueSet.has(s.id);
+          const vsUrl = vscodeFor(s.id);
+          const actualMin = minByStep[s.id] || 0;
+          const doneN = (s.tasks || []).filter(t => C.thesisIsDoneStatus(t.status)).length;
+          return `<div class="card card-pad thesis-step-card ${isOver ? 'is-overdue' : ''}">
+            <div class="thesis-step-head">
+              <div style="flex:1;min-width:220px">
+                <div class="row" style="gap:6px;margin-bottom:4px">
+                  <span class="badge warn">Đang làm</span>
+                  ${isOver ? '<span class="badge bad">Trễ hạn</span>' : ''}
+                  ${s.start || s.end ? `<span class="badge soft">${I('calendar-days')}${s.start ? viDate(s.start) : '?'} – ${s.end ? viDate(s.end) : '?'}</span>` : ''}
+                  <span class="badge soft">${doneN}/${(s.tasks || []).length} việc con</span>
+                </div>
+                <h3 class="thesis-step-title">${esc(fullTitle)}</h3>
+                <div class="small muted" style="margin-top:3px">
+                  ${s.hours ? `Dự kiến: <b>${s.hours} giờ</b> · ` : ''}Thực tế đã tập trung: <b>${actualMin} phút</b>${actualMin >= 60 ? ` (~${round1(actualMin / 60)} giờ)` : ''}
+                </div>
+              </div>
+              <div class="row thesis-step-acts">
+                <button type="button" class="btn sm primary" data-start-step="${esc(s.id)}" data-start-title="${esc(fullTitle)}">${I('play')}Bắt đầu phiên 50 phút cho bước này</button>
+                ${vsUrl ? `<a class="btn sm" href="${esc(vsUrl)}" title="Mở dòng ${repo.planSteps[s.id]} trong file kế hoạch ở VS Code">${I('code-xml')}Mở trong VS Code</a>` : ''}
+              </div>
+            </div>
+            <div class="thesis-step-meta">
+              ${s.purpose ? `<div><b>Mục đích:</b> ${esc(s.purpose)}</div>` : ''}
+              ${s.deliverable ? `<div><b>Bàn giao:</b> <code>${esc(s.deliverable)}</code></div>` : ''}
+              ${s.doneWhen ? `<div><b>Xong khi:</b> ${esc(s.doneWhen)}</div>` : ''}
+              ${s.note ? `<div><b>Lưu ý:</b> ${esc(s.note)}</div>` : ''}
+            </div>
+            ${thesisTaskListHtml(s.tasks)}
+          </div>`;
+        }).join('')}</div>` : '<div class="card card-pad empty small">Hiện chưa có bước nào đánh dấu <b>Đang làm</b> trong sheet.</div>'}`;
+
+      const milestonesHtml = milestones.length
+        ? `<div class="section-title">${I('flag')}Mốc với CBHD (${milestones.length} mốc)</div>
+          <div class="card card-pad thesis-milestones">${milestones.map(m => {
+            const done = C.thesisIsDoneStatus(m.status);
+            const isNext = sum.nextMilestone === m.id;
+            const isOver = overdueSet.has(m.id);
+            const vsUrl = vscodeFor(m.id);
+            const cls = done ? 'is-done' : (isOver ? 'is-overdue' : (isNext ? 'is-next' : ''));
+            return `<div class="thesis-ms-item ${cls}">
+              <div class="thesis-ms-rail"><span class="thesis-ms-dot">${done ? I('check') : m.no}</span></div>
+              <div class="thesis-ms-body">
+                <div class="row" style="gap:6px">
+                  <b>${esc(m.label)} · ${esc(m.title)}</b>
+                  ${isNext ? '<span class="badge ok">Mốc tiếp theo</span>' : ''}
+                  ${isOver ? '<span class="badge bad">Trễ hạn</span>' : ''}
+                  ${thesisStatusBadge(m.status)}
+                  <span class="spacer"></span>
+                  ${m.end || m.start ? `<span class="small muted">${I('calendar-days')} ${viDate(m.end || m.start)}</span>` : ''}
+                  ${vsUrl ? `<a class="btn sm ghost" href="${esc(vsUrl)}" title="Mở mốc này trong VS Code">${I('code-xml')}VS Code</a>` : ''}
+                </div>
+                ${m.purpose ? `<div class="small muted" style="margin-top:4px">${esc(m.purpose)}</div>` : ''}
+                ${m.deliverable ? `<div class="small" style="margin-top:3px"><b>Bàn giao:</b> ${esc(m.deliverable)}</div>` : ''}
+                ${m.doneWhen ? `<div class="small muted" style="margin-top:2px"><b>Xong khi:</b> ${esc(m.doneWhen)}</div>` : ''}
+              </div>
+            </div>`;
+          }).join('')}</div>`
+        : '';
+
+      const commits = Array.isArray(repo.commits) ? repo.commits.slice(0, 8) : [];
+      const chapters = Array.isArray(repo.chapters) ? repo.chapters : [];
+      const totalChWords = chapters.reduce((acc, ch) => acc + (Number(ch && ch.words) || 0), 0);
+      const repoHtml = `
+        <div class="section-title">${I('code-xml')}Repo KLTN <span class="spacer"></span><code class="small">${esc(repo.dir || SET.thesisRepoDir || '')}</code></div>
+        ${repo.exists ? `<div class="grid cols-2 thesis-repo-grid">
+          <div class="card card-pad">
+            <div class="res-title">${I('history')} 8 commit gần nhất</div>
+            ${commits.length ? `<div class="thesis-commit-list">${commits.map(c => `
+              <div class="thesis-commit-row">
+                <span class="small muted thesis-commit-date">${viDate(c.date)}</span>
+                <code class="small">${esc(c.hash)}</code>
+                <span class="thesis-commit-msg">${esc(c.subject)}</span>
+              </div>`).join('')}</div>` : '<div class="small muted">Chưa đọc được lịch sử git commit.</div>'}
+          </div>
+          <div class="card card-pad">
+            <div class="row" style="margin-bottom:10px"><div class="res-title" style="margin:0">${I('file-text')} Số chữ từng chương (<code>luan_van/</code>)</div><span class="spacer"></span>${chapters.length ? `<span class="badge soft">Tổng ${totalChWords.toLocaleString('vi-VN')} chữ</span>` : ''}</div>
+            ${chapters.length ? `<div class="thesis-chapter-list">${chapters.map(ch => `
+              <div class="thesis-chapter-row">
+                <div>
+                  <b>Chương ${ch.no}</b>
+                  <span class="small muted"> · <code>${esc(ch.file)}</code></span>
+                </div>
+                <span class="spacer"></span>
+                <b>${(Number(ch.words) || 0).toLocaleString('vi-VN')} chữ</b>
+                <span class="small muted">sửa ${viDate(ch.modified)}</span>
+              </div>`).join('')}</div>` : '<div class="small muted">Chưa thấy file <code>luan_van/chuong_*.md</code> trong repo.</div>'}
+          </div>
+        </div>` : `<div class="card card-pad empty small">Không thấy thư mục repo <code>${esc(repo.dir || SET.thesisRepoDir || '')}</code>. Kiểm tra lại đường dẫn trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>`}`;
+
+      const monthsHtml = months.length
+        ? `<div class="section-title">${I('calendar-days')}Toàn bộ bước theo tháng</div>
+          <div class="thesis-month-list">${months.map(m => {
+            const mSteps = Array.isArray(m.steps) ? m.steps : [];
+            const mTasks = mSteps.filter(s => s.kind === 'step').reduce((a, s) => a.concat(s.tasks || []), []);
+            const mDone = mTasks.filter(t => C.thesisIsDoneStatus(t.status)).length;
+            const mPct = mTasks.length ? Math.round((100 * mDone) / mTasks.length) : 0;
+            return `<details class="card thesis-month-details">
+              <summary class="thesis-month-sum">
+                <b>${esc(m.sheet)}</b>
+                <span class="badge soft">${mSteps.length} mục · ${mDone}/${mTasks.length} việc (${mPct}%)</span>
+                <div class="progress thin thesis-month-mini-prog"><i style="width:${mPct}%"></i></div>
+                <span class="small muted">Mở / thu gọn</span>
+              </summary>
+              <div class="thesis-month-body">${mSteps.map(s => {
+                const fullTitle = s.label + ' · ' + s.title;
+                const isOver = overdueSet.has(s.id);
+                const actualMin = minByStep[s.id] || 0;
+                const vsUrl = vscodeFor(s.id);
+                return `<div class="thesis-mstep ${C.thesisIsDoneStatus(s.status) ? 'is-done' : ''} ${isOver ? 'is-overdue' : ''}">
+                  <div class="thesis-mstep-head">
+                    <div style="flex:1;min-width:200px">
+                      <div class="row" style="gap:6px">
+                        ${thesisStatusBadge(s.status)}
+                        ${isOver ? '<span class="badge bad">Trễ hạn</span>' : ''}
+                        <b>${esc(fullTitle)}</b>
+                      </div>
+                      <div class="small muted" style="margin-top:3px">
+                        ${s.start || s.end ? `${s.start ? viDate(s.start) : '?'} – ${s.end ? viDate(s.end) : '?'}` : ''}
+                        ${s.hours ? ` · dự kiến ${s.hours}h` : ''}
+                        ${s.kind === 'step' ? ` · tập trung ${actualMin}p` : ''}
+                      </div>
+                    </div>
+                    <div class="row" style="flex-shrink:0">
+                      ${vsUrl ? `<a class="btn sm ghost" href="${esc(vsUrl)}" title="Mở trong VS Code">${I('code-xml')}VS Code</a>` : ''}
+                      ${s.kind === 'step' && !C.thesisIsDoneStatus(s.status) ? `<button type="button" class="btn sm" data-start-step="${esc(s.id)}" data-start-title="${esc(fullTitle)}">${I('play')}Phiên 50p</button>` : ''}
+                    </div>
+                  </div>
+                  ${thesisTaskListHtml(s.tasks)}
+                </div>`;
+              }).join('')}</div>
+            </details>`;
+          }).join('')}</div>`
+        : '';
+
+      sheetHtml = overviewHtml + nextHtml + overdueHtml + inProgHtml + milestonesHtml + repoHtml + monthsHtml;
+    }
+
+    const recentHtml = `
+      <div class="section-title">${I('history')}Phiên tập trung gần đây (${(S.thesis || []).length})</div>
       <div class="card">${recent.length
-        ? recent.map(x => `<div class="list-row"><div class="title"><b>Phiên tập trung · ${x.min || 50} phút</b><span>${fmtDate(x.t)}</span></div><span class="badge ok">+${x.min || 50}p</span></div>`).join('')
-        : '<div class="empty">Chưa có phiên nào. Bấm <b>Bắt đầu phiên 50 phút</b> để vào việc nhé!</div>'}</div>`);
+        ? recent.map(x => `<div class="list-row"><div class="title"><b>Phiên tập trung · ${x.min || 50} phút${x.step || x.stepTitle ? ` <span class="badge soft">${esc(x.stepTitle || x.step)}</span>` : ''}</b><span>${fmtDate(x.t)}</span></div><span class="badge ok">+${x.min || 50}p</span></div>`).join('')
+        : '<div class="empty">Chưa có phiên nào. Bấm <b>Bắt đầu phiên 50 phút</b> ở trên hoặc chọn một bước trong mục <b>Làm tiếp</b> nhé!</div>'}</div>`;
+
+    view.innerHTML = page(`
+      ${head('Khóa luận tốt nghiệp', desc, dK >= 0 ? 'Khóa luận · còn ' + dK + ' ngày' : 'Khóa luận')}
+      ${renderTodayHereCard('thesis')}
+      ${focusCardHtml}
+      ${sheetHtml}
+      ${recentHtml}`);
 
     view.onclick = e => {
+      const stepBtn = e.target.closest('[data-start-step]');
+      if (stepBtn) {
+        return startThesisForStep(stepBtn.dataset.startStep, stepBtn.dataset.startTitle);
+      }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const a = b.dataset.act;
+      if (a === 'thesis-refresh') {
+        thesisRefreshing = true;
+        b.disabled = true;
+        b.innerHTML = I('rotate-ccw') + 'Đang đọc…';
+        fetchThesisData(true)
+          .then(res => {
+            if (res && res.warning) toast(res.warning, 'bad');
+            else toast('Đã đọc lại kế hoạch từ Google Sheet', 'ok');
+          })
+          .catch(err => {
+            toast('Không đọc lại được sheet: ' + err.message, 'bad');
+          });
+        return;
+      }
       if (a === 'thesis-start') startThesis(C.FOCUS_DEFAULT_MIN);
       if (a === 'thesis-toggle-pause') togglePauseThesis();
       if (a === 'thesis-add5') addThesisMinutes(5);
@@ -1972,6 +2424,13 @@
       if (a === 'break-stop') stopBreak();
       if (a === 'thesis-log' && confirm('Ghi nhận 1 phiên khóa luận 50 phút bạn đã làm?')) finishThesis(C.FOCUS_DEFAULT_MIN, false, { manual: true });
     };
+
+    if (!THESIS_DATA && !thesisLoading && !thesisLoadErr) {
+      thesisLoading = true;
+      animateNext = false;
+      viewThesis();
+      fetchThesisData(false).catch(() => {});
+    }
   }
 
   // ================= DỰ ÁN (#/du-an) =================
@@ -3043,14 +3502,55 @@
     intro();
   }
 
+  // Khung "Bàn luận thêm" dùng chung cho câu có AI chấm (Ngữ pháp + Đặt câu từ vựng, đợt L).
+  function renderSentenceDiscussBox(opts) {
+    const o = opts || {};
+    const msgs = Array.isArray(o.messages) ? o.messages : [];
+    const chips = Array.isArray(o.chips) ? o.chips : [];
+    const busy = !!o.busy;
+    const msgsHtml = msgs.map(m => m.role === 'user'
+      ? `<div class="bubble me">${nl2br(m.text)}</div>`
+      : `<div class="bubble ai"><div>${nl2br(m.text)}</div>${m.follow_hint ? `<button type="button" class="discuss-hint" ${o.hintAttr}="${esc(m.follow_hint)}" ${busy ? 'disabled' : ''}>${I('lightbulb')}<span>${esc(m.follow_hint)}</span></button>` : ''}</div>`).join('');
+    const errHtml = o.error
+      ? `<div class="bubble err"><span>${esc(o.error)}</span><button type="button" class="btn sm primary" data-act="${o.actRetry}">${I('rotate-ccw')}Hỏi lại AI</button></div>`
+      : '';
+    return `<div class="card card-pad discuss-box grammar-discuss-box">
+      <div class="discuss-head">
+        <div><b>${I('message-square')}${esc(o.title || 'Bàn luận thêm')}</b><div class="small muted">${esc(o.subtitle || 'Hỏi tự do về câu vừa chấm. Bàn luận không đổi điểm đã chấm.')}</div></div>
+        ${o.actToggle ? `<button type="button" class="btn sm ghost" data-act="${o.actToggle}">Thu gọn</button>` : ''}
+      </div>
+      ${chips.length ? `<div class="discuss-chips">${chips.map(ch => `<button type="button" class="discuss-chip" ${o.chipAttr}="${esc(ch)}" ${busy ? 'disabled' : ''}>${esc(ch)}</button>`).join('')}</div>` : ''}
+      <div class="discuss-chat">
+        ${msgsHtml || '<div class="small muted">Chọn một gợi ý nhanh ở trên hoặc gõ thắc mắc của bạn bên dưới.</div>'}
+        ${busy ? `<div class="bubble ai thinking"><span class="dots"><i></i><i></i><i></i></span>Đang trả lời bàn luận… <span id="${o.elapsedId || 'gDel'}">${Math.max(0, Number(o.elapsed) || 0)}</span>s</div>` : ''}
+        ${errHtml}
+      </div>
+      <div class="discuss-input-row">
+        <textarea class="input" id="${o.textareaId || 'gDiscussMsg'}" rows="2" placeholder="${esc(o.placeholder || 'Hỏi thêm về câu này… (Ctrl+Enter để gửi)')}" ${busy ? 'disabled' : ''}>${esc(o.draft || '')}</textarea>
+        <button type="button" class="btn primary" data-act="${o.actSend}" ${busy ? 'disabled' : ''}>${I('send')}Gửi</button>
+      </div>
+    </div>`;
+  }
+
+  function renderSavedDiscussDetails(discuss) {
+    const list = C.grammarSanitizeDiscuss(discuss);
+    if (!list.length) return '';
+    const bubbles = list.map(m => m.role === 'user'
+      ? `<div class="bubble me">${nl2br(m.text)}</div>`
+      : `<div class="bubble ai"><div>${nl2br(m.text)}</div>${m.follow_hint ? `<div class="small muted" style="margin-top:6px">Gợi ý hỏi tiếp: ${esc(m.follow_hint)}</div>` : ''}</div>`).join('');
+    return `<details class="grammar-saved-discuss"><summary>Xem lại bàn luận (${list.length} tin nhắn)</summary><div class="chat">${bubbles}</div></details>`;
+  }
+
   function gameSentence() {
     const k = today();
     const list = C.pickWords(C.learnedWords(V).filter(w => String(w.meaning || '').trim()), k, 5);
     if (!list.length) return noWords();
     let i = 0, phase = 'write', draft = '', res = null, err = null, okN = 0, xp = 0, dead = false;
+    let dOpen = true, dMsgs = [], dDraft = '', dBusy = false, dErr = '', dStart = 0, dTimer = null;
     const graded = new Set();
     const log = [];
-    onCleanup(() => { dead = true; });
+    function stopDTimer() { if (dTimer) { clearInterval(dTimer); dTimer = null; } }
+    onCleanup(() => { dead = true; stopDTimer(); });
     function render() {
       if (i >= list.length) return end();
       const w = list[i];
@@ -3067,12 +3567,36 @@
           <div class="row center"><button class="btn primary" data-act="next">Từ tiếp theo <kbd>Enter</kbd></button></div>`;
       } else {
         const changed = res.fixed && C.normalizeText(res.fixed) !== C.normalizeText(draft);
+        const sChips = res.ok
+          ? ['Câu của mình đã tự nhiên chưa?', 'Cho thêm 2 ví dụ', 'Có cách diễn đạt công sở nào hay hơn?']
+          : ['Vì sao câu mình sai?', 'Cho thêm 2 ví dụ', 'Viết lại câu của mình cho tự nhiên hơn'];
+        const discussHtml = dOpen
+          ? renderSentenceDiscussBox({
+              title: 'Bàn luận thêm',
+              subtitle: 'Hỏi tự do về cách dùng từ hoặc câu vừa chấm. Bàn luận không đổi điểm đã chấm.',
+              chips: sChips,
+              messages: dMsgs,
+              draft: dDraft,
+              busy: dBusy,
+              elapsed: dBusy ? Math.round((Date.now() - dStart) / 1000) : 0,
+              elapsedId: 'sDel',
+              error: dErr,
+              textareaId: 'sDiscussMsg',
+              actToggle: 's-discuss-toggle',
+              actSend: 's-discuss-send',
+              actRetry: 's-discuss-retry',
+              chipAttr: 'data-sdchip',
+              hintAttr: 'data-sdhint',
+            })
+          : '';
         body = `<div class="explain ${res.ok ? 'ok' : 'bad'}"><div class="verdict">${I(res.ok ? 'circle-check-big' : 'circle-x')}${res.ok ? 'Câu đúng rồi!' : 'Chưa ổn'}</div>
             <p><span class="small muted">Câu của bạn:</span><br>${esc(draft)}</p>
             ${changed ? `<p><span class="small muted">Sửa lại:</span><br><b>${esc(res.fixed)}</b></p>` : ''}
             <p>${esc(res.why_vi)}</p>
             ${res.better ? `<p><span class="small muted">Câu mẫu:</span><br>${esc(res.better)} <button class="icon-btn" data-say="${esc(res.better)}">${I('volume-2')}</button></p>` : ''}</div>
-          <div class="row center">${res.ok ? '' : `<button class="btn" data-act="rewrite">${I('rotate-ccw')}Viết lại</button>`}<button class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button><button class="btn primary" data-act="next">Từ tiếp theo <kbd>Enter</kbd></button></div>`;
+          <div class="grammar-res-acts">${res.ok ? '' : `<button type="button" class="btn sm" data-act="rewrite">${I('rotate-ccw')}Viết lại</button>`}${!dOpen ? `<button type="button" class="btn sm" data-act="s-discuss-toggle">${I('message-square')}Bàn luận thêm${dMsgs.length ? ' (' + dMsgs.length + ')' : ''}</button>` : ''}<button type="button" class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button></div>
+          ${discussHtml}
+          <div class="row center" style="margin-top:12px"><button type="button" class="btn primary" data-act="next">Từ tiếp theo <kbd>Enter</kbd></button></div>`;
       }
       view.innerHTML = page(`${gameHead('Đặt câu', (i + 1) + '/' + list.length, 'Đúng ' + okN)}
         <div class="card card-pad sentence-card">
@@ -3081,6 +3605,8 @@
           ${body}
         </div>
         <p class="small muted center">Viết câu kiểu công sở như Writing Q1–5. AI chấm ngữ pháp và cách dùng từ; lần chấm đầu tiên của mỗi từ mới được tính vào ôn tập.</p>`, 'game');
+      const dc = $('.discuss-chat');
+      if (dc) dc.scrollTop = dc.scrollHeight;
       const ta = $('#sent');
       if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
     }
@@ -3111,27 +3637,91 @@
         progress('vocab', 1);
         xp += r.ok ? C.XP.sentence_ok : C.XP.sentence_try;
         if (r.ok) okN++;
-        log.push({ w, sentence: draft, res: r });
+        log.push({ w, sentence: draft, res: r, discuss: [] });
       }
       if (dead) return;
       res = r; phase = 'result'; render();
     }
+    async function sendSentenceDiscuss(customText, isRetry) {
+      if (phase !== 'result' || !res || dBusy) return;
+      const w = list[i];
+      const wordIdx = i;
+      const ta = $('#sDiscussMsg');
+      if (ta && !isRetry && customText === undefined) dDraft = ta.value;
+      if (!isRetry) {
+        const txt = String(customText !== undefined ? customText : dDraft).trim();
+        if (!txt) return toast('Nhập thắc mắc của bạn hoặc chọn một gợi ý nhanh nhé', 'bad');
+        dMsgs.push({ role: 'user', text: txt });
+        dDraft = '';
+      } else if (!dMsgs.length || dMsgs[dMsgs.length - 1].role !== 'user') {
+        return;
+      }
+      const entry = log.find(x => x.w.id === w.id);
+      if (entry) entry.discuss = dMsgs.slice();
+      dOpen = true;
+      dBusy = true;
+      dErr = '';
+      dStart = Date.now();
+      stopDTimer();
+      render();
+      dTimer = setInterval(() => {
+        const el = $('#sDel');
+        if (el) el.textContent = Math.max(0, Math.round((Date.now() - dStart) / 1000));
+      }, 1000);
+      try {
+        const reply = await runAI('grammar_discuss', {
+          word: { word: w.word, pos: w.pos || '', meaning: w.meaning || '' },
+          question: { mode: 'sentence', prompt_vi: 'Đặt 1 câu tiếng Anh có dùng từ "' + w.word + '" (' + (w.meaning || '') + ').' },
+          sentence: draft,
+          result: { ok: res.ok, fixed: res.fixed, why_vi: res.why_vi, better: res.better },
+          discuss: dMsgs.map(m => ({ role: m.role, text: m.text })),
+        });
+        stopDTimer();
+        if (dead || i !== wordIdx) return;
+        dBusy = false;
+        const aiMsg = { role: 'assistant', text: reply.reply };
+        if (reply.follow_hint) aiMsg.follow_hint = reply.follow_hint;
+        dMsgs.push(aiMsg);
+        if (entry) entry.discuss = dMsgs.slice();
+        render();
+      } catch (e) {
+        stopDTimer();
+        if (dead || i !== wordIdx) return;
+        dBusy = false;
+        dErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Hỏi lại AI.' : ('AI chưa trả lời được: ' + e.message);
+        if (e.code === 'het_luot') api('/ai/retry', 'POST').catch(() => {});
+        render();
+      }
+    }
     function skip() {
       const w = list[i];
-      if (!graded.has(w.id)) { graded.add(w.id); reviewWord(w.id, false); progress('vocab', 1); log.push({ w, sentence: '', res: null }); }
+      if (!graded.has(w.id)) { graded.add(w.id); reviewWord(w.id, false); progress('vocab', 1); log.push({ w, sentence: '', res: null, discuss: [] }); }
       phase = 'skip'; render();
     }
-    function next() { i++; phase = 'write'; draft = ''; res = null; err = null; render(); }
+    function next() {
+      stopDTimer();
+      i++; phase = 'write'; draft = ''; res = null; err = null;
+      dOpen = true; dMsgs = []; dDraft = ''; dBusy = false; dErr = ''; dStart = 0;
+      render();
+    }
     function end() {
+      stopDTimer();
       addXp(xp); save(); renderTop();
       if (okN === list.length) celebrate();
-      const rows = log.map(x => `<div class="issue"><div><b>${esc(x.w.word)}</b> ${x.res ? (x.res.ok ? '<span class="badge ok">đúng</span>' : '<span class="badge bad">chưa ổn</span>') : '<span class="badge">bỏ qua</span>'}</div>${x.sentence ? `<span>${esc(x.res && !x.res.ok ? x.res.fixed : x.sentence)}</span>` : ''}</div>`).join('');
+      const rows = log.map(x => `<div class="issue"><div><b>${esc(x.w.word)}</b> ${x.res ? (x.res.ok ? '<span class="badge ok">đúng</span>' : '<span class="badge bad">chưa ổn</span>') : '<span class="badge">bỏ qua</span>'}</div>${x.sentence ? `<span>${esc(x.res && !x.res.ok ? x.res.fixed : x.sentence)}</span>` : ''}${renderSavedDiscussDetails(x.discuss)}</div>`).join('');
       view.innerHTML = page(gameHead('Đặt câu', 'Xong!') + gameEnd(okN === list.length ? 'Câu nào cũng chuẩn!' : 'Xong lượt đặt câu!', [['Đúng', okN + '/' + list.length], ['XP', '+' + xp]], rows ? `<div class="mistakes"><div class="res-title">Các câu bạn viết (câu sai hiện bản đã sửa)</div>${rows}</div>` : ''), 'game');
     }
-    view.oninput = e => { if (e.target.id === 'sent') draft = e.target.value; };
+    view.oninput = e => {
+      if (e.target.id === 'sent') draft = e.target.value;
+      if (e.target.id === 'sDiscussMsg') dDraft = e.target.value;
+    };
     view.onclick = e => {
       const s = e.target.closest('[data-say]');
       if (s) return speak(s.dataset.say);
+      const chip = e.target.closest('[data-sdchip]');
+      if (chip) return sendSentenceDiscuss(chip.dataset.sdchip, false);
+      const hint = e.target.closest('[data-sdhint]');
+      if (hint) return sendSentenceDiscuss(hint.dataset.sdhint, false);
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
@@ -3139,13 +3729,18 @@
       if (act === 'grade') return grade();
       if (act === 'skip') return skip();
       if (act === 'next') return next();
-      if (act === 'rewrite') { phase = 'write'; res = null; return render(); }
+      if (act === 'rewrite') { stopDTimer(); dBusy = false; dErr = ''; dDraft = ''; phase = 'write'; res = null; return render(); }
       if (act === 'report') return report({ kind: 'grade_sentence', word: list[i].word, sentence: draft, result: res });
+      if (act === 's-discuss-toggle') { dOpen = !dOpen; return render(); }
+      if (act === 's-discuss-send') return sendSentenceDiscuss(undefined, false);
+      if (act === 's-discuss-retry') return sendSentenceDiscuss(undefined, true);
     };
     document.onkeydown = e => {
       if (i >= list.length) return;
+      const inField = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && phase === 'write') { e.preventDefault(); return grade(); }
-      if (e.key === 'Enter' && !e.ctrlKey && (phase === 'result' || phase === 'skip') && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); next(); }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && phase === 'result' && e.target && e.target.id === 'sDiscussMsg') { e.preventDefault(); return sendSentenceDiscuss(undefined, false); }
+      if (e.key === 'Enter' && !e.ctrlKey && (phase === 'result' || phase === 'skip') && !inField && !dBusy) { e.preventDefault(); next(); }
     };
     render();
   }
@@ -4163,8 +4758,16 @@
     const topicPayload = { id: topic.id, title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note };
     let dead = false;
     let cacheState = 'loading', explain = null, explainErr = '';
-    let prac = { state: 'idle', error: '', items: [], idx: 0, sub: null, draft: '', checking: false, res: null, log: [], ok: 0, xp: 0, prevBox: 1, nextBox: 1, nextDue: today(), passed: false };
-    onCleanup(() => { dead = true; });
+    const blankPrac = st => ({
+      state: st || 'idle', error: '', items: [], idx: 0, sub: null, draft: '', checking: false, res: null,
+      log: [], ok: 0, xp: 0, prevBox: 1, nextBox: 1, nextDue: today(), passed: false,
+      retryOpen: false, retryDraft: '', retryChecking: false, retryError: '', recheckCount: 0,
+      dOpen: true, dDraft: '', dBusy: false, dErr: '', dStart: 0,
+    });
+    let prac = blankPrac('idle');
+    let dTimer = null;
+    function stopDTimer() { if (dTimer) { clearInterval(dTimer); dTimer = null; } }
+    onCleanup(() => { dead = true; stopDTimer(); });
 
     function curPriority() {
       return ((S.studyPlan && S.studyPlan.grammarPriority) || []).find(p => p && p.id === topic.id) || null;
@@ -4232,6 +4835,51 @@
 
     const TYPE_LABEL = { mcq: 'Chọn đáp án', fix_error: 'Tìm & sửa lỗi', rewrite: 'Viết lại câu', write: 'Tự viết câu (AI chấm)' };
 
+    function renderRechecksHtml(list) {
+      const items = Array.isArray(list) ? list.filter(x => x && x.sentence) : [];
+      if (!items.length) return '';
+      return `<div class="grammar-recheck-log"><div class="small muted"><b>Các lần chấm lại (không đổi điểm):</b></div>${items.map((rc, ri) => {
+        const rvi = C.grammarVerdictInfo(rc);
+        const rLbl = rvi.cls === 'ok' ? 'Đúng' : (rvi.cls === 'warn' ? 'Đúng cấu trúc · chưa khớp ý đề' : 'Chưa đúng');
+        return `<div><span class="badge ${rvi.cls}">Lần ${ri + 1}: ${rLbl}</span> ${esc(rc.sentence)}${rc.why_vi ? `<div class="small muted">${esc(rc.why_vi)}</div>` : ''}</div>`;
+      }).join('')}</div>`;
+    }
+
+    function renderHistory() {
+      const box = $('#gHistorySec');
+      if (!box) return;
+      const list = (S.grammarSessions || []).filter(s => s && s.topicId === topic.id).slice(-5).reverse();
+      if (!list.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = `<div class="section-title">${I('history')}Lần luyện gần đây (${list.length})</div>` +
+        list.map(sess => {
+          const discussCount = (sess.items || []).reduce((acc, it) => acc + ((it.discuss && it.discuss.length) || 0), 0);
+          const rows = (sess.items || []).map((it, qi) => {
+            const evi = C.grammarVerdictInfo(it);
+            const vBadge = it.ok
+              ? '<span class="badge ok">Đúng</span>'
+              : (evi.cls === 'warn' ? '<span class="badge warn">Đúng cấu trúc · chưa khớp ý đề</span>' : '<span class="badge bad">Chưa đúng</span>');
+            let detail = '';
+            if (it.type === 'mcq' && it.sentence && it.answerText) detail = esc(it.sentence).replace('____', `<b>${esc(it.answerText)}</b>`);
+            else if (it.type === 'fix_error' && it.answerText) detail = `Câu đúng: <b>${esc(it.answerText)}</b>`;
+            else if (it.type === 'rewrite') detail = (it.answerText ? `Đáp án chuẩn: <b>${esc(it.answerText)}</b>` : '') + (it.user ? `<br>Bạn viết: ${esc(it.user)}` : '');
+            else detail = (it.fixed ? `Bản chuẩn: <b>${esc(it.fixed)}</b>` : (it.answerText ? `Câu mẫu: <b>${esc(it.answerText)}</b>` : '')) + (it.user ? `<br>Bạn viết: ${esc(it.user)}` : '');
+            return `<div class="issue"><div>${vBadge} <span class="badge soft">${TYPE_LABEL[it.type] || esc(it.type)}</span> Câu ${qi + 1}</div>${it.prompt_vi ? `<div class="small muted">${esc(it.prompt_vi)}</div>` : ''}${detail ? `<div>${detail}</div>` : ''}${it.why ? `<span>${esc(it.why)}</span>` : ''}${renderRechecksHtml(it.rechecks)}${renderSavedDiscussDetails(it.discuss)}</div>`;
+          }).join('');
+          return `<details class="card grammar-sess-card">
+            <summary>
+              <b>${fmtDate(sess.t)}</b>
+              <span class="badge ${sess.passed ? 'ok' : 'soft'}">${sess.ok}/${sess.total} câu</span>
+              <span class="badge soft">Hộp ${sess.prevBox} → ${sess.nextBox}</span>
+              ${discussCount ? `<span class="badge soft">${I('message-square')}${discussCount} tin bàn luận</span>` : ''}
+            </summary>
+            <div class="grammar-sess-body">${rows}</div>
+          </details>`;
+        }).join('');
+    }
+
     function renderPractice() {
       const box = $('#gPracticeSec');
       if (!box) return;
@@ -4253,14 +4901,19 @@
         return;
       }
       if (prac.state === 'done') {
+        const nextTopic = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
         const rows = prac.log.map((entry, idx) => {
           const q = entry.q;
+          const evi = C.grammarVerdictInfo(entry);
+          const vBadge = entry.ok
+            ? '<span class="badge ok">Đúng</span>'
+            : (evi.cls === 'warn' ? '<span class="badge warn">Đúng cấu trúc · chưa khớp ý đề</span>' : '<span class="badge bad">Chưa đúng</span>');
           let detail = '';
           if (q.type === 'mcq') detail = esc(q.sentence).replace('____', `<b>${esc(q.options[q.answer])}</b>`);
           else if (q.type === 'fix_error') detail = q.segments.map((s, si) => si === q.error_index ? `<s>${esc(s)}</s> → <b>${esc(q.fixes[q.fix_answer])}</b>` : esc(s)).join(' ');
           else if (q.type === 'rewrite') detail = `Đáp án chuẩn: <b>${esc(q.answer)}</b>` + (entry.user ? `<br>Bạn viết: ${esc(entry.user)}` : '');
           else detail = (entry.fixed ? `Bản chuẩn: <b>${esc(entry.fixed)}</b>` : `Câu mẫu: <b>${esc(q.sample)}</b>`) + (entry.user ? `<br>Bạn viết: ${esc(entry.user)}` : '');
-          return `<div class="issue"><div><span class="badge ${entry.ok ? 'ok' : 'bad'}">${entry.ok ? 'Đúng' : 'Chưa đúng'}</span> <span class="badge soft">${TYPE_LABEL[q.type]}</span> Câu ${idx + 1}</div><div>${detail}</div>${entry.why ? `<span>${esc(entry.why)}</span>` : ''}</div>`;
+          return `<div class="issue"><div>${vBadge} <span class="badge soft">${TYPE_LABEL[q.type]}</span> Câu ${idx + 1}</div><div>${detail}</div>${entry.why ? `<span>${esc(entry.why)}</span>` : ''}${renderRechecksHtml(entry.rechecks)}${renderSavedDiscussDetails(entry.discuss)}</div>`;
         }).join('');
         box.innerHTML = `<div class="card card-pad center-col endcard">
           <div class="big-emoji">${prac.passed ? '🎯' : '💪'}</div>
@@ -4274,7 +4927,8 @@
           </div>
           <div class="mistakes"><div class="res-title">Tổng hợp 5 câu vừa làm</div>${rows}</div>
           <div class="row center" style="margin-top:12px">
-            <button class="btn primary" data-act="prac-start">${I('rotate-ccw')}Luyện 5 câu mới</button>
+            ${nextTopic ? `<a class="btn primary" href="#/ngu-phap/tiep-theo">${I('play')}Chủ điểm tiếp theo: ${esc(nextTopic.title)}</a>` : ''}
+            <button class="btn ${nextTopic ? '' : 'primary'}" data-act="prac-start">${I('rotate-ccw')}Luyện 5 câu mới</button>
             <a class="btn" href="#/ngu-phap">Về Ngữ pháp</a>
             <a class="btn ghost" href="#/">Hôm nay</a>
           </div>
@@ -4337,17 +4991,63 @@
       let explainHtml = '';
       if (prac.res) {
         const r = prac.res;
+        const vi = C.grammarVerdictInfo(r);
+        const entry = prac.log[prac.idx] || {};
         const fullCorrected = q.type === 'fix_error'
           ? q.segments.map((s, si) => si === q.error_index ? q.fixes[q.fix_answer] : s).join(' ')
           : '';
-        explainHtml = `<div class="explain ${r.ok ? 'ok' : 'bad'}">
-          <div class="verdict">${I(r.ok ? 'circle-check-big' : 'circle-x')}${r.ok ? 'Chính xác!' : 'Chưa đúng rồi'}${q.type === 'write' && r.used_structure !== undefined ? ` <span class="badge ${r.used_structure ? 'ok' : 'warn'}">${r.used_structure ? 'Đúng cấu trúc' : 'Chưa dùng đúng cấu trúc'}</span>` : ''}</div>
+        const recheckTag = r.isRecheck
+          ? ` <span class="badge soft">Chấm lại lần ${r.recheckNum} · không đổi điểm (${r.origOk ? 'lần đầu: Đúng' : 'lần đầu: Chưa đúng'})</span>`
+          : '';
+        explainHtml = `<div class="explain ${vi.cls}">
+          <div class="verdict">${I(vi.icon)}${esc(vi.title)}${vi.badgeText ? ` <span class="badge ${vi.badgeCls}">${esc(vi.badgeText)}</span>` : ''}${recheckTag}</div>
           ${r.user ? `<p><span class="small muted">Câu của bạn:</span> ${esc(r.user)}</p>` : ''}
           ${r.fixed && C.normalizeText(r.fixed) !== C.normalizeText(r.user || '') ? `<p><span class="small muted">Sửa lại:</span> <b>${esc(r.fixed)}</b></p>` : ''}
           ${fullCorrected ? `<p><span class="small muted">Câu đúng:</span> <b>${esc(fullCorrected)}</b> <button class="icon-btn" data-say="${esc(fullCorrected)}" title="Nghe">${I('volume-2')}</button></p>` : ''}
           ${r.why ? `<p>${esc(r.why)}</p>` : ''}
           ${r.better ? `<p><span class="small muted">Câu mẫu:</span> ${esc(r.better)} <button class="icon-btn" data-say="${esc(r.better)}" title="Nghe">${I('volume-2')}</button></p>` : ''}
         </div>`;
+        if (r.aiGraded) {
+          const dMsgs = Array.isArray(entry.discuss) ? entry.discuss : [];
+          const gChips = r.ok
+            ? ['Câu của mình đã tự nhiên chưa?', 'Cho thêm 2 ví dụ', 'Viết cách khác hay dùng trong TOEIC S&W']
+            : (r.used_structure === true
+              ? ['Vì sao câu mình sai?', 'Chỗ này sai hẳn hay chỉ kém tự nhiên?', 'Cho thêm 2 ví dụ', 'Viết lại câu của mình cho đúng ý đề']
+              : ['Vì sao câu mình sai?', 'Cho thêm 2 ví dụ', 'Viết lại câu của mình cho đúng ý đề']);
+          explainHtml += `<div class="grammar-res-acts">
+            <button type="button" class="btn sm${prac.retryOpen ? ' primary' : ''}" data-act="g-retry-toggle">${I('rotate-ccw')}Chấm lại câu đã sửa${prac.recheckCount ? ' (' + prac.recheckCount + ')' : ''}</button>
+            ${!prac.dOpen ? `<button type="button" class="btn sm" data-act="g-discuss-toggle">${I('message-square')}Bàn luận thêm${dMsgs.length ? ' (' + dMsgs.length + ')' : ''}</button>` : ''}
+          </div>`;
+          if (prac.retryOpen) {
+            explainHtml += `<div class="grammar-recheck-box">
+              <div class="small muted">Sửa lại câu của bạn rồi gửi AI chấm lại để kiểm tra. <b>Không thay đổi điểm câu hay lịch Leitner.</b></div>
+              ${prac.retryChecking
+                ? `<div class="row"><div class="spinner" style="width:18px;height:18px;border-width:2px"></div><span class="small muted">AI đang chấm lại câu đã sửa…</span></div>`
+                : `<textarea class="input" id="gRetryAns" rows="2" placeholder="Sửa lại câu tiếng Anh của bạn… (Ctrl+Enter để chấm lại)" spellcheck="false">${esc(prac.retryDraft)}</textarea>
+                  ${prac.retryError ? `<div class="explain bad" style="margin-top:0"><div class="verdict">${I('circle-alert')}${esc(prac.retryError)}</div></div>` : ''}
+                  <div class="row"><button type="button" class="btn sm primary" data-act="g-retry-submit">${I('sparkles')}Chấm lại <kbd>Ctrl+Enter</kbd></button><button type="button" class="btn sm ghost" data-act="g-retry-toggle">Hủy</button></div>`}
+            </div>`;
+          }
+          if (prac.dOpen) {
+            explainHtml += renderSentenceDiscussBox({
+              title: 'Bàn luận thêm',
+              subtitle: 'Hỏi tự do về lỗi sai, sắc thái từ hay cách viết lại. Bàn luận không đổi điểm đã chấm.',
+              chips: gChips,
+              messages: dMsgs,
+              draft: prac.dDraft,
+              busy: prac.dBusy,
+              elapsed: prac.dBusy ? Math.round((Date.now() - prac.dStart) / 1000) : 0,
+              elapsedId: 'gDel',
+              error: prac.dErr,
+              textareaId: 'gDiscussMsg',
+              actToggle: 'g-discuss-toggle',
+              actSend: 'g-discuss-send',
+              actRetry: 'g-discuss-retry',
+              chipAttr: 'data-gdchip',
+              hintAttr: 'data-gdhint',
+            });
+          }
+        }
       }
 
       box.innerHTML = `<div class="card q-card">
@@ -4360,6 +5060,8 @@
         </div>
         ${prac.res ? `<div class="q-foot"><button class="btn ghost sm" data-act="report-q">${I('flag')}Báo sai</button><span class="spacer"></span><button class="btn primary" data-act="prac-next">${prac.idx < prac.items.length - 1 ? 'Câu tiếp theo' : 'Xem kết quả'} <kbd>Enter</kbd></button></div>` : ''}
       </div>`;
+      const dc = $('.discuss-chat');
+      if (dc) dc.scrollTop = dc.scrollHeight;
       const ta = $('#gAns');
       if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
     }
@@ -4389,7 +5091,8 @@
     }
 
     async function startPractice() {
-      prac = { state: 'loading', error: '', items: [], idx: 0, sub: null, draft: '', checking: false, res: null, log: [], ok: 0, xp: 0, prevBox: 1, nextBox: 1, nextDue: today(), passed: false };
+      stopDTimer();
+      prac = blankPrac('loading');
       renderPractice();
       const t0 = Date.now();
       const tk = setInterval(() => { const el = $('#prEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
@@ -4414,19 +5117,42 @@
     }
 
     function setupQuestion() {
+      stopDTimer();
       const q = prac.items[prac.idx];
       prac.res = null;
       prac.checking = false;
       prac.error = '';
       prac.draft = q && q.type === 'rewrite' && q.starter ? q.starter + ' ' : '';
       prac.sub = q && q.type === 'fix_error' ? { stage: 'spot', pickedSeg: null, pickedFix: null } : null;
+      prac.retryOpen = false;
+      prac.retryDraft = '';
+      prac.retryChecking = false;
+      prac.retryError = '';
+      prac.recheckCount = 0;
+      prac.dOpen = true;
+      prac.dDraft = '';
+      prac.dBusy = false;
+      prac.dErr = '';
+      prac.dStart = 0;
     }
 
     function recordAnswer(ok, info) {
       const q = prac.items[prac.idx];
+      const inf = info || {};
       if (ok) { prac.ok++; beepShort(); }
-      prac.res = Object.assign({ ok }, info || {});
-      prac.log.push({ q, ok, user: (info && info.user) || '', fixed: (info && info.fixed) || '', why: (info && info.why) || '' });
+      prac.res = Object.assign({ ok }, inf);
+      prac.log.push({
+        q,
+        ok,
+        used_structure: typeof inf.used_structure === 'boolean' ? inf.used_structure : undefined,
+        aiGraded: !!inf.aiGraded,
+        user: inf.user || '',
+        fixed: inf.fixed || '',
+        why: inf.why || '',
+        better: inf.better || '',
+        rechecks: [],
+        discuss: [],
+      });
       renderPractice();
     }
 
@@ -4493,7 +5219,14 @@
         });
         if (dead) return;
         prac.checking = false;
-        recordAnswer(r.ok, { user: prac.draft, fixed: r.fixed, used_structure: r.used_structure, why: r.why_vi, better: r.better || (q.type === 'rewrite' ? q.answer : q.sample) });
+        recordAnswer(r.ok, {
+          aiGraded: true,
+          user: prac.draft,
+          fixed: r.fixed,
+          used_structure: r.used_structure,
+          why: r.why_vi,
+          better: r.better || (q.type === 'rewrite' ? q.answer : q.sample),
+        });
       } catch (e) {
         if (dead) return;
         prac.checking = false;
@@ -4501,8 +5234,134 @@
           recordAnswer(false, { user: prac.draft, why: 'Chưa gọi được AI kiểm tra thêm (' + e.message + '). Đối chiếu với đáp án mẫu: ' + q.explain_vi, better: q.answer });
         } else {
           prac.error = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm chấm lại.' : 'AI chưa chấm được: ' + e.message;
+          if (e.code === 'het_luot') api('/ai/retry', 'POST').catch(() => {});
           renderPractice();
         }
+      }
+    }
+
+    async function recheckTextAnswer() {
+      if (prac.state !== 'active' || !prac.res || !prac.res.aiGraded || prac.retryChecking) return;
+      const qIdx = prac.idx;
+      const q = prac.items[qIdx];
+      const entry = prac.log[qIdx];
+      if (!q || !entry) return;
+      const ta = $('#gRetryAns');
+      const sent = (ta ? ta.value : prac.retryDraft).trim();
+      prac.retryDraft = sent;
+      if (C.countWords(sent) < 2) return toast('Viết một câu đầy đủ hơn rồi hãy chấm lại nhé', 'bad');
+      prac.retryChecking = true;
+      prac.retryError = '';
+      renderPractice();
+      try {
+        const r = await runAI('grammar_check', {
+          topic: topicPayload,
+          mode: q.type,
+          prompt_vi: q.prompt_vi,
+          original: q.original || undefined,
+          sample: q.type === 'rewrite' ? q.answer : q.sample,
+          sentence: sent,
+        });
+        if (dead || prac.state !== 'active' || prac.idx !== qIdx) return;
+        prac.retryChecking = false;
+        prac.recheckCount++;
+        const better = r.better || (q.type === 'rewrite' ? q.answer : q.sample);
+        entry.rechecks = Array.isArray(entry.rechecks) ? entry.rechecks : [];
+        entry.rechecks.push({
+          sentence: sent,
+          ok: r.ok,
+          used_structure: r.used_structure,
+          fixed: r.fixed,
+          why_vi: r.why_vi,
+          better,
+          t: Date.now(),
+        });
+        // Không tính lại điểm hay Leitner — giữ nguyên prac.ok và entry.ok của lần chấm đầu.
+        prac.res = {
+          ok: r.ok,
+          used_structure: r.used_structure,
+          aiGraded: true,
+          user: sent,
+          fixed: r.fixed,
+          why: r.why_vi,
+          better,
+          isRecheck: true,
+          recheckNum: prac.recheckCount,
+          origOk: entry.ok,
+        };
+        prac.retryOpen = false;
+        renderPractice();
+      } catch (e) {
+        if (dead || prac.state !== 'active' || prac.idx !== qIdx) return;
+        prac.retryChecking = false;
+        prac.retryError = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Chấm lại.' : ('AI chưa chấm lại được: ' + e.message);
+        if (e.code === 'het_luot') api('/ai/retry', 'POST').catch(() => {});
+        renderPractice();
+      }
+    }
+
+    async function sendGrammarDiscuss(customText, isRetry) {
+      if (prac.state !== 'active' || !prac.res || !prac.res.aiGraded || prac.dBusy) return;
+      const qIdx = prac.idx;
+      const q = prac.items[qIdx];
+      const entry = prac.log[qIdx];
+      const curRes = prac.res;
+      if (!q || !entry) return;
+      entry.discuss = Array.isArray(entry.discuss) ? entry.discuss : [];
+      const ta = $('#gDiscussMsg');
+      if (ta && !isRetry && customText === undefined) prac.dDraft = ta.value;
+      if (!isRetry) {
+        const txt = String(customText !== undefined ? customText : prac.dDraft).trim();
+        if (!txt) return toast('Nhập thắc mắc của bạn hoặc chọn một gợi ý nhanh nhé', 'bad');
+        entry.discuss.push({ role: 'user', text: txt });
+        prac.dDraft = '';
+      } else if (!entry.discuss.length || entry.discuss[entry.discuss.length - 1].role !== 'user') {
+        return;
+      }
+      prac.dOpen = true;
+      prac.dBusy = true;
+      prac.dErr = '';
+      prac.dStart = Date.now();
+      stopDTimer();
+      renderPractice();
+      dTimer = setInterval(() => {
+        const el = $('#gDel');
+        if (el) el.textContent = Math.max(0, Math.round((Date.now() - prac.dStart) / 1000));
+      }, 1000);
+      try {
+        const reply = await runAI('grammar_discuss', {
+          topic: topicPayload,
+          question: {
+            mode: q.type,
+            prompt_vi: q.prompt_vi,
+            original: q.original || '',
+            hint_en: q.hint_en || '',
+            sample: q.type === 'rewrite' ? q.answer : (q.sample || ''),
+          },
+          sentence: curRes.user || '',
+          result: {
+            ok: curRes.ok,
+            used_structure: curRes.used_structure,
+            fixed: curRes.fixed || '',
+            why_vi: curRes.why || '',
+            better: curRes.better || '',
+          },
+          discuss: entry.discuss.map(m => ({ role: m.role, text: m.text })),
+        });
+        stopDTimer();
+        if (dead || prac.state !== 'active' || prac.idx !== qIdx) return;
+        prac.dBusy = false;
+        const aiMsg = { role: 'assistant', text: reply.reply };
+        if (reply.follow_hint) aiMsg.follow_hint = reply.follow_hint;
+        entry.discuss.push(aiMsg);
+        renderPractice();
+      } catch (e) {
+        stopDTimer();
+        if (dead || prac.state !== 'active' || prac.idx !== qIdx) return;
+        prac.dBusy = false;
+        prac.dErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Hỏi lại AI.' : ('AI chưa trả lời được: ' + e.message);
+        if (e.code === 'het_luot') api('/ai/retry', 'POST').catch(() => {});
+        renderPractice();
       }
     }
 
@@ -4514,18 +5373,31 @@
         renderPractice();
         return;
       }
+      stopDTimer();
       prac.passed = prac.ok >= Math.ceil(prac.items.length * 0.75);
       const rev = reviewGrammarTopic(topic.id, prac.passed);
       prac.prevBox = rev ? rev.prev.box : 1;
       prac.nextBox = rev ? rev.next.box : 1;
       prac.nextDue = rev ? rev.next.due : today();
       prac.xp = prac.ok * C.XP.grammar_q + (prac.passed ? C.XP.grammar_done : 0);
+      const sessRec = C.grammarBuildSessionRecord(topic, prac.log, {
+        day: today(),
+        ok: prac.ok,
+        total: prac.items.length,
+        passed: prac.passed,
+        prevBox: prac.prevBox,
+        nextBox: prac.nextBox,
+      });
+      S.grammarSessions = Array.isArray(S.grammarSessions) ? S.grammarSessions : [];
+      S.grammarSessions.push(sessRec);
+      if (S.grammarSessions.length > 50) S.grammarSessions = S.grammarSessions.slice(-50);
       addXp(prac.xp);
       progress('grammar', 1);
       if (prac.ok === prac.items.length) celebrate();
       prac.state = 'done';
       renderTopicMeta();
       renderPractice();
+      renderHistory();
     }
 
     const speakSample = cleanSpeakEn(topic.example);
@@ -4541,11 +5413,13 @@
       <div class="section-title">${I('lightbulb')}Giải thích dễ hiểu</div>
       <div id="gExplainSec"></div>
       <div class="section-title">${I('pen-line')}Luyện tập</div>
-      <div id="gPracticeSec"></div>`, 'narrow');
+      <div id="gPracticeSec"></div>
+      <div id="gHistorySec"></div>`, 'narrow');
 
     renderTopicMeta();
     renderExplain();
     renderPractice();
+    renderHistory();
 
     api('/grammar/cache?id=' + encodeURIComponent(topic.id)).then(j => {
       if (dead) return;
@@ -4560,6 +5434,8 @@
 
     view.oninput = e => {
       if (e.target.id === 'gAns') prac.draft = e.target.value;
+      if (e.target.id === 'gRetryAns') prac.retryDraft = e.target.value;
+      if (e.target.id === 'gDiscussMsg') prac.dDraft = e.target.value;
     };
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
@@ -4570,6 +5446,10 @@
       if (ps) return pickSeg(Number(ps.dataset.pseg));
       const pf = e.target.closest('[data-pfix]');
       if (pf) return pickFix(Number(pf.dataset.pfix));
+      const chip = e.target.closest('[data-gdchip]');
+      if (chip) return sendGrammarDiscuss(chip.dataset.gdchip, false);
+      const hint = e.target.closest('[data-gdhint]');
+      if (hint) return sendGrammarDiscuss(hint.dataset.gdhint, false);
       const act = e.target.closest('[data-act]');
       if (!act) return;
       const a = act.dataset.act;
@@ -4580,18 +5460,40 @@
       if (a === 'prac-check') return checkTextAnswer(false);
       if (a === 'prac-skip') return checkTextAnswer(true);
       if (a === 'prac-next') return nextQuestion();
-      if (a === 'report-q') return report({ kind: 'grammar_practice', topicId: topic.id, item: prac.items[prac.idx] });
+      if (a === 'report-q') return report({ kind: 'grammar_practice', topicId: topic.id, item: prac.items[prac.idx], result: prac.res });
+      if (a === 'g-retry-toggle') {
+        if (!prac.res || !prac.res.aiGraded || prac.retryChecking) return;
+        prac.retryOpen = !prac.retryOpen;
+        if (prac.retryOpen) {
+          prac.retryDraft = prac.res.user || prac.retryDraft || '';
+          prac.retryError = '';
+        }
+        renderPractice();
+        if (prac.retryOpen) {
+          const rta = $('#gRetryAns');
+          if (rta) { rta.focus(); rta.setSelectionRange(rta.value.length, rta.value.length); }
+        }
+        return;
+      }
+      if (a === 'g-retry-submit') return recheckTextAnswer();
+      if (a === 'g-discuss-toggle') { prac.dOpen = !prac.dOpen; return renderPractice(); }
+      if (a === 'g-discuss-send') return sendGrammarDiscuss(undefined, false);
+      if (a === 'g-discuss-retry') return sendGrammarDiscuss(undefined, true);
     };
     document.onkeydown = e => {
       if (prac.state !== 'active') return;
       const q = prac.items[prac.idx];
       if (!q) return;
       const inField = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (q.type === 'rewrite' || q.type === 'write') && !prac.res && !prac.checking) {
-        e.preventDefault();
-        return checkTextAnswer(false);
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        if (e.target && e.target.id === 'gDiscussMsg') { e.preventDefault(); return sendGrammarDiscuss(undefined, false); }
+        if (e.target && e.target.id === 'gRetryAns') { e.preventDefault(); return recheckTextAnswer(); }
+        if ((q.type === 'rewrite' || q.type === 'write') && !prac.res && !prac.checking) {
+          e.preventDefault();
+          return checkTextAnswer(false);
+        }
       }
-      if (e.key === 'Enter' && !e.ctrlKey && prac.res && !inField) {
+      if (e.key === 'Enter' && !e.ctrlKey && prac.res && !inField && !prac.dBusy && !prac.retryChecking) {
         e.preventDefault();
         return nextQuestion();
       }
@@ -4957,8 +5859,12 @@
     const spStep = planSteps.find(q => q.kind === 'speaking');
     const wrStep = planSteps.find(q => q.kind === 'writing');
     const suggestedIds = new Set();
-    if (mode !== 'writing' && spStep && !spStep.done && spStep.suggestedKind) suggestedIds.add(spStep.suggestedKind);
-    if (mode !== 'speaking' && wrStep && !wrStep.done && wrStep.suggestedKind) suggestedIds.add(wrStep.suggestedKind);
+    if (mode !== 'writing' && spStep && !spStep.done) {
+      suggestedIds.add(spStep.rerolled && spStep.suggestedKind ? spStep.suggestedKind : C.nextSpeakingKind(S.attempts));
+    }
+    if (mode !== 'speaking' && wrStep && !wrStep.done) {
+      suggestedIds.add(wrStep.rerolled && wrStep.suggestedKind ? wrStep.suggestedKind : C.nextWritingKind(S.attempts));
+    }
 
     const drafts = mode === 'speaking' ? [] : C.writeDraftList(S.writeDraft, Date.now());
     const draftByKind = new Map(drafts.map(d => [d.kind, d]));
@@ -6871,12 +7777,19 @@
       .filter(([, e]) => e && (e.attempts || 0) > 0)
       .sort((a, b) => (b[1].lastAt || 0) - (a[1].lastAt || 0))
       .slice(0, 15);
-    view.innerHTML = page(`${head('Lịch sử', 'Mọi bài thi thử, Speaking, Writing, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
+    const gAll = Array.isArray(S.grammarSessions) ? S.grammarSessions : [];
+    const gSessions = gAll.slice().reverse().slice(0, 15);
+    view.innerHTML = page(`${head('Lịch sử', 'Mọi bài thi thử, Speaking, Writing, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
       ${rec.length ? `<div class="card card-pad"><div class="res-title">Lỗi bạn hay lặp lại</div><div class="row">${rec.map(([k2, n]) => `<span class="badge">${esc(k2)} · ${n}</span>`).join('')}</div><p class="small muted">AI được nhắc các lỗi này khi chấm bài sau để theo dõi.</p></div>` : ''}
       <div class="section-title">${I('gauge')}Thi thử TOEIC (${mockTotal})</div>
       <div class="card">${(actMockRow + mocks.map(mockRowHtml).join('')) || '<div class="empty">Chưa có bài thi thử nào.</div>'}</div>
       <div class="section-title">${I('mic')}TOEIC (${list.length})</div>
       <div class="card">${list.length ? list.map(attemptRow).join('') : '<div class="empty">Chưa có bài nào.</div>'}</div>
+      <div class="section-title">${I('book-open')}Ngữ pháp (${gAll.length})</div>
+      <div class="card">${gSessions.length ? gSessions.map(gs => {
+        const discussN = (gs.items || []).reduce((acc, it) => acc + ((it.discuss && it.discuss.length) || 0), 0);
+        return `<a class="list-row" href="#/ngu-phap/${encodeURIComponent(gs.topicId)}"><div class="title"><b>${esc(gs.topicTitle || gs.topicId)}</b><span>${fmtDate(gs.t)} · Hộp ${gs.prevBox} → ${gs.nextBox}${discussN ? ' · ' + discussN + ' tin bàn luận' : ''}</span></div><span class="badge ${gs.passed ? 'ok' : 'soft'}">${gs.ok}/${gs.total}</span><span class="chev">${I('chevron-right')}</span></a>`;
+      }).join('') : '<div class="empty">Chưa có bài luyện ngữ pháp nào được lưu.</div>'}</div>
       <div class="section-title">${I('message-square')}Phỏng vấn (${ivTotal})</div>
       <div class="card">${ivRowsHtml || '<div class="empty">Chưa có buổi nào.</div>'}</div>
       <div class="section-title">${I('code-xml')}DSA nộp code (${dsaDone.length})</div>
@@ -7922,6 +8835,61 @@
     const aList = Array.isArray(args) ? args : [];
     return aList.map((val, i) => (pList[i] ? pList[i] + ' = ' : '') + C.dsaFormatValue(val, 220)).join(', ');
   }
+  function dsaErrorTitle(verdict, errText, testIndex) {
+    if (typeof testIndex === 'number') {
+      if (verdict === 'TLE' || verdict === 'Time Limit') return 'Quá thời gian ở test #' + (testIndex + 1);
+      return 'Lỗi khi chạy test #' + (testIndex + 1);
+    }
+    if (verdict === 'Compile Error') return 'Lỗi biên dịch';
+    if (verdict === 'Time Limit') return 'Quá thời gian';
+    const msg = String(errText || '');
+    if (/Segmentation Fault|Stack Overflow|Aborted|thoát với mã lỗi|tín hiệu|DLL/i.test(msg)) return 'Chương trình gặp sự cố khi chạy (Crash)';
+    if (/Không tìm thấy|Không khởi chạy|Không chạy được|Không gọi được/i.test(msg)) return 'Không chạy được chương trình';
+    return 'Lỗi khi chạy chương trình';
+  }
+  function formatDsaDiffValue(val, diff, side) {
+    const raw = C.dsaFormatValue(val, 400);
+    if (!diff || diff.kind === 'equal') return esc(raw);
+    const cls = side === 'expected' ? 'dsa-diff-mark expected' : 'dsa-diff-mark actual';
+    if (diff.kind === 'primitive' || diff.kind === 'null' || diff.kind === 'type' || diff.kind === 'object') {
+      return `<mark class="${cls}">${esc(raw)}</mark>`;
+    }
+    if (diff.kind === 'string' && typeof val === 'string' && val.length <= 360) {
+      if (val === '') return `<mark class="${cls}">&quot;&quot;</mark>`;
+      const ci = Math.max(0, Number(diff.charIndex) || 0);
+      const minL = Math.min(diff.expectedLen || 0, diff.actualLen || 0);
+      if (ci < val.length) {
+        const hiLen = (diff.expectedLen !== diff.actualLen && ci >= minL) ? (val.length - ci) : 1;
+        return '&quot;' + esc(val.slice(0, ci)) + `<mark class="${cls}">${esc(val.slice(ci, ci + hiLen))}</mark>` + esc(val.slice(ci + hiLen)) + '&quot;';
+      }
+      return '&quot;' + esc(val) + `<mark class="${cls}" title="Thiếu ký tự từ vị trí này">…</mark>` + '&quot;';
+    }
+    if ((diff.kind === 'array-elem' || diff.kind === 'array-len') && Array.isArray(val) && raw.length <= 400) {
+      const path = Array.isArray(diff.path) ? diff.path : [];
+      const renderNode = (node, depth) => {
+        if (depth === path.length) {
+          if (diff.kind === 'array-len' && Array.isArray(node)) {
+            const minL = Math.min(diff.expectedLen || 0, diff.actualLen || 0);
+            if (!node.length) return `<mark class="${cls}">[]</mark>`;
+            const parts = node.map((el, i) => {
+              const s = esc(C.dsaFormatValue(el, 120));
+              return i >= minL ? `<mark class="${cls}">${s}</mark>` : s;
+            });
+            if (node.length === minL) parts.push(`<mark class="${cls}" title="Thiếu phần tử">…</mark>`);
+            return '[' + parts.join(', ') + ']';
+          }
+          return `<mark class="${cls}">${esc(C.dsaFormatValue(node, 160))}</mark>`;
+        }
+        if (Array.isArray(node)) {
+          const idx = path[depth];
+          return '[' + node.map((el, i) => (i === idx ? renderNode(el, depth + 1) : esc(C.dsaFormatValue(el, 120)))).join(', ') + ']';
+        }
+        return esc(C.dsaFormatValue(node, 160));
+      };
+      return renderNode(val, 0);
+    }
+    return esc(raw);
+  }
 
   function viewDsaList() {
     const problems = DSA.problems || [];
@@ -8103,10 +9071,19 @@
     let reviewErr = '';
     let reviewTimer = null;
     let activeWorker = null;
+    let editor = null;
     let dead = false;
+
+    function destroyEditor() {
+      if (editor) {
+        try { editor.destroy(); } catch (e) { /* bỏ qua */ }
+        editor = null;
+      }
+    }
 
     onCleanup(() => {
       dead = true;
+      destroyEditor();
       if (reviewTimer) { clearInterval(reviewTimer); reviewTimer = null; }
       if (activeWorker) { try { activeWorker.terminate(); } catch (e) { /* bỏ qua */ } activeWorker = null; }
     });
@@ -8306,6 +9283,7 @@
         const cur = results[selTestIdx];
         const statusText = cur.passed ? 'Đạt' : cur.status === 'RE' ? 'Runtime Error' : cur.status === 'TLE' ? 'Time Limit' : 'Sai kết quả';
         const statusCls = cur.passed ? 'ok' : cur.status === 'TLE' ? 'warn' : 'bad';
+        const waDiff = (!cur.passed && !cur.error) ? C.dsaDiffDetail(cur.expected, cur.actual) : null;
         detailHtml = `<div class="dsa-tc-detail">
           <div class="row" style="margin-bottom:8px">
             <b>Test #${cur.index + 1}${cur.sample ? ' (ví dụ)' : ' (kiểm thử)'}</b>
@@ -8314,11 +9292,16 @@
             <span class="small muted">${cur.ms} ms</span>
           </div>
           <div class="dsa-kv"><span>Đầu vào</span><code>${esc(formatDsaArgs(prob.params, cur.input))}</code></div>
-          <div class="dsa-kv"><span>Mong đợi</span><code>${esc(C.dsaFormatValue(cur.expected, 400))}</code></div>
+          ${waDiff && waDiff.hint ? `<div class="dsa-diff-hint">${I('circle-alert')}<span>${esc(waDiff.hint)}</span></div>` : ''}
           ${cur.error
-            ? `<div class="dsa-kv bad"><span>Lỗi</span><pre class="dsa-err-pre">${esc(cur.error)}</pre></div>`
-            : `<div class="dsa-kv ${cur.passed ? 'ok' : 'bad'}"><span>Nhận được</span><code>${esc(C.dsaFormatValue(cur.actual, 400))}</code></div>`}
-          ${cur.stdout ? `<div class="dsa-kv"><span>Console / Print / cout</span><pre class="dsa-err-pre">${esc(cur.stdout)}</pre></div>` : ''}
+            ? `<div class="dsa-kv"><span>Mong đợi</span><code>${esc(C.dsaFormatValue(cur.expected, 400))}</code></div>
+               <div class="dsa-err-box ${cur.status === 'TLE' ? 'warn' : ''}">
+                 <div class="dsa-err-title">${I(cur.status === 'TLE' ? 'clock' : 'circle-alert')}<b>${esc(dsaErrorTitle(cur.status, cur.error, cur.index))}</b></div>
+                 <pre class="dsa-err-pre">${esc(cur.error)}</pre>
+               </div>`
+            : `<div class="dsa-kv"><span>Mong đợi</span><code>${waDiff ? formatDsaDiffValue(cur.expected, waDiff, 'expected') : esc(C.dsaFormatValue(cur.expected, 400))}</code></div>
+               <div class="dsa-kv ${cur.passed ? 'ok' : 'bad'}"><span>Nhận được</span><code>${waDiff ? formatDsaDiffValue(cur.actual, waDiff, 'actual') : esc(C.dsaFormatValue(cur.actual, 400))}</code></div>`}
+          ${cur.stdout ? `<div class="dsa-kv"><span>Console / Print / cout</span><pre class="dsa-stdout-pre">${esc(cur.stdout)}</pre></div>` : ''}
         </div>`;
       }
 
@@ -8328,6 +9311,13 @@
       const subMeta = r.verdict === 'Compile Error'
         ? `${r.mode === 'submit' ? 'Nộp bài' : 'Chạy thử'} · ${dsaLangLabel(r.lang)}${typeof r.compileMs === 'number' ? ' · ' + r.compileMs + ' ms' : ''}`
         : `${r.mode === 'submit' ? 'Nộp bài' : 'Chạy thử'} · ${r.passed}/${r.total} test đạt · ${r.totalMs} ms${compileMeta} · ${dsaLangLabel(r.lang)}`;
+
+      const topErrBox = r.error
+        ? `<div class="dsa-err-box ${r.verdict === 'Time Limit' ? 'warn' : ''}">
+            <div class="dsa-err-title">${I(r.verdict === 'Time Limit' ? 'clock' : 'circle-alert')}<b>${esc(dsaErrorTitle(r.verdict, r.error))}</b></div>
+            <pre class="dsa-err-pre">${esc(r.error)}</pre>
+          </div>`
+        : '';
 
       box.innerHTML = `<div class="card card-pad dsa-res-card">
         <div class="dsa-verdict-bar ${vCls}">
@@ -8339,7 +9329,7 @@
           <span class="spacer"></span>
           ${r.mode === 'submit' && r.verdict !== 'Accepted' && entry.failStreak > 0 && entry.failStreak < 3 ? `<span class="badge soft">Sai liên tiếp ${entry.failStreak}/3</span>` : ''}
         </div>
-        ${r.error ? `<pre class="dsa-err-pre">${esc(r.error)}</pre>` : ''}
+        ${topErrBox}
         ${tabsHtml}
         ${detailHtml}
       </div>`;
@@ -8520,6 +9510,9 @@
         renderResults();
         return;
       }
+      if (editor) {
+        editor.setDiagnostics(C.dsaErrorDiagnostics(res, lang));
+      }
       const failIdx = (res.results || []).findIndex(tc => !tc.passed);
       selTestIdx = failIdx >= 0 ? failIdx : 0;
 
@@ -8675,6 +9668,7 @@
         }
         entry.code[lang] = ta.value;
         save();
+        if (editor) editor.refresh();
         return;
       }
       if (e.key === 'Enter') {
@@ -8692,8 +9686,17 @@
         ta.selectionStart = ta.selectionEnd = start + ins.length;
         entry.code[lang] = ta.value;
         save();
+        if (editor) editor.refresh();
       }
     });
+
+    destroyEditor();
+    if (window.CodeEditor && ta) {
+      editor = window.CodeEditor.mount(ta, {
+        lang,
+        lint: (code, curLang) => api('/lint', 'POST', { lang: curLang || lang, code }),
+      });
+    }
 
     view.onclick = e => {
       const cp = e.target.closest('[data-copy-cmd]');
@@ -8707,6 +9710,7 @@
           entry.lang = lang;
           ta.value = getCode(lang);
           save();
+          if (editor) editor.setLang(lang);
           renderLangBar();
         }
         return;
@@ -8728,6 +9732,10 @@
         entry.code[lang] = starter;
         ta.value = starter;
         save();
+        if (editor) {
+          editor.setDiagnostics([]);
+          editor.refresh();
+        }
         toast('Đã khôi phục code mẫu', 'ok');
         return;
       }
@@ -9024,7 +10032,8 @@
           <div class="progress thin" style="margin:12px 0"><i style="width:${pr.pct}%"></i></div>
           ${Array.isArray(track.stack) && track.stack.length ? `<div class="row" style="gap:6px;margin-bottom:12px">${track.stack.map(s => `<span class="badge soft">${esc(s)}</span>`).join('')}</div>` : ''}
           <div class="row">
-            <a class="btn sm primary" href="${track.id === 'kotlin-android' ? '#/kotlin' : '#/lo-trinh/' + encodeURIComponent(track.id)}">${esc(ctaLabel)}${I('arrow-right')}</a>
+            <a class="btn sm primary" href="${track.id === 'kotlin-android' ? '#/kotlin' : '#/lo-trinh/' + encodeURIComponent(track.id)}">${track.id === 'kotlin-android' ? 'Học trong Xưởng Kotlin' : esc(ctaLabel)}${I('arrow-right')}</a>
+            ${track.id === 'kotlin-android' ? `<a class="btn sm" href="#/lo-trinh/kotlin-android">Xem ${items.length} module (bản cũ)</a>` : ''}
             ${track.actionHref ? `<a class="btn sm" href="${esc(track.id === 'thesis' ? '#/khoa-luan' : track.actionHref)}">${esc(track.actionLabel || 'Mở')}</a>` : ''}
             <button class="btn sm ghost" data-toggle-track="${esc(track.id)}">${isOpen ? 'Ẩn danh sách mốc' : 'Xem & tick nhanh ' + items.length + (track.type === 'modules' ? ' module' : ' mốc')}</button>
           </div>
@@ -9274,7 +10283,20 @@
       if (track.type === 'modules') {
         let partsDone = 0;
         items.forEach(m => { partsDone += C.kotlinModuleProgress(m.id, S.roadmap.kotlin).count; });
+        const klNext = C.kotlinNextLesson(KOTLIN_CURRICULUM, S.kotlinLab);
         bodyHtml = `
+          <div class="card card-pad ktl-promo-banner" style="margin-bottom:16px">
+            <div class="row" style="gap:12px;align-items:center">
+              <div style="flex:1;min-width:220px">
+                <div class="row" style="gap:6px;margin-bottom:4px">
+                  <span class="badge ok">${I('sparkles')}Mới · Tự code và chấm bằng test thật</span>
+                </div>
+                <h3 style="margin:0 0 4px">Học trong Xưởng Kotlin</h3>
+                <p class="small muted" style="margin:0">Học Kotlin chi tiết theo từng bước so sánh với TypeScript, biên dịch &amp; chấm bằng test thật ngay trên máy${klNext ? ' · tiếp theo: ' + esc(klNext.title) : ''}.</p>
+              </div>
+              <a class="btn primary" href="#/kotlin">${I('code-xml')}Học trong Xưởng Kotlin${I('arrow-right')}</a>
+            </div>
+          </div>
           <div class="grid cols-3" style="margin-bottom:16px">
             <div class="card stat"><div class="k">${I('graduation-cap')}Module hoàn thành</div><div class="v">${pr.done} <small>/ ${pr.total}</small></div><div class="progress thin" style="margin-top:8px"><i style="width:${pr.pct}%"></i></div></div>
             <div class="card stat"><div class="k">${I('layers')}Phần học đã xong</div><div class="v">${partsDone} <small>/ ${pr.total * 3}</small></div><div class="s">Mỗi module có Đối thoại · Đoán code · Viết code</div></div>
@@ -9909,10 +10931,11 @@
 
     view.innerHTML = page(`
       <div class="game-head">
-        <a class="btn ghost sm" href="#/kotlin">${I('chevron-left')}Kotlin &amp; Android</a>
+        <a class="btn ghost sm" href="#/lo-trinh/kotlin-android">${I('chevron-left')}16 Module (cũ)</a>
         <b>Module ${String(mod.number || (idx + 1)).padStart(2, '0')} · ${esc(mod.title)}</b>
         <span class="spacer"></span>
         <div class="row">
+          <a class="btn sm ghost" href="#/kotlin">${I('code-xml')}Xưởng Kotlin</a>
           ${prevMod ? `<a class="btn sm ghost" href="#/lo-trinh/kotlin/${encodeURIComponent(prevMod.id)}">${I('chevron-left')}Trước</a>` : ''}
           ${nextMod ? `<a class="btn sm ghost" href="#/lo-trinh/kotlin/${encodeURIComponent(nextMod.id)}">Tiếp${I('chevron-right')}</a>` : ''}
           <button type="button" class="btn sm ghost" data-outdated="milestone" data-oid="${esc(mod.id)}" title="Báo module Kotlin lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>
@@ -9996,6 +11019,1561 @@
     };
   }
 
+  // ================= XƯỞNG KOTLIN (Đợt N: học bằng code thật, chấm bằng test thật) =================
+  function ensureKotlinLab() {
+    S.kotlinLab = C.normalizeKotlinLab(S.kotlinLab);
+    return S.kotlinLab;
+  }
+
+  function highlightCodeReadOnly(code, lang) {
+    const raw = String(code === undefined || code === null ? '' : code);
+    if (window.CodeEditor && typeof window.CodeEditor.highlightHtml === 'function') {
+      return window.CodeEditor.highlightHtml(raw, lang || 'kotlin', []).replace(/\n$/, '');
+    }
+    return esc(raw);
+  }
+
+  function loadKotlinChapter(chId) {
+    const id = String(chId || '').trim();
+    if (!/^c\d{2}$/.test(id)) return Promise.resolve(null);
+    if (KOTLIN_CHAPTERS[id]) return Promise.resolve(KOTLIN_CHAPTERS[id]);
+    if (kotlinChapterPromises[id]) return kotlinChapterPromises[id];
+    const p = fetch('data/kotlin/lessons/' + encodeURIComponent(id) + '.json', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data && data.id) KOTLIN_CHAPTERS[id] = data;
+        return data || null;
+      })
+      .catch(() => null)
+      .finally(() => { delete kotlinChapterPromises[id]; });
+    kotlinChapterPromises[id] = p;
+    return p;
+  }
+
+  function checkKotlinStatus(warm) {
+    return api('/kotlin/status' + (warm ? '?warm=1' : ''))
+      .then(st => {
+        kotlinStatus = st;
+        if (st && st.warm) kotlinWarm = true;
+        return st;
+      })
+      .catch(e => {
+        const errSt = { ok: false, error: (e && e.message) || 'Không kết nối được server để kiểm tra Kotlin' };
+        kotlinStatus = errSt;
+        return errSt;
+      });
+  }
+
+  function formatKotlinStatusLine(st) {
+    if (!st || !st.ok) return 'Chưa tìm thấy trình biên dịch Kotlin';
+    const rawVer = String(st.version || '').trim();
+    const vm = rawVer.match(/^(\d+\.\d+)/);
+    const verLabel = vm ? ('Kotlin ' + vm[1]) : (rawVer ? ('Kotlin ' + rawVer) : 'Kotlin');
+    const src = String(st.source || '');
+    let srcLabel = 'dùng trình biên dịch kotlinc trên máy';
+    if (/IntelliJ/i.test(src)) srcLabel = 'dùng trình biên dịch trong IntelliJ IDEA';
+    else if (/Android Studio/i.test(src)) srcLabel = 'dùng trình biên dịch trong Android Studio';
+    else if (src) srcLabel = 'dùng trình biên dịch tại ' + src;
+    return verLabel + ' · ' + srcLabel;
+  }
+
+  function renderKotlinStatusBanner(st, checking) {
+    if (checking && !st) {
+      return `<div class="ktl-status-bar is-checking"><span class="ktl-sdot"></span><span>Đang kiểm tra trình biên dịch Kotlin…</span></div>`;
+    }
+    if (st && st.ok) {
+      const readyNote = (kotlinWarm || st.warm) ? 'Máy chủ biên dịch sẵn sàng (~0,5 giây/lần)' : 'Đang khởi động sẵn máy chủ biên dịch nền…';
+      return `<div class="ktl-status-bar is-ok">
+        <span class="ktl-sdot"></span>
+        <span><b>${esc(formatKotlinStatusLine(st))}</b> <span class="muted">· ${esc(readyNote)}</span></span>
+      </div>`;
+    }
+    return `<div class="card card-pad ktl-missing-box">
+      <div class="row" style="align-items:flex-start;gap:10px">
+        ${I('circle-alert')}
+        <div style="flex:1;min-width:0">
+          <b>Chưa tìm thấy trình biên dịch Kotlin trên máy</b>
+          <p class="small muted" style="margin:4px 0 8px">${esc((st && st.error) || 'Cần trình biên dịch Kotlin để chạy ví dụ và chấm bài tập trực tiếp.')}</p>
+          <ul class="small" style="margin:0 0 10px;padding-left:1.3em">
+            <li><b>Cách 1 (khuyên dùng):</b> Cài <b>IntelliJ IDEA Community</b> (miễn phí) — Trạm học tự nhận trình biên dịch Kotlin và Java có sẵn bên trong, không cần cài thêm gì.</li>
+            <li><b>Cách 2:</b> Nếu đã cài IntelliJ IDEA, Android Studio hoặc <code>kotlinc</code> ở thư mục khác, vào <b>Cài đặt → Thư mục Kotlin / IntelliJ IDEA (<code>kotlinHome</code>)</b> để chỉ đường dẫn.</li>
+          </ul>
+          <div class="row">
+            <a class="btn sm primary" href="#/cai-dat">${I('settings-2')}Mở Cài đặt (kotlinHome)</a>
+            <button type="button" class="btn sm" data-ktl-recheck ${checking ? 'disabled' : ''}>${I('rotate-ccw')}${checking ? 'Đang kiểm tra…' : 'Kiểm tra lại'}</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function attachKotlinEditorKeys(ta, onUpdate, onCtrlEnter, getEditor) {
+    ta.addEventListener('keydown', e => {
+      if (onCtrlEnter && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        return onCtrlEnter(e.shiftKey);
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const val = ta.value, start = ta.selectionStart, end = ta.selectionEnd;
+        if (e.shiftKey) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const lines = val.slice(lineStart, end).split('\n');
+          let removedFirst = 0, totalRemoved = 0;
+          const updated = lines.map((ln, li) => {
+            const m = ln.match(/^ {1,4}|\t/);
+            if (!m) return ln;
+            const n = m[0].length;
+            if (li === 0) removedFirst = n;
+            totalRemoved += n;
+            return ln.slice(n);
+          }).join('\n');
+          ta.value = val.slice(0, lineStart) + updated + val.slice(end);
+          ta.selectionStart = Math.max(lineStart, start - removedFirst);
+          ta.selectionEnd = Math.max(ta.selectionStart, end - totalRemoved);
+        } else if (start === end) {
+          ta.value = val.slice(0, start) + '    ' + val.slice(end);
+          ta.selectionStart = ta.selectionEnd = start + 4;
+        } else {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const lines = val.slice(lineStart, end).split('\n');
+          ta.value = val.slice(0, lineStart) + lines.map(ln => '    ' + ln).join('\n') + val.slice(end);
+          ta.selectionStart = start + 4;
+          ta.selectionEnd = end + lines.length * 4;
+        }
+        if (onUpdate) onUpdate(ta.value);
+        const ed = getEditor && getEditor();
+        if (ed) ed.refresh();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = ta.value, start = ta.selectionStart, end = ta.selectionEnd;
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const lineBefore = val.slice(lineStart, start);
+        const baseIndent = (lineBefore.match(/^[ \t]*/) || [''])[0];
+        const trimmed = lineBefore.trimEnd();
+        const extra = (trimmed.endsWith('{') || trimmed.endsWith('(')) ? '    ' : '';
+        const ins = '\n' + baseIndent + extra;
+        ta.value = val.slice(0, start) + ins + val.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + ins.length;
+        if (onUpdate) onUpdate(ta.value);
+        const ed = getEditor && getEditor();
+        if (ed) ed.refresh();
+      }
+    });
+  }
+
+  function renderKotlinRunResultHtml(r) {
+    if (!r) return '';
+    if (r.ok === false) {
+      return `<div class="ktl-err-box"><div class="ktl-err-title">${I('circle-alert')}<b>Không chạy được Kotlin</b></div><div class="ktl-err-body">${esc(r.error || 'Chưa tìm thấy trình biên dịch Kotlin')}</div></div>`;
+    }
+    const msMeta = [typeof r.compileMs === 'number' ? 'biên dịch ' + r.compileMs + ' ms' : '', typeof r.runMs === 'number' ? 'chạy ' + r.runMs + ' ms' : ''].filter(Boolean).join(' · ');
+    if (r.verdict === 'OK') {
+      const out = String(r.stdout || '');
+      return `<div class="ktl-run-out is-ok">
+        <div class="ktl-run-out-head"><b>${I('circle-check-big')}Kết quả chạy</b>${msMeta ? `<span class="small muted">${esc(msMeta)}</span>` : ''}</div>
+        <pre class="ktl-out-pre">${out ? esc(out) : '<span class="muted">(chương trình không in gì ra stdout)</span>'}</pre>
+        ${r.stderr ? `<pre class="ktl-out-pre is-err">${esc(r.stderr)}</pre>` : ''}
+      </div>`;
+    }
+    if (r.verdict === 'Compile Error') {
+      const diagList = Array.isArray(r.diagnostics) ? r.diagnostics : [];
+      return `<div class="ktl-err-box">
+        <div class="ktl-err-title">${I('circle-x')}<b>Lỗi biên dịch</b>${msMeta ? `<span class="small muted">${esc(msMeta)}</span>` : ''}</div>
+        <div class="ktl-err-body">
+          ${r.error ? `<div style="margin-bottom:6px">${esc(r.error)}</div>` : ''}
+          ${diagList.length ? `<ul class="ktl-diag-ul">${diagList.slice(0, 6).map(d => `<li><b>Dòng ${d.line}:${d.col}</b> ${esc(d.message)}${d.hint ? `<div class="small muted">→ ${esc(d.hint)}</div>` : ''}</li>`).join('')}</ul>` : '<div>Biên dịch không thành công.</div>'}
+        </div>
+      </div>`;
+    }
+    const cls = r.verdict === 'Time Limit Exceeded' ? ' warn' : '';
+    const title = r.verdict === 'No Main' ? 'Chưa có hàm main()' : r.verdict === 'Time Limit Exceeded' ? 'Quá thời gian chạy' : 'Lỗi khi chạy';
+    return `<div class="ktl-err-box${cls}">
+      <div class="ktl-err-title">${I(r.verdict === 'Time Limit Exceeded' ? 'clock' : 'circle-alert')}<b>${esc(title)}</b>${msMeta ? `<span class="small muted">${esc(msMeta)}</span>` : ''}</div>
+      <div class="ktl-err-body">
+        ${r.error ? `<div>${esc(r.error)}</div>` : ''}
+        ${r.stderr ? `<pre class="ktl-out-pre is-err">${esc(r.stderr)}</pre>` : ''}
+        ${r.stdout ? `<div class="small muted" style="margin-top:6px">Đã in trước khi dừng:</div><pre class="ktl-out-pre">${esc(r.stdout)}</pre>` : ''}
+      </div>
+    </div>`;
+  }
+
+  // Khối bài tập Kotlin dùng chung cho từng bài tập trong bài học và Project cuối chương.
+  function mountKotlinExerciseWidget(hostEl, ex, opts) {
+    const o = opts || {};
+    const lab0 = ensureKotlinLab();
+    const exId = ex.id;
+    const hints = Array.isArray(ex.hints) ? ex.hints : [];
+    const hasIoStdin = Array.isArray(ex.tests) && ex.tests.some(t => t && typeof t.stdin === 'string' && t.stdin.length > 0);
+
+    let editor = null;
+    let dead = false;
+    let checking = false;
+    let runningTry = false;
+    let lastCheck = null;
+    let lastRun = null;
+    let showSolution = false;
+    let stdinDraft = (hasIoStdin && ex.tests.find(t => t && t.stdin) ? ex.tests.find(t => t && t.stdin).stdin : '');
+    let aiBusy = false;
+    let aiErr = '';
+    let aiTimer = null;
+    let draftTimer = null;
+    let draftDirty = false;
+
+    const getExState = () => {
+      const l = ensureKotlinLab();
+      return (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : {};
+    };
+    const isSolved = () => C.kotlinIsExerciseDone(getExState());
+
+    const initialCode = (typeof lab0.drafts[exId] === 'string') ? lab0.drafts[exId] : (ex.starter || '');
+    const levelLabel = o.isProject ? 'Project cuối chương' : ('Mức ' + (ex.level || 1));
+
+    hostEl.innerHTML = `<div class="card card-pad ktl-ex-card">
+      <div class="ktl-ex-head">
+        <div class="row" style="gap:8px;flex:1;min-width:200px">
+          <span class="badge ${o.isProject ? 'warn' : 'soft'}">${esc(levelLabel)}</span>
+          <h3 class="ktl-ex-title">${esc(ex.title)}</h3>
+          <span id="ktlExSolvedBadge">${isSolved() ? `<span class="badge ok">${I('circle-check-big')}Đã đạt</span>` : ''}</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="small muted" id="ktlDraftNote"></span>
+          <button type="button" class="btn sm ghost" data-ex-act="reset" title="Khôi phục code khởi đầu">${I('rotate-ccw')}Khôi phục</button>
+        </div>
+      </div>
+      <div class="ktl-md ktl-ex-prompt">${C.renderSimpleMarkdown(ex.prompt)}</div>
+      <div class="ktl-editor-shell">
+        <textarea id="ktlExCode" class="ktl-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      </div>
+      <div id="ktlStdinWrap" class="ktl-stdin-wrap" style="display:none">
+        <label class="small muted">Đầu vào mẫu (<code>stdin</code> khi bấm Chạy thử):</label>
+        <textarea id="ktlStdin" class="input ktl-stdin-ta" rows="2" placeholder="Nhập dữ liệu cho readln() nếu cần…">${esc(stdinDraft)}</textarea>
+      </div>
+      <div class="row ktl-ex-bar">
+        <button type="button" class="btn primary" id="ktlCheckBtn" data-ex-act="check">${I('check')}Chấm <kbd>Ctrl+Enter</kbd></button>
+        <button type="button" class="btn" id="ktlRunTryBtn" data-ex-act="run-try" style="display:none">${I('play')}Chạy thử</button>
+        <span class="spacer"></span>
+        <span class="small muted">Tab chèn 4 dấu cách · tự lưu nháp</span>
+      </div>
+      <div id="ktlCheckOut"></div>
+      <div id="ktlRunOut"></div>
+      <div id="ktlAiReviewBox"></div>
+      <div class="ktl-hints-panel" id="ktlHintsPanel"></div>
+    </div>`;
+
+    const ta = hostEl.querySelector('#ktlExCode');
+    ta.value = initialCode;
+
+    function flushDraft(immediate) {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+      if (!draftDirty || !ta) return;
+      draftDirty = false;
+      const l = ensureKotlinLab();
+      l.drafts[exId] = ta.value;
+      save(immediate);
+      const note = hostEl.querySelector('#ktlDraftNote');
+      if (note && !dead) note.textContent = 'Đã lưu nháp';
+    }
+
+    function scheduleDraft() {
+      draftDirty = true;
+      const note = hostEl.querySelector('#ktlDraftNote');
+      if (note) note.textContent = 'Đang lưu nháp…';
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => flushDraft(false), 1000);
+    }
+
+    function syncMainButton() {
+      const hasMain = C.kotlinHasMain(ta.value);
+      const runBtn = hostEl.querySelector('#ktlRunTryBtn');
+      if (runBtn) runBtn.style.display = hasMain ? '' : 'none';
+      const stdinWrap = hostEl.querySelector('#ktlStdinWrap');
+      if (stdinWrap) {
+        const needsStdin = hasMain && (hasIoStdin || /\breadln/.test(ta.value));
+        stdinWrap.style.display = needsStdin ? '' : 'none';
+      }
+    }
+
+    function syncActionBtns() {
+      const cBtn = hostEl.querySelector('#ktlCheckBtn');
+      if (cBtn) {
+        cBtn.disabled = checking || runningTry;
+        cBtn.innerHTML = checking ? `${I('timer')}Đang chấm…` : `${I('check')}Chấm <kbd>Ctrl+Enter</kbd>`;
+      }
+      const rBtn = hostEl.querySelector('#ktlRunTryBtn');
+      if (rBtn) {
+        rBtn.disabled = checking || runningTry;
+        rBtn.innerHTML = runningTry ? `${I('timer')}Đang chạy…` : `${I('play')}Chạy thử`;
+      }
+      const sb = hostEl.querySelector('#ktlExSolvedBadge');
+      if (sb) sb.innerHTML = isSolved() ? `<span class="badge ok">${I('circle-check-big')}Đã đạt</span>` : '';
+    }
+
+    function renderCheckResults() {
+      const box = hostEl.querySelector('#ktlCheckOut');
+      if (!box) return;
+      if (checking) {
+        const msg = kotlinWarm
+          ? 'Đang biên dịch và chấm bài tập…'
+          : 'Đang khởi động trình biên dịch Kotlin…';
+        const sub = kotlinWarm
+          ? 'Thường mất khoảng 0,5 giây.'
+          : 'Lần đầu chấm có thể mất khoảng 5 giây; các lần sau chỉ khoảng 0,5 giây.';
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>${esc(msg)}</b><div class="small muted">${esc(sub)}</div></div></div>`;
+        return;
+      }
+      if (!lastCheck) { box.innerHTML = ''; return; }
+      const r = lastCheck;
+      if (r.ok === false) {
+        box.innerHTML = `<div class="ktl-err-box"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa chấm được bài</b></div><div class="ktl-err-body">${esc(r.error || 'Chưa tìm thấy trình biên dịch Kotlin')} <a href="#/cai-dat" style="text-decoration:underline;margin-left:6px">Mở Cài đặt</a></div></div>`;
+        return;
+      }
+      const vCls = r.verdict === 'Accepted' ? 'ok' : r.verdict === 'Time Limit Exceeded' ? 'warn' : 'bad';
+      const vIcon = r.verdict === 'Accepted' ? 'circle-check-big' : r.verdict === 'Time Limit Exceeded' ? 'clock' : 'circle-x';
+      const vTitle = r.verdict === 'Accepted'
+        ? 'Đạt hết ' + r.passed + '/' + r.total + ' test!'
+        : r.verdict === 'Compile Error'
+          ? 'Lỗi biên dịch'
+          : r.verdict === 'Runtime Error'
+            ? 'Lỗi khi chạy (' + (r.passed || 0) + '/' + (r.total || 0) + ' test đạt)'
+            : r.verdict === 'Time Limit Exceeded'
+              ? 'Quá thời gian chạy (' + (r.passed || 0) + '/' + (r.total || 0) + ' test đạt)'
+              : 'Chưa đúng (' + (r.passed || 0) + '/' + (r.total || 0) + ' test đạt)';
+      const msText = [typeof r.compileMs === 'number' ? 'biên dịch ' + r.compileMs + ' ms' : '', typeof r.runMs === 'number' ? 'chạy ' + r.runMs + ' ms' : ''].filter(Boolean).join(' · ');
+      const diagHint = (r.verdict === 'Compile Error' && Array.isArray(r.diagnostics) && r.diagnostics.length)
+        ? '<div class="small">Xem dòng gạch đỏ và gợi ý tiếng Việt ngay dưới ô code (bấm vào từng lỗi để nhảy tới đúng dòng).</div>'
+        : '';
+      const errBox = r.error
+        ? `<div class="ktl-err-box" style="margin-top:8px"><div class="ktl-err-title">${I('circle-alert')}<b>Lỗi kiểm tra</b></div><div class="ktl-err-body">${esc(r.error)}</div></div>`
+        : '';
+
+      const results = Array.isArray(r.results) ? r.results : [];
+      const rowsHtml = results.length
+        ? `<div class="ktl-tests-list">${results.map(tc => {
+            const stCls = tc.status === 'OK' ? 'ok' : tc.status === 'TLE' ? 'warn' : tc.status === 'NR' ? 'soft' : 'bad';
+            const stText = tc.status === 'OK' ? 'Đạt' : tc.status === 'WA' ? 'Sai' : tc.status === 'RE' ? 'Lỗi' : tc.status === 'TLE' ? 'Quá giờ' : 'Chưa chạy';
+            const stIc = tc.status === 'OK' ? 'circle-check-big' : tc.status === 'TLE' ? 'clock' : 'circle-x';
+            if (tc.hidden) {
+              return `<div class="ktl-test-row is-${stCls}">
+                <div class="ktl-test-head">
+                  <span class="ktl-test-ic">${I(stIc)}</span>
+                  <b>${esc(tc.name || 'Test ẩn')}</b>
+                  <span class="badge soft">Test ẩn</span>
+                  <span class="spacer"></span>
+                  <span class="badge ${stCls}">${stText}</span>
+                </div>
+                ${tc.status === 'RE' && tc.line > 0 ? `<div class="small muted" style="margin-top:4px">Lỗi chạy ở dòng ${tc.line}.</div>` : ''}
+              </div>`;
+            }
+            let detail = '';
+            if (tc.status === 'WA') {
+              detail = `<div class="ktl-test-diff">
+                <div class="ktl-kv bad"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
+                <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
+              </div>`;
+            } else if (tc.status === 'RE' || tc.status === 'TLE' || tc.status === 'NR') {
+              detail = `<div class="ktl-test-err">${tc.line > 0 ? `<b>Dòng ${tc.line}:</b> ` : ''}${esc(tc.error || 'Lỗi khi chạy test này')}</div>`;
+            }
+            const stdoutHtml = tc.stdout
+              ? `<div class="ktl-test-stdout"><span class="small muted">stdout:</span><pre class="ktl-out-pre">${esc(tc.stdout)}</pre></div>`
+              : '';
+            return `<div class="ktl-test-row is-${stCls}">
+              <div class="ktl-test-head">
+                <span class="ktl-test-ic">${I(stIc)}</span>
+                <b>${esc(tc.name)}</b>
+                ${tc.expr ? `<code class="small ktl-test-expr">${esc(tc.expr)}</code>` : ''}
+                <span class="spacer"></span>
+                <span class="badge ${stCls}">${stText}</span>
+              </div>
+              ${detail}${stdoutHtml}
+            </div>`;
+          }).join('')}</div>`
+        : '';
+
+      const nextBanner = (r.verdict === 'Accepted' && o.nextAfterAcceptHtml)
+        ? `<div class="row" style="margin-top:10px">${o.nextAfterAcceptHtml}</div>`
+        : '';
+
+      box.innerHTML = `<div class="ktl-check-res">
+        <div class="dsa-verdict-bar ${vCls}">
+          ${I(vIcon, 'i-lg')}
+          <div style="flex:1;min-width:0">
+            <b>${esc(vTitle)}</b>
+            ${msText ? `<div class="small">${esc(msText)}</div>` : ''}
+            ${diagHint}
+          </div>
+          ${r.verdict === 'Accepted' ? `<button type="button" class="btn sm" data-ex-act="ai-review" ${aiBusy ? 'disabled' : ''}>${I('sparkles')}Nhờ AI nhận xét cách viết</button>` : ''}
+        </div>
+        ${errBox}
+        ${rowsHtml}
+        ${nextBanner}
+      </div>`;
+    }
+
+    function renderRunOut() {
+      const box = hostEl.querySelector('#ktlRunOut');
+      if (!box) return;
+      if (runningTry) {
+        const msg = kotlinWarm ? 'Đang chạy thử chương trình…' : 'Đang khởi động trình biên dịch Kotlin…';
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>${esc(msg)}</b></div></div>`;
+        return;
+      }
+      box.innerHTML = renderKotlinRunResultHtml(lastRun);
+    }
+
+    function renderAiReview() {
+      const box = hostEl.querySelector('#ktlAiReviewBox');
+      if (!box) return;
+      if (aiBusy) {
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>AI đang nhận xét cách viết Kotlin của bạn… <span id="ktlAiEl">0</span>s</b><div class="small muted">Chỉ góp ý bằng các khái niệm bạn đã học, không dùng kiến thức vượt trước.</div></div></div>`;
+        return;
+      }
+      if (aiErr) {
+        box.innerHTML = `<div class="ktl-err-box" style="margin-top:10px"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa nhận xét được</b></div><div class="ktl-err-body">${esc(aiErr)}<div class="row" style="margin-top:8px"><button type="button" class="btn sm primary" data-ex-act="ai-review">${I('rotate-ccw')}Thử lại</button></div></div></div>`;
+        return;
+      }
+      const savedRev = ensureKotlinLab().reviews[exId];
+      if (!savedRev) {
+        if (isSolved() && !(lastCheck && lastCheck.verdict === 'Accepted')) {
+          box.innerHTML = `<div class="ktl-ai-prompt-row">
+            <span class="small muted">Bài tập này đã đạt. Muốn xem cách viết gọn và chuẩn Kotlin hơn (chỉ dùng kiến thức đã học)?</span>
+            <button type="button" class="btn sm" data-ex-act="ai-review">${I('sparkles')}Nhờ AI nhận xét cách viết</button>
+          </div>`;
+        } else {
+          box.innerHTML = '';
+        }
+        return;
+      }
+      box.innerHTML = `<div class="ktl-ai-card">
+        <div class="row" style="margin-bottom:8px">
+          <b>${I('sparkles')}Nhận xét cách viết Kotlin</b>
+          <span class="spacer"></span>
+          ${savedRev.t ? `<span class="small muted">${fmtDate(savedRev.t)}</span>` : ''}
+          <button type="button" class="btn sm ghost" data-ex-act="ai-review">${I('rotate-ccw')}Nhận xét lại</button>
+        </div>
+        <p style="margin:0 0 8px">${nl2br(savedRev.praise_vi)}</p>
+        ${(savedRev.tips_vi || []).length ? `<ul class="ktl-ai-tips">${savedRev.tips_vi.map(x => `<li>${C.renderSimpleInlineMarkdown(x)}</li>`).join('')}</ul>` : ''}
+        ${savedRev.ts_note_vi ? `<div class="small muted" style="margin:8px 0">${I('info')} ${C.renderSimpleInlineMarkdown(savedRev.ts_note_vi)}</div>` : ''}
+        ${savedRev.improved_code ? `<details style="margin-top:8px"><summary><b>Gợi ý viết gọn hơn (trong phạm vi kiến thức đã học)</b></summary><pre class="ktl-code-pre" style="margin-top:8px"><code>${highlightCodeReadOnly(savedRev.improved_code, 'kotlin')}</code></pre><div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-ex-act="copy-ai-code">Sao chép code gợi ý</button></div></details>` : ''}
+        <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-ex-act="report-ai-rev">${I('flag')}Báo sai</button></div>
+      </div>`;
+    }
+
+    function renderHintsPanel() {
+      const box = hostEl.querySelector('#ktlHintsPanel');
+      if (!box) return;
+      const st = getExState();
+      const shown = Math.max(0, Math.min(hints.length, Number(st.hintsShown) || 0));
+      const solved = isSolved();
+      const canSeeSol = solved || shown >= hints.length;
+
+      const listHtml = hints.slice(0, shown).map((h, i) => `
+        <div class="ktl-hint-item">
+          <span class="badge soft">Gợi ý ${i + 1}/${hints.length}</span>
+          <div>${C.renderSimpleInlineMarkdown(h)}</div>
+        </div>`).join('');
+
+      const solHtml = showSolution && canSeeSol && ex.solution
+        ? `<div class="ktl-sol-box">
+            <div class="row" style="margin-bottom:6px">
+              <b>${I('eye')}Lời giải mẫu</b>
+              <span class="spacer"></span>
+              <button type="button" class="btn sm ghost" data-ex-act="copy-sol">Sao chép</button>
+              <button type="button" class="btn sm ghost" data-ex-act="toggle-sol">Ẩn</button>
+            </div>
+            <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(ex.solution, 'kotlin')}</code></pre>
+          </div>`
+        : '';
+
+      box.innerHTML = `
+        <div class="row ktl-hints-bar">
+          ${hints.length > 0
+            ? (shown < hints.length
+              ? `<button type="button" class="btn sm" data-ex-act="hint-more">${I('lightbulb')}Gợi ý ${shown + 1}/${hints.length}</button>`
+              : `<span class="small muted">${I('lightbulb')}Đã mở đủ ${hints.length} gợi ý</span>`)
+            : ''}
+          ${shown > 0 ? `<button type="button" class="btn sm ghost" data-ex-act="hint-hide">Thu gọn gợi ý</button>` : ''}
+          <span class="spacer"></span>
+          ${canSeeSol
+            ? `<button type="button" class="btn sm ${showSolution ? 'primary' : ''}" data-ex-act="toggle-sol">${I('eye')}${showSolution ? 'Ẩn lời giải mẫu' : 'Xem lời giải mẫu'}</button>`
+            : `<span class="small muted">Xem đủ ${hints.length} gợi ý hoặc làm đạt để mở lời giải mẫu</span>`}
+        </div>
+        ${listHtml ? `<div class="ktl-hints-list">${listHtml}</div>` : ''}
+        ${solHtml}`;
+    }
+
+    async function doCheck() {
+      if (checking || runningTry) return;
+      flushDraft(false);
+      const code = ta.value;
+      if (!code.trim()) return toast('Viết code Kotlin trước khi chấm nhé!', 'bad');
+      checking = true;
+      lastCheck = null;
+      syncActionBtns();
+      renderCheckResults();
+      try {
+        const r = await api('/kotlin/check', 'POST', { exerciseId: exId, code });
+        if (dead) return;
+        checking = false;
+        if (r && r.ok) kotlinWarm = true;
+        lastCheck = r;
+        if (editor) editor.setDiagnostics(Array.isArray(r && r.diagnostics) ? r.diagnostics : []);
+        if (r && r.ok !== false) {
+          const accepted = r.verdict === 'Accepted';
+          const rec = C.kotlinRecordExerciseResult(ensureKotlinLab(), exId, { accepted, now: Date.now(), today: today() });
+          S.kotlinLab = rec.kotlinLab;
+          if (accepted) {
+            if (rec.firstSolve) {
+              gain(o.isProject ? C.XP.kotlin_project : C.XP.kotlin_exercise, (o.isProject ? 'xong project: ' : 'đạt bài tập Kotlin: ') + ex.title);
+              celebrate();
+            } else {
+              beepShort();
+              toast('Đạt hết ' + r.passed + '/' + r.total + ' test!', 'ok');
+            }
+          }
+          save();
+          if (accepted && typeof o.onAccepted === 'function') o.onAccepted({ firstSolve: rec.firstSolve, result: r });
+          if (typeof o.onStateChange === 'function') o.onStateChange();
+        }
+        syncActionBtns();
+        renderCheckResults();
+        renderAiReview();
+        renderHintsPanel();
+      } catch (e) {
+        if (dead) return;
+        checking = false;
+        lastCheck = { ok: false, error: e.message || 'Không gọi được API chấm Kotlin' };
+        syncActionBtns();
+        renderCheckResults();
+      }
+    }
+
+    async function doRunTry() {
+      if (checking || runningTry) return;
+      flushDraft(false);
+      const code = ta.value;
+      if (!code.trim()) return toast('Viết code Kotlin trước khi chạy thử nhé!', 'bad');
+      const sEl = hostEl.querySelector('#ktlStdin');
+      if (sEl) stdinDraft = sEl.value;
+      runningTry = true;
+      lastRun = null;
+      syncActionBtns();
+      renderRunOut();
+      try {
+        const r = await api('/kotlin/run', 'POST', { code, stdin: stdinDraft });
+        if (dead) return;
+        runningTry = false;
+        if (r && r.ok) kotlinWarm = true;
+        lastRun = r;
+        if (editor && Array.isArray(r && r.diagnostics)) editor.setDiagnostics(r.diagnostics);
+        syncActionBtns();
+        renderRunOut();
+      } catch (e) {
+        if (dead) return;
+        runningTry = false;
+        lastRun = { ok: false, error: e.message || 'Không chạy được Kotlin' };
+        syncActionBtns();
+        renderRunOut();
+      }
+    }
+
+    async function doAiReview() {
+      if (aiBusy) return;
+      flushDraft(false);
+      const code = ta.value.trim();
+      if (!code) return toast('Chưa có code để nhận xét', 'bad');
+      aiBusy = true;
+      aiErr = '';
+      renderAiReview();
+      const t0 = Date.now();
+      if (aiTimer) clearInterval(aiTimer);
+      aiTimer = setInterval(() => {
+        const el = hostEl.querySelector('#ktlAiEl');
+        if (el) el.textContent = String(Math.round((Date.now() - t0) / 1000));
+      }, 1000);
+      try {
+        const concepts = C.kotlinConceptsForReview(KOTLIN_CURRICULUM, ensureKotlinLab(), o.lessonId || o.chapterId);
+        const r = await runAI('kotlin_lab_review', {
+          lessonTitle: o.lessonTitle || '',
+          exerciseTitle: ex.title || '',
+          prompt: ex.prompt || '',
+          code,
+          learnedConcepts: concepts,
+        });
+        if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+        if (dead) return;
+        aiBusy = false;
+        const l = ensureKotlinLab();
+        l.reviews[exId] = Object.assign({ t: Date.now() }, r);
+        save();
+        renderAiReview();
+      } catch (e) {
+        if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+        if (dead) return;
+        aiBusy = false;
+        aiErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        renderAiReview();
+      }
+    }
+
+    ta.addEventListener('input', () => {
+      scheduleDraft();
+      syncMainButton();
+    });
+    attachKotlinEditorKeys(ta, () => { scheduleDraft(); syncMainButton(); }, () => doCheck(), () => editor);
+
+    if (window.CodeEditor && ta) {
+      editor = window.CodeEditor.mount(ta, {
+        lang: 'kotlin',
+        lintDelay: 1200,
+        lint: code => api('/lint', 'POST', { lang: 'kotlin', code }).then(r => {
+          if (r && r.ok) kotlinWarm = true;
+          return r;
+        }),
+      });
+    }
+
+    hostEl.onclick = e => {
+      const btn = e.target.closest('[data-ex-act]');
+      if (!btn) return;
+      const act = btn.dataset.exAct;
+      if (act === 'check') return doCheck();
+      if (act === 'run-try') return doRunTry();
+      if (act === 'ai-review') return doAiReview();
+      if (act === 'reset') {
+        if (!confirm('Khôi phục code của bài tập này về khung mẫu ban đầu?')) return;
+        clearTimeout(draftTimer); draftTimer = null; draftDirty = false;
+        const starter = ex.starter || '';
+        ta.value = starter;
+        const l = ensureKotlinLab();
+        delete l.drafts[exId];
+        save();
+        if (editor) { editor.setDiagnostics([]); editor.refresh(); }
+        syncMainButton();
+        const note = hostEl.querySelector('#ktlDraftNote');
+        if (note) note.textContent = '';
+        toast('Đã khôi phục code mẫu', 'ok');
+        return;
+      }
+      if (act === 'hint-more') {
+        const l = ensureKotlinLab();
+        const cur = (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : { status: 'todo', attempts: 0, solvedAt: null, hintsShown: 0 };
+        const nextShown = Math.min(hints.length, (Number(cur.hintsShown) || 0) + 1);
+        l.exercises[exId] = Object.assign({ status: 'todo', attempts: 0, solvedAt: null }, cur, { hintsShown: nextShown });
+        save();
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'hint-hide') {
+        const l = ensureKotlinLab();
+        if (l.exercises[exId]) {
+          l.exercises[exId] = Object.assign({}, l.exercises[exId], { hintsShown: 0 });
+          save();
+        }
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'toggle-sol') {
+        showSolution = !showSolution;
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'copy-sol') {
+        return copyTextToClipboard(ex.solution || '', 'Đã sao chép lời giải mẫu!');
+      }
+      if (act === 'copy-ai-code') {
+        const sr = ensureKotlinLab().reviews[exId];
+        return copyTextToClipboard((sr && sr.improved_code) || '', 'Đã sao chép code gợi ý!');
+      }
+      if (act === 'report-ai-rev') {
+        return report({ kind: 'kotlin_lab_review', exerciseId: exId, review: ensureKotlinLab().reviews[exId] });
+      }
+    };
+
+    syncMainButton();
+    syncActionBtns();
+    renderHintsPanel();
+    renderAiReview();
+
+    const beforeFlushHook = () => flushDraft(true);
+    const offBeforeFlush = typeof o.registerBeforeFlush === 'function' ? o.registerBeforeFlush(beforeFlushHook) : null;
+
+    function destroy() {
+      if (dead) return;
+      flushDraft(false);
+      dead = true;
+      if (typeof offBeforeFlush === 'function') offBeforeFlush();
+      clearTimeout(draftTimer); draftTimer = null;
+      if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+      if (editor) { try { editor.destroy(); } catch (err) { /* bỏ qua */ } editor = null; }
+      hostEl.onclick = null;
+    }
+    if (typeof o.registerCleanup === 'function') o.registerCleanup(destroy);
+    return { destroy, flushDraft };
+  }
+
+  function viewKotlinLab() {
+    ensureKotlinLab();
+    const cur = KOTLIN_CURRICULUM;
+    if (!cur || !Array.isArray(cur.chapters)) {
+      view.innerHTML = page(`${head('Xưởng Kotlin', 'Chưa tải được dữ liệu lộ trình (data/kotlin/curriculum.json).', 'Đi làm Android / React Native')}<div class="card card-pad empty">Kiểm tra lại file <code>data/kotlin/curriculum.json</code> hoặc chạy <code>node scripts/build-kotlin.js</code>.</div>`);
+      return;
+    }
+
+    let dead = false;
+    let statusChecking = true;
+    let showConcepts = false;
+
+    onCleanup(() => { dead = true; });
+
+    function render() {
+      if (dead) return;
+      const k = today();
+      const lab = ensureKotlinLab();
+      const stats = C.kotlinLabStats(cur, lab, k, KOTLIN_CHAPTERS);
+      const nextLesson = C.kotlinNextLesson(cur, lab);
+      const nextUnfinishedProject = (cur.chapters || []).find(ch => ch && ch.ready && ch.project && !C.kotlinIsExerciseDone(lab.exercises[ch.project.id]));
+      const readyPct = stats.readyLessons > 0 ? Math.round((100 * stats.doneLessons) / stats.readyLessons) : 0;
+
+      // Tính tổng bài tập của các chương đã nạp để hiển thị x/y nếu đã nạp đủ
+      const readyChapters = (cur.chapters || []).filter(ch => ch && ch.ready);
+      const allReadyLoaded = readyChapters.length > 0 && readyChapters.every(ch => !!KOTLIN_CHAPTERS[ch.id]);
+      const totalReadyExercises = allReadyLoaded
+        ? readyChapters.reduce((sum, ch) => sum + ((KOTLIN_CHAPTERS[ch.id].lessons || []).reduce((s, l) => s + (l.exercises || []).length, 0)), 0)
+        : null;
+
+      let heroHtml = '';
+      if (nextLesson) {
+        heroHtml = `<div class="card card-pad ktl-hero">
+          <div class="ktl-hero-main">
+            <div class="row" style="gap:6px;margin-bottom:6px">
+              <span class="badge soft">${esc(nextLesson.chapterId.toUpperCase())} · ${esc(nextLesson.chapterTitle)}</span>
+              <span class="badge soft">${I('clock')}~${nextLesson.minutes || 20} phút</span>
+            </div>
+            <h2 class="ktl-hero-title">Học tiếp: ${esc(nextLesson.title)}</h2>
+            ${(nextLesson.goals && nextLesson.goals.length) ? `<div class="small muted">${esc(nextLesson.goals[0])}</div>` : ''}
+            <div class="progress thin" style="margin-top:12px"><i style="width:${readyPct}%"></i></div>
+            <div class="small muted" style="margin-top:6px">Đã xong ${stats.doneLessons}/${stats.readyLessons} bài có nội dung (${readyPct}%)</div>
+          </div>
+          <div class="ktl-hero-cta">
+            <a class="btn primary ktl-big-btn" href="#/kotlin/bai/${encodeURIComponent(nextLesson.id)}">${I('play')}Học tiếp: ${esc(nextLesson.title)}${I('arrow-right')}</a>
+          </div>
+        </div>`;
+      } else if (nextUnfinishedProject) {
+        heroHtml = `<div class="card card-pad ktl-hero">
+          <div class="ktl-hero-main">
+            <span class="badge ok">${I('trophy')}Đã xong hết các bài có nội dung!</span>
+            <h2 class="ktl-hero-title">Thử sức với ${esc(nextUnfinishedProject.project.title)}</h2>
+            <div class="small muted">Áp dụng kiến thức vừa học để hoàn thành project cuối chương.</div>
+          </div>
+          <div class="ktl-hero-cta">
+            <a class="btn primary ktl-big-btn" href="#/kotlin/project/${encodeURIComponent(nextUnfinishedProject.id)}">${I('code-xml')}Làm ${esc(nextUnfinishedProject.project.title)}${I('arrow-right')}</a>
+          </div>
+        </div>`;
+      } else {
+        heroHtml = `<div class="card card-pad ktl-hero">
+          <div class="ktl-hero-main">
+            <span class="badge ok">${I('trophy')}Hoàn thành toàn bộ nội dung hiện có!</span>
+            <h2 class="ktl-hero-title">Bạn đã xong cả ${stats.readyLessons} bài và ${stats.projectsSolved} project chương</h2>
+            <div class="small muted">Ôn lại bài cũ, thử phòng phỏng vấn Kotlin hoặc bắt tay vào Project Android bên dưới.</div>
+          </div>
+          <div class="ktl-hero-cta">
+            <a class="btn primary" href="#/phong-van?track=kotlin">${I('message-square')}Phỏng vấn Kotlin</a>
+          </div>
+        </div>`;
+      }
+
+      const wrongQuizHtml = stats.wrongQuizCount > 0
+        ? `<div class="card card-pad ktl-wrong-box">
+            <div class="row" style="margin-bottom:8px">
+              <b>${I('rotate-ccw')}Câu hỏi nhanh cần ôn (${stats.wrongQuizCount} câu)</b>
+              <span class="spacer"></span>
+              <span class="small muted">Bấm vào bài để làm lại các câu đã trả lời sai</span>
+            </div>
+            <div class="ktl-wrong-list">${stats.wrongQuizLessons.map(w => `
+              <a class="ktl-wrong-chip" href="#/kotlin/bai/${encodeURIComponent(w.lessonId)}?focus=quiz">
+                <span>${esc(w.title)}</span>
+                <span class="badge warn">${w.count} câu sai</span>
+              </a>`).join('')}</div>
+          </div>`
+        : '';
+
+      const conceptsPanelHtml = showConcepts
+        ? `<div class="card card-pad ktl-concepts-panel">
+            <div class="row" style="margin-bottom:8px"><b>${I('brain')}Khái niệm Kotlin đã học (${stats.conceptsCount})</b><span class="spacer"></span><button type="button" class="btn sm ghost" data-ktl-concepts>Đóng</button></div>
+            ${stats.concepts.length
+              ? `<div class="ktl-concept-chips">${stats.concepts.map(c => `<code class="ktl-concept-tag">${esc(String(c).replace(/-/g, ' '))}</code>`).join('')}</div>`
+              : '<div class="small muted">Hoàn thành bài đầu tiên để bắt đầu tích lũy các khái niệm Kotlin nhé!</div>'}
+          </div>`
+        : '';
+
+      const partsHtml = (cur.parts || []).map(part => {
+        const partChaps = (cur.chapters || []).filter(ch => ch && ch.part === part.id);
+        const chapsHtml = partChaps.map((ch, idx) => {
+          const chData = KOTLIN_CHAPTERS[ch.id] || null;
+          const chSt = C.kotlinChapterStats(ch, lab, chData);
+          const chNumMatch = String(ch.id || '').match(/^c(\d+)$/);
+          const chLabel = chNumMatch ? ('Chương ' + Number(chNumMatch[1])) : String(ch.id || ('Phần ' + (idx + 1))).toUpperCase();
+
+          if (!ch.ready) {
+            const previewLessons = Array.isArray(ch.lessons) && ch.lessons.length
+              ? `<ul class="ktl-soon-list">${ch.lessons.map(l => `<li>${esc(l.title)}</li>`).join('')}</ul>`
+              : '';
+            return `<div class="card card-pad ktl-ch-card is-soon">
+              <div class="row" style="gap:8px;margin-bottom:${previewLessons ? '8px' : '0'}">
+                <span class="badge soft">${esc(chLabel)}</span>
+                <b class="ktl-ch-title">${esc(ch.title)}</b>
+                <span class="spacer"></span>
+                <span class="badge soft">Sắp có</span>
+              </div>
+              ${previewLessons}
+            </div>`;
+          }
+
+          const fullLessons = (chData && Array.isArray(chData.lessons)) ? chData.lessons : [];
+          const fullById = new Map(fullLessons.map(l => [l.id, l]));
+
+          const lessonsHtml = (ch.lessons || []).map((l, li) => {
+            const fl = fullById.get(l.id) || null;
+            const st = C.kotlinLessonStatus(l.id, lab, fl);
+            const exCnt = C.kotlinLessonExercisesCount(l.id, lab, fl);
+            const prereqs = C.kotlinUnmetPrereqs(l, cur, lab);
+            const qRec = lab.quiz[l.id];
+            const wrongN = (qRec && Array.isArray(qRec.wrong)) ? qRec.wrong.length : 0;
+            const isNext = nextLesson && nextLesson.id === l.id;
+
+            const stBadge = st === 'done'
+              ? `<span class="badge ok">${I('check')}Xong</span>`
+              : st === 'in_progress'
+                ? `<span class="badge warn">Đang học</span>`
+                : `<span class="badge soft">Chưa học</span>`;
+            const exBadge = exCnt.total !== null
+              ? `<span class="small muted ktl-ex-cnt">${exCnt.solved}/${exCnt.total} bài tập</span>`
+              : (exCnt.solved > 0 ? `<span class="small muted ktl-ex-cnt">${exCnt.solved} bài tập đạt</span>` : '');
+            const prereqNote = (st !== 'done' && prereqs.length)
+              ? `<div class="small muted ktl-prereq-note">Nên học ${prereqs.map(p => '"' + esc(p.title) + '"').join(', ')} trước</div>`
+              : '';
+
+            return `<a class="list-row ktl-lesson-row is-${st}${isNext ? ' is-next' : ''}" href="#/kotlin/bai/${encodeURIComponent(l.id)}">
+              <span class="ktl-l-dot is-${st}">${st === 'done' ? I('check') : (li + 1)}</span>
+              <div class="title">
+                <b>${esc(l.title)}</b>
+                <div class="ktl-l-meta">
+                  <span class="small muted">~${l.minutes || 20}p</span>
+                  ${exBadge}
+                  ${wrongN > 0 ? `<span class="badge warn">${wrongN} câu quiz cần ôn</span>` : ''}
+                </div>
+                ${prereqNote}
+              </div>
+              ${stBadge}
+              <span class="chev">${I('chevron-right')}</span>
+            </a>`;
+          }).join('');
+
+          const projHtml = ch.project
+            ? `<a class="list-row ktl-lesson-row ktl-proj-row ${chSt.projectDone ? 'is-done' : ''}" href="#/kotlin/project/${encodeURIComponent(ch.id)}">
+                <span class="ktl-l-dot is-proj ${chSt.projectDone ? 'is-done' : ''}">${I('trophy')}</span>
+                <div class="title">
+                  <b>${esc(ch.project.title)}</b>
+                  <span class="small muted">Project cuối chương · chấm bằng test thật</span>
+                </div>
+                <span class="badge ${chSt.projectDone ? 'ok' : (lab.exercises[ch.project.id] && lab.exercises[ch.project.id].attempts ? 'warn' : 'soft')}">${chSt.projectDone ? 'Đã đạt' : (lab.exercises[ch.project.id] && lab.exercises[ch.project.id].attempts ? 'Đang làm' : 'Chưa làm')}</span>
+                <span class="chev">${I('chevron-right')}</span>
+              </a>`
+            : '';
+
+          return `<div class="card ktl-ch-card">
+            <div class="ktl-ch-head">
+              <div style="flex:1;min-width:220px">
+                <div class="row" style="gap:8px;margin-bottom:4px">
+                  <span class="badge ${chSt.doneLessons === chSt.totalLessons && chSt.totalLessons > 0 ? 'ok' : 'soft'}">${esc(chLabel)}</span>
+                  <span class="small muted">${chSt.doneLessons}/${chSt.totalLessons} bài${chSt.exercisesTotal !== null ? ' · ' + chSt.exercisesSolved + '/' + chSt.exercisesTotal + ' bài tập' : ''}</span>
+                </div>
+                <h3 class="ktl-ch-title">${esc(ch.title)}</h3>
+                ${ch.summary ? `<p class="small muted" style="margin:4px 0 0">${esc(ch.summary)}</p>` : ''}
+              </div>
+              <div class="ktl-ch-pct">
+                <b>${chSt.pct}%</b>
+                <div class="progress thin" style="width:86px;margin-top:4px"><i style="width:${chSt.pct}%"></i></div>
+              </div>
+            </div>
+            <div class="ktl-ch-lessons">${lessonsHtml}${projHtml}</div>
+          </div>`;
+        }).join('');
+
+        return `<section class="ktl-part">
+          <div class="section-title ktl-part-head">
+            <span>${esc(part.title)}</span>
+            <span class="spacer"></span>
+            <span class="small muted">${esc(part.where || '')}</span>
+          </div>
+          <div class="ktl-ch-list">${chapsHtml}</div>
+        </section>`;
+      }).join('');
+
+      view.innerHTML = page(`
+        ${head('Xưởng Kotlin', 'Học Kotlin từng bước từ nền tảng TypeScript/JavaScript của bạn — chạy code thật, chấm bằng test thật, xong chương có project thật.', 'Đi làm Android / React Native')}
+        <div id="ktlStatusWrap">${renderKotlinStatusBanner(kotlinStatus, statusChecking)}</div>
+        ${renderTodayHereCard('kotlin')}
+        ${heroHtml}
+        <div class="grid cols-4 ktl-stats">
+          <div class="card stat-mini">
+            <div class="k">${I('book-open')}Bài đã xong</div>
+            <div class="v">${stats.doneLessons} <small>/ ${stats.readyLessons}</small></div>
+            <div class="s">${stats.readyChapters}/${stats.totalChapters} chương đã mở</div>
+          </div>
+          <div class="card stat-mini">
+            <div class="k">${I('circle-check-big')}Bài tập đạt</div>
+            <div class="v">${stats.exercisesSolved}${totalReadyExercises !== null ? ` <small>/ ${totalReadyExercises}</small>` : ''}</div>
+            <div class="s">${stats.projectsSolved}/${stats.readyProjects} project chương</div>
+          </div>
+          <div class="card stat-mini">
+            <div class="k">${I('flame')}Chuỗi học Kotlin</div>
+            <div class="v">${stats.streak.count} <small>ngày</small></div>
+            <div class="s">${stats.streak.activeToday ? 'Hôm nay đã học' : 'Học 1 bài để giữ chuỗi'}</div>
+          </div>
+          <button type="button" class="card stat-mini ktl-stat-btn" data-ktl-concepts title="Bấm để xem danh sách khái niệm đã học">
+            <div class="k">${I('brain')}Khái niệm đã học</div>
+            <div class="v">${stats.conceptsCount}</div>
+            <div class="s">${showConcepts ? 'Thu gọn danh sách' : 'Bấm để xem chi tiết'}</div>
+          </button>
+        </div>
+        ${conceptsPanelHtml}
+        ${wrongQuizHtml}
+        ${partsHtml}
+        <div class="row" style="margin-top:20px;gap:10px">
+          <a class="btn sm ghost" href="#/lo-trinh/kotlin-android">${I('flag')}Xem lộ trình 16 module (bản cũ)</a>
+          <a class="btn sm ghost" href="#/phong-van?track=kotlin">${I('message-square')}Phỏng vấn thẻ Kotlin</a>
+          <a class="btn sm ghost" href="#/phong-van?track=android">${I('message-square')}Phỏng vấn thẻ Android</a>
+        </div>`);
+    }
+
+    render();
+
+    view.onclick = e => {
+      if (e.target.closest('[data-ktl-concepts]')) {
+        showConcepts = !showConcepts;
+        return render();
+      }
+      if (e.target.closest('[data-ktl-recheck]')) {
+        statusChecking = true;
+        render();
+        checkKotlinStatus(true).then(() => {
+          if (dead) return;
+          statusChecking = false;
+          render();
+        });
+      }
+    };
+
+    // Mở trang gọi /api/kotlin/status?warm=1 để khởi động sẵn máy chủ biên dịch
+    checkKotlinStatus(true).then(() => {
+      if (dead) return;
+      statusChecking = false;
+      const box = $('#ktlStatusWrap');
+      if (box) box.innerHTML = renderKotlinStatusBanner(kotlinStatus, false);
+    });
+
+    // Nạp nền các chương ready để hiện chính xác số bài tập x/y của từng bài
+    const toLoad = (cur.chapters || []).filter(ch => ch && ch.ready && !KOTLIN_CHAPTERS[ch.id]).map(ch => loadKotlinChapter(ch.id));
+    if (toLoad.length) {
+      Promise.all(toLoad).then(() => {
+        if (!dead) render();
+      });
+    }
+  }
+
+  function viewKotlinLesson(lessonId) {
+    ensureKotlinLab();
+    const cur = KOTLIN_CURRICULUM;
+    const meta = C.kotlinFindLesson(cur, lessonId);
+    const chId = (meta && meta.chapterId) || String(lessonId || '').slice(0, 3);
+    if (!/^c\d{2}$/.test(chId)) {
+      view.innerHTML = page(`${head('Không tìm thấy bài học', 'Bài học Kotlin này không tồn tại.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
+      return;
+    }
+
+    let dead = false;
+    const exampleEditors = [];
+    let exWidget = null;
+
+    onCleanup(() => {
+      dead = true;
+      if (exWidget) { exWidget.destroy(); exWidget = null; }
+      exampleEditors.forEach(ed => { try { ed.destroy(); } catch (e) { /* bỏ qua */ } });
+      exampleEditors.length = 0;
+    });
+
+    if (!kotlinWarm) checkKotlinStatus(true);
+
+    view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Đang tải bài học Kotlin…</p></div>`);
+
+    loadKotlinChapter(chId).then(chData => {
+      if (dead) return;
+      const lesson = chData && Array.isArray(chData.lessons) ? chData.lessons.find(l => l && l.id === lessonId) : null;
+      if (!lesson) {
+        view.innerHTML = page(`${head('Không tìm thấy bài học', 'Bài học "' + esc(lessonId) + '" chưa có nội dung.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
+        return;
+      }
+
+      // Đánh dấu bắt đầu học (in_progress) nếu chưa xong
+      const initSync = C.kotlinSyncLessonStatus(ensureKotlinLab(), lesson, { markStarted: true, today: today() });
+      S.kotlinLab = initSync.kotlinLab;
+      save();
+
+      // Sắp xếp ổn định bài tập theo level (mức 1 -> mức 2 -> mức 3)
+      const exercises = (Array.isArray(lesson.exercises) ? lesson.exercises : [])
+        .map((ex, i) => ({ ex, i }))
+        .sort((a, b) => (Number(a.ex.level) || 1) - (Number(b.ex.level) || 1) || a.i - b.i)
+        .map(x => x.ex);
+      const quizList = Array.isArray(lesson.quiz) ? lesson.quiz : [];
+      const shuffledQuiz = quizList.map((q, qi) => C.kotlinQuizShuffledOptions(q, lesson.id + '#' + qi));
+
+      const firstUnsolvedIdx = exercises.findIndex(ex => !C.kotlinIsExerciseDone(ensureKotlinLab().exercises[ex.id]));
+      let activeExIdx = firstUnsolvedIdx >= 0 ? firstUnsolvedIdx : 0;
+
+      const savedQ0 = ensureKotlinLab().quiz[lesson.id];
+      const focusQuiz = routeQuery().get('focus') === 'quiz';
+      const hasDoneQuiz0 = Boolean(savedQ0 && Number(savedQ0.total) >= quizList.length);
+      const wrongQ0 = (savedQ0 && Array.isArray(savedQ0.wrong)) ? savedQ0.wrong : [];
+      let quizReviewWrong = Boolean(focusQuiz && wrongQ0.length > 0);
+      // Danh sách chỉ số câu đang mở ở dạng thẻ tương tác (null = hiện thẻ tóm tắt gọn khi đã làm xong từ trước).
+      // Giữ cố định trong suốt lượt làm để người học luôn đọc được giải thích câu cuối trước khi thu gọn/làm lại.
+      let quizActiveIndices = quizReviewWrong
+        ? wrongQ0.slice()
+        : (!hasDoneQuiz0 ? quizList.map((_, i) => i) : null);
+      let quizPicks = {}; // qi -> shuffled option index
+
+      // Trạng thái chạy/sửa thử cho từng section example
+      const exSecState = {};
+
+      const allReady = C.kotlinReadyLessons(cur);
+      const readyIdx = allReady.findIndex(l => l.id === lesson.id);
+      const prevLesson = readyIdx > 0 ? allReady[readyIdx - 1] : null;
+      const nextTarget = C.kotlinNextAfterLesson(cur, lesson.id);
+      const prereqs = C.kotlinUnmetPrereqs(lesson, cur, ensureKotlinLab());
+
+      function syncLessonCompletion() {
+        const res = C.kotlinSyncLessonStatus(ensureKotlinLab(), lesson, { today: today() });
+        S.kotlinLab = res.kotlinLab;
+        if (res.justDone) {
+          gain(C.XP.kotlin_lesson_done, 'xong bài Kotlin: ' + lesson.title);
+          progress('kotlin', 1);
+          celebrate();
+        }
+        save();
+        renderSidebar();
+        renderHeaderBadge();
+        renderCompletionBar();
+      }
+
+      function renderHeaderBadge() {
+        const el = $('#ktlLessonStBadge');
+        if (!el) return;
+        const st = C.kotlinLessonStatus(lesson.id, ensureKotlinLab(), lesson);
+        el.innerHTML = st === 'done'
+          ? `<span class="badge ok">${I('circle-check-big')}Đã xong</span>`
+          : `<span class="badge warn">Đang học</span>`;
+      }
+
+      function renderExerciseTabs() {
+        const bar = $('#ktlExTabs');
+        if (!bar) return;
+        const lab = ensureKotlinLab();
+        bar.innerHTML = exercises.map((ex, i) => {
+          const solved = C.kotlinIsExerciseDone(lab.exercises[ex.id]);
+          return `<button type="button" class="ktl-ex-tab ${i === activeExIdx ? 'on' : ''} ${solved ? 'done' : ''}" data-ktl-ex-tab="${i}">
+            ${solved ? I('check') : `<span class="ktl-tab-num">${i + 1}</span>`}
+            <span>${esc(ex.title)}</span>
+            <span class="ktl-tab-lvl">M${ex.level || 1}</span>
+          </button>`;
+        }).join('');
+      }
+
+      function mountActiveExercise() {
+        if (exWidget) { exWidget.destroy(); exWidget = null; }
+        const host = $('#ktlExHost');
+        if (!host || !exercises.length) return;
+        const ex = exercises[activeExIdx];
+        const nextExIdx = exercises.findIndex((item, i) => i > activeExIdx && !C.kotlinIsExerciseDone(ensureKotlinLab().exercises[item.id]));
+        const fallbackNextIdx = activeExIdx + 1 < exercises.length ? activeExIdx + 1 : -1;
+        const pickNext = nextExIdx >= 0 ? nextExIdx : fallbackNextIdx;
+        const nextAfterAcceptHtml = pickNext >= 0
+          ? `<button type="button" class="btn sm primary" data-ktl-ex-tab="${pickNext}">Sang bài tập tiếp: ${esc(exercises[pickNext].title)}${I('arrow-right')}</button>`
+          : (quizList.length ? `<a class="btn sm primary" href="#ktlQuizAnchor" data-ktl-scroll-quiz>Sang câu hỏi nhanh${I('arrow-right')}</a>` : '');
+
+        exWidget = mountKotlinExerciseWidget(host, ex, {
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          chapterId: chId,
+          isProject: false,
+          nextAfterAcceptHtml,
+          registerBeforeFlush: fn => onBeforeFlush(fn),
+          onAccepted: () => {
+            syncLessonCompletion();
+            renderExerciseTabs();
+          },
+          onStateChange: () => {
+            renderExerciseTabs();
+            renderCompletionBar();
+          },
+        });
+      }
+
+      function renderQuizSection() {
+        const box = $('#ktlQuizBox');
+        if (!box) return;
+        if (!quizList.length) { box.innerHTML = ''; return; }
+        const lab = ensureKotlinLab();
+        const saved = lab.quiz[lesson.id];
+        const hasDoneBefore = Boolean(saved && Number(saved.total) >= quizList.length);
+        const wrongList = (saved && Array.isArray(saved.wrong)) ? saved.wrong : [];
+
+        // Nếu đã làm trước đó và không đang mở lượt tương tác: hiện thẻ tóm tắt + nút ôn/làm lại
+        if (hasDoneBefore && !quizActiveIndices) {
+          box.innerHTML = `<div class="card card-pad ktl-quiz-done">
+            <div class="row" style="gap:10px;flex-wrap:wrap">
+              <span class="badge ${wrongList.length === 0 ? 'ok' : 'warn'}">${I(wrongList.length === 0 ? 'circle-check-big' : 'info')}Đã làm: ${saved.correct}/${saved.total} câu đúng</span>
+              ${wrongList.length > 0 ? `<span class="small muted">Còn ${wrongList.length} câu sai trong danh sách cần ôn.</span>` : '<span class="small muted">Bạn đã trả lời đúng hết câu hỏi nhanh của bài này!</span>'}
+              <span class="spacer"></span>
+              ${wrongList.length > 0 ? `<button type="button" class="btn sm primary" data-ktl-quiz="review-wrong">${I('rotate-ccw')}Ôn lại ${wrongList.length} câu sai</button>` : ''}
+              <button type="button" class="btn sm" data-ktl-quiz="redo-all">${I('rotate-ccw')}Làm lại cả ${quizList.length} câu</button>
+            </div>
+          </div>`;
+          return;
+        }
+
+        const indicesToShow = Array.isArray(quizActiveIndices) && quizActiveIndices.length
+          ? quizActiveIndices
+          : quizList.map((_, i) => i);
+
+        const headerNote = quizReviewWrong
+          ? `<div class="row" style="margin-bottom:10px"><span class="badge warn">${I('rotate-ccw')}Đang ôn lại ${indicesToShow.length} câu sai</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-ktl-quiz="cancel-review">Thu gọn</button></div>`
+          : '';
+
+        const itemsHtml = indicesToShow.map((qi, dispIdx) => {
+          const q = quizList[qi];
+          const sh = shuffledQuiz[qi];
+          const picked = quizPicks[qi];
+          const answered = picked !== undefined;
+          const isRight = answered && picked === sh.answer;
+
+          return `<div class="card card-pad ktl-q-card">
+            <div class="row" style="margin-bottom:8px">
+              <span class="badge soft">Câu ${quizReviewWrong ? (qi + 1) : (dispIdx + 1)}/${quizList.length}</span>
+              ${answered ? `<span class="badge ${isRight ? 'ok' : 'bad'}">${isRight ? 'Đúng' : 'Sai'}</span>` : ''}
+            </div>
+            <div class="ktl-q-text">${C.renderSimpleInlineMarkdown(q.q)}</div>
+            ${q.code ? `<pre class="ktl-code-pre" style="margin:10px 0"><code>${highlightCodeReadOnly(q.code, 'kotlin')}</code></pre>` : ''}
+            <div class="opts">${sh.options.map((opt, oi) => {
+              let cls = '';
+              if (answered) cls = oi === sh.answer ? ' right' : (oi === picked ? ' wrong' : ' dim');
+              return `<button type="button" class="opt${cls}" data-ktl-qopt="${qi}:${oi}" ${answered ? 'disabled' : ''}><span class="key">${oi + 1}</span><span class="txt">${esc(opt)}</span></button>`;
+            }).join('')}</div>
+            ${answered ? `<div class="explain ${isRight ? 'ok' : 'bad'}" style="margin-top:10px">
+              <div class="verdict">${I(isRight ? 'circle-check-big' : 'circle-x')}${isRight ? 'Chính xác!' : 'Chưa đúng rồi · đã lưu vào danh sách ôn'}</div>
+              <div class="ktl-md">${C.renderSimpleMarkdown(q.explain)}</div>
+            </div>` : ''}
+          </div>`;
+        }).join('');
+
+        const allAnswered = indicesToShow.every(qi => quizPicks[qi] !== undefined);
+        const footHtml = allAnswered
+          ? (quizReviewWrong
+            ? `<div class="card card-pad ktl-quiz-done" style="margin-top:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="badge ${wrongList.length === 0 ? 'ok' : 'warn'}">${wrongList.length === 0 ? I('circle-check-big') + 'Đã gỡ hết câu sai!' : 'Còn ' + wrongList.length + ' câu sai cần ôn lại'}</span><span class="spacer"></span>${wrongList.length > 0 ? `<button type="button" class="btn sm primary" data-ktl-quiz="review-wrong">${I('rotate-ccw')}Ôn tiếp ${wrongList.length} câu sai</button>` : ''}<button type="button" class="btn sm ghost" data-ktl-quiz="cancel-review">${I('check')}Hoàn tất lượt ôn</button></div></div>`
+            : `<div class="card card-pad ktl-quiz-done" style="margin-top:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="badge ${wrongList.length === 0 ? 'ok' : 'warn'}">${I(wrongList.length === 0 ? 'circle-check-big' : 'info')}Kết quả: ${(saved && saved.correct) || 0}/${quizList.length} câu đúng</span><span class="spacer"></span>${wrongList.length > 0 ? `<button type="button" class="btn sm primary" data-ktl-quiz="review-wrong">${I('rotate-ccw')}Ôn lại ${wrongList.length} câu sai</button>` : ''}<button type="button" class="btn sm" data-ktl-quiz="redo-all">${I('rotate-ccw')}Làm lại</button><button type="button" class="btn sm ghost" data-ktl-quiz="cancel-review">Thu gọn</button></div></div>`)
+          : '';
+
+        box.innerHTML = `${headerNote}<div class="ktl-q-list">${itemsHtml}</div>${footHtml}`;
+      }
+
+      function renderCompletionBar() {
+        const box = $('#ktlDoneBox');
+        if (!box) return;
+        const lab = ensureKotlinLab();
+        const exCnt = C.kotlinLessonExercisesCount(lesson.id, lab, lesson);
+        const qRec = lab.quiz[lesson.id];
+        const quizDone = !quizList.length || Boolean(qRec && Number(qRec.total) >= quizList.length);
+        const isDone = C.kotlinLessonStatus(lesson.id, lab, lesson) === 'done';
+
+        const nextBtn = nextTarget
+          ? `<a class="btn primary" href="${nextTarget.href}">${nextTarget.kind === 'project' ? I('trophy') + 'Làm ' + esc(nextTarget.title) : 'Bài tiếp theo: ' + esc(nextTarget.title)}${I('arrow-right')}</a>`
+          : `<a class="btn primary" href="#/kotlin">${I('trophy')}Về Xưởng Kotlin</a>`;
+
+        if (isDone) {
+          box.innerHTML = `<div class="card card-pad ktl-done-card is-done">
+            <div class="row" style="gap:12px;flex-wrap:wrap">
+              <div style="flex:1;min-width:220px">
+                <div class="row" style="gap:6px;margin-bottom:4px">
+                  <span class="badge ok">${I('circle-check-big')}Đã hoàn thành bài học!</span>
+                  <span class="small muted">Bài tập ${exCnt.solved}/${exCnt.total} · Câu hỏi nhanh xong</span>
+                </div>
+                <div class="small muted">Mọi khái niệm của bài đã được ghi nhận vào hồ sơ Kotlin của bạn.</div>
+              </div>
+              <div class="row" style="gap:8px">
+                ${nextBtn}
+              </div>
+            </div>
+          </div>`;
+        } else {
+          const exOk = exCnt.total !== null && exCnt.solved >= exCnt.total;
+          box.innerHTML = `<div class="card card-pad ktl-done-card">
+            <div class="row" style="gap:10px;flex-wrap:wrap">
+              <div style="flex:1;min-width:220px">
+                <b>Điều kiện hoàn thành bài</b>
+                <div class="row" style="gap:8px;margin-top:6px">
+                  <span class="badge ${exOk ? 'ok' : 'soft'}">${exOk ? I('check') : ''}Bài tập: ${exCnt.solved}/${exCnt.total} đạt</span>
+                  ${quizList.length ? `<span class="badge ${quizDone ? 'ok' : 'soft'}">${quizDone ? I('check') : ''}Câu hỏi nhanh: ${quizDone ? 'Đã làm' : 'Chưa làm'}</span>` : ''}
+                </div>
+              </div>
+              <div class="row" style="gap:8px">
+                ${prevLesson ? `<a class="btn sm ghost" href="#/kotlin/bai/${encodeURIComponent(prevLesson.id)}">${I('chevron-left')}Bài trước</a>` : ''}
+                ${nextTarget ? `<a class="btn sm" href="${nextTarget.href}">Bài tiếp theo${I('arrow-right')}</a>` : ''}
+              </div>
+            </div>
+          </div>`;
+        }
+      }
+
+      function renderSectionHtml(sec, idx) {
+        if (sec.type === 'text') {
+          return `<div class="ktl-sec ktl-md">${C.renderSimpleMarkdown(sec.md)}</div>`;
+        }
+        if (sec.type === 'tip') {
+          return `<div class="ktl-callout ktl-tip">
+            <div class="ktl-callout-ic">${I('lightbulb')}</div>
+            <div class="ktl-callout-body ktl-md">${C.renderSimpleMarkdown(sec.md)}</div>
+          </div>`;
+        }
+        if (sec.type === 'warn') {
+          return `<div class="ktl-callout ktl-warn">
+            <div class="ktl-callout-ic">${I('circle-alert')}</div>
+            <div class="ktl-callout-body ktl-md">${C.renderSimpleMarkdown(sec.md)}</div>
+          </div>`;
+        }
+        if (sec.type === 'compare') {
+          return `<div class="card ktl-compare">
+            <div class="ktl-compare-grid">
+              <div class="ktl-compare-col">
+                <div class="ktl-compare-lbl">TypeScript bạn đã biết</div>
+                <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.ts, 'js')}</code></pre>
+              </div>
+              <div class="ktl-compare-col">
+                <div class="ktl-compare-lbl is-kt">Kotlin</div>
+                <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.kt, 'kotlin')}</code></pre>
+              </div>
+            </div>
+            ${sec.note ? `<div class="ktl-compare-note ktl-md">${C.renderSimpleMarkdown(sec.note)}</div>` : ''}
+          </div>`;
+        }
+        if (sec.type === 'example') {
+          exSecState[idx] = { code: sec.code, editing: false, running: false, result: null, editor: null };
+          return `<div class="card ktl-example" data-ktl-exsec="${idx}">
+            <div class="ktl-example-head">
+              <b>${I('code-xml')}${esc(sec.title || 'Ví dụ Kotlin')}</b>
+              <span class="spacer"></span>
+              <button type="button" class="btn sm ghost" data-ktl-exsec-act="edit:${idx}">${I('pen-line')}Sửa thử</button>
+              <button type="button" class="btn sm primary" data-ktl-exsec-act="run:${idx}">${I('play')}Chạy</button>
+            </div>
+            <div class="ktl-example-body" id="ktlExSecBody${idx}">
+              <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.code, 'kotlin')}</code></pre>
+            </div>
+            <div class="ktl-example-out" id="ktlExSecOut${idx}"></div>
+          </div>`;
+        }
+        return '';
+      }
+
+      async function runExampleSection(idx) {
+        const st = exSecState[idx];
+        if (!st || st.running) return;
+        const ta = $('#ktlExSecTa' + idx);
+        if (ta) st.code = ta.value;
+        st.running = true;
+        const outEl = $('#ktlExSecOut' + idx);
+        const btn = view.querySelector(`[data-ktl-exsec-act="run:${idx}"]`);
+        if (btn) { btn.disabled = true; btn.innerHTML = `${I('timer')}Đang chạy…`; }
+        if (outEl) {
+          outEl.innerHTML = `<div class="ktl-busy-box" style="margin:10px 14px"><div class="spinner"></div><div><b>${kotlinWarm ? 'Đang chạy ví dụ…' : 'Đang khởi động trình biên dịch Kotlin…'}</b></div></div>`;
+        }
+        try {
+          const r = await api('/kotlin/run', 'POST', { code: st.code, stdin: '' });
+          if (dead) return;
+          if (r && r.ok) kotlinWarm = true;
+          st.result = r;
+          if (st.editor && Array.isArray(r && r.diagnostics)) st.editor.setDiagnostics(r.diagnostics);
+        } catch (e) {
+          if (dead) return;
+          st.result = { ok: false, error: e.message || 'Không chạy được ví dụ' };
+        } finally {
+          st.running = false;
+          if (!dead) {
+            if (btn) { btn.disabled = false; btn.innerHTML = `${I('play')}Chạy`; }
+            if (outEl) outEl.innerHTML = `<div class="ktl-example-out-inner">${renderKotlinRunResultHtml(st.result)}</div>`;
+          }
+        }
+      }
+
+      function toggleEditExample(idx) {
+        const sec = (lesson.sections || [])[idx];
+        const st = exSecState[idx];
+        if (!sec || !st) return;
+        const bodyEl = $('#ktlExSecBody' + idx);
+        const editBtn = view.querySelector(`[data-ktl-exsec-act="edit:${idx}"]`);
+        if (!bodyEl) return;
+        if (!st.editing) {
+          st.editing = true;
+          bodyEl.innerHTML = `<div class="ktl-example-edit-wrap">
+            <textarea id="ktlExSecTa${idx}" class="ktl-ta ktl-ta-sm" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+            <div class="row" style="margin-top:6px"><span class="small muted">Sửa code tự do rồi bấm <b>Chạy</b> (hoặc <code>Ctrl+Enter</code>).</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-ktl-exsec-act="reset:${idx}">${I('rotate-ccw')}Khôi phục ví dụ</button></div>
+          </div>`;
+          const ta = $('#ktlExSecTa' + idx);
+          ta.value = st.code;
+          ta.addEventListener('input', () => { st.code = ta.value; });
+          attachKotlinEditorKeys(ta, val => { st.code = val; }, () => runExampleSection(idx), () => st.editor);
+          if (window.CodeEditor) {
+            st.editor = window.CodeEditor.mount(ta, {
+              lang: 'kotlin',
+              lintDelay: 1200,
+              lint: code => api('/lint', 'POST', { lang: 'kotlin', code }).then(r => { if (r && r.ok) kotlinWarm = true; return r; }),
+            });
+            exampleEditors.push(st.editor);
+          }
+          if (editBtn) editBtn.innerHTML = `${I('eye')}Xem gọn`;
+        } else {
+          if (st.editor) {
+            try { st.editor.destroy(); } catch (err) { /* bỏ qua */ }
+            const pos = exampleEditors.indexOf(st.editor);
+            if (pos >= 0) exampleEditors.splice(pos, 1);
+            st.editor = null;
+          }
+          st.editing = false;
+          bodyEl.innerHTML = `<pre class="ktl-code-pre"><code>${highlightCodeReadOnly(st.code, 'kotlin')}</code></pre>`;
+          if (editBtn) editBtn.innerHTML = `${I('pen-line')}Sửa thử`;
+        }
+      }
+
+      const prereqBanner = prereqs.length
+        ? `<div class="banner warn ktl-prereq-banner">${I('info')}<span>Gợi ý: nên học ${prereqs.map(p => `<a href="#/kotlin/bai/${encodeURIComponent(p.id)}" style="text-decoration:underline;font-weight:600">${esc(p.title)}</a>`).join(', ')} trước để nắm nền tảng (bạn vẫn học bài này bình thường).</span></div>`
+        : '';
+
+      view.innerHTML = page(`
+        <div class="game-head ktl-lesson-head">
+          <a class="btn ghost sm" href="#/kotlin">${I('chevron-left')}Xưởng Kotlin</a>
+          <span class="badge soft">${esc(chData.id.toUpperCase())} · ${esc(chData.title)}</span>
+          <span class="spacer"></span>
+          <span class="badge soft">${I('clock')}~${lesson.minutes || 20} phút</span>
+          <span id="ktlLessonStBadge"></span>
+        </div>
+        <div class="page-head" style="margin-bottom:16px">
+          <h1>${esc(lesson.title)}</h1>
+        </div>
+        ${prereqBanner}
+        ${(lesson.goals && lesson.goals.length) ? `<div class="card card-pad ktl-goals-card">
+          <div class="ktl-goals-title">${I('target')}<b>Mục tiêu bài học</b></div>
+          <ul class="ktl-goals-list">${lesson.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+        </div>` : ''}
+        <div class="ktl-sections">${(lesson.sections || []).map(renderSectionHtml).join('')}</div>
+        ${exercises.length ? `<div class="section-title" style="margin-top:28px">${I('code-xml')}Bài tập thực hành (${exercises.length} bài · chấm bằng test thật)</div>
+          <div class="ktl-ex-tabs" id="ktlExTabs"></div>
+          <div id="ktlExHost"></div>` : ''}
+        ${quizList.length ? `<div class="section-title" id="ktlQuizAnchor" style="margin-top:28px">${I('list-checks')}Câu hỏi nhanh (${quizList.length} câu)</div>
+          <div id="ktlQuizBox"></div>` : ''}
+        <div id="ktlDoneBox" style="margin-top:20px"></div>`, 'narrow');
+
+      renderHeaderBadge();
+      renderExerciseTabs();
+      mountActiveExercise();
+      renderQuizSection();
+      renderCompletionBar();
+
+      view.onclick = e => {
+        const scrollQ = e.target.closest('[data-ktl-scroll-quiz]');
+        if (scrollQ) {
+          e.preventDefault();
+          const el = $('#ktlQuizAnchor');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        const exTab = e.target.closest('[data-ktl-ex-tab]');
+        if (exTab) {
+          const nextI = Number(exTab.dataset.ktlExTab);
+          if (Number.isInteger(nextI) && nextI >= 0 && nextI < exercises.length && nextI !== activeExIdx) {
+            activeExIdx = nextI;
+            renderExerciseTabs();
+            mountActiveExercise();
+          }
+          return;
+        }
+        const exSecBtn = e.target.closest('[data-ktl-exsec-act]');
+        if (exSecBtn) {
+          const [act, rawIdx] = exSecBtn.dataset.ktlExsecAct.split(':');
+          const idx = Number(rawIdx);
+          if (act === 'run') return runExampleSection(idx);
+          if (act === 'edit') return toggleEditExample(idx);
+          if (act === 'reset') {
+            const sec = (lesson.sections || [])[idx];
+            const st = exSecState[idx];
+            if (sec && st) {
+              st.code = sec.code;
+              const ta = $('#ktlExSecTa' + idx);
+              if (ta) ta.value = sec.code;
+              if (st.editor) { st.editor.setDiagnostics([]); st.editor.refresh(); }
+            }
+            return;
+          }
+        }
+        const qAct = e.target.closest('[data-ktl-quiz]');
+        if (qAct) {
+          const act = qAct.dataset.ktlQuiz;
+          if (act === 'review-wrong') {
+            const curSaved = ensureKotlinLab().quiz[lesson.id];
+            const curWrong = (curSaved && Array.isArray(curSaved.wrong)) ? curSaved.wrong.slice() : [];
+            if (curWrong.length) {
+              quizReviewWrong = true;
+              quizActiveIndices = curWrong;
+              quizPicks = {};
+            } else {
+              quizReviewWrong = false;
+              quizActiveIndices = null;
+            }
+            return renderQuizSection();
+          }
+          if (act === 'redo-all') {
+            quizReviewWrong = false;
+            quizActiveIndices = quizList.map((_, i) => i);
+            quizPicks = {};
+            return renderQuizSection();
+          }
+          if (act === 'cancel-review') {
+            quizReviewWrong = false;
+            quizActiveIndices = null;
+            quizPicks = {};
+            return renderQuizSection();
+          }
+        }
+        const qOpt = e.target.closest('[data-ktl-qopt]');
+        if (qOpt) {
+          const [rawQi, rawOi] = qOpt.dataset.ktlQopt.split(':');
+          const qi = Number(rawQi), oi = Number(rawOi);
+          if (!Number.isInteger(qi) || !Number.isInteger(oi) || quizPicks[qi] !== undefined) return;
+          quizPicks[qi] = oi;
+          const isRight = oi === shuffledQuiz[qi].answer;
+          if (isRight) beepShort();
+
+          if (quizReviewWrong) {
+            const curSaved = ensureKotlinLab().quiz[lesson.id];
+            const curWrong = (curSaved && Array.isArray(curSaved.wrong)) ? curSaved.wrong.slice() : [];
+            if (isRight && curWrong.includes(qi)) {
+              const nextWrong = curWrong.filter(x => x !== qi);
+              const rec = C.kotlinRecordQuizResult(ensureKotlinLab(), lesson.id, nextWrong, quizList.length, { today: today() });
+              S.kotlinLab = rec.kotlinLab;
+              save();
+              toast('Chuẩn rồi! Đã gỡ câu này khỏi danh sách cần ôn.', 'ok');
+            }
+          } else {
+            const allDone = quizList.every((_, i) => quizPicks[i] !== undefined);
+            if (allDone) {
+              const wrongIndices = [];
+              quizList.forEach((_, i) => {
+                if (quizPicks[i] !== shuffledQuiz[i].answer) wrongIndices.push(i);
+              });
+              const rec = C.kotlinRecordQuizResult(ensureKotlinLab(), lesson.id, wrongIndices, quizList.length, { today: today() });
+              S.kotlinLab = rec.kotlinLab;
+              if (wrongIndices.length === 0) toast('Đúng hết ' + quizList.length + '/' + quizList.length + ' câu hỏi nhanh!', 'ok');
+              else toast('Đã ghi lại ' + wrongIndices.length + ' câu sai vào danh sách cần ôn.');
+              syncLessonCompletion();
+            }
+          }
+          renderQuizSection();
+          renderCompletionBar();
+        }
+      };
+
+      if (focusQuiz) {
+        const qa = $('#ktlQuizAnchor');
+        if (qa) setTimeout(() => qa.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
+    });
+  }
+
+  function viewKotlinProject(chapterId) {
+    ensureKotlinLab();
+    const cur = KOTLIN_CURRICULUM;
+    const chId = String(chapterId || '').trim();
+    if (!/^c\d{2}$/.test(chId)) {
+      view.innerHTML = page(`${head('Không tìm thấy project', 'Project chương này không tồn tại.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
+      return;
+    }
+
+    let dead = false;
+    let exWidget = null;
+    onCleanup(() => {
+      dead = true;
+      if (exWidget) { exWidget.destroy(); exWidget = null; }
+    });
+
+    if (!kotlinWarm) checkKotlinStatus(true);
+    view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Đang tải project chương…</p></div>`);
+
+    loadKotlinChapter(chId).then(chData => {
+      if (dead) return;
+      if (!chData || !chData.project) {
+        view.innerHTML = page(`${head('Chưa có project', 'Chương "' + esc(chId) + '" chưa có project cuối chương.', 'Xưởng Kotlin')}<div class="card card-pad"><a class="btn primary" href="#/kotlin">Về Xưởng Kotlin</a></div>`);
+        return;
+      }
+      const proj = chData.project;
+      const lab = ensureKotlinLab();
+      const unmet = (chData.lessons || []).filter(l => C.kotlinLessonStatus(l.id, lab, l) !== 'done');
+
+      // Tìm chương ready tiếp theo để gắn nút đi tiếp sau khi đạt project
+      const chapters = (cur && Array.isArray(cur.chapters)) ? cur.chapters : [];
+      const chIdx = chapters.findIndex(c => c && c.id === chId);
+      const nextCh = chapters.slice(chIdx + 1).find(c => c && c.ready && Array.isArray(c.lessons) && c.lessons.length);
+      const nextAfterAcceptHtml = nextCh
+        ? `<a class="btn sm primary" href="#/kotlin/bai/${encodeURIComponent(nextCh.lessons[0].id)}">Sang ${esc(nextCh.title)}: ${esc(nextCh.lessons[0].title)}${I('arrow-right')}</a>`
+        : `<a class="btn sm primary" href="#/kotlin">${I('trophy')}Về Xưởng Kotlin</a>`;
+
+      const prereqBanner = unmet.length
+        ? `<div class="banner warn ktl-prereq-banner">${I('info')}<span>Gợi ý: bạn còn ${unmet.length} bài trong chương này chưa xong (${unmet.slice(0, 3).map(l => `<a href="#/kotlin/bai/${encodeURIComponent(l.id)}" style="text-decoration:underline;font-weight:600">${esc(l.title)}</a>`).join(', ')}${unmet.length > 3 ? '…' : ''}). Bạn vẫn có thể làm project ngay nếu muốn.</span></div>`
+        : '';
+
+      view.innerHTML = page(`
+        <div class="game-head">
+          <a class="btn ghost sm" href="#/kotlin">${I('chevron-left')}Xưởng Kotlin</a>
+          <span class="badge warn">${I('trophy')}${esc(chData.id.toUpperCase())} · Project cuối chương</span>
+          <span class="spacer"></span>
+          <span class="small muted">${esc(chData.title)}</span>
+        </div>
+        <div class="page-head" style="margin-bottom:16px">
+          <h1>${esc(proj.title)}</h1>
+          <p>Tổng hợp kiến thức cả chương <b>${esc(chData.title)}</b>, tự code và chấm bằng bộ test thật.</p>
+        </div>
+        ${prereqBanner}
+        <div id="ktlProjHost"></div>
+        <div class="row" style="margin-top:16px">
+          <a class="btn sm ghost" href="#/kotlin">${I('chevron-left')}Về bản đồ Xưởng Kotlin</a>
+          ${nextCh ? `<span class="spacer"></span><a class="btn sm" href="#/kotlin/bai/${encodeURIComponent(nextCh.lessons[0].id)}">Chương tiếp theo: ${esc(nextCh.title)}${I('arrow-right')}</a>` : ''}
+        </div>`, 'narrow');
+
+      const host = $('#ktlProjHost');
+      exWidget = mountKotlinExerciseWidget(host, proj, {
+        chapterId: chId,
+        lessonTitle: chData.title,
+        isProject: true,
+        nextAfterAcceptHtml,
+        registerBeforeFlush: fn => onBeforeFlush(fn),
+        onAccepted: ({ firstSolve }) => {
+          if (firstSolve) progress('kotlin', 1);
+          renderSidebar();
+        },
+      });
+    });
+  }
+
   // ================= CÀI ĐẶT =================
   function viewSettings() {
     const modelField = (name, val) => `<input class="input" name="${name}" value="${esc(val)}" data-model>`;
@@ -10034,18 +12612,23 @@
           <label><span>Mục tiêu TOEIC Writing <small>thang 0–200, bội số 10 (mặc định 130)</small></span><input class="input" type="number" min="0" max="200" step="10" name="toeicTargetWriting" value="${esc(toeicTarget.writing)}"></label>
         </div>
         <label><span>Hạn nộp khóa luận</span><input class="input" type="date" name="thesisDate" value="${esc(SET.thesisDate)}"></label>
-        <label><span>Mục tiêu giờ làm khóa luận</span><input class="input" type="number" min="1" name="thesisTargetHours" value="${esc(SET.thesisTargetHours)}"></label>
+        <div class="grid cols-2">
+          <label><span>Mục tiêu giờ làm khóa luận <small>dùng khi chưa đọc được sheet</small></span><input class="input" type="number" min="1" name="thesisTargetHours" value="${esc(SET.thesisTargetHours)}"></label>
+          <label><span>Số phiên khóa luận tối đa/ngày <small>mức trần 1–8 phiên (mặc định 4)</small></span><input class="input" type="number" min="1" max="8" name="thesisMaxSessions" value="${esc(SET.thesisMaxSessions || 4)}"></label>
+        </div>
+        <label><span>Mã Google Sheet kế hoạch khóa luận <small>ID sheet hoặc dán link đầy đủ (chế độ "ai có link cũng xem được")</small></span><input class="input" name="thesisSheetId" value="${esc(SET.thesisSheetId || '')}" spellcheck="false"></label>
+        <label><span>Thư mục repo KLTN trên máy <small>để đọc commit gần nhất, số chữ chương trong luan_van/ và mở kế hoạch trong VS Code</small></span><input class="input" name="thesisRepoDir" value="${esc(SET.thesisRepoDir || '')}" spellcheck="false"></label>
         <label class="rm-toggle-row rm-early-row">
           <input type="checkbox" class="check" id="autoPipFocusCb" ${SET.autoPipFocus !== false ? 'checked' : ''}>
           <div><b>Tự mở đồng hồ nổi khi bắt đầu phiên</b><span class="small muted">Mặc định bật. Bấm "Bắt đầu phiên 50 phút" sẽ tự mở cửa sổ nhỏ luôn nổi trên các cửa sổ khác (dùng Chrome hoặc Edge 116 trở lên).</span></div>
         </label>
         <label><span>Số từ mới mỗi ngày <small>mặc định 10 từ/lượt ở mục Học từ mới (không tính từ bấm Đã biết rồi)</small></span><input class="input" type="number" min="1" max="50" name="dailyNewWords" value="${esc(SET.dailyNewWords || 10)}"></label>
         <div class="rm-toggle-group">
-          <div class="rm-toggle-title"><b>Track đưa vào nhiệm vụ hằng ngày</b><small>Mọi trang trong <a href="#/lo-trinh" style="text-decoration:underline">Lộ trình</a> luôn mở ngay, không khóa theo ngày. Kotlin và các dự án chỉ vào kế hoạch hằng ngày từ ngày gợi ý trong lộ trình (trừ khi bật tùy chọn bên dưới).</small></div>
+          <div class="rm-toggle-title"><b>Track đưa vào nhiệm vụ hằng ngày</b><small>Mọi trang trong <a href="#/lo-trinh" style="text-decoration:underline">Lộ trình</a> luôn mở ngay, không khóa theo ngày. Xưởng Kotlin có bước riêng hằng ngày (trừ khi tắt ở đây); các dự án chỉ vào kế hoạch hằng ngày từ ngày gợi ý trong lộ trình (trừ khi bật tùy chọn bên dưới).</small></div>
           <div class="rm-toggle-grid">${trackTogglesHtml}</div>
           <label class="rm-toggle-row rm-early-row">
             <input type="checkbox" class="check" id="earlyTracksCb" ${SET.earlyTracks ? 'checked' : ''}>
-            <div><b>Đưa vào kế hoạch ngay, không chờ ngày gợi ý</b><span class="small muted">Mặc định tắt. Bật nếu muốn Kotlin, Project React Native 2 và Project Kotlin xuất hiện trong bước Đi làm ngay từ hôm nay.</span></div>
+            <div><b>Đưa các dự án vào kế hoạch ngay, không chờ ngày gợi ý</b><span class="small muted">Mặc định tắt. Bật nếu muốn Project React Native 2 và Project Kotlin xuất hiện trong bước Đi làm xoay vòng ngay từ hôm nay.</span></div>
           </label>
         </div>
         <label><span>Model nhanh <small>soạn câu, hỏi đáp phỏng vấn, điền từ</small></span><span id="mFast">${modelField('modelFast', SET.modelFast)}</span></label>
@@ -10054,6 +12637,9 @@
         <label><span>Đường dẫn g++ <small>cho DSA nộp code bằng C++ (bỏ trống để tự tìm trong PATH, MSYS2, WinLibs)</small></span><input class="input" name="gppPath" value="${esc(SET.gppPath || '')}" placeholder="Ví dụ: C:\\msys64\\ucrt64\\bin\\g++.exe (để trống để tự tìm)" spellcheck="false"></label>
         <div class="row"><button type="button" class="btn" data-act="gppcheck">${I('code-xml')}Lưu và kiểm tra g++</button></div>
         <div id="gppOut" class="small"></div>
+        <label><span>Thư mục Kotlin / IntelliJ IDEA <small>cho Xưởng Kotlin — bỏ trống để tự tìm kotlinc trong IntelliJ IDEA</small></span><input class="input" name="kotlinHome" value="${esc(SET.kotlinHome || '')}" placeholder="Để trống để tự tìm hoặc nhập thư mục IntelliJ / kotlinc" spellcheck="false"></label>
+        <div class="row"><button type="button" class="btn" data-act="ktcheck">${I('code-xml')}Lưu và kiểm tra Kotlin</button></div>
+        <div id="ktOut" class="small"></div>
         <label><span>Thư mục dự án <small>cho chủ đề "Dự án của bạn" ở Phòng phỏng vấn (riêng từng project trong Lộ trình chỉnh trực tiếp ở trang Lộ trình)</small></span><input class="input" name="projectDir" value="${esc(SET.projectDir || '')}" spellcheck="false"></label>
         <label><span>File quan trọng của dự án <small>mỗi dòng một đường dẫn tương đối trong thư mục dự án, tối đa 12 file; .env và file bí mật luôn bị bỏ qua</small></span><textarea class="input" name="projectFiles" rows="6" spellcheck="false">${esc(SET.projectFiles || '')}</textarea></label>
         <div class="row"><button type="button" class="btn" data-act="projcheck">${I('code-xml')}Lưu và kiểm tra file dự án</button></div>
@@ -10122,6 +12708,9 @@
     }).catch(() => {});
     $('#setForm').onsubmit = async e => {
       e.preventDefault();
+      const prevSheet = SET.thesisSheetId;
+      const prevRepo = SET.thesisRepoDir;
+      const prevThesisDate = SET.thesisDate;
       const body = collectSettingsPayload();
       try {
         const j = await api('/settings', 'PUT', body);
@@ -10129,6 +12718,12 @@
         SET.earlyTracks = SET.earlyTracks === true;
         SET.autoPipFocus = SET.autoPipFocus !== false;
         SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
+        SET.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(SET.thesisMaxSessions) || 4)));
+        if (SET.thesisSheetId !== prevSheet || SET.thesisRepoDir !== prevRepo || SET.thesisDate !== prevThesisDate) {
+          THESIS_DATA = null;
+          thesisLoadErr = '';
+          fetchThesisData(true).catch(() => {});
+        }
         const k = today();
         S.days[k] = C.upgradeDayPlan(S.days[k], C.dailyPlan(k, buildPlanCtx(k)));
         save();
@@ -10174,6 +12769,20 @@
           }
         } catch (err) { out.textContent = 'Lỗi: ' + err.message; }
       }
+      if (b.dataset.act === 'ktcheck') {
+        const out = $('#ktOut');
+        out.textContent = 'Đang kiểm tra trình biên dịch Kotlin…';
+        try {
+          const j = await api('/settings', 'PUT', collectSettingsPayload());
+          SET = j.settings;
+          const info = await checkKotlinStatus(false);
+          if (info && info.ok) {
+            out.innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="badge ok">${I('circle-check-big')}${esc(formatKotlinStatusLine(info))}</span><code>${esc(info.source || '')}</code></div>`;
+          } else {
+            out.innerHTML = `<span class="badge bad">${I('circle-x')}Chưa tìm thấy Kotlin</span> <span class="muted">${esc((info && info.error) || 'Cài IntelliJ IDEA Community hoặc nhập đường dẫn thư mục IntelliJ / kotlinc.')}</span>`;
+          }
+        } catch (err) { out.textContent = 'Lỗi: ' + err.message; }
+      }
       if (b.dataset.act === 'test') {
         const out = $('#testOut');
         out.textContent = 'Đang gọi model nhanh…';
@@ -10209,11 +12818,14 @@
       S = Object.assign(blankState(), j.state || {});
       S.ivActive = C.ivNormalizeActive(S.ivActive);
       S.mocks = Array.isArray(S.mocks) ? S.mocks : [];
+      S.grammarSessions = Array.isArray(S.grammarSessions) ? S.grammarSessions : [];
       S.mockActive = C.mockNormalizeActive(S.mockActive);
       S.imgRecent = Array.isArray(S.imgRecent) ? S.imgRecent : [];
       S.writeDraft = S.writeDraft && typeof S.writeDraft === 'object' ? S.writeDraft : {};
       S.studyPlan = Object.assign(C.blankStudyPlan(), S.studyPlan || {});
+      S.thesisSummary = C.thesisNormalizeSummary(S.thesisSummary);
       ensureRoadmapState();
+      ensureKotlinLab();
       V = j.vocab || [];
       // Từ đang "AI đang điền…" lúc tải lại trang sẽ không bao giờ được điền nữa, nên bỏ nhãn đó.
       if (V.some(w => w.pending)) { V.forEach(w => { if (w.pending) w.pending = false; }); saveVocab(); }
@@ -10222,12 +12834,14 @@
       SET.earlyTracks = SET.earlyTracks === true;
       SET.autoPipFocus = SET.autoPipFocus !== false;
       SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
+      SET.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(SET.thesisMaxSessions) || 4)));
       SET.roadmapProjects = SET.roadmapProjects || {};
       try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); CARDS = await r.json(); } catch (e) { /* không có thẻ */ }
       try { const r = await fetch('data/grammar/topics.json', { cache: 'no-store' }); const g = await r.json(); GRAMMAR = Array.isArray(g) ? { groups: [], topics: g } : (g || { groups: [], topics: [] }); } catch (e) { /* chưa có ngữ pháp */ }
       try { const r = await fetch('data/dsa/problems.json', { cache: 'no-store' }); const d = await r.json(); DSA = (d && Array.isArray(d.problems)) ? d : { tags: C.DSA_TAGS, problems: [] }; } catch (e) { /* chưa có đề DSA */ }
       try { const r = await fetch('data/roadmap.json', { cache: 'no-store' }); const rm = await r.json(); ROADMAP = (rm && Array.isArray(rm.tracks)) ? rm : { tracks: [] }; } catch (e) { /* chưa có lộ trình */ }
       try { const r = await fetch('data/toeic-images/images.json', { cache: 'no-store' }); const im = await r.json(); IMAGES = (im && Array.isArray(im.images)) ? im : { note: '', images: [] }; } catch (e) { /* chưa có bộ ảnh TOEIC */ }
+      try { const r = await fetch('data/kotlin/curriculum.json', { cache: 'no-store' }); const kc = await r.json(); if (kc && Array.isArray(kc.chapters)) KOTLIN_CURRICULUM = kc; } catch (e) { /* chưa có Xưởng Kotlin */ }
       S.dsa = S.dsa || {};
       const prevGKeys = Object.keys(S.grammar || {}).length;
       S.grammar = C.initGrammarState(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
@@ -10251,6 +12865,7 @@
     window.addEventListener('hashchange', route);
     route();
     pollAi();
+    fetchThesisData(false).catch(() => {});
   }
   boot();
 })();

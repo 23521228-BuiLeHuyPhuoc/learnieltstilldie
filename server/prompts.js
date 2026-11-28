@@ -872,6 +872,66 @@ Return a JSON object:
     },
   },
 
+  grammar_discuss: {
+    tier: 'fast',
+    prompt: ({ topic, word, question, sentence, result, discuss }) => {
+      const q = (question && typeof question === 'object') ? question : {};
+      const res = (result && typeof result === 'object') ? result : {};
+      const hist = Array.isArray(discuss) ? discuss.slice(-10) : [];
+      const isVocab = !!(word && word.word) && !(topic && topic.title);
+      const subjectBlock = isVocab
+        ? 'Target vocabulary word: ' + JSON.stringify({
+            word: word.word,
+            pos: word.pos || '',
+            meaning_vi: word.meaning || '',
+          })
+        : 'Target grammar topic: ' + JSON.stringify({
+            title: (topic && topic.title) || '',
+            group: (topic && topic.group) || '',
+            rule: (topic && topic.rule) || '',
+            example: (topic && topic.example) || '',
+            note: (topic && topic.note) || '',
+          });
+      const qMode = q.mode || q.type || (isVocab ? 'sentence' : 'write');
+      const modeDesc = qMode === 'rewrite'
+        ? 'Rewrite sentence using the target grammar structure'
+        : qMode === 'sentence'
+          ? 'Write an English sentence using the target vocabulary word'
+          : 'Write an original workplace English sentence using the target grammar structure';
+      const gradeObj = {
+        ok: Boolean(res.ok),
+        fixed: String(res.fixed || '').slice(0, 600),
+        why_vi: String(res.why_vi || res.why || '').slice(0, 800),
+        better: String(res.better || '').slice(0, 600),
+      };
+      if (typeof res.used_structure === 'boolean') gradeObj.used_structure = res.used_structure;
+      return `${HEAD}
+You are a warm, honest, patient English grammar and writing tutor for a Vietnamese student preparing for TOEIC Speaking & Writing.
+${subjectBlock}
+Practice item:
+- Type: ${modeDesc}${q.prompt_vi ? '\n- Prompt/Instruction: ' + String(q.prompt_vi).slice(0, 500) : ''}${q.original ? '\n- Original sentence to rewrite: """' + String(q.original).slice(0, 400) + '"""' : ''}${q.hint_en ? '\n- Structure hint: ' + String(q.hint_en).slice(0, 200) : ''}${q.sample ? '\n- Reference answer: """' + String(q.sample).slice(0, 400) + '"""' : ''}
+Learner's sentence:
+"""${String(sentence || '').slice(0, 600)}"""
+Grading result shown to the learner:
+${JSON.stringify(gradeObj)}
+Discussion so far:
+${hist.map(m => (m.role === 'user' ? 'Learner: ' : 'Tutor: ') + String(m.text || '').slice(0, 600)).join('\n')}
+Instructions:
+- Reply in clear, natural, concise Vietnamese (2-5 short sentences or brief bullet points) and include concrete English examples when helpful.
+- Clearly distinguish between strict grammar mistakes, naturalness/collocation/nuance (e.g. "in time" vs "on time"), and matching the specific task prompt.
+- IMPORTANT: If the learner pushes back or makes a valid point (e.g. their phrasing is grammatically valid, only less idiomatic, or acceptable under a different nuance), acknowledge it openly and clarify why — NEVER be defensive or stubbornly insist on a harsh grading.
+- Optionally provide "follow_hint": ONE short Vietnamese follow-up question the learner could ask next (or "" if not needed).
+Return a JSON object: {"reply": string, "follow_hint": string}`;
+    },
+    validate: out => {
+      need(out && isStr(out.reply), 'Thiếu câu trả lời bàn luận ngữ pháp');
+      return {
+        reply: out.reply.trim(),
+        follow_hint: isStr(out.follow_hint) ? out.follow_hint.trim() : '',
+      };
+    },
+  },
+
   interview_summary: {
     tier: 'strong',
     project: true, // server gắn đoạn code (it.code) cho những câu về dự án của người dùng
@@ -1135,6 +1195,50 @@ Return a JSON object:
         idiomatic_tips_vi,
         improved_code: out.improved_code.replace(/\r\n/g, '\n').trim(),
         next_challenge_vi: isStr(out.next_challenge_vi) ? out.next_challenge_vi.trim() : '',
+      };
+    },
+  },
+
+  // Đợt N: Nhận xét cách viết sau khi bài tập Xưởng Kotlin đã chạy đạt (Accepted), chỉ góp ý trong phạm vi khái niệm đã học.
+  kotlin_lab_review: {
+    tier: 'strong',
+    prompt: ({ lessonTitle, exerciseTitle, prompt: exPrompt, code, learnedConcepts }) => {
+      const concepts = Array.isArray(learnedConcepts)
+        ? learnedConcepts.filter(isStr).map(s => s.trim()).slice(0, 80)
+        : [];
+      return `${HEAD}
+You are a patient, encouraging Kotlin mentor reviewing a Vietnamese student's solution in "Xưởng Kotlin" (they already know TypeScript/JavaScript and are learning Kotlin step by step).
+The learner's code has ALREADY compiled cleanly and PASSED all automated tests (Accepted). Do NOT invent compile errors or ask them to add main() if the exercise only asks for a function/class.
+Write all feedback in clear, friendly Vietnamese (English Kotlin identifiers/keywords are fine).
+Lesson: ${String(lessonTitle || '').slice(0, 200)}
+Exercise: ${String(exerciseTitle || '').slice(0, 200)}
+Prompt:
+"""${String(exPrompt || '').slice(0, 1800)}"""
+Learner's Kotlin code (Accepted):
+"""
+${String(code || '').slice(0, 6000)}
+"""
+Concepts the learner has studied so far (STRICT SCOPE): ${JSON.stringify(concepts)}
+CRITICAL RULES:
+- ONLY suggest Kotlin idioms, syntax, or standard library functions that belong to the studied concepts list above (or are already used in the prompt/code).
+- NEVER suggest or rewrite using features the learner has NOT studied yet (for example: do not suggest lambdas/filter/map/collections, null-safety ?./?:, data classes, extension functions, or coroutines if those are not in the studied concepts list).
+- If the code is already clean and idiomatic for their current stage, praise it genuinely and keep "tips_vi" empty or with 1 small readability note, and return their code (or a minimally polished version) in "improved_code".
+Return a JSON object:
+{"praise_vi": "1-2 concise Vietnamese sentences praising what they wrote well",
+ "tips_vi": ["0-4 concise Vietnamese tips to make the code cleaner or more idiomatic using ONLY studied concepts"],
+ "improved_code": "clean Kotlin version using ONLY studied concepts (keep exact function/class signature from prompt)",
+ "ts_note_vi": "optional 1 short Vietnamese sentence comparing with TypeScript if helpful, or empty string"}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object' && isStr(out.praise_vi), 'Thiếu lời nhận xét bài Kotlin');
+      const tips_vi = arr(out.tips_vi).filter(isStr).map(s => s.trim()).slice(0, 5);
+      const fallbackCode = String((input && input.code) || '').replace(/\r\n/g, '\n').trim();
+      const improved_code = isStr(out.improved_code) ? out.improved_code.replace(/\r\n/g, '\n').trim() : fallbackCode;
+      return {
+        praise_vi: out.praise_vi.trim(),
+        tips_vi,
+        improved_code,
+        ts_note_vi: isStr(out.ts_note_vi) ? out.ts_note_vi.trim() : '',
       };
     },
   },

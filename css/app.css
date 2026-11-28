@@ -4319,3 +4319,1426 @@ body.pip-body {
     display: none;
   }
 }
+
+/* ---------- Đợt L: Bàn luận ngữ pháp, chấm lại câu & trạng thái đúng cấu trúc ---------- */
+.explain.warn {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+}
+.explain.warn .verdict {
+  color: var(--warn);
+}
+.grammar-res-acts {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.grammar-recheck-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grammar-discuss-box {
+  margin-top: 12px;
+}
+.grammar-discuss-box .discuss-chat {
+  max-height: 300px;
+}
+.grammar-recheck-log {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: .84rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.grammar-saved-discuss {
+  margin-top: 6px;
+}
+.grammar-saved-discuss .chat {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+.grammar-sess-card {
+  padding: 14px 16px;
+}
+.grammar-sess-card > summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--fg);
+  font-size: .9rem;
+}
+.grammar-sess-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Đợt M: Bộ soạn code DSA (tô màu, gạch lỗi, diff, lỗi rõ) ---------- */
+.dsa-editor-card .ce-wrap {
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.dsa-editor-card .ce-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+/* Giữ pre.ce-hl và textarea.ce-ta khớp tuyệt đối về tab-size để không lệch con trỏ */
+.dsa-editor-card .ce-body pre.ce-hl,
+.dsa-editor-card .ce-body textarea.ce-ta {
+  tab-size: 2;
+}
+.dsa-editor-card .ce-body textarea.ce-ta {
+  min-height: 310px;
+}
+@media (max-width: 980px) {
+  .dsa-editor-card .ce-body textarea.ce-ta {
+    min-height: 240px;
+  }
+}
+
+.dsa-tc-tab.ok {
+  border-color: var(--ok-border);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.dsa-tc-tab.bad {
+  border-color: var(--bad-border);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.dsa-tc-tab.warn {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.dsa-tc-tab.ok.on {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 1px var(--ok);
+  color: var(--ok);
+  font-weight: 650;
+}
+.dsa-tc-tab.bad.on {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+  color: var(--bad);
+  font-weight: 650;
+}
+.dsa-tc-tab.warn.on {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn);
+  color: var(--warn);
+  font-weight: 650;
+}
+
+.dsa-diff-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bad-border);
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: .86rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.dsa-diff-hint .i {
+  margin-top: 2px;
+}
+.dsa-diff-mark {
+  display: inline;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.dsa-diff-mark.expected {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ok-border);
+}
+.dsa-diff-mark.actual {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
+  box-shadow: inset 0 0 0 1px var(--bad-border);
+}
+
+.dsa-err-box {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bad-border);
+  background: var(--bad-soft);
+  overflow: hidden;
+}
+.dsa-err-box.warn {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+}
+.dsa-err-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  font-size: .86rem;
+  color: var(--bad);
+  border-bottom: 1px solid color-mix(in srgb, var(--bad-border) 75%, transparent);
+}
+.dsa-err-box.warn .dsa-err-title {
+  color: var(--warn);
+  border-bottom-color: color-mix(in srgb, var(--warn-border) 75%, transparent);
+}
+.dsa-err-box .dsa-err-pre {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 12px;
+  max-height: 280px;
+  overflow: auto;
+}
+.dsa-stdout-pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: .82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 180px;
+  overflow: auto;
+}
+
+/* ---------- Đợt M: Bước đang làm trong PiP & Trang Khóa luận đọc từ Google Sheet ---------- */
+.banner.warn {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+  color: var(--fg);
+}
+.banner.warn .i {
+  color: var(--warn);
+}
+
+.pip-step {
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: 6px;
+  padding: 2px 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-height: 160px) {
+  .pip-step {
+    display: none;
+  }
+}
+
+.thesis-run-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-size: .88rem;
+}
+.thesis-run-step .i {
+  color: var(--accent);
+}
+.thesis-overview {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.thesis-ov-head {
+  align-items: flex-start;
+  gap: 12px;
+}
+.thesis-ov-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 1.12rem;
+}
+.thesis-months-grid {
+  margin-top: 8px;
+  gap: 10px;
+}
+.thesis-month-bar {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.thesis-ov-foot {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  gap: 8px;
+}
+
+.thesis-next-row {
+  align-items: center;
+  gap: 12px;
+}
+.thesis-next-row.is-overdue {
+  background: color-mix(in srgb, var(--bad-soft) 55%, var(--surface));
+}
+.thesis-next-task {
+  font-size: .92rem;
+  color: var(--fg);
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.thesis-overdue-card {
+  border-color: var(--bad-border);
+}
+.thesis-overdue-row {
+  align-items: center;
+  gap: 12px;
+}
+
+.thesis-prog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.thesis-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.thesis-step-card.is-overdue {
+  border-color: var(--bad-border);
+}
+.thesis-step-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.thesis-step-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 660;
+  line-height: 1.35;
+}
+.thesis-step-acts {
+  gap: 6px;
+  flex-shrink: 0;
+}
+.thesis-step-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: .87rem;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.thesis-step-meta b {
+  color: var(--fg);
+}
+
+.thesis-subtasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.thesis-subtasks > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: .88rem;
+  line-height: 1.45;
+}
+.thesis-subtasks > li.is-done {
+  background: var(--surface-2);
+  opacity: .78;
+}
+.thesis-subtasks > li.is-done .thesis-sub-txt {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.thesis-subtasks > li.is-prog {
+  border-color: var(--warn-border);
+  background: color-mix(in srgb, var(--warn-soft) 45%, var(--surface));
+}
+.thesis-sub-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.thesis-subtasks > li.is-done .thesis-sub-ic {
+  color: var(--ok);
+}
+.thesis-subtasks > li.is-prog .thesis-sub-ic {
+  color: var(--warn);
+}
+.thesis-sub-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+}
+.thesis-sub-body {
+  flex: 1;
+  min-width: 0;
+}
+.thesis-sub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.thesis-milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.thesis-ms-item {
+  display: flex;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 14px;
+}
+.thesis-ms-item:last-child {
+  padding-bottom: 0;
+}
+.thesis-ms-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 26px;
+}
+.thesis-ms-rail::after {
+  content: '';
+  position: absolute;
+  top: 26px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--border);
+}
+.thesis-ms-item:last-child .thesis-ms-rail::after {
+  display: none;
+}
+.thesis-ms-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: .76rem;
+  font-weight: 700;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--fg-2);
+  position: relative;
+  z-index: 1;
+}
+.thesis-ms-dot .i {
+  width: 14px;
+  height: 14px;
+}
+.thesis-ms-item.is-done .thesis-ms-dot {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.thesis-ms-item.is-next .thesis-ms-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.thesis-ms-item.is-overdue .thesis-ms-dot {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+  box-shadow: 0 0 0 3px var(--bad-soft);
+}
+.thesis-ms-body {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.thesis-ms-item.is-next .thesis-ms-body {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+}
+.thesis-ms-item.is-overdue .thesis-ms-body {
+  border-color: var(--bad-border);
+  background: color-mix(in srgb, var(--bad-soft) 60%, var(--surface));
+}
+.thesis-ms-item.is-done .thesis-ms-body {
+  opacity: .8;
+}
+
+.thesis-repo-grid {
+  gap: 12px;
+}
+.thesis-commit-list,
+.thesis-chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.thesis-commit-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: .84rem;
+}
+.thesis-commit-date {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.thesis-commit-msg {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+  word-break: break-word;
+}
+.thesis-chapter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.thesis-month-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.thesis-month-details {
+  padding: 0;
+  overflow: hidden;
+}
+.thesis-month-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.thesis-month-sum::-webkit-details-marker {
+  display: none;
+}
+.thesis-month-mini-prog {
+  flex: 1;
+  min-width: 80px;
+  max-width: 180px;
+}
+.thesis-month-body {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+}
+.thesis-mstep {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.thesis-mstep.is-done {
+  opacity: .76;
+}
+.thesis-mstep.is-overdue {
+  border-color: var(--bad-border);
+}
+.thesis-mstep-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .thesis-next-row,
+  .thesis-overdue-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .thesis-next-row > button,
+  .thesis-overdue-row > .row {
+    align-self: flex-start;
+  }
+  .thesis-months-grid,
+  .thesis-repo-grid {
+    grid-template-columns: 1fr;
+  }
+  .thesis-commit-row {
+    flex-wrap: wrap;
+  }
+  .thesis-month-mini-prog {
+    display: none;
+  }
+}
+
+/* ---------- Đợt N: Xưởng Kotlin (#/kotlin, #/kotlin/bai/<id>, #/kotlin/project/<id>) ---------- */
+.ktl-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: .86rem;
+  margin-bottom: 14px;
+}
+.ktl-status-bar.is-ok {
+  border-color: var(--ok-border);
+  background: var(--ok-soft);
+}
+.ktl-sdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.ktl-status-bar.is-ok .ktl-sdot {
+  background: var(--ok);
+}
+.ktl-status-bar.is-checking .ktl-sdot {
+  background: var(--accent);
+  animation: pulseDot 1.2s ease-in-out infinite;
+}
+.ktl-missing-box {
+  margin-bottom: 14px;
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+}
+.ktl-missing-box .i {
+  color: var(--warn);
+}
+.ktl-promo-banner {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface));
+}
+
+.ktl-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 55%, var(--surface)), var(--surface));
+}
+.ktl-hero-main {
+  flex: 1;
+  min-width: 240px;
+}
+.ktl-hero-title {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+}
+.ktl-big-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: .95rem;
+}
+
+.ktl-stats {
+  margin-bottom: 16px;
+}
+.ktl-stat-btn {
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s var(--ease), transform .12s var(--ease);
+}
+.ktl-stat-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.ktl-concepts-panel,
+.ktl-wrong-box {
+  margin-bottom: 16px;
+}
+.ktl-concept-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ktl-concept-tag {
+  font-size: .78rem;
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+.ktl-wrong-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ktl-wrong-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn-border);
+  background: var(--warn-soft);
+  font-size: .85rem;
+  transition: border-color .15s var(--ease);
+}
+.ktl-wrong-chip:hover {
+  border-color: var(--warn);
+}
+
+.ktl-part {
+  margin-top: 22px;
+}
+.ktl-ch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ktl-ch-card {
+  overflow: hidden;
+}
+.ktl-ch-card.is-soon {
+  opacity: .84;
+  background: var(--surface-2);
+}
+.ktl-ch-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.ktl-ch-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 660;
+  line-height: 1.35;
+}
+.ktl-ch-pct {
+  text-align: right;
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.ktl-soon-list {
+  margin: 0;
+  padding-left: 1.25em;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 4px 16px;
+  font-size: .86rem;
+  color: var(--muted);
+}
+.ktl-lesson-row {
+  gap: 12px;
+  padding: 12px 18px;
+}
+.ktl-lesson-row.is-next {
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
+}
+.ktl-proj-row {
+  background: color-mix(in srgb, var(--surface-2) 65%, var(--surface));
+  border-top: 1px dashed var(--border-strong);
+}
+.ktl-l-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  display: inline-grid;
+  place-items: center;
+  font-size: .78rem;
+  font-weight: 650;
+  border: 1.5px solid var(--border-strong);
+  color: var(--muted);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.ktl-l-dot .i {
+  width: 14px;
+  height: 14px;
+}
+.ktl-l-dot.is-done {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.ktl-l-dot.is-in_progress {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.ktl-l-dot.is-proj {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.ktl-l-dot.is-proj.is-done {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.ktl-l-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.ktl-prereq-note {
+  margin-top: 3px;
+  font-style: italic;
+}
+
+/* ---------- Trang bài học & Project Xưởng Kotlin ---------- */
+.ktl-prereq-banner {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+.ktl-goals-card {
+  margin-bottom: 16px;
+  background: var(--surface-2);
+}
+.ktl-goals-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-size: .92rem;
+}
+.ktl-goals-title .i {
+  color: var(--accent);
+}
+.ktl-goals-list {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 4px;
+  font-size: .92rem;
+  color: var(--fg-2);
+}
+
+.ktl-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ktl-md {
+  color: var(--fg-2);
+  font-size: .95rem;
+  line-height: 1.65;
+}
+.ktl-md p {
+  margin: 0 0 .65em;
+}
+.ktl-md p:last-child,
+.ktl-md ul:last-child {
+  margin-bottom: 0;
+}
+.ktl-md ul {
+  margin: .35em 0 .65em;
+  padding-left: 1.35em;
+  display: grid;
+  gap: 4px;
+}
+.ktl-md strong {
+  color: var(--fg);
+  font-weight: 640;
+}
+
+.ktl-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.ktl-callout-ic {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.ktl-callout-body {
+  flex: 1;
+  min-width: 0;
+}
+.ktl-tip {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.ktl-tip .ktl-callout-ic {
+  color: #2563eb;
+}
+:root[data-theme="dark"] .ktl-tip {
+  background: rgba(59, 130, 246, .10);
+  border-color: rgba(96, 165, 250, .32);
+}
+:root[data-theme="dark"] .ktl-tip .ktl-callout-ic {
+  color: #60a5fa;
+}
+.ktl-warn {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+}
+.ktl-warn .ktl-callout-ic {
+  color: var(--warn);
+}
+
+/* Code chỉ đọc có tô màu sẵn cả trước khi mount CodeEditor */
+.ktl-code-pre {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--ce-bg, #fbfbfc);
+  color: var(--ce-fg, #27272a);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+  tab-size: 4;
+}
+:root[data-theme="dark"] .ktl-code-pre {
+  background: #16181d;
+  color: #e4e4e7;
+}
+.ktl-code-pre .ce-kw { color: #7c3aed; font-weight: 600; }
+.ktl-code-pre .ce-ty { color: #0e7490; }
+.ktl-code-pre .ce-fn { color: #2563eb; }
+.ktl-code-pre .ce-str { color: #15803d; }
+.ktl-code-pre .ce-num { color: #c2410c; }
+.ktl-code-pre .ce-com { color: #8a8f98; font-style: italic; }
+.ktl-code-pre .ce-pre { color: #be185d; }
+:root[data-theme="dark"] .ktl-code-pre .ce-kw { color: #c4b5fd; }
+:root[data-theme="dark"] .ktl-code-pre .ce-ty { color: #67e8f9; }
+:root[data-theme="dark"] .ktl-code-pre .ce-fn { color: #93c5fd; }
+:root[data-theme="dark"] .ktl-code-pre .ce-str { color: #86efac; }
+:root[data-theme="dark"] .ktl-code-pre .ce-num { color: #fdba74; }
+:root[data-theme="dark"] .ktl-code-pre .ce-com { color: #7b8190; }
+:root[data-theme="dark"] .ktl-code-pre .ce-pre { color: #f9a8d4; }
+
+.ktl-compare {
+  overflow: hidden;
+}
+.ktl-compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.ktl-compare-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ktl-compare-col + .ktl-compare-col {
+  border-left: 1px solid var(--border);
+}
+.ktl-compare-lbl {
+  padding: 8px 14px;
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.ktl-compare-lbl.is-kt {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface-2));
+}
+.ktl-compare-col .ktl-code-pre {
+  border: 0;
+  border-radius: 0;
+  flex: 1;
+}
+.ktl-compare-note {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: .88rem;
+}
+
+.ktl-example {
+  overflow: hidden;
+}
+.ktl-example-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.ktl-example-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .9rem;
+}
+.ktl-example-body .ktl-code-pre {
+  border: 0;
+  border-radius: 0;
+}
+.ktl-example-edit-wrap {
+  padding: 10px 14px;
+}
+.ktl-example-out-inner {
+  padding: 0 14px 14px;
+}
+.ktl-ta-sm {
+  min-height: 170px !important;
+}
+
+/* Bài tập thực hành */
+.ktl-ex-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ktl-ex-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: .86rem;
+  font-weight: 550;
+  color: var(--fg-2);
+  transition: border-color .15s var(--ease), background .15s var(--ease);
+}
+.ktl-ex-tab:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.ktl-ex-tab.done {
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+.ktl-ex-tab.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+.ktl-ex-tab.done.on {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ktl-tab-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  display: inline-grid;
+  place-items: center;
+  font-size: .74rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.ktl-tab-lvl {
+  font-size: .72rem;
+  opacity: .75;
+}
+
+.ktl-ex-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ktl-ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ktl-ex-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 660;
+}
+.ktl-editor-shell .ce-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.ktl-editor-shell .ce-body textarea.ce-ta {
+  min-height: 210px;
+}
+.ktl-stdin-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ktl-stdin-ta {
+  min-height: 54px !important;
+  font-family: var(--mono);
+  font-size: .84rem;
+}
+.ktl-ex-bar {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ktl-busy-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.ktl-run-out {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ok-border);
+  background: var(--ok-soft);
+  padding: 10px 12px;
+}
+.ktl-run-out-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: .86rem;
+  color: var(--ok);
+}
+.ktl-run-out-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ktl-out-pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: .83rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+}
+.ktl-out-pre.is-err {
+  border-color: var(--bad-border);
+  color: var(--bad);
+  margin-top: 6px;
+}
+
+.ktl-err-box {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bad-border);
+  background: var(--bad-soft);
+  overflow: hidden;
+}
+.ktl-err-box.warn {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+}
+.ktl-err-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  font-size: .86rem;
+  color: var(--bad);
+  border-bottom: 1px solid color-mix(in srgb, var(--bad-border) 75%, transparent);
+}
+.ktl-err-box.warn .ktl-err-title {
+  color: var(--warn);
+  border-bottom-color: color-mix(in srgb, var(--warn-border) 75%, transparent);
+}
+.ktl-err-body {
+  padding: 10px 12px;
+  font-size: .86rem;
+  line-height: 1.5;
+  color: var(--fg);
+}
+.ktl-diag-ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 5px;
+}
+
+.ktl-tests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ktl-test-row {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.ktl-test-row.is-ok {
+  border-color: var(--ok-border);
+}
+.ktl-test-row.is-bad {
+  border-color: var(--bad-border);
+  background: color-mix(in srgb, var(--bad-soft) 50%, var(--surface));
+}
+.ktl-test-row.is-warn {
+  border-color: var(--warn-border);
+  background: color-mix(in srgb, var(--warn-soft) 50%, var(--surface));
+}
+.ktl-test-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: .88rem;
+}
+.ktl-test-ic {
+  display: inline-grid;
+  place-items: center;
+}
+.ktl-test-row.is-ok .ktl-test-ic { color: var(--ok); }
+.ktl-test-row.is-bad .ktl-test-ic { color: var(--bad); }
+.ktl-test-row.is-warn .ktl-test-ic { color: var(--warn); }
+.ktl-test-expr {
+  color: var(--muted);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ktl-test-diff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.ktl-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: .84rem;
+}
+.ktl-kv span {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ktl-kv.bad {
+  border-color: var(--bad-border);
+}
+.ktl-kv.bad span {
+  color: var(--bad);
+}
+.ktl-kv.ok {
+  border-color: var(--ok-border);
+}
+.ktl-kv.ok span {
+  color: var(--ok);
+}
+.ktl-kv code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ktl-test-err {
+  margin-top: 6px;
+  font-size: .84rem;
+  color: var(--bad);
+  font-family: var(--mono);
+  word-break: break-word;
+}
+.ktl-test-stdout {
+  margin-top: 6px;
+}
+
+.ktl-hints-panel {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ktl-hints-bar {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ktl-hints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ktl-hint-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: .88rem;
+}
+.ktl-sol-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.ktl-ai-prompt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.ktl-ai-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface));
+  font-size: .9rem;
+}
+.ktl-ai-tips {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 4px;
+}
+
+.ktl-q-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ktl-q-text {
+  font-size: .98rem;
+  font-weight: 560;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.ktl-done-card.is-done {
+  border-color: var(--ok-border);
+  background: var(--ok-soft);
+}
+
+@media (max-width: 720px) {
+  .ktl-compare-grid {
+    grid-template-columns: 1fr;
+  }
+  .ktl-compare-col + .ktl-compare-col {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .ktl-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ktl-big-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .ktl-ch-head {
+    flex-direction: column;
+  }
+  .ktl-ch-pct {
+    text-align: left;
+  }
+  .ktl-lesson-row {
+    padding: 11px 12px;
+  }
+  .ktl-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Màn hẹp: nút của bước khóa luận và khối "Học tiếp" của Xưởng Kotlin không được tràn ngang */
+@media (max-width: 600px) {
+  .thesis-step-acts { flex-wrap: wrap; flex-shrink: 1; min-width: 0; max-width: 100%; }
+  .thesis-step-acts .btn { white-space: normal; text-align: left; }
+  .ktl-hero-main, .ktl-hero-cta { min-width: 0; max-width: 100%; }
+  .ktl-hero-cta .btn, .ktl-big-btn { white-space: normal; height: auto; padding-top: 8px; padding-bottom: 8px; }
+}

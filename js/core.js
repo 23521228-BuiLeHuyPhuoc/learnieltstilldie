@@ -235,7 +235,7 @@
     new_word: 6, new_word_session: 20,
     grammar_q: 4, grammar_done: 20, grammar_spot_ok: 4,
     dsa_easy: 35, dsa_medium: 50, dsa_try: 5,
-    kotlin_lesson: 20, kotlin_quiz_ok: 5, kotlin_review: 30, roadmap_milestone: 35, project_mentor: 25,
+    kotlin_lesson: 20, kotlin_quiz_ok: 5, kotlin_review: 30, kotlin_exercise: 15, kotlin_project: 50, kotlin_lesson_done: 25, roadmap_milestone: 35, project_mentor: 25,
     speaking: 30, writing_q15: 35, writing_email: 40, writing_essay: 60, mock_test: 100, interview: 50, interview_q: 10, thesis: 40, full_day: 50,
   };
   function levelInfo(xp) {
@@ -277,7 +277,7 @@
     { key: 'grammar', label: 'Ngữ pháp', slot: 'Chủ điểm ngữ pháp hằng ngày', roadmapIds: [] },
     { key: 'interview', label: 'Phòng phỏng vấn', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
     { key: 'dsa', label: 'DSA nộp code', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
-    { key: 'kotlin', label: 'Kotlin cơ bản & Android', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-android'] },
+    { key: 'kotlin', label: 'Xưởng Kotlin & Android', slot: 'Đi làm · bước riêng hằng ngày (1 bài/ngày)', roadmapIds: ['kotlin-android'] },
     { key: 'project_rn', label: 'Project React Native 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['rn-project-2'] },
     { key: 'project_kt', label: 'Project Kotlin 1 & 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-project-1', 'kotlin-project-2'] },
   ];
@@ -350,7 +350,7 @@
     w_essay: 'Writing Q8 · Bài luận nêu ý kiến',
   };
   const WRITING_MINUTES = { w_q15: 8, w_email: 12, w_essay: 30 };
-  const JOB_ORDER = ['interview', 'dsa', 'kotlin', 'project_rn', 'project_kt'];
+  const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
     kotlin: '2027-01-01',
     project_rn: '2026-12-26',
@@ -364,6 +364,182 @@
 
   function clampNum(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
+  }
+  function countToeicAttempts(attempts) {
+    const spByKind = { s_q12: 0, s_q34: 0, s_q57: 0, s_q810: 0, s_q11: 0 };
+    let spTotal = 0;
+    const wrByKind = { w_q15: 0, w_email: 0, w_essay: 0 };
+    let wrTotal = 0;
+    (Array.isArray(attempts) ? attempts : []).forEach(a => {
+      if (!a || !a.kind) return;
+      const kind = String(a.kind);
+      if (kind.startsWith('s_')) {
+        spTotal++;
+        if (Object.prototype.hasOwnProperty.call(spByKind, kind)) spByKind[kind]++;
+      } else if (kind.startsWith('w_')) {
+        wrTotal++;
+        if (Object.prototype.hasOwnProperty.call(wrByKind, kind)) wrByKind[kind]++;
+      }
+    });
+    return { spByKind, spTotal, wrByKind, wrTotal };
+  }
+  function nextSpeakingKind(attempts) {
+    const { spByKind } = countToeicAttempts(attempts);
+    let best = SPEAKING_ORDER[0];
+    SPEAKING_ORDER.forEach(sk => { if (spByKind[sk] < spByKind[best]) best = sk; });
+    return best;
+  }
+  function nextWritingKind(attempts) {
+    const { wrByKind } = countToeicAttempts(attempts);
+    let best = WRITING_ORDER[0];
+    WRITING_ORDER.forEach(wk => { if (wrByKind[wk] < wrByKind[best]) best = wk; });
+    return best;
+  }
+  // Danh sách chủ điểm ngữ pháp cần ôn kế tiếp: bỏ qua những chủ điểm đã luyện hôm nay (last === today).
+  function nextGrammarDueList(topics, grammarMap, studyPlan, today) {
+    const k = today || dayKey();
+    return grammarDueList(topics, grammarMap, studyPlan, k).filter(item => !(item && item.state && item.state.last === k));
+  }
+  function nextGrammarTopic(topics, grammarMap, studyPlan, today) {
+    const list = nextGrammarDueList(topics, grammarMap, studyPlan, today);
+    return list.length ? list[0].topic : null;
+  }
+  // Tính route đích cho các đường dẫn "việc tiếp theo" lúc người dùng bấm.
+  function resolveNextRoute(route, ctx) {
+    const r = String(route || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean)[0] || '';
+    const c = ctx || {};
+    const state = c.state || {};
+    const k = c.today || dayKey();
+    if (r === 'ngu-phap' || r === 'grammar') {
+      const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
+      const next = nextGrammarTopic(topics, state.grammar || {}, state.studyPlan || c.studyPlan, k);
+      return next && next.id ? '#/ngu-phap/' + encodeURIComponent(next.id) : '#/ngu-phap';
+    }
+    if (r === 'speaking') {
+      return '#/toeic/' + nextSpeakingKind(state.attempts);
+    }
+    if (r === 'writing') {
+      return '#/toeic/' + nextWritingKind(state.attempts);
+    }
+    if (r === 'kotlin') {
+      const next = kotlinNextLesson(c.kotlinCurriculum, state.kotlinLab || c.kotlinLab);
+      return next && next.id ? '#/kotlin/bai/' + encodeURIComponent(next.id) : '#/kotlin';
+    }
+    return '#/';
+  }
+  // Tính lại dòng detail động cho từng bước mỗi khi vẽ trang Hôm nay (không dùng chữ cố định lúc sáng).
+  function planStepDetail(step, today, ctx) {
+    if (!step || typeof step !== 'object') return '';
+    const k = today || dayKey();
+    const c = ctx || {};
+    const state = c.state || {};
+    const set = c.settings || {};
+    const sp = state.studyPlan || c.studyPlan || {};
+    const toeicDate = String(set.toeicDate || c.toeicDate || '2026-12-25');
+    const toeicDiff = diffDays(k, toeicDate);
+    const pastToeic = toeicDiff < 0;
+    const daysToToeic = Math.max(1, toeicDiff);
+
+    if (step.kind === 'grammar' || step.id === 'grammar') {
+      const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
+      const hasTopics = topics.length > 0;
+      const nextItems = hasTopics ? nextGrammarDueList(topics, state.grammar || {}, sp, k) : [];
+      const allDueCount = hasTopics
+        ? grammarDueList(topics, state.grammar || {}, sp, k).length
+        : Math.max(0, Math.round(Number(c.grammarDueCount) || 0));
+      const dueCount = hasTopics ? nextItems.length : allDueCount;
+      if (dueCount > 0) {
+        let detail = pastToeic
+          ? (dueCount + ' chủ điểm cần ôn · duy trì 1 chủ điểm/ngày')
+          : (dueCount + ' chủ điểm cần ôn · còn ' + daysToToeic + ' ngày tới thi TOEIC');
+        if (nextItems[0] && nextItems[0].topic) {
+          detail += ((Number(step.progress) || 0) > 0 ? ' · tiếp theo: ' : ' · bắt đầu: ') + nextItems[0].topic.title;
+        }
+        return detail;
+      }
+      if (hasTopics && allDueCount > 0) {
+        return 'Đã luyện hết các chủ điểm đến hạn hôm nay · xem danh sách hoặc chơi Sửa lỗi 60 giây';
+      }
+      return 'Ôn chủ điểm đến hạn Leitner hoặc chơi Sửa lỗi 60 giây';
+    }
+
+    if (step.kind === 'speaking' || step.id === 'speaking') {
+      const { spTotal } = countToeicAttempts(state.attempts);
+      if (step.rerolled && step.suggestedKind && SPEAKING_NAMES[step.suggestedKind]) {
+        return 'Gợi ý: ' + SPEAKING_NAMES[step.suggestedKind] + ' (đã đổi dạng · đã làm ' + spTotal + '/30 bài)';
+      }
+      const bestSp = nextSpeakingKind(state.attempts);
+      return 'Gợi ý: ' + SPEAKING_NAMES[bestSp] + ' (đã làm ' + spTotal + '/30 bài)';
+    }
+
+    if (step.kind === 'writing' || step.id === 'writing') {
+      const { wrTotal } = countToeicAttempts(state.attempts);
+      if (step.rerolled && step.suggestedKind && WRITING_NAMES[step.suggestedKind]) {
+        return 'Gợi ý: ' + WRITING_NAMES[step.suggestedKind] + ' (đã đổi dạng · đã làm ' + wrTotal + '/20 bài)';
+      }
+      const bestWr = nextWritingKind(state.attempts);
+      return 'Gợi ý: ' + WRITING_NAMES[bestWr] + ' (đã làm ' + wrTotal + '/20 bài)';
+    }
+
+    if (step.kind === 'thesis' || step.id === 'thesis') {
+      const rawTS = c.thesisSummary !== undefined ? c.thesisSummary : (state.thesisSummary || null);
+      const ts = thesisNormalizeSummary(rawTS);
+      const maxSess = clampNum(Math.round(Number(set.thesisMaxSessions !== undefined ? set.thesisMaxSessions : c.thesisMaxSessions) || 4), 1, 8);
+      if (ts) {
+        let detail = 'Sheet: còn ~' + ts.hoursLeft + ' giờ / ' + ts.daysLeft + ' ngày ≈ ' + ts.hoursPerDay + ' giờ/ngày · mức trần ' + maxSess + ' phiên';
+        const firstNext = (Array.isArray(c.thesisNext) && c.thesisNext[0])
+          || (ts && ts.nextTask)
+          || (rawTS && Array.isArray(rawTS.next) && rawTS.next[0])
+          || null;
+        if (firstNext) {
+          const stepPart = [firstNext.stepLabel, firstNext.stepTitle].filter(Boolean).join(' · ');
+          const taskText = (firstNext.task && firstNext.task.text) || firstNext.taskText || '';
+          const nextStr = taskText ? (stepPart ? stepPart + ': ' + taskText : taskText) : stepPart;
+          if (nextStr) detail += ' · Làm tiếp: ' + nextStr;
+        }
+        return detail;
+      }
+      return String(step.detail || '');
+    }
+
+    if (step.id === 'kotlin' || step.kind === 'kotlin') {
+      const cur = c.kotlinCurriculum || null;
+      const lab = state.kotlinLab || c.kotlinLab || null;
+      if (cur && Array.isArray(cur.chapters)) {
+        const next = kotlinNextLesson(cur, lab);
+        if (next && next.title) return 'Tiếp theo: ' + next.title;
+        const ready = kotlinReadyLessons(cur);
+        if (ready.length > 0) return 'Đã xong ' + ready.length + '/' + ready.length + ' bài có nội dung · làm project chương hoặc ôn lại';
+      }
+      return String(step.detail || 'Tiếp theo: mở Xưởng Kotlin để học bài kế tiếp');
+    }
+
+    return String(step.detail || '');
+  }
+  // Tự đổi href cố định của kế hoạch planV 2 đã lưu trước đợt L sang route động "việc tiếp theo", giữ nguyên tiến độ.
+  function migrateDayPlanRoutes(day) {
+    if (!day || !Array.isArray(day.quests)) return { day, changed: false };
+    let changed = false;
+    const quests = day.quests.map(q => {
+      if (!q || typeof q !== 'object') return q;
+      let wantHref = null;
+      if (q.kind === 'grammar' || q.id === 'grammar') {
+        wantHref = '#/ngu-phap/tiep-theo';
+      } else if ((q.kind === 'speaking' || q.id === 'speaking') && !q.rerolled) {
+        wantHref = '#/speaking/tiep-theo';
+      } else if ((q.kind === 'writing' || q.id === 'writing') && !q.rerolled) {
+        wantHref = '#/writing/tiep-theo';
+      } else if (q.id === 'kotlin' || q.kind === 'kotlin') {
+        wantHref = '#/kotlin/tiep-theo';
+      }
+      if (wantHref && q.href !== wantHref) {
+        changed = true;
+        return Object.assign({}, q, { href: wantHref });
+      }
+      return q;
+    });
+    if (!changed) return { day, changed: false };
+    return { day: Object.assign({}, day, { quests }), changed: true };
   }
   function planTrackStart(kind, roadmap) {
     const ids = JOB_ROADMAP_IDS[kind];
@@ -471,6 +647,7 @@
     const toeicDate = String(set.toeicDate || c.toeicDate || '2026-12-25');
     const thesisDate = String(set.thesisDate || c.thesisDate || '2026-12-31');
     const thesisTargetHours = Math.max(1, Number(set.thesisTargetHours !== undefined ? set.thesisTargetHours : c.thesisTargetHours) || 40);
+    const thesisMaxSessions = clampNum(Math.round(Number(set.thesisMaxSessions !== undefined ? set.thesisMaxSessions : c.thesisMaxSessions) || 4), 1, 8);
     const dailyNewWords = clampNum(Math.round(Number(set.dailyNewWords !== undefined ? set.dailyNewWords : c.dailyNewWords) || 10), 1, 50);
 
     const dueCount = Array.isArray(c.vocab)
@@ -533,122 +710,144 @@
     // 3. Ngữ pháp: tính theo số chủ điểm cần ôn chia số ngày còn tới toeicDate (kẹp 1..3; qua ngày thi hoặc hết tồn thì 1).
     if (enabled.grammar !== false) {
       const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
-      const gDueItems = topics.length ? grammarDueList(topics, state.grammar || {}, sp, k) : [];
+      const gNextItems = topics.length ? nextGrammarDueList(topics, state.grammar || {}, sp, k) : [];
       const gDueCount = topics.length
-        ? gDueItems.length
+        ? gNextItems.length
         : Math.max(0, Math.round(Number(c.grammarDueCount) || 0));
       const target = (pastToeic || gDueCount <= 0) ? 1 : clampNum(Math.ceil(gDueCount / daysToToeic), 1, 3);
-      let detail;
-      if (gDueCount > 0) {
-        detail = pastToeic
-          ? (gDueCount + ' chủ điểm cần ôn · duy trì 1 chủ điểm/ngày')
-          : (gDueCount + ' chủ điểm cần ôn · còn ' + daysToToeic + ' ngày tới thi TOEIC');
-        if (gDueItems[0] && gDueItems[0].topic) detail += ' · bắt đầu: ' + gDueItems[0].topic.title;
-      } else {
-        detail = 'Ôn chủ điểm đến hạn Leitner hoặc chơi Sửa lỗi 60 giây';
-      }
-      steps.push({
+      const gStep = {
         id: 'grammar',
         kind: 'grammar',
         group: 'toeic',
         label: 'Ngữ pháp: luyện ' + target + ' chủ điểm',
-        detail,
+        detail: '',
         target,
         progress: 0,
         xp: clampNum(25 + target * 10, 30, 55),
-        href: gDueItems[0] && gDueItems[0].topic && gDueItems[0].topic.id ? '#/ngu-phap/' + encodeURIComponent(gDueItems[0].topic.id) : '#/ngu-phap',
+        href: '#/ngu-phap/tiep-theo',
         unit: 'chủ điểm',
         minutes: target * 8,
-      });
+      };
+      gStep.detail = planStepDetail(gStep, k, c);
+      steps.push(gStep);
     }
 
     // 4 & 5. Speaking và Writing (chỉ khi track 'toeic' đang bật và chưa qua toeicDate).
     const attempts = Array.isArray(state.attempts) ? state.attempts : [];
     if (enabled.toeic !== false && !pastToeic) {
-      const spByKind = { s_q12: 0, s_q34: 0, s_q57: 0, s_q810: 0, s_q11: 0 };
-      let spTotal = 0;
-      const wrByKind = { w_q15: 0, w_email: 0, w_essay: 0 };
-      let wrTotal = 0;
-      attempts.forEach(a => {
-        if (!a || !a.kind) return;
-        const kind = String(a.kind);
-        if (kind.startsWith('s_')) {
-          spTotal++;
-          if (Object.prototype.hasOwnProperty.call(spByKind, kind)) spByKind[kind]++;
-        } else if (kind.startsWith('w_')) {
-          wrTotal++;
-          if (Object.prototype.hasOwnProperty.call(wrByKind, kind)) wrByKind[kind]++;
-        }
-      });
+      const { spTotal, wrTotal } = countToeicAttempts(attempts);
 
       const spTarget = clampNum(Math.ceil(Math.max(0, 30 - spTotal) / daysToToeic), 1, 3);
-      let bestSp = SPEAKING_ORDER[0];
-      SPEAKING_ORDER.forEach(sk => { if (spByKind[sk] < spByKind[bestSp]) bestSp = sk; });
-      steps.push({
+      const bestSp = nextSpeakingKind(attempts);
+      const spStep = {
         id: 'speaking',
         kind: 'speaking',
         group: 'toeic',
         label: 'Speaking: làm ' + spTarget + ' bài',
-        detail: 'Gợi ý: ' + SPEAKING_NAMES[bestSp] + ' (đã làm ' + spTotal + '/30 bài)',
+        detail: '',
         target: spTarget,
         progress: 0,
         xp: clampNum(15 + spTarget * 15, 30, 60),
-        href: '#/toeic/' + bestSp,
+        href: '#/speaking/tiep-theo',
         suggestedKind: bestSp,
         unit: 'bài',
         minutes: spTarget * 8,
-      });
+      };
+      spStep.detail = planStepDetail(spStep, k, c);
+      steps.push(spStep);
 
       const wrTarget = clampNum(Math.ceil(Math.max(0, 20 - wrTotal) / daysToToeic), 1, 2);
-      let bestWr = WRITING_ORDER[0];
-      WRITING_ORDER.forEach(wk => { if (wrByKind[wk] < wrByKind[bestWr]) bestWr = wk; });
-      steps.push({
+      const bestWr = nextWritingKind(attempts);
+      const wrStep = {
         id: 'writing',
         kind: 'writing',
         group: 'toeic',
         label: 'Writing: làm ' + wrTarget + ' bài',
-        detail: 'Gợi ý: ' + WRITING_NAMES[bestWr] + ' (đã làm ' + wrTotal + '/20 bài)',
+        detail: '',
         target: wrTarget,
         progress: 0,
         xp: clampNum(25 + wrTarget * 15, 35, 60),
-        href: '#/toeic/' + bestWr,
+        href: '#/writing/tiep-theo',
         suggestedKind: bestWr,
         unit: 'bài',
         minutes: wrTarget * (WRITING_MINUTES[bestWr] || 12),
-      });
+      };
+      wrStep.detail = planStepDetail(wrStep, k, c);
+      steps.push(wrStep);
     }
 
-    // 6. Khóa luận: số phiên 50 phút theo giờ còn thiếu / số ngày còn (kẹp 1..4; đủ giờ, qua hạn hoặc tắt track thì bỏ).
+    // 6. Khóa luận: ưu tiên ước tính theo sheet (thesisSummary), không có dữ liệu sheet thì dùng thesisTargetHours.
     if (enabled.thesis !== false && !pastThesis) {
-      const thesisList = Array.isArray(state.thesis) ? state.thesis : [];
-      const doneMin = thesisList.reduce((sum, x) => sum + (Number(x && x.min) || 0), 0);
-      const remainMin = thesisTargetHours * 60 - doneMin;
-      if (remainMin > 0) {
-        const target = clampNum(Math.ceil(remainMin / (50 * daysToThesis)), 1, 4);
-        const doneHrs = Math.round((doneMin / 60) * 10) / 10;
-        steps.push({
-          id: 'thesis',
-          kind: 'thesis',
-          group: 'thesis',
-          label: 'Khóa luận: ' + target + ' phiên tập trung 50 phút',
-          detail: 'Đã làm ' + doneHrs + '/' + thesisTargetHours + ' giờ · còn ' + daysToThesis + ' ngày',
-          target,
-          progress: 0,
-          xp: clampNum(20 + target * 15, 30, 60),
-          href: '#/khoa-luan',
-          unit: 'phiên',
-          minutes: target * 50,
-        });
+      const rawTS = c.thesisSummary !== undefined ? c.thesisSummary : (state.thesisSummary || null);
+      const ts = thesisNormalizeSummary(rawTS);
+      if (ts) {
+        if (ts.hoursLeft > 0) {
+          const target = clampNum(Math.ceil((ts.hoursPerDay * 60) / 50), 1, thesisMaxSessions);
+          const tStep = {
+            id: 'thesis',
+            kind: 'thesis',
+            group: 'thesis',
+            label: 'Khóa luận: ' + target + ' phiên tập trung 50 phút',
+            detail: '',
+            target,
+            progress: 0,
+            xp: clampNum(20 + target * 15, 30, 80),
+            href: '#/khoa-luan',
+            unit: 'phiên',
+            minutes: target * 50,
+          };
+          tStep.detail = planStepDetail(tStep, k, c);
+          steps.push(tStep);
+        }
+      } else {
+        const thesisList = Array.isArray(state.thesis) ? state.thesis : [];
+        const doneMin = thesisList.reduce((sum, x) => sum + (Number(x && x.min) || 0), 0);
+        const remainMin = thesisTargetHours * 60 - doneMin;
+        if (remainMin > 0) {
+          const target = clampNum(Math.ceil(remainMin / (50 * daysToThesis)), 1, thesisMaxSessions);
+          const doneHrs = Math.round((doneMin / 60) * 10) / 10;
+          steps.push({
+            id: 'thesis',
+            kind: 'thesis',
+            group: 'thesis',
+            label: 'Khóa luận: ' + target + ' phiên tập trung 50 phút',
+            detail: 'Đã làm ' + doneHrs + '/' + thesisTargetHours + ' giờ · còn ' + daysToThesis + ' ngày',
+            target,
+            progress: 0,
+            xp: clampNum(20 + target * 15, 30, 80),
+            href: '#/khoa-luan',
+            unit: 'phiên',
+            minutes: target * 50,
+          });
+        }
       }
     }
 
-    // 7. Một việc Đi làm: ưu tiên mục nhiều lỗi trong studyPlan, không có lỗi thì xoay vòng theo ngày trong các loại hợp lệ.
+    // 6b. Xưởng Kotlin: bước riêng luôn có (không chờ ngày gợi ý của lộ trình), trừ khi tắt track Kotlin trong Cài đặt.
+    if (enabled.kotlin !== false) {
+      const ktStep = {
+        id: 'kotlin',
+        kind: 'kotlin',
+        group: 'job',
+        label: 'Kotlin: học 1 bài',
+        detail: '',
+        target: 1,
+        progress: 0,
+        xp: 40,
+        href: '#/kotlin/tiep-theo',
+        unit: 'bài',
+        minutes: 20,
+      };
+      ktStep.detail = planStepDetail(ktStep, k, c);
+      steps.push(ktStep);
+    }
+
+    // 7. Một việc Đi làm xoay vòng (không chọn kotlin để khỏi trùng bước riêng): ưu tiên mục nhiều lỗi trong studyPlan.
     const pool = eligibleJobKinds(k, c);
     if (pool.length) {
       const errCounts = {
         interview: Array.isArray(sp.conceptBoost) ? sp.conceptBoost.length : (Number(c.conceptErrors) || 0),
         dsa: Array.isArray(sp.dsaPriority) ? sp.dsaPriority.length : (Number(c.dsaErrors) || 0),
-        kotlin: 0,
         project_rn: 0,
         project_kt: 0,
       };
@@ -726,14 +925,14 @@
     if (!day || day.rerolled || !Array.isArray(day.quests)) return day;
     let ctx = null;
     if (ctxOrEnabled && typeof ctxOrEnabled === 'object') {
-      const hasCtxKey = ['settings', 'roadmap', 'state', 'vocab', 'today', 'earlyTracks', 'enabledTracks', 'grammarTopics'].some(k => Object.prototype.hasOwnProperty.call(ctxOrEnabled, k));
+      const hasCtxKey = ['settings', 'roadmap', 'state', 'vocab', 'today', 'earlyTracks', 'enabledTracks', 'grammarTopics', 'thesisSummary', 'thesisNext', 'kotlinCurriculum', 'kotlinLab'].some(k => Object.prototype.hasOwnProperty.call(ctxOrEnabled, k));
       ctx = hasCtxKey ? ctxOrEnabled : { enabledTracks: ctxOrEnabled };
     }
     let changed = false;
     const quests = day.quests.map(q => {
       if (!q || q.id !== questId || q.done) return q;
       changed = true;
-      if (q.id === 'job' || q.group === 'job') {
+      if (q.id === 'job') {
         const refDay = (ctx && ctx.today) || day.date || q.planDate || dayKey();
         const pool = ctx
           ? eligibleJobKinds(refDay, ctx)
@@ -748,7 +947,8 @@
         return Object.assign({}, q, { rerolled: true });
       }
       if (q.kind === 'speaking') {
-        const cur = q.suggestedKind || (String(q.href || '').startsWith('#/toeic/') ? String(q.href).slice(8) : SPEAKING_ORDER[0]);
+        const liveSp = ctx && ctx.state ? nextSpeakingKind(ctx.state.attempts) : null;
+        const cur = (q.rerolled && q.suggestedKind) || liveSp || q.suggestedKind || (String(q.href || '').startsWith('#/toeic/') ? String(q.href).slice(8) : SPEAKING_ORDER[0]);
         const idx = SPEAKING_ORDER.indexOf(cur);
         const nextSp = SPEAKING_ORDER[(idx + 1) % SPEAKING_ORDER.length];
         return Object.assign({}, q, {
@@ -759,7 +959,8 @@
         });
       }
       if (q.kind === 'writing') {
-        const cur = q.suggestedKind || (String(q.href || '').startsWith('#/toeic/') ? String(q.href).slice(8) : WRITING_ORDER[0]);
+        const liveWr = ctx && ctx.state ? nextWritingKind(ctx.state.attempts) : null;
+        const cur = (q.rerolled && q.suggestedKind) || liveWr || q.suggestedKind || (String(q.href || '').startsWith('#/toeic/') ? String(q.href).slice(8) : WRITING_ORDER[0]);
         const idx = WRITING_ORDER.indexOf(cur);
         const nextWr = WRITING_ORDER[(idx + 1) % WRITING_ORDER.length];
         const target = Math.max(1, Number(q.target) || 1);
@@ -829,13 +1030,13 @@
 
     freshList.forEach(fq => {
       const pId = prevById.get(fq.id);
-      if (isV2 && pId && pId.rerolled) {
+      if (isV2 && pId && pId.rerolled && !usedKinds.has(pId.kind)) {
         out.push(Object.assign({}, pId));
         usedIds.add(pId.id);
         if (pId.kind) usedKinds.add(pId.kind);
         return;
       }
-      if (isV2 && pId && pId.kind !== fq.kind && (pId.done || (Number(pId.progress) || 0) > 0)) {
+      if (isV2 && pId && pId.kind !== fq.kind && !usedKinds.has(pId.kind) && (pId.done || (Number(pId.progress) || 0) > 0)) {
         out.push(Object.assign({}, pId));
         usedIds.add(pId.id);
         if (pId.kind) usedKinds.add(pId.kind);
@@ -870,7 +1071,7 @@
     }
 
     const allDone = out.length > 0 && out.every(q => q.done);
-    return Object.assign({}, day, { planV: 2, quests: out, full: Boolean(day.full || allDone) });
+    return migrateDayPlanRoutes(Object.assign({}, day, { planV: 2, quests: out, full: Boolean(day.full || allDone) })).day;
   }
 
   function syncTodayQuests(day, today, ctx) {
@@ -1251,6 +1452,109 @@
     if (!u) return false;
     const list = Array.isArray(accepted) ? accepted : [accepted];
     return list.some(a => a && (normalizeGrammarSentence(a) === u || normalizeText(a) === normalizeText(userInput)));
+  }
+
+  // Nhãn & trạng thái thẻ kết quả chấm câu ngữ pháp (đợt L): tách rõ ca đúng cấu trúc nhưng chưa khớp ý đề.
+  function grammarVerdictInfo(res) {
+    const r = (res && typeof res === 'object') ? res : {};
+    if (r.ok) {
+      return {
+        cls: 'ok',
+        icon: 'circle-check-big',
+        title: 'Chính xác!',
+        badgeText: r.used_structure === true ? 'Đúng cấu trúc' : '',
+        badgeCls: 'ok',
+      };
+    }
+    if (r.used_structure === true) {
+      return {
+        cls: 'warn',
+        icon: 'circle-alert',
+        title: 'Đúng cấu trúc · chưa khớp ý đề',
+        badgeText: '',
+        badgeCls: '',
+      };
+    }
+    return {
+      cls: 'bad',
+      icon: 'circle-x',
+      title: 'Chưa đúng rồi',
+      badgeText: r.used_structure === false ? 'Chưa dùng đúng cấu trúc' : '',
+      badgeCls: 'warn',
+    };
+  }
+
+  function grammarSanitizeDiscuss(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    list.forEach(m => {
+      if (!m || typeof m !== 'object') return;
+      const role = m.role === 'user' ? 'user' : (m.role === 'assistant' ? 'assistant' : '');
+      const text = String(m.text || '').trim();
+      if (!role || !text) return;
+      const item = { role, text };
+      if (role === 'assistant' && m.follow_hint) item.follow_hint = String(m.follow_hint).trim();
+      out.push(item);
+    });
+    return out;
+  }
+
+  function grammarBuildSessionRecord(topic, log, meta) {
+    const m = meta || {};
+    const items = (Array.isArray(log) ? log : []).map(entry => {
+      const q = (entry && entry.q) || {};
+      const rec = {
+        type: String(q.type || 'write'),
+        prompt_vi: String(q.prompt_vi || ''),
+        ok: Boolean(entry && entry.ok),
+        user: String((entry && entry.user) || ''),
+        fixed: String((entry && entry.fixed) || ''),
+        why: String((entry && entry.why) || ''),
+        better: String((entry && entry.better) || ''),
+      };
+      if (typeof (entry && entry.used_structure) === 'boolean') rec.used_structure = entry.used_structure;
+      if (q.sentence) rec.sentence = String(q.sentence);
+      if (q.original) rec.original = String(q.original);
+      if (q.type === 'mcq' && Array.isArray(q.options) && Number.isInteger(q.answer)) {
+        rec.answerText = String(q.options[q.answer] || '');
+      } else if (q.type === 'fix_error' && Array.isArray(q.segments) && Array.isArray(q.fixes)) {
+        rec.answerText = q.segments.map((s, si) => si === q.error_index ? (q.fixes[q.fix_answer] || s) : s).join(' ');
+      } else if (q.type === 'rewrite' && q.answer) {
+        rec.answerText = String(q.answer);
+      } else if (q.sample) {
+        rec.answerText = String(q.sample);
+      }
+      const rechecks = Array.isArray(entry && entry.rechecks)
+        ? entry.rechecks.filter(rc => rc && rc.sentence).slice(-5).map(rc => ({
+            sentence: String(rc.sentence),
+            ok: Boolean(rc.ok),
+            used_structure: typeof rc.used_structure === 'boolean' ? rc.used_structure : undefined,
+            fixed: String(rc.fixed || ''),
+            why_vi: String(rc.why_vi || rc.why || ''),
+            better: String(rc.better || ''),
+            t: Number(rc.t) || 0,
+          }))
+        : [];
+      if (rechecks.length) rec.rechecks = rechecks;
+      const discuss = grammarSanitizeDiscuss(entry && entry.discuss).slice(-20);
+      if (discuss.length) rec.discuss = discuss;
+      return rec;
+    });
+    const okCount = m.ok !== undefined ? Math.max(0, Number(m.ok) || 0) : items.filter(x => x.ok).length;
+    const total = m.total !== undefined ? Math.max(items.length, Number(m.total) || 0) : items.length;
+    return {
+      id: String(m.id || ('gp_' + (Number(m.t) || Date.now()))),
+      t: Number(m.t) || Date.now(),
+      day: String(m.day || dayKey()),
+      topicId: String((topic && topic.id) || m.topicId || ''),
+      topicTitle: String((topic && topic.title) || m.topicTitle || ''),
+      ok: okCount,
+      total,
+      passed: Boolean(m.passed),
+      prevBox: Number(m.prevBox) || 1,
+      nextBox: Number(m.nextBox) || 1,
+      items,
+    };
   }
 
   // Kho dự phòng offline cho game "Sửa lỗi 60 giây" (khi kho AI grammar_spot chưa kịp soạn hoặc đang offline).
@@ -2658,6 +2962,260 @@
     return { trigger: false, reason: '' };
   }
 
+  // Chuyển lỗi trong kết quả Chạy/Nộp DSA sang diagnostics cho CodeEditor.setDiagnostics (đợt M).
+  function dsaErrorDiagnostics(result, lang) {
+    if (!result) return [];
+    const resObj = typeof result === 'string' ? { error: result, results: [] } : result;
+    if (resObj.verdict === 'Accepted') return [];
+    const l = String(lang || resObj.lang || '').toLowerCase();
+    const isCpp = l === 'cpp' || l === 'c++';
+    const isPy = l === 'python' || l === 'py';
+
+    const texts = [];
+    if (resObj.error) texts.push(String(resObj.error));
+    if (Array.isArray(resObj.results)) {
+      resObj.results.forEach(tc => {
+        if (tc && tc.error) texts.push(String(tc.error));
+      });
+    }
+    if (!texts.length) return [];
+
+    const out = [];
+    const seen = new Set();
+    const push = (line, col, severity, message) => {
+      const ln = Math.round(Number(line));
+      if (!Number.isFinite(ln) || ln < 1) return;
+      const cl = Math.max(1, Math.round(Number(col) || 1));
+      const sev = severity === 'warning' ? 'warning' : 'error';
+      const msg = String(message || '').trim();
+      if (!msg) return;
+      const key = ln + ':' + cl + ':' + sev + ':' + msg;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ line: ln, col: cl, severity: sev, message: msg });
+    };
+
+    const cppRe = /(?:^|[\\/])solution\.cpp:(\d+):(?:(\d+):)?\s*(fatal error|error|warning):\s*(.+)$/i;
+    const lineMsgRe = /([A-Za-z_]\w*)\s*\(dòng\s+(\d+)(?:,\s*cột\s+(\d+))?\)\s*:\s*([^\r\n]+)/i;
+    const genericLineRe = /\(dòng\s+(\d+)(?:,\s*cột\s+(\d+))?\)\s*:\s*([^\r\n]+)/i;
+    const pyFileRe = /File\s+["']solution\.py["'],\s*line\s+(\d+)/i;
+
+    texts.forEach(raw => {
+      const lines = raw.replace(/\r\n/g, '\n').split('\n');
+      let matchedAny = false;
+      lines.forEach(lnText => {
+        const trimmed = lnText.trim();
+        if (!trimmed) return;
+        const cm = trimmed.match(cppRe);
+        if (cm) {
+          matchedAny = true;
+          push(cm[1], cm[2] || 1, cm[3].toLowerCase() === 'warning' ? 'warning' : 'error', cm[4]);
+          return;
+        }
+        if (!isCpp) {
+          const lm = trimmed.match(lineMsgRe);
+          if (lm) {
+            matchedAny = true;
+            push(lm[2], lm[3] || 1, 'error', lm[1] + ': ' + lm[4].trim());
+            return;
+          }
+          const gm = trimmed.match(genericLineRe);
+          if (gm) {
+            matchedAny = true;
+            push(gm[1], gm[2] || 1, 'error', gm[3].trim());
+          }
+        }
+      });
+      if (!matchedAny && isPy) {
+        const pm = raw.match(pyFileRe);
+        if (pm) {
+          const lastNonEmpty = lines.map(s => s.trim()).filter(Boolean).pop() || 'Lỗi Python';
+          push(pm[1], 1, 'error', lastNonEmpty);
+        }
+      }
+    });
+
+    return out.sort((a, b) => a.line - b.line || a.col - b.col).slice(0, 20);
+  }
+
+  function dsaTypeLabel(v) {
+    if (v === null) return 'null';
+    if (v === undefined) return 'undefined';
+    if (Array.isArray(v)) return 'mảng';
+    const t = typeof v;
+    if (t === 'string') return 'chuỗi';
+    if (t === 'boolean') return 'boolean';
+    if (t === 'number') return 'số';
+    if (t === 'object') return 'đối tượng';
+    return t;
+  }
+
+  // Tìm chỗ lệch đầu tiên giữa Mong đợi và Nhận được (đợt M).
+  function dsaDiffDetail(expected, actual) {
+    if (dsaDeepEqual(expected, actual)) {
+      return { hint: '', kind: 'equal', path: [], charIndex: -1, expectedLen: 0, actualLen: 0 };
+    }
+    const fmt = v => dsaFormatValue(v, 80);
+    const fmtPath = p => p.map(i => '[' + i + ']').join('');
+
+    function walk(exp, act, path) {
+      const pStr = fmtPath(path);
+
+      if (act === undefined) {
+        return {
+          hint: pStr
+            ? ('Khác ở vị trí ' + pStr + ': mong đợi ' + fmt(exp) + ', nhận undefined')
+            : ('Mong đợi ' + fmt(exp) + ', nhận undefined (không có giá trị trả về)'),
+          kind: path.length ? 'array-elem' : 'null',
+          path,
+          charIndex: -1,
+          expectedLen: 0,
+          actualLen: 0,
+        };
+      }
+      if (exp === null || act === null) {
+        return {
+          hint: pStr
+            ? ('Khác ở vị trí ' + pStr + ': mong đợi ' + fmt(exp) + ', nhận ' + fmt(act))
+            : ('Mong đợi ' + fmt(exp) + ', nhưng nhận ' + fmt(act)),
+          kind: path.length ? 'array-elem' : 'null',
+          path,
+          charIndex: -1,
+          expectedLen: 0,
+          actualLen: 0,
+        };
+      }
+
+      const expArr = Array.isArray(exp);
+      const actArr = Array.isArray(act);
+      if (expArr && actArr) {
+        if (exp.length !== act.length) {
+          let hint;
+          if (!pStr) {
+            if (act.length === 0) hint = 'Mong đợi ' + exp.length + ' phần tử, nhận 0 (mảng rỗng)';
+            else if (exp.length === 0) hint = 'Mong đợi 0 phần tử (mảng rỗng), nhận ' + act.length;
+            else hint = 'Mong đợi ' + exp.length + ' phần tử, nhận ' + act.length;
+          } else {
+            hint = 'Khác ở vị trí ' + pStr + ': mong đợi ' + exp.length + ' phần tử, nhận ' + act.length;
+          }
+          return {
+            hint,
+            kind: 'array-len',
+            path,
+            charIndex: -1,
+            expectedLen: exp.length,
+            actualLen: act.length,
+          };
+        }
+        for (let i = 0; i < exp.length; i++) {
+          if (!dsaDeepEqual(exp[i], act[i])) {
+            return walk(exp[i], act[i], path.concat(i));
+          }
+        }
+      }
+
+      if (typeof exp === 'string' && typeof act === 'string') {
+        const minL = Math.min(exp.length, act.length);
+        let ci = 0;
+        while (ci < minL && exp[ci] === act[ci]) ci++;
+        let hint;
+        if (pStr) {
+          if (ci < exp.length && ci < act.length) {
+            hint = 'Khác ở vị trí ' + pStr + ': mong đợi ' + fmt(exp) + ', nhận ' + fmt(act) + ' (khác từ ký tự [' + ci + '])';
+          } else {
+            hint = 'Khác ở vị trí ' + pStr + ': mong đợi ' + fmt(exp) + ' (' + exp.length + ' ký tự), nhận ' + fmt(act) + ' (' + act.length + ' ký tự)';
+          }
+          return { hint, kind: 'array-elem', path, charIndex: ci, expectedLen: exp.length, actualLen: act.length };
+        }
+        if (act === '') {
+          hint = 'Mong đợi chuỗi ' + fmt(exp) + ' (' + exp.length + ' ký tự), nhận chuỗi rỗng ""';
+        } else if (exp === '') {
+          hint = 'Mong đợi chuỗi rỗng "", nhận ' + fmt(act) + ' (' + act.length + ' ký tự)';
+        } else if (ci < exp.length && ci < act.length) {
+          hint = 'Khác ở ký tự vị trí [' + ci + ']: mong đợi ' + JSON.stringify(exp[ci]) + ', nhận ' + JSON.stringify(act[ci]);
+        } else if (exp.length > act.length) {
+          hint = 'Khác từ ký tự vị trí [' + ci + ']: mong đợi độ dài ' + exp.length + ', nhận ' + act.length + ' (thiếu ' + fmt(exp.slice(ci)) + ')';
+        } else {
+          hint = 'Khác từ ký tự vị trí [' + ci + ']: mong đợi độ dài ' + exp.length + ', nhận ' + act.length + ' (thừa ' + fmt(act.slice(ci)) + ')';
+        }
+        return { hint, kind: 'string', path: [], charIndex: ci, expectedLen: exp.length, actualLen: act.length };
+      }
+
+      if (typeof exp === 'boolean' && typeof act === 'boolean') {
+        return {
+          hint: pStr
+            ? ('Khác ở vị trí ' + pStr + ': mong đợi ' + exp + ', nhận ' + act)
+            : ('Mong đợi ' + exp + ', nhưng nhận ' + act),
+          kind: path.length ? 'array-elem' : 'primitive',
+          path,
+          charIndex: -1,
+          expectedLen: 0,
+          actualLen: 0,
+        };
+      }
+
+      if (typeof exp === 'number' && typeof act === 'number') {
+        return {
+          hint: pStr
+            ? ('Khác ở vị trí ' + pStr + ': mong đợi ' + fmt(exp) + ', nhận ' + fmt(act))
+            : ('Mong đợi ' + fmt(exp) + ', nhận ' + fmt(act)),
+          kind: path.length ? 'array-elem' : 'primitive',
+          path,
+          charIndex: -1,
+          expectedLen: 0,
+          actualLen: 0,
+        };
+      }
+
+      if (expArr !== actArr || typeof exp !== typeof act) {
+        return {
+          hint: pStr
+            ? ('Khác ở vị trí ' + pStr + ': mong đợi ' + fmt(exp) + ' (' + dsaTypeLabel(exp) + '), nhận ' + fmt(act) + ' (' + dsaTypeLabel(act) + ')')
+            : ('Khác kiểu dữ liệu: mong đợi ' + dsaTypeLabel(exp) + ' (' + fmt(exp) + '), nhận ' + dsaTypeLabel(act) + ' (' + fmt(act) + ')'),
+          kind: path.length ? 'array-elem' : 'type',
+          path,
+          charIndex: -1,
+          expectedLen: 0,
+          actualLen: 0,
+        };
+      }
+
+      if (typeof exp === 'object' && typeof act === 'object') {
+        const keys = Array.from(new Set(Object.keys(exp).concat(Object.keys(act))));
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (!Object.prototype.hasOwnProperty.call(exp, k) || !Object.prototype.hasOwnProperty.call(act, k) || !dsaDeepEqual(exp[k], act[k])) {
+            return {
+              hint: (pStr ? ('Khác ở vị trí ' + pStr + ', ') : 'Khác ở ') + 'khóa "' + k + '": mong đợi ' + fmt(exp[k]) + ', nhận ' + fmt(act[k]),
+              kind: path.length ? 'array-elem' : 'object',
+              path,
+              charIndex: -1,
+              expectedLen: 0,
+              actualLen: 0,
+            };
+          }
+        }
+      }
+
+      return {
+        hint: pStr
+          ? ('Khác ở vị trí ' + pStr + ': mong đợi ' + fmt(exp) + ', nhận ' + fmt(act))
+          : ('Mong đợi ' + fmt(exp) + ', nhận ' + fmt(act)),
+        kind: path.length ? 'array-elem' : 'primitive',
+        path,
+        charIndex: -1,
+        expectedLen: 0,
+        actualLen: 0,
+      };
+    }
+
+    return walk(expected, actual, []);
+  }
+
+  function dsaDiffHint(expected, actual) {
+    return dsaDiffDetail(expected, actual).hint;
+  }
+
   // ---------------- Lộ trình, Dự án & Kotlin (mục 7) ----------------
   function roadmapTrackItems(track) {
     if (!track || typeof track !== 'object') return [];
@@ -3740,16 +4298,563 @@
     return Math.max(0, min * 60000 - elapsed);
   }
 
+  // ---------------- Khóa luận từ sheet kế hoạch (đợt M) ----------------
+  function thesisIsDoneStatus(status) {
+    const s = String(status || '').trim().toLowerCase();
+    return s === 'xong' || s === 'bỏ qua';
+  }
+
+  function thesisMinutesByStep(sessions) {
+    const out = {};
+    (Array.isArray(sessions) ? sessions : []).forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      const step = String(x.step || '').trim();
+      const min = Number(x.min);
+      if (!step || !Number.isFinite(min) || min <= 0) return;
+      out[step] = (out[step] || 0) + Math.round(min);
+    });
+    return out;
+  }
+
+  function thesisVscodeUrl(planFile, line) {
+    const raw = String(planFile || '').trim();
+    if (!raw) return '';
+    const norm = raw.replace(/\\/g, '/');
+    const pathPart = norm.startsWith('/') ? encodeURI(norm) : ('/' + encodeURI(norm));
+    const ln = Math.round(Number(line));
+    return 'vscode://file' + pathPart + (Number.isFinite(ln) && ln > 0 ? ':' + ln : '');
+  }
+
+  function thesisNormalizeSummary(data) {
+    if (!data || typeof data !== 'object') return null;
+    const sum = data.summary && typeof data.summary === 'object' ? data.summary : data;
+    const hoursLeft = Number(sum.hoursLeft);
+    const daysLeft = Number(sum.daysLeft);
+    const hoursPerDay = Number(sum.hoursPerDay);
+    if (!Number.isFinite(hoursLeft) || !Number.isFinite(daysLeft) || !Number.isFinite(hoursPerDay)) return null;
+    const firstNext = (Array.isArray(data.next) && data.next[0])
+      || (sum.nextTask && typeof sum.nextTask === 'object' ? sum.nextTask : null)
+      || (Array.isArray(sum.next) && sum.next[0])
+      || null;
+    const nextTask = firstNext && typeof firstNext === 'object'
+      ? {
+          step: String(firstNext.step || '').trim(),
+          stepLabel: String(firstNext.stepLabel || '').trim(),
+          stepTitle: String(firstNext.stepTitle || '').trim(),
+          taskText: String((firstNext.task && firstNext.task.text) || firstNext.taskText || '').trim(),
+          overdue: Boolean(firstNext.overdue),
+        }
+      : null;
+    const out = {
+      hoursLeft: Math.max(0, Math.round(hoursLeft * 10) / 10),
+      daysLeft: Math.max(1, Math.round(daysLeft)),
+      hoursPerDay: Math.max(0, Math.round(hoursPerDay * 10) / 10),
+      fetchedAt: String(data.fetchedAt || sum.fetchedAt || ''),
+    };
+    if (Number.isFinite(Number(sum.tasksDone))) out.tasksDone = Math.max(0, Math.round(Number(sum.tasksDone)));
+    if (Number.isFinite(Number(sum.tasks))) out.tasks = Math.max(0, Math.round(Number(sum.tasks)));
+    if (Number.isFinite(Number(sum.pct))) out.pct = clampNum(Math.round(Number(sum.pct)), 0, 100);
+    if (nextTask && (nextTask.step || nextTask.stepTitle || nextTask.taskText)) out.nextTask = nextTask;
+    return out;
+  }
+
+  // ---------------- Xưởng Kotlin: Markdown rút gọn an toàn & Tiến độ học (đợt N) ----------------
+  function escapeHtmlPure(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  // Định dạng nội dòng an toàn: escape HTML TRƯỚC, giữ nguyên code trong `...`, rồi mới xử lý **đậm**.
+  function renderSimpleInlineMarkdown(raw) {
+    const clean = String(raw === undefined || raw === null ? '' : raw).replace(/\u0000/g, '');
+    const escaped = escapeHtmlPure(clean);
+    const codeSlots = [];
+    const withSlots = escaped.replace(/`([^`\n]+)`/g, (_, inner) => {
+      const idx = codeSlots.length;
+      codeSlots.push('<code>' + inner + '</code>');
+      return '\u0000C' + idx + '\u0000';
+    });
+    const bolded = withSlots.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    return bolded.replace(/\u0000C(\d+)\u0000/g, (_, i) => codeSlots[Number(i)] || '');
+  }
+
+  // Markdown rút gọn cho text/tip/warn/prompt: đoạn văn, **đậm**, `code`, dòng bắt đầu bằng "- " là danh sách.
+  function renderSimpleMarkdown(md) {
+    const src = String(md === undefined || md === null ? '' : md).replace(/\r\n/g, '\n').trim();
+    if (!src) return '';
+    const lines = src.split('\n');
+    const blocks = [];
+    let pBuf = [];
+    let liBuf = [];
+    const flushP = () => {
+      if (!pBuf.length) return;
+      blocks.push('<p>' + pBuf.map(renderSimpleInlineMarkdown).join('<br>') + '</p>');
+      pBuf = [];
+    };
+    const flushLi = () => {
+      if (!liBuf.length) return;
+      blocks.push('<ul>' + liBuf.map(item => '<li>' + renderSimpleInlineMarkdown(item) + '</li>').join('') + '</ul>');
+      liBuf = [];
+    };
+    lines.forEach(line => {
+      if (!line.trim()) {
+        flushP();
+        flushLi();
+        return;
+      }
+      const lm = line.match(/^\s*-\s+(.+)$/);
+      if (lm) {
+        flushP();
+        liBuf.push(lm[1].trim());
+      } else {
+        flushLi();
+        pBuf.push(line.trim());
+      }
+    });
+    flushP();
+    flushLi();
+    return blocks.join('');
+  }
+
+  function blankKotlinLab() {
+    return { lessons: {}, exercises: {}, quiz: {}, drafts: {}, reviews: {}, days: [] };
+  }
+
+  function normalizeKotlinLab(raw) {
+    const r = (raw && typeof raw === 'object') ? raw : {};
+    const daysSet = new Set();
+    if (Array.isArray(r.days)) {
+      r.days.forEach(d => { if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) daysSet.add(d); });
+    }
+    return {
+      lessons: (r.lessons && typeof r.lessons === 'object' && !Array.isArray(r.lessons)) ? Object.assign({}, r.lessons) : {},
+      exercises: (r.exercises && typeof r.exercises === 'object' && !Array.isArray(r.exercises)) ? Object.assign({}, r.exercises) : {},
+      quiz: (r.quiz && typeof r.quiz === 'object' && !Array.isArray(r.quiz)) ? Object.assign({}, r.quiz) : {},
+      drafts: (r.drafts && typeof r.drafts === 'object' && !Array.isArray(r.drafts)) ? Object.assign({}, r.drafts) : {},
+      reviews: (r.reviews && typeof r.reviews === 'object' && !Array.isArray(r.reviews)) ? Object.assign({}, r.reviews) : {},
+      days: Array.from(daysSet).sort(),
+    };
+  }
+
+  function kotlinIsExerciseDone(entry) {
+    if (!entry || typeof entry !== 'object') return false;
+    return entry.status === 'done' || entry.status === 'solved' || entry.status === 'accepted' || Boolean(entry.solvedAt);
+  }
+
+  function kotlinHasMain(code) {
+    return /\bfun\s+main\s*\(/.test(String(code || ''));
+  }
+
+  function kotlinReadyLessons(curriculum) {
+    const out = [];
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    chapters.forEach((ch, chIdx) => {
+      if (!ch || !ch.ready) return;
+      (Array.isArray(ch.lessons) ? ch.lessons : []).forEach((l, lIdx) => {
+        if (!l || !l.id || l.ready === false) return;
+        out.push(Object.assign({}, l, {
+          chapterId: ch.id,
+          chapterTitle: ch.title || ch.id,
+          chapterIndex: chIdx,
+          lessonIndex: lIdx,
+          part: ch.part || 'kotlin',
+        }));
+      });
+    });
+    return out;
+  }
+
+  function kotlinFindLesson(curriculum, lessonId) {
+    const id = String(lessonId || '').trim();
+    if (!id) return null;
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    for (let i = 0; i < chapters.length; i++) {
+      const ch = chapters[i];
+      if (!ch || !Array.isArray(ch.lessons)) continue;
+      for (let j = 0; j < ch.lessons.length; j++) {
+        const l = ch.lessons[j];
+        if (l && l.id === id) {
+          return Object.assign({}, l, { chapterId: ch.id, chapterTitle: ch.title || ch.id, ready: Boolean(ch.ready && l.ready !== false), part: ch.part || 'kotlin' });
+        }
+      }
+    }
+    return null;
+  }
+
+  function kotlinLessonExercisesCount(lessonId, kotlinLab, fullLesson) {
+    const lab = normalizeKotlinLab(kotlinLab);
+    const id = String(lessonId || '').trim();
+    if (fullLesson && Array.isArray(fullLesson.exercises)) {
+      const total = fullLesson.exercises.length;
+      const solved = fullLesson.exercises.filter(ex => ex && kotlinIsExerciseDone(lab.exercises[ex.id])).length;
+      return { solved, total };
+    }
+    const prefix = id + '-e';
+    let solved = 0;
+    Object.keys(lab.exercises).forEach(k => {
+      if (k.startsWith(prefix) && kotlinIsExerciseDone(lab.exercises[k])) solved++;
+    });
+    return { solved, total: null };
+  }
+
+  function kotlinCheckLessonDone(fullLesson, kotlinLab) {
+    if (!fullLesson || !fullLesson.id) return false;
+    const lab = normalizeKotlinLab(kotlinLab);
+    const exs = Array.isArray(fullLesson.exercises) ? fullLesson.exercises : [];
+    const allExDone = exs.every(ex => ex && kotlinIsExerciseDone(lab.exercises[ex.id]));
+    if (!allExDone) return false;
+    const quizList = Array.isArray(fullLesson.quiz) ? fullLesson.quiz : [];
+    if (!quizList.length) return true;
+    const qRec = lab.quiz[fullLesson.id];
+    return Boolean(qRec && Number(qRec.total) >= quizList.length);
+  }
+
+  function kotlinLessonStatus(lessonId, kotlinLab, fullLesson) {
+    const id = String(lessonId || '').trim();
+    if (!id) return 'todo';
+    const lab = normalizeKotlinLab(kotlinLab);
+    if (fullLesson && kotlinCheckLessonDone(fullLesson, lab)) return 'done';
+    const rec = lab.lessons[id];
+    if (rec && rec.status === 'done') return 'done';
+    if (rec && (rec.status === 'in_progress' || rec.startedAt)) return 'in_progress';
+    const prefix = id + '-e';
+    const hasExActivity = Object.keys(lab.exercises).some(k => {
+      if (!k.startsWith(prefix)) return false;
+      const e = lab.exercises[k];
+      return e && (kotlinIsExerciseDone(e) || (Number(e.attempts) || 0) > 0 || (Number(e.hintsShown) || 0) > 0);
+    });
+    if (hasExActivity) return 'in_progress';
+    const qRec = lab.quiz[id];
+    if (qRec && Number(qRec.total) > 0) return 'in_progress';
+    const hasDraft = Object.keys(lab.drafts).some(k => k.startsWith(prefix) && typeof lab.drafts[k] === 'string' && lab.drafts[k].trim());
+    if (hasDraft) return 'in_progress';
+    return 'todo';
+  }
+
+  function kotlinNextLesson(curriculum, kotlinLab) {
+    const ready = kotlinReadyLessons(curriculum);
+    for (let i = 0; i < ready.length; i++) {
+      if (kotlinLessonStatus(ready[i].id, kotlinLab) !== 'done') return ready[i];
+    }
+    return null;
+  }
+
+  // Mục kế tiếp ngay sau một bài học: bài kế tiếp trong cùng chương, hoặc project của chương (nếu là bài cuối chương), hoặc bài đầu chương tiếp theo.
+  function kotlinNextAfterLesson(curriculum, lessonId) {
+    const id = String(lessonId || '').trim();
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    for (let i = 0; i < chapters.length; i++) {
+      const ch = chapters[i];
+      if (!ch || !ch.ready || !Array.isArray(ch.lessons)) continue;
+      const idx = ch.lessons.findIndex(l => l && l.id === id);
+      if (idx < 0) continue;
+      if (idx + 1 < ch.lessons.length) {
+        const nl = ch.lessons[idx + 1];
+        return { kind: 'lesson', id: nl.id, title: nl.title, href: '#/kotlin/bai/' + encodeURIComponent(nl.id) };
+      }
+      if (ch.project && ch.project.id) {
+        return { kind: 'project', id: ch.id, title: ch.project.title || ('Project chương ' + ch.id), href: '#/kotlin/project/' + encodeURIComponent(ch.id) };
+      }
+      for (let j = i + 1; j < chapters.length; j++) {
+        const nch = chapters[j];
+        if (nch && nch.ready && Array.isArray(nch.lessons) && nch.lessons.length) {
+          const fl = nch.lessons[0];
+          return { kind: 'lesson', id: fl.id, title: fl.title, href: '#/kotlin/bai/' + encodeURIComponent(fl.id) };
+        }
+      }
+      return null;
+    }
+    return null;
+  }
+
+  function kotlinUnmetPrereqs(lesson, curriculum, kotlinLab) {
+    const prereqs = (lesson && Array.isArray(lesson.prereq)) ? lesson.prereq : [];
+    const out = [];
+    prereqs.forEach(pid => {
+      if (!pid) return;
+      if (kotlinLessonStatus(pid, kotlinLab) === 'done') return;
+      const found = kotlinFindLesson(curriculum, pid);
+      out.push({ id: pid, title: found ? found.title : pid });
+    });
+    return out;
+  }
+
+  function kotlinChapterStats(chapter, kotlinLab, chapterData) {
+    const ch = chapter || {};
+    const lab = normalizeKotlinLab(kotlinLab);
+    const lessons = Array.isArray(ch.lessons) ? ch.lessons : [];
+    const fullLessons = (chapterData && Array.isArray(chapterData.lessons)) ? chapterData.lessons : [];
+    const fullById = new Map(fullLessons.map(l => [l.id, l]));
+    let doneLessons = 0;
+    let inProgressLessons = 0;
+    let exercisesSolved = 0;
+    let exercisesTotal = fullLessons.length ? 0 : null;
+
+    lessons.forEach(l => {
+      if (!l || !l.id) return;
+      const fl = fullById.get(l.id) || null;
+      const st = ch.ready ? kotlinLessonStatus(l.id, lab, fl) : 'todo';
+      if (st === 'done') doneLessons++;
+      else if (st === 'in_progress') inProgressLessons++;
+      const exCnt = kotlinLessonExercisesCount(l.id, lab, fl);
+      exercisesSolved += exCnt.solved;
+      if (exercisesTotal !== null && exCnt.total !== null) exercisesTotal += exCnt.total;
+    });
+
+    const hasProject = Boolean(ch.project && ch.project.id);
+    const projectDone = hasProject && kotlinIsExerciseDone(lab.exercises[ch.project.id]);
+    const totalLessons = lessons.length;
+    const pct = totalLessons > 0 ? Math.round((100 * doneLessons) / totalLessons) : 0;
+
+    return {
+      id: ch.id || '',
+      ready: Boolean(ch.ready),
+      totalLessons,
+      doneLessons,
+      inProgressLessons,
+      exercisesSolved,
+      exercisesTotal,
+      hasProject,
+      projectDone,
+      pct,
+    };
+  }
+
+  function kotlinLearnedConcepts(curriculum, kotlinLab) {
+    const ready = kotlinReadyLessons(curriculum);
+    const seen = new Set();
+    const out = [];
+    ready.forEach(l => {
+      if (kotlinLessonStatus(l.id, kotlinLab) !== 'done') return;
+      (Array.isArray(l.concepts) ? l.concepts : []).forEach(c => {
+        const s = String(c || '').trim();
+        if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+      });
+    });
+    return out;
+  }
+
+  // Danh sách khái niệm gửi AI khi nhận xét code: gồm mọi khái niệm đã xong + khái niệm của bài/chương đang làm
+  // để AI không góp ý dùng cú pháp người học chưa học tới.
+  function kotlinConceptsForReview(curriculum, kotlinLab, targetId) {
+    const base = kotlinLearnedConcepts(curriculum, kotlinLab);
+    const seen = new Set(base);
+    const out = base.slice();
+    const addConcepts = list => {
+      (Array.isArray(list) ? list : []).forEach(c => {
+        const s = String(c || '').trim();
+        if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+      });
+    };
+    const id = String(targetId || '').trim();
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    const chMatch = chapters.find(c => c && (c.id === id || (c.project && c.project.id === id)));
+    if (chMatch) {
+      (chMatch.lessons || []).forEach(l => addConcepts(l && l.concepts));
+      return out;
+    }
+    const lesson = kotlinFindLesson(curriculum, id);
+    if (lesson) addConcepts(lesson.concepts);
+    return out;
+  }
+
+  function kotlinLabStreak(kotlinLab, today) {
+    const k = today || dayKey();
+    const lab = normalizeKotlinLab(kotlinLab);
+    const set = new Set(lab.days);
+    const addTs = v => {
+      if (!v) return;
+      if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { set.add(v); return; }
+      const num = typeof v === 'number' ? v : Date.parse(v);
+      if (Number.isFinite(num) && num > 0) set.add(dayKey(num));
+    };
+    Object.values(lab.lessons).forEach(l => { if (l && l.doneAt) addTs(l.doneAt); });
+    Object.values(lab.exercises).forEach(e => { if (e && e.solvedAt) addTs(e.solvedAt); });
+
+    const validDays = Array.from(set).filter(d => d <= k).sort();
+    const lastDay = validDays.length ? validDays[validDays.length - 1] : null;
+    const activeToday = set.has(k);
+    let count = 0;
+    let cursor = activeToday ? k : (set.has(addDays(k, -1)) ? addDays(k, -1) : null);
+    while (cursor && set.has(cursor)) {
+      count++;
+      cursor = addDays(cursor, -1);
+    }
+    return { count, activeToday, lastDay, totalDays: validDays.length };
+  }
+
+  function kotlinLabStats(curriculum, kotlinLab, today, chapterMap) {
+    const k = today || dayKey();
+    const lab = normalizeKotlinLab(kotlinLab);
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    const chMap = (chapterMap && typeof chapterMap === 'object') ? chapterMap : {};
+    let readyChapters = 0;
+    let readyLessons = 0;
+    let doneLessons = 0;
+    let totalLessonsAll = 0;
+    let projectsSolved = 0;
+    let readyProjects = 0;
+
+    chapters.forEach(ch => {
+      if (!ch) return;
+      const lessons = Array.isArray(ch.lessons) ? ch.lessons : [];
+      totalLessonsAll += lessons.length;
+      if (!ch.ready) return;
+      readyChapters++;
+      const st = kotlinChapterStats(ch, lab, chMap[ch.id]);
+      readyLessons += st.totalLessons;
+      doneLessons += st.doneLessons;
+      if (st.hasProject) {
+        readyProjects++;
+        if (st.projectDone) projectsSolved++;
+      }
+    });
+
+    const exercisesSolved = Object.keys(lab.exercises).filter(id => !id.endsWith('-project') && kotlinIsExerciseDone(lab.exercises[id])).length;
+    const concepts = kotlinLearnedConcepts(curriculum, lab);
+    const streak = kotlinLabStreak(lab, k);
+
+    const wrongQuizLessons = [];
+    let wrongQuizCount = 0;
+    Object.keys(lab.quiz).forEach(lid => {
+      const q = lab.quiz[lid];
+      const wrong = (q && Array.isArray(q.wrong)) ? q.wrong.filter(n => Number.isInteger(n) && n >= 0) : [];
+      if (!wrong.length) return;
+      const l = kotlinFindLesson(curriculum, lid);
+      wrongQuizCount += wrong.length;
+      wrongQuizLessons.push({ lessonId: lid, title: l ? l.title : lid, count: wrong.length, wrong: wrong.slice() });
+    });
+
+    return {
+      readyChapters,
+      totalChapters: chapters.length,
+      readyLessons,
+      doneLessons,
+      totalLessonsAll,
+      exercisesSolved,
+      projectsSolved,
+      readyProjects,
+      streak,
+      conceptsCount: concepts.length,
+      concepts,
+      wrongQuizCount,
+      wrongQuizLessons,
+    };
+  }
+
+  function kotlinAddActiveDay(days, day) {
+    const list = Array.isArray(days) ? days.slice() : [];
+    if (typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && !list.includes(day)) {
+      list.push(day);
+      list.sort();
+    }
+    return list;
+  }
+
+  function kotlinRecordExerciseResult(kotlinLab, exerciseId, opts) {
+    const o = opts || {};
+    const lab = normalizeKotlinLab(kotlinLab);
+    const id = String(exerciseId || '').trim();
+    if (!id) return { kotlinLab: lab, entry: null, firstSolve: false };
+    const now = Number(o.now) || Date.now();
+    const k = o.today || dayKey(now);
+    const prev = (lab.exercises[id] && typeof lab.exercises[id] === 'object') ? lab.exercises[id] : {};
+    const wasDone = kotlinIsExerciseDone(prev);
+    const accepted = Boolean(o.accepted);
+    const nextEntry = {
+      status: accepted || wasDone ? 'done' : 'attempted',
+      attempts: (Number(prev.attempts) || 0) + 1,
+      solvedAt: wasDone ? prev.solvedAt : (accepted ? now : null),
+      hintsShown: Math.max(0, Number(o.hintsShown !== undefined ? o.hintsShown : prev.hintsShown) || 0),
+    };
+    const nextExercises = Object.assign({}, lab.exercises, { [id]: nextEntry });
+    const nextDays = accepted ? kotlinAddActiveDay(lab.days, k) : lab.days;
+    return {
+      kotlinLab: Object.assign({}, lab, { exercises: nextExercises, days: nextDays }),
+      entry: nextEntry,
+      firstSolve: accepted && !wasDone,
+    };
+  }
+
+  function kotlinRecordQuizResult(kotlinLab, lessonId, wrongIndices, total, opts) {
+    const o = opts || {};
+    const lab = normalizeKotlinLab(kotlinLab);
+    const id = String(lessonId || '').trim();
+    const tot = Math.max(0, Math.round(Number(total) || 0));
+    if (!id || tot <= 0) return { kotlinLab: lab, quiz: null };
+    const now = Number(o.now) || Date.now();
+    const k = o.today || dayKey(now);
+    const wrong = Array.from(new Set((Array.isArray(wrongIndices) ? wrongIndices : []).filter(i => Number.isInteger(i) && i >= 0 && i < tot))).sort((a, b) => a - b);
+    const rec = { correct: Math.max(0, tot - wrong.length), total: tot, wrong };
+    const nextQuiz = Object.assign({}, lab.quiz, { [id]: rec });
+    return {
+      kotlinLab: Object.assign({}, lab, { quiz: nextQuiz, days: kotlinAddActiveDay(lab.days, k) }),
+      quiz: rec,
+    };
+  }
+
+  function kotlinSyncLessonStatus(kotlinLab, fullLesson, opts) {
+    const o = opts || {};
+    const lab = normalizeKotlinLab(kotlinLab);
+    if (!fullLesson || !fullLesson.id) return { kotlinLab: lab, status: 'todo', justDone: false };
+    const id = fullLesson.id;
+    const now = Number(o.now) || Date.now();
+    const k = o.today || dayKey(now);
+    const prev = (lab.lessons[id] && typeof lab.lessons[id] === 'object') ? lab.lessons[id] : {};
+    const prevDone = prev.status === 'done';
+    const isDoneNow = kotlinCheckLessonDone(fullLesson, lab);
+
+    if (isDoneNow) {
+      const nextRec = {
+        status: 'done',
+        startedAt: prev.startedAt || now,
+        doneAt: prev.doneAt || now,
+      };
+      const nextLessons = Object.assign({}, lab.lessons, { [id]: nextRec });
+      return {
+        kotlinLab: Object.assign({}, lab, { lessons: nextLessons, days: kotlinAddActiveDay(lab.days, k) }),
+        status: 'done',
+        justDone: !prevDone,
+      };
+    }
+    if (o.markStarted && !prevDone) {
+      const nextRec = {
+        status: 'in_progress',
+        startedAt: prev.startedAt || now,
+        doneAt: null,
+      };
+      const nextLessons = Object.assign({}, lab.lessons, { [id]: nextRec });
+      return {
+        kotlinLab: Object.assign({}, lab, { lessons: nextLessons }),
+        status: 'in_progress',
+        justDone: false,
+      };
+    }
+    return { kotlinLab: lab, status: kotlinLessonStatus(id, lab, fullLesson), justDone: false };
+  }
+
+  // Xáo trộn 4 phương án quiz cố định theo seed (tránh đáp án đúng luôn là vị trí 0 trong JSON).
+  function kotlinQuizShuffledOptions(q, seed) {
+    const rawOpts = (q && Array.isArray(q.options)) ? q.options : [];
+    const ansIdx = Number.isInteger(q && q.answer) ? q.answer : 0;
+    const tagged = rawOpts.map((text, origIdx) => ({ text, isAns: origIdx === ansIdx }));
+    const mixed = shuffle(tagged, rng(hashStr(String(seed || 'kotlin-quiz'))));
+    return {
+      options: mixed.map(x => x.text),
+      answer: mixed.findIndex(x => x.isAns),
+    };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, CARD_STALE_DAYS, cardStale,
-    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, toeicReadiness, extractJson, countWords,
-    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, LOCAL_GRAMMAR_SPOT,
+    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, toeicReadiness, extractJson, countWords,
+    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     WRITE_DRAFT_MINUTES, writeDraftCreate, writeDraftUpdate, writeDraftStatus, writeDraftSet, writeDraftClear, writeDraftList,
     dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
-    DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview,
+    DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
@@ -3757,6 +4862,8 @@
     MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
+    thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,
+    renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

@@ -616,4 +616,106 @@ t('Đợt J: content_fix (tier strong, prompt gọn dưới 25k, validate schema
   assert.strictEqual(okDsa.item.solution_js, dsaProb.solution_js);
 });
 
+t('Đợt L: grammar_discuss (tier fast, hỗ trợ ngữ pháp + đặt câu từ vựng, validate chặt)', () => {
+  const spec = TASKS.grammar_discuss;
+  assert.strictEqual(spec.tier, 'fast');
+
+  const topic = {
+    id: 'inversion-dao-ngu',
+    group: 'Đảo ngữ / nhấn mạnh',
+    title: 'Inversion (Đảo ngữ)',
+    rule: 'Not only + Aux + S + V, but S + also + V',
+    example: 'Not only did she finish on time, but she also mentored new hires.',
+    note: 'Đảo trợ động từ lên trước chủ ngữ.',
+  };
+  const pr = spec.prompt({
+    topic,
+    question: {
+      mode: 'write',
+      prompt_vi: 'Viết 1 câu về đồng nghiệp vừa hoàn thành dự án đúng hạn vừa hỗ trợ thành viên mới, dùng Not only…',
+      hint_en: 'Not only did ... but ... also ...',
+      sample: 'Not only did Minh complete the project on time, but he also supported new team members.',
+    },
+    sentence: 'Not only did Phuc complete the project in time, but he also helped me a lot with my course-work',
+    result: {
+      ok: false,
+      used_structure: true,
+      fixed: 'Not only did Phuc complete the project on time, but he also supported new team members.',
+      why_vi: 'Đúng cấu trúc đảo ngữ nhưng dùng in time thay vì on time và lệch ý đề đồng nghiệp.',
+      better: 'Not only did Phuc finish the project on time, but he also guided the new interns.',
+    },
+    discuss: [
+      { role: 'user', text: 'in time sai hẳn hay chỉ kém tự nhiên?' },
+    ],
+  });
+  assert.ok(pr.includes('Inversion'));
+  assert.ok(pr.includes('Not only did Phuc complete the project in time'));
+  assert.ok(pr.includes('in time sai hẳn hay chỉ kém tự nhiên?'));
+  assert.ok(pr.includes('NEVER be defensive') || pr.includes('acknowledge'));
+  assert.ok(pr.length < 25000);
+
+  // Chế độ Đặt câu từ vựng (truyền word thay vì topic)
+  const prVocab = spec.prompt({
+    word: { word: 'reimburse', pos: 'verb', meaning: 'hoàn trả chi phí' },
+    question: { mode: 'sentence', prompt_vi: 'Đặt 1 câu tiếng Anh dùng từ "reimburse".' },
+    sentence: 'The company will reimburse me the flight ticket.',
+    result: { ok: false, fixed: 'The company will reimburse me for the flight ticket.', why_vi: 'Thiếu giới từ for.', better: 'Our finance team will reimburse you for all travel expenses.' },
+    discuss: [{ role: 'user', text: 'Bỏ for có sai ngữ pháp không?' }],
+  });
+  assert.ok(prVocab.includes('reimburse'));
+  assert.ok(prVocab.includes('Bỏ for có sai ngữ pháp không?'));
+
+  const valid = spec.validate({
+    reply: '  "In time" không sai ngữ pháp, nhưng nghĩa là kịp lúc trước khi quá muộn; còn đúng hạn (deadline) nên dùng "on time". Ví dụ: He finished the project on time.  ',
+    follow_hint: '  Bạn muốn xem thêm ví dụ phân biệt on time và in time không?  ',
+  });
+  assert.strictEqual(valid.reply, '"In time" không sai ngữ pháp, nhưng nghĩa là kịp lúc trước khi quá muộn; còn đúng hạn (deadline) nên dùng "on time". Ví dụ: He finished the project on time.');
+  assert.strictEqual(valid.follow_hint, 'Bạn muốn xem thêm ví dụ phân biệt on time và in time không?');
+
+  const noHint = spec.validate({ reply: 'Đúng ngữ pháp rồi, chỉ cần chỉnh lại ý cho sát đề.' });
+  assert.strictEqual(noHint.follow_hint, '');
+
+  assert.throws(() => spec.validate({ reply: '   ', follow_hint: 'abc' }));
+  assert.throws(() => spec.validate(null));
+});
+
+t('Đợt N: kotlin_lab_review (tier strong, chỉ góp ý theo khái niệm đã học, validate chặt)', () => {
+  const spec = TASKS.kotlin_lab_review;
+  assert.strictEqual(spec.tier, 'strong');
+
+  const input = {
+    lessonTitle: 'Biến và kiểu dữ liệu',
+    exerciseTitle: 'Tính tiền đơn hàng',
+    prompt: 'Viết hàm `calcTotal(price: Int, qty: Int): Int` trả về tổng tiền.',
+    code: 'fun calcTotal(price: Int, qty: Int): Int {\n    var res = price * qty\n    return res\n}',
+    learnedConcepts: ['fun', 'main', 'println', 'val', 'var', 'Int', 'String'],
+  };
+  const pr = spec.prompt(input);
+  assert.ok(pr.includes('Tính tiền đơn hàng'));
+  assert.ok(pr.includes('STRICT SCOPE'));
+  assert.ok(pr.includes('"val"') && pr.includes('"var"'));
+  assert.ok(pr.includes('PASSED all automated tests'));
+  assert.ok(pr.length < 25000);
+
+  const ok = spec.validate({
+    praise_vi: '  Hàm viết rõ ràng và đã vượt qua hết test!  ',
+    tips_vi: ['  Biến `res` không đổi giá trị sau khi gán, nên dùng `val` thay vì `var`.  ', '   '],
+    improved_code: 'fun calcTotal(price: Int, qty: Int): Int {\n    val res = price * qty\n    return res\n}\n',
+    ts_note_vi: '  Giống `const` thay vì `let` trong TypeScript.  ',
+  }, input);
+  assert.strictEqual(ok.praise_vi, 'Hàm viết rõ ràng và đã vượt qua hết test!');
+  assert.deepStrictEqual(ok.tips_vi, ['Biến `res` không đổi giá trị sau khi gán, nên dùng `val` thay vì `var`.']);
+  assert.strictEqual(ok.improved_code, 'fun calcTotal(price: Int, qty: Int): Int {\n    val res = price * qty\n    return res\n}');
+  assert.strictEqual(ok.ts_note_vi, 'Giống `const` thay vì `let` trong TypeScript.');
+
+  // Thiếu improved_code -> tự fallback về input.code
+  const fb = spec.validate({ praise_vi: 'Code đã rất gọn rồi!' }, input);
+  assert.strictEqual(fb.improved_code, input.code);
+  assert.deepStrictEqual(fb.tips_vi, []);
+  assert.strictEqual(fb.ts_note_vi, '');
+
+  assert.throws(() => spec.validate({ praise_vi: '' }, input));
+  assert.throws(() => spec.validate(null, input));
+});
+
 console.log(pass + ' test prompt đạt');

@@ -8,12 +8,19 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const K = require('../server/kotlin-runner.js');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'data', 'kotlin', 'src');
 const OUT = path.join(ROOT, 'data', 'kotlin');
 const noRun = process.argv.includes('--no-run');
+const force = process.argv.includes('--force');
+// Chương đã chạy thật thành công và không đổi nội dung (cùng mã băm file nguồn) thì bỏ qua bước chạy lại. --force để chạy hết.
+const CACHE_FILE = path.join(OUT, 'build-cache.json');
+let cache = {};
+try { cache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')); } catch (e) { cache = {}; }
+const srcHash = id => crypto.createHash('sha1').update(fs.readFileSync(path.join(SRC, id + '.js'))).update(fs.readFileSync(path.join(__dirname, '..', 'server', 'kotlin-runner.js'))).digest('hex');
 
 const errors = [];
 const err = (where, msg) => errors.push(where + ': ' + msg);
@@ -89,8 +96,16 @@ async function checkRun(ex, where) {
     if (!st.ok) { console.log('⚠ Không tìm thấy Kotlin, bỏ qua bước chạy thật: ' + st.error); }
     else {
       console.log('Đang biên dịch và chạy thật bằng Kotlin ' + st.version + '…');
-      for (const ch of chapters) await runChecks(ch);
+      for (const ch of chapters) {
+        const h = srcHash(ch.id);
+        if (!force && cache[ch.id] === h) { console.log('  ' + ch.id + ': không đổi, bỏ qua chạy lại'); continue; }
+        const before = errors.length;
+        await runChecks(ch);
+        if (errors.length === before) cache[ch.id] = h; else delete cache[ch.id];
+        console.log('  ' + ch.id + ': ' + (errors.length === before ? 'đạt' : 'có lỗi'));
+      }
       K.shutdown();
+      fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 1));
     }
   }
   if (errors.length) {
