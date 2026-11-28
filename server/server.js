@@ -171,9 +171,14 @@ function cardsForIds(cardIds) {
   return (loadCardsData().cards || []).filter(c => c && want.has(c.id));
 }
 function enrichEtymology(input) {
-  const rawWords = Array.isArray(input && input.words) ? input.words.slice(0, 5) : [];
+  const isBatch = Array.isArray(input && input.words);
+  const rawWords = isBatch
+    ? input.words.slice(0, 5)
+    : (input && typeof input.word === 'string' && input.word.trim() ? [{ word: input.word.trim() }] : []);
   const etymology = Wordlists.matchEtymology(etymologyEntries, rawWords, 8);
-  return Object.assign({}, input, { words: rawWords, etymology });
+  const out = Object.assign({}, input, { etymology });
+  if (isBatch) out.words = rawWords;
+  return out;
 }
 
 function bufferInput(kind, opts) {
@@ -952,6 +957,8 @@ async function fixbotApi(req, res, pathname, query) {
     if (pathname === '/api/fixbot/undo' && m === 'POST') return send(res, 200, await fixbot.undoLast());
     if (pathname === '/api/fixbot/discard' && m === 'POST') return send(res, 200, await fixbot.discardAll());
     if (pathname === '/api/fixbot/new' && m === 'POST') return send(res, 200, fixbot.newConversation());
+    if (pathname === '/api/fixbot/fix-conflicts' && m === 'POST') return send(res, 200, await fixbot.fixConflicts());
+    if (pathname === '/api/fixbot/restore-discard' && m === 'POST') return send(res, 200, await fixbot.restoreDiscard());
     if (pathname === '/api/fixbot/recheck' && m === 'POST') { fixbot.runChecks().catch(() => {}); return send(res, 200, { ok: true }); }
     if (pathname === '/api/fixbot/apply' && m === 'POST') {
       const b = await readBody(req);

@@ -496,6 +496,33 @@ t('mục 8: applyStudyPlan và pickInterviewCards ưu tiên conceptBoost', () =>
   assert.strictEqual(picked[1].id, 'rn-b'); // chỗ dành cho thẻ chưa hỏi
 });
 
+t('ngữ pháp chấm công bằng: nửa điểm, giữ hộp; từ vựng có giải thích và phiên âm Latin (phục dựng lượt chatbot)', () => {
+  // Điền chỗ trống: chấp nhận gõ đúng cụm còn thiếu hoặc gõ cả câu đã điền
+  assert.strictEqual(C.matchGrammarCloze('to finish', ['to finish'], 'She decided ____ the report early.'), true);
+  assert.strictEqual(C.matchGrammarCloze('She decided to finish the report early.', ['to finish'], 'She decided ____ the report early.'), true);
+  assert.strictEqual(C.matchGrammarCloze('finishing', ['to finish'], 'She decided ____ the report early.'), false);
+  assert.strictEqual(C.matchGrammarCloze('x', [], 's'), false);
+  // Điểm từng câu: đúng 1, đúng cấu trúc còn lỗi phụ 0,5, sai 0
+  assert.deepStrictEqual([C.grammarItemScore({ ok: true }), C.grammarItemScore({ ok: false, score: 0.5 }), C.grammarItemScore({ ok: false, used_structure: true }), C.grammarItemScore({ ok: false }), C.grammarItemScore(null)], [1, 0.5, 0.5, 0, 0]);
+  // Lên hộp từ 2/3 điểm, giữ hộp từ 1/2, dưới nữa về hộp 1
+  assert.deepStrictEqual([C.grammarPassTarget(6), C.grammarPassTarget(5)], [4, 3.5]);
+  assert.strictEqual(C.grammarSessionOutcome(4, 6).outcome, 'up');
+  assert.strictEqual(C.grammarSessionOutcome(3.5, 6).outcome, 'hold');
+  assert.strictEqual(C.grammarSessionOutcome(3, 6).outcome, 'hold');
+  assert.strictEqual(C.grammarSessionOutcome(2.5, 6).outcome, 'down');
+  const g = { box: 3, due: '2026-11-29', n: 2, ok: 2, lapses: 0 };
+  assert.deepStrictEqual([C.reviewGrammar(g, 'hold', '2026-11-29').box, C.reviewGrammar(g, 'hold', '2026-11-29').due, C.reviewGrammar(g, 'hold', '2026-11-29').lapses], [3, '2026-11-30', 0]);
+  assert.strictEqual(C.reviewGrammar(g, 'up', '2026-11-29').box, 4);
+  assert.strictEqual(C.reviewGrammar(g, false, '2026-11-29').box, 1);
+  // Từ vựng: gộp giải thích + phiên âm Latin mà không đụng hộp Leitner hay nghĩa đã có
+  const w = { id: 'w1', word: 'reimburse', meaning: 'hoàn tiền', box: 3, due: '2026-12-01', lapses: 1 };
+  assert.strictEqual(C.hasWordMemoryGuide(w), false);
+  const w2 = C.applyWordMemoryGuide(w, { phonetic_vi: 'ri-im-BƠS', explain_vi: 'Trả lại tiền đã chi', meaning_vi: 'bồi hoàn', mnemonic_vi: 're (lại) + im + burse (túi tiền)', examples: [{ en: 'a', vi: 'b' }] });
+  assert.strictEqual(C.hasWordMemoryGuide(w2), true);
+  assert.deepStrictEqual([w2.box, w2.due, w2.lapses, w2.meaning, w2.phonetic_vi], [3, '2026-12-01', 1, 'hoàn tiền', 'ri-im-BƠS']);
+  assert.strictEqual(w.phonetic_vi, undefined);   // không sửa bản gốc
+});
+
 t('ôn tập theo hộp dùng chung: DSA, Kotlin, TOEIC Speaking/Writing', () => {
   // srsRecord: lần đầu theo chất lượng, sau đó lên/giữ/về hộp 1
   let e = C.srsRecord(null, 5, '2026-11-29');

@@ -19,6 +19,7 @@
   const viDate = k => String(k || '').split('-').reverse().join('/');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const round1 = x => Math.round(x * 10) / 10;
+  const fmtScore = x => String(Math.round((Number(x) || 0) * 2) / 2).replace('.', ',');
 
   // ---------------- API ----------------
   async function api(p, method, body) {
@@ -43,7 +44,7 @@
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
@@ -240,15 +241,16 @@
   }
   function topRecurring() { return Object.entries(S.recurring || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]); }
   function grammarTopicFor(id) { return (GRAMMAR.topics || []).find(t => t.id === id) || null; }
-  function reviewGrammarTopic(id, ok) {
+  function reviewGrammarTopic(id, outcome) {
     const topic = grammarTopicFor(id);
     if (!topic) return null;
     const k = today();
     S.grammar = S.grammar || {};
     const prev = C.grammarEntry(topic, S.grammar, k);
-    const next = C.reviewGrammar(prev, ok, k);
+    const next = C.reviewGrammar(prev, outcome, k);
     S.grammar[id] = next;
-    if (ok && S.studyPlan && Array.isArray(S.studyPlan.grammarPriority)) {
+    const promoted = outcome === true || outcome === 'up';
+    if (promoted && S.studyPlan && Array.isArray(S.studyPlan.grammarPriority)) {
       S.studyPlan.grammarPriority = S.studyPlan.grammarPriority.filter(g => g.id !== id);
     }
     save();
@@ -611,7 +613,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -2594,6 +2596,264 @@
     return C.splitHighlight(sentence, word).map(seg => seg.hit ? `<mark class="hl-word">${esc(seg.text)}</mark>` : esc(seg.text)).join('');
   }
 
+  // ---------------- Giải thích & hướng dẫn cách nhớ từ vựng (ưu tiên phiên âm & gốc Latin) ----------------
+  function renderWordMemoryDetailsHtml(w, opts) {
+    if (!w) return '';
+    const o = opts || {};
+    const compact = !!o.compact;
+    const parts = [];
+    if (w.phonetic_vi) {
+      parts.push(`<div class="wg-phonetic">${I('volume-2')}<span>Đọc chữ Latin: <b>${esc(w.phonetic_vi)}</b></span></div>`);
+    }
+    if (w.explain_vi) {
+      parts.push(`<div class="wg-explain">${nl2br(w.explain_vi)}</div>`);
+    }
+    if (w.etymology_vi || w.mnemonic_vi) {
+      parts.push(`<div class="mnemonic-box wg-mnemonic">
+        <div class="mnemonic-head">${I('lightbulb')}<b>Cách nhớ (ưu tiên phiên âm &amp; gốc Latin)</b></div>
+        ${w.etymology_vi ? `<div class="etym-line"><b>Gốc từ / cấu tạo:</b> ${esc(w.etymology_vi)}</div>` : ''}
+        ${w.mnemonic_vi ? `<div${w.etymology_vi ? ' style="margin-top:6px"' : ''}>${nl2br(w.mnemonic_vi)}</div>` : ''}
+      </div>`);
+    }
+    if (!compact) {
+      if (w.definition_en) {
+        parts.push(`<div class="small muted" style="margin-top:8px"><b>Định nghĩa Anh:</b> ${esc(w.definition_en)}</div>`);
+      }
+      if ((w.word_family || []).length) {
+        parts.push(`<div class="learn-sec"><div class="learn-sec-title">Họ từ (Word family)</div><div class="chip-grid">${w.word_family.map(f => `<span class="word-chip"><b>${esc(f.word)}</b>${f.pos ? ` <small class="muted">(${esc(f.pos)})</small>` : ''}${f.meaning_vi ? ` · ${esc(f.meaning_vi)}` : ''}</span>`).join('')}</div></div>`);
+      }
+      if ((w.collocations || []).length) {
+        parts.push(`<div class="learn-sec"><div class="learn-sec-title">Cụm từ hay đi kèm (Collocations)</div><div class="colloc-list">${w.collocations.map(c => `<div class="colloc-item"><button type="button" class="icon-btn" data-say="${esc(c.en)}" title="Nghe">${I('volume-2')}</button><div><b>${esc(c.en)}</b>${c.vi ? `<span>${esc(c.vi)}</span>` : ''}</div></div>`).join('')}</div></div>`);
+      }
+      if ((w.examples || []).length) {
+        parts.push(`<div class="learn-sec"><div class="learn-sec-title">Ví dụ ngữ cảnh TOEIC / công sở</div><div class="grammar-ex-list">${w.examples.slice(0, 3).map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button type="button" class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, w.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`);
+      }
+      if ((w.synonyms || []).length || (w.antonyms || []).length) {
+        parts.push(`<div class="learn-sec syn-ant-row">${(w.synonyms || []).length ? `<div><span class="learn-sec-title">Đồng nghĩa</span><div class="chip-grid">${w.synonyms.map(s => `<span class="badge ok">${esc(s)}</span>`).join('')}</div></div>` : ''}${(w.antonyms || []).length ? `<div><span class="learn-sec-title">Trái nghĩa</span><div class="chip-grid">${w.antonyms.map(s => `<span class="badge bad">${esc(s)}</span>`).join('')}</div></div>` : ''}</div>`);
+      }
+    }
+    return parts.join('');
+  }
+
+  function notifyWordGuideSaved(wordId) {
+    document.querySelectorAll('[data-word-guide]').forEach(btn => {
+      if (btn.dataset.wordGuide === wordId) {
+        btn.classList.add('has-guide');
+        if (btn.classList.contains('wg-row-btn')) btn.title = 'Xem giải thích & cách nhớ (đã lưu)';
+      }
+    });
+    window.dispatchEvent(new CustomEvent('tram:word-guide-saved', { detail: { wordId } }));
+  }
+
+  async function fetchAndSaveWordGuide(wordId) {
+    const w0 = V.find(x => x.id === wordId);
+    if (!w0) throw new Error('Không tìm thấy từ trong sổ');
+    const r = await runAI('word_explain', {
+      word: w0.word,
+      ipa: w0.ipa || '',
+      pos: w0.pos || '',
+      meaning: w0.meaning || '',
+      context: w0.context || '',
+    });
+    const idx = V.findIndex(x => x.id === wordId);
+    if (idx < 0) return { word: C.applyWordMemoryGuide(w0, r), guide: r };
+    V[idx] = C.applyWordMemoryGuide(V[idx], r);
+    saveVocab();
+    notifyWordGuideSaved(wordId);
+    return { word: V[idx], guide: r };
+  }
+
+  async function prefillWordMemoryBatch(words) {
+    const targets = (Array.isArray(words) ? words : []).filter(w => w && !C.hasWordMemoryGuide(w)).slice(0, 5);
+    if (!targets.length) return { updated: 0 };
+    const list = await runAI('word_explain_batch', {
+      words: targets.map(w => ({
+        id: w.id,
+        word: w.word,
+        ipa: w.ipa || '',
+        pos: w.pos || '',
+        meaning: w.meaning || '',
+      })),
+    });
+    let updated = 0;
+    const savedIds = [];
+    (Array.isArray(list) ? list : []).forEach(it => {
+      let idx = it.wordId ? V.findIndex(x => x.id === it.wordId) : -1;
+      if (idx < 0 && it.word) {
+        const key = String(it.word).trim().toLowerCase();
+        idx = V.findIndex(x => String(x.word || '').trim().toLowerCase() === key);
+      }
+      if (idx >= 0) {
+        V[idx] = C.applyWordMemoryGuide(V[idx], it);
+        updated++;
+        savedIds.push(V[idx].id);
+      }
+    });
+    if (updated > 0) {
+      saveVocab();
+      savedIds.forEach(notifyWordGuideSaved);
+    }
+    return { updated };
+  }
+
+  let wordGuideModalState = null;
+  let wordGuideEscBound = false;
+  const isWordGuideOpen = () => !!document.getElementById('wordGuideModal');
+  function closeWordMemoryModal() {
+    if (wordGuideModalState && wordGuideModalState.timer) clearInterval(wordGuideModalState.timer);
+    if (wordGuideModalState) wordGuideModalState.closed = true;
+    wordGuideModalState = null;
+    const el = document.getElementById('wordGuideModal');
+    if (el) el.remove();
+  }
+  function onWordGuideEsc(ev) {
+    if (ev.key === 'Escape' && document.getElementById('wordGuideModal')) {
+      ev.preventDefault();
+      closeWordMemoryModal();
+    }
+  }
+  function openWordMemoryModal(wordId, opts) {
+    const o = opts || {};
+    const cur = V.find(x => x.id === wordId);
+    if (!cur) return;
+    closeWordMemoryModal();
+
+    const st = {
+      wordId,
+      step: C.hasWordMemoryGuide(cur) && !o.force ? 'ready' : 'loading',
+      errMsg: '',
+      errOut: false,
+      startedAt: 0,
+      timer: null,
+      closed: false,
+    };
+    wordGuideModalState = st;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'wordGuideModal';
+    wrap.className = 'rm-modal-backdrop';
+    document.body.appendChild(wrap);
+    if (!wordGuideEscBound) {
+      wordGuideEscBound = true;
+      window.addEventListener('keydown', onWordGuideEsc);
+    }
+
+    function stopTimer() {
+      if (st.timer) { clearInterval(st.timer); st.timer = null; }
+    }
+
+    function render() {
+      if (st.closed) return;
+      const w = V.find(x => x.id === wordId) || cur;
+      let bodyHtml = '';
+      if (st.step === 'loading') {
+        const sec = st.startedAt ? Math.max(0, Math.round((Date.now() - st.startedAt) / 1000)) : 0;
+        bodyHtml = `<div class="center-col" style="padding:24px 8px">
+          <div class="spinner"></div>
+          <p>AI đang soạn giải thích &amp; cách nhớ theo phiên âm Latin… <b id="wgEl">${sec}</b> giây</p>
+          <p class="small muted">Soạn một lần rồi lưu luôn trong sổ từ để lần sau mở ra xem offline ngay.</p>
+        </div>`;
+      } else if (st.step === 'error') {
+        bodyHtml = `<div class="explain bad" style="margin-top:0">
+          <div class="verdict">${I('circle-alert')}${st.errOut ? 'Tài khoản Antigravity hết lượt' : 'AI chưa soạn được cách nhớ'}</div>
+          <p>${esc(st.errMsg)}</p>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button type="button" class="btn primary" data-wg="retry">${I('rotate-ccw')}Thử lại</button>
+          <button type="button" class="btn ghost" data-wg="close">Đóng</button>
+        </div>`;
+      } else {
+        bodyHtml = `
+          ${renderWordMemoryDetailsHtml(w, { compact: false })}
+          <div class="row" style="margin-top:16px">
+            <span class="small muted">Đã lưu trong sổ từ · xem offline bất cứ lúc nào</span>
+            <span class="spacer"></span>
+            <button type="button" class="btn sm ghost" data-wg="regen">${I('rotate-ccw')}Soạn lại</button>
+            <button type="button" class="btn sm primary" data-wg="close">Đóng</button>
+          </div>`;
+      }
+
+      wrap.innerHTML = `<div class="card card-pad rm-modal wg-modal" role="dialog" aria-modal="true" aria-label="Giải thích và cách nhớ từ vựng">
+        <div class="row" style="margin-bottom:8px">
+          <span class="badge soft">${I('lightbulb')}Giải thích &amp; cách nhớ</span>
+          ${w.box ? `<span class="badge boxb b${w.box}">Hộp ${w.box}</span>` : ''}
+          ${w.pos ? `<span class="badge soft">${esc(C.normPos(w.pos))}</span>` : ''}
+          <span class="spacer"></span>
+          <button type="button" class="icon-btn" data-wg="close" aria-label="Đóng">${I('x')}</button>
+        </div>
+        <div class="wg-head">
+          <button type="button" class="icon-btn" data-say="${esc(w.word)}" title="Nghe phát âm">${I('volume-2', 'i-lg')}</button>
+          <div style="flex:1;min-width:0">
+            <div class="row" style="gap:8px"><span class="wg-word">${esc(w.word)}</span>${w.ipa ? `<span class="muted">${esc(w.ipa)}</span>` : ''}</div>
+            ${w.meaning ? `<div class="wg-meaning">${esc(w.meaning)}</div>` : ''}
+          </div>
+        </div>
+        ${bodyHtml}
+      </div>`;
+    }
+
+    async function load() {
+      st.step = 'loading';
+      st.errMsg = '';
+      st.errOut = false;
+      st.startedAt = Date.now();
+      render();
+      stopTimer();
+      st.timer = setInterval(() => {
+        const el = wrap.querySelector('#wgEl');
+        if (el) el.textContent = String(Math.max(0, Math.round((Date.now() - st.startedAt) / 1000)));
+      }, 1000);
+      try {
+        await fetchAndSaveWordGuide(wordId);
+        stopTimer();
+        if (st.closed) return;
+        st.step = 'ready';
+        render();
+      } catch (e) {
+        stopTimer();
+        if (st.closed) return;
+        st.errOut = e && e.code === 'het_luot';
+        st.errMsg = st.errOut
+          ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản trong Antigravity rồi bấm Thử lại.'
+          : (e && e.message) || 'Lỗi không rõ';
+        st.step = 'error';
+        render();
+      }
+    }
+
+    wrap.addEventListener('click', ev => {
+      if (ev.target === wrap) { closeWordMemoryModal(); return; }
+      const say = ev.target.closest('[data-say]');
+      if (say) { speak(say.dataset.say); return; }
+      const b = ev.target.closest('[data-wg]');
+      if (!b) return;
+      const act = b.dataset.wg;
+      if (act === 'close') return closeWordMemoryModal();
+      if (act === 'regen') return load();
+      if (act === 'retry') {
+        const pre = st.errOut ? api('/ai/retry', 'POST').catch(() => {}) : Promise.resolve();
+        pre.then(() => load());
+      }
+    });
+
+    render();
+    if (st.step === 'loading') load();
+  }
+
+  let wordGuideDelegateBound = false;
+  function initWordGuideDelegate() {
+    if (wordGuideDelegateBound) return;
+    wordGuideDelegateBound = true;
+    document.addEventListener('click', ev => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-word-guide]') : null;
+      if (!btn || btn.closest('#wordGuideModal')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const wid = btn.dataset.wordGuide;
+      if (wid) openWordMemoryModal(wid);
+    });
+  }
+
   function viewVocab() {
     const k = today();
     const qTab = routeQuery().get('tab');
@@ -2603,8 +2863,11 @@
     let albGroup = 'Tất cả', albSearch = '', albLimit = 24, catalogOpen = false;
     let reviewQ = '', newQ = '', newAlbFilter = '';
     let bufCounts = { vocab_quiz: null, new_word_cards: null };
+    let batchGuideBusy = false;
     let dead = false;
-    onCleanup(() => { dead = true; });
+    const onGuideSaved = () => { if (!dead && tab === 'review') render(); };
+    window.addEventListener('tram:word-guide-saved', onGuideSaved);
+    onCleanup(() => { dead = true; window.removeEventListener('tram:word-guide-saved', onGuideSaved); });
 
     api('/buffer/warm', 'POST', { kinds: ['vocab_quiz'] }).catch(() => {});
     const selAlb0 = defaultNewAlbum();
@@ -2649,7 +2912,7 @@
       const list = C.learnedWords(V).filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n));
       const shown = list.slice(0, 60);
       el.innerHTML = shown.length
-        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.album ? ` <span class="badge soft">${esc(w.album)}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
+        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${w.album ? ` <span class="badge soft">${esc(w.album)}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
           (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ nữa, gõ để tìm.</div>` : '')
         : '<div class="empty">Không có từ đang ôn nào khớp.</div>';
     }
@@ -2747,6 +3010,7 @@
 
       let body = '';
       if (tab === 'review') {
+        const missingGuides = C.pickWords(C.learnedWords(V).filter(w => !C.hasWordMemoryGuide(w)), k, 5);
         body = `
           <div class="section-title" style="margin-top:16px">${I('swords')}Game ôn tập <span class="spacer"></span><span class="small muted">${vs.due} từ đến hạn · chỉ lấy từ đang ôn</span></div>
           <div class="grid cols-2">${games.map(g => `<a class="card game-card" href="#/tu-vung/${g[0]}"><span class="gicon">${I(g[1], 'i-lg')}</span><div><b>${g[2]}</b><p>${g[3]}</p><span class="badge soft">${g[4]}</span>${g[0] === 'dau-nhanh' ? ' <span class="badge soft" data-qcount>…</span>' : ''}</div></a>`).join('')}</div>
@@ -2758,8 +3022,13 @@
           </div>
           <div class="section-title">${I('plus')}Thêm từ vào sổ ôn</div>
           <div class="card card-pad"><form class="row" id="addForm"><input class="input" name="word" placeholder="Từ hoặc cụm từ tiếng Anh" required style="flex:2;min-width:180px"><input class="input" name="hint" placeholder="Nghĩa (không bắt buộc)" style="flex:2;min-width:160px"><button class="btn primary">${I('sparkles')}Thêm, AI điền giúp</button></form>
-            <div class="small muted" style="margin-top:8px">AI tự điền phiên âm, từ loại, nghĩa và 2 câu ví dụ. Từ thêm ở đây vào ngay hộp 1 để ôn hôm nay.</div></div>
-          <div class="section-title">${I('book-open')}Sổ từ đang ôn (${vs.total}) <span class="spacer"></span><input class="input sm-input" id="q" placeholder="Tìm từ, nghĩa hoặc album…" value="${esc(reviewQ)}"></div>
+            <div class="small muted" style="margin-top:8px">AI tự điền phiên âm (IPA + đọc Latin), từ loại, nghĩa, giải thích + mẹo nhớ và 2 câu ví dụ. Từ thêm ở đây vào ngay hộp 1 để ôn hôm nay.</div></div>
+          <div class="section-title">${I('book-open')}Sổ từ đang ôn (${vs.total}) <span class="spacer"></span>
+            <div class="row">
+              ${missingGuides.length ? `<button type="button" class="btn sm" data-act="batch-word-guide" ${batchGuideBusy ? 'disabled' : ''}>${I('lightbulb')}${batchGuideBusy ? 'Đang soạn ' + missingGuides.length + ' từ…' : 'Soạn cách nhớ ' + missingGuides.length + ' từ đến hạn'}</button>` : ''}
+              <input class="input sm-input" id="q" placeholder="Tìm từ, nghĩa hoặc album…" value="${esc(reviewQ)}">
+            </div>
+          </div>
           <div class="card" id="wordList"></div>`;
       } else {
         const importedAlbumOpts = ns.albums.filter(a => a.pending > 0);
@@ -2958,6 +3227,23 @@
       const act = e.target.closest('[data-act]');
       if (!act) return;
       const a = act.dataset.act;
+      if (a === 'batch-word-guide') {
+        if (batchGuideBusy) return;
+        const targets = C.pickWords(C.learnedWords(V).filter(w => !C.hasWordMemoryGuide(w)), k, 5);
+        if (!targets.length) return toast('Các từ đang ôn đều đã có cách nhớ rồi!', 'ok');
+        batchGuideBusy = true; render();
+        try {
+          const r = await prefillWordMemoryBatch(targets);
+          batchGuideBusy = false;
+          toast('Đã lưu giải thích & cách nhớ (Latin) cho ' + r.updated + ' từ', 'ok');
+          if (!dead) render();
+        } catch (err) {
+          batchGuideBusy = false;
+          toast('AI chưa soạn được: ' + err.message, 'bad');
+          if (!dead) render();
+        }
+        return;
+      }
       if (a === 'toggle-import') { showImport = !showImport; return render(); }
       if (a === 'more-albums') { albLimit += 24; return renderAlbumCards(); }
       if (a === 'go-learn') {
@@ -3013,7 +3299,7 @@
     const k = today();
     const shown = list.slice(0, 60);
     el.innerHTML = shown.length
-      ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span></b><span>${esc(w.meaning)}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
+      ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}</b><span>${esc(w.meaning)}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
         (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ nữa, gõ để tìm.</div>` : '')
       : '<div class="empty">Không có từ nào khớp.</div>';
   }
@@ -3045,6 +3331,10 @@
         examples: (o.prefill.examples || []).slice(0, 3),
         pending: false,
       });
+      if (o.prefill.phonetic_vi) entry.phonetic_vi = o.prefill.phonetic_vi;
+      if (o.prefill.explain_vi) entry.explain_vi = o.prefill.explain_vi;
+      if (o.prefill.etymology_vi) entry.etymology_vi = o.prefill.etymology_vi;
+      if (o.prefill.mnemonic_vi) entry.mnemonic_vi = o.prefill.mnemonic_vi;
     }
     V.unshift(entry);
     saveVocab();
@@ -3060,6 +3350,10 @@
       const cur = V.find(x => x.id === id);
       if (cur) {
         Object.assign(cur, { word: r.word || clean, ipa: r.ipa || '', pos: C.normPos(r.pos), meaning: hint || r.meaning, examples: (r.examples || []).slice(0, 3), pending: false });
+        if (r.phonetic_vi) cur.phonetic_vi = r.phonetic_vi;
+        if (r.explain_vi) cur.explain_vi = r.explain_vi;
+        if (r.etymology_vi) cur.etymology_vi = r.etymology_vi;
+        if (r.mnemonic_vi) cur.mnemonic_vi = r.mnemonic_vi;
         saveVocab();
         if (!o.silent) toast('AI đã điền xong "' + cur.word + '"', 'ok');
       }
@@ -3234,33 +3528,103 @@
     const queue = C.pickWords(C.learnedWords(V), k, 20).map(w => ({ id: w.id, again: false }));
     if (!queue.length) return noWords();
     let i = 0, flipped = false, ok = 0, fail = 0, xp = 0;
+    let explainBusy = false, explainErr = '', batchBusy = false, dead = false;
+    const onGuideSaved = () => { if (!dead && i < queue.length) render(); };
+    window.addEventListener('tram:word-guide-saved', onGuideSaved);
+    onCleanup(() => { dead = true; window.removeEventListener('tram:word-guide-saved', onGuideSaved); });
     const word = () => V.find(w => w.id === queue[i].id);
+    function remainingMissing() {
+      const seen = new Set();
+      const out = [];
+      for (let j = i; j < queue.length; j++) {
+        const id = queue[j].id;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const w = V.find(x => x.id === id);
+        if (w && !C.hasWordMemoryGuide(w)) out.push(w);
+      }
+      return out;
+    }
+    async function explainCurrent() {
+      const w = word();
+      if (!w || explainBusy) return;
+      const curIdx = i;
+      explainBusy = true; explainErr = ''; render();
+      try {
+        await fetchAndSaveWordGuide(w.id);
+        if (dead || i !== curIdx) return;
+        explainBusy = false;
+        render();
+      } catch (e) {
+        if (dead || i !== curIdx) return;
+        explainBusy = false;
+        explainErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt.' : e.message;
+        render();
+      }
+    }
+    async function batchPrefill() {
+      if (batchBusy) return;
+      const miss = remainingMissing().slice(0, 5);
+      if (!miss.length) return toast('Các thẻ còn lại đều đã có cách nhớ rồi!', 'ok');
+      batchBusy = true; render();
+      try {
+        const r = await prefillWordMemoryBatch(miss);
+        batchBusy = false;
+        toast('Đã soạn & lưu cách nhớ (Latin) cho ' + r.updated + ' thẻ', 'ok');
+        if (!dead && i < queue.length) render();
+      } catch (e) {
+        batchBusy = false;
+        toast('AI chưa soạn được: ' + e.message, 'bad');
+        if (!dead && i < queue.length) render();
+      }
+    }
     function render() {
       if (i >= queue.length) return end();
       const w = word();
+      if (!w) { i++; return render(); }
+      const hasGuide = C.hasWordMemoryGuide(w);
+      const guideHtml = renderWordMemoryDetailsHtml(w, { compact: true });
+      const missLeft = remainingMissing().length;
+      const guideCtrl = hasGuide
+        ? `<div class="flash-guide-acts"><button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}Xem đầy đủ / Soạn lại <kbd>E</kbd></button></div>`
+        : (explainBusy
+            ? `<div class="flash-guide-busy"><div class="spinner" style="width:16px;height:16px;border-width:2px"></div><span class="small muted">AI đang soạn giải thích &amp; cách nhớ theo phiên âm Latin…</span></div>`
+            : `<div class="flash-guide-acts"><button type="button" class="btn sm" data-act="flash-explain">${I('lightbulb')}Giải thích &amp; cách nhớ (Latin) <kbd>E</kbd></button>${explainErr ? `<span class="small bad-text">${esc(explainErr)}</span>` : ''}</div>`);
       view.innerHTML = page(`
         ${gameHead('Lật thẻ', (i + 1) + '/' + queue.length, 'Nhớ ' + ok + ' · Quên ' + fail)}
         <div class="flash ${flipped ? 'flipped' : ''}" id="card">
           <div class="face front"><div class="fw">${esc(w.word)}</div><div class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</div>${queue[i].again ? '<span class="badge soft">ôn lại</span>' : ''}<div class="small muted hint-line">Bấm vào thẻ hoặc phím Space để lật</div></div>
-          <div class="face back"><div class="fw sm">${esc(w.word)}</div><div class="meaning">${esc(w.meaning)}</div>${w.mnemonic_vi ? `<div class="ex"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</div>` : ''}${(w.examples || []).slice(0, 2).map(x => `<div class="ex">${esc(x.en)}${x.vi ? `<span>${esc(x.vi)}</span>` : ''}</div>`).join('')}</div>
+          <div class="face back">
+            <div class="fw sm">${esc(w.word)} <span class="small muted" style="font-weight:400">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span></div>
+            <div class="meaning">${esc(w.meaning)}</div>
+            <div class="flash-guide">${guideHtml}${guideCtrl}</div>
+            ${(w.examples || []).slice(0, 2).map(x => `<div class="ex">${esc(x.en)}${x.vi ? `<span>${esc(x.vi)}</span>` : ''}</div>`).join('')}
+          </div>
         </div>
         <div class="row center" style="margin-top:18px">
           <button class="btn" data-say="${esc(w.word)}">${I('volume-2')}Nghe</button>
           ${flipped ? `<button class="btn danger" data-ans="0">${I('x')}Quên <kbd>1</kbd></button><button class="btn primary" data-ans="1">${I('check')}Nhớ <kbd>2</kbd></button>` : `<button class="btn primary" data-flip>Lật thẻ <kbd>Space</kbd></button>`}
-        </div>`, 'game');
+        </div>
+        ${missLeft ? `<div class="row center" style="margin-top:10px"><button type="button" class="btn sm ghost" data-act="flash-batch" ${batchBusy ? 'disabled' : ''}>${I('sparkles')}${batchBusy ? 'Đang soạn cách nhớ (Latin)…' : 'Soạn sẵn cách nhớ ' + Math.min(5, missLeft) + ' thẻ chưa có'}</button></div>` : ''}`, 'game');
     }
     function answer(good) {
       const q = queue[i];
       if (!q.again) { reviewWord(q.id, good); progress('vocab', 1); }
       if (good) { ok++; xp += C.XP.review_ok; } else { fail++; xp += C.XP.review_fail; if (!q.again) queue.push({ id: q.id, again: true }); }
-      i++; flipped = false; render();
+      i++; flipped = false; explainBusy = false; explainErr = ''; render();
     }
     function end() {
       addXp(xp); save(); renderTop();
       view.innerHTML = page(gameHead('Lật thẻ', 'Xong!') + gameEnd('Xong lượt lật thẻ!', [['Nhớ', ok], ['Quên', fail], ['XP', '+' + xp]]), 'game');
     }
     view.onclick = e => {
-      if (e.target.closest('[data-act="again"]')) return route();
+      if (e.target.closest('[data-word-guide]')) return;
+      const act = e.target.closest('[data-act]');
+      if (act) {
+        if (act.dataset.act === 'again') return route();
+        if (act.dataset.act === 'flash-explain') return explainCurrent();
+        if (act.dataset.act === 'flash-batch') return batchPrefill();
+      }
       const s = e.target.closest('[data-say]');
       if (s) return speak(s.dataset.say);
       const a = e.target.closest('[data-ans]');
@@ -3268,10 +3632,17 @@
       if ((e.target.closest('[data-flip]') || e.target.closest('#card')) && !flipped) { flipped = true; render(); }
     };
     document.onkeydown = e => {
-      if (i >= queue.length || e.target.tagName === 'INPUT') return;
+      if (isWordGuideOpen() || i >= queue.length || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.code === 'Space') { e.preventDefault(); if (!flipped) { flipped = true; render(); } }
       else if (flipped && e.key === '1') answer(false);
       else if (flipped && e.key === '2') answer(true);
+      else if (flipped && (e.key === 'e' || e.key === 'E')) {
+        e.preventDefault();
+        const w = word();
+        if (!w) return;
+        if (!C.hasWordMemoryGuide(w)) explainCurrent();
+        else openWordMemoryModal(w.id);
+      }
     };
     render();
   }
@@ -3335,9 +3706,12 @@
       if (rec) S.best.quick = score;
       save(); renderTop();
       if (rec && score > 0) celebrate();
-      const mist = wrong.map((q, x) => q.src === 'ai'
-        ? `<div class="issue"><div>${esc(q.sentence).replace('____', `<b>${esc(q.options[q.answer])}</b>`)}</div><span>${esc(q.explain_vi || '')}${q.translation_vi ? ' · ' + esc(q.translation_vi) : ''}</span><button class="btn sm ghost" data-report="${x}">${I('flag')}Báo sai</button></div>`
-        : `<div class="issue"><div>${esc(q.prompt)} → <b>${esc(q.options[q.answer])}</b></div><span>Bạn chọn: ${esc(q.options[q.picked])}</span></div>`).join('');
+      const mist = wrong.map((q, x) => {
+        const gBtn = q.wordId && byId.has(q.wordId) ? `<button type="button" class="btn sm ghost" data-word-guide="${esc(q.wordId)}">${I('lightbulb')}Cách nhớ</button>` : '';
+        return q.src === 'ai'
+          ? `<div class="issue"><div>${esc(q.sentence).replace('____', `<b>${esc(q.options[q.answer])}</b>`)}</div><span>${esc(q.explain_vi || '')}${q.translation_vi ? ' · ' + esc(q.translation_vi) : ''}</span><div class="row" style="margin-top:4px">${gBtn}<button class="btn sm ghost" data-report="${x}">${I('flag')}Báo sai</button></div></div>`
+          : `<div class="issue"><div>${esc(q.prompt)} → <b>${esc(q.options[q.answer])}</b></div><span>Bạn chọn: ${esc(q.options[q.picked])}</span>${gBtn ? `<div class="row" style="margin-top:4px">${gBtn}</div>` : ''}</div>`;
+      }).join('');
       view.innerHTML = page(gameHead('Đấu nhanh 60 giây', 'Hết giờ!') + gameEnd(rec && score > 0 ? 'Kỷ lục mới!' : 'Hết giờ!', [['Điểm', score], ['Đúng', correct + '/' + answered], ['Combo dài nhất', bestCombo], ['XP', '+' + xp]], wrong.length ? `<div class="mistakes"><div class="res-title">Câu sai, xem lại cho nhớ</div>${mist}</div>` : ''), 'game');
     }
     function tick() {
@@ -3364,7 +3738,7 @@
       const r = e.target.closest('[data-report]');
       if (r) report({ kind: 'vocab_quiz', item: wrong[Number(r.dataset.report)] });
     };
-    document.onkeydown = e => { if (endAt && !finished && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1); };
+    document.onkeydown = e => { if (!isWordGuideOpen() && endAt && !finished && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1); };
     intro();
   }
 
@@ -3440,16 +3814,19 @@
     const k = today();
     const list = C.pickWords(C.learnedWords(V), k, 10);
     if (!list.length) return noWords();
-    let i = 0, ok = 0, checked = false, lastGood = false, typed = '';
+    let i = 0, ok = 0, checked = false, lastGood = false, typed = '', dead = false;
     const missed = [];
+    const onGuideSaved = () => { if (!dead && checked && i < list.length) render(); };
+    window.addEventListener('tram:word-guide-saved', onGuideSaved);
+    onCleanup(() => { dead = true; window.removeEventListener('tram:word-guide-saved', onGuideSaved); });
     function render() {
       if (i >= list.length) return end();
-      const w = list[i];
+      const w = V.find(x => x.id === list[i].id) || list[i];
       view.innerHTML = page(`${gameHead('Nghe rồi gõ', (i + 1) + '/' + list.length, 'Đúng ' + ok)}
         <div class="card card-pad center-col">
           <div class="row center"><button class="btn primary" data-act="say">${I('volume-2')}Nghe</button><button class="btn" data-act="slow">Nghe chậm</button></div>
           <input class="input big-input" id="ans" placeholder="Gõ từ bạn nghe được rồi Enter" autocomplete="off" spellcheck="false" ${checked ? 'disabled' : ''} value="${esc(typed)}">
-          ${checked ? `<div class="explain ${lastGood ? 'ok' : 'bad'}"><div class="verdict">${lastGood ? I('circle-check-big') + 'Chính xác!' : I('circle-x') + 'Chưa đúng'}</div><p><b>${esc(w.word)}</b> ${esc(w.ipa)} · ${esc(w.meaning)}</p></div><button class="btn primary" data-act="next">Tiếp <kbd>Enter</kbd></button>` : `<button class="btn ghost sm" data-act="skip">Chịu, xem đáp án</button>`}
+          ${checked ? `<div class="explain ${lastGood ? 'ok' : 'bad'}"><div class="verdict">${lastGood ? I('circle-check-big') + 'Chính xác!' : I('circle-x') + 'Chưa đúng'}</div><p><b>${esc(w.word)}</b> ${esc(w.ipa)}${w.phonetic_vi ? ` · <span class="wg-inline-phon">${esc(w.phonetic_vi)}</span>` : ''} · ${esc(w.meaning)}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}</div><div class="row center"><button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}${C.hasWordMemoryGuide(w) ? 'Xem cách nhớ' : 'Giải thích & cách nhớ (Latin)'}</button><button class="btn primary" data-act="next">Tiếp <kbd>Enter</kbd></button></div>` : `<button class="btn ghost sm" data-act="skip">Chịu, xem đáp án</button>`}
         </div>`, 'game');
       if (!checked) { const inp = $('#ans'); inp.focus(); later(300, () => speak(w.word)); }
     }
@@ -3468,7 +3845,7 @@
     function end() {
       const xp = ok * C.XP.dictation_ok;
       addXp(xp); save(); renderTop();
-      view.innerHTML = page(gameHead('Nghe rồi gõ', 'Xong!') + gameEnd('Xong lượt nghe!', [['Đúng', ok + '/' + list.length], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ cần nghe lại</div>${missed.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)}</div><span>${esc(w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
+      view.innerHTML = page(gameHead('Nghe rồi gõ', 'Xong!') + gameEnd('Xong lượt nghe!', [['Đúng', ok + '/' + list.length], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ cần nghe lại</div>${missed.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)} <button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
     }
     view.onclick = e => {
       const a = e.target.closest('[data-act]');
@@ -3483,7 +3860,7 @@
       if (act === 'next') return next();
     };
     document.onkeydown = e => {
-      if (e.key !== 'Enter' || i >= list.length) return;
+      if (isWordGuideOpen() || e.key !== 'Enter' || i >= list.length) return;
       e.preventDefault();
       if (checked) next(); else check(false);
     };
@@ -3548,7 +3925,7 @@
       const xp = hits * C.XP.boss_hit + (boss.won ? C.XP.boss_win : 0);
       addXp(xp); save(); renderTop();
       if (boss.won) { celebrate(); toast('Hạ gục boss! +' + C.XP.boss_win + ' XP thưởng', 'quest'); }
-      const list = words.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)}${failed.has(w.id) ? ' <span class="badge bad">sai trong trận</span>' : ''}</div><span>${esc(w.meaning)}</span></div>`).join('');
+      const list = words.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)}${failed.has(w.id) ? ' <span class="badge bad">sai trong trận</span>' : ''} <button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(w.meaning)}</span></div>`).join('');
       view.innerHTML = page(gameHead('Boss từ khó', boss.won ? 'Thắng!' : 'Thua') + gameEnd(boss.won ? 'Hạ gục boss!' : 'Boss thắng ván này, thử lại nhé!', [['Đánh trúng', hits], ['Đánh trượt', misses], ['Máu boss còn', boss.hp + '/' + boss.max], ['XP', '+' + xp]], `<div class="mistakes"><div class="res-title">Các từ của boss</div>${list}</div>`), 'game');
     }
     view.onclick = e => {
@@ -3559,7 +3936,7 @@
       const o = e.target.closest('[data-opt]');
       if (o) pick(Number(o.dataset.opt));
     };
-    document.onkeydown = e => { if (started && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1); };
+    document.onkeydown = e => { if (!isWordGuideOpen() && started && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1); };
     intro();
   }
 
@@ -3611,10 +3988,12 @@
     const graded = new Set();
     const log = [];
     function stopDTimer() { if (dTimer) { clearInterval(dTimer); dTimer = null; } }
-    onCleanup(() => { dead = true; stopDTimer(); });
+    const onGuideSaved = () => { if (!dead && phase !== 'wait' && i < list.length) render(); };
+    window.addEventListener('tram:word-guide-saved', onGuideSaved);
+    onCleanup(() => { dead = true; stopDTimer(); window.removeEventListener('tram:word-guide-saved', onGuideSaved); });
     function render() {
       if (i >= list.length) return end();
-      const w = list[i];
+      const w = V.find(x => x.id === list[i].id) || list[i];
       let body = '';
       if (phase === 'write') {
         body = `<textarea class="input sent-input" id="sent" rows="3" placeholder="Viết một câu tiếng Anh có dùng “${esc(w.word)}”… (Ctrl+Enter để chấm)" spellcheck="false">${esc(draft)}</textarea>
@@ -3661,7 +4040,7 @@
       }
       view.innerHTML = page(`${gameHead('Đặt câu', (i + 1) + '/' + list.length, 'Đúng ' + okN)}
         <div class="card card-pad sentence-card">
-          <div class="sword"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><b>${esc(w.word)}</b><span class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span></div>
+          <div class="sword"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><b>${esc(w.word)}</b><span class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? `<span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}<span class="spacer"></span><button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}" title="Xem giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)">${I('lightbulb')}Cách nhớ</button></div>
           <div class="smeaning">${esc(w.meaning)}</div>
           ${body}
         </div>
@@ -3797,7 +4176,7 @@
       if (act === 's-discuss-retry') return sendSentenceDiscuss(undefined, true);
     };
     document.onkeydown = e => {
-      if (i >= list.length) return;
+      if (isWordGuideOpen() || i >= list.length) return;
       const inField = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && phase === 'write') { e.preventDefault(); return grade(); }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && phase === 'result' && e.target && e.target.id === 'sDiscussMsg') { e.preventDefault(); return sendSentenceDiscuss(undefined, false); }
@@ -4266,14 +4645,16 @@
                 <button class="icon-btn" data-say="${esc(card.word)}" title="Nghe phát âm">${I('volume-2', 'i-lg')}</button>
                 <div style="flex:1;min-width:0">
                   <div class="row"><span class="learn-rev-word">${esc(card.word)}</span><span class="muted">${esc(card.ipa)}</span>${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}</div>
+                  ${card.phonetic_vi ? `<div class="wg-phonetic" style="margin-top:6px">${I('volume-2')}<span>Đọc chữ Latin: <b>${esc(card.phonetic_vi)}</b></span></div>` : ''}
                   <div class="learn-rev-vi">${esc(card.meaning_vi)}</div>
                   <div class="small muted">${esc(card.definition_en)}</div>
+                  ${card.explain_vi ? `<div class="wg-explain" style="margin-top:8px">${nl2br(card.explain_vi)}</div>` : ''}
                 </div>
               </div>
               <div class="mnemonic-box">
-                <div class="mnemonic-head">${I('lightbulb')}<b>Mẹo nhớ</b></div>
-                <div>${nl2br(card.mnemonic_vi)}</div>
+                <div class="mnemonic-head">${I('lightbulb')}<b>Mẹo nhớ (phiên âm &amp; gốc Latin)</b></div>
                 ${card.etymology_vi ? `<div class="etym-line"><b>Gốc từ:</b> ${esc(card.etymology_vi)}</div>` : ''}
+                <div${card.etymology_vi ? ' style="margin-top:6px"' : ''}>${nl2br(card.mnemonic_vi)}</div>
               </div>
               ${famHtml}
               ${colHtml}
@@ -4742,7 +5123,7 @@
     }
 
     view.innerHTML = page(`
-      ${head('Ngữ pháp', 'Hệ thống chủ điểm ngữ pháp theo nhóm, kèm giải thích dễ hiểu bằng AI, bài luyện 5 câu trộn 4 dạng và lặp lại ngắt quãng Leitner.', 'TOEIC S&W')}
+      ${head('Ngữ pháp', 'Hệ thống chủ điểm ngữ pháp theo nhóm, kèm giải thích dễ hiểu bằng AI, bài luyện 6 câu mức Vừa → Khó (trộn nhiều dạng) và chấm điểm công bằng theo Leitner.', 'TOEIC S&W')}
       ${renderTodayHereCard('grammar')}
       <div class="grid cols-3">
         <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung TOEIC S&amp;W</div></div>
@@ -4819,9 +5200,11 @@
     const topicPayload = { id: topic.id, title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note };
     let dead = false;
     let cacheState = 'loading', explain = null, explainErr = '';
+    let pracDiff = S.grammarDiff === 'hard' ? 'hard' : 'medium';
     const blankPrac = st => ({
       state: st || 'idle', error: '', items: [], idx: 0, sub: null, draft: '', checking: false, res: null,
       log: [], ok: 0, xp: 0, prevBox: 1, nextBox: 1, nextDue: today(), passed: false,
+      outcome: 'down', passNeed: 4, holdNeed: 3, difficulty: pracDiff,
       retryOpen: false, retryDraft: '', retryChecking: false, retryError: '', recheckCount: 0,
       dOpen: true, dDraft: '', dBusy: false, dErr: '', dStart: 0,
     });
@@ -4894,15 +5277,50 @@
       </div>`;
     }
 
-    const TYPE_LABEL = { mcq: 'Chọn đáp án', fix_error: 'Tìm & sửa lỗi', rewrite: 'Viết lại câu', write: 'Tự viết câu (AI chấm)' };
+    const TYPE_LABEL = {
+      mcq: 'Chọn đáp án (bẫy)',
+      cloze: 'Tự điền vào chỗ trống',
+      fix_error: 'Tìm & sửa lỗi',
+      rewrite: 'Viết lại câu',
+      combine: 'Ghép 2 câu',
+      translate: 'Dịch Việt → Anh',
+      write: 'Tự viết câu (AI chấm)',
+    };
+    const TEXT_TYPES = new Set(['cloze', 'rewrite', 'combine', 'translate', 'write']);
+    function grammarQuestionMeta(q) {
+      if (!q) return { original: '', hint_en: '', sample: '', explain: '' };
+      if (q.type === 'cloze') {
+        return { original: q.sentence || '', hint_en: q.cue || '', sample: q.answer || '', explain: q.explain_vi || '' };
+      }
+      if (q.type === 'combine') {
+        const orig = Array.isArray(q.sentences) ? q.sentences.map((s, idx) => (idx + 1) + ') ' + s).join('\n') : '';
+        return { original: orig, hint_en: q.hint_en || q.starter || '', sample: q.answer || '', explain: q.explain_vi || '' };
+      }
+      if (q.type === 'translate') {
+        const hints = [];
+        if (q.hint_en) hints.push(q.hint_en);
+        if (Array.isArray(q.vocab_hints) && q.vocab_hints.length) hints.push('Từ gợi ý: ' + q.vocab_hints.join(', '));
+        return { original: q.source_vi || '', hint_en: hints.join(' · '), sample: q.sample || '', explain: q.explain_vi || '' };
+      }
+      if (q.type === 'rewrite') {
+        return { original: q.original || '', hint_en: q.starter || '', sample: q.answer || '', explain: q.explain_vi || '' };
+      }
+      return { original: '', hint_en: q.hint_en || '', sample: q.sample || '', explain: '' };
+    }
+    function grammarItemBadgeHtml(it) {
+      const evi = C.grammarVerdictInfo(it);
+      if (it && it.ok) return '<span class="badge ok">Đúng (+1đ)</span>';
+      if (evi.cls === 'warn') return `<span class="badge warn">${esc(evi.title)}${evi.badgeText ? ' · ' + esc(evi.badgeText) : ''}</span>`;
+      return '<span class="badge bad">Chưa đúng</span>';
+    }
 
     function renderRechecksHtml(list) {
       const items = Array.isArray(list) ? list.filter(x => x && x.sentence) : [];
       if (!items.length) return '';
       return `<div class="grammar-recheck-log"><div class="small muted"><b>Các lần chấm lại (không đổi điểm):</b></div>${items.map((rc, ri) => {
         const rvi = C.grammarVerdictInfo(rc);
-        const rLbl = rvi.cls === 'ok' ? 'Đúng' : (rvi.cls === 'warn' ? 'Đúng cấu trúc · chưa khớp ý đề' : 'Chưa đúng');
-        return `<div><span class="badge ${rvi.cls}">Lần ${ri + 1}: ${rLbl}</span> ${esc(rc.sentence)}${rc.why_vi ? `<div class="small muted">${esc(rc.why_vi)}</div>` : ''}</div>`;
+        const rLbl = rvi.cls === 'ok' ? 'Đúng' : (rvi.cls === 'warn' ? rvi.title : 'Chưa đúng');
+        return `<div><span class="badge ${rvi.cls}">Lần ${ri + 1}: ${esc(rLbl)}</span> ${esc(rc.sentence)}${rc.why_vi ? `<div class="small muted">${esc(rc.why_vi)}</div>` : ''}</div>`;
       }).join('')}</div>`;
     }
 
@@ -4918,22 +5336,30 @@
         list.map(sess => {
           const discussCount = (sess.items || []).reduce((acc, it) => acc + ((it.discuss && it.discuss.length) || 0), 0);
           const rows = (sess.items || []).map((it, qi) => {
-            const evi = C.grammarVerdictInfo(it);
-            const vBadge = it.ok
-              ? '<span class="badge ok">Đúng</span>'
-              : (evi.cls === 'warn' ? '<span class="badge warn">Đúng cấu trúc · chưa khớp ý đề</span>' : '<span class="badge bad">Chưa đúng</span>');
+            const vBadge = grammarItemBadgeHtml(it);
             let detail = '';
-            if (it.type === 'mcq' && it.sentence && it.answerText) detail = esc(it.sentence).replace('____', `<b>${esc(it.answerText)}</b>`);
-            else if (it.type === 'fix_error' && it.answerText) detail = `Câu đúng: <b>${esc(it.answerText)}</b>`;
-            else if (it.type === 'rewrite') detail = (it.answerText ? `Đáp án chuẩn: <b>${esc(it.answerText)}</b>` : '') + (it.user ? `<br>Bạn viết: ${esc(it.user)}` : '');
-            else detail = (it.fixed ? `Bản chuẩn: <b>${esc(it.fixed)}</b>` : (it.answerText ? `Câu mẫu: <b>${esc(it.answerText)}</b>` : '')) + (it.user ? `<br>Bạn viết: ${esc(it.user)}` : '');
+            if ((it.type === 'mcq' || it.type === 'cloze') && it.sentence && it.answerText) {
+              detail = esc(it.sentence).replace('____', `<b>${esc(it.answerText)}</b>`) + (it.type === 'cloze' && it.user ? `<br>Bạn gõ: ${esc(it.user)}` : '');
+            } else if (it.type === 'fix_error' && it.answerText) {
+              detail = `Câu đúng: <b>${esc(it.answerText)}</b>`;
+            } else if (it.type === 'rewrite' || it.type === 'combine') {
+              detail = (it.answerText ? `Đáp án chuẩn: <b>${esc(it.answerText)}</b>` : '') + (it.user ? `<br>Bạn viết: ${esc(it.user)}` : '');
+            } else if (it.type === 'translate') {
+              detail = (it.source_vi ? `<span class="small muted">Đề dịch:</span> ${esc(it.source_vi)}<br>` : '') +
+                (it.fixed ? `Bản chuẩn: <b>${esc(it.fixed)}</b>` : (it.answerText ? `Bản mẫu: <b>${esc(it.answerText)}</b>` : '')) +
+                (it.user ? `<br>Bạn dịch: ${esc(it.user)}` : '');
+            } else {
+              detail = (it.fixed ? `Bản chuẩn: <b>${esc(it.fixed)}</b>` : (it.answerText ? `Câu mẫu: <b>${esc(it.answerText)}</b>` : '')) + (it.user ? `<br>Bạn viết: ${esc(it.user)}` : '');
+            }
             return `<div class="issue"><div>${vBadge} <span class="badge soft">${TYPE_LABEL[it.type] || esc(it.type)}</span> Câu ${qi + 1}</div>${it.prompt_vi ? `<div class="small muted">${esc(it.prompt_vi)}</div>` : ''}${detail ? `<div>${detail}</div>` : ''}${it.why ? `<span>${esc(it.why)}</span>` : ''}${renderRechecksHtml(it.rechecks)}${renderSavedDiscussDetails(it.discuss)}</div>`;
           }).join('');
+          const sessCls = (sess.outcome === 'up' || sess.passed) ? 'ok' : (sess.outcome === 'hold' ? 'warn' : 'soft');
           return `<details class="card grammar-sess-card">
             <summary>
               <b>${fmtDate(sess.t)}</b>
-              <span class="badge ${sess.passed ? 'ok' : 'soft'}">${sess.ok}/${sess.total} câu</span>
+              <span class="badge ${sessCls}">${fmtScore(sess.ok)}/${sess.total} điểm</span>
               <span class="badge soft">Hộp ${sess.prevBox} → ${sess.nextBox}</span>
+              ${sess.difficulty === 'hard' ? '<span class="badge warn">Khó</span>' : ''}
               ${discussCount ? `<span class="badge soft">${I('message-square')}${discussCount} tin bàn luận</span>` : ''}
             </summary>
             <div class="grammar-sess-body">${rows}</div>
@@ -4945,16 +5371,30 @@
       const box = $('#gPracticeSec');
       if (!box) return;
       if (prac.state === 'idle') {
+        const isHard = pracDiff === 'hard';
         box.innerHTML = `<div class="card card-pad">
-          <div class="row">
-            <div style="flex:1;min-width:220px"><b>Luyện tập 5 câu mới (trộn 4 dạng)</b><div class="small muted" style="margin-top:4px">Gồm chọn đáp án, tìm và sửa lỗi sai, viết lại câu, và tự viết một câu có AI chấm. Đạt từ 4/5 câu để lên hộp Leitner tiếp theo.</div></div>
-            <button class="btn primary" data-act="prac-start">${I('play')}Bắt đầu luyện 5 câu</button>
+          <div class="row grammar-diff-row">
+            <span class="small muted"><b>Độ khó bài tập:</b></span>
+            <div class="seg" id="gDiffSeg">
+              <button type="button" class="${!isHard ? 'on' : ''}" data-gdiff="medium">Vừa – Khó (6 dạng)</button>
+              <button type="button" class="${isHard ? 'on' : ''}" data-gdiff="hard">Khó · TOEIC 850+ (Không trắc nghiệm)</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div style="flex:1;min-width:220px">
+              <b>Luyện tập 6 câu mới (${isHard ? 'mức Khó · 6 dạng tự luận & sửa lỗi' : 'mức Vừa → Khó · trộn 6 dạng'})</b>
+              <div class="small muted" style="margin-top:4px">${isHard
+                ? 'Không có câu chọn A/B/C/D: gồm tự điền từ, tìm & sửa lỗi bẫy, viết lại câu, ghép 2 câu, dịch Việt → Anh và tự viết câu công sở.'
+                : 'Trộn 6 dạng thực chiến: trắc nghiệm bẫy TOEIC 750–900, tự điền từ (không gợi ý A/B/C/D), tìm & sửa lỗi, viết lại/ghép câu, dịch Việt → Anh và tự viết câu.'}</div>
+              <div class="small muted" style="margin-top:4px">Chấm công bằng: dùng đúng cấu trúc vẫn được <b>+0,5 điểm</b> nếu chỉ vướng lỗi phụ. Đạt <b>≥ 4/6 điểm</b> để lên hộp Leitner, <b>3–3,5/6 điểm</b> được <b>giữ nguyên hộp</b> (không bị tụt về Hộp 1).</div>
+            </div>
+            <button class="btn primary" data-act="prac-start">${I('play')}Bắt đầu luyện 6 câu</button>
           </div>
         </div>`;
         return;
       }
       if (prac.state === 'loading') {
-        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang soạn 5 câu luyện tập… <span id="prEl">0</span> giây</p><p class="small muted">Trộn đủ 4 dạng cho chủ điểm "${esc(topic.title)}".</p></div>`;
+        box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang soạn 6 câu luyện tập (${prac.difficulty === 'hard' ? 'mức Khó' : 'mức Vừa → Khó'})… <span id="prEl">0</span> giây</p><p class="small muted">Trộn đủ các dạng thử thách cho chủ điểm "${esc(topic.title)}".</p></div>`;
         return;
       }
       if (prac.state === 'error') {
@@ -4965,31 +5405,38 @@
         const nextTopic = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
         const rows = prac.log.map((entry, idx) => {
           const q = entry.q;
-          const evi = C.grammarVerdictInfo(entry);
-          const vBadge = entry.ok
-            ? '<span class="badge ok">Đúng</span>'
-            : (evi.cls === 'warn' ? '<span class="badge warn">Đúng cấu trúc · chưa khớp ý đề</span>' : '<span class="badge bad">Chưa đúng</span>');
+          const vBadge = grammarItemBadgeHtml(entry);
           let detail = '';
           if (q.type === 'mcq') detail = esc(q.sentence).replace('____', `<b>${esc(q.options[q.answer])}</b>`);
+          else if (q.type === 'cloze') detail = esc(q.sentence).replace('____', `<b>${esc(q.answer)}</b>`) + (entry.user ? `<br>Bạn gõ: ${esc(entry.user)}` : '');
           else if (q.type === 'fix_error') detail = q.segments.map((s, si) => si === q.error_index ? `<s>${esc(s)}</s> → <b>${esc(q.fixes[q.fix_answer])}</b>` : esc(s)).join(' ');
-          else if (q.type === 'rewrite') detail = `Đáp án chuẩn: <b>${esc(q.answer)}</b>` + (entry.user ? `<br>Bạn viết: ${esc(entry.user)}` : '');
+          else if (q.type === 'rewrite' || q.type === 'combine') detail = `Đáp án chuẩn: <b>${esc(q.answer)}</b>` + (entry.user ? `<br>Bạn viết: ${esc(entry.user)}` : '');
+          else if (q.type === 'translate') detail = `<span class="small muted">Đề dịch:</span> ${esc(q.source_vi)}<br>` + (entry.fixed ? `Bản chuẩn: <b>${esc(entry.fixed)}</b>` : `Bản mẫu: <b>${esc(q.sample)}</b>`) + (entry.user ? `<br>Bạn dịch: ${esc(entry.user)}` : '');
           else detail = (entry.fixed ? `Bản chuẩn: <b>${esc(entry.fixed)}</b>` : `Câu mẫu: <b>${esc(q.sample)}</b>`) + (entry.user ? `<br>Bạn viết: ${esc(entry.user)}` : '');
-          return `<div class="issue"><div>${vBadge} <span class="badge soft">${TYPE_LABEL[q.type]}</span> Câu ${idx + 1}</div><div>${detail}</div>${entry.why ? `<span>${esc(entry.why)}</span>` : ''}${renderRechecksHtml(entry.rechecks)}${renderSavedDiscussDetails(entry.discuss)}</div>`;
+          return `<div class="issue"><div>${vBadge} <span class="badge soft">${TYPE_LABEL[q.type] || esc(q.type)}</span> Câu ${idx + 1}</div><div>${detail}</div>${entry.why ? `<span>${esc(entry.why)}</span>` : ''}${renderRechecksHtml(entry.rechecks)}${renderSavedDiscussDetails(entry.discuss)}</div>`;
         }).join('');
+        const emoji = prac.outcome === 'up' ? '🎯' : (prac.outcome === 'hold' ? '🛡️' : '💪');
+        const heading = prac.outcome === 'up' ? 'Lên hộp Leitner!' : (prac.outcome === 'hold' ? 'Giữ nguyên hộp Leitner!' : 'Xong lượt luyện tập!');
+        const subText = prac.outcome === 'up'
+          ? `Đạt ${fmtScore(prac.ok)}/${prac.items.length} điểm (cần ≥ ${fmtScore(prac.passNeed)}) — bạn nắm chắc chủ điểm này rồi. Hệ thống đã giãn lịch ôn tiếp theo.`
+          : (prac.outcome === 'hold'
+            ? `Đạt ${fmtScore(prac.ok)}/${prac.items.length} điểm — chưa đủ ${fmtScore(prac.passNeed)} để lên hộp nhưng đạt mức giữ hộp (≥ ${fmtScore(prac.holdNeed)}), nên bạn giữ nguyên Hộp ${prac.nextBox} (không bị tụt về Hộp 1). Hẹn ôn lại ngày mai!`
+            : `Đạt ${fmtScore(prac.ok)}/${prac.items.length} điểm. Cần từ ${fmtScore(prac.passNeed)} điểm để lên hộp hoặc từ ${fmtScore(prac.holdNeed)} điểm để giữ hộp. Xem lại chỗ sai bên dưới rồi thử thêm một lượt nhé.`);
         box.innerHTML = `<div class="card card-pad center-col endcard">
-          <div class="big-emoji">${prac.passed ? '🎯' : '💪'}</div>
-          <h2>${prac.passed ? 'Lên hộp Leitner!' : 'Xong lượt luyện tập!'}</h2>
-          <p class="muted">${prac.passed ? 'Bạn nắm chắc chủ điểm này rồi. Hệ thống đã giãn lịch ôn tiếp theo.' : 'Cần đạt từ 4/5 câu để lên hộp. Xem lại chỗ sai bên dưới rồi thử thêm một lượt nhé.'}</p>
+          <div class="big-emoji">${emoji}</div>
+          <h2>${heading}</h2>
+          <p class="muted">${subText}</p>
           <div class="endstats">
-            <div><b>${prac.ok}/${prac.items.length}</b><span>Số câu đúng</span></div>
+            <div><b>${fmtScore(prac.ok)}/${prac.items.length}</b><span>Điểm số</span></div>
             <div><b>Hộp ${prac.prevBox} → ${prac.nextBox}</b><span>Leitner</span></div>
             <div><b>${viDate(prac.nextDue).slice(0, 5)}</b><span>Ôn tiếp</span></div>
             <div><b>+${prac.xp}</b><span>XP</span></div>
           </div>
-          <div class="mistakes"><div class="res-title">Tổng hợp 5 câu vừa làm</div>${rows}</div>
+          <div class="mistakes"><div class="res-title">Tổng hợp ${prac.items.length} câu vừa làm${prac.difficulty === 'hard' ? ' · Mức Khó' : ' · Mức Vừa – Khó'}</div>${rows}</div>
           <div class="row center" style="margin-top:12px">
             ${nextTopic ? `<a class="btn primary" href="#/ngu-phap/tiep-theo">${I('play')}Chủ điểm tiếp theo: ${esc(nextTopic.title)}</a>` : ''}
-            <button class="btn ${nextTopic ? '' : 'primary'}" data-act="prac-start">${I('rotate-ccw')}Luyện 5 câu mới</button>
+            <button class="btn ${nextTopic ? '' : 'primary'}" data-act="prac-start">${I('rotate-ccw')}Luyện 6 câu mới</button>
+            <button class="btn" data-gdiff-go="${pracDiff === 'hard' ? 'medium' : 'hard'}">${I('sparkles')}${pracDiff === 'hard' ? 'Đổi về Vừa – Khó' : 'Thử mức Khó (850+)'}</button>
             <a class="btn" href="#/ngu-phap">Về Ngữ pháp</a>
             <a class="btn ghost" href="#/">Hôm nay</a>
           </div>
@@ -5008,9 +5455,23 @@
             if (prac.res) cls = j === q.answer ? ' right' : (j === picked ? ' wrong' : ' dim');
             return `<button class="opt${cls}" data-popt="${j}" ${prac.res ? 'disabled' : ''}><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`;
           }).join('')}</div>`;
+      } else if (q.type === 'cloze') {
+        body = `<div class="q-body big">${esc(q.sentence).replace('____', '<span class="blank">____</span>')}</div>
+          ${q.cue ? `<div class="cloze-cue"><span class="small muted">Gợi ý từ gốc:</span> <code>${esc(q.cue)}</code></div>` : ''}`;
+        if (prac.checking) {
+          body += `<div class="center-col" style="padding:18px 0"><div class="spinner"></div><p>AI đang kiểm tra câu điền của bạn…</p></div>`;
+        } else if (!prac.res) {
+          body += `<input class="input" id="gAns" autocomplete="off" spellcheck="false" placeholder="Gõ cụm từ điền vào chỗ trống (hoặc cả câu)… (Enter để kiểm tra)" value="${esc(prac.draft)}">
+            ${prac.error ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(prac.error)}</div></div>` : ''}
+            <div class="row" style="margin-top:12px"><button class="btn primary" data-act="prac-check">${I('check')}Kiểm tra <kbd>Enter</kbd></button><button class="btn ghost sm" data-act="prac-skip">Chịu, xem đáp án</button></div>`;
+        }
       } else if (q.type === 'fix_error') {
         const sub = prac.sub || { stage: 'spot', pickedSeg: null, pickedFix: null };
-        const stepHint = sub.stage === 'spot' ? 'Bước 1/2: Bấm vào cụm từ bị sai trong câu (phím 1–4)' : sub.stage === 'fix' ? 'Bước 2/2: Chọn cách sửa đúng cho cụm từ vừa tìm (phím 1–4)' : 'Kết quả sửa lỗi';
+        const stepHint = sub.stage === 'spot'
+          ? 'Bước 1/2: Bấm vào cụm từ bị sai trong câu (phím 1–4)'
+          : sub.stage === 'fix'
+            ? 'Bước 2/2: Tìm đúng cụm sai rồi! Chọn cách sửa chuẩn (đúng trọn +1đ, sai bước này vẫn +0,5đ)'
+            : 'Kết quả sửa lỗi';
         body = `<div class="small muted" style="margin-bottom:10px">${stepHint}</div>
           <div class="seg-sentence">${q.segments.map((seg, si) => {
             let cls = '';
@@ -5038,6 +5499,34 @@
             ${prac.error ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(prac.error)}</div></div>` : ''}
             <div class="row" style="margin-top:12px"><button class="btn primary" data-act="prac-check">${I('check')}Kiểm tra <kbd>Ctrl+Enter</kbd></button><button class="btn ghost sm" data-act="prac-skip">Chịu, xem đáp án</button></div>`;
         }
+      } else if (q.type === 'combine') {
+        body = `<div class="rewrite-orig">
+          <span class="small muted">Ghép 2 câu sau thành 1 câu hoàn chỉnh:</span>
+          <ol class="combine-list"><li>${esc((q.sentences && q.sentences[0]) || '')}</li><li>${esc((q.sentences && q.sentences[1]) || '')}</li></ol>
+          ${q.starter ? `<div class="small muted" style="margin-top:6px">Gợi ý mở đầu: <code>${esc(q.starter)}</code></div>` : ''}
+          ${q.hint_en ? `<div class="small muted" style="margin-top:4px">Gợi ý cấu trúc: <b>${esc(q.hint_en)}</b></div>` : ''}
+        </div>`;
+        if (prac.checking) {
+          body += `<div class="center-col" style="padding:18px 0"><div class="spinner"></div><p>AI đang chấm câu bạn ghép…</p></div>`;
+        } else if (!prac.res) {
+          body += `<textarea class="input" id="gAns" rows="3" placeholder="Ghép 2 câu thành 1 câu tiếng Anh tự nhiên… (Ctrl+Enter để kiểm tra)" spellcheck="false">${esc(prac.draft)}</textarea>
+            ${prac.error ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(prac.error)}</div></div>` : ''}
+            <div class="row" style="margin-top:12px"><button class="btn primary" data-act="prac-check">${I('check')}Kiểm tra <kbd>Ctrl+Enter</kbd></button><button class="btn ghost sm" data-act="prac-skip">Chịu, xem đáp án</button></div>`;
+        }
+      } else if (q.type === 'translate') {
+        body = `<div class="rewrite-orig">
+          <span class="small muted">Câu tiếng Việt cần dịch sang tiếng Anh:</span>
+          <div><b>${esc(q.source_vi || '')}</b></div>
+          ${(q.vocab_hints || []).length ? `<div class="vocab-hints"><span class="small muted">Từ gợi ý:</span> ${q.vocab_hints.map(v => `<span class="badge soft">${esc(v)}</span>`).join('')}</div>` : ''}
+          ${q.hint_en ? `<div class="small muted" style="margin-top:6px">Gợi ý cấu trúc: <b>${esc(q.hint_en)}</b></div>` : ''}
+        </div>`;
+        if (prac.checking) {
+          body += `<div class="center-col" style="padding:18px 0"><div class="spinner"></div><p>AI đang chấm bản dịch của bạn…</p></div>`;
+        } else if (!prac.res) {
+          body += `<textarea class="input" id="gAns" rows="3" placeholder="Dịch sang tiếng Anh dùng đúng cấu trúc… (Ctrl+Enter để chấm)" spellcheck="false">${esc(prac.draft)}</textarea>
+            ${prac.error ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(prac.error)}</div></div>` : ''}
+            <div class="row" style="margin-top:12px"><button class="btn primary" data-act="prac-check">${I('sparkles')}Kiểm tra bản dịch <kbd>Ctrl+Enter</kbd></button><button class="btn ghost sm" data-act="prac-skip">Chịu, xem bản mẫu</button></div>`;
+        }
       } else if (q.type === 'write') {
         body = `${q.hint_en ? `<div class="directions" style="margin-bottom:12px">Gợi ý cấu trúc: <b>${esc(q.hint_en)}</b></div>` : ''}`;
         if (prac.checking) {
@@ -5056,9 +5545,10 @@
         const entry = prac.log[prac.idx] || {};
         const fullCorrected = q.type === 'fix_error'
           ? q.segments.map((s, si) => si === q.error_index ? q.fixes[q.fix_answer] : s).join(' ')
-          : '';
+          : (q.type === 'cloze' && q.sentence ? q.sentence.replace('____', q.answer) : '');
+        const origLbl = r.origScore === 1 ? 'lần đầu: +1đ' : (r.origScore === 0.5 ? 'lần đầu: +0,5đ' : (r.origOk ? 'lần đầu: Đúng' : 'lần đầu: 0đ'));
         const recheckTag = r.isRecheck
-          ? ` <span class="badge soft">Chấm lại lần ${r.recheckNum} · không đổi điểm (${r.origOk ? 'lần đầu: Đúng' : 'lần đầu: Chưa đúng'})</span>`
+          ? ` <span class="badge soft">Chấm lại lần ${r.recheckNum} · không đổi điểm (${origLbl})</span>`
           : '';
         explainHtml = `<div class="explain ${vi.cls}">
           <div class="verdict">${I(vi.icon)}${esc(vi.title)}${vi.badgeText ? ` <span class="badge ${vi.badgeCls}">${esc(vi.badgeText)}</span>` : ''}${recheckTag}</div>
@@ -5073,7 +5563,7 @@
           const gChips = r.ok
             ? ['Câu của mình đã tự nhiên chưa?', 'Cho thêm 2 ví dụ', 'Viết cách khác hay dùng trong TOEIC S&W']
             : (r.used_structure === true
-              ? ['Vì sao câu mình sai?', 'Chỗ này sai hẳn hay chỉ kém tự nhiên?', 'Cho thêm 2 ví dụ', 'Viết lại câu của mình cho đúng ý đề']
+              ? ['Vì sao chỉ được +0,5đ?', 'Chỗ này sai hẳn hay chỉ kém tự nhiên?', 'Cho thêm 2 ví dụ', 'Sửa lại câu của mình cho trọn điểm']
               : ['Vì sao câu mình sai?', 'Cho thêm 2 ví dụ', 'Viết lại câu của mình cho đúng ý đề']);
           explainHtml += `<div class="grammar-res-acts">
             <button type="button" class="btn sm${prac.retryOpen ? ' primary' : ''}" data-act="g-retry-toggle">${I('rotate-ccw')}Chấm lại câu đã sửa${prac.recheckCount ? ' (' + prac.recheckCount + ')' : ''}</button>
@@ -5114,7 +5604,7 @@
       box.innerHTML = `<div class="card q-card">
         <div class="progress"><i style="width:${pct}%"></i></div>
         <div class="q-inner">
-          <div class="q-meta"><span class="badge soft">Câu ${prac.idx + 1}/${prac.items.length}</span><span class="badge">${TYPE_LABEL[q.type]}</span><span class="spacer"></span><span>Đúng <b>${prac.ok}</b></span></div>
+          <div class="q-meta"><span class="badge soft">Câu ${prac.idx + 1}/${prac.items.length}</span><span class="badge">${TYPE_LABEL[q.type] || esc(q.type)}</span>${prac.difficulty === 'hard' ? '<span class="badge warn">Khó</span>' : ''}<span class="spacer"></span><span>Điểm <b>${fmtScore(prac.ok)}</b>/${prac.items.length}</span></div>
           <div class="q-body" style="margin-bottom:12px">${esc(q.prompt_vi)}</div>
           ${body}
           ${explainHtml}
@@ -5153,13 +5643,21 @@
 
     async function startPractice() {
       stopDTimer();
+      const curState = C.grammarEntry(topic, S.grammar, today());
       prac = blankPrac('loading');
+      prac.difficulty = pracDiff;
       renderPractice();
       const t0 = Date.now();
       const tk = setInterval(() => { const el = $('#prEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
       onCleanup(() => clearInterval(tk));
       try {
-        const r = await runAI('grammar_practice', { topic: topicPayload });
+        const r = await runAI('grammar_practice', {
+          topic: topicPayload,
+          difficulty: pracDiff,
+          count: 6,
+          box: curState.box || 1,
+          variant: curState.n || 0,
+        });
         clearInterval(tk);
         if (dead) return;
         prac.items = r.items || [];
@@ -5183,7 +5681,7 @@
       prac.res = null;
       prac.checking = false;
       prac.error = '';
-      prac.draft = q && q.type === 'rewrite' && q.starter ? q.starter + ' ' : '';
+      prac.draft = q && (q.type === 'rewrite' || q.type === 'combine') && q.starter ? q.starter + ' ' : '';
       prac.sub = q && q.type === 'fix_error' ? { stage: 'spot', pickedSeg: null, pickedFix: null } : null;
       prac.retryOpen = false;
       prac.retryDraft = '';
@@ -5200,11 +5698,16 @@
     function recordAnswer(ok, info) {
       const q = prac.items[prac.idx];
       const inf = info || {};
-      if (ok) { prac.ok++; beepShort(); }
-      prac.res = Object.assign({ ok }, inf);
+      const sc = typeof inf.score === 'number' && Number.isFinite(inf.score)
+        ? Math.max(0, Math.min(1, Math.round(inf.score * 2) / 2))
+        : (ok ? 1 : 0);
+      prac.ok = Math.round((prac.ok + sc) * 2) / 2;
+      if (sc > 0) beepShort();
+      prac.res = Object.assign({ ok, score: sc }, inf);
       prac.log.push({
         q,
         ok,
+        score: sc,
         used_structure: typeof inf.used_structure === 'boolean' ? inf.used_structure : undefined,
         aiGraded: !!inf.aiGraded,
         user: inf.user || '',
@@ -5221,7 +5724,7 @@
       if (prac.state !== 'active' || prac.res) return;
       const q = prac.items[prac.idx];
       if (!q || q.type !== 'mcq' || j < 0 || j >= q.options.length) return;
-      recordAnswer(j === q.answer, { picked: j, why: q.explain_vi });
+      recordAnswer(j === q.answer, { picked: j, score: j === q.answer ? 1 : 0, why: q.explain_vi });
     }
 
     function pickSeg(si) {
@@ -5235,7 +5738,7 @@
         renderPractice();
       } else {
         prac.sub.stage = 'done';
-        recordAnswer(false, { why: 'Cụm bị sai là "' + q.segments[q.error_index] + '" → sửa thành "' + q.fixes[q.fix_answer] + '". ' + q.explain_vi });
+        recordAnswer(false, { score: 0, why: 'Cụm bị sai là "' + q.segments[q.error_index] + '" → sửa thành "' + q.fixes[q.fix_answer] + '". ' + q.explain_vi });
       }
     }
 
@@ -5245,27 +5748,49 @@
       if (!q || q.type !== 'fix_error' || !prac.sub || prac.sub.stage !== 'fix' || fi < 0 || fi >= q.fixes.length) return;
       prac.sub.pickedFix = fi;
       prac.sub.stage = 'done';
-      recordAnswer(fi === q.fix_answer, { why: q.explain_vi });
+      if (fi === q.fix_answer) {
+        recordAnswer(true, { score: 1, why: q.explain_vi });
+      } else {
+        recordAnswer(false, {
+          score: 0.5,
+          why: 'Bạn đã tìm đúng cụm sai (+0,5 điểm), nhưng cách sửa chuẩn là "' + q.fixes[q.fix_answer] + '". ' + q.explain_vi,
+        });
+      }
     }
 
     async function checkTextAnswer(skip) {
       if (prac.state !== 'active' || prac.res || prac.checking) return;
       const q = prac.items[prac.idx];
-      if (!q || (q.type !== 'rewrite' && q.type !== 'write')) return;
+      if (!q || !TEXT_TYPES.has(q.type)) return;
+      const meta = grammarQuestionMeta(q);
       const ta = $('#gAns');
       prac.draft = skip ? '' : (ta ? ta.value : prac.draft).trim();
       if (skip) {
         return recordAnswer(false, {
+          score: 0,
           user: '',
-          why: q.type === 'rewrite' ? q.explain_vi : 'Xem câu mẫu bên dưới để nhớ cách áp dụng cấu trúc nhé.',
-          better: q.type === 'rewrite' ? q.answer : q.sample,
+          why: meta.explain || 'Xem câu mẫu bên dưới để nhớ cách áp dụng cấu trúc nhé.',
+          better: meta.sample,
         });
       }
-      if (C.countWords(prac.draft) < 2) return toast('Viết một câu đầy đủ hơn rồi hãy kiểm tra nhé', 'bad');
-      if (q.type === 'rewrite') {
+      if (q.type === 'cloze') {
+        if (!prac.draft) return toast('Gõ từ hoặc cụm từ điền vào chỗ trống trước đã nhé', 'bad');
         const accepted = [q.answer].concat(q.accept || []);
-        if (C.matchGrammarRewrite(prac.draft, accepted)) {
-          return recordAnswer(true, { user: prac.draft, fixed: prac.draft, why: 'Khớp chính xác! ' + q.explain_vi, better: q.answer });
+        if (C.matchGrammarCloze(prac.draft, accepted, q.sentence)) {
+          return recordAnswer(true, { score: 1, user: prac.draft, fixed: prac.draft, why: 'Khớp chính xác! ' + q.explain_vi, better: q.answer });
+        }
+      } else {
+        if (C.countWords(prac.draft) < 2) return toast('Viết một câu đầy đủ hơn rồi hãy kiểm tra nhé', 'bad');
+        if (q.type === 'rewrite' || q.type === 'combine') {
+          const accepted = [q.answer].concat(q.accept || []);
+          if (C.matchGrammarRewrite(prac.draft, accepted)) {
+            return recordAnswer(true, { score: 1, user: prac.draft, fixed: prac.draft, why: 'Khớp chính xác! ' + q.explain_vi, better: q.answer });
+          }
+        } else if (q.type === 'translate') {
+          const accepted = [q.sample].concat(q.accept || []);
+          if (C.matchGrammarRewrite(prac.draft, accepted)) {
+            return recordAnswer(true, { score: 1, user: prac.draft, fixed: prac.draft, why: 'Dịch rất chuẩn! ' + (q.explain_vi || ''), better: q.sample });
+          }
         }
       }
       prac.checking = true; prac.error = ''; renderPractice();
@@ -5274,30 +5799,29 @@
           topic: topicPayload,
           mode: q.type,
           prompt_vi: q.prompt_vi,
-          original: q.original || undefined,
-          sample: q.type === 'rewrite' ? q.answer : q.sample,
+          original: meta.original || undefined,
+          hint_en: meta.hint_en || undefined,
+          sample: meta.sample || undefined,
           sentence: prac.draft,
         });
         if (dead) return;
         prac.checking = false;
+        const sc = typeof r.score === 'number' ? r.score : (r.ok ? 1 : (r.used_structure ? 0.5 : 0));
         recordAnswer(r.ok, {
           aiGraded: true,
+          score: sc,
           user: prac.draft,
           fixed: r.fixed,
           used_structure: r.used_structure,
           why: r.why_vi,
-          better: r.better || (q.type === 'rewrite' ? q.answer : q.sample),
+          better: r.better || meta.sample,
         });
       } catch (e) {
         if (dead) return;
         prac.checking = false;
-        if (q.type === 'rewrite') {
-          recordAnswer(false, { user: prac.draft, why: 'Chưa gọi được AI kiểm tra thêm (' + e.message + '). Đối chiếu với đáp án mẫu: ' + q.explain_vi, better: q.answer });
-        } else {
-          prac.error = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm chấm lại.' : 'AI chưa chấm được: ' + e.message;
-          if (e.code === 'het_luot') api('/ai/retry', 'POST').catch(() => {});
-          renderPractice();
-        }
+        prac.error = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm kiểm tra lại.' : 'AI chưa chấm được: ' + e.message;
+        if (e.code === 'het_luot') api('/ai/retry', 'POST').catch(() => {});
+        renderPractice();
       }
     }
 
@@ -5307,10 +5831,13 @@
       const q = prac.items[qIdx];
       const entry = prac.log[qIdx];
       if (!q || !entry) return;
+      const meta = grammarQuestionMeta(q);
       const ta = $('#gRetryAns');
       const sent = (ta ? ta.value : prac.retryDraft).trim();
       prac.retryDraft = sent;
-      if (C.countWords(sent) < 2) return toast('Viết một câu đầy đủ hơn rồi hãy chấm lại nhé', 'bad');
+      if (q.type === 'cloze' ? !sent : C.countWords(sent) < 2) {
+        return toast(q.type === 'cloze' ? 'Nhập cụm từ sửa lại trước đã nhé' : 'Viết một câu đầy đủ hơn rồi hãy chấm lại nhé', 'bad');
+      }
       prac.retryChecking = true;
       prac.retryError = '';
       renderPractice();
@@ -5319,18 +5846,21 @@
           topic: topicPayload,
           mode: q.type,
           prompt_vi: q.prompt_vi,
-          original: q.original || undefined,
-          sample: q.type === 'rewrite' ? q.answer : q.sample,
+          original: meta.original || undefined,
+          hint_en: meta.hint_en || undefined,
+          sample: meta.sample || undefined,
           sentence: sent,
         });
         if (dead || prac.state !== 'active' || prac.idx !== qIdx) return;
         prac.retryChecking = false;
         prac.recheckCount++;
-        const better = r.better || (q.type === 'rewrite' ? q.answer : q.sample);
+        const sc = typeof r.score === 'number' ? r.score : (r.ok ? 1 : (r.used_structure ? 0.5 : 0));
+        const better = r.better || meta.sample;
         entry.rechecks = Array.isArray(entry.rechecks) ? entry.rechecks : [];
         entry.rechecks.push({
           sentence: sent,
           ok: r.ok,
+          score: sc,
           used_structure: r.used_structure,
           fixed: r.fixed,
           why_vi: r.why_vi,
@@ -5340,6 +5870,7 @@
         // Không tính lại điểm hay Leitner — giữ nguyên prac.ok và entry.ok của lần chấm đầu.
         prac.res = {
           ok: r.ok,
+          score: sc,
           used_structure: r.used_structure,
           aiGraded: true,
           user: sent,
@@ -5349,6 +5880,7 @@
           isRecheck: true,
           recheckNum: prac.recheckCount,
           origOk: entry.ok,
+          origScore: entry.score,
         };
         prac.retryOpen = false;
         renderPractice();
@@ -5368,6 +5900,7 @@
       const entry = prac.log[qIdx];
       const curRes = prac.res;
       if (!q || !entry) return;
+      const meta = grammarQuestionMeta(q);
       entry.discuss = Array.isArray(entry.discuss) ? entry.discuss : [];
       const ta = $('#gDiscussMsg');
       if (ta && !isRetry && customText === undefined) prac.dDraft = ta.value;
@@ -5395,13 +5928,14 @@
           question: {
             mode: q.type,
             prompt_vi: q.prompt_vi,
-            original: q.original || '',
-            hint_en: q.hint_en || '',
-            sample: q.type === 'rewrite' ? q.answer : (q.sample || ''),
+            original: meta.original || '',
+            hint_en: meta.hint_en || '',
+            sample: meta.sample || '',
           },
           sentence: curRes.user || '',
           result: {
             ok: curRes.ok,
+            score: curRes.score,
             used_structure: curRes.used_structure,
             fixed: curRes.fixed || '',
             why_vi: curRes.why || '',
@@ -5435,17 +5969,23 @@
         return;
       }
       stopDTimer();
-      prac.passed = prac.ok >= Math.ceil(prac.items.length * 0.75);
-      const rev = reviewGrammarTopic(topic.id, prac.passed);
+      const out = C.grammarSessionOutcome(prac.ok, prac.items.length);
+      prac.outcome = out.outcome;
+      prac.passed = out.passed;
+      prac.passNeed = out.passNeed;
+      prac.holdNeed = out.holdNeed;
+      const rev = reviewGrammarTopic(topic.id, out.outcome);
       prac.prevBox = rev ? rev.prev.box : 1;
       prac.nextBox = rev ? rev.next.box : 1;
       prac.nextDue = rev ? rev.next.due : today();
-      prac.xp = prac.ok * C.XP.grammar_q + (prac.passed ? C.XP.grammar_done : 0);
+      prac.xp = Math.round(prac.ok * C.XP.grammar_q) + (prac.passed ? C.XP.grammar_done : 0);
       const sessRec = C.grammarBuildSessionRecord(topic, prac.log, {
         day: today(),
         ok: prac.ok,
         total: prac.items.length,
         passed: prac.passed,
+        outcome: out.outcome,
+        difficulty: prac.difficulty,
         prevBox: prac.prevBox,
         nextBox: prac.nextBox,
       });
@@ -5454,7 +5994,7 @@
       if (S.grammarSessions.length > 50) S.grammarSessions = S.grammarSessions.slice(-50);
       addXp(prac.xp);
       progress('grammar', 1);
-      if (prac.ok === prac.items.length) celebrate();
+      if (prac.ok >= prac.items.length) celebrate();
       prac.state = 'done';
       renderTopicMeta();
       renderPractice();
@@ -5501,6 +6041,18 @@
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
       if (say) return speak(say.dataset.say);
+      const gd = e.target.closest('[data-gdiff]');
+      if (gd) {
+        pracDiff = gd.dataset.gdiff === 'hard' ? 'hard' : 'medium';
+        S.grammarDiff = pracDiff; save();
+        return renderPractice();
+      }
+      const gdGo = e.target.closest('[data-gdiff-go]');
+      if (gdGo) {
+        pracDiff = gdGo.dataset.gdiffGo === 'hard' ? 'hard' : 'medium';
+        S.grammarDiff = pracDiff; save();
+        return startPractice();
+      }
       const po = e.target.closest('[data-popt]');
       if (po) return pickMcq(Number(po.dataset.popt));
       const ps = e.target.closest('[data-pseg]');
@@ -5542,17 +6094,21 @@
       if (a === 'g-discuss-retry') return sendGrammarDiscuss(undefined, true);
     };
     document.onkeydown = e => {
-      if (prac.state !== 'active') return;
+      if (isWordGuideOpen() || prac.state !== 'active') return;
       const q = prac.items[prac.idx];
       if (!q) return;
       const inField = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
         if (e.target && e.target.id === 'gDiscussMsg') { e.preventDefault(); return sendGrammarDiscuss(undefined, false); }
         if (e.target && e.target.id === 'gRetryAns') { e.preventDefault(); return recheckTextAnswer(); }
-        if ((q.type === 'rewrite' || q.type === 'write') && !prac.res && !prac.checking) {
+        if (TEXT_TYPES.has(q.type) && !prac.res && !prac.checking) {
           e.preventDefault();
           return checkTextAnswer(false);
         }
+      }
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && q.type === 'cloze' && e.target && e.target.id === 'gAns' && !prac.res && !prac.checking) {
+        e.preventDefault();
+        return checkTextAnswer(false);
       }
       if (e.key === 'Enter' && !e.ctrlKey && prac.res && !inField && !prac.dBusy && !prac.retryChecking) {
         e.preventDefault();
@@ -7966,7 +8522,8 @@
       <div class="section-title">${I('book-open')}Ngữ pháp (${gAll.length})</div>
       <div class="card">${gSessions.length ? gSessions.map(gs => {
         const discussN = (gs.items || []).reduce((acc, it) => acc + ((it.discuss && it.discuss.length) || 0), 0);
-        return `<a class="list-row" href="#/ngu-phap/${encodeURIComponent(gs.topicId)}"><div class="title"><b>${esc(gs.topicTitle || gs.topicId)}</b><span>${fmtDate(gs.t)} · Hộp ${gs.prevBox} → ${gs.nextBox}${discussN ? ' · ' + discussN + ' tin bàn luận' : ''}</span></div><span class="badge ${gs.passed ? 'ok' : 'soft'}">${gs.ok}/${gs.total}</span><span class="chev">${I('chevron-right')}</span></a>`;
+        const cls = (gs.outcome === 'up' || gs.passed) ? 'ok' : (gs.outcome === 'hold' ? 'warn' : 'soft');
+        return `<a class="list-row" href="#/ngu-phap/${encodeURIComponent(gs.topicId)}"><div class="title"><b>${esc(gs.topicTitle || gs.topicId)}</b><span>${fmtDate(gs.t)} · Hộp ${gs.prevBox} → ${gs.nextBox}${gs.difficulty === 'hard' ? ' · Khó' : ''}${discussN ? ' · ' + discussN + ' tin bàn luận' : ''}</span></div><span class="badge ${cls}">${fmtScore(gs.ok)}/${gs.total}</span><span class="chev">${I('chevron-right')}</span></a>`;
       }).join('') : '<div class="empty">Chưa có bài luyện ngữ pháp nào được lưu.</div>'}</div>
       <div class="section-title">${I('message-square')}Phỏng vấn (${ivTotal})</div>
       <div class="card">${ivRowsHtml || '<div class="empty">Chưa có buổi nào.</div>'}</div>
@@ -15551,6 +16108,7 @@
     currentDay = today();
     initSelectionPopup();
     initOutdatedDelegate();
+    initWordGuideDelegate();
     initPipDelegate();
     setInterval(checkDayRollover, 30000);
     document.addEventListener('visibilitychange', () => {

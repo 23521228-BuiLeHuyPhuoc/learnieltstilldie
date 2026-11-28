@@ -11,7 +11,7 @@ const os = require('os');
 const { spawn, execFile } = require('child_process');
 
 const DEFAULT_MODEL = 'gemini-4-neon-xhigh';
-const TURN_TIMEOUT_MS = 40 * 60 * 1000;
+const TURN_TIMEOUT_MS = 90 * 60 * 1000;   // model xhigh có thể làm rất lâu với yêu cầu lớn
 const CHECK_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_TURNS_KEPT = 40;
 const OUT_OF_CREDITS = /credits? balance is too low|RESOURCE_EXHAUSTED|\b429\b/i;
@@ -221,12 +221,13 @@ class FixBot {
   _load() {
     try {
       const j = JSON.parse(fs.readFileSync(this.stateFile, 'utf8'));
-      return { conversationId: j.conversationId || '', turns: Array.isArray(j.turns) ? j.turns : [], applied: Array.isArray(j.applied) ? j.applied : [] };
-    } catch (e) { return { conversationId: '', turns: [], applied: [] }; }
+      return { conversationId: j.conversationId || '', turns: Array.isArray(j.turns) ? j.turns : [], applied: Array.isArray(j.applied) ? j.applied : [], discards: Array.isArray(j.discards) ? j.discards : [], conflict: j.conflict || null };
+    } catch (e) { return { conversationId: '', turns: [], applied: [], discards: [], conflict: null }; }
   }
   _save() {
     this.st.turns = this.st.turns.slice(-MAX_TURNS_KEPT);
     this.st.applied = this.st.applied.slice(-20);
+    this.st.discards = (this.st.discards || []).slice(-10);
     const tmp = this.stateFile + '.' + process.pid + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(this.st, null, 1));
     fs.renameSync(tmp, this.stateFile);
@@ -287,8 +288,10 @@ class FixBot {
     return {
       phase: this.phase, model: this.model(), error: this.error,
       conversationId: this.st.conversationId,
-      turns: this.st.turns.map(t => ({ id: t.id, t: t.t, message: t.message, route: t.route, response: t.response, files: t.files, denied: t.denied, error: t.error, sec: t.sec, undone: !!t.undone, discarded: !!t.discarded, applied: t.applied || '', guard: t.guard || '', log: t.log || [] })),
+      turns: this.st.turns.map(t => ({ id: t.id, t: t.t, message: t.message, route: t.route, response: t.response, files: t.files, denied: t.denied, error: t.error, sec: t.sec, undone: !!t.undone, discarded: !!t.discarded, applied: t.applied || '', guard: t.guard || '', archived: !!t.archived, restored: t.restored || '', log: t.log || [] })),
       live: this.live, checks: this.checks, applied: this.st.applied.slice(-5),
+      conflict: this.st.conflict || null,
+      lastDiscard: (this.st.discards || []).filter(d => !d.restored).slice(-1)[0] || null,
     };
   }
   async refreshPending() {
@@ -476,16 +479,58 @@ class FixBot {
     if (this.phase !== 'idle') throw Object.assign(new Error('Chatbot đang bận.'), { status: 409 });
     const p = await this.paths();
     if (fs.existsSync(path.join(p.fixDir, '.git'))) {
+      // Cất bản sao mọi thay đổi đang chờ (commit riêng + ref refs/fixbot/...) để lấy lại được
+      const cur = await this.snapshotTree(p.fixDir);
+      const files = await this.changedFiles(p.fixDir, 'HEAD', cur);
+      if (files.length) {
+        const head = (await gitOk(['rev-parse', 'HEAD'], p.fixDir)).trim();
+        const sha = (await gitOk(['commit-tree', cur, '-p', head, '-m', 'Chatbot: bản sao trước khi Bỏ hết'], p.fixDir)).trim();
+        const ref = 'refs/fixbot/bo-het-' + Date.now();
+        await gitOk(['update-ref', ref, sha], p.fixDir);
+        this.st.discards = (this.st.discards || []).concat([{ t: new Date().toISOString(), sha, ref, files: files.map(x => x.path), conversationId: this.st.conversationId || '' }]);
+      }
+      await git(['cherry-pick', '--quit'], p.fixDir);
       await gitOk(['reset', '-q', '--hard'], p.fixDir);
       await gitOk(['clean', '-fdq'], p.fixDir);
       await gitOk(['checkout', '-q', '--detach', p.branch], p.fixDir);
     }
+    this.st.conflict = null;
     this.st.turns.forEach(t => { if (!t.applied && !t.undone) t.discarded = true; });
     this.st.conversationId = '';
     this.checks = null;
     this.pending = [];
     this._save();
     return { ok: true };
+  }
+
+  // Lấy lại thay đổi của lần "Bỏ hết" gần nhất (đặt lên bản hiện tại; chỗ đụng nhau để lại dấu xung đột cho chatbot gộp)
+  async restoreDiscard() {
+    if (this.phase !== 'idle') throw Object.assign(new Error('Chatbot đang bận.'), { status: 409 });
+    const d = (this.st.discards || []).filter(x => !x.restored).slice(-1)[0];
+    if (!d) throw Object.assign(new Error('Không có lần Bỏ hết nào để lấy lại.'), { status: 400 });
+    const w = await this.ensureWorktree();
+    const r = await git(['cherry-pick', '--no-commit', d.sha], w.fixDir);
+    await git(['cherry-pick', '--quit'], w.fixDir);
+    const conflicts = await this.conflictFiles(w.fixDir);
+    d.restored = new Date().toISOString();
+    if (d.conversationId && !this.st.conversationId) this.st.conversationId = d.conversationId;
+    this.st.conflict = conflicts.length ? { t: d.restored, files: conflicts, why: 'restore' } : null;
+    this._save();
+    this.pending = null;
+    this.runChecks().catch(e => { this.phase = 'idle'; this.error = e.message; });
+    return { ok: true, files: d.files.length, conflicts, clean: r.code === 0 };
+  }
+  // File còn dấu xung đột (<<<<<<< / >>>>>>>) trong thư mục chatbot
+  async conflictFiles(dir) {
+    const out = (await git(['diff', '--name-only', '--diff-filter=U'], dir)).stdout.split(/\r?\n/).filter(Boolean);
+    const extra = (await git(['grep', '-l', '-E', '^(<<<<<<<|>>>>>>>) ', '--', '.'], dir)).stdout.split(/\r?\n/).filter(Boolean);
+    return [...new Set(out.concat(extra))].filter(x => !/^archive\//.test(x));
+  }
+  // Nhờ chatbot gộp chỗ xung đột (cùng cuộc trò chuyện)
+  async fixConflicts() {
+    const c = this.st.conflict;
+    if (!c || !c.files || !c.files.length) throw Object.assign(new Error('Không có xung đột nào cần gộp.'), { status: 400 });
+    return this.send({ message: 'Trạm học vừa đặt phần bạn sửa lên bản mới nhất của nhánh (trong lúc bạn sửa, nhánh đã có thay đổi khác). Các file sau còn dấu xung đột <<<<<<< ======= >>>>>>>: ' + c.files.join(', ') + '. Hãy gộp từng chỗ: GIỮ CẢ phần mới của nhánh LẪN phần bạn đã sửa, xóa hết dấu xung đột, không bỏ tính năng nào. Xong thì tóm tắt đã gộp những gì.', context: {} });
   }
 
   // Gửi lỗi kiểm tra cho chatbot sửa tiếp (cùng cuộc trò chuyện)
@@ -497,9 +542,9 @@ class FixBot {
 
   newConversation() {
     if (this.phase === 'running') throw Object.assign(new Error('Chatbot đang chạy.'), { status: 409 });
+    // Chỉ bắt đầu hội thoại mới với agy; lịch sử chat vẫn giữ (đánh dấu thuộc cuộc trò chuyện cũ)
     this.st.conversationId = '';
     this.st.turns.forEach(t => { t.archived = true; });
-    this.st.turns = this.st.turns.filter(t => !t.archived || (!t.applied && !t.undone && !t.discarded && t.files && t.files.length));
     this._save();
     return { ok: true };
   }
@@ -532,8 +577,17 @@ class FixBot {
         const rb = await git(['rebase', '-q', tip], p.fixDir);
         if (rb.code !== 0) {
           await git(['rebase', '--abort'], p.fixDir);
-          await git(['reset', '-q', '--soft', 'HEAD^'], p.fixDir);
-          throw Object.assign(new Error('Nhánh ' + p.branch + ' đã đổi và đụng cùng chỗ với phần chatbot sửa. Bấm "Bỏ hết thay đổi" rồi nhờ chatbot làm lại trên bản mới.'), { status: 409 });
+          // Cất commit (ref riêng) rồi đặt phần sửa lên bản mới nhất; chỗ đụng nhau để lại dấu xung đột trong file
+          await gitOk(['update-ref', 'refs/fixbot/xung-dot-' + Date.now(), sha], p.fixDir);
+          await gitOk(['reset', '-q', '--hard', tip], p.fixDir);
+          await git(['cherry-pick', '--no-commit', sha], p.fixDir);
+          await git(['cherry-pick', '--quit'], p.fixDir);
+          const conflicts = await this.conflictFiles(p.fixDir);
+          this.st.conflict = { t: new Date().toISOString(), files: conflicts, why: 'apply' };
+          this._save();
+          this.pending = null;
+          this._checksAfter = true;   // chạy kiểm tra sau khi thoát khỏi trạng thái 'applying' (xem finally)
+          throw Object.assign(new Error('Trong lúc chatbot sửa, nhánh ' + p.branch + ' đã có thay đổi khác đụng cùng chỗ. Phần sửa vẫn giữ nguyên: Trạm học đã đặt nó lên bản mới nhất, còn xung đột ở ' + conflicts.length + ' file (' + conflicts.slice(0, 4).join(', ') + '). Bấm "Nhờ chatbot gộp xung đột".'), { status: 409, code: 'conflict' });
         }
         sha = (await gitOk(['rev-parse', 'HEAD'], p.fixDir)).trim();
       }
@@ -554,11 +608,15 @@ class FixBot {
       await gitOk(['checkout', '-q', '--detach', p.branch], p.fixDir);
       this.st.turns.forEach(t => { if (!t.undone && !t.discarded && !t.applied) t.applied = sha; });
       this.st.applied.push({ t: new Date().toISOString(), sha, files: files.map(f => f.path), forced: force });
+      this.st.conflict = null;
       this.checks = null;
       this.pending = [];
       this._save();
       return { ok: true, sha, files: files.length, branch: p.branch, restart: serverUpdated, note };
-    } finally { this.phase = 'idle'; }
+    } finally {
+      this.phase = 'idle';
+      if (this._checksAfter) { this._checksAfter = false; this.runChecks().catch(e => { this.phase = 'idle'; this.error = e.message; }); }
+    }
   }
 }
 

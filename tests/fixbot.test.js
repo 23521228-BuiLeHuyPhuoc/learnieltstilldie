@@ -258,6 +258,53 @@ t('vòng thật: gửi → sửa trong worktree riêng → kiểm tra → hoàn 
   }
 });
 
+t('xung đột khi áp dụng: không mất phần sửa, có dấu xung đột để chatbot gộp; Bỏ hết có bản sao lấy lại được; Mới giữ lịch sử', async () => {
+  const r = makeRepo();
+  try {
+    const settings = { agyPath: r.fake, modelFix: 'gemini-4-neon-xhigh', fixBranch: 'hoc', fixDir: path.join(r.base, 'chatbot') };
+    const bot = new F.FixBot({ root: r.main, userDir: r.user, getSettings: () => settings });
+    await bot.send({ message: 'SUA_APP' });              // chatbot: module.exports = 2
+    await waitIdle(bot);
+    // trong lúc đó nhánh có commit khác sửa đúng dòng đó
+    fs.writeFileSync(path.join(r.main, 'app.js'), 'module.exports = 3;\n');
+    g(r.main, 'commit', '-q', '-am', 'nhánh đổi app.js');
+    await assert.rejects(() => bot.apply({}), e => e.code === 'conflict' && /Phần sửa vẫn giữ nguyên/.test(e.message));
+    await waitIdle(bot);
+    let info = await bot.info();
+    assert.deepStrictEqual(info.conflict.files, ['app.js']);
+    const txt = fs.readFileSync(path.join(settings.fixDir, 'app.js'), 'utf8');
+    assert.ok(txt.includes('<<<<<<<') && txt.includes('module.exports = 2;') && txt.includes('module.exports = 3;'));
+    assert.strictEqual(g(settings.fixDir, 'rev-parse', 'HEAD'), g(r.main, 'rev-parse', 'hoc'));   // đã đứng trên bản mới nhất
+    assert.ok(g(settings.fixDir, 'for-each-ref', '--format=%(refname)', 'refs/fixbot/').includes('refs/fixbot/xung-dot-'));
+    assert.strictEqual(info.checks.ok, false);                                                   // còn dấu xung đột thì kiểm tra lỗi
+    // Nhờ chatbot gộp: gửi tin nhắn có danh sách file xung đột
+    await bot.fixConflicts();
+    await waitIdle(bot);
+    info = await bot.info();
+    assert.ok(info.turns[info.turns.length - 1].message.includes('app.js'));
+    // Bỏ hết: có bản sao; lấy lại được
+    await bot.discardAll();
+    info = await bot.info();
+    assert.strictEqual(info.pending.length, 0);
+    assert.ok(info.lastDiscard && info.lastDiscard.files.includes('app.js'));
+    await bot.restoreDiscard();
+    await waitIdle(bot);
+    info = await bot.info();
+    assert.ok(info.pending.some(x => x.path === 'app.js'));
+    assert.strictEqual(info.lastDiscard, null);
+    // Mới: lịch sử vẫn còn, chỉ đánh dấu thuộc cuộc trò chuyện cũ
+    const n = info.turns.length;
+    bot.newConversation();
+    info = await bot.info();
+    assert.strictEqual(info.turns.length, n);
+    assert.ok(info.turns.every(x => x.archived));
+    assert.strictEqual(info.conversationId, '');
+  } finally {
+    try { g(r.main, 'worktree', 'remove', '--force', path.join(r.base, 'chatbot')); } catch (e) { /* bỏ qua */ }
+    fs.rmSync(r.base, { recursive: true, force: true });
+  }
+});
+
 (async () => {
   for (const x of tests) {
     try { await x.fn(); pass++; console.log('✓ ' + x.name); }

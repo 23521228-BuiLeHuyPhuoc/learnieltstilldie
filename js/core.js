@@ -1604,16 +1604,19 @@
     return out;
   }
 
-  function reviewGrammar(entry, correct, today) {
+  function reviewGrammar(entry, outcome, today) {
     const k = today || dayKey();
     const n = Object.assign({ box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: false }, entry || {});
     n.n = (n.n || 0) + 1;
     n.last = k;
-    if (correct) {
+    if (outcome === true || outcome === 'up') {
       n.ok = (n.ok || 0) + 1;
       n.box = Math.min(5, (n.box || 1) + 1);
       n.due = addDays(k, BOX_DAYS[n.box]);
       n.priority = false;
+    } else if (outcome === 'hold') {
+      n.box = Math.max(1, Math.min(5, n.box || 1));
+      n.due = addDays(k, 1);
     } else {
       n.lapses = (n.lapses || 0) + 1;
       n.box = 1;
@@ -1717,7 +1720,47 @@
     return list.some(a => a && (normalizeGrammarSentence(a) === u || normalizeText(a) === normalizeText(userInput)));
   }
 
-  // Nhãn & trạng thái thẻ kết quả chấm câu ngữ pháp (đợt L): tách rõ ca đúng cấu trúc nhưng chưa khớp ý đề.
+  // So khớp câu điền tự gõ (cloze): chấp nhận gõ đúng phần điền HOẶC gõ nguyên cả câu đã điền.
+  function matchGrammarCloze(userInput, accepted, sentence) {
+    const list = (Array.isArray(accepted) ? accepted : [accepted]).filter(Boolean);
+    if (!list.length) return false;
+    if (matchGrammarRewrite(userInput, list)) return true;
+    const sent = String(sentence || '');
+    if (sent.includes('____')) {
+      const fullVariants = list.map(a => sent.replace('____', String(a)));
+      if (matchGrammarRewrite(userInput, fullVariants)) return true;
+    }
+    return false;
+  }
+
+  // Điểm từng câu ngữ pháp: đúng trọn 1đ, đúng cấu trúc/đúng một phần +0,5đ, sai 0đ.
+  function grammarItemScore(entry) {
+    if (!entry || typeof entry !== 'object') return 0;
+    if (entry.ok) return 1;
+    if (typeof entry.score === 'number' && Number.isFinite(entry.score)) {
+      return Math.max(0, Math.min(1, Math.round(entry.score * 2) / 2));
+    }
+    if (entry.used_structure === true) return 0.5;
+    return 0;
+  }
+
+  // Mức điểm tối thiểu để lên hộp Leitner (≥ 2/3 làm tròn lên theo bước 0,5: 6 câu -> 4đ, 5 câu -> 3,5đ).
+  function grammarPassTarget(total) {
+    const t = Math.max(1, Math.round(Number(total) || 1));
+    return Math.ceil((t * 4) / 3 - 1e-9) / 2;
+  }
+
+  // Kết quả 3 mức cho 1 lượt luyện ngữ pháp: lên hộp (≥ 2/3), giữ nguyên hộp (≥ 1/2), hoặc về hộp 1 (< 1/2).
+  function grammarSessionOutcome(score, total) {
+    const t = Math.max(1, Math.round(Number(total) || 1));
+    const s = Math.max(0, Math.min(t, Math.round((Number(score) || 0) * 2) / 2));
+    const passNeed = grammarPassTarget(t);
+    const holdNeed = Math.ceil(t - 1e-9) / 2;
+    const outcome = s >= passNeed ? 'up' : (s >= holdNeed ? 'hold' : 'down');
+    return { outcome, passed: outcome === 'up', score: s, total: t, passNeed, holdNeed };
+  }
+
+  // Nhãn & trạng thái thẻ kết quả chấm câu ngữ pháp (đợt L): tách rõ ca đúng cấu trúc nhưng chưa khớp ý đề / còn lỗi phụ (+0,5đ).
   function grammarVerdictInfo(res) {
     const r = (res && typeof res === 'object') ? res : {};
     if (r.ok) {
@@ -1727,6 +1770,24 @@
         title: 'Chính xác!',
         badgeText: r.used_structure === true ? 'Đúng cấu trúc' : '',
         badgeCls: 'ok',
+      };
+    }
+    if (r.score === 0.5 && r.used_structure === true) {
+      return {
+        cls: 'warn',
+        icon: 'circle-alert',
+        title: 'Đúng cấu trúc · còn lỗi phụ',
+        badgeText: '+0,5 điểm',
+        badgeCls: 'warn',
+      };
+    }
+    if (r.score === 0.5) {
+      return {
+        cls: 'warn',
+        icon: 'circle-alert',
+        title: 'Đúng một phần',
+        badgeText: '+0,5 điểm',
+        badgeCls: 'warn',
       };
     }
     if (r.used_structure === true) {
@@ -1775,14 +1836,20 @@
         why: String((entry && entry.why) || ''),
         better: String((entry && entry.better) || ''),
       };
+      if (typeof (entry && entry.score) === 'number' && Number.isFinite(entry.score)) {
+        rec.score = Math.max(0, Math.min(1, Math.round(entry.score * 2) / 2));
+      }
       if (typeof (entry && entry.used_structure) === 'boolean') rec.used_structure = entry.used_structure;
       if (q.sentence) rec.sentence = String(q.sentence);
       if (q.original) rec.original = String(q.original);
+      if (q.cue) rec.cue = String(q.cue);
+      if (q.source_vi) rec.source_vi = String(q.source_vi);
+      if (Array.isArray(q.sentences) && q.sentences.length) rec.sentences = q.sentences.slice(0, 2).map(s => String(s));
       if (q.type === 'mcq' && Array.isArray(q.options) && Number.isInteger(q.answer)) {
         rec.answerText = String(q.options[q.answer] || '');
       } else if (q.type === 'fix_error' && Array.isArray(q.segments) && Array.isArray(q.fixes)) {
         rec.answerText = q.segments.map((s, si) => si === q.error_index ? (q.fixes[q.fix_answer] || s) : s).join(' ');
-      } else if (q.type === 'rewrite' && q.answer) {
+      } else if ((q.type === 'rewrite' || q.type === 'cloze' || q.type === 'combine') && q.answer) {
         rec.answerText = String(q.answer);
       } else if (q.sample) {
         rec.answerText = String(q.sample);
@@ -1791,6 +1858,7 @@
         ? entry.rechecks.filter(rc => rc && rc.sentence).slice(-5).map(rc => ({
             sentence: String(rc.sentence),
             ok: Boolean(rc.ok),
+            score: typeof rc.score === 'number' && Number.isFinite(rc.score) ? Math.max(0, Math.min(1, Math.round(rc.score * 2) / 2)) : undefined,
             used_structure: typeof rc.used_structure === 'boolean' ? rc.used_structure : undefined,
             fixed: String(rc.fixed || ''),
             why_vi: String(rc.why_vi || rc.why || ''),
@@ -1803,9 +1871,11 @@
       if (discuss.length) rec.discuss = discuss;
       return rec;
     });
-    const okCount = m.ok !== undefined ? Math.max(0, Number(m.ok) || 0) : items.filter(x => x.ok).length;
+    const okCount = m.ok !== undefined
+      ? Math.round(Math.max(0, Number(m.ok) || 0) * 2) / 2
+      : Math.round(items.reduce((sum, x) => sum + grammarItemScore(x), 0) * 2) / 2;
     const total = m.total !== undefined ? Math.max(items.length, Number(m.total) || 0) : items.length;
-    return {
+    const out = {
       id: String(m.id || ('gp_' + (Number(m.t) || Date.now()))),
       t: Number(m.t) || Date.now(),
       day: String(m.day || dayKey()),
@@ -1818,6 +1888,9 @@
       nextBox: Number(m.nextBox) || 1,
       items,
     };
+    if (m.outcome === 'up' || m.outcome === 'hold' || m.outcome === 'down') out.outcome = m.outcome;
+    if (m.difficulty === 'medium' || m.difficulty === 'hard') out.difficulty = m.difficulty;
+    return out;
   }
 
   // Kho dự phòng offline cho game "Sửa lỗi 60 giây" (khi kho AI grammar_spot chưa kịp soạn hoặc đang offline).
@@ -2529,9 +2602,11 @@
     if (card && typeof card === 'object') {
       if (card.word) n.word = String(card.word).trim();
       if (card.ipa) n.ipa = String(card.ipa).trim();
+      if (card.phonetic_vi) n.phonetic_vi = String(card.phonetic_vi).trim();
       if (card.pos) n.pos = normPos(card.pos);
       if (card.meaning_vi) n.meaning = String(card.meaning_vi).trim();
       if (card.definition_en) n.definition_en = String(card.definition_en).trim();
+      if (card.explain_vi) n.explain_vi = String(card.explain_vi).trim();
       if (card.mnemonic_vi) n.mnemonic_vi = String(card.mnemonic_vi).trim();
       if (card.etymology_vi) n.etymology_vi = String(card.etymology_vi).trim();
       if (Array.isArray(card.word_family) && card.word_family.length) n.word_family = card.word_family.slice(0, 4);
@@ -2540,6 +2615,41 @@
       if (Array.isArray(card.synonyms) && card.synonyms.length) n.synonyms = card.synonyms.slice(0, 4);
       if (Array.isArray(card.antonyms) && card.antonyms.length) n.antonyms = card.antonyms.slice(0, 4);
     }
+    return n;
+  }
+
+  // Kiểm tra một từ đã có giải thích + cách nhớ (ưu tiên gốc/phiên âm Latin) để ôn tập hay chưa.
+  function hasWordMemoryGuide(w) {
+    if (!w || typeof w !== 'object') return false;
+    return Boolean(
+      (typeof w.explain_vi === 'string' && w.explain_vi.trim()) ||
+      (typeof w.phonetic_vi === 'string' && w.phonetic_vi.trim())
+    );
+  }
+
+  // Gắn kết quả word_explain vào một từ đang ôn, giữ nguyên hộp Leitner, hạn ôn và nghĩa sẵn có.
+  function applyWordMemoryGuide(w, guide) {
+    const n = Object.assign({}, w || {});
+    if (!guide || typeof guide !== 'object') return n;
+    if (guide.ipa && !String(n.ipa || '').trim()) n.ipa = String(guide.ipa).trim();
+    else if (guide.ipa && !String(n.ipa || '').includes('/')) n.ipa = String(guide.ipa).trim();
+    if (guide.phonetic_vi) n.phonetic_vi = String(guide.phonetic_vi).trim();
+    if (guide.pos && !String(n.pos || '').trim()) n.pos = normPos(guide.pos);
+    if ((guide.meaning_vi || guide.meaning) && !String(n.meaning || '').trim()) {
+      n.meaning = String(guide.meaning_vi || guide.meaning).trim();
+    }
+    if (guide.definition_en) n.definition_en = String(guide.definition_en).trim();
+    if (guide.explain_vi) n.explain_vi = String(guide.explain_vi).trim();
+    if (guide.etymology_vi !== undefined) {
+      const ety = String(guide.etymology_vi || '').trim();
+      if (ety) n.etymology_vi = ety;
+    }
+    if (guide.mnemonic_vi) n.mnemonic_vi = String(guide.mnemonic_vi).trim();
+    if (Array.isArray(guide.word_family) && guide.word_family.length) n.word_family = guide.word_family.slice(0, 4);
+    if (Array.isArray(guide.collocations) && guide.collocations.length) n.collocations = guide.collocations.slice(0, 4);
+    if (Array.isArray(guide.examples) && guide.examples.length) n.examples = guide.examples.slice(0, 3);
+    if (Array.isArray(guide.synonyms) && guide.synonyms.length) n.synonyms = guide.synonyms.slice(0, 4);
+    if (Array.isArray(guide.antonyms) && guide.antonyms.length) n.antonyms = guide.antonyms.slice(0, 4);
     return n;
   }
 
@@ -5571,11 +5681,11 @@
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
-    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
+    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     WRITE_DRAFT_MINUTES, writeDraftCreate, writeDraftUpdate, writeDraftStatus, writeDraftSet, writeDraftClear, writeDraftList,
-    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,

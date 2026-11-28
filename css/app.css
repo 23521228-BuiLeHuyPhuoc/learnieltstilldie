@@ -6426,3 +6426,159 @@ body.fb-open .fb-fab { display: none; }
 .iv-box.b1 { border-color: var(--bad-border); background: var(--bad-soft); }
 .iv-box.b2 { border-color: var(--warn-border, var(--border)); }
 .iv-box.b4, .iv-box.b5 { border-color: var(--ok-border); background: var(--ok-soft); }
+
+/* (Phục dựng từ lượt chatbot neon xhigh bị ngắt 29/11) */
+
+/* ---------- Giải thích & cách nhớ từ vựng (Latin) + bài tập ngữ pháp Vừa–Khó ---------- */
+.wg-modal {
+  max-width: 640px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.wg-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.wg-word {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+}
+.wg-meaning {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-top: 3px;
+}
+.wg-phonetic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--fg);
+  font-size: .88rem;
+  margin-bottom: 8px;
+}
+.wg-phonetic .i {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.wg-phonetic b {
+  font-family: var(--mono);
+  color: var(--accent);
+  letter-spacing: .01em;
+}
+.wg-inline-phon {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: .76rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.wg-explain {
+  font-size: .92rem;
+  line-height: 1.55;
+  color: var(--fg-2);
+  margin: 4px 0 10px;
+}
+.wg-mnemonic {
+  margin-top: 6px;
+}
+.wg-row-btn.has-guide {
+  color: var(--warn);
+}
+.flash-guide {
+  width: 100%;
+  max-width: 520px;
+  text-align: left;
+  margin-top: 4px;
+}
+.flash-guide .wg-phonetic {
+  margin-bottom: 6px;
+}
+.flash-guide .mnemonic-box {
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  font-size: .88rem;
+}
+.flash-guide-acts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 2px;
+}
+.flash-guide-busy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.bad-text {
+  color: var(--bad);
+}
+.grammar-diff-row {
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cloze-cue {
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cloze-cue code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.combine-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vocab-hints {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .wg-modal {
+    max-height: 92vh;
+  }
+  .grammar-diff-row .seg {
+    width: 100%;
+  }
+}
+.fb-old { border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 6px 10px; }
+.fb-old summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--fg-2); }
+.fb-old summary .i { width: 15px; height: 15px; }
+.fb-old[open] { display: flex; flex-direction: column; gap: 12px; }
+.fb-conflict { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; border: 1px solid var(--warn-border, var(--border)); background: var(--warn-soft, var(--surface-2)); border-radius: var(--radius-sm); padding: 10px; }
+.fb-conflict > .i { color: var(--warn); flex-shrink: 0; margin-top: 2px; }
+.fb-conflict > div { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
+.fb-restore { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--fg-2); }
+.fb-restore .i { width: 15px; height: 15px; }

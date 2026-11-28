@@ -849,3 +849,24 @@ Trước đây `p01`, `p02` trong `outline.js` có `lessons: []` nên Phần 3 c
   - `css/app.css`: nhãn chương dài xuống dòng ở màn hẹp, kiểu `.rm-ms-lesson`.
 - **Đã kiểm:** `node scripts/build-kotlin.js --only=p01,p02`: 26/26 lời giải Accepted, 26/26 code khởi đầu không đạt. Mọi file trong `tests/` đạt (`grammar.test.js`, `wordlists.test.js` cần `data/user/import`, không có trong worktree). `check-content.js` đạt. Xem trên trình duyệt ở server thử cổng 8780 (dữ liệu thử): Phần 3, trang bài, chấm một bài p01 qua giao diện, link hai chiều bài ↔ mốc, vừa 375 px.
 - **Chưa làm:** chưa có ảnh mẫu `@Preview` cho bài Phần 3; chưa thử các việc thực hành trên điện thoại thật.
+
+## Claude: phục dựng lượt chatbot neon xhigh bị bỏ; chatbot không còn làm mất công khi xung đột (2026-11-29)
+- **Chuyện gì xảy ra:**
+  - Người dùng nhờ chatbot "Sửa app" (`gemini-4-neon-xhigh`), từ trang ngữ pháp, hai việc: (1) ôn từ vựng phải có giải thích và mẹo nhớ, ưu tiên phiên âm và gốc Latin; (2) ngữ pháp lên hộp quá khó vì AI chấm phải chính xác mới tính, và cần thêm dạng bài mức Vừa–Khó.
+  - Lượt đó chạy đúng 40 phút thì bị cắt (giới hạn cũ), CSS và test chưa kịp làm.
+  - Lúc bấm Áp dụng thì nhánh vừa có commit mới của Claude (Ôn tập, gộp Phần 3), rebase đụng `js/core.js`. Thông báo cũ bảo "Bỏ hết", người dùng làm theo. Sau đó bấm "Mới" xóa mất các lượt đó khỏi `fixbot.json`.
+- **Phục dựng:**
+  - Code lấy từ reflog của worktree chatbot: commit `b343ca4`, giữ ở nhánh `chatbot-khoi-phuc`.
+  - Nội dung chat lấy từ hội thoại agy `93f7b79d-…` (SQLite trong `~/.gemini/antigravity-cli/conversations`, chỉ đọc bản sao).
+  - Gộp lên `tram-hoc-mvp`; xung đột duy nhất là danh sách export trong `core.js`, giữ cả hai phía.
+  - CSS lấy đúng đoạn chatbot định ghi ở bước cuối (bước 154 của hội thoại). Test do Claude viết cho các hàm mới.
+- **Nội dung của lượt đó (agy viết):**
+  - **Từ vựng:** `word_explain` / `word_explain_batch` trả `phonetic_vi` (đọc bằng chữ Latin, viết HOA âm nhấn), `explain_vi`, mẹo nhớ theo gốc Latin; có nút "Giải thích & cách nhớ (Latin)" trên thẻ lật và soạn sẵn theo lô. Hàm thuần: `applyWordMemoryGuide`, `hasWordMemoryGuide`.
+  - **Ngữ pháp:** `grammar_practice` tạo 6 câu mức Vừa–Khó với 7 dạng (trắc nghiệm bẫy, điền từ, sửa lỗi, viết lại, ghép câu, dịch Việt → Anh, tự viết), có chế độ Khó không trắc nghiệm. `grammar_check` chấm 1 / 0,5 / 0 (đúng cấu trúc mà còn lỗi phụ vẫn được 0,5). Lên hộp khi đạt ≥ 2/3 điểm, giữ hộp khi ≥ 1/2. Hàm thuần: `grammarItemScore`, `grammarSessionOutcome`, `matchGrammarCloze`, `reviewGrammar(…, 'hold')`.
+- **Đã thử trên server thử 8780:** giải thích từ "venture" (`VEN-chơ`, gốc *venire*) và bài 6 câu đều chạy thật.
+- **Sửa chatbot để không mất công nữa** (`server/fixbot.js`):
+  - Áp dụng gặp xung đột: commit được cất vào `refs/fixbot/xung-dot-…`, worktree đặt lên đỉnh nhánh, rồi `cherry-pick --no-commit` để lại dấu xung đột trong file. Giao diện hiện banner và nút "Nhờ chatbot gộp xung đột" (`fixConflicts`).
+  - "Bỏ hết" cất bản sao vào `refs/fixbot/bo-het-…` (`st.discards`); có nút "Lấy lại thay đổi đó" (`restoreDiscard`).
+  - "Mới" không xóa lịch sử nữa: các lượt cũ gập trong mục "lượt của cuộc trò chuyện trước".
+  - Giới hạn một lượt nâng từ 40 lên 90 phút.
+  - Thêm test xung đột thật trong `tests/fixbot.test.js`.

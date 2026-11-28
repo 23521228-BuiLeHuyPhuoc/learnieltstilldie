@@ -110,9 +110,21 @@
     }
     if (!info) { body.innerHTML = loadErr ? `<div class="fb-err">${esc(loadErr)}</div>` : '<div class="fb-empty"><div class="spinner"></div></div>'; return; }
     const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
-    const turns = (info.turns || []).filter(t => !t.archived);
+    const allTurns = info.turns || [];
+    const turns = allTurns.filter(t => !t.archived);
+    const old = allTurns.filter(t => t.archived);
     let html = '';
     if (info.setupError) html += `<div class="fb-err">${I('circle-alert')}<span>${esc(info.setupError)}</span></div>`;
+    // Các lượt của cuộc trò chuyện trước (bấm Mới): vẫn giữ, gập lại
+    if (old.length) {
+      html += `<details class="fb-old"><summary>${I('history')}${old.length} lượt của cuộc trò chuyện trước</summary>${old.map(turnHtml).join('')}</details>`;
+    }
+    if (info.conflict && info.conflict.files && info.conflict.files.length) {
+      html += `<div class="fb-conflict">${I('circle-alert')}<div><b>Phần sửa đã được đặt lên bản mới nhất, còn xung đột ở ${info.conflict.files.length} file</b><div class="small">${info.conflict.files.map(f => `<code>${esc(f)}</code>`).join(' ')}</div><div class="small muted">Trong lúc chatbot sửa, nhánh học có thay đổi khác đụng cùng chỗ. Không mất gì cả: nhờ chatbot gộp, giữ cả hai phía.</div></div><button type="button" class="btn sm primary" data-fb="fix-conflicts">${I('wrench')}Nhờ chatbot gộp xung đột</button></div>`;
+    }
+    if (info.lastDiscard && !(info.pending || []).length && !info.live) {
+      html += `<div class="fb-restore small">${I('rotate-ccw')}<span>Lần "Bỏ hết" lúc ${esc(new Date(info.lastDiscard.t).toLocaleString('vi-VN'))} đã cất ${info.lastDiscard.files.length} file.</span><button type="button" class="btn sm ghost" data-fb="restore-discard">Lấy lại thay đổi đó</button></div>`;
+    }
     if (!turns.length && !info.live) {
       html += `<div class="fb-empty"><p><b>Nhắn điều bạn muốn sửa trong app.</b></p>
         <p class="small muted">Chatbot (${esc(info.model)}) đọc code và sửa trong một thư mục riêng${info.fixDir ? ` (<code>${esc(info.fixDir)}</code>)` : ''}, không đụng bản bạn đang học và không đụng dữ liệu học. Sửa xong Trạm học tự chạy kiểm tra; bạn xem từng thay đổi rồi mới bấm <b>Áp dụng</b>.</p>
@@ -277,6 +289,8 @@
     else if (a === 'discard') { if (confirm('Bỏ HẾT thay đổi chưa áp dụng? Không lấy lại được.')) act('discard', () => api('/fixbot/discard', 'POST', {})); }
     else if (a === 'fix-checks') act('fix', () => api('/fixbot/fix-checks', 'POST', {}));
     else if (a === 'recheck') act('recheck', async () => { await api('/fixbot/recheck', 'POST', {}); await sleep(300); });
+    else if (a === 'fix-conflicts') act('fix-conflicts', () => api('/fixbot/fix-conflicts', 'POST', {}));
+    else if (a === 'restore-discard') { if (confirm('Lấy lại các thay đổi của lần "Bỏ hết" gần nhất? Chỗ nào đụng với bản mới sẽ được đánh dấu xung đột để chatbot gộp.')) act('restore', () => api('/fixbot/restore-discard', 'POST', {})); }
     else if (a === 'apply') apply(false);
     else if (a === 'force-apply') apply(true);
   });

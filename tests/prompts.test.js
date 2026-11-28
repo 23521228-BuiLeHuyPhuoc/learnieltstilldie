@@ -750,6 +750,21 @@ t('Đợt L: grammar_discuss (tier fast, hỗ trợ ngữ pháp + đặt câu t�
   assert.throws(() => spec.validate(null));
 });
 
+t('phục dựng lượt chatbot: giải thích từ vựng kèm phiên âm Latin, chấm ngữ pháp có nửa điểm', () => {
+  // word_explain: bắt buộc giải thích, phiên âm Latin và mẹo nhớ; giữ id từ
+  const we = TASKS.word_explain;
+  assert.ok(we.tier === 'fast' && we.etymology === true);
+  const p = we.prompt({ word: 'reimburse', meaning: 'hoàn tiền' });
+  assert.ok(/Latin/i.test(p) && p.includes('reimburse'));
+  const good = we.validate({ word: 'reimburse', phonetic_vi: 'ri-im-BƠS', explain_vi: 'Trả lại tiền', mnemonic_vi: 're + burse', examples: [{ en: 'x', vi: 'y' }] }, { id: 'w1', word: 'reimburse' });
+  assert.deepStrictEqual([good.wordId, good.phonetic_vi, good.examples.length], ['w1', 'ri-im-BƠS', 1]);
+  assert.throws(() => we.validate({ word: 'reimburse', explain_vi: 'x', mnemonic_vi: 'y' }, { word: 'reimburse' }));   // thiếu phiên âm Latin
+  // grammar_check: đúng cấu trúc nhưng còn lỗi phụ → 0,5 điểm; sai cấu trúc → 0
+  const gc = TASKS.grammar_check;
+  assert.deepStrictEqual([gc.validate({ ok: true, why_vi: 'Đúng' }).score, gc.validate({ ok: false, used_structure: true, why_vi: 'Sai chính tả' }).score, gc.validate({ ok: false, used_structure: false, why_vi: 'Sai thì' }).score], [1, 0.5, 0]);
+  assert.ok(TASKS.word_explain_batch && typeof TASKS.word_explain_batch.validate === 'function');
+});
+
 t('Đợt N: kotlin_lab_review (tier strong, chỉ góp ý theo khái niệm đã học, validate chặt)', () => {
   const spec = TASKS.kotlin_lab_review;
   assert.strictEqual(spec.tier, 'strong');

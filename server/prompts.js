@@ -172,13 +172,15 @@ Requirements for EACH word:
 - "wordId": exact "id" from the list above.
 - "word": the English word.
 - "ipa": American IPA between slashes (e.g. "/rɪˈteɪn/").
+- "phonetic_vi": easy-to-read Latin-script pronunciation guide for a Vietnamese learner, separating syllables with hyphens and UPPERCASING the primary stressed syllable (e.g. "ri-TÊN", "pơ-sơ-VÍA-rơns").
 - "pos": one of "noun","verb","adj","adv","phrase","prep".
 - "meaning_vi": concise, accurate Vietnamese meaning (max 12 words).
 - "definition_en": one short, clear English definition (max 18 words).
+- "explain_vi": 1-2 plain, friendly Vietnamese sentences explaining how the word is actually used in workplace/TOEIC/IELTS contexts and any quick distinction from commonly confused words.
 - "guess_sentence": one natural IELTS/TOEIC context sentence (10-22 words) containing the target word so the learner can guess its meaning from context.
 - "distractors_vi": array of 3 unique, plausible WRONG Vietnamese meanings (same part of speech/register, clearly different from "meaning_vi"). Each distractor must look like "meaning_vi": the same number of comma-separated senses and roughly the same length (within about 30% of its characters), so the correct answer is never the longest or most detailed option.
-- "mnemonic_vi": 1-2 memorable Vietnamese sentences helping remember the word via sound association, vivid imagery, or word roots${hasEty ? ' (incorporate the matching Etymology Notebook root if genuinely applicable)' : ''}.
-- "etymology_vi": short Vietnamese root/prefix/suffix breakdown if genuinely applicable, else "".
+- "mnemonic_vi": 1-2 vivid, easy-to-remember Vietnamese sentences. PRIORITIZE tying memory to the Latin-script pronunciation ("phonetic_vi") and real Latin/Greek word roots (prefix + root + suffix)${hasEty ? ' — incorporate the matching Etymology Notebook root when genuinely applicable' : ''}. Make the sound/root link intuitive and sticky.
+- "etymology_vi": concise Vietnamese breakdown of real Latin/Greek roots/prefixes/suffixes (plus 1-2 familiar sibling words sharing that root if helpful; e.g. "re- (lại) + tain < Latin tenere (giữ) → giữ lại; cùng gốc: contain, maintain"). Never fabricate fake Latin roots; if Germanic/compound, briefly note the real parts or return "".
 - "word_family": array of 1-4 related word forms [{"pos":"noun|verb|adj|adv","word":string,"meaning_vi":short Vietnamese meaning}].
 - "collocations": array of 2-3 useful collocations [{"en":string,"vi":short Vietnamese meaning}].
 - "examples": array of 2 realistic IELTS/TOEIC example sentences [{"en":string,"vi":Vietnamese translation}] (different from "guess_sentence").
@@ -258,9 +260,11 @@ function validateWordLearn(out, input) {
       wordId,
       word,
       ipa: isStr(it.ipa) ? it.ipa.trim() : '',
+      phonetic_vi: isStr(it.phonetic_vi) ? it.phonetic_vi.trim() : '',
       pos: isStr(it.pos) ? it.pos.trim() : '',
       meaning_vi,
       definition_en,
+      explain_vi: isStr(it.explain_vi) ? it.explain_vi.trim() : '',
       guess_sentence,
       distractors_vi,
       mnemonic_vi,
@@ -280,6 +284,131 @@ function validateWordLearn(out, input) {
   });
 
   need(items.length, 'Không có thẻ học từ mới hợp lệ');
+  return items;
+}
+
+// Giải thích & hướng dẫn cách nhớ từ vựng khi ôn tập (ưu tiên phiên âm chữ Latin & gốc từ Latin).
+function formatEtyHints(etymology) {
+  if (!Array.isArray(etymology) || !etymology.length) return '';
+  return '\nWord-root hints from the learner\'s Etymology Notebook (ONLY use when genuinely matching the word\'s real etymology):\n' +
+    JSON.stringify(etymology.slice(0, 8).map(e => ({
+      target: e.target,
+      root: e.root,
+      breakdown: e.breakdown,
+      sample: e.sampleWord,
+      logic: e.logic,
+    })));
+}
+
+function sanitizeWordExplainItem(it, fallback) {
+  const fb = fallback || {};
+  const word = isStr(it && it.word) ? it.word.trim() : (isStr(fb.word) ? fb.word.trim() : '');
+  const explain_vi = isStr(it && it.explain_vi) ? it.explain_vi.trim() : '';
+  const mnemonic_vi = isStr(it && it.mnemonic_vi) ? it.mnemonic_vi.trim() : '';
+  const phonetic_vi = isStr(it && it.phonetic_vi) ? it.phonetic_vi.trim() : '';
+  if (!word || !explain_vi || !mnemonic_vi || !phonetic_vi) return null;
+  const collocations = arr(it.collocations)
+    .filter(c => c && isStr(c.en))
+    .slice(0, 4)
+    .map(c => ({ en: c.en.trim(), vi: isStr(c.vi) ? c.vi.trim() : '' }));
+  const examples = arr(it.examples)
+    .filter(e => e && isStr(e.en))
+    .slice(0, 3)
+    .map(e => ({ en: e.en.trim(), vi: isStr(e.vi) ? e.vi.trim() : '' }));
+  const word_family = arr(it.word_family)
+    .filter(f => f && isStr(f.word))
+    .slice(0, 4)
+    .map(f => ({
+      pos: isStr(f.pos) ? f.pos.trim() : '',
+      word: f.word.trim(),
+      meaning_vi: isStr(f.meaning_vi) ? f.meaning_vi.trim() : '',
+    }));
+  return {
+    wordId: isStr(fb.id) ? fb.id.trim() : (isStr(it.wordId) ? it.wordId.trim() : ''),
+    word,
+    ipa: isStr(it.ipa) ? it.ipa.trim() : (isStr(fb.ipa) ? fb.ipa.trim() : ''),
+    phonetic_vi,
+    pos: isStr(it.pos) ? it.pos.trim() : (isStr(fb.pos) ? fb.pos.trim() : ''),
+    meaning_vi: isStr(it.meaning_vi) ? it.meaning_vi.trim() : (isStr(fb.meaning) ? fb.meaning.trim() : ''),
+    definition_en: isStr(it.definition_en) ? it.definition_en.trim() : '',
+    explain_vi,
+    etymology_vi: isStr(it.etymology_vi) ? it.etymology_vi.trim() : '',
+    mnemonic_vi,
+    word_family,
+    collocations,
+    examples,
+    synonyms: arr(it.synonyms).filter(isStr).map(s => s.trim()).slice(0, 4),
+    antonyms: arr(it.antonyms).filter(isStr).map(s => s.trim()).slice(0, 4),
+  };
+}
+
+const WORD_EXPLAIN_FIELDS_SPEC = `- "ipa": American IPA between slashes (e.g. "/ˌpɜːr.səˈvɪr.əns/").
+- "phonetic_vi": clear, easy-to-pronounce Latin-script phonetic reading for a Vietnamese learner, separating syllables with hyphens and UPPERCASING the stressed syllable (e.g. "ri-TÊN", "pơ-sơ-VÍA-rơns", "ri-im-BỚT-s").
+- "pos": one of "noun","verb","adj","adv","phrase","prep".
+- "meaning_vi": concise, accurate Vietnamese meaning (max 12 words).
+- "definition_en": 1 short, clear English definition (max 18 words).
+- "explain_vi": 2-3 clear, friendly Vietnamese sentences explaining what the word really means in everyday / TOEIC / workplace contexts, how it feels in use, and a quick contrast if it is often confused with another word.
+- "etymology_vi": concise Vietnamese breakdown of real Latin/Greek prefix + root + suffix (including the original Latin root meaning and 1-2 familiar sibling words if helpful, e.g. "re- (lại) + tain < Latin tenere (giữ) → giữ lại; cùng gốc: contain, maintain"). Never invent fake Latin roots; if not Latin/Greek, briefly break down compound parts or return "".
+- "mnemonic_vi": 2-3 vivid, sticky Vietnamese sentences teaching how to memorize the word easily. PRIORITIZE using the Latin-script phonetic reading ("phonetic_vi") and/or real Latin word parts so the learner immediately connects the pronunciation/spelling to the meaning (e.g. sound-alike association from the Latin phonetic syllables + vivid mental picture).
+- "collocations": 2-3 high-frequency TOEIC/workplace collocations [{"en":string,"vi":short Vietnamese meaning}].
+- "word_family": 1-4 related forms [{"pos":"noun|verb|adj|adv","word":string,"meaning_vi":short Vietnamese meaning}].
+- "examples": 2 natural TOEIC/workplace example sentences [{"en":string,"vi":Vietnamese translation}].
+- "synonyms": 1-3 English synonyms (strings; [] if none).
+- "antonyms": 0-3 English antonyms (strings).`;
+
+function wordExplainPrompt({ word, ipa, pos, meaning, context, etymology }) {
+  const etyBlock = formatEtyHints(etymology);
+  return `${HEAD}
+You are an engaging English vocabulary coach helping a Vietnamese university student review TOEIC vocabulary and remember words effortlessly.
+Target word: ${JSON.stringify({ word, ipa: ipa || '', pos: pos || '', meaning_vi: meaning || '', context: context ? String(context).slice(0, 200) : '' })}${etyBlock}
+Create a concise, memorable review explanation & memory guide for this word.
+IMPORTANT: The learner specifically prefers memorizing via Latin-script phonetic reading (phiên âm đọc chữ Latin dễ bật âm, viết HOA trọng âm) AND Latin word roots (gốc từ Latin / tiền tố – gốc – hậu tố) whenever genuinely applicable.
+Return ONE JSON object with:
+- "word": the English word.
+${WORD_EXPLAIN_FIELDS_SPEC}`;
+}
+
+function wordExplainBatchPrompt({ words: wordList, etymology }) {
+  const list = (Array.isArray(wordList) ? wordList : []).slice(0, 5).map(w => ({
+    id: w.id,
+    word: w.word,
+    ipa: w.ipa || '',
+    pos: w.pos || '',
+    meaning_vi: w.meaning || '',
+  }));
+  const etyBlock = formatEtyHints(etymology);
+  return `${HEAD}
+You are an engaging English vocabulary coach helping a Vietnamese university student review TOEIC vocabulary and remember words effortlessly.
+Create a concise, memorable review explanation & memory guide for EACH English word below (copy each exact "id" into "wordId").
+Words: ${JSON.stringify(list)}${etyBlock}
+IMPORTANT: The learner specifically prefers memorizing via Latin-script phonetic reading (phiên âm đọc chữ Latin dễ bật âm, viết HOA trọng âm) AND Latin word roots (gốc từ Latin / tiền tố – gốc – hậu tố) whenever genuinely applicable.
+Requirements for EACH word:
+- "wordId": exact "id" from the list above.
+- "word": the English word.
+${WORD_EXPLAIN_FIELDS_SPEC}
+Return a JSON array of objects matching this schema (one per word).`;
+}
+
+function validateWordExplainBatch(out, input) {
+  const inputWords = Array.isArray(input && input.words) ? input.words : [];
+  const byId = new Map(inputWords.map(w => [w.id, w]));
+  const byWord = new Map(inputWords.map(w => [String(w.word || '').trim().toLowerCase(), w]));
+  const seen = new Set();
+  const items = [];
+  arr(out).forEach(it => {
+    if (!it || typeof it !== 'object') return;
+    const matched = (isStr(it.wordId) && byId.get(it.wordId.trim())) ||
+      (isStr(it.word) && byWord.get(it.word.trim().toLowerCase())) ||
+      null;
+    if (inputWords.length && !matched) return;
+    const key = matched ? matched.id : (isStr(it.wordId) ? it.wordId.trim() : String(it.word || '').trim().toLowerCase());
+    if (key && seen.has(key)) return;
+    const clean = sanitizeWordExplainItem(it, matched || {});
+    if (!clean) return;
+    if (key) seen.add(key);
+    items.push(clean);
+  });
+  need(items.length, 'Không có hướng dẫn cách nhớ từ vựng hợp lệ');
   return items;
 }
 
@@ -501,10 +630,20 @@ const SPEAK_KIND = {
 const TASKS = {
   word_fill: {
     tier: 'fast',
-    prompt: ({ word, hint, context }) => `${HEAD}
-Give dictionary information for the English word or phrase "${word}" as commonly used in business / TOEIC contexts${hint ? ' (Vietnamese meaning hint: ' + hint + ')' : ''}.${context ? '\nContext sentence where the learner saw it: """' + String(context).slice(0, 300) + '"""\nChoose the part of speech and Vietnamese meaning that best fits this context.' : ''}
-Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pos": one of "noun","verb","adj","adv","phrase","prep", "meaning": concise Vietnamese meaning (max 12 words), "examples": [{"en": string, "vi": string}, {"en": string, "vi": string}]}`,
-    validate: out => { need(out && isStr(out.word) && isStr(out.meaning), 'Thiếu từ hoặc nghĩa'); out.examples = arr(out.examples).filter(e => e && isStr(e.en)); return out; },
+    etymology: true,
+    prompt: ({ word, hint, context, etymology }) => `${HEAD}
+Give dictionary and memory information for the English word or phrase "${word}" as commonly used in business / TOEIC contexts${hint ? ' (Vietnamese meaning hint: ' + hint + ')' : ''}.${context ? '\nContext sentence where the learner saw it: """' + String(context).slice(0, 300) + '"""\nChoose the part of speech and Vietnamese meaning that best fits this context.' : ''}${formatEtyHints(etymology)}
+Prioritize Latin-script phonetic pronunciation ("phonetic_vi") and real Latin word roots ("etymology_vi") in "mnemonic_vi".
+Return a JSON object: {"word": string, "ipa": American IPA between slashes, "phonetic_vi": Latin-script syllable reading with UPPERCASE stressed syllable (e.g. "ri-TÊN"), "pos": one of "noun","verb","adj","adv","phrase","prep", "meaning": concise Vietnamese meaning (max 12 words), "explain_vi": 1-2 short friendly Vietnamese sentences explaining how the word is used, "etymology_vi": concise Latin/Greek root breakdown if genuinely applicable else "", "mnemonic_vi": 1-2 vivid Vietnamese sentences to remember the word prioritizing Latin phonetic reading or Latin roots, "examples": [{"en": string, "vi": string}, {"en": string, "vi": string}]}`,
+    validate: out => {
+      need(out && isStr(out.word) && isStr(out.meaning), 'Thiếu từ hoặc nghĩa');
+      out.examples = arr(out.examples).filter(e => e && isStr(e.en));
+      if (isStr(out.phonetic_vi)) out.phonetic_vi = out.phonetic_vi.trim();
+      if (isStr(out.explain_vi)) out.explain_vi = out.explain_vi.trim();
+      if (isStr(out.etymology_vi)) out.etymology_vi = out.etymology_vi.trim();
+      if (isStr(out.mnemonic_vi)) out.mnemonic_vi = out.mnemonic_vi.trim();
+      return out;
+    },
   },
 
   word_learn: {
@@ -512,6 +651,24 @@ Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pos
     etymology: true, // server tự gắn gợi ý gốc từ khớp từ data/user/import/etymology.csv
     prompt: wordLearnPrompt,
     validate: validateWordLearn,
+  },
+
+  word_explain: {
+    tier: 'fast',
+    etymology: true,
+    prompt: wordExplainPrompt,
+    validate: (out, input) => {
+      const clean = sanitizeWordExplainItem(out, input);
+      need(clean, 'Thiếu giải thích, phiên âm Latin hoặc mẹo nhớ từ vựng');
+      return clean;
+    },
+  },
+
+  word_explain_batch: {
+    tier: 'fast',
+    etymology: true,
+    prompt: wordExplainBatchPrompt,
+    validate: validateWordExplainBatch,
   },
 
   grade_sentence: {
@@ -847,21 +1004,60 @@ Return a JSON object:
 
   grammar_practice: {
     tier: 'fast',
-    prompt: ({ topic }) => `${HEAD}
-You are an English grammar tutor creating a 5-question practice set for a Vietnamese learner preparing for TOEIC Speaking & Writing.
+    prompt: ({ topic, difficulty, count, box, variant }) => {
+      const isHard = difficulty === 'hard';
+      const n = isInt(Number(count), 5, 7) ? Number(count) : 6;
+      const b = isInt(Number(box), 1, 5) ? Number(box) : 1;
+      const useCombine = Number(variant || 0) % 2 === 0;
+      const diffGuide = isHard
+        ? `DIFFICULTY: HARD (B2+ / C1 · TOEIC 850–950 level, Leitner Box ${b}/5).
+- NO multiple-choice guessing! Every question demands active recall, subtle error analysis, or complex sentence production.
+- Use longer realistic business/tech workplace sentences (16–28 words) with compound/complex clauses, passive/negative/perfect variants, prepositional traps, and realistic Vietnamese-learner pitfalls.`
+        : `DIFFICULTY: MEDIUM TO HARD (B2 · TOEIC 750–900 level, Leitner Box ${b}/5).
+- STRICTLY AVOID easy, textbook, or obvious sentences (like "She enjoys swimming").
+- Use realistic workplace/office sentences (14–24 words) with intervening phrases, tricky distractors (confusing meaning shifts, verb patterns, reduced clauses, subtle Vietnamese transfer mistakes) so the learner truly has to think.`;
+
+      const typeSpecs = isHard
+        ? `Create EXACTLY 6 brand-new HARD questions, ONE of each of the 6 types below (in this exact order):
+1. One item of type "cloze" (learner TYPES the exact missing grammatical form without choices — test subtle forms like negative/passive/perfect or tricky prepositions):
+   {"type": "cloze", "prompt_vi": "Gõ dạng đúng để điền vào chỗ trống (không có đáp án gợi ý).", "sentence": complex workplace English sentence with "____" once, "cue": short base word / prompt clue in parentheses e.g. "not / postpone" or "submit", "answer": exact missing phrase (1-5 words), "accept": [0-3 other valid answers], "explain_vi": concise Vietnamese explanation}
+2. One item of type "fix_error" (subtle disguised error inside a complex 16-26 word sentence; all 3 wrong fixes must look tempting):
+   {"type": "fix_error", "prompt_vi": "Tìm phần sai ngụy trang trong câu rồi chọn cách sửa chuẩn.", "segments": [4 consecutive non-empty strings joining with spaces into 1 full sentence; ONLY segments[error_index] has a grammar error], "error_index": 0-3, "fixes": [4 unique plausible replacement strings; fixes[fix_answer] MUST differ from segments[error_index] and make the sentence grammatical], "fix_answer": 0-3, "explain_vi": concise Vietnamese explanation}
+3. One item of type "rewrite" (non-trivial structural transformation preserving full meaning):
+   {"type": "rewrite", "prompt_vi": concise Vietnamese instruction specifying the transformation, "original": English sentence to rewrite, "starter": optional opening words or "", "answer": one natural rewritten English sentence, "accept": [0-2 other valid rewrites], "explain_vi": concise Vietnamese explanation}
+4. One item of type "combine" (combine TWO separate sentences into ONE smooth, natural workplace sentence using this grammar structure):
+   {"type": "combine", "prompt_vi": "Ghép 2 câu sau thành 1 câu hoàn chỉnh dùng đúng cấu trúc ngữ pháp.", "sentences": ["First English sentence.", "Second English sentence."], "starter": optional opening cue or "", "hint_en": short structure cue, "answer": one natural combined English sentence, "accept": [0-2 other valid combinations], "explain_vi": concise Vietnamese explanation}
+5. One item of type "translate" (translate a realistic Vietnamese workplace sentence into natural English applying this grammar structure):
+   {"type": "translate", "prompt_vi": "Dịch câu sau sang tiếng Anh sao cho tự nhiên và dùng đúng cấu trúc.", "source_vi": realistic Vietnamese workplace sentence (15-26 Vietnamese words), "vocab_hints": [2-4 helpful English vocabulary cues so learner focuses on grammar], "hint_en": short grammar cue, "sample": one natural model English translation, "accept": [0-2 other valid translations], "explain_vi": concise Vietnamese note on the grammar structure used}
+6. One item of type "write" (challenging workplace scenario requiring 2 concrete details + target structure, graded by AI):
+   {"type": "write", "prompt_vi": concrete Vietnamese workplace situation (email/meeting/report) with 2 specific details to include using this structure, "hint_en": short structure pattern or key cues, "sample": one strong natural model English sentence}
+Return a JSON object: {"items": [6 items in order: cloze, fix_error, rewrite, combine, translate, write]}`
+        : `Create EXACTLY ${n} brand-new MEDIUM-TO-HARD questions in realistic workplace/office contexts, ONE of each distinct type below:
+1. One item of type "mcq" (TOEIC 750–900 level trap: 14–24 word sentence, 3 highly plausible distractors that catch common confusions — NEVER obvious dummy choices):
+   {"type": "mcq", "prompt_vi": "Chọn đáp án đúng (cẩn thận bẫy ngữ cảnh).", "sentence": English sentence with "____" once, "options": [4 unique plausible strings], "answer": 0-3, "explain_vi": concise Vietnamese explanation}
+2. One item of type "cloze" (learner TYPES the exact missing form without A/B/C/D options):
+   {"type": "cloze", "prompt_vi": "Tự gõ dạng đúng vào chỗ trống (không có đáp án gợi ý).", "sentence": workplace English sentence with "____" once, "cue": short base word / cue e.g. "postpone" or "not / attend", "answer": exact missing phrase (1-5 words), "accept": [0-3 other valid answers], "explain_vi": concise Vietnamese explanation}
+3. One item of type "fix_error" (spot the subtle grammar error in a 14–24 word workplace sentence and pick the right fix):
+   {"type": "fix_error", "prompt_vi": "Tìm phần sai trong câu rồi chọn cách sửa chuẩn.", "segments": [4 consecutive non-empty strings joining with spaces into 1 full sentence; ONLY segments[error_index] has a grammar error], "error_index": 0-3, "fixes": [4 unique plausible replacement strings; fixes[fix_answer] MUST differ from segments[error_index] and make the sentence grammatical], "fix_answer": 0-3, "explain_vi": concise Vietnamese explanation}
+4. ${useCombine
+  ? `One item of type "combine" (combine TWO workplace sentences into ONE complex sentence using this grammar structure):
+   {"type": "combine", "prompt_vi": "Ghép 2 câu sau thành 1 câu hoàn chỉnh dùng đúng cấu trúc ngữ pháp.", "sentences": ["First English sentence.", "Second English sentence."], "starter": optional opening words or "", "hint_en": short structure cue, "answer": one natural combined English sentence, "accept": [0-2 other valid combinations], "explain_vi": concise Vietnamese explanation}`
+  : `One item of type "rewrite" (non-trivial sentence rewrite using this grammar structure):
+   {"type": "rewrite", "prompt_vi": concise Vietnamese instruction, "original": English sentence to rewrite, "starter": optional opening words or "", "answer": one natural rewritten English sentence, "accept": [0-2 other valid rewrites], "explain_vi": concise Vietnamese explanation}`}
+5. One item of type "translate" (translate a realistic Vietnamese workplace sentence into natural English using this grammar structure):
+   {"type": "translate", "prompt_vi": "Dịch câu sau sang tiếng Anh dùng đúng cấu trúc ngữ pháp.", "source_vi": realistic Vietnamese workplace sentence, "vocab_hints": [2-4 helpful English vocabulary words], "hint_en": short grammar cue, "sample": one natural model English translation, "accept": [0-2 other valid translations], "explain_vi": concise Vietnamese note}
+6. One item of type "write" (realistic workplace scenario asking learner to write 1 complete English sentence using this structure, graded by AI):
+   {"type": "write", "prompt_vi": concrete Vietnamese workplace situation asking learner to write 1 English sentence using this structure, "hint_en": short structure pattern or key cues, "sample": one strong natural model English sentence}
+Return a JSON object: {"items": [6 items: mcq, cloze, fix_error, ${useCombine ? 'combine' : 'rewrite'}, translate, write]}`;
+
+      return `${HEAD}
+You are an expert English grammar coach creating a challenging practice set for a Vietnamese university student targeting high TOEIC Speaking & Writing scores.
 Target grammar topic:
 ${JSON.stringify({ title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note })}
-Create EXACTLY 5 brand-new questions in realistic workplace/office contexts, mixing ALL 4 types below:
-1. Two items of type "mcq" (choose the correct option to fill "____"):
-   {"type": "mcq", "prompt_vi": "Chọn đáp án đúng để điền vào chỗ trống.", "sentence": English sentence with "____" once, "options": [4 unique strings], "answer": 0-3, "explain_vi": short Vietnamese explanation}
-2. One item of type "fix_error" (spot the wrong segment among 4 consecutive parts and pick the right fix):
-   {"type": "fix_error", "prompt_vi": "Tìm phần sai trong câu rồi chọn cách sửa đúng.", "segments": [4 consecutive non-empty strings that join with spaces into 1 full sentence; ONLY segments[error_index] has a grammar error], "error_index": 0-3, "fixes": [4 unique replacement strings for segments[error_index]; fixes[fix_answer] MUST differ from segments[error_index] and make the sentence grammatical], "fix_answer": 0-3, "explain_vi": short Vietnamese explanation}
-3. One item of type "rewrite" (rewrite the sentence using this grammar structure):
-   {"type": "rewrite", "prompt_vi": concise Vietnamese instruction, "original": English sentence to rewrite, "starter": optional opening words or "", "answer": one correct rewritten English sentence, "accept": [0-2 other valid rewrites], "explain_vi": short Vietnamese explanation}
-4. One item of type "write" (learner writes 1 original workplace English sentence using this grammar structure, to be graded by AI):
-   {"type": "write", "prompt_vi": concrete Vietnamese workplace situation asking learner to write 1 English sentence using this structure, "hint_en": short structure pattern or key cues, "sample": one natural model English sentence}
-Return a JSON object: {"items": [5 items: 2 mcq, 1 fix_error, 1 rewrite, 1 write]}`,
-    validate: out => {
+${diffGuide}
+${typeSpecs}`;
+    },
+    validate: (out, input) => {
       const raw = arr(out);
       const valid = [];
       raw.forEach(it => {
@@ -877,6 +1073,18 @@ Return a JSON object: {"items": [5 items: 2 mcq, 1 fix_error, 1 rewrite, 1 write
               sentence: it.sentence.trim(),
               options: it.options.map(x => x.trim()),
               answer: it.answer,
+              explain_vi: it.explain_vi.trim(),
+            });
+          }
+        } else if (it.type === 'cloze') {
+          if (isStr(it.sentence) && it.sentence.includes('____') && isStr(it.answer) && isStr(it.explain_vi)) {
+            valid.push({
+              type: 'cloze',
+              prompt_vi: isStr(it.prompt_vi) ? it.prompt_vi.trim() : 'Tự gõ dạng đúng vào chỗ trống.',
+              sentence: it.sentence.trim(),
+              cue: isStr(it.cue) ? it.cue.trim() : '',
+              answer: it.answer.trim(),
+              accept: arr(it.accept).filter(isStr).map(x => x.trim()).slice(0, 4),
               explain_vi: it.explain_vi.trim(),
             });
           }
@@ -910,6 +1118,33 @@ Return a JSON object: {"items": [5 items: 2 mcq, 1 fix_error, 1 rewrite, 1 write
               explain_vi: it.explain_vi.trim(),
             });
           }
+        } else if (it.type === 'combine') {
+          if (Array.isArray(it.sentences) && it.sentences.length >= 2 && it.sentences.slice(0, 2).every(isStr) &&
+            isStr(it.answer) && isStr(it.explain_vi)) {
+            valid.push({
+              type: 'combine',
+              prompt_vi: isStr(it.prompt_vi) ? it.prompt_vi.trim() : 'Ghép 2 câu sau thành 1 câu hoàn chỉnh dùng đúng cấu trúc.',
+              sentences: it.sentences.slice(0, 2).map(x => x.trim()),
+              starter: isStr(it.starter) ? it.starter.trim() : '',
+              hint_en: isStr(it.hint_en) ? it.hint_en.trim() : '',
+              answer: it.answer.trim(),
+              accept: arr(it.accept).filter(isStr).map(x => x.trim()).slice(0, 3),
+              explain_vi: it.explain_vi.trim(),
+            });
+          }
+        } else if (it.type === 'translate') {
+          if (isStr(it.source_vi) && isStr(it.sample)) {
+            valid.push({
+              type: 'translate',
+              prompt_vi: isStr(it.prompt_vi) ? it.prompt_vi.trim() : 'Dịch câu sau sang tiếng Anh dùng đúng cấu trúc ngữ pháp.',
+              source_vi: it.source_vi.trim(),
+              vocab_hints: arr(it.vocab_hints).filter(isStr).map(x => x.trim()).slice(0, 5),
+              hint_en: isStr(it.hint_en) ? it.hint_en.trim() : '',
+              sample: it.sample.trim(),
+              accept: arr(it.accept).filter(isStr).map(x => x.trim()).slice(0, 3),
+              explain_vi: isStr(it.explain_vi) ? it.explain_vi.trim() : '',
+            });
+          }
         } else if (it.type === 'write') {
           if (isStr(it.prompt_vi) && isStr(it.sample)) {
             valid.push({
@@ -921,17 +1156,24 @@ Return a JSON object: {"items": [5 items: 2 mcq, 1 fix_error, 1 rewrite, 1 write
           }
         }
       });
-      const reqTypes = ['mcq', 'fix_error', 'rewrite', 'write'];
       const types = new Set(valid.map(x => x.type));
-      need(valid.length >= 5 && reqTypes.every(t => types.has(t)), 'Cần đủ 5 câu hợp lệ gồm cả 4 dạng: mcq, fix_error, rewrite, write');
-      // Nếu AI trả hơn 5 câu, giữ đủ 4 dạng rồi lấy đủ 5 câu theo thứ tự.
+      const hasProduction = types.has('write') || types.has('translate') || types.has('combine');
+      need(valid.length >= 5 && types.size >= 4 && hasProduction, 'Cần ít nhất 5 câu hợp lệ trộn từ 4 dạng trở lên (có dạng tự viết/dịch/ghép câu)');
+      const maxCount = (input && isInt(Number(input.count), 5, 7))
+        ? Number(input.count)
+        : Math.min(7, valid.length);
+      // Ưu tiên giữ đủ các dạng khác nhau trước, sau đó điền đủ số câu theo đúng thứ tự.
       const picked = [];
       const usedIdx = new Set();
-      reqTypes.forEach(tp => {
-        const idx = valid.findIndex((x, i) => !usedIdx.has(i) && x.type === tp);
-        if (idx >= 0) { usedIdx.add(idx); picked.push(idx); }
+      const seenTypes = new Set();
+      valid.forEach((x, i) => {
+        if (!seenTypes.has(x.type) && picked.length < maxCount) {
+          seenTypes.add(x.type);
+          usedIdx.add(i);
+          picked.push(i);
+        }
       });
-      for (let i = 0; i < valid.length && picked.length < 5; i++) {
+      for (let i = 0; i < valid.length && picked.length < maxCount; i++) {
         if (!usedIdx.has(i)) { usedIdx.add(i); picked.push(i); }
       }
       picked.sort((a, b) => a - b);
@@ -941,26 +1183,56 @@ Return a JSON object: {"items": [5 items: 2 mcq, 1 fix_error, 1 rewrite, 1 write
 
   grammar_check: {
     tier: 'fast',
-    prompt: ({ topic, mode, prompt_vi, original, sample, sentence }) => `${HEAD}
-You are a supportive English grammar tutor grading a Vietnamese learner's sentence for TOEIC Writing practice.
+    prompt: ({ topic, mode, prompt_vi, original, hint_en, sample, sentence }) => {
+      const taskDesc = mode === 'rewrite'
+        ? 'Rewrite the original sentence using the target grammar structure (any valid equivalent wording is acceptable).'
+        : mode === 'combine'
+          ? 'Combine the two original sentences into ONE sentence using the target grammar structure (any valid equivalent wording is acceptable).'
+          : mode === 'translate'
+            ? 'Translate the Vietnamese sentence into natural English using the target grammar structure (any accurate equivalent translation is acceptable).'
+            : mode === 'cloze'
+              ? 'Fill in the blank "____" in the sentence with the right grammatical form (learner may type either just the blank phrase or the whole completed sentence).'
+              : 'Write one original workplace English sentence using the target grammar structure.';
+      const origLabel = mode === 'translate'
+        ? 'Vietnamese sentence to translate'
+        : mode === 'combine'
+          ? 'Two sentences to combine'
+          : mode === 'cloze'
+            ? 'Sentence with blank'
+            : 'Original sentence';
+      return `${HEAD}
+You are a fair, supportive English grammar tutor grading a Vietnamese learner's answer for TOEIC Writing practice.
 Target grammar topic: "${topic && topic.title ? topic.title : ''}"
 Rule: "${topic && topic.rule ? topic.rule : ''}"${topic && topic.example ? '\nReference example: "' + topic.example + '"' : ''}
-Task type: ${mode === 'rewrite' ? 'Rewrite the original sentence using the target grammar structure.' : 'Write one original workplace English sentence using the target grammar structure.'}
+Task type: ${taskDesc}
 ${prompt_vi ? 'Instruction: ' + prompt_vi : ''}
-${mode === 'rewrite' && original ? 'Original sentence: """' + original + '"""' : ''}
-${sample ? 'One valid reference answer: """' + sample + '"""' : ''}
-Learner's sentence:
+${original ? origLabel + ': """' + original + '"""' : ''}${hint_en ? '\nCue/Hint: ' + hint_en : ''}
+${sample ? 'One valid reference answer (NOT the only valid wording!): """' + sample + '"""' : ''}
+Learner's answer:
 """${sentence}"""
-Judge fairly:
-- "used_structure": true if the learner actually applied the target grammar structure (even if there is a minor slip elsewhere).
-- "ok": true if the sentence is grammatical, natural, ${mode === 'rewrite' ? 'preserves the meaning of the original sentence, ' : 'fits the instruction, '}and applies the target grammar structure properly. Minor punctuation or capitalization slips alone do not make it false.
+GRADING RUBRIC — FOCUS ON THE TARGET GRAMMAR, DO NOT BE OVERLY PICKY:
+1. Full credit ("ok": true, "score": 1, "used_structure": true):
+   - The learner applies the target grammar structure accurately AND the answer is grammatically sound and conveys the core meaning.
+   - STILL give "ok": true, "score": 1 even if:
+     * There are minor punctuation, capitalization, hyphenation, or tiny harmless spelling slips outside the target structure.
+     * The phrasing is slightly less idiomatic/native or uses a different valid synonym/word choice (e.g. "in time" vs "on time", "finish" vs "complete", "colleague" vs "teammate"). Mention the more natural suggestion kindly in "why_vi" and "better" — DO NOT mark it false!
+     * For rewrite / combine / translate: the learner chose a valid alternative wording different from "sample" that keeps the core meaning and target structure.
+     * For write: the learner's creative workplace/study example uses the target structure well even with a slightly different angle on the scenario.
+2. Partial credit ("ok": false, "score": 0.5, "used_structure": true):
+   - The learner CLEARLY applied the target grammar structure correctly ("used_structure": true), BUT there is a real secondary grammar mistake elsewhere (e.g. wrong verb tense, subject-verb disagreement, missing main verb) OR in rewrite/combine/translate an important part of the meaning was dropped/changed.
+3. No credit ("ok": false, "score": 0, "used_structure": false):
+   - The learner did NOT use the target grammar structure, OR made an error directly inside the target grammar structure itself, OR the answer is unintelligible/off-task.
 Return a JSON object:
-{"ok": boolean, "used_structure": boolean, "fixed": learner's sentence with minimal corrections (identical if nothing is wrong), "why_vi": 1-2 short clear Vietnamese sentences explaining what is right or wrong, "better": one natural workplace example sentence using this grammar structure}`,
+{"ok": boolean, "score": 1 or 0.5 or 0, "used_structure": boolean, "fixed": learner's answer with minimal corrections (identical if nothing is wrong), "why_vi": 1-2 short clear Vietnamese sentences explaining what is right, any minor polish tip, or what to fix, "better": one natural workplace example sentence using this grammar structure}`;
+    },
     validate: (out, input) => {
       need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu ngữ pháp');
+      const used = typeof out.used_structure === 'boolean' ? out.used_structure : out.ok;
+      const score = out.ok ? 1 : (used ? 0.5 : 0);
       return {
         ok: out.ok,
-        used_structure: typeof out.used_structure === 'boolean' ? out.used_structure : out.ok,
+        score,
+        used_structure: used,
         fixed: isStr(out.fixed) ? out.fixed.trim() : String((input && input.sentence) || ''),
         why_vi: out.why_vi.trim(),
         better: isStr(out.better) ? out.better.trim() : String((input && input.sample) || ''),
@@ -991,15 +1263,22 @@ Return a JSON object:
       const qMode = q.mode || q.type || (isVocab ? 'sentence' : 'write');
       const modeDesc = qMode === 'rewrite'
         ? 'Rewrite sentence using the target grammar structure'
-        : qMode === 'sentence'
-          ? 'Write an English sentence using the target vocabulary word'
-          : 'Write an original workplace English sentence using the target grammar structure';
+        : qMode === 'combine'
+          ? 'Combine two sentences into one complex sentence using the target grammar structure'
+          : qMode === 'translate'
+            ? 'Translate a Vietnamese sentence into natural English using the target grammar structure'
+            : qMode === 'cloze'
+              ? 'Fill in the blank with the correct grammatical form (typed answer)'
+              : qMode === 'sentence'
+                ? 'Write an English sentence using the target vocabulary word'
+                : 'Write an original workplace English sentence using the target grammar structure';
       const gradeObj = {
         ok: Boolean(res.ok),
         fixed: String(res.fixed || '').slice(0, 600),
         why_vi: String(res.why_vi || res.why || '').slice(0, 800),
         better: String(res.better || '').slice(0, 600),
       };
+      if (typeof res.score === 'number') gradeObj.score = res.score;
       if (typeof res.used_structure === 'boolean') gradeObj.used_structure = res.used_structure;
       return `${HEAD}
 You are a warm, honest, patient English grammar and writing tutor for a Vietnamese student preparing for TOEIC Speaking & Writing.
