@@ -453,7 +453,7 @@
     if (!recorder) return '<p class="small bad-text">Không mở được micro nên không ghi âm được. Nói xong bạn sẽ gõ lại ý đã nói.</p>';
     const ten = recorder.label ? `<p class="small muted mic-name">${I('mic')}Micro: ${esc(recorder.label)}</p>` : '';
     const bt = micLooksBluetooth(recorder.label)
-      ? '<p class="small bad-text">Micro này có vẻ là tai nghe Bluetooth. Khi dùng micro, tai nghe Bluetooth chuyển sang chất lượng cuộc gọi điện thoại và máy nghe lại sẽ nghe rất kém. Nên đổi sang micro laptop hoặc tai nghe có dây (biểu tượng ổ khóa cạnh địa chỉ web → Micro).</p>'
+      ? '<p class="small bad-text">Micro này có vẻ là tai nghe Bluetooth: khi dùng micro, tai nghe chuyển sang chất lượng cuộc gọi điện thoại. Gemini thường vẫn nghe được, nhưng nếu bản chữ sai nhiều thì đổi sang micro laptop hoặc tai nghe có dây (biểu tượng ổ khóa cạnh địa chỉ web → Micro).</p>'
       : '';
     return `<div class="mic-meter" title="Mức âm thanh micro"><span id="lvl"></span></div><p class="small muted" id="lvl-note">Đang thu âm. Nói xong, ${asrTen()} sẽ nghe lại bản ghi và chép thành chữ.</p>${ten}${bt}`;
   }
@@ -6798,11 +6798,11 @@
     }
 
     async function loadFreshTask() {
-      // Ôn tập: làm lại đúng đề của một lượt cũ
+      // Làm lại đúng đề của một lượt cũ (nút "Làm lại đúng đề này" ở trang kết quả / Lịch sử)
       const redoId = routeQuery().get('lam-lai');
       const redo = redoId ? (S.attempts || []).find(a => a && a.id === redoId && a.kind === kind && a.item) : null;
       if (redo) {
-        toast('Ôn tập: làm lại đúng đề lần trước (' + fmtDate(redo.t) + ').', 'ok');
+        toast('Làm lại đúng đề lần trước (' + fmtDate(redo.t) + ').', 'ok');
         const item = JSON.parse(JSON.stringify(redo.item));
         if (kind.startsWith('w_')) return launchWriting(item, null);
         return runSpeaking(kind, item);
@@ -7353,7 +7353,7 @@
       return p;
     });
     const audio = [], blobs = [];
-    let recorder = null, phase = 'ready', stepI = 0, phaseEnd = 0, skipNow = false, dead = false, sayN = 0, stopMeter = () => {};
+    let recorder = null, phase = 'ready', stepI = 0, phaseEnd = 0, skipNow = false, dead = false, sayN = 0, stopMeter = () => {}, daHoiKhongKhop = false;
     // Chỉ máy nghe lại (Gemini, lỗi thì Whisper) chuyển bản ghi thành chữ (không dùng nhận dạng của trình duyệt). Mỗi phần chạy nền ngay khi nói xong phần đó.
     // whisper: 'cho' | 'xong' | 'loi' | '' (máy chưa có Whisper). gen tăng khi Làm lại để bỏ kết quả của lượt cũ về muộn.
     const whisperJobs = [];
@@ -7381,6 +7381,9 @@
       const luiVe = p.asrFallback ? ` (Gemini lỗi: ${esc(String(p.asrFallback).slice(0, 120))}, đã dùng Whisper)` : '';
       if (p.whisper === 'cho') return `<div class="wsp-line" data-wst="${i}"><span class="spinner sm"></span>${ten} đang nghe lại bản ghi… ${ten === 'Gemini' ? 'thường mất 10–30 giây.' : 'thường mất gần bằng thời gian bạn nói.'}</div>`;
       if (p.whisper === 'xong' && !p.whisperText) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}${ten} không nghe ra chữ nào${luiVe}. Nghe lại bản ghi để kiểm tra micro, hoặc ${typeNote}.</div>`;
+      // Đọc to: bản chữ gần như không khớp đoạn văn và phần lớn chữ không có trong bài: máy không nghe ra hoặc tự bịa
+      const kk = kind === 's_q12' && p.whisper === 'xong' ? C.readingUnheard(item.text, p.whisperText) : null;
+      if (kk && kk.unheard) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Bản chữ của ${ten} gần như không khớp đoạn văn (khớp ${kk.pct}%, phần lớn chữ không có trong bài)${luiVe}: nhiều khả năng máy không nghe ra bản ghi (micro kém, tiếng nhỏ hoặc bị nghẹt) chứ không phải bạn đọc sai cả bài. Nghe lại bản ghi; nếu tiếng không rõ thì bấm "Làm lại đề này" và kiểm tra micro.</div>`;
       if (p.whisper === 'xong' && p.speech && (p.speech.boSot || []).length) {
         const viec = kind === 's_q12'
           ? 'Nghe lại bản ghi xem chỗ đó bạn đọc có rõ không; AI chấm sẽ không coi đoạn này là bỏ đọc hay ngừng đọc.'
@@ -7393,9 +7396,13 @@
       return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Không có công cụ nghe bản ghi (agy hoặc Whisper ở E:\\Whisper) nên không tự ra chữ, hãy ${typeNote}.</div>`;
     };
     // Server đo thấy bản ghi mất hết âm cao (micro kiểu điện thoại, thường là tai nghe Bluetooth)
-    const hepLine = i => (parts[i].whisper === 'xong' && parts[i].speech && parts[i].speech.bangHep
-      ? `<div class="wsp-line bad" data-wsh="${i}">${I('mic')}Bản ghi chỉ có âm trầm như cuộc gọi điện thoại, mất hết âm cao (s, sh, t, f). Thường do đang dùng micro của tai nghe Bluetooth. Máy nghe lại sẽ dễ sai: đổi sang micro laptop hoặc tai nghe có dây rồi làm lại.</div>`
-      : `<div data-wsh="${i}"></div>`);
+    // Gemini vẫn nghe tốt loại micro này (thử 29/11: khớp 99%) nên chỉ nhắc nhẹ; Whisper thì nghe rất kém nên cảnh báo mạnh.
+    const hepLine = i => {
+      const p = parts[i];
+      if (!(p.whisper === 'xong' && p.speech && p.speech.bangHep)) return `<div data-wsh="${i}"></div>`;
+      if (p.asr === 'gemini') return `<div class="wsp-line" data-wsh="${i}">${I('mic')}Micro đang thu kiểu cuộc gọi điện thoại (mất âm cao như s, sh, t, f). Gemini thường vẫn nghe đúng, nhưng đuôi -s, -ed có thể nghe nhầm. Nếu bản chữ sai nhiều so với lời bạn nói, thử micro laptop hoặc tai nghe có dây.</div>`;
+      return `<div class="wsp-line bad" data-wsh="${i}">${I('mic')}Bản ghi chỉ có âm trầm như cuộc gọi điện thoại, mất hết âm cao (s, sh, t, f), thường do micro tai nghe Bluetooth. Whisper nghe loại này rất kém: đổi sang micro laptop hoặc tai nghe có dây rồi làm lại, hoặc chọn Gemini trong Cài đặt.</div>`;
+    };
     function updateReviewPart(i) {
       const line = view.querySelector('[data-wst="' + i + '"]');
       if (line) line.outerHTML = whisperLine(i);
@@ -7515,6 +7522,13 @@
       }
       $$('[data-tr]').forEach(t => { parts[Number(t.dataset.tr)].transcript = t.value.trim(); });
       if (!parts.some(p => p.transcript)) { render(); return toast('Chưa có câu trả lời nào để chấm', 'bad'); }
+      // Đọc to mà bản chữ gần như không khớp đoạn văn (máy không nghe ra): hỏi lại trước khi chấm, bấm lần nữa mới chấm
+      if (kind === 's_q12' && !daHoiKhongKhop && parts.some(p => C.readingUnheard(item.text, p.transcript).unheard)) {
+        daHoiKhongKhop = true;
+        const btn = view.querySelector('[data-act="grade"]');
+        if (btn) { btn.disabled = false; btn.innerHTML = I('sparkles') + 'Vẫn chấm'; }
+        return toast('Bản chữ gần như không khớp đoạn văn, có thể máy không nghe ra bản ghi. Nên bấm "Làm lại đề này"; muốn chấm vẫn bấm "Vẫn chấm".', 'bad');
+      }
       const giu = p => {
         const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
         if (p.desc_en) out.desc_en = p.desc_en;
@@ -7554,7 +7568,7 @@
         if (parts[i] && blobs[i] && parts[i].whisper === 'loi') { startWhisper(i, blobs[i]); updateReviewPart(i); }
         return;
       }
-      if (act === 'redo') { gen++; parts.forEach(p => { p.transcript = ''; delete p.whisper; delete p.whisperText; delete p.whisperErr; delete p.speech; delete p.words; delete p.asr; delete p.asrFallback; delete p.userEdited; }); whisperJobs.length = 0; audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
+      if (act === 'redo') { gen++; parts.forEach(p => { p.transcript = ''; delete p.whisper; delete p.whisperText; delete p.whisperErr; delete p.speech; delete p.words; delete p.asr; delete p.asrFallback; delete p.userEdited; }); daHoiKhongKhop = false; whisperJobs.length = 0; audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
     };
     // Sửa tay bản chữ: Whisper về sau (ví dụ bấm Thử lại) không ghi đè nữa
     view.oninput = e => {
@@ -7662,7 +7676,9 @@
           : w.state === 'near' ? `<mark class="near" title="Máy nghe thành: ${esc(w.heard)}">${esc(w.w)}</mark>`
             : w.unclear ? `<span class="unclear" title="Máy nghe chưa chắc chỗ này">${esc(w.w)}</span>` : esc(w.w);
         const nguon = p0.asr === 'gemini' ? 'Gemini (nghe lại bản ghi)' : p0.asr === 'whisper' ? 'Whisper (nghe lại bản ghi)' : 'trình duyệt hoặc gõ tay';
-        html += section('Đối chiếu với đoạn văn', `<p class="small muted">Bản chữ của ${nguon} khớp <b>${d.matched}/${d.total}</b> từ${d.near ? ', gần đúng ' + d.near + ' từ' : ''} (${d.pct}%). <mark class="miss">Đỏ</mark>: không nghe ra (đọc sai, bỏ sót, hoặc máy nghe nhầm). <mark class="near">Vàng</mark>: gần đúng, thường do thiếu hoặc thừa đuôi -s, -ed. ${p0.asr === 'whisper' ? '<span class="unclear">Gạch chấm</span>: Whisper nghe chưa chắc, có thể phát âm chưa rõ. ' : ''}Số, giờ, phần trăm, viết tắt đã được quy về cách đọc nên không bị báo oan.</p><div class="read-passage diff">${d.words.map(tuHtml).join(' ')}</div>` +
+        const kk = C.readingUnheard(a.item.text, p0.transcript);
+        const canhBaoKk = kk.unheard ? `<div class="banner warn">${I('circle-alert')}<span>Bản chữ gần như không khớp đoạn văn (${kk.pct}%) và phần lớn chữ không có trong bài: nhiều khả năng máy không nghe ra bản ghi (micro kém, tiếng nhỏ hoặc nghẹt), không phải bạn đọc sai cả bài. Điểm phần này không phản ánh cách bạn đọc; nên làm lại đề sau khi kiểm tra micro.</span></div>` : '';
+        html += section('Đối chiếu với đoạn văn', canhBaoKk + `<p class="small muted">Bản chữ của ${nguon} khớp <b>${d.matched}/${d.total}</b> từ${d.near ? ', gần đúng ' + d.near + ' từ' : ''} (${d.pct}%). <mark class="miss">Đỏ</mark>: không nghe ra (đọc sai, bỏ sót, hoặc máy nghe nhầm). <mark class="near">Vàng</mark>: gần đúng, thường do thiếu hoặc thừa đuôi -s, -ed. ${C.daNgheLai(p0) ? '<span class="unclear">Gạch chấm</span>: máy nghe chưa chắc, có thể phát âm chưa rõ. ' : ''}Số, giờ, phần trăm, viết tắt đã được quy về cách đọc nên không bị báo oan.</p><div class="read-passage diff">${d.words.map(tuHtml).join(' ')}</div>` +
           (r.reading_check && r.reading_check.length ? `<div class="res-title" style="margin-top:14px">Từ cần luyện đọc</div>` + r.reading_check.map(x => `<div class="issue"><div><button class="icon-btn" data-say="${esc(x.word)}">${I('volume-2')}</button><b>${esc(x.word)}</b>${x.heard ? ` → máy nghe thành <s>${esc(x.heard)}</s>` : ' <span class="badge soft">bỏ sót</span>'}</div><span>${esc(x.note_vi || '')}</span></div>`).join('') : ''));
         if (r.intonation_vi && r.intonation_vi.length) html += section('Ngữ điệu và chỗ ngắt hơi', '<ul>' + r.intonation_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul><p class="small muted">Máy chỉ có bản chữ nên đây là góp ý chung cho đoạn văn này, không phải nhận xét giọng của bạn.</p>');
       }
@@ -7705,7 +7721,7 @@
       ${a.mockId ? `<div class="row" style="margin-bottom:12px"><a class="btn sm" href="#/thi-thu/${encodeURIComponent(a.mockId)}">${I('chevron-left')}Về kết quả bài thi thử</a></div>` : ''}
       <details class="card card-pad res-sec" ${a.result ? '' : 'open'}><summary><b>Đề bài và bài làm của bạn</b> <span class="small muted">· ${fmtDate(a.t)}</span></summary>${taskHtml(a.kind, a.item)}<div class="res-title" style="margin-top:14px">Bài làm</div>${answerHtml}</details>
       ${a.result ? renderResult(a) : `<div class="card card-pad center-col"><p>Bài này chưa được chấm.</p><button class="btn primary" data-act="regrade">${I('sparkles')}Chấm ngay</button></div>`}
-      <div class="row" style="margin-top:16px"><button class="btn primary" data-act="another">${I('shuffle')}Làm đề ${esc(info.short)} khác</button><a class="btn" href="${a.kind.startsWith('s_') ? '#/speaking' : '#/writing'}">Về ${a.kind.startsWith('s_') ? 'Speaking' : 'Writing'}</a></div>`);
+      <div class="row" style="margin-top:16px">${a.item ? `<a class="btn" href="#/toeic/${encodeURIComponent(a.kind)}?lam-lai=${encodeURIComponent(a.id)}">${I('rotate-ccw')}Làm lại đúng đề này</a>` : ''}<button class="btn primary" data-act="another">${I('shuffle')}Làm đề ${esc(info.short)} khác</button><a class="btn" href="${a.kind.startsWith('s_') ? '#/speaking' : '#/writing'}">Về ${a.kind.startsWith('s_') ? 'Speaking' : 'Writing'}</a></div>`);
     if (a.kind === 's_q34' || a.kind === 'w_q15') {
       onContentUpdated((knd, oid, updated) => {
         if (knd !== 'image' || !updated) return;

@@ -2,6 +2,7 @@
 'use strict';
 
 const Content = require('./content.js');
+const Core = require('../js/core.js');
 const HEAD = 'Do not use any tools. Do not read or write files. Do not browse the web. Reply with ONLY valid JSON (no markdown fences, no extra text).';
 
 const isStr = x => typeof x === 'string' && x.trim().length > 0;
@@ -833,6 +834,12 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
       const k = SPEAK_KIND[kind] || SPEAK_KIND.s_q11;
       const coWhisper = (parts || []).some(p => p && p.asr === 'whisper');
       const coGemini = (parts || []).some(p => p && p.asr === 'gemini');
+      // Đọc to: bản chữ gần như không khớp đoạn văn và phần lớn chữ nghe được không có trong bài thì là máy không nghe ra (micro), không phải đọc sai cả bài
+      const khongNgheRa = p => {
+        if (kind !== 's_q12' || !passage) return '';
+        const u = Core.readingUnheard(passage, p && p.transcript);
+        return u.unheard ? ` WARNING: this transcript matches the original text only ${u.pct}% and most of its words are not in the text at all. The recognizer almost certainly could NOT understand the recording (bad microphone, very quiet or muffled audio) or invented text; the learner did NOT read a different text. Do not grade it as misreading and do not give feedback about reading a wrong text: this part cannot be judged, so give it score 0, set reading_check to [], and say clearly in summary_vi that the machine could not understand the recording and the learner should record again (check the microphone).` : '';
+      };
       // Số liệu nói do Whisper (chạy trên máy) đo từ bản ghi thật: tốc độ, khoảng lặng, từ đệm, từ nghe chưa rõ.
       const soLieu = p => {
         const s = p && p.speech;
@@ -842,7 +849,12 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
         const sot = (Array.isArray(s.boSot) ? s.boSot : []).slice(0, 6).filter(b => b && Number.isFinite(Number(b.tu)) && Number.isFinite(Number(b.den))).map(b => Number(b.tu) + '-' + Number(b.den) + 's');
         return ` Speech measurements from the recording: speaking time ${Number(s.giayNoi) || 0}s, ${Number(s.soTu) || 0} words, ${Number(s.tuMoiPhut) || 0} words/minute, long pauses (>=1s): ${lang.length ? lang.join('; ') : 'none'}, fillers: ${(s.tuDem || []).length ? (s.tuDem || []).slice(0, 15).join(', ') : 'none'}, words recognized with LOW confidence (possibly unclear pronunciation): ${ro.length ? ro.join(', ') : 'none'}.` +
           (sot.length ? ` The recording HAS speech at ${sot.join(', ')} but the recognizer produced no text there: do NOT treat these spans as pauses, silence or skipped content, do not lower scores for words missing there, and only say (with "có thể") that this part may have been unclear.` : '') +
-          (s.bangHep === true ? ' The microphone recorded telephone-quality audio (nothing above about 3.4 kHz, typical of a Bluetooth headset in hands-free mode), so sounds like s, sh, t, f are lost and the transcript is UNRELIABLE: do not judge pronunciation, word endings or missing words from it; grade mainly what is clearly there and say in summary_vi that the microphone quality made the transcript unreliable.' : '');
+          (s.bangHep === true
+            ? (p.asr === 'gemini'
+              // Gemini vẫn nghe tốt micro kiểu điện thoại (thử 29/11: khớp 99%), chỉ các âm cao là khó chắc chắn
+              ? ' The microphone recorded telephone-quality audio (nothing above about 3.4 kHz), so high sounds like s, sh, t, f and word endings (-s, -ed) are hard to hear. The transcript is otherwise usually reliable: judge it normally, but do not mark an error ONLY because of a missing or wrong -s/-ed/-t ending or an s/sh/f/th sound; at most mention such a case as "có thể" and suggest checking it with a better microphone.'
+              : ' The microphone recorded telephone-quality audio (nothing above about 3.4 kHz, typical of a Bluetooth headset in hands-free mode), so sounds like s, sh, t, f are lost and the transcript is UNRELIABLE: do not judge pronunciation, word endings or missing words from it; grade mainly what is clearly there and say in summary_vi that the microphone quality made the transcript unreliable.')
+            : '');
       };
       return `${HEAD}
 You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.
@@ -856,7 +868,7 @@ ${kind === 's_q12' && passage ? 'Original text the learner had to read aloud: ""
 ${kind === 's_q810' && info ? 'Information shown to the learner (document "' + info.title + '"):\n"""' + (info.lines || []).join('\n') + '"""' + (info.caller ? '\nThe caller said first: "' + info.caller + '"' : '') : ''}
 ${intro ? 'Intro: """' + intro + '"""' : ''}
 ${parts.map((p, i) => {
-  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
+  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p) + khongNgheRa(p);
   if (kind === 's_q34') return `Part ${i + 1} (Question ${i + 3}). Task: describe the picture in detail. Picture description (desc_en — the ONLY reference truth of what is in the picture): """${p.desc_en || ''}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
   return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
 }).join('\n')}

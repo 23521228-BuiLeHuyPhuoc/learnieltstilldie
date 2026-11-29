@@ -1051,3 +1051,29 @@ Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
   - Chấm bài gửi 3 câu `asr: 'gemini'` (lệnh AI chấm bị chặn trong lúc thử).
   - Ô Cài đặt hiện đúng.
 - **Chưa thử:** phần nói của Thi thử chạy với Gemini trên trình duyệt (có test core), và trường hợp agy hết lượt trên máy thật (có test với hàng đợi giả).
+
+## Claude: demo thử micro; chặn bản chữ "không nghe ra" ở bài đọc to; cảnh báo micro nhẹ hơn khi Gemini nghe; làm lại đúng đề (2026-11-29)
+- **Demo** (chỉ có ở server thử, không nằm trong repo):
+  - `scratchpad/demo-micro.html`, phục vụ ở `http://localhost:8780/demo` (đường thêm trong `scratchpad/test-server.js`; `/__test/whisper` cho Whisper nghe để so sánh).
+  - Chọn micro, chọn kiểu thu (Chrome lọc hay thu thô), ghi rồi nghe lại, đo dải tần, cho Gemini và Whisper cùng nghe.
+  - Kết quả người dùng (micro "External Microphone (Conexant ISST Audio)", Chrome lọc): âm cao 0,13%, vùng giữa 5,4%. Gemini khớp đoạn văn 99%, Whisper 83%.
+  - Lỗi đầu tiên: người dùng mở tab `file://` mà khung trình duyệt tự mở khi tạo file, nên không có `core.js`. Trang giờ báo và chỉ sang `localhost:8780/demo`.
+- **Vì sao "trong app Gemini không nghe được còn demo thì được":** không phải do đường đi trong app.
+  - Từ lúc chuyển sang Gemini (11:50) tới 12:11, server 8777 không nhận lần nghe nào. Bài 11:02 và 11:07 là Whisper nghe.
+  - Bản ghi 11:07 cho Gemini nghe 3 lần (2 lần `hydrogen-medium`, 1 lần `neon-high`) đều chỉ khớp 4–8%, vì bản thân bản ghi không nghe ra (micro lúc đó).
+  - Bài 12:11 trong app: Gemini khớp 95%, micro không còn kiểu điện thoại.
+  - Khác biệt duy nhất giữa app và demo là demo cho chọn micro, còn app dùng micro mặc định của Chrome (lúc ghi có hiện tên).
+- **Chặn bản chữ không nghe ra** (`C.readingUnheard`, `readingDiff` trả thêm `heardTotal` và `heardMatched`):
+  - Bài đọc to có độ khớp dưới 25% **và** dưới một nửa số chữ nghe được có trong bài thì coi là máy không nghe ra hoặc tự bịa.
+  - Đọc dở dang (chữ nghe được đều có trong bài) không bị bắt nhầm. Có test với các bản chữ thật ngày 29/11.
+  - Màn xem lại hiện dòng đỏ. Bấm "Chấm bài" lần đầu chỉ hiện thông báo và đổi nút thành "Vẫn chấm"; bấm lần nữa mới chấm.
+  - Trang kết quả có banner trong mục "Đối chiếu với đoạn văn".
+  - `grade_speaking` (`khongNgheRa`) dặn AI không chấm như đọc sai bài: phần đó cho 0, `reading_check` rỗng, và nói rõ cần ghi âm lại.
+- **Micro kiểu điện thoại khi Gemini nghe:**
+  - Màn xem lại chỉ nhắc nhẹ (không tô đỏ). Cảnh báo micro Bluetooth lúc ghi cũng nhẹ hơn.
+  - Prompt chỉ dặn đừng bắt lỗi riêng đuôi -s/-ed/-t và âm s/sh/f/th; với Whisper vẫn giữ lời dặn "UNRELIABLE".
+- **Làm lại đúng đề:** trang kết quả (mở từ Lịch sử cũng vậy) có nút "Làm lại đúng đề này" (`#/toeic/<dạng>?lam-lai=<id>`), dùng lại đúng đề của lượt đó. Màn xem lại trước khi chấm vẫn có "Làm lại đề này".
+- **Đã thử trên 8780:**
+  - Nút làm lại mở đúng bài cũ.
+  - Với kết quả nghe giả kiểu Gemini bịa chữ: dòng đỏ hiện, lần bấm đầu không gửi chấm, lần hai gửi đúng đoạn văn cũ.
+  - Cảnh báo micro hiện ở dạng nhẹ.

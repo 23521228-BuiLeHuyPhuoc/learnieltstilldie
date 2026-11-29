@@ -2586,4 +2586,25 @@ t('thi thử: bản chữ do Gemini nghe được giữ asr gemini, không bị 
   assert.strictEqual(C.daNgheLai(null), false);
 });
 
+t('đọc to: bản chữ máy bịa / không nghe ra bị nhận ra, còn đọc sai vài chỗ hay đọc dở thì không', () => {
+  const p = "Looking to upgrade your home office? Visit Horizon Electronics on Oak Street this Saturday for our annual spring clearance! Enjoy up to thirty percent off laptops, monitors, and wireless keyboards. Our doors open at nine a.m., and the first fifty customers receive a free USB hub. Don't miss these incredible savings at Horizon Electronics!";
+  // Các bản chữ thật lấy từ lần thử ngày 29/11 (Gemini nghe bản ghi micro kém)
+  const bia = C.readingUnheard(p, 'If your office is like most, you are probably tired of sitting at a desk all day. One way to get out and enjoy fresh air is to join a jogging club. We meet every Monday and Thursday at 5 in front of the building. Everyone is welcome to join us.');
+  assert.strictEqual(bia.unheard, true);
+  assert.ok(bia.pct < 25 && bia.dungChuNghe < 50);
+  assert.strictEqual(C.readingUnheard(p, "I'm joining on Saturday enjoying").unheard, true);
+  // Đọc đúng gần hết (Gemini 99%) và Whisper nghe nhầm vài chữ (83%): bình thường
+  assert.strictEqual(C.readingUnheard(p, "Looking to upgrade your home office? Visit Horizon Electronics on Oak Street this Saturday for our annual spring clearance. Enjoys up to 30% off laptops, monitors, and wireless keyboards. Our doors open at 9 a.m., and the first 50 customers receive a free USB hub. Don't miss this these incredible savings at Horizon Electronics.").unheard, false);
+  assert.strictEqual(C.readingUnheard(p, 'Looking to operate your home office? Visit Horizon Electronics on off street this Saturday for our annual spring clearance.').unheard, false);
+  // Đọc dở hai câu đầu: khớp ít nhưng chữ nghe được đều có trong bài, là đọc thiếu chứ không phải máy không nghe ra
+  const docDo = C.readingUnheard(p, 'Looking to upgrade your home office? Visit Horizon Electronics on Oak Street.');
+  assert.deepStrictEqual([docDo.unheard, docDo.dungChuNghe], [false, 100]);
+  // Không có đoạn văn hoặc không có chữ: không kết luận ở đây (chỗ khác đã báo "không nghe ra chữ nào")
+  assert.strictEqual(C.readingUnheard('', 'hello').unheard, false);
+  assert.strictEqual(C.readingUnheard(p, '  ').unheard, false);
+  // readingDiff báo thêm phía chữ máy nghe
+  const d = C.readingDiff('We are open today.', 'we are open now');
+  assert.deepStrictEqual([d.heardTotal, d.heardMatched], [4, 3]);
+});
+
 console.log(pass + ' test đạt');

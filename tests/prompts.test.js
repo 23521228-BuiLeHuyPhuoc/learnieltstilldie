@@ -862,6 +862,21 @@ t('grade_speaking: đoạn Whisper bỏ sót (bản ghi có tiếng) không bị
   assert.ok(!p.includes('telephone-quality'));
   const p4 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { speech: Object.assign({}, base.parts[0].speech, { bangHep: true }) })] }));
   assert.ok(p4.includes('telephone-quality') && p4.includes('UNRELIABLE'));
+  // Gemini nghe micro kiểu điện thoại vẫn tốt: chỉ dặn đừng bắt lỗi riêng âm cuối/âm cao, không bảo bản chữ không đáng tin
+  const p5 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { asr: 'gemini', speech: Object.assign({}, base.parts[0].speech, { bangHep: true }) })] }));
+  assert.ok(p5.includes('telephone-quality') && !p5.includes('UNRELIABLE') && p5.includes('otherwise usually reliable'));
+  assert.ok(p5.includes('produced by Gemini'));
+});
+
+t('grade_speaking đọc to: bản chữ máy bịa / không nghe ra thì dặn AI không chấm như đọc sai bài', () => {
+  const passage = "Looking to upgrade your home office? Visit Horizon Electronics on Oak Street this Saturday for our annual spring clearance! Enjoy up to thirty percent off laptops, monitors, and wireless keyboards.";
+  const mk = transcript => TASKS.grade_speaking.prompt({ kind: 's_q12', passage, parts: [{ seconds: 45, transcript, asr: 'gemini' }] });
+  const bia = mk('If your office is like most, you are probably tired of sitting at a desk all day. One way to get out is to join a jogging club.');
+  assert.ok(bia.includes('could NOT understand the recording') && bia.includes('score 0'));
+  const tot = mk('Looking to upgrade your home office? Visit Horizon Electronics on Oak Street this Saturday for our annual spring clearance. Enjoys up to 30% off laptops.');
+  assert.ok(!tot.includes('could NOT understand'));
+  // Dạng khác không áp dụng
+  assert.ok(!TASKS.grade_speaking.prompt({ kind: 's_q11', parts: [{ question: 'Q?', seconds: 60, transcript: 'jogging club', asr: 'gemini' }] }).includes('could NOT understand'));
 });
 
 console.log(pass + ' test prompt đạt');

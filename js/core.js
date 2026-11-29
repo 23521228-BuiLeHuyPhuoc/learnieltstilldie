@@ -297,7 +297,21 @@
       words: words.map(({ scored: _s, ...rest }) => rest),
       matched: good, near, total: scored.length,
       pct: scored.length ? Math.round((100 * (good + near * 0.5)) / scored.length) : 0,
+      // Phía bản chữ máy nghe: số âm tiết/từ đã nghe và số khớp được với đoạn văn
+      heardTotal: m, heardMatched: khop.filter(Boolean).length,
     };
+  }
+
+  // Bài đọc to: bản chữ gần như không khớp đoạn văn VÀ phần lớn chữ nghe được không có trong đoạn văn thì nhiều khả năng
+  // máy không nghe ra bản ghi (micro kém, tiếng nhỏ) hoặc tự bịa chữ, chứ không phải người học đọc sai cả bài.
+  // Đọc dở dang (chỉ đọc vài câu đầu) vẫn khớp được phần lớn chữ đã nghe nên không bị coi là "không nghe ra".
+  const DOC_TO_KHOP_TOI_THIEU = 25;
+  function readingUnheard(passage, transcript) {
+    const t = String(transcript || '').trim();
+    if (!String(passage || '').trim() || !t) return { unheard: false, pct: null };
+    const d = readingDiff(passage, t, {});
+    const dungChuNghe = d.heardTotal ? d.heardMatched / d.heardTotal : 0;
+    return { unheard: d.pct < DOC_TO_KHOP_TOI_THIEU && dungChuNghe < 0.5, pct: d.pct, dungChuNghe: Math.round(dungChuNghe * 100) };
   }
 
   // ---- WAV 16-bit PCM mono (gửi bản ghi cho Whisper) ----
@@ -5914,7 +5928,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
