@@ -27,5 +27,27 @@ t('chưa có revs.json, file hỏng hoặc chưa có file dữ liệu: cấp s�
   assert.deepStrictEqual(R.loadRevs(R.snapshot({ state: 3, vocab: 4 }, { state: null, vocab: null }), { state: null, vocab: null }, 8), { state: 8, vocab: 8 });
 });
 
+t('recordPatch và findRebasePatches: gộp chuỗi bản vá liên tiếp, chặn khi có lần ghi cả state chen giữa', () => {
+  let log = [];
+  log = R.recordPatch(log, { fromRev: 10, toRev: 11, patch: { kind: 'attempt_result', attemptId: 'a1' } });
+  log = R.recordPatch(log, { fromRev: 11, toRev: 12, patch: { kind: 'attempt_result', attemptId: 'a2' } });
+  log = R.recordPatch(log, { fromRev: 12, toRev: 13, patch: { kind: 'study_plan' } });
+  const chain = R.findRebasePatches(log, 10, 13);
+  assert.strictEqual(chain.length, 3);
+  assert.deepStrictEqual(chain.map(p => p.attemptId || p.kind), ['a1', 'a2', 'study_plan']);
+  assert.strictEqual(R.findRebasePatches(log, 11, 13).length, 2);
+  // Giữa 13 -> 14 là PUT /api/state (không có trong log), 14 -> 15 là patch:
+  log = R.recordPatch(log, { fromRev: 14, toRev: 15, patch: { kind: 'attempt_result', attemptId: 'a3' } });
+  assert.strictEqual(R.findRebasePatches(log, 10, 15), null, 'thiếu mắt xích 13->14 phải từ chối gộp');
+  assert.strictEqual(R.findRebasePatches(log, 14, 15).length, 1, 'tab từ rev 14 vẫn gộp được bản vá 14->15');
+  assert.strictEqual(R.findRebasePatches(log, 15, 15), null);
+  assert.strictEqual(R.findRebasePatches(log, undefined, 15), null);
+  // Giới hạn độ dài nhật ký
+  let capped = [];
+  for (let i = 0; i < 5; i++) capped = R.recordPatch(capped, { fromRev: i, toRev: i + 1, patch: { kind: 'study_plan', i } }, 3);
+  assert.strictEqual(capped.length, 3);
+  assert.strictEqual(capped[0].fromRev, 2);
+});
+
 console.log(pass + ' test phiên bản dữ liệu đạt, ' + fail + ' test lỗi');
 if (fail) process.exitCode = 1;

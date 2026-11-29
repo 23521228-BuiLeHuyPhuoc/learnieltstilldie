@@ -1136,3 +1136,15 @@ Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
   - Kho lớn hơn: Q1–2 có 8, Q5–7 có 6, Q8–10 có 5, Q11 có 8, Email 6, Luận 6.
   - Không chép đề thật của ETS/IIG trên mạng (có bản quyền).
 - **Chưa làm:** ảnh Q3–4 và Writing Q1–5 vẫn chỉ có 32 ảnh CC0. Muốn nhiều ảnh hơn thì cần tải thêm ảnh CC0 (phải xin phép tải).
+
+## Chấm Speaking/Thi thử chạy nền & đồng bộ giữa các tab (2026-11-29)
+- **Nguyên nhân lỗi ghi đè (409) khi đợi chấm Speaking:** vòng chấm Thi thử (`viewMockResult`) trước đây nằm trong view cục bộ và có `if (dead) break`, nên rời trang trong cùng 1 tab sẽ dừng chấm. Người học phải mở tab thứ 2 để làm việc khác; hai tab cùng lưu `PUT /api/state` với `baseRev` chung nên liên tục đẩy lệch số phiên bản và bắt F5.
+- **Chấm nền trong cùng 1 tab (`js/app.js`, `css/app.css`):**
+  - Đưa trạng thái chấm Thi thử (`MOCK_GRADES`, `startMockGrading`) và bài lẻ (`ATTEMPT_GRADES`, `gradeAttempt`) ra cấp ứng dụng, bỏ `if (dead) break`.
+  - Thanh trên cùng hiện `.grade-pill` (`Đang chấm x/6` hoặc `Đang chấm Speaking…`), bấm vào nhảy về màn tiến độ; mở lại bài/thi thử đang chấm sẽ nối lại bộ đếm thay vì chấm trùng.
+- **Lưu bản vá riêng + tự gộp trên server (`js/core.js`, `server/revs.js`, `server/server.js`):**
+  - Hàm thuần `applyAttemptGradeResult`, `applyStudyPlanPatch`, `applyStatePatch`, `applyStatePatches` trong `js/core.js`; nhật ký bản vá `recordPatch`, `findRebasePatches` trong `server/revs.js`.
+  - API `POST /api/state/patch` cập nhật kết quả chấm bài và kế hoạch ôn trực tiếp vào `state.json` trên đĩa mà không ghi đè tiến độ mục khác.
+  - `PUT /api/state`: nếu giữa `baseRev` và `revs.state` chỉ có các bản vá chấm bài / kế hoạch ôn (không có tab khác ghi cả state), server tự gộp các bản vá đó vào dữ liệu gửi lên và trả `200` kèm `mergedPatches`; nếu có tab khác ghi cả state thì vẫn trả `409` như cũ.
+- **Đồng bộ êm giữa các tab (`js/app.js`):** dùng `BroadcastChannel('tram-hoc-sync')` để tab khác áp dụng bản vá chấm bài ngay trong bộ nhớ và tự kéo bản mới khi đang rảnh (`pullLatest`), tránh báo ghi đè oan. Sửa `flushVocabNow` / thêm `flushStateNow` chờ trọn chuỗi lưu đang xếp hàng.
+- **Kiểm tra:** `node --check` mọi file đã sửa đạt; `node scripts/check-content.js` hợp lệ; 24/24 file test trong `tests/` đạt (0 dòng `✗`), có thêm test mới trong `tests/core.test.js`, `tests/revs.test.js`, `tests/sync.test.js`.

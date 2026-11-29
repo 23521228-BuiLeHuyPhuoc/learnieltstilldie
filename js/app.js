@@ -55,8 +55,21 @@
   }
   // Lưu kèm số phiên bản (baseRev). Server thấy lệch thì trả 409: tab này đã cũ, ngừng lưu và nhắc tải lại,
   // để không ghi đè tiến độ vừa lưu ở tab khác. Mỗi loại dữ liệu chỉ có một yêu cầu lưu đang chạy.
-  const SYNC = { state: { rev: null, inflight: null, again: false }, vocab: { rev: null, inflight: null, again: false } };
+  // Kết quả chấm bài / kế hoạch ôn dùng /api/state/patch + BroadcastChannel để nhiều tab cùng sống mà không báo ghi đè oan.
+  const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const SYNC = {
+    state: { rev: null, remoteRev: null, inflight: null, again: false, pulling: null },
+    vocab: { rev: null, remoteRev: null, inflight: null, again: false, pulling: null },
+  };
   let staleTab = false;
+  let activeRecorders = 0;
+  let activeWordFills = 0;
+  let syncChan = null;
+  try { if (typeof BroadcastChannel === 'function') syncChan = new BroadcastChannel('tram-hoc-sync'); } catch (e) { syncChan = null; }
+  function broadcastSync(msg) {
+    if (!syncChan) return;
+    try { syncChan.postMessage(Object.assign({ tabId: TAB_ID }, msg)); } catch (e) { /* bỏ qua */ }
+  }
   function markStale(msg) {
     if (staleTab) return;
     staleTab = true;
@@ -67,6 +80,136 @@
     const col = document.querySelector('.main-col');
     if (col) col.insertBefore(bar, col.firstChild); else document.body.prepend(bar);
     document.getElementById('staleReload').onclick = () => location.reload();
+  }
+  // Trạng thái chấm bài nền (giữ xuyên suốt khi chuyển trang trong cùng 1 tab)
+  const MOCK_GRADES = new Map();     // mockId -> { mockId, running, curStep, totalSteps, curLabel, stepStartedAt, err }
+  const ATTEMPT_GRADES = new Map();  // attemptId -> { attemptId, kind, short, ngheGiong, startedAt }
+  const gradeUiListeners = new Set();
+  function notifyGradeUi() {
+    gradeUiListeners.forEach(fn => { try { fn(); } catch (e) { /* bỏ qua */ } });
+    if (S) { renderTop(); renderSidebar(); }
+  }
+  function applyLoadedState(rawState) {
+    const next = Object.assign(blankState(), rawState || {});
+    next.ivActive = C.ivNormalizeActive(next.ivActive);
+    next.mocks = Array.isArray(next.mocks) ? next.mocks : [];
+    next.grammarSessions = Array.isArray(next.grammarSessions) ? next.grammarSessions : [];
+    next.mockActive = C.mockNormalizeActive(next.mockActive);
+    next.imgRecent = Array.isArray(next.imgRecent) ? next.imgRecent : [];
+    next.writeDraft = next.writeDraft && typeof next.writeDraft === 'object' ? next.writeDraft : {};
+    next.studyPlan = Object.assign(C.blankStudyPlan(), next.studyPlan || {});
+    next.thesisSummary = C.thesisNormalizeSummary(next.thesisSummary);
+    next.dsa = next.dsa || {};
+    if (S) Object.assign(S, next); else S = next;
+    ensureRoadmapState();
+    ensureKotlinLab();
+  }
+  function refreshPassiveViewAfterSync(patch) {
+    if (!S) return;
+    notifyGradeUi();
+    const parts = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    const p0 = parts[0] || 'home';
+    if (p0 === 'home') { refreshToday(); return; }
+    if (p0 === 'lich-su') {
+      if (parts[1]) {
+        const id = decodeURIComponent(parts[1]);
+        if (patch && patch.kind === 'attempt_result' && patch.attemptId === id) {
+          const a = (S.attempts || []).find(x => x && x.id === id);
+          if (a && a.result) showAttempt(a);
+        }
+      } else {
+        animateNext = false;
+        viewHistory();
+      }
+      return;
+    }
+    if (p0 === 'speaking' || p0 === 'writing') {
+      animateNext = false;
+      viewToeic(p0);
+    }
+  }
+  function canSilentlyPull(name, ignorePulling) {
+    if (staleTab || !S) return false;
+    const st = SYNC[name];
+    if (!st || st.inflight || (!ignorePulling && st.pulling)) return false;
+    const parts = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    const p0 = parts[0] || 'home';
+    if (name === 'state') {
+      if (saveTimer || beforeFlush.length > 0 || activeRecorders > 0) return false;
+      if (p0 === 'thi-thu' && routeQuery().get('run') === '1') return false;
+      if (p0 === 'toeic' && parts[1]) return false;
+      if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin') && parts[1]) return false;
+      return true;
+    }
+    if (name === 'vocab') {
+      if (vocabTimer || activeWordFills > 0) return false;
+      if (p0 === 'tu-vung' && parts.length > 1) return false;
+      return true;
+    }
+    return false;
+  }
+  async function pullLatest(name) {
+    const st = SYNC[name];
+    if (!st || !canSilentlyPull(name, false)) return false;
+    const p = api('/state')
+      .then(j => {
+        if (!canSilentlyPull(name, true)) return false;
+        if (name === 'state' && typeof j.stateRev === 'number' && j.stateRev > (SYNC.state.rev || 0)) {
+          applyLoadedState(j.state);
+          SYNC.state.rev = j.stateRev;
+          SYNC.state.remoteRev = j.stateRev;
+          refreshPassiveViewAfterSync(null);
+          return true;
+        }
+        if (name === 'vocab' && typeof j.vocabRev === 'number' && j.vocabRev > (SYNC.vocab.rev || 0)) {
+          V = Array.isArray(j.vocab) ? j.vocab : [];
+          SYNC.vocab.rev = j.vocabRev;
+          SYNC.vocab.remoteRev = j.vocabRev;
+          renderSidebar();
+          return true;
+        }
+        return false;
+      })
+      .catch(() => false)
+      .finally(() => { if (st.pulling === p) st.pulling = null; });
+    st.pulling = p;
+    return p;
+  }
+  function syncRemoteIfIdle() {
+    if (SYNC.state.remoteRev && SYNC.state.rev !== null && SYNC.state.remoteRev > SYNC.state.rev && canSilentlyPull('state')) {
+      pullLatest('state');
+    }
+    if (SYNC.vocab.remoteRev && SYNC.vocab.rev !== null && SYNC.vocab.remoteRev > SYNC.vocab.rev && canSilentlyPull('vocab')) {
+      pullLatest('vocab');
+    }
+  }
+  if (syncChan) {
+    syncChan.onmessage = ev => {
+      const m = ev && ev.data;
+      if (!m || m.tabId === TAB_ID || !S) return;
+      if (m.type === 'state-patched' && m.patch) {
+        const applied = C.applyStatePatch(S, m.patch);
+        if (applied.applied) {
+          Object.assign(S, applied.state);
+          if (!staleTab && typeof m.rev === 'number' && m.prevRev === SYNC.state.rev) {
+            SYNC.state.rev = m.rev;
+          }
+          if (typeof m.rev === 'number') SYNC.state.remoteRev = Math.max(SYNC.state.remoteRev || 0, m.rev);
+          refreshPassiveViewAfterSync(m.patch);
+        } else if (typeof m.rev === 'number') {
+          SYNC.state.remoteRev = Math.max(SYNC.state.remoteRev || 0, m.rev);
+          if (canSilentlyPull('state')) pullLatest('state');
+        }
+        return;
+      }
+      if (m.type === 'saved' && (m.res === 'state' || m.res === 'vocab') && typeof m.rev === 'number') {
+        const st = SYNC[m.res];
+        st.remoteRev = Math.max(st.remoteRev || 0, m.rev);
+        if (st.rev !== null && m.rev > st.rev && canSilentlyPull(m.res)) {
+          pullLatest(m.res);
+        }
+      }
+    };
   }
   function putRes(name, keepalive) {
     const st = SYNC[name];
@@ -82,7 +225,18 @@
         try { j = await r.json(); } catch (e) { /* không có JSON */ }
         if (r.status === 409) { markStale(j.error); return; }
         if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
-        if (typeof j.rev === 'number') st.rev = j.rev;
+        if (name === 'state' && Array.isArray(j.mergedPatches) && j.mergedPatches.length && S) {
+          const merged = C.applyStatePatches(S, j.mergedPatches);
+          if (merged.ok) {
+            Object.assign(S, merged.state);
+            refreshPassiveViewAfterSync(j.mergedPatches[j.mergedPatches.length - 1]);
+          }
+        }
+        if (typeof j.rev === 'number') {
+          st.rev = j.rev;
+          st.remoteRev = Math.max(st.remoteRev || 0, j.rev);
+          broadcastSync({ type: 'saved', res: name, rev: j.rev });
+        }
       })
       .catch(e => { if (!keepalive) toast((name === 'state' ? 'Không lưu được tiến độ: ' : 'Không lưu được từ vựng: ') + e.message, 'bad'); })
       .finally(() => { st.inflight = null; if (st.again) { st.again = false; putRes(name); } });
@@ -100,11 +254,39 @@
     if (immediate) return sendVocab(false);
     vocabTimer = setTimeout(() => { vocabTimer = null; sendVocab(false); }, 300);
   }
+  async function flushStateNow() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; sendState(false); }
+    while (SYNC.state.inflight) await SYNC.state.inflight;
+  }
+  // Lưu từng phần (kết quả chấm bài, kế hoạch ôn) thẳng vào server mà không ghi đè cả state.json, tránh đụng tab khác
+  async function saveStatePatch(patch) {
+    if (!S || !patch) return { ok: false, applied: false, mockDone: false };
+    if (!staleTab) await flushStateNow();
+    const local = C.applyStatePatch(S, patch);
+    if (local.applied) Object.assign(S, local.state);
+    try {
+      const r = await api('/state/patch', 'POST', { patch });
+      if (r && r.applied) {
+        if (!staleTab && typeof r.rev === 'number' && r.prevRev === SYNC.state.rev) {
+          SYNC.state.rev = r.rev;
+        }
+        if (typeof r.rev === 'number') SYNC.state.remoteRev = Math.max(SYNC.state.remoteRev || 0, r.rev);
+        broadcastSync({ type: 'state-patched', patch, prevRev: r.prevRev, rev: r.rev, mockDone: !!r.mockDone });
+        return { ok: true, applied: true, rev: r.rev, mockDone: !!r.mockDone };
+      }
+    } catch (e) {
+      // Nếu bài chưa kịp ghi xuống state.json trước đó (404), quay lại lưu cả state nếu tab chưa stale
+      if (!staleTab) await save(true);
+      return { ok: !staleTab, applied: false, mockDone: local.mockDone };
+    }
+    if (!staleTab) await save(true);
+    return { ok: !staleTab, applied: false, mockDone: local.mockDone };
+  }
   // Trước khi gọi API cũng sửa vocab trên server (nhập album, nhập file): đẩy bản đang chờ và đợi bản đang gửi xong,
   // nếu không số phiên bản sẽ lệch và tab bị coi là cũ.
-  function flushVocabNow() {
-    if (vocabTimer) { clearTimeout(vocabTimer); vocabTimer = null; return sendVocab(false); }
-    return SYNC.vocab.inflight || Promise.resolve();
+  async function flushVocabNow() {
+    if (vocabTimer) { clearTimeout(vocabTimer); vocabTimer = null; sendVocab(false); }
+    while (SYNC.vocab.inflight) await SYNC.vocab.inflight;
   }
   function flushSaves() {
     beforeFlush.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } });
@@ -283,21 +465,28 @@
     renderSidebar(routeKey());
     return { prev, next };
   }
-  function applyStudyPlanResult(r, source) {
+  async function applyStudyPlanResult(r, source) {
     const k = today();
     const applied = C.applyStudyPlan(S.studyPlan, r, { today: k, now: Date.now(), source, vocab: V });
-    S.studyPlan = applied.studyPlan;
-    S.grammar = S.grammar || {};
-    (r.grammar || []).forEach(g => {
-      if (!g || !g.id) return;
-      const cur = C.grammarEntry(grammarTopicFor(g.id) || { id: g.id }, S.grammar, k);
-      S.grammar[g.id] = Object.assign({}, cur, { due: k, priority: true });
+    const grammarDue = (r.grammar || [])
+      .filter(g => g && g.id)
+      .map(g => {
+        const tp = grammarTopicFor(g.id);
+        return { id: g.id, level: tp ? tp.level : undefined };
+      });
+    await saveStatePatch({
+      kind: 'study_plan',
+      studyPlan: applied.studyPlan,
+      grammarDue,
+      today: k,
     });
-    save();
     renderSidebar(routeKey());
-    applied.newWords.forEach(nw => {
-      addWord(nw.word, nw.meaning_vi || '', { context: nw.context, src: 'study-plan', status: 'new', silent: true });
-    });
+    if (applied.newWords.length && !staleTab) {
+      if (canSilentlyPull('vocab')) await pullLatest('vocab');
+      applied.newWords.forEach(nw => {
+        addWord(nw.word, nw.meaning_vi || '', { context: nw.context, src: 'study-plan', status: 'new', silent: true });
+      });
+    }
     toast('Đã cập nhật danh sách ôn theo lỗi vừa rồi', 'ok');
     refreshToday();
   }
@@ -449,6 +638,8 @@
         buf = new Float32Array(an.fftSize);
       } catch (e) { an = null; }
       const track = stream.getAudioTracks()[0];
+      let closed = false;
+      activeRecorders++;
       return {
         label: (track && track.label) || '',
         start() { chunks = []; if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); try { mr.start(); } catch (e) { /* bỏ qua */ } },
@@ -466,7 +657,12 @@
             mr.stop();
           });
         },
-        close() { try { if (mr.state !== 'inactive') mr.stop(); } catch (e) { /* bỏ qua */ } stream.getTracks().forEach(t => t.stop()); if (actx) { try { actx.close(); } catch (e) { /* bỏ qua */ } } },
+        close() {
+          if (!closed) { closed = true; activeRecorders = Math.max(0, activeRecorders - 1); }
+          try { if (mr.state !== 'inactive') mr.stop(); } catch (e) { /* bỏ qua */ }
+          stream.getTracks().forEach(t => t.stop());
+          if (actx) { try { actx.close(); } catch (e) { /* bỏ qua */ } }
+        },
       };
     } catch (e) { toast('Không mở được micro: ' + e.message, 'bad'); return null; }
   }
@@ -611,7 +807,20 @@
         `<button type="button" class="pill thesis-pip-btn${pipOpen ? ' active' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}" aria-label="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi'}">${I('picture-in-picture-2')}<span class="hide-sm">${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</span></button>` +
         `</span>`;
     }
+    let gradePill = '';
+    const runningMocks = Array.from(MOCK_GRADES.values()).filter(g => g && g.running);
+    const runningAtts = Array.from(ATTEMPT_GRADES.values());
+    const extraGrades = runningMocks.length + runningAtts.length - 1;
+    if (runningMocks.length) {
+      const g = runningMocks[0];
+      const stepTxt = g.totalSteps ? (Math.max(1, g.curStep) + '/' + g.totalSteps) : '…';
+      gradePill = `<a class="pill grade-pill" href="#/thi-thu/${encodeURIComponent(g.mockId)}" title="Đang chấm nền bài thi thử (${esc(g.curLabel || '…')}) — bạn cứ học mục khác trong tab này, bấm để xem tiến độ"><span class="spinner sm"></span><span>Đang chấm <b>${esc(stepTxt)}</b>${extraGrades > 0 ? ' (+' + extraGrades + ')' : ''}</span></a>`;
+    } else if (runningAtts.length) {
+      const g = runningAtts[0];
+      gradePill = `<a class="pill grade-pill" href="#/lich-su/${encodeURIComponent(g.attemptId)}" title="AI đang chấm nền ${esc(g.short)} — bạn cứ học mục khác trong tab này, bấm để xem"><span class="spinner sm"></span><span>Đang chấm <span class="hide-sm">${esc(g.short)}</span>${extraGrades > 0 ? ' (+' + extraGrades + ')' : ''}</span></a>`;
+    }
     document.getElementById('topStats').innerHTML =
+      gradePill +
       focusPill +
       `<span class="pill" title="Chuỗi ngày học · ${st.shields} khiên tuần này">${I('flame')}<b>${st.count}</b><span class="hide-sm">ngày</span>${st.shields ? `<span class="shield-mini">${I('shield')}${st.shields}</span>` : ''}</span>` +
       `<span class="pill" title="${S.xp} XP">${I('zap')}<span>Cấp <b>${lv.level}</b></span><span class="lvbar hide-sm"><i style="width:${lv.pct}%"></i></span></span>`;
@@ -783,6 +992,7 @@
     closeMenu();
     window.scrollTo(0, 0);
     renderTop();
+    syncRemoteIfIdle();
     switch (parts[0]) {
       case 'tu-vung': return parts[1] ? viewGame(parts[1]) : viewVocab();
       case 'speaking': return viewToeic('speaking');
@@ -2753,7 +2963,11 @@
   async function importAlbumByName(albumName, source) {
     await flushVocabNow();
     const r = await api('/vocab/import-album', 'POST', { album: albumName, source: source || '' });
-    if (typeof r.vocabRev === 'number') SYNC.vocab.rev = r.vocabRev;
+    if (typeof r.vocabRev === 'number') {
+      SYNC.vocab.rev = r.vocabRev;
+      SYNC.vocab.remoteRev = Math.max(SYNC.vocab.remoteRev || 0, r.vocabRev);
+      broadcastSync({ type: 'saved', res: 'vocab', rev: r.vocabRev });
+    }
     mergeAddedEntries(r.addedEntries);
     WORDLISTS = null;
     renderSidebar(routeKey());
@@ -3454,7 +3668,11 @@
             content,
             album: importAlbumText.trim() || undefined,
           });
-          if (typeof r.vocabRev === 'number') SYNC.vocab.rev = r.vocabRev;
+          if (typeof r.vocabRev === 'number') {
+            SYNC.vocab.rev = r.vocabRev;
+            SYNC.vocab.remoteRev = Math.max(SYNC.vocab.remoteRev || 0, r.vocabRev);
+            broadcastSync({ type: 'saved', res: 'vocab', rev: r.vocabRev });
+          }
           mergeAddedEntries(r.addedEntries);
           if (r.albums && r.albums[0]) S.newWordAlbum = r.albums[0];
           S.vocabTab = 'new'; tab = 'new'; save();
@@ -3526,6 +3744,7 @@
       return entry;
     }
     if (!o.silent) toast('Đã thêm "' + clean + '". AI đang điền thông tin…');
+    activeWordFills++;
     try {
       const r = await runAI('word_fill', { word: clean, hint: hint || undefined, context: o.context || undefined });
       const cur = V.find(x => x.id === id);
@@ -3542,6 +3761,8 @@
       const cur = V.find(x => x.id === id);
       if (cur) { cur.pending = false; saveVocab(); }
       if (!o.silent) toast('AI chưa điền được: ' + e.message, 'bad');
+    } finally {
+      activeWordFills = Math.max(0, activeWordFills - 1);
     }
     if ($('#wordList')) renderWordList($('#q') ? $('#q').value : '');
     return V.find(x => x.id === id) || entry;
@@ -7615,23 +7836,48 @@
     if (whisperInfo === null) whisperOk().then(() => { if (!dead && phase === 'ready') render(); });
   }
 
+  function renderAttemptGradingScreen(att, job) {
+    const info = TASK_INFO[att.kind] || { title: att.kind, short: att.kind };
+    const ngheGiong = Boolean(job && job.ngheGiong);
+    const t0 = (job && job.startedAt) || Date.now();
+    view.innerHTML = page(taskHead(info, att.item) + `<div class="card card-pad center-col"><div class="spinner"></div><p>${ngheGiong ? 'AI đang nghe giọng và chấm bài' : 'AI đang chấm bài'}… <span id="el">${Math.max(0, Math.round((Date.now() - t0) / 1000))}</span> giây</p><p class="small muted">Model ${esc(SET.modelStrong)} thường mất ${ngheGiong ? '1–2 phút vì nghe lại cả bản ghi để chấm phát âm, ngữ điệu, trọng âm' : '20–60 giây'}. Bài đã được lưu; bạn cứ chuyển sang mục khác ngay trong tab này (không cần mở tab mới), chấm xong sẽ có thông báo và xem lại trong Lịch sử.</p></div>`);
+    every(1000, () => {
+      const el = $('#el');
+      if (el) el.textContent = Math.max(0, Math.round((Date.now() - t0) / 1000));
+    });
+  }
+  function isViewingAttempt(attemptId, myHash) {
+    const cur = location.hash || '';
+    if (myHash && cur === myHash) return true;
+    const parts = cur.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    return parts[0] === 'lich-su' && parts[1] && decodeURIComponent(parts[1]) === attemptId;
+  }
   async function gradeAttempt(att) {
     const info = TASK_INFO[att.kind];
     const myHash = location.hash;
+    if (ATTEMPT_GRADES.has(att.id)) {
+      renderAttemptGradingScreen(att, ATTEMPT_GRADES.get(att.id));
+      return;
+    }
     const ngheGiong = att.kind.startsWith('s_') && (att.rec || []).some(Boolean);
-    view.innerHTML = page(taskHead(info, att.item) + `<div class="card card-pad center-col"><div class="spinner"></div><p>${ngheGiong ? 'AI đang nghe giọng và chấm bài' : 'AI đang chấm bài'}… <span id="el">0</span> giây</p><p class="small muted">Model ${esc(SET.modelStrong)} thường mất ${ngheGiong ? '1–2 phút vì nghe lại cả bản ghi để chấm phát âm, ngữ điệu, trọng âm' : '20–60 giây'}. Bài đã được lưu; bạn có thể rời trang, chấm xong sẽ có thông báo và xem lại trong Lịch sử.</p></div>`);
-    const t0 = Date.now();
-    const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+    const job = { attemptId: att.id, kind: att.kind, short: info.short, ngheGiong, startedAt: Date.now() };
+    ATTEMPT_GRADES.set(att.id, job);
+    notifyGradeUi();
+    renderAttemptGradingScreen(att, job);
     try {
+      await flushStateNow();
       const isW = att.kind.startsWith('w_');
-      const input = buildGradeInput(att);
+      const curAtt = (S.attempts || []).find(x => x && x.id === att.id) || att;
+      const input = buildGradeInput(curAtt);
       const r = await runAI(isW ? 'grade_writing' : 'grade_speaking', input);
-      const a = S.attempts.find(x => x.id === att.id);
-      if (a) {
-        a.result = r;
-        (r.recurring || []).forEach(l => { const key = String(l).toLowerCase().trim().slice(0, 40); if (key) S.recurring[key] = (S.recurring[key] || 0) + 1; });
-        save();
-      }
+      await saveStatePatch({
+        kind: 'attempt_result',
+        attemptId: att.id,
+        result: r,
+        mockId: curAtt.mockId || null,
+      });
+      ATTEMPT_GRADES.delete(att.id);
+      notifyGradeUi();
       // Mục 8: gửi lỗi vừa chấm cho Neon điều chỉnh kế hoạch ôn (chạy nền, không chặn màn kết quả).
       triggerStudyPlanUpdate({
         source: info.short + (att.topic ? ' · ' + att.topic : ''),
@@ -7648,13 +7894,14 @@
         useGrammar: true,
         useCards: false,
       });
-      clearInterval(tk);
-      if (location.hash === myHash) showAttempt(a || att);
+      const latest = (S.attempts || []).find(x => x && x.id === att.id) || att;
+      if (isViewingAttempt(att.id, myHash)) showAttempt(latest);
       else toast('Đã chấm xong bài ' + info.short + '. Xem trong Lịch sử.', 'ok');
     } catch (e) {
-      clearInterval(tk);
-      save();
-      if (location.hash === myHash) showError(e, () => gradeAttempt(att), 'Bài đã được lưu. Bạn có thể chấm lại sau trong Lịch sử.');
+      ATTEMPT_GRADES.delete(att.id);
+      notifyGradeUi();
+      const latest = (S.attempts || []).find(x => x && x.id === att.id) || att;
+      if (isViewingAttempt(att.id, myHash)) showError(e, () => gradeAttempt(latest), 'Bài đã được lưu. Bạn có thể chấm lại sau trong Lịch sử.');
       else toast('Chấm bài lỗi: ' + e.message, 'bad');
     }
   }
@@ -7829,7 +8076,11 @@
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
-      if (act === 'regrade') gradeAttempt(a);
+      if (act === 'regrade') {
+        const mj = a.mockId && MOCK_GRADES.get(a.mockId);
+        if (mj && mj.running && mj.curAttemptId === a.id) return toast('Phần này đang được chấm nền rồi.', 'ok');
+        return gradeAttempt(a);
+      }
       if (act === 'another') { if (location.hash === '#/toeic/' + a.kind) route(); else location.hash = '#/toeic/' + a.kind; }
       if (act === 'report') report({ kind: a.kind, item: a.item, result: a.result });
     };
@@ -7837,6 +8088,16 @@
   function viewAttempt(id) {
     const a = S.attempts.find(x => x.id === id);
     if (!a) return viewHistory();
+    if (!a.result) {
+      const activeJob = ATTEMPT_GRADES.get(a.id);
+      if (activeJob) { renderAttemptGradingScreen(a, activeJob); return; }
+      const mockJob = a.mockId && MOCK_GRADES.get(a.mockId);
+      if (mockJob && mockJob.running && mockJob.curAttemptId === a.id) {
+        const ngheGiong = a.kind.startsWith('s_') && (a.rec || []).some(Boolean);
+        renderAttemptGradingScreen(a, { ngheGiong, startedAt: mockJob.stepStartedAt });
+        return;
+      }
+    }
     showAttempt(a);
   }
 
@@ -8613,22 +8874,121 @@
     location.hash = '#/thi-thu/' + encodeURIComponent(mockRec.id) + '?grade=1';
   }
 
-  function viewMockResult(mockId) {
-    const mockRec = (S.mocks || []).find(m => m.id === mockId);
-    if (!mockRec) return viewMockExam();
-    let dead = false;
-    let grading = false;
-    let gradingErr = '';
-    let curLabel = '';
-    let curStep = 0;
-    let totalSteps = 0;
-    let stepStartedAt = 0;
-    let elTk = null;
+  function isViewingMockResult(mockId) {
+    const parts = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    return parts[0] === 'thi-thu' && parts[1] && decodeURIComponent(parts[1]) === mockId;
+  }
 
-    onCleanup(() => {
-      dead = true;
-      if (elTk) { clearInterval(elTk); elTk = null; }
+  // Vòng chấm bài thi thử chạy ở cấp ứng dụng: rời trang trong cùng 1 tab vẫn tiếp tục chấm nền và lưu từng phần qua /api/state/patch
+  async function startMockGrading(mockId) {
+    const existing = MOCK_GRADES.get(mockId);
+    if (existing && existing.running) return;
+    const initMock = (S.mocks || []).find(m => m && m.id === mockId);
+    if (!initMock) return;
+    await flushStateNow();
+
+    const curMock0 = (S.mocks || []).find(m => m && m.id === mockId);
+    if (!curMock0) return;
+    const toGrade = (curMock0.sections || []).filter(s => {
+      const att = (S.attempts || []).find(x => x && x.id === s.attemptId);
+      return att && !att.result;
     });
+    if (!toGrade.length) {
+      if (curMock0.status !== 'done') {
+        curMock0.status = 'done';
+        save();
+      }
+      MOCK_GRADES.delete(mockId);
+      notifyGradeUi();
+      return;
+    }
+
+    const job = {
+      mockId,
+      running: true,
+      curStep: 0,
+      totalSteps: curMock0.sections.length,
+      curLabel: '',
+      curAttemptId: '',
+      stepStartedAt: Date.now(),
+      err: '',
+    };
+    MOCK_GRADES.set(mockId, job);
+    notifyGradeUi();
+
+    const allIssues = [], allRecurring = [], allTips = [];
+    const total = curMock0.sections.length;
+    for (let i = 0; i < total; i++) {
+      const curMock = (S.mocks || []).find(m => m && m.id === mockId);
+      const sec = curMock && curMock.sections && curMock.sections[i];
+      const att = sec && (S.attempts || []).find(x => x && x.id === sec.attemptId);
+      if (!att || att.result || ATTEMPT_GRADES.has(att.id)) continue;
+      job.curStep = i + 1;
+      job.curLabel = sec.label;
+      job.curAttemptId = att.id;
+      job.stepStartedAt = Date.now();
+      notifyGradeUi();
+      try {
+        const isW = att.kind.startsWith('w_');
+        const r = await runAI(isW ? 'grade_writing' : 'grade_speaking', buildGradeInput(att));
+        (r.issues || []).slice(0, 4).forEach(x => allIssues.push(x));
+        (r.recurring || []).forEach(x => allRecurring.push(x));
+        (r.tips_vi || []).slice(0, 2).forEach(x => allTips.push(x));
+        await saveStatePatch({
+          kind: 'attempt_result',
+          attemptId: att.id,
+          result: r,
+          mockId,
+        });
+        notifyGradeUi();
+        if (isViewingAttempt(att.id, null)) {
+          const latestAtt = (S.attempts || []).find(x => x && x.id === att.id);
+          if (latestAtt && latestAtt.result) showAttempt(latestAtt);
+        }
+      } catch (e) {
+        job.err = e.code === 'het_luot'
+          ? 'Tài khoản Antigravity hết lượt khi đang chấm ' + sec.label + '. Đổi tài khoản rồi bấm Chấm tiếp.'
+          : 'Lỗi khi chấm ' + sec.label + ': ' + e.message;
+        break;
+      }
+    }
+
+    job.running = false;
+    job.curAttemptId = '';
+    const finalMock = (S.mocks || []).find(m => m && m.id === mockId);
+    const byId = new Map((S.attempts || []).map(a => [a && a.id, a]));
+    const sum = finalMock ? C.summarizeMockResult(finalMock.sections, byId, SET.toeicTarget) : null;
+    if (sum && sum.allGraded) {
+      if (finalMock.status !== 'done') {
+        finalMock.status = 'done';
+        if (!staleTab) save(true);
+      }
+      MOCK_GRADES.delete(mockId);
+      if (allIssues.length || allRecurring.length) {
+        triggerStudyPlanUpdate({
+          source: 'Thi thử TOEIC (' + (MOCK_MODE_LABEL[finalMock.mode] || finalMock.mode) + ')',
+          kind: 'mock_test',
+          summary: 'Tổng hợp lỗi từ bài thi thử TOEIC.',
+          mistakes: {
+            issues: allIssues.slice(0, 12),
+            recurring: Array.from(new Set(allRecurring)).slice(0, 8),
+            tips_vi: allTips.slice(0, 4),
+          },
+          useGrammar: true,
+          useCards: false,
+        });
+      }
+    }
+    notifyGradeUi();
+    if (!isViewingMockResult(mockId)) {
+      if (sum && sum.allGraded) toast('Đã chấm xong toàn bộ bài thi thử TOEIC! Xem trong Lịch sử.', 'ok');
+      else if (job.err) toast(job.err, 'bad');
+    }
+  }
+
+  function viewMockResult(mockId) {
+    if (!(S.mocks || []).find(m => m && m.id === mockId)) return viewMockExam();
+    let dead = false;
 
     function renderScaleCard(title, obj) {
       if (!obj) return '';
@@ -8659,7 +9019,13 @@
     }
 
     function render() {
-      const byId = new Map((S.attempts || []).map(a => [a.id, a]));
+      if (dead) return;
+      const mockRec = (S.mocks || []).find(m => m && m.id === mockId);
+      if (!mockRec) return;
+      const job = MOCK_GRADES.get(mockId) || null;
+      const grading = Boolean(job && job.running);
+      const gradingErr = (job && job.err) || '';
+      const byId = new Map((S.attempts || []).map(a => [a && a.id, a]));
       const sum = C.summarizeMockResult(mockRec.sections, byId, SET.toeicTarget);
       const pendingCount = sum.totalCount - sum.gradedCount;
 
@@ -8669,8 +9035,8 @@
           <div class="row">
             <div class="spinner"></div>
             <div>
-              <b>Đang chấm ${curStep}/${totalSteps}: ${esc(curLabel)}…</b>
-              <div class="small muted">Đã chạy <span id="mgEl">${Math.round((Date.now() - stepStartedAt) / 1000)}</span> giây (model ${esc(SET.modelStrong)}). Mỗi phần chấm xong được lưu ngay.</div>
+              <b>Đang chấm ${job.curStep}/${job.totalSteps}: ${esc(job.curLabel)}…</b>
+              <div class="small muted">Đã chạy <span id="mgEl">${Math.max(0, Math.round((Date.now() - job.stepStartedAt) / 1000))}</span> giây (model ${esc(SET.modelStrong)}). Mỗi phần chấm xong được lưu ngay; bạn cứ chuyển sang mục khác ngay trong tab này, bài vẫn tiếp tục chấm nền.</div>
             </div>
           </div>
         </div>`;
@@ -8733,103 +9099,47 @@
 
       view.onclick = e => {
         const b = e.target.closest('[data-act="grade-rest"]');
-        if (b && !grading) api('/ai/retry', 'POST').catch(() => {}).then(() => startGrading());
+        const curJob = MOCK_GRADES.get(mockId);
+        if (b && !(curJob && curJob.running)) api('/ai/retry', 'POST').catch(() => {}).then(() => startMockGrading(mockId));
         if (e.target.closest('[data-act="redo-mock"]')) redoMock();
       };
     }
 
     // Thi lại đúng bộ đề này: tạo bài thi thử mới (mã mới) từ đề của từng phần, bài cũ và điểm cũ giữ nguyên
     function redoMock() {
+      const mockRec = (S.mocks || []).find(m => m && m.id === mockId);
+      if (!mockRec) return;
       if (C.mockNormalizeActive(S.mockActive)) return toast('Đang có một bài thi thử làm dở. Vào Thi thử để làm tiếp hoặc bỏ bài đó trước.', 'bad');
       const prep = C.mockRedoSections(mockRec, S.attempts);
       if (!prep) return toast('Không tìm thấy đủ đề của bài thi này để làm lại.', 'bad');
-      const mockId = 'mock_' + uid();
-      S.mockActive = C.mockCreateActive(mockRec.mode, prep.map((p, idx) => Object.assign({}, p, { attemptId: mockId + '_s' + idx })), { id: mockId, now: Date.now() });
+      const nextMockId = 'mock_' + uid();
+      S.mockActive = C.mockCreateActive(mockRec.mode, prep.map((p, idx) => Object.assign({}, p, { attemptId: nextMockId + '_s' + idx })), { id: nextMockId, now: Date.now() });
       save(true);
       renderSidebar();
       toast('Thi lại đúng bộ đề ngày ' + fmtDate(mockRec.finishedAt || mockRec.startedAt) + '.', 'ok');
       location.hash = '#/thi-thu?run=1';
     }
 
-    async function startGrading() {
-      if (grading) return;
-      const toGrade = mockRec.sections.filter(s => {
-        const att = S.attempts.find(x => x.id === s.attemptId);
-        return att && !att.result;
-      });
-      if (!toGrade.length) {
-        mockRec.status = 'done';
-        save();
-        render();
-        return;
+    const onUpdate = () => {
+      if (dead) return;
+      animateNext = false;
+      render();
+    };
+    gradeUiListeners.add(onUpdate);
+    every(1000, () => {
+      const job = MOCK_GRADES.get(mockId);
+      const el = $('#mgEl');
+      if (el && job && job.running && job.stepStartedAt) {
+        el.textContent = Math.max(0, Math.round((Date.now() - job.stepStartedAt) / 1000));
       }
-      grading = true;
-      gradingErr = '';
-      totalSteps = mockRec.sections.length;
-      if (elTk) clearInterval(elTk);
-      elTk = setInterval(() => {
-        const el = $('#mgEl');
-        if (el && stepStartedAt) el.textContent = Math.round((Date.now() - stepStartedAt) / 1000);
-      }, 1000);
-
-      const allIssues = [], allRecurring = [], allTips = [];
-      for (let i = 0; i < mockRec.sections.length; i++) {
-        if (dead) break;
-        const sec = mockRec.sections[i];
-        const att = S.attempts.find(x => x.id === sec.attemptId);
-        if (!att || att.result) continue;
-        curStep = i + 1;
-        curLabel = sec.label;
-        stepStartedAt = Date.now();
-        render();
-        try {
-          const isW = att.kind.startsWith('w_');
-          const r = await runAI(isW ? 'grade_writing' : 'grade_speaking', buildGradeInput(att));
-          att.result = r;
-          (r.recurring || []).forEach(l => {
-            const key = String(l).toLowerCase().trim().slice(0, 40);
-            if (key) S.recurring[key] = (S.recurring[key] || 0) + 1;
-          });
-          (r.issues || []).slice(0, 4).forEach(x => allIssues.push(x));
-          (r.recurring || []).forEach(x => allRecurring.push(x));
-          (r.tips_vi || []).slice(0, 2).forEach(x => allTips.push(x));
-          save(true);
-        } catch (e) {
-          gradingErr = e.code === 'het_luot'
-            ? 'Tài khoản Antigravity hết lượt khi đang chấm ' + sec.label + '. Đổi tài khoản rồi bấm Chấm tiếp.'
-            : 'Lỗi khi chấm ' + sec.label + ': ' + e.message;
-          break;
-        }
-      }
-
-      if (elTk) { clearInterval(elTk); elTk = null; }
-      grading = false;
-      const byId = new Map((S.attempts || []).map(a => [a.id, a]));
-      const sum = C.summarizeMockResult(mockRec.sections, byId, SET.toeicTarget);
-      if (sum.allGraded) {
-        mockRec.status = 'done';
-        save(true);
-        if (allIssues.length || allRecurring.length) {
-          triggerStudyPlanUpdate({
-            source: 'Thi thử TOEIC (' + (MOCK_MODE_LABEL[mockRec.mode] || mockRec.mode) + ')',
-            kind: 'mock_test',
-            summary: 'Tổng hợp lỗi từ bài thi thử TOEIC.',
-            mistakes: {
-              issues: allIssues.slice(0, 12),
-              recurring: Array.from(new Set(allRecurring)).slice(0, 8),
-              tips_vi: allTips.slice(0, 4),
-            },
-            useGrammar: true,
-            useCards: false,
-          });
-        }
-      }
-      if (!dead) render();
-      else if (sum.allGraded) toast('Đã chấm xong toàn bộ bài thi thử TOEIC! Xem trong Lịch sử.', 'ok');
-    }
+    });
+    onCleanup(() => {
+      dead = true;
+      gradeUiListeners.delete(onUpdate);
+    });
 
     render();
-    if (routeQuery().get('grade') === '1') startGrading();
+    if (routeQuery().get('grade') === '1') startMockGrading(mockId);
   }
 
   function viewHistory() {
@@ -16541,17 +16851,8 @@
     try {
       const j = await api('/state');
       SYNC.state.rev = j.stateRev; SYNC.vocab.rev = j.vocabRev;
-      S = Object.assign(blankState(), j.state || {});
-      S.ivActive = C.ivNormalizeActive(S.ivActive);
-      S.mocks = Array.isArray(S.mocks) ? S.mocks : [];
-      S.grammarSessions = Array.isArray(S.grammarSessions) ? S.grammarSessions : [];
-      S.mockActive = C.mockNormalizeActive(S.mockActive);
-      S.imgRecent = Array.isArray(S.imgRecent) ? S.imgRecent : [];
-      S.writeDraft = S.writeDraft && typeof S.writeDraft === 'object' ? S.writeDraft : {};
-      S.studyPlan = Object.assign(C.blankStudyPlan(), S.studyPlan || {});
-      S.thesisSummary = C.thesisNormalizeSummary(S.thesisSummary);
-      ensureRoadmapState();
-      ensureKotlinLab();
+      SYNC.state.remoteRev = j.stateRev; SYNC.vocab.remoteRev = j.vocabRev;
+      applyLoadedState(j.state);
       V = j.vocab || [];
       // Từ đang "AI đang điền…" lúc tải lại trang sẽ không bao giờ được điền nữa, nên bỏ nhãn đó.
       if (V.some(w => w.pending)) { V.forEach(w => { if (w.pending) w.pending = false; }); saveVocab(); }
@@ -16585,9 +16886,9 @@
     setInterval(checkDayRollover, 30000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flushSaves();
-      else checkDayRollover();
+      else { checkDayRollover(); syncRemoteIfIdle(); }
     });
-    window.addEventListener('focus', checkDayRollover);
+    window.addEventListener('focus', () => { checkDayRollover(); syncRemoteIfIdle(); });
     window.addEventListener('pagehide', flushSaves);
     window.addEventListener('hashchange', route);
     route();

@@ -130,6 +130,8 @@ const Revs = require('./revs.js');
 const fileMtime = n => { try { return fs.statSync(path.join(USER, n)).mtimeMs; } catch (e) { return null; } };
 const revMtimes = () => ({ state: fileMtime('state.json'), vocab: fileMtime('vocab.json') });
 const revs = Revs.loadRevs(readJson('revs.json', null), revMtimes(), Date.now());
+// Nhật ký các bản vá một phần (kết quả chấm bài, kế hoạch ôn) trong bộ nhớ để PUT /api/state từ tab khác tự gộp, không báo 409 oan
+let statePatchLog = [];
 function bumpRev(k) {
   revs[k]++;
   try { fs.writeFileSync(path.join(USER, 'revs.json'), JSON.stringify(Revs.snapshot(revs, revMtimes()))); } catch (e) { /* lần khởi động sau sẽ cấp số mới */ }
@@ -571,9 +573,39 @@ async function api(req, res, pathname, query) {
   if (pathname === '/api/state' && m === 'GET') return send(res, 200, { state: readJson('state.json', null), vocab, settings, today: Core.dayKey(), stateRev: revs.state, vocabRev: revs.vocab });
   if (pathname === '/api/state' && m === 'PUT') {
     const b = await readBody(req);
-    if (b.baseRev !== revs.state) return send(res, 409, Object.assign({ rev: revs.state }, STALE));
-    writeJson('state.json', b.state || {}); bumpRev('state');
-    return send(res, 200, { ok: true, rev: revs.state });
+    if (b.baseRev === revs.state) {
+      writeJson('state.json', b.state || {}); bumpRev('state');
+      return send(res, 200, { ok: true, rev: revs.state });
+    }
+    // Nếu giữa baseRev và revs.state chỉ có các bản vá chấm bài / kế hoạch ôn (không có tab khác ghi cả state), tự gộp lại
+    const patches = Revs.findRebasePatches(statePatchLog, b.baseRev, revs.state);
+    if (patches) {
+      const merged = Core.applyStatePatches(b.state || {}, patches);
+      if (merged.ok) {
+        writeJson('state.json', merged.state); bumpRev('state');
+        return send(res, 200, { ok: true, rev: revs.state, mergedPatches: patches });
+      }
+    }
+    return send(res, 409, Object.assign({ rev: revs.state }, STALE));
+  }
+  if (pathname === '/api/state/patch' && m === 'POST') {
+    const b = await readBody(req);
+    const patch = b && b.patch && typeof b.patch === 'object' ? b.patch : null;
+    if (!patch || (patch.kind !== 'attempt_result' && patch.kind !== 'study_plan')) {
+      return send(res, 400, { ok: false, applied: false, error: 'Bản vá dữ liệu không hợp lệ' });
+    }
+    const curState = readJson('state.json', null);
+    if (!curState || typeof curState !== 'object') {
+      return send(res, 404, { ok: false, applied: false, error: 'Chưa có state.json' });
+    }
+    const applied = Core.applyStatePatch(curState, patch);
+    if (!applied.applied) {
+      return send(res, 404, { ok: false, applied: false, error: 'Không tìm thấy mục cần cập nhật' });
+    }
+    const prevRev = revs.state;
+    writeJson('state.json', applied.state); bumpRev('state');
+    statePatchLog = Revs.recordPatch(statePatchLog, { fromRev: prevRev, toRev: revs.state, patch });
+    return send(res, 200, { ok: true, applied: true, prevRev, rev: revs.state, mockDone: !!applied.mockDone });
   }
   if (pathname === '/api/vocab' && m === 'PUT') {
     const b = await readBody(req);

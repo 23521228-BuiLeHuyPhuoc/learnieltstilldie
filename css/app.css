@@ -142,6 +142,19 @@ kbd {
 .thesis-pill:hover {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
+.grade-pill {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn);
+  font-size: .8rem;
+  gap: 6px;
+  transition: background .15s var(--ease), border-color .15s var(--ease);
+}
+.grade-pill b { color: var(--warn); font-variant-numeric: tabular-nums; }
+.grade-pill .spinner.sm { margin-right: 0; border-top-color: var(--warn); flex-shrink: 0; }
+.grade-pill:hover {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+}
 
 .pill.ai {
   font-size: .8rem;

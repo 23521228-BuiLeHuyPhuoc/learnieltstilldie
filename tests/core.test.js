@@ -2663,4 +2663,100 @@ t('giọng đọc: ưu tiên giọng tự nhiên (Edge Natural > Google > giọn
   assert.deepStrictEqual(C.splitSpeech('Doors open at 9 a.m. on Saturday. Tickets cost $12.50 each.'), ['Doors open at 9 a.m. on Saturday.', 'Tickets cost $12.50 each.']);
 });
 
+t('applyStatePatch: gộp kết quả chấm bài, tự chốt thi thử done, gộp studyPlan mà không đột biến hay mất tiến độ khác', () => {
+  const base = {
+    xp: 42,
+    recurring: { 'missing -s': 1 },
+    attempts: [
+      { id: 'm1_s0', kind: 's_q12', mockId: 'm1', parts: [{ transcript: 'hi' }], result: null },
+      { id: 'm1_s1', kind: 's_q11', mockId: 'm1', parts: [{ transcript: 'ok' }], result: null },
+    ],
+    mocks: [
+      {
+        id: 'm1',
+        mode: 'speaking',
+        status: 'grading',
+        sections: [
+          { key: 'sp_q1', kind: 's_q12', skill: 'speaking', rawMax: 3, attemptId: 'm1_s0' },
+          { key: 'sp_q11', kind: 's_q11', skill: 'speaking', rawMax: 5, attemptId: 'm1_s1' },
+        ],
+      },
+    ],
+    grammar: {
+      'g-tense': { box: 3, due: '2026-12-05', n: 4, ok: 3, lapses: 1, priority: false },
+    },
+    studyPlan: C.blankStudyPlan(),
+  };
+
+  // Chấm phần 1: gắn kết quả, cộng recurring, thi thử vẫn đang chấm
+  const r1 = C.applyStatePatch(base, {
+    kind: 'attempt_result',
+    attemptId: 'm1_s0',
+    mockId: 'm1',
+    result: { parts: [{ score: 2.5, score_max: 3 }], recurring: ['Missing -s', 'flat intonation'] },
+  });
+  assert.strictEqual(r1.applied, true);
+  assert.strictEqual(r1.mockDone, false);
+  assert.strictEqual(base.attempts[0].result, null, 'không đột biến state cũ');
+  assert.strictEqual(r1.state.attempts[0].result.parts[0].score, 2.5);
+  assert.strictEqual(r1.state.recurring['missing -s'], 2);
+  assert.strictEqual(r1.state.recurring['flat intonation'], 1);
+  assert.strictEqual(r1.state.mocks[0].status, 'grading');
+  assert.strictEqual(r1.state.xp, 42);
+
+  // Chấm lại phần 1 (đã có result): cập nhật result nhưng không đếm trùng recurring
+  const r1Again = C.applyStatePatch(r1.state, {
+    kind: 'attempt_result',
+    attemptId: 'm1_s0',
+    mockId: 'm1',
+    result: { parts: [{ score: 3, score_max: 3 }], recurring: ['Missing -s'] },
+  });
+  assert.strictEqual(r1Again.applied, true);
+  assert.strictEqual(r1Again.state.attempts[0].result.parts[0].score, 3);
+  assert.strictEqual(r1Again.state.recurring['missing -s'], 2, 'chấm lại không cộng lặp lỗi');
+
+  // Chấm phần 2 (phần cuối): tự chuyển mock.status sang done
+  const r2 = C.applyStatePatch(r1.state, {
+    kind: 'attempt_result',
+    attemptId: 'm1_s1',
+    mockId: 'm1',
+    result: { parts: [{ score: 4, score_max: 5 }], recurring: [] },
+  });
+  assert.strictEqual(r2.applied, true);
+  assert.strictEqual(r2.mockDone, true);
+  assert.strictEqual(r2.state.mocks[0].status, 'done');
+
+  // study_plan patch: giữ nguyên hộp và số lần luyện cũ của chủ điểm ngữ pháp, chỉ đặt due + priority
+  const spNext = Object.assign(C.blankStudyPlan(), { grammarPriority: [{ id: 'g-tense', why_vi: 'Sai thì' }] });
+  const r3 = C.applyStatePatch(r2.state, {
+    kind: 'study_plan',
+    studyPlan: spNext,
+    grammarDue: [{ id: 'g-tense', level: 50 }, { id: 'g-new', level: 100 }],
+    today: '2026-11-29',
+  });
+  assert.strictEqual(r3.applied, true);
+  assert.strictEqual(r3.state.grammar['g-tense'].box, 3);
+  assert.strictEqual(r3.state.grammar['g-tense'].n, 4);
+  assert.strictEqual(r3.state.grammar['g-tense'].due, '2026-11-29');
+  assert.strictEqual(r3.state.grammar['g-tense'].priority, true);
+  assert.strictEqual(r3.state.grammar['g-new'].due, '2026-11-29');
+  assert.strictEqual(r3.state.grammar['g-new'].priority, true);
+
+  // applyStatePatches: chuỗi hợp lệ thành công, chuỗi có 1 bản vá không tìm thấy attempt thì thất bại toàn bộ
+  const batchOk = C.applyStatePatches(base, [
+    { kind: 'attempt_result', attemptId: 'm1_s0', mockId: 'm1', result: { parts: [{ score: 2, score_max: 3 }] } },
+    { kind: 'attempt_result', attemptId: 'm1_s1', mockId: 'm1', result: { parts: [{ score: 4, score_max: 5 }] } },
+    { kind: 'study_plan', studyPlan: spNext, grammarDue: ['g-tense'], today: '2026-11-29' },
+  ]);
+  assert.strictEqual(batchOk.ok, true);
+  assert.strictEqual(batchOk.state.mocks[0].status, 'done');
+  assert.strictEqual(batchOk.state.grammar['g-tense'].priority, true);
+
+  const batchBad = C.applyStatePatches(base, [
+    { kind: 'attempt_result', attemptId: 'm1_s0', result: { parts: [{ score: 2, score_max: 3 }] } },
+    { kind: 'attempt_result', attemptId: 'khong-ton-tai', result: { parts: [{ score: 1, score_max: 3 }] } },
+  ]);
+  assert.strictEqual(batchBad.ok, false);
+});
+
 console.log(pass + ' test đạt');

@@ -27,4 +27,34 @@ function snapshot(revs, mtimes) {
   return out;
 }
 
-module.exports = { loadRevs, snapshot, KEYS };
+const PATCH_LOG_MAX = 60;
+
+// Ghi lại các bản vá chỉ sửa một phần (như lưu kết quả chấm bài / kế hoạch ôn) để PUT /api/state từ tab khác có thể tự gộp
+function recordPatch(log, entry, maxLen) {
+  const arr = Array.isArray(log) ? log.slice() : [];
+  if (!entry || !Number.isFinite(entry.fromRev) || !Number.isFinite(entry.toRev) || entry.toRev <= entry.fromRev || !entry.patch) {
+    return arr;
+  }
+  arr.push({ fromRev: entry.fromRev, toRev: entry.toRev, patch: entry.patch });
+  const lim = Math.max(1, Number(maxLen) || PATCH_LOG_MAX);
+  return arr.length > lim ? arr.slice(arr.length - lim) : arr;
+}
+
+// Tìm chuỗi bản vá liên tiếp từ baseRev tới currentRev. Nếu giữa chừng có lần ghi đè cả state (PUT /api/state) hoặc thiếu mắt xích → trả null (phải báo 409)
+function findRebasePatches(log, baseRev, currentRev) {
+  if (!Array.isArray(log) || !Number.isFinite(baseRev) || !Number.isFinite(currentRev) || baseRev >= currentRev) {
+    return null;
+  }
+  const out = [];
+  let rev = baseRev;
+  let guard = log.length + 1;
+  while (rev < currentRev && guard-- > 0) {
+    const next = log.find(e => e && e.fromRev === rev && e.toRev > rev && e.patch);
+    if (!next) return null;
+    out.push(next.patch);
+    rev = next.toRev;
+  }
+  return rev === currentRev && out.length ? out : null;
+}
+
+module.exports = { loadRevs, snapshot, KEYS, PATCH_LOG_MAX, recordPatch, findRebasePatches };

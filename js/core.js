@@ -5980,6 +5980,111 @@
     return out;
   }
 
+  // ---------------- Cập nhật từng phần state (chấm bài nền, kế hoạch ôn) ----------------
+  // Áp dụng kết quả chấm một bài Speaking/Writing vào state mà không ghi đè các mục khác; không đột biến đầu vào.
+  function applyAttemptGradeResult(state, patch) {
+    if (!state || typeof state !== 'object' || !patch || typeof patch !== 'object') {
+      return { state, applied: false, mockDone: false };
+    }
+    const attemptId = typeof patch.attemptId === 'string' ? patch.attemptId : '';
+    const result = patch.result && typeof patch.result === 'object' ? patch.result : null;
+    if (!attemptId || !result) return { state, applied: false, mockDone: false };
+    const list = Array.isArray(state.attempts) ? state.attempts : [];
+    const idx = list.findIndex(a => a && a.id === attemptId);
+    if (idx < 0) return { state, applied: false, mockDone: false };
+
+    const prev = list[idx];
+    const hadResult = Boolean(prev && prev.result);
+    const nextAttempts = list.slice();
+    nextAttempts[idx] = Object.assign({}, prev, { result });
+
+    let nextRecurring = state.recurring;
+    if (!hadResult && Array.isArray(result.recurring) && result.recurring.length) {
+      nextRecurring = Object.assign({}, state.recurring || {});
+      result.recurring.forEach(l => {
+        const key = String(l || '').toLowerCase().trim().slice(0, 40);
+        if (key) nextRecurring[key] = (nextRecurring[key] || 0) + 1;
+      });
+    }
+
+    let nextMocks = state.mocks;
+    let mockDone = false;
+    const mid = (typeof patch.mockId === 'string' && patch.mockId) || (prev && prev.mockId) || null;
+    if (mid && Array.isArray(state.mocks)) {
+      const mIdx = state.mocks.findIndex(m => m && m.id === mid);
+      if (mIdx >= 0) {
+        const m = state.mocks[mIdx];
+        const byId = new Map(nextAttempts.map(a => [a && a.id, a]));
+        const sum = summarizeMockResult(m.sections, byId);
+        if (sum.allGraded) {
+          mockDone = true;
+          if (m.status !== 'done') {
+            nextMocks = state.mocks.slice();
+            nextMocks[mIdx] = Object.assign({}, m, { status: 'done' });
+          }
+        }
+      }
+    }
+
+    return {
+      state: Object.assign({}, state, {
+        attempts: nextAttempts,
+        recurring: nextRecurring || {},
+        mocks: nextMocks,
+      }),
+      applied: true,
+      mockDone,
+    };
+  }
+
+  // Áp dụng bản cập nhật kế hoạch ôn (studyPlan + ưu tiên ngữ pháp) vào state mà không ghi đè tiến độ mục khác.
+  function applyStudyPlanPatch(state, patch) {
+    if (!state || typeof state !== 'object' || !patch || typeof patch !== 'object') {
+      return { state, applied: false };
+    }
+    if (!patch.studyPlan || typeof patch.studyPlan !== 'object') {
+      return { state, applied: false };
+    }
+    const k = typeof patch.today === 'string' && patch.today ? patch.today : dayKey();
+    const list = Array.isArray(patch.grammarDue) ? patch.grammarDue : [];
+    let nextGrammar = state.grammar || {};
+    if (list.length) {
+      nextGrammar = Object.assign({}, nextGrammar);
+      list.forEach(item => {
+        const id = typeof item === 'string' ? item : (item && typeof item.id === 'string' ? item.id : '');
+        if (!id) return;
+        const level = item && typeof item === 'object' ? item.level : undefined;
+        const cur = grammarEntry({ id, level }, nextGrammar, k);
+        nextGrammar[id] = Object.assign({}, cur, { due: k, priority: true });
+      });
+    }
+    return {
+      state: Object.assign({}, state, {
+        studyPlan: patch.studyPlan,
+        grammar: nextGrammar,
+      }),
+      applied: true,
+    };
+  }
+
+  function applyStatePatch(state, patch) {
+    if (!patch || typeof patch !== 'object') return { state, applied: false, mockDone: false };
+    if (patch.kind === 'attempt_result') return applyAttemptGradeResult(state, patch);
+    if (patch.kind === 'study_plan') return Object.assign({ mockDone: false }, applyStudyPlanPatch(state, patch));
+    return { state, applied: false, mockDone: false };
+  }
+
+  function applyStatePatches(state, patches) {
+    if (!Array.isArray(patches) || !patches.length) return { ok: true, state };
+    let cur = state;
+    for (let i = 0; i < patches.length; i++) {
+      const r = applyStatePatch(cur, patches[i]);
+      if (!r.applied) return { ok: false, state };
+      cur = r.state;
+    }
+    return { ok: true, state: cur };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
@@ -6003,6 +6108,7 @@
     parseUnifiedDiff, fixbotContext,
     VOCAB_PROMPT_KINDS, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,
     srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, dsaReviewReason, dsaCountsAsReview, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList, toeicAttemptQuality, toeicItemKey, toeicKindBoxes, toeicReviewList, toeicCountsAsReview,
+    applyAttemptGradeResult, applyStudyPlanPatch, applyStatePatch, applyStatePatches,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
