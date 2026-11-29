@@ -4766,6 +4766,8 @@
           ? (Array.isArray(s.answer) ? s.answer.map(x => String(x || '')) : Array.from({ length: qLen }, () => ''))
           : String(s.answer || '');
         sec.startedAt = Number(s.startedAt) || 0;
+        sec.pausedAt = s.pausedAt && Number(s.pausedAt) > 0 ? Number(s.pausedAt) : null;
+        sec.pausedMs = Math.max(0, Number(s.pausedMs) || 0);
         sec.seconds = Math.max(0, Number(s.seconds) || 0);
       }
       return sec;
@@ -4913,8 +4915,45 @@
     const m = mockNormalizeActive(active);
     if (!m || !m.sections[secIdx] || m.sections[secIdx].skill !== 'writing') return m;
     const tNow = Number(now) || Date.now();
-    if (!m.sections[secIdx].startedAt) m.sections[secIdx].startedAt = tNow;
+    const sec = m.sections[secIdx];
+    if (!sec.startedAt) {
+      sec.startedAt = tNow;
+      sec.pausedAt = null;
+      sec.pausedMs = 0;
+    } else if (sec.pausedAt) {
+      sec.pausedMs = Math.max(0, Number(sec.pausedMs) || 0) + Math.max(0, tNow - sec.pausedAt);
+      sec.pausedAt = null;
+    }
     m.updatedAt = tNow;
+    return m;
+  }
+
+  function mockPauseWritingSection(active, secIdx, now) {
+    const m = mockNormalizeActive(active);
+    if (!m || !m.sections[secIdx] || m.sections[secIdx].skill !== 'writing') return m;
+    const sec = m.sections[secIdx];
+    if (sec.done || !sec.startedAt || sec.pausedAt) return m;
+    const tNow = Number(now) || Date.now();
+    sec.pausedAt = tNow;
+    m.updatedAt = tNow;
+    return m;
+  }
+
+  function mockResetWritingSection(active, secIdx, opts) {
+    const o = opts || {};
+    const m = mockNormalizeActive(active);
+    if (!m || !m.sections[secIdx] || m.sections[secIdx].skill !== 'writing') return m;
+    const sec = m.sections[secIdx];
+    if (sec.done) return m;
+    sec.startedAt = 0;
+    sec.pausedAt = null;
+    sec.pausedMs = 0;
+    sec.seconds = 0;
+    if (o.clearAnswer) {
+      const qLen = (sec.item && sec.item.questions && sec.item.questions.length) || 5;
+      sec.answer = sec.kind === 'w_q15' ? Array.from({ length: qLen }, () => '') : '';
+    }
+    m.updatedAt = Number(o.now) || Date.now();
     return m;
   }
 
@@ -4931,14 +4970,18 @@
 
   function mockWritingSectionStatus(sec, now) {
     const tNow = now === undefined ? Date.now() : Number(now);
-    if (!sec || sec.skill !== 'writing') return { started: false, expired: false, leftMs: 0, elapsedSec: 0, durationMs: 0 };
+    if (!sec || sec.skill !== 'writing') return { started: false, paused: false, expired: false, leftMs: 0, elapsedSec: 0, durationMs: 0 };
     const minutes = Math.max(1, Math.round(Number(sec.minutes) || WRITE_DRAFT_MINUTES[sec.kind] || 10));
     const durationMs = minutes * 60000;
     const startedAt = Number(sec.startedAt) || 0;
-    if (!startedAt) return { started: false, expired: false, leftMs: durationMs, elapsedSec: 0, durationMs };
-    const leftMs = Math.max(0, startedAt + durationMs - tNow);
-    const elapsedSec = Math.min(minutes * 60, Math.max(0, Math.round((tNow - startedAt) / 1000)));
-    return { started: true, expired: leftMs <= 0, leftMs, elapsedSec, durationMs };
+    if (!startedAt) return { started: false, paused: false, expired: false, leftMs: durationMs, elapsedSec: 0, durationMs };
+    const paused = Boolean(sec.pausedAt && Number(sec.pausedAt) > 0);
+    const pausedMs = Math.max(0, Number(sec.pausedMs) || 0);
+    const refNow = paused ? Math.max(startedAt, Number(sec.pausedAt)) : tNow;
+    const activeMs = Math.max(0, refNow - startedAt - pausedMs);
+    const leftMs = Math.max(0, durationMs - activeMs);
+    const elapsedSec = Math.min(minutes * 60, Math.max(0, Math.round(activeMs / 1000)));
+    return { started: true, paused, expired: leftMs <= 0, leftMs, elapsedSec, durationMs };
   }
 
   function mockCompleteWritingSection(active, secIdx, now) {
@@ -6099,7 +6142,7 @@
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
-    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, splitSpeech, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, splitSpeech, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,

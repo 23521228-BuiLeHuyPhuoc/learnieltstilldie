@@ -8130,6 +8130,11 @@
     let resumeHtml = '';
     if (act) {
       const prog = C.mockProgress(act);
+      const curW = prog.curSection && prog.curSection.skill === 'writing' ? prog.curSection : null;
+      const wst = curW ? C.mockWritingSectionStatus(curW, Date.now()) : null;
+      const wTimeMeta = curW && wst && wst.started
+        ? `<span>Đồng hồ ${esc(curW.qRange)}: ${wst.paused ? '<b>đang tạm dừng · còn ' + fmtTime(wst.leftMs) + '</b>' : (wst.expired ? '<b style="color:var(--bad)">đã hết giờ</b>' : '<b>còn ' + fmtTime(wst.leftMs) + '</b>')}</span>`
+        : '';
       resumeHtml = `<div class="card card-pad iv-resume-card">
         <div class="row" style="margin-bottom:8px">
           <b>${I('gauge')}Bài thi thử đang làm dở</b>
@@ -8140,10 +8145,12 @@
         <div class="iv-resume-meta" style="margin-bottom:10px">
           <span>Chế độ: <b>${esc(MOCK_MODE_LABEL[act.mode] || act.mode)}</b></span>
           <span>${prog.curSection ? 'Đang tới: <b>' + esc(prog.curSection.label) + '</b>' : '<b>Đã xong tất cả phần, chờ nộp chấm</b>'}</span>
+          ${wTimeMeta}
         </div>
-        <p class="small muted" style="margin:0 0 12px">Tiến độ đã lưu sau từng câu. Nếu đang ghi âm dở câu Speaking trước đó thì sẽ làm lại đúng câu đó.</p>
+        <p class="small muted" style="margin:0 0 12px">Tiến độ đã lưu sau từng câu; phần Writing tạm dừng sẽ đứng đồng hồ. Nếu đang ghi âm dở câu Speaking trước đó thì sẽ làm lại đúng câu đó.</p>
         <div class="row">
           <button class="btn primary" data-act="mock-resume">${I('play')}${prog.allDone ? 'Nộp bài & chấm ngay' : 'Tiếp tục làm bài'}</button>
+          ${curW && wst && wst.started ? `<button class="btn" data-act="mock-reset-sec">${I('rotate-ccw')}Làm lại từ đầu ${esc(curW.qRange)} (đủ ${curW.minutes} phút)</button>` : ''}
           ${prog.doneSections > 0 && !prog.allDone ? `<button class="btn" data-act="mock-submit-partial">${I('send')}Nộp các phần đã làm để chấm</button>` : ''}
           <button class="btn ghost" data-act="mock-discard">${I('trash-2')}Hủy bài thi dở</button>
         </div>
@@ -8197,6 +8204,20 @@
       if (!b) return;
       const a = b.dataset.act;
       if (a === 'mock-resume') return runMockExam();
+      if (a === 'mock-reset-sec') {
+        const curAct = C.mockNormalizeActive(S.mockActive);
+        if (!curAct) return route();
+        const prog = C.mockProgress(curAct);
+        const sec = prog.curSection;
+        if (!sec || sec.skill !== 'writing') return runMockExam();
+        const hasAns = sec.kind === 'w_q15'
+          ? (Array.isArray(sec.answer) && sec.answer.some(x => String(x || '').trim().length > 0))
+          : String(sec.answer || '').trim().length > 0;
+        if (hasAns && !confirm('Đặt lại đồng hồ về đủ ' + sec.minutes + ' phút và xóa nháp đang viết ở ' + sec.qRange + '? Các phần trước đã xong vẫn giữ nguyên.')) return;
+        S.mockActive = C.mockResetWritingSection(curAct, prog.sectionIdx, { clearAnswer: hasAns, now: Date.now() });
+        save(true);
+        return runMockExam();
+      }
       if (a === 'mock-submit-partial') {
         if (!confirm('Nộp các phần đã hoàn thành để chấm điểm ngay?')) return;
         return finalizeMockExamSauWhisper({ onlyDone: true });
@@ -8358,16 +8379,26 @@
     let skipNow = false;
     let writingDraftTimer = null;
     let activeWriteFlush = null;
+    let activeWritingSecIdx = null;
 
     function stopTimers() {
       if (activeTimer) { clearInterval(activeTimer); activeTimer = null; }
       if (writingDraftTimer) { clearTimeout(writingDraftTimer); writingDraftTimer = null; }
     }
+    function pauseActiveWritingIfAny() {
+      if (activeWriteFlush) activeWriteFlush();
+      if (activeWritingSecIdx !== null && S.mockActive) {
+        S.mockActive = C.mockPauseWritingSection(S.mockActive, activeWritingSecIdx, Date.now());
+        activeWritingSecIdx = null;
+      }
+    }
     onBeforeFlush(() => { if (activeWriteFlush) activeWriteFlush(); });
     onCleanup(() => {
       dead = true;
       stopTimers();
-      if (activeWriteFlush) activeWriteFlush();
+      const hadWriting = activeWritingSecIdx !== null;
+      pauseActiveWritingIfAny();
+      if (hadWriting) save(true);
       stopMeter();
       if (sharedRecorder) { try { sharedRecorder.close(); } catch (e) { /* bỏ qua */ } sharedRecorder = null; }
     });
@@ -8405,10 +8436,11 @@
       view.onclick = e => {
         const mp = e.target.closest('[data-mock-act="pause"]');
         if (mp) {
-          if (activeWriteFlush) activeWriteFlush();
+          pauseActiveWritingIfAny();
           save(true);
-          toast('Đã lưu tiến độ bài thi thử. Bạn có thể làm tiếp bất cứ lúc nào.', 'ok');
-          location.hash = '#/thi-thu';
+          toast('Đã tạm dừng đồng hồ và lưu tiến độ bài thi thử.', 'ok');
+          if (location.hash === '#/thi-thu') route();
+          else location.hash = '#/thi-thu';
           return;
         }
         if (extraHandler) extraHandler(e);
@@ -8419,6 +8451,7 @@
       if (dead) return;
       stopTimers();
       activeWriteFlush = null;
+      activeWritingSecIdx = null;
       view.oninput = null;
       act = C.mockNormalizeActive(S.mockActive);
       S.mockActive = act;
@@ -8612,6 +8645,7 @@
       }
 
       let finishedSec = false;
+      activeWritingSecIdx = secIdx;
       const isLast = secIdx >= S.mockActive.sections.length - 1;
       const nextBtnLabel = isLast ? 'Nộp bài thi thử' : 'Xong phần này → Phần tiếp';
 
@@ -8646,6 +8680,7 @@
       function finishSection(auto) {
         if (finishedSec) return;
         finishedSec = true;
+        activeWritingSecIdx = null;
         stopTimers();
         const val = readAnswer();
         S.mockActive = C.mockUpdateWritingAnswer(S.mockActive, secIdx, val, Date.now());

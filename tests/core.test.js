@@ -2759,4 +2759,59 @@ t('applyStatePatch: gộp kết quả chấm bài, tự chốt thi thử done, g
   assert.strictEqual(batchBad.ok, false);
 });
 
+t('thi thử Writing: tạm dừng đóng băng đồng hồ, tiếp tục cộng pausedMs và đặt lại giờ 1 phần không mất phần đã xong', () => {
+  const t0 = 1_700_000_000_000;
+  const M = 60000;
+  let act = C.mockCreateActive('writing', [
+    { key: 'wr_q15', kind: 'w_q15', qRange: 'Q1–5', label: 'Q1–5', rawMax: 15, minutes: 8, attemptId: 'm_s0', item: { questions: [{ words: ['a', 'b'] }] } },
+    { key: 'wr_q6', kind: 'w_email', qRange: 'Q6', label: 'Q6', rawMax: 4, minutes: 10, attemptId: 'm_s1', item: { topic: 'E1' } },
+    { key: 'wr_q7', kind: 'w_email', qRange: 'Q7', label: 'Q7', rawMax: 4, minutes: 10, attemptId: 'm_s2', item: { topic: 'E2' } },
+  ], { id: 'm_w', now: t0 });
+
+  // Làm xong phần 0 và phần 1
+  act = C.mockStartWritingSection(act, 0, t0);
+  act = C.mockUpdateWritingAnswer(act, 0, ['Sentence 1'], t0 + M);
+  act = C.mockCompleteWritingSection(act, 0, t0 + 2 * M).active;
+  act = C.mockStartWritingSection(act, 1, t0 + 2 * M);
+  act = C.mockUpdateWritingAnswer(act, 1, 'Dear Sir, my full email.', t0 + 4 * M);
+  act = C.mockCompleteWritingSection(act, 1, t0 + 5 * M).active;
+
+  // Bắt đầu phần 2 (Q7, 10 phút) tại t0 + 5p, viết 3 phút rồi tạm dừng tại t0 + 8p (còn 7 phút)
+  act = C.mockStartWritingSection(act, 2, t0 + 5 * M);
+  act = C.mockPauseWritingSection(act, 2, t0 + 8 * M);
+  // Qua 40 phút sau (t0 + 48p) đồng hồ vẫn đứng yên ở đúng 7 phút và KHÔNG hết giờ
+  const stPaused = C.mockWritingSectionStatus(act.sections[2], t0 + 48 * M);
+  assert.strictEqual(stPaused.paused, true);
+  assert.strictEqual(stPaused.expired, false);
+  assert.strictEqual(stPaused.leftMs, 7 * M);
+  assert.strictEqual(stPaused.elapsedSec, 180);
+
+  // Tiếp tục tại t0 + 48p: đồng hồ chạy tiếp từ đúng 7 phút
+  act = C.mockStartWritingSection(act, 2, t0 + 48 * M);
+  assert.strictEqual(act.sections[2].pausedAt, null);
+  assert.strictEqual(act.sections[2].pausedMs, 40 * M);
+  const stResumed = C.mockWritingSectionStatus(act.sections[2], t0 + 50 * M);
+  assert.strictEqual(stResumed.paused, false);
+  assert.strictEqual(stResumed.leftMs, 5 * M);
+  assert.strictEqual(stResumed.elapsedSec, 300);
+
+  // Đặt lại giờ phần 2 (Làm lại từ đầu Q7): phần 0 & 1 vẫn done và nguyên bài viết, phần 2 về đủ 10 phút
+  act = C.mockUpdateWritingAnswer(act, 2, 'nhap do', t0 + 50 * M);
+  const resetKeep = C.mockResetWritingSection(act, 2, { clearAnswer: false, now: t0 + 51 * M });
+  assert.strictEqual(resetKeep.sections[0].done, true);
+  assert.strictEqual(resetKeep.sections[1].done, true);
+  assert.strictEqual(resetKeep.sections[1].answer, 'Dear Sir, my full email.');
+  assert.strictEqual(resetKeep.sections[2].startedAt, 0);
+  assert.strictEqual(resetKeep.sections[2].pausedAt, null);
+  assert.strictEqual(resetKeep.sections[2].pausedMs, 0);
+  assert.strictEqual(resetKeep.sections[2].answer, 'nhap do');
+  assert.strictEqual(C.mockWritingSectionStatus(resetKeep.sections[2], t0 + 51 * M).leftMs, 10 * M);
+
+  const resetClear = C.mockResetWritingSection(act, 2, { clearAnswer: true, now: t0 + 51 * M });
+  assert.strictEqual(resetClear.sections[2].answer, '');
+  // Không cho đặt lại phần đã done
+  const noResetDone = C.mockResetWritingSection(resetClear, 1, { clearAnswer: true, now: t0 + 51 * M });
+  assert.strictEqual(noResetDone.sections[1].answer, 'Dear Sir, my full email.');
+});
+
 console.log(pass + ' test đạt');
