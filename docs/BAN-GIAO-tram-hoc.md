@@ -954,3 +954,20 @@ Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
   - `tests/core.test.js` 55 test, trong đó có test mới cho kiểu hỏi từ vựng, bài ôn khác, bước Ôn tập và làm trước ngày mai.
   - `tests/kotlin-variants.test.js` 5 test.
   - `tests/prompts.test.js` 18 test.
+
+## Claude: Speaking chỉ dùng Whisper; sửa nút Chấm bài không bấm được (2026-11-29)
+- **Người dùng báo:** nói xong, đợi Whisper nghe xong thì bấm Chấm bài không được.
+- **Nguyên nhân:** commit Whisper `f135bf3` đổi nhầm `$$('[data-tr]')` thành `$('[data-tr]')` trong `grade()` của `runSpeaking`. `$` trả một phần tử nên `.forEach` văng lỗi ngầm, bấm Chấm bài không có gì xảy ra. Đã sửa lại `$$`.
+- **Người dùng muốn bỏ chữ của trình duyệt (Web Speech), chỉ giữ Whisper:**
+  - Luyện Speaking và phần nói của Thi thử không gọi `makeRecognizer` nữa. Lúc đang nói chỉ hiện thanh mức micro (`micMeterHtml`, `startMicMeter`, `recorder.level()` trong `makeRecorder`). 4 giây gần như im lặng thì nhắc kiểm tra micro.
+  - Màn xem lại: ô chữ khóa trong lúc Whisper đang nghe. Whisper lỗi thì có nút "Thử lại" (blob vẫn giữ). Whisper không ra chữ, máy chưa có Whisper, hoặc không ghi được âm thì có dòng báo và người dùng gõ tay.
+  - Sửa tay bản chữ thì đặt `userEdited` (trước đây cờ này không bao giờ được đặt). "Làm lại đề này" tăng `gen` để kết quả Whisper của lượt cũ về muộn không ghi vào lượt mới.
+  - Thi thử: có Whisper thì sang câu tiếp ngay, Whisper điền chữ sau; Whisper lỗi thì thử lại một lần. Máy chưa có Whisper hoặc không ghi được âm thì hiện màn gõ lại (trước đây chỉ khi trình duyệt không có Web Speech). `C.mockCompleteSpeakingPart` không ghi đè bản chữ Whisper đã về bằng chuỗi rỗng.
+  - Banner cảnh báo ở trang TOEIC và Thi thử giờ dựa trên `MediaRecorder` (ghi âm được không), không còn dựa trên Web Speech.
+  - Phỏng vấn vẫn dùng nhận dạng của trình duyệt, vì cần cả tiếng Việt mà mô hình `small.en` chỉ nghe tiếng Anh.
+- **Đã thử trên server thử 8780** (bản sao dữ liệu, micro giả phát `tra-loi.wav`):
+  - Q5–7: thanh mức micro chạy. Câu 5–6 đã có chữ Whisper từ lúc đang làm câu sau.
+  - Bấm Chấm bài lúc câu 7 còn chờ: nút đổi thành "Đang chờ Whisper nghe lại…", xong thì gửi `grade_speaking` đủ 3 câu `asr: 'whisper'`. Lệnh AI bị chặn trong lúc thử để khỏi tốn lượt.
+  - Giả lỗi Whisper: hiện nút Thử lại, bấm vào thì câu đó có chữ.
+  - Chưa thử trên trình duyệt: phần nói của Thi thử (có test cho `mockCompleteSpeakingPart`).
+- **Realtime:** chưa làm. `small.en` trên máy này mất khoảng 12 giây cho 15 giây âm thanh, và mỗi lần chạy `whisper-cli` phải nạp lại mô hình 466 MB. Hướng khả thi là dùng `whisper-server.exe` (đã có sẵn trong `E:\Whisper\bin\Release`, giữ mô hình trong RAM) và gửi từng đoạn 4–8 giây, cắt ở chỗ im lặng, trong lúc nói.

@@ -6313,6 +6313,9 @@ body.pip-body {
 .wsp-line .i { width: 15px; height: 15px; flex-shrink: 0; }
 .wsp-line.ok { color: var(--ok, #2e7d4f); }
 .wsp-line.bad { color: var(--bad); }
+.wsp-line .btn { margin-left: 4px; }
+.mic-meter { width: 100%; max-width: 600px; height: 10px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 12px auto 4px; }
+.mic-meter span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .1s linear; }
 .read-passage mark.near, .small mark.near {
   background: var(--warn-soft);
   color: inherit;

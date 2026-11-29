@@ -2544,4 +2544,26 @@ t('làm trước phần ngày mai: chỉ bước đã xong, phần dư ghi vào 
   assert.ok(!up.quests.find(q => q.id === 'review').done);
 });
 
+t('thi thử: phần nói chỉ lấy chữ từ Whisper, xong phần với chuỗi rỗng không xóa bản Whisper đã về', () => {
+  const t0 = 1764300000000;
+  const prepared = [
+    { key: 'sp_q34', kind: 's_q34', qRange: 'Q3–4', label: 'Speaking Q3–4', rawMax: 6, attemptId: 'att_sp1', item: { images: [{ id: 'img01', desc_en: 'Pic 1' }, { id: 'img02', desc_en: 'Pic 2' }] } },
+  ];
+  let act = C.mockCreateActive('speaking', prepared, { id: 'mock_w', now: t0 });
+  // Whisper về trước khi phần được đánh dấu xong
+  act = C.mockApplyWhisper(act, 0, 0, { text: 'A man is fixing a bike.', speech: { soTu: 6 } });
+  const r = C.mockCompleteSpeakingPart(act, 0, 0, '', { now: t0 + 60000 });
+  assert.strictEqual(r.active.sections[0].parts[0].transcript, 'A man is fixing a bike.');
+  assert.strictEqual(r.active.sections[0].parts[0].done, true);
+  // Whisper về sau (thường gặp): chuỗi rỗng trước, bản Whisper điền vào sau
+  const r2 = C.mockCompleteSpeakingPart(r.active, 0, 1, '', { now: t0 + 120000 });
+  assert.strictEqual(r2.active.sections[0].parts[1].transcript, '');
+  const a2 = C.mockApplyWhisper(r2.active, 0, 1, { text: 'Two people are talking.' });
+  assert.strictEqual(a2.sections[0].parts[1].transcript, 'Two people are talking.');
+  assert.strictEqual(a2.sections[0].parts[1].asr, 'whisper');
+  // Gõ tay (máy chưa có Whisper) vẫn ghi như cũ
+  const act3 = C.mockCreateActive('speaking', prepared, { id: 'mock_x', now: t0 });
+  assert.strictEqual(C.mockCompleteSpeakingPart(act3, 0, 0, '  I typed this. ', { now: t0 }).active.sections[0].parts[0].transcript, 'I typed this.');
+});
+
 console.log(pass + ' test đạt');

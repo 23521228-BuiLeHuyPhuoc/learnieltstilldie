@@ -4805,7 +4805,9 @@
     }
     const sec = m.sections[secIdx];
     if (!sec.parts[partIdx]) return { active: m, finishedSection: false, finishedExam: false };
-    sec.parts[partIdx].transcript = String(transcript || '').trim();
+    // Whisper đã điền bản chữ trước (chạy nền) thì không ghi đè bằng chuỗi rỗng
+    const tr = String(transcript || '').trim();
+    if (tr || sec.parts[partIdx].asr !== 'whisper') sec.parts[partIdx].transcript = tr;
     sec.parts[partIdx].done = true;
     if (o.hasRec) sec.rec[partIdx] = true;
     if (sec.kind === 's_q810') sec.infoDone = true;
