@@ -2566,4 +2566,24 @@ t('thi thử: phần nói chỉ lấy chữ từ Whisper, xong phần với chu�
   assert.strictEqual(C.mockCompleteSpeakingPart(act3, 0, 0, '  I typed this. ', { now: t0 }).active.sections[0].parts[0].transcript, 'I typed this.');
 });
 
+t('thi thử: bản chữ do Gemini nghe được giữ asr gemini, không bị chuỗi rỗng ghi đè; daNgheLai nhận cả Gemini lẫn Whisper', () => {
+  const t0 = 1764300000000;
+  const prepared = [
+    { key: 'sp_q34', kind: 's_q34', qRange: 'Q3–4', label: 'Speaking Q3–4', rawMax: 6, attemptId: 'att_g1', item: { images: [{ id: 'img01', desc_en: 'Pic 1' }, { id: 'img02', desc_en: 'Pic 2' }] } },
+  ];
+  let act = C.mockCreateActive('speaking', prepared, { id: 'mock_g', now: t0 });
+  act = C.mockApplyWhisper(act, 0, 0, { text: 'A man is fixing a bike.', speech: { soTu: 6 }, engine: 'gemini' });
+  assert.strictEqual(act.sections[0].parts[0].asr, 'gemini');
+  const r = C.mockCompleteSpeakingPart(act, 0, 0, '', { now: t0 + 60000 });
+  assert.strictEqual(r.active.sections[0].parts[0].transcript, 'A man is fixing a bike.');
+  // Lưu lại rồi nạp lại (normalize) vẫn giữ asr gemini
+  assert.strictEqual(C.mockNormalizeActive(JSON.parse(JSON.stringify(r.active))).sections[0].parts[0].asr, 'gemini');
+  // Không ghi engine (bản cũ) thì là Whisper
+  assert.strictEqual(C.mockApplyWhisper(r.active, 0, 1, { text: 'Two people.' }).sections[0].parts[1].asr, 'whisper');
+  assert.strictEqual(C.daNgheLai({ asr: 'gemini' }), true);
+  assert.strictEqual(C.daNgheLai({ asr: 'whisper' }), true);
+  assert.strictEqual(C.daNgheLai({ asr: 'trinh-duyet' }), false);
+  assert.strictEqual(C.daNgheLai(null), false);
+});
+
 console.log(pass + ' test đạt');

@@ -110,7 +110,8 @@ class AiQueue {
     }
     if (!job.retried) {
       job.retried = true;
-      job.prompt += '\n\nIMPORTANT: your previous reply could not be used (' + String(e.message).slice(0, 120) + '). Reply with ONLY valid JSON that matches the schema exactly. Do not use any tools.';
+      // Việc cần đọc file (nghe bản ghi) vẫn được dùng công cụ đọc file khi thử lại
+      job.prompt += '\n\nIMPORTANT: your previous reply could not be used (' + String(e.message).slice(0, 120) + '). Reply with ONLY valid JSON that matches the schema exactly.' + (job.toolsOk ? ' Read only the audio file named above.' : ' Do not use any tools.');
       this.queue.unshift(job);
       return;
     }

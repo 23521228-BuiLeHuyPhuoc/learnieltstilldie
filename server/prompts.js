@@ -797,16 +797,47 @@ Return a JSON object:
     },
   },
 
+  // Gemini nghe bản ghi Speaking (file WAV do server đặt vào thư mục làm việc của agy) và chép lại nguyên văn.
+  // Không bao giờ đưa đoạn văn gốc hay câu hỏi vào: Gemini sẽ "nghe theo" và che mất lỗi nói/đọc.
+  transcribe_audio: {
+    tier: 'fast',
+    serverOnly: true,   // chỉ server gọi (kèm file), không mở qua /api/ai/run
+    toolsOk: true,      // cần công cụ đọc file của agy để nghe bản ghi
+    prompt: ({ file, kind }) => {
+      const f = /^ghi-[a-f0-9]{6,32}\.wav$/.test(String(file || '')) ? file : 'ghi-khong-hop-le.wav';
+      return `You are a careful speech transcriber. The audio file "${f}" in the current folder is a recording of a Vietnamese learner speaking English for TOEIC Speaking practice${kind === 's_q12' ? ' (reading a short text aloud)' : ''}.
+Open and listen to the whole audio file, then write down EXACTLY what the speaker says, word for word:
+- Keep every mistake exactly as spoken: wrong words, wrong word forms, missing or extra endings (-s, -ed), repeated words, false starts and self-corrections. NEVER fix grammar, never complete a sentence, never guess what the speaker meant to say.
+- Keep fillers (um, uh, er, hmm) where they are spoken.
+- Numbers may be written as digits.
+- Do not add anything that was not spoken. If a stretch is impossible to understand, leave it out instead of inventing words. If there is no speech at all, "text" is "".
+- Do not translate; if the speaker says something in Vietnamese, write it as heard.
+Only read this one audio file. Do not read or write any other file, do not run commands, do not browse the web.
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+{"heard": true, "text": "<exact transcript>", "unclear": ["<words from text you are unsure about because the pronunciation was unclear>"]}
+Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio file at all.`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object', 'Kết quả nghe bản ghi không hợp lệ');
+      if (out.heard === false) throw new Error('Gemini không mở được file ghi âm');
+      need(typeof out.text === 'string', 'Thiếu bản chữ');
+      const text = out.text.replace(/\s+/g, ' ').trim().slice(0, 5000);
+      const low = text.toLowerCase();
+      const unclear = Array.from(new Set(arr(out.unclear).filter(isStr).map(w => w.trim().slice(0, 40)).filter(w => low.includes(w.toLowerCase())))).slice(0, 15);
+      return { text, unclear };
+    },
+  },
   grade_speaking: {
     tier: 'strong',
     prompt: ({ kind, intro, parts, recurring, passage, info }) => {
       const k = SPEAK_KIND[kind] || SPEAK_KIND.s_q11;
       const coWhisper = (parts || []).some(p => p && p.asr === 'whisper');
+      const coGemini = (parts || []).some(p => p && p.asr === 'gemini');
       // Số liệu nói do Whisper (chạy trên máy) đo từ bản ghi thật: tốc độ, khoảng lặng, từ đệm, từ nghe chưa rõ.
       const soLieu = p => {
         const s = p && p.speech;
         if (!s || typeof s !== 'object') return '';
-        const lang = (s.khoangLang || []).slice(0, 8).map(x => (x.sau ? 'after "' + String(x.sau).slice(0, 30) + '" ' : '') + x.giay + 's');
+        const lang = (s.khoangLang || []).slice(0, 8).map(x => (x.sau ? 'after "' + String(x.sau).slice(0, 30) + '" ' : Number.isFinite(Number(x.luc)) ? 'at ' + Number(x.luc) + 's for ' : '') + (Number(x.giay) || 0) + 's');
         const ro = (s.tuChuaRo || []).slice(0, 12).map(x => String(x.w).slice(0, 30));
         const sot = (Array.isArray(s.boSot) ? s.boSot : []).slice(0, 6).filter(b => b && Number.isFinite(Number(b.tu)) && Number.isFinite(Number(b.den))).map(b => Number(b.tu) + '-' + Number(b.den) + 's');
         return ` Speech measurements from the recording: speaking time ${Number(s.giayNoi) || 0}s, ${Number(s.soTu) || 0} words, ${Number(s.tuMoiPhut) || 0} words/minute, long pauses (>=1s): ${lang.length ? lang.join('; ') : 'none'}, fillers: ${(s.tuDem || []).length ? (s.tuDem || []).slice(0, 15).join(', ') : 'none'}, words recognized with LOW confidence (possibly unclear pronunciation): ${ro.length ? ro.join(', ') : 'none'}.` +
@@ -815,7 +846,9 @@ Return a JSON object:
       };
       return `${HEAD}
 You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.
-${coWhisper
+${coGemini
+    ? 'The transcript was produced by Gemini listening to the actual recording, instructed to write exactly what was said and keep every mistake and filler, but it may still occasionally smooth over an error or mishear a non-native accent. Each part may include speech measurements taken from the loudness of the recording (speaking time, pauses) and words the listener was unsure about; use them for concrete feedback on fluency, pace and pauses, and treat unsure words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
+    : coWhisper
     ? 'The transcript was produced by Whisper (small English model running locally) from the actual recording. It often drops fillers like "um", "uh", and it can mishear a non-native accent or invent words (for example phone numbers that make no sense in context), so a strange word may be a recognition error rather than the learner\'s mistake. Each part may include speech measurements; use them for concrete feedback on fluency, pace and pauses, and treat low-confidence or nonsensical words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
     : 'You only get an automatic speech-to-text transcript. It may contain recognition errors; a word that looks misrecognized can hint at unclear pronunciation, so mention such cases carefully as possible pronunciation issues.'}
 Task type: ${k.desc}
@@ -836,7 +869,7 @@ Return a JSON object:
  "pronunciation_hints_vi": [Vietnamese notes about words that may have been mispronounced],${kind === 's_q12' ? `
  "reading_check": [{"word": word or short phrase from the original text, "heard": what the transcript shows instead ("" if it was skipped), "note_vi": short Vietnamese pronunciation tip}] (max 10, most important first),
  "intonation_vi": [2-3 Vietnamese tips about pausing, stress and intonation for THIS text, e.g. where to pause, rising/falling tone in the list and the question],` : ''}
- "tips_vi": [2-3 concrete Vietnamese tips],${coWhisper ? `
+ "tips_vi": [2-3 concrete Vietnamese tips],${coWhisper || coGemini ? `
  "fluency_vi": [2-4 Vietnamese notes on pace (words/minute; natural TOEIC answers are roughly 110-150), long pauses and fillers, based ONLY on the measurements given],` : ''}
  "recurring": [short English labels of mistake types]}`;
     },

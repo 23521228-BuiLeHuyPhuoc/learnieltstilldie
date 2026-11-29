@@ -4737,10 +4737,10 @@
           desc_en: (p && p.desc_en) || (defParts[pi] && defParts[pi].desc_en) || '',
           transcript: String((p && p.transcript) || ''),
           done: !!(p && p.done),
-          // Whisper nghe lại bản ghi: số liệu nói và từng từ (độ tin cậy) để chấm, đối chiếu Q1–2
+          // Máy nghe lại bản ghi (Gemini hoặc Whisper): số liệu nói và từng từ (độ tin cậy) để chấm, đối chiếu Q1–2
           ...(p && p.speech && typeof p.speech === 'object' ? { speech: p.speech } : {}),
           ...(p && Array.isArray(p.words) ? { words: p.words.slice(0, 600) } : {}),
-          ...(p && p.asr === 'whisper' ? { asr: 'whisper' } : {}),
+          ...(daNgheLai(p) ? { asr: p.asr } : {}),
         }));
         sec.rec = Array.isArray(s.rec) ? s.rec.map(Boolean) : [];
         sec.infoDone = !!s.infoDone;
@@ -4807,7 +4807,7 @@
     if (!sec.parts[partIdx]) return { active: m, finishedSection: false, finishedExam: false };
     // Whisper đã điền bản chữ trước (chạy nền) thì không ghi đè bằng chuỗi rỗng
     const tr = String(transcript || '').trim();
-    if (tr || sec.parts[partIdx].asr !== 'whisper') sec.parts[partIdx].transcript = tr;
+    if (tr || !daNgheLai(sec.parts[partIdx])) sec.parts[partIdx].transcript = tr;
     sec.parts[partIdx].done = true;
     if (o.hasRec) sec.rec[partIdx] = true;
     if (sec.kind === 's_q810') sec.infoDone = true;
@@ -4823,7 +4823,10 @@
     return { active: norm, finishedSection, finishedExam };
   }
 
-  // Whisper nghe lại xong một phần nói (chạy nền, có thể về sau khi đã sang câu khác): thay bản chữ của trình duyệt bằng bản của Whisper.
+  // Bản chữ do máy nghe lại bản ghi (asr: 'gemini' hoặc 'whisper'), khác bản gõ tay
+  function daNgheLai(p) { return Boolean(p && (p.asr === 'whisper' || p.asr === 'gemini')); }
+
+  // Máy nghe lại xong một phần nói (chạy nền, có thể về sau khi đã sang câu khác): điền bản chữ của Gemini/Whisper (res.engine).
   // Bản chữ rỗng thì giữ bản cũ. Trả về bản active mới (không đổi trạng thái làm bài).
   function mockApplyWhisper(active, secIdx, partIdx, res) {
     const m = mockNormalizeActive(active);
@@ -4834,7 +4837,7 @@
     if (text) p.transcript = text;
     if (res.speech) p.speech = res.speech;
     if (Array.isArray(res.words)) p.words = res.words.slice(0, 600);
-    p.asr = 'whisper';
+    p.asr = res.engine === 'gemini' ? 'gemini' : 'whisper';
     return mockNormalizeActive(m);
   }
 
@@ -5923,7 +5926,7 @@
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
-    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,

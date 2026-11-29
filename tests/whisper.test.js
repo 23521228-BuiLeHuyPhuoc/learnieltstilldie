@@ -132,5 +132,23 @@ t('micro kiểu điện thoại (mất âm trên 3,5 kHz, như tai nghe Bluetoot
   assert.strictEqual(W.isNarrowband(W.highBandRatio(tao([[100, 0.001]]))), false);
 });
 
+t('số liệu nói từ bản chữ không có mốc thời gian (Gemini): thời gian nói và chỗ ngừng lấy từ độ to bản ghi', () => {
+  // Nói 0,5–4 s, ngừng 4–6 s, nói 6–9,5 s, im lặng tới 10 s
+  const prof = W.energyProfile(wavGia(10, [[0.5, 4], [6, 9.5]]), 100);
+  const s = W.metricsFromText('Well, um, I usually go to the library. Uh, it is quiet.', prof, ['libary', 'quiet']);
+  assert.strictEqual(s.soTu, 10);                                   // không tính um, uh
+  assert.deepStrictEqual(s.tuDem, ['um', 'uh']);
+  assert.strictEqual(s.giayNoi, 9);                                 // 0,5 → 9,5 s
+  assert.strictEqual(s.tuMoiPhut, Math.round(10 / (9 / 60)));
+  assert.deepStrictEqual(s.khoangLang, [{ luc: 4, giay: 2 }]);
+  assert.deepStrictEqual(s.tuChuaRo, [{ w: 'quiet.', p: 0.3 }]);    // chỉ từ có trong bản chữ
+  assert.deepStrictEqual(s.boSot, []);
+  // Không có tiếng nói: không có thời gian nói
+  const im = W.metricsFromText('', W.energyProfile(wavGia(3, []), 100), []);
+  assert.deepStrictEqual([im.soTu, im.giayNoi, im.tuMoiPhut, im.khoangLang.length], [0, 0, 0, 0]);
+  // Từng từ kèm độ tin cậy cho đối chiếu Q1–2: từ nghe chưa chắc có p thấp
+  assert.deepStrictEqual(W.textWords('It is quiet.', ['quiet']), [{ w: 'It', p: 1 }, { w: 'is', p: 1 }, { w: 'quiet.', p: 0.3 }]);
+});
+
 console.log(pass + ' test Whisper đạt, ' + fail + ' test lỗi');
 if (fail) process.exitCode = 1;

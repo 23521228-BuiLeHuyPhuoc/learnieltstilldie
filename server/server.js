@@ -20,6 +20,7 @@ const Lint = require('./lint.js');
 const KotlinRunner = require('./kotlin-runner.js');
 const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
+const NgheGemini = require('./nghe-gemini.js');
 const Thesis = require('./thesis.js');
 const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
 const { KotlinVariants } = require('./kotlin-variants.js');
@@ -78,7 +79,9 @@ const DEFAULT_SETTINGS = {
   androidStudioDir: '',
   androidSdkDir: '',
   androidLabDir: '',
-  // Speaking: Whisper chạy trên máy nghe lại bản ghi (để trống thì tìm ở E:\Whisper)
+  // Speaking: máy nghe lại bản ghi. 'gemini' = Gemini qua agy (lỗi thì tự dùng Whisper), 'whisper' = chỉ Whisper trên máy
+  asrEngine: 'gemini',
+  // Whisper chạy trên máy (để trống thì tìm ở E:\Whisper)
   whisperExe: '',
   whisperModel: '',
   // Khóa luận: sheet kế hoạch (chế độ ai có link cũng xem được) và repo KLTN trên máy
@@ -126,6 +129,8 @@ const STALE = { error: 'Dữ liệu đã được lưu ở tab khác, hoặc tra
 
 // ---------------- AI + kho soạn sẵn ----------------
 const ai = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd') });
+// Hàng đợi riêng cho Gemini nghe bản ghi Speaking: người học đang chờ, không xếp sau các việc soạn sẵn; file ghi âm tạm nằm ở thư mục này
+const aiNghe = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd-nghe') });
 let buffer = readJson('buffer.json', { items: {}, recent: {} });
 buffer.items = buffer.items || {}; buffer.recent = buffer.recent || {};
 const saveBuffer = () => writeJson('buffer.json', buffer);
@@ -564,6 +569,7 @@ async function api(req, res, pathname, query) {
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();
     ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel'].forEach(k => { next[k] = String(next[k] || '').trim(); });
+    next.asrEngine = next.asrEngine === 'whisper' ? 'whisper' : 'gemini';
     const rawSheet = String(next.thesisSheetId || '').trim();
     const sheetUrlM = rawSheet.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
     next.thesisSheetId = sheetUrlM ? sheetUrlM[1] : rawSheet;
@@ -576,6 +582,7 @@ async function api(req, res, pathname, query) {
     if (next.agyPath !== settings.agyPath) modelsCache = null;
     settings = next; writeJson('settings.json', settings);
     if (ai.state === 'missing') ai.retry();
+    if (aiNghe.state === 'missing') aiNghe.retry();
     return send(res, 200, { settings });
   }
   if (pathname === '/api/roadmap/project' && m === 'PUT') {
@@ -635,11 +642,11 @@ async function api(req, res, pathname, query) {
   }
   if (pathname === '/api/models' && m === 'GET') return send(res, 200, { models: await listModels() });
   if (pathname === '/api/ai/status' && m === 'GET') return send(res, 200, { ai: ai.status(), buffer: bufferStatus() });
-  if (pathname === '/api/ai/retry' && m === 'POST') { ai.retry(); return send(res, 200, { ai: ai.status() }); }
+  if (pathname === '/api/ai/retry' && m === 'POST') { ai.retry(); aiNghe.retry(); return send(res, 200, { ai: ai.status() }); }
   if (pathname === '/api/ai/run' && m === 'POST') {
     const b = await readBody(req);
     const task = TASKS[b.task];
-    if (!task) return send(res, 400, { error: 'Không có việc ' + b.task });
+    if (!task || task.serverOnly) return send(res, 400, { error: 'Không có việc ' + b.task });
     let input = b.input || {};
     if (task.project) {
       try { input = enrichProject(b.task, input); } catch (e) { return send(res, 400, { error: e.message }); }
@@ -899,17 +906,20 @@ async function api(req, res, pathname, query) {
     try { return send(res, 200, await KotlinRunner.runExercise({ code: String(b.code || ''), tests: ex.tests }, { kotlinHome: settings.kotlinHome })); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
-  // ---------- Speaking: Whisper nghe lại bản ghi (chạy trên máy) ----------
+  // ---------- Speaking: máy nghe lại bản ghi (Gemini qua agy, lỗi thì Whisper trên máy) ----------
   if (pathname === '/api/speech/status' && m === 'GET') {
     const w = Whisper.findWhisper(settings);
-    return send(res, 200, { ok: w.ok, error: w.error, model: w.modelName });
+    const engine = NgheGemini.pickEngine(settings, Boolean(settings.agyPath && fs.existsSync(settings.agyPath)));
+    return send(res, 200, { ok: engine === 'gemini' || w.ok, engine, error: engine === 'gemini' ? '' : w.error, model: engine === 'gemini' ? settings.modelFast : w.modelName, whisperOk: w.ok });
   }
   if (pathname === '/api/speech/transcribe' && m === 'POST') {
-    // Thân: { wav: base64 của WAV 16 kHz mono 16-bit }. Trả { ok, text, words, metrics, seconds, ms }.
+    // Thân: { wav: base64 của WAV 16 kHz mono 16-bit, kind: dạng bài }. Trả { ok, engine, text, words, metrics, seconds, ms, fallback? }.
     let b;
     try { b = await readBody(req, 12e6); } catch (e) { return send(res, 413, { ok: false, error: e.message }); }
     const buf = Buffer.from(String(b.wav || ''), 'base64');
-    try { return send(res, 200, await Whisper.transcribe(buf, settings, {})); }
+    const kind = /^s_q\d+$/.test(String(b.kind || '')) ? b.kind : '';
+    const engine = NgheGemini.pickEngine(settings, Boolean(settings.agyPath && fs.existsSync(settings.agyPath)));
+    try { return send(res, 200, await NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, kind, model: settings.modelFast, settings })); }
     catch (e) { return send(res, 500, { ok: false, error: e.message }); }
   }
   // ---------- Xưởng Kotlin Phần 2: phòng lab Android, điện thoại qua USB ----------

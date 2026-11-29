@@ -1008,3 +1008,46 @@ Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
 - **Hạn chế còn lại:**
   - Mất từ đệm (um/uh) trong số liệu, vì không còn prompt.
   - Mô hình `small.en` vẫn yếu với giọng Việt. Nếu micro tốt mà vẫn kém thì cân nhắc mô hình lớn hơn, nhưng sẽ chậm hơn nhiều trên CPU này.
+
+## Claude: Speaking cho Gemini nghe bản ghi, lỗi thì Whisper (2026-11-29, người dùng "Ừ, làm đi")
+- **Vì sao:** Whisper `small.en` nghe giọng người dùng qua micro kiểu điện thoại rất kém. Gemini qua `agy -p` nghe được file WAV đặt trong thư mục làm việc của agy.
+- **So sánh trên bản sao bản ghi thật** (đọc to 36 giây, micro băng hẹp):
+  - Whisper: "waiting for a call to call to 619-814-2480…"
+  - Gemini: "Attention, passengers waiting for the a quarter, a quarter to five express train to station. This train will now pass on platform 7 instead of platform 3…", giữ cả lỗi thật như "29 dollar", "certificate certified".
+  - Gemini mất 17–20 giây cho 36 giây âm thanh.
+- **Server:**
+  - `server/nghe-gemini.js`:
+    - `transcribeGemini`: ghi WAV vào thư mục của hàng đợi, gọi task `transcribe_audio`, xóa file trong `finally`.
+    - Bản ghi có tiếng dưới 0,5 giây thì không gửi Gemini, vì dễ bị bịa chữ.
+    - `transcribeBest`: Gemini lỗi thì dùng Whisper và ghi `fallback`.
+    - `pickEngine`: chọn công cụ nghe theo cài đặt và việc có agy hay không.
+  - Hàng đợi agy riêng `aiNghe` (thư mục `data/user/agy-cwd-nghe`), để việc nghe không phải chờ sau các việc soạn sẵn.
+  - Hàng đợi này "hết lượt" thì dùng Whisper ngay. Gemini được thử lại khi bấm Thử lại AI (`/api/ai/retry` gỡ cả hai hàng đợi) hoặc tự thử lại sau 10 phút.
+  - `server/ai.js`: job `toolsOk` khi thử lại không bị dặn "Do not use any tools".
+  - `/api/speech/transcribe` nhận `{ wav, kind }`, trả thêm `engine` và `fallback`.
+  - `/api/speech/status` trả `engine`, `model`, `whisperOk`.
+- **Task `transcribe_audio`** (`server/prompts.js`, tier `fast`):
+  - `serverOnly`: `/api/ai/run` từ chối gọi.
+  - Tên file phải khớp `ghi-<hex>.wav`.
+  - Không bao giờ đưa đoạn văn hay câu hỏi vào prompt; dặn giữ nguyên lỗi và từ đệm.
+  - Trả `{ text, unclear }`; `heard: false` thì báo lỗi để lùi về Whisper.
+- **Số liệu nói khi dùng Gemini** (`whisper.js: metricsFromText`, `textWords`):
+  - Thời gian nói và chỗ ngừng (`khoangLang` có `luc`) lấy từ độ to bản ghi.
+  - Số từ và từ đệm lấy từ bản chữ.
+  - Từ Gemini báo nghe chưa chắc thành `tuChuaRo` (p = 0,3, đánh dấu trong đối chiếu Q1–2).
+  - `bangHep` vẫn đo như trước.
+- **App:**
+  - `asr` có thể là `'gemini'`. `C.daNgheLai(p)` nhận cả hai giá trị, và mọi chỗ trước đây kiểm `asr === 'whisper'` đã đổi sang hàm này.
+  - Chữ trên màn hình ghi đúng tên công cụ đang nghe (`asrTen`). Nếu đã lùi về Whisper thì ghi rõ "(Gemini lỗi: …, đã dùng Whisper)".
+  - Cài đặt có ô "Máy nghe lại bản ghi Speaking" (`asrEngine`: `gemini` mặc định hoặc `whisper`).
+- **Chấm:** `grade_speaking` có đoạn mô tả riêng cho bản chữ của Gemini; `fluency_vi` bật cho cả Gemini.
+- **Test:**
+  - `tests/nghe-gemini.test.js` (6 test, hàng đợi agy giả).
+  - `whisper.test.js` có thêm test `metricsFromText`.
+  - `core.test.js` có thêm test Thi thử với Gemini.
+- **Đã thử trên 8780** (micro giả phát giọng TTS):
+  - Màn đầu và lúc ghi đều ghi "Gemini".
+  - Câu 5–6 có chữ Gemini trong lúc làm câu sau, kèm số liệu và từ đệm.
+  - Chấm bài gửi 3 câu `asr: 'gemini'` (lệnh AI chấm bị chặn trong lúc thử).
+  - Ô Cài đặt hiện đúng.
+- **Chưa thử:** phần nói của Thi thử chạy với Gemini trên trình duyệt (có test core), và trường hợp agy hết lượt trên máy thật (có test với hàng đợi giả).

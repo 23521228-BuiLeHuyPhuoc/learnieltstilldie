@@ -453,9 +453,9 @@
     if (!recorder) return '<p class="small bad-text">Không mở được micro nên không ghi âm được. Nói xong bạn sẽ gõ lại ý đã nói.</p>';
     const ten = recorder.label ? `<p class="small muted mic-name">${I('mic')}Micro: ${esc(recorder.label)}</p>` : '';
     const bt = micLooksBluetooth(recorder.label)
-      ? '<p class="small bad-text">Micro này có vẻ là tai nghe Bluetooth. Khi dùng micro, tai nghe Bluetooth chuyển sang chất lượng cuộc gọi điện thoại và Whisper nghe rất kém. Nên đổi sang micro laptop hoặc tai nghe có dây (biểu tượng ổ khóa cạnh địa chỉ web → Micro).</p>'
+      ? '<p class="small bad-text">Micro này có vẻ là tai nghe Bluetooth. Khi dùng micro, tai nghe Bluetooth chuyển sang chất lượng cuộc gọi điện thoại và máy nghe lại sẽ nghe rất kém. Nên đổi sang micro laptop hoặc tai nghe có dây (biểu tượng ổ khóa cạnh địa chỉ web → Micro).</p>'
       : '';
-    return `<div class="mic-meter" title="Mức âm thanh micro"><span id="lvl"></span></div><p class="small muted" id="lvl-note">Đang thu âm. Nói xong, Whisper trên máy sẽ chuyển bản ghi thành chữ.</p>${ten}${bt}`;
+    return `<div class="mic-meter" title="Mức âm thanh micro"><span id="lvl"></span></div><p class="small muted" id="lvl-note">Đang thu âm. Nói xong, ${asrTen()} sẽ nghe lại bản ghi và chép thành chữ.</p>${ten}${bt}`;
   }
   // Tên micro kiểu tai nghe Bluetooth ở chế độ rảnh tay (chất lượng cuộc gọi)
   function micLooksBluetooth(label) {
@@ -482,13 +482,15 @@
     return () => clearInterval(tk);
   }
 
-  // ---- Whisper: nghe lại bản ghi trên máy (server/whisper.js) ----
-  // Speaking không dùng nhận dạng của trình duyệt nữa: nói xong, bản ghi được đổi sang WAV 16 kHz và gửi cho Whisper.
+  // ---- Máy nghe lại bản ghi Speaking (server/nghe-gemini.js): Gemini qua agy, lỗi thì Whisper trên máy (server/whisper.js) ----
+  // Speaking không dùng nhận dạng của trình duyệt nữa: nói xong, bản ghi được đổi sang WAV 16 kHz và gửi lên server.
   let whisperInfo = null;
   async function whisperOk() {
     if (whisperInfo === null) { try { whisperInfo = await api('/speech/status'); } catch (e) { whisperInfo = { ok: false }; } }
     return Boolean(whisperInfo && whisperInfo.ok);
   }
+  // Tên công cụ đang nghe (theo Cài đặt); engine của từng phần thì lấy từ kết quả (có thể đã lùi về Whisper)
+  const asrTen = engine => ((engine || (whisperInfo && whisperInfo.engine) || 'gemini') === 'whisper' ? 'Whisper' : 'Gemini');
   async function blobToWav16(blob) {
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
@@ -508,13 +510,13 @@
     for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
     return btoa(s);
   }
-  // Trả null nếu máy chưa có Whisper; ném lỗi nếu Whisper chạy hỏng.
-  async function whisperTranscribe(blob) {
+  // Trả null nếu không có công cụ nghe nào; ném lỗi nếu nghe hỏng. engine: 'gemini' | 'whisper'; fallback: lý do Gemini lỗi phải dùng Whisper.
+  async function whisperTranscribe(blob, kind) {
     if (!blob || !(await whisperOk())) return null;
     const wav = await blobToWav16(blob);
-    const r = await api('/speech/transcribe', 'POST', { wav: u8ToBase64(wav) });
-    if (!r || !r.ok) throw new Error((r && r.error) || 'Whisper không trả kết quả');
-    return { text: String(r.text || '').trim(), speech: r.metrics || null, words: (r.words || []).map(w => ({ w: w.w, p: w.p })), ms: r.ms };
+    const r = await api('/speech/transcribe', 'POST', { wav: u8ToBase64(wav), kind: kind || '' });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'Không nghe được bản ghi');
+    return { text: String(r.text || '').trim(), speech: r.metrics || null, words: (r.words || []).map(w => ({ w: w.w, p: w.p })), ms: r.ms, engine: r.engine === 'gemini' ? 'gemini' : 'whisper', fallback: r.fallback || '' };
   }
   // Tóm tắt số liệu nói để hiện cho người học
   function speechSummary(s) {
@@ -524,7 +526,7 @@
     bits.push(s.soTu + ' từ trong ' + s.giayNoi + ' giây');
     bits.push((s.khoangLang || []).length ? (s.khoangLang || []).length + ' chỗ ngập ngừng trên 1 giây' : 'không ngập ngừng lâu');
     if ((s.tuDem || []).length) bits.push((s.tuDem || []).length + ' từ đệm (' + Array.from(new Set(s.tuDem)).join(', ') + ')');
-    if ((s.boSot || []).length) bits.push('Whisper không nghe ra ' + boSotText(s));
+    if ((s.boSot || []).length) bits.push('máy không nghe ra ' + boSotText(s));
     return bits.join(' · ');
   }
   // Đoạn có tiếng nói mà Whisper không ra chữ, dạng "0:27–0:36, 0:40–0:45"
@@ -6631,7 +6633,7 @@
       intro: att.kind === 's_q57' ? ((att.item && att.item.intro) || '') : '',
       parts: (att.parts || []).map((p, idx) => {
         const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
-        if (p.asr === 'whisper') { out.asr = 'whisper'; if (p.speech) out.speech = p.speech; }
+        if (C.daNgheLai(p)) { out.asr = p.asr; if (p.speech) out.speech = p.speech; }
         if (att.kind === 's_q34') {
           out.desc_en = p.desc_en || (att.item && att.item.images && att.item.images[idx] && att.item.images[idx].desc_en) || '';
         }
@@ -6727,7 +6729,7 @@
       ${todayHereHtml}
       ${toeicReviewHtml}
       ${bossHtml}
-      ${!window.MediaRecorder && mode !== 'writing' ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được nên Whisper không có bản ghi để nghe. Mở bằng Chrome hoặc Edge để làm Speaking; nếu không, bạn sẽ phải gõ lại câu trả lời.</span></div>` : ''}
+      ${!window.MediaRecorder && mode !== 'writing' ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được nên máy không có bản ghi để nghe lại. Mở bằng Chrome hoặc Edge để làm Speaking; nếu không, bạn sẽ phải gõ lại câu trả lời.</span></div>` : ''}
       ${draftBannerHtml}
       <div class="section-title">${I('target')}Chọn dạng bài</div>
       <div class="grid cols-2">${entries.map(([id, t]) => {
@@ -7352,21 +7354,22 @@
     });
     const audio = [], blobs = [];
     let recorder = null, phase = 'ready', stepI = 0, phaseEnd = 0, skipNow = false, dead = false, sayN = 0, stopMeter = () => {};
-    // Chỉ Whisper chuyển bản ghi thành chữ (không dùng nhận dạng của trình duyệt). Mỗi phần chạy nền ngay khi nói xong phần đó.
+    // Chỉ máy nghe lại (Gemini, lỗi thì Whisper) chuyển bản ghi thành chữ (không dùng nhận dạng của trình duyệt). Mỗi phần chạy nền ngay khi nói xong phần đó.
     // whisper: 'cho' | 'xong' | 'loi' | '' (máy chưa có Whisper). gen tăng khi Làm lại để bỏ kết quả của lượt cũ về muộn.
     const whisperJobs = [];
     let gen = 0;
     function startWhisper(i, blob) {
       const g = gen;
       parts[i].whisper = 'cho';
-      whisperJobs[i] = whisperTranscribe(blob).then(res => {
+      whisperJobs[i] = whisperTranscribe(blob, kind).then(res => {
         if (g !== gen) return;
         if (!res) { parts[i].whisper = ''; return; }
         parts[i].whisperText = res.text;
         if (!parts[i].userEdited) parts[i].transcript = res.text;
         parts[i].speech = res.speech;
         parts[i].words = kind === 's_q12' ? res.words : undefined;
-        parts[i].asr = 'whisper';
+        parts[i].asr = res.engine;
+        parts[i].asrFallback = res.fallback;
         parts[i].whisper = 'xong';
       }).catch(e => { if (g === gen) { parts[i].whisper = 'loi'; parts[i].whisperErr = e.message; } })
         .then(() => { if (g === gen && !dead && phase === 'review') updateReviewPart(i); });
@@ -7374,22 +7377,24 @@
     const typeNote = kind === 's_q12' ? 'gõ lại những gì bạn đã đọc' : 'gõ lại ý bạn đã nói';
     const whisperLine = i => {
       const p = parts[i];
-      if (p.whisper === 'cho') return `<div class="wsp-line" data-wst="${i}"><span class="spinner sm"></span>Whisper đang nghe lại bản ghi… thường mất gần bằng thời gian bạn nói.</div>`;
-      if (p.whisper === 'xong' && !p.whisperText) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Whisper không nghe ra chữ nào. Nghe lại bản ghi để kiểm tra micro, hoặc ${typeNote}.</div>`;
+      const ten = asrTen(p.asr);
+      const luiVe = p.asrFallback ? ` (Gemini lỗi: ${esc(String(p.asrFallback).slice(0, 120))}, đã dùng Whisper)` : '';
+      if (p.whisper === 'cho') return `<div class="wsp-line" data-wst="${i}"><span class="spinner sm"></span>${ten} đang nghe lại bản ghi… ${ten === 'Gemini' ? 'thường mất 10–30 giây.' : 'thường mất gần bằng thời gian bạn nói.'}</div>`;
+      if (p.whisper === 'xong' && !p.whisperText) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}${ten} không nghe ra chữ nào${luiVe}. Nghe lại bản ghi để kiểm tra micro, hoặc ${typeNote}.</div>`;
       if (p.whisper === 'xong' && p.speech && (p.speech.boSot || []).length) {
         const viec = kind === 's_q12'
           ? 'Nghe lại bản ghi xem chỗ đó bạn đọc có rõ không; AI chấm sẽ không coi đoạn này là bỏ đọc hay ngừng đọc.'
           : 'Nghe lại bản ghi: nếu chỗ đó bạn nói rõ thì gõ bổ sung vào bản chữ (đừng thêm ý mới).';
-        return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Whisper không nghe ra đoạn ${esc(boSotText(p.speech))} dù bản ghi có tiếng nói. ${viec}</div>`;
+        return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}${ten} không nghe ra đoạn ${esc(boSotText(p.speech))} dù bản ghi có tiếng nói${luiVe}. ${viec}</div>`;
       }
-      if (p.whisper === 'xong') return `<div class="wsp-line ok" data-wst="${i}">${I('circle-check-big')}Bản chữ do Whisper nghe lại từ bản ghi${p.speech ? ' · ' + esc(speechSummary(p.speech)) : ''}</div>`;
-      if (p.whisper === 'loi') return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Whisper lỗi (${esc(p.whisperErr || '')}).<button class="btn sm ghost" data-act="wsp-retry" data-i="${i}">${I('rotate-ccw')}Thử lại</button> hoặc ${typeNote}.</div>`;
+      if (p.whisper === 'xong') return `<div class="wsp-line ${luiVe ? 'bad' : 'ok'}" data-wst="${i}">${I(luiVe ? 'circle-alert' : 'circle-check-big')}Bản chữ do ${ten} nghe lại từ bản ghi${luiVe}${p.speech ? ' · ' + esc(speechSummary(p.speech)) : ''}</div>`;
+      if (p.whisper === 'loi') return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Nghe lại bản ghi bị lỗi (${esc(p.whisperErr || '')}).<button class="btn sm ghost" data-act="wsp-retry" data-i="${i}">${I('rotate-ccw')}Thử lại</button> hoặc ${typeNote}.</div>`;
       if (!blobs[i]) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Không ghi được âm phần này, hãy ${typeNote}.</div>`;
-      return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Máy chưa có Whisper (mặc định ở E:\\Whisper) nên không tự ra chữ, hãy ${typeNote}.</div>`;
+      return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Không có công cụ nghe bản ghi (agy hoặc Whisper ở E:\\Whisper) nên không tự ra chữ, hãy ${typeNote}.</div>`;
     };
     // Server đo thấy bản ghi mất hết âm cao (micro kiểu điện thoại, thường là tai nghe Bluetooth)
     const hepLine = i => (parts[i].whisper === 'xong' && parts[i].speech && parts[i].speech.bangHep
-      ? `<div class="wsp-line bad" data-wsh="${i}">${I('mic')}Bản ghi chỉ có âm trầm như cuộc gọi điện thoại, mất hết âm cao (s, sh, t, f). Thường do đang dùng micro của tai nghe Bluetooth. Whisper sẽ nghe sai nhiều: đổi sang micro laptop hoặc tai nghe có dây rồi làm lại.</div>`
+      ? `<div class="wsp-line bad" data-wsh="${i}">${I('mic')}Bản ghi chỉ có âm trầm như cuộc gọi điện thoại, mất hết âm cao (s, sh, t, f). Thường do đang dùng micro của tai nghe Bluetooth. Máy nghe lại sẽ dễ sai: đổi sang micro laptop hoặc tai nghe có dây rồi làm lại.</div>`
       : `<div data-wsh="${i}"></div>`);
     function updateReviewPart(i) {
       const line = view.querySelector('[data-wst="' + i + '"]');
@@ -7430,7 +7435,7 @@
         const dropBtn = !info.local && phase === 'ready'
           ? `<button class="btn ghost" data-act="drop-item" title="Bỏ đề AI lỗi thời/chưa ổn này và lấy đề khác ngay">${I('trash-2')}Bỏ câu này</button>`
           : '';
-        body = `<div class="card card-pad">${showTask ? taskHtml(kind, item) : ''}<p class="small muted">${READY_NOTE[kind]} Nói vào micro; nói xong, Whisper trên máy nghe lại bản ghi và chuyển thành chữ. Nhớ bấm Cho phép khi trình duyệt hỏi micro.</p><div class="row"><button class="btn primary" data-act="begin" ${phase === 'starting' ? 'disabled' : ''}>${I('play')}Bắt đầu</button>${dropBtn}<button class="btn ghost" data-act="other">${I('shuffle')}Đổi đề</button></div></div>`;
+        body = `<div class="card card-pad">${showTask ? taskHtml(kind, item) : ''}<p class="small muted">${READY_NOTE[kind]} Nói vào micro; nói xong, ${asrTen()} nghe lại bản ghi và chép thành chữ. Nhớ bấm Cho phép khi trình duyệt hỏi micro.</p><div class="row"><button class="btn primary" data-act="begin" ${phase === 'starting' ? 'disabled' : ''}>${I('play')}Bắt đầu</button>${dropBtn}<button class="btn ghost" data-act="other">${I('shuffle')}Đổi đề</button></div></div>`;
       } else if (phase === 'info') body = `<div class="card card-pad stage"><div class="stage-label">Đọc thông tin, câu hỏi bắt đầu sau</div>${timer()}${infoHtml(item)}</div>`;
       else if (phase === 'intro') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${kind === 's_q810' ? 'Đang nghe người gọi…' : 'Đang đọc giới thiệu…'}</div>${kind === 's_q810' ? (canSay ? '' : `<div class="directions">${esc(item.caller)}</div>`) + infoHtml(item) : `<div class="directions">${esc(item.intro)}</div>`}</div>`;
       else if (phase === 'listen') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${sayN > 1 ? 'Đọc lại câu hỏi lần 2…' : 'Đang đọc câu hỏi…'}</div>${qText(stepI)}${below()}</div>`;
@@ -7504,7 +7509,7 @@
       // Còn phần Whisper chưa nghe xong: chờ tối đa 90 giây rồi mới chấm
       if (parts.some(p => p.whisper === 'cho')) {
         const btn = view.querySelector('[data-act="grade"]');
-        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>Đang chờ Whisper nghe lại…'; }
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>Đang chờ ' + asrTen() + ' nghe lại…'; }
         await Promise.race([Promise.all(whisperJobs.filter(Boolean)), new Promise(r => later(90000, r))]);
         if (dead) return;
       }
@@ -7513,8 +7518,8 @@
       const giu = p => {
         const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
         if (p.desc_en) out.desc_en = p.desc_en;
-        if (p.asr === 'whisper') {
-          out.asr = 'whisper';
+        if (C.daNgheLai(p)) {
+          out.asr = p.asr;
           if (p.speech) out.speech = p.speech;
           // Từng từ (độ tin cậy) chỉ giữ khi bản chữ chưa bị sửa tay, để tô màu đối chiếu Q1–2 cho đúng
           if (p.words && p.transcript === p.whisperText) out.words = p.words;
@@ -7549,7 +7554,7 @@
         if (parts[i] && blobs[i] && parts[i].whisper === 'loi') { startWhisper(i, blobs[i]); updateReviewPart(i); }
         return;
       }
-      if (act === 'redo') { gen++; parts.forEach(p => { p.transcript = ''; delete p.whisper; delete p.whisperText; delete p.whisperErr; delete p.speech; delete p.words; delete p.asr; delete p.userEdited; }); whisperJobs.length = 0; audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
+      if (act === 'redo') { gen++; parts.forEach(p => { p.transcript = ''; delete p.whisper; delete p.whisperText; delete p.whisperErr; delete p.speech; delete p.words; delete p.asr; delete p.asrFallback; delete p.userEdited; }); whisperJobs.length = 0; audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
     };
     // Sửa tay bản chữ: Whisper về sau (ví dụ bấm Thử lại) không ghi đè nữa
     view.oninput = e => {
@@ -7557,6 +7562,8 @@
       if (ta && parts[Number(ta.dataset.tr)]) parts[Number(ta.dataset.tr)].userEdited = true;
     };
     render();
+    // Biết sớm máy nghe nào đang dùng (Gemini/Whisper) để màn đầu ghi đúng tên
+    if (whisperInfo === null) whisperOk().then(() => { if (!dead && phase === 'ready') render(); });
   }
 
   async function gradeAttempt(att) {
@@ -7650,11 +7657,11 @@
       }).join(''));
       if (isRead && a.parts[0]) {
         const p0 = a.parts[0];
-        const d = C.readingDiff(a.item.text, p0.transcript, { heardWords: p0.asr === 'whisper' && Array.isArray(p0.words) ? p0.words : null });
+        const d = C.readingDiff(a.item.text, p0.transcript, { heardWords: C.daNgheLai(p0) && Array.isArray(p0.words) ? p0.words : null });
         const tuHtml = w => w.state === 'miss' ? `<mark class="miss">${esc(w.w)}</mark>`
           : w.state === 'near' ? `<mark class="near" title="Máy nghe thành: ${esc(w.heard)}">${esc(w.w)}</mark>`
-            : w.unclear ? `<span class="unclear" title="Whisper nghe chưa chắc chỗ này">${esc(w.w)}</span>` : esc(w.w);
-        const nguon = p0.asr === 'whisper' ? 'Whisper (nghe lại bản ghi)' : 'trình duyệt';
+            : w.unclear ? `<span class="unclear" title="Máy nghe chưa chắc chỗ này">${esc(w.w)}</span>` : esc(w.w);
+        const nguon = p0.asr === 'gemini' ? 'Gemini (nghe lại bản ghi)' : p0.asr === 'whisper' ? 'Whisper (nghe lại bản ghi)' : 'trình duyệt hoặc gõ tay';
         html += section('Đối chiếu với đoạn văn', `<p class="small muted">Bản chữ của ${nguon} khớp <b>${d.matched}/${d.total}</b> từ${d.near ? ', gần đúng ' + d.near + ' từ' : ''} (${d.pct}%). <mark class="miss">Đỏ</mark>: không nghe ra (đọc sai, bỏ sót, hoặc máy nghe nhầm). <mark class="near">Vàng</mark>: gần đúng, thường do thiếu hoặc thừa đuôi -s, -ed. ${p0.asr === 'whisper' ? '<span class="unclear">Gạch chấm</span>: Whisper nghe chưa chắc, có thể phát âm chưa rõ. ' : ''}Số, giờ, phần trăm, viết tắt đã được quy về cách đọc nên không bị báo oan.</p><div class="read-passage diff">${d.words.map(tuHtml).join(' ')}</div>` +
           (r.reading_check && r.reading_check.length ? `<div class="res-title" style="margin-top:14px">Từ cần luyện đọc</div>` + r.reading_check.map(x => `<div class="issue"><div><button class="icon-btn" data-say="${esc(x.word)}">${I('volume-2')}</button><b>${esc(x.word)}</b>${x.heard ? ` → máy nghe thành <s>${esc(x.heard)}</s>` : ' <span class="badge soft">bỏ sót</span>'}</div><span>${esc(x.note_vi || '')}</span></div>`).join('') : ''));
         if (r.intonation_vi && r.intonation_vi.length) html += section('Ngữ điệu và chỗ ngắt hơi', '<ul>' + r.intonation_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul><p class="small muted">Máy chỉ có bản chữ nên đây là góp ý chung cho đoạn văn này, không phải nhận xét giọng của bạn.</p>');
@@ -7662,9 +7669,9 @@
       // Số liệu nói do Whisper đo từ bản ghi + nhận xét của AI dựa trên số liệu đó
       const coSoLieu = (a.parts || []).some(p => p && p.speech);
       if (coSoLieu || (r.fluency_vi && r.fluency_vi.length)) {
-        html += section('Tốc độ và độ trôi chảy', (a.parts || []).map((p, i) => p && p.speech ? `<div class="issue"><div><b>${a.parts.length > 1 ? esc(partLabel(a.kind, i)) : 'Bài nói'}</b>: ${esc(speechSummary(p.speech))}</div>${(p.speech.tuChuaRo || []).length ? `<span>Whisper nghe chưa chắc: ${esc(p.speech.tuChuaRo.map(x => x.w).join(', '))}</span>` : ''}</div>` : '').join('') +
+        html += section('Tốc độ và độ trôi chảy', (a.parts || []).map((p, i) => p && p.speech ? `<div class="issue"><div><b>${a.parts.length > 1 ? esc(partLabel(a.kind, i)) : 'Bài nói'}</b>: ${esc(speechSummary(p.speech))}</div>${(p.speech.tuChuaRo || []).length ? `<span>Máy nghe chưa chắc: ${esc(p.speech.tuChuaRo.map(x => x.w).join(', '))}</span>` : ''}</div>` : '').join('') +
           (r.fluency_vi && r.fluency_vi.length ? '<ul>' + r.fluency_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : '') +
-          '<p class="small muted">Câu trả lời TOEIC tự nhiên thường khoảng 110–150 từ/phút. Số liệu do Whisper đo từ bản ghi của bạn.</p>');
+          '<p class="small muted">Câu trả lời TOEIC tự nhiên thường khoảng 110–150 từ/phút. Số liệu do máy đo từ bản ghi của bạn.</p>');
       }
     }
     if (a.kind !== 'w_q15' && r.issues && r.issues.length) html += section('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join(''));
@@ -7789,7 +7796,7 @@
 
     view.innerHTML = page(`${head('Thi thử TOEIC S&W đầy đủ', 'Đúng thứ tự câu và đồng hồ như thi thật. Không chấm giữa chừng, lưu tiến độ sau mỗi câu, nộp xong AI chấm lần lượt từng phần và quy đổi điểm ước lượng 0–200.', 'TOEIC S&W')}
       ${resumeHtml}
-      ${!window.MediaRecorder ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được nên Whisper không có bản ghi để nghe. Nên mở bằng Chrome hoặc Edge khi thi phần Speaking (nếu không bạn sẽ cần gõ lại câu vừa nói sau mỗi câu).</span></div>` : ''}
+      ${!window.MediaRecorder ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được nên máy không có bản ghi để nghe lại. Nên mở bằng Chrome hoặc Edge khi thi phần Speaking (nếu không bạn sẽ cần gõ lại câu vừa nói sau mỗi câu).</span></div>` : ''}
       <div class="card card-pad" style="margin-bottom:14px">
         <div class="row" style="margin-bottom:6px">
           <b>Mục tiêu hiện tại</b>
@@ -8188,7 +8195,7 @@
         skipNow = false;
         if (dead) return;
 
-        // Bản chữ chỉ do Whisper nghe lại bản ghi (chạy nền, điền vào sau); không dùng nhận dạng của trình duyệt.
+        // Bản chữ chỉ do máy nghe lại bản ghi (Gemini hoặc Whisper, chạy nền, điền vào sau); không dùng nhận dạng của trình duyệt.
         let transcript = '';
         const recOut = sharedRecorder ? await sharedRecorder.stop() : null;
         if (dead) return;
@@ -8398,9 +8405,9 @@
   function act0Id() { return S.mockActive && S.mockActive.id; }
   function startMockWhisper(mockId, secIdx, pIdx, attemptId, kind, blob) {
     // Whisper lỗi thì thử lại một lần (bản chữ của phần nói chỉ đến từ Whisper)
-    const job = whisperTranscribe(blob).catch(() => whisperTranscribe(blob)).then(res => {
+    const job = whisperTranscribe(blob, kind).catch(() => whisperTranscribe(blob, kind)).then(res => {
       if (!res) return;
-      const data = { text: res.text, speech: res.speech, words: kind === 's_q12' ? res.words : undefined };
+      const data = { text: res.text, speech: res.speech, words: kind === 's_q12' ? res.words : undefined, engine: res.engine };
       if (S.mockActive && S.mockActive.id === mockId) {
         S.mockActive = C.mockApplyWhisper(S.mockActive, secIdx, pIdx, data);
       } else {
@@ -8408,19 +8415,19 @@
         if (att && !att.result && att.parts && att.parts[pIdx]) {
           const p = att.parts[pIdx];
           if (data.text) p.transcript = data.text;
-          p.asr = 'whisper';
+          p.asr = data.engine;
           if (data.speech) p.speech = data.speech;
           if (data.words) p.words = data.words;
         }
       }
       save(true);
-    }).catch(() => { /* Whisper lỗi cả hai lần: phần này không có bản chữ */ }).then(() => mockWhisperJobs.delete(job));
+    }).catch(() => { /* nghe lỗi cả hai lần: phần này không có bản chữ */ }).then(() => mockWhisperJobs.delete(job));
     mockWhisperJobs.add(job);
   }
   // Nộp bài thi thử: chờ Whisper nghe xong các phần cuối (tối đa 90 giây) rồi mới tạo bài làm để chấm
   async function finalizeMockExamSauWhisper(opts) {
     if (mockWhisperJobs.size) {
-      view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Whisper đang nghe lại các phần nói cuối…</p><p class="small muted">Thường mất vài giây đến nửa phút.</p></div>`, 'narrow');
+      view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>${asrTen()} đang nghe lại các phần nói cuối…</p><p class="small muted">Thường mất vài giây đến nửa phút.</p></div>`, 'narrow');
       await Promise.race([Promise.all(Array.from(mockWhisperJobs)), new Promise(r => setTimeout(r, 90000))]);
     }
     return finalizeMockExam(opts);
@@ -8454,7 +8461,7 @@
             parts: (sec.parts || []).map(p => {
               const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
               if (p.desc_en) out.desc_en = p.desc_en;
-              if (p.asr === 'whisper') { out.asr = 'whisper'; if (p.speech) out.speech = p.speech; if (p.words) out.words = p.words; }
+              if (C.daNgheLai(p)) { out.asr = p.asr; if (p.speech) out.speech = p.speech; if (p.words) out.words = p.words; }
               return out;
             }),
             seconds: (sec.parts || []).reduce((a, p) => a + (Number(p.seconds) || 0), 0),
@@ -16173,6 +16180,7 @@
           <label><span>Nhánh nhận bản sửa của chatbot <small>bấm Áp dụng thì commit vào nhánh này (mặc định tram-hoc-mvp)</small></span><input class="input" name="fixBranch" value="${esc(SET.fixBranch || 'tram-hoc-mvp')}" spellcheck="false"></label>
           <label><span>Thư mục làm việc của chatbot <small>worktree riêng; để trống là thư mục dự án thêm đuôi -chatbot</small></span><input class="input" name="fixDir" value="${esc(SET.fixDir || '')}" placeholder="Để trống để tự đặt" spellcheck="false"></label>
         </div>
+        <label><span>Máy nghe lại bản ghi Speaking <small>Gemini nghe giọng Việt và micro kém tốt hơn nhiều, giọng được gửi lên Google qua agy, mỗi phần nói tốn 1 lượt; lỗi thì tự dùng Whisper. Whisper chạy hoàn toàn trên máy nhưng nghe kém hơn.</small></span><select class="input" name="asrEngine"><option value="gemini" ${SET.asrEngine !== 'whisper' ? 'selected' : ''}>Gemini qua agy (lỗi thì dùng Whisper)</option><option value="whisper" ${SET.asrEngine === 'whisper' ? 'selected' : ''}>Chỉ Whisper trên máy</option></select></label>
         <label><span>Đường dẫn agy.exe</span><input class="input" name="agyPath" value="${esc(SET.agyPath)}"></label>
         <label><span>Đường dẫn g++ <small>cho DSA nộp code bằng C++ (bỏ trống để tự tìm trong PATH, MSYS2, WinLibs)</small></span><input class="input" name="gppPath" value="${esc(SET.gppPath || '')}" placeholder="Ví dụ: C:\\msys64\\ucrt64\\bin\\g++.exe (để trống để tự tìm)" spellcheck="false"></label>
         <div class="row"><button type="button" class="btn" data-act="gppcheck">${I('code-xml')}Lưu và kiểm tra g++</button></div>
@@ -16261,6 +16269,7 @@
       try {
         const j = await api('/settings', 'PUT', body);
         SET = j.settings;
+        whisperInfo = null;   // đổi máy nghe bản ghi / đường dẫn agy: hỏi lại trạng thái lần sau
         SET.earlyTracks = SET.earlyTracks === true;
         SET.autoPipFocus = SET.autoPipFocus !== false;
         SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);

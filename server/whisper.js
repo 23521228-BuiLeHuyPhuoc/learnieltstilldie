@@ -224,6 +224,50 @@ function speechMetrics(words, opts) {
   };
 }
 
+// ---------- Số liệu nói khi bản chữ không có mốc thời gian từng từ (Gemini nghe bản ghi) ----------
+// Thời gian nói và chỗ ngừng lấy từ độ to bản ghi (energyProfile); số từ và từ đệm lấy từ bản chữ;
+// unclear: các từ mà người nghe (Gemini) báo là nghe chưa chắc.
+const tokBare = w => String(w || '').toLowerCase().replace(/^[^a-z0-9$%']+|[^a-z0-9%']+$/g, '');
+function textWords(text, unclear) {
+  const ro = new Set((unclear || []).map(tokBare).filter(Boolean));
+  return String(text || '').split(/\s+/).filter(Boolean).map(w => ({ w, p: ro.has(tokBare(w)) ? 0.3 : 1 }));
+}
+function metricsFromText(text, prof, unclear, opts) {
+  const o = opts || {};
+  const pauseMs = o.pauseMs || 1000;
+  const toks = String(text || '').split(/\s+/).filter(Boolean).map(w => ({ w, bare: tokBare(w) })).filter(t => t.bare);
+  const thucTu = toks.filter(t => !FILLERS.has(t.bare));
+  const tuDem = toks.filter(t => FILLERS.has(t.bare)).map(t => t.bare);
+  let giayNoi = 0;
+  const khoangLang = [];
+  if (prof && prof.rms.length) {
+    const on = prof.rms.map(v => v >= prof.nguong);
+    const first = on.indexOf(true), last = on.lastIndexOf(true);
+    if (first >= 0) {
+      giayNoi = (last - first + 1) * prof.frameMs / 1000;
+      // Chuỗi khung im lặng dài từ pauseMs trở lên nằm giữa lúc bắt đầu và lúc kết thúc nói
+      let run = 0;
+      for (let i = first; i <= last + 1; i++) {
+        if (i <= last && !on[i]) { run++; continue; }
+        if (run * prof.frameMs >= pauseMs) khoangLang.push({ luc: Math.round((i - run) * prof.frameMs / 100) / 10, giay: Math.round(run * prof.frameMs / 100) / 10 });
+        run = 0;
+      }
+    }
+  }
+  const ro = new Set((unclear || []).map(tokBare).filter(Boolean));
+  const daCo = new Set();
+  const tuChuaRo = thucTu.filter(t => ro.has(t.bare) && !daCo.has(t.bare) && daCo.add(t.bare)).map(t => ({ w: t.w, p: 0.3 }));
+  return {
+    soTu: thucTu.length,
+    giayNoi: Math.round(giayNoi * 10) / 10,
+    tuMoiPhut: giayNoi >= 3 ? Math.round(thucTu.length / (giayNoi / 60)) : 0,
+    khoangLang,
+    tuDem,
+    tuChuaRo,
+    boSot: [],
+  };
+}
+
 // ---------- Chạy whisper-cli ----------
 let queue = Promise.resolve();
 function run(cmd, args, timeoutMs) {
@@ -298,4 +342,4 @@ function whisperArgs(model, base, threads, cach) {
   return args;
 }
 
-module.exports = { findWhisper, transcribe, parseWhisperJson, speechMetrics, wavInfo, energyProfile, voicedFrac, missedSpans, whisperArgs, highBandRatio, isNarrowband, FILLERS };
+module.exports = { findWhisper, transcribe, parseWhisperJson, speechMetrics, metricsFromText, textWords, wavInfo, energyProfile, voicedFrac, missedSpans, whisperArgs, highBandRatio, isNarrowband, FILLERS };
