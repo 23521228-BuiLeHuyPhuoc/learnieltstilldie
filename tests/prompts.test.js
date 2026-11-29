@@ -778,6 +778,22 @@ t('chấm theo mức hiểu: phỏng vấn chỉ chấm điều đã hỏi, có 
   assert.ok(TASKS.grade_sentence.prompt({ word: 'reimburse', sentence: 'The company will reimburse you.' }).includes('Judge meaning generously'));
 });
 
+t('kotlin_variant: bài ôn MỚI cùng kiến thức, đúng định dạng, chặn code đụng file/mạng/hệ thống', () => {
+  const T = TASKS.kotlin_variant;
+  assert.strictEqual(T.tier, 'strong');
+  const p = T.prompt({ base: { id: 'c01-l04-e1', title: 'Xếp loại', prompt: 'p', starter: 's', tests: [{ expr: 'grade(9)', expect: '"Giỏi"' }], solution: 'x', level: 2 }, lesson: { title: 'if và when', concepts: ['when'] }, learned: ['val', 'when'], avoid: ['Bài ôn 1'], retryNote: 'not accepted' });
+  assert.ok(p.includes('genuinely DIFFERENT problem') && p.includes('WITHOUT imports') && p.includes('Bài ôn 1') && p.includes('failed automatic verification'));
+  const good = { title: 'Tính phí', prompt: 'Viết `fee(x: Int): Int`', starter: 'fun fee(x: Int) = 0', solution: 'fun fee(x: Int) = x * 2', tests: [{ name: 'a', expr: 'fee(2)', expect: '4' }, { expr: 'fee(0)', expect: '0', hidden: true }, { stdin: '1', stdout: '2' }], hints: ['a', 'b', 'c'] };
+  const v = T.validate(good);
+  assert.strictEqual(v.tests.length, 3);
+  assert.strictEqual(v.tests[1].name, 'test 2');
+  assert.strictEqual(v.tests[1].hidden, true);
+  assert.throws(() => T.validate(Object.assign({}, good, { hints: ['a'] })), /3 gợi ý/);
+  assert.throws(() => T.validate(Object.assign({}, good, { tests: [good.tests[0]] })), /2 test/);
+  assert.throws(() => T.validate(Object.assign({}, good, { solution: 'fun fee(x: Int): Int { java.io.File("a").delete(); return x * 2 }' })), /file, mạng/);
+  assert.throws(() => T.validate(Object.assign({}, good, { tests: [{ expr: 'Runtime.getRuntime().exec("x")', expect: '1' }, good.tests[0]] })), /file, mạng/);
+});
+
 t('phục dựng lượt chatbot: giải thích từ vựng kèm phiên âm Latin, chấm ngữ pháp có nửa điểm', () => {
   // word_explain: bắt buộc giải thích, phiên âm Latin và mẹo nhớ; giữ id từ
   const we = TASKS.word_explain;

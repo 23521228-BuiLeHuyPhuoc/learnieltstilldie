@@ -3274,6 +3274,39 @@ textarea.dsa-editor:focus {
   background: var(--warn-soft);
   border-color: var(--warn-border);
 }
+.badge.grp-review {
+  color: var(--fg);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+/* Bước đã xong và đang làm trước phần ngày mai: không làm mờ để thấy tiến độ ngày mai */
+.plan-step.done.is-ahead {
+  opacity: 1;
+}
+.plan-ahead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: .8rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.plan-ahead b {
+  color: var(--fg);
+}
+.plan-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 7px;
+}
+.plan-chips a {
+  text-decoration: none;
+}
+.ahead-card .list-row {
+  cursor: default;
+}
 
 .today-metrics {
   margin-top: 16px;
@@ -6582,3 +6615,10 @@ body.fb-open .fb-fab { display: none; }
 .fb-conflict > div { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
 .fb-restore { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--fg-2); }
 .fb-restore .i { width: 15px; height: 15px; }
+
+/* Ôn tập bằng câu/bài khác: ghi chú đầu trang, câu đục lỗ ở thẻ từ vựng */
+.review-note { display: flex; gap: 10px; align-items: flex-start; border-color: var(--accent); background: var(--accent-soft); margin-bottom: 12px; font-size: .9rem; }
+.review-note > .i { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+.review-note ul { margin: 6px 0 0; padding-left: 18px; }
+.review-note s { color: var(--bad); }
+.flash-cloze { font-size: 1.15rem; font-weight: 600; line-height: 1.5; text-align: center; padding: 0 8px; }

@@ -117,13 +117,14 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     roadmap,
     settings: baseSettings,
   });
-  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'speaking', 'writing', 'thesis', 'kotlin', 'job']);
+  // planV 3: Phỏng vấn và DSA là bước riêng mỗi ngày; chưa tới ngày project nên không có bước 'job'; chưa có mục cũ nên chưa có Ôn tập
+  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'speaking', 'writing', 'thesis', 'kotlin', 'job-iv', 'job-dsa']);
   const byId = Object.fromEntries(plan1.map(s => [s.id, s]));
-  assert.strictEqual(byId.review.target, 60);
+  assert.strictEqual(byId.review.target, 80);
   assert.strictEqual(byId.review.kind, 'vocab');
   assert.strictEqual(byId.review.group, 'toeic');
-  assert.ok(byId.review.detail.includes('60') && byId.review.detail.includes('134'));
-  assert.strictEqual(byId.review.minutes, 10);
+  assert.ok(byId.review.detail.includes('80') && byId.review.detail.includes('134'));
+  assert.strictEqual(byId.review.minutes, 13);
 
   assert.strictEqual(byId.new.target, 5); // > 100 giảm một nửa (làm tròn lên)
   assert.strictEqual(byId.new.kind, 'vocab_new');
@@ -150,17 +151,20 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   assert.strictEqual(byId.kotlin.kind, 'kotlin');
   assert.strictEqual(byId.kotlin.group, 'job');
-  assert.strictEqual(byId.kotlin.label, 'Kotlin: học 1 bài');
+  assert.strictEqual(byId.kotlin.label, 'Kotlin: học 2 bài');
   assert.strictEqual(byId.kotlin.href, '#/kotlin/tiep-theo');
-  assert.strictEqual(byId.kotlin.minutes, 20);
-  assert.strictEqual(byId.kotlin.target, 1);
+  assert.strictEqual(byId.kotlin.minutes, 40);
+  assert.strictEqual(byId.kotlin.target, 2);
 
-  assert.strictEqual(byId.job.group, 'job');
-  assert.ok(byId.job.kind === 'interview' || byId.job.kind === 'dsa');
+  assert.strictEqual(byId['job-iv'].kind, 'interview');
+  assert.strictEqual(byId['job-iv'].target, 3);
+  assert.strictEqual(byId['job-iv'].group, 'job');
+  assert.strictEqual(byId['job-dsa'].kind, 'dsa');
+  assert.strictEqual(byId['job-dsa'].target, 1);
 
   // planSummary: tổng phút học không tính khóa luận
   const sum1 = C.planSummary(plan1);
-  assert.strictEqual(sum1.totalSteps, 8);
+  assert.strictEqual(sum1.totalSteps, 9);
   assert.strictEqual(sum1.doneSteps, 0);
   assert.strictEqual(sum1.thesisSessions, 2);
   assert.strictEqual(sum1.studyMinutes, plan1.filter(s => s.group !== 'thesis').reduce((a, s) => a + s.minutes, 0));
@@ -176,7 +180,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   });
   assert.ok(!plan250.some(s => s.id === 'new'));
   const rev250 = plan250.find(s => s.id === 'review');
-  assert.strictEqual(rev250.target, 60);
+  assert.strictEqual(rev250.target, 80);
   assert.ok(rev250.detail.includes('tạm ngưng từ mới cho tới khi bớt tồn'));
 
   // 3. 0 từ đến hạn -> không có bước review, vẫn có bước new target 10
@@ -225,13 +229,17 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.strictEqual(planSp2.find(s => s.id === 'writing').suggestedKind, 'w_essay');
   assert.strictEqual(planSp2.find(s => s.id === 'writing').minutes, 30);
 
-  // 5. Bước job theo ngày gợi ý, earlyTracks, tắt track và ưu tiên lỗi mục 8
+  // 5. Phỏng vấn + DSA có mỗi ngày; bước job chỉ xoay project theo ngày gợi ý / earlyTracks; tắt track và lỗi mục 8
   for (let d = 0; d < 14; d++) {
     const dayStr = C.addDays('2026-11-28', d);
     const p = C.dailyPlan(dayStr, { vocab: [], state: { attempts: [], thesis: [], studyPlan: C.blankStudyPlan() }, roadmap, settings: baseSettings });
-    const jk = p.find(s => s.id === 'job').kind;
-    assert.ok(jk === 'interview' || jk === 'dsa', 'Ngày ' + dayStr + ' không được ra ' + jk);
+    assert.ok(p.some(s => s.id === 'job-iv') && p.some(s => s.id === 'job-dsa'), 'Ngày ' + dayStr + ' thiếu Phỏng vấn/DSA');
+    const job = p.find(s => s.id === 'job');
+    assert.ok(!job || job.kind === 'project_rn' || job.kind === 'project_kt', 'Ngày ' + dayStr + ' bước job không được ra ' + (job && job.kind));
+    if (dayStr < '2026-12-26') assert.ok(!job, 'Chưa tới ngày project ' + dayStr);
   }
+  const dec26 = C.dailyPlan('2026-12-26', { vocab: [], state: { attempts: [], thesis: [], studyPlan: C.blankStudyPlan() }, roadmap, settings: baseSettings });
+  assert.strictEqual(dec26.find(s => s.id === 'job').kind, 'project_rn');
 
   // earlyTracks = true -> ngày 28/11 bước job có thể ra project_rn / project_kt, KHÔNG chọn kotlin (kotlin là bước riêng)
   const earlySeen = new Set();
@@ -261,7 +269,8 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     roadmap,
     settings: Object.assign({}, baseSettings, { enabledTracks: { dsa: false } }),
   });
-  assert.strictEqual(noDsa.find(s => s.id === 'job').kind, 'interview');
+  assert.ok(!noDsa.some(s => s.kind === 'dsa'));
+  assert.strictEqual(noDsa.find(s => s.id === 'job-iv').kind, 'interview');
 
   const dsaErr = C.dailyPlan('2026-11-28', {
     vocab: [],
@@ -269,7 +278,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     roadmap,
     settings: baseSettings,
   });
-  assert.strictEqual(dsaErr.find(s => s.id === 'job').kind, 'dsa');
+  assert.ok(dsaErr.find(s => s.id === 'job-dsa').detail.includes('1 bài cần củng cố'));
 
   // 6. Qua ngày thi toeicDate (26/12/2026): không còn speaking/writing, ngữ pháp target 1 dù có 48 chủ điểm
   const afterToeic = C.dailyPlan('2026-12-26', {
@@ -350,26 +359,29 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
     settings: baseSettings,
   });
   const upgraded = C.upgradeDayPlan(legacyDay, fresh);
-  assert.strictEqual(upgraded.planV, 2);
+  assert.strictEqual(upgraded.planV, C.PLAN_V);
   assert.strictEqual(upgraded.quests.find(q => q.id === 'review').progress, 10);
   assert.ok(!upgraded.quests.find(q => q.id === 'review').done);
   assert.strictEqual(upgraded.quests.find(q => q.id === 'speaking').progress, 1);
   assert.ok(!upgraded.quests.find(q => q.id === 'speaking').done); // target mới là 2
   assert.strictEqual(upgraded.quests.find(q => q.id === 'thesis').progress, 1);
-  assert.strictEqual(upgraded.quests.find(q => q.id === 'job').kind, 'interview');
-  assert.strictEqual(upgraded.quests.find(q => q.id === 'job').progress, 1);
-  assert.strictEqual(upgraded.quests.find(q => q.id === 'job').done, true);
+  // Phỏng vấn đã trả lời 1 câu ở ngày cũ: giữ sang bước Phỏng vấn riêng (chỉ tiêu mới 3 câu)
+  assert.strictEqual(upgraded.quests.find(q => q.id === 'job-iv').progress, 1);
+  assert.ok(!upgraded.quests.find(q => q.id === 'job-iv').done);
+  assert.ok(!upgraded.quests.some(q => q.id === 'job'));
 
-  // Ngày cũ đã xong phỏng vấn mà bước job mới là DSA: giữ phỏng vấn, không mất dấu "đã xong"
-  const freshDsa = fresh.map(q => (q.id === 'job' ? Object.assign({}, q, { kind: 'dsa', label: 'DSA: giải 1 bài', href: '#/dsa' }) : q));
+  // Ngày cũ đã xong một project mà bước job mới là project khác: giữ project cũ, không mất dấu "đã xong"
+  const freshProj = C.dailyPlan('2026-11-28', { vocab: [], state: { attempts: [], thesis: [] }, roadmap, settings: Object.assign({}, baseSettings, { earlyTracks: true }) });
+  const newProjKind = freshProj.find(q => q.id === 'job').kind;
+  const otherProj = newProjKind === 'project_rn' ? 'project_kt' : 'project_rn';
   const upKeepJob = C.upgradeDayPlan(
-    { quests: [{ id: 'focus', kind: 'interview', label: 'Phỏng vấn: hoàn thành ít nhất 1 câu', target: 1, progress: 1, done: true, href: '#/phong-van' }] },
-    freshDsa
+    { quests: [{ id: 'focus', kind: otherProj, label: 'Project cũ', target: 1, progress: 1, done: true, href: '#/lo-trinh/x' }] },
+    freshProj
   );
   const keptJob = upKeepJob.quests.find(q => q.id === 'job');
-  assert.strictEqual(keptJob.kind, 'interview');
+  assert.strictEqual(keptJob.kind, otherProj);
   assert.strictEqual(keptJob.done, true);
-  assert.strictEqual(keptJob.href, '#/phong-van');
+  assert.strictEqual(keptJob.href, '#/lo-trinh/x');
 
   // Kẹp theo target khi target mới nhỏ hơn progress cũ
   const upClamped = C.upgradeDayPlan(
@@ -381,15 +393,18 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
 
   // 4. rerollQuest: job, speaking, writing, và bước bản nhẹ (chỉ 1 lần/ngày)
   const ctx28 = { vocab: makeVocab(134), state: { attempts: [], thesis: [] }, roadmap, settings: baseSettings, today: '2026-11-28' };
-  const dJob = { planV: 2, quests: C.dailyPlan('2026-11-28', ctx28), rerolled: false, full: false };
+  // Bước job (project) chỉ đổi sang project khác, không trùng bước Phỏng vấn/DSA riêng
+  const ctxEarly = Object.assign({}, ctx28, { settings: Object.assign({}, baseSettings, { earlyTracks: true }) });
+  const dJob = { planV: C.PLAN_V, quests: C.dailyPlan('2026-11-28', ctxEarly), rerolled: false, full: false };
   const oldJobKind = dJob.quests.find(q => q.id === 'job').kind;
-  const rJob = C.rerollQuest(dJob, 'job', ctx28);
+  const rJob = C.rerollQuest(dJob, 'job', ctxEarly);
   const newJobKind = rJob.quests.find(q => q.id === 'job').kind;
   assert.ok(rJob.rerolled);
   assert.notStrictEqual(newJobKind, oldJobKind);
-  assert.ok(newJobKind === 'interview' || newJobKind === 'dsa');
+  assert.ok(newJobKind === 'project_rn' || newJobKind === 'project_kt');
+  assert.strictEqual(rJob.quests.filter(q => q.kind === 'interview').length, 1);
   // Lần đổi thứ 2 trong ngày bị bỏ qua
-  assert.strictEqual(C.rerollQuest(rJob, 'review', ctx28).quests.find(q => q.id === 'review').target, 60);
+  assert.strictEqual(C.rerollQuest(rJob, 'review', ctx28).quests.find(q => q.id === 'review').target, 80);
 
   // Đổi Speaking -> sang dạng kế tiếp (s_q12 -> s_q34)
   const dSp = { planV: 2, quests: C.dailyPlan('2026-11-28', ctx28), rerolled: false, full: false };
@@ -412,9 +427,13 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   const dLight = { planV: 2, quests: C.dailyPlan('2026-11-28', ctx28), rerolled: false, full: false };
   const rLight = C.rerollQuest(dLight, 'review', ctx28);
   const revL = rLight.quests.find(q => q.id === 'review');
-  assert.strictEqual(revL.target, 30);
+  assert.strictEqual(revL.target, 40);
   assert.ok(revL.label.includes('(bản nhẹ)'));
-  assert.strictEqual(revL.minutes, 5);
+  assert.strictEqual(revL.minutes, 7);
+  // Kotlin 2 bài -> bản nhẹ 1 bài, nhãn đúng số mới
+  const rKt = C.rerollQuest({ planV: C.PLAN_V, quests: C.dailyPlan('2026-11-28', ctx28), rerolled: false, full: false }, 'kotlin', ctx28);
+  assert.strictEqual(rKt.quests.find(q => q.id === 'kotlin').target, 1);
+  assert.strictEqual(rKt.quests.find(q => q.id === 'kotlin').label, 'Kotlin: học 1 bài (bản nhẹ)');
 
   const dMin1 = { planV: 2, quests: [{ id: 'grammar', kind: 'grammar', group: 'toeic', label: 'Ngữ pháp: luyện 1 chủ điểm', target: 1, progress: 0, xp: 35, href: '#/ngu-phap', minutes: 8 }], rerolled: false, full: false };
   const rMin1 = C.rerollQuest(dMin1, 'grammar');
@@ -523,6 +542,46 @@ t('ngữ pháp chấm công bằng: nửa điểm, giữ hộp; từ vựng có 
   assert.strictEqual(w.phonetic_vi, undefined);   // không sửa bản gốc
 });
 
+t('ôn tập bằng câu/bài KHÁC: từ vựng đổi kiểu hỏi, DSA bài khác cùng chủ đề, Kotlin bài khác cùng bài học', () => {
+  // Từ vựng: câu đục lỗ từ câu ví dụ (cả dạng chia), xoay kiểu hỏi theo số lần ôn, bỏ kiểu thiếu dữ liệu
+  const w = { id: 'w1', word: 'reimburse', meaning: 'hoàn tiền', n: 0, examples: [{ en: 'The company reimbursed my travel costs.', vi: 'Công ty đã hoàn tiền đi lại.' }] };
+  assert.deepStrictEqual(C.vocabCloze(w), { text: 'The company ____ my travel costs.', answer: 'reimbursed', vi: 'Công ty đã hoàn tiền đi lại.' });
+  assert.strictEqual(C.vocabCloze({ word: 'apply', examples: [{ en: 'She is applying for the job.' }] }).answer, 'applying');
+  assert.strictEqual(C.vocabCloze({ word: 'study', examples: [{ en: 'He studied all night.' }] }), null);   // studied (đổi y → i): không khớp thì bỏ, không đoán bừa
+  assert.strictEqual(C.vocabCloze({ word: 'take', examples: [{ en: 'He is taking notes.' }] }).answer, 'taking');
+  assert.strictEqual(C.vocabCloze({ word: 'reimburse', examples: [] }), null);
+  const kinds = [0, 1, 2, 3].map(n => C.vocabPromptKind(Object.assign({}, w, { n })));
+  assert.strictEqual(new Set(kinds).size, 4);                                       // 4 lần ôn liên tiếp: 4 kiểu khác nhau
+  assert.ok(kinds.every(k => C.VOCAB_PROMPT_KINDS.includes(k)));
+  const bare = { id: 'x', word: 'go', meaning: '', n: 0, examples: [] };
+  assert.ok([0, 1, 2, 3].every(n => ['word', 'listen'].includes(C.vocabPromptKind(Object.assign({}, bare, { n })))));   // không có nghĩa, không có câu
+  // DSA: bài khác cùng chủ đề, ưu tiên chưa giải, cùng độ khó; không có bài cùng chủ đề thì null
+  const P = [{ id: 'a', tags: ['hash'], difficulty: 'easy' }, { id: 'b', tags: ['hash'], difficulty: 'medium' }, { id: 'c', tags: ['hash', 'two'], difficulty: 'easy' }, { id: 'd', tags: ['tree'], difficulty: 'easy' }];
+  assert.strictEqual(C.dsaReviewPick(P, {}, 'a').id, 'c');
+  assert.strictEqual(C.dsaReviewPick(P, { c: { solved: true, lastAt: 5 } }, 'a').id, 'b');
+  assert.strictEqual(C.dsaReviewPick(P, { b: { solved: true, lastAt: 9 }, c: { solved: true, lastAt: 5 } }, 'a').id, 'c');
+  assert.strictEqual(C.dsaReviewPick(P, {}, 'd'), null);
+  const pe = C.dsaRecordReviewFor({ solved: true, attempts: 1, lastAt: Date.parse('2026-11-20T08:00:00') }, 5, '2026-11-29');
+  assert.deepStrictEqual([pe.srs.box, pe.srs.day], [4, '2026-11-29']);               // hộp 3 (suy từ lần giải đầu) → 4
+  assert.strictEqual(C.dsaRecordReviewFor(pe, 1, '2026-11-29').srs.box, 4);          // cùng ngày không ghi lại
+  // Kotlin: bài cùng bài học chưa làm, gần độ khó; ghi kết quả ôn vào bài gốc; bài AI soạn không tính vào thống kê
+  const exs = [{ id: 'c01-l04-e1', level: 1 }, { id: 'c01-l04-e2', level: 1 }, { id: 'c01-l04-e3', level: 3 }, { id: 'c01-l04-e4', kind: 'task', level: 1 }];
+  let lab = C.kotlinRecordExerciseResult({}, 'c01-l04-e1', { accepted: true, today: '2026-11-20', now: Date.parse('2026-11-20T08:00:00') }).kotlinLab;
+  assert.strictEqual(C.kotlinReviewSibling(exs, lab, 'c01-l04-e1').id, 'c01-l04-e2');
+  lab = C.kotlinRecordExerciseResult(lab, 'c01-l04-e2', { accepted: true, today: '2026-11-21', now: 2 }).kotlinLab;
+  assert.strictEqual(C.kotlinReviewSibling(exs, lab, 'c01-l04-e1').id, 'c01-l04-e3');
+  lab = C.kotlinRecordExerciseResult(lab, 'c01-l04-e3', { accepted: true, today: '2026-11-21', now: 3 }).kotlinLab;
+  assert.strictEqual(C.kotlinReviewSibling(exs, lab, 'c01-l04-e1'), null);            // hết bài khác (bài "task" không tính)
+  const before = lab.exercises['c01-l04-e1'].srs.box;
+  lab = C.kotlinRecordReview(lab, 'c01-l04-e1', 5, '2026-11-29');
+  assert.strictEqual(lab.exercises['c01-l04-e1'].srs.box, before + 1);
+  assert.strictEqual(C.kotlinRecordReview(lab, 'c01-l04-e1', 1, '2026-11-29').exercises['c01-l04-e1'].srs.box, before + 1);   // cùng ngày
+  assert.ok(C.kotlinIsVariantId('c01-l04-e1-bt3') && !C.kotlinIsVariantId('c01-l04-e1') && !C.kotlinIsExerciseId('c01-l04-e1-bt3'));
+  assert.strictEqual(C.kotlinVariantBaseId('c01-l04-e1-bt3'), 'c01-l04-e1');
+  const labV = C.kotlinRecordExerciseResult(lab, 'c01-l04-e1-bt1', { accepted: true, today: '2026-11-29', now: 9 }).kotlinLab;
+  assert.ok(!C.kotlinReviewList(labV, {}, '2026-12-31').some(x => x.id === 'c01-l04-e1-bt1'));   // bài ôn không thành mục ôn tập
+});
+
 t('ôn tập theo hộp dùng chung: DSA, Kotlin, TOEIC Speaking/Writing', () => {
   // srsRecord: lần đầu theo chất lượng, sau đó lên/giữ/về hộp 1
   let e = C.srsRecord(null, 5, '2026-11-29');
@@ -585,10 +644,13 @@ t('ôn tập theo hộp dùng chung: DSA, Kotlin, TOEIC Speaking/Writing', () =>
   assert.deepStrictEqual([kb.w_essay.box, kb.w_email.box], [1, 3]);
   let tr = C.toeicReviewList(A, null, '2026-11-29');
   assert.deepStrictEqual(tr.map(x => x.type + ':' + x.kind + ':' + (x.att ? x.att.id : x.reason)), ['redo:w_essay:e2', 'redo:w_essay:e1', 'kind:w_essay:den-han']);
-  A.push(at('e3', 'w_essay', '2026-11-29', 4, 5, { q: 'y' }));   // làm lại đề y đạt
-  tr = C.toeicReviewList(A, null, '2026-11-29');
-  assert.ok(!tr.some(x => x.att && x.att.item.q === 'y'));
-  assert.ok(tr.some(x => x.att && x.att.id === 'e1'));
+  // Ôn bằng một đề MỚI cùng dạng mà đạt → các đề làm kém trước đó của dạng này coi như đã ôn
+  const A2 = A.concat([at('e3', 'w_essay', '2026-11-29', 4, 5, { q: 'z-moi' })]);
+  tr = C.toeicReviewList(A2, null, '2026-11-29');
+  assert.ok(!tr.some(x => x.type === 'redo' && x.kind === 'w_essay'));
+  // đề mới cùng dạng mà vẫn kém thì đề kém vẫn còn trong Ôn tập
+  const A3 = A.concat([at('e4', 'w_essay', '2026-11-29', 1, 5, { q: 'z-moi' })]);
+  assert.ok(C.toeicReviewList(A3, null, '2026-11-29').some(x => x.type === 'redo' && x.kind === 'w_essay'));
   assert.strictEqual(C.toeicReviewList(A, ['s_q11'], '2026-11-29').length, 0);
   assert.strictEqual(C.toeicAttemptQuality({ kind: 'w_essay' }), null);   // chưa chấm
 });
@@ -2111,9 +2173,11 @@ t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương
   assert.strictEqual(rerolledKt.quests.find(q => q.id === 'kotlin').kind, 'kotlin');
   assert.ok(rerolledKt.quests.find(q => q.id === 'kotlin').label.includes('(bản nhẹ)'));
 
-  // Xong 1 bài Kotlin -> progress('kotlin', 1) đánh dấu xong bước kotlin
+  // Xong 2 bài Kotlin (chỉ tiêu planV 3) -> đánh dấu xong bước kotlin
   day = C.applyEvent(day, 'kotlin', 1).day;
   assert.strictEqual(day.quests.find(q => q.id === 'kotlin').progress, 1);
+  assert.ok(!day.quests.find(q => q.id === 'kotlin').done);
+  day = C.applyEvent(day, 'kotlin', 1).day;
   assert.strictEqual(day.quests.find(q => q.id === 'kotlin').done, true);
 
   // upgradeDayPlan từ ngày cũ có job.kind === 'kotlin' -> giữ tiến độ ở bước 'kotlin' mới, KHÔNG nhân đôi sang bước 'job'
@@ -2122,8 +2186,8 @@ t('Đợt N — Xưởng Kotlin: tiến độ bài, prereq, thống kê chương
     quests: [{ id: 'job', kind: 'kotlin', group: 'job', label: 'Kotlin cũ', target: 1, progress: 1, done: true, href: '#/kotlin' }],
   };
   const upKt = C.upgradeDayPlan(legacyKtJob, plan);
-  assert.strictEqual(upKt.quests.find(q => q.id === 'kotlin').done, true);
-  assert.notStrictEqual(upKt.quests.find(q => q.id === 'job').kind, 'kotlin');
+  assert.strictEqual(upKt.quests.find(q => q.id === 'kotlin').progress, 1);
+  assert.strictEqual(upKt.quests.filter(q => q.kind === 'kotlin').length, 1);
 });
 
 t('Đợt O: normalizeKotlinLab giữ steps và drafts cả chuỗi (Phần 1) lẫn object (Phần 2)', () => {
@@ -2359,6 +2423,125 @@ t('Xưởng Kotlin Phần 3: curriculum.json có p01, p02 và mỗi bài trỏ �
     });
     assert.strictEqual(C.kotlinLessonForMilestone(cur, ch.lessons[0].milestone).id, ch.lessons[0].id);
   });
+});
+
+t('kế hoạch ngày planV 3: bước Ôn tập đếm mục cũ đến hạn/còn yếu (không tính mục vừa làm hôm nay)', () => {
+  const k = '2026-11-29';
+  const state = {
+    attempts: [],
+    concepts: {
+      a: { n: 1, sum: 4, last: 4, day: '2026-11-20', box: 2, due: '2026-11-21' },   // đến hạn
+      b: { n: 1, sum: 2, last: 2, day: '2026-11-28', box: 1, due: '2026-11-29' },   // đến hạn
+      c: { n: 1, sum: 2, last: 2, day: k, box: 1, due: '2026-11-30' },              // vừa trả lời hôm nay
+      d: { n: 2, sum: 10, last: 5, day: '2026-11-28', box: 4, due: '2026-12-12' }, // còn lâu
+    },
+    dsa: {
+      x: { solved: true, attempts: 1, lastAt: Date.parse('2026-11-01T10:00:00'), srs: { box: 1, last: 2, day: '2026-11-20', due: '2026-11-21', n: 1 } },
+      y: { solved: false, attempts: 2, lastAt: Date.parse('2026-11-27T10:00:00') },                  // làm dở từ hôm trước
+      z: { solved: true, attempts: 1, srs: { box: 2, last: 4, day: k, due: '2026-12-02', n: 1 } },   // vừa ôn hôm nay
+    },
+    kotlinLab: { exercises: { 'c01-l02-e1': { status: 'solved', attempts: 3, solvedAt: Date.parse('2026-11-20T10:00:00'), srs: { box: 1, last: 2, day: '2026-11-20', due: '2026-11-21', n: 1 } } } },
+  };
+  const ctx = { vocab: [], state, settings: { toeicDate: '2026-12-25', enabledTracks: C.DEFAULT_ENABLED_TRACKS }, today: k };
+  const rc = C.planReviewCounts(ctx, k);
+  assert.deepStrictEqual(rc, { interview: 2, dsa: 2, kotlin: 1, toeic: 0, total: 5 });
+  const plan = C.dailyPlan(k, ctx);
+  const ot = plan.find(s => s.id === 'on_tap');
+  assert.ok(ot, 'phải có bước Ôn tập');
+  assert.strictEqual(ot.kind, 'on_tap');
+  assert.strictEqual(ot.group, 'review');
+  assert.strictEqual(ot.target, 5);
+  assert.strictEqual(ot.href, '#/on-tap/tiep-theo');
+  assert.ok(ot.detail.includes('Phỏng vấn 2') && ot.detail.includes('DSA 2') && ot.detail.includes('Kotlin 1'));
+  // Tắt track thì không đếm; không có mục nào thì không có bước Ôn tập
+  const off = C.planReviewCounts(Object.assign({}, ctx, { settings: { enabledTracks: { interview: false, dsa: false } } }), k);
+  assert.strictEqual(off.total, 1);
+  assert.ok(!C.dailyPlan(k, { vocab: [], state: { attempts: [] }, today: k }).some(s => s.id === 'on_tap'));
+  // Chỉ tiêu tối đa ON_TAP_CAP
+  const many = {};
+  for (let i = 0; i < 20; i++) many['m' + i] = { n: 1, last: 2, day: '2026-11-20', box: 1, due: '2026-11-21' };
+  assert.strictEqual(C.dailyPlan(k, { vocab: [], state: { attempts: [], concepts: many }, today: k }).find(s => s.id === 'on_tap').target, C.ON_TAP_CAP);
+
+  // Câu/bài nào tính là mục Ôn tập
+  assert.strictEqual(C.ivCountsAsReview(state.concepts.a, k), true);
+  assert.strictEqual(C.ivCountsAsReview(state.concepts.c, k), false);
+  assert.strictEqual(C.ivCountsAsReview(state.concepts.d, k), false);
+  assert.strictEqual(C.ivCountsAsReview(undefined, k), false);         // thẻ mới là câu mới
+  assert.strictEqual(C.dsaCountsAsReview(state.dsa.x, k), true);
+  assert.strictEqual(C.dsaCountsAsReview(state.dsa.y, k), true);
+  assert.strictEqual(C.dsaCountsAsReview(state.dsa.z, k), false);
+  assert.strictEqual(C.dsaReviewReason(state.dsa.y, k), 'chua-xong');
+
+  // TOEIC: mở từ Ôn tập, hoặc dạng đề đang yếu trước lượt này
+  const weak = { id: 'w1', kind: 'w_email', t: Date.parse('2026-11-25T10:00:00'), item: { topic: 'a' }, result: { score: 1, max: 4 } };
+  const now = { id: 'w2', kind: 'w_email', t: Date.parse('2026-11-29T10:00:00'), item: { topic: 'b' }, result: null };
+  assert.strictEqual(C.toeicCountsAsReview([weak, now], now, k, false), true);
+  assert.strictEqual(C.toeicCountsAsReview([now], now, k, false), false);
+  assert.strictEqual(C.toeicCountsAsReview([now], now, k, true), true);
+});
+
+t('làm trước phần ngày mai: chỉ bước đã xong, phần dư ghi vào ngày mai, tới mai giữ nguyên đã xong', () => {
+  const today = {
+    planV: C.PLAN_V, full: false, quests: [
+      { id: 'review', kind: 'vocab', target: 10, progress: 10, done: true, xp: 30, label: 'Ôn 10 từ' },
+      { id: 'grammar', kind: 'grammar', target: 2, progress: 1, xp: 45, label: 'Ngữ pháp: luyện 2 chủ điểm' },
+      { id: 'kotlin', kind: 'kotlin', target: 2, progress: 2, done: true, xp: 60, label: 'Kotlin: học 2 bài' },
+      { id: 'on_tap', kind: 'on_tap', target: 3, progress: 3, done: true, xp: 38, label: 'Ôn tập' },
+    ],
+  };
+  const tomorrow = { planV: C.PLAN_V, full: false, preplanned: true, quests: [
+    { id: 'grammar', kind: 'grammar', target: 2, progress: 0, xp: 45, label: 'Ngữ pháp: luyện 2 chủ điểm' },
+    { id: 'kotlin', kind: 'kotlin', target: 2, progress: 0, xp: 60, label: 'Kotlin: học 2 bài' },
+    { id: 'job-dsa', kind: 'dsa', target: 1, progress: 0, xp: 40, label: 'DSA: giải 1 bài' },
+  ] };
+  // Không bật được cho bước chưa xong, ôn từ đến hạn và Ôn tập
+  assert.strictEqual(C.armWorkAhead(today, 'grammar'), today);
+  assert.strictEqual(C.armWorkAhead(today, 'review'), today);
+  assert.strictEqual(C.armWorkAhead(today, 'on_tap'), today);
+  assert.strictEqual(C.canWorkAhead(today.quests[2]), true);
+  const armed = C.armWorkAhead(today, 'kotlin');
+  assert.strictEqual(armed.quests.find(q => q.id === 'kotlin').ahead, true);
+  // Kế hoạch hôm nay được tính lại (đồng bộ khóa luận, đổi Cài đặt) vẫn giữ lựa chọn làm trước
+  const reArmed = C.upgradeDayPlan(armed, armed.quests.map(q => Object.assign({}, q, { progress: 0, done: undefined, ahead: undefined })));
+  assert.strictEqual(reArmed.quests.find(q => q.id === 'kotlin').ahead, true);
+  assert.strictEqual(reArmed.quests.find(q => q.id === 'kotlin').done, true);
+
+  // Chưa bật thì phần làm thêm không sang ngày mai
+  const r0 = C.applyEventAhead(today, tomorrow, 'kotlin', 1);
+  assert.strictEqual(r0.aheadUsed, 0);
+  assert.strictEqual(r0.nextDay.quests.find(q => q.id === 'kotlin').progress, 0);
+  // Bật rồi: 1 bài -> ngày mai 1/2; thêm 1 -> ngày mai xong sẵn (doneAhead)
+  const r1 = C.applyEventAhead(armed, tomorrow, 'kotlin', 1);
+  assert.strictEqual(r1.aheadUsed, 1);
+  assert.strictEqual(r1.nextDay.quests.find(q => q.id === 'kotlin').progress, 1);
+  assert.strictEqual(r1.aheadCompleted.length, 0);
+  const r2 = C.applyEventAhead(r1.day, r1.nextDay, 'kotlin', 1);
+  const nk = r2.nextDay.quests.find(q => q.id === 'kotlin');
+  assert.strictEqual(nk.done, true);
+  assert.strictEqual(nk.doneAhead, true);
+  assert.strictEqual(r2.aheadCompleted.length, 1);
+  // Ngày mai đã xong thì không cộng nữa
+  assert.strictEqual(C.applyEventAhead(r2.day, r2.nextDay, 'kotlin', 1).aheadUsed, 0);
+  // Bước hôm nay chưa xong (chỉ tiêu tăng sau khi bật): phần còn thiếu tính cho hôm nay trước, phần dư mới sang mai
+  const g = C.armWorkAhead(Object.assign({}, today, { quests: today.quests.map(q => (q.id === 'grammar' ? Object.assign({}, q, { progress: 2, done: true }) : q)) }), 'grammar');
+  const gHalf = Object.assign({}, g, { quests: g.quests.map(q => (q.id === 'grammar' ? Object.assign({}, q, { progress: 1, done: false }) : q)) });
+  const rg = C.applyEventAhead(gHalf, tomorrow, 'grammar', 2);
+  assert.strictEqual(rg.day.quests.find(q => q.id === 'grammar').done, true);
+  assert.strictEqual(rg.nextDay.quests.find(q => q.id === 'grammar').progress, 1);
+  assert.deepStrictEqual(C.aheadProgressList(r2.nextDay).map(x => x.id + ':' + x.progress + '/' + x.target + (x.done ? ' xong' : '')), ['kotlin:2/2 xong']);
+
+  // Tới mai kế hoạch tính lại (chỉ tiêu có thể khác) nhưng bước đã làm trước vẫn xong
+  const freshTomorrow = [
+    { id: 'review', kind: 'vocab', target: 20, progress: 0 },
+    { id: 'kotlin', kind: 'kotlin', target: 3, progress: 0, label: 'Kotlin: học 3 bài' },
+    { id: 'job-dsa', kind: 'dsa', target: 1, progress: 0 },
+  ];
+  const up = C.upgradeDayPlan(r2.nextDay, freshTomorrow);
+  const upKt = up.quests.find(q => q.kind === 'kotlin');
+  assert.strictEqual(upKt.done, true);
+  assert.strictEqual(upKt.doneAhead, true);
+  assert.strictEqual(upKt.target, 2);
+  assert.ok(!up.quests.find(q => q.id === 'review').done);
 });
 
 console.log(pass + ' test đạt');

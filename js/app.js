@@ -189,10 +189,14 @@
     const k = today();
     const cur = S.days[k];
     if (!cur || !Array.isArray(cur.quests)) {
-      S.days[k] = { planV: 2, quests: C.dailyPlan(k, buildPlanCtx(k)), rerolled: false, full: false, xp: 0 };
+      S.days[k] = { planV: C.PLAN_V, quests: C.dailyPlan(k, buildPlanCtx(k)), rerolled: false, full: false, xp: 0 };
       save();
-    } else if (!(Number(cur.planV) >= 2)) {
-      S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
+    } else if (cur.preplanned || !(Number(cur.planV) >= C.PLAN_V)) {
+      // Ngày đã soạn sẵn từ hôm trước (làm trước phần ngày mai) hoặc kế hoạch bản cũ: tính lại theo hôm nay, giữ tiến độ.
+      const up = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
+      delete up.preplanned;
+      S.days[k] = up;
+      if (cur.preplanned && up.full) S.streak = C.touchStreak(S.streak, k);   // đã làm trước trọn ngày: vẫn giữ chuỗi
       save();
     } else {
       const ktEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.kotlin !== false;
@@ -223,15 +227,37 @@
   }
   function addXp(n) { S.xp += n; const d = ensureDay(); d.xp = (d.xp || 0) + n; }
   function gain(n, why) { if (!n) return; addXp(n); save(); renderTop(); if (why) toast('+' + n + ' XP · ' + why, 'xp'); }
+  // Kế hoạch ngày mai (soạn sẵn khi người dùng chọn làm trước); tới mai ensureDay tính lại và giữ phần đã làm.
+  function tomorrowKey() { return C.addDays(today(), 1); }
+  function ensureTomorrow() {
+    const tk = tomorrowKey();
+    const cur = S.days[tk];
+    if (!cur || !Array.isArray(cur.quests)) {
+      S.days[tk] = { planV: C.PLAN_V, quests: C.dailyPlan(tk, buildPlanCtx(tk)), rerolled: false, full: false, xp: 0, preplanned: true };
+    }
+    return S.days[tk];
+  }
   function progress(kind, amount) {
     const k = today();
     currentDay = k;
-    const r = C.applyEvent(ensureDay(), kind, amount === undefined ? 1 : amount);
+    const day = ensureDay();
+    const armed = day.quests.some(q => q && q.kind === kind && q.ahead);
+    const r = C.applyEventAhead(day, armed ? ensureTomorrow() : null, kind, amount === undefined ? 1 : amount);
     S.days[k] = r.day;
+    if (r.nextDay) S.days[tomorrowKey()] = r.nextDay;
     S.streak = C.touchStreak(S.streak, k);
     r.completed.forEach(q => { addXp(q.xp); toast('Xong bước: ' + q.label + ' · +' + q.xp + ' XP', 'quest'); });
     if (r.fullDay) { addXp(C.XP.full_day); toast('Ngày trọn vẹn! +' + C.XP.full_day + ' XP', 'quest'); celebrate(); }
+    if (r.aheadUsed > 0 && !r.aheadCompleted.length) {
+      const nq = r.nextDay.quests.find(q => q && q.kind === kind);
+      if (nq) toast('Đã ghi vào ngày mai: ' + nq.label + ' ' + nq.progress + '/' + nq.target, 'ok');
+    }
+    r.aheadCompleted.forEach(q => { addXp(q.xp); toast('Làm trước xong bước ngày mai: ' + q.label + ' · +' + q.xp + ' XP', 'quest'); });
+    if (r.aheadFullDay) { addXp(C.XP.full_day); toast('Đã làm trước trọn kế hoạch ngày mai! +' + C.XP.full_day + ' XP', 'quest'); celebrate(); }
     save(); renderTop(); renderSidebar(); refreshToday();
+  }
+  function toeicReviewProgress(att) {
+    if (C.toeicCountsAsReview(S.attempts, att, today(), !!routeQuery().get('on'))) progress('on_tap', 1);
   }
   function reviewWord(id, ok) {
     const i = V.findIndex(x => x.id === id);
@@ -665,6 +691,7 @@
     document.onkeydown = null; view.onclick = null; view.oninput = null; view.onchange = null;
     if (window.speechSynthesis) speechSynthesis.cancel();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
     if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'speaking' || parts[0] === 'writing' || parts[0] === 'kotlin')) {
       location.replace(C.resolveNextRoute(parts[0], buildPlanCtx(today())));
       return;
@@ -684,6 +711,7 @@
       case 'kotlin':
         if (parts[1] === 'dien-thoai') return viewAndroidPhone();
         if (parts[1] === 'bai' && parts[2]) return viewKotlinLesson(decodeURIComponent(parts[2]));
+        if (parts[1] === 'on' && parts[2]) return viewKotlinReview(decodeURIComponent(parts[2]));
         if (parts[1] === 'project' && parts[2]) return viewKotlinProject(decodeURIComponent(parts[2]));
         return viewKotlinLab();
       case 'du-an': return viewProjects();
@@ -1725,7 +1753,34 @@
   }, 1000);
 
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
-  const PLAN_GROUP_LABEL = { toeic: 'TOEIC', thesis: 'Khóa luận', job: 'Đi làm' };
+  const PLAN_GROUP_LABEL = { toeic: 'TOEIC', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };
+  // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
+  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'] };
+  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA), hết thì về Hôm nay.
+  function resolveReviewNext() {
+    const k = today();
+    const rc = C.planReviewCounts(buildPlanCtx(k), k);
+    if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
+      const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
+      if (first) return first.type === 'exercise' ? '#/kotlin/on/' + encodeURIComponent(first.id) : '#/kotlin/bai/' + encodeURIComponent(first.lessonId) + '?focus=quiz';
+    }
+    if (rc.toeic > 0) {
+      const first = C.toeicReviewList(S.attempts, null, k).find(x => (x.type === 'redo' ? C.dayKey(x.att.t) !== k : !(x.srs && x.srs.day === k)));
+      if (first) return '#/toeic/' + first.kind + (first.type === 'redo' ? '?on=' + encodeURIComponent(first.att.id) : '');
+    }
+    if (rc.interview > 0) return '#/phong-van';
+    if (rc.dsa > 0) {
+      const first = C.dsaReviewList(DSA.problems || [], S.dsa, k).find(x => C.dsaCountsAsReview(x.entry, k));
+      return first ? dsaReviewHref(first) : '#/dsa';
+    }
+    return '#/';
+  }
+  // Bài DSA cần ôn: bài làm dở thì làm tiếp; bài đã giải thì ôn bằng bài KHÁC cùng chủ đề (hết bài khác thì viết lại từ đầu)
+  function dsaReviewHref(x) {
+    if (x.reason === 'chua-xong') return '#/dsa/' + encodeURIComponent(x.problem.id);
+    const pick = C.dsaReviewPick(DSA.problems || [], S.dsa, x.problem.id);
+    return pick ? '#/dsa/' + encodeURIComponent(pick.id) + '?on-cho=' + encodeURIComponent(x.problem.id) : '#/dsa/' + encodeURIComponent(x.problem.id) + '?on=1';
+  }
 
   function rerollHintFor(q) {
     if (!q) return 'Đổi việc (1 lần/ngày)';
@@ -1911,8 +1966,10 @@
       </div>`;
     }
 
-    // Phỏng vấn, DSA, Dự án: chỉ hiện khi bước 'job' hôm nay đúng loại đó.
-    const job = steps.find(q => q.id === 'job');
+    // Phỏng vấn, DSA: bước riêng mỗi ngày; Dự án: chỉ hiện khi bước 'job' hôm nay đúng project đó.
+    const job = section === 'interview' ? steps.find(q => q.kind === 'interview')
+      : section === 'dsa' ? steps.find(q => q.kind === 'dsa')
+        : steps.find(q => q.id === 'job');
     if (!job) return '';
     if (section === 'interview' && job.kind === 'interview') {
       const done = !!job.done;
@@ -2002,6 +2059,8 @@
     }
 
     const pipOpen = isPipOpen();
+    const tmrDay = S.days[tomorrowKey()] || null;
+    const tmrStep = kind => (tmrDay && Array.isArray(tmrDay.quests) ? tmrDay.quests.find(x => x && x.kind === kind) : null);
     const questsHtml = steps.length
       ? steps.map((q, idx) => {
         const pct = Math.min(100, Math.round((100 * (Number(q.progress) || 0)) / Math.max(1, q.target)));
@@ -2019,15 +2078,36 @@
               `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}">${I('picture-in-picture-2')}${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</button>`;
           }
         }
-        return `<div class="quest plan-step ${q.done ? 'done' : ''} ${isNext ? 'is-next' : ''}">
+        let chipsHtml = '';
+        if (q.kind === 'on_tap') {
+          const rc = C.planReviewCounts(planCtx, k);
+          chipsHtml = Object.keys(REVIEW_HOME).filter(key => rc[key] > 0)
+            .map(key => `<a class="badge soft" href="${REVIEW_HOME[key][1]}">${esc(REVIEW_HOME[key][0])} ${rc[key]}</a>`).join('');
+          if (chipsHtml) chipsHtml = `<div class="plan-chips">${chipsHtml}</div>`;
+        }
+        // Đã xong hôm nay: được chọn làm luôn phần ngày mai (trừ ôn từ đến hạn và Ôn tập)
+        let aheadHtml = '';
+        if (C.canWorkAhead(q)) {
+          const nq = tmrStep(q.kind);
+          if (!q.ahead) {
+            aheadHtml = `<div class="plan-ahead"><button type="button" class="btn sm" data-ahead="${esc(q.id)}" title="Phần làm thêm sẽ ghi vào kế hoạch ngày mai, tới mai bước này đã xong sẵn">${I('calendar-days')}Làm luôn phần ngày mai</button></div>`;
+          } else if (nq && nq.done) {
+            aheadHtml = `<div class="plan-ahead">${I('circle-check-big')}<span>Ngày mai: <b>đã làm trước xong</b> (${nq.progress}/${nq.target}${nq.unit ? ' ' + esc(nq.unit) : ''})</span></div>`;
+          } else {
+            aheadHtml = `<div class="plan-ahead">${I('calendar-days')}<span>Đang làm trước cho ngày mai: <b>${nq ? nq.progress : 0}/${nq ? nq.target : q.target}${q.unit ? ' ' + esc(q.unit) : ''}</b></span><a class="btn sm primary" href="${esc(q.href)}">Làm tiếp${I('arrow-right')}</a></div>`;
+          }
+        }
+        return `<div class="quest plan-step ${q.done ? 'done' : ''} ${isNext ? 'is-next' : ''} ${q.done && q.ahead ? 'is-ahead' : ''}">
           <span class="qcheck" title="${q.done ? 'Đã hoàn thành' : 'Bước ' + (idx + 1)}">${q.done ? I('check') : (idx + 1)}</span>
           <div class="qbody">
             <div class="qtitle-row">
               <b>${esc(q.label)}</b>
               <span class="badge soft grp-${esc(q.group || 'toeic')}">${esc(grpLabel)}</span>
             </div>
-            ${liveDetail ? `<div class="qdetail">${esc(liveDetail)}</div>` : ''}
+            ${liveDetail ? `<div class="qdetail">${esc(liveDetail)}${q.doneAhead ? ' · đã làm trước từ hôm qua' : ''}</div>` : (q.doneAhead ? '<div class="qdetail">Đã làm trước từ hôm qua</div>' : '')}
+            ${chipsHtml}
             <div class="progress thin"><i style="width:${pct}%"></i></div>
+            ${aheadHtml}
           </div>
           <div class="qmeta">
             ${thesisLiveHtml}
@@ -2060,6 +2140,13 @@
 
       <div class="section-title">${I('list-checks')}Kế hoạch hôm nay <span class="spacer"></span><span class="small muted">${sum.doneSteps}/${sum.totalSteps} bước${d.rerolled ? ' · đã đổi 1 việc' : ' · được đổi 1 việc'}</span></div>
       <div class="card quests">${questsHtml}</div>
+      ${(() => {
+        const list = C.aheadProgressList(tmrDay);
+        if (!list.length) return '';
+        return `<div class="section-title">${I('calendar-days')}Ngày mai đã làm trước <span class="spacer"></span><span class="small muted">${list.filter(x => x.done).length}/${(tmrDay.quests || []).length} bước xong sẵn</span></div>
+        <div class="card ahead-card">${list.map(x => `<div class="list-row"><div class="title"><b>${esc(x.label)}</b><span>${x.done ? 'Xong sẵn, mai không cần làm' : 'Đã làm trước một phần, mai làm nốt'}</span></div><span class="badge ${x.done ? 'ok' : 'soft'}">${x.progress}/${x.target}${x.unit ? ' ' + esc(x.unit) : ''}</span></div>`).join('')}
+        <div class="empty small">Kế hoạch ngày mai được tính lại vào sáng mai (số từ đến hạn, mục cần ôn…) nhưng giữ nguyên phần đã làm trước.</div></div>`;
+      })()}
 
       <div class="grid cols-4 today-metrics">
         <div class="card stat-mini"><div class="k">${I('zap')}Cấp ${lv.level}</div><div class="v">${lv.pct}%</div><div class="progress thin" style="margin-top:5px"><i style="width:${lv.pct}%"></i></div></div>
@@ -2082,6 +2169,18 @@
       </div>`);
 
     view.onclick = e => {
+      const ah = e.target.closest('[data-ahead]');
+      if (ah) {
+        const dk = today();
+        const step = ensureDay().quests.find(q => q && q.id === ah.dataset.ahead);
+        S.days[dk] = C.armWorkAhead(ensureDay(), ah.dataset.ahead);
+        ensureTomorrow();
+        save();
+        toast('Phần làm thêm từ giờ ghi vào ngày mai', 'ok');
+        if (step && step.href) location.hash = step.href;
+        else refreshToday();
+        return;
+      }
       const b = e.target.closest('[data-reroll]');
       if (!b) return;
       const dk = today();
@@ -3525,7 +3624,10 @@
 
   function gameFlash() {
     const k = today();
-    const queue = C.pickWords(C.learnedWords(V), k, 20).map(w => ({ id: w.id, again: false }));
+    // Mỗi lần ôn một từ hỏi kiểu khác (từ → nghĩa, nghĩa → từ, câu đục lỗ, nghe → nghĩa), không lật mãi một kiểu
+    const queue = C.pickWords(C.learnedWords(V), k, 20).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
+    const KIND_LABEL = { word: 'Từ → nghĩa', meaning: 'Nghĩa → từ tiếng Anh', cloze: 'Điền từ vào câu', listen: 'Nghe → nghĩa' };
+    let spokenAt = -1;
     if (!queue.length) return noWords();
     let i = 0, flipped = false, ok = 0, fail = 0, xp = 0;
     let explainBusy = false, explainErr = '', batchBusy = false, dead = false;
@@ -3593,7 +3695,18 @@
       view.innerHTML = page(`
         ${gameHead('Lật thẻ', (i + 1) + '/' + queue.length, 'Nhớ ' + ok + ' · Quên ' + fail)}
         <div class="flash ${flipped ? 'flipped' : ''}" id="card">
-          <div class="face front"><div class="fw">${esc(w.word)}</div><div class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</div>${queue[i].again ? '<span class="badge soft">ôn lại</span>' : ''}<div class="small muted hint-line">Bấm vào thẻ hoặc phím Space để lật</div></div>
+          <div class="face front">${(() => {
+            const kind = queue[i].kind || 'word';
+            const cz = kind === 'cloze' ? C.vocabCloze(w) : null;
+            const body = kind === 'meaning'
+              ? `<div class="fw sm">${esc(w.meaning)}</div><div class="muted">${w.pos ? esc(w.pos) + ' · ' : ''}Từ tiếng Anh là gì?</div>`
+              : cz
+                ? `<div class="flash-cloze">${esc(cz.text)}</div>${cz.vi ? `<div class="small muted">${esc(cz.vi)}</div>` : ''}<div class="muted">Điền từ còn thiếu (dạng đúng trong câu)</div>`
+                : kind === 'listen'
+                  ? `<div class="fw">${I('volume-2')}</div><div class="muted">Nghe rồi nhớ từ và nghĩa</div><button type="button" class="btn sm" data-say="${esc(w.word)}">${I('volume-2')}Nghe lại</button>`
+                  : `<div class="fw">${esc(w.word)}</div><div class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</div>`;
+            return body + `<span class="badge soft">${esc(KIND_LABEL[kind] || KIND_LABEL.word)}</span>${queue[i].again ? '<span class="badge soft">ôn lại</span>' : ''}<div class="small muted hint-line">Nhớ ra rồi thì bấm vào thẻ hoặc phím Space để lật</div>`;
+          })()}</div>
           <div class="face back">
             <div class="fw sm">${esc(w.word)} <span class="small muted" style="font-weight:400">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span></div>
             <div class="meaning">${esc(w.meaning)}</div>
@@ -3602,16 +3715,19 @@
           </div>
         </div>
         <div class="row center" style="margin-top:18px">
-          <button class="btn" data-say="${esc(w.word)}">${I('volume-2')}Nghe</button>
+          ${flipped || !['meaning', 'cloze'].includes(queue[i].kind) ? `<button class="btn" data-say="${esc(w.word)}">${I('volume-2')}Nghe</button>` : ''}
           ${flipped ? `<button class="btn danger" data-ans="0">${I('x')}Quên <kbd>1</kbd></button><button class="btn primary" data-ans="1">${I('check')}Nhớ <kbd>2</kbd></button>` : `<button class="btn primary" data-flip>Lật thẻ <kbd>Space</kbd></button>`}
         </div>
         ${missLeft ? `<div class="row center" style="margin-top:10px"><button type="button" class="btn sm ghost" data-act="flash-batch" ${batchBusy ? 'disabled' : ''}>${I('sparkles')}${batchBusy ? 'Đang soạn cách nhớ (Latin)…' : 'Soạn sẵn cách nhớ ' + Math.min(5, missLeft) + ' thẻ chưa có'}</button></div>` : ''}`, 'game');
     }
+    function autoSpeak() {
+      if (i < queue.length && queue[i].kind === 'listen' && !flipped && spokenAt !== i) { spokenAt = i; const w = word(); if (w) speak(w.word); }
+    }
     function answer(good) {
       const q = queue[i];
       if (!q.again) { reviewWord(q.id, good); progress('vocab', 1); }
-      if (good) { ok++; xp += C.XP.review_ok; } else { fail++; xp += C.XP.review_fail; if (!q.again) queue.push({ id: q.id, again: true }); }
-      i++; flipped = false; explainBusy = false; explainErr = ''; render();
+      if (good) { ok++; xp += C.XP.review_ok; } else { fail++; xp += C.XP.review_fail; if (!q.again) { const wq = V.find(x => x.id === q.id); queue.push({ id: q.id, again: true, kind: wq ? C.vocabPromptKind(wq, 1) : 'word' }); } }
+      i++; flipped = false; explainBusy = false; explainErr = ''; render(); autoSpeak();
     }
     function end() {
       addXp(xp); save(); renderTop();
@@ -3645,6 +3761,7 @@
       }
     };
     render();
+    autoSpeak();
   }
 
   async function gameQuick() {
@@ -6360,8 +6477,18 @@
   const taskHead = (info, item) => {
     const backHref = info && info.quest === 'speaking' ? '#/speaking' : info && info.quest === 'writing' ? '#/writing' : '#/toeic';
     const backLbl = info && info.quest === 'speaking' ? 'Speaking' : info && info.quest === 'writing' ? 'Writing' : 'TOEIC';
-    return `<div class="game-head"><a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${backLbl}</a><b>${esc(info.title)}</b><span class="spacer"></span>${item && item.topic ? `<span class="pill hide-sm">${esc(item.topic)}</span>` : ''}</div>`;
+    return `<div class="game-head"><a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${backLbl}</a><b>${esc(info.title)}</b><span class="spacer"></span>${item && item.topic ? `<span class="pill hide-sm">${esc(item.topic)}</span>` : ''}</div>${toeicReviewNote()}`;
   };
+  // Ôn tập TOEIC (?on=<id lượt cũ>): làm đề mới cùng dạng, nhắc lại lỗi của lượt làm kém trước đó
+  function toeicReviewNote() {
+    const id = routeQuery().get('on');
+    const att = id ? (S.attempts || []).find(a => a && a.id === id) : null;
+    if (!att || !att.result) return '';
+    const r = att.result;
+    const issues = (Array.isArray(r.issues) ? r.issues : []).concat(...(Array.isArray(r.parts) ? r.parts.map(p => (p && Array.isArray(p.issues)) ? p.issues : []) : [])).filter(x => x && (x.quote || x.fix)).slice(0, 4);
+    const raw = C.attemptRawScore(att);
+    return `<div class="card card-pad review-note">${I('rotate-ccw')}<div><b>Ôn tập bằng đề mới.</b> Lần trước (${esc(fmtDate(att.t))}${raw ? ', ' + raw.score + '/' + raw.max : ''}) ở dạng này${issues.length ? ' bạn mắc mấy lỗi sau, lần này tránh nhé:' : ' điểm còn thấp, lần này để ý nội dung đủ ý và rõ ràng.'}${issues.length ? '<ul>' + issues.map(x => `<li>${x.quote ? '<s>' + esc(x.quote) + '</s> → ' : ''}<b>${esc(x.fix || '')}</b>${x.why_vi ? ' · <span class="small muted">' + esc(x.why_vi) + '</span>' : ''}</li>`).join('') + '</ul>' : ''}</div></div>`;
+  }
   function taskText(kind, item) {
     if (kind === 'w_q15') {
       return ((item && item.questions) || []).map((q, i) => 'Q' + (i + 1) + ' (' + (q.words || []).join(' / ') + '): ' + (q.desc_en || '')).join('\n');
@@ -6523,13 +6650,13 @@
     const reviewKinds = mode === 'speaking' ? C.SPEAKING_ORDER : mode === 'writing' ? C.WRITING_ORDER : C.SPEAKING_ORDER.concat(C.WRITING_ORDER);
     const kindBoxes = C.toeicKindBoxes(S.attempts, reviewKinds);
     const toeicReviewHtml = reviewSectionHtml({
-      desc: 'Đề làm kém (dưới 55% điểm) trong 30 ngày gần đây, chưa làm lại đạt: bấm để làm lại đúng đề đó. Dạng đề có hộp theo điểm các lượt đã chấm; dạng đến hạn hoặc còn yếu cũng nằm ở đây. Làm lại tốt thì dạng đó lên hộp.',
+      desc: 'Dạng đề bạn làm kém (dưới 55% điểm) trong 30 ngày gần đây: ôn bằng một ĐỀ MỚI cùng dạng, trên đầu đề nhắc lại lỗi lần trước để tránh. Đề mới đạt thì mục đó rời Ôn tập. Dạng đề đến hạn hoặc còn yếu theo hộp cũng nằm ở đây.',
       empty: 'Chưa có đề nào cần ôn. Lượt làm điểm thấp sẽ vào đây để làm lại.',
       boxes: C.srsBoxCounts(Object.values(kindBoxes)),
       items: C.toeicReviewList(S.attempts, reviewKinds, today()).map(x => ({
-        href: x.type === 'redo' ? '#/toeic/' + x.kind + '?lam-lai=' + encodeURIComponent(x.att.id) : '#/toeic/' + x.kind,
+        href: x.type === 'redo' ? '#/toeic/' + x.kind + '?on=' + encodeURIComponent(x.att.id) : '#/toeic/' + x.kind,
         title: (TASK_INFO[x.kind] ? TASK_INFO[x.kind].short : x.kind) + (x.type === 'redo' ? ' · ' + (x.att.topic || 'đề đã làm') : ' · luyện thêm dạng này'),
-        sub: x.type === 'redo' ? 'Làm lại đề này · lần trước ' + x.score + '/' + x.max + ' (' + fmtDate(x.att.t) + ')' : 'Lần gần nhất ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
+        sub: x.type === 'redo' ? 'Ôn bằng đề mới cùng dạng, kèm lỗi cần tránh · lần trước ' + x.score + '/' + x.max + ' (' + fmtDate(x.att.t) + ')' : 'Lần gần nhất ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
         reason: x.reason, srs: x.type === 'kind' ? x.srs : null,
       })),
     });
@@ -6781,6 +6908,7 @@
       save(true);
       gain(kind === 'w_email' ? C.XP.writing_email : C.XP.writing_essay, 'nộp bài ' + info.short);
       progress('writing', 1);
+      toeicReviewProgress(att);
       gradeAttempt(att);
     }
 
@@ -7018,6 +7146,7 @@
       save(true);
       gain(C.XP.writing_q15, 'nộp bài ' + info.short);
       progress('writing', 1);
+      toeicReviewProgress(att);
       gradeAttempt(att);
     }
 
@@ -7317,6 +7446,7 @@
       S.attempts.push(att);
       gain(C.XP.speaking, 'làm bài ' + info.short);
       progress('speaking', 1);
+      toeicReviewProgress(att);
       uploadRecordings(att.id, blobs.slice());
       gradeAttempt(att);
     }
@@ -8824,18 +8954,19 @@
       if (!S.ivActive || S.ivActive.id !== sessionId) return;
       const applied = C.ivApplyReply(S.ivActive, qIndex, r, !!forceDone, Date.now());
       S.ivActive = applied.active;
+      let planKind = '';
       if (applied.finishedQuestion) {
         const xong = S.ivActive.items[qIndex];
+        // Xét trước khi ghi điểm: thẻ đang đến hạn/còn yếu thì câu này là một mục Ôn tập
+        planKind = xong && C.ivCountsAsReview(S.concepts[xong.cardId], today()) ? 'on_tap' : 'interview';
         if (xong && xong.review && !xong.recorded) {
           ivRecordItem(xong);
           S.ivActive = C.ivMarkRecorded(S.ivActive, qIndex, Date.now());
         }
       }
-      // Tính nhiệm vụ phỏng vấn ngay khi xong câu đầu tiên (tránh mất nếu rời giữa chừng hoặc tổng kết lỗi).
-      if (applied.shouldCountQuest) {
-        S.ivActive = C.ivMarkQuestCounted(S.ivActive, Date.now());
-        progress('interview', 1);
-      }
+      // Tính từng câu ngay khi xong lượt hỏi đáp (tránh mất nếu rời giữa chừng hoặc tổng kết lỗi).
+      if (applied.shouldCountQuest) S.ivActive = C.ivMarkQuestCounted(S.ivActive, Date.now());
+      if (planKind) progress(planKind, 1);
       save(true);
       if (ivLive.viewRefresh) {
         ivLive.viewRefresh();
@@ -9777,11 +9908,12 @@
 
     const dsaReview = C.dsaReviewList(problems, S.dsa, today());
     const dsaReviewHtml = reviewSectionHtml({
-      desc: 'Bài đã giải đến hạn ôn (viết lại từ đầu, không nhìn code cũ), bài giải chật vật (nhiều lần sai hoặc phải mở gợi ý) và bài nộp sai rồi bỏ dở. Giải lại tốt thì bài lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
+      desc: 'Bài đã giải đến hạn ôn, bài giải chật vật (nhiều lần sai hoặc phải mở gợi ý) và bài nộp sai rồi bỏ dở. Ôn bài đã giải là làm một bài KHÁC cùng chủ đề (ưu tiên bài chưa làm), giải tốt thì bài gốc lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
       empty: 'Chưa có bài nào cần ôn. Bài nộp sai rồi bỏ dở hoặc giải chật vật sẽ vào đây.',
       boxes: C.srsBoxCounts(problems.map(p => C.dsaSrsOf(S.dsa && S.dsa[p.id]))),
       items: dsaReview.map(x => ({
-        href: '#/dsa/' + encodeURIComponent(x.problem.id) + (x.reason === 'chua-xong' ? '' : '?on=1'),
+        // Bài đã giải: ôn bằng một bài KHÁC cùng chủ đề (chưa làm trước); không còn bài nào thì viết lại bài cũ từ đầu
+        href: dsaReviewHref(x),
         title: x.problem.title,
         sub: x.reason === 'chua-xong' ? 'Đã nộp ' + (x.entry.attempts || 0) + ' lần, chưa Accepted' : 'Lần trước ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
         reason: x.reason, srs: x.srs,
@@ -9880,6 +10012,8 @@
     const prevProb = idx > 0 ? problems[idx - 1] : null;
     const nextProb = idx < problems.length - 1 ? problems[idx + 1] : null;
     const entry = dsaEntry(prob.id);
+    // Ôn tập cho một bài khác cùng chủ đề (?on-cho=<bài gốc>): giải bài này thì bài gốc được ghi kết quả ôn
+    const onCho = (() => { const id = routeQuery().get('on-cho'); return id && id !== prob.id && dsaProblemFor(id) ? id : ''; })();
     // Mở từ phần Ôn tập (?on=1): cất code cũ, viết lại từ đầu không nhìn bài cũ, đóng gợi ý
     if (routeQuery().get('on') === '1') {
       if (entry.solved && entry.code && Object.keys(entry.code).length) { entry.codeTruocOn = Object.assign({}, entry.code); entry.code = {}; }
@@ -10351,6 +10485,8 @@
       selTestIdx = failIdx >= 0 ? failIdx : 0;
 
       if (mode === 'submit') {
+        // Xét trước khi cập nhật lượt nộp: bài này (hoặc bài gốc ?on-cho=) có đang là mục Ôn tập không
+        const isReviewSolve = C.dsaCountsAsReview(entry, today()) || !!(onCho && C.dsaCountsAsReview(dsaEntry(onCho), today()));
         entry.attempts = (entry.attempts || 0) + 1;
         entry.lastVerdict = res.verdict;
         entry.lastAt = Date.now();
@@ -10358,7 +10494,9 @@
           const firstSolve = !entry.solved;
           entry.solved = true;
           entry.failStreak = 0;
+          const qNow = C.dsaSolveQuality(entry.srsFails, entry.srsHints);
           Object.assign(entry, C.dsaRecordSolve(entry, today()));   // hộp ôn tập theo số lần sai và gợi ý
+          if (onCho) { const pe = dsaEntry(onCho); Object.assign(pe, C.dsaRecordReviewFor(pe, qNow, today())); toast('Đã ghi kết quả ôn cho bài "' + dsaProblemFor(onCho).title + '"', 'ok'); }
           if (!entry.solvedLangs.includes(lang)) entry.solvedLangs.push(lang);
           if (S.studyPlan && Array.isArray(S.studyPlan.dsaPriority)) {
             S.studyPlan.dsaPriority = S.studyPlan.dsaPriority.filter(x => x && x.id !== prob.id);
@@ -10369,7 +10507,9 @@
           } else {
             toast('Accepted! Đạt ' + res.passed + '/' + res.total + ' test.', 'ok');
           }
-          progress('dsa', 1);
+          // Bài mới tính vào bước DSA; giải lại bài cũ để ôn chỉ tính vào Ôn tập
+          if (!isReviewSolve || firstSolve) progress('dsa', 1);
+          if (isReviewSolve) progress('on_tap', 1);
           renderSidebar('dsa');
         } else {
           entry.failStreak = (entry.failStreak || 0) + 1;
@@ -10404,7 +10544,8 @@
       </div>`).join('');
 
     const numStr = String(idx + 1).padStart(2, '0');
-    view.innerHTML = page(`
+    const onChoHtml = onCho ? `<div class="card card-pad review-note">${I('rotate-ccw')}<div>Ôn tập cho bài "<b>${esc(dsaProblemFor(onCho).title)}</b>": đây là bài khác cùng chủ đề. Giải xong thì bài gốc được ghi kết quả ôn.</div></div>` : '';
+    view.innerHTML = page(`${onChoHtml}
       <div class="game-head dsa-top-head">
         <a class="btn ghost sm" href="#/dsa">${I('chevron-left')}Danh sách</a>
         <b>#${numStr} · ${esc(prob.title)}</b>
@@ -15060,11 +15201,11 @@
           const rl = C.kotlinReviewList(ensureKotlinLab(), lessonsById, today());
           const labNow = ensureKotlinLab();
           return reviewSectionHtml({
-            desc: 'Bài tập đến hạn ôn (làm lại từ code khởi đầu), bài làm chật vật (nhiều lần chấm, mở gợi ý hoặc xem lời giải) và bài học có câu hỏi nhanh làm sai. Làm lại tốt thì lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
+            desc: 'Bài tập đến hạn ôn, bài làm chật vật (nhiều lần chấm, mở gợi ý hoặc xem lời giải) và bài học có câu hỏi nhanh làm sai. Ôn là làm một bài KHÁC cùng kiến thức: bài cùng bài học mà bạn chưa làm, hoặc bài mới AI soạn (đã chạy thử lời giải). Làm tốt thì bài gốc lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
             empty: 'Chưa có bài nào cần ôn. Bài làm chật vật hoặc câu hỏi nhanh làm sai sẽ vào đây.',
             boxes: C.srsBoxCounts(Object.values(labNow.exercises).map(e => C.kotlinSrsOf(e))),
             items: rl.map(x => ({
-              href: x.type === 'quiz' ? '#/kotlin/bai/' + encodeURIComponent(x.lessonId) + '?focus=quiz' : '#/kotlin/bai/' + encodeURIComponent(x.lessonId) + '?ex=' + encodeURIComponent(x.id) + '&on=1',
+              href: x.type === 'quiz' ? '#/kotlin/bai/' + encodeURIComponent(x.lessonId) + '?focus=quiz' : '#/kotlin/on/' + encodeURIComponent(x.id),
               title: (x.lesson ? x.lesson.title : x.lessonId) + (x.type === 'quiz' ? ' · Câu hỏi nhanh' : ' · Bài tập ' + x.id.split('-e').pop()),
               sub: x.type === 'quiz' ? x.wrong + ' câu làm sai, bấm để ôn lại' : 'Lần trước ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
               reason: x.reason, srs: x.srs,
@@ -15147,6 +15288,88 @@
         if (!dead) render();
       });
     }
+  }
+
+  // Ôn tập một bài Kotlin bằng bài KHÁC cùng kiến thức: bài cùng bài học chưa làm → bài AI soạn mới → (bất đắc dĩ) bài cũ làm lại từ đầu
+  function viewKotlinReview(baseId) {
+    ensureKotlinLab();
+    const lessonId = String(baseId || '').replace(/-e\d+$/, '');
+    const chId = lessonId.slice(0, 3);
+    let dead = false, widget = null, timer = null;
+    onCleanup(() => { dead = true; if (widget) { try { widget.destroy(); } catch (e) { /* bỏ qua */ } widget = null; } if (timer) clearInterval(timer); });
+    const back = `<a class="btn ghost sm" href="#/kotlin">${I('chevron-left')}Xưởng Kotlin</a>`;
+    const fail = msg => { view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập Kotlin</b></div><div class="card card-pad empty">${esc(msg)}</div>`); };
+    if (!C.kotlinIsExerciseId(baseId)) return fail('Không có bài tập ' + baseId);
+    const baseSrs0 = C.kotlinSrsOf(ensureKotlinLab().exercises[baseId]);
+    let onTapCounted = !!(baseSrs0 && baseSrs0.day === today());   // đã ôn bài gốc hôm nay thì không tính lại
+    view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập Kotlin</b></div><div class="card card-pad center-col"><div class="spinner"></div><p>Đang chuẩn bị bài ôn…</p></div>`);
+    loadKotlinChapter(chId).then(async chData => {
+      if (dead) return;
+      const lesson = chData && (chData.lessons || []).find(l => l.id === lessonId);
+      const base = lesson && (lesson.exercises || []).find(e => e.id === baseId);
+      if (!lesson || !base) return fail('Không tìm thấy bài ' + baseId);
+      let ex = C.kotlinReviewSibling(lesson.exercises, ensureKotlinLab(), baseId);
+      let source = ex ? 'sibling' : '';
+      let aiErr = '';
+      const canAi = /^c0[1-8]-/.test(baseId) && base.kind !== 'android' && base.kind !== 'task';
+      async function fromAi(fresh) {
+        const t0 = Date.now();
+        view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập · ${esc(lesson.title)}</b></div><div class="card card-pad center-col"><div class="spinner"></div><p>AI đang soạn bài mới cùng kiến thức với "${esc(base.title)}" rồi chạy thử lời giải… <b id="kvEl">0</b> giây</p><p class="small muted">Thường mất 30–90 giây. Bài soạn xong được lưu lại để lần sau mở ra ngay.</p></div>`);
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => { const el = document.getElementById('kvEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+        try {
+          const lab = ensureKotlinLab();
+          const solvedIds = Object.keys(lab.exercises).filter(id => C.kotlinIsVariantId(id) && C.kotlinIsExerciseDone(lab.exercises[id]));
+          const r = await api('/kotlin/variant?ex=' + encodeURIComponent(baseId) + '&solved=' + encodeURIComponent(solvedIds.join(',')) + (fresh ? '&fresh=1' : ''));
+          return r.ex;
+        } catch (e) { aiErr = e.message; return null; }
+        finally { clearInterval(timer); timer = null; }
+      }
+      if (!ex && canAi) { ex = await fromAi(false); if (ex) source = 'ai'; }
+      if (dead) return;
+      if (!ex) {
+        // Không còn bài khác: làm lại bài cũ, cất bài cũ để viết lại từ đầu
+        ex = base; source = 'same';
+        const lx = ensureKotlinLab();
+        if (lx.drafts[baseId] !== undefined) { lx.drafts[baseId + '@truoc-on'] = lx.drafts[baseId]; delete lx.drafts[baseId]; save(); }
+      }
+      mount(ex, source);
+
+      function mount(cur, src) {
+        if (widget) { try { widget.destroy(); } catch (e) { /* bỏ qua */ } widget = null; }
+        const note = src === 'sibling'
+          ? `Bài khác cùng bài học mà bạn chưa làm, luyện đúng kiến thức của "<b>${esc(base.title)}</b>".`
+          : src === 'ai'
+            ? `Bài mới do AI soạn cùng kiến thức với "<b>${esc(base.title)}</b>", lời giải đã được chạy thử với mọi test.`
+            : `Chưa có bài khác cho bài này${aiErr ? ' (AI chưa soạn được: ' + esc(aiErr) + ')' : ''}, nên làm lại "<b>${esc(base.title)}</b>" từ code khởi đầu.`;
+        view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập · ${esc(lesson.title)}</b><span class="spacer"></span>${canAi ? `<button type="button" class="btn sm ghost" data-kv="fresh">${I('rotate-ccw')}Đổi bài khác</button>` : ''}</div>
+          <div class="card card-pad review-note">${I('rotate-ccw')}<div>${note} Làm tốt thì bài gốc lên hộp ôn tập.</div></div>
+          <div id="kvHost"></div>`);
+        widget = mountKotlinExerciseWidget(document.getElementById('kvHost'), cur, {
+          lessonId: lesson.id, lessonTitle: lesson.title, chapterId: chId, isProject: false,
+          nextAfterAcceptHtml: `<a class="btn sm primary" href="#/kotlin">${I('check')}Về Xưởng Kotlin</a>`,
+          registerBeforeFlush: fn => onBeforeFlush(fn),
+          onAccepted: () => {
+            const lab = ensureKotlinLab();
+            const e = lab.exercises[cur.id];
+            const q = e && e.srs ? e.srs.last : 3;
+            if (cur.id !== baseId) S.kotlinLab = C.kotlinRecordReview(lab, baseId, q, today());
+            save();
+            toast('Đã ghi kết quả ôn cho "' + base.title + '"', 'ok');
+            if (!onTapCounted) { onTapCounted = true; progress('on_tap', 1); }
+          },
+          onStateChange: () => {},
+        });
+      }
+      view.onclick = async e => {
+        const b = e.target.closest('[data-kv]');
+        if (b && b.dataset.kv === 'fresh' && canAi) {
+          const nx = await fromAi(true);
+          if (dead) return;
+          if (nx) mount(nx, 'ai'); else { toast('AI chưa soạn được bài khác: ' + aiErr, 'bad'); mount(ex, source); }
+        }
+      };
+    }).catch(e => { if (!dead) fail('Không tải được bài học: ' + e.message); });
   }
 
   function viewKotlinLesson(lessonId) {

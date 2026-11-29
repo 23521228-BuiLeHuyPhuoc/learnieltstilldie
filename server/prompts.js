@@ -123,6 +123,9 @@ const ETS_LEVELS = {
   s_q12: 'Score levels: 3 = highly intelligible, only minor lapses in pronunciation, stress or pacing; 2 = generally intelligible with some lapses; 1 = often hard to understand; 0 = no response.',
   s_q11: 'Score levels: 5 = clear opinion with well-supported reasons and examples, highly intelligible, sustained, only minor errors; 4 = clear opinion, generally well supported, some lapses that do not obscure meaning; 3 = opinion with limited support, intelligible but with noticeable problems; 2 = limited support, intelligibility problems; 1 = very limited or barely relevant; 0 = no response.',
 };
+// Code do AI viết sẽ được biên dịch và chạy trên máy: chặn mọi thứ đụng tới file, mạng, tiến trình, hệ thống
+const KOTLIN_UNSAFE = /\b(java\.io|java\.nio|java\.net|kotlin\.io\.path|ProcessBuilder|Runtime\s*\.|System\s*\.\s*(exit|getenv|setProperty|load)|File\s*\(|Paths?\s*\.|URL\s*\(|Socket|Thread\s*\(|ClassLoader|reflect|deleteRecursively|writeText|readText|appendText|exec\s*\()/;
+function kotlinUnsafe(code) { return KOTLIN_UNSAFE.test(String(code || '')); }
 function cardRefObj(card, includeSummary) {
   const o = { concept: card.concept };
   if (includeSummary) o.summary = card.summary;
@@ -1613,6 +1616,46 @@ Return a JSON object:
   },
 
   // Đợt N: Nhận xét cách viết sau khi bài tập Xưởng Kotlin đã chạy đạt (Accepted), chỉ góp ý trong phạm vi khái niệm đã học.
+  // Ôn tập Xưởng Kotlin: bài MỚI cùng kiến thức với một bài cũ (không làm lại bài cũ). Server chạy thật lời giải trước khi đưa.
+  kotlin_variant: {
+    tier: 'strong',
+    prompt: ({ base, lesson, learned, avoid, retryNote }) => {
+      const b = base || {};
+      const l = lesson || {};
+      return `${HEAD}
+You write ONE new practice exercise for a Vietnamese learner of Kotlin who already knows TypeScript. It is for spaced REVIEW: it must practise the SAME knowledge as the original exercise below but be a genuinely DIFFERENT problem (different situation, data and function; not a renamed copy), at the same difficulty (level ${Number(b.level) || 1}).
+Lesson: "${l.title || ''}". Concepts of this lesson: ${JSON.stringify(l.concepts || [])}.
+Use ONLY Kotlin features the learner has already learned (concept list): ${JSON.stringify((learned || []).slice(-80))}. Nothing more advanced.
+Original exercise (do NOT copy it): ${JSON.stringify({ title: b.title, prompt: b.prompt, starter: b.starter, tests: (b.tests || []).slice(0, 4), solution: b.solution })}
+${avoid && avoid.length ? 'Titles of earlier review exercises for this one (make something different from these too): ' + JSON.stringify(avoid.slice(-6)) : ''}
+Rules:
+- "title" and "prompt" in Vietnamese, friendly and concrete like the original. The prompt states the exact function/class signature(s) to write, in backticks.
+- "starter": compiles but must NOT pass the tests (for example returns a placeholder value).
+- "solution": short, correct, idiomatic Kotlin that passes ALL tests.
+- "tests": 3-6 tests in the same style as the original. Each is either {"name", "expr", "expect"} where expr and expect are Kotlin expressions compared with == (for example "\\"abc\\"", "listOf(1, 2)", "true", "42L"), or {"name", "stdin", "stdout"} for a program with main() that reads input. At least one edge case (empty, zero, negative…); you may add "hidden": true to one test.
+- Test expressions run in a separate file WITHOUT imports: they may only call functions or classes defined in the solution and the Kotlin standard library. If coroutines or Flow are needed, define a plain helper function (for example fun resultNow(): Int = runBlocking { … }) in BOTH starter and solution and call that from the tests.
+- Never touch files, network, processes, threads, system properties or reflection.
+- "hints": exactly 3 Vietnamese hints, from a nudge to almost the answer.
+${retryNote ? 'Your previous attempt failed automatic verification: ' + String(retryNote).slice(0, 600) + ' Fix it.' : ''}
+Return a JSON object: {"title": string, "prompt": string, "starter": string, "solution": string, "tests": [...], "hints": [string, string, string]}`;
+    },
+    validate: out => {
+      need(out && isStr(out.title) && isStr(out.prompt) && typeof out.starter === 'string' && isStr(out.solution), 'Thiếu đề, code khởi đầu hoặc lời giải');
+      const tests = arr(out.tests).filter(t => t && ((isStr(t.expr) && isStr(t.expect)) || typeof t.stdout === 'string')).slice(0, 8).map((t, i) => {
+        const name = isStr(t.name) ? t.name.trim().slice(0, 60) : 'test ' + (i + 1);
+        const x = isStr(t.expr) ? { name, expr: t.expr.trim(), expect: t.expect.trim() } : { name, stdin: typeof t.stdin === 'string' ? t.stdin : '', stdout: t.stdout };
+        if (t.hidden === true) x.hidden = true;
+        return x;
+      });
+      need(tests.length >= 2, 'Cần ít nhất 2 test');
+      const hints = arr(out.hints).filter(isStr).map(h => h.trim()).slice(0, 3);
+      need(hints.length === 3, 'Cần đúng 3 gợi ý');
+      const all = [out.starter, out.solution].concat(tests.map(t => (t.expr || '') + ' ' + (t.expect || ''))).join('\n');
+      need(!kotlinUnsafe(all), 'Bài có code đụng tới file, mạng hoặc hệ thống: không dùng');
+      return { title: out.title.trim().slice(0, 120), prompt: out.prompt.trim(), starter: out.starter, solution: out.solution, tests, hints };
+    },
+  },
+
   kotlin_lab_review: {
     tier: 'strong',
     prompt: ({ lessonTitle, exerciseTitle, prompt: exPrompt, code, learnedConcepts }) => {
@@ -1891,4 +1934,5 @@ Return a JSON object:
   },
 };
 
-module.exports = { BUFFER, TASKS };
+module.exports = {
+  kotlinUnsafe, BUFFER, TASKS };

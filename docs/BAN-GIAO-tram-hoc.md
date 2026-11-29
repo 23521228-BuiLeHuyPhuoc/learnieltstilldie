@@ -901,3 +901,56 @@ Người dùng báo AI chấm phỏng vấn "gò bó, không chấm theo ý hi�
 - Trước đây, bấm `start.bat` trong một bản sao phụ sẽ mở ra dữ liệu rỗng, vì `data/user` chỉ có ở thư mục chính.
 - `server/user-dir.js` (có test `tests/user-dir.test.js`): khi chạy từ git worktree phụ, server tự dùng `data/user` của thư mục chính. `TRAM_USER_DIR` vẫn được ưu tiên.
 - **Cách mở hằng ngày:** bấm đúp `E:\ai-thucchien-hoc\start.bat`. Nếu server đang chạy rồi thì nó chỉ mở trình duyệt. Tắt server bằng cách đóng cửa sổ đen.
+
+## Claude: ôn bằng câu/bài MỚI; kế hoạch ngày có Ôn tập, nặng hơn, làm trước được việc ngày mai (2026-11-29)
+Người dùng hỏi vì sao ôn từ cũ, bài Kotlin cũ lại làm đúng câu/bài cũ. Câu trả lời là trước đây link Ôn tập mở lại chính mục đó. Ngoài ra họ muốn kế hoạch mỗi ngày có phần ôn tập, nhiều việc hơn, và cho phép làm luôn việc của ngày mai.
+
+### Ôn tập bằng câu/bài khác, cùng kiến thức
+- **Từ vựng (lật thẻ):** mỗi từ có 4 kiểu hỏi, gồm thấy từ đoán nghĩa, thấy nghĩa nhớ từ, điền từ vào câu ví dụ, và nghe đoán từ. Kiểu hỏi đổi theo số lần đã ôn: `vocabPromptKind(w, extra)`, với điểm bắt đầu theo `rng(hashStr(id))` để các kiểu được chia đều. `vocabCloze` tìm câu ví dụ có từ đó, nhận cả dạng chia s/es/d/ed/ing.
+- **Kotlin:** route mới `#/kotlin/on/<id>` (`viewKotlinReview`), chọn bài ôn theo thứ tự:
+  1. Một bài chưa làm cùng bài học, độ khó gần nhất (`kotlinReviewSibling`).
+  2. Nếu hết bài, AI soạn bài mới cùng khái niệm qua task `kotlin_variant` (tier strong) trong `server/kotlin-variants.js`.
+     - Server chạy thật lời giải của AI và chỉ nhận bài khi lời giải đạt, còn code khởi đầu phải chưa đạt. Sai thì soạn lại một lần, kèm lỗi.
+     - Bài lưu ở `data/user/kotlin-variants.json` với id `<gốc>-btN`, chấm theo id này.
+     - Chỉ chương 1–8. Chặn code đụng file, mạng hay tiến trình (`kotlinUnsafe`).
+  3. Nếu vẫn không được, làm lại bài gốc từ code khởi đầu.
+
+  Làm bài ôn đạt thì bài gốc được ghi hộp (`kotlinRecordReview`). Nút "Đổi bài khác" xin AI một bài mới.
+- **DSA:** bài đã giải được ôn bằng bài khác cùng chủ đề, ưu tiên bài chưa làm (`dsaReviewPick`), link `#/dsa/<bài khác>?on-cho=<bài gốc>`. Giải đạt thì bài gốc được ghi hộp (`dsaRecordReviewFor`).
+- **TOEIC:** đề làm kém được ôn bằng một đề mới cùng dạng (`?on=<id lượt cũ>`). Trên đầu đề nhắc lại tối đa 4 lỗi lần trước. Đề mới đạt từ 55% trở lên thì lượt cũ rời khỏi danh sách Ôn tập.
+- **Phỏng vấn và Ngữ pháp** vốn đã hỏi câu mới mỗi lần nên không đổi.
+
+### Kế hoạch ngày (`PLAN_V = 3`)
+Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
+- **Bước Ôn tập mới** (`kind: 'on_tap'`, nhóm "Ôn tập"):
+  - Đếm mục cũ đến hạn hoặc còn yếu ở Phỏng vấn, DSA, Kotlin và TOEIC (`planReviewCounts`). Mục đã ôn hôm nay không tính lại.
+  - Chỉ tiêu tối đa 6 (`ON_TAP_CAP`). Chip trên bước dẫn tới phần Ôn tập của từng mục.
+  - Từ vựng và Ngữ pháp đã có bước riêng nên không đếm ở đây.
+  - Nút "Đi" mở `#/on-tap/tiep-theo` (`resolveReviewNext`), vào thẳng mục ôn kế tiếp theo thứ tự Kotlin → TOEIC → Phỏng vấn → DSA.
+- **Cách đếm:**
+  - Phỏng vấn: thẻ đến hạn hoặc còn yếu tính vào Ôn tập (`ivCountsAsReview`), thẻ mới tính vào bước Phỏng vấn. Mỗi câu xong lượt hỏi đáp được tính ngay, không đợi cả buổi.
+  - DSA: bài ôn tính vào Ôn tập (`dsaCountsAsReview`); nếu là bài chưa giải lần nào thì tính cả vào bước DSA.
+  - Kotlin: làm đạt bài ở `#/kotlin/on/...` thì tính vào Ôn tập, mỗi bài gốc một lần mỗi ngày.
+  - TOEIC: lượt mở từ Ôn tập, hoặc lượt thuộc dạng đề đang đến hạn hay còn yếu (`toeicCountsAsReview`), tính cả vào Speaking/Writing lẫn Ôn tập.
+- **Nặng hơn:**
+  - Ôn từ đến hạn tối đa 80 từ (trước là 60).
+  - Ngữ pháp ít nhất 2 chủ điểm trước ngày thi.
+  - Speaking ít nhất 2 bài.
+  - Kotlin 2 bài.
+  - Phỏng vấn (3 câu mới, id `job-iv`) và DSA (1 bài, id `job-dsa`) thành bước riêng mỗi ngày.
+  - Bước `job` giờ chỉ xoay giữa các project, khi tới ngày gợi ý của lộ trình hoặc bật mở sớm (`rotatingJobKinds`).
+  - Với dữ liệu thật ngày 29/11, kế hoạch có 10 bước, khoảng 215 phút học cộng 4 phiên khóa luận.
+- **Làm trước việc ngày mai:**
+  - Bước đã xong (trừ ôn từ đến hạn và Ôn tập) có nút "Làm luôn phần ngày mai" (`armWorkAhead`, đặt `ahead: true`).
+  - Bấm nút thì kế hoạch ngày mai được soạn sẵn (`preplanned: true`) và trang mở bước đó. Từ đó phần làm thêm cùng loại ghi vào ngày mai (`applyEventAhead`).
+  - Bước ngày mai làm xong trước được đánh dấu `doneAhead`. Sáng hôm sau `ensureDay` tính lại kế hoạch, nhưng `upgradeDayPlan` giữ bước đó ở trạng thái đã xong. Nếu cả ngày đã làm trước xong thì chuỗi ngày vẫn được giữ.
+  - Trang Hôm nay có khối "Ngày mai đã làm trước".
+- **Đã thử trên server thử 8780** (bản sao dữ liệu thật):
+  - Kế hoạch bản cũ nâng lên 10 bước và giữ tiến độ.
+  - Bấm "Làm luôn phần ngày mai" ở bước Kotlin thì ngày 30/11 được soạn sẵn và trang mở bài Kotlin kế tiếp; tải lại trang vẫn giữ lựa chọn.
+  - "Đi" ở bước Ôn tập mở bài ôn Kotlin cùng bài học. Giải đạt thì Ôn tập lên 1/6 và bài gốc lên hộp 2.
+  - Bài ôn do AI soạn ("Đổi thời gian sang giây", cho bài c01-l03-e2): lời giải chạy đạt trên kotlinc.
+- **Test:**
+  - `tests/core.test.js` 55 test, trong đó có test mới cho kiểu hỏi từ vựng, bài ôn khác, bước Ôn tập và làm trước ngày mai.
+  - `tests/kotlin-variants.test.js` 5 test.
+  - `tests/prompts.test.js` 18 test.

@@ -22,6 +22,7 @@ const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
 const Thesis = require('./thesis.js');
 const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
+const { KotlinVariants } = require('./kotlin-variants.js');
 let fixbot = null;   // chatbot sửa app, tạo sau khi có cài đặt
 
 const ROOT = path.join(__dirname, '..');
@@ -435,7 +436,21 @@ function enrichMentor(input) {
 }
 
 // ---------- Xưởng Kotlin: tra bài tập theo id ----------
+// Ôn tập Kotlin bằng bài mới cùng kiến thức (server/kotlin-variants.js)
+const kotlinVariants = new KotlinVariants({
+  userDir: USER,
+  readLesson: lessonId => {
+    const ch = readStaticJson(path.join('data', 'kotlin', 'lessons', String(lessonId).slice(0, 3) + '.json'));
+    const lesson = ch && (ch.lessons || []).find(l => l.id === lessonId);
+    return lesson ? { lesson, chapter: ch } : null;
+  },
+  curriculum: () => readStaticJson(path.join('data', 'kotlin', 'curriculum.json')),
+  generate: input => ai.enqueue({ kind: 'kotlin_variant', tier: TASKS.kotlin_variant.tier, priority: 'high', prompt: TASKS.kotlin_variant.prompt(input), validate: out => TASKS.kotlin_variant.validate(out, input) }),
+  run: t => KotlinRunner.runExercise(t, { kotlinHome: settings.kotlinHome }),
+});
 function findKotlinExercise(id) {
+  // Bài ôn tập do AI soạn (id <bài gốc>-btN), đã chạy thật lời giải trước khi lưu
+  if (Core.kotlinIsVariantId(id)) return kotlinVariants.get(id);
   // Chương c01–c17 và Project thật p01–p02 (Core.kotlinIsExerciseId chặn mọi id lạ, kể cả đường dẫn).
   if (!Core.kotlinIsExerciseId(id)) return null;
   const ch = readStaticJson(path.join('data', 'kotlin', 'lessons', Core.kotlinChapterIdOf(id) + '.json'));
@@ -869,6 +884,12 @@ async function api(req, res, pathname, query) {
     const b = await readBody(req);
     try { return send(res, 200, await KotlinRunner.runProgram(String(b.code || ''), { kotlinHome: settings.kotlinHome, stdin: String(b.stdin || '') })); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  if (pathname === '/api/kotlin/variant' && m === 'GET') {
+    // ?ex=<bài gốc>&fresh=1&solved=<id,id>: bài ôn mới cùng kiến thức (AI soạn, đã chạy thật lời giải)
+    const solved = String(query.get('solved') || '').split(',').filter(x => Core.kotlinIsVariantId(x));
+    try { return send(res, 200, await kotlinVariants.variantFor(String(query.get('ex') || ''), { fresh: query.get('fresh') === '1', solvedIds: solved })); }
+    catch (e) { return send(res, e.status || 500, { error: e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi thử lại.' : e.message }); }
   }
   if (pathname === '/api/kotlin/check' && m === 'POST') {
     // Chấm bài tập theo id: test lấy từ data/kotlin/lessons trên máy, không nhận test từ trình duyệt.

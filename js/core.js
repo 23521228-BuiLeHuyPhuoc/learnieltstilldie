@@ -431,7 +431,10 @@
     return active[((dayIdx % active.length) + active.length) % active.length];
   }
 
-  const REVIEW_CAP = 60;
+  const REVIEW_CAP = 80;
+  // planV 3: thêm bước Ôn tập (on_tap), Phỏng vấn & DSA thành bước riêng mỗi ngày, Kotlin 2 bài; ngày lưu bản cũ tự nâng cấp và giữ tiến độ.
+  const PLAN_V = 3;
+  const ON_TAP_CAP = 6;
   const SPEAKING_ORDER = ['s_q12', 's_q34', 's_q57', 's_q810', 's_q11'];
   const SPEAKING_NAMES = {
     s_q12: 'Speaking Q1–2 · Đọc to đoạn văn',
@@ -599,6 +602,14 @@
       return String(step.detail || '');
     }
 
+    if (step.kind === 'on_tap' || step.id === 'on_tap') {
+      const rc = planReviewCounts(c, k);
+      const parts = planReviewParts(rc);
+      return parts.length
+        ? 'Đang chờ ôn: ' + parts.join(' · ') + ' · mỗi mục là câu/bài MỚI cùng kiến thức'
+        : 'Đã ôn hết các mục đến hạn · làm thêm ở mục Ôn tập của từng phần nếu muốn';
+    }
+
     if (step.id === 'kotlin' || step.kind === 'kotlin') {
       const cur = c.kotlinCurriculum || null;
       const lab = state.kotlinLab || c.kotlinLab || null;
@@ -674,6 +685,32 @@
       const start = planTrackStart(kind, roadmap);
       return !start || k >= start;
     });
+  }
+  // Bước 'job' xoay vòng chỉ còn các project (Phỏng vấn và DSA đã thành bước riêng mỗi ngày).
+  function rotatingJobKinds(today, ctx) {
+    return eligibleJobKinds(today, ctx).filter(kind => kind !== 'interview' && kind !== 'dsa');
+  }
+  // Số mục Ôn tập đang chờ ở Phỏng vấn, DSA, Kotlin, TOEIC (từ vựng và ngữ pháp đã có bước riêng). Mục vừa làm hôm nay không tính.
+  function planReviewCounts(ctx, today) {
+    const c = ctx || {};
+    const k = today || c.today || dayKey();
+    const state = c.state || {};
+    const set = c.settings || {};
+    const en = normalizeEnabledTracks(set.enabledTracks !== undefined ? set.enabledTracks : c.enabledTracks);
+    const toeicDate = String(set.toeicDate || c.toeicDate || '2026-12-25');
+    const concepts = state.concepts || {};
+    const dsaMap = state.dsa || {};
+    const interview = en.interview === false ? 0 : Object.keys(concepts).filter(id => ivCountsAsReview(concepts[id], k)).length;
+    const dsa = en.dsa === false ? 0 : Object.keys(dsaMap).filter(id => dsaCountsAsReview(dsaMap[id], k)).length;
+    const kotlin = en.kotlin === false ? 0 : kotlinReviewList(state.kotlinLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
+    const toeic = (en.toeic === false || diffDays(k, toeicDate) < 0) ? 0
+      : toeicReviewList(state.attempts, null, k).filter(x => (x.type === 'redo' ? dayKey(x.att.t) !== k : !(x.srs && x.srs.day === k))).length;
+    return { interview, dsa, kotlin, toeic, total: interview + dsa + kotlin + toeic };
+  }
+  function planReviewParts(rc) {
+    const r = rc || {};
+    return [['Phỏng vấn', r.interview], ['DSA', r.dsa], ['Kotlin', r.kotlin], ['TOEIC', r.toeic]]
+      .filter(x => Number(x[1]) > 0).map(x => x[0] + ' ' + x[1]);
   }
   function buildJobStep(kind, ctx, pool, planDate) {
     const c = ctx || {};
@@ -811,7 +848,8 @@
       const gDueCount = topics.length
         ? gNextItems.length
         : Math.max(0, Math.round(Number(c.grammarDueCount) || 0));
-      const target = (pastToeic || gDueCount <= 0) ? 1 : clampNum(Math.ceil(gDueCount / daysToToeic), 1, 3);
+      // Trước ngày thi: ít nhất 2 chủ điểm khi còn từ 2 chủ điểm cần ôn.
+      const target = (pastToeic || gDueCount <= 0) ? 1 : clampNum(Math.ceil(gDueCount / daysToToeic), Math.min(2, gDueCount), 3);
       const gStep = {
         id: 'grammar',
         kind: 'grammar',
@@ -834,7 +872,7 @@
     if (enabled.toeic !== false && !pastToeic) {
       const { spTotal, wrTotal } = countToeicAttempts(attempts);
 
-      const spTarget = clampNum(Math.ceil(Math.max(0, 30 - spTotal) / daysToToeic), 1, 3);
+      const spTarget = clampNum(Math.ceil(Math.max(0, 30 - spTotal) / daysToToeic), 2, 3);
       const bestSp = nextSpeakingKind(attempts);
       const spStep = {
         id: 'speaking',
@@ -871,6 +909,27 @@
       };
       wrStep.detail = planStepDetail(wrStep, k, c);
       steps.push(wrStep);
+    }
+
+    // 5b. Ôn tập: câu/bài MỚI cùng kiến thức cho các mục cũ đến hạn hoặc còn yếu (Phỏng vấn, DSA, Kotlin, TOEIC).
+    const rc = planReviewCounts(c, k);
+    if (rc.total > 0) {
+      const target = Math.min(rc.total, ON_TAP_CAP);
+      const otStep = {
+        id: 'on_tap',
+        kind: 'on_tap',
+        group: 'review',
+        label: 'Ôn tập: làm ' + target + ' mục cũ bằng câu/bài mới',
+        detail: '',
+        target,
+        progress: 0,
+        xp: clampNum(20 + target * 6, 25, 60),
+        href: '#/on-tap/tiep-theo',
+        unit: 'mục',
+        minutes: target * 6,
+      };
+      otStep.detail = planStepDetail(otStep, k, c);
+      steps.push(otStep);
     }
 
     // 6. Khóa luận: ưu tiên ước tính theo sheet (thesisSummary), không có dữ liệu sheet thì dùng thesisTargetHours.
@@ -926,37 +985,44 @@
         id: 'kotlin',
         kind: 'kotlin',
         group: 'job',
-        label: 'Kotlin: học 1 bài',
+        label: 'Kotlin: học 2 bài',
         detail: '',
-        target: 1,
+        target: 2,
         progress: 0,
-        xp: 40,
+        xp: 60,
         href: '#/kotlin/tiep-theo',
         unit: 'bài',
-        minutes: 20,
+        minutes: 40,
       };
       ktStep.detail = planStepDetail(ktStep, k, c);
       steps.push(ktStep);
     }
 
-    // 7. Một việc Đi làm xoay vòng (không chọn kotlin để khỏi trùng bước riêng): ưu tiên mục nhiều lỗi trong studyPlan.
-    const pool = eligibleJobKinds(k, c);
+    // 7. Phỏng vấn và DSA: bước riêng mỗi ngày (câu/bài ôn lại tính vào bước Ôn tập, không tính ở đây).
+    if (enabled.interview !== false) {
+      const boostN = Array.isArray(sp.conceptBoost) ? sp.conceptBoost.length : 0;
+      steps.push({
+        id: 'job-iv', kind: 'interview', group: 'job',
+        label: 'Phỏng vấn: trả lời 3 câu mới',
+        detail: boostN ? ('Có ' + boostN + ' thẻ kiến thức cần củng cố từ lỗi gần đây') : 'Mỗi câu xong lượt hỏi đáp được tính ngay · có thể chọn Trộn chủ đề',
+        target: 3, progress: 0, xp: 45, href: '#/phong-van', unit: 'câu', minutes: 20,
+      });
+    }
+    if (enabled.dsa !== false) {
+      const dsaN = Array.isArray(sp.dsaPriority) ? sp.dsaPriority.length : 0;
+      steps.push({
+        id: 'job-dsa', kind: 'dsa', group: 'job',
+        label: 'DSA: giải 1 bài',
+        detail: dsaN ? ('Có ' + dsaN + ' bài cần củng cố từ review gần đây') : 'Chọn 1 bài Easy/Medium và nộp đạt Accepted',
+        target: 1, progress: 0, xp: 40, href: '#/dsa', unit: 'bài', minutes: 30,
+      });
+    }
+
+    // 8. Project xoay vòng theo ngày (chỉ khi tới ngày gợi ý của lộ trình hoặc bật "mở sớm").
+    const pool = rotatingJobKinds(k, c);
     if (pool.length) {
-      const errCounts = {
-        interview: Array.isArray(sp.conceptBoost) ? sp.conceptBoost.length : (Number(c.conceptErrors) || 0),
-        dsa: Array.isArray(sp.dsaPriority) ? sp.dsaPriority.length : (Number(c.dsaErrors) || 0),
-        project_rn: 0,
-        project_kt: 0,
-      };
       const dayIdx = diffDays('2026-01-01', k);
-      const maxErr = Math.max.apply(null, pool.map(jk => errCounts[jk] || 0));
-      let chosen;
-      if (maxErr > 0) {
-        const tied = pool.filter(jk => (errCounts[jk] || 0) === maxErr);
-        chosen = tied[((dayIdx % tied.length) + tied.length) % tied.length];
-      } else {
-        chosen = pool[((dayIdx % pool.length) + pool.length) % pool.length];
-      }
+      const chosen = pool[((dayIdx % pool.length) + pool.length) % pool.length];
       steps.push(buildJobStep(chosen, c, pool, k));
     }
 
@@ -1003,6 +1069,9 @@
     if (q.kind === 'vocab_new') return 'Học ' + newTarget + ' từ mới (bản nhẹ)';
     if (q.kind === 'grammar') return 'Ngữ pháp: luyện ' + newTarget + ' chủ điểm (bản nhẹ)';
     if (q.kind === 'thesis') return 'Khóa luận: ' + newTarget + ' phiên tập trung 50 phút (bản nhẹ)';
+    if (q.kind === 'kotlin') return 'Kotlin: học ' + newTarget + ' bài (bản nhẹ)';
+    if (q.kind === 'interview') return 'Phỏng vấn: trả lời ' + newTarget + ' câu mới (bản nhẹ)';
+    if (q.kind === 'on_tap') return 'Ôn tập: làm ' + newTarget + ' mục cũ bằng câu/bài mới (bản nhẹ)';
     return base + ' (bản nhẹ)';
   }
   function lightStepMinutes(q, newTarget) {
@@ -1031,8 +1100,10 @@
       changed = true;
       if (q.id === 'job') {
         const refDay = (ctx && ctx.today) || day.date || q.planDate || dayKey();
+        // Ngày đã có bước Phỏng vấn/DSA riêng thì chỉ đổi giữa các project để khỏi trùng loại.
+        const hasOwnIvDsa = day.quests.some(x => x && (x.id === 'job-iv' || x.id === 'job-dsa'));
         const pool = ctx
-          ? eligibleJobKinds(refDay, ctx)
+          ? (hasOwnIvDsa ? rotatingJobKinds(refDay, ctx) : eligibleJobKinds(refDay, ctx))
           : (Array.isArray(q.jobPool) && q.jobPool.length ? q.jobPool : ['interview', 'dsa']);
         const idx = pool.indexOf(q.kind);
         const nextKind = pool.length > 1
@@ -1093,7 +1164,7 @@
   function upgradeDayPlan(day, fresh) {
     const freshList = Array.isArray(fresh) ? fresh.map(q => Object.assign({}, q)) : [];
     if (!day || !Array.isArray(day.quests) || !day.quests.length) {
-      return Object.assign({ rerolled: false, full: false, xp: 0 }, day || {}, { planV: 2, quests: freshList });
+      return Object.assign({ rerolled: false, full: false, xp: 0 }, day || {}, { planV: PLAN_V, quests: freshList });
     }
     const isV2 = Number(day.planV) >= 2;
     const prevById = new Map();
@@ -1140,6 +1211,13 @@
         return;
       }
       const pKind = (pId && pId.kind === fq.kind) ? pId : prevByKind.get(fq.kind);
+      // Bước đã làm trước từ hôm qua: giữ đã xong, không tăng chỉ tiêu theo kế hoạch tính lại.
+      if (pKind && pKind.done && pKind.doneAhead && !usedKinds.has(pKind.kind)) {
+        out.push(Object.assign({}, fq, { label: pKind.label || fq.label, target: pKind.target, progress: pKind.progress, done: true, doneAhead: true }));
+        usedIds.add(fq.id);
+        usedKinds.add(fq.kind);
+        return;
+      }
       let rawProg = pKind ? (Number(pKind.progress) || 0) : 0;
       if (!isV2 && !pKind && fq.kind === 'vocab_new' && Number(day.newLearned) > 0) {
         rawProg = Number(day.newLearned) || 0;
@@ -1149,6 +1227,7 @@
       const nq = Object.assign({}, fq, { progress: prog });
       if (prog >= target) nq.done = true;
       else delete nq.done;
+      if (pKind && pKind.ahead) nq.ahead = true;   // giữ lựa chọn "làm luôn phần ngày mai" khi kế hoạch được tính lại
       out.push(nq);
       usedIds.add(nq.id);
       if (nq.kind) usedKinds.add(nq.kind);
@@ -1168,7 +1247,7 @@
     }
 
     const allDone = out.length > 0 && out.every(q => q.done);
-    return migrateDayPlanRoutes(Object.assign({}, day, { planV: 2, quests: out, full: Boolean(day.full || allDone) })).day;
+    return migrateDayPlanRoutes(Object.assign({}, day, { planV: PLAN_V, quests: out, full: Boolean(day.full || allDone) })).day;
   }
 
   function syncTodayQuests(day, today, ctx) {
@@ -1194,6 +1273,54 @@
     const allDone = quests.length > 0 && quests.every(q => q.done);
     const fullDay = allDone && !day.full;
     return { day: Object.assign({}, day, { quests, full: day.full || allDone }), completed, fullDay };
+  }
+
+  // ---------------- Làm trước việc ngày mai ----------------
+  // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
+  // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
+  const AHEAD_SKIP_KINDS = ['vocab', 'on_tap'];
+  function canWorkAhead(step) {
+    return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
+  }
+  function armWorkAhead(day, stepId) {
+    if (!day || !Array.isArray(day.quests)) return day;
+    let changed = false;
+    const quests = day.quests.map(q => {
+      if (!q || q.id !== stepId || q.ahead || !canWorkAhead(q)) return q;
+      changed = true;
+      return Object.assign({}, q, { ahead: true });
+    });
+    return changed ? Object.assign({}, day, { quests }) : day;
+  }
+  // Ghi một sự kiện tiến độ; phần dư sau khi bước hôm nay đã xong (và đã bật làm trước) chuyển sang nextDay.
+  function applyEventAhead(day, nextDay, kind, amount) {
+    const inc = amount === undefined ? 1 : Number(amount);
+    const list = day && Array.isArray(day.quests) ? day.quests : [];
+    const step = list.find(q => q && q.kind === kind);
+    const room = step && !step.done ? Math.max(0, (Number(step.target) || 0) - (Number(step.progress) || 0)) : 0;
+    const r = applyEvent(day, kind, inc);
+    const out = { day: r.day, completed: r.completed, fullDay: r.fullDay, nextDay: nextDay || null, aheadCompleted: [], aheadFullDay: false, aheadUsed: 0 };
+    const after = (r.day && Array.isArray(r.day.quests) ? r.day.quests : []).find(q => q && q.kind === kind);
+    const left = (inc > 0 ? inc : 0) - room;
+    if (!after || !after.ahead || !after.done || left <= 0 || AHEAD_SKIP_KINDS.includes(kind)) return out;
+    if (!nextDay || !Array.isArray(nextDay.quests)) return out;
+    const nStep = nextDay.quests.find(q => q && q.kind === kind && !q.done);
+    if (!nStep) return out;
+    const use = Math.min(left, Math.max(0, (Number(nStep.target) || 0) - (Number(nStep.progress) || 0)));
+    if (use <= 0) return out;
+    const r2 = applyEvent(nextDay, kind, use);
+    const quests = r2.day.quests.map(q => (q && q.kind === kind && q.done && r2.completed.some(c => c.id === q.id) ? Object.assign({}, q, { doneAhead: true }) : q));
+    out.nextDay = Object.assign({}, r2.day, { quests });
+    out.aheadCompleted = r2.completed;
+    out.aheadFullDay = r2.fullDay;
+    out.aheadUsed = use;
+    return out;
+  }
+  // Các bước của ngày mai đã làm trước được một phần hoặc xong hẳn.
+  function aheadProgressList(nextDay) {
+    return (nextDay && Array.isArray(nextDay.quests) ? nextDay.quests : [])
+      .filter(q => q && (q.done || (Number(q.progress) || 0) > 0))
+      .map(q => ({ id: q.id, kind: q.kind, label: q.label, progress: Number(q.progress) || 0, target: Number(q.target) || 0, unit: q.unit || '', done: !!q.done }));
   }
 
   // Trạng thái hiển thị cho thẻ album trong kho từ mới (mục 7 đợt H):
@@ -1466,17 +1593,27 @@
   }
   // Danh sách "Ôn tập" phỏng vấn: thẻ đã học mà đến hạn, hoặc còn yếu (hộp 1, điểm lần trước ≤ 2, hay còn lỗi cũ ở hộp ≤ 2).
   // Thẻ vừa trả lời sai hôm nay cũng có ở đây (bấm Ôn tập là hỏi lại được ngay). Thứ tự: đến hạn trước, rồi hộp thấp, điểm thấp, nhiều lỗi.
+  // Thẻ đã học đang đến hạn ('den-han') hoặc còn yếu ('con-yeu'); thẻ chưa học trả ''.
+  function ivStateReviewReason(st, k) {
+    if (!st || !st.n) return '';
+    if (st.due <= k) return 'den-han';
+    if (st.box <= 1 || st.last <= 2 || (st.misses.length > 0 && st.box <= 2)) return 'con-yeu';
+    return '';
+  }
+  // Trả lời thẻ này có tính là một mục Ôn tập của kế hoạch ngày không (đã trả lời hôm nay rồi thì không tính lại).
+  function ivCountsAsReview(entry, today) {
+    const k = today || dayKey();
+    const st = ivCardState(entry, k);
+    return !!(st && st.day !== k && ivStateReviewReason(st, k));
+  }
   function ivReviewList(cards, concepts, track, today) {
     const k = today || dayKey();
     const cmap = concepts || {};
     const out = [];
     (cards || []).filter(c => ivTrackMatch(c, track)).forEach(c => {
       const st = ivCardState(cmap[c.id], k);
-      if (!st || !st.n) return;
-      const denHan = st.due <= k;
-      const yeu = st.box <= 1 || st.last <= 2 || (st.misses.length > 0 && st.box <= 2);
-      if (!denHan && !yeu) return;
-      out.push({ card: c, state: st, reason: denHan ? 'den-han' : 'con-yeu' });
+      const reason = ivStateReviewReason(st, k);
+      if (reason) out.push({ card: c, state: st, reason });
     });
     out.sort((a, b) =>
       (a.reason === b.reason ? 0 : a.reason === 'den-han' ? -1 : 1) ||
@@ -3373,16 +3510,21 @@
     const out = [];
     (problems || []).forEach(p => {
       const e = p && m[p.id];
-      if (!e || typeof e !== 'object') return;
-      if (!e.solved) {
-        if ((Number(e.attempts) || 0) > 0 && e.lastAt && dayKey(e.lastAt) < k) out.push({ problem: p, entry: e, srs: null, reason: 'chua-xong' });
-        return;
-      }
-      const srs = dsaSrsOf(e);
-      const reason = srsReviewReason(srs, k);
-      if (reason) out.push({ problem: p, entry: e, srs, reason });
+      const reason = dsaReviewReason(e, k);
+      if (reason) out.push({ problem: p, entry: e, srs: reason === 'chua-xong' ? null : dsaSrsOf(e), reason });
     });
     return out.sort(srsSort);
+  }
+  function dsaReviewReason(e, today) {
+    const k = today || dayKey();
+    if (!e || typeof e !== 'object') return '';
+    if (!e.solved) return ((Number(e.attempts) || 0) > 0 && e.lastAt && dayKey(e.lastAt) < k) ? 'chua-xong' : '';
+    return srsReviewReason(dsaSrsOf(e), k);
+  }
+  // Giải bài này có tính là một mục Ôn tập của kế hoạch ngày không (bài đã ôn hôm nay rồi thì không tính lại).
+  function dsaCountsAsReview(e, today) {
+    const k = today || dayKey();
+    return !!dsaReviewReason(e, k) && !(e.srs && e.srs.day === k);
   }
 
   // Kotlin: chất lượng theo số lần chấm, số gợi ý và việc đã xem lời giải mẫu
@@ -3441,6 +3583,16 @@
     });
     return out;
   }
+  // Lượt TOEIC vừa nộp có tính là một mục Ôn tập không: mở từ mục Ôn tập (?on=) hoặc dạng đề đang đến hạn/còn yếu trước lượt này.
+  function toeicCountsAsReview(attempts, att, today, fromReview) {
+    if (fromReview) return true;
+    if (!att || !att.kind) return false;
+    const k = today || dayKey();
+    const t = Number(att.t) || Infinity;
+    const before = (attempts || []).filter(a => a && a !== att && (Number(a.t) || 0) < t);
+    const box = toeicKindBoxes(before, [att.kind])[att.kind];
+    return !!(box && box.day !== k && srsReviewReason(box, k));
+  }
   // Ôn tập TOEIC: (1) đề làm kém (điểm < 55%) trong 30 ngày, chưa làm lại đạt; (2) dạng đề đến hạn/còn yếu theo hộp
   function toeicReviewList(attempts, kinds, today) {
     const k = today || dayKey();
@@ -3456,6 +3608,8 @@
       seen.add(key);
       const q = toeicAttemptQuality(a);
       if (q > 2 || bestByItem.get(key) > 2) return;
+      // đã ôn bằng một đề mới cùng dạng (làm sau, đạt) thì thôi
+      if (graded.some(b => b.kind === a.kind && (b.t || 0) > (a.t || 0) && toeicAttemptQuality(b) >= 3)) return;
       if (diffDays(dayKey(a.t), k) > 30) return;
       const raw = attemptRawScore(a);
       out.push({ type: 'redo', kind: a.kind, att: a, quality: q, score: raw.score, max: raw.max, reason: 'lam-kem' });
@@ -3466,6 +3620,82 @@
       if (reason) out.push({ type: 'kind', kind, srs: boxes[kind], reason });
     });
     return out.sort((a, b) => (a.type === b.type ? 0 : a.type === 'redo' ? -1 : 1) || (a.type === 'redo' ? (a.quality - b.quality) || ((b.att.t || 0) - (a.att.t || 0)) : srsSort(a, b)));
+  }
+
+  // ---------------- Ôn tập bằng câu/bài KHÁC cùng kiến thức (người dùng: "ôn bài cũ phải cho làm bài khác chứ") ----------------
+  // Từ vựng: mỗi lần ôn hỏi một kiểu khác nhau, xoay theo số lần đã ôn
+  const VOCAB_PROMPT_KINDS = ['word', 'meaning', 'cloze', 'listen'];
+  // Câu ví dụ có chứa từ (hoặc dạng chia đơn giản) → câu đục lỗ "____" để đoán từ
+  function vocabCloze(w) {
+    const word = String((w && w.word) || '').trim();
+    if (!word || /\s/.test(word) && word.split(/\s+/).length > 3) return null;
+    const esc = word.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+    const stem = word.length > 3 && /e$/i.test(word) ? esc.slice(0, -1) : esc;
+    const re = new RegExp('\\b(' + esc + '(?:s|es|d|ed|ing)?|' + stem + '(?:ing|ed))\\b', 'i');
+    for (const x of ((w && w.examples) || [])) {
+      const en = String((x && x.en) || '');
+      const m = en.match(re);
+      if (m) return { text: en.slice(0, m.index) + '____' + en.slice(m.index + m[0].length), answer: m[0], vi: String((x && x.vi) || '') };
+    }
+    return null;
+  }
+  // Kiểu câu hỏi cho lần ôn thứ n của một từ: lần lượt từ → nghĩa, nghĩa → từ, câu đục lỗ, nghe → nghĩa (bỏ kiểu không đủ dữ liệu)
+  function vocabPromptKind(w, extra) {
+    const n = Math.max(0, Number(w && w.n) || 0) + Math.max(0, Number(extra) || 0);
+    // Chỉ xoay trong các kiểu từ này có đủ dữ liệu (nghĩa, câu ví dụ), để các kiểu đều nhau; hash (không âm) cho mỗi từ một điểm bắt đầu
+    const avail = VOCAB_PROMPT_KINDS.filter(kind =>
+      (kind !== 'meaning' || String((w && w.meaning) || '').trim()) && (kind !== 'cloze' || vocabCloze(w)));
+    const start = Math.floor(rng(hashStr(String((w && w.id) || (w && w.word) || '')))() * avail.length);
+    return avail[(start + n) % avail.length] || 'word';
+  }
+
+  // DSA: ôn một bài bằng bài KHÁC cùng chủ đề (tag): ưu tiên bài chưa giải cùng độ khó, rồi bài chưa giải, rồi bài đã giải lâu nhất
+  function dsaReviewPick(problems, dsaMap, pid) {
+    const list = Array.isArray(problems) ? problems : [];
+    const base = list.find(p => p && p.id === pid);
+    if (!base) return null;
+    const tags = new Set(base.tags || []);
+    const m = dsaMap || {};
+    const cands = list.filter(p => p && p.id !== pid && (p.tags || []).some(t => tags.has(t)));
+    if (!cands.length) return null;
+    const rank = p => {
+      const e = m[p.id];
+      const solved = !!(e && e.solved);
+      return [solved ? 1 : 0, p.difficulty === base.difficulty ? 0 : 1, solved ? Number(e.lastAt) || 0 : 0, list.indexOf(p)];
+    };
+    return cands.slice().sort((a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; })[0];
+  }
+  // Ghi kết quả ôn cho bài gốc khi người học giải một bài khác thay cho nó (mỗi ngày một lần)
+  function dsaRecordReviewFor(entry, quality, today) {
+    const k = today || dayKey();
+    const e = Object.assign({}, entry || {});
+    const prev = dsaSrsOf(e);
+    if (!(prev && prev.day === k && e.srs)) e.srs = srsRecord(prev, quality, k);
+    return e;
+  }
+
+  // Kotlin: bài ôn tập là bài KHÁC: bài cùng bài học chưa làm, hoặc bài AI soạn mới (id <bài gốc>-btN), chấm và lưu riêng
+  const kotlinIsVariantId = id => /^[cp]\d{2}-l\d{2}-e\d+-bt\d+$/.test(String(id || ''));
+  const kotlinVariantBaseId = id => (String(id || '').match(/^([cp]\d{2}-l\d{2}-e\d+)-bt\d+$/) || [])[1] || '';
+  function kotlinReviewSibling(lessonExercises, kotlinLab, baseId) {
+    const lab = normalizeKotlinLab(kotlinLab);
+    const list = (Array.isArray(lessonExercises) ? lessonExercises : []).filter(ex => ex && ex.id !== baseId && ex.kind !== 'task');
+    const base = (lessonExercises || []).find(ex => ex && ex.id === baseId);
+    const lv = base ? Number(base.level) || 1 : 1;
+    const todo = list.filter(ex => !kotlinIsExerciseDone(lab.exercises[ex.id]));
+    todo.sort((a, b) => Math.abs((Number(a.level) || 1) - lv) - Math.abs((Number(b.level) || 1) - lv));
+    return todo[0] || null;
+  }
+  // Ghi kết quả ôn (chất lượng của bài thay thế) vào hộp của bài gốc
+  function kotlinRecordReview(kotlinLab, baseId, quality, today) {
+    const lab = normalizeKotlinLab(kotlinLab);
+    const k = today || dayKey();
+    const prev = (lab.exercises[baseId] && typeof lab.exercises[baseId] === 'object') ? lab.exercises[baseId] : null;
+    if (!prev) return lab;
+    const cur = kotlinSrsOf(prev);
+    if (cur && cur.day === k && prev.srs) return lab;
+    const next = Object.assign({}, prev, { srs: srsRecord(cur, quality, k) });
+    return Object.assign({}, lab, { exercises: Object.assign({}, lab.exercises, { [baseId]: next }) });
   }
 
   function dsaStats(problems, dsaMap) {
@@ -5380,7 +5610,7 @@
       }
     });
 
-    const exercisesSolved = Object.keys(lab.exercises).filter(id => !id.endsWith('-project') && kotlinIsExerciseDone(lab.exercises[id])).length;
+    const exercisesSolved = Object.keys(lab.exercises).filter(id => !id.endsWith('-project') && !kotlinIsVariantId(id) && kotlinIsExerciseDone(lab.exercises[id])).length;
     const concepts = kotlinLearnedConcepts(curriculum, lab);
     const streak = kotlinLabStreak(lab, k);
 
@@ -5680,7 +5910,7 @@
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
-    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
+    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
@@ -5698,7 +5928,8 @@
     renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsChapterId, kotlinChapterIdOf, kotlinIsExerciseId, kotlinChapterLabel, kotlinLessonForMilestone, kotlinIsAndroidPart, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
     androidForegroundOk, androidCheckSummary,
     parseUnifiedDiff, fixbotContext,
-    srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList, toeicAttemptQuality, toeicItemKey, toeicKindBoxes, toeicReviewList,
+    VOCAB_PROMPT_KINDS, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,
+    srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, dsaReviewReason, dsaCountsAsReview, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList, toeicAttemptQuality, toeicItemKey, toeicKindBoxes, toeicReviewList, toeicCountsAsReview,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
