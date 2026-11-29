@@ -1450,6 +1450,16 @@ details .bubble { margin-top: 8px; }
   vertical-align: top;
 }
 .info-table tr:first-child td { border-top: 0; }
+.info-table thead + tbody tr:first-child td { border-top: 1px solid var(--border); }
+.info-table th {
+  padding: 6px 8px;
+  text-align: left;
+  font-weight: 700;
+  font-size: .85rem;
+  border-bottom: 2px solid var(--border);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
 .info-table td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--fg-2); }
 .prompt-text.hidden-q { font-size: .95rem; }
 @media (max-width: 560px) {

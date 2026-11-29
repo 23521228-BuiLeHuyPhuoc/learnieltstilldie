@@ -4837,6 +4837,60 @@
     return { active: norm, finishedSection, finishedExam };
   }
 
+  // ---- Giọng đọc tiếng Anh (Web Speech) ----
+  // Xếp giọng từ tự nhiên nhất: giọng thần kinh "Natural/Online" (Edge) > giọng Google (Chrome, qua mạng) > giọng mạng khác
+  // > giọng tự nhiên cài trên Windows > giọng SAPI cũ (Microsoft David/Zira/Mark, nghe như máy). Giọng Mỹ trước, rồi Anh/Canada/Úc.
+  function voiceScore(v) {
+    const n = String((v && v.name) || '');
+    const lang = String((v && v.lang) || '').replace('_', '-');
+    if (!/^en(-|$)/i.test(lang)) return -1000;
+    let s = /natural/i.test(n) ? 100 : /online/i.test(n) ? 90 : /google/i.test(n) ? 80 : v.localService === false ? 60 : /\b(aria|jenny|guy|ava|andrew|emma|brian|sonia|ryan|libby)\b/i.test(n) ? 50 : 10;
+    s += /^en-US/i.test(lang) ? 5 : /^en-(GB|CA|AU|IE|NZ)/i.test(lang) ? 3 : 1;
+    return s;
+  }
+  function rankVoices(voices) {
+    return (voices || []).filter(v => voiceScore(v) > 0).slice().sort((a, b) => voiceScore(b) - voiceScore(a) || String(a.name).localeCompare(String(b.name)));
+  }
+  // Chọn giọng chính (theo tên người dùng chọn nếu còn) và giọng thứ hai cho "người gọi" ở Q8–10 (khác giọng chính, chất lượng gần bằng)
+  function pickVoices(voices, preferredName) {
+    const ranked = rankVoices(voices);
+    const main = ranked.find(v => v.name === preferredName) || ranked[0] || null;
+    const alt = main ? (ranked.find(v => v !== main && v.name !== main.name && voiceScore(v) >= voiceScore(main) - 25) || main) : null;
+    return { main, alt, ranked };
+  }
+  // Tách đoạn dài thành câu để đọc lần lượt (giọng Google của Chrome hay tự ngắt khi một lượt đọc dài quá khoảng 15 giây)
+  function splitSpeech(text, maxLen) {
+    const max = maxLen || 180;
+    const parts = String(text || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/).filter(Boolean);
+    const out = [];
+    parts.forEach(p => {
+      if (p.length <= max) { out.push(p); return; }
+      let cur = '';
+      p.split(/(?<=[,;:])\s+/).forEach(c => { if (cur && (cur + ' ' + c).length > max) { out.push(cur); cur = c; } else cur = cur ? cur + ' ' + c : c; });
+      if (cur) out.push(cur);
+    });
+    return out;
+  }
+
+  // Thi lại đúng bộ đề của một bài thi thử cũ: lấy đề của từng phần từ bài làm đã lưu (phần thi thử không lưu đề riêng).
+  // Trả danh sách phần thi để đưa vào mockCreateActive, hoặc null nếu thiếu đề của phần nào.
+  function mockRedoSections(mockRec, attempts) {
+    if (!mockRec || !Array.isArray(mockRec.sections) || !mockRec.sections.length) return null;
+    const byId = new Map((attempts || []).filter(Boolean).map(a => [a.id, a]));
+    const specs = new Map(MOCK_SPEAKING_SPECS.concat(MOCK_WRITING_SPECS).map(s => [s.key, s]));
+    const out = [];
+    for (const s of mockRec.sections) {
+      const att = byId.get(s.attemptId);
+      if (!att || !att.item) return null;
+      const spec = specs.get(s.key) || {};
+      out.push({
+        key: s.key, kind: s.kind, qRange: s.qRange || spec.qRange || '', label: s.label || spec.label || s.kind,
+        rawMax: s.rawMax || spec.rawMax || 0, minutes: spec.minutes, item: JSON.parse(JSON.stringify(att.item)),
+      });
+    }
+    return out;
+  }
+
   // Bản chữ do máy nghe lại bản ghi (asr: 'gemini' hoặc 'whisper'), khác bản gõ tay
   function daNgheLai(p) { return Boolean(p && (p.asr === 'whisper' || p.asr === 'gemini')); }
 
@@ -5940,7 +5994,7 @@
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
-    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, splitSpeech, mockStartWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,

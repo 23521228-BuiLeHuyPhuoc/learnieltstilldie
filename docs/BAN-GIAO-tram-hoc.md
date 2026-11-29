@@ -1108,3 +1108,31 @@ Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
   - Bấm "Chấm ngay": server chép bản ghi cho agy; `neon-high` chấm xong trong khoảng 1 phút. Kết quả: Phát âm 2/3, Ngữ điệu 2/3, 10 dẫn chứng có mốc giây; bấm mốc 0:27 thì phát từ giây 26.
   - Luyện Q5–7 (micro giả, chặn lệnh AI): 3 bản ghi lưu xong rồi mới gửi chấm kèm `attemptId`.
 - **Chưa thử trên trình duyệt:** phần Thi thử chấm có nghe giọng (dùng chung `buildGradeInput` và server).
+
+## Claude: thi lại đúng đề thi thử, bảng Q8–10 có tiêu đề cột, giọng đọc tự nhiên hơn, kho đề lớn và chống trùng, khởi động lại không mất bài (2026-11-29)
+- **Khởi động lại server không làm hỏng tab đang mở** (`server/revs.js`, `tests/revs.test.js`):
+  - Trước đây `revs` là `Date.now()` lúc server bật, nên mỗi lần khởi động lại (cập nhật, Áp dụng ở "Sửa app", `start.bat`) tab đang mở bị báo "stale". Ngày 29/11 người dùng mất bài Q5–7 lúc 12:22.
+  - Giờ `bumpRev` ghi `data/user/revs.json` (số phiên bản kèm mtime của `state.json`/`vocab.json`). Lúc khởi động, file không bị sửa từ bên ngoài thì dùng lại số cũ, bị sửa thì cấp số mới.
+  - Đã thử trên 8780: lưu, khởi động lại, lưu bằng số cũ → 200.
+- **Thi lại đúng đề thi thử:**
+  - `C.mockRedoSections` dựng lại các phần thi từ đề đã lưu trong bài làm (phần thi thử không lưu đề riêng).
+  - Trang kết quả thi thử có nút "Thi lại đúng đề này", tạo bài thi mới với mã mới; bài cũ giữ nguyên. Đang có bài thi dở thì báo, không ghi đè.
+  - Làm lại một phần: mở phần đó rồi bấm "Làm lại đúng đề này". Writing trong thi thử cũng vậy.
+- **Bảng Q8–10:**
+  - `BUFFER.s_q810` giờ đòi `details`, `columns` (2–4 tiêu đề cột), `rows` (mỗi dòng đủ ô) và `notes`.
+  - `q810Normalize` ghép thành `lines` (dòng tiêu đề cột đứng đầu bảng) cộng `cols`. `infoHtml` vẽ dòng trùng `cols` thành `<thead>`.
+  - Đề cũ trong kho (không có `cols`) vẫn hiện như trước.
+  - Đã thử Gemini soạn thật: "Time | Activity | Presenter | Room", câu 9 cài đúng bẫy.
+- **Giọng đọc:**
+  - Trước đây app chỉ nhận ra giọng "Natural/Online" (chỉ có ở Edge). Trong Chrome nó rơi về giọng SAPI đầu tiên (Microsoft David), nghe như máy.
+  - `C.voiceScore`, `rankVoices`, `pickVoices` xếp thứ tự Natural > Online > Google > giọng mạng khác > giọng tự nhiên của Windows > SAPI, giọng Mỹ trước.
+  - `speak()` đọc từng câu (`C.splitSpeech`, tránh lỗi giọng Google tự ngắt sau khoảng 15 giây) và có mã lượt `speakGen` để lời đọc cũ không chen vào.
+  - `role: 'caller'` dùng giọng thứ hai cho người gọi và câu hỏi ở Q8–10 (cả luyện lẫn thi thử).
+  - Cài đặt có khối "Giọng đọc": chọn giọng và tốc độ, lưu bằng localStorage `tram.giong`/`tram.tocdo` theo từng trình duyệt; có nút Nghe thử, và báo khi trình duyệt chỉ có giọng máy.
+- **Kho đề** (`server/kho-de.js`, `tests/kho-de.test.js`):
+  - Danh sách tình huống tự viết cho từng dạng (Q1–2: 54, Q5–7: 54, Q8–10: 32, Q11: 34, Email: 30, Luận: 26). Mỗi lượt soạn bốc tình huống chưa dùng gần đây (`buffer.recentSeeds`) và đưa vào prompt (`seedLine`).
+  - Chặn trùng theo nội dung (Jaccard từ nội dung ≥ 0,5) so với kho và 200 đề gần đây (`buffer.recentFp`).
+  - `recent` giữ 150 chủ đề; prompt tránh 40 chủ đề gần nhất.
+  - Kho lớn hơn: Q1–2 có 8, Q5–7 có 6, Q8–10 có 5, Q11 có 8, Email 6, Luận 6.
+  - Không chép đề thật của ETS/IIG trên mạng (có bản quyền).
+- **Chưa làm:** ảnh Q3–4 và Writing Q1–5 vẫn chỉ có 32 ảnh CC0. Muốn nhiều ảnh hơn thì cần tải thêm ảnh CC0 (phải xin phép tải).

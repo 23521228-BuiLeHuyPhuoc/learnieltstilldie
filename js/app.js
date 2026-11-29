@@ -356,22 +356,44 @@
 
   // ---------------- Giọng nói ----------------
   let voices = [];
-  function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+  const voiceListeners = [];
+  function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; voiceListeners.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } }); }
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  // Giọng và tốc độ người học chọn ở Cài đặt: lưu theo từng trình duyệt (mỗi trình duyệt có bộ giọng khác nhau)
+  const GIONG_KEY = 'tram.giong', TOCDO_KEY = 'tram.tocdo';
+  const docLS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const ghiLS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* bỏ qua */ } };
+  const tocDoDoc = () => { const r = Number(docLS(TOCDO_KEY)); return r >= 0.7 && r <= 1.3 ? r : 0.95; };
+  // Đọc tiếng Anh bằng giọng tự nhiên nhất có trong trình duyệt (C.pickVoices), đọc từng câu một.
+  // opts.role = 'caller': giọng thứ hai (người gọi ở Q8–10). Lượt đọc mới hủy lượt cũ (speakGen).
+  let speakGen = 0;
   function speak(text, opts) {
     const o = opts || {};
     return new Promise(res => {
       if (!window.speechSynthesis || !text) return res();
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = o.lang || 'en-US'; u.rate = o.rate || 0.95;
-      const v = voices.find(x => x.lang === u.lang && /natural|online/i.test(x.name)) || voices.find(x => x.lang === u.lang) || voices.find(x => x.lang && x.lang.slice(0, 2) === u.lang.slice(0, 2));
-      if (v) u.voice = v;
-      let done = false;
+      const gen = ++speakGen;
+      const lang = o.lang || 'en-US';
+      let v = null;
+      if (/^en/i.test(lang)) { const p = C.pickVoices(voices, docLS(GIONG_KEY)); v = o.role === 'caller' ? p.alt : p.main; }
+      else v = voices.find(x => x.lang === lang) || voices.find(x => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2)) || null;
+      const rate = o.rate || tocDoDoc();
+      const chunks = C.splitSpeech(text);
+      let i = 0, done = false;
       const fin = () => { if (!done) { done = true; res(); } };
-      u.onend = fin; u.onerror = fin;
-      setTimeout(fin, Math.max(5000, text.length * 110));
-      speechSynthesis.speak(u);
+      const next = () => {
+        if (done) return;
+        if (gen !== speakGen || i >= chunks.length) return fin();
+        const u = new SpeechSynthesisUtterance(chunks[i++]);
+        u.lang = v ? v.lang : lang; u.rate = rate;
+        if (v) u.voice = v;
+        let xong = false;
+        const tiep = () => { if (!xong) { xong = true; clearTimeout(tm); next(); } };
+        u.onend = tiep; u.onerror = tiep;
+        const tm = setTimeout(tiep, Math.max(4000, u.text.length * 120 / rate));
+        speechSynthesis.speak(u);
+      };
+      next();
     });
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -6578,7 +6600,14 @@
   // Bảng thông tin Q8–10: dòng có " | " là một hàng của bảng, các hàng liền nhau gộp thành một bảng.
   function infoHtml(item) {
     let html = '', rows = [];
-    const flush = () => { if (rows.length) { html += `<div class="info-table"><table>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`; rows = []; } };
+    // Đề mới có tiêu đề cột (item.cols): dòng bảng trùng với tiêu đề thì vẽ thành hàng tiêu đề như tài liệu thật
+    const cols = Array.isArray(item.cols) && item.cols.length ? item.cols.join(' | ') : null;
+    const flush = () => {
+      if (!rows.length) return;
+      const head = cols && rows[0].join(' | ') === cols;
+      html += `<div class="info-table"><table>${head ? `<thead><tr>${rows[0].map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(head ? 1 : 0).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      rows = [];
+    };
     (item.lines || []).forEach(l => {
       if (l.includes('|')) rows.push(l.split('|').map(c => c.trim()));
       else { flush(); html += `<div class="info-line">${esc(l)}</div>`; }
@@ -7482,7 +7511,7 @@
         phase = 'info'; phaseEnd = Date.now() + 45000; render(); beepShort();
         await waitUntil(phaseEnd);
         if (dead) return;
-        if (item.caller) { phase = 'intro'; render(); await speak(item.caller); if (dead) return; }
+        if (item.caller) { phase = 'intro'; render(); await speak(item.caller, { role: 'caller' }); if (dead) return; }
       }
       runStep();
     }
@@ -7491,7 +7520,7 @@
       for (sayN = 1; sayN <= s.say; sayN++) {
         phase = 'listen'; render();
         if (sayN > 1) { await pause(700); if (dead) return; }
-        await speak(s.question);
+        await speak(s.question, kind === 's_q810' ? { role: 'caller' } : undefined);
         if (dead) return;
       }
       phase = 'prep'; phaseEnd = Date.now() + s.prep * 1000; render(); beepShort();
@@ -8223,7 +8252,7 @@
           }
           if (item.caller) {
             view.innerHTML = page(`${mockHeaderHtml(curAct, sec)}<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}Đang nghe người gọi…</div>${canSay ? '' : `<div class="directions">${esc(item.caller)}</div>`}${infoHtml(item)}</div>`);
-            await speak(item.caller);
+            await speak(item.caller, { role: 'caller' });
             if (dead) return;
           }
         }
@@ -8237,7 +8266,7 @@
         for (let sayN = 1; sayN <= s.say; sayN++) {
           view.innerHTML = page(`${mockHeaderHtml(S.mockActive, sec)}<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${sayN > 1 ? 'Đọc lại câu hỏi lần 2…' : 'Đang đọc câu hỏi…'}</div>${qText(pIdx)}${below()}</div>`);
           if (sayN > 1) { await pause(700); if (dead) return; }
-          await speak(s.question);
+          await speak(s.question, kind === 's_q810' ? { role: 'caller' } : undefined);
           if (dead) return;
         }
 
@@ -8696,14 +8725,30 @@
         ${renderGroup('Điểm thô Speaking (từng phần & từng câu)', 'speaking')}
         ${renderGroup('Điểm thô Writing (từng phần & từng câu)', 'writing')}
         <div class="row" style="margin-top:16px">
+          <button class="btn" data-act="redo-mock">${I('rotate-ccw')}Thi lại đúng đề này</button>
           <a class="btn primary" href="#/thi-thu">${I('gauge')}Thi thử bài khác</a>
           <a class="btn" href="#/lich-su">${I('history')}Về Lịch sử</a>
-        </div>`);
+        </div>
+        <p class="small muted">Muốn làm lại riêng một phần: bấm vào phần đó ở trên, rồi chọn "Làm lại đúng đề này".</p>`);
 
       view.onclick = e => {
         const b = e.target.closest('[data-act="grade-rest"]');
         if (b && !grading) api('/ai/retry', 'POST').catch(() => {}).then(() => startGrading());
+        if (e.target.closest('[data-act="redo-mock"]')) redoMock();
       };
+    }
+
+    // Thi lại đúng bộ đề này: tạo bài thi thử mới (mã mới) từ đề của từng phần, bài cũ và điểm cũ giữ nguyên
+    function redoMock() {
+      if (C.mockNormalizeActive(S.mockActive)) return toast('Đang có một bài thi thử làm dở. Vào Thi thử để làm tiếp hoặc bỏ bài đó trước.', 'bad');
+      const prep = C.mockRedoSections(mockRec, S.attempts);
+      if (!prep) return toast('Không tìm thấy đủ đề của bài thi này để làm lại.', 'bad');
+      const mockId = 'mock_' + uid();
+      S.mockActive = C.mockCreateActive(mockRec.mode, prep.map((p, idx) => Object.assign({}, p, { attemptId: mockId + '_s' + idx })), { id: mockId, now: Date.now() });
+      save(true);
+      renderSidebar();
+      toast('Thi lại đúng bộ đề ngày ' + fmtDate(mockRec.finishedAt || mockRec.startedAt) + '.', 'ok');
+      location.hash = '#/thi-thu?run=1';
     }
 
     async function startGrading() {
@@ -16265,6 +16310,12 @@
         <div id="projOut" class="small"></div>
         <div class="row"><button class="btn primary">${I('check')}Lưu</button><button type="button" class="btn" data-act="test">${I('zap')}Thử gọi AI</button><span id="testOut" class="small muted"></span></div>
       </form></div>
+      <div class="section-title">${I('volume-2')}Giọng đọc (Speaking, từ vựng, phỏng vấn)</div>
+      <div class="card card-pad"><div class="form">
+        <label><span>Giọng đọc <small>lưu riêng trên trình duyệt này; Q8–10 dùng thêm một giọng khác cho người gọi điện, như đề thật</small></span><select class="input" id="voiceSel"></select></label>
+        <label><span>Tốc độ đọc <small id="rateOut"></small></span><input type="range" id="rateSel" min="0.8" max="1.15" step="0.05" value="${tocDoDoc()}"></label>
+        <div class="row"><button type="button" class="btn" data-act="voice-test">${I('volume-2')}Nghe thử</button><span class="small" id="voiceNote"></span></div>
+      </div></div>
       <div class="section-title">${I('history')}Nội dung đã sửa <span class="spacer"></span><span class="small muted" id="contentLogCount"></span></div>
       <div class="card" id="contentLogBox"><div class="empty small">Đang tải lịch sử sửa nội dung…</div></div>
       <div class="section-title">${I('archive')}Dữ liệu</div>
@@ -16353,7 +16404,39 @@
         renderSidebar();
       } catch (err) { toast('Không lưu được: ' + err.message, 'bad'); }
     };
+    // Giọng đọc: danh sách giọng tiếng Anh của trình duyệt, xếp từ tự nhiên nhất (C.rankVoices); trình duyệt nạp giọng trễ nên điền lại khi có
+    const loaiGiong = v => { const s = C.voiceScore(v); return s >= 80 ? 'tự nhiên' : s >= 50 ? 'khá' : 'giọng máy'; };
+    const fillVoices = () => {
+      const sel = $('#voiceSel');
+      if (!sel) return;
+      const ranked = C.rankVoices(voices);
+      const chon = docLS(GIONG_KEY);
+      const tot = ranked[0];
+      sel.innerHTML = `<option value="">Tự chọn giọng tự nhiên nhất${tot ? ' (đang là ' + esc(tot.name) + ')' : ''}</option>` +
+        ranked.map(v => `<option value="${esc(v.name)}" ${v.name === chon ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)} · ${loaiGiong(v)}</option>`).join('');
+      const note = $('#voiceNote');
+      if (note) {
+        note.className = 'small ' + (tot && C.voiceScore(tot) >= 80 ? 'muted' : 'bad-text');
+        note.textContent = !ranked.length ? 'Trình duyệt chưa có giọng tiếng Anh nào.'
+          : C.voiceScore(tot) >= 80 ? 'Đang có giọng tự nhiên.'
+            : 'Trình duyệt này chỉ có giọng máy của Windows. Mở bằng Chrome (giọng Google) hoặc Edge (giọng Natural) để nghe tự nhiên như đề thật.';
+      }
+    };
+    fillVoices();
+    voiceListeners.push(fillVoices);
+    onCleanup(() => { const k = voiceListeners.indexOf(fillVoices); if (k >= 0) voiceListeners.splice(k, 1); });
+    const rateSel = $('#rateSel');
+    const showRate = () => { const o = $('#rateOut'); if (o && rateSel) o.textContent = '×' + Number(rateSel.value).toFixed(2).replace('.', ',') + (Number(rateSel.value) === 0.95 ? ' (mặc định, gần tốc độ đề thật)' : ''); };
+    showRate();
+    if (rateSel) rateSel.oninput = () => { ghiLS(TOCDO_KEY, rateSel.value); showRate(); };
+    const voiceSel = $('#voiceSel');
+    if (voiceSel) voiceSel.onchange = () => ghiLS(GIONG_KEY, voiceSel.value);
+
     view.onclick = async e => {
+      if (e.target.closest('[data-act="voice-test"]')) {
+        await speak('Imagine that a marketing firm is doing research in your area. You have agreed to participate in a telephone interview about shopping.');
+        return speak("Hi, this is Mark. I'm attending the workshop next week. What time does the first session start, and is lunch provided?", { role: 'caller' });
+      }
       const undoBtn = e.target.closest('[data-undo-log]');
       if (undoBtn) {
         const idx = Number(undoBtn.dataset.undoLog);

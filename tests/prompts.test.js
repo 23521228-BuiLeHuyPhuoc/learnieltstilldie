@@ -868,6 +868,27 @@ t('grade_speaking: đoạn Whisper bỏ sót (bản ghi có tiếng) không bị
   assert.ok(p5.includes('produced by Gemini'));
 });
 
+t('Q8–10: tài liệu có bảng với tiêu đề cột, ghép thành lines (dòng tiêu đề đứng đầu bảng) và cols', () => {
+  const { q810Normalize, BUFFER } = require('../server/prompts.js');
+  const raw = { topic: 'Workshop', title: 'Marketing Workshop Schedule', details: ['Date: Saturday, May 14', 'Location: Room 2B'],
+    columns: ['Time', 'Session', 'Speaker'],
+    rows: [['9:00 A.M.', 'Opening remarks', 'Dr. Linda Park'], ['10:00 A.M.', 'Social media basics', 'Tom Lee'], ['11:30 A.M.', 'Budget | planning', 'Ann Cho']],
+    notes: ['Lunch provided'], caller: 'Hi, this is Mark.', questions: ['a?', 'b?', 'c?'] };
+  const it = q810Normalize(raw);
+  assert.deepStrictEqual(it.cols, ['Time', 'Session', 'Speaker']);
+  assert.deepStrictEqual(it.lines, ['Date: Saturday, May 14', 'Location: Room 2B', 'Time | Session | Speaker', '9:00 A.M. | Opening remarks | Dr. Linda Park', '10:00 A.M. | Social media basics | Tom Lee', '11:30 A.M. | Budget / planning | Ann Cho', 'Lunch provided']);
+  // Thiếu tiêu đề cột, dòng thiếu ô, quá ít dòng: bỏ
+  assert.strictEqual(q810Normalize(Object.assign({}, raw, { columns: [] })), null);
+  assert.strictEqual(q810Normalize(Object.assign({}, raw, { rows: raw.rows.concat([['12:00']]) })), null);
+  assert.strictEqual(q810Normalize(Object.assign({}, raw, { rows: raw.rows.slice(0, 2) })), null);
+  // Prompt soạn đề đòi tiêu đề cột; validate chỉ nhận bộ đề có bảng hợp lệ
+  const spec = BUFFER.s_q810;
+  assert.ok(spec.prompt({ n: 2, avoid: [] }).includes('"columns"'));
+  const ok = spec.validate([raw, Object.assign({}, raw, { columns: undefined, lines: ['9:00 | x'] })]);
+  assert.strictEqual(ok.length, 1);
+  assert.strictEqual(ok[0].lines[2], 'Time | Session | Speaker');
+});
+
 t('grade_speaking nghe giọng: có bản ghi thì Gemini mở file nghe, Q1–2 hai điểm riêng theo ETS, dẫn chứng theo mốc giây', () => {
   const spec = TASKS.grade_speaking;
   assert.strictEqual(spec.audio, true);

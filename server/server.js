@@ -21,6 +21,7 @@ const KotlinRunner = require('./kotlin-runner.js');
 const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
 const NgheGemini = require('./nghe-gemini.js');
+const KhoDe = require('./kho-de.js');
 const Thesis = require('./thesis.js');
 const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
 const { KotlinVariants } = require('./kotlin-variants.js');
@@ -124,7 +125,15 @@ let vocab = loadVocab();
 // Số phiên bản của state.json và vocab.json. Mỗi tab gửi kèm số nó đang giữ; lệch thì từ chối (409),
 // để tab mở lâu (hoặc tab chạy code cũ, không gửi số) không ghi đè tiến độ vừa lưu ở tab khác.
 // Khởi tạo bằng giờ chạy server, nên tab mở từ lần chạy trước cũng phải tải lại.
-const revs = { state: Date.now(), vocab: Date.now() };
+// Số phiên bản dữ liệu sống qua lần khởi động lại (server/revs.js): tab đang mở vẫn lưu được sau khi cập nhật app
+const Revs = require('./revs.js');
+const fileMtime = n => { try { return fs.statSync(path.join(USER, n)).mtimeMs; } catch (e) { return null; } };
+const revMtimes = () => ({ state: fileMtime('state.json'), vocab: fileMtime('vocab.json') });
+const revs = Revs.loadRevs(readJson('revs.json', null), revMtimes(), Date.now());
+function bumpRev(k) {
+  revs[k]++;
+  try { fs.writeFileSync(path.join(USER, 'revs.json'), JSON.stringify(Revs.snapshot(revs, revMtimes()))); } catch (e) { /* lần khởi động sau sẽ cấp số mới */ }
+}
 const STALE = { error: 'Dữ liệu đã được lưu ở tab khác, hoặc trang đang mở là bản cũ. Tải lại trang (F5) rồi làm tiếp.', code: 'stale' };
 
 // ---------------- AI + kho soạn sẵn ----------------
@@ -231,6 +240,8 @@ function bufferInput(kind, opts) {
     const cards = mod ? cardsForIds(mod.cardIds) : (loadCardsData().cards || []).filter(c => c.track === 'kotlin' || c.track === 'android').slice(0, 6);
     return { n: spec.batch, module: mod || { id: 'kotlin', title: 'Kotlin & Android', summary: '' }, cards, avoid: buffer.recent[kind] || [] };
   }
+  // Đề TOEIC: giao cho AI vài tình huống chưa dùng gần đây (server/kho-de.js)
+  if (KhoDe.TINH_HUONG[kind]) return { n: spec.batch, avoid: buffer.recent[kind] || [], seeds: KhoDe.chonTinhHuong(kind, spec.batch, (buffer.recentSeeds || {})[kind]) };
   return { n: spec.batch, avoid: buffer.recent[kind] || [] };
 }
 
@@ -259,11 +270,27 @@ function produce(kind, priority, opts) {
   const p = ai.enqueue({ kind, tier: 'fast', priority, prompt: spec.prompt(input), validate: out => spec.validate(out, input) })
     .then(got => {
       const seen = new Set((buffer.items[kind] || []).map(it => itemKey(kind, it)));
-      const items = got.filter(it => { const key = itemKey(kind, it); if (key && seen.has(key)) return false; seen.add(key); return true; });
+      // Đề TOEIC: bỏ đề trùng NỘI DUNG với đề trong kho hoặc khoảng 200 đề gần đây (không chỉ trùng tên chủ đề)
+      const laToeic = Boolean(KhoDe.TINH_HUONG[kind]);
+      buffer.recentFp = buffer.recentFp || {};
+      const vanTayDaCo = laToeic ? (buffer.items[kind] || []).map(it => KhoDe.vanTay(kind, it)).concat(buffer.recentFp[kind] || []) : [];
+      const items = got.filter(it => {
+        const key = itemKey(kind, it);
+        if (key && seen.has(key)) return false;
+        if (laToeic && KhoDe.biTrung(kind, it, vanTayDaCo)) return false;
+        seen.add(key);
+        if (laToeic) vanTayDaCo.push(KhoDe.vanTay(kind, it));
+        return true;
+      });
       items.forEach(it => { it.id = uid(); it.made = Date.now(); });
       buffer.items[kind] = (buffer.items[kind] || []).concat(items);
       const topics = items.map(it => it.topic).filter(Boolean);
-      if (topics.length) buffer.recent[kind] = (buffer.recent[kind] || []).concat(topics).slice(-40);
+      if (topics.length) buffer.recent[kind] = (buffer.recent[kind] || []).concat(topics).slice(-150);
+      if (laToeic) {
+        buffer.recentFp[kind] = (buffer.recentFp[kind] || []).concat(items.map(it => KhoDe.vanTay(kind, it))).slice(-200);
+        buffer.recentSeeds = buffer.recentSeeds || {};
+        buffer.recentSeeds[kind] = (buffer.recentSeeds[kind] || []).concat(input.seeds || []).slice(-60);
+      }
       saveBuffer();
       return items;
     })
@@ -545,14 +572,14 @@ async function api(req, res, pathname, query) {
   if (pathname === '/api/state' && m === 'PUT') {
     const b = await readBody(req);
     if (b.baseRev !== revs.state) return send(res, 409, Object.assign({ rev: revs.state }, STALE));
-    writeJson('state.json', b.state || {}); revs.state++;
+    writeJson('state.json', b.state || {}); bumpRev('state');
     return send(res, 200, { ok: true, rev: revs.state });
   }
   if (pathname === '/api/vocab' && m === 'PUT') {
     const b = await readBody(req);
     if (!Array.isArray(b.vocab)) return send(res, 400, { error: 'Thiếu danh sách từ' });
     if (b.baseRev !== revs.vocab) return send(res, 409, Object.assign({ rev: revs.vocab }, STALE));
-    vocab = b.vocab; writeJson('vocab.json', vocab); revs.vocab++;
+    vocab = b.vocab; writeJson('vocab.json', vocab); bumpRev('vocab');
     return send(res, 200, { ok: true, rev: revs.vocab });
   }
   if (pathname === '/api/settings' && m === 'PUT') {
@@ -625,7 +652,7 @@ async function api(req, res, pathname, query) {
     const r = Wordlists.importWordsIntoVocab(vocab, wordList, { album: albumName, source: source || 'wordlist', today: Core.dayKey() });
     if (r.added > 0) {
       vocab = r.vocab;
-      writeJson('vocab.json', vocab); revs.vocab++;
+      writeJson('vocab.json', vocab); bumpRev('vocab');
       refill('new_word_cards', { album: albumName });
     }
     return send(res, 200, { ok: true, album: albumName, source, added: r.added, skipped: r.skipped, addedEntries: r.addedEntries, total: vocab.length, vocabRev: revs.vocab });
@@ -637,7 +664,7 @@ async function api(req, res, pathname, query) {
     const r = Wordlists.importWordsIntoVocab(vocab, parsed.items, { album: b.album, source: b.source, today: Core.dayKey() });
     if (r.added > 0) {
       vocab = r.vocab;
-      writeJson('vocab.json', vocab); revs.vocab++;
+      writeJson('vocab.json', vocab); bumpRev('vocab');
       if (parsed.albums[0]) refill('new_word_cards', { album: parsed.albums[0] });
     }
     return send(res, 200, { ok: true, added: r.added, skipped: r.skipped, albums: parsed.albums, addedEntries: r.addedEntries, total: vocab.length, vocabRev: revs.vocab });
@@ -719,7 +746,7 @@ async function api(req, res, pathname, query) {
     if (refItem && typeof refItem.topic === 'string' && refItem.topic.trim()) {
       const recent = buffer.recent[kind] || [];
       if (recent[recent.length - 1] !== refItem.topic.trim()) {
-        buffer.recent[kind] = recent.concat(refItem.topic.trim()).slice(-40);
+        buffer.recent[kind] = recent.concat(refItem.topic.trim()).slice(-150);
       }
     }
     saveBuffer();

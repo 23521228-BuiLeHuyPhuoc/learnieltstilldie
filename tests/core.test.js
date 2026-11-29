@@ -2607,4 +2607,60 @@ t('đọc to: bản chữ máy bịa / không nghe ra bị nhận ra, còn đọ
   assert.deepStrictEqual([d.heardTotal, d.heardMatched], [4, 3]);
 });
 
+t('thi lại đúng đề thi thử: lấy đề từng phần từ bài đã làm, tạo bài thi mới với mã mới', () => {
+  const mockRec = { id: 'mock_a', mode: 'both', sections: [
+    { key: 'sp_q1', kind: 's_q12', skill: 'speaking', qRange: 'Q1', label: 'Speaking Q1 · Đọc to đoạn 1', rawMax: 3, attemptId: 'mock_a_s0' },
+    { key: 'wr_q6', kind: 'w_email', skill: 'writing', qRange: 'Q6', label: 'Writing Q6 · Trả lời email 1', rawMax: 4, attemptId: 'mock_a_s1' },
+  ] };
+  const attempts = [
+    { id: 'mock_a_s0', kind: 's_q12', item: { topic: 'museum', text: 'Welcome to the museum.' }, result: { parts: [{ score: 2 }] } },
+    { id: 'mock_a_s1', kind: 'w_email', item: { topic: 'refund', email: { body: 'Hi' }, directions: 'Reply.' }, answer: 'Dear...' },
+  ];
+  const prep = C.mockRedoSections(mockRec, attempts);
+  assert.deepStrictEqual(prep.map(p => [p.key, p.kind, p.minutes]), [['sp_q1', 's_q12', undefined], ['wr_q6', 'w_email', 10]]);
+  assert.strictEqual(prep[0].item.text, 'Welcome to the museum.');
+  prep[0].item.text = 'đã đổi';
+  assert.strictEqual(attempts[0].item.text, 'Welcome to the museum.', 'đề mới là bản sao, không đụng bài cũ');
+  // Tạo bài thi mới từ danh sách này: phần chưa làm, mã bài mới
+  const withIds = prep.map((p, i) => Object.assign({}, p, { attemptId: 'mock_b_s' + i }));
+  const act = C.mockCreateActive('both', withIds, { id: 'mock_b', now: 1 });
+  assert.deepStrictEqual([act.id, act.sections.length, act.sections[0].attemptId, act.sections[0].done, act.sections[1].minutes], ['mock_b', 2, 'mock_b_s0', false, 10]);
+  // Thiếu đề của một phần: không dựng được
+  assert.strictEqual(C.mockRedoSections(mockRec, attempts.slice(0, 1)), null);
+  assert.strictEqual(C.mockRedoSections(null, attempts), null);
+});
+
+t('giọng đọc: ưu tiên giọng tự nhiên (Edge Natural > Google > giọng máy Windows), giọng thứ hai cho người gọi, tách câu', () => {
+  const chrome = [
+    { name: 'Microsoft David - English (United States)', lang: 'en-US', localService: true },
+    { name: 'Microsoft Zira - English (United States)', lang: 'en-US', localService: true },
+    { name: 'Google US English', lang: 'en-US', localService: false },
+    { name: 'Google UK English Male', lang: 'en-GB', localService: false },
+    { name: 'Google Deutsch', lang: 'de-DE', localService: false },
+  ];
+  const p = C.pickVoices(chrome, '');
+  assert.strictEqual(p.main.name, 'Google US English');
+  assert.strictEqual(p.alt.name, 'Google UK English Male');
+  assert.ok(!p.ranked.some(v => v.lang === 'de-DE'), 'chỉ giọng tiếng Anh');
+  assert.ok(p.ranked.indexOf(chrome[0]) > p.ranked.indexOf(chrome[3]), 'giọng máy Windows xếp sau');
+  // Edge: giọng Natural đứng đầu
+  const edge = chrome.concat([{ name: 'Microsoft Ava Online (Natural) - English (United States)', lang: 'en-US', localService: false }]);
+  assert.ok(/Natural/.test(C.pickVoices(edge, '').main.name));
+  // Người dùng chọn giọng: dùng giọng đó nếu còn, không còn thì về giọng tốt nhất
+  assert.strictEqual(C.pickVoices(chrome, 'Microsoft Zira - English (United States)').main.name, 'Microsoft Zira - English (United States)');
+  assert.strictEqual(C.pickVoices(chrome, 'Giọng đã gỡ').main.name, 'Google US English');
+  // Chỉ có giọng máy: vẫn chọn được, người gọi là giọng máy khác
+  const sapi = chrome.slice(0, 2);
+  const q = C.pickVoices(sapi, '');
+  assert.ok(q.main && q.alt && q.main.name !== q.alt.name);
+  assert.deepStrictEqual(C.pickVoices([], ''), { main: null, alt: null, ranked: [] });
+  // Tách câu; câu quá dài thì tách tiếp ở dấu phẩy
+  assert.deepStrictEqual(C.splitSpeech('Hi, this is Mark.  I have a question. Is lunch provided?'), ['Hi, this is Mark.', 'I have a question.', 'Is lunch provided?']);
+  const dai = C.splitSpeech('Our modern facility offers yoga classes, strength training, personal coaching, a swimming pool, a sauna, a juice bar, free parking, and a kids club for members of all ages and levels.', 60);
+  assert.ok(dai.length > 1 && dai.every(x => x.length <= 80));
+  assert.strictEqual(dai.join(' '), 'Our modern facility offers yoga classes, strength training, personal coaching, a swimming pool, a sauna, a juice bar, free parking, and a kids club for members of all ages and levels.');
+  // Số thập phân, giờ, a.m. không bị cắt giữa chừng
+  assert.deepStrictEqual(C.splitSpeech('Doors open at 9 a.m. on Saturday. Tickets cost $12.50 each.'), ['Doors open at 9 a.m. on Saturday.', 'Tickets cost $12.50 each.']);
+});
+
 console.log(pass + ' test đạt');

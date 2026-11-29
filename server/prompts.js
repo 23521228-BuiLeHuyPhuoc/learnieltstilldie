@@ -45,7 +45,25 @@ function historyForReply(h, lang) {
     ' When you write the review: if an earlier gap is handled correctly now, say so explicitly in "good" (' + (vi ? 'e.g. "Lần trước bạn còn thiếu …, lần này bạn đã nói đúng."' : 'e.g. "Last time you missed …, this time you got it right."') + ').' +
     ' If the same gap shows up again, explain it in "missing" in a DIFFERENT way from last time (simpler words, not a textbook definition) and always fill "example" with an everyday analogy.';
 }
-function avoidLine(avoid) { return avoid && avoid.length ? '\nAvoid these topics that were used recently: ' + JSON.stringify(avoid.slice(-25)) + '.' : ''; }
+// Q8–10: tài liệu gồm vài dòng thông tin, một bảng có tiêu đề cột, và ghi chú. Ghép thành "lines" (dòng bảng nối bằng " | ",
+// dòng tiêu đề cột đứng đầu bảng) để các chỗ đang dùng lines vẫn chạy; "cols" giúp giao diện vẽ dòng đó thành tiêu đề bảng.
+function q810Normalize(it) {
+  if (!it || typeof it !== 'object') return null;
+  const clean = x => String(x === undefined || x === null ? '' : x).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+  const cols = arr(it.columns).map(clean).filter(Boolean);
+  if (cols.length < 2 || cols.length > 5) return null;
+  const rows = arr(it.rows).filter(r => Array.isArray(r)).map(r => r.map(clean));
+  if (rows.length < 3 || rows.some(r => r.length !== cols.length || r.every(c => !c))) return null;
+  const details = arr(it.details).filter(isStr).map(clean).slice(0, 4);
+  const notes = arr(it.notes).filter(isStr).map(clean).slice(0, 3);
+  return Object.assign({}, it, {
+    details, notes, cols, rows,
+    lines: details.concat([cols.join(' | ')], rows.map(r => r.join(' | ')), notes),
+  });
+}
+// Tình huống gợi ý cho từng lượt soạn đề TOEIC (server/kho-de.js), để đề đa dạng thay vì xoay quanh vài chủ đề quen
+function seedLine(seeds) { return seeds && seeds.length ? '\nBase the items on these situations, one situation per item (adapt freely; invent new names, places, dates and numbers): ' + JSON.stringify(seeds.slice(0, 8)) + '.' : ''; }
+function avoidLine(avoid) { return avoid && avoid.length ? '\nAvoid these topics that were used recently: ' + JSON.stringify(avoid.slice(-40)) + '.' : ''; }
 
 // Mức độ và thang hỏi 4 bậc cho Phỏng vấn kiểu mới (mục 3).
 const INTERVIEW_LEVEL_GUIDE = {
@@ -528,11 +546,11 @@ Return a JSON array; each item: {"wordId": string, "sentence": string containing
     },
   },
   s_q12: {
-    target: 4, batch: 4,
-    prompt: ({ n, avoid }) => `${HEAD}
+    target: 8, batch: 4,
+    prompt: ({ n, avoid, seeds }) => `${HEAD}
 Create ${n} TOEIC Speaking Questions 1-2 ("Read a text aloud") passages.
 - Each passage is 40-70 words, a realistic text that is read aloud: a public announcement, a radio or TV advertisement, a recorded telephone message, an introduction of a speaker or a TV/radio program, a tour or event announcement, a short news or weather report.
-- Use a different type and situation for every passage. Include features that test pronunciation and intonation: at least one list of three items (e.g. "shoes, bags, and jackets"), a question, some proper nouns, and a number, time or price.${avoidLine(avoid)}
+- Use a different type and situation for every passage. Include features that test pronunciation and intonation: at least one list of three items (e.g. "shoes, bags, and jackets"), a question, some proper nouns, and a number, time or price.${seedLine(seeds)}${avoidLine(avoid)}
 Return a JSON array of {"topic": short English label (2-5 words), "type": e.g. "announcement", "text": the passage}`,
     validate: out => {
       const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.text) && words(it.text) >= 30 && words(it.text) <= 90);
@@ -540,41 +558,45 @@ Return a JSON array of {"topic": short English label (2-5 words), "type": e.g. "
     },
   },
   s_q810: {
-    target: 2, batch: 2,
-    prompt: ({ n, avoid }) => `${HEAD}
+    target: 5, batch: 2,
+    prompt: ({ n, avoid, seeds }) => `${HEAD}
 Create ${n} TOEIC Speaking Questions 8-10 sets ("Respond to questions using information provided").
 Each set has:
 - "title": the title of a written document such as a conference agenda, a travel itinerary, a job interview schedule, a class or workshop timetable, an event program, or a price list.
-- "lines": 7-12 lines of that document as plain text. Use " | " to separate columns in table rows (e.g. "9:00 A.M. | Opening remarks | Dr. Linda Park"). Include a date, a location, times, names and one or two notes (e.g. a cancellation, a fee, "lunch provided").
+- "details": 1-3 short lines shown above the table, e.g. "Date: Saturday, May 14", "Location: Riverside Convention Center, Room 2B", "Registration fee: $45".
+- "columns": 2-4 column headers of the table, exactly like a real TOEIC document, e.g. ["Time", "Session", "Speaker"], ["Date", "Destination", "Departure", "Arrival"], ["Time", "Candidate", "Position"], ["Course", "Day", "Instructor"].
+- "rows": 4-8 table rows; each row is an array with exactly one short cell per column, e.g. ["9:00 A.M.", "Opening remarks", "Dr. Linda Park"].
+- "notes": 0-2 short notes shown under the table (e.g. "Lunch provided in the main hall", "The 3:00 P.M. session has been canceled").
+Include a date, a location, times, names and at least one note or detail that the questions use.
 - "caller": 1-2 sentences in which a person calls (or asks) the test taker about the document, e.g. "Hi, this is Mark. I'm attending the workshop next week, and I'd like to ask a few questions."
 - "questions": exactly 3 spoken questions from that person:
   Question 8 asks for one or two basic facts (date, time, place, price).
   Question 9 states something the caller BELIEVES that is WRONG according to the document and asks for confirmation, so the test taker must correct it.
   Question 10 asks for all details about two or more related items (e.g. "Could you tell me about all the sessions in the afternoon?").
-Every answer must be findable in the lines.${avoidLine(avoid)}
-Return a JSON array of {"topic": short English label, "title": string, "lines": [strings], "caller": string, "questions": [q8, q9, q10]}`,
+Every answer must be findable in the details, the table or the notes.${seedLine(seeds)}${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label, "title": string, "details": [strings], "columns": [strings], "rows": [[strings]], "notes": [strings], "caller": string, "questions": [q8, q9, q10]}`,
     validate: out => {
-      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.title) && Array.isArray(it.lines) && it.lines.length >= 4 && it.lines.every(isStr) &&
+      const items = arr(out).map(q810Normalize).filter(it => it && isStr(it.topic) && isStr(it.title) &&
         Array.isArray(it.questions) && it.questions.length === 3 && it.questions.every(isStr));
       items.forEach(it => { if (!isStr(it.caller)) it.caller = ''; });
       need(items.length, 'Không có bộ đề Q8–10 hợp lệ'); return items;
     },
   },
   s_q11: {
-    target: 4, batch: 4,
-    prompt: ({ n, avoid }) => `${HEAD}
+    target: 8, batch: 4,
+    prompt: ({ n, avoid, seeds }) => `${HEAD}
 Create ${n} TOEIC Speaking Question 11 ("Express an opinion") prompts.
-Each asks for the test taker's opinion on a familiar topic (work, study, technology, community, daily life). Mix the formats: agree/disagree with a statement, choose between two or three options, or "what is the most important ...". End each prompt with "Give specific reasons and examples to support your opinion."${avoidLine(avoid)}
+Each asks for the test taker's opinion on a familiar topic (work, study, technology, community, daily life). Mix the formats: agree/disagree with a statement, choose between two or three options, or "what is the most important ...". End each prompt with "Give specific reasons and examples to support your opinion."${seedLine(seeds)}${avoidLine(avoid)}
 Return a JSON array of {"topic": short English label (2-5 words), "question": the full prompt}`,
     validate: out => { const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.question)); need(items.length, 'Không có đề hợp lệ'); return items; },
   },
   s_q57: {
-    target: 3, batch: 3,
-    prompt: ({ n, avoid }) => `${HEAD}
+    target: 6, batch: 3,
+    prompt: ({ n, avoid, seeds }) => `${HEAD}
 Create ${n} TOEIC Speaking Questions 5-7 sets ("Respond to questions").
 Each set has an intro such as "Imagine that a [company/organization] is doing research in your area. You have agreed to participate in a telephone interview about [topic]." followed by 3 questions:
 - Question 5 and Question 6: short questions (when, where, how often, who with, what kind...). Question 6 may contain two small parts.
-- Question 7: a longer question asking for a preference, recommendation or explanation with reasons.${avoidLine(avoid)}
+- Question 7: a longer question asking for a preference, recommendation or explanation with reasons.${seedLine(seeds)}${avoidLine(avoid)}
 Return a JSON array of {"topic": short English label, "intro": string, "questions": [q5, q6, q7]}`,
     validate: out => {
       const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.intro) && Array.isArray(it.questions) && it.questions.length === 3 && it.questions.every(isStr));
@@ -582,10 +604,10 @@ Return a JSON array of {"topic": short English label, "intro": string, "question
     },
   },
   w_email: {
-    target: 3, batch: 3,
-    prompt: ({ n, avoid }) => `${HEAD}
+    target: 6, batch: 3,
+    prompt: ({ n, avoid, seeds }) => `${HEAD}
 Create ${n} TOEIC Writing Questions 6-7 tasks ("Respond to a written request").
-Each task: a realistic workplace or customer email of 60-110 words with sender, recipient, subject and date, plus directions such as "Respond to the email as if you are [role]. In your email, ask TWO questions and make ONE suggestion." Vary the required elements between tasks (e.g. give TWO suggestions and ask ONE question; describe TWO problems and make ONE request; give THREE pieces of information).${avoidLine(avoid)}
+Each task: a realistic workplace or customer email of 60-110 words with sender, recipient, subject and date, plus directions such as "Respond to the email as if you are [role]. In your email, ask TWO questions and make ONE suggestion." Vary the required elements between tasks (e.g. give TWO suggestions and ask ONE question; describe TWO problems and make ONE request; give THREE pieces of information).${seedLine(seeds)}${avoidLine(avoid)}
 Return a JSON array of {"topic": short English label, "email": {"from": string, "to": string, "subject": string, "sent": string, "body": string}, "directions": string}`,
     validate: out => {
       const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.directions) && it.email && isStr(it.email.body) && isStr(it.email.subject));
@@ -593,10 +615,10 @@ Return a JSON array of {"topic": short English label, "email": {"from": string, 
     },
   },
   w_essay: {
-    target: 3, batch: 3,
-    prompt: ({ n, avoid }) => `${HEAD}
+    target: 6, batch: 3,
+    prompt: ({ n, avoid, seeds }) => `${HEAD}
 Create ${n} TOEIC Writing Question 8 prompts ("Write an opinion essay").
-Each presents a familiar issue (workplace, education, technology, society) as an agree/disagree statement or a choice between options, and ends with "Give reasons or examples to support your opinion."${avoidLine(avoid)}
+Each presents a familiar issue (workplace, education, technology, society) as an agree/disagree statement or a choice between options, and ends with "Give reasons or examples to support your opinion."${seedLine(seeds)}${avoidLine(avoid)}
 Return a JSON array of {"topic": short English label, "question": the full prompt}`,
     validate: out => { const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.question)); need(items.length, 'Không có đề hợp lệ'); return items; },
   },
@@ -2017,4 +2039,4 @@ Return a JSON object:
 };
 
 module.exports = {
-  kotlinUnsafe, BUFFER, TASKS };
+  kotlinUnsafe, q810Normalize, BUFFER, TASKS };
