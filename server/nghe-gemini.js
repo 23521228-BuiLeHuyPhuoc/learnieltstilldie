@@ -88,9 +88,23 @@ function ganBanGhi(input, o) {
   };
 }
 
+// Dọn file ghi âm tạm còn sót (server bị tắt giữa lúc Gemini đang nghe hoặc đang chấm thì finally không kịp chạy).
+// Chỉ xóa file đúng mẫu tên tạm (ghi-<hex>.wav, cham-<hex>-<i>.webm) và đã cũ hơn maxAgeMs. Trả số file đã xóa.
+function donFileTam(dir, maxAgeMs, now) {
+  let n = 0;
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch (e) { return 0; }
+  const t = now || Date.now();
+  names.filter(f => /^ghi-[a-f0-9]{6,32}\.wav$/.test(f) || /^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(f)).forEach(f => {
+    const full = path.join(dir, f);
+    try { if (t - fs.statSync(full).mtimeMs > maxAgeMs) { fs.unlinkSync(full); n++; } } catch (e) { /* bỏ qua */ }
+  });
+  return n;
+}
+
 // Công cụ nghe đang dùng: Gemini khi chọn Gemini và có agy, còn lại Whisper
 function pickEngine(settings, agyOk) {
   return settings && settings.asrEngine === 'whisper' ? 'whisper' : (agyOk ? 'gemini' : 'whisper');
 }
 
-module.exports = { transcribeGemini, transcribeBest, pickEngine, ganBanGhi, MIN_VOICED_MS };
+module.exports = { transcribeGemini, transcribeBest, pickEngine, ganBanGhi, donFileTam, MIN_VOICED_MS };

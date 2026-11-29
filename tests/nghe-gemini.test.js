@@ -125,6 +125,16 @@ t('chấm có nghe giọng: chép bản ghi đã lưu vào thư mục agy, phầ
   assert.strictEqual(N.ganBanGhi({ parts: [{}] }, { recDir, cwd, recordingPath: Rec.recordingPath }).count, 0);
 });
 
+t('dọn file ghi âm tạm còn sót: chỉ file đúng mẫu tên tạm và đã cũ', () => {
+  const d = tmpDir();
+  const cu = Date.now() - 20 * 60000;
+  for (const f of ['ghi-0437590671dd.wav', 'cham-7e3da00e75-0.webm', 'ghi-abcdef.wav', 'notes.txt', 'ghi-ZZZ.wav']) fs.writeFileSync(path.join(d, f), 'x');
+  for (const f of ['ghi-0437590671dd.wav', 'cham-7e3da00e75-0.webm', 'notes.txt', 'ghi-ZZZ.wav']) fs.utimesSync(path.join(d, f), cu / 1000, cu / 1000);
+  assert.strictEqual(N.donFileTam(d, 10 * 60000), 2);
+  assert.deepStrictEqual(fs.readdirSync(d).sort(), ['ghi-ZZZ.wav', 'ghi-abcdef.wav', 'notes.txt']);   // file mới (đang nghe) và file khác được giữ
+  assert.strictEqual(N.donFileTam(path.join(d, 'khong-co'), 1), 0);
+});
+
 t('chọn máy nghe: mặc định Gemini nếu có agy, còn lại Whisper', () => {
   assert.strictEqual(N.pickEngine({}, true), 'gemini');
   assert.strictEqual(N.pickEngine({ asrEngine: 'gemini' }, false), 'whisper');

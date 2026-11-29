@@ -131,6 +131,8 @@ const STALE = { error: 'Dữ liệu đã được lưu ở tab khác, hoặc tra
 const ai = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd') });
 // Hàng đợi riêng cho Gemini nghe bản ghi Speaking: người học đang chờ, không xếp sau các việc soạn sẵn; file ghi âm tạm nằm ở thư mục này
 const aiNghe = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd-nghe') });
+// File ghi âm tạm còn sót từ lần chạy trước (server bị tắt giữa lúc đang nghe/chấm)
+[ai.cwd, aiNghe.cwd].forEach(d => NgheGemini.donFileTam(d, 10 * 60000));
 let buffer = readJson('buffer.json', { items: {}, recent: {} });
 buffer.items = buffer.items || {}; buffer.recent = buffer.recent || {};
 const saveBuffer = () => writeJson('buffer.json', buffer);
