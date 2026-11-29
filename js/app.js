@@ -426,7 +426,9 @@
         actx.createMediaStreamSource(stream).connect(an);
         buf = new Float32Array(an.fftSize);
       } catch (e) { an = null; }
+      const track = stream.getAudioTracks()[0];
       return {
+        label: (track && track.label) || '',
         start() { chunks = []; if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); try { mr.start(); } catch (e) { /* bỏ qua */ } },
         level() {
           if (!an) return -1;
@@ -449,7 +451,15 @@
   // Thanh mức micro khi đang ghi âm (#lvl, #lvl-note). Trả hàm dừng.
   function micMeterHtml(recorder) {
     if (!recorder) return '<p class="small bad-text">Không mở được micro nên không ghi âm được. Nói xong bạn sẽ gõ lại ý đã nói.</p>';
-    return '<div class="mic-meter" title="Mức âm thanh micro"><span id="lvl"></span></div><p class="small muted" id="lvl-note">Đang thu âm. Nói xong, Whisper trên máy sẽ chuyển bản ghi thành chữ.</p>';
+    const ten = recorder.label ? `<p class="small muted mic-name">${I('mic')}Micro: ${esc(recorder.label)}</p>` : '';
+    const bt = micLooksBluetooth(recorder.label)
+      ? '<p class="small bad-text">Micro này có vẻ là tai nghe Bluetooth. Khi dùng micro, tai nghe Bluetooth chuyển sang chất lượng cuộc gọi điện thoại và Whisper nghe rất kém. Nên đổi sang micro laptop hoặc tai nghe có dây (biểu tượng ổ khóa cạnh địa chỉ web → Micro).</p>'
+      : '';
+    return `<div class="mic-meter" title="Mức âm thanh micro"><span id="lvl"></span></div><p class="small muted" id="lvl-note">Đang thu âm. Nói xong, Whisper trên máy sẽ chuyển bản ghi thành chữ.</p>${ten}${bt}`;
+  }
+  // Tên micro kiểu tai nghe Bluetooth ở chế độ rảnh tay (chất lượng cuộc gọi)
+  function micLooksBluetooth(label) {
+    return /hands-?free|bluetooth|airpods|buds|\bbt\b|headset \(/i.test(String(label || ''));
   }
   function startMicMeter(recorder) {
     if (!recorder || !recorder.level) return () => {};
@@ -514,7 +524,13 @@
     bits.push(s.soTu + ' từ trong ' + s.giayNoi + ' giây');
     bits.push((s.khoangLang || []).length ? (s.khoangLang || []).length + ' chỗ ngập ngừng trên 1 giây' : 'không ngập ngừng lâu');
     if ((s.tuDem || []).length) bits.push((s.tuDem || []).length + ' từ đệm (' + Array.from(new Set(s.tuDem)).join(', ') + ')');
+    if ((s.boSot || []).length) bits.push('Whisper không nghe ra ' + boSotText(s));
     return bits.join(' · ');
+  }
+  // Đoạn có tiếng nói mà Whisper không ra chữ, dạng "0:27–0:36, 0:40–0:45"
+  function boSotText(s) {
+    const mmss = x => Math.floor(x / 60) + ':' + String(Math.round(x % 60)).padStart(2, '0');
+    return ((s && s.boSot) || []).map(b => mmss(b.tu) + '–' + mmss(b.den)).join(', ');
   }
 
   // ---------------- Khung: topbar, sidebar, theme ----------------
@@ -7360,14 +7376,26 @@
       const p = parts[i];
       if (p.whisper === 'cho') return `<div class="wsp-line" data-wst="${i}"><span class="spinner sm"></span>Whisper đang nghe lại bản ghi… thường mất gần bằng thời gian bạn nói.</div>`;
       if (p.whisper === 'xong' && !p.whisperText) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Whisper không nghe ra chữ nào. Nghe lại bản ghi để kiểm tra micro, hoặc ${typeNote}.</div>`;
+      if (p.whisper === 'xong' && p.speech && (p.speech.boSot || []).length) {
+        const viec = kind === 's_q12'
+          ? 'Nghe lại bản ghi xem chỗ đó bạn đọc có rõ không; AI chấm sẽ không coi đoạn này là bỏ đọc hay ngừng đọc.'
+          : 'Nghe lại bản ghi: nếu chỗ đó bạn nói rõ thì gõ bổ sung vào bản chữ (đừng thêm ý mới).';
+        return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Whisper không nghe ra đoạn ${esc(boSotText(p.speech))} dù bản ghi có tiếng nói. ${viec}</div>`;
+      }
       if (p.whisper === 'xong') return `<div class="wsp-line ok" data-wst="${i}">${I('circle-check-big')}Bản chữ do Whisper nghe lại từ bản ghi${p.speech ? ' · ' + esc(speechSummary(p.speech)) : ''}</div>`;
       if (p.whisper === 'loi') return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Whisper lỗi (${esc(p.whisperErr || '')}).<button class="btn sm ghost" data-act="wsp-retry" data-i="${i}">${I('rotate-ccw')}Thử lại</button> hoặc ${typeNote}.</div>`;
       if (!blobs[i]) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Không ghi được âm phần này, hãy ${typeNote}.</div>`;
       return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Máy chưa có Whisper (mặc định ở E:\\Whisper) nên không tự ra chữ, hãy ${typeNote}.</div>`;
     };
+    // Server đo thấy bản ghi mất hết âm cao (micro kiểu điện thoại, thường là tai nghe Bluetooth)
+    const hepLine = i => (parts[i].whisper === 'xong' && parts[i].speech && parts[i].speech.bangHep
+      ? `<div class="wsp-line bad" data-wsh="${i}">${I('mic')}Bản ghi chỉ có âm trầm như cuộc gọi điện thoại, mất hết âm cao (s, sh, t, f). Thường do đang dùng micro của tai nghe Bluetooth. Whisper sẽ nghe sai nhiều: đổi sang micro laptop hoặc tai nghe có dây rồi làm lại.</div>`
+      : `<div data-wsh="${i}"></div>`);
     function updateReviewPart(i) {
       const line = view.querySelector('[data-wst="' + i + '"]');
       if (line) line.outerHTML = whisperLine(i);
+      const hep = view.querySelector('[data-wsh="' + i + '"]');
+      if (hep) hep.outerHTML = hepLine(i);
       const ta = view.querySelector('[data-tr="' + i + '"]');
       if (ta) {
         ta.disabled = parts[i].whisper === 'cho';
@@ -7412,7 +7440,7 @@
         const note = kind === 's_q12'
           ? 'Đừng sửa bản chữ cho giống đoạn văn: chỗ máy nghe sai thường là chỗ bạn đọc chưa rõ, AI cần thấy đúng như vậy. Chỉ gõ khi máy không nhận được gì.'
           : 'Máy có thể nghe nhầm vài chữ. Sửa những chỗ máy nghe nhầm (đừng thêm ý mới), rồi bấm Chấm bài.';
-        body = `<div class="card card-pad"><h3 style="margin-top:0">Xem lại trước khi chấm</h3><p class="small muted">${note}</p>${steps.map((st, i) => `<div class="review-part"><div class="small">${kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : qLabel(i) + esc(st.question)}</div>${st.image ? renderToeicImage(st.image, { compact: true }) : ''}${audio[i] ? `<audio controls src="${audio[i]}"></audio>` : ''}${whisperLine(i)}<textarea class="input" data-tr="${i}" rows="3" ${parts[i].whisper === 'cho' ? 'disabled' : ''} placeholder="(chưa có chữ, hãy ${typeNote})">${esc(parts[i].transcript)}</textarea></div>`).join('')}<div class="row"><button class="btn primary" data-act="grade">${I('sparkles')}Chấm bài</button><button class="btn ghost" data-act="redo">${I('rotate-ccw')}Làm lại đề này</button></div></div>`;
+        body = `<div class="card card-pad"><h3 style="margin-top:0">Xem lại trước khi chấm</h3><p class="small muted">${note}</p>${steps.map((st, i) => `<div class="review-part"><div class="small">${kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : qLabel(i) + esc(st.question)}</div>${st.image ? renderToeicImage(st.image, { compact: true }) : ''}${audio[i] ? `<audio controls src="${audio[i]}"></audio>` : ''}${whisperLine(i)}${hepLine(i)}<textarea class="input" data-tr="${i}" rows="3" ${parts[i].whisper === 'cho' ? 'disabled' : ''} placeholder="(chưa có chữ, hãy ${typeNote})">${esc(parts[i].transcript)}</textarea></div>`).join('')}<div class="row"><button class="btn primary" data-act="grade">${I('sparkles')}Chấm bài</button><button class="btn ghost" data-act="redo">${I('rotate-ccw')}Làm lại đề này</button></div></div>`;
       }
       view.innerHTML = page(taskHead(info, item) + body);
     }

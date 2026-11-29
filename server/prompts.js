@@ -808,12 +808,15 @@ Return a JSON object:
         if (!s || typeof s !== 'object') return '';
         const lang = (s.khoangLang || []).slice(0, 8).map(x => (x.sau ? 'after "' + String(x.sau).slice(0, 30) + '" ' : '') + x.giay + 's');
         const ro = (s.tuChuaRo || []).slice(0, 12).map(x => String(x.w).slice(0, 30));
-        return ` Speech measurements from the recording: speaking time ${Number(s.giayNoi) || 0}s, ${Number(s.soTu) || 0} words, ${Number(s.tuMoiPhut) || 0} words/minute, long pauses (>=1s): ${lang.length ? lang.join('; ') : 'none'}, fillers: ${(s.tuDem || []).length ? (s.tuDem || []).slice(0, 15).join(', ') : 'none'}, words recognized with LOW confidence (possibly unclear pronunciation): ${ro.length ? ro.join(', ') : 'none'}.`;
+        const sot = (Array.isArray(s.boSot) ? s.boSot : []).slice(0, 6).filter(b => b && Number.isFinite(Number(b.tu)) && Number.isFinite(Number(b.den))).map(b => Number(b.tu) + '-' + Number(b.den) + 's');
+        return ` Speech measurements from the recording: speaking time ${Number(s.giayNoi) || 0}s, ${Number(s.soTu) || 0} words, ${Number(s.tuMoiPhut) || 0} words/minute, long pauses (>=1s): ${lang.length ? lang.join('; ') : 'none'}, fillers: ${(s.tuDem || []).length ? (s.tuDem || []).slice(0, 15).join(', ') : 'none'}, words recognized with LOW confidence (possibly unclear pronunciation): ${ro.length ? ro.join(', ') : 'none'}.` +
+          (sot.length ? ` The recording HAS speech at ${sot.join(', ')} but the recognizer produced no text there: do NOT treat these spans as pauses, silence or skipped content, do not lower scores for words missing there, and only say (with "có thể") that this part may have been unclear.` : '') +
+          (s.bangHep === true ? ' The microphone recorded telephone-quality audio (nothing above about 3.4 kHz, typical of a Bluetooth headset in hands-free mode), so sounds like s, sh, t, f are lost and the transcript is UNRELIABLE: do not judge pronunciation, word endings or missing words from it; grade mainly what is clearly there and say in summary_vi that the microphone quality made the transcript unreliable.' : '');
       };
       return `${HEAD}
 You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.
 ${coWhisper
-    ? 'The transcript was produced by Whisper from the actual recording (it keeps fillers like "um", "uh" and is fairly accurate for non-native accents). Each part may include speech measurements; use them for concrete feedback on fluency, pace and pauses, and treat low-confidence words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
+    ? 'The transcript was produced by Whisper (small English model running locally) from the actual recording. It often drops fillers like "um", "uh", and it can mishear a non-native accent or invent words (for example phone numbers that make no sense in context), so a strange word may be a recognition error rather than the learner\'s mistake. Each part may include speech measurements; use them for concrete feedback on fluency, pace and pauses, and treat low-confidence or nonsensical words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
     : 'You only get an automatic speech-to-text transcript. It may contain recognition errors; a word that looks misrecognized can hint at unclear pronunciation, so mention such cases carefully as possible pronunciation issues.'}
 Task type: ${k.desc}
 ${kind === 's_q12' && passage ? 'Original text the learner had to read aloud: """' + passage + '"""' : ''}

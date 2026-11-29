@@ -971,3 +971,40 @@ Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
   - Giả lỗi Whisper: hiện nút Thử lại, bấm vào thì câu đó có chữ.
   - Chưa thử trên trình duyệt: phần nói của Thi thử (có test cho `mockCompleteSpeakingPart`).
 - **Realtime:** chưa làm. `small.en` trên máy này mất khoảng 12 giây cho 15 giây âm thanh, và mỗi lần chạy `whisper-cli` phải nạp lại mô hình 466 MB. Hướng khả thi là dùng `whisper-server.exe` (đã có sẵn trong `E:\Whisper\bin\Release`, giữ mô hình trong RAM) và gửi từng đoạn 4–8 giây, cắt ở chỗ im lặng, trong lúc nói.
+
+## Claude: vì sao Whisper "không nghe ra giọng" — prompt từ đệm và micro kiểu điện thoại (2026-11-29)
+- **Người dùng báo:** Whisper không nhận ra giọng họ nói.
+- **Bằng chứng** (bản sao bản ghi thật `mx1bctnlfuhv9-0.webm`, Q1–2 đọc to lúc 11:02, và `mx07ljde7i0gi-0.webm` ngày 28/11; không ghi gì vào `data/user`):
+  - Bản ghi có tiếng liên tục 36 giây, âm lượng ổn, gần như không bị vỡ tiếng (0,001% mẫu chạm trần).
+  - **Lỗi 1, prompt từ đệm:** có `--prompt` từ đệm thì Whisper chỉ ra 12 từ đầu rồi bỏ qua 7–36 giây ("(inaudible)"); app còn tính đó là ngừng nói 23 giây. Bỏ prompt thì Whisper nghe hết.
+  - **Lỗi 2, micro băng hẹp:** chỉ 0,03–0,11% năng lượng nằm trên 3,5 kHz, trong khi giọng đọc TTS thu qua đúng đường trình duyệt có 3,1–3,4%. Đây là dải tần cuộc gọi điện thoại (300–3.400 Hz), thường do micro tai nghe Bluetooth ở chế độ Hands-Free.
+    - Âm s, sh, t, f mất hết. Với 15 giây đầu, `small.en` trả "(background noise drowns out other sounds)" / "[INAUDIBLE]".
+    - Kết quả đổi hẳn giữa các lần chạy (số điện thoại bịa, lặp một câu 25 lần).
+- **Đã sửa trong `server/whisper.js`:**
+  - Không đưa prompt nào cho Whisper (bỏ `FILLER_PROMPT`); thêm `-mc 0` (không dựa vào chữ đoạn trước); tham số nằm trong `whisperArgs` (có test).
+  - `energyProfile` / `voicedFrac` / `missedSpans` đo độ to từng 100 ms:
+    - Ngưỡng là 3 lần tiếng ồn nền, nhưng không quá 30% độ to giọng nói.
+    - Khoảng trống giữa các từ mà bản ghi vẫn có tiếng thì là `boSot`, không tính vào `khoangLang`; từ/phút chỉ tính phần nghe được.
+    - Sót từ 3 giây trở lên hoặc lặp câu thì chạy lại một lần với `-bs 1 -bo 1` và lấy bản sót ít hơn (`chayLai`).
+  - `parseWhisperJson` bỏ nhãn "(inaudible)", "[ Inaudible ]", "*laughs*" và đoạn lặp y hệt đoạn trước (`lap`).
+  - `highBandRatio` / `isNarrowband` (FFT 512 điểm, tối đa khoảng 400 khung đang nói): tỉ lệ âm trên 3,5 kHz dưới 0,3% thì `metrics.bangHep = true`.
+- **Giao diện:**
+  - Lúc ghi âm hiện tên micro (`recorder.label`). Tên giống tai nghe Bluetooth (`micLooksBluetooth`: hands-free, bluetooth, airpods, buds…) thì cảnh báo ngay.
+  - Màn xem lại báo đoạn bị sót (`boSotText`). Q1–2 không bảo gõ bổ sung, để khỏi che lỗi đọc.
+  - Có dòng `data-wsh` khi `bangHep`.
+  - `.wsp-line` chuyển sang `display: block` để biểu tượng không rớt dòng.
+- **AI chấm** (`grade_speaking`):
+  - Không còn nói Whisper "giữ từ đệm, chính xác với giọng non-native"; nhắc là nó có thể nghe nhầm hoặc bịa.
+  - `boSot`: không coi là ngừng nói hay bỏ đọc.
+  - `bangHep`: bản chữ không đáng tin, không chấm phát âm hay đuôi từ dựa vào nó.
+- **Đã thử trên 8780:**
+  - Micro giả phát bản sao giọng thật, nhãn giả "Headset (Galaxy Buds2 Pro Hands-Free AG Audio)".
+  - Lúc ghi hiện tên micro và cảnh báo Bluetooth. Màn xem lại báo "không nghe ra chữ nào" kèm cảnh báo micro kiểu điện thoại cho cả 3 câu Q5–7.
+- **Antigravity hiện chữ realtime khi nói:** đó là tính năng đọc micro dựng sẵn trong app Antigravity/`agy` (chế độ tương tác). `agy mic-serve` chỉ chuyển tiếng micro sang một phiên `agy` ở máy khác. Không có lệnh nào để app khác gửi âm thanh vào và nhận chữ trực tiếp.
+- **Đã thử Gemini nghe file qua `agy -p`** (file WAV đặt trong thư mục làm việc của agy, model `gemini-4-hydrogen-medium`, chỉ dùng file giọng TTS mẫu):
+  - Nghe được: 11 giây cho 13 giây âm thanh, chép nguyên văn, giữ cả "um", "uh".
+  - Với bản đọc sai cố ý, Gemini giữ "Our hours have change", còn Whisper tự sửa thành "changed".
+  - Đây là ứng viên thay Whisper để ra bản chữ (không realtime, mỗi phần nói tốn 1 lượt agy, giọng được gửi lên Google). Chưa làm, chờ người dùng quyết.
+- **Hạn chế còn lại:**
+  - Mất từ đệm (um/uh) trong số liệu, vì không còn prompt.
+  - Mô hình `small.en` vẫn yếu với giọng Việt. Nếu micro tốt mà vẫn kém thì cân nhắc mô hình lớn hơn, nhưng sẽ chậm hơn nhiều trên CPU này.

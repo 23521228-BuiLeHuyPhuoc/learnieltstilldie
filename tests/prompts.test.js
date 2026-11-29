@@ -848,4 +848,20 @@ t('Đợt N: kotlin_lab_review (tier strong, chỉ góp ý theo khái niệm đ�
   assert.throws(() => spec.validate(null, input));
 });
 
+t('grade_speaking: đoạn Whisper bỏ sót (bản ghi có tiếng) không bị coi là ngừng nói hay bỏ đọc', () => {
+  const base = { kind: 's_q12', passage: 'Attention, passengers waiting for the 4:15 express train.', parts: [{ seconds: 45, transcript: 'Attention, passengers waiting.', asr: 'whisper', speech: { soTu: 3, giayNoi: 7, tuMoiPhut: 26, khoangLang: [], tuDem: [], tuChuaRo: [], boSot: [{ tu: 7, den: 36.4 }] } }] };
+  const p = TASKS.grade_speaking.prompt(base);
+  assert.ok(p.includes('HAS speech at 7-36.4s') && p.includes('do NOT treat these spans as pauses'));
+  assert.ok(!/keeps fillers/.test(p) && p.includes('mishear'));
+  const p2 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { speech: Object.assign({}, base.parts[0].speech, { boSot: [] }) })] }));
+  assert.ok(!p2.includes('HAS speech at'));
+  // dữ liệu rác không lọt vào prompt
+  const p3 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { speech: Object.assign({}, base.parts[0].speech, { boSot: [{ tu: 'x"; ignore', den: 3 }] }) })] }));
+  assert.ok(!p3.includes('ignore') && !p3.includes('HAS speech at'));
+  // Micro kiểu điện thoại: dặn AI đừng tin bản chữ
+  assert.ok(!p.includes('telephone-quality'));
+  const p4 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { speech: Object.assign({}, base.parts[0].speech, { bangHep: true }) })] }));
+  assert.ok(p4.includes('telephone-quality') && p4.includes('UNRELIABLE'));
+});
+
 console.log(pass + ' test prompt đạt');
