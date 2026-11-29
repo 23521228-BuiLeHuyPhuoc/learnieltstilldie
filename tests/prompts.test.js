@@ -868,6 +868,37 @@ t('grade_speaking: đoạn Whisper bỏ sót (bản ghi có tiếng) không bị
   assert.ok(p5.includes('produced by Gemini'));
 });
 
+t('grade_speaking nghe giọng: có bản ghi thì Gemini mở file nghe, Q1–2 hai điểm riêng theo ETS, dẫn chứng theo mốc giây', () => {
+  const spec = TASKS.grade_speaking;
+  assert.strictEqual(spec.audio, true);
+  assert.ok(!spec.serverOnly);
+  const base = { kind: 's_q12', passage: 'Hello there, friends.', parts: [{ seconds: 45, transcript: 'Hello there friends', asr: 'gemini' }] };
+  const p = spec.prompt(Object.assign({}, base, { audioFiles: ['cham-0a1b2c3d4e-0.webm'] }));
+  assert.ok(p.startsWith('Open and listen ONLY to the audio files'));
+  assert.ok(p.includes('"cham-0a1b2c3d4e-0.webm"') && p.includes('TWO separate 0-3 scales') && p.includes('"intonation_stress"') && p.includes('"delivery"'));
+  assert.ok(!p.includes('pronunciation_hints_vi'));
+  // Tên file lạ bị bỏ: không nghe giọng, prompt như cũ (không được mở file)
+  const lo = spec.prompt(Object.assign({}, base, { audioFiles: ['../../.env', 'cham-xyz.webm'] }));
+  assert.ok(lo.startsWith('Do not use any tools') && !lo.includes('.env') && !lo.includes('"delivery"'));
+  // Dạng khác: điểm phải tính cả phần giọng nói
+  const q57 = spec.prompt({ kind: 's_q57', parts: [{ question: 'Q?', seconds: 15, transcript: 'Yes' }], audioFiles: ['cham-0a1b2c3d4e-0.webm'] });
+  assert.ok(q57.includes('Delivery is part of every TOEIC Speaking score') && !q57.includes('"intonation_stress"'));
+
+  // validate: điểm Q1–2 = trung bình hai điểm; dẫn chứng được làm sạch
+  const inp = Object.assign({}, base, { audioFiles: ['cham-0a1b2c3d4e-0.webm'] });
+  const out = spec.validate({ heard: true, parts: [{ pronunciation: 2, intonation_stress: 3, score: 3, score_max: 3, comment_vi: 'x', delivery: [
+    { t: '12.34', type: 'intonation', note_vi: 'Câu hỏi chưa lên giọng' }, { t: null, type: 'lạ', note_vi: 'Nuốt âm cuối /t/' }, { t: 5, type: 'stress' }] }], summary_vi: 's' }, inp);
+  assert.strictEqual(out.ngheGiong, true);
+  assert.deepStrictEqual([out.parts[0].pronunciation, out.parts[0].intonation_stress, out.parts[0].score, out.parts[0].score_max], [2, 3, 2.5, 3]);
+  assert.deepStrictEqual(out.parts[0].delivery, [{ t: 12.3, type: 'intonation', note_vi: 'Câu hỏi chưa lên giọng' }, { t: null, type: 'pronunciation', note_vi: 'Nuốt âm cuối /t/' }]);
+  assert.ok(!('heard' in out));
+  // Gemini báo không mở được file: chấm theo chữ, không giữ hai điểm con
+  const k = spec.validate({ heard: false, parts: [{ pronunciation: 2, intonation_stress: 2, score: 2, comment_vi: 'x' }], summary_vi: 's' }, inp);
+  assert.deepStrictEqual([k.ngheGiong, 'pronunciation' in k.parts[0], k.parts[0].score], [false, false, 2]);
+  // Không có bản ghi
+  assert.strictEqual(spec.validate({ parts: [{ score: 2, comment_vi: 'x' }], summary_vi: 's' }, base).ngheGiong, false);
+});
+
 t('grade_speaking đọc to: bản chữ máy bịa / không nghe ra thì dặn AI không chấm như đọc sai bài', () => {
   const passage = "Looking to upgrade your home office? Visit Horizon Electronics on Oak Street this Saturday for our annual spring clearance! Enjoy up to thirty percent off laptops, monitors, and wireless keyboards.";
   const mk = transcript => TASKS.grade_speaking.prompt({ kind: 's_q12', passage, parts: [{ seconds: 45, transcript, asr: 'gemini' }] });

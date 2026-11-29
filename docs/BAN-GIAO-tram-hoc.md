@@ -1077,3 +1077,34 @@ Ngày đã lưu ở bản cũ tự nâng cấp và giữ tiến độ.
   - Nút làm lại mở đúng bài cũ.
   - Với kết quả nghe giả kiểu Gemini bịa chữ: dòng đỏ hiện, lần bấm đầu không gửi chấm, lần hai gửi đúng đoạn văn cũ.
   - Cảnh báo micro hiện ở dạng nhẹ.
+
+## Claude: chấm Speaking có NGHE GIỌNG theo tiêu chí TOEIC (2026-11-29, người dùng "Ừ, làm đi")
+- **Vì sao:** trước đây `grade_speaking` chỉ đọc bản chữ, nên phát âm và ngữ điệu chỉ được đoán từ chữ nghe sai (prompt còn ghi "Intonation cannot be heard from a transcript"). Q1–2 cũng chỉ có một điểm. Người dùng muốn chấm đúng tiêu chí TOEIC, có ngữ điệu.
+- **Thử trước:** Gemini `neon-high` mở được file `.webm` app đang lưu. Với bài 12:11 nó chấm Phát âm 2/3 và Ngữ điệu & trọng âm 2/3, có dẫn chứng theo giây khớp các lỗi đã biết. Mất khoảng 60 giây.
+- **Server:**
+  - Task có `audio: true` (`grade_speaking`) thì `/api/ai/run` gọi `NgheGemini.ganBanGhi`: chép `recordings/<attemptId>-<i>.webm` vào thư mục của hàng đợi `ai` với tên `cham-<hex>-<i>.webm`. Job được dùng công cụ đọc file (`toolsOk`), và file bị xóa trong `finally`.
+  - Phần không có bản ghi thì `null`, phần đó chấm theo chữ.
+- **Prompt** (`server/prompts.js`, chỉ khi có bản ghi):
+  - `AUDIO_HEAD` thay `HEAD` (chỉ được mở các file âm thanh có tên trong prompt; tên file kiểm bằng `safeAudioFile`). `NGHE_GIONG` dặn nghe hết file, chấm phát âm, ngữ điệu, trọng âm và trôi chảy chỉ từ tai nghe.
+  - Q1–2 dùng `READ_AUDIO_RATE` cộng `ETS_READ_AUDIO`: hai thang 0–3, `pronunciation` và `intonation_stress`. Các dạng khác thêm `DELIVERY_RULE` (giọng nói tính vào điểm như ETS).
+  - Mỗi phần có `delivery: [{ t, type, note_vi }]`, trong đó `type` là pronunciation, intonation, stress hoặc fluency; thêm `heard` ở mức trên cùng.
+  - `validate`:
+    - `ngheGiong = có bản ghi && heard !== false`.
+    - Q1–2: điểm câu là trung bình hai điểm con (làm tròn 0,5). Nhờ vậy `attemptRawScore`, quy đổi 0–200 và Thi thử không phải đổi.
+    - Dẫn chứng được làm sạch (mốc giây 0–600, tối đa 12 mục).
+- **App:**
+  - `buildGradeInput` gửi thêm `attemptId`.
+  - Luyện tập: bấm Chấm bài thì đợi `uploadRecordings` xong ("Đang lưu bản ghi…") rồi mới chấm. Thi thử đã lưu bản ghi trong lúc thi.
+  - Màn chờ ghi "AI đang nghe giọng và chấm bài… thường 1–2 phút".
+  - Trang kết quả:
+    - Badge "AI đã nghe giọng của bạn" hoặc "Chấm theo bản chữ, chưa nghe giọng"; bài cũ có bản ghi thì có thêm nút "Chấm lại có nghe giọng".
+    - Q1–2 hiện hai điểm con. Mục mới "Phát âm, ngữ điệu, trọng âm (AI nghe giọng của bạn)" có trình phát và nút mốc giây.
+    - Bấm mốc thì `ngheTuMoc` tải bản ghi về dạng blob (webm của MediaRecorder không có độ dài, nên ép tính bằng `currentTime = 1e101`) rồi phát từ trước mốc 1 giây.
+  - Điểm hiển thị dùng `fmtScore` (có nửa điểm).
+- **Test:**
+  - `tests/prompts.test.js`: prompt và validate ở chế độ nghe giọng, tên file lạ bị bỏ.
+  - `tests/nghe-gemini.test.js`: `ganBanGhi` chép, trả null cho phần thiếu, dọn file, chặn mã bài lạ.
+- **Đã thử trên 8780** (bản sao bài 12:11 trong dữ liệu thử):
+  - Bấm "Chấm ngay": server chép bản ghi cho agy; `neon-high` chấm xong trong khoảng 1 phút. Kết quả: Phát âm 2/3, Ngữ điệu 2/3, 10 dẫn chứng có mốc giây; bấm mốc 0:27 thì phát từ giây 26.
+  - Luyện Q5–7 (micro giả, chặn lệnh AI): 3 bản ghi lưu xong rồi mới gửi chấm kèm `attemptId`.
+- **Chưa thử trên trình duyệt:** phần Thi thử chấm có nghe giọng (dùng chung `buildGradeInput` và server).

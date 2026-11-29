@@ -6601,7 +6601,7 @@
   function attemptRow(a) {
     const sc = scoreOf(a);
     const mockTag = a.mockId ? `<span class="badge soft">Thi thử${a.mockRange ? ' · ' + esc(a.mockRange) : ''}</span>` : '';
-    return `<a class="list-row" href="#/lich-su/${a.id}"><div class="title"><b>${esc(TASK_INFO[a.kind] ? TASK_INFO[a.kind].short : a.kind)} · ${esc(a.topic || '')} ${mockTag}</b><span>${fmtDate(a.t)}</span></div>${sc ? `<span class="score-chip">${sc.score}<small>/${sc.max}</small></span>` : '<span class="badge">chưa chấm</span>'}<span class="chev">${I('chevron-right')}</span></a>`;
+    return `<a class="list-row" href="#/lich-su/${a.id}"><div class="title"><b>${esc(TASK_INFO[a.kind] ? TASK_INFO[a.kind].short : a.kind)} · ${esc(a.topic || '')} ${mockTag}</b><span>${fmtDate(a.t)}</span></div>${sc ? `<span class="score-chip">${fmtScore(sc.score)}<small>/${sc.max}</small></span>` : '<span class="badge">chưa chấm</span>'}<span class="chev">${I('chevron-right')}</span></a>`;
   }
 
   function buildGradeInput(att) {
@@ -6630,6 +6630,8 @@
     }
     return {
       kind: att.kind,
+      // Server dùng mã bài để lấy bản ghi đã lưu cho AI nghe giọng khi chấm
+      attemptId: att.id,
       intro: att.kind === 's_q57' ? ((att.item && att.item.intro) || '') : '',
       parts: (att.parts || []).map((p, idx) => {
         const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
@@ -7545,7 +7547,11 @@
       gain(C.XP.speaking, 'làm bài ' + info.short);
       progress('speaking', 1);
       toeicReviewProgress(att);
-      uploadRecordings(att.id, blobs.slice());
+      // Lưu bản ghi lên máy trước (vài giây) để AI chấm nghe được giọng; lỗi lưu thì vẫn chấm theo chữ
+      const nut = view.querySelector('[data-act="grade"]');
+      if (nut) { nut.disabled = true; nut.innerHTML = '<span class="spinner sm"></span>Đang lưu bản ghi…'; }
+      await uploadRecordings(att.id, blobs.slice());
+      if (dead) return;
       gradeAttempt(att);
     }
     view.onclick = async e => {
@@ -7583,7 +7589,8 @@
   async function gradeAttempt(att) {
     const info = TASK_INFO[att.kind];
     const myHash = location.hash;
-    view.innerHTML = page(taskHead(info, att.item) + `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang chấm bài… <span id="el">0</span> giây</p><p class="small muted">Model ${esc(SET.modelStrong)} thường mất 20–60 giây. Bài đã được lưu; bạn có thể rời trang, chấm xong sẽ có thông báo và xem lại trong Lịch sử.</p></div>`);
+    const ngheGiong = att.kind.startsWith('s_') && (att.rec || []).some(Boolean);
+    view.innerHTML = page(taskHead(info, att.item) + `<div class="card card-pad center-col"><div class="spinner"></div><p>${ngheGiong ? 'AI đang nghe giọng và chấm bài' : 'AI đang chấm bài'}… <span id="el">0</span> giây</p><p class="small muted">Model ${esc(SET.modelStrong)} thường mất ${ngheGiong ? '1–2 phút vì nghe lại cả bản ghi để chấm phát âm, ngữ điệu, trọng âm' : '20–60 giây'}. Bài đã được lưu; bạn có thể rời trang, chấm xong sẽ có thông báo và xem lại trong Lịch sử.</p></div>`);
     const t0 = Date.now();
     const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
     try {
@@ -7628,7 +7635,11 @@
     const r = a.result;
     const sc = scoreOf(a);
     const pct = Math.round((100 * sc.score) / (sc.max || 1));
-    let html = `<div class="card score-hero"><div class="ring" style="--p:${pct}"><div><b>${sc.score}</b><small>/ ${sc.max}</small></div></div><div style="flex:1;min-width:240px"><div class="eyebrow">Điểm ước lượng của AI (thang ETS)</div><p>${esc(r.summary_vi)}</p><button class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button></div></div>`;
+    // Speaking: ghi rõ AI có nghe giọng khi chấm không (bài cũ hoặc thiếu bản ghi thì chỉ chấm theo bản chữ)
+    const cachCham = !a.kind.startsWith('s_') ? ''
+      : r.ngheGiong ? `<span class="badge ok">${I('volume-2')}AI đã nghe giọng của bạn</span>`
+        : `<span class="badge warn" title="Phát âm, ngữ điệu, trọng âm chỉ được đoán từ chữ">Chấm theo bản chữ, chưa nghe giọng</span>${(a.rec || []).some(Boolean) ? ' <button class="btn ghost sm" data-act="regrade">' + I('sparkles') + 'Chấm lại có nghe giọng</button>' : ''}`;
+    let html = `<div class="card score-hero"><div class="ring" style="--p:${pct}"><div><b>${fmtScore(sc.score)}</b><small>/ ${sc.max}</small></div></div><div style="flex:1;min-width:240px"><div class="eyebrow">Điểm ước lượng của AI (thang ETS)</div>${cachCham ? `<div class="row" style="gap:6px;margin:4px 0">${cachCham}</div>` : ''}<p>${esc(r.summary_vi)}</p><button class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button></div></div>`;
     if (a.kind === 'w_q15') {
       const qs = (a.item && a.item.questions) || [];
       const ans = Array.isArray(a.answer) ? a.answer : [];
@@ -7667,8 +7678,24 @@
       const isPic = a.kind === 's_q34';
       html += section(isRead ? 'Nhận xét' : 'Từng câu', (r.parts || []).map((p, i) => {
         const pic = isPic && a.item && a.item.images && a.item.images[i] ? renderToeicImage(a.item.images[i], { compact: true }) : '';
-        return `<div class="part-res"><div class="row"><b>${partLabel(a.kind, i)}</b><span class="score-chip">${p.score}<small>/${p.score_max || PART_MAX[a.kind] || 3}</small></span></div>${pic}<p>${esc(p.comment_vi)}</p>${p.better_answer ? `<details><summary>${isRead ? 'Đoạn văn có đánh dấu chỗ ngắt hơi ( / )' : isPic ? 'Bài mẫu 30 giây' : 'Câu trả lời mẫu'}</summary><div class="model">${nl2br(p.better_answer)}</div><button class="btn sm ghost" data-say="${esc(String(p.better_answer).replace(/\s*\/\s*/g, ' '))}">${I('volume-2')}Nghe mẫu</button></details>` : ''}</div>`;
+        // Q1–2 chấm có nghe giọng: hai điểm riêng như ETS (phát âm; ngữ điệu và trọng âm), điểm câu là trung bình
+        const haiDiem = isRead && typeof p.pronunciation === 'number' && typeof p.intonation_stress === 'number'
+          ? `<span class="badge soft">Phát âm ${fmtScore(p.pronunciation)}/3</span><span class="badge soft">Ngữ điệu & trọng âm ${fmtScore(p.intonation_stress)}/3</span>` : '';
+        return `<div class="part-res"><div class="row"><b>${partLabel(a.kind, i)}</b>${haiDiem}<span class="score-chip">${fmtScore(p.score)}<small>/${p.score_max || PART_MAX[a.kind] || 3}</small></span></div>${pic}<p>${esc(p.comment_vi)}</p>${p.better_answer ? `<details><summary>${isRead ? 'Đoạn văn có đánh dấu chỗ ngắt hơi ( / )' : isPic ? 'Bài mẫu 30 giây' : 'Câu trả lời mẫu'}</summary><div class="model">${nl2br(p.better_answer)}</div><button class="btn sm ghost" data-say="${esc(String(p.better_answer).replace(/\s*\/\s*/g, ' '))}">${I('volume-2')}Nghe mẫu</button></details>` : ''}</div>`;
       }).join(''));
+      // Dẫn chứng phát âm / ngữ điệu / trọng âm / trôi chảy AI nghe được, kèm mốc giây bấm để nghe lại đúng chỗ
+      const coDanChung = (r.parts || []).some(p => p && Array.isArray(p.delivery) && p.delivery.length);
+      if (coDanChung) {
+        const loai = { pronunciation: 'Phát âm', intonation: 'Ngữ điệu', stress: 'Trọng âm', fluency: 'Trôi chảy' };
+        const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+        html += section('Phát âm, ngữ điệu, trọng âm (AI nghe giọng của bạn)', (r.parts || []).map((p, i) => {
+          const ds = (p && Array.isArray(p.delivery)) ? p.delivery : [];
+          if (!ds.length) return '';
+          const coBanGhi = a.rec && a.rec[i];
+          return `<div class="deliv-part">${(r.parts || []).length > 1 ? `<b>${esc(partLabel(a.kind, i))}</b>` : ''}${coBanGhi ? `<audio controls preload="none" data-audio-part="${i}" src="/api/recording?attemptId=${encodeURIComponent(a.id)}&i=${i}"></audio>` : ''}` +
+            ds.map(x => `<div class="deliv-row">${typeof x.t === 'number' && coBanGhi ? `<button class="ts" data-seek="${i}:${x.t}" title="Nghe lại đoạn này">${I('play')}${mmss(x.t)}</button>` : typeof x.t === 'number' ? `<span class="ts">${mmss(x.t)}</span>` : ''}<span class="badge soft">${esc(loai[x.type] || 'Phát âm')}</span><span>${esc(x.note_vi)}</span></div>`).join('') + '</div>';
+        }).join('') + '<p class="small muted">Bấm mốc giây để nghe lại đúng đoạn đó trong bản ghi của bạn.</p>');
+      }
       if (isRead && a.parts[0]) {
         const p0 = a.parts[0];
         const d = C.readingDiff(a.item.text, p0.transcript, { heardWords: C.daNgheLai(p0) && Array.isArray(p0.words) ? p0.words : null });
@@ -7680,7 +7707,7 @@
         const canhBaoKk = kk.unheard ? `<div class="banner warn">${I('circle-alert')}<span>Bản chữ gần như không khớp đoạn văn (${kk.pct}%) và phần lớn chữ không có trong bài: nhiều khả năng máy không nghe ra bản ghi (micro kém, tiếng nhỏ hoặc nghẹt), không phải bạn đọc sai cả bài. Điểm phần này không phản ánh cách bạn đọc; nên làm lại đề sau khi kiểm tra micro.</span></div>` : '';
         html += section('Đối chiếu với đoạn văn', canhBaoKk + `<p class="small muted">Bản chữ của ${nguon} khớp <b>${d.matched}/${d.total}</b> từ${d.near ? ', gần đúng ' + d.near + ' từ' : ''} (${d.pct}%). <mark class="miss">Đỏ</mark>: không nghe ra (đọc sai, bỏ sót, hoặc máy nghe nhầm). <mark class="near">Vàng</mark>: gần đúng, thường do thiếu hoặc thừa đuôi -s, -ed. ${C.daNgheLai(p0) ? '<span class="unclear">Gạch chấm</span>: máy nghe chưa chắc, có thể phát âm chưa rõ. ' : ''}Số, giờ, phần trăm, viết tắt đã được quy về cách đọc nên không bị báo oan.</p><div class="read-passage diff">${d.words.map(tuHtml).join(' ')}</div>` +
           (r.reading_check && r.reading_check.length ? `<div class="res-title" style="margin-top:14px">Từ cần luyện đọc</div>` + r.reading_check.map(x => `<div class="issue"><div><button class="icon-btn" data-say="${esc(x.word)}">${I('volume-2')}</button><b>${esc(x.word)}</b>${x.heard ? ` → máy nghe thành <s>${esc(x.heard)}</s>` : ' <span class="badge soft">bỏ sót</span>'}</div><span>${esc(x.note_vi || '')}</span></div>`).join('') : ''));
-        if (r.intonation_vi && r.intonation_vi.length) html += section('Ngữ điệu và chỗ ngắt hơi', '<ul>' + r.intonation_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul><p class="small muted">Máy chỉ có bản chữ nên đây là góp ý chung cho đoạn văn này, không phải nhận xét giọng của bạn.</p>');
+        if (r.intonation_vi && r.intonation_vi.length) html += section('Ngữ điệu và chỗ ngắt hơi', '<ul>' + r.intonation_vi.map(t => `<li>${esc(t)}</li>`).join('') + `</ul><p class="small muted">${r.ngheGiong ? 'Góp ý dựa trên giọng đọc của bạn trong bản ghi.' : 'Bài này được chấm theo bản chữ nên đây là góp ý chung cho đoạn văn, không phải nhận xét giọng của bạn.'}</p>`);
       }
       // Số liệu nói do Whisper đo từ bản ghi + nhận xét của AI dựa trên số liệu đó
       const coSoLieu = (a.parts || []).some(p => p && p.speech);
@@ -7744,9 +7771,32 @@
         return true;
       });
     }
+    // Nghe lại bản ghi từ một mốc giây. Bản ghi webm của MediaRecorder không có độ dài/chỉ mục nên khó tua khi phát qua mạng:
+    // tải cả file về bộ nhớ, ép trình duyệt tính độ dài, rồi nhảy tới trước mốc 1 giây.
+    async function ngheTuMoc(i, t) {
+      const el = view.querySelector('audio[data-audio-part="' + i + '"]');
+      if (!el) return;
+      if (!el.dataset.taiXong) {
+        try {
+          const res = await fetch('/api/recording?attemptId=' + encodeURIComponent(a.id) + '&i=' + i);
+          if (!res.ok) throw new Error('Lỗi ' + res.status);
+          el.src = URL.createObjectURL(await res.blob());
+          el.dataset.taiXong = '1';
+          await new Promise(r => { el.onloadedmetadata = r; later(3000, r); });
+          if (!isFinite(el.duration)) {
+            el.currentTime = 1e101;
+            await new Promise(r => { el.ondurationchange = r; later(2000, r); });
+          }
+        } catch (err) { return toast('Không mở được bản ghi: ' + err.message, 'bad'); }
+      }
+      el.currentTime = Math.max(0, t - 1);
+      el.play().catch(() => {});
+    }
     view.onclick = e => {
       const s = e.target.closest('[data-say]');
       if (s) return speak(s.dataset.say);
+      const sk = e.target.closest('[data-seek]');
+      if (sk) { const [i, t] = sk.dataset.seek.split(':').map(Number); return ngheTuMoc(i, t); }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;

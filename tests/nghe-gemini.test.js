@@ -104,6 +104,27 @@ t('hàng đợi nghe báo hết lượt: dùng Whisper ngay, quá 10 phút thì 
   assert.deepStrictEqual([r2.engine, r2.text, retried], ['gemini', 'gemini lại được rồi', 1]);
 });
 
+t('chấm có nghe giọng: chép bản ghi đã lưu vào thư mục agy, phần thiếu bản ghi là null, dọn file sau khi chấm', () => {
+  const Rec = require('../server/recordings.js');
+  const recDir = tmpDir(), cwd = tmpDir();
+  fs.writeFileSync(path.join(recDir, 'abc123-0.webm'), Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3]));
+  fs.writeFileSync(path.join(recDir, 'abc123-2.webm'), Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 4]));
+  const input = { kind: 's_q57', attemptId: 'abc123', parts: [{}, {}, {}] };
+  const g = N.ganBanGhi(input, { recDir, cwd, recordingPath: Rec.recordingPath });
+  assert.strictEqual(g.count, 2);
+  assert.ok(/^cham-[a-f0-9]{10}-0\.webm$/.test(g.input.audioFiles[0]) && g.input.audioFiles[1] === null && /-2\.webm$/.test(g.input.audioFiles[2]));
+  assert.deepStrictEqual(fs.readFileSync(path.join(cwd, g.input.audioFiles[2])), fs.readFileSync(path.join(recDir, 'abc123-2.webm')));
+  assert.ok(!('audioFiles' in input), 'không sửa input gốc');
+  // Prompt nhận đúng tên file vừa chép
+  assert.ok(TASKS.grade_speaking.prompt(Object.assign({ intro: '' }, g.input, { parts: [{ question: 'a', seconds: 15, transcript: 'x' }, { question: 'b', seconds: 15, transcript: 'y' }, { question: 'c', seconds: 30, transcript: 'z' }] })).includes('"' + g.input.audioFiles[0] + '"'));
+  g.cleanup();
+  assert.deepStrictEqual(fs.readdirSync(cwd), []);
+  // Mã bài lạ (thoát thư mục) hoặc thiếu: không chép gì
+  const g2 = N.ganBanGhi({ attemptId: '../abc123', parts: [{}] }, { recDir, cwd, recordingPath: Rec.recordingPath });
+  assert.deepStrictEqual([g2.count, g2.input.audioFiles], [0, [null]]);
+  assert.strictEqual(N.ganBanGhi({ parts: [{}] }, { recDir, cwd, recordingPath: Rec.recordingPath }).count, 0);
+});
+
 t('chọn máy nghe: mặc định Gemini nếu có agy, còn lại Whisper', () => {
   assert.strictEqual(N.pickEngine({}, true), 'gemini');
   assert.strictEqual(N.pickEngine({ asrEngine: 'gemini' }, false), 'whisper');

@@ -124,6 +124,14 @@ const ETS_LEVELS = {
   s_q12: 'Score levels: 3 = highly intelligible, only minor lapses in pronunciation, stress or pacing; 2 = generally intelligible with some lapses; 1 = often hard to understand; 0 = no response.',
   s_q11: 'Score levels: 5 = clear opinion with well-supported reasons and examples, highly intelligible, sustained, only minor errors; 4 = clear opinion, generally well supported, some lapses that do not obscure meaning; 3 = opinion with limited support, intelligible but with noticeable problems; 2 = limited support, intelligibility problems; 1 = very limited or barely relevant; 0 = no response.',
 };
+// Chấm Speaking có nghe giọng (server chép bản ghi vào thư mục của agy, xem nghe-gemini.js: ganBanGhi)
+const AUDIO_HEAD = 'Open and listen ONLY to the audio files named below. Do not read or write any other file, do not run commands, do not browse the web. Reply with ONLY valid JSON (no markdown fences, no extra text).';
+const NGHE_GIONG = 'You can HEAR the learner: each part below names its audio file. Open and listen to every audio file completely before rating. Judge pronunciation, intonation, stress and fluency ONLY from what you hear. The transcript was made by a machine listening to the same recording and only helps you locate words; when your ears and the transcript disagree, trust your ears.';
+const ETS_READ_AUDIO = 'ETS rates reading aloud on TWO separate 0-3 scales. Pronunciation: 3 = highly intelligible, only minor lapses or a slight accent; 2 = generally intelligible with some lapses (some sounds or word endings unclear, some words mispronounced); 1 = often hard to understand; 0 = no response. Intonation and stress: 3 = appropriate word stress, stress on content words, pauses at thought groups and punctuation, natural rise and fall (lists, questions, sentence ends); 2 = generally appropriate with some lapses (flat or choppy in places, some misplaced stress or pauses); 1 = often inappropriate (mostly flat, word by word, wrong stress) and hard to follow; 0 = no response.';
+const READ_AUDIO_RATE = 'Listen while following the original text: note skipped, added, repeated or wrong words, mispronounced sounds and word endings (-s, -ed), wrong word stress, missing pauses at commas and periods, flat or wrong intonation in lists and questions, and the pace. Do not penalize punctuation or numbers read in a natural way.';
+const DELIVERY_RULE = 'Delivery is part of every TOEIC Speaking score: listen for pronunciation, intonation and stress, and fluency (pace, long pauses, fillers, self-corrections) and let them affect the score together with grammar, vocabulary, cohesion and content, as ETS does. Correct words alone are not enough: if the delivery makes the answer hard to follow, it cannot get the top score; a slight accent that does not hurt understanding is fine.';
+const DELIVERY_TYPES = ['pronunciation', 'intonation', 'stress', 'fluency'];
+const safeAudioFile = x => (/^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(String(x || '')) ? x : null);
 // Code do AI viết sẽ được biên dịch và chạy trên máy: chặn mọi thứ đụng tới file, mạng, tiến trình, hệ thống
 const KOTLIN_UNSAFE = /\b(java\.io|java\.nio|java\.net|kotlin\.io\.path|ProcessBuilder|Runtime\s*\.|System\s*\.\s*(exit|getenv|setProperty|load)|File\s*\(|Paths?\s*\.|URL\s*\(|Socket|Thread\s*\(|ClassLoader|reflect|deleteRecursively|writeText|readText|appendText|exec\s*\()/;
 function kotlinUnsafe(code) { return KOTLIN_UNSAFE.test(String(code || '')); }
@@ -830,8 +838,12 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
   },
   grade_speaking: {
     tier: 'strong',
-    prompt: ({ kind, intro, parts, recurring, passage, info }) => {
+    audio: true,   // server gắn bản ghi đã lưu (audioFiles) để Gemini nghe giọng khi chấm
+    prompt: ({ kind, intro, parts, recurring, passage, info, audioFiles }) => {
       const k = SPEAK_KIND[kind] || SPEAK_KIND.s_q11;
+      const tep = (Array.isArray(audioFiles) ? audioFiles : []).map(safeAudioFile);
+      const nghe = tep.some(Boolean);
+      const amThanh = i => (nghe ? (tep[i] ? ` Audio file of this part: "${tep[i]}".` : ' (No recording for this part: judge it from the transcript only.)') : '');
       const coWhisper = (parts || []).some(p => p && p.asr === 'whisper');
       const coGemini = (parts || []).some(p => p && p.asr === 'gemini');
       // Đọc to: bản chữ gần như không khớp đoạn văn và phần lớn chữ nghe được không có trong bài thì là máy không nghe ra (micro), không phải đọc sai cả bài
@@ -856,8 +868,8 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
               : ' The microphone recorded telephone-quality audio (nothing above about 3.4 kHz, typical of a Bluetooth headset in hands-free mode), so sounds like s, sh, t, f are lost and the transcript is UNRELIABLE: do not judge pronunciation, word endings or missing words from it; grade mainly what is clearly there and say in summary_vi that the microphone quality made the transcript unreliable.')
             : '');
       };
-      return `${HEAD}
-You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.
+      return `${nghe ? AUDIO_HEAD : HEAD}
+You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.${nghe ? '\n' + NGHE_GIONG : ''}
 ${coGemini
     ? 'The transcript was produced by Gemini listening to the actual recording, instructed to write exactly what was said and keep every mistake and filler, but it may still occasionally smooth over an error or mishear a non-native accent. Each part may include speech measurements taken from the loudness of the recording (speaking time, pauses) and words the listener was unsure about; use them for concrete feedback on fluency, pace and pauses, and treat unsure words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
     : coWhisper
@@ -868,21 +880,21 @@ ${kind === 's_q12' && passage ? 'Original text the learner had to read aloud: ""
 ${kind === 's_q810' && info ? 'Information shown to the learner (document "' + info.title + '"):\n"""' + (info.lines || []).join('\n') + '"""' + (info.caller ? '\nThe caller said first: "' + info.caller + '"' : '') : ''}
 ${intro ? 'Intro: """' + intro + '"""' : ''}
 ${parts.map((p, i) => {
-  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p) + khongNgheRa(p);
-  if (kind === 's_q34') return `Part ${i + 1} (Question ${i + 3}). Task: describe the picture in detail. Picture description (desc_en — the ONLY reference truth of what is in the picture): """${p.desc_en || ''}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
-  return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds. Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
+  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds.${amThanh(i)} Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p) + khongNgheRa(p);
+  if (kind === 's_q34') return `Part ${i + 1} (Question ${i + 3}). Task: describe the picture in detail. Picture description (desc_en — the ONLY reference truth of what is in the picture): """${p.desc_en || ''}""" Time limit: ${p.seconds} seconds.${amThanh(i)} Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
+  return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds.${amThanh(i)} Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
 }).join('\n')}
 ${recurring && recurring.length ? 'Mistake types from earlier attempts: ' + JSON.stringify(recurring) : ''}
-${k.rate} ${kind === 's_q12' ? ETS_LEVELS.s_q12 : kind === 's_q11' ? ETS_LEVELS.s_q11 : ETS_LEVELS.s3} ${FAIR_RATING}
+${nghe && kind === 's_q12' ? READ_AUDIO_RATE + ' ' + ETS_READ_AUDIO : k.rate + ' ' + (kind === 's_q12' ? ETS_LEVELS.s_q12 : kind === 's_q11' ? ETS_LEVELS.s_q11 : ETS_LEVELS.s3) + (nghe ? ' ' + DELIVERY_RULE : '')} ${FAIR_RATING}
 Return a JSON object:
-{"parts": [{"score": number, "score_max": ${k.max}, "comment_vi": string, "better_answer": ${k.better}}] (one per part, same order),
+{${nghe ? '"heard": true or false (false only if you could not open or hear the audio files), ' : ''}"parts": [{${nghe && kind === 's_q12' ? '"pronunciation": 0-3, "intonation_stress": 0-3, ' : ''}"score": number, "score_max": ${k.max}, "comment_vi": string${nghe ? ' (mention what you heard in the delivery, not only the words)' : ''}, "better_answer": ${k.better}${nghe ? ', "delivery": [{"t": second in THIS part\'s audio where it happens (number), "type": "pronunciation" | "intonation" | "stress" | "fluency", "note_vi": what you heard and how to fix it, in Vietnamese, with IPA for sounds}] (max 10, most important first, only things you actually heard)' : ''}}] (one per part, same order),
  "summary_vi": 2-3 Vietnamese sentences,
  "issues": [{"quote": text from the transcript, "fix": corrected English, "why_vi": short Vietnamese explanation}] (max 8${kind === 's_q12' ? '; may be empty' : ''}),
- "pronunciation_hints_vi": [Vietnamese notes about words that may have been mispronounced],${kind === 's_q12' ? `
+${nghe ? '' : ' "pronunciation_hints_vi": [Vietnamese notes about words that may have been mispronounced],'}${kind === 's_q12' ? `
  "reading_check": [{"word": word or short phrase from the original text, "heard": what the transcript shows instead ("" if it was skipped), "note_vi": short Vietnamese pronunciation tip}] (max 10, most important first),
- "intonation_vi": [2-3 Vietnamese tips about pausing, stress and intonation for THIS text, e.g. where to pause, rising/falling tone in the list and the question],` : ''}
+ "intonation_vi": [2-3 Vietnamese tips about pausing, stress and intonation for THIS text${nghe ? ', based on what you heard in the recording' : ''}, e.g. where to pause, rising/falling tone in the list and the question],` : ''}
  "tips_vi": [2-3 concrete Vietnamese tips],${coWhisper || coGemini ? `
- "fluency_vi": [2-4 Vietnamese notes on pace (words/minute; natural TOEIC answers are roughly 110-150), long pauses and fillers, based ONLY on the measurements given],` : ''}
+ "fluency_vi": [2-4 Vietnamese notes on pace (words/minute; natural TOEIC answers are roughly 110-150), long pauses and fillers, based ONLY on the measurements given${nghe ? ' and what you heard in the recording' : ''}],` : ''}
  "recurring": [short English labels of mistake types]}`;
     },
     validate: (out, input) => {
@@ -893,6 +905,28 @@ Return a JSON object:
       out.parts.forEach(p => { if (typeof p.score_max !== 'number' || p.score_max <= 0) p.score_max = max; p.score = Math.max(0, Math.min(p.score_max, p.score)); });
       out.issues = arr(out.issues); out.tips_vi = arr(out.tips_vi); out.pronunciation_hints_vi = arr(out.pronunciation_hints_vi); out.recurring = arr(out.recurring);
       if (input.kind === 's_q12') { out.reading_check = arr(out.reading_check).filter(x => x && isStr(x.word)); out.intonation_vi = arr(out.intonation_vi); }
+      // Có nghe giọng: dẫn chứng theo mốc giây; Q1–2 có hai điểm riêng (phát âm; ngữ điệu và trọng âm), điểm câu là trung bình
+      const nghe = (Array.isArray(input.audioFiles) ? input.audioFiles : []).some(x => safeAudioFile(x));
+      out.ngheGiong = nghe && out.heard !== false;
+      delete out.heard;
+      const kep = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+      out.parts.forEach(p => {
+        p.delivery = arr(p.delivery).filter(x => x && isStr(x.note_vi)).slice(0, 12).map(x => ({
+          t: Number.isFinite(Number(x.t)) && x.t !== null && x.t !== '' ? kep(Math.round(Number(x.t) * 10) / 10, 0, 600) : null,
+          type: DELIVERY_TYPES.includes(x.type) ? x.type : 'pronunciation',
+          note_vi: String(x.note_vi).trim().slice(0, 400),
+        }));
+        if (!p.delivery.length) delete p.delivery;
+        if (input.kind === 's_q12') {
+          const pr = Number(p.pronunciation), it = Number(p.intonation_stress);
+          if (out.ngheGiong && p.pronunciation !== undefined && p.intonation_stress !== undefined && Number.isFinite(pr) && Number.isFinite(it)) {
+            p.pronunciation = kep(Math.round(pr * 2) / 2, 0, 3);
+            p.intonation_stress = kep(Math.round(it * 2) / 2, 0, 3);
+            p.score_max = 3;
+            p.score = Math.round((p.pronunciation + p.intonation_stress)) / 2;
+          } else { delete p.pronunciation; delete p.intonation_stress; }
+        }
+      });
       return out;
     },
   },

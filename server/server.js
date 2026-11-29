@@ -657,10 +657,18 @@ async function api(req, res, pathname, query) {
     if (task.etymology) {
       input = enrichEtymology(input);
     }
+    // Chấm Speaking có nghe giọng: chép bản ghi đã lưu vào thư mục của agy để Gemini nghe, chấm xong thì xóa
+    let ghi = null;
+    if (task.audio) {
+      try { ghi = NgheGemini.ganBanGhi(input, { recDir: REC_DIR, cwd: ai.cwd, recordingPath: Rec.recordingPath }); input = ghi.input; }
+      catch (e) { ghi = null; }
+    }
     try {
-      const result = await ai.enqueue({ kind: b.task, tier: task.tier, priority: 'high', prompt: task.prompt(input), validate: out => task.validate(out, input) });
+      const inp = input;
+      const result = await ai.enqueue({ kind: b.task, tier: task.tier, priority: 'high', toolsOk: Boolean(ghi && ghi.count), prompt: task.prompt(inp), validate: out => task.validate(out, inp) });
       return send(res, 200, { result });
     } catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
+    finally { if (ghi) ghi.cleanup(); }
   }
   if (pathname === '/api/buffer/status' && m === 'GET') return send(res, 200, bufferStatus());
   if (pathname === '/api/buffer/warm' && m === 'POST') {

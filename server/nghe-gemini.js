@@ -64,9 +64,33 @@ async function transcribeBest(wav, o) {
   return r;
 }
 
+// Chấm Speaking có nghe giọng: chép bản ghi đã lưu của từng phần (recordings/<attemptId>-<i>.webm) vào thư mục làm việc
+// của agy với tên tạm, trả input kèm audioFiles (tên file hoặc null theo từng phần) và hàm dọn file.
+// Phần nào không có bản ghi thì null: phần đó chấm theo chữ như cũ.
+function ganBanGhi(input, o) {
+  const parts = Array.isArray(input && input.parts) ? input.parts : [];
+  const tag = crypto.randomBytes(5).toString('hex');
+  const made = [];
+  const audioFiles = parts.map((p, i) => {
+    const src = o.recordingPath(o.recDir, input && input.attemptId, i);
+    if (!src || !fs.existsSync(src)) return null;
+    const name = 'cham-' + tag + '-' + i + '.webm';
+    const dst = path.join(o.cwd, name);
+    fs.mkdirSync(o.cwd, { recursive: true });
+    fs.copyFileSync(src, dst);
+    made.push(dst);
+    return name;
+  });
+  return {
+    input: Object.assign({}, input, { audioFiles }),
+    count: made.length,
+    cleanup() { made.forEach(f => { try { fs.unlinkSync(f); } catch (e) { /* đã xóa */ } }); },
+  };
+}
+
 // Công cụ nghe đang dùng: Gemini khi chọn Gemini và có agy, còn lại Whisper
 function pickEngine(settings, agyOk) {
   return settings && settings.asrEngine === 'whisper' ? 'whisper' : (agyOk ? 'gemini' : 'whisper');
 }
 
-module.exports = { transcribeGemini, transcribeBest, pickEngine, MIN_VOICED_MS };
+module.exports = { transcribeGemini, transcribeBest, pickEngine, ganBanGhi, MIN_VOICED_MS };

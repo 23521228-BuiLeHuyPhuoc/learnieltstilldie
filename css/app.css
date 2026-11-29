@@ -6315,6 +6315,14 @@ body.pip-body {
 .wsp-line.bad { color: var(--bad); }
 .wsp-line .btn { margin-left: 4px; }
 .mic-meter { width: 100%; max-width: 600px; height: 10px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 12px auto 4px; }
+.deliv-part { margin: 8px 0 14px; }
+.deliv-part audio { width: 100%; margin: 6px 0; }
+.deliv-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--border); font-size: .9rem; line-height: 1.5; }
+.deliv-row:first-of-type { border-top: 0; }
+.deliv-row .badge { flex-shrink: 0; }
+.ts { flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; font: inherit; font-size: .8rem; font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); cursor: pointer; }
+.ts .i { width: 11px; height: 11px; }
+span.ts { cursor: default; }
 .mic-name { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0; }
 .mic-name .i { width: 14px; height: 14px; }
 .mic-meter span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .1s linear; }
