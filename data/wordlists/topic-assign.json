@@ -1,0 +1,269 @@
+{
+  "_note": "Phân đề tài cho từ B1–B2 của CEFR-J Wordlist 1.5. Mức B1/B2 lấy từ CEFR-J; đề tài: từ có trong 'assign' do Trạm học phân (ưu tiên), còn lại dùng nhãn CoreInventory/Threshold của CEFR-J qua 'tagMap', từ không có nhãn vào nhóm 'Từ đa dụng' theo từ loại. Sửa file này rồi chạy: node scripts/build-topic-albums.js <đường dẫn cefrj-vocabulary-profile-1.5.csv>",
+  "topics": [
+    {
+      "id": "suc-khoe",
+      "vi": "Sức khỏe & y tế"
+    },
+    {
+      "id": "the-thao",
+      "vi": "Thể thao & rèn luyện"
+    },
+    {
+      "id": "du-lich",
+      "vi": "Du lịch & đi lại"
+    },
+    {
+      "id": "moi-truong",
+      "vi": "Môi trường & thiên nhiên"
+    },
+    {
+      "id": "cong-nghe",
+      "vi": "Khoa học & công nghệ"
+    },
+    {
+      "id": "giao-duc",
+      "vi": "Giáo dục & học tập"
+    },
+    {
+      "id": "tien-bac",
+      "vi": "Tiền bạc & tài chính cá nhân"
+    },
+    {
+      "id": "truyen-thong",
+      "vi": "Truyền thông & tin tức"
+    },
+    {
+      "id": "mua-sam",
+      "vi": "Mua sắm, thời trang & dịch vụ"
+    },
+    {
+      "id": "nha-cua",
+      "vi": "Nhà cửa & đời sống hằng ngày"
+    },
+    {
+      "id": "am-thuc",
+      "vi": "Ẩm thực & nhà hàng"
+    },
+    {
+      "id": "giai-tri",
+      "vi": "Giải trí, nghệ thuật & sở thích"
+    },
+    {
+      "id": "cam-xuc",
+      "vi": "Tính cách, cảm xúc & ngoại hình"
+    },
+    {
+      "id": "gia-dinh",
+      "vi": "Gia đình & các mối quan hệ"
+    },
+    {
+      "id": "thanh-pho",
+      "vi": "Thành phố & cộng đồng"
+    },
+    {
+      "id": "xa-hoi",
+      "vi": "Xã hội, pháp luật & chính trị"
+    },
+    {
+      "id": "cong-viec",
+      "vi": "Công việc & nghề nghiệp"
+    },
+    {
+      "id": "kinh-doanh",
+      "vi": "Kinh doanh & kinh tế"
+    },
+    {
+      "id": "lap-luan",
+      "vi": "Lập luận & nêu ý kiến (Writing/Speaking)"
+    },
+    {
+      "id": "da-dung-dong-tu",
+      "vi": "Từ đa dụng · động từ"
+    },
+    {
+      "id": "da-dung-tinh-tu",
+      "vi": "Từ đa dụng · tính từ & trạng từ"
+    },
+    {
+      "id": "da-dung-danh-tu",
+      "vi": "Từ đa dụng · danh từ & từ khác"
+    }
+  ],
+  "tagMap": {
+    "Health and body care": [
+      "suc-khoe",
+      6
+    ],
+    "Food and drink": [
+      "am-thuc",
+      6
+    ],
+    "Weather": [
+      "moi-truong",
+      6
+    ],
+    "Scientific development": [
+      "cong-nghe",
+      5
+    ],
+    "Work and Jobs": [
+      "cong-viec",
+      5
+    ],
+    "Work and jobs": [
+      "cong-viec",
+      5
+    ],
+    "Education": [
+      "giao-duc",
+      5
+    ],
+    "Language": [
+      "giao-duc",
+      5
+    ],
+    "Objects and rooms": [
+      "nha-cua",
+      5
+    ],
+    "Family life": [
+      "gia-dinh",
+      5
+    ],
+    "Clothes": [
+      "mua-sam",
+      5
+    ],
+    "Media": [
+      "truyen-thong",
+      5
+    ],
+    "Shopping": [
+      "mua-sam",
+      4
+    ],
+    "Ways of travelling": [
+      "du-lich",
+      5
+    ],
+    "Ways of traveling": [
+      "du-lich",
+      5
+    ],
+    "Holidays": [
+      "du-lich",
+      5
+    ],
+    "Arts": [
+      "giai-tri",
+      5
+    ],
+    "Art": [
+      "giai-tri",
+      5
+    ],
+    "Film": [
+      "giai-tri",
+      5
+    ],
+    "Technical and legal language": [
+      "xa-hoi",
+      4
+    ],
+    "Adjectives: personality, description, feelings": [
+      "cam-xuc",
+      5
+    ],
+    "Books and literature": [
+      "giai-tri",
+      4
+    ],
+    "Hobbies and pastimes": [
+      "giai-tri",
+      4
+    ],
+    "Hobbies and lifestyles": [
+      "giai-tri",
+      4
+    ],
+    "Leisure activities": [
+      "giai-tri",
+      4
+    ],
+    "Free time, entertainment": [
+      "giai-tri",
+      4
+    ],
+    "House and home, environment": [
+      "nha-cua",
+      4
+    ],
+    "Travel": [
+      "du-lich",
+      4
+    ],
+    "Relations with other people": [
+      "gia-dinh",
+      4
+    ],
+    "Travel and services vocab": [
+      "du-lich",
+      3
+    ],
+    "Things in the town, shops and shopping": [
+      "thanh-pho",
+      3
+    ],
+    "Services": [
+      "mua-sam",
+      3
+    ],
+    "Daily life": [
+      "nha-cua",
+      3
+    ],
+    "Places": [
+      "thanh-pho",
+      3
+    ],
+    "News, lifestyles and current affairs": [
+      "xa-hoi",
+      2
+    ],
+    "Nationalities and countries": [
+      "du-lich",
+      2
+    ],
+    "Personal information": [
+      "gia-dinh",
+      1
+    ],
+    "Personal identification": [
+      "cong-viec",
+      1
+    ]
+  },
+  "exclude": "damn, bloody, bum, pee, gee, ow, dude, sex, sexy, sexual, rape, queer, gay, gook, ling, ness, anti, eco, nano, micro, glacis, unto, humbug, Olympia, madame, madam, mama, pa, hell, darling, idiot, daft, dumb, stupid, flax, hemp, scythe, harrow, lance, cornet, radium, balky, furor, ram, iceman, prefect, scholasticism, polity, bourbon",
+  "assign": {
+    "suc-khoe": "acute, addicted, addict, addiction, alcoholism, alcoholic, allergic, artery, aspirin, backache, bandage, bleed, blind, blindness, bloodstream, bruise, capsule, coma, deaf, dental, disability, disable, disabled, disorder, dose, earache, elbow, forehead, germ, handicap, heal, healing, health care, hearing, heart attack, hospitalize, incurable, infect, infected, infection, infectious, inflammation, inflammatory, inhale, inject, injured, intravenous, itch, jaw, limb, liver, malady, massage, medication, meditate, meditation, mental, mentally, nerves, nostril, nutritious, nutrient, nutrition, nourishment, ointment, outbreak, pandemic, paralyze, paralysis, paramedic, perspiration, physician, pregnant, prescribe, prescription, prevention, preventive, psychological, psychologically, respiration, respiratory, retina, rib, sanitary, sanitation, scar, sneeze, sore, stressed, stressful, stress, swollen, symptom, thigh, thermometer, transfusion, treatment, typhoid, unwell, untreated, vein, X-ray, depression, exhaustion, poisonous, poison, impair, quarantine, plague, wound, hygiene, organ, cure, remedy, surgery, surgeon, eyesight, therapist, therapy, pharmacist, vitamin, stimulant, chemotherapy, anticancer, bulimia, polio, smoker, masseur, clinic, pharmacy, ambulance, hospice, outpatient, fitness, injury, ache, cough, diarrhea, diphtheria, disease, flu, HIV, illness, influenza, injection, malaria, neurosis, pneumonia, pulse, sickness, syndrome, tuberculosis, tumor, vaccine, virus, vomit, penicillin, nerve, breath, lung, muscle, skeleton, throat, tongue, wrist, waist, hip, skin, digest, nourish, recovery, recover, tobacco, fiber, tiredness, consciousness, unconscious, starve, starving, safety",
+    "the-thao": "athletic, athletics, coaching, defender, dive, diver, diving, extreme sports, gymnastic, gymnastics, marathon, martial art, Olympiad, opponent, semi-final, sports, squad, teammate, tournament, trophy, workout, tracksuit, stopwatch, compete, competitive, endurance, penalty, referee, sportsmanship, goalkeeper, golfer, swimmer, boxer, boxing, champion, victory, league, arena, race, sprint, jog, jogging, judo, handball, ice hockey, ice skating, skateboard, skateboarder, snowboard, windsurfing, scuba, polo, aerobics, yoga, gym, climber, cyclist, score, spectator, parachute, rival, defeat, helmet, pace, triumph, stretch, chase, leap, beat",
+    "du-lich": "aboard, aircraft, Atlantic, Mediterranean, caravan, checkpoint, commute, depart, departure, duty-free, getaway, landing, long-distance, lorry, overbook, sail, scenic, stopover, walkabout, navigate, navigation, overtake, bumper, steer, pedal, exotic, outback, picturesque, sunbathe, tan, tanned, hospitality, overnight, packing, unpack, eastern, eastward, northern, northeast, northeastern, northward, northwest, northwestern, southern, southeast, southward, southwest, western, westward, homeward, faraway, destination, tourism, souvenir, underground, speeder, carpool, rush hour, steering wheel, windshield, windscreen, motorist, shipwreck, aborigine, countryman, islander, subcontinent, frontier, Englishman, excursion, resort, safari, trek, campsite, backpacker, backpacking, backpack, outing, cabin, villa, travel agent, check-in counter, check-in desk, toll, honeymoon, expedition, explorer, guide, platform, port, tunnel, lift, harbor, dock, crash, terminal, engine, transportation, transport, vehicle, runway, takeoff, wagon, chariot, railroad, altitude, turbulence, mile, border, entry, trail, journey, cancel, overseas, abroad",
+    "moi-truong": "agricultural, agriculture, arctic, ash, barren, breezy, carbon, carbon dioxide, carbon footprint, carbon monoxide, cliff, climate change, coal, coastal, coastline, conservation, contaminate, creek, cultivate, debris, decay, ecological, ecologically, ecologist, ecology, ecosystem, endanger, energy, environmental, environmentally, environmentally friendly, environmentalist, environment, erupt, eruption, extinct, extinction, farming, farmland, forestry, fume, global warming, gorge, hail, hay, hazardous, herd, humid, icy, jungle, landslide, lightning, lowland, lush, marine, misty, moisture, moss, mud, muddy, nectar, offshore, organic, orchid, pebble, pine, quake, rainbow, reed, reef, recycling, recycled, ridge, rocky, sand, sandstone, seawater, soil, solar, stormy, stream, swarm, temperate, toxic, tropic, tropical, undersea, waste, wasteful, waterfall, weed, wetland, wilderness, wildlife, wither, maple, tulip, bud, blooming, blossom, daisy, dandelion, ivory, horizon, dawn, moonlight, sunbeam, freezing, atmosphere, disposal, purify, geographic, geographical, lava, crater, volcano, cave, cascade, ocean, rainforest, drought, deforestation, antipollution, pollutant, ozone, fuel, habitat, coral, breeding, crop, tide, pond, slope, isle, greenhouse, smokestack, disaster, ant, beagle, beak, beast, bull, calf, camel, cattle, crab, crocodile, crow, deer, dolphin, donkey, dove, eagle, fox, giraffe, goat, gorilla, kangaroo, kitten, lamb, leopard, mosquito, mule, owl, ox, parrot, paw, penguin, polar bear, puppy, rhinoceros, skylark, lark, sparrow, spider, swan, tail, turtle, wasp, whale, wolf, worm, zebra, ape, beaver, flock, leash, birdcage, cage, barn, seaweed, canal, species, mountaintop, summit, litter, catastrophe, strait, moonscape, coastal, herb, corona",
+    "cong-nghe": "amplifier, amplify, antibacterial, antistatic, antivirus, atomic, backup, biological, broadband, browser, cable, catalyst, centigrade, circuitry, compatible, component, compression, compress, compute, conferencing, cursor, database, data, delete, desktop, device, digital, electrical, electronic, electronically, electronics, electron, electricity, equation, experiment, genetic, genetically, gene, genetics, biotechnology, biochemistry, biology, botany, chemistry, physics, astronomy, astronomer, molecule, particle, oxygen, ammonia, aluminum, dioxide, cell, compound, formula, microscope, decomposition, evolution, evolve, exploration, gravitation, hand-held, hard drive, hardware, high-tech, hybrid, innovation, innovative, innovator, input, install, interactive, keyboard, keystroke, laptop, tablet, microcomputer, calculator, laser, magnify, mechanical, mechanize, micrometer, microorganism, microbe, microphone, microscopic, microscopy, millimeter, mineral, monitor, nuclear, nucleus, organism, orbit, output, password, pi, radar, radiation, relativity, rocket, satellite, robot, scan, server, spreadsheet, sulfur, technical, technically, technological, telescope, transmission, transmit, transistor, upload, upgrade, update, virtual, virtual reality, zoom, scientifically, comet, universe, probe, functionality, icon, graphics, graphic, graphically, format, programming, programmer, modem, telecommunications, cyberspace, cyberaddict, cyberpet, webcam, CD-ROM, disk, netsurfer, engineering, discovery, theory, breakthrough, laboratory, lab, wire, barometer, DNA, researcher, inventor, scientist, metric, bio, acid, pH, solvent, substance, steam, browse, bookmark, dial, disconnect, chip, user, phenomenon, sphere, tank, kerosene, copper, steel, rubber, layer, filter",
+    "giao-duc": "academic, academy, accent, adverb, adverbial, alphabetical, alphabet, antonym, apostrophe, arithmetic, assessment, assignment, auxiliary, bilingual, clause, collocation, colon, comma, comprehension, conjunction, consonant, curriculum, definite article, definition, determiner, diploma, dropout, educate, educated, elective, enroll, examination, examinee, exclamation mark, faculty, first language, flunk, fluency, fluent, fluently, freshman, full stop, graduation, handout, handwriting, hyphen, idiom, indefinite article, infinitive, intermediate, intransitive, inverted commas, learning, lecture, lecturer, mathematical, mathematics, memorize, modal verb, native speaker, nursery, participle, phrasal verb, predicate, predicative, prefix, preposition, preschool, primary school, pronoun, proverb, pupil, question mark, questionnaire, revise, revision, scholarship, scholar, schoolgirl, schoolmate, secondary school, semicolon, seminar, slang, sophomore, spelling, subjunctive, subtract, suffix, summarize, syllable, synonym, teaching, thesis, transcript, transitive, tuition, tutor, undergraduate, vowel, multiply, minus, triangle, rectangular, oval, pentagon, cone, angle, axis, diameter, cube, diagram, graph, statistics, geography, geology, historian, philosophy, psychology, logic, prose, first person, second person, third person, institute, certificate, certification, dormitory, dorm, instructor, educator, professor, schoolteacher, examiner, guidance, instruction, retell, hyperbole, personification, figurative, metaphor, quotation, quote, cyberschool, assembly, translation, translator, interpreter, encyclopedia, footnote, philosopher, mathematician, librarian, calculation, deduction, analysis, civilization, era, phrase, oral, initial, technique, query, wit, procrastination, concentration, translate, recite, skim, scribble, classify, categorize, categorization, classification, mastery, examine, compile, bronze",
+    "tien-bac": "affordable, afford, allowance, bank account, bankrupt, bankruptcy, bet, costly, currency, debit, debit card, debt, deposit, dime, earnings, exchange rate, expense, finance, financial, financially, frugal, gambling, income, insurance, invest, investment, investor, loan, lottery, millionaire, mortgage, owe, paid, pawnbroker, pawnshop, payment, penniless, penny, pension, pocket money, real estate, refund, repay, saving, stingy, tax, worth, cashpoint, lease, rental, property, fund, charge, teller, banker, well-paid, luxurious, luxury, priceless, wealthy, ration, fiscal, billion, pound",
+    "truyen-thong": "advert, advertise, ad, anchorman, anchorperson, broadcast, broadcaster, bulletin, caption, celebrity, channel, chat show, columnist, correspondent, documentary, edit, edition, editorial, gossip, headline, journalism, journalist, leaflet, booklet, brochure, media, medium, network, newscaster, newsworthy, obituary, presenter, press, publication, publicity, publicize, publisher, reprint, scandal, slogan, soap opera, social networking, blog, blogger, spokesman, spokeswoman, tabloid, telegram, viewer, listener, video clip, copyright, announcement, noticeboard, message board, subtitle, recording, essayist, narrator, motto, comment, announce, inform, follower, popularize, highlight, profile",
+    "mua-sam": "accessory, bakery, barbershop, brand-new, carton, catalog, checkout, clothing, costume, delivery, deliver, discount, fashionable, gaudy, glamorous, goods, merchandise, outlet, oversize, package, packet, parcel, postal, mailbox, postcard, postman, purchase, purse, queue, second-hand, self-service, shopkeeper, shopper, shoplift, shoplifting, shoplifter, showcase, stall, stylish, unfashionable, warranty, well-dressed, wrapping, zip, pullover, posh, salon, service, butcher, buyer, seller, dealer, jewel, jade, pearl, jeweler, hairdresser, stylist, pajamas, bikini, cardigan, denim, mask, garment, rag, tatter, outfit, label, trolley, hairdryer, razor, jumper",
+    "nha-cua": "bathe, cardboard, doze, nap, yawn, snore, laundry, ironing, housework, household, lawn, microwave, mixing bowl, porch, rafter, remote control, rubbish, trash, tray, tub, undress, undressed, untidy, wallboard, wipe, stool, tile, tin, sweep, ladder, torch, interior, decorate, decoration, decorative, furnish, cozy, coziness, mess, messy, storage, leak, plumber, mend, repaint, rearrange, clog, drain, pipe, pump, lighting, plug, stain, soak, dusty, routine, next door, next-door, antique, ax, basin, candle, cellar, cushion, frying pan, grill, handkerchief, ink, iron, jar, jug, kettle, lid, lighter, needle, pillow, pillowcase, pot, saucepan, saucer, silverware, tablecloth, tissue, toothpaste, air conditioning, backyard, basement, bin, carpet, ceiling, central heating, chest of drawers, curtain, dishwasher, doorway, dustbin, duvet, fireplace, first floor, first-floor, freezer, ground floor, heater, rug, washbowl, workbench, worktable, bedside, handrail, cabinet, chimney, shed, terrace, gardener, gardening, landlord, landlady, roommate, housekeeper, gateway, brick, hammer, sheet, wardrobe, vessel, dirt, ornament, implement, wrap, belongings, corridor, sponge, polish, wax, stack, fold, rack, unlock, untie, fasten, hang, spray, scratch, pad, haunt",
+    "am-thuc": "boiling, canned, canteen, catering, chew, chop, delicacy, drinkable, gravy, gulp, juicy, loaf, mash, mustard, olive, popcorn, pudding, raspberry, ripe, rotten, salty, shrimp, sour, spicy, stuffed, takeaway, tasteless, tasty, thirst, walnut, yummy, pub, cybercafe, vegetarian, brewery, refreshments, recipe, blend, appetite, grain, wheat, barley, baker, bartender, barman, cocktail, whiskey, alcohol, teaspoon, feast, ingredient, junk food, flavor, spice, taste, filling, ounce, pint, gallon, stir, melt, squeeze",
+    "giai-tri": "applaud, applause, artistic, artistry, audition, ballad, ballet, bestseller, bow, arrow, carnival, carve, cello, cellist, choir, circus, classical, comedy, comedian, craft, craftsman, handicraft, entertain, entertaining, entertainer, enjoyable, amusing, amuse, festive, fictional, fantasy, firework, flute, folk, funk, funky, genre, hilarious, humor, humorous, hunt, hunting, idol, idolize, illustration, imagery, intermission, jazz, karaoke, knit, legend, legendary, literary, literature, lyrics, magical, magician, masterpiece, melody, monster, myth, narrate, narrative, novelist, novelty, onstage, orchestra, orchestral, outdoor, outdoors, parade, performer, phantom, playwright, poetry, poet, prom, puzzle, recreation, rehearsal, relaxation, repertoire, rhyme, rhythmic, riddle, science fiction, sculpture, showbiz, sketch, solo, soliloquy, sonnet, soundtrack, spectacle, stanza, storyteller, subplot, supernatural, tale, thriller, thrill, thrilling, tragedy, trailer, trio, trumpet, valentine, verse, vocalist, wizard, woodcarving, impressionism, impressionist, cubism, reggae, replica, paintbrush, pottery, stitch, weave, Shakespearean, plot, animation, film-maker, actress, maestro, guitarist, disc jockey, DJ, nightclub, nightlife, spa, collector, conductor, artist, cast, snowball, seesaw, dwarf, pirate, critic, journal, biography, fairy, fame, series, whistle, theme, popularity",
+    "cam-xuc": "adorable, adventurous, affection, affectionate, affectionately, aggressive, aggressively, amazed, amazement, ambitious, anger, anguish, annoyance, annoyed, anxiety, anxiously, arrogant, ashamed, astonished, astonishment, awe, awkward, bad-tempered, bald, bitter, bitterly, bold, boldly, bossy, boredom, bravely, bravery, carefree, careless, carelessly, carelessness, caring, cautious, cheeky, cheerful, cheerfully, cheerfulness, childish, clumsy, compassion, compassionate, complexion, conceit, courage, courageous, coward, cowardly, cruel, cruelly, cruelty, curiosity, curious, curiously, curly, curl, delight, delighted, delightful, depressed, desperate, desperately, despair, desperation, determined, determination, devoted, diligent, diligence, disappointment, disgusting, dread, eager, eagerly, eagerness, easygoing, ecstatic, ecstasy, embarrass, embarrassed, embarrassment, enthusiasm, enthusiastic, enthusiastically, enthusiast, excitement, excitedly, frustrated, frustration, furious, furiously, generous, generously, generosity, gloomy, gorgeous, gratitude, grief, grieve, guilt, guilty, guts, hairy, hard-working, hatred, helpless, honest, honestly, honesty, hopeful, hopeless, humble, impulsive, irritate, irritated, irritating, irritation, jealous, jealously, keen, kindness, liar, loneliness, loyal, loyalty, middle-aged, miserable, misery, modest, moody, mournful, mustache, narcissistic, naughty, nervously, nervousness, optimism, optimist, optimistic, overjoyed, pale, passion, passionate, passionately, patience, patiently, pessimist, pessimistic, petrified, picky, proud, proudly, quarrelsome, rage, rebellious, reluctant, relief, relieved, sadness, scared, scare, scary, selfish, selfless, self-confidence, self-confident, sensible, sensitive, shame, shameful, shocked, shocking, sincere, sincerity, sociable, sorrow, stubborn, stubbornly, sympathetic, sympathize, sympathy, talented, talkative, tattoo, temper, tender, tenderly, tenderness, terrified, terrifying, thankful, thoughtful, thoughtless, thrilled, tolerant, trustworthy, truthful, unselfish, vain, vanity, weary, well-built, willing, willingly, willingness, witty, workaholic, youthful, fed up, friendliness, attractiveness, unattractive, gifted, genius, fond, fondly, fondness, beard, eyebrow, eyelash, eyelid, finger, fingernail, thumb, toenail, palm, lap, breast, foot, nail, appreciation, appreciative, admiration, admirable, amazement, bored, cheer, fright, frightened, homesick, humiliate, humiliating, humiliation, impatiently, insult, jealousy, mood, panic, stressed-out, tense, tension, unhappiness, upset, worrying, dreadful, shy, shiver, sob, sigh, blush, grin, giggle, chuckle, frown, calmness, confidence, conscience, contempt, courtesy, desire, despise, dignity, disgrace, displeasure, dissatisfaction, enjoyment, fascination, gaiety, glee, goodness, laughter, madness, mercy, obsession, politeness, satisfaction, spite, temptation, unease, virtue, weakness, adore, amaze, astonish, horrify, mourn, yearn, cherish, tolerate, nod, wink, gasp, glance, stare, gaze, shrug, blink, gesture, agony, tease, taunt, sneer, scold, mumble, mutter, murmur, whisper, yell, stammer, sob, nightmare, crush, shave",
+    "gia-dinh": "adopted, adoption, babysit, babysitter, beloved, breakup, brother-in-law, brotherhood, buddy, companion, dating, diaper, divorce, divorced, dowry, engaged, engagement, father-in-law, filial, groom, grown-up, housewife, infant, marriage, mate, mother-in-law, nephew, newborn, niece, parental, playmate, quarrel, relative, sister-in-law, son-in-law, daughter-in-law, stepfather, stepmother, twin, upbringing, wed, widow, acquaintance, fellow, intimate, interpersonal, mutual, greeting, farewell, congratulate, apology, forgive, betray, bond, peer, relation, relationship, misunderstanding, invitation, introduction, membership, respect, teen, nickname, funeral, burial, ceremony, handshake, compliment, birthplace, preference, gentleman, helper, servant, stepchild, childhood, elderly, generation, ancestor, newcomer, socialize, encounter, outsider",
+    "thanh-pho": "citywide, community, countrywide, nationwide, statewide, council, homeless, neighboring, neighborhood, pavement, pedestrian, sidewalk, signpost, intersection, crossroads, rural, urban, resident, residential, residence, inhabitant, habitant, villager, bustling, bustle, nearby, charity, donate, donation, volunteer, needy, settler, heritage, memorial, monument, tomb, cemetery, grave, gravestone, mausoleum, cathedral, monastery, fountain, avenue, arch, skyscraper, roadside, outskirts, suburb, district, region, regional, pave, demolish, construction, construct, facilities, facility, fire station, fire brigade, firefighter, embassy, bureau, dump, hut, mansion, cottage, lodge, shelter, haven, bathhouse, nomad, tribe, mayor, builder, architect, brass, marble, stonework, studio, venue, estate, lobby, counter, booth, headquarters, gang",
+    "xa-hoi": "abolish, abuse, accuse, accusation, allegation, alliance, ally, ambassador, aristocracy, army, arrest, assault, ballot, ban, battle, battlefield, blast, bomb, bomber, bombing, bullet, burglar, burglary, burgle, campaign, candidate, captive, capture, chancellor, citizenship, civil, coalition, colonial, commonwealth, conflict, conquer, conquest, conservative, constitution, corrupt, corruption, criminal, cybercrime, declaration, defend, defense, democracy, democratic, dictator, diplomat, discriminate, discrimination, dissident, dynasty, elect, election, emperor, empire, equality, ethnic, evacuate, evacuation, exile, explosion, explosive, federal, firearm, first lady, fleet, fraud, gangster, govern, governmental, governor, guerrilla, gunshot, hijack, human rights, illegally, immigrant, immigrate, immigration, imprison, imprisonment, invasion, jail, judgment, jury, juror, justice, killing, lawful, lawmaker, lawsuit, legal, legally, legislate, legislation, legislative, legislator, legislature, legitimate, liberal, liberate, liberation, massacre, migration, minister, minority, missile, motherland, murderer, nationalist, navy, naval, nobility, noble, nobleman, oath, offender, offense, oppress, oppression, outlaw, outrage, overthrow, paratrooper, parliament, partisan, patriot, patriotic, patriotism, penalize, piracy, policy, politician, politics, poverty, prejudice, presidency, presidential, president, prime minister, prison, prisoner, prohibit, prohibition, prosecute, protest, province, punishment, racial, racism, racist, radical, rebel, reform, refugee, refuge, regime, regulate, regulation, religion, Christian, republic, rescue, reunification, reunify, revolution, revolutionary, ritual, rite, senator, settlement, sexism, sheriff, slaughter, slavery, statesman, stereotype, sue, surrender, surveillance, suspect, suspicion, terror, terrorism, testify, testimony, theft, threat, traitor, treaty, troop, tyranny, tyrant, unrest, vice president, victim, violate, violence, voter, warrior, warship, wartime, weapon, witness, worship, territory, county, ward, intruder, intrusion, infringe, infringement, starvation, hunger, crisis, survivor, suicide, sword, cannonball, antiaircraft, submarine, frigate, commander, ranger, welfare, security, enforce, authority, authorize, unauthorized, Soviet, air force, detective, investigator, inspector, police, crime, investigate, investigation, illegal, underage, colonial, holocaust, captivity, ghetto, bishop, priest, pastor, monk, god, goddess, altar, disciple, prayer, holy, sacred, heaven, devil, divine, piety, runaway, shortage, patrol, revenge, veteran, ideology, humanity, morality, superstition, subculture, royalty, privacy, punish, condemn, bully, mistreat, obey, elite, ethic, bombard, enemy, mankind, moral, confession, coffin, blessing, bless, institution, rights",
+    "cong-viec": "absentee, administrative, administration, agenda, appoint, applicant, application, assign, career, clerical, colleague, competent, competence, conference, CV, delegate, department, downsize, employ, employee, employer, employment, executive, feedback, full-time, hire, interviewee, leadership, management, mentor, overtime, overwork, paperwork, paperless, part-time, personnel, photocopy, presentation, productive, profession, promote, promotion, punctual, punctuality, qualification, qualified, qualify, recruit, resign, resignation, resume, retirement, salary, wage, supervise, supervision, supervisor, teamwork, trainee, trainer, unemployed, unemployment, vacancy, workplace, working, workshop, deadline, skilled, skillful, initiative, brainstorming, scheduled, completion, project, workman, laborer, specialist, consultant, analyst, operator, contract, agreement, certify, accountant, aircrew, archaeologist, crew, designer, doorkeeper, electrician, foreman, keeper, lifeguard, mechanic, messenger, salesman, salesperson, saleswoman, superintendent, vet, chief, master, status, reward, assistance, doc, achievement, assistant, intern, internship, staff, boss, attendance, deputy, organizer, procedure, nomination, nominee, cooperation, cooperate, responsibility, sack, submit, planning, signature, caller, fax, postpone, organization, union, document, proposal, collaborate, appointment, requirement, registration",
+    "kinh-doanh": "audit, bidding, bid, boom, bureaucracy, commerce, commercial, commission, competitor, consumer, consumption, corporate, corporation, deficit, distributor, distribution, economic, economical, economics, economist, economy, efficiency, enterprise, entrepreneur, equity, export, import, growth, industrial, industrialize, industry, inflate, inflation, lucrative, manufacture, manufacturer, manufacturing, marketing, merchant, merge, merger, modernization, modernize, mogul, negotiate, negotiation, partnership, producer, profit, profitable, prosper, prosperity, prosperous, recession, refinery, retail, retailer, revenue, salesmanship, sector, shipping, sponsor, stock, stock market, stockpile, supplier, supply, trader, venture, yield, client, firm, logo, convention, incentive, benefit, acquisition, development, globalization, ownership, slump, downturn, expansion, scheme, giveaway, prospect, resource, quantity, launch, boost, establishment, guarantee, maximum, minimum, demand",
+    "lap-luan": "according to, accordingly, additionally, admittedly, alternatively, because of, considering, conversely, despite, firstly, secondly, thirdly, lastly, furthermore, moreover, nevertheless, nonetheless, otherwise, owing to, regardless, similarly, likewise, thereafter, thus, whereas, unless, instead of, provided, presumably, supposedly, undoubtedly, ultimately, essentially, primarily, particularly, specifically, generally, typically, obviously, evidently, frankly, ideally, ironically, surely, definitely, overall, point of view, viewpoint, perspective, worldview, outlook, assume, assumption, conclude, conclusion, contrary, contradict, contradiction, emphasize, emphasis, imply, implication, justify, persuade, persuasion, persuasive, convince, convinced, outweigh, controversial, controversy, objection, proponent, refute, reckon, suppose, regarding, concerning, notion, concept, aspect, factor, extent, significance, significantly, considerably, relatively, approximately, largely, merely, somewhat, slightly, increasingly, dramatically, steadily, sharply, analogy, generalize, generalization, proof, prove, inevitable, crucial, essential, vital, beneficial, reasonable, realistic, unrealistic, practical, impractical, effective, effectively, efficient, valid, relevant, adequate, sufficient, insufficient, compulsory, optional, preferable, preferably, worthwhile, pointless, priority, nutshell, criticism, consensus, compromise, perception, interpret, interpretation, disagreement, approval, disapprove, disapproval, acknowledge, apparent, certainty, probability, probable, improbable, unlikely, potential, potentially, outcome, trend, tendency, tend, decline, decrease, reduction, gradual, estimate, proportion, percentage, percent, majority, whether, consequently, evaluate, evaluation, advantage, disadvantage, drawback, argue, argument, claim, debate, opinion, issue, solution, therefore, however, although, hence, meanwhile, otherwise, instance, example, firstly, finally, in addition, on the other hand, in conclusion, approach, belief, circumstance, comparison, consideration, possibility, reality, principle, necessity, misconception, paradox, dilemma, inference, insight, objective, basis, analyze, assess, clarify, demonstrate, determine, identify, illustrate, infer, deduce, define, distinguish, outline, propose, recommend, reconsider, regard, relate, overestimate, underestimate, overemphasize, prejudge, attribute, contribute, contribution, affect, derive, resolve, resolution, require, ensure, enhance, eliminate, minimize, versus, origin"
+  }
+}

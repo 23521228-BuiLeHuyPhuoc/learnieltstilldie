@@ -4,8 +4,12 @@
 const fs = require('fs');
 const path = require('path');
 const Core = require('../js/core.js');
+const TA = require('./topic-albums.js');
 
-const WORDLIST_GROUPS = ['TOEIC', 'Công sở', 'IELTS học thuật', 'Cốt lõi', 'Mở rộng', 'Khác'];
+// Nhóm album trong Kho album. Album đề tài B1–B2 (CEFR-J) đứng đầu; các nhóm sau là kho cũ chia theo danh sách nguồn.
+const WORDLIST_GROUPS = [TA.TOPIC_GROUP, 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
+const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
+const CEFRJ_CSV = path.join('import', 'wordlists', 'cefrj', 'cefrj-vocabulary-profile-1.5.csv');
 
 const LICENSE_INFO = {
   project: 'New General Service List (Browne, Culligan, Phillips)',
@@ -64,11 +68,12 @@ function classifyAlbumGroup(albumName, source) {
   const name = String(albumName || '').trim();
   const src = String(source || '').trim();
   const lo = (name + ' ' + src).toLowerCase();
+  if (/\bcefr-j\b/.test(lo)) return TA.TOPIC_GROUP;
   if (/^toeic\b|\btsl\b/.test(lo)) return 'TOEIC';
-  if (/^công sở\b|\bbsl\b|business/.test(lo)) return 'Công sở';
-  if (/^ielts\b|\bnawl\b|academic/.test(lo)) return 'IELTS học thuật';
-  if (/^cốt lõi\b|\bngsl 1\.2\b/.test(lo)) return 'Cốt lõi';
-  if (/^mở rộng\b|31k|frequency/.test(lo)) return 'Mở rộng';
+  if (/^công sở\b|\bbsl\b|business/.test(lo)) return 'Kinh doanh & công sở';
+  if (/^ielts\b|\bnawl\b|academic/.test(lo)) return 'Học thuật (IELTS)';
+  if (/^cốt lõi\b|\bngsl 1\.2\b/.test(lo)) return 'Nền tảng (dễ)';
+  if (/^mở rộng\b|31k|frequency/.test(lo)) return 'Tần suất (lẫn lộn)';
   return 'Khác';
 }
 
@@ -99,17 +104,75 @@ function normalizeAlbums(rawList) {
       words.push(text);
     });
     if (!words.length) return;
-    out.push({
+    const entry = {
       album,
       group: classifyAlbumGroup(album, source),
       source,
       words,
-    });
+    };
+    // Album đề tài (topic-albums.json) mang thêm mức, đề tài và số phần.
+    if (item.level) entry.level = String(item.level);
+    if (item.topic) entry.topic = String(item.topic);
+    if (item.topicVi) entry.topicVi = String(item.topicVi);
+    if (Number(item.part) > 0) entry.part = Number(item.part);
+    if (Number(item.parts) > 0) entry.parts = Number(item.parts);
+    out.push(entry);
   });
   return out;
 }
 
+function readJsonSafe(file) {
+  try {
+    if (file && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) { /* bỏ qua file hỏng */ }
+  return null;
+}
+
+// Album đề tài B1–B2 dựng sẵn trong git (data/wordlists/topic-albums.json).
+function loadTopicAlbums(rootDir) {
+  if (!rootDir) return { albums: [], source: null };
+  const data = readJsonSafe(path.join(rootDir, TOPIC_ALBUMS_FILE));
+  if (!data || !Array.isArray(data.albums)) return { albums: [], source: null };
+  return { albums: normalizeAlbums(data.albums), source: data.source || TA.CEFRJ_SOURCE };
+}
+
+// Bản đồ từ → mức CEFR-J. Có file CEFR-J gốc (data/user/import/wordlists/cefrj/) thì đủ A1–B2,
+// không có thì chỉ biết B1/B2 qua album đề tài.
+function loadLevelMap(rootDir, userDir, topicAlbums) {
+  const files = [];
+  if (userDir) files.push(path.join(userDir, CEFRJ_CSV));
+  if (rootDir) files.push(path.join(rootDir, 'data', 'user', CEFRJ_CSV));
+  for (let i = 0; i < files.length; i++) {
+    try {
+      if (!fs.existsSync(files[i])) continue;
+      const entries = TA.parseCefrjRows(parseCsv(fs.readFileSync(files[i], 'utf8')));
+      if (entries.length) return { map: TA.levelMap(entries), from: 'cefrj' };
+    } catch (e) { /* thử file tiếp theo */ }
+  }
+  const m = new Map();
+  (topicAlbums || []).forEach(a => {
+    if (!a.level) return;
+    a.words.forEach(w => { const k = w.toLowerCase(); if (!m.has(k)) m.set(k, a.level); });
+  });
+  return { map: m, from: m.size ? 'topic-albums' : '' };
+}
+
 function loadWordlistCatalog(rootDir, userDir) {
+  const topic = loadTopicAlbums(rootDir);
+  const base = loadBaseCatalog(rootDir, userDir);
+  const albums = topic.albums.concat(base.albums);
+  const lv = loadLevelMap(rootDir, userDir, topic.albums);
+  if (lv.map.size) albums.forEach(a => { a.mix = TA.levelMix(a.words, lv.map); });
+  return Object.assign({}, base, {
+    albums,
+    topicCount: topic.albums.length,
+    topicSource: topic.source,
+    levelSource: lv.from,
+  });
+}
+
+// Kho cũ: data/user/import/new-words.json (TSL/BSL/NAWL/NGSL/NGSL 31K), không có thì file mẫu.
+function loadBaseCatalog(rootDir, userDir) {
   const candidates = [];
   if (userDir) candidates.push({ file: path.join(userDir, 'import', 'new-words.json'), sample: false });
   if (rootDir) {
@@ -138,13 +201,18 @@ function summarizeCatalog(catalog, vocab) {
     const k = Core.normalizeText(w && w.word);
     if (k && !byNorm.has(k)) byNorm.set(k, w);
   });
+  const groupParts = {};
+  (catalog.albums || []).forEach(a => { groupParts[a.group] = (groupParts[a.group] || 0) + 1; });
   const albums = (catalog.albums || []).map(a => {
-    let inVocab = 0, newCount = 0, wantLearnCount = 0, learnedCount = 0, knownCount = 0;
+    let inVocab = 0, ownCount = 0, newCount = 0, elsewhereCount = 0, wantLearnCount = 0, learnedCount = 0, knownCount = 0;
     a.words.forEach(word => {
       const found = byNorm.get(Core.normalizeText(word));
       if (!found) return;
       inVocab++;
+      if (found.album === a.album) ownCount++; // từ đã nhập đúng từ album này
       if (Core.isNewWord(found)) {
+        // Từ chờ học nằm ở album khác thì học ở album đó, không tính "chờ học" ở đây.
+        if (found.album && found.album !== a.album) { elsewhereCount++; return; }
         newCount++;
         if (found.wantLearn) wantLearnCount++;
       } else if (found.status === 'known') {
@@ -153,17 +221,26 @@ function summarizeCatalog(catalog, vocab) {
         learnedCount++;
       }
     });
-    return {
+    const out = {
       album: a.album,
+      title: a.level ? a.album : Core.albumTitle(a.album, groupParts[a.group]),
       group: a.group,
       source: a.source,
       count: a.words.length,
       inVocab,
+      ownCount,
       newCount,
+      elsewhereCount,
       wantLearnCount,
       learnedCount,
       knownCount,
     };
+    ['level', 'topic', 'topicVi', 'part', 'parts', 'mix'].forEach(k => { if (a[k] !== undefined) out[k] = a[k]; });
+    return out;
+  });
+  const topics = [];
+  albums.forEach(a => {
+    if (a.topic && !topics.some(t => t.id === a.topic)) topics.push({ id: a.topic, vi: a.topicVi || a.topic });
   });
   const groupCounts = {};
   WORDLIST_GROUPS.forEach(g => { groupCounts[g] = 0; });
@@ -173,6 +250,10 @@ function summarizeCatalog(catalog, vocab) {
     license: catalog.license || LICENSE_INFO,
     groups: WORDLIST_GROUPS.filter(g => groupCounts[g] > 0),
     groupCounts,
+    topicGroup: TA.TOPIC_GROUP,
+    topics,
+    topicSource: catalog.topicSource || null,
+    levelSource: catalog.levelSource || '',
     totalAlbums: albums.length,
     totalWords: albums.reduce((sum, a) => sum + a.count, 0),
     albums,
@@ -539,6 +620,10 @@ function matchEtymology(entries, targetWords, maxHints) {
 
 module.exports = {
   WORDLIST_GROUPS,
+  TOPIC_ALBUMS_FILE,
+  loadTopicAlbums,
+  loadLevelMap,
+  loadBaseCatalog,
   LICENSE_INFO,
   parseCsv,
   classifyAlbumGroup,

@@ -231,8 +231,8 @@ Requirements for EACH word:
 - "pos": one of "noun","verb","adj","adv","phrase","prep".
 - "meaning_vi": concise, accurate Vietnamese meaning (max 12 words).
 - "definition_en": one short, clear English definition (max 18 words).
-- "explain_vi": 1-2 plain, friendly Vietnamese sentences explaining how the word is actually used in workplace/TOEIC/IELTS contexts and any quick distinction from commonly confused words.
-- "guess_sentence": one natural IELTS/TOEIC context sentence (10-22 words) containing the target word so the learner can guess its meaning from context.
+- "explain_vi": 1-2 plain, friendly Vietnamese sentences explaining how the word is actually used (in the topic named by its "album" when given, e.g. health, travel, environment; otherwise everyday/workplace/TOEIC/IELTS contexts) and any quick distinction from commonly confused words.
+- "guess_sentence": one natural context sentence (10-22 words) containing the target word so the learner can guess its meaning from context; set it in the word's album topic when given, in a style that could appear in TOEIC or IELTS.
 - "distractors_vi": array of 3 unique, plausible WRONG Vietnamese meanings (same part of speech/register, clearly different from "meaning_vi"). Each distractor must look like "meaning_vi": the same number of comma-separated senses and roughly the same length (within about 30% of its characters), so the correct answer is never the longest or most detailed option.
 - "mnemonic_vi": 1-2 vivid, easy-to-remember Vietnamese sentences. PRIORITIZE tying memory to the Latin-script pronunciation ("phonetic_vi") and real Latin/Greek word roots (prefix + root + suffix)${hasEty ? ' — incorporate the matching Etymology Notebook root when genuinely applicable' : ''}. Make the sound/root link intuitive and sticky.
 - "etymology_vi": concise Vietnamese breakdown of real Latin/Greek roots/prefixes/suffixes (plus 1-2 familiar sibling words sharing that root if helpful; e.g. "re- (lại) + tain < Latin tenere (giữ) → giữ lại; cùng gốc: contain, maintain"). Never fabricate fake Latin roots; if Germanic/compound, briefly note the real parts or return "".

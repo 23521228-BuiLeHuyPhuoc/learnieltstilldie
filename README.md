@@ -31,7 +31,9 @@ node server/server.js
 
 ## Nguồn từ vựng và giấy phép
 
-Kho từ mới sử dụng danh sách từ mở từ dự án **New General Service List (Browne, Culligan, Phillips)** — <https://www.newgeneralservicelist.com>, phát hành theo giấy phép **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**:
+**Album theo đề tài, mức B1–B2** (`data/wordlists/topic-albums.json`): mức CEFR lấy từ **CEFR-J Wordlist 1.5**. Trích dẫn: *The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from <http://www.cefr-j.org/download.html>* (bản đăng lại: <https://github.com/openlanguageprofiles/olp-en-cefrj>). Dữ liệu được dùng miễn phí cho nghiên cứu và thương mại khi ghi nguồn; bản quyền thuộc Tono Laboratory (TUFS). Đề tài của mỗi từ một phần theo nhãn CoreInventory/Threshold có trong CEFR-J, phần lớn do Trạm học tự phân (`data/wordlists/topic-assign.json`). Dựng lại bằng `node scripts/build-topic-albums.js <cefrj-vocabulary-profile-1.5.csv>`.
+
+Kho từ mới cũ (TOEIC, Kinh doanh & công sở, Học thuật, Nền tảng, Tần suất) sử dụng danh sách từ mở từ dự án **New General Service List (Browne, Culligan, Phillips)** — <https://www.newgeneralservicelist.com>, phát hành theo giấy phép **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**:
 
 - TOEIC Service List (TSL) 1.2
 - Business Service List (BSL) 1.20

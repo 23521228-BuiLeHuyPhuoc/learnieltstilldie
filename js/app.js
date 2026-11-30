@@ -2945,8 +2945,30 @@
   // ================= TỪ VỰNG =================
   function renderWordlistAttribution(usingSample) {
     return `<div class="card card-pad license-note small muted">
-      <div><b>Nguồn kho từ mới &amp; giấy phép:</b> Dự án <a href="https://www.newgeneralservicelist.com" target="_blank" rel="noopener">New General Service List</a> (Browne, Culligan, Phillips) — TSL 1.2 (TOEIC), BSL 1.20 (Công sở), NAWL 1.2 (IELTS học thuật), NGSL 1.2 (Cốt lõi) và danh sách tần suất NGSL 31K. Giấy phép <b>CC BY-SA 4.0</b> (Creative Commons Attribution-ShareAlike 4.0 International). Trạm học chỉ dùng danh sách từ mở; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.${usingSample ? ' <span class="badge warn">Đang dùng file mẫu data/samples/new-words-sample.json</span>' : ''}</div>
+      <div><b>Album đề tài B1–B2:</b> mức B1/B2 theo <a href="http://www.cefr-j.org/download.html" target="_blank" rel="noopener">CEFR-J Wordlist 1.5</a> (Yukio Tono, Tokyo University of Foreign Studies; dùng miễn phí, có ghi nguồn, bản quyền Tono Laboratory). Đề tài: một phần theo nhãn CoreInventory/Threshold có sẵn trong CEFR-J, phần lớn do Trạm học tự phân; từ không thuộc đề tài nào vào nhóm "Từ đa dụng" theo từ loại.</div>
+      <div style="margin-top:6px"><b>Kho cũ (TOEIC, Kinh doanh &amp; công sở, Học thuật, Nền tảng, Tần suất):</b> Dự án <a href="https://www.newgeneralservicelist.com" target="_blank" rel="noopener">New General Service List</a> (Browne, Culligan, Phillips): TSL 1.2, BSL 1.20, NAWL 1.2, NGSL 1.2 và danh sách tần suất NGSL 31K. Giấy phép <b>CC BY-SA 4.0</b>. Trạm học chỉ dùng danh sách từ; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.${usingSample ? ' <span class="badge warn">Đang dùng file mẫu data/samples/new-words-sample.json</span>' : ''}</div>
     </div>`;
+  }
+  // Tên hiển thị của album (khóa album trong sổ từ giữ nguyên). Lấy từ kho album nếu đã tải, không thì đổi tên theo quy tắc trong core.
+  const ALBUM_TITLES = new Map();
+  function albumTitleOf(alb) {
+    if (!alb) return '';
+    return ALBUM_TITLES.get(alb) || C.albumTitle(alb);
+  }
+  function albumMixText(a) {
+    if (a && a.level) return 'mức ' + a.level;
+    if (!a || !a.mix) return '';
+    return 'trình độ: ' + C.levelMixLabel(a.mix);
+  }
+  // <optgroup> cho ô chọn album: mỗi nhóm của kho album một khối, tên album là tên hiển thị.
+  function catalogOptionsHtml(list, selected, countText) {
+    const groups = [];
+    (list || []).forEach(a => {
+      let g = groups.find(x => x.name === a.group);
+      if (!g) groups.push(g = { name: a.group, items: [] });
+      g.items.push(a);
+    });
+    return groups.map(g => `<optgroup label="Kho album · ${esc(g.name)}">${g.items.map(a => `<option value="${esc(a.album)}" ${selected === a.album ? 'selected' : ''}>${esc(a.title || albumTitleOf(a.album))} (${esc(countText(a))})</option>`).join('')}</optgroup>`).join('');
   }
   function mergeAddedEntries(entries) {
     if (!Array.isArray(entries) || !entries.length) return;
@@ -2958,6 +2980,7 @@
   async function loadWordlists(force) {
     if (WORDLISTS && !force) return WORDLISTS;
     WORDLISTS = await api('/wordlists');
+    (WORDLISTS.albums || []).forEach(a => { if (a && a.album) ALBUM_TITLES.set(a.album, a.title || a.album); });
     return WORDLISTS;
   }
   async function importAlbumByName(albumName, source) {
@@ -2985,7 +3008,7 @@
   function albumDisplayName(alb) {
     if (!alb || alb === '__all__') return 'Tất cả từ mới trong sổ';
     if (alb === '__unassigned__') return 'Từ mới chưa phân album';
-    return alb;
+    return albumTitleOf(alb);
   }
   function formatHighlight(sentence, word) {
     return C.splitHighlight(sentence, word).map(seg => seg.hit ? `<mark class="hl-word">${esc(seg.text)}</mark>` : esc(seg.text)).join('');
@@ -3255,7 +3278,8 @@
     let tab = qTab === 'moi' ? 'new' : 'review';
     S.vocabTab = tab;
     let showImport = false, importBusy = false, importFileObj = null, importAlbumText = '';
-    let albGroup = 'Tất cả', albSearch = '', albLimit = 24, catalogOpen = false;
+    // Kho album mở sẵn ở nhóm "Đề tài B1–B2"; albLevel/albTopic chỉ lọc trong nhóm đó.
+    let albGroup = 'Đề tài B1–B2', albLevel = '', albTopic = '', albSearch = '', albLimit = 24, catalogOpen = true;
     let reviewQ = '', newQ = '', newAlbFilter = '';
     let bufCounts = { vocab_quiz: null, new_word_cards: null };
     let batchGuideBusy = false;
@@ -3304,10 +3328,10 @@
       const el = $('#wordList');
       if (!el) return;
       const n = String(reviewQ || '').toLowerCase().trim();
-      const list = C.learnedWords(V).filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n));
+      const list = C.learnedWords(V).filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
       const shown = list.slice(0, 60);
       el.innerHTML = shown.length
-        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${w.album ? ` <span class="badge soft">${esc(w.album)}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
+        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
           (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ nữa, gõ để tìm.</div>` : '')
         : '<div class="empty">Không có từ đang ôn nào khớp.</div>';
     }
@@ -3316,10 +3340,10 @@
       const el = $('#newWordList');
       if (!el) return;
       const n = String(newQ || '').toLowerCase().trim();
-      const list = C.newWordsList(V, newAlbFilter || '__all__').filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n));
+      const list = C.newWordsList(V, newAlbFilter || '__all__').filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
       const shown = list.slice(0, 60);
       el.innerHTML = shown.length
-        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)}${w.wantLearn ? ' <span class="badge ok">chọn học</span>' : ''}${w.album ? ` <span class="badge soft">${esc(w.album)}</span>` : ' <span class="badge soft">chưa phân album</span>'}</b><span>${esc(w.meaning || 'Chưa học — AI sẽ soạn nghĩa, mẹo nhớ và ví dụ khi vào lượt học')}</span></div><button class="btn sm ghost" data-known="${esc(w.id)}" title="Chuyển thẳng hộp 4, không tính hạn mức ngày">Đã biết</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
+        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)}${w.wantLearn ? ' <span class="badge ok">chọn học</span>' : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ' <span class="badge soft">chưa phân album</span>'}</b><span>${esc(w.meaning || 'Chưa học — AI sẽ soạn nghĩa, mẹo nhớ và ví dụ khi vào lượt học')}</span></div><button class="btn sm ghost" data-known="${esc(w.id)}" title="Chuyển thẳng hộp 4, không tính hạn mức ngày">Đã biết</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
           (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ mới nữa, gõ hoặc lọc theo album để xem.</div>` : '')
         : '<div class="empty">Chưa có từ mới nào chờ học trong bộ lọc này. Hãy chọn và nhập một album ở phía trên!</div>';
     }
@@ -3346,11 +3370,14 @@
       }));
       const allAlbums = customAlbums.concat(catalogAlbums);
       const q = C.stripDiacritics(albSearch).trim();
+      const topicGroup = WORDLISTS.topicGroup || 'Đề tài B1–B2';
       const filtered = allAlbums.filter(a => {
         if (albGroup === 'Đã nhập' && !(a.inVocab > 0 || a.custom)) return false;
         if (albGroup !== 'Tất cả' && albGroup !== 'Đã nhập' && a.group !== albGroup) return false;
+        if (albGroup === topicGroup && albLevel && a.level !== albLevel) return false;
+        if (albGroup === topicGroup && albTopic && a.topic !== albTopic) return false;
         if (q) {
-          const hay = C.stripDiacritics(a.album + ' ' + a.source + ' ' + a.group);
+          const hay = C.stripDiacritics(a.album + ' ' + (a.title || '') + ' ' + (a.topicVi || '') + ' ' + a.source + ' ' + a.group);
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -3361,12 +3388,13 @@
         const done = st.done;
         const pct = a.count ? Math.round((100 * done) / a.count) : 0;
         const active = selAlb === a.album;
+        const mixText = albumMixText(a);
         return `<div class="card album-card ${active ? 'active' : ''}">
           <div class="album-head">
-            <div><b>${esc(a.album)}</b><div class="small muted">${esc(a.source || a.group)} · ${a.count} từ</div></div>
+            <div><b>${esc(a.title || albumTitleOf(a.album))}</b><div class="small muted">${a.count} từ · ${esc(a.source || a.group)}${mixText ? ' · ' + esc(mixText) : ''}</div></div>
             <span class="badge ${st.cls}">${esc(st.badge)}</span>
           </div>
-          ${a.inVocab > 0 ? `<div class="progress thin"><i style="width:${pct}%"></i></div><div class="small muted">${done}/${a.count} đã xong${a.inVocab < a.count ? ' · ' + a.inVocab + '/' + a.count + ' trong sổ' : ''}${a.wantLearnCount ? ' · <b>' + a.wantLearnCount + ' chọn học</b>' : ''}${a.knownCount ? ' · ' + a.knownCount + ' đã biết' : ''}</div>` : `<div class="small muted">Nhấn Học ngay hoặc Lướt nhanh sẽ tự nhập album vào sổ từ mới (bỏ qua từ đã có).</div>`}
+          ${a.inVocab > 0 ? `<div class="progress thin"><i style="width:${pct}%"></i></div><div class="small muted">${done}/${a.count} đã xong${a.inVocab < a.count ? ' · ' + a.inVocab + '/' + a.count + ' trong sổ' : ''}${a.wantLearnCount ? ' · <b>' + a.wantLearnCount + ' chọn học</b>' : ''}${a.knownCount ? ' · ' + a.knownCount + ' đã biết' : ''}${a.elsewhereCount ? ' · ' + a.elsewhereCount + ' từ đang chờ ở album khác' : ''}</div>` : `<div class="small muted">Nhấn Học ngay hoặc Lướt nhanh sẽ tự nhập album vào sổ từ mới (bỏ qua từ đã có).</div>`}
           <div class="row album-acts">
             <button class="btn sm primary" data-learn-album="${esc(a.album)}" data-src="${esc(a.source || '')}">${I('sparkles')}Học ngay</button>
             <button class="btn sm" data-skim-album="${esc(a.album)}" data-src="${esc(a.source || '')}">${I('eye')}Lướt nhanh</button>
@@ -3381,14 +3409,24 @@
       const box = $('#albumCatalog');
       if (!box) return;
       if (!WORDLISTS) {
-        box.innerHTML = '<div class="card card-pad small muted">Đang tải danh sách album TOEIC / IELTS…</div>';
+        box.innerHTML = '<div class="card card-pad small muted">Đang tải danh sách album…</div>';
         return;
       }
       const groups = ['Tất cả', 'Đã nhập'].concat(WORDLISTS.groups || []);
+      if (!groups.includes(albGroup)) albGroup = 'Tất cả';
+      const topicGroup = WORDLISTS.topicGroup || 'Đề tài B1–B2';
+      const topics = WORDLISTS.topics || [];
+      const topicBar = albGroup === topicGroup && topics.length ? `
+          <div class="row album-topic-bar" style="margin-top:8px;gap:8px">
+            <div class="seg" id="albLevelSeg">${[['', 'Cả B1 và B2'], ['B1', 'B1'], ['B2', 'B2']].map(([v, label]) => `<button class="${albLevel === v ? 'on' : ''}" data-alevel="${v}">${label}</button>`).join('')}</div>
+            <div class="select" style="flex:1;min-width:200px"><select id="albTopic" style="width:100%"><option value="">Mọi đề tài (${topics.length})</option>${topics.map(t => `<option value="${esc(t.id)}" ${albTopic === t.id ? 'selected' : ''}>${esc(t.vi)}</option>`).join('')}</select></div>
+          </div>
+          <div class="small muted" style="margin-top:6px">Mỗi album 23–60 từ cùng một đề tài và một mức (CEFR-J). Phần 1 là những từ hay gặp nhất. Bấm <b>Lướt nhanh</b> để gạt nhanh từ đã biết.</div>` : '';
       box.innerHTML = `
-        <div class="card toolbar album-toolbar">
-          <div class="seg" id="albGroupSeg">${groups.map(g => `<button class="${albGroup === g ? 'on' : ''}" data-agroup="${esc(g)}">${esc(g)}</button>`).join('')}</div>
-          <input class="input sm-input" id="albSearch" placeholder="Tìm album…" value="${esc(albSearch)}" style="flex:1;min-width:170px">
+        <div class="card toolbar album-toolbar" style="flex-wrap:wrap">
+          <div class="seg" id="albGroupSeg">${groups.map(g => `<button class="${albGroup === g ? 'on' : ''}" data-agroup="${esc(g)}">${esc(g)}${WORDLISTS.groupCounts && WORDLISTS.groupCounts[g] ? ' (' + WORDLISTS.groupCounts[g] + ')' : ''}</button>`).join('')}</div>
+          <input class="input sm-input" id="albSearch" placeholder="Tìm album hoặc đề tài…" value="${esc(albSearch)}" style="flex:1;min-width:170px">
+          ${topicBar}
         </div>
         <div id="albumGridBox"></div>`;
       renderAlbumCards();
@@ -3438,7 +3476,7 @@
               <div class="eyebrow">${I('sparkles')}Luồng học 4 bước · Gặp từ → Đoán nghĩa → Lật thẻ mẹo nhớ → Kiểm tra ngay</div>
               <h3 style="margin:0 0 4px">Album đang chọn: ${esc(albumDisplayName(selAlb))}</h3>
               <p class="small muted" style="margin:0">
-                ${selPending.length ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.` : 'Mở Kho album bên dưới để chọn album TOEIC / Công sở / IELTS / Cốt lõi muốn học.'}
+                ${selPending.length ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.` : 'Mở Kho album bên dưới để chọn album theo đề tài (B1–B2) hoặc kho TOEIC muốn học.'}
                 <span class="badge soft" data-ncount style="margin-left:6px">…</span>
               </p>
             </div>
@@ -3449,14 +3487,14 @@
           </div>
           <div class="section-title">${I('list-checks')}Từ mới đang chờ học trong sổ (${ns.pending}) <span class="spacer"></span>
             <div class="row">
-              ${importedAlbumOpts.length ? `<div class="select"><select id="newAlbFilter"><option value="">Tất cả album (${ns.pending})</option>${importedAlbumOpts.map(a => `<option value="${esc(a.key)}" ${newAlbFilter === a.key ? 'selected' : ''}>${esc(a.album || 'Chưa phân album')} (${a.pending})</option>`).join('')}</select></div>` : ''}
+              ${importedAlbumOpts.length ? `<div class="select"><select id="newAlbFilter"><option value="">Tất cả album (${ns.pending})</option>${importedAlbumOpts.map(a => `<option value="${esc(a.key)}" ${newAlbFilter === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending})</option>`).join('')}</select></div>` : ''}
               <input class="input sm-input" id="nq" placeholder="Tìm từ mới…" value="${esc(newQ)}">
             </div>
           </div>
           <div class="card" id="newWordList"></div>
           <details class="card card-pad album-catalog-details" id="albumCatalogDetails" ${catalogOpen ? 'open' : ''} style="margin-top:20px">
             <summary class="today-details-sum">
-              <span class="row" style="gap:8px;flex:1;min-width:0">${I('layers')}<b>Kho album</b><span class="small muted">${WORDLISTS ? WORDLISTS.totalAlbums + ' album · ' + WORDLISTS.totalWords.toLocaleString('vi-VN') + ' từ (TOEIC · Công sở · IELTS · Cốt lõi · Mở rộng)' : 'Đang tải danh sách album…'}</span></span>
+              <span class="row" style="gap:8px;flex:1;min-width:0">${I('layers')}<b>Kho album</b><span class="small muted">${WORDLISTS ? ((WORDLISTS.groupCounts && WORDLISTS.groupCounts[WORDLISTS.topicGroup]) ? WORDLISTS.groupCounts[WORDLISTS.topicGroup] + ' album theo đề tài B1–B2 · ' : '') + 'tổng ' + WORDLISTS.totalAlbums + ' album · ' + WORDLISTS.totalWords.toLocaleString('vi-VN') + ' từ' : 'Đang tải danh sách album…'}</span></span>
               <span class="small muted">Mở / thu gọn</span>
             </summary>
             <div id="albumCatalog" style="margin-top:14px"></div>
@@ -3465,12 +3503,12 @@
       }
 
       view.innerHTML = page(`
-        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (TOEIC / Công sở / IELTS / Cốt lõi) với luồng học 4 bước giúp nhớ lâu.', 'TOEIC S&W')}
+        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (album theo đề tài B1–B2, TOEIC, học thuật) với luồng học 4 bước giúp nhớ lâu.', 'TOEIC S&W')}
         ${renderTodayHereCard('vocab')}
         <div class="row vocab-tabs-bar">
           <div class="seg">
             <button class="${tab === 'review' ? 'on' : ''}" data-vtab="review">${I('layers')}Đang ôn (${vs.total})</button>
-            <button class="${tab === 'new' ? 'on' : ''}" data-vtab="new">${I('sparkles')}Từ mới (TOEIC/IELTS)${ns.pending ? ' · ' + ns.pending : ''}</button>
+            <button class="${tab === 'new' ? 'on' : ''}" data-vtab="new">${I('sparkles')}Từ mới (theo đề tài)${ns.pending ? ' · ' + ns.pending : ''}</button>
           </div>
           <span class="spacer"></span>
           <button class="btn sm" data-act="toggle-import">${I('file-text')}Nhập file từ mới (JSON/CSV)</button>
@@ -3517,6 +3555,11 @@
         newAlbFilter = e.target.value;
         renderNewWordList();
       }
+      if (e.target.id === 'albTopic') {
+        albTopic = e.target.value;
+        albLimit = 24;
+        renderAlbumCards();
+      }
     };
     view.onclick = async e => {
       const vt = e.target.closest('[data-vtab]');
@@ -3531,7 +3574,13 @@
       if (ag) {
         albGroup = ag.dataset.agroup;
         albLimit = 24;
-        $$('#albGroupSeg button').forEach(b => b.classList.toggle('on', b.dataset.agroup === albGroup));
+        return renderCatalogBox();
+      }
+      const al = e.target.closest('[data-alevel]');
+      if (al) {
+        albLevel = al.dataset.alevel;
+        albLimit = 24;
+        $$('#albLevelSeg button').forEach(b => b.classList.toggle('on', b.dataset.alevel === albLevel));
         return renderAlbumCards();
       }
       const say = e.target.closest('[data-say]');
@@ -3564,7 +3613,7 @@
         try {
           const r = await importAlbumByName(alb, src);
           S.newWordAlbum = alb; save();
-          toast('Đã nhập album "' + alb + '": thêm ' + r.added + ' từ mới' + (r.skipped ? ' (bỏ qua ' + r.skipped + ' từ đã có)' : ''), 'ok');
+          toast('Đã nhập album "' + albumTitleOf(alb) + '": thêm ' + r.added + ' từ mới' + (r.skipped ? ' (bỏ qua ' + r.skipped + ' từ đã có)' : ''), 'ok');
           await loadWordlists(true);
           if (!dead) render();
         } catch (err) {
@@ -3578,7 +3627,7 @@
         S.newWordAlbum = pick.dataset.pickAlbum;
         save();
         api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: S.newWordAlbum }).catch(() => {});
-        toast('Đã chọn album "' + S.newWordAlbum + '"', 'ok');
+        toast('Đã chọn album "' + albumTitleOf(S.newWordAlbum) + '"', 'ok');
         return render();
       }
       const lrn = e.target.closest('[data-learn-album]');
@@ -4732,7 +4781,7 @@
     async function startLearning(forceExtra) {
       const selAlb = album || '__all__';
       if (selAlb !== '__all__' && selAlb !== '__unassigned__' && !C.newWordsList(V, selAlb).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === selAlb)) {
-        startLoading('Đang nhập album "' + selAlb + '" vào sổ từ mới…');
+        startLoading('Đang nhập album "' + albumTitleOf(selAlb) + '" vào sổ từ mới…');
         try { await importAlbumByName(selAlb); } catch (e) {
           stopLoadingTimer();
           if (!dead) { toast('Không nhập được album: ' + e.message, 'bad'); phase = 'setup'; render(); }
@@ -4925,15 +4974,10 @@
         const importedKeys = new Set(importedWithPending.map(a => a.key));
         const catAlbums = (WORDLISTS && WORDLISTS.albums) || [];
         const extraCat = catAlbums.filter(a => !importedKeys.has(a.album));
-        const catSlice = extraCat.slice(0, 60);
-        if (album && album !== '__all__' && !importedKeys.has(album) && !catSlice.some(a => a.album === album)) {
-          const hit = extraCat.find(a => a.album === album);
-          if (hit) catSlice.unshift(hit);
-        }
         const optHtml = [
           ns.pending ? `<option value="__all__" ${album === '__all__' ? 'selected' : ''}>Tất cả từ mới trong sổ (${ns.pending} từ)</option>` : '',
-          importedWithPending.length ? `<optgroup label="Đã nhập vào sổ">${importedWithPending.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album || 'Chưa phân album')} (${a.pending} chờ học${a.wantLearn ? ', ' + a.wantLearn + ' chọn học' : ''})</option>`).join('')}</optgroup>` : '',
-          catSlice.length ? `<optgroup label="Kho album TOEIC / Công sở / IELTS / Cốt lõi">${catSlice.map(a => `<option value="${esc(a.album)}" ${album === a.album ? 'selected' : ''}>${esc(a.album)} (${a.inVocab > 0 ? a.newCount + ' chờ học' : a.count + ' từ'})</option>`).join('')}</optgroup>` : '',
+          importedWithPending.length ? `<optgroup label="Đã nhập vào sổ">${importedWithPending.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending} chờ học${a.wantLearn ? ', ' + a.wantLearn + ' chọn học' : ''})</option>`).join('')}</optgroup>` : '',
+          catalogOptionsHtml(extraCat, album, a => (a.inVocab > 0 && a.newCount > 0 ? a.newCount + ' chờ học' : a.count + ' từ')),
         ].join('');
         const selNew = album ? C.newWordsList(V, album) : [];
         const selWant = selNew.filter(w => w.wantLearn).length;
@@ -5002,7 +5046,7 @@
         if (step === 1) {
           cardBody = `
             <div class="card card-pad center-col learn-card-step1">
-              <div class="row center">${w.album ? `<span class="badge soft">${esc(w.album)}</span>` : ''}${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}</div>
+              <div class="row center">${w.album ? `<span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}</div>
               <div class="learn-big-word">${esc(card.word || w.word)}</div>
               ${card.ipa ? `<div class="learn-ipa">${esc(card.ipa)}</div>` : ''}
               <div class="row center" style="margin-top:4px">
@@ -5356,14 +5400,9 @@
       const skimImported = ns.albums.filter(a => a.pending > 0);
       const skimKeys = new Set(skimImported.map(a => a.key));
       const skimExtra = catAlbums.filter(a => !skimKeys.has(a.album));
-      const skimSlice = skimExtra.slice(0, 60);
-      if (album && album !== '__all__' && !skimKeys.has(album) && !skimSlice.some(a => a.album === album)) {
-        const hit = skimExtra.find(a => a.album === album);
-        if (hit) skimSlice.unshift(hit);
-      }
       const albSelect = `<div class="select" style="flex:1;min-width:200px"><select id="skimAlbSel" style="width:100%;max-width:420px">${
-        skimImported.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album || 'Chưa phân album')} (${a.pending} chờ học)</option>`).join('') +
-        skimSlice.map(a => `<option value="${esc(a.album)}" ${album === a.album ? 'selected' : ''}>${esc(a.album)} (${a.count} từ)</option>`).join('')
+        (skimImported.length ? `<optgroup label="Đã nhập vào sổ">${skimImported.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending} chờ học)</option>`).join('')}</optgroup>` : '') +
+        catalogOptionsHtml(skimExtra, album, a => a.count + ' từ')
       }</select></div>`;
 
       if (busy) {

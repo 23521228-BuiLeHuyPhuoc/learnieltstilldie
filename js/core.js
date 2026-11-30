@@ -68,6 +68,40 @@
     return out;
   }
 
+  // Tên hiển thị dễ chọn cho album cũ (khóa album lưu trong sổ từ giữ nguyên, chỉ đổi chữ hiện ra).
+  // total: số phần của nhóm (nếu biết) để ghi "phần 3/13".
+  const ALBUM_TITLE_RULES = [
+    { re: /^TOEIC \(TSL\) · nhóm (\d+)$/, title: 'TOEIC · Từ hay gặp trong đề' },
+    { re: /^Công sở \(BSL\) · nhóm (\d+)$/, title: 'Kinh doanh & công sở' },
+    { re: /^IELTS học thuật \(NAWL\) · nhóm (\d+)$/, title: 'Học thuật (IELTS)' },
+    { re: /^Cốt lõi \(NGSL\) · nhóm (\d+)$/, title: 'Nền tảng A1–B1 (dễ, nên Lướt nhanh)' },
+    { re: /^Mở rộng \(tần suất tới hạng 15\.000\) · nhóm (\d+)$/, title: 'Tần suất tới hạng 15.000 (lẫn lộn đề tài)' },
+  ];
+  function albumTitle(key, total) {
+    const k = String(key || '').trim();
+    if (!k) return '';
+    for (let i = 0; i < ALBUM_TITLE_RULES.length; i++) {
+      const m = k.match(ALBUM_TITLE_RULES[i].re);
+      if (m) {
+        const n = Number(total) > 0 ? '/' + Number(total) : '';
+        return ALBUM_TITLE_RULES[i].title + ' · phần ' + m[1] + n;
+      }
+    }
+    return k;
+  }
+  // mix = { A, B1, B2, other, total } (đếm theo CEFR-J) → "B1 30% · B2 45% · A1–A2 20% · khó hơn/khác 5%".
+  function levelMixLabel(mix) {
+    const t = Math.max(0, Number(mix && mix.total) || 0);
+    if (!t) return '';
+    const pct = n => Math.round((100 * (Number(n) || 0)) / t);
+    const parts = [];
+    [['B1', mix.B1], ['B2', mix.B2], ['A1–A2', mix.A], ['ngoài A1–B2', mix.other]].forEach(([label, n]) => {
+      const p = pct(n);
+      if (p > 0) parts.push(label + ' ' + p + '%');
+    });
+    return parts.join(' · ');
+  }
+
   function isNewWord(w) { return !!(w && w.status === 'new'); }
   function isLearnedWord(w) { return !!(w && w.status !== 'new'); }
   function learnedWords(vocab) { return (Array.isArray(vocab) ? vocab : []).filter(isLearnedWord); }
@@ -1339,17 +1373,24 @@
 
   // Trạng thái hiển thị cho thẻ album trong kho từ mới (mục 7 đợt H):
   // chỉ ghi "đã học hết" khi cả album đã có trong sổ và không còn từ chờ học.
+  // elsewhereCount: từ của album này đang chờ học dưới album khác (đã nhập từ trước), học ở album kia.
+  // ownCount (nếu có): số từ đã nhập đúng từ album này; 0 nghĩa là chưa nhập dù sổ đã có vài từ từ nguồn khác.
   function albumStatusInfo(a) {
     const count = Math.max(0, Number(a && a.count) || 0);
     const inVocab = Math.max(0, Number(a && a.inVocab) || 0);
     const newCount = Math.max(0, Number(a && a.newCount) || 0);
+    const elsewhere = Math.max(0, Number(a && a.elsewhereCount) || 0);
     const done = (Number(a && a.learnedCount) || 0) + (Number(a && a.knownCount) || 0);
     const fullImported = !!(a && a.custom) || (count > 0 && inVocab >= count);
-    if (inVocab === 0) {
+    const notImported = !(a && a.custom) && a && a.ownCount !== undefined && Number(a.ownCount) === 0 && !fullImported;
+    if (inVocab === 0 || notImported) {
       return { badge: 'chưa nhập', cls: 'soft', needsImport: !a || !a.custom, importLabel: 'Nhập sổ', fullyDone: false, done };
     }
     if (newCount > 0) {
       return { badge: newCount + ' chờ học', cls: 'soft', needsImport: !fullImported, importLabel: 'Nhập tiếp', fullyDone: false, done };
+    }
+    if (fullImported && elsewhere > 0) {
+      return { badge: elsewhere + ' từ đang chờ ở album khác', cls: 'soft', needsImport: false, importLabel: '', fullyDone: false, done };
     }
     if (fullImported) {
       return { badge: 'đã học hết', cls: 'ok', needsImport: false, importLabel: '', fullyDone: true, done };
@@ -6130,7 +6171,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,

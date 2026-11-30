@@ -454,6 +454,46 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   assert.strictEqual(fullDone.cls, 'ok');
 });
 
+t('albumTitle: tên album cũ dễ chọn, khóa không đổi; album đề tài và album tự nhập giữ nguyên tên', () => {
+  assert.strictEqual(C.albumTitle('TOEIC (TSL) · nhóm 3'), 'TOEIC · Từ hay gặp trong đề · phần 3');
+  assert.strictEqual(C.albumTitle('TOEIC (TSL) · nhóm 3', 13), 'TOEIC · Từ hay gặp trong đề · phần 3/13');
+  assert.strictEqual(C.albumTitle('Công sở (BSL) · nhóm 1', 12), 'Kinh doanh & công sở · phần 1/12');
+  assert.strictEqual(C.albumTitle('IELTS học thuật (NAWL) · nhóm 2'), 'Học thuật (IELTS) · phần 2');
+  assert.strictEqual(C.albumTitle('Cốt lõi (NGSL) · nhóm 29', 29), 'Nền tảng A1–B1 (dễ, nên Lướt nhanh) · phần 29/29');
+  assert.strictEqual(C.albumTitle('Mở rộng (tần suất tới hạng 15.000) · nhóm 41'), 'Tần suất tới hạng 15.000 (lẫn lộn đề tài) · phần 41');
+  assert.strictEqual(C.albumTitle('B2 · Sức khỏe & y tế · phần 1/2', 94), 'B2 · Sức khỏe & y tế · phần 1/2');
+  assert.strictEqual(C.albumTitle('Từ khóa luận'), 'Từ khóa luận');
+  assert.strictEqual(C.albumTitle(''), '');
+  assert.strictEqual(C.albumTitle(null), '');
+});
+
+t('levelMixLabel: tỉ lệ trình độ theo CEFR-J, bỏ phần 0%', () => {
+  assert.strictEqual(C.levelMixLabel({ A: 30, B1: 24, B2: 23, other: 23, total: 100 }), 'B1 24% · B2 23% · A1–A2 30% · ngoài A1–B2 23%');
+  assert.strictEqual(C.levelMixLabel({ A: 0, B1: 0, B2: 42, other: 0, total: 42 }), 'B2 100%');
+  assert.strictEqual(C.levelMixLabel({ total: 0 }), '');
+  assert.strictEqual(C.levelMixLabel(null), '');
+});
+
+t('albumStatusInfo: từ của album đang chờ học ở album khác không bị tính "đã học hết"', () => {
+  const st = C.albumStatusInfo({ count: 40, inVocab: 40, newCount: 0, elsewhereCount: 3, learnedCount: 30, knownCount: 7 });
+  assert.strictEqual(st.fullyDone, false);
+  assert.strictEqual(st.needsImport, false);
+  assert.strictEqual(st.badge, '3 từ đang chờ ở album khác');
+  assert.strictEqual(st.done, 37);
+  const own = C.albumStatusInfo({ count: 40, inVocab: 12, newCount: 5, elsewhereCount: 3, learnedCount: 4, knownCount: 0 });
+  assert.strictEqual(own.badge, '5 chờ học');
+  assert.strictEqual(own.needsImport, true);
+  // Chưa nhập album nhưng sổ đã có 2 từ từ nguồn khác: vẫn là "chưa nhập", không phải "đã học hết phần đã nhập".
+  const fresh = C.albumStatusInfo({ count: 42, inVocab: 2, ownCount: 0, newCount: 0, elsewhereCount: 1, learnedCount: 1, knownCount: 0 });
+  assert.strictEqual(fresh.badge, 'chưa nhập');
+  assert.strictEqual(fresh.needsImport, true);
+  assert.strictEqual(fresh.importLabel, 'Nhập sổ');
+  assert.strictEqual(fresh.done, 1);
+  // Đã nhập một phần (ownCount > 0) thì giữ cách ghi cũ.
+  const part = C.albumStatusInfo({ count: 100, inVocab: 8, ownCount: 8, newCount: 0, learnedCount: 8, knownCount: 0 });
+  assert.strictEqual(part.badge, 'đã học hết phần đã nhập (8/100)');
+});
+
 t('bôi đen thêm từ: parseSelectionWord, extractContextSentence, findInVocab', () => {
   assert.strictEqual(C.parseSelectionWord('reimburse'), 'reimburse');
   assert.strictEqual(C.parseSelectionWord('  take into account. '), 'take into account');

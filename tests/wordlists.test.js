@@ -7,24 +7,43 @@ const WL = require('../server/wordlists.js');
 let pass = 0;
 function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
 
-t('classifyAlbumGroup: phân đúng 5 nhóm chính và Khác', () => {
+t('classifyAlbumGroup: phân đúng nhóm đề tài, 5 nhóm kho cũ và Khác', () => {
+  assert.strictEqual(WL.classifyAlbumGroup('B2 · Sức khỏe & y tế · phần 1/2', 'CEFR-J 1.5'), 'Đề tài B1–B2');
   assert.strictEqual(WL.classifyAlbumGroup('TOEIC (TSL) · nhóm 1', 'TSL 1.2'), 'TOEIC');
-  assert.strictEqual(WL.classifyAlbumGroup('Công sở (BSL) · nhóm 3', 'BSL 1.20'), 'Công sở');
-  assert.strictEqual(WL.classifyAlbumGroup('IELTS học thuật (NAWL) · nhóm 2', 'NAWL 1.2'), 'IELTS học thuật');
-  assert.strictEqual(WL.classifyAlbumGroup('Cốt lõi (NGSL) · nhóm 1', 'NGSL 1.2'), 'Cốt lõi');
-  assert.strictEqual(WL.classifyAlbumGroup('Mở rộng (tần suất tới hạng 15.000) · nhóm 77', 'NGSL 31K frequency list'), 'Mở rộng');
+  assert.strictEqual(WL.classifyAlbumGroup('Công sở (BSL) · nhóm 3', 'BSL 1.20'), 'Kinh doanh & công sở');
+  assert.strictEqual(WL.classifyAlbumGroup('IELTS học thuật (NAWL) · nhóm 2', 'NAWL 1.2'), 'Học thuật (IELTS)');
+  assert.strictEqual(WL.classifyAlbumGroup('Cốt lõi (NGSL) · nhóm 1', 'NGSL 1.2'), 'Nền tảng (dễ)');
+  assert.strictEqual(WL.classifyAlbumGroup('Mở rộng (tần suất tới hạng 15.000) · nhóm 77', 'NGSL 31K frequency list'), 'Tần suất (lẫn lộn)');
   assert.strictEqual(WL.classifyAlbumGroup('Từ tự sưu tầm', 'custom'), 'Khác');
+  assert.strictEqual(WL.WORDLIST_GROUPS[0], 'Đề tài B1–B2');
 });
 
-t('loadWordlistCatalog: đọc file thật data/user/import/new-words.json và có fallback file mẫu', () => {
+t('loadWordlistCatalog: album đề tài B1–B2 đứng đầu, sau đó kho thật data/user/import/new-words.json, có fallback file mẫu', () => {
   const root = path.join(__dirname, '..');
   const realCat = WL.loadWordlistCatalog(root, path.join(root, 'data', 'user'));
   assert.strictEqual(realCat.usingSample, false);
-  assert.ok(realCat.albums.length > 120, 'phải có hơn 120 album, hiện có ' + realCat.albums.length);
+  assert.ok(realCat.albums.length > 200, 'phải có hơn 200 album (đề tài + kho cũ), hiện có ' + realCat.albums.length);
+  assert.ok(realCat.topicCount >= 80, 'phải có ít nhất 80 album đề tài, hiện có ' + realCat.topicCount);
+  assert.strictEqual(realCat.albums[0].group, 'Đề tài B1–B2');
+  assert.ok(/^B1 · /.test(realCat.albums[0].album));
   const groups = new Set(realCat.albums.map(a => a.group));
-  ['TOEIC', 'Công sở', 'IELTS học thuật', 'Cốt lõi', 'Mở rộng'].forEach(g => {
+  ['Đề tài B1–B2', 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)'].forEach(g => {
     assert.ok(groups.has(g), 'thiếu nhóm ' + g);
   });
+  // Album đề tài mang mức, đề tài; mọi album có tỉ lệ trình độ (mix) theo CEFR-J.
+  realCat.albums.slice(0, realCat.topicCount).forEach(a => {
+    assert.ok(a.level === 'B1' || a.level === 'B2', a.album);
+    assert.ok(a.topic && a.topicVi, a.album);
+    assert.ok(a.words.length >= 20 && a.words.length <= 60, a.album + ' có ' + a.words.length + ' từ');
+    // Gần như 100% đúng mức; lệch tối đa 1–2 từ trùng chữ khác nghĩa (march B1 / March A1).
+    assert.ok(a.mix[a.level] >= a.words.length - 2, 'album ' + a.album + ' phải gần 100% mức ' + a.level);
+    assert.strictEqual(a.mix.other, 0, a.album);
+  });
+  assert.ok(realCat.albums.every(a => a.mix && a.mix.total === a.words.length));
+
+  // Không có thư mục người dùng: vẫn có album đề tài (nằm trong git), mức chỉ biết B1/B2.
+  const onlyTopic = WL.loadWordlistCatalog(root, path.join(root, 'data', 'samples'));
+  assert.ok(onlyTopic.topicCount >= 80);
 
   // Kiểm tra file mẫu data/samples/new-words-sample.json độc lập
   const samplePath = path.join(root, 'data', 'samples', 'new-words-sample.json');
@@ -81,6 +100,54 @@ t('summarizeCatalog: thống kê chính xác số từ trong sổ, chờ học, 
   assert.strictEqual(sum.albums[0].wantLearnCount, 1);
   assert.strictEqual(sum.albums[0].learnedCount, 1);
   assert.strictEqual(sum.albums[0].knownCount, 1);
+});
+
+t('summarizeCatalog: tên hiển thị mới cho album cũ (khóa giữ nguyên), từ chờ học ở album khác tính riêng, danh sách đề tài', () => {
+  const cat = {
+    albums: [
+      { album: 'B2 · Sức khỏe & y tế · phần 1/2', group: 'Đề tài B1–B2', source: 'CEFR-J 1.5', level: 'B2', topic: 'suc-khoe', topicVi: 'Sức khỏe & y tế', part: 1, parts: 2, words: ['symptom', 'dose', 'vaccine'], mix: { A: 0, B1: 0, B2: 3, other: 0, total: 3 } },
+      { album: 'TOEIC (TSL) · nhóm 1', group: 'TOEIC', source: 'TSL 1.2', words: ['refund', 'symptom'] },
+      { album: 'TOEIC (TSL) · nhóm 2', group: 'TOEIC', source: 'TSL 1.2', words: ['invoice'] },
+    ],
+  };
+  const vocab = [
+    { id: 'symptom', word: 'symptom', status: 'new', album: 'TOEIC (TSL) · nhóm 1' },
+    { id: 'dose', word: 'dose', status: 'new', album: 'B2 · Sức khỏe & y tế · phần 1/2' },
+  ];
+  const sum = WL.summarizeCatalog(cat, vocab);
+  const topic = sum.albums[0];
+  assert.strictEqual(topic.title, 'B2 · Sức khỏe & y tế · phần 1/2');
+  assert.strictEqual(topic.level, 'B2');
+  assert.strictEqual(topic.topic, 'suc-khoe');
+  assert.strictEqual(topic.newCount, 1); // dose
+  assert.strictEqual(topic.elsewhereCount, 1); // symptom chờ học ở album TOEIC
+  assert.strictEqual(topic.inVocab, 2);
+  assert.strictEqual(topic.ownCount, 1); // chỉ dose được nhập từ album này
+  assert.deepStrictEqual(topic.mix, { A: 0, B1: 0, B2: 3, other: 0, total: 3 });
+  const toeic = sum.albums[1];
+  assert.strictEqual(toeic.album, 'TOEIC (TSL) · nhóm 1'); // khóa không đổi → tiến độ giữ nguyên
+  assert.strictEqual(toeic.title, 'TOEIC · Từ hay gặp trong đề · phần 1/2');
+  assert.strictEqual(toeic.newCount, 1);
+  assert.strictEqual(toeic.elsewhereCount, 0);
+  assert.deepStrictEqual(sum.topics, [{ id: 'suc-khoe', vi: 'Sức khỏe & y tế' }]);
+  assert.strictEqual(sum.topicGroup, 'Đề tài B1–B2');
+});
+
+t('importWordsIntoVocab: nhập album đề tài giữ nguyên tên album làm khóa', () => {
+  const r = WL.importWordsIntoVocab([], ['symptom', 'dose'], { album: 'B2 · Sức khỏe & y tế · phần 1/2', source: 'CEFR-J 1.5', today: '2026-11-30' });
+  assert.strictEqual(r.added, 2);
+  r.addedEntries.forEach(e => {
+    assert.strictEqual(e.album, 'B2 · Sức khỏe & y tế · phần 1/2');
+    assert.strictEqual(e.status, 'new');
+  });
+});
+
+t('loadLevelMap: không có file CEFR-J gốc thì lấy mức B1/B2 từ album đề tài', () => {
+  const lv = WL.loadLevelMap('', '', [{ level: 'B1', words: ['Abandon', 'symptom'] }, { level: 'B2', words: ['dose'] }]);
+  assert.strictEqual(lv.from, 'topic-albums');
+  assert.strictEqual(lv.map.get('abandon'), 'B1');
+  assert.strictEqual(lv.map.get('dose'), 'B2');
+  assert.strictEqual(WL.loadLevelMap('', '', []).from, '');
 });
 
 t('parseUploadedWordFile: hỗ trợ JSON nhiều dạng và CSV có/không có tiêu đề', () => {
