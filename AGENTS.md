@@ -15,6 +15,7 @@ Chạy server:
 - Bấm đúp `start.bat`, hoặc chạy `node server/server.js --open`, rồi mở http://localhost:8777.
 - **Dữ liệu học thật chỉ nằm ở cổng 8777, thư mục `data/user/`** (đã gitignore). Không bao giờ ghi đè `data/user/state.json` hay `data/user/vocab.json`.
 - Muốn chạy thử: đặt `TRAM_USER_DIR` trỏ vào thư mục tạm, dùng cổng khác (ví dụ 8780), và nói rõ với người dùng đó là dữ liệu thử.
+- Học trên điện thoại cùng Wi-Fi: bật trong Cài đặt → "Học trên điện thoại". Server mở thêm cổng `PORT + 10` (8787) cho mạng nội bộ, phải nhập mã PIN, và chặn "Sửa app", đổi cài đặt (`server/phone.js`). Cổng 8777 vẫn chỉ nhận localhost. Khi thử, đặt `TRAM_PHONE_HOST=127.0.0.1` để không bật hộp hỏi tường lửa.
 
 ## Khi người dùng báo nội dung lỗi thời hoặc sai
 Làm theo **`docs/sua-noi-dung-loi-thoi.md`**. File đó ghi nội dung nằm ở đâu, các bước sửa, lệnh kiểm tra và cách commit. Tóm tắt:

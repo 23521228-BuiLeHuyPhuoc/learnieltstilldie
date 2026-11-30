@@ -6658,3 +6658,10 @@ body.fb-open .fb-fab { display: none; }
 .review-note ul { margin: 6px 0 0; padding-left: 18px; }
 .review-note s { color: var(--bad); }
 .flash-cloze { font-size: 1.15rem; font-weight: 600; line-height: 1.5; text-align: center; padding: 0 8px; }
+
+/* Học trên điện thoại (Cài đặt) */
+.phone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin: 14px 0 6px; }
+.phone-url { font: 600 1.1rem/1.4 ui-monospace, Consolas, monospace; word-break: break-all; user-select: all; margin-top: 4px; }
+.phone-pin { font: 700 2rem/1.2 ui-monospace, Consolas, monospace; letter-spacing: .15em; margin: 4px 0 8px; user-select: all; }
+.phone-notes { margin: 8px 0 0; padding-left: 18px; }
+.phone-notes li { margin: 4px 0; }

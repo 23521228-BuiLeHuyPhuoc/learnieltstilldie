@@ -25,6 +25,7 @@ const KhoDe = require('./kho-de.js');
 const Thesis = require('./thesis.js');
 const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
 const { KotlinVariants } = require('./kotlin-variants.js');
+const Phone = require('./phone.js');
 let fixbot = null;   // chatbot sửa app, tạo sau khi có cài đặt
 
 const ROOT = path.join(__dirname, '..');
@@ -614,6 +615,17 @@ async function api(req, res, pathname, query) {
     vocab = b.vocab; writeJson('vocab.json', vocab); bumpRev('vocab');
     return send(res, 200, { ok: true, rev: revs.vocab });
   }
+  // Chế độ học trên điện thoại: chỉ bật/tắt và đổi PIN từ máy tính (cổng điện thoại chặn /api/phone).
+  if (pathname === '/api/phone' && m === 'GET') return send(res, 200, phoneStatus());
+  if (pathname === '/api/phone' && m === 'POST') {
+    const b = await readBody(req);
+    if (b.newPin === true) phoneCfg = Object.assign({}, phoneCfg, { pin: Phone.newPin() }); // PIN mới: điện thoại cũ phải nhập lại
+    if (typeof b.on === 'boolean') phoneCfg = Object.assign({}, phoneCfg, { on: b.on });
+    writeJson('phone.json', phoneCfg);
+    if (phoneCfg.on) startPhoneServer(); else stopPhoneServer();
+    await new Promise(r => setTimeout(r, 400)); // chờ cổng mở xong (hoặc báo lỗi) rồi mới trả trạng thái
+    return send(res, 200, phoneStatus());
+  }
   if (pathname === '/api/settings' && m === 'PUT') {
     const b = await readBody(req);
     const next = Object.assign({}, settings);
@@ -1088,14 +1100,99 @@ function fromLocal(req) {
   try { return LOCAL_HOST.test(new URL(origin).host); } catch (e) { return false; } // "null" (iframe sandbox, file://) bị chặn
 }
 
-const server = http.createServer((req, res) => {
-  if (!fromLocal(req)) return send(res, 403, 'Chỉ nhận yêu cầu từ localhost', 'text/plain; charset=utf-8');
+function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     api(req, res, url.pathname, url.searchParams).catch(e => send(res, 500, { error: e.message }));
   } else if (req.method === 'GET') serveStatic(req, res, url.pathname);
   else send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8');
+}
+
+const server = http.createServer((req, res) => {
+  if (!fromLocal(req)) return send(res, 403, 'Chỉ nhận yêu cầu từ localhost', 'text/plain; charset=utf-8');
+  route(req, res);
 });
+
+// ---------------- Học trên điện thoại cùng Wi-Fi (server/phone.js) ----------------
+// Cổng riêng (mặc định PORT + 10 = 8787) mở cho mạng nội bộ khi bật trong Cài đặt; phải nhập mã PIN,
+// không dùng được chatbot "Sửa app", đổi cài đặt hay bật tắt chế độ này.
+const PHONE_PORT = Number((argv.includes('--phone-port') && argv[argv.indexOf('--phone-port') + 1]) || process.env.PHONE_PORT || PORT + 10) || PORT + 10;
+// TRAM_PHONE_HOST chỉ dùng khi thử (127.0.0.1 để không bật hộp hỏi tường lửa); bình thường mở cho mọi card mạng.
+const PHONE_HOST = process.env.TRAM_PHONE_HOST || '0.0.0.0';
+let phoneCfg = Phone.normalizeConfig(readJson('phone.json', null));
+let phoneServer = null;
+let phoneState = { listening: false, error: '' };
+const phoneLimiter = Phone.createLimiter();
+const HTML = 'text/html; charset=utf-8';
+const TEXT = 'text/plain; charset=utf-8';
+
+function readRawBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > maxBytes) { reject(new Error('Dữ liệu quá lớn')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+async function phoneHandler(req, res) {
+  if (!phoneCfg.on) return send(res, 403, 'Chế độ học trên điện thoại đang tắt. Bật trong Cài đặt trên máy tính.', TEXT);
+  const host = req.headers.host || '';
+  if (!Phone.isPrivateHost(host) || !Phone.sameOrigin(req.headers.origin, host)) return send(res, 403, 'Chỉ nhận yêu cầu từ mạng nội bộ', TEXT);
+  const url = new URL(req.url, 'http://localhost');
+  const ip = String(req.socket.remoteAddress || '');
+  if (url.pathname === '/dang-nhap') {
+    if (req.method !== 'POST') return send(res, 200, Phone.loginPageHtml(''), HTML);
+    if (phoneLimiter.blocked(ip)) return send(res, 429, Phone.loginPageHtml('Nhập sai nhiều lần. Đợi 10 phút rồi thử lại.'), HTML);
+    const { pin } = Phone.parseLoginBody(await readRawBody(req, 4096));
+    if (!Phone.safeEqual(pin, phoneCfg.pin)) {
+      phoneLimiter.fail(ip);
+      return send(res, 401, Phone.loginPageHtml('Sai mã PIN. Xem lại mã trong Cài đặt trên máy tính.'), HTML);
+    }
+    phoneLimiter.reset(ip);
+    res.writeHead(303, { Location: '/', 'Set-Cookie': Phone.cookieHeader(phoneCfg), 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+  if (!Phone.hasValidCookie(req.headers.cookie, phoneCfg)) {
+    if (url.pathname.startsWith('/api/')) return send(res, 401, { error: 'Chưa nhập mã PIN', code: 'phone_login' });
+    res.writeHead(302, { Location: '/dang-nhap', 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+  if (url.pathname.startsWith('/api/') && Phone.blockedApi(url.pathname, req.method)) {
+    return send(res, 403, { error: 'Việc này chỉ làm được trên máy tính (http://localhost:' + PORT + ').', code: 'phone_blocked' });
+  }
+  route(req, res);
+}
+
+function startPhoneServer() {
+  if (phoneServer) return;
+  phoneState = { listening: false, error: '' };
+  const s = http.createServer((req, res) => {
+    phoneHandler(req, res).catch(e => { try { send(res, 500, { error: e.message }); } catch (x) { /* đã gửi */ } });
+  });
+  s.on('error', e => {
+    phoneState = { listening: false, error: e.code === 'EADDRINUSE' ? 'Cổng ' + PHONE_PORT + ' đang bị chương trình khác dùng.' : String(e.message || e) };
+    if (phoneServer === s) phoneServer = null;
+  });
+  s.listen(PHONE_PORT, PHONE_HOST, () => {
+    phoneState = { listening: true, error: '' };
+    console.log('Học trên điện thoại (cùng Wi-Fi): cổng ' + PHONE_PORT + ', cần mã PIN trong Cài đặt.');
+  });
+  phoneServer = s;
+}
+
+function stopPhoneServer() {
+  const s = phoneServer;
+  phoneServer = null;
+  phoneState = { listening: false, error: '' };
+  if (!s) return;
+  s.close();
+  if (typeof s.closeAllConnections === 'function') s.closeAllConnections();
+}
+
+function phoneStatus() {
+  return { on: phoneCfg.on, pin: phoneCfg.pin, port: PHONE_PORT, listening: phoneState.listening, error: phoneState.error, urls: Phone.lanUrls(os.networkInterfaces(), PHONE_PORT) };
+}
 
 function openBrowser() {
   const u = 'http://localhost:' + PORT;
@@ -1114,6 +1211,7 @@ server.on('error', e => {
 server.listen(PORT, '127.0.0.1', () => {
   console.log('Trạm học đang chạy: http://localhost:' + PORT + '  (Ctrl+C để tắt)');
   if (argv.includes('--open')) openBrowser();
+  if (phoneCfg.on) startPhoneServer();
 });
 
 module.exports = { server };

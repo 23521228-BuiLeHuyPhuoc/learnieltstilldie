@@ -21,11 +21,16 @@
   const round1 = x => Math.round(x * 10) / 10;
   const fmtScore = x => String(Math.round((Number(x) || 0) * 2) / 2).replace('.', ',');
 
+  // Mở từ điện thoại (cổng học trên điện thoại, cùng Wi-Fi) chứ không phải từ chính máy tính
+  const REMOTE = !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
+
   // ---------------- API ----------------
   async function api(p, method, body) {
     const r = await fetch('/api' + p, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
     let j = {};
     try { j = await r.json(); } catch (e) { /* không có JSON */ }
+    // Điện thoại hết phiên (đổi mã PIN, cookie hết hạn): quay lại trang nhập PIN
+    if (r.status === 401 && j.code === 'phone_login') { location.href = '/dang-nhap'; }
     if (!r.ok) throw Object.assign(new Error(j.error || 'Lỗi ' + r.status), { code: j.code });
     return j;
   }
@@ -668,6 +673,7 @@
   }
   // Thanh mức micro khi đang ghi âm (#lvl, #lvl-note). Trả hàm dừng.
   function micMeterHtml(recorder) {
+    if (!recorder && !window.isSecureContext) return '<p class="small bad-text">Trình duyệt điện thoại chặn micro khi trang không phải https hay localhost, nên ở đây không ghi âm được. Nói xong bạn gõ lại ý đã nói, hoặc luyện Speaking trên máy tính.</p>';
     if (!recorder) return '<p class="small bad-text">Không mở được micro nên không ghi âm được. Nói xong bạn sẽ gõ lại ý đã nói.</p>';
     const ten = recorder.label ? `<p class="small muted mic-name">${I('mic')}Micro: ${esc(recorder.label)}</p>` : '';
     const bt = micLooksBluetooth(recorder.label)
@@ -16700,6 +16706,8 @@
         <label><span>Tốc độ đọc <small id="rateOut"></small></span><input type="range" id="rateSel" min="0.8" max="1.15" step="0.05" value="${tocDoDoc()}"></label>
         <div class="row"><button type="button" class="btn" data-act="voice-test">${I('volume-2')}Nghe thử</button><span class="small" id="voiceNote"></span></div>
       </div></div>
+      ${REMOTE ? '' : `<div class="section-title">${I('smartphone')}Học trên điện thoại (cùng Wi-Fi)</div>
+      <div class="card card-pad" id="phoneBox"><div class="small muted">Đang tải…</div></div>`}
       <div class="section-title">${I('history')}Nội dung đã sửa <span class="spacer"></span><span class="small muted" id="contentLogCount"></span></div>
       <div class="card" id="contentLogBox"><div class="empty small">Đang tải lịch sử sửa nội dung…</div></div>
       <div class="section-title">${I('archive')}Dữ liệu</div>
@@ -16761,7 +16769,61 @@
       if (s) s.innerHTML = sel('modelStrong', SET.modelStrong);
       if (fx) fx.innerHTML = sel('modelFix', SET.modelFix || 'gemini-4-neon-xhigh');
     }).catch(() => {});
-    $('#setForm').onsubmit = async e => {
+
+    // Mở từ điện thoại: cài đặt chỉ đổi trên máy tính (server chặn PUT /api/settings ở cổng điện thoại); giọng đọc vẫn chỉnh được.
+    if (REMOTE && $('#setForm')) {
+      $('#setForm').closest('.card').outerHTML = `<div class="card card-pad"><div class="banner">${I('smartphone')}<span>Bạn đang mở Trạm học từ điện thoại. Ngày thi, mục tiêu, nguồn AI và các cài đặt khác chỉ đổi được trên máy tính (http://localhost:8777). Giọng đọc bên dưới lưu riêng cho trình duyệt này.</span></div></div>`;
+    }
+
+    // Học trên điện thoại cùng Wi-Fi: bật/tắt, mã PIN, địa chỉ để mở (chỉ hiện trên máy tính)
+    let phoneSt = null, phoneBusy = false;
+    function phoneBoxHtml(st) {
+      if (!st) return '<div class="small muted">Đang tải…</div>';
+      const urls = st.urls || [];
+      const stateText = !st.on ? 'Đang tắt' : st.listening ? 'Đang bật' : st.error ? 'Chưa mở được cổng' : 'Đang mở cổng…';
+      return `
+        <div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+          <div style="flex:1;min-width:220px"><b>${stateText}</b>
+            <div class="small muted">Điện thoại bắt cùng Wi-Fi với máy tính thì mở địa chỉ bên dưới và nhập mã PIN một lần là học. Tiến độ dùng chung với máy tính.</div></div>
+          <button type="button" class="btn ${st.on ? '' : 'primary'}" data-act="phone-toggle" ${phoneBusy ? 'disabled' : ''}>${I('smartphone')}${st.on ? 'Tắt học trên điện thoại' : 'Bật học trên điện thoại'}</button>
+        </div>
+        ${st.error ? `<div class="banner warn" style="margin-top:12px">${I('circle-alert')}<span>${esc(st.error)}</span></div>` : ''}
+        ${st.on ? `
+        <div class="phone-grid">
+          <div><div class="small muted">Gõ vào trình duyệt điện thoại</div>${urls.length
+            ? urls.map((u, i) => `<div class="phone-url">${esc(u.url)}</div><div class="small muted">${esc(u.name)}${i === 0 && urls.length > 1 ? ' · thử địa chỉ này trước' : ''}</div>`).join('')
+            : '<div class="small bad-text">Máy tính chưa bắt mạng Wi-Fi hay mạng dây nào.</div>'}</div>
+          <div><div class="small muted">Mã PIN</div><div class="phone-pin">${esc(st.pin)}</div>
+            <button type="button" class="btn sm ghost" data-act="phone-newpin" ${phoneBusy ? 'disabled' : ''}>Đổi mã PIN</button></div>
+        </div>
+        <ul class="small muted phone-notes">
+          <li>Lần đầu bật, Windows hỏi có cho Node.js qua tường lửa không: bấm <b>Allow / Cho phép</b>. Wi-Fi ở trường hay quán (mạng công cộng) thì tick cả ô <b>Public networks</b>; người khác cùng mạng vẫn phải có mã PIN mới vào được.</li>
+          <li>Windows không hỏi mà điện thoại vẫn không mở được trang: tường lửa đang chặn. Mở PowerShell bằng <b>Run as administrator</b> rồi chạy:<br><code style="user-select:all;word-break:break-all">New-NetFirewallRule -DisplayName "Tram hoc dien thoai" -Direction Inbound -Protocol TCP -LocalPort ${Number(st.port) || 8787} -Action Allow -Profile Private,Public</code></li>
+          <li>Vẫn không được: có thể Wi-Fi chặn các máy nói chuyện với nhau. Bật điểm phát Wi-Fi trên điện thoại, cho máy tính bắt vào, rồi gõ địa chỉ mới hiện ở đây.</li>
+          <li>Máy tính phải bật và không ngủ trong lúc học (Windows: Cài đặt → Hệ thống → Nguồn → khi cắm sạc, không bao giờ ngủ).</li>
+          <li>Trên điện thoại không ghi âm Speaking được (trình duyệt chặn micro khi trang không phải https) và không có nút "Sửa app".</li>
+          <li>Đổi mã PIN thì điện thoại đã vào trước đó phải nhập lại mã mới.</li>
+        </ul>` : ''}`;
+    }
+    function renderPhoneBox() {
+      const box = $('#phoneBox');
+      if (box) box.innerHTML = phoneBoxHtml(phoneSt);
+    }
+    async function phoneCall(body) {
+      phoneBusy = true; renderPhoneBox();
+      try { phoneSt = await api('/phone', 'POST', body); }
+      catch (err) { toast('Không đổi được chế độ điện thoại: ' + err.message, 'bad'); }
+      phoneBusy = false;
+      if (!dead) renderPhoneBox();
+    }
+    if (!REMOTE) {
+      api('/phone').then(st => { phoneSt = st; if (!dead) renderPhoneBox(); }).catch(err => {
+        const box = $('#phoneBox');
+        if (box && !dead) box.innerHTML = `<div class="small bad-text">Không tải được trạng thái: ${esc(err.message)}</div>`;
+      });
+    }
+
+    if ($('#setForm')) $('#setForm').onsubmit = async e => {
       e.preventDefault();
       const prevSheet = SET.thesisSheetId;
       const prevRepo = SET.thesisRepoDir;
@@ -16817,6 +16879,14 @@
     if (voiceSel) voiceSel.onchange = () => ghiLS(GIONG_KEY, voiceSel.value);
 
     view.onclick = async e => {
+      if (e.target.closest('[data-act="phone-toggle"]')) {
+        if (!phoneSt || phoneBusy) return;
+        return phoneCall({ on: !phoneSt.on });
+      }
+      if (e.target.closest('[data-act="phone-newpin"]')) {
+        if (phoneBusy || !confirm('Đổi mã PIN? Điện thoại đã vào trước đó phải nhập lại mã mới.')) return;
+        return phoneCall({ newPin: true });
+      }
       if (e.target.closest('[data-act="voice-test"]')) {
         await speak('Imagine that a marketing firm is doing research in your area. You have agreed to participate in a telephone interview about shopping.');
         return speak("Hi, this is Mark. I'm attending the workshop next week. What time does the first session start, and is lunch provided?", { role: 'caller' });

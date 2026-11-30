@@ -3,6 +3,8 @@
    kết quả kiểm tra; người dùng xem trước rồi bấm Áp dụng (commit + khởi động lại server), hoặc Hoàn tác / Bỏ hết. */
 (function () {
   'use strict';
+  // Mở từ điện thoại (cổng học trên điện thoại): không có chatbot sửa code, server cũng chặn /api/fixbot ở cổng đó.
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) return;
   const C = window.Core;
   const I = window.icon || (() => '');
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

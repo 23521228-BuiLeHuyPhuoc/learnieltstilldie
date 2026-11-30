@@ -1168,3 +1168,21 @@ Người dùng than kho từ "chỉ có mỗi công sở", tên album khó chọ
 - **Prompt:** `word_learn`/`new_word_cards` soạn giải thích và câu đoán nghĩa theo đề tài của album.
 - **Test:** `tests/topic-albums.test.js` (mới), thêm test trong `tests/wordlists.test.js`, `tests/core.test.js`. `wordlists.test.js` cần chép `data/user/import` vào worktree.
 - **Đã thử trên 8780 (dữ liệu thử ở scratchpad, AI tắt bằng agyPath giả):** lọc B2 + Môi trường ra đúng 2 album; Nhập sổ "B2 · Môi trường & thiên nhiên · phần 1/2" thêm 54 từ; TOEIC/Nền tảng/Tần suất hiện tên mới và tỉ lệ trình độ; ô chọn ở Học từ mới và Lướt nhanh đúng; màn 375 px không tràn ngang. Chưa thử học một lượt có AI soạn thẻ cho album đề tài.
+
+## Claude: học trên điện thoại cùng Wi-Fi, có mã PIN (2026-11-30, người dùng "Làm đi")
+Người dùng muốn nằm học trên điện thoại. Không deploy lên Render được: AI qua `agy` đăng nhập trên máy, dữ liệu `data/user` không có trong git và gói miễn phí của Render xóa file khi khởi động lại, Whisper/g++/kotlinc/phòng lab Android/"Sửa app" đều cần máy tính. Người dùng chọn "cùng Wi-Fi + mã PIN" (không chọn Tailscale).
+- **Server (`server/server.js`, `server/phone.js` mới):**
+  - Cổng 8777 giữ nguyên chỉ nhận localhost. Bật trong Cài đặt thì mở thêm cổng `PORT + 10` (8787; `--phone-port` hoặc `PHONE_PORT` để đổi) ở `0.0.0.0` (`TRAM_PHONE_HOST` để đổi khi thử).
+  - Cấu hình ở `data/user/phone.json` (`on`, `pin` 6 số, `secret` ký cookie). Bật rồi thì khởi động lại server sẽ tự mở cổng.
+  - Cổng điện thoại: Host phải là IP mạng nội bộ (chống DNS rebinding), Origin phải cùng nguồn. Chưa có cookie thì chuyển sang `/dang-nhap` (API trả 401 `phone_login`).
+  - Sai PIN quá 8 lần trong 10 phút thì khóa theo IP (429). Cookie `tram_phone` HttpOnly, SameSite=Strict, 30 ngày; đổi PIN thì cookie cũ hết hiệu lực.
+  - Chặn ở cổng điện thoại: `/api/fixbot*`, `/api/phone*`, ghi `/api/settings`, ghi `/api/roadmap/project`.
+  - API máy tính: `GET/POST /api/phone` (`{on}`, `{newPin:true}`).
+- **Giao diện:**
+  - Cài đặt có khối "Học trên điện thoại": nút bật/tắt, mã PIN, địa chỉ (`Phone.lanUrls`, bỏ card ảo VMware/WSL, Wi-Fi đứng đầu), ghi chú tường lửa kèm lệnh `New-NetFirewallRule` cho cổng, cách dùng điểm phát Wi-Fi, máy không được ngủ.
+  - Mở từ điện thoại (`REMOTE`): không có nút "Sửa app"; Cài đặt chỉ còn giọng đọc; Speaking báo trình duyệt chặn micro vì không có https.
+- **Đã kiểm:**
+  - `tests/phone.test.js` (8 test). Mọi file trong `tests/` đạt, `check-content.js` đạt.
+  - Server thử 8780 + cổng điện thoại 8790 ở 127.0.0.1 (dữ liệu thử): chưa PIN → 302; sai PIN → 401; đúng PIN → 303 + cookie; đổi PIN → cookie cũ 401; `/api/fixbot`, `/api/phone`, PUT settings → 403; Host lạ, Origin lạ → 403; quá số lần sai → 429; tắt → cổng đóng.
+  - Trang PIN và app trên màn 375 px. "Sửa app" không gắn khi hostname không phải localhost (chạy `fixbot-ui.js` trong vm).
+- **Chưa kiểm:** điện thoại thật qua Wi-Fi. Máy này chỉ có quy tắc tường lửa cho node.exe ở profile Public, còn Wi-Fi đang là Private, nên có thể phải chạy lệnh `New-NetFirewallRule` (quyền admin) ghi trong Cài đặt.
