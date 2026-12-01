@@ -1,0 +1,824 @@
+{
+  "_note": "Mục lục khóa React Native + TypeScript của Unicode Academy, chép ngày 2026-12-01. quiz=true: module có lý thuyết và trắc nghiệm (Module 1–17). Module 18 người dùng chưa học.",
+  "source": "https://unicode.vn/khoa-hoc/lap-trinh-app-mobile-voi-react-native-typescript",
+  "course": "Lập trình App Mobile với React Native + TypeScript (Unicode Academy, Hoàng An)",
+  "fetched": "2026-12-01",
+  "modules": [
+    {
+      "module": 1,
+      "title": "Giới thiệu và cài đặt",
+      "count": 4,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 1,
+          "title": "Giới thiệu về React Native và cách hoạt động"
+        },
+        {
+          "lesson": 2,
+          "title": "Cài đặt môi trường và cài đặt React Native"
+        },
+        {
+          "lesson": 3,
+          "title": "Chạy dự án trên thiết bị thật và thiết bị giả lập"
+        },
+        {
+          "lesson": 4,
+          "title": "Cách Debug và DevTools trong React Native"
+        }
+      ]
+    },
+    {
+      "module": 2,
+      "title": "UI Component trong React Native",
+      "count": 13,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 5,
+          "title": "Basic Component: View, Text"
+        },
+        {
+          "lesson": 6,
+          "title": "Basic Component: Image"
+        },
+        {
+          "lesson": 7,
+          "title": "Basic Component: ImageBackground"
+        },
+        {
+          "lesson": 8,
+          "title": "StyleSheet trong React Native"
+        },
+        {
+          "lesson": 9,
+          "title": "Flexbox & Layout trong React Native"
+        },
+        {
+          "lesson": 10,
+          "title": "ScrollView Component trong React Native"
+        },
+        {
+          "lesson": 11,
+          "title": "TextInput và Button trong React Native"
+        },
+        {
+          "lesson": 12,
+          "title": "FlatList trong React Native - Phần 1"
+        },
+        {
+          "lesson": 13,
+          "title": "FlatList trong React Native - Phần 2"
+        },
+        {
+          "lesson": 14,
+          "title": "SectionList trong React Native - Phần 1"
+        },
+        {
+          "lesson": 15,
+          "title": "SectionList trong React Native - Phần 2"
+        },
+        {
+          "lesson": 16,
+          "title": "Pressable - TouchableOpacity - TouchableHighlight trong React Native"
+        },
+        {
+          "lesson": 17,
+          "title": "SafeAreaView trong React Native"
+        }
+      ]
+    },
+    {
+      "module": 3,
+      "title": "React nền tảng trong React Native",
+      "count": 5,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 18,
+          "title": "Cách chia Component và cách xử lý Props"
+        },
+        {
+          "lesson": 19,
+          "title": "React State trong React Native"
+        },
+        {
+          "lesson": 20,
+          "title": "Side Effect và cách hoạt động của useEffect"
+        },
+        {
+          "lesson": 21,
+          "title": "Ứng dụng Ref trong React Native"
+        },
+        {
+          "lesson": 22,
+          "title": "React Context API trong React Native"
+        }
+      ]
+    },
+    {
+      "module": 4,
+      "title": "Xây dựng Todo List App",
+      "count": 4,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 23,
+          "title": "Todo List App: Xây dựng UI"
+        },
+        {
+          "lesson": 24,
+          "title": "Todo List App: Render List, Add Todo"
+        },
+        {
+          "lesson": 25,
+          "title": "Todo List App: Remove, Completed"
+        },
+        {
+          "lesson": 26,
+          "title": "Todo List App: Xử lý bàn phím ảo với KeyboardAvoidingView"
+        }
+      ]
+    },
+    {
+      "module": 5,
+      "title": "HTTP Request trong React Native",
+      "count": 1,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 27,
+          "title": "Make HTTP Request và cách Make HTTP Request Local"
+        }
+      ]
+    },
+    {
+      "module": 6,
+      "title": "Navigation trong React Native",
+      "count": 8,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 28,
+          "title": "Tổng quan và cách setup React Navigation"
+        },
+        {
+          "lesson": 29,
+          "title": "Tùy biến Header Stack Navigator"
+        },
+        {
+          "lesson": 30,
+          "title": "Xử lý Params trong React Navigation"
+        },
+        {
+          "lesson": 31,
+          "title": "Bottom Tabs trong React Navigation - Phần 1"
+        },
+        {
+          "lesson": 32,
+          "title": "Bottom Tabs trong React Navigation - Phần 2"
+        },
+        {
+          "lesson": 33,
+          "title": "Material Top Tabs trong React Navigation"
+        },
+        {
+          "lesson": 34,
+          "title": "Drawer trong React Navigation"
+        },
+        {
+          "lesson": 35,
+          "title": "Custom Drawer trong React Navigation"
+        }
+      ]
+    },
+    {
+      "module": 7,
+      "title": "Expo Router trong React Native",
+      "count": 10,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 36,
+          "title": "Expo Router - Làm quen với Expo Router"
+        },
+        {
+          "lesson": 37,
+          "title": "Expo Router - Dynamic routes"
+        },
+        {
+          "lesson": 38,
+          "title": "Expo Router - Layout File và Group Route"
+        },
+        {
+          "lesson": 39,
+          "title": "Expo Router - Protected Routes"
+        },
+        {
+          "lesson": 40,
+          "title": "Expo Router - Tabs Navigator"
+        },
+        {
+          "lesson": 41,
+          "title": "Expo Router - Custom Tab Layout"
+        },
+        {
+          "lesson": 42,
+          "title": "Expo Router - Drawer và Custom Drawer"
+        },
+        {
+          "lesson": 43,
+          "title": "Expo Router - Modal"
+        },
+        {
+          "lesson": 44,
+          "title": "Expo Router - Shared Routes"
+        },
+        {
+          "lesson": 45,
+          "title": "Expo Router - Platform specific"
+        }
+      ]
+    },
+    {
+      "module": 8,
+      "title": "Expo Linking trong React Native",
+      "count": 3,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 46,
+          "title": "Expo Linking - Mở URL web trên App"
+        },
+        {
+          "lesson": 47,
+          "title": "Expo Linking - Mở App khác"
+        },
+        {
+          "lesson": 48,
+          "title": "Expo Linking - Tạo Deep Link"
+        }
+      ]
+    },
+    {
+      "module": 9,
+      "title": "State Management trong React Native",
+      "count": 7,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 49,
+          "title": "Global State là gì? Tại sao phải quản lý Global State?"
+        },
+        {
+          "lesson": 50,
+          "title": "Context API: State Management Provider"
+        },
+        {
+          "lesson": 51,
+          "title": "Context API: State Management useReducer"
+        },
+        {
+          "lesson": 52,
+          "title": "Redux Tookit: Cấu hình và quản lý Global State"
+        },
+        {
+          "lesson": 53,
+          "title": "Redux Tookit: Middleware và createAsyncThunk"
+        },
+        {
+          "lesson": 54,
+          "title": "Zustand: Thiết lập và quản lý Global State"
+        },
+        {
+          "lesson": 55,
+          "title": "Persistent Data với AsyncStorage và SecureStore"
+        }
+      ]
+    },
+    {
+      "module": 10,
+      "title": "Authentication trong React Native",
+      "count": 8,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 56,
+          "title": "Auth: Xây dựng chức năng Login"
+        },
+        {
+          "lesson": 57,
+          "title": "Auth: Store Token, Profile, Logout"
+        },
+        {
+          "lesson": 58,
+          "title": "Auth: Refresh Token và Refresh Token Rotation"
+        },
+        {
+          "lesson": 59,
+          "title": "Auth: Setup Axios và Axios Error Handling"
+        },
+        {
+          "lesson": 60,
+          "title": "Auth: Axios Interceptor và cách xử lý Refresh Token tự động"
+        },
+        {
+          "lesson": 61,
+          "title": "Auth: Hoàn thiện Authentication - Phần 1"
+        },
+        {
+          "lesson": 62,
+          "title": "Auth: Hoàn thiện Authentication - Phần 2"
+        },
+        {
+          "lesson": 63,
+          "title": "Auth: Hoàn thiện Authentication - Phần 3"
+        }
+      ]
+    },
+    {
+      "module": 11,
+      "title": "Passcode Authentication trong React Native",
+      "count": 4,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 64,
+          "title": "Passcode Auth: Xác thực Passcode - Phần 1"
+        },
+        {
+          "lesson": 65,
+          "title": "Passcode Auth: Xác thực Passcode - Phần 2"
+        },
+        {
+          "lesson": 66,
+          "title": "Passcode Auth: Xác thực Passcode - Phần 3"
+        },
+        {
+          "lesson": 67,
+          "title": "Passcode Auth: Xác thực Passcode - Phần 4"
+        }
+      ]
+    },
+    {
+      "module": 12,
+      "title": "Biometric Authentication trong React Native",
+      "count": 3,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 68,
+          "title": "Tích hợp xác thực sinh trắc học trên Android"
+        },
+        {
+          "lesson": 69,
+          "title": "Tích hợp xác thực sinh trắc học FaceID trên IOS"
+        },
+        {
+          "lesson": 70,
+          "title": "Kiểm tra loại xác thực hỗ trợ trên thiết bị"
+        }
+      ]
+    },
+    {
+      "module": 13,
+      "title": "OAuth 2.0 Authentication trong React Native",
+      "count": 7,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 71,
+          "title": "Flow tích hợp xác thực OAuth 2.0"
+        },
+        {
+          "lesson": 72,
+          "title": "OAuth 2.0 Authentication - Tích hợp Login Google - Phần 1"
+        },
+        {
+          "lesson": 73,
+          "title": "OAuth 2.0 Authentication - Tích hợp Login Google - Phần 2"
+        },
+        {
+          "lesson": 74,
+          "title": "OAuth 2.0 Authentication - Tích hợp Login Github"
+        },
+        {
+          "lesson": 75,
+          "title": "Login Google Native trong React Native cho Android"
+        },
+        {
+          "lesson": 76,
+          "title": "Login Google Native trong React Native cho IOS"
+        },
+        {
+          "lesson": 77,
+          "title": "Apple Login cho IOS trong React Native"
+        }
+      ]
+    },
+    {
+      "module": 14,
+      "title": "Device APIs trong React Native",
+      "count": 17,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 78,
+          "title": "Device APIs là gì? Cần học những loại Device APIs nào?"
+        },
+        {
+          "lesson": 79,
+          "title": "Expo Camera - Truy cập Camera và xin quyền Camera"
+        },
+        {
+          "lesson": 80,
+          "title": "Expo Camera - Chụp ảnh và lưu ảnh vào Media"
+        },
+        {
+          "lesson": 81,
+          "title": "Expo Camera - Chụp ảnh và lưu ảnh vào Media trên iPhone"
+        },
+        {
+          "lesson": 82,
+          "title": "Expo Camera - Chức năng Record Video"
+        },
+        {
+          "lesson": 83,
+          "title": "Expo Camera - Hoàn thiện chức năng quay video và lưu media"
+        },
+        {
+          "lesson": 84,
+          "title": "Expo Location - Định vị lấy vị trí hiện tại"
+        },
+        {
+          "lesson": 85,
+          "title": "Expo Location - Hiển thị vị trí trên Google Maps"
+        },
+        {
+          "lesson": 86,
+          "title": "Expo Location - Theo dõi vị trí di chuyển và cập nhật bản đồ"
+        },
+        {
+          "lesson": 87,
+          "title": "Expo Location - Hoàn thiện cập nhật bản đồ khi di chuyển và chạy trên iPhone"
+        },
+        {
+          "lesson": 88,
+          "title": "Expo Notification - Chức năng thông báo và test Local Notification"
+        },
+        {
+          "lesson": 89,
+          "title": "Expo Notification - Test Push Notification trên IPhone thông qua Expo Go và Dev Build"
+        },
+        {
+          "lesson": 90,
+          "title": "Expo Notification - Xây dựng Back-End gửi thông báo - Phần 1"
+        },
+        {
+          "lesson": 91,
+          "title": "Expo Notification - Xây dựng Back-End gửi thông báo - Phần 2"
+        },
+        {
+          "lesson": 92,
+          "title": "Expo Notification - Xây dựng Back-End gửi thông báo - Phần 3"
+        },
+        {
+          "lesson": 93,
+          "title": "Expo Notification - Gửi Push Notification với Back-End API"
+        },
+        {
+          "lesson": 94,
+          "title": "Expo Notification - Setup nhận thông báo trên Android"
+        }
+      ]
+    },
+    {
+      "module": 15,
+      "title": "Ứng dụng Offline-First",
+      "count": 8,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 95,
+          "title": "Tổng quan về Offline-First App"
+        },
+        {
+          "lesson": 96,
+          "title": "Offline-First cơ bản Tanstack Query + AsyncStorage"
+        },
+        {
+          "lesson": 97,
+          "title": "Tìm hiểu về Network và cách chạy Offline"
+        },
+        {
+          "lesson": 98,
+          "title": "Mutation trong Tanstack Query + Persist AsyncStorage"
+        },
+        {
+          "lesson": 99,
+          "title": "Lưu dữ liệu Local với Tanstack Query + Optimistic"
+        },
+        {
+          "lesson": 100,
+          "title": "Đồng bộ dữ liệu Local với Server khi có mạng"
+        },
+        {
+          "lesson": 101,
+          "title": "Quản lý trạng thái đồng bộ giữa Local và Server"
+        },
+        {
+          "lesson": 102,
+          "title": "Setup và sử dụng SQLite trong Expo"
+        }
+      ]
+    },
+    {
+      "module": 16,
+      "title": "Ứng dụng Realtime với WebSocket",
+      "count": 6,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 103,
+          "title": "Tổng quan về WebSocket trong React Native"
+        },
+        {
+          "lesson": 104,
+          "title": "Setup Socket.IO Client và Server"
+        },
+        {
+          "lesson": 105,
+          "title": "Chạy nhiều thiết bị giả lập (Emulator) cùng lúc"
+        },
+        {
+          "lesson": 106,
+          "title": "Tìm hiểu về Socket.IO Emit - Phần 1"
+        },
+        {
+          "lesson": 107,
+          "title": "Tìm hiểu về Socket.IO Emit - Phần 2"
+        },
+        {
+          "lesson": 108,
+          "title": "Namespace trong Socket.IO và ứng dụng"
+        }
+      ]
+    },
+    {
+      "module": 17,
+      "title": "Làm việc với Firebase",
+      "count": 6,
+      "quiz": true,
+      "lessons": [
+        {
+          "lesson": 109,
+          "title": "Giới thiệu về Firebase và các chức năng chính"
+        },
+        {
+          "lesson": 110,
+          "title": "Xử lý Đăng ký - Đăng nhập bằng Firebase - Phần 1"
+        },
+        {
+          "lesson": 111,
+          "title": "Xử lý Đăng ký - Đăng nhập bằng Firebase - Phần 2"
+        },
+        {
+          "lesson": 112,
+          "title": "Cấu hình Firebase Persistence"
+        },
+        {
+          "lesson": 113,
+          "title": "Tích hợp Login Google trên Android"
+        },
+        {
+          "lesson": 114,
+          "title": "Tích hợp Login Google trên IOS"
+        }
+      ]
+    },
+    {
+      "module": 18,
+      "title": "Dự án Cook - Food & Drink Delivery",
+      "count": 54,
+      "quiz": false,
+      "lessons": [
+        {
+          "lesson": 115,
+          "title": "Tổng quan dự án Cook - Food & Drink Delivery"
+        },
+        {
+          "lesson": 116,
+          "title": "Setup NativeWind + Tailwind 4 cho dự án"
+        },
+        {
+          "lesson": 117,
+          "title": "Setup Reusables UI Component cho dự án"
+        },
+        {
+          "lesson": 118,
+          "title": "Thiết lập cấu trúc dự án, code điều hướng Root Layout"
+        },
+        {
+          "lesson": 119,
+          "title": "Onboarding Intro Slide - Phần 1"
+        },
+        {
+          "lesson": 120,
+          "title": "Onboarding Intro Slide - Phần 2"
+        },
+        {
+          "lesson": 121,
+          "title": "Login Form - Phần 1"
+        },
+        {
+          "lesson": 122,
+          "title": "Login Form - Phần 2"
+        },
+        {
+          "lesson": 123,
+          "title": "Tích hợp Firebase, Register Screen"
+        },
+        {
+          "lesson": 124,
+          "title": "Keyboard Controller, Register Form Validation, Sign Up Firebase"
+        },
+        {
+          "lesson": 125,
+          "title": "Toastify Loading, Sync Zustand Store, Logout"
+        },
+        {
+          "lesson": 126,
+          "title": "Tối ưu Toastify, chức năng Login"
+        },
+        {
+          "lesson": 127,
+          "title": "Address Location, Change Root Navigation"
+        },
+        {
+          "lesson": 128,
+          "title": "Setup Firestore, Save Address Firestore"
+        },
+        {
+          "lesson": 129,
+          "title": "Get Current Address từ Firestore, Update Address đã tồn tại"
+        },
+        {
+          "lesson": 130,
+          "title": "Lấy vị trí người dùng và cập nhật vào Firestore"
+        },
+        {
+          "lesson": 131,
+          "title": "Xử lý điều hướng sau khi đã update Address"
+        },
+        {
+          "lesson": 132,
+          "title": "Home - Search Bar & Filter - Phần 1"
+        },
+        {
+          "lesson": 133,
+          "title": "Home - Search Bar & Filter - Phần 2"
+        },
+        {
+          "lesson": 134,
+          "title": "Home - Search Bar & Filter - Phần 3"
+        },
+        {
+          "lesson": 135,
+          "title": "Home - Search Bar & Filter - Phần 4"
+        },
+        {
+          "lesson": 136,
+          "title": "Home - Search Bar & Filter - Phần 5"
+        },
+        {
+          "lesson": 137,
+          "title": "Home - Search Bar & Filter - Phần 6"
+        },
+        {
+          "lesson": 138,
+          "title": "Home - Search Bar & Filter - Phần 7"
+        },
+        {
+          "lesson": 139,
+          "title": "Home - Category List"
+        },
+        {
+          "lesson": 140,
+          "title": "Home - Best Partner"
+        },
+        {
+          "lesson": 141,
+          "title": "Home - All Restaurants"
+        },
+        {
+          "lesson": 142,
+          "title": "Style TabBar"
+        },
+        {
+          "lesson": 143,
+          "title": "Tích hợp Category List với Firebase, Cloudinary"
+        },
+        {
+          "lesson": 144,
+          "title": "Tích hợp Best Partner với Firebase"
+        },
+        {
+          "lesson": 145,
+          "title": "Tính khoảng cách giữa vị trí hiện tại đến cửa hàng"
+        },
+        {
+          "lesson": 146,
+          "title": "Sắp xếp và lọc cửa hàng gần vị trí người dùng"
+        },
+        {
+          "lesson": 147,
+          "title": "Lọc cửa hàng đang khuyến mãi từ Firebase"
+        },
+        {
+          "lesson": 148,
+          "title": "Tab Filter, Order By, Limit cửa hàng theo Rating, Fast"
+        },
+        {
+          "lesson": 149,
+          "title": "Address Autocompleted - Phần 1"
+        },
+        {
+          "lesson": 150,
+          "title": "Address Autocompleted - Phần 2"
+        },
+        {
+          "lesson": 151,
+          "title": "Address Autocompleted - Phần 3"
+        },
+        {
+          "lesson": 152,
+          "title": "Best Partner Screen - Phần 1"
+        },
+        {
+          "lesson": 153,
+          "title": "Best Partner Screen - Phần 2"
+        },
+        {
+          "lesson": 154,
+          "title": "Status Bar, Restaurant Detail Cover, Title UI"
+        },
+        {
+          "lesson": 155,
+          "title": "Restaurant find Data Firestore, Integrate Cover, Title"
+        },
+        {
+          "lesson": 156,
+          "title": "Chức năng Settings, Restaurant Message Settings"
+        },
+        {
+          "lesson": 157,
+          "title": "Popular Items trong Restaurant Detail - Phần 1"
+        },
+        {
+          "lesson": 158,
+          "title": "Popular Items trong Restaurant Detail - Phần 2"
+        },
+        {
+          "lesson": 159,
+          "title": "Combo UI trong Restaurant Detail"
+        },
+        {
+          "lesson": 160,
+          "title": "Thiết kế Combo Data Firebase, Render Combo từ Firebase"
+        },
+        {
+          "lesson": 161,
+          "title": "Xây dựng chức năng lưu Combo Items - Phần 1"
+        },
+        {
+          "lesson": 162,
+          "title": "Xây dựng chức năng lưu Combo Items - Phần 2"
+        },
+        {
+          "lesson": 163,
+          "title": "Xây dựng UI Reviews"
+        },
+        {
+          "lesson": 164,
+          "title": "Get Data Review từ Firbase - Phần 1"
+        },
+        {
+          "lesson": 165,
+          "title": "Get Data Review từ Firbase - Phần 2"
+        },
+        {
+          "lesson": 166,
+          "title": "Get Data Review từ Firbase - Phần 3"
+        },
+        {
+          "lesson": 167,
+          "title": "Get Data Review từ Firbase - Phần 4"
+        },
+        {
+          "lesson": 168,
+          "title": "Reviews Like, Dislike, Optimistic UI"
+        }
+      ]
+    }
+  ]
+}
