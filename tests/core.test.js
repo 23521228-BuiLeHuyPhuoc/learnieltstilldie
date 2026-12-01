@@ -496,6 +496,22 @@ t('wordBoxFilter + pageList: lọc theo hộp / đến hạn, chia trang và k�
   assert.deepStrictEqual([empty.page, empty.pages, empty.from, empty.to], [1, 1, 0, 0]);
 });
 
+t('dictationKeyAction: Enter ô trống nghe lại, Shift+Enter nghe chậm, có chữ thì chấm; 1/2 khi tự đánh giá', () => {
+  assert.strictEqual(C.dictationKeyAction('type', 'Enter', '', false), 'replay');
+  assert.strictEqual(C.dictationKeyAction('type', 'Enter', '   ', false), 'replay');
+  assert.strictEqual(C.dictationKeyAction('type', 'Enter', 'recei', false), 'check');
+  assert.strictEqual(C.dictationKeyAction('type', 'Enter', 'recei', true), 'replay-slow'); // Shift+Enter không chấm
+  assert.strictEqual(C.dictationKeyAction('type', 'Enter', '', true), 'replay-slow');
+  assert.strictEqual(C.dictationKeyAction('type', 'a', '', false), ''); // gõ chữ bình thường
+  assert.strictEqual(C.dictationKeyAction('type', '1', '', false), '');
+  assert.strictEqual(C.dictationKeyAction('recall', '1', 'receive', false), 'quen');
+  assert.strictEqual(C.dictationKeyAction('recall', '2', 'receive', false), 'nho');
+  assert.strictEqual(C.dictationKeyAction('recall', 'Enter', 'receive', false), 'replay');
+  assert.strictEqual(C.dictationKeyAction('recall', 'Enter', 'receive', true), 'replay-slow');
+  assert.strictEqual(C.dictationKeyAction('result', 'Enter', 'receive', false), 'next');
+  assert.strictEqual(C.dictationKeyAction('result', '2', 'receive', false), '');
+});
+
 t('dictationOutcome: nghe đúng chưa đủ, phải tự đánh giá nhớ nghĩa; quên nghĩa hay nghe sai đều về hộp 1', () => {
   // Gõ sai hoặc bỏ qua: xong luôn, sai
   assert.deepStrictEqual(C.dictationOutcome('recieve', 'receive', null), { spelled: false, needRecall: false, done: true, ok: false, reason: 'nghe-sai' });

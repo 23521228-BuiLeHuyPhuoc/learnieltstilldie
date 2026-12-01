@@ -4371,6 +4371,7 @@
         <div class="card card-pad center-col">
           <div class="row center"><button class="btn primary" data-act="say">${I('volume-2')}Nghe</button><button class="btn" data-act="slow">Nghe chậm</button></div>
           <input class="input big-input" id="ans" placeholder="Gõ từ bạn nghe được rồi Enter" autocomplete="off" spellcheck="false" ${phase !== 'type' ? 'disabled' : ''} value="${esc(typed)}">
+          ${phase === 'type' ? '<p class="small muted" style="margin:0">Ô còn trống thì bấm <kbd>Enter</kbd> để nghe lại · <kbd>Shift</kbd>+<kbd>Enter</kbd> để nghe chậm</p>' : ''}
           ${body}
         </div>`, 'game');
       if (phase === 'type') { const inp = $('#ans'); inp.focus(); later(300, () => speak(w.word)); }
@@ -4420,14 +4421,15 @@
     };
     document.onkeydown = e => {
       if (isWordGuideOpen() || i >= list.length) return;
-      if (phase === 'recall') {
-        if (e.key === '1') { e.preventDefault(); recall('quen'); }
-        else if (e.key === '2') { e.preventDefault(); recall('nho'); }
-        return;
-      }
-      if (e.key !== 'Enter') return;
+      const inp = $('#ans');
+      const act = C.dictationKeyAction(phase, e.key, inp ? inp.value : '', e.shiftKey);
+      if (!act) return;
       e.preventDefault();
-      if (phase === 'result') next(); else check(false);
+      if (act === 'replay') speak(list[i].word);
+      else if (act === 'replay-slow') speak(list[i].word, { rate: 0.6 });
+      else if (act === 'check') check(false);
+      else if (act === 'next') next();
+      else if (act === 'quen' || act === 'nho') recall(act);
     };
     render();
   }

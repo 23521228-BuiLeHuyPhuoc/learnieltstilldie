@@ -165,6 +165,21 @@
     if (recall !== 'nho' && recall !== 'quen') return { spelled: true, needRecall: true, done: false, ok: null, reason: '' };
     return { spelled: true, needRecall: false, done: true, ok: recall === 'nho', reason: recall === 'nho' ? 'nho' : 'quen-nghia' };
   }
+  // Phím trong Nghe rồi gõ (đỡ phải bấm chuột). phase: 'type' | 'recall' | 'result'.
+  // Đang gõ: Enter với ô trống = nghe lại, Shift+Enter = nghe chậm (không chấm), Enter có chữ = chấm.
+  // Tự đánh giá: 1 = quên nghĩa, 2 = nhớ nghĩa, Enter = nghe lại. Xem kết quả: Enter = từ tiếp.
+  function dictationKeyAction(phase, key, typed, shift) {
+    if (phase === 'recall') {
+      if (key === '1') return 'quen';
+      if (key === '2') return 'nho';
+      if (key === 'Enter') return shift ? 'replay-slow' : 'replay';
+      return '';
+    }
+    if (key !== 'Enter') return '';
+    if (phase === 'result') return 'next';
+    if (shift) return 'replay-slow';
+    return String(typed || '').trim() ? 'check' : 'replay';
+  }
   function vocabStats(vocab, today) {
     const list = Array.isArray(vocab) ? vocab : [];
     const active = learnedWords(list);
@@ -6211,7 +6226,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,

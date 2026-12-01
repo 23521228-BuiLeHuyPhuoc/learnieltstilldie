@@ -1205,3 +1205,7 @@ Người dùng: không xem được hết từ (danh sách chỉ hiện 60 từ 
   - Nhãn "Hộp N" thành ô chọn `.box-sel`; đổi thì lưu, báo ngày ôn mới, vẽ lại số từng hộp và giữ bộ lọc, trang.
   - `addWord` vẽ lại sổ bằng hàm của trang (`wordListRefresh`) để giữ bộ lọc và trang.
 - **Đã thử trên 8780 (dữ liệu thử):** 632 từ thành 13 trang; lọc Hộp 4 còn 403 từ; chuyển "payroll" sang hộp 1 thì server lưu box 1, ôn hôm nay, số hộp 4 còn 402. Tab Từ mới 339 từ thành 7 trang. Màn 375 px không tràn ngang.
+- **Thêm (2026-12-01):** Nghe rồi gõ dùng được không cần chuột. `C.dictationKeyAction(phase, key, typed, shift)`:
+  - Khi gõ: Enter lúc ô trống thì nghe lại; Shift+Enter thì nghe chậm, không chấm; Enter lúc có chữ thì chấm.
+  - Khi tự đánh giá: 1/2 như trước; Enter thì nghe lại.
+  - Có dòng nhắc phím dưới ô gõ. Đã thử phím thật trên 8780.
