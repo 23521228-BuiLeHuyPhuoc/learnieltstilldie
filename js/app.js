@@ -942,7 +942,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -3041,9 +3041,10 @@
     (WORDLISTS.albums || []).forEach(a => { if (a && a.album) ALBUM_TITLES.set(a.album, a.title || a.album); });
     return WORDLISTS;
   }
-  async function importAlbumByName(albumName, source) {
+  // opts.noWarm: chưa cho AI soạn thẻ học ngay. Lướt nhanh dùng để AI soạn nghĩa trước (hàng đợi AI chạy từng việc một).
+  async function importAlbumByName(albumName, source, opts) {
     await flushVocabNow();
-    const r = await api('/vocab/import-album', 'POST', { album: albumName, source: source || '' });
+    const r = await api('/vocab/import-album', 'POST', { album: albumName, source: source || '', noWarm: !!(opts && opts.noWarm) });
     if (typeof r.vocabRev === 'number') {
       SYNC.vocab.rev = r.vocabRev;
       SYNC.vocab.remoteRev = Math.max(SYNC.vocab.remoteRev || 0, r.vocabRev);
@@ -3778,7 +3779,7 @@
         try {
           const existingNew = C.newWordsList(V, alb).length;
           if (!existingNew) {
-            const r = await importAlbumByName(alb, src);
+            const r = await importAlbumByName(alb, src, { noWarm: true });
             if (r.added > 0) toast('Đã nhập ' + r.added + ' từ mới từ "' + alb + '"', 'ok');
           }
           S.newWordAlbum = alb; save();
@@ -3822,7 +3823,7 @@
       if (a === 'go-skim') {
         const alb = defaultNewAlbum();
         if (alb && alb !== '__all__' && !C.newWordsList(V, alb).length && WORDLISTS && (WORDLISTS.albums || []).some(x => x.album === alb)) {
-          try { await importAlbumByName(alb); } catch (err) { return toast('Không nhập được album: ' + err.message, 'bad'); }
+          try { await importAlbumByName(alb, '', { noWarm: true }); } catch (err) { return toast('Không nhập được album: ' + err.message, 'bad'); }
         }
         location.hash = '#/tu-vung/luot-nhanh' + (alb ? '?album=' + encodeURIComponent(alb) : '');
         return;
@@ -5937,25 +5938,81 @@
     onCleanup(() => { dead = true; });
     let album = routeQuery().get('album') || defaultNewAlbum();
     let list = [], idx = 0, knownN = 0, wantN = 0, undoStack = [], busy = false;
+    // Nghĩa khi lướt: từ album chủ đề lúc nhập chỉ có chữ, nên nhờ AI soạn nghĩa ngắn theo lô rồi lưu luôn vào sổ.
+    const glossPending = new Set(), glossFailed = new Set();
+    let glossRunning = false, glossErr = '', glossBatches = 0, warmedFor = null;
+
+    function warmCards() {
+      if (!list.length || warmedFor === album) return;
+      warmedFor = album;
+      api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album }).catch(() => {});
+    }
+
+    async function pumpGloss() {
+      if (dead || glossRunning || busy || glossErr) return; // AI lỗi thì chờ bấm Thử lại, không gọi dồn
+      const batch = C.pickGlossBatch(list, idx, glossBatches ? 30 : 10, glossFailed); // lô đầu nhỏ cho từ đang xem có nghĩa sớm
+      if (!batch.length) return warmCards();
+      glossRunning = true;
+      batch.forEach(w => glossPending.add(w.id));
+      if (list[idx] && glossPending.has(list[idx].id)) render(); // đổi chữ chờ thành "AI đang soạn nghĩa…"
+      let got = 0;
+      try {
+        const items = await runAI('word_gloss_batch', { words: batch.map(w => ({ id: w.id, word: w.word, pos: w.pos || '', pattern: w.pattern || '', kind: w.kind || '' })) });
+        const byId = new Map((Array.isArray(items) ? items : []).map(it => [it.wordId, it]));
+        batch.forEach(w => {
+          const it = byId.get(w.id);
+          const vi = V.findIndex(x => x.id === w.id);
+          if (!it || vi < 0) { glossFailed.add(w.id); return; }
+          V[vi] = C.applyWordGloss(V[vi], it);
+          const li = list.findIndex(x => x.id === w.id);
+          if (li >= 0) list[li] = V[vi];
+          got++;
+        });
+        if (got) saveVocab();
+        glossErr = '';
+        glossBatches++;
+      } catch (e) {
+        batch.forEach(w => glossFailed.add(w.id));
+        glossErr = e.message || 'AI chưa trả lời';
+      } finally {
+        glossRunning = false;
+        glossPending.clear();
+      }
+      if (dead) return;
+      if (!busy) render();
+      if (!glossErr) pumpGloss();
+    }
+
+    function meaningHtml(w) {
+      const m = C.wordSkimMeaning(w);
+      if (m) return `<div class="skim-meaning">${esc(m)}</div>`;
+      if (glossPending.has(w.id)) return `<div class="skim-meaning wait"><span class="spinner sm"></span>AI đang soạn nghĩa…</div>`;
+      if (glossErr || glossFailed.has(w.id)) {
+        return `<div class="skim-meaning wait">Chưa lấy được nghĩa${glossErr ? ' (' + esc(glossErr) + ')' : ''}. <button class="btn sm ghost" data-act="gloss-retry">${I('rotate-ccw')}Thử lại</button></div>`;
+      }
+      return `<div class="skim-meaning wait"><span class="spinner sm"></span>Đang chờ lấy nghĩa…</div>`;
+    }
 
     async function loadAlbumQueue(alb) {
       album = alb || '';
+      glossFailed.clear(); glossErr = ''; glossBatches = 0; // đổi album thì thử lấy nghĩa lại, lô đầu nhỏ
       if (!album || album === '__all__') {
         list = C.newWordsList(V, '__all__').filter(w => !w.wantLearn);
         idx = 0; knownN = 0; wantN = 0; undoStack = [];
-        return render();
+        render();
+        return pumpGloss();
       }
       S.newWordAlbum = album; save();
       if (!C.newWordsList(V, album).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === album)) {
         busy = true; render();
-        try { await importAlbumByName(album); } catch (e) { toast('Không nhập được album: ' + e.message, 'bad'); }
+        try { await importAlbumByName(album, '', { noWarm: true }); } catch (e) { toast('Không nhập được album: ' + e.message, 'bad'); }
         busy = false;
         if (dead) return;
       }
       list = C.newWordsList(V, album).filter(w => !w.wantLearn);
       idx = 0; knownN = 0; wantN = 0; undoStack = [];
-      if (list.length) api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album }).catch(() => {});
       render();
+      pumpGloss(); // soạn nghĩa xong cả album mới cho AI soạn sẵn thẻ học (warmCards)
     }
 
     function decide(act) {
@@ -5974,6 +6031,7 @@
       saveVocab();
       idx++;
       render();
+      pumpGloss();
     }
 
     function undo() {
@@ -5985,6 +6043,7 @@
       else wantN = Math.max(0, wantN - 1);
       saveVocab();
       idx--;
+      if (vi >= 0 && list[idx] && list[idx].id === last.id) list[idx] = V[vi];
       render();
     }
 
@@ -6022,7 +6081,8 @@
             <div class="skim-word">${esc(w.word)}</div>
             ${w.pattern ? `<div class="small muted" title="Dạng đầy đủ của cụm: sb = ai đó, sth = cái gì đó">${esc(w.pattern)}</div>` : ''}
             ${w.kind === 'idiom' ? `<div class="row center"><span class="badge soft">idiom</span>${idiomRegisterBadgeHtml(w)}</div>` : ''}
-            ${w.ipa || (w.pos && w.kind !== 'idiom') ? `<div class="small muted">${esc(w.ipa || '')}${w.pos && w.kind !== 'idiom' ? ' · ' + esc(w.pos) : ''}</div>` : ''}
+            ${w.ipa || (w.pos && w.kind !== 'idiom') ? `<div class="small muted">${esc(w.ipa || '')}${w.ipa && w.pos && w.kind !== 'idiom' ? ' · ' : ''}${w.pos && w.kind !== 'idiom' ? esc(w.pos) : ''}</div>` : ''}
+            ${meaningHtml(w)}
             ${wordLevelText(w.word) ? `<span class="badge soft" title="Mức trình độ theo từng nguồn">${esc(wordLevelText(w.word))}</span>` : ''}
             ${idiomMetaHtml(w, { center: true, hideEq: true })}
             <button class="btn sm ghost" data-say="${esc(w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
@@ -6075,6 +6135,11 @@
       if (act === 'known') return decide('known');
       if (act === 'learn') return decide('learn');
       if (act === 'undo') return undo();
+      if (act === 'gloss-retry') {
+        glossFailed.clear(); glossErr = '';
+        render();
+        return pumpGloss();
+      }
       if (act === 'go-learn') {
         await flushVocabNow();
         WORDLISTS = null;

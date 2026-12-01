@@ -1151,6 +1151,12 @@ t('tách từ mới (status new) khỏi game ôn tập, hạn mức ngày, đã 
   assert.strictEqual(known.box, 4);
   assert.strictEqual(known.due, '2026-12-06');
   assert.strictEqual(C.isNewWord(known), false);
+  // Bấm Đã biết lúc từ có thẻ học soạn sẵn: bỏ thẻ nhưng giữ nghĩa để còn vào được trò ôn
+  const knownCard = C.markWordKnown({ id: 'kc', word: 'invoice', pos: '', meaning: '', status: 'new', learnCard: { meaning_vi: 'hóa đơn', pos: 'n' } }, '2026-11-28');
+  assert.strictEqual(knownCard.learnCard, undefined);
+  assert.strictEqual(knownCard.meaning, 'hóa đơn');
+  assert.strictEqual(knownCard.pos, 'noun');
+  assert.strictEqual(C.markWordKnown({ id: 'kd', word: 'x', meaning: 'có sẵn', status: 'new', learnCard: { meaning_vi: 'khác' } }, '2026-11-28').meaning, 'có sẵn');
 
   // Hoàn tất học từ mới -> vào hộp 1, hẹn ôn ngày mai, lưu thông tin thẻ học
   const card = {
@@ -3157,6 +3163,51 @@ t('Đợt R — Paraphrase: 7 kỹ thuật, paraphrasePickTechnique, paraphraseR
   assert.ok(edit.ops.some(o => o.type === 'add' && o.text === 'went'));
   assert.ok(edit.ops.some(o => o.type === 'add' && o.text === 'the'));
   assert.strictEqual(edit.fixedParts.filter(p => p.changed).map(p => p.text).join(' '), 'went the');
+});
+
+t('lướt nhanh album: hiện nghĩa, chọn lô cần AI soạn nghĩa, ghi nghĩa vào sổ', () => {
+  // Nghĩa: ưu tiên nghĩa trong sổ, rồi tới thẻ học soạn sẵn
+  assert.strictEqual(C.wordSkimMeaning({ word: 'a', meaning: ' giá ' }), 'giá');
+  assert.strictEqual(C.wordSkimMeaning({ word: 'a', meaning: '', learnCard: { meaning_vi: 'hóa đơn ' } }), 'hóa đơn');
+  assert.strictEqual(C.wordSkimMeaning({ word: 'a' }), '');
+  assert.strictEqual(C.wordSkimMeaning(null), '');
+
+  // Lô: từ vị trí đang xem trở đi, bỏ từ đã có nghĩa và từ trong skip
+  const list = [
+    { id: 'w0', word: 'zero' },
+    { id: 'w1', word: 'one', meaning: 'một' },
+    { id: 'w2', word: 'two' },
+    { id: 'w3', word: 'three', learnCard: { meaning_vi: 'ba' } },
+    { id: 'w4', word: 'four' },
+    { id: 'w5', word: 'five' },
+  ];
+  assert.deepStrictEqual(C.pickGlossBatch(list, 0, 10).map(w => w.id), ['w0', 'w2', 'w4', 'w5']);
+  assert.deepStrictEqual(C.pickGlossBatch(list, 1, 2).map(w => w.id), ['w2', 'w4']);
+  assert.deepStrictEqual(C.pickGlossBatch(list, 0, 10, new Set(['w2'])).map(w => w.id), ['w0', 'w4', 'w5']);
+  assert.deepStrictEqual(C.pickGlossBatch(list, 0, 10, ['w0', 'w4']).map(w => w.id), ['w2', 'w5']);
+  assert.deepStrictEqual(C.pickGlossBatch(list, 9, 10), []);
+  assert.deepStrictEqual(C.pickGlossBatch(null, 0, 10), []);
+
+  // Ghi nghĩa: chỉ điền ô trống
+  const g = C.applyWordGloss({ id: 'w0', word: 'charge', pos: '', meaning: '' }, { meaning: ' tính  phí, phụ trách ', pos: 'v' });
+  assert.strictEqual(g.meaning, 'tính phí, phụ trách');
+  assert.strictEqual(g.pos, 'verb');
+  const keep = { id: 'w1', word: 'one', pos: 'noun', meaning: 'một' };
+  assert.strictEqual(C.applyWordGloss(keep, { meaning: 'khác', pos: 'adj' }), keep);
+  const hasPos = C.applyWordGloss({ id: 'p', word: 'look into', pos: 'phrase', meaning: '' }, { meaning: 'xem xét', pos: 'verb' });
+  assert.strictEqual(hasPos.pos, 'phrase');
+  const blank = { id: 'b', word: 'b', meaning: '' };
+  assert.strictEqual(C.applyWordGloss(blank, { meaning: '  ' }), blank);
+
+  // Hoàn tác: trả về như cũ nhưng giữ nghĩa AI soạn tới sau
+  const prev = { id: 'w2', word: 'two', status: 'new', pos: '', meaning: '' };
+  const now = { id: 'w2', word: 'two', status: 'known', box: 4, pos: 'num', meaning: 'hai' };
+  const back = C.unmarkWordSkim(now, prev);
+  assert.strictEqual(back.status, 'new');
+  assert.strictEqual(back.box, undefined);
+  assert.strictEqual(back.meaning, 'hai');
+  assert.strictEqual(back.pos, 'num');
+  assert.strictEqual(C.unmarkWordSkim(now, { id: 'w2', word: 'two', status: 'new', meaning: 'cũ' }).meaning, 'cũ');
 });
 
 console.log(pass + ' test đạt');

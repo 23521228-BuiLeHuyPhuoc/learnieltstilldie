@@ -747,7 +747,8 @@ async function api(req, res, pathname, query) {
     if (r.added > 0) {
       vocab = r.vocab;
       writeJson('vocab.json', vocab); bumpRev('vocab');
-      refill('new_word_cards', { album: albumName });
+      // noWarm: Lướt nhanh cần AI soạn nghĩa trước, tự xin soạn thẻ học sau (hàng đợi AI chạy từng việc một)
+      if (!b.noWarm) refill('new_word_cards', { album: albumName });
     }
     return send(res, 200, { ok: true, album: albumName, source, added: r.added, skipped: r.skipped, addedEntries: r.addedEntries, total: vocab.length, vocabRev: revs.vocab });
   }

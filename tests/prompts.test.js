@@ -1104,4 +1104,37 @@ t('Đợt R: TASKS.grade_paraphrase (tier strong, validate đủ trường, scor
   assert.throws(() => spec.validate(null, input));
 });
 
+t('word_gloss_batch: nghĩa ngắn cho cả lô khi lướt album', () => {
+  const spec = TASKS.word_gloss_batch;
+  assert.strictEqual(spec.tier, 'fast');
+  const input = { words: [
+    { id: 'charge', word: 'charge' },
+    { id: 'account-for', word: 'account for', kind: 'phrase', pattern: 'account for sth' },
+    { id: 'record_noun', word: 'record', pos: 'noun' },
+  ] };
+  const p = spec.prompt(input);
+  assert.ok(p.includes('"charge"') && p.includes('account for sth') && p.includes('"pos":"noun"'));
+  assert.ok(p.includes('meaning_vi'));
+  // Prompt chỉ gửi tối đa 40 từ
+  const many = { words: Array.from({ length: 50 }, (_, i) => ({ id: 'w' + i, word: 'word' + i })) };
+  assert.ok(spec.prompt(many).includes('"w39"') && !spec.prompt(many).includes('"w40"'));
+
+  const out = spec.validate([
+    { id: 'charge', word: 'charge', pos: 'v', meaning_vi: 'tính phí, phụ trách; buộc tội' },
+    { word: 'Account for', pos: 'phrase', meaning_vi: '"chiếm (tỉ lệ)", giải thích' },
+    { id: 'record_noun', pos: 'xyz', meaning_vi: 'hồ sơ, kỷ lục' },
+    { id: 'charge', meaning_vi: 'trùng thì bỏ' },
+    { id: 'la', word: 'lạ', meaning_vi: 'từ không có trong lô thì bỏ' },
+    { id: 'record_noun', meaning_vi: '' },
+  ], input);
+  assert.deepStrictEqual(out, [
+    { wordId: 'charge', word: 'charge', pos: 'verb', meaning: 'tính phí, phụ trách' },
+    { wordId: 'account-for', word: 'account for', pos: 'phrase', meaning: 'chiếm' },
+    { wordId: 'record_noun', word: 'record', pos: '', meaning: 'hồ sơ, kỷ lục' },
+  ]);
+  assert.strictEqual(spec.validate({ items: [{ id: 'charge', meaning: 'tính phí' }] }, input)[0].meaning, 'tính phí');
+  assert.throws(() => spec.validate([{ id: 'charge', meaning_vi: '' }], input));
+  assert.throws(() => spec.validate([], input));
+});
+
 console.log(pass + ' test prompt đạt');

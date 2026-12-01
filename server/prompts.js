@@ -492,6 +492,51 @@ function validateWordExplainBatch(out, input) {
   return items;
 }
 
+// Lướt nhanh album (mục 4): nghĩa ngắn cho cả lô để người học nhận ra từ mình đã biết.
+// Từ album chủ đề lúc nhập chỉ có chữ, chưa có nghĩa.
+const GLOSS_POS = new Set(['noun', 'verb', 'adj', 'adv', 'prep', 'conj', 'pron', 'det', 'num', 'phrase']);
+function wordGlossBatchPrompt({ words: wordList }) {
+  const list = arr(wordList).slice(0, 40).map(w => {
+    const o = { id: w.id, word: w.word };
+    if (w.pos) o.pos = w.pos;
+    if (w.pattern) o.pattern = w.pattern;
+    if (w.kind) o.kind = w.kind;
+    return o;
+  });
+  return `${HEAD}
+A Vietnamese learner (TOEIC about 900, preparing for TOEIC Speaking & Writing) is skimming a word list to tick off the words they already know. For EACH item give its most common Vietnamese meaning so they can recognise it at a glance.
+Items: ${JSON.stringify(list)}
+Rules:
+- "meaning_vi": short natural Vietnamese, the 1-3 most common senses separated by ", " (at most 8 words in total). Prefer senses frequent in everyday, office and TOEIC English. Vietnamese only: no English, no explanation, no example, no brackets.
+- "pos": the main part of speech, one of "noun","verb","adj","adv","prep","conj","pron","det","num","phrase". Keep "pos" if the item already has one.
+- Multi-word items (they contain a space or have "kind") are "phrase": give the meaning of the whole phrase, not word by word. "pattern" shows the full form (sb = ai đó, sth = cái gì đó).
+- Copy every "id" and "word" exactly; one object per item, in the same order.
+Return ONLY a JSON array: [{"id": string, "word": string, "pos": string, "meaning_vi": string}]`;
+}
+function validateWordGlossBatch(out, input) {
+  const inputWords = arr(input && input.words);
+  const byId = new Map(inputWords.map(w => [String(w.id), w]));
+  const byWord = new Map(inputWords.map(w => [String(w.word || '').trim().toLowerCase(), w]));
+  const seen = new Set();
+  const items = [];
+  arr(out).forEach(it => {
+    if (!it || typeof it !== 'object') return;
+    const m = (isStr(it.id) && byId.get(it.id.trim())) ||
+      (isStr(it.wordId) && byId.get(it.wordId.trim())) ||
+      (isStr(it.word) && byWord.get(it.word.trim().toLowerCase())) ||
+      null;
+    if (!m || seen.has(m.id)) return;
+    const raw = isStr(it.meaning_vi) ? it.meaning_vi : (isStr(it.meaning) ? it.meaning : '');
+    const meaning = Core.shortSense(raw.replace(/["“”]/g, ''), 60);
+    if (!meaning) return;
+    const pos = Core.normPos(it.pos);
+    seen.add(m.id);
+    items.push({ wordId: m.id, word: m.word, pos: GLOSS_POS.has(pos) ? pos : '', meaning });
+  });
+  need(items.length, 'Không có nghĩa từ hợp lệ');
+  return items;
+}
+
 // Kotlin & Android: đoán kết quả code (dùng chung cho kho soạn sẵn BUFFER.kotlin_quiz và task TASKS.kotlin_quiz).
 function kotlinQuizPrompt({ n, module: mod, cards, avoid }) {
   const count = Math.max(1, Math.min(8, Number(n) || 5));
@@ -828,6 +873,12 @@ Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pho
     etymology: true,
     prompt: wordExplainBatchPrompt,
     validate: validateWordExplainBatch,
+  },
+
+  word_gloss_batch: {
+    tier: 'fast',
+    prompt: wordGlossBatchPrompt,
+    validate: validateWordGlossBatch,
   },
 
   grade_sentence: {

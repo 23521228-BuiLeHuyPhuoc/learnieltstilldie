@@ -2265,6 +2265,18 @@ details .bubble { margin-top: 8px; }
   line-height: 1.15;
   margin-top: 8px;
 }
+.skim-meaning {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--accent);
+  max-width: 36rem;
+}
+.skim-meaning.wait {
+  font-size: .9rem;
+  font-weight: 450;
+  color: var(--muted);
+}
 .skim-btns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

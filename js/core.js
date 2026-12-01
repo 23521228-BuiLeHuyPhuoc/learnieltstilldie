@@ -2924,6 +2924,12 @@
     n.knownAt = k;
     n.pending = false;
     delete n.wantLearn;
+    // Thẻ học soạn sẵn bị bỏ, nhưng giữ lại nghĩa để từ này còn vào được các trò ôn (trò nào cũng cần nghĩa).
+    const c = n.learnCard;
+    if (c && typeof c === 'object') {
+      if (!String(n.meaning || '').trim() && typeof c.meaning_vi === 'string' && c.meaning_vi.trim()) n.meaning = c.meaning_vi.trim();
+      if (!String(n.pos || '').trim() && c.pos) n.pos = normPos(c.pos);
+    }
     delete n.learnCard;
     return n;
   }
@@ -2936,12 +2942,53 @@
   }
 
   function unmarkWordSkim(w, prevSnapshot) {
-    if (prevSnapshot && typeof prevSnapshot === 'object') return Object.assign({}, prevSnapshot);
+    if (prevSnapshot && typeof prevSnapshot === 'object') {
+      const back = Object.assign({}, prevSnapshot);
+      // Nghĩa AI soạn tới sau lúc bấm thì giữ lại, hoàn tác không làm mất.
+      if (w && !String(back.meaning || '').trim() && String(w.meaning || '').trim()) {
+        back.meaning = w.meaning;
+        if (!String(back.pos || '').trim() && w.pos) back.pos = w.pos;
+      }
+      return back;
+    }
     const n = Object.assign({}, w);
     n.status = 'new';
     n.box = 1;
     delete n.wantLearn;
     delete n.knownAt;
+    return n;
+  }
+
+  // Lướt nhanh album: nghĩa để nhận ra từ trong nháy mắt. Từ album chủ đề lúc nhập chỉ có chữ,
+  // nên lấy nghĩa đã có trong sổ, rồi tới nghĩa trên thẻ học soạn sẵn; vẫn trống thì AI soạn theo lô (word_gloss_batch).
+  function wordSkimMeaning(w) {
+    if (!w) return '';
+    const m = String(w.meaning || '').trim();
+    if (m) return m;
+    const c = w.learnCard;
+    return c && typeof c === 'object' && typeof c.meaning_vi === 'string' ? c.meaning_vi.trim() : '';
+  }
+  // Lô từ cần AI soạn nghĩa: tính từ từ đang xem trở đi, bỏ từ đã có nghĩa và từ trong skipIds (đang soạn hoặc vừa lỗi).
+  function pickGlossBatch(list, fromIdx, size, skipIds) {
+    const skip = skipIds instanceof Set ? skipIds : new Set(skipIds || []);
+    const src = Array.isArray(list) ? list : [];
+    const lim = Math.max(0, Number(size) || 0);
+    const out = [];
+    for (let i = Math.max(0, Number(fromIdx) || 0); i < src.length && out.length < lim; i++) {
+      const w = src[i];
+      if (!w || !w.id || skip.has(w.id) || wordSkimMeaning(w)) continue;
+      out.push(w);
+    }
+    return out;
+  }
+  // Ghi nghĩa AI soạn vào từ trong sổ. Chỉ điền ô đang trống, không đè nghĩa hay loại từ đã có.
+  function applyWordGloss(w, g) {
+    if (!w || !g) return w;
+    const meaning = String(g.meaning || g.meaning_vi || '').replace(/\s+/g, ' ').trim();
+    if (!meaning || String(w.meaning || '').trim()) return w;
+    const n = Object.assign({}, w, { meaning });
+    const pos = normPos(g.pos || '');
+    if (pos && !String(w.pos || '').trim()) n.pos = pos;
     return n;
   }
 
@@ -6585,7 +6632,7 @@
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     WRITE_DRAFT_MINUTES, writeDraftCreate, writeDraftUpdate, writeDraftStatus, writeDraftSet, writeDraftClear, writeDraftList,
-    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, unmarkWordSkim, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
