@@ -9,6 +9,7 @@ const TA = require('./topic-albums.js');
 // Nhóm album trong Kho album. Album đề tài B1–B2 (CEFR-J) đứng đầu; các nhóm sau là kho cũ chia theo danh sách nguồn.
 const WORDLIST_GROUPS = [TA.TOPIC_GROUP, 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
 const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
+const USER_TOPIC_ALBUMS_FILE = path.join('wordlists', 'topic-albums.json');
 const CEFRJ_CSV = path.join('import', 'wordlists', 'cefrj', 'cefrj-vocabulary-profile-1.5.csv');
 
 const LICENSE_INFO = {
@@ -128,12 +129,27 @@ function readJsonSafe(file) {
   return null;
 }
 
-// Album đề tài B1–B2 dựng sẵn trong git (data/wordlists/topic-albums.json).
-function loadTopicAlbums(rootDir) {
-  if (!rootDir) return { albums: [], source: null };
-  const data = readJsonSafe(path.join(rootDir, TOPIC_ALBUMS_FILE));
-  if (!data || !Array.isArray(data.albums)) return { albums: [], source: null };
-  return { albums: normalizeAlbums(data.albums), source: data.source || TA.CEFRJ_SOURCE };
+// Album đề tài. Ưu tiên bản B1–C2 dựng trong máy (<userDir>/wordlists/topic-albums.json, có mức Oxford nên không đưa lên git),
+// không có thì dùng bản B1–B2 theo CEFR-J trong git (data/wordlists/topic-albums.json).
+// wordLevels: { từ: "cj,ox,oc" } mức của từng nguồn, để giao diện ghi "CEFR-J B1 · Oxford B2".
+function loadTopicAlbums(rootDir, userDir) {
+  const empty = { albums: [], source: null, sources: [], levels: [], wordLevels: {}, from: '' };
+  const files = [];
+  if (userDir) files.push({ file: path.join(userDir, USER_TOPIC_ALBUMS_FILE), from: 'user' });
+  if (rootDir) files.push({ file: path.join(rootDir, TOPIC_ALBUMS_FILE), from: 'git' });
+  for (let i = 0; i < files.length; i++) {
+    const data = readJsonSafe(files[i].file);
+    if (!data || !Array.isArray(data.albums)) continue;
+    const albums = normalizeAlbums(data.albums);
+    if (!albums.length) continue;
+    const levels = Array.isArray(data.levels) && data.levels.length ? data.levels.map(String)
+      : TA.ALBUM_LEVELS.filter(l => albums.some(a => a.level === l));
+    const wordLevels = data.wordLevels && typeof data.wordLevels === 'object' ? data.wordLevels : {};
+    const source = data.source || TA.CEFRJ_SOURCE;
+    const sources = Array.isArray(data.sources) && data.sources.length ? data.sources : [source];
+    return { albums, source, sources, levels, wordLevels, from: files[i].from };
+  }
+  return empty;
 }
 
 // Bản đồ từ → mức CEFR-J. Có file CEFR-J gốc (data/user/import/wordlists/cefrj/) thì đủ A1–B2,
@@ -158,16 +174,22 @@ function loadLevelMap(rootDir, userDir, topicAlbums) {
 }
 
 function loadWordlistCatalog(rootDir, userDir) {
-  const topic = loadTopicAlbums(rootDir);
+  const topic = loadTopicAlbums(rootDir, userDir);
   const base = loadBaseCatalog(rootDir, userDir);
   const albums = topic.albums.concat(base.albums);
   const lv = loadLevelMap(rootDir, userDir, topic.albums);
-  if (lv.map.size) albums.forEach(a => { a.mix = TA.levelMix(a.words, lv.map); });
+  const upToC = Object.keys(topic.wordLevels).length > 0;
+  const map = upToC ? TA.maxLevelMap(lv.map, topic.wordLevels) : lv.map;
+  if (map.size) albums.forEach(a => { a.mix = TA.levelMix(a.words, map, upToC); });
   return Object.assign({}, base, {
     albums,
     topicCount: topic.albums.length,
     topicSource: topic.source,
-    levelSource: lv.from,
+    topicSources: topic.sources,
+    topicLevels: topic.levels,
+    topicFrom: topic.from,
+    wordLevels: topic.wordLevels,
+    levelSource: upToC ? 'merged' : lv.from,
   });
 }
 
@@ -253,6 +275,9 @@ function summarizeCatalog(catalog, vocab) {
     topicGroup: TA.TOPIC_GROUP,
     topics,
     topicSource: catalog.topicSource || null,
+    topicSources: catalog.topicSources || (catalog.topicSource ? [catalog.topicSource] : []),
+    levels: catalog.topicLevels || [],
+    wordLevels: catalog.wordLevels || {},
     levelSource: catalog.levelSource || '',
     totalAlbums: albums.length,
     totalWords: albums.reduce((sum, a) => sum + a.count, 0),

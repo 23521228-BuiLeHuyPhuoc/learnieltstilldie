@@ -89,16 +89,28 @@
     }
     return k;
   }
-  // mix = { A, B1, B2, other, total } (đếm theo CEFR-J) → "B1 30% · B2 45% · A1–A2 20% · khó hơn/khác 5%".
+  // mix = { A, B1, B2, other, total } (đếm theo CEFR-J) → "B1 30% · B2 45% · A1–A2 20% · ngoài A1–B2 5%".
+  // Có scale 'C2' (đã gộp Oxford/Octanove) thì thêm C1, C2 và phần còn lại ghi "ngoài A1–C2".
   function levelMixLabel(mix) {
     const t = Math.max(0, Number(mix && mix.total) || 0);
     if (!t) return '';
     const pct = n => Math.round((100 * (Number(n) || 0)) / t);
     const parts = [];
-    [['B1', mix.B1], ['B2', mix.B2], ['A1–A2', mix.A], ['ngoài A1–B2', mix.other]].forEach(([label, n]) => {
+    const upToC = mix.scale === 'C2';
+    [['B1', mix.B1], ['B2', mix.B2], ['C1', upToC ? mix.C1 : 0], ['C2', upToC ? mix.C2 : 0], ['A1–A2', mix.A], [upToC ? 'ngoài A1–C2' : 'ngoài A1–B2', mix.other]].forEach(([label, n]) => {
       const p = pct(n);
       if (p > 0) parts.push(label + ' ' + p + '%');
     });
+    return parts.join(' · ');
+  }
+
+  // Mức từng nguồn của một từ, dạng gọn "cj,ox,oc" (CEFR-J, Oxford 5000, Octanove) → "CEFR-J B1 · Oxford B2".
+  function wordLevelLabel(packed) {
+    const p = String(packed || '').split(',');
+    const parts = [];
+    if (p[0]) parts.push('CEFR-J ' + p[0]);
+    if (p[1]) parts.push('Oxford ' + p[1]);
+    if (p[2]) parts.push('Octanove ' + p[2]);
     return parts.join(' · ');
   }
 
@@ -6226,7 +6238,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,

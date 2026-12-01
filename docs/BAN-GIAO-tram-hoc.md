@@ -1209,3 +1209,29 @@ Người dùng: không xem được hết từ (danh sách chỉ hiện 60 từ 
   - Khi gõ: Enter lúc ô trống thì nghe lại; Shift+Enter thì nghe chậm, không chấm; Enter lúc có chữ thì chấm.
   - Khi tự đánh giá: 1/2 như trước; Enter thì nghe lại.
   - Có dòng nhắc phím dưới ô gõ. Đã thử phím thật trên 8780.
+
+## Claude: album từ vựng B1–C2 từ 3 nguồn (2026-12-01, người dùng "giữ lại B1 đi, còn lại làm như kế hoạch")
+Người dùng muốn thêm nhiều từ B2, C1 có nguồn uy tín (ban đầu muốn bỏ B1 dễ, sau đổi ý giữ B1). Collocation, idiom, paraphrasing là các đợt sau, chưa làm.
+Spec: `docs/superpowers/specs/2026-12-01-tu-vung-b2-c1-design.md`, kế hoạch: `docs/superpowers/plans/2026-12-01-tu-vung-b2-c1.md`.
+- **Đã rà nguồn:**
+  - Dùng: CEFR-J 1.5 (A1–B2), Oxford 3000/5000 (B2 1.298, C1 1.276 từ; OUP, chỉ lưu trong máy), Octanove C1/C2 (C1 1.009, C2 946 từ; CC BY-SA 4.0).
+  - Không dùng: EFLLex (xếp mức theo lần xuất hiện đầu trong sách đọc, nhiễu), Kelly (chỉ theo tần suất, máy chủ Leeds hỏng, NC), EVP (không có bản tải), Academic Collocation List của Pearson ("All rights reserved").
+  - File gốc ở `data/user/import/wordlists/{oxford,octanove}/` (có NGUON.md). Oxford lưu từ trang danh sách mở trong trình duyệt, dạng `B2: … / C1: …` (mức thấp nhất của từ = nghĩa chính).
+- **Luật mức (`TA.effectiveLevel`):** cao hơn giữa CEFR-J và Oxford. Từ hai nguồn đó không có thì lấy Octanove.
+  - Octanove ghi mức theo nghĩa hiếm (behind A1, firm B1 đều có nghĩa C1). Để nó nâng thì 204 từ quen bị đẩy lên C1/C2, nên nó chỉ hiện ở nhãn.
+- **Kết quả:** 163 album, 7.072 từ: B1 1.279 · B2 2.886 · C1 2.063 · C2 844 (trước: 94 album, 4.508 từ B1–B2). 1.484 từ CEFR-J được nâng mức theo Oxford.
+  - Đề tài dưới 10 từ ở một mức thì dồn về nhóm đa dụng (`minSize`).
+  - Album dựng ra ở `data/user/wordlists/topic-albums.json` (gitignored vì có mức Oxford). Không có file này thì server dùng bản B1–B2 trong git như cũ.
+- **Phân đề tài 2.352 từ mới:** Neon (đợt P, `.claude/jobs/neon/run-P.sh`, `dot-P.md`, 4 phần, khoảng 8 phút/phần). Kiểm bằng `check-de-tai.js` (đủ từ, không trùng, id hợp lệ, đa dụng 16–18%), Claude đọc mẫu 60 từ. Đã gộp vào `assign` trong `data/wordlists/topic-assign.json`.
+- **Code:**
+  - `server/topic-albums.js`: `parseOctanoveRows`, `parseOxfordLevels`, `mergeLevels`, `effectiveLevel`, `packLevels`/`levelLabel`, `maxLevelMap`; `levelMix(words, map, upToC)` đếm thêm C1/C2.
+  - `scripts/build-topic-albums.js`: thêm `--oxford`, `--octanove`, `--out`, `--todo` (xuất từ mới chưa có đề tài).
+  - `server/wordlists.js`: `loadTopicAlbums(root, userDir)` ưu tiên file người dùng. `/api/wordlists` trả thêm `levels`, `topicSources`, `wordLevels` (`{từ: "cj,ox,oc"}`).
+  - `js/core.js`: `wordLevelLabel`; `levelMixLabel` có C1/C2 khi `scale: 'C2'`.
+  - `js/app.js`: nhóm "Đề tài B1–C2", lọc Mọi mức/B1/B2/C1/C2, dòng nguồn ghi đủ 3 nguồn, nhãn "CEFR-J B1 · Oxford C1" trên thẻ Học từ mới và Lướt nhanh. `WORDLIST_META` giữ mức/nguồn vì `WORDLISTS` bị xóa sau mỗi lần nhập album.
+- **Album cũ:** tên album là khóa trong sổ. Album đề tài cũ đổi tên (ví dụ "B1 · Sức khỏe & y tế · phần 1/2") thì từ chờ học của nó hiện ở nhóm "Đã nhập", nhãn "Album đề tài bản cũ", vẫn Học ngay / Lướt nhanh được. Không sửa `vocab.json`.
+- **Đã kiểm:**
+  - Mọi file trong `tests/` đạt (`topic-albums` 12, `wordlists` 11, `core` 70), `check-content.js` đạt.
+  - Server thử 8782 (bản sao dữ liệu ở scratchpad, AI tắt bằng agyPath giả): lọc C1 + Kinh doanh ra 2 album (shareholder, yield, acquisition, dividend…); nhập album C1 rồi Lướt nhanh thì thẻ "summit" hiện "CEFR-J B1 · Oxford C1"; không lỗi console.
+- **Chưa kiểm:** nhãn trên thẻ Học từ mới (cần AI soạn thẻ). 8777 chưa cập nhật (cần khởi động lại server vì sửa server/).
+- **Thấy khi thử, chưa sửa (có từ trước):** ở khung rộng khoảng 620 px, thanh trên cùng (đồng hồ khóa luận, chuỗi ngày) làm trang tràn ngang.

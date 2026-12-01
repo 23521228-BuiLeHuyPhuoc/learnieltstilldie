@@ -554,6 +554,16 @@ t('levelMixLabel: tỉ lệ trình độ theo CEFR-J, bỏ phần 0%', () => {
   assert.strictEqual(C.levelMixLabel({ A: 0, B1: 0, B2: 42, other: 0, total: 42 }), 'B2 100%');
   assert.strictEqual(C.levelMixLabel({ total: 0 }), '');
   assert.strictEqual(C.levelMixLabel(null), '');
+  // Đã gộp Oxford/Octanove: có C1, C2, phần còn lại là "ngoài A1–C2".
+  assert.strictEqual(C.levelMixLabel({ A: 10, B1: 20, B2: 30, C1: 25, C2: 5, other: 10, total: 100, scale: 'C2' }), 'B1 20% · B2 30% · C1 25% · C2 5% · A1–A2 10% · ngoài A1–C2 10%');
+});
+
+t('wordLevelLabel: nhãn nguồn từ chuỗi gọn "cj,ox,oc"', () => {
+  assert.strictEqual(C.wordLevelLabel('B1,B2,'), 'CEFR-J B1 · Oxford B2');
+  assert.strictEqual(C.wordLevelLabel(',,C2'), 'Octanove C2');
+  assert.strictEqual(C.wordLevelLabel('B2,C1,C1'), 'CEFR-J B2 · Oxford C1 · Octanove C1');
+  assert.strictEqual(C.wordLevelLabel(''), '');
+  assert.strictEqual(C.wordLevelLabel(undefined), '');
 });
 
 t('albumStatusInfo: từ của album đang chờ học ở album khác không bị tính "đã học hết"', () => {

@@ -46,6 +46,8 @@
 
   // ---------------- Dữ liệu ----------------
   let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, WORDLISTS = null;
+  // Mức theo nguồn và danh sách nguồn của album đề tài: giữ riêng vì WORDLISTS bị xóa sau mỗi lần nhập album.
+  let WORDLIST_META = { levels: [], topicSources: [], wordLevels: {} };
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
@@ -2951,7 +2953,13 @@
   // ================= TỪ VỰNG =================
   function renderWordlistAttribution(usingSample) {
     return `<div class="card card-pad license-note small muted">
-      <div><b>Album đề tài B1–B2:</b> mức B1/B2 theo <a href="http://www.cefr-j.org/download.html" target="_blank" rel="noopener">CEFR-J Wordlist 1.5</a> (Yukio Tono, Tokyo University of Foreign Studies; dùng miễn phí, có ghi nguồn, bản quyền Tono Laboratory). Đề tài: một phần theo nhãn CoreInventory/Threshold có sẵn trong CEFR-J, phần lớn do Trạm học tự phân; từ không thuộc đề tài nào vào nhóm "Từ đa dụng" theo từ loại.</div>
+      ${(() => {
+        const srcs = WORDLIST_META.topicSources || [];
+        const hasOx = srcs.some(s => /oxford/i.test(String(s && s.short)));
+        const hasOc = srcs.some(s => /octanove/i.test(String(s && s.short)));
+        const lv = WORDLIST_META.levels && WORDLIST_META.levels.length ? WORDLIST_META.levels : ['B1', 'B2'];
+        return `<div><b>Album đề tài ${esc(lv[0] + '–' + lv[lv.length - 1])}:</b> ${hasOx || hasOc ? 'mỗi từ lấy <b>mức cao hơn</b> giữa CEFR-J và Oxford (từ hai nguồn đó không có thì theo Octanove), thẻ từ ghi mức theo từng nguồn (ví dụ "CEFR-J B1 · Oxford B2"). ' : ''}<a href="http://www.cefr-j.org/download.html" target="_blank" rel="noopener">CEFR-J Wordlist 1.5</a> (A1–B2; Yukio Tono, Tokyo University of Foreign Studies; dùng miễn phí, có ghi nguồn, bản quyền Tono Laboratory)${hasOx ? '; <a href="https://www.oxfordlearnersdictionaries.com/wordlists/oxford3000-5000" target="_blank" rel="noopener">Oxford 3000 &amp; 5000</a> (B2–C1; Oxford University Press, chọn theo Oxford English Corpus hơn 2 tỉ từ; chỉ dùng trong máy để xếp mức)' : ''}${hasOc ? '; <a href="https://github.com/openlanguageprofiles/olp-en-cefrj" target="_blank" rel="noopener">Octanove Vocabulary Profile C1/C2</a> (Octanove Labs, giấy phép CC BY-SA 4.0)' : ''}. Đề tài: một phần theo nhãn CoreInventory/Threshold có sẵn trong CEFR-J, phần lớn do Trạm học tự phân; từ không thuộc đề tài nào vào nhóm "Từ đa dụng" theo từ loại.</div>`;
+      })()}
       <div style="margin-top:6px"><b>Kho cũ (TOEIC, Kinh doanh &amp; công sở, Học thuật, Nền tảng, Tần suất):</b> Dự án <a href="https://www.newgeneralservicelist.com" target="_blank" rel="noopener">New General Service List</a> (Browne, Culligan, Phillips): TSL 1.2, BSL 1.20, NAWL 1.2, NGSL 1.2 và danh sách tần suất NGSL 31K. Giấy phép <b>CC BY-SA 4.0</b>. Trạm học chỉ dùng danh sách từ; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.${usingSample ? ' <span class="badge warn">Đang dùng file mẫu data/samples/new-words-sample.json</span>' : ''}</div>
     </div>`;
   }
@@ -2960,6 +2968,13 @@
   function albumTitleOf(alb) {
     if (!alb) return '';
     return ALBUM_TITLES.get(alb) || C.albumTitle(alb);
+  }
+  // Mức theo từng nguồn của một từ trong album đề tài: "CEFR-J B1 · Oxford B2" (rỗng nếu kho album chưa tải hoặc từ không có).
+  function wordLevelText(word) {
+    const m = WORDLIST_META.wordLevels;
+    if (!m || !word) return '';
+    const w = String(word);
+    return C.wordLevelLabel(m[w] || m[w.toLowerCase()] || '');
   }
   function albumMixText(a) {
     if (a && a.level) return 'mức ' + a.level;
@@ -2986,6 +3001,7 @@
   async function loadWordlists(force) {
     if (WORDLISTS && !force) return WORDLISTS;
     WORDLISTS = await api('/wordlists');
+    WORDLIST_META = { levels: WORDLISTS.levels || [], topicSources: WORDLISTS.topicSources || [], wordLevels: WORDLISTS.wordLevels || {} };
     (WORDLISTS.albums || []).forEach(a => { if (a && a.album) ALBUM_TITLES.set(a.album, a.title || a.album); });
     return WORDLISTS;
   }
@@ -3284,8 +3300,8 @@
     let tab = qTab === 'moi' ? 'new' : 'review';
     S.vocabTab = tab;
     let showImport = false, importBusy = false, importFileObj = null, importAlbumText = '';
-    // Kho album mở sẵn ở nhóm "Đề tài B1–B2"; albLevel/albTopic chỉ lọc trong nhóm đó.
-    let albGroup = 'Đề tài B1–B2', albLevel = '', albTopic = '', albSearch = '', albLimit = 24, catalogOpen = true;
+    // Kho album mở sẵn ở nhóm album đề tài (WORDLISTS.topicGroup); albLevel/albTopic chỉ lọc trong nhóm đó.
+    let albGroup = (WORDLISTS && WORDLISTS.topicGroup) || 'Đề tài B1–C2', albLevel = '', albTopic = '', albSearch = '', albLimit = 24, catalogOpen = true;
     let reviewQ = '', newQ = '', newAlbFilter = '';
     // Sổ từ: lọc theo hộp ('' | 'due' | '1'..'5') và trang hiện tại của từng danh sách
     const WORDS_PER_PAGE = 50;
@@ -3388,7 +3404,8 @@
       const customAlbums = ns.albums.filter(a => a.album && !catNames.has(a.album)).map(a => ({
         album: a.album,
         group: 'Đã nhập',
-        source: 'Tự nhập',
+        // Album đề tài cũ (tên "B1 · … · phần 1/2") không còn trong kho sau khi dựng lại: vẫn học tiếp được các từ chờ học.
+        source: /^(A1|A2|B1|B2|C1|C2) · /.test(a.album) ? 'Album đề tài bản cũ' : 'Tự nhập',
         count: a.total,
         inVocab: a.total,
         newCount: a.pending,
@@ -3399,7 +3416,7 @@
       }));
       const allAlbums = customAlbums.concat(catalogAlbums);
       const q = C.stripDiacritics(albSearch).trim();
-      const topicGroup = WORDLISTS.topicGroup || 'Đề tài B1–B2';
+      const topicGroup = WORDLISTS.topicGroup || 'Đề tài B1–C2';
       const filtered = allAlbums.filter(a => {
         if (albGroup === 'Đã nhập' && !(a.inVocab > 0 || a.custom)) return false;
         if (albGroup !== 'Tất cả' && albGroup !== 'Đã nhập' && a.group !== albGroup) return false;
@@ -3443,14 +3460,16 @@
       }
       const groups = ['Tất cả', 'Đã nhập'].concat(WORDLISTS.groups || []);
       if (!groups.includes(albGroup)) albGroup = 'Tất cả';
-      const topicGroup = WORDLISTS.topicGroup || 'Đề tài B1–B2';
+      const topicGroup = WORDLISTS.topicGroup || 'Đề tài B1–C2';
       const topics = WORDLISTS.topics || [];
+      const levels = (WORDLISTS.levels && WORDLISTS.levels.length) ? WORDLISTS.levels : ['B1', 'B2'];
+      const multiSrc = (WORDLISTS.topicSources || []).length > 1;
       const topicBar = albGroup === topicGroup && topics.length ? `
           <div class="row album-topic-bar" style="margin-top:8px;gap:8px">
-            <div class="seg" id="albLevelSeg">${[['', 'Cả B1 và B2'], ['B1', 'B1'], ['B2', 'B2']].map(([v, label]) => `<button class="${albLevel === v ? 'on' : ''}" data-alevel="${v}">${label}</button>`).join('')}</div>
+            <div class="seg" id="albLevelSeg">${[['', 'Mọi mức']].concat(levels.map(l => [l, l])).map(([v, label]) => `<button class="${albLevel === v ? 'on' : ''}" data-alevel="${v}">${label}</button>`).join('')}</div>
             <div class="select" style="flex:1;min-width:200px"><select id="albTopic" style="width:100%"><option value="">Mọi đề tài (${topics.length})</option>${topics.map(t => `<option value="${esc(t.id)}" ${albTopic === t.id ? 'selected' : ''}>${esc(t.vi)}</option>`).join('')}</select></div>
           </div>
-          <div class="small muted" style="margin-top:6px">Mỗi album 23–60 từ cùng một đề tài và một mức (CEFR-J). Phần 1 là những từ hay gặp nhất. Bấm <b>Lướt nhanh</b> để gạt nhanh từ đã biết.</div>` : '';
+          <div class="small muted" style="margin-top:6px">Mỗi album tối đa 60 từ cùng một đề tài và một mức${multiSrc ? ' (mức cao hơn giữa CEFR-J và Oxford 5000; từ mới C1/C2 theo Octanove)' : ' (CEFR-J)'}. Phần 1 là những từ hay gặp nhất. Bấm <b>Lướt nhanh</b> để gạt nhanh từ đã biết.</div>` : '';
       box.innerHTML = `
         <div class="card toolbar album-toolbar" style="flex-wrap:wrap">
           <div class="seg" id="albGroupSeg">${groups.map(g => `<button class="${albGroup === g ? 'on' : ''}" data-agroup="${esc(g)}">${esc(g)}${WORDLISTS.groupCounts && WORDLISTS.groupCounts[g] ? ' (' + WORDLISTS.groupCounts[g] + ')' : ''}</button>`).join('')}</div>
@@ -3507,7 +3526,7 @@
               <div class="eyebrow">${I('sparkles')}Luồng học 4 bước · Gặp từ → Đoán nghĩa → Lật thẻ mẹo nhớ → Kiểm tra ngay</div>
               <h3 style="margin:0 0 4px">Album đang chọn: ${esc(albumDisplayName(selAlb))}</h3>
               <p class="small muted" style="margin:0">
-                ${selPending.length ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.` : 'Mở Kho album bên dưới để chọn album theo đề tài (B1–B2) hoặc kho TOEIC muốn học.'}
+                ${selPending.length ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.` : 'Mở Kho album bên dưới để chọn album theo đề tài (B1–C2) hoặc kho TOEIC muốn học.'}
                 <span class="badge soft" data-ncount style="margin-left:6px">…</span>
               </p>
             </div>
@@ -3525,7 +3544,7 @@
           <div class="card" id="newWordList"></div>
           <details class="card card-pad album-catalog-details" id="albumCatalogDetails" ${catalogOpen ? 'open' : ''} style="margin-top:20px">
             <summary class="today-details-sum">
-              <span class="row" style="gap:8px;flex:1;min-width:0">${I('layers')}<b>Kho album</b><span class="small muted">${WORDLISTS ? ((WORDLISTS.groupCounts && WORDLISTS.groupCounts[WORDLISTS.topicGroup]) ? WORDLISTS.groupCounts[WORDLISTS.topicGroup] + ' album theo đề tài B1–B2 · ' : '') + 'tổng ' + WORDLISTS.totalAlbums + ' album · ' + WORDLISTS.totalWords.toLocaleString('vi-VN') + ' từ' : 'Đang tải danh sách album…'}</span></span>
+              <span class="row" style="gap:8px;flex:1;min-width:0">${I('layers')}<b>Kho album</b><span class="small muted">${WORDLISTS ? ((WORDLISTS.groupCounts && WORDLISTS.groupCounts[WORDLISTS.topicGroup]) ? WORDLISTS.groupCounts[WORDLISTS.topicGroup] + ' album theo đề tài ' + (WORDLISTS.levels && WORDLISTS.levels.length ? WORDLISTS.levels[0] + '–' + WORDLISTS.levels[WORDLISTS.levels.length - 1] : 'B1–B2') + ' · ' : '') + 'tổng ' + WORDLISTS.totalAlbums + ' album · ' + WORDLISTS.totalWords.toLocaleString('vi-VN') + ' từ' : 'Đang tải danh sách album…'}</span></span>
               <span class="small muted">Mở / thu gọn</span>
             </summary>
             <div id="albumCatalog" style="margin-top:14px"></div>
@@ -3534,7 +3553,7 @@
       }
 
       view.innerHTML = page(`
-        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (album theo đề tài B1–B2, TOEIC, học thuật) với luồng học 4 bước giúp nhớ lâu.', 'TOEIC S&W')}
+        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (album theo đề tài B1–C2, TOEIC, học thuật) với luồng học 4 bước giúp nhớ lâu.', 'TOEIC S&W')}
         ${renderTodayHereCard('vocab')}
         <div class="row vocab-tabs-bar">
           <div class="seg">
@@ -5144,7 +5163,7 @@
         if (step === 1) {
           cardBody = `
             <div class="card card-pad center-col learn-card-step1">
-              <div class="row center">${w.album ? `<span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}</div>
+              <div class="row center">${w.album ? `<span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}${wordLevelText(w.word) ? `<span class="badge soft" title="Mức trình độ theo từng nguồn">${esc(wordLevelText(w.word))}</span>` : ''}</div>
               <div class="learn-big-word">${esc(card.word || w.word)}</div>
               ${card.ipa ? `<div class="learn-ipa">${esc(card.ipa)}</div>` : ''}
               <div class="row center" style="margin-top:4px">
@@ -5523,6 +5542,7 @@
             </div>
             <div class="skim-word">${esc(w.word)}</div>
             ${w.ipa || w.pos ? `<div class="small muted">${esc(w.ipa || '')}${w.pos ? ' · ' + esc(w.pos) : ''}</div>` : ''}
+            ${wordLevelText(w.word) ? `<span class="badge soft" title="Mức trình độ theo từng nguồn">${esc(wordLevelText(w.word))}</span>` : ''}
             <button class="btn sm ghost" data-say="${esc(w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
             <div class="skim-btns">
               <button class="btn skim-btn known" data-act="known">${I('check')}<span><b>Đã biết</b><small>Vào hộp 4 · không tốn hạn mức</small></span><kbd>1</kbd></button>

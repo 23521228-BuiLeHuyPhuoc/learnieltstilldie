@@ -8,33 +8,36 @@ let pass = 0;
 function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
 
 t('classifyAlbumGroup: phân đúng nhóm đề tài, 5 nhóm kho cũ và Khác', () => {
-  assert.strictEqual(WL.classifyAlbumGroup('B2 · Sức khỏe & y tế · phần 1/2', 'CEFR-J 1.5'), 'Đề tài B1–B2');
+  assert.strictEqual(WL.classifyAlbumGroup('B2 · Sức khỏe & y tế · phần 1/2', 'CEFR-J 1.5'), 'Đề tài B1–C2');
   assert.strictEqual(WL.classifyAlbumGroup('TOEIC (TSL) · nhóm 1', 'TSL 1.2'), 'TOEIC');
   assert.strictEqual(WL.classifyAlbumGroup('Công sở (BSL) · nhóm 3', 'BSL 1.20'), 'Kinh doanh & công sở');
   assert.strictEqual(WL.classifyAlbumGroup('IELTS học thuật (NAWL) · nhóm 2', 'NAWL 1.2'), 'Học thuật (IELTS)');
   assert.strictEqual(WL.classifyAlbumGroup('Cốt lõi (NGSL) · nhóm 1', 'NGSL 1.2'), 'Nền tảng (dễ)');
   assert.strictEqual(WL.classifyAlbumGroup('Mở rộng (tần suất tới hạng 15.000) · nhóm 77', 'NGSL 31K frequency list'), 'Tần suất (lẫn lộn)');
   assert.strictEqual(WL.classifyAlbumGroup('Từ tự sưu tầm', 'custom'), 'Khác');
-  assert.strictEqual(WL.WORDLIST_GROUPS[0], 'Đề tài B1–B2');
+  assert.strictEqual(WL.WORDLIST_GROUPS[0], 'Đề tài B1–C2');
 });
 
-t('loadWordlistCatalog: album đề tài B1–B2 đứng đầu, sau đó kho thật data/user/import/new-words.json, có fallback file mẫu', () => {
+t('loadWordlistCatalog: album đề tài đứng đầu, sau đó kho thật data/user/import/new-words.json, có fallback file mẫu', () => {
   const root = path.join(__dirname, '..');
   const realCat = WL.loadWordlistCatalog(root, path.join(root, 'data', 'user'));
   assert.strictEqual(realCat.usingSample, false);
   assert.ok(realCat.albums.length > 200, 'phải có hơn 200 album (đề tài + kho cũ), hiện có ' + realCat.albums.length);
   assert.ok(realCat.topicCount >= 80, 'phải có ít nhất 80 album đề tài, hiện có ' + realCat.topicCount);
-  assert.strictEqual(realCat.albums[0].group, 'Đề tài B1–B2');
+  assert.strictEqual(realCat.albums[0].group, 'Đề tài B1–C2');
   assert.ok(/^B1 · /.test(realCat.albums[0].album));
   const groups = new Set(realCat.albums.map(a => a.group));
-  ['Đề tài B1–B2', 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)'].forEach(g => {
+  ['Đề tài B1–C2', 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)'].forEach(g => {
     assert.ok(groups.has(g), 'thiếu nhóm ' + g);
   });
-  // Album đề tài mang mức, đề tài; mọi album có tỉ lệ trình độ (mix) theo CEFR-J.
+  // Album đề tài mang mức, đề tài; mọi album có tỉ lệ trình độ (mix).
+  // Có bản B1–C2 dựng trong máy (data/user/wordlists/topic-albums.json) thì dùng nó, không thì bản B1–B2 trong git.
+  const fromUser = realCat.topicFrom === 'user';
   realCat.albums.slice(0, realCat.topicCount).forEach(a => {
-    assert.ok(a.level === 'B1' || a.level === 'B2', a.album);
+    assert.ok(['B1', 'B2', 'C1', 'C2'].includes(a.level) && (fromUser || a.level === 'B1' || a.level === 'B2'), a.album);
     assert.ok(a.topic && a.topicVi, a.album);
-    assert.ok(a.words.length >= 20 && a.words.length <= 60, a.album + ' có ' + a.words.length + ' từ');
+    const minWords = fromUser ? (/^da-dung/.test(a.topic) ? 1 : 10) : 20;
+    assert.ok(a.words.length >= minWords && a.words.length <= 60, a.album + ' có ' + a.words.length + ' từ');
     // Gần như 100% đúng mức; lệch tối đa 1–2 từ trùng chữ khác nghĩa (march B1 / March A1).
     assert.ok(a.mix[a.level] >= a.words.length - 2, 'album ' + a.album + ' phải gần 100% mức ' + a.level);
     assert.strictEqual(a.mix.other, 0, a.album);
@@ -105,7 +108,7 @@ t('summarizeCatalog: thống kê chính xác số từ trong sổ, chờ học, 
 t('summarizeCatalog: tên hiển thị mới cho album cũ (khóa giữ nguyên), từ chờ học ở album khác tính riêng, danh sách đề tài', () => {
   const cat = {
     albums: [
-      { album: 'B2 · Sức khỏe & y tế · phần 1/2', group: 'Đề tài B1–B2', source: 'CEFR-J 1.5', level: 'B2', topic: 'suc-khoe', topicVi: 'Sức khỏe & y tế', part: 1, parts: 2, words: ['symptom', 'dose', 'vaccine'], mix: { A: 0, B1: 0, B2: 3, other: 0, total: 3 } },
+      { album: 'B2 · Sức khỏe & y tế · phần 1/2', group: 'Đề tài B1–C2', source: 'CEFR-J 1.5', level: 'B2', topic: 'suc-khoe', topicVi: 'Sức khỏe & y tế', part: 1, parts: 2, words: ['symptom', 'dose', 'vaccine'], mix: { A: 0, B1: 0, B2: 3, other: 0, total: 3 } },
       { album: 'TOEIC (TSL) · nhóm 1', group: 'TOEIC', source: 'TSL 1.2', words: ['refund', 'symptom'] },
       { album: 'TOEIC (TSL) · nhóm 2', group: 'TOEIC', source: 'TSL 1.2', words: ['invoice'] },
     ],
@@ -130,7 +133,44 @@ t('summarizeCatalog: tên hiển thị mới cho album cũ (khóa giữ nguyên)
   assert.strictEqual(toeic.newCount, 1);
   assert.strictEqual(toeic.elsewhereCount, 0);
   assert.deepStrictEqual(sum.topics, [{ id: 'suc-khoe', vi: 'Sức khỏe & y tế' }]);
-  assert.strictEqual(sum.topicGroup, 'Đề tài B1–B2');
+  assert.strictEqual(sum.topicGroup, 'Đề tài B1–C2');
+});
+
+t('loadTopicAlbums: ưu tiên bản B1–C2 trong thư mục người dùng, có wordLevels; không có thì dùng bản git', () => {
+  const os = require('os');
+  const root = path.join(__dirname, '..');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-wl-'));
+  try {
+    const none = WL.loadTopicAlbums(root, tmp);
+    assert.strictEqual(none.from, 'git');
+    assert.deepStrictEqual(none.levels, ['B1', 'B2']);
+    fs.mkdirSync(path.join(tmp, 'wordlists'));
+    fs.writeFileSync(path.join(tmp, 'wordlists', 'topic-albums.json'), JSON.stringify({
+      source: { short: 'CEFR-J 1.5' },
+      sources: [{ short: 'CEFR-J 1.5' }, { short: 'Oxford 5000' }, { short: 'Octanove C1/C2' }],
+      levels: ['B1', 'B2', 'C1', 'C2'],
+      wordLevels: { abolish: ',C1,', abandon: 'B1,B2,' },
+      albums: [
+        { album: 'C1 · Xã hội, pháp luật & chính trị', source: 'CEFR-J · Oxford 5000 · Octanove', level: 'C1', topic: 'xa-hoi', topicVi: 'Xã hội, pháp luật & chính trị', part: 1, parts: 1, words: ['abolish'] },
+        { album: 'B2 · Từ đa dụng · động từ', source: 'CEFR-J · Oxford 5000 · Octanove', level: 'B2', topic: 'da-dung-dong-tu', topicVi: 'Từ đa dụng · động từ', part: 1, parts: 1, words: ['abandon'] },
+      ],
+    }));
+    const u = WL.loadTopicAlbums(root, tmp);
+    assert.strictEqual(u.from, 'user');
+    assert.strictEqual(u.albums.length, 2);
+    assert.strictEqual(u.albums[0].group, 'Đề tài B1–C2');
+    assert.deepStrictEqual(u.levels, ['B1', 'B2', 'C1', 'C2']);
+    assert.strictEqual(u.wordLevels.abolish, ',C1,');
+    assert.strictEqual(u.sources.length, 3);
+    const sum = WL.summarizeCatalog(WL.loadWordlistCatalog(root, tmp), []);
+    assert.deepStrictEqual(sum.levels, ['B1', 'B2', 'C1', 'C2']);
+    assert.strictEqual(sum.wordLevels.abandon, 'B1,B2,');
+    assert.strictEqual(sum.topicSources.length, 3);
+    assert.strictEqual(sum.albums[0].mix.scale, 'C2');
+    assert.strictEqual(sum.albums[0].mix.C1, 1);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 t('importWordsIntoVocab: nhập album đề tài giữ nguyên tên album làm khóa', () => {
