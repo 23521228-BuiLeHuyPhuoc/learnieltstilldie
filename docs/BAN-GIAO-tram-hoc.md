@@ -1192,3 +1192,16 @@ Người dùng: nghe ra từ không có nghĩa là nhớ nghĩa, quên nghĩa c�
 - `C.dictationOutcome(typed, word, recall)`: gõ sai hoặc bỏ qua thì xong luôn (sai). Gõ đúng thì trả `needRecall`; người học bấm **Quên nghĩa (1)** hoặc **Nhớ nghĩa (2)** (giống Lật thẻ). Nghĩa che cho tới khi bấm. Quên nghĩa thì `review(false)`: hộp 1, ôn lại ngày mai.
 - `gameDictation` có 3 bước: `type` → `recall` → `result`. Màn tổng kết tách "Nghe đúng" và "Nhớ nghĩa"; danh sách "Từ về hộp 1" có nhãn "quên nghĩa" / "nghe sai". XP chỉ tính từ nghe đúng và nhớ nghĩa.
 - Đã thử trên 8780 (dữ liệu thử): Quên → hộp 1, hẹn ngày mai; Nhớ → hộp 1 lên 2; gõ sai → hộp 1. Test mới trong `tests/core.test.js`.
+
+## Claude: sổ từ có phân trang, lọc theo hộp và tự chuyển hộp (2026-12-01, người dùng "Làm đi")
+Người dùng: không xem được hết từ (danh sách chỉ hiện 60 từ đầu); muốn tự gán hộp vì thấy một số từ nằm sai hộp.
+- **Core:**
+  - `C.setWordBox(w, box, today)`: hộp 1 ôn ngay hôm nay; hộp 2–5 ôn lại sau 2/4/8/16 ngày. Giữ `n`/`ok`/`lapses`, ghi `boxSetAt`.
+  - Từ `known` chuyển xuống dưới hộp 4 thành `learning`; từ `new` không đổi.
+  - `C.wordBoxFilter(w, '' | 'due' | '1'..'5', today)`, `C.pageList(list, page, perPage)`.
+- **Trang Từ vựng:**
+  - "Sổ từ đang ôn" và "Từ mới đang chờ học" chia trang 50 từ (‹ Trước / Sau ›, "Trang x/y · từ a–b / tổng", ở cả đầu và cuối danh sách).
+  - Thêm ô lọc theo hộp (Mọi hộp / Đến hạn hôm nay / Hộp 1–5, kèm số từ).
+  - Nhãn "Hộp N" thành ô chọn `.box-sel`; đổi thì lưu, báo ngày ôn mới, vẽ lại số từng hộp và giữ bộ lọc, trang.
+  - `addWord` vẽ lại sổ bằng hàm của trang (`wordListRefresh`) để giữ bộ lọc và trang.
+- **Đã thử trên 8780 (dữ liệu thử):** 632 từ thành 13 trang; lọc Hộp 4 còn 403 từ; chuyển "payroll" sang hộp 1 thì server lưu box 1, ôn hôm nay, số hộp 4 còn 402. Tab Từ mới 339 từ thành 7 trang. Màn 375 px không tràn ngang.

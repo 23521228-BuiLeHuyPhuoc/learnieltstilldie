@@ -125,6 +125,36 @@
     else { n.lapses = (n.lapses || 0) + 1; n.box = 1; n.due = addDays(today, 1); }
     return n;
   }
+  // Người học tự chuyển một từ đang ôn sang hộp khác (thấy từ nằm sai hộp).
+  // Hộp 1: ôn ngay hôm nay; hộp 2–5: ôn lại sau BOX_DAYS ngày tính từ hôm nay. Giữ nguyên số lần ôn/đúng/sai.
+  // Từ "đã biết sẵn" (status known) bị chuyển xuống dưới hộp 4 thì thành từ đang học. Từ mới chưa học thì không đổi.
+  function setWordBox(w, box, today) {
+    if (!w || w.status === 'new') return w;
+    const b = Math.max(1, Math.min(5, Math.round(Number(box) || 1)));
+    const n = Object.assign({}, w);
+    n.box = b;
+    n.due = b === 1 ? today : addDays(today, BOX_DAYS[b]);
+    n.boxSetAt = today;
+    if (n.status === 'known' && b < 4) n.status = 'learning';
+    return n;
+  }
+  // Lọc sổ từ theo hộp: '' = mọi hộp, 'due' = đến hạn hôm nay, '1'..'5' = đúng hộp đó.
+  function wordBoxFilter(w, filter, today) {
+    const f = String(filter || '');
+    if (!f) return true;
+    if (f === 'due') return isDue(w, today);
+    return (Number(w && w.box) || 1) === Number(f);
+  }
+  // Chia trang danh sách: page bắt đầu từ 1, tự kẹp vào khoảng hợp lệ.
+  function pageList(list, page, perPage) {
+    const arr = Array.isArray(list) ? list : [];
+    const per = Math.max(1, Math.round(Number(perPage) || 50));
+    const pages = Math.max(1, Math.ceil(arr.length / per));
+    const p = Math.max(1, Math.min(pages, Math.round(Number(page) || 1)));
+    const start = (p - 1) * per;
+    const items = arr.slice(start, start + per);
+    return { items, page: p, pages, total: arr.length, from: arr.length ? start + 1 : 0, to: start + items.length };
+  }
   // Nghe rồi gõ: chấm một từ theo 2 bước. Gõ sai (hoặc bỏ qua) thì xong luôn, về hộp 1.
   // Gõ đúng chính tả thì chưa tính: người học tự đánh giá có nhớ nghĩa không (recall 'nho' | 'quen');
   // quên nghĩa cũng về hộp 1, vì nghe ra từ không có nghĩa là nhớ nghĩa.
@@ -6181,7 +6211,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, dictationOutcome, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,

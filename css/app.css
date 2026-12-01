@@ -6665,3 +6665,25 @@ body.fb-open .fb-fab { display: none; }
 .phone-pin { font: 700 2rem/1.2 ui-monospace, Consolas, monospace; letter-spacing: .15em; margin: 4px 0 8px; user-select: all; }
 .phone-notes { margin: 8px 0 0; padding-left: 18px; }
 .phone-notes li { margin: 4px 0; }
+
+/* Sổ từ: chọn hộp ngay trên dòng và thanh chia trang */
+.box-sel {
+  font-family: inherit;
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.box-sel.b1 { color: var(--b1); background: color-mix(in srgb, var(--b1) 12%, transparent); border-color: color-mix(in srgb, var(--b1) 30%, transparent); }
+.box-sel.b2 { color: var(--b2); background: color-mix(in srgb, var(--b2) 12%, transparent); border-color: color-mix(in srgb, var(--b2) 30%, transparent); }
+.box-sel.b3 { color: var(--b3); background: color-mix(in srgb, var(--b3) 12%, transparent); border-color: color-mix(in srgb, var(--b3) 32%, transparent); }
+.box-sel.b4 { color: var(--b4); background: color-mix(in srgb, var(--b4) 12%, transparent); border-color: color-mix(in srgb, var(--b4) 30%, transparent); }
+.box-sel.b5 { color: var(--b5); background: color-mix(in srgb, var(--b5) 12%, transparent); border-color: color-mix(in srgb, var(--b5) 30%, transparent); }
+.box-sel option { color: var(--fg); background: var(--surface); }
+.word-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 12px; flex-wrap: wrap; }

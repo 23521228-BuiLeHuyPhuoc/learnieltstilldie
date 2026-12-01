@@ -454,6 +454,48 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   assert.strictEqual(fullDone.cls, 'ok');
 });
 
+t('setWordBox: tự chuyển hộp, đặt lại ngày ôn, giữ số lần ôn; từ đã biết xuống hộp thấp thành đang học', () => {
+  const w = { id: 'a', word: 'abandon', box: 4, due: '2026-12-09', n: 7, ok: 5, lapses: 2, status: 'learning' };
+  const b1 = C.setWordBox(w, 1, '2026-12-01');
+  assert.strictEqual(b1.box, 1);
+  assert.strictEqual(b1.due, '2026-12-01'); // hộp 1: ôn ngay hôm nay
+  assert.strictEqual(b1.boxSetAt, '2026-12-01');
+  assert.deepStrictEqual([b1.n, b1.ok, b1.lapses], [7, 5, 2]);
+  assert.strictEqual(w.box, 4); // không sửa đối tượng gốc
+  assert.strictEqual(C.setWordBox(w, 3, '2026-12-01').due, '2026-12-05'); // hộp 3: 4 ngày
+  assert.strictEqual(C.setWordBox(w, 5, '2026-12-01').due, '2026-12-17'); // hộp 5: 16 ngày
+  assert.strictEqual(C.setWordBox(w, 9, '2026-12-01').box, 5);
+  assert.strictEqual(C.setWordBox(w, 0, '2026-12-01').box, 1);
+  const known = { id: 'k', word: 'the', box: 4, due: '2026-12-06', status: 'known' };
+  assert.strictEqual(C.setWordBox(known, 2, '2026-12-01').status, 'learning');
+  assert.strictEqual(C.setWordBox(known, 5, '2026-12-01').status, 'known');
+  const fresh = { id: 'n', word: 'symptom', status: 'new', box: 1 };
+  assert.strictEqual(C.setWordBox(fresh, 3, '2026-12-01'), fresh); // từ mới chưa học: không đổi
+});
+
+t('wordBoxFilter + pageList: lọc theo hộp / đến hạn, chia trang và kẹp số trang', () => {
+  const k = '2026-12-01';
+  const words = [
+    { id: '1', box: 1, due: '2026-12-01' },
+    { id: '2', box: 2, due: '2026-12-03' },
+    { id: '3', box: 2, due: '2026-11-30' },
+    { id: '4', box: 5, due: '2026-12-20' },
+    { id: '5', status: 'new', box: 1, due: '2026-12-01' },
+  ];
+  assert.strictEqual(words.filter(w => C.wordBoxFilter(w, '', k)).length, 5);
+  assert.deepStrictEqual(words.filter(w => C.wordBoxFilter(w, '2', k)).map(w => w.id), ['2', '3']);
+  assert.deepStrictEqual(words.filter(w => C.wordBoxFilter(w, 'due', k)).map(w => w.id), ['1', '3']); // từ mới không tính đến hạn
+  const list = Array.from({ length: 123 }, (_, i) => i + 1);
+  const p1 = C.pageList(list, 1, 50);
+  assert.deepStrictEqual([p1.page, p1.pages, p1.total, p1.from, p1.to, p1.items.length], [1, 3, 123, 1, 50, 50]);
+  const p3 = C.pageList(list, 3, 50);
+  assert.deepStrictEqual([p3.from, p3.to, p3.items[0]], [101, 123, 101]);
+  assert.strictEqual(C.pageList(list, 99, 50).page, 3);
+  assert.strictEqual(C.pageList(list, -2, 50).page, 1);
+  const empty = C.pageList([], 4, 50);
+  assert.deepStrictEqual([empty.page, empty.pages, empty.from, empty.to], [1, 1, 0, 0]);
+});
+
 t('dictationOutcome: nghe đúng chưa đủ, phải tự đánh giá nhớ nghĩa; quên nghĩa hay nghe sai đều về hộp 1', () => {
   // Gõ sai hoặc bỏ qua: xong luôn, sai
   assert.deepStrictEqual(C.dictationOutcome('recieve', 'receive', null), { spelled: false, needRecall: false, done: true, ok: false, reason: 'nghe-sai' });

@@ -3287,6 +3287,9 @@
     // Kho album mở sẵn ở nhóm "Đề tài B1–B2"; albLevel/albTopic chỉ lọc trong nhóm đó.
     let albGroup = 'Đề tài B1–B2', albLevel = '', albTopic = '', albSearch = '', albLimit = 24, catalogOpen = true;
     let reviewQ = '', newQ = '', newAlbFilter = '';
+    // Sổ từ: lọc theo hộp ('' | 'due' | '1'..'5') và trang hiện tại của từng danh sách
+    const WORDS_PER_PAGE = 50;
+    let reviewBox = '', reviewPage = 1, newPage = 1;
     let bufCounts = { vocab_quiz: null, new_word_cards: null };
     let batchGuideBusy = false;
     let dead = false;
@@ -3330,15 +3333,31 @@
       </div>`;
     }
 
+    // Thanh chia trang cho sổ từ: kind 'w' (đang ôn) hoặc 'n' (từ mới).
+    function pagerHtml(pg, kind) {
+      if (pg.pages <= 1) return pg.total ? `<div class="word-pager small muted">${pg.total} từ</div>` : '';
+      return `<div class="word-pager">
+        <button type="button" class="btn sm" data-${kind}page="prev" ${pg.page <= 1 ? 'disabled' : ''}>‹ Trước</button>
+        <span class="small muted">Trang <b>${pg.page}</b>/${pg.pages} · từ ${pg.from}–${pg.to} / ${pg.total}</span>
+        <button type="button" class="btn sm" data-${kind}page="next" ${pg.page >= pg.pages ? 'disabled' : ''}>Sau ›</button>
+      </div>`;
+    }
+    const boxSelHtml = w => {
+      const b = w.box || 1;
+      return `<select class="box-sel b${b}" data-box-for="${esc(w.id)}" title="Đổi hộp (hộp 1 ôn ngay hôm nay, hộp cao hơn ôn thưa hơn)" aria-label="Hộp của ${esc(w.word)}">${[1, 2, 3, 4, 5].map(x => `<option value="${x}" ${x === b ? 'selected' : ''}>Hộp ${x}</option>`).join('')}</select>`;
+    };
+
     function renderReviewWordList() {
       const el = $('#wordList');
       if (!el) return;
       const n = String(reviewQ || '').toLowerCase().trim();
-      const list = C.learnedWords(V).filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
-      const shown = list.slice(0, 60);
-      el.innerHTML = shown.length
-        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div><span class="badge boxb b${w.box || 1}">Hộp ${w.box || 1}</span><span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
-          (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ nữa, gõ để tìm.</div>` : '')
+      const list = C.learnedWords(V)
+        .filter(w => C.wordBoxFilter(w, reviewBox, k))
+        .filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
+      const pg = C.pageList(list, reviewPage, WORDS_PER_PAGE);
+      reviewPage = pg.page;
+      el.innerHTML = pg.items.length
+        ? pagerHtml(pg, 'w') + pg.items.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div>${boxSelHtml(w)}<span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') + pagerHtml(pg, 'w')
         : '<div class="empty">Không có từ đang ôn nào khớp.</div>';
     }
 
@@ -3347,12 +3366,16 @@
       if (!el) return;
       const n = String(newQ || '').toLowerCase().trim();
       const list = C.newWordsList(V, newAlbFilter || '__all__').filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
-      const shown = list.slice(0, 60);
-      el.innerHTML = shown.length
-        ? shown.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)}${w.wantLearn ? ' <span class="badge ok">chọn học</span>' : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ' <span class="badge soft">chưa phân album</span>'}</b><span>${esc(w.meaning || 'Chưa học — AI sẽ soạn nghĩa, mẹo nhớ và ví dụ khi vào lượt học')}</span></div><button class="btn sm ghost" data-known="${esc(w.id)}" title="Chuyển thẳng hộp 4, không tính hạn mức ngày">Đã biết</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') +
-          (list.length > 60 ? `<div class="empty small">Còn ${list.length - 60} từ mới nữa, gõ hoặc lọc theo album để xem.</div>` : '')
+      const pg = C.pageList(list, newPage, WORDS_PER_PAGE);
+      newPage = pg.page;
+      el.innerHTML = pg.items.length
+        ? pagerHtml(pg, 'n') + pg.items.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)}${w.wantLearn ? ' <span class="badge ok">chọn học</span>' : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ' <span class="badge soft">chưa phân album</span>'}</b><span>${esc(w.meaning || 'Chưa học — AI sẽ soạn nghĩa, mẹo nhớ và ví dụ khi vào lượt học')}</span></div><button class="btn sm ghost" data-known="${esc(w.id)}" title="Chuyển thẳng hộp 4, không tính hạn mức ngày">Đã biết</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') + pagerHtml(pg, 'n')
         : '<div class="empty">Chưa có từ mới nào chờ học trong bộ lọc này. Hãy chọn và nhập một album ở phía trên!</div>';
     }
+    // Thêm từ (addWord) vẽ lại sổ bằng hàm của trang này để giữ bộ lọc hộp và trang đang xem
+    const refreshHook = () => renderReviewWordList();
+    wordListRefresh = refreshHook;
+    onCleanup(() => { if (wordListRefresh === refreshHook) wordListRefresh = null; });
 
     function renderAlbumCards() {
       const box = $('#albumGridBox');
@@ -3465,9 +3488,11 @@
           <div class="section-title">${I('book-open')}Sổ từ đang ôn (${vs.total}) <span class="spacer"></span>
             <div class="row">
               ${missingGuides.length ? `<button type="button" class="btn sm" data-act="batch-word-guide" ${batchGuideBusy ? 'disabled' : ''}>${I('lightbulb')}${batchGuideBusy ? 'Đang soạn ' + missingGuides.length + ' từ…' : 'Soạn cách nhớ ' + missingGuides.length + ' từ đến hạn'}</button>` : ''}
+              <div class="select"><select id="boxFilter" aria-label="Lọc theo hộp"><option value="" ${reviewBox === '' ? 'selected' : ''}>Mọi hộp (${vs.total})</option><option value="due" ${reviewBox === 'due' ? 'selected' : ''}>Đến hạn hôm nay (${vs.due})</option>${[1, 2, 3, 4, 5].map(b => `<option value="${b}" ${reviewBox === String(b) ? 'selected' : ''}>Hộp ${b} (${vs.boxes[b]})</option>`).join('')}</select></div>
               <input class="input sm-input" id="q" placeholder="Tìm từ, nghĩa hoặc album…" value="${esc(reviewQ)}">
             </div>
           </div>
+          <p class="small muted" style="margin:-6px 0 8px">Thấy từ nằm sai hộp thì chọn lại hộp ở cột "Hộp": hộp 1 ôn ngay hôm nay, hộp 2–5 ôn lại sau 2, 4, 8, 16 ngày.</p>
           <div class="card" id="wordList"></div>`;
       } else {
         const importedAlbumOpts = ns.albums.filter(a => a.pending > 0);
@@ -3547,8 +3572,8 @@
     }).catch(() => {});
 
     view.oninput = e => {
-      if (e.target.id === 'q') { reviewQ = e.target.value; renderReviewWordList(); }
-      if (e.target.id === 'nq') { newQ = e.target.value; renderNewWordList(); }
+      if (e.target.id === 'q') { reviewQ = e.target.value; reviewPage = 1; renderReviewWordList(); }
+      if (e.target.id === 'nq') { newQ = e.target.value; newPage = 1; renderNewWordList(); }
       if (e.target.id === 'albSearch') { albSearch = e.target.value; albLimit = 24; renderAlbumCards(); }
       if (e.target.id === 'importAlbum') importAlbumText = e.target.value;
     };
@@ -3559,7 +3584,25 @@
       }
       if (e.target.id === 'newAlbFilter') {
         newAlbFilter = e.target.value;
+        newPage = 1;
         renderNewWordList();
+      }
+      if (e.target.id === 'boxFilter') {
+        reviewBox = e.target.value;
+        reviewPage = 1;
+        renderReviewWordList();
+      }
+      const boxSel = e.target.closest('[data-box-for]');
+      if (boxSel) {
+        const idx = V.findIndex(x => x.id === boxSel.dataset.boxFor);
+        if (idx < 0) return;
+        const before = V[idx];
+        V[idx] = C.setWordBox(before, Number(boxSel.value), k);
+        saveVocab();
+        toast('Đã chuyển "' + before.word + '" sang hộp ' + V[idx].box + (V[idx].due <= k ? ', ôn ngay hôm nay' : ', ôn lại ngày ' + viDate(V[idx].due).slice(0, 5)), 'ok');
+        renderSidebar(routeKey());
+        render(); // cập nhật số từng hộp, số đến hạn; giữ nguyên bộ lọc và trang
+        return;
       }
       if (e.target.id === 'albTopic') {
         albTopic = e.target.value;
@@ -3574,6 +3617,16 @@
         S.vocabTab = tab; save();
         render();
         if (tab === 'new' && !WORDLISTS) loadWordlists(true).then(() => { if (!dead && tab === 'new') render(); }).catch(() => {});
+        return;
+      }
+      // Chuyển trang sổ từ; nút ở cuối danh sách thì cuộn lên đầu danh sách
+      const wp = e.target.closest('[data-wpage]');
+      const np = e.target.closest('[data-npage]');
+      if (wp || np) {
+        const step = (wp || np).dataset[wp ? 'wpage' : 'npage'] === 'next' ? 1 : -1;
+        if (wp) { reviewPage += step; renderReviewWordList(); } else { newPage += step; renderNewWordList(); }
+        const box = $(wp ? '#wordList' : '#newWordList');
+        if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
         return;
       }
       const ag = e.target.closest('[data-agroup]');
@@ -3745,7 +3798,9 @@
       }
     };
   }
+  let wordListRefresh = null;   // trang Từ vựng đặt hàm vẽ sổ có phân trang và lọc hộp
   function renderWordList(q) {
+    if (wordListRefresh) return wordListRefresh();
     const el = $('#wordList');
     if (!el) return;
     const n = String(q || '').toLowerCase().trim();
