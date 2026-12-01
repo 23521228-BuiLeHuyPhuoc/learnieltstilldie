@@ -210,6 +210,9 @@ t('Album idiom: nạp từ git (không cần thư mục người dùng), giữ i
     assert.strictEqual(eKtb.register, 'trung-tinh');
     assert.strictEqual(eKtb.use_vi, ktb.use_vi);
     assert.strictEqual(eKtb.cambridge, ktb.cambridge);
+    assert.strictEqual(eKtb.examples.length, 1, 'câu ví dụ soạn sẵn đi theo thẻ idiom');
+    assert.ok(/two birds with one stone/i.test(eKtb.examples[0].en));
+    assert.ok(eKtb.examples[0].vi.length > 0);
 
     const ePyw = r.addedEntries.find(e => e.word === 'pull your weight');
     assert.strictEqual(ePyw.kind, 'idiom');

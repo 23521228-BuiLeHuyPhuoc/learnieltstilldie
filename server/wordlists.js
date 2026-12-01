@@ -224,6 +224,7 @@ function albumImportItems(album) {
         cambridge: String(meta.cambridge || '').trim(),
       };
       if (meta.literal_vi) item.literal_vi = String(meta.literal_vi).trim();
+      if (meta.example_en) item.examples = [{ en: String(meta.example_en).trim(), vi: String(meta.example_vi || '').trim() }];
       return item;
     });
   }

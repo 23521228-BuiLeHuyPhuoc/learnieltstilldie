@@ -1311,3 +1311,14 @@ Spec: `docs/superpowers/specs/2026-12-01-cum-tu-paraphrase-idiom-design.md` (ph�
     - `node --check` cho từng file: `scripts/check-idioms.js`, `scripts/check-content.js`, `server/phrase-albums.js`, `server/wordlists.js`, `server/prompts.js`, `js/app.js`, `tests/phrase-albums.test.js`, `tests/wordlists.test.js`, `tests/prompts.test.js`
     - Chạy mọi file trong `tests/` (đặc biệt `node tests/phrase-albums.test.js`, `node tests/wordlists.test.js`, `node tests/prompts.test.js`) và xem từng dòng `✗`
     - Chạy server thử (`TRAM_USER_DIR` riêng, cổng khác) để kiểm trực tiếp nhóm album **Idiom** trên trang Từ vựng, Lướt nhanh, Học từ mới (bước 1 & mặt sau thẻ), dòng nguồn, link Tra Cambridge, chế độ tối và khung 375 px.
+
+## Claude review đợt Q, R, S (2026-12-01)
+Neon không chạy được lệnh trong terminal, nên các mục "Cần kiểm tra tiếp" ở trên đã được Claude chạy lại: `node --check`, đủ 27 file test, `check-content.js`, `check-collocations.js`, `check-idioms.js` đều đạt. Đã commit ở `a862a3e` và commit sau đó.
+- **Nội dung đã sửa:**
+  - Collocation: 10 câu chọn động từ có phương án nhiễu mà vẫn đúng (take a decision kiểu Anh-Anh, do a presentation, gave their best, do a monthly report, grow awareness…) đã thay phương án nhiễu; sửa lời giải thích cho khớp.
+  - Idiom: sửa 4 thành ngữ Việt chép lệch (lắm thầy thối ma, tiền đâu phải lá mít, nước đổ khó hốt, đến đâu hay đến đó). Tra Cambridge qua tìm kiếm web (trang Cambridge chặn trình duyệt tự động bằng xác minh chống bot): sửa 10 link sai đường dẫn, bỏ "slow and steady wins the race" vì Cambridge không có mục riêng (còn 149 idiom). Khoảng 130 link còn lại theo đúng mẫu tên mục của Cambridge nhưng chưa tra từng cái; link sai thì Cambridge chỉ hiện trang gợi ý.
+  - Paraphrase: câu ví dụ của kỹ thuật đồng nghĩa đổi "overhead expenses" (đổi nghĩa) thành "running costs".
+- **Giao diện đã sửa:** bỏ nút "Ôn các mục này" bị lặp ở Bẫy collocation; đổi chữ "quality 3" sang lời dễ hiểu; thẻ idiom có câu ví dụ soạn sẵn (`example_en`/`example_vi` đi qua `info` → `examples`); mặt trước thẻ (Lướt nhanh, bước 1 Học từ mới) ẩn dòng thành ngữ Việt tương đương để không lộ nghĩa trước khi đoán (`idiomMetaHtml(w, { hideEq: true })`), mặt sau và modal Cách nhớ vẫn hiện.
+- **Đã thử trên server thử 8782 (dữ liệu bản sao, agy giả):** chơi hết một lượt Bẫy collocation (chọn sai, gợi ý, sửa lỗi, tổng kết, Ôn tập, bấm mục ôn mở đúng câu); màn Paraphrase (trang chính, lấy câu từ kho đã nạp sẵn một câu thử, gợi ý, đếm từ); nhập album Idiom và Lướt nhanh (nhãn, mức trang trọng, link Cambridge mở tab mới).
+- **Chưa thử được (cần AI thật):** chấm Paraphrase, Bàn luận thêm, AI soạn câu paraphrase, thẻ Học từ mới cho cụm/idiom.
+- **Có sẵn từ trước, chưa sửa:** khi đường dẫn agy sai, `ai.enqueue` xếp việc chờ mãi (trạng thái `missing` chỉ gỡ khi gọi `ai.retry()`), nên `buffer/take?wait=1` quay vòng "Đang lấy câu…" thay vì báo lỗi; thanh trên cùng tràn ngang ở khung khoảng 620 px.

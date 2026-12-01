@@ -211,6 +211,11 @@ function buildIdiomAlbums(data, opts) {
           literal_vi: cleanSpaces(it.literal_vi),
           cambridge: cleanSpaces(it.cambridge),
         };
+        // Câu ví dụ soạn sẵn: thẻ có ví dụ ngay cả khi AI chưa soạn thẻ học.
+        if (cleanSpaces(it.example_en)) {
+          info[it.idiom].example_en = cleanSpaces(it.example_en);
+          if (cleanSpaces(it.example_vi)) info[it.idiom].example_vi = cleanSpaces(it.example_vi);
+        }
       });
       albums.push({
         album: 'Idiom · ' + tpVi + (parts > 1 ? ' · phần ' + (i + 1) + '/' + parts : ''),

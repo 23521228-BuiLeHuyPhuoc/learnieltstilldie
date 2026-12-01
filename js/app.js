@@ -3011,7 +3011,7 @@
     const use = String(w.use_vi || '').trim();
     const cam = idiomCambridgeUrl(w);
     const parts = [];
-    if (eq) parts.push(`<div class="idiom-eq" title="Thành ngữ tiếng Việt tương đương">≈ <b>${esc(eq)}</b></div>`);
+    if (eq && !o.hideEq) parts.push(`<div class="idiom-eq" title="Thành ngữ tiếng Việt tương đương">≈ <b>${esc(eq)}</b></div>`);
     if (use) parts.push(`<div class="idiom-use small muted">${esc(use)}</div>`);
     if (cam) parts.push(`<div class="idiom-links"><a class="btn sm ghost idiom-cam-link" href="${esc(cam)}" target="_blank" rel="noopener noreferrer">${I('external-link')}Tra Cambridge</a></div>`);
     if (!parts.length) return '';
@@ -5054,7 +5054,7 @@
       } else {
         const inputCls = answered ? (answered.ok ? ' right' : ' wrong') : '';
         const hintHtml = usedHint && !answered
-          ? `<div class="colloc-hint-box">${I('lightbulb')}<span>Gợi ý: <code>${esc(C.collocHint(it))}</code></span><span class="small muted">(đúng sẽ tính quality 3)</span></div>`
+          ? `<div class="colloc-hint-box">${I('lightbulb')}<span>Gợi ý: <code>${esc(C.collocHint(it))}</code></span><span class="small muted">(đã xem gợi ý: làm đúng vẫn ôn lại sớm hơn)</span></div>`
           : '';
         questionHtml = `
           <div class="q-meta">
@@ -5081,7 +5081,7 @@
       let feedbackHtml = '';
       if (answered) {
         const verdictText = answered.ok
-          ? (answered.usedHint ? 'Đúng (có gợi ý · quality 3)' : 'Chính xác!')
+          ? (answered.usedHint ? 'Đúng (có xem gợi ý)' : 'Chính xác!')
           : 'Chưa đúng';
         const phraseLabel = it.type === 'verb' ? it.phrase : answered.expected;
         feedbackHtml = `
@@ -5643,7 +5643,7 @@
               <div class="learn-big-word">${esc(card.word || w.word)}</div>
               ${w.pattern ? `<div class="small muted" title="Dạng đầy đủ của cụm: sb = ai đó, sth = cái gì đó">${esc(w.pattern)}</div>` : ''}
               ${card.ipa ? `<div class="learn-ipa">${esc(card.ipa)}</div>` : ''}
-              ${idiomMetaHtml(w, { center: true })}
+              ${idiomMetaHtml(w, { center: true, hideEq: true })}
               <div class="row center" style="margin-top:4px">
                 <button class="btn" data-say="${esc(card.word || w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
                 <button class="btn ghost sm" data-say-slow="${esc(card.word || w.word)}">Nghe chậm</button>
@@ -6024,7 +6024,7 @@
             ${w.kind === 'idiom' ? `<div class="row center"><span class="badge soft">idiom</span>${idiomRegisterBadgeHtml(w)}</div>` : ''}
             ${w.ipa || (w.pos && w.kind !== 'idiom') ? `<div class="small muted">${esc(w.ipa || '')}${w.pos && w.kind !== 'idiom' ? ' · ' + esc(w.pos) : ''}</div>` : ''}
             ${wordLevelText(w.word) ? `<span class="badge soft" title="Mức trình độ theo từng nguồn">${esc(wordLevelText(w.word))}</span>` : ''}
-            ${idiomMetaHtml(w, { center: true })}
+            ${idiomMetaHtml(w, { center: true, hideEq: true })}
             <button class="btn sm ghost" data-say="${esc(w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
             <div class="skim-btns">
               <button class="btn skim-btn known" data-act="known">${I('check')}<span><b>Đã biết</b><small>Vào hộp 4 · không tốn hạn mức</small></span><kbd>1</kbd></button>
