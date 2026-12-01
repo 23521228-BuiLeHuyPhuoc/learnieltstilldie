@@ -689,7 +689,7 @@ async function api(req, res, pathname, query) {
     if (!wordList) {
       const found = (getWordlistCatalog().albums || []).find(a => a.album === albumName);
       if (!found) return send(res, 404, { error: 'Không tìm thấy album "' + albumName + '"' });
-      wordList = found.words;
+      wordList = Wordlists.albumImportItems(found);
       source = source || found.source;
     }
     if (!albumName) return send(res, 400, { error: 'Thiếu tên album' });

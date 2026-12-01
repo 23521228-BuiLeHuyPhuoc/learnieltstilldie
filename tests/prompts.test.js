@@ -931,4 +931,13 @@ t('grade_speaking đọc to: bản chữ máy bịa / không nghe ra thì dặn 
   assert.ok(!TASKS.grade_speaking.prompt({ kind: 's_q11', parts: [{ question: 'Q?', seconds: 60, transcript: 'jogging club', asr: 'gemini' }] }).includes('could NOT understand'));
 });
 
+t('word_learn: có cụm từ thì thêm hướng dẫn soạn thẻ cụm (pattern, mức trang trọng), chỉ có từ đơn thì không', () => {
+  const p = TASKS.word_learn.prompt({ words: [{ id: 'a', word: 'account for', kind: 'phrase', pattern: 'account for sth', album: 'Cụm B2 · Oxford Phrase List' }] });
+  assert.ok(p.includes('MULTI-WORD PHRASES'));
+  assert.ok(p.includes('"pattern":"account for sth"'));
+  assert.ok(/register/.test(p));
+  const w = TASKS.word_learn.prompt({ words: [{ id: 'b', word: 'summit' }] });
+  assert.ok(!w.includes('MULTI-WORD PHRASES'));
+});
+
 console.log(pass + ' test prompt đạt');

@@ -136,6 +136,39 @@ t('summarizeCatalog: tên hiển thị mới cho album cũ (khóa giữ nguyên)
   assert.strictEqual(sum.topicGroup, 'Đề tài B1–C2');
 });
 
+t('Album cụm từ: nạp từ thư mục người dùng, nhóm riêng, nhập vào sổ kèm kind và dạng đầy đủ', () => {
+  const os = require('os');
+  const root = path.join(__dirname, '..');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-pa-'));
+  try {
+    assert.strictEqual(WL.loadPhraseAlbums(tmp).albums.length, 0);
+    fs.mkdirSync(path.join(tmp, 'wordlists'));
+    fs.writeFileSync(path.join(tmp, 'wordlists', 'phrase-albums.json'), JSON.stringify({
+      sources: [{ short: 'Oxford Phrase List' }, { short: 'OPAL' }],
+      albums: [{ album: 'Cụm B2 · Oxford Phrase List', source: 'Oxford Phrase List', kind: 'phrase', level: 'B2', part: 1, parts: 1, words: ['account for', 'at once'], patterns: { 'account for': 'account for sth' } }],
+    }));
+    const cat = WL.loadWordlistCatalog(root, tmp);
+    const al = cat.albums.find(a => a.album === 'Cụm B2 · Oxford Phrase List');
+    assert.ok(al, 'album cụm phải có trong kho');
+    assert.strictEqual(al.group, 'Cụm từ & collocation');
+    assert.strictEqual(al.kind, 'phrase');
+    const items = WL.albumImportItems(al);
+    assert.deepStrictEqual(items[0], { word: 'account for', kind: 'phrase', pos: 'phrase', pattern: 'account for sth' });
+    assert.deepStrictEqual(WL.albumImportItems({ words: ['symptom'] }), ['symptom'], 'album từ đơn vẫn là chuỗi');
+    const r = WL.importWordsIntoVocab([], items, { album: al.album, source: al.source, today: '2026-12-01' });
+    assert.strictEqual(r.added, 2);
+    assert.strictEqual(r.addedEntries[0].kind, 'phrase');
+    assert.strictEqual(r.addedEntries[0].pattern, 'account for sth');
+    assert.strictEqual(r.addedEntries[1].pattern, undefined, 'dạng đầy đủ trùng khóa thì không lưu');
+    const sum = WL.summarizeCatalog(cat, []);
+    assert.ok(sum.groups.includes('Cụm từ & collocation'));
+    assert.strictEqual(sum.phraseSources.length, 2);
+    assert.strictEqual(sum.albums.find(a => a.album === al.album).kind, 'phrase');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 t('loadTopicAlbums: ưu tiên bản B1–C2 trong thư mục người dùng, có wordLevels; không có thì dùng bản git', () => {
   const os = require('os');
   const root = path.join(__dirname, '..');

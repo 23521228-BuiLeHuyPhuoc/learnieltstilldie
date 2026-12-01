@@ -206,8 +206,20 @@ function wordLearnPrompt({ words: wordList, etymology }) {
     if (w.meaning) o.meaning_hint = w.meaning;
     if (w.album) o.album = w.album;
     if (w.context) o.context = String(w.context).slice(0, 200);
+    if (w.kind) o.kind = w.kind;
+    if (w.pattern) o.pattern = w.pattern;
     return o;
   });
+  const hasPhrase = list.some(o => o.kind || String(o.word || '').trim().indexOf(' ') > 0);
+  const phraseBlock = hasPhrase ? `
+Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space; "pattern" shows the full form, e.g. "account for sth"). For each phrase:
+- "pos": "phrase"; "ipa"/"phonetic_vi" cover the whole phrase.
+- "meaning_vi": the meaning of the whole phrase, not word by word.
+- "explain_vi": say what it combines with (sb / sth / doing sth / a clause), its register (trang trọng / trung tính / thân mật) and whether it suits a TOEIC Writing essay, an email or Speaking; give the commonest mistake Vietnamese learners make with it if there is one.
+- "mnemonic_vi": tie memory to the literal image of its parts or to its function (e.g. "rào đón ý kiến"); do NOT invent Latin roots. "etymology_vi" may be "" and "word_family" may be [].
+- "collocations": 2-3 frequent combinations or near-synonymous phrases (with Vietnamese meanings), e.g. for "account for": "account for 30% of", "explain".
+- "guess_sentence", "examples", "check_fill": use the phrase naturally (fill the blank with the whole phrase or its key words); options must be phrases of the same kind.
+` : '';
   const hasEty = Array.isArray(etymology) && etymology.length > 0;
   const etyBlock = hasEty
     ? '\nWord-root hints from the learner\'s Etymology Notebook (ONLY use a hint when it genuinely matches the target word\'s real etymology; ignore coincidental spelling overlap):\n' +
@@ -222,7 +234,7 @@ function wordLearnPrompt({ words: wordList, etymology }) {
   return `${HEAD}
 You are an engaging English vocabulary coach for a Vietnamese learner preparing for TOEIC & IELTS.
 Create a rich, memory-boosting learning card for EACH English word below (copy each exact "id" into "wordId").
-Words: ${JSON.stringify(list)}${etyBlock}
+Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}
 Requirements for EACH word:
 - "wordId": exact "id" from the list above.
 - "word": the English word.

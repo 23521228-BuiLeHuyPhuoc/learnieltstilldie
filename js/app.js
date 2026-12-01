@@ -47,7 +47,7 @@
   // ---------------- Dữ liệu ----------------
   let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, WORDLISTS = null;
   // Mức theo nguồn và danh sách nguồn của album đề tài: giữ riêng vì WORDLISTS bị xóa sau mỗi lần nhập album.
-  let WORDLIST_META = { levels: [], topicSources: [], wordLevels: {} };
+  let WORDLIST_META = { levels: [], topicSources: [], wordLevels: {}, phraseSources: [] };
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
@@ -2958,7 +2958,7 @@
         const hasOx = srcs.some(s => /oxford/i.test(String(s && s.short)));
         const hasOc = srcs.some(s => /octanove/i.test(String(s && s.short)));
         const lv = WORDLIST_META.levels && WORDLIST_META.levels.length ? WORDLIST_META.levels : ['B1', 'B2'];
-        return `<div><b>Album đề tài ${esc(lv[0] + '–' + lv[lv.length - 1])}:</b> ${hasOx || hasOc ? 'mỗi từ lấy <b>mức cao hơn</b> giữa CEFR-J và Oxford (từ hai nguồn đó không có thì theo Octanove), thẻ từ ghi mức theo từng nguồn (ví dụ "CEFR-J B1 · Oxford B2"). ' : ''}<a href="http://www.cefr-j.org/download.html" target="_blank" rel="noopener">CEFR-J Wordlist 1.5</a> (A1–B2; Yukio Tono, Tokyo University of Foreign Studies; dùng miễn phí, có ghi nguồn, bản quyền Tono Laboratory)${hasOx ? '; <a href="https://www.oxfordlearnersdictionaries.com/wordlists/oxford3000-5000" target="_blank" rel="noopener">Oxford 3000 &amp; 5000</a> (B2–C1; Oxford University Press, chọn theo Oxford English Corpus hơn 2 tỉ từ; chỉ dùng trong máy để xếp mức)' : ''}${hasOc ? '; <a href="https://github.com/openlanguageprofiles/olp-en-cefrj" target="_blank" rel="noopener">Octanove Vocabulary Profile C1/C2</a> (Octanove Labs, giấy phép CC BY-SA 4.0)' : ''}. Đề tài: một phần theo nhãn CoreInventory/Threshold có sẵn trong CEFR-J, phần lớn do Trạm học tự phân; từ không thuộc đề tài nào vào nhóm "Từ đa dụng" theo từ loại.</div>`;
+        return `<div><b>Album đề tài ${esc(lv[0] + '–' + lv[lv.length - 1])}:</b> ${hasOx || hasOc ? 'mỗi từ lấy <b>mức cao hơn</b> giữa CEFR-J và Oxford (từ hai nguồn đó không có thì theo Octanove), thẻ từ ghi mức theo từng nguồn (ví dụ "CEFR-J B1 · Oxford B2"). ' : ''}<a href="http://www.cefr-j.org/download.html" target="_blank" rel="noopener">CEFR-J Wordlist 1.5</a> (A1–B2; Yukio Tono, Tokyo University of Foreign Studies; dùng miễn phí, có ghi nguồn, bản quyền Tono Laboratory)${hasOx ? '; <a href="https://www.oxfordlearnersdictionaries.com/wordlists/oxford3000-5000" target="_blank" rel="noopener">Oxford 3000 &amp; 5000</a> (B2–C1; Oxford University Press, chọn theo Oxford English Corpus hơn 2 tỉ từ; chỉ dùng trong máy để xếp mức)' : ''}${hasOc ? '; <a href="https://github.com/openlanguageprofiles/olp-en-cefrj" target="_blank" rel="noopener">Octanove Vocabulary Profile C1/C2</a> (Octanove Labs, giấy phép CC BY-SA 4.0)' : ''}. Đề tài: một phần theo nhãn CoreInventory/Threshold có sẵn trong CEFR-J, phần lớn do Trạm học tự phân; từ không thuộc đề tài nào vào nhóm "Từ đa dụng" theo từ loại.</div>` + ((WORDLIST_META.phraseSources || []).length ? `<div style="margin-top:6px"><b>Cụm từ &amp; collocation:</b> <a href="https://www.oxfordlearnersdictionaries.com/wordlists/oxford-phrase-list" target="_blank" rel="noopener">Oxford Phrase List</a> (cụm B1–C1 xếp theo CEFR) và <a href="https://www.oxfordlearnersdictionaries.com/wordlists/opal" target="_blank" rel="noopener">OPAL</a> (Oxford Phrasal Academic Lexicon, cụm viết và nói theo chức năng: rào đón, tương phản, nguyên nhân – kết quả…), Oxford University Press; chỉ dùng trong máy. Thẻ cụm ghi dạng đầy đủ (sb = ai đó, sth = cái gì đó); nghĩa, ví dụ, cách dùng do AI soạn.</div>` : '');
       })()}
       <div style="margin-top:6px"><b>Kho cũ (TOEIC, Kinh doanh &amp; công sở, Học thuật, Nền tảng, Tần suất):</b> Dự án <a href="https://www.newgeneralservicelist.com" target="_blank" rel="noopener">New General Service List</a> (Browne, Culligan, Phillips): TSL 1.2, BSL 1.20, NAWL 1.2, NGSL 1.2 và danh sách tần suất NGSL 31K. Giấy phép <b>CC BY-SA 4.0</b>. Trạm học chỉ dùng danh sách từ; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.${usingSample ? ' <span class="badge warn">Đang dùng file mẫu data/samples/new-words-sample.json</span>' : ''}</div>
     </div>`;
@@ -2977,6 +2977,8 @@
     return C.wordLevelLabel(m[w] || m[w.toLowerCase()] || '');
   }
   function albumMixText(a) {
+    if (a && a.kind === 'phrase') return a.level ? 'cụm mức ' + a.level : 'cụm theo chức năng';
+    if (a && a.kind === 'idiom') return 'idiom';
     if (a && a.level) return 'mức ' + a.level;
     if (!a || !a.mix) return '';
     return 'trình độ: ' + C.levelMixLabel(a.mix);
@@ -3001,7 +3003,7 @@
   async function loadWordlists(force) {
     if (WORDLISTS && !force) return WORDLISTS;
     WORDLISTS = await api('/wordlists');
-    WORDLIST_META = { levels: WORDLISTS.levels || [], topicSources: WORDLISTS.topicSources || [], wordLevels: WORDLISTS.wordLevels || {} };
+    WORDLIST_META = { levels: WORDLISTS.levels || [], topicSources: WORDLISTS.topicSources || [], wordLevels: WORDLISTS.wordLevels || {}, phraseSources: WORDLISTS.phraseSources || [] };
     (WORDLISTS.albums || []).forEach(a => { if (a && a.album) ALBUM_TITLES.set(a.album, a.title || a.album); });
     return WORDLISTS;
   }
@@ -5165,6 +5167,7 @@
             <div class="card card-pad center-col learn-card-step1">
               <div class="row center">${w.album ? `<span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${card.pos ? `<span class="badge soft">${esc(C.normPos(card.pos))}</span>` : ''}${wordLevelText(w.word) ? `<span class="badge soft" title="Mức trình độ theo từng nguồn">${esc(wordLevelText(w.word))}</span>` : ''}</div>
               <div class="learn-big-word">${esc(card.word || w.word)}</div>
+              ${w.pattern ? `<div class="small muted" title="Dạng đầy đủ của cụm: sb = ai đó, sth = cái gì đó">${esc(w.pattern)}</div>` : ''}
               ${card.ipa ? `<div class="learn-ipa">${esc(card.ipa)}</div>` : ''}
               <div class="row center" style="margin-top:4px">
                 <button class="btn" data-say="${esc(card.word || w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
@@ -5541,6 +5544,7 @@
               <span class="badge soft">Đã biết (hộp 4): ${knownN}</span>
             </div>
             <div class="skim-word">${esc(w.word)}</div>
+            ${w.pattern ? `<div class="small muted" title="Dạng đầy đủ của cụm: sb = ai đó, sth = cái gì đó">${esc(w.pattern)}</div>` : ''}
             ${w.ipa || w.pos ? `<div class="small muted">${esc(w.ipa || '')}${w.pos ? ' · ' + esc(w.pos) : ''}</div>` : ''}
             ${wordLevelText(w.word) ? `<span class="badge soft" title="Mức trình độ theo từng nguồn">${esc(wordLevelText(w.word))}</span>` : ''}
             <button class="btn sm ghost" data-say="${esc(w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
