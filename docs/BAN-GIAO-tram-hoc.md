@@ -1186,3 +1186,9 @@ Người dùng muốn nằm học trên điện thoại. Không deploy lên Rend
   - Server thử 8780 + cổng điện thoại 8790 ở 127.0.0.1 (dữ liệu thử): chưa PIN → 302; sai PIN → 401; đúng PIN → 303 + cookie; đổi PIN → cookie cũ 401; `/api/fixbot`, `/api/phone`, PUT settings → 403; Host lạ, Origin lạ → 403; quá số lần sai → 429; tắt → cổng đóng.
   - Trang PIN và app trên màn 375 px. "Sửa app" không gắn khi hostname không phải localhost (chạy `fixbot-ui.js` trong vm).
 - **Chưa kiểm:** điện thoại thật qua Wi-Fi. Máy này chỉ có quy tắc tường lửa cho node.exe ở profile Public, còn Wi-Fi đang là Private, nên có thể phải chạy lệnh `New-NetFirewallRule` (quyền admin) ghi trong Cài đặt.
+
+## Claude: Nghe rồi gõ hỏi thêm có nhớ nghĩa không (2026-12-01)
+Người dùng: nghe ra từ không có nghĩa là nhớ nghĩa, quên nghĩa cũng phải về hộp 1.
+- `C.dictationOutcome(typed, word, recall)`: gõ sai hoặc bỏ qua thì xong luôn (sai). Gõ đúng thì trả `needRecall`; người học bấm **Quên nghĩa (1)** hoặc **Nhớ nghĩa (2)** (giống Lật thẻ). Nghĩa che cho tới khi bấm. Quên nghĩa thì `review(false)`: hộp 1, ôn lại ngày mai.
+- `gameDictation` có 3 bước: `type` → `recall` → `result`. Màn tổng kết tách "Nghe đúng" và "Nhớ nghĩa"; danh sách "Từ về hộp 1" có nhãn "quên nghĩa" / "nghe sai". XP chỉ tính từ nghe đúng và nhớ nghĩa.
+- Đã thử trên 8780 (dữ liệu thử): Quên → hộp 1, hẹn ngày mai; Nhớ → hộp 1 lên 2; gõ sai → hộp 1. Test mới trong `tests/core.test.js`.

@@ -454,6 +454,30 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   assert.strictEqual(fullDone.cls, 'ok');
 });
 
+t('dictationOutcome: nghe đúng chưa đủ, phải tự đánh giá nhớ nghĩa; quên nghĩa hay nghe sai đều về hộp 1', () => {
+  // Gõ sai hoặc bỏ qua: xong luôn, sai
+  assert.deepStrictEqual(C.dictationOutcome('recieve', 'receive', null), { spelled: false, needRecall: false, done: true, ok: false, reason: 'nghe-sai' });
+  assert.strictEqual(C.dictationOutcome('', 'receive', 'nho').ok, false); // bỏ qua thì không được chọn "nhớ"
+  // Gõ đúng (không phân biệt hoa thường, khoảng trắng): chờ tự đánh giá
+  const wait = C.dictationOutcome('  Receive ', 'receive', null);
+  assert.strictEqual(wait.spelled, true);
+  assert.strictEqual(wait.needRecall, true);
+  assert.strictEqual(wait.done, false);
+  assert.strictEqual(wait.ok, null);
+  assert.strictEqual(C.dictationOutcome('receive', 'receive', 'khac').needRecall, true);
+  // Nhớ nghĩa: đúng, lên hộp; quên nghĩa: sai, về hộp 1
+  assert.deepStrictEqual(C.dictationOutcome('receive', 'receive', 'nho'), { spelled: true, needRecall: false, done: true, ok: true, reason: 'nho' });
+  const quen = C.dictationOutcome('receive', 'receive', 'quen');
+  assert.strictEqual(quen.ok, false);
+  assert.strictEqual(quen.reason, 'quen-nghia');
+  // Nối với Leitner: quên nghĩa → hộp 1, ôn lại ngày mai
+  const w = { id: 'receive', word: 'receive', box: 3, due: '2026-12-01' };
+  const after = C.review(w, quen.ok, '2026-12-01');
+  assert.strictEqual(after.box, 1);
+  assert.strictEqual(after.due, '2026-12-02');
+  assert.strictEqual(C.review(w, true, '2026-12-01').box, 4);
+});
+
 t('albumTitle: tên album cũ dễ chọn, khóa không đổi; album đề tài và album tự nhập giữ nguyên tên', () => {
   assert.strictEqual(C.albumTitle('TOEIC (TSL) · nhóm 3'), 'TOEIC · Từ hay gặp trong đề · phần 3');
   assert.strictEqual(C.albumTitle('TOEIC (TSL) · nhóm 3', 13), 'TOEIC · Từ hay gặp trong đề · phần 3/13');
