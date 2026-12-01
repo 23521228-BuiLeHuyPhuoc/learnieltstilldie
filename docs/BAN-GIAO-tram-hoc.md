@@ -1235,3 +1235,79 @@ Spec: `docs/superpowers/specs/2026-12-01-tu-vung-b2-c1-design.md`, kế hoạch:
   - Server thử 8782 (bản sao dữ liệu ở scratchpad, AI tắt bằng agyPath giả): lọc C1 + Kinh doanh ra 2 album (shareholder, yield, acquisition, dividend…); nhập album C1 rồi Lướt nhanh thì thẻ "summit" hiện "CEFR-J B1 · Oxford C1"; không lỗi console.
 - **Chưa kiểm:** nhãn trên thẻ Học từ mới (cần AI soạn thẻ). 8777 chưa cập nhật (cần khởi động lại server vì sửa server/).
 - **Thấy khi thử, chưa sửa (có từ trước):** ở khung rộng khoảng 620 px, thanh trên cùng (đồng hồ khóa luận, chuỗi ngày) làm trang tràn ngang.
+
+## Neon: đợt Q — game Bẫy collocation (2026-12-01)
+Spec: `docs/superpowers/specs/2026-12-01-cum-tu-paraphrase-idiom-design.md` (phần 1).
+- **Đã làm:**
+  - `data/wordlists/collocations.json` (mới, 140 mục tự soạn, kèm `check` để tra Oxford / Cambridge): 80 mục `type: "verb"` (`make-do`: 20, `take-have-give`: 20, `pay-catch-keep`: 16, `cong-so`: 24) và 60 mục `type: "fix"` (`loi-nguoi-viet`: 60, nhiều mục hỗ trợ đáp án thay thế bằng `|`).
+  - `scripts/check-collocations.js` (mới): kiểm schema theo `type`, đúng một `"____"`, 4 `options` khác nhau chứa `answer`, `id` duy nhất dạng chữ thường-gạch-nối, không trùng `phrase`/`wrong`, lựa chọn đầu của `right` xuất hiện trong `fixed` và `fixed !== wrong`; in tổng theo `type` và `group`, thoát mã 1 nếu có lỗi. Đã nối `validateCollocations` vào `scripts/check-content.js`.
+  - `js/core.js`: thêm `XP.colloc_ok` (3) / `XP.colloc_hint` (2) và các hàm thuần `collocNormalize`, `collocCheck`, `collocHint`, `collocReviewList`, `collocPick` (ưu tiên mục đến hạn / còn yếu theo `srsReviewReason`, sau đó mục chưa làm trộn xen kẽ `verb` và `fix`, không lặp; hỗ trợ `reviewOnly` và `focusId`).
+  - `tests/core.test.js`: thêm test cho `collocNormalize`, `collocCheck` (`verb`, `fix` một/nhiều đáp án `|` và nguyên câu `fixed`), `collocHint`, `collocReviewList`, `collocPick`, `srsRecord` (quality 5/3/1) + `srsBoxCounts`, và kiểm toàn bộ dữ liệu thật `data/wordlists/collocations.json`.
+  - `js/app.js` & `css/app.css`:
+    - Tải `data/wordlists/collocations.json` khi khởi động, thêm `S.colloc` lưu trạng thái SRS theo từng `id` bằng `srsRecord` (đúng ngay → 5, đúng sau gợi ý → 3, sai → 1).
+    - Thêm thẻ game "Bẫy collocation" cạnh 6 game ở trang Từ vựng (kèm badge số mục cần ôn nếu có) và route `#/tu-vung/collocation` đặt trước dòng kiểm `C.learnedWords(V).length`.
+    - Màn hình game (`gameCollocation`): lọc Trộn / Chọn động từ / Sửa lỗi, khối **Ôn tập** dùng `reviewSectionHtml` + `srsBoxCounts` + nút **Ôn các mục này** (hỗ trợ mở trực tiếp mục qua `?on=1&item=<id>`), lượt 10 câu (`verb` 4 nút phím `1`–`4`, `fix` gõ cụm đúng + `Enter` chấm + nút **Gợi ý** tính quality 3), phản hồi kèm cụm đúng, câu đúng, `explain_vi`, nút nghe câu đúng (`speak`), màn tổng kết + danh sách câu sai, cộng XP + `progress('vocab', 1)` + `save()`, dùng biến CSS sẵn có (chế độ tối + responsive 375 px).
+- **Chưa làm / Cần kiểm tra tiếp:**
+  - Phiên này bị từ chối quyền `run_command` nên chưa chạy lệnh trực tiếp trong terminal. Cần chạy xác nhận:
+    - `node scripts/check-collocations.js`
+    - `node scripts/check-content.js`
+    - `node --check scripts/check-collocations.js`, `scripts/check-content.js`, `js/core.js`, `js/app.js`, `tests/core.test.js`
+    - Chạy từng file test trong `tests/` (đặc biệt `node tests/core.test.js`)
+    - Kiểm thử giao diện `#/tu-vung/collocation` trên server thử (chơi cả `verb` và `fix`, gợi ý, khối Ôn tập, 375 px, chế độ tối).
+
+## Neon: đợt R — Paraphrase (2026-12-01)
+Spec: `docs/superpowers/specs/2026-12-01-cum-tu-paraphrase-idiom-design.md` (phần 2).
+- **Đã làm:**
+  - `js/core.js`:
+    - Thêm `XP.paraphrase_ok` (12), `XP.paraphrase_try` (5) và hằng số nguồn `PARAPHRASE_SOURCE` (Purdue OWL — Paraphrasing).
+    - Thêm `PARAPHRASE_TECHNIQUES` gồm đúng 7 kỹ thuật (`dong-nghia`, `doi-tu-loai`, `chu-dong-bi-dong`, `lien-tu-gioi-tu`, `gop-tach-cau`, `q8-mo-bai`, `q11-nhac-lai`), mỗi mục có `{ id, vi, rule_vi, example: { from, to } }`.
+    - Thêm các hàm thuần: `paraphraseTechnique`, `paraphraseReviewList(state, today)` (dùng `srsReviewReason`), `paraphrasePickTechnique(state, today, opts)` (ưu tiên kỹ thuật đến hạn / còn yếu → chưa làm → xoay vòng, hỗ trợ `excludeId`), `paraphraseRecordResult` (ghi SRS qua `srsRecord` vào `S.paraphrase[techId]` + lưu lịch sử tối đa 20 lần gần nhất vào `S.paraphraseLog`), và `paraphraseWordDiff` (LCS theo từ để tô điểm khác biệt giữa câu người học viết và bản `fixed`).
+  - `server/prompts.js` & `server/server.js`:
+    - Thêm kho soạn sẵn `BUFFER.paraphrase_items` (`target: 10`, `batch: 5`, `tier: 'fast'`): nhận `tech` và `avoid`, soạn câu gốc tự nhiên 12–28 từ (Q8 là đề bài luận, Q11 là câu hỏi Speaking; tự soạn mới, không chép ETS), kèm `hint_vi` và đúng 2 `samples`, chống trùng theo `source`.
+    - Thêm việc chạy ngay `TASKS.grade_paraphrase` (`tier: 'strong'`): chấm công bằng theo 4 tiêu chí (`meaning_ok`, `grammar_ok`, `changed_enough`, `natural`), `score` 0–5, `ok = (score >= 4 && meaning_ok)`, `feedback_vi`, `fixed`, `better` (2 cách viết hay hơn).
+    - Nối luồng kho soạn sẵn `paraphrase_items` trong `server/server.js`: lọc/soạn bổ sung theo từng `tech`, chống trùng theo `source` với kho và lịch sử `recent`, khóa `inflight` riêng theo kỹ thuật, kiểm tra `tech` hợp lệ ở `/api/buffer/take`, hỗ trợ `noRefill` khi `wait=1` để lượt soạn gấp chạy ở độ ưu tiên `high`, và xử lý `tech` ở `/api/buffer/warm` và `/api/buffer/drop`.
+  - `js/app.js` & `css/app.css`:
+    - Bổ sung `S.paraphrase` và `S.paraphraseLog` vào trạng thái khởi tạo/nạp/đồng bộ, thêm `paraphrase_items` và `grade_paraphrase` vào `KIND_VI`, hỗ trợ chuyển `tech` trong `dropBufferItem`.
+    - Thêm thẻ **"Paraphrase (viết lại câu)"** trên trang Writing (`viewToeic('writing')`) dẫn tới route `#/writing/paraphrase` (hỗ trợ `?tech=...&on=1` và `#/writing/paraphrase/<tech>`).
+    - Xây màn `viewParaphrase`:
+      - Màn chính: nút **Luyện tiếp** (`paraphrasePickTechnique`), khối **Ôn tập** (`reviewSectionHtml` + `srsBoxCounts`, bấm vào mở câu MỚI của kỹ thuật đó), danh sách 7 kỹ thuật kèm `rule_vi`, ví dụ mẫu, hộp SRS hiện tại và nút luyện từng kỹ thuật, nguồn Purdue OWL, và lịch sử 20 lần gần nhất.
+      - Màn luyện: lấy câu từ `/api/buffer/take?kind=paraphrase_items&n=1&wait=1&tech=...` (báo đang soạn và tự đợi khi kho rỗng, lỗi AI có nút Thử lại), hiện câu nguồn, quy tắc, nút bật/ẩn gợi ý `hint_vi`, ô viết (hỗ trợ `Ctrl+Enter`), nút **Chấm** → kết quả gồm đạt/chưa, điểm, 4 tiêu chí, `feedback_vi`, `fixed` có tô phần khác bằng `paraphraseWordDiff`, 2 cách viết hay hơn, 2 câu mẫu, khung **Bàn luận thêm** dùng lại `grammar_discuss` (truyền `topic` chứa tên kỹ thuật + câu nguồn), nút **Câu khác cùng kỹ thuật** và **Kỹ thuật tiếp theo**.
+      - Cộng XP qua `gain()` như các bài Writing khác; KHÔNG gọi `progress('writing')` để không lẫn với tiến độ đề TOEIC.
+      - CSS `.para-*` dùng biến CSS sẵn có (chế độ tối + responsive 375 px không tràn ngang).
+  - `tests/core.test.js` & `tests/prompts.test.js`:
+    - Thêm test cho `PARAPHRASE_TECHNIQUES`, `PARAPHRASE_SOURCE`, `paraphraseReviewList`, `paraphrasePickTechnique`, `paraphraseRecordResult` (SRS + giới hạn 20 mục + trường hợp `score=4` nhưng `meaning_ok=false`), `paraphraseWordDiff`.
+    - Thêm test `validate` cho `BUFFER.paraphrase_items` và `TASKS.grade_paraphrase` (mục hợp lệ qua; thiếu trường, sai kỹ thuật, trùng `source`/`avoid`, `score` ngoài 0–5 hoặc không nguyên bị loại).
+- **Chưa làm / Cần kiểm tra tiếp:**
+  - Phiên này bị từ chối quyền `run_command` nên chưa chạy được lệnh trực tiếp trong terminal (đã rà soát cú pháp và logic từng file bằng tay). Cần chạy xác nhận:
+    - `node --check js/core.js`
+    - `node --check js/app.js`
+    - `node --check server/prompts.js`
+    - `node --check server/server.js`
+    - `node --check tests/core.test.js`
+    - `node --check tests/prompts.test.js`
+    - Chạy mọi file trong `tests/` (`node tests/core.test.js`, `node tests/prompts.test.js`, và các file test khác) và kiểm từng dòng `✗`
+    - `node scripts/check-content.js`
+    - Khởi động lại server thử (`TRAM_USER_DIR` riêng, cổng khác) để kiểm tra trực tiếp luồng `#/writing/paraphrase` (lấy câu từ kho, chấm bài, Bàn luận thêm, khối Ôn tập, 375 px, chế độ tối).
+
+## Neon: đợt S — Idiom (2026-12-01)
+Spec: `docs/superpowers/specs/2026-12-01-cum-tu-paraphrase-idiom-design.md` (phần 3).
+- **Đã làm:**
+  - `data/wordlists/idioms.json` (mới, trong git): 149 idiom tiếng Anh phổ biến trong công việc và đời sống chia theo 9 đề tài (`cong-viec` 18, `tien-bac` 16, `thoi-gian` 16, `thanh-cong-that-bai` 17, `kho-khan-giai-quyet` 17, `quyet-dinh-rui-ro` 16, `giao-tiep-quan-he` 18, `cam-xuc-thai-do` 16, `hoc-tap-ky-nang` 16). Mỗi mục đủ 11 trường (`id`, `idiom`, `topic`, `meaning_vi`, `vn_equivalent` chỉ điền khi có thành ngữ/tục ngữ Việt thật sự tương đương, còn lại `""`, `literal_vi`, `register`, `use_vi` nêu rõ dùng cho nói / email / bài luận Writing, `example_en`, `example_vi`, `cambridge` dẫn thẳng tới mục từ Cambridge Dictionary).
+  - `scripts/check-idioms.js` (mới) & `scripts/check-content.js`: kiểm schema, `id`/`idiom` không trùng, `topic` và `register` hợp lệ, URL bắt đầu bằng `https://dictionary.cambridge.org/`, in thống kê theo đề tài và mức trang trọng, thoát mã 1 nếu có lỗi; đã nối `validateIdioms` vào `scripts/check-content.js`.
+  - `server/phrase-albums.js` & `server/wordlists.js`:
+    - Thêm `IDIOM_GROUP = 'Idiom'`, `IDIOM_SOURCE`, hàm thuần `buildIdiomAlbums(data, opts)` dựng album theo đề tài (`album: "Idiom · <topic vi>"`, chia đều nhiều phần nếu quá 40, `kind: "idiom"`, `info` chứa `{ meaning_vi, vn_equivalent, register, use_vi, literal_vi, cambridge }`).
+    - Thêm `"Idiom"` vào `WORDLIST_GROUPS` ngay sau `"Cụm từ & collocation"`, nhận diện nguồn idiom trong `classifyAlbumGroup`, nạp trực tiếp `data/wordlists/idioms.json` từ git trong `loadIdiomAlbums(rootDir)` (không cần thư mục người dùng), giữ `info` trong `normalizeAlbums`, tách lọc `topics` của nhóm `Đề tài B1–C2` (`!a.kind && a.topic`) để đề tài idiom không trộn vào ô lọc của nhóm đề tài.
+    - Cập nhật `albumImportItems` cho `kind: "idiom"` gửi kèm `meaning` (`= meaning_vi`), `vn_equivalent`, `register`, `use_vi`, `literal_vi`, `cambridge`; `importWordsIntoVocab` lưu các trường này vào mục từ trong sổ khi không rỗng.
+  - `server/prompts.js`: cập nhật `wordLearnPrompt` truyền thêm `vn_equivalent`, `register`, `literal_vi` và tách nhánh hướng dẫn riêng cho `kind: "idiom"` (nghĩa bóng khớp `meaning_hint`, giải thích nghĩa đen → nghĩa bóng, mẹo nhớ bằng hình ảnh + thành ngữ Việt tương đương nếu có, ví dụ công việc/đời sống, nêu rõ mức trang trọng và độ phù hợp Speaking/email/Writing, không bịa gốc Latin; cho phép `etymology_vi: ""` và `word_family: []`).
+  - `js/app.js` & `css/app.css`:
+    - Cập nhật `viewLearnNew` (`requestBatch` truyền `kind`, `pattern`, `vn_equivalent`, `register`, `literal_vi` lên `word_learn`); thẻ Học từ mới (bước 1 & mặt sau bước 3) và Lướt nhanh (`viewSkimAlbum`) hiển thị thêm cho idiom: nhãn `idiom` + nhãn mức trang trọng (`thân mật` / `trung tính` / `trang trọng`), dòng `≈ <vn_equivalent>` (nếu có), `use_vi` và nút link `Tra Cambridge` mở tab mới; đồng bộ hiển thị trên mặt sau Lật thẻ, modal Cách nhớ và danh sách sổ từ.
+    - Bổ sung câu nguồn về bộ idiom (Trạm học soạn, kiểm bằng Cambridge Dictionary) trong `renderWordlistAttribution` trên trang Từ vựng.
+    - Thêm style `.idiom-meta`, `.idiom-eq`, `.idiom-use`, `.idiom-links`, `.idiom-cam-link` theo biến CSS sẵn có (tương thích chế độ tối).
+  - `tests/phrase-albums.test.js`, `tests/wordlists.test.js`, `tests/prompts.test.js`: bổ sung test cho `buildIdiomAlbums` (cả mẫu lẫn dữ liệu thật `data/wordlists/idioms.json` + `validateIdioms`), `classifyAlbumGroup`/`WORDLIST_GROUPS`, nạp kho idiom từ git không cần thư mục người dùng, `albumImportItems` & `importWordsIntoVocab` giữ các trường idiom, và `TASKS.word_learn` với `kind: "idiom"`.
+- **Chưa làm / Cần kiểm tra tiếp:**
+  - Phiên này bị từ chối quyền `run_command` nên chưa chạy được lệnh trực tiếp trong terminal (đã đọc và rà soát toàn bộ JSON, cú pháp JS, đường dữ liệu và test bằng tay). Cần chạy xác nhận:
+    - `node scripts/check-idioms.js`
+    - `node scripts/check-content.js`
+    - `node --check` cho từng file: `scripts/check-idioms.js`, `scripts/check-content.js`, `server/phrase-albums.js`, `server/wordlists.js`, `server/prompts.js`, `js/app.js`, `tests/phrase-albums.test.js`, `tests/wordlists.test.js`, `tests/prompts.test.js`
+    - Chạy mọi file trong `tests/` (đặc biệt `node tests/phrase-albums.test.js`, `node tests/wordlists.test.js`, `node tests/prompts.test.js`) và xem từng dòng `✗`
+    - Chạy server thử (`TRAM_USER_DIR` riêng, cổng khác) để kiểm trực tiếp nhóm album **Idiom** trên trang Từ vựng, Lướt nhanh, Học từ mới (bước 1 & mặt sau thẻ), dòng nguồn, link Tra Cambridge, chế độ tối và khung 375 px.

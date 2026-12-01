@@ -8,8 +8,9 @@ const TA = require('./topic-albums.js');
 const PA = require('./phrase-albums.js');
 
 // Nhóm album trong Kho album. Album đề tài B1–B2 (CEFR-J) đứng đầu; các nhóm sau là kho cũ chia theo danh sách nguồn.
-const WORDLIST_GROUPS = [TA.TOPIC_GROUP, PA.PHRASE_GROUP, 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
+const WORDLIST_GROUPS = [TA.TOPIC_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
 const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
+const IDIOMS_FILE = path.join('data', 'wordlists', 'idioms.json');
 const USER_TOPIC_ALBUMS_FILE = path.join('wordlists', 'topic-albums.json');
 const USER_PHRASE_ALBUMS_FILE = path.join('wordlists', 'phrase-albums.json');
 const CEFRJ_CSV = path.join('import', 'wordlists', 'cefrj', 'cefrj-vocabulary-profile-1.5.csv');
@@ -73,6 +74,7 @@ function classifyAlbumGroup(albumName, source) {
   const lo = (name + ' ' + src).toLowerCase();
   if (/\bcefr-j\b/.test(lo)) return TA.TOPIC_GROUP;
   if (/oxford phrase list|\bopal\b/.test(lo)) return PA.PHRASE_GROUP;
+  if (/^idiom\b|\bidioms?\b/.test(lo)) return PA.IDIOM_GROUP;
   if (/^toeic\b|\btsl\b/.test(lo)) return 'TOEIC';
   if (/^công sở\b|\bbsl\b|business/.test(lo)) return 'Kinh doanh & công sở';
   if (/^ielts\b|\bnawl\b|academic/.test(lo)) return 'Học thuật (IELTS)';
@@ -120,9 +122,10 @@ function normalizeAlbums(rawList) {
     if (item.topicVi) entry.topicVi = String(item.topicVi);
     if (Number(item.part) > 0) entry.part = Number(item.part);
     if (Number(item.parts) > 0) entry.parts = Number(item.parts);
-    // Album cụm từ: kind 'phrase' | 'idiom', patterns { khóa: dạng đầy đủ }, nhóm chức năng.
+    // Album cụm từ: kind 'phrase' | 'idiom', patterns { khóa: dạng đầy đủ }, info { idiom: {...} }, nhóm chức năng.
     if (item.kind) entry.kind = String(item.kind);
     if (item.patterns && typeof item.patterns === 'object') entry.patterns = item.patterns;
+    if (item.info && typeof item.info === 'object') entry.info = item.info;
     if (item.func) entry.func = String(item.func);
     if (item.funcVi) entry.funcVi = String(item.funcVi);
     out.push(entry);
@@ -189,10 +192,41 @@ function loadPhraseAlbums(userDir) {
   return { albums: normalizeAlbums(data.albums), sources: Array.isArray(data.sources) ? data.sources : [] };
 }
 
-// Danh sách mục để nhập một album vào sổ: album cụm từ mang theo kind và dạng đầy đủ (pattern) của từng cụm.
+// Album idiom dựng từ data/wordlists/idioms.json trong git (không cần thư mục người dùng).
+function loadIdiomAlbums(rootDir) {
+  if (!rootDir) return { albums: [], source: '' };
+  const data = readJsonSafe(path.join(rootDir, IDIOMS_FILE));
+  if (!data || !Array.isArray(data.items)) return { albums: [], source: '' };
+  const built = PA.buildIdiomAlbums(data);
+  return {
+    albums: normalizeAlbums(built),
+    source: String(data.source_vi || '').trim(),
+  };
+}
+
+// Danh sách mục để nhập một album vào sổ: album cụm từ mang theo kind và dạng đầy đủ (pattern);
+// album idiom mang theo meaning (= meaning_vi), vn_equivalent, register, use_vi, literal_vi, cambridge.
 function albumImportItems(album) {
   if (!album || !Array.isArray(album.words)) return [];
   if (!album.kind) return album.words.slice();
+  if (album.kind === 'idiom') {
+    const infoMap = (album.info && typeof album.info === 'object') ? album.info : {};
+    return album.words.map(w => {
+      const meta = infoMap[w] || infoMap[String(w).toLowerCase()] || {};
+      const item = {
+        word: w,
+        kind: 'idiom',
+        pos: 'phrase',
+        meaning: String(meta.meaning_vi || '').trim(),
+        vn_equivalent: String(meta.vn_equivalent || '').trim(),
+        register: String(meta.register || '').trim(),
+        use_vi: String(meta.use_vi || '').trim(),
+        cambridge: String(meta.cambridge || '').trim(),
+      };
+      if (meta.literal_vi) item.literal_vi = String(meta.literal_vi).trim();
+      return item;
+    });
+  }
   const pat = album.patterns || {};
   return album.words.map(w => ({ word: w, kind: album.kind, pos: 'phrase', pattern: pat[w] || '' }));
 }
@@ -200,8 +234,9 @@ function albumImportItems(album) {
 function loadWordlistCatalog(rootDir, userDir) {
   const topic = loadTopicAlbums(rootDir, userDir);
   const phrase = loadPhraseAlbums(userDir);
+  const idiom = loadIdiomAlbums(rootDir);
   const base = loadBaseCatalog(rootDir, userDir);
-  const albums = topic.albums.concat(phrase.albums, base.albums);
+  const albums = topic.albums.concat(phrase.albums, idiom.albums, base.albums);
   const lv = loadLevelMap(rootDir, userDir, topic.albums);
   const upToC = Object.keys(topic.wordLevels).length > 0;
   const map = upToC ? TA.maxLevelMap(lv.map, topic.wordLevels) : lv.map;
@@ -214,6 +249,8 @@ function loadWordlistCatalog(rootDir, userDir) {
     topicLevels: topic.levels,
     topicFrom: topic.from,
     phraseSources: phrase.sources,
+    idiomCount: idiom.albums.length,
+    idiomSource: idiom.source,
     wordLevels: topic.wordLevels,
     levelSource: upToC ? 'merged' : lv.from,
   });
@@ -288,7 +325,7 @@ function summarizeCatalog(catalog, vocab) {
   });
   const topics = [];
   albums.forEach(a => {
-    if (a.topic && !topics.some(t => t.id === a.topic)) topics.push({ id: a.topic, vi: a.topicVi || a.topic });
+    if (!a.kind && a.topic && !topics.some(t => t.id === a.topic)) topics.push({ id: a.topic, vi: a.topicVi || a.topic });
   });
   const groupCounts = {};
   WORDLIST_GROUPS.forEach(g => { groupCounts[g] = 0; });
@@ -305,6 +342,8 @@ function summarizeCatalog(catalog, vocab) {
     levels: catalog.topicLevels || [],
     wordLevels: catalog.wordLevels || {},
     phraseSources: catalog.phraseSources || [],
+    idiomCount: catalog.idiomCount || 0,
+    idiomSource: catalog.idiomSource || '',
     levelSource: catalog.levelSource || '',
     totalAlbums: albums.length,
     totalWords: albums.reduce((sum, a) => sum + a.count, 0),
@@ -369,9 +408,14 @@ function importWordsIntoVocab(vocab, items, opts) {
       status: 'new',
       album: String(obj.album || defaultAlbum).trim(),
     };
-    // Cụm từ / idiom: loại mục và dạng đầy đủ (account for sth) khi khác khóa.
+    // Cụm từ / idiom: loại mục, dạng đầy đủ (account for sth) và thông tin idiom khi có.
     if (obj.kind) entry.kind = String(obj.kind);
     if (obj.pattern && String(obj.pattern).trim() !== word) entry.pattern = String(obj.pattern).trim();
+    if (obj.vn_equivalent && String(obj.vn_equivalent).trim()) entry.vn_equivalent = String(obj.vn_equivalent).trim();
+    if (obj.register && String(obj.register).trim()) entry.register = String(obj.register).trim();
+    if (obj.use_vi && String(obj.use_vi).trim()) entry.use_vi = String(obj.use_vi).trim();
+    if (obj.literal_vi && String(obj.literal_vi).trim()) entry.literal_vi = String(obj.literal_vi).trim();
+    if (obj.cambridge && String(obj.cambridge).trim()) entry.cambridge = String(obj.cambridge).trim();
     if (obj.context) entry.context = String(obj.context).trim().slice(0, 240);
     base.push(entry);
     addedEntries.push(entry);
@@ -676,8 +720,10 @@ function matchEtymology(entries, targetWords, maxHints) {
 module.exports = {
   WORDLIST_GROUPS,
   TOPIC_ALBUMS_FILE,
+  IDIOMS_FILE,
   loadTopicAlbums,
   loadPhraseAlbums,
+  loadIdiomAlbums,
   albumImportItems,
   loadLevelMap,
   loadBaseCatalog,

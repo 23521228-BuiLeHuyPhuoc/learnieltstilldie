@@ -8,6 +8,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const C = require(path.join(ROOT, 'js', 'core.js'));
 const Content = require(path.join(ROOT, 'server', 'content.js'));
+const { validateCollocations } = require(path.join(ROOT, 'scripts', 'check-collocations.js'));
+const { validateIdioms } = require(path.join(ROOT, 'scripts', 'check-idioms.js'));
 
 const errors = [];
 const warns = [];
@@ -55,6 +57,18 @@ if (dsa) {
   collect(Content.validateDocument('dsa', dsa, { rootDir: ROOT }));
 }
 
+// ---------- Bẫy collocation ----------
+const collocations = load('data/wordlists/collocations.json');
+if (collocations) {
+  collect(validateCollocations(collocations));
+}
+
+// ---------- Idiom ----------
+const idioms = load('data/wordlists/idioms.json');
+if (idioms) {
+  collect(validateIdioms(idioms));
+}
+
 // ---------- Báo cáo ----------
 const today = C.dayKey();
 if (process.argv.includes('--stale') && cardsDoc) {
@@ -65,5 +79,5 @@ if (process.argv.includes('--stale') && cardsDoc) {
 warns.forEach(w => console.log('⚠ ' + w));
 errors.forEach(e => console.log('✗ ' + e));
 const n = (cardsDoc && cardsDoc.cards ? cardsDoc.cards.length : 0);
-console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA.`);
+console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom.`);
 process.exitCode = errors.length ? 1 : 0;

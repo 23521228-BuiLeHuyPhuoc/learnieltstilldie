@@ -6687,3 +6687,419 @@ body.fb-open .fb-fab { display: none; }
 .box-sel.b5 { color: var(--b5); background: color-mix(in srgb, var(--b5) 12%, transparent); border-color: color-mix(in srgb, var(--b5) 30%, transparent); }
 .box-sel option { color: var(--fg); background: var(--surface); }
 .word-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 12px; flex-wrap: wrap; }
+
+/* ---------- Game Bẫy collocation (đợt Q) ---------- */
+.colloc-hero h2 { font-size: 1.25rem; letter-spacing: -.015em; }
+.colloc-mode-row { justify-content: space-between; gap: 10px; }
+.colloc-sent { overflow-wrap: anywhere; }
+.blank.ok { border-bottom-color: var(--ok); color: var(--ok); }
+.blank.bad { border-bottom-color: var(--bad); color: var(--bad); }
+.colloc-kbd-note { margin: 12px 0 0; }
+.colloc-wrong-box {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bad-border);
+  background: var(--bad-soft);
+  margin-bottom: 14px;
+}
+.colloc-wrong-text {
+  font-size: 1.12rem;
+  font-weight: 550;
+  line-height: 1.55;
+  color: var(--fg);
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.colloc-fix-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.colloc-input {
+  width: 100%;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 1rem;
+}
+.colloc-input.right { border-color: var(--ok-border); background: var(--ok-soft); }
+.colloc-input.wrong { border-color: var(--bad-border); background: var(--bad-soft); }
+.colloc-hint-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn-border);
+  background: var(--warn-soft);
+  font-size: .9rem;
+  color: var(--fg);
+}
+.colloc-hint-box .i { color: var(--warn); }
+.colloc-hint-box code {
+  font-family: var(--mono);
+  font-weight: 650;
+  letter-spacing: .04em;
+  word-break: break-word;
+}
+.colloc-fix-acts { gap: 8px; }
+.colloc-feedback .verdict { flex-wrap: wrap; }
+.colloc-res-line { margin: 6px 0; overflow-wrap: anywhere; }
+.colloc-res-sent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.colloc-res-sent > div { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.colloc-res-sent .icon-btn { flex-shrink: 0; width: 32px; height: 32px; }
+.colloc-res-exp { margin: 6px 0 4px; line-height: 1.55; }
+.colloc-check-note { margin-top: 6px; }
+.colloc-next-row { margin-top: 14px; }
+.colloc-mist-row { display: flex; flex-direction: column; gap: 4px; }
+.colloc-mist-row .icon-btn { width: 30px; height: 30px; flex-shrink: 0; }
+@media (max-width: 600px) {
+  .colloc-hero .btn,
+  .colloc-fix-acts .btn,
+  .colloc-next-row .btn { max-width: 100%; white-space: normal; }
+  .colloc-mode-row .seg { width: 100%; }
+}
+
+/* ---------- Luyện Paraphrasing trong mục Writing (đợt R) ---------- */
+.para-hero h2 { font-size: 1.25rem; letter-spacing: -.015em; }
+.para-hero-acts { gap: 10px; margin-bottom: 10px; }
+.para-stats-line { margin-bottom: 8px; }
+.para-source {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.para-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.para-source a .i { width: 13px; height: 13px; flex-shrink: 0; }
+
+.para-tech-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.para-tech-list > .card + .card { margin-top: 0; }
+.para-tech-card.is-due {
+  border-color: var(--warn-border);
+  background: color-mix(in srgb, var(--warn-soft) 28%, var(--surface));
+}
+.para-tech-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.para-tech-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 1.02rem;
+}
+.para-tech-title b { overflow-wrap: anywhere; }
+.para-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.para-tech-badges { gap: 6px; }
+.para-rule {
+  margin: 0 0 10px;
+  font-size: .92rem;
+  line-height: 1.55;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.para-ex-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.para-ex-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: .88rem;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.para-ex-row.is-to { color: var(--fg); font-weight: 500; }
+.para-ex-tag {
+  flex-shrink: 0;
+  min-width: 34px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: .74rem;
+  font-weight: 650;
+  text-align: center;
+  margin-top: 1px;
+}
+.para-ex-row.is-to .para-ex-tag {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
+}
+.para-ex-txt {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.para-ex-row .icon-btn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.para-tech-foot { margin-top: 10px; }
+
+.para-log-card { margin-top: 16px; }
+.para-log-card summary {
+  padding: 13px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: .92rem;
+  color: var(--fg);
+}
+.para-log-list {
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.para-log-item {
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.para-log-item + .para-log-item { border-top: 1px solid var(--border); }
+
+.para-guide-card {
+  margin-bottom: 12px;
+  background: var(--surface-2);
+}
+.para-source-card { margin-bottom: 12px; }
+.para-source-text {
+  font-size: 1.12rem;
+  font-weight: 560;
+  line-height: 1.6;
+  color: var(--fg);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.para-hint-wrap {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.para-hint-box {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn-border);
+  background: var(--warn-soft);
+  font-size: .9rem;
+  line-height: 1.5;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.para-hint-box .i { color: var(--warn); flex-shrink: 0; margin-top: 2px; }
+
+.para-write-card,
+.para-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.para-input {
+  width: 100%;
+  max-width: 100%;
+  min-height: 92px;
+  font-size: .98rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+.para-write-acts { gap: 8px; }
+.para-user-preview {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: .95rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.para-verdict { flex-wrap: wrap; gap: 8px; }
+.para-criteria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.para-criteria .badge .i { width: 13px; height: 13px; }
+.para-feedback {
+  margin: 6px 0 4px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.para-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.para-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.para-text-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: .95rem;
+  line-height: 1.6;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.para-fixed-box {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: var(--surface-2);
+}
+.para-diff-add {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-bottom: 1.5px solid var(--ok-border);
+  padding: 0 3px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.para-diff-del {
+  background: var(--bad-soft);
+  color: var(--bad);
+  padding: 0 3px;
+  border-radius: 4px;
+  text-decoration: line-through;
+  opacity: .88;
+}
+.para-alt-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.para-alt-list li {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.para-alt-list.is-sample li { background: var(--surface-2); }
+.para-alt-list li .icon-btn {
+  width: 28px;
+  height: 28px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.para-result-acts { gap: 8px; }
+
+@media (max-width: 600px) {
+  .para-hero .btn,
+  .para-write-acts .btn,
+  .para-result-acts .btn,
+  .para-tech-foot .btn { max-width: 100%; white-space: normal; }
+  .para-source-text { font-size: 1rem; padding: 10px 12px; }
+  .para-ex-pair { padding: 8px 10px; }
+  .para-log-item { padding: 10px 12px; }
+}
+
+/* ---------- Đợt S: Thẻ idiom (thành ngữ Việt, mức trang trọng, link Cambridge) ---------- */
+.idiom-meta {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  max-width: 520px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.idiom-meta.is-center {
+  align-items: center;
+  text-align: center;
+}
+.idiom-eq {
+  font-size: .95rem;
+  color: var(--accent);
+  line-height: 1.4;
+}
+.idiom-eq b {
+  font-weight: 650;
+}
+.idiom-use {
+  line-height: 1.48;
+}
+.idiom-links {
+  margin-top: 2px;
+}
+.idiom-cam-link {
+  color: var(--accent);
+}
+.idiom-cam-link:hover {
+  background: var(--accent-soft);
+}
+

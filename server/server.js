@@ -243,6 +243,24 @@ function bufferInput(kind, opts) {
     const cards = mod ? cardsForIds(mod.cardIds) : (loadCardsData().cards || []).filter(c => c.track === 'kotlin' || c.track === 'android').slice(0, 6);
     return { n: spec.batch, module: mod || { id: 'kotlin', title: 'Kotlin & Android', summary: '' }, cards, avoid: buffer.recent[kind] || [] };
   }
+  if (kind === 'paraphrase_items') {
+    const techs = Core.PARAPHRASE_TECHNIQUES;
+    const wantId = opts && opts.tech ? String(opts.tech).trim() : '';
+    let tech = wantId ? Core.paraphraseTechnique(wantId) : null;
+    if (!tech && techs.length) {
+      const counts = new Map(techs.map(t => [t.id, 0]));
+      (buffer.items.paraphrase_items || []).forEach(it => {
+        if (it && counts.has(it.tech)) counts.set(it.tech, counts.get(it.tech) + 1);
+      });
+      tech = techs.slice().sort((a, b) => (counts.get(a.id) || 0) - (counts.get(b.id) || 0))[0];
+    }
+    const existingSources = (buffer.items.paraphrase_items || [])
+      .filter(it => it && (!tech || it.tech === tech.id) && it.source)
+      .map(it => it.source);
+    const recentSources = (buffer.recent.paraphrase_items || []).slice(-30);
+    const avoid = Array.from(new Set(existingSources.concat(recentSources))).slice(-35);
+    return { n: spec.batch, tech: tech ? tech.id : techs[0].id, avoid };
+  }
   // Đề TOEIC: giao cho AI vài tình huống chưa dùng gần đây (server/kho-de.js)
   if (KhoDe.TINH_HUONG[kind]) return { n: spec.batch, avoid: buffer.recent[kind] || [], seeds: KhoDe.chonTinhHuong(kind, spec.batch, (buffer.recentSeeds || {})[kind]) };
   return { n: spec.batch, avoid: buffer.recent[kind] || [] };
@@ -251,6 +269,19 @@ function bufferInput(kind, opts) {
 // Mỗi loại chỉ có một lượt soạn đang chạy. Trước đây take?wait=1 khi kho rỗng xếp cả lượt soạn nền (refill)
 // lẫn lượt soạn gấp, hai lượt cùng danh sách "tránh chủ đề" nên AI ra đề trùng nhau.
 const inflight = {};
+const normalizeParaphraseTech = opts => {
+  const raw = opts && opts.tech ? String(opts.tech).trim() : '';
+  if (!raw) return '';
+  const found = Core.paraphraseTechnique(raw);
+  return found ? found.id : raw;
+};
+const inflightKeyOf = (kind, opts) => {
+  if (kind === 'paraphrase_items') {
+    const tid = normalizeParaphraseTech(opts);
+    if (tid) return kind + ':' + tid;
+  }
+  return kind;
+};
 const itemKey = (kind, it) => (
   kind === 'vocab_quiz' || kind === 'new_word_cards'
     ? it.wordId
@@ -258,7 +289,9 @@ const itemKey = (kind, it) => (
       ? (Array.isArray(it.segments) ? it.segments.join(' ') : String(it.topic || '')).toLowerCase().trim()
       : kind === 'kotlin_quiz'
         ? String(it.code || it.topic || '').replace(/\s+/g, ' ').trim()
-        : String(it.topic || '').toLowerCase().trim()
+        : kind === 'paraphrase_items'
+          ? Core.normalizeText(it.source || '')
+          : String(it.topic || '').toLowerCase().trim()
 );
 // Lúc nạp kho từ file: bỏ mục trùng do lỗi soạn đôi trước đây.
 Object.keys(buffer.items).forEach(kind => {
@@ -266,13 +299,17 @@ Object.keys(buffer.items).forEach(kind => {
   buffer.items[kind] = (buffer.items[kind] || []).filter(it => { const key = it && itemKey(kind, it); if (!it || (key && seen.has(key))) return false; seen.add(key); return true; });
 });
 function produce(kind, priority, opts) {
-  if (inflight[kind]) { if (priority === 'high') ai.promote(kind); return inflight[kind]; }
+  const ik = inflightKeyOf(kind, opts);
+  if (inflight[ik]) { if (priority === 'high') ai.promote(kind); return inflight[ik]; }
   const spec = BUFFER[kind];
   const input = bufferInput(kind, opts);
   if ((kind === 'vocab_quiz' || kind === 'new_word_cards') && !input.words.length) return Promise.resolve([]);
   const p = ai.enqueue({ kind, tier: 'fast', priority, prompt: spec.prompt(input), validate: out => spec.validate(out, input) })
     .then(got => {
       const seen = new Set((buffer.items[kind] || []).map(it => itemKey(kind, it)));
+      if (kind === 'paraphrase_items') {
+        (buffer.recent[kind] || []).forEach(s => { const k = Core.normalizeText(s); if (k) seen.add(k); });
+      }
       // Đề TOEIC: bỏ đề trùng NỘI DUNG với đề trong kho hoặc khoảng 200 đề gần đây (không chỉ trùng tên chủ đề)
       const laToeic = Boolean(KhoDe.TINH_HUONG[kind]);
       buffer.recentFp = buffer.recentFp || {};
@@ -287,7 +324,9 @@ function produce(kind, priority, opts) {
       });
       items.forEach(it => { it.id = uid(); it.made = Date.now(); });
       buffer.items[kind] = (buffer.items[kind] || []).concat(items);
-      const topics = items.map(it => it.topic).filter(Boolean);
+      const topics = kind === 'paraphrase_items'
+        ? items.map(it => it.source).filter(Boolean)
+        : items.map(it => it.topic).filter(Boolean);
       if (topics.length) buffer.recent[kind] = (buffer.recent[kind] || []).concat(topics).slice(-150);
       if (laToeic) {
         buffer.recentFp[kind] = (buffer.recentFp[kind] || []).concat(items.map(it => KhoDe.vanTay(kind, it))).slice(-200);
@@ -297,14 +336,16 @@ function produce(kind, priority, opts) {
       saveBuffer();
       return items;
     })
-    .finally(() => { delete inflight[kind]; });
-  inflight[kind] = p;
+    .finally(() => { delete inflight[ik]; });
+  inflight[ik] = p;
   return p;
 }
 
 function refill(kind, opts) {
   const spec = BUFFER[kind];
-  if (!spec || ai.state === 'het_luot' || ai.state === 'missing' || inflight[kind] || ai.isPending(kind)) return;
+  const ik = inflightKeyOf(kind, opts);
+  const perTech = kind === 'paraphrase_items' && Boolean(normalizeParaphraseTech(opts));
+  if (!spec || ai.state === 'het_luot' || ai.state === 'missing' || inflight[ik] || (!perTech && ai.isPending(kind))) return;
   if (kind === 'new_word_cards') {
     const album = opts && opts.album ? String(opts.album) : '';
     const byId = new Map(vocab.map(w => [w.id, w]));
@@ -320,6 +361,11 @@ function refill(kind, opts) {
     const list = buffer.items.kotlin_quiz || [];
     const ready = modId ? list.filter(it => it && it.moduleId === modId) : list;
     if (ready.length >= (modId ? spec.batch : Math.ceil(spec.target / 2))) return;
+  } else if (kind === 'paraphrase_items') {
+    const techId = normalizeParaphraseTech(opts);
+    const list = buffer.items.paraphrase_items || [];
+    const ready = techId ? list.filter(it => it && it.tech === techId) : list;
+    if (ready.length >= (techId ? spec.batch : Math.ceil(spec.target / 2))) return;
   } else if ((buffer.items[kind] || []).length >= Math.ceil(spec.target / 2)) {
     return;
   }
@@ -339,6 +385,10 @@ function take(kind, n, opts) {
     const modId = opts && opts.moduleId ? String(opts.moduleId).trim() : '';
     const valid = modId ? list.filter(it => it && it.moduleId === modId) : list;
     picked = valid.slice(0, n);
+  } else if (kind === 'paraphrase_items') {
+    const techId = normalizeParaphraseTech(opts);
+    const valid = techId ? list.filter(it => it && it.tech === techId) : list;
+    picked = valid.slice(0, n);
   } else if (kind === 'new_word_cards') {
     const byId = new Map(vocab.map(w => [w.id, w]));
     const album = opts && opts.album ? String(opts.album) : '';
@@ -356,13 +406,13 @@ function take(kind, n, opts) {
     // Tiện tay dọn luôn các thẻ mà từ tương ứng đã học xong hoặc đã xóa khỏi sổ.
     buffer.items[kind] = list.filter(it => !ids.has(it.id) && byId.has(it.wordId) && Core.isNewWord(byId.get(it.wordId)));
     saveBuffer();
-    refill(kind, opts);
+    if (!(opts && opts.noRefill)) refill(kind, opts);
     return picked;
   } else picked = list.slice(0, n);
   const ids = new Set(picked.map(it => it.id));
   buffer.items[kind] = list.filter(it => !ids.has(it.id));
   saveBuffer();
-  refill(kind, opts);
+  if (!(opts && opts.noRefill)) refill(kind, opts);
   return picked;
 }
 
@@ -749,6 +799,10 @@ async function api(req, res, pathname, query) {
     const opts = {};
     if (b.album) opts.album = String(b.album);
     if (b.moduleId) opts.moduleId = String(b.moduleId);
+    if (b.tech) {
+      const tObj = Core.paraphraseTechnique(String(b.tech).trim());
+      if (tObj) opts.tech = tObj.id;
+    }
     const passOpts = Object.keys(opts).length ? opts : undefined;
     (b.kinds || []).forEach(k => refill(k, passOpts));
     return send(res, 200, bufferStatus());
@@ -759,9 +813,16 @@ async function api(req, res, pathname, query) {
     const opts = {};
     if (query.get('album')) opts.album = query.get('album');
     if (query.get('moduleId')) opts.moduleId = query.get('moduleId');
+    if (query.get('tech')) opts.tech = query.get('tech').trim();
+    if (kind === 'paraphrase_items' && opts.tech) {
+      const tObj = Core.paraphraseTechnique(opts.tech);
+      if (!tObj) return send(res, 400, { error: 'Kỹ thuật paraphrase không hợp lệ: ' + opts.tech });
+      opts.tech = tObj.id;
+    }
     if (query.get('wordIds')) opts.wordIds = query.get('wordIds').split(',').map(s => s.trim()).filter(Boolean);
-    let items = take(kind, n, opts);
-    if (items.length < n && query.get('wait') === '1') {
+    const wait = query.get('wait') === '1';
+    let items = take(kind, n, wait ? Object.assign({ noRefill: true }, opts) : opts);
+    if (items.length < n && wait) {
       try {
         await produce(kind, 'high', opts);
         const more = take(kind, n - items.length, opts);
@@ -769,6 +830,8 @@ async function api(req, res, pathname, query) {
       } catch (e) {
         if (!items.length) return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' });
       }
+    } else if (wait) {
+      refill(kind, opts);
     }
     return send(res, 200, { items, status: bufferStatus()[kind] });
   }
@@ -787,16 +850,23 @@ async function api(req, res, pathname, query) {
       }
     }
     const refItem = removedItem || (b.item && typeof b.item === 'object' ? b.item : null);
-    if (refItem && typeof refItem.topic === 'string' && refItem.topic.trim()) {
+    const recentVal = kind === 'paraphrase_items'
+      ? (refItem && typeof refItem.source === 'string' ? refItem.source.trim() : '')
+      : (refItem && typeof refItem.topic === 'string' ? refItem.topic.trim() : '');
+    if (recentVal) {
       const recent = buffer.recent[kind] || [];
-      if (recent[recent.length - 1] !== refItem.topic.trim()) {
-        buffer.recent[kind] = recent.concat(refItem.topic.trim()).slice(-150);
+      if (recent[recent.length - 1] !== recentVal) {
+        buffer.recent[kind] = recent.concat(recentVal).slice(-150);
       }
     }
     saveBuffer();
     const opts = {};
     if (b.album) opts.album = String(b.album);
     if (b.moduleId) opts.moduleId = String(b.moduleId);
+    if (b.tech) {
+      const tObj = Core.paraphraseTechnique(String(b.tech).trim());
+      if (tObj) opts.tech = tObj.id;
+    }
     refill(kind, Object.keys(opts).length ? opts : undefined);
 
     const reports = readJson('reports.json', []);

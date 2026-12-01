@@ -7,6 +7,14 @@
 'use strict';
 
 const PHRASE_GROUP = 'Cụm từ & collocation';
+const IDIOM_GROUP = 'Idiom';
+
+const IDIOM_SOURCE = {
+  name: 'Trạm học (idiom)',
+  short: 'Trạm học (idiom)',
+  url: 'https://dictionary.cambridge.org/',
+  terms: 'Trạm học soạn; mỗi idiom có link tra Cambridge Dictionary.',
+};
 
 const PHRASE_LIST_SOURCE = {
   name: 'Oxford Phrase List',
@@ -161,13 +169,76 @@ function buildPhraseAlbums(phraseList, opal, opts) {
   return { albums, stats };
 }
 
+// Dựng album idiom theo đề tài từ data/wordlists/idioms.json (chia phần đều nếu một đề tài quá maxSize, mặc định 40).
+// Mỗi album mang kind 'idiom' và info { idiom: { meaning_vi, vn_equivalent, register, use_vi, literal_vi, cambridge } }.
+function buildIdiomAlbums(data, opts) {
+  const o = opts || {};
+  const maxSize = Math.max(10, Number(o.maxSize) || 40);
+  const topics = Array.isArray(data && data.topics) ? data.topics : [];
+  const items = Array.isArray(data && data.items) ? data.items : [];
+  if (!topics.length || !items.length) return [];
+
+  const byTopic = new Map();
+  const seen = new Set();
+  items.forEach(it => {
+    if (!it || typeof it !== 'object') return;
+    const idiom = cleanSpaces(it.idiom).replace(/[’‘`]/g, "'");
+    const topic = cleanSpaces(it.topic);
+    if (!idiom || !topic) return;
+    const key = idiom.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (!byTopic.has(topic)) byTopic.set(topic, []);
+    byTopic.get(topic).push(Object.assign({}, it, { idiom }));
+  });
+
+  const albums = [];
+  topics.forEach(tp => {
+    if (!tp || !tp.id) return;
+    const tpId = cleanSpaces(tp.id);
+    const tpVi = cleanSpaces(tp.vi) || tpId;
+    const list = byTopic.get(tpId) || [];
+    if (!list.length) return;
+    const parts = Math.max(1, Math.ceil(list.length / maxSize));
+    chunkEven(list, parts).forEach((chunk, i) => {
+      const info = {};
+      chunk.forEach(it => {
+        info[it.idiom] = {
+          meaning_vi: cleanSpaces(it.meaning_vi),
+          vn_equivalent: cleanSpaces(it.vn_equivalent),
+          register: cleanSpaces(it.register),
+          use_vi: cleanSpaces(it.use_vi),
+          literal_vi: cleanSpaces(it.literal_vi),
+          cambridge: cleanSpaces(it.cambridge),
+        };
+      });
+      albums.push({
+        album: 'Idiom · ' + tpVi + (parts > 1 ? ' · phần ' + (i + 1) + '/' + parts : ''),
+        group: IDIOM_GROUP,
+        source: IDIOM_SOURCE.short,
+        kind: 'idiom',
+        topic: tpId,
+        topicVi: tpVi,
+        part: i + 1,
+        parts,
+        words: chunk.map(it => it.idiom),
+        info,
+      });
+    });
+  });
+  return albums;
+}
+
 module.exports = {
   PHRASE_GROUP,
+  IDIOM_GROUP,
   PHRASE_LIST_SOURCE,
   OPAL_SOURCE,
+  IDIOM_SOURCE,
   OPAL_FUNCTIONS,
   phraseKey,
   parsePhraseList,
   parseOpal,
   buildPhraseAlbums,
+  buildIdiomAlbums,
 };

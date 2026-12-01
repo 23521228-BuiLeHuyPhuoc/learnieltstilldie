@@ -1,0 +1,1966 @@
+{
+  "_note": "Bộ 140 mục collocation (80 câu chọn động từ + 60 câu sửa lỗi người Việt hay mắc) cho game Bẫy collocation, hướng tới TOEIC Speaking & Writing.",
+  "source_vi": "Trạm học soạn; mỗi mục có 'check' để tra Oxford Learner's Dictionaries / Cambridge Dictionary.",
+  "items": [
+    {
+      "id": "make-a-decision",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "We need to ____ a decision about the office relocation by Friday.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "give",
+        "have"
+      ],
+      "phrase": "make a decision",
+      "vi": "đưa ra quyết định",
+      "explain_vi": "decision đi với make (không dùng do). Tiếng Anh-Anh cũng nói take a decision, nhưng make a decision dùng được mọi nơi.",
+      "check": "decision"
+    },
+    {
+      "id": "make-a-mistake",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Please double-check the figures so we do not ____ a mistake in the invoice.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "take",
+        "give"
+      ],
+      "phrase": "make a mistake",
+      "vi": "mắc lỗi",
+      "explain_vi": "mistake đi với make, không dịch 'làm sai' thành do a mistake.",
+      "check": "mistake"
+    },
+    {
+      "id": "make-progress",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "The engineering team has ____ steady progress on the new mobile app.",
+      "answer": "made",
+      "options": [
+        "made",
+        "done",
+        "taken",
+        "given"
+      ],
+      "phrase": "make progress",
+      "vi": "đạt tiến bộ",
+      "explain_vi": "progress đi với make (make progress, không dùng do và không có 'a').",
+      "check": "progress"
+    },
+    {
+      "id": "make-an-effort",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Every department must ____ an effort to reduce electricity consumption.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "give",
+        "keep"
+      ],
+      "phrase": "make an effort",
+      "vi": "nỗ lực, cố gắng",
+      "explain_vi": "effort đi với make (make an effort to do sth).",
+      "check": "effort"
+    },
+    {
+      "id": "make-an-appointment",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "You should call the clinic early to ____ an appointment with Dr. Lin.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "take",
+        "pay"
+      ],
+      "phrase": "make an appointment",
+      "vi": "đặt lịch hẹn",
+      "explain_vi": "Đặt lịch hẹn dùng make an appointment (không dùng do hay take).",
+      "check": "appointment"
+    },
+    {
+      "id": "make-a-profit",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "The company expects to ____ a profit in the fourth quarter.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "give",
+        "have"
+      ],
+      "phrase": "make a profit",
+      "vi": "tạo ra lợi nhuận",
+      "explain_vi": "Tiền bạc, lợi nhuận đi với make (make money, make a profit, make a loss).",
+      "check": "profit"
+    },
+    {
+      "id": "make-an-excuse",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Instead of ____ an excuse for the delay, he offered a clear solution.",
+      "answer": "making",
+      "options": [
+        "making",
+        "doing",
+        "taking",
+        "having"
+      ],
+      "phrase": "make an excuse",
+      "vi": "viện cớ",
+      "explain_vi": "Viện cớ là make an excuse (cũng dùng make excuses).",
+      "check": "excuse"
+    },
+    {
+      "id": "make-a-suggestion",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Feel free to ____ a suggestion during the brainstorming session.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "keep",
+        "pay"
+      ],
+      "phrase": "make a suggestion",
+      "vi": "đưa ra gợi ý",
+      "explain_vi": "suggestion đi với make (như make a comment, make a proposal).",
+      "check": "suggestion"
+    },
+    {
+      "id": "make-an-announcement",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "The CEO will ____ an important announcement at noon.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "take",
+        "have"
+      ],
+      "phrase": "make an announcement",
+      "vi": "đưa ra thông báo",
+      "explain_vi": "announcement đi với make (make an announcement about sth).",
+      "check": "announcement"
+    },
+    {
+      "id": "make-a-difference",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Small improvements in customer service can ____ a huge difference to retention.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "give",
+        "take"
+      ],
+      "phrase": "make a difference",
+      "vi": "tạo ra sự khác biệt",
+      "explain_vi": "Tạo sự khác biệt là make a difference (to sth).",
+      "check": "difference"
+    },
+    {
+      "id": "make-arrangements",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Our assistant will ____ travel arrangements for the visiting speakers.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "take",
+        "give"
+      ],
+      "phrase": "make arrangements",
+      "vi": "thu xếp, sắp đặt",
+      "explain_vi": "arrangements đi với make (make plans, make arrangements).",
+      "check": "arrangement"
+    },
+    {
+      "id": "make-sense",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "The revised delivery schedule ____ much more sense for regional warehouses.",
+      "answer": "makes",
+      "options": [
+        "makes",
+        "does",
+        "takes",
+        "gives"
+      ],
+      "phrase": "make sense",
+      "vi": "có lý, hợp lý",
+      "explain_vi": "Cụm cố định make sense mang nghĩa hợp lý, dễ hiểu.",
+      "check": "sense"
+    },
+    {
+      "id": "do-research",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Before expanding overseas, the firm will ____ thorough market research.",
+      "answer": "do",
+      "options": [
+        "do",
+        "make",
+        "take",
+        "give"
+      ],
+      "phrase": "do research",
+      "vi": "thực hiện nghiên cứu",
+      "explain_vi": "research đi với do (hoặc conduct trong văn trang trọng), không dùng make.",
+      "check": "research"
+    },
+    {
+      "id": "do-business",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Our agency has ____ business with suppliers in Japan for ten years.",
+      "answer": "done",
+      "options": [
+        "done",
+        "made",
+        "taken",
+        "given"
+      ],
+      "phrase": "do business",
+      "vi": "làm ăn, giao dịch kinh doanh",
+      "explain_vi": "Kinh doanh/giao dịch với đối tác dùng do business (with sb), không dùng make.",
+      "check": "business"
+    },
+    {
+      "id": "do-someone-a-favor",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Could you ____ me a favor and proofread this memo before lunch?",
+      "answer": "do",
+      "options": [
+        "do",
+        "make",
+        "give",
+        "take"
+      ],
+      "phrase": "do someone a favor",
+      "vi": "giúp ai một việc",
+      "explain_vi": "favor đi với do (do sb a favor), không dùng make.",
+      "check": "favor"
+    },
+    {
+      "id": "do-damage",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "A sudden power outage could ____ serious damage to the servers.",
+      "answer": "do",
+      "options": [
+        "do",
+        "make",
+        "take",
+        "give"
+      ],
+      "phrase": "do damage",
+      "vi": "gây thiệt hại",
+      "explain_vi": "damage đi với do (do damage to sth) hoặc cause, không dùng make.",
+      "check": "damage"
+    },
+    {
+      "id": "do-ones-best",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "We appreciate that all volunteers ____ their best to assist the guests.",
+      "answer": "did",
+      "options": [
+        "did",
+        "made",
+        "took",
+        "had"
+      ],
+      "phrase": "do one's best",
+      "vi": "cố gắng hết sức",
+      "explain_vi": "Cố gắng hết sức luôn là do one's best, không dùng make.",
+      "check": "best"
+    },
+    {
+      "id": "do-overtime",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Several accountants had to ____ overtime during the tax season.",
+      "answer": "do",
+      "options": [
+        "do",
+        "make",
+        "take",
+        "give"
+      ],
+      "phrase": "do overtime",
+      "vi": "làm thêm giờ",
+      "explain_vi": "overtime đi với do hoặc work (do/work overtime), không dùng make.",
+      "check": "overtime"
+    },
+    {
+      "id": "do-the-paperwork",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "New employees must ____ the paperwork with Human Resources on day one.",
+      "answer": "do",
+      "options": [
+        "do",
+        "make",
+        "take",
+        "pay"
+      ],
+      "phrase": "do the paperwork",
+      "vi": "làm thủ tục giấy tờ",
+      "explain_vi": "Các việc hành chính/thường nhật như housework, homework, paperwork đều đi với do.",
+      "check": "paperwork"
+    },
+    {
+      "id": "do-harm",
+      "type": "verb",
+      "group": "make-do",
+      "sentence": "Spreading unverified rumors can ____ more harm than good to team morale.",
+      "answer": "do",
+      "options": [
+        "do",
+        "make",
+        "give",
+        "take"
+      ],
+      "phrase": "do harm",
+      "vi": "gây hại",
+      "explain_vi": "do harm / do good (đặc biệt cụm do more harm than good) đi với do, không dùng make.",
+      "check": "harm"
+    },
+    {
+      "id": "take-responsibility",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Managers should ____ full responsibility for the final outcome of a project.",
+      "answer": "take",
+      "options": [
+        "take",
+        "make",
+        "do",
+        "give"
+      ],
+      "phrase": "take responsibility",
+      "vi": "chịu trách nhiệm",
+      "explain_vi": "Nhận/chịu trách nhiệm dùng take responsibility for sth.",
+      "check": "responsibility"
+    },
+    {
+      "id": "take-advantage-of",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Staff are encouraged to ____ advantage of the free language workshops.",
+      "answer": "take",
+      "options": [
+        "take",
+        "make",
+        "do",
+        "have"
+      ],
+      "phrase": "take advantage of",
+      "vi": "tận dụng",
+      "explain_vi": "Tận dụng cơ hội/ưu đãi là cụm cố định take advantage of sth.",
+      "check": "advantage"
+    },
+    {
+      "id": "take-notes",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Please ____ careful notes during the client briefing so nothing is missed.",
+      "answer": "take",
+      "options": [
+        "take",
+        "do",
+        "have",
+        "give"
+      ],
+      "phrase": "take notes",
+      "vi": "ghi chép",
+      "explain_vi": "Ghi chép trong cuộc họp/bài giảng dùng take notes (hoặc make notes).",
+      "check": "note"
+    },
+    {
+      "id": "take-action",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Management promised to ____ immediate action to resolve the safety issue.",
+      "answer": "take",
+      "options": [
+        "take",
+        "make",
+        "do",
+        "give"
+      ],
+      "phrase": "take action",
+      "vi": "hành động",
+      "explain_vi": "Hành động giải quyết vấn đề dùng take action (như take steps, take measures).",
+      "check": "action"
+    },
+    {
+      "id": "take-effect",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "The updated reimbursement policy will ____ effect on January 1.",
+      "answer": "take",
+      "options": [
+        "take",
+        "make",
+        "do",
+        "have"
+      ],
+      "phrase": "take effect",
+      "vi": "bắt đầu có hiệu lực",
+      "explain_vi": "take effect (không có 'an') nghĩa là bắt đầu có hiệu lực; còn have an effect on là có tác động lên.",
+      "check": "effect"
+    },
+    {
+      "id": "take-place",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "The annual trade fair will ____ place at the downtown convention center.",
+      "answer": "take",
+      "options": [
+        "take",
+        "make",
+        "have",
+        "give"
+      ],
+      "phrase": "take place",
+      "vi": "diễn ra",
+      "explain_vi": "Sự kiện diễn ra dùng take place (không chia bị động).",
+      "check": "place"
+    },
+    {
+      "id": "take-a-break",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "After three hours of editing, we decided to ____ a short break.",
+      "answer": "take",
+      "options": [
+        "take",
+        "make",
+        "do",
+        "give"
+      ],
+      "phrase": "take a break",
+      "vi": "nghỉ giải lao",
+      "explain_vi": "Nghỉ giải lao dùng take a break (Anh-Anh cũng dùng have a break), không dùng make hay do.",
+      "check": "break"
+    },
+    {
+      "id": "take-a-risk",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Launching an untested feature could mean ____ an unnecessary risk.",
+      "answer": "taking",
+      "options": [
+        "taking",
+        "making",
+        "doing",
+        "giving"
+      ],
+      "phrase": "take a risk",
+      "vi": "chấp nhận rủi ro",
+      "explain_vi": "Mạo hiểm dùng take a risk / take risks (hoặc run a risk).",
+      "check": "risk"
+    },
+    {
+      "id": "take-into-account",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "The committee will ____ all customer feedback into account before deciding.",
+      "answer": "take",
+      "options": [
+        "take",
+        "make",
+        "do",
+        "give"
+      ],
+      "phrase": "take into account",
+      "vi": "cân nhắc, tính đến",
+      "explain_vi": "Cụm cố định take sth into account (= take sth into consideration).",
+      "check": "account"
+    },
+    {
+      "id": "have-an-impact",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Flexible work hours ____ a positive impact on employee productivity.",
+      "answer": "have",
+      "options": [
+        "have",
+        "take",
+        "do",
+        "give"
+      ],
+      "phrase": "have an impact",
+      "vi": "có tác động",
+      "explain_vi": "impact và effect đi với have (have an impact/effect on sth), không dùng do.",
+      "check": "impact"
+    },
+    {
+      "id": "have-access-to",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Only authorized staff ____ access to the payroll database.",
+      "answer": "have",
+      "options": [
+        "have",
+        "make",
+        "do",
+        "take"
+      ],
+      "phrase": "have access to",
+      "vi": "có quyền truy cập",
+      "explain_vi": "Quyền truy cập dùng have access to sth (hoặc gain access to khi mới có được).",
+      "check": "access"
+    },
+    {
+      "id": "have-difficulty",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "New hires sometimes ____ difficulty navigating the internal software.",
+      "answer": "have",
+      "options": [
+        "have",
+        "make",
+        "do",
+        "take"
+      ],
+      "phrase": "have difficulty",
+      "vi": "gặp khó khăn",
+      "explain_vi": "have difficulty (in) doing sth = gặp khó khăn khi làm gì.",
+      "check": "difficulty"
+    },
+    {
+      "id": "have-a-conversation",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "I would like to ____ a quick conversation with you about next week's schedule.",
+      "answer": "have",
+      "options": [
+        "have",
+        "make",
+        "do",
+        "take"
+      ],
+      "phrase": "have a conversation",
+      "vi": "trò chuyện, trao đổi",
+      "explain_vi": "conversation, discussion, chat đều đi với have (không dùng make hay do).",
+      "check": "conversation"
+    },
+    {
+      "id": "have-an-opportunity",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Interns will ____ an opportunity to shadow senior developers.",
+      "answer": "have",
+      "options": [
+        "have",
+        "make",
+        "do",
+        "give"
+      ],
+      "phrase": "have an opportunity",
+      "vi": "có cơ hội",
+      "explain_vi": "Có cơ hội làm gì dùng have an opportunity to do sth.",
+      "check": "opportunity"
+    },
+    {
+      "id": "have-a-reputation",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "The hotel ____ a strong reputation for prompt and courteous service.",
+      "answer": "has",
+      "options": [
+        "has",
+        "makes",
+        "does",
+        "takes"
+      ],
+      "phrase": "have a reputation",
+      "vi": "có danh tiếng",
+      "explain_vi": "Có tiếng về điều gì dùng have a reputation for sth.",
+      "check": "reputation"
+    },
+    {
+      "id": "give-advice",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "My supervisor ____ me helpful advice on preparing for the client pitch.",
+      "answer": "gave",
+      "options": [
+        "gave",
+        "made",
+        "did",
+        "took"
+      ],
+      "phrase": "give advice",
+      "vi": "đưa ra lời khuyên",
+      "explain_vi": "Khuyên ai dùng give sb advice (lưu ý advice không đếm được, không có 'an').",
+      "check": "advice"
+    },
+    {
+      "id": "give-feedback",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Reviewers are asked to ____ constructive feedback within two business days.",
+      "answer": "give",
+      "options": [
+        "give",
+        "make",
+        "do",
+        "take"
+      ],
+      "phrase": "give feedback",
+      "vi": "đưa ra phản hồi",
+      "explain_vi": "feedback đi với give (hoặc provide), không dùng make hay do.",
+      "check": "feedback"
+    },
+    {
+      "id": "give-permission",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "The director must ____ written permission before any files leave the office.",
+      "answer": "give",
+      "options": [
+        "give",
+        "make",
+        "do",
+        "take"
+      ],
+      "phrase": "give permission",
+      "vi": "cho phép",
+      "explain_vi": "Cho phép dùng give permission (hoặc grant permission), không dùng make.",
+      "check": "permission"
+    },
+    {
+      "id": "give-a-speech",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "The mayor was invited to ____ the opening speech at the forum.",
+      "answer": "give",
+      "options": [
+        "give",
+        "say",
+        "take",
+        "have"
+      ],
+      "phrase": "give a speech",
+      "vi": "phát biểu",
+      "explain_vi": "Phát biểu dùng give a speech (hoặc make/deliver a speech), không dùng say.",
+      "check": "speech"
+    },
+    {
+      "id": "give-priority-to",
+      "type": "verb",
+      "group": "take-have-give",
+      "sentence": "Support agents should ____ priority to urgent technical outages.",
+      "answer": "give",
+      "options": [
+        "give",
+        "make",
+        "do",
+        "take"
+      ],
+      "phrase": "give priority to",
+      "vi": "ưu tiên cho",
+      "explain_vi": "Dành ưu tiên cho việc gì dùng give priority to sth.",
+      "check": "priority"
+    },
+    {
+      "id": "pay-attention",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Please ____ close attention to the safety instructions before operating the machine.",
+      "answer": "pay",
+      "options": [
+        "pay",
+        "do",
+        "make",
+        "take"
+      ],
+      "phrase": "pay attention",
+      "vi": "chú ý",
+      "explain_vi": "Chú ý tới điều gì là pay (close) attention to sth.",
+      "check": "attention"
+    },
+    {
+      "id": "pay-a-visit",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Our regional director will ____ a visit to the Hanoi branch next Tuesday.",
+      "answer": "pay",
+      "options": [
+        "pay",
+        "do",
+        "give",
+        "keep"
+      ],
+      "phrase": "pay a visit",
+      "vi": "ghé thăm",
+      "explain_vi": "Ghé thăm trang trọng dùng pay a visit to sb/sth.",
+      "check": "visit"
+    },
+    {
+      "id": "pay-a-fine",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Late filers may have to ____ a heavy fine for missing the tax deadline.",
+      "answer": "pay",
+      "options": [
+        "pay",
+        "do",
+        "make",
+        "give"
+      ],
+      "phrase": "pay a fine",
+      "vi": "nộp phạt",
+      "explain_vi": "Khoản phạt tiền đi với pay (pay a fine).",
+      "check": "fine"
+    },
+    {
+      "id": "pay-a-compliment",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "The client ____ us a warm compliment on our quick turnaround time.",
+      "answer": "paid",
+      "options": [
+        "paid",
+        "made",
+        "did",
+        "took"
+      ],
+      "phrase": "pay a compliment",
+      "vi": "dành lời khen",
+      "explain_vi": "Dành lời khen cho ai dùng pay sb a compliment (quá khứ: paid).",
+      "check": "compliment"
+    },
+    {
+      "id": "pay-by-credit-card",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Guests can ____ by credit card or mobile wallet at the front desk.",
+      "answer": "pay",
+      "options": [
+        "pay",
+        "buy",
+        "spend",
+        "give"
+      ],
+      "phrase": "pay by credit card",
+      "vi": "thanh toán bằng thẻ tín dụng",
+      "explain_vi": "Thanh toán theo phương thức nào dùng pay by card/transfer (riêng tiền mặt là pay in cash).",
+      "check": "pay"
+    },
+    {
+      "id": "catch-a-cold",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Several team members ____ a cold after the outdoor charity event.",
+      "answer": "caught",
+      "options": [
+        "caught",
+        "took",
+        "made",
+        "did"
+      ],
+      "phrase": "catch a cold",
+      "vi": "bị cảm lạnh",
+      "explain_vi": "Mắc bệnh lây/cảm lạnh dùng catch a cold / catch the flu.",
+      "check": "cold"
+    },
+    {
+      "id": "catch-a-flight",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "I need to leave the office at four to ____ my evening flight to Singapore.",
+      "answer": "catch",
+      "options": [
+        "catch",
+        "meet",
+        "keep",
+        "do"
+      ],
+      "phrase": "catch a flight",
+      "vi": "bắt kịp chuyến bay",
+      "explain_vi": "Bắt chuyến xe/tàu/máy bay dùng catch a bus/train/flight.",
+      "check": "flight"
+    },
+    {
+      "id": "catch-someones-attention",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "The bold headline immediately ____ the attention of passing shoppers.",
+      "answer": "caught",
+      "options": [
+        "caught",
+        "paid",
+        "made",
+        "did"
+      ],
+      "phrase": "catch someone's attention",
+      "vi": "thu hút sự chú ý",
+      "explain_vi": "Chủ động tập trung là pay attention; còn sự vật thu hút mắt người xem là catch someone's attention.",
+      "check": "attention"
+    },
+    {
+      "id": "catch-sight-of",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "While walking through the expo hall, I ____ sight of our former manager.",
+      "answer": "caught",
+      "options": [
+        "caught",
+        "took",
+        "kept",
+        "paid"
+      ],
+      "phrase": "catch sight of",
+      "vi": "thoáng nhìn thấy",
+      "explain_vi": "Cụm cố định catch sight of sb/sth = tình cờ trông thấy trong chốc lát.",
+      "check": "sight"
+    },
+    {
+      "id": "catch-fire",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "The warehouse alarm sounded quickly before the cardboard boxes could ____ fire.",
+      "answer": "catch",
+      "options": [
+        "catch",
+        "take",
+        "make",
+        "get"
+      ],
+      "phrase": "catch fire",
+      "vi": "bốc cháy, bắt lửa",
+      "explain_vi": "Bắt lửa bốc cháy dùng catch fire (không dùng get fire hay make fire).",
+      "check": "fire"
+    },
+    {
+      "id": "keep-a-promise",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Reliable suppliers always ____ their promises regarding delivery dates.",
+      "answer": "keep",
+      "options": [
+        "keep",
+        "hold",
+        "do",
+        "take"
+      ],
+      "phrase": "keep a promise",
+      "vi": "giữ lời hứa",
+      "explain_vi": "Giữ lời hứa là keep a promise (trái nghĩa: break a promise), không dùng hold.",
+      "check": "promise"
+    },
+    {
+      "id": "keep-in-touch",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Let's ____ in touch by email after the conference ends.",
+      "answer": "keep",
+      "options": [
+        "keep",
+        "hold",
+        "make",
+        "take"
+      ],
+      "phrase": "keep in touch",
+      "vi": "giữ liên lạc",
+      "explain_vi": "Giữ liên lạc dùng keep in touch (hoặc stay in touch), không dùng hold in touch.",
+      "check": "touch"
+    },
+    {
+      "id": "keep-track-of",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "We use a shared spreadsheet to ____ track of monthly shipping expenses.",
+      "answer": "keep",
+      "options": [
+        "keep",
+        "hold",
+        "make",
+        "do"
+      ],
+      "phrase": "keep track of",
+      "vi": "theo dõi sát sao",
+      "explain_vi": "Theo dõi liên tục một con số/tiến độ dùng keep track of sth (ngược lại: lose track of).",
+      "check": "track"
+    },
+    {
+      "id": "keep-a-record",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Accounting must ____ a detailed record of all travel receipts for five years.",
+      "answer": "keep",
+      "options": [
+        "keep",
+        "do",
+        "pay",
+        "catch"
+      ],
+      "phrase": "keep a record",
+      "vi": "lưu giữ hồ sơ, ghi chép lại",
+      "explain_vi": "Lưu giữ sổ sách/hồ sơ lâu dài dùng keep a record of sth.",
+      "check": "record"
+    },
+    {
+      "id": "keep-a-secret",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Can I trust you to ____ a secret until the official product launch?",
+      "answer": "keep",
+      "options": [
+        "keep",
+        "hold",
+        "make",
+        "take"
+      ],
+      "phrase": "keep a secret",
+      "vi": "giữ bí mật",
+      "explain_vi": "Giữ bí mật dùng keep a secret (không dùng hold a secret).",
+      "check": "secret"
+    },
+    {
+      "id": "keep-calm",
+      "type": "verb",
+      "group": "pay-catch-keep",
+      "sentence": "Customer support agents are trained to ____ calm when handling upset callers.",
+      "answer": "keep",
+      "options": [
+        "keep",
+        "hold",
+        "make",
+        "take"
+      ],
+      "phrase": "keep calm",
+      "vi": "giữ bình tĩnh",
+      "explain_vi": "keep + tính từ trạng thái (keep calm, keep quiet) diễn tả duy trì bình tĩnh.",
+      "check": "calm"
+    },
+    {
+      "id": "meet-a-deadline",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "The design team worked efficiently to ____ the tight deadline.",
+      "answer": "meet",
+      "options": [
+        "meet",
+        "catch",
+        "do",
+        "pay"
+      ],
+      "phrase": "meet a deadline",
+      "vi": "hoàn thành đúng hạn",
+      "explain_vi": "Đúng hạn là meet a deadline (trễ hạn: miss a deadline).",
+      "check": "deadline"
+    },
+    {
+      "id": "place-an-order",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Customers who ____ an order before 3 p.m. qualify for next-day shipping.",
+      "answer": "place",
+      "options": [
+        "place",
+        "do",
+        "give",
+        "pay"
+      ],
+      "phrase": "place an order",
+      "vi": "đặt hàng",
+      "explain_vi": "Đặt đơn hàng trong tiếng Anh thương mại chuẩn là place an order.",
+      "check": "order"
+    },
+    {
+      "id": "reach-an-agreement",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "After two hours of talks, both sides finally ____ an agreement on pricing.",
+      "answer": "reached",
+      "options": [
+        "reached",
+        "arrived",
+        "did",
+        "took"
+      ],
+      "phrase": "reach an agreement",
+      "vi": "đạt được thỏa thuận",
+      "explain_vi": "reach đi thẳng với tân ngữ (reach an agreement), còn arrive là nội động từ.",
+      "check": "agreement"
+    },
+    {
+      "id": "launch-a-product",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "The firm plans to ____ a new line of eco-friendly packaging this autumn.",
+      "answer": "launch",
+      "options": [
+        "launch",
+        "open",
+        "do",
+        "pay"
+      ],
+      "phrase": "launch a product",
+      "vi": "ra mắt sản phẩm",
+      "explain_vi": "Ra mắt sản phẩm/chiến dịch dùng launch (launch a product/campaign), không dùng open.",
+      "check": "launch"
+    },
+    {
+      "id": "hold-a-meeting",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "The committee will ____ a meeting in Room 4B to review the audit results.",
+      "answer": "hold",
+      "options": [
+        "hold",
+        "do",
+        "make",
+        "keep"
+      ],
+      "phrase": "hold a meeting",
+      "vi": "tổ chức cuộc họp",
+      "explain_vi": "Tổ chức cuộc họp/sự kiện trang trọng dùng hold (hold a meeting/conference/event).",
+      "check": "meeting"
+    },
+    {
+      "id": "submit-a-report",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "All branch managers must ____ a monthly sales report by the fifth.",
+      "answer": "submit",
+      "options": [
+        "submit",
+        "raise",
+        "pay",
+        "bring"
+      ],
+      "phrase": "submit a report",
+      "vi": "nộp báo cáo",
+      "explain_vi": "Nộp báo cáo/hồ sơ/đơn từ công sở dùng submit (submit a report/application/claim).",
+      "check": "submit"
+    },
+    {
+      "id": "run-a-business",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "She has successfully ____ a catering business in Da Nang for eight years.",
+      "answer": "run",
+      "options": [
+        "run",
+        "driven",
+        "made",
+        "held"
+      ],
+      "phrase": "run a business",
+      "vi": "điều hành doanh nghiệp",
+      "explain_vi": "Điều hành/vận hành công ty hoặc cửa hàng dùng run a business/company/store.",
+      "check": "business"
+    },
+    {
+      "id": "raise-awareness",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "The campaign aims to ____ public awareness of workplace ergonomics.",
+      "answer": "raise",
+      "options": [
+        "raise",
+        "rise",
+        "lift",
+        "arise"
+      ],
+      "phrase": "raise awareness",
+      "vi": "nâng cao nhận thức",
+      "explain_vi": "raise là ngoại động từ (raise awareness/funds); rise là nội động từ, không có tân ngữ sau nó.",
+      "check": "awareness"
+    },
+    {
+      "id": "conduct-a-survey",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "The marketing department will ____ a survey to measure customer satisfaction.",
+      "answer": "conduct",
+      "options": [
+        "conduct",
+        "make",
+        "give",
+        "hold"
+      ],
+      "phrase": "conduct a survey",
+      "vi": "tiến hành khảo sát",
+      "explain_vi": "Tiến hành khảo sát/phỏng vấn/nghiên cứu trang trọng dùng conduct (conduct a survey/interview).",
+      "check": "survey"
+    },
+    {
+      "id": "file-a-complaint",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Passengers whose luggage is lost can ____ a formal complaint at the counter.",
+      "answer": "file",
+      "options": [
+        "file",
+        "do",
+        "put",
+        "give"
+      ],
+      "phrase": "file a complaint",
+      "vi": "nộp đơn khiếu nại chính thức",
+      "explain_vi": "file a complaint = gửi đơn khiếu nại chính thức bằng văn bản (rất hay gặp trong TOEIC).",
+      "check": "complaint"
+    },
+    {
+      "id": "attend-a-conference",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Two senior engineers will ____ an international conference in Seoul next month.",
+      "answer": "attend",
+      "options": [
+        "attend",
+        "assist",
+        "participate",
+        "go"
+      ],
+      "phrase": "attend a conference",
+      "vi": "tham dự hội nghị",
+      "explain_vi": "attend đi thẳng không cần giới từ; participate cần 'in', go cần 'to', assist là hỗ trợ.",
+      "check": "attend"
+    },
+    {
+      "id": "issue-a-refund",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "If the item arrives damaged, we will ____ a full refund within five days.",
+      "answer": "issue",
+      "options": [
+        "issue",
+        "do",
+        "make",
+        "return"
+      ],
+      "phrase": "issue a refund",
+      "vi": "cấp khoản hoàn tiền",
+      "explain_vi": "Công ty/ngân hàng phát hành hoàn tiền, hóa đơn, thẻ dùng issue (issue a refund/receipt/pass).",
+      "check": "refund"
+    },
+    {
+      "id": "offer-a-discount",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "The bookstore is ____ a 20 percent discount to students this weekend.",
+      "answer": "offering",
+      "options": [
+        "offering",
+        "making",
+        "paying",
+        "taking"
+      ],
+      "phrase": "offer a discount",
+      "vi": "giảm giá, đưa ra ưu đãi",
+      "explain_vi": "Cửa hàng đưa ra mức giảm giá dùng offer a discount (không dùng make/do).",
+      "check": "discount"
+    },
+    {
+      "id": "sign-a-contract",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Both partners are scheduled to ____ the lease contract tomorrow morning.",
+      "answer": "sign",
+      "options": [
+        "sign",
+        "write",
+        "do",
+        "pay"
+      ],
+      "phrase": "sign a contract",
+      "vi": "ký hợp đồng",
+      "explain_vi": "Ký kết hợp đồng là sign a contract (ký kết thỏa thuận: sign an agreement).",
+      "check": "contract"
+    },
+    {
+      "id": "make-a-reservation",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "It is best to ____ a reservation at least a week ahead for group dining.",
+      "answer": "make",
+      "options": [
+        "make",
+        "do",
+        "take",
+        "give"
+      ],
+      "phrase": "make a reservation",
+      "vi": "đặt chỗ trước",
+      "explain_vi": "reservation đi với make (make a reservation); còn book đi thẳng với phòng/bàn (book a table).",
+      "check": "reservation"
+    },
+    {
+      "id": "give-a-presentation",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Elena will ____ a presentation on our Q3 marketing results at 2 p.m.",
+      "answer": "give",
+      "options": [
+        "give",
+        "say",
+        "take",
+        "hold"
+      ],
+      "phrase": "give a presentation",
+      "vi": "thuyết trình",
+      "explain_vi": "Thuyết trình dùng give a presentation (hoặc make/deliver a presentation). Khi nói chuyện thân mật, người bản xứ cũng nói do a presentation; hold a presentation là lỗi hay gặp.",
+      "check": "presentation"
+    },
+    {
+      "id": "meet-requirements",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "All applicants must ____ the minimum language requirements for this role.",
+      "answer": "meet",
+      "options": [
+        "meet",
+        "reach",
+        "do",
+        "make"
+      ],
+      "phrase": "meet requirements",
+      "vi": "đáp ứng yêu cầu",
+      "explain_vi": "Đáp ứng tiêu chuẩn/yêu cầu/nhu cầu dùng meet (meet requirements/standards/needs/expectations).",
+      "check": "requirement"
+    },
+    {
+      "id": "gain-experience",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "An internship is a practical way to ____ hands-on experience before graduating.",
+      "answer": "gain",
+      "options": [
+        "gain",
+        "win",
+        "earn",
+        "do"
+      ],
+      "phrase": "gain experience",
+      "vi": "tích lũy kinh nghiệm",
+      "explain_vi": "Kinh nghiệm/kiến thức đi với gain (gain experience/knowledge); earn dùng cho tiền lương/lòng tin.",
+      "check": "experience"
+    },
+    {
+      "id": "cut-costs",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Switching to digital invoices helped the firm ____ operating costs significantly.",
+      "answer": "cut",
+      "options": [
+        "cut",
+        "drop",
+        "fall",
+        "break"
+      ],
+      "phrase": "cut costs",
+      "vi": "cắt giảm chi phí",
+      "explain_vi": "Cắt giảm chi phí dùng cut costs (hoặc reduce costs); fall là nội động từ.",
+      "check": "cost"
+    },
+    {
+      "id": "boost-productivity",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Upgrading the outdated workstations is expected to ____ staff productivity.",
+      "answer": "boost",
+      "options": [
+        "boost",
+        "rise",
+        "arise",
+        "jump"
+      ],
+      "phrase": "boost productivity",
+      "vi": "thúc đẩy năng suất",
+      "explain_vi": "boost dùng cho năng suất/doanh số/tinh thần (boost productivity/sales/morale).",
+      "check": "productivity"
+    },
+    {
+      "id": "chair-a-meeting",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Since the director is away, Mr. Sato will ____ today's board meeting.",
+      "answer": "chair",
+      "options": [
+        "chair",
+        "seat",
+        "table",
+        "desk"
+      ],
+      "phrase": "chair a meeting",
+      "vi": "chủ trì cuộc họp",
+      "explain_vi": "Động từ chair có nghĩa là chủ trì, điều hành một cuộc họp hay ủy ban.",
+      "check": "chair"
+    },
+    {
+      "id": "close-a-deal",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Our sales lead flew to Osaka to ____ the deal with our largest distributor.",
+      "answer": "close",
+      "options": [
+        "close",
+        "shut",
+        "end",
+        "stop"
+      ],
+      "phrase": "close a deal",
+      "vi": "chốt thỏa thuận, ký xong hợp đồng",
+      "explain_vi": "Chốt thương vụ thành công là close a deal (không dùng shut hay end).",
+      "check": "deal"
+    },
+    {
+      "id": "draw-a-conclusion",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "We need more data before we can ____ a reliable conclusion from the test.",
+      "answer": "draw",
+      "options": [
+        "draw",
+        "pull",
+        "do",
+        "take"
+      ],
+      "phrase": "draw a conclusion",
+      "vi": "rút ra kết luận",
+      "explain_vi": "Rút ra kết luận dùng draw a conclusion (hoặc reach a conclusion), không dùng pull hay do.",
+      "check": "conclusion"
+    },
+    {
+      "id": "solve-a-problem",
+      "type": "verb",
+      "group": "cong-so",
+      "sentence": "Collaboration across teams helped us ____ the technical problem ahead of schedule.",
+      "answer": "solve",
+      "options": [
+        "solve",
+        "answer",
+        "repair",
+        "close"
+      ],
+      "phrase": "solve a problem",
+      "vi": "giải quyết vấn đề",
+      "explain_vi": "Giải quyết vấn đề dùng solve a problem (answer dùng cho question, repair dùng cho máy móc).",
+      "check": "problem"
+    },
+    {
+      "id": "fix-do-a-mistake",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "I did a mistake in the sales report.",
+      "right": "made a mistake",
+      "fixed": "I made a mistake in the sales report.",
+      "explain_vi": "Tiếng Việt nói 'làm sai' nhưng tiếng Anh dùng make a mistake (quá khứ: made).",
+      "check": "mistake"
+    },
+    {
+      "id": "fix-learn-knowledge",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "This workshop helps interns learn knowledge about cloud security.",
+      "right": "gain knowledge|acquire knowledge",
+      "fixed": "This workshop helps interns gain knowledge about cloud security.",
+      "explain_vi": "Không dùng 'learn knowledge'; tiếng Anh dùng gain knowledge hoặc acquire knowledge.",
+      "check": "knowledge"
+    },
+    {
+      "id": "fix-make-homework",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "She stayed late at the library to make her homework.",
+      "right": "do her homework|do homework",
+      "fixed": "She stayed late at the library to do her homework.",
+      "explain_vi": "Homework đi với do (do homework), không dùng make.",
+      "check": "homework"
+    },
+    {
+      "id": "fix-make-housework",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "On weekends, we share chores and make housework together.",
+      "right": "do housework|do the housework",
+      "fixed": "On weekends, we share chores and do housework together.",
+      "explain_vi": "Việc nhà (housework) luôn đi với do, không đi với make.",
+      "check": "housework"
+    },
+    {
+      "id": "fix-say-a-lie",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "He knew it was wrong to say a lie to the manager.",
+      "right": "tell a lie",
+      "fixed": "He knew it was wrong to tell a lie to the manager.",
+      "explain_vi": "Nói dối là tell a lie (và nói thật là tell the truth), không dùng say.",
+      "check": "lie"
+    },
+    {
+      "id": "fix-say-the-truth",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Witnesses are expected to say the truth during the inquiry.",
+      "right": "tell the truth",
+      "fixed": "Witnesses are expected to tell the truth during the inquiry.",
+      "explain_vi": "Nói sự thật dùng tell the truth, không dùng say the truth.",
+      "check": "truth"
+    },
+    {
+      "id": "fix-open-the-light",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Could you open the light? It is getting dark in the office.",
+      "right": "turn on the light|switch on the light",
+      "fixed": "Could you turn on the light? It is getting dark in the office.",
+      "explain_vi": "Tiếng Việt nói 'mở đèn', nhưng thiết bị điện trong tiếng Anh dùng turn on / switch on, không dùng open.",
+      "check": "turn on"
+    },
+    {
+      "id": "fix-close-the-light",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Please close the light when you leave the meeting room.",
+      "right": "turn off the light|switch off the light",
+      "fixed": "Please turn off the light when you leave the meeting room.",
+      "explain_vi": "Tắt đèn dùng turn off / switch off, không dịch từng chữ thành close.",
+      "check": "turn off"
+    },
+    {
+      "id": "fix-open-the-tv",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "She opened the TV to watch the evening business news.",
+      "right": "turned on the TV|switched on the TV",
+      "fixed": "She turned on the TV to watch the evening business news.",
+      "explain_vi": "Bật tivi / máy lạnh / máy tính dùng turn on hoặc switch on, không dùng open.",
+      "check": "turn on"
+    },
+    {
+      "id": "fix-drink-medicine",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Remember to drink medicine right after breakfast.",
+      "right": "take medicine|take your medicine",
+      "fixed": "Remember to take medicine right after breakfast.",
+      "explain_vi": "Tiếng Việt nói 'uống thuốc', tiếng Anh luôn dùng take medicine (không dùng drink hay eat).",
+      "check": "medicine"
+    },
+    {
+      "id": "fix-make-a-photo",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The photographer asked everyone to smile before making a photo.",
+      "right": "taking a photo|taking a picture",
+      "fixed": "The photographer asked everyone to smile before taking a photo.",
+      "explain_vi": "Chụp ảnh dùng take a photo / take a picture, không dùng make.",
+      "check": "photo"
+    },
+    {
+      "id": "fix-do-a-decision",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The board will do a decision after reviewing all proposals.",
+      "right": "make a decision",
+      "fixed": "The board will make a decision after reviewing all proposals.",
+      "explain_vi": "Quyết định đi với make (make a decision), không đi với do.",
+      "check": "decision"
+    },
+    {
+      "id": "fix-do-progress",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Our team is doing progress on the final thesis draft.",
+      "right": "making progress",
+      "fixed": "Our team is making progress on the final thesis draft.",
+      "explain_vi": "Tiến bộ dùng make progress, không dùng do progress.",
+      "check": "progress"
+    },
+    {
+      "id": "fix-do-an-effort",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "We should do an effort to reply to clients within 24 hours.",
+      "right": "make an effort",
+      "fixed": "We should make an effort to reply to clients within 24 hours.",
+      "explain_vi": "Nỗ lực dùng make an effort, không dùng do an effort.",
+      "check": "effort"
+    },
+    {
+      "id": "fix-do-a-reservation",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "I called the hotel reception to do a reservation for Friday.",
+      "right": "make a reservation",
+      "fixed": "I called the hotel reception to make a reservation for Friday.",
+      "explain_vi": "Đặt chỗ dùng make a reservation (hoặc book a room), không dùng do a reservation.",
+      "check": "reservation"
+    },
+    {
+      "id": "fix-do-a-complaint",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The customer called the hotline to do a complaint about the billing error.",
+      "right": "make a complaint|file a complaint|lodge a complaint",
+      "fixed": "The customer called the hotline to make a complaint about the billing error.",
+      "explain_vi": "Khiếu nại dùng make / file / lodge a complaint, không dùng do a complaint.",
+      "check": "complaint"
+    },
+    {
+      "id": "fix-make-research",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The analysts spent two months making research on consumer habits.",
+      "right": "doing research|conducting research",
+      "fixed": "The analysts spent two months doing research on consumer habits.",
+      "explain_vi": "Nghiên cứu đi với do hoặc conduct (do/conduct research), không dùng make.",
+      "check": "research"
+    },
+    {
+      "id": "fix-make-business",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Our company enjoys making business with reliable local partners.",
+      "right": "doing business",
+      "fixed": "Our company enjoys doing business with reliable local partners.",
+      "explain_vi": "Làm ăn/giao dịch dùng do business, không dùng make business.",
+      "check": "business"
+    },
+    {
+      "id": "fix-make-exercise",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Doctors recommend making exercise at least three times a week.",
+      "right": "doing exercise|exercising",
+      "fixed": "Doctors recommend doing exercise at least three times a week.",
+      "explain_vi": "Tập thể dục dùng do exercise hoặc động từ exercise, không dùng make exercise.",
+      "check": "exercise"
+    },
+    {
+      "id": "fix-play-swimming",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "On hot afternoons, he likes to play swimming at the community pool.",
+      "right": "go swimming",
+      "fixed": "On hot afternoons, he likes to go swimming at the community pool.",
+      "explain_vi": "Hoạt động thể thao đuôi -ing (swimming, jogging, cycling) đi với go, không dùng play.",
+      "check": "swimming"
+    },
+    {
+      "id": "fix-play-yoga",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Many office workers play yoga after work to relieve stress.",
+      "right": "do yoga|practice yoga|practise yoga",
+      "fixed": "Many office workers do yoga after work to relieve stress.",
+      "explain_vi": "Yoga, võ thuật, thể dục không có bóng đi với do (do yoga), không dùng play.",
+      "check": "yoga"
+    },
+    {
+      "id": "fix-win-an-opponent",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Our university team won the defending champions in the final match.",
+      "right": "beat|defeated|beat the defending champions|defeated the defending champions",
+      "fixed": "Our university team beat the defending champions in the final match.",
+      "explain_vi": "Win đi với trận đấu/giải thưởng (win a match/prize); thắng đối thủ phải dùng beat hoặc defeat.",
+      "check": "beat"
+    },
+    {
+      "id": "fix-say-english",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "All front-desk staff at the resort can say English fluently.",
+      "right": "speak English",
+      "fixed": "All front-desk staff at the resort can speak English fluently.",
+      "explain_vi": "Nói một ngôn ngữ luôn dùng speak (speak English), không dùng say.",
+      "check": "speak"
+    },
+    {
+      "id": "fix-learn-experience",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Working on a real project helps students learn experience quickly.",
+      "right": "gain experience|get experience",
+      "fixed": "Working on a real project helps students gain experience quickly.",
+      "explain_vi": "Tích lũy kinh nghiệm dùng gain experience (hoặc get experience), không nói 'learn experience'.",
+      "check": "experience"
+    },
+    {
+      "id": "fix-do-a-speech",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The keynote speaker will do a speech on renewable energy.",
+      "right": "give a speech|make a speech|deliver a speech",
+      "fixed": "The keynote speaker will give a speech on renewable energy.",
+      "explain_vi": "Phát biểu dùng give / make / deliver a speech, không dùng do a speech.",
+      "check": "speech"
+    },
+    {
+      "id": "fix-make-a-favor",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Could you make me a favor and send the updated slides?",
+      "right": "do me a favor|do me a favour",
+      "fixed": "Could you do me a favor and send the updated slides?",
+      "explain_vi": "Giúp ai một việc là do someone a favor, không dùng make.",
+      "check": "favor"
+    },
+    {
+      "id": "fix-strong-rain",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The outdoor concert was postponed because of strong rain.",
+      "right": "heavy rain",
+      "fixed": "The outdoor concert was postponed because of heavy rain.",
+      "explain_vi": "Mưa to trong tiếng Anh là heavy rain (không nói strong rain hay big rain); gió mạnh mới là strong wind.",
+      "check": "rain"
+    },
+    {
+      "id": "fix-strong-traffic",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "I arrived late to the interview due to strong traffic downtown.",
+      "right": "heavy traffic",
+      "fixed": "I arrived late to the interview due to heavy traffic downtown.",
+      "explain_vi": "Giao thông đông đúc dùng heavy traffic, không dùng strong traffic hay crowded traffic.",
+      "check": "traffic"
+    },
+    {
+      "id": "fix-heavy-wind",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Ferry services were suspended yesterday due to heavy wind.",
+      "right": "strong wind|high wind|strong winds|high winds",
+      "fixed": "Ferry services were suspended yesterday due to strong wind.",
+      "explain_vi": "Mưa dùng heavy rain, nhưng gió mạnh dùng strong wind / high wind (không nói heavy wind).",
+      "check": "wind"
+    },
+    {
+      "id": "fix-cheap-price",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "This online store offers laptops at a very cheap price.",
+      "right": "low price",
+      "fixed": "This online store offers laptops at a very low price.",
+      "explain_vi": "Sản phẩm mới cheap/expensive, còn giá cả (price) đi với low/high (at a low price).",
+      "check": "price"
+    },
+    {
+      "id": "fix-expensive-price",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Many customers complained about the expensive price of concert tickets.",
+      "right": "high price",
+      "fixed": "Many customers complained about the high price of concert tickets.",
+      "explain_vi": "Price không đi với expensive; hãy dùng high price (hoặc nói tickets are expensive).",
+      "check": "price"
+    },
+    {
+      "id": "fix-quick-food",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Eating too much quick food can negatively affect your health.",
+      "right": "fast food",
+      "fixed": "Eating too much fast food can negatively affect your health.",
+      "explain_vi": "Đồ ăn nhanh là cụm cố định fast food, không thay bằng quick food.",
+      "check": "fast food"
+    },
+    {
+      "id": "fix-fast-shower",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "I took a fast shower before heading to the morning briefing.",
+      "right": "quick shower",
+      "fixed": "I took a quick shower before heading to the morning briefing.",
+      "explain_vi": "Tắm nhanh dùng a quick shower (cũng như a quick meal/glance), không dùng fast shower.",
+      "check": "shower"
+    },
+    {
+      "id": "fix-big-smoker",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "He used to be a big smoker before joining the wellness program.",
+      "right": "heavy smoker",
+      "fixed": "He used to be a heavy smoker before joining the wellness program.",
+      "explain_vi": "Người hút thuốc nhiều dùng heavy smoker (như heavy drinker), không dùng big smoker.",
+      "check": "smoker"
+    },
+    {
+      "id": "fix-tall-temperature",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The nurse noticed that the patient had a tall temperature.",
+      "right": "high temperature",
+      "fixed": "The nurse noticed that the patient had a high temperature.",
+      "explain_vi": "Nhiệt độ/sốt dùng high temperature, không dùng tall (tall chỉ chiều cao người/vật thẳng đứng).",
+      "check": "temperature"
+    },
+    {
+      "id": "fix-large-mistake",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Deleting the backup folder without checking was a large mistake.",
+      "right": "big mistake|serious mistake|huge mistake|major mistake",
+      "fixed": "Deleting the backup folder without checking was a big mistake.",
+      "explain_vi": "Mistake đi với big / serious / major / huge, không đi với large.",
+      "check": "mistake"
+    },
+    {
+      "id": "fix-powerful-coffee",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "She always drinks a cup of powerful coffee before writing reports.",
+      "right": "strong coffee",
+      "fixed": "She always drinks a cup of strong coffee before writing reports.",
+      "explain_vi": "Cà phê/trà đậm dùng strong coffee / strong tea, không dùng powerful.",
+      "check": "coffee"
+    },
+    {
+      "id": "fix-fast-glance",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "She took a fast glance at the agenda before entering the room.",
+      "right": "quick glance|brief glance",
+      "fixed": "She took a quick glance at the agenda before entering the room.",
+      "explain_vi": "Liếc nhanh dùng a quick glance (hoặc a brief glance), không nói a fast glance.",
+      "check": "glance"
+    },
+    {
+      "id": "fix-strong-cold",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "He called in sick today because he caught a strong cold.",
+      "right": "bad cold|heavy cold",
+      "fixed": "He called in sick today because he caught a bad cold.",
+      "explain_vi": "Cảm nặng dùng a bad cold hoặc a heavy cold, không dùng strong cold.",
+      "check": "cold"
+    },
+    {
+      "id": "fix-strong-illness",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "She took three months off work to recover from a strong illness.",
+      "right": "serious illness|severe illness",
+      "fixed": "She took three months off work to recover from a serious illness.",
+      "explain_vi": "Bệnh nặng đi với serious illness hoặc severe illness, không dùng strong illness.",
+      "check": "illness"
+    },
+    {
+      "id": "fix-big-damage",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The flood caused big damage to the ground-floor warehouse.",
+      "right": "serious damage|heavy damage|severe damage|extensive damage",
+      "fixed": "The flood caused serious damage to the ground-floor warehouse.",
+      "explain_vi": "Damage đi với serious / heavy / severe / extensive, không nói big damage.",
+      "check": "damage"
+    },
+    {
+      "id": "fix-tall-mountains",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The resort offers a clear view of the tall mountains nearby.",
+      "right": "high mountains",
+      "fixed": "The resort offers a clear view of the high mountains nearby.",
+      "explain_vi": "Núi dùng high mountains; tall dùng cho vật cao và mảnh như người, cây, tòa nhà.",
+      "check": "mountain"
+    },
+    {
+      "id": "fix-discuss-about",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "We will discuss about the quarterly budget at tomorrow's meeting.",
+      "right": "discuss|discuss the quarterly budget",
+      "fixed": "We will discuss the quarterly budget at tomorrow's meeting.",
+      "explain_vi": "Discuss là ngoại động từ ('thảo luận về'), không thêm about ở sau (chỉ 'a discussion about' mới có about).",
+      "check": "discuss"
+    },
+    {
+      "id": "fix-return-back",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Please return back the signed form to reception by 5 p.m.",
+      "right": "return|return the signed form",
+      "fixed": "Please return the signed form to reception by 5 p.m.",
+      "explain_vi": "Return bản thân đã mang nghĩa 'trả lại / quay lại', thêm back bị thừa.",
+      "check": "return"
+    },
+    {
+      "id": "fix-mention-about",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The email did not mention about the new parking fee.",
+      "right": "mention|mention the new parking fee",
+      "fixed": "The email did not mention the new parking fee.",
+      "explain_vi": "Mention đi thẳng với tân ngữ (mention something), không thêm about.",
+      "check": "mention"
+    },
+    {
+      "id": "fix-emphasize-on",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The trainer emphasized on the importance of clear communication.",
+      "right": "emphasized|emphasized the importance|emphasised|emphasised the importance",
+      "fixed": "The trainer emphasized the importance of clear communication.",
+      "explain_vi": "Động từ emphasize không đi với on (chỉ danh từ 'put emphasis on' mới có on).",
+      "check": "emphasize"
+    },
+    {
+      "id": "fix-enter-into-building",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Visitors must show their badges before entering into the building.",
+      "right": "entering|entering the building",
+      "fixed": "Visitors must show their badges before entering the building.",
+      "explain_vi": "Vào một nơi chốn vật lý dùng enter + nơi chốn, không thêm into (enter into chỉ dùng cho hợp đồng/thỏa thuận).",
+      "check": "enter"
+    },
+    {
+      "id": "fix-contact-with",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Please contact with our support desk if the issue persists.",
+      "right": "contact|contact our support desk",
+      "fixed": "Please contact our support desk if the issue persists.",
+      "explain_vi": "Động từ contact không đi với with (chỉ cụm danh từ 'be in contact with' mới dùng with).",
+      "check": "contact"
+    },
+    {
+      "id": "fix-marry-with",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "My cousin is going to marry with a software engineer in June.",
+      "right": "marry|marry a software engineer",
+      "fixed": "My cousin is going to marry a software engineer in June.",
+      "explain_vi": "Động từ marry không có with (nói marry someone, hoặc be married to someone).",
+      "check": "marry"
+    },
+    {
+      "id": "fix-request-for",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Customers may request for a replacement within thirty days.",
+      "right": "request|request a replacement",
+      "fixed": "Customers may request a replacement within thirty days.",
+      "explain_vi": "Động từ request không đi với for (chỉ danh từ 'a request for' mới dùng for).",
+      "check": "request"
+    },
+    {
+      "id": "fix-approach-to",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "As the train approached to the station, passengers stood up.",
+      "right": "approached|approached the station",
+      "fixed": "As the train approached the station, passengers stood up.",
+      "explain_vi": "Động từ approach đi thẳng với tân ngữ, không có to (chỉ danh từ 'an approach to' mới dùng to).",
+      "check": "approach"
+    },
+    {
+      "id": "fix-repeat-again",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Could you please repeat again the flight confirmation number?",
+      "right": "repeat|repeat the flight confirmation number",
+      "fixed": "Could you please repeat the flight confirmation number?",
+      "explain_vi": "Repeat đã có nghĩa 'nhắc lại', thêm again bị lặp nghĩa.",
+      "check": "repeat"
+    },
+    {
+      "id": "fix-reply-email",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "I will reply your email as soon as I confirm the dates.",
+      "right": "reply to|reply to your email",
+      "fixed": "I will reply to your email as soon as I confirm the dates.",
+      "explain_vi": "Reply cần giới từ to (reply to an email); còn answer mới đi thẳng không cần to.",
+      "check": "reply"
+    },
+    {
+      "id": "fix-listen-podcasts",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "He likes to listen podcasts during his daily train commute.",
+      "right": "listen to|listen to podcasts",
+      "fixed": "He likes to listen to podcasts during his daily train commute.",
+      "explain_vi": "Listen luôn đi kèm to khi có tân ngữ (listen to music/podcasts).",
+      "check": "listen"
+    },
+    {
+      "id": "fix-explain-me",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Can you explain me how the reimbursement portal works?",
+      "right": "explain to me",
+      "fixed": "Can you explain to me how the reimbursement portal works?",
+      "explain_vi": "Không dùng 'explain someone'; phải dùng explain to someone (giống suggest to someone).",
+      "check": "explain"
+    },
+    {
+      "id": "fix-interested-on",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Several investors are interested on funding the clean-tech startup.",
+      "right": "interested in",
+      "fixed": "Several investors are interested in funding the clean-tech startup.",
+      "explain_vi": "Tính từ interested luôn đi với giới từ in (interested in), không dùng on.",
+      "check": "interested"
+    },
+    {
+      "id": "fix-good-in",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Nadia is particularly good in negotiating with overseas vendors.",
+      "right": "good at",
+      "fixed": "Nadia is particularly good at negotiating with overseas vendors.",
+      "explain_vi": "Giỏi về kỹ năng/môn gì dùng good at, không dịch 'giỏi trong' thành good in.",
+      "check": "good"
+    },
+    {
+      "id": "fix-depend-in",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The delivery timeline will depend in the customs clearance process.",
+      "right": "depend on|depend upon",
+      "fixed": "The delivery timeline will depend on the customs clearance process.",
+      "explain_vi": "Phụ thuộc vào dùng depend on (hoặc depend upon), không dùng depend in hay depend of.",
+      "check": "depend"
+    },
+    {
+      "id": "fix-responsible-of",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "The operations lead is responsible of coordinating warehouse shifts.",
+      "right": "responsible for",
+      "fixed": "The operations lead is responsible for coordinating warehouse shifts.",
+      "explain_vi": "Chịu trách nhiệm về việc gì dùng responsible for, không dùng responsible of.",
+      "check": "responsible"
+    },
+    {
+      "id": "fix-lack-of-verb",
+      "type": "fix",
+      "group": "loi-nguoi-viet",
+      "wrong": "Small startups often lack of sufficient capital during their first year.",
+      "right": "lack|lack sufficient capital",
+      "fixed": "Small startups often lack sufficient capital during their first year.",
+      "explain_vi": "Động từ lack đi thẳng với danh từ (lack capital), không có of (chỉ danh từ 'a lack of' mới dùng of).",
+      "check": "lack"
+    }
+  ]
+}

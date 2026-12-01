@@ -2946,4 +2946,217 @@ t('thi thử Writing: tạm dừng đóng băng đồng hồ, tiếp tục cộn
   assert.strictEqual(noResetDone.sections[1].answer, 'Dear Sir, my full email.');
 });
 
+t('Đợt Q — Bẫy collocation: collocNormalize, collocCheck, collocHint, collocPick, collocReviewList và dữ liệu thật', () => {
+  // 1. collocNormalize: chữ thường, bỏ dấu câu hai đầu, gộp khoảng trắng
+  assert.strictEqual(C.collocNormalize('  Make   a   Decision!  '), 'make a decision');
+  assert.strictEqual(C.collocNormalize('"gain knowledge."'), 'gain knowledge');
+  assert.strictEqual(C.collocNormalize('... (don’t worry)? '), "don't worry");
+  assert.strictEqual(C.collocNormalize('   '), '');
+  assert.strictEqual(C.collocNormalize(null), '');
+
+  // 2. collocCheck: type verb & type fix (nhiều đáp án | và nguyên câu fixed)
+  const vItem = {
+    id: 'make-a-decision', type: 'verb', group: 'make-do',
+    sentence: 'We need to ____ a decision by Friday.', answer: 'make',
+    options: ['make', 'do', 'take', 'have'], phrase: 'make a decision', vi: 'đưa ra quyết định',
+  };
+  assert.deepStrictEqual(C.collocCheck(vItem, 'make'), { ok: true, expected: 'make' });
+  assert.deepStrictEqual(C.collocCheck(vItem, '  MAKE. '), { ok: true, expected: 'make' });
+  assert.deepStrictEqual(C.collocCheck(vItem, 'do'), { ok: false, expected: 'make' });
+  assert.deepStrictEqual(C.collocCheck(vItem, ''), { ok: false, expected: 'make' });
+
+  const fSingle = {
+    id: 'fix-do-a-mistake', type: 'fix', group: 'loi-nguoi-viet',
+    wrong: 'I did a mistake in the sales report.',
+    right: 'made a mistake',
+    fixed: 'I made a mistake in the sales report.',
+  };
+  assert.deepStrictEqual(C.collocCheck(fSingle, 'made a mistake'), { ok: true, expected: 'made a mistake' });
+  assert.deepStrictEqual(C.collocCheck(fSingle, '  Made   a mistake! '), { ok: true, expected: 'made a mistake' });
+  assert.deepStrictEqual(C.collocCheck(fSingle, 'I made a mistake in the sales report'), { ok: true, expected: 'made a mistake' });
+  assert.deepStrictEqual(C.collocCheck(fSingle, 'did a mistake'), { ok: false, expected: 'made a mistake' });
+
+  const fMulti = {
+    id: 'fix-learn-knowledge', type: 'fix', group: 'loi-nguoi-viet',
+    wrong: 'This workshop helps interns learn knowledge.',
+    right: 'gain knowledge|acquire knowledge',
+    fixed: 'This workshop helps interns gain knowledge.',
+  };
+  assert.strictEqual(C.collocCheck(fMulti, 'gain knowledge').ok, true);
+  assert.strictEqual(C.collocCheck(fMulti, 'Acquire knowledge!').ok, true);
+  assert.strictEqual(C.collocCheck(fMulti, 'this workshop helps interns gain knowledge').ok, true);
+  assert.strictEqual(C.collocCheck(fMulti, 'learn knowledge').ok, false);
+  assert.strictEqual(C.collocCheck(fMulti, '').ok, false);
+  assert.strictEqual(C.collocCheck(fMulti, 'gain knowledge').expected, 'gain knowledge / acquire knowledge');
+
+  // 3. collocHint: chữ cái đầu mỗi từ của lựa chọn đầu tiên
+  assert.strictEqual(C.collocHint(fSingle), 'm___ a m______');
+  assert.strictEqual(C.collocHint(fMulti), 'g___ k________');
+  assert.strictEqual(C.collocHint('turn on the light|switch on the light'), 't___ o_ t__ l____');
+
+  // 4. collocPick & collocReviewList kết hợp srsRecord (quality 5, 3, 1)
+  const k = '2026-12-01';
+  const pool = [
+    { id: 'v1', type: 'verb' }, { id: 'v2', type: 'verb' }, { id: 'v3', type: 'verb' }, { id: 'v4', type: 'verb' },
+    { id: 'f1', type: 'fix' }, { id: 'f2', type: 'fix' }, { id: 'f3', type: 'fix' }, { id: 'f4', type: 'fix' },
+  ];
+  const st = {};
+  // v1: làm đúng từ 2026-11-20 (hộp 3, due 2026-11-27 <= k) -> đến hạn
+  st.v1 = C.srsRecord(null, 5, '2026-11-20');
+  assert.strictEqual(st.v1.box, 3);
+  assert.strictEqual(C.srsReviewReason(st.v1, k), 'den-han');
+  // f1: làm sai hôm nay (quality 1 -> hộp 1, due 2026-12-02 > k nhưng hộp 1/last<=2) -> còn yếu
+  st.f1 = C.srsRecord(null, 1, k);
+  assert.strictEqual(st.f1.box, 1);
+  assert.strictEqual(C.srsReviewReason(st.f1, k), 'con-yeu');
+  // v2: làm đúng sau gợi ý hôm nay (quality 3 -> lần đầu hộp 1) -> còn yếu
+  st.v2 = C.srsRecord(null, 3, k);
+  assert.strictEqual(st.v2.box, 1);
+  assert.strictEqual(C.srsReviewReason(st.v2, k), 'con-yeu');
+  // f2: làm đúng ngay hôm nay (quality 5 -> hộp 3, due 2026-12-08) -> không nằm trong Ôn tập
+  st.f2 = C.srsRecord(null, 5, k);
+  assert.strictEqual(st.f2.box, 3);
+  assert.strictEqual(C.srsReviewReason(st.f2, k), '');
+
+  const rev = C.collocReviewList(pool, st, k);
+  assert.strictEqual(rev.length, 3);
+  assert.strictEqual(rev[0].item.id, 'v1');
+  assert.strictEqual(rev[0].reason, 'den-han');
+  assert.deepStrictEqual(C.srsBoxCounts(pool.map(x => st[x.id])), [0, 2, 0, 2, 0, 0]);
+
+  // Chọn 6 mục: 3 mục review đứng trước, sau đó 3 mục chưa làm trộn cả verb và fix, không lặp, chưa lấy f2 (đã vững)
+  const picked6 = C.collocPick(pool, st, 6, k, { rand: C.rng(42) });
+  assert.strictEqual(picked6.length, 6);
+  assert.strictEqual(new Set(picked6.map(x => x.id)).size, 6);
+  assert.deepStrictEqual(picked6.slice(0, 3).map(x => x.id), rev.map(x => x.item.id));
+  const newTail = picked6.slice(3);
+  assert.ok(newTail.every(x => x.id !== 'f2'), 'chưa lấy mục đã vững khi còn mục chưa làm');
+  assert.ok(newTail.some(x => x.type === 'verb') && newTail.some(x => x.type === 'fix'), 'mục chưa làm phải trộn verb và fix');
+
+  // Chế độ reviewOnly chỉ trả đúng các mục cần ôn; focusId đẩy lên đầu
+  const onlyRev = C.collocPick(pool, st, 10, k, { reviewOnly: true, focusId: 'f1' });
+  assert.strictEqual(onlyRev.length, 3);
+  assert.strictEqual(onlyRev[0].id, 'f1');
+
+  // Khi yêu cầu n lớn hơn review + chưa làm thì mới bù thêm mục đã làm chưa đến hạn (f2)
+  const pickedAll = C.collocPick(pool, st, 8, k, { rand: C.rng(7) });
+  assert.strictEqual(pickedAll.length, 8);
+  assert.strictEqual(pickedAll[7].id, 'f2');
+
+  // 5. Kiểm bộ dữ liệu thật data/wordlists/collocations.json
+  const fs = require('fs');
+  const path = require('path');
+  const { validateCollocations } = require(path.join(__dirname, '..', 'scripts', 'check-collocations.js'));
+  const doc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'wordlists', 'collocations.json'), 'utf8'));
+  const v = validateCollocations(doc);
+  assert.strictEqual(v.ok, true, 'collocations.json có lỗi: ' + v.errors.join('; '));
+  assert.ok(v.byType.verb >= 70 && v.byType.fix >= 50);
+  doc.items.forEach(it => {
+    const sample = it.type === 'verb' ? it.answer : it.right.split('|')[0];
+    assert.strictEqual(C.collocCheck(it, sample).ok, true, 'mục ' + it.id + ' không tự khớp đáp án mẫu');
+    if (it.type === 'fix') {
+      assert.strictEqual(C.collocCheck(it, it.fixed).ok, true, 'mục ' + it.id + ' không khớp câu fixed');
+      assert.strictEqual(C.collocCheck(it, it.wrong).ok, false, 'mục ' + it.id + ' không được chấm wrong là đúng');
+    }
+  });
+});
+
+t('Đợt R — Paraphrase: 7 kỹ thuật, paraphrasePickTechnique, paraphraseReviewList, paraphraseRecordResult và paraphraseWordDiff', () => {
+  // 1. Đúng 7 kỹ thuật và nguồn Purdue OWL
+  const expectedIds = ['dong-nghia', 'doi-tu-loai', 'chu-dong-bi-dong', 'lien-tu-gioi-tu', 'gop-tach-cau', 'q8-mo-bai', 'q11-nhac-lai'];
+  assert.strictEqual(C.PARAPHRASE_TECHNIQUES.length, 7);
+  assert.deepStrictEqual(C.PARAPHRASE_TECHNIQUES.map(x => x.id), expectedIds);
+  C.PARAPHRASE_TECHNIQUES.forEach(tech => {
+    assert.ok(typeof tech.vi === 'string' && tech.vi.trim().length > 0, tech.id + ' thiếu vi');
+    assert.ok(typeof tech.rule_vi === 'string' && tech.rule_vi.trim().length > 0, tech.id + ' thiếu rule_vi');
+    assert.ok(tech.example && typeof tech.example.from === 'string' && tech.example.from.trim().length > 0, tech.id + ' thiếu example.from');
+    assert.ok(tech.example && typeof tech.example.to === 'string' && tech.example.to.trim().length > 0, tech.id + ' thiếu example.to');
+    assert.notStrictEqual(C.normalizeText(tech.example.from), C.normalizeText(tech.example.to));
+    assert.strictEqual(C.paraphraseTechnique(tech.id), tech);
+  });
+  assert.strictEqual(C.paraphraseTechnique('khong-ton-tai'), null);
+  assert.ok(C.PARAPHRASE_SOURCE && C.PARAPHRASE_SOURCE.url.includes('owl.purdue.edu'));
+
+  const k = '2026-12-01';
+
+  // 2. State trắng: chưa có mục ôn, pick trả kỹ thuật chưa làm đầu tiên
+  assert.deepStrictEqual(C.paraphraseReviewList({}, k), []);
+  assert.strictEqual(C.paraphrasePickTechnique({}, k).id, 'dong-nghia');
+
+  // 3. Ưu tiên: đến hạn ('den-han') -> còn yếu ('con-yeu') -> chưa làm -> xoay vòng
+  const st = {
+    paraphrase: {
+      // dong-nghia: mới làm tốt hôm nay (hộp 3, due +7) -> không cần ôn
+      'dong-nghia': C.srsRecord(null, 5, k),
+      // chu-dong-bi-dong: làm yếu hôm nay (hộp 1, due +1) -> 'con-yeu'
+      'chu-dong-bi-dong': C.srsRecord(null, 2, k),
+      // lien-tu-gioi-tu: làm từ 2026-11-20 (hộp 3, due 2026-11-27 <= k) -> 'den-han'
+      'lien-tu-gioi-tu': C.srsRecord(null, 5, '2026-11-20'),
+    },
+    paraphraseLog: [],
+  };
+  const rev = C.paraphraseReviewList(st, k);
+  assert.strictEqual(rev.length, 2);
+  assert.strictEqual(rev[0].tech.id, 'lien-tu-gioi-tu');
+  assert.strictEqual(rev[0].reason, 'den-han');
+  assert.strictEqual(rev[1].tech.id, 'chu-dong-bi-dong');
+  assert.strictEqual(rev[1].reason, 'con-yeu');
+  // Truyền thẳng map S.paraphrase cũng hoạt động như truyền cả S
+  assert.deepStrictEqual(C.paraphraseReviewList(st.paraphrase, k).map(x => x.tech.id), ['lien-tu-gioi-tu', 'chu-dong-bi-dong']);
+
+  assert.strictEqual(C.paraphrasePickTechnique(st, k).id, 'lien-tu-gioi-tu');
+  assert.strictEqual(C.paraphrasePickTechnique(st, k, { excludeId: 'lien-tu-gioi-tu' }).id, 'chu-dong-bi-dong');
+
+  // Không có mục đến hạn/yếu -> chọn kỹ thuật chưa làm đầu tiên ('doi-tu-loai')
+  const stUnseen = { paraphrase: { 'dong-nghia': C.srsRecord(null, 5, k) }, paraphraseLog: [] };
+  assert.strictEqual(C.paraphrasePickTechnique(stUnseen, k).id, 'doi-tu-loai');
+
+  // Cả 7 kỹ thuật đã vững (không đến hạn, không yếu) -> xoay vòng
+  const allStrong = { paraphrase: {}, paraphraseLog: [] };
+  expectedIds.forEach(id => { allStrong.paraphrase[id] = C.srsRecord(null, 5, k); });
+  assert.deepStrictEqual(C.paraphraseReviewList(allStrong, k), []);
+  // Nếu vừa làm 'dong-nghia' gần nhất trong log -> xoay sang 'doi-tu-loai'
+  allStrong.paraphraseLog = [{ day: k, tech: 'dong-nghia', source: 's', answer: 'a', ok: true, score: 5 }];
+  assert.strictEqual(C.paraphrasePickTechnique(allStrong, k).id, 'doi-tu-loai');
+  assert.strictEqual(C.paraphrasePickTechnique(allStrong, k, { excludeId: 'doi-tu-loai' }).id, 'chu-dong-bi-dong');
+  // Nếu một kỹ thuật có due sớm hơn -> ưu tiên kỹ thuật đến hạn sớm nhất
+  allStrong.paraphrase['q8-mo-bai'] = C.srsRecord(null, 4, k); // hộp 2, due +3 (sớm hơn +7)
+  assert.strictEqual(C.paraphrasePickTechnique(allStrong, k).id, 'q8-mo-bai');
+
+  // 4. paraphraseRecordResult: lưu srsRecord + giới hạn lịch sử 20 lần gần nhất, không đột biến đầu vào
+  let pMap = {};
+  let pLog = [];
+  for (let i = 0; i < 25; i++) {
+    const tid = expectedIds[i % expectedIds.length];
+    const r = C.paraphraseRecordResult(pMap, pLog, {
+      tech: tid,
+      source: 'Source sentence number ' + i,
+      answer: 'Paraphrased sentence number ' + i,
+      ok: i % 2 === 0,
+      score: i % 2 === 0 ? 5 : 2,
+    }, k);
+    pMap = r.paraphrase;
+    pLog = r.paraphraseLog;
+  }
+  assert.strictEqual(pLog.length, 20);
+  assert.strictEqual(pLog[0].source, 'Source sentence number 5');
+  assert.strictEqual(pLog[19].source, 'Source sentence number 24');
+  assert.deepStrictEqual(Object.keys(pLog[19]).sort(), ['answer', 'day', 'ok', 'score', 'source', 'tech']);
+  // ok = false dù score = 4 (do meaning_ok = false) phải về hộp 1, không lên hộp
+  const badMeaning = C.paraphraseRecordResult({}, [], { tech: 'dong-nghia', source: 'S', answer: 'A', ok: false, score: 4 }, k);
+  assert.strictEqual(badMeaning.srs.box, 1);
+
+  // 5. paraphraseWordDiff: so khớp và tô khác biệt
+  const same = C.paraphraseWordDiff('The team approved the plan.', 'The team approved the plan.');
+  assert.strictEqual(same.hasDiff, false);
+  assert.strictEqual(same.similarity, 1);
+
+  const edit = C.paraphraseWordDiff('He go to office yesterday.', 'He went to the office yesterday.');
+  assert.strictEqual(edit.hasDiff, true);
+  assert.ok(edit.ops.some(o => o.type === 'del' && o.text === 'go'));
+  assert.ok(edit.ops.some(o => o.type === 'add' && o.text === 'went'));
+  assert.ok(edit.ops.some(o => o.type === 'add' && o.text === 'the'));
+  assert.strictEqual(edit.fixedParts.filter(p => p.changed).map(p => p.text).join(' '), 'went the');
+});
+
 console.log(pass + ' test đạt');

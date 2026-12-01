@@ -444,6 +444,8 @@
   // ---------------- XP, cấp, chuỗi ----------------
   const XP = {
     review_ok: 2, review_fail: 1, quick_ok: 3, match_round: 15, dictation_ok: 3, boss_hit: 3, boss_win: 30, sentence_ok: 8, sentence_try: 3,
+    colloc_ok: 3, colloc_hint: 2,
+    paraphrase_ok: 12, paraphrase_try: 5,
     new_word: 6, new_word_session: 20,
     grammar_q: 4, grammar_done: 20, grammar_spot_ok: 4,
     dsa_easy: 35, dsa_medium: 50, dsa_try: 5,
@@ -6236,6 +6238,345 @@
     return { ok: true, state: cur };
   }
 
+  // ---------------- Bẫy collocation (đợt Q) ----------------
+  function collocNormalize(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .normalize('NFKC')
+      .replace(/[’‘`]/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^[\s.,;:!?'"“”()[\]{}\-–—]+|[\s.,;:!?'"“”()[\]{}\-–—]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function collocCheck(item, answer) {
+    if (!item || typeof item !== 'object') return { ok: false, expected: '' };
+    const got = collocNormalize(answer);
+    if (item.type === 'verb') {
+      const exp = String(item.answer || '').trim();
+      const ok = !!got && got === collocNormalize(exp);
+      return { ok, expected: exp };
+    }
+    const choices = String(item.right || '')
+      .split('|')
+      .map(s => s.trim())
+      .filter(Boolean);
+    const expected = choices.join(' / ');
+    if (!got) return { ok: false, expected };
+    const matchRight = choices.some(c => collocNormalize(c) === got);
+    const fixedNorm = collocNormalize(item.fixed);
+    const matchFixed = !!fixedNorm && fixedNorm === got;
+    return { ok: matchRight || matchFixed, expected };
+  }
+
+  function collocHint(itemOrRight) {
+    const raw = (itemOrRight && typeof itemOrRight === 'object') ? itemOrRight.right : itemOrRight;
+    const first = String(raw || '').split('|').map(s => s.trim()).filter(Boolean)[0] || '';
+    if (!first) return '';
+    return first
+      .split(/\s+/)
+      .map(w => (w.length <= 1 ? w : w[0] + w.slice(1).replace(/[A-Za-z0-9]/g, '_')))
+      .join(' ');
+  }
+
+  function collocReviewList(items, state, today) {
+    const k = today || dayKey();
+    const list = Array.isArray(items) ? items : [];
+    const st = state && typeof state === 'object' ? state : {};
+    const out = [];
+    list.forEach(item => {
+      if (!item || !item.id) return;
+      const entry = st[item.id];
+      const reason = srsReviewReason(entry, k);
+      if (reason) out.push({ item, srs: entry, reason });
+    });
+    return out.sort(srsSort);
+  }
+
+  function collocPick(items, state, n, today, opts) {
+    const o = opts || {};
+    const k = today || dayKey();
+    const limit = Math.max(0, Math.round(Number(n) || 0));
+    const list = (Array.isArray(items) ? items : []).filter(it => it && it.id);
+    if (!limit || !list.length) return [];
+    const st = state && typeof state === 'object' ? state : {};
+    const rand = typeof o.rand === 'function' ? o.rand : Math.random;
+    const reviewOnly = !!o.reviewOnly;
+    const focusId = o.focusId ? String(o.focusId) : '';
+
+    const interleave = (a, b) => {
+      const out = [];
+      let i = 0, j = 0;
+      let takeA = a.length >= b.length;
+      while (i < a.length || j < b.length) {
+        if (takeA && i < a.length) out.push(a[i++]);
+        else if (!takeA && j < b.length) out.push(b[j++]);
+        else if (i < a.length) out.push(a[i++]);
+        else if (j < b.length) out.push(b[j++]);
+        takeA = !takeA;
+      }
+      return out;
+    };
+
+    const picked = [];
+    const used = new Set();
+    const addOne = it => {
+      if (!it || !it.id || used.has(it.id) || picked.length >= limit) return;
+      used.add(it.id);
+      picked.push(it);
+    };
+
+    if (focusId) {
+      const hit = list.find(it => it.id === focusId);
+      if (hit) addOne(hit);
+    }
+
+    const rev = collocReviewList(list, st, k).map(x => x.item).filter(it => !used.has(it.id));
+    rev.forEach(addOne);
+    if (reviewOnly || picked.length >= limit) return picked;
+
+    const unseen = list.filter(it => !used.has(it.id) && !(st[it.id] && st[it.id].box));
+    const unseenVerb = shuffle(unseen.filter(it => it.type === 'verb'), rand);
+    const unseenFix = shuffle(unseen.filter(it => it.type === 'fix'), rand);
+    const unseenOther = shuffle(unseen.filter(it => it.type !== 'verb' && it.type !== 'fix'), rand);
+    interleave(unseenVerb, unseenFix).concat(unseenOther).forEach(addOne);
+    if (picked.length >= limit) return picked;
+
+    const later = list
+      .filter(it => !used.has(it.id) && st[it.id] && st[it.id].box)
+      .map(item => ({ item, srs: st[item.id] }))
+      .sort((a, b) =>
+        String(a.srs.due || '').localeCompare(String(b.srs.due || '')) ||
+        ((a.srs.box || 1) - (b.srs.box || 1)) ||
+        ((a.srs.last || 0) - (b.srs.last || 0))
+      )
+      .map(x => x.item);
+    later.forEach(addOne);
+
+    return picked;
+  }
+
+  // ---------------- Paraphrasing trong mục Writing (đợt R) ----------------
+  const PARAPHRASE_SOURCE = {
+    label: 'Purdue OWL — Paraphrasing',
+    url: 'https://owl.purdue.edu/owl/research_and_citation/using_research/quoting_paraphrasing_and_summarizing/paraphrasing.html',
+  };
+
+  const PARAPHRASE_TECHNIQUES = [
+    {
+      id: 'dong-nghia',
+      vi: 'Thay từ/cụm đồng nghĩa',
+      rule_vi: 'Đổi các từ khóa sang từ hoặc cụm đồng nghĩa cùng sắc thái và đúng collocation; tránh thay máy móc từng từ khiến câu gượng.',
+      example: {
+        from: 'The company plans to cut operating costs before the end of the quarter.',
+        to: 'The firm intends to reduce its running costs before the quarter ends.',
+      },
+    },
+    {
+      id: 'doi-tu-loai',
+      vi: 'Đổi từ loại',
+      rule_vi: 'Chuyển động từ ↔ danh từ, tính từ ↔ danh từ/trạng từ (như decide → make a decision, important → importance) để đổi khung câu tự nhiên.',
+      example: {
+        from: 'The board decided quickly to relocate the regional warehouse.',
+        to: 'The board made a quick decision on the relocation of the regional warehouse.',
+      },
+    },
+    {
+      id: 'chu-dong-bi-dong',
+      vi: 'Chủ động ↔ bị động',
+      rule_vi: 'Đảo tân ngữ lên làm chủ ngữ (hoặc ngược lại) để thay đổi điểm nhấn câu mà vẫn giữ nguyên thì và nghĩa gốc.',
+      example: {
+        from: 'The IT department will upgrade all office computers next weekend.',
+        to: 'All office computers will be upgraded by the IT department next weekend.',
+      },
+    },
+    {
+      id: 'lien-tu-gioi-tu',
+      vi: 'Đổi liên từ ↔ giới từ / cụm',
+      rule_vi: 'Chuyển mệnh đề đi với liên từ sang cụm danh từ/V-ing đi với giới từ và ngược lại (because ↔ due to / owing to, although ↔ despite).',
+      example: {
+        from: 'Although the weather was severe, the outdoor conference started on schedule.',
+        to: 'Despite the severe weather, the outdoor conference began as scheduled.',
+      },
+    },
+    {
+      id: 'gop-tach-cau',
+      vi: 'Gộp hoặc tách câu',
+      rule_vi: 'Gộp hai câu rời bằng mệnh đề quan hệ (which/who) hay cụm phân từ (V-ing/V3), hoặc tách một câu dài nhiều ý thành hai câu gọn rõ.',
+      example: {
+        from: 'The sales team launched a loyalty program last month. The program attracted hundreds of repeat buyers.',
+        to: 'The loyalty program launched by the sales team last month attracted hundreds of repeat buyers.',
+      },
+    },
+    {
+      id: 'q8-mo-bai',
+      vi: 'Mở bài luận Q8 từ đề bài',
+      rule_vi: 'Diễn đạt lại vấn đề trong đề TOEIC Writing Q8 bằng từ và cấu trúc của mình rồi nêu rõ quan điểm ngay trong 1–2 câu mở bài (không chép nguyên đề).',
+      example: {
+        from: 'Do you agree or disagree that employees are more productive when working from home?',
+        to: 'Whether remote work improves staff efficiency is widely debated, and I firmly believe that working from home allows employees to accomplish more.',
+      },
+    },
+    {
+      id: 'q11-nhac-lai',
+      vi: 'Nhắc lại câu hỏi Speaking Q11',
+      rule_vi: 'Mở đầu câu trả lời Speaking Q11 bằng cách diễn giải lại câu hỏi bằng lời tự nhiên, dễ nói thành tiếng trước khi nêu lập trường và lý do.',
+      example: {
+        from: 'Would you prefer to work for a large corporation or a small startup?',
+        to: 'If I had to choose between joining a major corporation and working at a small startup, I would definitely prefer a smaller business.',
+      },
+    },
+  ];
+
+  function paraphraseTechnique(id) {
+    const k = String(id || '').trim();
+    if (!k) return null;
+    return PARAPHRASE_TECHNIQUES.find(t => t.id === k) || null;
+  }
+
+  function paraphraseMapOf(state) {
+    if (!state || typeof state !== 'object') return {};
+    if (state.paraphrase && typeof state.paraphrase === 'object' && !Array.isArray(state.paraphrase)) {
+      return state.paraphrase;
+    }
+    return state;
+  }
+
+  function paraphraseReviewList(state, today) {
+    const k = today || dayKey();
+    const map = paraphraseMapOf(state);
+    const out = [];
+    PARAPHRASE_TECHNIQUES.forEach(tech => {
+      const entry = map[tech.id];
+      const reason = srsReviewReason(entry, k);
+      if (reason) out.push({ tech, srs: entry, reason });
+    });
+    return out.sort(srsSort);
+  }
+
+  function paraphrasePickTechnique(state, today, opts) {
+    const k = today || dayKey();
+    const o = opts || {};
+    const excludeId = o.excludeId ? String(o.excludeId).trim() : '';
+    const map = paraphraseMapOf(state);
+    const log = Array.isArray(state && state.paraphraseLog) ? state.paraphraseLog : [];
+
+    const pickFrom = list => {
+      if (!list.length) return null;
+      if (!excludeId) return list[0];
+      return list.find(t => t.id !== excludeId) || null;
+    };
+
+    // 1. Kỹ thuật đến hạn hoặc còn yếu trước
+    const rev = paraphraseReviewList(state, k).map(x => x.tech);
+    const hitRev = pickFrom(rev);
+    if (hitRev) return hitRev;
+
+    // 2. Kỹ thuật chưa làm
+    const unseen = PARAPHRASE_TECHNIQUES.filter(t => !(map[t.id] && map[t.id].box));
+    const hitUnseen = pickFrom(unseen);
+    if (hitUnseen) return hitUnseen;
+
+    // 3. Xoay vòng các kỹ thuật đã làm (đến hạn sớm nhất -> làm lâu nhất -> hộp thấp -> ít lượt -> ít gần nhất trong log)
+    const lastLogPos = new Map();
+    log.forEach((entry, idx) => {
+      if (entry && entry.tech) lastLogPos.set(entry.tech, idx);
+    });
+    const lastTechId = log.length && log[log.length - 1] ? String(log[log.length - 1].tech || '') : '';
+    const lastTechIdx = lastTechId ? PARAPHRASE_TECHNIQUES.findIndex(t => t.id === lastTechId) : -1;
+    const len = PARAPHRASE_TECHNIQUES.length;
+    const rotBase = lastTechIdx >= 0
+      ? (lastTechIdx + 1) % len
+      : (((diffDays('2026-01-01', k) % len) + len) % len);
+
+    const practiced = PARAPHRASE_TECHNIQUES
+      .map((tech, idx) => ({
+        tech,
+        srs: map[tech.id] || {},
+        logPos: lastLogPos.has(tech.id) ? lastLogPos.get(tech.id) : -1,
+        rot: (idx - rotBase + len) % len,
+      }))
+      .sort((a, b) =>
+        String(a.srs.due || '').localeCompare(String(b.srs.due || '')) ||
+        String(a.srs.day || '').localeCompare(String(b.srs.day || '')) ||
+        ((a.srs.box || 1) - (b.srs.box || 1)) ||
+        ((a.srs.n || 0) - (b.srs.n || 0)) ||
+        (a.logPos - b.logPos) ||
+        (a.rot - b.rot)
+      )
+      .map(x => x.tech);
+
+    return pickFrom(practiced) || paraphraseTechnique(excludeId) || PARAPHRASE_TECHNIQUES[0];
+  }
+
+  function paraphraseRecordResult(paraphraseMap, log, rec, today) {
+    const k = today || dayKey();
+    const baseMap = (paraphraseMap && typeof paraphraseMap === 'object' && !Array.isArray(paraphraseMap))
+      ? paraphraseMap
+      : {};
+    const baseLog = Array.isArray(log) ? log.slice() : [];
+    const techId = String((rec && rec.tech) || '').trim();
+    const rawScore = Math.max(0, Math.min(5, Math.round(Number(rec && rec.score) || 0)));
+    const ok = Boolean(rec && rec.ok);
+    const quality = ok ? Math.max(4, rawScore) : (rawScore >= 4 ? 2 : rawScore);
+    const nextSrs = srsRecord(baseMap[techId], quality, k);
+    const nextMap = techId ? Object.assign({}, baseMap, { [techId]: nextSrs }) : Object.assign({}, baseMap);
+    const logItem = {
+      day: k,
+      tech: techId,
+      source: String((rec && rec.source) || '').trim(),
+      answer: String((rec && rec.answer) || '').trim(),
+      ok,
+      score: rawScore,
+    };
+    const nextLog = baseLog.concat([logItem]).slice(-20);
+    return { paraphrase: nextMap, paraphraseLog: nextLog, srs: nextSrs, logItem };
+  }
+
+  // So sánh từng từ giữa câu người học viết và bản sửa fixed (LCS) để tô nổi chỗ thay đổi.
+  function paraphraseWordDiff(answer, fixed) {
+    const a = String(answer || '').trim().split(/\s+/).filter(Boolean);
+    const b = String(fixed || '').trim().split(/\s+/).filter(Boolean);
+    const n = a.length;
+    const m = b.length;
+    const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+        else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      }
+    }
+    const ops = [];
+    const fixedParts = [];
+    let i = 0, j = 0, sameCount = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) {
+        ops.push({ type: 'same', text: b[j] });
+        fixedParts.push({ text: b[j], changed: false });
+        sameCount++;
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        ops.push({ type: 'del', text: a[i] });
+        i++;
+      } else {
+        ops.push({ type: 'add', text: b[j] });
+        fixedParts.push({ text: b[j], changed: true });
+        j++;
+      }
+    }
+    while (i < n) { ops.push({ type: 'del', text: a[i++] }); }
+    while (j < m) {
+      ops.push({ type: 'add', text: b[j] });
+      fixedParts.push({ text: b[j], changed: true });
+      j++;
+    }
+    const maxLen = Math.max(n, m, 1);
+    const hasDiff = ops.some(o => o.type !== 'same');
+    return { ops, fixedParts, hasDiff, similarity: sameCount / maxLen };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
@@ -6260,6 +6601,8 @@
     VOCAB_PROMPT_KINDS, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,
     srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, dsaReviewReason, dsaCountsAsReview, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList, toeicAttemptQuality, toeicItemKey, toeicKindBoxes, toeicReviewList, toeicCountsAsReview,
     applyAttemptGradeResult, applyStudyPlanPatch, applyStatePatch, applyStatePatches,
+    collocNormalize, collocCheck, collocHint, collocReviewList, collocPick,
+    PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

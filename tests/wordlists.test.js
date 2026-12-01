@@ -9,6 +9,8 @@ function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', na
 
 t('classifyAlbumGroup: phân đúng nhóm đề tài, 5 nhóm kho cũ và Khác', () => {
   assert.strictEqual(WL.classifyAlbumGroup('B2 · Sức khỏe & y tế · phần 1/2', 'CEFR-J 1.5'), 'Đề tài B1–C2');
+  assert.strictEqual(WL.classifyAlbumGroup('Idiom · Công việc & hợp tác', 'Trạm học (idiom)'), 'Idiom');
+  assert.strictEqual(WL.classifyAlbumGroup('Bộ tự đặt', 'Trạm học (idiom)'), 'Idiom');
   assert.strictEqual(WL.classifyAlbumGroup('TOEIC (TSL) · nhóm 1', 'TSL 1.2'), 'TOEIC');
   assert.strictEqual(WL.classifyAlbumGroup('Công sở (BSL) · nhóm 3', 'BSL 1.20'), 'Kinh doanh & công sở');
   assert.strictEqual(WL.classifyAlbumGroup('IELTS học thuật (NAWL) · nhóm 2', 'NAWL 1.2'), 'Học thuật (IELTS)');
@@ -16,6 +18,7 @@ t('classifyAlbumGroup: phân đúng nhóm đề tài, 5 nhóm kho cũ và Khác'
   assert.strictEqual(WL.classifyAlbumGroup('Mở rộng (tần suất tới hạng 15.000) · nhóm 77', 'NGSL 31K frequency list'), 'Tần suất (lẫn lộn)');
   assert.strictEqual(WL.classifyAlbumGroup('Từ tự sưu tầm', 'custom'), 'Khác');
   assert.strictEqual(WL.WORDLIST_GROUPS[0], 'Đề tài B1–C2');
+  assert.strictEqual(WL.WORDLIST_GROUPS.indexOf('Idiom'), WL.WORDLIST_GROUPS.indexOf('Cụm từ & collocation') + 1);
 });
 
 t('loadWordlistCatalog: album đề tài đứng đầu, sau đó kho thật data/user/import/new-words.json, có fallback file mẫu', () => {
@@ -164,6 +167,61 @@ t('Album cụm từ: nạp từ thư mục người dùng, nhóm riêng, nhập 
     assert.ok(sum.groups.includes('Cụm từ & collocation'));
     assert.strictEqual(sum.phraseSources.length, 2);
     assert.strictEqual(sum.albums.find(a => a.album === al.album).kind, 'phrase');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+t('Album idiom: nạp từ git (không cần thư mục người dùng), giữ info, nhập vào sổ giữ các trường idiom', () => {
+  const os = require('os');
+  const root = path.join(__dirname, '..');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-idiom-'));
+  try {
+    const cat = WL.loadWordlistCatalog(root, tmp);
+    assert.ok(cat.idiomCount >= 8, 'phải nạp được album idiom từ data/wordlists/idioms.json, hiện có ' + cat.idiomCount);
+    const al = cat.albums.find(a => a.album === 'Idiom · Công việc & hợp tác');
+    assert.ok(al, 'thiếu album Idiom · Công việc & hợp tác');
+    assert.strictEqual(al.group, 'Idiom');
+    assert.strictEqual(al.source, 'Trạm học (idiom)');
+    assert.strictEqual(al.kind, 'idiom');
+    assert.ok(al.info && al.info['kill two birds with one stone'], 'normalizeAlbums phải giữ info');
+
+    const items = WL.albumImportItems(al);
+    const ktb = items.find(x => x.word === 'kill two birds with one stone');
+    assert.ok(ktb);
+    assert.strictEqual(ktb.kind, 'idiom');
+    assert.strictEqual(ktb.pos, 'phrase');
+    assert.strictEqual(ktb.meaning, 'làm một việc mà đạt được hai mục đích');
+    assert.strictEqual(ktb.vn_equivalent, 'một công đôi việc');
+    assert.strictEqual(ktb.register, 'trung-tinh');
+    assert.ok(ktb.use_vi && ktb.use_vi.length > 0);
+    assert.strictEqual(ktb.cambridge, 'https://dictionary.cambridge.org/dictionary/english/kill-two-birds-with-one-stone');
+
+    const pyw = items.find(x => x.word === 'pull your weight');
+    assert.ok(pyw && pyw.vn_equivalent === '');
+
+    const r = WL.importWordsIntoVocab([], items, { album: al.album, source: al.source, today: '2026-12-01' });
+    assert.strictEqual(r.added, al.words.length);
+    const eKtb = r.addedEntries.find(e => e.word === 'kill two birds with one stone');
+    assert.strictEqual(eKtb.kind, 'idiom');
+    assert.strictEqual(eKtb.status, 'new');
+    assert.strictEqual(eKtb.meaning, 'làm một việc mà đạt được hai mục đích');
+    assert.strictEqual(eKtb.vn_equivalent, 'một công đôi việc');
+    assert.strictEqual(eKtb.register, 'trung-tinh');
+    assert.strictEqual(eKtb.use_vi, ktb.use_vi);
+    assert.strictEqual(eKtb.cambridge, ktb.cambridge);
+
+    const ePyw = r.addedEntries.find(e => e.word === 'pull your weight');
+    assert.strictEqual(ePyw.kind, 'idiom');
+    assert.strictEqual(ePyw.vn_equivalent, undefined, 'vn_equivalent rỗng không lưu chuỗi trống');
+    assert.strictEqual(ePyw.register, 'trung-tinh');
+    assert.ok(ePyw.cambridge.startsWith('https://dictionary.cambridge.org/'));
+
+    const sum = WL.summarizeCatalog(cat, []);
+    assert.ok(sum.groups.includes('Idiom'));
+    assert.strictEqual(sum.albums.find(a => a.album === al.album).kind, 'idiom');
+    // Đề tài của idiom không trộn vào danh sách lọc đề tài của nhóm Đề tài B1–C2
+    assert.ok(!sum.topics.some(t => t.id === 'thanh-cong-that-bai'));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

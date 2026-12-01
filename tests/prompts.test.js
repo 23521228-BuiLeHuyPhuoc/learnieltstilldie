@@ -936,8 +936,172 @@ t('word_learn: có cụm từ thì thêm hướng dẫn soạn thẻ cụm (patt
   assert.ok(p.includes('MULTI-WORD PHRASES'));
   assert.ok(p.includes('"pattern":"account for sth"'));
   assert.ok(/register/.test(p));
+  assert.ok(!p.includes('ENGLISH IDIOMS'));
   const w = TASKS.word_learn.prompt({ words: [{ id: 'b', word: 'summit' }] });
   assert.ok(!w.includes('MULTI-WORD PHRASES'));
+  assert.ok(!w.includes('ENGLISH IDIOMS'));
+});
+
+t('Đợt S: word_learn với kind idiom (thêm hướng dẫn nghĩa đen → nghĩa bóng, mức trang trọng, truyền vn_equivalent & register)', () => {
+  const input = {
+    words: [{
+      id: 'id_ktb',
+      word: 'kill two birds with one stone',
+      kind: 'idiom',
+      pos: 'phrase',
+      meaning: 'làm một việc mà đạt được hai mục đích',
+      vn_equivalent: 'một công đôi việc',
+      register: 'trung-tinh',
+      literal_vi: 'ném một hòn đá trúng hai con chim',
+      album: 'Idiom · Công việc & hợp tác',
+    }],
+  };
+  const p = TASKS.word_learn.prompt(input);
+  assert.ok(p.includes('ENGLISH IDIOMS'));
+  assert.ok(!p.includes('MULTI-WORD PHRASES'));
+  assert.ok(p.includes('"kind":"idiom"'));
+  assert.ok(p.includes('"meaning_hint":"làm một việc mà đạt được hai mục đích"'));
+  assert.ok(p.includes('"vn_equivalent":"một công đôi việc"'));
+  assert.ok(p.includes('"register":"trung-tinh"'));
+  assert.ok(p.includes('nghĩa đen') && p.includes('nghĩa bóng'));
+  assert.ok(p.includes('do NOT invent Latin roots'));
+  assert.ok(p.length < 25000);
+
+  // Thẻ idiom hợp lệ (etymology_vi rỗng và word_family rỗng vẫn qua validate)
+  const out = TASKS.word_learn.validate([{
+    wordId: 'id_ktb',
+    word: 'kill two birds with one stone',
+    ipa: '/kɪl tuː bɜːrdz wɪð wʌn stoʊn/',
+    phonetic_vi: 'kil tu BỚDZ with wăn STÔN',
+    pos: 'phrase',
+    meaning_vi: 'làm một việc mà đạt được hai mục đích',
+    definition_en: 'to achieve two goals with a single action',
+    explain_vi: 'Nghĩa đen là ném một hòn đá trúng hai con chim, từ đó thành nghĩa bóng làm một việc được hai lợi ích. Mức trung tính: dùng tự nhiên khi nói và email thân mật, hạn chế trong bài luận Writing.',
+    guess_sentence: 'By cycling to work, I kill two birds with one stone: I save money and get daily exercise.',
+    distractors_vi: ['làm hỏng kế hoạch của cả hai bên cùng lúc', 'trì hoãn công việc sang ngày hôm sau vì mệt', 'chia nhỏ nhiệm vụ lớn thành nhiều bước nhỏ'],
+    mnemonic_vi: 'Tưởng tượng một viên đá bay qua trúng hai con chim cùng lúc — khớp hệt thành ngữ Việt "một công đôi việc".',
+    etymology_vi: '',
+    word_family: [],
+    collocations: [{ en: 'kill two birds with one stone', vi: 'một công đôi việc' }],
+    examples: [{ en: 'We combined the two meetings to kill two birds with one stone.', vi: 'Chúng tôi gộp hai cuộc họp lại để một công đôi việc.' }],
+    synonyms: ['achieve two goals at once'],
+    antonyms: [],
+    check_fill: {
+      sentence: 'By listening to English podcasts while commuting, she can ____.',
+      options: ['kill two birds with one stone', 'cry over spilt milk', 'miss the boat', 'sit on the fence'],
+      answer: 0,
+      explain_vi: 'Một hoạt động (đi làm) nhưng đạt hai mục tiêu (di chuyển + luyện nghe).',
+    },
+  }], input);
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].wordId, 'id_ktb');
+  assert.strictEqual(out[0].etymology_vi, '');
+  assert.deepStrictEqual(out[0].word_family, []);
+});
+
+t('Đợt R: BUFFER.paraphrase_items (lô 5, giữ sẵn 10, đúng kỹ thuật, chống trùng theo source)', () => {
+  const spec = BUFFER.paraphrase_items;
+  assert.strictEqual(spec.batch, 5);
+  assert.strictEqual(spec.target, 10);
+
+  const pr = spec.prompt({ n: 5, tech: 'doi-tu-loai', avoid: ['The team decided to launch early.'] });
+  assert.ok(pr.includes('doi-tu-loai'));
+  assert.ok(pr.includes('NEVER copy'));
+  assert.ok(pr.includes('The team decided to launch early.'));
+  assert.ok(pr.length < 25000);
+
+  const prQ8 = spec.prompt({ n: 5, tech: 'q8-mo-bai', avoid: [] });
+  assert.ok(prQ8.includes('Question 8') && prQ8.includes('opinion'));
+  const prQ11 = spec.prompt({ n: 5, tech: 'q11-nhac-lai', avoid: [] });
+  assert.ok(prQ11.includes('Question 11') && prQ11.includes('spoken'));
+
+  const validItem = {
+    tech: 'doi-tu-loai',
+    source: 'The committee decided quickly to renovate the main training center before summer.',
+    hint_vi: 'Đổi động từ decided thành cụm danh từ make a decision và renovate thành danh từ.',
+    samples: [
+      'The committee made a quick decision on the renovation of the main training center before summer.',
+      'A quick decision was reached by the committee regarding the renovation of the main training center before summer.',
+    ],
+  };
+  const out = spec.validate([
+    validItem,
+    // Trùng source với validItem (chỉ khác chữ hoa/dấu câu) -> phải loại
+    Object.assign({}, validItem, { source: 'the committee decided quickly to renovate the main training center before summer!' }),
+    // Trùng với input.avoid -> phải loại
+    Object.assign({}, validItem, { source: 'The team decided to launch the new feature early in March.' }),
+    // Sai kỹ thuật yêu cầu -> phải loại
+    Object.assign({}, validItem, { tech: 'dong-nghia', source: 'Our office plans to cut printing costs by forty percent this year.' }),
+    // Thiếu trường (chỉ có 1 sample) -> phải loại
+    Object.assign({}, validItem, { source: 'Managers noticed a sharp rise in remote applications during the winter.', samples: ['Only one sample here.'] }),
+    // Thiếu hint_vi -> phải loại
+    Object.assign({}, validItem, { source: 'Staff members strongly prefer flexible schedules over fixed shifts.', hint_vi: '' }),
+  ], { tech: 'doi-tu-loai', avoid: ['The team decided to launch the new feature early in March.'] });
+
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].tech, 'doi-tu-loai');
+  assert.strictEqual(out[0].samples.length, 2);
+
+  // Toàn bộ mục không hợp lệ -> phải ném lỗi
+  assert.throws(() => spec.validate([], { tech: 'doi-tu-loai' }));
+  assert.throws(() => spec.validate([Object.assign({}, validItem, { samples: [] })], { tech: 'doi-tu-loai' }));
+});
+
+t('Đợt R: TASKS.grade_paraphrase (tier strong, validate đủ trường, score 0–5, ok = score >= 4 && meaning_ok)', () => {
+  const spec = TASKS.grade_paraphrase;
+  assert.strictEqual(spec.tier, 'strong');
+
+  const input = {
+    tech: 'lien-tu-gioi-tu',
+    source: 'Although the budget was limited, the marketing team delivered an impressive campaign.',
+    answer: 'Despite the limited budget, the marketing team launched a strong campaign.',
+    samples: ['In spite of the tight budget, the marketing team produced an impressive campaign.'],
+  };
+  const pr = spec.prompt(input);
+  assert.ok(pr.includes('lien-tu-gioi-tu'));
+  assert.ok(pr.includes(input.source));
+  assert.ok(pr.includes(input.answer));
+  assert.ok(pr.includes('changed_enough'));
+  assert.ok(pr.length < 25000);
+
+  const good = {
+    meaning_ok: true,
+    grammar_ok: true,
+    changed_enough: true,
+    natural: true,
+    score: 5,
+    ok: true,
+    feedback_vi: 'Bạn đổi cấu trúc Although sang Despite + cụm danh từ rất chuẩn. Nghĩa gốc giữ trọn vẹn và câu tự nhiên.',
+    fixed: 'Despite the limited budget, the marketing team launched a strong campaign.',
+    better: [
+      'Despite working with a limited budget, the marketing team rolled out a compelling campaign.',
+      'In spite of budget constraints, the marketing team delivered a standout campaign.',
+    ],
+  };
+  const vOk = spec.validate(good, input);
+  assert.strictEqual(vOk.ok, true);
+  assert.strictEqual(vOk.score, 5);
+  assert.strictEqual(vOk.better.length, 2);
+
+  // Biên score = 0 hợp lệ; score >= 4 nhưng meaning_ok = false -> ok phải là false; score = 3 -> ok = false
+  assert.strictEqual(spec.validate(Object.assign({}, good, { score: 0, meaning_ok: false, ok: true }), input).ok, false);
+  assert.strictEqual(spec.validate(Object.assign({}, good, { score: 4, meaning_ok: false, ok: true }), input).ok, false);
+  assert.strictEqual(spec.validate(Object.assign({}, good, { score: 3, meaning_ok: true, ok: true }), input).ok, false);
+  assert.strictEqual(spec.validate(Object.assign({}, good, { score: 4, meaning_ok: true, ok: false }), input).ok, true);
+
+  // score ngoài 0–5 hoặc không phải số nguyên -> bị loại
+  assert.throws(() => spec.validate(Object.assign({}, good, { score: -1 }), input));
+  assert.throws(() => spec.validate(Object.assign({}, good, { score: 6 }), input));
+  assert.throws(() => spec.validate(Object.assign({}, good, { score: 4.5 }), input));
+  assert.throws(() => spec.validate(Object.assign({}, good, { score: '4' }), input));
+
+  // Thiếu trường bắt buộc -> bị loại
+  assert.throws(() => spec.validate(Object.assign({}, good, { meaning_ok: undefined }), input));
+  assert.throws(() => spec.validate(Object.assign({}, good, { changed_enough: 'yes' }), input));
+  assert.throws(() => spec.validate(Object.assign({}, good, { feedback_vi: '' }), input));
+  assert.throws(() => spec.validate(Object.assign({}, good, { fixed: '   ' }), input));
+  assert.throws(() => spec.validate(Object.assign({}, good, { better: ['Only one option'] }), input));
+  assert.throws(() => spec.validate(null, input));
 });
 
 console.log(pass + ' test prompt đạt');

@@ -208,9 +208,13 @@ function wordLearnPrompt({ words: wordList, etymology }) {
     if (w.context) o.context = String(w.context).slice(0, 200);
     if (w.kind) o.kind = w.kind;
     if (w.pattern) o.pattern = w.pattern;
+    if (w.vn_equivalent) o.vn_equivalent = w.vn_equivalent;
+    if (w.register) o.register = w.register;
+    if (w.literal_vi) o.literal_vi = w.literal_vi;
     return o;
   });
-  const hasPhrase = list.some(o => o.kind || String(o.word || '').trim().indexOf(' ') > 0);
+  const hasIdiom = list.some(o => o.kind === 'idiom');
+  const hasPhrase = list.some(o => o.kind !== 'idiom' && (o.kind === 'phrase' || String(o.word || '').trim().indexOf(' ') > 0));
   const phraseBlock = hasPhrase ? `
 Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space; "pattern" shows the full form, e.g. "account for sth"). For each phrase:
 - "pos": "phrase"; "ipa"/"phonetic_vi" cover the whole phrase.
@@ -219,6 +223,15 @@ Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space;
 - "mnemonic_vi": tie memory to the literal image of its parts or to its function (e.g. "rào đón ý kiến"); do NOT invent Latin roots. "etymology_vi" may be "" and "word_family" may be [].
 - "collocations": 2-3 frequent combinations or near-synonymous phrases (with Vietnamese meanings), e.g. for "account for": "account for 30% of", "explain".
 - "guess_sentence", "examples", "check_fill": use the phrase naturally (fill the blank with the whole phrase or its key words); options must be phrases of the same kind.
+` : '';
+  const idiomBlock = hasIdiom ? `
+Some items are ENGLISH IDIOMS (they have "kind":"idiom"; optional "vn_equivalent" is the Vietnamese idiom equivalent, "register" is "than-mat" | "trung-tinh" | "trang-trong"). For each idiom:
+- "pos": "phrase"; "ipa"/"phonetic_vi" cover the whole idiom.
+- "meaning_vi": the figurative meaning (nghĩa bóng) of the idiom, matching "meaning_hint" when provided.
+- "explain_vi": clearly explain how the literal image (nghĩa đen) leads to the figurative meaning (nghĩa bóng), state its register clearly (thân mật / trung tính / trang trọng) and whether it fits Speaking, workplace email, or should be avoided in formal TOEIC Writing essays.
+- "mnemonic_vi": build a vivid visual memory image linking the literal picture to the figurative meaning, and tie it to "vn_equivalent" (thành ngữ Việt tương đương) when provided; do NOT invent Latin roots. "etymology_vi" may be "" and "word_family" may be [].
+- "collocations": 2-3 natural patterns, common variations, or near-synonymous expressions (with Vietnamese meanings) showing how the idiom is used in context.
+- "guess_sentence", "examples", "check_fill": realistic workplace or everyday life situations using the idiom naturally; in "check_fill", replace the idiom (or its key figurative word) with "____" and make all 4 options idioms/phrases of the same kind.
 ` : '';
   const hasEty = Array.isArray(etymology) && etymology.length > 0;
   const etyBlock = hasEty
@@ -234,7 +247,7 @@ Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space;
   return `${HEAD}
 You are an engaging English vocabulary coach for a Vietnamese learner preparing for TOEIC & IELTS.
 Create a rich, memory-boosting learning card for EACH English word below (copy each exact "id" into "wordId").
-Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}
+Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}${idiomBlock}
 Requirements for EACH word:
 - "wordId": exact "id" from the list above.
 - "word": the English word.
@@ -676,6 +689,81 @@ Return a JSON array; each item: {"topicId": string (exact id from list or ""), "
     prompt: kotlinQuizPrompt,
     validate: validateKotlinQuiz,
   },
+  paraphrase_items: {
+    target: 10, batch: 5, tier: 'fast',
+    prompt: ({ n, tech, avoid }) => {
+      const count = Math.max(1, Math.min(8, Number(n) || 5));
+      const techId = typeof tech === 'string' ? tech.trim() : String((tech && tech.id) || '').trim();
+      const info = Core.paraphraseTechnique(techId) || Core.PARAPHRASE_TECHNIQUES[0];
+      const guideMap = {
+        'dong-nghia': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) with clear content words/phrases that have strong B2-C1 synonyms and natural collocations.',
+        'doi-tu-loai': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) containing verbs, adjectives, or nouns that naturally shift word class (e.g., decide -> make a decision, important -> importance, expand -> expansion, efficient -> efficiency).',
+        'chu-dong-bi-dong': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) with clear transitive actions. Mix active sentences ready to turn into passive and passive sentences ready to turn into active.',
+        'lien-tu-gioi-tu': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) using conjunctions or prepositional phrases of cause, contrast, or time (because/since <-> due to/owing to/because of; although/even though <-> despite/in spite of; while <-> during). Mix both directions.',
+        'gop-tach-cau': 'Mix two patterns across the batch: (a) TWO short related workplace/everyday sentences (12-28 words total) that combine cleanly via a relative clause or participle phrase; (b) ONE longer sentence (18-28 words) that splits neatly into two concise sentences.',
+        'q8-mo-bai': 'Write ORIGINAL TOEIC Writing Question 8 opinion essay prompts (12-28 words each; workplace, education, technology, or daily life; agree/disagree or choosing between options). Each item in "samples" MUST be a 1-2 sentence essay opening that paraphrases the prompt AND clearly states an opinion without copying phrases verbatim.',
+        'q11-nhac-lai': 'Write ORIGINAL TOEIC Speaking Question 11 opinion questions (12-28 words each; workplace, lifestyle, technology, or community). Each item in "samples" MUST be a natural spoken opening (1-2 sentences) that restates the question in the speaker\'s own words and states their stance before giving reasons.',
+      };
+      const avoidList = arr(avoid).filter(isStr).map(s => s.trim().slice(0, 180)).slice(-30);
+      const avoidBlock = avoidList.length
+        ? '\nDo NOT repeat or closely imitate these existing source sentences:\n' + JSON.stringify(avoidList)
+        : '';
+      return `${HEAD}
+You are an expert English writing coach creating ${count} paraphrasing practice items for a Vietnamese learner (TOEIC 915, preparing for TOEIC Writing Q1-8 and Speaking Q11).
+Target technique: "${info.id}" — ${info.vi}
+Rule (Vietnamese): ${info.rule_vi}
+Reference example:
+- From: "${info.example.from}"
+- To: "${info.example.to}"
+Specific guidance for "${info.id}": ${guideMap[info.id] || ''}
+Strict requirements:
+- Invent 100% ORIGINAL sentences/prompts on varied workplace and daily-life TOEIC topics (a different situation for every item). NEVER copy any real ETS or published TOEIC test items.
+- Every "source" MUST be natural English of 12-28 words.
+- "hint_vi": 1 concise Vietnamese hint pointing out which phrase or structure to transform (do NOT give away the full rewritten sentence).
+- "samples": array of EXACTLY 2 distinct, natural, high-scoring English paraphrases applying "${info.id}".${avoidBlock}
+Return a JSON array of ${count} objects:
+[{"tech": "${info.id}", "source": string, "hint_vi": string, "samples": [string, string]}]`;
+    },
+    validate: (out, input) => {
+      const validTechs = new Set(Core.PARAPHRASE_TECHNIQUES.map(t => t.id));
+      const rawTech = input && input.tech ? (typeof input.tech === 'string' ? input.tech.trim() : String(input.tech.id || '').trim()) : '';
+      const wantTech = validTechs.has(rawTech) ? rawTech : '';
+      const seen = new Set(arr(input && input.avoid).filter(isStr).map(s => Core.normalizeText(s)).filter(Boolean));
+      const items = [];
+      arr(out).forEach(it => {
+        if (!it || typeof it !== 'object') return;
+        const tech = isStr(it.tech) ? it.tech.trim() : wantTech;
+        if (!validTechs.has(tech)) return;
+        if (wantTech && tech !== wantTech) return;
+        if (!isStr(it.source) || !isStr(it.hint_vi)) return;
+        const src = it.source.trim();
+        const wc = words(src);
+        if (wc < 7 || wc > 42) return;
+        const srcKey = Core.normalizeText(src);
+        if (!srcKey || seen.has(srcKey)) return;
+        const sampleSeen = new Set([srcKey]);
+        const samples = [];
+        arr(it.samples).forEach(s => {
+          if (!isStr(s)) return;
+          const clean = s.trim();
+          const k = Core.normalizeText(clean);
+          if (!k || sampleSeen.has(k) || samples.length >= 2) return;
+          sampleSeen.add(k);
+          samples.push(clean);
+        });
+        if (samples.length < 2) return;
+        seen.add(srcKey);
+        items.push({
+          tech,
+          source: src,
+          hint_vi: it.hint_vi.trim(),
+          samples,
+        });
+      });
+      need(items.length, 'Không có câu luyện paraphrase hợp lệ');
+      return items;
+    },
+  },
 };
 
 // Mô tả và thang điểm từng dạng Speaking (dùng khi chấm).
@@ -756,6 +844,90 @@ Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the m
       if (!isStr(out.fixed)) out.fixed = input.sentence;
       if (!isStr(out.better)) out.better = '';
       return out;
+    },
+  },
+
+  grade_paraphrase: {
+    tier: 'strong',
+    prompt: ({ tech, source, answer, samples }) => {
+      const techId = typeof tech === 'string' ? tech.trim() : String((tech && tech.id) || '').trim();
+      const info = Core.paraphraseTechnique(techId) || Core.PARAPHRASE_TECHNIQUES[0];
+      const sampleList = arr(samples).filter(isStr).map(s => s.trim()).slice(0, 3);
+      const taskNote = info.id === 'q8-mo-bai'
+        ? 'Special check for "q8-mo-bai": the learner must paraphrase the TOEIC Writing Q8 essay prompt in their own words AND clearly state an opinion (1-2 sentences) without copying key phrases verbatim.'
+        : info.id === 'q11-nhac-lai'
+          ? 'Special check for "q11-nhac-lai": the learner must restate the TOEIC Speaking Q11 question naturally in spoken English and signal their stance/opinion before giving reasons.'
+          : 'Check whether the learner applied the target paraphrasing technique accurately while preserving the complete original meaning.';
+      return `${HEAD}
+You are a fair, supportive English writing coach grading a paraphrasing attempt by a Vietnamese learner (TOEIC 915, preparing for TOEIC Writing & Speaking).
+Target technique: "${info.id}" — ${info.vi}
+Technique rule: ${info.rule_vi}
+Technique example: "${info.example.from}" -> "${info.example.to}"
+${taskNote}
+Source ${info.id === 'q8-mo-bai' ? 'essay prompt' : info.id === 'q11-nhac-lai' ? 'question' : 'sentence'}:
+"""${String(source || '').slice(0, 1000)}"""
+${sampleList.length ? 'Reference sample paraphrases (NOT the only acceptable wording — accept any accurate, natural paraphrase):\n' + JSON.stringify(sampleList) + '\n' : ''}Learner's answer:
+"""${String(answer || '').slice(0, 1500)}"""
+FAIR GRADING RULES:
+- Grade fairly on substance and skill, not similarity to the reference samples. If the learner's answer preserves the original meaning ("meaning_ok": true), is grammatically correct ("grammar_ok": true), changes the wording/structure enough using the target technique ("changed_enough": true), and sounds natural ("natural": true), award 4 or 5 ("ok": true) EVEN IF completely different from the samples.
+- If the learner copied most of the source sentence verbatim (only changing 1-2 minor words or keeping long identical phrases without restructuring), set "changed_enough": false and score <= 2.
+- Score scale (integer 0-5):
+  5 = accurate meaning, clean grammar, clear application of the technique, natural B2+/C1 phrasing;
+  4 = accurate meaning, solid grammar, changed enough (at most minor awkwardness or tiny polishable detail);
+  3 = partially successful (e.g. slight meaning/grammar flaw, or only partial restructuring);
+  2 = major grammar/meaning problem, wrong technique, or copied too closely from the source;
+  1 = mostly wrong, copied verbatim, or barely intelligible;
+  0 = blank or unrelated.
+- "ok": true if and only if score >= 4 AND meaning_ok is true.
+- "feedback_vi": 2-4 concise, encouraging Vietnamese sentences praising what was done well and pointing out clearly any errors or parts that were not changed enough.
+- "fixed": the corrected version CLOSEST to the learner's own answer (minimal edits to fix grammar/meaning/collocation while keeping the learner's structure and idea).
+- "better": array of EXACTLY 2 distinct, more natural, polished English paraphrases applying "${info.id}".
+Return a JSON object:
+{"meaning_ok": boolean,
+ "grammar_ok": boolean,
+ "changed_enough": boolean,
+ "natural": boolean,
+ "score": integer 0-5,
+ "ok": boolean,
+ "feedback_vi": string,
+ "fixed": string,
+ "better": [string, string]}`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu kết quả chấm paraphrase');
+      need(
+        typeof out.meaning_ok === 'boolean' &&
+        typeof out.grammar_ok === 'boolean' &&
+        typeof out.changed_enough === 'boolean' &&
+        typeof out.natural === 'boolean',
+        'Thiếu các tiêu chí đánh giá paraphrase (meaning_ok, grammar_ok, changed_enough, natural)'
+      );
+      need(isInt(out.score, 0, 5), 'Điểm paraphrase phải là số nguyên từ 0 đến 5');
+      need(isStr(out.feedback_vi), 'Thiếu nhận xét tiếng Việt feedback_vi');
+      need(isStr(out.fixed), 'Thiếu bản sửa fixed');
+      const seenBetter = new Set();
+      const better = [];
+      arr(out.better).forEach(s => {
+        if (!isStr(s)) return;
+        const clean = s.trim();
+        const k = clean.toLowerCase();
+        if (!k || seenBetter.has(k) || better.length >= 2) return;
+        seenBetter.add(k);
+        better.push(clean);
+      });
+      need(better.length >= 2, 'Cần 2 cách viết hay hơn trong better');
+      const ok = out.score >= 4 && out.meaning_ok;
+      return {
+        meaning_ok: out.meaning_ok,
+        grammar_ok: out.grammar_ok,
+        changed_enough: out.changed_enough,
+        natural: out.natural,
+        score: out.score,
+        ok,
+        feedback_vi: out.feedback_vi.trim(),
+        fixed: out.fixed.trim(),
+        better,
+      };
     },
   },
 
