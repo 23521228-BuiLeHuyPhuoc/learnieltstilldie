@@ -4,6 +4,22 @@
 const fs = require('fs');
 const path = require('path');
 
+const DEFAULT_LEGACY_PROJECT_DIR = 'E:\\baitap\\xom-lay';
+const DEFAULT_LEGACY_PROJECT_FILES = [
+  'server/src/room.ts',
+  'server/src/roomManager.ts',
+  'server/src/games/engine.ts',
+  'server/src/games/wordchain.ts',
+  'app/src/useGame.ts',
+  'app/src/screens/WordChainScreen.tsx',
+].join('\n');
+
+const DEFAULT_PROJECT_DIRS = [
+  { id: 'travel-booking', name: 'Travel Booking', dir: 'E:\\baitap\\backendnodejs\\project1' },
+  { id: 'copypro', name: 'CopyPro AI Copywriting', dir: 'E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing' },
+  { id: 'xom-lay', name: 'Xóm Lầy', dir: DEFAULT_LEGACY_PROJECT_DIR },
+];
+
 const MAX_FILES = 12;
 const MAX_FILE_BYTES = 400 * 1024;
 const CHUNK_CHARS = 9000; // agy nhận prompt qua dòng lệnh (Windows giới hạn ~32k ký tự) nên mỗi câu hỏi chỉ kèm một đoạn
@@ -200,8 +216,202 @@ function buildMentorBundle(root, customFilesStr, opts) {
   };
 }
 
+// ---------------- Đợt U3: Nhiều dự án cho Phỏng vấn theo code ----------------
+function stripViDiacritics(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+}
+
+function slugifyProjectId(raw, fallback) {
+  const slug = stripViDiacritics(raw)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return slug || String(fallback || 'du-an');
+}
+
+// Chuẩn hóa danh sách projectDirs: [{ id, name, dir, (files?) }].
+// Tương thích ngược: nếu rawProjectDirs không phải mảng (settings cũ chỉ có projectDir),
+// tự sinh 2 dự án mặc định (travel-booking, copypro) cộng mục xom-lay từ legacyProjectDir.
+function normalizeProjectDirs(rawProjectDirs, legacyProjectDir, legacyProjectFiles) {
+  if (!Array.isArray(rawProjectDirs)) {
+    const oldDir = String(legacyProjectDir || '').trim() || DEFAULT_LEGACY_PROJECT_DIR;
+    const oldFiles = legacyProjectFiles !== undefined ? String(legacyProjectFiles || '').trim() : '';
+    const xom = { id: 'xom-lay', name: 'Xóm Lầy', dir: oldDir };
+    if (oldFiles) xom.files = oldFiles;
+    return [
+      Object.assign({}, DEFAULT_PROJECT_DIRS[0]),
+      Object.assign({}, DEFAULT_PROJECT_DIRS[1]),
+      xom,
+    ];
+  }
+  const seen = new Set();
+  const out = [];
+  rawProjectDirs.forEach((raw, idx) => {
+    if (!raw || typeof raw !== 'object') return;
+    const dir = String(raw.dir || '').trim();
+    const rawName = String(raw.name || '').trim();
+    if (!dir && !rawName) return;
+    const name = rawName || path.basename(dir) || ('Dự án ' + (idx + 1));
+    const rawId = String(raw.id || '').trim().toLowerCase();
+    const baseId = /^[a-z0-9][a-z0-9-]{0,47}$/.test(rawId) ? rawId : slugifyProjectId(rawId || name, 'du-an-' + (idx + 1));
+    let id = baseId;
+    let n = 2;
+    while (seen.has(id)) {
+      id = baseId.slice(0, 44) + '-' + n;
+      n++;
+    }
+    seen.add(id);
+    const entry = { id, name, dir };
+    if (raw.files !== undefined) {
+      const fStr = String(raw.files || '').trim();
+      if (fStr) entry.files = fStr;
+    }
+    out.push(entry);
+  });
+  return out;
+}
+
+function findProjectDir(projectDirs, projectId) {
+  const list = Array.isArray(projectDirs) ? projectDirs : [];
+  const pid = String(projectId || '').trim();
+  if (pid) return list.find(p => p && p.id === pid) || null;
+  return list[0] || null;
+}
+
+// Giải mã cardId của track "Dự án của bạn": hỗ trợ cả định dạng mới project:<projectId>:<file>#<chunk> và cũ project:<file>#<chunk>.
+function parseProjectCardId(cardId) {
+  const s = String(cardId || '').trim();
+  const mNew = /^project:([a-z0-9-]+):(.+)#(\d+)$/.exec(s);
+  if (mNew) return { projectId: mNew[1], file: normRel(mNew[2]), chunk: Number(mNew[3]) };
+  const mOld = /^project:(.+)#(\d+)$/.exec(s);
+  if (mOld) return { projectId: '', file: normRel(mOld[1]), chunk: Number(mOld[2]) };
+  return null;
+}
+
+const INTERVIEW_CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|kt|kts|java|swift|py)$/i;
+const INTERVIEW_SKIP_NAME = /^(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|tsconfig.*\.json|next-env\.d\.ts|postcss\.config\.|tailwind\.config\.|eslint|jest\.config\.|vite\.config\.|babel\.config\.)/i;
+const INTERVIEW_SKIP_RE = /(\.min\.js|\.d\.ts)$/i;
+
+function interviewFileRank(rel) {
+  const low = rel.toLowerCase();
+  const base = path.posix.basename(low);
+  if (INTERVIEW_SKIP_NAME.test(base) || INTERVIEW_SKIP_RE.test(low)) return 99;
+  const isCode = INTERVIEW_CODE_EXT.test(low);
+  const isTest = /(^|\/)(__tests__|tests?|spec)(\/|$)|\.(test|spec)\.[a-z0-9]+$/i.test(low);
+  if (isCode && !isTest) {
+    if (/(^|\/)(controllers?|services?|routes?|middlewares?|models?|api|src|app|hooks|screens|components|pages|lib|utils)\//.test(low)) return 1;
+    if (/^(index|server|app|main)\.(ts|tsx|js|jsx|mjs|cjs|kt|py)$/i.test(base)) return 1;
+    return 2;
+  }
+  if (isCode && isTest) return 5;
+  if (base === 'package.json') return 6;
+  if (base === 'readme.md') return 7;
+  return 8;
+}
+
+// Chọn tối đa MAX_FILES file mã nguồn tiêu biểu cho buổi phỏng vấn khi dự án không ghim danh sách file cố định.
+function pickInterviewFiles(tree, maxFiles) {
+  const lim = Math.min(MAX_FILES, maxFiles || MAX_FILES);
+  const list = Array.isArray(tree) ? tree.filter(Boolean) : [];
+  const ranked = list
+    .map(rel => ({ rel, rank: interviewFileRank(rel), depth: rel.split('/').length }))
+    .filter(x => x.rank < 99)
+    .sort((a, b) => a.rank - b.rank || a.depth - b.depth || a.rel.localeCompare(b.rel));
+  const codeOnly = ranked.filter(x => x.rank <= 5);
+  const pool = codeOnly.length ? codeOnly : ranked;
+  const picked = [];
+  const perDir = new Map();
+  const overflow = [];
+  pool.forEach(x => {
+    const segs = x.rel.split('/');
+    const dirKey = segs.length > 1 ? segs.slice(0, Math.min(2, segs.length - 1)).join('/') : '.';
+    const cnt = perDir.get(dirKey) || 0;
+    if (cnt < 3 && picked.length < lim) {
+      picked.push(x.rel);
+      perDir.set(dirKey, cnt + 1);
+    } else {
+      overflow.push(x.rel);
+    }
+  });
+  for (let i = 0; i < overflow.length && picked.length < lim; i++) picked.push(overflow[i]);
+  return picked.slice(0, lim);
+}
+
+// Kiểm tra một dự án trong projectDirs: thư mục tồn tại hay không và danh sách file có thể đọc an toàn.
+function inspectProject(project) {
+  const id = String((project && project.id) || '').trim();
+  const dir = String((project && project.dir) || '').trim();
+  const name = String((project && project.name) || '').trim() || path.basename(dir || '');
+  const custom = parseFileList(project && project.files);
+  const auto = !custom.length;
+  if (!dir) {
+    return { projectId: id, id, dir: '', name, exists: false, auto, files: [], error: 'Chưa nhập đường dẫn thư mục dự án' };
+  }
+  let exists = false;
+  try { exists = fs.statSync(dir).isDirectory(); } catch (e) { /* không thấy thư mục */ }
+  if (!exists) {
+    const files = custom.map(p => ({ path: p, ok: false, error: 'Không thấy thư mục dự án' }));
+    return { projectId: id, id, dir, name, exists: false, auto, files, error: 'Không thấy thư mục dự án' };
+  }
+  let relList = custom;
+  let totalFound = custom.length;
+  if (auto) {
+    const scanned = scanProjectFiles(dir, { maxDepth: 5, maxTree: 120, maxFiles: MAX_FILES });
+    relList = pickInterviewFiles(scanned.tree, MAX_FILES);
+    totalFound = scanned.totalFound || relList.length;
+  }
+  const files = relList.map(p => {
+    const r = safeRead(dir, p);
+    if (r.error) return { path: p, ok: false, error: r.error };
+    const chunks = chunkText(r.text, CHUNK_CHARS);
+    return { path: p, ok: true, bytes: r.bytes, lines: r.text.split('\n').length, chunks: chunks.map(c => ({ start: c.start, end: c.end })) };
+  });
+  return { projectId: id, id, dir, name, exists: true, auto, totalFound, files };
+}
+
+// Đọc một đoạn code đã che bí mật từ đúng thư mục dự án qua safeRead.
+function readProjectExcerpt(project, file, chunk) {
+  if (!project || !String(project.dir || '').trim()) throw new Error('Chưa cấu hình thư mục cho dự án này');
+  const rel = normRel(file);
+  const why = checkRel(rel);
+  if (why) throw new Error(why);
+  const custom = parseFileList(project.files);
+  if (custom.length && !custom.includes(rel)) {
+    throw new Error('File "' + rel + '" không có trong danh sách file của dự án "' + (project.name || project.id || '') + '"');
+  }
+  const r = safeRead(project.dir, rel);
+  if (r.error) throw new Error(rel + ': ' + r.error);
+  const chunks = chunkText(redactSecrets(r.text), CHUNK_CHARS);
+  const i = Math.max(0, Math.min(chunks.length - 1, Number(chunk) || 0));
+  return {
+    projectId: String(project.id || ''),
+    projectName: String(project.name || path.basename(project.dir || '')),
+    file: rel,
+    index: i,
+    total: chunks.length,
+    start: chunks[i].start,
+    end: chunks[i].end,
+    totalLines: r.text.split('\n').length,
+    text: chunks[i].text,
+  };
+}
+
+function readProjectReadme(project) {
+  if (!project || !String(project.dir || '').trim()) return '';
+  const r = safeRead(project.dir, 'README.md');
+  return r.error ? '' : redactSecrets(r.text).slice(0, 1500);
+}
+
 module.exports = {
+  DEFAULT_LEGACY_PROJECT_DIR, DEFAULT_LEGACY_PROJECT_FILES, DEFAULT_PROJECT_DIRS,
   MAX_FILES, MAX_FILE_BYTES, CHUNK_CHARS, SCAN_SKIP_DIRS,
   normRel, parseFileList, checkRel, resolveInside, safeRead, chunkText, redactSecrets,
   scanProjectFiles, buildMentorBundle,
+  slugifyProjectId, normalizeProjectDirs, findProjectDir, parseProjectCardId,
+  pickInterviewFiles, inspectProject, readProjectExcerpt, readProjectReadme,
 };

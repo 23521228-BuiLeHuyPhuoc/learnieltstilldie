@@ -2498,7 +2498,7 @@
       items.push(entry);
     });
     if (!items.length) return null;
-    return {
+    const session = {
       id: String(o.id || ('iv_' + now)),
       t: now,
       updatedAt: now,
@@ -2514,6 +2514,11 @@
       pending: null,
       items,
     };
+    if (isProj) {
+      const pid = String(c.projectId || '').trim();
+      if (pid) session.projectId = pid;
+    }
+    return session;
   }
 
   // Chuẩn hóa dữ liệu S.ivActive đọc từ file (đồng thời loại bỏ hoàn toàn nếu lỡ có object card/code thừa).
@@ -2559,7 +2564,7 @@
     const i = Math.max(0, Math.min(items.length - 1, Math.round(Number(raw.i) || 0)));
     const t = Number(raw.t) || 0;
     const updatedAt = Number(raw.updatedAt) || t;
-    return {
+    const out = {
       id: String(raw.id || ('iv_' + (t || 0))),
       t,
       updatedAt,
@@ -2575,6 +2580,11 @@
       pending: ivSanitizePending(raw.pending, items.length - 1),
       items,
     };
+    if (isProj) {
+      const pid = String(raw.projectId || '').trim();
+      if (pid) out.projectId = pid;
+    }
+    return out;
   }
 
   function hasActiveInterview(raw) {
@@ -2841,6 +2851,7 @@
       items: ivPackHistoryItems(chosen, isProj),
       summary: summaryRes,
     };
+    if (isProj && norm.projectId) record.projectId = norm.projectId;
     return { record, scores, avg };
   }
 
@@ -2849,7 +2860,7 @@
     if (!norm) return null;
     const isProj = norm.track === 'project';
     const prog = ivProgressInfo(norm);
-    return {
+    const rec = {
       id: norm.id,
       t: norm.t,
       abandonedAt: Number(now) || Date.now(),
@@ -2863,6 +2874,8 @@
       items: ivPackHistoryItems(norm.items, isProj),
       summary: null,
     };
+    if (isProj && norm.projectId) rec.projectId = norm.projectId;
+    return rec;
   }
 
   // ---------------- Lưu nháp Writing theo giờ thật (đợt F & đợt I) ----------------
@@ -7353,6 +7366,104 @@
     };
   }
 
+  // ---------------- Đợt U3: Tab Phỏng vấn theo CV & chọn dự án ----------------
+  const CV_DSA_TAGS = ['string', 'prefix-sum', 'matrix', 'backtracking', 'bit'];
+  const CV_DSA_EXTRA_IDS = ['sort-colors', 'merge-sorted-arrays'];
+
+  function cvPickProjectId(projectDirs, wantedId) {
+    const list = Array.isArray(projectDirs) ? projectDirs.filter(p => p && p.id) : [];
+    const w = String(wantedId || '').trim();
+    if (w && list.some(p => p.id === w)) return w;
+    return list[0] ? String(list[0].id) : '';
+  }
+
+  // Đếm tổng số mục cần ôn của tab "Phỏng vấn theo CV": thẻ track cv + thẻ track net + luồng dự án.
+  function cvInterviewCounts(ctx, today) {
+    const c = ctx && typeof ctx === 'object' ? ctx : {};
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const cards = Array.isArray(c.cards) ? c.cards : [];
+    const concepts = (c.concepts && typeof c.concepts === 'object') ? c.concepts : {};
+    const projects = Array.isArray(c.projects) ? c.projects : [];
+    const flowsState = (c.flows && typeof c.flows === 'object') ? c.flows : {};
+    const cv = ivTrackSchedule(cards, concepts, 'cv', k).canOn;
+    const net = ivTrackSchedule(cards, concepts, 'net', k).canOn;
+    const flows = projects.length
+      ? flowReviewList(projects, flowsState, k).length
+      : flowDueCount(flowsState, k);
+    return { cv, net, flows, total: cv + net + flows };
+  }
+
+  // Danh sách 20 bài DSA thêm ngày 2/12 theo các tag phỏng vấn (string, prefix-sum, matrix, backtracking, bit + 2 bài sắp xếp/gộp hai con trỏ).
+  function cvDsaNewProblems(problems, dsaMap, opts) {
+    const o = opts || {};
+    const list = Array.isArray(problems) ? problems : [];
+    const dm = (dsaMap && typeof dsaMap === 'object') ? dsaMap : {};
+    const tags = (Array.isArray(o.tags) && o.tags.length) ? o.tags.slice() : CV_DSA_TAGS.slice();
+    const extraIds = o.extraIds !== undefined
+      ? (Array.isArray(o.extraIds) ? o.extraIds : [])
+      : (o.tags ? [] : CV_DSA_EXTRA_IDS);
+    const extraSet = new Set(extraIds);
+    const tagSet = new Set(tags);
+    const buckets = {};
+    tags.forEach(tg => { buckets[tg] = []; });
+    const extraBucket = [];
+    const items = [];
+
+    list.forEach(p => {
+      if (!p || !p.id) return;
+      const pTags = Array.isArray(p.tags) ? p.tags : [];
+      let primaryTag = pTags.find(tg => tagSet.has(tg)) || '';
+      let isExtra = false;
+      if (!primaryTag && extraSet.has(p.id)) {
+        primaryTag = 'two-pointers';
+        isExtra = true;
+      }
+      if (!primaryTag) return;
+      const status = dsaProblemStatus(dm[p.id]);
+      const item = {
+        problem: p,
+        id: p.id,
+        title: String(p.title || p.id),
+        difficulty: p.difficulty || 'easy',
+        tags: pTags.slice(),
+        primaryTag,
+        status,
+        solved: status === 'solved',
+      };
+      items.push(item);
+      if (isExtra) extraBucket.push(item);
+      else buckets[primaryTag].push(item);
+    });
+
+    const groups = [];
+    tags.forEach(tg => {
+      const arr = buckets[tg];
+      if (!arr || !arr.length) return;
+      groups.push({
+        tag: tg,
+        label: DSA_TAG_LABELS[tg] || tg,
+        solved: arr.filter(x => x.solved).length,
+        total: arr.length,
+        items: arr,
+      });
+    });
+    if (extraBucket.length) {
+      groups.push({
+        tag: 'two-pointers',
+        label: 'Sắp xếp & Gộp (Hai con trỏ)',
+        solved: extraBucket.filter(x => x.solved).length,
+        total: extraBucket.length,
+        items: extraBucket,
+      });
+    }
+    return {
+      items,
+      groups,
+      total: items.length,
+      solved: items.filter(x => x.solved).length,
+    };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
@@ -7382,6 +7493,7 @@
     rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizPruneOrphans, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
     flowKey, flowShuffleSteps, flowCheckOrder, flowRecord, flowReviewList, flowDueCount,
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, syncMotorolaStep,
+    CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

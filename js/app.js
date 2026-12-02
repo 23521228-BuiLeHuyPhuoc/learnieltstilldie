@@ -901,7 +901,7 @@
     }
     if (p0 === 'khoa-luan') return 'khoa-luan';
     if (p0 === 'phong-van') return 'phong-van';
-    if (p0 === 'luong-du-an') return 'luong-du-an';
+    if (p0 === 'phong-van-cv' || p0 === 'luong-du-an') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
     if (p0 === 'kotlin') return 'kotlin';
     if (p0 === 'react-native') return 'react-native';
@@ -953,8 +953,13 @@
     const ktBadge = klStats && klStats.readyLessons ? (klStats.doneLessons + '/' + klStats.readyLessons) : '';
     const rnDue = C.rnQuizDueCount(S && S.rnQuiz, k);
     const rnBadge = rnDue > 0 ? rnDue : 0;
-    const flowDue = C.flowDueCount(S && S.flows, k);
-    const flowBadge = flowDue > 0 ? flowDue : 0;
+    const cvCounts = C.cvInterviewCounts({
+      cards: (CARDS && CARDS.cards) || [],
+      concepts: (S && S.concepts) || {},
+      projects: (PROJECT_FLOWS && PROJECT_FLOWS.projects) || [],
+      flows: (S && S.flows) || {},
+    }, k);
+    const cvBadge = cvCounts.total > 0 ? cvCounts.total : 0;
 
     const projIds = ['rn-project-2', 'kotlin-project-1', 'kotlin-project-2'];
     let projDone = 0, projTotal = 0;
@@ -984,7 +989,7 @@
       ${item('#/khoa-luan', 'khoa-luan', 'timer', 'Phiên tập trung', thesisBadge)}
       <div class="nav-label">Đi làm / Phỏng vấn</div>
       ${item('#/phong-van', 'phong-van', 'message-square', 'Phỏng vấn', 0, hasIvActive ? 'Có buổi phỏng vấn đang dở' : '')}
-      ${item('#/luong-du-an', 'luong-du-an', 'list-checks', 'Luồng dự án', flowBadge)}
+      ${item('#/phong-van-cv', 'phong-van-cv', 'file-text', 'Phỏng vấn theo CV', cvBadge)}
       ${item('#/dsa', 'dsa', 'code-xml', 'DSA', dsaBadge)}
       ${item('#/kotlin', 'kotlin', 'graduation-cap', 'Kotlin &amp; Android', ktBadge)}
       ${item('#/react-native', 'react-native', 'smartphone', 'React Native', rnBadge)}
@@ -1086,6 +1091,7 @@
       case 'du-an': return viewProjects();
       case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
       case 'phong-van': return viewInterview();
+      case 'phong-van-cv': return viewCvInterview();
       case 'luong-du-an':
         return parts[1] && parts[2]
           ? viewFlowDetail(decodeURIComponent(parts[1]), decodeURIComponent(parts[2]))
@@ -3049,7 +3055,7 @@
     }).join('');
 
     view.innerHTML = page(`
-      ${head('Dự án Android & React Native', `3 dự án portfolio giúp nổi bật CV thực tập (${totalDone}/${totalMs} mốc đã xong). Mọi dự án đều mở ngay; ngày gợi ý chỉ quyết định thời điểm tự đưa vào kế hoạch hằng ngày.`, 'Đi làm Android / React Native')}
+      ${head('Dự án Android & React Native', `3 dự án portfolio giúp nổi bật CV thực tập (${totalDone}/${totalMs} mốc đã xong). Mọi dự án đều mở ngay; ngày gợi ý chỉ quyết định thời điểm tự đưa vào kế hoạch hằng ngày.`, 'Đi làm / Phỏng vấn')}
       ${renderTodayHereCard('projects')}
       <div class="rm-track-list">${cardsHtml || '<div class="card card-pad empty">Chưa tải được dữ liệu dự án từ <code>data/roadmap.json</code>.</div>'}</div>`);
   }
@@ -10795,18 +10801,50 @@
     return `<div class="list-row"><div class="title"><b>${esc(c.concept)}</b><span>${o.showTrack ? esc(trackName(c.track)) + ' · ' : ''}${esc(ivScheduleText(st, k))}${o.showTrack ? '' : ' · ' + esc(c.applies_to || '')}</span>${st && st.misses.length ? `<span class="iv-miss">${I('circle-alert')}Lần trước còn thiếu: ${esc(boMdNgan(st.misses[0], 160))}</span>` : ''}</div>${o.reason === 'con-yeu' ? '<span class="badge bad">còn yếu</span>' : denHan ? '<span class="badge warn">đến hạn ôn</span>' : ''}${stale && !o.compact ? `<span class="badge warn" title="Kiểm lần cuối ${esc(c.verified || '?')}, quá ${C.CARD_STALE_DAYS} ngày. Xem docs/cap-nhat-the-kien-thuc.md">cần kiểm lại</span>` : ''}${m ? `<span class="badge soft" title="Hộp càng cao càng nhớ chắc: hộp 1 ôn sau 1 ngày, hộp 5 sau 30 ngày">Hộp ${m.box}/5</span><span class="badge ${m.last >= 4 ? 'ok' : m.last <= 2 ? 'bad' : ''}">${m.last}/5</span>` : ''}${o.compact ? '' : `<button type="button" class="btn sm ghost" data-outdated="card" data-oid="${esc(c.id)}" title="Báo thẻ lỗi thời để AI sửa ngay">${I('pen-line')}Báo lỗi thời</button>`}</div>`;
   }
   const trackName = k => allTracks()[k] || k;
+  function projectDirsList() {
+    return Array.isArray(SET && SET.projectDirs) ? SET.projectDirs.filter(p => p && p.id) : [];
+  }
+  function projectById(pid) {
+    const list = projectDirsList();
+    const id = String(pid || '').trim();
+    return (id && list.find(p => p.id === id)) || list[0] || null;
+  }
+  function projectLabel(pid) {
+    const p = projectById(pid);
+    return p ? (p.name || p.id) : String(pid || '');
+  }
+  function sessionTrackTitle(sess) {
+    if (!sess) return '';
+    if (sess.track === PROJECT_TRACK && sess.projectId) {
+      return trackName(sess.track) + ' · ' + projectLabel(sess.projectId);
+    }
+    return trackName(sess.track);
+  }
   function cardFor(id) {
     const c = CARDS.cards.find(x => x.id === id);
     if (c) return c;
-    const m = /^project:(.+)#(\d+)$/.exec(String(id));
-    if (m) return { id, track: PROJECT_TRACK, concept: m[1] + ' (đoạn ' + (Number(m[2]) + 1) + ')', file: m[1], chunk: Number(m[2]), sources: [] };
-    return { id, concept: id, sources: [] };
+    const s = String(id || '');
+    const mNew = /^project:([a-z0-9-]+):(.+)#(\d+)$/.exec(s);
+    if (mNew) return { id: s, track: PROJECT_TRACK, projectId: mNew[1], concept: mNew[2] + ' (đoạn ' + (Number(mNew[3]) + 1) + ')', file: mNew[2], chunk: Number(mNew[3]), sources: [] };
+    const mOld = /^project:(.+)#(\d+)$/.exec(s);
+    if (mOld) return { id: s, track: PROJECT_TRACK, projectId: '', concept: mOld[1] + ' (đoạn ' + (Number(mOld[2]) + 1) + ')', file: mOld[1], chunk: Number(mOld[2]), sources: [] };
+    return { id: s, concept: s, sources: [] };
   }
   // Ưu tiên đoạn chưa hỏi hoặc điểm thấp; nếu đủ file thì mỗi câu một file khác nhau.
   function pickProjectCards(info, n) {
     const k = today();
+    const pid = String((info && (info.projectId || info.id)) || '').trim();
+    const idPrefix = pid ? ('project:' + pid + ':') : 'project:';
     const all = [];
-    (info.files || []).filter(f => f.ok).forEach(f => f.chunks.forEach((ch, i) => all.push({ id: 'project:' + f.path + '#' + i, track: PROJECT_TRACK, concept: f.path + ' · dòng ' + ch.start + '–' + ch.end, file: f.path, chunk: i, sources: [] })));
+    (info.files || []).filter(f => f.ok).forEach(f => f.chunks.forEach((ch, i) => all.push({
+      id: idPrefix + f.path + '#' + i,
+      track: PROJECT_TRACK,
+      projectId: pid,
+      concept: f.path + ' · dòng ' + ch.start + '–' + ch.end,
+      file: f.path,
+      chunk: i,
+      sources: [],
+    })));
     // Cùng lịch ôn như thẻ kiến thức: đến hạn trước, luôn có đoạn mới, đoạn vừa hỏi hôm nay để cuối
     const first = C.pickInterviewCards(all, S.concepts, S.studyPlan, PROJECT_TRACK, n, k);
     const order = C.pickInterviewCards(all, S.concepts, S.studyPlan, PROJECT_TRACK, all.length, k);
@@ -10819,18 +10857,33 @@
     });
     return out;
   }
-  function renderProjectBox() {
-    api('/project/files').then(info => {
+  let projBoxReqSeq = 0;
+  function renderProjectBox(projectId) {
+    const reqId = ++projBoxReqSeq;
+    const pid = C.cvPickProjectId(projectDirsList(), projectId);
+    const qs = pid ? ('?projectId=' + encodeURIComponent(pid)) : '';
+    const box0 = $('#projBox');
+    if (box0) box0.innerHTML = '<div class="empty">Đang đọc danh sách file…</div>';
+    api('/project/files' + qs).then(info => {
+      if (reqId !== projBoxReqSeq) return;
       const box = $('#projBox');
       if (!box) return;
-      const nm = $('#projName'); if (nm) nm.textContent = info.name || '';
-      if (!info.exists) { box.innerHTML = `<div class="empty">Không thấy thư mục <code>${esc(info.dir)}</code>. Sửa trong <a href="#/cai-dat">Cài đặt</a>.</div>`; return; }
-      box.innerHTML = info.files.length ? info.files.map(f => {
-        const asked = f.ok ? f.chunks.map((c, i) => S.concepts['project:' + f.path + '#' + i]).filter(m => m && m.n > 0) : [];
+      const nm = $('#projName'); if (nm) nm.textContent = info.name || projectLabel(pid) || '';
+      if (!info.exists) {
+        box.innerHTML = `<div class="empty">${esc(info.error || 'Không thấy thư mục')} ${info.dir ? `<code>${esc(info.dir)}</code>` : ''}. Sửa trong <a href="#/cai-dat">Cài đặt</a>.</div>`;
+        return;
+      }
+      const idPrefix = info.projectId ? ('project:' + info.projectId + ':') : 'project:';
+      const headMeta = `<div class="list-row"><div class="title"><b><code>${esc(info.dir)}</code></b><span>${info.auto ? 'Tự quét tối đa 12 file mã nguồn chính' : 'Danh sách file đã chọn trong Cài đặt'}</span></div><span class="badge ok">${info.files.filter(f => f.ok).length}/${info.files.length} file</span></div>`;
+      box.innerHTML = info.files.length ? (headMeta + info.files.map(f => {
+        const asked = f.ok ? f.chunks.map((c, i) => S.concepts[idPrefix + f.path + '#' + i] || (info.projectId === 'xom-lay' ? S.concepts['project:' + f.path + '#' + i] : null)).filter(m => m && m.n > 0) : [];
         const last = asked.length ? Math.min(...asked.map(m => m.last)) : null;
         return `<div class="list-row"><div class="title"><b><code>${esc(f.path)}</code></b><span>${f.ok ? f.lines + ' dòng · ' + f.chunks.length + ' đoạn · ' + (asked.length ? 'đã hỏi ' + asked.length + ' đoạn' : 'chưa hỏi') : esc(f.error)}</span></div>${f.ok ? (last !== null ? `<span class="badge ${last >= 4 ? 'ok' : last <= 2 ? 'bad' : ''}">thấp nhất ${last}/5</span>` : '') : '<span class="badge bad">không đọc được</span>'}</div>`;
-      }).join('') : '<div class="empty">Chưa chọn file nào. Thêm danh sách file trong <a href="#/cai-dat">Cài đặt</a>.</div>';
-    }).catch(e => { const box = $('#projBox'); if (box) box.innerHTML = `<div class="empty">Không đọc được danh sách file: ${esc(e.message)}</div>`; });
+      }).join('')) : '<div class="empty">Chưa tìm thấy file mã nguồn nào trong thư mục này. Kiểm tra lại trong <a href="#/cai-dat">Cài đặt</a>.</div>';
+    }).catch(e => {
+      if (reqId !== projBoxReqSeq) return;
+      const box = $('#projBox'); if (box) box.innerHTML = `<div class="empty">Không đọc được danh sách file: ${esc(e.message)}</div>`;
+    });
   }
 
   function renderLadder(step, maxStep) {
@@ -10915,10 +10968,12 @@
     if (ivLive.viewRefresh) ivLive.viewRefresh();
     else if (ivLive.setupRefresh) ivLive.setupRefresh();
   }
-  function ensureProjectCode(card) {
+  function ensureProjectCode(card, fallbackProjectId) {
     if (!card || card.track !== PROJECT_TRACK || !card.file || ivLive.codeCache.has(card.id)) return;
     ivLive.codeCache.set(card.id, '');
-    api('/project/excerpt?file=' + encodeURIComponent(card.file) + '&chunk=' + card.chunk).then(ex => {
+    const pid = card.projectId || fallbackProjectId || (S.ivActive && S.ivActive.projectId) || '';
+    const qs = '?file=' + encodeURIComponent(card.file) + '&chunk=' + card.chunk + (pid ? '&projectId=' + encodeURIComponent(pid) : '');
+    api('/project/excerpt' + qs).then(ex => {
       if (ex && ex.text) {
         ivLive.codeCache.set(card.id, ex.text);
         if (ivLive.viewRefresh) ivLive.viewRefresh();
@@ -10936,7 +10991,7 @@
     else if ((pend.main && pend.main.status !== 'waiting') || (pend.discuss && pend.discuss.status !== 'waiting')) stNote = ' · cần hỏi lại AI';
     return `<a class="list-row iv-active-row" href="#/phong-van?resume=1" data-iv-resume="1">
       <div class="title">
-        <b>${esc(trackName(act.track))} · Câu ${prog.current}/${prog.total} <span class="badge soft">${esc(C.interviewLevelConfig(act.level).label)}</span> <span class="badge warn">Đang dở</span></b>
+        <b>${esc(sessionTrackTitle(act))} · Câu ${prog.current}/${prog.total} <span class="badge soft">${esc(C.interviewLevelConfig(act.level).label)}</span> <span class="badge warn">Đang dở</span></b>
         <span>Bắt đầu ${fmtDate(act.t)}${stNote} · bấm để tiếp tục</span>
       </div>
       <span class="badge ok">Tiếp tục</span>
@@ -10956,7 +11011,7 @@
       : `<span class="score-chip">${p.avg}<small>/5</small></span>`;
     return `<a class="list-row" href="#/phong-van" data-iv="${esc(p.id)}">
       <div class="title">
-        <b>${esc(trackName(p.track))} · ${titleMeta}${p.level ? ` <span class="badge soft">${esc(C.interviewLevelConfig(p.level).label)}</span>` : ''}</b>
+        <b>${esc(sessionTrackTitle(p))} · ${titleMeta}${p.level ? ` <span class="badge soft">${esc(C.interviewLevelConfig(p.level).label)}</span>` : ''}</b>
         <span>${fmtDate(p.t)}${abandoned ? ' · lưu hội thoại để xem lại' : ''}</span>
       </div>
       ${rightBadge}
@@ -10976,15 +11031,17 @@
 
     const card = resolveIvCard(it.cardId, it.concept);
     const isProj = S.ivActive.track === PROJECT_TRACK;
+    const pid = S.ivActive.projectId || card.projectId || '';
     const avoid = S.askedQs[card.id] || [];
     const history = ivHistoryFor(card.id);
     try {
       const r = isProj
-        ? await runAI('interview_ask_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid, history })
+        ? await runAI('interview_ask_project', { projectId: pid, file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid, history })
         : await runAI('interview_ask', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, avoid, history });
       if (isProj && !ivLive.codeCache.get(card.id)) {
         try {
-          const ex = await api('/project/excerpt?file=' + encodeURIComponent(card.file) + '&chunk=' + card.chunk);
+          const qs = '?file=' + encodeURIComponent(card.file) + '&chunk=' + card.chunk + (pid ? '&projectId=' + encodeURIComponent(pid) : '');
+          const ex = await api('/project/excerpt' + qs);
           if (ex && ex.text) ivLive.codeCache.set(card.id, ex.text);
         } catch (e) { /* chỉ để xem, không bắt buộc */ }
       }
@@ -11025,11 +11082,12 @@
 
     const card = resolveIvCard(it.cardId, it.concept);
     const isProj = S.ivActive.track === PROJECT_TRACK;
+    const pid = S.ivActive.projectId || card.projectId || '';
     const left = forceDone ? 0 : it.followupsLeft;
     const history = ivHistoryFor(card.id);
     try {
       const r = isProj
-        ? await runAI('interview_reply_project', { file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history })
+        ? await runAI('interview_reply_project', { projectId: pid, file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history })
         : await runAI('interview_reply', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history });
       if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
       if (!S.ivActive || S.ivActive.id !== sessionId) return;
@@ -11082,8 +11140,10 @@
     notifyIvViews();
 
     const card = resolveIvCard(it.cardId, it.concept);
+    const pid = S.ivActive.projectId || card.projectId || '';
     try {
       const r = await runAI('interview_discuss', {
+        projectId: pid,
         card,
         lang: S.ivActive.lang,
         level: S.ivActive.level,
@@ -11128,6 +11188,7 @@
 
     try {
       const r = await runAI('interview_summary', {
+        projectId: S.ivActive.projectId || '',
         lang: S.ivActive.lang,
         items: sumItems.map(it => ({ card: resolveIvCard(it.cardId, it.concept), turns: flatTurns(it) })),
       });
@@ -11203,16 +11264,25 @@
   }
 
   function viewInterview() {
-    if (routeQuery().get('resume') === '1' && C.hasActiveInterview(S.ivActive)) {
+    const q = routeQuery();
+    if (q.get('resume') === '1' && C.hasActiveInterview(S.ivActive)) {
       return openActiveInterview();
     }
-    const cfg = Object.assign({ track: 'rn', level: 'easy', n: 3, lang: 'vi', mode: 'type' }, S.ivCfg || {});
-    const qTrack = routeQuery().get('track');
-    if (qTrack && allTracks()[qTrack]) cfg.track = qTrack;
-    const qLang = routeQuery().get('lang');
-    if (qLang === 'en' || qLang === 'vi') cfg.lang = qLang;
+    const cfg = Object.assign({ track: 'rn', level: 'easy', n: 3, lang: 'vi', mode: 'type', projectId: '' }, S.ivCfg || {});
+    let fromQuery = false;
+    const qTrack = q.get('track');
+    if (qTrack && allTracks()[qTrack]) { cfg.track = qTrack; fromQuery = true; }
+    const qLang = q.get('lang');
+    if (qLang === 'en' || qLang === 'vi') { cfg.lang = qLang; fromQuery = true; }
+    const qProj = q.get('projectId') || q.get('project');
+    if (qProj && projectDirsList().some(p => p.id === qProj)) { cfg.projectId = qProj; fromQuery = true; }
     if (!allTracks()[cfg.track]) cfg.track = Object.keys(CARDS.tracks)[0] || 'rn';
+    cfg.projectId = C.cvPickProjectId(projectDirsList(), cfg.projectId);
     cfg.level = C.interviewLevelConfig(cfg.level).id;
+    if (fromQuery) {
+      S.ivCfg = Object.assign({}, cfg);
+      save();
+    }
 
     function renderActiveCard() {
       const act = C.ivNormalizeActive(S.ivActive);
@@ -11237,7 +11307,7 @@
           <span class="badge soft">Câu ${prog.current}/${prog.total}</span>
         </div>
         <div class="iv-resume-meta">
-          <span><b>Chủ đề:</b> ${esc(trackName(act.track))}</span>
+          <span><b>Chủ đề:</b> ${esc(sessionTrackTitle(act))}</span>
           <span><b>Mức độ:</b> ${esc(C.interviewLevelConfig(act.level).label)}</span>
           <span><b>Ngôn ngữ:</b> ${act.lang === 'en' ? 'English' : 'Tiếng Việt'}</span>
           <span><b>Bắt đầu:</b> ${fmtDate(act.t)}</span>
@@ -11282,11 +11352,14 @@
       const actIv = C.ivNormalizeActive(S.ivActive);
       const past = S.interviews.slice(-5).reverse();
       const recentHtml = (actIv ? activeInterviewRowHtml(actIv) : '') + past.map(interviewRowHtml).join('');
-      view.innerHTML = page(`${head('Phòng phỏng vấn', 'Chọn mức độ vừa sức (mặc định Dễ, hỏi từng ý nhỏ theo thang bậc). Ngay sau mỗi câu có thẻ nhận xét chi tiết, câu viết lại, đáp án mẫu và khung Bàn luận thêm.', 'Đi làm Android / React Native')}
+      view.innerHTML = page(`${head('Phòng phỏng vấn', 'Chọn mức độ vừa sức (mặc định Dễ, hỏi từng ý nhỏ theo thang bậc). Ngay sau mỗi câu có thẻ nhận xét chi tiết, câu viết lại, đáp án mẫu và khung Bàn luận thêm.', 'Đi làm / Phỏng vấn')}
         ${renderTodayHereCard('interview')}
         ${renderActiveCard()}
         <div class="card card-pad setup">
           <div class="setup-row"><span>Chủ đề</span><div class="seg">${Object.entries(allTracks()).map(([k2, v]) => `<button class="${cfg.track === k2 ? 'on' : ''}" data-cfg="track" data-v="${k2}">${esc(v)}</button>`).join('')}</div></div>
+          ${isProj ? `<div class="setup-row"><span>Dự án</span><div class="seg">${projectDirsList().length
+            ? projectDirsList().map(p => `<button class="${cfg.projectId === p.id ? 'on' : ''}" data-cfg="projectId" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')
+            : '<span class="small muted">Chưa có dự án trong Cài đặt</span>'}</div></div>` : ''}
           <div class="setup-row"><span>Mức độ</span><div class="seg">${['easy', 'medium', 'hard'].map(lv => `<button class="${cfg.level === lv ? 'on' : ''}" data-cfg="level" data-v="${lv}">${esc(C.INTERVIEW_LEVELS[lv].label)}</button>`).join('')}</div></div>
           <div class="small muted" style="margin-top:-6px">${esc(lvlCfg.desc)}</div>
           <div class="setup-row"><span>Số câu</span><div class="seg">${[3, 5].map(n => `<button class="${cfg.n === n ? 'on' : ''}" data-cfg="n" data-v="${n}">${n} câu</button>`).join('')}</div></div>
@@ -11296,7 +11369,7 @@
         </div>
         ${lower}
         ${recentHtml ? `<div class="section-title">${I('history')}Buổi gần đây</div><div class="card">${recentHtml}</div>` : ''}`);
-      if (isProj) renderProjectBox();
+      if (isProj) renderProjectBox(cfg.projectId);
     }
 
     ivLive.setupRefresh = renderSetup;
@@ -11335,6 +11408,13 @@
       if (iv) { e.preventDefault(); const p = S.interviews.find(x => x.id === iv.dataset.iv); if (p) showSavedInterview(p); }
     };
     renderSetup();
+    if (q.get('auto') === '1') {
+      const cleanParams = new URLSearchParams(q.toString());
+      cleanParams.delete('auto');
+      const cleanHash = '#/phong-van' + (cleanParams.toString() ? '?' + cleanParams.toString() : '');
+      try { history.replaceState(null, '', cleanHash); } catch (e) { /* bỏ qua */ }
+      startSession(Object.assign({}, cfg));
+    }
   }
 
   async function startSession(cfg) {
@@ -11345,12 +11425,17 @@
     const isProj = cfg.track === PROJECT_TRACK;
     let cards;
     if (isProj) {
+      const pid = C.cvPickProjectId(projectDirsList(), cfg.projectId);
+      if (!pid) return toast('Chưa có dự án nào trong Cài đặt. Thêm dự án trước khi phỏng vấn theo code nhé.', 'bad');
+      cfg.projectId = pid;
+      S.ivCfg = Object.assign({}, S.ivCfg || {}, { track: cfg.track, projectId: pid, lang: cfg.lang });
+      save();
       const myHash = location.hash;
       let info;
-      try { info = await api('/project/files'); } catch (e) { return toast('Không đọc được danh sách file dự án: ' + e.message, 'bad'); }
+      try { info = await api('/project/files?projectId=' + encodeURIComponent(pid)); } catch (e) { return toast('Không đọc được danh sách file dự án: ' + e.message, 'bad'); }
       if (location.hash !== myHash) return;
       cards = pickProjectCards(info, cfg.n);
-      if (!cards.length) return toast('Chưa đọc được file nào của dự án. Kiểm tra thư mục và danh sách file trong Cài đặt.', 'bad');
+      if (!cards.length) return toast('Chưa đọc được file nào của dự án "' + projectLabel(pid) + '". Kiểm tra thư mục trong Cài đặt.', 'bad');
     } else if (cfg.review) {
       // Ôn tập: chỉ thẻ đến hạn và thẻ còn yếu, theo thứ tự ưu tiên của danh sách ôn
       cards = C.ivReviewList(CARDS.cards, S.concepts, cfg.track, today()).slice(0, cfg.n).map(x => x.card);
@@ -11459,7 +11544,7 @@
 
       if (sess.track === PROJECT_TRACK) {
         sess.items.slice(0, sess.i + 1).forEach((x, qi) => {
-          if (x.turns.length > 0) ensureProjectCode(cards[qi]);
+          if (x.turns.length > 0) ensureProjectCode(cards[qi], sess.projectId);
         });
       }
 
@@ -11505,7 +11590,7 @@
         }
       }
 
-      view.innerHTML = page(`<div class="game-head"><button class="btn ghost sm" data-act="exit-iv">${I('chevron-left')}Tạm rời</button><b>${sess.review ? 'Ôn tập' : 'Phỏng vấn'} ${esc(trackName(sess.track))}</b>${sess.review ? '<span class="badge warn">Ôn tập</span>' : ''}<span class="badge soft">Mức ${esc(lvlCfg.label)}</span><span class="spacer"></span><span class="pill">Câu ${sess.i + 1}/${sess.items.length}</span></div>
+      view.innerHTML = page(`<div class="game-head"><button class="btn ghost sm" data-act="exit-iv">${I('chevron-left')}Tạm rời</button><b>${sess.review ? 'Ôn tập' : 'Phỏng vấn'} ${esc(sessionTrackTitle(sess))}</b>${sess.review ? '<span class="badge warn">Ôn tập</span>' : ''}<span class="badge soft">Mức ${esc(lvlCfg.label)}</span><span class="spacer"></span><span class="pill">Câu ${sess.i + 1}/${sess.items.length}</span></div>
         <div class="chat">${bubbles}${statusBubble}</div>${foot}`, 'interview');
       const dc = $('.discuss-chat');
       if (dc) dc.scrollTop = dc.scrollHeight;
@@ -11712,7 +11797,7 @@
         ${(card.sources || []).length ? `<div class="small muted src">Nguồn để đối chiếu: ${card.sources.map(s => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 60))}</a>`).join(' · ')}</div>` : ''}
       </div>`;
     }).join('');
-    view.innerHTML = page(`${head('Tổng kết buổi phỏng vấn', esc(r.overall), esc(trackName(sess.track) + lvlLabel))}${items}<div class="row" style="margin-top:12px"><button class="btn primary" data-act="again">${I('rotate-ccw')}Phỏng vấn tiếp</button><button class="btn ghost" data-act="report">${I('flag')}Báo sai</button><a class="btn" href="#/">Về Hôm nay</a></div>`);
+    view.innerHTML = page(`${head('Tổng kết buổi phỏng vấn', esc(r.overall), esc(sessionTrackTitle(sess) + lvlLabel))}${items}<div class="row" style="margin-top:12px"><button class="btn primary" data-act="again">${I('rotate-ccw')}Phỏng vấn tiếp</button><button class="btn ghost" data-act="report">${I('flag')}Báo sai</button><a class="btn" href="#/">Về Hôm nay</a></div>`);
   }
 
   function renderAbandonedInterview(p) {
@@ -11742,7 +11827,7 @@
         ${chatHtml}${revHtml}${discHtml}${srcHtml}
       </div>`;
     }).join('');
-    view.innerHTML = page(`${head('Xem lại buổi phỏng vấn (bỏ dở)', 'Bắt đầu lúc ' + fmtDate(p.t) + (p.abandonedAt ? ' · bỏ dở lúc ' + fmtDate(p.abandonedAt) : '') + '. Hội thoại vẫn được giữ lại để bạn ôn tập.', esc(trackName(p.track) + lvlLabel))}
+    view.innerHTML = page(`${head('Xem lại buổi phỏng vấn (bỏ dở)', 'Bắt đầu lúc ' + fmtDate(p.t) + (p.abandonedAt ? ' · bỏ dở lúc ' + fmtDate(p.abandonedAt) : '') + '. Hội thoại vẫn được giữ lại để bạn ôn tập.', esc(sessionTrackTitle(p) + lvlLabel))}
       ${items || '<div class="card card-pad empty">Buổi này chưa có hội thoại nào.</div>'}
       <div class="row" style="margin-top:14px"><button class="btn primary" data-act="again">${I('play')}Bắt đầu buổi mới</button><a class="btn" href="#/lich-su">Về Lịch sử</a><a class="btn ghost" href="#/">Về Hôm nay</a></div>`);
   }
@@ -11755,7 +11840,7 @@
         renderAbandonedInterview(p);
       } else {
         const sess = {
-          track: p.track, level: p.level || null, lang: p.lang || 'vi', summary: p.summary,
+          track: p.track, projectId: p.projectId || '', level: p.level || null, lang: p.lang || 'vi', summary: p.summary,
           items: p.items.map(x => ({
             card: resolveIvCard(x.cardId, x.concept),
             turns: x.turns || [],
@@ -12003,7 +12088,7 @@
       })),
     });
     view.innerHTML = page(`
-      ${head('DSA nộp code', 'Bộ 40 bài Easy/Medium tự viết bằng tiếng Việt cho phỏng vấn thực tập. Mặc định nộp bằng C++17 (biên dịch g++ trên máy), kèm JavaScript (Web Worker) và Python, có gợi ý 3 nấc và AI review.', 'Đi làm Android / React Native')}
+      ${head('DSA nộp code', 'Bộ 60 bài Easy/Medium tự viết bằng tiếng Việt cho phỏng vấn thực tập. Mặc định nộp bằng C++17 (biên dịch g++ trên máy), kèm JavaScript (Web Worker) và Python, có gợi ý 3 nấc và AI review.', 'Đi làm / Phỏng vấn')}
       ${renderTodayHereCard('dsa')}
       ${dsaReviewHtml}
       <div class="grid cols-3">
@@ -17026,7 +17111,7 @@
     ensureRoadmapState();
     const cur = KOTLIN_CURRICULUM;
     if (!cur || !Array.isArray(cur.chapters)) {
-      view.innerHTML = page(`${head('Xưởng Kotlin', 'Chưa tải được dữ liệu lộ trình (data/kotlin/curriculum.json).', 'Đi làm Android / React Native')}<div class="card card-pad empty">Kiểm tra lại file <code>data/kotlin/curriculum.json</code> hoặc chạy <code>node scripts/build-kotlin.js</code>.</div>`);
+      view.innerHTML = page(`${head('Xưởng Kotlin', 'Chưa tải được dữ liệu lộ trình (data/kotlin/curriculum.json).', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty">Kiểm tra lại file <code>data/kotlin/curriculum.json</code> hoặc chạy <code>node scripts/build-kotlin.js</code>.</div>`);
       return;
     }
 
@@ -17275,7 +17360,7 @@
       if (androidLabWidget) { androidLabWidget.destroy(); androidLabWidget = null; }
 
       view.innerHTML = page(`
-        ${head('Xưởng Kotlin', 'Học Kotlin từng bước từ nền tảng TypeScript/JavaScript của bạn — chạy code thật, chấm bằng test thật, xong chương có project thật.', 'Đi làm Android / React Native')}
+        ${head('Xưởng Kotlin', 'Học Kotlin từng bước từ nền tảng TypeScript/JavaScript của bạn — chạy code thật, chấm bằng test thật, xong chương có project thật.', 'Đi làm / Phỏng vấn')}
         <div id="ktlStatusWrap">${renderKotlinStatusBanner(kotlinStatus, statusChecking)}</div>
         ${renderTodayHereCard('kotlin')}
         ${(() => {
@@ -18244,12 +18329,12 @@
     const token = ++rnViewToken;
     onCleanup(() => { rnViewToken++; });
     if (!RN_TOC) {
-      view.innerHTML = page(`${head('React Native', 'Đang tải mục lục khóa học và tiến độ ôn tập…', 'Đi làm Android / React Native')}<div class="card card-pad empty"><div class="spinner"></div></div>`);
+      view.innerHTML = page(`${head('React Native', 'Đang tải mục lục khóa học và tiến độ ôn tập…', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty"><div class="spinner"></div></div>`);
     }
     const toc = await rnLoadToc();
     if (token !== rnViewToken) return;
     if (!toc) {
-      view.innerHTML = page(`${head('React Native', 'Lý thuyết và trắc nghiệm theo mục lục khóa học.', 'Đi làm Android / React Native')}<div class="card card-pad empty">Chưa tải được mục lục <code>data/rn-quiz/muc-luc.json</code>. Hãy kiểm tra lại file dữ liệu.</div>`);
+      view.innerHTML = page(`${head('React Native', 'Lý thuyết và trắc nghiệm theo mục lục khóa học.', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty">Chưa tải được mục lục <code>data/rn-quiz/muc-luc.json</code>. Hãy kiểm tra lại file dữ liệu.</div>`);
       return;
     }
 
@@ -18361,7 +18446,7 @@
       : `Đã sẵn sàng mục lục ${quizMods.length} module (${loadedMods} module có câu hỏi).`;
 
     view.innerHTML = page(`
-      ${head('React Native', 'Lý thuyết ngắn gọn và trắc nghiệm ôn hàm, component, hook, luồng kiến thức theo đúng thứ tự khóa học.', 'Đi làm Android / React Native')}
+      ${head('React Native', 'Lý thuyết ngắn gọn và trắc nghiệm ôn hàm, component, hook, luồng kiến thức theo đúng thứ tự khóa học.', 'Đi làm / Phỏng vấn')}
       <div class="card card-pad rn-hero">
         <div class="rn-course-name">${esc(toc.course || 'React Native + TypeScript')}</div>
         ${courseSrcHtml ? `<div class="rn-course-src">${courseSrcHtml}</div>` : ''}
@@ -19047,13 +19132,71 @@
     const modelField = (name, val) => `<input class="input" name="${name}" value="${esc(val)}" data-model>`;
     const enabledTracks = C.normalizeEnabledTracks(SET.enabledTracks);
     const toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
+    let projDraft = (Array.isArray(SET.projectDirs) ? SET.projectDirs : []).map(p => ({
+      id: String((p && p.id) || ''),
+      name: String((p && p.name) || ''),
+      dir: String((p && p.dir) || ''),
+      files: String((p && p.files) || ''),
+    }));
+    let projStatusById = {};
     const trackTogglesHtml = C.DAILY_TRACKS.map(t => `
       <label class="rm-toggle-row">
         <input type="checkbox" class="check" data-track-toggle="${esc(t.key)}" ${enabledTracks[t.key] !== false ? 'checked' : ''}>
         <div><b>${esc(t.label)}</b><span class="small muted">${esc(t.slot)}</span></div>
       </label>`).join('');
 
+    function syncProjDraftFromDom() {
+      const box = $('#projDirsList');
+      if (!box) return;
+      box.querySelectorAll('[data-proj-field]').forEach(el => {
+        const idx = Number(el.dataset.idx);
+        const field = el.dataset.projField;
+        if (idx >= 0 && idx < projDraft.length && field) {
+          projDraft[idx][field] = el.value;
+        }
+      });
+    }
+
+    function renderProjDirsEditor() {
+      const box = $('#projDirsList');
+      if (!box) return;
+      if (!projDraft.length) {
+        box.innerHTML = '<div class="empty small">Chưa có dự án nào. Bấm <b>Thêm dự án</b> để thêm thư mục code cho Phỏng vấn theo code.</div>';
+        return;
+      }
+      box.innerHTML = projDraft.map((p, idx) => {
+        const st = p.id ? projStatusById[p.id] : null;
+        let stBadge = '';
+        if (st) {
+          const okFiles = (st.files || []).filter(f => f.ok).length;
+          stBadge = st.exists
+            ? `<span class="badge ok">${I('circle-check-big')}Tồn tại · ${okFiles} file${st.auto ? ' (tự quét)' : ''}</span>`
+            : `<span class="badge bad">${I('circle-x')}${esc(st.error || 'Không thấy thư mục')}</span>`;
+        }
+        const fCount = String(p.files || '').split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean).length;
+        return `<div class="proj-cfg-item" data-proj-row="${idx}">
+          <div class="proj-cfg-head">
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <b>Dự án ${idx + 1}</b>
+              ${p.id ? `<code class="small">${esc(p.id)}</code>` : '<span class="badge soft">Chưa lưu</span>'}
+              ${stBadge}
+            </div>
+            <button type="button" class="btn sm ghost" data-act="proj-del" data-idx="${idx}" title="Xóa dự án này">${I('trash-2')}<span>Xóa</span></button>
+          </div>
+          <div class="grid cols-2">
+            <label><span>Tên dự án</span><input class="input" data-proj-field="name" data-idx="${idx}" value="${esc(p.name)}" placeholder="Ví dụ: Travel Booking"></label>
+            <label><span>Thư mục trên máy</span><input class="input" data-proj-field="dir" data-idx="${idx}" value="${esc(p.dir)}" placeholder="Ví dụ: E:\\baitap\\backendnodejs\\project1" spellcheck="false"></label>
+          </div>
+          <details class="proj-cfg-files">
+            <summary class="small muted">Danh sách file tùy chọn (${fCount ? fCount + ' file đã chọn' : 'để trống = tự quét tối đa 12 file mã nguồn chính'})</summary>
+            <textarea class="input" rows="4" spellcheck="false" data-proj-field="files" data-idx="${idx}" placeholder="Mỗi dòng một đường dẫn tương đối trong thư mục dự án; để trống để tự quét tối đa 12 file chính">${esc(p.files)}</textarea>
+          </details>
+        </div>`;
+      }).join('');
+    }
+
     function collectSettingsPayload() {
+      syncProjDraftFromDom();
       const fd = new FormData($('#setForm'));
       const body = Object.fromEntries(fd.entries());
       body.toeicTarget = C.normalizeToeicTarget({
@@ -19069,6 +19212,16 @@
       body.earlyTracks = !!(earlyCb && earlyCb.checked);
       const autoPipCb = $('#autoPipFocusCb');
       body.autoPipFocus = autoPipCb ? !!autoPipCb.checked : (SET.autoPipFocus !== false);
+      body.projectDirs = projDraft.map(p => {
+        const entry = {
+          id: String(p.id || '').trim(),
+          name: String(p.name || '').trim(),
+          dir: String(p.dir || '').trim(),
+        };
+        const fStr = String(p.files || '').trim();
+        if (fStr) entry.files = fStr;
+        return entry;
+      }).filter(p => p.name || p.dir);
       return body;
     }
 
@@ -19122,10 +19275,18 @@
         <label><span>Thư mục phòng lab Android <small>nơi lưu project Gradle dùng để chấm bài — để trống để tự tìm</small></span><input class="input" name="androidLabDir" value="${esc(SET.androidLabDir || '')}" placeholder="Để trống để dùng thư mục mặc định" spellcheck="false"></label>
         <div class="row"><button type="button" class="btn" data-act="andcheck">${I('smartphone')}Kiểm tra phòng lab Android</button></div>
         <div id="andOut" class="small"></div>
-        <label><span>Thư mục dự án <small>cho chủ đề "Dự án của bạn" ở Phòng phỏng vấn (riêng từng project trong Lộ trình chỉnh trực tiếp ở trang Lộ trình)</small></span><input class="input" name="projectDir" value="${esc(SET.projectDir || '')}" spellcheck="false"></label>
-        <label><span>File quan trọng của dự án <small>mỗi dòng một đường dẫn tương đối trong thư mục dự án, tối đa 12 file; .env và file bí mật luôn bị bỏ qua</small></span><textarea class="input" name="projectFiles" rows="6" spellcheck="false">${esc(SET.projectFiles || '')}</textarea></label>
-        <div class="row"><button type="button" class="btn" data-act="projcheck">${I('code-xml')}Lưu và kiểm tra file dự án</button></div>
-        <div id="projOut" class="small"></div>
+        <div class="proj-cfg-wrap">
+          <div class="rm-toggle-title">
+            <b>Danh sách dự án (Phỏng vấn theo code)</b>
+            <small>Chọn dự án khi phỏng vấn track "Dự án của bạn" hoặc trong tab Phỏng vấn theo CV. Nếu để trống danh sách file, server tự quét tối đa 12 file mã nguồn chính; file <code>.env</code>, file bí mật và đường dẫn ra ngoài thư mục dự án luôn bị chặn. (Riêng từng project trong Lộ trình chỉnh trực tiếp ở trang Lộ trình.)</small>
+          </div>
+          <div id="projDirsList" class="proj-cfg-list"></div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn sm" data-act="proj-add">${I('plus')}Thêm dự án</button>
+            <button type="button" class="btn sm" data-act="projcheck">${I('code-xml')}Lưu và kiểm tra các thư mục dự án</button>
+          </div>
+          <div id="projOut" class="small"></div>
+        </div>
         <div class="row"><button class="btn primary">${I('check')}Lưu</button><button type="button" class="btn" data-act="test">${I('zap')}Thử gọi AI</button><span id="testOut" class="small muted"></span></div>
       </form></div>
       <div class="section-title">${I('volume-2')}Giọng đọc (Speaking, từ vựng, phỏng vấn)</div>
@@ -19201,6 +19362,22 @@
     // Mở từ điện thoại: cài đặt chỉ đổi trên máy tính (server chặn PUT /api/settings ở cổng điện thoại); giọng đọc vẫn chỉnh được.
     if (REMOTE && $('#setForm')) {
       $('#setForm').closest('.card').outerHTML = `<div class="card card-pad"><div class="banner">${I('smartphone')}<span>Bạn đang mở Trạm học từ điện thoại. Ngày thi, mục tiêu, nguồn AI và các cài đặt khác chỉ đổi được trên máy tính (http://localhost:8777). Giọng đọc bên dưới lưu riêng cho trình duyệt này.</span></div></div>`;
+    } else if ($('#projDirsList')) {
+      renderProjDirsEditor();
+      $('#projDirsList').oninput = e => {
+        const el = e.target;
+        if (!el || !el.dataset || !el.dataset.projField) return;
+        const idx = Number(el.dataset.idx);
+        if (idx >= 0 && idx < projDraft.length) projDraft[idx][el.dataset.projField] = el.value;
+      };
+      api('/project/files?all=1').then(res => {
+        if (dead || !res || !Array.isArray(res.projects)) return;
+        projStatusById = {};
+        res.projects.forEach(p => { if (p && p.id) projStatusById[p.id] = p; });
+        const box = $('#projDirsList');
+        if (box && document.activeElement && box.contains(document.activeElement)) return;
+        renderProjDirsEditor();
+      }).catch(() => {});
     }
 
     // Học trên điện thoại cùng Wi-Fi: bật/tắt, mã PIN, địa chỉ để mở (chỉ hiện trên máy tính)
@@ -19265,6 +19442,9 @@
         SET.autoPipFocus = SET.autoPipFocus !== false;
         SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
         SET.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(SET.thesisMaxSessions) || 4)));
+        SET.projectDirs = Array.isArray(SET.projectDirs) ? SET.projectDirs : [];
+        projDraft = SET.projectDirs.map(p => ({ id: String(p.id || ''), name: String(p.name || ''), dir: String(p.dir || ''), files: String(p.files || '') }));
+        renderProjDirsEditor();
         if (SET.thesisSheetId !== prevSheet || SET.thesisRepoDir !== prevRepo || SET.thesisDate !== prevThesisDate) {
           THESIS_DATA = null;
           thesisLoadErr = '';
@@ -19398,15 +19578,50 @@
         try { const r = await runAI('word_fill', { word: 'reassure' }); out.textContent = 'Chạy được sau ' + Math.round((Date.now() - t0) / 1000) + ' giây: ' + r.word + ' ' + (r.ipa || '') + ' = ' + r.meaning; }
         catch (err) { out.textContent = 'Lỗi: ' + err.message; }
       }
+      if (b.dataset.act === 'proj-add') {
+        syncProjDraftFromDom();
+        projDraft.push({ id: '', name: '', dir: '', files: '' });
+        renderProjDirsEditor();
+        const inputs = $$('#projDirsList [data-proj-field="name"]');
+        const lastIn = inputs[inputs.length - 1];
+        if (lastIn) lastIn.focus();
+        return;
+      }
+      if (b.dataset.act === 'proj-del') {
+        syncProjDraftFromDom();
+        const idx = Number(b.dataset.idx);
+        if (idx >= 0 && idx < projDraft.length) {
+          projDraft.splice(idx, 1);
+          renderProjDirsEditor();
+        }
+        return;
+      }
       if (b.dataset.act === 'projcheck') {
         const out = $('#projOut');
-        out.textContent = 'Đang kiểm…';
+        out.textContent = 'Đang lưu và kiểm tra các thư mục dự án…';
         try {
           const j = await api('/settings', 'PUT', collectSettingsPayload());
           SET = j.settings;
-          const info = await api('/project/files');
-          if (!info.exists) { out.innerHTML = `<span class="badge bad">Không thấy thư mục</span> <code>${esc(info.dir)}</code>`; return; }
-          out.innerHTML = info.files.map(f => `<div>${f.ok ? I('circle-check-big') : I('circle-x')} <code>${esc(f.path)}</code> · ${f.ok ? f.lines + ' dòng, ' + f.chunks.length + ' đoạn' : esc(f.error)}</div>`).join('') || 'Danh sách file trống.';
+          SET.projectDirs = Array.isArray(SET.projectDirs) ? SET.projectDirs : [];
+          projDraft = SET.projectDirs.map(p => ({ id: String(p.id || ''), name: String(p.name || ''), dir: String(p.dir || ''), files: String(p.files || '') }));
+          const res = await api('/project/files?all=1');
+          const list = (res && Array.isArray(res.projects)) ? res.projects : [];
+          projStatusById = {};
+          list.forEach(p => { if (p && p.id) projStatusById[p.id] = p; });
+          renderProjDirsEditor();
+          if (!list.length) {
+            out.innerHTML = '<div class="muted">Danh sách dự án đang trống.</div>';
+            return;
+          }
+          out.innerHTML = `<div class="proj-check-list">${list.map(info => {
+            if (!info.exists) {
+              return `<div class="proj-check-row">${I('circle-x')}<div><b>${esc(info.name || info.id)}</b> · <span class="badge bad">${esc(info.error || 'Không thấy thư mục')}</span>${info.dir ? ` <code>${esc(info.dir)}</code>` : ''}</div></div>`;
+            }
+            const okFiles = (info.files || []).filter(f => f.ok);
+            const badFiles = (info.files || []).filter(f => !f.ok);
+            const preview = okFiles.slice(0, 4).map(f => `<code>${esc(f.path)}</code>`).join(', ') + (okFiles.length > 4 ? ` … (+${okFiles.length - 4})` : '');
+            return `<div class="proj-check-row">${I('circle-check-big')}<div><b>${esc(info.name || info.id)}</b> · <span class="badge ok">${okFiles.length} file đọc được</span>${info.auto ? ' <span class="muted">(tự quét)</span>' : ''}<div class="muted"><code>${esc(info.dir)}</code></div>${preview ? `<div class="muted">${preview}</div>` : ''}${badFiles.length ? `<div class="bad-text">${badFiles.length} file lỗi: ${badFiles.map(f => esc(f.path + ' (' + f.error + ')')).join('; ')}</div>` : ''}</div></div>`;
+          }).join('')}</div>`;
         } catch (err) { out.textContent = 'Lỗi: ' + err.message; }
       }
       if (b.dataset.act === 'export') {
@@ -19428,16 +19643,8 @@
     return { project, flow: flowIdx >= 0 ? flows[flowIdx] : null, flowIdx };
   }
 
-  function viewProjectFlows() {
-    const projects = (PROJECT_FLOWS && Array.isArray(PROJECT_FLOWS.projects)) ? PROJECT_FLOWS.projects : [];
-    const flowState = (S && S.flows) || {};
-    const k = today();
-
-    if (!projects.length) {
-      view.innerHTML = page(`${head('Luồng dự án', 'Vẽ sơ đồ luồng, luyện sắp xếp các bước và kể lại dự án bằng tiếng Anh.', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty">Chưa tải được dữ liệu <code>data/project-flows.json</code>. Hãy kiểm tra lại file dữ liệu rồi tải lại trang.</div>`);
-      return;
-    }
-
+  function projectFlowsBodyHtml(projects, flowState, k, opts) {
+    const o = opts || {};
     let totalFlows = 0, practiced = 0, solid = 0;
     const allEntries = [];
     projects.forEach(p => {
@@ -19466,7 +19673,7 @@
       empty: 'Chưa có luồng nào đến hạn ôn. Chọn một luồng bên dưới để xem sơ đồ, luyện sắp xếp hoặc kể lại bằng tiếng Anh.',
     });
 
-    const statsHtml = `<div class="pf-stats">
+    const statsHtml = o.hideStats ? '' : `<div class="pf-stats">
       <div class="pf-stat"><div class="small muted">Tổng số luồng</div><div class="pf-stat-val">${totalFlows}</div></div>
       <div class="pf-stat"><div class="small muted">Đã luyện</div><div class="pf-stat-val">${practiced}/${totalFlows}</div></div>
       <div class="pf-stat"><div class="small muted">Vững (Hộp 4–5)</div><div class="pf-stat-val">${solid}</div></div>
@@ -19523,12 +19730,35 @@
       </section>`;
     }).join('');
 
+    return {
+      statsHtml,
+      revHtml,
+      projCardsHtml,
+      revCount: revList.length,
+      practiced,
+      totalFlows,
+    };
+  }
+
+  function viewProjectFlows() {
+    const projects = (PROJECT_FLOWS && Array.isArray(PROJECT_FLOWS.projects)) ? PROJECT_FLOWS.projects : [];
+    const flowState = (S && S.flows) || {};
+    const k = today();
+    const backBar = `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a></div>`;
+
+    if (!projects.length) {
+      view.innerHTML = page(`${backBar}${head('Luồng dự án', 'Vẽ sơ đồ luồng, luyện sắp xếp các bước và kể lại dự án bằng tiếng Anh.', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty">Chưa tải được dữ liệu <code>data/project-flows.json</code>. Hãy kiểm tra lại file dữ liệu rồi tải lại trang.</div>`);
+      return;
+    }
+
+    const body = projectFlowsBodyHtml(projects, flowState, k);
     view.innerHTML = page(`
+      ${backBar}
       ${head('Luồng dự án', 'Nắm chắc luồng kiến trúc 3 dự án trong CV: xem sơ đồ, sắp xếp thứ tự bước và kể lại trôi chảy bằng tiếng Anh.', 'Đi làm / Phỏng vấn')}
-      ${statsHtml}
-      ${revHtml}
+      ${body.statsHtml}
+      ${body.revHtml}
       <div class="section-title">${I('layers')}3 dự án trong CV</div>
-      <div class="pf-proj-list">${projCardsHtml}</div>
+      <div class="pf-proj-list">${body.projCardsHtml}</div>
     `);
 
     view.onclick = e => {
@@ -19541,6 +19771,314 @@
     };
   }
 
+  // ================= PHỎNG VẤN THEO CV (#/phong-van-cv) =================
+  function viewCvInterview() {
+    const k = today();
+    const projects = (PROJECT_FLOWS && Array.isArray(PROJECT_FLOWS.projects)) ? PROJECT_FLOWS.projects : [];
+    const flowState = (S && S.flows) || {};
+    const dayIdx = C.motorolaDayIndex(MOTOROLA_PLAN, k);
+    const planDay = (dayIdx >= 0 && MOTOROLA_PLAN && Array.isArray(MOTOROLA_PLAN.days)) ? MOTOROLA_PLAN.days[dayIdx] : null;
+    const dayNum = planDay ? (Number(planDay.day) || (dayIdx + 1)) : 0;
+    const dayStatus = planDay ? C.motorolaDayStatus(MOTOROLA_PLAN, k, S) : null;
+
+    // 1. Tiêu đề
+    const eyebrow = dayIdx >= 0
+      ? ('Đi làm / Phỏng vấn · Ngày ' + dayNum + '/14')
+      : 'Đi làm / Phỏng vấn';
+    const headerHtml = `<div class="page-head">
+      <div class="eyebrow">${esc(eyebrow)}</div>
+      <h1>Phỏng vấn theo CV · Software Engineer Intern – Motorola Solutions</h1>
+      <p>Gom trọn phần ôn phỏng vấn theo CV: kế hoạch 14 ngày, luyện nói CV &amp; Mạng máy tính bằng tiếng Anh, Luồng dự án, phỏng vấn theo code và 20 bài DSA mới.</p>
+      ${dayIdx >= 0 ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="badge accent">Ngày ${dayNum}/14</span>${dayStatus && dayStatus.done ? '<span class="badge ok">' + I('circle-check-big') + 'Đã xong mục tiêu hôm nay</span>' : ''}</div>` : ''}
+    </div>`;
+
+    // 2. Hôm nay (Ngày N/14) — ẩn nếu ngoài 14 ngày
+    let todayHtml = '';
+    if (planDay && dayStatus) {
+      const dsaDoneSet = new Set(dayStatus.dsaDone || []);
+      const nextHref = C.motorolaNextHref(MOTOROLA_PLAN, k, S);
+      const dsaLine = planDay.dsaText || (Array.isArray(planDay.dsa) && planDay.dsa.length ? planDay.dsa.join(', ') : 'Ôn lại các bài đã sai');
+      const rows = [
+        ['DSA', dsaLine],
+        ['Dự án', planDay.project || ''],
+        ['CV & nền tảng', planDay.cv || ''],
+        ['Luyện nói', planDay.speak || ''],
+      ].filter(r => r[1]);
+      const links = Array.isArray(planDay.links) ? planDay.links : [];
+      const linksHtml = links.length
+        ? `<div class="plan-chips moto-links">${links.map(l => {
+            const mt = String(l.href || '').match(/^#\/dsa\/([^/?#]+)/);
+            const pid = mt ? decodeURIComponent(mt[1]) : '';
+            const solved = !!(pid && dsaDoneSet.has(pid));
+            return `<a class="badge ${solved ? 'ok' : 'soft'} moto-link${solved ? ' is-done' : ''}" href="${esc(l.href)}">${solved ? I('check') : ''}${esc(l.label)}</a>`;
+          }).join('')}</div>`
+        : '';
+      const dsaProgTxt = dayStatus.dsaTotal > 0
+        ? ('DSA ' + dayStatus.dsaDone.length + '/' + dayStatus.dsaTotal)
+        : 'DSA ôn bài đã sai';
+      const pracProgTxt = dayStatus.practiced ? 'Đã luyện nói / luồng' : 'Chưa luyện nói / luồng';
+      todayHtml = `<section class="cv-block">
+        <div class="section-title">${I('calendar-days')}Hôm nay (Ngày ${dayNum}/14)<span class="spacer"></span><span class="badge ${dayStatus.done ? 'ok' : 'warn'}">${dayStatus.done ? I('circle-check-big') + 'Đã xong hôm nay' : esc(dsaProgTxt + ' · ' + pracProgTxt)}</span></div>
+        <div class="card card-pad cv-today-card">
+          <div class="moto-lines">${rows.map(r => `<div class="moto-line"><b>${esc(r[0])}:</b> <span>${esc(r[1])}</span></div>`).join('')}</div>
+          ${linksHtml}
+          <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+            <a class="btn primary sm" href="${esc(nextHref)}">${I('play')}<span>Làm việc tiếp theo</span>${I('arrow-right')}</a>
+            <span class="small muted">Hoàn thành khi nộp Accepted đủ DSA hôm nay và có ít nhất 1 lượt phỏng vấn CV/Mạng hoặc Luồng dự án.</span>
+          </div>
+        </div>
+      </section>`;
+    }
+
+    // 3. Luyện nói theo CV (English)
+    const schCv = C.ivTrackSchedule(CARDS.cards, S.concepts, 'cv', k);
+    const schNet = C.ivTrackSchedule(CARDS.cards, S.concepts, 'net', k);
+    const cvTotal = ivCardsOf('cv').length;
+    const netTotal = ivCardsOf('net').length;
+    const actIv = C.ivNormalizeActive(S.ivActive);
+    const actCvHtml = (actIv && (actIv.track === 'cv' || actIv.track === 'net' || actIv.track === PROJECT_TRACK))
+      ? `<div class="card" style="margin-top:10px">${activeInterviewRowHtml(actIv)}</div>`
+      : '';
+    const speakHtml = `<section class="cv-block">
+      <div class="section-title">${I('message-square')}Luyện nói theo CV (English)</div>
+      <div class="cv-speak-grid">
+        <a class="card card-pad cv-speak-btn" href="#/phong-van?track=cv&lang=en">
+          <div class="cv-speak-top">
+            <b>Phỏng vấn CV &amp; dự án</b>
+            <span class="badge ${schCv.canOn > 0 ? 'warn' : 'ok'}">${schCv.canOn} thẻ cần ôn</span>
+          </div>
+          <div class="small muted">Giới thiệu bản thân, AIPOWER, Travel Booking, CopyPro, câu hỏi hành vi STAR · đặt sẵn English</div>
+          <div class="cv-speak-foot">
+            <span class="small muted">${schCv.moi} chưa học · ${cvTotal} thẻ</span>
+            <span class="cv-speak-go">Mở Phòng phỏng vấn ${I('arrow-right')}</span>
+          </div>
+        </a>
+        <a class="card card-pad cv-speak-btn" href="#/phong-van?track=net&lang=en">
+          <div class="cv-speak-top">
+            <b>Phỏng vấn Mạng máy tính</b>
+            <span class="badge ${schNet.canOn > 0 ? 'warn' : 'ok'}">${schNet.canOn} thẻ cần ôn</span>
+          </div>
+          <div class="small muted">OSI/TCP-IP, TCP/UDP, 3-way handshake, DNS, HTTP/HTTPS, REST, JWT, CORS, WebSocket · đặt sẵn English</div>
+          <div class="cv-speak-foot">
+            <span class="small muted">${schNet.moi} chưa học · ${netTotal} thẻ</span>
+            <span class="cv-speak-go">Mở Phòng phỏng vấn ${I('arrow-right')}</span>
+          </div>
+        </a>
+      </div>
+      ${actCvHtml}
+    </section>`;
+
+    // 4. Luồng dự án
+    let flowsBlockHtml = '';
+    if (projects.length) {
+      const fBody = projectFlowsBodyHtml(projects, flowState, k, { hideStats: true });
+      flowsBlockHtml = `<section class="cv-block">
+        <div class="section-title">${I('list-checks')}Luồng dự án<span class="spacer"></span><span class="small muted">${fBody.practiced}/${fBody.totalFlows} đã luyện</span><a class="btn sm ghost" href="#/luong-du-an">Mở trang riêng</a></div>
+        ${fBody.revHtml}
+        <div class="pf-proj-list" style="margin-top:12px">${fBody.projCardsHtml}</div>
+      </section>`;
+    } else {
+      flowsBlockHtml = `<section class="cv-block">
+        <div class="section-title">${I('list-checks')}Luồng dự án</div>
+        <div class="card card-pad empty small">Chưa tải được dữ liệu <code>data/project-flows.json</code>.</div>
+      </section>`;
+    }
+
+    // 5. Phỏng vấn theo code dự án
+    const projList = projectDirsList();
+    let selProjId = C.cvPickProjectId(projList, S.ivCfg && S.ivCfg.projectId);
+    let selCodeLang = 'en';
+
+    const codeBlockHtml = `<section class="cv-block">
+      <div class="section-title">${I('code-xml')}Phỏng vấn theo code dự án<span class="spacer"></span><a class="btn sm ghost" href="#/cai-dat">Đổi danh sách dự án</a></div>
+      <div class="card card-pad setup cv-code-card">
+        <p class="small muted" style="margin:0">Chọn dự án trên máy để AI đọc trực tiếp mã nguồn và hỏi đào sâu kiến trúc, luồng xử lý, xử lý lỗi và mở rộng.</p>
+        <div class="setup-row">
+          <span>Dự án</span>
+          <div class="seg" id="cvProjSeg">${projList.length
+            ? projList.map(p => `<button type="button" class="${selProjId === p.id ? 'on' : ''}" data-cv-proj="${esc(p.id)}">${esc(p.name)}</button>`).join('')
+            : '<span class="small muted">Chưa có dự án nào trong Cài đặt</span>'}</div>
+        </div>
+        <div class="setup-row">
+          <span>Ngôn ngữ</span>
+          <div class="seg" id="cvLangSeg">
+            <button type="button" class="${selCodeLang === 'en' ? 'on' : ''}" data-cv-lang="en">English</button>
+            <button type="button" class="${selCodeLang === 'vi' ? 'on' : ''}" data-cv-lang="vi">Tiếng Việt</button>
+          </div>
+        </div>
+        <div id="cvProjPreview" class="small muted cv-proj-preview">Đang kiểm tra thư mục dự án…</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn primary" data-act="cv-start-code" ${projList.length ? '' : 'disabled'}>${I('play')}<span>Bắt đầu phỏng vấn theo code</span></button>
+          <a class="btn ghost sm" id="cvCodeCustomLink" href="#/phong-van?track=project&projectId=${encodeURIComponent(selProjId)}&lang=${encodeURIComponent(selCodeLang)}">Tùy chỉnh số câu / mức độ</a>
+        </div>
+      </div>
+    </section>`;
+
+    // 6. DSA cho phỏng vấn
+    const dsaProbs = DSA.problems || [];
+    const dsaMap = (S && S.dsa) || {};
+    const cvDsa = C.cvDsaNewProblems(dsaProbs, dsaMap);
+    let activeDsaTag = 'all';
+
+    let todayDsaHtml = '';
+    if (planDay && Array.isArray(planDay.dsa) && planDay.dsa.length) {
+      const doneTodaySet = new Set((dayStatus && dayStatus.dsaDone) || []);
+      const todayRows = planDay.dsa.map(id => {
+        const prob = dsaProblemFor(id);
+        const st = C.dsaProblemStatus(dsaMap[id]);
+        const doneToday = doneTodaySet.has(id);
+        const stBadge = doneToday
+          ? `<span class="badge ok">${I('check')}Đã giải hôm nay</span>`
+          : st === 'solved'
+            ? '<span class="badge soft" title="Bước Motorola hôm nay chỉ tính lần nộp Accepted trong ngày">Giải trước đây · nộp lại hôm nay</span>'
+            : st === 'attempted'
+              ? '<span class="badge warn">Đang làm</span>'
+              : '<span class="badge soft">Chưa giải</span>';
+        return `<a class="list-row cv-dsa-row" href="#/dsa/${encodeURIComponent(id)}">
+          <div class="title">
+            <b>${esc(prob ? prob.title : id)}</b>
+            <span><code>${esc(id)}</code>${prob && Array.isArray(prob.tags) && prob.tags.length ? ' · ' + prob.tags.map(tg => esc(C.DSA_TAG_LABELS[tg] || tg)).join(', ') : ''}</span>
+          </div>
+          <div class="cv-dsa-badges">${prob ? dsaDiffBadge(prob.difficulty) : ''}${stBadge}</div>
+          <span class="chev">${I('chevron-right')}</span>
+        </a>`;
+      }).join('');
+      todayDsaHtml = `<div class="cv-dsa-sub">
+        <div class="cv-sub-head"><b>Bài DSA hôm nay (Ngày ${dayNum}/14)</b><span class="small muted">${(dayStatus && dayStatus.dsaDone ? dayStatus.dsaDone.length : 0)}/${planDay.dsa.length} đã Accepted hôm nay</span></div>
+        <div class="card">${todayRows}</div>
+      </div>`;
+    }
+
+    const dsaBlockHtml = `<section class="cv-block">
+      <div class="section-title">${I('code-xml')}DSA cho phỏng vấn<span class="spacer"></span><span class="badge ${cvDsa.solved === cvDsa.total && cvDsa.total > 0 ? 'ok' : 'soft'}">${cvDsa.solved}/${cvDsa.total} bài mới đã giải</span><a class="btn sm ghost" href="#/dsa">Mở toàn bộ DSA</a></div>
+      ${todayDsaHtml}
+      <div class="cv-dsa-sub">
+        <div class="cv-sub-head"><b>20 bài DSA mới thêm ngày 2/12</b><span class="small muted">Theo các dạng chuỗi, prefix sum, ma trận, backtracking, bit và sắp xếp/gộp</span></div>
+        <div id="cvDsaFilter" class="cv-dsa-filter"></div>
+        <div id="cvDsaList" class="cv-dsa-groups"></div>
+      </div>
+    </section>`;
+
+    view.innerHTML = page(`${headerHtml}${todayHtml}${speakHtml}${flowsBlockHtml}${codeBlockHtml}${dsaBlockHtml}`);
+
+    let dead = false;
+    let previewSeq = 0;
+    onCleanup(() => { dead = true; });
+
+    function paintCodePreview() {
+      const box = $('#cvProjPreview');
+      const customLink = $('#cvCodeCustomLink');
+      if (customLink) {
+        customLink.href = '#/phong-van?track=project&projectId=' + encodeURIComponent(selProjId) + '&lang=' + encodeURIComponent(selCodeLang);
+      }
+      if (!box) return;
+      if (!selProjId) {
+        box.innerHTML = 'Chưa có dự án nào. Thêm thư mục dự án trong <a href="#/cai-dat">Cài đặt</a>.';
+        return;
+      }
+      const seq = ++previewSeq;
+      box.textContent = 'Đang kiểm tra thư mục dự án…';
+      api('/project/files?projectId=' + encodeURIComponent(selProjId)).then(info => {
+        if (dead || seq !== previewSeq) return;
+        const el = $('#cvProjPreview');
+        if (!el) return;
+        if (!info.exists) {
+          el.innerHTML = `<span class="badge bad">Không thấy thư mục</span> ${info.dir ? `<code>${esc(info.dir)}</code>` : ''} · kiểm tra lại trong <a href="#/cai-dat">Cài đặt</a>.`;
+          return;
+        }
+        const okCount = (info.files || []).filter(f => f.ok).length;
+        el.innerHTML = `<span class="badge ok">${okCount} file sẵn sàng</span> <code>${esc(info.dir)}</code>${info.auto ? ' · tự quét các file chính' : ''}`;
+      }).catch(err => {
+        if (dead || seq !== previewSeq) return;
+        const el = $('#cvProjPreview');
+        if (el) el.textContent = 'Không kiểm tra được thư mục: ' + err.message;
+      });
+    }
+
+    function paintDsaNewList() {
+      const fHost = $('#cvDsaFilter');
+      const lHost = $('#cvDsaList');
+      if (!fHost || !lHost) return;
+      const pills = [{ tag: 'all', label: 'Tất cả', solved: cvDsa.solved, total: cvDsa.total }]
+        .concat(cvDsa.groups.map(g => ({ tag: g.tag, label: g.label, solved: g.solved, total: g.total })));
+      fHost.innerHTML = pills.map(p => `<button type="button" class="btn sm ${activeDsaTag === p.tag ? 'primary' : 'ghost'}" data-cv-tag="${esc(p.tag)}">${esc(p.label)} <span class="cv-pill-cnt">${p.solved}/${p.total}</span></button>`).join('');
+      const shownGroups = activeDsaTag === 'all'
+        ? cvDsa.groups
+        : cvDsa.groups.filter(g => g.tag === activeDsaTag);
+      if (!shownGroups.length) {
+        lHost.innerHTML = '<div class="card card-pad empty small">Chưa tải được danh sách bài DSA mới.</div>';
+        return;
+      }
+      lHost.innerHTML = shownGroups.map(g => {
+        const rows = g.items.map(it => {
+          const stBadge = it.status === 'solved'
+            ? `<span class="badge ok">${I('check')}Đã giải</span>`
+            : it.status === 'attempted'
+              ? '<span class="badge warn">Đang làm</span>'
+              : '<span class="badge soft">Chưa giải</span>';
+          return `<a class="list-row cv-dsa-row" href="#/dsa/${encodeURIComponent(it.id)}">
+            <div class="title">
+              <b>${esc(it.title)}</b>
+              <span><code>${esc(it.id)}</code></span>
+            </div>
+            <div class="cv-dsa-badges">${dsaDiffBadge(it.difficulty)}${stBadge}</div>
+            <span class="chev">${I('chevron-right')}</span>
+          </a>`;
+        }).join('');
+        return `<div class="cv-dsa-group">
+          <div class="cv-dsa-group-head"><b>${esc(g.label)}</b><span class="small muted">${g.solved}/${g.total} đã giải</span></div>
+          <div class="card">${rows}</div>
+        </div>`;
+      }).join('');
+    }
+
+    paintCodePreview();
+    paintDsaNewList();
+
+    view.onclick = e => {
+      const pBtn = e.target.closest('[data-cv-proj]');
+      if (pBtn) {
+        selProjId = pBtn.dataset.cvProj;
+        $$('#cvProjSeg [data-cv-proj]').forEach(x => x.classList.toggle('on', x.dataset.cvProj === selProjId));
+        S.ivCfg = Object.assign({}, S.ivCfg || {}, { projectId: selProjId });
+        save();
+        paintCodePreview();
+        return;
+      }
+      const lBtn = e.target.closest('[data-cv-lang]');
+      if (lBtn) {
+        selCodeLang = lBtn.dataset.cvLang === 'vi' ? 'vi' : 'en';
+        $$('#cvLangSeg [data-cv-lang]').forEach(x => x.classList.toggle('on', x.dataset.cvLang === selCodeLang));
+        paintCodePreview();
+        return;
+      }
+      const tBtn = e.target.closest('[data-cv-tag]');
+      if (tBtn) {
+        activeDsaTag = tBtn.dataset.cvTag || 'all';
+        paintDsaNewList();
+        return;
+      }
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'say-pitch') {
+        const proj = projects.find(p => p && p.id === b.dataset.pid);
+        if (proj && proj.pitch_en) speak(proj.pitch_en, { lang: 'en-US' });
+        return;
+      }
+      if (b.dataset.act === 'cv-start-code') {
+        const pid = C.cvPickProjectId(projectDirsList(), selProjId);
+        if (!pid) return toast('Chưa có dự án nào trong Cài đặt.', 'bad');
+        S.ivCfg = Object.assign({ track: PROJECT_TRACK, level: 'easy', n: 3, lang: selCodeLang, mode: 'type' }, S.ivCfg || {}, {
+          track: PROJECT_TRACK,
+          projectId: pid,
+          lang: selCodeLang,
+        });
+        save();
+        location.hash = '#/phong-van?track=project&projectId=' + encodeURIComponent(pid) + '&lang=' + encodeURIComponent(selCodeLang) + '&auto=1';
+      }
+    };
+  }
+
   function viewFlowDetail(projectId, flowId) {
     const { project, flow, flowIdx } = findProjectFlow(projectId, flowId);
     if (!project || !flow) {
@@ -19548,7 +20086,7 @@
         ${head('Không tìm thấy luồng dự án', 'Luồng bạn mở không tồn tại trong danh sách.', 'Đi làm / Phỏng vấn')}
         <div class="card card-pad empty">
           <p>Không thấy luồng <code>${esc(projectId)}/${esc(flowId)}</code>.</p>
-          <a class="btn primary" href="#/luong-du-an">${I('chevron-left')}Về danh sách Luồng dự án</a>
+          <a class="btn primary" href="#/phong-van-cv">${I('chevron-left')}Về Phỏng vấn theo CV</a>
         </div>
       `, 'narrow');
       return;
@@ -19631,7 +20169,7 @@
 
     view.innerHTML = page(`
       <div class="pf-top-bar">
-        <a class="btn sm ghost" href="#/luong-du-an">${I('chevron-left')}<span>Luồng dự án</span></a>
+        <a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a>
         <span class="spacer"></span>
         ${prevNextHtml}
       </div>
@@ -20291,6 +20829,7 @@
       SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
       SET.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(SET.thesisMaxSessions) || 4)));
       SET.roadmapProjects = SET.roadmapProjects || {};
+      SET.projectDirs = Array.isArray(SET.projectDirs) ? SET.projectDirs : [];
       try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); CARDS = await r.json(); } catch (e) { /* không có thẻ */ }
       try { const r = await fetch('data/grammar/topics.json', { cache: 'no-store' }); const g = await r.json(); GRAMMAR = Array.isArray(g) ? { groups: [], topics: g } : (g || { groups: [], topics: [] }); } catch (e) { /* chưa có ngữ pháp */ }
       try { const r = await fetch('data/dsa/problems.json', { cache: 'no-store' }); const d = await r.json(); DSA = (d && Array.isArray(d.problems)) ? d : { tags: C.DSA_TAGS, problems: [] }; } catch (e) { /* chưa có đề DSA */ }

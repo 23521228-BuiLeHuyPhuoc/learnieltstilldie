@@ -1488,4 +1488,56 @@ Spec: `docs/superpowers/specs/2026-12-02-on-phong-van-motorola-design.md` (mục
     - `node scripts/check-content.js`
   - Chưa thử trực tiếp trên trình duyệt (server thử với `TRAM_USER_DIR` riêng, cổng khác 8777): kiểm bước `"Motorola – Ngày N"` trên trang Hôm nay (4 dòng việc, chip link, nút "Đi" trỏ việc đầu tiên chưa xong), nộp Accepted DSA + 1 lượt phỏng vấn `cv`/`net` hoặc Luồng dự án để kiểm tự đánh dấu `done` và cộng XP một lần, bật/tắt công tắc `motorola` trong Cài đặt, chế độ tối, khung 375 px, và trường hợp xóa/thiếu `data/motorola-plan.json`.
 
+## Đợt U3 (Neon): Phỏng vấn theo code nhiều dự án & tab Phỏng vấn theo CV
+Spec: `docs/superpowers/specs/2026-12-02-on-phong-van-motorola-design.md` (mục B và phần bổ sung 2026-12-02: tab "Phỏng vấn theo CV").
 
+- **Đã làm:**
+  - **Server đa dự án (`server/project.js`, `server/server.js`):**
+    - Thêm `DEFAULT_LEGACY_PROJECT_DIR`, `DEFAULT_LEGACY_PROJECT_FILES`, `DEFAULT_PROJECT_DIRS` (`travel-booking`, `copypro`, `xom-lay`), `slugifyProjectId`, `normalizeProjectDirs`, `findProjectDir`, `parseProjectCardId`, `pickInterviewFiles`, `inspectProject`, `readProjectExcerpt`, `readProjectReadme` trong `server/project.js`.
+    - Giữ tương thích ngược: khi `data/user/settings.json` cũ chỉ có `projectDir` (chưa có `projectDirs`), server tự chuẩn hóa khi đọc trong bộ nhớ (không ghi `data/user/settings.json`) thành danh sách 3 dự án mặc định (gồm `travel-booking`, `copypro` và `xom-lay` kế thừa `projectDir`/`projectFiles` cũ).
+    - `PUT /api/settings` chuẩn hóa `projectDirs` và đồng bộ ngược `projectDir`/`projectFiles` cũ. `server/phone.js` vẫn chặn `PUT /api/settings` ở chế độ điện thoại.
+    - Mở rộng `GET /api/project/files` (hỗ trợ `?projectId=<id>` và `?all=1` để Cài đặt kiểm tra tồn tại mọi thư mục dự án), `GET /api/project/excerpt?projectId=<id>&file=...&chunk=...`, và `enrichProject` cho các task `interview_ask_project`, `interview_reply_project`, `interview_discuss`, `interview_summary` nhận đúng `projectId`.
+    - Mọi đường đọc vẫn đi qua `Proj.checkRel` + `Proj.safeRead(project.dir, rel)` (chặn `..`, đường dẫn tuyệt đối, symlink thoát thư mục, `.env`, file bí mật và che khóa bí mật bằng `redactSecrets`). Khi dự án không ghim danh sách file riêng, server tự quét tối đa 12 file mã nguồn tiêu biểu bằng `pickInterviewFiles` (bỏ `node_modules`, `.git`, lockfile).
+  - **Logic thuần (`js/core.js`):**
+    - Cập nhật `ivCreateSession`, `ivNormalizeActive`, `ivToCompletedRecord`, `ivToAbandonedRecord` giữ trường `projectId` cho track `project` (không gắn thêm trường vào các track khác để giữ tương thích toàn bộ test sẵn có).
+    - Thêm `CV_DSA_TAGS`, `CV_DSA_EXTRA_IDS`, `cvPickProjectId`, `cvInterviewCounts` (đếm tổng thẻ cần ôn track `cv` + `net` + số luồng dự án cần ôn), và `cvDsaNewProblems` (gom và nhóm 20 bài DSA mới thêm ngày 2/12 theo 5 tag `string`, `prefix-sum`, `matrix`, `backtracking`, `bit` cùng 2 bài `sort-colors`, `merge-sorted-arrays`, không trùng bài đa tag như `generate-parentheses`).
+  - **Giao diện Phòng phỏng vấn & Cài đặt (`js/app.js`, `css/app.css`):**
+    - Phòng phỏng vấn (`#/phong-van`): đọc query `?track=`, `?lang=`, `?projectId=`/`?project=` (và `?auto=1`) rồi lưu vào `S.ivCfg`; khi chọn track "Dự án của bạn", hiển thị hàng chọn dự án từ `SET.projectDirs`, xem trước danh sách file của đúng dự án đó, gửi `projectId` trong mọi lệnh hỏi/trả lời/bàn luận/tổng kết, và hiển thị tên dự án trong tiêu đề buổi đang dở / lịch sử / tổng kết. Giữ nguyên tùy chọn ngôn ngữ English sẵn có.
+    - Trang Cài đặt (`#/cai-dat`): thay ô đơn bằng trình quản lý danh sách `projectDirs` cho phép thêm, sửa, xóa từng dự án (tên, thư mục, danh sách file tùy chọn gập gọn), tự hiện trạng thái tồn tại thư mục và nút "Lưu và kiểm tra các thư mục dự án". Chế độ điện thoại (`REMOTE`) vẫn ẩn/thay form bằng thông báo chỉ chỉnh trên máy tính.
+  - **Tab "Phỏng vấn theo CV" trên sidebar (`js/app.js`, `css/app.css`):**
+    - Trong nhóm sidebar "Đi làm / Phỏng vấn", thêm mục **"Phỏng vấn theo CV"** (`#/phong-van-cv`, icon `file-text`) ngay sau "Phỏng vấn" với huy hiệu `cvInterviewCounts(...).total`; bỏ mục sidebar riêng "Luồng dự án" (route `#/luong-du-an...` vẫn giữ nguyên, `activeNavKey` tô sáng `phong-van-cv` và cả hai trang Luồng dự án đều có nút quay về `#/phong-van-cv`).
+    - Trang `#/phong-van-cv` gồm đủ 6 khối đúng thứ tự: (1) Tiêu đề kèm `Ngày N/14` nếu đang trong kế hoạch, (2) Hôm nay (Ngày N/14) lấy việc từ `data/motorola-plan.json` và tiến độ từ `motorolaDayStatus` (ẩn khi ngoài 14 ngày), (3) Luyện nói theo CV (English) với 2 nút `Phỏng vấn CV & dự án` (`#/phong-van?track=cv&lang=en`) và `Phỏng vấn Mạng máy tính` (`#/phong-van?track=net&lang=en`) kèm số thẻ cần ôn từ `ivTrackSchedule`, (4) Luồng dự án dùng chung helper với `#/luong-du-an` (gồm phần Ôn tập, hộp SRS, hạn ôn và link từng luồng), (5) Phỏng vấn theo code dự án chọn dự án + kiểm thư mục + nút bắt đầu ngay track `project`, (6) DSA cho phỏng vấn gồm bài DSA hôm nay và danh sách 20 bài thêm 2/12 có bộ lọc theo tag, trạng thái đã giải/đang làm/chưa giải và link `#/dsa/<id>`.
+    - Bổ sung CSS `.proj-cfg-*`, `.proj-check-*`, `.cv-*`, `.badge.accent` trong `css/app.css` theo biến CSS sẵn có, hỗ trợ chế độ tối và màn hình 375 px.
+  - **Test (`tests/project.test.js`, `tests/cv-interview.test.js` mới):**
+    - Mở rộng `tests/project.test.js`: kiểm `normalizeProjectDirs` (mặc định + tương thích ngược `projectDir` cũ + thêm/sửa/xóa/slug/trùng id), `findProjectDir`, `parseProjectCardId`, `inspectProject` & `readProjectExcerpt` trên nhiều thư mục dự án và chặn đường dẫn `..`, đường dẫn tuyệt đối, `.env`, symlink thoát thư mục.
+    - Tạo `tests/cv-interview.test.js`: kiểm giữ `projectId` qua vòng đời phiên phỏng vấn, `cvPickProjectId`, `cvInterviewCounts`, `cvDsaNewProblems` đối chiếu đúng 20 bài mới trong `data/dsa/problems.json`, kiểm track `cv`/`net` trong `data/cards/cards.json` và `Phone.blockedApi` chặn đổi cài đặt.
+- **Chưa làm / Chưa thử:**
+  - Phiên này bị từ chối quyền `run_command` (`permission check failed for unsandboxed`) nên chưa chạy lệnh trực tiếp trong terminal (đã rà soát thủ công cú pháp JS, đường dẫn, icon trong `js/icons.js`, escape HTML, chế độ tối và responsive 375 px; không sửa `data/dsa/`, `data/cards/`, `archive/`, `data/user/`). Cần chạy xác nhận:
+    - `node --check server/project.js`, `node --check server/server.js`, `node --check js/core.js`, `node --check js/app.js`, `node --check tests/project.test.js`, `node --check tests/cv-interview.test.js`
+    - `node tests/project.test.js`, `node tests/cv-interview.test.js`, `node tests/phone.test.js`, `node tests/core.test.js`, `node tests/motorola-plan.test.js`, `node tests/project-flows.test.js`, cùng toàn bộ các file test còn lại trong `tests/`
+    - `node scripts/check-content.js`
+  - Chưa thử trực tiếp trên trình duyệt (server thử với `TRAM_USER_DIR` riêng, cổng khác 8777): kiểm tab `#/phong-van-cv` (6 khối, huy hiệu sidebar, lọc tag DSA, nút quay về từ `#/luong-du-an/...`), chọn dự án trong `#/phong-van` và `#/phong-van-cv`, thêm/sửa/xóa/kiểm thư mục dự án trong `#/cai-dat`, tương thích settings cũ chỉ có `projectDir`, chế độ tối, khung 375 px và chế độ điện thoại chặn `PUT /api/settings`.
+
+
+
+
+### Claude soát đợt U1–U3 (2026-12-02 tối)
+- **Đã kiểm:**
+  - mọi file trong `tests/` qua, có thêm `project-flows`, `motorola-plan`, `cv-interview`, `project`; `check-content.js` đạt;
+  - `data/project-flows.json`: 13 luồng, 46 đường dẫn code đều có thật, luồng recommendation khớp `services/recommendation/` của `E:\baitap\backendnodejs\project1`;
+  - server chọn dự án theo `projectId` chỉ trong `settings.projectDirs`, đọc file vẫn qua `Proj.safeRead` có kiểm `realpath`.
+- **Thử trên 8782** (dữ liệu thử):
+  - sidebar nhóm "Đi làm / Phỏng vấn" có mục "Phỏng vấn theo CV", mục "Luồng dự án" riêng đã bỏ;
+  - tab `#/phong-van-cv` hiện đủ 5 khối;
+  - nút "Mở Phòng phỏng vấn" đặt sẵn track `cv` và English;
+  - bài sắp xếp 6 bước được chấm "Đúng" và cộng XP;
+  - bước "Motorola – Ngày 1" có trong Kế hoạch hôm nay;
+  - Cài đặt hiện 3 dự án;
+  - khung 375 px không tràn, console không lỗi.
+- **Claude sửa thêm:**
+  - đổi tiêu đề nhóm cũ "Đi làm Android / React Native" ở 8 trang thành "Đi làm / Phỏng vấn";
+  - trang DSA ghi đúng "Bộ 60 bài";
+  - ở khối "Bài DSA hôm nay", bài giải từ trước ghi "Giải trước đây · nộp lại hôm nay", vì bước Motorola chỉ tính Accepted trong ngày.
+- **Chưa thử:**
+  - ghi âm "Kể lại bằng tiếng Anh" rồi để Gemini chấm (cần micro và agy thật);
+  - một buổi phỏng vấn theo code có dùng AI thật.

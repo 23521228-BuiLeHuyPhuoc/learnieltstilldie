@@ -65,9 +65,10 @@ const DEFAULT_SETTINGS = {
   thesisMaxSessions: 4,
   dailyNewWords: 10,     // mức trần từ mới mỗi ngày
   vocabMinutes: 30,      // thời gian cho từ vựng mỗi ngày; kế hoạch tự tính số từ mới vừa sức (core.vocabBudgetPlan)
-  // "Dự án của bạn" trong Phòng phỏng vấn: thư mục dự án và các file AI được đọc (mỗi dòng một đường dẫn tương đối)
-  projectDir: 'E:\\baitap\\xom-lay',
-  projectFiles: ['server/src/room.ts', 'server/src/roomManager.ts', 'server/src/games/engine.ts', 'server/src/games/wordchain.ts', 'app/src/useGame.ts', 'app/src/screens/WordChainScreen.tsx'].join('\n'),
+  // "Dự án của bạn" trong Phòng phỏng vấn: danh sách nhiều dự án (đợt U3) + giữ khóa cũ để tương thích ngược
+  projectDir: Proj.DEFAULT_LEGACY_PROJECT_DIR,
+  projectFiles: Proj.DEFAULT_LEGACY_PROJECT_FILES,
+  projectDirs: Proj.normalizeProjectDirs(null, Proj.DEFAULT_LEGACY_PROJECT_DIR, Proj.DEFAULT_LEGACY_PROJECT_FILES),
   // Mục 7: bật/tắt track đưa vào nhiệm vụ hằng ngày (mặc định bật hết, không khóa track theo ngày)
   enabledTracks: Core.normalizeEnabledTracks(null),
   // Đợt H: mặc định tắt — Kotlin và các dự án chỉ vào kế hoạch hằng ngày từ ngày bắt đầu gợi ý trong lộ trình
@@ -102,7 +103,9 @@ function sanitizeRoadmapProjects(raw) {
   });
   return out;
 }
-let settings = Object.assign({}, DEFAULT_SETTINGS, readJson('settings.json', {}));
+const rawSettings = readJson('settings.json', {});
+let settings = Object.assign({}, DEFAULT_SETTINGS, rawSettings);
+settings.projectDirs = Proj.normalizeProjectDirs(rawSettings.projectDirs, settings.projectDir, settings.projectFiles);
 settings.enabledTracks = Core.normalizeEnabledTracks(settings.enabledTracks);
 settings.earlyTracks = settings.earlyTracks === true;
 settings.autoPipFocus = settings.autoPipFocus !== false;
@@ -439,41 +442,57 @@ function pruneRecordings() {
   } catch (e) { /* chưa có thư mục */ }
 }
 
-// ---------------- Dự án của bạn (Phòng phỏng vấn) ----------------
-function projectFileList() { return Proj.parseFileList(settings.projectFiles); }
-function projectInfo() {
-  const dir = settings.projectDir;
-  let exists = false;
-  try { exists = fs.statSync(dir).isDirectory(); } catch (e) { /* không có thư mục */ }
-  const files = projectFileList().map(p => {
-    if (!exists) return { path: p, ok: false, error: 'Không thấy thư mục dự án' };
-    const r = Proj.safeRead(dir, p);
-    if (r.error) return { path: p, ok: false, error: r.error };
-    const chunks = Proj.chunkText(r.text, Proj.CHUNK_CHARS);
-    return { path: p, ok: true, bytes: r.bytes, lines: r.text.split('\n').length, chunks: chunks.map(c => ({ start: c.start, end: c.end })) };
-  });
-  return { dir, name: path.basename(dir || ''), exists, files };
+// ---------------- Dự án của bạn (Phòng phỏng vấn · nhiều dự án) ----------------
+function resolveInterviewProject(projectId) {
+  const pid = String(projectId || '').trim();
+  const found = Proj.findProjectDir(settings.projectDirs, pid);
+  if (!found) {
+    if (pid) throw new Error('Không tìm thấy dự án "' + pid + '" trong Cài đặt');
+    throw new Error('Chưa cấu hình dự án nào trong Cài đặt');
+  }
+  return found;
 }
-// Một đoạn code đã che bí mật. Chỉ đọc file có trong danh sách của Cài đặt.
-function projectExcerpt(file, chunk) {
-  const rel = Proj.normRel(file);
-  if (!projectFileList().includes(rel)) throw new Error('File "' + rel + '" không có trong danh sách file của Cài đặt');
-  const r = Proj.safeRead(settings.projectDir, rel);
-  if (r.error) throw new Error(rel + ': ' + r.error);
-  const chunks = Proj.chunkText(Proj.redactSecrets(r.text), Proj.CHUNK_CHARS);
-  const i = Math.max(0, Math.min(chunks.length - 1, Number(chunk) || 0));
-  return { file: rel, index: i, total: chunks.length, start: chunks[i].start, end: chunks[i].end, totalLines: r.text.split('\n').length, text: chunks[i].text };
+function projectInfo(projectId) {
+  const pid = String(projectId || '').trim();
+  const proj = Proj.findProjectDir(settings.projectDirs, pid);
+  if (!proj) {
+    return {
+      projectId: pid,
+      id: pid,
+      dir: '',
+      name: '',
+      exists: false,
+      auto: true,
+      files: [],
+      error: pid ? ('Không tìm thấy dự án "' + pid + '"') : 'Chưa cấu hình dự án nào trong Cài đặt',
+    };
+  }
+  return Proj.inspectProject(proj);
 }
-function projectReadme() {
-  const r = Proj.safeRead(settings.projectDir, 'README.md');
-  return r.error ? '' : Proj.redactSecrets(r.text).slice(0, 1500);
+function allProjectsInfo() {
+  const list = Array.isArray(settings.projectDirs) ? settings.projectDirs : [];
+  return { projects: list.map(p => Proj.inspectProject(p)) };
+}
+// Một đoạn code đã che bí mật, luôn đọc trong đúng thư mục dự án qua Proj.safeRead.
+function projectExcerpt(file, chunk, projectId) {
+  const proj = resolveInterviewProject(projectId);
+  return Proj.readProjectExcerpt(proj, file, chunk);
+}
+function projectReadme(projectId) {
+  const proj = Proj.findProjectDir(settings.projectDirs, projectId);
+  return proj ? Proj.readProjectReadme(proj) : '';
 }
 // Gắn code vào input của các việc phỏng vấn dự án, ngay trên server.
 function enrichProject(taskName, input) {
   if (taskName === 'interview_discuss') {
     if (!input || !input.card || input.card.track !== 'project') return input;
-    const ex = projectExcerpt(input.card.file, input.card.chunk);
-    return Object.assign({}, input, { project: { name: path.basename(settings.projectDir || ''), readme: '' }, excerpt: ex });
+    const parsed = Proj.parseProjectCardId(input.card.id);
+    const pid = String(input.projectId || input.card.projectId || (parsed && parsed.projectId) || '').trim();
+    const proj = resolveInterviewProject(pid);
+    const file = input.card.file || (parsed && parsed.file);
+    const chunk = input.card.chunk !== undefined ? input.card.chunk : (parsed && parsed.chunk);
+    const ex = Proj.readProjectExcerpt(proj, file, chunk);
+    return Object.assign({}, input, { project: { id: proj.id, name: proj.name || path.basename(proj.dir || ''), readme: '' }, excerpt: ex });
   }
   if (taskName === 'interview_summary') {
     // Chia ngân sách code cho các câu về dự án để cả prompt tổng kết vẫn dưới giới hạn dòng lệnh.
@@ -482,13 +501,24 @@ function enrichProject(taskName, input) {
     const items = (input.items || []).map(it => {
       if (!it.card || it.card.track !== 'project') return it;
       let code = '';
-      try { code = projectExcerpt(it.card.file, it.card.chunk).text.slice(0, budget); } catch (e) { code = '(không đọc được file: ' + e.message + ')'; }
+      try {
+        const parsed = Proj.parseProjectCardId(it.card.id);
+        const pid = String(it.card.projectId || (parsed && parsed.projectId) || input.projectId || '').trim();
+        const file = it.card.file || (parsed && parsed.file);
+        const chunk = it.card.chunk !== undefined ? it.card.chunk : (parsed && parsed.chunk);
+        code = projectExcerpt(file, chunk, pid).text.slice(0, budget);
+      } catch (e) { code = '(không đọc được file: ' + e.message + ')'; }
       return Object.assign({}, it, { code });
     });
     return Object.assign({}, input, { items });
   }
-  const ex = projectExcerpt(input.file, input.chunk);
-  return Object.assign({}, input, { project: { name: path.basename(settings.projectDir || ''), readme: projectReadme() }, excerpt: ex });
+  const pid = String((input && input.projectId) || '').trim();
+  const proj = resolveInterviewProject(pid);
+  const ex = Proj.readProjectExcerpt(proj, input.file, input.chunk);
+  return Object.assign({}, input, {
+    project: { id: proj.id, name: proj.name || path.basename(proj.dir || ''), readme: Proj.readProjectReadme(proj) },
+    excerpt: ex,
+  });
 }
 
 // ---------------- Mentor dự án cho từng project trong Lộ trình (mục 7) ----------------
@@ -684,10 +714,29 @@ async function api(req, res, pathname, query) {
       if (b[k] === undefined) return;
       if (k === 'enabledTracks') next.enabledTracks = Core.normalizeEnabledTracks(b.enabledTracks);
       else if (k === 'roadmapProjects') next.roadmapProjects = sanitizeRoadmapProjects(b.roadmapProjects);
+      else if (k === 'projectDirs') next.projectDirs = Proj.normalizeProjectDirs(b.projectDirs, next.projectDir, next.projectFiles);
       else if (k === 'toeicTarget') next.toeicTarget = Core.normalizeToeicTarget(b.toeicTarget);
       else if (typeof DEFAULT_SETTINGS[k] === 'boolean') next[k] = b[k] === true || b[k] === 'true' || b[k] === '1' || b[k] === 'on';
       else next[k] = typeof DEFAULT_SETTINGS[k] === 'number' ? Number(b[k]) : String(b[k]);
     });
+    if (b.projectDirs !== undefined) {
+      const legacyEntry = next.projectDirs.find(p => p.id === 'xom-lay') || next.projectDirs[0];
+      if (legacyEntry) {
+        next.projectDir = legacyEntry.dir;
+        if (legacyEntry.files !== undefined) next.projectFiles = legacyEntry.files;
+      }
+    } else if (b.projectDir !== undefined || b.projectFiles !== undefined) {
+      const curList = Array.isArray(next.projectDirs) ? next.projectDirs.slice() : Proj.normalizeProjectDirs(null, next.projectDir, next.projectFiles);
+      const xIdx = curList.findIndex(p => p && p.id === 'xom-lay');
+      if (xIdx >= 0) {
+        const updated = Object.assign({}, curList[xIdx], { dir: String(next.projectDir || '').trim() });
+        const fStr = String(next.projectFiles || '').trim();
+        if (fStr) updated.files = fStr;
+        else delete updated.files;
+        curList[xIdx] = updated;
+        next.projectDirs = curList;
+      }
+    }
     next.dailyNewWords = Math.max(1, Math.min(50, Math.round(Number(next.dailyNewWords) || 10)));
     next.vocabMinutes = Math.max(10, Math.min(120, Math.round(Number(next.vocabMinutes) || 30)));
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
@@ -986,9 +1035,12 @@ async function api(req, res, pathname, query) {
     res.writeHead(200, { 'Content-Type': 'audio/webm', 'Content-Length': st.size, 'Cache-Control': 'no-store' });
     return fs.createReadStream(file).pipe(res);
   }
-  if (pathname === '/api/project/files' && m === 'GET') return send(res, 200, projectInfo());
+  if (pathname === '/api/project/files' && m === 'GET') {
+    if (query.get('all') === '1') return send(res, 200, allProjectsInfo());
+    return send(res, 200, projectInfo(query.get('projectId')));
+  }
   if (pathname === '/api/project/excerpt' && m === 'GET') {
-    try { return send(res, 200, projectExcerpt(query.get('file'), query.get('chunk'))); }
+    try { return send(res, 200, projectExcerpt(query.get('file'), query.get('chunk'), query.get('projectId'))); }
     catch (e) { return send(res, 400, { error: e.message }); }
   }
   if (pathname === '/api/grammar/cache' && m === 'GET') {
