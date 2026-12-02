@@ -10,9 +10,9 @@ Lập ngày 2026-12-02. Giả định còn 2 tuần: Ngày 1 là thứ Tư 2/12,
    - **CopyPro AI Copywriting** (`E:\THUCTAP\NT114.Q21-Web-Copy-Writing`): 3 luồng Generate, Plagiarism, Fine-tuning.
    - **AIPOWER – Demand Planning**: không có code trên máy, ôn theo lời kể. Gồm các màn hình Seasonal, Scenario và Consensus Forecast, Adjustment kèm lịch sử, audit log, kiểm tra Sell-in/Sell-out.
 4. Trả lời được câu hỏi nền tảng mà CV kéo theo:
-   - JS/TS, React, Next.js, Node/Express, MongoDB;
-   - **mạng máy tính**, vì bạn học ngành Mạng máy tính và Truyền thông dữ liệu nên chắc chắn bị hỏi;
+   - đúng các công nghệ có trong CV và trong code 2 dự án: JS/TS, React, Next.js, TanStack Query, Zustand, React Hook Form, axios, Tailwind/shadcn, Node/Express, JWT/bcrypt/OTP/RBAC, Joi, MongoDB/Mongoose, Multer/Cloudinary, VNPay/ZaloPay, tích hợp AI, hệ gợi ý, Git (luyện ở tab Phỏng vấn theo CV → Luyện theo chủ đề);
    - OOP, Git, SQL cơ bản.
+   - (3/12: bỏ phần Mạng máy tính theo yêu cầu, chỉ ôn những gì có trong CV.)
 5. Có sẵn phần "Tell me about yourself" dài 60–90 giây, câu trả lời "Why Motorola Solutions?" và 2–3 câu hỏi để hỏi lại người phỏng vấn.
 
 ## Nhịp mỗi ngày (khoảng 4 giờ, chạy song song với TOEIC và khóa luận đang có trong Trạm học)
@@ -34,7 +34,7 @@ Quy tắc: mỗi ngày phải có sản phẩm, gồm bài DSA được Accepted
 | 3 · T6 4/12 | Two pointers: chuỗi đối xứng, đẩy số 0, tổng hai số đã sắp xếp, bể nước | **project1**: đăng nhập JWT bằng cookie, middleware phân quyền theo vai trò. Vẽ luồng login | Node/Express: thứ tự middleware, error middleware, validation (Joi), CORS |
 | 4 · T7 5/12 | Sliding window: cổ phiếu, chuỗi con không lặp, đoạn con tổng đạt mục tiêu | **project1**: giỏ hàng, đặt tour, VNPay/ZaloPay (redirect, IPN/callback, kiểm chữ ký, idempotency). Vẽ luồng thanh toán | MongoDB/Mongoose: schema, index, populate và aggregate, phân trang |
 | 5 · CN 6/12 | Stack: ngoặc hợp lệ, RPN, nhiệt độ ấm hơn, giải mã chuỗi | **project1**: recommendation (content-based, collaborative, ALS, hybrid score, TensorFlow.js xếp hạng lại). Vẽ luồng | Ghi âm bài kể project1 trong 2 phút, xem mục "Mẫu câu" bên dưới |
-| 6 · T2 7/12 | Binary search: cơ bản, vị trí chèn, mảng xoay, tốc độ tối thiểu | **CopyPro**: tổng quan backend `/api/*` và frontend Next.js App Router. Vẽ kiến trúc | **Mạng máy tính:** OSI/TCP-IP, TCP và UDP, 3-way handshake, DNS, HTTP/HTTPS/TLS, REST |
+| 6 · T2 7/12 | Binary search: cơ bản, vị trí chèn, mảng xoay, tốc độ tối thiểu | **CopyPro**: tổng quan backend `/api/*` và frontend Next.js App Router. Vẽ kiến trúc | **TypeScript và Next.js App Router:** type/interface, generics, Server/Client Component, biến môi trường `NEXT_PUBLIC_` |
 | 7 · T3 8/12 | Linked list: đảo ngược, gộp, đối xứng, xóa nút thứ n từ cuối | **CopyPro**: luồng Generate (form, `/api/contents/generate`, auth, quota, chọn model, gọi AI, lưu `Content` và `UsageLog`). Vẽ luồng | React: render, hooks, `useMemo`/`useCallback`, state; Next.js: Server/Client Component, SSR/SSG |
 
 ## Tuần 2 (9/12 – 15/12): đào sâu, phỏng vấn thử, chạy nước rút

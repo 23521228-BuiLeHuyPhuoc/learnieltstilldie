@@ -77,7 +77,7 @@ t('update_study_plan: tier strong, lọc id hợp lệ và chống trùng', () =
   assert.throws(() => spec.validate({ grammar: [], words: [], concepts: [] }, input));
 });
 
-t('update_study_plan: prompt thật với đủ 133 ngữ pháp + 61 thẻ vẫn dưới giới hạn 26.000 ký tự', () => {
+t('update_study_plan: prompt thật với đủ ngữ pháp + toàn bộ kho thẻ vẫn dưới 25.000 ký tự (quá 150 thẻ thì chỉ gửi id)', () => {
   const root = path.join(__dirname, '..');
   const grammar = JSON.parse(fs.readFileSync(path.join(root, 'data', 'grammar', 'topics.json'), 'utf8'));
   const cards = JSON.parse(fs.readFileSync(path.join(root, 'data', 'cards', 'cards.json'), 'utf8'));
@@ -90,6 +90,29 @@ t('update_study_plan: prompt thật với đủ 133 ngữ pháp + 61 thẻ vẫn
     cardIds: cards.cards.map(c => ({ id: c.id, concept: c.concept })),
   });
   assert.ok(pr.length < 25000, 'prompt quá dài: ' + pr.length);
+  assert.ok(pr.includes('cvt-tq-invalidate-setdata'), 'phải còn id thẻ');
+  // Ít thẻ thì vẫn kèm tên chủ đề rút gọn
+  const few = TASKS.update_study_plan.prompt({ cardIds: [{ id: 'rn-useeffect', concept: 'useEffect and the dependency array in React Native' }] });
+  assert.ok(few.includes('rn-useeffect: useEffect and the dependency array'));
+});
+
+t('grade_cv_answer: tier fast, prompt có câu hỏi + ý chính + câu trả lời, validate lọc rác và ép điểm', () => {
+  const spec = TASKS.grade_cv_answer;
+  assert.strictEqual(spec.tier, 'fast');
+  const card = { id: 'cvt-tq-stale-gc', concept: 'TanStack Query: staleTime vs gcTime', summary: 'x', key_points: ['staleTime is how long data counts as fresh.'], pitfalls: ['Nhầm hai khái niệm'], applies_to: 'CopyPro' };
+  const pr = spec.prompt({ card, answer: 'staleTime means data is fresh for some time' });
+  assert.ok(pr.includes('TanStack Query: staleTime vs gcTime') && pr.includes('staleTime is how long data counts as fresh.') && pr.includes('data is fresh for some time'));
+  const out = spec.validate({
+    score: '4', covered: ['fresh window', '', 3], missing: ['gcTime removes unused cache'], wrong: [],
+    english_fixes: [{ said: 'data is fresh', better: 'the data stays fresh', why_vi: 'tự nhiên hơn' }, { said: 'x' }],
+    better_answer_en: '  staleTime controls freshness...  ', comment_vi: 'Tốt, thêm gcTime.',
+  });
+  assert.strictEqual(out.score, 4);
+  assert.deepStrictEqual(out.covered, ['fresh window']);
+  assert.strictEqual(out.english_fixes.length, 1);
+  assert.strictEqual(out.better_answer_en, 'staleTime controls freshness...');
+  assert.throws(() => spec.validate({ score: 7, better_answer_en: 'a', comment_vi: 'b' }));
+  assert.throws(() => spec.validate({ score: 3, better_answer_en: '', comment_vi: 'b' }));
 });
 
 t('grammar_spot buffer: lọc câu hợp lệ, chống sửa y nguyên và lọc topicId', () => {

@@ -12,8 +12,8 @@
         { "label": "DSA: Tìm cặp có tổng", "href": "#/dsa/two-sum" },
         { "label": "DSA: Kiểm tra trùng lặp", "href": "#/dsa/contains-duplicate" },
         { "label": "DSA: Hai chuỗi đảo chữ", "href": "#/dsa/valid-anagram" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" },
-        { "label": "Luyện nói TOEIC", "href": "#/speaking" }
+        { "label": "Luyện nói TOEIC", "href": "#/speaking" },
+        { "label": "Luyện thẻ CV: Giới thiệu bản thân", "href": "#/phong-van-cv/luyen?topic=intro" }
       ]
     },
     {
@@ -28,8 +28,7 @@
         { "label": "DSA: Tích mảng trừ chính nó", "href": "#/dsa/product-except-self" },
         { "label": "DSA: Top-k phổ biến", "href": "#/dsa/top-k-frequent" },
         { "label": "Luồng: Request MVC (project1)", "href": "#/luong-du-an/travel-booking/request-mvc" },
-        { "label": "Phỏng vấn JS (English)", "href": "#/phong-van?track=js&lang=en" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: JavaScript", "href": "#/phong-van-cv/luyen?topic=js" }
       ]
     },
     {
@@ -45,7 +44,9 @@
         { "label": "DSA: Tổng hai số đã sắp xếp", "href": "#/dsa/two-sum-sorted" },
         { "label": "DSA: Bể chứa nước lớn nhất", "href": "#/dsa/max-water-container" },
         { "label": "Luồng: Đăng nhập JWT & RBAC", "href": "#/luong-du-an/travel-booking/auth-jwt-rbac" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: Express.js", "href": "#/phong-van-cv/luyen?topic=express" },
+        { "label": "Luyện thẻ CV: Xác thực & bảo mật", "href": "#/phong-van-cv/luyen?topic=auth" },
+        { "label": "Luyện thẻ CV: Joi", "href": "#/phong-van-cv/luyen?topic=joi" }
       ]
     },
     {
@@ -61,7 +62,8 @@
         { "label": "DSA: Đoạn con ngắn nhất", "href": "#/dsa/min-subarray-len" },
         { "label": "Luồng: Giỏ hàng tới đơn hàng", "href": "#/luong-du-an/travel-booking/cart-to-order" },
         { "label": "Luồng: Thanh toán VNPay/ZaloPay", "href": "#/luong-du-an/travel-booking/payment-vnpay-zalopay" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: MongoDB & Mongoose", "href": "#/phong-van-cv/luyen?topic=mongo" },
+        { "label": "Luyện thẻ CV: Thanh toán", "href": "#/phong-van-cv/luyen?topic=pay" }
       ]
     },
     {
@@ -78,7 +80,9 @@
         { "label": "DSA: Giải mã chuỗi nén", "href": "#/dsa/decode-string" },
         { "label": "Luồng: Ghi nhận hành vi", "href": "#/luong-du-an/travel-booking/behavior-tracking" },
         { "label": "Luồng: Gợi ý lai (Hybrid)", "href": "#/luong-du-an/travel-booking/hybrid-recommendation" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: Dự án Travel Booking", "href": "#/phong-van-cv/luyen?topic=travel" },
+        { "label": "Luyện thẻ CV: Hệ gợi ý", "href": "#/phong-van-cv/luyen?topic=rec" },
+        { "label": "Luyện thẻ CV: Cache", "href": "#/phong-van-cv/luyen?topic=cache" }
       ]
     },
     {
@@ -86,15 +90,16 @@
       "dsaText": "Binary search: cơ bản, vị trí chèn, mảng xoay, tốc độ tối thiểu",
       "dsa": ["binary-search", "search-insert-pos", "find-min-rotated", "koko-eating-speed"],
       "project": "CopyPro: tổng quan backend /api/* và frontend Next.js App Router. Vẽ kiến trúc",
-      "cv": "Mạng máy tính: OSI/TCP-IP, TCP và UDP, 3-way handshake, DNS, HTTP/HTTPS/TLS, REST",
-      "speak": "Trả lời câu hỏi Mạng máy tính bằng tiếng Anh và giải thích kiến trúc Next.js + Express của CopyPro",
+      "cv": "TypeScript và Next.js App Router: type/interface, generics, Server/Client Component, biến môi trường NEXT_PUBLIC_",
+      "speak": "Trả lời câu hỏi TypeScript và Next.js bằng tiếng Anh, giải thích kiến trúc Next.js + Express của CopyPro",
       "links": [
         { "label": "DSA: Tìm kiếm nhị phân", "href": "#/dsa/binary-search" },
         { "label": "DSA: Vị trí chèn mảng tăng", "href": "#/dsa/search-insert-pos" },
         { "label": "DSA: Min trong mảng xoay", "href": "#/dsa/find-min-rotated" },
         { "label": "DSA: Tốc độ tối thiểu", "href": "#/dsa/koko-eating-speed" },
         { "label": "Luồng: Kiến trúc CopyPro", "href": "#/luong-du-an/copypro/architecture-nextjs-express" },
-        { "label": "Phỏng vấn Mạng máy tính (English)", "href": "#/phong-van?track=net&lang=en" }
+        { "label": "Luyện thẻ CV: TypeScript", "href": "#/phong-van-cv/luyen?topic=ts" },
+        { "label": "Luyện thẻ CV: Next.js", "href": "#/phong-van-cv/luyen?topic=next" }
       ]
     },
     {
@@ -102,7 +107,7 @@
       "dsaText": "Linked list: đảo ngược, gộp, đối xứng, xóa nút thứ n từ cuối",
       "dsa": ["reverse-linked-list", "merge-two-lists", "palindrome-linked-list", "remove-nth-from-end"],
       "project": "CopyPro: luồng Generate (form, /api/contents/generate, auth, quota, chọn model, gọi AI, lưu Content và UsageLog). Vẽ luồng",
-      "cv": "React: render, hooks, useMemo/useCallback, state; Next.js: Server/Client Component, SSR/SSG",
+      "cv": "React: render, hooks, useMemo/useCallback, state; TanStack Query: useQuery, useMutation, invalidate; Zustand",
       "speak": "Kể lại luồng Generate của CopyPro bằng tiếng Anh (đủ bước auth, quota, chọn model, lưu log)",
       "links": [
         { "label": "DSA: Đảo ngược danh sách", "href": "#/dsa/reverse-linked-list" },
@@ -110,7 +115,9 @@
         { "label": "DSA: Danh sách đối xứng", "href": "#/dsa/palindrome-linked-list" },
         { "label": "DSA: Xóa nút thứ n từ cuối", "href": "#/dsa/remove-nth-from-end" },
         { "label": "Luồng: Tạo nội dung AI (CopyPro)", "href": "#/luong-du-an/copypro/ai-content-generate" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: React", "href": "#/phong-van-cv/luyen?topic=react" },
+        { "label": "Luyện thẻ CV: TanStack Query", "href": "#/phong-van-cv/luyen?topic=tq" },
+        { "label": "Luyện thẻ CV: Zustand", "href": "#/phong-van-cv/luyen?topic=zustand" }
       ]
     },
     {
@@ -127,7 +134,9 @@
         { "label": "DSA: Duyệt cây theo tầng", "href": "#/dsa/level-order-tree" },
         { "label": "DSA: Kiểm tra cây BST", "href": "#/dsa/validate-bst" },
         { "label": "Luồng: Kiểm tra đạo văn", "href": "#/luong-du-an/copypro/plagiarism-check" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: Dự án CopyPro", "href": "#/phong-van-cv/luyen?topic=copypro" },
+        { "label": "Luyện thẻ CV: Tích hợp AI/LLM", "href": "#/phong-van-cv/luyen?topic=ai" },
+        { "label": "Luyện thẻ CV: Upload file", "href": "#/phong-van-cv/luyen?topic=upload" }
       ]
     },
     {
@@ -145,7 +154,9 @@
         { "label": "Luồng: Fine-tuning CopyPro", "href": "#/luong-du-an/copypro/fine-tuning-pipeline" },
         { "label": "Luồng: AIPOWER Scenario Forecast", "href": "#/luong-du-an/aipower-demand-planning/scenario-forecast-overlay" },
         { "label": "Luồng: AIPOWER Audit & Sell-in/out", "href": "#/luong-du-an/aipower-demand-planning/forecast-allocation-audit" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: Thực tập AIPOWER", "href": "#/phong-van-cv/luyen?topic=aipower" },
+        { "label": "Luyện thẻ CV: React Hook Form", "href": "#/phong-van-cv/luyen?topic=rhf" },
+        { "label": "Luyện thẻ CV: axios", "href": "#/phong-van-cv/luyen?topic=axios" }
       ]
     },
     {
@@ -160,6 +171,8 @@
         { "label": "DSA: Không chọn hai ô kề", "href": "#/dsa/house-robber" },
         { "label": "DSA: Đổi tiền ít xu nhất", "href": "#/dsa/coin-change" },
         { "label": "Phỏng vấn Dự án (English)", "href": "#/phong-van?track=project&lang=en" },
+        { "label": "Luyện thẻ CV: Câu hỏi hành vi STAR", "href": "#/phong-van-cv/luyen?topic=star" },
+        { "label": "Luyện thẻ CV: Node.js", "href": "#/phong-van-cv/luyen?topic=node" },
         { "label": "Phỏng vấn CV & hành vi (English)", "href": "#/phong-van?track=cv&lang=en" }
       ]
     },
@@ -168,7 +181,7 @@
       "dsaText": "Interval và heap: trùng lịch, gộp khoảng, viên đá cuối",
       "dsa": ["can-attend-meetings", "merge-intervals", "last-stone-weight"],
       "project": "Phỏng vấn AI chế độ Dự án với CopyPro, bằng English",
-      "cv": "OOP: 4 tính chất, interface và abstract class, SOLID cơ bản; Git: merge/rebase, xử lý conflict",
+      "cv": "OOP: 4 tính chất, interface và abstract class, SOLID cơ bản; Git: merge/rebase, xử lý conflict, pull request",
       "speak": "Trả lời câu hỏi OOP, Git và bảo vệ các quyết định kỹ thuật trong CopyPro bằng tiếng Anh",
       "links": [
         { "label": "DSA: Kiểm tra trùng lịch", "href": "#/dsa/can-attend-meetings" },
@@ -176,7 +189,9 @@
         { "label": "DSA: Viên đá cuối cùng", "href": "#/dsa/last-stone-weight" },
         { "label": "Phỏng vấn Dự án (English)", "href": "#/phong-van?track=project&lang=en" },
         { "label": "Phỏng vấn OOP (English)", "href": "#/phong-van?track=oop&lang=en" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: Git & làm việc nhóm", "href": "#/phong-van-cv/luyen?topic=git" },
+        { "label": "Luyện thẻ CV: HTML & CSS", "href": "#/phong-van-cv/luyen?topic=web" },
+        { "label": "Luyện thẻ CV: Tailwind & UI", "href": "#/phong-van-cv/luyen?topic=tw" }
       ]
     },
     {
@@ -190,7 +205,8 @@
         { "label": "DSA: Mảng con tổng bằng k", "href": "#/dsa/subarray-sum-k" },
         { "label": "DSA: Chuỗi đối xứng dài nhất", "href": "#/dsa/longest-palindrome-substring" },
         { "label": "Ôn toàn bộ Luồng dự án", "href": "#/luong-du-an" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: Why Motorola & giới thiệu", "href": "#/phong-van-cv/luyen?topic=intro" },
+        { "label": "Luyện thẻ CV: Triển khai & cấu hình", "href": "#/phong-van-cv/luyen?topic=deploy" }
       ]
     },
     {
@@ -198,13 +214,13 @@
       "dsaText": "Làm lại toàn bộ bài đã sai trong 12 ngày",
       "dsa": [],
       "project": "Phỏng vấn thử trọn buổi 45 phút: giới thiệu, CV, 1 bài DSA, 1 dự án, câu hỏi hỏi lại",
-      "cv": "Tổng kiểm tra các câu dễ vấp ở track CV và Mạng máy tính bằng tiếng Anh",
+      "cv": "Tổng kiểm tra các câu dễ vấp ở mọi chủ đề CV bằng tiếng Anh (bấm Luyện ngay nhiều lượt)",
       "speak": "Ghi âm cả buổi phỏng vấn thử 45 phút, nghe lại và sửa các câu bị vấp",
       "links": [
         { "label": "DSA: Làm lại bài đã sai", "href": "#/dsa" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" },
-        { "label": "Phỏng vấn Mạng máy tính (English)", "href": "#/phong-van?track=net&lang=en" },
-        { "label": "Ôn Luồng dự án", "href": "#/luong-du-an" }
+        { "label": "Ôn Luồng dự án", "href": "#/luong-du-an" },
+        { "label": "Luyện thẻ CV: câu cần ôn", "href": "#/phong-van-cv/luyen?topic=all" },
+        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
       ]
     },
     {
@@ -219,7 +235,7 @@
         { "label": "DSA: Chỉ số cân bằng", "href": "#/dsa/pivot-index" },
         { "label": "DSA: Số xuất hiện một lần", "href": "#/dsa/single-number" },
         { "label": "Đọc lướt Luồng dự án", "href": "#/luong-du-an" },
-        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+        { "label": "Luyện thẻ CV: Giới thiệu bản thân", "href": "#/phong-van-cv/luyen?topic=intro" }
       ]
     }
   ]

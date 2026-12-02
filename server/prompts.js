@@ -1325,6 +1325,51 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
     validate: (out, input) => validateInterviewReply(out, input),
   },
 
+  // Luyện thẻ CV (#/phong-van-cv/luyen): người học trả lời một câu hỏi phỏng vấn theo CV bằng tiếng Anh, chấm 1 lượt (không hỏi vặn).
+  grade_cv_answer: {
+    tier: 'fast',
+    prompt: ({ card, answer }) => {
+      const c = card || {};
+      return `${HEAD}
+You are a friendly senior engineer interviewing a Vietnamese final-year student for a Software Engineer Intern role (Motorola Solutions). The question is about a technology or project on the student's CV, and the student answered in English.
+Interview question: "${String(c.concept || '').slice(0, 200)}"
+Reference card (facts about the student's real projects and the technology; use it to check correctness, NOT as a word-for-word checklist):
+${JSON.stringify(cardRefObj(c, false))}
+Student's answer:
+"""${String(answer || '').slice(0, 3000)}"""
+GRADING RULES:
+- Judge understanding and correctness for an intern level. Accept the student's own words; a key point counts as covered if its core idea is clearly there.
+- "covered": 0-5 short English phrases naming the key ideas the student got right.
+- "missing": 0-4 short English phrases naming the most important key ideas that were missing or wrong (most important first). If the answer is empty or off-topic, list the main key ideas.
+- "wrong": 0-3 short Vietnamese sentences pointing out factual mistakes in the answer (empty [] if none). Never invent facts about the student's projects beyond the reference card.
+- "english_fixes": up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English, "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty.
+- "score": integer 1-5 (5 = correct, complete for an intern and clearly explained; 4 = correct with a small gap; 3 = partly correct, missing an important idea; 2 = mostly missing or with a major mistake; 1 = empty, off-topic or wrong).
+- "better_answer_en": a natural spoken answer (60-110 words) the student could say in the interview, built from the student's answer plus the reference card, first person when talking about the student's projects. Use only facts from the reference card.
+- "comment_vi": 1-2 short, encouraging, concrete Vietnamese sentences on what to improve.
+Return ONLY a JSON object:
+{"score": integer 1-5, "covered": [string], "missing": [string], "wrong": [string], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "better_answer_en": string, "comment_vi": string}`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu kết quả chấm');
+      const score = Math.round(Number(out.score));
+      need(isInt(score, 1, 5), 'Điểm phải là số nguyên 1–5');
+      need(isStr(out.better_answer_en) && isStr(out.comment_vi), 'Thiếu câu trả lời mẫu hoặc nhận xét');
+      const strs = (v, n, len) => arr(v).filter(isStr).map(x => x.trim().slice(0, len)).filter(Boolean).slice(0, n);
+      return {
+        score,
+        covered: strs(out.covered, 6, 200),
+        missing: strs(out.missing, 5, 200),
+        wrong: strs(out.wrong, 3, 300),
+        english_fixes: arr(out.english_fixes)
+          .filter(x => x && typeof x === 'object' && isStr(x.said) && isStr(x.better))
+          .slice(0, 4)
+          .map(x => ({ said: x.said.trim().slice(0, 300), better: x.better.trim().slice(0, 300), why_vi: isStr(x.why_vi) ? x.why_vi.trim().slice(0, 300) : '' })),
+        better_answer_en: out.better_answer_en.trim().slice(0, 1500),
+        comment_vi: out.comment_vi.trim().slice(0, 600),
+      };
+    },
+  },
+
   // "Dự án của bạn": server gắn sẵn input.excerpt (đoạn code đã che bí mật) và input.project trước khi gọi prompt.
   interview_ask_project: {
     tier: 'fast',
@@ -1862,9 +1907,10 @@ Return a JSON object:
       const gList = Array.isArray(grammarIds) && grammarIds.length
         ? '\nAvailable grammar topic IDs (ONLY choose IDs from this exact list):\n' + grammarIds.map(g => (typeof g === 'string' ? g : g.id + ': ' + g.title)).join('\n')
         : '';
+      // Chỉ giữ 40 ký tự đầu của concept; quá 150 thẻ thì chỉ gửi id (id đã mô tả chủ đề), vì kho thẻ lớn dần (362 thẻ từ 3/12)
+      const idOnly = Array.isArray(cardIds) && cardIds.length > 150;
       const cList = Array.isArray(cardIds) && cardIds.length
-        // Chỉ giữ 40 ký tự đầu của concept: id đã đủ để chọn, mà kho thẻ lớn dần (205 thẻ từ 2/12) làm prompt quá dài
-        ? '\nAvailable interview knowledge card IDs (ONLY choose cardIds from this exact list):\n' + cardIds.map(c => (typeof c === 'string' ? c : c.id + ': ' + String(c.concept || '').slice(0, 40))).join('\n')
+        ? '\nAvailable interview knowledge card IDs (ONLY choose cardIds from this exact list):\n' + cardIds.map(c => (typeof c === 'string' ? c : (idOnly ? c.id : c.id + ': ' + String(c.concept || '').slice(0, 40)))).join('\n')
         : '';
       return `${HEAD}
 You are a personal study planner for a Vietnamese CS student preparing for TOEIC Speaking & Writing and mobile developer internships (React Native / Android).

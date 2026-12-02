@@ -7198,7 +7198,7 @@
   }
 
   function isMotorolaPracticeTrack(track) {
-    return track === 'cv' || track === 'net';
+    return track === 'cv';
   }
 
   function interviewHasAnswer(iv) {
@@ -7251,7 +7251,10 @@
       const e = flows[fk];
       return !!(e && typeof e === 'object' && (toDayKey(e.day) === k || toDayKey(e.retellDay) === k));
     });
-    const practiced = hasCompletedIv || hasActiveIv || hasFlow;
+    // Luyện thẻ CV (#/phong-van-cv/luyen): mỗi câu đã chấm cộng vào cvDrill.days[ngày]
+    const drillDays = (st.cvDrill && typeof st.cvDrill === 'object' && st.cvDrill.days && typeof st.cvDrill.days === 'object') ? st.cvDrill.days : {};
+    const hasDrill = Number(drillDays[k]) > 0;
+    const practiced = hasCompletedIv || hasActiveIv || hasFlow || hasDrill;
     const done = dsaDone.length === dsaIds.length && practiced;
     return { day: dayNum, dsaDone, dsaTotal: dsaIds.length, practiced, done };
   }
@@ -7271,13 +7274,14 @@
       const qualLink = links.find(l => {
         const h = String(l.href || '');
         if (h.startsWith('#/luong-du-an')) return true;
-        if (h.startsWith('#/phong-van') && /[?&]track=(cv|net)(?:&|$)/.test(h)) return true;
+        if (h.startsWith('#/phong-van-cv/luyen')) return true;
+        if (h.startsWith('#/phong-van?') && /[?&]track=cv(?:&|$)/.test(h)) return true;
         return false;
       });
       if (qualLink) return String(qualLink.href);
       const nonDsa = links.find(l => !String(l.href || '').startsWith('#/dsa'));
       if (nonDsa) return String(nonDsa.href);
-      return '#/phong-van?track=cv&lang=en';
+      return '#/phong-van-cv/luyen?topic=all';
     }
     return links[0] ? String(links[0].href) : '#/luong-du-an';
   }
@@ -7289,7 +7293,7 @@
       : 'DSA: ôn lại bài đã sai';
     const pracPart = st.practiced
       ? 'Đã luyện nói / luồng dự án'
-      : 'Chưa luyện nói (Phỏng vấn CV/mạng hoặc Luồng dự án)';
+      : 'Chưa luyện nói (Luyện thẻ CV, Phỏng vấn CV hoặc Luồng dự án)';
     return dsaPart + ' · ' + pracPart;
   }
 
@@ -7377,7 +7381,7 @@
     return list[0] ? String(list[0].id) : '';
   }
 
-  // Đếm tổng số mục cần ôn của tab "Phỏng vấn theo CV": thẻ track cv + thẻ track net + luồng dự án.
+  // Đếm tổng số mục cần ôn của tab "Phỏng vấn theo CV": thẻ track cv + luồng dự án.
   function cvInterviewCounts(ctx, today) {
     const c = ctx && typeof ctx === 'object' ? ctx : {};
     const k = toDayKey(today === undefined ? dayKey() : today);
@@ -7386,11 +7390,118 @@
     const projects = Array.isArray(c.projects) ? c.projects : [];
     const flowsState = (c.flows && typeof c.flows === 'object') ? c.flows : {};
     const cv = ivTrackSchedule(cards, concepts, 'cv', k).canOn;
-    const net = ivTrackSchedule(cards, concepts, 'net', k).canOn;
     const flows = projects.length
       ? flowReviewList(projects, flowsState, k).length
       : flowDueCount(flowsState, k);
-    return { cv, net, flows, total: cv + net + flows };
+    return { cv, flows, total: cv + flows };
+  }
+
+  // ---------------- Luyện thẻ CV theo chủ đề (#/phong-van-cv/luyen?topic=…) ----------------
+  // Mỗi chủ đề gom các thẻ track cv có id bắt đầu bằng prefix. Thứ tự ở đây là thứ tự hiện trong bảng.
+  const CV_TOPICS = [
+    { id: 'intro', prefix: 'cv-intro-', title: 'Giới thiệu bản thân & Why Motorola', group: 'Giới thiệu & hành vi' },
+    { id: 'star', prefix: 'cv-star-', title: 'Câu hỏi hành vi (STAR)', group: 'Giới thiệu & hành vi' },
+    { id: 'aipower', prefix: 'cv-aipower-', title: 'Thực tập AIPOWER (React + TypeScript)', group: 'Dự án & thực tập' },
+    { id: 'travel', prefix: 'cv-p1-', title: 'Dự án Travel Booking', group: 'Dự án & thực tập' },
+    { id: 'copypro', prefix: 'cv-cp-', title: 'Dự án CopyPro', group: 'Dự án & thực tập' },
+    { id: 'js', prefix: 'cvt-js-', title: 'JavaScript', group: 'Frontend' },
+    { id: 'ts', prefix: 'cvt-ts-', title: 'TypeScript', group: 'Frontend' },
+    { id: 'react', prefix: 'cvt-react-', title: 'React', group: 'Frontend' },
+    { id: 'next', prefix: 'cvt-next-', title: 'Next.js (App Router)', group: 'Frontend' },
+    { id: 'tq', prefix: 'cvt-tq-', title: 'TanStack Query', group: 'Frontend' },
+    { id: 'zustand', prefix: 'cvt-zustand-', title: 'Zustand', group: 'Frontend' },
+    { id: 'rhf', prefix: 'cvt-rhf-', title: 'React Hook Form', group: 'Frontend' },
+    { id: 'axios', prefix: 'cvt-axios-', title: 'axios & tầng service', group: 'Frontend' },
+    { id: 'web', prefix: 'cvt-web-', title: 'HTML & CSS', group: 'Frontend' },
+    { id: 'tw', prefix: 'cvt-tw-', title: 'Tailwind, shadcn/Radix, daisyUI', group: 'Frontend' },
+    { id: 'node', prefix: 'cvt-node-', title: 'Node.js', group: 'Backend' },
+    { id: 'express', prefix: 'cvt-express-', title: 'Express.js', group: 'Backend' },
+    { id: 'auth', prefix: 'cvt-auth-', title: 'Xác thực & bảo mật (JWT, bcrypt, OTP, RBAC)', group: 'Backend' },
+    { id: 'joi', prefix: 'cvt-joi-', title: 'Joi & kiểm tra dữ liệu', group: 'Backend' },
+    { id: 'mongo', prefix: 'cvt-mongo-', title: 'MongoDB & Mongoose', group: 'Backend' },
+    { id: 'upload', prefix: 'cvt-upload-', title: 'Upload file (Multer, Cloudinary)', group: 'Backend' },
+    { id: 'mail', prefix: 'cvt-mail-', title: 'Gửi email (Nodemailer)', group: 'Backend' },
+    { id: 'pug', prefix: 'cvt-pug-', title: 'Pug & render phía server', group: 'Backend' },
+    { id: 'cache', prefix: 'cvt-cache-', title: 'Cache (LRU, HTTP cache)', group: 'Backend' },
+    { id: 'deploy', prefix: 'cvt-deploy-', title: 'Triển khai & cấu hình (Vercel, .env)', group: 'Backend' },
+    { id: 'pay', prefix: 'cvt-pay-', title: 'Thanh toán (VNPay, ZaloPay)', group: 'Tích hợp' },
+    { id: 'ai', prefix: 'cvt-ai-', title: 'Tích hợp AI/LLM', group: 'Tích hợp' },
+    { id: 'rec', prefix: 'cvt-rec-', title: 'Hệ gợi ý (recommendation)', group: 'Tích hợp' },
+    { id: 'git', prefix: 'cvt-git-', title: 'Git & làm việc nhóm', group: 'Tích hợp' },
+  ];
+  const CV_DRILL_ALL = 'all';
+  function cvTopicById(id) {
+    return CV_TOPICS.find(t => t.id === id) || null;
+  }
+  function cvTopicOfCard(cardId) {
+    const id = String(cardId || '');
+    return CV_TOPICS.find(t => id.startsWith(t.prefix)) || null;
+  }
+  // Thẻ của một chủ đề; 'all' = mọi thẻ cv thuộc một chủ đề nào đó. Chủ đề lạ trả [].
+  function cvTopicCards(cards, topicId) {
+    const list = (Array.isArray(cards) ? cards : []).filter(c => c && c.track === 'cv' && c.id);
+    if (topicId === CV_DRILL_ALL) return list.filter(c => cvTopicOfCard(c.id));
+    const tp = cvTopicById(topicId);
+    return tp ? list.filter(c => String(c.id).startsWith(tp.prefix)) : [];
+  }
+  // Bảng chủ đề: tổng thẻ, đã luyện (đã chấm ít nhất 1 lần), điểm TB (trung bình điểm lần gần nhất), cần ôn (đến hạn hoặc còn yếu).
+  function cvTopicStats(cards, concepts, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    let total = 0, practiced = 0, due = 0;
+    const topics = CV_TOPICS.map(tp => {
+      const list = cvTopicCards(cards, tp.id);
+      let p = 0, sum = 0, d = 0;
+      list.forEach(c => {
+        const st = ivCardState(cmap[c.id], k);
+        if (st && st.n) { p++; sum += st.last; }
+        if (ivStateReviewReason(st, k)) d++;
+      });
+      total += list.length; practiced += p; due += d;
+      return { id: tp.id, title: tp.title, group: tp.group, total: list.length, practiced: p, avg: p ? Math.round(sum / p * 10) / 10 : null, due: d };
+    }).filter(t => t.total > 0);
+    return { topics, total, practiced, due };
+  }
+  // Chọn n thẻ cho một lượt luyện: (1) đến hạn/còn yếu, (2) chưa học (chủ đề 'all' thì xoay vòng qua các chủ đề),
+  // (3) đã học chưa đến hạn (điểm thấp, hạn gần trước), (4) cuối cùng mới tới thẻ vừa chấm hôm nay.
+  function cvDrillPick(cards, concepts, topicId, n, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const want = Math.max(1, Math.round(Number(n) || 5));
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    const pool = cvTopicCards(cards, topicId);
+    const stOf = c => ivCardState(cmap[c.id], k);
+    const doneToday = c => { const st = stOf(c); return !!(st && st.n && st.day === k); };
+    const out = [];
+    const seen = new Set();
+    const add = c => { if (out.length < want && c && !seen.has(c.id)) { seen.add(c.id); out.push(c.id); } };
+    ivReviewList(pool, cmap, 'cv', k).filter(x => !doneToday(x.card)).forEach(x => add(x.card));
+    const fresh = pool.filter(c => { const st = stOf(c); return !st || !st.n; });
+    if (topicId === CV_DRILL_ALL) {
+      const byTopic = CV_TOPICS.map(tp => fresh.filter(c => String(c.id).startsWith(tp.prefix))).filter(a => a.length);
+      for (let i = 0; out.length < want && byTopic.some(a => i < a.length); i++) byTopic.forEach(a => add(a[i]));
+    } else {
+      fresh.forEach(add);
+    }
+    pool.filter(c => { const st = stOf(c); return st && st.n && !doneToday(c); })
+      .sort((a, b) => { const x = stOf(a), y = stOf(b); return (x.last - y.last) || (x.due < y.due ? -1 : x.due > y.due ? 1 : 0); })
+      .forEach(add);
+    pool.filter(doneToday).sort((a, b) => stOf(a).last - stOf(b).last).forEach(add);
+    return out;
+  }
+  // Ghi một câu đã chấm vào nhật ký luyện thẻ CV (đếm theo ngày, giữ 60 ngày gần nhất).
+  function cvDrillNote(drill, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const src = (drill && typeof drill === 'object' && drill.days && typeof drill.days === 'object') ? drill.days : {};
+    const days = {};
+    Object.keys(src).filter(isDay).sort().slice(-59).forEach(d => { days[d] = Math.max(0, Math.round(Number(src[d]) || 0)); });
+    days[k] = (days[k] || 0) + 1;
+    return { days };
+  }
+  // Danh sách thẻ gửi kèm prompt cập nhật kế hoạch ôn: chỉ lấy các track liên quan để prompt không phình theo kho thẻ.
+  function studyPlanCardPool(cards, tracks) {
+    const list = (Array.isArray(cards) ? cards : []).filter(c => c && c.id);
+    const want = new Set((Array.isArray(tracks) ? tracks : []).map(t => String(t || '')).filter(Boolean));
+    return want.size ? list.filter(c => want.has(c.track)) : list;
   }
 
   // Danh sách 20 bài DSA thêm ngày 2/12 theo các tag phỏng vấn (string, prefix-sum, matrix, backtracking, bit + 2 bài sắp xếp/gộp hai con trỏ).
@@ -7492,8 +7603,9 @@
     PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
     rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizPruneOrphans, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
     flowKey, flowShuffleSteps, flowCheckOrder, flowRecord, flowReviewList, flowDueCount,
-    motorolaDayIndex, motorolaDayStatus, motorolaNextHref, syncMotorolaStep,
+    motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaProgressText, syncMotorolaStep,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
+    CV_TOPICS, CV_DRILL_ALL, cvTopicById, cvTopicOfCard, cvTopicCards, cvTopicStats, cvDrillPick, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

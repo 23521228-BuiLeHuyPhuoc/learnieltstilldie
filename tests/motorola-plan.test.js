@@ -50,7 +50,7 @@ t('motorolaDayIndex: đúng ở các mốc biên 1/12, 2/12, 15/12, 16/12 và d�
   assert.strictEqual(C.motorolaDayIndex(PLAN, ''), -1);
 });
 
-t('motorolaDayStatus: kiểm tra đủ DSA Accepted trong ngày và luyện Phỏng vấn cv/net hoặc Luồng dự án', () => {
+t('motorolaDayStatus: kiểm tra đủ DSA Accepted trong ngày và luyện thẻ CV, Phỏng vấn cv hoặc Luồng dự án', () => {
   const day1 = '2026-12-02';
   const ts1 = localTs(2026, 12, 2, 10);
   const tsPrev = localTs(2026, 12, 1, 20);
@@ -117,12 +117,18 @@ t('motorolaDayStatus: kiểm tra đủ DSA Accepted trong ngày và luyện Ph�
   assert.strictEqual(rCv.practiced, true);
   assert.strictEqual(rCv.done, true);
 
-  // Phỏng vấn track net hôm nay -> practiced = true, done = true
+  // Track net đã bỏ: buổi net cũ không còn tính là luyện
   const rNet = C.motorolaDayStatus(PLAN, day1, Object.assign({}, stDsaAll, {
     interviews: [{ track: 'net', t: ts1, status: 'completed' }],
   }));
-  assert.strictEqual(rNet.practiced, true);
-  assert.strictEqual(rNet.done, true);
+  assert.strictEqual(rNet.practiced, false);
+
+  // Luyện thẻ CV: có câu đã chấm hôm nay (cvDrill.days[hôm nay] > 0) -> practiced = true; hôm qua thì không
+  const rDrill = C.motorolaDayStatus(PLAN, day1, Object.assign({}, stDsaAll, { cvDrill: { days: { [day1]: 2 } } }));
+  assert.strictEqual(rDrill.practiced, true);
+  assert.strictEqual(rDrill.done, true);
+  assert.strictEqual(C.motorolaDayStatus(PLAN, day1, { cvDrill: { days: { '2026-12-01': 5 } } }).practiced, false);
+  assert.strictEqual(C.motorolaDayStatus(PLAN, day1, { cvDrill: 'hong' }).practiced, false);
 
   // Phỏng vấn bỏ dở nhưng đã trả lời ít nhất 1 câu track cv hôm nay -> tính practiced
   assert.strictEqual(
@@ -132,16 +138,16 @@ t('motorolaDayStatus: kiểm tra đủ DSA Accepted trong ngày và luyện Ph�
     true
   );
 
-  // Phiên phỏng vấn đang mở (ivActive) đã trả lời >= 1 câu track net hôm nay -> tính practiced; chưa trả lời -> false
+  // Phiên phỏng vấn đang mở (ivActive) đã trả lời >= 1 câu track cv hôm nay -> tính practiced; chưa trả lời -> false
   assert.strictEqual(
     C.motorolaDayStatus(PLAN, day1, {
-      ivActive: { track: 'net', t: ts1, updatedAt: ts1, items: [{ cardId: 'net-tcp', turns: [{ role: 'interviewer', text: 'Q' }] }] },
+      ivActive: { track: 'cv', t: ts1, updatedAt: ts1, items: [{ cardId: 'cvt-js-closure', turns: [{ role: 'interviewer', text: 'Q' }] }] },
     }).practiced,
     false
   );
   assert.strictEqual(
     C.motorolaDayStatus(PLAN, day1, {
-      ivActive: { track: 'net', t: ts1, updatedAt: ts1, items: [{ cardId: 'net-tcp', review: { score: 4 }, turns: [] }] },
+      ivActive: { track: 'cv', t: ts1, updatedAt: ts1, items: [{ cardId: 'cvt-js-closure', review: { score: 4 }, turns: [] }] },
     }).practiced,
     true
   );
@@ -185,7 +191,7 @@ t('motorolaNextHref: trỏ đúng việc đầu tiên chưa xong', () => {
         'valid-anagram': { solved: true, srs: { day: day1 } },
       },
     }),
-    '#/phong-van?track=cv&lang=en'
+    '#/phong-van-cv/luyen?topic=intro'
   );
 
   // Ngày 2: xong hết 3 bài DSA, chưa luyện -> trỏ sang luồng dự án của ngày 2
@@ -201,7 +207,7 @@ t('motorolaNextHref: trỏ đúng việc đầu tiên chưa xong', () => {
     '#/luong-du-an/travel-booking/request-mvc'
   );
 
-  // Ngày 10: xong hết 3 bài DSA, chưa luyện -> chọn link CV (cv/net) có thể chốt bước
+  // Ngày 10: xong hết 3 bài DSA, chưa luyện -> chọn link Luyện thẻ CV đầu tiên (chốt được bước)
   const day10 = '2026-12-11';
   assert.strictEqual(
     C.motorolaNextHref(PLAN, day10, {
@@ -211,7 +217,7 @@ t('motorolaNextHref: trỏ đúng việc đầu tiên chưa xong', () => {
         'coin-change': { solved: true, srs: { day: day10 } },
       },
     }),
-    '#/phong-van?track=cv&lang=en'
+    '#/phong-van-cv/luyen?topic=star'
   );
 
   // Trỏ sang link đầu tiên khi đã xong trọn bước
@@ -403,11 +409,16 @@ t('dữ liệu thật data/motorola-plan.json hợp lệ, khớp id trong proble
         const fk = decodeURIComponent(flowMatch[1]) + '/' + decodeURIComponent(flowMatch[2]);
         assert.ok(flowKeys.has(fk), 'ngày ' + d.day + ' link luồng dự án không tồn tại: ' + l.href);
       }
-      if (l.href.startsWith('#/luong-du-an') || /^#\/phong-van\?.*track=(cv|net)(?:&|$)/.test(l.href)) {
+      const drillMatch = l.href.match(/^#\/phong-van-cv\/luyen\?topic=([a-z]+)$/);
+      if (drillMatch) {
+        assert.ok(drillMatch[1] === C.CV_DRILL_ALL || C.cvTopicById(drillMatch[1]), 'ngày ' + d.day + ' link Luyện thẻ CV sai chủ đề: ' + l.href);
+      }
+      assert.ok(!/track=net/.test(l.href), 'ngày ' + d.day + ' còn link Mạng máy tính');
+      if (l.href.startsWith('#/luong-du-an') || drillMatch || /^#\/phong-van\?.*track=cv(?:&|$)/.test(l.href)) {
         hasPracticeLink = true;
       }
     });
-    assert.ok(hasPracticeLink, 'ngày ' + d.day + ' cần ít nhất 1 link luồng dự án hoặc phỏng vấn cv/net');
+    assert.ok(hasPracticeLink, 'ngày ' + d.day + ' cần ít nhất 1 link luồng dự án, luyện thẻ CV hoặc phỏng vấn cv');
   });
 });
 

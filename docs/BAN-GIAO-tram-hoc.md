@@ -1541,3 +1541,21 @@ Spec: `docs/superpowers/specs/2026-12-02-on-phong-van-motorola-design.md` (mục
 - **Chưa thử:**
   - ghi âm "Kể lại bằng tiếng Anh" rồi để Gemini chấm (cần micro và agy thật);
   - một buổi phỏng vấn theo code có dùng AI thật.
+
+## Phỏng vấn theo CV làm lại: thẻ theo công nghệ trong CV + màn Luyện (2026-12-03, Claude làm trực tiếp)
+Người dùng phản hồi: không muốn phần Mạng máy tính; muốn câu hỏi bám đúng công nghệ trong CV và trong code dự án (ví dụ có TanStack Query thì phải có câu về TanStack Query), "đầy đủ và bao trọn"; giao diện tab cũ quá rối, không biết luyện thế nào.
+### Đã làm
+- **Bỏ track `net`** (15 thẻ) khỏi `data/cards/cards.json`, khỏi `core.js` (`isMotorolaPracticeTrack`, `cvInterviewCounts` giờ trả `{ cv, flows, total }`), khỏi `data/motorola-plan.json` (ngày 6 đổi sang TypeScript + Next.js, ngày 13 bỏ link net) và `docs/ke-hoach-motorola-2-tuan.md`.
+- **172 thẻ mới `cvt-<chủ đề>-<slug>`** (track `cv`, tổng kho 362 thẻ): đối chiếu code CopyPro (`frontend/src`, `backend/src`) và Travel Booking (`E:aitapackendnodejsproject1`). `key_points` là ý trả lời mẫu bằng tiếng Anh có câu "In my project…" khớp code thật (ví dụ queryClient staleTime 60s/gcTime 5 phút, `contentKeys`, `useGenerateContent` invalidate, authStore `create<AuthState>`, axios `withCredentials` + interceptor 401, rate limit 20/15 phút và 10/10 phút, bcrypt 12 và 10, `findOneAndUpdate` + `$inc` giữ chỗ, Vercel `api/index.js`). `summary` và `pitfalls` tiếng Việt, nguồn là tài liệu chính thức (đã kiểm từng link trả 200, trừ npm chặn bot).
+  - Trung thực: thẻ AI nói rõ `gpt4o`/`llama3` ở luồng Gemini được ánh xạ sang `gemini-2.5-flash`, OpenAI chỉ gọi khi có key; thẻ Tailwind dặn không nhận đã dùng MUI (có trong package.json nhưng không dùng); thẻ RHF dặn không nhận đã dùng zod.
+  - Script soạn: `.claude/jobs/motorola/gen-fe.js`, `gen-be.js` (gitignore), gộp bằng `ghep-the.js <file>`.
+- **`CV_TOPICS` trong `core.js`**: 29 chủ đề (Giới thiệu, STAR, AIPOWER, Travel Booking, CopyPro, JS, TS, React, Next.js, TanStack Query, Zustand, RHF, axios, HTML/CSS, Tailwind/UI, Node, Express, Auth, Joi, MongoDB, Upload, Mail, Pug, Cache, Deploy, Thanh toán, AI, Gợi ý, Git), mỗi chủ đề là một prefix id. Hàm mới: `cvTopicById`, `cvTopicOfCard`, `cvTopicCards`, `cvTopicStats`, `cvDrillPick`, `cvDrillNote`, `studyPlanCardPool`.
+- **Tab `#/phong-van-cv` làm lại**: nút "Luyện ngay 5 câu", 4 bước hướng dẫn, dòng kế hoạch Ngày N/14, bảng chủ đề (Đã luyện / Điểm TB / Cần ôn / Luyện), cuối trang 4 link nhỏ (Phỏng vấn hội thoại, Luồng dự án, Phỏng vấn theo code, DSA). Khối DSA 20 bài, chọn dự án, luyện nói cv/net cũ đã bỏ.
+- **Màn Luyện `#/phong-van-cv/luyen?topic=<id|all>[&new=1]`**: vào thẳng câu hỏi (đọc to), gõ hoặc bấm micro (Web Speech) → Chấm (prompt mới `grade_cv_answer`, tier fast) → điểm 1–5, ý đã có, ý thiếu, chỗ sai, sửa tiếng Anh, câu trả lời mẫu, ý chính của thẻ → Câu tiếp; "Không biết · xem đáp án" ghi 1 điểm. Điểm ghi vào `S.concepts` bằng `ivRecordAnswer` (chung lịch ôn với Phòng phỏng vấn), đếm `S.cvDrill.days` để bước Motorola tính "đã luyện", cộng `progress('interview'|'on_tap')` và XP. Lượt đang dở giữ trong RAM (`cvDrillLive`), không lưu qua F5.
+- Prompt `update_study_plan`: app chỉ gửi thẻ của track liên quan (`cardTracks`), prompt quá 150 thẻ thì chỉ gửi id.
+### Claude đã kiểm
+- `node --check`, mọi file trong `tests/` không còn ✗ (thêm test chủ đề, thống kê, chọn câu, nhật ký luyện, `grade_cv_answer`, kế hoạch không còn link net), `check-content.js` đạt.
+- Thử trên 8782 (dữ liệu thử): bảng chủ đề, màn luyện, một lượt chấm thật bằng agy (4/5, đủ các phần), nút Không biết, Câu tiếp, badge sidebar, bước Motorola đổi sang "Đã luyện", khung 375 px.
+### Lưu ý
+- Thanh cuộn ngang ở khung ~1000 px là do `.topbar-right` (có từ trước), không phải trang mới.
+- Phòng phỏng vấn hội thoại với track `cv` vẫn giới thiệu vai trò "mobile developer internship" trong prompt `interview_ask`/`interview_reply`; màn Luyện dùng prompt riêng đúng vai trò Software Engineer Intern.
