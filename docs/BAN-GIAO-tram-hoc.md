@@ -1364,3 +1364,45 @@ Spec: `docs/superpowers/specs/2026-12-01-trac-nghiem-react-native-design.md`, k�
 - **Ghi chú:**
   - Console báo 404 khi tải các file `mNN.json` chưa có. Đúng như thiết kế, sẽ hết khi đủ 17 module.
   - Thanh trên cùng tràn ngang ở cửa sổ hẹp: lỗi cũ, không do đợt này.
+
+## Kho lý thuyết + trắc nghiệm React Native (2026-12-02)
+Spec: `docs/superpowers/specs/2026-12-01-trac-nghiem-react-native-design.md`. Kế hoạch: `docs/superpowers/plans/2026-12-01-trac-nghiem-react-native.md`. Giao diện đã có từ đợt T.
+
+### Đã làm
+- Soạn `data/rn-quiz/m01.json` … `m17.json`: **114 bài, 1.004 mục kiến thức, 2.212 câu**.
+  - Mỗi bài đi theo thứ tự: soạn lý thuyết theo tên bài và tài liệu chính thức đúng phiên bản, rút mục kiến thức, rồi ra câu hỏi chỉ từ lý thuyết đó.
+  - Bài 1, 49, 95 do Sonnet soạn, còn lại do Neon (agy). Lượt chạy Neon tốn 3 tài khoản Antigravity, hai tài khoản đầu hết credit giữa chừng.
+- `scripts/check-content.js` đã kiểm cả kho này.
+- `check-rn-quiz.js` có thêm cảnh báo khi đáp án đúng hiếm khi là câu ngắn nhất (dưới 15%), để chống mẹo loại câu dài nhất và câu ngắn nhất. Mọi module hiện ở mức 16–26%.
+- `verify-rn-quiz-apis.js` tìm thêm kiểu trong `@types/<gói>`.
+
+### Claude đã kiểm
+- `check-rn-quiz.js`: cả kho hợp lệ, không còn cảnh báo.
+- `verify-rn-quiz-apis.js`: mọi tên có gói trong `E:\ReactNative` đều tìm thấy, gồm cả `popTo`, `jumpTo`… nằm ở `@react-navigation/routers`.
+- Đối chiếu tay với tài liệu chính thức các tên không có gói để quét: expo-sqlite, google-signin trong firebase-auth, apple-authentication.
+- Đọc lý thuyết ít nhất 1 bài mỗi module (M7 và M14 đọc 2 bài).
+- Soát khoảng 200 câu mẫu, tức 5–15% mỗi module, cộng **toàn bộ 66 câu sắp xếp thứ tự**.
+- Mọi khẳng định riêng của phiên bản đều đã kiểm trong `node_modules` của người học. Ví dụ:
+  - `router.navigate` (Expo Router 57);
+  - `saveToLibraryAsync` ném lỗi lúc chạy (media-library 58);
+  - mặc định hiển thị của `setNotificationHandler` (notifications 58.1.5);
+  - `CameraView` không nhận children;
+  - `useURL` đã @deprecated;
+  - `getReactNativePersistence` cùng `paths` trong tsconfig (firebase 13.4);
+  - phản hồi `type: 'cancelled'` (google-signin 16.1.5);
+  - `onSuccess` và `isRestoring` (react-query-persist-client 5.106).
+
+### Đã sửa sau khi soát
+- **Bài 36:** `router.navigate` bị viết là quay về màn hình đã có. Đúng ra nó chỉ cập nhật khi đích là màn hình đang hiển thị, còn lại thì push; muốn quay về thì dùng `dismissTo`.
+- **Bài 84 q15, Bài 60 q10:** câu sắp xếp có hai thứ tự cùng hợp lý, đã thay phương án nhiễu.
+- **Bài 31 q17:** phần giải thích ghi nhầm tên hàm.
+- **M1, M2, M7, M14:** cân lại độ dài đáp án (Neon). Các câu đã sửa được xem thử, kiến thức giữ nguyên.
+
+### Chưa làm / lưu ý
+- Khoảng 90% số câu chưa được người đọc tay. Thấy câu sai thì sửa thẳng file `mNN.json` (xem `docs/sua-noi-dung-loi-thoi.md`).
+- M14 mỗi mục chỉ có 2 câu, các module khác thường 2–3 câu.
+- Đã thử trên server thử 8782 với đủ dữ liệu:
+  - trang chính báo 17/17 module, 1.004 mục;
+  - lý thuyết Bài 88 hiện đủ 5 mục và 4 khối code, không lộ markdown;
+  - lượt làm Module 14 chạy đúng.
+- App giữ cache file module trong lúc trang đang mở. Kho đổi thì phải F5.

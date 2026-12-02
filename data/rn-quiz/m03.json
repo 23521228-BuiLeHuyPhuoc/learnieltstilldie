@@ -1,0 +1,2159 @@
+{
+  "module": 3,
+  "title": "React nền tảng trong React Native",
+  "lessons": [
+    {
+      "lesson": 18,
+      "title": "Cách chia Component và cách xử lý Props",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Component là khối giao diện độc lập có thể tái sử dụng, còn props là kênh truyền dữ liệu từ component cha xuống component con. Bài này tổng hợp cách chia nhỏ component hợp lý, khai báo kiểu props bằng TypeScript, đặt giá trị mặc định theo React 19, dùng children, truyền callback từ con lên cha và nhận thêm style tùy biến.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Function Component, chia nhỏ UI và Fragment",
+            "md": "Trong React Native hiện đại, mỗi component là một hàm JavaScript/TypeScript nhận object props và trả về cây JSX (`View`, `Text`, `Pressable`...). Tên component **bắt buộc viết hoa chữ cái đầu** (PascalCase, như `ProductCard`), nếu viết thường JSX sẽ hiểu nhầm là thẻ gốc thay vì component bạn tự định nghĩa.\n\nNên tách một phần giao diện thành component riêng khi nó lặp lại ở nhiều nơi (nút bấm chuẩn, thẻ sản phẩm), hoặc khi một màn hình quá dài khiến khó đọc và khó sửa. Mỗi component nên giữ một trách nhiệm rõ ràng.\n\n**Quy tắc quan trọng:** không khai báo một component bên trong thân của component khác. Nếu lồng định nghĩa hàm con bên trong cha, mỗi lần cha render lại thì hàm con bị tạo thành một tham chiếu mới, làm React hủy và gắn lại (unmount rồi mount lại) toàn bộ cây con, mất sạch state cục bộ bên trong.\n\nMột component chỉ được trả về **một phần tử gốc duy nhất**. Khi cần trả về nhiều phần tử ngang hàng mà không muốn bọc thêm một `View` thừa làm sâu cây layout, dùng `Fragment` của `react` (viết gọn là `<>...</>`):\n\n```tsx\nimport { Fragment } from 'react';\nimport { Text } from 'react-native';\n\nfunction UserHeader() {\n  return (\n    <Fragment>\n      <Text>Xin chào</Text>\n      <Text>Tài khoản thành viên</Text>\n    </Fragment>\n  );\n}\n```\n\nCú pháp rút gọn `<>...</>` không nhận prop `key`; khi cần gắn `key` trong danh sách, phải viết tường minh `<Fragment key={item.id}>`."
+          },
+          {
+            "id": "s2",
+            "title": "Truyền, đọc Props và khai báo kiểu TypeScript",
+            "md": "**Props** (properties) là object chứa dữ liệu component cha truyền xuống cho component con, tương tự tham số của hàm. Trong component con, thường destructuring ngay ở tham số để code gọn hơn. Với TypeScript, khai báo `type` hoặc `interface` cho props; dấu `?` đánh dấu prop không bắt buộc.\n\n```tsx\ntype ProductCardProps = {\n  title: string;\n  price: number;\n  tag?: string;\n};\n\nfunction ProductCard({ title, price, tag }: ProductCardProps) {\n  return (\n    <View>\n      <Text>{title}</Text>\n      <Text>{price} đ</Text>\n      {tag ? <Text>{tag}</Text> : null}\n    </View>\n  );\n}\n```\n\n- **Props là chỉ đọc (read-only):** component con tuyệt đối không sửa trực tiếp thuộc tính trên `props` (ví dụ `props.title = 'Mới'`). Mỗi lần cha truyền giá trị mới, React gọi lại component con với một object props mới.\n- **Dữ liệu chảy một chiều (one-way data flow):** dữ liệu đi từ cha xuống con qua props, giúp dễ truy ngược nguồn gốc khi giao diện hiển thị sai. Nếu dữ liệu cần thay đổi theo tương tác, cha giữ state (Bài 19) rồi truyền giá trị mới xuống."
+          },
+          {
+            "id": "s3",
+            "title": "Props mặc định trong React 19",
+            "md": "Khi một prop không bắt buộc và cha không truyền vào, bạn gán giá trị mặc định bằng cú pháp **ES6 default parameter** ngay khi destructuring tham số:\n\n```tsx\ntype BadgeProps = {\n  label: string;\n  color?: string;\n};\n\nfunction Badge({ label, color = '#2563eb' }: BadgeProps) {\n  return <Text style={{ color }}>{label}</Text>;\n}\n```\n\n- Giá trị mặc định chỉ được áp dụng khi prop là **`undefined`** (cha không truyền, hoặc truyền tường minh `color={undefined}`).\n- Nếu cha truyền `null`, `0`, `false` hay chuỗi rỗng `\"\"`, giá trị đó được giữ nguyên, **không** bị thay bằng giá trị mặc định.\n- **Lưu ý phiên bản React 19:** thuộc tính `Component.defaultProps` cho function component đã bị gỡ bỏ hoàn toàn ở React 19 (project dùng React 19.2). Không dùng `Badge.defaultProps = ...`, luôn dùng default parameter của ES6."
+          },
+          {
+            "id": "s4",
+            "title": "Prop children, ReactNode và PropsWithChildren",
+            "md": "Khi đặt JSX nằm giữa thẻ mở và thẻ đóng của một component như `<Card><Text>Nội dung</Text></Card>`, React tự động đưa phần bên trong vào prop đặc biệt tên `children`. Component cha chỉ cần đặt `{children}` ở vị trí muốn hiển thị.\n\n```tsx\nimport { PropsWithChildren, ReactNode } from 'react';\nimport { View, StyleSheet } from 'react-native';\n\ntype CardProps = PropsWithChildren<{ title: string }>;\n// Tương đương: type CardProps = { title: string; children?: ReactNode };\n\nfunction Card({ title, children }: CardProps) {\n  return (\n    <View style={styles.box}>\n      <Text>{title}</Text>\n      {children}\n    </View>\n  );\n}\n```\n\n- `ReactNode` (từ `react`) là kiểu tổng quát cho mọi thứ React có thể render: JSX element, chuỗi, số, mảng, `null`, `undefined`, `boolean`.\n- `PropsWithChildren<P>` (từ `react`) là kiểu tiện ích tự ghép thêm `children?: ReactNode` vào kiểu props `P` của bạn.\n- Dùng `children` giúp xây dựng các component khung bọc linh hoạt (Card, Section, ModalBox) mà không cần biết trước nội dung bên trong là gì — kỹ thuật này gọi là **composition** (ghép component)."
+          },
+          {
+            "id": "s5",
+            "title": "Truyền hàm callback qua Props (con báo lên cha)",
+            "md": "Vì dữ liệu chảy một chiều từ cha xuống con, khi người dùng tương tác trong component con (nhấn nút, chọn một mục), con không tự sửa dữ liệu của cha mà gọi **hàm callback** do cha truyền xuống qua props (thường đặt tên bắt đầu bằng `on`, như `onPress`, `onSelect`).\n\n```tsx\ntype ItemRowProps = {\n  id: number;\n  name: string;\n  onSelect: (id: number) => void;\n};\n\nfunction ItemRow({ id, name, onSelect }: ItemRowProps) {\n  return (\n    <Pressable onPress={() => onSelect(id)}>\n      <Text>{name}</Text>\n    </Pressable>\n  );\n}\n```\n\n**Chỗ hay nhầm:**\n- Nếu hàm không cần truyền thêm tham số, truyền thẳng tham chiếu hàm: `onPress={handleSave}`.\n- Nếu cần gửi kèm tham số như `id`, bọc trong arrow function: `onPress={() => onSelect(id)}`.\n- **Không** viết `onPress={onSelect(id)}` vì cặp ngoặc `()` làm hàm chạy **ngay lúc render** thay vì đợi người dùng nhấn."
+          },
+          {
+            "id": "s6",
+            "title": "Nhận thêm StyleProp và chuyển tiếp props",
+            "md": "Khi xây component UI dùng lại nhiều màn hình (ví dụ nút bấm hoặc khung thẻ), màn hình gọi thường cần chỉnh thêm khoảng cách hay màu nền. Chuẩn của React Native là cho component nhận prop `style` với kiểu `StyleProp<ViewStyle>` (hoặc `StyleProp<TextStyle>`) từ `react-native`, rồi gộp bằng mảng:\n\n```tsx\nimport { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';\n\ntype BoxProps = {\n  style?: StyleProp<ViewStyle>;\n  children?: React.ReactNode;\n};\n\nfunction Box({ style, children }: BoxProps) {\n  return <View style={[styles.base, style]}>{children}</View>;\n}\n```\n\n- Trong mảng `style={[styles.base, style]}`, style đứng sau (`style` cha truyền vào) sẽ ghi đè các thuộc tính trùng tên của `styles.base`. `StyleProp` chấp nhận cả object đơn, mảng style lẫn `undefined`/`false` nên linh hoạt hơn ghi cứng `ViewStyle`.\n- Có thể tách `{ title, style, ...rest }` rồi rải `{...rest}` xuống component gốc bên trong để chuyển tiếp các prop chuẩn, nhưng chỉ nên dùng cho component bọc mỏng để tránh vô tình truyền các prop không hợp lệ."
+          }
+        ],
+        "recap_vi": [
+          "Tên component bắt buộc viết hoa chữ đầu (PascalCase) và không định nghĩa component bên trong thân component khác.",
+          "Fragment (<>...</>) gom nhiều phần tử ngang hàng mà không thêm View thừa; cần gắn key thì viết tường minh <Fragment key={...}>.",
+          "Props chảy một chiều từ cha xuống con và là chỉ đọc, component con không được sửa trực tiếp props.",
+          "Đặt props mặc định bằng ES6 default parameter khi destructuring; React 19 đã bỏ defaultProps cho function component.",
+          "Giá trị mặc định chỉ chạy khi prop là undefined, không chạy khi truyền null hay chuỗi rỗng.",
+          "Nội dung giữa thẻ mở và thẻ đóng đi vào prop children; gõ kiểu bằng ReactNode hoặc PropsWithChildren<P>.",
+          "Con muốn báo sự kiện lên cha thì gọi callback prop cha truyền xuống; tránh viết onPress={fn(id)} gây gọi ngay lúc render.",
+          "Component UI tái sử dụng nên nhận style?: StyleProp<ViewStyle> và gộp bằng mảng [styles.base, style]."
+        ],
+        "sources": [
+          "https://react.dev/learn/your-first-component",
+          "https://react.dev/learn/passing-props-to-a-component",
+          "https://react.dev/reference/react/Fragment",
+          "https://reactnative.dev/docs/intro-react",
+          "E:\\ReactNative\\Project-1\\@components\\Item.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m03-l18-function-component",
+          "section": "s1",
+          "name": "Function Component và chia nhỏ UI",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Hàm viết hoa chữ đầu trả về JSX để tách UI thành các khối tái sử dụng, không khai báo lồng trong component khác.",
+          "source": "docs:https://react.dev/learn/your-first-component"
+        },
+        {
+          "id": "m03-l18-fragment",
+          "section": "s1",
+          "name": "Fragment",
+          "kind": "component",
+          "pkg": "react",
+          "purpose_vi": "Gom nhiều phần tử JSX ngang hàng thành một gốc duy nhất mà không thêm View thừa vào cây layout.",
+          "source": "docs:https://react.dev/reference/react/Fragment"
+        },
+        {
+          "id": "m03-l18-props-read-only",
+          "section": "s2",
+          "name": "Props chỉ đọc (one-way data flow)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dữ liệu truyền một chiều từ cha xuống con qua object props; component con chỉ đọc, không sửa trực tiếp.",
+          "source": "docs:https://react.dev/learn/passing-props-to-a-component"
+        },
+        {
+          "id": "m03-l18-default-params",
+          "section": "s3",
+          "name": "Props mặc định bằng default parameter",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Gán giá trị dự phòng khi destructuring prop trong function component, chỉ kích hoạt khi prop là undefined.",
+          "source": "docs:https://react.dev/learn/passing-props-to-a-component",
+          "note_vi": "React 19 đã gỡ bỏ Component.defaultProps cho function component; dùng ES6 default parameter thay thế."
+        },
+        {
+          "id": "m03-l18-children",
+          "section": "s4",
+          "name": "children",
+          "kind": "prop",
+          "pkg": "react",
+          "purpose_vi": "Prop đặc biệt chứa phần JSX nằm giữa thẻ mở và thẻ đóng của component để ghép bố cục linh hoạt.",
+          "source": "docs:https://react.dev/learn/passing-props-to-a-component"
+        },
+        {
+          "id": "m03-l18-react-node",
+          "section": "s4",
+          "name": "ReactNode",
+          "kind": "type",
+          "pkg": "react",
+          "purpose_vi": "Kiểu TypeScript đại diện cho mọi thứ React có thể render được như JSX, chuỗi, số, mảng, null, boolean.",
+          "source": "docs:https://react.dev/learn/typescript"
+        },
+        {
+          "id": "m03-l18-props-with-children",
+          "section": "s4",
+          "name": "PropsWithChildren",
+          "kind": "type",
+          "pkg": "react",
+          "purpose_vi": "Kiểu tiện ích của react tự ghép thêm children?: ReactNode vào kiểu props của component.",
+          "source": "docs:https://react.dev/learn/typescript"
+        },
+        {
+          "id": "m03-l18-callback-prop",
+          "section": "s5",
+          "name": "Callback prop (con báo lên cha)",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Cha truyền hàm xuống qua props để con gọi lại khi có sự kiện, gửi dữ liệu ngược lên cha an toàn.",
+          "source": "docs:https://react.dev/learn/passing-props-to-a-component"
+        },
+        {
+          "id": "m03-l18-style-prop",
+          "section": "s6",
+          "name": "StyleProp",
+          "kind": "type",
+          "pkg": "react-native",
+          "purpose_vi": "Kiểu TypeScript cho prop style của React Native, nhận cả object đơn, mảng style lẫn undefined hoặc false.",
+          "source": "docs:https://reactnative.dev/docs/style"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m03-l18-q01",
+          "item": "m03-l18-function-component",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao không nên khai báo một component con bên trong thân hàm của component cha?",
+          "options": [
+            "TypeScript cấm viết hai hàm chung một file",
+            "Component con không đọc được props mà cha truyền xuống",
+            "Mỗi lần cha render, con bị tạo mới nên mất hết state",
+            "React Native không biên dịch được JSX có hai hàm lồng nhau lúc build"
+          ],
+          "answer": 2,
+          "explain_vi": "Định nghĩa component bên trong thân cha làm hàm con bị tạo tham chiếu mới sau mỗi lần cha render, khiến React unmount rồi mount lại con và mất sạch state cục bộ. Nên luôn khai báo component ở cấp ngoài cùng của file."
+        },
+        {
+          "id": "m03-l18-q02",
+          "item": "m03-l18-function-component",
+          "type": "phan-biet",
+          "q": "Điều gì xảy ra nếu bạn đặt tên component tự tạo viết thường (ví dụ productCard) rồi viết <productCard /> trong JSX?",
+          "options": [
+            "JSX hiểu nhầm là thẻ gốc thay vì component tự tạo",
+            "React tự đổi chữ cái đầu thành viết hoa rồi render bình thường",
+            "Component vẫn chạy bình thường nhưng không nhận được prop style",
+            "App biến component đó thành PureComponent dùng chung cho toàn màn hình"
+          ],
+          "answer": 0,
+          "explain_vi": "Tên component React bắt buộc viết hoa chữ đầu (PascalCase). Thẻ viết thường được JSX coi là thẻ gốc/intrinsic element chứ không gọi hàm component bạn viết."
+        },
+        {
+          "id": "m03-l18-q03",
+          "item": "m03-l18-fragment",
+          "type": "ten-ra-cong-dung",
+          "q": "Component Fragment (<>...</>) trong React dùng để làm gì?",
+          "options": [
+            "Tạo khung cuộn dọc khi nội dung vượt quá màn hình hiển thị",
+            "Gom nhiều phần tử ngang hàng mà không tạo View thừa",
+            "Tách một component dài thành hai màn hình riêng",
+            "Ẩn toàn bộ các phần tử bên trong nó khi màn hình đang tải dữ liệu"
+          ],
+          "answer": 1,
+          "explain_vi": "Một component chỉ trả về một phần tử gốc. Fragment gom nhiều phần tử ngang hàng mà không sinh thêm View dư thừa làm sâu cây layout."
+        },
+        {
+          "id": "m03-l18-q04",
+          "item": "m03-l18-fragment",
+          "type": "phan-biet",
+          "q": "Khi nào cần viết tường minh <Fragment> thay cho cú pháp rút gọn <>...</>?",
+          "options": [
+            "Khi bên trong chỉ chứa các thẻ Text đơn lẻ",
+            "Khi muốn truyền prop style trực tiếp lên khung bao ngoài của nhóm",
+            "Khi cần gắn prop key cho nhóm phần tử trong danh sách",
+            "Khi chạy trên Android vì Android không hỗ trợ cú pháp <>...</>"
+          ],
+          "answer": 2,
+          "explain_vi": "Cú pháp rút gọn <>...</> không nhận được prop nào, kể cả key. Khi render danh sách cần gắn key thì viết <Fragment key={item.id}>; Fragment cũng không nhận prop style."
+        },
+        {
+          "id": "m03-l18-q05",
+          "item": "m03-l18-props-read-only",
+          "type": "ten-ra-cong-dung",
+          "q": "Tính chất \"chỉ đọc\" (read-only) của props trong React có nghĩa là gì?",
+          "options": [
+            "Cha chỉ truyền được props một lần lúc mở app",
+            "Props chỉ nhận chuỗi và số, không nhận được object hay mảng",
+            "Component con không hiển thị được props nếu chưa lưu vào state riêng",
+            "Component con không được sửa trực tiếp giá trị trên props"
+          ],
+          "answer": 3,
+          "explain_vi": "Props là dữ liệu bất biến do cha truyền xuống; con chỉ đọc để render và tuyệt đối không gán lại props.x = .... Khi cha truyền giá trị mới, React sẽ gọi lại component con với object props mới."
+        },
+        {
+          "id": "m03-l18-q06",
+          "item": "m03-l18-props-read-only",
+          "type": "code-lam-gi",
+          "q": "Đoạn code TypeScript này quy định gì cho component ProductCard?",
+          "code": "type ProductCardProps = {\n  title: string;\n  price: number;\n  tag?: string;\n};\n\nfunction ProductCard({ title, price, tag }: ProductCardProps) {\n  return <Text>{title} - {price}</Text>;\n}",
+          "options": [
+            "title và price bắt buộc, còn tag có thể bỏ qua khi gọi",
+            "Cả ba prop title, price và tag đều bắt buộc phải truyền đủ",
+            "tag phải khác rỗng, nếu không TypeScript tự đổi sang chuỗi mặc định",
+            "ProductCard tự đọc title và price từ store thay vì nhận qua props"
+          ],
+          "answer": 0,
+          "explain_vi": "Dấu ? sau tag đánh dấu prop tùy chọn (optional), nên cha có thể truyền hoặc không. title và price không có dấu ? nên bắt buộc phải truyền đúng kiểu string và number."
+        },
+        {
+          "id": "m03-l18-q07",
+          "item": "m03-l18-default-params",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để color có giá trị mặc định là '#2563eb' đúng chuẩn React 19.",
+          "code": "type BadgeProps = { label: string; color?: string };\n\nfunction Badge({ label, ____ }: BadgeProps) {\n  return <Text style={{ color }}>{label}</Text>;\n}",
+          "options": [
+            "color: '#2563eb'",
+            "color = '#2563eb'",
+            "defaultProps = '#2563eb'",
+            "color ?? '#2563eb' as string"
+          ],
+          "answer": 1,
+          "explain_vi": "Trong destructuring ES6, dùng dấu = để gán giá trị mặc định (color = '#2563eb'). Dấu : trong destructuring là đổi tên biến, không phải gán giá trị mặc định; defaultProps cho function component đã bị gỡ bỏ ở React 19."
+        },
+        {
+          "id": "m03-l18-q08",
+          "item": "m03-l18-default-params",
+          "type": "code-lam-gi",
+          "q": "Với hàm Badge({ label, color = '#2563eb' }), cách gọi nào làm color nhận giá trị mặc định '#2563eb'?",
+          "code": "function Badge({ label, color = '#2563eb' }: {\n  label: string;\n  color?: string | null;\n}) {\n  return <Text>{color}</Text>;\n}",
+          "options": [
+            "Gọi <Badge label=\"Mới\" color=\"\" />",
+            "Gọi <Badge label=\"Mới\" color={null} />",
+            "Gọi <Badge label=\"Mới\" /> hoặc color={undefined}",
+            "Cả ba cách truyền chuỗi rỗng, null và undefined đều dùng giá trị mặc định"
+          ],
+          "answer": 2,
+          "explain_vi": "Default parameter của ES6 chỉ kích hoạt khi tham số là undefined (không truyền hoặc truyền tường minh undefined). Nếu truyền null hoặc chuỗi rỗng \"\", giá trị đó được giữ nguyên."
+        },
+        {
+          "id": "m03-l18-q09",
+          "item": "m03-l18-default-params",
+          "type": "phan-biet",
+          "q": "Trong React 19 (phiên bản khóa học dùng), cách đặt props mặc định cho function component là gì?",
+          "options": [
+            "Gán MyComp.defaultProps = { ... } ngay dưới hàm",
+            "Khai báo mục defaultProps bên trong file cấu hình app.json của dự án",
+            "Dùng hook useDefaultProps() ở đầu thân component",
+            "Dùng ES6 default parameter ngay khi destructuring props"
+          ],
+          "answer": 3,
+          "explain_vi": "React 19 đã gỡ bỏ defaultProps đối với function component; cách chuẩn duy nhất là dùng default parameter ES6 khi destructuring props. React không có hook useDefaultProps."
+        },
+        {
+          "id": "m03-l18-q10",
+          "item": "m03-l18-children",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi viết <Card><Text>Xin chào</Text></Card>, component Card nhận phần <Text> bên trong qua prop tên gì?",
+          "options": [
+            "children",
+            "innerBody",
+            "slotNodes",
+            "innerElement"
+          ],
+          "answer": 0,
+          "explain_vi": "React tự động gom toàn bộ JSX nằm giữa thẻ mở và thẻ đóng của component vào prop đặc biệt tên là children. Các tên innerBody, slotNodes hay innerElement không phải prop mặc định của React."
+        },
+        {
+          "id": "m03-l18-q11",
+          "item": "m03-l18-children",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để Card hiển thị phần nội dung mà cha đặt bên trong thẻ <Card>...</Card>.",
+          "code": "function Card({ title, children }: CardProps) {\n  return (\n    <View>\n      <Text>{title}</Text>\n      {____}\n    </View>\n  );\n}",
+          "options": [
+            "content",
+            "children",
+            "props.body",
+            "renderChild()"
+          ],
+          "answer": 1,
+          "explain_vi": "Đặt {children} ở vị trí muốn hiển thị phần nội dung lồng bên trong thẻ <Card>...</Card>. children đã được destructuring ngay trên tham số hàm."
+        },
+        {
+          "id": "m03-l18-q12",
+          "item": "m03-l18-react-node",
+          "type": "ten-ra-cong-dung",
+          "q": "Kiểu ReactNode (import từ react) được dùng để gõ kiểu cho giá trị nào?",
+          "options": [
+            "Chỉ các thẻ View và Text gốc của React Native",
+            "Chỉ đường dẫn hình ảnh truyền vào prop source của Image",
+            "Mọi thứ React render được: JSX, chuỗi, số, mảng, null",
+            "Chỉ các hàm sự kiện kiểu () => void dùng cho nút bấm như onPress"
+          ],
+          "answer": 2,
+          "explain_vi": "ReactNode là union type bao quát mọi giá trị mà React có thể render ra giao diện (ReactElement, string, number, mảng, null, undefined, boolean), nên là kiểu chuẩn cho prop children hoặc các slot JSX."
+        },
+        {
+          "id": "m03-l18-q13",
+          "item": "m03-l18-react-node",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn khai báo một prop header có thể nhận bất kỳ phần tử JSX, chuỗi hay null nào để render, dùng kiểu nào của react?",
+          "options": [
+            "ViewProps",
+            "FunctionComponent",
+            "StyleProp<TextStyle>",
+            "ReactNode"
+          ],
+          "answer": 3,
+          "explain_vi": "ReactNode biểu diễn mọi nội dung render được trong JSX. FunctionComponent là kiểu của chính hàm component, còn ViewProps và StyleProp dùng cho prop/style của React Native."
+        },
+        {
+          "id": "m03-l18-q14",
+          "item": "m03-l18-props-with-children",
+          "type": "ten-ra-cong-dung",
+          "q": "Kiểu PropsWithChildren<{ title: string }> trong gói react tương đương với khai báo nào?",
+          "options": [
+            "{ title: string; children?: ReactNode }",
+            "{ title: string; children: string }",
+            "{ title?: string; children: ReactElement[] }",
+            "{ title: string } và bắt buộc có thẻ View bên trong"
+          ],
+          "answer": 0,
+          "explain_vi": "PropsWithChildren<P> là kiểu tiện ích của react tự ghép thêm children?: ReactNode (tùy chọn) vào kiểu props P, giúp đỡ phải viết lặp lại thuộc tính children."
+        },
+        {
+          "id": "m03-l18-q15",
+          "item": "m03-l18-props-with-children",
+          "type": "code-dien-cho-trong",
+          "q": "Điền kiểu tiện ích của react để BoxProps tự có thêm prop children?: ReactNode.",
+          "code": "type BoxProps = ____<{ title: string }>;",
+          "options": [
+            "SetStateAction",
+            "PropsWithChildren",
+            "ComponentPropsWithoutRef",
+            "ForwardRefRenderFunction"
+          ],
+          "answer": 1,
+          "explain_vi": "PropsWithChildren<P> ghép thêm children?: ReactNode vào kiểu P. SetStateAction dùng cho hàm set của useState, còn ComponentPropsWithoutRef dùng để rút kiểu props từ component có sẵn."
+        },
+        {
+          "id": "m03-l18-q16",
+          "item": "m03-l18-callback-prop",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng luồng giao tiếp từ con lên cha bằng callback prop: (a) cha cập nhật state và truyền props mới xuống, (b) cha định nghĩa hàm xử lý và truyền xuống con qua prop onSelect, (c) người dùng nhấn vào mục trong component con, (d) con gọi onSelect(id).",
+          "options": [
+            "c → b → d → a (nhấn trước khi cha truyền hàm xuống con)",
+            "b → d → c → a (con gọi trước khi nhấn)",
+            "b → c → d → a (truyền hàm, nhấn, gọi callback)",
+            "a → b → c → d (cha cập nhật state trước cả khi có tương tác)"
+          ],
+          "answer": 2,
+          "explain_vi": "Cha tạo hàm rồi truyền xuống con qua props (b), người dùng nhấn ở con (c), con gọi callback onSelect(id) để báo ngược lên (d), rồi cha cập nhật state và render lại với props mới (a)."
+        },
+        {
+          "id": "m03-l18-q17",
+          "item": "m03-l18-callback-prop",
+          "type": "code-lam-gi",
+          "q": "Dòng code này có lỗi gì khi người dùng chưa hề nhấn vào Pressable?",
+          "code": "<Pressable onPress={onSelect(item.id)}>\n  <Text>{item.name}</Text>\n</Pressable>",
+          "options": [
+            "Không lỗi, onSelect chỉ chạy khi người dùng nhấn",
+            "Pressable không gọi được hàm nhận tham số dạng số như item.id",
+            "TypeScript tự bọc arrow function để hàm chỉ chạy lúc người dùng nhấn",
+            "onSelect(item.id) bị gọi ngay lúc render thay vì lúc nhấn"
+          ],
+          "answer": 3,
+          "explain_vi": "Cặp ngoặc (item.id) thực thi hàm onSelect ngay trong lúc component render rồi truyền kết quả trả về cho onPress. Muốn truyền tham số khi nhấn, phải bọc bằng arrow function: onPress={() => onSelect(item.id)}."
+        },
+        {
+          "id": "m03-l18-q18",
+          "item": "m03-l18-callback-prop",
+          "type": "phan-biet",
+          "q": "Khi truyền hàm handleSave (không cần thêm tham số) vào nút bấm, cách viết nào đúng chuẩn?",
+          "options": [
+            "onPress={handleSave} để truyền tham chiếu hàm",
+            "onPress={handleSave()} để kích hoạt sẵn hàm trước khi bấm",
+            "onPress=\"handleSave\" để React Native tự tìm theo tên hàm trong file",
+            "onPress={{ fn: handleSave }} để gói hàm vào object props"
+          ],
+          "answer": 0,
+          "explain_vi": "Truyền thẳng tham chiếu hàm onPress={handleSave} thì React chỉ gọi nó khi người dùng nhấn. Viết handleSave() sẽ gọi ngay lúc render; React không nhận tên hàm dạng chuỗi hay object bọc."
+        },
+        {
+          "id": "m03-l18-q19",
+          "item": "m03-l18-style-prop",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao nên gõ kiểu prop style của component tùy chỉnh là StyleProp<ViewStyle> thay vì chỉ ViewStyle?",
+          "options": [
+            "Vì ViewStyle đã bị gỡ khỏi gói react-native",
+            "Vì StyleProp nhận object đơn, mảng style lẫn undefined",
+            "Vì StyleProp tự thêm khoảng trống tránh tai thỏ cho mọi màn hình",
+            "Vì ViewStyle chỉ dùng cho thẻ Text còn StyleProp mới dùng cho View"
+          ],
+          "answer": 1,
+          "explain_vi": "StyleProp<ViewStyle> chấp nhận object đơn, mảng style lồng nhau và các giá trị falsy như undefined hay false (hay gặp khi viết style có điều kiện), trong khi ViewStyle chỉ nhận đúng một object."
+        },
+        {
+          "id": "m03-l18-q20",
+          "item": "m03-l18-style-prop",
+          "type": "code-lam-gi",
+          "q": "Khi component Box viết style={[styles.base, style]}, điều gì xảy ra nếu cả styles.base và style cha truyền vào cùng đặt backgroundColor?",
+          "code": "function Box({ style, children }: BoxProps) {\n  return <View style={[styles.base, style]}>{children}</View>;\n}",
+          "options": [
+            "styles.base luôn thắng vì đứng đầu trong mảng",
+            "React Native báo lỗi trùng khóa style và dừng render component Box",
+            "Hai màu nền tự trộn lại theo độ trong suốt mặc định của View",
+            "Thuộc tính trong style đứng sau sẽ ghi đè styles.base"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi truyền mảng style trong React Native, các phần tử đứng sau ghi đè thuộc tính trùng tên của phần tử đứng trước. Đặt style của cha ở cuối cho phép nơi gọi tùy biến đè lên style mặc định."
+        }
+      ]
+    },
+    {
+      "lesson": 19,
+      "title": "React State trong React Native",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "State là bộ nhớ riêng của component giúp lưu dữ liệu thay đổi theo thời gian và tự động vẽ lại giao diện khi có cập nhật. Bài này trình bày cách dùng useState đúng quy tắc, cơ chế snapshot và batching, functional update, lazy initial state, cập nhật bất biến với object và mảng, cùng cách tránh state dư thừa.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Hook useState và quy tắc gọi Hook",
+            "md": "Biến cục bộ bình thường (`let count = 0`) không dùng để giữ trạng thái giao diện vì hai lý do: mỗi lần component render lại biến bị khởi tạo lại từ đầu, và việc gán lại biến không báo cho React biết cần vẽ lại màn hình.\n\nHook `useState` của gói `react` giải quyết cả hai việc đó. Nó nhận giá trị khởi tạo và trả về mảng gồm hai phần tử: giá trị state hiện tại và hàm setter để yêu cầu render lại với giá trị mới.\n\n```tsx\nimport { useState } from 'react';\nimport { Button, Text, View } from 'react-native';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <View>\n      <Text>Số lần bấm: {count}</Text>\n      <Button title=\"Tăng\" onPress={() => setCount(count + 1)} />\n    </View>\n  );\n}\n```\n\n- Với TypeScript, khi giá trị ban đầu là mảng rỗng hay `null` không tự suy luận đủ kiểu, truyền generic vào `useState`: `useState<Todo[]>([])`, `useState<string | null>(null)`.\n- Mỗi instance của component có state hoàn toàn độc lập: hai thẻ `<Counter />` đặt cạnh nhau giữ hai giá trị `count` riêng.\n- **Quy tắc Hooks:** chỉ gọi `useState` (và mọi hook khác) ở **cấp trên cùng** của function component hoặc custom hook; không đặt bên trong `if`, vòng lặp `for` hay hàm sự kiện lồng nhau để React luôn gọi đúng thứ tự các hook giữa các lần render."
+          },
+          {
+            "id": "s2",
+            "title": "State snapshot, cập nhật bất đồng bộ và batching",
+            "md": "Gọi hàm setter (`setCount(count + 1)`) **không** làm đổi giá trị biến `count` ngay trong lần chạy hiện tại. Nó chỉ lên lịch một lần render mới với giá trị mới. Trong suốt một lần render, state luôn giữ nguyên như một **ảnh chụp (snapshot)**.\n\n```tsx\nconst handlePress = () => {\n  setCount(count + 1);\n  console.log(count); // Vẫn in giá trị cũ của lần render này\n};\n```\n\n- **Batching (gom nhóm):** khi nhiều lệnh `setState` được gọi trong cùng một event handler (hoặc cả trong callback bất đồng bộ từ React 18 trở đi), React gom tất cả lại rồi chỉ render lại **một lần duy nhất** để tối ưu hiệu năng.\n- **Bỏ qua render thừa:** nếu giá trị mới bạn truyền vào giống hệt giá trị hiện tại theo phép so sánh `Object.is`, React sẽ bỏ qua việc render lại component đó."
+          },
+          {
+            "id": "s3",
+            "title": "Functional update và kiểu SetStateAction",
+            "md": "Vì state cố định theo snapshot trong lần render hiện tại, nếu bạn gọi ba lần liên tiếp `setCount(count + 1)` khi `count` đang là `0`, cả ba đều lên lịch giá trị `0 + 1 = 1` nên kết quả cuối cùng chỉ là `1`.\n\nKhi state mới phụ thuộc vào state trước đó, hãy truyền một **updater function** (cách viết functional update) vào hàm setter:\n\n```tsx\nconst handleAddThree = () => {\n  setCount(prev => prev + 1);\n  setCount(prev => prev + 1);\n  setCount(prev => prev + 1);\n}; // Kết quả sau render: count = 3\n```\n\n- React xếp các updater function vào hàng đợi và chạy lần lượt; mỗi hàm nhận đúng giá trị vừa được hàm đứng trước trả về.\n- Luôn dùng functional update khi tăng/giảm số, đảo cờ boolean (`setOpen(prev => !prev)`) hoặc cập nhật mảng/object dựa trên dữ liệu đang có.\n- Trong TypeScript, hàm setter của `useState<S>` có kiểu `Dispatch<SetStateAction<S>>` (import từ `react`), trong đó `SetStateAction<S>` nghĩa là `S | ((prevState: S) => S)` — nhận được cả giá trị trực tiếp lẫn updater function."
+          },
+          {
+            "id": "s4",
+            "title": "Lazy initial state (Hàm khởi tạo cho useState)",
+            "md": "Giá trị truyền vào `useState(...)` chỉ được React dùng ở lần render đầu tiên (mount), nhưng nếu bạn viết một lời gọi hàm trực tiếp như `useState(buildInitialItems())`, JavaScript vẫn thực thi `buildInitialItems()` ở **mọi lần render lại**, gây lãng phí nếu phép tính nặng.\n\nĐể hàm khởi tạo chỉ chạy **đúng một lần duy nhất lúc mount**, truyền vào một **initializer function** (không gọi sẵn bằng `()`):\n\n```tsx\n// Đúng: chỉ chạy buildInitialItems một lần lúc mount\nconst [items, setItems] = useState(() => buildInitialItems());\n\n// Hoặc truyền thẳng tham chiếu hàm nếu hàm không cần tham số\nconst [config, setConfig] = useState(readDefaultConfig);\n```\n\nHàm khởi tạo phải là hàm thuần (pure), không nhận tham số và trả về giá trị ban đầu của state."
+          },
+          {
+            "id": "s5",
+            "title": "Cập nhật bất biến (Immutability) với Object và Mảng",
+            "md": "React so sánh state cũ và mới bằng `Object.is`. Với object và mảng, `Object.is` so sánh **tham chiếu bộ nhớ**. Nếu bạn sửa trực tiếp (mutate) như `user.name = 'An'; setUser(user);` hay `todos.push(item); setTodos(todos);`, tham chiếu không đổi nên React cho rằng dữ liệu chưa thay đổi và **bỏ qua render lại**.\n\nVì vậy luôn coi state là **bất biến (immutable)** và tạo bản sao mới khi cập nhật:\n\n```tsx\n// 1. Cập nhật object bằng spread syntax\nsetUser(prev => ({ ...prev, name: 'An' }));\n\n// 2. Thêm phần tử vào mảng\nsetTodos(prev => [...prev, { id: 4, title: 'Ôn bài', done: false }]);\n\n// 3. Xóa phần tử bằng filter\nsetTodos(prev => prev.filter(item => item.id !== id));\n\n// 4. Sửa một phần tử trong mảng bằng map\nsetTodos(prev =>\n  prev.map(item => (item.id === id ? { ...item, done: !item.done } : item))\n);\n```\n\n- Với object lồng nhau, cần sao chép cả tầng lồng có thuộc tính thay đổi (spread chỉ sao chép nông một tầng).\n- Tránh các hàm sửa mảng tại chỗ như `push`, `pop`, `splice`, `reverse`, `sort` trực tiếp trên biến state."
+          },
+          {
+            "id": "s6",
+            "title": "Tránh state dư thừa (Derived State) và Controlled TextInput",
+            "md": "Một lỗi phổ biến là tạo thêm `useState` cho những giá trị hoàn toàn tính được từ state hoặc props đã có (ví dụ số công việc đã hoàn thành, hay họ tên đầy đủ ghép từ họ và tên). Làm vậy dễ gây lệch dữ liệu khi quên đồng bộ.\n\nNhững giá trị suy ra được (**derived state**) nên tính trực tiếp trong thân component lúc render:\n\n```tsx\nconst completedCount = todos.filter(t => t.done).length;\n```\n\nTrong React Native, `useState` thường gắn với `TextInput` để tạo **controlled component**: truyền `value={keyword}` và `onChangeText={setKeyword}`. Khi đó state là nguồn sự thật duy nhất cho nội dung ô nhập, giúp dễ kiểm tra hợp lệ, lọc danh sách theo thời gian thực hoặc xóa trắng ô nhập (`setKeyword('')`) sau khi gửi form."
+          }
+        ],
+        "recap_vi": [
+          "useState giữ giá trị giữa các lần render và kích hoạt vẽ lại UI khi gọi hàm setter.",
+          "Chỉ gọi useState ở cấp trên cùng của component hoặc custom hook, không đặt trong if hay vòng lặp.",
+          "State trong một lần render là snapshot cố định; React gom nhiều setState thành một lần render (batching).",
+          "Dùng functional update (prev => ...) khi state mới phụ thuộc state cũ để không bị lệch do snapshot.",
+          "Truyền hàm khởi tạo () => heavyWork() vào useState (lazy initial state) để chỉ tính một lần lúc mount.",
+          "Không sửa trực tiếp object hay mảng state; luôn tạo bản sao mới bằng spread, map, filter.",
+          "Không tạo useState riêng cho giá trị tính trực tiếp được từ state/props sẵn có (derived state).",
+          "Gắn value và onChangeText của TextInput với useState để tạo controlled input."
+        ],
+        "sources": [
+          "https://react.dev/reference/react/useState",
+          "https://react.dev/learn/state-a-components-memory",
+          "https://react.dev/learn/state-as-a-snapshot",
+          "https://react.dev/learn/queueing-a-series-of-state-updates",
+          "https://react.dev/learn/updating-objects-in-state",
+          "https://react.dev/learn/updating-arrays-in-state",
+          "E:\\ReactNative\\Project-1\\src\\screens\\counter.tsx",
+          "E:\\ReactNative\\Project-1\\src\\screens\\todo.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m03-l19-use-state",
+          "section": "s1",
+          "name": "useState",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Tạo biến trạng thái riêng cho component, giữ giá trị giữa các lần render và kích hoạt render lại khi cập nhật.",
+          "source": "docs:https://react.dev/reference/react/useState"
+        },
+        {
+          "id": "m03-l19-rules-of-hooks",
+          "section": "s1",
+          "name": "Quy tắc gọi Hook ở cấp trên cùng",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chỉ gọi hook ở cấp trên cùng của function component hoặc custom hook, không đặt trong if, vòng lặp hay hàm con.",
+          "source": "docs:https://react.dev/reference/rules/rules-of-hooks"
+        },
+        {
+          "id": "m03-l19-state-snapshot-batching",
+          "section": "s2",
+          "name": "State snapshot và batching",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "State giữ cố định như ảnh chụp trong suốt một lần render; React gom nhiều lệnh setState vào một lần render.",
+          "source": "docs:https://react.dev/learn/state-as-a-snapshot"
+        },
+        {
+          "id": "m03-l19-functional-update",
+          "section": "s3",
+          "name": "Functional update (updater function)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Truyền hàm prev => nextState vào setter để tính giá trị mới dựa chắc chắn trên state mới nhất trong hàng đợi.",
+          "source": "docs:https://react.dev/learn/queueing-a-series-of-state-updates"
+        },
+        {
+          "id": "m03-l19-set-state-action",
+          "section": "s3",
+          "name": "SetStateAction",
+          "kind": "type",
+          "pkg": "react",
+          "purpose_vi": "Kiểu TypeScript của đối số hàm setter từ useState, chấp nhận giá trị trực tiếp hoặc updater function.",
+          "source": "docs:https://react.dev/reference/react/useState"
+        },
+        {
+          "id": "m03-l19-lazy-initial-state",
+          "section": "s4",
+          "name": "Lazy initial state (initializer function)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Truyền hàm khởi tạo vào useState để phép tính giá trị ban đầu chỉ chạy một lần duy nhất lúc component mount.",
+          "source": "docs:https://react.dev/reference/react/useState"
+        },
+        {
+          "id": "m03-l19-immutable-object",
+          "section": "s5",
+          "name": "Cập nhật object state bất biến",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tạo object mới bằng spread syntax thay vì sửa trực tiếp thuộc tính để đổi tham chiếu và kích hoạt render lại.",
+          "source": "docs:https://react.dev/learn/updating-objects-in-state"
+        },
+        {
+          "id": "m03-l19-immutable-array",
+          "section": "s5",
+          "name": "Cập nhật mảng state bất biến",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dùng spread, filter, map để tạo mảng mới thay cho push hay splice vốn sửa trực tiếp mảng state cũ.",
+          "source": "docs:https://react.dev/learn/updating-arrays-in-state"
+        },
+        {
+          "id": "m03-l19-derived-state",
+          "section": "s6",
+          "name": "Derived state và controlled TextInput",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tính trực tiếp giá trị suy ra được khi render thay vì tạo state thừa; nối TextInput bằng value và onChangeText.",
+          "source": "docs:https://react.dev/learn/choosing-the-state-structure"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m03-l19-q01",
+          "item": "m03-l19-use-state",
+          "type": "ten-ra-cong-dung",
+          "q": "Hook useState trong React Native dùng để làm gì?",
+          "options": [
+            "Lưu dữ liệu cố định xuống ổ đĩa điện thoại để giữ sau khi tắt app",
+            "Giữ dữ liệu qua các lần render và kích hoạt vẽ lại UI",
+            "Truyền dữ liệu từ component con ngược lên cho component cha giữ",
+            "Tạo kiểu dữ liệu TypeScript để kiểm tra toàn bộ props của màn hình"
+          ],
+          "answer": 1,
+          "explain_vi": "useState lưu trạng thái giữa các lần render và cung cấp hàm setter để yêu cầu React vẽ lại giao diện khi dữ liệu thay đổi. Nó nằm trong RAM (không lưu ổ đĩa) và không dùng để truyền dữ liệu ngược lên cha."
+        },
+        {
+          "id": "m03-l19-q02",
+          "item": "m03-l19-use-state",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của react để tạo state mảng todos kiểu Todo[] rỗng ban đầu.",
+          "code": "const [todos, setTodos] = ____<Todo[]>([]);",
+          "options": [
+            "useRef",
+            "useMemo",
+            "useState",
+            "useContext"
+          ],
+          "answer": 2,
+          "explain_vi": "useState<Todo[]>([]) trả về cặp [state, setter] và chỉ định rõ kiểu phần tử của mảng rỗng ban đầu. useRef không kích hoạt render lại, useMemo ghi nhớ kết quả tính toán, useContext đọc context."
+        },
+        {
+          "id": "m03-l19-q03",
+          "item": "m03-l19-use-state",
+          "type": "phan-biet",
+          "q": "Hai thẻ <Counter /> đặt cạnh nhau trong cùng một màn hình sẽ chia sẻ state bên trong thế nào?",
+          "options": [
+            "Mỗi <Counter /> giữ một state độc lập, không ảnh hưởng nhau",
+            "Cả hai cùng dùng chung một biến state duy nhất",
+            "Thẻ <Counter /> đặt sau luôn lấy giá trị khởi tạo từ thẻ đặt trước nó",
+            "React Native báo lỗi trùng hook vì gọi useState hai lần trong cùng màn hình"
+          ],
+          "answer": 0,
+          "explain_vi": "State thuộc về từng instance riêng của component. Bấm tăng ở thẻ <Counter /> thứ nhất chỉ đổi state của chính nó và không tác động tới thẻ thứ hai."
+        },
+        {
+          "id": "m03-l19-q04",
+          "item": "m03-l19-rules-of-hooks",
+          "type": "ten-ra-cong-dung",
+          "q": "Theo quy tắc Hooks, useState phải được gọi ở vị trí nào?",
+          "options": [
+            "Bên trong hàm sự kiện onPress của nút bấm",
+            "Bên trong khối lệnh if để chỉ tạo state khi điều kiện đúng",
+            "Bên trong vòng lặp for để tự sinh nhiều biến state theo từng phần tử",
+            "Ở cấp trên cùng của function component hoặc custom hook"
+          ],
+          "answer": 3,
+          "explain_vi": "React nhận diện các hook theo đúng thứ tự gọi ở mỗi lần render, nên mọi hook bắt buộc phải gọi ở cấp trên cùng của function component hoặc custom hook, không nằm trong if, vòng lặp hay hàm sự kiện."
+        },
+        {
+          "id": "m03-l19-q05",
+          "item": "m03-l19-rules-of-hooks",
+          "type": "code-lam-gi",
+          "q": "Đoạn code này vi phạm quy tắc nào của React?",
+          "code": "function Profile({ isGuest }: { isGuest: boolean }) {\n  if (!isGuest) {\n    const [name, setName] = useState('');\n  }\n  return <Text>Hồ sơ</Text>;\n}",
+          "options": [
+            "Gọi hook useState bên trong khối lệnh điều kiện if",
+            "Không truyền rõ kiểu generic <string> khi khởi tạo hook useState",
+            "Trả về thẻ Text trực tiếp mà không bọc bên trong thẻ View ngoài cùng",
+            "Khai báo prop isGuest kiểu boolean thay vì kiểu số hoặc chuỗi ký tự"
+          ],
+          "answer": 0,
+          "explain_vi": "Đặt useState trong if làm thứ tự và số lượng hook thay đổi giữa các lần render khi isGuest đổi giá trị, vi phạm quy tắc gọi Hook ở cấp trên cùng."
+        },
+        {
+          "id": "m03-l19-q06",
+          "item": "m03-l19-state-snapshot-batching",
+          "type": "code-lam-gi",
+          "q": "Ban đầu count bằng 0. Khi người dùng bấm nút một lần, console.log(count) in ra số nào?",
+          "code": "const handlePress = () => {\n  setCount(count + 1);\n  console.log(count);\n};",
+          "options": [
+            "In ra 1 vì setCount cập nhật biến count ngay",
+            "In ra 0 vì count trong lần render này vẫn là snapshot cũ",
+            "In ra undefined vì biến count tạm thời bị xóa trong lúc chờ render lại",
+            "In ra cả 0 rồi 1 liên tiếp trong cùng một lần bấm nút của người dùng"
+          ],
+          "answer": 1,
+          "explain_vi": "setCount chỉ lên lịch lần render kế tiếp với giá trị mới, không thay đổi biến count của lần render hiện tại. Trong handler đó, count vẫn là snapshot 0 nên console.log in 0."
+        },
+        {
+          "id": "m03-l19-q07",
+          "item": "m03-l19-state-snapshot-batching",
+          "type": "ten-ra-cong-dung",
+          "q": "Cơ chế batching khi cập nhật state trong React có tác dụng gì?",
+          "options": [
+            "Tự lưu mọi giá trị state xuống AsyncStorage",
+            "Buộc component render lại ngay lập tức sau từng dòng gọi setState riêng lẻ",
+            "Gom nhiều lệnh setState trong cùng sự kiện vào một lần render",
+            "Tự động bỏ qua tất cả lệnh setState nếu chúng thay đổi hai biến khác nhau"
+          ],
+          "answer": 2,
+          "explain_vi": "Batching gom nhiều lời gọi setState trong cùng một sự kiện thành một lần render duy nhất để tránh vẽ lại giao diện nhiều lần không cần thiết."
+        },
+        {
+          "id": "m03-l19-q08",
+          "item": "m03-l19-state-snapshot-batching",
+          "type": "phan-biet",
+          "q": "Nếu gọi setCount(5) khi giá trị hiện tại của count đã là 5, React sẽ xử lý thế nào?",
+          "options": [
+            "Vẫn render lại toàn bộ cây component như cũ",
+            "Báo lỗi vòng lặp vô hạn rồi dừng hiển thị màn hình hiện tại",
+            "Tự động đổi giá trị count sang undefined để buộc giao diện vẽ lại mới",
+            "So sánh bằng Object.is thấy giống hệt nên bỏ qua render lại"
+          ],
+          "answer": 3,
+          "explain_vi": "React so sánh giá trị mới và cũ bằng Object.is. Nếu giống nhau hoàn toàn (5 và 5), React tối ưu bằng cách bỏ qua việc render lại."
+        },
+        {
+          "id": "m03-l19-q09",
+          "item": "m03-l19-functional-update",
+          "type": "code-lam-gi",
+          "q": "Ban đầu count là 0. Bấm nút gọi handleAddThree một lần thì sau khi render lại, count bằng mấy?",
+          "code": "const handleAddThree = () => {\n  setCount(count + 1);\n  setCount(count + 1);\n  setCount(count + 1);\n};",
+          "options": [
+            "Bằng 1 vì cả ba lệnh đều đọc cùng snapshot count = 0",
+            "Bằng 3 vì mỗi lệnh gọi setCount đều cộng dồn trực tiếp thêm một",
+            "Bằng 0 vì ba lệnh gọi liên tiếp trong cùng sự kiện tự hủy lẫn nhau",
+            "Bằng 2 vì React luôn bỏ qua lệnh setCount đầu tiên trong mỗi lần gom nhóm"
+          ],
+          "answer": 0,
+          "explain_vi": "Cả ba dòng đều thay count bằng snapshot 0 hiện tại, nên cả ba cùng xếp hàng giá trị 0 + 1 = 1. Muốn tăng 3 phải dùng updater function: setCount(prev => prev + 1)."
+        },
+        {
+          "id": "m03-l19-q10",
+          "item": "m03-l19-functional-update",
+          "type": "code-dien-cho-trong",
+          "q": "Điền updater function để mỗi lần bấm nút, count tăng đúng 2 đơn vị sau 2 lệnh liên tiếp.",
+          "code": "const handleAddTwo = () => {\n  setCount(prev => prev + 1);\n  setCount(____);\n};",
+          "options": [
+            "count + 1",
+            "prev => prev + 1",
+            "() => count + 1",
+            "(prev) => count + 2"
+          ],
+          "answer": 1,
+          "explain_vi": "Truyền updater function prev => prev + 1 giúp lệnh thứ hai nhận kết quả đã tăng của lệnh thứ nhất. Nếu dùng count + 1 hay () => count + 1 thì vẫn đọc snapshot cũ."
+        },
+        {
+          "id": "m03-l19-q11",
+          "item": "m03-l19-functional-update",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đảo giá trị boolean của state isOpen dựa chắc chắn trên giá trị mới nhất trong hàng đợi, nên viết thế nào?",
+          "options": [
+            "setIsOpen(!isOpen) ở dòng trước",
+            "isOpen = !isOpen rồi chờ React tự phát hiện thay đổi",
+            "setIsOpen(prev => !prev) bằng updater function",
+            "setIsOpen(Boolean(isOpen)) để ép kiểu lại giá trị đang có"
+          ],
+          "answer": 2,
+          "explain_vi": "setIsOpen(prev => !prev) dùng functional update nên luôn đọc giá trị mới nhất trong hàng đợi, kể cả khi bị gọi nhiều lần trong cùng một sự kiện. Gán trực tiếp isOpen = !isOpen không kích hoạt render lại."
+        },
+        {
+          "id": "m03-l19-q12",
+          "item": "m03-l19-set-state-action",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong TypeScript của React, kiểu SetStateAction<number> biểu diễn những đối số nào mà hàm setCount chấp nhận?",
+          "options": [
+            "Chỉ một giá trị kiểu number duy nhất",
+            "Chỉ một hàm callback nhận vào number và không trả về gì cả",
+            "Một mảng các số để cập nhật hàng loạt nhiều state khác nhau cùng lúc",
+            "Một giá trị number hoặc hàm (prev: number) => number"
+          ],
+          "answer": 3,
+          "explain_vi": "SetStateAction<S> là union type S | ((prevState: S) => S), mô tả chính xác việc setter của useState nhận cả giá trị trực tiếp lẫn updater function."
+        },
+        {
+          "id": "m03-l19-q13",
+          "item": "m03-l19-set-state-action",
+          "type": "code-dien-cho-trong",
+          "q": "Điền kiểu của gói react để khai báo prop setCount nhận đúng hàm cập nhật từ useState<number>.",
+          "code": "type Props = {\n  setCount: React.Dispatch<React.____<number>>;\n};",
+          "options": [
+            "SetStateAction",
+            "ReactNode",
+            "PropsWithChildren",
+            "EffectCallback"
+          ],
+          "answer": 0,
+          "explain_vi": "Hàm setter của useState<number> có kiểu React.Dispatch<React.SetStateAction<number>>. ReactNode và PropsWithChildren dùng cho JSX/children, còn EffectCallback là kiểu callback của useEffect."
+        },
+        {
+          "id": "m03-l19-q14",
+          "item": "m03-l19-lazy-initial-state",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa useState(loadConfig()) và useState(() => loadConfig()) là gì?",
+          "options": [
+            "Cả hai cách viết đều chỉ gọi hàm loadConfig đúng một lần lúc mở",
+            "Cách đầu gọi lại mỗi lần render, cách sau chỉ gọi lúc mount",
+            "Cách sau lưu hẳn hàm loadConfig vào state thay vì kết quả trả về",
+            "Cách đầu chạy bất đồng bộ ở nền còn cách sau chặn toàn bộ luồng giao diện"
+          ],
+          "answer": 1,
+          "explain_vi": "useState(loadConfig()) thực thi hàm ngay mỗi lần component render lại dù React bỏ kết quả từ lần thứ hai. Truyền initializer function () => loadConfig() giúp React chỉ gọi hàm đúng một lần lúc mount."
+        },
+        {
+          "id": "m03-l19-q15",
+          "item": "m03-l19-lazy-initial-state",
+          "type": "code-dien-cho-trong",
+          "q": "Hàm buildInitialItems() tốn nhiều công tính toán. Điền vào chỗ trống để nó chỉ chạy đúng một lần lúc mount.",
+          "code": "const [items, setItems] = useState(____);",
+          "options": [
+            "buildInitialItems()",
+            "[buildInitialItems()]",
+            "() => buildInitialItems()",
+            "await buildInitialItems() as Todo[]"
+          ],
+          "answer": 2,
+          "explain_vi": "Truyền hàm mũi tên () => buildInitialItems() (không gọi sẵn) là kỹ thuật lazy initial state. Viết buildInitialItems() có cặp ngoặc sẽ chạy lại ở mọi lần render."
+        },
+        {
+          "id": "m03-l19-q16",
+          "item": "m03-l19-immutable-object",
+          "type": "code-lam-gi",
+          "q": "Vì sao giao diện không cập nhật khi người dùng bấm nút gọi đoạn code này?",
+          "code": "const handleRename = () => {\n  user.name = 'An';\n  setUser(user);\n};",
+          "options": [
+            "Vì thuộc tính name không phải chuỗi hợp lệ",
+            "Vì useState không hỗ trợ lưu giá trị có kiểu object trong React Native",
+            "Vì phải gọi setUser hai lần liên tiếp để React xác nhận thay đổi object",
+            "Vì sửa trực tiếp nên tham chiếu object không đổi, React bỏ qua"
+          ],
+          "answer": 3,
+          "explain_vi": "React so sánh tham chiếu bằng Object.is. Sửa trực tiếp user.name rồi truyền lại chính object user làm tham chiếu cũ và mới trùng nhau, nên React không render lại."
+        },
+        {
+          "id": "m03-l19-q17",
+          "item": "m03-l19-immutable-object",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để cập nhật bất biến trường name của object user mà vẫn giữ các trường khác.",
+          "code": "setUser(prev => ____);",
+          "options": [
+            "({ ...prev, name: 'An' })",
+            "Object.assign(prev, { name: 'An' })",
+            "(prev.name = 'An')",
+            "({ name: 'An' })"
+          ],
+          "answer": 0,
+          "explain_vi": "({ ...prev, name: 'An' }) tạo object mới sao chép toàn bộ trường cũ rồi ghi đè name. Object.assign(prev, ...) sửa trực tiếp prev; ({ name: 'An' }) làm mất hết các trường còn lại."
+        },
+        {
+          "id": "m03-l19-q18",
+          "item": "m03-l19-immutable-array",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn xóa một phần tử có id xác định ra khỏi mảng state todos đúng chuẩn bất biến, nên dùng phương thức nào?",
+          "options": [
+            "todos.splice(index, 1)",
+            "prev.filter(t => t.id !== id)",
+            "delete todos[index] rồi gọi setTodos(todos)",
+            "todos.pop() để cắt bỏ phần tử mang id đó"
+          ],
+          "answer": 1,
+          "explain_vi": "filter trả về một mảng mới loại bỏ phần tử có id trùng khớp mà không sửa mảng cũ. splice, pop và delete đều mutate mảng tại chỗ nên sai nguyên tắc bất biến."
+        },
+        {
+          "id": "m03-l19-q19",
+          "item": "m03-l19-immutable-array",
+          "type": "code-lam-gi",
+          "q": "Đoạn code này cập nhật mảng todos theo cách nào?",
+          "code": "setTodos(prev =>\n  prev.map(item =>\n    item.id === id ? { ...item, done: !item.done } : item\n  )\n);",
+          "options": [
+            "Xóa phần tử có id trùng khớp ra khỏi mảng todos hiện tại",
+            "Thêm một bản sao mới của phần tử trùng id vào cuối mảng hiện có",
+            "Tạo mảng mới và chỉ đảo done của phần tử có id khớp",
+            "Đảo trạng thái done của tất cả phần tử trong mảng cùng lúc luôn"
+          ],
+          "answer": 2,
+          "explain_vi": "map trả về mảng mới có cùng độ dài: phần tử khớp id được thay bằng bản sao mới có done bị đảo ngược, còn các phần tử khác giữ nguyên."
+        },
+        {
+          "id": "m03-l19-q20",
+          "item": "m03-l19-derived-state",
+          "type": "phan-biet",
+          "q": "Màn hình đã có state todos. Muốn hiển thị số việc đã hoàn thành, cách làm nào đúng chuẩn React?",
+          "options": [
+            "Tạo thêm state completedCount rồi tự đồng bộ",
+            "Lưu số việc hoàn thành vào AsyncStorage mỗi khi người dùng bấm chọn",
+            "Dùng useRef để đếm tay mỗi lần người dùng bấm hoàn thành một việc",
+            "Tính trực tiếp todos.filter(t => t.done).length lúc render"
+          ],
+          "answer": 3,
+          "explain_vi": "Số việc hoàn thành tính trực tiếp được từ todos nên là derived state — tính ngay lúc render giúp không bao giờ bị lệch dữ liệu như khi tạo thêm một useState riêng."
+        },
+        {
+          "id": "m03-l19-q21",
+          "item": "m03-l19-derived-state",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của TextInput để kết nối với state keyword thành controlled component (luôn cập nhật khi người dùng gõ).",
+          "code": "const [keyword, setKeyword] = useState('');\n\n<TextInput\n  value={keyword}\n  ____={setKeyword}\n/>",
+          "options": [
+            "onChange",
+            "onChangeText",
+            "onValueChange",
+            "onSubmitEditing"
+          ],
+          "answer": 1,
+          "explain_vi": "onChangeText nhận trực tiếp chuỗi người dùng vừa gõ nên truyền thẳng setKeyword được. onChange nhận event object chứ không phải chuỗi, onValueChange dùng cho Checkbox/Switch, còn onSubmitEditing chỉ chạy khi bấm gửi."
+        }
+      ]
+    },
+    {
+      "lesson": 20,
+      "title": "Side Effect và cách hoạt động của useEffect",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Component React cần giữ phần render thuần túy, còn mọi tương tác với hệ thống bên ngoài như gọi API, đặt bộ đếm thời gian hay lắng nghe sự kiện là side effect. Bài này giải thích cách dùng useEffect, ba dạng của dependency array, hàm cleanup, gọi async an toàn, cách tránh vòng lặp vô hạn và khi nào không cần dùng useEffect.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Side effect là gì và vai trò của useEffect",
+            "md": "Thân component React cần tuân thủ **render thuần (pure rendering)**: chỉ nhận props và state rồi tính ra cây JSX, không làm thay đổi thế giới bên ngoài trong lúc đang render. Những thao tác tương tác với bên ngoài React gọi là **side effect** (tác dụng phụ), ví dụ: gọi API từ server, chạy `setInterval`/`setTimeout`, lắng nghe sự kiện `AppState`, bàn phím hay kết nối WebSocket.\n\nHook `useEffect` của gói `react` dùng để khai báo các side effect đồng bộ component với hệ thống bên ngoài:\n\n```tsx\nimport { useEffect } from 'react';\nimport { AppState } from 'react-native';\n\nuseEffect(() => {\n  const sub = AppState.addEventListener('change', state => {\n    console.log('Trạng thái app:', state);\n  });\n  return () => sub.remove();\n}, []);\n```\n\nReact chạy hàm `setup` của `useEffect` **sau khi** component đã render và commit lên màn hình, nên side effect không làm chậm bước vẽ giao diện ban đầu."
+          },
+          {
+            "id": "s2",
+            "title": "Ba dạng của Dependency Array",
+            "md": "Tham số thứ hai của `useEffect(setup, dependencies?)` là **dependency array** — danh sách các giá trị reactive mà effect đọc tới. React so sánh từng phần tử trong mảng với lần render trước bằng `Object.is`:\n\n1. **Không truyền mảng** (`useEffect(fn)`): chạy lại sau **mọi lần render** của component. Rất hiếm khi cần và dễ gây gọi thừa hoặc vòng lặp vô hạn.\n2. **Mảng rỗng `[]`** (`useEffect(fn, [])`): chỉ chạy **một lần sau khi component mount** (và cleanup chạy lúc unmount).\n3. **Mảng có giá trị `[category, page]`**: chạy sau khi mount và **mỗi khi bất kỳ giá trị nào trong mảng đổi** so với lần render trước.\n\n```tsx\nuseEffect(() => {\n  fetchProducts(category, page);\n}, [category, page]);\n```\n\n**Quy tắc quan trọng:** mọi giá trị reactive (props, state, biến hay hàm khai báo trong thân component) được sử dụng bên trong effect đều phải liệt kê vào dependency array. Cố tình bỏ sót dễ gây lỗi **stale closure** (effect vẫn đọc nhầm giá trị cũ của lần render trước)."
+          },
+          {
+            "id": "s3",
+            "title": "Hàm cleanup và vòng đời của Effect",
+            "md": "Hàm `setup` bên trong `useEffect` có thể trả về một **hàm cleanup** (`return () => { ... }`) để hoàn tác những gì `setup` đã mở ra (dừng timer, hủy đăng ký listener, ngắt kết nối socket). Nếu quên cleanup, callback vẫn chạy ngầm sau khi màn hình đã đóng, gây **rò rỉ bộ nhớ (memory leak)**.\n\n```tsx\nuseEffect(() => {\n  const timer = setInterval(() => {\n    setSeconds(prev => prev + 1);\n  }, 1000);\n  return () => clearInterval(timer);\n}, []);\n```\n\nHàm cleanup chạy ở **hai thời điểm**:\n- **Trước mỗi lần effect chạy lại** do dependency đổi (dọn dẹp bằng giá trị cũ của lần trước).\n- **Khi component unmount** (rời khỏi cây giao diện).\n\nVí dụ khi `roomId` đổi từ `'A'` sang `'B'`, thứ tự diễn ra là: render và commit UI với `'B'` → chạy cleanup của `'A'` → chạy setup của `'B'`."
+          },
+          {
+            "id": "s4",
+            "title": "Gọi async và xử lý Race Condition bằng AbortController",
+            "md": "Không được viết trực tiếp `useEffect(async () => { ... }, [])`, vì hàm `async` luôn trả về một `Promise`, trong khi `useEffect` chỉ chấp nhận trả về `undefined` hoặc một hàm cleanup.\n\nCách chuẩn là định nghĩa một hàm `async` bên trong thân `useEffect` rồi gọi nó ngay trong đó. Khi tải dữ liệu theo `productId`, nếu người dùng đổi nhanh từ ID 1 sang ID 2, phản hồi của ID 1 có thể về sau ID 2 và ghi đè nhầm màn hình (**race condition**). Xử lý bằng biến cờ `cancelled` hoặc `AbortController`:\n\n```tsx\nuseEffect(() => {\n  const controller = new AbortController();\n  let cancelled = false;\n\n  async function load() {\n    const res = await fetch(`${API}/products/${productId}`, {\n      signal: controller.signal,\n    });\n    const data = await res.json();\n    if (!cancelled) setProduct(data);\n  }\n\n  load();\n  return () => {\n    cancelled = true;\n    controller.abort();\n  };\n}, [productId]);\n```\n\nKhi `productId` đổi hoặc component unmount, cleanup đặt `cancelled = true` để bỏ qua kết quả cũ và gọi `controller.abort()` để hủy request `fetch` đang chạy dở."
+          },
+          {
+            "id": "s5",
+            "title": "Tránh vòng lặp vô hạn trong useEffect",
+            "md": "**Vòng lặp vô hạn (infinite loop)** xảy ra khi `useEffect` gọi `setState`, làm component render lại, rồi `useEffect` lại chạy tiếp không dừng. Ba nguyên nhân phổ biến nhất:\n\n- Gọi `setState` bên trong `useEffect` **không có dependency array** (mỗi lần `setState` gây render lại, không có mảng nên effect lại chạy tiếp).\n- Cập nhật chính biến state đang nằm trong dependency array mà không có điều kiện dừng.\n- Đưa một object hoặc mảng tạo mới trực tiếp trong thân component vào dependency array:\n\n```tsx\n// Dễ lặp: mỗi lần render tạo object filter mới, Object.is luôn thấy khác\nconst filter = { page };\nuseEffect(() => {\n  loadPage(filter);\n}, [filter]);\n\n// Cách sửa: chỉ phụ thuộc giá trị nguyên thủy và tạo object bên trong effect\nuseEffect(() => {\n  loadPage({ page });\n}, [page]);\n```\n\nVì `Object.is` so sánh tham chiếu của object/mảng, đưa trực tiếp giá trị nguyên thủy (`page`) vào mảng dependency và dựng object bên trong effect là cách sửa gọn nhất."
+          },
+          {
+            "id": "s6",
+            "title": "Khi nào không cần useEffect và hành vi StrictMode",
+            "md": "Không phải logic nào cũng đưa vào `useEffect`. Hai trường hợp phổ biến **không nên** dùng `useEffect`:\n\n- **Biến đổi dữ liệu để hiển thị (derived state):** ví dụ tính tổng tiền giỏ hàng từ state `cartItems` hay lọc danh sách theo từ khóa. Hãy tính trực tiếp trong thân component lúc render thay vì tạo state phụ rồi đồng bộ bằng `useEffect` (vừa dư thừa vừa khiến component render hai lần).\n- **Phản hồi hành động người dùng:** ví dụ bấm nút \"Đặt hàng\" gửi yêu cầu tạo đơn. Hãy viết trực tiếp trong **event handler** (`onPress`), không bật cờ state rồi chờ `useEffect` chạy theo.\n\nNgoài ra, ở chế độ phát triển có `<StrictMode>`, React cố tình chạy thêm một chu kỳ **setup → cleanup → setup** ngay khi component mount. Đây không phải lỗi mà là cơ chế kiểm tra giúp bạn phát hiện sớm nếu hàm cleanup chưa dọn sạch listener, timer hay kết nối."
+          }
+        ],
+        "recap_vi": [
+          "Side effect là tương tác với bên ngoài React (API, timer, listener); useEffect chạy sau khi giao diện đã commit.",
+          "Dependency array: bỏ qua thì chạy mọi render; [] chỉ chạy một lần lúc mount; [a, b] chạy khi a hoặc b đổi.",
+          "Mọi giá trị reactive dùng trong effect đều cần khai báo vào dependency array để tránh stale closure.",
+          "Hàm cleanup trả về từ useEffect chạy trước mỗi lần effect chạy lại và khi component unmount.",
+          "Không đặt async trực tiếp lên callback của useEffect vì async trả về Promise; hãy khai báo hàm async bên trong.",
+          "Dùng biến cờ cancelled hoặc AbortController (controller.abort()) trong cleanup để tránh race condition.",
+          "Không đưa object/mảng tạo mới mỗi lần render vào dependency array để tránh vòng lặp vô hạn.",
+          "Tính derived state trực tiếp khi render và xử lý thao tác bấm nút ngay trong event handler, không lạm dụng useEffect."
+        ],
+        "sources": [
+          "https://react.dev/reference/react/useEffect",
+          "https://react.dev/learn/synchronizing-with-effects",
+          "https://react.dev/learn/lifecycle-of-reactive-effects",
+          "https://react.dev/learn/you-might-not-need-an-effect",
+          "E:\\ReactNative\\Project-1\\src\\screens\\counter.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m03-l20-use-effect",
+          "section": "s1",
+          "name": "useEffect",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Chạy side effect sau khi giao diện commit để đồng bộ component với hệ thống bên ngoài như API, timer, listener.",
+          "source": "docs:https://react.dev/reference/react/useEffect"
+        },
+        {
+          "id": "m03-l20-side-effect",
+          "section": "s1",
+          "name": "Side effect và render thuần",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Phân biệt phần render thuần chỉ tính JSX với side effect tác động ra bên ngoài React.",
+          "source": "docs:https://react.dev/learn/synchronizing-with-effects"
+        },
+        {
+          "id": "m03-l20-dependency-array",
+          "section": "s2",
+          "name": "Dependency array của useEffect",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tham số thứ hai kiểm soát khi nào effect chạy lại: bỏ qua (mọi render), [] (lúc mount), hoặc [deps] (khi deps đổi).",
+          "source": "docs:https://react.dev/reference/react/useEffect"
+        },
+        {
+          "id": "m03-l20-cleanup-lifecycle",
+          "section": "s3",
+          "name": "Hàm cleanup và vòng đời Effect",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Hàm trả về từ useEffect để dọn dẹp timer/listener, chạy trước mỗi lần effect chạy lại và lúc unmount.",
+          "source": "docs:https://react.dev/learn/lifecycle-of-reactive-effects"
+        },
+        {
+          "id": "m03-l20-async-in-effect",
+          "section": "s4",
+          "name": "Gọi async và hủy request trong useEffect",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Định nghĩa hàm async bên trong effect (không gắn async lên callback của useEffect) và dùng cờ cancelled tránh race condition.",
+          "source": "docs:https://react.dev/reference/react/useEffect"
+        },
+        {
+          "id": "m03-l20-abort-controller",
+          "section": "s4",
+          "name": "AbortController",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "API chuẩn truyền signal vào fetch và gọi abort() trong cleanup để hủy yêu cầu mạng không còn cần thiết.",
+          "source": "docs:https://react.dev/learn/synchronizing-with-effects"
+        },
+        {
+          "id": "m03-l20-infinite-loop",
+          "section": "s5",
+          "name": "Tránh vòng lặp vô hạn trong useEffect",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Nhận diện và sửa lỗi effect gọi setState làm render lặp vô hạn do thiếu dependency array hoặc object tạo mới.",
+          "source": "docs:https://react.dev/reference/react/useEffect"
+        },
+        {
+          "id": "m03-l20-when-not-use-effect",
+          "section": "s6",
+          "name": "Khi nào không cần useEffect",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tính derived state ngay lúc render, xử lý tương tác trong event handler và hiểu hành vi kiểm tra cleanup của StrictMode.",
+          "source": "docs:https://react.dev/learn/you-might-not-need-an-effect"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m03-l20-q01",
+          "item": "m03-l20-use-effect",
+          "type": "ten-ra-cong-dung",
+          "q": "Hook useEffect trong React Native chạy vào thời điểm nào và để làm gì?",
+          "options": [
+            "Chạy sau khi giao diện commit để đồng bộ hệ thống bên ngoài",
+            "Chạy trước khi component render để tính sẵn toàn bộ cây thẻ JSX",
+            "Thay thế cho useState khi cần lưu các biến số đếm thay đổi liên tục",
+            "Chặn toàn bộ luồng UI cho đến khi mọi lời gọi API trong màn hình xong"
+          ],
+          "answer": 0,
+          "explain_vi": "useEffect chạy sau khi React commit giao diện lên màn hình, giúp đồng bộ với API, timer hay listener mà không chặn quá trình vẽ UI ban đầu."
+        },
+        {
+          "id": "m03-l20-q02",
+          "item": "m03-l20-use-effect",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của react để đăng ký lắng nghe sự kiện khi màn hình mở lên và hủy khi rời đi.",
+          "code": "____(() => {\n  const sub = AppState.addEventListener('change', onChange);\n  return () => sub.remove();\n}, []);",
+          "options": [
+            "useRef",
+            "useEffect",
+            "useContext",
+            "useCallback"
+          ],
+          "answer": 1,
+          "explain_vi": "useEffect nhận hàm setup (có thể trả về cleanup) và mảng dependency. useRef giữ giá trị không render lại, useContext đọc context, useCallback ghi nhớ tham chiếu hàm."
+        },
+        {
+          "id": "m03-l20-q03",
+          "item": "m03-l20-side-effect",
+          "type": "cong-dung-ra-ten",
+          "q": "Thao tác nào sau đây là một side effect nên đặt trong useEffect (hoặc event handler) thay vì chạy trực tiếp trong thân component lúc render?",
+          "options": [
+            "Tính tổng số mục đang hiển thị từ mảng state",
+            "Định dạng lại chuỗi giá tiền trước khi đưa vào thẻ Text của màn hình",
+            "Đặt bộ đếm setInterval hoặc gọi API lấy dữ liệu từ server",
+            "Kiểm tra điều kiện prop isVisible để quyết định có trả về null hay không"
+          ],
+          "answer": 2,
+          "explain_vi": "Đặt timer hay gọi API tác động ra bên ngoài React nên là side effect. Ba lựa chọn còn lại chỉ tính toán thuần từ dữ liệu đang có để tạo JSX."
+        },
+        {
+          "id": "m03-l20-q04",
+          "item": "m03-l20-side-effect",
+          "type": "ten-ra-cong-dung",
+          "q": "Nguyên tắc \"render thuần\" (pure rendering) của component React yêu cầu điều gì?",
+          "options": [
+            "Không được dùng bất kỳ hook nào bên trong hàm",
+            "Không được nhận props từ component cha mà chỉ tự đọc từ global store",
+            "Mỗi component chỉ được phép trả về duy nhất một thẻ View hoặc thẻ Text",
+            "Thân render chỉ tính JSX từ props và state, không gây tác dụng phụ"
+          ],
+          "answer": 3,
+          "explain_vi": "Render thuần nghĩa là cùng props và state thì trả về cùng JSX và không gây side effect trong lúc đang render. Component vẫn dùng props, hooks và trả về nhiều phần tử bình thường."
+        },
+        {
+          "id": "m03-l20-q05",
+          "item": "m03-l20-dependency-array",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa useEffect(fn) (không truyền mảng) và useEffect(fn, []) (mảng rỗng) là gì?",
+          "options": [
+            "Không có mảng chạy sau mọi render; [] chỉ chạy một lần lúc mount",
+            "Cả hai đều chỉ chạy đúng một lần khi màn hình mở",
+            "Mảng rỗng [] chạy sau mọi render; không có mảng thì không bao giờ chạy",
+            "Không có mảng chỉ chạy khi bấm nút, còn mảng rỗng [] chạy mỗi giây một lần"
+          ],
+          "answer": 0,
+          "explain_vi": "Bỏ qua tham số thứ hai làm effect chạy lại sau mọi lần component render; truyền mảng rỗng [] báo cho React chỉ chạy một lần sau khi mount (và cleanup lúc unmount)."
+        },
+        {
+          "id": "m03-l20-q06",
+          "item": "m03-l20-dependency-array",
+          "type": "code-lam-gi",
+          "q": "Effect này sẽ chạy lại vào những thời điểm nào?",
+          "code": "useEffect(() => {\n  loadUser(userId);\n}, [userId]);",
+          "options": [
+            "Chỉ chạy đúng một lần duy nhất lúc mount, đổi userId không chạy lại",
+            "Sau khi mount và mỗi khi giá trị userId thay đổi so với trước",
+            "Sau mọi lần render lại dù userId hay bất kỳ state nào khác thay đổi",
+            "Chỉ khi component sắp unmount khỏi màn hình rồi tải dữ liệu lần cuối"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi có [userId], effect chạy lần đầu lúc mount và chạy lại bất cứ khi nào userId khác giá trị lần render trước theo so sánh Object.is."
+        },
+        {
+          "id": "m03-l20-q07",
+          "item": "m03-l20-dependency-array",
+          "type": "code-dien-cho-trong",
+          "q": "Điền mảng dependency đúng quy tắc để effect tải lại mỗi khi category hoặc page thay đổi.",
+          "code": "useEffect(() => {\n  fetchProducts(category, page);\n}, ____);",
+          "options": [
+            "[category]",
+            "category, page",
+            "[category, page]",
+            "[fetchProducts, null]"
+          ],
+          "answer": 2,
+          "explain_vi": "Tham số thứ hai phải là một mảng chứa đủ các giá trị reactive mà effect đọc tới là [category, page]. Thiếu page sẽ làm effect không chạy lại khi chuyển trang (stale closure)."
+        },
+        {
+          "id": "m03-l20-q08",
+          "item": "m03-l20-cleanup-lifecycle",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm cleanup trả về từ useEffect được React gọi vào những lúc nào?",
+          "options": [
+            "Chỉ khi người dùng tắt hẳn ứng dụng",
+            "Ngay lập tức sau khi hàm setup chạy xong trong cùng một lần render",
+            "Chỉ khi component unmount, không bao giờ chạy lúc dependency thay đổi",
+            "Trước mỗi lần effect chạy lại và khi component unmount"
+          ],
+          "answer": 3,
+          "explain_vi": "React gọi hàm cleanup trước khi chạy lại effect với dependency mới (dùng giá trị cũ để dọn) và gọi lần cuối khi component unmount."
+        },
+        {
+          "id": "m03-l20-q09",
+          "item": "m03-l20-cleanup-lifecycle",
+          "type": "luong-thu-tu",
+          "q": "Một màn hình có useEffect phụ thuộc [roomId]. Khi roomId đổi từ 'A' sang 'B', sắp xếp đúng thứ tự diễn ra: (a) chạy setup của 'B', (b) render và commit UI với 'B', (c) chạy cleanup của 'A'.",
+          "options": [
+            "b → c → a (commit B, dọn A, rồi chạy setup B)",
+            "c → a → b (dọn A, setup B trước)",
+            "b → a → c (commit B, chạy setup B rồi mới quay lại dọn A)",
+            "a → c → b (chạy setup B song song rồi mới dọn A và render)"
+          ],
+          "answer": 0,
+          "explain_vi": "React luôn render và commit giao diện mới (b) trước, rồi mới chạy hàm cleanup của lần trước (c) và cuối cùng chạy setup mới (a)."
+        },
+        {
+          "id": "m03-l20-q10",
+          "item": "m03-l20-cleanup-lifecycle",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để dừng bộ đếm khi component rời màn hình, tránh rò rỉ bộ nhớ.",
+          "code": "useEffect(() => {\n  const timer = setInterval(tick, 1000);\n  ____\n}, []);",
+          "options": [
+            "clearInterval(timer);",
+            "return () => clearInterval(timer);",
+            "return clearInterval(timer) as unknown;",
+            "onUnmount(() => clearInterval(timer));"
+          ],
+          "answer": 1,
+          "explain_vi": "Phải trả về một hàm (return () => clearInterval(timer)) để React gọi lúc cleanup. Gọi thẳng clearInterval(timer) sẽ hủy bộ đếm ngay lập tức khi vừa tạo; React không có hàm onUnmount."
+        },
+        {
+          "id": "m03-l20-q11",
+          "item": "m03-l20-async-in-effect",
+          "type": "phan-biet",
+          "q": "Vì sao không viết trực tiếp useEffect(async () => { ... }, [])?",
+          "options": [
+            "Vì engine Hermes của React Native không hỗ trợ cú pháp async/await",
+            "Vì hàm async làm component không bao giờ hiển thị JSX trong lần đầu tiên",
+            "Vì hàm async trả về Promise, còn useEffect chỉ nhận cleanup",
+            "Vì hàm async tự động bỏ qua mảng dependency và chạy lại liên tục mỗi giây"
+          ],
+          "answer": 2,
+          "explain_vi": "useEffect kỳ vọng callback trả về undefined hoặc một hàm cleanup; hàm async lại luôn trả về Promise. Cách đúng là khai báo hàm async bên trong thân effect rồi gọi nó."
+        },
+        {
+          "id": "m03-l20-q12",
+          "item": "m03-l20-async-in-effect",
+          "type": "code-lam-gi",
+          "q": "Biến cờ cancelled trong đoạn code này giải quyết vấn đề gì khi productId đổi nhanh?",
+          "code": "useEffect(() => {\n  let cancelled = false;\n  async function load() {\n    const data = await fetchProduct(productId);\n    if (!cancelled) setProduct(data);\n  }\n  load();\n  return () => { cancelled = true; };\n}, [productId]);",
+          "options": [
+            "Giúp tự động lưu đệm kết quả API vào máy",
+            "Ép hàm fetchProduct chỉ được chạy một lần duy nhất dù productId đổi",
+            "Ngăn TypeScript báo lỗi khi gọi hàm setProduct bên trong thân useEffect",
+            "Tránh phản hồi cũ về trễ ghi đè state mới (race condition)"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi productId đổi nhanh, cleanup của lần cũ đặt cancelled = true nên nếu phản hồi cũ về sau, lệnh if (!cancelled) sẽ bỏ qua thay vì ghi đè dữ liệu mới lên màn hình."
+        },
+        {
+          "id": "m03-l20-q13",
+          "item": "m03-l20-abort-controller",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi kết hợp AbortController với fetch trong useEffect, gọi controller.abort() trong hàm cleanup có tác dụng gì?",
+          "options": [
+            "Hủy yêu cầu mạng cũ khi component unmount hoặc dependency đổi",
+            "Tạm dừng toàn bộ kết nối mạng của ứng dụng",
+            "Tự động gửi lại yêu cầu fetch thêm ba lần nữa nếu server trả về mã lỗi",
+            "Xóa sạch toàn bộ state đã lưu bằng useState trong màn hình đang hiển thị"
+          ],
+          "answer": 0,
+          "explain_vi": "Gắn controller.signal vào fetch rồi gọi controller.abort() trong cleanup sẽ hủy yêu cầu mạng không còn cần thiết khi rời màn hình hoặc chuyển sang dependency mới."
+        },
+        {
+          "id": "m03-l20-q14",
+          "item": "m03-l20-abort-controller",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để hủy request fetch đang chạy dở khi effect dọn dẹp.",
+          "code": "useEffect(() => {\n  const controller = new AbortController();\n  fetch(url, { signal: controller.signal });\n  return () => ____;\n}, [url]);",
+          "options": [
+            "controller.stop()",
+            "controller.abort()",
+            "controller.signal.cancel()",
+            "AbortController.reset(url)"
+          ],
+          "answer": 1,
+          "explain_vi": "AbortController cung cấp phương thức controller.abort() để phát tín hiệu hủy tới các lời gọi fetch dùng controller.signal. AbortController không có phương thức stop, cancel hay reset."
+        },
+        {
+          "id": "m03-l20-q15",
+          "item": "m03-l20-infinite-loop",
+          "type": "code-lam-gi",
+          "q": "Đoạn code này sẽ gây ra hiện tượng gì khi chạy?",
+          "code": "const [count, setCount] = useState(0);\nuseEffect(() => {\n  setCount(count + 1);\n});",
+          "options": [
+            "Chỉ tăng biến count lên 1 một lần duy nhất rồi dừng hẳn lại",
+            "Không chạy lần nào vì thiếu mảng dependency ở tham số thứ hai của hook",
+            "Vòng lặp render vô hạn vì effect chạy lại sau mỗi render",
+            "React tự động phát hiện và chỉ cho phép tăng tối đa mười lần rồi dừng"
+          ],
+          "answer": 2,
+          "explain_vi": "Không có dependency array nên effect chạy sau mọi lần render; bên trong lại gọi setCount làm component render tiếp, tạo vòng lặp vô hạn."
+        },
+        {
+          "id": "m03-l20-q16",
+          "item": "m03-l20-infinite-loop",
+          "type": "phan-biet",
+          "q": "Khai báo const filter = { page } ngay trong thân component rồi đưa [filter] vào useEffect dễ gây chạy lại liên tục vì sao?",
+          "options": [
+            "Vì useEffect không chấp nhận kiểu object",
+            "Vì thuộc tính page bên trong object tự động tăng thêm một sau mỗi render",
+            "Vì React luôn so sánh sâu từng thuộc tính nên phát hiện sai lệch bộ nhớ",
+            "Vì mỗi lần render tạo object tham chiếu mới, Object.is thấy khác"
+          ],
+          "answer": 3,
+          "explain_vi": "React so sánh từng dependency bằng Object.is (so tham chiếu với object). Object tạo mới ngay trong thân component luôn có tham chiếu mới ở mỗi lần render nên effect chạy lại liên tục."
+        },
+        {
+          "id": "m03-l20-q17",
+          "item": "m03-l20-infinite-loop",
+          "type": "cong-dung-ra-ten",
+          "q": "Để sửa lỗi useEffect chạy lại liên tục khi phụ thuộc vào const filter = { page } tạo mới mỗi lần render, cách nào gọn và đúng chuẩn nhất?",
+          "options": [
+            "Đưa giá trị nguyên thủy [page] vào dependency, tạo filter trong effect",
+            "Bỏ hẳn mảng dependency để React tự quyết định",
+            "Chuyển biến filter thành biến toàn cục bên ngoài và không khai báo mảng dependency nào",
+            "Giữ nguyên [filter] rồi gọi return sớm ở dòng cuối cùng của thân useEffect"
+          ],
+          "answer": 0,
+          "explain_vi": "Đưa giá trị nguyên thủy page vào dependency array và dựng object { page } bên trong effect giúp effect chỉ chạy lại khi số trang page thật sự thay đổi."
+        },
+        {
+          "id": "m03-l20-q18",
+          "item": "m03-l20-when-not-use-effect",
+          "type": "phan-biet",
+          "q": "Khi người dùng nhấn nút \"Đặt hàng\" để gọi API tạo đơn, nên đặt lời gọi API ở đâu?",
+          "options": [
+            "Đặt trong useEffect với mảng rỗng [] để tự gọi khi màn hình mở",
+            "Đặt trực tiếp trong hàm event handler onPress của nút",
+            "Tạo thêm state shouldSubmit rồi bật true để chờ useEffect gửi API sau",
+            "Gọi thẳng ở dòng đầu thân component ngay trước câu lệnh return JSX"
+          ],
+          "answer": 1,
+          "explain_vi": "Hành động xuất phát trực tiếp từ tương tác người dùng nên xử lý ngay trong event handler onPress. Bật cờ state để kéo useEffect chạy theo làm luồng phức tạp và dễ lỗi."
+        },
+        {
+          "id": "m03-l20-q19",
+          "item": "m03-l20-when-not-use-effect",
+          "type": "cong-dung-ra-ten",
+          "q": "Trường hợp nào KHÔNG cần dùng useEffect?",
+          "options": [
+            "Đăng ký lắng nghe sự kiện đổi trạng thái AppState",
+            "Tải danh sách sản phẩm từ server khi màn hình vừa được mở lên",
+            "Tính tổng tiền giỏ hàng từ mảng state cartItems đang có",
+            "Tạo và dọn dẹp bộ đếm thời gian setInterval cập nhật đồng hồ mỗi giây"
+          ],
+          "answer": 2,
+          "explain_vi": "Tổng tiền giỏ hàng tính trực tiếp được từ cartItems (derived state) ngay khi render mà không cần useEffect. Ba trường hợp còn lại đều là side effect cần đồng bộ với bên ngoài."
+        },
+        {
+          "id": "m03-l20-q20",
+          "item": "m03-l20-when-not-use-effect",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong chế độ phát triển có <StrictMode>, vì sao bạn thấy useEffect(..., []) chạy setup → cleanup → setup hai lần lúc mount?",
+          "options": [
+            "Do lỗi của React Native trên máy ảo Android",
+            "Do bộ đóng gói Metro luôn nạp hai bản sao song song của cùng màn hình",
+            "Do mảng rỗng [] quy định mọi effect phải chạy đủ hai lượt trước khi dừng",
+            "React chủ động kiểm tra xem hàm cleanup có dọn sạch tài nguyên không"
+          ],
+          "answer": 3,
+          "explain_vi": "Ở môi trường dev, StrictMode chạy thử thêm một vòng setup → cleanup → setup ngay lúc mount để phát hiện sớm bug quên dọn dẹp listener, timer hay kết nối. Bản release chỉ chạy một lần."
+        }
+      ]
+    },
+    {
+      "lesson": 21,
+      "title": "Ứng dụng Ref trong React Native",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Ref là lối thoát (escape hatch) của React giúp bạn giữ một giá trị xuyên suốt các lần render mà không làm vẽ lại giao diện, hoặc cầm trực tiếp tham chiếu tới view native như TextInput và ScrollView. Bài này hướng dẫn cách dùng useRef, phân biệt với useState, gọi focus/blur/clear trên TextInput, cuộn ScrollView, truyền ref như prop trong React 19 và quy tắc an toàn khi thao tác ref.current.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Hook useRef và đối tượng RefObject (.current)",
+            "md": "Hook `useRef(initialValue)` của gói `react` trả về một object duy nhất dạng `{ current: initialValue }` và giữ nguyên đúng object đó xuyên suốt vòng đời của component. Trong TypeScript ở React 19, kiểu trả về là `RefObject<T>`.\n\n```tsx\nimport { useRef } from 'react';\n\nconst timerRef = useRef<ReturnType<typeof setInterval> | null>(null);\n\nconst handleStart = () => {\n  timerRef.current = setInterval(() => console.log('tick'), 1000);\n};\n\nconst handleStop = () => {\n  if (timerRef.current) clearInterval(timerRef.current);\n};\n```\n\n- Bạn có thể gán trực tiếp `timerRef.current = ...` (thay đổi tại chỗ - mutable).\n- Thay đổi `.current` **không kích hoạt component render lại**, nên rất hợp để giữ các giá trị hậu trường không cần hiển thị trực tiếp lên màn hình: ID của `setInterval`/`setTimeout`, cờ kiểm soát thao tác, hay giá trị của lần trước."
+          },
+          {
+            "id": "s2",
+            "title": "Phân biệt useRef, useState và biến cục bộ",
+            "md": "Ba cách lưu dữ liệu trong function component cư xử rất khác nhau:\n\n- **Biến cục bộ (`let count = 0`)**: bị khởi tạo lại về giá trị gốc ở **mọi lần render** và gán lại không làm render lại.\n- **`useRef(0)`**: **giữ nguyên giá trị** qua các lần render, nhưng sửa `.current` **không** kích hoạt render lại. Nếu đem `{countRef.current}` đặt lên `<Text>` rồi bấm nút tăng `.current`, số trên màn hình vẫn đứng yên.\n- **`useState(0)`**: **giữ nguyên giá trị** qua các lần render và gọi setter **có** kích hoạt render lại để cập nhật giao diện.\n\n**Quy tắc chọn:** dữ liệu nào cần hiển thị trực tiếp lên giao diện thì dùng `useState` (như số giây đếm ngược); dữ liệu nào chỉ để nhớ ngầm (như timer ID hay tham chiếu tới ô nhập) thì dùng `useRef`."
+          },
+          {
+            "id": "s3",
+            "title": "Tham chiếu tới TextInput: focus(), blur(), clear()",
+            "md": "Ứng dụng hay gặp nhất của `useRef` trong React Native là gắn prop `ref` vào Core Component để gọi trực tiếp các phương thức điều khiển trên view native. Với `TextInput`, ta khởi tạo `useRef<TextInput>(null)` rồi truyền vào `<TextInput ref={passwordRef} />`.\n\n```tsx\nimport { useRef } from 'react';\nimport { TextInput, View } from 'react-native';\n\nfunction LoginForm() {\n  const passwordRef = useRef<TextInput>(null);\n  return (\n    <View>\n      <TextInput\n        returnKeyType=\"next\"\n        onSubmitEditing={() => passwordRef.current?.focus()}\n      />\n      <TextInput ref={passwordRef} secureTextEntry />\n    </View>\n  );\n}\n```\n\nTrước khi component mount và sau khi unmount, `passwordRef.current` có giá trị `null`, nên luôn gọi an toàn bằng optional chaining `?.`. Các phương thức hay dùng trên `TextInput`:\n\n- `focus()`: đặt con trỏ vào ô nhập và bật bàn phím ảo.\n- `blur()`: bỏ focus khỏi ô nhập và ẩn bàn phím đang mở.\n- `clear()`: xóa toàn bộ chữ đang có trong ô nhập (hay dùng cho uncontrolled input).\n- `isFocused()`: trả về `true`/`false` cho biết ô nhập có đang được focus không."
+          },
+          {
+            "id": "s4",
+            "title": "Điều khiển ScrollView bằng scrollTo và scrollToEnd",
+            "md": "Gắn `useRef<ScrollView>(null)` vào `ScrollView` giúp bạn cuộn màn hình bằng code, ví dụ nút \"Lên đầu trang\" hay tự cuộn xuống cuối khung tin nhắn khi có tin mới:\n\n```tsx\nimport { useRef } from 'react';\nimport { Button, ScrollView } from 'react-native';\n\nfunction ChatBox() {\n  const scrollRef = useRef<ScrollView>(null);\n  return (\n    <>\n      <Button\n        title=\"Lên đầu\"\n        onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}\n      />\n      <ScrollView ref={scrollRef}>{/* nội dung */}</ScrollView>\n      <Button\n        title=\"Xuống cuối\"\n        onPress={() => scrollRef.current?.scrollToEnd({ animated: true })}\n      />\n    </>\n  );\n}\n```\n\n- `scrollTo({ x, y, animated })`: cuộn tới đúng tọa độ `x`, `y` chỉ định (`animated` mặc định là `true`).\n- `scrollToEnd({ animated })`: cuộn tới tận cuối nội dung (xuống đáy với `ScrollView` dọc, sang phải cùng với `ScrollView` ngang)."
+          },
+          {
+            "id": "s5",
+            "title": "Truyền ref vào Custom Component trong React 19",
+            "md": "Ở các bản React trước 19, function component tự viết không nhận được `ref` qua props mà phải bọc bằng hàm `forwardRef`. Trong **React 19** (phiên bản khóa học dùng), **`ref` trở thành một prop bình thường** của function component nên không còn cần `forwardRef` khi viết mới:\n\n```tsx\nimport { type Ref } from 'react';\nimport { TextInput, TextInputProps } from 'react-native';\n\ntype AppInputProps = TextInputProps & { ref?: Ref<TextInput> };\n\nfunction AppInput({ ref, ...rest }: AppInputProps) {\n  return <TextInput ref={ref} {...rest} />;\n}\n```\n\nComponent cha chỉ việc truyền `<AppInput ref={emailRef} />` rồi gọi `emailRef.current?.focus()` như với `TextInput` gốc. Hàm `forwardRef` vẫn tồn tại để tương thích với các thư viện và code cũ."
+          },
+          {
+            "id": "s6",
+            "title": "Quy tắc an toàn: không đọc hoặc ghi ref.current khi render",
+            "md": "React yêu cầu giai đoạn render phải thuần túy để có thể chạy lại an toàn. Đọc hoặc ghi `ref.current` trực tiếp trong thân component lúc đang render làm giao diện khó đoán, vì React không biết `.current` thay đổi khi nào để vẽ lại UI.\n\n```tsx\n// Sai: vừa ghi vừa đọc ref.current ngay trong lúc render\nfunction BadCounter({ count }: { count: number }) {\n  const lastRef = useRef(0);\n  lastRef.current = count;\n  return <Text>{lastRef.current}</Text>;\n}\n```\n\n**Nguyên tắc chuẩn:** chỉ đọc và ghi `ref.current` bên trong **event handler** (`onPress`, `onSubmitEditing`) hoặc bên trong **`useEffect`**. Nếu cần giữ giá trị hiển thị ra UI, hãy dùng `useState` hoặc tính trực tiếp từ props."
+          }
+        ],
+        "recap_vi": [
+          "useRef trả về object { current } (kiểu RefObject) giữ nguyên qua các lần render; đổi .current không gây render lại.",
+          "Chọn hook: useState cho dữ liệu hiển thị lên UI, useRef cho giá trị hậu trường (timer ID, tham chiếu view), biến let bị reset mỗi render.",
+          "Gắn useRef<TextInput>(null) vào TextInput để gọi an toàn inputRef.current?.focus(), blur(), clear(), isFocused().",
+          "Gắn useRef<ScrollView>(null) vào ScrollView để gọi scrollTo({ y: 0, animated: true }) hoặc scrollToEnd({ animated: true }).",
+          "Luôn dùng optional chaining (?.) vì ref.current là null trước khi mount và sau khi unmount.",
+          "Từ React 19, function component nhận ref trực tiếp như một prop bình thường (ref?: Ref<TextInput>), không cần bọc forwardRef.",
+          "Không đọc hoặc ghi ref.current trực tiếp trong lúc render; chỉ thao tác trong event handler hoặc useEffect."
+        ],
+        "sources": [
+          "https://react.dev/reference/react/useRef",
+          "https://react.dev/learn/referencing-values-with-refs",
+          "https://react.dev/learn/manipulating-the-dom-with-refs",
+          "https://reactnative.dev/docs/textinput",
+          "https://reactnative.dev/docs/scrollview",
+          "E:\\ReactNative\\Project-1\\src\\screens\\counter.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m03-l21-use-ref",
+          "section": "s1",
+          "name": "useRef",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Tạo object { current } bền qua các lần render để giữ giá trị hậu trường hoặc tham chiếu tới component mà không render lại.",
+          "source": "docs:https://react.dev/reference/react/useRef"
+        },
+        {
+          "id": "m03-l21-ref-current",
+          "section": "s1",
+          "name": "RefObject",
+          "kind": "type",
+          "pkg": "react",
+          "purpose_vi": "Kiểu TypeScript của đối tượng do useRef trả về trong React 19, chứa thuộc tính mutable .current.",
+          "source": "docs:https://react.dev/reference/react/useRef"
+        },
+        {
+          "id": "m03-l21-ref-vs-state",
+          "section": "s2",
+          "name": "Phân biệt useRef, useState và biến cục bộ",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chọn đúng nơi lưu dữ liệu: useState cho UI cần vẽ lại, useRef cho giá trị ngầm bền qua render, let bị reset mỗi render.",
+          "source": "docs:https://react.dev/learn/referencing-values-with-refs"
+        },
+        {
+          "id": "m03-l21-textinput-focus",
+          "section": "s3",
+          "name": "focus",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Phương thức trên ref của TextInput để đặt con trỏ vào ô nhập và mở bàn phím ảo bằng code.",
+          "source": "docs:https://reactnative.dev/docs/textinput"
+        },
+        {
+          "id": "m03-l21-textinput-blur-clear",
+          "section": "s3",
+          "name": "blur",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Phương thức trên ref của TextInput để bỏ focus và ẩn bàn phím (khác với clear() dùng để xóa chữ trong ô).",
+          "source": "docs:https://reactnative.dev/docs/textinput"
+        },
+        {
+          "id": "m03-l21-scroll-to",
+          "section": "s4",
+          "name": "scrollTo",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Phương thức trên ref của ScrollView để cuộn tới tọa độ (x, y) chỉ định, có thể bật hoặc tắt hoạt ảnh.",
+          "source": "docs:https://reactnative.dev/docs/scrollview"
+        },
+        {
+          "id": "m03-l21-scroll-to-end",
+          "section": "s4",
+          "name": "scrollToEnd",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Phương thức trên ref của ScrollView để cuộn thẳng xuống cuối (hoặc sang phải cùng nếu cuộn ngang).",
+          "source": "docs:https://reactnative.dev/docs/scrollview"
+        },
+        {
+          "id": "m03-l21-ref-as-prop",
+          "section": "s5",
+          "name": "Truyền ref như prop (React 19)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Trong React 19, function component nhận ref trực tiếp trong props để chuyển xuống view bên trong mà không cần forwardRef.",
+          "source": "docs:https://react.dev/reference/react/forwardRef",
+          "note_vi": "Từ React 19, function component nhận ref trực tiếp như prop bình thường, không cần bọc forwardRef."
+        },
+        {
+          "id": "m03-l21-ref-render-rule",
+          "section": "s6",
+          "name": "Không đọc hoặc ghi ref.current khi render",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chỉ đọc và cập nhật ref.current bên trong event handler hoặc useEffect để giữ giai đoạn render thuần túy.",
+          "source": "docs:https://react.dev/reference/react/useRef"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m03-l21-q01",
+          "item": "m03-l21-use-ref",
+          "type": "ten-ra-cong-dung",
+          "q": "Hook useRef trong React trả về thứ gì và có đặc điểm chính nào?",
+          "options": [
+            "Trả về cặp [value, setValue] để kích hoạt vẽ lại màn hình mỗi khi đổi",
+            "Trả về một Promise tự động giải quyết sau khi component mount xong",
+            "Trả về { current } bền qua các render, đổi không render lại",
+            "Trả về bản sao bất biến của toàn bộ props cha đã truyền xuống con"
+          ],
+          "answer": 2,
+          "explain_vi": "useRef trả về đúng một object { current } được giữ suốt vòng đời component và việc thay đổi .current không gây render lại. Trả về [value, setValue] là useState."
+        },
+        {
+          "id": "m03-l21-q02",
+          "item": "m03-l21-use-ref",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook phù hợp để lưu ID của setInterval nhằm hủy về sau mà không cần render lại UI khi gán.",
+          "code": "const timerRef = ____<ReturnType<typeof setInterval> | null>(null);",
+          "options": [
+            "useId",
+            "useState",
+            "useContext",
+            "useRef"
+          ],
+          "answer": 3,
+          "explain_vi": "useRef giữ ID của setInterval qua các lần render mà không kích hoạt vẽ lại giao diện mỗi khi gán timer mới. useState sẽ gây render thừa, useId sinh chuỗi ID duy nhất cho accessibility."
+        },
+        {
+          "id": "m03-l21-q03",
+          "item": "m03-l21-ref-current",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong TypeScript với React 19, useRef trả về kiểu RefObject<T>. Thuộc tính duy nhất trên object này là gì và có sửa trực tiếp được không?",
+          "options": [
+            "Thuộc tính .current, được gán trực tiếp mà không render lại",
+            "Thuộc tính .value, chỉ đọc và không sửa được",
+            "Thuộc tính .state, bắt buộc phải cập nhật thông qua hàm setRef đi kèm",
+            "Thuộc tính .node, tự động đồng bộ giá trị xuống AsyncStorage của máy"
+          ],
+          "answer": 0,
+          "explain_vi": "RefObject<T> có duy nhất thuộc tính .current có thể gán trực tiếp (mutable), và việc gán không báo React render lại."
+        },
+        {
+          "id": "m03-l21-q04",
+          "item": "m03-l21-ref-current",
+          "type": "code-lam-gi",
+          "q": "Sau khi người dùng bấm nút \"Tăng\" 3 lần, chữ trên <Text> hiển thị số nào?",
+          "code": "const countRef = useRef(0);\n\nreturn (\n  <View>\n    <Text>{countRef.current}</Text>\n    <Button title=\"Tăng\" onPress={() => { countRef.current += 1; }} />\n  </View>\n);",
+          "options": [
+            "Hiển thị số 3 vì countRef.current đã tăng đủ ba lần",
+            "Vẫn hiển thị 0 vì sửa .current không làm component render lại",
+            "Hiển thị số 1 rồi dừng vì useRef chỉ cho phép cộng thêm đúng một lần",
+            "Hiển thị undefined vì Text không đọc được thuộc tính .current của ref"
+          ],
+          "answer": 1,
+          "explain_vi": "Dù countRef.current trong bộ nhớ đã tăng lên 3, thay đổi ref không kích hoạt render lại nên màn hình vẫn hiện giá trị 0 ban đầu. Giá trị cần hiện lên UI phải dùng useState."
+        },
+        {
+          "id": "m03-l21-q05",
+          "item": "m03-l21-ref-vs-state",
+          "type": "phan-biet",
+          "q": "Phân biệt useRef, useState và biến cục bộ let khai báo trong thân component.",
+          "options": [
+            "Cả ba đều giữ nguyên giá trị qua mọi lần render",
+            "Biến cục bộ kích hoạt render lại, còn useRef và useState đều chỉ lưu ngầm",
+            "useState giữ và render lại; useRef giữ không render; let bị reset",
+            "useRef bị reset mỗi lần render lại, còn biến let luôn giữ được qua mọi render"
+          ],
+          "answer": 2,
+          "explain_vi": "useState vừa giữ giá trị vừa vẽ lại UI khi cập nhật; useRef giữ giá trị nhưng không vẽ lại; biến cục bộ let bị khởi tạo lại từ đầu mỗi lần hàm component chạy lại."
+        },
+        {
+          "id": "m03-l21-q06",
+          "item": "m03-l21-ref-vs-state",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn muốn hiện số giây đếm ngược trên màn hình, đồng thời lưu ID của setInterval để hủy khi bấm Dừng. Nên dùng cặp hook nào?",
+          "options": [
+            "Cả hai giá trị đều dùng useRef để tiết kiệm bộ nhớ và không render",
+            "Dùng useRef cho số giây hiển thị, dùng useState để lưu ID của setInterval",
+            "Cả hai đều dùng biến cục bộ let vì không cần chia sẻ sang màn hình khác",
+            "Dùng useState cho số giây hiển thị, dùng useRef cho timer ID"
+          ],
+          "answer": 3,
+          "explain_vi": "Số giây phải cập nhật lên màn hình nên dùng useState; timer ID chỉ lưu ngầm để gọi clearInterval khi bấm Dừng nên dùng useRef tránh render thừa."
+        },
+        {
+          "id": "m03-l21-q07",
+          "item": "m03-l21-textinput-focus",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong form đăng nhập, khi người dùng nhấn \"Tiếp\" trên bàn phím ở ô Email, muốn tự động đưa con trỏ sang ô Mật khẩu thì gọi phương thức nào trên passwordRef.current?",
+          "options": [
+            "focus()",
+            "open()",
+            "activate()",
+            "selectInput()"
+          ],
+          "answer": 0,
+          "explain_vi": "focus() trên ref của TextInput đặt con trỏ vào ô nhập và mở bàn phím ảo. TextInput không có phương thức open(), activate() hay selectInput()."
+        },
+        {
+          "id": "m03-l21-q08",
+          "item": "m03-l21-textinput-focus",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để chuyển focus sang ô mật khẩu an toàn ngay khi người dùng nhấn phím submit ở ô email.",
+          "code": "const passwordRef = useRef<TextInput>(null);\n\n<TextInput\n  returnKeyType=\"next\"\n  onSubmitEditing={() => passwordRef.____}\n/>",
+          "options": [
+            "value.focus()",
+            "current?.focus()",
+            "current.onFocus(true)",
+            "node?.requestFocus()"
+          ],
+          "answer": 1,
+          "explain_vi": "Instance của TextInput nằm ở passwordRef.current và cần optional chaining ?. vì current có thể là null trước mount hoặc sau unmount. Phương thức gọi là focus()."
+        },
+        {
+          "id": "m03-l21-q09",
+          "item": "m03-l21-textinput-focus",
+          "type": "code-lam-gi",
+          "q": "Vì sao phải khởi tạo useRef<TextInput>(null) và gọi inputRef.current?.focus() với dấu ?.?",
+          "code": "const inputRef = useRef<TextInput>(null);\n\nconst handleFocus = () => {\n  inputRef.current?.focus();\n};",
+          "options": [
+            "Vì TextInput chỉ nhận ref kiểu chuỗi",
+            "Vì phương thức focus() luôn trả về một Promise cần kiểm tra kết quả sau đó",
+            "Vì trước lúc mount và sau unmount, current có giá trị null",
+            "Vì Android không hỗ trợ gắn ref trực tiếp lên TextInput nên current luôn rỗng"
+          ],
+          "answer": 2,
+          "explain_vi": "React chỉ gán instance của TextInput vào inputRef.current sau khi component mount và đặt lại về null khi unmount, nên dùng ?. để tránh lỗi runtime và thỏa kiểm tra kiểu null của TypeScript."
+        },
+        {
+          "id": "m03-l21-q10",
+          "item": "m03-l21-textinput-blur-clear",
+          "type": "ten-ra-cong-dung",
+          "q": "Gọi inputRef.current?.blur() trên một TextInput sẽ làm gì?",
+          "options": [
+            "Xóa sạch toàn bộ nội dung chữ đang có trong ô nhập đó",
+            "Làm mờ màu nền của TextInput thành màu xám và khóa không cho sửa nữa",
+            "Chuyển con trỏ sang ô TextInput kế tiếp đang nằm bên dưới trên màn hình",
+            "Bỏ focus khỏi ô nhập đó và ẩn bàn phím đang mở"
+          ],
+          "answer": 3,
+          "explain_vi": "blur() ngược lại với focus(): bỏ focus của TextInput và ẩn bàn phím ảo. Xóa chữ là việc của clear(), còn khóa sửa là prop editable={false}."
+        },
+        {
+          "id": "m03-l21-q11",
+          "item": "m03-l21-textinput-blur-clear",
+          "type": "phan-biet",
+          "q": "Phân biệt inputRef.current?.blur() và inputRef.current?.clear() trên TextInput.",
+          "options": [
+            "blur() bỏ focus ô nhập, còn clear() xóa toàn bộ chữ đang có",
+            "blur() xóa sạch chữ, còn clear() đóng bàn phím ảo",
+            "Cả hai đều xóa toàn bộ chữ nhưng clear() chỉ chạy được trên thiết bị iOS",
+            "blur() tắt hẳn TextInput vĩnh viễn, còn clear() đặt lại kiểu style mặc định"
+          ],
+          "answer": 0,
+          "explain_vi": "blur() hủy trạng thái focus (và đóng bàn phím), còn clear() xóa sạch văn bản đang có trong ô nhập. Cả hai chạy được trên cả Android và iOS."
+        },
+        {
+          "id": "m03-l21-q12",
+          "item": "m03-l21-scroll-to",
+          "type": "ten-ra-cong-dung",
+          "q": "Phương thức scrollTo({ y: 0, animated: true }) gọi qua ref của ScrollView dùng để làm gì?",
+          "options": [
+            "Khóa không cho người dùng cuộn màn hình nữa",
+            "Cuộn ScrollView mượt mà về đúng tọa độ y = 0 (đầu trang)",
+            "Thay đổi chiều cao tối đa của phần nội dung bên trong ScrollView về 0",
+            "Xóa toàn bộ các phần tử con đang nằm ở phía trên vị trí y = 0 của trang"
+          ],
+          "answer": 1,
+          "explain_vi": "scrollTo nhận object { x, y, animated } để đưa khung cuộn tới đúng vị trí tọa độ mong muốn; đặt y: 0, animated: true giúp cuộn mượt về đầu trang."
+        },
+        {
+          "id": "m03-l21-q13",
+          "item": "m03-l21-scroll-to",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của ScrollView để bấm nút \"Lên đầu\" thì cuộn về đầu trang có hiệu ứng mượt.",
+          "code": "const scrollRef = useRef<ScrollView>(null);\n\nconst goTop = () => {\n  scrollRef.current?.____({ y: 0, animated: true });\n};",
+          "options": [
+            "moveTo",
+            "scrollTop",
+            "scrollTo",
+            "scrollToOffset"
+          ],
+          "answer": 2,
+          "explain_vi": "ScrollView cung cấp scrollTo({ x, y, animated }). scrollToOffset là phương thức của FlatList, còn ScrollView không có moveTo hay scrollTop."
+        },
+        {
+          "id": "m03-l21-q14",
+          "item": "m03-l21-scroll-to-end",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong màn hình chat dùng ScrollView dọc, khi có tin nhắn mới muốn tự động cuộn thẳng xuống tin nhắn cuối cùng, gọi phương thức nào trên scrollRef.current?",
+          "options": [
+            "scrollTo({ y: 0 })",
+            "scrollToIndex({ index: 0 })",
+            "scrollToBottom({ animated: true })",
+            "scrollToEnd({ animated: true })"
+          ],
+          "answer": 3,
+          "explain_vi": "scrollToEnd({ animated: true }) cuộn ScrollView tới tận cuối nội dung. ScrollView không có scrollToBottom, còn scrollToIndex là phương thức của FlatList."
+        },
+        {
+          "id": "m03-l21-q15",
+          "item": "m03-l21-scroll-to-end",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa scrollTo và scrollToEnd trên ref của ScrollView là gì?",
+          "options": [
+            "scrollTo cuộn tới tọa độ (x, y); scrollToEnd cuộn tới cuối",
+            "scrollTo chỉ chạy trên máy Android, còn scrollToEnd chỉ chạy trên iOS",
+            "scrollTo luôn cuộn tức thì không hoạt ảnh, còn scrollToEnd luôn có hoạt ảnh",
+            "scrollTo chỉ hoạt động theo chiều ngang, còn scrollToEnd chỉ cuộn theo chiều dọc"
+          ],
+          "answer": 0,
+          "explain_vi": "scrollTo nhận tọa độ x, y cụ thể, còn scrollToEnd tự cuộn tới cuối nội dung (dưới cùng nếu dọc, phải cùng nếu ngang). Cả hai đều chạy trên Android/iOS và hỗ trợ tùy chọn animated."
+        },
+        {
+          "id": "m03-l21-q16",
+          "item": "m03-l21-ref-as-prop",
+          "type": "phan-biet",
+          "q": "Trong React 19 (phiên bản khóa học dùng), khi viết custom component AppInput muốn nhận ref từ cha để chuyển vào TextInput bên trong, cách làm chuẩn là gì?",
+          "options": [
+            "Bắt buộc phải đổi AppInput sang class component",
+            "Nhận trực tiếp ref như một prop bình thường, không cần forwardRef",
+            "Lưu ref vào AsyncStorage ở component cha rồi đọc lại trong component con",
+            "Không thể truyền ref qua component tự viết dù dùng bất kỳ phiên bản React nào"
+          ],
+          "answer": 1,
+          "explain_vi": "Từ React 19, ref được truyền như một prop bình thường vào function component nên không cần bọc forwardRef như các phiên bản React cũ."
+        },
+        {
+          "id": "m03-l21-q17",
+          "item": "m03-l21-ref-as-prop",
+          "type": "code-dien-cho-trong",
+          "q": "Điền khai báo kiểu prop ref chuẩn React 19 cho custom component AppInput bọc TextInput.",
+          "code": "type AppInputProps = TextInputProps & { ____ };\n\nfunction AppInput({ ref, ...rest }: AppInputProps) {\n  return <TextInput ref={ref} {...rest} />;\n}",
+          "options": [
+            "ref?: TextInput",
+            "forwardRef?: TextInput",
+            "ref?: Ref<TextInput>",
+            "ref?: MutableRef<TextInput>"
+          ],
+          "answer": 2,
+          "explain_vi": "Prop ref của component bọc TextInput có kiểu Ref<TextInput> (import từ react), chấp nhận cả RefObject lẫn callback ref. TextInput trực tiếp là kiểu instance chứ không phải ref object."
+        },
+        {
+          "id": "m03-l21-q18",
+          "item": "m03-l21-ref-as-prop",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm forwardRef thường gặp trong các thư viện hay code React cũ dùng để làm gì?",
+          "options": [
+            "Tạo ra một đối tượng ref mới giống hệt useRef",
+            "Chuyển tiếp toàn bộ state của component cha sang tất cả component con",
+            "Tự động gọi phương thức focus() ngay khi một TextInput mới xuất hiện",
+            "Bọc function component để nhận ref từ cha (trước React 19)"
+          ],
+          "answer": 3,
+          "explain_vi": "Trước React 19, function component không nhận prop ref trực tiếp nên cần bọc bằng forwardRef để chuyển tiếp ref vào component gốc bên trong."
+        },
+        {
+          "id": "m03-l21-q19",
+          "item": "m03-l21-ref-render-rule",
+          "type": "ten-ra-cong-dung",
+          "q": "Theo tài liệu chính thức của React, bạn nên đọc và cập nhật ref.current ở đâu?",
+          "options": [
+            "Bên trong event handler hoặc bên trong useEffect",
+            "Ngay trên đầu thân hàm component mỗi lần đang chạy render",
+            "Trực tiếp bên trong cặp ngoặc nhọn JSX khi đang trả về các thẻ View",
+            "Bên trong tệp cấu hình app.json trước khi khởi động máy chủ Metro"
+          ],
+          "answer": 0,
+          "explain_vi": "Chỉ đọc hoặc ghi ref.current trong event handler hoặc useEffect để giữ thân render thuần túy và tránh giao diện bị lệch với giá trị trong ref."
+        },
+        {
+          "id": "m03-l21-q20",
+          "item": "m03-l21-ref-render-rule",
+          "type": "code-lam-gi",
+          "q": "Đoạn code này mắc lỗi thiết kế gì theo khuyến nghị của React?",
+          "code": "function Counter({ count }: { count: number }) {\n  const lastRef = useRef(0);\n  lastRef.current = count;\n  return <Text>{lastRef.current}</Text>;\n}",
+          "options": [
+            "Gọi useRef ở cấp trên cùng của component",
+            "Đọc và ghi ref.current trực tiếp trong lúc component đang render",
+            "Khởi tạo useRef bằng số 0 thay vì giá trị null như bắt buộc của React",
+            "Truyền prop count kiểu number thay vì bọc thành object trước khi dùng"
+          ],
+          "answer": 1,
+          "explain_vi": "Gán lastRef.current = count và đọc {lastRef.current} ngay trong lúc render phá vỡ tính thuần khiết của render. Nếu chỉ hiển thị count thì dùng thẳng prop count, còn muốn lưu giá trị trước đó thì cập nhật ref trong useEffect."
+        }
+      ]
+    },
+    {
+      "lesson": 22,
+      "title": "React Context API trong React Native",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Context API có sẵn trong React giúp một component cha chia sẻ dữ liệu trực tiếp tới các component con nằm sâu nhiều tầng mà không phải chuyền tay props qua từng tầng trung gian. Bài này hướng dẫn luồng createContext, Provider theo chuẩn React 19, đọc và cập nhật bằng useContext, mẫu custom hook an toàn với TypeScript và những lưu ý về hiệu năng re-render.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Prop drilling và luồng Context API",
+            "md": "Khi dữ liệu dùng chung (như giao diện sáng/tối `theme`, thông tin người dùng đang đăng nhập, ngôn ngữ) cần ở component nằm sâu nhiều tầng, việc truyền props qua các component trung gian không hề sử dụng nó gọi là **prop drilling**.\n\n**Context API** tích hợp sẵn trong gói `react` giải quyết vấn đề này bằng cách cho phép một component cha cung cấp dữ liệu cho toàn bộ cây con bên dưới ở bất kỳ độ sâu nào. Luồng làm việc gồm 3 bước:\n\n1. **Tạo Context** bằng `createContext(defaultValue)` ở cấp module.\n2. **Cung cấp dữ liệu** bằng cách bọc cây con trong Provider và truyền prop `value`.\n3. **Đọc dữ liệu** ở bất kỳ component con nào bên trong bằng hook `useContext(SomeContext)`."
+          },
+          {
+            "id": "s2",
+            "title": "createContext và vai trò của defaultValue",
+            "md": "Gọi `createContext` (từ `react`) bên ngoài thân component để khởi tạo đối tượng Context kèm kiểu TypeScript và giá trị mặc định `defaultValue`:\n\n```tsx\nimport { createContext } from 'react';\n\ntype Theme = 'light' | 'dark';\nexport const ThemeContext = createContext<Theme>('light');\n```\n\n**Chỗ rất hay nhầm về `defaultValue`:**\n- `defaultValue` chỉ được trả về khi một component gọi `useContext(ThemeContext)` mà **phía trên nó không có Provider nào khớp** trong cây component.\n- Nếu phía trên **có** Provider nhưng truyền `value={undefined}`, `useContext` sẽ trả về `undefined`, **không** quay về dùng `defaultValue`.\n- `defaultValue` là giá trị tĩnh dự phòng (thường dùng khi viết test cô lập component hoặc đặt `null` kết hợp custom hook ở mục sau)."
+          },
+          {
+            "id": "s3",
+            "title": "Provider trong React 19 và Provider lồng nhau",
+            "md": "Để cung cấp dữ liệu cho một nhánh cây giao diện, bọc nhánh đó trong **Provider** và truyền giá trị vào prop `value`.\n\n- **Cú pháp chuẩn React 19** (project dùng React 19.2): render trực tiếp đối tượng Context làm Provider, không cần viết `.Provider`:\n\n```tsx\n<ThemeContext value={theme}>\n  <HomeScreen />\n</ThemeContext>\n```\n\n- Ở các phiên bản React cũ hơn (và nhiều ví dụ khóa học), cú pháp là `<ThemeContext.Provider value={theme}>`. React 19 vẫn hỗ trợ `.Provider` để tương thích ngược, nhưng khuyến nghị dùng trực tiếp `<ThemeContext value={...}>`.\n- **Provider lồng nhau (ghi đè):** có thể bọc nhiều Provider của cùng một Context ở các tầng khác nhau. Khi đó, component con luôn đọc `value` từ **Provider khớp gần nhất nằm phía trên nó** (ví dụ một khung con có thể chuyển riêng sang `value=\"dark\"` trong khi toàn app đang là `\"light\"`)."
+          },
+          {
+            "id": "s4",
+            "title": "Đọc và cập nhật dữ liệu với useContext",
+            "md": "Bất kỳ component con nào nằm dưới Provider đều gọi `useContext(ThemeContext)` (từ `react`) ở cấp trên cùng của component để đọc giá trị hiện tại và tự động đăng ký nhận cập nhật:\n\n```tsx\nimport { useContext } from 'react';\nimport { Text } from 'react-native';\n\nfunction HeaderTitle() {\n  const theme = useContext(ThemeContext);\n  return <Text>Chế độ: {theme}</Text>;\n}\n```\n\nBản thân Context chỉ là đường ống truyền dữ liệu, không tự giữ state. Muốn component con vừa đọc vừa **thay đổi** được dữ liệu (như bấm nút đổi sáng/tối), hãy đặt `useState` trong component bọc Provider rồi truyền cả giá trị lẫn hàm cập nhật vào prop `value` (ví dụ `value={{ theme, toggleTheme }}`). Khi state đổi, Provider truyền `value` mới và mọi component đang gọi `useContext` sẽ render lại."
+          },
+          {
+            "id": "s5",
+            "title": "Mẫu Custom Hook bọc useContext an toàn với TypeScript",
+            "md": "Khi Context chứa cả state lẫn hàm cập nhật, không có giá trị mặc định ý nghĩa nào để đặt lúc `createContext`. Cách làm chuẩn trong TypeScript là khởi tạo với `null` và tạo một **custom hook** bọc lấy `useContext`:\n\n```tsx\ntype ThemeCtx = { theme: 'light' | 'dark'; toggleTheme: () => void };\nconst ThemeContext = createContext<ThemeCtx | null>(null);\n\nexport function useTheme() {\n  const ctx = useContext(ThemeContext);\n  if (!ctx) throw new Error('Thiếu ThemeProvider');\n  return ctx;\n}\n```\n\nMẫu này mang lại hai lợi ích rõ rệt:\n- Bắt ngay lỗi quên bọc `ThemeProvider` ở phía trên bằng thông báo rõ ràng thay vì lỗi mơ hồ.\n- TypeScript thu hẹp kiểu trả về thành `ThemeCtx` (chắc chắn khác `null`), nên các màn hình gọi `useTheme()` không phải kiểm tra `ctx?.theme` ở khắp nơi."
+          },
+          {
+            "id": "s6",
+            "title": "Hành vi re-render và khi nào nên dùng Context",
+            "md": "React so sánh `value` cũ và mới của Provider bằng `Object.is`. Mỗi khi `value` đổi tham chiếu, **tất cả** component con đang gọi `useContext` của Context đó đều tự động render lại — ngay cả khi component trung gian giữa Provider và component tiêu thụ có bọc `React.memo`.\n\n**Lỗi hiệu năng hay gặp:** nếu viết trực tiếp `<ThemeContext value={{ theme, toggleTheme }}>` trong một component cha hay render lại vì state khác, mỗi lần cha render sẽ tạo ra một object `{ theme, toggleTheme }` tham chiếu mới, kéo mọi consumer render lại theo dù `theme` chưa đổi. Khi app lớn, cần tách riêng Context hoặc ghi nhớ object value bằng `useMemo`.\n\n**Khi nào nên và không nên dùng Context:**\n- **Nên dùng:** dữ liệu chia sẻ rộng cho nhiều màn hình hay nhiều tầng sâu như theme sáng/tối, thông tin người dùng đang đăng nhập, ngôn ngữ.\n- **Không nên lạm dụng:** dữ liệu chỉ truyền qua 1–2 tầng nên dùng props trực tiếp cho dễ theo dõi; state riêng của một ô nhập, modal hay timer ID chỉ nên giữ bằng `useState` / `useRef` cục bộ."
+          }
+        ],
+        "recap_vi": [
+          "Context API giải quyết prop drilling qua 3 bước: createContext, bọc Provider với prop value, và đọc bằng useContext.",
+          "defaultValue trong createContext chỉ dùng khi phía trên không có Provider khớp, không dùng khi Provider truyền value={undefined}.",
+          "React 19 cho phép viết gọn <ThemeContext value={...}> trực tiếp làm Provider (thay cho cú pháp cũ <ThemeContext.Provider>).",
+          "Khi lồng nhiều Provider của cùng Context, component con luôn nhận value từ Provider gần nhất phía trên nó.",
+          "Muốn cập nhật dữ liệu trong Context, đặt useState ở component bọc Provider rồi truyền cả state và hàm cập nhật vào value.",
+          "Tạo custom hook như useTheme() kiểm tra null giúp bắt sớm lỗi quên bọc Provider và gọn kiểu TypeScript.",
+          "Mọi consumer dùng useContext đều render lại khi value của Provider đổi tham chiếu theo Object.is; tránh tạo object value mới không cần thiết.",
+          "Chỉ dùng Context cho dữ liệu chia sẻ rộng (theme, auth, ngôn ngữ); truyền 1–2 tầng thì dùng props trực tiếp."
+        ],
+        "sources": [
+          "https://react.dev/learn/passing-data-deeply-with-context",
+          "https://react.dev/reference/react/createContext",
+          "https://react.dev/reference/react/useContext",
+          "E:\\ReactNative\\Project-1\\src\\contexts\\DemoContext.ts",
+          "E:\\ReactNative\\Project-1\\src\\screens\\demo.tsx",
+          "E:\\ReactNative\\Project-1\\@components\\Heading.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m03-l22-context-flow",
+          "section": "s1",
+          "name": "Luồng Context API (tránh prop drilling)",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Chia sẻ dữ liệu xuống nhiều tầng component qua 3 bước createContext, Provider và useContext để tránh prop drilling.",
+          "source": "docs:https://react.dev/learn/passing-data-deeply-with-context"
+        },
+        {
+          "id": "m03-l22-create-context",
+          "section": "s2",
+          "name": "createContext",
+          "kind": "function",
+          "pkg": "react",
+          "purpose_vi": "Tạo một đối tượng Context mới ở cấp module kèm giá trị dự phòng defaultValue.",
+          "source": "docs:https://react.dev/reference/react/createContext"
+        },
+        {
+          "id": "m03-l22-default-value",
+          "section": "s2",
+          "name": "defaultValue của createContext",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Giá trị dự phòng chỉ được dùng khi không có Provider nào khớp bọc phía trên component gọi useContext.",
+          "source": "docs:https://react.dev/reference/react/createContext"
+        },
+        {
+          "id": "m03-l22-provider",
+          "section": "s3",
+          "name": "Provider",
+          "kind": "component",
+          "pkg": "react",
+          "purpose_vi": "Bọc cây component con và truyền prop value để cung cấp dữ liệu Context xuống bên dưới.",
+          "source": "docs:https://react.dev/reference/react/createContext",
+          "note_vi": "Từ React 19, có thể render trực tiếp <SomeContext value={...}> thay cho <SomeContext.Provider value={...}>."
+        },
+        {
+          "id": "m03-l22-nested-provider",
+          "section": "s3",
+          "name": "Ghi đè Provider lồng nhau",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Khi nhiều Provider của cùng Context lồng nhau, component con nhận value từ Provider gần nhất phía trên nó.",
+          "source": "docs:https://react.dev/learn/passing-data-deeply-with-context"
+        },
+        {
+          "id": "m03-l22-use-context",
+          "section": "s4",
+          "name": "useContext",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Đọc giá trị hiện tại từ Context gần nhất phía trên và tự đăng ký render lại khi value thay đổi.",
+          "source": "docs:https://react.dev/reference/react/useContext"
+        },
+        {
+          "id": "m03-l22-custom-context-hook",
+          "section": "s5",
+          "name": "Custom hook bọc useContext",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Bọc useContext trong hook riêng có kiểm tra null để báo lỗi sớm khi quên Provider và thu hẹp kiểu TypeScript.",
+          "source": "docs:https://react.dev/reference/react/useContext"
+        },
+        {
+          "id": "m03-l22-context-rerender",
+          "section": "s6",
+          "name": "Re-render của Context và khi nào nên dùng",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Mọi consumer render lại khi value đổi tham chiếu theo Object.is; chỉ nên dùng Context cho dữ liệu chia sẻ rộng.",
+          "source": "docs:https://react.dev/reference/react/useContext"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m03-l22-q01",
+          "item": "m03-l22-context-flow",
+          "type": "ten-ra-cong-dung",
+          "q": "React Context API giúp giải quyết trực tiếp vấn đề nào trong cây component?",
+          "options": [
+            "Truyền dữ liệu xuống nhiều tầng sâu mà không bị prop drilling",
+            "Lưu dữ liệu cố định xuống ổ đĩa điện thoại để giữ sau khi tắt app",
+            "Tự động gọi lại API mỗi khi màn hình mất kết nối mạng rồi có lại",
+            "Thay thế hoàn toàn thẻ View và Text bằng các view native nhanh hơn"
+          ],
+          "answer": 0,
+          "explain_vi": "Context API giúp component cha truyền dữ liệu thẳng xuống các component con ở sâu bên dưới mà không phải chuyền tay props qua từng tầng trung gian (prop drilling)."
+        },
+        {
+          "id": "m03-l22-q02",
+          "item": "m03-l22-context-flow",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự 3 bước dùng Context API: (a) đọc dữ liệu ở component con bằng useContext, (b) tạo Context bằng createContext, (c) bọc cây con bằng Provider kèm prop value.",
+          "options": [
+            "c → b → a (bọc Provider trước khi tạo)",
+            "b → c → a (tạo Context, bọc Provider, rồi useContext)",
+            "b → a → c (tạo Context, gọi useContext trước rồi mới bọc Provider)",
+            "a → b → c (đọc giá trị bằng useContext rồi mới khởi tạo Context)"
+          ],
+          "answer": 1,
+          "explain_vi": "Trước hết tạo đối tượng Context bằng createContext (b), sau đó bọc nhánh cây cần dùng bằng Provider với prop value (c), cuối cùng đọc dữ liệu bên trong component con bằng useContext (a)."
+        },
+        {
+          "id": "m03-l22-q03",
+          "item": "m03-l22-create-context",
+          "type": "cong-dung-ra-ten",
+          "q": "Hàm nào của gói react dùng để tạo ra một đối tượng Context mới ở cấp module?",
+          "options": [
+            "useContext",
+            "makeContext",
+            "createContext",
+            "createProvider"
+          ],
+          "answer": 2,
+          "explain_vi": "createContext(defaultValue) khởi tạo đối tượng Context. useContext dùng để đọc giá trị trong component con; React không có makeContext hay createProvider."
+        },
+        {
+          "id": "m03-l22-q04",
+          "item": "m03-l22-create-context",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của react để tạo ThemeContext có kiểu 'light' | 'dark' và giá trị mặc định 'light'.",
+          "code": "export const ThemeContext = React.____<'light' | 'dark'>('light');",
+          "options": [
+            "useContext",
+            "createElement",
+            "createProvider",
+            "createContext"
+          ],
+          "answer": 3,
+          "explain_vi": "React.createContext<T>(defaultValue) tạo Context có kiểu T. useContext là hook đọc Context, createElement tạo React element, còn createProvider không tồn tại."
+        },
+        {
+          "id": "m03-l22-q05",
+          "item": "m03-l22-default-value",
+          "type": "ten-ra-cong-dung",
+          "q": "Tham số defaultValue truyền vào createContext(defaultValue) được React dùng vào lúc nào?",
+          "options": [
+            "Khi component gọi useContext nhưng phía trên không có Provider khớp",
+            "Mỗi khi Provider ở phía trên truyền value={undefined}",
+            "Mỗi khi ứng dụng vừa mở lại sau khi người dùng đã tắt hẳn trên điện thoại",
+            "Khi component con quên gọi hook useContext mà chỉ đọc trực tiếp từ props"
+          ],
+          "answer": 0,
+          "explain_vi": "defaultValue chỉ đóng vai trò dự phòng khi hoàn toàn không có Provider khớp ở phía trên trong cây component. Nếu có Provider truyền value={undefined}, useContext vẫn trả về undefined."
+        },
+        {
+          "id": "m03-l22-q06",
+          "item": "m03-l22-default-value",
+          "type": "code-lam-gi",
+          "q": "Cho ThemeContext = createContext<string | undefined>('light'). Khi Title nằm bên trong <ThemeContext value={undefined}>, useContext(ThemeContext) trả về gì?",
+          "code": "const ThemeContext = createContext<string | undefined>('light');\n\n<ThemeContext value={undefined}>\n  <Title />\n</ThemeContext>",
+          "options": [
+            "Trả về chuỗi 'light' từ defaultValue để làm giá trị dự phòng",
+            "Trả về undefined vì vẫn có Provider bọc ở phía trên",
+            "Ném lỗi runtime vì Provider không bao giờ nhận giá trị undefined",
+            "Trả về object rỗng {} để tránh gây lỗi khi truy cập thuộc tính"
+          ],
+          "answer": 1,
+          "explain_vi": "Vì có một Provider khớp bọc phía trên, React lấy đúng prop value của Provider đó là undefined chứ không quay về defaultValue 'light'."
+        },
+        {
+          "id": "m03-l22-q07",
+          "item": "m03-l22-provider",
+          "type": "phan-biet",
+          "q": "Trong React 19 (phiên bản khóa học dùng), cách viết Provider nào gọn và được khuyến nghị thay cho cú pháp cũ <ThemeContext.Provider value={theme}>?",
+          "options": [
+            "<ThemeContext data={theme}>",
+            "<Provider context={ThemeContext} value={theme}>",
+            "<ThemeContext value={theme}>",
+            "<ThemeContext.Consumer value={theme}>"
+          ],
+          "answer": 2,
+          "explain_vi": "Từ React 19, đối tượng Context dùng trực tiếp làm thẻ Provider với prop value: <ThemeContext value={theme}>. Không dùng prop data, còn Consumer là cách đọc cũ."
+        },
+        {
+          "id": "m03-l22-q08",
+          "item": "m03-l22-provider",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên prop chuẩn để cung cấp dữ liệu currentUser từ Provider xuống cây con bên dưới.",
+          "code": "<UserContext ____={currentUser}>\n  <HomeScreen />\n</UserContext>",
+          "options": [
+            "data",
+            "state",
+            "payload",
+            "value"
+          ],
+          "answer": 3,
+          "explain_vi": "Mọi Context Provider đều nhận dữ liệu cần cung cấp qua prop duy nhất có tên value. Các tên data, state hay payload không được Provider nhận."
+        },
+        {
+          "id": "m03-l22-q09",
+          "item": "m03-l22-nested-provider",
+          "type": "code-lam-gi",
+          "q": "Hai Provider của cùng ThemeContext lồng vào nhau như dưới đây. Component FooterText gọi useContext(ThemeContext) sẽ nhận giá trị nào?",
+          "code": "<ThemeContext value=\"light\">\n  <ThemeContext value=\"dark\">\n    <FooterText />\n  </ThemeContext>\n</ThemeContext>",
+          "options": [
+            "Nhận 'dark' vì lấy từ Provider gần nhất phía trên nó",
+            "Nhận 'light' vì Provider ngoài cùng ưu tiên",
+            "Nhận mảng ['light', 'dark'] gồm giá trị của cả hai Provider lồng nhau",
+            "React báo lỗi vì không cho phép lồng hai Provider cùng một Context"
+          ],
+          "answer": 0,
+          "explain_vi": "React luôn lấy value từ Provider khớp gần nhất đi ngược lên từ component gọi useContext, nên Provider bên trong ('dark') ghi đè Provider bên ngoài ('light')."
+        },
+        {
+          "id": "m03-l22-q10",
+          "item": "m03-l22-nested-provider",
+          "type": "ten-ra-cong-dung",
+          "q": "Quy tắc tra cứu giá trị khi lồng nhiều Provider của cùng một Context trong cây component là gì?",
+          "options": [
+            "Luôn lấy giá trị từ Provider ở cấp gốc App",
+            "Lấy value của Provider khớp gần nhất nằm phía trên component",
+            "Tự động gộp nông toàn bộ các thuộc tính từ tất cả Provider ở bên trên",
+            "Bỏ qua mọi Provider lồng nhau và quay về dùng defaultValue ban đầu"
+          ],
+          "answer": 1,
+          "explain_vi": "useContext tìm ngược lên cây cha và lấy value của Provider khớp gần nhất phía trên component gọi nó, giúp ghi đè cục bộ cho từng vùng giao diện."
+        },
+        {
+          "id": "m03-l22-q11",
+          "item": "m03-l22-use-context",
+          "type": "ten-ra-cong-dung",
+          "q": "Hook useContext(ThemeContext) dùng để làm gì trong component con?",
+          "options": [
+            "Tạo ra một đối tượng Context mới dùng chung cho toàn bộ ứng dụng",
+            "Bọc các component con bên dưới để cung cấp giá trị của ThemeContext",
+            "Đọc giá trị hiện tại và đăng ký render lại khi Context đổi",
+            "Ghi đè giá trị của ThemeContext lên thẳng các component anh em ngang hàng"
+          ],
+          "answer": 2,
+          "explain_vi": "useContext đọc value từ Provider gần nhất phía trên và đăng ký component đó tự render lại khi value thay đổi. Tạo Context là createContext, bọc cây con là Provider."
+        },
+        {
+          "id": "m03-l22-q12",
+          "item": "m03-l22-use-context",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của react để component Heading đọc message từ DemoContext.",
+          "code": "function Heading() {\n  const { message } = ____(DemoContext);\n  return <Text>{message}</Text>;\n}",
+          "options": [
+            "useRef",
+            "useState",
+            "createContext",
+            "useContext"
+          ],
+          "answer": 3,
+          "explain_vi": "useContext(DemoContext) trả về object value mà Provider của DemoContext cung cấp. createContext chỉ dùng lúc khởi tạo Context, còn useState và useRef không đọc Context."
+        },
+        {
+          "id": "m03-l22-q13",
+          "item": "m03-l22-use-context",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn một component con nằm sâu trong cây vừa đọc được theme, vừa bấm nút đổi theme cho cả app bằng Context API, cần tổ chức thế nào?",
+          "options": [
+            "Đặt useState ở component bọc Provider rồi truyền cả state và hàm đổi vào value",
+            "Để component con sửa trực tiếp giá trị nhận từ useContext",
+            "Gọi lại hàm createContext() với giá trị mới ngay bên trong sự kiện onPress của con",
+            "Truyền thêm một prop setTheme riêng lẻ qua từng tầng trung gian thay vì bỏ vào value"
+          ],
+          "answer": 0,
+          "explain_vi": "Context tự nó không giữ state; ta giữ state bằng useState trong component chứa Provider rồi đưa cả state lẫn hàm cập nhật vào prop value để component con gọi được."
+        },
+        {
+          "id": "m03-l22-q14",
+          "item": "m03-l22-custom-context-hook",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao nhiều dự án TypeScript tạo custom hook như useTheme() bọc lấy useContext(ThemeContext) và ném lỗi khi kết quả là null?",
+          "options": [
+            "Vì React 19 không cho gọi thẳng useContext",
+            "Bắt sớm lỗi quên bọc Provider và bỏ kiểm tra null khắp nơi",
+            "Để giúp giá trị trong ThemeContext tự động được lưu bền xuống AsyncStorage",
+            "Để ngăn tất cả component con render lại mỗi khi giá trị trong Provider đổi"
+          ],
+          "answer": 1,
+          "explain_vi": "Custom hook ném lỗi ngay khi ctx là null giúp phát hiện sớm việc quên bọc Provider, đồng thời giúp TypeScript thu hẹp kiểu thành non-null để nơi gọi không cần dùng optional chaining khắp nơi."
+        },
+        {
+          "id": "m03-l22-q15",
+          "item": "m03-l22-custom-context-hook",
+          "type": "code-lam-gi",
+          "q": "Nếu một màn hình quên bọc <ThemeProvider> ở phía trên mà vẫn gọi useTheme(), điều gì xảy ra?",
+          "code": "const ThemeContext = createContext<ThemeCtx | null>(null);\n\nexport function useTheme() {\n  const ctx = useContext(ThemeContext);\n  if (!ctx) throw new Error('Thiếu ThemeProvider');\n  return ctx;\n}",
+          "options": [
+            "Trả về object theme mặc định rỗng để ứng dụng tiếp tục chạy",
+            "Tự động bọc một ThemeProvider ẩn xung quanh màn hình đang mở",
+            "Ném lỗi 'Thiếu ThemeProvider' ngay để phát hiện sớm",
+            "Trả về null rồi để giao diện bỏ qua không vẽ màn hình đó nữa"
+          ],
+          "answer": 2,
+          "explain_vi": "Vì không có Provider phía trên, useContext trả về defaultValue là null, thỏa if (!ctx) nên hàm ném lỗi 'Thiếu ThemeProvider' ngay lập tức."
+        },
+        {
+          "id": "m03-l22-q16",
+          "item": "m03-l22-custom-context-hook",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống trong custom hook useTheme để đọc giá trị từ ThemeContext trước khi kiểm tra null.",
+          "code": "export function useTheme() {\n  const ctx = ____;\n  if (!ctx) throw new Error('Thiếu ThemeProvider');\n  return ctx;\n}",
+          "options": [
+            "ThemeContext.value",
+            "createContext(ThemeContext)",
+            "useState(ThemeContext)[0]",
+            "useContext(ThemeContext)"
+          ],
+          "answer": 3,
+          "explain_vi": "Gọi useContext(ThemeContext) để lấy giá trị hiện tại từ Provider gần nhất phía trên. ThemeContext không có thuộc tính .value để đọc trực tiếp."
+        },
+        {
+          "id": "m03-l22-q17",
+          "item": "m03-l22-context-rerender",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi value của <ThemeContext value={...}> thay đổi theo so sánh Object.is, những component nào sẽ render lại?",
+          "options": [
+            "Mọi component con bên dưới đang gọi useContext(ThemeContext)",
+            "Chỉ component con đầu tiên gọi useContext",
+            "Không có component nào render lại cho đến khi người dùng chuyển màn hình",
+            "Mọi component con sẽ bị bỏ qua hết nếu tầng trung gian có bọc React.memo"
+          ],
+          "answer": 0,
+          "explain_vi": "Mọi consumer gọi useContext(ThemeContext) bên dưới Provider đều tự động render lại khi value đổi theo Object.is, kể cả khi component trung gian có bọc React.memo."
+        },
+        {
+          "id": "m03-l22-q18",
+          "item": "m03-l22-context-rerender",
+          "type": "code-lam-gi",
+          "q": "Truyền thẳng value={{ theme, toggleTheme }} như dưới đây có nhược điểm gì khi component App render lại vì một state khác không liên quan?",
+          "code": "function App() {\n  const [theme, setTheme] = useState<'light' | 'dark'>('light');\n  const toggleTheme = () => setTheme(p => (p === 'light' ? 'dark' : 'light'));\n  return (\n    <ThemeContext value={{ theme, toggleTheme }}>\n      <Main />\n    </ThemeContext>\n  );\n}",
+          "options": [
+            "toggleTheme không thể chạy được ở component con",
+            "Mỗi lần App render tạo object value mới, kéo consumer render theo",
+            "ThemeContext tự động bị đặt lại về giá trị mặc định sau mỗi lần App render",
+            "React Native báo lỗi cú pháp vì prop value không chấp nhận kiểu object"
+          ],
+          "answer": 1,
+          "explain_vi": "Object literal { theme, toggleTheme } tạo ra một tham chiếu mới ở mỗi lần App render, khiến Object.is thấy value khác trước và buộc mọi consumer dùng ThemeContext render lại."
+        },
+        {
+          "id": "m03-l22-q19",
+          "item": "m03-l22-context-rerender",
+          "type": "phan-biet",
+          "q": "Khi một dữ liệu chỉ cần truyền từ cha xuống con trực tiếp (1–2 tầng), nên chọn props hay Context API?",
+          "options": [
+            "Luôn dùng Context API cho mọi dữ liệu để đồng nhất trong cả dự án",
+            "Dùng Context API vì props không truyền được dữ liệu dạng chuỗi hay số",
+            "Truyền props trực tiếp cho rõ ràng, dễ theo dõi hơn",
+            "Kết hợp đồng thời cả props lẫn Context cho cùng một trường dữ liệu đó"
+          ],
+          "answer": 2,
+          "explain_vi": "Với 1–2 tầng component, truyền props trực tiếp rõ ràng, tường minh và dễ tái sử dụng component hơn. Context chỉ nên dùng khi thật sự cần chia sẻ rộng qua nhiều tầng."
+        },
+        {
+          "id": "m03-l22-q20",
+          "item": "m03-l22-context-rerender",
+          "type": "cong-dung-ra-ten",
+          "q": "Dữ liệu nào sau đây phù hợp nhất để chia sẻ bằng React Context API?",
+          "options": [
+            "Chữ người dùng đang gõ trong một ô tìm kiếm",
+            "Trạng thái đang mở hay đóng của một hộp thoại xác nhận trong một màn hình",
+            "ID của bộ đếm setInterval nội bộ chỉ dùng riêng bên trong một component",
+            "Giao diện sáng/tối (theme) hoặc ngôn ngữ dùng chung cả app"
+          ],
+          "answer": 3,
+          "explain_vi": "Theme hoặc ngôn ngữ cần ở hầu hết các màn hình nên rất hợp với Context API. Chữ đang gõ hay trạng thái hộp thoại nên là state cục bộ (useState), còn timer ID nên dùng useRef."
+        }
+      ]
+    }
+  ]
+}

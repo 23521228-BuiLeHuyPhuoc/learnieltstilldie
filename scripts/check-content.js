@@ -10,6 +10,7 @@ const C = require(path.join(ROOT, 'js', 'core.js'));
 const Content = require(path.join(ROOT, 'server', 'content.js'));
 const { validateCollocations } = require(path.join(ROOT, 'scripts', 'check-collocations.js'));
 const { validateIdioms } = require(path.join(ROOT, 'scripts', 'check-idioms.js'));
+const RnQuiz = require(path.join(ROOT, 'scripts', 'check-rn-quiz.js'));
 
 const errors = [];
 const warns = [];
@@ -69,6 +70,19 @@ if (idioms) {
   collect(validateIdioms(idioms));
 }
 
+// ---------- Lý thuyết + trắc nghiệm React Native (data/rn-quiz) ----------
+let rnTotal = null;
+try {
+  const rnToc = RnQuiz.loadToc();
+  const { docs, loadErrors } = RnQuiz.loadDocs(rnToc);
+  loadErrors.forEach(e => errors.push('rn-quiz/' + e));
+  const r = RnQuiz.validateRnQuiz(docs, rnToc);
+  collect({ errors: r.errors.map(e => 'rn-quiz/' + e), warnings: r.warnings.map(w => 'rn-quiz/' + w) });
+  rnTotal = r.total;
+} catch (e) {
+  err('data/rn-quiz', 'không kiểm được (' + e.message + ')');
+}
+
 // ---------- Báo cáo ----------
 const today = C.dayKey();
 if (process.argv.includes('--stale') && cardsDoc) {
@@ -79,5 +93,5 @@ if (process.argv.includes('--stale') && cardsDoc) {
 warns.forEach(w => console.log('⚠ ' + w));
 errors.forEach(e => console.log('✗ ' + e));
 const n = (cardsDoc && cardsDoc.cards ? cardsDoc.cards.length : 0);
-console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom.`);
+console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}.`);
 process.exitCode = errors.length ? 1 : 0;

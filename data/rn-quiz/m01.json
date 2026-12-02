@@ -1,0 +1,1783 @@
+{
+  "module": 1,
+  "title": "Giới thiệu và cài đặt",
+  "lessons": [
+    {
+      "lesson": 1,
+      "title": "Giới thiệu về React Native và cách hoạt động",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "React Native là framework viết app mobile bằng JavaScript/TypeScript và React nhưng hiển thị bằng view native thật. Bài này giải thích React Native tạo giao diện thế nào và các khái niệm của kiến trúc mới (JSI, Fabric, TurboModules, Codegen, Hermes) để bạn hiểu app chạy ra sao khi gỡ lỗi hay tối ưu.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "React Native là gì, ánh xạ sang view native",
+            "md": "**React Native** cho phép bạn viết app bằng JavaScript/TypeScript và React. Bạn viết component như `View`, `Text`, `Image`; lúc chạy, React Native tạo ra các **view native thật** của Android (viết bằng Kotlin/Java) và iOS (Swift/Objective-C). Vì vậy giao diện, cảm giác dùng và hiệu năng giống app native, không phải trang web nhúng trong WebView. Một codebase dùng cho cả Android và iOS.\n\nCác component có sẵn trong gói `react-native` gọi là **Core Components**. Mỗi cái ánh xạ sang một view native:\n\n- `View` → `ViewGroup` (Android), `UIView` (iOS): khung chứa bố cục flexbox, giống `<div>` không cuộn.\n- `Text` → `TextView` (Android), `UITextView` (iOS): hiển thị và định dạng chữ.\n- `Image` → `ImageView` (Android), `UIImageView` (iOS).\n- `ScrollView` → `ScrollView` (Android), `UIScrollView` (iOS).\n- `TextInput` → `EditText` (Android), `UITextField` (iOS): ô nhập chữ.\n\nNgoài Core Components, bạn dùng được component của cộng đồng (tra ở reactnative.directory) hoặc tự viết Native Component bằng Kotlin/Java, Swift/Objective-C."
+          },
+          {
+            "id": "s2",
+            "title": "Kiến trúc cũ (bridge) và kiến trúc mới",
+            "md": "Kiến trúc cũ nối JavaScript với native qua một **bridge** bất đồng bộ: dữ liệu phải tuần tự hóa (JSON) rồi gửi qua lại, nên chậm và không gọi đồng bộ được. **Kiến trúc mới** (New Architecture) thay bằng các phần sau:\n\n- **JSI** (JavaScript Interface): cho JavaScript giữ tham chiếu tới object C++ và ngược lại, nên gọi hàm trực tiếp, không tốn chi phí tuần tự hóa. JSI thay thế bridge.\n- **Fabric**: hệ thống render (renderer) mới. Phần lớn logic render nằm trong C++ dùng chung cho các nền tảng, hỗ trợ layout đồng bộ và các tính năng React hiện đại như Suspense, Transitions.\n- **TurboModules** (Turbo Native Modules): kiểu native module mới, để JavaScript gọi API native (lưu trữ, camera…) qua JSI. Bạn khai báo hợp đồng (spec) bằng TypeScript hoặc Flow.\n- **Codegen**: công cụ đọc spec TypeScript/Flow rồi sinh code giao diện cho Android và iOS. JS và native phải khớp kiểu, lệch là báo lỗi lúc build.\n\nTừ React Native 0.76, kiến trúc mới được bật mặc định. Project của khóa này (React Native 0.86) dùng kiến trúc mới."
+          },
+          {
+            "id": "s3",
+            "title": "Hermes: engine JavaScript mặc định",
+            "md": "**Hermes** là engine JavaScript mã nguồn mở, tối ưu cho React Native, và là engine mặc định, không cần cấu hình thêm. So với JavaScriptCore, Hermes giúp **khởi động nhanh hơn, dùng ít bộ nhớ hơn, app nhỏ hơn**. Khi làm release build, JavaScript được biên dịch sẵn ra **bytecode** ngay lúc build.\n\nKiểm tra app có đang chạy Hermes bằng biến toàn cục `HermesInternal`:\n\n```tsx\nconst isHermes = () => !!global.HermesInternal;\n```\n\nReact Native DevTools (bài 4) cần engine Hermes."
+          },
+          {
+            "id": "s4",
+            "title": "Từ code đến màn hình: Render, Commit, Mount",
+            "md": "Khi giao diện cập nhật, Fabric đi qua ba giai đoạn:\n\n1. **Render**: React chạy code component, tạo **React Element Tree**; Fabric dựng **React Shadow Tree** trong C++ (mỗi host component như `View`, `Text` có một shadow node). Giai đoạn này thường chạy trên JavaScript thread.\n2. **Commit**: cây shadow mới hoàn chỉnh được đưa lên làm \"cây kế tiếp\" và tính layout.\n3. **Mount**: so sánh cây mới với cây cũ rồi cập nhật **Host View Tree**, tức các view native đang hiện trên màn hình.\n\nCây shadow là bất biến: muốn cập nhật, renderer tạo cây shadow mới thay vì sửa cây cũ.\n\nHai thread cần nhớ: **UI thread** là thread duy nhất được thao tác view native; **JavaScript thread** là nơi chạy phần render của React."
+          }
+        ],
+        "recap_vi": [
+          "React Native tạo view native thật từ component React: View → ViewGroup/UIView, Text → TextView/UITextView, TextInput → EditText/UITextField.",
+          "Bridge cũ: bất đồng bộ, tuần tự hóa JSON. JSI thay bridge, JS gọi thẳng object C++.",
+          "Fabric là renderer mới; TurboModules là native module mới gọi qua JSI; Codegen sinh code native từ spec TypeScript/Flow.",
+          "Hermes là engine JS mặc định: khởi động nhanh, ít bộ nhớ; kiểm tra bằng global.HermesInternal.",
+          "Cập nhật giao diện: Render → Commit → Mount (Element Tree → Shadow Tree → Host View Tree).",
+          "UI thread duy nhất thao tác view native; JS thread chạy render của React.",
+          "Kiến trúc mới bật mặc định từ React Native 0.76."
+        ],
+        "sources": [
+          "https://reactnative.dev/docs/intro-react-native-components",
+          "https://reactnative.dev/architecture/landing-page",
+          "https://reactnative.dev/architecture/fabric-renderer",
+          "https://reactnative.dev/architecture/render-pipeline",
+          "https://reactnative.dev/architecture/threading-model",
+          "https://reactnative.dev/docs/turbo-native-modules-introduction",
+          "https://reactnative.dev/docs/hermes"
+        ]
+      },
+      "items": [
+        {
+          "id": "m01-l01-core-components",
+          "section": "s1",
+          "name": "Core Components",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Component có sẵn trong react-native (View, Text, Image...), mỗi cái ánh xạ sang một view native thật.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-anh-xa-view-native",
+          "section": "s1",
+          "name": "View, Text, TextInput ánh xạ view native",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Ghi nhớ View → ViewGroup/UIView, Text → TextView, TextInput → EditText/UITextField.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-bridge-cu",
+          "section": "s2",
+          "name": "Bridge bất đồng bộ (kiến trúc cũ)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Cách cũ nối JS với native: gửi dữ liệu tuần tự hóa JSON, bất đồng bộ.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-jsi",
+          "section": "s2",
+          "name": "JSI",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Cho JavaScript và C++ giữ tham chiếu lẫn nhau, gọi trực tiếp không cần tuần tự hóa; thay bridge.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-fabric",
+          "section": "s2",
+          "name": "Fabric",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Renderer mới của React Native, logic chính trong C++, hỗ trợ layout đồng bộ và tính năng React hiện đại.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-turbomodules",
+          "section": "s2",
+          "name": "TurboModules",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Native module kiểu mới để JavaScript gọi API native qua JSI, khai báo bằng spec TypeScript/Flow.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-codegen",
+          "section": "s2",
+          "name": "Codegen",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Sinh code giao diện native cho Android và iOS từ spec TypeScript/Flow, bắt lỗi lệch kiểu lúc build.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-new-arch-default",
+          "section": "s2",
+          "name": "Kiến trúc mới bật mặc định",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Từ React Native 0.76, project mới dùng JSI, Fabric, TurboModules mặc định, gồm project RN 0.86 của khóa.",
+          "source": "docs:https://reactnative.dev/docs/intro-react-native-components"
+        },
+        {
+          "id": "m01-l01-hermes",
+          "section": "s3",
+          "name": "Hermes",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Engine JavaScript mặc định, khởi động nhanh, ít bộ nhớ, biên dịch JS ra bytecode lúc build release.",
+          "source": "docs:https://reactnative.dev/docs/hermes"
+        },
+        {
+          "id": "m01-l01-render-pipeline",
+          "section": "s4",
+          "name": "Render, Commit, Mount",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Ba giai đoạn Fabric cập nhật giao diện: dựng cây shadow, tính layout rồi cập nhật view native.",
+          "source": "docs:https://reactnative.dev/architecture/render-pipeline"
+        },
+        {
+          "id": "m01-l01-thread-ui-js",
+          "section": "s4",
+          "name": "UI thread và JavaScript thread",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "UI thread là nơi duy nhất thao tác view native; JavaScript thread chạy phần render của React.",
+          "source": "docs:https://reactnative.dev/architecture/threading-model"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m01-l01-q01",
+          "item": "m01-l01-core-components",
+          "type": "ten-ra-cong-dung",
+          "q": "Core Components trong React Native là gì?",
+          "options": [
+            "Component có sẵn, ánh xạ sang view native",
+            "Thư viện giao diện của cộng đồng, bạn cài thêm bằng npm khi cần dùng",
+            "Các thẻ HTML được bọc trong WebView rồi hiển thị trong app",
+            "Những file cấu hình khai báo màn hình đầu tiên khi app mở"
+          ],
+          "answer": 0,
+          "explain_vi": "Core Components là các component đi kèm gói react-native (View, Text, Image, ScrollView, TextInput...), lúc chạy được tạo thành view native của Android và iOS. Component cộng đồng mới là thứ cài thêm, và React Native không vẽ giao diện bằng WebView."
+        },
+        {
+          "id": "m01-l01-q02",
+          "item": "m01-l01-core-components",
+          "type": "phan-biet",
+          "q": "React Native khác ứng dụng web bọc trong WebView ở điểm nào?",
+          "options": [
+            "Code JavaScript được chạy trên server rồi gửi giao diện xuống máy",
+            "Toàn bộ code JavaScript được biên dịch thành Kotlin hoặc Swift",
+            "Giao diện vẽ lên một canvas duy nhất trên toàn màn hình",
+            "Giao diện được tạo bằng view native thật"
+          ],
+          "answer": 3,
+          "explain_vi": "React Native tạo ra view native thật tương ứng với từng component nên giao diện và cảm giác giống app native. Nó không chạy JS trên server, không dịch JS sang Kotlin/Swift và không vẽ một canvas duy nhất."
+        },
+        {
+          "id": "m01-l01-q03",
+          "item": "m01-l01-anh-xa-view-native",
+          "type": "ten-ra-cong-dung",
+          "q": "Component View của React Native tương ứng với cặp view native nào?",
+          "options": [
+            "TextView trên Android, UITextView trên iOS",
+            "ViewGroup trên Android, UIView trên iOS",
+            "EditText trên Android, UITextField trên iOS",
+            "Button trên Android, UIButton trên iOS"
+          ],
+          "answer": 1,
+          "explain_vi": "View ánh xạ sang ViewGroup (Android) và UIView (iOS), là khung chứa bố cục. TextView dành cho Text, EditText dành cho TextInput, ImageView dành cho Image."
+        },
+        {
+          "id": "m01-l01-q04",
+          "item": "m01-l01-anh-xa-view-native",
+          "type": "cong-dung-ra-ten",
+          "q": "Component nào của React Native được vẽ bằng EditText (Android) và UITextField (iOS)?",
+          "options": [
+            "Text",
+            "ScrollView",
+            "TextInput",
+            "Image"
+          ],
+          "answer": 2,
+          "explain_vi": "TextInput là ô nhập chữ nên ánh xạ sang EditText/UITextField. Text hiển thị chữ (TextView/UITextView), ScrollView là khung cuộn (ScrollView/UIScrollView), Image là ImageView/UIImageView."
+        },
+        {
+          "id": "m01-l01-q05",
+          "item": "m01-l01-bridge-cu",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong kiến trúc cũ của React Native, JavaScript nói chuyện với native bằng cách nào?",
+          "options": [
+            "Gọi trực tiếp object C++ qua JSI, không cần tuần tự hóa",
+            "Qua cổng mạng nội bộ, JS và native gửi HTTP cho nhau",
+            "Qua bridge bất đồng bộ, tuần tự hóa JSON",
+            "Qua file spec TypeScript mà Codegen sinh ra lúc build"
+          ],
+          "answer": 2,
+          "explain_vi": "Bridge cũ gửi dữ liệu tuần tự hóa (JSON) và bất đồng bộ nên chậm. Gọi trực tiếp object C++ là JSI của kiến trúc mới; spec/Codegen dùng cho TurboModules."
+        },
+        {
+          "id": "m01-l01-q06",
+          "item": "m01-l01-bridge-cu",
+          "type": "phan-biet",
+          "q": "JSI khác bridge cũ ở điểm chính nào?",
+          "options": [
+            "JSI chạy JS trên UI thread, bridge chạy JS trên JS thread",
+            "JSI gọi trực tiếp, còn bridge gửi JSON bất đồng bộ",
+            "JSI chỉ dùng cho render, còn gọi native module vẫn qua bridge",
+            "JSI chỉ nén dữ liệu, vẫn gửi qua bridge"
+          ],
+          "answer": 1,
+          "explain_vi": "JSI cho JS giữ tham chiếu tới object C++ và gọi hàm trực tiếp, không tốn chi phí tuần tự hóa, nên thay thế hẳn bridge. Nó dùng được cho cả render lẫn native module, và không còn gửi dữ liệu qua bridge."
+        },
+        {
+          "id": "m01-l01-q07",
+          "item": "m01-l01-jsi",
+          "type": "ten-ra-cong-dung",
+          "q": "JSI (JavaScript Interface) dùng để làm gì?",
+          "options": [
+            "Cho JS và C++ gọi nhau trực tiếp, không tuần tự hóa",
+            "Biên dịch JS thành bytecode trước khi app chạy",
+            "Vẽ view native lên màn hình thay cho renderer cũ",
+            "Sinh code native từ spec viết bằng TypeScript hoặc Flow"
+          ],
+          "answer": 0,
+          "explain_vi": "JSI cho JavaScript giữ tham chiếu tới object C++ (và ngược lại) để gọi hàm trực tiếp. Biên dịch bytecode là việc của Hermes, vẽ view là Fabric, sinh code từ spec là Codegen."
+        },
+        {
+          "id": "m01-l01-q08",
+          "item": "m01-l01-jsi",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn JavaScript giữ tham chiếu tới object C++ và gọi hàm mà không tuần tự hóa dữ liệu, kiến trúc mới dùng gì?",
+          "options": [
+            "Codegen (sinh code từ spec)",
+            "Hermes (engine JavaScript)",
+            "Fabric (renderer mới)",
+            "JSI (JavaScript Interface)"
+          ],
+          "answer": 3,
+          "explain_vi": "JSI là giao diện cho phép JS và C++ giữ tham chiếu lẫn nhau. Codegen sinh code từ spec, Hermes là engine JS, Fabric là renderer."
+        },
+        {
+          "id": "m01-l01-q09",
+          "item": "m01-l01-fabric",
+          "type": "ten-ra-cong-dung",
+          "q": "Fabric trong React Native là gì?",
+          "options": [
+            "Hệ thống render mới, phần lớn logic nằm trong C++",
+            "Engine JavaScript mặc định thay cho JavaScriptCore",
+            "Công cụ sinh code native từ spec của native module",
+            "Cơ chế gọi API native như camera"
+          ],
+          "answer": 0,
+          "explain_vi": "Fabric là renderer của kiến trúc mới. Engine JS là Hermes, công cụ sinh code là Codegen, còn gọi API native là việc của TurboModules."
+        },
+        {
+          "id": "m01-l01-q10",
+          "item": "m01-l01-fabric",
+          "type": "cong-dung-ra-ten",
+          "q": "Layout đồng bộ cùng Suspense và Transitions của React nhờ thành phần nào của kiến trúc mới?",
+          "options": [
+            "TurboModules (native module mới)",
+            "Hermes (engine JavaScript)",
+            "Codegen (sinh code từ spec)",
+            "Fabric (renderer mới)"
+          ],
+          "answer": 3,
+          "explain_vi": "Fabric là renderer mới, hỗ trợ layout đồng bộ và các tính năng React hiện đại. TurboModules lo gọi API native, Hermes chạy JavaScript, Codegen sinh code từ spec."
+        },
+        {
+          "id": "m01-l01-q11",
+          "item": "m01-l01-turbomodules",
+          "type": "ten-ra-cong-dung",
+          "q": "TurboModules được dùng để làm gì?",
+          "options": [
+            "Để tính layout flexbox cho các view ngay trong lõi C++ dùng chung",
+            "Để JavaScript gọi API native như lưu trữ hay camera qua JSI",
+            "Để chạy code JavaScript nhanh hơn nhờ biên dịch ra bytecode",
+            "Để hiển thị lỗi và cảnh báo ngay trên màn hình của app"
+          ],
+          "answer": 1,
+          "explain_vi": "TurboModules là native module kiểu mới, gọi qua JSI, khai báo bằng spec TypeScript/Flow. Layout thuộc về renderer, bytecode thuộc về Hermes."
+        },
+        {
+          "id": "m01-l01-q12",
+          "item": "m01-l01-turbomodules",
+          "type": "phan-biet",
+          "q": "Phân biệt Fabric và TurboModules.",
+          "options": [
+            "Fabric lo gọi API native, TurboModules lo render giao diện",
+            "Fabric chạy trên iOS, còn TurboModules chạy trên Android",
+            "Fabric render giao diện, TurboModules gọi API native",
+            "Fabric là engine JavaScript, TurboModules là trình đóng gói"
+          ],
+          "answer": 2,
+          "explain_vi": "Fabric là renderer của kiến trúc mới còn TurboModules là native module kiểu mới. Cả hai chạy trên cả Android và iOS, và engine JavaScript là Hermes."
+        },
+        {
+          "id": "m01-l01-q13",
+          "item": "m01-l01-codegen",
+          "type": "ten-ra-cong-dung",
+          "q": "Codegen làm nhiệm vụ gì?",
+          "options": [
+            "Biên dịch code React thành bytecode cho engine Hermes",
+            "Sinh code native từ spec viết bằng TypeScript/Flow",
+            "Tự tạo project mới từ một template có sẵn của Expo",
+            "Chuyển file thiết kế giao diện thành component React"
+          ],
+          "answer": 1,
+          "explain_vi": "Codegen đọc spec TypeScript/Flow và sinh code cho Android và iOS, nên JS và native lệch kiểu thì báo lỗi lúc build. Bytecode là việc của Hermes."
+        },
+        {
+          "id": "m01-l01-q14",
+          "item": "m01-l01-codegen",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn khai báo spec của native module bằng TypeScript. Công cụ nào sinh interface native khớp với spec đó?",
+          "options": [
+            "JSI (JavaScript Interface)",
+            "Hermes (engine JS)",
+            "TurboModules (native module mới)",
+            "Codegen (sinh code từ spec)"
+          ],
+          "answer": 3,
+          "explain_vi": "Codegen đọc spec rồi sinh code Android/iOS. JSI là lớp gọi qua lại giữa JS và C++, Hermes là engine, Fabric là renderer."
+        },
+        {
+          "id": "m01-l01-q15",
+          "item": "m01-l01-new-arch-default",
+          "type": "ten-ra-cong-dung",
+          "q": "Project tạo mới với React Native 0.86 dùng kiến trúc nào theo mặc định?",
+          "options": [
+            "Kiến trúc cũ với bridge bất đồng bộ cho mọi thứ",
+            "Kiến trúc lai: render qua bridge, gọi native qua JSI",
+            "Kiến trúc mới gồm JSI, Fabric, TurboModules và Codegen",
+            "Tùy máy: Android dùng kiến trúc cũ, iOS dùng kiến trúc mới"
+          ],
+          "answer": 2,
+          "explain_vi": "Từ React Native 0.76, kiến trúc mới được bật mặc định cho mọi project, nên project RN 0.86 của khóa dùng JSI, Fabric, TurboModules."
+        },
+        {
+          "id": "m01-l01-q16",
+          "item": "m01-l01-new-arch-default",
+          "type": "cong-dung-ra-ten",
+          "q": "Một lập trình viên nói: project này đã chạy JSI, Fabric và TurboModules mà không cấu hình gì. Cách gọi chung của bộ ba này là gì?",
+          "options": [
+            "Kiến trúc mới (New Architecture)",
+            "Kiến trúc cũ (Legacy Architecture)",
+            "Chế độ Hermes (Hermes mode)",
+            "Bản dựng phát triển (development build)"
+          ],
+          "answer": 0,
+          "explain_vi": "Bộ ba JSI, Fabric, TurboModules (cùng Codegen) hợp thành New Architecture, bật mặc định từ React Native 0.76. Hermes là engine JS, development build là cách chạy app."
+        },
+        {
+          "id": "m01-l01-q17",
+          "item": "m01-l01-hermes",
+          "type": "ten-ra-cong-dung",
+          "q": "Hermes là gì trong React Native?",
+          "options": [
+            "Trình đóng gói bundle chạy khi bạn gõ expo start",
+            "Thư viện điều hướng giữa các màn hình của app",
+            "Công cụ chạy máy ảo Android trên máy tính",
+            "Engine JS mặc định của React Native"
+          ],
+          "answer": 3,
+          "explain_vi": "Hermes là engine JavaScript mã nguồn mở, tối ưu cho React Native, bật mặc định. Nó giúp khởi động nhanh, ít bộ nhớ hơn JavaScriptCore."
+        },
+        {
+          "id": "m01-l01-q18",
+          "item": "m01-l01-hermes",
+          "type": "code-lam-gi",
+          "q": "Hàm này kiểm tra điều gì?",
+          "code": "const isHermes = () => !!global.HermesInternal;",
+          "options": [
+            "App có bật kiến trúc mới (Fabric) không",
+            "Máy có cài Android Studio và emulator không",
+            "App có đang chạy Hermes không",
+            "Bundle JavaScript đã được nén nhỏ lại chưa"
+          ],
+          "answer": 2,
+          "explain_vi": "Hermes cung cấp biến toàn cục HermesInternal, nên kiểm tra nó có tồn tại hay không cho biết app có chạy Hermes. Nó không nói gì về kiến trúc mới hay môi trường cài đặt."
+        },
+        {
+          "id": "m01-l01-q19",
+          "item": "m01-l01-hermes",
+          "type": "phan-biet",
+          "q": "Khi làm release build, Hermes giúp app khởi động nhanh hơn bằng cách nào?",
+          "options": [
+            "Biên dịch JavaScript ra bytecode lúc build",
+            "Tải trước JavaScript từ server trước khi mở app",
+            "Dịch JavaScript sang Kotlin để chạy như code native thật",
+            "Xóa hết lệnh console.log ra khỏi bundle khi build"
+          ],
+          "answer": 0,
+          "explain_vi": "Với release build, JavaScript được biên dịch sang bytecode ngay lúc build nên engine không phải phân tích lại code khi khởi động. Hermes không dịch JS sang Kotlin và không tải JS từ server."
+        },
+        {
+          "id": "m01-l01-q20",
+          "item": "m01-l01-render-pipeline",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng các giai đoạn khi Fabric cập nhật giao diện: (a) Mount: cập nhật view native; (b) Render: React tạo element tree và shadow tree; (c) Commit: hoàn tất shadow tree mới và tính layout.",
+          "options": [
+            "c → b → a",
+            "b → c → a",
+            "a → b → c",
+            "b → a và c cùng lúc"
+          ],
+          "answer": 1,
+          "explain_vi": "Đầu tiên Render (dựng cây), rồi Commit (hoàn tất cây shadow và tính layout), cuối cùng Mount (cập nhật host view tree). Mount luôn đến sau cùng vì cần cây layout hoàn chỉnh."
+        },
+        {
+          "id": "m01-l01-q21",
+          "item": "m01-l01-render-pipeline",
+          "type": "ten-ra-cong-dung",
+          "q": "Giai đoạn Mount trong Fabric làm gì?",
+          "options": [
+            "Chạy code component để tạo cây React element mới",
+            "Tính layout flexbox cho cây shadow vừa mới dựng xong",
+            "So sánh cây cũ và mới, cập nhật view native",
+            "Biên dịch toàn bộ code JavaScript ra bytecode cho Hermes"
+          ],
+          "answer": 2,
+          "explain_vi": "Mount biến cây shadow đã có layout thành Host View Tree: diff với cây cũ rồi áp dụng thay đổi lên view native. Chạy component là giai đoạn Render, tính layout nằm ở Commit."
+        },
+        {
+          "id": "m01-l01-q22",
+          "item": "m01-l01-render-pipeline",
+          "type": "phan-biet",
+          "q": "Phân biệt React Element Tree và Host View Tree.",
+          "options": [
+            "Element Tree của React, Host View Tree là view native",
+            "Element Tree là các view native, Host View Tree do React tạo ra",
+            "Cả hai đều là cây view native, chỉ khác nhau về thread chạy",
+            "Element Tree dùng trên Android, Host View Tree dùng trên iOS"
+          ],
+          "answer": 0,
+          "explain_vi": "React Element Tree là kết quả React chạy component. Host View Tree là các view native thật đang hiện trên màn hình, được Fabric cập nhật ở giai đoạn Mount."
+        },
+        {
+          "id": "m01-l01-q23",
+          "item": "m01-l01-thread-ui-js",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong React Native, UI thread chịu trách nhiệm gì?",
+          "options": [
+            "Chạy code component trong giai đoạn render của React",
+            "Biên dịch JavaScript ra bytecode Hermes khi build",
+            "Tải dữ liệu từ mạng rồi lưu vào bộ nhớ máy",
+            "Thread duy nhất thao tác view native"
+          ],
+          "answer": 3,
+          "explain_vi": "Chỉ UI thread được thao tác view native. Phần render của React chạy trên JavaScript thread; biên dịch bytecode xảy ra lúc build."
+        },
+        {
+          "id": "m01-l01-q24",
+          "item": "m01-l01-thread-ui-js",
+          "type": "phan-biet",
+          "q": "Phân biệt JavaScript thread và UI thread.",
+          "options": [
+            "UI thread chạy render của React, JS thread vẽ view native",
+            "JS thread render, chỉ UI thread thao tác view native",
+            "Cả hai thread cùng thao tác view native song song với nhau",
+            "JS thread chỉ dùng cho mạng, UI thread chạy mọi code còn lại"
+          ],
+          "answer": 1,
+          "explain_vi": "JavaScript thread là nơi chạy phần render của React, còn UI thread là thread duy nhất được thao tác view native. Hai thread không tráo vai trò cho nhau."
+        }
+      ]
+    },
+    {
+      "lesson": 2,
+      "title": "Cài đặt môi trường và cài đặt React Native",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Để lập trình và chạy thử ứng dụng React Native, máy tính cần bộ công cụ nền tảng cho JavaScript và Android (hoặc iOS trên macOS), sau đó khởi tạo dự án bằng Expo. Bài này hệ thống lại các thành phần môi trường cần cài, lệnh tạo dự án, cấu hình `app.json` và sự khác nhau giữa Expo Go với Development Build.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Công cụ nền tảng: Node.js, JDK và Android Studio",
+            "md": "Để lập trình React Native với Expo trên máy tính, bạn cần ba thành phần nền tảng chính:\n\n- **Node.js** (bản LTS): môi trường chạy JavaScript cho Expo CLI, Metro bundler và đi kèm trình quản lý gói `npm`/`npx`.\n- **JDK** (Java Development Kit, bản 17 theo hướng dẫn hiện tại của Expo và React Native): dùng cho Gradle biên dịch mã native Android khi tạo bản dựng.\n- **Android Studio**: cung cấp **Android SDK**, **Android SDK Platform-Tools** (chứa công cụ `adb` để giao tiếp thiết bị) và **Device Manager** để tạo máy ảo Android (**AVD** - Android Virtual Device). Trên macOS, để chạy giả lập hoặc build iOS cần cài thêm Xcode.\n\nSau khi cài Android Studio, bạn phải khai báo biến môi trường `ANDROID_HOME` trỏ tới thư mục Android SDK (trên Windows thường là `C:\\Users\\<tên>\\AppData\\Local\\Android\\Sdk`), đồng thời thêm `platform-tools` và `emulator` vào biến `PATH` để Expo CLI tìm thấy `adb` và khởi động được máy ảo."
+          },
+          {
+            "id": "s2",
+            "title": "Khởi tạo dự án mới bằng npx create-expo-app",
+            "md": "Tài liệu chính thức của React Native khuyến nghị dùng framework **Expo** cho dự án mới thay vì tự cấu hình thủ công toàn bộ mã nguồn native. Bạn khởi tạo dự án bằng lệnh `npx create-expo-app`:\n\n```bash\nnpx create-expo-app@latest my-app\ncd my-app\n```\n\n- Template mặc định (`default`) cài sẵn cấu hình **TypeScript** và **Expo Router** để xây dựng ứng dụng nhiều màn hình.\n- Nếu muốn dự án tối giản không cài sẵn bộ điều hướng, truyền thêm cờ `--template blank`:\n\n```bash\nnpx create-expo-app@latest my-app --template blank\n```\n\nKhông cần cài đặt `create-expo-app` toàn cục; dùng `npx` luôn tải bản mới nhất khi khởi tạo."
+          },
+          {
+            "id": "s3",
+            "title": "Cấu trúc cơ bản và file cấu hình app.json",
+            "md": "Một dự án Expo mới có các file cốt lõi: `package.json` (khai báo thư viện npm và các script chạy như `expo start`), `tsconfig.json` (cấu hình trình biên dịch TypeScript) và **`app.json`**.\n\n`app.json` là file cấu hình tĩnh trung tâm của ứng dụng Expo. Mọi thiết lập của ứng dụng phải nằm trong khóa gốc `\"expo\"`: tên hiển thị (`name`), mã định danh (`slug`), phiên bản (`version`), ảnh biểu tượng (`icon`), `scheme` cho deep link, `plugins` cho config plugin và cấu hình riêng của `android`/`ios`.\n\n```json\n{\n  \"expo\": {\n    \"name\": \"MyApp\",\n    \"slug\": \"my-app\",\n    \"version\": \"1.0.0\",\n    \"scheme\": \"myapp\",\n    \"plugins\": [\"expo-font\"]\n  }\n}\n```\n\nKhi cần cấu hình động (như đọc biến môi trường hay rẽ nhánh bằng code JavaScript/TypeScript), bạn dùng `app.config.js` hoặc `app.config.ts` thay cho `app.json`."
+          },
+          {
+            "id": "s4",
+            "title": "Cài thư viện tương thích SDK với npx expo install",
+            "md": "Trong dự án Expo, khi thêm gói của Expo hoặc thư viện React Native có mã native, nên dùng `npx expo install` thay vì chạy `npm install` trực tiếp:\n\n```bash\nnpx expo install expo-image\n```\n\n- Lệnh `npx expo install` tự tra bảng tương thích của phiên bản **Expo SDK** khai báo trong `package.json` rồi cài đúng phiên bản gói khớp với SDK đó, giúp tránh lỗi lệch mã native lúc chạy.\n- Kiểm tra các gói đang lệch phiên bản với SDK: `npx expo install --check`.\n- Tự động chỉnh lại các gói bị lệch về đúng phiên bản tương thích SDK: `npx expo install --fix`."
+          },
+          {
+            "id": "s5",
+            "title": "Expo Go so với Development Build",
+            "md": "Khi lập trình với Expo, có hai cách chạy ứng dụng trên thiết bị:\n\n- **Expo Go**: ứng dụng sandbox tải sẵn từ Google Play hoặc App Store. Nó đóng gói sẵn một tập native module cố định của Expo SDK nên mở dự án cực nhanh bằng cách quét mã QR, phù hợp khi mới học giao diện hoặc làm mẫu thử. Giới hạn lớn nhất là **không thể thêm code native tùy chỉnh** hoặc thư viện bên thứ ba có native module nằm ngoài tập gói sẵn của Expo Go.\n- **Development Build**: bản dựng debug của **chính ứng dụng của bạn**, tích hợp gói `expo-dev-client`. Nó hoạt động như một phiên bản Expo Go riêng cho dự án (vẫn kết nối Metro, có Dev Menu và Fast Refresh), nhưng chứa đầy đủ thư viện native tùy chỉnh, config plugin và cấu hình `android`/`ios` sát với bản phát hành thật.\n\nQuy tắc chọn: bắt đầu bằng Expo Go khi học kiến thức nền tảng; chuyển sang Development Build ngay khi cần thư viện native ngoài Expo Go (như Google Sign-In native) hoặc chuẩn bị app thực tế."
+          },
+          {
+            "id": "s6",
+            "title": "Sinh mã native và build cục bộ: prebuild và run:android",
+            "md": "Để tạo Development Build ngay trên máy tính (không qua dịch vụ đám mây), bạn cài `expo-dev-client` rồi dùng hai lệnh của Expo CLI:\n\n```bash\nnpx expo install expo-dev-client\nnpx expo prebuild\nnpx expo run:android\n```\n\n- `npx expo prebuild`: đọc cấu hình trong `app.json` và các config plugin để sinh tự động hai thư mục native `android/` và `ios/` (cơ chế Continuous Native Generation).\n- `npx expo run:android` (hoặc `npx expo run:ios` trên macOS): biên dịch bản dựng native cục bộ (tự gọi prebuild nếu chưa có thư mục native), cài ứng dụng lên máy ảo hoặc điện thoại đang kết nối, rồi khởi chạy Metro.\n\nSau khi đã cài Development Build lên thiết bị, những lần sửa code JS/TS hằng ngày chỉ cần chạy `npx expo start`. Bạn chỉ phải chạy lại `npx expo run:android` khi cài thêm thư viện có code native mới hoặc sửa cấu hình native trong `app.json`."
+          }
+        ],
+        "recap_vi": [
+          "Môi trường chạy Android cần Node.js LTS, JDK 17, Android Studio (Android SDK, platform-tools, AVD) và biến môi trường ANDROID_HOME.",
+          "Tạo dự án mới bằng npx create-expo-app@latest (mặc định có TypeScript và Expo Router; --template blank cho bản tối giản).",
+          "app.json là file cấu hình tĩnh trung tâm đặt mọi thiết lập dưới khóa expo; cần cấu hình động thì dùng app.config.js hoặc app.config.ts.",
+          "Dùng npx expo install thay npm install để tự chọn phiên bản gói khớp Expo SDK; kiểm và sửa bằng --check và --fix.",
+          "Expo Go là app sandbox cài sẵn cho tập native module cố định; không cài thêm được code native tùy chỉnh.",
+          "Development Build (expo-dev-client) là bản debug riêng của dự án, hỗ trợ mọi thư viện native và config plugin.",
+          "npx expo prebuild sinh thư mục android/ và ios/; npx expo run:android biên dịch và cài bản dựng cục bộ; sửa JS hằng ngày chỉ cần npx expo start."
+        ],
+        "sources": [
+          "https://docs.expo.dev/get-started/set-up-your-environment/",
+          "https://docs.expo.dev/get-started/create-a-project/",
+          "https://docs.expo.dev/workflow/android-studio-emulator/",
+          "https://docs.expo.dev/versions/latest/config/app/",
+          "https://docs.expo.dev/more/expo-cli/",
+          "https://docs.expo.dev/develop/development-builds/introduction/",
+          "https://reactnative.dev/docs/set-up-your-environment"
+        ]
+      },
+      "items": [
+        {
+          "id": "m01-l02-android-home",
+          "section": "s1",
+          "name": "ANDROID_HOME",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Biến môi trường trỏ tới thư mục Android SDK để Expo CLI tìm được SDK, adb và máy ảo.",
+          "source": "docs:https://docs.expo.dev/workflow/android-studio-emulator/"
+        },
+        {
+          "id": "m01-l02-jdk-android-studio",
+          "section": "s1",
+          "name": "Node.js, JDK và Android Studio",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Bộ ba công cụ nền tảng: Node chạy JS/CLI, JDK build Android bằng Gradle, Android Studio cấp SDK và AVD.",
+          "source": "docs:https://docs.expo.dev/get-started/set-up-your-environment/"
+        },
+        {
+          "id": "m01-l02-create-expo-app",
+          "section": "s2",
+          "name": "npx create-expo-app",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Khởi tạo dự án React Native mới dùng Expo, hỗ trợ template default và blank.",
+          "source": "docs:https://docs.expo.dev/get-started/create-a-project/"
+        },
+        {
+          "id": "m01-l02-app-json",
+          "section": "s3",
+          "name": "app.json",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "File cấu hình tĩnh trung tâm của dự án Expo, khai báo tên, slug, icon, scheme, plugins trong khóa expo.",
+          "source": "docs:https://docs.expo.dev/versions/latest/config/app/"
+        },
+        {
+          "id": "m01-l02-expo-install",
+          "section": "s4",
+          "name": "npx expo install",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Cài thư viện theo đúng phiên bản tương thích với Expo SDK hiện tại của dự án.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        },
+        {
+          "id": "m01-l02-expo-go",
+          "section": "s5",
+          "name": "Expo Go",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Ứng dụng sandbox cài sẵn để chạy nhanh dự án Expo, chỉ hỗ trợ tập native module cố định của SDK.",
+          "source": "docs:https://docs.expo.dev/develop/development-builds/introduction/"
+        },
+        {
+          "id": "m01-l02-development-build",
+          "section": "s5",
+          "name": "Development Build",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Bản dựng debug riêng của dự án tích hợp expo-dev-client, hỗ trợ mọi thư viện native và config plugin.",
+          "source": "docs:https://docs.expo.dev/develop/development-builds/introduction/"
+        },
+        {
+          "id": "m01-l02-expo-prebuild",
+          "section": "s6",
+          "name": "npx expo prebuild",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Sinh tự động thư mục mã nguồn native android/ và ios/ từ app.json và các config plugin.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        },
+        {
+          "id": "m01-l02-expo-run-android",
+          "section": "s6",
+          "name": "npx expo run:android",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Biên dịch bản development build Android cục bộ, cài lên thiết bị hoặc emulator và khởi chạy Metro.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m01-l02-q01",
+          "item": "m01-l02-android-home",
+          "type": "ten-ra-cong-dung",
+          "q": "Biến môi trường ANDROID_HOME dùng để làm gì khi cài môi trường React Native?",
+          "options": [
+            "Lưu khóa ký số dùng để đăng tải bản dựng ứng dụng lên Google Play",
+            "Trỏ tới thư mục Android SDK để công cụ tìm SDK, adb và máy ảo",
+            "Chọn phiên bản Node.js mặc định cho các dự án Expo trên máy tính",
+            "Chỉ định thư mục lưu mã nguồn các dự án React Native mới"
+          ],
+          "answer": 1,
+          "explain_vi": "ANDROID_HOME giúp Expo CLI và các công cụ build biết vị trí thư mục Android SDK, kết hợp với platform-tools và emulator trong PATH để tìm adb và máy ảo. Nó không lưu khóa ký số hay chọn phiên bản Node.js."
+        },
+        {
+          "id": "m01-l02-q02",
+          "item": "m01-l02-android-home",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn Expo CLI tìm thấy Android SDK, adb và máy ảo Android trên máy tính, bạn cần khai báo biến môi trường nào?",
+          "options": [
+            "EXPO_SDK_PATH",
+            "JAVA_HOME",
+            "ANDROID_HOME",
+            "REACT_NATIVE_SDK"
+          ],
+          "answer": 2,
+          "explain_vi": "ANDROID_HOME là biến môi trường chuẩn trỏ tới thư mục Android SDK. JAVA_HOME trỏ tới thư mục JDK, còn hai tên còn lại không phải biến chuẩn của Android SDK."
+        },
+        {
+          "id": "m01-l02-q03",
+          "item": "m01-l02-jdk-android-studio",
+          "type": "ten-ra-cong-dung",
+          "q": "JDK (Java Development Kit) đóng vai trò gì trong môi trường phát triển React Native cho Android?",
+          "options": [
+            "Biên dịch mã native Android bằng Gradle khi build",
+            "Chạy mã JavaScript của ứng dụng trên điện thoại thay cho engine Hermes",
+            "Đóng gói file giao diện và chạy máy chủ Metro lúc đang lập trình",
+            "Cài đặt các thư viện npm vào thư mục node_modules của dự án"
+          ],
+          "answer": 0,
+          "explain_vi": "Gradle cần JDK (bản 17 theo hướng dẫn hiện tại) để biên dịch phần mã native Android. Chạy JS trên thiết bị là việc của Hermes, còn chạy Metro và cài gói npm thuộc về Node.js."
+        },
+        {
+          "id": "m01-l02-q04",
+          "item": "m01-l02-jdk-android-studio",
+          "type": "cong-dung-ra-ten",
+          "q": "Trên Windows, công cụ nào cung cấp Android SDK, Platform-Tools (adb) và trình tạo máy ảo AVD để chạy thử app Android?",
+          "options": [
+            "Node.js bản LTS kèm công cụ npm và npx",
+            "Xcode cùng bộ công cụ Simulator của Apple",
+            "Ứng dụng Expo Go tải sẵn từ Google Play",
+            "Android Studio cùng bộ SDK Manager"
+          ],
+          "answer": 3,
+          "explain_vi": "Android Studio đi kèm Android SDK, Platform-Tools (adb) và Device Manager để tạo máy ảo AVD. Xcode chỉ chạy trên macOS cho iOS, còn Node.js chạy JavaScript và CLI."
+        },
+        {
+          "id": "m01-l02-q05",
+          "item": "m01-l02-create-expo-app",
+          "type": "code-lam-gi",
+          "q": "Lệnh sau thực hiện việc gì?",
+          "code": "npx create-expo-app@latest my-app",
+          "options": [
+            "Cập nhật phiên bản Expo SDK của thư mục my-app đã tạo từ trước đó",
+            "Khởi tạo một dự án React Native dùng Expo trong thư mục my-app",
+            "Biên dịch thư mục my-app thành file APK để cài lên điện thoại",
+            "Khởi động máy chủ phát triển Metro cho dự án my-app"
+          ],
+          "answer": 1,
+          "explain_vi": "npx create-expo-app@latest tạo thư mục dự án Expo mới với template mặc định (có sẵn TypeScript và Expo Router). Khởi động Metro là npx expo start, còn biên dịch Android là npx expo run:android."
+        },
+        {
+          "id": "m01-l02-q06",
+          "item": "m01-l02-create-expo-app",
+          "type": "code-dien-cho-trong",
+          "q": "Điền công cụ thích hợp để tạo dự án Expo mới theo mẫu tối giản chưa cài sẵn bộ điều hướng.",
+          "code": "npx ____@latest my-app --template blank",
+          "options": [
+            "expo-init-project",
+            "expo-start",
+            "create-expo-app",
+            "react-native-app"
+          ],
+          "answer": 2,
+          "explain_vi": "Lệnh chuẩn để tạo dự án mới là npx create-expo-app@latest, có thể thêm --template blank nếu muốn dự án tối giản không cài sẵn Expo Router."
+        },
+        {
+          "id": "m01-l02-q07",
+          "item": "m01-l02-app-json",
+          "type": "ten-ra-cong-dung",
+          "q": "File app.json trong dự án Expo dùng để làm gì?",
+          "options": [
+            "Khai báo cấu hình tĩnh cho app như tên, slug, icon, scheme và plugins",
+            "Liệt kê toàn bộ danh sách thư viện npm cùng phiên bản trong node_modules",
+            "Cấu hình quy tắc kiểm tra kiểu dữ liệu của trình biên dịch TypeScript",
+            "Lưu các biến môi trường bí mật như mật khẩu database"
+          ],
+          "answer": 0,
+          "explain_vi": "app.json là file cấu hình tĩnh trung tâm của ứng dụng Expo (name, slug, icon, scheme, plugins...). Danh sách thư viện nằm trong package.json và cấu hình TypeScript nằm trong tsconfig.json."
+        },
+        {
+          "id": "m01-l02-q08",
+          "item": "m01-l02-app-json",
+          "type": "phan-biet",
+          "q": "Khi nào cần dùng app.config.js hoặc app.config.ts thay cho app.json?",
+          "options": [
+            "Khi muốn dự án biên dịch được thành ứng dụng native cho cả Android lẫn iOS",
+            "Khi dự án có dùng TypeScript nên không thể đọc file JSON tĩnh",
+            "Khi chỉ cần đổi tên app hoặc icon hiển thị",
+            "Khi cần tính cấu hình động bằng code hoặc biến môi trường"
+          ],
+          "answer": 3,
+          "explain_vi": "app.json là file tĩnh nên không chạy được biểu thức hay đọc biến môi trường. Khi cần cấu hình động theo môi trường, ta chuyển sang app.config.js hoặc app.config.ts."
+        },
+        {
+          "id": "m01-l02-q09",
+          "item": "m01-l02-app-json",
+          "type": "code-dien-cho-trong",
+          "q": "Điền khóa gốc bắt buộc chứa toàn bộ thiết lập của ứng dụng trong file app.json.",
+          "code": "{\n  \"____\": {\n    \"name\": \"MyApp\",\n    \"slug\": \"my-app\",\n    \"scheme\": \"myapp\"\n  }\n}",
+          "options": [
+            "config",
+            "expo",
+            "app",
+            "project"
+          ],
+          "answer": 1,
+          "explain_vi": "Mọi thuộc tính cấu hình Expo trong app.json (name, slug, icon, scheme, plugins...) đều phải nằm bên trong object gốc có khóa \"expo\"."
+        },
+        {
+          "id": "m01-l02-q10",
+          "item": "m01-l02-expo-install",
+          "type": "phan-biet",
+          "q": "Điểm khác biệt chính giữa npx expo install và npm install khi cài thư viện Expo là gì?",
+          "options": [
+            "npx expo install tải gói trực tiếp từ máy chủ riêng của Expo chứ không dùng npm",
+            "npx expo install tự tạo thêm thư mục android/ và ios/ sau khi cài",
+            "npx expo install tự chọn phiên bản gói tương thích với Expo SDK hiện tại",
+            "npm install không cài được gói nào có chứa mã TypeScript"
+          ],
+          "answer": 2,
+          "explain_vi": "npx expo install đối chiếu với phiên bản Expo SDK trong package.json để cài bản gói tương thích, tránh lỗi lệch native. Sinh thư mục native là việc của npx expo prebuild."
+        },
+        {
+          "id": "m01-l02-q11",
+          "item": "m01-l02-expo-install",
+          "type": "code-lam-gi",
+          "q": "Lệnh này dùng để làm gì trong một dự án Expo?",
+          "code": "npx expo install --check",
+          "options": [
+            "Kiểm tra xem các thư viện đã cài có lệch phiên bản Expo SDK không",
+            "Tự động nâng cấp mọi thư viện trong package.json lên bản mới nhất trên npm",
+            "Kiểm tra lỗi cú pháp TypeScript trong toàn bộ các file màn hình",
+            "Xóa sạch node_modules rồi cài lại từ đầu"
+          ],
+          "answer": 0,
+          "explain_vi": "Cờ --check kiểm tra các gói đang cài có lệch phiên bản yêu cầu của Expo SDK hay không; muốn tự động sửa cho khớp SDK thì dùng cờ --fix."
+        },
+        {
+          "id": "m01-l02-q12",
+          "item": "m01-l02-expo-go",
+          "type": "ten-ra-cong-dung",
+          "q": "Expo Go là gì và phù hợp nhất trong tình huống nào?",
+          "options": [
+            "Trình biên dịch trên máy giúp đóng gói file APK và IPA để đưa lên kho ứng dụng",
+            "Bộ thư viện giao diện chứa sẵn các nút bấm và thanh điều hướng cho app",
+            "Máy ảo Android nhẹ chạy trực tiếp trong trình duyệt web",
+            "App sandbox cài sẵn để chạy nhanh dự án dùng bộ module của Expo SDK"
+          ],
+          "answer": 3,
+          "explain_vi": "Expo Go là ứng dụng tải sẵn từ Google Play hoặc App Store, đóng gói bộ module chuẩn của Expo SDK để thử nhanh và học tập. Nó không phải trình biên dịch xuất file phát hành."
+        },
+        {
+          "id": "m01-l02-q13",
+          "item": "m01-l02-expo-go",
+          "type": "phan-biet",
+          "q": "Giới hạn lớn nhất của Expo Go so với Development Build là gì?",
+          "options": [
+            "Expo Go không kết nối được với máy chủ Metro nên không có tính năng Fast Refresh",
+            "Expo Go chỉ có bộ native module cố định, không thêm code native tùy chỉnh",
+            "Expo Go không hỗ trợ viết giao diện bằng TypeScript và Expo Router",
+            "Expo Go chỉ chạy được trên máy ảo Android, không mở trên điện thoại thật"
+          ],
+          "answer": 1,
+          "explain_vi": "Expo Go là ứng dụng biên dịch sẵn nên chỉ chứa tập native module cố định của Expo SDK. Khi cần thêm thư viện native bên ngoài hoặc viết code native riêng, bạn phải dùng Development Build."
+        },
+        {
+          "id": "m01-l02-q14",
+          "item": "m01-l02-development-build",
+          "type": "cong-dung-ra-ten",
+          "q": "Dự án cần tích hợp thư viện đăng nhập Google native không nằm trong Expo Go, nhưng bạn vẫn muốn có Dev Menu và Fast Refresh khi lập trình. Bạn nên dùng gì?",
+          "options": [
+            "Development Build tích hợp expo-dev-client",
+            "Expo Go tải phiên bản mới nhất từ Google Play",
+            "Bản dựng release xuất lên cửa hàng ứng dụng",
+            "Chỉ cần chạy lại npx expo start"
+          ],
+          "answer": 0,
+          "explain_vi": "Development Build (có gói expo-dev-client) đóng vai trò như phiên bản Expo Go riêng cho dự án, hỗ trợ mọi thư viện native bên ngoài mà vẫn giữ Dev Menu và Fast Refresh."
+        },
+        {
+          "id": "m01-l02-q15",
+          "item": "m01-l02-development-build",
+          "type": "ten-ra-cong-dung",
+          "q": "Development Build trong Expo được hiểu chính xác nhất là gì?",
+          "options": [
+            "Phiên bản app tối ưu sẵn bytecode để người dùng cuối tải trên App Store",
+            "Ứng dụng mặc định của Expo dùng chung cho mọi dự án mà không cần biên dịch",
+            "Bản debug của chính dự án, có công cụ dev và thư viện native riêng",
+            "Thư mục chứa các file cấu hình TypeScript của dự án"
+          ],
+          "answer": 2,
+          "explain_vi": "Development Build là bản dựng debug được biên dịch riêng cho dự án của bạn kèm expo-dev-client và các thư viện native bạn cài. Ứng dụng dùng chung không cần biên dịch là Expo Go."
+        },
+        {
+          "id": "m01-l02-q16",
+          "item": "m01-l02-expo-prebuild",
+          "type": "ten-ra-cong-dung",
+          "q": "Lệnh npx expo prebuild làm nhiệm vụ gì?",
+          "options": [
+            "Biên dịch dự án thành file cài đặt rồi tự động mở ứng dụng trên điện thoại",
+            "Cài đặt các thư viện trong package.json khớp với phiên bản Expo SDK",
+            "Khởi động máy chủ Metro ở chế độ xóa bộ nhớ đệm",
+            "Sinh thư mục native android/ và ios/ từ app.json và config plugin"
+          ],
+          "answer": 3,
+          "explain_vi": "npx expo prebuild đọc app.json và các config plugin để tạo thư mục mã nguồn native android/ và ios/. Việc biên dịch và cài đặt lên thiết bị Android là của npx expo run:android."
+        },
+        {
+          "id": "m01-l02-q17",
+          "item": "m01-l02-expo-prebuild",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn vừa thêm một config plugin mới vào app.json và muốn sinh lại hai thư mục mã nguồn native android/ và ios/ từ cấu hình đó. Dùng lệnh nào?",
+          "options": [
+            "npx create-expo-app --native",
+            "npx expo prebuild",
+            "npx expo start",
+            "npx expo install --fix"
+          ],
+          "answer": 1,
+          "explain_vi": "npx expo prebuild thực hiện Continuous Native Generation, sinh lại thư mục android/ và ios/ theo cấu hình mới trong app.json. npx expo start chỉ chạy máy chủ Metro."
+        },
+        {
+          "id": "m01-l02-q18",
+          "item": "m01-l02-expo-run-android",
+          "type": "code-lam-gi",
+          "q": "Chạy lệnh sau trên máy đã cấu hình Android Studio và JDK sẽ thực hiện việc gì?",
+          "code": "npx expo run:android",
+          "options": [
+            "Chỉ mở ứng dụng Expo Go có sẵn trên máy ảo mà không biên dịch code native",
+            "Tạo một dự án React Native mới dành riêng cho hệ điều hành Android",
+            "Build bản native Android cục bộ, cài lên thiết bị và khởi chạy Metro",
+            "Mở Android Studio để tạo thêm máy ảo AVD mới"
+          ],
+          "answer": 2,
+          "explain_vi": "npx expo run:android biên dịch dự án native Android bằng Gradle trên máy, cài bản dựng lên emulator hoặc điện thoại đang nối rồi mở Metro. Nếu chỉ muốn mở Expo Go thì chạy npx expo start và bấm a."
+        },
+        {
+          "id": "m01-l02-q19",
+          "item": "m01-l02-expo-run-android",
+          "type": "phan-biet",
+          "q": "Sau khi đã cài Development Build lên máy ảo bằng npx expo run:android, những lần sau bạn chỉ sửa giao diện TypeScript thì nên làm thế nào?",
+          "options": [
+            "Chạy npx expo start để Metro nạp JS mới, không cần build lại native",
+            "Bắt buộc chạy lại npx expo run:android sau mỗi lần lưu file để thấy đổi mới",
+            "Chạy npx expo prebuild trước mỗi lần mở ứng dụng để cập nhật mã TypeScript",
+            "Gỡ ứng dụng khỏi máy ảo rồi cài lại Expo Go để xem thay đổi"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi bản Development Build đã cài trên thiết bị, thay đổi JS/TS hằng ngày được Metro nạp thẳng qua npx expo start. Chỉ cần build lại native khi thêm thư viện native mới hoặc đổi cấu hình native trong app.json."
+        },
+        {
+          "id": "m01-l02-q20",
+          "item": "m01-l02-expo-run-android",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự chuyển từ dự án Expo mới sang chạy Development Build cục bộ trên Android: (a) chạy npx expo run:android để biên dịch và cài app lên thiết bị; (b) tạo dự án bằng npx create-expo-app; (c) cài expo-dev-client bằng npx expo install; (d) những lần sửa JS/TS sau chỉ cần chạy npx expo start.",
+          "options": [
+            "b → a → c → d (build native trước rồi mới cài expo-dev-client)",
+            "c → b → a → d (cài gói trước khi khởi tạo dự án mới)",
+            "b → d → c → a (chạy Metro trước khi build ứng dụng)",
+            "b → c → a → d (tạo dự án, cài client, build, rồi start)"
+          ],
+          "answer": 3,
+          "explain_vi": "Thứ tự chuẩn là tạo dự án (b), cài expo-dev-client (c), biên dịch và cài bản Development Build lần đầu bằng npx expo run:android (a), sau đó sửa code hằng ngày chỉ cần npx expo start (d)."
+        }
+      ]
+    },
+    {
+      "lesson": 3,
+      "title": "Chạy dự án trên thiết bị thật và thiết bị giả lập",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Sau khi tạo xong dự án Expo, bạn cần khởi động máy chủ phát triển để đưa ứng dụng lên điện thoại thật hoặc máy ảo. Bài này tổng hợp cách dùng `npx expo start`, phím tắt trên terminal, cách chạy qua Wi-Fi với mã QR, kết nối USB bằng `adb`, và phân biệt máy ảo với thiết bị thật.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Khởi chạy development server với npx expo start và Metro",
+            "md": "Để chạy dự án trong quá trình lập trình, chạy lệnh `npx expo start` tại thư mục gốc dự án:\n\n```bash\nnpx expo start\nnpx expo start --clear\nnpx expo start --tunnel\n```\n\n- Lệnh `npx expo start` khởi động máy chủ phát triển cùng **Metro** (JavaScript bundler mặc định của React Native, phục vụ bundle trên cổng `8081`), in ra mã QR và giao diện phím tắt **Terminal UI**.\n- Cờ `--clear` (hoặc `-c`) xóa bộ nhớ đệm (cache) của Metro trước khi khởi động, rất hữu ích khi gặp lỗi bundle cũ hoặc sau khi thay đổi cấu hình plugin.\n- Cờ `--tunnel` mở một đường hầm công khai (`exp.direct`) giúp thiết bị tải app dù khác mạng hoặc mạng LAN nội bộ bị tường lửa chặn."
+          },
+          {
+            "id": "s2",
+            "title": "Phím tắt điều khiển trong Terminal UI của Expo",
+            "md": "Khi `npx expo start` đang chạy, bạn điều khiển nhanh bằng các phím tắt ngay trong terminal:\n\n- `a`: mở dự án trên thiết bị Android hoặc Android Emulator đang kết nối (`Shift + a` để chọn đích cụ thể khi có nhiều thiết bị).\n- `i`: mở dự án trên iOS Simulator (`Shift + i` để chọn simulator; chỉ hoạt động trên macOS đã cài Xcode).\n- `w`: mở dự án trên trình duyệt web.\n- `r`: tải lại (reload) ứng dụng trên các thiết bị đang kết nối.\n- `m`: mở Developer Menu trên thiết bị (`Shift + m` mở thêm bảng công cụ phụ).\n- `j`: mở React Native DevTools (học ở Bài 4).\n- `s`: chuyển đổi mục tiêu khởi chạy giữa **Expo Go** và **Development Build**.\n- `?`: hiển thị lại toàn bộ danh sách phím tắt."
+          },
+          {
+            "id": "s3",
+            "title": "Chạy trên điện thoại thật qua Wi-Fi với Expo Go",
+            "md": "Đây là cách nhanh nhất để chạy thử app trên điện thoại thật mà không cần dây cáp:\n\n1. Cài ứng dụng **Expo Go** từ Google Play (Android) hoặc App Store (iOS).\n2. Đảm bảo điện thoại và máy tính **kết nối cùng một mạng Wi-Fi** (chế độ LAN mặc định yêu cầu hai thiết bị nhìn thấy nhau trong mạng nội bộ).\n3. Chạy `npx expo start` trên máy tính để hiện mã QR trong terminal.\n4. Mở app Expo Go trên Android rồi quét mã QR (trên iOS có thể quét trực tiếp bằng app Camera mặc định để mở trong Expo Go).\n\nNếu bạn dùng Wi-Fi công cộng hoặc mạng trường học/công ty có bật chế độ chặn thiết bị nội bộ nói chuyện với nhau (client isolation), điện thoại sẽ không tải được bundle qua LAN. Khi đó hãy chạy `npx expo start --tunnel` (tốc độ tải chậm hơn LAN một chút nhưng vượt qua được chặn mạng nội bộ) hoặc nối cáp USB với Android."
+          },
+          {
+            "id": "s4",
+            "title": "Chạy trên điện thoại Android thật qua cáp USB (USB Debugging và adb)",
+            "md": "Kết nối bằng cáp USB ổn định hơn Wi-Fi và không phụ thuộc cấu hình mạng LAN. Trước tiên cần bật **USB Debugging** trên điện thoại Android:\n\n1. Vào **Settings → About phone** (hoặc Software information), chạm **7 lần** vào mục **Build number** để mở khóa **Developer options**.\n2. Vào **Settings → Developer options** và bật **USB debugging**.\n3. Cắm cáp USB vào máy tính rồi bấm chấp nhận hộp thoại **Allow USB debugging** trên màn hình điện thoại.\n\nKiểm tra kết nối từ terminal bằng bộ công cụ `adb` (Android Debug Bridge):\n\n```bash\nadb devices\nadb reverse tcp:8081 tcp:8081\n```\n\n- `adb devices` liệt kê thiết bị và máy ảo đang nối. Trạng thái `device` nghĩa là đã sẵn sàng; trạng thái `unauthorized` nghĩa là bạn chưa bấm cho phép USB debugging trên màn hình điện thoại.\n- `adb reverse` (ví dụ `adb reverse tcp:8081 tcp:8081`) chuyển tiếp cổng `8081` trên điện thoại về máy tính qua USB, giúp app kết nối thẳng tới Metro mà không cần IP Wi-Fi. Khi đã nối USB thành công, bạn chỉ cần nhấn phím `a` trong terminal của `npx expo start`."
+          },
+          {
+            "id": "s5",
+            "title": "Chạy trên thiết bị giả lập: Android Emulator và iOS Simulator",
+            "md": "Ngoài điện thoại thật, bạn có thể chạy ứng dụng trên thiết bị giả lập ngay trên máy tính:\n\n- **Android Emulator (AVD)**: tạo trong Android Studio → **Device Manager** bằng cách chọn mẫu thiết bị (như Pixel) và tải system image tương thích. Sau khi mở máy ảo (hoặc đã tạo sẵn AVD), chạy `npx expo start` rồi bấm `a` để mở app. Chạy được trên Windows, macOS và Linux.\n- **iOS Simulator**: đi kèm Xcode và Command Line Tools, nên **chỉ chạy cục bộ được trên macOS**. Chạy `npx expo start` rồi bấm phím `i` để mở app trên simulator.\n\nNếu có nhiều máy ảo hoặc thiết bị cùng kết nối, nhấn `Shift + a` (Android) hoặc `Shift + i` (iOS) trong Terminal UI để chọn đúng thiết bị đích."
+          },
+          {
+            "id": "s6",
+            "title": "Chọn giữa thiết bị giả lập và thiết bị thật",
+            "md": "Cả thiết bị giả lập và điện thoại thật đều có vai trò riêng trong quy trình lập trình:\n\n- **Thiết bị giả lập**: tiện thao tác ngay trên màn hình máy tính, dễ thử nhiều kích thước màn hình và phiên bản hệ điều hành mà không cần nhiều máy thật. Tuy nhiên máy ảo tốn khá nhiều RAM/CPU và không thay thế hoàn toàn phần cứng thật.\n- **Thiết bị thật**: phản ánh chính xác cảm giác chạm, tốc độ khung hình, hiệu năng thực tế và mức tiêu thụ pin; đồng thời cần thiết khi kiểm thử các tính năng phụ thuộc phần cứng như **camera, cảm biến, sinh trắc học (vân tay/Face ID), GPS hay thông báo đẩy**.\n\nCách làm hiệu quả là dựng giao diện nhanh trên máy ảo rồi luôn kiểm tra lại hiệu năng và tính năng phần cứng trên thiết bị thật."
+          }
+        ],
+        "recap_vi": [
+          "npx expo start bật máy chủ phát triển cùng Metro bundler (cổng 8081), hiện mã QR và Terminal UI.",
+          "Thêm --clear (-c) để xóa cache Metro khi lỗi bundle cũ; thêm --tunnel khi khác mạng hoặc Wi-Fi chặn LAN.",
+          "Phím tắt Terminal UI: a (Android), i (iOS), w (web), r (reload), m (Dev Menu), j (DevTools), s (đổi Expo Go/Dev Build).",
+          "Chạy máy thật qua Wi-Fi với Expo Go: điện thoại và máy tính phải cùng mạng Wi-Fi không chặn kết nối nội bộ rồi quét QR.",
+          "Chạy Android qua USB: chạm 7 lần Build number mở Developer options, bật USB debugging, cắm cáp và bấm Allow trên máy.",
+          "adb devices kiểm tra kết nối (device = sẵn sàng, unauthorized = chưa cấp quyền); adb reverse tcp:8081 tcp:8081 chuyển cổng Metro qua USB.",
+          "Android Emulator chạy trên Windows/macOS/Linux; iOS Simulator chỉ chạy cục bộ trên macOS có Xcode; phần cứng thật và hiệu năng cần test trên điện thoại thật."
+        ],
+        "sources": [
+          "https://docs.expo.dev/get-started/start-developing/",
+          "https://docs.expo.dev/more/expo-cli/",
+          "https://docs.expo.dev/workflow/android-studio-emulator/",
+          "https://docs.expo.dev/workflow/ios-simulator/",
+          "https://reactnative.dev/docs/running-on-device"
+        ]
+      },
+      "items": [
+        {
+          "id": "m01-l03-expo-start",
+          "section": "s1",
+          "name": "npx expo start",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Khởi động máy chủ phát triển kèm Metro bundler (cổng 8081), hiện mã QR và phím tắt mở app.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        },
+        {
+          "id": "m01-l03-metro-clear",
+          "section": "s1",
+          "name": "--clear",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Cờ của npx expo start giúp xóa cache Metro trước khi khởi chạy, tránh lỗi từ bundle cũ.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        },
+        {
+          "id": "m01-l03-expo-tunnel",
+          "section": "s1",
+          "name": "--tunnel",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Mở đường hầm công khai cho máy chủ Expo khi thiết bị khác mạng hoặc Wi-Fi nội bộ bị chặn.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        },
+        {
+          "id": "m01-l03-terminal-shortcuts",
+          "section": "s2",
+          "name": "Phím tắt Terminal UI (a, i, r, m, s)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Điều khiển nhanh khi chạy npx expo start: mở Android/iOS, reload, mở Dev Menu, đổi Expo Go/Dev Build.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        },
+        {
+          "id": "m01-l03-wifi-qr-expo-go",
+          "section": "s3",
+          "name": "Chạy máy thật qua Wi-Fi và mã QR",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Kết nối điện thoại và máy tính cùng mạng Wi-Fi rồi quét mã QR từ npx expo start bằng Expo Go.",
+          "source": "docs:https://docs.expo.dev/get-started/start-developing/"
+        },
+        {
+          "id": "m01-l03-usb-debugging",
+          "section": "s4",
+          "name": "USB Debugging",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tùy chọn trong Developer options của Android cho phép máy tính cài và gỡ lỗi app qua cáp USB.",
+          "source": "docs:https://reactnative.dev/docs/running-on-device"
+        },
+        {
+          "id": "m01-l03-adb-devices",
+          "section": "s4",
+          "name": "adb devices",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Liệt kê thiết bị Android và máy ảo đang kết nối kèm trạng thái sẵn sàng hay chưa cấp quyền.",
+          "source": "docs:https://reactnative.dev/docs/running-on-device"
+        },
+        {
+          "id": "m01-l03-adb-reverse",
+          "section": "s4",
+          "name": "adb reverse",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Chuyển tiếp cổng trên điện thoại Android về máy tính qua USB để app kết nối tới Metro cổng 8081.",
+          "source": "docs:https://reactnative.dev/docs/running-on-device"
+        },
+        {
+          "id": "m01-l03-emulator-simulator",
+          "section": "s5",
+          "name": "Android Emulator và iOS Simulator",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Hai môi trường chạy giả lập: Android Emulator từ Android Studio, iOS Simulator từ Xcode trên macOS.",
+          "source": "docs:https://docs.expo.dev/workflow/android-studio-emulator/"
+        },
+        {
+          "id": "m01-l03-device-vs-emulator",
+          "section": "s6",
+          "name": "Thiết bị giả lập so với thiết bị thật",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Giả lập tiện dựng giao diện nhanh; thiết bị thật cần thiết cho hiệu năng thực và phần cứng như camera, sinh trắc học.",
+          "source": "docs:https://docs.expo.dev/get-started/start-developing/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m01-l03-q01",
+          "item": "m01-l03-expo-start",
+          "type": "ten-ra-cong-dung",
+          "q": "Lệnh npx expo start thực hiện nhiệm vụ chính nào?",
+          "options": [
+            "Bật máy chủ phát triển với Metro bundler, hiện mã QR và phím tắt",
+            "Biên dịch mã nguồn native Android thành file APK rồi cài lên điện thoại",
+            "Khởi tạo một thư mục dự án Expo mới kèm cấu hình TypeScript mặc định",
+            "Cài đặt các gói thư viện khớp với phiên bản Expo SDK"
+          ],
+          "answer": 0,
+          "explain_vi": "npx expo start khởi chạy máy chủ phát triển cùng Metro bundler, hiển thị mã QR và bảng phím tắt Terminal UI. Biên dịch Android cục bộ là npx expo run:android, còn tạo dự án mới là npx create-expo-app."
+        },
+        {
+          "id": "m01-l03-q02",
+          "item": "m01-l03-expo-start",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong quá trình lập trình React Native, trình đóng gói (bundler) nào chạy mặc định cùng npx expo start trên cổng 8081 để phục vụ mã JavaScript cho thiết bị?",
+          "options": [
+            "Hermes JavaScript Engine",
+            "Gradle Build Tool",
+            "Android Debug Bridge (adb)",
+            "Metro bundler mặc định"
+          ],
+          "answer": 3,
+          "explain_vi": "Metro là JavaScript bundler mặc định của React Native, phục vụ mã JS qua cổng 8081 khi chạy npx expo start. Hermes là engine chạy JS trên thiết bị, còn Gradle biên dịch mã native Android."
+        },
+        {
+          "id": "m01-l03-q03",
+          "item": "m01-l03-metro-clear",
+          "type": "code-lam-gi",
+          "q": "Chạy lệnh sau khác gì so với chạy npx expo start thông thường?",
+          "code": "npx expo start --clear",
+          "options": [
+            "Xóa toàn bộ thư mục node_modules và file lock rồi tải lại tất cả gói npm",
+            "Xóa cache của Metro bundler trước khi khởi động máy chủ phát triển",
+            "Xóa sạch dữ liệu lưu trên điện thoại rồi gỡ ứng dụng khỏi máy ảo",
+            "Xóa hai thư mục native android/ và ios/ rồi sinh lại"
+          ],
+          "answer": 1,
+          "explain_vi": "Cờ --clear (hoặc -c) dọn bộ nhớ đệm của Metro trước khi chạy server, giúp tránh lỗi do bundle cũ lưu lại. Nó không xóa node_modules hay gỡ ứng dụng khỏi thiết bị."
+        },
+        {
+          "id": "m01-l03-q04",
+          "item": "m01-l03-metro-clear",
+          "type": "code-dien-cho-trong",
+          "q": "Sau khi đổi cấu hình plugin, Metro vẫn báo lỗi từ bundle cũ. Điền cờ thích hợp để xóa cache của Metro khi khởi chạy lại.",
+          "code": "npx expo start ____",
+          "options": [
+            "--tunnel",
+            "--lan",
+            "--clear",
+            "--localhost"
+          ],
+          "answer": 2,
+          "explain_vi": "--clear xóa cache của Metro trước khi khởi chạy. --tunnel, --lan và --localhost là các tùy chọn chế độ kết nối mạng chứ không xóa cache."
+        },
+        {
+          "id": "m01-l03-q05",
+          "item": "m01-l03-expo-tunnel",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn đang dùng mạng Wi-Fi trường học có chặn thiết bị kết nối nội bộ với nhau nên điện thoại không tải được app từ máy tính. Thêm cờ nào vào npx expo start để kết nối được?",
+          "options": [
+            "--tunnel",
+            "--localhost",
+            "--clear",
+            "--offline"
+          ],
+          "answer": 0,
+          "explain_vi": "Cờ --tunnel mở đường hầm công khai giúp điện thoại kết nối được dù bị tường lửa hay mạng Wi-Fi nội bộ chặn. --clear chỉ xóa cache, còn --localhost chỉ dùng trên chính máy tính."
+        },
+        {
+          "id": "m01-l03-q06",
+          "item": "m01-l03-expo-tunnel",
+          "type": "phan-biet",
+          "q": "Chạy npx expo start --tunnel khác gì so với chế độ LAN mặc định?",
+          "options": [
+            "Bắt buộc phải cắm cáp USB và bật USB Debugging trên điện thoại mới tải được",
+            "Chỉ hỗ trợ mở ứng dụng trên máy ảo Android Emulator và iOS Simulator",
+            "Tự động biên dịch mã native mà không cần Android Studio",
+            "Đi qua đường hầm công khai, kết nối được khi khác mạng hay bị chặn LAN"
+          ],
+          "answer": 3,
+          "explain_vi": "Chế độ LAN yêu cầu máy tính và điện thoại chung mạng Wi-Fi không bị chặn kết nối nội bộ; còn --tunnel tạo URL công khai để vượt qua giới hạn đó (dù tốc độ tải chậm hơn một chút)."
+        },
+        {
+          "id": "m01-l03-q07",
+          "item": "m01-l03-terminal-shortcuts",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi Terminal UI của npx expo start đang chạy, nhấn phím a làm gì?",
+          "options": [
+            "Mở danh sách tất cả các gói thư viện đã cài trong thư mục dự án hiện tại",
+            "Mở dự án trên thiết bị Android hoặc Android Emulator đang kết nối",
+            "Chuyển đổi mục tiêu chạy giữa Expo Go và bản dựng Development Build",
+            "Tải lại toàn bộ ứng dụng trên mọi thiết bị đang mở"
+          ],
+          "answer": 1,
+          "explain_vi": "Phím a mở dự án trên thiết bị Android hoặc máy ảo Android đang nối. Đổi giữa Expo Go và Development Build là phím s, còn tải lại ứng dụng là phím r."
+        },
+        {
+          "id": "m01-l03-q08",
+          "item": "m01-l03-terminal-shortcuts",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong Terminal UI của npx expo start, bạn muốn chuyển đổi qua lại giữa chế độ mở bằng Expo Go và Development Build. Nhấn phím nào?",
+          "options": [
+            "Phím m (Developer Menu)",
+            "Phím r (Reload)",
+            "Phím s (Switch target)",
+            "Phím j (React Native DevTools)"
+          ],
+          "answer": 2,
+          "explain_vi": "Phím s chuyển đổi mục tiêu chạy giữa Expo Go và Development Build. Phím m mở Developer Menu, phím r reload app, còn phím j mở React Native DevTools."
+        },
+        {
+          "id": "m01-l03-q09",
+          "item": "m01-l03-wifi-qr-expo-go",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng các bước chạy dự án Expo trên điện thoại Android thật qua Wi-Fi bằng Expo Go: (a) chạy npx expo start trên máy tính; (b) cài Expo Go từ Google Play và nối cùng mạng Wi-Fi với máy tính; (c) mở Expo Go trên điện thoại; (d) quét mã QR hiện trong terminal để tải app.",
+          "options": [
+            "b → a → c → d (cài và nối Wi-Fi, chạy server, mở app, quét QR)",
+            "a → d → b → c (quét mã QR trong terminal trước khi cài đặt Expo Go)",
+            "c → d → a → b (mở Expo Go quét trước khi bật máy chủ)",
+            "b → c → d → a (quét mã trước rồi mới chạy npx expo start)"
+          ],
+          "answer": 0,
+          "explain_vi": "Cần cài Expo Go và nối cùng mạng Wi-Fi (b), bật máy chủ bằng npx expo start để sinh mã QR (a), mở Expo Go trên điện thoại (c), rồi quét mã QR để tải ứng dụng (d)."
+        },
+        {
+          "id": "m01-l03-q10",
+          "item": "m01-l03-wifi-qr-expo-go",
+          "type": "ten-ra-cong-dung",
+          "q": "Điều kiện mạng cần có để quét mã QR của npx expo start ở chế độ LAN mặc định là gì?",
+          "options": [
+            "Điện thoại phải phát điểm truy cập 4G cố định và tắt hoàn toàn kết nối Wi-Fi",
+            "Máy tính và điện thoại bắt buộc phải nối trực tiếp bằng cáp USB Type-C",
+            "Chỉ cần điện thoại có mạng di động là tự kết nối được",
+            "Điện thoại và máy tính dùng cùng mạng Wi-Fi không chặn kết nối LAN"
+          ],
+          "answer": 3,
+          "explain_vi": "Ở chế độ LAN mặc định, điện thoại gọi trực tiếp vào địa chỉ IP nội bộ của máy tính nên cả hai phải chung mạng Wi-Fi và không bị chặn giao tiếp nội bộ."
+        },
+        {
+          "id": "m01-l03-q11",
+          "item": "m01-l03-usb-debugging",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự bật USB Debugging trên điện thoại Android thật: (a) vào Developer options và bật USB debugging; (b) chạm 7 lần vào Build number trong Settings → About phone; (c) cắm cáp USB vào máy tính; (d) chấp nhận hộp thoại Allow USB debugging trên điện thoại.",
+          "options": [
+            "c → a → b → d (cắm cáp USB trước rồi mới mở khóa tùy chọn nhà phát triển)",
+            "b → a → c → d (mở Developer, bật USB debugging, cắm cáp, duyệt)",
+            "a → b → c → d (bật USB debugging trước khi mở Developer options)",
+            "b → c → d → a (cắm cáp và xác nhận trước khi bật USB debugging)"
+          ],
+          "answer": 1,
+          "explain_vi": "Trước tiên chạm 7 lần vào Build number để hiện Developer options (b), bật USB debugging (a), cắm cáp vào máy tính (c), rồi bấm đồng ý hộp thoại Allow USB debugging hiện trên màn hình điện thoại (d)."
+        },
+        {
+          "id": "m01-l03-q12",
+          "item": "m01-l03-usb-debugging",
+          "type": "ten-ra-cong-dung",
+          "q": "Bật USB Debugging trong Developer options của điện thoại Android nhằm mục đích gì?",
+          "options": [
+            "Tăng tốc độ sạc pin và mở khóa quyền truy cập toàn bộ tập tin hệ thống",
+            "Cho phép điện thoại tự biên dịch mã TypeScript mà không cần máy tính",
+            "Cho phép máy tính cài app và gỡ lỗi trên điện thoại qua cáp USB",
+            "Bật kết nối Wi-Fi nội bộ để quét mã QR trong Expo Go"
+          ],
+          "answer": 2,
+          "explain_vi": "USB Debugging mở quyền để công cụ adb trên máy tính giao tiếp, cài ứng dụng và gỡ lỗi trực tiếp trên thiết bị Android qua cáp USB."
+        },
+        {
+          "id": "m01-l03-q13",
+          "item": "m01-l03-adb-devices",
+          "type": "code-lam-gi",
+          "q": "Chạy lệnh adb devices nhận được kết quả dưới đây. Trạng thái unauthorized cho biết điều gì?",
+          "code": "$ adb devices\nList of devices attached\n14ed2fcc    unauthorized",
+          "options": [
+            "Điện thoại đã nối cáp nhưng bạn chưa bấm cho phép USB debugging",
+            "Điện thoại đã sẵn sàng để Expo CLI tự động cài đặt và chạy ứng dụng",
+            "Máy tính chưa cài Node.js nên không thể kết nối tới cổng Metro 8081",
+            "Phiên bản Android của điện thoại không chạy được Expo"
+          ],
+          "answer": 0,
+          "explain_vi": "Trạng thái unauthorized nghĩa là máy tính đã thấy điện thoại qua USB nhưng người dùng chưa bấm chấp nhận hộp thoại Allow USB debugging trên màn hình điện thoại. Khi đã chấp nhận, trạng thái đổi thành device."
+        },
+        {
+          "id": "m01-l03-q14",
+          "item": "m01-l03-adb-devices",
+          "type": "cong-dung-ra-ten",
+          "q": "Sau khi cắm điện thoại Android vào máy tính bằng cáp USB, bạn dùng lệnh nào để kiểm tra máy tính đã nhận diện thiết bị và trạng thái kết nối chưa?",
+          "options": [
+            "npx expo start --lan",
+            "adb reverse --list",
+            "adb status",
+            "adb devices"
+          ],
+          "answer": 3,
+          "explain_vi": "adb devices in ra danh sách các thiết bị Android và máy ảo đang kết nối cùng trạng thái (device, unauthorized...). adb reverse dùng để chuyển tiếp cổng mạng."
+        },
+        {
+          "id": "m01-l03-q15",
+          "item": "m01-l03-adb-reverse",
+          "type": "code-lam-gi",
+          "q": "Lệnh sau dùng để làm gì khi chạy React Native trên điện thoại Android kết nối qua cáp USB?",
+          "code": "adb reverse tcp:8081 tcp:8081",
+          "options": [
+            "Gỡ bỏ hoàn toàn ứng dụng cũ trên điện thoại trước khi cài bản mới nhất",
+            "Chuyển tiếp cổng 8081 của điện thoại về máy tính để kết nối Metro",
+            "Khởi động lại máy chủ adb khi thiết bị báo trạng thái offline",
+            "Liệt kê mã định danh của các máy ảo đang mở"
+          ],
+          "answer": 1,
+          "explain_vi": "adb reverse tcp:8081 tcp:8081 ánh xạ cổng 8081 trên điện thoại về cổng 8081 trên máy tính qua USB, giúp app tải bundle từ Metro mà không cần IP Wi-Fi."
+        },
+        {
+          "id": "m01-l03-q16",
+          "item": "m01-l03-adb-reverse",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh phụ của adb để chuyển tiếp cổng 8081 từ điện thoại Android về máy chủ Metro trên máy tính qua cáp USB.",
+          "code": "adb ____ tcp:8081 tcp:8081",
+          "options": [
+            "connect",
+            "shell",
+            "reverse",
+            "reconnect"
+          ],
+          "answer": 2,
+          "explain_vi": "Lệnh chuẩn là adb reverse tcp:8081 tcp:8081. adb shell mở giao diện dòng lệnh trong thiết bị, còn adb connect dùng để kết nối adb qua mạng TCP/IP."
+        },
+        {
+          "id": "m01-l03-q17",
+          "item": "m01-l03-emulator-simulator",
+          "type": "phan-biet",
+          "q": "Điều kiện để chạy trực tiếp iOS Simulator cục bộ trên máy tính khác Android Emulator ở điểm nào?",
+          "options": [
+            "iOS Simulator cần macOS cài Xcode, còn Android Emulator chạy trên Windows",
+            "Android Emulator chỉ chạy được trên máy tính cài Linux, còn iOS Simulator chạy mọi máy",
+            "Cả hai đều yêu cầu máy tính cài sẵn Android Studio mới mở được",
+            "iOS Simulator chạy được trực tiếp trên Windows bằng Android Studio"
+          ],
+          "answer": 0,
+          "explain_vi": "iOS Simulator là một phần của Xcode nên chỉ chạy cục bộ trên macOS. Android Emulator đi kèm Android Studio nên chạy được trên cả Windows, macOS và Linux."
+        },
+        {
+          "id": "m01-l03-q18",
+          "item": "m01-l03-emulator-simulator",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi có hai máy ảo Android đang mở cùng lúc và muốn chọn đúng máy ảo cụ thể từ Terminal UI của npx expo start, bạn nhấn tổ hợp phím nào?",
+          "options": [
+            "Nhấn Shift + m để mở bảng công cụ nâng cao",
+            "Nhấn phím s để đổi giữa Expo Go và Dev Build",
+            "Nhấn phím i để chọn máy ảo iOS",
+            "Nhấn Shift + a để chọn thiết bị Android"
+          ],
+          "answer": 3,
+          "explain_vi": "Phím a mở nhanh thiết bị Android mặc định, còn Shift + a hiện danh sách để bạn chọn đúng thiết bị hoặc máy ảo Android cần chạy (tương tự Shift + i cho iOS Simulator)."
+        },
+        {
+          "id": "m01-l03-q19",
+          "item": "m01-l03-device-vs-emulator",
+          "type": "phan-biet",
+          "q": "Nhóm tính năng nào sau đây cần ưu tiên kiểm thử trên điện thoại thật thay vì chỉ tin vào kết quả trên thiết bị giả lập?",
+          "options": [
+            "Chỉnh màu chữ, căn lề Flexbox và xem trước khoảng cách giữa các dòng văn bản",
+            "Camera, cảm biến, sinh trắc học (vân tay/Face ID) và hiệu năng thực tế",
+            "Kiểm tra xem dự án đã cài đặt đúng cấu hình TypeScript hay chưa",
+            "Kiểm tra số dòng log in ra trong cửa sổ terminal"
+          ],
+          "answer": 1,
+          "explain_vi": "Thiết bị giả lập không phản ánh trọn vẹn phần cứng thật và hiệu năng thực tế. Các tính năng dùng camera, cảm biến, sinh trắc học hay thông báo đẩy cần được kiểm tra trên điện thoại thật."
+        },
+        {
+          "id": "m01-l03-q20",
+          "item": "m01-l03-device-vs-emulator",
+          "type": "ten-ra-cong-dung",
+          "q": "Ưu điểm chính của thiết bị giả lập (Android Emulator / iOS Simulator) trong quá trình phát triển hằng ngày là gì?",
+          "options": [
+            "Luôn phản ánh chính xác 100% hiệu năng phần cứng và mức tiêu thụ pin của máy thật",
+            "Không tiêu tốn RAM hay CPU của máy tính nên chạy mượt trên mọi cấu hình",
+            "Thao tác nhanh trên máy tính và dễ thử nhiều kích thước màn hình khác nhau",
+            "Không cần cài đặt Android Studio hay Xcode mà vẫn mở được"
+          ],
+          "answer": 2,
+          "explain_vi": "Máy ảo tiện thao tác ngay trên máy tính và dễ chuyển qua lại nhiều kích thước màn hình hay phiên bản hệ điều hành. Đổi lại nó tốn RAM/CPU và không thay hoàn toàn bài kiểm tra trên máy thật."
+        }
+      ]
+    },
+    {
+      "lesson": 4,
+      "title": "Cách Debug và DevTools trong React Native",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Gỡ lỗi nhanh giúp bạn tìm nguyên nhân sai giao diện, sai state hay chậm khung hình mà không phải đoán mò. Bài này tổng hợp các công cụ gỡ lỗi tích hợp sẵn trong React Native và Expo: Developer Menu, React Native DevTools, `console` và `LogBox`, Fast Refresh so với Full Reload, cùng Element Inspector và Performance Monitor.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Mở và sử dụng Developer Menu (Dev Menu)",
+            "md": "**Developer Menu** (Dev Menu) là bảng điều khiển gỡ lỗi có sẵn trong bản phát triển (Expo Go và Development Build; tự động bị loại bỏ khỏi bản phát hành release).\n\nCác cách mở Dev Menu:\n- **Điện thoại thật**: lắc thiết bị.\n- **Android Emulator**: nhấn `Ctrl + M` (Windows/Linux), `Cmd + M` (macOS), hoặc chạy lệnh `adb shell input keyevent 82`.\n- **iOS Simulator**: nhấn `Cmd + D` hoặc `Ctrl + Cmd + Z` (menu Device → Shake).\n- **Terminal UI của `npx expo start`**: nhấn phím `m` (`Shift + m` mở bảng công cụ mở rộng).\n\nTừ Dev Menu, bạn truy cập nhanh các chức năng chính: **Reload**, **Open DevTools**, **Toggle Element Inspector**, **Toggle Performance Monitor** và bật/tắt **Fast Refresh**."
+          },
+          {
+            "id": "s2",
+            "title": "React Native DevTools và đặt breakpoint",
+            "md": "**React Native DevTools** là công cụ gỡ lỗi hiện đại tích hợp sẵn (giao diện dựa trên Chrome DevTools), hoạt động trực tiếp với engine **Hermes**.\n\nHai cách mở nhanh:\n- Nhấn phím `j` ngay trong cửa sổ terminal đang chạy `npx expo start` / Metro.\n- Chọn **Open DevTools** bên trong Developer Menu trên thiết bị.\n\nCác tab chính phục vụ gỡ lỗi JavaScript/React:\n- **Console**: xem, lọc log và chạy thử biểu thức JavaScript trực tiếp trong ngữ cảnh đang chạy.\n- **Sources**: đặt **breakpoint** trên mã nguồn để tạm dừng chương trình, xem giá trị biến, phạm vi và call stack từng bước. Bạn cũng có thể chèn trực tiếp câu lệnh `debugger;` vào code để tự động tạm dừng khi DevTools đang mở:\n\n```tsx\nfunction handleSubmit(total: number) {\n  debugger;\n  return total * 1.1;\n}\n```\n\n- **React Components & Profiler**: soi cây component React, xem và chỉnh thử props/state, ghi lại nguyên nhân render lại.\n- **Memory & Network**: chụp heap snapshot kiểm tra rò rỉ bộ nhớ và theo dõi yêu cầu mạng.\n\nLưu ý giới hạn: React Native DevTools dùng để gỡ lỗi tầng JavaScript và React; khi cần gỡ lỗi mã native (Kotlin/Java hoặc Swift/Objective-C), bạn vẫn cần Android Studio hoặc Xcode."
+          },
+          {
+            "id": "s3",
+            "title": "Ghi log với console và hộp cảnh báo LogBox",
+            "md": "Các lệnh `console.log`, `console.warn` và `console.error` đều in thông tin ra terminal Metro và tab **Console** của React Native DevTools. Riêng ở chế độ phát triển, `console.warn`, `console.error` và lỗi runtime còn bật **LogBox** — hộp cảnh báo và màn hình báo lỗi kèm stack trace ngay trên thiết bị để lập trình viên nhìn thấy tức thì.\n\nKhi gặp cảnh báo nhiễu đã biết rõ (ví dụ từ thư viện bên thứ ba) che màn hình lúc thử nghiệm, bạn dùng API `LogBox` từ gói `react-native`:\n\n```tsx\nimport { LogBox } from 'react-native';\n\n// Ẩn các cảnh báo khớp chuỗi hoặc RegExp\nLogBox.ignoreLogs([\n  'Warning: componentWillReceiveProps has been renamed',\n  /Non-serializable values were found/,\n]);\n\n// Tắt tạm toàn bộ thông báo nổi LogBox (ví dụ khi quay demo)\nLogBox.ignoreAllLogs();\n```\n\n- `LogBox.ignoreLogs` nhận mảng chuỗi (`string`) hoặc biểu thức chính quy (`RegExp`).\n- `LogBox.ignoreAllLogs` chỉ tắt hộp thông báo nổi trên màn hình; **lỗi chưa được bắt (uncaught error) vẫn mở LogBox toàn màn hình**.\n- Cả hai hàm chỉ ẩn lớp hiển thị LogBox trên màn hình thiết bị, còn nội dung log vẫn tiếp tục in ra terminal Metro và tab Console của DevTools. Không nên lạm dụng để giấu lỗi thật."
+          },
+          {
+            "id": "s4",
+            "title": "Fast Refresh: cập nhật nhanh và giữ local state",
+            "md": "**Fast Refresh** được bật mặc định trong React Native, giúp giao diện cập nhật gần như tức thì mỗi khi bạn lưu file mà không phải khởi động lại ứng dụng.\n\n- Khi bạn chỉnh sửa một file **chỉ export React function component**, Fast Refresh cập nhật mã và **giữ nguyên local state** (`useState`, `useRef`) đang có trên màn hình.\n- Nếu gõ nhầm lỗi cú pháp hay gặp lỗi runtime lúc đang sửa, màn hình lỗi sẽ tự biến mất ngay khi bạn sửa đúng và lưu lại mà không cần reload thủ công.\n- Các trường hợp Fast Refresh **không giữ state** (remount component hoặc rơi về tải lại đầy đủ):\n  - Sửa **class component** (luôn remount để đảm bảo an toàn).\n  - Sửa file vừa export React component vừa export hằng số hay hàm tiện ích được module ngoài cây React import.\n  - Chủ động thêm dòng chú thích `// @refresh reset` vào đầu file để ép reset local state mỗi lần lưu:\n\n```tsx\n// @refresh reset\nimport { useState } from 'react';\n\nexport default function Counter() {\n  const [count, setCount] = useState(0);\n  return null;\n}\n```"
+          },
+          {
+            "id": "s5",
+            "title": "Full Reload và phân biệt với Fast Refresh",
+            "md": "**Full Reload** tải lại toàn bộ JavaScript bundle từ đầu và khởi chạy lại cây ứng dụng từ trạng thái ban đầu, vì vậy **xóa sạch toàn bộ state đang nằm trong bộ nhớ** (cả local state lẫn global state chưa lưu bền).\n\nCác cách thực hiện Full Reload:\n- Nhấn phím `r` trong Terminal UI của `npx expo start`.\n- Mở Dev Menu và chọn **Reload**.\n- Nhấn phím `R` hai lần liên tiếp khi đang ở cửa sổ Android Emulator.\n\nPhân biệt mục đích dùng: dùng **Fast Refresh** cho chỉnh sửa UI và logic hằng ngày để không mất dữ liệu đang nhập; dùng **Full Reload** khi state bị kẹt, cần kiểm tra luồng khởi động từ đầu (như splash screen, khôi phục phiên đăng nhập) hoặc sau khi sửa mã khởi tạo gốc."
+          },
+          {
+            "id": "s6",
+            "title": "Element Inspector và Performance Monitor",
+            "md": "Trong Dev Menu còn có hai công cụ trực quan hiển thị ngay trên màn hình thiết bị:\n\n- **Element Inspector** (**Toggle Element Inspector**): cho phép chạm vào bất kỳ phần tử nào trên màn hình để xem kích thước, `margin`, `padding`, style đang áp dụng và cây phần tử bao quanh — tương tự công cụ Inspect trên trình duyệt web.\n- **Performance Monitor** (**Perf Monitor**, bật bằng **Toggle Performance Monitor**): hiển thị bảng thông số thời gian thực ở góc màn hình gồm:\n  - **FPS của UI thread** và **FPS của JS thread**: giúp phát hiện khung hình bị tụt do tính toán nặng chặn JS thread hay render giao diện quá phức tạp.\n  - **RAM** và **JS Heap**: theo dõi mức tiêu thụ bộ nhớ và dấu hiệu rò rỉ bộ nhớ.\n  - **Views**: số lượng view đang hiển thị trên màn hình so với tổng số view đang được mount."
+          }
+        ],
+        "recap_vi": [
+          "Mở Dev Menu: lắc điện thoại thật, Ctrl + M (Android Emulator Windows/Linux), Cmd + D (iOS Simulator), phím m ở terminal Expo hoặc adb shell input keyevent 82.",
+          "Mở React Native DevTools bằng phím j ở terminal hoặc Open DevTools trong Dev Menu; cần Hermes; gồm Console, Sources/Breakpoints, React Components, Profiler, Memory, Network.",
+          "React Native DevTools gỡ lỗi tầng JS/React; lỗi mã native cần Android Studio hoặc Xcode.",
+          "console.log chỉ in ra terminal/Console; console.warn và console.error còn bật LogBox trên màn hình dev.",
+          "LogBox.ignoreLogs nhận mảng chuỗi hoặc RegExp; LogBox.ignoreAllLogs tắt thông báo nổi nhưng lỗi chưa bắt vẫn mở toàn màn hình và log vẫn ra Console.",
+          "Fast Refresh giữ local state cho function component; mất state với class component, file export lẫn giá trị ngoài React hoặc khi có // @refresh reset.",
+          "Full Reload (phím r hoặc Reload trong Dev Menu) tải lại toàn bộ bundle JS và xóa sạch state trong bộ nhớ; Element Inspector soi layout/style còn Perf Monitor xem FPS UI/JS, RAM và số lượng view."
+        ],
+        "sources": [
+          "https://reactnative.dev/docs/debugging",
+          "https://reactnative.dev/docs/react-native-devtools",
+          "https://reactnative.dev/docs/fast-refresh",
+          "https://docs.expo.dev/debugging/tools/",
+          "https://docs.expo.dev/debugging/runtime-issues/",
+          "E:\\ReactNative\\Project-1\\node_modules\\react-native\\Libraries\\LogBox\\LogBox.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m01-l04-dev-menu",
+          "section": "s1",
+          "name": "Developer Menu",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Bảng điều khiển gỡ lỗi trong bản dev để Reload, mở DevTools, Element Inspector và Performance Monitor.",
+          "source": "docs:https://reactnative.dev/docs/debugging"
+        },
+        {
+          "id": "m01-l04-rn-devtools",
+          "section": "s2",
+          "name": "React Native DevTools",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Công cụ gỡ lỗi tích hợp cho Hermes, mở bằng phím j, gồm Console, Sources, React Components, Profiler, Memory và Network.",
+          "source": "docs:https://reactnative.dev/docs/react-native-devtools"
+        },
+        {
+          "id": "m01-l04-debugger-statement",
+          "section": "s2",
+          "name": "Breakpoint và debugger;",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tạm dừng thực thi JavaScript tại một dòng code trong DevTools để kiểm tra biến và call stack từng bước.",
+          "source": "docs:https://reactnative.dev/docs/react-native-devtools"
+        },
+        {
+          "id": "m01-l04-logbox",
+          "section": "s3",
+          "name": "LogBox",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Hệ thống hiển thị thông báo cảnh báo và lỗi runtime kèm stack trace trực tiếp trên màn hình thiết bị ở chế độ dev.",
+          "source": "docs:https://reactnative.dev/docs/debugging"
+        },
+        {
+          "id": "m01-l04-logbox-ignore-logs",
+          "section": "s3",
+          "name": "LogBox.ignoreLogs",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Ẩn các thông báo LogBox trên màn hình khớp mảng chuỗi hoặc RegExp chỉ định, nhưng vẫn giữ log trong Console.",
+          "source": "docs:https://reactnative.dev/docs/debugging"
+        },
+        {
+          "id": "m01-l04-logbox-ignore-all-logs",
+          "section": "s3",
+          "name": "LogBox.ignoreAllLogs",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Tạm tắt toàn bộ thông báo nổi LogBox trên màn hình, ngoại trừ lỗi chưa được bắt (uncaught error).",
+          "source": "docs:https://reactnative.dev/docs/debugging"
+        },
+        {
+          "id": "m01-l04-fast-refresh",
+          "section": "s4",
+          "name": "Fast Refresh",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tự cập nhật giao diện tức thì khi lưu file và giữ nguyên local state của function component.",
+          "source": "docs:https://reactnative.dev/docs/fast-refresh"
+        },
+        {
+          "id": "m01-l04-full-reload",
+          "section": "s5",
+          "name": "Full Reload",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tải lại toàn bộ JavaScript bundle từ đầu bằng phím r hoặc Dev Menu, xóa sạch mọi state trong bộ nhớ.",
+          "source": "docs:https://docs.expo.dev/debugging/tools/"
+        },
+        {
+          "id": "m01-l04-inspector-perf-monitor",
+          "section": "s6",
+          "name": "Element Inspector và Performance Monitor",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Hai công cụ trực quan trên màn hình: soi hộp layout/style và theo dõi FPS (UI/JS), RAM, JS Heap, số lượng view.",
+          "source": "docs:https://docs.expo.dev/debugging/tools/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m01-l04-q01",
+          "item": "m01-l04-dev-menu",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn đang chạy ứng dụng trên Android Emulator trên máy Windows và muốn mở Developer Menu trực tiếp trên máy ảo. Nhấn tổ hợp phím nào?",
+          "options": [
+            "Cmd + D giống như trên iOS Simulator của macOS",
+            "Ctrl + M trên Android Emulator",
+            "Phím j trên bàn phím máy ảo Android",
+            "Ctrl + Shift + R để mở menu nhà phát triển"
+          ],
+          "answer": 1,
+          "explain_vi": "Trên Android Emulator ở Windows/Linux, tổ hợp phím mở Dev Menu là Ctrl + M (trên macOS là Cmd + M). Cmd + D dùng cho iOS Simulator, còn phím j trong terminal mở React Native DevTools."
+        },
+        {
+          "id": "m01-l04-q02",
+          "item": "m01-l04-dev-menu",
+          "type": "ten-ra-cong-dung",
+          "q": "Ngoài việc lắc điện thoại thật hoặc bấm phím tắt trên máy ảo, bạn có thể mở Developer Menu bằng cách nào khác trong lúc lập trình?",
+          "options": [
+            "Bấm m ở terminal Expo hoặc adb shell input keyevent 82",
+            "Nhấn phím s ở terminal Expo để chuyển sang chế độ bản dựng phát hành",
+            "Chạy lệnh npx expo prebuild rồi mở lại ứng dụng trên thiết bị",
+            "Chạy lệnh adb devices để hiện bảng điều khiển trên màn hình"
+          ],
+          "answer": 0,
+          "explain_vi": "Trong Terminal UI của npx expo start, nhấn phím m sẽ mở Dev Menu trên thiết bị đang kết nối; với Android còn có thể dùng adb shell input keyevent 82. Phím s đổi giữa Expo Go và Development Build."
+        },
+        {
+          "id": "m01-l04-q03",
+          "item": "m01-l04-rn-devtools",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi dự án đang chạy với npx expo start trên engine Hermes, nhấn phím nào trong terminal để mở ngay cửa sổ React Native DevTools?",
+          "options": [
+            "Phím r (tải lại toàn bộ ứng dụng từ đầu)",
+            "Phím m (mở Developer Menu)",
+            "Phím a (mở máy ảo Android)",
+            "Phím j (mở React Native DevTools)"
+          ],
+          "answer": 3,
+          "explain_vi": "Phím j mở cửa sổ React Native DevTools cho thiết bị đang chạy Hermes. Phím r là reload, phím m mở Dev Menu và phím a mở dự án trên Android."
+        },
+        {
+          "id": "m01-l04-q04",
+          "item": "m01-l04-rn-devtools",
+          "type": "ten-ra-cong-dung",
+          "q": "Tab React Components và Profiler bên trong React Native DevTools giúp bạn làm gì?",
+          "options": [
+            "Biên dịch mã nguồn native Kotlin và Swift khi đóng gói file APK hoặc IPA",
+            "Cài đặt tự động các phiên bản gói thư viện khớp với Expo SDK hiện tại",
+            "Soi cây component, xem hoặc sửa props/state và đo các lần render lại",
+            "Quản lý danh sách máy ảo AVD của Android Studio"
+          ],
+          "answer": 2,
+          "explain_vi": "React Components cho phép duyệt cây component và xem/chỉnh thử props, state; Profiler ghi lại hiệu năng và nguyên nhân các lần render lại của React."
+        },
+        {
+          "id": "m01-l04-q05",
+          "item": "m01-l04-rn-devtools",
+          "type": "phan-biet",
+          "q": "Phạm vi gỡ lỗi của React Native DevTools khác gì so với Android Studio hay Xcode?",
+          "options": [
+            "DevTools gỡ lỗi tầng JS/React; mã native cần Android Studio hay Xcode",
+            "DevTools chỉ chạy được khi xây dựng bản release cuối cùng để đưa lên kho ứng dụng",
+            "DevTools thay thế hoàn toàn Android Studio nên không cần cài SDK nữa",
+            "DevTools chỉ gỡ lỗi được cho máy ảo iOS, không chạy với Android"
+          ],
+          "answer": 0,
+          "explain_vi": "React Native DevTools tập trung vào gỡ lỗi mã JavaScript và React (Console, Sources, Components, Profiler, Memory, Network). Khi sự cố nằm ở mã native Kotlin/Swift, cần dùng Android Studio hoặc Xcode."
+        },
+        {
+          "id": "m01-l04-q06",
+          "item": "m01-l04-debugger-statement",
+          "type": "code-lam-gi",
+          "q": "Khi React Native DevTools đang mở và code chạy tới dòng debugger; dưới đây, điều gì xảy ra?",
+          "code": "function handleSubmit(total: number) {\n  debugger;\n  return total * 1.1;\n}",
+          "options": [
+            "Ứng dụng tự động thoát hẳn và xóa sạch toàn bộ dữ liệu state trong bộ nhớ",
+            "Thực thi JS tạm dừng ở dòng đó để bạn soi biến và chạy từng bước",
+            "Hàm bỏ qua dòng tiếp theo và in toàn bộ mã nguồn ra màn hình điện thoại",
+            "Metro tự động xóa cache rồi tải lại bundle"
+          ],
+          "answer": 1,
+          "explain_vi": "Câu lệnh debugger; hoạt động như một breakpoint trong code: khi DevTools đang kết nối, quá trình thực thi JavaScript sẽ tạm dừng ngay tại dòng đó để bạn kiểm tra giá trị total và chạy từng bước."
+        },
+        {
+          "id": "m01-l04-q07",
+          "item": "m01-l04-debugger-statement",
+          "type": "ten-ra-cong-dung",
+          "q": "Đặt breakpoint trong tab Sources của React Native DevTools có tác dụng gì?",
+          "options": [
+            "Ẩn mọi hộp cảnh báo màu vàng xuất hiện ở cạnh dưới màn hình điện thoại",
+            "Bắt buộc Fast Refresh đặt lại toàn bộ state mỗi lần bạn bấm lưu file",
+            "Đo tốc độ khung hình FPS của UI thread và JS thread",
+            "Tạm dừng chương trình tại dòng chọn để kiểm tra biến và call stack"
+          ],
+          "answer": 3,
+          "explain_vi": "Breakpoint giúp dừng thực thi tại đúng dòng code mong muốn để theo dõi giá trị biến, phạm vi và call stack. Ẩn hộp cảnh báo là việc của LogBox, còn đo FPS là Performance Monitor."
+        },
+        {
+          "id": "m01-l04-q08",
+          "item": "m01-l04-logbox",
+          "type": "ten-ra-cong-dung",
+          "q": "LogBox trong React Native dùng để làm gì?",
+          "options": [
+            "Lưu trữ vĩnh viễn nhật ký sử dụng của người dùng xuống bộ nhớ điện thoại",
+            "Thu thập báo cáo lỗi tự động từ người dùng trên bản release ngoài thị trường",
+            "Hiển thị hộp cảnh báo và lỗi runtime kèm stack trace trên màn hình dev",
+            "Đo dung lượng bộ nhớ RAM và JS Heap của ứng dụng"
+          ],
+          "answer": 2,
+          "explain_vi": "LogBox là giao diện thông báo cảnh báo và lỗi runtime ngay trên màn hình thiết bị trong chế độ phát triển, đi kèm vị trí file và stack trace để lập trình viên phát hiện nhanh."
+        },
+        {
+          "id": "m01-l04-q09",
+          "item": "m01-l04-logbox",
+          "type": "phan-biet",
+          "q": "Trong chế độ phát triển của React Native, console.log khác console.warn ở điểm nào dễ thấy nhất trên màn hình thiết bị?",
+          "options": [
+            "console.log chỉ in ở Console; console.warn còn hiện LogBox trên máy",
+            "console.log tự động dừng ứng dụng như breakpoint, còn console.warn chỉ ghi file",
+            "console.warn chỉ hoạt động trên Android, còn console.log chỉ chạy trên iOS",
+            "Cả hai đều không hiện gì trong React Native DevTools"
+          ],
+          "answer": 0,
+          "explain_vi": "Cả console.log và console.warn đều in ra terminal Metro và tab Console của DevTools, nhưng console.warn (và console.error) còn bật thêm thông báo LogBox ngay trên màn hình thiết bị."
+        },
+        {
+          "id": "m01-l04-q10",
+          "item": "m01-l04-logbox-ignore-logs",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây làm gì?",
+          "code": "import { LogBox } from 'react-native';\n\nLogBox.ignoreLogs([\n  'Warning: ...',\n  /Non-serializable values/,\n]);",
+          "options": [
+            "Sửa triệt để các lỗi khớp chuỗi và xóa hẳn chúng khỏi cả tab Console của DevTools",
+            "Ẩn thông báo LogBox trên màn hình cho các log khớp chuỗi hoặc RegExp đó",
+            "Chặn toàn bộ lỗi runtime chưa được bắt để ứng dụng không bao giờ dừng lại",
+            "Gửi các cảnh báo khớp mẫu đó lên máy chủ Metro"
+          ],
+          "answer": 1,
+          "explain_vi": "LogBox.ignoreLogs nhận mảng chuỗi hoặc RegExp để ẩn các thông báo LogBox khớp mẫu trên màn hình thiết bị; nó không sửa lỗi và log vẫn tiếp tục in ra Console/DevTools."
+        },
+        {
+          "id": "m01-l04-q11",
+          "item": "m01-l04-logbox-ignore-logs",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên phương thức của LogBox để ẩn thông báo cảnh báo khớp một mẫu RegExp cụ thể trên màn hình thiết bị.",
+          "code": "import { LogBox } from 'react-native';\n\nLogBox.____([/Non-serializable values/]);",
+          "options": [
+            "ignoreAllLogs",
+            "hideWarnings",
+            "muteLog",
+            "ignoreLogs"
+          ],
+          "answer": 3,
+          "explain_vi": "LogBox.ignoreLogs nhận mảng chuỗi hoặc RegExp để lọc các thông báo cụ thể. LogBox.ignoreAllLogs dùng để tắt toàn bộ hộp thông báo nổi chứ không nhận mảng mẫu."
+        },
+        {
+          "id": "m01-l04-q12",
+          "item": "m01-l04-logbox-ignore-all-logs",
+          "type": "ten-ra-cong-dung",
+          "q": "Gọi LogBox.ignoreAllLogs() có tác dụng và giới hạn gì?",
+          "options": [
+            "Xóa sạch toàn bộ console.log ra khỏi mã nguồn khi biên dịch bản dựng phát hành",
+            "Tắt cả LogBox lẫn lỗi chưa bắt nên app sẽ bỏ qua mọi lỗi runtime nghiêm trọng",
+            "Tắt lớp thông báo nổi LogBox, nhưng lỗi chưa bắt vẫn mở toàn màn hình",
+            "Chỉ tắt cảnh báo của thư viện bên thứ ba, giữ nguyên lỗi tự viết"
+          ],
+          "answer": 2,
+          "explain_vi": "Theo định nghĩa API của react-native, LogBox.ignoreAllLogs() chỉ tắt các thông báo lỗi/cảnh báo nổi; những lỗi chưa được bắt (uncaught error) vẫn mở màn hình LogBox đầy đủ."
+        },
+        {
+          "id": "m01-l04-q13",
+          "item": "m01-l04-logbox-ignore-all-logs",
+          "type": "phan-biet",
+          "q": "Sau khi gọi LogBox.ignoreAllLogs(), các dòng console.warn vẫn xuất hiện ở đâu?",
+          "options": [
+            "Vẫn in ra terminal Metro và tab Console của DevTools",
+            "Bị chặn hoàn toàn nên không còn xuất hiện ở bất kỳ công cụ nào nữa",
+            "Chỉ hiển thị khi người dùng mở công cụ Performance Monitor",
+            "Chỉ lưu vào file app.json của dự án"
+          ],
+          "answer": 0,
+          "explain_vi": "Các hàm ignore của LogBox chỉ ẩn lớp giao diện thông báo nổi trên màn hình điện thoại; log vẫn được ghi bình thường ra terminal Metro và tab Console của React Native DevTools."
+        },
+        {
+          "id": "m01-l04-q14",
+          "item": "m01-l04-fast-refresh",
+          "type": "ten-ra-cong-dung",
+          "q": "Fast Refresh giúp lập trình viên điều gì khi sửa file chỉ export function component React?",
+          "options": [
+            "Biên dịch lại toàn bộ thư mục native android/ và cài lại file APK tự động",
+            "Cập nhật giao diện tức thì khi lưu file và giữ nguyên local state",
+            "Tự động xóa toàn bộ state và đưa ứng dụng về màn hình khởi động ban đầu",
+            "Tự sửa lỗi cú pháp TypeScript mà không báo lỗi"
+          ],
+          "answer": 1,
+          "explain_vi": "Fast Refresh cập nhật mã của function component ngay khi lưu file và giữ nguyên local state (useState, useRef), giúp chỉnh giao diện rất nhanh mà không phải thao tác lại từ đầu."
+        },
+        {
+          "id": "m01-l04-q15",
+          "item": "m01-l04-fast-refresh",
+          "type": "code-lam-gi",
+          "q": "Dòng chú thích ở đầu file dưới đây tác động thế nào tới hành vi của Fast Refresh?",
+          "code": "// @refresh reset\nimport { useState } from 'react';\n\nexport default function Counter() {\n  const [count, setCount] = useState(0);\n  return null;\n}",
+          "options": [
+            "Tắt hoàn toàn Fast Refresh cho toàn bộ dự án, bắt buộc phải reload tay",
+            "Giữ nguyên giá trị count kể cả khi người dùng bấm Full Reload ứng dụng",
+            "Xóa bộ nhớ đệm của Metro giống như chạy npx expo start --clear",
+            "Ép Fast Refresh reset local state và remount component mỗi lần lưu"
+          ],
+          "answer": 3,
+          "explain_vi": "Chú thích đặc biệt // @refresh reset báo cho Fast Refresh luôn xóa local state và mount lại các component trong file đó mỗi khi bạn lưu thay đổi, thay vì giữ giá trị count cũ."
+        },
+        {
+          "id": "m01-l04-q16",
+          "item": "m01-l04-fast-refresh",
+          "type": "phan-biet",
+          "q": "Trong trường hợp nào sau đây Fast Refresh KHÔNG giữ lại local state khi bạn sửa và lưu file?",
+          "options": [
+            "Sửa chữ hiển thị bên trong một function component dùng useState",
+            "Đổi màu nền trong StyleSheet của một file chỉ export một function component",
+            "Sửa class component hoặc file export thêm hằng số ngoài cây React",
+            "Thêm một thẻ Text mới vào trong function component hiện tại"
+          ],
+          "answer": 2,
+          "explain_vi": "Fast Refresh luôn remount class component (không giữ state) và có thể rơi về tải lại đầy đủ khi file vừa export component vừa export giá trị ngoài React được nơi khác import."
+        },
+        {
+          "id": "m01-l04-q17",
+          "item": "m01-l04-full-reload",
+          "type": "phan-biet",
+          "q": "Full Reload khác Fast Refresh ở điểm cốt lõi nào?",
+          "options": [
+            "Full Reload giữ nguyên mọi local state, còn Fast Refresh luôn xóa sạch toàn bộ state",
+            "Full Reload tải lại bundle JS và xóa state trong bộ nhớ",
+            "Full Reload biên dịch lại cả mã native Android, còn Fast Refresh thì không",
+            "Fast Refresh chỉ chạy trên iOS, Full Reload chạy trên Android"
+          ],
+          "answer": 1,
+          "explain_vi": "Full Reload nạp lại toàn bộ JavaScript bundle từ đầu nên xóa sạch state trong bộ nhớ (khác với Fast Refresh vốn giữ local state cho function component). Full Reload không biên dịch lại mã native."
+        },
+        {
+          "id": "m01-l04-q18",
+          "item": "m01-l04-full-reload",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn muốn kiểm tra lại toàn bộ luồng khởi động app từ đầu (như màn hình splash và khôi phục phiên đăng nhập) với state sạch hoàn toàn. Nên dùng thao tác nào?",
+          "options": [
+            "Full Reload (nhấn r ở terminal hoặc chọn Reload trong Dev Menu)",
+            "Lưu một file component để Fast Refresh cập nhật giao diện mà giữ nguyên state",
+            "Bật Element Inspector trong Dev Menu để xem khung bố cục màn hình",
+            "Gọi LogBox.ignoreAllLogs() ở đầu file gốc"
+          ],
+          "answer": 0,
+          "explain_vi": "Full Reload khởi chạy lại toàn bộ ứng dụng từ trạng thái ban đầu với bộ nhớ state sạch, rất phù hợp khi cần kiểm tra splash screen hoặc luồng khôi phục phiên đăng nhập."
+        },
+        {
+          "id": "m01-l04-q19",
+          "item": "m01-l04-inspector-perf-monitor",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn chạm trực tiếp vào một nút trên màn hình ứng dụng để xem kích thước, margin, padding và style đang áp dụng, bạn bật công cụ nào trong Dev Menu?",
+          "options": [
+            "Toggle Performance Monitor (xem FPS và RAM)",
+            "Reload (tải lại toàn bộ bundle JavaScript)",
+            "LogBox (hộp cảnh báo và lỗi runtime khi dev)",
+            "Element Inspector (soi layout, style)"
+          ],
+          "answer": 3,
+          "explain_vi": "Element Inspector cho phép chạm trực tiếp lên giao diện đang chạy để xem kích thước, margin, padding, style và cây phần tử. Performance Monitor dùng để xem FPS, RAM và số lượng view."
+        },
+        {
+          "id": "m01-l04-q20",
+          "item": "m01-l04-inspector-perf-monitor",
+          "type": "ten-ra-cong-dung",
+          "q": "Performance Monitor (Perf Monitor) hiển thị thông số quan trọng nào ngay trên màn hình ứng dụng?",
+          "options": [
+            "Danh sách toàn bộ các request HTTP cùng header và nội dung JSON trả về",
+            "Các dòng mã nguồn và vị trí breakpoint đang tạm dừng trong tab Sources",
+            "FPS của UI thread và JS thread, RAM, JS Heap cùng số lượng view",
+            "Mã QR kết nối và danh sách phím tắt của Terminal UI"
+          ],
+          "answer": 2,
+          "explain_vi": "Performance Monitor hiển thị FPS riêng cho UI thread và JS thread, mức dùng RAM, JS Heap và số lượng view đang hiện/mount theo thời gian thực để phát hiện giật lag hay rò rỉ bộ nhớ."
+        }
+      ]
+    }
+  ]
+}

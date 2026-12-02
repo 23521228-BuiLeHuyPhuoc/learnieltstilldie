@@ -1,0 +1,1259 @@
+{
+  "module": 12,
+  "title": "Biometric Authentication trong React Native",
+  "lessons": [
+    {
+      "lesson": 68,
+      "title": "Tích hợp xác thực sinh trắc học trên Android",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Xác thực sinh trắc học cho phép người dùng mở khóa app hoặc xác nhận thao tác nhạy cảm bằng vân tay hay khuôn mặt thay vì nhập mật khẩu mỗi lần. Bài này hướng dẫn cài đặt thư viện expo-local-authentication, kiểm tra điều kiện thiết bị, mở hộp thoại BiometricPrompt trên Android và xử lý kết quả trả về.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Cài đặt expo-local-authentication và quyền trên Android",
+            "md": "Trong dự án Expo (SDK 57), bạn dùng gói `expo-local-authentication` để gọi API xác thực sinh trắc học native của thiết bị (BiometricPrompt trên Android, Face ID và Touch ID trên iOS). Cài đặt bằng lệnh:\n\n```bash\nnpx expo install expo-local-authentication\n```\n\nDùng `npx expo install` giúp chọn đúng phiên bản khớp với Expo SDK hiện tại thay vì tự cài phiên bản lệch. Trong file mã nguồn, import toàn bộ module dưới tên `LocalAuthentication`:\n\n```tsx\nimport * as LocalAuthentication from 'expo-local-authentication';\n```\n\n- Trên Android, `expo-local-authentication` tự thêm hai quyền `android.permission.USE_BIOMETRIC` và `android.permission.USE_FINGERPRINT` vào manifest, nên không cần cấu hình quyền thủ công như iOS Face ID.\n- Xác thực sinh trắc học chỉ xác nhận **chủ thiết bị đang cầm máy**, không thay thế hoàn toàn hệ thống đăng nhập backend; app vẫn cần token phiên làm việc hoặc mã khóa dự phòng khi thiết bị không hỗ trợ."
+          },
+          {
+            "id": "s2",
+            "title": "Kiểm tra phần cứng và trạng thái đăng ký: hasHardwareAsync và isEnrolledAsync",
+            "md": "Trước khi mở hộp thoại sinh trắc học, app cần kiểm tra máy có đủ điều kiện hay không bằng hai hàm bất đồng bộ:\n\n- `hasHardwareAsync()`: trả `Promise<boolean>`, cho biết thiết bị có phần cứng cảm biến sinh trắc học (vân tay, khuôn mặt...) hay không.\n- `isEnrolledAsync()`: trả `Promise<boolean>`, cho biết người dùng **đã đăng ký** ít nhất một dữ liệu sinh trắc học trong Cài đặt của máy chưa.\n\n```tsx\nconst hasHardware = await LocalAuthentication.hasHardwareAsync();\nconst isEnrolled = await LocalAuthentication.isEnrolledAsync();\n\nif (!hasHardware || !isEnrolled) {\n  // Ẩn nút sinh trắc học hoặc gợi ý dùng passcode / cài vân tay\n}\n```\n\nChỗ hay nhầm: nhiều máy có sẵn cảm biến vân tay nên `hasHardwareAsync()` trả `true`, nhưng người dùng chưa thêm dấu vân tay nào nên `isEnrolledAsync()` vẫn trả `false`. Chỉ khi cả hai đều `true` thì sinh trắc học mới sẵn sàng sử dụng."
+          },
+          {
+            "id": "s3",
+            "title": "Gọi hộp thoại xác thực với authenticateAsync và tùy chọn hiển thị",
+            "md": "Hàm `authenticateAsync(options?)` mở hộp thoại xác thực sinh trắc học của hệ điều hành và trả về `Promise<LocalAuthenticationResult>`.\n\n```tsx\nconst result = await LocalAuthentication.authenticateAsync({\n  promptMessage: 'Xác thực để mở khóa ứng dụng',\n  promptSubtitle: 'Dùng cảm biến sinh trắc học',\n  promptDescription: 'Chạm ngón tay vào cảm biến để tiếp tục',\n  cancelLabel: 'Để sau',\n  disableDeviceFallback: true,\n});\n```\n\nCác tùy chọn hiển thị chữ trong object `options` (`LocalAuthenticationOptions`):\n\n- `promptMessage`: tiêu đề chính hiển thị trên hộp thoại xác thực (dùng trên cả Android và iOS). Nếu truyền vào thì bắt buộc là chuỗi không rỗng; nếu bỏ qua, thư viện tự dùng mặc định `'Authenticate'`.\n- `promptSubtitle` (chỉ Android): dòng tiêu đề phụ nằm ngay dưới `promptMessage`.\n- `promptDescription` (chỉ Android): đoạn mô tả chi tiết hiển thị ở giữa hộp thoại.\n- `cancelLabel`: chữ hiển thị trên nút hủy (mặc định `'Cancel'`). Lưu ý quan trọng trên Android: `cancelLabel` chỉ có tác dụng khi đặt `disableDeviceFallback: true`, vì `BiometricPrompt` của Android không cho hiện nút hủy tùy chỉnh đồng thời với tùy chọn chuyển sang PIN/Pattern của máy."
+          },
+          {
+            "id": "s4",
+            "title": "Kiểm soát fallback, mức bảo mật và xác nhận trên Android",
+            "md": "Ngoài nội dung hiển thị, `authenticateAsync` cung cấp các tùy chọn kiểm soát hành vi xác thực:\n\n- `disableDeviceFallback` (mặc định `false`): khi để `false`, nếu quét sinh trắc học thất bại nhiều lần hoặc không khả dụng, hệ điều hành tự cho phép người dùng chuyển sang mở khóa bằng PIN, Pattern hoặc mật khẩu của thiết bị. Đặt `disableDeviceFallback: true` để tắt cơ chế này khi bạn muốn tự xử lý nhánh dự phòng trong app (ví dụ chuyển sang màn hình nhập Passcode riêng).\n- `biometricsSecurityLevel` (chỉ Android, mặc định `'weak'`): nhận `'weak'` hoặc `'strong'`.\n  - `'strong'` chỉ cho phép sinh trắc học Class 3 trên Android (cảm biến vân tay đạt chuẩn bảo mật cao, nhận diện khuôn mặt 3D).\n  - `'weak'` cho phép cả Class 3 và Class 2 (như mở khóa khuôn mặt 2D qua camera thường, độ an toàn thấp hơn).\n- `requireConfirmation` (chỉ Android, mặc định `true`): gợi ý hệ thống yêu cầu người dùng bấm nút xác nhận thêm sau khi nhận diện (nhất là nhận diện khuôn mặt), tránh mở khóa ngoài ý muốn khi vô tình nhìn vào màn hình."
+          },
+          {
+            "id": "s5",
+            "title": "Đọc LocalAuthenticationResult và hủy bằng cancelAuthenticate",
+            "md": "Kết quả trả về của `authenticateAsync` có kiểu `LocalAuthenticationResult`, gồm hai dạng:\n\n- Thành công: `{ success: true }`.\n- Thất bại: `{ success: false, error, warning? }`.\n\n```tsx\nconst result = await LocalAuthentication.authenticateAsync({\n  promptMessage: 'Xác nhận mở khóa',\n  disableDeviceFallback: true,\n});\n\nif (result.success) {\n  // Cho phép vào màn hình bảo mật\n} else if (result.error === 'user_cancel') {\n  // Người dùng bấm hủy\n}\n```\n\nChỗ rất hay nhầm: khi người dùng bấm hủy, quét sai nhiều lần bị khóa tạm (`'lockout'`), hoặc chưa đăng ký sinh trắc học (`'not_enrolled'`), `authenticateAsync` **không ném ngoại lệ (throw/reject)** mà vẫn resolve ra object `{ success: false, error }`. Các mã `error` thường gặp gồm `'user_cancel'`, `'lockout'`, `'not_enrolled'`, `'not_available'`, `'timeout'`, `'app_cancel'`. Do đó luôn kiểm tra `result.success` chứ không chỉ trông chờ vào khối `catch`.\n\nHàm `cancelAuthenticate()` (chỉ Android) cho phép app tự đóng hộp thoại xác thực đang mở từ phía code, ví dụ khi hết thời gian chờ của một phiên nhạy cảm."
+          },
+          {
+            "id": "s6",
+            "title": "Luồng tích hợp chuẩn và giả lập vân tay trên Android Emulator",
+            "md": "Luồng tích hợp xác thực sinh trắc học chuẩn trên Android đi theo 4 bước:\n\n1. Kiểm tra thiết bị có phần cứng cảm biến không bằng `hasHardwareAsync()`.\n2. Kiểm tra người dùng đã đăng ký dữ liệu sinh trắc học chưa bằng `isEnrolledAsync()`.\n3. Gọi `authenticateAsync(options)` để hiện hộp thoại BiometricPrompt của hệ điều hành.\n4. Kiểm tra `result.success`: nếu `true` thì cấp quyền truy cập, nếu `false` thì dựa vào `result.error` để thông báo hoặc chuyển sang phương án dự phòng.\n\nKhi kiểm thử trên Android Emulator (không có cảm biến thật), bạn cần vào Settings → Security trên máy ảo để cài khóa màn hình và đăng ký một vân tay ảo trước. Lúc máy ảo hoặc app yêu cầu chạm cảm biến, mở bảng Extended Controls (`...`) → mục Fingerprint → bấm **Touch the Sensor**, hoặc chạy lệnh terminal:\n\n```bash\nadb -e emu finger touch 1\n```"
+          }
+        ],
+        "recap_vi": [
+          "Cài thư viện bằng npx expo install expo-local-authentication; trên Android quyền USE_BIOMETRIC và USE_FINGERPRINT được thêm tự động.",
+          "hasHardwareAsync kiểm tra máy có cảm biến hay không; isEnrolledAsync kiểm tra người dùng đã đăng ký vân tay hoặc khuôn mặt chưa.",
+          "authenticateAsync mở hộp thoại xác thực; promptMessage là tiêu đề chính, promptSubtitle và promptDescription chỉ dùng trên Android.",
+          "Trên Android, nút cancelLabel chỉ hiển thị khi đặt disableDeviceFallback: true.",
+          "disableDeviceFallback mặc định là false (cho rơi về PIN/Pattern của máy); đặt true khi app tự lo luồng dự phòng.",
+          "biometricsSecurityLevel (chỉ Android, mặc định 'weak') nhận 'strong' (chỉ Class 3) hoặc 'weak' (Class 2 và 3).",
+          "authenticateAsync không throw khi người dùng hủy hay quét sai, mà trả LocalAuthenticationResult với success: false và mã error.",
+          "cancelAuthenticate (chỉ Android) hủy hộp thoại xác thực đang mở từ phía code; trên emulator giả lập vân tay bằng Extended Controls hoặc adb -e emu finger touch 1."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/",
+          "https://developer.android.com/studio/run/emulator-extended-controls",
+          "E:\\ReactNative\\biometric\\src\\app\\index.tsx",
+          "E:\\ReactNative\\biometric\\package.json"
+        ]
+      },
+      "items": [
+        {
+          "id": "m12-l68-npx-expo-install-local-auth",
+          "section": "s1",
+          "name": "npx expo install expo-local-authentication",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Cài đặt gói expo-local-authentication đúng phiên bản tương thích với Expo SDK hiện tại.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-has-hardware-async",
+          "section": "s2",
+          "name": "hasHardwareAsync",
+          "kind": "function",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Kiểm tra thiết bị có phần cứng cảm biến sinh trắc học (vân tay, khuôn mặt...) hay không.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-is-enrolled-async",
+          "section": "s2",
+          "name": "isEnrolledAsync",
+          "kind": "function",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Kiểm tra người dùng đã đăng ký dữ liệu vân tay hoặc khuôn mặt trên thiết bị hay chưa.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-authenticate-async",
+          "section": "s3",
+          "name": "authenticateAsync",
+          "kind": "function",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Mở hộp thoại xác thực sinh trắc học của hệ điều hành và trả về kết quả xác thực.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-prompt-message",
+          "section": "s3",
+          "name": "promptMessage",
+          "kind": "prop",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Đặt dòng thông điệp tiêu đề chính hiển thị trong hộp thoại xác thực sinh trắc học.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-cancel-label",
+          "section": "s3",
+          "name": "cancelLabel",
+          "kind": "prop",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Đổi chữ trên nút hủy của hộp thoại xác thực; trên Android cần bật disableDeviceFallback: true.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-disable-device-fallback",
+          "section": "s4",
+          "name": "disableDeviceFallback",
+          "kind": "prop",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Tắt cơ chế tự rơi về PIN/Pattern/Passcode của thiết bị để app tự xử lý phương án dự phòng.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-biometrics-security-level",
+          "section": "s4",
+          "name": "biometricsSecurityLevel",
+          "kind": "prop",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Chọn mức bảo mật sinh trắc học được chấp nhận trên Android: 'weak' (Class 2 và 3) hoặc 'strong' (chỉ Class 3).",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-local-auth-result",
+          "section": "s5",
+          "name": "LocalAuthenticationResult",
+          "kind": "type",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Kiểu object kết quả của authenticateAsync gồm success: true hoặc success: false kèm mã error.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-cancel-authenticate",
+          "section": "s5",
+          "name": "cancelAuthenticate",
+          "kind": "function",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Hủy hộp thoại xác thực sinh trắc học đang mở từ phía mã nguồn trên Android.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l68-luong-xac-thuc-android",
+          "section": "s6",
+          "name": "Luồng tích hợp xác thực sinh trắc học",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Thứ tự 4 bước chuẩn: kiểm tra phần cứng, kiểm tra đã đăng ký, gọi authenticateAsync và xử lý result.success.",
+          "source": "code:biometric/src/app/index.tsx"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m12-l68-q01",
+          "item": "m12-l68-npx-expo-install-local-auth",
+          "type": "cong-dung-ra-ten",
+          "q": "Lệnh nào dùng để cài thư viện xác thực sinh trắc học đúng phiên bản tương thích với Expo SDK hiện tại?",
+          "options": [
+            "npx expo install expo-local-authentication",
+            "npx expo install expo-biometric-authentication-android",
+            "npx expo install react-native-fingerprint-scanner-expo",
+            "npx expo install expo-secure-biometrics-prompt"
+          ],
+          "answer": 0,
+          "explain_vi": "Thư viện chính thức của Expo cho xác thực sinh trắc học là expo-local-authentication, và nên cài bằng npx expo install để khớp phiên bản SDK. Ba tên gói còn lại không tồn tại trong hệ sinh thái Expo."
+        },
+        {
+          "id": "m12-l68-q02",
+          "item": "m12-l68-npx-expo-install-local-auth",
+          "type": "ten-ra-cong-dung",
+          "q": "Sau khi cài expo-local-authentication, quyền sinh trắc học trên Android được xử lý thế nào?",
+          "options": [
+            "Phải gọi hàm requestBiometricPermissionAsync mỗi lần quét",
+            "Tự thêm USE_BIOMETRIC và USE_FINGERPRINT vào manifest",
+            "Phải khai báo khóa NSFaceIDUsageDescription trong app.json",
+            "Chỉ chạy trên máy thật, không chạy được giả lập"
+          ],
+          "answer": 1,
+          "explain_vi": "Plugin của expo-local-authentication tự động thêm hai quyền USE_BIOMETRIC và USE_FINGERPRINT cho Android. NSFaceIDUsageDescription là khóa của iOS, và Android Emulator vẫn giả lập được vân tay."
+        },
+        {
+          "id": "m12-l68-q03",
+          "item": "m12-l68-has-hardware-async",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm LocalAuthentication.hasHardwareAsync() trả về kết quả dùng để biết điều gì?",
+          "options": [
+            "Người dùng đã lưu ít nhất một vân tay trong Cài đặt máy chưa",
+            "Thiết bị có cài mã PIN khóa màn hình dự phòng chưa",
+            "Thiết bị có phần cứng cảm biến sinh trắc học hay không",
+            "Cảm biến vân tay trên máy đang bị hỏng hay còn tốt"
+          ],
+          "answer": 2,
+          "explain_vi": "hasHardwareAsync() trả về Promise<boolean> cho biết thiết bị có phần cứng cảm biến (vân tay, khuôn mặt...) hay không. Kiểm tra đã đăng ký vân tay chưa là việc của isEnrolledAsync()."
+        },
+        {
+          "id": "m12-l68-q04",
+          "item": "m12-l68-has-hardware-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm vào chỗ trống để kiểm tra máy có phần cứng sinh trắc học trước khi tiếp tục.",
+          "code": "const hasSensor = await LocalAuthentication.____();\nif (!hasSensor) {\n  return;\n}",
+          "options": [
+            "isEnrolledAsync",
+            "authenticateAsync",
+            "cancelAuthenticate",
+            "hasHardwareAsync"
+          ],
+          "answer": 3,
+          "explain_vi": "hasHardwareAsync() kiểm tra thiết bị có cảm biến sinh trắc học hay không. isEnrolledAsync kiểm tra đã đăng ký dữ liệu chưa, authenticateAsync mở hộp thoại xác thực, còn cancelAuthenticate hủy hộp thoại."
+        },
+        {
+          "id": "m12-l68-q05",
+          "item": "m12-l68-is-enrolled-async",
+          "type": "phan-biet",
+          "q": "Trên một máy Android có cảm biến vân tay nhưng người dùng chưa thêm vân tay nào trong Cài đặt, hai hàm hasHardwareAsync() và isEnrolledAsync() trả về gì?",
+          "options": [
+            "hasHardwareAsync trả true, isEnrolledAsync trả false",
+            "Cả hai hàm đều trả true vì máy đã có sẵn cảm biến",
+            "Cả hai hàm đều trả về false tới khi thêm ít nhất một vân tay",
+            "hasHardwareAsync trả false, isEnrolledAsync trả true"
+          ],
+          "answer": 0,
+          "explain_vi": "hasHardwareAsync() chỉ kiểm tra phần cứng nên trả true; isEnrolledAsync() kiểm tra xem người dùng đã đăng ký dữ liệu sinh trắc học chưa nên trả false. Vì vậy app cần kiểm tra cả hai điều kiện."
+        },
+        {
+          "id": "m12-l68-q06",
+          "item": "m12-l68-is-enrolled-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn muốn biết người dùng đã đăng ký vân tay hoặc khuôn mặt trong Cài đặt thiết bị hay chưa để hiện thông báo hướng dẫn. Gọi hàm nào?",
+          "options": [
+            "LocalAuthentication.hasHardwareAsync()",
+            "LocalAuthentication.isEnrolledAsync()",
+            "LocalAuthentication.authenticateAsync()",
+            "LocalAuthentication.cancelAuthenticate()"
+          ],
+          "answer": 1,
+          "explain_vi": "isEnrolledAsync() trả về Promise<boolean> cho biết thiết bị đã có dữ liệu sinh trắc học được đăng ký hay chưa. hasHardwareAsync() chỉ kiểm tra có cảm biến phần cứng."
+        },
+        {
+          "id": "m12-l68-q07",
+          "item": "m12-l68-authenticate-async",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm LocalAuthentication.authenticateAsync(options) dùng để làm gì?",
+          "options": [
+            "Đăng ký thêm dấu vân tay mới ngay trong màn hình ứng dụng",
+            "Kiểm tra danh sách cảm biến có trên máy",
+            "Mở hộp thoại xác thực sinh trắc học và trả về kết quả",
+            "Đọc dữ liệu vân tay thô từ cảm biến rồi gửi lên server xác minh"
+          ],
+          "answer": 2,
+          "explain_vi": "authenticateAsync mở hộp thoại xác thực của hệ điều hành (BiometricPrompt trên Android) và trả về Promise<LocalAuthenticationResult>. App không bao giờ tự đăng ký hay đọc được dữ liệu vân tay thô."
+        },
+        {
+          "id": "m12-l68-q08",
+          "item": "m12-l68-authenticate-async",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây thực hiện việc gì trên Android?",
+          "code": "const res = await LocalAuthentication.authenticateAsync({\n  promptMessage: 'Mở khóa ghi chú',\n  promptDescription: 'Chạm vân tay để xác nhận',\n});",
+          "options": [
+            "Hiện hộp thoại xin cấp quyền USE_BIOMETRIC lần đầu khi mở app",
+            "Lưu chuỗi tiêu đề vào bộ nhớ bảo mật của máy",
+            "Kiểm tra cảm biến vân tay có hỗ trợ mô tả không",
+            "Mở BiometricPrompt với tiêu đề và dòng mô tả đã truyền"
+          ],
+          "answer": 3,
+          "explain_vi": "authenticateAsync hiển thị BiometricPrompt với promptMessage làm tiêu đề chính và promptDescription làm đoạn mô tả ở giữa hộp thoại trên Android. Quyền Android đã được thêm sẵn lúc build."
+        },
+        {
+          "id": "m12-l68-q09",
+          "item": "m12-l68-authenticate-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm đúng vào chỗ trống để kích hoạt hộp thoại xác thực sinh trắc học.",
+          "code": "const result = await LocalAuthentication.____({\n  promptMessage: 'Xác thực để thanh toán',\n});",
+          "options": [
+            "authenticateAsync",
+            "hasHardwareAsync",
+            "isEnrolledAsync",
+            "cancelAuthenticate"
+          ],
+          "answer": 0,
+          "explain_vi": "authenticateAsync nhận object tùy chọn (như promptMessage) và mở hộp thoại xác thực hệ thống. Các hàm còn lại dùng để kiểm tra điều kiện hoặc hủy hộp thoại."
+        },
+        {
+          "id": "m12-l68-q10",
+          "item": "m12-l68-prompt-message",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong options của authenticateAsync, tùy chọn promptMessage có vai trò gì và lưu ý gì khi truyền?",
+          "options": [
+            "Đặt chữ nút hủy; truyền chuỗi rỗng thì tự ẩn nút",
+            "Đặt tiêu đề chính hộp thoại; nếu truyền thì không được rỗng",
+            "Đặt đoạn mô tả ở giữa hộp thoại và chỉ hoạt động riêng trên Android",
+            "Đặt thông báo lỗi hiện ra mỗi khi người dùng chạm sai ngón tay"
+          ],
+          "answer": 1,
+          "explain_vi": "promptMessage là tiêu đề chính trên cả Android và iOS (mặc định 'Authenticate' nếu bỏ qua, nhưng nếu đã truyền thì phải là chuỗi không rỗng). Đoạn mô tả ở giữa Android là promptDescription, còn chữ nút hủy là cancelLabel."
+        },
+        {
+          "id": "m12-l68-q11",
+          "item": "m12-l68-prompt-message",
+          "type": "phan-biet",
+          "q": "Trên Android, promptMessage khác promptSubtitle và promptDescription ở điểm nào?",
+          "options": [
+            "promptMessage chỉ chạy iOS, hai mục kia chỉ Android",
+            "promptMessage hiện ở nút bấm, hai tùy chọn kia ở tiêu đề",
+            "promptMessage dùng cả Android và iOS, hai mục kia chỉ Android",
+            "promptSubtitle bắt buộc phải truyền vào, còn promptMessage có thể để chuỗi rỗng"
+          ],
+          "answer": 2,
+          "explain_vi": "promptMessage là dòng tiêu đề chính hoạt động trên cả Android và iOS. promptSubtitle (tiêu đề phụ) và promptDescription (mô tả ở giữa) là các tùy chọn dành riêng cho hộp thoại Android."
+        },
+        {
+          "id": "m12-l68-q12",
+          "item": "m12-l68-cancel-label",
+          "type": "ten-ra-cong-dung",
+          "q": "Trên Android, điều kiện bắt buộc để chữ tùy chỉnh trong cancelLabel xuất hiện trên BiometricPrompt là gì?",
+          "options": [
+            "Phải đặt biometricsSecurityLevel thành 'strong' trong options",
+            "Phải truyền đủ cả promptSubtitle và promptDescription không rỗng",
+            "Phải đặt requireConfirmation thành false để hiện nút hủy tùy chỉnh",
+            "Phải đặt disableDeviceFallback thành true trong options"
+          ],
+          "answer": 3,
+          "explain_vi": "BiometricPrompt của Android không cho hiển thị nút hủy tùy chỉnh (negative button) đồng thời với nút chuyển sang mã khóa thiết bị. Do đó cancelLabel chỉ có hiệu lực trên Android khi disableDeviceFallback là true."
+        },
+        {
+          "id": "m12-l68-q13",
+          "item": "m12-l68-cancel-label",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây chạy trên Android. Chữ 'Dùng mã PIN app' ở cancelLabel có hiển thị không và vì sao?",
+          "code": "await LocalAuthentication.authenticateAsync({\n  promptMessage: 'Mở khóa',\n  cancelLabel: 'Dùng mã PIN app',\n  disableDeviceFallback: false,\n});",
+          "options": [
+            "Không hiện, vì disableDeviceFallback đang là false",
+            "Có hiện bình thường ngay cạnh nút chuyển sang mã khóa của máy",
+            "App bị crash ngay lập tức vì không được truyền cancelLabel trên Android",
+            "Chỉ hiện sau khi người dùng quét sai vân tay liên tiếp ba lần"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi disableDeviceFallback là false, Android bật tùy chọn dùng mã khóa thiết bị nên bỏ qua cancelLabel. Muốn hiện nút 'Dùng mã PIN app' trên Android, cần đổi disableDeviceFallback thành true."
+        },
+        {
+          "id": "m12-l68-q14",
+          "item": "m12-l68-disable-device-fallback",
+          "type": "ten-ra-cong-dung",
+          "q": "Đặt disableDeviceFallback: true trong authenticateAsync có tác dụng gì?",
+          "options": [
+            "Tắt cảm biến vân tay để bắt nhập mã PIN của máy",
+            "Tắt cơ chế rơi về PIN/Pattern của máy để app tự xử lý dự phòng",
+            "Ngăn hệ điều hành tự khóa cảm biến khi người dùng quét sai quá nhiều lần",
+            "Tự động đăng xuất tài khoản ngay khi người dùng bấm nút hủy hộp thoại"
+          ],
+          "answer": 1,
+          "explain_vi": "Mặc định disableDeviceFallback là false (cho phép rơi về PIN/Pattern/Passcode của thiết bị). Đặt true sẽ tắt fallback của hệ điều hành để app tự điều hướng sang màn hình dự phòng riêng (như Passcode của app)."
+        },
+        {
+          "id": "m12-l68-q15",
+          "item": "m12-l68-disable-device-fallback",
+          "type": "phan-biet",
+          "q": "So sánh hành vi khi disableDeviceFallback là false (mặc định) và khi là true trên Android.",
+          "options": [
+            "false chỉ quét vân tay; true cho dùng cả mã PIN của máy",
+            "false tắt hẳn BiometricPrompt; true mới mở hộp thoại hệ thống của Android",
+            "false cho rơi về PIN/Pattern máy; true chỉ dùng sinh trắc học",
+            "Hai giá trị hoạt động giống hệt nhau trên Android, chỉ khác nhau trên iOS"
+          ],
+          "answer": 2,
+          "explain_vi": "disableDeviceFallback: false cho phép người dùng chuyển sang mã khóa thiết bị nếu sinh trắc học thất bại hoặc không khả dụng. Đặt true sẽ tắt phương án rơi về mã khóa thiết bị đó."
+        },
+        {
+          "id": "m12-l68-q16",
+          "item": "m12-l68-disable-device-fallback",
+          "type": "code-dien-cho-trong",
+          "q": "App có màn hình Passcode riêng nên muốn tắt việc hệ điều hành tự cho nhập PIN của máy. Điền tên tùy chọn vào chỗ trống.",
+          "code": "await LocalAuthentication.authenticateAsync({\n  promptMessage: 'Mở khóa ví',\n  cancelLabel: 'Nhập Passcode',\n  ____: true,\n});",
+          "options": [
+            "promptDescription",
+            "biometricsSecurityLevel",
+            "requireConfirmation",
+            "disableDeviceFallback"
+          ],
+          "answer": 3,
+          "explain_vi": "disableDeviceFallback: true tắt fallback sang mã khóa thiết bị và đồng thời giúp cancelLabel hiển thị trên Android. requireConfirmation gợi ý bước bấm xác nhận sau khi nhận diện, còn biometricsSecurityLevel chọn 'weak' hoặc 'strong'."
+        },
+        {
+          "id": "m12-l68-q17",
+          "item": "m12-l68-biometrics-security-level",
+          "type": "phan-biet",
+          "q": "Trên Android, biometricsSecurityLevel: 'strong' khác 'weak' ở điểm nào?",
+          "options": [
+            "'strong' chỉ cho Class 3; 'weak' cho cả Class 2 và 3",
+            "'strong' bắt quét cả vân tay lẫn khuôn mặt; 'weak' chỉ cần một loại",
+            "'strong' chạy trên cả Android và iOS; 'weak' chỉ chạy riêng trên Android",
+            "'strong' là giá trị mặc định của thư viện; 'weak' phải tự cấu hình thêm"
+          ],
+          "answer": 0,
+          "explain_vi": "Trên Android, biometricsSecurityLevel mặc định là 'weak' (cho phép cả Class 3 như vân tay chuẩn cao và Class 2 như nhận diện khuôn mặt 2D). Đặt 'strong' giới hạn chỉ chấp nhận sinh trắc học Class 3."
+        },
+        {
+          "id": "m12-l68-q18",
+          "item": "m12-l68-biometrics-security-level",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn app Android từ chối mở khóa khuôn mặt 2D kém an toàn (Class 2) và chỉ chấp nhận sinh trắc học Class 3, dùng tùy chọn nào của authenticateAsync?",
+          "options": [
+            "requireConfirmation: true",
+            "biometricsSecurityLevel: 'strong'",
+            "disableDeviceFallback: true",
+            "biometricsSecurityLevel: 'biometric_strong'"
+          ],
+          "answer": 1,
+          "explain_vi": "biometricsSecurityLevel chỉ nhận 'weak' hoặc 'strong'; đặt 'strong' chỉ chấp nhận Android Class 3 (vân tay chuẩn bảo mật cao, khuôn mặt 3D). 'biometric_strong' không phải giá trị hợp lệ của tùy chọn này."
+        },
+        {
+          "id": "m12-l68-q19",
+          "item": "m12-l68-local-auth-result",
+          "type": "code-lam-gi",
+          "q": "Người dùng bấm nút Hủy trên hộp thoại vân tay. Đoạn code sau sẽ chạy vào nhánh nào?",
+          "code": "try {\n  const res = await LocalAuthentication.authenticateAsync({\n    promptMessage: 'Mở khóa',\n  });\n  console.log('A', res.success);\n} catch (e) {\n  console.log('B', e);\n}",
+          "options": [
+            "Nhảy vào catch và in ra B cùng lỗi",
+            "Không in gì cả vì Promise bị treo mãi khi người dùng bấm Hủy",
+            "Chạy tiếp nhánh try và in ra A false sau khi hủy",
+            "Chạy cả hai nhánh, in ra A false rồi nhảy sang in B"
+          ],
+          "answer": 2,
+          "explain_vi": "authenticateAsync không throw khi người dùng hủy hoặc xác thực thất bại mà resolve ra LocalAuthenticationResult dạng { success: false, error: 'user_cancel' }. Do đó code không nhảy vào catch mà in A false."
+        },
+        {
+          "id": "m12-l68-q20",
+          "item": "m12-l68-local-auth-result",
+          "type": "phan-biet",
+          "q": "Cách đúng để biết người dùng đã xác thực sinh trắc học thành công hay thất bại sau khi gọi authenticateAsync là gì?",
+          "options": [
+            "Bọc lệnh gọi trong try/catch vì mọi thất bại đều bị reject sang catch",
+            "Gọi isEnrolledAsync() ngay sau đó để kiểm tra kết quả",
+            "Kiểm tra giá trị trả về có khác null hay không",
+            "Kiểm tra thuộc tính result.success và đọc result.error khi false"
+          ],
+          "answer": 3,
+          "explain_vi": "LocalAuthenticationResult luôn là một object; thành công thì { success: true }, thất bại thì { success: false, error }. Không thể chỉ dựa vào try/catch vì hủy hay quét sai không ném ngoại lệ."
+        },
+        {
+          "id": "m12-l68-q21",
+          "item": "m12-l68-cancel-authenticate",
+          "type": "cong-dung-ra-ten",
+          "q": "Hộp thoại xác thực sinh trắc học đang mở trên Android nhưng phiên giao dịch vừa hết hạn, cần đóng hộp thoại đó bằng code. Gọi hàm nào?",
+          "options": [
+            "LocalAuthentication.cancelAuthenticate()",
+            "LocalAuthentication.authenticateAsync({ cancelLabel: '' })",
+            "LocalAuthentication.disableDeviceFallback()",
+            "LocalAuthentication.resetAuthenticationAsync()"
+          ],
+          "answer": 0,
+          "explain_vi": "cancelAuthenticate() (chỉ hỗ trợ trên Android) hủy hộp thoại xác thực đang hiển thị từ phía code. Các tên hàm khác không tồn tại hoặc không có tác dụng hủy hộp thoại đang mở."
+        },
+        {
+          "id": "m12-l68-q22",
+          "item": "m12-l68-cancel-authenticate",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm LocalAuthentication.cancelAuthenticate() dùng để làm gì và hỗ trợ nền tảng nào?",
+          "options": [
+            "Xóa hết vân tay đã đăng ký trên cả hai nền tảng",
+            "Hủy luồng xác thực đang mở từ phía code, chỉ hỗ trợ Android",
+            "Tắt chức năng xác thực sinh trắc học vĩnh viễn cho ứng dụng trên iOS",
+            "Khóa tạm cảm biến vân tay trong 30 giây khi phát hiện quét sai"
+          ],
+          "answer": 1,
+          "explain_vi": "cancelAuthenticate() đóng hộp thoại xác thực sinh trắc học đang chạy bằng code và chỉ khả dụng trên Android. Nó không xóa dữ liệu vân tay hay khóa cảm biến của hệ điều hành."
+        },
+        {
+          "id": "m12-l68-q23",
+          "item": "m12-l68-luong-xac-thuc-android",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự 4 bước tích hợp xác thực sinh trắc học chuẩn: (a) Gọi authenticateAsync(options); (b) Kiểm tra result.success và xử lý result.error; (c) Kiểm tra hasHardwareAsync(); (d) Kiểm tra isEnrolledAsync().",
+          "options": [
+            "a → c → d → b (xác thực trước rồi kiểm tra)",
+            "d → c → a → b (kiểm tra đăng ký trước khi kiểm tra phần cứng)",
+            "c → d → a → b (phần cứng, đăng ký, xác thực, kết quả)",
+            "c → a → d → b (kiểm tra đăng ký sau khi đã mở hộp thoại)"
+          ],
+          "answer": 2,
+          "explain_vi": "Thứ tự chuẩn là kiểm tra máy có phần cứng (c), kiểm tra đã đăng ký dữ liệu sinh trắc học chưa (d), rồi mới mở hộp thoại bằng authenticateAsync (a) và kiểm tra result.success (b)."
+        },
+        {
+          "id": "m12-l68-q24",
+          "item": "m12-l68-luong-xac-thuc-android",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi kiểm thử xác thực vân tay trên Android Emulator đã đăng ký vân tay ảo, cách nào giả lập hành động chạm vào cảm biến?",
+          "options": [
+            "Bật Matching Face trong thanh menu Features của máy ảo",
+            "Chạy lệnh npx expo start --fingerprint trong cửa sổ terminal của dự án",
+            "Gọi hàm simulateTouchAsync(1) có sẵn trong gói expo-local-authentication",
+            "Dùng Extended Controls → Fingerprint hoặc adb -e emu finger touch 1"
+          ],
+          "answer": 3,
+          "explain_vi": "Trên Android Emulator, bạn giả lập chạm cảm biến qua Extended Controls (...) → Fingerprint → Touch the Sensor hoặc chạy adb -e emu finger touch 1. Matching Face là menu của iOS Simulator, còn hai lệnh/hàm kia không có thật."
+        }
+      ]
+    },
+    {
+      "lesson": 69,
+      "title": "Tích hợp xác thực sinh trắc học FaceID trên IOS",
+      "watchOnly": true,
+      "theory": {
+        "intro_vi": "Khác với Android vốn tự thêm quyền sinh trắc học, tích hợp Face ID trên iOS đòi hỏi khai báo lý do sử dụng trong Info.plist và chạy trên development build thay vì Expo Go. Bài này trình bày cách cấu hình quyền Face ID trong app.json, các tùy chọn riêng cho iOS trong authenticateAsync và quy trình kiểm thử trên iOS Simulator.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Quyền bắt buộc NSFaceIDUsageDescription trên iOS",
+            "md": "Apple yêu cầu mọi ứng dụng sử dụng Face ID trên iOS phải khai báo khóa `NSFaceIDUsageDescription` trong file `Info.plist`. Chuỗi giá trị của khóa này được hệ điều hành hiển thị trong hộp thoại xin quyền lần đầu, giải thích cho người dùng biết vì sao ứng dụng cần dùng Face ID.\n\nNếu ứng dụng chạy trên iPhone có Face ID nhưng **thiếu** `NSFaceIDUsageDescription`, hành vi của `authenticateAsync` thay đổi tùy theo `disableDeviceFallback`:\n\n- Khi `disableDeviceFallback` là `false` (mặc định): hệ thống không bật Face ID mà rơi về xác thực bằng mã khóa (passcode) của thiết bị, kết quả trả kèm trường `warning` nhắc bổ sung cấu hình.\n- Khi `disableDeviceFallback` là `true`: do không thể gọi Face ID mà không crash và cũng không được rơi về passcode, thư viện trả về `{ success: false }` kèm `warning` thông báo chưa cấu hình `NSFaceIDUsageDescription`."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình plugin expo-local-authentication với faceIDPermission",
+            "md": "Trong dự án Expo (SDK 57), cách chuẩn để tự động thêm `NSFaceIDUsageDescription` vào `Info.plist` là khai báo config plugin `expo-local-authentication` trong mảng `plugins` của `app.json` kèm thuộc tính `faceIDPermission`:\n\n```json\n{\n  \"expo\": {\n    \"plugins\": [\n      [\n        \"expo-local-authentication\",\n        {\n          \"faceIDPermission\": \"Cho phép ứng dụng sử dụng Face ID để mở khóa.\"\n        }\n      ]\n    ]\n  }\n}\n```\n\n- Khi sinh mã native (prebuild/build), plugin tự ghi giá trị `faceIDPermission` vào khóa `NSFaceIDUsageDescription` của `Info.plist`.\n- Nếu không truyền `faceIDPermission`, plugin dùng chuỗi mặc định `\"Allow $(PRODUCT_NAME) to use Face ID\"`; nếu truyền `false` thì plugin không thêm khóa này.\n- Ngoài cách dùng config plugin, bạn cũng có thể khai báo trực tiếp trong mục `expo.ios.infoPlist.NSFaceIDUsageDescription` của `app.json`."
+          },
+          {
+            "id": "s3",
+            "title": "Face ID không chạy trong Expo Go và yêu cầu Development Build",
+            "md": "**Face ID trên iOS không được hỗ trợ trong Expo Go.** Lý do là Expo Go là một ứng dụng đã được biên dịch và đóng gói sẵn từ trước; file `Info.plist` của Expo Go không chứa `NSFaceIDUsageDescription` hay cấu hình native riêng của dự án bạn.\n\n- Mọi thay đổi trong `plugins` của `app.json` (như thêm `faceIDPermission`) đều sửa cấu hình native (`Info.plist`), nên chỉ có hiệu lực sau khi build lại mã native, không thể áp dụng bằng cách tải lại JavaScript (Fast Refresh) trong Expo Go.\n- Vì vậy, để sử dụng và kiểm thử Face ID trên iOS, bạn bắt buộc phải tạo **development build** (chạy `npx expo run:ios` trên macOS có Xcode, hoặc build trên cloud bằng EAS Build)."
+          },
+          {
+            "id": "s4",
+            "title": "Tùy chọn riêng của iOS: fallbackLabel và khác biệt với Android",
+            "md": "Hàm `authenticateAsync` dùng chung trên cả hai nền tảng nhưng có một số tùy chọn riêng cho iOS và Android:\n\n- `fallbackLabel` (chỉ iOS): đổi chữ trên nút chuyển sang nhập mã khóa máy (mặc định iOS hiện `\"Use Passcode\"`) sau khi quét khuôn mặt hoặc vân tay thất bại. Nếu truyền chuỗi rỗng `\"\"`, iOS ẩn nút chuyển sang Passcode này khỏi hộp thoại.\n- Phân biệt `fallbackLabel` và `cancelLabel`: `cancelLabel` đổi chữ nút hủy và dùng được trên cả hai nền tảng, còn `fallbackLabel` chỉ dành cho iOS để đổi chữ nút chuyển sang Passcode.\n- `disableDeviceFallback` trên iOS: đặt `false` (mặc định) dùng chính sách `LAPolicy.deviceOwnerAuthentication` (cho rơi về passcode máy); đặt `true` chuyển sang `LAPolicy.deviceOwnerAuthenticationWithBiometrics` (chỉ chấp nhận sinh trắc học).\n- Các tùy chọn `promptSubtitle`, `promptDescription`, `requireConfirmation`, `biometricsSecurityLevel` và hàm `cancelAuthenticate()` chỉ có tác dụng trên Android, không áp dụng trên iOS."
+          },
+          {
+            "id": "s5",
+            "title": "Giả lập Face ID trên iOS Simulator và quy trình triển khai",
+            "md": "Khi phát triển trên máy Mac có Xcode, iOS Simulator không dùng camera thật nên giả lập cảm biến Face ID qua thanh menu của Simulator:\n\n1. Bật trạng thái đã đăng ký khuôn mặt: chọn `Features` → `Face ID` → `Enrolled`.\n2. Khi hộp thoại Face ID của ứng dụng hiện ra, chọn `Features` → `Face ID` → `Matching Face` để giả lập khuôn mặt khớp thành công, hoặc `Non-matching Face` để giả lập quét thất bại.\n\nLuồng tích hợp và kiểm thử Face ID trên iOS gồm 4 bước theo thứ tự:\n\n1. Cài đặt gói `expo-local-authentication`.\n2. Khai báo `faceIDPermission` trong mảng `plugins` của `app.json` để sinh `NSFaceIDUsageDescription`.\n3. Tạo development build cho iOS (`npx expo run:ios` hoặc EAS Build) để nạp cấu hình `Info.plist` mới.\n4. Bật `Enrolled` (trên iOS Simulator) hoặc đăng ký Face ID (trên iPhone thật) rồi gọi `authenticateAsync` để kiểm thử."
+          }
+        ],
+        "recap_vi": [
+          "iOS bắt buộc khai báo khóa NSFaceIDUsageDescription trong Info.plist để giải thích lý do dùng Face ID.",
+          "Thiếu NSFaceIDUsageDescription trên iPhone có Face ID: disableDeviceFallback false sẽ rơi về passcode máy kèm warning, còn true trả success: false kèm warning.",
+          "Khai báo faceIDPermission trong plugin expo-local-authentication của app.json để tự động ghi NSFaceIDUsageDescription khi build.",
+          "Face ID không hoạt động trong Expo Go vì Expo Go đóng gói sẵn không có Info.plist riêng; phải dùng development build.",
+          "fallbackLabel (chỉ iOS) đổi chữ nút 'Use Passcode' khi quét lỗi, truyền chuỗi rỗng '' sẽ ẩn nút đó; cancelLabel đổi chữ nút hủy.",
+          "Trên iOS, disableDeviceFallback: true chuyển từ LAPolicy.deviceOwnerAuthentication sang LAPolicy.deviceOwnerAuthenticationWithBiometrics.",
+          "promptSubtitle, promptDescription, biometricsSecurityLevel, requireConfirmation và cancelAuthenticate chỉ hoạt động trên Android.",
+          "Trên iOS Simulator, giả lập Face ID qua menu Features → Face ID → Enrolled, rồi chọn Matching Face hoặc Non-matching Face."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/",
+          "E:\\ReactNative\\biometric\\app.json"
+        ]
+      },
+      "items": [
+        {
+          "id": "m12-l69-ns-face-id-usage-description",
+          "section": "s1",
+          "name": "NSFaceIDUsageDescription",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Khóa bắt buộc trong Info.plist của iOS chứa chuỗi giải thích với người dùng vì sao app cần dùng Face ID.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l69-face-id-permission",
+          "section": "s2",
+          "name": "faceIDPermission",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Tùy chọn của config plugin expo-local-authentication trong app.json để tự ghi NSFaceIDUsageDescription vào Info.plist.",
+          "source": "code:biometric/app.json"
+        },
+        {
+          "id": "m12-l69-expo-go-vs-dev-build-faceid",
+          "section": "s3",
+          "name": "Face ID cần development build, không chạy trong Expo Go",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Expo Go đóng gói sẵn không chứa cấu hình Info.plist riêng nên phải dùng development build để chạy Face ID trên iOS.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l69-fallback-label",
+          "section": "s4",
+          "name": "fallbackLabel",
+          "kind": "prop",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Tùy chọn riêng của iOS để đổi chữ nút 'Use Passcode' sau khi quét thất bại, hoặc truyền chuỗi rỗng để ẩn nút.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l69-ios-android-options-khac-nhau",
+          "section": "s4",
+          "name": "Khác biệt tùy chọn iOS và Android",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Phân biệt các tùy chọn/hàm chỉ chạy trên Android với các tùy chọn riêng và chính sách LAPolicy của iOS.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l69-ios-simulator-faceid",
+          "section": "s5",
+          "name": "Giả lập Face ID trên iOS Simulator",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dùng menu Features → Face ID (Enrolled, Matching Face, Non-matching Face) để thử Face ID trên máy ảo Xcode.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l69-luong-tich-hop-faceid-ios",
+          "section": "s5",
+          "name": "Luồng tích hợp Face ID trên iOS",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Trình tự cài thư viện, khai báo faceIDPermission trong app.json, build development build rồi kiểm thử Face ID.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m12-l69-q01",
+          "item": "m12-l69-ns-face-id-usage-description",
+          "type": "ten-ra-cong-dung",
+          "q": "Khóa NSFaceIDUsageDescription trong Info.plist của iOS dùng để làm gì?",
+          "options": [
+            "Chuỗi giải thích lý do dùng Face ID trong Info.plist của iOS",
+            "Tiêu đề hộp thoại Face ID truyền vào authenticateAsync",
+            "Khóa cấu hình bắt buộc để bật cảm biến vân tay trên các máy Android mới",
+            "Tên phương thức kiểm tra xem iPhone có cài sẵn Face ID hay chưa"
+          ],
+          "answer": 0,
+          "explain_vi": "Apple bắt buộc khai báo NSFaceIDUsageDescription trong Info.plist để hiển thị lý do app cần dùng Face ID ở hộp thoại xin phép lần đầu. Tiêu đề lúc xác thực là promptMessage, còn kiểm tra cài đặt là isEnrolledAsync."
+        },
+        {
+          "id": "m12-l69-q02",
+          "item": "m12-l69-ns-face-id-usage-description",
+          "type": "cong-dung-ra-ten",
+          "q": "Khóa nào trong file Info.plist của iOS bắt buộc phải có để hệ điều hành cho phép ứng dụng dùng Face ID?",
+          "options": [
+            "NSCameraUsageDescription",
+            "NSFaceIDUsageDescription",
+            "NSBiometricAuthUsageDescription",
+            "NSLocalAuthenticationDescription"
+          ],
+          "answer": 1,
+          "explain_vi": "NSFaceIDUsageDescription là khóa chính thức Apple yêu cầu cho Face ID. NSCameraUsageDescription dùng cho quyền camera, còn hai tên khóa kia không tồn tại."
+        },
+        {
+          "id": "m12-l69-q03",
+          "item": "m12-l69-ns-face-id-usage-description",
+          "type": "phan-biet",
+          "q": "Trên iPhone có Face ID nhưng thiếu NSFaceIDUsageDescription trong Info.plist, hành vi của authenticateAsync khác nhau thế nào giữa disableDeviceFallback: false và true?",
+          "options": [
+            "Cả hai trường hợp đều mở Face ID bình thường kèm cảnh báo nhỏ",
+            "false sẽ trả về success: false ngay lập tức; true sẽ tự động rơi về passcode máy",
+            "false rơi về passcode máy kèm warning; true trả success: false kèm warning",
+            "Cả hai đều tự gọi hộp thoại xin quyền Face ID mặc định của iOS rồi quét bình thường"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi thiếu NSFaceIDUsageDescription, nếu disableDeviceFallback là false (mặc định) thì iOS rơi về passcode máy kèm warning; nếu là true thì không thể chạy Face ID mà không crash nên thư viện trả success: false kèm warning."
+        },
+        {
+          "id": "m12-l69-q04",
+          "item": "m12-l69-face-id-permission",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong mảng plugins của app.json, tùy chọn faceIDPermission của plugin expo-local-authentication dùng để làm gì?",
+          "options": [
+            "Bật hoặc tắt tính năng Face ID ngay lúc app đang chạy",
+            "Đổi chữ trên nút hủy hiển thị ở hộp thoại Face ID của hệ điều hành iOS",
+            "Khai báo danh sách các quyền sinh trắc học cho cả Android và trình duyệt web",
+            "Ghi chuỗi mô tả vào khóa NSFaceIDUsageDescription của Info.plist"
+          ],
+          "answer": 3,
+          "explain_vi": "faceIDPermission trong config plugin của expo-local-authentication tự động ghi chuỗi mô tả quyền vào khóa NSFaceIDUsageDescription của file Info.plist khi sinh mã native. Đổi chữ nút hủy lúc chạy là việc của cancelLabel."
+        },
+        {
+          "id": "m12-l69-q05",
+          "item": "m12-l69-face-id-permission",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi cấu hình config plugin expo-local-authentication trong app.json để cung cấp chuỗi giải thích quyền Face ID trên iOS, dùng khóa tùy chọn nào?",
+          "options": [
+            "faceIDPermission",
+            "faceIdMessage",
+            "iosBiometricPermissionText",
+            "promptFaceIdDescription"
+          ],
+          "answer": 0,
+          "explain_vi": "Config plugin expo-local-authentication nhận tùy chọn faceIDPermission (kiểu string hoặc false) để sinh NSFaceIDUsageDescription trên iOS. Ba khóa còn lại không có trong plugin này."
+        },
+        {
+          "id": "m12-l69-q06",
+          "item": "m12-l69-expo-go-vs-dev-build-faceid",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao xác thực Face ID trên iOS không hoạt động khi chạy dự án bằng Expo Go?",
+          "options": [
+            "Expo Go chỉ hỗ trợ chạy trên thiết bị Android, không cài được trên iPhone",
+            "Expo Go đóng gói sẵn, không có NSFaceIDUsageDescription riêng",
+            "Thư viện expo-local-authentication chỉ chạy trên bản release đưa lên App Store",
+            "Apple cấm mọi app React Native sử dụng Face ID khi đang kết nối với Metro"
+          ],
+          "answer": 1,
+          "explain_vi": "Expo Go là ứng dụng đã biên dịch sẵn nên không có file Info.plist chứa NSFaceIDUsageDescription riêng của dự án bạn. Muốn chạy Face ID trên iOS phải tạo development build."
+        },
+        {
+          "id": "m12-l69-q07",
+          "item": "m12-l69-expo-go-vs-dev-build-faceid",
+          "type": "phan-biet",
+          "q": "Khi muốn kiểm thử cấu hình Face ID (đã khai báo faceIDPermission trong app.json) trên iOS, điểm khác biệt giữa Expo Go và development build là gì?",
+          "options": [
+            "Expo Go chạy được Face ID ngay; development build chỉ dùng khi xuất lên App Store",
+            "Cả hai đều chạy được Face ID sau khi chạy lại npx expo start",
+            "Expo Go không hỗ trợ Face ID; cần development build để nạp Info.plist",
+            "Development build chỉ dùng cho Android, còn iOS bắt buộc phải thử trong Expo Go"
+          ],
+          "answer": 2,
+          "explain_vi": "Expo Go không thể nạp thay đổi cấu hình native trong app.json nên không hỗ trợ Face ID. Development build sinh lại mã native cùng Info.plist mới nên thử được Face ID bình thường."
+        },
+        {
+          "id": "m12-l69-q08",
+          "item": "m12-l69-expo-go-vs-dev-build-faceid",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn đã thêm plugin expo-local-authentication kèm faceIDPermission vào app.json và muốn kiểm thử Face ID trên iOS. Cần dùng loại bản dựng nào?",
+          "options": [
+            "Bản Expo Go cài từ App Store",
+            "Bản xem trước web chạy bằng lệnh npx expo start --web",
+            "Chỉ cần tải lại bundle JavaScript bằng Fast Refresh là đủ",
+            "Development build (npx expo run:ios hoặc EAS Build)"
+          ],
+          "answer": 3,
+          "explain_vi": "Vì faceIDPermission tác động vào Info.plist native của iOS, bạn phải tạo development build bằng npx expo run:ios (trên macOS) hoặc EAS Build. Expo Go và Fast Refresh không cập nhật được Info.plist."
+        },
+        {
+          "id": "m12-l69-q09",
+          "item": "m12-l69-fallback-label",
+          "type": "ten-ra-cong-dung",
+          "q": "Tùy chọn fallbackLabel trong authenticateAsync dùng để làm gì trên iOS?",
+          "options": [
+            "Đổi chữ nút chuyển sang Passcode khi quét lỗi; truyền '' để ẩn nút",
+            "Đổi dòng tiêu đề chính hiện phía trên biểu tượng Face ID",
+            "Đổi nội dung chuỗi giải thích quyền NSFaceIDUsageDescription trong Info.plist",
+            "Đổi thông báo lỗi hiện trên Android khi không nhận diện được dấu vân tay"
+          ],
+          "answer": 0,
+          "explain_vi": "fallbackLabel (chỉ hỗ trợ trên iOS) tùy biến chữ trên nút mặc định 'Use Passcode' xuất hiện sau khi quét thất bại; truyền chuỗi rỗng '' sẽ ẩn nút đó. Tiêu đề chính là promptMessage."
+        },
+        {
+          "id": "m12-l69-q10",
+          "item": "m12-l69-fallback-label",
+          "type": "phan-biet",
+          "q": "Trên iOS, fallbackLabel khác cancelLabel ở điểm nào?",
+          "options": [
+            "fallbackLabel đổi nút hủy, còn cancelLabel đổi nút chuyển sang Passcode máy",
+            "fallbackLabel đổi nút Passcode (chỉ iOS); cancelLabel đổi nút hủy",
+            "Cả hai đều đổi chữ nút hủy và đều chỉ hoạt động trên iOS",
+            "fallbackLabel dùng cho cả hai nền tảng, còn cancelLabel chỉ dùng cho Android"
+          ],
+          "answer": 1,
+          "explain_vi": "fallbackLabel chỉ áp dụng trên iOS để đổi nhãn nút chuyển sang Passcode khi sinh trắc học thất bại. cancelLabel đổi chữ nút hủy và dùng được trên cả Android lẫn iOS."
+        },
+        {
+          "id": "m12-l69-q11",
+          "item": "m12-l69-ios-android-options-khac-nhau",
+          "type": "phan-biet",
+          "q": "Nhóm tùy chọn hoặc hàm nào của expo-local-authentication chỉ có tác dụng trên Android, không áp dụng cho iOS?",
+          "options": [
+            "promptMessage, cancelLabel và disableDeviceFallback của authenticateAsync",
+            "hasHardwareAsync, isEnrolledAsync và supportedAuthenticationTypesAsync",
+            "promptSubtitle, promptDescription và cancelAuthenticate",
+            "fallbackLabel, NSFaceIDUsageDescription và faceIDPermission trong app.json"
+          ],
+          "answer": 2,
+          "explain_vi": "promptSubtitle, promptDescription, biometricsSecurityLevel, requireConfirmation và cancelAuthenticate() chỉ dành riêng cho Android. promptMessage, cancelLabel, disableDeviceFallback và các hàm kiểm tra chạy trên cả hai nền tảng."
+        },
+        {
+          "id": "m12-l69-q12",
+          "item": "m12-l69-ios-android-options-khac-nhau",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi tắt cơ chế rơi về Passcode trên iPhone bằng disableDeviceFallback: true, iOS chuyển sang dùng chính sách nào thay cho LAPolicy.deviceOwnerAuthentication?",
+          "options": [
+            "LAPolicy.deviceOwnerAuthentication",
+            "LAPolicy.deviceOwnerAuthenticationWithFaceIDOnlyFallback",
+            "LAPolicy.deviceOwnerAuthenticationWithPasscodeOnly",
+            "LAPolicy.deviceOwnerAuthenticationWithBiometrics"
+          ],
+          "answer": 3,
+          "explain_vi": "Đặt disableDeviceFallback: true trên iOS ánh xạ sang LAPolicy.deviceOwnerAuthenticationWithBiometrics (chỉ dùng sinh trắc học), thay vì LAPolicy.deviceOwnerAuthentication (cho rơi về passcode máy)."
+        },
+        {
+          "id": "m12-l69-q13",
+          "item": "m12-l69-ios-simulator-faceid",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi kiểm thử Face ID trên iOS Simulator (macOS/Xcode), bước bật Features → Face ID → Enrolled có tác dụng gì?",
+          "options": [
+            "Giả lập iPhone đã đăng ký Face ID để thử hộp thoại xác thực",
+            "Tự thêm khóa NSFaceIDUsageDescription vào app",
+            "Tự động trả về success: true cho mọi lần gọi authenticateAsync mà không hiện hộp thoại",
+            "Kích hoạt webcam trên máy Mac để quét khuôn mặt thật của lập trình viên"
+          ],
+          "answer": 0,
+          "explain_vi": "iOS Simulator không có camera Face ID vật lý nên cần bật Enrolled để giả lập thiết bị đã thiết lập Face ID. Sau đó khi hộp thoại hiện lên mới chọn Matching Face hoặc Non-matching Face."
+        },
+        {
+          "id": "m12-l69-q14",
+          "item": "m12-l69-ios-simulator-faceid",
+          "type": "cong-dung-ra-ten",
+          "q": "Hộp thoại Face ID vừa hiện trên iOS Simulator. Chọn mục nào trong Features → Face ID để giả lập quét khuôn mặt khớp thành công?",
+          "options": [
+            "Enrolled (đánh dấu đã cài)",
+            "Matching Face (khuôn mặt khớp)",
+            "Non-matching Face (khuôn mặt không khớp)",
+            "Touch the Sensor (chạm cảm biến vân tay)"
+          ],
+          "answer": 1,
+          "explain_vi": "Matching Face giả lập khuôn mặt khớp thành công, còn Non-matching Face giả lập quét sai. Enrolled dùng để bật trạng thái đã đăng ký trước khi thử; Touch the Sensor là nút trên Android Emulator."
+        },
+        {
+          "id": "m12-l69-q15",
+          "item": "m12-l69-luong-tich-hop-faceid-ios",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự tích hợp và kiểm thử Face ID trên iOS: (a) Build development build (npx expo run:ios hoặc EAS Build); (b) Cài expo-local-authentication; (c) Bật Face ID Enrolled rồi gọi authenticateAsync; (d) Khai báo faceIDPermission trong plugins của app.json.",
+          "options": [
+            "b → a → d → c (build trước rồi mới khai báo faceIDPermission)",
+            "d → b → c → a (chạy authenticateAsync trước khi build native)",
+            "b → d → a → c (cài gói, cấu hình, build, rồi thử)",
+            "a → b → d → c (build development build trước khi cài thư viện)"
+          ],
+          "answer": 2,
+          "explain_vi": "Phải cài gói (b) và khai báo faceIDPermission trong app.json (d) trước khi build development build (a) để Info.plist có NSFaceIDUsageDescription, rồi mới bật Enrolled và gọi authenticateAsync (c)."
+        },
+        {
+          "id": "m12-l69-q16",
+          "item": "m12-l69-luong-tich-hop-faceid-ios",
+          "type": "ten-ra-cong-dung",
+          "q": "Sau khi thêm hoặc sửa giá trị faceIDPermission trong plugins của app.json, vì sao phải build lại development build cho iOS?",
+          "options": [
+            "Vì Metro không nhận thay đổi ở file JSON khi tải lại",
+            "Vì mỗi lần sửa app.json hệ điều hành iOS tự xóa hết dữ liệu Face ID trên máy",
+            "Vì thư viện expo-local-authentication chỉ đọc faceIDPermission ở môi trường release",
+            "Vì faceIDPermission sửa Info.plist native, chỉ áp dụng khi build lại"
+          ],
+          "answer": 3,
+          "explain_vi": "Config plugin chỉ chạy khi sinh mã native (prebuild/build) để ghi NSFaceIDUsageDescription vào Info.plist. Chỉ sửa code JavaScript mới không cần build lại."
+        }
+      ]
+    },
+    {
+      "lesson": 70,
+      "title": "Kiểm tra loại xác thực hỗ trợ trên thiết bị",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Mỗi điện thoại hỗ trợ phần cứng và mức bảo mật sinh trắc học khác nhau: có máy dùng vân tay, có máy dùng Face ID, có máy hỗ trợ cả hai hoặc chỉ đặt mã PIN. Bài này học cách kiểm tra danh sách loại sinh trắc học được hỗ trợ bằng supportedAuthenticationTypesAsync, phân loại với AuthenticationType, và kiểm tra mức bảo mật đã đăng ký bằng getEnrolledLevelAsync và SecurityLevel.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Lấy danh sách phương thức hỗ trợ với supportedAuthenticationTypesAsync",
+            "md": "Hàm `supportedAuthenticationTypesAsync()` trả về `Promise<AuthenticationType[]>`, là **mảng** các phương thức xác thực sinh trắc học mà phần cứng thiết bị hỗ trợ.\n\n```tsx\nconst types = await LocalAuthentication.supportedAuthenticationTypesAsync();\nconst hasFace = types.includes(\n  LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION\n);\nconst hasFinger = types.includes(\n  LocalAuthentication.AuthenticationType.FINGERPRINT\n);\n```\n\n- Một thiết bị có thể hỗ trợ nhiều phương thức cùng lúc, khi đó mảng chứa nhiều phần tử (ví dụ `[1, 2]` nghĩa là hỗ trợ cả vân tay lẫn nhận diện khuôn mặt).\n- Nếu thiết bị không hỗ trợ cảm biến sinh trắc học nào, hàm trả về mảng rỗng `[]`.\n- Dùng `types.includes(...)` để quyết định câu chữ và biểu tượng trên giao diện (ví dụ hiện \"Mở khóa bằng Face ID\" trên iPhone dùng khuôn mặt thay vì viết cứng chữ \"Vân tay\")."
+          },
+          {
+            "id": "s2",
+            "title": "Enum AuthenticationType: FINGERPRINT, FACIAL_RECOGNITION và IRIS",
+            "md": "Các phần tử trong mảng do `supportedAuthenticationTypesAsync()` trả về tương ứng với enum `AuthenticationType` của `expo-local-authentication`:\n\n- `AuthenticationType.FINGERPRINT` (`1`): cảm biến vân tay (Android Fingerprint, iOS Touch ID).\n- `AuthenticationType.FACIAL_RECOGNITION` (`2`): nhận diện khuôn mặt (iOS Face ID, Android Face Unlock).\n- `AuthenticationType.IRIS` (`3`, chỉ Android): quét mống mắt trên một số thiết bị Android có phần cứng hỗ trợ.\n\n```tsx\nfunction getBiometricLabel(types: LocalAuthentication.AuthenticationType[]) {\n  if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {\n    return 'Khuôn mặt';\n  }\n  if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {\n    return 'Vân tay';\n  }\n  return 'Sinh trắc học';\n}\n```\n\nLuôn dùng hằng số của enum `AuthenticationType` thay vì viết trực tiếp các con số `1`, `2`, `3` để code dễ đọc và tránh nhầm ý nghĩa."
+          },
+          {
+            "id": "s3",
+            "title": "Phân biệt hasHardwareAsync, isEnrolledAsync và supportedAuthenticationTypesAsync",
+            "md": "Ba hàm kiểm tra thiết bị thường được gọi cùng nhau nhưng trả lời ba câu hỏi hoàn toàn khác nhau:\n\n- `hasHardwareAsync()` → `boolean`: thiết bị có **phần cứng** cảm biến sinh trắc học hay không?\n- `supportedAuthenticationTypesAsync()` → `AuthenticationType[]`: phần cứng hỗ trợ **những loại cảm biến cụ thể nào** (vân tay, khuôn mặt, mống mắt)?\n- `isEnrolledAsync()` → `boolean`: người dùng đã **đăng ký** ít nhất một dữ liệu sinh trắc học trong Cài đặt thiết bị hay chưa?\n\nChỗ hay nhầm: `supportedAuthenticationTypesAsync()` chỉ cho biết khả năng **phần cứng**, không phản ánh người dùng đã đăng ký hay chưa. Một máy Android có thể trả về `hasHardware: true`, `types: [1, 2]`, nhưng `isEnrolled: false` nếu người dùng chưa thêm vân tay hay khuôn mặt nào. Muốn quyết định có gọi được sinh trắc học ngay không, phải kết hợp kiểm tra `isEnrolledAsync()`."
+          },
+          {
+            "id": "s4",
+            "title": "Kiểm tra mức độ bảo mật đã đăng ký: getEnrolledLevelAsync và SecurityLevel",
+            "md": "`isEnrolledAsync()` chỉ trả về `true` hoặc `false` cho sinh trắc học, không phân biệt được máy có đặt mã PIN/Pattern hay sinh trắc học mạnh/yếu. Để biết chi tiết mức bảo mật cao nhất đang được đăng ký trên thiết bị, dùng `getEnrolledLevelAsync()`, trả về `Promise<SecurityLevel>`.\n\nEnum `SecurityLevel` gồm 4 mức chính:\n\n- `SecurityLevel.NONE` (`0`): thiết bị chưa cài đặt bất kỳ phương thức khóa màn hình hay xác thực nào.\n- `SecurityLevel.SECRET` (`1`): chỉ cài xác thực không phải sinh trắc học (PIN, Pattern, mật khẩu / Passcode thiết bị).\n- `SecurityLevel.BIOMETRIC_WEAK` (`2`): đã đăng ký sinh trắc học mức yếu, ví dụ nhận diện khuôn mặt 2D qua camera trên Android (trên iOS không có mức sinh trắc học yếu).\n- `SecurityLevel.BIOMETRIC_STRONG` (`3`): đã đăng ký sinh trắc học mức mạnh, ví dụ cảm biến vân tay đạt chuẩn bảo mật cao hoặc nhận diện khuôn mặt 3D như Face ID.\n\n```tsx\nconst level = await LocalAuthentication.getEnrolledLevelAsync();\nif (level === LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG) {\n  // Đủ điều kiện cho thao tác bảo mật cao\n}\n```\n\nLưu ý phiên bản: hằng số cũ `SecurityLevel.BIOMETRIC` đã bị đánh dấu `@deprecated`, cần dùng `SecurityLevel.BIOMETRIC_STRONG` hoặc `SecurityLevel.BIOMETRIC_WEAK` thay thế."
+          },
+          {
+            "id": "s5",
+            "title": "Luồng kiểm tra thiết bị để tùy biến giao diện sinh trắc học",
+            "md": "Khi mở màn hình Cài đặt bảo mật hoặc màn hình Mở khóa, ứng dụng nên kiểm tra đầy đủ trạng thái thiết bị theo 4 bước để hiển thị giao diện chính xác:\n\n1. Gọi `hasHardwareAsync()`: nếu `false`, ẩn tùy chọn sinh trắc học và chỉ hiển thị đăng nhập bằng mật khẩu hoặc Passcode.\n2. Gọi `supportedAuthenticationTypesAsync()`: dựa vào `AuthenticationType` để chọn nhãn nút và biểu tượng khớp với phần cứng (khuôn mặt hay vân tay).\n3. Gọi `isEnrolledAsync()` (hoặc `getEnrolledLevelAsync()` nếu cần phân biệt mức mạnh/yếu hay kiểm tra máy đã đặt khóa `SECRET` chưa).\n4. Nếu đủ điều kiện thì bật nút xác thực và gọi `authenticateAsync`; nếu máy có phần cứng nhưng `isEnrolledAsync()` là `false`, hiển thị thông báo gợi ý người dùng cài đặt sinh trắc học trong Cài đặt thiết bị hoặc chuyển sang Passcode dự phòng."
+          }
+        ],
+        "recap_vi": [
+          "supportedAuthenticationTypesAsync() trả về mảng AuthenticationType biểu thị các loại phần cứng sinh trắc học máy hỗ trợ, trả [] nếu không hỗ trợ.",
+          "Enum AuthenticationType gồm FINGERPRINT (1), FACIAL_RECOGNITION (2) và IRIS (3, chỉ Android).",
+          "Luôn kiểm tra mảng bằng types.includes(AuthenticationType.XXX) thay vì so sánh số nguyên 1, 2, 3.",
+          "supportedAuthenticationTypesAsync chỉ kiểm tra phần cứng, không cho biết người dùng đã đăng ký dữ liệu hay chưa.",
+          "getEnrolledLevelAsync() trả về mức bảo mật cao nhất đang được đăng ký dưới dạng enum SecurityLevel.",
+          "SecurityLevel gồm NONE (0), SECRET (1 - PIN/Pattern/Passcode), BIOMETRIC_WEAK (2 - khuôn mặt 2D Android) và BIOMETRIC_STRONG (3 - vân tay mạnh/Face ID).",
+          "Hằng số SecurityLevel.BIOMETRIC đã bị @deprecated; dùng BIOMETRIC_STRONG hoặc BIOMETRIC_WEAK thay thế.",
+          "Thứ tự tùy biến UI: kiểm tra hasHardwareAsync, lấy supportedAuthenticationTypesAsync để chọn nhãn/icon, kiểm tra isEnrolledAsync/getEnrolledLevelAsync rồi mới bật nút hoặc gợi ý cài đặt."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/",
+          "E:\\ReactNative\\biometric\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m12-l70-supported-auth-types-async",
+          "section": "s1",
+          "name": "supportedAuthenticationTypesAsync",
+          "kind": "function",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Trả về mảng các loại sinh trắc học (AuthenticationType) mà phần cứng thiết bị hỗ trợ.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l70-authentication-type",
+          "section": "s2",
+          "name": "AuthenticationType",
+          "kind": "type",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Enum liệt kê các loại phần cứng sinh trắc học: FINGERPRINT, FACIAL_RECOGNITION và IRIS.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l70-auth-type-iris",
+          "section": "s2",
+          "name": "AuthenticationType.IRIS",
+          "kind": "prop",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Hằng số đại diện cho phương thức quét mống mắt trên các thiết bị Android có cảm biến tương ứng.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l70-phan-biet-ba-ham-kiem-tra",
+          "section": "s3",
+          "name": "Phân biệt hasHardwareAsync, isEnrolledAsync và supportedAuthenticationTypesAsync",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Phân biệt kiểm tra có cảm biến, kiểm tra loại cảm biến phần cứng và kiểm tra người dùng đã đăng ký dữ liệu chưa.",
+          "source": "code:biometric/src/app/index.tsx"
+        },
+        {
+          "id": "m12-l70-get-enrolled-level-async",
+          "section": "s4",
+          "name": "getEnrolledLevelAsync",
+          "kind": "function",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Trả về mức độ bảo mật cao nhất (SecurityLevel) đang được đăng ký trên thiết bị.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l70-security-level",
+          "section": "s4",
+          "name": "SecurityLevel",
+          "kind": "type",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Enum phân cấp mức bảo mật đã đăng ký: NONE, SECRET, BIOMETRIC_WEAK và BIOMETRIC_STRONG.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/",
+          "note_vi": "Hằng số SecurityLevel.BIOMETRIC đã @deprecated; dùng BIOMETRIC_STRONG hoặc BIOMETRIC_WEAK."
+        },
+        {
+          "id": "m12-l70-security-level-strong-vs-weak",
+          "section": "s4",
+          "name": "SecurityLevel.BIOMETRIC_STRONG",
+          "kind": "prop",
+          "pkg": "expo-local-authentication",
+          "purpose_vi": "Mức bảo mật sinh trắc học mạnh (vân tay chuẩn bảo mật cao, Face ID 3D), khác với sinh trắc học yếu như khuôn mặt 2D.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        },
+        {
+          "id": "m12-l70-luong-kiem-tra-va-tuy-bien-ui",
+          "section": "s5",
+          "name": "Luồng kiểm tra thiết bị để tùy biến UI sinh trắc học",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Kiểm tra phần cứng, đọc loại hỗ trợ để chọn nhãn/icon, kiểm tra đã đăng ký rồi mới bật nút hoặc gợi ý thiết lập.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/local-authentication/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m12-l70-q01",
+          "item": "m12-l70-supported-auth-types-async",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm LocalAuthentication.supportedAuthenticationTypesAsync() trả về kết quả kiểu gì và dùng để làm gì?",
+          "options": [
+            "Mảng AuthenticationType cho biết phần cứng hỗ trợ loại nào",
+            "Giá trị boolean cho biết máy đã đăng ký vân tay chưa",
+            "Chuỗi tên phương thức duy nhất đang được đặt làm mặc định trên thiết bị",
+            "Object chứa toàn bộ dữ liệu vân tay và khuôn mặt đã lưu trong Cài đặt"
+          ],
+          "answer": 0,
+          "explain_vi": "supportedAuthenticationTypesAsync() trả về Promise<AuthenticationType[]> liệt kê các loại sinh trắc học máy hỗ trợ (có thể nhiều loại như [1, 2], hoặc [] nếu không có). Kiểm tra đã đăng ký là việc của isEnrolledAsync()."
+        },
+        {
+          "id": "m12-l70-q02",
+          "item": "m12-l70-supported-auth-types-async",
+          "type": "code-lam-gi",
+          "q": "Biến hasFace trong đoạn code trên cho biết điều gì?",
+          "code": "const types = await LocalAuthentication.supportedAuthenticationTypesAsync();\nconst hasFace = types.includes(\n  LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION\n);",
+          "options": [
+            "Người dùng đã đăng ký xong Face ID trong phần Cài đặt của máy",
+            "Phần cứng thiết bị có hỗ trợ nhận diện khuôn mặt hay không",
+            "Hộp thoại xác thực khuôn mặt vừa mở lên có quét thành công hay không",
+            "Thiết bị chỉ có nhận diện khuôn mặt và hoàn toàn không có vân tay"
+          ],
+          "answer": 1,
+          "explain_vi": "supportedAuthenticationTypesAsync() chỉ kiểm tra khả năng phần cứng nên hasFace cho biết máy có hỗ trợ nhận diện khuôn mặt hay không (có thể máy vẫn hỗ trợ thêm vân tay). Nó không kiểm tra trạng thái đã đăng ký hay kết quả quét."
+        },
+        {
+          "id": "m12-l70-q03",
+          "item": "m12-l70-supported-auth-types-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm vào chỗ trống để lấy mảng các loại sinh trắc học mà thiết bị hỗ trợ.",
+          "code": "const types = await LocalAuthentication.____();\nif (types.length === 0) {\n  console.log('Thiết bị không hỗ trợ sinh trắc học');\n}",
+          "options": [
+            "authenticateAsync",
+            "getEnrolledLevelAsync",
+            "supportedAuthenticationTypesAsync",
+            "supportedBiometricHardwareTypesAsync"
+          ],
+          "answer": 2,
+          "explain_vi": "supportedAuthenticationTypesAsync() trả về mảng các loại sinh trắc học hỗ trợ và trả mảng rỗng [] khi máy không hỗ trợ. getEnrolledLevelAsync trả về một mức SecurityLevel duy nhất, không phải mảng."
+        },
+        {
+          "id": "m12-l70-q04",
+          "item": "m12-l70-authentication-type",
+          "type": "ten-ra-cong-dung",
+          "q": "Enum AuthenticationType trong expo-local-authentication gồm những hằng số nào?",
+          "options": [
+            "TOUCH_ID, FACE_ID và PASSCODE",
+            "NONE, SECRET, BIOMETRIC_WEAK và BIOMETRIC_STRONG",
+            "FINGERPRINT, FACE_UNLOCK, PIN_CODE và PATTERN_LOCK",
+            "FINGERPRINT, FACIAL_RECOGNITION và IRIS"
+          ],
+          "answer": 3,
+          "explain_vi": "AuthenticationType có đúng 3 hằng số: FINGERPRINT (1), FACIAL_RECOGNITION (2) và IRIS (3). NONE, SECRET, BIOMETRIC_WEAK, BIOMETRIC_STRONG là các hằng số của enum SecurityLevel."
+        },
+        {
+          "id": "m12-l70-q05",
+          "item": "m12-l70-authentication-type",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên enum vào chỗ trống để kiểm tra thiết bị có hỗ trợ cảm biến vân tay hay không.",
+          "code": "const types = await LocalAuthentication.supportedAuthenticationTypesAsync();\nconst hasFingerprint = types.includes(\n  LocalAuthentication.____.FINGERPRINT\n);",
+          "options": [
+            "AuthenticationType",
+            "SecurityLevel",
+            "BiometricsSecurityLevel",
+            "LocalAuthenticationError"
+          ],
+          "answer": 0,
+          "explain_vi": "Hằng số FINGERPRINT thuộc enum AuthenticationType. SecurityLevel biểu thị mức độ bảo mật đã đăng ký, còn BiometricsSecurityLevel và LocalAuthenticationError là kiểu chuỗi union."
+        },
+        {
+          "id": "m12-l70-q06",
+          "item": "m12-l70-authentication-type",
+          "type": "phan-biet",
+          "q": "Vì sao nên so sánh phần tử của supportedAuthenticationTypesAsync() với hằng số AuthenticationType.FINGERPRINT thay vì viết thẳng số 1?",
+          "options": [
+            "Vì viết số 1 sẽ gây lỗi biên dịch TypeScript ngay lập tức",
+            "Giúp code dễ đọc, tránh dùng số ma thuật khó nhớ ý nghĩa từng loại",
+            "Vì trên iOS hằng số FINGERPRINT mang giá trị chuỗi 'touch_id' thay vì số",
+            "Vì mảng trả về chứa các object phức tạp nên chỉ so sánh được qua enum"
+          ],
+          "answer": 1,
+          "explain_vi": "AuthenticationType là enum số nguyên (1, 2, 3) trên cả Android và iOS, nên dùng hằng số giúp code rõ nghĩa thay vì số ma thuật khó nhớ."
+        },
+        {
+          "id": "m12-l70-q07",
+          "item": "m12-l70-auth-type-iris",
+          "type": "ten-ra-cong-dung",
+          "q": "Hằng số AuthenticationType.IRIS (giá trị 3) biểu thị loại xác thực nào và hỗ trợ trên nền tảng nào?",
+          "options": [
+            "Xác thực giọng nói bằng micro, hỗ trợ trên cả Android và iOS",
+            "Nhận diện khuôn mặt 3D bằng camera trước, chỉ hỗ trợ trên iOS",
+            "Quét mống mắt, chỉ hỗ trợ trên một số thiết bị Android",
+            "Cảm biến vân tay dưới màn hình, hoạt động trên mọi máy Android"
+          ],
+          "answer": 2,
+          "explain_vi": "AuthenticationType.IRIS đại diện cho cảm biến quét mống mắt và chỉ có trên Android. Nhận diện khuôn mặt là FACIAL_RECOGNITION, còn vân tay là FINGERPRINT."
+        },
+        {
+          "id": "m12-l70-q08",
+          "item": "m12-l70-auth-type-iris",
+          "type": "cong-dung-ra-ten",
+          "q": "Một số thiết bị Android hỗ trợ quét mống mắt sẽ trả về giá trị nào trong mảng của supportedAuthenticationTypesAsync()?",
+          "options": [
+            "SecurityLevel.SECRET",
+            "AuthenticationType.FINGERPRINT",
+            "AuthenticationType.FACIAL_RECOGNITION",
+            "AuthenticationType.IRIS"
+          ],
+          "answer": 3,
+          "explain_vi": "Quét mống mắt tương ứng hằng số AuthenticationType.IRIS (giá trị 3). FINGERPRINT là vân tay, FACIAL_RECOGNITION là khuôn mặt, còn SecurityLevel.SECRET là khóa PIN/Pattern."
+        },
+        {
+          "id": "m12-l70-q09",
+          "item": "m12-l70-phan-biet-ba-ham-kiem-tra",
+          "type": "phan-biet",
+          "q": "supportedAuthenticationTypesAsync() khác isEnrolledAsync() ở điểm cốt lõi nào?",
+          "options": [
+            "Hàm đầu cho biết loại phần cứng hỗ trợ; hàm sau cho biết đã đăng ký chưa",
+            "Hàm đầu trả boolean; hàm sau trả mảng các phương thức đã cài",
+            "Hàm đầu chỉ dùng để kiểm tra máy Android; hàm sau chỉ dùng cho thiết bị iOS",
+            "Hàm đầu tự mở hộp thoại quét thử; hàm sau chỉ đọc cờ cấu hình trong app.json"
+          ],
+          "answer": 0,
+          "explain_vi": "supportedAuthenticationTypesAsync() trả về mảng các loại cảm biến phần cứng máy có, còn isEnrolledAsync() trả về boolean cho biết người dùng đã đăng ký dữ liệu sinh trắc học trong Cài đặt hay chưa."
+        },
+        {
+          "id": "m12-l70-q10",
+          "item": "m12-l70-phan-biet-ba-ham-kiem-tra",
+          "type": "code-lam-gi",
+          "q": "Bộ kết quả log trên cho biết trạng thái nào của chiếc điện thoại Android này?",
+          "code": "// Kết quả log trên một máy Android:\n// hasHardware: true\n// isEnrolled: false\n// types: [1, 2]",
+          "options": [
+            "Máy không có cảm biến nên không thể dùng sinh trắc học",
+            "Máy có cả vân tay và khuôn mặt, nhưng người dùng chưa đăng ký loại nào",
+            "Người dùng đã đăng ký xong cả vân tay lẫn khuôn mặt nhưng app chưa xin quyền",
+            "Máy chỉ hỗ trợ quét mống mắt và đã sẵn sàng mở hộp thoại BiometricPrompt ngay"
+          ],
+          "answer": 1,
+          "explain_vi": "types là [1, 2] tương ứng FINGERPRINT và FACIAL_RECOGNITION nên phần cứng hỗ trợ cả hai; nhưng isEnrolled là false cho thấy người dùng chưa đăng ký sinh trắc học nào trong Cài đặt máy."
+        },
+        {
+          "id": "m12-l70-q11",
+          "item": "m12-l70-phan-biet-ba-ham-kiem-tra",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn chọn chữ trên nút là 'Mở khóa bằng Face ID' hay 'Mở khóa bằng vân tay' cho khớp phần cứng từng máy, cần gọi hàm nào?",
+          "options": [
+            "LocalAuthentication.hasHardwareAsync() để xem máy có cảm biến không",
+            "LocalAuthentication.isEnrolledAsync() để xem đã cài dữ liệu chưa",
+            "LocalAuthentication.supportedAuthenticationTypesAsync()",
+            "LocalAuthentication.cancelAuthenticate() để lấy danh sách cảm biến"
+          ],
+          "answer": 2,
+          "explain_vi": "Chỉ supportedAuthenticationTypesAsync() mới cho biết thiết bị hỗ trợ loại cảm biến cụ thể nào (vân tay hay khuôn mặt) để tùy biến câu chữ và icon. hasHardwareAsync và isEnrolledAsync chỉ trả true/false."
+        },
+        {
+          "id": "m12-l70-q12",
+          "item": "m12-l70-get-enrolled-level-async",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm LocalAuthentication.getEnrolledLevelAsync() dùng để làm gì?",
+          "options": [
+            "Đếm tổng số dấu vân tay đã lưu trong Cài đặt máy",
+            "Thay đổi mức bảo mật yêu cầu của hộp thoại BiometricPrompt trước khi gọi",
+            "Kiểm tra thiết bị có hỗ trợ quét mống mắt hay nhận diện khuôn mặt 3D không",
+            "Trả về mức bảo mật (SecurityLevel) cao nhất đã đăng ký trên máy"
+          ],
+          "answer": 3,
+          "explain_vi": "getEnrolledLevelAsync() trả về Promise<SecurityLevel> phản ánh mức bảo mật cao nhất mà người dùng đã thiết lập (NONE, SECRET, BIOMETRIC_WEAK hoặc BIOMETRIC_STRONG)."
+        },
+        {
+          "id": "m12-l70-q13",
+          "item": "m12-l70-get-enrolled-level-async",
+          "type": "phan-biet",
+          "q": "getEnrolledLevelAsync() cung cấp thông tin gì mà isEnrolledAsync() không phân biệt được?",
+          "options": [
+            "Phân biệt máy chỉ cài PIN/Pattern (SECRET) hay sinh trắc học yếu/mạnh",
+            "Phân biệt máy đang chạy trên Android hay trên iOS",
+            "Phân biệt tên từng ngón tay mà người dùng đã đăng ký trong phần Cài đặt máy",
+            "Phân biệt hộp thoại xác thực vừa rồi thất bại do người dùng hủy hay do khóa tạm"
+          ],
+          "answer": 0,
+          "explain_vi": "isEnrolledAsync() chỉ trả boolean về việc đã đăng ký sinh trắc học chưa. getEnrolledLevelAsync() phân biệt rõ 4 mức từ NONE, SECRET (chỉ có PIN/Pattern/Passcode) đến BIOMETRIC_WEAK và BIOMETRIC_STRONG."
+        },
+        {
+          "id": "m12-l70-q14",
+          "item": "m12-l70-get-enrolled-level-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm vào chỗ trống để lấy mức độ bảo mật đang được đăng ký trên thiết bị.",
+          "code": "const level = await LocalAuthentication.____();\nif (level === LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG) {\n  // Cho phép thực hiện giao dịch yêu cầu bảo mật cao\n}",
+          "options": [
+            "isEnrolledAsync",
+            "getEnrolledLevelAsync",
+            "supportedAuthenticationTypesAsync",
+            "hasHardwareAsync"
+          ],
+          "answer": 1,
+          "explain_vi": "getEnrolledLevelAsync() trả về giá trị thuộc enum SecurityLevel để so sánh với BIOMETRIC_STRONG. Các hàm còn lại trả boolean hoặc mảng AuthenticationType."
+        },
+        {
+          "id": "m12-l70-q15",
+          "item": "m12-l70-security-level",
+          "type": "ten-ra-cong-dung",
+          "q": "Giá trị SecurityLevel.SECRET (giá trị 1) do getEnrolledLevelAsync() trả về có ý nghĩa gì?",
+          "options": [
+            "Thiết bị chưa thiết lập bất kỳ phương thức khóa màn hình nào cả",
+            "Thiết bị đã đăng ký sinh trắc học mạnh như vân tay hoặc Face ID",
+            "Chỉ có khóa không sinh trắc học như PIN, Pattern, mật khẩu",
+            "Thiết bị đang lưu khóa mã hóa bí mật trong SecureStore của ứng dụng"
+          ],
+          "answer": 2,
+          "explain_vi": "SecurityLevel.SECRET biểu thị thiết bị đã bật khóa màn hình không phải sinh trắc học (PIN, Pattern, Password/Passcode). Chưa đặt khóa là NONE, còn vân tay/Face ID là BIOMETRIC_STRONG."
+        },
+        {
+          "id": "m12-l70-q16",
+          "item": "m12-l70-security-level",
+          "type": "code-lam-gi",
+          "q": "Khi nào thông báo Alert trong đoạn code trên được hiển thị?",
+          "code": "const level = await LocalAuthentication.getEnrolledLevelAsync();\nif (level === LocalAuthentication.SecurityLevel.NONE) {\n  Alert.alert('Chưa đặt khóa màn hình cho thiết bị');\n}",
+          "options": [
+            "Khi máy không có cảm biến vân tay nhưng đã đặt mã PIN",
+            "Khi người dùng bấm nút Hủy trên hộp thoại xác thực sinh trắc học đang mở",
+            "Khi máy chỉ đăng ký nhận diện khuôn mặt 2D thuộc mức sinh trắc học yếu",
+            "Khi thiết bị chưa cài bất kỳ khóa màn hình hay sinh trắc học nào"
+          ],
+          "answer": 3,
+          "explain_vi": "SecurityLevel.NONE (0) nghĩa là máy hoàn toàn chưa thiết lập khóa nào. Nếu máy đã đặt PIN thì trả về SECRET; nếu có khuôn mặt 2D thì trả về BIOMETRIC_WEAK."
+        },
+        {
+          "id": "m12-l70-q17",
+          "item": "m12-l70-security-level-strong-vs-weak",
+          "type": "phan-biet",
+          "q": "SecurityLevel.BIOMETRIC_STRONG khác SecurityLevel.BIOMETRIC_WEAK ở điểm nào?",
+          "options": [
+            "STRONG là vân tay/khuôn mặt 3D; WEAK như khuôn mặt 2D (không có trên iOS)",
+            "STRONG là mật khẩu 6 số; WEAK là mật khẩu 4 số trên máy",
+            "STRONG chỉ dùng khi thiết bị chạy Android; WEAK chỉ xuất hiện trên các máy iPhone",
+            "STRONG đã bị đánh dấu deprecated ở SDK 57; WEAK là hằng số mới dùng để thay thế"
+          ],
+          "answer": 0,
+          "explain_vi": "BIOMETRIC_STRONG là sinh trắc học mức mạnh (vân tay chuẩn bảo mật cao, Face ID 3D). BIOMETRIC_WEAK là sinh trắc học mức yếu như nhận diện khuôn mặt 2D bằng camera trên Android (trên iOS không có mức weak). Hằng số deprecated là SecurityLevel.BIOMETRIC."
+        },
+        {
+          "id": "m12-l70-q18",
+          "item": "m12-l70-security-level-strong-vs-weak",
+          "type": "cong-dung-ra-ten",
+          "q": "Hằng số SecurityLevel.BIOMETRIC đã bị đánh dấu @deprecated trong expo-local-authentication. Hằng số nào biểu thị sinh trắc học mức mạnh (như vân tay chuẩn cao hay Face ID) để dùng thay thế?",
+          "options": [
+            "SecurityLevel.SECRET",
+            "SecurityLevel.BIOMETRIC_STRONG",
+            "AuthenticationType.FACIAL_RECOGNITION",
+            "SecurityLevel.BIOMETRIC_WEAK"
+          ],
+          "answer": 1,
+          "explain_vi": "SecurityLevel.BIOMETRIC_STRONG thay cho SecurityLevel.BIOMETRIC khi cần kiểm tra sinh trắc học mạnh. BIOMETRIC_WEAK dành cho mức yếu, còn SECRET là khóa PIN/Pattern."
+        },
+        {
+          "id": "m12-l70-q19",
+          "item": "m12-l70-luong-kiem-tra-va-tuy-bien-ui",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự kiểm tra thiết bị để tùy biến giao diện sinh trắc học: (a) Gọi supportedAuthenticationTypesAsync() chọn nhãn/icon; (b) Kiểm tra hasHardwareAsync() xem có hiển thị mục sinh trắc học không; (c) Bật nút xác thực và gọi authenticateAsync() hoặc gợi ý vào Cài đặt; (d) Kiểm tra isEnrolledAsync() hoặc getEnrolledLevelAsync().",
+          "options": [
+            "c → b → a → d (gọi xác thực trước khi kiểm tra cảm biến)",
+            "d → a → b → c (kiểm tra đã đăng ký trước khi kiểm tra phần cứng)",
+            "b → a → d → c (phần cứng, loại, đăng ký, rồi UI)",
+            "a → c → b → d (chọn nhãn nút rồi gọi xác thực ngay lập tức)"
+          ],
+          "answer": 2,
+          "explain_vi": "Trước hết kiểm tra có phần cứng (b), lấy loại hỗ trợ để chọn nhãn/icon (a), kiểm tra đã đăng ký hay mức bảo mật (d), rồi mới bật nút gọi authenticateAsync hoặc gợi ý người dùng thiết lập (c)."
+        },
+        {
+          "id": "m12-l70-q20",
+          "item": "m12-l70-luong-kiem-tra-va-tuy-bien-ui",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi vào màn hình Cài đặt bảo mật, phát hiện hasHardwareAsync() là true nhưng isEnrolledAsync() là false. Ứng dụng nên xử lý giao diện thế nào?",
+          "options": [
+            "Tự gọi authenticateAsync() ngay để ép mở màn hình Cài đặt",
+            "Báo lỗi máy không có phần cứng sinh trắc học và tắt toàn bộ chức năng bảo mật",
+            "Tự tạo một dấu vân tay mặc định rồi lưu vào AsyncStorage để người dùng dùng tạm",
+            "Thông báo gợi ý người dùng cài sinh trắc học hoặc dùng Passcode dự phòng"
+          ],
+          "answer": 3,
+          "explain_vi": "Máy có cảm biến nhưng chưa đăng ký dữ liệu thì app nên thông báo để người dùng vào Cài đặt thêm vân tay/khuôn mặt, đồng thời cung cấp phương án dự phòng như Passcode. App không thể tự tạo dấu vân tay."
+        }
+      ]
+    }
+  ]
+}

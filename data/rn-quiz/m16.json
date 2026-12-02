@@ -1,0 +1,2657 @@
+{
+  "module": 16,
+  "title": "Ứng dụng Realtime với WebSocket",
+  "lessons": [
+    {
+      "lesson": 103,
+      "title": "Tổng quan về WebSocket trong React Native",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "WebSocket giữ một kết nối hai chiều mở liên tục giữa app và server, giúp server chủ động đẩy dữ liệu xuống ngay khi có sự kiện mới thay vì chờ app hỏi. Bài này giải thích WebSocket khác HTTP và polling thế nào, React Native hỗ trợ WebSocket ra sao, Socket.IO giải quyết thêm việc gì và khi nào nên dùng HTTP, WebSocket hay Push Notification.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "HTTP, Polling và bài toán Realtime",
+            "md": "Với **HTTP** truyền thống, mọi giao tiếp đi theo kiểu hỏi - đáp (request - response): app luôn là bên gửi yêu cầu trước, server trả lời rồi kết thúc lượt đó. Server không thể tự gửi tin nhắn mới tới app khi app không hỏi.\n\nĐể giả lập thời gian thực bằng HTTP, cách cũ là **polling**: app đặt hẹn giờ (ví dụ 2–3 giây một lần) gọi API hỏi server \"có dữ liệu mới chưa?\". Cách này có ba nhược điểm rõ rệt:\n\n- Tốn pin và lưu lượng mạng trên điện thoại vì gửi nhiều request rỗng.\n- Tăng tải cho server khi hàng nghìn thiết bị cùng hỏi liên tục.\n- Dữ liệu vẫn bị trễ tối đa bằng khoảng thời gian giữa hai lần hỏi.\n\nMột biến thể là **HTTP long-polling**: server giữ request chờ tới khi có dữ liệu mới rồi mới trả về, ngay sau đó client lại gửi request mới. Long-polling giảm số request rỗng nhưng vẫn phải lặp lại chu kỳ HTTP liên tục, kém hiệu quả hơn WebSocket khi trao đổi nhiều."
+          },
+          {
+            "id": "s2",
+            "title": "WebSocket là gì và luồng kết nối",
+            "md": "**WebSocket** là giao thức truyền thông hai chiều đồng thời (full-duplex) chạy trên một kết nối TCP duy nhất. Sau khi thiết lập xong, đường dây được giữ mở để cả client lẫn server đều chủ động gửi dữ liệu bất cứ lúc nào.\n\nLuồng hoạt động của một kết nối WebSocket gồm bốn bước:\n\n1. Client gửi một HTTP request mở đầu có header nâng cấp (Upgrade handshake) tới server.\n2. Server chấp nhận và phản hồi nâng cấp giao thức sang WebSocket, giữ mở kết nối TCP đó.\n3. Hai bên tự do gửi và nhận dữ liệu hai chiều liên tục mà không cần gửi lại header HTTP đầy đủ mỗi lần.\n4. Một trong hai bên đóng kết nối (hoặc mạng rớt) thì phiên kết nối kết thúc.\n\n```text\nHTTP:       App -- request --> Server -- response --> (xong)\nWebSocket:  App === kết nối giữ mở === Server\n            App -------------------> Server (gửi lúc nào cũng được)\n            App <------------------- Server (server tự đẩy xuống)\n```\n\nWebSocket dùng scheme `ws://` (không mã hóa, giống `http://`) và `wss://` (mã hóa TLS, giống `https://`). App phát hành thật nên dùng `wss://` để bảo mật và tránh bị Android hay iOS chặn lưu lượng không mã hóa."
+          },
+          {
+            "id": "s3",
+            "title": "WebSocket có sẵn trong React Native",
+            "md": "React Native tích hợp sẵn đối tượng toàn cục `WebSocket` theo chuẩn Web API, nên bạn có thể mở kết nối WebSocket thuần mà không cần cài thêm thư viện ngoài.\n\n```tsx\nconst ws = new WebSocket('wss://example.com/chat');\n\nws.onopen = () => {\n  ws.send(JSON.stringify({ type: 'hello', text: 'Xin chào' }));\n};\n\nws.onmessage = (event) => {\n  console.log('Nhận được:', event.data);\n};\n\nws.onerror = (error) => console.log('Lỗi:', error.message);\nws.onclose = (event) => console.log('Đã đóng:', event.code);\n```\n\nTuy nhiên, `WebSocket` thuần khá thấp cấp trong ứng dụng thực tế:\n\n- Mất mạng thì không tự kết nối lại, bạn phải tự viết cơ chế retry và heartbeat (ping/pong).\n- Chỉ gửi chuỗi hoặc dữ liệu nhị phân, nên phải tự `JSON.stringify` và `JSON.parse` cùng quy ước phân loại tin nhắn.\n- Không có sẵn khái niệm phòng (room), phân khu (namespace) hay xác nhận đã nhận tin (acknowledgement)."
+          },
+          {
+            "id": "s4",
+            "title": "Socket.IO là gì và khác gì WebSocket thuần",
+            "md": "**Socket.IO** là thư viện xây dựng tầng giao tiếp thời gian thực phía trên WebSocket và HTTP long-polling. Nó giải quyết sẵn các bài toán mà WebSocket thuần bỏ ngỏ:\n\n- **Tự kết nối lại (auto-reconnect)**: khi mạng chập chờn hoặc server khởi động lại, client tự thử nối lại theo cơ chế tăng dần thời gian chờ.\n- **Dự phòng giao thức (fallback)**: mặc định mở kết nối bằng HTTP long-polling rồi nâng cấp lên WebSocket; nếu mạng chặn WebSocket thì vẫn chạy được qua polling.\n- **Gửi nhận theo tên sự kiện**: tự tuần tự hóa object, mảng, chuỗi mà không cần tự gọi `JSON.stringify`.\n- **Tính năng mở rộng sẵn**: hỗ trợ room, namespace và acknowledgement (học ở Bài 106–108).\n\n**Chỗ hay nhầm:** Socket.IO **không phải** WebSocket thuần vì nó bọc thêm gói tin và giao thức riêng. Client tạo bằng `new WebSocket()` không nói chuyện được với server Socket.IO, và client `socket.io-client` cũng không kết nối được tới server WebSocket thuần. Hai đầu phải dùng cùng Socket.IO."
+          },
+          {
+            "id": "s5",
+            "title": "Bốn khái niệm cốt lõi của Socket.IO",
+            "md": "Trước khi cài đặt ở Bài 104, cần nhớ rõ bốn khái niệm xuất hiện xuyên suốt mọi bài Socket.IO:\n\n- **`socket`**: đại diện cho đường kết nối giữa **một** client và server. Ở phía server, mỗi thiết bị đang kết nối có một đối tượng `socket` riêng biệt.\n- **Sự kiện (event)**: tên định danh loại thông điệp, ví dụ `'chat:send'` hay `'chat:message'`. Hai bên tự quy ước tên và phải viết giống hệt nhau từng ký tự.\n- **`emit`**: hành động phát (gửi) một sự kiện kèm dữ liệu đi.\n- **`on`**: hành động đăng ký lắng nghe một sự kiện và chạy hàm xử lý khi sự kiện đó tới.\n\n```tsx\n// Gửi sự kiện\nsocket.emit('chat:send', { text: 'Chào bạn' });\n\n// Nghe sự kiện\nsocket.on('chat:message', (msg) => {\n  console.log(msg.text);\n});\n```"
+          },
+          {
+            "id": "s6",
+            "title": "Khi nào dùng HTTP, WebSocket và Push Notification",
+            "md": "WebSocket **không thay thế** HTTP. Một app hoàn chỉnh thường kết hợp cả ba kênh tùy tính chất công việc:\n\n- **HTTP (REST API)**: phù hợp cho thao tác hỏi - đáp một lần như đăng nhập, tải lịch sử tin nhắn, lấy danh sách sản phẩm, thêm/sửa/xóa hồ sơ hoặc tải file lên.\n- **WebSocket / Socket.IO**: phù hợp cho dữ liệu thay đổi liên tục khi người dùng **đang mở app**, như chat trực tiếp, theo dõi vị trí shipper, trạng thái đang nhập tin hay bảng tỉ số trực tiếp.\n- **Push Notification (FCM / Expo Notifications)**: dùng khi app **chạy nền hoặc đã tắt hẳn**. Hệ điều hành di động sẽ tạm dừng hoặc đóng kết nối socket để tiết kiệm pin khi app xuống nền; tài liệu chính thức của Socket.IO cũng nêu rõ Socket.IO không dành để làm dịch vụ chạy nền trên mobile.\n\nVí dụ trong app chat: mở màn hình thì gọi HTTP lấy 30 tin nhắn cũ, dùng Socket.IO nhận tin nhắn mới theo thời gian thực lúc đang xem, và gửi Push Notification nếu người nhận đang tắt app."
+          }
+        ],
+        "recap_vi": [
+          "HTTP theo kiểu hỏi - đáp do client khởi xướng; polling lặp lại request gây tốn pin, tốn băng thông và vẫn có độ trễ.",
+          "WebSocket nâng cấp từ HTTP handshake thành kết nối TCP hai chiều liên tục (ws:// hoặc wss://), server đẩy dữ liệu xuống bất cứ lúc nào.",
+          "React Native có sẵn đối tượng toàn cục WebSocket, nhưng không tự reconnect và phải tự parse JSON, tự quản lý phòng.",
+          "Socket.IO bổ sung tự reconnect, fallback HTTP long-polling sang WebSocket, giao tiếp theo sự kiện, room, namespace và ack.",
+          "Socket.IO có giao thức riêng nên không tương thích với WebSocket thuần; cả client và server phải cùng dùng Socket.IO.",
+          "Bốn khái niệm cốt lõi của Socket.IO: socket (kết nối của một client), event (tên sự kiện), emit (gửi), on (nghe).",
+          "App thật kết hợp HTTP cho CRUD/lịch sử, WebSocket cho realtime khi đang mở app, và Push Notification khi app chạy nền hay tắt."
+        ],
+        "sources": [
+          "https://reactnative.dev/docs/network#websocket-support",
+          "https://socket.io/docs/v4/",
+          "https://socket.io/how-to/use-with-react-native",
+          "E:\\ReactNative\\CHUAN-BI-MODULE-16-WEBSOCKET.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m16-l103-polling",
+          "section": "s1",
+          "name": "HTTP Polling",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Kỹ thuật gửi HTTP request lặp định kỳ để hỏi dữ liệu mới; tốn pin, tốn mạng và vẫn có độ trễ.",
+          "source": "docs:https://socket.io/docs/v4/"
+        },
+        {
+          "id": "m16-l103-websocket",
+          "section": "s2",
+          "name": "WebSocket",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Giao thức giữ mở một kết nối TCP hai chiều (ws://, wss://) để cả client và server tự do gửi dữ liệu.",
+          "source": "docs:https://reactnative.dev/docs/network#websocket-support"
+        },
+        {
+          "id": "m16-l103-luong-realtime",
+          "section": "s2",
+          "name": "Luồng kết nối WebSocket",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Bắt đầu bằng HTTP Upgrade handshake, giữ mở kết nối TCP, trao đổi hai chiều liên tục rồi đóng khi xong.",
+          "source": "docs:https://reactnative.dev/docs/network#websocket-support"
+        },
+        {
+          "id": "m16-l103-rn-websocket",
+          "section": "s3",
+          "name": "WebSocket có sẵn trong React Native",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "API toàn cục new WebSocket (onopen, onmessage, send) chạy không cần cài thêm nhưng không tự reconnect.",
+          "source": "docs:https://reactnative.dev/docs/network#websocket-support"
+        },
+        {
+          "id": "m16-l103-socketio",
+          "section": "s4",
+          "name": "Socket.IO",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Thư viện realtime cung cấp tự reconnect, fallback transport, gửi theo event, room, namespace và ack.",
+          "source": "docs:https://socket.io/docs/v4/"
+        },
+        {
+          "id": "m16-l103-socketio-vs-ws",
+          "section": "s4",
+          "name": "Socket.IO không tương thích WebSocket thuần",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Socket.IO dùng lớp giao thức riêng nên client WebSocket thuần không thể nối với server Socket.IO và ngược lại.",
+          "source": "docs:https://socket.io/docs/v4/"
+        },
+        {
+          "id": "m16-l103-event-emit-on",
+          "section": "s5",
+          "name": "Mô hình sự kiện: socket, event, emit, on",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Mỗi client ứng với một socket; hai bên trao đổi qua tên event bằng emit để gửi và on để lắng nghe.",
+          "source": "docs:https://socket.io/docs/v4/"
+        },
+        {
+          "id": "m16-l103-ws-http-push",
+          "section": "s6",
+          "name": "Chọn HTTP, WebSocket hay Push Notification",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dùng HTTP cho CRUD, WebSocket cho realtime khi mở app, và Push Notification khi app chạy nền hay tắt.",
+          "source": "docs:https://socket.io/how-to/use-with-react-native"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m16-l103-q01",
+          "item": "m16-l103-polling",
+          "type": "ten-ra-cong-dung",
+          "q": "Nhược điểm chính của việc dùng HTTP polling (hỏi server mỗi vài giây) cho tính năng chat trên điện thoại là gì?",
+          "options": [
+            "Tốn pin, tốn mạng do gửi nhiều request rỗng và tin vẫn bị trễ",
+            "HTTP không gửi được tiếng Việt hay dữ liệu dạng JSON",
+            "Android và iOS chặn toàn bộ request HTTP lặp lại sau vài chục giây",
+            "Server phải khởi động lại sau mỗi lượt client gửi yêu cầu kiểm tra"
+          ],
+          "answer": 0,
+          "explain_vi": "Polling tạo ra nhiều request rỗng làm hao pin, tốn băng thông, tăng tải server và tin nhắn vẫn trễ theo chu kỳ hỏi. HTTP vẫn gửi được JSON bình thường và không bị hệ điều hành chặn theo thời gian."
+        },
+        {
+          "id": "m16-l103-q02",
+          "item": "m16-l103-polling",
+          "type": "phan-biet",
+          "q": "HTTP long-polling khác polling thường ở điểm nào?",
+          "options": [
+            "Giữ mở một kết nối TCP duy nhất cho cả phiên",
+            "Server giữ request chờ có dữ liệu mới rồi mới trả về",
+            "Cho phép server tự khởi tạo kết nối mới tới app điện thoại bất cứ lúc nào",
+            "Chỉ chạy được khi thiết bị đang dùng Wi-Fi thay cho mạng di động"
+          ],
+          "answer": 1,
+          "explain_vi": "Với long-polling, server giữ request mở cho tới khi có dữ liệu mới rồi mới trả về, sau đó client lại gửi request khác. Giữ một kết nối TCP mở liên tục hai chiều là đặc điểm của WebSocket, không phải long-polling."
+        },
+        {
+          "id": "m16-l103-q03",
+          "item": "m16-l103-websocket",
+          "type": "ten-ra-cong-dung",
+          "q": "Điểm khác biệt cốt lõi của WebSocket so với HTTP truyền thống là gì?",
+          "options": [
+            "Chỉ truyền được chuỗi ngắn dưới 1 KB cho mỗi gói tin gửi đi",
+            "Tự lưu tin nhắn xuống bộ nhớ máy khi thiết bị bị rớt mạng",
+            "Giữ mở kết nối hai chiều để server tự đẩy tin",
+            "Kết nối trực tiếp giữa hai điện thoại mà không qua server"
+          ],
+          "answer": 2,
+          "explain_vi": "WebSocket giữ một kết nối TCP full-duplex liên tục nên cả client lẫn server đều chủ động gửi dữ liệu bất cứ lúc nào. Nó vẫn đi qua server và không tự lưu offline."
+        },
+        {
+          "id": "m16-l103-q04",
+          "item": "m16-l103-websocket",
+          "type": "phan-biet",
+          "q": "Trong WebSocket, scheme ws:// khác wss:// ở điểm nào?",
+          "options": [
+            "ws:// dùng cho Android, wss:// dùng cho iOS",
+            "ws:// truyền hai chiều còn wss:// chỉ nhận dữ liệu một chiều",
+            "ws:// là giao thức của Socket.IO còn wss:// là của WebSocket thuần",
+            "wss:// có mã hóa TLS giống https://, ws:// không mã hóa"
+          ],
+          "answer": 3,
+          "explain_vi": "wss:// là WebSocket chạy trên lớp mã hóa TLS (tương tự https://), được khuyến nghị khi phát hành thật để bảo mật và tránh bị hệ điều hành chặn lưu lượng cleartext."
+        },
+        {
+          "id": "m16-l103-q05",
+          "item": "m16-l103-luong-realtime",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng vòng đời một kết nối WebSocket: (a) hai bên gửi nhận hai chiều liên tục, (b) client gửi HTTP Upgrade handshake, (c) kết nối đóng khi xong hoặc rớt mạng, (d) server chấp nhận nâng cấp và giữ mở TCP.",
+          "options": [
+            "b → d → a → c (handshake, nâng cấp, trao đổi, đóng)",
+            "d → b → a → c (nâng cấp rồi mới gửi handshake)",
+            "b → a → d → c (trao đổi dữ liệu trước khi server chấp nhận nâng cấp)",
+            "a → b → d → c (trao đổi hai chiều xong rồi mới mở HTTP handshake)"
+          ],
+          "answer": 0,
+          "explain_vi": "Kết nối WebSocket luôn bắt đầu bằng HTTP Upgrade handshake từ client (b), server chấp nhận và giữ mở TCP (d), sau đó hai bên trao đổi hai chiều (a) cho đến khi đóng (c)."
+        },
+        {
+          "id": "m16-l103-q06",
+          "item": "m16-l103-luong-realtime",
+          "type": "ten-ra-cong-dung",
+          "q": "Bước khởi đầu để thiết lập một kết nối WebSocket diễn ra như thế nào?",
+          "options": [
+            "Server gửi gói đẩy xuống máy để mở cổng trước",
+            "Client gửi HTTP request có header nâng cấp (Upgrade)",
+            "App tải trước chứng chỉ của Socket.IO rồi mới bắt đầu gửi dữ liệu",
+            "Hệ điều hành tự mở sẵn một kênh WebSocket khi khởi động điện thoại"
+          ],
+          "answer": 1,
+          "explain_vi": "WebSocket luôn bắt đầu bằng một HTTP Upgrade handshake do client gửi lên; khi server đồng ý nâng cấp thì kết nối TCP được giữ mở cho trao đổi hai chiều."
+        },
+        {
+          "id": "m16-l103-q07",
+          "item": "m16-l103-rn-websocket",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dùng WebSocket thuần của React Native này làm gì?",
+          "code": "const ws = new WebSocket('wss://example.com/chat');\nws.onopen = () => {\n  ws.send(JSON.stringify({ text: 'Xin chào' }));\n};\nws.onmessage = (e) => console.log(e.data);",
+          "options": [
+            "Tạo server WebSocket ngay trong điện thoại của app",
+            "Mở WebSocket, gửi chuỗi JSON khi nối xong và log tin về",
+            "Tự kết nối lại mỗi 3 giây và tự parse JSON khi server gửi tin nhắn mới",
+            "Kết nối vào một server Socket.IO để tham gia phòng chat mặc định"
+          ],
+          "answer": 1,
+          "explain_vi": "new WebSocket() mở kết nối tới server; callback onopen chạy khi nối xong để gọi ws.send(), còn onmessage nhận dữ liệu ở e.data. WebSocket thuần không tự reconnect, không tự parse JSON và không tương thích server Socket.IO."
+        },
+        {
+          "id": "m16-l103-q08",
+          "item": "m16-l103-rn-websocket",
+          "type": "ten-ra-cong-dung",
+          "q": "Hạn chế lớn khi dùng đối tượng WebSocket có sẵn của React Native cho ứng dụng chat thực tế là gì?",
+          "options": [
+            "Chỉ chạy được trên web, không chạy trên Android",
+            "Không gửi được dữ liệu JSON nếu thiếu thư viện phụ trợ",
+            "Không tự reconnect, không có sẵn room hay gửi theo event",
+            "Bắt buộc phải tạo development build riêng mới chạy được trên Expo Go"
+          ],
+          "answer": 2,
+          "explain_vi": "React Native tích hợp sẵn WebSocket theo chuẩn Web API nên chạy được ngay trên Android/iOS, nhưng ở mức thấp: không tự kết nối lại, không chia room hay gửi theo sự kiện như Socket.IO."
+        },
+        {
+          "id": "m16-l103-q09",
+          "item": "m16-l103-socketio",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn có sẵn cơ chế tự kết nối lại khi rớt mạng, dự phòng HTTP long-polling và giao tiếp theo tên sự kiện, room, namespace thì chọn gì?",
+          "options": [
+            "Dùng fetch gọi API lặp lại theo chu kỳ bằng setInterval",
+            "Dùng đối tượng WebSocket thuần có sẵn trong React Native",
+            "Dùng AsyncStorage lưu chung tin nhắn giữa các thiết bị",
+            "Dùng thư viện Socket.IO ở cả client và server"
+          ],
+          "answer": 3,
+          "explain_vi": "Socket.IO cung cấp sẵn tự reconnect, fallback transport, gửi theo tên event, room, namespace và ack. WebSocket thuần không có các tính năng này, còn AsyncStorage chỉ lưu cục bộ trên một máy."
+        },
+        {
+          "id": "m16-l103-q10",
+          "item": "m16-l103-socketio",
+          "type": "ten-ra-cong-dung",
+          "q": "Cơ chế fallback transport mặc định của Socket.IO hoạt động như thế nào?",
+          "options": [
+            "Mở bằng HTTP long-polling rồi nâng cấp lên WebSocket",
+            "Chỉ mở WebSocket, bị chặn thì ngắt app ngay",
+            "Mở bằng WebSocket trước rồi hạ dần xuống gửi từng file qua giao thức FTP",
+            "Tự chuyển hết tin nhắn thời gian thực sang Push Notification khi mạng yếu"
+          ],
+          "answer": 0,
+          "explain_vi": "Mặc định Socket.IO bắt đầu bằng HTTP long-polling để bảo đảm nối được qua các mạng khắt khe, sau đó nâng cấp lên WebSocket; nếu WebSocket bị chặn thì vẫn duy trì qua polling."
+        },
+        {
+          "id": "m16-l103-q11",
+          "item": "m16-l103-socketio",
+          "type": "phan-biet",
+          "q": "So với WebSocket thuần, cách gửi một object JavaScript bằng Socket.IO khác ở điểm nào?",
+          "options": [
+            "Chỉ gửi được chuỗi thuần giống hệt WebSocket",
+            "Tự tuần tự hóa object theo event, khỏi gọi JSON.stringify",
+            "Bắt buộc mã hóa toàn bộ object sang chuỗi Base64 trước khi truyền đi",
+            "Chỉ hỗ trợ object phẳng, không gửi được mảng hay số nguyên"
+          ],
+          "answer": 1,
+          "explain_vi": "Socket.IO tự tuần tự hóa các cấu trúc dữ liệu hợp lệ như chuỗi, số, object, mảng khi emit sự kiện nên bạn không phải tự gọi JSON.stringify và JSON.parse."
+        },
+        {
+          "id": "m16-l103-q12",
+          "item": "m16-l103-socketio-vs-ws",
+          "type": "phan-biet",
+          "q": "Server được viết bằng thư viện socket.io. Nếu app React Native kết nối bằng new WebSocket('ws://...') thì điều gì xảy ra?",
+          "options": [
+            "Kết nối bình thường nhưng mất tính năng tự động kết nối lại",
+            "Kết nối được và vẫn vào phòng được nhưng không dùng namespace",
+            "Không tương thích giao thức nên không giao tiếp được",
+            "App tự tải thêm gói socket.io-client về để chuyển đổi giao thức"
+          ],
+          "answer": 2,
+          "explain_vi": "Socket.IO không phải là WebSocket thuần mà bọc thêm giao thức gói tin riêng phía trên. Vì vậy client WebSocket thuần không thể giao tiếp với server Socket.IO; hai đầu phải cùng dùng Socket.IO."
+        },
+        {
+          "id": "m16-l103-q13",
+          "item": "m16-l103-socketio-vs-ws",
+          "type": "cong-dung-ra-ten",
+          "q": "Backend của dự án đang dùng một server WebSocket thuần (không cài Socket.IO). Phía app React Native nên dùng gì để kết nối?",
+          "options": [
+            "Cài socket.io-client vì nó tương thích ngược với mọi server ws://",
+            "Dùng axios kèm header Upgrade: websocket",
+            "Truyền thêm tùy chọn transports: ['websocket'] vào hàm io()",
+            "Dùng WebSocket có sẵn vì socket.io-client không tương thích"
+          ],
+          "answer": 3,
+          "explain_vi": "socket.io-client chỉ nói chuyện được với server Socket.IO (kể cả khi đặt transports: ['websocket']). Với server WebSocket thuần, client phải dùng WebSocket chuẩn có sẵn."
+        },
+        {
+          "id": "m16-l103-q14",
+          "item": "m16-l103-event-emit-on",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong mô hình sự kiện của Socket.IO, cặp phương thức emit và on dùng để làm gì?",
+          "options": [
+            "emit để phát sự kiện đi, on để lắng nghe sự kiện đến",
+            "emit mở kết nối mới, on đóng kết nối lại",
+            "emit chỉ gọi được ở phía server, còn on chỉ gọi được ở phía ứng dụng client",
+            "emit dùng để lưu dữ liệu xuống máy, còn on dùng để đọc lại"
+          ],
+          "answer": 0,
+          "explain_vi": "emit phát một sự kiện kèm dữ liệu đi, còn on đăng ký hàm lắng nghe khi sự kiện cùng tên xuất hiện. Cả client và server đều dùng emit và on."
+        },
+        {
+          "id": "m16-l103-q15",
+          "item": "m16-l103-event-emit-on",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh đúng để đăng ký hàm xử lý khi nhận sự kiện 'chat:message'.",
+          "code": "____('chat:message', (msg) => {\n  console.log(msg.text);\n});",
+          "options": [
+            "socket.emit",
+            "socket.on",
+            "socket.send",
+            "socket.off"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.on(tênSựKiện, callback) dùng để lắng nghe sự kiện đến. socket.emit dùng để gửi đi, socket.send gửi sự kiện 'message', còn socket.off dùng để gỡ listener."
+        },
+        {
+          "id": "m16-l103-q16",
+          "item": "m16-l103-event-emit-on",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong Socket.IO, đối tượng socket đại diện cho thứ gì?",
+          "options": [
+            "Địa chỉ IP của máy chủ đang chạy Node.js",
+            "Toàn bộ tin nhắn đã từng gửi qua lại trên hệ thống chat",
+            "Đường kết nối riêng giữa một client với server",
+            "Tất cả mọi người dùng đang mở app gom thành một đối tượng duy nhất"
+          ],
+          "answer": 2,
+          "explain_vi": "Một socket biểu diễn đường dây kết nối của từng client riêng lẻ với server. Ở server, mỗi client vào sẽ tương ứng với một đối tượng socket khác nhau."
+        },
+        {
+          "id": "m16-l103-q17",
+          "item": "m16-l103-ws-http-push",
+          "type": "phan-biet",
+          "q": "Khi người dùng đã tắt hẳn app chat hoặc đưa app xuống nền, nên dùng cơ chế nào để báo có tin nhắn mới?",
+          "options": [
+            "Giữ kết nối Socket.IO mở vĩnh viễn chạy ngầm trong nền máy",
+            "Dùng HTTP polling cứ 2 giây đánh thức app dậy hỏi một lần",
+            "Dùng WebSocket thuần vì hệ điều hành di động không ngắt nó",
+            "Dùng Push Notification (FCM / Expo Notifications)"
+          ],
+          "answer": 3,
+          "explain_vi": "Android và iOS sẽ tạm dừng hoặc đóng socket khi app xuống nền để tiết kiệm pin, và Socket.IO không dành làm dịch vụ nền trên mobile. Trường hợp app nền hoặc đã tắt phải dùng Push Notification."
+        },
+        {
+          "id": "m16-l103-q18",
+          "item": "m16-l103-ws-http-push",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong app chat thực tế, cách kết hợp HTTP và WebSocket nào là hợp lý nhất?",
+          "options": [
+            "HTTP lấy lịch sử và đăng nhập; WebSocket nhận tin realtime",
+            "Chỉ dùng HTTP vì app không nên mở song song",
+            "Bỏ hẳn HTTP, chuyển toàn bộ đăng nhập và tải ảnh đại diện sang WebSocket",
+            "Dùng WebSocket để đăng nhập còn dùng HTTP polling để nhận tin mới"
+          ],
+          "answer": 0,
+          "explain_vi": "WebSocket không thay thế HTTP. App thật dùng HTTP cho các thao tác hỏi - đáp một lần (đăng nhập, tải lịch sử, CRUD) và dùng WebSocket cho cập nhật thời gian thực khi người dùng đang mở app."
+        }
+      ]
+    },
+    {
+      "lesson": 104,
+      "title": "Setup Socket.IO Client và Server",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Để app React Native giao tiếp thời gian thực với backend, ta cài gói socket.io cho server Node.js và socket.io-client cho dự án Expo. Bài này hướng dẫn khởi tạo server gắn với HTTP server, tạo một kết nối client duy nhất với các tùy chọn như transports và autoConnect, chọn đúng địa chỉ server trên thiết bị mobile và dọn dẹp listener trong useEffect.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Cài đặt và khởi tạo Socket.IO Server",
+            "md": "Phía backend nằm ở một thư mục `server/` riêng, cài Express và `socket.io`:\n\n```bash\nnpm init -y\nnpm install express socket.io\n```\n\nTạo một `httpServer` từ module `node:http` bọc ứng dụng Express, sau đó truyền `httpServer` vào `new Server()` của `socket.io`:\n\n```js\nconst { createServer } = require('node:http');\nconst express = require('express');\nconst { Server } = require('socket.io');\n\nconst app = express();\nconst httpServer = createServer(app);\nconst io = new Server(httpServer, {\n  cors: { origin: '*' },\n});\n\nhttpServer.listen(3002, () => {\n  console.log('Server chạy ở http://localhost:3002');\n});\n```\n\n- **Bắt buộc gọi `httpServer.listen(...)`**, không dùng `app.listen(...)`. Nếu gọi `app.listen`, Express sẽ tự tạo một HTTP server khác tách biệt nên Socket.IO không nhận được kết nối.\n- Tùy chọn `cors` cho phép client từ nguồn (origin) khác, chẳng hạn app chạy trên trình duyệt web ở cổng khác, kết nối tới server Socket.IO. Giá trị `origin: '*'` chỉ nên dùng khi học; sản phẩm thật cần liệt kê rõ domain được phép."
+          },
+          {
+            "id": "s2",
+            "title": "Lắng nghe kết nối phía server bằng io.on",
+            "md": "Trên server, gọi `io.on('connection', callback)` để xử lý mỗi khi có một client kết nối thành công.\n\n```js\nio.on('connection', (socket) => {\n  console.log('Client mới vào:', socket.id);\n\n  socket.on('disconnect', (reason) => {\n    console.log('Client thoát:', socket.id, reason);\n  });\n});\n```\n\n- `io` đại diện cho **cả server** (cụ thể là namespace mặc định `'/'`).\n- Tham số `socket` bên trong callback đại diện cho **từng client riêng lẻ**. Cứ mỗi thiết bị kết nối vào, callback chạy một lần với đối tượng `socket` và mã `socket.id` mới.\n- Sự kiện `'disconnect'` trên `socket` cho biết khi nào client đó rời đi kèm lý do `reason` (như mất mạng, đóng tab hay server chủ động ngắt)."
+          },
+          {
+            "id": "s3",
+            "title": "Cài đặt và khởi tạo Socket.IO Client trong Expo",
+            "md": "Trong thư mục project Expo, cài `socket.io-client`:\n\n```bash\nnpx expo install socket.io-client\n```\n\nVì `socket.io-client` viết thuần bằng JavaScript (không cần native module riêng), nó chạy được ngay trong **Expo Go** mà không bắt buộc phải tạo development build.\n\nKhởi tạo socket bằng hàm `io(url, options)` trong một file riêng (ví dụ `src/lib/socket.ts`) để **cả app dùng chung một kết nối**:\n\n```ts\nimport { io } from 'socket.io-client';\n\nconst SERVER_URL = 'http://localhost:3002';\n\nexport const socket = io(SERVER_URL, {\n  transports: ['websocket'],\n  autoConnect: true,\n});\n```\n\n- Không gọi `io()` trực tiếp trong component màn hình, vì mỗi lần component mount lại sẽ mở thêm một kết nối trùng lặp.\n- `transports`: danh sách và thứ tự giao thức truyền tải. Mặc định Socket.IO thử `['polling', 'websocket', 'webtransport']` (mở HTTP long-polling trước rồi nâng cấp lên WebSocket). Khi đặt `transports: ['websocket']`, client bỏ qua bước polling và mở thẳng WebSocket.\n- `autoConnect`: mặc định là `true` (kết nối ngay khi gọi `io()`). Đặt `autoConnect: false` nếu muốn trì hoãn kết nối (ví dụ chờ đăng nhập xong có token) rồi tự gọi `socket.connect()` khi sẵn sàng."
+          },
+          {
+            "id": "s4",
+            "title": "Địa chỉ server khi kết nối từ thiết bị mobile",
+            "md": "Trên điện thoại thật hoặc Android Emulator, `localhost` trỏ về **chính thiết bị đó** chứ không phải máy tính đang chạy server Node.js. Tùy môi trường chạy thử, cần chọn đúng địa chỉ:\n\n- **Android Emulator**: dùng `http://10.0.2.2:3002` vì `10.0.2.2` là địa chỉ ánh xạ tới `localhost` của máy tính chủ.\n- **Điện thoại Android cắm cáp USB**: giữ `http://localhost:3002` và chạy lệnh `adb reverse tcp:3002 tcp:3002` để chuyển cổng 3002 của điện thoại về máy tính (cần chạy lại mỗi khi rút cắm cáp).\n- **Điện thoại cùng Wi-Fi**: dùng IP LAN của máy tính như `http://192.168.1.10:3002` (xem bằng `ipconfig`), bảo đảm tường lửa cho phép cổng đó.\n- **Trình duyệt web hoặc iOS Simulator**: dùng trực tiếp `http://localhost:3002`.\n\nKhi phát hành bản thật trên Android (API 28+) và iOS, lưu lượng `http://` không mã hóa bị chặn mặc định nên server cần dùng `https://`."
+          },
+          {
+            "id": "s5",
+            "title": "Sự kiện vòng đời client và thuộc tính socket.connected",
+            "md": "Phía client có ba sự kiện vòng đời quan trọng để theo dõi trạng thái đường truyền:\n\n- `'connect'`: kích hoạt khi kết nối tới server thành công (cả lần đầu lẫn mỗi lần tự nối lại).\n- `'disconnect'`: kích hoạt khi mất kết nối, nhận tham số `reason`. Nếu mất mạng hoặc server khởi động lại, Socket.IO tự động kết nối lại; riêng trường hợp server gọi `socket.disconnect()` (`'io server disconnect'`) hoặc chính client gọi `socket.disconnect()` (`'io client disconnect'`), client **không tự nối lại** mà phải gọi `socket.connect()` thủ công.\n- `'connect_error'`: kích hoạt khi kết nối thất bại (sai URL, server tắt, mạng lỗi hoặc bị middleware phía server từ chối).\n\nThuộc tính boolean `socket.connected` cho biết tại thời điểm hiện tại socket đã nối hay chưa. Vì socket được tạo ngoài component, nó có thể đã kết nối xong **trước khi** màn hình mở và gắn `socket.on('connect', ...)`. Khi đó sự kiện `'connect'` đã trôi qua, nên trong `useEffect` cần kiểm tra `if (socket.connected)` để đồng bộ state ngay."
+          },
+          {
+            "id": "s6",
+            "title": "Đăng ký listener trong useEffect và dọn dẹp bằng socket.off",
+            "md": "Mọi lời gọi `socket.on(...)` trong component React Native cần đặt trong `useEffect`, và hàm cleanup trả về phải gọi `socket.off(...)` kèm **đúng tham chiếu hàm** đã đăng ký.\n\n```tsx\nuseEffect(() => {\n  const onConnect = () => setConnected(true);\n  const onDisconnect = () => setConnected(false);\n  const onError = (err: Error) => console.log(err.message);\n\n  if (socket.connected) onConnect();\n  socket.on('connect', onConnect);\n  socket.on('disconnect', onDisconnect);\n  socket.on('connect_error', onError);\n\n  return () => {\n    socket.off('connect', onConnect);\n    socket.off('disconnect', onDisconnect);\n    socket.off('connect_error', onError);\n  };\n}, []);\n```\n\n- Nếu quên gọi `socket.off`, mỗi lần rời rồi mở lại màn hình sẽ chồng thêm một listener mới, làm một sự kiện kích hoạt nhiều lần và tin nhắn bị lặp.\n- Truyền đúng tên hàm `socket.off('connect', onConnect)` chỉ gỡ listener của màn hình này. Nếu viết `socket.off('connect')` không kèm callback, mọi listener của sự kiện `'connect'` ở các nơi khác dùng chung `socket` cũng bị xóa sạch."
+          }
+        ],
+        "recap_vi": [
+          "Phía server cài socket.io, tạo new Server(httpServer, { cors }) và bắt buộc chạy bằng httpServer.listen() thay vì app.listen().",
+          "Trên server, io đại diện cả server, còn tham số socket trong io.on('connection', (socket) => ...) là từng client riêng lẻ.",
+          "Phía Expo cài socket.io-client (JS thuần, chạy được trên Expo Go) và khởi tạo một socket dùng chung trong file riêng bằng io().",
+          "transports chỉnh thứ tự giao thức (như ['websocket']); autoConnect: false trì hoãn kết nối tới khi gọi socket.connect().",
+          "URL server khi phát triển: Android Emulator dùng 10.0.2.2, điện thoại USB dùng adb reverse, Wi-Fi dùng IP LAN của máy tính.",
+          "Theo dõi kết nối bằng connect, disconnect, connect_error và kiểm tra socket.connected trong useEffect nếu màn hình mở sau lúc nối xong.",
+          "Luôn gỡ listener trong cleanup của useEffect bằng socket.off(event, handler) với đúng tham chiếu hàm để tránh nhân đôi sự kiện."
+        ],
+        "sources": [
+          "https://socket.io/docs/v4/server-installation/",
+          "https://socket.io/docs/v4/client-initialization/",
+          "https://socket.io/docs/v4/client-options/",
+          "https://socket.io/how-to/use-with-react-native",
+          "E:\\ReactNative\\realtime-chat\\server\\index.js",
+          "E:\\ReactNative\\realtime-chat\\src\\lib\\socket.ts",
+          "E:\\ReactNative\\realtime-chat\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m16-l104-server",
+          "section": "s1",
+          "name": "Server",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Lớp khởi tạo Socket.IO server gắn vào httpServer của Node.js để nhận kết nối realtime.",
+          "source": "docs:https://socket.io/docs/v4/server-installation/"
+        },
+        {
+          "id": "m16-l104-cors",
+          "section": "s1",
+          "name": "cors",
+          "kind": "prop",
+          "pkg": "socket.io",
+          "purpose_vi": "Tùy chọn trên Socket.IO server cho phép client từ nguồn (origin) khác như trình duyệt kết nối.",
+          "source": "docs:https://socket.io/docs/v4/handling-cors/"
+        },
+        {
+          "id": "m16-l104-io-on",
+          "section": "s2",
+          "name": "io.on",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Đăng ký hàm xử lý sự kiện trên server, phổ biến nhất là 'connection' mỗi khi có client mới vào.",
+          "source": "docs:https://socket.io/docs/v4/server-instance/"
+        },
+        {
+          "id": "m16-l104-io",
+          "section": "s3",
+          "name": "io",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Khởi tạo đối tượng socket phía client kết nối tới URL server kèm các tùy chọn cấu hình.",
+          "source": "docs:https://socket.io/docs/v4/client-initialization/"
+        },
+        {
+          "id": "m16-l104-transports",
+          "section": "s3",
+          "name": "transports",
+          "kind": "prop",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Danh sách và thứ tự giao thức truyền tải, ví dụ ['websocket'] để nối thẳng bỏ qua HTTP polling.",
+          "source": "docs:https://socket.io/docs/v4/client-options/#transports"
+        },
+        {
+          "id": "m16-l104-auto-connect",
+          "section": "s3",
+          "name": "autoConnect",
+          "kind": "prop",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Quyết định socket tự kết nối ngay khi gọi io() hay đợi app gọi socket.connect() thủ công.",
+          "source": "docs:https://socket.io/docs/v4/client-options/#autoconnect"
+        },
+        {
+          "id": "m16-l104-dia-chi-ket-noi",
+          "section": "s4",
+          "name": "Địa chỉ kết nối từ thiết bị mobile",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Trỏ URL server trên máy tính qua 10.0.2.2 (Android Emulator), adb reverse (USB) hoặc IP LAN (Wi-Fi).",
+          "source": "docs:https://socket.io/how-to/use-with-react-native"
+        },
+        {
+          "id": "m16-l104-socket-connected",
+          "section": "s5",
+          "name": "socket.connected",
+          "kind": "prop",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Cờ boolean cho biết socket hiện có đang kết nối với server hay không.",
+          "source": "docs:https://socket.io/docs/v4/client-socket-instance/#socketconnected"
+        },
+        {
+          "id": "m16-l104-su-kien-vong-doi",
+          "section": "s5",
+          "name": "Sự kiện connect, disconnect, connect_error",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Ba sự kiện chuẩn phía client báo kết nối thành công, ngắt kết nối và lỗi kết nối.",
+          "source": "docs:https://socket.io/docs/v4/client-socket-instance/"
+        },
+        {
+          "id": "m16-l104-socket-off",
+          "section": "s6",
+          "name": "socket.off",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Gỡ bỏ listener trong cleanup của useEffect để tránh nhận trùng sự kiện khi màn hình mount lại.",
+          "source": "docs:https://socket.io/how-to/use-with-react"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m16-l104-q01",
+          "item": "m16-l104-server",
+          "type": "code-lam-gi",
+          "q": "Vì sao đoạn code server này gọi httpServer.listen(3002) thay vì app.listen(3002)?",
+          "code": "const app = express();\nconst httpServer = createServer(app);\nconst io = new Server(httpServer, { cors: { origin: '*' } });\nhttpServer.listen(3002);",
+          "options": [
+            "Vì Socket.IO gắn vào httpServer; app.listen tạo server HTTP khác",
+            "Vì Express 5 đã bỏ hẳn hàm app.listen(port)",
+            "Vì app.listen chỉ mở cổng cho trình duyệt web, không mở cho máy ảo Android",
+            "Vì httpServer.listen tự động bật mã hóa HTTPS mà không cần chứng chỉ"
+          ],
+          "answer": 0,
+          "explain_vi": "new Server(httpServer) gắn Socket.IO vào chính httpServer đó. Nếu gọi app.listen(), Express tạo thêm một HTTP server khác không gắn Socket.IO nên client không thể kết nối."
+        },
+        {
+          "id": "m16-l104-q02",
+          "item": "m16-l104-server",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên lớp khởi tạo Socket.IO server gắn vào httpServer.",
+          "code": "const { createServer } = require('node:http');\nconst { Server } = require('socket.io');\nconst httpServer = createServer(app);\nconst io = new ____(httpServer);",
+          "options": [
+            "SocketClient",
+            "Server",
+            "SocketIO",
+            "Namespace"
+          ],
+          "answer": 1,
+          "explain_vi": "Gói socket.io v4 export lớp Server để khởi tạo server bằng new Server(httpServer, options). Namespace là lớp kênh con bên trong server, còn SocketClient và SocketIO không phải tên lớp export này."
+        },
+        {
+          "id": "m16-l104-q03",
+          "item": "m16-l104-cors",
+          "type": "ten-ra-cong-dung",
+          "q": "Tùy chọn cors trong new Server(httpServer, { cors: { origin: '*' } }) dùng để làm gì?",
+          "options": [
+            "Mã hóa toàn bộ tin nhắn giữa app và server",
+            "Giới hạn tối đa số lượng thiết bị được kết nối cùng lúc",
+            "Cho phép client từ nguồn (origin) khác như web kết nối vào",
+            "Bắt buộc mọi client phải gửi kèm token xác thực trong bước handshake"
+          ],
+          "answer": 2,
+          "explain_vi": "Tùy chọn cors cho phép client chạy ở origin khác (như trình duyệt web mở từ cổng Expo khác) kết nối tới Socket.IO server mà không bị trình duyệt chặn. Nó không mã hóa tin nhắn hay kiểm tra token."
+        },
+        {
+          "id": "m16-l104-q04",
+          "item": "m16-l104-cors",
+          "type": "cong-dung-ra-ten",
+          "q": "App chạy trên Expo Go nối server bình thường, nhưng mở bản web trên trình duyệt lại bị chặn do khác cổng. Cần thêm tùy chọn nào vào new Server()?",
+          "options": [
+            "transports: ['websocket']",
+            "allowUpgrades: true",
+            "pingTimeout: 20000",
+            "cors: { origin: '*' }"
+          ],
+          "answer": 3,
+          "explain_vi": "Trình duyệt áp dụng chính sách CORS khi origin khác nhau, nên cần cấu hình cors trên Socket.IO server (khi học có thể để origin: '*'). transports, allowUpgrades hay pingTimeout không giải quyết lỗi CORS."
+        },
+        {
+          "id": "m16-l104-q05",
+          "item": "m16-l104-io-on",
+          "type": "ten-ra-cong-dung",
+          "q": "Trên server Socket.IO, callback bên trong io.on('connection', (socket) => { ... }) chạy khi nào?",
+          "options": [
+            "Chạy mỗi khi có một client mới kết nối thành công vào server",
+            "Chỉ chạy đúng một lần lúc khởi động file server",
+            "Chạy mỗi khi có một client bất kỳ gửi tin nhắn chat lên phòng chung",
+            "Chạy sau khi tất cả client đã ngắt kết nối khỏi server Node.js"
+          ],
+          "answer": 0,
+          "explain_vi": "Mỗi thiết bị mới nối vào server sẽ kích hoạt sự kiện 'connection' một lần với đối tượng socket riêng. Tin nhắn gửi lên được nghe bằng socket.on(...) bên trong callback đó."
+        },
+        {
+          "id": "m16-l104-q06",
+          "item": "m16-l104-io-on",
+          "type": "code-lam-gi",
+          "q": "Trong đoạn code server này, io và socket đóng vai trò gì?",
+          "code": "io.on('connection', (socket) => {\n  console.log('Vào:', socket.id);\n  socket.on('disconnect', (reason) => {\n    console.log('Ra:', socket.id, reason);\n  });\n});",
+          "options": [
+            "io là client đầu tiên, socket là server",
+            "io đại diện cả server, mỗi socket ứng với một client",
+            "io chỉ dùng để ghi log hệ thống, còn socket giữ danh sách toàn bộ phòng",
+            "io và socket là hai tên gọi khác nhau cho cùng một đối tượng"
+          ],
+          "answer": 1,
+          "explain_vi": "io là đối tượng đại diện cả Socket.IO server (namespace '/'), còn socket trong callback 'connection' đại diện cho đường kết nối của từng client riêng biệt."
+        },
+        {
+          "id": "m16-l104-q07",
+          "item": "m16-l104-io",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong gói socket.io-client, hàm nào dùng để tạo đối tượng socket kết nối tới URL server?",
+          "options": [
+            "createSocket(url)",
+            "new Server(url)",
+            "io(url, opts)",
+            "openSocket(url)"
+          ],
+          "answer": 2,
+          "explain_vi": "socket.io-client export hàm io(url, opts) để khởi tạo đối tượng socket kết nối tới server. new Server() là lớp phía server của gói socket.io."
+        },
+        {
+          "id": "m16-l104-q08",
+          "item": "m16-l104-io",
+          "type": "phan-biet",
+          "q": "Vì sao nên gọi io(SERVER_URL) một lần trong file module riêng thay vì gọi trực tiếp bên trong component màn hình?",
+          "options": [
+            "Vì io() không chạy được trong file .tsx",
+            "Vì Expo Go chỉ cho phép import socket.io-client trong thư mục lib",
+            "Vì gọi ngoài component mới bật được tính năng tự động kết nối lại của gói",
+            "Để cả app dùng chung 1 socket, tránh mở trùng kết nối mỗi lần render"
+          ],
+          "answer": 3,
+          "explain_vi": "Đặt io() trong module riêng tạo ra một socket dùng chung toàn app. Nếu gọi trong component, mỗi lần màn hình mount lại sẽ mở thêm kết nối mới tới server."
+        },
+        {
+          "id": "m16-l104-q09",
+          "item": "m16-l104-io",
+          "type": "ten-ra-cong-dung",
+          "q": "Để chạy thử socket.io-client trong project Expo SDK 58, có bắt buộc tạo development build không?",
+          "options": [
+            "Không, vì gói là JS thuần nên chạy được trên Expo Go",
+            "Có, vì Socket.IO cần liên kết thêm native module Android và iOS",
+            "Có, vì Expo Go không hỗ trợ WebSocket lẫn HTTP long-polling",
+            "Chỉ chạy được trên Expo Go của iOS, còn Android bắt buộc dev build"
+          ],
+          "answer": 0,
+          "explain_vi": "socket.io-client chỉ viết bằng JavaScript và dùng API mạng có sẵn của React Native nên chạy trực tiếp được trên Expo Go ở cả Android và iOS."
+        },
+        {
+          "id": "m16-l104-q10",
+          "item": "m16-l104-transports",
+          "type": "ten-ra-cong-dung",
+          "q": "Tùy chọn transports trong io(url, { transports: ['websocket'] }) làm thay đổi điều gì?",
+          "options": [
+            "Biến client Socket.IO thành WebSocket thuần",
+            "Ép client nối thẳng bằng WebSocket, bỏ bước HTTP long-polling",
+            "Bắt buộc server chỉ chấp nhận kết nối có chứng chỉ bảo mật wss://",
+            "Tắt tính năng tự động kết nối lại khi điện thoại bị mất sóng"
+          ],
+          "answer": 1,
+          "explain_vi": "Mặc định Socket.IO bắt đầu từ 'polling' rồi mới nâng cấp lên 'websocket'. Đặt transports: ['websocket'] bỏ qua long-polling để nối thẳng WebSocket, nhưng vẫn dùng giao thức Socket.IO chứ không thành WebSocket thuần."
+        },
+        {
+          "id": "m16-l104-q11",
+          "item": "m16-l104-transports",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên tùy chọn để cấu hình giao thức truyền tải kết nối thẳng bằng WebSocket.",
+          "code": "export const socket = io(SERVER_URL, {\n  ____: ['websocket'],\n});",
+          "options": [
+            "protocols",
+            "connections",
+            "transports",
+            "upgradeTypes"
+          ],
+          "answer": 2,
+          "explain_vi": "Tùy chọn transports nhận mảng tên giao thức truyền tải như ['websocket'] hoặc ['polling', 'websocket']. Ba tên còn lại không phải tùy chọn chọn transport của Socket.IO."
+        },
+        {
+          "id": "m16-l104-q12",
+          "item": "m16-l104-auto-connect",
+          "type": "code-lam-gi",
+          "q": "Với cấu hình trên, điều gì xảy ra ngay sau khi dòng code chạy?",
+          "code": "export const socket = io(SERVER_URL, {\n  autoConnect: false,\n});",
+          "options": [
+            "Socket nối ngay rồi tự ngắt sau 5 giây",
+            "Socket kết nối ngay nhưng tắt hoàn toàn tính năng reconnect",
+            "Socket chỉ thử kết nối khi người dùng mở màn hình và bấm gửi tin đầu tiên",
+            "Socket chưa tự nối; app phải chủ động gọi socket.connect()"
+          ],
+          "answer": 3,
+          "explain_vi": "Mặc định autoConnect là true nên gọi io() sẽ nối ngay. Khi đặt autoConnect: false, đối tượng socket được tạo sẵn nhưng chỉ kết nối lúc bạn chủ động gọi socket.connect()."
+        },
+        {
+          "id": "m16-l104-q13",
+          "item": "m16-l104-auto-connect",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn khởi tạo biến socket sẵn trong file riêng nhưng chỉ bắt đầu kết nối sau khi người dùng đăng nhập xong. Dùng tùy chọn nào của io()?",
+          "options": [
+            "autoConnect: false",
+            "connect: false",
+            "reconnection: false",
+            "manualConnect: true"
+          ],
+          "answer": 0,
+          "explain_vi": "autoConnect: false ngăn socket tự nối ngay lúc khởi tạo. reconnection: false chỉ tắt tự động nối lại sau khi đã mất mạng; hai tên còn lại không tồn tại trong tùy chọn của io()."
+        },
+        {
+          "id": "m16-l104-q14",
+          "item": "m16-l104-dia-chi-ket-noi",
+          "type": "phan-biet",
+          "q": "Server chạy trên máy tính ở cổng 3002. App mở trên Android Emulator phải dùng URL nào để kết nối tới server đó?",
+          "options": [
+            "http://127.0.0.1:3002",
+            "http://10.0.2.2:3002",
+            "http://localhost:3002",
+            "http://10.0.2.15:3002"
+          ],
+          "answer": 1,
+          "explain_vi": "Trong Android Emulator, localhost và 127.0.0.1 trỏ về chính máy ảo; địa chỉ đặc biệt 10.0.2.2 mới ánh xạ tới localhost của máy tính chủ."
+        },
+        {
+          "id": "m16-l104-q15",
+          "item": "m16-l104-dia-chi-ket-noi",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi chạy app trên điện thoại Android thật cắm cáp USB muốn dùng URL http://localhost:3002 để gọi server trên máy tính, cần chạy thêm lệnh nào?",
+          "options": [
+            "adb connect localhost:3002",
+            "adb push localhost:3002",
+            "adb reverse tcp:3002 tcp:3002",
+            "adb shell am start http://localhost:3002"
+          ],
+          "answer": 2,
+          "explain_vi": "adb reverse tcp:3002 tcp:3002 chuyển tiếp cổng 3002 trên điện thoại qua cáp USB về cổng 3002 của máy tính, nên điện thoại gọi được http://localhost:3002."
+        },
+        {
+          "id": "m16-l104-q16",
+          "item": "m16-l104-socket-connected",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong useEffect của màn hình chat, vì sao ngoài việc lắng nghe sự kiện 'connect', ta còn nên kiểm tra if (socket.connected)?",
+          "options": [
+            "Vì sự kiện 'connect' không chạy trên Android",
+            "Vì kiểm tra socket.connected sẽ tự động kích hoạt kết nối lại",
+            "Vì nếu không kiểm tra trước thì lời gọi socket.on('connect') sẽ báo lỗi",
+            "Vì socket có thể đã nối xong trước khi màn hình mở và gắn listener"
+          ],
+          "answer": 3,
+          "explain_vi": "Sự kiện 'connect' chỉ phát đúng thời điểm kết nối hoàn tất. Nếu socket dùng chung đã kết nối trước khi màn hình mount, màn hình sẽ bỏ lỡ sự kiện đó và hiện sai trạng thái nếu không kiểm tra socket.connected."
+        },
+        {
+          "id": "m16-l104-q17",
+          "item": "m16-l104-socket-connected",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính kiểm tra socket đã ở trạng thái kết nối sẵn hay chưa.",
+          "code": "useEffect(() => {\n  const onConnect = () => setConnected(true);\n  if (____) onConnect();\n  socket.on('connect', onConnect);\n  return () => { socket.off('connect', onConnect); };\n}, []);",
+          "options": [
+            "socket.connected",
+            "socket.connecting",
+            "socket.isConnected",
+            "socket.disconnected"
+          ],
+          "answer": 0,
+          "explain_vi": "socket.connected là thuộc tính boolean true khi socket đang nối tới server. socket.disconnected có giá trị ngược lại, còn socket.connecting và socket.isConnected không tồn tại."
+        },
+        {
+          "id": "m16-l104-q18",
+          "item": "m16-l104-su-kien-vong-doi",
+          "type": "ten-ra-cong-dung",
+          "q": "Sự kiện 'connect_error' phía client Socket.IO được phát ra khi nào?",
+          "options": [
+            "Khi người dùng gửi tin nhắn rỗng lên server",
+            "Khi không nối được tới server hoặc bị middleware từ chối",
+            "Khi kết nối đang hoạt động bình thường nhưng thiết bị chuyển sang nền",
+            "Khi client chủ động gọi hàm socket.disconnect() để đóng phiên"
+          ],
+          "answer": 1,
+          "explain_vi": "connect_error kích hoạt khi kết nối thất bại (server chưa chạy, sai URL, lỗi mạng hoặc middleware từ chối). Khi client tự gọi disconnect() thì sự kiện phát ra là 'disconnect', không phải 'connect_error'."
+        },
+        {
+          "id": "m16-l104-q19",
+          "item": "m16-l104-su-kien-vong-doi",
+          "type": "phan-biet",
+          "q": "Khi sự kiện 'disconnect' xảy ra, trường hợp nào Socket.IO client KHÔNG tự động kết nối lại?",
+          "options": [
+            "Khi mạng Wi-Fi bị rớt tạm thời vài giây",
+            "Khi server Node.js khởi động lại làm đứt kết nối nền",
+            "Khi server gọi socket.disconnect() hoặc client tự ngắt",
+            "Khi kết nối bị quá hạn ping timeout do mạng di động chuyển vùng"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi mất mạng, ping timeout hay server khởi động lại, Socket.IO tự động reconnect. Riêng khi bị ngắt chủ động bởi server ('io server disconnect') hoặc client ('io client disconnect'), bạn phải gọi socket.connect() thủ công."
+        },
+        {
+          "id": "m16-l104-q20",
+          "item": "m16-l104-socket-off",
+          "type": "ten-ra-cong-dung",
+          "q": "Điều gì xảy ra nếu bạn đăng ký socket.on(...) trong useEffect nhưng quên gọi socket.off(...) ở hàm cleanup?",
+          "options": [
+            "Kết nối socket sẽ tự đóng ngay lập tức",
+            "Server sẽ từ chối mọi sự kiện gửi lên từ thiết bị đó",
+            "Ứng dụng báo lỗi cú pháp TypeScript ngay khi biên dịch với Expo",
+            "Listener chồng thêm mỗi lần mount, khiến tin hiện lặp lại"
+          ],
+          "answer": 3,
+          "explain_vi": "Vì socket dùng chung sống suốt vòng đời app, quên socket.off làm listener cũ vẫn còn sau khi màn hình unmount; vào lại màn hình sẽ gắn thêm bản sao khiến một tin nhắn bị xử lý nhiều lần."
+        },
+        {
+          "id": "m16-l104-q21",
+          "item": "m16-l104-socket-off",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lời gọi đúng trong hàm cleanup để gỡ đúng listener đã đăng ký.",
+          "code": "useEffect(() => {\n  const onDisconnect = () => setConnected(false);\n  socket.on('disconnect', onDisconnect);\n  return () => {\n    ____('disconnect', onDisconnect);\n  };\n}, []);",
+          "options": [
+            "socket.close",
+            "socket.off",
+            "socket.remove",
+            "socket.disconnect"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.off(event, listener) gỡ đúng hàm lắng nghe đã gắn mà vẫn giữ kết nối mở. socket.close() và socket.disconnect() sẽ đóng hẳn kết nối socket của cả app."
+        },
+        {
+          "id": "m16-l104-q22",
+          "item": "m16-l104-socket-off",
+          "type": "phan-biet",
+          "q": "So sánh socket.off('connect', onConnect) và socket.off('connect') không truyền hàm callback?",
+          "options": [
+            "Truyền hàm chỉ gỡ đúng callback đó; bỏ hàm gỡ hết listener của event",
+            "Hai cách hoạt động giống hệt nhau trong mọi trường hợp",
+            "Không truyền hàm sẽ tự động ngắt luôn kết nối Socket.IO khỏi máy chủ Node.js",
+            "Truyền hàm sẽ gỡ sự kiện trên cả server, còn bỏ hàm chỉ gỡ ở app"
+          ],
+          "answer": 0,
+          "explain_vi": "Truyền đúng tham chiếu hàm vào socket.off chỉ gỡ listener của riêng component này. Nếu bỏ qua tham số thứ hai, mọi listener đăng ký cho sự kiện đó trên cùng đối tượng socket ở các nơi khác đều bị gỡ theo."
+        }
+      ]
+    },
+    {
+      "lesson": 105,
+      "title": "Chạy nhiều thiết bị giả lập (Emulator) cùng lúc",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Ứng dụng realtime như chat hay cập nhật trực tiếp cần ít nhất hai thiết bị cùng kết nối để kiểm chứng tin nhắn truyền qua lại giữa các client. Bài này hướng dẫn tạo và mở song song nhiều Android Emulator bằng Device Manager và dòng lệnh, dùng adb với nhiều thiết bị, chọn máy trong Expo CLI và phương án thay thế nhẹ hơn bằng Expo Web.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Vì sao cần nhiều client và cách tạo AVD trong Device Manager",
+            "md": "Với app chat Socket.IO, chạy trên một máy duy nhất không kiểm tra được các hành vi như `broadcast`, chia phòng (room) hay tin nhắn từ người khác đổ về. Mỗi thiết bị kết nối vào server sẽ nhận một `socket.id` riêng biệt, nên cần tối thiểu **hai client** mở đồng thời.\n\nTrong **Android Studio**, công cụ **Device Manager** dùng để tạo và quản lý các máy ảo Android (AVD — Android Virtual Device). Để chạy hai máy ảo song song, bạn phải tạo **hai AVD khác tên nhau** (ví dụ `Pixel_7_A` và `Pixel_7_B`). Không thể mở hai cửa sổ từ cùng một AVD một lúc vì bộ nhớ và file khóa của AVD đó đang được tiến trình đầu tiên giữ.\n\nLưu ý: mỗi Android Emulator chiếm khá nhiều RAM và CPU, nên chỉ tạo đúng số máy ảo cần dùng để thử."
+          },
+          {
+            "id": "s2",
+            "title": "Liệt kê và khởi chạy nhiều emulator bằng dòng lệnh",
+            "md": "Thay vì bấm tay trong Android Studio, bạn có thể mở nhiều máy ảo nhanh hơn bằng công cụ dòng lệnh `emulator` của Android SDK:\n\n```bash\n# Xem tên tất cả AVD đã tạo trên máy\nemulator -list-avds\n\n# Mở máy ảo thứ nhất ở terminal 1\nemulator -avd Pixel_7_A\n\n# Mở máy ảo thứ hai ở terminal 2\nemulator -avd Pixel_7_B\n```\n\n- `emulator -list-avds` in danh sách tên mọi AVD đã cấu hình trên máy tính (kể cả máy đang tắt).\n- `emulator -avd <tên>` khởi chạy đúng máy ảo mang tên đó. Mở mỗi máy ảo ở một cửa sổ terminal riêng để cả hai chạy song song.\n- Luồng kiểm thử chuẩn bằng CLI gồm bốn bước: xem tên AVD bằng `emulator -list-avds` → mở hai máy ảo bằng `emulator -avd` → kiểm tra cả hai đã lên bằng `adb devices` → mở app lần lượt lên hai máy bằng `Shift + A` trong terminal Expo."
+          },
+          {
+            "id": "s3",
+            "title": "Kiểm tra thiết bị với adb devices và chọn đích bằng adb -s",
+            "md": "Khi mở nhiều emulator (hoặc cắm thêm điện thoại thật qua USB), dùng `adb devices` để xem toàn bộ thiết bị đang kết nối cùng mã định danh (serial) và trạng thái:\n\n```bash\nadb devices\n# List of devices attached\n# emulator-5554   device\n# emulator-5556   device\n```\n\n- Trạng thái `device` nghĩa là thiết bị đang online và sẵn sàng nhận lệnh.\n- Trạng thái `unauthorized` trên điện thoại thật nghĩa là bạn chưa bấm **Cho phép** hộp thoại USB Debugging trên màn hình máy.\n- Khi có **từ hai thiết bị trở lên** cùng kết nối, chạy `adb reverse tcp:3002 tcp:3002` trực tiếp sẽ báo lỗi vì `adb` không biết áp dụng cho máy nào. Khi đó phải dùng cờ `adb -s <serial>` để chỉ rõ thiết bị đích:\n\n```bash\nadb -s emulator-5554 reverse tcp:3002 tcp:3002\nadb -s emulator-5556 reverse tcp:3002 tcp:3002\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Mở app Expo trên nhiều emulator cùng lúc",
+            "md": "Khi chạy `npx expo start`, Expo CLI cung cấp các phím tắt để đẩy ứng dụng sang từng thiết bị Android:\n\n- Phím `a`: mở app trên thiết bị Android đang kết nối hoặc mặc định chọn emulator đầu tiên.\n- Tổ hợp `Shift + A`: hiển thị danh sách tất cả thiết bị thật và emulator đang chạy để bạn **chọn chính xác từng máy** cần mở app.\n\nNhờ `Shift + A`, bạn mở app lần lượt lên `emulator-5554` rồi `emulator-5556` trong cùng một phiên Metro duy nhất. Nhớ trỏ `SERVER_URL` của emulator về `http://10.0.2.2:<port>` (hoặc `http://localhost:<port>` nếu đã chạy `adb -s <serial> reverse` cho từng máy)."
+          },
+          {
+            "id": "s5",
+            "title": "Phương án nhẹ khi máy yếu: kết hợp điện thoại thật và Expo Web",
+            "md": "Nếu máy tính không đủ RAM để chạy hai Android Emulator song song, bạn có thể thử Socket.IO bằng cách kết hợp **điện thoại thật (Expo Go)** với một hoặc nhiều **tab trình duyệt** (bấm phím `w` trong terminal Expo). Lưu ý tab web chỉ phù hợp để kiểm tra luồng socket, không thay được phần cứng như camera hay push notification.\n\nKhi chạy Expo Web với Socket.IO, cần đổi cấu hình `web.output` trong `app.json` sang `\"single\"` rồi khởi động lại Metro:\n\n```json\n{\n  \"expo\": {\n    \"web\": {\n      \"output\": \"single\"\n    }\n  }\n}\n```\n\nLý do: nếu để `\"server\"`, Expo sẽ chạy thử code màn hình phía Node.js để sinh HTML trước, làm `io()` vô tình mở thêm kết nối ma tới server Socket.IO và dễ khiến trạng thái kết nối hiển thị sai. Chế độ `\"single\"` chạy hoàn toàn phía trình duyệt (SPA) nên tránh được lỗi này."
+          }
+        ],
+        "recap_vi": [
+          "Kiểm thử app realtime cần ít nhất 2 client cùng kết nối để kiểm chứng gửi nhận giữa các thiết bị.",
+          "Tạo ít nhất 2 AVD khác tên trong Android Studio Device Manager; không chạy đồng thời hai bản từ cùng một AVD.",
+          "Dùng emulator -list-avds để xem tên các AVD đã tạo và emulator -avd <tên> để mở từng máy ảo từ terminal.",
+          "Dùng adb devices để xem mã serial và trạng thái (device, unauthorized) của các máy đang kết nối.",
+          "Khi có nhiều thiết bị cùng nối, dùng adb -s <serial> để chỉ rõ máy đích cho các lệnh như adb reverse.",
+          "Trong terminal npx expo start, phím a mở máy mặc định còn Shift + A mở danh sách chọn từng thiết bị Android.",
+          "Máy ít RAM có thể ghép điện thoại thật với Expo Web (phím w), nhớ đặt web.output thành \"single\" trong app.json để tránh kết nối socket ma."
+        ],
+        "sources": [
+          "https://developer.android.com/studio/run/emulator-commandline",
+          "https://developer.android.com/tools/adb",
+          "https://docs.expo.dev/more/expo-cli/",
+          "E:\\ReactNative\\CHUAN-BI-MODULE-16-WEBSOCKET.md",
+          "E:\\ReactNative\\realtime-chat\\app.json"
+        ]
+      },
+      "items": [
+        {
+          "id": "m16-l105-device-manager",
+          "section": "s1",
+          "name": "Device Manager và nhiều AVD",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Công cụ trong Android Studio tạo các máy ảo (AVD) tách biệt nhau để chạy song song nhiều emulator.",
+          "source": "docs:https://developer.android.com/studio/run/managing-avds"
+        },
+        {
+          "id": "m16-l105-emulator-list-avds",
+          "section": "s2",
+          "name": "emulator -list-avds",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Liệt kê tên toàn bộ máy ảo Android (AVD) đã cấu hình trên máy tính.",
+          "source": "docs:https://developer.android.com/studio/run/emulator-commandline"
+        },
+        {
+          "id": "m16-l105-emulator-avd",
+          "section": "s2",
+          "name": "emulator -avd",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Khởi chạy một máy ảo Android cụ thể từ dòng lệnh theo tên AVD.",
+          "source": "docs:https://developer.android.com/studio/run/emulator-commandline"
+        },
+        {
+          "id": "m16-l105-luong-mo-nhieu-may",
+          "section": "s2",
+          "name": "Luồng mở nhiều emulator kiểm thử realtime",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Xem tên AVD, khởi chạy 2 máy ảo riêng, kiểm tra bằng adb devices rồi mở app lần lượt qua Expo.",
+          "source": "docs:https://developer.android.com/studio/run/emulator-commandline"
+        },
+        {
+          "id": "m16-l105-adb-devices",
+          "section": "s3",
+          "name": "adb devices",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Liệt kê tất cả thiết bị thật và emulator đang kết nối kèm mã serial và trạng thái.",
+          "source": "docs:https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "m16-l105-adb-s",
+          "section": "s3",
+          "name": "adb -s",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Chỉ định đích danh một thiết bị theo mã serial khi chạy lệnh adb lúc nhiều máy cùng kết nối.",
+          "source": "docs:https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "m16-l105-expo-shift-a",
+          "section": "s4",
+          "name": "Phím a và Shift + A trong Expo CLI",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Phím a mở trên thiết bị Android mặc định; Shift + A cho chọn từng thiết bị hay emulator cụ thể.",
+          "source": "docs:https://docs.expo.dev/more/expo-cli/"
+        },
+        {
+          "id": "m16-l105-web-output-single",
+          "section": "s5",
+          "name": "app.json",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Cấu hình web.output thành \"single\" trong app.json để tắt render phía Node và tránh kết nối socket ma.",
+          "source": "code:realtime-chat/app.json"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m16-l105-q01",
+          "item": "m16-l105-device-manager",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao để chạy song song hai Android Emulator cùng lúc, bạn phải tạo hai AVD riêng trong Device Manager?",
+          "options": [
+            "Không thể mở hai máy ảo từ cùng một AVD vì đụng khóa dữ liệu",
+            "Mỗi AVD chỉ chạy tối đa trong 5 phút rồi tắt",
+            "Android Studio chặn mọi AVD nối mạng nên phải tạo thêm AVD thứ hai",
+            "Socket.IO từ chối cấp socket.id nếu hai máy dùng chung phiên bản Android"
+          ],
+          "answer": 0,
+          "explain_vi": "Mỗi AVD bị tiến trình máy ảo đang chạy khóa bộ nhớ lưu trữ, nên muốn chạy hai máy song song cần tạo hai AVD khác tên. Socket.IO cấp socket.id theo từng kết nối, không phụ thuộc phiên bản Android."
+        },
+        {
+          "id": "m16-l105-q02",
+          "item": "m16-l105-device-manager",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong Android Studio, công cụ nào dùng để tạo mới, quản lý và khởi động các máy ảo Android (AVD)?",
+          "options": [
+            "SDK Manager",
+            "Device Manager",
+            "Logcat Inspector",
+            "Layout Inspector"
+          ],
+          "answer": 1,
+          "explain_vi": "Device Manager quản lý danh sách AVD và thiết bị vật lý trong Android Studio. SDK Manager dùng để tải phiên bản Android SDK và công cụ build, còn Logcat và Layout Inspector dùng để gỡ lỗi."
+        },
+        {
+          "id": "m16-l105-q03",
+          "item": "m16-l105-emulator-list-avds",
+          "type": "ten-ra-cong-dung",
+          "q": "Lệnh emulator -list-avds trong terminal dùng để làm gì?",
+          "options": [
+            "Khởi động đồng thời tất cả các máy ảo Android đang có trên máy",
+            "Liệt kê danh sách điện thoại thật đang cắm vào máy qua cáp USB",
+            "Liệt kê tên mọi máy ảo (AVD) đã tạo trên máy tính",
+            "Xóa toàn bộ dữ liệu bộ nhớ tạm của các máy ảo Android cũ"
+          ],
+          "answer": 2,
+          "explain_vi": "emulator -list-avds in ra tên các AVD đã tạo để bạn dùng cho lệnh mở máy ảo. Liệt kê thiết bị đang kết nối qua USB là việc của adb devices."
+        },
+        {
+          "id": "m16-l105-q04",
+          "item": "m16-l105-emulator-list-avds",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn quên tên chính xác của các máy ảo Android đã tạo để gõ lệnh mở từ terminal. Chạy lệnh nào?",
+          "options": [
+            "adb list-avds",
+            "adb devices --avds",
+            "npx expo list-emulators",
+            "emulator -list-avds"
+          ],
+          "answer": 3,
+          "explain_vi": "Công cụ emulator hỗ trợ cờ -list-avds để liệt kê tên mọi AVD sẵn có. adb và Expo CLI không có các cờ list-avds hay list-emulators này."
+        },
+        {
+          "id": "m16-l105-q05",
+          "item": "m16-l105-emulator-avd",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh đúng để khởi chạy máy ảo có tên Pixel_7_B từ dòng lệnh.",
+          "code": "emulator -list-avds\n# Pixel_7_A\n# Pixel_7_B\n____ Pixel_7_B",
+          "options": [
+            "emulator -avd",
+            "adb -avd",
+            "emulator --launch",
+            "emulator -start"
+          ],
+          "answer": 0,
+          "explain_vi": "Cú pháp chuẩn của Android SDK là emulator -avd <tên-AVD>. adb dùng để giao tiếp với máy đã chạy, không phải để khởi động AVD."
+        },
+        {
+          "id": "m16-l105-q06",
+          "item": "m16-l105-emulator-avd",
+          "type": "code-lam-gi",
+          "q": "Mở hai terminal và chạy hai lệnh này sẽ cho kết quả gì?",
+          "code": "# Terminal 1\nemulator -avd Pixel_7_A\n\n# Terminal 2\nemulator -avd Pixel_7_B",
+          "options": [
+            "Gộp hai máy ảo vào chung một cửa sổ duy nhất",
+            "Mở hai emulator Android riêng chạy song song cùng lúc",
+            "Lệnh sau tự động tắt máy ảo đầu tiên rồi mới khởi chạy máy thứ hai",
+            "Cài đặt luôn ứng dụng chat lên cả hai máy ảo mà không cần Expo"
+          ],
+          "answer": 1,
+          "explain_vi": "Hai AVD khác tên khởi chạy ở hai terminal riêng sẽ mở thành hai cửa sổ máy ảo Android chạy song song. Để mở app lên hai máy này, bạn vẫn cần chạy Expo CLI."
+        },
+        {
+          "id": "m16-l105-q07",
+          "item": "m16-l105-luong-mo-nhieu-may",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự chạy app realtime trên 2 Android Emulator bằng CLI: (a) xem tên AVD bằng emulator -list-avds, (b) kiểm tra 2 máy đã lên bằng adb devices, (c) mở từng máy ảo bằng emulator -avd, (d) trong terminal Expo nhấn Shift + A chọn lần lượt từng máy.",
+          "options": [
+            "c → a → b → d (mở AVD rồi mới xem tên)",
+            "a → d → c → b (mở Expo chọn máy trước khi chạy emulator)",
+            "a → c → b → d (xem tên, mở 2 AVD, kiểm adb, mở Expo)",
+            "b → a → c → d (kiểm tra adb devices trước cả khi liệt kê tên máy ảo)"
+          ],
+          "answer": 2,
+          "explain_vi": "Cần xem tên AVD trước (a), mở hai máy ảo (c), xác nhận cả hai hiện trạng thái device qua adb devices (b), rồi dùng Shift + A trong Expo mở app trên từng máy (d)."
+        },
+        {
+          "id": "m16-l105-q08",
+          "item": "m16-l105-luong-mo-nhieu-may",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao khi kiểm thử ứng dụng chat Socket.IO, chạy trên một thiết bị duy nhất là chưa đủ?",
+          "options": [
+            "Vì server Socket.IO từ chối khởi động nếu chỉ có một thiết bị",
+            "Vì Expo Go bắt buộc ít nhất hai máy mới mở được cổng WebSocket",
+            "Vì một máy ảo không thể chạy cùng lúc cả emit lẫn on sự kiện",
+            "Cần ít nhất 2 client để kiểm tra gửi nhận realtime"
+          ],
+          "answer": 3,
+          "explain_vi": "Các tính năng realtime như broadcast, chia phòng (room) hay nhận tin từ người khác chỉ kiểm chứng được khi có từ hai client độc lập cùng nối vào server."
+        },
+        {
+          "id": "m16-l105-q09",
+          "item": "m16-l105-adb-devices",
+          "type": "ten-ra-cong-dung",
+          "q": "Lệnh adb devices hiển thị thông tin gì?",
+          "options": [
+            "Danh sách thiết bị thật và emulator kèm mã serial, trạng thái",
+            "Danh sách mọi AVD kể cả máy đang tắt trên đĩa",
+            "Danh sách tất cả socket.id đang kết nối tới server Socket.IO cục bộ",
+            "Danh sách cổng TCP đang chạy trên máy tính và ứng dụng giữ cổng"
+          ],
+          "answer": 0,
+          "explain_vi": "adb devices liệt kê các máy Android thật và máy ảo đang chạy mà ADB nhận diện được, kèm mã serial (như emulator-5554) và trạng thái (device, offline, unauthorized). Liệt kê AVD đang tắt là việc của emulator -list-avds."
+        },
+        {
+          "id": "m16-l105-q10",
+          "item": "m16-l105-adb-devices",
+          "type": "phan-biet",
+          "q": "Phân biệt kết quả của emulator -list-avds và adb devices.",
+          "options": [
+            "Cả hai lệnh cho ra cùng một danh sách như nhau",
+            "list-avds liệt kê AVD đã tạo; adb devices liệt kê máy đang nối",
+            "list-avds chỉ hiện điện thoại thật qua USB; adb devices chỉ hiện máy ảo",
+            "list-avds kiểm tra trạng thái unauthorized; adb devices tạo máy ảo mới"
+          ],
+          "answer": 1,
+          "explain_vi": "emulator -list-avds chỉ liệt kê tên các máy ảo AVD đã cấu hình trên đĩa (dù đang tắt). adb devices liệt kê mọi máy ảo đang chạy lẫn điện thoại thật đang cắm USB."
+        },
+        {
+          "id": "m16-l105-q11",
+          "item": "m16-l105-adb-devices",
+          "type": "code-lam-gi",
+          "q": "Từ đầu ra của adb devices ở trên, kết luận nào đúng?",
+          "code": "$ adb devices\nList of devices attached\nemulator-5554   device\nRF8M123456      unauthorized",
+          "options": [
+            "Cả hai thiết bị đều đã sẵn sàng để Expo cài và chạy ứng dụng",
+            "emulator-5554 đang bị tắt nên phải chạy lại lệnh emulator -avd",
+            "emulator-5554 sẵn sàng; máy thật chưa bật quyền USB",
+            "Cáp USB của máy tính bị hỏng nên không nhận ra cả hai thiết bị"
+          ],
+          "answer": 2,
+          "explain_vi": "Trạng thái device nghĩa là emulator-5554 đã sẵn sàng. Trạng thái unauthorized cho biết thiết bị vật lý chưa xác nhận hộp thoại cho phép USB Debugging trên màn hình điện thoại."
+        },
+        {
+          "id": "m16-l105-q12",
+          "item": "m16-l105-adb-s",
+          "type": "cong-dung-ra-ten",
+          "q": "Đang có 2 thiết bị chạy song song (emulator-5554 và emulator-5556). Cần chạy adb reverse riêng cho emulator-5554 thì viết lệnh nào?",
+          "options": [
+            "adb reverse tcp:3002 tcp:3002",
+            "adb -avd emulator-5554 reverse tcp:3002 tcp:3002",
+            "adb devices --select emulator-5554 reverse tcp:3002 tcp:3002",
+            "adb -s emulator-5554 reverse tcp:3002 tcp:3002"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi có hơn một thiết bị kết nối, lệnh adb phải kèm cờ -s <serial> để chỉ đích danh thiết bị nhận lệnh; bỏ -s sẽ báo lỗi nhiều thiết bị cùng lúc."
+        },
+        {
+          "id": "m16-l105-q13",
+          "item": "m16-l105-adb-s",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phần lệnh đúng để chỉ đích danh thiết bị theo mã serial khi nhiều máy cùng kết nối.",
+          "code": "____ emulator-5556 reverse tcp:3002 tcp:3002",
+          "options": [
+            "adb -s",
+            "adb -avd",
+            "adb --id",
+            "adb -dev"
+          ],
+          "answer": 0,
+          "explain_vi": "Cờ -s (serial) của adb chọn đúng một thiết bị hoặc emulator theo mã serial trả về từ adb devices. adb không dùng cờ -avd, --id hay -dev cho mục đích này."
+        },
+        {
+          "id": "m16-l105-q14",
+          "item": "m16-l105-expo-shift-a",
+          "type": "phan-biet",
+          "q": "Khi đang chạy npx expo start với 2 Android Emulator cùng mở, phím a khác Shift + A ở điểm nào?",
+          "options": [
+            "Phím a mở Android, Shift + A mở giả lập iOS",
+            "Phím a mở máy đầu tiên; Shift + A hiện danh sách chọn máy",
+            "Phím a chỉ mở bản web trên trình duyệt; Shift + A mở toàn bộ máy ảo một lượt",
+            "Phím a khởi động lại server Node.js; Shift + A xóa bộ nhớ đệm Metro"
+          ],
+          "answer": 1,
+          "explain_vi": "Trong Expo CLI, phím a mở nhanh trên thiết bị Android mặc định đầu tiên, còn Shift + A mở menu cho phép chọn chính xác từng emulator hoặc máy thật để chạy app song song."
+        },
+        {
+          "id": "m16-l105-q15",
+          "item": "m16-l105-expo-shift-a",
+          "type": "cong-dung-ra-ten",
+          "q": "Bạn đã mở app trên emulator đầu tiên bằng phím a. Muốn chọn tiếp emulator thứ hai ngay trong terminal của npx expo start thì bấm gì?",
+          "options": [
+            "Phím r (reload)",
+            "Phím w (mở trình duyệt web)",
+            "Shift + A (chọn thiết bị)",
+            "Ctrl + C (tắt máy chủ Metro)"
+          ],
+          "answer": 2,
+          "explain_vi": "Tổ hợp Shift + A mở danh sách các thiết bị/emulator Android đang kết nối để chọn máy thứ hai. Phím r chỉ reload, phím w mở bản web, còn Ctrl + C dừng Metro."
+        },
+        {
+          "id": "m16-l105-q16",
+          "item": "m16-l105-web-output-single",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi kiểm thử Socket.IO bằng cách mở thêm tab trình duyệt (Expo Web), vì sao nên đổi \"web\": { \"output\": \"single\" } trong app.json?",
+          "options": [
+            "Để trình duyệt tự cài thêm gói socket.io-client",
+            "Để bỏ qua chính sách CORS trên server Node.js khi nối socket",
+            "Để tab trình duyệt dùng được camera và push notification như điện thoại",
+            "Để tắt render phía Node, tránh io() chạy sớm tạo kết nối ma"
+          ],
+          "answer": 3,
+          "explain_vi": "Ở chế độ \"server\", Expo chạy code trong Node để sinh HTML trước khiến io() mở thêm kết nối thừa và làm trạng thái kết nối dễ bị lệch. Chế độ \"single\" chạy thuần SPA phía trình duyệt nên hết kết nối ma."
+        },
+        {
+          "id": "m16-l105-q17",
+          "item": "m16-l105-web-output-single",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị cho web.output trong app.json để chạy Expo Web dạng SPA thuần phía trình duyệt, tránh kết nối socket ma.",
+          "code": "{\n  \"expo\": {\n    \"web\": {\n      \"output\": \"____\"\n    }\n  }\n}",
+          "options": [
+            "single",
+            "server",
+            "static",
+            "universal"
+          ],
+          "answer": 0,
+          "explain_vi": "Giá trị \"single\" chuyển Expo Web sang ứng dụng trang đơn (SPA) chỉ chạy JS trên trình duyệt, không chạy io() trên Node như chế độ \"server\" hay \"static\"."
+        },
+        {
+          "id": "m16-l105-q18",
+          "item": "m16-l105-web-output-single",
+          "type": "phan-biet",
+          "q": "Khi máy tính ít RAM, cách kiểm thử app chat với 2 client nhẹ hơn so với mở 2 Android Emulator là gì?",
+          "options": [
+            "Mở 2 terminal server Socket.IO trên cùng cổng",
+            "Kết hợp điện thoại thật (Expo Go) với tab trình duyệt (phím w)",
+            "Cài thêm một máy ảo Android Studio thứ hai chạy song song để giảm tải cho RAM",
+            "Dùng một máy ảo duy nhất nhưng bấm reload hai lần liên tiếp nhau"
+          ],
+          "answer": 1,
+          "explain_vi": "Ghép điện thoại thật chạy Expo Go cùng tab trình duyệt (mở bằng phím w) giúp có đủ 2 client socket độc lập mà không tốn nhiều RAM như chạy 2 máy ảo Android song song."
+        }
+      ]
+    },
+    {
+      "lesson": 106,
+      "title": "Tìm hiểu về Socket.IO Emit - Phần 1",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Mọi tương tác realtime trong Socket.IO đều xoay quanh việc phát sự kiện (emit) và lắng nghe sự kiện (on). Bài này làm rõ luồng truyền tin giữa các client qua server, cách lắng nghe bằng socket.on và socket.once, phân biệt ba kiểu emit quan trọng nhất ở phía server (socket.emit, io.emit, socket.broadcast.emit) và hiểu đúng bản chất của socket.id.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Luồng gửi tin nhắn qua server và socket.emit phía client",
+            "md": "Trong Socket.IO, **client không gửi trực tiếp cho client khác**. Mọi sự kiện từ thiết bị A đều đi lên server trước, server xử lý rồi phát lại tới các thiết bị đích.\n\n```text\nApp A:        socket.emit('chat:send', 'Chào')\n                 ↓\nServer:       socket.on('chat:send', ...) → io.emit('chat:message', {...})\n                 ↓\nApp A, App B: socket.on('chat:message', ...) → thêm vào danh sách tin\n```\n\nỞ phía ứng dụng React Native, client chỉ có một hướng gửi duy nhất là gọi `socket.emit(eventName, ...args)` để đẩy dữ liệu lên server:\n\n```tsx\nfunction sendMessage(text: string) {\n  const value = text.trim();\n  if (!value) return;\n  socket.emit('chat:send', { text: value });\n}\n```\n\nSocket.IO tự tuần tự hóa mọi cấu trúc dữ liệu hợp lệ (chuỗi, số, object, mảng) và cho phép truyền nhiều tham số cùng lúc, nên bạn không cần tự gọi `JSON.stringify`."
+          },
+          {
+            "id": "s2",
+            "title": "Lắng nghe sự kiện với socket.on, socket.once và tên dành riêng",
+            "md": "Dùng `socket.on(eventName, callback)` để đăng ký hàm chạy mỗi khi nhận được sự kiện tương ứng:\n\n```tsx\nconst onMessage = (message: Message) => {\n  setMessages((prev) => [message, ...prev]);\n};\nsocket.on('chat:message', onMessage);\n```\n\n- Tên sự kiện giữa bên `emit` và bên `on` phải **giống hệt từng ký tự**. Nếu một bên viết `'chat:message'` và bên kia viết `'chat:messages'`, Socket.IO không báo lỗi mà chỉ im lặng không chạy listener.\n- Nếu chỉ cần nghe đúng **một lần duy nhất** rồi tự động gỡ listener (ví dụ nhận cấu hình khởi tạo ban đầu), dùng `socket.once(eventName, callback)`.\n- **Tên sự kiện dành riêng**: không tự đặt tên sự kiện ứng dụng trùng các tên do Socket.IO quản lý cho vòng đời kết nối gồm `connect`, `connect_error`, `disconnect`, `disconnecting`, `newListener` và `removeListener`."
+          },
+          {
+            "id": "s3",
+            "title": "socket.emit phía server: gửi riêng cho một client",
+            "md": "Giả sử đang có ba client A, B, C kết nối vào server, và client A vừa gửi sự kiện lên. Bên trong `io.on('connection', (socket) => { ... })`, lời gọi `socket.emit(...)` gửi dữ liệu **chỉ về riêng cho client A**.\n\n```js\nio.on('connection', (socket) => {\n  socket.emit('welcome', 'Chào mừng bạn kết nối');\n\n  socket.on('chat:send', (text) => {\n    if (!text.trim()) {\n      socket.emit('chat:error', 'Tin nhắn không được rỗng');\n      return;\n    }\n  });\n});\n```\n\nDùng `socket.emit` phía server khi cần trả lời riêng một thiết bị: báo lỗi nhập liệu, gửi dữ liệu khởi tạo cho người mới kết nối, hoặc trả kết quả truy vấn cá nhân."
+          },
+          {
+            "id": "s4",
+            "title": "io.emit: phát tới toàn bộ client đang kết nối",
+            "md": "Lời gọi `io.emit(eventName, data)` phát sự kiện tới **tất cả client** đang kết nối trong namespace mặc định `'/'`, **bao gồm cả người gửi A** (A, B và C đều nhận).\n\n```js\nio.on('connection', (socket) => {\n  socket.on('chat:send', (text) => {\n    io.emit('chat:message', {\n      id: randomUUID(),\n      text,\n      senderId: socket.id,\n    });\n  });\n});\n```\n\nDùng `io.emit` cho tin nhắn phòng chat chung hoặc thông báo toàn hệ thống khi bạn muốn cả người gửi lẫn người khác cùng nhận đúng một bản tin đã qua server xử lý và gắn mã định danh."
+          },
+          {
+            "id": "s5",
+            "title": "socket.broadcast.emit: phát tới mọi client trừ người gửi",
+            "md": "Lời gọi `socket.broadcast.emit(eventName, data)` phát sự kiện tới toàn bộ client đang kết nối trong namespace hiện tại **ngoại trừ chính `socket` đó** (chỉ B và C nhận, A không nhận).\n\n```js\nio.on('connection', (socket) => {\n  socket.broadcast.emit('system:notice', 'Có người mới vừa tham gia');\n\n  socket.on('chat:typing', (name) => {\n    socket.broadcast.emit('chat:typing', name);\n  });\n});\n```\n\nDùng `socket.broadcast.emit` cho những sự kiện mà người thực hiện không cần tự nhận lại, ví dụ thông báo \"có người vừa vào\" hoặc trạng thái \"đang nhập tin nhắn...\"."
+          },
+          {
+            "id": "s6",
+            "title": "Phân biệt ba kiểu emit và lưu ý về socket.id",
+            "md": "Mẹo nhớ ba kiểu emit ở phía server khi A gửi lên (có A, B, C đang nối):\n\n- `socket.emit(...)`: chỉ **A** nhận (trả riêng cho một client).\n- `io.emit(...)`: **A, B, C** đều nhận (`io` đứng từ cấp server phát xuống toàn bộ).\n- `socket.broadcast.emit(...)`: chỉ **B, C** nhận (phát từ góc nhìn của `socket` nên loại trừ chính nó).\n\nMỗi kết nối có thuộc tính `socket.id` do server cấp để phân biệt tạm thời các phiên đang nối. Cần nhớ hai điểm quan trọng về `socket.id`:\n\n- Ở phía client, `socket.id` là `undefined` khi socket chưa kết nối xong hoặc đang ở trạng thái ngắt.\n- Mỗi khi rớt mạng và kết nối lại (hoặc server khởi động lại), `socket.id` sẽ **đổi sang một chuỗi mới**. Vì vậy chỉ nên dùng tạm khi học; app thực tế phải dùng `userId` từ hệ thống đăng nhập, không lưu `socket.id` làm mã người dùng lâu dài."
+          }
+        ],
+        "recap_vi": [
+          "Client không gửi thẳng cho client khác: App A emit lên server, server nghe bằng on rồi phát xuống các client đích.",
+          "socket.emit trên client gửi sự kiện lên server và tự tuần tự hóa object, mảng, chuỗi, không cần JSON.stringify.",
+          "Tên sự kiện ở emit và on phải khớp chính xác từng ký tự; sai tên sẽ im lặng không chạy và không báo lỗi.",
+          "socket.once lắng nghe sự kiện đúng một lần duy nhất rồi tự động gỡ listener.",
+          "Không tự đặt sự kiện ứng dụng trùng tên dành riêng như connect, disconnect, connect_error, disconnecting.",
+          "Phía server: socket.emit gửi chỉ người gửi, io.emit gửi tất cả gồm người gửi, socket.broadcast.emit gửi tất cả trừ người gửi.",
+          "socket.id là undefined khi chưa nối và luôn đổi mới sau mỗi lần kết nối lại, nên không dùng làm userId cố định."
+        ],
+        "sources": [
+          "https://socket.io/docs/v4/emitting-events/",
+          "https://socket.io/docs/v4/listening-to-events/",
+          "https://socket.io/docs/v4/emit-cheatsheet/",
+          "https://socket.io/docs/v4/server-socket-instance/#socketid",
+          "E:\\ReactNative\\realtime-chat\\server\\index.js",
+          "E:\\ReactNative\\realtime-chat\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m16-l106-luong-emit",
+          "section": "s1",
+          "name": "Luồng gửi tin nhắn qua Socket.IO",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Client A emit lên server, server nghe bằng socket.on rồi phát lại cho client đích cập nhật giao diện.",
+          "source": "docs:https://socket.io/docs/v4/emitting-events/"
+        },
+        {
+          "id": "m16-l106-socket-emit-client",
+          "section": "s1",
+          "name": "socket.emit",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Gửi sự kiện kèm dữ liệu (chuỗi, số, object, mảng) từ ứng dụng client lên server.",
+          "source": "docs:https://socket.io/docs/v4/emitting-events/"
+        },
+        {
+          "id": "m16-l106-socket-on",
+          "section": "s2",
+          "name": "socket.on",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Đăng ký hàm xử lý chạy mỗi khi nhận sự kiện khớp chính xác tên từ phía bên kia.",
+          "source": "docs:https://socket.io/docs/v4/listening-to-events/"
+        },
+        {
+          "id": "m16-l106-socket-once",
+          "section": "s2",
+          "name": "socket.once",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Đăng ký hàm lắng nghe sự kiện đúng một lần duy nhất rồi tự động gỡ listener.",
+          "source": "docs:https://socket.io/docs/v4/listening-to-events/"
+        },
+        {
+          "id": "m16-l106-reserved-events",
+          "section": "s2",
+          "name": "Tên sự kiện dành riêng",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Các tên sự kiện nội bộ của Socket.IO (connect, disconnect, connect_error, disconnecting) không được tự đặt trùng.",
+          "source": "docs:https://socket.io/docs/v4/emitting-events/#reserved-events"
+        },
+        {
+          "id": "m16-l106-server-socket-emit",
+          "section": "s3",
+          "name": "socket.emit",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Gửi sự kiện từ server về riêng một client duy nhất, như báo lỗi hay gửi dữ liệu ban đầu.",
+          "source": "docs:https://socket.io/docs/v4/emit-cheatsheet/"
+        },
+        {
+          "id": "m16-l106-io-emit",
+          "section": "s4",
+          "name": "io.emit",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Phát sự kiện từ server tới tất cả client đang kết nối trong namespace hiện tại, gồm cả người gửi.",
+          "source": "docs:https://socket.io/docs/v4/emit-cheatsheet/"
+        },
+        {
+          "id": "m16-l106-socket-broadcast-emit",
+          "section": "s5",
+          "name": "socket.broadcast.emit",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Phát sự kiện từ server tới mọi client đang kết nối ngoại trừ chính socket gửi lên.",
+          "source": "docs:https://socket.io/docs/v4/emit-cheatsheet/"
+        },
+        {
+          "id": "m16-l106-socket-id",
+          "section": "s6",
+          "name": "socket.id",
+          "kind": "prop",
+          "pkg": "socket.io",
+          "purpose_vi": "Mã định danh tạm thời cho từng phiên kết nối của socket, đổi mới sau mỗi lần reconnect.",
+          "source": "docs:https://socket.io/docs/v4/server-socket-instance/#socketid"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m16-l106-q01",
+          "item": "m16-l106-luong-emit",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng luồng đi của một tin nhắn chat từ máy A sang máy B: (a) server nghe sự kiện 'chat:send' bằng socket.on, (b) máy A gọi socket.emit('chat:send', text), (c) máy B nghe 'chat:message' và cập nhật danh sách tin, (d) server phát 'chat:message' bằng io.emit.",
+          "options": [
+            "b → a → d → c (A gửi, server nhận rồi phát, B nhận)",
+            "b → c → a → d (A gửi thẳng cho B trước)",
+            "a → b → c → d (server xử lý sự kiện trước khi máy A gọi lệnh emit)",
+            "b → d → a → c (server phát tin nhắn trước khi lắng nghe sự kiện)"
+          ],
+          "answer": 0,
+          "explain_vi": "Mọi tin nhắn đều đi qua server: máy A emit 'chat:send' (b), server nghe bằng socket.on (a), server phát lại bằng io.emit (d), rồi máy B nghe 'chat:message' để cập nhật giao diện (c)."
+        },
+        {
+          "id": "m16-l106-q02",
+          "item": "m16-l106-luong-emit",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong kiến trúc Socket.IO, client A có thể gửi trực tiếp sự kiện sang client B mà không đi qua server không?",
+          "options": [
+            "Có, chỉ cần biết trước socket.id của client B",
+            "Không, mọi sự kiện từ client đều phải gửi lên server xử lý",
+            "Có, nếu hai điện thoại đang kết nối chung một mạng Wi-Fi nội bộ",
+            "Có, miễn là cả hai client cùng đặt transports: ['websocket']"
+          ],
+          "answer": 1,
+          "explain_vi": "Socket.IO vận hành theo mô hình client - server: client chỉ gửi sự kiện lên server bằng socket.emit, còn server quyết định chuyển tiếp tới client nào."
+        },
+        {
+          "id": "m16-l106-q03",
+          "item": "m16-l106-socket-emit-client",
+          "type": "ten-ra-cong-dung",
+          "q": "Ở phía ứng dụng React Native, lời gọi socket.emit('chat:send', { text: 'Chào', room: 'A' }) làm gì?",
+          "options": [
+            "Phát thẳng tin nhắn tới mọi điện thoại khác",
+            "Lưu object tin nhắn vào bộ nhớ AsyncStorage trên máy client",
+            "Gửi sự kiện 'chat:send' kèm object dữ liệu lên server",
+            "Đăng ký hàm lắng nghe để chờ server trả về object có khóa text và room"
+          ],
+          "answer": 2,
+          "explain_vi": "socket.emit trên client phát sự kiện kèm dữ liệu (đã tự tuần tự hóa) lên server. Client không thể phát thẳng tới điện thoại khác, còn đăng ký nghe là việc của socket.on."
+        },
+        {
+          "id": "m16-l106-q04",
+          "item": "m16-l106-socket-emit-client",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lời gọi đúng để gửi sự kiện 'chat:send' kèm dữ liệu từ client lên server.",
+          "code": "function sendMessage(text: string) {\n  if (!text.trim()) return;\n  ____('chat:send', { text });\n}",
+          "options": [
+            "socket.listen",
+            "socket.broadcast",
+            "io.broadcast",
+            "socket.emit"
+          ],
+          "answer": 3,
+          "explain_vi": "Trên phía client, chỉ cần gọi socket.emit(tênSựKiện, dữLiệu) để gửi lên server. Client không có socket.broadcast hay io.broadcast."
+        },
+        {
+          "id": "m16-l106-q05",
+          "item": "m16-l106-socket-on",
+          "type": "ten-ra-cong-dung",
+          "q": "Server gọi io.emit('chat:message', msg) nhưng phía app lại viết nhầm thành socket.on('chat:messages', onMessage). Chuyện gì xảy ra?",
+          "options": [
+            "Không báo lỗi, nhưng callback sẽ im lặng không bao giờ chạy",
+            "App văng lỗi ngay khi biên dịch TypeScript",
+            "Socket.IO tự động khớp gần đúng tên sự kiện và vẫn gọi hàm onMessage",
+            "Server lập tức ngắt kết nối socket đó với mã lỗi sai tên sự kiện"
+          ],
+          "answer": 0,
+          "explain_vi": "Tên sự kiện giữa emit và on phải khớp tuyệt đối từng ký tự. Khi lệch một ký tự, Socket.IO không báo lỗi mà đơn giản không kích hoạt listener nào."
+        },
+        {
+          "id": "m16-l106-q06",
+          "item": "m16-l106-socket-on",
+          "type": "code-lam-gi",
+          "q": "Đoạn code phía client này làm gì mỗi khi server phát sự kiện 'chat:message'?",
+          "code": "const onMessage = (message: Message) => {\n  setMessages((prev) => [message, ...prev]);\n};\nsocket.on('chat:message', onMessage);",
+          "options": [
+            "Xóa hết tin cũ, chỉ giữ đúng tin vừa nhận về",
+            "Thêm tin nhắn mới nhận lên đầu mảng state messages",
+            "Gửi ngược đối tượng message vừa nhận lên lại cho server lưu cơ sở dữ liệu",
+            "Chỉ lắng nghe đúng một tin nhắn đầu tiên rồi tự động gỡ hàm onMessage"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.on đăng ký hàm onMessage chạy cho mọi sự kiện 'chat:message' đến, cập nhật bất biến bằng cách đưa message mới lên đầu mảng prev. Nghe đúng một lần là việc của socket.once."
+        },
+        {
+          "id": "m16-l106-q07",
+          "item": "m16-l106-socket-once",
+          "type": "phan-biet",
+          "q": "Điểm khác nhau giữa socket.on('welcome', fn) và socket.once('welcome', fn) là gì?",
+          "options": [
+            "socket.once gửi tin một lần, socket.on gửi nhiều lần",
+            "socket.once chỉ dùng được phía server, còn socket.on dùng phía client",
+            "socket.once chỉ chạy fn đúng một lần đầu rồi tự gỡ listener",
+            "socket.once tự động đóng luôn kết nối socket sau khi nhận xong sự kiện"
+          ],
+          "answer": 2,
+          "explain_vi": "Cả on và once đều để lắng nghe ở cả client lẫn server, nhưng once chỉ kích hoạt callback đúng một lần đầu tiên nhận sự kiện đó rồi tự gỡ bỏ listener mà không ngắt kết nối."
+        },
+        {
+          "id": "m16-l106-q08",
+          "item": "m16-l106-socket-once",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn lắng nghe sự kiện 'init:config' đúng một lần duy nhất rồi tự hủy listener mà không phải gọi socket.off thủ công, dùng phương thức nào?",
+          "options": [
+            "socket.onAny",
+            "socket.emitOnce",
+            "socket.single",
+            "socket.once"
+          ],
+          "answer": 3,
+          "explain_vi": "socket.once đăng ký một one-time listener tự động gỡ sau lần kích hoạt đầu tiên. socket.onAny nghe mọi sự kiện, còn emitOnce và single không tồn tại."
+        },
+        {
+          "id": "m16-l106-q09",
+          "item": "m16-l106-reserved-events",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao không được tự đặt tên sự kiện ứng dụng là 'connect', 'disconnect' hay 'connect_error'?",
+          "options": [
+            "Đó là tên dành riêng của Socket.IO cho vòng đời kết nối",
+            "Vì tên sự kiện bắt buộc phải chứa dấu hai chấm",
+            "Vì các tên tiếng Anh không có dấu gạch dưới không được gửi qua WebSocket",
+            "Vì trình biên dịch Metro chặn mọi chuỗi trùng tên sự kiện mạng"
+          ],
+          "answer": 0,
+          "explain_vi": "Socket.IO dành riêng các tên như connect, connect_error, disconnect, disconnecting, newListener, removeListener cho cơ chế nội bộ, nên không được tự emit các tên này làm sự kiện ứng dụng."
+        },
+        {
+          "id": "m16-l106-q10",
+          "item": "m16-l106-reserved-events",
+          "type": "cong-dung-ra-ten",
+          "q": "Tên sự kiện nào dưới đây an toàn để tự đặt cho ứng dụng chat (không trùng tên dành riêng của Socket.IO)?",
+          "options": [
+            "connect",
+            "chat:message",
+            "disconnecting",
+            "connect_error"
+          ],
+          "answer": 1,
+          "explain_vi": "chat:message là tên sự kiện tùy chỉnh do lập trình viên quy ước. connect, disconnecting và connect_error đều thuộc nhóm sự kiện dành riêng của Socket.IO."
+        },
+        {
+          "id": "m16-l106-q11",
+          "item": "m16-l106-server-socket-emit",
+          "type": "ten-ra-cong-dung",
+          "q": "Có 3 client A, B, C đang kết nối vào server. A gửi sự kiện lên và server gọi socket.emit('error:msg', 'Tin rỗng') bên trong handler của A. Ai nhận được?",
+          "options": [
+            "Cả ba client A, B và C đều nhận được sự kiện này",
+            "Chỉ B và C nhận được, còn người gửi A không nhận",
+            "Chỉ riêng client A nhận được sự kiện này",
+            "Không client nào nhận vì thiếu hàm gọi io.emit()"
+          ],
+          "answer": 2,
+          "explain_vi": "Bên trong handler của client A, đối tượng socket đại diện cho đúng kết nối của A, nên socket.emit chỉ gửi phản hồi riêng về A. Gửi cả 3 là io.emit, gửi B và C là socket.broadcast.emit."
+        },
+        {
+          "id": "m16-l106-q12",
+          "item": "m16-l106-server-socket-emit",
+          "type": "cong-dung-ra-ten",
+          "q": "Client A gửi tin nhắn sai định dạng lên server. Server muốn trả thông báo lỗi chỉ cho riêng A mà không ảnh hưởng B, C. Gọi lệnh nào?",
+          "options": [
+            "io.emit('chat:error', msg)",
+            "socket.broadcast.emit('chat:error', msg)",
+            "io.broadcast.emit('chat:error', msg)",
+            "socket.emit('chat:error', msg)"
+          ],
+          "answer": 3,
+          "explain_vi": "socket.emit ở phía server gửi trực tiếp về đúng client gắn với socket đó. io.emit sẽ báo lỗi cho toàn bộ người dùng, còn socket.broadcast.emit lại gửi cho B, C thay vì A."
+        },
+        {
+          "id": "m16-l106-q13",
+          "item": "m16-l106-io-emit",
+          "type": "code-lam-gi",
+          "q": "Có A, B, C đang kết nối. A gửi 'chat:send'. Ai sẽ nhận sự kiện 'chat:message' từ đoạn code server này?",
+          "code": "io.on('connection', (socket) => {\n  socket.on('chat:send', (text) => {\n    io.emit('chat:message', { text, senderId: socket.id });\n  });\n});",
+          "options": [
+            "Tất cả A, B và C đang kết nối trong namespace '/'",
+            "Chỉ mình client A vừa gửi tin lên server",
+            "Chỉ hai client B và C, còn người gửi A bị loại trừ tự động",
+            "Tất cả client trên mọi namespace khác nhau của máy chủ"
+          ],
+          "answer": 0,
+          "explain_vi": "io.emit phát sự kiện tới toàn bộ client đang nối trong namespace mặc định '/', bao gồm cả người gửi A. Gửi trừ người gửi là socket.broadcast.emit, gửi riêng A là socket.emit."
+        },
+        {
+          "id": "m16-l106-q14",
+          "item": "m16-l106-io-emit",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh để server gửi tin nhắn mới tới toàn bộ client đang kết nối, bao gồm cả người gửi.",
+          "code": "socket.on('chat:send', (text) => {\n  ____('chat:message', { id: randomUUID(), text });\n});",
+          "options": [
+            "socket.emit",
+            "io.emit",
+            "socket.send",
+            "socket.once"
+          ],
+          "answer": 1,
+          "explain_vi": "io.emit phát tới toàn bộ client trong namespace hiện tại (gồm cả người gửi). socket.emit chỉ trả cho một client, socket.send phát sự kiện 'message' cho một client, còn socket.once dùng để nghe."
+        },
+        {
+          "id": "m16-l106-q15",
+          "item": "m16-l106-io-emit",
+          "type": "phan-biet",
+          "q": "Phân biệt kết quả giữa io.emit và socket.broadcast.emit trên server khi client A gửi sự kiện lên (đang có A, B, C).",
+          "options": [
+            "io.emit gửi B, C; broadcast gửi chỉ A",
+            "Cả hai đều gửi cho A, B, C nhưng khác tốc độ truyền",
+            "io.emit gửi A, B, C; socket.broadcast.emit chỉ gửi B, C",
+            "io.emit chỉ gửi cho A, còn socket.broadcast.emit gửi tất cả gồm cả A"
+          ],
+          "answer": 2,
+          "explain_vi": "io.emit phát từ cấp server tới mọi client kể cả A, trong khi socket.broadcast.emit phát từ góc nhìn của socket A nên loại trừ chính A và chỉ gửi cho B, C."
+        },
+        {
+          "id": "m16-l106-q16",
+          "item": "m16-l106-socket-broadcast-emit",
+          "type": "ten-ra-cong-dung",
+          "q": "Trên server, socket.broadcast.emit('user:joined', name) gửi sự kiện tới những ai?",
+          "options": [
+            "Chỉ gửi về riêng cho client vừa vào",
+            "Gửi cho tất cả mọi client, bao gồm cả người vừa vào",
+            "Chỉ gửi cho máy chủ quản trị, không phát xuống ứng dụng di động",
+            "Gửi tới mọi client đang kết nối, trừ chính socket đó"
+          ],
+          "answer": 3,
+          "explain_vi": "Cờ broadcast trên socket yêu cầu phát sự kiện cho toàn bộ các client khác trong namespace nhưng bỏ qua chính socket hiện tại."
+        },
+        {
+          "id": "m16-l106-q17",
+          "item": "m16-l106-socket-broadcast-emit",
+          "type": "code-dien-cho-trong",
+          "q": "Điền dòng lệnh để thông báo cho tất cả người đang online biết có người mới vào, nhưng không gửi lại cho chính người mới đó.",
+          "code": "io.on('connection', (socket) => {\n  ____;\n});",
+          "options": [
+            "socket.broadcast.emit('notice', 'Mới vào')",
+            "io.emit('notice', 'Mới vào')",
+            "socket.emit('notice', 'Mới vào')",
+            "io.of('/').broadcast.emit('notice', 'Mới vào')"
+          ],
+          "answer": 0,
+          "explain_vi": "socket.broadcast.emit gửi tới mọi client đang kết nối trừ chính socket vừa vào. io.emit gửi cả người mới vào, socket.emit chỉ gửi riêng người mới vào, còn io.of('/') không có thuộc tính broadcast."
+        },
+        {
+          "id": "m16-l106-q18",
+          "item": "m16-l106-socket-broadcast-emit",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn hiện dòng 'Đang nhập tin nhắn...' cho những người còn lại trong phòng chung, nhưng không hiện cho chính người đang gõ. Ở server dùng gì?",
+          "options": [
+            "socket.emit('typing', user)",
+            "socket.broadcast.emit('typing', user)",
+            "io.emit('typing', { user, skipSender: true })",
+            "io.emit('typing', user)"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.broadcast.emit tự động bỏ qua người gửi khi phát sự kiện tới các client còn lại. io.emit không có tùy chọn skipSender mà gửi cho cả người đang gõ."
+        },
+        {
+          "id": "m16-l106-q19",
+          "item": "m16-l106-socket-id",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao không nên dùng socket.id làm mã định danh người dùng (userId) lâu dài trong cơ sở dữ liệu?",
+          "options": [
+            "Vì socket.id luôn giống hệt nhau ở mọi client",
+            "Vì socket.id chỉ tồn tại ở phía client chứ server không đọc được",
+            "Vì socket.id đổi sang chuỗi mới sau mỗi lần kết nối lại",
+            "Vì socket.id chỉ chứa đúng 4 ký tự số nên rất dễ trùng giữa các máy"
+          ],
+          "answer": 2,
+          "explain_vi": "Mỗi phiên kết nối được server cấp một socket.id ngẫu nhiên mới; khi rớt mạng nối lại hoặc server khởi động lại, socket.id thay đổi nên không thể dùng làm mã người dùng cố định."
+        },
+        {
+          "id": "m16-l106-q20",
+          "item": "m16-l106-socket-id",
+          "type": "code-lam-gi",
+          "q": "Giả sử app đang dùng tạm socket.id làm senderId. Sau khi tắt rồi bật lại server, các tin nhắn cũ do chính bạn gửi sẽ hiển thị nhãn nào?",
+          "code": "<Text>\n  {item.senderId === socket.id ? 'Bạn' : item.senderId.slice(0, 4)}:\n  {' '}{item.text}\n</Text>",
+          "options": [
+            "Vẫn luôn hiện nhãn 'Bạn' vì socket.id giữ nguyên sau khi nối lại",
+            "Bị xóa sạch khỏi state messages do socket.id cũ không còn tồn tại",
+            "Báo lỗi crash app vì so sánh hai chuỗi socket.id khác nhau",
+            "Đổi sang 4 ký tự đầu vì socket.id đã bị cấp mới"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi server bật lại và client tự reconnect, socket.id đổi sang chuỗi mới nên không còn khớp item.senderId cũ, làm điều kiện rẽ nhánh sang phần hiện 4 ký tự đầu."
+        },
+        {
+          "id": "m16-l106-q21",
+          "item": "m16-l106-socket-id",
+          "type": "phan-biet",
+          "q": "Khi nào thuộc tính socket.id ở phía client có giá trị là undefined?",
+          "options": [
+            "Khi socket chưa kết nối xong hoặc đang ở trạng thái ngắt",
+            "Khi app chạy trên Expo Go thay vì dev build",
+            "Khi client chỉ gọi socket.on() mà chưa từng gọi socket.emit() lần nào",
+            "Khi server bật tùy chọn cors: { origin: '*' } cho trình duyệt"
+          ],
+          "answer": 0,
+          "explain_vi": "socket.id chỉ được gán sau khi thiết lập kết nối với server thành công; trước khi nối xong hoặc khi đã disconnect, giá trị của nó là undefined."
+        }
+      ]
+    },
+    {
+      "lesson": 107,
+      "title": "Tìm hiểu về Socket.IO Emit - Phần 2",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Sau ba kiểu emit cơ bản ở Phần 1, ứng dụng thực tế cần gửi tin theo từng nhóm chat riêng (room), biết chắc server đã nhận và xử lý sự kiện (acknowledgement), đồng thời kiểm soát hành vi gửi tin khi thiết bị rớt mạng. Bài này trình bày đầy đủ các kỹ thuật room, socket.data, vào lại phòng khi reconnect, ack với timeout/emitWithAck và volatile emit.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Room trong Socket.IO: socket.join, socket.leave và socket.rooms",
+            "md": "**Room** (phòng) là một kênh nhóm tùy ý trên server để gom các socket lại rồi gửi sự kiện cho riêng nhóm đó (ví dụ từng nhóm chat, từng đơn hàng).\n\n- **Room chỉ tồn tại ở phía server.** Client không thể tự gọi `join`; app phải `emit` một sự kiện lên để server kiểm tra quyền rồi mới gọi `socket.join(room)`.\n- Một socket có thể ở **nhiều room cùng lúc**. Gọi `socket.join('B')` **không tự rời** phòng `'A'`. Muốn rời phòng cũ khi chuyển phòng, server phải gọi `socket.leave('A')`.\n- Thuộc tính `socket.rooms` trả về một `Set` chứa tên các room mà socket đó đang tham gia. Ngay khi vừa kết nối và chưa gọi `join` lần nào, mỗi socket luôn tự động nằm trong một room trùng với chính `socket.id` của nó.\n\n```js\nsocket.on('room:join', (room) => {\n  if (socket.data.room) socket.leave(socket.data.room);\n  socket.join(room);\n  socket.data.room = room;\n  console.log(socket.rooms); // Set { <socket.id>, room }\n});\n```"
+          },
+          {
+            "id": "s2",
+            "title": "Phát tin theo Room: io.to, socket.to, gửi riêng và socket.data",
+            "md": "Khi đã chia room, phía server chọn đối tượng nhận bằng hai cách:\n\n- `io.to(room).emit(event, data)`: gửi tới **toàn bộ** client trong phòng `room`, **bao gồm cả người gửi** (tương tự `io.in(room).emit`).\n- `socket.to(room).emit(event, data)`: gửi tới các client khác trong phòng `room`, **loại trừ chính `socket` gửi lên** (thích hợp cho thông báo \"A vừa vào phòng\" hay \"A đang nhập tin...\").\n\n```js\n// Báo cho người khác trong phòng\nsocket.to(room).emit('room:notice', 'Có người mới vào phòng');\n\n// Gửi tin nhắn cho cả phòng gồm cả người gửi\nio.to(room).emit('chat:message', { text, senderId: socket.id });\n\n// Gửi riêng cho đúng 1 client theo socketId\nio.to(targetSocketId).emit('dm', message);\n```\n\n- Vì mỗi socket có sẵn một phòng trùng với `socket.id`, lệnh `io.to(targetSocketId).emit(...)` dùng để gửi tin riêng 1-1. Không viết `socket.to(socket.id).emit(...)` vì `socket.to` luôn loại trừ chính socket hiện tại nên không ai nhận được.\n- Thuộc tính `socket.data` là object gắn trên từng phiên socket ở server dùng để lưu dữ liệu phiên như `socket.data.room` hoặc `socket.data.userId`."
+          },
+          {
+            "id": "s3",
+            "title": "Vào lại room sau khi kết nối lại (reconnect)",
+            "md": "Khi điện thoại mất mạng tạm thời hoặc server khởi động lại, Socket.IO client tự reconnect nhưng server coi đó là một **phiên kết nối mới**: `socket.id` thay đổi và **toàn bộ các room cũ bị mất**.\n\nVì vậy, phía client cần gọi `socket.emit('room:join', room)` không chỉ lúc chọn phòng mà còn **mỗi khi sự kiện `'connect'` kích hoạt lại**:\n\n```tsx\nuseEffect(() => {\n  const joinRoom = () => socket.emit('room:join', room);\n\n  if (socket.connected) joinRoom();\n  socket.on('connect', joinRoom);\n\n  return () => {\n    socket.off('connect', joinRoom);\n  };\n}, [room]);\n```\n\nLuồng khi rớt mạng: socket mất kết nối và mất phòng cũ trên server → client tự reconnect và phát `'connect'` → listener `'connect'` gửi lại `'room:join'` → server gọi `socket.join(room)` đưa phiên mới vào lại đúng phòng."
+          },
+          {
+            "id": "s4",
+            "title": "Acknowledgement (Ack): xác nhận phía bên kia đã nhận",
+            "md": "**Acknowledgement (Ack)** là cơ chế hỏi - đáp ngắn gọn ngay trên một sự kiện Socket.IO (giống dấu \"đã gửi\" trong app chat). Bên gửi truyền thêm một **hàm callback làm tham số cuối cùng** của `emit`, bên nhận gọi hàm đó để trả kết quả xác nhận:\n\n```tsx\n// Client\nsocket.emit('chat:send', text, (result: { ok: boolean }) => {\n  console.log(result.ok);\n});\n```\n\n```js\n// Server\nsocket.on('chat:send', (text, callback) => {\n  io.to(room).emit('chat:message', { text });\n  if (typeof callback === 'function') {\n    callback({ ok: true });\n  }\n});\n```\n\n**Chỗ hay nhầm:** nếu server gọi thẳng `callback(...)` mà một client gửi sự kiện không truyền hàm ack ở cuối, server sẽ bị sập với lỗi `TypeError: callback is not a function`. Luôn kiểm tra `typeof callback === 'function'` trước khi gọi."
+          },
+          {
+            "id": "s5",
+            "title": "Giới hạn thời gian chờ với socket.timeout và emitWithAck",
+            "md": "Nếu gửi ack mà mạng rớt hoặc server không phản hồi, callback có thể không bao giờ chạy. Dùng `socket.timeout(ms)` trước `.emit(...)` để đặt giới hạn thời gian chờ (tính theo mili giây):\n\n```tsx\nsocket.timeout(5000).emit('chat:send', text, (err: Error | null, res: SendResult) => {\n  if (err) {\n    setStatus('Server không phản hồi');\n    return;\n  }\n  if (res.ok) setStatus('Đã gửi');\n});\n```\n\n- Khi gắn `socket.timeout(...)`, chữ ký callback **thêm tham số `err` ở vị trí đầu tiên** (`(err, res) => ...`). Nếu quá hạn mà chưa có ack, `err` chứa đối tượng `Error` và gói tin được **xóa khỏi bộ đệm**, không tự gửi lại sau đó.\n- Nếu thích viết bằng `async`/`await` thay cho callback, Socket.IO v4 cung cấp `emitWithAck` trả về một `Promise`:\n\n```tsx\ntry {\n  const res = await socket.timeout(5000).emitWithAck('chat:send', text);\n  console.log(res);\n} catch (err) {\n  console.log('Quá hạn phản hồi');\n}\n```\n\nKhi server phản hồi đúng hạn, `res` nhận giá trị truyền trong `callback`; khi quá 5 giây hoặc mất kết nối, Promise bị reject và nhảy vào khối `catch`."
+          },
+          {
+            "id": "s6",
+            "title": "Hành vi khi mất kết nối: bộ đệm mặc định và volatile",
+            "md": "Khi thiết bị đang ở trạng thái ngắt kết nối (offline), ba cách gửi sự kiện cư xử rất khác nhau:\n\n- `socket.emit(...)` thông thường: gói tin được **lưu tạm vào bộ đệm** (`sendBuffer`) trong RAM; ngay khi kết nối lại thành công, tất cả sự kiện trong bộ đệm được gửi dồn một lượt lên server.\n- `socket.timeout(ms).emit(...)`: nếu hết thời gian chờ mà vẫn chưa gửi và nhận ack được, callback nhận `err` và gói tin bị **hủy khỏi bộ đệm**, có mạng lại cũng không gửi nữa.\n- `socket.volatile.emit(...)`: cờ `volatile` đánh dấu sự kiện **có thể bỏ qua nếu kết nối chưa sẵn sàng**, thay vì lưu đệm để gửi dồn sau.\n\n```tsx\n// Gửi vị trí định kỳ: nếu đang rớt mạng thì bỏ gói cũ, không gửi dồn\nsocket.volatile.emit('gps:update', { lat, lng });\n```\n\n`volatile` rất hợp với dữ liệu thời gian thực tần suất cao mà giá trị cũ nhanh chóng lỗi thời (như tọa độ vị trí hay trạng thái đang gõ)."
+          }
+        ],
+        "recap_vi": [
+          "Room chỉ tồn tại ở phía server: client emit yêu cầu, server gọi socket.join(room) và socket.leave(room); socket.join phòng mới không tự rời phòng cũ.",
+          "socket.rooms là Set chứa các phòng hiện tại của socket, luôn mặc định gồm cả phòng mang tên socket.id.",
+          "io.to(room).emit gửi cả phòng gồm người gửi; socket.to(room).emit gửi cả phòng trừ người gửi; io.to(socketId).emit gửi riêng 1-1.",
+          "socket.data là object gắn với từng socket trên server để lưu dữ liệu phiên như phòng hiện tại hoặc userId.",
+          "Khi reconnect, socket.id đổi và mất hết room cũ nên client phải emit xin vào phòng trong sự kiện connect.",
+          "Acknowledgement truyền hàm callback ở tham số cuối của emit; phía server luôn kiểm tra typeof callback === 'function'.",
+          "socket.timeout(ms).emit đặt thời hạn chờ ack với tham số đầu (err, res); emitWithAck trả về Promise dùng với async/await.",
+          "Lúc mất mạng, socket.emit lưu đệm gửi dồn khi nối lại, còn socket.volatile.emit bỏ qua gói tin ngay nếu chưa sẵn sàng."
+        ],
+        "sources": [
+          "https://socket.io/docs/v4/rooms/",
+          "https://socket.io/docs/v4/emitting-events/#acknowledgements",
+          "https://socket.io/docs/v4/emitting-events/#volatile-events",
+          "https://socket.io/docs/v4/client-offline-behavior/",
+          "https://socket.io/docs/v4/emit-cheatsheet/",
+          "E:\\ReactNative\\realtime-chat\\server\\index.js",
+          "E:\\ReactNative\\realtime-chat\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m16-l107-socket-join",
+          "section": "s1",
+          "name": "socket.join",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Đưa một socket tham gia vào một hoặc nhiều room trên server.",
+          "source": "docs:https://socket.io/docs/v4/rooms/"
+        },
+        {
+          "id": "m16-l107-socket-leave",
+          "section": "s1",
+          "name": "socket.leave",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Cho một socket rời khỏi một room cụ thể trên server khi chuyển hoặc thoát phòng.",
+          "source": "docs:https://socket.io/docs/v4/rooms/"
+        },
+        {
+          "id": "m16-l107-socket-rooms",
+          "section": "s1",
+          "name": "socket.rooms",
+          "kind": "prop",
+          "pkg": "socket.io",
+          "purpose_vi": "Tập hợp Set chứa tên các room mà socket hiện đang tham gia, mặc định luôn có socket.id.",
+          "source": "docs:https://socket.io/docs/v4/rooms/"
+        },
+        {
+          "id": "m16-l107-io-to",
+          "section": "s2",
+          "name": "io.to",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Nhắm phát sự kiện tới mọi client trong một room (hoặc 1 socketId), gồm cả người gửi.",
+          "source": "docs:https://socket.io/docs/v4/emit-cheatsheet/"
+        },
+        {
+          "id": "m16-l107-socket-to",
+          "section": "s2",
+          "name": "socket.to",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Nhắm phát sự kiện tới các client khác trong một room nhưng loại trừ chính socket gửi lên.",
+          "source": "docs:https://socket.io/docs/v4/emit-cheatsheet/"
+        },
+        {
+          "id": "m16-l107-socket-data",
+          "section": "s2",
+          "name": "socket.data",
+          "kind": "prop",
+          "pkg": "socket.io",
+          "purpose_vi": "Object trên mỗi socket phía server để lưu dữ liệu riêng của phiên như phòng hiện tại hay userId.",
+          "source": "docs:https://socket.io/docs/v4/server-socket-instance/#socketdata"
+        },
+        {
+          "id": "m16-l107-rejoin-room",
+          "section": "s3",
+          "name": "Vào lại room sau khi reconnect",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Reconnect làm đổi socket.id và mất room cũ nên client phải emit yêu cầu vào phòng trong sự kiện connect.",
+          "source": "code:realtime-chat/src/app/index.tsx"
+        },
+        {
+          "id": "m16-l107-acknowledgement",
+          "section": "s4",
+          "name": "Acknowledgement (Ack)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Truyền hàm callback ở tham số cuối của emit để bên nhận xác nhận đã xử lý và trả kết quả về.",
+          "source": "docs:https://socket.io/docs/v4/emitting-events/#acknowledgements"
+        },
+        {
+          "id": "m16-l107-socket-timeout",
+          "section": "s5",
+          "name": "socket.timeout",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Giới hạn thời gian chờ acknowledgement theo mili giây; quá hạn trả err ở tham số đầu callback.",
+          "source": "docs:https://socket.io/docs/v4/emitting-events/#acknowledgements"
+        },
+        {
+          "id": "m16-l107-emit-with-ack",
+          "section": "s5",
+          "name": "emitWithAck",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Phát sự kiện và trả về Promise chờ phản hồi acknowledgement, thuận tiện dùng với async/await.",
+          "source": "docs:https://socket.io/docs/v4/emitting-events/#acknowledgements"
+        },
+        {
+          "id": "m16-l107-volatile",
+          "section": "s6",
+          "name": "volatile",
+          "kind": "prop",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Đánh dấu gói tin sẽ bị hủy ngay nếu kết nối chưa sẵn sàng, thay vì lưu đệm gửi dồn khi có mạng.",
+          "source": "docs:https://socket.io/docs/v4/emitting-events/#volatile-events"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m16-l107-q01",
+          "item": "m16-l107-socket-join",
+          "type": "ten-ra-cong-dung",
+          "q": "Phát biểu nào đúng về cách một client tham gia vào room trong Socket.IO?",
+          "options": [
+            "Client emit yêu cầu lên, server mới là nơi gọi socket.join",
+            "Client gọi trực tiếp socket.join('A') trên app",
+            "Client truyền tên phòng vào cuối URL của io() giống như khi chọn namespace",
+            "Server tự động đưa mọi client mới vào tất cả các phòng đang tồn tại"
+          ],
+          "answer": 0,
+          "explain_vi": "Room là khái niệm chỉ tồn tại ở phía server. Client không có phương thức socket.join mà phải emit sự kiện xin vào phòng để server kiểm tra quyền rồi gọi socket.join(room)."
+        },
+        {
+          "id": "m16-l107-q02",
+          "item": "m16-l107-socket-join",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh phía server để đưa socket hiện tại vào phòng có tên room.",
+          "code": "socket.on('room:join', (room) => {\n  ____(room);\n  socket.data.room = room;\n});",
+          "options": [
+            "io.socketsJoin",
+            "socket.join",
+            "socket.enter",
+            "socket.addRoom"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.join(room) đưa đúng socket hiện tại vào phòng room. io.socketsJoin sẽ đưa toàn bộ socket của server vào phòng, còn socket.enter và socket.addRoom không tồn tại."
+        },
+        {
+          "id": "m16-l107-q03",
+          "item": "m16-l107-socket-leave",
+          "type": "ten-ra-cong-dung",
+          "q": "Trên server, một socket đang ở phòng 'A' rồi gọi tiếp socket.join('B') mà không gọi socket.leave('A'). Kết quả thế nào?",
+          "options": [
+            "Socket tự rời phòng 'A' và chỉ ở phòng 'B'",
+            "Server báo lỗi vì một socket chỉ được ở tối đa một phòng",
+            "Socket ở đồng thời cả phòng 'A' và 'B', không tự rời 'A'",
+            "Cả hai phòng 'A' và 'B' bị gộp thành một phòng chung cho toàn server"
+          ],
+          "answer": 2,
+          "explain_vi": "Một socket có thể thuộc nhiều room cùng lúc và socket.join phòng mới không tự rời phòng cũ. Muốn rời phòng 'A', server phải gọi rõ socket.leave('A')."
+        },
+        {
+          "id": "m16-l107-q04",
+          "item": "m16-l107-socket-leave",
+          "type": "code-lam-gi",
+          "q": "Đoạn code phía server này đảm bảo hành vi nào khi người dùng đổi phòng?",
+          "code": "const prev = socket.data.room;\nif (prev) socket.leave(prev);\nsocket.join(room);\nsocket.data.room = room;",
+          "options": [
+            "Ngắt hẳn kết nối socket rồi mở phiên mới",
+            "Xóa toàn bộ tin nhắn cũ trong phòng trước khi vào phòng mới",
+            "Cho phép socket nhận tin nhắn đồng thời từ cả phòng cũ lẫn phòng mới",
+            "Rời phòng cũ trước khi vào phòng mới để không nhận tin cũ"
+          ],
+          "answer": 3,
+          "explain_vi": "Gọi socket.leave(prev) trước socket.join(room) bảo đảm người dùng rời hẳn phòng cũ nên không còn nhận tin nhắn từ phòng cũ nữa."
+        },
+        {
+          "id": "m16-l107-q05",
+          "item": "m16-l107-socket-rooms",
+          "type": "ten-ra-cong-dung",
+          "q": "Ngay khi một client vừa kết nối vào server và chưa gọi socket.join(...) lần nào, giá trị của socket.rooms chứa gì?",
+          "options": [
+            "Một Set chứa sẵn một phòng trùng với chính socket.id",
+            "Một mảng rỗng [] vì chưa vào phòng nào",
+            "Một chuỗi chứa tên namespace mặc định '/' mà client vừa truy cập vào",
+            "Giá trị undefined cho tới khi server gọi socket.join lần đầu"
+          ],
+          "answer": 0,
+          "explain_vi": "socket.rooms là một Set và Socket.IO luôn tự đưa mỗi socket vào một phòng riêng có tên đúng bằng socket.id của nó, giúp dễ gửi tin riêng bằng io.to(socketId)."
+        },
+        {
+          "id": "m16-l107-q06",
+          "item": "m16-l107-socket-rooms",
+          "type": "cong-dung-ra-ten",
+          "q": "Trên server, muốn xem tập hợp (Set) các phòng mà một socket hiện đang tham gia, đọc thuộc tính nào?",
+          "options": [
+            "socket.channels",
+            "socket.rooms",
+            "socket.joinedRooms",
+            "io.socketRooms"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.rooms trả về Set các room của socket đó (gồm socket.id và mọi room đã join). Ba thuộc tính còn lại không tồn tại trong Socket.IO."
+        },
+        {
+          "id": "m16-l107-q07",
+          "item": "m16-l107-io-to",
+          "type": "phan-biet",
+          "q": "Client A và B cùng ở trong phòng 'A', còn C ở phòng 'B'. Khi A gửi tin lên, phân biệt io.to('A').emit(...) và socket.to('A').emit(...)?",
+          "options": [
+            "io.to chỉ gửi B; socket.to gửi cả A và B",
+            "Cả hai đều gửi cho A và B, không có gì khác nhau",
+            "io.to gửi cả A và B; socket.to chỉ gửi B, trừ người gửi A",
+            "io.to gửi cho cả C ở phòng 'B', còn socket.to chỉ gửi trong phòng 'A'"
+          ],
+          "answer": 2,
+          "explain_vi": "io.to('A') gửi từ cấp server nên cả A và B trong phòng 'A' đều nhận; socket.to('A') phát từ góc nhìn của socket A nên trừ A ra, chỉ B nhận. C ở phòng 'B' không nhận ở cả hai lệnh."
+        },
+        {
+          "id": "m16-l107-q08",
+          "item": "m16-l107-io-to",
+          "type": "cong-dung-ra-ten",
+          "q": "Trên server, muốn gửi tin nhắn riêng cho đúng một client có mã là targetId, dùng lệnh nào?",
+          "options": [
+            "io.emit(targetId, msg)",
+            "socket.to(socket.id).emit('dm', msg)",
+            "io.of(targetId).emit('private:message', msg)",
+            "io.to(targetId).emit('dm', msg)"
+          ],
+          "answer": 3,
+          "explain_vi": "Mỗi socket nằm sẵn trong phòng trùng tên với socket.id của nó, nên io.to(targetId).emit(...) gửi riêng cho đúng client đó. io.of dùng cho namespace, còn socket.to(socket.id) luôn loại trừ chính socket hiện tại."
+        },
+        {
+          "id": "m16-l107-q09",
+          "item": "m16-l107-io-to",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh để phát tin nhắn tới toàn bộ thành viên trong phòng room, bao gồm cả người vừa gửi.",
+          "code": "socket.on('chat:send', (text) => {\n  const room = socket.data.room;\n  ____(room).emit('chat:message', { text, senderId: socket.id });\n});",
+          "options": [
+            "io.to",
+            "socket.to",
+            "socket.join",
+            "io.except"
+          ],
+          "answer": 0,
+          "explain_vi": "io.to(room).emit gửi cho toàn bộ phòng kể cả người gửi. socket.to(room) sẽ loại trừ người gửi, io.except(room) gửi tất cả trừ phòng room, còn socket.join dùng để thêm vào phòng."
+        },
+        {
+          "id": "m16-l107-q10",
+          "item": "m16-l107-socket-to",
+          "type": "code-lam-gi",
+          "q": "Ai sẽ nhận được sự kiện 'room:notice' từ đoạn code server này?",
+          "code": "socket.on('room:join', (room) => {\n  socket.join(room);\n  socket.to(room).emit('room:notice', 'Có người mới vào phòng');\n});",
+          "options": [
+            "Chỉ riêng người vừa mới vào phòng đó",
+            "Mọi thành viên khác trong phòng room, trừ người vừa vào",
+            "Toàn bộ thành viên trong phòng room, bao gồm cả người vừa bấm vào phòng",
+            "Tất cả người dùng đang kết nối tới server ở mọi phòng khác nhau"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.to(room).emit phát sự kiện tới mọi socket khác đang ở trong phòng room nhưng bỏ qua chính socket vừa vào."
+        },
+        {
+          "id": "m16-l107-q11",
+          "item": "m16-l107-socket-to",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao không được viết socket.to(socket.id).emit('hi') để tự gửi sự kiện về cho chính client hiện tại?",
+          "options": [
+            "Vì socket.id không phải là một room hợp lệ",
+            "Vì phương thức socket.to chỉ nhận mảng nhiều phòng cùng lúc",
+            "Vì socket.to luôn loại trừ chính socket đó nên không ai nhận",
+            "Vì phương thức socket.to chỉ chạy được trong namespace khác ngoài '/'"
+          ],
+          "answer": 2,
+          "explain_vi": "socket.to(...) luôn loại trừ chính socket gọi nó, nên nhắm vào phòng socket.id của chính mình sẽ không gửi cho ai cả. Muốn trả về chính client đó, dùng socket.emit('hi')."
+        },
+        {
+          "id": "m16-l107-q12",
+          "item": "m16-l107-socket-data",
+          "type": "ten-ra-cong-dung",
+          "q": "Thuộc tính socket.data ở phía server Socket.IO dùng để làm gì?",
+          "options": [
+            "Lưu toàn bộ lịch sử tin nhắn của cả server",
+            "Tự động đồng bộ state React lên máy chủ sau mỗi lần render",
+            "Đọc mật khẩu và token được mã hóa gửi từ phần thân HTTP POST của app",
+            "Lưu thông tin gắn riêng với từng phiên socket như room, userId"
+          ],
+          "answer": 3,
+          "explain_vi": "socket.data là object chuẩn của Socket.IO v4 trên server để cất dữ liệu phiên gắn với từng client (như phòng đang ở, userId). Nó không lưu lịch sử toàn server và không tự đồng bộ state React."
+        },
+        {
+          "id": "m16-l107-q13",
+          "item": "m16-l107-socket-data",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính chuẩn của Socket.IO v4 trên server để lưu tên phòng hiện tại gắn với phiên socket đó.",
+          "code": "socket.on('room:join', (room) => {\n  socket.join(room);\n  ____.room = room;\n});",
+          "options": [
+            "socket.data",
+            "socket.state",
+            "socket.store",
+            "socket.session"
+          ],
+          "answer": 0,
+          "explain_vi": "Socket.IO v4 cung cấp sẵn object socket.data để gắn thông tin phiên cho từng socket trên server. socket.state, socket.store hay socket.session không phải thuộc tính có sẵn."
+        },
+        {
+          "id": "m16-l107-q14",
+          "item": "m16-l107-rejoin-room",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi mạng chập chờn rồi Socket.IO client tự reconnect thành công, trạng thái phòng (room) của client đó trên server ra sao?",
+          "options": [
+            "Server luôn tự giữ nguyên toàn bộ phòng cũ",
+            "Bị mất hết phòng cũ do nối lại tạo socket.id và phiên mới",
+            "Client vẫn ở phòng cũ nhưng không còn quyền gửi tin nhắn bằng emit nữa",
+            "Phòng cũ tự động đổi tên sang mã socket.id mới của thiết bị"
+          ],
+          "answer": 1,
+          "explain_vi": "Mặc định khi kết nối lại, server coi là một phiên socket mới với socket.id mới nên mọi room đã join trước đó đều mất; client cần emit xin vào lại phòng trong sự kiện 'connect'."
+        },
+        {
+          "id": "m16-l107-q15",
+          "item": "m16-l107-rejoin-room",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng luồng xử lý để client luôn ở đúng phòng kể cả khi mất mạng rồi tự reconnect: (a) socket mất kết nối và mất room cũ trên server, (b) socket tự reconnect và phát sự kiện 'connect', (c) listener 'connect' gọi socket.emit('room:join', room), (d) server gọi socket.join(room) đưa phiên mới vào lại phòng.",
+          "options": [
+            "a → d → b → c (server join trước khi nối)",
+            "b → a → c → d (phát connect trước khi bị mất kết nối)",
+            "a → b → c → d (mất mạng, reconnect, emit join, server join)",
+            "a → c → b → d (gọi emit join khi mất mạng rồi mới chờ server tự nối)"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi mất kết nối (a), client tự nối lại và phát 'connect' (b), listener 'connect' chủ động emit 'room:join' (c) để server gọi socket.join(room) cho phiên mới (d)."
+        },
+        {
+          "id": "m16-l107-q16",
+          "item": "m16-l107-acknowledgement",
+          "type": "ten-ra-cong-dung",
+          "q": "Cơ chế Acknowledgement (Ack) trong Socket.IO giúp giải quyết bài toán nào?",
+          "options": [
+            "Tự động chia nhỏ ứng dụng theo từng namespace",
+            "Phát một tin nhắn đồng thời tới mọi phòng chat trên server",
+            "Tự động lưu trữ vĩnh viễn mọi sự kiện xuống AsyncStorage khi điện thoại tắt",
+            "Xác nhận bên nhận đã xử lý sự kiện và trả kết quả qua callback"
+          ],
+          "answer": 3,
+          "explain_vi": "Acknowledgement cho phép bên gửi truyền callback ở cuối lệnh emit để bên nhận gọi lại kèm kết quả xác nhận (như đã lưu tin hay báo lỗi kiểm tra)."
+        },
+        {
+          "id": "m16-l107-q17",
+          "item": "m16-l107-acknowledgement",
+          "type": "code-lam-gi",
+          "q": "Vì sao server cần kiểm tra if (typeof callback === 'function') trước khi gọi callback({ ok: true })?",
+          "code": "socket.on('chat:send', (text, callback) => {\n  io.to(room).emit('chat:message', { text });\n  if (typeof callback === 'function') {\n    callback({ ok: true });\n  }\n});",
+          "options": [
+            "Tránh sập server nếu client gọi emit mà không truyền hàm ack",
+            "Vì Socket.IO cấm gọi callback quá hai lần",
+            "Vì tham số callback mặc định luôn là một chuỗi JSON cần kiểm tra kiểu trước",
+            "Để tự động phát phản hồi { ok: true } cho toàn bộ phòng thay vì 1 người"
+          ],
+          "answer": 0,
+          "explain_vi": "Nếu client emit mà quên truyền callback, tham số callback phía server là undefined; gọi trực tiếp sẽ ném TypeError làm sập tiến trình Node.js."
+        },
+        {
+          "id": "m16-l107-q18",
+          "item": "m16-l107-socket-timeout",
+          "type": "code-lam-gi",
+          "q": "Điều gì xảy ra nếu quá 5 giây mà server không gọi hàm callback phản hồi?",
+          "code": "socket.timeout(5000).emit('chat:send', value, (err, res) => {\n  if (err) setStatus('Không phản hồi');\n  else if (res.ok) setStatus('Đã gửi');\n});",
+          "options": [
+            "Socket tự ngắt hẳn kết nối với server ngay",
+            "Callback chạy với err khác null và gói tin bị bỏ khỏi bộ đệm",
+            "App treo vô hạn chờ server phản hồi rồi gửi lặp lại liên tục mỗi 5 giây",
+            "Tham số res nhận { ok: true } để báo gửi thành công cục bộ"
+          ],
+          "answer": 1,
+          "explain_vi": "Hết 5 giây mà chưa có ack, socket.timeout gọi callback với err chứa đối tượng Error và xóa gói tin khỏi sendBuffer nên có mạng lại cũng không tự gửi nữa."
+        },
+        {
+          "id": "m16-l107-q19",
+          "item": "m16-l107-socket-timeout",
+          "type": "phan-biet",
+          "q": "So với socket.emit('ev', data, (res) => ...), callback của socket.timeout(5000).emit('ev', data, ...) có chữ ký tham số khác ở điểm nào?",
+          "options": [
+            "Không nhận được dữ liệu phản hồi từ server",
+            "Đẩy dữ liệu phản hồi lên đầu, còn đối tượng lỗi err ở tham số cuối",
+            "Thêm tham số err ở vị trí đầu tiên: (err, res) => ...",
+            "Không dùng hàm callback nữa mà bắt buộc chuyển sang dùng socket.on"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi gắn thêm socket.timeout(ms), Socket.IO chèn đối tượng lỗi err làm tham số đầu tiên của callback; dữ liệu ack từ server chuyển sang tham số thứ hai."
+        },
+        {
+          "id": "m16-l107-q20",
+          "item": "m16-l107-socket-timeout",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức giới hạn thời gian chờ acknowledgement tối đa 5 giây.",
+          "code": "socket.____(5000).emit('chat:send', text, (err, res) => {\n  if (err) console.log('Hết giờ chờ');\n});",
+          "options": [
+            "ackDelay",
+            "waitForAck",
+            "expireAfter",
+            "timeout"
+          ],
+          "answer": 3,
+          "explain_vi": "socket.timeout(ms) gắn thời gian chờ tối đa (tính bằng mili giây) cho lần emit kế tiếp có acknowledgement. Ba tên còn lại không có trong API của Socket.IO."
+        },
+        {
+          "id": "m16-l107-q21",
+          "item": "m16-l107-emit-with-ack",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn phát sự kiện lên server và dùng cú pháp async/await để chờ phản hồi acknowledgement thay vì viết callback lồng nhau, gọi hàm nào?",
+          "options": [
+            "socket.emitWithAck(...)",
+            "socket.emitAsync(...)",
+            "socket.sendAndWaitAck(...)",
+            "socket.awaitEmit(...)"
+          ],
+          "answer": 0,
+          "explain_vi": "Socket.IO v4 cung cấp socket.emitWithAck(event, ...args) trả về Promise, rất gọn khi kết hợp với async/await và socket.timeout()."
+        },
+        {
+          "id": "m16-l107-q22",
+          "item": "m16-l107-emit-with-ack",
+          "type": "code-lam-gi",
+          "q": "Đoạn code trên hoạt động thế nào khi server phản hồi đúng hạn so với khi quá 5 giây?",
+          "code": "try {\n  const res = await socket.timeout(5000).emitWithAck('chat:send', text);\n  console.log(res);\n} catch (err) {\n  console.log('Quá hạn phản hồi');\n}",
+          "options": [
+            "Luôn chạy vào khối catch kể cả khi server có gọi callback",
+            "Đúng hạn nhận kết quả ở res; quá 5 giây Promise reject vào catch",
+            "Quá 5 giây thì trả về null ở biến res chứ không ném lỗi sang khối catch",
+            "Tự động gửi lại sự kiện 'chat:send' liên tục mỗi 5 giây cho tới khi được"
+          ],
+          "answer": 1,
+          "explain_vi": "emitWithAck trả về Promise: có ack đúng hạn thì resolve ra res, còn quá thời gian của timeout(5000) hoặc mất kết nối thì reject để khối catch bắt lỗi."
+        },
+        {
+          "id": "m16-l107-q23",
+          "item": "m16-l107-volatile",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi client đang tạm mất kết nối, lệnh socket.volatile.emit('gps:update', coords) sẽ xử lý gói tin như thế nào?",
+          "options": [
+            "Lưu gói tin vào bộ đệm để gửi dồn một lượt ngay khi có mạng lại",
+            "Đợi 5 giây rồi gọi callback báo lỗi timeout giống socket.timeout",
+            "Bỏ qua luôn gói tin đó thay vì lưu đệm gửi sau",
+            "Lưu gói tin xuống AsyncStorage để đồng bộ sau khi khởi động app"
+          ],
+          "answer": 2,
+          "explain_vi": "Cờ volatile yêu cầu hủy bỏ gói tin ngay nếu kết nối chưa sẵn sàng truyền, tránh dồn hàng loạt dữ liệu cũ (như vị trí GPS) khi có mạng lại."
+        },
+        {
+          "id": "m16-l107-q24",
+          "item": "m16-l107-volatile",
+          "type": "phan-biet",
+          "q": "So sánh hành vi khi mất mạng của socket.emit(...) thường và socket.volatile.emit(...).",
+          "options": [
+            "Cả hai đều bỏ gói tin ngay khi thiết bị mất mạng",
+            "socket.emit bỏ gói tin ngay; socket.volatile.emit lưu đệm gửi sau",
+            "socket.volatile.emit chỉ chạy trên iOS còn socket.emit chạy trên cả hai hệ",
+            "socket.emit lưu đệm gửi khi nối lại; volatile bỏ luôn gói tin"
+          ],
+          "answer": 3,
+          "explain_vi": "socket.emit mặc định đẩy gói tin vào bộ đệm trong bộ nhớ để gửi khi nối lại, trong khi socket.volatile.emit hủy luôn gói tin nếu đường truyền chưa sẵn sàng."
+        }
+      ]
+    },
+    {
+      "lesson": 108,
+      "title": "Namespace trong Socket.IO và ứng dụng",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Khi ứng dụng mở rộng sang nhiều phân hệ tách biệt như chat người dùng và bảng điều khiển quản trị, nhét mọi sự kiện vào chung một không gian dễ gây rối và khó phân quyền. Bài này trình bày cách tách kênh bằng Namespace với io.of, bảo vệ namespace bằng middleware và socket.handshake.auth, kiểm soát kết nối bằng forceNew, socket.connect, socket.disconnect và phân biệt rõ Namespace với Room.",
+        "sections": [
+          {
+            "id": "s1",
+            "title": "Namespace là gì và namespace mặc định /",
+            "md": "**Namespace** là một kênh giao tiếp logic tách biệt nằm trên cùng một Socket.IO server. Nhờ namespace, bạn chia được một server thành nhiều phân khu độc lập như `'/chat'`, `'/orders'` hay `'/admin'`.\n\n- Nếu không khai báo gì, mọi kết nối và sự kiện mặc định nằm ở namespace `'/'` (main namespace).\n- Mỗi namespace có **tập sự kiện (event), danh sách room và middleware hoàn toàn độc lập**. Phòng `'room-1'` trong `'/'` không liên quan gì tới phòng `'room-1'` trong `'/admin'`: phát tin vào `io.to('room-1')` chỉ tới các client ở `'/'`, không tới `'/admin'`."
+          },
+          {
+            "id": "s2",
+            "title": "Tạo và phát sự kiện trên namespace với io.of",
+            "md": "Ở phía server, gọi `io.of('/tên')` để tạo hoặc truy cập một namespace tùy chỉnh, rồi đăng ký sự kiện `'connection'` trên chính đối tượng namespace đó:\n\n```js\nconst chatNsp = io.of('/chat');\nchatNsp.on('connection', (socket) => {\n  console.log('Vào /chat:', socket.id);\n});\n\nconst adminNsp = io.of('/admin');\nadminNsp.on('connection', (socket) => {\n  socket.on('admin:announce', (text) => {\n    io.emit('chat:notice', text); // gửi sang namespace mặc định '/'\n  });\n});\n```\n\n- `io.emit(...)` chỉ phát tới các client thuộc namespace mặc định `'/'`.\n- Muốn phát tới toàn bộ client trong `'/admin'`, gọi `io.of('/admin').emit(...)` (hoặc `adminNsp.emit(...)`).\n- Có thể đếm số client đang kết nối trong một namespace bằng `io.of('/').sockets.size`."
+          },
+          {
+            "id": "s3",
+            "title": "Kết nối namespace phía client và tùy chọn auth",
+            "md": "Ở ứng dụng React Native, chọn namespace bằng cách nối tên namespace vào cuối URL server trong hàm `io()`:\n\n```ts\nimport { io } from 'socket.io-client';\n\nconst SERVER_URL = 'http://localhost:3002';\n\nexport const chatSocket = io(`${SERVER_URL}/chat`, {\n  auth: { token: 'user-token' },\n});\n```\n\n- **Chỗ hay nhầm:** đoạn `'/chat'` hay `'/admin'` trong URL của `io()` là **tên namespace của Socket.IO**, không phải đường dẫn route HTTP REST (như `app.get('/chat')`) và cũng không phải tên room.\n- Tùy chọn `auth` gửi kèm thông tin xác thực trong gói tin handshake khi vào namespace. Nếu token có thể đổi theo thời gian, truyền dạng hàm `auth: (cb) => cb({ token: getLatestToken() })` để Socket.IO lấy token mới nhất ở mỗi lần reconnect."
+          },
+          {
+            "id": "s4",
+            "title": "Bảo vệ namespace với middleware (namespace.use) và socket.handshake.auth",
+            "md": "Mỗi namespace có thể gắn middleware bằng `namespace.use((socket, next) => ...)` (hoặc `io.use(...)` cho namespace mặc định `'/'`). Middleware luôn chạy **trước** khi sự kiện `'connection'` kích hoạt:\n\n```js\nconst adminNsp = io.of('/admin');\n\nadminNsp.use((socket, next) => {\n  const { token } = socket.handshake.auth;\n  if (token !== 'admin-secret') {\n    return next(new Error('Sai token'));\n  }\n  next();\n});\n```\n\n- Dữ liệu client truyền trong tùy chọn `auth` được server đọc tại `socket.handshake.auth`.\n- Luồng xác thực: client gửi kết nối kèm `auth` → middleware đọc `socket.handshake.auth` → nếu hợp lệ thì gọi `next()` để cho vào `'connection'`; nếu sai thì gọi `next(new Error(...))` để từ chối.\n- Khi bị middleware từ chối, phía client nhận sự kiện `'connect_error'` (với `err.message` khớp chuỗi lỗi) và **không tự động reconnect**; app cần cập nhật thông tin xác thực rồi chủ động gọi `socket.connect()`."
+          },
+          {
+            "id": "s5",
+            "title": "Multiplexing, forceNew, socket.connect và socket.disconnect",
+            "md": "Mặc định Socket.IO bật **multiplexing** (`multiplex: true`): khi app tạo nhiều socket tới các namespace khác nhau trên **cùng một server** (ví dụ `'/'` và `'/admin'`), chúng dùng chung một kết nối nền (`Manager`) để tiết kiệm tài nguyên.\n\nTuy nhiên, nếu `socket` của `'/'` đã tự kết nối sẵn (`autoConnect: true`) mà bạn tạo `adminSocket` cho `'/admin'` với `autoConnect: false`, việc dùng chung `Manager` đang mở sẵn khiến `adminSocket` tự nối theo ngay lúc mở app. Để tách hẳn một `Manager` độc lập cho `autoConnect: false` hoạt động đúng, thêm `forceNew: true`:\n\n```ts\nexport const adminSocket = io(`${SERVER_URL}/admin`, {\n  auth: { token: 'admin-secret' },\n  autoConnect: false,\n  forceNew: true,\n});\n```\n\nKhi vào màn hình cần dùng (như `AdminScreen`), chủ động gọi `socket.connect()` (cụ thể `adminSocket.connect()`), và khi rời màn hình gọi `socket.disconnect()` (cụ thể `adminSocket.disconnect()`) trong hàm cleanup:\n\n```tsx\nuseEffect(() => {\n  adminSocket.on('connect', onConnect);\n  if (!adminSocket.connected) adminSocket.connect();\n  return () => {\n    adminSocket.off('connect', onConnect);\n    adminSocket.disconnect();\n  };\n}, []);\n```\n\nKhác với `socket.off(...)` chỉ gỡ listener mà vẫn giữ kết nối mở, gọi `socket.disconnect()` sẽ đóng hẳn phiên kết nối đó và không tự động kết nối lại."
+          },
+          {
+            "id": "s6",
+            "title": "Phân biệt Namespace và Room — khi nào dùng cái nào",
+            "md": "Namespace và Room đều giúp khoanh vùng đối tượng nhận sự kiện, nhưng khác nhau rõ về bản chất và cách dùng:\n\n- **Ai quyết định tham gia**: client tự chọn **Namespace** qua địa chỉ URL trong `io('.../admin')`; còn **Room** do server kiểm soát bằng `socket.join(room)`, client không tự join được.\n- **Middleware riêng**: **Namespace** hỗ trợ middleware xác thực riêng (`namespace.use`); **Room** không có middleware riêng.\n- **Phạm vi và số lượng**: **Namespace** ít, cố định, chia theo phân hệ chức năng hoặc nhóm quyền (`'/chat'`, `'/admin'`, `'/notifications'`); **Room** nhiều, tạo động theo dữ liệu thực tế (từng phòng chat `'room-123'`, từng mã đơn hàng `'order-45'`).\n\nNguyên tắc thiết kế: bắt đầu với namespace mặc định `'/'` kết hợp room cho các nhóm động. Chỉ tách thêm namespace mới khi có khu vực cần luật xác thực riêng hoặc bộ sự kiện tách hẳn khỏi phần còn lại."
+          }
+        ],
+        "recap_vi": [
+          "Namespace chia một Socket.IO server thành nhiều kênh độc lập (mặc định là '/'), mỗi kênh có sự kiện, room và middleware riêng.",
+          "Phía server tạo namespace bằng io.of('/tên'); io.emit chỉ gửi trong '/', muốn gửi trong '/admin' dùng io.of('/admin').emit.",
+          "Phía client nối namespace bằng URL như io('http://host:3002/admin') (không phải route HTTP) và gửi token qua tùy chọn auth.",
+          "Gắn middleware bằng namespace.use((socket, next) => ...), đọc token từ socket.handshake.auth; gọi next(new Error()) sẽ báo connect_error và không tự reconnect.",
+          "Mặc định các namespace cùng server dùng chung một Manager (multiplexing); thêm forceNew: true để tách đường nối riêng cho autoConnect: false.",
+          "Gọi socket.connect() để mở kết nối thủ công và socket.disconnect() để đóng hẳn phiên (khác socket.off chỉ gỡ listener).",
+          "Chọn Room cho nhóm tạo động số lượng lớn (phòng chat, mã đơn hàng); chọn Namespace cho phân hệ ít, cần middleware quyền riêng."
+        ],
+        "sources": [
+          "https://socket.io/docs/v4/namespaces/",
+          "https://socket.io/docs/v4/middlewares/",
+          "https://socket.io/docs/v4/client-initialization/",
+          "https://socket.io/docs/v4/client-options/#forcenew",
+          "E:\\ReactNative\\realtime-chat\\server\\index.js",
+          "E:\\ReactNative\\realtime-chat\\src\\lib\\admin-socket.ts",
+          "E:\\ReactNative\\realtime-chat\\src\\app\\admin.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m16-l108-namespace",
+          "section": "s1",
+          "name": "Namespace",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Kênh giao tiếp tách biệt logic (sự kiện, room, middleware riêng) trên cùng một Socket.IO server; mặc định là '/'.",
+          "source": "docs:https://socket.io/docs/v4/namespaces/"
+        },
+        {
+          "id": "m16-l108-io-of",
+          "section": "s2",
+          "name": "io.of",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Tạo hoặc truy cập một namespace tùy chỉnh trên server (như io.of('/admin')) để lắng nghe và phát sự kiện riêng.",
+          "source": "docs:https://socket.io/docs/v4/namespaces/"
+        },
+        {
+          "id": "m16-l108-auth",
+          "section": "s3",
+          "name": "auth",
+          "kind": "prop",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Tùy chọn phía client gửi kèm thông tin xác thực (object hoặc hàm callback) lúc handshake vào namespace.",
+          "source": "docs:https://socket.io/docs/v4/client-options/#auth"
+        },
+        {
+          "id": "m16-l108-namespace-use",
+          "section": "s4",
+          "name": "namespace.use",
+          "kind": "function",
+          "pkg": "socket.io",
+          "purpose_vi": "Đăng ký middleware cho namespace chạy trước sự kiện 'connection' để kiểm tra quyền qua hàm next().",
+          "source": "docs:https://socket.io/docs/v4/middlewares/"
+        },
+        {
+          "id": "m16-l108-handshake-auth",
+          "section": "s4",
+          "name": "socket.handshake.auth",
+          "kind": "prop",
+          "pkg": "socket.io",
+          "purpose_vi": "Nơi server đọc dữ liệu xác thực (như token) mà client gửi lên thông qua tùy chọn auth.",
+          "source": "docs:https://socket.io/docs/v4/middlewares/"
+        },
+        {
+          "id": "m16-l108-luong-middleware",
+          "section": "s4",
+          "name": "Luồng xác thực middleware của namespace",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Client gửi auth, middleware kiểm tra socket.handshake.auth rồi gọi next() hoặc next(new Error()) báo connect_error.",
+          "source": "docs:https://socket.io/docs/v4/middlewares/"
+        },
+        {
+          "id": "m16-l108-force-new",
+          "section": "s5",
+          "name": "forceNew",
+          "kind": "prop",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Buộc tạo Manager kết nối nền riêng thay vì dùng chung (multiplexing), để autoConnect: false hoạt động độc lập.",
+          "source": "docs:https://socket.io/docs/v4/client-options/#forcenew"
+        },
+        {
+          "id": "m16-l108-socket-connect",
+          "section": "s5",
+          "name": "socket.connect",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Chủ động mở kết nối khi đặt autoConnect: false hoặc sau khi bị từ chối/ngắt kết nối thủ công.",
+          "source": "docs:https://socket.io/docs/v4/client-socket-instance/#socketconnect"
+        },
+        {
+          "id": "m16-l108-socket-disconnect",
+          "section": "s5",
+          "name": "socket.disconnect",
+          "kind": "function",
+          "pkg": "socket.io-client",
+          "purpose_vi": "Chủ động ngắt hẳn phiên kết nối của socket phía client mà không tự động kết nối lại.",
+          "source": "docs:https://socket.io/docs/v4/client-socket-instance/#socketdisconnect"
+        },
+        {
+          "id": "m16-l108-namespace-vs-room",
+          "section": "s6",
+          "name": "Phân biệt Namespace và Room",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Namespace do client chọn, có middleware riêng, số lượng ít; Room do server gán và tạo động số lượng lớn.",
+          "source": "docs:https://socket.io/docs/v4/namespaces/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m16-l108-q01",
+          "item": "m16-l108-namespace",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong Socket.IO, Namespace được dùng để làm gì?",
+          "options": [
+            "Tách logic thành các kênh có event, room và middleware riêng",
+            "Tạo thêm cổng TCP mới cho mỗi màn hình của app",
+            "Thay thế hoàn toàn Express để định nghĩa các endpoint HTTP GET và POST",
+            "Lưu trữ lịch sử tin nhắn vào các bảng riêng trong cơ sở dữ liệu"
+          ],
+          "answer": 0,
+          "explain_vi": "Namespace chia một Socket.IO server thành nhiều kênh logic độc lập, mỗi kênh có tập event, room và middleware riêng biệt. Nó chạy trên cùng một server, không mở thêm cổng TCP hay thay thế Express."
+        },
+        {
+          "id": "m16-l108-q02",
+          "item": "m16-l108-namespace",
+          "type": "phan-biet",
+          "q": "Client A vào phòng 'room-1' ở namespace '/' và client B vào phòng 'room-1' ở namespace '/admin'. Khi server gọi io.to('room-1').emit('ping'), ai nhận được?",
+          "options": [
+            "Cả A và B vì hai phòng có tên giống hệt nhau",
+            "Chỉ A nhận vì mỗi namespace có tập room tách biệt nhau",
+            "Chỉ B nhận vì namespace '/admin' có độ ưu tiên cao hơn namespace mặc định",
+            "Không ai nhận vì Socket.IO cấm đặt trùng tên room giữa hai namespace"
+          ],
+          "answer": 1,
+          "explain_vi": "Mỗi namespace quản lý danh sách room tách biệt nhau. Lệnh io.to('room-1') chỉ hoạt động trong namespace mặc định '/' nên chỉ A nhận được, còn B ở '/admin' không nhận."
+        },
+        {
+          "id": "m16-l108-q03",
+          "item": "m16-l108-io-of",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức phía server để tạo và lấy đối tượng namespace '/chat'.",
+          "code": "const chatNsp = ____('/chat');\nchatNsp.on('connection', (socket) => {\n  console.log('Vào /chat:', socket.id);\n});",
+          "options": [
+            "io.use",
+            "io.join",
+            "io.of",
+            "io.route"
+          ],
+          "answer": 2,
+          "explain_vi": "io.of('/chat') trả về đối tượng Namespace của '/chat'. io.use dùng để gắn middleware cho namespace '/', còn io.join và io.route không tồn tại."
+        },
+        {
+          "id": "m16-l108-q04",
+          "item": "m16-l108-io-of",
+          "type": "code-lam-gi",
+          "q": "Khi một admin gửi sự kiện 'admin:announce', ai sẽ nhận được sự kiện 'chat:notice'?",
+          "code": "const adminNsp = io.of('/admin');\nadminNsp.on('connection', (socket) => {\n  socket.on('admin:announce', (text) => {\n    io.emit('chat:notice', text);\n  });\n});",
+          "options": [
+            "Chỉ các admin đang kết nối vào '/admin'",
+            "Toàn bộ client trên tất cả mọi namespace kể cả '/admin'",
+            "Chỉ một admin vừa gọi sự kiện 'admin:announce' mà không gửi sang nơi khác",
+            "Mọi client đang kết nối ở namespace mặc định '/'"
+          ],
+          "answer": 3,
+          "explain_vi": "io.emit(...) luôn phát tới các client thuộc namespace mặc định '/'. Muốn phát cho các admin trong '/admin', phải dùng adminNsp.emit(...) hoặc io.of('/admin').emit(...)."
+        },
+        {
+          "id": "m16-l108-q05",
+          "item": "m16-l108-io-of",
+          "type": "cong-dung-ra-ten",
+          "q": "Từ server, muốn phát sự kiện 'alert' tới toàn bộ client đang ở trong namespace '/admin' (không gửi sang '/'), gọi lệnh nào?",
+          "options": [
+            "io.of('/admin').emit('alert', msg)",
+            "io.emit('/admin', msg)",
+            "socket.broadcast.emit('/admin', 'alert', msg)",
+            "io.to('/admin').emit('alert', msg)"
+          ],
+          "answer": 0,
+          "explain_vi": "io.of('/admin').emit(...) phát tới tất cả client thuộc namespace '/admin'. io.to('/admin') lại nhắm tới một room có tên '/admin' nằm trong namespace mặc định '/'."
+        },
+        {
+          "id": "m16-l108-q06",
+          "item": "m16-l108-auth",
+          "type": "code-lam-gi",
+          "q": "Trong đoạn code client trên, '/chat' ở cuối URL và tùy chọn auth có ý nghĩa gì?",
+          "code": "export const chatSocket = io('http://localhost:3002/chat', {\n  auth: { token: 'abc123' },\n});",
+          "options": [
+            "'/chat' là route GET của Express, auth là body JSON",
+            "'/chat' là tên namespace; auth gửi thông tin xác thực khi handshake",
+            "'/chat' là tên room mà client tự join vào; auth là khóa mã hóa toàn bộ gói tin",
+            "'/chat' chỉ dùng cho web; auth dùng để bật tự động kết nối lại"
+          ],
+          "answer": 1,
+          "explain_vi": "Phần '/chat' trong io() chọn namespace '/chat' của Socket.IO (không phải route HTTP hay room), còn auth gửi payload xác thực trong bước handshake để server kiểm tra."
+        },
+        {
+          "id": "m16-l108-q07",
+          "item": "m16-l108-auth",
+          "type": "cong-dung-ra-ten",
+          "q": "Phía client muốn lấy token mới nhất sau mỗi lần tự reconnect để gửi kèm lúc handshake vào namespace. Nên cấu hình tùy chọn auth thế nào?",
+          "options": [
+            "Gán chuỗi token cố định trực tiếp vào cuối URL dưới dạng đường dẫn",
+            "Đặt token trong tùy chọn transports: ['websocket', token] của io()",
+            "Truyền hàm callback auth: (cb) => cb({ token })",
+            "Chỉ gửi token bằng socket.emit sau khi sự kiện 'connect' đã xong"
+          ],
+          "answer": 2,
+          "explain_vi": "Socket.IO cho phép auth là một hàm auth: (cb) => cb({ token: ... }); hàm này được gọi lại mỗi lần kết nối hoặc reconnect nên luôn lấy được token mới nhất."
+        },
+        {
+          "id": "m16-l108-q08",
+          "item": "m16-l108-namespace-use",
+          "type": "ten-ra-cong-dung",
+          "q": "Middleware đăng ký bằng namespace.use((socket, next) => { ... }) trên server chạy vào thời điểm nào?",
+          "options": [
+            "Chạy sau khi client đã ngắt kết nối hẳn",
+            "Chạy mỗi khi client phát một sự kiện chat:send bất kỳ lên server",
+            "Chạy sau sự kiện 'connection' để dọn dẹp phòng và ghi nhật ký truy cập",
+            "Chạy trước sự kiện 'connection' để kiểm tra quyền truy cập"
+          ],
+          "answer": 3,
+          "explain_vi": "Middleware của namespace chạy trên mỗi kết nối đến trước khi sự kiện 'connection' kích hoạt; nếu không gọi next() (hoặc gọi next với Error) thì client không thể vào 'connection'."
+        },
+        {
+          "id": "m16-l108-q09",
+          "item": "m16-l108-namespace-use",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh đăng ký middleware kiểm tra token cho namespace '/admin'.",
+          "code": "const adminNsp = io.of('/admin');\n____((socket, next) => {\n  if (socket.handshake.auth.token === 'secret') next();\n  else next(new Error('Sai token'));\n});",
+          "options": [
+            "adminNsp.use",
+            "adminNsp.auth",
+            "adminNsp.guard",
+            "adminNsp.check"
+          ],
+          "answer": 0,
+          "explain_vi": "Namespace đăng ký middleware bằng phương thức .use((socket, next) => ...). Các phương thức auth, guard hay check không tồn tại trên Namespace."
+        },
+        {
+          "id": "m16-l108-q10",
+          "item": "m16-l108-handshake-auth",
+          "type": "cong-dung-ra-ten",
+          "q": "Client kết nối bằng io(url, { auth: { token: 'xyz' } }). Trong middleware phía server, đọc giá trị token ở đâu?",
+          "options": [
+            "socket.auth.token",
+            "socket.handshake.auth.token",
+            "socket.request.body.auth.token",
+            "socket.data.auth.token"
+          ],
+          "answer": 1,
+          "explain_vi": "Payload gửi từ tùy chọn auth của client được server đặt trong socket.handshake.auth. socket.data là nơi tự lưu dữ liệu phiên, còn socket phía server không có socket.auth."
+        },
+        {
+          "id": "m16-l108-q11",
+          "item": "m16-l108-handshake-auth",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính đúng để bóc token mà client gửi lên qua tùy chọn auth.",
+          "code": "adminNsp.use((socket, next) => {\n  const { token } = ____;\n  if (token !== 'admin-secret') return next(new Error('Sai token'));\n  next();\n});",
+          "options": [
+            "socket.data",
+            "socket.handshake.query",
+            "socket.handshake.auth",
+            "socket.handshake.headers"
+          ],
+          "answer": 2,
+          "explain_vi": "socket.handshake.auth chứa object mà client truyền qua tùy chọn auth. query chứa tham số truy vấn URL còn headers chứa HTTP headers."
+        },
+        {
+          "id": "m16-l108-q12",
+          "item": "m16-l108-luong-middleware",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng luồng khi client gửi sai token vào namespace '/admin' có middleware: (a) middleware gọi next(new Error('Sai token')), (b) client kết nối kèm auth: { token: 'sai' }, (c) client nhận sự kiện 'connect_error' và không tự nối lại, (d) middleware đọc socket.handshake.auth.token và phát hiện không khớp.",
+          "options": [
+            "b → a → d → c (gọi next lỗi rồi mới đọc token)",
+            "d → b → a → c (middleware chạy trước khi client gửi handshake)",
+            "b → d → c → a (client báo connect_error trước khi middleware gọi next)",
+            "b → d → a → c (gửi auth, kiểm tra, gọi next lỗi, báo lỗi)"
+          ],
+          "answer": 3,
+          "explain_vi": "Client gửi handshake kèm auth (b), middleware đọc socket.handshake.auth (d), phát hiện sai token nên gọi next(new Error()) (a), khiến client nhận 'connect_error' và dừng không tự reconnect (c)."
+        },
+        {
+          "id": "m16-l108-q13",
+          "item": "m16-l108-luong-middleware",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi middleware của namespace gọi next(new Error('Sai token')) để từ chối kết nối, phía Socket.IO client cư xử thế nào?",
+          "options": [
+            "Phát sự kiện 'connect_error' và không tự reconnect",
+            "Phát sự kiện 'disconnect' rồi tự thử nối lại mỗi 1 giây",
+            "Tự động chuyển sang kết nối vào namespace mặc định '/'",
+            "Im lặng bỏ qua lỗi và vẫn cho chạy tiếp sự kiện 'connect'"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi bị middleware phía server từ chối, Socket.IO client phát sự kiện 'connect_error' với err.message tương ứng và không tự động reconnect; ứng dụng phải sửa token rồi tự gọi socket.connect()."
+        },
+        {
+          "id": "m16-l108-q14",
+          "item": "m16-l108-force-new",
+          "type": "ten-ra-cong-dung",
+          "q": "App đã tạo socket mặc định tới http://localhost:3002 (autoConnect mặc định true), sau đó tạo thêm adminSocket tới http://localhost:3002/admin với autoConnect: false. Vì sao cần thêm forceNew: true?",
+          "options": [
+            "Vì Socket.IO cấm nối 2 namespace cùng một URL",
+            "Để tách Manager riêng, tránh dùng chung đường dây đang mở sẵn",
+            "Để ép kết nối của adminSocket luôn phải truyền bằng HTTP long-polling",
+            "Để tự động xóa socket cũ của namespace '/' trước khi mở '/admin'"
+          ],
+          "answer": 1,
+          "explain_vi": "Do mặc định multiplexing dùng chung một Manager đang mở sẵn của socket đầu tiên, adminSocket sẽ tự nối bất chấp autoConnect: false. Thêm forceNew: true tạo Manager riêng để kiểm soát thời điểm kết nối độc lập."
+        },
+        {
+          "id": "m16-l108-q15",
+          "item": "m16-l108-force-new",
+          "type": "phan-biet",
+          "q": "Mặc định (multiplex: true, không đặt forceNew: true), khi tạo hai socket trỏ tới '/chat' và '/notify' trên cùng một server thì điều gì xảy ra?",
+          "options": [
+            "Socket thứ hai bị từ chối với lỗi trùng kết nối",
+            "Cả hai bị gộp chung thành một namespace '/' duy nhất",
+            "Hai namespace dùng chung một kết nối nền (Manager) để tiết kiệm",
+            "App mở hai kết nối TCP hoàn toàn độc lập nhưng dùng chung một socket.id"
+          ],
+          "answer": 2,
+          "explain_vi": "Multiplexing cho phép nhiều namespace cùng host/port chia sẻ một kết nối nền duy nhất (Manager) nhưng vẫn giữ tách biệt event, room và socket.id giữa các namespace."
+        },
+        {
+          "id": "m16-l108-q16",
+          "item": "m16-l108-socket-connect",
+          "type": "cong-dung-ra-ten",
+          "q": "adminSocket được khởi tạo với { autoConnect: false, forceNew: true }. Khi người dùng mở màn hình AdminScreen, cần gọi gì trong useEffect để bắt đầu kết nối?",
+          "options": [
+            "adminSocket.init()",
+            "adminSocket.emit('connect')",
+            "adminSocket.startConnection()",
+            "adminSocket.connect()"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi đặt autoConnect: false, cần gọi adminSocket.connect() để chủ động mở kết nối. Không được tự emit tên sự kiện dành riêng 'connect'; hai tên còn lại không tồn tại."
+        },
+        {
+          "id": "m16-l108-q17",
+          "item": "m16-l108-socket-connect",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh mở kết nối thủ công cho adminSocket khi màn hình mount.",
+          "code": "useEffect(() => {\n  adminSocket.on('connect', onConnect);\n  if (!adminSocket.connected) {\n    ____();\n  }\n  return () => { adminSocket.off('connect', onConnect); adminSocket.disconnect(); };\n}, []);",
+          "options": [
+            "adminSocket.connect",
+            "adminSocket.reconnect",
+            "adminSocket.openSocket",
+            "adminSocket.handshake"
+          ],
+          "answer": 0,
+          "explain_vi": "socket.connect() (hoặc alias open()) khởi tạo kết nối cho socket khi chưa nối. Ba tên phương thức còn lại không tồn tại trên Socket client."
+        },
+        {
+          "id": "m16-l108-q18",
+          "item": "m16-l108-socket-disconnect",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong hàm cleanup của AdminScreen, gọi adminSocket.disconnect() sẽ có tác dụng gì?",
+          "options": [
+            "Chỉ gỡ listener nhưng vẫn giữ đường nối mở",
+            "Chủ động ngắt kết nối adminSocket và không tự nối lại nữa",
+            "Ngắt luôn toàn bộ các socket khác trên server kể cả người dùng đang chat",
+            "Tạm ngắt trong 5 giây rồi tự động kết nối lại ở chế độ nền"
+          ],
+          "answer": 1,
+          "explain_vi": "socket.disconnect() đóng phiên kết nối của chính socket đó một cách chủ động nên Socket.IO không tự động reconnect cho tới khi gọi lại socket.connect()."
+        },
+        {
+          "id": "m16-l108-q19",
+          "item": "m16-l108-socket-disconnect",
+          "type": "phan-biet",
+          "q": "Khi rời khỏi một màn hình, khác biệt giữa chỉ gọi socket.off(...) và gọi thêm socket.disconnect() là gì?",
+          "options": [
+            "socket.off đóng kết nối, disconnect chỉ gỡ hàm",
+            "Cả hai đều đóng hẳn kết nối TCP nhưng khác lý do disconnect",
+            "socket.off chỉ gỡ listener giữ kết nối; disconnect đóng hẳn phiên",
+            "socket.disconnect chỉ dùng được phía server, không có ở gói socket.io-client"
+          ],
+          "answer": 2,
+          "explain_vi": "socket.off chỉ gỡ hàm lắng nghe sự kiện để tránh trùng lặp nhưng vẫn giữ kết nối mở cho màn hình khác; socket.disconnect đóng hẳn phiên kết nối đó."
+        },
+        {
+          "id": "m16-l108-q20",
+          "item": "m16-l108-namespace-vs-room",
+          "type": "phan-biet",
+          "q": "Điểm khác nhau cơ bản giữa Namespace và Room trong Socket.IO là gì?",
+          "options": [
+            "Room có middleware riêng, Namespace thì không",
+            "Namespace nằm bên trong một Room để chia nhỏ từng nhóm nhỏ hơn",
+            "Client tự gọi socket.join để vào Room, còn server gán Namespace qua URL",
+            "Client chọn Namespace qua URL và có middleware riêng; server gán Room"
+          ],
+          "answer": 3,
+          "explain_vi": "Namespace do client chọn qua địa chỉ URL và hỗ trợ middleware riêng (namespace.use); Room nằm bên trong Namespace và chỉ do server quản lý bằng socket.join/leave."
+        },
+        {
+          "id": "m16-l108-q21",
+          "item": "m16-l108-namespace-vs-room",
+          "type": "cong-dung-ra-ten",
+          "q": "Ứng dụng giao đồ ăn có hàng nghìn đơn hàng đang giao, mỗi đơn là một kênh cập nhật vị trí riêng. Nên dùng Namespace hay Room cho mỗi mã đơn hàng?",
+          "options": [
+            "Dùng Room tạo động theo mã đơn hàng như order-123",
+            "Tạo riêng một Namespace mới cho từng mã đơn hàng trên server",
+            "Mở một cổng TCP và HTTP server riêng biệt cho mỗi mã đơn hàng",
+            "Dùng io.emit() phát chung tọa độ mọi đơn rồi lọc bằng if ở app"
+          ],
+          "answer": 0,
+          "explain_vi": "Room được thiết kế cho số lượng lớn các nhóm tạo động theo dữ liệu (mã đơn hàng, phòng chat). Namespace chỉ nên dùng số lượng ít theo phân hệ chức năng."
+        },
+        {
+          "id": "m16-l108-q22",
+          "item": "m16-l108-namespace-vs-room",
+          "type": "ten-ra-cong-dung",
+          "q": "Tình huống nào dưới đây phù hợp nhất để tách thêm một Namespace riêng (như '/admin')?",
+          "options": [
+            "Mỗi phòng chat 1-1 giữa hai người dùng thường",
+            "Khu quản trị cần middleware xác thực quyền và bộ sự kiện riêng",
+            "Mỗi tin nhắn mới gửi lên cần một địa chỉ riêng để tránh trùng lặp dữ liệu",
+            "Khi muốn chia nhỏ danh sách tin nhắn dài để FlatList cuộn mượt hơn"
+          ],
+          "answer": 1,
+          "explain_vi": "Namespace phù hợp nhất khi có một phân hệ tách biệt cần middleware phân quyền và tập sự kiện riêng biệt như '/admin'. Phòng chat 1-1 số lượng lớn nên dùng Room."
+        }
+      ]
+    }
+  ]
+}
