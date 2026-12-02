@@ -3402,7 +3402,7 @@
       ['lat-the', 'layers', 'Lật thẻ', 'Xem từ, tự nhớ nghĩa rồi lật. Ôn đúng các từ đến hạn.', 'Không cần AI'],
       ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', 'Điền từ vào câu kiểu TOEIC Part 5. Đúng liên tiếp để nhân điểm.', 'AI soạn câu mới'],
       ['ghep-cap', 'shuffle', 'Ghép cặp', '6 từ, 6 nghĩa, ghép càng nhanh càng tốt. 3 ván.', 'Không cần AI'],
-      ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Máy đọc từ, bạn gõ lại cho đúng chính tả rồi tự kiểm có nhớ nghĩa không.', 'Không cần AI'],
+      ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Máy đọc từ, bạn gõ lại cho đúng chính tả. Gõ đúng thì hiện nghĩa ngay để so với nghĩa bạn nghĩ.', 'Không cần AI'],
       ['boss', 'swords', 'Boss từ khó', 'Những từ bạn sai nhiều nhất thành con boss. Đúng thì trừ máu, sai thì boss hồi máu.', 'Không cần AI'],
       ['dat-cau', 'pen-line', 'Đặt câu', 'Viết một câu tiếng Anh với từ đến hạn, AI chấm và sửa. Luyện luôn Writing Q1–5.', 'AI chấm câu'],
       ['collocation', 'target', 'Bẫy collocation', 'Chọn động từ đúng & sửa lỗi người Việt hay mắc.', 'Không cần AI'],
@@ -4446,10 +4446,10 @@
     const k = today();
     const list = C.pickWords(C.learnedWords(V), k, 10);
     if (!list.length) return noWords();
-    // phase: 'type' (đang gõ) → 'recall' (gõ đúng, tự đánh giá có nhớ nghĩa không, nghĩa còn che) → 'result'
+    // phase: 'type' (đang gõ) → 'recall' (gõ đúng, hiện nghĩa ngay; khớp thì Enter qua từ, nhớ sai bấm 1) → 'result'
     let i = 0, ok = 0, heard = 0, phase = 'type', outcome = null, typed = '', dead = false;
     const missed = [];   // { w, reason: 'nghe-sai' | 'quen-nghia' }
-    const onGuideSaved = () => { if (!dead && phase === 'result' && i < list.length) render(); };
+    const onGuideSaved = () => { if (!dead && (phase === 'result' || phase === 'recall') && i < list.length) render(); };
     window.addEventListener('tram:word-guide-saved', onGuideSaved);
     onCleanup(() => { dead = true; window.removeEventListener('tram:word-guide-saved', onGuideSaved); });
     function render() {
@@ -4457,15 +4457,16 @@
       const w = V.find(x => x.id === list[i].id) || list[i];
       const wordLine = `<b>${esc(w.word)}</b> ${esc(w.ipa)}${w.phonetic_vi ? ` · <span class="wg-inline-phon">${esc(w.phonetic_vi)}</span>` : ''}`;
       let body = '';
+      const guideBtn = `<button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}${C.hasWordMemoryGuide(w) ? 'Xem cách nhớ' : 'Giải thích & cách nhớ (Latin)'}</button>`;
       if (phase === 'recall') {
-        body = `<div class="explain ok"><div class="verdict">${I('circle-check-big')}Nghe đúng!</div><p>${wordLine}</p><p class="small">Giờ tự hỏi: từ này nghĩa là gì? Nhớ ra rồi mới bấm. Quên nghĩa thì từ về hộp 1 để mai ôn lại.</p></div>
-          <div class="row center"><button class="btn danger" data-act="quen">${I('x')}Quên nghĩa <kbd>1</kbd></button><button class="btn primary" data-act="nho">${I('check')}Nhớ nghĩa <kbd>2</kbd></button></div>`;
+        body = `<div class="explain ok"><div class="verdict">${I('circle-check-big')}Nghe đúng!</div><p>${wordLine} · ${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}<p class="small">Nghĩa bạn nghĩ có khớp không? Khớp thì qua từ tiếp. Nhớ sai hoặc không nhớ thì bấm <kbd>1</kbd>: từ về hộp 1 để mai ôn lại.</p></div>
+          <div class="row center">${guideBtn}<button class="btn danger" data-act="quen">${I('x')}Nhớ sai / không nhớ <kbd>1</kbd></button><button class="btn primary" data-act="nho">${I('check')}Đúng, tiếp <kbd>Enter</kbd></button></div>`;
       } else if (phase === 'result') {
         const good = outcome && outcome.ok;
         const verdict = good ? I('circle-check-big') + 'Nghe đúng, nhớ nghĩa'
-          : outcome && outcome.reason === 'quen-nghia' ? I('circle-x') + 'Nghe đúng nhưng quên nghĩa: về hộp 1'
+          : outcome && outcome.reason === 'quen-nghia' ? I('circle-x') + 'Nghe đúng nhưng nhớ sai nghĩa: về hộp 1'
           : I('circle-x') + 'Chưa đúng: về hộp 1';
-        body = `<div class="explain ${good ? 'ok' : 'bad'}"><div class="verdict">${verdict}</div><p>${wordLine} · ${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}</div><div class="row center"><button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}${C.hasWordMemoryGuide(w) ? 'Xem cách nhớ' : 'Giải thích & cách nhớ (Latin)'}</button><button class="btn primary" data-act="next">Tiếp <kbd>Enter</kbd></button></div>`;
+        body = `<div class="explain ${good ? 'ok' : 'bad'}"><div class="verdict">${verdict}</div><p>${wordLine} · ${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}</div><div class="row center">${guideBtn}<button class="btn primary" data-act="next">Tiếp <kbd>Enter</kbd></button></div>`;
       } else {
         body = `<button class="btn ghost sm" data-act="skip">Chịu, xem đáp án</button>`;
       }
@@ -4479,12 +4480,14 @@
       if (phase === 'type') { const inp = $('#ans'); inp.focus(); later(300, () => speak(w.word)); }
     }
     // Ghi kết quả cuối cùng của một từ: lên hộp nếu nghe đúng và nhớ nghĩa, còn lại về hộp 1.
+    // Nghe đúng + nghĩa khớp thì nghĩa đã hiện rồi, qua thẳng từ tiếp.
     function finish(o) {
       const w = list[i];
       outcome = o;
       if (o.ok) ok++; else missed.push({ w, reason: o.reason });
       reviewWord(w.id, o.ok);
       progress('vocab', 1);
+      if (o.ok && o.spelled) return next();
       phase = 'result'; render();
     }
     function check(skip) {
@@ -4504,7 +4507,7 @@
     function end() {
       const xp = ok * C.XP.dictation_ok;
       addXp(xp); save(); renderTop();
-      const tag = r => r === 'quen-nghia' ? '<span class="badge warn">quên nghĩa</span>' : '<span class="badge soft">nghe sai</span>';
+      const tag = r => r === 'quen-nghia' ? '<span class="badge warn">nhớ sai nghĩa</span>' : '<span class="badge soft">nghe sai</span>';
       view.innerHTML = page(gameHead('Nghe rồi gõ', 'Xong!') + gameEnd('Xong lượt nghe!', [['Nghe đúng', heard + '/' + list.length], ['Nhớ nghĩa', ok + '/' + list.length], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ về hộp 1 để ôn lại</div>${missed.map(m => `<div class="issue"><div><button class="icon-btn" data-say="${esc(m.w.word)}">${I('volume-2')}</button><b>${esc(m.w.word)}</b> ${esc(m.w.ipa)} ${tag(m.reason)} <button type="button" class="btn sm ghost" data-word-guide="${esc(m.w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(m.w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
     }
     view.onclick = e => {

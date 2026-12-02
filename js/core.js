@@ -193,8 +193,8 @@
     return { items, page: p, pages, total: arr.length, from: arr.length ? start + 1 : 0, to: start + items.length };
   }
   // Nghe rồi gõ: chấm một từ theo 2 bước. Gõ sai (hoặc bỏ qua) thì xong luôn, về hộp 1.
-  // Gõ đúng chính tả thì chưa tính: người học tự đánh giá có nhớ nghĩa không (recall 'nho' | 'quen');
-  // quên nghĩa cũng về hộp 1, vì nghe ra từ không có nghĩa là nhớ nghĩa.
+  // Gõ đúng chính tả thì hiện nghĩa ngay, người học so với nghĩa mình nghĩ (recall 'nho' = khớp | 'quen' = nhớ sai/không nhớ);
+  // nhớ sai cũng về hộp 1, vì nghe ra từ không có nghĩa là nhớ nghĩa.
   function dictationOutcome(typed, word, recall) {
     const t = normalizeText(typed);
     const spelled = !!t && t === normalizeText(word);
@@ -204,12 +204,11 @@
   }
   // Phím trong Nghe rồi gõ (đỡ phải bấm chuột). phase: 'type' | 'recall' | 'result'.
   // Đang gõ: Enter với ô trống = nghe lại, Shift+Enter = nghe chậm (không chấm), Enter có chữ = chấm.
-  // Tự đánh giá: 1 = quên nghĩa, 2 = nhớ nghĩa, Enter = nghe lại. Xem kết quả: Enter = từ tiếp.
+  // Gõ đúng, đã hiện nghĩa: Enter (hoặc 2) = nghĩa khớp, qua từ tiếp; 1 = nhớ sai/không nhớ. Xem kết quả: Enter = từ tiếp.
   function dictationKeyAction(phase, key, typed, shift) {
     if (phase === 'recall') {
       if (key === '1') return 'quen';
-      if (key === '2') return 'nho';
-      if (key === 'Enter') return shift ? 'replay-slow' : 'replay';
+      if (key === '2' || key === 'Enter') return 'nho';
       return '';
     }
     if (key !== 'Enter') return '';
