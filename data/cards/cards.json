@@ -6,7 +6,9 @@
     "oop": "OOP (C++)",
     "dsa": "DSA",
     "kotlin": "Kotlin",
-    "android": "Android"
+    "android": "Android",
+    "cv": "CV & dự án (English)",
+    "net": "Mạng máy tính"
   },
   "cards": [
     {
@@ -3303,6 +3305,1532 @@
         "https://developer.android.com/studio/publish/app-signing"
       ],
       "verified": "2026-11-28"
+    },
+    {
+      "id": "cv-intro-about-yourself",
+      "track": "cv",
+      "concept": "Tell me about yourself (60–90s pitch)",
+      "summary": "Câu mở đầu gần như chắc chắn xuất hiện ở mọi vòng phỏng vấn. Bạn cần tóm gọn trong 60–90 giây theo mạch hiện tại → kinh nghiệm & dự án nổi bật → lý do ứng tuyển Motorola Solutions, gắn đúng các dữ kiện trong CV (năm 4 Mạng máy tính UIT, GPA 3.3/4.0, học bổng 2/6 kỳ, TOEIC L&R 915, đã học xong môn và sẵn sàng làm full-time).",
+      "key_points": [
+        "I am Phuoc, a final-year Computer Networks and Data Communications student at UIT with a 3.3/4.0 GPA, academic scholarships in 2 out of 6 semesters, and a TOEIC L&R score of 915.",
+        "I have completed all my university coursework, so I am available to join full-time for this Software Engineer Intern position.",
+        "Previously, I interned as a Frontend Developer at AIPOWER, where I built React and TypeScript modules for the Nam Thien Long Demand Planning System, including forecast overlays and audit history.",
+        "Outside my internship, I built two full-stack projects with Node.js, Express, and MongoDB—an AI copywriting platform in Next.js and TypeScript with Vertex AI fine-tuning and plagiarism checking, and a server-rendered travel booking platform (TourEx) featuring VNPay/ZaloPay payments and a hybrid ALS + content-based + TensorFlow.js recommendation engine.",
+        "I enjoy tracing software end to end from the UI down to the database and network layer, and I am excited to contribute to reliable, mission-critical systems at Motorola Solutions."
+      ],
+      "pitfalls": [
+        "Kể lan man hơn 2 phút hoặc đọc lại từng dòng CV theo kiểu liệt kê thiếu điểm nhấn",
+        "Quên nói rõ mình đã học xong các môn và có thể đi làm full-time",
+        "Không kết nối câu chuyện bản thân với vị trí Software Engineer Intern ở câu kết"
+      ],
+      "applies_to": "Phỏng vấn Motorola Solutions (Giới thiệu bản thân)",
+      "sources": [
+        "https://www.motorolasolutions.com/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-intro-why-motorola",
+      "track": "cv",
+      "concept": "Why Motorola Solutions?",
+      "summary": "Câu hỏi kiểm tra bạn có thật sự tìm hiểu công ty hay chỉ rải CV hàng loạt. Cần bám sát sứ mệnh 'solving for safer' trong những 'moments that matter' và hệ sinh thái Safety & Security thống nhất của Motorola Solutions gồm 3 trụ cột cốt lõi: thông tin liên lạc trọng yếu (LMR P25/TETRA, LTE/5G, thiết bị APX NEXT), camera an ninh & kiểm soát ra vào tích hợp phân tích AI, và phần mềm trung tâm chỉ huy (NG9-1-1, CAD, quản lý hồ sơ RMS) cùng dịch vụ vận hành.",
+      "key_points": [
+        "Motorola Solutions centers on 'solving for safer' through a unified Safety and Security Ecosystem connecting three core pillars: mission-critical communications (LMR P25/TETRA and broadband), video security and access control with AI analytics, and command center software (NG9-1-1, CAD, and RMS).",
+        "What attracts me most is the real-world impact—your systems serve first responders, hospitals, schools, and enterprises during the moments that matter, where reliability and low latency are non-negotiable.",
+        "With my background in Computer Networks and full-stack web development, I find the intersection of resilient communications and modern software platforms—such as command center tools and video analytics—especially motivating.",
+        "I want to start my career in a mature engineering environment where code quality, testing, and system reliability are taken seriously rather than treated as an afterthought.",
+        "If possible, I would love to learn how your Ho Chi Minh City engineering teams contribute to [your detail: specific product area or team mentioned in the JD]."
+      ],
+      "pitfalls": [
+        "Nhầm Motorola Solutions với Motorola Mobility (mảng điện thoại tiêu dùng đã tách riêng từ lâu)",
+        "Trả lời chung chung kiểu 'công ty lớn, môi trường chuyên nghiệp' mà không nhắc sản phẩm hay sứ mệnh an toàn công cộng",
+        "Nói quá dài về danh tiếng công ty mà quên gắn với nền tảng kỹ thuật của chính mình"
+      ],
+      "applies_to": "Phỏng vấn Motorola Solutions (Tìm hiểu công ty)",
+      "sources": [
+        "https://www.motorolasolutions.com/",
+        "https://www.motorolasolutions.com/en_us/about.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-intro-why-internship",
+      "track": "cv",
+      "concept": "Why this Software Engineer Intern role?",
+      "summary": "Người phỏng vấn muốn biết mục tiêu nghề nghiệp ngắn hạn và mức độ cam kết của bạn cho kỳ thực tập. Cần nhấn mạnh sự phù hợp giữa định hướng Backend/Frontend/Full-stack, kinh nghiệm thực tế đã có ở AIPOWER, và khả năng làm việc full-time lâu dài sau khi hoàn thành các môn ở trường.",
+      "key_points": [
+        "My goal is to grow into a well-rounded Software Engineer who can work across frontend, backend, and system integration, and this internship directly matches that path.",
+        "Because I have finished all my courses at UIT, I can commit full-time without academic scheduling conflicts and focus fully on team deliverables.",
+        "During my internship at AIPOWER, I enjoyed building complex business workflows in React and TypeScript; now I want to deepen my backend, testing, and system-level skills on larger production codebases.",
+        "I am looking for strong engineering mentorship, rigorous code reviews, and hands-on ownership of real features or bug fixes rather than isolated toy tasks.",
+        "In the longer term, I hope to perform well during the internship and transition into a full-time engineer role on the team."
+      ],
+      "pitfalls": [
+        "Chỉ nói muốn 'học hỏi' mà không nói mình có thể đóng góp gì ngay cho team",
+        "Tỏ ra thiếu chắc chắn giữa làm thực tập hay chỉ muốn đi làm cho đủ tín chỉ tốt nghiệp",
+        "Không đề cập định hướng gắn bó sau thực tập nếu phù hợp"
+      ],
+      "applies_to": "Phỏng vấn Motorola Solutions (Động lực ứng tuyển)",
+      "sources": [
+        "https://www.motorolasolutions.com/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-intro-strengths-weaknesses",
+      "track": "cv",
+      "concept": "Strengths and weaknesses",
+      "summary": "Câu hỏi đánh giá mức độ tự nhận thức và tính trung thực của ứng viên. Điểm mạnh phải đi kèm bằng chứng cụ thể từ dự án hoặc kỳ thực tập; điểm yếu phải là điểm thật (không trá hình kiểu 'tôi quá cầu toàn'), không chạm yếu tố loại trực tiếp, và kèm hành động cải thiện rõ ràng.",
+      "key_points": [
+        "One of my main strengths is end-to-end debugging and system tracing—I am comfortable following a bug from the React/Next.js UI through Express middleware down to MongoDB queries or third-party webhooks.",
+        "Another strength is fast, structured self-learning: in my CopyPro project, I integrated multiple LLM providers, Google Cloud Vertex AI fine-tuning, and Common Crawl web verification from official documentation.",
+        "I also bring strong academic discipline, reflected in my 3.3/4.0 GPA, two merit scholarships, and TOEIC L&R 915, which helps me read technical specs and collaborate in English.",
+        "As for a weakness, I sometimes spend too much time polishing implementation details or exploring edge cases before checking in with teammates—for example, [your detail: one real situation from AIPOWER or a class project].",
+        "To improve this, I now time-box investigations, align early on acceptance criteria, and share small, reviewable pull requests so feedback comes sooner."
+      ],
+      "pitfalls": [
+        "Dùng điểm yếu sáo rỗng kiểu 'I am a perfectionist' hoặc 'I work too hard'",
+        "Nêu điểm mạnh nhưng không có dẫn chứng thực tế từ dự án hay kỳ thực tập",
+        "Chọn điểm yếu quá chí mạng cho vị trí lập trình như 'tôi hay code ẩu' hoặc 'tôi không thích làm việc nhóm'"
+      ],
+      "applies_to": "Phỏng vấn Motorola Solutions (Tự đánh giá bản thân)",
+      "sources": [
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-intro-networks-to-swe",
+      "track": "cv",
+      "concept": "Why Computer Networks major applying for Software Engineering?",
+      "summary": "Vì bạn học ngành Mạng máy tính và Truyền thông dữ liệu ở UIT nhưng ứng tuyển Software Engineer, người phỏng vấn rất hay hỏi lý do chuyển hướng. Hãy biến ngành học thành lợi thế cạnh tranh: hiểu sâu lớp mạng giúp viết web, API, bảo mật và hệ thống phân tán tốt hơn, đặc biệt hợp với đặc thù sản phẩm truyền thông của Motorola Solutions.",
+      "key_points": [
+        "My major in Computer Networks and Data Communications gave me a solid foundation in TCP/IP, HTTP/HTTPS, TLS, DNS, routing, and how data moves reliably across networks.",
+        "While studying networking, I realized I enjoyed building the software applications and backend services that run on top of those networks the most.",
+        "That networking background directly helps my software work—for instance, configuring CORS and HTTP-only cookies, debugging payment gateway webhooks, handling timeouts with AbortController, and reasoning about latency.",
+        "To bridge into software engineering, I completed a frontend internship at AIPOWER and built full-stack applications using TypeScript, React, Next.js, Node.js, Express, and MongoDB.",
+        "At Motorola Solutions, where mission-critical networking and software platforms meet, having both networking fundamentals and software engineering skills is a strong advantage."
+      ],
+      "pitfalls": [
+        "Nói kiểu 'em không thích ngành Mạng nên bỏ sang làm web' nghe rất tiêu cực",
+        "Không liên hệ được kiến thức mạng (HTTP, TLS, timeout, webhook, CORS) với việc làm phần mềm thực tế",
+        "Quên nhấn mạnh mình vẫn nắm chắc nền tảng mạng (có thể bị hỏi kỹ ngay sau câu này)"
+      ],
+      "applies_to": "Phỏng vấn Motorola Solutions (Chuyển từ Mạng sang SWE)",
+      "sources": [
+        "https://www.motorolasolutions.com/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-intro-questions-for-interviewer",
+      "track": "cv",
+      "concept": "Questions to ask the interviewer",
+      "summary": "Cuối buổi phỏng vấn luôn có phần 'Do you have any questions for us?'. Đặt 2–3 câu hỏi sắc sảo về sản phẩm của team, quy trình kỹ thuật (code review, testing, CI/CD) và kỳ vọng dành cho intern trong 3–6 tháng sẽ thể hiện tư duy kỹ sư và sự quan tâm thực sự.",
+      "key_points": [
+        "Could you share more about the specific product or subsystem this team owns within Motorola Solutions' safety and security ecosystem?",
+        "What does a typical day or sprint look like for a Software Engineer Intern on your team—from picking up a ticket to code review, testing, and deployment?",
+        "What technical challenges is the team currently tackling, such as performance, reliability, or integrating new services?",
+        "What would make an intern stand out as successful by the end of the first three to six months?",
+        "How does the team support mentoring and onboarding for interns, and what is the typical path toward a full-time role?"
+      ],
+      "pitfalls": [
+        "Trả lời 'No, I don't have any questions' làm giảm mạnh ấn tượng về mức độ quan tâm",
+        "Hỏi những thông tin cơ bản có sẵn trên trang chủ công ty hoặc hỏi chuyện lương thưởng quá sớm ngay vòng kỹ thuật đầu",
+        "Hỏi quá nhiều câu liên tục khi đã hết giờ (chỉ nên chọn 2–3 câu phù hợp ngữ cảnh buổi nói chuyện)"
+      ],
+      "applies_to": "Phỏng vấn Motorola Solutions (Cuối buổi phỏng vấn)",
+      "sources": [
+        "https://www.techinterviewhandbook.org/behavioral-interview/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-aipower-star-modules",
+      "track": "cv",
+      "concept": "AIPOWER STAR: Demand Planning UI modules (React & TypeScript)",
+      "summary": "Câu chuyện STAR bám sát dòng CV 1 tại AIPOWER (08/2026–10/2026): phát triển giao diện hệ thống Nam Thiên Long – Demand Planning System bằng React và TypeScript cho 4 module Seasonal, Scenario Forecast, Consensus Forecast và Adjustment. Do không có mã nguồn trên máy, hãy giữ câu chuyện ở mức vai trò thực tế và tự điền số liệu thật của bạn vào các chỗ đánh dấu.",
+      "key_points": [
+        "Situation: During my internship at AIPOWER (Aug–Oct 2026), I worked on the Nam Thien Long Demand Planning System, a web application helping planners manage demand across multiple forecasting stages.",
+        "Task: I was responsible for developing and maintaining frontend interfaces in React and TypeScript across four core modules: Seasonal, Scenario Forecast, Consensus Forecast, and Adjustment.",
+        "Action: I built reusable, strongly typed React components and data views so planners could inspect seasonal patterns, compare forecast scenarios, align consensus figures, and enter manual adjustments cleanly, while coordinating with [your detail: backend/QA/PM teammates on API contracts and UI specs].",
+        "Action (technical focus): Using TypeScript interfaces for forecast records and planning periods helped catch payload mismatches early and kept state updates predictable across tightly linked screens.",
+        "Result: The modules were delivered for [your detail: internal review / UAT / release milestone], enabling planners to complete end-to-end demand planning workflows in one consistent UI and helping me ramp up quickly on production React and TypeScript."
+      ],
+      "pitfalls": [
+        "Bịa ra con số phần trăm hiệu năng hoặc số lượng người dùng mà mình không có thật",
+        "Không giải thích được ngắn gọn vai trò khác nhau giữa 4 module Seasonal, Scenario, Consensus và Adjustment",
+        "Chỉ nói chung chung 'I coded React UI' mà không nêu rõ đóng góp cá nhân trong Action"
+      ],
+      "applies_to": "Kinh nghiệm thực tập AIPOWER (08/2026–10/2026)",
+      "sources": [
+        "https://react.dev/learn/thinking-in-react",
+        "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-aipower-star-overlay-audit",
+      "track": "cv",
+      "concept": "AIPOWER STAR: Scenario Forecast overlay & monthly adjustment audit history",
+      "summary": "Câu chuyện STAR bám sát dòng CV 2 tại AIPOWER: xây dựng lớp phủ Scenario Forecast trên Dashboard, Consensus Forecast và Adjustment, kèm tô sáng giá trị đã đổi và lịch sử điều chỉnh theo tháng để phục vụ kiểm toán (audit). Nhấn mạnh bài toán nghiệp vụ là giúp người lập kế hoạch nhìn ngay điểm khác biệt và truy vết ai đổi gì, vào tháng nào.",
+      "key_points": [
+        "Situation: Planners frequently switched between the Dashboard, Consensus Forecast, and Adjustment screens to evaluate what-if scenarios, which made it hard to spot which numbers had changed and why.",
+        "Task: I needed to implement a Scenario Forecast overlay across those three screens, highlight modified values clearly, and expose a monthly adjustment history for auditability.",
+        "Action: I designed a shared overlay presentation layer in React and TypeScript that compared active scenario values against the underlying forecast, visually highlighted changed cells, and rendered a per-month adjustment history showing [your detail: fields shown such as old value, new value, timestamp, or user].",
+        "Action (consistency): Because the same overlay behavior appeared on Dashboard, Consensus Forecast, and Adjustment, I kept the formatting and diff-highlighting logic consistent across screens to avoid conflicting numbers.",
+        "Result: Planners and reviewers could inspect scenario impacts directly in context and trace monthly edits for audit reviews without exporting to separate spreadsheets, reducing [your detail: manual cross-checking / review friction observed by the team]."
+      ],
+      "pitfalls": [
+        "Không giải thích được 'overlay' nghĩa là hiển thị lớp dữ liệu Scenario đè/so sánh ngay trên ngữ cảnh màn hình hiện tại",
+        "Quên nói lý do nghiệp vụ của lịch sử điều chỉnh theo tháng (phục vụ audit, truy vết thay đổi giữa các bên liên quan)",
+        "Nói quá chi tiết về tên thư viện hoặc API backend mà mình không chắc chắn"
+      ],
+      "applies_to": "Kinh nghiệm thực tập AIPOWER (08/2026–10/2026)",
+      "sources": [
+        "https://react.dev/learn/sharing-state-between-components",
+        "https://www.techinterviewhandbook.org/behavioral-interview/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-aipower-star-validation-testing",
+      "track": "cv",
+      "concept": "AIPOWER STAR: Audit logs, baseline comparison & Sell-in/Sell-out rules",
+      "summary": "Câu chuyện STAR bám sát dòng CV 3 tại AIPOWER: phát triển và kiểm thử các luồng audit log khi phân bổ forecast, so sánh với baseline, nhập tồn kho/nhập hàng nhà phân phối và rule kiểm tra Sell-in/Sell-out. Tập trung giải thích tính toàn vẹn dữ liệu trong chuỗi cung ứng và cách bạn kiểm thử các trường hợp biên.",
+      "key_points": [
+        "Situation: In demand planning, inaccurate distributor inventory, inbound quantities, or inconsistent Sell-in versus Sell-out numbers can distort downstream forecast allocations.",
+        "Task: I was tasked with implementing and testing key planning workflows: forecast allocation audit logging, baseline comparison, distributor inventory and inbound input, and Sell-in/Sell-out validation rules.",
+        "Action: I implemented frontend validation feedback and workflow handlers for distributor inventory and inbound entries, enforced Sell-in/Sell-out consistency rules, wired baseline comparison views, and ensured allocation actions triggered audit log entries.",
+        "Action (testing): I tested normal, boundary, and invalid scenarios—such as [your detail: e.g., negative stock, zero values, mismatched totals, or Sell-out exceeding available supply]—using [your detail: manual test cases / automated tests used on the team].",
+        "Result: Invalid entries were caught before propagating into consensus plans, and forecast allocations remained traceable against the baseline; [your detail: specific bug caught or positive feedback from QA/mentor]."
+      ],
+      "pitfalls": [
+        "Không giải thích được khái niệm Sell-in (nhà sản xuất bán vào nhà phân phối) và Sell-out (nhà phân phối bán ra thị trường/điểm bán)",
+        "Chỉ nói 'I tested it' mà không nêu ví dụ các ca kiểm thử biên (âm, rỗng, vượt tồn kho, sai tổng phân bổ)",
+        "Bịa tên framework test hoặc số lượng test case không có thật"
+      ],
+      "applies_to": "Kinh nghiệm thực tập AIPOWER (08/2026–10/2026)",
+      "sources": [
+        "https://testing-library.com/docs/react-testing-library/intro/",
+        "https://www.techinterviewhandbook.org/behavioral-interview/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-aipower-react-ts-state-forms",
+      "track": "cv",
+      "concept": "AIPOWER technical: Complex state & forms in React and TypeScript",
+      "summary": "Câu hỏi đào sâu kỹ thuật từ kinh nghiệm làm hệ thống Demand Planning ở AIPOWER: cách tổ chức state và form/bảng nhiều cột theo tháng bằng React và TypeScript. Trọng tâm là phân tách dữ liệu gốc từ server với bản nháp đang sửa, dùng kiểu dữ liệu chặt trong TypeScript và tránh render thừa.",
+      "key_points": [
+        "For complex planning screens with monthly grids and multiple forecast views, I separate fetched baseline data from local draft edits so users can review or revert changes before saving.",
+        "I model domain entities—such as forecast periods, scenario overrides, and validation errors—with strict TypeScript interfaces and discriminated unions to prevent silent shape bugs.",
+        "Derived values like totals, variances against baseline, or dirty flags are computed from source state rather than duplicated in extra state variables, avoiding synchronization bugs.",
+        "When multiple cells or rows update frequently, I keep updates immutable, isolate state close to the editing scope, and memoize expensive calculations or row components only where profiling shows a bottleneck.",
+        "In my AIPOWER work, [your detail: mention the state/form approach you actually used, e.g., React hooks, Context, form library, or table component] helped keep multi-field validation predictable."
+      ],
+      "pitfalls": [
+        "Nhân bản dữ liệu dẫn xuất (như tổng hoặc độ lệch baseline) vào state riêng rồi bị lệch đồng bộ",
+        "Đột biến trực tiếp object/mảng lồng nhau khiến React không nhận ra thay đổi để re-render",
+        "Dùng `any` tràn lan trong TypeScript làm mất tác dụng kiểm tra kiểu lúc biên dịch"
+      ],
+      "applies_to": "Kinh nghiệm thực tập AIPOWER — React & TypeScript",
+      "sources": [
+        "https://react.dev/learn/managing-state",
+        "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-aipower-diff-highlight-history",
+      "track": "cv",
+      "concept": "AIPOWER technical: Highlighting changed values & tracking adjustment history",
+      "summary": "Câu hỏi kỹ thuật về cơ chế tô sáng ô dữ liệu đã thay đổi và lưu lịch sử điều chỉnh theo tháng (phục vụ audit) như trong CV AIPOWER. Ở mức thiết kế frontend–backend, cần nêu rõ cách so sánh giá trị hiện tại với baseline/giá trị trước đó, xử lý sai số số thực và cấu trúc bản ghi lịch sử bất biến (append-only).",
+      "key_points": [
+        "To highlight modified values reliably, we compare each cell's scenario or edited value against its reference baseline (or original fetched snapshot) using a deterministic key such as product, distributor, and month.",
+        "Numeric comparisons should normalize empty inputs, null/undefined, and floating-point precision so formatting differences do not create false-positive highlights.",
+        "For audit history, each confirmed adjustment should be recorded as an immutable log entry capturing the target entity, month, previous value, new value, actor, timestamp, and optional reason.",
+        "On the UI side, grouping history records by month lets planners drill into a specific cell or period to see the chronological trail of edits without cluttering the main forecast table.",
+        "At AIPOWER, this pattern supported auditability across the Scenario Forecast overlay and Adjustment views while keeping [your detail: any UI UX detail like tooltip, badge, or history drawer you built]."
+      ],
+      "pitfalls": [
+        "So sánh trực tiếp chuỗi chưa chuẩn hóa với số (ví dụ `'100'` vs `100` hoặc `100.0` vs `100`) gây tô sáng sai",
+        "Ghi đè giá trị mới mà không lưu giá trị cũ hoặc người sửa/thời điểm nên mất khả năng audit",
+        "Chỉ tô sáng dựa vào sự kiện `onChange` mà quên trường hợp người dùng sửa xong rồi gõ lại đúng giá trị ban đầu"
+      ],
+      "applies_to": "Kinh nghiệm thực tập AIPOWER — Diff & Audit UI",
+      "sources": [
+        "https://react.dev/learn/choosing-the-state-structure"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-aipower-testing-business-rules",
+      "track": "cv",
+      "concept": "AIPOWER technical: Testing Sell-in/Sell-out validation & planning rules",
+      "summary": "Câu hỏi đào sâu cách kiểm thử các rule nghiệp vụ như Sell-in/Sell-out, tồn kho nhà phân phối và so sánh baseline. Cần trình bày tư duy tách rule thành hàm thuần dễ unit test, kết hợp test ca biên và kiểm tra cả hai phía client lẫn server.",
+      "key_points": [
+        "I keep business validation rules—such as checking non-negative inventory, inbound quantities, and Sell-in versus Sell-out consistency—in pure, side-effect-free TypeScript functions separated from UI rendering.",
+        "Extracting pure rules makes it straightforward to write fast unit tests covering happy paths, boundary values (zero, exact inventory limits), and invalid inputs (negative numbers, NaN, missing fields).",
+        "At the workflow level, I verify that validation errors block invalid submissions clearly in the UI and that valid forecast allocations emit the expected audit log payload and baseline variance.",
+        "Even when frontend rules give instant feedback, I treat server-side validation as the final source of truth so invalid data cannot bypass the UI.",
+        "During my internship at AIPOWER, I applied [your detail: specific testing workflow/tools or edge cases you verified] to catch rule discrepancies before UAT."
+      ],
+      "pitfalls": [
+        "Viết toàn bộ logic kiểm tra lồng sâu trong JSX/event handler khiến không thể unit test độc lập",
+        "Chỉ test trường hợp dữ liệu đẹp mà bỏ sót giá trị biên (0, số âm, rỗng, số lớn hoặc chuỗi sai định dạng)",
+        "Cho rằng chỉ cần validate ở frontend là đủ mà quên nhắc backend phải kiểm tra lại"
+      ],
+      "applies_to": "Kinh nghiệm thực tập AIPOWER — Kiểm thử rule nghiệp vụ",
+      "sources": [
+        "https://jestjs.io/docs/getting-started",
+        "https://testing-library.com/docs/react-testing-library/intro/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-mvc-routing",
+      "track": "cv",
+      "concept": "Travel Booking: MVC architecture & client/admin route mounting",
+      "summary": "Dự án Travel Booking (TourEx, `index.js`) được tổ chức theo mô hình MVC bằng Express 5, Pug làm view engine, Tailwind CSS và MongoDB/Mongoose. Entry point `index.js` khởi tạo kết nối MongoDB (`config/database.js`) cùng `recommendationScheduler` (`services/recommendation/training-scheduler.js`, có nhánh `VERCEL === '1'` tự khôi phục artifact hoặc train in-memory), đọc `pathAdmin = \"admin\"` từ `config/variable.js`, rồi gắn hai bộ router tách biệt: client ở `/` (`routes/client/index.route.js`, gồm cả API `/api/tracking` và `/api/recommendation`) và admin ở `/admin` (`routes/admin/index.route.js`).",
+      "key_points": [
+        "TourEx (Travel Booking) follows a server-rendered MVC architecture built with Node.js, Express 5, Pug templates, Tailwind CSS, and MongoDB via Mongoose, with modular services under services/recommendation/.",
+        "In index.js, initializeApplication() lazily connects to MongoDB via config/database.js and starts recommendationScheduler (or restores the saved artifact with an in-memory training fallback when deployed on Vercel serverless).",
+        "Routes are cleanly partitioned into two sub-routers: routes/client/index.route.js mounted at '/' (serving Pug pages for home, category, tour, search, auth, account, cart, order, contact, /tin-tuc plus JSON APIs at /api/tracking and /api/recommendation) and routes/admin/index.route.js mounted at '/admin'.",
+        "The admin router organizes back-office modules for account, dashboard, category, tour, order, user, contact, setting, profile, upload, voucher, notification, article, and review behind centralized auth and permission middleware.",
+        "Controllers under controllers/client and controllers/admin render Pug views for navigation requests and return structured JSON ({ code, message, ... }) for AJAX mutations and recommendation APIs."
+      ],
+      "pitfalls": [
+        "Nói nhầm đây là SPA React/Next.js trong khi thực tế dự án render phía server bằng Pug kết hợp JS thuần ở `public/assets/js/` (`script.js`, `behavior-tracker.js`, `recommendation-engine.js`, `account.js`)",
+        "Quên đề cập phần khởi tạo bất đồng bộ `initializeApplication()` trong `index.js` giúp app vừa chạy được bằng `app.listen` cục bộ vừa export `app` cho Vercel serverless",
+        "Không phân biệt được route HTML (`res.render`) với các JSON API (`/api/tracking/*`, `/api/recommendation/*`, `/cart/detail`, `/order/create`, admin CRUD)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://expressjs.com/en/guide/routing.html",
+        "https://pugjs.org/api/getting-started.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-express-middleware",
+      "track": "cv",
+      "concept": "Travel Booking: Request lifecycle & Express middleware pipeline",
+      "summary": "Trong `index.js`, mỗi request đi qua chuỗi middleware toàn cục: `cookieParser`, `express-session` (secret đọc từ `SESSION_SECRET || JWT_SECRET`, cookie `httpOnly: true`, `sameSite: 'lax'`, `secure` ở production), `express-flash`, `express.static('public')`, `express.json()`, và middleware `await initializeApplication()`. Ở nhánh client (`routes/client/index.route.js`), `authMiddleware.optionalAuth` chạy đầu tiên trước cả `/api/tracking` và `/api/recommendation`, sau đó mới chạy `settingMiddleware.websiteInfo`, `categoryMiddleware.list` và `trackingMiddleware.trackInteractions` cho các trang web; còn ở nhánh admin (`routes/admin/index.route.js`), sau header `Cache-Control: no-store` và `/account`, mọi route đều đi qua `authMiddleware.verifyToken` rồi `permissionMiddleware.authorizeByPath`.",
+      "key_points": [
+        "In index.js, global middleware executes in strict order: cookieParser, express-session (configured from SESSION_SECRET or JWT_SECRET with httpOnly, sameSite: 'lax', and production secure cookies), express-flash, express.static, express.json(), and an async initializeApplication() gate.",
+        "On routes/client/index.route.js, authMiddleware.optionalAuth runs first so both JSON APIs (/api/tracking, /api/recommendation) and Pug pages can read req.user without blocking anonymous visitors.",
+        "JSON API routers (/api/tracking, /api/recommendation) are mounted before settingMiddleware.websiteInfo and categoryMiddleware.list so lightweight API calls skip unnecessary layout database queries.",
+        "For HTML routes, settingMiddleware.websiteInfo and categoryMiddleware.list populate res.locals for shared headers/footers, and trackingMiddleware.trackInteractions passively logs views, searches, and cart additions on res.once('finish').",
+        "On routes/admin/index.route.js, a router-level middleware sets 'Cache-Control: no-store', exposes /account publicly for login/OTP, and then guards every remaining admin module with authMiddleware.verifyToken followed by permissionMiddleware.authorizeByPath and a catch-all 404 renderer."
+      ],
+      "pitfalls": [
+        "Quên lý do gắn `/api/tracking` và `/api/recommendation` TRƯỚC `settingMiddleware.websiteInfo` và `categoryMiddleware.list` (tránh truy vấn DB thừa cho header/menu trên mỗi lần gọi API JSON)",
+        "Đặt sai thứ tự giữa Multer và Joi trên route upload (multipart form phải qua Multer để điền `req.body` rồi mới qua validator Joi)",
+        "Không giải thích được tác dụng của `Cache-Control: no-store` ở admin router (tránh trình duyệt lưu trang quản trị vào bộ nhớ đệm khi bấm Back sau khi đăng xuất)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://expressjs.com/en/guide/using-middleware.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-jwt-cookie-auth",
+      "track": "cv",
+      "concept": "Travel Booking: Dual-portal JWT cookie auth (Customer & Admin) & OTP reset",
+      "summary": "Travel Booking có hai hệ thống xác thực JWT qua HTTP-only cookie tách biệt hoàn toàn: khách hàng dùng `controllers/client/auth.controller.js` + `middlewares/client/auth.middleware.js` (`optionalAuth`, `requireAuth`) với cookie `tokenUser` (hạn `1d` hoặc `30d`, `sameSite: 'lax'`, `secure` khi production), còn quản trị viên dùng `controllers/admin/account.controller.js` + `middlewares/admin/auth.middlewares.js` (`verifyToken`) và `api-auth.middleware.js` (`requireAdmin`) với cookie `token` gắn `purpose: 'admin-session'` (hạn `150m` hoặc `30d`, `sameSite: 'strict'`). Cả hai luồng quên mật khẩu đều sinh OTP 6 số bằng `crypto.randomInt`, băm `bcrypt` vào `ForgotPasswordUser` / `ForgotPassword` (có TTL index `expireAt` và giới hạn 5 lần thử sai), rồi cấp cookie đặt lại mật khẩu riêng (`tokenResetUser` / `tokenResetAdmin`) kèm claim `purpose` chuyên biệt.",
+      "key_points": [
+        "TourEx isolates customer and admin authentication using separate collections (User vs AccountAdmin) and separate HTTP-only JWT cookies: 'tokenUser' (sameSite: 'lax', 1d or 30d) for customers and 'token' (sameSite: 'strict', 150m or 30d, with purpose: 'admin-session') for admins.",
+        "Customer registration (controllers/client/auth.controller.js: registerPost) hashes passwords with bcrypt (10 rounds) and captures optional travel preferences (tourTypes, budgetRange, locations) used to solve recommendation cold-start.",
+        "On client requests, authMiddleware.optionalAuth silently verifies tokenUser and reloads the active User plus cartCount and unread notifications, while requireAuth redirects GETs to /auth/login?returnTo=... (validated by getSafeReturnTo to prevent open redirects) and returns HTTP 401 JSON for non-GET calls.",
+        "Admin routes verify both JWT signature and decoded.purpose === 'admin-session' in middlewares/admin/auth.middlewares.js (and api-auth.middleware.js for /api/tracking/stats), re-querying AccountAdmin so deactivated accounts lose access immediately.",
+        "Both password-reset flows generate 6-digit OTPs via crypto.randomInt, store bcrypt-hashed OTPs (select: false) with a MongoDB TTL index and a 5-attempt cap, and issue short-lived 10-minute reset cookies scoped by purpose ('reset-user-password' or 'reset-admin-password')."
+      ],
+      "pitfalls": [
+        "Nói nhầm dự án chỉ có đăng nhập cho admin (bản mới trên GitHub đã có đủ luồng `/auth/*` và `/account/*` cho khách hàng)",
+        "Quên giải thích vai trò của claim `purpose` (`admin-session`, `reset-admin-password`, `reset-user-password`) để chống dùng chéo JWT đặt lại mật khẩu làm token đăng nhập",
+        "Quên đề cập `getSafeReturnTo` khi redirect sau đăng nhập (chặn lỗ hổng Open Redirect tới domain ngoài)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://datatracker.ietf.org/doc/html/rfc7519",
+        "https://www.mongodb.com/docs/manual/core/index-ttl/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-rbac-permissions",
+      "track": "cv",
+      "concept": "Travel Booking: Dynamic path-based RBAC (Permission, Role & authorizeByPath)",
+      "summary": "Thay vì hardcode danh sách quyền trong file tĩnh, bản Travel Booking mới quản lý quyền động trong MongoDB qua model `Permission` (`models/permission.model.js` gồm `code`, `path`, `method`, `group`, `status`) và gán mảng `permissions` trên `Role` (`models/roles.model.js`) trong `controllers/admin/setting.controller.js`. Trên mọi request admin sau `verifyToken`, middleware tập trung `middlewares/admin/permission.middleware.js` (`authorizeByPath`) chuẩn hóa `req.originalUrl` và so khớp bằng `helpers/permission.helper.js` (`normalizePath`, `pathToRegex`), chọn luật cụ thể nhất (highest specificity) rồi trả HTTP 403 JSON hoặc render `admin/pages/error-403` nếu thiếu quyền.",
+      "key_points": [
+        "RBAC in TourEx is data-driven: models/permission.model.js stores active permission rules mapping (path, method) pairs to unique string codes, and each Role document (models/roles.model.js) holds an array of granted permission codes validated against active Permission records.",
+        "On every authenticated admin request, authMiddleware.verifyToken loads the admin's non-deleted Role from MongoDB and attaches permissions to req.permissions and res.locals.permission (so Pug menus hide unauthorized links and changes take effect immediately).",
+        "Immediately after verifyToken, routes/admin/index.route.js mounts middlewares/admin/permission.middleware.js (authorizeByPath) to enforce authorization centrally across all admin modules.",
+        "authorizeByPath normalizes req.originalUrl via helpers/permission.helper.js (stripping the /admin prefix and query string), matches candidate Permission patterns with pathToRegex (supporting :params and * wildcards), and resolves overlapping patterns by highest literal specificity.",
+        "If no matching active permission code is in req.permissions, the middleware returns HTTP 403 JSON for API/mutation requests or renders admin/pages/error-403 for browser GET requests."
+      ],
+      "pitfalls": [
+        "Vẫn kể theo bản cũ rằng quyền nằm trong file `config/permission.js` và chỉ kiểm thủ công trong vài controller (bản mới đã chuyển sang collection `Permission` + middleware `authorizeByPath`)",
+        "Quên giải thích cách xử lý khi nhiều rule `Permission` cùng khớp một URL (so sánh `specificity` bằng độ dài phần tĩnh sau khi bỏ `:param` và `*`)",
+        "Không nhận ra điểm cần lưu ý khi bị hỏi sâu về hiệu năng/bảo mật: `authorizeByPath` đang query `Permission.find` trên mỗi request admin (nên cache), và trả `next()` khi không có rule nào khớp (`matchedPermissions.length === 0`, tức mặc định allow thay vì deny-by-default)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://owasp.org/www-project-top-ten/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-joi-validation",
+      "track": "cv",
+      "concept": "Travel Booking: Two-layer validation (Joi middleware + client JustValidate)",
+      "summary": "Travel Booking kiểm tra đầu vào hai tầng: trình duyệt dùng `JustValidate` (`views/client/layouts/default.pug`, `public/assets/js/script.js`) cho phản hồi tức thì, còn server dùng middleware `Joi` cho cả client (`validates/client/auth.validate.js`, `account.validate.js`, `tracking.validate.js`, `recommendation.validate.js`) lẫn admin (`validates/admin/account.validate.js`, `tour.validate.js`, `category.validate.js`). Các validator dùng `{ abortEarly: false }` để trả toàn bộ lỗi, dùng `stripUnknown: true` trên endpoint tracking/feedback để lọc trường thừa, và gán lại `req.body = value` sau khi chuẩn hóa (trim, lowercase email, default values).",
+      "key_points": [
+        "TourEx combines client-side JustValidate for instant form UX with trusted server-side Joi middleware across both client and admin routers.",
+        "Under validates/client/, auth.validate.js enforces strong passwords (8+ chars with upper, lower, digit, special char), Vietnamese phone normalization, and preference enum checks; account.validate.js validates profile and 1–5 star reviews; tracking.validate.js and recommendation.validate.js validate batched events and feedback with stripUnknown: true.",
+        "Under validates/admin/, account.validate.js, tour.validate.js, and category.validate.js sit directly in Express route chains before controllers (and after Multer on multipart upload routes so req.body is populated first).",
+        "Validators use { abortEarly: false } to return all validation issues in one response and reassign req.body = value so downstream controllers receive sanitized, trimmed, and type-coerced fields.",
+        "For checkout (POST /order/create) and cart mutations (POST /cart/add), controllers also perform domain-level server checks on ObjectIds, passenger counts, payment methods, and live tour stock."
+      ],
+      "pitfalls": [
+        "Cho rằng có JustValidate ở trình duyệt là đủ mà quên attacker có thể gửi request thẳng tới Express endpoint bằng curl/Postman",
+        "Quên đề cập `stripUnknown: true` trong `tracking.validate.js` và `recommendation.validate.js` (giúp chặn mass-assignment / payload rác khi ghi `UserInteraction`)",
+        "Quên nhận xét điểm cải thiện: `tour.validate.js` và `category.validate.js` trả HTTP 200 kèm `{ code: 'error' }` thay vì HTTP 400 nhất quán như các validator mới ở `validates/client/` và `validates/admin/account.validate.js`"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://joi.dev/api/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-tour-search-category",
+      "track": "cv",
+      "concept": "Travel Booking: Tour search, hierarchical categories & tour detail reviews",
+      "summary": "Tìm kiếm tour nằm ở `controllers/client/search.controller.js`: dựng `objFind` động từ query string (`locationFrom` dùng `$in`, `locationTo` chuẩn hóa bằng `slugify(..., { locale: 'vi' })` rồi khớp regex không phân biệt hoa thường trên `slug`, `departureDate` lọc cả ngày qua `moment.startOf('date')..endOf('date')`, số chỗ `$gte`, khoảng giá `priceNewAdult`). Danh mục đa cấp dùng 3 hàm đệ quy trong `helpers/category.helper.js` (`buildCategoryTree`, `CategoriesFamily` và `CategoriesParentToRoot` đều có tập `visited` chống lặp vô hạn nếu dữ liệu cha-con bị vòng); trang chi tiết tour (`controllers/client/tour.controller.js`) nạp thêm breadcrumb, danh sách `Review` đã publish, điểm trung bình và trạng thái `Favorite`.",
+      "key_points": [
+        "Client tour search (GET /search in controllers/client/search.controller.js) builds a dynamic MongoDB filter from locationFrom, locationTo, departureDate, stockAdult/Children/Baby, and price range query parameters.",
+        "To match Vietnamese destination queries with or without accents, locationTo is normalized with slugify (locale: 'vi', lower: true) and queried with a case-insensitive RegExp against the Tour slug field.",
+        "Departure date filtering converts a date string into a full-day [$gte, $lte] window via moment.startOf('date') and moment.endOf('date'), while passenger filters verify stockAdult/Children/Baby availability.",
+        "Hierarchical categories use helpers/category.helper.js: buildCategoryTree renders nested navigation, CategoriesFamily collects a parent category and all active descendants for $in queries, and CategoriesParentToRoot builds breadcrumbs—both recursive lookups guard against parent-child cycles with a visited Set.",
+        "On tour detail pages (controllers/client/tour.controller.js: detail), the server also loads published Review documents populated with user info, computes ratingAverage, and checks Favorite.exists for the logged-in user."
+      ],
+      "pitfalls": [
+        "Nói nhầm dùng MongoDB full-text index hoặc Elasticsearch thay vì `slugify` + `RegExp` trên trường `slug`",
+        "Quên cơ chế chống vòng lặp vô hạn bằng `Set` `visited` trong `CategoriesFamily` và `CategoriesParentToRoot`",
+        "Không nhận ra điểm tối ưu hiệu năng: `CategoriesFamily` gọi `Category.find` đệ quy theo từng nút (có thể gom 1 query hoặc `$graphLookup`) và `search.controller.js` chưa phân trang hay escape regex"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://www.mongodb.com/docs/manual/reference/operator/query/regex/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-cart-to-order",
+      "track": "cv",
+      "concept": "Travel Booking: Server-side cart, voucher & atomic order reservation with rollback",
+      "summary": "Giỏ hàng ở bản TourEx mới được lưu trong MongoDB ngay trên `User.cart` (`models/user.model.js`) và bảo vệ bằng `authMiddleware.requireAuth` (`routes/client/cart.route.js`), hỗ trợ `/cart/add`, `/cart/detail`, `/cart/voucher`, `PATCH/DELETE /cart/items/:itemId` (`controllers/client/cart.controller.js`), tự xóa mục tour không còn hợp lệ và làm mới cache gợi ý (`invalidateRecommendationCache`). Khi đặt hàng (`POST /order/create`, `controllers/client/order.controller.js: createPost`), server tính lại giá từ DB, áp dụng voucher qua `helpers/voucher.helper.js`, trừ chỗ nguyên tử bằng `Tour.findOneAndUpdate` với điều kiện `$gte` + `$inc`, đánh dấu `UserVoucher` và tăng `Voucher.usedCount` nguyên tử, kèm khối `catch` hoàn tác (compensating rollback) toàn bộ chỗ và voucher nếu bất kỳ bước nào lỗi.",
+      "key_points": [
+        "The shopping cart is persisted server-side in MongoDB inside User.cart (protected by authMiddleware.requireAuth in routes/client/cart.route.js), supporting add, quantity/checked patch, item deletion, and voucher preview while invalidating the user's recommendation cache on every cart change.",
+        "getCartDetails in controllers/client/cart.controller.js batch-fetches active Tours and Cities via $in, computes fresh prices and remaining stock across items sharing the same tourId, and automatically prunes inactive or unavailable tours from User.cart.",
+        "During checkout (POST /order/create in controllers/client/order.controller.js), the server never trusts client prices: it reads checked items directly from req.user.cart, recomputes subTotal from live Tour documents, and validates any voucher via getApplicableVoucher.",
+        "To prevent race-condition overselling and double-spent vouchers, createPost reserves seats atomically with Tour.findOneAndUpdate({ ..., stockAdult: { $gte: qty } }, { $inc: { stockAdult: -qty } }), atomically claims UserVoucher (status: 'available' -> 'used'), and increments Voucher.usedCount guarded by an $expr usageLimit check.",
+        "If any downstream step fails (e.g., second tour out of stock or Order.create error), the catch block runs a compensating rollback restoring every reserved Tour's stock, releasing UserVoucher back to 'available', and decrementing Voucher.usedCount."
+      ],
+      "pitfalls": [
+        "Nói nhầm theo bản cũ rằng giỏ hàng nằm ở `localStorage` và chưa có trừ tồn chỗ atomic (bản mới lưu trong `User.cart` và đã có `findOneAndUpdate` kèm `$gte`/`$inc` + rollback)",
+        "Quên phân biệt compensating rollback thủ công trong `catch` với MongoDB multi-document transaction (nếu process Node sập đúng lúc đang rollback thì vẫn có rủi ro lệch dữ liệu)",
+        "Quên đề cập bước xác thực voucher hai lần (kiểm tra trước khi trừ chỗ và claim nguyên tử `UserVoucher` + `Voucher.usedCount` lúc chốt đơn)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://www.mongodb.com/docs/manual/reference/method/db.collection.findOneAndUpdate/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-vnpay-flow",
+      "track": "cv",
+      "concept": "Travel Booking: VNPay payment, constant-time signature & failure rollback",
+      "summary": "Luồng VNPay nằm ở `routes/client/order.route.js` và `controllers/client/order.controller.js` (`paymentVnPay`, `paymentVnPayResult`). Khi tạo thanh toán (`GET /order/payment-vnpay/:orderId` có `requireAuth`), server kiểm tra quyền sở hữu `userId: req.user.id` và đơn `unpaid`, dựng `vnp_Params` (bản `2.1.0`, `vnp_Amount = total * 100`, `vnp_TxnRef = \"${OrderId}-${Date.now()}\"`), sắp xếp key qua `helpers/sort.helper.js` (`sortObject`) rồi ký HMAC-SHA512 bằng `VNPAY_SECRETKEY`. Khi VNPay trả về `GET /order/payment-vnpay-result`, server kiểm chữ ký theo thời gian hằng (`crypto.timingSafeEqual` trong `signaturesMatch`), đối chiếu `vnp_ResponseCode === '00'`, `vnp_TransactionStatus === '00'` và khớp số tiền `vnp_Amount === orderDetail.total * 100`, xử lý idempotency rồi cập nhật `paymentStatus: 'paid', status: 'confirmed'`, hoặc gọi `cancelOrderAndRelease` nếu thất bại.",
+      "key_points": [
+        "In GET /order/payment-vnpay/:orderId (guarded by requireAuth), paymentVnPay verifies that the unpaid VNPay Order belongs to req.user.id and is in 'initial' or 'pending' status before building VNPay v2.1.0 query parameters.",
+        "Parameters include vnp_TxnRef ('<orderId>-<timestamp>'), vnp_Amount multiplied by 100, and vnp_ReturnUrl (/order/payment-vnpay-result); helpers/sort.helper.js (sortObject) sorts keys alphabetically and URL-encodes values before signing with HMAC-SHA512 using Node's crypto module.",
+        "On callback (GET /order/payment-vnpay-result), paymentVnPayResult strips vnp_SecureHash and vnp_SecureHashType, recomputes the HMAC-SHA512 digest, and compares hashes with crypto.timingSafeEqual (signaturesMatch) to prevent timing attacks.",
+        "Before confirming payment, it validates ObjectId format, checks vnp_ResponseCode === '00', vnp_TransactionStatus === '00', and Number(vnp_Params.vnp_Amount) === Number(orderDetail.total) * 100, handles idempotency if paymentStatus is already 'paid', and atomically updates unpaid orders to paymentStatus: 'paid' and status: 'confirmed'.",
+        "If payment fails or is cancelled by the user—or if creating the redirect throws an error—helpers/order.helper.js (cancelOrderAndRelease) cancels the unpaid order and releases reserved tour seats and vouchers automatically."
+      ],
+      "pitfalls": [
+        "Quên đề cập 4 hàng rào bảo mật đã có thật trong code: kiểm `crypto.timingSafeEqual`, khớp `vnp_Amount === orderDetail.total * 100`, idempotency cho đơn đã `paid`, và hoàn chỗ/voucher qua `cancelOrderAndRelease` khi thanh toán lỗi",
+        "Quên bước sắp xếp key (`sortObject`) và nhân 100 cho `vnp_Amount` theo đặc tả VNPay",
+        "Không chủ động chỉ ra điểm cần nâng cấp cho production: VNPay ở repo này vẫn xác nhận thanh toán tại Return URL (trình duyệt redirect về) chứ chưa tách thêm endpoint IPN server-to-server (phòng trường hợp khách trả tiền xong rồi tắt tab trước khi redirect)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html",
+        "https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-zalopay-flow",
+      "track": "cv",
+      "concept": "Travel Booking: ZaloPay server-to-server webhook, idempotency & retry",
+      "summary": "Luồng ZaloPay nằm ở `controllers/client/order.controller.js` (`paymentZaloPay`, `paymentZaloPayResultPost`). Server xác nhận đơn thuộc `req.user.id`, ký `mac` bằng `CryptoJS.HmacSHA256(..., ZALOPAY_KEY1)` gửi qua `axios.post` lấy `order_url` (nếu `return_code != 1` sẽ gọi `cancelOrderAndRelease` hoàn chỗ và voucher). Khi thanh toán xong, ZaloPay gọi server-to-server webhook `POST /order/payment-zalopay-result`: server xác thực MAC bằng `ZALOPAY_KEY2` qua `signaturesMatch` (`crypto.timingSafeEqual`), tách `phone` và `orderId` từ `app_user` bằng `lastIndexOf('-')`, lọc khớp cả `total: Number(dataJson.amount)`, đảm bảo idempotent rồi cập nhật nguyên tử `paymentStatus: 'paid', status: 'confirmed'`.",
+      "key_points": [
+        "In GET /order/payment-zalopay/:orderId (requireAuth), paymentZaloPay loads the user's unpaid order, configures embed_data.redirecturl (/order/success) and callback_url (/order/payment-zalopay-result), signs the pipe-delimited string with HMAC-SHA256 using ZALOPAY_KEY1, and redirects to ZaloPay's order_url.",
+        "If ZaloPay rejects order creation (return_code != 1), the controller immediately invokes cancelOrderAndRelease so reserved tour stock and vouchers are not locked indefinitely.",
+        "Payment confirmation arrives via a server-to-server webhook at POST /order/payment-zalopay-result (intentionally public, without requireAuth), where paymentZaloPayResultPost recomputes HMAC-SHA256 using ZALOPAY_KEY2 and checks it via constant-time signaturesMatch (crypto.timingSafeEqual).",
+        "The callback extracts phone and orderId from app_user using lastIndexOf('-'), matches the Order against { _id, phone, total: Number(dataJson.amount), paymentMethod: 'zalopay', deleted: false }, returns return_code: 1 immediately if already paid (idempotent), and atomically updates unpaid orders to paymentStatus: 'paid' and status: 'confirmed'.",
+        "On invalid MAC it replies return_code: -1; on unexpected errors it replies return_code: 0 so ZaloPay automatically retries the webhook up to 3 times."
+      ],
+      "pitfalls": [
+        "Nhầm giữa `ZALOPAY_KEY1` (ký yêu cầu tạo giao dịch gửi đi) và `ZALOPAY_KEY2` (xác thực MAC của webhook ZaloPay gọi ngược về)",
+        "Không phân biệt được `embed_data.redirecturl` (chỉ điều hướng trình duyệt) với `callback_url` (webhook server-to-server làm nguồn sự thật cập nhật DB)",
+        "Quên nêu cách xử lý idempotency (trả `return_code: 1` nếu đơn đã `paid` và dùng điều kiện lọc `paymentStatus: 'unpaid'` khi `Order.updateOne`)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://developers.zalopay.vn/v2/general/overview.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-cloudinary-upload",
+      "track": "cv",
+      "concept": "Travel Booking: Image upload pipeline (Multer + Cloudinary)",
+      "summary": "Tải ảnh trong trang admin dùng `multer` kết hợp `multer-storage-cloudinary` cấu hình tại `helpers/cloudinary.helper.js` (`CloudinaryStorage`). Tùy endpoint, router gắn `upload.single('avatar')` (danh mục, hồ sơ, tài khoản admin), `upload.fields([{ name: 'avatar', maxCount: 1 }, { name: 'images', maxCount: 10 }])` (`routes/admin/tour.route.js`), hoặc `POST /admin/upload/image` (`routes/admin/upload.route.js`, `controllers/admin/upload.controller.js`) trả `{ location: req.file.path }` cho trình soạn thảo nội dung, rồi lưu URL ảnh vào MongoDB.",
+      "key_points": [
+        "Instead of writing uploaded files to local disk (which would also break on Vercel serverless), helpers/cloudinary.helper.js configures Cloudinary v2 from environment variables and exports a multer-storage-cloudinary storage engine.",
+        "Express admin routes plug Multer directly into the middleware chain before validation and controllers—for example, routes/admin/tour.route.js uses upload.fields for 1 avatar and up to 10 gallery images.",
+        "After Multer streams files to Cloudinary, uploaded URLs are exposed on req.file.path or req.files[field][i].path, which controllers persist in MongoDB (and delete from req.body on editPatch when no new file is uploaded so existing URLs are preserved).",
+        "For rich-text editors in the admin panel, POST /admin/upload/image (controllers/admin/upload.controller.js) accepts a single 'file' upload and returns { location: req.file.path }.",
+        "Offloading media to Cloudinary keeps the Node backend stateless and serves images through Cloudinary's CDN."
+      ],
+      "pitfalls": [
+        "Quên rằng khi sửa tour mà không chọn ảnh mới, `controllers/admin/tour.controller.js` (`editPatch`) phải `delete req.body.avatar` / `delete req.body.images` để không ghi đè mất URL ảnh cũ",
+        "Bỏ qua điểm cần hoàn thiện: `multer` hiện chưa cấu hình `limits.fileSize` và `fileFilter` kiểm MIME type, và khi sửa/xóa tour chưa dọn ảnh cũ trên Cloudinary (`cloudinary.uploader.destroy`)",
+        "Nói nhầm ảnh được lưu dạng nhị phân trong MongoDB thay vì lưu URL chuỗi từ Cloudinary"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://cloudinary.com/documentation/node_integration",
+        "https://github.com/expressjs/multer"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-mongoose-schemas",
+      "track": "cv",
+      "concept": "Travel Booking: Mongoose schema design, indexes & soft-delete",
+      "summary": "Bản TourEx hiện có 19 Mongoose model dưới `models/`: 9 model nền (`Tour`, `Order`, `Category`, `AccountAdmin`, `Role`, `City`, `SettingWebsiteInfo`, `ForgotPassword`, `Contact`) và 10 model mở rộng (`User` nhúng `cart` và `preferences`, `UserInteraction`, `Review`, `Favorite`, `Voucher`, `UserVoucher`, `Notification`, `Permission`, `Article`, `ForgotPasswordUser`). Các điểm thiết kế đáng chú ý gồm `mongoose-slug-updater` cho URL SEO, xóa mềm (`deleted`, `deletedBy`, `deletedAt`) hỗ trợ thùng rác/khôi phục, ảnh chụp giá tại thời điểm mua trong `Order.items`, TTL index trên bảng OTP, và partial unique index trên `Permission`, `Voucher`, `Article`.",
+      "key_points": [
+        "TourEx models 19 Mongoose collections covering catalog & booking (Tour, Category, City, Order, Voucher, UserVoucher), user engagement (User, Review, Favorite, Notification, UserInteraction), content (Article, Contact, SettingWebsiteInfo), and security (AccountAdmin, Role, Permission, ForgotPassword, ForgotPasswordUser).",
+        "User embeds shopping cart items (tourId, locationFrom, passenger quantities, checked) and travel preferences (tourTypes, budgetRange, locations), while Order embeds item snapshots (unit prices, departureDate, avatar) so later tour price changes never alter historical invoices.",
+        "Newer models enforce strong data integrity: select: false on password and otpHash, unique compound indexes on Review (userId, tourId), Favorite (userId, tourId), and UserVoucher (userId, voucherId), plus partial unique indexes ({ deleted: false }) on Voucher.code, Article.slug, and Permission (code / path+method).",
+        "UserInteraction defines a compound index { userId: 1, tourId: 1, type: 1 } for recommendation queries and a unique sparse index on metadata.clientEventId to deduplicate retried browser tracking events.",
+        "ForgotPassword and ForgotPasswordUser use MongoDB TTL indexes (expireAt: { expires: 0 }) for automatic OTP expiration, and core entities use soft-delete flags enabling Trash/restore flows in admin."
+      ],
+      "pitfalls": [
+        "Kể theo bản cũ rằng dự án chỉ có 9 model và không có `User`, `Review`, `Favorite`, `Voucher` hay `UserInteraction`",
+        "Không giải thích được lợi ích của partial unique index (`partialFilterExpression: { deleted: false }`): cho phép tạo lại mã voucher hoặc slug bài viết sau khi bản ghi cũ đã bị xóa mềm",
+        "Không nhận ra sự khác biệt giữa model mới và model cũ: `Tour.category`, `Tour.position`, `AccountAdmin.role` ở phần legacy vẫn lưu `String` thay vì `ObjectId`/`Number` có `ref`"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://mongoosejs.com/docs/guide.html",
+        "https://www.mongodb.com/docs/manual/core/index-partial/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-rec-tracking-weights",
+      "track": "cv",
+      "concept": "Travel Booking Recommendation: Interaction tracking & signal weights",
+      "summary": "Hệ thống thu thập tương tác lưu vào `models/user-interaction.model.js` với 8 loại sự kiện (`view`, `favorite`, `cart_add`, `purchase`, `rating`, `search`, `click_recommendation`, `recommendation_ignore`) và index unique sparse `metadata.clientEventId` chống ghi trùng. Dữ liệu đến từ 3 nguồn: middleware bị động `middlewares/client/tracking.middleware.js` (`trackInteractions` chạy ở `res.once('finish')` cho `/tour/detail/:slug`, `/search`, `/cart`), tracker trình duyệt `public/assets/js/behavior-tracker.js` (đo thời gian xem thực qua `visibilitychange`, độ cuộn, hover >1200ms, xem review qua `IntersectionObserver`, gom batch 30s hoặc `navigator.sendBeacon` lên `POST /api/tracking/events`), và đồng bộ sự kiện nghiệp vụ qua `helpers/user-interaction.helper.js` cùng `POST /api/recommendation/feedback`.",
+      "key_points": [
+        "models/user-interaction.model.js stores 8 interaction types—view, search, favorite, click_recommendation, cart_add, purchase, rating, and recommendation_ignore—indexed by { userId: 1, tourId: 1, type: 1 } plus a unique sparse index on metadata.clientEventId for idempotency.",
+        "Server-side passive tracking in middlewares/client/tracking.middleware.js hooks res.once('finish') so logging GET /tour/detail/:slug (view: 1), GET /search (search: 1.5), and POST /cart/add (cart_add: 3) never blocks response latency, using trackingSessionId cookies for anonymous visitors.",
+        "Browser-side engagement in public/assets/js/behavior-tracker.js captures active dwell time (pausing when tabs hide via visibilitychange), max scroll depth, >1200ms card hover, and review visibility via IntersectionObserver, batching up to 50 events every 30s or flushing with navigator.sendBeacon on pagehide.",
+        "POST /api/tracking/events (controllers/client/tracking.controller.js) validates payloads with Joi (stripUnknown: true), verifies active Tour IDs, and executes an unordered UserInteraction.bulkWrite with $setOnInsert upsert on clientEventId so retries never create duplicates.",
+        "High-intent domain actions are synced via helpers/user-interaction.helper.js (favorite = 2, completed order purchase = 5, review rating = 1–5) and recommendation feedback via POST /api/recommendation/feedback (click_recommendation = 2.5, recommendation_ignore = negative signal), each invalidating the user's recommendation cache."
+      ],
+      "pitfalls": [
+        "Quên giải thích cơ chế chống ghi trùng (deduplication) khi trình duyệt retry hoặc gọi `sendBeacon`: dùng `metadata.clientEventId` có unique sparse index + `bulkWrite` `$setOnInsert`",
+        "Quên phân biệt giữa việc ghi bất đồng bộ sau `res.once('finish')` (không làm chậm trải nghiệm người dùng) với việc `await` trực tiếp trước khi trả HTML",
+        "Nhầm trọng số giữa các loại tương tác trong code (`view = 1`, `search = 1.5`, `favorite = 2`, `click_recommendation = 2.5`, `cart_add = 3`, `purchase = 5`, `rating = 1..5`)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-rec-content-based",
+      "track": "cv",
+      "concept": "Travel Booking Recommendation: Content-based filtering & tour feature vectors",
+      "summary": "Lọc theo nội dung gồm `services/recommendation/feature-extractor.js` (`FeatureExtractor`) và `services/recommendation/content-based.js` (`ContentBasedRecommender`). `FeatureExtractor` biến mỗi tour thành vector số chuẩn hóa từ: one-hot `category`, min-max `price` (`priceNewAdult` fallback `priceAdult`), thời lượng tách từ chuỗi Việt–Anh bằng `parseDuration` (ví dụ `3N2Đ`, `3 ngày`), one-hot `vehicle`, 4 mùa khởi hành (`Asia/Ho_Chi_Minh`), `ratingAvg/5` và `log1p(ratingCount)` — đồng thời chủ đích bỏ qua `Tour.locations` vì đó là điểm khởi hành chứ không phải điểm đến. `ContentBasedRecommender` tính độ tương đồng bằng `cosineSimilarity` cho `getSimilarTours`, và dựng cả `positiveVector` (hành vi + `User.preferences`) lẫn `negativeVector` (rating < 3 và `recommendation_ignore`) cho `getPersonalizedRecommendations`.",
+      "key_points": [
+        "FeatureExtractor (services/recommendation/feature-extractor.js) fits vocabularies over active tours and encodes each tour into a fixed-order numeric vector: one-hot category, min-max normalized price, parsed duration (handling Vietnamese/English strings like '3N2Đ' or '2 ngày' via parseDuration), one-hot vehicle, 4 departure seasons, ratingAvg/5, and log1p-normalized ratingCount.",
+        "A deliberate domain decision in FeatureExtractor.fit is setting this.locations = [] because Tour.locations stores departure cities rather than travel destinations—including it previously made unrelated tours look similar just because they departed from Ho Chi Minh City.",
+        "For tour-to-tour similarity (GET /api/recommendation/similar/:tourId), ContentBasedRecommender.getSimilarTours computes cosineSimilarity between the source tour vector and every eligible candidate tour (active, not deleted, stockAdult > 0, future departureDate via isCandidateTour).",
+        "For personalized content scores, buildUserProfile aggregates UserInteraction, Review, Favorite, and User.cart into a weighted-average positiveVector blended with explicit User.preferences (tourTypes, locations, budgetRange with preferenceWeight = 4), while mapping ratings < 3 (rating - 3) and recommendation_ignore into a separate negativeVector.",
+        "Candidate tours (excluding already purchased or rated tours) are scored as cosineSimilarity(positiveVector, tour) - negativePenalty * cosineSimilarity(negativeVector, tour), naturally penalizing styles the user disliked."
+      ],
+      "pitfalls": [
+        "Nói nhầm `FeatureExtractor` có encode `Tour.locations` làm điểm đến (thực tế code chủ động đặt `this.locations = []` với comment giải thích rất rõ vì `locations` là điểm khởi hành)",
+        "Quên đề cập `negativeVector` (hạ điểm các tour gần với tour bị đánh giá 1–2 sao hoặc bị bỏ qua `recommendation_ignore`) và `isCandidateTour` (lọc bỏ tour hết chỗ hoặc đã qua ngày khởi hành)",
+        "Không giải thích được vì sao dùng `log1p` cho `ratingCount` thay vì chia tuyến tính (tránh một tour có hàng trăm đánh giá đè bẹp hoàn toàn các tour mới ít đánh giá)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://developers.google.com/machine-learning/recommendation/content-based/basics"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-rec-collaborative-als",
+      "track": "cv",
+      "concept": "Travel Booking Recommendation: Collaborative filtering with CSR matrix & ALS/SVD",
+      "summary": "Lọc cộng tác gồm 3 module trong `services/recommendation/`: `matrix-builder.js` (`MatrixBuilder`) gộp 4 nguồn tín hiệu theo thứ tự ưu tiên `review (4) > order completed (3, trọng số 5) > favorite (2, trọng số 2) > interaction (1: view 1, click_recommendation 2.5, cart_add 3)` thành ma trận thưa chuẩn **CSR (Compressed Sparse Row)**; `matrix-factorization.js` (`MatrixFactorization`) tự cài thuật toán **ALS** mặc định (`factors: 10`, `iterations: 20`, `regularization: 0.1`, giải hệ tuyến tính bằng khử Gauss có partial pivoting `solveLinearSystem`, dừng sớm theo RMSE `tolerance: 1e-4`) cùng tùy chọn **SVD** (power iteration + deflation); và `collaborative-filtering.js` dự đoán điểm `dot(userFactor, tourFactor)` cho các tour ứng viên user chưa từng tương tác.",
+      "key_points": [
+        "MatrixBuilder (services/recommendation/matrix-builder.js) merges active users, tours, reviews, completed orders, favorites, and interactions into a Compressed Sparse Row (CSR) matrix { rowPointers, columnIndices, values, sources } with O(log k) binary-search cell lookups (getMatrixValue).",
+        "When multiple signals exist for the same (user, tour) pair, buildMatrixFromRecords resolves conflicts using explicit priority levels: Review (priority 4, rating 1–5) overrides Completed Order (priority 3, value 5), which overrides Favorite (priority 2, value 2), which overrides UserInteraction (priority 1: view 1, click_recommendation 2.5, cart_add 3).",
+        "MatrixFactorization (services/recommendation/matrix-factorization.js) implements Alternating Least Squares (ALS) in pure Node.js (default: 10 latent factors, max 20 iterations, L2 regularization 0.1, deterministic seeded PRNG): each iteration fixes tour factors to solve closed-form ridge regression per user via Gaussian elimination with partial pivoting (solveLinearSystem), then fixes user factors to solve per tour.",
+        "Training tracks observed RMSE per iteration and stops early when |previousRmse - rmse| <= 1e-4; the module also implements truncated SVD via deflated power iteration (trainSVD) plus compareFactorizationAlgorithms and JSON serialization (toJSON/fromJSON).",
+        "CollaborativeFilteringRecommender (collaborative-filtering.js) filters out tours already in the user's CSR row (buildSeenTourIds) and non-candidate tours, predicts scores via dot product clamped to [0, maxValue], and returns the top-ranked unseen tours."
+      ],
+      "pitfalls": [
+        "Nói nhầm dự án gọi thư viện Python/Surprise hay Spark MLlib cho ALS (thực tế toàn bộ CSR matrix, ALS ridge solver bằng Gaussian elimination và SVD power iteration được cài thuần bằng JavaScript trong `matrix-factorization.js`)",
+        "Không giải thích được vì sao lưu ma trận tương tác dạng **CSR** thay vì mảng 2 chiều dày đặc (ma trận user × tour rất thưa nên CSR tiết kiệm bộ nhớ và duyệt nhanh các ô khác 0)",
+        "Quên thứ tự ưu tiên tín hiệu khi gộp nhiều nguồn cho cùng một cặp user–tour (`review > order > favorite > interaction`, tránh việc user xem lại tour mình đánh giá 1 sao làm ghi đè mất tín hiệu đánh giá thấp)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://developers.google.com/machine-learning/recommendation/collaborative/matrix"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-rec-hybrid-score",
+      "track": "cv",
+      "concept": "Travel Booking Recommendation: Hybrid scoring, dynamic user-tier weights & popularity",
+      "summary": "Động cơ lai `services/recommendation/hybrid-engine.js` (`HybridRecommendationEngine` và `PopularityRecommender`) chạy song song `Promise.all` giữa Content-Based, Collaborative Filtering (chuẩn hóa về `[0, 1]` theo `factorization.maxValue`) và Popularity (`0.35*ratingAvg + 0.15*ratingCount + 0.15*favorites + 0.25*purchases + 0.10*views`, chuẩn hóa `log1p`). Trọng số pha trộn được chọn động trong `selectHybridWeights` theo 7 phân khúc người dùng (từ khách ẩn danh 90% popularity đến user lâu năm `>= 20` tương tác ưu tiên 70% collaborative), đồng thời cộng điểm giữ chân cho tour trong giỏ (`+0.2`) / yêu thích (`+0.12`), ưu tiên tương thích ngân sách (`budgetScore >= 0.3` có backfill) và loại trừ tour đã mua/đánh giá (`getLiveExcludedTourIds`).",
+      "key_points": [
+        "HybridRecommendationEngine.getRecommendations runs content-based, collaborative filtering, popularity scoring, and live exclusion queries in parallel via Promise.all, normalizing collaborative predictions by dividing by factorization.maxValue so every component lies in [0, 1].",
+        "PopularityRecommender aggregates Favorites, completed Orders, and view interactions alongside Tour.ratingAvg/ratingCount, combining log1p-normalized signals with weights: ratingAvg 0.35, purchases 0.25, ratingCount 0.15, favorites 0.15, and views 0.10.",
+        "Instead of static weights, selectHybridWeights adapts across 7 user lifecycle tiers based on authentication, User.preferences, and unique interactionCount—shifting smoothly from anonymous (0.9 popularity, 0.1 content) and new users (<5 interactions) to active users (5–19: 0.4 collaborative) and established users (>=20: 0.7 collaborative, 0.1–0.2 content, 0.1 popularity).",
+        "The final score combines weighted preference, content, collaborative, and popularity components, adds a retention boost for tours already in the user's cart (+0.20) or favorites (+0.12) while excluding purchased/rated tours via getLiveExcludedTourIds, and ranks by retained priority, preference priority, and score.",
+        "If a user configured a budgetRange, results prioritize tours matching the budget (budgetMatch or budgetScore >= 0.3) and use backfillRecommendations only when fewer than limit budget-matching tours exist."
+      ],
+      "pitfalls": [
+        "Nói trọng số hybrid là một bộ số cố định cho mọi người dùng (điểm ăn tiền của thiết kế này là `selectHybridWeights` tự chuyển tỷ trọng theo 7 tầng lịch sử tương tác)",
+        "Quên bước chuẩn hóa thang điểm trước khi cộng (Collaborative Filtering dự đoán trên thang `0..5` nên phải chia `collaborativeScale` trước khi kết hợp với Content và Popularity ở thang `0..1`)",
+        "Quên giải thích cơ chế `backfillRecommendations` (đảm bảo luôn trả đủ số tour gợi ý thay vì danh sách rỗng khi bộ lọc ngân sách quá chặt)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://developers.google.com/machine-learning/recommendation/overview"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-rec-client-tfjs",
+      "track": "cv",
+      "concept": "Travel Booking Recommendation: Client-side contextual re-ranking with TensorFlow.js",
+      "summary": "Phía server (`services/recommendation/tfjs-exporter.js`, `controllers/client/recommendation.controller.js`) xuất một mô hình Keras `Sequential` LayersModel nhẹ (`InputLayer(8)` → `Dense(1, linear)`) qua 3 endpoint `/api/recommendation/model`, `/model/weights.bin` và `/metadata`, chỉ chứa trọng số ngữ cảnh chung để bảo vệ quyền riêng tư (không lộ vector user/tour). Phía trình duyệt, `views/client/layouts/default.pug` nạp `@tensorflow/tfjs@4.22.0` và `public/assets/js/recommendation-engine.js` (`TourRecommendationEngine`) dựng vector 8 đặc trưng ngữ cảnh theo phiên (`baseScore`, `sessionAffinity` trong `sessionStorage`, giờ sáng/tối, thiết bị mobile/desktop, độ dài tour, popularity, rating), chạy `model.predict` có `.dispose()` tránh rò rỉ bộ nhớ WebGL, tự fallback sang JS thuần nếu TF.js lỗi và gửi click feedback về `/api/recommendation/feedback`.",
+      "key_points": [
+        "Server-side hybrid ranking is refined in the browser by public/assets/js/recommendation-engine.js (TourRecommendationEngine) using @tensorflow/tfjs@4.22.0 loaded in views/client/layouts/default.pug.",
+        "services/recommendation/tfjs-exporter.js dynamically serves a lightweight Keras Sequential LayersModel (InputLayer[8] -> Dense[1, linear]) at GET /api/recommendation/model, binary Float32LE weights at /model/weights.bin, and feature metadata at /metadata—exporting only generic contextual weights so user/tour latent factors stay private on the server.",
+        "For each server candidate, buildFeatureVector extracts 8 real-time contextual features in [0, 1]: server baseScore, in-session tour-type affinity persisted in sessionStorage, outdoorMorning (5–12h), cityEvening (18–5h), shortMobile (<=3 days on mobile), longDesktop (>=5 days on desktop), popularityScore, and ratingScore.",
+        "predictVectors runs batch inference via tf.tensor2d and model.predict(input), explicitly calling input.dispose() and output.dispose() in a finally block to avoid WebGL tensor memory leaks; if TF.js fails to load or throws, useFallback transparently switches to the identical pure-JavaScript linear scorer (scoreFeatureVector).",
+        "In an interview, be transparent about current scope: the exported model uses fixed heuristic defaultKernelWeights ([0.72, 0.22, 0.1, 0.1, 0.08, 0.04, 0.08, 0.05]) rather than weights trained via gradient descent on historical click logs, while already collecting click/ignore feedback at POST /api/recommendation/feedback to support future supervised training."
+      ],
+      "pitfalls": [
+        "Nói quá đà rằng mô hình TensorFlow.js đang tự huấn luyện deep learning phức tạp trực tiếp trên trình duyệt (thực tế đây là lớp `Dense(1)` tuyến tính gọn nhẹ với trọng số ngữ cảnh mặc định `defaultKernelWeights` dùng để re-rank theo ngữ cảnh thời gian/thiết bị/phiên)",
+        "Quên đề cập quản lý bộ nhớ tensor (`input.dispose()`, `output.dispose()` trong `finally`) và cơ chế `javascript-fallback` khi offline hoặc CDN TF.js lỗi",
+        "Quên giải thích lý do quyền riêng tư trong `tfjs-exporter.js` (`exportsUserFactors: false`, `exportsTourFactors: false` — không đẩy ma trận hành vi người dùng xuống trình duyệt)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://www.tensorflow.org/js/guide/tensors_operations#memory"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-rec-cache-coldstart-scheduler",
+      "track": "cv",
+      "concept": "Travel Booking Recommendation: LRU caching, retraining scheduler & cold-start",
+      "summary": "Hiệu năng và độ tươi dữ liệu gợi ý dựa trên hai module: `services/recommendation/cache-manager.js` (`RecommendationCacheManager` bọc `lru-cache`, mặc định 1.000 mục, TTL 20 phút) hỗ trợ gộp request đồng thời (`inFlight` coalescing chống cache stampede), xóa cache theo tag (`user:<id>`, `tour:<id>`, `scope:<scope>`) cùng bộ đếm `generation` chặn kết quả cũ ghi đè; và `services/recommendation/training-scheduler.js` (`RecommendationTrainingScheduler`) tự khôi phục artifact `data/recommendation-model.json` (ghi nguyên tử qua file tạm + `rename`), đo RMSE/MAE/Precision@10, và tự retrain mỗi 6 giờ hoặc sau 100 tương tác mới. Bài toán cold-start được xử lý phân tầng từ khách ẩn danh (popularity + content) đến user mới có `preferences` đăng ký và tour mới chưa có tương tác.",
+      "key_points": [
+        "RecommendationCacheManager (services/recommendation/cache-manager.js) wraps lru-cache (default 1,000 entries, 20-minute TTL) and exposes remember() with in-flight promise coalescing (returning X-Recommendation-Cache: HIT, MISS, or COALESCED) to prevent cache stampedes under concurrent traffic.",
+        "Cache invalidation uses bidirectional tag indexes (user:<id>, tour:<id>, scope:<scope>) triggered whenever tracking events, cart changes, favorites, reviews, or profile preferences update, plus a monotonic generation counter so stale in-flight loaders started before an invalidation never write old data back into cache.",
+        "RecommendationTrainingScheduler (training-scheduler.js) persists CSR matrix and ALS factors to data/recommendation-model.json using atomic temp-file writes, evaluates RMSE, MAE, and Precision@10 (calculateModelMetrics), clears cache after training, and triggers background retraining every 6 hours or after 100 new interactions.",
+        "Cold-start is handled across all three scenarios: anonymous visitors receive 90% popularity + 10% content (HTTP Cache-Control: public, max-age=60); newly registered users with onboarding preferences (tourTypes, budgetRange, locations) start in 'new_with_preferences' (30% preference, 30% content, 30% popularity, 10% CF); and brand-new tours without interactions still surface via Content-Based feature vectors and preference matching.",
+        "HTTP caching headers are tuned per endpoint in recommendation.controller.js: 'private, no-store' for authenticated personalized lists versus 'public, max-age=60..300, stale-while-revalidate' for trending, similar, and top-rated endpoints."
+      ],
+      "pitfalls": [
+        "Quên giải thích vai trò của `inFlight` coalescing (10 request cùng miss 1 key chỉ chạy `engine.getRecommendations` đúng 1 lần) và biến `generation` (tránh race condition ghi đè dữ liệu cũ sau khi đã invalidate)",
+        "Chỉ nhắc cold-start cho người dùng mới mà quên cold-start cho tour mới (giải bằng Content-Based `FeatureExtractor` + preference matching) và khách ẩn danh (giải bằng `PopularityRecommender`)",
+        "Không nhận ra giới hạn của `LRUCache` in-memory khi chạy nhiều instance/Vercel serverless (mỗi instance có cache riêng → hướng nâng cấp là chuyển sang Redis)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://github.com/isaacs/node-lru-cache"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-p1-improvements",
+      "track": "cv",
+      "concept": "Travel Booking: What I would improve next for production",
+      "summary": "So với bản đầu, TourEx (`E:\\baitap\\backendnodejs\\project1`) đã giải quyết được nhiều điểm lớn (trừ chỗ nguyên tử + rollback, xác thực `timingSafeEqual` + kiểm `vnp_Amount` + idempotency, RBAC động `authorizeByPath`, secret từ env, hệ thống gợi ý lai). Khi bị hỏi 'Nếu đưa lên production quy mô lớn, bạn sẽ cải thiện gì tiếp?', hãy chỉ ra các điểm thật còn tồn tại trong mã nguồn hiện tại: tách VNPay IPN server-to-server, bọc checkout trong MongoDB transaction, huấn luyện trọng số TF.js từ feedback thật + chuyển cache gợi ý sang Redis, tối ưu N+1/legacy schema (`String` IDs, bỏ hardcode category ở trang chủ) và siết `authorizeByPath` sang deny-by-default kèm cache.",
+      "key_points": [
+        "First, while VNPay already verifies HMAC-SHA512 with crypto.timingSafeEqual, checks vnp_Amount, and enforces idempotency, it still updates orders only on the browser Return URL (GET /order/payment-vnpay-result); I would add a dedicated server-to-server VNPay IPN endpoint so payments confirm even if a user closes the tab early.",
+        "Second, checkout in controllers/client/order.controller.js uses atomic findOneAndUpdate calls with a manual catch-block rollback; wrapping Tour stock, Voucher/UserVoucher, Order creation, and User.cart removal inside a MongoDB multi-document transaction would eliminate partial-state risk if the Node process crashes mid-rollback.",
+        "Third, for the recommendation system, I would train the TensorFlow.js contextual weights offline using logged click_recommendation/recommendation_ignore feedback (instead of fixed defaultKernelWeights), move RecommendationCacheManager from per-instance in-memory LRU to shared Redis for Vercel serverless consistency, and decouple ALS retraining into a dedicated worker.",
+        "Fourth, in middlewares/admin/permission.middleware.js (authorizeByPath), I would cache active Permission rules in memory (invalidated on admin edits) to avoid querying MongoDB on every admin request and switch unmatched routes to deny-by-default instead of calling next().",
+        "Finally, I would migrate legacy string references (Tour.category, Tour.position, AccountAdmin.role) to typed ObjectId/Number fields, add compound indexes on Tour and Order, fix remaining N+1 queries (admin/tour.controller.js and client/order.controller.js: success), replace hardcoded homepage category IDs in home.controller.js, and add Multer file-size/MIME filters plus Cloudinary orphan cleanup."
+      ],
+      "pitfalls": [
+        "Kể nhầm các lỗi cũ vốn ĐÃ được sửa trong bản GitHub mới (như thiếu trừ stock atomic hay thiếu kiểm `vnp_Amount`) — điều này sẽ làm người phỏng vấn nghi ngờ bạn không đọc kỹ code của chính mình",
+        "Chỉ nói chung chung kiểu 'chuyển sang microservices' mà không bám vào các điểm nghẽn thật trong mã nguồn",
+        "Chê code quá đà mà quên nhấn mạnh những gì bạn ĐÃ làm tốt trước đó (atomic stock/voucher, timingSafeEqual, CSR + ALS, tag-based LRU cache)"
+      ],
+      "applies_to": "Dự án Travel Booking (E:\\baitap\\backendnodejs\\project1)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+        "https://www.mongodb.com/docs/manual/core/transactions/",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-architecture",
+      "track": "cv",
+      "concept": "CopyPro: Full-stack architecture (Next.js App Router + Express REST API)",
+      "summary": "CopyPro tách biệt rõ frontend và backend: frontend dùng Next.js 14 App Router + React 18 + TypeScript, bọc `QueryClientProvider` (TanStack Query), `AuthProvider` (Zustand `useAuthStore`) và `MaintenanceGate` trong `frontend/src/app/providers.tsx`, gọi API qua Axios (`frontend/src/lib/axios.ts`, `withCredentials: true`). Backend Express (`backend/src/app.js`, `server.js`) tổ chức theo lớp Routes → Middlewares (Helmet, CORS whitelist, `maintenanceMode`, `protect`, `validate`) → Controllers → Services → Mongoose Models, kết thúc bằng `notFound` và `errorHandler` tập trung cùng graceful shutdown.",
+      "key_points": [
+        "CopyPro uses a decoupled full-stack architecture: a Next.js 14 App Router TypeScript frontend communicating over REST with a Node.js, Express, and MongoDB/Mongoose backend.",
+        "On the backend (backend/src/app.js), global middleware handles security headers (helmet), strict origin CORS with credentials: true, JSON/cookie parsing, and a dynamic maintenanceMode gate that blocks user endpoints with HTTP 503 while letting admin and health routes pass.",
+        "Backend code follows a clean layered structure—routes, Joi validation and auth middleware, thin asyncHandler controllers, business logic services, and Mongoose models—with centralized error handling (middlewares/error/errorHandler.js) and graceful SIGINT/SIGTERM shutdown in server.js.",
+        "On the frontend (frontend/src/app/providers.tsx), TanStack React Query manages server-state caching, Zustand (stores/authStore.ts) manages auth session state, and a shared Axios instance (lib/axios.ts) sends HTTP-only cookies via withCredentials: true and normalizes backend error messages.",
+        "Next.js next.config.mjs also defines route redirects for legacy paths and cleanly separates public, customer (/dashboard, /generate, /fine-tune, /plagiarism-check), and admin (/admin/*) views."
+      ],
+      "pitfalls": [
+        "Không giải thích được vì sao tách tầng Controller mỏng và dồn nghiệp vụ vào Service (dễ tái sử dụng, dễ unit test, tránh controller phình to)",
+        "Quên lý do phải bật đồng thời `credentials: true` ở Express CORS và `withCredentials: true` ở Axios mới gửi được cookie auth cross-origin (localhost:3000 → localhost:4000)",
+        "Không phân biệt được vai trò của React Query (server state/caching) và Zustand (client/session state) trên frontend"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://nextjs.org/docs/app",
+        "https://expressjs.com/en/guide/error-handling.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-generate-flow",
+      "track": "cv",
+      "concept": "CopyPro: End-to-end AI content generation flow",
+      "summary": "Luồng sinh nội dung bắt đầu từ trang `/generate` (`frontend/src/app/generate/page.tsx`) gọi `POST /api/contents/generate` (`routes/user/contentRoutes.js`). Request đi qua `protect('user')`, Joi `validate(generateContentSchema)`, vào `contentController.generateContent` rồi `contentService.generateContent`: kiểm tra option đang active, quyền sở hữu project, model có thuộc gói cước không, nạp template hoặc giải mã `fine-tuned:<id>`, kiểm tra quota 3 cửa sổ, gọi `aiService.generateCopy`, rồi lưu `Content`, `UsageLog`, tăng `usageCount` của template và tạo thông báo.",
+      "key_points": [
+        "When a customer submits the generator form, the request hits POST /api/contents/generate, passing through protect('user') and Joi validation (generateContentSchema) before reaching contentService.generateContent.",
+        "Before touching any LLM API, contentService runs a strict pre-flight chain: ensureActiveGenerateOptions validates copy type/tone/industry, projectService verifies project ownership, and billingService.ensureGenerateModelAllowed checks whether the user's plan allows that model.",
+        "It then loads any selected Template (building a structured prompt via buildPromptWithTemplate) or resolves a registered fine-tuned model via resolveFineTunedModelForGenerate when model starts with 'fine-tuned:'.",
+        "Next, billingService.ensureGenerateQuotaAvailable estimates required quota units and checks monthly, weekly, and 5-hour limits before calling aiService.generateCopy(aiPayload).",
+        "Once output returns (including post-processing/repair for Vertex Llama fine-tuned outputs if needed), the service persists both a Content document and a UsageLog record with token counts and quotaUnits, increments template usage, and triggers low-quota/success notifications."
+      ],
+      "pitfalls": [
+        "Quên thứ tự kiểm tra trước khi gọi AI: phải kiểm tra quyền sở hữu project, model được phép theo gói và quota TRƯỚC khi gọi LLM để tránh tốn chi phí API vô ích",
+        "Quên nhắc việc ghi song song cả `Content` (nội dung hiển thị cho user) và `UsageLog` (nguồn sự thật để tính quota và thống kê)",
+        "Không phân biệt được luồng prompt thường (có template + định dạng theo loại copy) với luồng `fine-tuned:<id>` (gắn `useRawPrompt: true` và `forceProvider`)"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://expressjs.com/en/guide/using-middleware.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-quota-usage-log",
+      "track": "cv",
+      "concept": "CopyPro: Plan limits, multi-window quota & UsageLog aggregation",
+      "summary": "CopyPro kiểm soát hạn mức sử dụng trong `backend/src/services/billingService.js` dựa trên `Plan`, `Subscription` và `UsageLog`. Mỗi lần gọi sinh nội dung quy đổi tổng token sang `quotaUnits = Math.max(1, Math.ceil(totalTokens / 1000))`; hàm `getUsageForWindow` dùng MongoDB `UsageLog.aggregate` cộng dồn song song 3 cửa sổ (theo tháng, 7 ngày trượt và 5 giờ trượt, có tính `quotaResetAt`) để chặn quá hạn mức với mã HTTP 429, đồng thời `ensureGenerateModelAllowed` kiểm tra danh sách `allowedModels` theo gói.",
+      "key_points": [
+        "Each Plan document (models/Plan.js) defines both allowedModels and granular usage limits: copyMonthly, apiCallsMonthly, apiCallsWeekly, apiCallsFiveHours, fineTuneModels, and plagiarismChecks.",
+        "Rather than charging a flat count regardless of output size, billingService.calculateGenerateQuotaUnits converts token volume into quota units (1 unit per 1,000 tokens, minimum 1) and estimates units up front before generation.",
+        "getGenerateUsageSummary queries UsageLog.aggregate in parallel across three time windows—calendar month, rolling 7-day week, and rolling 5-hour window—respecting any system-wide or per-user quotaResetAt timestamp.",
+        "If any window or monthly copy count would be exceeded, checkQuotaLimit throws HTTP 429 with structured error codes (such as COPY_MONTHLY_QUOTA_EXCEEDED or GENERATE_5H_QUOTA_EXCEEDED) plus used/limit/remaining metadata.",
+        "Model access is enforced separately by ensureGenerateModelAllowed using config/generatorModels.js, returning HTTP 403 (MODEL_NOT_INCLUDED_IN_PLAN) if a user tries to call a paid or fine-tuned model outside their plan."
+      ],
+      "pitfalls": [
+        "Nhầm giữa rate limiting theo IP (`express-rate-limit` cho login/OTP) với business quota theo gói dịch vụ (dựa trên `UsageLog` + `Plan`)",
+        "Quên giải thích lợi ích của cửa sổ trượt 5 giờ và 7 ngày bên cạnh giới hạn tháng (chống burst/lạm dụng hết quota quá nhanh)",
+        "Không đề cập trade-off: tính quota bằng `aggregate` lúc kiểm tra trước rồi mới ghi `UsageLog` sau có thể gặp race condition khi 1 user bắn nhiều request đồng thời (cải thiện bằng atomic reservation/Redis counter)"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://www.mongodb.com/docs/manual/aggregation/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-multi-provider-fallback",
+      "track": "cv",
+      "concept": "CopyPro: Multi-provider AI abstraction & fallback mechanism",
+      "summary": "Tầng gọi AI tập trung tại `backend/src/services/aiService.js` (`generateCopy`), hỗ trợ nhiều nhà cung cấp: Gemini (`gemini-2.5-flash`, `gemini-2.5-flash-lite`), Vertex Gemini, Vertex MaaS (`meta/llama-3.3-70b-instruct-maas`), Vertex deployed endpoint, Vertex Claude, Groq (`llama-3.3-70b-versatile`), OpenRouter, OpenAI-compatible và FreeGPT4 local wrapper. Hàm tự định tuyến theo tiền tố model hoặc `AI_PROVIDER` (chế độ `auto` duyệt chuỗi dự phòng), đặt timeout bằng `AbortController`, tự động rớt về `buildFallbackOutput` cho model thường nhưng bật `requireProviderSuccess: true` (trả lỗi 502 thay vì output giả) đối với model fine-tuned/Vertex.",
+      "key_points": [
+        "backend/src/services/aiService.js abstracts multiple LLM providers behind a single generateCopy(payload) interface, supporting Gemini (e.g., gemini-2.5-flash), Groq (llama-3.3-70b-versatile), Vertex AI (Gemini, MaaS Llama 3.3 70B, deployed endpoints, Claude), OpenAI-compatible APIs, OpenRouter, and a local FreeGPT4 Python wrapper.",
+        "Routing inspects forcedProvider, model prefixes (such as gemini-, groq-, meta/, projects/.../endpoints/), or AI_PROVIDER env; in 'auto' mode it iterates through a provider fallback chain [Gemini, Groq, OpenRouter, OpenAI, FreeGPT4].",
+        "Every provider call uses AbortController timeouts, normalizes prompt instructions per copy type and length, cleans markdown/formatting via cleanProviderOutput, and returns a uniform { outputText, modelUsed, usage, status, fallback } shape.",
+        "For standard models, if all providers fail, generateCopy gracefully returns a structured local template via buildFallbackOutput with status: 'fallback' and fallback: true so the UI stays usable; for fine-tuned or explicit Vertex models, requireProviderSuccess: true raises an HTTP error instead of silently masking failures.",
+        "Additionally, contentService.stabilizeVertexLlamaFineTunedOutput detects broken Vietnamese diacritics or missing version counts from Vertex Llama endpoints and runs a Gemini repair pass when needed."
+      ],
+      "pitfalls": [
+        "Không giải thích được vì sao model fine-tuned phải đặt `requireProviderSuccess: true` (tránh trả về fallback template khiến người dùng tưởng nhầm đó là output từ model vừa fine-tune)",
+        "Quên nhắc việc chuẩn hóa đầu ra (`cleanProviderOutput`, `normalizeCopyFormatting`) vì mỗi LLM trả về cấu trúc JSON, token metadata và định dạng markdown khác nhau",
+        "Nói nhầm dùng một SDK duy nhất cho mọi provider trong khi `aiService.js` dùng `fetch` chuẩn kết hợp `google-auth-library` (Google ADC) cho các endpoint Google Cloud/Vertex AI"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://ai.google.dev/gemini-api/docs",
+        "https://cloud.google.com/docs/authentication/application-default-credentials"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-plagiarism-scoring",
+      "track": "cv",
+      "concept": "CopyPro: Plagiarism scoring engine (n-gram, exact & topic separation)",
+      "summary": "Bộ chấm đạo văn Việt–Anh nằm tại `backend/src/services/plagiarismService.js` (`MODEL_USED = 'local-ngram-v1'`). Văn bản được chuẩn hóa tiếng Việt–Anh (`normalizeText`: hạ chữ thường, tách NFD bỏ dấu, đổi `đ -> d`, lọc cụm từ phổ biến `COMMON_PHRASES` và `ignoredPhrases`), rồi chấm 3 lớp trong `scoreTexts`: trùng chính xác (`exactMatchScore`), trùng cụm n-gram 3-gram hoặc 5-gram (`phraseOverlapScore`), và trùng từ vựng/Jaccard (`wordOverlapScore`). Hệ thống tách riêng `plagiarismScore` (từ exact/n-gram) khỏi `topicSimilarityScore` (từ trùng từ khóa) để giảm báo động giả, rồi phân mức rủi ro `safe/review/high/critical` và lưu `PlagiarismReport`.",
+      "key_points": [
+        "In backend/src/services/plagiarismService.js (MODEL_USED = 'local-ngram-v1'), text is normalized for Vietnamese and English via normalizeText: lowercasing, Unicode NFD diacritic stripping, mapping 'đ' to 'd', and stripping punctuation.",
+        "Before scoring, stripIgnoredSegments masks common marketing boilerplate (COMMON_PHRASES like 'mua ngay', 'freeship') and up to 30 user-defined ignoredPhrases while preserving character offsets for segment highlighting.",
+        "scoreTexts computes three signals: exact containment (exactMatchScore), contiguous phrase overlap using 3-grams for short segments (<12 tokens) or 5-grams otherwise (phraseOverlapScore), and bag-of-words containment plus Jaccard similarity (wordOverlapScore).",
+        "Crucially, plagiarismScore uses only exact and n-gram phrase overlap, while wordOverlapScore is separated into topicSimilarityScore—preventing two ads about the same product from being falsely flagged as plagiarism just because they share keywords.",
+        "Segment-level matching (findSegmentMatches) compares sentence segments against an effective threshold adjusted by sensitivity (lenient +10, balanced 0, strict -10), classifies riskLevel (safe/review/high/critical), and persists a PlagiarismReport."
+      ],
+      "pitfalls": [
+        "LƯU Ý KHỚP CODE: CV có ghi 'cosine similarity trên embeddings', nhưng code hiện tại trong `plagiarismService.js` chỉ chạy `local-ngram-v1` (exact + 3/5-gram + word containment/Jaccard), CHƯA có vector embeddings — khi phỏng vấn cần nắm rõ thực tế code, không bịa tên model embedding không tồn tại",
+        "Quên giải thích lý do tách `plagiarismScore` và `topicSimilarityScore` (đây là điểm thiết kế rất sáng để giảm false positive trong copy marketing)",
+        "Không giải thích được vì sao chọn kích thước n-gram linh hoạt (3-gram cho câu ngắn dưới 12 token, 5-gram cho đoạn dài)"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-plagiarism-web-files",
+      "track": "cv",
+      "concept": "CopyPro: Plagiarism candidate sources (SerpApi, Common Crawl & file upload)",
+      "summary": "Hàm `checkPlagiarism` (`plagiarismService.js`) đối chiếu văn bản với tối đa 4 nguồn: `database` (tối đa 80 `Content` đã lưu của user), `references` (mẫu có sẵn), `uploads` (trích xuất từ PDF qua `pdf-parse`, DOCX qua `mammoth` và text/HTML trong `plagiarismFileService.js`) và `web` (`commonCrawlService.js`). Ở nhánh `web`, hệ thống tạo truy vấn trích cụm câu nổi bật gửi qua SerpApi (`searchSerpApiQuery`) để tìm URL ứng viên, rồi tải trang trực tiếp hoặc tra Common Crawl CDX API (`getCollections`, `queryCollection`) và tải đúng byte range của bản ghi WARC (`Range: bytes=offset-end`) giải nén gzip, tất cả bị giới hạn bởi `TOTAL_BUDGET_MS` và timeout từng request.",
+      "key_points": [
+        "checkPlagiarism aggregates candidates from up to four configurable sources: the user's saved MongoDB Content (up to 80 items), built-in marketing references, uploaded files, and web sources.",
+        "For uploaded files (/api/plagiarism/extract-text and /check-files), plagiarismFileService.js extracts plain text from PDFs using pdf-parse, DOCX files using mammoth, and plain text/Markdown/HTML files with UTF-8/latin1 fallback.",
+        "For web verification, commonCrawlService.js builds quoted-phrase and keyword-window queries (buildSearchQueries) and queries SerpApi (Google engine, gl=vn, hl=vi) to discover candidate URLs.",
+        "For each discovered URL, fetchCandidateTextsFromUrl can fetch live HTML (with size cap MAX_LIVE_BYTES) and/or query Common Crawl CDX index collections, then fetch exact WARC byte slices using HTTP Range headers, gunzip the payload, decode HTTP headers/compression, and strip HTML to plain text.",
+        "To keep latency bounded, commonCrawlService enforces a total time budget (TOTAL_BUDGET_MS), per-request AbortController timeouts, and URL/snapshot caps, recording full diagnostic stats (serpApiStatus, cdxHitCount, warcFetchCount, liveFetchCount, coverageLevel) in PlagiarismReport.analysis.commonCrawl."
+      ],
+      "pitfalls": [
+        "Quên giải thích vai trò của HTTP `Range` header khi đọc Common Crawl WARC (mỗi file WARC nặng hàng GB nên chỉ tải đúng đoạn `offset..offset+length-1` mà CDX trả về)",
+        "Không nhắc cơ chế time budget và cảnh báo độ phủ (`coverageLevel`: nếu web không tải được ứng viên nào, `buildSummary` không kết luận bừa là 'không đạo văn toàn web')",
+        "Quên nhắc việc chạy song song `Promise.all` giữa truy vấn `database` và lấy ứng viên `web` để giảm tổng thời gian phản hồi"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://commoncrawl.org/get-started",
+        "https://serpapi.com/search-api"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-finetune-dataset-job",
+      "track": "cv",
+      "concept": "CopyPro: Fine-tuning dataset validation & Vertex AI Gemini job flow",
+      "summary": "Luồng chuẩn bị dữ liệu và huấn luyện nằm ở `routes/user/fineTuneRoutes.js` và `backend/src/services/fineTuneService.js`. Người dùng tạo `FineTuneDataset` và thêm các cặp input/output (`FineTuneExample`, yêu cầu tối thiểu `MIN_VALID_EXAMPLES = 10` mẫu hợp lệ); khi gọi `POST /api/fine-tune/jobs`, backend kiểm tra quota gói (`fineTuneModels` và tối đa 2 running jobs), xuất dataset thành JSONL đúng định dạng `contents` (role `user`/`model`), upload lên Google Cloud Storage (`uploadVertexTrainingFile`) bằng Google ADC, rồi gửi POST tạo `tuningJobs` trên Vertex AI và đồng bộ trạng thái/metrics khi user poll.",
+      "key_points": [
+        "Users create a FineTuneDataset and add input/output pairs as FineTuneExample documents (manual, CSV, Excel, JSONL, or content history), which are scored and checked by validateExamplePayload.",
+        "Before starting a job (POST /api/fine-tune/jobs), fineTuneService.createFineTuneJob enforces dataset quality (at least MIN_VALID_EXAMPLES = 10 valid examples), plan eligibility (plan.limits.fineTuneModels), and a concurrency cap of 2 running jobs.",
+        "For Vertex AI Gemini tuning (submitVertexGeminiFineTuneJob), the service serializes valid examples into Vertex JSONL format (buildVertexTrainingJsonl with user/model contents) and uploads the file to GCS (gs://VERTEX_TUNING_BUCKET/fine-tuning/...) using OAuth tokens from google-auth-library (ADC).",
+        "It then calls the Vertex AI tuningJobs REST API with baseModel (e.g., gemini-2.5-flash or gemini-2.5-flash-lite), trainingDatasetUri, and epochCount, storing providerJobId and initial FineTuneMetric records.",
+        "Job progress, status transitions (pending → queued → running → completed/failed/cancelled), billable tokens, and logs are synchronized lazily on list/get/metrics requests via syncVertexGeminiFineTuneJob, with support for cancel and retry."
+      ],
+      "pitfalls": [
+        "Quên nhắc quy trình phải upload file JSONL lên Google Cloud Storage (GCS) trước vì Vertex AI đọc dữ liệu huấn luyện qua `gs://` URI chứ không nhận mảng JSON trực tiếp",
+        "Không nắm được định dạng JSONL khác nhau giữa nhà cung cấp (Vertex Gemini dùng `{ contents: [{ role: 'user'|'model', parts: [{ text }] }] }`, còn OpenAI dùng `{ messages: [{ role: 'system'|'user'|'assistant', content }] }`)",
+        "Quên nêu các bước phòng thủ trước khi gọi cloud API: preflight check cấu hình/ADC, khóa dataset sang trạng thái `submitted` để không bị sửa giữa chừng, và kiểm tra quota"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-use-supervised-tuning",
+        "https://cloud.google.com/docs/authentication/application-default-credentials"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-finetune-open-models-registry",
+      "track": "cv",
+      "concept": "CopyPro: Open-model tuning (Llama/Qwen), deployment & model registry",
+      "summary": "Với các open model trên Vertex AI (`meta/llama3-3@llama-3.3-70b-instruct` và `qwen/qwen3@qwen3-14b`), `vertexOpenModelFineTuneService.js` phối hợp với script Python mỏng `training/vertex_open_model_tuning/submit_open_model_tuning.py` (gọi `vertexai.tuning.sft.train` với `PEFT_ADAPTER` cho Llama hoặc `FULL` cho Qwen) vì Python SDK hỗ trợ API open-model SFT sớm hơn Node SDK. Sau khi train xong, hệ thống tự theo dõi/deploy model lên Vertex Endpoint (`ensureTunedModelDeployed`), đăng ký phiên bản vào `FineTunedModel` (`createFineTunedModelFromJob`), để người dùng gọi trực tiếp trong Generate bằng `fine-tuned:<id>`.",
+      "key_points": [
+        "For Vertex AI open models—Llama 3.3 70B Instruct (PEFT_ADAPTER mode) and Qwen 3 14B (FULL mode)—Node owns dataset management, GCS uploads, and MongoDB state while invoking a small Python helper (training/vertex_open_model_tuning/submit_open_model_tuning.py) to launch vertexai.tuning.sft.train.",
+        "That cross-language boundary was a deliberate choice because Google's Python SDK exposed managed open-model SFT before the Node SDK; the script inspects sft.train signatures dynamically and returns JSON job metadata on stdout.",
+        "When an open-model tuning job completes, vertexOpenModelFineTuneService.ensureTunedModelDeployed tracks endpoint deployment operations so inference targets a real deployed Vertex endpoint resource rather than an undeployed model ID.",
+        "Completed jobs are registered into the FineTunedModel collection (createFineTunedModelFromJob) with auto-incremented versions per (userId, alias), deactivation of older active models in the same industry, and manual promote/activate toggles.",
+        "At inference time, passing 'fine-tuned:<modelId>' to /api/contents/generate routes through contentService.resolveFineTunedModelForGenerate to the exact provider (vertex-gemini, vertex-endpoint, openai, or prompt-conditioned vertex-claude brand voice)."
+      ],
+      "pitfalls": [
+        "Không giải thích được lý do có một file Python trong repo Node.js (nếu nói không rõ dễ bị hiểu nhầm là kiến trúc lộn xộn thay vì quyết định có chủ đích do SDK)",
+        "Nhầm giữa model resource (`.../models/...`) và deployed endpoint (`.../endpoints/...`) trên Vertex AI — với open model như Llama/Qwen phải deploy lên endpoint mới gọi `:predict` được",
+        "Quên nhắc cơ chế versioning (`alias` + `version`) và mỗi ngành chỉ giữ 1 model active giúp quản lý vòng đời model gọn gàng"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://cloud.google.com/vertex-ai/generative-ai/docs/open-models/use-supervised-tuning"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-auth-security",
+      "track": "cv",
+      "concept": "CopyPro: Dual-portal auth, OTP protection & route guards",
+      "summary": "CopyPro tách riêng 2 collection `AccountUser` và `AccountAdmin` (băm mật khẩu tự động bằng `bcrypt` cost 12 trong hook `pre('save')`, ẩn `password` bằng `select: false`). Middleware `protect('user' | 'admin')` (`middlewares/auth/authMiddleware.js`) chấp nhận JWT từ header `Authorization: Bearer` hoặc cookie HTTP-only `copypro_auth` (`utils/authCookie.js`, có `secure` theo `NODE_ENV` và `sameSite: 'lax'`), kiểm tra `accountType` và trạng thái `locked`; còn `authRateLimiter.js` giới hạn tần suất login/OTP và `authService.js` lưu OTP đã băm với tối đa 5 lần thử sai.",
+      "key_points": [
+        "CopyPro separates customer accounts (AccountUser) and admin accounts (AccountAdmin with 6 roles like super_admin, content_manager, finance_manager, ai_engineer, analyst), hashing passwords with bcrypt (cost 12) in Mongoose pre('save') hooks and hiding hashes via select: false.",
+        "signToken (utils/jwt.js) embeds { sub, accountType, role } with a 7-day default or 30-day rememberLogin expiry, and setAuthCookie (utils/authCookie.js) stores it in an HTTP-only cookie ('copypro_auth') with environment-aware secure and sameSite flags.",
+        "protect(requiredAccountType) in authMiddleware.js accepts either a Bearer token or the auth cookie, verifies the JWT, ensures accountType matches the portal (preventing user tokens from accessing /api/admin/*), and reloads the account to reject locked users.",
+        "Brute-force risks are mitigated with express-rate-limit (loginLimiter: 20 req/15m; otpLimiter: 10 req/10m), hashed OTPs in EmailVerification/ForgotPassword, a 5-attempt cap per OTP, and anti-enumeration responses on forgot-password.",
+        "On the Next.js frontend, useAuthStore (stores/authStore.ts) hydrates session state via /auth/*/me without storing JWTs in localStorage, while ProtectedRoute and AdminRoute (app/_shared/route-guards.tsx) enforce role and route-level permissions."
+      ],
+      "pitfalls": [
+        "Nói nhầm token JWT lưu trong `localStorage` ở frontend (thực tế `authStore.ts` chủ động `localStorage.removeItem('auth_token')` và dựa vào HTTP-only cookie `copypro_auth`)",
+        "Quên nhắc việc kiểm tra `payload.accountType !== requiredAccountType` để cô lập hoàn toàn phiên user và phiên admin",
+        "Bỏ sót điểm nâng cấp bảo mật: frontend `AdminRoute` có kiểm tra quyền chi tiết theo `adminRole`, còn các route admin backend hiện chủ yếu kiểm tra `protect('admin')` nên cần bổ sung middleware kiểm tra `adminRole` tương ứng ở phía server"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+        "https://datatracker.ietf.org/doc/html/rfc7519"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-data-modeling",
+      "track": "cv",
+      "concept": "CopyPro: MongoDB/Mongoose data modeling & indexing strategy",
+      "summary": "So với project1, CopyPro thiết kế schema Mongoose chặt chẽ hơn rõ rệt: dùng `Schema.Types.ObjectId` có `ref` cho mọi quan hệ (`userId`, `projectId`, `planId`, `datasetId`, `jobId`), áp `enum`, `min/max`, `maxlength`, `trim`, và đặt compound index bám sát mẫu truy vấn thực tế như `{ userId: 1, createdAt: -1 }`, `{ userId: 1, alias: 1, version: 1 }` (`unique: true`), `{ status: 1, paidAt: -1 }`. Ngoài ra `Content` và `PlagiarismReport` dùng `pre('validate')` tự tính `wordCount`, còn dữ liệu lồng nhau nhỏ như `matches`, `sources` và `planLimits` được embed subdocument (`_id: false`) để đọc một lần là đủ.",
+      "key_points": [
+        "CopyPro organizes domain data into cleanly normalized Mongoose collections: AccountUser, AccountAdmin, Project, Template, Content, UsageLog, Plan, Subscription, Payment, PlagiarismReport, FineTuneDataset, FineTuneExample, FineTuneJob, and FineTunedModel.",
+        "Unlike project1's legacy string IDs (such as Tour.category and AccountAdmin.role), CopyPro consistently uses typed Schema.Types.ObjectId references, strict enums, maxlength/min/max bounds, and pre('validate') hooks (on Content and PlagiarismReport) to keep wordCount consistent automatically.",
+        "It balances referencing and embedding: independent, growing entities (like FineTuneExample and UsageLog) live in separate collections, whereas report-scoped data (PlagiarismReport.matches, sources, analysis.commonCrawl, and Plan.limits) are embedded subdocuments with { _id: false } for single-query reads.",
+        "Compound indexes are designed around actual query patterns—such as { userId: 1, createdAt: -1 } for paginated history and quota aggregation, { userId: 1, isDeleted: 1 } for soft-delete filtering, and unique { userId: 1, alias: 1, version: 1 } on FineTunedModel.",
+        "Soft-delete flags (isDeleted, deletedAt) on Content, Plan, and accounts protect against accidental data loss while enabling Trash and restore flows."
+      ],
+      "pitfalls": [
+        "Không giải thích được khi nào nên embed (nhúng subdocument như `matches` trong `PlagiarismReport`, `limits` trong `Plan`) và khi nào nên reference (tách collection như `FineTuneExample`, `UsageLog` vì tăng trưởng không giới hạn)",
+        "Không nắm thứ tự cột trong compound index (ví dụ `{ userId: 1, createdAt: -1 }` vừa lọc theo `userId` vừa hỗ trợ sort mới nhất theo `createdAt`)",
+        "Quên đề cập lý do đặt giới hạn `maxlength` cho các trường text lớn (tránh document vượt giới hạn 16MB của BSON trong MongoDB)"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://www.mongodb.com/docs/manual/indexes/",
+        "https://mongoosejs.com/docs/guide.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-billing-payments",
+      "track": "cv",
+      "concept": "CopyPro: SaaS billing, subscriptions & payment webhooks",
+      "summary": "Hệ thống gói cước ở CopyPro (`routes/user/billingRoutes.js`, `services/billingService.js`) quản lý 3 bậc `free`, `pro`, `business` qua các model `Plan`, `Subscription` và `Payment`. Khi nâng cấp gói (`POST /api/billing/checkout`), `assertCheckoutPlanChangeAllowed` chặn mua trùng gói đang dùng hoặc hạ gói nhầm (trả HTTP 409), tạo hóa đơn `Payment` (`INV-YYYYMMDD-...`) trạng thái `pending`, và hỗ trợ cổng VNPay (tách riêng `/vnpay/return` và `/vnpay/ipn`), ZaloPay (`/zalopay/return` và `/zalopay/callback`) cùng VietQR; khi thanh toán thành công sẽ cập nhật `Subscription` và đồng bộ `AccountUser.customerRole`.",
+      "key_points": [
+        "CopyPro models SaaS billing with three entities: Plan (pricing, limits, allowedModels), Subscription (active period, billingCycle, status), and Payment (immutable invoice records with unique invoiceNo).",
+        "Before creating a checkout, assertCheckoutPlanChangeAllowed checks the user's current active subscription rank and rejects duplicate or unintended downgrade payments with HTTP 409 (PLAN_ALREADY_ACTIVE or PLAN_DOWNGRADE_NOT_ALLOWED).",
+        "Improvement over project1: billingRoutes.js explicitly separates browser return routes (/vnpay/return, /zalopay/return) from server-to-server notification routes (/vnpay/ipn, /zalopay/callback) before applying protect('user') to authenticated endpoints.",
+        "Payment records start as 'pending' with billingCycle metadata; once verified, the service activates/extends the Subscription period (monthly or yearly) and calls syncCustomerRoleForPlan to update AccountUser.customerRole.",
+        "GET /api/billing/me aggregates current subscription, three-window usage summary, and recent invoices in parallel using Promise.all for the Billing dashboard."
+      ],
+      "pitfalls": [
+        "Quên chỉ ra sự tiến bộ so với project1: ở CopyPro đã tách rõ `/api/billing/vnpay/return` và `/api/billing/vnpay/ipn`, đồng thời đặt các endpoint callback công khai TRƯỚC `router.use(protect('user'))`",
+        "Không giải thích được vì sao phải tách `Plan` (định nghĩa gói) và `Subscription` (trạng thái đăng ký hiện tại của từng user) và `Payment` (lịch sử hóa đơn)",
+        "Quên nói về việc đảm bảo tính idempotent khi nhận cả Return lẫn IPN/Callback từ cổng thanh toán để không gia hạn gói hai lần"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html",
+        "https://developers.zalopay.vn/v2/general/overview.html"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-cp-challenges-improvements",
+      "track": "cv",
+      "concept": "CopyPro: Key engineering challenges & future improvements",
+      "summary": "Từ mã nguồn CopyPro, có 3 bài toán kỹ thuật thực tế rất đáng kể trong buổi phỏng vấn: (1) đầu ra của endpoint Vertex Llama fine-tuned đôi khi bị lỗi dấu tiếng Việt hoặc thiếu số phiên bản nên phải viết bộ phát hiện `looksUnicodeCorrupted` và sửa tự động bằng Gemini (`stabilizeVertexLlamaFineTunedOutput`); (2) kiểm tra đạo văn qua SerpApi + Common Crawl dễ chậm/timeout nên phải thiết kế ngân sách thời gian `TOTAL_BUDGET_MS` và fallback tải live HTML; (3) hướng cải tiến tiếp theo gồm đẩy tác vụ nặng sang job queue, đặt atomic quota reservation và bổ sung tầng semantic embeddings bắt đạo văn diễn giải lại (paraphrase).",
+      "key_points": [
+        "Challenge 1 (Vertex Llama Vietnamese quality): Fine-tuned Llama endpoints occasionally returned corrupted Vietnamese diacritics or omitted requested copy variations, so I built looksUnicodeCorrupted and stabilizeVertexLlamaFineTunedOutput in contentService.js to detect corruption and run a Gemini repair pass while preserving the original brief.",
+        "Challenge 2 (Bounded web plagiarism latency): Querying SerpApi, Common Crawl CDX indexes, and WARC byte ranges can easily stall an HTTP request; I solved this in commonCrawlService.js with a strict total time budget (TOTAL_BUDGET_MS), per-request AbortController timeouts, live-HTML fallback, and explicit coverageLevel diagnostics.",
+        "Challenge 3 (Reducing plagiarism false positives): Marketing copy naturally shares common CTA phrases and product terms, so I introduced ignored-phrase masking and split exact/n-gram plagiarismScore from word-based topicSimilarityScore.",
+        "Future improvement 1 (Async processing & concurrency): Move long-running web plagiarism scans and fine-tune job polling into a background queue (e.g., BullMQ + Redis) with WebSocket/SSE progress updates, and add atomic quota reservation to prevent concurrent bursts from bypassing limits.",
+        "Future improvement 2 (Semantic detection & server RBAC): Add a vector-embedding cosine similarity stage on top of n-gram matching to catch paraphrased plagiarism, and enforce granular adminRole checks in backend admin middleware to match the frontend guards."
+      ],
+      "pitfalls": [
+        "Kể khó khăn quá chung chung kiểu 'em gặp lỗi CORS nên sửa là xong' thay vì nêu các bài toán kỹ thuật đặc thù của hệ thống",
+        "Nói về khó khăn nhưng không nêu cách bạn đo lường hoặc kiểm chứng giải pháp đã hiệu quả",
+        "Quên liên hệ hướng cải tiến với khả năng mở rộng thực tế (queue bất đồng bộ, atomic quota, semantic search)"
+      ],
+      "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://commoncrawl.org/get-started"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-star-teamwork-conflict",
+      "track": "cv",
+      "concept": "Behavioral STAR: Teamwork & resolving a technical disagreement",
+      "summary": "Người phỏng vấn hỏi về bất đồng trong nhóm để xem bạn có lắng nghe, tranh luận dựa trên dữ liệu và đặt mục tiêu sản phẩm lên trên cái tôi hay không. Cấu trúc STAR cần chọn một bất đồng kỹ thuật/quy trình mang tính xây dựng (từ AIPOWER hoặc đồ án nhóm), tránh đổ lỗi đồng đội và nhấn mạnh cách hai bên chốt phương án chung.",
+      "key_points": [
+        "Situation: During [your detail: AIPOWER internship or a university group project], a teammate and I disagreed on [your detail: e.g., API contract design, component state structure, or feature scope before a milestone].",
+        "Task: We needed to align quickly without blocking integration or creating rework for the rest of the team.",
+        "Action: Instead of pushing my opinion, I first listened to understand their constraints, then wrote down a short side-by-side comparison of both approaches covering maintainability, edge cases, and delivery time.",
+        "Action (compromise): We walked through a concrete example together and agreed on [your detail: the hybrid or data-backed decision], documenting the decision so everyone stayed on the same page.",
+        "Result: Integration went smoothly without regressions, our working relationship stayed strong, and I learned that framing disagreements around shared user and reliability goals resolves them much faster."
+      ],
+      "pitfalls": [
+        "Nói xấu hoặc đổ lỗi cho đồng đội ('bạn kia lười / code dở nên em phải làm hết')",
+        "Chọn xung đột không có thật hoặc kể rằng mình chưa bao giờ bất đồng với ai",
+        "Kết thúc câu chuyện bằng kiểu 'cuối cùng bạn ấy nghe theo em' mà không thể hiện sự lắng nghe hay tiêu chí khách quan"
+      ],
+      "applies_to": "Phỏng vấn hành vi (STAR — Teamwork & Conflict)",
+      "sources": [
+        "https://www.techinterviewhandbook.org/behavioral-interview/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-star-mistake-recovery",
+      "track": "cv",
+      "concept": "Behavioral STAR: Making a mistake and recovering from it",
+      "summary": "Câu hỏi này đo tính chịu trách nhiệm (ownership) và khả năng rút kinh nghiệm thành quy trình phòng ngừa. Hãy chọn một lỗi kỹ thuật thật (ví dụ thiếu ca biên, lỗi đồng bộ state hoặc hiểu nhầm yêu cầu), nói rõ cách phát hiện, khắc phục nhanh và bạn đã thay đổi thói quen gì để không lặp lại.",
+      "key_points": [
+        "Situation: On [your detail: AIPOWER / CopyPro / Travel Booking], I made a mistake where [your detail: describe the specific bug or oversight honestly, e.g., missed an edge case in validation or forgot to guard an API response].",
+        "Task: Once the issue surfaced during [your detail: testing / code review / demo], my priority was to identify the root cause quickly, fix it cleanly, and ensure no related paths were affected.",
+        "Action: I owned the mistake immediately without making excuses, reproduced the issue locally, traced why it happened, and implemented a targeted fix along with checking sibling components/endpoints for the same pattern.",
+        "Action (prevention): To prevent repeating it, I added [your detail: a checklist item, unit test, stricter TypeScript type, or validation schema] to my workflow.",
+        "Result: The bug was resolved before impacting [your detail: release / final demo], and the habit of verifying edge cases early has saved me from similar bugs ever since."
+      ],
+      "pitfalls": [
+        "Chọn lỗi quá nhỏ nhặt kiểu 'em viết sai chính tả một biến' khiến câu chuyện thiếu trọng lượng",
+        "Đổ lỗi cho hoàn cảnh hoặc người khác thay vì nhận trách nhiệm trực tiếp",
+        "Chỉ dừng ở việc 'em sửa bug xong' mà quên bài học phòng ngừa lâu dài (test, type, checklist)"
+      ],
+      "applies_to": "Phỏng vấn hành vi (STAR — Ownership & Mistake)",
+      "sources": [
+        "https://www.techinterviewhandbook.org/behavioral-interview/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-star-tight-deadline",
+      "track": "cv",
+      "concept": "Behavioral STAR: Delivering under a tight deadline",
+      "summary": "Phỏng vấn muốn thấy cách bạn giữ bình tĩnh, cắt phạm vi thông minh và giao tiếp minh bạch khi thời gian gấp (chứ không phải chỉ kể chuyện thức trắng đêm). Bạn có thể lấy ví dụ từ đợt chốt sprint ở AIPOWER hoặc giai đoạn song song hoàn thiện đồ án/dự án.",
+      "key_points": [
+        "Situation: In [your detail: AIPOWER sprint or CopyPro NT114.Q21 milestone], we faced a tight deadline to deliver [your detail: specific feature or demo scope] within [your detail: timeframe].",
+        "Task: I had to ship the core working functionality on time without sacrificing reliability or leaving broken flows.",
+        "Action: I broke the remaining work into must-have core flows versus nice-to-have polish, flagged dependencies early to [your detail: mentor/teammates], and focused on getting an end-to-end vertical slice working first.",
+        "Action (execution): By testing each piece incrementally and deferring non-critical UI tweaks until the core logic passed, I avoided last-minute integration surprises.",
+        "Result: We delivered the core requirements on schedule for [your detail: UAT / grading demo], and later followed up on the deferred enhancements cleanly."
+      ],
+      "pitfalls": [
+        "Khoe việc thức khuya làm 20 tiếng/ngày như chiến tích mà không nói tới cách phân rã việc hay cắt phạm vi (triage)",
+        "Quên nhắc bước giao tiếp sớm với mentor/team khi thấy rủi ro trễ hạn",
+        "Bỏ qua chất lượng/testing chỉ để chạy kịp deadline mà không nêu rõ trade-off"
+      ],
+      "applies_to": "Phỏng vấn hành vi (STAR — Deadline & Pressure)",
+      "sources": [
+        "https://www.techinterviewhandbook.org/behavioral-interview/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-star-learning-new-tech",
+      "track": "cv",
+      "concept": "Behavioral STAR: Learning an unfamiliar technology quickly",
+      "summary": "Với vị trí Intern, khả năng tự học công nghệ mới là tiêu chí hàng đầu vì vào Motorola Solutions bạn có thể phải làm ngôn ngữ, framework hoặc hệ thống chưa từng đụng tới. Bạn có bằng chứng rất mạnh từ CopyPro (tự học Vertex AI fine-tuning, Google ADC, Common Crawl WARC/CDX) hoặc khi mới vào AIPOWER làm hệ thống Demand Planning với TypeScript.",
+      "key_points": [
+        "Situation: While building CopyPro (NT114.Q21), I needed to add real fine-tuning on Google Cloud Vertex AI—and web plagiarism checking against Common Crawl—neither of which I had used before.",
+        "Task: I had to learn how Vertex AI authentication, GCS JSONL datasets, managed tuning jobs, and open-model endpoints worked well enough to integrate them reliably into our Node.js backend.",
+        "Action: I started by reading official Google Cloud documentation, building a minimal CLI/script proof-of-concept first to validate Application Default Credentials and bucket IAM permissions before touching the main app.",
+        "Action (adaptation): When I hit an SDK gap for Llama/Qwen open-model SFT in Node.js, I researched the Python SDK and isolated a small helper script (submit_open_model_tuning.py) invoked cleanly by the backend service.",
+        "Result: I successfully shipped end-to-end Gemini and open-model fine-tuning workflows in CopyPro, reinforcing my approach to new tech: official docs first, tiny isolated spike, then clean integration."
+      ],
+      "pitfalls": [
+        "Chỉ nói 'em xem YouTube rồi làm được' mà không có phương pháp học có hệ thống (đọc tài liệu gốc, làm POC nhỏ, cô lập rủi ro)",
+        "Không nhắc khó khăn thật gặp phải trong quá trình học (như quyền IAM của GCS bucket hay sự khác biệt giữa Node SDK và Python SDK)",
+        "Chọn công nghệ quá cơ bản không thể hiện được khả năng tự giải quyết vấn đề phức tạp"
+      ],
+      "applies_to": "Phỏng vấn hành vi (STAR — Fast Learning)",
+      "sources": [
+        "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-star-receiving-feedback",
+      "track": "cv",
+      "concept": "Behavioral STAR: Receiving critical feedback or code review",
+      "summary": "Câu hỏi kiểm tra khả năng tiếp thu góp ý (coachability), đặc biệt quan trọng với thực tập sinh. Hãy kể một lần nhận góp ý thẳng thắn trong code review hoặc đánh giá sản phẩm (tại AIPOWER hoặc đồ án), thể hiện thái độ cầu thị, áp dụng ngay và lan tỏa thành thói quen tốt.",
+      "key_points": [
+        "Situation: During [your detail: a code review at AIPOWER or a project review with a mentor/lecturer], I received constructive feedback that [your detail: e.g., a component was too tightly coupled, validation edge cases were missing, or naming/structure was unclear].",
+        "Task: I needed to address the feedback thoroughly without getting defensive and ensure the codebase stayed easy for others to maintain.",
+        "Action: I asked clarifying questions to make sure I understood the underlying engineering principle behind the comment, not just the surface change, and then refactored [your detail: what you changed].",
+        "Action (follow-through): I also reviewed my other recent files for the same issue and noted the guideline in my personal review checklist before opening future PRs.",
+        "Result: The updated code was approved quickly, readability improved, and my later PRs needed noticeably fewer revision rounds."
+      ],
+      "pitfalls": [
+        "Thể hiện thái độ phòng thủ hoặc giải thích dài dòng rằng ban đầu mình cũng có lý",
+        "Sửa đối phó đúng 1 dòng người review chỉ mà không hiểu nguyên tắc đằng sau để áp dụng cho các phần khác",
+        "Không có ví dụ cụ thể (đừng trả lời chung chung 'I always welcome feedback')"
+      ],
+      "applies_to": "Phỏng vấn hành vi (STAR — Coachability)",
+      "sources": [
+        "https://www.techinterviewhandbook.org/behavioral-interview/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "cv-star-prioritization",
+      "track": "cv",
+      "concept": "Behavioral STAR: Prioritizing competing tasks & trade-offs",
+      "summary": "Câu hỏi xem bạn quản lý thời gian và chọn việc ưu tiên ra sao khi có nhiều đầu việc song song (ví dụ vừa thực tập/làm nhiều module ở AIPOWER, vừa làm khóa luận, ôn TOEIC và hoàn thiện đồ án). Cần nêu rõ tiêu chí sắp xếp ưu tiên (tác động, hạn chót, điểm nghẽn phụ thuộc) và kết quả cụ thể.",
+      "key_points": [
+        "Situation: During [your detail: final-year semester / AIPOWER internship alongside university work], I had to juggle multiple competing priorities: [your detail: e.g., urgent bug fixes, a new feature module, and project/coursework milestones].",
+        "Task: I needed a clear prioritization system so critical deliverables and teammates waiting on my work were never blocked.",
+        "Action: I ranked tasks by three criteria—unblocking others first, highest user or deadline impact second, and risky unknowns early—then communicated realistic timelines to [your detail: mentor/team].",
+        "Action (focus): I time-boxed deep work blocks to avoid context switching and tracked concrete daily deliverables instead of vague to-do lists.",
+        "Result: I completed all required tasks on time—including finishing my university coursework with a 3.3/4.0 GPA and shipping my assigned internship modules—without burning out or dropping quality."
+      ],
+      "pitfalls": [
+        "Nói 'em làm nhiều việc cùng lúc (multitasking)' — kỹ sư đánh giá cao việc sắp thứ tự rõ ràng và giảm context switching hơn",
+        "Không nêu tiêu chí ưu tiên cụ thể (urgency, impact, dependencies)",
+        "Quên nhắc việc báo trước với lead/team khi cần dời một việc ưu tiên thấp"
+      ],
+      "applies_to": "Phỏng vấn hành vi (STAR — Prioritization)",
+      "sources": [
+        "https://www.techinterviewhandbook.org/behavioral-interview/",
+        "https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-osi-tcpip",
+      "track": "net",
+      "concept": "OSI 7-layer model vs TCP/IP 4-layer model",
+      "summary": "Mô hình OSI chia truyền thông mạng thành 7 tầng (Physical, Data Link, Network, Transport, Session, Presentation, Application) để chuẩn hóa lý thuyết và cô lập lỗi; mô hình TCP/IP thực tế gom thành 4 tầng (Link/Network Access, Internet, Transport, Application). Hiểu cơ chế đóng gói (encapsulation) qua từng tầng giúp debug nhanh sự cố mạng từ tầng cáp/MAC tới HTTP.",
+      "key_points": [
+        "The OSI model is a 7-layer conceptual reference: Physical (bits), Data Link (frames/MAC), Network (packets/IP), Transport (segments/TCP-UDP), Session, Presentation (encryption/encoding), and Application (HTTP, DNS).",
+        "The TCP/IP model is the practical 4-layer stack used on the Internet: Network Access (Link), Internet (IP), Transport (TCP/UDP), and Application (combining OSI layers 5–7).",
+        "As data moves down the sender's stack, each layer wraps it with a header (encapsulation: Data → Segment → Packet → Frame → Bits); the receiver strips headers upward (decapsulation).",
+        "Layer separation lets engineers swap one layer without redesigning others—for example, HTTP works identically over Ethernet, Wi-Fi, or cellular networks.",
+        "In debugging, layering narrows down root causes systematically: ping/traceroute checks Layer 3, telnet/nc checks Layer 4 ports, and curl inspects Layer 7 HTTP."
+      ],
+      "pitfalls": [
+        "Đọc sai thứ tự 7 tầng OSI hoặc nhầm tầng của giao thức quen thuộc (ví dụ xếp IP vào tầng 2 hay HTTP vào tầng 4)",
+        "Tưởng TCP/IP là đối thủ thay thế OSI thay vì một mô hình thực tế ánh xạ gọn hơn của cùng khái niệm phân tầng",
+        "Quên gắn lý thuyết phân tầng với ứng dụng thực tế khi troubleshoot hệ thống"
+      ],
+      "applies_to": "Mạng máy tính nền tảng / Phỏng vấn SWE",
+      "sources": [
+        "https://www.cloudflare.com/learning/ddos/glossary/open-systems-interconnection-model-osi/",
+        "https://datatracker.ietf.org/doc/html/rfc1122"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-tcp-vs-udp",
+      "track": "net",
+      "concept": "TCP vs UDP",
+      "summary": "TCP và UDP đều là giao thức tầng Giao vận (Layer 4). TCP hướng kết nối, đảm bảo dữ liệu đến đủ, đúng thứ tự nhờ ACK, truyền lại (retransmission), kiểm soát luồng và tắc nghẽn; UDP không thiết lập kết nối, header nhỏ (8 byte so với tối thiểu 20 byte của TCP), truyền nhanh kiểu best-effort nên hợp với streaming, VoIP, game và DNS.",
+      "key_points": [
+        "TCP is connection-oriented and reliable: it establishes state via a 3-way handshake, numbers bytes with sequence numbers, acknowledges receipt (ACK), retransmits lost segments, and delivers data in order.",
+        "TCP also provides flow control (receiver window so a fast sender does not overwhelm a slow receiver) and congestion control (slow start, congestion avoidance) to keep the network stable.",
+        "UDP is connectionless and lightweight (8-byte header vs at least 20 bytes for TCP), offering best-effort datagram delivery with no guaranteed ordering, retransmission, or built-in congestion control.",
+        "Choose TCP when accuracy matters over minimal latency (HTTP/1.1, HTTP/2, REST APIs, databases, file transfer); choose UDP when low latency or real-time media matters more than occasional packet loss (VoIP, video calls, live streaming, online gaming, standard DNS queries).",
+        "Modern protocols like QUIC (used by HTTP/3) build custom reliability, encryption, and multiplexing on top of UDP to avoid TCP head-of-line blocking."
+      ],
+      "pitfalls": [
+        "Chỉ nói 'TCP chậm, UDP nhanh' mà không giải thích nguyên nhân (handshake, ACK, retransmission, head-of-line blocking)",
+        "Nhầm giữa flow control (bảo vệ bên nhận bằng receive window) và congestion control (bảo vệ mạng lưới bằng congestion window)",
+        "Nói DNS chỉ dùng UDP (thực tế DNS dùng TCP cho bản tin lớn/DNSSEC vượt ngưỡng hoặc zone transfer)"
+      ],
+      "applies_to": "Mạng máy tính nền tảng / Phỏng vấn SWE",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc9293",
+        "https://datatracker.ietf.org/doc/html/rfc768",
+        "https://www.cloudflare.com/learning/ddos/glossary/user-datagram-protocol-udp/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-tcp-handshake-teardown",
+      "track": "net",
+      "concept": "TCP 3-way handshake & 4-way teardown",
+      "summary": "TCP thiết lập kết nối hai chiều bằng bắt tay 3 bước (SYN → SYN-ACK → ACK) để đồng bộ số thứ tự ban đầu (ISN) và xác nhận hai bên đều gửi/nhận được. Khi đóng kết nối, vì TCP là song công (full-duplex), mỗi chiều đóng độc lập theo quy trình 4 bước (FIN → ACK, rồi FIN → ACK), và bên chủ động đóng giữ trạng thái `TIME_WAIT` (2 MSL) để tránh gói tin trễ làm hỏng kết nối mới.",
+      "key_points": [
+        "TCP 3-way handshake: (1) Client sends SYN with an initial sequence number (ISN = x); (2) Server replies SYN-ACK with its own ISN = y and ack = x + 1; (3) Client sends ACK with ack = y + 1, moving both sides to ESTABLISHED.",
+        "Three messages are the minimum required to confirm bidirectional reachability and synchronize both sides' sequence numbers (2 messages would leave the server unsure whether the client received its ISN).",
+        "TCP teardown normally uses 4 steps because connections are full-duplex: side A sends FIN, side B replies ACK (half-closed; B can still send remaining data), then B sends its own FIN, and A replies ACK.",
+        "The active closer enters TIME_WAIT for 2×MSL (Maximum Segment Lifetime) to ensure the final ACK reaches the peer (retransmitting if needed) and to let delayed old packets expire before reusing the same 4-tuple.",
+        "Understanding this helps explain real-world issues like SYN flood attacks (half-open SYN_RECEIVED queues) and ephemeral port exhaustion from too many sockets in TIME_WAIT."
+      ],
+      "pitfalls": [
+        "Không giải thích được vì sao phải bắt tay 3 bước mà không phải 2 bước",
+        "Nói đóng kết nối chỉ cần 2 bước (quên rằng TCP full-duplex nên hai chiều đóng độc lập thành 4 bước)",
+        "Quên vai trò của trạng thái `TIME_WAIT` khi đóng kết nối"
+      ],
+      "applies_to": "Mạng máy tính nền tảng / Phỏng vấn SWE",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc9293",
+        "https://www.cloudflare.com/learning/ddos/glossary/tcp-ip/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-dns-resolution",
+      "track": "net",
+      "concept": "DNS resolution flow, record types & caching",
+      "summary": "DNS dịch tên miền dễ đọc (như `api.example.com`) sang địa chỉ IP. Khi cache cục bộ (trình duyệt, OS, hosts) không có bản ghi còn hạn TTL, máy gửi truy vấn tới Recursive Resolver (ISP hoặc `1.1.1.1`/`8.8.8.8`); resolver thực hiện truy vấn lặp qua Root server → TLD server (`.com`) → Authoritative Nameserver để lấy bản ghi (A, AAAA, CNAME, MX, TXT) và lưu cache theo TTL.",
+      "key_points": [
+        "DNS translates human-readable domain names into IP addresses, starting by checking local caches: browser DNS cache, OS cache, and the local hosts file.",
+        "On a cache miss, the stub resolver queries a recursive DNS resolver (ISP or public resolver like 1.1.1.1 / 8.8.8.8), which performs iterative lookups on the client's behalf.",
+        "The recursive resolver asks a Root nameserver (getting the TLD server), then the TLD nameserver (e.g., .com, getting the domain's authoritative nameserver), and finally the Authoritative nameserver to obtain the exact record.",
+        "Common DNS record types include A (IPv4), AAAA (IPv6), CNAME (canonical alias to another domain), MX (mail servers), NS (nameservers), and TXT (verification, SPF/DKIM).",
+        "Each record carries a TTL (Time To Live) controlling how long resolvers cache it—trading off lower latency and authoritative load against slower propagation when IPs change."
+      ],
+      "pitfalls": [
+        "Nhầm giữa truy vấn đệ quy (client → recursive resolver) và truy vấn lặp (recursive resolver → root → TLD → authoritative)",
+        "Quên nhắc các tầng cache cục bộ (browser/OS) chạy trước khi gửi gói tin ra mạng",
+        "Nhầm lẫn chức năng giữa bản ghi `A`/`AAAA` (trỏ sang IP) và `CNAME` (trỏ sang tên miền khác)"
+      ],
+      "applies_to": "Mạng máy tính nền tảng / Phỏng vấn SWE",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc1035",
+        "https://www.cloudflare.com/learning/dns/what-is-dns/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-http-methods-status",
+      "track": "net",
+      "concept": "HTTP methods (safety, idempotency) & status codes",
+      "summary": "HTTP định nghĩa ngữ nghĩa rõ cho từng phương thức (GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS) dựa trên hai tính chất: an toàn (safe — không đổi trạng thái server) và lũy đẳng (idempotent — gọi lặp lại nhiều lần cho kết quả trạng thái như gọi 1 lần). Mã trạng thái gồm 5 nhóm (1xx thông tin, 2xx thành công, 3xx chuyển hướng, 4xx lỗi client, 5xx lỗi server) giúp client và proxy xử lý đúng (retry, redirect, báo lỗi).",
+      "key_points": [
+        "Safe methods (GET, HEAD, OPTIONS) are read-only and should not alter server state; idempotent methods (GET, PUT, DELETE, HEAD, OPTIONS) leave the server in the same state whether executed once or multiple times.",
+        "POST creates resources or triggers non-idempotent actions (retrying a payment POST without an idempotency key could double-charge); PUT replaces a target resource completely, whereas PATCH applies a partial update.",
+        "HTTP status families: 1xx informational (101 Switching Protocols), 2xx success (200 OK, 201 Created, 204 No Content), 3xx redirection (301 permanent, 302/307 temporary, 304 Not Modified).",
+        "4xx indicates client errors: 400 Bad Request, 401 Unauthorized (unauthenticated), 403 Forbidden (authenticated but lacks permission), 404 Not Found, 409 Conflict, and 429 Too Many Requests.",
+        "5xx indicates server errors: 500 Internal Server Error, 502 Bad Gateway (invalid upstream response), 503 Service Unavailable (maintenance/overload), and 504 Gateway Timeout."
+      ],
+      "pitfalls": [
+        "Nhầm lẫn kinh điển giữa `401 Unauthorized` (chưa xác thực danh tính / token thiếu hoặc hết hạn) và `403 Forbidden` (đã xác thực nhưng không đủ quyền)",
+        "Nói `PATCH` luôn idempotent (thực tế `PATCH` chỉ idempotent nếu payload là gán giá trị tuyệt đối, không idempotent nếu là thao tác cộng dồn như tăng counter)",
+        "Quên phân biệt `502 Bad Gateway` (upstream trả lỗi/hỏng) và `504 Gateway Timeout` (chờ upstream quá hạn)"
+      ],
+      "applies_to": "Mạng máy tính & Web Backend",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc9110",
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods",
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-https-tls-handshake",
+      "track": "net",
+      "concept": "HTTPS & TLS handshake (conceptual)",
+      "summary": "HTTPS là HTTP chạy trên lớp mã hóa TLS, cung cấp 3 đảm bảo: bảo mật (confidentiality), toàn vẹn (integrity) và xác thực server (authentication). Trong TLS handshake, hai bên dùng mật mã bất đối xứng (chứng chỉ số do CA ký và trao đổi khóa ECDHE) để xác minh danh tính và tạo chung khóa phiên (session key), sau đó chuyển sang mật mã đối xứng (như AES-GCM) cho toàn bộ dữ liệu để đạt tốc độ cao; TLS 1.3 rút gọn handshake xuống còn 1-RTT.",
+      "key_points": [
+        "HTTPS layers TLS on top of TCP to provide confidentiality (encryption), integrity (MAC/AEAD tamper detection), and server authentication via digital certificates.",
+        "During the TLS handshake, the client sends ClientHello (supported TLS versions, cipher suites, and in TLS 1.3 a key share), and the server responds with ServerHello, its chosen parameters, and its X.509 certificate.",
+        "The client validates the certificate chain against trusted Certificate Authorities (CAs), checks the domain name and expiration, and verifies proof that the server owns the corresponding private key.",
+        "Both parties derive shared symmetric session keys using ephemeral key exchange (ECDHE), which provides Perfect Forward Secrecy so past traffic stays safe even if the server's private key is compromised later.",
+        "Once handshake finishes, all HTTP data is encrypted with fast symmetric cryptography (such as AES-GCM or ChaCha20-Poly1305); TLS 1.3 completes this handshake in 1-RTT (compared to 2-RTT in TLS 1.2)."
+      ],
+      "pitfalls": [
+        "Tưởng HTTPS dùng mật mã bất đối xứng (RSA) để mã hóa toàn bộ nội dung HTTP (thực tế bất đối xứng rất chậm, chỉ dùng cho xác thực/trao đổi khóa, còn dữ liệu dùng khóa đối xứng)",
+        "Quên vai trò của Certificate Authority (CA) trong việc chống tấn công Man-in-the-Middle (MITM)",
+        "Không biết TLS 1.3 đã tối ưu giảm số vòng RTT so với TLS 1.2 và loại bỏ các cipher yếu không có Forward Secrecy"
+      ],
+      "applies_to": "Mạng máy tính & Bảo mật Web",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc8446",
+        "https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-what-happens-url",
+      "track": "net",
+      "concept": "What happens when you type a URL in the browser?",
+      "summary": "Đây là câu hỏi tổng hợp kinh điển dành cho sinh viên Mạng máy tính. Cần kể mạch lạc theo trục thời gian: phân tích URL & kiểm tra HSTS/cache → phân giải DNS ra IP → bắt tay TCP 3 bước → TLS handshake (nếu HTTPS) → gửi HTTP request tới server/load balancer → nhận response (HTML/CSS/JS) → trình duyệt dựng DOM, CSSOM, Render Tree, Layout và Paint.",
+      "key_points": [
+        "First, the browser parses the URL (scheme, host, port, path, query), checks its HSTS preload list to upgrade HTTP to HTTPS if required, and checks HTTP caches.",
+        "Next, it resolves the domain name to an IP address through browser/OS DNS cache or a recursive DNS lookup (Root → TLD → Authoritative).",
+        "With the IP address, the browser opens a TCP connection via the 3-way handshake (SYN, SYN-ACK, ACK) and—for HTTPS—performs a TLS handshake to verify the server certificate and negotiate symmetric encryption keys.",
+        "The browser sends an HTTP request (e.g., GET /path with headers and cookies); the request may pass through a CDN, firewall, or load balancer to reach the application server and database, which returns an HTTP response.",
+        "Finally, the browser streams and parses the HTML into a DOM tree, fetches linked CSS/JS/images, builds the CSSOM, combines them into a Render Tree, computes Layout, and Paints pixels to the screen."
+      ],
+      "pitfalls": [
+        "Nhảy cóc các bước mạng quan trọng (quên DNS hoặc quên TLS handshake trước khi gửi HTTP request)",
+        "Sa đà quá sâu vào một bước nhỏ (ví dụ nói 5 phút chỉ về CSS painting) làm mất cấu trúc toàn cảnh",
+        "Quên nhắc HTTP caching và CDN có thể chặn trả kết quả sớm trước khi request chạm tới origin server"
+      ],
+      "applies_to": "Mạng máy tính & Hệ thống Web",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
+        "https://www.cloudflare.com/learning/network-layer/what-is-the-internet/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-rest-api",
+      "track": "net",
+      "concept": "REST architectural principles & API design",
+      "summary": "REST (Representational State Transfer) là phong cách kiến trúc thiết kế API xoay quanh tài nguyên (resource) định danh bằng URI, giao tiếp phi trạng thái (stateless) qua các phương thức HTTP chuẩn và mã trạng thái rõ ràng. Thiết kế REST tốt còn chú trọng phân trang, lọc/sắp xếp, định dạng lỗi thống nhất và versioning.",
+      "key_points": [
+        "REST models APIs around nouns (resources) addressed by URIs (e.g., /api/contents/:id) rather than RPC-style verbs in URLs, using HTTP methods (GET, POST, PUT, PATCH, DELETE) to express actions.",
+        "Statelessness is a core constraint: every request carries all authentication and context needed to process it, making backend instances easy to scale horizontally behind a load balancer.",
+        "Other REST principles include client-server separation, cacheability (via HTTP Cache-Control/ETag headers), layered system (proxies/gateways transparent to clients), and a uniform interface.",
+        "Practical REST API design includes consistent JSON envelopes, accurate HTTP status codes (201 on create, 400/401/403/404/409/429), cursor or page-based pagination, filtering, and API versioning.",
+        "In my CopyPro backend, REST routes follow this pattern cleanly (e.g., GET/POST /api/contents, PATCH/DELETE /api/contents/:id) with Joi validation and a unified errorHandler response format."
+      ],
+      "pitfalls": [
+        "Định nghĩa REST đơn giản là 'API trả về JSON qua HTTP' mà quên các ràng buộc cốt lõi như statelessness, resource-oriented URI và uniform interface",
+        "Đặt động từ trong đường dẫn kiểu `/getUsers` hay `/deleteTourById` rồi luôn trả mã `200 OK` kể cả khi lỗi",
+        "Quên nhắc statelessness là yếu tố giúp scale ngang (horizontal scaling) dễ dàng"
+      ],
+      "applies_to": "Mạng máy tính & Thiết kế Backend API",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Glossary/REST",
+        "https://datatracker.ietf.org/doc/html/rfc9110"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-cookie-session-jwt",
+      "track": "net",
+      "concept": "Cookies, server-side sessions vs JWT",
+      "summary": "Cookie là cơ chế lưu trữ và tự đính kèm dữ liệu trên trình duyệt, còn Session và JWT là hai cách quản lý trạng thái đăng nhập. Session lưu dữ liệu phiên ở server (RAM/Redis/DB) và chỉ gửi `sessionId` qua cookie nên thu hồi phiên tức thì; JWT tự chứa payload đã ký (`header.payload.signature`) nên xác thực không cần tra store, dễ mở rộng nhưng khó thu hồi sớm nếu không có blacklist/short TTL + refresh token.",
+      "key_points": [
+        "Cookies are a browser transport/storage mechanism automatically sent on matching requests; they should be hardened with HttpOnly (blocks JavaScript XSS access), Secure (HTTPS only), and SameSite (Lax or Strict to mitigate CSRF).",
+        "Server-side sessions store auth state on the server (e.g., Redis) and send only an opaque session ID cookie: revocation on logout or compromise is instant, but every request needs a session store lookup.",
+        "JWTs are self-contained, digitally signed tokens (Header.Payload.Signature — Base64URL encoded, NOT encrypted by default) that servers can verify statelessly using a secret or public key.",
+        "The main trade-off of stateless JWTs is revocation: a leaked JWT stays valid until it expires unless you pair short-lived access tokens with refresh token rotation, a denylist, or a DB status check (as I did in CopyPro and project1 to reject locked accounts).",
+        "You can combine cookies with JWTs—storing the JWT in an HttpOnly cookie rather than localStorage—to get XSS protection while keeping token-based auth, as implemented in CopyPro (copypro_auth cookie)."
+      ],
+      "pitfalls": [
+        "Tưởng JWT đã được mã hóa bí mật (thực tế payload chỉ encode Base64URL nên ai cầm token cũng giải mã đọc được; không bao giờ nhét mật khẩu vào JWT)",
+        "Nhầm cookie là một phương pháp xác thực ngang hàng với JWT (cookie chỉ là nơi lưu/gửi token hoặc sessionId)",
+        "Không phân biệt được XSS (đánh cắp token trong localStorage → chống bằng `HttpOnly`) và CSRF (lợi dụng trình duyệt tự gửi cookie → chống bằng `SameSite` + CSRF token)"
+      ],
+      "applies_to": "Mạng máy tính & Bảo mật Web",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies",
+        "https://datatracker.ietf.org/doc/html/rfc7519",
+        "https://datatracker.ietf.org/doc/html/rfc6265"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-cors",
+      "track": "net",
+      "concept": "Same-Origin Policy (SOP) & CORS",
+      "summary": "Same-Origin Policy (SOP) là cơ chế bảo mật của trình duyệt chặn script từ một origin (gồm scheme + host + port) đọc phản hồi từ origin khác. CORS (Cross-Origin Resource Sharing) cho phép server nới lỏng quy tắc này một cách có kiểm soát qua các HTTP header như `Access-Control-Allow-Origin`; với request không đơn giản (như `Content-Type: application/json`, custom header hoặc `PUT/PATCH/DELETE`), trình duyệt gửi thêm request preflight `OPTIONS` trước.",
+      "key_points": [
+        "An origin is the tuple (scheme, host, port)—for example, http://localhost:3000 and http://localhost:4000 in CopyPro are different origins.",
+        "Same-Origin Policy is enforced by browsers (not servers or curl) to stop malicious websites from reading sensitive cross-origin responses using a user's ambient credentials.",
+        "CORS lets a server opt in by returning response headers such as Access-Control-Allow-Origin, Access-Control-Allow-Methods, Access-Control-Allow-Headers, and Access-Control-Allow-Credentials.",
+        "For non-simple requests (e.g., JSON bodies, Authorization headers, or PATCH/DELETE methods), the browser automatically sends an OPTIONS preflight request first to ask permission before sending the actual request.",
+        "When credentials (cookies) are sent, Access-Control-Allow-Origin cannot be a wildcard '*'—it must specify the exact trusted origin alongside Access-Control-Allow-Credentials: true, exactly how I configured cors() in CopyPro's app.js."
+      ],
+      "pitfalls": [
+        "Tưởng CORS là cơ chế bảo vệ server khỏi bị tool như Postman/curl gọi API (thực tế CORS chỉ do trình duyệt thực thi)",
+        "Cấu hình `Access-Control-Allow-Origin: *` chung với `Access-Control-Allow-Credentials: true` (trình duyệt sẽ chặn ngay theo chuẩn)",
+        "Quên nhắc request preflight `OPTIONS` và cách giảm tải preflight bằng `Access-Control-Max-Age`"
+      ],
+      "applies_to": "Mạng máy tính & Bảo mật Web",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+        "https://www.cloudflare.com/learning/security/glossary/cors/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-websocket",
+      "track": "net",
+      "concept": "WebSocket vs HTTP polling & SSE",
+      "summary": "WebSocket cung cấp kênh giao tiếp song công (full-duplex) lâu dài trên một kết nối TCP duy nhất sau bước nâng cấp từ HTTP (`101 Switching Protocols`). Nhờ bỏ được overhead header HTTP lặp lại ở mỗi tin nhắn, WebSocket rất phù hợp cho chat, dashboard thời gian thực và thông báo hai chiều; còn khi chỉ cần server đẩy một chiều (như stream tiến độ hay token AI) thì Server-Sent Events (SSE) đơn giản hơn.",
+      "key_points": [
+        "A WebSocket connection starts with a standard HTTP GET request containing Upgrade: websocket and Connection: Upgrade headers; the server replies with 101 Switching Protocols to switch to binary/text WebSocket framing over the same TCP socket.",
+        "Unlike HTTP request-response, WebSocket is full-duplex: both client and server can push messages at any time with minimal framing overhead.",
+        "Compared to short polling (repeated requests wasting bandwidth) and long polling (repeatedly reopening requests), WebSocket achieves much lower latency for frequent bidirectional updates.",
+        "If communication is strictly server-to-client (live status feeds, notifications, LLM token streaming), Server-Sent Events (SSE) over standard HTTP is often simpler because it auto-reconnects and works smoothly with HTTP proxies.",
+        "Scaling WebSockets across multiple backend servers requires sticky sessions or a shared pub/sub broker (such as Redis Pub/Sub) so messages reach clients connected to different server instances, plus heartbeat ping/pong frames to detect dropped links."
+      ],
+      "pitfalls": [
+        "Tưởng WebSocket chạy trên UDP thay vì TCP (WebSocket luôn chạy trên TCP và khởi đầu bằng bắt tay nâng cấp HTTP)",
+        "Đề xuất dùng WebSocket cho mọi thứ kể cả khi chỉ cần server đẩy một chiều (nơi SSE gọn và thân thiện với HTTP/firewall hơn)",
+        "Quên thách thức khi scale ngang nhiều server WebSocket (mỗi server chỉ giữ socket cục bộ nên cần pub/sub như Redis để phát chéo)"
+      ],
+      "applies_to": "Mạng máy tính & Ứng dụng Realtime",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc6455",
+        "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-ip-subnet-cidr",
+      "track": "net",
+      "concept": "IPv4/IPv6, Subnetting & CIDR",
+      "summary": "Địa chỉ IP định danh thiết bị ở tầng Mạng (Layer 3): IPv4 dài 32 bit chia thành phần mạng (network prefix) và phần host; IPv6 dài 128 bit giải quyết cạn kiệt địa chỉ. Ký pháp CIDR (`/n`) cho biết `n` bit đầu là phần mạng (ví dụ `192.168.1.0/24` có 256 địa chỉ và 254 địa chỉ host khả dụng sau khi trừ địa chỉ mạng và broadcast), giúp chia mạng con linh hoạt và gom tuyến (route aggregation) trên router.",
+      "key_points": [
+        "IPv4 uses 32-bit addresses (~4.3 billion total), while IPv6 uses 128-bit addresses to solve IPv4 exhaustion and simplify routing headers.",
+        "CIDR notation (like 10.0.1.0/24) specifies how many leading bits belong to the network prefix; performing a bitwise AND between an IP and its subnet mask yields the network address.",
+        "A /24 subnet leaves 32 - 24 = 8 host bits (2^8 = 256 addresses): 1 network address (.0), 1 broadcast address (.255), and 254 usable host addresses.",
+        "Subnetting splits a large network into smaller broadcast domains for better security isolation, traffic control, and efficient IP allocation (VLSM), while supernetting aggregates routes to shrink router tables.",
+        "Private IPv4 ranges defined by RFC 1918 (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are non-routable on the public Internet and are used inside LANs and cloud VPCs."
+      ],
+      "pitfalls": [
+        "Quên trừ 2 địa chỉ (network address và broadcast address) khi tính số host khả dụng trong một subnet IPv4 (`2^(32-n) - 2`)",
+        "Không nhớ 3 dải IP private chuẩn RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`)",
+        "Nhầm lẫn mặt nạ `/24` là `255.255.0.0` thay vì `255.255.255.0`"
+      ],
+      "applies_to": "Mạng máy tính nền tảng / Phỏng vấn SWE",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc4632",
+        "https://www.cloudflare.com/learning/network-layer/what-is-a-subnet/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-nat",
+      "track": "net",
+      "concept": "NAT & PAT (Network Address / Port Translation)",
+      "summary": "NAT cho phép nhiều thiết bị mang IP private trong mạng nội bộ dùng chung một hoặc vài IP public khi truy cập Internet, giúp kéo dài tuổi thọ IPv4. Dạng phổ biến nhất là PAT/NAPT (NAT overload): router đổi cả IP nguồn lẫn cổng nguồn, lưu ánh xạ `(private IP:port ↔ public IP:port)` vào bảng NAT để định tuyến gói trả lời về đúng máy trong LAN.",
+      "key_points": [
+        "NAT translates private IP addresses inside a LAN into public IP addresses at the gateway router, conserving scarce public IPv4 addresses.",
+        "Most home and office networks use PAT/NAPT (Port Address Translation): many internal hosts share one public IP by mapping each outbound flow to a unique source port in a stateful translation table.",
+        "When return traffic arrives at that public IP and mapped port, the router looks up the NAT table, rewrites the destination back to the internal private IP and port, and forwards the packet.",
+        "Because NAT tables are normally populated by outbound connections, unsolicited inbound connections from the Internet cannot reach an internal host unless port forwarding, a reverse proxy, or a tunnel (like ngrok used for payment webhooks in dev) is configured.",
+        "NAT also complicates peer-to-peer protocols like WebRTC, which rely on STUN/TURN servers and ICE to traverse NAT boundaries."
+      ],
+      "pitfalls": [
+        "Nói NAT là tường lửa bảo mật thay thế hoàn toàn cho firewall (NAT chỉ vô tình chặn inbound chưa có mapping, không kiểm tra nội dung hay thay thế firewall)",
+        "Không phân biệt được Static NAT (ánh xạ 1-1) với PAT/NAPT (nhiều IP private dùng chung 1 IP public qua số port)",
+        "Quên liên hệ thực tế: lý do khi chạy local phải dùng ngrok cho callback VNPay/ZaloPay là vì máy dev nằm sau NAT của router"
+      ],
+      "applies_to": "Mạng máy tính nền tảng / Phỏng vấn SWE",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc3022",
+        "https://www.cloudflare.com/learning/network-layer/what-is-nat/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-load-balancer",
+      "track": "net",
+      "concept": "Load balancing (L4 vs L7, algorithms & health checks)",
+      "summary": "Load balancer phân phối lưu lượng đến trên nhiều server backend để tăng khả năng chịu tải và độ sẵn sàng (high availability). Load balancer tầng 4 (L4) định tuyến nhanh dựa trên IP/port TCP-UDP mà không giải mã HTTP; tầng 7 (L7) hiểu nội dung HTTP (URL path, header, cookie) nên hỗ trợ TLS termination, định tuyến theo dịch vụ và kiểm tra sức khỏe (health check) thông minh.",
+      "key_points": [
+        "A load balancer sits in front of a pool of backend servers to distribute traffic, prevent single points of failure, and enable zero-downtime deployments.",
+        "Layer 4 load balancers route based on TCP/UDP IP and port with very low overhead, while Layer 7 load balancers inspect HTTP paths, headers, and cookies—enabling path-based routing (e.g., /api vs static) and TLS termination.",
+        "Common distribution algorithms include Round Robin, Weighted Round Robin (for uneven server capacities), Least Connections (great for long-lived or uneven requests), and IP/consistent hashing.",
+        "Active health checks (like probing GET /api/health) automatically remove unhealthy instances from rotation and add them back once recovered.",
+        "To avoid stateful bottlenecks and sticky sessions, backend APIs should stay stateless (storing sessions in Redis or using JWTs) so any healthy instance can serve any request."
+      ],
+      "pitfalls": [
+        "Không phân biệt được L4 (không nhìn thấy URL path/header HTTP, hiệu năng cao) và L7 (hiểu HTTP, làm được TLS termination và routing theo path)",
+        "Quên nhắc health check (nếu không có health check, load balancer vẫn đẩy traffic vào server đã chết)",
+        "Quên rằng bản thân load balancer cũng có thể là điểm lỗi duy nhất nên thực tế triển khai theo cặp active-passive/active-active với DNS/Anycast"
+      ],
+      "applies_to": "Mạng máy tính & Thiết kế hệ thống",
+      "sources": [
+        "https://www.cloudflare.com/learning/performance/what-is-load-balancing/"
+      ],
+      "verified": "2026-12-02"
+    },
+    {
+      "id": "net-cdn-caching",
+      "track": "net",
+      "concept": "CDN & HTTP caching (Cache-Control, ETag, invalidation)",
+      "summary": "CDN (Content Delivery Network) đặt các máy chủ biên (edge PoP) gần người dùng toàn cầu để lưu đệm (cache) tài nguyên tĩnh và giảm độ trễ cũng như tải cho origin server. Cơ chế cache của trình duyệt và CDN được điều khiển bởi HTTP headers: `Cache-Control` (`max-age`, `s-maxage`, `no-store`, `no-cache`), kết hợp tái xác thực có điều kiện bằng `ETag`/`If-None-Match` hoặc `Last-Modified` trả về `304 Not Modified`.",
+      "key_points": [
+        "A CDN caches content at geographically distributed edge Points of Presence (PoPs), serving users from a nearby server to cut round-trip latency, reduce origin load, and absorb DDoS spikes.",
+        "HTTP caching is controlled by Cache-Control directives: public vs private, max-age (browser TTL), s-maxage (shared CDN TTL), no-store (never cache sensitive pages like admin routes), and no-cache (cache allowed but must revalidate before reuse).",
+        "Conditional validation with ETag (If-None-Match) or Last-Modified (If-Modified-Since) lets the server reply with 304 Not Modified and an empty body when content has not changed, saving bandwidth.",
+        "Cache invalidation is handled via content-hashed asset filenames (e.g., app.a1b2c3.js with long immutable max-age), short TTLs, or explicit CDN purge APIs.",
+        "In practice, static assets (images on Cloudinary, JS/CSS bundles) and public lists (/api/recommendation/trending with public, max-age=60, stale-while-revalidate=300) get aggressive caching, while personalized or sensitive responses set Cache-Control: private, no-store or no-store—just like the admin router and logged-in recommendation endpoints in project1."
+      ],
+      "pitfalls": [
+        "Nhầm giữa `Cache-Control: no-cache` (vẫn được lưu nhưng phải hỏi lại server/revalidate trước khi dùng) và `no-store` (cấm lưu hoàn toàn ở mọi tầng cache)",
+        "Cache nhầm dữ liệu cá nhân/nhạy cảm trên CDN chung (`public`) làm lộ dữ liệu người dùng này cho người dùng khác",
+        "Không biết chiến lược vô hiệu hóa cache phổ biến nhất cho static asset (đổi tên file theo content hash + `immutable` thay vì purge thủ công)"
+      ],
+      "applies_to": "Mạng máy tính & Hiệu năng Web",
+      "sources": [
+        "https://www.cloudflare.com/learning/cdn/what-is-a-cdn/",
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+        "https://datatracker.ietf.org/doc/html/rfc9111"
+      ],
+      "verified": "2026-12-02"
     }
   ]
 }

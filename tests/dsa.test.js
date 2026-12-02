@@ -142,9 +142,10 @@ t('lọc danh sách bài và thống kê theo tag / trạng thái', () => {
   assert.deepStrictEqual(C.filterDsaProblems(probs, { query: 'dao nguoc', dsaMap }).map(p => p.id), ['p2']);
 });
 
-t('bộ đề data/dsa/problems.json đủ ~40 bài, đủ 11 tag, mỗi bài 10–15 test và solution_js đạt 100%', () => {
+t('bộ đề data/dsa/problems.json đủ ~60 bài, mọi tag trong DSA_TAGS đều có bài, mỗi bài 10–15 test và solution_js đạt 100%', () => {
   const cat = Dsa.loadDsaProblems(ROOT);
-  assert.ok(cat.problems.length >= 38 && cat.problems.length <= 45, 'số bài: ' + cat.problems.length);
+  // 40 bài gốc + 20 bài thêm cho ôn phỏng vấn (chuỗi, prefix sum, ma trận, backtracking, bit, sắp xếp) ngày 2026-12-02
+  assert.ok(cat.problems.length >= 58 && cat.problems.length <= 70, 'số bài: ' + cat.problems.length);
   const tagSet = new Set();
   cat.problems.forEach(p => {
     assert.ok(p.difficulty === 'easy' || p.difficulty === 'medium', p.id);
