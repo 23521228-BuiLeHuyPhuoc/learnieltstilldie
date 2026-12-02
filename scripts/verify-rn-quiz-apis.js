@@ -87,6 +87,9 @@ function findInPackage(roots, pkg, token) {
     if (!fs.existsSync(dir)) continue;
     anyPkg = true;
     if (re.test(packageTypes(dir))) return { found: true, where: path.relative(path.dirname(nm), dir) };
+    // Gói không tự kèm kiểu (ví dụ react): kiểu nằm ở @types/<gói>
+    const typesDir = path.join(nm, '@types', pkg.startsWith('@') ? pkg.slice(1).replace('/', '__') : pkg);
+    if (fs.existsSync(typesDir) && re.test(packageTypes(typesDir))) return { found: true, where: path.relative(path.dirname(nm), typesDir) };
     for (const dep of readDeps(dir)) {
       const depDir = path.join(nm, ...dep.split('/'));
       if (fs.existsSync(depDir) && re.test(packageTypes(depDir))) return { found: true, where: path.relative(path.dirname(nm), depDir) + ' (gói phụ thuộc của ' + pkg + ')' };
