@@ -10,6 +10,11 @@
         "intro_vi": "Params là dữ liệu gửi kèm khi chuyển màn hình, ví dụ id sản phẩm từ danh sách sang trang chi tiết. Bài này học cách gửi, đọc, cập nhật params, đặt params mặc định và khai báo kiểu params bằng TypeScript.",
         "sections": [
           {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là đủ dùng params trong React Navigation 7:\n\n```tsx\n// 1. Gửi params khi chuyển sang màn hình Details\nnavigation.navigate('Details', { productId: 42 });\n\n// 2. Đọc params trong component màn hình (có prop route)\nfunction DetailsScreen({ route }: Props) {\n  const { productId } = route.params;\n}\n\n// 3. Đọc params ở component con (không có prop route)\nconst route = useRoute();\n\n// 4. Sửa params của chính màn hình hiện tại (gộp key)\nnavigation.setParams({ filter: 'sale' });\n\n// 5. Params mặc định khi mở màn hình mà không truyền gì\n<Stack.Screen name=\"Details\" component={DetailsScreen} initialParams={{ productId: 1 }} />\n\n// 6. Khai báo kiểu params cho TypeScript\ntype Props = NativeStackScreenProps<RootStackParamList, 'Details'>;\n```\n\n- Chỉ gửi **id hay dữ liệu nhỏ** qua params, không gửi cả object hay hàm."
+          },
+          {
             "id": "s1",
             "title": "Gửi params khi chuyển màn hình",
             "md": "Truyền params bằng tham số thứ hai của `navigation.navigate`. Params là một object, màn hình đích nhận nguyên object đó.\n\n```tsx\nnavigation.navigate('Details', { productId: 42 });\n```\n\n- Tham số thứ nhất là tên màn hình, đúng tên đã khai báo ở `<Stack.Screen name=\"Details\" />`.\n- Tham số thứ hai là object params. Không truyền thì màn hình đích không có params.\n- `navigation.push('Details', { productId: 43 })` cũng nhận params như vậy, nhưng luôn thêm một màn hình mới lên stack."

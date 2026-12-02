@@ -21,6 +21,16 @@ const MAX_SHORTEST_SHARE = 0.4;     // đáp án đúng là phương án ngắn 
 const MIN_SHORTEST_SHARE = 0.15;    // …và ở ít nhất 15%: nếu không, "loại câu dài nhất + câu ngắn nhất" thành mẹo đoán
 const MAX_POSITION_SHARE = 0.4;     // một vị trí đáp án (A/B/C/D) không chiếm quá 40% số câu trong module
 const LEN_RATIO_WARN = 2.5;
+// Điều chỉnh 2026-12-02 (người dùng: "học thuộc cái cốt lõi, cái gì để làm gì, mức intern/fresher, thiên về code"):
+const CORE_SECTION_ID = 'cot-loi';  // mục lý thuyết đầu tiên của mỗi bài: "Code cốt lõi" có khối ```
+const MAX_ITEMS = 8;                 // mỗi bài tối đa 8 mục kiến thức cốt lõi
+const MIN_CODE_SHARE = 0.6;          // bài không phải "chỉ xem": ít nhất 60% câu là câu code
+const Q_LEN_WARN = 260;              // câu hỏi dài quá thì cảnh báo (nên ngắn, đọc một lần là hiểu)
+const VI_DIACRITIC = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+// Phương án "là code": không có chữ tiếng Việt có dấu, và hoặc không có khoảng trắng, hoặc có ký tự code
+const looksLikeCode = o => { const s = String(o).trim(); return !!s && !VI_DIACRITIC.test(s) && (!/\s/.test(s) || /[(){}<>=.'"`:;[\]/]/.test(s)); };
+// Câu code: có đoạn code, hoặc cả 4 phương án đều là code (ví dụ "muốn làm X thì gọi hàm nào")
+const isCodeQuestion = q => !!(q && (String(q.code || '').trim() || (Array.isArray(q.options) && q.options.length && q.options.every(looksLikeCode))));
 
 const nonEmpty = s => typeof s === 'string' && s.trim().length > 0;
 const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -161,6 +171,17 @@ function validateRnModule(doc, tocModule, seen) {
       if (!p || p.n < 2) err(lw + '/' + id, `mục kiến thức cần ít nhất 2 câu (đang có ${p ? p.n : 0})`);
       else if (p.types.size < 2) err(lw + '/' + id, '2 câu của mục kiến thức phải thuộc ít nhất 2 type khác nhau');
     });
+
+    // ----- Luật "cốt lõi, thiên về code, mức intern/fresher" -----
+    const secs = th && Array.isArray(th.sections) ? th.sections : [];
+    if (!secs.length || secs[0].id !== CORE_SECTION_ID) err(lw, `mục lý thuyết đầu tiên phải là "Code cốt lõi" (id "${CORE_SECTION_ID}")`);
+    else if (!/```/.test(String(secs[0].md || ''))) err(lw, `mục "${CORE_SECTION_ID}" phải có khối code \`\`\``);
+    if (Array.isArray(L.items) && L.items.length > MAX_ITEMS) err(lw, `bài có ${L.items.length} mục kiến thức, tối đa ${MAX_ITEMS} mục cốt lõi`);
+    const qs = Array.isArray(L.questions) ? L.questions : [];
+    const nCode = qs.filter(isCodeQuestion).length;
+    stats.codeQuestions = (stats.codeQuestions || 0) + nCode;
+    if (!L.watchOnly && qs.length && nCode / qs.length < MIN_CODE_SHARE) err(lw, `chỉ ${nCode}/${qs.length} câu là câu code; cần ít nhất ${Math.round(MIN_CODE_SHARE * 100)}%`);
+    qs.forEach(q => { if (q && typeof q.q === 'string' && q.q.length > Q_LEN_WARN) warn(lw + '/' + q.id, `câu hỏi dài ${q.q.length} ký tự, nên ngắn gọn hơn`); });
   });
 
   if (stats.questions >= 10) {
@@ -236,4 +257,4 @@ if (require.main === module) {
   process.exitCode = errors.length ? 1 : 0;
 }
 
-module.exports = { validateRnModule, validateRnQuiz, loadToc, loadDocs, headingLines };
+module.exports = { validateRnModule, validateRnQuiz, loadToc, loadDocs, headingLines, isCodeQuestion, looksLikeCode };

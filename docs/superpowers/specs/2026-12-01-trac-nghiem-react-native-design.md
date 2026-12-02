@@ -169,3 +169,27 @@ Cách soạn do người dùng chọn: **dựa vào tên bài trên mục lục,
 - Lý thuyết hiện được trong app (trang lý thuyết từng bài, nút "Xem lại lý thuyết" sau mỗi câu), không chỉ nằm trong file.
 - Lý thuyết viết bằng kiểu markdown mà `renderSimpleMarkdown` đã có, không thêm bộ hiển thị mới.
 - Code trong `E:\ReactNative` chỉ để tham khảo phiên bản và ví dụ. Chỗ khác cách chuẩn thì theo cách chuẩn, không hỏi hàm tự viết của project.
+
+## Điều chỉnh 2026-12-02 theo phản hồi người dùng (sau khi xem bản đầu)
+Người dùng nhận xét: nhiều kiến thức hơi khó so với mức intern/fresher; câu hỏi thuần lý thuyết, ít code, không gọn quanh bài học. Mục đích của họ là **học thuộc phần cốt lõi của từng đề tài (tên bài)**, vì họ đã quên code và cú pháp: cái gì dùng để làm gì. Vì vậy:
+
+- **Mục "Code cốt lõi" đứng đầu mỗi bài** (`theory.sections[0]`, `id: "cot-loi"`, `title: "Code cốt lõi"`):
+  - một đoạn code ngắn (khoảng 10–25 dòng), mỗi dòng hay nhóm dòng có chú thích "để làm gì";
+  - đủ các cú pháp cốt lõi mà tên bài hứa hẹn;
+  - sau khối code có 1–3 gạch đầu dòng "nhớ".
+
+  Các mục lý thuyết cũ vẫn giữ phía sau để đọc thêm.
+- **Mục kiến thức: 3–8 mục cốt lõi mỗi bài.** Đó là những hàm, component, prop, cú pháp mà người làm theo bài học chắc chắn đã dùng. Phần nâng cao, phần chạy bên trong, trường hợp hiếm thì để trong lý thuyết đọc thêm, không hỏi.
+- **Câu hỏi thiên về code:**
+  - Với bài không phải "chỉ xem", ít nhất **60%** số câu là câu code, nhắm khoảng 70–80%. Câu code là câu có `code`, hoặc 4 phương án đều là code hay tên hàm.
+  - Kiểu nên dùng: `code-dien-cho-trong`, `code-lam-gi`, và `cong-dung-ra-ten` với tình huống "muốn làm X thì viết gì" cùng phương án là code.
+  - Câu ngắn, code tối đa khoảng 8 dòng.
+  - Độ khó: người đã làm theo bài học trả lời được. Không hỏi nội tình thư viện, mã lỗi, cờ hiếm.
+- Các luật cũ vẫn giữ:
+  - đáp án đúng không dài nhất;
+  - đáp án đúng là câu ngắn nhất ở khoảng 20–30% số câu;
+  - mỗi mục có ít nhất 2 câu khác `type`;
+  - tên hàm có thật đúng phiên bản.
+- Bài "chỉ xem" giữ nguyên luật cũ (không có câu `code-*`), mỗi bài 2–4 mục.
+- **Kiểm tự động** (`check-rn-quiz.js`): báo lỗi khi thiếu `cot-loi` đứng đầu hoặc `cot-loi` không có khối code, khi có quá 8 mục, khi câu code dưới 60% (bài không phải chỉ xem). Câu hỏi dài quá 260 ký tự thì cảnh báo.
+- **Làm lại:** Neon viết lại `items`, `questions` và thêm `cot-loi` cho cả 114 bài, giữ `id` của các mục còn dùng. Claude soát mẫu. Lúc này người dùng chưa có tiến độ nào trong `S.rnQuiz`.

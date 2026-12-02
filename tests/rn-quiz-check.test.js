@@ -155,6 +155,35 @@ t('đáp án đúng gần như không bao giờ là phương án ngắn nhất �
   assert.ok(!check(clone()).warnings.some(w => w.includes('ngắn nhất chỉ ở')), 'mẫu chuẩn (3/14) không bị cảnh báo');
 });
 
+t('luật cốt lõi: thiếu mục "cot-loi" đứng đầu, hoặc cot-loi không có code → lỗi', () => {
+  const d = clone();
+  L0(d).theory.sections.push(L0(d).theory.sections.shift());   // đẩy cot-loi xuống cuối
+  oneError(d, 'Code cốt lõi');
+  const d2 = clone();
+  L0(d2).theory.sections[0].md = 'Chỉ có chữ, không có code.';
+  oneError(d2, 'phải có khối code');
+});
+
+t('luật cốt lõi: dưới 60% câu code → lỗi (bài chỉ xem thì không áp); quá 8 mục → lỗi', () => {
+  const d = clone();
+  // Đổi các câu code thành câu chữ cho tới khi còn dưới 60%
+  L0(d).questions.forEach((q, i) => { if (i < 6 && q.code) { delete q.code; if (q.type.startsWith('code-')) q.type = 'ten-ra-cong-dung'; q.options = q.options.map(o => 'Phương án ' + o); } });
+  const r = check(d);
+  assert.ok(r.errors.some(e => e.includes('câu là câu code')), JSON.stringify(r.errors));
+  const d2 = clone();
+  for (let i = 0; i < 2; i++) {
+    const it = Object.assign({}, L0(d2).items[5], { id: 'm06-l30-them-' + i });
+    L0(d2).items.push(it);
+    // nhân bản 2 câu code khác type (code-dien-cho-trong, code-lam-gi) để không kéo tỉ lệ câu code xuống
+    L0(d2).questions.push(Object.assign({}, L0(d2).questions[1], { id: 'm06-l30-qx' + i + 'a', item: it.id }));
+    L0(d2).questions.push(Object.assign({}, L0(d2).questions[9], { id: 'm06-l30-qx' + i + 'b', item: it.id }));
+  }
+  oneError(d2, 'tối đa 8');
+  const R2 = require('../scripts/check-rn-quiz.js');
+  assert.ok(R2.isCodeQuestion({ options: ['useRef', 'useState', 'useMemo', 'useId'] }));
+  assert.ok(!R2.isCodeQuestion({ options: ['Đọc params', 'Gửi params', 'Xóa params', 'Lưu params'] }));
+});
+
 t('validateRnQuiz: thiếu file module → lỗi "chưa có file"', () => {
   const toc = { modules: [TOC_M6, { module: 7, title: 'X', quiz: true, lessons: [] }, { module: 18, title: 'Cook', quiz: false, lessons: [] }] };
   const r = R.validateRnQuiz({ 6: clone() }, toc);
