@@ -63,7 +63,8 @@ const DEFAULT_SETTINGS = {
   thesisDate: '2026-12-31',
   thesisTargetHours: 40,
   thesisMaxSessions: 4,
-  dailyNewWords: 10,
+  dailyNewWords: 10,     // mức trần từ mới mỗi ngày
+  vocabMinutes: 30,      // thời gian cho từ vựng mỗi ngày; kế hoạch tự tính số từ mới vừa sức (core.vocabBudgetPlan)
   // "Dự án của bạn" trong Phòng phỏng vấn: thư mục dự án và các file AI được đọc (mỗi dòng một đường dẫn tương đối)
   projectDir: 'E:\\baitap\\xom-lay',
   projectFiles: ['server/src/room.ts', 'server/src/roomManager.ts', 'server/src/games/engine.ts', 'server/src/games/wordchain.ts', 'app/src/useGame.ts', 'app/src/screens/WordChainScreen.tsx'].join('\n'),
@@ -688,6 +689,7 @@ async function api(req, res, pathname, query) {
       else next[k] = typeof DEFAULT_SETTINGS[k] === 'number' ? Number(b[k]) : String(b[k]);
     });
     next.dailyNewWords = Math.max(1, Math.min(50, Math.round(Number(next.dailyNewWords) || 10)));
+    next.vocabMinutes = Math.max(10, Math.min(120, Math.round(Number(next.vocabMinutes) || 30)));
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();

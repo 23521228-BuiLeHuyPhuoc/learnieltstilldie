@@ -460,8 +460,25 @@
   function reviewWord(id, ok) {
     const i = V.findIndex(x => x.id === id);
     if (i < 0) return;
+    const wasKnown = V[i].status === 'known';
     V[i] = C.review(V[i], ok, today());
     saveVocab();
+    // Đếm tỉ lệ nhớ đúng của từ đang học (không tính lượt kiểm từ "đã biết") để kế hoạch tính số từ mới vừa sức
+    if (!wasKnown) {
+      const d = ensureDay();
+      d.rv = C.addRecallTally(d.rv, ok);
+      save();
+    }
+  }
+  // Số từ mới hôm nay lấy từ bước "Học từ mới" của kế hoạch (vừa sức theo thời gian dành cho từ vựng và tỉ lệ nhớ đúng).
+  // Kế hoạch không có bước đó (ôn đã chiếm hết thời gian) thì vẫn cho học thêm một lượt theo số từ bền vững.
+  function todayNewLimit() {
+    const k = today();
+    const d = ensureDay();
+    const q = (d.quests || []).find(x => x && x.kind === 'vocab_new');
+    if (q) return { limit: Math.max(1, Math.round(Number(q.target) || 1)), planned: true, vb: null };
+    const vb = C.vocabPlanFor(buildPlanCtx(k), k);
+    return { limit: Math.max(1, Math.min(vb.steady, vb.cap)), planned: false, vb };
   }
   function topRecurring() { return Object.entries(S.recurring || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]); }
   function grammarTopicFor(id) { return (GRAMMAR.topics || []).find(t => t.id === id) || null; }
@@ -875,8 +892,9 @@
   function renderSidebar() {
     const active = activeNavKey();
     const k = today();
-    const due = C.dueList(V, k).length;
-    const gDue = C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
+    const dSplit = C.dueSplit(V, k);
+    const due = dSplit.learn + Math.min(dSplit.known, C.KNOWN_CHECK_CAP);   // từ "đã biết" chỉ kiểm tối đa 30/ngày
+    const gDue =C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
     const hasIvActive = C.hasActiveInterview(S && S.ivActive);
     const hasMockActive = !!C.mockNormalizeActive(S && S.mockActive);
     const mockCount = Array.isArray(S && S.mocks) ? S.mocks.length : 0;
@@ -3076,7 +3094,7 @@
   }
   function defaultNewAlbum() {
     if (S && S.newWordAlbum) return S.newWordAlbum;
-    const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+    const ns = C.newVocabStats(V, ensureDay(), todayNewLimit().limit);
     const first = ns.albums.find(a => a.pending > 0 && a.album);
     if (first) return first.album;
     if (ns.pending > 0) return '__all__';
@@ -3458,7 +3476,7 @@
     function renderAlbumCards() {
       const box = $('#albumGridBox');
       if (!box || !WORDLISTS) return;
-      const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+      const ns = C.newVocabStats(V, ensureDay(), todayNewLimit().limit);
       const selAlb = defaultNewAlbum();
       const catalogAlbums = WORDLISTS.albums || [];
       const catNames = new Set(catalogAlbums.map(a => a.album));
@@ -3544,7 +3562,8 @@
 
     function render() {
       const vs = C.vocabStats(V, k);
-      const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+      const nlim = todayNewLimit();
+      const ns = C.newVocabStats(V, ensureDay(), nlim.limit);
       const maxBox = Math.max(1, ...vs.boxes.slice(1));
       const selAlb = defaultNewAlbum();
       const selPending = selAlb ? C.newWordsList(V, selAlb) : [];
@@ -3580,7 +3599,7 @@
         const importedAlbumOpts = ns.albums.filter(a => a.pending > 0);
         body = `
           <div class="grid cols-3">
-            <div class="card stat"><div class="k">${I('graduation-cap')}Từ mới hôm nay</div><div class="v">${ns.quota.learned} <small>/ ${ns.quota.limit}</small></div><div class="s">${ns.quota.remaining > 0 ? 'Còn ' + ns.quota.remaining + ' từ theo hạn mức · ' : 'Đạt mục tiêu hôm nay! · '}<a href="#/cai-dat" style="text-decoration:underline">Đổi trong Cài đặt</a></div></div>
+            <div class="card stat"><div class="k">${I('graduation-cap')}Từ mới hôm nay</div><div class="v">${ns.quota.learned}${nlim.planned ? ` <small>/ ${ns.quota.limit}</small>` : ''}</div><div class="s">${!nlim.planned ? 'Hôm nay ôn đã chiếm hết thời gian dành cho từ vựng, chưa học từ mới · ' : ns.quota.remaining > 0 ? 'Còn ' + ns.quota.remaining + ' từ vừa sức hôm nay · ' : 'Đạt mục tiêu hôm nay! · '}<a href="#/cai-dat" style="text-decoration:underline">Đổi thời gian trong Cài đặt</a></div></div>
             <div class="card stat"><div class="k">${I('sparkles')}Từ mới chờ học</div><div class="v">${ns.pending}</div><div class="s">${ns.wantLearn ? ns.wantLearn + ' từ đã đánh dấu Học từ này' : 'Tách riêng khỏi các game ôn tập'}</div></div>
             <div class="card stat"><div class="k">${I('circle-check-big')}Đã qua từ kho mới</div><div class="v">${ns.learnedFromAlbums + ns.knownCount}</div><div class="s">${ns.learnedFromAlbums} đã học · ${ns.knownCount} đã biết sẵn (hộp 4)</div></div>
           </div>
@@ -5266,7 +5285,8 @@
     let loadingTimer = null;
     onCleanup(() => { dead = true; clearInterval(loadingTimer); });
 
-    const limit = Math.max(1, Math.min(50, Math.round(Number(SET.dailyNewWords) || 10)));
+    const newLim = todayNewLimit();   // số từ hôm nay theo kế hoạch (vừa sức), không còn đặt tay
+    const limit = newLim.limit;
     let album = routeQuery().get('album') || defaultNewAlbum();
     if (album) S.newWordAlbum = album;
 
@@ -5595,9 +5615,10 @@
         const selNew = album ? C.newWordsList(V, album) : [];
         const selWant = selNew.filter(w => w.wantLearn).length;
         const isCoreAlbum = /^cốt lõi/i.test(album || '');
-        const dailyReached = quota.remaining === 0;
+        const noNewToday = !newLim.planned && quota.learned === 0;
+        const dailyReached = quota.remaining === 0 || !newLim.planned;
         view.innerHTML = page(`
-          ${gameHead('Học từ mới', 'Hôm nay ' + quota.learned + '/' + quota.limit, '', '#/tu-vung?tab=moi')}
+          ${gameHead('Học từ mới', newLim.planned ? 'Hôm nay ' + quota.learned + '/' + quota.limit : 'Hôm nay ưu tiên ôn', '', '#/tu-vung?tab=moi')}
           <div class="card card-pad learn-setup">
             <div class="eyebrow">${I('sparkles')}4 bước giúp nhớ lâu · Cuối lượt ôn trộn lẫn → vào hộp 1 (hẹn ôn ngày mai)</div>
             <h2 style="margin:0 0 6px">Bắt đầu lượt học từ mới</h2>
@@ -5608,11 +5629,12 @@
             </div>
             ${selNew.length ? `<div class="small muted">Album hiện có <b>${selNew.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh sẽ học trước)' : ''}.</div>` : (catalogReady ? '<div class="small muted">Album chưa nhập vào sổ; bấm Bắt đầu sẽ tự nhập (bỏ qua từ đã có).</div>' : '')}
             ${isCoreAlbum ? `<div class="banner warn">${I('lightbulb')}<span>Album <b>Cốt lõi</b> có nhiều từ rất quen thuộc (the, be, and…). Bạn nên bấm <b>Lướt nhanh album</b> trước để đánh dấu nhanh từ đã biết vào hộp 4!</span></div>` : ''}
-            ${dailyReached ? `<div class="banner" style="background:var(--ok-soft);border-color:var(--ok-border)">${I('circle-check-big')}<span>Hôm nay bạn đã hoàn thành hạn mức <b>${quota.learned}/${quota.limit}</b> từ mới! Bạn vẫn có thể học thêm một lượt nữa nếu muốn.</span></div>` : ''}
+            ${noNewToday ? `<div class="banner warn">${I('lightbulb')}<span>Hôm nay phần ôn từ đến hạn đã chiếm hết <b>${newLim.vb.minutes} phút</b> dành cho từ vựng, nên kế hoạch chưa có từ mới (học thêm khi còn tồn sẽ làm ôn dồn thêm). Bạn vẫn có thể học một lượt <b>${limit}</b> từ nếu còn sức.</span></div>`
+              : dailyReached ? `<div class="banner" style="background:var(--ok-soft);border-color:var(--ok-border)">${I('circle-check-big')}<span>Hôm nay bạn đã học <b>${quota.learned}</b> từ mới${newLim.planned ? ', đủ số từ vừa sức (' + quota.limit + ' từ)' : ''}! Bạn vẫn có thể học thêm một lượt nữa nếu muốn.</span></div>` : ''}
             <div class="row" style="margin-top:14px">
               <button class="btn primary" data-act="start" ${!album && !ns.pending ? 'disabled' : ''}>${I('play')}${dailyReached ? 'Học thêm lượt mới (' + limit + ' từ)' : 'Bắt đầu học (' + quota.remaining + ' từ)'}</button>
               <button class="btn" data-act="go-skim" ${!album || album === '__all__' ? 'disabled' : ''}>${I('eye')}Lướt nhanh album trước</button>
-              <a class="btn ghost sm" href="#/cai-dat">Chỉnh số từ/ngày (${limit})</a>
+              <a class="btn ghost sm" href="#/cai-dat">Chỉnh thời gian cho từ vựng (${esc(SET.vocabMinutes || C.VOCAB_MIN_DEFAULT)} phút)</a>
             </div>
           </div>
           ${renderWordlistAttribution(usingSample)}`, 'game');
@@ -5896,7 +5918,7 @@
       const act = b.dataset.act;
       if (act === 'start') {
         const q = C.dailyNewQuota(ensureDay(), limit);
-        return startLearning(q.remaining === 0);
+        return startLearning(q.remaining === 0 || !newLim.planned);
       }
       if (act === 'go-skim') {
         if (album && album !== '__all__') location.hash = '#/tu-vung/luot-nhanh?album=' + encodeURIComponent(album);
@@ -6069,7 +6091,7 @@
     function render() {
       const usingSample = WORDLISTS && WORDLISTS.usingSample;
       const catAlbums = (WORDLISTS && WORDLISTS.albums) || [];
-      const ns = C.newVocabStats(V, ensureDay(), SET.dailyNewWords);
+      const ns = C.newVocabStats(V, ensureDay(), todayNewLimit().limit);
       const alreadyWant = album ? C.newWordsList(V, album).filter(w => w.wantLearn).length : ns.wantLearn;
       const skimImported = ns.albums.filter(a => a.pending > 0);
       const skimKeys = new Set(skimImported.map(a => a.key));
@@ -18979,7 +19001,10 @@
           <input type="checkbox" class="check" id="autoPipFocusCb" ${SET.autoPipFocus !== false ? 'checked' : ''}>
           <div><b>Tự mở đồng hồ nổi khi bắt đầu phiên</b><span class="small muted">Mặc định bật. Bấm "Bắt đầu phiên 50 phút" sẽ tự mở cửa sổ nhỏ luôn nổi trên các cửa sổ khác (dùng Chrome hoặc Edge 116 trở lên).</span></div>
         </label>
-        <label><span>Số từ mới mỗi ngày <small>mặc định 10 từ/lượt ở mục Học từ mới (không tính từ bấm Đã biết rồi)</small></span><input class="input" type="number" min="1" max="50" name="dailyNewWords" value="${esc(SET.dailyNewWords || 10)}"></label>
+        <div class="grid cols-2">
+          <label><span>Thời gian cho từ vựng mỗi ngày (phút) <small>mặc định 30. Kế hoạch tự tính số từ mới vừa sức từ số phút này và tỉ lệ nhớ đúng của bạn (gồm cả thời gian ôn từ đến hạn)</small></span><input class="input" type="number" min="10" max="120" name="vocabMinutes" value="${esc(SET.vocabMinutes || C.VOCAB_MIN_DEFAULT)}"></label>
+          <label><span>Tối đa từ mới mỗi ngày <small>mức trần, kể cả khi bạn nhớ rất tốt (không tính từ bấm Đã biết rồi)</small></span><input class="input" type="number" min="1" max="50" name="dailyNewWords" value="${esc(SET.dailyNewWords || 10)}"></label>
+        </div>
         <div class="rm-toggle-group">
           <div class="rm-toggle-title"><b>Track đưa vào nhiệm vụ hằng ngày</b><small>Mọi trang trong <a href="#/lo-trinh" style="text-decoration:underline">Lộ trình</a> luôn mở ngay, không khóa theo ngày. Xưởng Kotlin có bước riêng hằng ngày (trừ khi tắt ở đây); các dự án chỉ vào kế hoạch hằng ngày từ ngày gợi ý trong lộ trình (trừ khi bật tùy chọn bên dưới).</small></div>
           <div class="rm-toggle-grid">${trackTogglesHtml}</div>
