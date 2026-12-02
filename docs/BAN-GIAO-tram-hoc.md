@@ -1428,3 +1428,8 @@ Người dùng xem bản đầu và nhận xét: câu hỏi khó so với mức 
 ### Lưu ý
 - Lượt soát mẫu lần này ít hơn bản đầu, vì luật tự động đã chặn phần lớn lỗi hình thức. Gặp câu sai thì sửa thẳng `data/rn-quiz/mNN.json`.
 - Nháp nằm ở `.claude/jobs/rn-quiz/nhap/` (thư mục này gitignore). File chuẩn là `data/rn-quiz/`.
+- **Dọn bản ghi mồ côi (`00053f3`).**
+  - Lý do: bản làm lại đã bỏ một số mục, nhưng `S.rnQuiz` của người dùng vẫn còn 5 bản ghi của các mục đó (bridge cũ, TurboModules, Codegen, kiến trúc mới mặc định, `onLayout`). Số "cần ôn" vẫn đếm chúng, mà lượt ôn không có câu nào cho chúng.
+  - Người dùng đã chọn cách dọn tự động. `rnQuizPruneOrphans(state, docs)` (core, có test) chỉ bỏ id thuộc module **đã tải** mà không còn trong module đó; module chưa tải và id lạ thì giữ nguyên.
+  - `app.js` gọi hàm này khi mở trang React Native và trước lượt Ôn tập.
+  - Đã thử trên dữ liệu thử 8782: bỏ 4 bản ghi mồ côi, giữ 7. 8777 đã chạy `00053f3`; dữ liệu thật được dọn lần đầu khi người dùng F5 rồi mở trang React Native.
