@@ -1406,3 +1406,25 @@ Spec: `docs/superpowers/specs/2026-12-01-trac-nghiem-react-native-design.md`. K�
   - lý thuyết Bài 88 hiện đủ 5 mục và 4 khối code, không lộ markdown;
   - lượt làm Module 14 chạy đúng.
 - App giữ cache file module trong lúc trang đang mở. Kho đổi thì phải F5.
+
+## Làm lại kho React Native theo hướng "cốt lõi + code, mức intern/fresher" (2026-12-02 chiều)
+Người dùng xem bản đầu và nhận xét: câu hỏi khó so với mức intern, thuần lý thuyết, ít code. Họ cần học thuộc phần cốt lõi của từng tên bài, tức "viết gì để làm gì". Luật mới ghi ở mục cuối của spec (`104db99`), và `check-rn-quiz.js` chặn tự động.
+
+### Đã làm
+- Neon làm lại cả 114 bài trong khoảng 1,5 giờ, 3 luồng `run-lam-lai.sh`.
+- **Mỗi bài mở đầu bằng mục "Code cốt lõi"** (`sections[0].id = "cot-loi"`): một đoạn code có chú thích "để làm gì" cho từng dòng, cộng 1–3 lưu ý.
+- Mỗi bài chỉ giữ tối đa 8 mục cốt lõi. Lý thuyết cũ vẫn giữ phía sau để đọc thêm.
+- Kho mới có **712 mục, 1.526 câu, 83% là câu code** (bản trước có 1.004 mục và 2.212 câu). Đáp án đúng là câu ngắn nhất ở khoảng 25% số câu mỗi module.
+
+### Claude đã kiểm
+- `check-rn-quiz.js` (có luật mới) và `check-content.js`: đạt. Mọi file trong `tests/` đều qua.
+- `verify-rn-quiz-apis.js`: mọi tên có gói đều tìm thấy. Riêng `jumpTo` và `toggleDrawer` nằm ở `@react-navigation/routers`, đã xác nhận từ trước.
+- Xem mẫu "Code cốt lõi" và câu hỏi ở M1, 2, 7, 13, 14, 16, 17. Các chỗ từng sai đều đúng:
+  - `navigate` ở M6 và M7;
+  - `Asset.create` ở M14;
+  - `getReactNativePersistence` cùng `paths` trong tsconfig ở M17.
+- Thử trên server thử 8782: trang lý thuyết hiện "Code cốt lõi" đầu tiên, code có tô màu, console không lỗi.
+
+### Lưu ý
+- Lượt soát mẫu lần này ít hơn bản đầu, vì luật tự động đã chặn phần lớn lỗi hình thức. Gặp câu sai thì sửa thẳng `data/rn-quiz/mNN.json`.
+- Nháp nằm ở `.claude/jobs/rn-quiz/nhap/` (thư mục này gitignore). File chuẩn là `data/rn-quiz/`.

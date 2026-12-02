@@ -10,6 +10,11 @@
         "intro_vi": "Trước khi viết logic thêm, xóa và đánh dấu hoàn thành, màn hình Todo List cần một bố cục rõ ràng để danh sách cuộn mượt mà không đẩy thanh nhập ra khỏi màn hình. Bài này tổng hợp cách dựng khung 3 vùng với SafeAreaView và Flexbox, vẽ từng dòng công việc bằng Checkbox của expo-checkbox, gắn biểu tượng Ionicons dễ bấm với hitSlop, và dựng thanh nhập liệu kết hợp tách component giao diện.",
         "sections": [
           {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Thuộc khung UI này là dựng được giao diện màn hình Todo List chuẩn Expo:\n\n```tsx\n// 1. Bọc màn hình tránh tai thỏ, chia 3 vùng với khu danh sách flex: 1\n<SafeAreaView style={{ flex: 1, padding: 16 }} edges={['top', 'bottom']}>\n  <View style={{ flex: 1 }}>\n    {/* 2. Một dòng việc xếp ngang, cách đều phần tử bằng gap */}\n    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>\n      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>\n        {/* 3. Ô đánh dấu hoàn thành của expo-checkbox */}\n        <Checkbox\n          value={item.completed}\n          onValueChange={(next) => handleToggle(item.id, next)}\n          color={item.completed ? '#2563eb' : undefined}\n        />\n        {/* 4. flexShrink: 1 giúp chữ dài tự xuống dòng, không đẩy nút xóa */}\n        <Text style={{ flexShrink: 1 }}>{item.title}</Text>\n      </View>\n      {/* 5. Bọc Ionicons trong Pressable + hitSlop để mở rộng vùng bấm */}\n      <Pressable onPress={() => handleDelete(item.id)} hitSlop={8}>\n        <Ionicons name=\"trash-outline\" size={22} color=\"#dc2626\" />\n      </Pressable>\n    </View>\n  </View>\n  {/* 6. Thanh nhập ở đáy: TextInput có flex: 1 để giãn kín chiều ngang */}\n  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>\n    <TextInput style={{ flex: 1 }} placeholder=\"Nhập công việc...\" />\n    <Pressable onPress={handleAdd}><Text>Thêm</Text></Pressable>\n  </View>\n</SafeAreaView>\n```\n\n- Nhớ import `SafeAreaView` từ `react-native-safe-area-context` (bản trong `react-native` đã cũ) và đặt `flex: 1` cho khung danh sách để không đẩy thanh nhập ra khỏi màn hình.\n- `Checkbox` của `expo-checkbox` dùng `value` (không phải `checked`) và `onValueChange` (nhận thẳng `true`/`false`).\n- Đặt `flex: 1` cho nhóm trái và `flexShrink: 1` cho `Text` để tên việc dài tự xuống dòng, không đẩy nút xóa tràn mép."
+          },
+          {
             "id": "s1",
             "title": "Bố cục 3 vùng màn hình với SafeAreaView và flex: 1",
             "md": "Một màn hình Todo List điển hình chia theo cột dọc (`flexDirection: 'column'` là mặc định của React Native) gồm ba phần: **tiêu đề** ở trên, **khu vực danh sách** ở giữa và **thanh nhập việc mới** ở đáy.\n\nĐể bố cục này không bị tràn màn hình và vùng danh sách tự cuộn độc lập, khung bao ngoài cùng và khung bọc danh sách đều cần `flex: 1`. Khung ngoài cùng nên dùng `SafeAreaView` của thư viện `react-native-safe-area-context` (không dùng `SafeAreaView` cũ của `react-native` vì đã `@deprecated` ở React Native 0.86):\n\n```tsx\nimport { SafeAreaView } from 'react-native-safe-area-context';\nimport { StyleSheet, Text, View } from 'react-native';\n\nexport default function TodoScreen() {\n  return (\n    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>\n      <Text style={styles.heading}>Danh sách công việc</Text>\n      <View style={styles.listArea}>{/* FlatList đặt tại đây */}</View>\n      <View style={styles.inputBar}>{/* TextInput + nút Thêm */}</View>\n    </SafeAreaView>\n  );\n}\n\nconst styles = StyleSheet.create({\n  screen: { flex: 1, paddingHorizontal: 16 },\n  listArea: { flex: 1 },\n  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8 },\n});\n```\n\n- Nếu quên `flex: 1` trên khung bọc danh sách (hoặc trực tiếp trên `FlatList`), danh sách dài sẽ nở theo nội dung và **đẩy thanh nhập ở đáy trôi khỏi màn hình**.\n- Khi màn hình nằm trong Stack Navigator đã có sẵn header phía trên, thường bỏ `'top'` trong `edges` (chỉ giữ `edges={['bottom']}`) để không bị dư khoảng trống lặp đôi."
@@ -36,14 +41,11 @@
           }
         ],
         "recap_vi": [
-          "Màn hình Todo chia 3 vùng dọc: tiêu đề, khu danh sách (flex: 1) và thanh nhập ở đáy; bọc ngoài bằng SafeAreaView của react-native-safe-area-context.",
-          "Thiếu flex: 1 ở khung bọc danh sách khiến danh sách dài đẩy thanh nhập trôi khỏi màn hình.",
-          "Dùng gap để tạo khoảng cách đều giữa các phần tử Flexbox thay vì thêm margin thủ công từng mục.",
-          "Đặt flexShrink: 1 cho Text (cùng flex: 1 cho nhóm trái) để tên công việc dài tự xuống dòng, không đẩy nút xóa tràn mép.",
+          "Bọc màn hình bằng SafeAreaView từ react-native-safe-area-context và đặt flex: 1 cho khu danh sách.",
+          "Dùng gap trên container Flexbox để giãn đều các phần tử anh em mà không cần margin thủ công.",
+          "Đặt flex: 1 cho nhóm trái và flexShrink: 1 cho Text để tên việc dài tự xuống dòng, không đẩy nút xóa.",
           "Checkbox của expo-checkbox nhận value (boolean), onValueChange (nhận thẳng boolean mới), color và disabled.",
-          "Ionicons của @expo/vector-icons dùng các prop chính name, size, color; nên bọc trong Pressable hoặc TouchableOpacity.",
-          "Prop hitSlop mở rộng vùng nhận chạm xung quanh icon nhỏ mà không làm thay đổi kích thước hay bố cục hiển thị.",
-          "Trong thanh nhập ngang, đặt flex: 1 cho TextInput để giãn linh hoạt theo bề rộng màn hình, và tách dòng việc thành component con nhận callback props."
+          "Ionicons của @expo/vector-icons nhận name, size, color; bọc trong Pressable kèm hitSlop để dễ chạm."
         ],
         "sources": [
           "https://reactnative.dev/docs/flexbox",
@@ -56,374 +58,290 @@
       },
       "items": [
         {
-          "id": "m04-l23-bo-cuc-ba-vung-flex",
-          "section": "s1",
-          "name": "Bố cục 3 vùng với flex: 1",
-          "kind": "concept",
-          "pkg": "",
-          "purpose_vi": "Đặt flex: 1 cho màn hình và khu danh sách để danh sách cuộn độc lập mà thanh nhập vẫn giữ ở đáy.",
-          "source": "docs:https://reactnative.dev/docs/flexbox"
-        },
-        {
           "id": "m04-l23-safe-area-view",
-          "section": "s1",
+          "section": "cot-loi",
           "name": "SafeAreaView",
           "kind": "component",
           "pkg": "react-native-safe-area-context",
-          "purpose_vi": "Bọc màn hình Todo tránh bị tai thỏ, thanh trạng thái và thanh điều hướng đáy che mất UI.",
+          "purpose_vi": "Bọc màn hình Todo tránh bị tai thỏ, thanh trạng thái và thanh cử chỉ che.",
           "source": "docs:https://docs.expo.dev/versions/latest/sdk/safe-area-context/"
         },
         {
-          "id": "m04-l23-flex-shrink",
-          "section": "s2",
-          "name": "flexShrink",
-          "kind": "prop",
-          "pkg": "react-native",
-          "purpose_vi": "Cho phép chữ tiêu đề dài co lại và xuống dòng trong hàng ngang, không đẩy nút xóa tràn mép màn hình.",
-          "source": "docs:https://reactnative.dev/docs/flexbox"
-        },
-        {
           "id": "m04-l23-gap",
-          "section": "s2",
+          "section": "cot-loi",
           "name": "gap",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Tạo khoảng cách đều chỉ giữa các phần tử anh em trong container Flexbox mà không cần chỉnh margin từng mục.",
+          "purpose_vi": "Tạo khoảng trống đều giữa các phần tử anh em trong khung Flexbox.",
+          "source": "docs:https://reactnative.dev/docs/flexbox"
+        },
+        {
+          "id": "m04-l23-flex-shrink",
+          "section": "cot-loi",
+          "name": "flexShrink",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Cho phép chữ tiêu đề dài co lại và xuống dòng, không đẩy nút xóa.",
           "source": "docs:https://reactnative.dev/docs/flexbox"
         },
         {
           "id": "m04-l23-checkbox",
-          "section": "s3",
+          "section": "cot-loi",
           "name": "Checkbox",
           "kind": "component",
           "pkg": "expo-checkbox",
-          "purpose_vi": "Hiển thị ô đánh dấu trạng thái hoàn thành đa nền tảng với các prop value, onValueChange, color, disabled.",
+          "purpose_vi": "Hiển thị ô đánh dấu hoàn thành đa nền tảng bằng value và color.",
           "source": "docs:https://docs.expo.dev/versions/latest/sdk/checkbox/"
         },
         {
           "id": "m04-l23-on-value-change",
-          "section": "s3",
+          "section": "cot-loi",
           "name": "onValueChange",
           "kind": "prop",
           "pkg": "expo-checkbox",
-          "purpose_vi": "Callback của Checkbox chạy khi người dùng bấm, nhận trực tiếp giá trị boolean mới.",
+          "purpose_vi": "Callback của Checkbox khi người dùng chạm, nhận trực tiếp boolean mới.",
           "source": "docs:https://docs.expo.dev/versions/latest/sdk/checkbox/"
         },
         {
           "id": "m04-l23-ionicons",
-          "section": "s4",
+          "section": "cot-loi",
           "name": "Ionicons",
           "kind": "component",
           "pkg": "@expo/vector-icons",
-          "purpose_vi": "Hiển thị biểu tượng vector trong Expo bằng các prop name, size và color.",
+          "purpose_vi": "Hiển thị icon vector có sẵn trong Expo qua name, size và color.",
           "source": "docs:https://docs.expo.dev/guides/icons/"
         },
         {
           "id": "m04-l23-hit-slop",
-          "section": "s4",
+          "section": "cot-loi",
           "name": "hitSlop",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Mở rộng vùng nhận chạm xung quanh nút icon nhỏ mà không làm thay đổi kích thước hiển thị hay bố cục.",
+          "purpose_vi": "Mở rộng vùng chạm vô hình quanh nút icon mà không đổi kích thước.",
           "source": "docs:https://reactnative.dev/docs/pressable"
-        },
-        {
-          "id": "m04-l23-tach-component-todo-item",
-          "section": "s5",
-          "name": "Thanh nhập flex: 1 và tách component UI",
-          "kind": "concept",
-          "pkg": "",
-          "purpose_vi": "Cho TextInput giãn theo bề rộng bằng flex: 1 và tách dòng công việc thành component con nhận props, callback.",
-          "source": "docs:https://reactnative.dev/docs/flexbox"
         }
       ],
       "questions": [
         {
           "id": "m04-l23-q01",
-          "item": "m04-l23-bo-cuc-ba-vung-flex",
-          "type": "ten-ra-cong-dung",
-          "q": "Trong màn hình Todo chia 3 vùng (tiêu đề, danh sách, thanh nhập đáy), đặt flex: 1 cho khung bọc danh sách nhằm mục đích gì?",
-          "options": [
-            "Chiếm phần trống giữa màn hình để cuộn, giữ thanh nhập ở đáy",
-            "Chuyển danh sách sang dạng cuộn ngang",
-            "Ẩn thanh nhập ở đáy mỗi khi người dùng thêm công việc mới vào danh sách",
-            "Cố định chiều cao danh sách luôn chỉ hiển thị một công việc duy nhất"
-          ],
-          "answer": 0,
-          "explain_vi": "Đặt flex: 1 trên khung danh sách giúp nó lấy đúng khoảng không gian giữa tiêu đề và thanh nhập để cuộn độc lập. Nếu thiếu flex: 1, danh sách dài có thể giãn theo nội dung và đẩy thanh nhập trôi khỏi màn hình."
-        },
-        {
-          "id": "m04-l23-q02",
-          "item": "m04-l23-bo-cuc-ba-vung-flex",
-          "type": "phan-biet",
-          "q": "Điều gì dễ xảy ra nếu bọc FlatList trong một View không có flex: 1 và đặt thanh nhập ngay bên dưới?",
-          "options": [
-            "FlatList tự chuyển thành dạng lưới hai cột để vừa chiều ngang",
-            "Danh sách dài đẩy thanh nhập trôi khỏi màn hình",
-            "React Native báo lỗi biên dịch và dừng chạy ứng dụng ngay lập tức",
-            "Thanh nhập tự động nhảy lên trên đè vào phần tiêu đề của màn hình"
-          ],
-          "answer": 1,
-          "explain_vi": "Khi thiếu flex: 1 để giới hạn khung chứa, danh sách nở rộng theo nội dung làm thanh nhập ở dưới bị đẩy ra ngoài khung nhìn. React Native không báo lỗi biên dịch hay tự đổi bố cục lưới."
-        },
-        {
-          "id": "m04-l23-q03",
-          "item": "m04-l23-safe-area-view",
-          "type": "cong-dung-ra-ten",
-          "q": "Khi dựng màn hình Todo ở React Native 0.86, nên import SafeAreaView từ gói nào để tránh tai thỏ và thanh cử chỉ đáy?",
-          "options": [
-            "react-native (bản lõi cũ)",
-            "@expo/vector-icons (gói biểu tượng vector)",
-            "react-native-safe-area-context",
-            "expo-checkbox (gói ô đánh dấu hoàn thành)"
-          ],
-          "answer": 2,
-          "explain_vi": "SafeAreaView của react-native đã bị đánh dấu @deprecated ở React Native 0.86. Cách làm chuẩn là dùng SafeAreaView từ react-native-safe-area-context để hỗ trợ đồng nhất cả Android và iOS."
-        },
-        {
-          "id": "m04-l23-q04",
           "item": "m04-l23-safe-area-view",
           "type": "code-dien-cho-trong",
-          "q": "Màn hình Todo nằm trong Stack Navigator đã có sẵn header ở trên. Điền prop của SafeAreaView để chỉ áp vùng an toàn ở mép dưới.",
-          "code": "<SafeAreaView style={{ flex: 1 }} ____={['bottom']}>\n  <TodoContent />\n</SafeAreaView>",
+          "q": "Điền prop của SafeAreaView để chỉ chừa vùng an toàn ở mép trên và mép dưới.",
+          "code": "<SafeAreaView style={{ flex: 1 }} ____={['top', 'bottom']}>\n  <TodoContent />\n</SafeAreaView>",
           "options": [
             "mode",
             "insets",
+            "edges",
+            "padding"
+          ],
+          "answer": 2,
+          "explain_vi": "Prop edges chọn các cạnh áp vùng an toàn ('top', 'bottom', 'left', 'right'). insets là giá trị trả về từ hook useSafeAreaInsets, không phải prop của SafeAreaView."
+        },
+        {
+          "id": "m04-l23-q02",
+          "item": "m04-l23-safe-area-view",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn import đúng component SafeAreaView không bị cũ ở React Native 0.86, viết dòng nào?",
+          "options": [
+            "import { SafeAreaView } from 'react-native';",
+            "import { SafeAreaView } from 'react-native-safe-area-context';",
+            "import { SafeAreaProvider } from 'react-native-safe-area-context';",
+            "import { useSafeAreaInsets } from 'react-native-safe-area-context';"
+          ],
+          "answer": 1,
+          "explain_vi": "SafeAreaView cần import từ react-native-safe-area-context vì bản trong react-native đã cũ. SafeAreaProvider chỉ bọc ngoài cùng app, còn useSafeAreaInsets là hook."
+        },
+        {
+          "id": "m04-l23-q03",
+          "item": "m04-l23-gap",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính để tạo khoảng cách đều 8 dp giữa TextInput và nút Thêm.",
+          "code": "inputBar: {\n  flexDirection: 'row',\n  alignItems: 'center',\n  ____: 8,\n}",
+          "options": [
+            "margin",
             "padding",
-            "edges"
+            "inset",
+            "gap"
           ],
           "answer": 3,
-          "explain_vi": "Prop edges của SafeAreaView nhận mảng các cạnh cần áp khoảng đệm an toàn ('top', 'bottom', 'left', 'right'). Bỏ 'top' khi đã có header giúp tránh dư khoảng trống lặp đôi ở phía trên."
+          "explain_vi": "gap: 8 tạo khoảng trống chỉ giữa các phần tử con trong hàng Flexbox. padding đệm mép trong cả khung, margin tạo lề ngoài, còn inset đặt vị trí bốn cạnh."
+        },
+        {
+          "id": "m04-l23-q04",
+          "item": "m04-l23-gap",
+          "type": "code-lam-gi",
+          "q": "Thuộc tính gap: 10 trong đoạn style này ảnh hưởng thế nào tới Checkbox và Text?",
+          "code": "<View style={{ flexDirection: 'row', gap: 10 }}>\n  <Checkbox value={done} />\n  <Text>{title}</Text>\n</View>",
+          "options": [
+            "Cách nhau 10 dp ở giữa, không thêm lề hai mép ngoài",
+            "Đệm 10 dp quanh bốn cạnh trong của View",
+            "Tạo lề ngoài 10 dp đẩy View cha ra xa các phần tử khác",
+            "Tăng cỡ chữ của Text thêm 10 dp so với kích thước gốc"
+          ],
+          "answer": 0,
+          "explain_vi": "gap chỉ chèn khoảng trống giữa các phần tử anh em (Checkbox và Text), không thêm đệm hai mép như padding hay lề ngoài như margin."
         },
         {
           "id": "m04-l23-q05",
           "item": "m04-l23-flex-shrink",
-          "type": "ten-ra-cong-dung",
-          "q": "Trong một hàng ngang (flexDirection: 'row') gồm Checkbox, Text và nút xóa, đặt flexShrink: 1 cho Text có tác dụng gì?",
+          "type": "code-dien-cho-trong",
+          "q": "Điền style cho Text để tên công việc dài tự xuống dòng, không đẩy nút xóa tràn mép.",
+          "code": "<View style={{ flexDirection: 'row', flex: 1, gap: 10 }}>\n  <Checkbox value={done} />\n  <Text style={{ ____: 1 }}>{item.title}</Text>\n</View>",
           "options": [
-            "Cho phép chữ co lại và tự xuống dòng khi tiêu đề quá dài",
-            "Thu nhỏ cỡ chữ fontSize xuống một nửa",
-            "Giữ chữ nằm cố định trên một hàng và cắt bỏ phần dư ra ngoài màn hình",
-            "Cố định chiều rộng của chữ luôn bằng đúng kích thước nút xóa bên cạnh"
+            "flexGrow",
+            "flexShrink",
+            "aspectRatio",
+            "zIndex"
           ],
-          "answer": 0,
-          "explain_vi": "flexShrink: 1 (cùng flex: 1 trên nhóm bên trái) cho phép Text co chiều rộng vừa phần không gian còn lại và tự xuống dòng, không đẩy nút xóa tràn ra khỏi mép phải màn hình."
+          "answer": 1,
+          "explain_vi": "flexShrink: 1 cho phép Text co lại vừa phần ngang còn lại để tự xuống dòng. flexGrow giúp giãn ra chứ không co lại, còn aspectRatio giữ tỉ lệ khung."
         },
         {
           "id": "m04-l23-q06",
           "item": "m04-l23-flex-shrink",
           "type": "code-lam-gi",
-          "q": "Khi tiêu đề công việc dài tới 80 ký tự, cặp style flex: 1 và flexShrink: 1 dưới đây giúp giao diện hiển thị thế nào?",
+          "q": "Khi tiêu đề việc rất dài, cặp flex: 1 và flexShrink: 1 dưới đây giúp UI hiển thị sao?",
           "code": "<View style={{ flexDirection: 'row', alignItems: 'center' }}>\n  <View style={{ flexDirection: 'row', flex: 1, gap: 10 }}>\n    <Checkbox value={done} />\n    <Text style={{ flexShrink: 1 }}>{title}</Text>\n  </View>\n  <DeleteButton />\n</View>",
           "options": [
-            "Nút xóa bị đẩy trôi ra ngoài mép phải khiến người dùng không bấm được",
-            "Chữ tự xuống dòng gọn, nút xóa vẫn ở mép phải",
-            "Checkbox tự phóng to ra chiếm một nửa chiều ngang của cả màn hình",
-            "Toàn bộ dòng công việc tự chuyển từ xếp ngang sang xếp dọc theo cột"
+            "Thu nhỏ cỡ chữ để nằm gọn một dòng",
+            "Đẩy nút xóa ra khỏi mép phải màn hình",
+            "Chữ tự xuống dòng gọn, nút xóa giữ nguyên bên phải",
+            "Chuyển toàn bộ hàng ngang sang xếp dọc thành một cột"
           ],
-          "answer": 1,
-          "explain_vi": "Nhóm trái có flex: 1 chiếm đúng phần còn lại trước DeleteButton, còn Text có flexShrink: 1 nên co lại vừa khung và xuống dòng thay vì tràn đè nút xóa."
+          "answer": 2,
+          "explain_vi": "Nhóm trái có flex: 1 chiếm đúng chỗ trống trước DeleteButton, còn Text có flexShrink: 1 nên tự co lại và xuống dòng thay vì tràn đè nút xóa."
         },
         {
           "id": "m04-l23-q07",
-          "item": "m04-l23-gap",
-          "type": "cong-dung-ra-ten",
-          "q": "Muốn tạo khoảng trống 10 dp chỉ nằm giữa Checkbox và Text trong cùng một View Flexbox mà không gắn margin từng phần tử, dùng thuộc tính nào?",
+          "item": "m04-l23-checkbox",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của Checkbox (expo-checkbox) để truyền trạng thái hoàn thành.",
+          "code": "<Checkbox\n  ____={item.completed}\n  onValueChange={(next) => handleToggle(item.id, next)}\n/>",
           "options": [
-            "inset (vị trí các cạnh)",
-            "paddingHorizontal (đệm hai bên mép)",
-            "gap (khoảng hở giữa các con)",
-            "marginVertical (lề ngoài trên dưới)"
+            "checked",
+            "selected",
+            "disabled",
+            "value"
           ],
-          "answer": 2,
-          "explain_vi": "Thuộc tính gap đặt trên container Flexbox tạo khoảng cách đều giữa các phần tử con mà không thêm khoảng trống thừa ở hai mép ngoài. paddingHorizontal và marginVertical tác động lên biên khung chứ không tách giữa từng phần tử anh em."
+          "answer": 3,
+          "explain_vi": "Checkbox của expo-checkbox dùng prop value (boolean) để điều khiển trạng thái tích. disabled chỉ khóa bấm, còn Checkbox không có prop checked hay selected."
         },
         {
           "id": "m04-l23-q08",
-          "item": "m04-l23-gap",
-          "type": "code-dien-cho-trong",
-          "q": "Điền thuộc tính style để tạo khoảng cách đều 8 dp giữa TextInput và nút Thêm trên thanh nhập ngang.",
-          "code": "inputBar: {\n  flexDirection: 'row',\n  alignItems: 'center',\n  ____: 8,\n}",
+          "item": "m04-l23-checkbox",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn hiển thị ô tích màu xanh khi đã hoàn thành với expo-checkbox, viết dòng nào?",
           "options": [
-            "inset",
-            "padding",
-            "margin",
-            "gap"
+            "<Checkbox value={done} color={done ? '#2563eb' : undefined} />",
+            "<Checkbox checked={done} color='#2563eb' />",
+            "<Checkbox value={done} backgroundColor={done ? '#2563eb' : undefined} />",
+            "<Switch value={done} color={done ? '#2563eb' : undefined} />"
           ],
-          "answer": 3,
-          "explain_vi": "gap: 8 tạo khoảng hở 8 dp giữa các phần tử anh em trong hàng Flexbox. padding tạo đệm vào mép trong của cả khung, margin tạo lề bên ngoài khung, còn inset định vị vị trí bốn cạnh."
+          "answer": 0,
+          "explain_vi": "Checkbox nhận value (boolean) và prop color để đổi màu khi đã chọn. Không dùng checked hay backgroundColor trực tiếp làm prop, còn Switch là nút gạt không có prop color."
         },
         {
           "id": "m04-l23-q09",
           "item": "m04-l23-checkbox",
-          "type": "ten-ra-cong-dung",
-          "q": "Component Checkbox của gói expo-checkbox được dùng để làm gì?",
+          "type": "code-lam-gi",
+          "q": "Prop disabled={true} trên Checkbox dưới đây tạo ra kết quả gì?",
+          "code": "<Checkbox\n  value={item.completed}\n  onValueChange={handleToggle}\n  disabled={true}\n/>",
           "options": [
-            "Hiển thị ô đánh dấu đúng/sai chạy đa nền tảng",
-            "Mở hộp thoại xác nhận có nút Hủy",
-            "Hiển thị khung nhập văn bản nhiều dòng cho phần mô tả công việc",
-            "Hiển thị thanh kéo trượt để chọn mức độ ưu tiên từ thấp đến cao"
+            "Ẩn hẳn ô tích khỏi dòng công việc",
+            "Làm mờ ô tích và khóa không cho bấm",
+            "Tự bỏ tích và đổi value về giá trị false ngay",
+            "Xóa luôn callback onValueChange của cả danh sách"
           ],
-          "answer": 0,
-          "explain_vi": "Checkbox từ expo-checkbox cung cấp ô tích boolean chạy trên cả Android, iOS và web, thay cho việc React Native lõi không có sẵn component checkbox."
+          "answer": 1,
+          "explain_vi": "disabled={true} giữ nguyên hiển thị và trạng thái value hiện tại nhưng làm mờ ô tích và chặn người dùng bấm thay đổi."
         },
         {
           "id": "m04-l23-q10",
-          "item": "m04-l23-checkbox",
-          "type": "code-dien-cho-trong",
-          "q": "Điền prop của Checkbox (expo-checkbox) để truyền trạng thái hoàn thành kiểu boolean của công việc.",
-          "code": "<Checkbox\n  ____={item.completed}\n  onValueChange={() => handleToggle(item.id)}\n/>",
+          "item": "m04-l23-on-value-change",
+          "type": "code-lam-gi",
+          "q": "Khi Checkbox đang có value={false} và người dùng chạm vào, tham số next nhận giá trị nào?",
+          "code": "<Checkbox\n  value={done}\n  onValueChange={(next) => setDone(next)}\n/>",
           "options": [
-            "name",
-            "value",
-            "checked",
-            "selected"
+            "Giá trị false cũ trước khi chạm",
+            "Chuỗi 'checked' báo ô vừa được tích",
+            "Giá trị boolean true (trạng thái mới)",
+            "Object sự kiện có trường nativeEvent.value"
           ],
-          "answer": 1,
-          "explain_vi": "Checkbox của expo-checkbox dùng prop value (kiểu boolean, mặc định false) để quyết định ô đang được tích hay bỏ tích, không dùng checked hay selected."
+          "answer": 2,
+          "explain_vi": "onValueChange nhận trực tiếp boolean mới (từ false sang true) nên truyền thẳng vào setDone. Object chứa nativeEvent.value là tham số của onChange."
         },
         {
           "id": "m04-l23-q11",
-          "item": "m04-l23-checkbox",
-          "type": "phan-biet",
-          "q": "Khi dùng Checkbox của expo-checkbox, prop color khác prop disabled ở điểm nào?",
+          "item": "m04-l23-on-value-change",
+          "type": "cong-dung-ra-ten",
+          "q": "Trên Checkbox của expo-checkbox, muốn callback nhận thẳng giá trị true/false mới thì dùng prop nào?",
           "options": [
-            "Cả hai đều khóa tương tác của ô tích",
-            "color khóa khả năng chạm vào ô, còn disabled đổi màu dấu tích sang xanh",
-            "color đổi màu ô khi chọn, còn disabled làm mờ và khóa chạm",
-            "color chỉ hoạt động trên iOS, còn disabled chỉ có tác dụng trên Android"
+            "onPress",
+            "onChange",
+            "onSubmitEditing",
+            "onValueChange"
           ],
-          "answer": 2,
-          "explain_vi": "color đặt màu nền/dấu tích cho Checkbox (thường truyền có điều kiện khi đã chọn), còn disabled={true} làm ô mờ đi và chặn mọi thao tác bấm."
+          "answer": 3,
+          "explain_vi": "onValueChange đưa thẳng boolean mới để cập nhật state gọn hơn. onChange trả object sự kiện native, còn onPress và onSubmitEditing là prop của nút bấm và TextInput."
         },
         {
           "id": "m04-l23-q12",
-          "item": "m04-l23-on-value-change",
-          "type": "code-lam-gi",
-          "q": "Khi người dùng chạm vào một Checkbox đang có value={false}, callback onValueChange nhận tham số next là gì?",
-          "code": "<Checkbox\n  value={done}\n  onValueChange={(next) => setDone(next)}\n/>",
+          "item": "m04-l23-ionicons",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của Ionicons để chọn biểu tượng thùng rác cỡ 22 dp màu đỏ.",
+          "code": "<Ionicons ____=\"trash-outline\" size={22} color=\"#dc2626\" />",
           "options": [
-            "Một object sự kiện native có chứa trường nativeEvent.target",
-            "Chuỗi ký tự 'checked' để báo rằng ô tích vừa được người dùng chọn",
-            "Giá trị false cũ trước thời điểm người dùng chạm vào ô đánh dấu",
-            "Giá trị boolean true là trạng thái mới của ô"
+            "name",
+            "source",
+            "glyph",
+            "iconName"
           ],
-          "answer": 3,
-          "explain_vi": "onValueChange nhận trực tiếp giá trị boolean mới (từ false chuyển sang true) nên có thể truyền thẳng vào setter setDone. Object sự kiện là tham số của onChange, không phải onValueChange."
+          "answer": 0,
+          "explain_vi": "Ionicons dùng prop name để chọn tên biểu tượng theo danh mục icons.expo.fyi. source là prop của thẻ Image, không dùng cho Ionicons."
         },
         {
           "id": "m04-l23-q13",
-          "item": "m04-l23-on-value-change",
-          "type": "phan-biet",
-          "q": "Trên Checkbox của expo-checkbox, vì sao thường ưu tiên onValueChange thay vì onChange?",
+          "item": "m04-l23-ionicons",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn hiện icon thùng rác từ @expo/vector-icons màu đỏ cỡ 22 dp, viết dòng nào?",
           "options": [
-            "onValueChange đưa thẳng boolean, onChange đưa event",
-            "onChange chỉ chạy được trên web",
-            "onValueChange tự cập nhật state mà không cần gọi lại hàm setter",
-            "onChange chỉ kích hoạt một lần duy nhất khi màn hình vừa mới mount"
+            "<Image name=\"trash-outline\" size={22} />",
+            "<Ionicons name=\"trash-outline\" size={22} color=\"#dc2626\" />",
+            "<Ionicons source=\"trash-outline\" size={22} color=\"#dc2626\" />",
+            "<Ionicons name=\"trash-outline\" width={22} color=\"#dc2626\" />"
           ],
-          "answer": 0,
-          "explain_vi": "onValueChange có chữ ký (value: boolean) => void nên gọn và dễ nối với state hơn. onChange nhận event object phải đọc qua nativeEvent.value; cả hai đều cần bạn tự cập nhật state."
+          "answer": 1,
+          "explain_vi": "Ionicons nhận ba prop chính là name, size và color. Không dùng source (của Image) hay width thay cho size."
         },
         {
           "id": "m04-l23-q14",
-          "item": "m04-l23-ionicons",
-          "type": "cong-dung-ra-ten",
-          "q": "Muốn hiển thị biểu tượng thùng rác có sẵn trong dự án Expo mà không cần tự thêm file ảnh PNG, component nào thuộc @expo/vector-icons hay dùng?",
+          "item": "m04-l23-hit-slop",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của Pressable để mở rộng vùng bấm quanh icon thêm 8 dp mà không đổi layout.",
+          "code": "<Pressable onPress={() => handleDelete(item.id)} ____={8}>\n  <Ionicons name=\"trash-outline\" size={22} color=\"#dc2626\" />\n</Pressable>",
           "options": [
-            "Image của gói react-native",
-            "Ionicons từ @expo/vector-icons",
-            "Checkbox từ thư viện expo-checkbox",
-            "SafeAreaView từ safe-area-context"
+            "disabled",
+            "delayLongPress",
+            "hitSlop",
+            "android_ripple"
           ],
-          "answer": 1,
-          "explain_vi": "Ionicons (import từ @expo/vector-icons/Ionicons hoặc @expo/vector-icons) hiển thị icon vector sắc nét ở mọi kích thước thông qua name, size và color, không cần quản lý ảnh PNG thủ công."
+          "answer": 2,
+          "explain_vi": "hitSlop={8} mở rộng vùng cảm ứng vô hình thêm 8 dp quanh biên nút mà giữ nguyên kích thước hiển thị. delayLongPress đặt độ trễ nhấn giữ, còn android_ripple tạo hiệu ứng gợn sóng."
         },
         {
           "id": "m04-l23-q15",
-          "item": "m04-l23-ionicons",
-          "type": "code-dien-cho-trong",
-          "q": "Điền bộ prop chuẩn của Ionicons để hiện biểu tượng thùng rác cỡ 22 dp màu đỏ.",
-          "code": "<Ionicons ____=\"trash-outline\" size={22} color=\"#dc2626\" />",
-          "options": [
-            "src",
-            "source",
-            "name",
-            "glyph"
-          ],
-          "answer": 2,
-          "explain_vi": "Ionicons dùng prop name để chọn tên biểu tượng (tra trên icons.expo.fyi), kết hợp size và color. source là prop của Image chứ không phải của Ionicons."
-        },
-        {
-          "id": "m04-l23-q16",
-          "item": "m04-l23-hit-slop",
-          "type": "ten-ra-cong-dung",
-          "q": "Prop hitSlop trên Pressable hoặc TouchableOpacity dùng để làm gì?",
-          "options": [
-            "Đặt độ trễ trước khi chạy onPress",
-            "Tăng padding làm nút to lên và đẩy các phần tử nằm kế bên ra xa",
-            "Giới hạn số lần người dùng bấm liên tiếp vào nút trong một giây",
-            "Mở rộng vùng chạm quanh nút, giữ nguyên kích thước"
-          ],
-          "answer": 3,
-          "explain_vi": "hitSlop mở rộng vùng chạm vô hình xung quanh biên nút để ngón tay dễ bấm vào icon nhỏ hơn, nhưng không làm thay đổi kích thước hay bố cục các phần tử lân cận như padding."
-        },
-        {
-          "id": "m04-l23-q17",
           "item": "m04-l23-hit-slop",
           "type": "code-lam-gi",
-          "q": "Thêm hitSlop={8} cho nút xóa chứa icon 22 dp mang lại kết quả gì?",
+          "q": "Thêm hitSlop={8} vào nút xóa chứa icon 22 dp dưới đây có tác dụng gì?",
           "code": "<Pressable onPress={() => onDelete(item.id)} hitSlop={8}>\n  <Ionicons name=\"trash-outline\" size={22} color=\"#dc2626\" />\n</Pressable>",
           "options": [
-            "Chạm lệch mép icon tối đa 8 dp vẫn chạy onDelete",
-            "Biểu tượng thùng rác tự phóng to từ 22 dp lên thành 38 dp khi hiện",
-            "Chèn thêm lề ngoài 8 dp quanh nút làm tăng chiều cao hàng công việc",
-            "Phải giữ ngón tay trên biểu tượng đủ 8 giây thì hàm onDelete mới chạy"
-          ],
-          "answer": 0,
-          "explain_vi": "hitSlop={8} mở rộng vùng cảm ứng thêm 8 dp về bốn phía của Pressable mà giữ nguyên kích thước 22 dp và layout của hàng công việc."
-        },
-        {
-          "id": "m04-l23-q18",
-          "item": "m04-l23-hit-slop",
-          "type": "phan-biet",
-          "q": "So với gắn onPress trực tiếp lên thẻ Ionicons, bọc Ionicons trong Pressable kèm hitSlop có lợi ích nào?",
-          "options": [
-            "Vì Ionicons không có prop onPress",
-            "Có phản hồi nhấn rõ và mở rộng vùng bấm dễ chạm",
-            "Giúp Ionicons tự đổi màu sang xanh lá mỗi khi công việc hoàn thành",
-            "Giúp biểu tượng bỏ qua prop name mà vẫn tự hiện đúng hình thùng rác"
-          ],
-          "answer": 1,
-          "explain_vi": "Ionicons kế thừa TextProps nên vẫn có onPress, nhưng vùng bấm chỉ nhỏ bằng icon và khó tùy biến phản hồi nhấn. Bọc bằng Pressable cùng hitSlop giúp người dùng bấm chuẩn hơn và dễ thêm hiệu ứng khi nhấn."
-        },
-        {
-          "id": "m04-l23-q19",
-          "item": "m04-l23-tach-component-todo-item",
-          "type": "ten-ra-cong-dung",
-          "q": "Trong thanh nhập việc nằm ngang gồm TextInput và nút Thêm, đặt flex: 1 trên TextInput để làm gì?",
-          "options": [
-            "Cho phép nhập nhiều dòng văn bản",
-            "Tự xóa sạch chữ bên trong TextInput ngay sau khi bấm nút Thêm",
-            "Giãn kín chiều ngang còn lại bên cạnh nút Thêm",
-            "Tự ẩn bàn phím ảo khi người dùng chạm vào phần trống thanh nhập"
-          ],
-          "answer": 2,
-          "explain_vi": "flex: 1 trong hàng ngang giúp TextInput linh hoạt chiếm hết chiều rộng trống bên trái nút Thêm trên mọi cỡ màn hình, thay vì gán cứng width cố định dễ tràn hoặc dư."
-        },
-        {
-          "id": "m04-l23-q20",
-          "item": "m04-l23-tach-component-todo-item",
-          "type": "cong-dung-ra-ten",
-          "q": "Khi tách mỗi dòng công việc thành component con TodoItem, component này nên giao tiếp với màn hình cha theo cách nào?",
-          "options": [
-            "Sửa trực tiếp object item từ props",
-            "Tự tạo một mảng useState chứa toàn bộ danh sách công việc bên trong",
-            "Đọc trực tiếp biến state cục bộ của màn hình cha không cần qua props",
-            "Nhận item và callback (onToggle, onDelete) qua props"
+            "Phóng to icon lên 38 dp khi hiển thị",
+            "Chèn thêm lề ngoài 8 dp đẩy chữ bên cạnh",
+            "Phải nhấn giữ đủ 8 giây mới gọi onDelete",
+            "Chạm lệch ra ngoài mép icon 8 dp vẫn ăn"
           ],
           "answer": 3,
-          "explain_vi": "Theo luồng dữ liệu một chiều, màn hình cha giữ state danh sách công việc và truyền item cùng các hàm callback xuống TodoItem qua props; component con chỉ hiển thị và gọi callback khi có thao tác."
+          "explain_vi": "hitSlop={8} mở rộng vùng nhận chạm thêm 8 dp về bốn phía nhưng không làm to icon 22 dp hay đổi bố cục hàng công việc."
         }
       ]
     },
@@ -434,6 +352,11 @@
       "theory": {
         "intro_vi": "Sau khi dựng xong giao diện, bước tiếp theo là nối dữ liệu để hiển thị danh sách công việc bằng FlatList và cho phép người dùng thêm việc mới. Bài này tập trung vào định nghĩa kiểu Todo bằng TypeScript, dùng keyExtractor và ListEmptyComponent đúng cách, kiểm tra chuỗi rỗng với trim(), tạo id duy nhất không trùng, cập nhật state mảng bất biến và hỗ trợ gửi nhanh từ bàn phím ảo.",
         "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Thuộc đoạn code này là đủ để render danh sách và thêm công việc mới trong Todo List App:\n\n```tsx\n// 1. Định nghĩa kiểu Todo và khởi tạo state mảng rỗng có generic\ntype Todo = { id: string; title: string; completed: boolean };\nconst [title, setTitle] = useState('');\nconst [todos, setTodos] = useState<Todo[]>([]);\n\n// 2. Thêm việc mới: trim() -> tạo id không trùng -> spread -> xóa trắng\nconst handleAdd = () => {\n  const cleaned = title.trim();                     // cắt khoảng trắng hai đầu\n  if (!cleaned) return;                             // chặn chuỗi rỗng hoặc toàn dấu cách\n  const newTodo: Todo = { id: Date.now().toString(), title: cleaned, completed: false };\n  setTodos((prev) => [...prev, newTodo]);           // tạo mảng mới (không dùng push)\n  setTitle('');                                     // xóa trắng ô nhập sau khi thêm\n};\n\n// 3. Render bằng FlatList và cho phép gửi nhanh từ bàn phím ảo\n<FlatList\n  data={todos}\n  keyExtractor={(item) => item.id}                  // trả chuỗi key duy nhất\n  renderItem={({ item }) => <TodoItem item={item} />}\n  ListEmptyComponent={<Text>Chưa có việc nào</Text>} // tự hiện khi todos rỗng\n/>\n<TextInput\n  value={title}\n  onChangeText={setTitle}\n  returnKeyType=\"done\"\n  onSubmitEditing={handleAdd}                       // bấm Done trên bàn phím để thêm\n/>\n```\n\n- Không dùng `todos.push(newTodo)` vì giữ nguyên tham chiếu mảng khiến `FlatList` không render lại.\n- Tránh dùng `todos.length + 1` hay `index` làm key vì sau khi xóa rồi thêm mới dễ bị trùng id hoặc lệch trạng thái.\n- Nếu `item.id` là kiểu `number`, nhớ chuyển sang chuỗi trong `keyExtractor`: `String(item.id)`."
+          },
           {
             "id": "s1",
             "title": "Định nghĩa kiểu Todo và khởi tạo State với TypeScript",
@@ -461,14 +384,12 @@
           }
         ],
         "recap_vi": [
-          "Khai báo type Todo rõ ràng và truyền generic useState<Todo[]>([]) vì mảng rỗng không tự suy luận được kiểu phần tử.",
-          "keyExtractor của FlatList bắt buộc trả chuỗi string duy nhất; tránh dùng index làm key khi danh sách có thêm hoặc xóa.",
-          "Dùng ListEmptyComponent của FlatList để tự động hiển thị thông báo khi mảng công việc rỗng.",
-          "Luôn gọi title.trim() trước khi kiểm tra rỗng để chặn chuỗi chỉ chứa khoảng trắng và làm sạch tiêu đề trước khi lưu.",
-          "Không dùng todos.length + 1 để tạo id vì dễ trùng sau khi xóa; dùng Date.now().toString(), Math.max + 1 hoặc UUID.",
-          "Thêm phần tử bất biến bằng setTodos(prev => [...prev, newTodo]) hoặc [newTodo, ...prev]; không dùng push vì FlatList không nhận ra thay đổi.",
-          "Luồng thêm việc: trim() kiểm tra rỗng → tạo object todo → cập nhật state bất biến → setTitle('') xóa trắng ô nhập.",
-          "Dùng onSubmitEditing kết hợp returnKeyType để thêm việc từ bàn phím; đặt submitBehavior='submit' (thay blurOnSubmit đã deprecated) nếu muốn giữ focus nhập liên tiếp."
+          "Truyền generic useState<Todo[]>([]) vì mảng rỗng không tự suy luận được kiểu phần tử.",
+          "keyExtractor của FlatList bắt buộc trả chuỗi string duy nhất; tránh dùng index làm key.",
+          "Dùng ListEmptyComponent để FlatList tự hiện thông báo khi mảng todos rỗng.",
+          "Luôn gọi title.trim() trước khi kiểm tra rỗng để chặn chuỗi chỉ gồm khoảng trắng.",
+          "Tạo id bằng Date.now().toString() thay vì todos.length + 1 để không bị trùng id sau khi xóa.",
+          "Thêm todo bất biến bằng setTodos(prev => [...prev, newTodo]) rồi xóa trắng bằng setTitle(''); gắn onSubmitEditing để thêm từ bàn phím."
         ],
         "sources": [
           "https://reactnative.dev/docs/flatlist",
@@ -480,85 +401,66 @@
       "items": [
         {
           "id": "m04-l24-todo-state-typing",
-          "section": "s1",
-          "name": "Khai báo type Todo và useState<Todo[]>",
+          "section": "cot-loi",
+          "name": "useState<Todo[]>",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Định nghĩa cấu trúc công việc và truyền generic cho useState để TypeScript kiểm tra kiểu phần tử của mảng rỗng.",
+          "purpose_vi": "Truyền generic mảng Todo cho useState khi khởi tạo mảng rỗng.",
           "source": "docs:https://react.dev/learn/typescript"
         },
         {
           "id": "m04-l24-key-extractor",
-          "section": "s2",
+          "section": "cot-loi",
           "name": "keyExtractor",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Hàm trích chuỗi key duy nhất từ id cho từng mục trong FlatList, tránh lệch trạng thái khi thêm hoặc xóa.",
+          "purpose_vi": "Trích chuỗi key duy nhất từ id cho mỗi dòng trong FlatList.",
           "source": "docs:https://reactnative.dev/docs/flatlist#keyextractor"
         },
         {
           "id": "m04-l24-list-empty-component",
-          "section": "s2",
+          "section": "cot-loi",
           "name": "ListEmptyComponent",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Component hoặc phần tử JSX hiển thị tự động của FlatList khi mảng danh sách công việc đang rỗng.",
+          "purpose_vi": "Component hiện tự động khi mảng data của FlatList đang rỗng.",
           "source": "docs:https://reactnative.dev/docs/flatlist#listemptycomponent"
         },
         {
           "id": "m04-l24-validate-trim",
-          "section": "s3",
-          "name": "Kiểm tra đầu vào bằng trim()",
+          "section": "cot-loi",
+          "name": "trim()",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Loại khoảng trắng đầu/cuối và chặn tạo công việc rỗng hoặc chỉ toàn dấu cách trước khi thêm vào state.",
+          "purpose_vi": "Cắt khoảng trắng đầu cuối và chặn thêm việc chỉ toàn dấu cách.",
           "source": "docs:https://reactnative.dev/docs/textinput"
         },
         {
           "id": "m04-l24-sinh-id-duy-nhat",
-          "section": "s4",
-          "name": "Sinh id duy nhất cho Todo",
+          "section": "cot-loi",
+          "name": "Date.now().toString()",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Tạo mã định danh không trùng sau khi xóa rồi thêm mới (Date.now, Math.max + 1, UUID), tránh dùng length + 1.",
+          "purpose_vi": "Sinh id chuỗi không bị trùng sau khi xóa rồi thêm todo mới.",
           "source": "docs:https://reactnative.dev/docs/flatlist#keyextractor"
         },
         {
           "id": "m04-l24-them-bat-bien-spread",
-          "section": "s4",
-          "name": "Thêm phần tử bất biến bằng spread",
+          "section": "cot-loi",
+          "name": "[...prev, newTodo]",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Dùng functional update với spread tạo mảng mới để FlatList nhận ra thay đổi và render lại, không dùng push.",
-          "source": "docs:https://react.dev/learn/updating-arrays-in-state"
-        },
-        {
-          "id": "m04-l24-luong-add-todo",
-          "section": "s5",
-          "name": "Luồng thêm công việc mới",
-          "kind": "flow",
-          "pkg": "",
-          "purpose_vi": "Thứ tự chuẩn: kiểm tra trim() → tạo object todo có id → cập nhật state mảng bất biến → xóa trắng ô nhập.",
+          "purpose_vi": "Tạo mảng mới khi thêm todo để FlatList nhận ra và render lại.",
           "source": "docs:https://react.dev/learn/updating-arrays-in-state"
         },
         {
           "id": "m04-l24-on-submit-editing",
-          "section": "s5",
+          "section": "cot-loi",
           "name": "onSubmitEditing",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Callback của TextInput chạy khi bấm phím xác nhận trên bàn phím ảo, dùng để thêm nhanh công việc.",
+          "purpose_vi": "Callback của TextInput chạy khi bấm phím xác nhận trên bàn phím ảo.",
           "source": "docs:https://reactnative.dev/docs/textinput#onsubmitediting"
-        },
-        {
-          "id": "m04-l24-submit-behavior",
-          "section": "s5",
-          "name": "submitBehavior",
-          "kind": "prop",
-          "pkg": "react-native",
-          "purpose_vi": "Quy định TextInput giữ focus ('submit') hay bỏ focus ('blurAndSubmit') khi người dùng bấm phím xác nhận.",
-          "source": "docs:https://reactnative.dev/docs/textinput#submitbehavior",
-          "note_vi": "Thay thế prop blurOnSubmit đã @deprecated ở React Native 0.86."
         }
       ],
       "questions": [
@@ -566,8 +468,8 @@
           "id": "m04-l24-q01",
           "item": "m04-l24-todo-state-typing",
           "type": "code-dien-cho-trong",
-          "q": "Điền phần khai báo generic cho useState để khởi tạo mảng công việc rỗng có kiểu phần tử là Todo.",
-          "code": "const [todos, setTodos] = useState____([]);",
+          "q": "Điền generic cho useState để khởi tạo mảng công việc rỗng có kiểu phần tử là Todo.",
+          "code": "type Todo = { id: string; title: string; completed: boolean };\nconst [todos, setTodos] = useState____([]);",
           "options": [
             "<Todo[]>",
             "<Todo>",
@@ -575,242 +477,189 @@
             "<Todo | null>"
           ],
           "answer": 0,
-          "explain_vi": "Mảng rỗng [] không đủ thông tin để TypeScript tự suy luận kiểu phần tử, nên cần truyền generic <Todo[]>. <Todo> là một object đơn lẻ, <string[]> là mảng chuỗi, còn <Todo | null> không phải mảng."
+          "explain_vi": "Mảng rỗng [] không đủ để TypeScript tự suy luận kiểu phần tử nên phải viết <Todo[]>. <Todo> chỉ là một object đơn lẻ, còn <string[]> là mảng chuỗi."
         },
         {
           "id": "m04-l24-q02",
           "item": "m04-l24-todo-state-typing",
-          "type": "ten-ra-cong-dung",
-          "q": "Truyền generic <Todo[]> vào useState<Todo[]>([]) có tác dụng gì?",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn khai báo state mảng Todo ban đầu rỗng trong TypeScript, viết dòng nào đúng?",
           "options": [
-            "Để React Native tự động lưu mảng công việc xuống bộ nhớ thiết bị",
-            "Cho TypeScript biết kiểu phần tử trong mảng rỗng",
-            "Để giới hạn danh sách chỉ được chứa tối đa một kiểu chuỗi duy nhất",
-            "Để FlatList bỏ qua bước kiểm tra keyExtractor khi vẽ các dòng việc"
+            "const [todos, setTodos] = useState([]);",
+            "const [todos, setTodos] = useState<Todo[]>([]);",
+            "const [todos, setTodos] = useState<Todo | undefined>([]);",
+            "const [todos, setTodos] = useState<Todo>([]);"
           ],
           "answer": 1,
-          "explain_vi": "Khai báo useState<Todo[]>([]) giúp TypeScript hiểu todos là mảng các Todo, từ đó gợi ý đúng thuộc tính và báo lỗi ngay nếu gõ nhầm tên trường hay truyền sai kiểu dữ liệu."
+          "explain_vi": "Truyền <Todo[]> giúp TypeScript hiểu todos là mảng các Todo. Bỏ generic sẽ suy thành never[], còn <Todo> hay <Todo | undefined> không khớp kiểu mảng []."
         },
         {
           "id": "m04-l24-q03",
           "item": "m04-l24-key-extractor",
-          "type": "ten-ra-cong-dung",
-          "q": "Prop keyExtractor của FlatList dùng để làm gì?",
+          "type": "code-dien-cho-trong",
+          "q": "Mỗi todo có item.id kiểu number. Điền biểu thức trả về đúng kiểu string cho keyExtractor.",
+          "code": "<FlatList\n  data={todos}\n  keyExtractor={(item) => ____}\n  renderItem={renderTodo}\n/>",
           "options": [
-            "Sắp xếp danh sách theo thứ tự id",
-            "Chuyển toàn bộ mảng dữ liệu công việc sang định dạng chuỗi JSON để lưu",
-            "Trích chuỗi key duy nhất để FlatList theo dõi từng mục",
-            "Tự động tạo id ngẫu nhiên cho các công việc mới chưa có thuộc tính id"
+            "item.id + 1",
+            "Number(item.id)",
+            "String(item.id)",
+            "JSON.stringify(item)"
           ],
           "answer": 2,
-          "explain_vi": "keyExtractor nhận từng phần tử và trả về một chuỗi key duy nhất giúp React và FlatList nhận diện chính xác mục nào được thêm, xóa hay đổi chỗ. Nó không tự tạo id hay sắp xếp mảng."
+          "explain_vi": "keyExtractor bắt buộc trả chuỗi string nên cần String(item.id) hoặc item.id.toString(). item.id + 1 và Number(item.id) trả về số; JSON.stringify(item) thừa và đổi theo nội dung."
         },
         {
           "id": "m04-l24-q04",
           "item": "m04-l24-key-extractor",
           "type": "phan-biet",
-          "q": "Vì sao trong danh sách Todo có thêm và xóa, nên dùng String(item.id) trong keyExtractor thay vì dùng index của mảng?",
+          "q": "Trong Todo List có thêm và xóa, vì sao không nên dùng index trong keyExtractor?",
           "options": [
-            "Vì index không chuyển sang chuỗi được",
-            "Vì FlatList cấm hoàn toàn việc nhận tham số index trong hàm keyExtractor",
-            "Vì dùng index khiến FlatList không thể cuộn dọc trên thiết bị Android",
-            "Khi xóa hoặc chèn đầu, index dịch chuyển dễ làm lệch trạng thái"
+            "Vì FlatList không truyền tham số index vào hàm keyExtractor",
+            "Vì dùng index khiến FlatList không cuộn được trên Android",
+            "Vì số index không thể chuyển thành chuỗi ký tự string được",
+            "Xóa hay chèn đầu làm index dịch chuyển, dễ lệch dòng"
           ],
           "answer": 3,
-          "explain_vi": "Khi xóa phần tử hoặc thêm mới lên đầu mảng, index của các phần tử phía sau bị đổi hết khiến React tái sử dụng nhầm component cũ. Dùng id ổn định bảo đảm mỗi công việc luôn giữ đúng danh tính."
+          "explain_vi": "Khi xóa mục hoặc thêm lên đầu mảng, index các mục phía sau đổi hết khiến React nhận nhầm component cũ. Dùng id ổn định giúp mỗi việc giữ đúng trạng thái."
         },
         {
           "id": "m04-l24-q05",
-          "item": "m04-l24-key-extractor",
-          "type": "code-dien-cho-trong",
-          "q": "Mỗi object todo có item.id kiểu number. Điền biểu thức đúng kiểu trả về của keyExtractor.",
-          "code": "<FlatList\n  data={todos}\n  keyExtractor={(item) => ____}\n  renderItem={renderTodo}\n/>",
+          "item": "m04-l24-list-empty-component",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn FlatList tự hiện 'Chưa có việc nào' khi mảng todos rỗng, thêm prop nào?",
           "options": [
-            "String(item.id)",
-            "item.id + 1",
-            "JSON.stringify(item)",
-            "Number(item.title)"
+            "ListEmptyComponent",
+            "ListFooterComponent",
+            "ListHeaderComponent",
+            "ItemSeparatorComponent"
           ],
           "answer": 0,
-          "explain_vi": "keyExtractor bắt buộc trả về string, nên khi item.id là number phải chuyển thành chuỗi bằng String(item.id) hoặc item.id.toString(). item.id + 1 và Number(...) trả về number; JSON.stringify(item) vừa dài vừa đổi theo nội dung."
+          "explain_vi": "ListEmptyComponent chỉ render khi data là mảng rỗng []. ListHeaderComponent, ListFooterComponent hiện ở đầu/cuối, còn ItemSeparatorComponent vẽ vạch ngăn."
         },
         {
           "id": "m04-l24-q06",
           "item": "m04-l24-list-empty-component",
-          "type": "cong-dung-ra-ten",
-          "q": "Muốn FlatList tự hiện dòng thông báo \"Chưa có công việc nào\" khi mảng todos rỗng mà không viết if/else bên ngoài, dùng prop nào?",
+          "type": "code-lam-gi",
+          "q": "Khi mảng todos có 2 công việc đều đã hoàn thành, đoạn FlatList này hiện gì?",
+          "code": "<FlatList\n  data={todos}\n  keyExtractor={(item) => item.id}\n  renderItem={renderTodo}\n  ListEmptyComponent={<Text>Chưa có việc nào</Text>}\n/>",
           "options": [
-            "ItemSeparatorComponent",
-            "ListEmptyComponent",
-            "ListFooterComponent",
-            "ListHeaderComponent"
+            "Chỉ hiện chữ 'Chưa có việc nào'",
+            "Hiện 2 dòng việc, không hiện chữ trống",
+            "Hiện 2 dòng việc rồi hiện chữ trống ở cuối",
+            "Ẩn cả danh sách vì không còn việc chưa xong"
           ],
           "answer": 1,
-          "explain_vi": "ListEmptyComponent hiển thị tự động khi mảng data rỗng. ItemSeparatorComponent vẽ đường ngăn giữa hai mục, còn Header/Footer hiển thị ở đầu hoặc cuối danh sách."
+          "explain_vi": "ListEmptyComponent chỉ xuất hiện khi mảng data rỗng ([]). Miễn todos còn phần tử, dù đã completed hết, FlatList vẫn render các dòng bằng renderItem."
         },
         {
           "id": "m04-l24-q07",
-          "item": "m04-l24-list-empty-component",
+          "item": "m04-l24-validate-trim",
           "type": "code-lam-gi",
-          "q": "Prop ListEmptyComponent trong đoạn FlatList này hoạt động thế nào?",
-          "code": "<FlatList\n  data={todos}\n  keyExtractor={(item) => item.id}\n  renderItem={renderTodo}\n  ListEmptyComponent={<Text>Chưa có việc nào</Text>}\n/>",
+          "q": "Nếu người dùng chỉ gõ 3 dấu cách '   ' rồi bấm Thêm, đoạn code này làm gì?",
+          "code": "const handleAdd = () => {\n  const cleaned = title.trim();\n  if (!cleaned) return;\n  setTodos((prev) => [...prev, createTodo(cleaned)]);\n};",
           "options": [
-            "Luôn hiện dòng chữ ở cuối danh sách",
-            "Chỉ hiện dòng chữ khi tất cả công việc trong mảng đều đã hoàn thành",
-            "Hiện thông báo này tự động khi mảng todos không có phần tử",
-            "Tự động ẩn hoàn toàn FlatList cùng phần tiêu đề khi mảng todos rỗng"
+            "Thêm một công việc có tiêu đề rỗng",
+            "Báo lỗi đỏ và dừng chạy toàn bộ app",
+            "Dừng sớm ở return, không thêm việc mới",
+            "Tự đổi 3 dấu cách thành tiêu đề mặc định mới"
           ],
           "answer": 2,
-          "explain_vi": "ListEmptyComponent chỉ được render khi data là mảng rỗng []. Khi todos có ít nhất một công việc (kể cả đã hoàn thành hết), FlatList sẽ vẽ các dòng việc bằng renderItem."
+          "explain_vi": "trim() cắt sạch khoảng trắng hai đầu nên '   '.trim() thành chuỗi rỗng '', khiến !cleaned là true và hàm thoát sớm. Nếu bỏ trim(), chuỗi toàn dấu cách vẫn bị thêm."
         },
         {
           "id": "m04-l24-q08",
           "item": "m04-l24-validate-trim",
-          "type": "code-lam-gi",
-          "q": "Hai dòng đầu tiên trong đoạn code xử lý thêm công việc này có tác dụng gì?",
-          "code": "const cleaned = title.trim();\nif (!cleaned) return;\nsetTodos(prev => [...prev, createTodo(cleaned)]);",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức chuỗi để cắt khoảng trắng thừa ở hai đầu trước khi kiểm tra rỗng.",
+          "code": "const cleaned = title.____();\nif (!cleaned) return;",
           "options": [
-            "Xóa mọi dấu cách ở giữa câu tiêu đề",
-            "Đổi toàn bộ chữ cái trong tiêu đề công việc sang dạng chữ thường hết",
-            "Chặn thêm công việc nếu tiêu đề trùng với một công việc đã tạo trước đó",
-            "Cắt khoảng trắng hai đầu và bỏ qua nếu tiêu đề chỉ có dấu cách"
+            "split",
+            "slice",
+            "replace",
+            "trim"
           ],
           "answer": 3,
-          "explain_vi": "trim() chỉ cắt khoảng trắng ở đầu và cuối chuỗi (không xóa dấu cách giữa các từ). Nếu chuỗi sau khi trim là rỗng thì lệnh return chặn việc thêm todo trắng."
+          "explain_vi": "trim() bỏ khoảng trắng thừa đầu và cuối chuỗi mà không làm mất dấu cách giữa các từ. split tách chuỗi thành mảng, slice cắt theo vị trí, replace cần tham số."
         },
         {
           "id": "m04-l24-q09",
-          "item": "m04-l24-validate-trim",
-          "type": "phan-biet",
-          "q": "Kiểm tra if (!title.trim()) khác if (!title) ở trường hợp nào?",
+          "item": "m04-l24-sinh-id-duy-nhat",
+          "type": "code-dien-cho-trong",
+          "q": "Điền cách tạo id chuỗi duy nhất cục bộ để không bị trùng key khi xóa rồi thêm todo.",
+          "code": "const newTodo: Todo = {\n  id: ____,\n  title: cleaned,\n  completed: false,\n};",
           "options": [
-            "Chặn được cả chuỗi toàn dấu cách như '   '",
-            "Chỉ chạy được trên máy Android",
-            "Tự động xóa luôn giá trị đang lưu trong state title ngay khi kiểm tra",
-            "Kiểm tra độ dài tiêu đề phải lớn hơn mười ký tự mới cho phép thêm mới"
+            "Date.now().toString()",
+            "String(todos.length)",
+            "String(todos.length + 1)",
+            "cleaned.toLowerCase()"
           ],
           "answer": 0,
-          "explain_vi": "Chuỗi chỉ gồm khoảng trắng như '   ' có độ dài khác 0 nên !title là false (vẫn cho qua), còn !title.trim() trả về true nên chặn được việc thêm dòng trống."
+          "explain_vi": "Date.now().toString() sinh chuỗi mốc thời gian nên tránh trùng id sau khi xóa. todos.length + 1 dễ trùng với mục còn lại, còn tiêu đề cũng có thể gõ trùng nhau."
         },
         {
           "id": "m04-l24-q10",
           "item": "m04-l24-sinh-id-duy-nhat",
-          "type": "phan-biet",
-          "q": "Vì sao dùng todos.length + 1 để tạo id cho công việc mới dễ gây lỗi?",
+          "type": "code-lam-gi",
+          "q": "Mảng todos đang có id 1, 2, 3. Xóa mục id=2 rồi chạy dòng dưới để thêm mới thì gặp lỗi gì?",
+          "code": "const newTodo = { id: todos.length + 1, title: cleaned, completed: false };",
           "options": [
-            "Vì thuộc tính length của mảng luôn trả về chuỗi ký tự thay vì kiểu số",
-            "Xóa mục cũ rồi thêm mới sẽ sinh id trùng với mục còn lại",
-            "Vì React Native không cho phép gán kiểu số làm thuộc tính id của object",
-            "Vì todos.length luôn bị đặt lại về số 0 sau mỗi lần FlatList render lại"
+            "todos.length bị trả về undefined",
+            "Sinh ra id=3 trùng với mục cũ, FlatList lỗi key",
+            "FlatList tự xóa luôn mục id=3 cũ để thay bằng mới",
+            "TypeScript không cho cộng số với thuộc tính length"
           ],
           "answer": 1,
-          "explain_vi": "Nếu danh sách có id 1, 2, 3 rồi xóa mục 2 thì mảng còn [1, 3] với length = 2; thêm mới bằng length + 1 sẽ tạo ra id = 3 bị trùng với mục đang có và gây lỗi trùng key trên FlatList."
+          "explain_vi": "Sau khi xóa mục 2, mảng còn [1, 3] nên length = 2; thêm mới với length + 1 tạo ra id = 3 bị trùng key với mục sẵn có."
         },
         {
           "id": "m04-l24-q11",
-          "item": "m04-l24-sinh-id-duy-nhat",
-          "type": "ten-ra-cong-dung",
-          "q": "Khi làm ứng dụng cục bộ chưa có server cấp id, cách nào tránh sinh trùng id khi xóa rồi thêm todo liên tiếp?",
+          "item": "m04-l24-them-bat-bien-spread",
+          "type": "code-dien-cho-trong",
+          "q": "Điền biểu thức thêm newTodo bất biến vào đầu danh sách để việc mới hiện trên cùng.",
+          "code": "setTodos((prev) => ____);",
           "options": [
-            "Dùng trực tiếp todos.length + 1",
-            "Lấy vị trí index hiện tại trong FlatList làm id cố định cho công việc",
-            "Dùng dấu thời gian Date.now(), Math.max + 1 hoặc UUID",
-            "Dùng nguyên văn chuỗi tiêu đề title mà người dùng vừa nhập làm id chính"
+            "prev.unshift(newTodo)",
+            "prev.concat([newTodo])",
+            "[newTodo, ...prev]",
+            "prev.push(newTodo) && prev"
           ],
           "answer": 2,
-          "explain_vi": "Date.now().toString(), Math.max + 1 (cho id số) hoặc UUID tránh trùng id sau khi xóa các mục ở giữa. Dùng length + 1, index hay title đều rất dễ sinh trùng lặp."
+          "explain_vi": "[newTodo, ...prev] tạo mảng mới đặt newTodo lên đầu rồi trải các phần tử cũ theo sau. unshift và push sửa mảng cũ tại chỗ, còn concat nối vào cuối."
         },
         {
           "id": "m04-l24-q12",
           "item": "m04-l24-them-bat-bien-spread",
           "type": "code-lam-gi",
-          "q": "Vì sao giao diện FlatList không hiển thị công việc mới khi gọi hàm dưới đây?",
+          "q": "Vì sao bấm nút Thêm gọi hàm dưới đây nhưng FlatList không hiện công việc mới?",
           "code": "const handleAdd = () => {\n  todos.push(newTodo);\n  setTodos(todos);\n};",
           "options": [
-            "Vì phương thức push không thêm được object",
-            "Vì FlatList chỉ nhận dữ liệu mới khi người dùng kéo tay làm mới danh sách",
-            "Vì hàm setTodos chỉ chấp nhận tối đa một phần tử trong mảng tại mỗi thời điểm",
-            "push sửa tại chỗ giữ nguyên tham chiếu mảng nên FlatList bỏ qua"
+            "Hàm push không thêm được object",
+            "setTodos không chạy trong hàm arrow function",
+            "FlatList chỉ vẽ lại khi kéo xuống làm mới danh sách",
+            "push giữ nguyên tham chiếu nên FlatList bỏ qua"
           ],
           "answer": 3,
-          "explain_vi": "React và FlatList (PureComponent) so sánh tham chiếu của mảng data. push sửa trực tiếp mảng cũ nên tham chiếu không đổi, khiến giao diện không render lại."
+          "explain_vi": "FlatList so sánh tham chiếu của mảng data. todos.push sửa trực tiếp mảng cũ nên tham chiếu không đổi, khiến giao diện không render lại; cần tạo mảng mới bằng spread."
         },
         {
           "id": "m04-l24-q13",
           "item": "m04-l24-them-bat-bien-spread",
-          "type": "code-dien-cho-trong",
-          "q": "Điền biểu thức thêm newTodo bất biến vào đầu danh sách để việc mới luôn hiện trên cùng.",
-          "code": "setTodos((prev) => ____);",
+          "type": "cong-dung-ra-ten",
+          "q": "Sau khi thêm todo mới vào cuối state bất biến, cần viết thêm gì để xóa trắng ô TextInput?",
           "options": [
-            "[newTodo, ...prev]",
-            "prev.unshift(newTodo)",
-            "prev.concat([newTodo])",
-            "prev.push(newTodo) && prev"
+            "setTodos((prev) => [...prev, newTodo]); setTitle('');",
+            "todos.push(newTodo); setTitle('');",
+            "setTodos((prev) => [...prev, newTodo]); title = '';",
+            "setTodos((prev) => prev.concat(newTodo)); setTodos([]);"
           ],
           "answer": 0,
-          "explain_vi": "[newTodo, ...prev] tạo mảng mới đặt newTodo ở vị trí đầu rồi trải các phần tử cũ theo sau. unshift và push sửa mảng tại chỗ, còn concat thêm vào cuối danh sách."
+          "explain_vi": "Thêm bất biến bằng spread rồi gọi setTitle('') để xóa sạch chữ trong controlled TextInput. Gán title = '' không cập nhật state, còn setTodos([]) sẽ xóa hết danh sách."
         },
         {
           "id": "m04-l24-q14",
-          "item": "m04-l24-them-bat-bien-spread",
-          "type": "phan-biet",
-          "q": "So với setTodos([...todos, newTodo]), cách viết setTodos(prev => [...prev, newTodo]) có lợi ích gì?",
-          "options": [
-            "Không cần tạo mảng mới khi cập nhật",
-            "Luôn nối vào mảng mới nhất trong hàng đợi cập nhật",
-            "Tự động sắp xếp danh sách công việc mới theo thứ tự bảng chữ cái A đến Z",
-            "Tự động lọc bỏ các công việc bị trùng tiêu đề trước khi thêm vào state"
-          ],
-          "answer": 1,
-          "explain_vi": "Dùng functional update (prev => ...) bảo đảm lấy đúng state mới nhất trong hàng đợi cập nhật của React thay vì đọc nhầm snapshot cũ nếu có nhiều lệnh cập nhật liên tiếp."
-        },
-        {
-          "id": "m04-l24-q15",
-          "item": "m04-l24-luong-add-todo",
-          "type": "luong-thu-tu",
-          "q": "Sắp xếp đúng thứ tự các bước trong hàm thêm công việc mới: (a) xóa trắng ô nhập bằng setTitle(''), (b) tạo object todo có id duy nhất, (c) cắt khoảng trắng bằng trim() và dừng nếu rỗng, (d) cập nhật mảng state bất biến bằng setTodos(prev => ...).",
-          "options": [
-            "b → c → d → a (tạo trước)",
-            "a → c → b → d (xóa trắng trước khi kiểm)",
-            "c → b → d → a (kiểm tra rồi thêm)",
-            "c → a → b → d (xóa trắng trước khi tạo)"
-          ],
-          "answer": 2,
-          "explain_vi": "Luồng chuẩn: kiểm tra trim() để dừng sớm nếu rỗng (c) → tạo object todo có id duy nhất (b) → thêm bất biến vào state (d) → xóa trắng ô nhập bằng setTitle('') (a)."
-        },
-        {
-          "id": "m04-l24-q16",
-          "item": "m04-l24-luong-add-todo",
-          "type": "ten-ra-cong-dung",
-          "q": "Vì sao ở cuối hàm thêm công việc cần gọi setTitle('')?",
-          "options": [
-            "Để đóng hẳn ứng dụng và lưu state",
-            "Để xóa trắng toàn bộ mảng danh sách todos vừa mới hiển thị trên màn hình",
-            "Để vô hiệu hóa TextInput không cho người dùng gõ thêm công việc mới nữa",
-            "Xóa sạch chữ cũ trong ô nhập để sẵn sàng gõ công việc kế tiếp"
-          ],
-          "answer": 3,
-          "explain_vi": "Vì TextInput là controlled input gắn với value={title}, gọi setTitle('') sẽ làm sạch nội dung vừa gõ để người dùng nhập ngay công việc mới mà không phải tự xóa tay."
-        },
-        {
-          "id": "m04-l24-q17",
-          "item": "m04-l24-on-submit-editing",
-          "type": "cong-dung-ra-ten",
-          "q": "Muốn người dùng chỉ cần bấm phím Xong (Done) trên bàn phím ảo là gọi luôn hàm thêm công việc, gắn hàm vào prop nào của TextInput?",
-          "options": [
-            "onSubmitEditing",
-            "onSelectionChange",
-            "onContentSizeChange",
-            "onChangeText (mỗi ký tự)"
-          ],
-          "answer": 0,
-          "explain_vi": "onSubmitEditing chạy đúng lúc người dùng nhấn nút xác nhận trên bàn phím ảo. onChangeText chạy sau từng ký tự gõ, còn onSelectionChange theo dõi vị trí con trỏ chọn chữ."
-        },
-        {
-          "id": "m04-l24-q18",
           "item": "m04-l24-on-submit-editing",
           "type": "code-dien-cho-trong",
-          "q": "Điền prop của TextInput để khi bấm phím Done trên bàn phím ảo sẽ chạy hàm handleAdd.",
+          "q": "Điền prop của TextInput để khi bấm phím Done trên bàn phím ảo sẽ chạy handleAdd.",
           "code": "<TextInput\n  value={title}\n  onChangeText={setTitle}\n  returnKeyType=\"done\"\n  ____={handleAdd}\n/>",
           "options": [
             "onChange",
@@ -819,35 +668,21 @@
             "onEndEditing"
           ],
           "answer": 1,
-          "explain_vi": "onSubmitEditing gắn trực tiếp hành động gửi form khi nhấn phím xác nhận (nhãn hiển thị đổi bằng returnKeyType). onEndEditing chạy cả khi ô nhập bị mất focus chứ không riêng lúc bấm Done."
+          "explain_vi": "onSubmitEditing chạy đúng lúc người dùng bấm phím xác nhận (Done/Enter) trên bàn phím ảo. onEndEditing chạy cả khi ô nhập mất focus, còn onSelectionChange theo dõi con trỏ."
         },
         {
-          "id": "m04-l24-q19",
-          "item": "m04-l24-submit-behavior",
-          "type": "ten-ra-cong-dung",
-          "q": "Trong React Native 0.86, prop submitBehavior của TextInput dùng để làm gì?",
+          "id": "m04-l24-q15",
+          "item": "m04-l24-on-submit-editing",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn hiện nút Done trên bàn phím ảo và gọi handleAdd khi bấm vào, viết bộ prop nào cho TextInput?",
           "options": [
-            "Đổi màu nút bấm trên bàn phím ảo",
-            "Chọn loại bàn phím số hoặc bàn phím email hiển thị cho từng ô nhập liệu",
-            "Quyết định ô nhập có bỏ focus hay không khi bấm phím xác nhận",
-            "Tự động gọi API lưu công việc lên server ngay khi người dùng ngừng gõ"
+            "onPress={handleAdd} returnKeyType=\"done\"",
+            "onChangeText={handleAdd} returnKeyType=\"done\"",
+            "returnKeyType=\"done\" onSubmitEditing={handleAdd}",
+            "returnKeyType=\"done\" onSelectionChange={handleAdd}"
           ],
           "answer": 2,
-          "explain_vi": "submitBehavior (thay thế blurOnSubmit đã @deprecated) điều khiển khi bấm phím xác nhận thì ô nhập sẽ chỉ gửi sự kiện ('submit'), vừa bỏ focus vừa gửi ('blurAndSubmit'), hay xuống dòng ('newline')."
-        },
-        {
-          "id": "m04-l24-q20",
-          "item": "m04-l24-submit-behavior",
-          "type": "phan-biet",
-          "q": "Muốn nhập liên tiếp nhiều công việc mà không làm mất focus ô TextInput sau mỗi lần bấm phím xác nhận, nên cấu hình thế nào ở React Native 0.86?",
-          "options": [
-            "'newline' (xuống dòng)",
-            "'blurAndSubmit' (bỏ focus và gửi sự kiện)",
-            "blurOnSubmit={false} (prop cũ đã @deprecated)",
-            "'submit' (gửi sự kiện, giữ focus)"
-          ],
-          "answer": 3,
-          "explain_vi": "Đặt submitBehavior='submit' sẽ kích hoạt onSubmitEditing mà vẫn giữ con trỏ và bàn phím mở. 'blurAndSubmit' là mặc định làm ẩn bàn phím, còn blurOnSubmit đã bị đánh dấu @deprecated."
+          "explain_vi": "returnKeyType=\"done\" đổi nhãn nút xác nhận trên bàn phím ảo và onSubmitEditing gắn hàm chạy khi bấm nút đó. TextInput không dùng onPress để gửi, còn onChangeText chạy sau từng ký tự."
         }
       ]
     },
@@ -858,6 +693,11 @@
       "theory": {
         "intro_vi": "Sau khi hiển thị danh sách và thêm công việc mới, hai thao tác cốt lõi còn lại của Todo List App là đánh dấu hoàn thành (Completed) và xóa công việc (Remove). Bài này trình bày cách đảo trạng thái bất biến bằng map, gạch ngang tiêu đề với textDecorationLine và style mảng điều kiện, xóa mục bằng filter, xác nhận xóa qua hộp thoại Alert.alert kết hợp Platform.OS, và tính số việc đã xong bằng derived state.",
         "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Thuộc đoạn code này là làm trọn hai chức năng đánh dấu hoàn thành và xóa công việc:\n\n```tsx\n// 1. Đánh dấu hoàn thành bất biến bằng map + spread (tạo mảng mới và object mới)\nconst handleToggle = (id: string) => {\n  setTodos((prev) =>\n    prev.map((item) => (item.id === id ? { ...item, completed: !item.completed } : item))\n  );\n};\n\n// 2. Xóa công việc bất biến bằng filter (không dùng splice)\nconst removeTodo = (id: string) =>\n  setTodos((prev) => prev.filter((item) => item.id !== id));\n\n// 3. Xác nhận xóa: tách web (Platform.OS) và Android/iOS (Alert.alert)\nconst handleDelete = (id: string) => {\n  if (Platform.OS === 'web') {\n    if (window.confirm('Bạn chắc muốn xóa?')) removeTodo(id);\n    return;\n  }\n  Alert.alert('Xác nhận xóa', 'Bạn chắc muốn xóa?', [\n    { text: 'Hủy', style: 'cancel' },\n    { text: 'Xóa', style: 'destructive', onPress: () => removeTodo(id) },\n  ]);\n};\n\n// 4. Đếm số việc đã xong trực tiếp và gạch ngang bằng mảng style điều kiện\nconst doneCount = todos.filter((t) => t.completed).length;\n<Text style={[styles.title, item.completed && styles.done]}>{item.title}</Text>\n// Trong StyleSheet: done: { textDecorationLine: 'line-through', color: '#9ca3af' }\n```\n\n- Nhớ viết `onPress={() => handleDelete(item.id)}`, đừng viết `onPress={handleDelete(item.id)}` vì hàm sẽ chạy ngay lúc render.\n- Không sửa trực tiếp `item.completed = !item.completed` hay dùng `splice` để tránh lệch tham chiếu làm giao diện không cập nhật.\n- Giá trị gạch ngang là `'line-through'` (không phải `'strikethrough'`); mảng style bỏ qua giá trị falsy và phần tử sau ghi đè phần tử trước."
+          },
           {
             "id": "s1",
             "title": "Đánh dấu hoàn thành (Toggle Completed) bất biến với map",
@@ -885,14 +725,11 @@
           }
         ],
         "recap_vi": [
-          "Toggle hoàn thành bất biến bằng setTodos(prev => prev.map(item => item.id === id ? { ...item, completed: !item.completed } : item)).",
-          "Luôn tạo cả mảng mới (map) lẫn object mới (spread) cho mục đổi trạng thái; không sửa trực tiếp item.completed.",
-          "Gạch ngang việc đã hoàn thành bằng textDecorationLine: 'line-through' kết hợp mảng style điều kiện [styles.title, item.completed && styles.completedText].",
-          "Xóa công việc bất biến bằng setTodos(prev => prev.filter(item => item.id !== id)), không dùng splice.",
-          "Truyền sự kiện có tham số bằng onPress={() => handleDelete(item.id)}, không viết onPress={handleDelete(item.id)}.",
-          "Xác nhận xóa bằng Alert.alert(title, message, buttons, options) với mỗi nút AlertButton có style 'default', 'cancel' hoặc 'destructive'.",
-          "Android giới hạn Alert.alert tối đa 3 nút, có options cancelable và không tô đỏ nút destructive như iOS; trên web kiểm tra Platform.OS === 'web'.",
-          "Tính số việc đã xong bằng todos.filter(t => t.completed).length lúc render (derived state), không tạo state đếm thừa."
+          "Toggle hoàn thành bất biến: setTodos(prev => prev.map(item => item.id === id ? { ...item, completed: !item.completed } : item)).",
+          "Gạch ngang việc đã xong bằng textDecorationLine: 'line-through' và mảng style [styles.title, item.completed && styles.done].",
+          "Xóa bất biến bằng setTodos(prev => prev.filter(item => item.id !== id)); gắn nút bằng onPress={() => handleDelete(item.id)}.",
+          "Xác nhận xóa bằng Alert.alert(title, message, buttons) trên mobile và rẽ nhánh Platform.OS === 'web' dùng window.confirm.",
+          "Đếm số việc đã hoàn thành trực tiếp bằng todos.filter(t => t.completed).length thay vì tạo state đếm thừa."
         ],
         "sources": [
           "https://react.dev/learn/updating-arrays-in-state",
@@ -906,83 +743,65 @@
       "items": [
         {
           "id": "m04-l25-toggle-completed-map",
-          "section": "s1",
-          "name": "Toggle hoàn thành bất biến bằng map",
+          "section": "cot-loi",
+          "name": "{ ...item, completed: !item.completed }",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Dùng map tạo mảng mới và spread tạo object mới để đảo completed của đúng công việc khớp id.",
+          "purpose_vi": "Tạo object mới đảo completed trong prev.map để giữ state bất biến.",
           "source": "docs:https://react.dev/learn/updating-arrays-in-state"
         },
         {
           "id": "m04-l25-text-decoration-line",
-          "section": "s2",
+          "section": "cot-loi",
           "name": "textDecorationLine",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Thuộc tính TextStyle nhận 'line-through' hoặc 'underline' để gạch ngang tiêu đề công việc đã hoàn thành.",
+          "purpose_vi": "Thuộc tính TextStyle nhận 'line-through' để gạch ngang công việc đã xong.",
           "source": "docs:https://reactnative.dev/docs/text-style-props#textdecorationline"
         },
         {
           "id": "m04-l25-style-mang-dieu-kien",
-          "section": "s2",
-          "name": "Mảng style điều kiện",
+          "section": "cot-loi",
+          "name": "[styles.title, item.completed && styles.done]",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Gộp style gốc với style động bằng [styles.base, condition && styles.extra]; giá trị falsy được bỏ qua.",
+          "purpose_vi": "Gộp thêm style động khi điều kiện đúng; giá trị falsy tự bỏ qua.",
           "source": "docs:https://reactnative.dev/docs/style"
         },
         {
           "id": "m04-l25-xoa-todo-filter",
-          "section": "s3",
-          "name": "Xóa công việc bất biến bằng filter",
+          "section": "cot-loi",
+          "name": "prev.filter",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Loại bỏ công việc theo id bằng prev.filter(item => item.id !== id) thay vì mutate bằng splice.",
+          "purpose_vi": "Tạo mảng mới loại bỏ công việc khớp id, không sửa mảng cũ bằng splice.",
           "source": "docs:https://react.dev/learn/updating-arrays-in-state"
         },
         {
           "id": "m04-l25-alert-alert",
-          "section": "s4",
+          "section": "cot-loi",
           "name": "Alert.alert",
           "kind": "function",
           "pkg": "react-native",
-          "purpose_vi": "Mở hộp thoại native xác nhận trên Android và iOS gồm tiêu đề, nội dung, mảng nút bấm và tùy chọn.",
-          "source": "docs:https://reactnative.dev/docs/alert"
-        },
-        {
-          "id": "m04-l25-alert-button",
-          "section": "s4",
-          "name": "AlertButton",
-          "kind": "type",
-          "pkg": "react-native",
-          "purpose_vi": "Kiểu TypeScript của từng nút trong Alert.alert gồm text, onPress và style ('default', 'cancel', 'destructive').",
-          "source": "docs:https://reactnative.dev/docs/alert"
-        },
-        {
-          "id": "m04-l25-luong-xac-nhan-xoa",
-          "section": "s4",
-          "name": "Luồng xác nhận xóa công việc",
-          "kind": "flow",
-          "pkg": "",
-          "purpose_vi": "Bấm nút xóa → mở hộp thoại Alert.alert → bấm Hủy thì giữ nguyên, chỉ khi bấm Xóa mới lọc bỏ khỏi state.",
+          "purpose_vi": "Mở hộp thoại xác nhận native có tiêu đề, nội dung và mảng nút bấm.",
           "source": "docs:https://reactnative.dev/docs/alert"
         },
         {
           "id": "m04-l25-platform-os",
-          "section": "s5",
+          "section": "cot-loi",
           "name": "Platform.OS",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Trả về chuỗi hệ điều hành đang chạy ('android', 'ios', 'web'...) để rẽ nhánh xử lý khác biệt nền tảng.",
+          "purpose_vi": "Trả về tên hệ điều hành ('android', 'ios', 'web') để rẽ nhánh code.",
           "source": "docs:https://reactnative.dev/docs/platform"
         },
         {
           "id": "m04-l25-derived-state-thong-ke",
-          "section": "s5",
-          "name": "Đếm tiến độ bằng derived state",
+          "section": "cot-loi",
+          "name": "todos.filter((t) => t.completed).length",
           "kind": "concept",
           "pkg": "",
-          "purpose_vi": "Tính trực tiếp số việc đã hoàn thành từ mảng todos lúc render để không bao giờ bị lệch với state gốc.",
+          "purpose_vi": "Tính trực tiếp số việc đã xong từ todos thay vì tạo state đếm riêng.",
           "source": "docs:https://react.dev/learn/choosing-the-state-structure"
         }
       ],
@@ -990,290 +809,236 @@
         {
           "id": "m04-l25-q01",
           "item": "m04-l25-toggle-completed-map",
-          "type": "code-lam-gi",
-          "q": "Đoạn code này cập nhật mảng todos như thế nào?",
-          "code": "setTodos((prev) =>\n  prev.map((item) =>\n    item.id === id ? { ...item, completed: !item.completed } : item\n  )\n);",
+          "type": "code-dien-cho-trong",
+          "q": "Điền biểu thức bất biến để đảo ngược completed của việc khớp id mà giữ nguyên các trường khác.",
+          "code": "setTodos((prev) =>\n  prev.map((item) =>\n    item.id === id ? ____ : item\n  )\n);",
           "options": [
-            "Tạo mảng mới và chỉ đảo completed của việc khớp id",
-            "Xóa bỏ công việc có id trùng khớp",
-            "Đảo ngược trạng thái completed của toàn bộ các công việc trong danh sách",
-            "Sao chép thêm một bản mới của công việc khớp id rồi nối vào cuối mảng"
+            "{ ...item, completed: !item.completed }",
+            "{ id: item.id, completed: !item.completed }",
+            "Object.assign(item, { completed: !item.completed })",
+            "{ completed: !item.completed }"
           ],
           "answer": 0,
-          "explain_vi": "map trả về mảng mới cùng số lượng phần tử: mục khớp id được thay bằng object mới có completed bị đảo ngược, còn các mục khác giữ nguyên."
+          "explain_vi": "{ ...item, completed: !item.completed } sao chép đủ mọi trường cũ sang object mới rồi đảo completed. Bỏ ...item sẽ mất title, còn Object.assign(item, ...) sửa trực tiếp object cũ."
         },
         {
           "id": "m04-l25-q02",
           "item": "m04-l25-toggle-completed-map",
-          "type": "code-dien-cho-trong",
-          "q": "Điền biểu thức bất biến để đảo ngược completed của công việc khớp id mà giữ nguyên các trường khác.",
-          "code": "setTodos((prev) =>\n  prev.map((item) =>\n    item.id === id ? ____ : item\n  )\n);",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây cập nhật mảng todos như thế nào khi gọi handleToggle(id)?",
+          "code": "setTodos((prev) =>\n  prev.map((item) =>\n    item.id === id ? { ...item, completed: !item.completed } : item\n  )\n);",
           "options": [
-            "Object.assign(item, { completed: !item.completed })",
-            "{ ...item, completed: !item.completed }",
-            "{ id: item.id, completed: !item.completed }",
-            "({ ...item, completed: item.completed && false })"
+            "Xóa công việc có id trùng khớp khỏi mảng",
+            "Tạo mảng mới, chỉ đảo completed của việc khớp id",
+            "Đảo trạng thái completed của tất cả mọi công việc",
+            "Nhân bản thêm một bản sao việc khớp id vào cuối mảng"
           ],
           "answer": 1,
-          "explain_vi": "{ ...item, completed: !item.completed } tạo object mới sao chép đủ các trường cũ rồi đảo completed. Object.assign(item, ...) sửa trực tiếp item; bỏ spread làm mất title; còn item.completed && false luôn ra false."
+          "explain_vi": "map tạo mảng mới giữ nguyên độ dài: phần tử khớp id đổi sang object mới đảo completed, các phần tử còn lại giữ nguyên không đổi."
         },
         {
           "id": "m04-l25-q03",
-          "item": "m04-l25-toggle-completed-map",
-          "type": "phan-biet",
-          "q": "Trong hàm map để đánh dấu hoàn thành, vì sao cần tạo object mới { ...item, completed: !item.completed } thay vì sửa trực tiếp item.completed = !item.completed rồi return item?",
+          "item": "m04-l25-text-decoration-line",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị đúng chuẩn React Native để gạch ngang chữ của công việc đã hoàn thành.",
+          "code": "done: {\n  textDecorationLine: ____,\n  color: '#9ca3af',\n}",
           "options": [
-            "Vì JavaScript cấm gán lại giá trị boolean",
-            "Vì hàm map sẽ ném lỗi cú pháp nếu bạn thay đổi bất kỳ thuộc tính nào bên trong",
-            "Tạo object mới đổi tham chiếu giúp component con nhận ra cập nhật",
-            "Vì gán trực tiếp sẽ làm xóa mất thuộc tính title của toàn bộ công việc khác"
+            "'underline'",
+            "'strikethrough'",
+            "'line-through'",
+            "'underline line-through'"
           ],
           "answer": 2,
-          "explain_vi": "Sửa trực tiếp giữ nguyên tham chiếu object cũ nên các component con tối ưu bằng so sánh nông (như React.memo) có thể bỏ qua render lại. Tạo object mới đảm bảo nguyên tắc bất biến của React."
+          "explain_vi": "Giá trị gạch ngang chuẩn của textDecorationLine là 'line-through'. 'underline' chỉ gạch chân dưới, còn 'strikethrough' không phải giá trị hợp lệ."
         },
         {
           "id": "m04-l25-q04",
           "item": "m04-l25-text-decoration-line",
           "type": "cong-dung-ra-ten",
-          "q": "Muốn gạch ngang chữ tên công việc khi item.completed là true trong React Native, dùng thuộc tính TextStyle nào?",
+          "q": "Muốn gạch ngang chữ tên công việc đã xong trong StyleSheet, dùng thuộc tính TextStyle nào?",
           "options": [
             "textTransform",
-            "textDecorationStyle",
             "textDecorationColor",
+            "textDecorationStyle",
             "textDecorationLine"
           ],
           "answer": 3,
-          "explain_vi": "textDecorationLine chọn kiểu đường kẻ chữ ('line-through', 'underline', 'none'). textDecorationStyle và textDecorationColor chỉ chỉnh nét và màu đường kẻ; textTransform đổi chữ hoa/thường."
+          "explain_vi": "textDecorationLine chọn kiểu đường kẻ ('line-through', 'underline', 'none'). textDecorationStyle và textDecorationColor chỉ chỉnh nét và màu đường kẻ; textTransform đổi chữ hoa/thường."
         },
         {
           "id": "m04-l25-q05",
-          "item": "m04-l25-text-decoration-line",
-          "type": "code-dien-cho-trong",
-          "q": "Điền giá trị đúng chuẩn React Native để gạch ngang chữ của công việc đã hoàn thành.",
-          "code": "completedText: {\n  textDecorationLine: ____,\n  color: '#9ca3af',\n}",
+          "item": "m04-l25-style-mang-dieu-kien",
+          "type": "code-lam-gi",
+          "q": "Khi item.completed là false, prop style dạng mảng trong thẻ Text này xử lý thế nào?",
+          "code": "<Text style={[styles.title, item.completed && styles.done]}>\n  {item.title}\n</Text>",
           "options": [
-            "'line-through'",
-            "'underline'",
-            "'strikethrough'",
-            "'underline line-through'"
+            "Bỏ qua giá trị false, chỉ áp dụng styles.title",
+            "Báo lỗi đỏ vì có giá trị boolean false trong mảng",
+            "Ẩn luôn thẻ Text khỏi giao diện danh sách",
+            "Áp dụng cả styles.title lẫn styles.done cùng một lúc"
           ],
           "answer": 0,
-          "explain_vi": "Giá trị gạch ngang chuẩn của textDecorationLine là 'line-through'. 'underline' chỉ gạch chân dưới, 'underline line-through' vẽ cả hai đường, còn 'strikethrough' không phải giá trị hợp lệ."
+          "explain_vi": "Prop style dạng mảng tự động bỏ qua giá trị falsy (false, null, undefined). Khi item.completed là true, styles.done đứng sau sẽ gộp vào và ghi đè thuộc tính trùng tên của styles.title."
         },
         {
           "id": "m04-l25-q06",
           "item": "m04-l25-style-mang-dieu-kien",
-          "type": "code-lam-gi",
-          "q": "Thuộc tính style dạng mảng trong thẻ Text dưới đây hoạt động thế nào?",
-          "code": "<Text style={[styles.title, item.completed && styles.completedText]}>\n  {item.title}\n</Text>",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn luôn áp styles.title và chỉ gộp thêm styles.done khi item.completed là true, viết prop style nào?",
           "options": [
-            "Khi completed là false, React Native báo lỗi vì trong mảng có giá trị false",
-            "Luôn áp styles.title, thêm completedText khi đã xong",
-            "Bỏ qua hẳn styles.title và chỉ giữ lại styles.completedText khi công việc xong",
-            "Tự động đổi thứ tự ưu tiên để styles.title ghi đè lên styles.completedText"
+            "style={[item.completed && styles.done, styles.title]}",
+            "style={[styles.title, item.completed && styles.done]}",
+            "style={item.completed ? styles.done : styles.title}",
+            "style={[styles.title, !item.completed && styles.done]}"
           ],
           "answer": 1,
-          "explain_vi": "Prop style dạng mảng tự động bỏ qua các giá trị falsy (như false khi chưa hoàn thành), và khi item.completed là true thì gộp thêm styles.completedText đè lên thuộc tính trùng tên của styles.title."
+          "explain_vi": "Mảng style áp từ trái sang phải nên đặt styles.title trước và item.completed && styles.done sau để màu của done ghi đè. Dùng toán tử ? chỉ giữ styles.done sẽ làm mất fontSize/flexShrink của styles.title."
         },
         {
           "id": "m04-l25-q07",
-          "item": "m04-l25-style-mang-dieu-kien",
-          "type": "ten-ra-cong-dung",
-          "q": "Khi truyền mảng [styles.base, styles.override] vào prop style, nếu cả hai đều khai báo thuộc tính color thì điều gì xảy ra?",
-          "options": [
-            "React Native tự trộn hai màu lại",
-            "Giá trị color của styles.base đứng trước sẽ luôn ưu tiên giữ nguyên",
-            "Giá trị trong styles.override đứng sau sẽ ghi đè cái đứng trước",
-            "Trình biên dịch báo cảnh báo trùng thuộc tính và bỏ qua cả hai màu đó"
-          ],
-          "answer": 2,
-          "explain_vi": "Mảng style được gộp tuần tự từ trái sang phải, nên các thuộc tính ở phần tử đứng sau sẽ ghi đè các thuộc tính trùng tên ở phần tử đứng trước."
-        },
-        {
-          "id": "m04-l25-q08",
           "item": "m04-l25-xoa-todo-filter",
           "type": "code-dien-cho-trong",
           "q": "Điền phương thức mảng để xóa công việc có id trùng khớp theo đúng chuẩn bất biến.",
           "code": "const removeTodo = (id: string) => {\n  setTodos((prev) => prev.____((item) => item.id !== id));\n};",
           "options": [
-            "find",
             "forEach",
             "findIndex",
-            "filter"
+            "filter",
+            "splice"
+          ],
+          "answer": 2,
+          "explain_vi": "filter trả mảng mới chỉ giữ các công việc có item.id !== id. splice sửa mảng trực tiếp (mutate), forEach trả undefined, còn findIndex trả chỉ số."
+        },
+        {
+          "id": "m04-l25-q08",
+          "item": "m04-l25-xoa-todo-filter",
+          "type": "code-lam-gi",
+          "q": "Điều gì xảy ra nếu viết nhầm onPress={handleDelete(item.id)} trên nút xóa thay vì bọc arrow function?",
+          "code": "<Pressable onPress={handleDelete(item.id)}>\n  <Ionicons name=\"trash-outline\" size={22} color=\"#dc2626\" />\n</Pressable>",
+          "options": [
+            "Hàm chạy bình thường khi bấm nút",
+            "Nút xóa bị vô hiệu hóa không bấm được khi mở màn hình",
+            "Chỉ truyền được id kiểu số, không truyền được id chuỗi",
+            "handleDelete bị gọi ngay lúc render thay vì chờ bấm"
           ],
           "answer": 3,
-          "explain_vi": "filter trả về mảng mới chỉ gồm những phần tử thỏa điều kiện item.id !== id. find trả một phần tử, findIndex trả vị trí số, còn forEach trả undefined."
+          "explain_vi": "Có ngoặc () sau tên hàm khiến handleDelete(item.id) thực thi ngay lúc component render. Phải viết onPress={() => handleDelete(item.id)} để truyền callback chờ bấm."
         },
         {
           "id": "m04-l25-q09",
           "item": "m04-l25-xoa-todo-filter",
-          "type": "phan-biet",
-          "q": "Khác nhau giữa onPress={() => handleDelete(item.id)} và onPress={handleDelete(item.id)} trên nút xóa là gì?",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn truyền id vào handleDelete chỉ khi người dùng chạm nút xóa, viết prop onPress nào đúng?",
           "options": [
-            "Cách đầu chờ bấm mới chạy, cách sau gọi ngay lúc render",
-            "Hai cách viết chạy hoàn toàn giống nhau",
-            "Cách sau nhanh hơn vì không tạo thêm arrow function mỗi lần bấm vào nút xóa",
-            "Cách đầu chỉ truyền được id kiểu số, còn cách sau truyền được cả id kiểu chuỗi"
+            "onPress={() => handleDelete(item.id)}",
+            "onPress={handleDelete(item.id)}",
+            "onPress={() => handleDelete}",
+            "onPress={handleDelete.call(null, item.id)}"
           ],
           "answer": 0,
-          "explain_vi": "Viết onPress={handleDelete(item.id)} có cặp ngoặc () sẽ gọi hàm ngay khi component render. Bọc trong () => handleDelete(item.id) truyền một hàm chờ, chỉ thực thi khi người dùng nhấn nút."
+          "explain_vi": "() => handleDelete(item.id) truyền một hàm chờ, chỉ gọi khi chạm nút. handleDelete(item.id) hay .call(...) đều chạy ngay lúc render, còn () => handleDelete chưa gọi hàm."
         },
         {
           "id": "m04-l25-q10",
           "item": "m04-l25-alert-alert",
-          "type": "ten-ra-cong-dung",
-          "q": "Hàm Alert.alert của gói react-native dùng để làm gì?",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm của react-native để mở hộp thoại xác nhận xóa trên Android và iOS.",
+          "code": "____('Xác nhận xóa', 'Bạn chắc muốn xóa?', [\n  { text: 'Hủy', style: 'cancel' },\n  { text: 'Xóa', style: 'destructive', onPress: () => removeTodo(id) },\n]);",
           "options": [
-            "Hiển thị thanh thông báo nhỏ trượt từ đáy màn hình rồi tự biến mất",
-            "Mở hộp thoại native có tiêu đề, nội dung và nút bấm",
-            "Ghi thông báo lỗi đỏ vào khung LogBox chỉ dùng khi đang phát triển",
-            "Gửi thông báo đẩy từ hệ điều hành ngay cả khi ứng dụng đã bị đóng"
+            "Alert.prompt",
+            "Alert.alert",
+            "window.confirm",
+            "Modal.confirm"
           ],
           "answer": 1,
-          "explain_vi": "Alert.alert hiển thị hộp thoại cảnh báo/xác nhận chuẩn của hệ điều hành Android và iOS với tiêu đề, nội dung và danh sách nút bấm tùy chọn."
+          "explain_vi": "Alert.alert(title, message, buttons) mở hộp thoại xác nhận native trên cả Android và iOS. Alert.prompt chỉ có trên iOS để nhập chữ, còn window.confirm là của trình duyệt web."
         },
         {
           "id": "m04-l25-q11",
           "item": "m04-l25-alert-alert",
           "type": "code-lam-gi",
-          "q": "Đoạn code gọi Alert.alert dưới đây thực hiện hành vi gì?",
-          "code": "Alert.alert('Xóa việc', 'Bạn có chắc không?', [\n  { text: 'Hủy', style: 'cancel' },\n  { text: 'Xóa', style: 'destructive', onPress: () => remove(id) },\n]);",
+          "q": "Khi hộp thoại Alert.alert dưới đây mở lên và người dùng bấm nút Hủy, điều gì xảy ra?",
+          "code": "Alert.alert('Xác nhận xóa', 'Bạn chắc muốn xóa?', [\n  { text: 'Hủy', style: 'cancel' },\n  { text: 'Xóa', style: 'destructive', onPress: () => removeTodo(id) },\n]);",
           "options": [
-            "Xóa ngay lập tức rồi mới hiện thông báo",
-            "Mở hộp thoại cho người dùng gõ lại mật khẩu xác nhận trước khi xóa việc",
-            "Mở hộp thoại xác nhận, chỉ gọi remove(id) khi bấm nút Xóa",
-            "Xóa luôn cả hai nút Hủy và Xóa sau khi người dùng đóng hộp thoại lại"
+            "Công việc vẫn bị xóa khỏi mảng todos",
+            "Hộp thoại mở mãi cho tới khi bấm nút Xóa",
+            "Hộp thoại đóng lại, danh sách giữ nguyên",
+            "Toàn bộ danh sách todos bị đặt lại thành mảng rỗng"
           ],
           "answer": 2,
-          "explain_vi": "Hộp thoại hiện hai nút Hủy và Xóa; chỉ nút Xóa gắn callback onPress gọi remove(id), nên thao tác xóa chỉ xảy ra khi người dùng xác nhận."
+          "explain_vi": "Bấm bất kỳ nút nào trong Alert.alert đều đóng hộp thoại. Nút Hủy không gắn onPress xóa nên mảng todos giữ nguyên, chỉ khi bấm Xóa mới chạy removeTodo(id)."
         },
         {
           "id": "m04-l25-q12",
           "item": "m04-l25-alert-alert",
-          "type": "phan-biet",
-          "q": "Hộp thoại Alert.alert khác nhau giữa Android và iOS ở điểm nào?",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong mảng nút của Alert.alert, muốn đánh dấu nút Xóa là thao tác nguy hiểm (chữ đỏ trên iOS) thì viết object nào?",
           "options": [
-            "Android không hỗ trợ hàm Alert.alert",
-            "Trên iOS chỉ được truyền tối đa 2 nút bấm, còn Android cho truyền tùy ý",
-            "Android luôn tự tô đỏ đậm chữ nút destructive giống hệt giao diện của iOS",
-            "Android tối đa 3 nút, có options cancelable; iOS tô đỏ destructive"
+            "{ text: 'Delete', style: 'cancel' }",
+            "{ text: 'Delete', style: 'danger', onPress }",
+            "{ text: 'Delete', variant: 'destructive', onPress }",
+            "{ text: 'Delete', style: 'destructive', onPress }"
           ],
           "answer": 3,
-          "explain_vi": "Android giới hạn hộp thoại tối đa 3 nút, hỗ trợ options cancelable/onDismiss và không tô đỏ nút destructive; trong khi iOS cho truyền nhiều nút hơn và tô đỏ chữ của nút destructive."
+          "explain_vi": "AlertButton dùng thuộc tính style với 3 giá trị hợp lệ: 'default', 'cancel' hoặc 'destructive'. Không có thuộc tính variant hay giá trị 'danger'."
         },
         {
           "id": "m04-l25-q13",
-          "item": "m04-l25-alert-button",
-          "type": "ten-ra-cong-dung",
-          "q": "Trong mảng buttons kiểu AlertButton[] của Alert.alert, đặt style: 'destructive' nhằm thể hiện điều gì?",
+          "item": "m04-l25-platform-os",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để dùng window.confirm trên web và Alert.alert trên Android/iOS.",
+          "code": "if (____ === 'web') {\n  if (window.confirm('Xóa việc này?')) removeTodo(id);\n  return;\n}\nAlert.alert('Xác nhận', 'Bạn chắc muốn xóa?', buttons);",
           "options": [
-            "Đánh dấu hành động nguy hiểm như xóa (chữ đỏ trên iOS)",
-            "Đặt nút đó thành lựa chọn hủy bỏ mặc định khi chạm ra ngoài hộp thoại",
-            "Vô hiệu hóa nút bấm để người dùng không thể nhấn vào trong ba giây đầu",
-            "Buộc hộp thoại tự đóng ngay lập tức mà không chạy hàm onPress của nút"
+            "Platform.OS",
+            "Platform.Version",
+            "Platform.select",
+            "Platform.constants"
           ],
           "answer": 0,
-          "explain_vi": "style: 'destructive' đánh dấu thao tác khó hoàn tác như xóa dữ liệu (được iOS hiển thị chữ màu đỏ cảnh báo). Đánh dấu nút hủy bỏ là việc của style: 'cancel'."
+          "explain_vi": "Platform.OS trả chuỗi hệ điều hành đang chạy ('android', 'ios', 'web'). Platform.Version trả số phiên bản HĐH, còn Platform.select là hàm chọn giá trị theo object."
         },
         {
           "id": "m04-l25-q14",
-          "item": "m04-l25-alert-button",
+          "item": "m04-l25-platform-os",
           "type": "cong-dung-ra-ten",
-          "q": "Ba giá trị hợp lệ cho thuộc tính style trong kiểu AlertButton của react-native là gì?",
+          "q": "Muốn kiểm tra app đang chạy trên Android hay iOS bằng API của react-native, đọc thuộc tính nào?",
           "options": [
-            "'ok', 'cancel', 'delete'",
-            "'default', 'cancel', 'destructive'",
-            "'primary', 'secondary', 'danger', 'ghost'",
-            "'positive', 'negative', 'neutral', 'bold'"
+            "Platform.isTV",
+            "Platform.OS",
+            "Platform.Version",
+            "Platform.constants"
           ],
           "answer": 1,
-          "explain_vi": "Theo định nghĩa kiểu AlertButton của react-native, thuộc tính style chỉ nhận ba chuỗi: 'default', 'cancel' hoặc 'destructive'."
+          "explain_vi": "Platform.OS trả về 'android', 'ios' hoặc 'web'. Platform.Version trả số phiên bản HĐH, Platform.isTV kiểm tra chạy trên TV, còn Platform.constants chứa thông tin chi tiết thiết bị."
         },
         {
           "id": "m04-l25-q15",
-          "item": "m04-l25-luong-xac-nhan-xoa",
-          "type": "luong-thu-tu",
-          "q": "Sắp xếp đúng thứ tự luồng xóa công việc có xác nhận: (a) người dùng bấm nút Xóa trong hộp thoại, (b) gọi Alert.alert với nút Hủy và nút Xóa, (c) người dùng bấm biểu tượng xóa trên một dòng việc, (d) chạy setTodos(prev => prev.filter(t => t.id !== id)).",
+          "item": "m04-l25-derived-state-thong-ke",
+          "type": "code-lam-gi",
+          "q": "Dòng code đặt trong thân component này làm gì mỗi khi mảng todos thay đổi?",
+          "code": "const total = todos.length;\nconst doneCount = todos.filter((t) => t.completed).length;",
           "options": [
-            "c → d → b → a (xóa rồi hỏi)",
-            "b → c → a → d (mở hộp thoại trước khi bấm)",
-            "c → b → a → d (hỏi xác nhận rồi xóa)",
-            "c → a → b → d (bấm xác nhận trước khi mở)"
+            "Xóa mọi việc chưa xong khỏi todos",
+            "Đảo completed của mọi việc rồi lưu lại vào state",
+            "Đếm tổng việc và việc đã xong mà không sửa todos",
+            "Lọc lại mảng todos gốc để FlatList chỉ hiện việc đã xong"
           ],
           "answer": 2,
-          "explain_vi": "Bấm nút xóa trên dòng việc (c) → mở hộp thoại Alert.alert (b) → người dùng bấm xác nhận Xóa (a) → lọc bỏ phần tử bất biến khỏi state (d)."
+          "explain_vi": "filter trả mảng tạm để lấy .length mà không làm biến đổi mảng todos gốc. Tính trực tiếp lúc render (derived state) giúp bộ đếm luôn khớp sau mọi thao tác thêm, xóa, toggle."
         },
         {
           "id": "m04-l25-q16",
-          "item": "m04-l25-luong-xac-nhan-xoa",
-          "type": "ten-ra-cong-dung",
-          "q": "Khi người dùng mở hộp thoại xác nhận xóa rồi bấm nút có style: 'cancel' (không gắn onPress), điều gì xảy ra?",
-          "options": [
-            "Công việc đó vẫn bị xóa khỏi danh sách",
-            "Mảng todos bị đặt lại thành rỗng và màn hình tự tải lại từ ban đầu",
-            "Hộp thoại giữ nguyên trên màn hình cho tới khi người dùng chọn nút Xóa",
-            "Hộp thoại đóng lại và danh sách công việc giữ nguyên không đổi"
-          ],
-          "answer": 3,
-          "explain_vi": "Chạm vào bất kỳ nút nào trong Alert.alert đều đóng hộp thoại. Nút Hủy không gọi hàm xóa nên mảng todos giữ nguyên trạng thái ban đầu."
-        },
-        {
-          "id": "m04-l25-q17",
-          "item": "m04-l25-platform-os",
+          "item": "m04-l25-derived-state-thong-ke",
           "type": "cong-dung-ra-ten",
-          "q": "Muốn kiểm tra ứng dụng đang chạy trên 'android', 'ios' hay 'web' để chọn nhánh hiển thị hộp thoại xác nhận phù hợp, dùng gì của react-native?",
+          "q": "Muốn tính số công việc đã hoàn thành trực tiếp từ state todos mà không tạo thêm useState, viết dòng nào?",
           "options": [
-            "Platform.OS",
-            "Platform.Version",
-            "Platform.constants",
-            "Dimensions.get('screen')"
-          ],
-          "answer": 0,
-          "explain_vi": "Platform.OS trả về chuỗi nền tảng hiện tại như 'android', 'ios', 'web'. Platform.Version trả số phiên bản hệ điều hành, còn Dimensions.get trả kích thước màn hình."
-        },
-        {
-          "id": "m04-l25-q18",
-          "item": "m04-l25-platform-os",
-          "type": "code-dien-cho-trong",
-          "q": "Điền vào chỗ trống để dùng window.confirm khi chạy trên trình duyệt web và dùng Alert.alert trên Android/iOS.",
-          "code": "if (____ === 'web') {\n  if (window.confirm('Bạn muốn xóa?')) removeTodo(id);\n  return;\n}\nAlert.alert('Xác nhận', 'Bạn muốn xóa?', buttons);",
-          "options": [
-            "Device.os",
-            "Platform.OS",
-            "Platform.Version",
-            "Platform.select"
-          ],
-          "answer": 1,
-          "explain_vi": "Platform.OS === 'web' xác định chính xác ứng dụng đang chạy trên Expo Web để fallback sang window.confirm. Platform.select là hàm chọn giá trị theo object chứ không phải chuỗi tên hệ điều hành."
-        },
-        {
-          "id": "m04-l25-q19",
-          "item": "m04-l25-derived-state-thong-ke",
-          "type": "phan-biet",
-          "q": "Màn hình đã giữ state todos. Muốn hiển thị \"Đã xong 2 / 5 việc\", vì sao nên tính trực tiếp từ todos thay vì tạo thêm state doneCount riêng?",
-          "options": [
-            "Vì useState không lưu được số nguyên",
-            "Vì React Native chỉ cho phép mỗi màn hình khai báo tối đa hai hook useState",
-            "Tránh lệch số liệu khi thêm, xóa hoặc đổi trạng thái công việc",
-            "Vì tính bằng filter sẽ tự động lưu tiến độ công việc xuống bộ nhớ điện thoại"
-          ],
-          "answer": 2,
-          "explain_vi": "Số việc hoàn thành hoàn toàn suy ra được từ mảng todos (derived state). Tính trực tiếp lúc render giúp bộ đếm luôn khớp 100% mà không phải cập nhật tay ở mọi hàm thêm, xóa, toggle."
-        },
-        {
-          "id": "m04-l25-q20",
-          "item": "m04-l25-derived-state-thong-ke",
-          "type": "code-lam-gi",
-          "q": "Hai dòng code đặt trong thân component này làm nhiệm vụ gì mỗi khi todos thay đổi?",
-          "code": "const total = todos.length;\nconst doneCount = todos.filter((t) => t.completed).length;",
-          "options": [
-            "Xóa hết công việc chưa hoàn thành khỏi todos",
-            "Đảo ngược trạng thái completed của các công việc rồi trả về mảng ban đầu",
-            "Lọc lại mảng todos gốc để FlatList chỉ hiển thị những công việc đã xong",
-            "Tính tổng số việc và số việc đã xong mà không sửa mảng todos"
+            "const doneCount = todos.length;",
+            "const doneCount = todos.map((t) => t.completed).length;",
+            "const doneCount = todos.filter((t) => !t.completed).length;",
+            "const doneCount = todos.filter((t) => t.completed).length;"
           ],
           "answer": 3,
-          "explain_vi": "filter trả về một mảng tạm để lấy .length (không làm biến đổi mảng todos gốc), nhờ vậy component luôn tính được tiến độ chính xác mỗi lần render lại."
+          "explain_vi": "todos.filter((t) => t.completed).length lọc các việc đã xong rồi đếm. !t.completed đếm việc chưa xong, còn map luôn giữ nguyên độ dài bằng todos.length."
         }
       ]
     },
@@ -1284,6 +1049,11 @@
       "theory": {
         "intro_vi": "Khi thanh nhập công việc đặt ở đáy màn hình, bàn phím ảo bật lên sẽ che mất TextInput và nút Thêm, gây khó khăn cho người dùng. Bài này trình bày cách dùng KeyboardAvoidingView với behavior và keyboardVerticalOffset, cách ẩn bàn phím bằng Keyboard.dismiss và TouchableWithoutFeedback, cấu hình tương tác chạm/cuộn trên FlatList bằng keyboardShouldPersistTaps và keyboardDismissMode, cùng cách lắng nghe sự kiện bàn phím qua Keyboard.addListener.",
         "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Thuộc đoạn code này là xử lý gọn bàn phím ảo trong màn hình Todo List và các form cơ bản:\n\n```tsx\n// 1. Bọc màn hình bằng KeyboardAvoidingView để đẩy thanh nhập lên trên bàn phím\n<KeyboardAvoidingView\n  style={{ flex: 1 }}                                      // bắt buộc để co giãn hết màn hình\n  behavior={Platform.OS === 'ios' ? 'padding' : 'height'} // cách né phím theo hệ điều hành\n  keyboardVerticalOffset={80}                             // bù chiều cao thanh header phía trên\n>\n  {/* 2. Trên FlatList: bấm nút con ăn ngay, kéo cuộn thì đóng bàn phím */}\n  <FlatList\n    data={todos}\n    renderItem={renderTodo}\n    keyboardShouldPersistTaps=\"handled\"                   // bấm Checkbox ăn ngay, chạm trống đóng phím\n    keyboardDismissMode=\"on-drag\"                         // kéo cuộn danh sách tự ẩn bàn phím\n  />\n  {/* Thanh nhập đáy + đóng bàn phím bằng code sau khi thêm */}\n  <Pressable onPress={() => { handleAdd(); Keyboard.dismiss(); }}>\n    <Text>Thêm</Text>\n  </Pressable>\n</KeyboardAvoidingView>\n\n// 3. Với màn hình form ngắn (không có FlatList), chạm vùng trống để đóng phím\n<TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>\n  <View style={{ flex: 1 }}>{/* Các ô TextInput của form */}</View>\n</TouchableWithoutFeedback>\n```\n\n- Quên truyền `behavior` thì `KeyboardAvoidingView` chỉ chạy như `View` thường và không né bàn phím.\n- Không bọc `TouchableWithoutFeedback` quanh `FlatList`/`ScrollView` vì dễ cản thao tác cuộn; hãy dùng `keyboardShouldPersistTaps=\"handled\"` và `keyboardDismissMode=\"on-drag\"`.\n- Nếu màn hình có Stack header ở trên mà ô nhập đáy vẫn bị che một đoạn, truyền thêm `keyboardVerticalOffset` bằng chiều cao header."
+          },
           {
             "id": "s1",
             "title": "Bài toán bàn phím che ô nhập và KeyboardAvoidingView",
@@ -1316,14 +1086,11 @@
           }
         ],
         "recap_vi": [
-          "KeyboardAvoidingView tự điều chỉnh paddingBottom, height hoặc vị trí để bàn phím ảo không che ô TextInput; nhớ đặt style={{ flex: 1 }}.",
-          "Bắt buộc truyền prop behavior ('padding', 'height' hoặc 'position'); bỏ trống thì KeyboardAvoidingView chỉ như View thường.",
-          "contentContainerStyle chỉ áp cho View lồng bên trong KeyboardAvoidingView khi dùng behavior='position'.",
-          "keyboardVerticalOffset bù khoảng cách từ đỉnh màn hình tới KeyboardAvoidingView (như chiều cao header); enabled mặc định true để bật/tắt.",
-          "Trong app.json của Expo SDK 57, android.softwareKeyboardLayoutMode nhận 'resize' (mặc định, thu nhỏ cửa sổ) hoặc 'pan' (đẩy cửa sổ lên).",
-          "Gọi Keyboard.dismiss() để đóng bàn phím và bỏ focus TextInput; màn hình form ngắn có thể bọc TouchableWithoutFeedback onPress={Keyboard.dismiss}.",
-          "Trên FlatList/ScrollView, đặt keyboardShouldPersistTaps='handled' để bấm nút con ăn ngay còn chạm vùng trống đóng phím; keyboardDismissMode='on-drag' đóng phím khi kéo cuộn.",
-          "Dùng Keyboard.addListener với 'keyboardDidShow'/'keyboardDidHide' cho cả Android và iOS, luôn gọi subscription.remove() trong cleanup useEffect."
+          "Bọc màn hình bằng KeyboardAvoidingView có style={{ flex: 1 }} và truyền behavior (thường Platform.OS === 'ios' ? 'padding' : 'height').",
+          "Quên truyền prop behavior thì KeyboardAvoidingView hoạt động như View thường, không né bàn phím.",
+          "Truyền keyboardVerticalOffset khi màn hình có Stack header phía trên để ô nhập không bị che hụt.",
+          "Gọi Keyboard.dismiss() để đóng bàn phím bằng code; form ngắn bọc TouchableWithoutFeedback onPress={Keyboard.dismiss}.",
+          "Trên FlatList/ScrollView, dùng keyboardShouldPersistTaps='handled' và keyboardDismissMode='on-drag' thay vì bọc TouchableWithoutFeedback."
         ],
         "sources": [
           "https://reactnative.dev/docs/keyboardavoidingview",
@@ -1336,138 +1103,103 @@
       "items": [
         {
           "id": "m04-l26-keyboard-avoiding-view",
-          "section": "s1",
+          "section": "cot-loi",
           "name": "KeyboardAvoidingView",
           "kind": "component",
           "pkg": "react-native",
-          "purpose_vi": "Component tự điều chỉnh padding, chiều cao hoặc vị trí để bàn phím ảo không che khuất ô TextInput.",
+          "purpose_vi": "Khung tự đẩy hoặc thu gọn giao diện để bàn phím ảo không che ô nhập.",
           "source": "docs:https://reactnative.dev/docs/keyboardavoidingview"
         },
         {
           "id": "m04-l26-behavior",
-          "section": "s2",
+          "section": "cot-loi",
           "name": "behavior",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Prop quyết định cách KeyboardAvoidingView né bàn phím ('padding', 'height' hoặc 'position'), thường chọn theo Platform.OS.",
+          "purpose_vi": "Prop chọn cách KeyboardAvoidingView né bàn phím ('padding', 'height', 'position').",
           "source": "docs:https://reactnative.dev/docs/keyboardavoidingview#behavior"
         },
         {
-          "id": "m04-l26-content-container-style",
-          "section": "s2",
-          "name": "contentContainerStyle",
-          "kind": "prop",
-          "pkg": "react-native",
-          "purpose_vi": "Style áp lên View lồng bọc các phần tử con bên trong KeyboardAvoidingView khi đặt behavior='position'.",
-          "source": "docs:https://reactnative.dev/docs/keyboardavoidingview#contentcontainerstyle"
-        },
-        {
           "id": "m04-l26-keyboard-vertical-offset",
-          "section": "s3",
+          "section": "cot-loi",
           "name": "keyboardVerticalOffset",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Bù khoảng cách từ mép trên màn hình tới KeyboardAvoidingView (như chiều cao header) để ô nhập không bị che hụt.",
+          "purpose_vi": "Bù chiều cao phần header phía trên để ô nhập đáy không bị che hụt.",
           "source": "docs:https://reactnative.dev/docs/keyboardavoidingview#keyboardverticaloffset"
         },
         {
-          "id": "m04-l26-enabled",
-          "section": "s3",
-          "name": "enabled",
-          "kind": "prop",
-          "pkg": "react-native",
-          "purpose_vi": "Prop boolean (mặc định true) cho phép bật hoặc tạm tắt cơ chế né bàn phím của KeyboardAvoidingView.",
-          "source": "docs:https://reactnative.dev/docs/keyboardavoidingview#enabled"
-        },
-        {
-          "id": "m04-l26-software-keyboard-layout-mode",
-          "section": "s3",
-          "name": "softwareKeyboardLayoutMode",
-          "kind": "config",
-          "pkg": "",
-          "purpose_vi": "Khóa trong app.json (android.softwareKeyboardLayoutMode) chọn cách Android xử lý cửa sổ khi mở phím ('resize' mặc định hoặc 'pan').",
-          "source": "docs:https://docs.expo.dev/versions/latest/config/app/#softwarekeyboardlayoutmode"
-        },
-        {
           "id": "m04-l26-keyboard-dismiss",
-          "section": "s4",
+          "section": "cot-loi",
           "name": "Keyboard.dismiss",
           "kind": "function",
           "pkg": "react-native",
-          "purpose_vi": "Đóng bàn phím ảo đang mở và bỏ focus khỏi TextInput hiện tại bằng code.",
+          "purpose_vi": "Đóng bàn phím ảo đang mở và bỏ focus khỏi TextInput bằng code.",
           "source": "docs:https://reactnative.dev/docs/keyboard#dismiss"
         },
         {
           "id": "m04-l26-touchable-without-feedback",
-          "section": "s4",
+          "section": "cot-loi",
           "name": "TouchableWithoutFeedback",
           "kind": "component",
           "pkg": "react-native",
-          "purpose_vi": "Bắt sự kiện chạm vùng trống để đóng bàn phím mà không tạo hiệu ứng mờ hay đổi màu nền.",
+          "purpose_vi": "Bắt chạm vùng trống đóng bàn phím trên form ngắn mà không đổi màu nền.",
           "source": "docs:https://reactnative.dev/docs/touchablewithoutfeedback"
         },
         {
           "id": "m04-l26-keyboard-should-persist-taps",
-          "section": "s5",
+          "section": "cot-loi",
           "name": "keyboardShouldPersistTaps",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Quy định chạm vào phần tử trong FlatList/ScrollView lúc bàn phím đang mở sẽ truyền tới con hay chỉ đóng phím.",
+          "purpose_vi": "Kiểm soát lần chạm vào nút trong FlatList khi bàn phím ảo đang mở.",
           "source": "docs:https://reactnative.dev/docs/scrollview#keyboardshouldpersisttaps"
         },
         {
           "id": "m04-l26-keyboard-dismiss-mode",
-          "section": "s5",
+          "section": "cot-loi",
           "name": "keyboardDismissMode",
           "kind": "prop",
           "pkg": "react-native",
-          "purpose_vi": "Tự động đóng bàn phím khi kéo cuộn FlatList/ScrollView bằng 'on-drag', 'interactive' (iOS) hoặc giữ nguyên 'none'.",
+          "purpose_vi": "Tự đóng bàn phím khi kéo cuộn FlatList bằng giá trị 'on-drag'.",
           "source": "docs:https://reactnative.dev/docs/scrollview#keyboarddismissmode"
-        },
-        {
-          "id": "m04-l26-keyboard-add-listener",
-          "section": "s6",
-          "name": "Keyboard.addListener",
-          "kind": "function",
-          "pkg": "react-native",
-          "purpose_vi": "Đăng ký lắng nghe sự kiện bàn phím mở/đóng (keyboardDidShow, keyboardDidHide) và gỡ bằng .remove() khi unmount.",
-          "source": "docs:https://reactnative.dev/docs/keyboard#addlistener"
         }
       ],
       "questions": [
         {
           "id": "m04-l26-q01",
           "item": "m04-l26-keyboard-avoiding-view",
-          "type": "ten-ra-cong-dung",
-          "q": "Component KeyboardAvoidingView của react-native dùng để giải quyết vấn đề gì?",
+          "type": "cong-dung-ra-ten",
+          "q": "Thanh nhập ở đáy màn hình Todo bị bàn phím ảo đè mất. Bọc màn hình bằng component lõi nào?",
           "options": [
-            "Tự đẩy hoặc thu gọn giao diện để bàn phím ảo không che ô nhập",
-            "Chặn không cho bàn phím ảo bật lên",
-            "Đổi giao diện bàn phím hệ thống sang bàn phím số ở mọi TextInput bên trong",
-            "Tự động lưu nội dung đang gõ trong TextInput khi người dùng đóng bàn phím"
+            "KeyboardAvoidingView",
+            "SafeAreaView",
+            "ActivityIndicator",
+            "TouchableWithoutFeedback"
           ],
           "answer": 0,
-          "explain_vi": "KeyboardAvoidingView lắng nghe chiều cao bàn phím và tự điều chỉnh paddingBottom, height hoặc vị trí để giữ TextInput và nút bấm luôn nhìn thấy phía trên bàn phím."
+          "explain_vi": "KeyboardAvoidingView lắng nghe chiều cao bàn phím để đẩy hoặc thu gọn khung chứa ô nhập. SafeAreaView chỉ tránh tai thỏ/thanh cử chỉ, còn TouchableWithoutFeedback chỉ bắt chạm."
         },
         {
           "id": "m04-l26-q02",
           "item": "m04-l26-keyboard-avoiding-view",
-          "type": "cong-dung-ra-ten",
-          "q": "Thanh nhập việc nằm ở đáy màn hình Todo luôn bị bàn phím ảo đè mất khi chạm vào TextInput. Component lõi nào dùng để bọc màn hình khắc phục việc này?",
+          "type": "code-lam-gi",
+          "q": "Khi chạm vào TextInput ở đáy trên iPhone, đoạn code bọc KeyboardAvoidingView này làm gì?",
+          "code": "<KeyboardAvoidingView\n  style={{ flex: 1 }}\n  behavior={Platform.OS === 'ios' ? 'padding' : 'height'}\n>\n  <FlatList data={todos} renderItem={renderTodo} />\n  <InputBar />\n</KeyboardAvoidingView>",
           "options": [
-            "TouchableWithoutFeedback",
-            "KeyboardAvoidingView",
-            "SafeAreaView (từ safe-area)",
-            "ActivityIndicator (chờ tải)"
+            "Ẩn thanh InputBar khi bàn phím ảo bật lên",
+            "Thêm paddingBottom đẩy InputBar nổi lên trên phím",
+            "Chặn không cho bàn phím ảo bật lên trên iPhone",
+            "Tự động ẩn toàn bộ FlatList để chỉ giữ lại InputBar ở trên"
           ],
           "answer": 1,
-          "explain_vi": "KeyboardAvoidingView chuyên né bàn phím ảo. SafeAreaView chỉ tránh tai thỏ và thanh điều hướng cố định, TouchableWithoutFeedback chỉ bắt chạm, còn ActivityIndicator hiển thị vòng xoay chờ tải."
+          "explain_vi": "Trên iOS, Platform.OS === 'ios' chọn behavior='padding', nên KeyboardAvoidingView tự cộng thêm paddingBottom bằng chiều cao bàn phím để giữ InputBar nằm ngay phía trên."
         },
         {
           "id": "m04-l26-q03",
           "item": "m04-l26-behavior",
           "type": "code-dien-cho-trong",
-          "q": "Điền tên prop của KeyboardAvoidingView để chọn chiến lược tránh bàn phím phù hợp cho iOS và Android.",
+          "q": "Điền prop của KeyboardAvoidingView để chọn cách né bàn phím phù hợp cho iOS và Android.",
           "code": "<KeyboardAvoidingView\n  style={{ flex: 1 }}\n  ____={Platform.OS === 'ios' ? 'padding' : 'height'}\n>",
           "options": [
             "style",
@@ -1476,97 +1208,42 @@
             "layoutMode"
           ],
           "answer": 2,
-          "explain_vi": "Prop behavior nhận 'padding', 'height' hoặc 'position' để xác định cách KeyboardAvoidingView dịch chuyển bố cục. resizeMode là prop của Image."
+          "explain_vi": "Prop behavior nhận 'padding', 'height' hoặc 'position' để quy định cách KeyboardAvoidingView né bàn phím. resizeMode là prop của Image."
         },
         {
           "id": "m04-l26-q04",
           "item": "m04-l26-behavior",
-          "type": "phan-biet",
-          "q": "Trong KeyboardAvoidingView, behavior='padding' khác behavior='height' ở cơ chế nào?",
+          "type": "code-lam-gi",
+          "q": "Nếu viết KeyboardAvoidingView như dưới đây mà quên truyền prop behavior thì điều gì xảy ra?",
+          "code": "<KeyboardAvoidingView style={{ flex: 1 }}>\n  <FlatList data={todos} renderItem={renderTodo} />\n  <InputBar />\n</KeyboardAvoidingView>",
           "options": [
-            "padding chỉ có tác dụng trên Android",
-            "height chỉ đẩy riêng TextInput lên, còn padding ẩn luôn danh sách bên trên",
-            "Cả hai giá trị đều dùng cùng một cơ chế thay đổi tọa độ bottom của khung con",
-            "padding thêm paddingBottom, còn height giảm chiều cao của khung"
+            "App báo lỗi đỏ và dừng chạy ngay",
+            "Bàn phím ảo bị khóa không thể mở khi chạm TextInput",
+            "Tự chọn chế độ 'position' cho cả hai hệ điều hành",
+            "Hoạt động như View thường, không hề né bàn phím"
           ],
           "answer": 3,
-          "explain_vi": "behavior='padding' cộng thêm paddingBottom bằng chiều cao phần bị bàn phím che, còn behavior='height' tính lại chiều cao khung bằng cách trừ đi phần bị che. Thay đổi thuộc tính bottom là của 'position'."
+          "explain_vi": "Khi behavior là undefined, KeyboardAvoidingView chỉ render như một thẻ View thông thường nên bàn phím vẫn che mất InputBar."
         },
         {
           "id": "m04-l26-q05",
           "item": "m04-l26-behavior",
-          "type": "ten-ra-cong-dung",
-          "q": "Điều gì xảy ra nếu bạn đặt <KeyboardAvoidingView style={{ flex: 1 }}> mà quên truyền prop behavior?",
+          "type": "phan-biet",
+          "q": "Trong KeyboardAvoidingView, behavior='padding' khác behavior='height' ở cơ chế nào?",
           "options": [
-            "Khung hoạt động như View thường và không tự né bàn phím",
-            "App báo lỗi đỏ và dừng hoạt động",
-            "KeyboardAvoidingView tự động chọn chế độ 'position' cho cả Android và iOS",
-            "Bàn phím ảo bị khóa hẳn không thể bật lên khi chạm vào TextInput bên trong"
+            "padding thêm paddingBottom; height thu nhỏ chiều cao",
+            "padding chỉ chạy trên Android; height chỉ chạy trên iOS",
+            "height đẩy riêng TextInput lên; padding ẩn danh sách bên trên",
+            "Cả hai đều bọc View con rồi dịch chuyển bằng thuộc tính bottom"
           ],
           "answer": 0,
-          "explain_vi": "Khi behavior là undefined, KeyboardAvoidingView rơi vào nhánh mặc định chỉ render một thẻ View bình thường nên không tự điều chỉnh gì khi bàn phím mở."
+          "explain_vi": "behavior='padding' thêm paddingBottom bằng phần bị bàn phím che, còn behavior='height' trừ chiều cao của chính khung đó. Dịch chuyển bằng thuộc tính bottom là của 'position'."
         },
         {
           "id": "m04-l26-q06",
-          "item": "m04-l26-content-container-style",
-          "type": "ten-ra-cong-dung",
-          "q": "Prop contentContainerStyle của KeyboardAvoidingView chỉ có tác dụng khi kết hợp với giá trị behavior nào?",
-          "options": [
-            "'padding' (thêm đệm phía dưới)",
-            "'position' (bọc View lồng)",
-            "'height' (thu nhỏ chiều cao)",
-            "Mọi giá trị behavior đều dùng"
-          ],
-          "answer": 1,
-          "explain_vi": "Chỉ khi behavior='position', KeyboardAvoidingView mới sinh thêm một View bọc lồng bên trong áp thuộc tính bottom và nhận style từ contentContainerStyle."
-        },
-        {
-          "id": "m04-l26-q07",
-          "item": "m04-l26-content-container-style",
-          "type": "cong-dung-ra-ten",
-          "q": "Khi dùng KeyboardAvoidingView với behavior='position', muốn áp style cho View lồng bọc children bên trong, dùng prop nào?",
-          "options": [
-            "innerStyle",
-            "keyboardContainerStyle",
-            "contentContainerStyle",
-            "childrenWrapperStyle"
-          ],
-          "answer": 2,
-          "explain_vi": "contentContainerStyle là prop chuẩn của KeyboardAvoidingView để style cho View lồng được tạo ra ở chế độ behavior='position'."
-        },
-        {
-          "id": "m04-l26-q08",
-          "item": "m04-l26-keyboard-vertical-offset",
-          "type": "ten-ra-cong-dung",
-          "q": "Prop keyboardVerticalOffset của KeyboardAvoidingView biểu diễn khoảng cách nào?",
-          "options": [
-            "Khoảng cách giữa các phím trên bàn phím",
-            "Chiều cao tối đa tính theo dp mà thanh nhập công việc được phép giãn ra",
-            "Độ trễ tính bằng mili-giây trước khi giao diện bắt đầu trượt lên né bàn phím",
-            "Khoảng cách từ mép trên màn hình tới đỉnh của KeyboardAvoidingView"
-          ],
-          "answer": 3,
-          "explain_vi": "keyboardVerticalOffset là độ lệch theo phương dọc (dp) giữa mép trên màn hình thiết bị và điểm bắt đầu của KeyboardAvoidingView, giúp tính chính xác chiều cao cần đẩy khi có header."
-        },
-        {
-          "id": "m04-l26-q09",
-          "item": "m04-l26-keyboard-vertical-offset",
-          "type": "cong-dung-ra-ten",
-          "q": "Màn hình Todo nằm trong Stack Navigator có thanh header phía trên nên khi mở bàn phím, thanh nhập ở đáy vẫn bị che mất một đoạn nhỏ. Cần bổ sung prop nào của KeyboardAvoidingView?",
-          "options": [
-            "keyboardVerticalOffset",
-            "verticalMargin",
-            "keyboardShouldPersistTaps",
-            "contentContainerStyle"
-          ],
-          "answer": 0,
-          "explain_vi": "Vì header chiếm một khoảng phía trên KeyboardAvoidingView, cần truyền keyboardVerticalOffset tương ứng chiều cao header để khung tính đúng vị trí cần đẩy lên."
-        },
-        {
-          "id": "m04-l26-q10",
           "item": "m04-l26-keyboard-vertical-offset",
           "type": "code-dien-cho-trong",
-          "q": "Điền prop của KeyboardAvoidingView để bù thêm 80 dp chiều cao của thanh header phía trên.",
+          "q": "Màn hình có thanh header cao 80 dp ở trên. Điền prop của KeyboardAvoidingView để bù khoảng này.",
           "code": "<KeyboardAvoidingView\n  style={{ flex: 1 }}\n  behavior={Platform.OS === 'ios' ? 'padding' : 'height'}\n  ____={80}\n>",
           "options": [
             "paddingBottom",
@@ -1575,84 +1252,27 @@
             "automaticallyAdjustInsets"
           ],
           "answer": 1,
-          "explain_vi": "keyboardVerticalOffset={80} báo cho KeyboardAvoidingView trừ thêm 80 dp phần header ở trên khi tính khoảng né bàn phím."
+          "explain_vi": "keyboardVerticalOffset={80} bù khoảng cách từ đỉnh màn hình đến KeyboardAvoidingView (chiều cao header) để thanh nhập đáy không bị che hụt."
         },
         {
-          "id": "m04-l26-q11",
-          "item": "m04-l26-enabled",
-          "type": "ten-ra-cong-dung",
-          "q": "Prop enabled (mặc định true) của KeyboardAvoidingView dùng để làm gì?",
+          "id": "m04-l26-q07",
+          "item": "m04-l26-keyboard-vertical-offset",
+          "type": "cong-dung-ra-ten",
+          "q": "Màn hình nằm trong Stack Navigator có header nên ô nhập vẫn bị bàn phím che mất một đoạn. Bổ sung prop nào?",
           "options": [
-            "Khóa toàn bộ các TextInput bên trong không cho người dùng gõ chữ",
-            "Bật chế độ tự động kiểm tra chính tả khi gõ trên bàn phím ảo",
-            "Bật hoặc tắt cơ chế né bàn phím của khung này",
-            "Ẩn luôn tất cả phần tử con nằm bên trong KeyboardAvoidingView"
+            "contentContainerStyle",
+            "keyboardDismissMode",
+            "keyboardVerticalOffset",
+            "keyboardShouldPersistTaps"
           ],
           "answer": 2,
-          "explain_vi": "enabled điều khiển KeyboardAvoidingView có áp dụng việc dịch chuyển/thu gọn hay không, rất tiện khi có nhiều KeyboardAvoidingView trên màn hình hoặc cần tắt tạm thời."
+          "explain_vi": "keyboardVerticalOffset khai báo khoảng cách từ mép trên màn hình tới đỉnh KeyboardAvoidingView (chiều cao header). Các prop khác không bù độ lệch này."
         },
         {
-          "id": "m04-l26-q12",
-          "item": "m04-l26-enabled",
-          "type": "code-lam-gi",
-          "q": "Đặt enabled={false} trong đoạn code dưới đây tạo ra hành vi gì khi bàn phím mở lên?",
-          "code": "<KeyboardAvoidingView\n  style={{ flex: 1 }}\n  behavior=\"padding\"\n  enabled={false}\n>",
-          "options": [
-            "Chặn không cho bàn phím ảo hiển thị",
-            "Tự động gỡ toàn bộ cây component con ra khỏi màn hình cho tới khi đóng phím",
-            "Chuyển behavior từ chế độ 'padding' sang chế độ 'height' một cách tự động",
-            "Tạm tắt việc né bàn phím, giao diện không thêm paddingBottom"
-          ],
-          "answer": 3,
-          "explain_vi": "Khi enabled={false}, KeyboardAvoidingView đặt khoảng đệm đáy về 0 nên không thêm paddingBottom hay đẩy giao diện, trong khi mọi component con và bàn phím vẫn hoạt động bình thường."
-        },
-        {
-          "id": "m04-l26-q13",
-          "item": "m04-l26-software-keyboard-layout-mode",
-          "type": "ten-ra-cong-dung",
-          "q": "Khóa cấu hình android.softwareKeyboardLayoutMode trong app.json của Expo dùng để làm gì?",
-          "options": [
-            "Chọn cách Android chỉnh cửa sổ khi mở phím ('resize' hoặc 'pan')",
-            "Đổi ngôn ngữ mặc định của bàn phím ảo",
-            "Tắt hoàn toàn bàn phím ảo hệ thống trên mọi màn hình khi build app Android",
-            "Bật hiệu ứng rung phản hồi cho từng phím khi người dùng chạm vào TextInput"
-          ],
-          "answer": 0,
-          "explain_vi": "android.softwareKeyboardLayoutMode ánh xạ sang android:windowSoftInputMode của Android, quyết định hệ điều hành thu nhỏ cửa sổ ('resize') hay đẩy cả cửa sổ lên ('pan') khi bật bàn phím."
-        },
-        {
-          "id": "m04-l26-q14",
-          "item": "m04-l26-software-keyboard-layout-mode",
-          "type": "phan-biet",
-          "q": "Trong app.json của Expo SDK 57, hai giá trị 'resize' (mặc định) và 'pan' của android.softwareKeyboardLayoutMode khác nhau thế nào?",
-          "options": [
-            "'resize' chỉ chạy trên máy ảo Android, còn 'pan' chỉ chạy trên điện thoại thật",
-            "'resize' thu nhỏ cửa sổ, còn 'pan' đẩy cả cửa sổ lên",
-            "'pan' tự thu nhỏ cỡ chữ TextInput, còn 'resize' ẩn hết các phần tử phía trên",
-            "'resize' khóa cố định chiều cao màn hình, còn 'pan' chia màn hình thành hai cột"
-          ],
-          "answer": 1,
-          "explain_vi": "'resize' thu nhỏ chiều cao khung hiển thị của ứng dụng để nhường chỗ cho bàn phím; 'pan' giữ nguyên kích thước cửa sổ rồi dịch/cuộn cả cửa sổ lên để ô nhập không bị che."
-        },
-        {
-          "id": "m04-l26-q15",
-          "item": "m04-l26-keyboard-dismiss",
-          "type": "ten-ra-cong-dung",
-          "q": "Gọi Keyboard.dismiss() từ gói react-native sẽ thực hiện việc gì?",
-          "options": [
-            "Chỉ xóa chữ trong TextInput đang chọn",
-            "Khóa vĩnh viễn bàn phím ảo trên màn hình đó cho tới khi khởi động lại app",
-            "Đóng bàn phím ảo đang mở và bỏ focus khỏi TextInput hiện tại",
-            "Chuyển con trỏ nhập liệu tự động sang ô TextInput kế tiếp nằm ở phía dưới"
-          ],
-          "answer": 2,
-          "explain_vi": "Keyboard.dismiss() lập tức thu bàn phím ảo xuống và hủy focus của ô nhập đang hoạt động, không xóa chữ bên trong hay khóa bàn phím về sau."
-        },
-        {
-          "id": "m04-l26-q16",
+          "id": "m04-l26-q08",
           "item": "m04-l26-keyboard-dismiss",
           "type": "code-dien-cho-trong",
-          "q": "Điền tên hàm của module Keyboard để ẩn bàn phím ảo ngay sau khi thêm công việc thành công.",
+          "q": "Điền tên hàm của module Keyboard để đóng bàn phím ảo ngay sau khi thêm công việc xong.",
           "code": "const handleAdd = () => {\n  addTodo(title);\n  setTitle('');\n  Keyboard.____();\n};",
           "options": [
             "close",
@@ -1661,122 +1281,125 @@
             "dismiss"
           ],
           "answer": 3,
-          "explain_vi": "Keyboard.dismiss() là hàm chuẩn để đóng bàn phím ảo. Keyboard.isVisible() chỉ trả boolean kiểm tra bàn phím có đang mở hay không; module Keyboard không có hàm close hay removeAll."
+          "explain_vi": "Keyboard.dismiss() đóng bàn phím ảo đang mở và bỏ focus TextInput. Keyboard.isVisible() chỉ kiểm tra bàn phím có đang hiện hay không; Keyboard không có hàm close hay removeAll."
         },
         {
-          "id": "m04-l26-q17",
-          "item": "m04-l26-touchable-without-feedback",
-          "type": "cong-dung-ra-ten",
-          "q": "Trên một màn hình form ngắn không cuộn, muốn chạm vào vùng trống để gọi Keyboard.dismiss mà không tạo hiệu ứng mờ khi chạm, thường bọc nội dung bằng component nào?",
+          "id": "m04-l26-q09",
+          "item": "m04-l26-keyboard-dismiss",
+          "type": "code-lam-gi",
+          "q": "Gọi Keyboard.dismiss() bên trong onPress dưới đây thực hiện hành động gì?",
+          "code": "<Pressable onPress={() => { handleAdd(); Keyboard.dismiss(); }}>\n  <Text>Thêm</Text>\n</Pressable>",
           "options": [
-            "TouchableWithoutFeedback (không hiệu ứng)",
-            "TouchableOpacity (làm mờ khi chạm)",
-            "TouchableHighlight (đổi màu nền khi người dùng bấm)",
-            "KeyboardAvoidingView (tự đẩy khung giao diện lên)"
+            "Đóng bàn phím ảo và bỏ focus khỏi TextInput",
+            "Xóa chữ đang gõ trong TextInput",
+            "Khóa hẳn bàn phím ảo không cho bật lại trên màn hình",
+            "Tự chuyển con trỏ sang ô TextInput kế tiếp phía dưới"
           ],
           "answer": 0,
-          "explain_vi": "TouchableWithoutFeedback bắt sự kiện onPress ở vùng trống để gọi Keyboard.dismiss mà không làm nhấp nháy hay mờ cả màn hình như TouchableOpacity và TouchableHighlight."
+          "explain_vi": "Keyboard.dismiss() chỉ thu bàn phím ảo xuống và hủy focus khỏi ô đang nhập, không xóa chữ trong TextInput hay khóa bàn phím về sau."
         },
         {
-          "id": "m04-l26-q18",
+          "id": "m04-l26-q10",
           "item": "m04-l26-touchable-without-feedback",
-          "type": "phan-biet",
-          "q": "Vì sao không nên bọc TouchableWithoutFeedback trực tiếp quanh FlatList để đóng bàn phím?",
+          "type": "cong-dung-ra-ten",
+          "q": "Trên màn hình form ngắn không cuộn, muốn chạm vùng trống để đóng bàn phím mà không làm mờ cả màn hình, viết thế nào?",
           "options": [
-            "Vì TouchableWithoutFeedback chỉ hoạt động trên máy iOS và báo lỗi trên Android",
-            "Dễ cản cử chỉ cuộn; nên dùng prop có sẵn trên FlatList",
-            "Vì FlatList không cho phép bất kỳ component nào bọc bên ngoài phần tử gốc của nó",
-            "Vì TouchableWithoutFeedback làm vô hiệu hóa hoàn toàn hàm keyExtractor của danh sách"
+            "<TouchableOpacity onPress={Keyboard.dismiss}>",
+            "<TouchableWithoutFeedback onPress={Keyboard.dismiss}>",
+            "<KeyboardAvoidingView onPress={Keyboard.dismiss}>",
+            "<TouchableHighlight underlayColor='#000' onPress={Keyboard.dismiss}>"
           ],
           "answer": 1,
-          "explain_vi": "Bọc TouchableWithoutFeedback quanh danh sách cuộn dễ tranh chấp sự kiện chạm với thao tác kéo cuộn. Với FlatList/ScrollView, hãy dùng keyboardShouldPersistTaps và keyboardDismissMode."
+          "explain_vi": "TouchableWithoutFeedback bắt chạm ở vùng trống để đóng bàn phím mà không tạo hiệu ứng mờ như TouchableOpacity hay đổi nền như TouchableHighlight; KeyboardAvoidingView không có prop onPress."
         },
         {
-          "id": "m04-l26-q19",
-          "item": "m04-l26-keyboard-should-persist-taps",
-          "type": "phan-biet",
-          "q": "Trên FlatList của Todo List App, khi bàn phím đang mở, giá trị keyboardShouldPersistTaps='handled' khác mặc định 'never' ở điểm nào?",
+          "id": "m04-l26-q11",
+          "item": "m04-l26-touchable-without-feedback",
+          "type": "code-lam-gi",
+          "q": "Vì sao KHÔNG nên bọc TouchableWithoutFeedback quanh FlatList như đoạn code dưới đây?",
+          "code": "<TouchableWithoutFeedback onPress={Keyboard.dismiss}>\n  <FlatList data={todos} renderItem={renderTodo} />\n</TouchableWithoutFeedback>",
           "options": [
-            "'handled' không bao giờ đóng bàn phím",
-            "'never' cho phép bấm ngay vào Checkbox, còn 'handled' bắt người dùng bấm hai lần",
-            "'handled' cho nút con nhận chạm ngay, chạm vùng trống thì đóng phím",
-            "'handled' chỉ đóng bàn phím khi người dùng cuộn danh sách xuống tận mục cuối cùng"
+            "Vì TouchableWithoutFeedback chỉ chạy trên iOS",
+            "Vì FlatList cấm hoàn toàn mọi component bọc bên ngoài",
+            "Dễ cản cử chỉ kéo cuộn; nên dùng prop của FlatList",
+            "Vì làm hỏng hàm keyExtractor của từng dòng trong danh sách"
           ],
           "answer": 2,
-          "explain_vi": "Với 'never', lần chạm đầu tiên chỉ thu bàn phím và nuốt sự kiện bấm vào con. Với 'handled', chạm trúng Checkbox hay nút xóa bên trong vẫn chạy ngay, còn chạm vùng trống sẽ đóng bàn phím."
+          "explain_vi": "Bọc TouchableWithoutFeedback quanh danh sách cuộn dễ tranh chấp sự kiện chạm với cử chỉ vuốt cuộn. Với FlatList/ScrollView, hãy dùng keyboardShouldPersistTaps và keyboardDismissMode."
         },
         {
-          "id": "m04-l26-q20",
+          "id": "m04-l26-q12",
           "item": "m04-l26-keyboard-should-persist-taps",
           "type": "code-dien-cho-trong",
-          "q": "Điền giá trị phù hợp cho FlatList để khi bàn phím đang mở, bấm vào Checkbox vẫn tích ngay, còn chạm vùng trống sẽ ẩn bàn phím.",
+          "q": "Điền giá trị để khi bàn phím đang mở, bấm Checkbox trên FlatList ăn ngay còn chạm vùng trống sẽ đóng phím.",
           "code": "<FlatList\n  data={todos}\n  renderItem={renderTodo}\n  keyboardShouldPersistTaps={____}\n/>",
           "options": [
-            "'never'",
             "'interactive'",
             "'automatic'",
+            "'on-drag'",
             "'handled'"
           ],
           "answer": 3,
-          "explain_vi": "'handled' cho phép component con xử lý chạm ngay lập tức và chỉ ẩn bàn phím nếu chạm vào chỗ không có phần tử xử lý. 'never' nuốt chạm đầu tiên, còn 'interactive' thuộc keyboardDismissMode."
+          "explain_vi": "'handled' cho phép nút con như Checkbox nhận chạm ngay lập tức và chỉ đóng bàn phím khi chạm vào vùng trống. 'on-drag' và 'interactive' là giá trị của keyboardDismissMode."
         },
         {
-          "id": "m04-l26-q21",
-          "item": "m04-l26-keyboard-dismiss-mode",
-          "type": "cong-dung-ra-ten",
-          "q": "Muốn bàn phím ảo tự đóng ngay khi người dùng bắt đầu kéo cuộn danh sách FlatList, cấu hình prop nào?",
+          "id": "m04-l26-q13",
+          "item": "m04-l26-keyboard-should-persist-taps",
+          "type": "code-lam-gi",
+          "q": "Mặc định FlatList có keyboardShouldPersistTaps='never'. Khi bàn phím đang mở, bấm vào nút xóa trên dòng việc sẽ xảy ra gì?",
+          "code": "<FlatList\n  data={todos}\n  renderItem={renderTodo}\n  keyboardShouldPersistTaps=\"never\"\n/>",
           "options": [
-            "keyboardDismissMode='on-drag'",
-            "scrollEnabled={false}",
-            "keyboardShouldPersistTaps='always'",
-            "automaticallyAdjustKeyboardInsets"
+            "Lần chạm đầu chỉ đóng bàn phím, phải bấm lần hai",
+            "Nút xóa chạy ngay lập tức và bàn phím vẫn mở nguyên",
+            "Bàn phím không bao giờ đóng dù chạm vào bất kỳ chỗ nào",
+            "Nút xóa chạy ngay rồi xóa luôn toàn bộ danh sách todos"
           ],
           "answer": 0,
-          "explain_vi": "keyboardDismissMode='on-drag' tự thu bàn phím ngay khi người dùng bắt đầu thao tác kéo cuộn danh sách. keyboardShouldPersistTaps chỉ kiểm soát thao tác chạm (tap), không phải kéo cuộn."
+          "explain_vi": "Với 'never' (mặc định), lần chạm đầu tiên ra ngoài TextInput chỉ đóng bàn phím và nuốt sự kiện bấm vào nút con. Đặt 'handled' để bấm nút con ăn ngay."
         },
         {
-          "id": "m04-l26-q22",
-          "item": "m04-l26-keyboard-dismiss-mode",
-          "type": "code-lam-gi",
-          "q": "Đặt keyboardDismissMode='on-drag' trên FlatList tạo ra trải nghiệm gì cho người dùng?",
-          "code": "<FlatList\n  data={todos}\n  renderItem={renderTodo}\n  keyboardDismissMode=\"on-drag\"\n/>",
+          "id": "m04-l26-q14",
+          "item": "m04-l26-keyboard-should-persist-taps",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn bấm nút trên FlatList ăn ngay khi bàn phím đang mở, còn chạm vùng trống thì đóng phím, thêm prop nào?",
           "options": [
-            "Chỉ cho phép kéo cuộn danh sách công việc khi bàn phím ảo đã được đóng sẵn",
-            "Bàn phím tự đóng ngay khi người dùng bắt đầu kéo cuộn",
-            "Bàn phím chỉ đóng khi người dùng chạm đúng hai lần liên tiếp vào một dòng việc",
-            "Khóa thanh nhập ở đáy và tắt luôn nút xác nhận trên bàn phím ảo khi đang cuộn"
+            "keyboardDismissMode='on-drag'",
+            "keyboardShouldPersistTaps='handled'",
+            "keyboardShouldPersistTaps='never'",
+            "automaticallyAdjustKeyboardInsets={true}"
           ],
           "answer": 1,
-          "explain_vi": "Với keyboardDismissMode='on-drag', ngay khi người dùng vuốt kéo FlatList để xem các công việc khác, bàn phím ảo sẽ tự ẩn xuống để nhường không gian xem danh sách."
+          "explain_vi": "keyboardShouldPersistTaps='handled' chuyển chạm trực tiếp tới nút con và đóng phím nếu chạm vùng trống. 'never' nuốt lần chạm đầu, còn keyboardDismissMode xử lý lúc kéo cuộn."
         },
         {
-          "id": "m04-l26-q23",
-          "item": "m04-l26-keyboard-add-listener",
-          "type": "code-lam-gi",
-          "q": "Dòng return () => sub.remove() trong đoạn useEffect dưới đây có tác dụng gì?",
-          "code": "useEffect(() => {\n  const sub = Keyboard.addListener('keyboardDidShow', onShow);\n  return () => sub.remove();\n}, []);",
+          "id": "m04-l26-q15",
+          "item": "m04-l26-keyboard-dismiss-mode",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của FlatList để bàn phím ảo tự đóng ngay khi người dùng bắt đầu kéo cuộn danh sách.",
+          "code": "<FlatList\n  data={todos}\n  renderItem={renderTodo}\n  ____=\"on-drag\"\n/>",
           "options": [
-            "Đóng bàn phím ngay khi màn hình mở",
-            "Xóa sạch toàn bộ nội dung đang nhập trong mọi TextInput khi bàn phím bật lên",
-            "Gỡ listener khi màn hình unmount để tránh rò rỉ bộ nhớ",
-            "Tạm dừng mọi sự kiện onPress trên màn hình cho tới khi bàn phím đóng lại hẳn"
+            "keyboardVerticalOffset",
+            "keyboardShouldPersistTaps",
+            "keyboardDismissMode",
+            "automaticallyAdjustInsets"
           ],
           "answer": 2,
-          "explain_vi": "Hàm cleanup trong useEffect gọi sub.remove() khi component unmount, giúp hủy đăng ký sự kiện bàn phím và tránh rò rỉ bộ nhớ hoặc gọi callback trên màn hình đã đóng."
+          "explain_vi": "keyboardDismissMode='on-drag' tự ẩn bàn phím ngay khi kéo cuộn FlatList. keyboardShouldPersistTaps chỉ xử lý thao tác chạm (tap), còn keyboardVerticalOffset là prop của KeyboardAvoidingView."
         },
         {
-          "id": "m04-l26-q24",
-          "item": "m04-l26-keyboard-add-listener",
-          "type": "phan-biet",
-          "q": "Khi dùng Keyboard.addListener cho cả Android và iOS, vì sao nên ưu tiên cặp sự kiện 'keyboardDidShow' / 'keyboardDidHide' thay vì 'keyboardWillShow' / 'keyboardWillHide'?",
+          "id": "m04-l26-q16",
+          "item": "m04-l26-keyboard-dismiss-mode",
+          "type": "code-lam-gi",
+          "q": "Thêm keyboardDismissMode=\"on-drag\" vào FlatList dưới đây tạo ra trải nghiệm gì?",
+          "code": "<FlatList\n  data={todos}\n  renderItem={renderTodo}\n  keyboardDismissMode=\"on-drag\"\n/>",
           "options": [
-            "Vì iOS không hỗ trợ các sự kiện Will",
-            "Vì cặp Did tự động đóng bàn phím mà không cần bạn gọi hàm Keyboard.dismiss",
-            "Vì cặp Did không cần gọi sub.remove() trong cleanup của useEffect khi rời màn",
-            "Vì cặp Will thường không khả dụng trên Android, còn cặp Did có cả hai"
+            "Chỉ cho cuộn danh sách khi phím đã đóng",
+            "Phải chạm hai lần vào dòng việc mới đóng bàn phím",
+            "Khóa thanh nhập liệu ở đáy khi người dùng đang cuộn",
+            "Bàn phím tự đóng ngay khi bắt đầu kéo cuộn"
           ],
           "answer": 3,
-          "explain_vi": "Trên Android thường không có sự kiện native tương ứng cho keyboardWillShow và keyboardWillHide, nên dùng keyboardDidShow và keyboardDidHide bảo đảm code chạy ổn định trên cả hai hệ điều hành."
+          "explain_vi": "Với keyboardDismissMode='on-drag', ngay lúc người dùng vuốt kéo FlatList để xem công việc khác, bàn phím tự thu xuống nhường không gian hiển thị."
         }
       ]
     }
