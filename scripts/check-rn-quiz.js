@@ -18,6 +18,7 @@ const WATCH_ONLY_BANNED = new Set(['code-lam-gi', 'code-dien-cho-trong']);
 const SECTION_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 const MAX_SHORTEST_SHARE = 0.4;     // đáp án đúng là phương án ngắn nhất ở không quá 40% số câu
+const MIN_SHORTEST_SHARE = 0.15;    // …và ở ít nhất 15%: nếu không, "loại câu dài nhất + câu ngắn nhất" thành mẹo đoán
 const MAX_POSITION_SHARE = 0.4;     // một vị trí đáp án (A/B/C/D) không chiếm quá 40% số câu trong module
 const LEN_RATIO_WARN = 2.5;
 
@@ -164,6 +165,7 @@ function validateRnModule(doc, tocModule, seen) {
 
   if (stats.questions >= 10) {
     if (stats.correctShortest / stats.questions > MAX_SHORTEST_SHARE) err('', `đáp án đúng là phương án ngắn nhất ở ${stats.correctShortest}/${stats.questions} câu (> ${MAX_SHORTEST_SHARE * 100}%): mẹo "chọn câu ngắn nhất" sẽ đúng quá nhiều`);
+    else if (stats.correctShortest / stats.questions < MIN_SHORTEST_SHARE) warn('', `đáp án đúng là phương án ngắn nhất chỉ ở ${stats.correctShortest}/${stats.questions} câu (< ${MIN_SHORTEST_SHARE * 100}%): người làm có thể loại cả câu dài nhất lẫn câu ngắn nhất để đoán; nên cho đáp án đúng là phương án ngắn nhất ở khoảng 20–30% số câu`);
     const top = Math.max(...stats.positions);
     if (top / stats.questions > MAX_POSITION_SHARE) warn('', `vị trí đáp án lệch: A/B/C/D = ${stats.positions.join('/')} (app có trộn, nhưng nên rải đều)`);
   }

@@ -140,6 +140,21 @@ t('đáp án đúng là phương án ngắn nhất ở quá 40% số câu → l�
   assert.ok(r.errors.some(e => e.includes('ngắn nhất')), JSON.stringify(r.errors));
 });
 
+t('đáp án đúng gần như không bao giờ là phương án ngắn nhất → cảnh báo (không chặn)', () => {
+  const d = clone();
+  // Mọi câu: phương án đúng dài hơn ít nhất một phương án sai → không câu nào "đúng là ngắn nhất"
+  L0(d).questions.forEach(q => {
+    // thu ngắn phương án sai NGẮN nhất (phương án sai dài nhất vẫn dài hơn đáp án đúng)
+    let wrong = -1;
+    q.options.forEach((o, i) => { if (i !== q.answer && (wrong < 0 || o.length < q.options[wrong].length)) wrong = i; });
+    q.options[wrong] = 'x' + wrong;
+  });
+  const r = check(d);
+  assert.deepStrictEqual(r.errors, []);
+  assert.ok(r.warnings.some(w => w.includes('ngắn nhất chỉ ở 0/14')), JSON.stringify(r.warnings));
+  assert.ok(!check(clone()).warnings.some(w => w.includes('ngắn nhất chỉ ở')), 'mẫu chuẩn (3/14) không bị cảnh báo');
+});
+
 t('validateRnQuiz: thiếu file module → lỗi "chưa có file"', () => {
   const toc = { modules: [TOC_M6, { module: 7, title: 'X', quiz: true, lessons: [] }, { module: 18, title: 'Cook', quiz: false, lessons: [] }] };
   const r = R.validateRnQuiz({ 6: clone() }, toc);
