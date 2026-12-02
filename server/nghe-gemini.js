@@ -68,7 +68,9 @@ async function transcribeBest(wav, o) {
 // của agy với tên tạm, trả input kèm audioFiles (tên file hoặc null theo từng phần) và hàm dọn file.
 // Phần nào không có bản ghi thì null: phần đó chấm theo chữ như cũ.
 function ganBanGhi(input, o) {
-  const parts = Array.isArray(input && input.parts) ? input.parts : [];
+  const parts = Array.isArray(input && input.parts)
+    ? input.parts
+    : (input && input.attemptId ? [{}] : []);
   const tag = crypto.randomBytes(5).toString('hex');
   const made = [];
   const audioFiles = parts.map((p, i) => {

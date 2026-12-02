@@ -1433,3 +1433,59 @@ Người dùng xem bản đầu và nhận xét: câu hỏi khó so với mức 
   - Người dùng đã chọn cách dọn tự động. `rnQuizPruneOrphans(state, docs)` (core, có test) chỉ bỏ id thuộc module **đã tải** mà không còn trong module đó; module chưa tải và id lạ thì giữ nguyên.
   - `app.js` gọi hàm này khi mở trang React Native và trước lượt Ôn tập.
   - Đã thử trên dữ liệu thử 8782: bỏ 4 bản ghi mồ côi, giữ 7. 8777 đã chạy `00053f3`; dữ liệu thật được dọn lần đầu khi người dùng F5 rồi mở trang React Native.
+
+## Đợt U1 (Neon): Luồng dự án
+Spec: `docs/superpowers/specs/2026-12-02-on-phong-van-motorola-design.md` (mục C).
+
+- **Đã làm:**
+  - **Dữ liệu `data/project-flows.json` (mới):** soạn đủ 3 dự án trong CV với `pitch_en`, `retell_en` (60–120 giây) và 5–9 bước/luồng:
+    - **Travel Booking** (`E:\baitap\backendnodejs\project1`): 7 luồng đối chiếu trực tiếp từng file thật (`request-mvc`, `auth-jwt-rbac`, `search-view-tour`, `cart-to-order`, `payment-vnpay-zalopay`, `behavior-tracking`, `hybrid-recommendation` gồm `feature-extractor`, `content-based`, `matrix-builder`, `collaborative-filtering` dùng ALS, `hybrid-engine`, `cache-manager`, `recommendation.controller.js` và `recommendation-engine.js` TF.js/JS fallback phía trình duyệt).
+    - **CopyPro** (`E:\THUCTAP\NT114.Q21-Web-Copy-Writing`): 4 luồng đối chiếu trực tiếp mã nguồn thật (`architecture-nextjs-express`, `ai-content-generate`, `plagiarism-check`, `fine-tuning-pipeline`).
+    - **AIPOWER Demand Planning** (`"source": "cv"`): 2 luồng ở mức CV (`scenario-forecast-overlay`, `forecast-allocation-audit`), không bịa chi tiết mã nguồn.
+  - **Logic thuần (`js/core.js`) & test (`tests/project-flows.test.js`, `tests/core.test.js`):**
+    - Thêm `flowKey`, `flowShuffleSteps` (bảo đảm không trả đúng thứ tự gốc khi `>= 2` bước), `flowCheckOrder`, `flowRecord` (dùng `srsRecord`, đúng quality 5, sai quality 2), `flowReviewList`, `flowDueCount`, cùng `XP.flow_order` / `XP.flow_retell`.
+    - Cập nhật `planReviewCounts` thêm khóa `flows` và `planReviewParts` thêm `"Luồng dự án n"`; cập nhật assertion so object trong `tests/core.test.js`.
+    - Tạo `tests/project-flows.test.js` kiểm tra mọi hàm thuần, tích hợp `planReviewCounts`/`planReviewParts`, và kiểm tra schema `data/project-flows.json`.
+  - **Prompt AI & đường ghi âm (`server/prompts.js`, `server/nghe-gemini.js`, `tests/prompts.test.js`, `tests/nghe-gemini.test.js`):**
+    - Thêm `TASKS.grade_flow_retell` (`tier: 'strong'`, `audio: true`) có `prompt` (hỗ trợ cả Gemini nghe file ghi âm và chấm từ transcript) và `validate` chặt (`missing_steps`, `wrong_order`, `covered_steps`, `english_fixes`, `score` 1–5, `model_en`, `comment_vi`, `ngheGiong`).
+    - Mở rộng nhẹ `NgheGemini.ganBanGhi` để hỗ trợ task 1 bản ghi không có mảng `parts` (dùng đúng đường `/api/recording` + `/api/speech/transcribe` Gemini → Whisper sẵn có, không tạo đường song song).
+    - Kiểm tra `server/phone.js`: các API học, ghi âm, chuyển âm và chấm bài cho trang này đã được phép giống Speaking; UI trên điện thoại (không HTTPS) vẫn cho gõ/dán bản kể để chấm.
+    - Thêm test vào `tests/prompts.test.js` và `tests/nghe-gemini.test.js`.
+  - **Giao diện (`js/app.js`, `css/app.css`):**
+    - Đổi tên nhóm sidebar `"Đi làm Android / React Native"` → `"Đi làm / Phỏng vấn"`, thêm mục `"Luồng dự án"` (`#/luong-du-an`) kèm huy hiệu số luồng cần ôn; nối `S.flows` vào `blankState`, `applyLoadedState`, `boot`, `REVIEW_HOME`, `resolveReviewNext`, `canSilentlyPull`, `KIND_VI`.
+    - Trang chính `#/luong-du-an`: thống kê gọn, phần Ôn tập dùng `reviewSectionHtml` + hộp Leitner, danh sách 3 dự án (tên, `pitch_en` có nút nghe đọc, danh sách luồng kèm hộp và hạn).
+    - Trang luồng `#/luong-du-an/<projectId>/<flowId>`: (a) Sơ đồ các bước xếp dọc nối mũi tên bằng HTML/CSS thuần (`en` đậm, `vi` nhỏ có nút ẩn/hiện, `<code>`, tô đỏ bước bị sót sau khi chấm AI), (b) Sắp xếp các bước đã trộn bằng `flowShuffleSteps`, chấm `flowCheckOrder` và lưu `flowRecord`, (c) Kể lại bằng tiếng Anh dùng lại ghi âm + thanh mức micro + `whisperTranscribe` (Gemini→Whisper) + tải bản ghi lên `/api/recording` + chấm `grade_flow_retell`, hiện bước bị sót, câu sửa tiếng Anh và `model_en` có nút nghe.
+    - Thêm style `.pf-*` trong `css/app.css` theo biến CSS sẵn có, hỗ trợ chế độ tối và màn hình 375 px; thoát mọi chuỗi qua `esc()`.
+- **Chưa làm / Chưa thử:**
+  - Phiên này bị từ chối quyền `run_command` (`permission check failed for unsandboxed`) nên chưa chạy lệnh trực tiếp trong terminal (đã rà soát thủ công toàn bộ cú pháp JS, JSON, đường dẫn code thật của 2 dự án, tên icon trong `js/icons.js`, escape HTML và logic). Cần chạy xác nhận:
+    - `node --check js/core.js`, `node --check js/app.js`, `node --check server/prompts.js`, `node --check server/nghe-gemini.js`, `node --check tests/project-flows.test.js`, `node --check tests/prompts.test.js`, `node --check tests/core.test.js`, `node --check tests/nghe-gemini.test.js`
+    - `node tests/project-flows.test.js`, `node tests/prompts.test.js`, `node tests/core.test.js`, `node tests/nghe-gemini.test.js`, và các file test khác trong `tests/` (trừ lỗi tag `string` đã biết ở `tests/dsa.test.js` nếu luồng khác chưa hoàn tất)
+    - `node scripts/check-content.js`
+  - Chưa thử trực tiếp trên trình duyệt (server thử với `TRAM_USER_DIR` riêng, cổng khác 8777): kiểm trang chính `#/luong-du-an`, đọc `pitch_en`, sơ đồ + nút ẩn/hiện tiếng Việt, sắp xếp các bước + lưu hộp SRS + cập nhật huy hiệu sidebar & chip Ôn tập trang Hôm nay, ghi âm + chuyển chữ + chấm AI `grade_flow_retell` + tô đỏ bước sót trên sơ đồ, chế độ tối, khung 375 px và chế độ điện thoại.
+
+## Đợt U2 (Neon): bước Motorola
+Spec: `docs/superpowers/specs/2026-12-02-on-phong-van-motorola-design.md` (mục E) và kế hoạch chi tiết trong `docs/ke-hoach-motorola-2-tuan.md`.
+
+- **Đã làm:**
+  - **Dữ liệu `data/motorola-plan.json` (mới):** lịch 14 ngày từ `"2026-12-02"` đến `"2026-12-15"` bám sát bảng Tuần 1 và Tuần 2 của `docs/ke-hoach-motorola-2-tuan.md`, mỗi ngày có đủ `day`, `dsa` (tra đúng 44 `id` thật trong `data/dsa/problems.json`, riêng Ngày 13 là `[]` để ôn bài đã sai), `dsaText`, `project`, `cv`, `speak` và `links` (`#/dsa/<id>`, `#/luong-du-an/<project>/<flow>` đối chiếu thật với `data/project-flows.json`, `#/phong-van?track=cv&lang=en`, `#/phong-van?track=net&lang=en`).
+  - **Logic thuần (`js/core.js`):**
+    - Thêm track `{ key: 'motorola', label: 'Ôn phỏng vấn Motorola (14 ngày)', slot: 'Đi làm · 2/12–15/12', roadmapIds: [] }` vào `DAILY_TRACKS` (đặt sau `rn_quiz` để giữ nguyên vị trí `rn_quiz` ngay sau `kotlin` theo kiểm định của `tests/rn-quiz.test.js`).
+    - Thêm `motorolaDayIndex(plan, today)` (trả `0..13` trong khoảng 2/12–15/12, ngoài khoảng trả `-1`), `motorolaDayStatus(plan, today, state)` (đếm bài `dsa` Accepted trong ngày từ `state.dsa`, xác nhận `practiced` khi trong ngày có lượt Phòng phỏng vấn track `cv`/`net` hoặc có ghi `state.flows[...].day` / `retellDay`, `done = dsaDone.length === dsaTotal && practiced`), `motorolaNextHref`, `syncMotorolaStep`.
+    - Tích hợp vào `dailyPlan`: khi track `motorola` bật và ngày nằm trong 14 ngày (có `ctx.motorolaPlan`), thêm 1 bước nhóm `'job'` ("Đi làm"), tiêu đề `"Motorola – Ngày N"`, 4 dòng việc, các link, tiến độ sống, ước 240 phút, `+80 XP`, không phá các bước sẵn có (khi không truyền `motorolaPlan`, kết quả `dailyPlan` giữ nguyên).
+    - Cập nhật `planStepDetail`, `upgradeDayPlan` (cập nhật trạng thái sống, giữ `rewarded`, gỡ gọn khi tắt track trong Cài đặt), `rerollQuest` (bỏ qua bước `motorola`) và `AHEAD_SKIP_KINDS` (không cho làm trước bước theo ngày cố định).
+  - **Giao diện (`js/app.js`, `css/app.css`):**
+    - `boot()` tải `data/motorola-plan.json` (có kiểm tra `r.ok` trong `try/catch`; thiếu file thì bỏ qua, không lỗi) và truyền `motorolaPlan` qua `buildPlanCtx`.
+    - `ensureDay()` tự bổ sung bước Motorola cho kế hoạch ngày đã tạo sẵn trước khi cập nhật, gọi `C.syncMotorolaStep` để cập nhật tiến độ/link `href`/`done` và cộng XP + thông báo 1 lần khi chuyển xong (tránh đệ quy `addXp`).
+    - `viewToday()` hiển thị bước Motorola cùng kiểu các bước khác: 4 dòng việc (`DSA`, `Dự án`, `CV & nền tảng`, `Luyện nói`), chip link vào từng bài DSA (bài đã giải trong ngày hiện dấu tích xanh), link Luồng dự án và Phòng phỏng vấn, nút "Đi" trỏ tới việc đầu tiên chưa xong, ẩn nút đổi bài.
+    - Trang Cài đặt tự hiện công tắc `"Ôn phỏng vấn Motorola (14 ngày)"` từ `DAILY_TRACKS`.
+    - `viewInterview()` đọc thêm query `?lang=en`/`vi` cạnh `?track=` có sẵn; `viewFlowDetail()` ghi `retellDay: today()` khi chấm `grade_flow_retell` xong và gọi `ensureDay()` sau lượt kiểm tra sắp xếp bước để đồng bộ ngay trạng thái `practiced`.
+    - Thêm style `.moto-*` trong `css/app.css` theo biến CSS sẵn có, hỗ trợ chế độ tối và màn hình nhỏ.
+  - **Test (`tests/motorola-plan.test.js`, mới):** 7 nhóm kiểm tra bao gồm `DAILY_TRACKS` / `normalizeEnabledTracks`, biên `motorolaDayIndex` (`1/12`, `2/12`, `15/12`, `16/12`), `motorolaDayStatus` với `state` giả (DSA Accepted hôm nay/hôm qua/WA, phỏng vấn `cv`/`net`/`rn`/bỏ dở/đang dở, `flows.day`/`retellDay`, Ngày 13 `dsa: []`), `motorolaNextHref`, `dailyPlan`/`planSummary`/`canWorkAhead` khi bật/tắt/ngoài khoảng ngày, `syncMotorolaStep`/`upgradeDayPlan`/`rerollQuest`, và kiểm tra tính hợp lệ của `data/motorola-plan.json` đối chiếu `data/dsa/problems.json` và `data/project-flows.json`.
+- **Chưa làm / Chưa thử:**
+  - Phiên này bị từ chối quyền `run_command` (`permission check failed for unsandboxed`) nên chưa chạy lệnh trực tiếp trong terminal (đã rà soát thủ công cú pháp JS, JSON, 44 id bài DSA, 12 link luồng dự án, icon trong `js/icons.js`, escape HTML và logic). Cần chạy xác nhận:
+    - `node --check js/core.js`, `node --check js/app.js`, `node --check tests/motorola-plan.test.js`
+    - `node tests/motorola-plan.test.js`, `node tests/core.test.js`, `node tests/rn-quiz.test.js`, `node tests/project-flows.test.js`, cùng toàn bộ các file còn lại trong `tests/` (trừ lỗi thiếu tag của `tests/dsa.test.js` nếu luồng DSA chưa xong)
+    - `node scripts/check-content.js`
+  - Chưa thử trực tiếp trên trình duyệt (server thử với `TRAM_USER_DIR` riêng, cổng khác 8777): kiểm bước `"Motorola – Ngày N"` trên trang Hôm nay (4 dòng việc, chip link, nút "Đi" trỏ việc đầu tiên chưa xong), nộp Accepted DSA + 1 lượt phỏng vấn `cv`/`net` hoặc Luồng dự án để kiểm tự đánh dấu `done` và cộng XP một lần, bật/tắt công tắc `motorola` trong Cài đặt, chế độ tối, khung 375 px, và trường hợp xóa/thiếu `data/motorola-plan.json`.
+
+

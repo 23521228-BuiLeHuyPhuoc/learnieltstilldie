@@ -2613,7 +2613,7 @@ t('kế hoạch ngày planV 3: bước Ôn tập đếm mục cũ đến hạn/c
   };
   const ctx = { vocab: [], state, settings: { toeicDate: '2026-12-25', enabledTracks: C.DEFAULT_ENABLED_TRACKS }, today: k };
   const rc = C.planReviewCounts(ctx, k);
-  assert.deepStrictEqual(rc, { interview: 2, dsa: 2, kotlin: 1, toeic: 0, rn: 0, total: 5 });
+  assert.deepStrictEqual(rc, { interview: 2, dsa: 2, kotlin: 1, toeic: 0, rn: 0, flows: 0, total: 5 });
   const plan = C.dailyPlan(k, ctx);
   const ot = plan.find(s => s.id === 'on_tap');
   assert.ok(ot, 'phải có bước Ôn tập');

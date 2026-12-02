@@ -9,7 +9,7 @@ Người dùng nộp vào vị trí Software Engineer Intern ở Motorola Soluti
 - **vẽ và giải thích luồng dự án bằng tiếng Anh**.
 
 Dự án trên máy:
-- `E:\THUCTAP\project1`: Travel Booking. Remote `https://gitlab.com/khoa-hoc-backend2/project-backend-huyphuoc`.
+- `E:\baitap\backendnodejs\project1`: Travel Booking. Remote `https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend`.
 - `E:\THUCTAP\NT114.Q21-Web-Copy-Writing`: CopyPro AI Copywriting. Remote `https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing`.
 - AIPOWER (Demand Planning): không có code, chỉ có lời kể trong CV.
 
@@ -86,3 +86,13 @@ Theo `AGENTS.md`:
   - thử trên server thử 8782;
   - commit;
   - hỏi người dùng trước khi cập nhật 8777.
+
+## Bổ sung 2026-12-02: tab "Phỏng vấn theo CV"
+Người dùng muốn gom mọi phần ôn theo CV vào một tab trên sidebar. Tab là `#/phong-van-cv`, đặt sau "Phỏng vấn", huy hiệu là số mục cần ôn của track `cv` cộng `net` cộng luồng dự án. Trang gồm:
+1. việc hôm nay theo kế hoạch 14 ngày;
+2. hai nút phỏng vấn track `cv` và `net`, ngôn ngữ English đặt sẵn;
+3. danh sách Luồng dự án;
+4. phỏng vấn theo code với dự án tự chọn;
+5. DSA của hôm nay và 20 bài mới.
+
+Mục sidebar riêng "Luồng dự án" bỏ đi, route vẫn giữ. Hai track `cv` và `net` vẫn có trong Phòng phỏng vấn chung. Neon làm trong đợt U3, sau B.

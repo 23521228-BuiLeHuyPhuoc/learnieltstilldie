@@ -1137,4 +1137,78 @@ t('word_gloss_batch: nghĩa ngắn cho cả lô khi lướt album', () => {
   assert.throws(() => spec.validate([], input));
 });
 
+t('grade_flow_retell: tier strong, hỗ trợ nghe audio như grade_speaking, validate chặt output', () => {
+  const spec = TASKS.grade_flow_retell;
+  assert.strictEqual(spec.tier, 'strong');
+  assert.strictEqual(spec.audio, true);
+  const steps = [
+    { id: 's1', en: 'Express receives the request.', code: 'index.js' },
+    { id: 's2', en: 'Router matches the URL.', code: 'routes/client/index.route.js' },
+    { id: 's3', en: 'Controller queries MongoDB and renders Pug.', code: 'controllers/client/tour.controller.js' },
+  ];
+  const baseInput = {
+    projectName: 'Travel Booking',
+    flowTitle: 'Một request đi qua MVC',
+    flowTitleEn: 'Request lifecycle (MVC)',
+    steps,
+    retell_en: 'Express receives the request, routes it, queries MongoDB, and renders Pug.',
+    transcript: 'First Express get the request and go to controller to render Pug.',
+    asr: 'whisper',
+  };
+
+  // Không có audio -> dùng HEAD (chấm theo chữ)
+  const pText = spec.prompt(baseInput);
+  assert.ok(pText.includes('Do not use any tools'));
+  assert.ok(pText.includes('"s1"') && pText.includes('Request lifecycle (MVC)'));
+  assert.ok(pText.includes('Whisper'));
+  assert.ok(pText.length < 25000);
+
+  // Có audio hợp lệ -> dùng AUDIO_HEAD + tên file; tên file độc hại bị bỏ qua
+  const pAudio = spec.prompt(Object.assign({}, baseInput, { audioFiles: ['cham-0a1b2c3d4e-0.webm'] }));
+  assert.ok(pAudio.includes('Open and listen ONLY to the audio files'));
+  assert.ok(pAudio.includes('"cham-0a1b2c3d4e-0.webm"'));
+  const pBadAudio = spec.prompt(Object.assign({}, baseInput, { audioFiles: ['../../.env'] }));
+  assert.ok(!pBadAudio.includes('.env'));
+  assert.ok(pBadAudio.includes('Do not use any tools'));
+
+  // validate chuẩn: lọc step ID lạ, loại trùng giữa covered và missing, giữ english_fixes hợp lệ
+  const good = {
+    heard: true,
+    covered_steps: ['s1', 's3', 's1', 'unknown-id'],
+    missing_steps: ['s2', 's3', 'fake'],
+    wrong_order: false,
+    english_fixes: [
+      { said: 'Express get the request', better: 'Express receives the request', why_vi: 'Chia động từ ngôi thứ 3 số ít.' },
+      { said: 'bad entry missing fields' },
+    ],
+    score: 4,
+    model_en: 'First, Express receives the request, routes it to the controller, queries MongoDB, and renders Pug.',
+    comment_vi: 'Bạn nắm tốt đầu và cuối luồng, chỉ sót bước router ở giữa.',
+  };
+  const vAudio = spec.validate(good, Object.assign({}, baseInput, { audioFiles: ['cham-0a1b2c3d4e-0.webm'] }));
+  assert.deepStrictEqual(vAudio.covered_steps, ['s1', 's3']);
+  assert.deepStrictEqual(vAudio.missing_steps, ['s2']);
+  assert.strictEqual(vAudio.wrong_order, false);
+  assert.strictEqual(vAudio.score, 4);
+  assert.strictEqual(vAudio.english_fixes.length, 1);
+  assert.strictEqual(vAudio.ngheGiong, true);
+
+  // Không có audio -> ngheGiong = false
+  const vText = spec.validate(good, baseInput);
+  assert.strictEqual(vText.ngheGiong, false);
+  // Có audio nhưng AI báo heard: false -> ngheGiong = false
+  const vUnheard = spec.validate(Object.assign({}, good, { heard: false }), Object.assign({}, baseInput, { audioFiles: ['cham-0a1b2c3d4e-0.webm'] }));
+  assert.strictEqual(vUnheard.ngheGiong, false);
+
+  // Các trường hợp không hợp lệ bị reject
+  assert.throws(() => spec.validate(Object.assign({}, good, { score: 0 }), baseInput));
+  assert.throws(() => spec.validate(Object.assign({}, good, { score: 6 }), baseInput));
+  assert.throws(() => spec.validate(Object.assign({}, good, { score: 3.5 }), baseInput));
+  assert.throws(() => spec.validate(Object.assign({}, good, { wrong_order: 'no' }), baseInput));
+  assert.throws(() => spec.validate(Object.assign({}, good, { missing_steps: 's2' }), baseInput));
+  assert.throws(() => spec.validate(Object.assign({}, good, { model_en: '' }), baseInput));
+  assert.throws(() => spec.validate(Object.assign({}, good, { comment_vi: '   ' }), baseInput));
+  assert.throws(() => spec.validate(null, baseInput));
+});
+
 console.log(pass + ' test prompt đạt');

@@ -1,0 +1,414 @@
+// node tests/motorola-plan.test.js
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const C = require('../js/core.js');
+
+const ROOT = path.join(__dirname, '..');
+const PLAN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'motorola-plan.json'), 'utf8'));
+const DSA_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'dsa', 'problems.json'), 'utf8'));
+const FLOWS_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'project-flows.json'), 'utf8'));
+
+let pass = 0;
+function t(name, fn) {
+  try { fn(); pass++; }
+  catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; }
+}
+
+function localTs(y, m, d, h) {
+  return new Date(y, m - 1, d, h === undefined ? 10 : h, 0, 0).getTime();
+}
+
+t('DAILY_TRACKS & normalizeEnabledTracks: có track motorola, mặc định bật, giữ vị trí rn_quiz ngay sau kotlin', () => {
+  const moto = C.DAILY_TRACKS.find(x => x.key === 'motorola');
+  assert.ok(moto, 'thiếu track motorola trong DAILY_TRACKS');
+  assert.strictEqual(moto.label, 'Ôn phỏng vấn Motorola (14 ngày)');
+  assert.strictEqual(moto.slot, 'Đi làm · 2/12–15/12');
+  assert.deepStrictEqual(moto.roadmapIds, []);
+
+  assert.strictEqual(C.DEFAULT_ENABLED_TRACKS.motorola, true);
+  assert.strictEqual(C.normalizeEnabledTracks({}).motorola, true);
+  assert.strictEqual(C.normalizeEnabledTracks({ motorola: false }).motorola, false);
+
+  const idxKt = C.DAILY_TRACKS.findIndex(x => x.key === 'kotlin');
+  const idxRn = C.DAILY_TRACKS.findIndex(x => x.key === 'rn_quiz');
+  assert.ok(idxKt >= 0 && idxRn === idxKt + 1, 'không được làm lệch vị trí rn_quiz ngay sau kotlin');
+});
+
+t('motorolaDayIndex: đúng ở các mốc biên 1/12, 2/12, 15/12, 16/12 và dữ liệu thiếu/lỗi', () => {
+  assert.strictEqual(C.motorolaDayIndex(PLAN, '2026-12-01'), -1);
+  assert.strictEqual(C.motorolaDayIndex(PLAN, '2026-12-02'), 0);
+  assert.strictEqual(C.motorolaDayIndex(PLAN, '2026-12-03'), 1);
+  assert.strictEqual(C.motorolaDayIndex(PLAN, '2026-12-08'), 6);
+  assert.strictEqual(C.motorolaDayIndex(PLAN, '2026-12-15'), 13);
+  assert.strictEqual(C.motorolaDayIndex(PLAN, '2026-12-16'), -1);
+  assert.strictEqual(C.motorolaDayIndex(null, '2026-12-02'), -1);
+  assert.strictEqual(C.motorolaDayIndex({}, '2026-12-02'), -1);
+  assert.strictEqual(C.motorolaDayIndex({ start: '2026-12-02', days: [] }, '2026-12-02'), -1);
+  assert.strictEqual(C.motorolaDayIndex({ start: 'khong-hop-le', days: PLAN.days }, '2026-12-02'), -1);
+  assert.strictEqual(C.motorolaDayIndex(PLAN, ''), -1);
+});
+
+t('motorolaDayStatus: kiểm tra đủ DSA Accepted trong ngày và luyện Phỏng vấn cv/net hoặc Luồng dự án', () => {
+  const day1 = '2026-12-02';
+  const ts1 = localTs(2026, 12, 2, 10);
+  const tsPrev = localTs(2026, 12, 1, 20);
+
+  // Ngoài khoảng ngày -> rỗng
+  assert.deepStrictEqual(C.motorolaDayStatus(PLAN, '2026-12-01', {}), {
+    day: 0, dsaDone: [], dsaTotal: 0, practiced: false, done: false,
+  });
+  assert.deepStrictEqual(C.motorolaDayStatus(PLAN, '2026-12-16', {}), {
+    day: 0, dsaDone: [], dsaTotal: 0, practiced: false, done: false,
+  });
+
+  // Trạng thái trống ngày 1
+  assert.deepStrictEqual(C.motorolaDayStatus(PLAN, day1, {}), {
+    day: 1, dsaDone: [], dsaTotal: 3, practiced: false, done: false,
+  });
+
+  // Phân biệt Accepted hôm nay với Accepted hôm qua và Wrong Answer hôm nay
+  const stDsaMix = {
+    dsa: {
+      'two-sum': { solved: true, lastVerdict: 'Accepted', lastAt: ts1, srs: { box: 3, day: day1 } },
+      'contains-duplicate': { solved: true, lastVerdict: 'Wrong Answer', lastAt: ts1, srs: { box: 2, day: '2026-12-01' } }, // giải hôm qua, hôm nay sai -> không tính
+      'valid-anagram': { solved: false, lastVerdict: 'Wrong Answer', lastAt: ts1 }, // chưa Accepted -> không tính
+    },
+  };
+  const rMix = C.motorolaDayStatus(PLAN, day1, stDsaMix);
+  assert.deepStrictEqual(rMix.dsaDone, ['two-sum']);
+  assert.strictEqual(rMix.dsaTotal, 3);
+  assert.strictEqual(rMix.practiced, false);
+  assert.strictEqual(rMix.done, false);
+
+  // Accepted hôm nay rồi sau đó nộp lại bị WA vẫn giữ nhờ srs.day === today; và chỉ có lastVerdict+lastAt không có srs cũng nhận
+  const stDsaAll = {
+    dsa: {
+      'two-sum': { solved: true, lastVerdict: 'Wrong Answer', lastAt: ts1, srs: { box: 3, day: day1 } },
+      'contains-duplicate': { solved: true, lastVerdict: 'Accepted', lastAt: ts1 },
+      'valid-anagram': { solved: true, srs: { box: 2, day: day1 } },
+    },
+  };
+  const rDsaOnly = C.motorolaDayStatus(PLAN, day1, stDsaAll);
+  assert.deepStrictEqual(rDsaOnly.dsaDone, ['two-sum', 'contains-duplicate', 'valid-anagram']);
+  assert.strictEqual(rDsaOnly.practiced, false);
+  assert.strictEqual(rDsaOnly.done, false, 'đủ DSA nhưng chưa luyện nói thì chưa xong');
+
+  // Phỏng vấn track khác (rn) hoặc track cv ngày hôm qua -> practiced vẫn false
+  assert.strictEqual(
+    C.motorolaDayStatus(PLAN, day1, Object.assign({}, stDsaAll, {
+      interviews: [
+        { track: 'rn', t: ts1, finishedAt: ts1, status: 'completed' },
+        { track: 'cv', t: tsPrev, finishedAt: tsPrev, status: 'completed' },
+        { track: 'cv', t: ts1, abandonedAt: ts1, status: 'abandoned', answeredCount: 0, items: [] },
+      ],
+      flows: {
+        'travel-booking/request-mvc': { box: 3, day: '2026-12-01' },
+      },
+    })).practiced,
+    false
+  );
+
+  // Phỏng vấn track cv hôm nay -> practiced = true, done = true
+  const rCv = C.motorolaDayStatus(PLAN, day1, Object.assign({}, stDsaAll, {
+    interviews: [{ track: 'cv', t: ts1, finishedAt: ts1, status: 'completed' }],
+  }));
+  assert.strictEqual(rCv.practiced, true);
+  assert.strictEqual(rCv.done, true);
+
+  // Phỏng vấn track net hôm nay -> practiced = true, done = true
+  const rNet = C.motorolaDayStatus(PLAN, day1, Object.assign({}, stDsaAll, {
+    interviews: [{ track: 'net', t: ts1, status: 'completed' }],
+  }));
+  assert.strictEqual(rNet.practiced, true);
+  assert.strictEqual(rNet.done, true);
+
+  // Phỏng vấn bỏ dở nhưng đã trả lời ít nhất 1 câu track cv hôm nay -> tính practiced
+  assert.strictEqual(
+    C.motorolaDayStatus(PLAN, day1, {
+      interviews: [{ track: 'cv', t: ts1, abandonedAt: ts1, status: 'abandoned', answeredCount: 1 }],
+    }).practiced,
+    true
+  );
+
+  // Phiên phỏng vấn đang mở (ivActive) đã trả lời >= 1 câu track net hôm nay -> tính practiced; chưa trả lời -> false
+  assert.strictEqual(
+    C.motorolaDayStatus(PLAN, day1, {
+      ivActive: { track: 'net', t: ts1, updatedAt: ts1, items: [{ cardId: 'net-tcp', turns: [{ role: 'interviewer', text: 'Q' }] }] },
+    }).practiced,
+    false
+  );
+  assert.strictEqual(
+    C.motorolaDayStatus(PLAN, day1, {
+      ivActive: { track: 'net', t: ts1, updatedAt: ts1, items: [{ cardId: 'net-tcp', review: { score: 4 }, turns: [] }] },
+    }).practiced,
+    true
+  );
+
+  // Ghi S.flows[...].day hôm nay -> practiced = true, done = true
+  const rFlow = C.motorolaDayStatus(PLAN, day1, Object.assign({}, stDsaAll, {
+    flows: { 'travel-booking/request-mvc': { box: 3, last: 5, day: day1, due: '2026-12-09', n: 1 } },
+  }));
+  assert.strictEqual(rFlow.practiced, true);
+  assert.strictEqual(rFlow.done, true);
+
+  // Ghi S.flows[...].retellDay hôm nay (chấm Kể lại bằng tiếng Anh) -> practiced = true
+  assert.strictEqual(
+    C.motorolaDayStatus(PLAN, day1, {
+      flows: { 'copypro/ai-content-generate': { retellDay: day1 } },
+    }).practiced,
+    true
+  );
+
+  // Ngày 13 (2026-12-14) không có danh sách DSA cố định (dsa: []) -> chỉ cần practiced trong ngày là xong
+  const day13 = '2026-12-14';
+  const r13a = C.motorolaDayStatus(PLAN, day13, {});
+  assert.deepStrictEqual(r13a, { day: 13, dsaDone: [], dsaTotal: 0, practiced: false, done: false });
+  const r13b = C.motorolaDayStatus(PLAN, day13, { flows: { 'travel-booking/auth-jwt-rbac': { day: day13 } } });
+  assert.deepStrictEqual(r13b, { day: 13, dsaDone: [], dsaTotal: 0, practiced: true, done: true });
+});
+
+t('motorolaNextHref: trỏ đúng việc đầu tiên chưa xong', () => {
+  const day1 = '2026-12-02';
+  const ts1 = localTs(2026, 12, 2, 9);
+  assert.strictEqual(C.motorolaNextHref(PLAN, day1, {}), '#/dsa/two-sum');
+  assert.strictEqual(
+    C.motorolaNextHref(PLAN, day1, { dsa: { 'two-sum': { solved: true, srs: { day: day1 } } } }),
+    '#/dsa/contains-duplicate'
+  );
+  assert.strictEqual(
+    C.motorolaNextHref(PLAN, day1, {
+      dsa: {
+        'two-sum': { solved: true, srs: { day: day1 } },
+        'contains-duplicate': { solved: true, srs: { day: day1 } },
+        'valid-anagram': { solved: true, srs: { day: day1 } },
+      },
+    }),
+    '#/phong-van?track=cv&lang=en'
+  );
+
+  // Ngày 2: xong hết 3 bài DSA, chưa luyện -> trỏ sang luồng dự án của ngày 2
+  const day2 = '2026-12-03';
+  assert.strictEqual(
+    C.motorolaNextHref(PLAN, day2, {
+      dsa: {
+        'group-anagrams': { solved: true, srs: { day: day2 } },
+        'product-except-self': { solved: true, srs: { day: day2 } },
+        'top-k-frequent': { solved: true, srs: { day: day2 } },
+      },
+    }),
+    '#/luong-du-an/travel-booking/request-mvc'
+  );
+
+  // Ngày 10: xong hết 3 bài DSA, chưa luyện -> chọn link CV (cv/net) có thể chốt bước
+  const day10 = '2026-12-11';
+  assert.strictEqual(
+    C.motorolaNextHref(PLAN, day10, {
+      dsa: {
+        'climb-stairs': { solved: true, srs: { day: day10 } },
+        'house-robber': { solved: true, srs: { day: day10 } },
+        'coin-change': { solved: true, srs: { day: day10 } },
+      },
+    }),
+    '#/phong-van?track=cv&lang=en'
+  );
+
+  // Trỏ sang link đầu tiên khi đã xong trọn bước
+  assert.strictEqual(
+    C.motorolaNextHref(PLAN, day1, {
+      dsa: {
+        'two-sum': { solved: true, srs: { day: day1 } },
+        'contains-duplicate': { solved: true, srs: { day: day1 } },
+        'valid-anagram': { solved: true, srs: { day: day1 } },
+      },
+      interviews: [{ track: 'cv', t: ts1, status: 'completed' }],
+    }),
+    '#/dsa/two-sum'
+  );
+});
+
+t('dailyPlan: có bước Motorola khi track bật & trong 14 ngày, không có khi tắt hay ngoài khoảng, không phá bước khác', () => {
+  const baseSettings = {
+    toeicDate: '2026-12-25',
+    thesisDate: '2026-12-31',
+    thesisTargetHours: 40,
+    dailyNewWords: 10,
+    enabledTracks: C.DEFAULT_ENABLED_TRACKS,
+    earlyTracks: false,
+  };
+  const baseCtx = {
+    vocab: [],
+    state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() },
+    grammarTopics: [],
+    settings: baseSettings,
+    motorolaPlan: PLAN,
+  };
+
+  // Không truyền motorolaPlan -> không có bước motorola
+  const withoutPlan = C.dailyPlan('2026-12-02', Object.assign({}, baseCtx, { motorolaPlan: null }));
+  assert.ok(!withoutPlan.some(s => s.id === 'motorola'));
+
+  // Có motorolaPlan + bật track + trong 14 ngày (2/12 và 15/12) -> có đúng 1 bước nhóm job
+  const onDay1 = C.dailyPlan('2026-12-02', baseCtx);
+  const m1 = onDay1.find(s => s.id === 'motorola');
+  assert.ok(m1, 'phải có bước motorola ở ngày 2/12');
+  assert.strictEqual(m1.kind, 'motorola');
+  assert.strictEqual(m1.group, 'job');
+  assert.strictEqual(m1.label, 'Motorola – Ngày 1');
+  assert.strictEqual(m1.minutes, 240);
+  assert.strictEqual(m1.target, 4);
+  assert.strictEqual(m1.progress, 0);
+  assert.strictEqual(m1.done, false);
+  assert.strictEqual(m1.href, '#/dsa/two-sum');
+  assert.ok(m1.motorola && m1.motorola.project && m1.motorola.cv && m1.motorola.speak && m1.motorola.links.length >= 4);
+  assert.ok(m1.detail.includes('0/3'), m1.detail);
+
+  // Các bước hiện có, tổng phút và XP của bước khác giữ nguyên
+  const othersWith = onDay1.filter(s => s.id !== 'motorola');
+  assert.deepStrictEqual(othersWith, withoutPlan);
+  const sumWithout = C.planSummary(withoutPlan);
+  const sumWith = C.planSummary(onDay1);
+  assert.strictEqual(sumWith.totalSteps, sumWithout.totalSteps + 1);
+  assert.strictEqual(sumWith.studyMinutes, sumWithout.studyMinutes + 240);
+  assert.strictEqual(sumWith.thesisSessions, sumWithout.thesisSessions);
+
+  // Ngày 14 (15/12) vẫn có bước
+  const onDay14 = C.dailyPlan('2026-12-15', baseCtx);
+  const m14 = onDay14.find(s => s.id === 'motorola');
+  assert.ok(m14 && m14.label === 'Motorola – Ngày 14');
+
+  // Tắt track motorola -> không có bước
+  const off = C.dailyPlan('2026-12-02', Object.assign({}, baseCtx, {
+    settings: Object.assign({}, baseSettings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }),
+  }));
+  assert.ok(!off.some(s => s.id === 'motorola'));
+  assert.deepStrictEqual(off, withoutPlan);
+
+  // Ngoài khoảng (1/12 và 16/12) -> không có bước
+  assert.ok(!C.dailyPlan('2026-12-01', baseCtx).some(s => s.id === 'motorola'));
+  assert.ok(!C.dailyPlan('2026-12-16', baseCtx).some(s => s.id === 'motorola'));
+
+  // Bước tự xong theo motorolaDayStatus
+  const doneState = {
+    attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan(),
+    dsa: {
+      'two-sum': { solved: true, srs: { day: '2026-12-02' } },
+      'contains-duplicate': { solved: true, srs: { day: '2026-12-02' } },
+      'valid-anagram': { solved: true, srs: { day: '2026-12-02' } },
+    },
+    interviews: [{ track: 'cv', t: localTs(2026, 12, 2, 14), status: 'completed' }],
+  };
+  const planDone = C.dailyPlan('2026-12-02', Object.assign({}, baseCtx, { state: doneState }));
+  const mDone = planDone.find(s => s.id === 'motorola');
+  assert.strictEqual(mDone.done, true);
+  assert.strictEqual(mDone.progress, 4);
+  assert.strictEqual(mDone.target, 4);
+  assert.strictEqual(C.canWorkAhead(mDone), false, 'bước Motorola không bật làm trước ngày mai');
+});
+
+t('syncMotorolaStep, upgradeDayPlan và rerollQuest xử lý đúng bước Motorola', () => {
+  const k = '2026-12-02';
+  const baseSettings = {
+    toeicDate: '2026-12-25',
+    thesisDate: '2026-12-31',
+    thesisTargetHours: 40,
+    dailyNewWords: 10,
+    enabledTracks: C.DEFAULT_ENABLED_TRACKS,
+    earlyTracks: false,
+  };
+  const ctx0 = { vocab: [], state: { attempts: [], thesis: [], dsa: {}, interviews: [], flows: {} }, settings: baseSettings, motorolaPlan: PLAN };
+  let day = { planV: C.PLAN_V, quests: C.dailyPlan(k, ctx0), rerolled: false, full: false, xp: 0 };
+
+  // Không đổi việc được bước Motorola
+  const rr = C.rerollQuest(day, 'motorola', ctx0);
+  assert.strictEqual(rr, day);
+
+  // Chưa đổi state -> syncMotorolaStep báo changed = false
+  assert.strictEqual(C.syncMotorolaStep(day, PLAN, k, ctx0.state).changed, false);
+
+  // Giải 1 bài DSA -> cập nhật progress 1/4, đổi href sang bài 2, chưa xong
+  const st1 = { dsa: { 'two-sum': { solved: true, srs: { day: k } } }, interviews: [], flows: {} };
+  const s1 = C.syncMotorolaStep(day, PLAN, k, st1);
+  assert.strictEqual(s1.changed, true);
+  assert.strictEqual(s1.completedStep, null);
+  const mq1 = s1.day.quests.find(q => q.id === 'motorola');
+  assert.strictEqual(mq1.progress, 1);
+  assert.strictEqual(mq1.done, false);
+  assert.strictEqual(mq1.href, '#/dsa/contains-duplicate');
+  day = s1.day;
+
+  // Hoàn thành đủ 3 DSA + 1 luồng dự án -> done = true, completedStep chỉ trả đúng 1 lần
+  const stDone = {
+    dsa: {
+      'two-sum': { solved: true, srs: { day: k } },
+      'contains-duplicate': { solved: true, srs: { day: k } },
+      'valid-anagram': { solved: true, srs: { day: k } },
+    },
+    interviews: [],
+    flows: { 'travel-booking/request-mvc': { day: k, box: 3 } },
+  };
+  const s2 = C.syncMotorolaStep(day, PLAN, k, stDone);
+  assert.strictEqual(s2.changed, true);
+  assert.ok(s2.completedStep && s2.completedStep.id === 'motorola');
+  assert.strictEqual(s2.day.quests.find(q => q.id === 'motorola').done, true);
+  assert.strictEqual(s2.day.quests.find(q => q.id === 'motorola').rewarded, true);
+
+  // Chạy lại sync lần nữa -> không báo changed và không thưởng lặp XP
+  const s3 = C.syncMotorolaStep(s2.day, PLAN, k, stDone);
+  assert.strictEqual(s3.changed, false);
+  assert.strictEqual(s3.completedStep, null);
+
+  // Tắt track motorola trong Cài đặt -> upgradeDayPlan bỏ hẳn bước motorola (dù đã có tiến độ)
+  const freshOff = C.dailyPlan(k, Object.assign({}, ctx0, {
+    state: stDone,
+    settings: Object.assign({}, baseSettings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }),
+  }));
+  const upOff = C.upgradeDayPlan(s2.day, freshOff);
+  assert.ok(!upOff.quests.some(q => q.id === 'motorola'));
+});
+
+t('dữ liệu thật data/motorola-plan.json hợp lệ, khớp id trong problems.json và project-flows.json', () => {
+  assert.strictEqual(PLAN.start, '2026-12-02');
+  assert.ok(Array.isArray(PLAN.days) && PLAN.days.length === 14, 'cần đúng 14 ngày');
+
+  const dsaIds = new Set((DSA_DATA.problems || []).map(p => p.id));
+  const flowKeys = new Set();
+  (FLOWS_DATA.projects || []).forEach(p => {
+    (p.flows || []).forEach(f => flowKeys.add(p.id + '/' + f.id));
+  });
+
+  PLAN.days.forEach((d, idx) => {
+    assert.strictEqual(d.day, idx + 1, 'thứ tự day sai ở chỉ số ' + idx);
+    assert.ok(Array.isArray(d.dsa), 'ngày ' + d.day + ' thiếu mảng dsa');
+    assert.strictEqual(new Set(d.dsa).size, d.dsa.length, 'ngày ' + d.day + ' có id DSA trùng');
+    d.dsa.forEach(id => {
+      assert.ok(dsaIds.has(id), 'ngày ' + d.day + ' có id DSA không tồn tại: ' + id);
+    });
+    assert.ok(typeof d.project === 'string' && d.project.trim().length > 0, 'ngày ' + d.day + ' thiếu project');
+    assert.ok(typeof d.cv === 'string' && d.cv.trim().length > 0, 'ngày ' + d.day + ' thiếu cv');
+    assert.ok(typeof d.speak === 'string' && d.speak.trim().length > 0, 'ngày ' + d.day + ' thiếu speak');
+    assert.ok(Array.isArray(d.links) && d.links.length > 0, 'ngày ' + d.day + ' thiếu links');
+
+    let hasPracticeLink = false;
+    d.links.forEach(l => {
+      assert.ok(l && typeof l.label === 'string' && l.label.trim().length > 0, 'ngày ' + d.day + ' link thiếu label');
+      assert.ok(typeof l.href === 'string' && l.href.startsWith('#/'), 'ngày ' + d.day + ' link không bắt đầu bằng #/: ' + l.href);
+      const dsaMatch = l.href.match(/^#\/dsa\/([^/?#]+)/);
+      if (dsaMatch) {
+        assert.ok(dsaIds.has(decodeURIComponent(dsaMatch[1])), 'ngày ' + d.day + ' link DSA không tồn tại: ' + l.href);
+      }
+      const flowMatch = l.href.match(/^#\/luong-du-an\/([^/?#]+)\/([^/?#]+)/);
+      if (flowMatch) {
+        const fk = decodeURIComponent(flowMatch[1]) + '/' + decodeURIComponent(flowMatch[2]);
+        assert.ok(flowKeys.has(fk), 'ngày ' + d.day + ' link luồng dự án không tồn tại: ' + l.href);
+      }
+      if (l.href.startsWith('#/luong-du-an') || /^#\/phong-van\?.*track=(cv|net)(?:&|$)/.test(l.href)) {
+        hasPracticeLink = true;
+      }
+    });
+    assert.ok(hasPracticeLink, 'ngày ' + d.day + ' cần ít nhất 1 link luồng dự án hoặc phỏng vấn cv/net');
+  });
+});
+
+console.log(pass + ' test motorola-plan đạt');

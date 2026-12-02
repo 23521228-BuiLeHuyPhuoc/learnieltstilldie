@@ -6,7 +6,7 @@ Lập ngày 2026-12-02. Giả định còn 2 tuần: Ngày 1 là thứ Tư 2/12,
 1. Giải được bài DSA mức easy và medium trong 25–30 phút, vừa code vừa nói hướng giải bằng tiếng Anh.
 2. Nói trôi chảy bằng tiếng Anh từng dòng trong CV. Mỗi dòng có một câu chuyện theo khung STAR (Situation, Task, Action, Result) và trả lời được 2–3 câu hỏi đào sâu.
 3. Vẽ được luồng chính của 2 dự án trên giấy hoặc bảng trong 3 phút và giải thích bằng tiếng Anh:
-   - **Travel Booking** (`E:\THUCTAP\project1`): request đi qua MVC; đăng nhập JWT và phân quyền theo vai trò; giỏ hàng tới đặt tour tới thanh toán VNPay/ZaloPay, gồm cả callback; recommendation kết hợp content-based và collaborative (ALS), rồi xếp hạng lại bằng TensorFlow.js.
+   - **Travel Booking** (`E:\baitap\backendnodejs\project1`): request đi qua MVC; đăng nhập JWT và phân quyền theo vai trò; giỏ hàng tới đặt tour tới thanh toán VNPay/ZaloPay, gồm cả callback; recommendation kết hợp content-based và collaborative (ALS), rồi xếp hạng lại bằng TensorFlow.js.
    - **CopyPro AI Copywriting** (`E:\THUCTAP\NT114.Q21-Web-Copy-Writing`): 3 luồng Generate, Plagiarism, Fine-tuning.
    - **AIPOWER – Demand Planning**: không có code trên máy, ôn theo lời kể. Gồm các màn hình Seasonal, Scenario và Consensus Forecast, Adjustment kèm lịch sử, audit log, kiểm tra Sell-in/Sell-out.
 4. Trả lời được câu hỏi nền tảng mà CV kéo theo:

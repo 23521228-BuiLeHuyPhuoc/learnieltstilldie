@@ -45,7 +45,7 @@
   }
 
   // ---------------- Dữ liệu ----------------
-  let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, COLLOCATIONS = { source_vi: '', items: [] }, WORDLISTS = null;
+  let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, COLLOCATIONS = { source_vi: '', items: [] }, PROJECT_FLOWS = { projects: [] }, MOTOROLA_PLAN = null, WORDLISTS = null;
   // Mức theo nguồn và danh sách nguồn của album đề tài: giữ riêng vì WORDLISTS bị xóa sau mỗi lần nhập album.
   let WORDLIST_META = { levels: [], topicSources: [], wordLevels: {}, phraseSources: [], idiomCount: 0, idiomSource: '' };
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
@@ -54,7 +54,7 @@
   let rnViewToken = 0;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, flows: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
@@ -114,6 +114,7 @@
     next.paraphrase = next.paraphrase && typeof next.paraphrase === 'object' ? next.paraphrase : {};
     next.paraphraseLog = Array.isArray(next.paraphraseLog) ? next.paraphraseLog : [];
     next.rnQuiz = next.rnQuiz && typeof next.rnQuiz === 'object' && !Array.isArray(next.rnQuiz) ? next.rnQuiz : {};
+    next.flows = next.flows && typeof next.flows === 'object' && !Array.isArray(next.flows) ? next.flows : {};
     if (S) Object.assign(S, next); else S = next;
     ensureRoadmapState();
     ensureKotlinLab();
@@ -155,6 +156,7 @@
       if (p0 === 'writing' && parts[1]) return false;
       if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin') && parts[1]) return false;
       if (p0 === 'react-native' && parts[1] === 'lam') return false;
+      if (p0 === 'luong-du-an' && parts[1]) return false;
       return true;
     }
     if (name === 'vocab') {
@@ -326,6 +328,7 @@
       grammarTopics: (GRAMMAR && GRAMMAR.topics) || [],
       roadmap: ROADMAP,
       kotlinCurriculum: KOTLIN_CURRICULUM,
+      motorolaPlan: MOTOROLA_PLAN,
       settings: SET,
       thesisSummary: (THESIS_DATA && C.thesisNormalizeSummary(THESIS_DATA)) || (S && S.thesisSummary) || null,
       thesisNext: (THESIS_DATA && Array.isArray(THESIS_DATA.next)) ? THESIS_DATA.next : null,
@@ -399,7 +402,9 @@
     } else {
       const ktEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.kotlin !== false;
       const missingKotlin = ktEnabled && !cur.quests.some(q => q && q.id === 'kotlin');
-      if (missingKotlin) {
+      const motoEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.motorola !== false;
+      const missingMotorola = !!(motoEnabled && MOTOROLA_PLAN && C.motorolaDayIndex(MOTOROLA_PLAN, k) >= 0 && !cur.quests.some(q => q && q.id === 'motorola'));
+      if (missingKotlin || missingMotorola) {
         S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
         save();
       } else {
@@ -408,6 +413,26 @@
           S.days[k] = mig.day;
           save();
         }
+      }
+    }
+    if (MOTOROLA_PLAN && S.days[k] && Array.isArray(S.days[k].quests) && S.days[k].quests.some(q => q && (q.kind === 'motorola' || q.id === 'motorola'))) {
+      const mr = C.syncMotorolaStep(S.days[k], MOTOROLA_PLAN, k, S);
+      if (mr.changed) {
+        S.days[k] = mr.day;
+        if (mr.completedStep) {
+          S.xp += mr.completedStep.xp;
+          S.days[k].xp = (S.days[k].xp || 0) + mr.completedStep.xp;
+          S.streak = C.touchStreak(S.streak, k);
+          toast('Xong bước: ' + mr.completedStep.label + ' · +' + mr.completedStep.xp + ' XP', 'quest');
+          if (mr.fullDay) {
+            S.xp += C.XP.full_day;
+            S.days[k].xp = (S.days[k].xp || 0) + C.XP.full_day;
+            toast('Ngày trọn vẹn! +' + C.XP.full_day + ' XP', 'quest');
+            celebrate();
+          }
+          renderTop();
+        }
+        save();
       }
     }
     return S.days[k];
@@ -876,6 +901,7 @@
     }
     if (p0 === 'khoa-luan') return 'khoa-luan';
     if (p0 === 'phong-van') return 'phong-van';
+    if (p0 === 'luong-du-an') return 'luong-du-an';
     if (p0 === 'dsa') return 'dsa';
     if (p0 === 'kotlin') return 'kotlin';
     if (p0 === 'react-native') return 'react-native';
@@ -927,6 +953,8 @@
     const ktBadge = klStats && klStats.readyLessons ? (klStats.doneLessons + '/' + klStats.readyLessons) : '';
     const rnDue = C.rnQuizDueCount(S && S.rnQuiz, k);
     const rnBadge = rnDue > 0 ? rnDue : 0;
+    const flowDue = C.flowDueCount(S && S.flows, k);
+    const flowBadge = flowDue > 0 ? flowDue : 0;
 
     const projIds = ['rn-project-2', 'kotlin-project-1', 'kotlin-project-2'];
     let projDone = 0, projTotal = 0;
@@ -954,8 +982,9 @@
       ${item('#/thi-thu', 'thi-thu', 'gauge', 'Thi thử', mockCount ? String(mockCount) : '', hasMockActive ? 'Có bài thi thử TOEIC đang dở' : '')}
       <div class="nav-label">${esc(thesisGrpLabel)}</div>
       ${item('#/khoa-luan', 'khoa-luan', 'timer', 'Phiên tập trung', thesisBadge)}
-      <div class="nav-label">Đi làm Android / React Native</div>
+      <div class="nav-label">Đi làm / Phỏng vấn</div>
       ${item('#/phong-van', 'phong-van', 'message-square', 'Phỏng vấn', 0, hasIvActive ? 'Có buổi phỏng vấn đang dở' : '')}
+      ${item('#/luong-du-an', 'luong-du-an', 'list-checks', 'Luồng dự án', flowBadge)}
       ${item('#/dsa', 'dsa', 'code-xml', 'DSA', dsaBadge)}
       ${item('#/kotlin', 'kotlin', 'graduation-cap', 'Kotlin &amp; Android', ktBadge)}
       ${item('#/react-native', 'react-native', 'smartphone', 'React Native', rnBadge)}
@@ -969,7 +998,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -1057,6 +1086,10 @@
       case 'du-an': return viewProjects();
       case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
       case 'phong-van': return viewInterview();
+      case 'luong-du-an':
+        return parts[1] && parts[2]
+          ? viewFlowDetail(decodeURIComponent(parts[1]), decodeURIComponent(parts[2]))
+          : viewProjectFlows();
       case 'ngu-phap':
         if (!parts[1]) return viewGrammar();
         if (parts[1] === 'sua-loi') return gameGrammarSpot();
@@ -2096,8 +2129,8 @@
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
   const PLAN_GROUP_LABEL = { toeic: 'TOEIC', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };
   // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
-  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'], rn: ['React Native', '#/react-native/lam?on=1'] };
-  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA → React Native), hết thì về Hôm nay.
+  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
+  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA → React Native → Luồng dự án), hết thì về Hôm nay.
   function resolveReviewNext() {
     const k = today();
     const rc = C.planReviewCounts(buildPlanCtx(k), k);
@@ -2115,6 +2148,10 @@
       return first ? dsaReviewHref(first) : '#/dsa';
     }
     if (rc.rn > 0) return '#/react-native/lam?on=1';
+    if (rc.flows > 0) {
+      const first = C.flowReviewList(PROJECT_FLOWS.projects || [], S.flows, k).find(x => !(x.srs && x.srs.day === k));
+      return first ? '#/luong-du-an/' + encodeURIComponent(first.projectId) + '/' + encodeURIComponent(first.flowId) : '#/luong-du-an';
+    }
     return '#/';
   }
   // Bài DSA cần ôn: bài làm dở thì làm tiếp; bài đã giải thì ôn bằng bài KHÁC cùng chủ đề (hết bài khác thì viết lại từ đầu)
@@ -2427,6 +2464,30 @@
             .map(key => `<a class="badge soft" href="${REVIEW_HOME[key][1]}">${esc(REVIEW_HOME[key][0])} ${rc[key]}</a>`).join('');
           if (chipsHtml) chipsHtml = `<div class="plan-chips">${chipsHtml}</div>`;
         }
+        let motoHtml = '';
+        if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola) {
+          const m = q.motorola;
+          const dsaDoneSet = new Set(Array.isArray(m.dsaDone) ? m.dsaDone : []);
+          const dsaLine = m.dsaText || (Array.isArray(m.dsa) && m.dsa.length ? m.dsa.join(', ') : 'Ôn lại các bài đã sai');
+          const rows = [
+            ['DSA', dsaLine],
+            ['Dự án', m.project || ''],
+            ['CV & nền tảng', m.cv || ''],
+            ['Luyện nói', m.speak || ''],
+          ].filter(r => r[1]);
+          const linesHtml = rows.length
+            ? `<div class="moto-lines">${rows.map(r => `<div class="moto-line"><b>${esc(r[0])}:</b> <span>${esc(r[1])}</span></div>`).join('')}</div>`
+            : '';
+          const linksHtml = Array.isArray(m.links) && m.links.length
+            ? `<div class="plan-chips moto-links">${m.links.map(l => {
+                const mt = String(l.href || '').match(/^#\/dsa\/([^/?#]+)/);
+                const pid = mt ? decodeURIComponent(mt[1]) : '';
+                const solved = !!(pid && dsaDoneSet.has(pid));
+                return `<a class="badge ${solved ? 'ok' : 'soft'} moto-link${solved ? ' is-done' : ''}" href="${esc(l.href)}">${solved ? I('check') : ''}${esc(l.label)}</a>`;
+              }).join('')}</div>`
+            : '';
+          motoHtml = linesHtml + linksHtml;
+        }
         // Đã xong hôm nay: được chọn làm luôn phần ngày mai (trừ ôn từ đến hạn và Ôn tập)
         let aheadHtml = '';
         if (C.canWorkAhead(q)) {
@@ -2439,7 +2500,7 @@
             aheadHtml = `<div class="plan-ahead">${I('calendar-days')}<span>Đang làm trước cho ngày mai: <b>${nq ? nq.progress : 0}/${nq ? nq.target : q.target}${q.unit ? ' ' + esc(q.unit) : ''}</b></span><a class="btn sm primary" href="${esc(q.href)}">Làm tiếp${I('arrow-right')}</a></div>`;
           }
         }
-        return `<div class="quest plan-step ${q.done ? 'done' : ''} ${isNext ? 'is-next' : ''} ${q.done && q.ahead ? 'is-ahead' : ''}">
+        return `<div class="quest plan-step ${q.done ? 'done' : ''} ${isNext ? 'is-next' : ''} ${q.done && q.ahead ? 'is-ahead' : ''}${q.kind === 'motorola' ? ' is-motorola' : ''}">
           <span class="qcheck" title="${q.done ? 'Đã hoàn thành' : 'Bước ' + (idx + 1)}">${q.done ? I('check') : (idx + 1)}</span>
           <div class="qbody">
             <div class="qtitle-row">
@@ -2448,6 +2509,7 @@
             </div>
             ${liveDetail ? `<div class="qdetail">${esc(liveDetail)}${q.doneAhead ? ' · đã làm trước từ hôm qua' : ''}</div>` : (q.doneAhead ? '<div class="qdetail">Đã làm trước từ hôm qua</div>' : '')}
             ${chipsHtml}
+            ${motoHtml}
             <div class="progress thin"><i style="width:${pct}%"></i></div>
             ${aheadHtml}
           </div>
@@ -2457,7 +2519,7 @@
             <span class="badge soft qmin">${I('clock')}~${Number(q.minutes) || 0}p</span>
             <span class="badge soft hide-sm">+${q.xp} XP</span>
             ${q.done ? '' : `<a class="btn sm ${isNext ? 'primary' : ''}" href="${esc(q.href)}">Đi${I('arrow-right')}</a>`}
-            ${!q.done && !d.rerolled ? `<button class="btn sm ghost" data-reroll="${esc(q.id)}" title="${esc(rerollHintFor(q))}">${I('shuffle')}</button>` : ''}
+            ${!q.done && !d.rerolled && q.kind !== 'motorola' ? `<button class="btn sm ghost" data-reroll="${esc(q.id)}" title="${esc(rerollHintFor(q))}">${I('shuffle')}</button>` : ''}
           </div>
         </div>`;
       }).join('')
@@ -11147,6 +11209,8 @@
     const cfg = Object.assign({ track: 'rn', level: 'easy', n: 3, lang: 'vi', mode: 'type' }, S.ivCfg || {});
     const qTrack = routeQuery().get('track');
     if (qTrack && allTracks()[qTrack]) cfg.track = qTrack;
+    const qLang = routeQuery().get('lang');
+    if (qLang === 'en' || qLang === 'vi') cfg.lang = qLang;
     if (!allTracks()[cfg.track]) cfg.track = Object.keys(CARDS.tracks)[0] || 'rn';
     cfg.level = C.interviewLevelConfig(cfg.level).id;
 
@@ -19354,6 +19418,862 @@
     };
   }
 
+  // ================= LUỒNG DỰ ÁN (#/luong-du-an) =================
+  function findProjectFlow(projectId, flowId) {
+    const projects = (PROJECT_FLOWS && Array.isArray(PROJECT_FLOWS.projects)) ? PROJECT_FLOWS.projects : [];
+    const project = projects.find(p => p && p.id === projectId) || null;
+    if (!project) return { project: null, flow: null, flowIdx: -1 };
+    const flows = Array.isArray(project.flows) ? project.flows : [];
+    const flowIdx = flows.findIndex(f => f && f.id === flowId);
+    return { project, flow: flowIdx >= 0 ? flows[flowIdx] : null, flowIdx };
+  }
+
+  function viewProjectFlows() {
+    const projects = (PROJECT_FLOWS && Array.isArray(PROJECT_FLOWS.projects)) ? PROJECT_FLOWS.projects : [];
+    const flowState = (S && S.flows) || {};
+    const k = today();
+
+    if (!projects.length) {
+      view.innerHTML = page(`${head('Luồng dự án', 'Vẽ sơ đồ luồng, luyện sắp xếp các bước và kể lại dự án bằng tiếng Anh.', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty">Chưa tải được dữ liệu <code>data/project-flows.json</code>. Hãy kiểm tra lại file dữ liệu rồi tải lại trang.</div>`);
+      return;
+    }
+
+    let totalFlows = 0, practiced = 0, solid = 0;
+    const allEntries = [];
+    projects.forEach(p => {
+      (Array.isArray(p.flows) ? p.flows : []).forEach(f => {
+        totalFlows++;
+        const e = flowState[C.flowKey(p.id, f.id)];
+        if (e && e.box) {
+          practiced++;
+          if (Number(e.box) >= 4) solid++;
+          allEntries.push(e);
+        }
+      });
+    });
+
+    const revList = C.flowReviewList(projects, flowState, k);
+    const revHtml = reviewSectionHtml({
+      items: revList.map(x => ({
+        title: x.flow.title,
+        sub: x.projectName + ' · ' + (x.flow.title_en || ''),
+        reason: x.reason,
+        srs: x.srs,
+        href: '#/luong-du-an/' + encodeURIComponent(x.projectId) + '/' + encodeURIComponent(x.flowId),
+      })),
+      boxes: C.srsBoxCounts(allEntries),
+      desc: 'Các luồng đã luyện sắp xếp đến hạn ôn hoặc còn yếu (hộp 1 ôn sau 1 ngày, hộp 5 sau 30 ngày).',
+      empty: 'Chưa có luồng nào đến hạn ôn. Chọn một luồng bên dưới để xem sơ đồ, luyện sắp xếp hoặc kể lại bằng tiếng Anh.',
+    });
+
+    const statsHtml = `<div class="pf-stats">
+      <div class="pf-stat"><div class="small muted">Tổng số luồng</div><div class="pf-stat-val">${totalFlows}</div></div>
+      <div class="pf-stat"><div class="small muted">Đã luyện</div><div class="pf-stat-val">${practiced}/${totalFlows}</div></div>
+      <div class="pf-stat"><div class="small muted">Vững (Hộp 4–5)</div><div class="pf-stat-val">${solid}</div></div>
+      <div class="pf-stat"><div class="small muted">Cần ôn hôm nay</div><div class="pf-stat-val${revList.length ? ' is-warn' : ''}">${revList.length}</div></div>
+    </div>`;
+
+    const projCardsHtml = projects.map(p => {
+      const flows = Array.isArray(p.flows) ? p.flows : [];
+      const doneN = flows.filter(f => {
+        const e = flowState[C.flowKey(p.id, f.id)];
+        return !!(e && e.box);
+      }).length;
+      const srcBadge = p.source === 'cv'
+        ? `<span class="badge warn" title="Dự án công ty không mở mã nguồn, tóm tắt ở mức CV">Mức CV</span>`
+        : (p.repo ? `<a class="btn sm ghost" href="${esc(p.repo)}" target="_blank" rel="noopener">${I('external-link')}<span>GitHub</span></a>` : '');
+      const flowRows = flows.map(f => {
+        const key = C.flowKey(p.id, f.id);
+        const srs = flowState[key];
+        const reason = C.srsReviewReason(srs, k);
+        let statusBadge = '<span class="badge soft">Chưa luyện</span>';
+        if (srs && srs.box) {
+          if (reason === 'den-han') statusBadge = `<span class="badge warn">đến hạn (${esc(viDate(srs.due))})</span>`;
+          else if (reason === 'con-yeu') statusBadge = '<span class="badge bad">còn yếu</span>';
+          else statusBadge = `<span class="badge ok">hạn ${esc(viDate(srs.due))}</span>`;
+        }
+        const boxBadge = (srs && srs.box) ? `<span class="badge soft">Hộp ${srs.box}/5</span>` : '';
+        const href = '#/luong-du-an/' + encodeURIComponent(p.id) + '/' + encodeURIComponent(f.id);
+        return `<a class="list-row pf-flow-row" href="${href}">
+          <div class="title">
+            <b>${esc(f.title)}</b>
+            <span>${esc(f.title_en || '')} · ${(Array.isArray(f.steps) ? f.steps.length : 0)} bước</span>
+          </div>
+          <div class="pf-flow-badges">${statusBadge}${boxBadge}</div>
+          <span class="chev">${I('chevron-right')}</span>
+        </a>`;
+      }).join('');
+
+      return `<section class="card card-pad pf-proj-card">
+        <div class="pf-proj-head">
+          <div class="pf-proj-title">
+            <h2>${esc(p.name)}</h2>
+            <span class="badge soft">${doneN}/${flows.length} luồng đã luyện</span>
+          </div>
+          <div class="pf-proj-meta">${srcBadge}</div>
+        </div>
+        ${p.pitch_en ? `<div class="pf-pitch">
+          <div class="pf-pitch-head">
+            <span class="small muted"><b>Pitch 30–45 giây (English)</b></span>
+            <button type="button" class="btn sm ghost" data-act="say-pitch" data-pid="${esc(p.id)}">${I('volume-2')}<span>Nghe đọc</span></button>
+          </div>
+          <p class="pf-pitch-text">${esc(p.pitch_en)}</p>
+        </div>` : ''}
+        <div class="pf-flow-list">${flowRows}</div>
+      </section>`;
+    }).join('');
+
+    view.innerHTML = page(`
+      ${head('Luồng dự án', 'Nắm chắc luồng kiến trúc 3 dự án trong CV: xem sơ đồ, sắp xếp thứ tự bước và kể lại trôi chảy bằng tiếng Anh.', 'Đi làm / Phỏng vấn')}
+      ${statsHtml}
+      ${revHtml}
+      <div class="section-title">${I('layers')}3 dự án trong CV</div>
+      <div class="pf-proj-list">${projCardsHtml}</div>
+    `);
+
+    view.onclick = e => {
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'say-pitch') {
+        const proj = projects.find(p => p && p.id === b.dataset.pid);
+        if (proj && proj.pitch_en) speak(proj.pitch_en, { lang: 'en-US' });
+      }
+    };
+  }
+
+  function viewFlowDetail(projectId, flowId) {
+    const { project, flow, flowIdx } = findProjectFlow(projectId, flowId);
+    if (!project || !flow) {
+      view.innerHTML = page(`
+        ${head('Không tìm thấy luồng dự án', 'Luồng bạn mở không tồn tại trong danh sách.', 'Đi làm / Phỏng vấn')}
+        <div class="card card-pad empty">
+          <p>Không thấy luồng <code>${esc(projectId)}/${esc(flowId)}</code>.</p>
+          <a class="btn primary" href="#/luong-du-an">${I('chevron-left')}Về danh sách Luồng dự án</a>
+        </div>
+      `, 'narrow');
+      return;
+    }
+
+    const steps = Array.isArray(flow.steps) ? flow.steps : [];
+    const flowsInProj = Array.isArray(project.flows) ? project.flows : [];
+    const prevFlow = flowIdx > 0 ? flowsInProj[flowIdx - 1] : null;
+    const nextFlow = flowIdx >= 0 && flowIdx < flowsInProj.length - 1 ? flowsInProj[flowIdx + 1] : null;
+    const fKey = C.flowKey(project.id, flow.id);
+    S.flows = S.flows || {};
+
+    let dead = false;
+    let showVi = true;
+    let showSample = false;
+
+    // Trạng thái phần (b) Sắp xếp bước
+    let shuffled = C.flowShuffleSteps(steps);
+    let pickedIds = [];
+    let orderResult = null;
+    let orderBoxChange = null;
+
+    // Trạng thái phần (c) Kể lại bằng tiếng Anh
+    let recorder = null;
+    let recording = false;
+    let recStartedAt = 0;
+    let recTimer = null;
+    let stopMeter = () => {};
+    let micNotice = '';
+    let recBlob = null;
+    let recUrl = '';
+    let recAttemptId = '';
+    let recUploaded = false;
+    let asrGen = 0;
+    let asrState = ''; // '' | 'cho' | 'xong' | 'loi'
+    let asrErr = '';
+    let asrEngine = '';
+    let asrFallback = '';
+    let asrSpeech = null;
+    let retellDraft = '';
+    let retellEdited = false;
+    let grading = false;
+    let gradeSec = 0;
+    let gradeTimer = null;
+    let gradeErr = '';
+    let gradeErrOut = false;
+    let gradeRes = null;
+
+    function stopRecTimer() {
+      if (recTimer) { clearInterval(recTimer); recTimer = null; }
+    }
+    function stopGradeTimer() {
+      if (gradeTimer) { clearInterval(gradeTimer); gradeTimer = null; }
+    }
+    function clearRecordingAudio() {
+      if (recUrl) { try { URL.revokeObjectURL(recUrl); } catch (e) { /* bỏ qua */ } }
+      recBlob = null;
+      recUrl = '';
+      recAttemptId = '';
+      recUploaded = false;
+    }
+
+    onCleanup(() => {
+      dead = true;
+      asrGen++;
+      stopRecTimer();
+      stopGradeTimer();
+      stopMeter();
+      if (recorder) { try { recorder.close(); } catch (e) { /* bỏ qua */ } recorder = null; }
+      clearRecordingAudio();
+    });
+
+    const stepById = id => steps.find(s => s && s.id === id) || null;
+    const stepIndexById = id => steps.findIndex(s => s && s.id === id);
+
+    const prevNextHtml = `<div class="pf-nav-links">
+      ${prevFlow ? `<a class="btn sm ghost" href="#/luong-du-an/${encodeURIComponent(project.id)}/${encodeURIComponent(prevFlow.id)}">${I('chevron-left')}<span>Luồng trước</span></a>` : ''}
+      ${nextFlow ? `<a class="btn sm ghost" href="#/luong-du-an/${encodeURIComponent(project.id)}/${encodeURIComponent(nextFlow.id)}"><span>Luồng sau</span>${I('chevron-right')}</a>` : ''}
+    </div>`;
+
+    view.innerHTML = page(`
+      <div class="pf-top-bar">
+        <a class="btn sm ghost" href="#/luong-du-an">${I('chevron-left')}<span>Luồng dự án</span></a>
+        <span class="spacer"></span>
+        ${prevNextHtml}
+      </div>
+      <div class="page-head pf-head">
+        <div class="eyebrow">${esc(project.name)}${project.source === 'cv' ? ' · Mức CV' : ''}</div>
+        <h1>${esc(flow.title)}</h1>
+        <p class="pf-title-en">${esc(flow.title_en || '')}</p>
+        ${flow.goal_vi ? `<p>${esc(flow.goal_vi)}</p>` : ''}
+        <div id="pfHeaderMeta" class="pf-header-meta"></div>
+      </div>
+      <div class="pf-jump-bar">
+        <button type="button" class="btn sm ghost" data-jump="pfDiagram">1. Sơ đồ</button>
+        <button type="button" class="btn sm ghost" data-jump="pfOrder">2. Sắp xếp</button>
+        <button type="button" class="btn sm ghost" data-jump="pfRetell">3. Kể tiếng Anh</button>
+      </div>
+      <section id="pfDiagram" class="card card-pad pf-section"></section>
+      <section id="pfOrder" class="card card-pad pf-section"></section>
+      <section id="pfRetell" class="card card-pad pf-section"></section>
+    `, 'narrow');
+
+    function paintHeaderMeta() {
+      const host = $('#pfHeaderMeta');
+      if (!host) return;
+      const srs = S.flows && S.flows[fKey];
+      const reason = C.srsReviewReason(srs, today());
+      const bits = [`<span class="badge soft">${steps.length} bước</span>`];
+      if (srs && srs.box) {
+        bits.push(`<span class="badge boxb b${srs.box}">Hộp ${srs.box}/5</span>`);
+        if (reason === 'den-han') bits.push(`<span class="badge warn">đến hạn (${esc(viDate(srs.due))})</span>`);
+        else if (reason === 'con-yeu') bits.push('<span class="badge bad">còn yếu</span>');
+        else bits.push(`<span class="badge ok">ôn lại ${esc(viDate(srs.due))}</span>`);
+      } else {
+        bits.push('<span class="badge soft">Chưa luyện sắp xếp</span>');
+      }
+      if (project.source === 'cv') {
+        bits.push('<span class="badge warn">Mức CV (không có mã nguồn)</span>');
+      }
+      host.innerHTML = bits.join('');
+    }
+
+    function paintDiagram() {
+      const host = $('#pfDiagram');
+      if (!host) return;
+      const missedSet = new Set(gradeRes && Array.isArray(gradeRes.missing_steps) ? gradeRes.missing_steps : []);
+      const coveredSet = new Set(gradeRes && Array.isArray(gradeRes.covered_steps) ? gradeRes.covered_steps : []);
+
+      const missedBanner = missedSet.size
+        ? `<div class="explain bad pf-miss-alert">
+            <div class="verdict">${I('circle-alert')}<span>Lần kể vừa rồi bị sót ${missedSet.size} bước (đã tô đỏ bên dưới)</span></div>
+          </div>`
+        : '';
+
+      const nodesHtml = steps.map((s, idx) => {
+        const isMiss = missedSet.has(s.id);
+        const isCov = !isMiss && coveredSet.has(s.id);
+        const cls = 'pf-step' + (isMiss ? ' is-missing' : (isCov ? ' is-covered' : ''));
+        const arrow = idx < steps.length - 1
+          ? '<div class="pf-arrow" aria-hidden="true"><span class="pf-arrow-shaft"></span><span class="pf-arrow-head"></span></div>'
+          : '';
+        return `<div class="${cls}" data-step-id="${esc(s.id)}">
+          <div class="pf-step-top">
+            <span class="pf-step-num">${idx + 1}</span>
+            <div class="pf-step-body">
+              <div class="pf-step-en">${esc(s.en)}</div>
+              ${showVi && s.vi ? `<div class="pf-step-vi">${esc(s.vi)}</div>` : ''}
+              ${s.code ? `<div class="pf-step-code"><code>${esc(s.code)}</code></div>` : ''}
+            </div>
+            <div class="pf-step-side">
+              ${isMiss ? '<span class="badge bad">Bị sót</span>' : (isCov ? '<span class="badge ok">Đã kể</span>' : '')}
+              <button type="button" class="icon-btn" data-act="say-step" data-idx="${idx}" title="Nghe đọc bước này">${I('volume-2')}</button>
+            </div>
+          </div>
+        </div>${arrow}`;
+      }).join('');
+
+      const sampleHtml = showSample && flow.retell_en
+        ? `<div class="pf-sample-box">
+            <div class="pf-sample-head">
+              <span class="small muted"><b>Bản kể mẫu tham khảo (60–120 giây)</b></span>
+              <button type="button" class="btn sm ghost" data-act="say-retell">${I('volume-2')}<span>Nghe mẫu</span></button>
+            </div>
+            <p class="pf-sample-text">${esc(flow.retell_en)}</p>
+          </div>`
+        : '';
+
+      host.innerHTML = `
+        <div class="pf-sec-head">
+          <div>
+            <h2>1. Sơ đồ luồng</h2>
+            <p class="small muted">Đọc câu tiếng Anh đậm theo từng khung rồi thử ẩn tiếng Việt trước khi tự kể.</p>
+          </div>
+          <div class="pf-sec-acts">
+            <button type="button" class="btn sm ghost" data-act="toggle-vi">${I('eye')}<span>${showVi ? 'Ẩn tiếng Việt' : 'Hiện tiếng Việt'}</span></button>
+            <button type="button" class="btn sm ghost" data-act="toggle-sample">${I('file-text')}<span>${showSample ? 'Ẩn bài mẫu' : 'Xem bài mẫu'}</span></button>
+          </div>
+        </div>
+        ${missedBanner}
+        <div class="pf-diagram">${nodesHtml}</div>
+        ${sampleHtml}
+      `;
+    }
+
+    function paintOrder() {
+      const host = $('#pfOrder');
+      if (!host) return;
+      const pickedSet = new Set(pickedIds);
+      const remaining = shuffled.filter(s => s && !pickedSet.has(s.id));
+
+      const pickedHtml = pickedIds.length
+        ? `<ol class="pf-picked-list">${pickedIds.map((id, idx) => {
+            const st = stepById(id);
+            if (!st) return '';
+            let cls = 'pf-picked-item';
+            let statusTag = '';
+            if (orderResult) {
+              const expectedId = steps[idx] && steps[idx].id;
+              const rightHere = expectedId === id;
+              cls += rightHere ? ' is-ok' : ' is-bad';
+              if (!rightHere) {
+                const truePos = stepIndexById(id);
+                statusTag = `<span class="badge bad">${idx === orderResult.firstWrongIndex ? 'Sai đầu tiên' : 'Sai vị trí'}${truePos >= 0 ? ' (đúng: #' + (truePos + 1) + ')' : ''}</span>`;
+              } else {
+                statusTag = '<span class="badge ok">Đúng</span>';
+              }
+            }
+            const removeBtn = !orderResult
+              ? `<button type="button" class="icon-btn" data-act="unpick" data-idx="${idx}" title="Bỏ bước này ra">${I('x')}</button>`
+              : '';
+            return `<li class="${cls}">
+              <span class="pf-slot-num">${idx + 1}</span>
+              <div class="pf-picked-text">
+                <div class="pf-picked-en">${esc(st.en)}</div>
+                ${showVi && st.vi ? `<div class="pf-picked-vi">${esc(st.vi)}</div>` : ''}
+                ${st.code ? `<div class="pf-step-code"><code>${esc(st.code)}</code></div>` : ''}
+              </div>
+              <div class="pf-picked-right">${statusTag}${removeBtn}</div>
+            </li>`;
+          }).join('')}</ol>`
+        : '<div class="pf-order-empty small muted">Bấm từng khung đã trộn bên dưới theo đúng thứ tự từ bước 1 đến bước cuối.</div>';
+
+      const poolHtml = remaining.length
+        ? `<div class="pf-pool">${remaining.map(s => `<button type="button" class="pf-pick-card" data-act="pick-step" data-id="${esc(s.id)}">
+            <span class="pf-pick-en">${esc(s.en)}</span>
+            ${showVi && s.vi ? `<span class="pf-pick-vi">${esc(s.vi)}</span>` : ''}
+            ${s.code ? `<span class="pf-step-code"><code>${esc(s.code)}</code></span>` : ''}
+          </button>`).join('')}</div>`
+        : '';
+
+      let resHtml = '';
+      if (orderResult) {
+        const boxTxt = orderBoxChange
+          ? (orderBoxChange.prevBox ? `Hộp ${orderBoxChange.prevBox} → ${orderBoxChange.nextBox}` : `Hộp ${orderBoxChange.nextBox}/5`)
+          : '';
+        const dueTxt = orderBoxChange && orderBoxChange.due ? ` · ôn lại ${viDate(orderBoxChange.due)}` : '';
+        resHtml = `<div class="explain ${orderResult.ok ? 'ok' : 'bad'} pf-order-res">
+          <div class="verdict">
+            ${I(orderResult.ok ? 'circle-check-big' : 'circle-x')}
+            <span>${orderResult.ok
+              ? `Đúng trọn vẹn ${orderResult.correctCount}/${steps.length} bước!`
+              : `Đúng ${orderResult.correctCount}/${steps.length} bước — sai đầu tiên ở vị trí #${orderResult.firstWrongIndex + 1}.`}</span>
+          </div>
+          ${boxTxt ? `<p class="small">Lịch ôn luồng này: <b>${esc(boxTxt)}</b>${esc(dueTxt)}.</p>` : ''}
+          <div class="row" style="margin-top:8px">
+            <button type="button" class="btn sm primary" data-act="order-reset">${I('shuffle')}<span>Trộn lại &amp; làm lần nữa</span></button>
+            ${!orderResult.ok ? `<button type="button" class="btn sm ghost" data-jump="pfDiagram">${I('eye')}<span>Xem lại sơ đồ</span></button>` : ''}
+          </div>
+        </div>`;
+      }
+
+      host.innerHTML = `
+        <div class="pf-sec-head">
+          <div>
+            <h2>2. Sắp xếp các bước</h2>
+            <p class="small muted">Đã chọn <b>${pickedIds.length}/${steps.length}</b> bước. Chọn xong bước cuối hệ thống sẽ tự chấm và cập nhật hộp ôn tập.</p>
+          </div>
+          <div class="pf-sec-acts">
+            ${!orderResult && pickedIds.length ? `<button type="button" class="btn sm ghost" data-act="order-undo">${I('rotate-ccw')}<span>Bỏ bước cuối</span></button>` : ''}
+            <button type="button" class="btn sm ghost" data-act="order-reset">${I('shuffle')}<span>Trộn lại</span></button>
+          </div>
+        </div>
+        <div class="pf-order-picked">
+          <div class="small muted" style="margin-bottom:6px"><b>Thứ tự bạn chọn:</b></div>
+          ${pickedHtml}
+        </div>
+        ${resHtml}
+        ${!orderResult ? `<div class="pf-order-pool-wrap">
+          <div class="small muted" style="margin-bottom:6px"><b>Các bước còn lại (${remaining.length}):</b></div>
+          ${poolHtml}
+        </div>` : ''}
+      `;
+    }
+
+    function asrStatusLineHtml() {
+      const ten = asrTen(asrEngine);
+      const luiVe = asrFallback ? ` (Gemini lỗi: ${esc(String(asrFallback).slice(0, 120))}, đã dùng Whisper)` : '';
+      if (asrState === 'cho') {
+        return `<div class="wsp-line"><span class="spinner sm"></span>${ten} đang nghe lại bản ghi… ${ten === 'Gemini' ? 'thường mất 10–30 giây.' : 'thường mất gần bằng thời gian bạn nói.'}</div>`;
+      }
+      if (asrState === 'xong' && !retellDraft.trim()) {
+        return `<div class="wsp-line bad">${I('circle-alert')}${ten} không nghe ra chữ nào${luiVe}. Hãy nghe lại bản ghi để kiểm tra micro hoặc gõ lại ý bạn đã kể.</div>`;
+      }
+      if (asrState === 'xong') {
+        return `<div class="wsp-line ${luiVe ? 'bad' : 'ok'}">${I(luiVe ? 'circle-alert' : 'circle-check-big')}Bản chữ do ${ten} nghe lại từ bản ghi${luiVe}${asrSpeech ? ' · ' + esc(speechSummary(asrSpeech)) : ''}</div>`;
+      }
+      if (asrState === 'loi') {
+        return `<div class="wsp-line bad">${I('circle-alert')}Nghe lại bản ghi bị lỗi (${esc(asrErr)}). <button type="button" class="btn sm ghost" data-act="asr-retry">${I('rotate-ccw')}<span>Thử lại</span></button> hoặc gõ lại bên dưới.</div>`;
+      }
+      if (recBlob) {
+        return `<div class="wsp-line">${I('info')}Không có công cụ tự chuyển âm thành chữ (agy/Whisper); khi bấm Chấm, bản ghi vẫn được gửi để AI nghe trực tiếp hoặc bạn có thể gõ thêm chữ bên dưới.</div>`;
+      }
+      return '';
+    }
+
+    function paintRetell() {
+      const host = $('#pfRetell');
+      if (!host) return;
+      const canGrade = !recording && !grading && asrState !== 'cho' && Boolean(recBlob || retellDraft.trim().length > 0);
+
+      let recControlsHtml = '';
+      if (recording) {
+        recControlsHtml = `
+          <div class="pf-rec-live">
+            <div class="row" style="gap:10px;align-items:center">
+              <span class="badge bad">${I('mic')}Đang ghi âm</span>
+              <b class="pf-rec-time" id="pfRecTime">${fmtTime(Date.now() - recStartedAt)}</b>
+              <span class="small muted">(mục tiêu 60–120 giây)</span>
+              <span class="spacer"></span>
+              <button type="button" class="btn primary" data-act="rec-stop">${I('square')}<span>Dừng ghi âm</span></button>
+            </div>
+            ${micMeterHtml(recorder)}
+          </div>`;
+      } else {
+        recControlsHtml = `
+          <div class="pf-rec-bar">
+            <button type="button" class="btn primary" data-act="rec-start" ${grading ? 'disabled' : ''}>${I('mic')}<span>${recBlob ? 'Ghi âm lại' : 'Bắt đầu ghi âm'}</span></button>
+            <span class="small muted">Nói như đang trả lời phỏng vấn (60–120 giây). Server dùng Gemini nghe bản ghi (lỗi tự chuyển Whisper).</span>
+          </div>
+          ${micNotice ? `<div class="pf-mic-notice">${micNotice}</div>` : ''}`;
+      }
+
+      const audioHtml = !recording && recUrl
+        ? `<div class="pf-audio-wrap">
+            <audio controls src="${esc(recUrl)}"></audio>
+            ${asrStatusLineHtml()}
+          </div>`
+        : '';
+
+      const gradeProgressHtml = grading
+        ? `<div class="center-col pf-grading-box">
+            <div class="spinner"></div>
+            <p>AI (model mạnh) đang chấm bài kể luồng dự án… <b id="pfGradeSec">${gradeSec}</b> giây</p>
+            <p class="small muted">Đang kiểm tra bước đã nêu, bước bị sót, trình tự logic và gợi ý sửa tiếng Anh.</p>
+          </div>`
+        : '';
+
+      const gradeErrHtml = !grading && gradeErr
+        ? `<div class="explain bad" style="margin-top:10px">
+            <div class="verdict">${I('circle-alert')}${gradeErrOut ? 'Tài khoản Antigravity hết lượt' : 'Chưa chấm được bài kể'}</div>
+            <p>${esc(gradeErr)}</p>
+            <div class="row" style="margin-top:8px"><button type="button" class="btn sm primary" data-act="grade-retry">${I('rotate-ccw')}<span>Thử lại</span></button></div>
+          </div>`
+        : '';
+
+      let resultHtml = '';
+      if (!grading && gradeRes) {
+        const coveredChips = (gradeRes.covered_steps || []).map(id => {
+          const i = stepIndexById(id);
+          return `<span class="badge ok">${I('check')}Bước ${i >= 0 ? i + 1 : esc(id)}</span>`;
+        }).join('');
+        const missingChips = (gradeRes.missing_steps || []).map(id => {
+          const i = stepIndexById(id);
+          const st = stepById(id);
+          return `<span class="badge bad" title="${esc(st ? st.en : id)}">${I('x')}Bước ${i >= 0 ? i + 1 : esc(id)}</span>`;
+        }).join('');
+
+        const fixesHtml = (gradeRes.english_fixes && gradeRes.english_fixes.length)
+          ? `<div class="pf-res-block">
+              <div class="pf-res-sub">Các câu nên sửa cho tự nhiên hơn</div>
+              <div class="pf-fixes">${gradeRes.english_fixes.map((fx, idx) => `<div class="pf-fix-item">
+                <div class="pf-fix-row">
+                  <span class="pf-fix-lbl bad">Bạn nói:</span>
+                  <span class="pf-fix-said">${esc(fx.said)}</span>
+                </div>
+                <div class="pf-fix-row">
+                  <span class="pf-fix-lbl ok">Nên nói:</span>
+                  <span class="pf-fix-better">${esc(fx.better)}</span>
+                  <button type="button" class="icon-btn" data-act="say-fix" data-idx="${idx}" title="Nghe câu sửa">${I('volume-2')}</button>
+                </div>
+                <div class="pf-fix-why small muted">${esc(fx.why_vi)}</div>
+              </div>`).join('')}</div>
+            </div>`
+          : '';
+
+        resultHtml = `<div class="pf-grade-res">
+          <div class="explain ${gradeRes.score >= 4 && !gradeRes.wrong_order && !(gradeRes.missing_steps || []).length ? 'ok' : (gradeRes.score >= 3 ? 'warn' : 'bad')}">
+            <div class="verdict pf-grade-verdict">
+              ${I(gradeRes.score >= 4 ? 'circle-check-big' : 'circle-alert')}
+              <span>Kết quả kể lại bằng tiếng Anh</span>
+              <span class="spacer"></span>
+              <span class="score-chip">${gradeRes.score}<small>/5</small></span>
+            </div>
+            <div class="pf-grade-tags">
+              ${gradeRes.ngheGiong ? '<span class="badge ok">AI đã nghe giọng trực tiếp</span>' : '<span class="badge soft">Chấm từ bản chữ</span>'}
+              ${gradeRes.wrong_order ? '<span class="badge bad">Sai trình tự bước</span>' : '<span class="badge ok">Đúng trình tự</span>'}
+              ${(gradeRes.missing_steps || []).length
+                ? `<span class="badge bad">Sót ${gradeRes.missing_steps.length} bước</span>`
+                : '<span class="badge ok">Không sót bước nào</span>'}
+            </div>
+            <p class="pf-grade-comment">${nl2br(gradeRes.comment_vi)}</p>
+          </div>
+
+          <div class="pf-res-block">
+            <div class="pf-res-sub">Độ phủ các bước trong sơ đồ</div>
+            <div class="pf-step-chips">
+              ${coveredChips || '<span class="small muted">Chưa ghi nhận bước nào đủ ý.</span>'}
+              ${missingChips}
+            </div>
+            ${(gradeRes.missing_steps || []).length ? `<div style="margin-top:8px"><button type="button" class="btn sm ghost" data-jump="pfDiagram">${I('eye')}<span>Xem các bước bị sót (tô đỏ) trên sơ đồ</span></button></div>` : ''}
+          </div>
+
+          ${fixesHtml}
+
+          <div class="pf-res-block pf-model-box">
+            <div class="pf-sample-head">
+              <span class="pf-res-sub" style="margin:0">Bản kể mẫu gọn để nói theo</span>
+              <button type="button" class="btn sm ghost" data-act="say-model">${I('volume-2')}<span>Nghe bản mẫu</span></button>
+            </div>
+            <p class="pf-sample-text">${esc(gradeRes.model_en)}</p>
+          </div>
+        </div>`;
+      }
+
+      host.innerHTML = `
+        <div class="pf-sec-head">
+          <div>
+            <h2>3. Kể lại bằng tiếng Anh</h2>
+            <p class="small muted">Đóng bài mẫu (hoặc ẩn tiếng Việt), bấm ghi âm kể trọn luồng bằng lời của bạn rồi để AI chấm bước bị sót và sửa tiếng Anh.</p>
+          </div>
+        </div>
+        ${recControlsHtml}
+        ${audioHtml}
+        <div class="pf-transcript-wrap">
+          <div class="row" style="margin-bottom:6px">
+            <label for="pfTranscript" class="small muted"><b>Bản chữ bài kể (tự điền sau khi nghe bản ghi, có thể sửa hoặc gõ trực tiếp)</b></label>
+            <span class="spacer"></span>
+            <span class="pill">Số từ <b id="pfWc">${C.countWords(retellDraft)}</b></span>
+          </div>
+          <textarea class="input pf-textarea" id="pfTranscript" rows="4" spellcheck="false" ${recording || grading || asrState === 'cho' ? 'disabled' : ''} placeholder="Ghi âm để máy tự chép, hoặc gõ bài kể tiếng Anh của bạn tại đây…">${esc(retellDraft)}</textarea>
+        </div>
+        <div class="row pf-retell-acts">
+          <button type="button" class="btn primary" id="pfGradeBtn" data-act="grade-retell" ${canGrade ? '' : 'disabled'}>${I('sparkles')}<span>Chấm bài kể (AI)</span></button>
+          ${!recording && !grading && (retellDraft || recBlob || gradeRes) ? `<button type="button" class="btn sm ghost" data-act="retell-clear">${I('rotate-ccw')}<span>Xóa để kể lại</span></button>` : ''}
+        </div>
+        ${gradeProgressHtml}
+        ${gradeErrHtml}
+        ${resultHtml}
+      `;
+
+      if (recording && recorder) {
+        stopMeter();
+        stopMeter = startMicMeter(recorder);
+      }
+    }
+
+    function runAsrForBlob(blob) {
+      if (!blob) return;
+      const g = ++asrGen;
+      asrState = 'cho';
+      asrErr = '';
+      asrFallback = '';
+      asrSpeech = null;
+      paintRetell();
+      whisperTranscribe(blob, 'flow_retell').then(res => {
+        if (dead || g !== asrGen) return;
+        if (!res) { asrState = ''; paintRetell(); return; }
+        asrEngine = res.engine || '';
+        asrFallback = res.fallback || '';
+        asrSpeech = res.speech || null;
+        if (!retellEdited) retellDraft = res.text || '';
+        asrState = 'xong';
+        paintRetell();
+      }).catch(err => {
+        if (dead || g !== asrGen) return;
+        asrState = 'loi';
+        asrErr = (err && err.message) || 'Lỗi nghe bản ghi';
+        paintRetell();
+      });
+    }
+
+    async function startRecording() {
+      if (recording || grading) return;
+      micNotice = '';
+      await whisperOk();
+      if (dead) return;
+      const r = await makeRecorder();
+      if (dead) { if (r) r.close(); return; }
+      if (!r) {
+        micNotice = micMeterHtml(null);
+        paintRetell();
+        return;
+      }
+      clearRecordingAudio();
+      asrGen++;
+      asrState = '';
+      asrErr = '';
+      asrEngine = '';
+      asrFallback = '';
+      asrSpeech = null;
+      retellEdited = false;
+      gradeErr = '';
+      recorder = r;
+      recording = true;
+      recStartedAt = Date.now();
+      recorder.start();
+      paintRetell();
+      stopRecTimer();
+      recTimer = setInterval(() => {
+        if (dead || !recording) return stopRecTimer();
+        const tm = $('#pfRecTime');
+        if (tm) tm.textContent = fmtTime(Date.now() - recStartedAt);
+      }, 250);
+    }
+
+    async function stopRecording() {
+      if (!recording || !recorder) return;
+      stopRecTimer();
+      stopMeter();
+      const r = recorder;
+      recorder = null;
+      recording = false;
+      const out = await r.stop();
+      r.close();
+      if (dead) {
+        if (out && out.url) { try { URL.revokeObjectURL(out.url); } catch (e) { /* bỏ qua */ } }
+        return;
+      }
+      if (out && out.blob && out.blob.size) {
+        recBlob = out.blob;
+        recUrl = out.url;
+        recAttemptId = uid();
+        recUploaded = false;
+        runAsrForBlob(recBlob);
+      } else {
+        paintRetell();
+      }
+    }
+
+    async function submitGradeRetell() {
+      if (recording || grading || asrState === 'cho') return;
+      const ta = $('#pfTranscript');
+      if (ta) retellDraft = ta.value;
+      if (!recBlob && !retellDraft.trim()) {
+        toast('Hãy ghi âm hoặc gõ bài kể tiếng Anh trước khi chấm.', 'bad');
+        return;
+      }
+      grading = true;
+      gradeSec = 0;
+      gradeErr = '';
+      gradeErrOut = false;
+      paintRetell();
+      stopGradeTimer();
+      gradeTimer = setInterval(() => {
+        if (dead || !grading) return stopGradeTimer();
+        gradeSec++;
+        const el = $('#pfGradeSec');
+        if (el) el.textContent = String(gradeSec);
+      }, 1000);
+
+      try {
+        if (recBlob && recBlob.size && recBlob.size <= 3 * 1024 * 1024 && recAttemptId && !recUploaded) {
+          try {
+            await api('/recording', 'POST', { attemptId: recAttemptId, i: 0, data: await blobToBase64(recBlob) });
+            recUploaded = true;
+          } catch (e) {
+            recUploaded = false;
+          }
+        }
+        if (dead) return;
+        const payload = {
+          attemptId: recUploaded ? recAttemptId : '',
+          projectName: project.name,
+          flowTitle: flow.title,
+          flowTitleEn: flow.title_en || '',
+          steps: steps.map(s => ({ id: s.id, en: s.en, code: s.code || '' })),
+          retell_en: flow.retell_en || '',
+          transcript: retellDraft.trim(),
+          asr: asrEngine || '',
+          speech: asrSpeech || null,
+        };
+        const out = await runAI('grade_flow_retell', payload);
+        if (dead) return;
+        gradeRes = out;
+        grading = false;
+        stopGradeTimer();
+        const prevFlow = S.flows[fKey];
+        S.flows[fKey] = Object.assign({}, prevFlow && typeof prevFlow === 'object' ? prevFlow : {}, { retellDay: today() });
+        gain(C.XP.flow_retell, 'Kể lại luồng dự án');
+        paintDiagram();
+        paintRetell();
+      } catch (err) {
+        if (dead) return;
+        grading = false;
+        stopGradeTimer();
+        gradeErr = (err && err.message) || 'Không chấm được bài kể lúc này.';
+        gradeErrOut = !!(err && err.code === 'het_luot');
+        paintRetell();
+      }
+    }
+
+    paintHeaderMeta();
+    paintDiagram();
+    paintOrder();
+    paintRetell();
+
+    view.oninput = e => {
+      if (e.target && e.target.id === 'pfTranscript') {
+        retellDraft = e.target.value;
+        retellEdited = true;
+        const wc = $('#pfWc');
+        if (wc) wc.textContent = String(C.countWords(retellDraft));
+        const gb = $('#pfGradeBtn');
+        if (gb) gb.disabled = recording || grading || asrState === 'cho' || (!recBlob && !retellDraft.trim());
+      }
+    };
+
+    view.onclick = e => {
+      const jump = e.target.closest('[data-jump]');
+      if (jump) {
+        const el = document.getElementById(jump.dataset.jump);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+
+      if (act === 'toggle-vi') {
+        showVi = !showVi;
+        paintDiagram();
+        paintOrder();
+        return;
+      }
+      if (act === 'toggle-sample') {
+        showSample = !showSample;
+        paintDiagram();
+        return;
+      }
+      if (act === 'say-step') {
+        const st = steps[Number(b.dataset.idx)];
+        if (st && st.en) speak(st.en, { lang: 'en-US' });
+        return;
+      }
+      if (act === 'say-retell') {
+        if (flow.retell_en) speak(flow.retell_en, { lang: 'en-US' });
+        return;
+      }
+      if (act === 'say-model') {
+        if (gradeRes && gradeRes.model_en) speak(gradeRes.model_en, { lang: 'en-US' });
+        return;
+      }
+      if (act === 'say-fix') {
+        const fx = gradeRes && Array.isArray(gradeRes.english_fixes) ? gradeRes.english_fixes[Number(b.dataset.idx)] : null;
+        if (fx && fx.better) speak(fx.better, { lang: 'en-US' });
+        return;
+      }
+
+      // Phần (b) Sắp xếp các bước
+      if (act === 'pick-step' && !orderResult) {
+        const id = b.dataset.id;
+        if (!id || pickedIds.includes(id)) return;
+        pickedIds = pickedIds.concat([id]);
+        if (pickedIds.length === steps.length) {
+          const check = C.flowCheckOrder(steps, pickedIds);
+          const k = today();
+          const prev = S.flows[fKey];
+          const wasReview = !!(prev && C.srsReviewReason(prev, k) && prev.day !== k);
+          const next = C.flowRecord(prev, check.ok, k);
+          S.flows[fKey] = next;
+          orderResult = check;
+          orderBoxChange = { prevBox: prev && prev.box ? prev.box : 0, nextBox: next.box, due: next.due };
+          if (wasReview) progress('on_tap', 1);
+          if (check.ok) gain(C.XP.flow_order, 'Sắp xếp đúng luồng dự án');
+          else { ensureDay(); save(); }
+          renderSidebar();
+          paintHeaderMeta();
+        }
+        paintOrder();
+        return;
+      }
+      if (act === 'unpick' && !orderResult) {
+        const idx = Number(b.dataset.idx);
+        if (idx >= 0 && idx < pickedIds.length) {
+          pickedIds = pickedIds.filter((_, i) => i !== idx);
+          paintOrder();
+        }
+        return;
+      }
+      if (act === 'order-undo' && !orderResult) {
+        pickedIds = pickedIds.slice(0, -1);
+        paintOrder();
+        return;
+      }
+      if (act === 'order-reset') {
+        shuffled = C.flowShuffleSteps(steps);
+        pickedIds = [];
+        orderResult = null;
+        orderBoxChange = null;
+        paintOrder();
+        return;
+      }
+
+      // Phần (c) Kể lại bằng tiếng Anh
+      if (act === 'rec-start') { startRecording(); return; }
+      if (act === 'rec-stop') { stopRecording(); return; }
+      if (act === 'asr-retry') { if (recBlob) runAsrForBlob(recBlob); return; }
+      if (act === 'grade-retell') { submitGradeRetell(); return; }
+      if (act === 'grade-retry') {
+        const pre = gradeErrOut ? api('/ai/retry', 'POST').catch(() => {}) : Promise.resolve();
+        pre.then(() => submitGradeRetell());
+        return;
+      }
+      if (act === 'retell-clear') {
+        if (recording || grading) return;
+        asrGen++;
+        clearRecordingAudio();
+        asrState = '';
+        asrErr = '';
+        asrEngine = '';
+        asrFallback = '';
+        asrSpeech = null;
+        retellDraft = '';
+        retellEdited = false;
+        micNotice = '';
+        gradeErr = '';
+        gradeErrOut = false;
+        gradeRes = null;
+        paintDiagram();
+        paintRetell();
+      }
+    };
+  }
+
   // ---------------- Khởi động ----------------
   async function boot() {
     try {
@@ -19378,11 +20298,14 @@
       try { const r = await fetch('data/toeic-images/images.json', { cache: 'no-store' }); const im = await r.json(); IMAGES = (im && Array.isArray(im.images)) ? im : { note: '', images: [] }; } catch (e) { /* chưa có bộ ảnh TOEIC */ }
       try { const r = await fetch('data/wordlists/collocations.json', { cache: 'no-store' }); const co = await r.json(); if (co && Array.isArray(co.items)) COLLOCATIONS = co; } catch (e) { /* chưa có collocation */ }
       try { const r = await fetch('data/kotlin/curriculum.json', { cache: 'no-store' }); const kc = await r.json(); if (kc && Array.isArray(kc.chapters)) KOTLIN_CURRICULUM = kc; } catch (e) { /* chưa có Xưởng Kotlin */ }
+      try { const r = await fetch('data/project-flows.json', { cache: 'no-store' }); const pf = await r.json(); if (pf && Array.isArray(pf.projects)) PROJECT_FLOWS = pf; } catch (e) { /* chưa có luồng dự án */ }
+      try { const r = await fetch('data/motorola-plan.json', { cache: 'no-store' }); if (r.ok) { const mp = await r.json(); if (mp && Array.isArray(mp.days)) MOTOROLA_PLAN = mp; } } catch (e) { /* chưa có kế hoạch Motorola */ }
       S.dsa = S.dsa || {};
       S.colloc = S.colloc && typeof S.colloc === 'object' ? S.colloc : {};
       S.paraphrase = S.paraphrase && typeof S.paraphrase === 'object' ? S.paraphrase : {};
       S.paraphraseLog = Array.isArray(S.paraphraseLog) ? S.paraphraseLog : [];
       S.rnQuiz = S.rnQuiz && typeof S.rnQuiz === 'object' && !Array.isArray(S.rnQuiz) ? S.rnQuiz : {};
+      S.flows = S.flows && typeof S.flows === 'object' && !Array.isArray(S.flows) ? S.flows : {};
       const prevGKeys = Object.keys(S.grammar || {}).length;
       S.grammar = C.initGrammarState(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
       if (Object.keys(S.grammar).length !== prevGKeys) save();

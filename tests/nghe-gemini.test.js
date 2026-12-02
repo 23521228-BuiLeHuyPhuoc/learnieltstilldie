@@ -123,6 +123,12 @@ t('chấm có nghe giọng: chép bản ghi đã lưu vào thư mục agy, phầ
   const g2 = N.ganBanGhi({ attemptId: '../abc123', parts: [{}] }, { recDir, cwd, recordingPath: Rec.recordingPath });
   assert.deepStrictEqual([g2.count, g2.input.audioFiles], [0, [null]]);
   assert.strictEqual(N.ganBanGhi({ parts: [{}] }, { recDir, cwd, recordingPath: Rec.recordingPath }).count, 0);
+  // Task 1 bản ghi không có mảng parts (như grade_flow_retell): vẫn gắn được bản ghi index 0
+  const gSingle = N.ganBanGhi({ attemptId: 'abc123', transcript: 'hello' }, { recDir, cwd, recordingPath: Rec.recordingPath });
+  assert.strictEqual(gSingle.count, 1);
+  assert.ok(/^cham-[a-f0-9]{10}-0\.webm$/.test(gSingle.input.audioFiles[0]));
+  gSingle.cleanup();
+  assert.deepStrictEqual(fs.readdirSync(cwd), []);
 });
 
 t('dọn file ghi âm tạm còn sót: chỉ file đúng mẫu tên tạm và đã cũ', () => {

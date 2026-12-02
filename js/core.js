@@ -500,7 +500,7 @@
     grammar_q: 4, grammar_done: 20, grammar_spot_ok: 4,
     dsa_easy: 35, dsa_medium: 50, dsa_try: 5,
     kotlin_lesson: 20, kotlin_quiz_ok: 5, kotlin_review: 30, kotlin_exercise: 15, kotlin_project: 50, kotlin_lesson_done: 25, roadmap_milestone: 35, project_mentor: 25,
-    rn_ok: 3,
+    rn_ok: 3, flow_order: 15, flow_retell: 25,
     speaking: 30, writing_q15: 35, writing_email: 40, writing_essay: 60, mock_test: 100, interview: 50, interview_q: 10, thesis: 40, full_day: 50,
   };
   function levelInfo(xp) {
@@ -544,6 +544,7 @@
     { key: 'dsa', label: 'DSA nộp code', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
     { key: 'kotlin', label: 'Xưởng Kotlin & Android', slot: 'Đi làm · bước riêng hằng ngày (1 bài/ngày)', roadmapIds: ['kotlin-android'] },
     { key: 'rn_quiz', label: 'Ôn React Native (trắc nghiệm)', slot: 'Đi làm · vào bước Ôn tập khi có mục đến hạn', roadmapIds: [] },
+    { key: 'motorola', label: 'Ôn phỏng vấn Motorola (14 ngày)', slot: 'Đi làm · 2/12–15/12', roadmapIds: [] },
     { key: 'project_rn', label: 'Project React Native 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['rn-project-2'] },
     { key: 'project_kt', label: 'Project Kotlin 1 & 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-project-1', 'kotlin-project-2'] },
   ];
@@ -792,6 +793,14 @@
       return String(step.detail || 'Tiếp theo: mở Xưởng Kotlin để học bài kế tiếp');
     }
 
+    if (step.kind === 'motorola' || step.id === 'motorola') {
+      const mPlan = c.motorolaPlan || null;
+      if (mPlan && motorolaDayIndex(mPlan, k) >= 0) {
+        return motorolaProgressText(motorolaDayStatus(mPlan, k, state));
+      }
+      return String(step.detail || '');
+    }
+
     return String(step.detail || '');
   }
   // Tự đổi href cố định của kế hoạch planV 2 đã lưu trước đợt L sang route động "việc tiếp theo", giữ nguyên tiến độ.
@@ -876,11 +885,12 @@
     const toeic = (en.toeic === false || diffDays(k, toeicDate) < 0) ? 0
       : toeicReviewList(state.attempts, null, k).filter(x => (x.type === 'redo' ? dayKey(x.att.t) !== k : !(x.srs && x.srs.day === k))).length;
     const rn = en.rn_quiz === false ? 0 : rnQuizDueCount(state.rnQuiz, k);
-    return { interview, dsa, kotlin, toeic, rn, total: interview + dsa + kotlin + toeic + rn };
+    const flows = (set.enabledTracks && set.enabledTracks.flows === false) ? 0 : flowDueCount(state.flows, k);
+    return { interview, dsa, kotlin, toeic, rn, flows, total: interview + dsa + kotlin + toeic + rn + flows };
   }
   function planReviewParts(rc) {
     const r = rc || {};
-    return [['Phỏng vấn', r.interview], ['DSA', r.dsa], ['Kotlin', r.kotlin], ['TOEIC', r.toeic], ['React Native', r.rn]]
+    return [['Phỏng vấn', r.interview], ['DSA', r.dsa], ['Kotlin', r.kotlin], ['TOEIC', r.toeic], ['React Native', r.rn], ['Luồng dự án', r.flows]]
       .filter(x => Number(x[1]) > 0).map(x => x[0] + ' ' + x[1]);
   }
   function buildJobStep(kind, ctx, pool, planDate) {
@@ -1239,6 +1249,13 @@
       }
     }
 
+    // 6a. Ôn phỏng vấn Motorola (14 ngày): bật theo track 'motorola' và chỉ hiện khi hôm nay nằm trong 14 ngày của kế hoạch.
+    const motorolaPlan = c.motorolaPlan || null;
+    if (enabled.motorola !== false && motorolaPlan && motorolaDayIndex(motorolaPlan, k) >= 0) {
+      const mStep = buildMotorolaStep(motorolaPlan, k, state);
+      if (mStep) steps.push(mStep);
+    }
+
     // 6b. Xưởng Kotlin: bước riêng luôn có (không chờ ngày gợi ý của lộ trình), trừ khi tắt track Kotlin trong Cài đặt.
     if (enabled.kotlin !== false) {
       const ktStep = {
@@ -1351,12 +1368,12 @@
     if (!day || day.rerolled || !Array.isArray(day.quests)) return day;
     let ctx = null;
     if (ctxOrEnabled && typeof ctxOrEnabled === 'object') {
-      const hasCtxKey = ['settings', 'roadmap', 'state', 'vocab', 'today', 'earlyTracks', 'enabledTracks', 'grammarTopics', 'thesisSummary', 'thesisNext', 'kotlinCurriculum', 'kotlinLab'].some(k => Object.prototype.hasOwnProperty.call(ctxOrEnabled, k));
+      const hasCtxKey = ['settings', 'roadmap', 'state', 'vocab', 'today', 'earlyTracks', 'enabledTracks', 'grammarTopics', 'thesisSummary', 'thesisNext', 'kotlinCurriculum', 'kotlinLab', 'motorolaPlan'].some(k => Object.prototype.hasOwnProperty.call(ctxOrEnabled, k));
       ctx = hasCtxKey ? ctxOrEnabled : { enabledTracks: ctxOrEnabled };
     }
     let changed = false;
     const quests = day.quests.map(q => {
-      if (!q || q.id !== questId || q.done) return q;
+      if (!q || q.id !== questId || q.done || q.kind === 'motorola') return q;
       changed = true;
       if (q.id === 'job') {
         const refDay = (ctx && ctx.today) || day.date || q.planDate || dayKey();
@@ -1458,6 +1475,14 @@
 
     freshList.forEach(fq => {
       const pId = prevById.get(fq.id);
+      if (fq.kind === 'motorola' || fq.id === 'motorola') {
+        const nq = Object.assign({}, fq);
+        if (pId && pId.rewarded) nq.rewarded = true;
+        out.push(nq);
+        usedIds.add(nq.id);
+        if (nq.kind) usedKinds.add(nq.kind);
+        return;
+      }
       if (isV2 && pId && pId.rerolled && !usedKinds.has(pId.kind)) {
         out.push(Object.assign({}, pId));
         usedIds.add(pId.id);
@@ -1496,7 +1521,7 @@
     // Khi đã ở planV >= 2 và người dùng vừa tắt một track đã bắt đầu/xong hôm nay, vẫn giữ bước đó để không mất công sức.
     if (isV2) {
       day.quests.forEach(prev => {
-        if (!prev) return;
+        if (!prev || prev.kind === 'motorola') return;
         const hasProgress = prev.done || (Number(prev.progress) || 0) > 0;
         if (hasProgress && !usedIds.has(prev.id) && !usedKinds.has(prev.kind)) {
           out.push(Object.assign({}, prev));
@@ -1538,7 +1563,7 @@
   // ---------------- Làm trước việc ngày mai ----------------
   // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
   // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
-  const AHEAD_SKIP_KINDS = ['vocab', 'on_tap'];
+  const AHEAD_SKIP_KINDS = ['vocab', 'on_tap', 'motorola'];
   function canWorkAhead(step) {
     return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
   }
@@ -3342,6 +3367,11 @@
     { id: 'dp', label: 'Quy hoạch động' },
     { id: 'interval', label: 'Khoảng (Interval)' },
     { id: 'heap', label: 'Heap' },
+    { id: 'string', label: 'Chuỗi' },
+    { id: 'prefix-sum', label: 'Prefix sum' },
+    { id: 'matrix', label: 'Ma trận' },
+    { id: 'backtracking', label: 'Đệ quy / Backtracking' },
+    { id: 'bit', label: 'Thao tác bit' },
   ];
   const DSA_TAG_LABELS = Object.fromEntries(DSA_TAGS.map(t => [t.id, t.label]));
 
@@ -7012,6 +7042,317 @@
     };
   }
 
+  // ---------------- Luồng dự án (sắp xếp bước + ôn SRS) ----------------
+  function flowKey(projectId, flowId) {
+    return String(projectId || '') + '/' + String(flowId || '');
+  }
+
+  function flowMapOf(state) {
+    if (!state || typeof state !== 'object' || Array.isArray(state)) return {};
+    if (Object.prototype.hasOwnProperty.call(state, 'flows')) {
+      return state.flows && typeof state.flows === 'object' && !Array.isArray(state.flows) ? state.flows : {};
+    }
+    return state;
+  }
+
+  // Trộn thứ tự các bước để luyện, bảo đảm không trả về đúng thứ tự gốc khi có từ 2 bước trở lên.
+  function flowShuffleSteps(steps, rand) {
+    if (!Array.isArray(steps)) return [];
+    if (steps.length < 2) return steps.slice();
+    const r = typeof rand === 'function' ? rand : Math.random;
+    const isSameOrder = (a, b) => a.length === b.length && a.every((x, i) => {
+      const y = b[i];
+      if (x && typeof x === 'object' && y && typeof y === 'object' && x.id !== undefined && y.id !== undefined) {
+        return String(x.id) === String(y.id);
+      }
+      return x === y;
+    });
+    let out = shuffle(steps, r);
+    for (let tries = 0; tries < 8 && isSameOrder(out, steps); tries++) {
+      out = shuffle(steps, r);
+    }
+    if (isSameOrder(out, steps)) {
+      const tmp = out[0];
+      out[0] = out[1];
+      out[1] = tmp;
+    }
+    return out;
+  }
+
+  // Chấm thứ tự người học chọn so với steps gốc. Trả { ok, firstWrongIndex, correctCount }.
+  function flowCheckOrder(steps, pickedIds) {
+    const list = Array.isArray(steps) ? steps : [];
+    const picked = Array.isArray(pickedIds) ? pickedIds : [];
+    const expected = list.map(s => (s && typeof s === 'object' ? String(s.id || '') : String(s || '')));
+    let correctCount = 0;
+    let firstWrongIndex = -1;
+    for (let i = 0; i < expected.length; i++) {
+      if (i < picked.length && String(picked[i] === undefined || picked[i] === null ? '' : picked[i]) === expected[i]) {
+        correctCount++;
+      } else if (firstWrongIndex === -1) {
+        firstWrongIndex = i;
+      }
+    }
+    if (firstWrongIndex === -1 && picked.length > expected.length) {
+      firstWrongIndex = expected.length;
+    }
+    const ok = picked.length === expected.length && firstWrongIndex === -1;
+    return { ok, firstWrongIndex, correctCount };
+  }
+
+  // Ghi nhận kết quả sắp xếp vào hộp SRS dùng chung (đúng hết quality 5, sai quality 2).
+  function flowRecord(entry, ok, today) {
+    const k = today || dayKey();
+    return srsRecord(entry, ok ? 5 : 2, k);
+  }
+
+  // Danh sách các luồng dự án đến hạn hoặc còn yếu cần ôn lại.
+  function flowReviewList(projects, state, today) {
+    const k = today || dayKey();
+    const map = flowMapOf(state);
+    const list = Array.isArray(projects)
+      ? projects
+      : (projects && Array.isArray(projects.projects) ? projects.projects : []);
+    const out = [];
+    list.forEach(p => {
+      if (!p || !p.id || !Array.isArray(p.flows)) return;
+      p.flows.forEach(f => {
+        if (!f || !f.id) return;
+        const key = flowKey(p.id, f.id);
+        const entry = map[key];
+        const reason = srsReviewReason(entry, k);
+        if (reason) {
+          out.push({
+            key,
+            projectId: p.id,
+            projectName: p.name || p.id,
+            flowId: f.id,
+            flow: f,
+            srs: entry,
+            reason,
+          });
+        }
+      });
+    });
+    return out.sort((a, b) => srsSort(a, b) || String(a.key).localeCompare(String(b.key)));
+  }
+
+  // Số luồng dự án đang đến hạn hoặc còn yếu (bỏ qua luồng vừa luyện hôm nay).
+  function flowDueCount(state, today) {
+    const k = today || dayKey();
+    const map = flowMapOf(state);
+    let count = 0;
+    Object.keys(map).forEach(key => {
+      const entry = map[key];
+      if (!entry || typeof entry !== 'object') return;
+      if (srsReviewReason(entry, k) && entry.day !== k) count++;
+    });
+    return count;
+  }
+
+  // ---------------- Kế hoạch 14 ngày ôn phỏng vấn Motorola ----------------
+  function toDayKey(val) {
+    if (val === undefined || val === null || val === '') return '';
+    if (typeof val === 'string') {
+      const s = val.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const ms = Date.parse(s);
+      return Number.isFinite(ms) ? dayKey(ms) : '';
+    }
+    if (typeof val === 'number' && Number.isFinite(val)) return dayKey(val);
+    if (val instanceof Date && Number.isFinite(val.getTime())) return dayKey(val);
+    return '';
+  }
+
+  function motorolaDayIndex(plan, today) {
+    if (!plan || typeof plan !== 'object') return -1;
+    const start = typeof plan.start === 'string' ? plan.start.trim() : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return -1;
+    const days = Array.isArray(plan.days) ? plan.days : [];
+    if (!days.length) return -1;
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    if (!k) return -1;
+    const idx = diffDays(start, k);
+    return idx >= 0 && idx < days.length ? idx : -1;
+  }
+
+  function dsaAcceptedOnDay(entry, k) {
+    if (!entry || typeof entry !== 'object') return false;
+    if (entry.solved && entry.srs && toDayKey(entry.srs.day) === k) return true;
+    if (entry.lastVerdict === 'Accepted' && toDayKey(entry.lastAt) === k) return true;
+    if (entry.solved && entry.solvedAt && toDayKey(entry.solvedAt) === k) return true;
+    return false;
+  }
+
+  function isMotorolaPracticeTrack(track) {
+    return track === 'cv' || track === 'net';
+  }
+
+  function interviewHasAnswer(iv) {
+    if (!iv || typeof iv !== 'object') return false;
+    if (Number(iv.answeredCount) > 0) return true;
+    const items = Array.isArray(iv.items) ? iv.items : [];
+    return items.some(it => it && (
+      it.review ||
+      it.score != null ||
+      (Array.isArray(it.turns) && it.turns.some(t => t && (t.role === 'candidate' || t.role === 'me') && String(t.text || '').trim()))
+    ));
+  }
+
+  function interviewOnDay(iv, k) {
+    if (!iv || typeof iv !== 'object') return false;
+    if (toDayKey(iv.day) === k) return true;
+    if (toDayKey(iv.finishedAt) === k) return true;
+    if (toDayKey(iv.abandonedAt) === k) return true;
+    if (toDayKey(iv.t) === k) return true;
+    return false;
+  }
+
+  function motorolaDayStatus(plan, today, state) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const idx = motorolaDayIndex(plan, k);
+    if (idx < 0) return { day: 0, dsaDone: [], dsaTotal: 0, practiced: false, done: false };
+    const item = plan.days[idx] || {};
+    const dayNum = Number(item.day) || (idx + 1);
+    const dsaIds = Array.isArray(item.dsa) ? item.dsa.map(x => String(x || '').trim()).filter(Boolean) : [];
+    const st = (state && typeof state === 'object') ? state : {};
+    const dsaMap = (st.dsa && typeof st.dsa === 'object') ? st.dsa : {};
+    const dsaDone = dsaIds.filter(id => dsaAcceptedOnDay(dsaMap[id], k));
+
+    const interviews = Array.isArray(st.interviews) ? st.interviews : [];
+    const hasCompletedIv = interviews.some(iv => {
+      if (!iv || !isMotorolaPracticeTrack(iv.track)) return false;
+      if (!interviewOnDay(iv, k)) return false;
+      if (iv.status === 'abandoned') return interviewHasAnswer(iv);
+      return true;
+    });
+    const actIv = st.ivActive;
+    const hasActiveIv = !!(
+      actIv &&
+      isMotorolaPracticeTrack(actIv.track) &&
+      (toDayKey(actIv.updatedAt) === k || toDayKey(actIv.t) === k) &&
+      interviewHasAnswer(actIv)
+    );
+    const flows = (st.flows && typeof st.flows === 'object' && !Array.isArray(st.flows)) ? st.flows : {};
+    const hasFlow = Object.keys(flows).some(fk => {
+      const e = flows[fk];
+      return !!(e && typeof e === 'object' && (toDayKey(e.day) === k || toDayKey(e.retellDay) === k));
+    });
+    const practiced = hasCompletedIv || hasActiveIv || hasFlow;
+    const done = dsaDone.length === dsaIds.length && practiced;
+    return { day: dayNum, dsaDone, dsaTotal: dsaIds.length, practiced, done };
+  }
+
+  function motorolaNextHref(plan, today, state) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const idx = motorolaDayIndex(plan, k);
+    if (idx < 0) return '#/luong-du-an';
+    const item = plan.days[idx] || {};
+    const st = motorolaDayStatus(plan, k, state);
+    const dsaIds = Array.isArray(item.dsa) ? item.dsa.map(x => String(x || '').trim()).filter(Boolean) : [];
+    const doneSet = new Set(st.dsaDone);
+    const nextDsa = dsaIds.find(id => !doneSet.has(id));
+    if (nextDsa) return '#/dsa/' + encodeURIComponent(nextDsa);
+    const links = Array.isArray(item.links) ? item.links.filter(l => l && l.href) : [];
+    if (!st.practiced) {
+      const qualLink = links.find(l => {
+        const h = String(l.href || '');
+        if (h.startsWith('#/luong-du-an')) return true;
+        if (h.startsWith('#/phong-van') && /[?&]track=(cv|net)(?:&|$)/.test(h)) return true;
+        return false;
+      });
+      if (qualLink) return String(qualLink.href);
+      const nonDsa = links.find(l => !String(l.href || '').startsWith('#/dsa'));
+      if (nonDsa) return String(nonDsa.href);
+      return '#/phong-van?track=cv&lang=en';
+    }
+    return links[0] ? String(links[0].href) : '#/luong-du-an';
+  }
+
+  function motorolaProgressText(st) {
+    if (!st || !st.day) return '';
+    const dsaPart = st.dsaTotal > 0
+      ? ('DSA ' + st.dsaDone.length + '/' + st.dsaTotal + ' bài')
+      : 'DSA: ôn lại bài đã sai';
+    const pracPart = st.practiced
+      ? 'Đã luyện nói / luồng dự án'
+      : 'Chưa luyện nói (Phỏng vấn CV/mạng hoặc Luồng dự án)';
+    return dsaPart + ' · ' + pracPart;
+  }
+
+  function buildMotorolaStep(plan, today, state) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const idx = motorolaDayIndex(plan, k);
+    if (idx < 0) return null;
+    const item = plan.days[idx] || {};
+    const st = motorolaDayStatus(plan, k, state);
+    const dsa = Array.isArray(item.dsa) ? item.dsa.map(x => String(x || '').trim()).filter(Boolean) : [];
+    const links = Array.isArray(item.links)
+      ? item.links.filter(l => l && l.label && l.href).map(l => ({ label: String(l.label), href: String(l.href) }))
+      : [];
+    const target = st.dsaTotal + 1;
+    const progress = st.dsaDone.length + (st.practiced ? 1 : 0);
+    return {
+      id: 'motorola',
+      kind: 'motorola',
+      group: 'job',
+      label: 'Motorola – Ngày ' + st.day,
+      detail: motorolaProgressText(st),
+      target,
+      progress,
+      done: st.done,
+      xp: 80,
+      href: motorolaNextHref(plan, k, state),
+      unit: 'mục',
+      minutes: 240,
+      motorola: {
+        day: st.day,
+        dsa,
+        dsaText: String(item.dsaText || ''),
+        project: String(item.project || ''),
+        cv: String(item.cv || ''),
+        speak: String(item.speak || ''),
+        links,
+        dsaDone: st.dsaDone.slice(),
+        dsaTotal: st.dsaTotal,
+        practiced: st.practiced,
+      },
+    };
+  }
+
+  function syncMotorolaStep(day, plan, today, state) {
+    if (!day || !Array.isArray(day.quests) || !plan) return { day, changed: false, completedStep: null, fullDay: false };
+    const idx = day.quests.findIndex(q => q && (q.kind === 'motorola' || q.id === 'motorola'));
+    if (idx < 0) return { day, changed: false, completedStep: null, fullDay: false };
+    const prev = day.quests[idx];
+    const fresh = buildMotorolaStep(plan, today, state);
+    if (!fresh) return { day, changed: false, completedStep: null, fullDay: false };
+    const justCompleted = !!(fresh.done && !prev.done && !prev.rewarded);
+    const rewarded = Boolean(prev.rewarded || justCompleted);
+    const next = Object.assign({}, fresh);
+    if (rewarded) next.rewarded = true;
+    const same =
+      prev.progress === next.progress &&
+      Boolean(prev.done) === Boolean(next.done) &&
+      Boolean(prev.rewarded) === Boolean(next.rewarded) &&
+      prev.href === next.href &&
+      prev.detail === next.detail &&
+      prev.label === next.label &&
+      prev.target === next.target &&
+      JSON.stringify(prev.motorola || null) === JSON.stringify(next.motorola || null);
+    if (same) return { day, changed: false, completedStep: null, fullDay: false };
+    const quests = day.quests.slice();
+    quests[idx] = next;
+    const allDone = quests.length > 0 && quests.every(q => q && q.done);
+    const fullDay = allDone && !day.full;
+    return {
+      day: Object.assign({}, day, { quests, full: Boolean(day.full || allDone) }),
+      changed: true,
+      completedStep: justCompleted ? next : null,
+      fullDay,
+    };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
@@ -7039,6 +7380,8 @@
     collocNormalize, collocCheck, collocHint, collocReviewList, collocPick,
     PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
     rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizPruneOrphans, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
+    flowKey, flowShuffleSteps, flowCheckOrder, flowRecord, flowReviewList, flowDueCount,
+    motorolaDayIndex, motorolaDayStatus, motorolaNextHref, syncMotorolaStep,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
