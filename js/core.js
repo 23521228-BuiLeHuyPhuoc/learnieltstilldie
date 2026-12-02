@@ -195,12 +195,30 @@
   // Nghe rồi gõ: chấm một từ theo 2 bước. Gõ sai (hoặc bỏ qua) thì xong luôn, về hộp 1.
   // Gõ đúng chính tả thì hiện nghĩa ngay, người học so với nghĩa mình nghĩ (recall 'nho' = khớp | 'quen' = nhớ sai/không nhớ);
   // nhớ sai cũng về hộp 1, vì nghe ra từ không có nghĩa là nhớ nghĩa.
+  // Gõ dạng chia đều đặn của từ (reassure → reassured/reassures/reassuring, study → studied, stop → stopped)
+  // hoặc ngược lại vẫn tính đúng. Chỉ một từ trong cụm được khác (give up → gives up). Bất quy tắc thì không đoán.
+  function isRegularForm(a, b) {
+    if (a === b) return true;
+    const forms = base => {
+      if (base.length < 3) return [];
+      const out = [base + 's', base + 'es', base + 'd', base + 'ed', base + 'ing'];
+      if (base.endsWith('e')) out.push(base.slice(0, -1) + 'ing');
+      if (/[^aeiou]y$/.test(base)) out.push(base.slice(0, -1) + 'ies', base.slice(0, -1) + 'ied');
+      if (/[^aeiou][aeiou][bdgklmnprt]$/.test(base)) { const c = base.slice(-1); out.push(base + c + 'ed', base + c + 'ing'); }
+      return out;
+    };
+    return forms(a).includes(b) || forms(b).includes(a);
+  }
   function dictationOutcome(typed, word, recall) {
-    const t = normalizeText(typed);
-    const spelled = !!t && t === normalizeText(word);
+    const t = normalizeText(typed), wd = normalizeText(word);
+    const tt = t.split(' '), wt = wd.split(' ');
+    const variant = !!t && t !== wd && tt.length === wt.length
+      && tt.filter((x, k) => x !== wt[k]).length === 1 && tt.every((x, k) => isRegularForm(x, wt[k]));
+    const spelled = !!t && (t === wd || variant);
     if (!spelled) return { spelled: false, needRecall: false, done: true, ok: false, reason: 'nghe-sai' };
-    if (recall !== 'nho' && recall !== 'quen') return { spelled: true, needRecall: true, done: false, ok: null, reason: '' };
-    return { spelled: true, needRecall: false, done: true, ok: recall === 'nho', reason: recall === 'nho' ? 'nho' : 'quen-nghia' };
+    const v = variant ? { variant: true } : {};
+    if (recall !== 'nho' && recall !== 'quen') return { spelled: true, needRecall: true, done: false, ok: null, reason: '', ...v };
+    return { spelled: true, needRecall: false, done: true, ok: recall === 'nho', reason: recall === 'nho' ? 'nho' : 'quen-nghia', ...v };
   }
   // Phím trong Nghe rồi gõ (đỡ phải bấm chuột). phase: 'type' | 'recall' | 'result'.
   // Đang gõ: Enter với ô trống = nghe lại, Shift+Enter = nghe chậm (không chấm), Enter có chữ = chấm.

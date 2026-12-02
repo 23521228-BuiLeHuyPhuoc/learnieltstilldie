@@ -526,6 +526,18 @@ t('dictationOutcome: nghe đúng chưa đủ, phải tự đánh giá nhớ ngh�
   assert.strictEqual(wait.done, false);
   assert.strictEqual(wait.ok, null);
   assert.strictEqual(C.dictationOutcome('receive', 'receive', 'khac').needRecall, true);
+  // Gõ dạng chia đều đặn của từ (hoặc ngược lại) vẫn tính đúng, có đánh dấu variant
+  const ok = (typed, word) => C.dictationOutcome(typed, word, null).spelled;
+  assert.strictEqual(C.dictationOutcome('reassured', 'reassure', null).variant, true);
+  assert.strictEqual(C.dictationOutcome('receive', 'receive', null).variant, undefined);
+  ['reassures', 'reassuring', 'Reassured'].forEach(x => assert.ok(ok(x, 'reassure'), x));
+  assert.ok(ok('reassure', 'reassured'));
+  assert.ok(ok('studied', 'study') && ok('studies', 'study') && ok('stopped', 'stop') && ok('watches', 'watch') && ok('boxes', 'box'));
+  assert.ok(ok('gives up', 'give up'));
+  assert.ok(ok('gave up', 'give up') === false); // bất quy tắc thì không đoán
+  assert.ok(ok('reassureds', 'reassure') === false && ok('reasure', 'reassure') === false && ok('perserverance', 'perseverance') === false);
+  assert.ok(ok('gives ups', 'give up') === false); // chỉ một từ trong cụm được khác
+  assert.ok(ok('is', 'i') === false); // từ gốc quá ngắn thì không nới
   // Nhớ nghĩa: đúng, lên hộp; quên nghĩa: sai, về hộp 1
   assert.deepStrictEqual(C.dictationOutcome('receive', 'receive', 'nho'), { spelled: true, needRecall: false, done: true, ok: true, reason: 'nho' });
   const quen = C.dictationOutcome('receive', 'receive', 'quen');

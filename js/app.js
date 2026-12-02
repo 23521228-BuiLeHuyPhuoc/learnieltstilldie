@@ -4459,7 +4459,8 @@
       let body = '';
       const guideBtn = `<button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}${C.hasWordMemoryGuide(w) ? 'Xem cách nhớ' : 'Giải thích & cách nhớ (Latin)'}</button>`;
       if (phase === 'recall') {
-        body = `<div class="explain ok"><div class="verdict">${I('circle-check-big')}Nghe đúng!</div><p>${wordLine} · ${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}<p class="small">Nghĩa bạn nghĩ có khớp không? Khớp thì qua từ tiếp. Nhớ sai hoặc không nhớ thì bấm <kbd>1</kbd>: từ về hộp 1 để mai ôn lại.</p></div>
+        const variantNote = C.dictationOutcome(typed, w.word, null).variant ? `<p class="small muted">Bạn gõ dạng chia "${esc(typed.trim())}", từ gốc là "${esc(w.word)}": vẫn tính đúng.</p>` : '';
+        body = `<div class="explain ok"><div class="verdict">${I('circle-check-big')}Nghe đúng!</div>${variantNote}<p>${wordLine} ·${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}<p class="small">Nghĩa bạn nghĩ có khớp không? Khớp thì qua từ tiếp. Nhớ sai hoặc không nhớ thì bấm <kbd>1</kbd>: từ về hộp 1 để mai ôn lại.</p></div>
           <div class="row center">${guideBtn}<button class="btn danger" data-act="quen">${I('x')}Nhớ sai / không nhớ <kbd>1</kbd></button><button class="btn primary" data-act="nho">${I('check')}Đúng, tiếp <kbd>Enter</kbd></button></div>`;
       } else if (phase === 'result') {
         const good = outcome && outcome.ok;
