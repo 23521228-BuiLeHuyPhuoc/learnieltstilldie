@@ -18092,6 +18092,16 @@
     return rnModulePromises[mk];
   }
 
+  // Bỏ bản ghi tiến độ của mục đã bị xóa khỏi kho (chỉ xét các module đã tải), để số "cần ôn" không đếm mục không còn câu hỏi.
+  function rnPruneOrphans() {
+    if (!S || !S.rnQuiz) return;
+    const r = C.rnQuizPruneOrphans(S.rnQuiz, RN_MODULES);
+    if (!r.removed.length) return;
+    S.rnQuiz = r.state;
+    save();
+    renderSidebar();
+  }
+
   function rnCodeHtml(code) {
     const src = String(code === undefined || code === null ? '' : code).replace(/\r\n/g, '\n');
     if (!src.trim()) return '';
@@ -18182,6 +18192,7 @@
     const quizMods = (toc.modules || []).filter(m => m && m.quiz);
     await Promise.all(quizMods.map(m => rnLoadModule(rnPadMod(m.module))));
     if (token !== rnViewToken) return;
+    rnPruneOrphans();
 
     const k = today();
     const rnState = (S && S.rnQuiz) || {};
@@ -18610,6 +18621,7 @@
         if (r.doc) docs[r.mk] = r.doc;
         else failedMods.push(r.mk);
       });
+      rnPruneOrphans();
       baseScope = { kind: 'review' };
       scopeTitle = 'Ôn tập React Native';
     } else if (mode === 'lesson') {

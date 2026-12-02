@@ -6820,6 +6820,31 @@
     return rnQuizReviewList(state, k).filter(x => !(x.srs && x.srs.day === k)).length;
   }
 
+  // Bỏ bản ghi tiến độ của mục kiến thức đã bị xóa khỏi kho (sau khi làm lại nội dung).
+  // Chỉ xét module ĐÃ tải được trong docs ({ m07: doc }); module chưa tải hoặc id lạ thì giữ nguyên.
+  // Không sửa state đầu vào. Trả { state: bản mới, removed: [id bị bỏ] }.
+  function rnQuizPruneOrphans(state, docs) {
+    const map = (state && typeof state === 'object' && !Array.isArray(state)) ? state : {};
+    const valid = {};
+    Object.keys(docs && typeof docs === 'object' ? docs : {}).forEach(key => {
+      const doc = docs[key];
+      if (!doc || !Array.isArray(doc.lessons)) return;
+      const mk = rnQuizModuleKey(key) || rnQuizModuleKey(doc.module);
+      if (!mk) return;
+      const ids = new Set();
+      doc.lessons.forEach(L => (L && Array.isArray(L.items) ? L.items : []).forEach(it => { if (it && it.id) ids.add(String(it.id)); }));
+      valid[mk] = ids;
+    });
+    const out = {};
+    const removed = [];
+    Object.keys(map).forEach(id => {
+      const mk = rnQuizModuleOf(id);
+      if (mk && valid[mk] && !valid[mk].has(id)) removed.push(id);
+      else out[id] = map[id];
+    });
+    return { state: out, removed };
+  }
+
   function rnQuizModuleStats(moduleDoc, state, today) {
     const k = today || dayKey();
     const map = (state && typeof state === 'object' && !Array.isArray(state)) ? state : {};
@@ -7013,7 +7038,7 @@
     applyAttemptGradeResult, applyStudyPlanPatch, applyStatePatch, applyStatePatches,
     collocNormalize, collocCheck, collocHint, collocReviewList, collocPick,
     PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
-    rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
+    rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizPruneOrphans, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

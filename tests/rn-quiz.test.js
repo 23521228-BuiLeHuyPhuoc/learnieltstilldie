@@ -310,6 +310,27 @@ t('rnQuizShuffleOptions: 50 lần trộn với các rand khác nhau luôn giữ 
   assert.ok(seenAnswers.size >= 2, 'sau 50 lần trộn, vị trí đáp án phải thay đổi');
 });
 
+t('rnQuizPruneOrphans: bỏ bản ghi của mục không còn trong module ĐÃ tải; giữ mục còn có và mục của module chưa tải', () => {
+  const mau = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rn-quiz-mau.json'), 'utf8'));
+  const e = { box: 1, last: 1, day: '2026-12-01', due: '2026-12-02', n: 1, lapses: 0 };
+  const state = {
+    'm06-l30-use-route': Object.assign({}, e),          // còn trong m06 → giữ
+    'm06-l30-bridge-cu': Object.assign({}, e),          // m06 đã tải nhưng không còn mục này → bỏ
+    'm09-l49-use-state': Object.assign({}, e),          // m09 chưa tải → giữ (không đoán khi thiếu dữ liệu)
+    'khong-dung-dang': Object.assign({}, e),            // id lạ, không suy ra module → giữ
+  };
+  const r = C.rnQuizPruneOrphans(state, { m06: mau, m07: null });
+  assert.deepStrictEqual(r.removed, ['m06-l30-bridge-cu']);
+  assert.deepStrictEqual(Object.keys(r.state).sort(), ['khong-dung-dang', 'm06-l30-use-route', 'm09-l49-use-state']);
+  assert.ok(state['m06-l30-bridge-cu'], 'không sửa object đầu vào');
+  // Không có gì để bỏ → removed rỗng; state rỗng/undefined không lỗi
+  assert.deepStrictEqual(C.rnQuizPruneOrphans({ 'm06-l30-use-route': e }, { m06: mau }).removed, []);
+  assert.deepStrictEqual(C.rnQuizPruneOrphans(undefined, { m06: mau }), { state: {}, removed: [] });
+  // Sau khi dọn, số mục cần ôn không còn tính bản ghi mồ côi
+  assert.strictEqual(C.rnQuizDueCount(state, '2026-12-03'), 4);
+  assert.strictEqual(C.rnQuizDueCount(r.state, '2026-12-03'), 3);
+});
+
 t('XP.rn_ok, DAILY_TRACKS.rn_quiz, planReviewCounts và planReviewParts hoạt động đúng', () => {
   assert.strictEqual(C.XP.rn_ok, 3);
 
