@@ -4444,8 +4444,11 @@
 
   function gameDictation() {
     const k = today();
-    const list = C.pickWords(C.learnedWords(V), k, 10);
+    // Hết từ đến hạn trong một lượt. Từ sai dồn xuống cuối lượt để luyện lại (tối đa 2 lần, không đổi hộp nữa).
+    const list = C.dictationQueue(V, k, 10);
     if (!list.length) return noWords();
+    const firstCount = list.length, tries = {}, fixed = new Set();
+    const isRetry = () => i >= firstCount;
     // phase: 'type' (đang gõ) → 'recall' (gõ đúng, hiện nghĩa ngay; khớp thì Enter qua từ, nhớ sai bấm 1) → 'result'
     let i = 0, ok = 0, heard = 0, phase = 'type', outcome = null, typed = '', dead = false;
     const missed = [];   // { w, reason: 'nghe-sai' | 'quen-nghia' }
@@ -4460,18 +4463,20 @@
       const guideBtn = `<button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}${C.hasWordMemoryGuide(w) ? 'Xem cách nhớ' : 'Giải thích & cách nhớ (Latin)'}</button>`;
       if (phase === 'recall') {
         const variantNote = C.dictationOutcome(typed, w.word, null).variant ? `<p class="small muted">Bạn gõ dạng chia "${esc(typed.trim())}", từ gốc là "${esc(w.word)}": vẫn tính đúng.</p>` : '';
-        body = `<div class="explain ok"><div class="verdict">${I('circle-check-big')}Nghe đúng!</div>${variantNote}<p>${wordLine} ·${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}<p class="small">Nghĩa bạn nghĩ có khớp không? Khớp thì qua từ tiếp. Nhớ sai hoặc không nhớ thì bấm <kbd>1</kbd>: từ về hộp 1 để mai ôn lại.</p></div>
+        body = `<div class="explain ok"><div class="verdict">${I('circle-check-big')}Nghe đúng!</div>${variantNote}<p>${wordLine} · ${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}<p class="small">Nghĩa bạn nghĩ có khớp không? Khớp thì qua từ tiếp. Nhớ sai hoặc không nhớ thì bấm <kbd>1</kbd>${isRetry() ? ', lát luyện lại' : ': từ về hộp 1, lát gặp lại ở cuối lượt'}.</p></div>
           <div class="row center">${guideBtn}<button class="btn danger" data-act="quen">${I('x')}Nhớ sai / không nhớ <kbd>1</kbd></button><button class="btn primary" data-act="nho">${I('check')}Đúng, tiếp <kbd>Enter</kbd></button></div>`;
       } else if (phase === 'result') {
         const good = outcome && outcome.ok;
+        const again = !good && (tries[w.id] || 0) <= 2;
+        const tail = isRetry() ? (again ? ': lát luyện lại' : '') : (again ? ': về hộp 1, lát gặp lại ở cuối lượt' : ': về hộp 1');
         const verdict = good ? I('circle-check-big') + 'Nghe đúng, nhớ nghĩa'
-          : outcome && outcome.reason === 'quen-nghia' ? I('circle-x') + 'Nghe đúng nhưng nhớ sai nghĩa: về hộp 1'
-          : I('circle-x') + 'Chưa đúng: về hộp 1';
+          : outcome && outcome.reason === 'quen-nghia' ? I('circle-x') + 'Nghe đúng nhưng nhớ sai nghĩa' + tail
+          : I('circle-x') + 'Chưa đúng' + tail;
         body = `<div class="explain ${good ? 'ok' : 'bad'}"><div class="verdict">${verdict}</div><p>${wordLine} · ${esc(w.meaning || '(chưa có nghĩa)')}</p>${w.mnemonic_vi ? `<p class="small"><b>Mẹo nhớ:</b> ${esc(w.mnemonic_vi)}</p>` : ''}</div><div class="row center">${guideBtn}<button class="btn primary" data-act="next">Tiếp <kbd>Enter</kbd></button></div>`;
       } else {
         body = `<button class="btn ghost sm" data-act="skip">Chịu, xem đáp án</button>`;
       }
-      view.innerHTML = page(`${gameHead('Nghe rồi gõ', (i + 1) + '/' + list.length, 'Đúng ' + ok)}
+      view.innerHTML = page(`${gameHead('Nghe rồi gõ', isRetry() ? 'Luyện lại ' + (i + 1 - firstCount) + '/' + (list.length - firstCount) : (i + 1) + '/' + firstCount, 'Đúng ' + ok)}
         <div class="card card-pad center-col">
           <div class="row center"><button class="btn primary" data-act="say">${I('volume-2')}Nghe</button><button class="btn" data-act="slow">Nghe chậm</button></div>
           <input class="input big-input" id="ans" placeholder="Gõ từ bạn nghe được rồi Enter" autocomplete="off" spellcheck="false" ${phase !== 'type' ? 'disabled' : ''} value="${esc(typed)}">
@@ -4480,14 +4485,18 @@
         </div>`, 'game');
       if (phase === 'type') { const inp = $('#ans'); inp.focus(); later(300, () => speak(w.word)); }
     }
-    // Ghi kết quả cuối cùng của một từ: lên hộp nếu nghe đúng và nhớ nghĩa, còn lại về hộp 1.
+    // Ghi kết quả lần đầu của một từ: lên hộp nếu nghe đúng và nhớ nghĩa, còn lại về hộp 1.
+    // Sai thì từ dồn xuống cuối lượt để luyện lại; lượt luyện lại chỉ để nhớ, không đổi hộp.
     // Nghe đúng + nghĩa khớp thì nghĩa đã hiện rồi, qua thẳng từ tiếp.
     function finish(o) {
       const w = list[i];
       outcome = o;
-      if (o.ok) ok++; else missed.push({ w, reason: o.reason });
-      reviewWord(w.id, o.ok);
-      progress('vocab', 1);
+      if (!isRetry()) {
+        if (o.ok) ok++; else missed.push({ w, reason: o.reason });
+        reviewWord(w.id, o.ok);
+        progress('vocab', 1);
+      } else if (o.ok) fixed.add(w.id);
+      if (!o.ok) { tries[w.id] = (tries[w.id] || 0) + 1; if (tries[w.id] <= 2) list.push(w); }
       if (o.ok && o.spelled) return next();
       phase = 'result'; render();
     }
@@ -4497,7 +4506,7 @@
       // Lỡ bấm Enter khi ô còn trống thì không tính là sai (tránh đẩy từ về hộp 1).
       if (!skip && !typed.trim()) { toast('Gõ từ bạn nghe được trước đã'); return; }
       const o = C.dictationOutcome(typed, w.word, null);
-      if (o.needRecall) { heard++; phase = 'recall'; return render(); }
+      if (o.needRecall) { if (!isRetry()) heard++; phase = 'recall'; return render(); }
       finish(o);
     }
     function recall(choice) {
@@ -4509,7 +4518,7 @@
       const xp = ok * C.XP.dictation_ok;
       addXp(xp); save(); renderTop();
       const tag = r => r === 'quen-nghia' ? '<span class="badge warn">nhớ sai nghĩa</span>' : '<span class="badge soft">nghe sai</span>';
-      view.innerHTML = page(gameHead('Nghe rồi gõ', 'Xong!') + gameEnd('Xong lượt nghe!', [['Nghe đúng', heard + '/' + list.length], ['Nhớ nghĩa', ok + '/' + list.length], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ về hộp 1 để ôn lại</div>${missed.map(m => `<div class="issue"><div><button class="icon-btn" data-say="${esc(m.w.word)}">${I('volume-2')}</button><b>${esc(m.w.word)}</b> ${esc(m.w.ipa)} ${tag(m.reason)} <button type="button" class="btn sm ghost" data-word-guide="${esc(m.w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(m.w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
+      view.innerHTML = page(gameHead('Nghe rồi gõ', 'Xong!') + gameEnd('Xong lượt nghe!', [['Nghe đúng', heard + '/' + firstCount], ['Nhớ nghĩa', ok + '/' + firstCount], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ về hộp 1 để ôn lại</div>${missed.map(m => `<div class="issue"><div><button class="icon-btn" data-say="${esc(m.w.word)}">${I('volume-2')}</button><b>${esc(m.w.word)}</b> ${esc(m.w.ipa)} ${tag(m.reason)}${fixed.has(m.w.id) ? ' <span class="badge ok">luyện lại đúng</span>' : ''} <button type="button" class="btn sm ghost" data-word-guide="${esc(m.w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(m.w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
     }
     view.onclick = e => {
       const a = e.target.closest('[data-act]');

@@ -515,6 +515,22 @@ t('dictationKeyAction: Enter ô trống nghe lại, Shift+Enter nghe chậm, có
   assert.strictEqual(C.dictationKeyAction('result', '2', 'receive', false), '');
 });
 
+t('dictationQueue: lấy hết từ đến hạn; không còn thì luyện thêm, từ đã gặp hôm nay xếp cuối', () => {
+  const day = '2026-12-02';
+  const mk = (id, o) => Object.assign({ id, word: id, status: 'learning', box: 2, due: day }, o);
+  const many = Array.from({ length: 25 }, (_, k) => mk('w' + k));
+  const v = many.concat([mk('known1', { status: 'known' }), mk('later', { due: '2026-12-09' }), mk('moi', { status: 'new' })]);
+  const q = C.dictationQueue(v, day, 10);
+  assert.strictEqual(q.length, 26);                       // đủ 26 từ đến hạn, không cắt ở 10
+  assert.strictEqual(q[q.length - 1].id, 'known1');       // từ "đã biết" chờ kiểm để cuối
+  assert.ok(!q.some(w => w.id === 'later' || w.id === 'moi'));
+  // Không còn từ đến hạn: luyện n từ, từ vừa sai hôm nay (hộp 1, last = hôm nay) không chen lên đầu
+  const rest = [mk('sai', { box: 1, last: day, due: '2026-12-03' }), mk('a', { box: 3, due: '2026-12-08', last: '2026-11-30' }), mk('b', { box: 4, due: '2026-12-10', last: '2026-11-25' })];
+  const p = C.dictationQueue(rest, day, 2);
+  assert.deepStrictEqual(p.map(w => w.id), ['a', 'b']);
+  assert.deepStrictEqual(C.dictationQueue([], day, 10), []);
+});
+
 t('dictationOutcome: nghe đúng chưa đủ, phải tự đánh giá nhớ nghĩa; quên nghĩa hay nghe sai đều về hộp 1', () => {
   // Gõ sai hoặc bỏ qua: xong luôn, sai
   assert.deepStrictEqual(C.dictationOutcome('recieve', 'receive', null), { spelled: false, needRecall: false, done: true, ok: false, reason: 'nghe-sai' });
