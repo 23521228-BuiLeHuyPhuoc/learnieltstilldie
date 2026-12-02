@@ -450,6 +450,7 @@
     grammar_q: 4, grammar_done: 20, grammar_spot_ok: 4,
     dsa_easy: 35, dsa_medium: 50, dsa_try: 5,
     kotlin_lesson: 20, kotlin_quiz_ok: 5, kotlin_review: 30, kotlin_exercise: 15, kotlin_project: 50, kotlin_lesson_done: 25, roadmap_milestone: 35, project_mentor: 25,
+    rn_ok: 3,
     speaking: 30, writing_q15: 35, writing_email: 40, writing_essay: 60, mock_test: 100, interview: 50, interview_q: 10, thesis: 40, full_day: 50,
   };
   function levelInfo(xp) {
@@ -492,6 +493,7 @@
     { key: 'interview', label: 'Phòng phỏng vấn', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
     { key: 'dsa', label: 'DSA nộp code', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
     { key: 'kotlin', label: 'Xưởng Kotlin & Android', slot: 'Đi làm · bước riêng hằng ngày (1 bài/ngày)', roadmapIds: ['kotlin-android'] },
+    { key: 'rn_quiz', label: 'Ôn React Native (trắc nghiệm)', slot: 'Đi làm · vào bước Ôn tập khi có mục đến hạn', roadmapIds: [] },
     { key: 'project_rn', label: 'Project React Native 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['rn-project-2'] },
     { key: 'project_kt', label: 'Project Kotlin 1 & 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-project-1', 'kotlin-project-2'] },
   ];
@@ -807,7 +809,7 @@
   function rotatingJobKinds(today, ctx) {
     return eligibleJobKinds(today, ctx).filter(kind => kind !== 'interview' && kind !== 'dsa');
   }
-  // Số mục Ôn tập đang chờ ở Phỏng vấn, DSA, Kotlin, TOEIC (từ vựng và ngữ pháp đã có bước riêng). Mục vừa làm hôm nay không tính.
+  // Số mục Ôn tập đang chờ ở Phỏng vấn, DSA, Kotlin, TOEIC, React Native (từ vựng và ngữ pháp đã có bước riêng). Mục vừa làm hôm nay không tính.
   function planReviewCounts(ctx, today) {
     const c = ctx || {};
     const k = today || c.today || dayKey();
@@ -822,11 +824,12 @@
     const kotlin = en.kotlin === false ? 0 : kotlinReviewList(state.kotlinLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
     const toeic = (en.toeic === false || diffDays(k, toeicDate) < 0) ? 0
       : toeicReviewList(state.attempts, null, k).filter(x => (x.type === 'redo' ? dayKey(x.att.t) !== k : !(x.srs && x.srs.day === k))).length;
-    return { interview, dsa, kotlin, toeic, total: interview + dsa + kotlin + toeic };
+    const rn = en.rn_quiz === false ? 0 : rnQuizDueCount(state.rnQuiz, k);
+    return { interview, dsa, kotlin, toeic, rn, total: interview + dsa + kotlin + toeic + rn };
   }
   function planReviewParts(rc) {
     const r = rc || {};
-    return [['Phỏng vấn', r.interview], ['DSA', r.dsa], ['Kotlin', r.kotlin], ['TOEIC', r.toeic]]
+    return [['Phỏng vấn', r.interview], ['DSA', r.dsa], ['Kotlin', r.kotlin], ['TOEIC', r.toeic], ['React Native', r.rn]]
       .filter(x => Number(x[1]) > 0).map(x => x[0] + ' ' + x[1]);
   }
   function buildJobStep(kind, ctx, pool, planDate) {
@@ -6624,6 +6627,226 @@
     return { ops, fixedParts, hasDiff, similarity: sameCount / maxLen };
   }
 
+  // ---------------- Trắc nghiệm React Native theo mục lục Unicode (đợt T) ----------------
+  function rnQuizModuleKey(mod) {
+    if (typeof mod === 'number' && Number.isFinite(mod) && mod >= 1) {
+      return 'm' + String(Math.floor(mod)).padStart(2, '0');
+    }
+    const m = String(mod === undefined || mod === null ? '' : mod).trim().match(/^m?(\d{1,2})$/i);
+    if (!m) return '';
+    const num = Number(m[1]);
+    return num >= 1 ? ('m' + String(num).padStart(2, '0')) : '';
+  }
+
+  function rnQuizModuleOf(itemId) {
+    const m = String(itemId === undefined || itemId === null ? '' : itemId).trim().match(/^(m\d{2})(?:-|$)/i);
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function rnQuizPickQuestion(item, questions, entry, rand) {
+    const itemId = typeof item === 'string' ? item : (item && item.id ? String(item.id) : '');
+    if (!itemId) return null;
+    const list = Array.isArray(questions) ? questions.filter(q => q && q.item === itemId) : [];
+    if (!list.length) return null;
+    if (list.length === 1) return list[0];
+    const lastQ = entry && typeof entry === 'object' && entry.lastQ ? String(entry.lastQ) : '';
+    const alt = lastQ ? list.filter(q => String(q.id || '') !== lastQ) : list;
+    const pool = alt.length ? alt : list;
+    const r = typeof rand === 'function' ? rand : Math.random;
+    const idx = Math.max(0, Math.min(pool.length - 1, Math.floor(r() * pool.length)));
+    return pool[idx];
+  }
+
+  function rnQuizRecord(entry, ok, qId, today) {
+    const k = today || dayKey();
+    const srs = srsRecord(entry, ok ? 5 : 1, k);
+    return Object.assign(srs, { lastQ: qId ? String(qId) : '' });
+  }
+
+  function rnQuizReviewList(state, today) {
+    const k = today || dayKey();
+    const map = (state && typeof state === 'object' && !Array.isArray(state)) ? state : {};
+    const out = [];
+    Object.keys(map).forEach(id => {
+      const entry = map[id];
+      const reason = srsReviewReason(entry, k);
+      if (reason) out.push({ id, srs: entry, reason });
+    });
+    return out.sort((a, b) => srsSort(a, b) || String(a.id).localeCompare(String(b.id)));
+  }
+
+  function rnQuizDueCount(state, today) {
+    const k = today || dayKey();
+    return rnQuizReviewList(state, k).filter(x => !(x.srs && x.srs.day === k)).length;
+  }
+
+  function rnQuizModuleStats(moduleDoc, state, today) {
+    const k = today || dayKey();
+    const map = (state && typeof state === 'object' && !Array.isArray(state)) ? state : {};
+    let items = 0, practiced = 0, solid = 0, due = 0;
+    const lessons = (moduleDoc && Array.isArray(moduleDoc.lessons)) ? moduleDoc.lessons : [];
+    lessons.forEach(lesson => {
+      const list = (lesson && Array.isArray(lesson.items)) ? lesson.items : [];
+      list.forEach(it => {
+        if (!it || !it.id) return;
+        items++;
+        const e = map[it.id];
+        if (e && typeof e === 'object' && e.box) {
+          practiced++;
+          if (Number(e.box) >= 4) solid++;
+          if (srsReviewReason(e, k)) due++;
+        }
+      });
+    });
+    return { items, practiced, solid, due };
+  }
+
+  function rnQuizSession(scope, docs, state, n, today, rand) {
+    const sc = scope && typeof scope === 'object' ? scope : { kind: 'review' };
+    const k = today || dayKey();
+    const map = (state && typeof state === 'object' && !Array.isArray(state)) ? state : {};
+    const r = typeof rand === 'function' ? rand : Math.random;
+    const limit = n === undefined || n === null ? 10 : Math.max(0, Math.floor(Number(n) || 0));
+    if (limit <= 0) return [];
+
+    const docsMap = {};
+    if (docs && typeof docs === 'object') {
+      Object.keys(docs).forEach(key => {
+        const doc = docs[key];
+        if (!doc || typeof doc !== 'object') return;
+        const norm = rnQuizModuleKey(key) || rnQuizModuleKey(doc.module) || String(key).toLowerCase();
+        docsMap[norm] = doc;
+      });
+    }
+
+    const findItemInDoc = (doc, itemId) => {
+      if (!doc || !Array.isArray(doc.lessons)) return null;
+      for (let i = 0; i < doc.lessons.length; i++) {
+        const lesson = doc.lessons[i];
+        if (!lesson || !Array.isArray(lesson.items)) continue;
+        const item = lesson.items.find(it => it && it.id === itemId);
+        if (item) return { item, lesson };
+      }
+      return null;
+    };
+
+    const pickFromCandidates = (candidates) => {
+      const out = [];
+      const seen = new Set();
+      for (let i = 0; i < candidates.length && out.length < limit; i++) {
+        const cand = candidates[i];
+        if (!cand || !cand.item || !cand.item.id || !cand.lesson) continue;
+        if (seen.has(cand.item.id)) continue;
+        const q = rnQuizPickQuestion(cand.item, cand.lesson.questions, map[cand.item.id], r);
+        if (!q) continue;
+        seen.add(cand.item.id);
+        out.push({ item: cand.item, question: q, lesson: cand.lesson });
+      }
+      return out;
+    };
+
+    if (sc.kind === 'review') {
+      const reviewList = rnQuizReviewList(map, k);
+      const candidates = [];
+      reviewList.forEach(x => {
+        const mk = rnQuizModuleOf(x.id);
+        const doc = mk ? docsMap[mk] : null;
+        const found = findItemInDoc(doc, x.id);
+        if (found) candidates.push(found);
+      });
+      return pickFromCandidates(candidates);
+    }
+
+    if (sc.kind === 'items') {
+      const ids = Array.isArray(sc.ids) ? sc.ids : [];
+      const candidates = [];
+      ids.forEach(id => {
+        const mk = rnQuizModuleOf(id);
+        let found = mk && docsMap[mk] ? findItemInDoc(docsMap[mk], id) : null;
+        if (!found) {
+          const keys = Object.keys(docsMap);
+          for (let i = 0; i < keys.length && !found; i++) {
+            found = findItemInDoc(docsMap[keys[i]], id);
+          }
+        }
+        if (found) candidates.push(found);
+      });
+      return pickFromCandidates(candidates);
+    }
+
+    const mk = rnQuizModuleKey(sc.module);
+    const targetDoc = mk ? docsMap[mk] : null;
+    let targetLessons = [];
+    if (sc.kind === 'lesson') {
+      const lNum = Number(sc.lesson);
+      if (targetDoc && Array.isArray(targetDoc.lessons)) {
+        const found = targetDoc.lessons.find(l => l && Number(l.lesson) === lNum);
+        if (found) targetLessons = [found];
+      } else {
+        const keys = Object.keys(docsMap);
+        for (let i = 0; i < keys.length && !targetLessons.length; i++) {
+          const d = docsMap[keys[i]];
+          const found = d && Array.isArray(d.lessons) && d.lessons.find(l => l && Number(l.lesson) === lNum);
+          if (found) targetLessons = [found];
+        }
+      }
+    } else if (sc.kind === 'module') {
+      if (targetDoc && Array.isArray(targetDoc.lessons)) {
+        targetLessons = targetDoc.lessons;
+      }
+    }
+
+    const raw = [];
+    const rawSeen = new Set();
+    targetLessons.forEach(lesson => {
+      if (!lesson || !Array.isArray(lesson.items)) return;
+      lesson.items.forEach(item => {
+        if (!item || !item.id || rawSeen.has(item.id)) return;
+        rawSeen.add(item.id);
+        raw.push({ item, lesson, idx: raw.length });
+      });
+    });
+
+    const dueOrWeak = [];
+    const unseen = [];
+    const practiced = [];
+    raw.forEach(x => {
+      const e = map[x.item.id];
+      const reason = srsReviewReason(e, k);
+      if (reason) {
+        dueOrWeak.push({ item: x.item, lesson: x.lesson, idx: x.idx, srs: e, reason });
+      } else if (!(e && typeof e === 'object' && e.box)) {
+        unseen.push(x);
+      } else {
+        practiced.push({ item: x.item, lesson: x.lesson, idx: x.idx, srs: e });
+      }
+    });
+
+    dueOrWeak.sort((a, b) => srsSort(a, b) || (a.idx - b.idx));
+    practiced.sort((a, b) =>
+      String((a.srs && a.srs.due) || '').localeCompare(String((b.srs && b.srs.due) || '')) ||
+      ((a.srs ? a.srs.box : 1) - (b.srs ? b.srs.box : 1)) ||
+      ((a.srs ? a.srs.last : 0) - (b.srs ? b.srs.last : 0)) ||
+      (a.idx - b.idx)
+    );
+
+    return pickFromCandidates(dueOrWeak.concat(unseen, practiced));
+  }
+
+  function rnQuizShuffleOptions(question, rand) {
+    const opts = (question && Array.isArray(question.options)) ? question.options.slice() : [];
+    const origAnswer = Number(question && question.answer);
+    if (!opts.length) return { options: [], answer: -1 };
+    const r = typeof rand === 'function' ? rand : Math.random;
+    const tagged = opts.map((text, idx) => ({ text, isAnswer: idx === origAnswer }));
+    const mixed = shuffle(tagged, r);
+    const answer = mixed.findIndex(x => x.isAnswer);
+    return {
+      options: mixed.map(x => x.text),
+      answer,
+    };
+  }
+
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     BOX_DAYS, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
@@ -6650,6 +6873,7 @@
     applyAttemptGradeResult, applyStudyPlanPatch, applyStatePatch, applyStatePatches,
     collocNormalize, collocCheck, collocHint, collocReviewList, collocPick,
     PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
+    rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

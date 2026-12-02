@@ -49,9 +49,12 @@
   // Mức theo nguồn và danh sách nguồn của album đề tài: giữ riêng vì WORDLISTS bị xóa sau mỗi lần nhập album.
   let WORDLIST_META = { levels: [], topicSources: [], wordLevels: {}, phraseSources: [], idiomCount: 0, idiomSource: '' };
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
+  let RN_TOC = null, rnTocPromise = null;
+  const RN_MODULES = {}, rnModulePromises = {};
+  let rnViewToken = 0;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
@@ -110,6 +113,7 @@
     next.colloc = next.colloc && typeof next.colloc === 'object' ? next.colloc : {};
     next.paraphrase = next.paraphrase && typeof next.paraphrase === 'object' ? next.paraphrase : {};
     next.paraphraseLog = Array.isArray(next.paraphraseLog) ? next.paraphraseLog : [];
+    next.rnQuiz = next.rnQuiz && typeof next.rnQuiz === 'object' && !Array.isArray(next.rnQuiz) ? next.rnQuiz : {};
     if (S) Object.assign(S, next); else S = next;
     ensureRoadmapState();
     ensureKotlinLab();
@@ -150,6 +154,7 @@
       if (p0 === 'toeic' && parts[1]) return false;
       if (p0 === 'writing' && parts[1]) return false;
       if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin') && parts[1]) return false;
+      if (p0 === 'react-native' && parts[1] === 'lam') return false;
       return true;
     }
     if (name === 'vocab') {
@@ -856,6 +861,7 @@
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'dsa') return 'dsa';
     if (p0 === 'kotlin') return 'kotlin';
+    if (p0 === 'react-native') return 'react-native';
     if (p0 === 'du-an') return 'du-an';
     if (p0 === 'lo-trinh') {
       if (p1 === 'kotlin-android' || p1 === 'kotlin') return 'kotlin';
@@ -901,6 +907,8 @@
     const doneMap = (S && S.roadmap && S.roadmap.done) || {};
     const klStats = KOTLIN_CURRICULUM ? C.kotlinLabStats(KOTLIN_CURRICULUM, S && S.kotlinLab, k, KOTLIN_CHAPTERS) : null;
     const ktBadge = klStats && klStats.readyLessons ? (klStats.doneLessons + '/' + klStats.readyLessons) : '';
+    const rnDue = C.rnQuizDueCount(S && S.rnQuiz, k);
+    const rnBadge = rnDue > 0 ? rnDue : 0;
 
     const projIds = ['rn-project-2', 'kotlin-project-1', 'kotlin-project-2'];
     let projDone = 0, projTotal = 0;
@@ -932,6 +940,7 @@
       ${item('#/phong-van', 'phong-van', 'message-square', 'Phỏng vấn', 0, hasIvActive ? 'Có buổi phỏng vấn đang dở' : '')}
       ${item('#/dsa', 'dsa', 'code-xml', 'DSA', dsaBadge)}
       ${item('#/kotlin', 'kotlin', 'graduation-cap', 'Kotlin &amp; Android', ktBadge)}
+      ${item('#/react-native', 'react-native', 'smartphone', 'React Native', rnBadge)}
       ${item('#/du-an', 'du-an', 'target', 'Dự án', projBadge)}
       <div class="nav-label">Khác</div>
       ${item('#/lo-trinh', 'lo-trinh', 'flag', 'Lộ trình', rmBadge)}
@@ -1018,6 +1027,15 @@
         if (parts[1] === 'on' && parts[2]) return viewKotlinReview(decodeURIComponent(parts[2]));
         if (parts[1] === 'project' && parts[2]) return viewKotlinProject(decodeURIComponent(parts[2]));
         return viewKotlinLab();
+      case 'react-native':
+        if (!parts[1]) return viewRnQuiz();
+        if (parts[1] === 'lam') return viewRnSession();
+        if (/^m\d{2}$/i.test(parts[1])) {
+          const mk = parts[1].toLowerCase();
+          if (!parts[2]) return viewRnModule(mk);
+          if (/^l\d+$/i.test(parts[2])) return viewRnLesson(mk, Number(parts[2].slice(1)));
+        }
+        return viewRnQuiz();
       case 'du-an': return viewProjects();
       case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
       case 'phong-van': return viewInterview();
@@ -2060,8 +2078,8 @@
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
   const PLAN_GROUP_LABEL = { toeic: 'TOEIC', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };
   // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
-  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'] };
-  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA), hết thì về Hôm nay.
+  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'], rn: ['React Native', '#/react-native/lam?on=1'] };
+  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA → React Native), hết thì về Hôm nay.
   function resolveReviewNext() {
     const k = today();
     const rc = C.planReviewCounts(buildPlanCtx(k), k);
@@ -2078,6 +2096,7 @@
       const first = C.dsaReviewList(DSA.problems || [], S.dsa, k).find(x => C.dsaCountsAsReview(x.entry, k));
       return first ? dsaReviewHref(first) : '#/dsa';
     }
+    if (rc.rn > 0) return '#/react-native/lam?on=1';
     return '#/';
   }
   // Bài DSA cần ôn: bài làm dở thì làm tiếp; bài đã giải thì ôn bằng bài KHÁC cùng chủ đề (hết bài khác thì viết lại từ đầu)
@@ -17983,6 +18002,935 @@
     });
   }
 
+  // ================= REACT NATIVE (LÝ THUYẾT & TRẮC NGHIỆM UNICODE — ĐỢT T) =================
+  const RN_KIND_VI = {
+    component: 'Component',
+    hook: 'Hook',
+    function: 'Hàm',
+    prop: 'Prop',
+    type: 'Kiểu TS',
+    cli: 'Lệnh CLI',
+    config: 'Cấu hình',
+    concept: 'Khái niệm',
+    flow: 'Luồng',
+  };
+  const RN_QTYPE_VI = {
+    'ten-ra-cong-dung': 'Công dụng',
+    'cong-dung-ra-ten': 'Nhớ tên',
+    'code-lam-gi': 'Đọc code',
+    'code-dien-cho-trong': 'Điền code',
+    'luong-thu-tu': 'Thứ tự luồng',
+    'phan-biet': 'Phân biệt',
+  };
+  const rnPadMod = n => 'm' + String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
+
+  async function rnLoadToc() {
+    if (RN_TOC) return RN_TOC;
+    if (rnTocPromise) return rnTocPromise;
+    rnTocPromise = fetch('data/rn-quiz/muc-luc.json', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        if (j && Array.isArray(j.modules)) { RN_TOC = j; return j; }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => { rnTocPromise = null; });
+    return rnTocPromise;
+  }
+
+  async function rnLoadModule(modKey) {
+    const mk = String(modKey || '').toLowerCase();
+    if (!/^m\d{2}$/.test(mk)) return null;
+    if (Object.prototype.hasOwnProperty.call(RN_MODULES, mk)) return RN_MODULES[mk];
+    if (rnModulePromises[mk]) return rnModulePromises[mk];
+    rnModulePromises[mk] = fetch('data/rn-quiz/' + mk + '.json', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        if (j && Array.isArray(j.lessons)) {
+          RN_MODULES[mk] = j;
+          return j;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => { delete rnModulePromises[mk]; });
+    return rnModulePromises[mk];
+  }
+
+  function rnCodeHtml(code) {
+    const src = String(code === undefined || code === null ? '' : code).replace(/\r\n/g, '\n');
+    if (!src.trim()) return '';
+    let body = '';
+    try { body = highlightCodeReadOnly(src, 'js'); } catch (e) { body = ''; }
+    if (!body) body = esc(src);
+    return `<pre class="md-code rn-q-code" data-lang="tsx"><code>${body}</code></pre>`;
+  }
+
+  function rnSourceHtml(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^(?:docs:)?https?:\/\//i.test(s)) {
+      const url = s.replace(/^docs:/i, '').trim();
+      const shortUrl = url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+      const label = shortUrl.length > 68 ? shortUrl.slice(0, 65) + '…' : shortUrl;
+      return `<a class="rn-src-link" href="${esc(url)}" target="_blank" rel="noopener">${I('external-link')}<span>${esc(label)}</span></a>`;
+    }
+    const pathStr = s.replace(/^code:/i, '').trim();
+    return `<span class="rn-src-code">${I('code-xml')}<code>${esc(pathStr)}</code></span>`;
+  }
+
+  function rnFindLessonInToc(toc, lessonNum) {
+    const num = Number(lessonNum);
+    if (!toc || !Array.isArray(toc.modules) || !Number.isFinite(num)) return null;
+    for (let i = 0; i < toc.modules.length; i++) {
+      const m = toc.modules[i];
+      if (!m || !Array.isArray(m.lessons)) continue;
+      const l = m.lessons.find(x => x && Number(x.lesson) === num);
+      if (l) return { tocMod: m, tocLesson: l, modKey: rnPadMod(m.module) };
+    }
+    return null;
+  }
+
+  function rnFindItemInDocs(itemId, docsMap) {
+    const mk = C.rnQuizModuleOf(itemId);
+    const doc = mk && docsMap ? docsMap[mk] : null;
+    if (!doc || !Array.isArray(doc.lessons)) return null;
+    for (let i = 0; i < doc.lessons.length; i++) {
+      const lesson = doc.lessons[i];
+      if (!lesson || !Array.isArray(lesson.items)) continue;
+      const item = lesson.items.find(it => it && it.id === itemId);
+      if (item) return { item, lesson, modKey: mk };
+    }
+    return null;
+  }
+
+  function rnLessonStats(lessonDoc, rnState, k) {
+    const map = (rnState && typeof rnState === 'object') ? rnState : {};
+    const list = (lessonDoc && Array.isArray(lessonDoc.items)) ? lessonDoc.items : [];
+    let items = 0, practiced = 0, solid = 0, due = 0;
+    list.forEach(it => {
+      if (!it || !it.id) return;
+      items++;
+      const e = map[it.id];
+      if (e && typeof e === 'object' && e.box) {
+        practiced++;
+        if (Number(e.box) >= 4) solid++;
+        if (C.srsReviewReason(e, k)) due++;
+      }
+    });
+    return { items, practiced, solid, due };
+  }
+
+  function rnScrollToId(elId) {
+    if (!elId) return;
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.remove('rn-sec-flash');
+    void el.offsetWidth;
+    el.classList.add('rn-sec-flash');
+  }
+
+  async function viewRnQuiz() {
+    const token = ++rnViewToken;
+    onCleanup(() => { rnViewToken++; });
+    if (!RN_TOC) {
+      view.innerHTML = page(`${head('React Native', 'Đang tải mục lục khóa học và tiến độ ôn tập…', 'Đi làm Android / React Native')}<div class="card card-pad empty"><div class="spinner"></div></div>`);
+    }
+    const toc = await rnLoadToc();
+    if (token !== rnViewToken) return;
+    if (!toc) {
+      view.innerHTML = page(`${head('React Native', 'Lý thuyết và trắc nghiệm theo mục lục khóa học.', 'Đi làm Android / React Native')}<div class="card card-pad empty">Chưa tải được mục lục <code>data/rn-quiz/muc-luc.json</code>. Hãy kiểm tra lại file dữ liệu.</div>`);
+      return;
+    }
+
+    const quizMods = (toc.modules || []).filter(m => m && m.quiz);
+    await Promise.all(quizMods.map(m => rnLoadModule(rnPadMod(m.module))));
+    if (token !== rnViewToken) return;
+
+    const k = today();
+    const rnState = (S && S.rnQuiz) || {};
+    let totalItems = 0, totalPracticed = 0, totalSolid = 0, totalDue = 0, loadedMods = 0;
+    const modStatsMap = {};
+    quizMods.forEach(m => {
+      const mk = rnPadMod(m.module);
+      const doc = RN_MODULES[mk] || null;
+      if (doc) {
+        loadedMods++;
+        const st = C.rnQuizModuleStats(doc, rnState, k);
+        modStatsMap[mk] = st;
+        totalItems += st.items;
+        totalPracticed += st.practiced;
+        totalSolid += st.solid;
+        totalDue += st.due;
+      }
+    });
+
+    const revList = C.rnQuizReviewList(rnState, k);
+    const revRows = [];
+    revList.forEach(x => {
+      const mk = C.rnQuizModuleOf(x.id);
+      const modLoaded = mk && Object.prototype.hasOwnProperty.call(RN_MODULES, mk);
+      const found = rnFindItemInDocs(x.id, RN_MODULES);
+      if (modLoaded && !found) return; // mục đã bị xóa khỏi kho, bỏ qua
+      const title = found ? found.item.name : x.id;
+      const subParts = [];
+      if (found) {
+        subParts.push('Bài ' + String(found.lesson.lesson).padStart(2, '0'));
+        if (found.item.purpose_vi) subParts.push(found.item.purpose_vi);
+      } else if (mk) {
+        subParts.push(mk.toUpperCase());
+      }
+      subParts.push(x.srs.due <= k ? 'đến hạn' : ('ôn lại ' + viDate(x.srs.due)));
+      revRows.push({
+        href: '#/react-native/lam?on=1&item=' + encodeURIComponent(x.id),
+        title,
+        sub: subParts.join(' · '),
+        reason: x.reason,
+        srs: x.srs,
+      });
+    });
+
+    const boxes = C.srsBoxCounts(Object.values(rnState));
+    const revHtml = reviewSectionHtml({
+      desc: 'Các mục kiến thức React Native đến hạn ôn hoặc còn yếu. Ôn lại sẽ xoay sang câu hỏi khác của cùng mục (hộp 1–5 giãn 1 → 3 → 7 → 14 → 30 ngày).',
+      empty: 'Chưa có mục nào cần ôn. Làm vài bài trong các module ở trên, các mục sai hoặc đến hạn sẽ hiện ở đây.',
+      boxes,
+      items: revRows,
+    });
+
+    const modRowsHtml = (toc.modules || []).map(m => {
+      const mk = rnPadMod(m.module);
+      const lCount = m.count || (Array.isArray(m.lessons) ? m.lessons.length : 0);
+      if (!m.quiz) {
+        return `<div class="rn-mod-row is-muted">
+          <span class="rn-mod-num">M${String(m.module).padStart(2, '0')}</span>
+          <div class="rn-mod-body">
+            <div class="rn-mod-title">${esc(m.title)}</div>
+            <div class="small muted">${lCount} bài · chưa học</div>
+          </div>
+          <span class="badge soft">chưa học</span>
+        </div>`;
+      }
+      const st = modStatsMap[mk] || null;
+      if (!st) {
+        return `<a class="rn-mod-row is-empty" href="#/react-native/${mk}">
+          <span class="rn-mod-num">M${String(m.module).padStart(2, '0')}</span>
+          <div class="rn-mod-body">
+            <div class="rn-mod-title">${esc(m.title)}</div>
+            <div class="small muted">${lCount} bài · Module này chưa có câu hỏi</div>
+          </div>
+          <span class="badge soft">Chưa có câu hỏi</span>
+          <span class="chev">${I('chevron-right')}</span>
+        </a>`;
+      }
+      const pctP = st.items ? Math.round((100 * st.practiced) / st.items) : 0;
+      const pctS = st.items ? Math.round((100 * st.solid) / st.items) : 0;
+      return `<a class="rn-mod-row" href="#/react-native/${mk}">
+        <span class="rn-mod-num">M${String(m.module).padStart(2, '0')}</span>
+        <div class="rn-mod-body">
+          <div class="rn-mod-title">${esc(m.title)}</div>
+          <div class="small muted rn-mod-meta">${lCount} bài · ${st.items} mục · Đã luyện <b>${st.practiced}/${st.items}</b> · Vững <b>${st.solid}</b>${st.due ? ` · <span class="rn-due-txt">Cần ôn ${st.due}</span>` : ''}</div>
+          <div class="progress thin rn-mod-bar" title="Đã luyện ${pctP}% · Vững (hộp 4–5): ${pctS}%">
+            <i style="width:${pctP}%"></i>
+            ${pctS > 0 ? `<b class="rn-bar-solid" style="width:${pctS}%"></b>` : ''}
+          </div>
+        </div>
+        <div class="rn-mod-badges">
+          ${st.due > 0 ? `<span class="badge warn">${st.due} cần ôn</span>` : (st.items > 0 && st.solid === st.items ? '<span class="badge ok">Vững hết</span>' : '')}
+        </div>
+        <span class="chev">${I('chevron-right')}</span>
+      </a>`;
+    }).join('');
+
+    const courseSrcHtml = toc.source
+      ? `<a class="rn-src-link" href="${esc(toc.source)}" target="_blank" rel="noopener">${I('external-link')}<span>Xem mục lục trên Unicode Academy</span></a>`
+      : '';
+    const statsLine = totalItems > 0
+      ? `Đã luyện <b>${totalPracticed}/${totalItems}</b> mục · Vững (hộp 4–5): <b>${totalSolid}</b> · Cần ôn: <b>${totalDue}</b> <span class="muted">(${loadedMods}/${quizMods.length} module đã có câu hỏi)</span>`
+      : `Đã sẵn sàng mục lục ${quizMods.length} module (${loadedMods} module có câu hỏi).`;
+
+    view.innerHTML = page(`
+      ${head('React Native', 'Lý thuyết ngắn gọn và trắc nghiệm ôn hàm, component, hook, luồng kiến thức theo đúng thứ tự khóa học.', 'Đi làm Android / React Native')}
+      <div class="card card-pad rn-hero">
+        <div class="rn-course-name">${esc(toc.course || 'React Native + TypeScript')}</div>
+        ${courseSrcHtml ? `<div class="rn-course-src">${courseSrcHtml}</div>` : ''}
+        <div class="small rn-hero-stats">${statsLine}</div>
+        <div class="row rn-hero-acts">
+          ${revRows.length
+            ? `<a class="btn primary" href="#/react-native/lam?on=1">${I('rotate-ccw')}Ôn tập (${revRows.length})</a>`
+            : `<span class="btn rn-btn-disabled" aria-disabled="true">${I('rotate-ccw')}Ôn tập (0)</span>`}
+        </div>
+      </div>
+      <div class="section-title">${I('layers')}Danh sách Module (Module 1–17)</div>
+      <div class="card rn-mod-list">${modRowsHtml}</div>
+      ${revHtml}
+    `);
+  }
+
+  async function viewRnModule(modKey) {
+    const token = ++rnViewToken;
+    onCleanup(() => { rnViewToken++; });
+    if (!RN_TOC || !Object.prototype.hasOwnProperty.call(RN_MODULES, modKey)) {
+      view.innerHTML = page(`<div class="game-head"><a class="btn ghost sm" href="#/react-native">${I('chevron-left')}React Native</a><b>${esc(modKey.toUpperCase())}</b></div><div class="card card-pad empty"><div class="spinner"></div></div>`);
+    }
+    const [toc, doc] = await Promise.all([rnLoadToc(), rnLoadModule(modKey)]);
+    if (token !== rnViewToken) return;
+    const tocMod = toc && Array.isArray(toc.modules)
+      ? toc.modules.find(m => m && rnPadMod(m.module) === modKey)
+      : null;
+    if (!toc || !tocMod) return viewRnQuiz();
+
+    const quizMods = toc.modules.filter(m => m && m.quiz);
+    const qIdx = quizMods.findIndex(m => rnPadMod(m.module) === modKey);
+    const prevMod = qIdx > 0 ? quizMods[qIdx - 1] : null;
+    const nextMod = qIdx >= 0 && qIdx + 1 < quizMods.length ? quizMods[qIdx + 1] : null;
+    const navBtns = `<div class="row rn-nav-pair">
+      ${prevMod ? `<a class="btn sm ghost" href="#/react-native/${rnPadMod(prevMod.module)}">${I('chevron-left')}M${String(prevMod.module).padStart(2, '0')}</a>` : ''}
+      ${nextMod ? `<a class="btn sm ghost" href="#/react-native/${rnPadMod(nextMod.module)}">M${String(nextMod.module).padStart(2, '0')}${I('chevron-right')}</a>` : ''}
+    </div>`;
+
+    const headBar = `<div class="game-head">
+      <a class="btn ghost sm" href="#/react-native">${I('chevron-left')}React Native</a>
+      <b>Module ${tocMod.module}</b>
+      <span class="spacer"></span>
+      ${navBtns}
+    </div>`;
+
+    if (!tocMod.quiz) {
+      view.innerHTML = page(`${headBar}
+        <div class="card card-pad empty">
+          <h3 style="margin:0 0 6px">Module ${tocMod.module}: ${esc(tocMod.title)}</h3>
+          <p class="muted" style="margin:0 0 12px">Module này chưa học nên chưa soạn lý thuyết và câu hỏi.</p>
+          <a class="btn" href="#/react-native">${I('chevron-left')}Về trang React Native</a>
+        </div>`, 'narrow');
+      return;
+    }
+
+    if (!doc) {
+      const previewHtml = (tocMod.lessons || []).map(tl => `
+        <div class="rn-lesson-row is-empty">
+          <div class="rn-lesson-info">
+            <div class="rn-lesson-title"><b>Bài ${String(tl.lesson).padStart(2, '0')}</b> · ${esc(tl.title)}</div>
+          </div>
+          <span class="badge soft">Chưa có nội dung</span>
+        </div>`).join('');
+      view.innerHTML = page(`${headBar}
+        <div class="card card-pad rn-mod-hero">
+          <div class="eyebrow">Module ${tocMod.module}</div>
+          <h1 class="rn-h1">${esc(tocMod.title)}</h1>
+          <div class="rn-empty-notice">${I('circle-alert')}<span>Module này chưa có câu hỏi.</span></div>
+          <div class="row" style="margin-top:12px"><a class="btn" href="#/react-native">${I('chevron-left')}Về trang React Native</a></div>
+        </div>
+        ${previewHtml ? `<div class="section-title">${I('list-checks')}Mục lục bài học (${(tocMod.lessons || []).length} bài)</div><div class="card rn-lesson-list">${previewHtml}</div>` : ''}`, 'narrow');
+      return;
+    }
+
+    const k = today();
+    const rnState = (S && S.rnQuiz) || {};
+    const st = C.rnQuizModuleStats(doc, rnState, k);
+    const pctP = st.items ? Math.round((100 * st.practiced) / st.items) : 0;
+    const pctS = st.items ? Math.round((100 * st.solid) / st.items) : 0;
+    const docLessonsByNum = new Map();
+    (doc.lessons || []).forEach(l => { if (l) docLessonsByNum.set(Number(l.lesson), l); });
+
+    const lessonRowsHtml = (tocMod.lessons || []).map(tl => {
+      const lDoc = docLessonsByNum.get(Number(tl.lesson)) || null;
+      if (!lDoc) {
+        return `<div class="rn-lesson-row is-empty">
+          <div class="rn-lesson-info">
+            <div class="rn-lesson-title"><b>Bài ${String(tl.lesson).padStart(2, '0')}</b> · ${esc(tl.title)}</div>
+            <div class="small muted">Chưa có lý thuyết và câu hỏi</div>
+          </div>
+          <span class="badge soft">Chưa có</span>
+        </div>`;
+      }
+      const lst = rnLessonStats(lDoc, rnState, k);
+      const lPct = lst.items ? Math.round((100 * lst.practiced) / lst.items) : 0;
+      const lSolidPct = lst.items ? Math.round((100 * lst.solid) / lst.items) : 0;
+      const hasQuiz = lst.items > 0 && Array.isArray(lDoc.questions) && lDoc.questions.length > 0;
+      return `<div class="rn-lesson-row">
+        <div class="rn-lesson-info">
+          <div class="rn-lesson-title">
+            <b>Bài ${String(tl.lesson).padStart(2, '0')}</b> · ${esc(tl.title)}
+            ${lDoc.watchOnly ? '<span class="badge soft rn-watch-badge">chỉ xem</span>' : ''}
+            ${lst.due > 0 ? `<span class="badge warn">${lst.due} cần ôn</span>` : ''}
+          </div>
+          <div class="small muted">${lst.items} mục kiến thức · Đã luyện <b>${lst.practiced}/${lst.items}</b> · Vững <b>${lst.solid}</b></div>
+          ${lst.items > 0 ? `<div class="progress thin rn-mod-bar"><i style="width:${lPct}%"></i>${lSolidPct > 0 ? `<b class="rn-bar-solid" style="width:${lSolidPct}%"></b>` : ''}</div>` : ''}
+        </div>
+        <div class="rn-lesson-acts">
+          <a class="btn sm" href="#/react-native/${modKey}/l${tl.lesson}">${I('book-open')}Đọc lý thuyết</a>
+          ${hasQuiz ? `<a class="btn sm primary" href="#/react-native/lam?bai=${tl.lesson}">${I('play')}Làm trắc nghiệm</a>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    view.innerHTML = page(`${headBar}
+      <div class="card card-pad rn-mod-hero">
+        <div class="eyebrow">Module ${tocMod.module} · ${(tocMod.lessons || []).length} bài</div>
+        <h1 class="rn-h1">${esc(tocMod.title)}</h1>
+        <div class="small rn-hero-stats">
+          ${st.items} mục kiến thức · Đã luyện <b>${st.practiced}/${st.items}</b> · Vững (hộp 4–5): <b>${st.solid}</b>${st.due ? ` · <span class="rn-due-txt">Cần ôn ${st.due}</span>` : ''}
+        </div>
+        ${st.items > 0 ? `<div class="progress thin rn-mod-bar" style="margin:10px 0 14px"><i style="width:${pctP}%"></i>${pctS > 0 ? `<b class="rn-bar-solid" style="width:${pctS}%"></b>` : ''}</div>` : ''}
+        <div class="row rn-hero-acts">
+          ${st.items > 0 ? `<a class="btn primary" href="#/react-native/lam?module=${tocMod.module}">${I('play')}Làm cả module</a>` : ''}
+          ${st.due > 0 ? `<a class="btn" href="#/react-native/lam?on=1">${I('rotate-ccw')}Ôn tập</a>` : ''}
+        </div>
+      </div>
+      <div class="section-title">${I('list-checks')}Các bài trong module (${(tocMod.lessons || []).length})</div>
+      <div class="card rn-lesson-list">${lessonRowsHtml}</div>
+    `, 'narrow');
+  }
+
+  async function viewRnLesson(modKey, lessonNum) {
+    const token = ++rnViewToken;
+    onCleanup(() => { rnViewToken++; });
+    if (!RN_TOC || !Object.prototype.hasOwnProperty.call(RN_MODULES, modKey)) {
+      view.innerHTML = page(`<div class="game-head"><a class="btn ghost sm" href="#/react-native/${esc(modKey)}">${I('chevron-left')}${esc(modKey.toUpperCase())}</a><b>Bài ${lessonNum}</b></div><div class="card card-pad empty"><div class="spinner"></div></div>`);
+    }
+    const [toc, doc] = await Promise.all([rnLoadToc(), rnLoadModule(modKey)]);
+    if (token !== rnViewToken) return;
+    const tocMod = toc && Array.isArray(toc.modules)
+      ? toc.modules.find(m => m && rnPadMod(m.module) === modKey)
+      : null;
+    if (!toc || !tocMod) return viewRnQuiz();
+
+    const backBar = `<div class="game-head">
+      <a class="btn ghost sm" href="#/react-native/${modKey}">${I('chevron-left')}Module ${tocMod.module}</a>
+      <b>Bài ${String(lessonNum).padStart(2, '0')}</b>
+      <span class="spacer"></span>
+      <a class="btn sm ghost" href="#/react-native">Tất cả module</a>
+    </div>`;
+
+    if (!doc) {
+      view.innerHTML = page(`${backBar}<div class="card card-pad empty"><p style="margin:0 0 12px">Module này chưa có câu hỏi.</p><a class="btn" href="#/react-native/${modKey}">${I('chevron-left')}Về Module ${tocMod.module}</a></div>`, 'narrow');
+      return;
+    }
+
+    const lessons = Array.isArray(doc.lessons) ? doc.lessons : [];
+    const lIdx = lessons.findIndex(l => l && Number(l.lesson) === Number(lessonNum));
+    const lessonDoc = lIdx >= 0 ? lessons[lIdx] : null;
+    if (!lessonDoc) {
+      view.innerHTML = page(`${backBar}<div class="card card-pad empty"><p style="margin:0 0 12px">Bài ${lessonNum} chưa có lý thuyết hoặc câu hỏi.</p><a class="btn" href="#/react-native/${modKey}">${I('chevron-left')}Về Module ${tocMod.module}</a></div>`, 'narrow');
+      return;
+    }
+
+    const prevL = lIdx > 0 ? lessons[lIdx - 1] : null;
+    const nextL = lIdx + 1 < lessons.length ? lessons[lIdx + 1] : null;
+    const theory = lessonDoc.theory || {};
+    const sections = Array.isArray(theory.sections) ? theory.sections : [];
+    const recap = Array.isArray(theory.recap_vi) ? theory.recap_vi : [];
+    const sources = Array.isArray(theory.sources) ? theory.sources : [];
+    const items = Array.isArray(lessonDoc.items) ? lessonDoc.items : [];
+    const hasQuiz = items.length > 0 && Array.isArray(lessonDoc.questions) && lessonDoc.questions.length > 0;
+    const rnState = (S && S.rnQuiz) || {};
+    const k = today();
+
+    const jumpChipsHtml = sections.length > 1
+      ? `<div class="rn-jump-bar">${sections.map((sec, idx) => `<button type="button" class="rn-jump-chip" data-rn-jump="rn-s-${esc(sec.id)}">${idx + 1}. ${esc(sec.title)}</button>`).join('')}</div>`
+      : '';
+
+    const sectionsHtml = sections.map((sec, idx) => `
+      <section class="card card-pad rn-sec" id="rn-s-${esc(sec.id)}">
+        <h2 class="rn-sec-title"><span class="rn-sec-num">${idx + 1}</span><span>${esc(sec.title)}</span></h2>
+        <div class="iv-md rn-md">${mdHtml(sec.md)}</div>
+      </section>`).join('');
+
+    const recapHtml = recap.length
+      ? `<div class="card card-pad rn-recap">
+          <div class="rn-recap-head">${I('lightbulb')}<b>Nhớ nhanh</b></div>
+          <ul class="rn-recap-list">${recap.map(line => `<li>${esc(line)}</li>`).join('')}</ul>
+        </div>`
+      : '';
+
+    const secTitleById = new Map(sections.map(s => [s.id, s.title]));
+    const itemsHtml = items.length
+      ? `<div class="section-title">${I('list-checks')}Mục kiến thức cần nhớ (${items.length})</div>
+        <div class="card rn-items-card">
+          <div class="rn-table-wrap">
+            <table class="rn-items-table">
+              <thead><tr><th>Mục</th><th>Công dụng</th><th>Tiến độ</th></tr></thead>
+              <tbody>
+                ${items.map(it => {
+                  const e = rnState[it.id];
+                  const reason = e ? C.srsReviewReason(e, k) : '';
+                  const boxHtml = (e && e.box)
+                    ? `<span class="badge boxb b${e.box}">Hộp ${e.box}/5</span>${reason ? `<span class="badge ${reason === 'den-han' ? 'warn' : 'bad'}">${reason === 'den-han' ? 'đến hạn' : 'còn yếu'}</span>` : ''}`
+                    : '<span class="badge soft">Chưa làm</span>';
+                  const kindLbl = RN_KIND_VI[it.kind] || it.kind || '';
+                  const hasSec = it.section && secTitleById.has(it.section);
+                  return `<tr>
+                    <td class="rn-col-name">
+                      <code class="rn-item-code">${esc(it.name)}</code>
+                      <div class="rn-item-sub-badges">
+                        ${kindLbl ? `<span class="badge soft">${esc(kindLbl)}</span>` : ''}
+                        ${it.pkg ? `<code class="rn-pkg">${esc(it.pkg)}</code>` : ''}
+                      </div>
+                    </td>
+                    <td class="rn-col-purpose">
+                      <div>${esc(it.purpose_vi)}</div>
+                      ${it.note_vi ? `<div class="rn-note-inline">${I('circle-alert')}<span>${esc(it.note_vi)}</span></div>` : ''}
+                    </td>
+                    <td class="rn-col-state">
+                      <div class="rn-state-stack">
+                        ${boxHtml}
+                        ${hasSec ? `<button type="button" class="btn sm ghost rn-sec-jump" data-rn-jump="rn-s-${esc(it.section)}" title="${esc(secTitleById.get(it.section))}">Xem mục</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`
+      : '';
+
+    const sourcesHtml = sources.length
+      ? `<div class="card card-pad rn-sources-card">
+          <div class="small muted rn-sources-title"><b>Nguồn tham khảo</b></div>
+          <ul class="rn-sources-list">${sources.map(src => `<li>${rnSourceHtml(src)}</li>`).join('')}</ul>
+        </div>`
+      : '';
+
+    view.innerHTML = page(`
+      <div class="game-head">
+        <a class="btn ghost sm" href="#/react-native/${modKey}">${I('chevron-left')}Module ${tocMod.module}</a>
+        <b>Bài ${String(lessonDoc.lesson).padStart(2, '0')}</b>
+        <span class="spacer"></span>
+        ${hasQuiz ? `<a class="btn sm primary" href="#/react-native/lam?bai=${lessonDoc.lesson}">${I('play')}Làm trắc nghiệm</a>` : ''}
+      </div>
+      <div class="card card-pad rn-lesson-hero">
+        <div class="eyebrow">Module ${tocMod.module} · ${esc(tocMod.title)}</div>
+        <h1 class="rn-h1">Bài ${String(lessonDoc.lesson).padStart(2, '0')}: ${esc(lessonDoc.title)}</h1>
+        ${lessonDoc.watchOnly ? '<div class="row" style="margin-bottom:8px"><span class="badge soft">Bài chỉ xem · trắc nghiệm tập trung công dụng &amp; khái niệm</span></div>' : ''}
+        ${theory.intro_vi ? `<p class="rn-intro">${esc(theory.intro_vi)}</p>` : ''}
+        ${jumpChipsHtml}
+      </div>
+      ${sectionsHtml}
+      ${recapHtml}
+      ${itemsHtml}
+      ${sourcesHtml}
+      <div class="row rn-lesson-foot">
+        ${hasQuiz ? `<a class="btn primary" href="#/react-native/lam?bai=${lessonDoc.lesson}">${I('play')}Làm trắc nghiệm bài này</a>` : ''}
+        <a class="btn" href="#/react-native/${modKey}">${I('chevron-left')}Về Module ${tocMod.module}</a>
+        <span class="spacer"></span>
+        ${prevL ? `<a class="btn sm ghost" href="#/react-native/${modKey}/l${prevL.lesson}">${I('chevron-left')}Bài ${String(prevL.lesson).padStart(2, '0')}</a>` : ''}
+        ${nextL ? `<a class="btn sm ghost" href="#/react-native/${modKey}/l${nextL.lesson}">Bài ${String(nextL.lesson).padStart(2, '0')}${I('chevron-right')}</a>` : ''}
+      </div>
+    `, 'narrow');
+
+    view.onclick = e => {
+      const jmp = e.target.closest('[data-rn-jump]');
+      if (jmp) {
+        e.preventDefault();
+        rnScrollToId(jmp.dataset.rnJump);
+      }
+    };
+
+    const targetSec = routeQuery().get('sec');
+    if (targetSec) later(50, () => rnScrollToId('rn-s-' + targetSec));
+  }
+
+  async function viewRnSession() {
+    const token = ++rnViewToken;
+    onCleanup(() => { rnViewToken++; });
+    const ROUND_SIZE = 10;
+    const rq = routeQuery();
+    const baiRaw = rq.get('bai');
+    const modRaw = rq.get('module');
+    const onRaw = rq.get('on');
+    const focusItem = rq.get('item') || '';
+
+    let mode = '';
+    if (onRaw === '1') mode = 'review';
+    else if (baiRaw && /^\d+$/.test(baiRaw)) mode = 'lesson';
+    else if (modRaw && /^m?\d{1,2}$/i.test(modRaw)) mode = 'module';
+    else return viewRnQuiz();
+
+    view.innerHTML = page(`<div class="game-head"><a class="btn ghost sm" href="#/react-native">${I('chevron-left')}React Native</a><b>Đang chuẩn bị câu hỏi…</b></div><div class="card card-pad empty"><div class="spinner"></div></div>`, 'game');
+
+    const kInit = today();
+    let toc = null;
+    let docs = {};
+    let failedMods = [];
+    let baseScope = null;
+    let backHref = '#/react-native';
+    let backLabel = 'React Native';
+    let lessonTheoryHref = '';
+    let scopeTitle = 'React Native';
+
+    if (mode === 'review') {
+      toc = await rnLoadToc();
+      if (token !== rnViewToken) return;
+      const revList = C.rnQuizReviewList(S && S.rnQuiz, kInit);
+      const mkSet = new Set();
+      revList.forEach(x => { const mk = C.rnQuizModuleOf(x.id); if (mk) mkSet.add(mk); });
+      if (focusItem) { const fmk = C.rnQuizModuleOf(focusItem); if (fmk) mkSet.add(fmk); }
+      const modKeys = Array.from(mkSet);
+      const loaded = await Promise.all(modKeys.map(mk => rnLoadModule(mk).then(doc => ({ mk, doc }))));
+      if (token !== rnViewToken) return;
+      loaded.forEach(r => {
+        if (r.doc) docs[r.mk] = r.doc;
+        else failedMods.push(r.mk);
+      });
+      baseScope = { kind: 'review' };
+      scopeTitle = 'Ôn tập React Native';
+    } else if (mode === 'lesson') {
+      const lessonNum = Number(baiRaw);
+      toc = await rnLoadToc();
+      if (token !== rnViewToken) return;
+      const hit = rnFindLessonInToc(toc, lessonNum);
+      if (!hit || !hit.tocMod.quiz) return viewRnQuiz();
+      const doc = await rnLoadModule(hit.modKey);
+      if (token !== rnViewToken) return;
+      backHref = '#/react-native/' + hit.modKey;
+      backLabel = 'Module ' + hit.tocMod.module;
+      lessonTheoryHref = '#/react-native/' + hit.modKey + '/l' + lessonNum;
+      scopeTitle = 'Bài ' + String(lessonNum).padStart(2, '0');
+      if (!doc) {
+        view.innerHTML = page(`
+          <div class="game-head"><a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${esc(backLabel)}</a><b>${esc(scopeTitle)}</b></div>
+          <div class="card card-pad empty">
+            <p style="margin:0 0 12px">Module này chưa có câu hỏi.</p>
+            <div class="row center"><a class="btn" href="${backHref}">Về ${esc(backLabel)}</a><a class="btn ghost" href="#/react-native">Về React Native</a></div>
+          </div>`, 'game');
+        return;
+      }
+      docs[hit.modKey] = doc;
+      baseScope = { kind: 'lesson', module: hit.tocMod.module, lesson: lessonNum };
+    } else {
+      const modNum = Number(String(modRaw).replace(/^m/i, ''));
+      const modKey = rnPadMod(modNum);
+      const res = await Promise.all([rnLoadToc(), rnLoadModule(modKey)]);
+      if (token !== rnViewToken) return;
+      toc = res[0];
+      const doc = res[1];
+      const tocMod = toc && Array.isArray(toc.modules)
+        ? toc.modules.find(m => m && rnPadMod(m.module) === modKey)
+        : null;
+      if (!toc || !tocMod || !tocMod.quiz) return viewRnQuiz();
+      backHref = '#/react-native/' + modKey;
+      backLabel = 'Module ' + tocMod.module;
+      scopeTitle = 'Module ' + tocMod.module;
+      if (!doc) {
+        view.innerHTML = page(`
+          <div class="game-head"><a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${esc(backLabel)}</a><b>${esc(scopeTitle)}</b></div>
+          <div class="card card-pad empty">
+            <p style="margin:0 0 12px">Module này chưa có câu hỏi.</p>
+            <div class="row center"><a class="btn" href="${backHref}">Về ${esc(backLabel)}</a><a class="btn ghost" href="#/react-native">Về React Native</a></div>
+          </div>`, 'game');
+        return;
+      }
+      docs[modKey] = doc;
+      baseScope = { kind: 'module', module: modNum };
+    }
+
+    let phase = 'play'; // play | done | empty
+    let isMissedRound = false;
+    let queue = [];     // [{ item, question, lesson, modKey, shuffled }]
+    let idx = 0;
+    let answered = null; // { ok, pickedIdx, nextEntry }
+    let theoryOpen = false;
+    let correctCount = 0;
+    let xpEarned = 0;
+    let missed = [];
+
+    function buildQueue(scope, limit, focusId) {
+      const k = today();
+      let picked = C.rnQuizSession(scope, docs, S && S.rnQuiz, limit, k);
+      if (focusId && scope.kind === 'review') {
+        const at = picked.findIndex(x => x.item && x.item.id === focusId);
+        if (at > 0) {
+          const [hit] = picked.splice(at, 1);
+          picked.unshift(hit);
+        } else if (at < 0) {
+          const extra = C.rnQuizSession({ kind: 'items', ids: [focusId] }, docs, S && S.rnQuiz, 1, k);
+          if (extra.length) picked = extra.concat(picked).slice(0, limit);
+        }
+      }
+      return picked.map(entry => ({
+        item: entry.item,
+        question: entry.question,
+        lesson: entry.lesson,
+        modKey: C.rnQuizModuleOf(entry.item.id) || (baseScope.module ? rnPadMod(baseScope.module) : ''),
+        shuffled: C.rnQuizShuffleOptions(entry.question),
+      }));
+    }
+
+    function startRound(scope, opts) {
+      const o = opts || {};
+      const limit = o.limit || ROUND_SIZE;
+      isMissedRound = !!o.missedOnly;
+      queue = buildQueue(scope, limit, o.focusId || '');
+      idx = 0;
+      answered = null;
+      theoryOpen = false;
+      correctCount = 0;
+      xpEarned = 0;
+      missed = [];
+      phase = queue.length ? 'play' : 'empty';
+      render();
+    }
+
+    function pickOption(j) {
+      if (phase !== 'play' || answered || idx >= queue.length) return;
+      const cur = queue[idx];
+      if (!cur || j < 0 || j >= cur.shuffled.options.length) return;
+      const ok = j === cur.shuffled.answer;
+      const k = today();
+      S.rnQuiz = S.rnQuiz || {};
+      const nextEntry = C.rnQuizRecord(S.rnQuiz[cur.item.id], ok, cur.question.id, k);
+      S.rnQuiz[cur.item.id] = nextEntry;
+      save();
+      if (ok) {
+        correctCount++;
+        xpEarned += C.XP.rn_ok;
+        gain(C.XP.rn_ok, 'React Native');
+        beepShort();
+      } else {
+        missed.push({
+          item: cur.item,
+          question: cur.question,
+          lesson: cur.lesson,
+          modKey: cur.modKey,
+          pickedText: cur.shuffled.options[j],
+          correctText: cur.shuffled.options[cur.shuffled.answer],
+          nextBox: nextEntry.box,
+        });
+      }
+      renderSidebar();
+      answered = { ok, pickedIdx: j, nextEntry };
+      theoryOpen = false;
+      render();
+    }
+
+    function nextQuestion() {
+      if (phase !== 'play' || !answered) return;
+      idx++;
+      answered = null;
+      theoryOpen = false;
+      if (idx >= queue.length) {
+        if (missed.length === 0 && queue.length > 0) celebrate();
+        phase = 'done';
+      }
+      render();
+    }
+
+    function failedBannerHtml() {
+      if (!failedMods.length) return '';
+      return `<div class="banner warn rn-fail-banner">${I('circle-alert')}<span>Không tải được dữ liệu của ${esc(failedMods.map(x => x.toUpperCase()).join(', '))}. Các module khác vẫn ôn bình thường.</span></div>`;
+    }
+
+    function render() {
+      const headLabel = isMissedRound ? 'Ôn các mục sai' : scopeTitle;
+      if (phase === 'empty') {
+        const emptyMsg = mode === 'review'
+          ? 'Hiện không có mục React Native nào cần ôn.'
+          : 'Chưa có câu hỏi cho mục này.';
+        view.innerHTML = page(`
+          <div class="game-head">
+            <a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${esc(backLabel)}</a>
+            <b>${esc(headLabel)}</b>
+          </div>
+          ${failedBannerHtml()}
+          <div class="card card-pad center-col endcard">
+            <div class="big-emoji">✅</div>
+            <h2>${esc(emptyMsg)}</h2>
+            <div class="row center" style="margin-top:8px">
+              ${backHref !== '#/react-native' ? `<a class="btn primary" href="${backHref}">Về ${esc(backLabel)}</a>` : ''}
+              <a class="btn${backHref === '#/react-native' ? ' primary' : ''}" href="#/react-native">Về trang React Native</a>
+            </div>
+          </div>`, 'game');
+        return;
+      }
+
+      if (phase === 'done') {
+        const total = queue.length;
+        const stats = [
+          ['Đúng', correctCount + '/' + total],
+          ['Sai', missed.length],
+          ['XP', '+' + xpEarned],
+        ];
+        const mistHtml = missed.length
+          ? `<div class="mistakes">
+              <div class="res-title">Câu sai (${missed.length}) — đã về hộp 1 để ôn lại</div>
+              ${missed.map(m => `<div class="issue rn-mist-row">
+                <div class="row" style="gap:6px">
+                  <code class="rn-item-code">${esc(m.item.name)}</code>
+                  <span class="badge soft">Bài ${String(m.lesson.lesson).padStart(2, '0')}</span>
+                  <span class="badge boxb b${m.nextBox}">Hộp ${m.nextBox}/5</span>
+                </div>
+                <div class="small"><b>${esc(m.question.q)}</b></div>
+                <div class="small">Đáp án đúng: <b>${esc(m.correctText)}</b></div>
+                <div class="small muted">Bạn chọn: <s>${esc(m.pickedText)}</s></div>
+                <span>${esc(m.question.explain_vi || '')}</span>
+              </div>`).join('')}
+            </div>`
+          : '';
+        view.innerHTML = page(`
+          <div class="game-head">
+            <a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${esc(backLabel)}</a>
+            <b>${esc(headLabel)}</b>
+            <span class="spacer"></span>
+            <span class="badge ok">Xong!</span>
+          </div>
+          ${failedBannerHtml()}
+          <div class="card card-pad center-col endcard">
+            <div class="big-emoji">${missed.length === 0 ? '🏆' : '🏁'}</div>
+            <h2>${missed.length === 0 ? 'Xuất sắc, đúng hết cả lượt!' : 'Hoàn thành lượt trắc nghiệm!'}</h2>
+            <div class="endstats">${stats.map(s => `<div><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>
+            ${mistHtml}
+            <div class="row center rn-end-acts">
+              ${missed.length ? `<button type="button" class="btn primary" data-rn-act="retry-missed">${I('rotate-ccw')}Ôn các mục sai (${missed.length})</button>` : ''}
+              <button type="button" class="btn${missed.length ? '' : ' primary'}" data-rn-act="again">${I('play')}Làm lượt mới</button>
+              ${lessonTheoryHref ? `<a class="btn" href="${lessonTheoryHref}">${I('book-open')}Đọc lại lý thuyết</a>` : ''}
+              ${backHref !== '#/react-native' ? `<a class="btn" href="${backHref}">Về ${esc(backLabel)}</a>` : ''}
+              <a class="btn ghost" href="#/react-native">Về React Native</a>
+            </div>
+          </div>`, 'game');
+        return;
+      }
+
+      const cur = queue[idx];
+      if (!cur) return;
+      const q = cur.question;
+      const it = cur.item;
+      const l = cur.lesson;
+      const pct = Math.round((100 * (idx + (answered ? 1 : 0))) / Math.max(1, queue.length));
+      const qTypeLbl = RN_QTYPE_VI[q.type] || '';
+
+      const optsHtml = cur.shuffled.options.map((optText, j) => {
+        let cls = 'opt rn-opt';
+        if (answered) {
+          if (j === cur.shuffled.answer) cls += ' right';
+          else if (j === answered.pickedIdx) cls += ' wrong';
+          else cls += ' dim';
+        }
+        return `<button type="button" class="${cls}" data-rn-opt="${j}" ${answered ? 'disabled' : ''}><span class="key">${j + 1}</span><span class="txt">${esc(optText)}</span></button>`;
+      }).join('');
+
+      let feedbackHtml = '';
+      if (answered) {
+        const kindLbl = RN_KIND_VI[it.kind] || it.kind || '';
+        let inlineTheoryHtml = '';
+        if (theoryOpen) {
+          const secs = (l.theory && Array.isArray(l.theory.sections)) ? l.theory.sections : [];
+          const sec = secs.find(s => s && s.id === it.section) || null;
+          inlineTheoryHtml = sec
+            ? `<div class="rn-inline-theory">
+                <div class="rn-inline-theory-head">
+                  <b>${esc(sec.title)}</b>
+                  ${cur.modKey ? `<a class="btn sm ghost" href="#/react-native/${cur.modKey}/l${l.lesson}?sec=${encodeURIComponent(sec.id)}">Mở cả bài</a>` : ''}
+                </div>
+                <div class="iv-md rn-md">${mdHtml(sec.md)}</div>
+              </div>`
+            : '<div class="rn-inline-theory"><p class="small muted" style="margin:0">Chưa có mục lý thuyết tương ứng cho mục này.</p></div>';
+        }
+        feedbackHtml = `
+          <div class="explain ${answered.ok ? 'ok' : 'bad'} rn-feedback">
+            <div class="verdict">
+              ${I(answered.ok ? 'circle-check-big' : 'circle-x')}
+              <span>${answered.ok ? 'Chính xác!' : 'Chưa đúng'}</span>
+              ${answered.ok ? `<span class="badge ok">+${C.XP.rn_ok} XP</span>` : ''}
+              <span class="spacer"></span>
+              <span class="badge boxb b${answered.nextEntry.box}">Hộp ${answered.nextEntry.box}/5</span>
+            </div>
+            <p class="rn-explain">${esc(q.explain_vi || '')}</p>
+          </div>
+          <div class="rn-item-card">
+            <div class="rn-item-head">
+              <div class="row" style="gap:6px;flex:1;min-width:0">
+                <code class="rn-item-code">${esc(it.name)}</code>
+                ${kindLbl ? `<span class="badge soft">${esc(kindLbl)}</span>` : ''}
+                ${it.pkg ? `<code class="rn-pkg">${esc(it.pkg)}</code>` : ''}
+              </div>
+              <button type="button" class="btn sm${theoryOpen ? ' primary' : ''}" data-rn-act="toggle-theory">${I('book-open')}${theoryOpen ? 'Ẩn lý thuyết' : 'Xem lại lý thuyết'}</button>
+            </div>
+            <p class="rn-item-purpose">${esc(it.purpose_vi || '')}</p>
+            ${it.note_vi ? `<div class="rn-note-inline">${I('circle-alert')}<span>${esc(it.note_vi)}</span></div>` : ''}
+            ${it.source ? `<div class="small muted rn-item-src">Nguồn: ${rnSourceHtml(it.source)}</div>` : ''}
+            ${inlineTheoryHtml}
+          </div>
+          <div class="row center rn-next-row">
+            <button type="button" class="btn primary" data-rn-act="next">${idx + 1 >= queue.length ? 'Xem tổng kết' : 'Câu tiếp theo'} <kbd>Enter</kbd></button>
+          </div>`;
+      }
+
+      view.innerHTML = page(`
+        <div class="game-head">
+          <a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${esc(backLabel)}</a>
+          <b>${esc(headLabel)}</b>
+          <span class="spacer"></span>
+          <span class="badge soft">${idx + 1}/${queue.length}</span>
+          <span class="badge ok">Đúng ${correctCount}</span>
+        </div>
+        ${failedBannerHtml()}
+        <div class="card q-card">
+          <div class="progress"><i style="width:${pct}%"></i></div>
+          <div class="q-inner">
+            <div class="q-meta rn-q-meta">
+              <span class="badge soft">Bài ${String(l.lesson).padStart(2, '0')} · ${esc(l.title)}</span>
+              ${qTypeLbl ? `<span class="badge soft">${esc(qTypeLbl)}</span>` : ''}
+              ${mode === 'review' ? '<span class="badge warn">Ôn tập</span>' : ''}
+              ${isMissedRound ? '<span class="badge bad">Ôn câu sai</span>' : ''}
+            </div>
+            <div class="q-body rn-q-text">${esc(q.q)}</div>
+            ${q.code ? rnCodeHtml(q.code) : ''}
+            <div class="opts rn-opts">${optsHtml}</div>
+            ${!answered ? '<p class="small muted rn-kbd-note">Chọn nhanh bằng phím <kbd>1</kbd>–<kbd>4</kbd></p>' : ''}
+            ${feedbackHtml}
+          </div>
+        </div>`, 'game');
+    }
+
+    view.onclick = e => {
+      const optBtn = e.target.closest('[data-rn-opt]');
+      if (optBtn) return pickOption(Number(optBtn.dataset.rnOpt));
+      const actBtn = e.target.closest('[data-rn-act]');
+      if (!actBtn) return;
+      const act = actBtn.dataset.rnAct;
+      if (act === 'next') return nextQuestion();
+      if (act === 'toggle-theory') {
+        if (!answered) return;
+        theoryOpen = !theoryOpen;
+        render();
+        return;
+      }
+      if (act === 'retry-missed') {
+        const ids = missed.map(m => m.item.id);
+        if (!ids.length) return;
+        startRound({ kind: 'items', ids }, { limit: ids.length, missedOnly: true });
+        return;
+      }
+      if (act === 'again') {
+        startRound(baseScope, { limit: ROUND_SIZE, missedOnly: false });
+      }
+    };
+
+    document.onkeydown = e => {
+      if (e.isComposing || isWordGuideOpen() || phase !== 'play' || idx >= queue.length) return;
+      if (document.body.classList.contains('fb-open')) return;
+      const tgt = e.target;
+      const tag = tgt && tgt.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tgt && tgt.isContentEditable)) return;
+      if (tgt && tgt.closest && tgt.closest('.modal-bg')) return;
+      if (!answered) {
+        if (/^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          pickOption(Number(e.key) - 1);
+        }
+      } else if (e.key === 'Enter' && tag !== 'A') {
+        if (tgt && tgt.closest && tgt.closest('[data-rn-act="toggle-theory"]')) return;
+        e.preventDefault();
+        nextQuestion();
+      }
+    };
+
+    startRound(baseScope, { limit: ROUND_SIZE, focusId: focusItem, missedOnly: false });
+  }
+
   // ================= CÀI ĐẶT =================
   function viewSettings() {
     const modelField = (name, val) => `<input class="input" name="${name}" value="${esc(val)}" data-model>`;
@@ -18384,6 +19332,7 @@
       S.colloc = S.colloc && typeof S.colloc === 'object' ? S.colloc : {};
       S.paraphrase = S.paraphrase && typeof S.paraphrase === 'object' ? S.paraphrase : {};
       S.paraphraseLog = Array.isArray(S.paraphraseLog) ? S.paraphraseLog : [];
+      S.rnQuiz = S.rnQuiz && typeof S.rnQuiz === 'object' && !Array.isArray(S.rnQuiz) ? S.rnQuiz : {};
       const prevGKeys = Object.keys(S.grammar || {}).length;
       S.grammar = C.initGrammarState(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
       if (Object.keys(S.grammar).length !== prevGKeys) save();

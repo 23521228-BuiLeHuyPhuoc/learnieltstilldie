@@ -1322,3 +1322,45 @@ Neon không chạy được lệnh trong terminal, nên các mục "Cần kiểm
 - **Đã thử trên server thử 8782 (dữ liệu bản sao, agy giả):** chơi hết một lượt Bẫy collocation (chọn sai, gợi ý, sửa lỗi, tổng kết, Ôn tập, bấm mục ôn mở đúng câu); màn Paraphrase (trang chính, lấy câu từ kho đã nạp sẵn một câu thử, gợi ý, đếm từ); nhập album Idiom và Lướt nhanh (nhãn, mức trang trọng, link Cambridge mở tab mới).
 - **Chưa thử được (cần AI thật):** chấm Paraphrase, Bàn luận thêm, AI soạn câu paraphrase, thẻ Học từ mới cho cụm/idiom.
 - **Có sẵn từ trước, chưa sửa:** khi đường dẫn agy sai, `ai.enqueue` xếp việc chờ mãi (trạng thái `missing` chỉ gỡ khi gọi `ai.retry()`), nên `buffer/take?wait=1` quay vòng "Đang lấy câu…" thay vì báo lỗi; thanh trên cùng tràn ngang ở khung khoảng 620 px.
+
+## Đợt T (Neon): trang React Native
+Spec: `docs/superpowers/specs/2026-12-01-trac-nghiem-react-native-design.md`, kế hoạch Task 3 (`docs/superpowers/plans/2026-12-01-trac-nghiem-react-native.md`).
+- **Đã làm:**
+  - `js/core.js`:
+    - Thêm `XP.rn_ok = 3` và mục `rn_quiz` trong `DAILY_TRACKS` ngay sau `kotlin`.
+    - Cập nhật `planReviewCounts` thêm khóa `rn` (dùng `rnQuizDueCount`, bằng `0` khi `enabledTracks.rn_quiz === false`, cộng vào `total`) và `planReviewParts` thêm `['React Native', r.rn]`.
+    - Thêm và export các hàm thuần: `rnQuizModuleOf`, `rnQuizPickQuestion` (tránh `lastQ` khi có từ 2 câu), `rnQuizRecord` (`srsRecord` quality 5/1 + `lastQ`), `rnQuizReviewList`, `rnQuizDueCount` (không đếm mục vừa làm hôm nay), `rnQuizModuleStats` (`{ items, practiced, solid, due }`), `rnQuizSession` (phạm vi `lesson` / `module` / `review` / `items`, ưu tiên đến hạn & còn yếu → chưa làm theo thứ tự bài → đã làm hạn sớm nhất, không lặp mục, bỏ qua id không có trong `docs`), `rnQuizShuffleOptions`.
+  - `tests/rn-quiz.test.js` (mới) & `tests/core.test.js`:
+    - Viết đủ bộ test cho các hàm RN quiz (dùng `tests/fixtures/rn-quiz-mau.json` và dữ liệu dựng sẵn cho M7): `rnQuizModuleOf`, `rnQuizPickQuestion` (`lastQ`), `rnQuizRecord`, `rnQuizReviewList`/`rnQuizDueCount`, `rnQuizModuleStats`, `rnQuizSession` (`review` nhiều module + bỏ qua id bị xóa, `module` không lặp & đúng thứ tự ưu tiên, `lesson`), `rnQuizShuffleOptions` (50 lần trộn), `XP.rn_ok`, `DAILY_TRACKS.rn_quiz`, `planReviewCounts`/`planReviewParts`.
+    - Cập nhật assertion `planReviewCounts` trong `tests/core.test.js` bổ sung khóa `rn: 0`.
+  - `js/app.js` & `css/app.css`:
+    - Thêm `rnQuiz: {}` vào `blankState`, chuẩn hóa trong `applyLoadedState` và `boot`, chặn silent-pull khi đang ở `#/react-native/lam`.
+    - Gắn mục **React Native** (icon `smartphone`, huy hiệu `C.rnQuizDueCount`) vào sidebar giữa "Kotlin & Android" và "Dự án"; thêm `REVIEW_HOME.rn` và nhánh `rc.rn > 0` trong `resolveReviewNext` (đặt sau DSA); không gọi `progress()` cho trang này.
+    - Thêm route `#/react-native`, `#/react-native/mNN`, `#/react-native/mNN/lXX`, `#/react-native/lam` (`?bai=`, `?module=`, `?on=1`, kèm `&item=` khi bấm từ Ôn tập), route sai tự về trang chính.
+    - Nạp `data/rn-quiz/muc-luc.json` và `data/rn-quiz/mNN.json` có cache và xử lý 404/JSON lỗi không treo (module thiếu file hiện `"Module này chưa có câu hỏi"`, lượt Ôn tập báo banner cảnh báo module lỗi nhưng vẫn chạy các module tải được).
+    - Dựng 4 màn: trang chính (tên khóa, link Unicode, nút "Ôn tập (n)", danh sách M1–17 có thanh tiến độ đã luyện/vững/cần ôn, M18 mờ ghi "chưa học", khối Ôn tập dùng `reviewSectionHtml`), trang module (danh sách bài đúng mục lục, nút "Làm cả module", "Đọc lý thuyết", "Làm trắc nghiệm"), trang lý thuyết bài (`intro_vi`, các mục lý thuyết `id="rn-s-<id>"` hiển thị qua `mdHtml()` có tô màu code, khung "Nhớ nhanh", bảng mục kiến thức, nguồn `http` mở tab mới / `code:` dạng `<code>`, nút "Làm trắc nghiệm bài này"), và lượt làm 10 câu (code TSX/JSX tô màu + escape HTML an toàn, trộn 4 phương án, phím `1`–`4` chọn khi chưa trả lời & `Enter` sang câu tiếp, `explain_vi`, thẻ mục kiến thức có nút bật/tắt "Xem lại lý thuyết" ngay trong lượt, tổng kết + danh sách câu sai + nút "Ôn các mục sai").
+    - Thêm style tiền tố `.rn-*` trong `css/app.css` theo biến CSS sẵn có, tương thích chế độ tối và khung 375 px (khối code cuộn ngang riêng, bảng mục kiến thức tự xếp thẻ trên di động).
+- **Chưa làm / Chưa thử:**
+  - Phiên này bị từ chối quyền `run_command` (`permission check failed for unsandboxed "node --check js/core.js"`) nên chưa chạy lệnh trực tiếp trong terminal (đã rà soát cú pháp, tên icon, escape HTML và logic bằng tay). Cần chạy xác nhận:
+    - `node --check js/core.js`
+    - `node --check js/app.js`
+    - `node --check tests/rn-quiz.test.js`
+    - `node --check tests/core.test.js`
+    - `node tests/rn-quiz.test.js`, `node tests/core.test.js`, và toàn bộ các file test còn lại trong `tests/` (kiểm từng dòng `✗`)
+    - `node scripts/check-content.js`
+  - Chưa thử trực tiếp trên trình duyệt (server thử với `TRAM_USER_DIR` riêng, cổng khác 8777): trang chính (có/thiếu file `mNN.json`), trang module, trang lý thuyết có code JSX (`<View>`), lượt làm 10 câu bằng phím `1`–`4` và `Enter`, bật/tắt "Xem lại lý thuyết", tổng kết & "Ôn các mục sai", lượt Ôn tập nhiều module (kể cả khi 1 module lỗi hoặc `S.rnQuiz` có id đã xóa), huy hiệu sidebar, chip Ôn tập ở Hôm nay, công tắc `rn_quiz` trong Cài đặt, chế độ tối và khung 375 px.
+
+
+### Claude kiểm đợt T (2026-12-02)
+- **Lệnh kiểm:** `node --check` cho `js/core.js` và `js/app.js` đạt. Chạy 29 file trong `tests/`, không có dòng `✗` (`rn-quiz.test.js` 9 test, `rn-quiz-check.test.js` 18 test). `check-content.js` đạt.
+- **Thử trên server thử 8782** (dữ liệu thử trong scratchpad, có sẵn vài module nội dung đang soạn), đều chạy đúng:
+  - trang chính, module chưa có file thì hiện "Chưa có câu hỏi";
+  - trang Module 7;
+  - trang lý thuyết Bài 36: có neo `rn-s-*`, code JSX hiện đúng chữ và có tô màu;
+  - lượt 10 câu: phím 1–4 và Enter, +3 XP, lên hộp, "Xem lại lý thuyết" bật/tắt ngay trong lượt, tổng kết có danh sách câu sai;
+  - lượt Ôn tập (sau khi chỉnh ngày hạn trong dữ liệu thử): huy hiệu sidebar 7, chip "React Native 7" ở Hôm nay, lượt có đúng 7 mục, câu được xoay sang câu khác;
+  - khung 375 px không tràn;
+  - công tắc trong Cài đặt có hiện.
+- **Ghi chú:**
+  - Console báo 404 khi tải các file `mNN.json` chưa có. Đúng như thiết kế, sẽ hết khi đủ 17 module.
+  - Thanh trên cùng tràn ngang ở cửa sổ hẹp: lỗi cũ, không do đợt này.
