@@ -7,7 +7,8 @@
     "dsa": "DSA",
     "kotlin": "Kotlin",
     "android": "Android",
-    "cv": "CV & dự án (English)"
+    "cv": "CV & dự án (English)",
+    "cpp": "C++ (English)"
   },
   "cards": [
     {
@@ -8136,6 +8137,2601 @@
         "https://docs.github.com/en/get-started/using-github/github-flow"
       ],
       "verified": "2026-12-02"
+    },
+    {
+      "id": "cpp-core-build-steps",
+      "track": "cpp",
+      "concept": "How is a C++ program built? Explain preprocessing, compiling and linking.",
+      "summary": "Mỗi file .cpp đi qua tiền xử lý (gộp #include, thay #define, xử lý #ifdef) thành một translation unit, rồi được biên dịch thành file object (.o) chứa mã máy. Bộ liên kết (linker) ghép các file object và thư viện, nối mỗi lời gọi hàm với định nghĩa của nó, tạo ra file chạy.",
+      "key_points": [
+        "The preprocessor handles #include, #define and conditional compilation, producing one translation unit per .cpp file.",
+        "The compiler turns each translation unit into an object file with machine code and a symbol table.",
+        "The linker combines object files and libraries and resolves symbols, so a call in main.o finds its definition in utils.o.",
+        "Compile errors come from syntax and types; linker errors like \"undefined reference\" or \"multiple definition\" come from missing or duplicated definitions."
+      ],
+      "pitfalls": [
+        "Không phân biệt lỗi biên dịch với lỗi liên kết",
+        "Nghĩ #include là \"import thư viện\" (thật ra là chép nội dung file vào)"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/translation_phases",
+        "https://en.cppreference.com/w/cpp/preprocessor"
+      ],
+      "verified": "2026-12-03",
+      "example": "g++ -c main.cpp -o main.o     # compile only\ng++ -c utils.cpp -o utils.o\ng++ main.o utils.o -o app     # link"
+    },
+    {
+      "id": "cpp-core-headers",
+      "track": "cpp",
+      "concept": "Header files, include guards and #pragma once",
+      "summary": "File .h chứa khai báo (hàm, lớp), file .cpp chứa định nghĩa. Include guard (#ifndef/#define/#endif) hoặc #pragma once chặn một header bị chép hai lần trong cùng translation unit. Không đặt định nghĩa hàm thường hay biến toàn cục vào header, và không viết using namespace std; trong header.",
+      "key_points": [
+        "Headers hold declarations and class definitions; source files hold function definitions.",
+        "Include guards or #pragma once prevent the same header from being included twice in one translation unit.",
+        "#pragma once is not in the standard but is supported by all major compilers.",
+        "Defining a non-inline function or global variable in a header causes \"multiple definition\" linker errors when several .cpp files include it."
+      ],
+      "pitfalls": [
+        "Viết using namespace std; trong header làm \"ô nhiễm\" mọi file include nó",
+        "Nghĩ include guard chống trùng định nghĩa giữa nhiều file .cpp (không, chỉ trong một translation unit)"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/preprocessor/include",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#sf8-use-include-guards-for-all-h-files"
+      ],
+      "verified": "2026-12-03",
+      "example": "// math_utils.h\n#ifndef MATH_UTILS_H\n#define MATH_UTILS_H\nint add(int a, int b);   // declaration\n#endif\n\n// math_utils.cpp\n#include \"math_utils.h\"\nint add(int a, int b) { return a + b; }  // definition"
+    },
+    {
+      "id": "cpp-core-odr",
+      "track": "cpp",
+      "concept": "Declaration vs definition, and the One Definition Rule (ODR)",
+      "summary": "Khai báo (declaration) giới thiệu tên và kiểu; định nghĩa (definition) cấp phát bộ nhớ hoặc cung cấp thân hàm. Quy tắc một định nghĩa (ODR): mỗi hàm thường và biến toàn cục chỉ có đúng một định nghĩa trong cả chương trình; hàm inline, template và lớp được định nghĩa ở nhiều file nếu giống hệt nhau.",
+      "key_points": [
+        "A declaration introduces a name and its type, for example extern int count; or int add(int, int);.",
+        "A definition provides the storage or the function body; every definition is also a declaration.",
+        "The ODR says a non-inline function or variable must be defined exactly once in the whole program.",
+        "Classes, inline functions and templates may be defined in several translation units as long as the definitions are identical, which is why they live in headers."
+      ],
+      "pitfalls": [
+        "Nhầm extern int x; (khai báo) với int x; (định nghĩa)"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/definition",
+        "https://en.cppreference.com/w/cpp/language/storage_duration"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-core-types",
+      "track": "cpp",
+      "concept": "Fundamental types, sizes and signed vs unsigned pitfalls",
+      "summary": "Kích thước kiểu phụ thuộc nền tảng: sizeof(char) luôn là 1, int ít nhất 16 bit (thường 32), long long ít nhất 64. Cần kích thước chính xác thì dùng int32_t, uint64_t trong <cstdint>. Tràn số có dấu là undefined behavior, còn số không dấu quay vòng theo modulo 2^n. So sánh số có dấu với không dấu thì số có dấu bị đổi sang không dấu.",
+      "key_points": [
+        "sizeof(char) is always 1; int is at least 16 bits and usually 32; long long is at least 64 bits.",
+        "For exact sizes I use fixed-width types from <cstdint> such as int32_t and uint8_t, and size_t for sizes and indexes.",
+        "Signed integer overflow is undefined behavior, while unsigned arithmetic wraps around modulo 2^n.",
+        "Mixing signed and unsigned converts the signed value to unsigned, so -1 < 1u is false; compiler warnings like -Wsign-compare catch this."
+      ],
+      "pitfalls": [
+        "Dùng int cho vòng lặp so với v.size() (size_t) rồi bỏ qua cảnh báo",
+        "Nghĩ tràn int sẽ \"quay về số âm\" một cách an toàn"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/types",
+        "https://en.cppreference.com/w/cpp/types/integer"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<int> v;\nif (-1 < v.size()) {}      // false! -1 becomes a huge unsigned value\nint32_t id = 42;           // exactly 32 bits"
+    },
+    {
+      "id": "cpp-core-init",
+      "track": "cpp",
+      "concept": "Initialization in C++: uninitialized variables, brace initialization and narrowing",
+      "summary": "Biến cục bộ kiểu cơ bản không khởi tạo sẽ mang giá trị rác, đọc nó là undefined behavior. Khởi tạo bằng ngoặc nhọn int x{}; cho giá trị 0 và chặn ép hẹp (narrowing) như int x{3.5}. Chú ý vector<int> v{10} là một phần tử 10, còn v(10) là mười phần tử 0.",
+      "key_points": [
+        "A local variable of fundamental type without an initializer has an indeterminate value, and reading it is undefined behavior.",
+        "Brace initialization like int x{}; value-initializes to zero and rejects narrowing conversions such as int x{3.5};.",
+        "With containers, braces prefer the initializer_list constructor: std::vector<int> v{10} has one element, v(10) has ten zeros.",
+        "Writing Widget w(); declares a function, not an object (the most vexing parse); Widget w{}; avoids it."
+      ],
+      "pitfalls": [
+        "Không khởi tạo biến rồi \"thấy chạy đúng\" trên máy mình"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/list_initialization",
+        "https://en.cppreference.com/w/cpp/language/default_initialization"
+      ],
+      "verified": "2026-12-03",
+      "example": "int a;          // indeterminate\nint b{};        // 0\nint c{3.5};     // error: narrowing\nstd::vector<int> v1{10};  // {10}\nstd::vector<int> v2(10);  // ten zeros"
+    },
+    {
+      "id": "cpp-core-const-constexpr",
+      "track": "cpp",
+      "concept": "const vs constexpr",
+      "summary": "const nghĩa là không được sửa sau khi khởi tạo, giá trị có thể chỉ biết lúc chạy. constexpr với biến nghĩa là phải là hằng lúc biên dịch; hàm constexpr có thể được tính lúc biên dịch nếu đối số là hằng. Dùng constexpr cho kích thước mảng, tham số template, bảng tra cứu.",
+      "key_points": [
+        "const means the value cannot be changed after initialization, but it may be computed at runtime.",
+        "A constexpr variable must be a compile-time constant, so it can be used for array sizes and template arguments.",
+        "A constexpr function can run at compile time when its arguments are constant expressions, and at runtime otherwise.",
+        "C++20 adds consteval for functions that must run at compile time."
+      ],
+      "pitfalls": [
+        "Nghĩ const luôn là hằng lúc biên dịch"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/constexpr",
+        "https://en.cppreference.com/w/cpp/language/cv"
+      ],
+      "verified": "2026-12-03",
+      "example": "const int n = readInput();      // OK, runtime constant\nconstexpr int square(int x) { return x * x; }\nconstexpr int size = square(4); // computed at compile time\nstd::array<int, size> arr;"
+    },
+    {
+      "id": "cpp-core-static",
+      "track": "cpp",
+      "concept": "What are the different meanings of static in C++?",
+      "summary": "static có bốn nghĩa tùy chỗ dùng: biến static trong hàm được khởi tạo một lần và sống đến hết chương trình (khởi tạo an toàn đa luồng từ C++11); biến/hàm static ở phạm vi namespace chỉ thấy trong file đó (internal linkage); thành viên dữ liệu static dùng chung cho mọi đối tượng; hàm thành viên static không có this.",
+      "key_points": [
+        "A static local variable is initialized once, the first time control passes through it, and lives until the program ends; since C++11 that initialization is thread-safe.",
+        "At namespace scope, static gives internal linkage: the name is visible only in that translation unit (an unnamed namespace does the same).",
+        "A static data member is shared by all objects of the class; since C++17 it can be declared inline static inside the class.",
+        "A static member function has no this pointer, so it can only access static members directly."
+      ],
+      "pitfalls": [
+        "Chỉ nhớ một nghĩa của static"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/storage_duration",
+        "https://en.cppreference.com/w/cpp/language/static"
+      ],
+      "verified": "2026-12-03",
+      "example": "int nextId() {\n  static int counter = 0;  // initialized once\n  return ++counter;\n}\nstruct Widget {\n  inline static int created = 0;  // shared by all Widgets\n};"
+    },
+    {
+      "id": "cpp-core-namespace",
+      "track": "cpp",
+      "concept": "Namespaces and why to avoid using namespace std",
+      "summary": "Namespace gom tên để tránh trùng (std::sort, mylib::sort). using namespace std; kéo mọi tên của std vào phạm vi hiện tại, dễ gây xung đột tên; tuyệt đối không dùng trong header. Có thể dùng using-declaration cho từng tên (using std::cout;) trong file .cpp.",
+      "key_points": [
+        "Namespaces group names to avoid collisions between libraries, such as std::sort and mylib::sort.",
+        "using namespace std; pulls every std name into scope and can cause ambiguous calls or silently pick the wrong function.",
+        "It must never appear in a header because every file that includes the header inherits it.",
+        "In a .cpp file, a narrow using-declaration like using std::cout; or a namespace alias is acceptable."
+      ],
+      "pitfalls": [
+        "Viết using namespace std; ở đầu mọi file kể cả header"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/namespace",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#sf7-dont-write-using-namespace-at-global-scope-in-a-header-file"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-core-struct-class",
+      "track": "cpp",
+      "concept": "struct vs class in C++",
+      "summary": "Trong C++, struct và class gần như giống hệt: khác duy nhất là truy cập và kiểu kế thừa mặc định (struct là public, class là private). Theo quy ước, struct dùng cho dữ liệu đơn giản không có bất biến, class dùng khi có dữ liệu private và bất biến cần bảo vệ.",
+      "key_points": [
+        "The only language difference is the default access: struct members and base classes are public by default, class members are private.",
+        "Both can have constructors, member functions, inheritance and virtual functions.",
+        "By convention, struct is used for plain data aggregates and class for types with invariants and private data.",
+        "The C++ Core Guidelines recommend class when any member is non-public."
+      ],
+      "pitfalls": [
+        "Nói struct không có hàm thành viên hay không kế thừa được"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/class",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c2-use-class-if-the-class-has-an-invariant-use-struct-if-the-data-members-can-vary-independently"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-core-enum-class",
+      "track": "cpp",
+      "concept": "enum vs enum class",
+      "summary": "enum cũ đưa tên giá trị ra phạm vi ngoài (dễ trùng tên) và tự đổi ngầm sang int. enum class (scoped enum) giữ tên trong phạm vi của nó (Color::Red), không tự đổi sang int, và cho chọn kiểu nền (enum class Status : uint8_t).",
+      "key_points": [
+        "A plain enum leaks its enumerator names into the enclosing scope and converts implicitly to int.",
+        "enum class is scoped, so values are written Color::Red, and it does not convert implicitly to int.",
+        "You can specify the underlying type, for example enum class Status : uint8_t, which also allows forward declaration.",
+        "To get the number you use static_cast<int>(value)."
+      ],
+      "pitfalls": [
+        "So sánh trực tiếp enum class với int mà không ép kiểu"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/enum"
+      ],
+      "verified": "2026-12-03",
+      "example": "enum class Color { Red, Green };\nenum class Fruit { Apple, Orange };\nColor c = Color::Red;\n// int x = c;                 // error\nint x = static_cast<int>(c);  // OK"
+    },
+    {
+      "id": "cpp-core-ub",
+      "track": "cpp",
+      "concept": "What is undefined behavior? Give examples.",
+      "summary": "Undefined behavior (UB) là khi chương trình vi phạm quy tắc ngôn ngữ mà chuẩn không quy định kết quả: chương trình có thể chạy đúng, sai, hay crash, và trình biên dịch được phép giả định UB không xảy ra khi tối ưu. Ví dụ: truy cập ngoài mảng, giải tham chiếu con trỏ null, tràn số có dấu, dùng bộ nhớ đã giải phóng, đọc biến chưa khởi tạo, data race.",
+      "key_points": [
+        "Undefined behavior means the standard places no requirements on what happens, so the program may work, crash or produce wrong results.",
+        "Examples: out-of-bounds access, dereferencing nullptr, signed integer overflow, use-after-free, reading an uninitialized variable and data races.",
+        "Optimizers assume UB never happens, so a bug can appear only in release builds.",
+        "I catch it with warnings, -fsanitize=address,undefined and tools like Valgrind, and avoid it with containers, at() and RAII."
+      ],
+      "pitfalls": [
+        "Nói \"chạy được trên máy tui là đúng\""
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/ub",
+        "https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html"
+      ],
+      "verified": "2026-12-03",
+      "example": "int arr[3] = {1, 2, 3};\nint x = arr[3];          // UB: out of bounds\nint big = INT_MAX;\nbig + 1;                 // UB: signed overflow"
+    },
+    {
+      "id": "cpp-core-casts",
+      "track": "cpp",
+      "concept": "The four C++ casts: static_cast, dynamic_cast, const_cast, reinterpret_cast",
+      "summary": "static_cast cho chuyển đổi kiểm lúc biên dịch (số học, ép lên/xuống lớp không kiểm). dynamic_cast ép xuống lớp con có kiểm lúc chạy cho lớp đa hình: con trỏ trả nullptr, tham chiếu ném std::bad_cast. const_cast bỏ const (sửa đối tượng vốn là const là UB). reinterpret_cast diễn giải lại bit, rất nguy hiểm. Nên dùng thay cho ép kiểu kiểu C vì rõ ý và dễ tìm.",
+      "key_points": [
+        "static_cast does compile-time checked conversions such as double to int or pointer upcasts, and unchecked downcasts.",
+        "dynamic_cast does a runtime-checked downcast for polymorphic types: it returns nullptr for pointers or throws std::bad_cast for references.",
+        "const_cast adds or removes const; modifying an object that was originally declared const is undefined behavior.",
+        "reinterpret_cast reinterprets bits between unrelated pointer types and is for low-level code; named casts are preferred over C-style casts because they state intent and are easy to search."
+      ],
+      "pitfalls": [
+        "Dùng ép kiểu kiểu C (T)x cho mọi trường hợp",
+        "Dùng dynamic_cast với lớp không có hàm virtual"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/static_cast",
+        "https://en.cppreference.com/w/cpp/language/dynamic_cast",
+        "https://en.cppreference.com/w/cpp/language/const_cast",
+        "https://en.cppreference.com/w/cpp/language/reinterpret_cast"
+      ],
+      "verified": "2026-12-03",
+      "example": "Base* b = new Derived();\nif (auto* d = dynamic_cast<Derived*>(b)) {\n  d->onlyInDerived();   // safe: checked at runtime\n}\ndouble pi = 3.14;\nint n = static_cast<int>(pi);  // 3"
+    },
+    {
+      "id": "cpp-core-inline-macro",
+      "track": "cpp",
+      "concept": "inline functions vs macros",
+      "summary": "Từ khóa inline ngày nay chủ yếu cho phép định nghĩa hàm ở header được include nhiều nơi mà không vi phạm ODR; trình biên dịch tự quyết có chèn mã hay không. Macro (#define) chỉ thay chữ, không kiểm kiểu, có thể tính đối số nhiều lần; nên thay bằng hàm inline, constexpr hoặc template.",
+      "key_points": [
+        "inline mainly allows a function to be defined in a header included by many files without breaking the ODR.",
+        "Whether a call is actually inlined is the compiler's decision, based on optimization settings.",
+        "Macros are text substitution: no type checking, no scope, and arguments may be evaluated several times.",
+        "I prefer constexpr variables, inline or constexpr functions and templates over macros, and keep macros for include guards and conditional compilation."
+      ],
+      "pitfalls": [
+        "Nghĩ inline bắt buộc trình biên dịch chèn mã"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/inline",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#es31-dont-use-macros-for-constants-or-functions"
+      ],
+      "verified": "2026-12-03",
+      "example": "#define SQUARE(x) x * x\nint r = SQUARE(1 + 2);   // 1 + 2 * 1 + 2 = 5, not 9\nconstexpr int square(int x) { return x * x; }  // correct: 9"
+    },
+    {
+      "id": "cpp-ptr-vs-ref",
+      "track": "cpp",
+      "concept": "Pointer vs reference: what is the difference?",
+      "summary": "Tham chiếu (reference) là tên khác của một đối tượng có sẵn: phải khởi tạo ngay, không gán lại sang đối tượng khác, không có tham chiếu null. Con trỏ lưu địa chỉ: có thể null, đổi sang trỏ chỗ khác, có số học con trỏ. Dùng tham chiếu khi đối tượng bắt buộc phải có, dùng con trỏ khi có thể không có hoặc cần đổi.",
+      "key_points": [
+        "A reference is an alias for an existing object: it must be initialized, cannot be reseated and cannot be null.",
+        "A pointer stores an address: it can be nullptr, can be reassigned and supports pointer arithmetic.",
+        "Syntax differs: a reference is used like the object itself, a pointer needs * to dereference and -> for members.",
+        "I use references for parameters that must exist and pointers when \"no object\" is a valid case or the target can change."
+      ],
+      "pitfalls": [
+        "Nói tham chiếu là \"con trỏ hằng\" mà không nêu khác biệt về null và cú pháp"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/reference",
+        "https://en.cppreference.com/w/cpp/language/pointer",
+        "https://isocpp.org/wiki/faq/references"
+      ],
+      "verified": "2026-12-03",
+      "example": "int a = 1, b = 2;\nint& r = a;   // r is another name for a\nr = b;        // assigns 2 to a, does NOT rebind r\nint* p = &a;\np = &b;       // p now points to b\np = nullptr;  // allowed"
+    },
+    {
+      "id": "cpp-ptr-params",
+      "track": "cpp",
+      "concept": "Pass by value, by reference, by const reference or by pointer?",
+      "summary": "Truyền theo giá trị tạo bản sao (hợp với kiểu nhỏ như int, double). Truyền const T& để đọc đối tượng lớn mà không sao chép (string, vector). Truyền T& khi hàm cần sửa đối tượng của người gọi. Truyền con trỏ khi đối số có thể không có (nullptr).",
+      "key_points": [
+        "Pass small, cheap types like int or double by value.",
+        "Pass large objects that are only read, such as std::string or std::vector, by const reference to avoid copying.",
+        "Pass by non-const reference when the function must modify the caller's object.",
+        "Pass a pointer when the argument is optional (may be nullptr); for \"sink\" parameters that are stored, pass by value and std::move them."
+      ],
+      "pitfalls": [
+        "Truyền vector theo giá trị trong hàm gọi nhiều lần",
+        "Dùng T& cho tham số chỉ đọc khiến không truyền được giá trị tạm"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f15-prefer-simple-and-conventional-ways-of-passing-information",
+        "https://en.cppreference.com/w/cpp/language/reference"
+      ],
+      "verified": "2026-12-03",
+      "example": "void print(const std::vector<int>& v);  // read only, no copy\nvoid fill(std::vector<int>& v);         // modifies caller's vector\nvoid draw(const Shape* s);              // s may be nullptr"
+    },
+    {
+      "id": "cpp-ptr-const-pointer",
+      "track": "cpp",
+      "concept": "const int* vs int* const vs const int* const",
+      "summary": "Đọc từ phải sang trái: const int* p là con trỏ tới int hằng (không sửa *p, nhưng đổi p được); int* const p là con trỏ hằng (không đổi p, nhưng sửa *p được); const int* const p là không đổi được cả hai.",
+      "key_points": [
+        "const int* p (same as int const* p) is a pointer to a const int: *p cannot be modified, but p can point elsewhere.",
+        "int* const p is a const pointer: p cannot be reseated, but *p can be modified.",
+        "const int* const p is both: neither p nor *p can change.",
+        "Reading the declaration right to left makes it easy: \"p is a const pointer to int\"."
+      ],
+      "pitfalls": [
+        "Nhầm vị trí const nên nói ngược nghĩa"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/pointer",
+        "https://en.cppreference.com/w/cpp/language/cv"
+      ],
+      "verified": "2026-12-03",
+      "example": "int a = 1, b = 2;\nconst int* p1 = &a;  // *p1 = 5; error,  p1 = &b; OK\nint* const p2 = &a;  // *p2 = 5; OK,     p2 = &b; error"
+    },
+    {
+      "id": "cpp-ptr-nullptr",
+      "track": "cpp",
+      "concept": "nullptr vs NULL vs 0",
+      "summary": "NULL là macro có giá trị 0, nên khi có hai hàm nạp chồng f(int) và f(char*), f(NULL) gọi nhầm f(int). nullptr (C++11) có kiểu riêng std::nullptr_t, đổi được sang mọi kiểu con trỏ nhưng không sang int, nên luôn chọn đúng hàm nhận con trỏ.",
+      "key_points": [
+        "NULL is a macro that expands to 0 or a similar integer constant, so it behaves like an integer.",
+        "With overloads f(int) and f(char*), f(NULL) can call f(int), which is surprising.",
+        "nullptr has its own type, std::nullptr_t, converts to any pointer type but not to int.",
+        "In modern C++ I always use nullptr."
+      ],
+      "pitfalls": [
+        "Vẫn dùng NULL hoặc 0 cho con trỏ"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/nullptr",
+        "https://en.cppreference.com/w/cpp/types/NULL"
+      ],
+      "verified": "2026-12-03",
+      "example": "void f(int);\nvoid f(char*);\nf(NULL);     // calls f(int) (or is ambiguous)\nf(nullptr);  // calls f(char*)"
+    },
+    {
+      "id": "cpp-ptr-arrays-decay",
+      "track": "cpp",
+      "concept": "Arrays, pointer arithmetic and array-to-pointer decay",
+      "summary": "Khi truyền mảng C vào hàm, mảng \"phân rã\" thành con trỏ tới phần tử đầu, mất thông tin kích thước (sizeof trong hàm cho kích thước con trỏ). p + 1 tiến thêm sizeof(T) byte, arr[i] tương đương *(arr + i). Nên dùng std::array, std::vector hoặc std::span (C++20).",
+      "key_points": [
+        "A C array decays to a pointer to its first element when passed to a function, so the size is lost.",
+        "Inside such a function sizeof(arr) gives the size of a pointer, not of the array.",
+        "Pointer arithmetic is scaled by the element size: p + 1 moves by sizeof(T) bytes, and arr[i] means *(arr + i).",
+        "I prefer std::array, std::vector or std::span (C++20), which keep the size and support bounds-checked access."
+      ],
+      "pitfalls": [
+        "Dùng sizeof(arr)/sizeof(arr[0]) bên trong hàm nhận mảng"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/array",
+        "https://en.cppreference.com/w/cpp/container/span"
+      ],
+      "verified": "2026-12-03",
+      "example": "void f(int arr[]) {          // really int* arr\n  sizeof(arr);               // size of a pointer (e.g. 8)\n}\nint a[10];\nsizeof(a) / sizeof(a[0]);    // 10, only works in this scope"
+    },
+    {
+      "id": "cpp-ptr-dangling",
+      "track": "cpp",
+      "concept": "Dangling pointers and references",
+      "summary": "Con trỏ/tham chiếu \"treo\" (dangling) trỏ tới đối tượng đã bị hủy. Nguyên nhân hay gặp: trả về tham chiếu hoặc con trỏ tới biến cục bộ, dùng con trỏ sau delete, giữ con trỏ/iterator vào vector rồi vector cấp phát lại. Dùng nó là undefined behavior.",
+      "key_points": [
+        "A dangling pointer or reference refers to an object whose lifetime has ended; using it is undefined behavior.",
+        "Common causes: returning a reference or pointer to a local variable, using a pointer after delete, and keeping pointers into a vector that later reallocates.",
+        "Fixes: return by value, let smart pointers own heap objects, and re-acquire pointers or iterators after modifying a container.",
+        "Compiler warnings and AddressSanitizer's use-after-free and use-after-return checks help find them."
+      ],
+      "pitfalls": [
+        "Trả về const std::string& tới biến cục bộ"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/reference",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f43-never-directly-or-indirectly-return-a-pointer-or-a-reference-to-a-local-object"
+      ],
+      "verified": "2026-12-03",
+      "example": "int& bad() {\n  int x = 42;\n  return x;           // dangling reference\n}\nstd::vector<int> v{1, 2};\nint* p = &v[0];\nv.push_back(3);       // may reallocate: p now dangles"
+    },
+    {
+      "id": "cpp-ptr-this",
+      "track": "cpp",
+      "concept": "The this pointer",
+      "summary": "this là con trỏ tới đối tượng hiện tại trong hàm thành viên không static. Dùng để phân biệt thành viên với tham số cùng tên, trả *this để gọi nối tiếp (như operator=), và truyền chính đối tượng cho hàm khác. Trong hàm thành viên const, this là con trỏ tới đối tượng const.",
+      "key_points": [
+        "this is a pointer to the object on which a non-static member function was called.",
+        "It disambiguates members from parameters with the same name, as in this->name = name.",
+        "Returning *this by reference enables chaining and is the convention for operator=.",
+        "In a const member function this points to a const object, which is why such functions cannot modify members."
+      ],
+      "pitfalls": [
+        "Dùng this trong hàm static"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/this"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Counter {\n  int value = 0;\npublic:\n  Counter& add(int value) {\n    this->value += value;\n    return *this;      // allows c.add(1).add(2)\n  }\n};"
+    },
+    {
+      "id": "cpp-ptr-callbacks",
+      "track": "cpp",
+      "concept": "Function pointers, std::function and lambdas as callbacks",
+      "summary": "Con trỏ hàm (int (*fp)(int)) chỉ trỏ tới hàm thường. std::function<int(int)> chứa được mọi thứ gọi được (hàm, lambda có capture, functor) nhưng có chi phí nhỏ do type erasure. Muốn không tốn chi phí thì nhận callable bằng tham số template.",
+      "key_points": [
+        "A function pointer like int (*fp)(int) can point to a free function or a captureless lambda.",
+        "std::function<int(int)> can store any callable with that signature, including lambdas with captures and function objects.",
+        "std::function uses type erasure, so it has some overhead and may allocate.",
+        "For maximum performance, generic code takes the callable as a template parameter, as STL algorithms do."
+      ],
+      "pitfalls": [
+        "Không biết lambda có capture không đổi được sang con trỏ hàm"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/utility/functional/function",
+        "https://en.cppreference.com/w/cpp/language/pointer"
+      ],
+      "verified": "2026-12-03",
+      "example": "int twice(int x) { return 2 * x; }\nint (*fp)(int) = twice;\nint base = 10;\nstd::function<int(int)> f = [base](int x) { return base + x; };"
+    },
+    {
+      "id": "cpp-ptr-void-ptr",
+      "track": "cpp",
+      "concept": "void* and why modern C++ rarely uses it",
+      "summary": "void* là con trỏ \"không kiểu\", trỏ được tới mọi dữ liệu nhưng phải ép về đúng kiểu trước khi dùng, không có kiểm tra. Thường gặp trong API C (malloc, pthread_create). C++ dùng template, đa hình hoặc std::any/std::variant để vừa tổng quát vừa an toàn kiểu.",
+      "key_points": [
+        "void* can hold the address of any object but carries no type information.",
+        "It must be cast back to the correct type before use, and a wrong cast is undefined behavior.",
+        "It appears mainly in C APIs such as malloc or pthread_create.",
+        "C++ code uses templates, virtual functions, std::variant or std::any for generic, type-safe code."
+      ],
+      "pitfalls": [
+        "Dùng void* để viết hàm \"tổng quát\" trong code C++ mới"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/pointer",
+        "https://en.cppreference.com/w/cpp/utility/any"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-mem-stack-heap",
+      "track": "cpp",
+      "concept": "Stack vs heap memory",
+      "summary": "Stack lưu biến cục bộ (thời gian sống tự động): cấp phát rất nhanh, tự giải phóng khi ra khỏi phạm vi, nhưng nhỏ (thường vài MB), đệ quy quá sâu gây stack overflow. Heap (free store) cấp phát động bằng new hoặc qua container: lớn hơn, chậm hơn, thời gian sống do mình quản lý (nên giao cho RAII).",
+      "key_points": [
+        "Local variables have automatic storage, usually on the stack: allocation is very fast and they are freed automatically at the end of the scope.",
+        "The stack is small, typically a few megabytes, so deep recursion or huge local arrays can cause a stack overflow.",
+        "Heap memory is allocated dynamically with new or by containers like std::vector; it is larger but allocation is slower.",
+        "Heap lifetime is explicit, so I tie it to an owner using RAII types like std::vector or std::unique_ptr."
+      ],
+      "pitfalls": [
+        "Khai báo mảng cục bộ hàng triệu phần tử",
+        "Nghĩ new luôn cần thiết để tạo đối tượng"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/storage_duration",
+        "https://en.cppreference.com/w/cpp/language/new"
+      ],
+      "verified": "2026-12-03",
+      "example": "void f() {\n  int x = 5;                          // stack, freed at }\n  auto p = std::make_unique<int>(5);  // heap, freed by unique_ptr at }\n  std::vector<int> v(1000000);        // vector object on stack, elements on heap\n}"
+    },
+    {
+      "id": "cpp-mem-layout",
+      "track": "cpp",
+      "concept": "Memory layout of a running C++ program",
+      "summary": "Một tiến trình thường có: vùng code (text) chứa lệnh máy; vùng data chứa biến toàn cục/static đã khởi tạo; vùng BSS chứa biến toàn cục/static khởi tạo bằng 0; heap cho cấp phát động; stack cho các lời gọi hàm và biến cục bộ. Đây là bố cục điển hình, chi tiết tùy hệ điều hành.",
+      "key_points": [
+        "The text segment holds the compiled machine code.",
+        "The data segment holds initialized global and static variables; BSS holds zero-initialized ones.",
+        "The heap holds dynamically allocated memory.",
+        "The stack holds function call frames, local variables and return addresses; this layout is typical but platform-specific."
+      ],
+      "pitfalls": [
+        "Nghĩ biến static cục bộ nằm trên stack"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/storage_duration",
+        "https://en.wikipedia.org/wiki/Data_segment"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-mem-new-malloc",
+      "track": "cpp",
+      "concept": "new/delete vs malloc/free",
+      "summary": "new cấp phát và gọi constructor, trả về con trỏ đúng kiểu, ném std::bad_alloc khi hết bộ nhớ. malloc chỉ cấp byte thô, trả void*, trả NULL khi thất bại, không gọi constructor. Không trộn lẫn (delete thứ malloc cấp là UB), và new[] phải đi với delete[].",
+      "key_points": [
+        "new allocates memory and calls the constructor, returning a typed pointer; delete calls the destructor and frees memory.",
+        "malloc only allocates raw bytes, returns void*, and does not construct objects; free does not call destructors.",
+        "new throws std::bad_alloc on failure while malloc returns NULL.",
+        "Never mix them, and always pair new[] with delete[]; in modern C++ I rarely write either and use containers or make_unique instead."
+      ],
+      "pitfalls": [
+        "Dùng delete cho mảng cấp bằng new[]"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/new",
+        "https://en.cppreference.com/w/cpp/language/delete",
+        "https://en.cppreference.com/w/cpp/memory/c/malloc"
+      ],
+      "verified": "2026-12-03",
+      "example": "int* one = new int(5);\ndelete one;\nint* many = new int[10];\ndelete[] many;        // not delete many"
+    },
+    {
+      "id": "cpp-mem-leak",
+      "track": "cpp",
+      "concept": "What is a memory leak and how do you find it?",
+      "summary": "Rò rỉ bộ nhớ là khi cấp phát mà không giải phóng, thường do mất con trỏ cuối cùng hoặc lỗi/return sớm bỏ qua delete. Với server chạy lâu, bộ nhớ tăng dần đến khi hết. Phát hiện bằng Valgrind (memcheck) hoặc AddressSanitizer/LeakSanitizer; phòng tránh bằng RAII, smart pointer và container.",
+      "key_points": [
+        "A memory leak is heap memory that is never freed because the last pointer to it is lost.",
+        "Typical causes: an early return or exception skips delete, or a raw pointer is overwritten.",
+        "In long-running services leaks make memory usage grow until the process is killed.",
+        "I detect leaks with Valgrind memcheck or AddressSanitizer/LeakSanitizer, and prevent them with RAII, smart pointers and containers."
+      ],
+      "pitfalls": [
+        "Chỉ nói \"nhớ gọi delete\" mà không nói RAII"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://valgrind.org/docs/manual/quick-start.html",
+        "https://clang.llvm.org/docs/LeakSanitizer.html"
+      ],
+      "verified": "2026-12-03",
+      "example": "void process() {\n  int* data = new int[100];\n  if (error()) return;   // leak: delete[] never runs\n  delete[] data;\n}\n// Fix: std::vector<int> data(100);"
+    },
+    {
+      "id": "cpp-mem-raii",
+      "track": "cpp",
+      "concept": "What is RAII?",
+      "summary": "RAII (Resource Acquisition Is Initialization): gắn tài nguyên (bộ nhớ, file, mutex, socket) với thời gian sống của một đối tượng; lấy tài nguyên trong constructor, trả trong destructor. Vì destructor tự chạy khi ra khỏi phạm vi, kể cả khi có ngoại lệ, tài nguyên không bao giờ bị rò.",
+      "key_points": [
+        "RAII ties a resource to an object's lifetime: acquire in the constructor, release in the destructor.",
+        "Destructors run automatically when an object goes out of scope, including during stack unwinding after an exception.",
+        "So resources are released on every path without manual cleanup code.",
+        "Standard examples: std::vector and std::string for memory, std::unique_ptr, std::lock_guard for mutexes and std::fstream for files."
+      ],
+      "pitfalls": [
+        "Chỉ đọc tên viết tắt mà không giải thích được vì sao an toàn với ngoại lệ"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/raii",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii-resource-acquisition-is-initialization"
+      ],
+      "verified": "2026-12-03",
+      "example": "class File {\n  FILE* f;\npublic:\n  explicit File(const char* path) : f(std::fopen(path, \"r\")) {\n    if (!f) throw std::runtime_error(\"cannot open\");\n  }\n  ~File() { std::fclose(f); }     // always runs\n  File(const File&) = delete;\n  File& operator=(const File&) = delete;\n};"
+    },
+    {
+      "id": "cpp-mem-unique-ptr",
+      "track": "cpp",
+      "concept": "std::unique_ptr",
+      "summary": "unique_ptr sở hữu độc quyền một đối tượng trên heap và xóa nó khi unique_ptr bị hủy. Không sao chép được, chỉ chuyển quyền sở hữu bằng std::move. Với deleter mặc định nó không tốn thêm chi phí so với con trỏ thường. Đây là lựa chọn mặc định cho con trỏ sở hữu; tạo bằng std::make_unique.",
+      "key_points": [
+        "std::unique_ptr has exclusive ownership and deletes the object when it is destroyed.",
+        "It cannot be copied, only moved, which makes ownership transfer explicit with std::move.",
+        "With the default deleter it has the same size and speed as a raw pointer.",
+        "It is my default owning pointer, created with std::make_unique, and it supports custom deleters, for example for FILE*."
+      ],
+      "pitfalls": [
+        "Cố sao chép unique_ptr",
+        "Dùng shared_ptr khi không thật sự cần chia sẻ"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/memory/unique_ptr",
+        "https://en.cppreference.com/w/cpp/memory/unique_ptr/make_unique"
+      ],
+      "verified": "2026-12-03",
+      "example": "auto p = std::make_unique<Widget>(42);\n// auto q = p;            // error: not copyable\nauto q = std::move(p);     // ownership moved, p is now null\nstd::vector<std::unique_ptr<Shape>> shapes;"
+    },
+    {
+      "id": "cpp-mem-shared-ptr",
+      "track": "cpp",
+      "concept": "std::shared_ptr and reference counting",
+      "summary": "shared_ptr cho nhiều chủ cùng sở hữu một đối tượng. Nó có một control block giữ bộ đếm tham chiếu mạnh và yếu; đối tượng bị xóa khi shared_ptr cuối cùng biến mất. Việc tăng giảm bộ đếm là nguyên tử (an toàn đa luồng) nhưng truy cập đối tượng thì không. Chi phí cao hơn unique_ptr.",
+      "key_points": [
+        "std::shared_ptr allows several owners; the object is destroyed when the last shared_ptr is destroyed or reset.",
+        "It uses a control block that stores the strong and weak reference counts and the deleter.",
+        "Count updates are atomic, so copying shared_ptrs across threads is safe, but the pointed-to object is not automatically thread-safe.",
+        "It costs more than unique_ptr (control block, atomic operations), so I use it only when ownership is truly shared."
+      ],
+      "pitfalls": [
+        "Dùng shared_ptr mặc định cho mọi thứ",
+        "Nghĩ shared_ptr làm đối tượng bên trong an toàn đa luồng"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/memory/shared_ptr",
+        "https://en.cppreference.com/w/cpp/memory/shared_ptr/make_shared"
+      ],
+      "verified": "2026-12-03",
+      "example": "auto a = std::make_shared<Session>();\nauto b = a;                  // use_count() == 2\nb.reset();                   // use_count() == 1\n// Session deleted when a goes out of scope"
+    },
+    {
+      "id": "cpp-mem-weak-ptr",
+      "track": "cpp",
+      "concept": "std::weak_ptr and reference cycles",
+      "summary": "Hai đối tượng giữ shared_ptr trỏ lẫn nhau tạo vòng tham chiếu, bộ đếm không bao giờ về 0 nên bị rò. weak_ptr quan sát đối tượng mà không tăng bộ đếm mạnh, dùng để phá vòng (ví dụ con trỏ ngược về cha). Muốn dùng thì gọi lock() để lấy shared_ptr (rỗng nếu đối tượng đã bị xóa).",
+      "key_points": [
+        "If two objects own each other through shared_ptr, their counts never reach zero and both leak.",
+        "std::weak_ptr observes an object without owning it, so it does not increase the strong count.",
+        "Typical use: a child keeps a weak_ptr to its parent, or a cache holds weak_ptrs.",
+        "To use it you call lock(), which returns a shared_ptr that is empty if the object is gone; expired() checks this."
+      ],
+      "pitfalls": [
+        "Dùng weak_ptr trực tiếp mà không lock()"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/memory/weak_ptr"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct Node {\n  std::shared_ptr<Node> child;\n  std::weak_ptr<Node> parent;     // breaks the cycle\n};\nif (auto p = node->parent.lock()) {\n  p->doSomething();\n}"
+    },
+    {
+      "id": "cpp-mem-make-functions",
+      "track": "cpp",
+      "concept": "Why prefer make_unique and make_shared over new?",
+      "summary": "make_unique/make_shared tránh viết new trần, an toàn ngoại lệ hơn (trước C++17, f(unique_ptr<T>(new T), g()) có thể rò nếu g() ném), và make_shared cấp phát đối tượng cùng control block trong một lần nên nhanh hơn. Nhược điểm của make_shared: không truyền deleter tùy chỉnh được, và vùng nhớ của đối tượng chỉ được trả khi weak_ptr cuối cùng hết.",
+      "key_points": [
+        "They avoid naked new in application code, so ownership is clear at the point of allocation.",
+        "They were exception-safe even before C++17's stricter evaluation order rules.",
+        "make_shared allocates the object and the control block in one allocation, which is faster and more cache-friendly.",
+        "Trade-offs: make_shared cannot take a custom deleter, and with one allocation the object's memory is freed only when the last weak_ptr is gone."
+      ],
+      "pitfalls": [
+        "Không nêu được ưu điểm một lần cấp phát của make_shared"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/memory/shared_ptr/make_shared",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r22-use-make_shared-to-make-shared_ptrs"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-mem-errors",
+      "track": "cpp",
+      "concept": "Common memory errors: double free, use-after-free, buffer overflow",
+      "summary": "Giải phóng hai lần (double free), dùng sau khi giải phóng (use-after-free) và ghi tràn bộ đệm (buffer overflow) đều là undefined behavior, có thể gây crash ngẫu nhiên hoặc lỗ hổng bảo mật. Phát hiện bằng AddressSanitizer hoặc Valgrind; phòng bằng RAII, container và truy cập có kiểm biên như at().",
+      "key_points": [
+        "Double free means deleting the same pointer twice; use-after-free means accessing memory after it was freed.",
+        "A buffer overflow writes past the end of an array, corrupting other data or the stack.",
+        "All are undefined behavior and can cause random crashes or security vulnerabilities.",
+        "I find them with AddressSanitizer or Valgrind and prevent them with RAII, containers and bounds-checked access like v.at(i) in debug code."
+      ],
+      "pitfalls": [
+        "Nghĩ đặt con trỏ = nullptr sau delete là giải quyết mọi vấn đề"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://clang.llvm.org/docs/AddressSanitizer.html",
+        "https://en.cppreference.com/w/cpp/language/delete"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-mem-padding",
+      "track": "cpp",
+      "concept": "Why is sizeof(struct) bigger than the sum of its members? (alignment and padding)",
+      "summary": "Mỗi kiểu có yêu cầu căn lề (alignment), ví dụ int thường căn theo 4 byte. Trình biên dịch chèn byte đệm (padding) giữa các thành viên và cuối struct để mỗi thành viên nằm đúng lề. Sắp xếp thành viên từ lớn đến nhỏ thường giảm kích thước.",
+      "key_points": [
+        "Each type has an alignment requirement, for example a 4-byte int usually must start at an address divisible by 4.",
+        "The compiler inserts padding between members and at the end so every member and array element stays aligned.",
+        "struct { char c; int i; char d; } is usually 12 bytes, while ordering it as { int i; char c; char d; } usually gives 8.",
+        "alignof and sizeof show the real values; layout matters for memory usage, network messages and binary file formats."
+      ],
+      "pitfalls": [
+        "Gửi struct qua mạng bằng memcpy mà không tính padding và thứ tự byte"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/object",
+        "https://en.cppreference.com/w/cpp/language/alignof"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct A { char c; int i; char d; };  // usually sizeof == 12\nstruct B { int i; char c; char d; };  // usually sizeof == 8"
+    },
+    {
+      "id": "cpp-mem-raw-pointers",
+      "track": "cpp",
+      "concept": "When is a raw pointer still appropriate in modern C++?",
+      "summary": "Quy ước hiện đại: con trỏ thường (T*) nghĩa là không sở hữu. Dùng nó để quan sát đối tượng do người khác sở hữu, cho tham số có thể null, và khi làm việc với API C. Quyền sở hữu luôn thể hiện bằng unique_ptr, shared_ptr hoặc container.",
+      "key_points": [
+        "In modern C++ a raw pointer means \"non-owning\": it observes an object that someone else owns.",
+        "It is fine for optional parameters, for example void draw(const Shape* s), and for interfacing with C APIs.",
+        "Ownership is expressed with std::unique_ptr, std::shared_ptr or containers, never with a raw pointer that must be deleted.",
+        "The C++ Core Guidelines state this rule explicitly (R.3: a raw pointer is non-owning)."
+      ],
+      "pitfalls": [
+        "Nói \"không bao giờ dùng con trỏ thường\""
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r3-a-raw-pointer-a-t-is-non-owning"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-class-ctors",
+      "track": "cpp",
+      "concept": "What kinds of constructors does C++ have?",
+      "summary": "Các loại constructor: mặc định (không đối số), có tham số, sao chép (copy, nhận const T&), di chuyển (move, nhận T&&), ủy quyền (delegating, gọi constructor khác cùng lớp) và chuyển đổi (một đối số, cho phép đổi kiểu ngầm nếu không explicit). Trình biên dịch tự sinh một số constructor khi mình không khai báo.",
+      "key_points": [
+        "Default constructor takes no arguments; a parameterized constructor takes arguments.",
+        "The copy constructor T(const T&) creates a copy; the move constructor T(T&&) steals resources from a temporary.",
+        "A delegating constructor calls another constructor of the same class in its initializer list.",
+        "A single-argument constructor is also a converting constructor unless it is marked explicit."
+      ],
+      "pitfalls": [
+        "Không phân biệt copy constructor với copy assignment"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/constructor",
+        "https://en.cppreference.com/w/cpp/language/copy_constructor",
+        "https://en.cppreference.com/w/cpp/language/move_constructor"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Point {\n  int x_, y_;\npublic:\n  Point() : Point(0, 0) {}                  // delegating\n  Point(int x, int y) : x_(x), y_(y) {}     // parameterized\n  Point(const Point&) = default;            // copy\n  Point(Point&&) noexcept = default;        // move\n};"
+    },
+    {
+      "id": "cpp-class-init-list",
+      "track": "cpp",
+      "concept": "Member initializer lists and the order of initialization",
+      "summary": "Danh sách khởi tạo thành viên khởi tạo trực tiếp thay vì tạo mặc định rồi gán trong thân constructor, nên hiệu quả hơn; bắt buộc với thành viên const, thành viên tham chiếu, thành viên không có constructor mặc định và lớp cha. Thành viên được khởi tạo theo thứ tự khai báo trong lớp, không theo thứ tự viết trong danh sách.",
+      "key_points": [
+        "The member initializer list initializes members directly instead of default-constructing and then assigning in the body.",
+        "It is required for const members, reference members, members without a default constructor, and base classes.",
+        "Members are initialized in the order they are declared in the class, not the order written in the list.",
+        "Compilers warn about mismatched order with -Wreorder, because using one member to initialize another can read an uninitialized value."
+      ],
+      "pitfalls": [
+        "Khởi tạo thành viên này bằng thành viên khai báo sau nó"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/constructor",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c47-define-and-initialize-member-variables-in-the-order-of-member-declaration"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Buffer {\n  size_t size_;\n  int* data_;          // declared after size_\npublic:\n  explicit Buffer(size_t n) : size_(n), data_(new int[size_]) {}  // OK: size_ set first\n  ~Buffer() { delete[] data_; }\n};"
+    },
+    {
+      "id": "cpp-class-explicit",
+      "track": "cpp",
+      "concept": "What does the explicit keyword do?",
+      "summary": "Constructor một đối số cho phép trình biên dịch tự đổi kiểu ngầm, ví dụ hàm nhận Buffer lại được gọi với số 42. Đánh dấu explicit để chặn chuyển đổi ngầm đó, chỉ cho tạo đối tượng khi viết rõ. Cũng dùng được cho toán tử chuyển kiểu như explicit operator bool().",
+      "key_points": [
+        "A single-argument constructor allows implicit conversions, so void send(Buffer b); send(42); compiles if Buffer(int) exists.",
+        "explicit forbids those implicit conversions; the caller must write Buffer(42) or Buffer{42}.",
+        "It prevents surprising bugs and makes code clearer, so single-argument constructors should be explicit by default.",
+        "explicit also applies to conversion operators, for example explicit operator bool() in smart pointers and streams."
+      ],
+      "pitfalls": [
+        "Không biết vì sao std::vector<int> v = 10; không biên dịch được"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/explicit",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c46-by-default-declare-single-argument-constructors-explicit"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct Buffer { explicit Buffer(size_t n); };\nvoid send(Buffer b);\n// send(42);         // error thanks to explicit\nsend(Buffer(42));    // OK"
+    },
+    {
+      "id": "cpp-class-destructor",
+      "track": "cpp",
+      "concept": "Destructors: when are they called and in what order?",
+      "summary": "Destructor của đối tượng cục bộ chạy khi ra khỏi phạm vi, theo thứ tự ngược với lúc tạo; đối tượng trên heap bị hủy khi delete; đối tượng tạm bị hủy ở cuối biểu thức. Thân destructor chạy trước, sau đó thành viên bị hủy theo thứ tự ngược khai báo, rồi tới lớp cha. Destructor không nên ném ngoại lệ (mặc định là noexcept).",
+      "key_points": [
+        "Automatic objects are destroyed at the end of their scope, in reverse order of construction.",
+        "Heap objects are destroyed by delete, or by their owning smart pointer; temporaries at the end of the full expression.",
+        "The destructor body runs first, then members are destroyed in reverse declaration order, then base classes.",
+        "Destructors are implicitly noexcept and should not throw, because throwing during stack unwinding calls std::terminate."
+      ],
+      "pitfalls": [
+        "Nghĩ thành viên bị hủy trước khi thân destructor chạy"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/destructor"
+      ],
+      "verified": "2026-12-03",
+      "example": "{\n  A a;   // constructed 1st\n  B b;   // constructed 2nd\n}        // ~B() runs, then ~A()"
+    },
+    {
+      "id": "cpp-class-rule-of-five",
+      "track": "cpp",
+      "concept": "Rule of three, rule of five and rule of zero",
+      "summary": "Rule of three: nếu lớp cần tự viết một trong destructor, copy constructor, copy assignment thì gần như chắc cần cả ba (thường vì lớp quản lý tài nguyên). Rule of five thêm move constructor và move assignment. Rule of zero: tốt nhất dùng thành viên RAII (vector, string, unique_ptr) để không cần tự viết hàm nào.",
+      "key_points": [
+        "Rule of three: if a class needs a custom destructor, copy constructor or copy assignment, it usually needs all three, because it manages a resource.",
+        "Rule of five adds the move constructor and move assignment in C++11.",
+        "Declaring a destructor or copy operation suppresses the implicit move operations, so moves silently become copies.",
+        "Rule of zero: compose the class from RAII members like std::vector, std::string and std::unique_ptr so the compiler-generated functions are correct and you write none."
+      ],
+      "pitfalls": [
+        "Viết destructor giải phóng con trỏ nhưng quên copy constructor"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/rule_of_three",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c21-if-you-define-or-delete-any-copy-move-or-destructor-function-define-or-delete-them-all"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-class-copy-ops",
+      "track": "cpp",
+      "concept": "Copy constructor vs copy assignment operator",
+      "summary": "Copy constructor tạo đối tượng mới từ đối tượng có sẵn (T b = a; hoặc truyền theo giá trị). Copy assignment gán cho đối tượng đã tồn tại (b = a;), nên phải giải phóng tài nguyên cũ và xử lý trường hợp tự gán. Cách an toàn: copy-and-swap.",
+      "key_points": [
+        "The copy constructor builds a new object from an existing one: T b = a;, T b(a);, or pass by value.",
+        "The copy assignment operator replaces the contents of an existing object: b = a;.",
+        "Assignment must release the old resource, handle self-assignment and return *this by reference.",
+        "The copy-and-swap idiom implements assignment safely and gives the strong exception guarantee."
+      ],
+      "pitfalls": [
+        "Nghĩ T b = a; gọi operator="
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/copy_constructor",
+        "https://en.cppreference.com/w/cpp/language/copy_assignment"
+      ],
+      "verified": "2026-12-03",
+      "example": "Widget a;\nWidget b = a;   // copy constructor\nWidget c;\nc = a;          // copy assignment\n\nWidget& operator=(Widget other) {  // copy-and-swap\n  swap(*this, other);\n  return *this;\n}"
+    },
+    {
+      "id": "cpp-class-shallow-deep",
+      "track": "cpp",
+      "concept": "Shallow copy vs deep copy",
+      "summary": "Copy mặc định sao chép từng thành viên. Nếu thành viên là con trỏ sở hữu, hai đối tượng cùng trỏ một vùng nhớ (shallow copy), khi cả hai bị hủy sẽ giải phóng hai lần. Deep copy cấp vùng nhớ mới và chép nội dung. Tốt hơn hết là dùng vector hoặc string để copy tự đúng.",
+      "key_points": [
+        "The compiler-generated copy copies each member; for an owning raw pointer that copies only the address (shallow copy).",
+        "Both objects then share one buffer, so the second destructor frees it again: a double free.",
+        "A deep copy allocates new memory and copies the contents.",
+        "The simplest fix is to store data in std::vector or std::string, whose copies are already deep."
+      ],
+      "pitfalls": [
+        "Không nhận ra lớp có con trỏ sở hữu cần tự viết copy"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/copy_constructor",
+        "https://isocpp.org/wiki/faq/assignment-operators"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Bad {\n  int* data = new int[10];\npublic:\n  ~Bad() { delete[] data; }\n};               // copying Bad -> double free\nclass Good { std::vector<int> data = std::vector<int>(10); };  // deep copy for free"
+    },
+    {
+      "id": "cpp-class-default-delete",
+      "track": "cpp",
+      "concept": "= default and = delete",
+      "summary": "= default yêu cầu trình biên dịch sinh hàm đặc biệt (constructor, copy, move, destructor) dù mình đã khai báo hàm khác. = delete cấm một hàm, ví dụ cấm sao chép lớp sở hữu tài nguyên duy nhất (như mutex, unique_ptr), hoặc cấm một overload không mong muốn.",
+      "key_points": [
+        "= default asks the compiler to generate a special member function explicitly, documenting intent.",
+        "= delete removes a function: calling it is a compile error.",
+        "Typical use: make a class non-copyable by deleting the copy constructor and copy assignment, as std::unique_ptr and std::mutex do.",
+        "It can also block unwanted overloads, for example void setAge(double) = delete;."
+      ],
+      "pitfalls": [
+        "Cấm copy bằng cách đặt copy constructor private mà không định nghĩa (cách cũ)"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/function",
+        "https://en.cppreference.com/w/cpp/language/default_constructor"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Connection {\npublic:\n  Connection() = default;\n  Connection(const Connection&) = delete;\n  Connection& operator=(const Connection&) = delete;\n  Connection(Connection&&) noexcept = default;   // movable\n};"
+    },
+    {
+      "id": "cpp-class-friend",
+      "track": "cpp",
+      "concept": "Friend functions and friend classes",
+      "summary": "friend cho một hàm hoặc lớp bên ngoài truy cập thành viên private. Thường dùng cho operator<< in đối tượng ra stream, hoặc hai lớp gắn chặt với nhau. Dùng nhiều sẽ phá vỡ đóng gói.",
+      "key_points": [
+        "A friend function or class can access the private and protected members of the class that declares it.",
+        "A common use is a non-member operator<< for printing an object to a stream.",
+        "Friendship is granted, not taken, and is not inherited or transitive.",
+        "Overusing friend weakens encapsulation, so I use it only for tightly coupled helpers."
+      ],
+      "pitfalls": [
+        "Nghĩ friend được kế thừa"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/friend"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Point {\n  int x_, y_;\n  friend std::ostream& operator<<(std::ostream& os, const Point& p) {\n    return os << \"(\" << p.x_ << \", \" << p.y_ << \")\";\n  }\n};"
+    },
+    {
+      "id": "cpp-class-const-member",
+      "track": "cpp",
+      "concept": "const member functions and mutable",
+      "summary": "Hàm thành viên const hứa không sửa trạng thái đối tượng, và là hàm duy nhất gọi được trên đối tượng const hoặc tham chiếu const. Thành viên mutable được sửa cả trong hàm const, dùng cho bộ đệm (cache) hoặc mutex. Có thể nạp chồng theo const, ví dụ operator[] trả T& và const T&.",
+      "key_points": [
+        "A const member function promises not to modify the object; inside it, this points to a const object.",
+        "Only const member functions can be called on const objects or through const references, so getters should be const.",
+        "mutable members can change even in const functions, which is used for caches and mutexes.",
+        "Functions can be overloaded on const, like operator[] returning T& and const T&."
+      ],
+      "pitfalls": [
+        "Quên const ở getter nên không gọi được qua const&"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/member_functions",
+        "https://en.cppreference.com/w/cpp/language/cv"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Account {\n  double balance_ = 0;\n  mutable std::mutex m_;\npublic:\n  double balance() const {\n    std::lock_guard<std::mutex> lock(m_);   // OK: m_ is mutable\n    return balance_;\n  }\n};"
+    },
+    {
+      "id": "cpp-class-operators",
+      "track": "cpp",
+      "concept": "Operator overloading: member or non-member?",
+      "summary": "Toán tử =, [], (), -> bắt buộc là hàm thành viên. Toán tử hai ngôi đối xứng như +, == nên viết ngoài lớp để cho phép đổi kiểu ở toán hạng bên trái. operator<< là hàm ngoài lớp (thường là friend) trả về std::ostream&. Giữ ý nghĩa tự nhiên của toán tử; C++20 có operator<=> sinh các phép so sánh.",
+      "key_points": [
+        "operator=, operator[], operator() and operator-> must be member functions.",
+        "Symmetric binary operators like + and == are better as non-members so conversions work on both operands.",
+        "operator<< for printing is a non-member, often a friend, taking and returning std::ostream&.",
+        "Overloads should keep natural meaning; in C++20 defaulting operator<=> generates all comparisons."
+      ],
+      "pitfalls": [
+        "Nạp chồng toán tử với ý nghĩa bất ngờ (ví dụ + để xóa phần tử)"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/operators",
+        "https://en.cppreference.com/w/cpp/language/default_comparisons"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct Money {\n  long cents;\n  auto operator<=>(const Money&) const = default;  // C++20: ==, <, > ...\n};\nMoney operator+(Money a, Money b) { return {a.cents + b.cents}; }"
+    },
+    {
+      "id": "cpp-class-empty-class",
+      "track": "cpp",
+      "concept": "What does the compiler generate for an empty class, and what is its size?",
+      "summary": "Với lớp rỗng, trình biên dịch có thể tự sinh constructor mặc định, copy constructor, copy assignment, move constructor, move assignment và destructor khi chúng được dùng. sizeof một lớp rỗng là 1 (không phải 0) để mỗi đối tượng có địa chỉ riêng.",
+      "key_points": [
+        "The compiler can implicitly declare the default constructor, copy and move constructors, copy and move assignment operators and the destructor.",
+        "They are only defined if they are actually used.",
+        "Declaring some special members changes which others are generated, for example a user-declared copy constructor suppresses the implicit move constructor.",
+        "sizeof an empty class is 1, so distinct objects have distinct addresses."
+      ],
+      "pitfalls": [
+        "Nói sizeof lớp rỗng bằng 0"
+      ],
+      "applies_to": "C++ – Lớp & vòng đời đối tượng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/classes",
+        "https://en.cppreference.com/w/cpp/language/sizeof"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-oop-pillars",
+      "track": "cpp",
+      "concept": "Explain the four pillars of OOP with C++ examples",
+      "summary": "Đóng gói: dữ liệu private, thay đổi qua hàm public có kiểm tra để giữ bất biến. Trừu tượng: lộ ra giao diện (lớp trừu tượng) và giấu chi tiết. Kế thừa: lớp con kế thừa public từ lớp cha theo quan hệ \"is-a\". Đa hình: gọi hàm virtual qua con trỏ hoặc tham chiếu lớp cha, chạy đúng phiên bản của lớp con.",
+      "key_points": [
+        "Encapsulation: keep data private and change it only through public member functions that protect invariants, like a non-negative balance.",
+        "Abstraction: expose an interface, such as an abstract class with pure virtual functions, and hide implementation details.",
+        "Inheritance: a derived class reuses and extends a base class with public inheritance for an \"is-a\" relationship.",
+        "Polymorphism: calling a virtual function through a base pointer or reference runs the derived implementation at runtime."
+      ],
+      "pitfalls": [
+        "Chỉ đọc tên bốn tính chất mà không có ví dụ C++"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.org/wiki/faq/basics-of-inheritance",
+        "https://en.cppreference.com/w/cpp/language/virtual"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Shape {\npublic:\n  virtual double area() const = 0;\n  virtual ~Shape() = default;\n};\nclass Circle : public Shape {\n  double r_;\npublic:\n  explicit Circle(double r) : r_(r) {}\n  double area() const override { return 3.14159 * r_ * r_; }\n};"
+    },
+    {
+      "id": "cpp-oop-vtable",
+      "track": "cpp",
+      "concept": "How do virtual functions work? Explain vtable and vptr.",
+      "summary": "Thường được cài đặt bằng bảng hàm ảo: mỗi lớp có hàm virtual có một vtable chứa địa chỉ các hàm virtual của lớp đó; mỗi đối tượng có một con trỏ ẩn vptr trỏ tới vtable của lớp thật. Gọi hàm virtual qua con trỏ lớp cha sẽ tra vtable lúc chạy (dynamic dispatch). Chi phí: thêm một con trỏ mỗi đối tượng, lời gọi gián tiếp, khó inline. Đây là chi tiết cài đặt, chuẩn không bắt buộc.",
+      "key_points": [
+        "Compilers typically give each polymorphic class a vtable: a table of pointers to its virtual function implementations.",
+        "Each object stores a hidden vptr pointing to the vtable of its dynamic type, set by the constructor.",
+        "A virtual call through a base pointer loads the vptr, looks up the function in the table and calls it: dynamic dispatch.",
+        "Costs: one extra pointer per object, an indirect call and fewer inlining opportunities; the mechanism is an implementation detail, not mandated by the standard."
+      ],
+      "pitfalls": [
+        "Nói vtable nằm trong mỗi đối tượng (thật ra mỗi lớp một bảng, đối tượng chỉ có vptr)"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/virtual",
+        "https://isocpp.org/wiki/faq/virtual-functions"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-oop-abstract",
+      "track": "cpp",
+      "concept": "Pure virtual functions, abstract classes and interfaces",
+      "summary": "Hàm thuần ảo (virtual void f() = 0;) không cần thân ở lớp cha. Lớp có ít nhất một hàm thuần ảo là lớp trừu tượng, không tạo đối tượng được; lớp con phải override hết mới tạo được. C++ không có từ khóa interface: interface là lớp trừu tượng chỉ có hàm thuần ảo và destructor virtual.",
+      "key_points": [
+        "A pure virtual function is declared with = 0 and must be overridden by concrete derived classes.",
+        "A class with at least one pure virtual function is abstract and cannot be instantiated.",
+        "C++ has no interface keyword; an interface is an abstract class with only pure virtual functions and a virtual destructor.",
+        "Code depends on the interface, for example Logger, and concrete classes like FileLogger implement it, which also helps unit testing with mocks."
+      ],
+      "pitfalls": [
+        "Nói hàm thuần ảo không thể có thân (thực ra vẫn định nghĩa được)"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/abstract_class",
+        "https://isocpp.org/wiki/faq/abcs"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Logger {\npublic:\n  virtual void log(const std::string& msg) = 0;\n  virtual ~Logger() = default;\n};\nclass ConsoleLogger : public Logger {\npublic:\n  void log(const std::string& msg) override { std::cout << msg << \"\\n\"; }\n};"
+    },
+    {
+      "id": "cpp-oop-virtual-dtor",
+      "track": "cpp",
+      "concept": "Why should a base class have a virtual destructor?",
+      "summary": "Nếu delete một đối tượng lớp con qua con trỏ lớp cha mà destructor lớp cha không virtual thì là undefined behavior; thường chỉ destructor lớp cha chạy, phần lớp con không được dọn (rò tài nguyên). Quy tắc: destructor của lớp cha dùng đa hình phải public virtual, hoặc protected không virtual nếu không cho xóa qua con trỏ cha.",
+      "key_points": [
+        "Deleting a derived object through a base pointer is undefined behavior if the base destructor is not virtual.",
+        "In practice the derived destructor is skipped, so resources owned by the derived part leak.",
+        "Rule: a base class meant for polymorphic use needs a public virtual destructor, or a protected non-virtual one to forbid deletion through the base.",
+        "With std::unique_ptr<Base> the same rule applies, because it calls delete on a Base*."
+      ],
+      "pitfalls": [
+        "Quên virtual ~Base() khi lưu unique_ptr<Base> trong vector"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/destructor",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c35-a-base-class-destructor-should-be-either-public-and-virtual-or-protected-and-non-virtual"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct Base { ~Base() {} };          // not virtual\nstruct Derived : Base { std::vector<int> data; };\nBase* b = new Derived();\ndelete b;                              // UB: ~Derived() not called"
+    },
+    {
+      "id": "cpp-oop-override-final",
+      "track": "cpp",
+      "concept": "override and final",
+      "summary": "override yêu cầu trình biên dịch kiểm hàm thật sự ghi đè một hàm virtual của lớp cha; nếu gõ sai tên, sai tham số hay thiếu const thì báo lỗi thay vì âm thầm tạo hàm mới. final cấm lớp con ghi đè tiếp một hàm, hoặc cấm kế thừa từ một lớp.",
+      "key_points": [
+        "override makes the compiler check that the function really overrides a base virtual function.",
+        "Without it, a typo or a missing const silently creates a new function and polymorphism breaks.",
+        "final on a virtual function forbids further overriding; final on a class forbids inheriting from it.",
+        "final can also help the compiler devirtualize calls."
+      ],
+      "pitfalls": [
+        "Không dùng override nên lỗi thiếu const không bị phát hiện"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/override",
+        "https://en.cppreference.com/w/cpp/language/final"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct Base { virtual void draw() const; };\nstruct A : Base { void draw() override; };        // error: missing const\nstruct B final : Base { void draw() const override; };"
+    },
+    {
+      "id": "cpp-oop-slicing",
+      "track": "cpp",
+      "concept": "What is object slicing?",
+      "summary": "Khi sao chép đối tượng lớp con vào biến lớp cha theo giá trị, phần dữ liệu của lớp con bị \"cắt\" mất và kiểu thật trở thành lớp cha, gọi hàm virtual sẽ chạy bản của lớp cha. Tránh bằng cách truyền theo tham chiếu hoặc con trỏ, và lưu unique_ptr<Base> trong container thay vì Base.",
+      "key_points": [
+        "Slicing happens when a derived object is copied into a base object by value: the derived part is cut off.",
+        "The copy is a real Base, so virtual calls on it run the Base implementation.",
+        "It often happens with function parameters taken by value or std::vector<Base>.",
+        "Avoid it by passing by reference or pointer and storing std::unique_ptr<Base> in containers."
+      ],
+      "pitfalls": [
+        "Lưu std::vector<Shape> cho nhiều loại hình khác nhau"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#es63-dont-slice",
+        "https://en.cppreference.com/w/cpp/language/virtual"
+      ],
+      "verified": "2026-12-03",
+      "example": "void print(Shape s);          // by value: slices Circle into Shape\nvoid print(const Shape& s);   // OK: keeps dynamic type\nstd::vector<std::unique_ptr<Shape>> shapes;   // OK"
+    },
+    {
+      "id": "cpp-oop-overload-override-hide",
+      "track": "cpp",
+      "concept": "Overloading vs overriding vs name hiding",
+      "summary": "Nạp chồng (overloading): cùng tên, khác tham số, cùng phạm vi, chọn lúc biên dịch. Ghi đè (overriding): lớp con định nghĩa lại hàm virtual cùng chữ ký, chọn lúc chạy. Che tên (hiding): hàm cùng tên ở lớp con che mọi overload cùng tên của lớp cha; dùng using Base::f; để mang chúng vào.",
+      "key_points": [
+        "Overloading: same name, different parameter lists, in the same scope; resolved at compile time.",
+        "Overriding: a derived class redefines a virtual function with the same signature; resolved at runtime.",
+        "Hiding: any function named f in the derived class hides all base functions named f, even with different parameters.",
+        "using Base::f; brings the hidden base overloads back into scope."
+      ],
+      "pitfalls": [
+        "Không biết hiện tượng che tên khiến gọi d.f(1) báo lỗi"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.org/wiki/faq/strange-inheritance",
+        "https://en.cppreference.com/w/cpp/language/overload_resolution"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct Base { void f(int); void f(double); };\nstruct Derived : Base {\n  using Base::f;   // without this, Base::f(int/double) are hidden\n  void f(const std::string&);\n};"
+    },
+    {
+      "id": "cpp-oop-static-dynamic",
+      "track": "cpp",
+      "concept": "Compile-time vs runtime polymorphism",
+      "summary": "Đa hình lúc biên dịch: nạp chồng hàm, nạp chồng toán tử, template (và CRTP), được quyết định khi biên dịch, không tốn chi phí lúc chạy nhưng có thể làm mã phình to. Đa hình lúc chạy: hàm virtual qua con trỏ/tham chiếu lớp cha, linh hoạt (chứa nhiều kiểu trong một container, chọn kiểu lúc chạy) nhưng tốn lời gọi gián tiếp.",
+      "key_points": [
+        "Compile-time polymorphism uses overloading, templates and CRTP; the call is resolved during compilation.",
+        "It has no runtime dispatch cost and allows inlining, but can increase code size and compile time.",
+        "Runtime polymorphism uses virtual functions through base pointers or references; the target is chosen at runtime.",
+        "It allows heterogeneous containers and plugin-like designs at the cost of an indirect call."
+      ],
+      "pitfalls": [
+        "Chỉ biết đa hình là hàm virtual"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/templates",
+        "https://en.cppreference.com/w/cpp/language/virtual"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-oop-inheritance-access",
+      "track": "cpp",
+      "concept": "public, protected and private inheritance",
+      "summary": "Kế thừa public giữ nguyên mức truy cập của lớp cha và thể hiện quan hệ \"is-a\". Kế thừa protected hoặc private biến thành viên public của lớp cha thành protected/private ở lớp con, thể hiện \"implemented-in-terms-of\"; trường hợp đó thường nên dùng composition. Thành viên protected chỉ lớp con truy cập được.",
+      "key_points": [
+        "public inheritance keeps base access levels and models \"is-a\"; a Derived* converts to Base*.",
+        "protected and private inheritance reduce the access of inherited public members and model \"implemented in terms of\".",
+        "With private inheritance outside code cannot convert Derived* to Base*.",
+        "protected members are accessible in derived classes but not outside; in most cases composition is preferred over private inheritance."
+      ],
+      "pitfalls": [
+        "Nghĩ class Derived : Base mặc định là public (với class thì mặc định là private)"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/derived_class",
+        "https://isocpp.org/wiki/faq/private-inheritance"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-oop-diamond",
+      "track": "cpp",
+      "concept": "Multiple inheritance and the diamond problem",
+      "summary": "Khi B và C cùng kế thừa A, rồi D kế thừa cả B và C, D chứa hai bản A, gọi thành viên của A bị mơ hồ. Kế thừa ảo (class B : virtual public A) làm D chỉ có một bản A dùng chung, và lớp cuối cùng (D) chịu trách nhiệm khởi tạo A. Thực tế nên dùng đa kế thừa chủ yếu cho các interface.",
+      "key_points": [
+        "In a diamond, D inherits from B and C, which both inherit from A, so D contains two A subobjects and member access is ambiguous.",
+        "Virtual inheritance (class B : virtual public A) makes B and C share a single A subobject.",
+        "With a virtual base, the most derived class is responsible for constructing A.",
+        "Multiple inheritance is safest for interfaces with no data; otherwise composition is usually clearer."
+      ],
+      "pitfalls": [
+        "Không biết lớp cuối cùng phải khởi tạo virtual base"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/derived_class",
+        "https://isocpp.org/wiki/faq/multiple-inheritance"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct A { int id; };\nstruct B : virtual A {};\nstruct C : virtual A {};\nstruct D : B, C {};\nD d;\nd.id = 1;    // OK: only one A thanks to virtual inheritance"
+    },
+    {
+      "id": "cpp-oop-virtual-in-ctor",
+      "track": "cpp",
+      "concept": "Calling virtual functions in constructors and destructors",
+      "summary": "Trong constructor và destructor của lớp cha, đối tượng đang được xem là lớp cha (phần lớp con chưa tạo hoặc đã hủy), nên gọi hàm virtual sẽ chạy bản của lớp cha, không phải lớp con. Gọi hàm thuần ảo lúc đó là undefined behavior. C++ cũng không có constructor ảo; thay vào đó dùng factory hoặc hàm clone().",
+      "key_points": [
+        "During a base class constructor or destructor, the object's dynamic type is the base class.",
+        "So a virtual call there runs the base version, not the derived override.",
+        "Calling a pure virtual function from a constructor or destructor is undefined behavior.",
+        "There are no virtual constructors; the factory pattern or a virtual clone() function solves the same problem."
+      ],
+      "pitfalls": [
+        "Mong đợi constructor lớp cha gọi được hàm override của lớp con"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.org/wiki/faq/strange-inheritance",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c82-dont-call-virtual-functions-in-constructors-and-destructors"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-oop-composition",
+      "track": "cpp",
+      "concept": "Composition vs inheritance",
+      "summary": "Composition (has-a): lớp chứa đối tượng khác làm thành viên, linh hoạt, ít phụ thuộc, dễ thay thế. Inheritance (is-a): chỉ dùng khi lớp con thật sự thay thế được lớp cha ở mọi chỗ (nguyên lý Liskov). Câu nói quen thuộc: ưu tiên composition hơn kế thừa.",
+      "key_points": [
+        "Composition models \"has-a\": a Car has an Engine as a member, which keeps coupling low and parts replaceable.",
+        "Inheritance models \"is-a\" and should be used only when the derived class can substitute the base everywhere (Liskov substitution).",
+        "Inheriting just to reuse code couples classes tightly and exposes base details.",
+        "Combining composition with interfaces gives flexibility: inject a Logger& instead of inheriting from FileLogger."
+      ],
+      "pitfalls": [
+        "Kế thừa chỉ để dùng lại vài hàm tiện ích"
+      ],
+      "applies_to": "C++ – OOP trong C++ · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c120-use-class-hierarchies-to-represent-concepts-with-inherent-hierarchical-structure-only",
+        "https://isocpp.org/wiki/faq/basics-of-inheritance"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-move-value-category",
+      "track": "cpp",
+      "concept": "lvalue vs rvalue",
+      "summary": "lvalue là biểu thức có danh tính, thường có tên và lấy được địa chỉ (biến x). rvalue là giá trị tạm không có danh tính (x + 1, giá trị trả về theo giá trị), hoặc xvalue tạo bởi std::move. Tham chiếu rvalue T&& chỉ gắn với rvalue, còn const T& gắn được với cả hai.",
+      "key_points": [
+        "An lvalue has identity: it usually has a name and you can take its address, like a variable.",
+        "An rvalue is a temporary without identity, such as x + 1 or a function returning by value; std::move(x) produces an xvalue.",
+        "T& binds only to lvalues, T&& binds only to rvalues, and const T& binds to both.",
+        "This distinction lets overloads choose between copying (lvalue) and moving (rvalue)."
+      ],
+      "pitfalls": [
+        "Nghĩ biến kiểu T&& là rvalue (bản thân biến có tên là lvalue)"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/value_category",
+        "https://en.cppreference.com/w/cpp/language/reference"
+      ],
+      "verified": "2026-12-03",
+      "example": "int x = 5;\nint& a = x;        // OK\n// int& b = 5;    // error: 5 is an rvalue\nconst int& c = 5;  // OK\nint&& d = 5;       // OK"
+    },
+    {
+      "id": "cpp-move-semantics",
+      "track": "cpp",
+      "concept": "What is move semantics and why does it matter?",
+      "summary": "Move semantics cho phép \"lấy\" tài nguyên của đối tượng sắp bị bỏ (ví dụ con trỏ tới bộ đệm của vector) thay vì sao chép toàn bộ dữ liệu. Nhờ vậy trả về vector lớn, chèn string vào container, hay chuyển unique_ptr đều rẻ. Sau khi bị move, đối tượng nguồn vẫn hợp lệ nhưng ở trạng thái không xác định.",
+      "key_points": [
+        "Move semantics transfers resources from an object that is about to die instead of copying them.",
+        "For a std::vector a move just copies three pointers and leaves the source empty, while a copy duplicates every element.",
+        "It makes returning large containers, inserting strings and transferring unique_ptr ownership cheap.",
+        "A moved-from object must remain valid but has an unspecified state; you may destroy it or assign a new value."
+      ],
+      "pitfalls": [
+        "Dùng tiếp đối tượng sau khi move như chưa có gì"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/move_constructor",
+        "https://en.cppreference.com/w/cpp/utility/move"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::string s = \"a very long string ...\";\nstd::vector<std::string> v;\nv.push_back(s);              // copy\nv.push_back(std::move(s));   // move: s is now valid but unspecified"
+    },
+    {
+      "id": "cpp-move-std-move",
+      "track": "cpp",
+      "concept": "What does std::move actually do?",
+      "summary": "std::move không di chuyển gì cả: nó chỉ ép kiểu đối số thành rvalue reference (static_cast<T&&>), để overload nhận T&& (move constructor/assignment) được chọn. Move từ đối tượng const sẽ âm thầm thành copy. Không nên viết return std::move(local); vì cản RVO.",
+      "key_points": [
+        "std::move is just a cast to an rvalue reference, equivalent to static_cast<T&&>(x).",
+        "The actual moving is done by the move constructor or move assignment that this cast makes eligible.",
+        "Moving from a const object silently falls back to copying, because const T&& cannot bind to a move constructor taking T&&.",
+        "return std::move(local); is usually harmful because it prevents return value optimization."
+      ],
+      "pitfalls": [
+        "Nói std::move \"chuyển dữ liệu\"",
+        "Viết return std::move(result);"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/utility/move",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#es56-write-stdmove-only-when-you-need-to-explicitly-move-an-object-to-another-scope"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-move-move-ctor",
+      "track": "cpp",
+      "concept": "Writing a move constructor and why it should be noexcept",
+      "summary": "Move constructor nhận T&& other, lấy tài nguyên của other (gán con trỏ) rồi đặt other về trạng thái rỗng để destructor của nó không giải phóng. Nên đánh dấu noexcept: std::vector khi cấp phát lại chỉ dùng move nếu move không ném ngoại lệ (move_if_noexcept), nếu không nó sẽ copy để giữ đảm bảo an toàn.",
+      "key_points": [
+        "A move constructor takes T&& other, steals its resources and leaves other in a valid empty state so its destructor is harmless.",
+        "Move assignment additionally releases the current resource and handles self-assignment.",
+        "Mark both noexcept: std::vector uses move during reallocation only if the move constructor cannot throw; otherwise it copies.",
+        "Following the rule of zero, most classes get correct moves for free from their members."
+      ],
+      "pitfalls": [
+        "Quên đặt con trỏ nguồn về nullptr nên double free"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/move_constructor",
+        "https://en.cppreference.com/w/cpp/utility/move_if_noexcept"
+      ],
+      "verified": "2026-12-03",
+      "example": "class Buffer {\n  int* data_ = nullptr;\n  size_t size_ = 0;\npublic:\n  Buffer(Buffer&& other) noexcept\n    : data_(other.data_), size_(other.size_) {\n    other.data_ = nullptr;\n    other.size_ = 0;\n  }\n  ~Buffer() { delete[] data_; }\n};"
+    },
+    {
+      "id": "cpp-move-rvo",
+      "track": "cpp",
+      "concept": "Copy elision and return value optimization (RVO)",
+      "summary": "Trả về đối tượng cục bộ theo giá trị thường không sao chép: trình biên dịch tạo đối tượng thẳng vào chỗ của người gọi. Từ C++17, trả về một giá trị tạm (prvalue) được bảo đảm không copy; trả về biến có tên (NRVO) không bắt buộc nhưng hầu hết trình biên dịch làm. Vì thế trả về std::vector theo giá trị là rẻ.",
+      "key_points": [
+        "Copy elision constructs the returned object directly in the caller's storage, skipping copies and moves.",
+        "Since C++17, elision is guaranteed when returning a prvalue, like return Widget{};.",
+        "Named return value optimization for return local; is not guaranteed but is done by all major compilers, and otherwise the value is moved.",
+        "So returning large objects like std::vector by value is efficient and preferred over output parameters."
+      ],
+      "pitfalls": [
+        "Trả về con trỏ tới vector cấp bằng new \"cho nhanh\""
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/copy_elision"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<int> makeData() {\n  std::vector<int> v(1000000);\n  return v;              // NRVO or move, no element copy\n}"
+    },
+    {
+      "id": "cpp-move-forward",
+      "track": "cpp",
+      "concept": "Forwarding references and std::forward",
+      "summary": "Trong template, T&& với T được suy luận là forwarding reference (universal reference): gắn được cả lvalue lẫn rvalue. std::forward<T>(x) giữ nguyên loại giá trị gốc khi chuyển tiếp đối số, nhờ đó emplace_back hay make_unique truyền đúng copy hoặc move vào constructor.",
+      "key_points": [
+        "In a template, T&& with deduced T is a forwarding reference that can bind to both lvalues and rvalues.",
+        "std::forward<T>(arg) passes the argument on with its original value category: lvalues stay lvalues, rvalues stay rvalues.",
+        "This perfect forwarding is how emplace_back and make_unique pass arguments to constructors without extra copies.",
+        "Outside of templates, T&& is a plain rvalue reference."
+      ],
+      "pitfalls": [
+        "Dùng std::move thay cho std::forward với forwarding reference"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/utility/forward",
+        "https://en.cppreference.com/w/cpp/language/reference"
+      ],
+      "verified": "2026-12-03",
+      "example": "template <typename T, typename... Args>\nstd::unique_ptr<T> create(Args&&... args) {\n  return std::unique_ptr<T>(new T(std::forward<Args>(args)...));\n}"
+    },
+    {
+      "id": "cpp-move-auto-decltype",
+      "track": "cpp",
+      "concept": "auto and decltype",
+      "summary": "auto suy ra kiểu từ biểu thức khởi tạo, bỏ const cấp cao và tham chiếu (muốn giữ thì viết const auto& hoặc auto&). Tiện cho iterator, lambda, kiểu dài. decltype(expr) cho kiểu khai báo của biểu thức. Không lạm dụng auto khi làm code khó hiểu.",
+      "key_points": [
+        "auto deduces the type from the initializer, dropping top-level const and references.",
+        "Use auto& or const auto& to keep references and avoid copies.",
+        "It is great for iterators, lambdas and long template types, and it prevents uninitialized variables.",
+        "decltype(expr) gives the declared type of an expression; I avoid auto when the type is important for readability."
+      ],
+      "pitfalls": [
+        "Viết for (auto x : bigVector) rồi vô tình sao chép từng phần tử"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/auto",
+        "https://en.cppreference.com/w/cpp/language/decltype"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::map<std::string, std::vector<int>> m;\nauto it = m.find(\"key\");        // instead of a long iterator type\nconst auto& ref = m.at(\"key\");  // no copy\nauto copy = m.at(\"key\");        // copies the vector"
+    },
+    {
+      "id": "cpp-move-lambda",
+      "track": "cpp",
+      "concept": "Lambda expressions and captures",
+      "summary": "Lambda là hàm ẩn danh: [capture](tham số) -> kiểu trả về { thân }. Capture theo giá trị [x] hoặc [=] chép biến vào lambda; theo tham chiếu [&x] hoặc [&] dùng chính biến bên ngoài, nguy hiểm nếu lambda sống lâu hơn biến. mutable cho sửa bản chép. Lambda generic dùng tham số auto (C++14). Hay dùng với thuật toán STL và callback.",
+      "key_points": [
+        "A lambda is an anonymous function object: [captures](params) -> ret { body }.",
+        "Capturing by value ([x] or [=]) copies variables; capturing by reference ([&x] or [&]) refers to the originals.",
+        "Reference captures dangle if the lambda outlives the variables, for example when stored or run on another thread.",
+        "mutable allows modifying by-value copies; generic lambdas take auto parameters since C++14."
+      ],
+      "pitfalls": [
+        "Capture [&] trong lambda giao cho thread khác hoặc lưu lại"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/lambda"
+      ],
+      "verified": "2026-12-03",
+      "example": "int threshold = 10;\nauto big = std::count_if(v.begin(), v.end(),\n                         [threshold](int x) { return x > threshold; });\nauto add = [](auto a, auto b) { return a + b; };   // generic lambda"
+    },
+    {
+      "id": "cpp-move-range-for",
+      "track": "cpp",
+      "concept": "Range-based for loops",
+      "summary": "for (khai báo : dải) duyệt mọi phần tử của container hoặc mảng. Dùng const auto& để đọc mà không sao chép, auto& để sửa phần tử, auto chỉ cho kiểu nhỏ. Không thêm hoặc xóa phần tử của container trong khi đang duyệt vì iterator có thể mất hiệu lực.",
+      "key_points": [
+        "A range-based for loop iterates over any container or array with begin() and end().",
+        "for (const auto& x : v) reads without copying; for (auto& x : v) modifies elements; for (auto x : v) copies, fine for small types.",
+        "Adding or removing elements during the loop can invalidate iterators and is undefined behavior.",
+        "With maps, structured bindings make it clear: for (const auto& [key, value] : m)."
+      ],
+      "pitfalls": [
+        "Xóa phần tử vector trong range-for"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/range-for"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::map<std::string, int> scores;\nfor (const auto& [name, score] : scores) {\n  std::cout << name << \": \" << score << \"\\n\";\n}"
+    },
+    {
+      "id": "cpp-move-cpp17",
+      "track": "cpp",
+      "concept": "Useful C++17 features: structured bindings, std::optional, std::variant, if with initializer",
+      "summary": "Structured bindings tách pair/tuple/struct thành biến có tên (auto [it, ok] = m.insert(...)). std::optional<T> biểu diễn \"có thể không có giá trị\" thay cho trả về -1 hay con trỏ null. std::variant là union an toàn kiểu. if (khởi tạo; điều kiện) giới hạn phạm vi biến.",
+      "key_points": [
+        "Structured bindings unpack pairs, tuples and simple structs: auto [it, inserted] = m.insert({k, v});.",
+        "std::optional<T> represents a value that may be absent, replacing magic values like -1 or null pointers.",
+        "std::variant<A, B> is a type-safe union, used with std::visit or std::get_if.",
+        "if and switch can have an initializer, like if (auto it = m.find(k); it != m.end()), which keeps variables in a narrow scope."
+      ],
+      "pitfalls": [
+        "Trả về -1 để báo \"không tìm thấy\" khi -1 cũng là giá trị hợp lệ"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/structured_binding",
+        "https://en.cppreference.com/w/cpp/utility/optional",
+        "https://en.cppreference.com/w/cpp/utility/variant"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::optional<int> findIndex(const std::vector<int>& v, int target) {\n  for (size_t i = 0; i < v.size(); ++i)\n    if (v[i] == target) return static_cast<int>(i);\n  return std::nullopt;\n}\nif (auto idx = findIndex(v, 7)) std::cout << *idx;"
+    },
+    {
+      "id": "cpp-move-string-view",
+      "track": "cpp",
+      "concept": "std::string_view",
+      "summary": "string_view là \"cửa sổ\" chỉ đọc vào một chuỗi ký tự có sẵn (con trỏ + độ dài), không sở hữu và không cấp phát, nên truyền rất rẻ, nhận được cả std::string lẫn chuỗi literal. Nguy hiểm: nếu chuỗi gốc bị hủy thì string_view treo; và nó không đảm bảo kết thúc bằng ký tự null.",
+      "key_points": [
+        "std::string_view is a non-owning, read-only view of characters: a pointer plus a length.",
+        "It is cheap to pass and accepts std::string, literals and substrings without allocation.",
+        "It dangles if the underlying string is destroyed, so it should not be stored beyond the source's lifetime.",
+        "It is not guaranteed to be null-terminated, so it cannot be passed directly to C APIs expecting const char*."
+      ],
+      "pitfalls": [
+        "Trả về string_view trỏ vào std::string cục bộ"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/string/basic_string_view"
+      ],
+      "verified": "2026-12-03",
+      "example": "bool startsWithHttp(std::string_view url) {\n  return url.substr(0, 4) == \"http\";   // no allocation\n}\nstd::string_view bad() {\n  std::string s = \"temp\";\n  return s;    // dangling view\n}"
+    },
+    {
+      "id": "cpp-move-versions",
+      "track": "cpp",
+      "concept": "What are the main features of C++11, C++14, C++17 and C++20?",
+      "summary": "C++11 là bước ngoặt: auto, lambda, move semantics, smart pointer, nullptr, range-for, std::thread. C++14 thêm make_unique, generic lambda. C++17 thêm structured bindings, optional, variant, string_view, filesystem. C++20 thêm concepts, ranges, coroutines, modules, operator<=>.",
+      "key_points": [
+        "C++11: auto, lambdas, move semantics and rvalue references, smart pointers, nullptr, range-based for, std::thread and std::atomic.",
+        "C++14: std::make_unique, generic lambdas, relaxed constexpr.",
+        "C++17: structured bindings, std::optional, std::variant, std::string_view, std::filesystem, if with initializer.",
+        "C++20: concepts, ranges, coroutines, modules and the three-way comparison operator <=>."
+      ],
+      "pitfalls": [
+        "Nói \"tui học C++\" nhưng không biết mình viết theo chuẩn nào"
+      ],
+      "applies_to": "C++ – Move semantics & C++ hiện đại · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/11",
+        "https://en.cppreference.com/w/cpp/17",
+        "https://en.cppreference.com/w/cpp/20"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-tmpl-function",
+      "track": "cpp",
+      "concept": "Function templates",
+      "summary": "Template hàm viết một lần cho nhiều kiểu. Trình biên dịch suy luận kiểu T từ đối số và sinh (instantiate) một hàm riêng cho mỗi kiểu được dùng, lúc biên dịch. Lỗi kiểu chỉ lộ ra khi instantiate.",
+      "key_points": [
+        "A function template defines a family of functions parameterized by types.",
+        "The compiler deduces template arguments from the call and instantiates a separate function for each set of types used.",
+        "All of this happens at compile time, so there is no runtime overhead.",
+        "Errors appear only when an instantiation does not compile, which is why template error messages can be long."
+      ],
+      "pitfalls": [
+        "Nghĩ template là kiểu \"generic\" kiểm lúc chạy"
+      ],
+      "applies_to": "C++ – Template · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/function_template",
+        "https://en.cppreference.com/w/cpp/language/templates"
+      ],
+      "verified": "2026-12-03",
+      "example": "template <typename T>\nT maxOf(T a, T b) { return a < b ? b : a; }\nmaxOf(3, 7);          // T = int\nmaxOf(2.5, 1.0);      // T = double\n// maxOf(3, 2.5);     // error: T is ambiguous"
+    },
+    {
+      "id": "cpp-tmpl-class",
+      "track": "cpp",
+      "concept": "Class templates",
+      "summary": "Template lớp như std::vector<T> hay Stack<T> mô tả cấu trúc dữ liệu dùng chung cho nhiều kiểu. Hàm thành viên chỉ được instantiate khi thật sự được dùng. Từ C++17 có CTAD: trình biên dịch tự suy luận tham số template từ constructor (std::vector v{1, 2, 3}).",
+      "key_points": [
+        "A class template such as Stack<T> generates a class for each type it is used with.",
+        "Member functions are instantiated only if they are used, so a type only needs to support the operations actually called.",
+        "Since C++17, class template argument deduction lets you write std::vector v{1, 2, 3} or std::pair p{1, 2.0}.",
+        "Templates can also take non-type parameters, like std::array<int, 5>."
+      ],
+      "pitfalls": [
+        "Không biết tham số template không phải kiểu (non-type)"
+      ],
+      "applies_to": "C++ – Template · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/class_template",
+        "https://en.cppreference.com/w/cpp/language/class_template_argument_deduction"
+      ],
+      "verified": "2026-12-03",
+      "example": "template <typename T>\nclass Stack {\n  std::vector<T> items_;\npublic:\n  void push(T item) { items_.push_back(std::move(item)); }\n  T pop() { T top = std::move(items_.back()); items_.pop_back(); return top; }\n  bool empty() const { return items_.empty(); }\n};"
+    },
+    {
+      "id": "cpp-tmpl-headers",
+      "track": "cpp",
+      "concept": "Why are templates usually defined in header files?",
+      "summary": "Để instantiate template cho một kiểu, trình biên dịch phải thấy toàn bộ định nghĩa ở nơi dùng, trong từng translation unit. Nếu chỉ khai báo trong .h và định nghĩa trong .cpp thì các file khác không instantiate được và gặp lỗi \"undefined reference\" khi liên kết. Cách khác là explicit instantiation cho các kiểu biết trước.",
+      "key_points": [
+        "The compiler needs the full template definition at the point of instantiation in each translation unit.",
+        "If the definition is only in a .cpp file, other files cannot instantiate it, causing \"undefined reference\" linker errors.",
+        "So templates are defined in headers; this does not violate the ODR because template definitions may repeat.",
+        "Alternatively, explicit instantiation in the .cpp file works for a known set of types."
+      ],
+      "pitfalls": [
+        "Tách template ra .h/.cpp như hàm thường"
+      ],
+      "applies_to": "C++ – Template · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/class_template",
+        "https://isocpp.org/wiki/faq/templates#templates-defn-vs-decl"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-tmpl-specialization",
+      "track": "cpp",
+      "concept": "Template specialization: full and partial",
+      "summary": "Chuyên biệt hóa toàn phần (template<> struct Printer<bool>) cung cấp cài đặt riêng cho một kiểu cụ thể. Chuyên biệt hóa từng phần chỉ có cho template lớp, ví dụ cho mọi kiểu con trỏ T*. Với hàm, thường dùng nạp chồng thay vì chuyên biệt hóa.",
+      "key_points": [
+        "Full specialization provides a dedicated implementation for one exact set of arguments: template<> struct Printer<bool> { ... };.",
+        "Partial specialization covers a pattern of arguments, like all pointer types T*, and exists only for class templates.",
+        "std::vector<bool> is a well-known specialization that packs bits.",
+        "For function templates, overloading is usually preferred over specialization."
+      ],
+      "pitfalls": [
+        "Viết chuyên biệt hóa từng phần cho template hàm"
+      ],
+      "applies_to": "C++ – Template · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/template_specialization",
+        "https://en.cppreference.com/w/cpp/language/partial_specialization"
+      ],
+      "verified": "2026-12-03",
+      "example": "template <typename T> struct TypeName { static const char* get() { return \"unknown\"; } };\ntemplate <> struct TypeName<int> { static const char* get() { return \"int\"; } };\ntemplate <typename T> struct TypeName<T*> { static const char* get() { return \"pointer\"; } };"
+    },
+    {
+      "id": "cpp-tmpl-concepts",
+      "track": "cpp",
+      "concept": "Constraining templates: SFINAE and C++20 concepts",
+      "summary": "Template không ràng buộc nhận mọi kiểu, gọi sai thì báo lỗi rất dài ở sâu bên trong. C++20 concepts cho khai báo yêu cầu rõ ràng (template<std::integral T> hoặc requires), lỗi gọn và dễ hiểu. Trước C++20 dùng SFINAE với std::enable_if.",
+      "key_points": [
+        "Unconstrained templates accept any type and fail deep inside with long error messages.",
+        "C++20 concepts state requirements directly, for example template <std::integral T> or a requires clause.",
+        "Calls with unsuitable types then fail early with a clear message, and concepts also select between overloads.",
+        "Before C++20, the same was done with SFINAE and std::enable_if, which is harder to read."
+      ],
+      "pitfalls": [
+        "Không biết concepts là tính năng của C++20"
+      ],
+      "applies_to": "C++ – Template · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/constraints",
+        "https://en.cppreference.com/w/cpp/types/enable_if"
+      ],
+      "verified": "2026-12-03",
+      "example": "template <std::integral T>\nT gcd(T a, T b) { return b == 0 ? a : gcd(b, a % b); }\ngcd(12, 18);      // OK\n// gcd(1.5, 2.0); // error: double does not satisfy std::integral"
+    },
+    {
+      "id": "cpp-tmpl-typename",
+      "track": "cpp",
+      "concept": "typename vs class in templates, and dependent names",
+      "summary": "Trong danh sách tham số template, typename và class tương đương nhau. typename còn bắt buộc khi dùng một kiểu phụ thuộc vào tham số template, như typename T::value_type, để báo cho trình biên dịch đó là kiểu chứ không phải biến.",
+      "key_points": [
+        "In a template parameter list, template <typename T> and template <class T> mean the same thing.",
+        "Inside a template, a name that depends on T, like T::value_type, is assumed not to be a type.",
+        "You must write typename T::value_type to tell the compiler it names a type.",
+        "C++20 relaxes this in some contexts, but writing typename for dependent types is still common."
+      ],
+      "pitfalls": [
+        "Quên typename trước T::iterator"
+      ],
+      "applies_to": "C++ – Template · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/dependent_name",
+        "https://en.cppreference.com/w/cpp/language/template_parameters"
+      ],
+      "verified": "2026-12-03",
+      "example": "template <typename Container>\nvoid printFirst(const Container& c) {\n  typename Container::const_iterator it = c.begin();\n  std::cout << *it;\n}"
+    },
+    {
+      "id": "cpp-tmpl-variadic",
+      "track": "cpp",
+      "concept": "Variadic templates and fold expressions",
+      "summary": "Variadic template nhận số lượng tham số tùy ý qua parameter pack (typename... Args). C++17 có fold expression để gộp pack gọn, ví dụ (args + ...). Thư viện chuẩn dùng nó cho make_unique, emplace_back, std::tuple.",
+      "key_points": [
+        "A variadic template takes any number of template arguments through a parameter pack: template <typename... Args>.",
+        "The pack is expanded with ..., for example f(std::forward<Args>(args)...).",
+        "C++17 fold expressions reduce a pack with an operator, like (args + ...).",
+        "The standard library uses them for std::make_unique, emplace_back and std::tuple."
+      ],
+      "pitfalls": [
+        "Không biết emplace_back nhận tham số tùy ý nhờ variadic template"
+      ],
+      "applies_to": "C++ – Template · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/parameter_pack",
+        "https://en.cppreference.com/w/cpp/language/fold"
+      ],
+      "verified": "2026-12-03",
+      "example": "template <typename... Args>\nauto sum(Args... args) { return (args + ...); }   // C++17 fold\nsum(1, 2, 3, 4);   // 10"
+    },
+    {
+      "id": "cpp-stl-vector",
+      "track": "cpp",
+      "concept": "How does std::vector work internally?",
+      "summary": "vector là mảng động liên tục trong bộ nhớ, có size (số phần tử) và capacity (sức chứa). Khi đầy, nó cấp vùng lớn hơn theo cấp số nhân (hệ số tùy cài đặt), chuyển phần tử sang rồi giải phóng vùng cũ, nên push_back có độ phức tạp trung bình O(1) (amortized). Mỗi lần cấp phát lại làm mất hiệu lực mọi iterator, con trỏ và tham chiếu.",
+      "key_points": [
+        "std::vector stores elements contiguously in a dynamically allocated array, tracking size and capacity.",
+        "When size reaches capacity, it allocates a larger buffer (growth factor is implementation-defined, often 1.5x or 2x), moves or copies the elements and frees the old one.",
+        "Because growth is geometric, push_back is amortized O(1); random access is O(1) and cache-friendly.",
+        "Reallocation invalidates all iterators, pointers and references; reserve() avoids repeated reallocations when the size is known."
+      ],
+      "pitfalls": [
+        "Nghĩ push_back luôn O(1) trong mọi trường hợp"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/vector"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<int> v;\nv.reserve(1000);         // one allocation\nfor (int i = 0; i < 1000; ++i) v.push_back(i);\nstd::cout << v.size() << \" \" << v.capacity();"
+    },
+    {
+      "id": "cpp-stl-reserve-emplace",
+      "track": "cpp",
+      "concept": "reserve vs resize, and push_back vs emplace_back",
+      "summary": "reserve(n) chỉ tăng capacity, không đổi size và không tạo phần tử. resize(n) đổi size, tạo hoặc hủy phần tử. push_back nhận đối tượng có sẵn rồi copy/move vào; emplace_back nhận đối số và tạo phần tử ngay tại chỗ trong vector.",
+      "key_points": [
+        "reserve(n) only increases capacity; size stays the same and no elements are created.",
+        "resize(n) changes size, value-initializing new elements or destroying extra ones.",
+        "push_back copies or moves an existing object into the vector.",
+        "emplace_back constructs the element in place from constructor arguments, which can avoid a temporary."
+      ],
+      "pitfalls": [
+        "Gọi reserve rồi gán v[i] = x (vẫn là truy cập ngoài size)"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/vector/reserve",
+        "https://en.cppreference.com/w/cpp/container/vector/emplace_back"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<std::pair<int, std::string>> v;\nv.reserve(2);              // size 0, capacity >= 2\nv.push_back({1, \"one\"});   // builds a pair, then moves it\nv.emplace_back(2, \"two\");  // builds the pair in place"
+    },
+    {
+      "id": "cpp-stl-sequence",
+      "track": "cpp",
+      "concept": "vector vs list vs deque",
+      "summary": "vector: liên tục, truy cập ngẫu nhiên O(1), thân thiện cache, chèn/xóa giữa O(n). list: danh sách liên kết đôi, chèn/xóa O(1) khi đã có iterator, không truy cập ngẫu nhiên, kém cache. deque: các khối nhỏ, thêm/bớt hai đầu nhanh, có truy cập ngẫu nhiên. Mặc định chọn vector.",
+      "key_points": [
+        "vector: contiguous, O(1) random access, amortized O(1) push_back, O(n) insert in the middle, excellent cache locality.",
+        "list: doubly linked, O(1) insert and erase anywhere given an iterator, no random access, poor cache locality and extra memory per node.",
+        "deque: segmented array with fast push and pop at both ends and O(1) random access.",
+        "My default is vector; in practice it often beats list even for some middle insertions because of the cache."
+      ],
+      "pitfalls": [
+        "Chọn list chỉ vì \"chèn O(1)\" mà quên chi phí tìm vị trí"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/vector",
+        "https://en.cppreference.com/w/cpp/container/list",
+        "https://en.cppreference.com/w/cpp/container/deque"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-stl-map-umap",
+      "track": "cpp",
+      "concept": "std::map vs std::unordered_map",
+      "summary": "map giữ khóa có thứ tự, thường cài bằng cây đỏ đen: tìm, chèn, xóa O(log n), duyệt theo thứ tự tăng dần. unordered_map là bảng băm: trung bình O(1), xấu nhất O(n) khi va chạm nhiều, không có thứ tự, cần hàm băm cho khóa. Rehash làm mất hiệu lực iterator.",
+      "key_points": [
+        "std::map keeps keys sorted, usually as a red-black tree, with O(log n) lookup, insert and erase.",
+        "std::unordered_map is a hash table with average O(1) operations and O(n) worst case under many collisions.",
+        "map supports ordered iteration and range queries like lower_bound; unordered_map has no order and needs std::hash for the key type.",
+        "I use unordered_map for fast lookups and map when I need ordering or deterministic iteration."
+      ],
+      "pitfalls": [
+        "Nói unordered_map luôn O(1)"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/map",
+        "https://en.cppreference.com/w/cpp/container/unordered_map"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-stl-map-access",
+      "track": "cpp",
+      "concept": "operator[] vs at() vs find() on maps",
+      "summary": "m[key] với khóa chưa có sẽ chèn một phần tử mặc định (và không dùng được trên map const). m.at(key) ném std::out_of_range nếu không có. m.find(key) trả iterator, so với m.end() để biết có hay không; C++20 có contains(). Thêm phần tử: insert, emplace, try_emplace.",
+      "key_points": [
+        "m[key] inserts a default-constructed value if the key is missing, and is not available on a const map.",
+        "m.at(key) throws std::out_of_range if the key is missing.",
+        "m.find(key) returns an iterator to compare with m.end(); C++20 adds m.contains(key).",
+        "For lookups without side effects I use find or contains, and for counting I can rely on m[key]++."
+      ],
+      "pitfalls": [
+        "Dùng if (m[key]) để kiểm tra tồn tại, vô tình chèn khóa mới"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/map/operator_at",
+        "https://en.cppreference.com/w/cpp/container/map/find"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::unordered_map<std::string, int> count;\nfor (const auto& w : words) count[w]++;    // OK: insert 0 then ++\nif (auto it = count.find(\"hello\"); it != count.end())\n  std::cout << it->second;"
+    },
+    {
+      "id": "cpp-stl-set",
+      "track": "cpp",
+      "concept": "set, multiset and unordered_set",
+      "summary": "set lưu khóa duy nhất có thứ tự (cây, O(log n)); multiset cho phép trùng; unordered_set là bảng băm, trung bình O(1), không thứ tự. Dùng để loại trùng, kiểm tra thuộc tập hợp, hoặc giữ tập có thứ tự với lower_bound.",
+      "key_points": [
+        "std::set stores unique keys in sorted order with O(log n) operations.",
+        "std::multiset allows duplicate keys; std::unordered_set is a hash set with average O(1) operations.",
+        "Elements in sets are const, because changing them would break the ordering or hashing.",
+        "Typical uses: removing duplicates, fast membership tests and ordered queries with lower_bound."
+      ],
+      "pitfalls": [
+        "Sửa phần tử trực tiếp qua iterator của set"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/set",
+        "https://en.cppreference.com/w/cpp/container/unordered_set",
+        "https://en.cppreference.com/w/cpp/container/multiset"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-stl-adapters",
+      "track": "cpp",
+      "concept": "stack, queue and priority_queue",
+      "summary": "Đây là container adapter, bọc một container khác (mặc định deque, priority_queue dùng vector). stack: LIFO; queue: FIFO; priority_queue: heap, mặc định là max-heap, top() O(1), push/pop O(log n). Muốn min-heap thì dùng std::greater<>.",
+      "key_points": [
+        "They are container adapters that restrict an underlying container: stack and queue use deque by default, priority_queue uses vector.",
+        "stack is LIFO with push, pop and top; queue is FIFO with push, pop, front and back.",
+        "priority_queue is a binary heap, a max-heap by default: top() is O(1), push and pop are O(log n).",
+        "For a min-heap use std::priority_queue<int, std::vector<int>, std::greater<int>>, as in Dijkstra."
+      ],
+      "pitfalls": [
+        "Nghĩ priority_queue mặc định trả phần tử nhỏ nhất"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/priority_queue",
+        "https://en.cppreference.com/w/cpp/container/stack",
+        "https://en.cppreference.com/w/cpp/container/queue"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::priority_queue<int> maxHeap;\nstd::priority_queue<int, std::vector<int>, std::greater<int>> minHeap;\nminHeap.push(5); minHeap.push(1);\nminHeap.top();   // 1"
+    },
+    {
+      "id": "cpp-stl-iterators",
+      "track": "cpp",
+      "concept": "Iterators and iterator categories",
+      "summary": "Iterator là \"con trỏ tổng quát\" để duyệt container; begin() trỏ phần tử đầu, end() trỏ sau phần tử cuối (dải nửa mở). Các loại: input, forward, bidirectional (list, map), random access (vector, deque); C++20 thêm contiguous. Thuật toán yêu cầu loại tối thiểu, ví dụ std::sort cần random access nên list có hàm sort riêng.",
+      "key_points": [
+        "Iterators generalize pointers to traverse containers; begin() points to the first element and end() one past the last, forming a half-open range.",
+        "Categories: input, forward, bidirectional (list, map, set) and random access (vector, deque, arrays); C++20 adds contiguous.",
+        "Algorithms state the category they need: std::sort needs random access, so std::list provides its own sort member.",
+        "const_iterator (cbegin) prevents modification through the iterator."
+      ],
+      "pitfalls": [
+        "Giải tham chiếu end()"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/iterator"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-stl-invalidation",
+      "track": "cpp",
+      "concept": "Iterator invalidation",
+      "summary": "Sửa container có thể làm iterator mất hiệu lực. vector: cấp phát lại làm mất mọi iterator; chèn/xóa làm mất iterator từ vị trí đó trở về sau. list, map, set: chỉ iterator của phần tử bị xóa mất hiệu lực. unordered_map: rehash làm mất iterator. Xóa trong vòng lặp: it = v.erase(it).",
+      "key_points": [
+        "vector: reallocation invalidates all iterators, pointers and references; insert or erase invalidates those at or after the position.",
+        "list, map and set: insertion invalidates nothing, erase invalidates only iterators to the erased element.",
+        "unordered containers: a rehash during insertion invalidates iterators.",
+        "To erase while looping, use the returned iterator: it = c.erase(it); or C++20 std::erase_if."
+      ],
+      "pitfalls": [
+        "Gọi v.erase(it) rồi ++it"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container",
+        "https://en.cppreference.com/w/cpp/container/vector/erase"
+      ],
+      "verified": "2026-12-03",
+      "example": "for (auto it = v.begin(); it != v.end(); ) {\n  if (*it % 2 == 0) it = v.erase(it);   // erase returns the next valid iterator\n  else ++it;\n}"
+    },
+    {
+      "id": "cpp-stl-array",
+      "track": "cpp",
+      "concept": "C array vs std::array vs std::vector",
+      "summary": "Mảng C có kích thước cố định, dễ phân rã thành con trỏ và mất kích thước. std::array<T, N> cũng cố định, nằm tại chỗ (thường trên stack), không tốn thêm chi phí, nhưng biết size(), sao chép được, dùng với thuật toán STL. std::vector có kích thước động trên heap.",
+      "key_points": [
+        "A C array has a fixed size known at compile time and decays to a pointer, losing its size.",
+        "std::array<T, N> wraps a fixed-size array with zero overhead, knows its size(), can be copied and works with STL algorithms.",
+        "std::vector has a dynamic size with elements on the heap.",
+        "I use std::array for small fixed-size data and std::vector when the size changes or is large."
+      ],
+      "pitfalls": [
+        "Dùng vector cho dữ liệu cố định 3 phần tử trong vòng lặp nóng"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/array",
+        "https://en.cppreference.com/w/cpp/language/array"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-stl-string",
+      "track": "cpp",
+      "concept": "std::string basics and small string optimization",
+      "summary": "std::string sở hữu chuỗi ký tự, tự quản lý bộ nhớ, c_str() trả con trỏ kết thúc bằng null cho API C. Hầu hết cài đặt có small string optimization (SSO): chuỗi ngắn (độ dài tùy cài đặt) nằm ngay trong đối tượng, không cấp phát heap. Nối chuỗi bằng += có độ phức tạp trung bình O(1) mỗi ký tự.",
+      "key_points": [
+        "std::string owns and manages its characters; c_str() provides a null-terminated pointer for C APIs.",
+        "Most implementations use small string optimization: short strings are stored inside the object without heap allocation; the size limit is implementation-specific.",
+        "Appending with += or push_back is amortized constant time per character, like a vector.",
+        "For read-only parameters I pass const std::string& or std::string_view."
+      ],
+      "pitfalls": [
+        "Giữ con trỏ c_str() sau khi chuỗi bị sửa"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/string/basic_string"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-stl-choose",
+      "track": "cpp",
+      "concept": "How do you choose the right STL container?",
+      "summary": "Chọn theo thao tác chính: mặc định vector; tra theo khóa nhanh dùng unordered_map; cần thứ tự hoặc tìm theo khoảng dùng map/set; hàng đợi FIFO dùng queue; lấy phần tử lớn/nhỏ nhất liên tục (top-k, Dijkstra) dùng priority_queue; thêm bớt hai đầu dùng deque.",
+      "key_points": [
+        "Start with std::vector unless there is a clear reason not to.",
+        "Fast lookup by key: std::unordered_map or unordered_set; ordered keys or range queries: std::map or std::set.",
+        "FIFO processing: std::queue; repeatedly taking the largest or smallest element (top-k, Dijkstra): std::priority_queue.",
+        "Push and pop at both ends: std::deque; frequent splicing with stable iterators: std::list."
+      ],
+      "pitfalls": [
+        "Chọn container theo thói quen, không theo thao tác cần"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-algo-sort",
+      "track": "cpp",
+      "concept": "std::sort: complexity, stability and comparators",
+      "summary": "std::sort có độ phức tạp O(n log n), thường cài bằng introsort, không ổn định (thứ tự các phần tử bằng nhau có thể đổi). std::stable_sort giữ thứ tự các phần tử bằng nhau. sort cần iterator truy cập ngẫu nhiên. Hàm so sánh phải là strict weak ordering: dùng < chứ không dùng <=, nếu không là undefined behavior.",
+      "key_points": [
+        "std::sort runs in O(n log n), typically as introsort, and is not stable.",
+        "std::stable_sort keeps the relative order of equal elements, useful when sorting by multiple keys.",
+        "Both require random-access iterators, so std::list uses its member sort().",
+        "A custom comparator must be a strict weak ordering: use a < b, never a <= b, or the behavior is undefined."
+      ],
+      "pitfalls": [
+        "Viết comparator dùng <=",
+        "Không biết std::sort không ổn định"
+      ],
+      "applies_to": "C++ – STL: thuật toán & lambda · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/algorithm/sort",
+        "https://en.cppreference.com/w/cpp/algorithm/stable_sort",
+        "https://en.cppreference.com/w/cpp/named_req/Compare"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<Employee> staff;\nstd::sort(staff.begin(), staff.end(),\n          [](const Employee& a, const Employee& b) { return a.salary > b.salary; });"
+    },
+    {
+      "id": "cpp-algo-search",
+      "track": "cpp",
+      "concept": "Searching: find, binary_search, lower_bound and upper_bound",
+      "summary": "std::find tìm tuyến tính O(n) trên mọi dải. Trên dải đã sắp xếp: binary_search trả bool trong O(log n); lower_bound trả vị trí phần tử đầu tiên >= giá trị; upper_bound trả vị trí đầu tiên > giá trị; equal_range trả cả hai. map và set có hàm lower_bound riêng.",
+      "key_points": [
+        "std::find and find_if do a linear O(n) search on any range.",
+        "On a sorted range, std::binary_search returns a bool in O(log n).",
+        "lower_bound returns the first element not less than the value; upper_bound returns the first element greater than it.",
+        "equal_range gives both; for map and set, use their member lower_bound, which is O(log n) on the tree."
+      ],
+      "pitfalls": [
+        "Dùng lower_bound trên dải chưa sắp xếp"
+      ],
+      "applies_to": "C++ – STL: thuật toán & lambda · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/algorithm/lower_bound",
+        "https://en.cppreference.com/w/cpp/algorithm/upper_bound",
+        "https://en.cppreference.com/w/cpp/algorithm/find"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<int> v{1, 3, 3, 5, 8};\nauto lo = std::lower_bound(v.begin(), v.end(), 3);  // index 1\nauto hi = std::upper_bound(v.begin(), v.end(), 3);  // index 3\nint count3 = hi - lo;                                 // 2"
+    },
+    {
+      "id": "cpp-algo-erase-remove",
+      "track": "cpp",
+      "concept": "The erase–remove idiom",
+      "summary": "std::remove và remove_if không thật sự xóa: chúng dồn các phần tử giữ lại lên đầu và trả iterator tới \"cuối mới\", size không đổi. Phải gọi tiếp erase để cắt đuôi. Từ C++20 có std::erase và std::erase_if làm gọn một bước.",
+      "key_points": [
+        "std::remove and remove_if do not change the container size; they shift kept elements forward and return the new logical end.",
+        "You must call erase from that iterator to the end to actually remove elements.",
+        "This erase-remove idiom is O(n) and avoids repeated shifting.",
+        "C++20 adds std::erase(v, value) and std::erase_if(v, pred), which do both steps."
+      ],
+      "pitfalls": [
+        "Gọi remove rồi tưởng vector đã ngắn lại"
+      ],
+      "applies_to": "C++ – STL: thuật toán & lambda · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/algorithm/remove",
+        "https://en.cppreference.com/w/cpp/container/vector/erase2"
+      ],
+      "verified": "2026-12-03",
+      "example": "v.erase(std::remove_if(v.begin(), v.end(), [](int x) { return x < 0; }), v.end());\n// C++20:\nstd::erase_if(v, [](int x) { return x < 0; });"
+    },
+    {
+      "id": "cpp-algo-numeric",
+      "track": "cpp",
+      "concept": "accumulate, transform, count_if, any_of",
+      "summary": "Các thuật toán này thể hiện rõ ý định thay cho vòng lặp tay: accumulate cộng dồn (trong <numeric>), transform biến đổi từng phần tử, count_if đếm theo điều kiện, any_of/all_of/none_of kiểm tra điều kiện. Chú ý giá trị khởi đầu của accumulate quyết định kiểu kết quả.",
+      "key_points": [
+        "std::accumulate in <numeric> folds a range into one value, like a sum.",
+        "std::transform applies a function to each element and writes the results to an output range.",
+        "count_if counts matching elements; any_of, all_of and none_of test a predicate.",
+        "The initial value of accumulate sets the result type: accumulate(v.begin(), v.end(), 0) on doubles truncates; use 0.0 or 0LL for large sums."
+      ],
+      "pitfalls": [
+        "Dùng accumulate với giá trị khởi đầu 0 cho vector double"
+      ],
+      "applies_to": "C++ – STL: thuật toán & lambda · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/algorithm/accumulate",
+        "https://en.cppreference.com/w/cpp/algorithm/transform",
+        "https://en.cppreference.com/w/cpp/algorithm/count"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<double> prices{1.5, 2.5};\ndouble total = std::accumulate(prices.begin(), prices.end(), 0.0);\nbool anyFree = std::any_of(prices.begin(), prices.end(), [](double p) { return p == 0; });"
+    },
+    {
+      "id": "cpp-algo-comparators",
+      "track": "cpp",
+      "concept": "Custom comparators for sort, set, map and priority_queue",
+      "summary": "sort nhận lambda so sánh trực tiếp. set và map nhận kiểu so sánh làm tham số template (struct có operator() hoặc decltype của lambda). Với priority_queue, comparator \"ngược\": dùng greater cho ra min-heap, vì phần tử \"lớn nhất\" theo comparator nằm ở top.",
+      "key_points": [
+        "std::sort takes a comparator object, often a lambda, as an argument.",
+        "std::set and std::map take the comparator as a template parameter: a struct with operator(), or decltype(lambda) in C++20.",
+        "For priority_queue the comparator defines \"less\", and the largest element is on top, so std::greater produces a min-heap.",
+        "Every comparator must be a strict weak ordering."
+      ],
+      "pitfalls": [
+        "Viết comparator cho priority_queue theo trực giác rồi ra heap ngược"
+      ],
+      "applies_to": "C++ – STL: thuật toán & lambda · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/priority_queue",
+        "https://en.cppreference.com/w/cpp/container/set"
+      ],
+      "verified": "2026-12-03",
+      "example": "struct ByLength {\n  bool operator()(const std::string& a, const std::string& b) const {\n    return a.size() < b.size();\n  }\n};\nstd::set<std::string, ByLength> words;\nauto cmp = [](int a, int b) { return a > b; };\nstd::priority_queue<int, std::vector<int>, decltype(cmp)> minHeap(cmp);"
+    },
+    {
+      "id": "cpp-algo-unique",
+      "track": "cpp",
+      "concept": "Removing duplicates: sort + unique",
+      "summary": "std::unique chỉ xóa các phần tử trùng đứng liền nhau và cũng không đổi size (giống remove). Cách loại trùng: sort trước, rồi erase(unique(...), end()). Hoặc đưa vào set/unordered_set nếu không cần giữ vector.",
+      "key_points": [
+        "std::unique removes only consecutive duplicates and, like remove, returns a new logical end.",
+        "To deduplicate a vector: sort it, then v.erase(std::unique(v.begin(), v.end()), v.end());.",
+        "This runs in O(n log n) because of the sort.",
+        "Alternatively, insert into a std::set or unordered_set when order or a vector is not needed."
+      ],
+      "pitfalls": [
+        "Gọi unique mà không sort trước"
+      ],
+      "applies_to": "C++ – STL: thuật toán & lambda · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/algorithm/unique"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::vector<int> v{3, 1, 3, 2, 1};\nstd::sort(v.begin(), v.end());                   // 1 1 2 3 3\nv.erase(std::unique(v.begin(), v.end()), v.end()); // 1 2 3"
+    },
+    {
+      "id": "cpp-algo-why-stl",
+      "track": "cpp",
+      "concept": "Why use STL algorithms instead of hand-written loops?",
+      "summary": "Thuật toán STL đã được kiểm thử và tối ưu, tên hàm nói rõ ý định (count_if, any_of), giảm lỗi lệch chỉ số, và thường cho phép trình biên dịch tối ưu tốt hơn. C++20 có ranges cho viết gọn hơn: std::ranges::sort(v).",
+      "key_points": [
+        "STL algorithms are well tested and optimized by library implementers.",
+        "Their names express intent, like count_if or any_of, which makes code easier to review.",
+        "They avoid off-by-one and iterator mistakes common in manual loops.",
+        "C++20 ranges allow std::ranges::sort(v) and composable views like filter and transform."
+      ],
+      "pitfalls": [
+        "Viết lại vòng lặp tìm kiếm khi std::find_if đã có"
+      ],
+      "applies_to": "C++ – STL: thuật toán & lambda · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/algorithm",
+        "https://en.cppreference.com/w/cpp/ranges"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-err-basics",
+      "track": "cpp",
+      "concept": "How do exceptions work in C++?",
+      "summary": "throw ném một đối tượng ngoại lệ; điều khiển nhảy tới khối catch phù hợp gần nhất. Trên đường đi, các đối tượng cục bộ bị hủy theo thứ tự ngược (stack unwinding), nên RAII tự dọn tài nguyên. Bắt theo const tham chiếu để tránh slicing và sao chép. Không ai bắt thì std::terminate được gọi.",
+      "key_points": [
+        "throw creates an exception object and transfers control to the nearest matching catch block.",
+        "During stack unwinding, destructors of all local objects in the exited scopes run, which is why RAII works with exceptions.",
+        "Catch by const reference, catch (const std::exception& e), to avoid copying and slicing.",
+        "If no handler is found, std::terminate is called and the program ends."
+      ],
+      "pitfalls": [
+        "Bắt ngoại lệ theo giá trị",
+        "Dùng catch (...) nuốt mọi lỗi mà không log"
+      ],
+      "applies_to": "C++ – Ngoại lệ & xử lý lỗi · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/exceptions",
+        "https://en.cppreference.com/w/cpp/language/throw",
+        "https://en.cppreference.com/w/cpp/language/try"
+      ],
+      "verified": "2026-12-03",
+      "example": "try {\n  int value = std::stoi(input);\n} catch (const std::invalid_argument& e) {\n  std::cerr << \"not a number: \" << e.what() << \"\\n\";\n} catch (const std::out_of_range& e) {\n  std::cerr << \"too large\\n\";\n}"
+    },
+    {
+      "id": "cpp-err-hierarchy",
+      "track": "cpp",
+      "concept": "The standard exception hierarchy",
+      "summary": "Gốc là std::exception với hàm what(). Nhánh logic_error (invalid_argument, out_of_range, length_error) cho lỗi logic chương trình; runtime_error cho lỗi chỉ phát hiện lúc chạy; bad_alloc khi new hết bộ nhớ. Ngoại lệ tự tạo nên kế thừa từ std::runtime_error. Bắt kiểu cụ thể trước, chung sau.",
+      "key_points": [
+        "std::exception is the base class and provides virtual what().",
+        "std::logic_error covers programming errors (invalid_argument, out_of_range, length_error); std::runtime_error covers errors detectable only at runtime.",
+        "std::bad_alloc is thrown when new fails.",
+        "Custom exceptions usually derive from std::runtime_error, and catch blocks go from most specific to most general."
+      ],
+      "pitfalls": [
+        "Ném int hoặc chuỗi thay vì đối tượng ngoại lệ"
+      ],
+      "applies_to": "C++ – Ngoại lệ & xử lý lỗi · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/error/exception",
+        "https://en.cppreference.com/w/cpp/error/runtime_error"
+      ],
+      "verified": "2026-12-03",
+      "example": "class ConfigError : public std::runtime_error {\npublic:\n  using std::runtime_error::runtime_error;\n};\nthrow ConfigError(\"missing port in config.json\");"
+    },
+    {
+      "id": "cpp-err-noexcept",
+      "track": "cpp",
+      "concept": "What does noexcept mean?",
+      "summary": "noexcept hứa hàm không ném ngoại lệ; nếu vẫn ném thì std::terminate được gọi ngay. Nó giúp tối ưu và quan trọng với move constructor (vector chỉ dùng move khi move là noexcept). Destructor mặc định đã là noexcept.",
+      "key_points": [
+        "noexcept declares that a function will not throw; if it does, std::terminate is called.",
+        "It lets the library choose faster paths, for example std::vector moves elements during reallocation only if the move constructor is noexcept.",
+        "Destructors are implicitly noexcept.",
+        "I mark move operations, swap functions and simple getters noexcept when they truly cannot throw."
+      ],
+      "pitfalls": [
+        "Đánh noexcept cho hàm có thể cấp phát bộ nhớ"
+      ],
+      "applies_to": "C++ – Ngoại lệ & xử lý lỗi · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/noexcept_spec"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-err-ctor-dtor",
+      "track": "cpp",
+      "concept": "Exceptions in constructors and destructors",
+      "summary": "Ném ngoại lệ từ constructor là cách đúng để báo không tạo được đối tượng. Khi đó destructor của đối tượng không chạy, nhưng các thành viên và lớp cha đã tạo xong vẫn bị hủy, nên tài nguyên phải được giữ trong thành viên RAII. Không được để ngoại lệ thoát khỏi destructor, vì trong lúc stack unwinding sẽ gọi std::terminate.",
+      "key_points": [
+        "Throwing from a constructor is the right way to report that an object could not be created.",
+        "The object's own destructor does not run, but fully constructed members and base classes are destroyed.",
+        "So resources acquired in a constructor should be held by RAII members, not raw pointers.",
+        "Destructors must not let exceptions escape; throwing during stack unwinding calls std::terminate."
+      ],
+      "pitfalls": [
+        "Cấp phát hai con trỏ thường trong constructor, cái thứ hai ném thì rò cái thứ nhất"
+      ],
+      "applies_to": "C++ – Ngoại lệ & xử lý lỗi · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/constructor",
+        "https://isocpp.org/wiki/faq/exceptions#ctors-can-throw"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-err-safety",
+      "track": "cpp",
+      "concept": "Exception safety guarantees",
+      "summary": "Bảo đảm không ném (nothrow): hàm không bao giờ thất bại. Bảo đảm mạnh (strong): nếu thất bại thì trạng thái như chưa gọi (commit hoặc rollback), ví dụ copy-and-swap. Bảo đảm cơ bản (basic): không rò tài nguyên, đối tượng vẫn hợp lệ dù giá trị có thể đổi. RAII là nền tảng cho các bảo đảm này.",
+      "key_points": [
+        "No-throw guarantee: the operation never fails, required for destructors, swap and moves used by containers.",
+        "Strong guarantee: if it fails, the state is unchanged, as with copy-and-swap or vector::push_back in many cases.",
+        "Basic guarantee: no resources leak and objects stay valid, though their values may change.",
+        "RAII is what makes these guarantees practical."
+      ],
+      "pitfalls": [
+        "Không nói được ví dụ bảo đảm mạnh"
+      ],
+      "applies_to": "C++ – Ngoại lệ & xử lý lỗi · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.org/wiki/faq/exceptions",
+        "https://en.cppreference.com/w/cpp/language/exceptions"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-err-vs-codes",
+      "track": "cpp",
+      "concept": "Exceptions vs error codes",
+      "summary": "Ngoại lệ hợp với lỗi bất thường, không thể bị lờ đi, tách đường xử lý lỗi khỏi đường chính. Mã lỗi, std::optional hoặc std::expected (C++23) hợp với thất bại thường gặp và dự đoán được (như không tìm thấy) hoặc code yêu cầu hiệu năng/độ trễ chặt. Một số codebase cấm ngoại lệ, ví dụ Google C++ Style Guide.",
+      "key_points": [
+        "Exceptions suit rare, truly exceptional failures: they cannot be silently ignored and keep the main path clean.",
+        "Error codes, std::optional or C++23 std::expected suit expected outcomes like \"not found\" or parse failures.",
+        "Some codebases avoid exceptions for performance predictability or historical reasons; the Google C++ Style Guide is a well-known example.",
+        "In an interview I would say I follow the project's convention and never mix styles randomly."
+      ],
+      "pitfalls": [
+        "Dùng ngoại lệ cho luồng điều khiển bình thường"
+      ],
+      "applies_to": "C++ – Ngoại lệ & xử lý lỗi · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#e3-use-exceptions-for-error-handling-only",
+        "https://google.github.io/styleguide/cppguide.html#Exceptions"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-conc-process-thread",
+      "track": "cpp",
+      "concept": "Process vs thread",
+      "summary": "Tiến trình (process) có không gian địa chỉ riêng, cô lập với tiến trình khác, giao tiếp qua IPC (pipe, socket). Luồng (thread) chạy trong một tiến trình, dùng chung bộ nhớ heap và biến toàn cục nhưng có stack và thanh ghi riêng. Tạo thread rẻ hơn và trao đổi dữ liệu nhanh hơn, nhưng phải đồng bộ để tránh data race.",
+      "key_points": [
+        "A process has its own address space and resources, isolated from other processes; they communicate through IPC such as pipes or sockets.",
+        "Threads live inside a process and share its heap and globals, but each has its own stack and registers.",
+        "Threads are cheaper to create and share data easily, but shared data needs synchronization.",
+        "A crash in one thread usually brings down the whole process, while processes fail independently."
+      ],
+      "pitfalls": [
+        "Nói thread có bộ nhớ riêng hoàn toàn"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/thread",
+        "https://man7.org/linux/man-pages/man7/pthreads.7.html"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-conc-thread",
+      "track": "cpp",
+      "concept": "std::thread: join vs detach",
+      "summary": "std::thread t(f, args...) chạy f trên luồng mới. Trước khi đối tượng thread bị hủy phải gọi join() (chờ chạy xong) hoặc detach() (cho chạy độc lập), nếu không chương trình gọi std::terminate. Đối số được sao chép vào luồng; muốn truyền tham chiếu dùng std::ref. C++20 có std::jthread tự join.",
+      "key_points": [
+        "std::thread t(func, args...) starts func on a new thread.",
+        "Before the std::thread object is destroyed you must call join() to wait or detach() to let it run independently; otherwise std::terminate is called.",
+        "Arguments are copied into the thread; use std::ref to pass a reference, and make sure the referenced object outlives the thread.",
+        "C++20 std::jthread joins automatically in its destructor and supports cooperative cancellation."
+      ],
+      "pitfalls": [
+        "Quên join",
+        "detach rồi luồng dùng biến cục bộ đã bị hủy"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/thread/thread",
+        "https://en.cppreference.com/w/cpp/thread/jthread"
+      ],
+      "verified": "2026-12-03",
+      "example": "void work(int id, std::vector<int>& out);\nstd::vector<int> results;\nstd::thread t(work, 1, std::ref(results));\nt.join();   // wait before results is used or destroyed"
+    },
+    {
+      "id": "cpp-conc-race",
+      "track": "cpp",
+      "concept": "Race condition vs data race",
+      "summary": "Data race: hai luồng truy cập cùng vùng nhớ, ít nhất một luồng ghi, không có đồng bộ: là undefined behavior trong C++. Race condition rộng hơn: kết quả phụ thuộc thứ tự chạy, ví dụ kiểm tra rồi hành động (check-then-act) dù từng thao tác đã an toàn. counter++ không nguyên tử vì gồm đọc, tăng, ghi.",
+      "key_points": [
+        "A data race is two threads accessing the same memory location concurrently, at least one writing, without synchronization; in C++ it is undefined behavior.",
+        "A race condition is a logic bug where the result depends on timing, like check-then-act, even without a data race.",
+        "counter++ is a read-modify-write sequence, so two threads can lose increments.",
+        "Fixes: protect shared data with a mutex, use std::atomic for simple variables, or avoid sharing."
+      ],
+      "pitfalls": [
+        "Nghĩ phép ++ trên int là nguyên tử"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/memory_model",
+        "https://clang.llvm.org/docs/ThreadSanitizer.html"
+      ],
+      "verified": "2026-12-03",
+      "example": "int counter = 0;\nauto inc = [&] { for (int i = 0; i < 100000; ++i) ++counter; };  // data race\nstd::thread a(inc), b(inc);\na.join(); b.join();\n// counter is often less than 200000"
+    },
+    {
+      "id": "cpp-conc-mutex",
+      "track": "cpp",
+      "concept": "std::mutex, lock_guard, unique_lock and scoped_lock",
+      "summary": "mutex đảm bảo mỗi lúc chỉ một luồng vào vùng găng. Không gọi lock()/unlock() tay mà dùng RAII: lock_guard khóa khi tạo và mở khi hủy; unique_lock linh hoạt hơn (mở rồi khóa lại, chuyển quyền, cần cho condition_variable); scoped_lock (C++17) khóa nhiều mutex cùng lúc mà không deadlock.",
+      "key_points": [
+        "A std::mutex ensures only one thread at a time executes a critical section.",
+        "std::lock_guard locks in its constructor and unlocks in its destructor, so the mutex is released even if an exception is thrown.",
+        "std::unique_lock can unlock and relock, defer locking and be moved; condition_variable requires it.",
+        "std::scoped_lock (C++17) locks several mutexes at once using a deadlock-avoidance algorithm."
+      ],
+      "pitfalls": [
+        "Gọi m.lock() rồi quên unlock khi có return sớm"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/thread/mutex",
+        "https://en.cppreference.com/w/cpp/thread/lock_guard",
+        "https://en.cppreference.com/w/cpp/thread/unique_lock",
+        "https://en.cppreference.com/w/cpp/thread/scoped_lock"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::mutex m;\nint counter = 0;\nvoid increment() {\n  std::lock_guard<std::mutex> lock(m);\n  ++counter;\n}   // unlocked here"
+    },
+    {
+      "id": "cpp-conc-deadlock",
+      "track": "cpp",
+      "concept": "What is a deadlock and how do you avoid it?",
+      "summary": "Deadlock là khi các luồng chờ nhau mãi: luồng 1 giữ khóa A chờ khóa B, luồng 2 giữ B chờ A. Bốn điều kiện: loại trừ lẫn nhau, giữ và chờ, không thể tước, chờ vòng tròn. Tránh bằng cách luôn khóa theo cùng một thứ tự, dùng std::scoped_lock khi cần nhiều khóa, giữ vùng găng ngắn, không gọi code lạ khi đang giữ khóa.",
+      "key_points": [
+        "A deadlock happens when threads wait for each other forever, for example thread 1 holds A and waits for B while thread 2 holds B and waits for A.",
+        "It requires mutual exclusion, hold-and-wait, no preemption and circular wait.",
+        "Avoid it by always acquiring locks in a consistent global order, or by locking multiple mutexes together with std::scoped_lock.",
+        "Keep critical sections short and avoid calling unknown code or blocking operations while holding a lock."
+      ],
+      "pitfalls": [
+        "Không nêu được cách phòng tránh cụ thể"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/thread/scoped_lock",
+        "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp21-use-stdlock-or-stdscoped_lock-to-acquire-multiple-mutexes"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-conc-condvar",
+      "track": "cpp",
+      "concept": "Condition variables and the producer–consumer pattern",
+      "summary": "condition_variable cho luồng ngủ chờ đến khi điều kiện đúng thay vì vòng lặp kiểm tra liên tục. Luôn wait với điều kiện (predicate) để xử lý spurious wakeup (thức dậy không có lý do). Cần unique_lock. Bên sản xuất đẩy dữ liệu vào hàng đợi rồi notify_one(); bên tiêu thụ wait đến khi hàng đợi có phần tử.",
+      "key_points": [
+        "A std::condition_variable lets a thread sleep until another thread signals that a condition may be true.",
+        "wait must be used with a predicate, cv.wait(lock, [&] { return !queue.empty(); }), to handle spurious wakeups.",
+        "It works with std::unique_lock because wait unlocks the mutex while sleeping and relocks it on wake-up.",
+        "In producer-consumer, the producer pushes under the lock and calls notify_one; consumers wait and pop."
+      ],
+      "pitfalls": [
+        "Gọi wait không có điều kiện",
+        "Dùng vòng lặp bận chờ (busy waiting)"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/thread/condition_variable"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::queue<int> q; std::mutex m; std::condition_variable cv;\nvoid produce(int x) {\n  { std::lock_guard<std::mutex> lk(m); q.push(x); }\n  cv.notify_one();\n}\nint consume() {\n  std::unique_lock<std::mutex> lk(m);\n  cv.wait(lk, [] { return !q.empty(); });\n  int x = q.front(); q.pop();\n  return x;\n}"
+    },
+    {
+      "id": "cpp-conc-atomic",
+      "track": "cpp",
+      "concept": "std::atomic",
+      "summary": "std::atomic<T> cho các thao tác không thể bị chen ngang trên một biến (load, store, fetch_add, compare_exchange) mà không cần mutex, hợp cho bộ đếm và cờ báo. Nó không làm một chuỗi nhiều bước trở nên nguyên tử. Mặc định dùng thứ tự bộ nhớ tuần tự nhất quán (seq_cst).",
+      "key_points": [
+        "std::atomic<T> makes operations on a single variable indivisible: load, store, fetch_add, compare_exchange.",
+        "It suits counters, flags and simple state without the cost of a mutex.",
+        "It does not make multi-step logic atomic; updating two related variables still needs a mutex.",
+        "The default memory order is sequentially consistent; weaker orders like relaxed are for experts."
+      ],
+      "pitfalls": [
+        "Dùng atomic cho hai biến liên quan rồi nghĩ đã an toàn"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/atomic/atomic",
+        "https://en.cppreference.com/w/cpp/atomic/memory_order"
+      ],
+      "verified": "2026-12-03",
+      "example": "std::atomic<int> counter{0};\nauto inc = [&] { for (int i = 0; i < 100000; ++i) counter.fetch_add(1); };\nstd::thread a(inc), b(inc);\na.join(); b.join();   // counter == 200000"
+    },
+    {
+      "id": "cpp-conc-async",
+      "track": "cpp",
+      "concept": "std::async, std::future and std::promise",
+      "summary": "std::async chạy một tác vụ (có thể trên luồng khác) và trả về std::future; future.get() chờ kết quả và ném lại ngoại lệ nếu tác vụ ném. Chính sách std::launch::async buộc chạy luồng mới, std::launch::deferred chạy khi gọi get(). std::promise cho tự đặt giá trị cho future.",
+      "key_points": [
+        "std::async runs a callable and returns a std::future for its result.",
+        "future.get() blocks until the result is ready and rethrows any exception from the task.",
+        "std::launch::async forces a new thread, std::launch::deferred runs lazily on get(); the default lets the implementation choose.",
+        "std::promise sets a value or exception that a paired future receives, useful for handing results between threads."
+      ],
+      "pitfalls": [
+        "Không biết get() chỉ gọi được một lần"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/thread/async",
+        "https://en.cppreference.com/w/cpp/thread/future",
+        "https://en.cppreference.com/w/cpp/thread/promise"
+      ],
+      "verified": "2026-12-03",
+      "example": "auto f = std::async(std::launch::async, [] { return heavyComputation(); });\n// ... do other work ...\nint result = f.get();"
+    },
+    {
+      "id": "cpp-conc-singleton",
+      "track": "cpp",
+      "concept": "Thread-safe initialization and the Meyers singleton",
+      "summary": "Từ C++11, biến static cục bộ được khởi tạo an toàn với đa luồng: chỉ một luồng chạy khởi tạo, các luồng khác chờ. Vì vậy singleton kiểu Meyers (trả tham chiếu tới static cục bộ) là an toàn. std::call_once dùng cho khởi tạo một lần trong các trường hợp khác.",
+      "key_points": [
+        "Since C++11, initialization of a function-local static variable is thread-safe: one thread initializes, others wait.",
+        "The Meyers singleton returns a reference to such a static and is therefore thread-safe to create.",
+        "std::call_once with std::once_flag provides one-time initialization in other situations.",
+        "Thread-safe creation does not make the singleton's methods thread-safe; shared state still needs protection."
+      ],
+      "pitfalls": [
+        "Viết double-checked locking tự chế với con trỏ thường"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/storage_duration",
+        "https://en.cppreference.com/w/cpp/thread/call_once"
+      ],
+      "verified": "2026-12-03",
+      "example": "Config& Config::instance() {\n  static Config cfg;   // initialized once, thread-safe\n  return cfg;\n}"
+    },
+    {
+      "id": "cpp-conc-containers",
+      "track": "cpp",
+      "concept": "Are STL containers thread-safe?",
+      "summary": "Nhiều luồng chỉ đọc (gọi hàm const) cùng một container thì an toàn. Nếu có luồng ghi đồng thời với bất kỳ truy cập nào khác thì phải đồng bộ (mutex). Với shared_ptr, bộ đếm tham chiếu an toàn đa luồng nhưng đối tượng được trỏ thì không.",
+      "key_points": [
+        "Concurrent reads through const member functions on the same container are safe.",
+        "If any thread writes while another thread reads or writes, access must be synchronized, for example with a mutex.",
+        "Different container objects can be used from different threads without locking.",
+        "For shared_ptr, the reference count is thread-safe but the pointed-to object is not."
+      ],
+      "pitfalls": [
+        "Nghĩ vector tự khóa khi push_back"
+      ],
+      "applies_to": "C++ – Đa luồng · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container",
+        "https://en.cppreference.com/w/cpp/memory/shared_ptr"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-tools-gcc-flags",
+      "track": "cpp",
+      "concept": "Compiling with g++: useful flags",
+      "summary": "Các cờ hay dùng: -std=c++17 chọn chuẩn; -Wall -Wextra bật cảnh báo (nên sửa hết cảnh báo, có thể dùng -Werror); -g thêm thông tin debug; -O0 khi debug, -O2 khi chạy thật; -I thêm thư mục header; -L và -l liên kết thư viện; -fsanitize=address,undefined để bắt lỗi bộ nhớ và UB.",
+      "key_points": [
+        "-std=c++17 (or c++20) selects the language standard.",
+        "-Wall -Wextra enable important warnings, and -Werror turns them into errors in CI.",
+        "-g adds debug information for GDB; -O0 for debugging, -O2 for release builds.",
+        "-I adds include directories, -L and -l link libraries, and -fsanitize=address,undefined enables runtime checks."
+      ],
+      "pitfalls": [
+        "Bỏ qua cảnh báo của trình biên dịch"
+      ],
+      "applies_to": "C++ – Build, debug & unit test · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html",
+        "https://gcc.gnu.org/onlinedocs/gcc/Debugging-Options.html"
+      ],
+      "verified": "2026-12-03",
+      "example": "g++ -std=c++17 -Wall -Wextra -g -O0 -fsanitize=address main.cpp -o app\n./app"
+    },
+    {
+      "id": "cpp-tools-libraries",
+      "track": "cpp",
+      "concept": "Static vs dynamic libraries, and \"undefined reference\" errors",
+      "summary": "Thư viện tĩnh (.a, .lib) được chép vào file chạy lúc liên kết: file chạy độc lập nhưng to hơn, cập nhật thư viện phải build lại. Thư viện động (.so, .dll) được nạp lúc chạy, dùng chung giữa nhiều chương trình, cập nhật được mà không liên kết lại, nhưng cần có mặt trên máy chạy. Lỗi \"undefined reference\" nghĩa là linker không tìm thấy định nghĩa: quên file .cpp, quên -l thư viện, hoặc template định nghĩa trong .cpp.",
+      "key_points": [
+        "A static library (.a or .lib) is copied into the executable at link time: self-contained but larger, and updates require relinking.",
+        "A shared library (.so or .dll) is loaded at runtime and shared between programs; it can be updated without relinking but must be present on the target machine.",
+        "\"undefined reference\" is a linker error: a declaration was seen but no definition was linked.",
+        "Typical causes: a .cpp file not added to the build, a missing -l flag, wrong library order, or a template defined in a .cpp file."
+      ],
+      "pitfalls": [
+        "Sửa lỗi undefined reference bằng cách include thêm header"
+      ],
+      "applies_to": "C++ – Build, debug & unit test · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html",
+        "https://tldp.org/HOWTO/Program-Library-HOWTO/shared-libraries.html"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-tools-cmake",
+      "track": "cpp",
+      "concept": "What is CMake and how do you use it?",
+      "summary": "CMake là công cụ sinh hệ thống build (Makefile, Ninja, Visual Studio) từ file CMakeLists.txt. Khai báo target bằng add_executable/add_library, liên kết bằng target_link_libraries, thêm thư mục header bằng target_include_directories. Build ngoài thư mục nguồn: cmake -S . -B build rồi cmake --build build.",
+      "key_points": [
+        "CMake is a build system generator: it reads CMakeLists.txt and produces Makefiles, Ninja files or IDE projects.",
+        "Targets are declared with add_executable and add_library, and configured per target with target_link_libraries and target_include_directories.",
+        "Out-of-source builds keep generated files separate: cmake -S . -B build, then cmake --build build.",
+        "It integrates testing with enable_testing and add_test, and works well with GoogleTest."
+      ],
+      "pitfalls": [
+        "Không biết build ngoài thư mục nguồn"
+      ],
+      "applies_to": "C++ – Build, debug & unit test · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://cmake.org/cmake/help/latest/guide/tutorial/index.html"
+      ],
+      "verified": "2026-12-03",
+      "example": "cmake_minimum_required(VERSION 3.16)\nproject(chat_server CXX)\nset(CMAKE_CXX_STANDARD 17)\nadd_executable(server src/main.cpp src/server.cpp)\ntarget_include_directories(server PRIVATE include)"
+    },
+    {
+      "id": "cpp-tools-gdb",
+      "track": "cpp",
+      "concept": "Debugging with GDB",
+      "summary": "Biên dịch với -g, chạy gdb ./app. Lệnh cơ bản: break (đặt điểm dừng), run, next (sang dòng kế, không vào hàm), step (vào trong hàm), continue, print biến, backtrace (bt) xem chuỗi lời gọi khi crash, watch theo dõi biến thay đổi. Có thể mở file core dump để xem chương trình chết ở đâu.",
+      "key_points": [
+        "Compile with -g (and preferably -O0), then start gdb ./app.",
+        "break file.cpp:42 or break func sets breakpoints; run starts; next steps over, step steps into, continue resumes.",
+        "print var inspects values, backtrace (bt) shows the call stack after a crash, and watch var stops when a variable changes.",
+        "GDB can also load a core dump to inspect where a crashed program died: gdb ./app core."
+      ],
+      "pitfalls": [
+        "Chỉ debug bằng cout"
+      ],
+      "applies_to": "C++ – Build, debug & unit test · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://sourceware.org/gdb/current/onlinedocs/gdb.html/"
+      ],
+      "verified": "2026-12-03",
+      "example": "g++ -g -O0 main.cpp -o app\ngdb ./app\n(gdb) break main.cpp:25\n(gdb) run\n(gdb) next\n(gdb) print counter\n(gdb) bt"
+    },
+    {
+      "id": "cpp-tools-segfault",
+      "track": "cpp",
+      "concept": "What causes a segmentation fault and how do you debug it?",
+      "summary": "Segmentation fault xảy ra khi chương trình truy cập vùng nhớ không được phép: giải tham chiếu con trỏ null hoặc rác, truy cập ngoài mảng, dùng bộ nhớ đã giải phóng, tràn stack do đệ quy vô hạn. Cách debug: tái hiện lỗi, chạy trong gdb và xem backtrace, hoặc build với -fsanitize=address để biết chính xác dòng và loại lỗi.",
+      "key_points": [
+        "A segmentation fault is raised when a program accesses memory it is not allowed to.",
+        "Common causes: dereferencing a null or uninitialized pointer, out-of-bounds access, use-after-free and stack overflow from infinite recursion.",
+        "To debug, reproduce it, run under GDB and read the backtrace, or examine the core dump.",
+        "AddressSanitizer usually pinpoints the exact line and the kind of error, including where the memory was freed."
+      ],
+      "pitfalls": [
+        "Thêm cout khắp nơi để đoán chỗ crash"
+      ],
+      "applies_to": "C++ – Build, debug & unit test · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://sourceware.org/gdb/current/onlinedocs/gdb.html/",
+        "https://clang.llvm.org/docs/AddressSanitizer.html"
+      ],
+      "verified": "2026-12-03"
+    },
+    {
+      "id": "cpp-tools-sanitizers",
+      "track": "cpp",
+      "concept": "Valgrind vs AddressSanitizer",
+      "summary": "Valgrind memcheck chạy chương trình trên CPU giả lập, không cần build lại, phát hiện rò rỉ và đọc ghi sai bộ nhớ, nhưng chậm hơn nhiều (tài liệu nói khoảng 20–30 lần). AddressSanitizer cần biên dịch với -fsanitize=address, chậm khoảng 2 lần, bắt truy cập ngoài biên, use-after-free, rò rỉ. UndefinedBehaviorSanitizer bắt UB, ThreadSanitizer bắt data race.",
+      "key_points": [
+        "Valgrind memcheck runs the unmodified binary on a synthetic CPU and reports leaks and invalid memory accesses.",
+        "It needs no recompilation but is much slower; its quick start guide mentions roughly 20 to 30 times.",
+        "AddressSanitizer is compiler instrumentation enabled with -fsanitize=address; the typical slowdown is about 2x, so it can run in test suites.",
+        "Related tools: UndefinedBehaviorSanitizer for UB and ThreadSanitizer for data races."
+      ],
+      "pitfalls": [
+        "Không biết sanitizer cần biên dịch lại với cờ riêng"
+      ],
+      "applies_to": "C++ – Build, debug & unit test · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://valgrind.org/docs/manual/quick-start.html",
+        "https://clang.llvm.org/docs/AddressSanitizer.html",
+        "https://clang.llvm.org/docs/ThreadSanitizer.html"
+      ],
+      "verified": "2026-12-03",
+      "example": "valgrind --leak-check=full ./app\n# or\ng++ -g -fsanitize=address,undefined main.cpp -o app && ./app"
+    },
+    {
+      "id": "cpp-tools-gtest",
+      "track": "cpp",
+      "concept": "Unit testing C++ with GoogleTest",
+      "summary": "GoogleTest viết test bằng macro TEST(TênBộ, TênTest). EXPECT_EQ, EXPECT_TRUE báo lỗi rồi chạy tiếp; ASSERT_* dừng test hiện tại ngay khi sai. Fixture (TEST_F) dùng chung phần chuẩn bị. gMock giả lập phụ thuộc. Test nên nhỏ, độc lập, chạy tự động trong CI.",
+      "key_points": [
+        "GoogleTest defines tests with TEST(SuiteName, TestName) and checks with assertion macros.",
+        "EXPECT_* records a failure and continues; ASSERT_* stops the current test immediately.",
+        "Test fixtures with TEST_F share setup and teardown code; gMock creates mock objects for dependencies behind interfaces.",
+        "Good unit tests are small, fast, independent and run automatically in CI, for example through CMake's ctest."
+      ],
+      "pitfalls": [
+        "Không phân biệt EXPECT và ASSERT"
+      ],
+      "applies_to": "C++ – Build, debug & unit test · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://google.github.io/googletest/primer.html",
+        "https://google.github.io/googletest/gmock_for_dummies.html"
+      ],
+      "verified": "2026-12-03",
+      "example": "int add(int a, int b) { return a + b; }\nTEST(MathTest, AddsPositiveNumbers) {\n  EXPECT_EQ(add(2, 3), 5);\n}\nTEST(MathTest, AddsNegativeNumbers) {\n  ASSERT_EQ(add(-2, -3), -5);\n}"
     }
   ]
 }

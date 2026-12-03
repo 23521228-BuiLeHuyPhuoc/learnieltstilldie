@@ -7407,7 +7407,7 @@
     return list[0] ? String(list[0].id) : '';
   }
 
-  // Đếm tổng số mục cần ôn của tab "Phỏng vấn theo CV": thẻ track cv + luồng dự án.
+  // Đếm tổng số mục cần ôn của tab "Phỏng vấn theo CV": thẻ track cv + thẻ C++ (track cpp) + luồng dự án.
   function cvInterviewCounts(ctx, today) {
     const c = ctx && typeof ctx === 'object' ? ctx : {};
     const k = toDayKey(today === undefined ? dayKey() : today);
@@ -7416,10 +7416,11 @@
     const projects = Array.isArray(c.projects) ? c.projects : [];
     const flowsState = (c.flows && typeof c.flows === 'object') ? c.flows : {};
     const cv = ivTrackSchedule(cards, concepts, 'cv', k).canOn;
+    const cpp = ivTrackSchedule(cards, concepts, 'cpp', k).canOn;
     const flows = projects.length
       ? flowReviewList(projects, flowsState, k).length
       : flowDueCount(flowsState, k);
-    return { cv, flows, total: cv + flows };
+    return { cv, cpp, flows, total: cv + cpp + flows };
   }
 
   // ---------------- Luyện thẻ CV theo chủ đề (#/phong-van-cv/luyen?topic=…) ----------------
@@ -7454,8 +7455,24 @@
     { id: 'ai', prefix: 'cvt-ai-', title: 'Tích hợp AI/LLM', group: 'Tích hợp' },
     { id: 'rec', prefix: 'cvt-rec-', title: 'Hệ gợi ý (recommendation)', group: 'Tích hợp' },
     { id: 'git', prefix: 'cvt-git-', title: 'Git & làm việc nhóm', group: 'Tích hợp' },
+    // Module C++ cho vị trí C++ Software Developer Intern (Endava): thẻ track cpp, câu hỏi và ý chính tiếng Anh
+    { id: 'cpp-core', prefix: 'cpp-core-', title: 'C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu)', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-ptr', prefix: 'cpp-ptr-', title: 'Con trỏ & tham chiếu', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-mem', prefix: 'cpp-mem-', title: 'Bộ nhớ, RAII & smart pointer', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-class', prefix: 'cpp-class-', title: 'Lớp & vòng đời đối tượng', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-oop', prefix: 'cpp-oop-', title: 'OOP trong C++', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-move', prefix: 'cpp-move-', title: 'Move semantics & C++ hiện đại', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-tmpl', prefix: 'cpp-tmpl-', title: 'Template', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-stl', prefix: 'cpp-stl-', title: 'STL: container & iterator', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-algo', prefix: 'cpp-algo-', title: 'STL: thuật toán & lambda', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-err', prefix: 'cpp-err-', title: 'Ngoại lệ & xử lý lỗi', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-conc', prefix: 'cpp-conc-', title: 'Đa luồng', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-tools', prefix: 'cpp-tools-', title: 'Build, debug & unit test (g++, CMake, GDB, Valgrind/ASan, GoogleTest)', group: 'C++ (Endava)', track: 'cpp' },
   ];
+  // Hai id giả cho lượt luyện trộn: 'all' = mọi chủ đề CV (track cv), 'cpp' = mọi chủ đề C++ (track cpp)
   const CV_DRILL_ALL = 'all';
+  const CV_DRILL_CPP = 'cpp';
+  const cvTopicTrack = tp => (tp && tp.track) || 'cv';
   function cvTopicById(id) {
     return CV_TOPICS.find(t => t.id === id) || null;
   }
@@ -7463,18 +7480,29 @@
     const id = String(cardId || '');
     return CV_TOPICS.find(t => id.startsWith(t.prefix)) || null;
   }
-  // Thẻ của một chủ đề; 'all' = mọi thẻ cv thuộc một chủ đề nào đó. Chủ đề lạ trả [].
+  // Track thẻ của một lượt luyện: 'cpp' (trộn C++ hoặc một chủ đề C++) hay 'cv'
+  function cvDrillTrack(topicId) {
+    if (topicId === CV_DRILL_CPP) return 'cpp';
+    if (topicId === CV_DRILL_ALL) return 'cv';
+    return cvTopicTrack(cvTopicById(topicId));
+  }
+  // Thẻ của một chủ đề; 'all' = mọi thẻ cv thuộc một chủ đề CV, 'cpp' = mọi thẻ cpp thuộc một chủ đề C++. Chủ đề lạ trả [].
   function cvTopicCards(cards, topicId) {
-    const list = (Array.isArray(cards) ? cards : []).filter(c => c && c.track === 'cv' && c.id);
-    if (topicId === CV_DRILL_ALL) return list.filter(c => cvTopicOfCard(c.id));
+    const list = (Array.isArray(cards) ? cards : []).filter(c => c && c.id);
+    if (topicId === CV_DRILL_ALL || topicId === CV_DRILL_CPP) {
+      const tr = cvDrillTrack(topicId);
+      return list.filter(c => { const tp = c.track === tr && cvTopicOfCard(c.id); return !!tp && cvTopicTrack(tp) === tr; });
+    }
     const tp = cvTopicById(topicId);
-    return tp ? list.filter(c => String(c.id).startsWith(tp.prefix)) : [];
+    return tp ? list.filter(c => c.track === cvTopicTrack(tp) && String(c.id).startsWith(tp.prefix)) : [];
   }
   // Bảng chủ đề: tổng thẻ, đã luyện (đã chấm ít nhất 1 lần), điểm TB (trung bình điểm lần gần nhất), cần ôn (đến hạn hoặc còn yếu).
+  // bySet: số tổng riêng của bộ CV (track cv) và bộ C++ (track cpp).
   function cvTopicStats(cards, concepts, today) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
     let total = 0, practiced = 0, due = 0;
+    const bySet = { cv: { total: 0, practiced: 0, due: 0 }, cpp: { total: 0, practiced: 0, due: 0 } };
     const topics = CV_TOPICS.map(tp => {
       const list = cvTopicCards(cards, tp.id);
       let p = 0, sum = 0, d = 0;
@@ -7483,27 +7511,30 @@
         if (st && st.n) { p++; sum += st.last; }
         if (ivStateReviewReason(st, k)) d++;
       });
+      const tr = cvTopicTrack(tp);
       total += list.length; practiced += p; due += d;
-      return { id: tp.id, title: tp.title, group: tp.group, total: list.length, practiced: p, avg: p ? Math.round(sum / p * 10) / 10 : null, due: d };
+      bySet[tr].total += list.length; bySet[tr].practiced += p; bySet[tr].due += d;
+      return { id: tp.id, title: tp.title, group: tp.group, track: tr, total: list.length, practiced: p, avg: p ? Math.round(sum / p * 10) / 10 : null, due: d };
     }).filter(t => t.total > 0);
-    return { topics, total, practiced, due };
+    return { topics, total, practiced, due, bySet };
   }
-  // Chọn n thẻ cho một lượt luyện: (1) đến hạn/còn yếu, (2) chưa học (chủ đề 'all' thì xoay vòng qua các chủ đề),
+  // Chọn n thẻ cho một lượt luyện: (1) đến hạn/còn yếu, (2) chưa học (lượt trộn 'all'/'cpp' thì xoay vòng qua các chủ đề),
   // (3) đã học chưa đến hạn (điểm thấp, hạn gần trước), (4) cuối cùng mới tới thẻ vừa chấm hôm nay.
   function cvDrillPick(cards, concepts, topicId, n, today) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const want = Math.max(1, Math.round(Number(n) || 5));
     const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
     const pool = cvTopicCards(cards, topicId);
+    const track = cvDrillTrack(topicId);
     const stOf = c => ivCardState(cmap[c.id], k);
     const doneToday = c => { const st = stOf(c); return !!(st && st.n && st.day === k); };
     const out = [];
     const seen = new Set();
     const add = c => { if (out.length < want && c && !seen.has(c.id)) { seen.add(c.id); out.push(c.id); } };
-    ivReviewList(pool, cmap, 'cv', k).filter(x => !doneToday(x.card)).forEach(x => add(x.card));
+    ivReviewList(pool, cmap, track, k).filter(x => !doneToday(x.card)).forEach(x => add(x.card));
     const fresh = pool.filter(c => { const st = stOf(c); return !st || !st.n; });
-    if (topicId === CV_DRILL_ALL) {
-      const byTopic = CV_TOPICS.map(tp => fresh.filter(c => String(c.id).startsWith(tp.prefix))).filter(a => a.length);
+    if (topicId === CV_DRILL_ALL || topicId === CV_DRILL_CPP) {
+      const byTopic = CV_TOPICS.filter(tp => cvTopicTrack(tp) === track).map(tp => fresh.filter(c => String(c.id).startsWith(tp.prefix))).filter(a => a.length);
       for (let i = 0; out.length < want && byTopic.some(a => i < a.length); i++) byTopic.forEach(a => add(a[i]));
     } else {
       fresh.forEach(add);
@@ -7631,7 +7662,7 @@
     flowKey, flowShuffleSteps, flowCheckOrder, flowRecord, flowReviewList, flowDueCount,
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaProgressText, syncMotorolaStep,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
-    CV_TOPICS, CV_DRILL_ALL, cvTopicById, cvTopicOfCard, cvTopicCards, cvTopicStats, cvDrillPick, cvDrillNote, studyPlanCardPool,
+    CV_TOPICS, CV_DRILL_ALL, CV_DRILL_CPP, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvDrillPick, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

@@ -1094,7 +1094,7 @@
       case 'du-an': return viewProjects();
       case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
       case 'phong-van': return viewInterview();
-      case 'phong-van-cv': return parts[1] === 'luyen' ? viewCvDrill() : viewCvInterview();
+      case 'phong-van-cv': return parts[1] === 'luyen' ? viewCvDrill() : parts[1] === 'doc' ? viewCvRead() : viewCvInterview();
       case 'luong-du-an':
         return parts[1] && parts[2]
           ? viewFlowDetail(decodeURIComponent(parts[1]), decodeURIComponent(parts[2]))
@@ -19970,10 +19970,13 @@
   const cvDrillLive = { sess: null, refresh: null };
 
   function cvTopicTitle(topicId) {
-    if (topicId === C.CV_DRILL_ALL) return 'Trộn các chủ đề';
+    if (topicId === C.CV_DRILL_ALL) return 'Trộn các chủ đề CV';
+    if (topicId === C.CV_DRILL_CPP) return 'Trộn các chủ đề C++';
     const tp = C.cvTopicById(topicId);
     return tp ? tp.title : topicId;
   }
+  // Chủ đề hợp lệ của tab: một chủ đề trong CV_TOPICS hoặc hai id trộn 'all' (CV), 'cpp' (C++)
+  const cvTopicOk = id => id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || !!C.cvTopicById(id);
   function cvDrillUnfinished() {
     const s = cvDrillLive.sess;
     return s && s.items.some(it => !it.result && !it.skipped) ? s : null;
@@ -19996,7 +19999,7 @@
     const headerHtml = `<div class="page-head">
       <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/14' : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
-      <p>Software Engineer Intern – Motorola Solutions. Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…). Trả lời bằng tiếng Anh, AI chấm 1–5.</p>
+      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng một module C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng, debug…). Trả lời bằng tiếng Anh, AI chấm 1–5.</p>
     </div>`;
 
     const dang = cvDrillUnfinished();
@@ -20006,14 +20009,16 @@
           <span class="badge warn">Tiếp tục</span><span class="chev">${I('chevron-right')}</span>
         </a>`
       : '';
-    const heroHtml = `<div class="card card-pad cvd-hero">
-      <div class="cvd-hero-top">
-        <a class="btn primary cvd-go" href="#/phong-van-cv/luyen?topic=all&new=1">${I('play')}<span>Luyện ngay ${CV_DRILL_N} câu</span></a>
+    const setRow = (topic, label, set, primary) => `<div class="cvd-hero-top">
+        <a class="btn ${primary ? 'primary ' : ''}cvd-go" href="#/phong-van-cv/luyen?topic=${topic}&new=1">${I('play')}<span>${label}</span></a>
         <div class="cvd-hero-stats">
-          <div><b>${stats.due}</b><span>câu cần ôn</span></div>
-          <div><b>${stats.practiced}/${stats.total}</b><span>câu đã luyện</span></div>
+          <div><b>${set.due}</b><span>câu cần ôn</span></div>
+          <div><b>${set.practiced}/${set.total}</b><span>câu đã luyện</span></div>
         </div>
-      </div>
+      </div>`;
+    const heroHtml = `<div class="card card-pad cvd-hero">
+      ${setRow(C.CV_DRILL_ALL, `Luyện ngay ${CV_DRILL_N} câu theo CV`, stats.bySet.cv, true)}
+      ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, `Luyện ${CV_DRILL_N} câu C++ (Endava)`, stats.bySet.cpp, false) : ''}
       <ol class="cvd-steps">
         <li>Đọc câu hỏi (bấm loa để nghe)</li>
         <li>Trả lời bằng tiếng Anh: gõ, hoặc bấm micro rồi nói</li>
@@ -20043,7 +20048,10 @@
         <span class="cvd-num" data-l="Luyện">${t.practiced}/${t.total}</span>
         <span class="cvd-num" data-l="TB">${t.avg === null ? '<span class="muted">–</span>' : `<span class="cvd-avg ${avgCls}">${t.avg.toFixed(1)}</span>`}</span>
         <span class="cvd-num" data-l="Ôn">${t.due ? `<span class="badge warn">${t.due}</span>` : '<span class="muted">0</span>'}</span>
-        <a class="btn sm cvd-btn" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(t.id)}&new=1">Luyện</a>
+        <span class="cvd-btns">
+          <a class="btn sm ghost cvd-btn" href="#/phong-van-cv/doc?topic=${encodeURIComponent(t.id)}" title="Đọc lý thuyết và ví dụ của chủ đề">Đọc</a>
+          <a class="btn sm cvd-btn" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(t.id)}&new=1">Luyện</a>
+        </span>
       </div>`;
     }).join('');
     const tableHtml = `<section class="cv-block">
@@ -20058,6 +20066,7 @@
       <div class="section-title">${I('sparkles')}Luyện thêm</div>
       <div class="card">
         <a class="list-row" href="#/phong-van?track=cv&lang=en"><div class="title"><b>Phỏng vấn hội thoại</b><span>AI hỏi, hỏi vặn thêm và tổng kết cuối buổi, như phỏng vấn thật</span></div><span class="chev">${I('chevron-right')}</span></a>
+        ${stats.bySet.cpp.total ? `<a class="list-row" href="#/phong-van?track=cpp&lang=en"><div class="title"><b>Phỏng vấn hội thoại C++</b><span>AI hỏi kiến thức C++ cho vị trí C++ Intern (Endava), hỏi vặn thêm rồi tổng kết</span></div><span class="chev">${I('chevron-right')}</span></a>` : ''}
         <a class="list-row" href="#/luong-du-an"><div class="title"><b>Luồng dự án</b><span>Sắp xếp các bước của 13 luồng rồi kể lại bằng tiếng Anh</span></div>${flowDue ? `<span class="badge warn">${flowDue} cần ôn</span>` : ''}<span class="chev">${I('chevron-right')}</span></a>
         <a class="list-row" href="#/phong-van?track=project&lang=en"><div class="title"><b>Phỏng vấn theo code dự án</b><span>AI đọc code thật của Travel Booking, CopyPro rồi hỏi</span></div><span class="chev">${I('chevron-right')}</span></a>
         <a class="list-row" href="#/dsa"><div class="title"><b>DSA</b><span>60 bài, gồm các bài trong kế hoạch 14 ngày</span></div><span class="chev">${I('chevron-right')}</span></a>
@@ -20116,15 +20125,91 @@
     else if (cvDrillLive.sess === sess) toast(it.result ? 'Đã chấm xong câu luyện CV. Quay lại tab Phỏng vấn theo CV để xem.' : 'Chấm câu luyện CV bị lỗi, quay lại để Chấm lại.', it.result ? 'ok' : 'bad');
   }
 
+  // Đọc lý thuyết một chủ đề (#/phong-van-cv/doc?topic=…): câu hỏi, giải thích tiếng Việt, ý chính tiếng Anh, ví dụ code, lỗi hay gặp
+  function viewCvRead() {
+    const q = routeQuery();
+    const topic = q.get('topic') || '';
+    const backBar = `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a></div>`;
+    const cards = cvTopicOk(topic) ? C.cvTopicCards(CARDS.cards, topic) : [];
+    if (!cards.length) {
+      view.innerHTML = page(`${backBar}<div class="card card-pad empty">Chủ đề này chưa có câu hỏi.</div>`);
+      return;
+    }
+    const k = today();
+    const track = C.cvDrillTrack(topic);
+    const dueIds = new Set(C.ivReviewList(cards, S.concepts, track, k).map(x => x.card.id));
+    const tp = C.cvTopicById(topic);
+    const multi = topic === C.CV_DRILL_ALL || topic === C.CV_DRILL_CPP;
+    const listHtml = (arr, cls) => `<ul class="cvd-list ${cls || ''}">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+
+    const badge = c => {
+      const st = C.ivCardState(S.concepts[c.id], k);
+      if (!st || !st.n) return '<span class="badge soft">Chưa luyện</span>';
+      const cls = st.last >= 4 ? 'ok' : st.last >= 3 ? 'warn' : 'bad';
+      return `<span class="badge ${cls}" title="Điểm lần chấm gần nhất">${st.last}/5</span>${dueIds.has(c.id) ? '<span class="badge warn">cần ôn</span>' : ''}`;
+    };
+    let lastTopic = '';
+    const toc = cards.map((c, i) => {
+      const ct = multi ? C.cvTopicOfCard(c.id) : null;
+      const sub = ct && ct.id !== lastTopic ? `<li class="cvr-toc-h">${esc(ct.title)}</li>` : '';
+      if (ct) lastTopic = ct.id;
+      return `${sub}<li><button type="button" class="cvr-toc-a" data-cvr-jump="${i}"><span class="cvr-n">${i + 1}</span><span>${esc(c.concept)}</span></button></li>`;
+    }).join('');
+    const items = cards.map((c, i) => `<article class="card card-pad cvr-card" id="cvr-${i}">
+        <div class="cvr-head">
+          <span class="cvr-n">${i + 1}</span>
+          <h3 class="cvr-q">${esc(c.concept)}</h3>
+          <button type="button" class="btn sm ghost" data-cvr-say="q" data-i="${i}" title="Nghe câu hỏi">${I('volume-2')}</button>
+        </div>
+        <div class="cvr-meta">${badge(c)}${multi && C.cvTopicOfCard(c.id) ? `<span class="small muted">${esc(C.cvTopicOfCard(c.id).title)}</span>` : ''}</div>
+        ${c.summary ? `<p class="cvr-sum">${esc(c.summary)}</p>` : ''}
+        ${(c.key_points || []).length ? `<div class="cvd-sec">
+          <div class="cvd-sec-h">${I('lightbulb')}Ý chính khi trả lời (tiếng Anh)<span class="spacer"></span><button type="button" class="btn sm ghost" data-cvr-say="kp" data-i="${i}">${I('volume-2')}<span>Nghe</span></button></div>
+          ${listHtml(c.key_points)}
+        </div>` : ''}
+        ${c.example ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('code-xml')}Ví dụ</div><pre class="kt-code-snip cvr-code"><code>${esc(c.example)}</code></pre></div>` : ''}
+        ${(c.pitfalls || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Lỗi hay gặp</div>${listHtml(c.pitfalls, 'small')}</div>` : ''}
+        ${(c.sources || []).length ? `<div class="small muted cvr-src">Nguồn: ${c.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(host(u))}</a>`).join(' · ')}</div>` : ''}
+        <div class="cvr-foot"><button type="button" class="btn sm ghost" data-cvr-top>${I('list-checks')}<span>Lên mục lục</span></button></div>
+      </article>`).join('');
+
+    const eyebrow = track === 'cpp' ? 'Đọc lý thuyết · C++ (Endava)' : 'Đọc lý thuyết · ' + esc(tp ? tp.group : 'CV');
+    view.innerHTML = page(`${backBar}
+      <div class="page-head"><div class="eyebrow">${eyebrow}</div><h1>${esc(cvTopicTitle(topic))}</h1>
+        <p>${cards.length} câu. Đọc giải thích tiếng Việt, ý chính tiếng Anh và ví dụ, rồi bấm Luyện để tự trả lời và cho AI chấm.</p></div>
+      <div class="card card-pad cvr-top" id="cvrToc">
+        <div class="row cvr-top-btns">
+          <a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(topic)}&new=1">${I('play')}<span>Luyện chủ đề này</span></a>
+          <a class="btn ghost" href="#/phong-van-cv">Về tab Phỏng vấn theo CV</a>
+        </div>
+        <details class="cvr-toc" ${cards.length <= 15 ? 'open' : ''}><summary>Mục lục (${cards.length} câu)</summary><ol>${toc}</ol></details>
+      </div>
+      ${items}`);
+
+    view.onclick = e => {
+      const j = e.target.closest('[data-cvr-jump]');
+      if (j) { const el = document.getElementById('cvr-' + j.dataset.cvrJump); if (el) el.scrollIntoView({ block: 'start' }); return; }
+      if (e.target.closest('[data-cvr-top]')) { const el = $('#cvrToc'); if (el) el.scrollIntoView({ block: 'start' }); return; }
+      const s = e.target.closest('[data-cvr-say]');
+      if (s) {
+        const c = cards[Number(s.dataset.i)];
+        if (c) speak(s.dataset.cvrSay === 'q' ? c.concept : (c.key_points || []).join(' '));
+      }
+    };
+  }
+
   function viewCvDrill() {
     const q = routeQuery();
     const rawTopic = q.get('topic') || C.CV_DRILL_ALL;
-    const topic = rawTopic === C.CV_DRILL_ALL || C.cvTopicById(rawTopic) ? rawTopic : C.CV_DRILL_ALL;
+    const topic = cvTopicOk(rawTopic) ? rawTopic : C.CV_DRILL_ALL;
     let sess = cvDrillLive.sess;
     if (q.get('new') === '1' || !sess || sess.topic !== topic) sess = cvDrillNew(topic);
     // Bỏ &new=1 khỏi địa chỉ để F5 hay quay lại không tạo lượt mới
     if (q.get('new') === '1') { try { history.replaceState(null, '', '#/phong-van-cv/luyen?topic=' + encodeURIComponent(topic)); } catch (e) { /* bỏ qua */ } }
-    const backBar = `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a></div>`;
+    const backBar = `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a>${C.cvTopicById(topic) ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(topic)}">${I('book-open')}<span>Đọc lý thuyết</span></a>` : ''}</div>`;
+    const isMix = topic === C.CV_DRILL_ALL || topic === C.CV_DRILL_CPP;
+    const isCpp = C.cvDrillTrack(topic) === 'cpp';
     if (!sess) {
       view.innerHTML = page(`${backBar}<div class="card card-pad empty">Chủ đề này chưa có câu hỏi.</div>`);
       return;
@@ -20137,7 +20222,7 @@
       cvDrillLive.refresh = null;
       if (rec) { rec.stop(); rec = null; }
       if (tick) { clearInterval(tick); tick = null; }
-      if (window.speechSynthesis) speechSynthesis.cancel();
+      stopSpeak();
     });
 
     function listHtml(arr, cls) {
@@ -20148,6 +20233,7 @@
           <div class="cvd-sec-h">${I('lightbulb')}Ý chính cần nhớ</div>
           ${listHtml(card.key_points || [])}
         </div>
+        ${card.example ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('code-xml')}Ví dụ</div><pre class="kt-code-snip cvr-code"><code>${esc(card.example)}</code></pre></div>` : ''}
         <details class="cvd-more">
           <summary>Giải thích tiếng Việt & lỗi hay gặp</summary>
           <p class="small">${esc(card.summary || '')}</p>
@@ -20164,7 +20250,7 @@
         const cls = x.result ? (x.result.score >= 4 ? 'ok' : x.result.score >= 3 ? 'warn' : 'bad') : x.skipped ? 'bad' : idx === s.i ? 'cur' : '';
         return `<span class="cvd-dot ${cls}" title="Câu ${idx + 1}">${x.result ? x.result.score : x.skipped ? '–' : idx + 1}</span>`;
       }).join('');
-      const head = `${backBar}<div class="cvd-head-row"><div><div class="eyebrow">Luyện thẻ CV</div><h2 class="cvd-title">${esc(cvTopicTitle(s.topic))}</h2></div><div class="cvd-dots">${dots}</div></div>`;
+      const head = `${backBar}<div class="cvd-head-row"><div><div class="eyebrow">${isCpp ? 'Luyện C++ (Endava)' : 'Luyện thẻ CV'}</div><h2 class="cvd-title">${esc(cvTopicTitle(s.topic))}</h2></div><div class="cvd-dots">${dots}</div></div>`;
 
       if (s.i >= total) {
         const graded = s.items.filter(x => x.result);
@@ -20190,7 +20276,7 @@
       const card = cardFor(it.cardId);
       const tp = C.cvTopicOfCard(card.id);
       const qHtml = `<div class="card card-pad cvd-q">
-        <div class="cvd-q-meta"><span class="badge soft">Câu ${s.i + 1}/${total}</span>${tp && s.topic === C.CV_DRILL_ALL ? `<span class="badge soft">${esc(tp.title)}</span>` : ''}<span class="spacer"></span><button type="button" class="btn sm ghost" data-act="cvd-say-q">${I('volume-2')}<span>Nghe</span></button></div>
+        <div class="cvd-q-meta"><span class="badge soft">Câu ${s.i + 1}/${total}</span>${tp && isMix ? `<span class="badge soft">${esc(tp.title)}</span>` : ''}<span class="spacer"></span><button type="button" class="btn sm ghost" data-act="cvd-say-q">${I('volume-2')}<span>Nghe</span></button></div>
         <div class="cvd-q-text">${esc(card.concept)}</div>
         ${card.applies_to ? `<div class="small muted">${esc(card.applies_to)}</div>` : ''}
       </div>`;
@@ -20292,7 +20378,7 @@
           render();
           return;
         }
-        if (window.speechSynthesis) speechSynthesis.cancel();
+        stopSpeak();
         recBase = ta && ta.value.trim() ? ta.value.trim() + ' ' : '';
         rec = makeRecognizer('en-US', txt => {
           it.answer = recBase + txt;

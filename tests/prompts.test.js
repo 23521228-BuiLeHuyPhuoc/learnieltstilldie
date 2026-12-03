@@ -113,6 +113,42 @@ t('grade_cv_answer: tier fast, prompt có câu hỏi + ý chính + câu trả l�
   assert.strictEqual(out.better_answer_en, 'staleTime controls freshness...');
   assert.throws(() => spec.validate({ score: 7, better_answer_en: 'a', comment_vi: 'b' }));
   assert.throws(() => spec.validate({ score: 3, better_answer_en: '', comment_vi: 'b' }));
+  // Thẻ CV vẫn là vai Motorola, không nhắc Endava
+  assert.ok(pr.includes('Motorola Solutions') && !pr.includes('Endava'));
+});
+
+t('grade_cv_answer với thẻ C++ (track cpp): vai C++ Intern Endava, chỉ C++, mức intern, không bịa dự án, gửi kèm ví dụ code', () => {
+  const card = { id: 'cpp-ptr-vs-ref', track: 'cpp', concept: 'What is the difference between a pointer and a reference?', summary: 'x', key_points: ['A reference must be initialized and cannot be reseated.'], pitfalls: ['Trả về tham chiếu tới biến cục bộ'], example: 'int x = 1;\nint& r = x;' };
+  const pr = TASKS.grade_cv_answer.prompt({ card, answer: 'A reference is an alias for a variable' });
+  assert.ok(pr.includes('Endava') && pr.includes('C++ Software Developer Intern'));
+  assert.ok(pr.includes('C++ ONLY') && pr.includes('C++17/20'));
+  assert.ok(pr.includes('INTERN level'));
+  assert.ok(pr.includes('Do NOT invent projects'));
+  assert.ok(pr.includes('not on the card still counts as correct'));
+  assert.ok(pr.includes('int& r = x;'), 'gửi kèm ví dụ code của thẻ');
+  assert.ok(!pr.includes('Motorola'));
+});
+
+t('Phòng phỏng vấn hiểu track cpp: vai Endava, luật chỉ C++, code ```cpp, mentor C++, tổng kết', () => {
+  const card = { id: 'cpp-mem-raii', track: 'cpp', concept: 'What is RAII?', summary: 'x', key_points: ['Resources are tied to object lifetime.'], pitfalls: ['y'] };
+  const ask = TASKS.interview_ask.prompt({ card, lang: 'en', level: 'easy', step: 1 });
+  assert.ok(ask.includes('Endava') && ask.includes('STRICT SCOPE (C++ ONLY)'));
+  assert.ok(!ask.includes('React Native / Android') && !ask.includes('OOP in C++ ONLY'));
+  const reply = TASKS.interview_reply.prompt({ card, lang: 'en', turns: [{ role: 'interviewer', text: 'What is RAII?' }], followupsLeft: 0, level: 'easy', step: 1 });
+  assert.ok(reply.includes('Endava') && reply.includes('```cpp'));
+  const discuss = TASKS.interview_discuss.prompt({ card, lang: 'vi', level: 'easy', turns: [], discuss: [{ role: 'user', text: 'Cho ví dụ?' }] });
+  assert.ok(discuss.includes('senior C++ software engineer') && discuss.includes('C++ ONLY'));
+  const items = [{ card, turns: [{ role: 'interviewer', text: 'Q?' }, { role: 'candidate', text: 'A.' }] }];
+  const sum = TASKS.interview_summary.prompt({ lang: 'en', items });
+  assert.ok(sum.includes('Endava') && sum.includes('STRICT SCOPE for track "cpp" cards'));
+  // Trộn thẻ cpp với thẻ oop: vai C++ chung; trộn với thẻ rn: vai mobile
+  const oop = { id: 'oop-a', track: 'oop', concept: 'c', key_points: [], pitfalls: [] };
+  assert.ok(TASKS.interview_summary.prompt({ lang: 'en', items: items.concat([{ card: oop, turns: [] }]) }).includes('C++ / software engineering internship'));
+  const rn = { id: 'rn-a', track: 'rn', concept: 'c', key_points: [], pitfalls: [] };
+  assert.ok(TASKS.interview_summary.prompt({ lang: 'en', items: items.concat([{ card: rn, turns: [] }]) }).includes('mobile developer internship'));
+  // Sửa thẻ cpp qua "Báo lỗi thời": giữ phạm vi C++
+  const fix = TASKS.content_fix.prompt({ kind: 'card', item: Object.assign({ applies_to: 'C++', sources: ['https://en.cppreference.com/w/cpp/language/raii'] }, card), note: 'sai', today: '2026-12-03' });
+  assert.ok(fix.includes('STRICT SCOPE (track "cpp")'));
 });
 
 t('grammar_spot buffer: lọc câu hợp lệ, chống sửa y nguyên và lọc topicId', () => {

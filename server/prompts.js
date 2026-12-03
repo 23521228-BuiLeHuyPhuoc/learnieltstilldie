@@ -94,7 +94,7 @@ function explainRules(lang, level) {
 // Ngôn ngữ cho ví dụ code theo track của thẻ (OOP chỉ C++).
 function codeLangFor(card) {
   const tr = card && card.track;
-  if (tr === 'oop' || tr === 'dsa') return 'cpp';
+  if (tr === 'oop' || tr === 'dsa' || tr === 'cpp') return 'cpp';
   if (tr === 'kotlin' || tr === 'android') return 'kotlin';
   return 'ts';
 }
@@ -114,7 +114,18 @@ function normStep(step, level) {
 function isOopTrack(card) {
   return !!(card && card.track === 'oop');
 }
+// Track cpp: kiến thức C++ để phỏng vấn C++ Software Developer Intern (Endava, TP.HCM), chỉ C++.
+function isCppTrack(card) {
+  return !!(card && card.track === 'cpp');
+}
+// Vai phỏng vấn kiểu C++ (track oop hoặc cpp) thay cho vai mobile.
+function isCppRole(card) {
+  return isOopTrack(card) || isCppTrack(card);
+}
+const CPP_ENDAVA_ROLE = 'a C++ Software Developer Intern role at Endava (Ho Chi Minh City)';
+const CPP_ONLY_RULE = 'STRICT SCOPE (C++ ONLY): Discuss, question, and grade strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in other languages (Kotlin, Java, TypeScript, JavaScript, C#, Python, React).';
 function oopCppRule(card) {
+  if (isCppTrack(card)) return '\n' + CPP_ONLY_RULE;
   return isOopTrack(card)
     ? '\nSTRICT SCOPE (OOP in C++ ONLY): Discuss, question, and grade OOP strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in Kotlin, Java, TypeScript, JavaScript, C#, Python, or React.'
     : '';
@@ -1277,9 +1288,10 @@ Return ONLY a JSON object:
     prompt: ({ card, lang, avoid, level, step, history }) => {
       const lvl = normLevel(level);
       const st = normStep(step, lvl);
-      const roleDesc = isOopTrack(card)
-        ? 'for a C++ / software engineering internship in Vietnam.'
-        : 'for a mobile developer internship (React Native / Android) in Vietnam.';
+      const roleDesc = isCppTrack(card) ? 'for ' + CPP_ENDAVA_ROLE + '.'
+        : isOopTrack(card)
+          ? 'for a C++ / software engineering internship in Vietnam.'
+          : 'for a mobile developer internship (React Native / Android) in Vietnam.';
       return `${HEAD}
 You are a friendly, patient technical interviewer ${roleDesc}
 Interview language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
@@ -1301,9 +1313,10 @@ Return a JSON object: {"question": string}`;
       const left = Math.max(0, Number(followupsLeft) || 0);
       const canFollow = left > 0 && !(lvl === 'easy' && curStep >= cap);
       const nextStep = Math.min(cap, curStep + 1);
-      const roleDesc = isOopTrack(card)
-        ? 'for a C++ / software engineering internship.'
-        : 'for a mobile developer internship.';
+      const roleDesc = isCppTrack(card) ? 'for ' + CPP_ENDAVA_ROLE + '.'
+        : isOopTrack(card)
+          ? 'for a C++ / software engineering internship.'
+          : 'for a mobile developer internship.';
       return `${HEAD}
 You are a friendly, supportive technical interviewer ${roleDesc} Language: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.
 ${INTERVIEW_LEVEL_GUIDE[lvl]}
@@ -1328,23 +1341,43 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
   // Luyện thẻ CV (#/phong-van-cv/luyen): người học trả lời một câu hỏi phỏng vấn theo CV bằng tiếng Anh, chấm 1 lượt (không hỏi vặn).
   grade_cv_answer: {
     tier: 'fast',
+    // Thẻ track cpp (module C++ cho Endava): vai C++ Intern, câu hỏi kiến thức C++, công nhận kiến thức C++ đúng chuẩn ngoài thẻ.
     prompt: ({ card, answer }) => {
       const c = card || {};
+      const cpp = isCppTrack(c);
+      const ref = cardRefObj(c, false);
+      if (cpp && isStr(c.example)) ref.example = c.example.slice(0, 900);
+      const intro = cpp
+        ? `You are a friendly senior C++ engineer interviewing a Vietnamese final-year student for ${CPP_ENDAVA_ROLE}. The question checks C++ knowledge (C++17/20), not the student's projects, and the student answered in English.
+${CPP_ONLY_RULE}`
+        : `You are a friendly senior engineer interviewing a Vietnamese final-year student for a Software Engineer Intern role (Motorola Solutions). The question is about a technology or project on the student's CV, and the student answered in English.`;
+      const refHead = cpp
+        ? 'Reference card (core C++ facts for this question; use it to check correctness, NOT as a word-for-word checklist):'
+        : "Reference card (facts about the student's real projects and the technology; use it to check correctness, NOT as a word-for-word checklist):";
+      const wrongRule = cpp
+        ? '- "wrong": 0-3 short Vietnamese sentences pointing out factual C++ mistakes in the answer (e.g. about undefined behavior, ownership/lifetime, complexity, what the standard guarantees); empty [] if none. Correct standard C++ knowledge that is not on the card still counts as correct (a bonus, never a deduction).'
+        : "- \"wrong\": 0-3 short Vietnamese sentences pointing out factual mistakes in the answer (empty [] if none). Never invent facts about the student's projects beyond the reference card.";
+      const levelRule = cpp
+        ? '- Grade at INTERN level: expect the core idea, correct use of the main terms and a simple example or use case; do not expect expert details such as exact standard wording, compiler internals or rare edge cases.\n'
+        : '';
+      const betterRule = cpp
+        ? '- "better_answer_en": a natural spoken answer (60-110 words) the student could say in the interview, built from the student\'s answer plus the reference card: explain the idea clearly, then a short use case or tiny code idea in words. Do NOT invent projects, jobs or experience the student did not mention.'
+        : "- \"better_answer_en\": a natural spoken answer (60-110 words) the student could say in the interview, built from the student's answer plus the reference card, first person when talking about the student's projects. Use only facts from the reference card.";
       return `${HEAD}
-You are a friendly senior engineer interviewing a Vietnamese final-year student for a Software Engineer Intern role (Motorola Solutions). The question is about a technology or project on the student's CV, and the student answered in English.
+${intro}
 Interview question: "${String(c.concept || '').slice(0, 200)}"
-Reference card (facts about the student's real projects and the technology; use it to check correctness, NOT as a word-for-word checklist):
-${JSON.stringify(cardRefObj(c, false))}
+${refHead}
+${JSON.stringify(ref)}
 Student's answer:
 """${String(answer || '').slice(0, 3000)}"""
 GRADING RULES:
 - Judge understanding and correctness for an intern level. Accept the student's own words; a key point counts as covered if its core idea is clearly there.
-- "covered": 0-5 short English phrases naming the key ideas the student got right.
+${levelRule}- "covered": 0-5 short English phrases naming the key ideas the student got right.
 - "missing": 0-4 short English phrases naming the most important key ideas that were missing or wrong (most important first). If the answer is empty or off-topic, list the main key ideas.
-- "wrong": 0-3 short Vietnamese sentences pointing out factual mistakes in the answer (empty [] if none). Never invent facts about the student's projects beyond the reference card.
+${wrongRule}
 - "english_fixes": up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English, "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty.
 - "score": integer 1-5 (5 = correct, complete for an intern and clearly explained; 4 = correct with a small gap; 3 = partly correct, missing an important idea; 2 = mostly missing or with a major mistake; 1 = empty, off-topic or wrong).
-- "better_answer_en": a natural spoken answer (60-110 words) the student could say in the interview, built from the student's answer plus the reference card, first person when talking about the student's projects. Use only facts from the reference card.
+${betterRule}
 - "comment_vi": 1-2 short, encouraging, concrete Vietnamese sentences on what to improve.
 Return ONLY a JSON object:
 {"score": integer 1-5, "covered": [string], "missing": [string], "wrong": [string], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "better_answer_en": string, "comment_vi": string}`;
@@ -1432,7 +1465,7 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
     project: true, // server tự kiểm: chỉ gắn excerpt nếu card.track === 'project'
     prompt: ({ card, lang, level, turns, review, discuss, excerpt, project }) => {
       const isProj = card && card.track === 'project';
-      const mentorRole = isOopTrack(card) ? 'senior C++ software engineer' : 'senior mobile engineer';
+      const mentorRole = isCppRole(card) ? 'senior C++ software engineer' : 'senior mobile engineer';
       const refBlock = isProj && excerpt
         ? `Candidate's project "${(project && project.name) || ''}" — ${codeBlock(excerpt)}`
         : 'Knowledge card (stay faithful to this reference and do not invent unrelated facts):\n' + JSON.stringify(cardRefObj(card, true));
@@ -1811,11 +1844,15 @@ Return a JSON object: {"reply": string, "follow_hint": string}`;
     prompt: ({ lang, items }) => {
       const list = Array.isArray(items) ? items : [];
       const hasOop = list.some(it => it && isOopTrack(it.card));
-      const allOop = list.length > 0 && list.every(it => it && isOopTrack(it.card));
-      const roleDesc = allOop ? 'for a C++ / software engineering internship.' : 'for a mobile developer internship.';
-      const oopNote = hasOop
+      const hasCpp = list.some(it => it && isCppTrack(it.card));
+      const allCppRole = list.length > 0 && list.every(it => it && isCppRole(it.card));
+      const allCpp = list.length > 0 && list.every(it => it && isCppTrack(it.card));
+      const roleDesc = allCpp ? 'for ' + CPP_ENDAVA_ROLE + '.' : allCppRole ? 'for a C++ / software engineering internship.' : 'for a mobile developer internship.';
+      const oopNote = (hasOop
         ? '\nSTRICT SCOPE for track "oop" cards: Grade and write model answers strictly for OOP in C++ (C++17/20). Do NOT mention, compare with, or give examples in Kotlin, Java, TypeScript, JavaScript, C#, Python, or React.'
-        : '';
+        : '') + (hasCpp
+        ? '\nSTRICT SCOPE for track "cpp" cards (C++ ONLY): Grade and write model answers strictly in C++ (C++17/20) at intern level. Do NOT compare with or give examples in other languages.'
+        : '');
       return `${HEAD}
 You interviewed a candidate ${roleDesc} Language for your feedback: ${lang === 'en' ? 'English' : 'Vietnamese (English technical terms are fine)'}.${oopNote}
 For each question below you get the reference (a knowledge card, or an excerpt of the candidate's own code) and the full exchange.
@@ -2309,7 +2346,7 @@ Return a JSON object:
       const kindRules = {
         card: `Content kind: "card" (technical interview knowledge card in Vietnamese).
 Editable fields ONLY: ${JSON.stringify(allowed)} (plus "verified" = "${day || 'YYYY-MM-DD'}").
-Keep "id" and "track" UNCHANGED.${cur.track === 'oop' ? '\nSTRICT SCOPE (track "oop"): Keep this card strictly focused on OOP in C++ (C++17/20). Do NOT mention Kotlin, Java, TypeScript, JavaScript, C#, Python, or React; cite official C++ docs (en.cppreference.com, isocpp.github.io).' : ''}
+Keep "id" and "track" UNCHANGED.${cur.track === 'oop' ? '\nSTRICT SCOPE (track "oop"): Keep this card strictly focused on OOP in C++ (C++17/20). Do NOT mention Kotlin, Java, TypeScript, JavaScript, C#, Python, or React; cite official C++ docs (en.cppreference.com, isocpp.github.io).' : ''}${cur.track === 'cpp' ? '\nSTRICT SCOPE (track "cpp"): Keep this card strictly about C++ (C++17/20) for an intern interview: "concept" and "key_points" in English, "summary" and "pitfalls" in Vietnamese. Leave "example" out of your answer (it is not editable here). Do NOT mention other languages; cite official docs (en.cppreference.com, isocpp.github.io, gcc.gnu.org, cmake.org, google.github.io/googletest, sourceware.org/gdb, valgrind.org).' : ''}
 Schema requirements: "concept" & "summary" non-empty; "key_points" >= 2 strings; "pitfalls" >= 1 string; "applies_to" non-empty; "sources" >= 1 official https:// documentation URLs (reactnative.dev, react.dev, docs.expo.dev, developer.android.com, kotlinlang.org, developer.mozilla.org, typescriptlang.org, en.cppreference.com, isocpp.github.io... — NEVER blogs, NEVER fabricated URLs); "verified" = "${day || 'YYYY-MM-DD'}".`,
         milestone: `Content kind: "milestone" (roadmap milestone or Kotlin/Android learning module in Vietnamese).
 Editable fields ONLY: ${JSON.stringify(allowed)}.

@@ -63,7 +63,7 @@ t('cvPickProjectId: chọn đúng id nếu có, ngược lại lấy dự án đ
   assert.strictEqual(C.cvPickProjectId([], 'copypro'), '');
 });
 
-t('cvInterviewCounts: đếm tổng thẻ cần ôn của track cv + số luồng dự án cần ôn (track khác bỏ qua)', () => {
+t('cvInterviewCounts: đếm tổng thẻ cần ôn của track cv + track cpp + số luồng dự án cần ôn (track khác bỏ qua)', () => {
   const today = '2026-12-02';
   const cards = [
     { id: 'cv-1', track: 'cv' },
@@ -71,12 +71,15 @@ t('cvInterviewCounts: đếm tổng thẻ cần ôn của track cv + số luồn
     { id: 'net-1', track: 'net' },
     { id: 'net-2', track: 'net' },
     { id: 'rn-1', track: 'rn' },
+    { id: 'cpp-mem-a', track: 'cpp' },
+    { id: 'cpp-mem-b', track: 'cpp' },
   ];
   const concepts = {
     'cv-1': { box: 1, last: 2, n: 1, asked: '2026-12-01', due: '2026-12-02', misses: [] }, // đến hạn -> cần ôn
     'cv-2': { box: 3, last: 5, n: 2, asked: '2026-12-01', due: '2026-12-08', misses: [] }, // chờ -> không cần ôn
     'net-1': { box: 1, last: 2, n: 1, asked: '2026-12-02', due: '2026-12-03', misses: ['thiếu ACK'] }, // track net đã bỏ -> không đếm
     'rn-1': { box: 1, last: 1, n: 1, asked: '2026-11-30', due: '2026-12-01', misses: [] }, // khác track -> bỏ qua
+    'cpp-mem-a': { box: 1, last: 2, n: 1, asked: '2026-11-30', due: '2026-12-01', misses: [] }, // C++ đến hạn -> cần ôn
   };
   const projects = [
     {
@@ -94,14 +97,14 @@ t('cvInterviewCounts: đếm tổng thẻ cần ôn của track cv + số luồn
   };
 
   const c1 = C.cvInterviewCounts({ cards, concepts, projects, flows }, today);
-  assert.deepStrictEqual(c1, { cv: 1, flows: 1, total: 2 });
+  assert.deepStrictEqual(c1, { cv: 1, cpp: 1, flows: 1, total: 3 });
 
   // Khi không truyền projects thì fallback về flowDueCount
   const c2 = C.cvInterviewCounts({ cards, concepts, flows }, today);
-  assert.deepStrictEqual(c2, { cv: 1, flows: 1, total: 2 });
+  assert.deepStrictEqual(c2, { cv: 1, cpp: 1, flows: 1, total: 3 });
 
   // Không có dữ liệu -> toàn 0
-  assert.deepStrictEqual(C.cvInterviewCounts({}, today), { cv: 0, flows: 0, total: 0 });
+  assert.deepStrictEqual(C.cvInterviewCounts({}, today), { cv: 0, cpp: 0, flows: 0, total: 0 });
 });
 
 t('cvDsaNewProblems: lọc và nhóm đúng 20 bài DSA mới thêm ngày 2/12 theo trạng thái đã giải', () => {
@@ -141,7 +144,7 @@ t('dữ liệu thật: cards.json có track cv, không còn track net, project-f
   assert.ok(CARDS_DATA.tracks && CARDS_DATA.tracks.cv, 'thiếu track cv trong cards.json');
   assert.ok(!CARDS_DATA.tracks.net && !CARDS_DATA.cards.some(c => c.track === 'net'), 'track Mạng máy tính (net) đã bỏ theo yêu cầu người dùng');
   const zero = C.cvInterviewCounts({ cards: CARDS_DATA.cards, concepts: {}, projects: FLOWS_DATA.projects, flows: {} }, '2026-12-02');
-  assert.deepStrictEqual(zero, { cv: 0, flows: 0, total: 0 });
+  assert.deepStrictEqual(zero, { cv: 0, cpp: 0, flows: 0, total: 0 });
 
   // Chế độ điện thoại vẫn chặn đổi cài đặt (bao gồm projectDirs), nhưng cho đọc file dự án khi phỏng vấn
   assert.strictEqual(Phone.blockedApi('/api/settings', 'PUT'), true);
@@ -154,6 +157,7 @@ t('CV_TOPICS: mọi thẻ track cv thuộc đúng 1 chủ đề, chủ đề nà
   cvCards.forEach(c => {
     const hits = C.CV_TOPICS.filter(tp => c.id.startsWith(tp.prefix));
     assert.strictEqual(hits.length, 1, c.id + ' thuộc ' + hits.length + ' chủ đề');
+    assert.strictEqual(hits[0].track || 'cv', 'cv', c.id + ' rơi vào chủ đề C++');
   });
   C.CV_TOPICS.forEach(tp => assert.ok(C.cvTopicCards(CARDS_DATA.cards, tp.id).length > 0, 'chủ đề ' + tp.id + ' chưa có thẻ'));
   assert.strictEqual(new Set(C.CV_TOPICS.map(tp => tp.id)).size, C.CV_TOPICS.length, 'trùng id chủ đề');
@@ -186,7 +190,63 @@ t('cvTopicStats: đếm đã luyện, điểm TB (điểm lần gần nhất) v�
   const js = st.topics.find(t => t.id === 'js');
   assert.deepStrictEqual([js.practiced, js.avg, js.due], [0, null, 0]);
   assert.deepStrictEqual([st.total, st.practiced, st.due], [4, 2, 1]);
-  assert.deepStrictEqual(C.cvTopicStats([], {}, k), { topics: [], total: 0, practiced: 0, due: 0 });
+  assert.deepStrictEqual(st.bySet, { cv: { total: 4, practiced: 2, due: 1 }, cpp: { total: 0, practiced: 0, due: 0 } });
+  const zero = { total: 0, practiced: 0, due: 0 };
+  assert.deepStrictEqual(C.cvTopicStats([], {}, k), { topics: [], total: 0, practiced: 0, due: 0, bySet: { cv: zero, cpp: zero } });
+  // Có thẻ C++: hiện nhóm C++ (Endava) sau các chủ đề CV, tách số theo bộ
+  const withCpp = cards.concat([{ id: 'cpp-mem-a', track: 'cpp' }, { id: 'cpp-ptr-a', track: 'cpp' }]);
+  const st2 = C.cvTopicStats(withCpp, Object.assign({ 'cpp-mem-a': { n: 1, last: 5, box: 2, day: '2026-12-01', asked: '2026-12-01', due: '2026-12-05' } }, concepts), k);
+  assert.deepStrictEqual(st2.topics.map(t => t.id), ['js', 'tq', 'cpp-ptr', 'cpp-mem']);
+  assert.deepStrictEqual(st2.topics.filter(t => t.track === 'cpp').map(t => t.group), ['C++ (Endava)', 'C++ (Endava)']);
+  assert.deepStrictEqual(st2.bySet.cpp, { total: 2, practiced: 1, due: 0 });
+  assert.deepStrictEqual(st2.bySet.cv, st.bySet.cv);
+  assert.strictEqual(st2.total, 6);
+});
+
+t('module C++ (Endava): 12 chủ đề track cpp, mọi thẻ cpp thuộc đúng 1 chủ đề, lượt trộn C++ không lẫn thẻ CV và ngược lại', () => {
+  const cppTopics = C.CV_TOPICS.filter(tp => tp.track === 'cpp');
+  assert.strictEqual(cppTopics.length, 12);
+  assert.ok(cppTopics.every(tp => tp.group === 'C++ (Endava)' && tp.prefix === tp.id + '-'));
+  const cppCards = CARDS_DATA.cards.filter(c => c.track === 'cpp');
+  assert.ok(CARDS_DATA.tracks.cpp, 'thiếu track cpp trong cards.json');
+  cppCards.forEach(c => {
+    const hits = C.CV_TOPICS.filter(tp => c.id.startsWith(tp.prefix));
+    assert.strictEqual(hits.length, 1, c.id + ' thuộc ' + hits.length + ' chủ đề');
+    assert.strictEqual(hits[0].track, 'cpp');
+    assert.ok(Array.isArray(c.key_points) && c.key_points.length >= 3, c.id + ' thiếu ý chính');
+    assert.ok(c.summary && c.concept, c.id + ' thiếu câu hỏi/giải thích');
+    assert.ok(c.example === undefined || (typeof c.example === 'string' && c.example.trim()), c.id + ' có example rỗng');
+  });
+  cppTopics.forEach(tp => assert.ok(C.cvTopicCards(CARDS_DATA.cards, tp.id).length > 0, 'chủ đề ' + tp.id + ' chưa có thẻ'));
+  assert.strictEqual(C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_CPP).length, cppCards.length);
+  assert.strictEqual(cppCards.length, 119);
+  assert.ok(!C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_ALL).some(c => c.track === 'cpp'), "'all' không lẫn thẻ C++");
+  assert.ok(C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_CPP).every(c => c.track === 'cpp'), "'cpp' chỉ có thẻ C++");
+  // Track của lượt luyện
+  assert.deepStrictEqual(['all', 'cpp', 'cpp-mem', 'react', 'khong-co'].map(C.cvDrillTrack), ['cv', 'cpp', 'cpp', 'cv', 'cv']);
+  // Thẻ track khác mà id trùng prefix cpp- thì không tính
+  assert.deepStrictEqual(C.cvTopicCards([{ id: 'cpp-mem-x', track: 'oop' }, { id: 'cpp-mem-y', track: 'cpp' }], 'cpp-mem').map(c => c.id), ['cpp-mem-y']);
+});
+
+t('cvDrillPick với C++: thẻ đến hạn trước (đúng track cpp), rồi thẻ mới xoay vòng các chủ đề C++', () => {
+  const k = '2026-12-03';
+  const cards = [
+    { id: 'cpp-core-a', track: 'cpp' }, { id: 'cpp-core-b', track: 'cpp' },
+    { id: 'cpp-mem-a', track: 'cpp' }, { id: 'cpp-mem-b', track: 'cpp' },
+    { id: 'cpp-conc-a', track: 'cpp' },
+    { id: 'cvt-js-a', track: 'cv' },
+  ];
+  const concepts = {
+    'cpp-mem-b': { n: 1, last: 2, box: 1, day: '2026-12-01', asked: '2026-12-01', due: '2026-12-02' },   // đến hạn
+    'cpp-core-b': { n: 1, last: 5, box: 2, day: k, asked: k, due: '2026-12-06' },                          // vừa chấm hôm nay
+  };
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 4, k), ['cpp-mem-b', 'cpp-core-a', 'cpp-mem-a', 'cpp-conc-a']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 6, k), ['cpp-mem-b', 'cpp-core-a', 'cpp-mem-a', 'cpp-conc-a', 'cpp-core-b']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp-mem', 5, k), ['cpp-mem-b', 'cpp-mem-a']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'all', 5, k), ['cvt-js-a']);
+  const real = C.cvDrillPick(CARDS_DATA.cards, {}, 'cpp', 5, k);
+  assert.strictEqual(real.length, 5);
+  assert.strictEqual(new Set(real.map(id => C.cvTopicOfCard(id).id)).size, 5, 'thẻ mới xoay vòng 5 chủ đề C++ khác nhau');
 });
 
 t('cvDrillPick: đến hạn trước, rồi thẻ mới (xoay vòng chủ đề khi trộn), thẻ vừa chấm hôm nay để cuối', () => {

@@ -1592,3 +1592,48 @@ Người dùng chê giọng đọc tiếng Anh trong web, muốn một trang đ�
 - Có muốn `start.bat` mở bằng Edge không (`server/server.js:1324`, `start "" url`)?
 - Có muốn đặt giọng đã chọn làm mặc định trong code (`voiceScore`) để trình duyệt mới cũng dùng giọng đó không?
 - TTS offline (Piper, Kokoro) phải tải binary và model, đi ngược quy tắc không tải gì từ mạng. Chỉ làm khi người dùng đồng ý.
+
+## Module C++ cho C++ Intern Endava trong tab Phỏng vấn theo CV (2026-12-03, Claude làm trực tiếp)
+Người dùng muốn ứng tuyển C++ Software Developer Intern ở Endava (TP.HCM), mới có nền DSA và OOP bằng C++, cần thêm nhiều câu hỏi và kiến thức C++ để học. Bàn giao chi tiết lúc làm dở: `docs/ban-giao-module-cpp-endava.md` (không commit).
+### Đã làm
+- **119 thẻ track `cpp`** trong `data/cards/cards.json` (tổng kho 481 thẻ), `tracks.cpp = "C++ (English)"`.
+  - Câu hỏi và `key_points` tiếng Anh, `summary` và `pitfalls` tiếng Việt, nguồn chính thức (cppreference, isocpp, gcc, cmake, googletest, gdb, valgrind).
+  - Trường mới `example` (đoạn code C++ ngắn) có ở 84 thẻ.
+  - Chỉ C++, không so sánh với ngôn ngữ khác.
+  - Script soạn: `.claude/jobs/motorola/gen-cpp.js` (gitignore), gộp bằng `ghep-the.js the-cpp.json`.
+- **`core.js`:**
+  - 12 chủ đề mới trong `CV_TOPICS` (`track: 'cpp'`, nhóm "C++ (Endava)"): `cpp-core`, `cpp-ptr`, `cpp-mem`, `cpp-class`, `cpp-oop`, `cpp-move`, `cpp-tmpl`, `cpp-stl`, `cpp-algo`, `cpp-err`, `cpp-conc`, `cpp-tools`. Chủ đề cũ ngầm là track `cv`.
+  - Id trộn mới `CV_DRILL_CPP = 'cpp'`; `'all'` vẫn chỉ là các chủ đề CV (kế hoạch Motorola dùng `topic=all`).
+  - Hàm mới `cvDrillTrack(topicId)`. `cvTopicCards` lọc theo track của chủ đề. `cvDrillPick` truyền đúng track cho `ivReviewList` (trước đây cố định `'cv'` nên pool C++ sẽ ra rỗng) và xoay vòng chủ đề cho cả lượt trộn C++.
+  - `cvTopicStats` trả thêm `track` từng chủ đề và `bySet: { cv, cpp }`. `cvInterviewCounts` trả `{ cv, cpp, flows, total }`, badge sidebar tính cả câu C++ cần ôn.
+- **Tab `#/phong-van-cv`:**
+  - câu mô tả có thêm vị trí Endava;
+  - hero có hai dòng: "Luyện ngay 5 câu theo CV" và "Luyện 5 câu C++ (Endava)", mỗi dòng có số cần ôn và đã luyện riêng;
+  - bảng chủ đề có nhóm "C++ (Endava)", mỗi dòng có thêm nút "Đọc";
+  - "Luyện thêm" có link "Phỏng vấn hội thoại C++" (`#/phong-van?track=cpp&lang=en`).
+- **Trang đọc lý thuyết `#/phong-van-cv/doc?topic=<id|all|cpp>` (`viewCvRead`):**
+  - nút Luyện chủ đề này, mục lục bấm để nhảy tới câu;
+  - mỗi câu có câu hỏi (có loa), badge điểm lần gần nhất hoặc "cần ôn", giải thích tiếng Việt, ý chính tiếng Anh (có loa), ví dụ code, lỗi hay gặp, nguồn.
+- **Màn Luyện:**
+  - đáp án hiện thêm `example`;
+  - nhãn "Luyện C++ (Endava)", badge tên chủ đề khi trộn C++;
+  - nút "Đọc lý thuyết" ở thanh trên khi luyện một chủ đề.
+- **`server/prompts.js`:**
+  - `grade_cv_answer` với thẻ `cpp`: vai C++ Software Developer Intern ở Endava, luật chỉ C++ (C++17/20), chấm mức intern, công nhận kiến thức C++ đúng chuẩn ngoài thẻ, câu mẫu không bịa dự án, gửi kèm `example`;
+  - Phòng phỏng vấn hiểu track `cpp` (`isCppTrack`, `isCppRole`): vai Endava ở `interview_ask` và `interview_reply`, mentor C++ ở `interview_discuss`, tổng kết, `codeLangFor` trả `cpp`;
+  - `content_fix` giữ phạm vi C++ cho thẻ `cpp`. Trường `example` không sửa được qua "Báo lỗi thời" (không nằm trong `ALLOWED_FIELDS`).
+### Claude đã kiểm
+- `node --check`, mọi file trong `tests/` không có ✗, `check-content.js` đạt.
+  - Test mới: 12 chủ đề cpp, mọi thẻ cpp thuộc đúng 1 chủ đề, `'cpp'` đủ 119 thẻ, `'all'` không lẫn thẻ cpp;
+  - `cvDrillPick` với C++ (đến hạn trước, thẻ mới xoay vòng chủ đề), `bySet`, `cvInterviewCounts`;
+  - prompt chấm và Phòng phỏng vấn với thẻ cpp.
+- Thử trên 8782 (dữ liệu thử):
+  - hero hai dòng, bảng có nhóm C++ và nút Đọc;
+  - trang Đọc: mục lục nhảy đúng, đủ phần, có ví dụ code;
+  - màn Luyện trộn C++: nút "Không biết" hiện ví dụ code, badge sidebar tăng;
+  - một lượt chấm thật bằng agy (câu pointer vs reference, 4/5, câu mẫu không bịa dự án), xong đã đổi `agyPath` của dữ liệu thử về đường dẫn giả;
+  - khung 375 px không tràn (đã sửa lưới `.cvd-row` trên điện thoại cho hai nút Đọc + Luyện), console không lỗi.
+- **Chưa thử:** một buổi Phòng phỏng vấn hội thoại track `cpp` với AI thật.
+### Chờ người dùng quyết
+- Có thêm chủ đề nhỏ theo tin tuyển Endava không: Linux & Bash cơ bản, socket/TCP, telecom/5G cơ bản? Người dùng mới chỉ yêu cầu C++, nên chưa làm.
+- Có đưa 13 thẻ OOP (C++) tiếng Việt và thẻ DSA sẵn có vào nhóm C++ của tab không?
