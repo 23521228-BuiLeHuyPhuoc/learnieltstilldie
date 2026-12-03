@@ -393,9 +393,10 @@ t('cardQuestion: lấy câu hỏi đầy đủ theo tiếng, thiếu thì lùi v
   assert.strictEqual(C.cardQuestion(null), '');
 });
 
-t('dữ liệu thật: 188 thẻ C++ và JD đều có câu hỏi đầy đủ Anh + Việt, không còn chỉ là tiêu đề', () => {
-  const cpp = CARDS_DATA.cards.filter(c => c.track === 'cpp');
-  assert.strictEqual(cpp.length, 188);
+t('dữ liệu thật: 188 thẻ C++ và JD cùng 208 thẻ CV đều có câu hỏi đầy đủ Anh + Việt, không còn chỉ là tiêu đề', () => {
+  const cpp = CARDS_DATA.cards.filter(c => c.track === 'cpp' || c.track === 'cv');
+  assert.strictEqual(cpp.filter(c => c.track === 'cpp').length, 188);
+  assert.strictEqual(cpp.filter(c => c.track === 'cv').length, 208);
   const bad = cpp.filter(c => {
     const q = String(c.question || '').trim(), v = String(c.question_vi || '').trim();
     // Câu hỏi thật: kết thúc bằng ? hoặc ., đủ dài, có chữ thường (không phải nhãn kiểu "std::atomic"), bản Việt có dấu

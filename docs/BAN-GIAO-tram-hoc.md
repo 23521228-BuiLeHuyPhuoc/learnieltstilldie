@@ -1889,3 +1889,26 @@ Người dùng muốn bộ CV (Motorola) chỉ hỏi kiến thức, kinh nghiệ
 - Thử trên 8782 (dữ liệu thử):
   - Bảng chủ đề bắt đầu từ "Dự án & thực tập", bộ CV ghi 208 câu.
   - `?topic=intro` mở lượt trộn CV, `?topic=pay` chạy bình thường.
+
+## Câu hỏi đầy đủ cho 208 thẻ CV (2026-12-04, Claude làm trực tiếp)
+
+Người dùng thấy câu hỏi CV "chưa là câu hỏi": màn Luyện chỉ hiện `concept`, ví dụ "TanStack Query: QueryClient defaults in CopyPro". Họ muốn sửa giống đợt 8698671 cho C++/JD.
+
+### Đã làm
+- **`data/cards/cards.json`:** cả 208 thẻ track `cv` có thêm `question` (tiếng Anh) và `question_vi`, đặt ngay sau `concept`.
+  - Mỗi câu hỏi đúng các ý trong `key_points`, nhắc tên dự án hoặc chi tiết code khi ý chấm có nhắc.
+  - Áp dụng cho thẻ dự án (AIPOWER, Travel Booking, CopyPro) lẫn thẻ kiến thức `cvt-*`.
+  - Câu tiếng Anh dài 12–40 từ, trung bình khoảng 25. Không có hai thẻ nào trùng câu.
+- **Không sửa code:**
+  - Màn Luyện, Đọc lý thuyết, danh sách Ôn tập và Nghe dùng `C.cardQuestion`. Hàm này lấy `question` nếu thẻ có, cho mọi track.
+  - `grade_cv_answer` tự thêm luật "chấm theo đúng câu hỏi" khi thẻ có `question`.
+  - Server đọc `cards.json` mỗi lần gọi nên 8777 không cần restart.
+- `docs/cap-nhat-the-kien-thuc.md`: ghi thẻ CV cũng có `question`/`question_vi`.
+
+### Claude đã kiểm
+- Mọi file trong `tests/` không có ✗. `check-content.js` đạt.
+- Test dữ liệu thật trong `cv-interview.test.js` giờ kiểm cả 188 thẻ cpp và 208 thẻ cv: câu đầy đủ, đủ dài, bản Việt có dấu, mỗi thẻ một câu riêng.
+- Thử trên 8782 (dữ liệu thử):
+  - `luyen?topic=tq`: concept lùi thành nhãn nhỏ, phía dưới là câu hỏi tiếng Anh rồi bản Việt.
+  - `doc?topic=travel`: 18 ô "Câu hỏi phỏng vấn".
+  - Danh sách Ôn tập ở `#/phong-van-cv` hiện câu hỏi tiếng Việt của thẻ CV.
