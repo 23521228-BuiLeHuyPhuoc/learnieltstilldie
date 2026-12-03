@@ -8142,6 +8142,8 @@
       "id": "cpp-core-build-steps",
       "track": "cpp",
       "concept": "How is a C++ program built? Explain preprocessing, compiling and linking.",
+      "question": "How is a C++ program built from source files into an executable? Walk me through preprocessing, compiling and linking, and tell me which kind of error comes from which step.",
+      "question_vi": "Một chương trình C++ đi từ file nguồn tới file chạy được như thế nào? Bạn trình bày lần lượt preprocessing, compiling, linking và cho biết loại lỗi nào sinh ra ở bước nào.",
       "summary": "Mỗi file .cpp đi qua tiền xử lý (gộp #include, thay #define, xử lý #ifdef) thành một translation unit, rồi được biên dịch thành file object (.o) chứa mã máy. Bộ liên kết (linker) ghép các file object và thư viện, nối mỗi lời gọi hàm với định nghĩa của nó, tạo ra file chạy.",
       "key_points": [
         "The preprocessor handles #include, #define and conditional compilation, producing one translation unit per .cpp file.",
@@ -8166,6 +8168,8 @@
       "id": "cpp-core-headers",
       "track": "cpp",
       "concept": "Header files, include guards and #pragma once",
+      "question": "What goes in a header file and what goes in a .cpp file? Why do we need include guards or #pragma once, and what happens if you define a normal function in a header?",
+      "question_vi": "Cái gì nên đặt trong header, cái gì đặt trong file .cpp? Vì sao cần include guard hoặc #pragma once, và nếu định nghĩa một hàm bình thường trong header thì chuyện gì xảy ra?",
       "summary": "File .h chứa khai báo (hàm, lớp), file .cpp chứa định nghĩa. Include guard (#ifndef/#define/#endif) hoặc #pragma once chặn một header bị chép hai lần trong cùng translation unit. Không đặt định nghĩa hàm thường hay biến toàn cục vào header, và không viết using namespace std; trong header.",
       "key_points": [
         "Headers hold declarations and class definitions; source files hold function definitions.",
@@ -8190,6 +8194,8 @@
       "id": "cpp-core-odr",
       "track": "cpp",
       "concept": "Declaration vs definition, and the One Definition Rule (ODR)",
+      "question": "What is the difference between a declaration and a definition in C++? What does the One Definition Rule say, and why can classes and templates still be defined in headers?",
+      "question_vi": "Khai báo (declaration) và định nghĩa (definition) trong C++ khác nhau thế nào? One Definition Rule nói gì, và vì sao class hay template vẫn được định nghĩa trong header?",
       "summary": "Khai báo (declaration) giới thiệu tên và kiểu; định nghĩa (definition) cấp phát bộ nhớ hoặc cung cấp thân hàm. Quy tắc một định nghĩa (ODR): mỗi hàm thường và biến toàn cục chỉ có đúng một định nghĩa trong cả chương trình; hàm inline, template và lớp được định nghĩa ở nhiều file nếu giống hệt nhau.",
       "key_points": [
         "A declaration introduces a name and its type, for example extern int count; or int add(int, int);.",
@@ -8212,6 +8218,8 @@
       "id": "cpp-core-types",
       "track": "cpp",
       "concept": "Fundamental types, sizes and signed vs unsigned pitfalls",
+      "question": "What do you know about the sizes of C++ fundamental types like int and long long? When do you use fixed-width types, and what pitfalls come with signed versus unsigned integers?",
+      "question_vi": "Bạn biết gì về kích thước các kiểu cơ bản trong C++ như int, long long? Khi nào bạn dùng kiểu có độ rộng cố định, và số có dấu với không dấu có những bẫy gì?",
       "summary": "Kích thước kiểu phụ thuộc nền tảng: sizeof(char) luôn là 1, int ít nhất 16 bit (thường 32), long long ít nhất 64. Cần kích thước chính xác thì dùng int32_t, uint64_t trong <cstdint>. Tràn số có dấu là undefined behavior, còn số không dấu quay vòng theo modulo 2^n. So sánh số có dấu với không dấu thì số có dấu bị đổi sang không dấu.",
       "key_points": [
         "sizeof(char) is always 1; int is at least 16 bits and usually 32; long long is at least 64 bits.",
@@ -8236,6 +8244,8 @@
       "id": "cpp-core-init",
       "track": "cpp",
       "concept": "Initialization in C++: uninitialized variables, brace initialization and narrowing",
+      "question": "What happens if you read a local int that was never initialized? How does brace initialization help, and are there any surprises with braces, for example with std::vector?",
+      "question_vi": "Nếu đọc một biến int cục bộ chưa khởi tạo thì chuyện gì xảy ra? Khởi tạo bằng dấu ngoặc nhọn giúp được gì, và dùng ngoặc nhọn có bất ngờ nào không, ví dụ với std::vector?",
       "summary": "Biến cục bộ kiểu cơ bản không khởi tạo sẽ mang giá trị rác, đọc nó là undefined behavior. Khởi tạo bằng ngoặc nhọn int x{}; cho giá trị 0 và chặn ép hẹp (narrowing) như int x{3.5}. Chú ý vector<int> v{10} là một phần tử 10, còn v(10) là mười phần tử 0.",
       "key_points": [
         "A local variable of fundamental type without an initializer has an indeterminate value, and reading it is undefined behavior.",
@@ -8259,6 +8269,8 @@
       "id": "cpp-core-const-constexpr",
       "track": "cpp",
       "concept": "const vs constexpr",
+      "question": "What is the difference between const and constexpr? Can a constexpr function also run at runtime, and what did C++20 add here?",
+      "question_vi": "const và constexpr khác nhau thế nào? Hàm constexpr có chạy lúc runtime được không, và C++20 bổ sung gì ở phần này?",
       "summary": "const nghĩa là không được sửa sau khi khởi tạo, giá trị có thể chỉ biết lúc chạy. constexpr với biến nghĩa là phải là hằng lúc biên dịch; hàm constexpr có thể được tính lúc biên dịch nếu đối số là hằng. Dùng constexpr cho kích thước mảng, tham số template, bảng tra cứu.",
       "key_points": [
         "const means the value cannot be changed after initialization, but it may be computed at runtime.",
@@ -8282,6 +8294,8 @@
       "id": "cpp-core-static",
       "track": "cpp",
       "concept": "What are the different meanings of static in C++?",
+      "question": "The keyword static has several meanings in C++. Can you explain what it does for a local variable, for a global at namespace scope, for a data member and for a member function?",
+      "question_vi": "Từ khóa static trong C++ có nhiều nghĩa. Bạn giải thích static làm gì với biến cục bộ, với biến toàn cục ở phạm vi namespace, với biến thành viên và với hàm thành viên?",
       "summary": "static có bốn nghĩa tùy chỗ dùng: biến static trong hàm được khởi tạo một lần và sống đến hết chương trình (khởi tạo an toàn đa luồng từ C++11); biến/hàm static ở phạm vi namespace chỉ thấy trong file đó (internal linkage); thành viên dữ liệu static dùng chung cho mọi đối tượng; hàm thành viên static không có this.",
       "key_points": [
         "A static local variable is initialized once, the first time control passes through it, and lives until the program ends; since C++11 that initialization is thread-safe.",
@@ -8305,6 +8319,8 @@
       "id": "cpp-core-namespace",
       "track": "cpp",
       "concept": "Namespaces and why to avoid using namespace std",
+      "question": "Why does C++ have namespaces? Why do many people avoid using namespace std, especially in header files, and what do you write instead?",
+      "question_vi": "C++ có namespace để làm gì? Vì sao nhiều người tránh viết using namespace std, nhất là trong header, và bạn viết gì thay vào?",
       "summary": "Namespace gom tên để tránh trùng (std::sort, mylib::sort). using namespace std; kéo mọi tên của std vào phạm vi hiện tại, dễ gây xung đột tên; tuyệt đối không dùng trong header. Có thể dùng using-declaration cho từng tên (using std::cout;) trong file .cpp.",
       "key_points": [
         "Namespaces group names to avoid collisions between libraries, such as std::sort and mylib::sort.",
@@ -8327,6 +8343,8 @@
       "id": "cpp-core-struct-class",
       "track": "cpp",
       "concept": "struct vs class in C++",
+      "question": "What is the difference between struct and class in C++? When would you choose one over the other?",
+      "question_vi": "struct và class trong C++ khác nhau ở điểm nào? Khi nào bạn chọn cái này thay vì cái kia?",
       "summary": "Trong C++, struct và class gần như giống hệt: khác duy nhất là truy cập và kiểu kế thừa mặc định (struct là public, class là private). Theo quy ước, struct dùng cho dữ liệu đơn giản không có bất biến, class dùng khi có dữ liệu private và bất biến cần bảo vệ.",
       "key_points": [
         "The only language difference is the default access: struct members and base classes are public by default, class members are private.",
@@ -8349,6 +8367,8 @@
       "id": "cpp-core-enum-class",
       "track": "cpp",
       "concept": "enum vs enum class",
+      "question": "What problems does a plain enum have, and how does enum class fix them? How do you get the integer value out of an enum class?",
+      "question_vi": "enum thường có những vấn đề gì, và enum class khắc phục chúng ra sao? Muốn lấy giá trị số của một enum class thì làm thế nào?",
       "summary": "enum cũ đưa tên giá trị ra phạm vi ngoài (dễ trùng tên) và tự đổi ngầm sang int. enum class (scoped enum) giữ tên trong phạm vi của nó (Color::Red), không tự đổi sang int, và cho chọn kiểu nền (enum class Status : uint8_t).",
       "key_points": [
         "A plain enum leaks its enumerator names into the enclosing scope and converts implicitly to int.",
@@ -8371,6 +8391,8 @@
       "id": "cpp-core-ub",
       "track": "cpp",
       "concept": "What is undefined behavior? Give examples.",
+      "question": "What is undefined behavior in C++? Give a few common examples, and tell me how you catch or avoid it.",
+      "question_vi": "Undefined behavior trong C++ là gì? Bạn cho vài ví dụ hay gặp và nói cách bạn phát hiện hoặc tránh nó.",
       "summary": "Undefined behavior (UB) là khi chương trình vi phạm quy tắc ngôn ngữ mà chuẩn không quy định kết quả: chương trình có thể chạy đúng, sai, hay crash, và trình biên dịch được phép giả định UB không xảy ra khi tối ưu. Ví dụ: truy cập ngoài mảng, giải tham chiếu con trỏ null, tràn số có dấu, dùng bộ nhớ đã giải phóng, đọc biến chưa khởi tạo, data race.",
       "key_points": [
         "Undefined behavior means the standard places no requirements on what happens, so the program may work, crash or produce wrong results.",
@@ -8394,6 +8416,8 @@
       "id": "cpp-core-casts",
       "track": "cpp",
       "concept": "The four C++ casts: static_cast, dynamic_cast, const_cast, reinterpret_cast",
+      "question": "C++ has four named casts: static_cast, dynamic_cast, const_cast and reinterpret_cast. When do you use each one, and why are they preferred over C-style casts?",
+      "question_vi": "C++ có bốn kiểu ép kiểu: static_cast, dynamic_cast, const_cast và reinterpret_cast. Khi nào dùng từng loại, và vì sao nên dùng chúng thay cho ép kiểu kiểu C?",
       "summary": "static_cast cho chuyển đổi kiểm lúc biên dịch (số học, ép lên/xuống lớp không kiểm). dynamic_cast ép xuống lớp con có kiểm lúc chạy cho lớp đa hình: con trỏ trả nullptr, tham chiếu ném std::bad_cast. const_cast bỏ const (sửa đối tượng vốn là const là UB). reinterpret_cast diễn giải lại bit, rất nguy hiểm. Nên dùng thay cho ép kiểu kiểu C vì rõ ý và dễ tìm.",
       "key_points": [
         "static_cast does compile-time checked conversions such as double to int or pointer upcasts, and unchecked downcasts.",
@@ -8420,6 +8444,8 @@
       "id": "cpp-core-inline-macro",
       "track": "cpp",
       "concept": "inline functions vs macros",
+      "question": "What does the inline keyword really mean in modern C++? Why do people prefer inline or constexpr functions over macros, and when are macros still used?",
+      "question_vi": "Từ khóa inline trong C++ hiện đại thật ra có nghĩa gì? Vì sao người ta thích hàm inline hoặc constexpr hơn macro, và khi nào vẫn còn dùng macro?",
       "summary": "Từ khóa inline ngày nay chủ yếu cho phép định nghĩa hàm ở header được include nhiều nơi mà không vi phạm ODR; trình biên dịch tự quyết có chèn mã hay không. Macro (#define) chỉ thay chữ, không kiểm kiểu, có thể tính đối số nhiều lần; nên thay bằng hàm inline, constexpr hoặc template.",
       "key_points": [
         "inline mainly allows a function to be defined in a header included by many files without breaking the ODR.",
@@ -8443,6 +8469,8 @@
       "id": "cpp-ptr-vs-ref",
       "track": "cpp",
       "concept": "Pointer vs reference: what is the difference?",
+      "question": "What is the difference between a pointer and a reference in C++? When do you use each one, for example for function parameters?",
+      "question_vi": "Con trỏ (pointer) và tham chiếu (reference) trong C++ khác nhau thế nào? Khi nào bạn dùng cái nào, ví dụ khi làm tham số hàm?",
       "summary": "Tham chiếu (reference) là tên khác của một đối tượng có sẵn: phải khởi tạo ngay, không gán lại sang đối tượng khác, không có tham chiếu null. Con trỏ lưu địa chỉ: có thể null, đổi sang trỏ chỗ khác, có số học con trỏ. Dùng tham chiếu khi đối tượng bắt buộc phải có, dùng con trỏ khi có thể không có hoặc cần đổi.",
       "key_points": [
         "A reference is an alias for an existing object: it must be initialized, cannot be reseated and cannot be null.",
@@ -8467,6 +8495,8 @@
       "id": "cpp-ptr-params",
       "track": "cpp",
       "concept": "Pass by value, by reference, by const reference or by pointer?",
+      "question": "How do you decide whether to pass a function argument by value, by reference, by const reference or by pointer? Give an example type for each case.",
+      "question_vi": "Làm sao bạn quyết định truyền tham số theo giá trị, theo tham chiếu, theo tham chiếu const hay theo con trỏ? Cho một ví dụ kiểu dữ liệu cho mỗi trường hợp.",
       "summary": "Truyền theo giá trị tạo bản sao (hợp với kiểu nhỏ như int, double). Truyền const T& để đọc đối tượng lớn mà không sao chép (string, vector). Truyền T& khi hàm cần sửa đối tượng của người gọi. Truyền con trỏ khi đối số có thể không có (nullptr).",
       "key_points": [
         "Pass small, cheap types like int or double by value.",
@@ -8491,6 +8521,8 @@
       "id": "cpp-ptr-const-pointer",
       "track": "cpp",
       "concept": "const int* vs int* const vs const int* const",
+      "question": "What is the difference between const int*, int* const and const int* const? What can and cannot be changed in each case?",
+      "question_vi": "const int*, int* const và const int* const khác nhau thế nào? Trong mỗi trường hợp, cái gì được đổi và cái gì không?",
       "summary": "Đọc từ phải sang trái: const int* p là con trỏ tới int hằng (không sửa *p, nhưng đổi p được); int* const p là con trỏ hằng (không đổi p, nhưng sửa *p được); const int* const p là không đổi được cả hai.",
       "key_points": [
         "const int* p (same as int const* p) is a pointer to a const int: *p cannot be modified, but p can point elsewhere.",
@@ -8514,6 +8546,8 @@
       "id": "cpp-ptr-nullptr",
       "track": "cpp",
       "concept": "nullptr vs NULL vs 0",
+      "question": "Why should we use nullptr instead of NULL or 0? Can you give an example where NULL causes a surprising result?",
+      "question_vi": "Vì sao nên dùng nullptr thay vì NULL hoặc 0? Bạn cho một ví dụ NULL gây ra kết quả bất ngờ.",
       "summary": "NULL là macro có giá trị 0, nên khi có hai hàm nạp chồng f(int) và f(char*), f(NULL) gọi nhầm f(int). nullptr (C++11) có kiểu riêng std::nullptr_t, đổi được sang mọi kiểu con trỏ nhưng không sang int, nên luôn chọn đúng hàm nhận con trỏ.",
       "key_points": [
         "NULL is a macro that expands to 0 or a similar integer constant, so it behaves like an integer.",
@@ -8537,6 +8571,8 @@
       "id": "cpp-ptr-arrays-decay",
       "track": "cpp",
       "concept": "Arrays, pointer arithmetic and array-to-pointer decay",
+      "question": "What happens to a C array when you pass it to a function? How does pointer arithmetic work, and what do you use instead of raw arrays in modern C++?",
+      "question_vi": "Khi truyền một mảng C vào hàm thì chuyện gì xảy ra với nó? Phép toán trên con trỏ hoạt động ra sao, và trong C++ hiện đại bạn dùng gì thay cho mảng thô?",
       "summary": "Khi truyền mảng C vào hàm, mảng \"phân rã\" thành con trỏ tới phần tử đầu, mất thông tin kích thước (sizeof trong hàm cho kích thước con trỏ). p + 1 tiến thêm sizeof(T) byte, arr[i] tương đương *(arr + i). Nên dùng std::array, std::vector hoặc std::span (C++20).",
       "key_points": [
         "A C array decays to a pointer to its first element when passed to a function, so the size is lost.",
@@ -8560,6 +8596,8 @@
       "id": "cpp-ptr-dangling",
       "track": "cpp",
       "concept": "Dangling pointers and references",
+      "question": "What is a dangling pointer or reference? What are the common ways to create one by mistake, and how do you prevent and detect them?",
+      "question_vi": "Dangling pointer hoặc dangling reference là gì? Những cách hay vô tình tạo ra nó là gì, và bạn phòng tránh, phát hiện nó thế nào?",
       "summary": "Con trỏ/tham chiếu \"treo\" (dangling) trỏ tới đối tượng đã bị hủy. Nguyên nhân hay gặp: trả về tham chiếu hoặc con trỏ tới biến cục bộ, dùng con trỏ sau delete, giữ con trỏ/iterator vào vector rồi vector cấp phát lại. Dùng nó là undefined behavior.",
       "key_points": [
         "A dangling pointer or reference refers to an object whose lifetime has ended; using it is undefined behavior.",
@@ -8583,6 +8621,8 @@
       "id": "cpp-ptr-this",
       "track": "cpp",
       "concept": "The this pointer",
+      "question": "What is the this pointer in C++? When do you use it explicitly, and what is its type inside a const member function?",
+      "question_vi": "Con trỏ this trong C++ là gì? Khi nào bạn dùng nó một cách tường minh, và trong một hàm thành viên const thì this có kiểu gì?",
       "summary": "this là con trỏ tới đối tượng hiện tại trong hàm thành viên không static. Dùng để phân biệt thành viên với tham số cùng tên, trả *this để gọi nối tiếp (như operator=), và truyền chính đối tượng cho hàm khác. Trong hàm thành viên const, this là con trỏ tới đối tượng const.",
       "key_points": [
         "this is a pointer to the object on which a non-static member function was called.",
@@ -8605,6 +8645,8 @@
       "id": "cpp-ptr-callbacks",
       "track": "cpp",
       "concept": "Function pointers, std::function and lambdas as callbacks",
+      "question": "If you need to pass a callback in C++, what options do you have: function pointers, std::function or templates? What are the trade-offs between them?",
+      "question_vi": "Khi cần truyền một callback trong C++, bạn có những lựa chọn nào: con trỏ hàm, std::function hay template? Mỗi cách được và mất gì?",
       "summary": "Con trỏ hàm (int (*fp)(int)) chỉ trỏ tới hàm thường. std::function<int(int)> chứa được mọi thứ gọi được (hàm, lambda có capture, functor) nhưng có chi phí nhỏ do type erasure. Muốn không tốn chi phí thì nhận callable bằng tham số template.",
       "key_points": [
         "A function pointer like int (*fp)(int) can point to a free function or a captureless lambda.",
@@ -8628,6 +8670,8 @@
       "id": "cpp-ptr-void-ptr",
       "track": "cpp",
       "concept": "void* and why modern C++ rarely uses it",
+      "question": "What is void* and what are its risks? Where do you still see it, and what does modern C++ use instead?",
+      "question_vi": "void* là gì và có rủi ro gì? Bạn còn gặp nó ở đâu, và C++ hiện đại dùng gì thay thế?",
       "summary": "void* là con trỏ \"không kiểu\", trỏ được tới mọi dữ liệu nhưng phải ép về đúng kiểu trước khi dùng, không có kiểm tra. Thường gặp trong API C (malloc, pthread_create). C++ dùng template, đa hình hoặc std::any/std::variant để vừa tổng quát vừa an toàn kiểu.",
       "key_points": [
         "void* can hold the address of any object but carries no type information.",
@@ -8650,6 +8694,8 @@
       "id": "cpp-mem-stack-heap",
       "track": "cpp",
       "concept": "Stack vs heap memory",
+      "question": "In C++, what is the difference between stack and heap memory? Where do local variables and objects created with new live, what can go wrong with each, and how do you manage heap memory safely?",
+      "question_vi": "Trong C++, bộ nhớ stack và heap khác nhau thế nào? Biến cục bộ và đối tượng tạo bằng new nằm ở đâu, mỗi vùng có thể gặp vấn đề gì, và bạn quản lý bộ nhớ heap an toàn ra sao?",
       "summary": "Stack lưu biến cục bộ (thời gian sống tự động): cấp phát rất nhanh, tự giải phóng khi ra khỏi phạm vi, nhưng nhỏ (thường vài MB), đệ quy quá sâu gây stack overflow. Heap (free store) cấp phát động bằng new hoặc qua container: lớn hơn, chậm hơn, thời gian sống do mình quản lý (nên giao cho RAII).",
       "key_points": [
         "Local variables have automatic storage, usually on the stack: allocation is very fast and they are freed automatically at the end of the scope.",
@@ -8674,6 +8720,8 @@
       "id": "cpp-mem-layout",
       "track": "cpp",
       "concept": "Memory layout of a running C++ program",
+      "question": "Can you describe the memory layout of a running C++ program? What lives in the text, data, BSS, heap and stack segments?",
+      "question_vi": "Bộ nhớ của một chương trình C++ đang chạy được chia thành những vùng nào? Vùng text, data, BSS, heap và stack chứa những gì?",
       "summary": "Một tiến trình thường có: vùng code (text) chứa lệnh máy; vùng data chứa biến toàn cục/static đã khởi tạo; vùng BSS chứa biến toàn cục/static khởi tạo bằng 0; heap cho cấp phát động; stack cho các lời gọi hàm và biến cục bộ. Đây là bố cục điển hình, chi tiết tùy hệ điều hành.",
       "key_points": [
         "The text segment holds the compiled machine code.",
@@ -8696,6 +8744,8 @@
       "id": "cpp-mem-new-malloc",
       "track": "cpp",
       "concept": "new/delete vs malloc/free",
+      "question": "What is the difference between new/delete and malloc/free? What happens when allocation fails, and can you mix them?",
+      "question_vi": "new/delete và malloc/free khác nhau thế nào? Khi cấp phát thất bại thì mỗi bên xử lý ra sao, và có được dùng lẫn với nhau không?",
       "summary": "new cấp phát và gọi constructor, trả về con trỏ đúng kiểu, ném std::bad_alloc khi hết bộ nhớ. malloc chỉ cấp byte thô, trả void*, trả NULL khi thất bại, không gọi constructor. Không trộn lẫn (delete thứ malloc cấp là UB), và new[] phải đi với delete[].",
       "key_points": [
         "new allocates memory and calls the constructor, returning a typed pointer; delete calls the destructor and frees memory.",
@@ -8720,6 +8770,8 @@
       "id": "cpp-mem-leak",
       "track": "cpp",
       "concept": "What is a memory leak and how do you find it?",
+      "question": "What is a memory leak, and what usually causes one in C++? Why is it serious in a long-running service, and how do you find and prevent leaks?",
+      "question_vi": "Memory leak (rò rỉ bộ nhớ) là gì và trong C++ thường do đâu? Vì sao nó nghiêm trọng với một service chạy lâu, và bạn tìm, phòng tránh nó thế nào?",
       "summary": "Rò rỉ bộ nhớ là khi cấp phát mà không giải phóng, thường do mất con trỏ cuối cùng hoặc lỗi/return sớm bỏ qua delete. Với server chạy lâu, bộ nhớ tăng dần đến khi hết. Phát hiện bằng Valgrind (memcheck) hoặc AddressSanitizer/LeakSanitizer; phòng tránh bằng RAII, smart pointer và container.",
       "key_points": [
         "A memory leak is heap memory that is never freed because the last pointer to it is lost.",
@@ -8743,6 +8795,8 @@
       "id": "cpp-mem-raii",
       "track": "cpp",
       "concept": "What is RAII?",
+      "question": "What is RAII? How does it make sure resources are released, even when an exception is thrown, and can you name some standard examples?",
+      "question_vi": "RAII là gì? Nó bảo đảm tài nguyên được giải phóng như thế nào, kể cả khi có exception? Bạn kể thêm vài ví dụ có sẵn trong thư viện chuẩn.",
       "summary": "RAII (Resource Acquisition Is Initialization): gắn tài nguyên (bộ nhớ, file, mutex, socket) với thời gian sống của một đối tượng; lấy tài nguyên trong constructor, trả trong destructor. Vì destructor tự chạy khi ra khỏi phạm vi, kể cả khi có ngoại lệ, tài nguyên không bao giờ bị rò.",
       "key_points": [
         "RAII ties a resource to an object's lifetime: acquire in the constructor, release in the destructor.",
@@ -8766,6 +8820,8 @@
       "id": "cpp-mem-unique-ptr",
       "track": "cpp",
       "concept": "std::unique_ptr",
+      "question": "What is std::unique_ptr and when do you use it? Why can it not be copied, how do you transfer ownership, and what does it cost compared to a raw pointer?",
+      "question_vi": "std::unique_ptr là gì và khi nào bạn dùng? Vì sao không sao chép được nó, chuyển quyền sở hữu bằng cách nào, và nó tốn hơn con trỏ thường bao nhiêu?",
       "summary": "unique_ptr sở hữu độc quyền một đối tượng trên heap và xóa nó khi unique_ptr bị hủy. Không sao chép được, chỉ chuyển quyền sở hữu bằng std::move. Với deleter mặc định nó không tốn thêm chi phí so với con trỏ thường. Đây là lựa chọn mặc định cho con trỏ sở hữu; tạo bằng std::make_unique.",
       "key_points": [
         "std::unique_ptr has exclusive ownership and deletes the object when it is destroyed.",
@@ -8790,6 +8846,8 @@
       "id": "cpp-mem-shared-ptr",
       "track": "cpp",
       "concept": "std::shared_ptr and reference counting",
+      "question": "How does std::shared_ptr work? What is in its control block, is it thread-safe, and why not use it everywhere?",
+      "question_vi": "std::shared_ptr hoạt động thế nào? Control block của nó chứa gì, nó có an toàn đa luồng không, và vì sao không nên dùng nó ở mọi chỗ?",
       "summary": "shared_ptr cho nhiều chủ cùng sở hữu một đối tượng. Nó có một control block giữ bộ đếm tham chiếu mạnh và yếu; đối tượng bị xóa khi shared_ptr cuối cùng biến mất. Việc tăng giảm bộ đếm là nguyên tử (an toàn đa luồng) nhưng truy cập đối tượng thì không. Chi phí cao hơn unique_ptr.",
       "key_points": [
         "std::shared_ptr allows several owners; the object is destroyed when the last shared_ptr is destroyed or reset.",
@@ -8814,6 +8872,8 @@
       "id": "cpp-mem-weak-ptr",
       "track": "cpp",
       "concept": "std::weak_ptr and reference cycles",
+      "question": "What problem does std::weak_ptr solve? Give an example of a reference cycle, and explain how you use a weak_ptr to access the object.",
+      "question_vi": "std::weak_ptr giải quyết vấn đề gì? Bạn cho ví dụ một vòng tham chiếu (reference cycle) và giải thích cách dùng weak_ptr để truy cập đối tượng.",
       "summary": "Hai đối tượng giữ shared_ptr trỏ lẫn nhau tạo vòng tham chiếu, bộ đếm không bao giờ về 0 nên bị rò. weak_ptr quan sát đối tượng mà không tăng bộ đếm mạnh, dùng để phá vòng (ví dụ con trỏ ngược về cha). Muốn dùng thì gọi lock() để lấy shared_ptr (rỗng nếu đối tượng đã bị xóa).",
       "key_points": [
         "If two objects own each other through shared_ptr, their counts never reach zero and both leak.",
@@ -8836,6 +8896,8 @@
       "id": "cpp-mem-make-functions",
       "track": "cpp",
       "concept": "Why prefer make_unique and make_shared over new?",
+      "question": "Why should you prefer std::make_unique and std::make_shared over calling new directly? Are there any downsides to make_shared?",
+      "question_vi": "Vì sao nên dùng std::make_unique và std::make_shared thay vì gọi new trực tiếp? make_shared có nhược điểm nào không?",
       "summary": "make_unique/make_shared tránh viết new trần, an toàn ngoại lệ hơn (trước C++17, f(unique_ptr<T>(new T), g()) có thể rò nếu g() ném), và make_shared cấp phát đối tượng cùng control block trong một lần nên nhanh hơn. Nhược điểm của make_shared: không truyền deleter tùy chỉnh được, và vùng nhớ của đối tượng chỉ được trả khi weak_ptr cuối cùng hết.",
       "key_points": [
         "They avoid naked new in application code, so ownership is clear at the point of allocation.",
@@ -8858,6 +8920,8 @@
       "id": "cpp-mem-errors",
       "track": "cpp",
       "concept": "Common memory errors: double free, use-after-free, buffer overflow",
+      "question": "What are double free, use-after-free and buffer overflow? Why are they dangerous, and how do you find and prevent them?",
+      "question_vi": "Double free, use-after-free và buffer overflow là gì? Vì sao chúng nguy hiểm, và bạn tìm, phòng tránh chúng thế nào?",
       "summary": "Giải phóng hai lần (double free), dùng sau khi giải phóng (use-after-free) và ghi tràn bộ đệm (buffer overflow) đều là undefined behavior, có thể gây crash ngẫu nhiên hoặc lỗ hổng bảo mật. Phát hiện bằng AddressSanitizer hoặc Valgrind; phòng bằng RAII, container và truy cập có kiểm biên như at().",
       "key_points": [
         "Double free means deleting the same pointer twice; use-after-free means accessing memory after it was freed.",
@@ -8880,6 +8944,8 @@
       "id": "cpp-mem-padding",
       "track": "cpp",
       "concept": "Why is sizeof(struct) bigger than the sum of its members? (alignment and padding)",
+      "question": "Why is sizeof of a struct often bigger than the sum of its members? Explain alignment and padding, and how the order of members changes the size.",
+      "question_vi": "Vì sao sizeof của một struct thường lớn hơn tổng kích thước các thành viên? Bạn giải thích alignment và padding, và thứ tự thành viên làm kích thước thay đổi ra sao.",
       "summary": "Mỗi kiểu có yêu cầu căn lề (alignment), ví dụ int thường căn theo 4 byte. Trình biên dịch chèn byte đệm (padding) giữa các thành viên và cuối struct để mỗi thành viên nằm đúng lề. Sắp xếp thành viên từ lớn đến nhỏ thường giảm kích thước.",
       "key_points": [
         "Each type has an alignment requirement, for example a 4-byte int usually must start at an address divisible by 4.",
@@ -8903,6 +8969,8 @@
       "id": "cpp-mem-raw-pointers",
       "track": "cpp",
       "concept": "When is a raw pointer still appropriate in modern C++?",
+      "question": "Modern C++ has smart pointers. When is a raw pointer still appropriate, and what should it never be used for?",
+      "question_vi": "C++ hiện đại đã có smart pointer. Vậy khi nào con trỏ thường vẫn hợp lý, và nó không bao giờ nên được dùng vào việc gì?",
       "summary": "Quy ước hiện đại: con trỏ thường (T*) nghĩa là không sở hữu. Dùng nó để quan sát đối tượng do người khác sở hữu, cho tham số có thể null, và khi làm việc với API C. Quyền sở hữu luôn thể hiện bằng unique_ptr, shared_ptr hoặc container.",
       "key_points": [
         "In modern C++ a raw pointer means \"non-owning\": it observes an object that someone else owns.",
@@ -8924,6 +8992,8 @@
       "id": "cpp-class-ctors",
       "track": "cpp",
       "concept": "What kinds of constructors does C++ have?",
+      "question": "What kinds of constructors can a C++ class have? Briefly explain each one and when it is used.",
+      "question_vi": "Một class C++ có thể có những loại constructor nào? Bạn giải thích ngắn từng loại và khi nào nó được dùng.",
       "summary": "Các loại constructor: mặc định (không đối số), có tham số, sao chép (copy, nhận const T&), di chuyển (move, nhận T&&), ủy quyền (delegating, gọi constructor khác cùng lớp) và chuyển đổi (một đối số, cho phép đổi kiểu ngầm nếu không explicit). Trình biên dịch tự sinh một số constructor khi mình không khai báo.",
       "key_points": [
         "Default constructor takes no arguments; a parameterized constructor takes arguments.",
@@ -8948,6 +9018,8 @@
       "id": "cpp-class-init-list",
       "track": "cpp",
       "concept": "Member initializer lists and the order of initialization",
+      "question": "What is a member initializer list, and why is it better than assigning in the constructor body? When is it required, and in what order are members initialized?",
+      "question_vi": "Member initializer list là gì, và vì sao nó tốt hơn gán giá trị trong thân constructor? Khi nào bắt buộc phải dùng, và các thành viên được khởi tạo theo thứ tự nào?",
       "summary": "Danh sách khởi tạo thành viên khởi tạo trực tiếp thay vì tạo mặc định rồi gán trong thân constructor, nên hiệu quả hơn; bắt buộc với thành viên const, thành viên tham chiếu, thành viên không có constructor mặc định và lớp cha. Thành viên được khởi tạo theo thứ tự khai báo trong lớp, không theo thứ tự viết trong danh sách.",
       "key_points": [
         "The member initializer list initializes members directly instead of default-constructing and then assigning in the body.",
@@ -8971,6 +9043,8 @@
       "id": "cpp-class-explicit",
       "track": "cpp",
       "concept": "What does the explicit keyword do?",
+      "question": "What does the explicit keyword do on a constructor? Can you show a bug it prevents, and where else can explicit be used?",
+      "question_vi": "Từ khóa explicit đặt trên constructor có tác dụng gì? Bạn cho ví dụ một lỗi nó ngăn được, và explicit còn dùng được ở đâu nữa?",
       "summary": "Constructor một đối số cho phép trình biên dịch tự đổi kiểu ngầm, ví dụ hàm nhận Buffer lại được gọi với số 42. Đánh dấu explicit để chặn chuyển đổi ngầm đó, chỉ cho tạo đối tượng khi viết rõ. Cũng dùng được cho toán tử chuyển kiểu như explicit operator bool().",
       "key_points": [
         "A single-argument constructor allows implicit conversions, so void send(Buffer b); send(42); compiles if Buffer(int) exists.",
@@ -8994,6 +9068,8 @@
       "id": "cpp-class-destructor",
       "track": "cpp",
       "concept": "Destructors: when are they called and in what order?",
+      "question": "When is a destructor called for local objects, heap objects and temporaries? In what order are members and base classes destroyed, and why should a destructor not throw?",
+      "question_vi": "Destructor được gọi khi nào với đối tượng cục bộ, đối tượng trên heap và đối tượng tạm? Thành viên và lớp cha bị hủy theo thứ tự nào, và vì sao destructor không nên ném exception?",
       "summary": "Destructor của đối tượng cục bộ chạy khi ra khỏi phạm vi, theo thứ tự ngược với lúc tạo; đối tượng trên heap bị hủy khi delete; đối tượng tạm bị hủy ở cuối biểu thức. Thân destructor chạy trước, sau đó thành viên bị hủy theo thứ tự ngược khai báo, rồi tới lớp cha. Destructor không nên ném ngoại lệ (mặc định là noexcept).",
       "key_points": [
         "Automatic objects are destroyed at the end of their scope, in reverse order of construction.",
@@ -9016,6 +9092,8 @@
       "id": "cpp-class-rule-of-five",
       "track": "cpp",
       "concept": "Rule of three, rule of five and rule of zero",
+      "question": "What are the rule of three, the rule of five and the rule of zero? Which one do you follow by default, and why?",
+      "question_vi": "Rule of three, rule of five và rule of zero là gì? Mặc định bạn theo quy tắc nào, và vì sao?",
       "summary": "Rule of three: nếu lớp cần tự viết một trong destructor, copy constructor, copy assignment thì gần như chắc cần cả ba (thường vì lớp quản lý tài nguyên). Rule of five thêm move constructor và move assignment. Rule of zero: tốt nhất dùng thành viên RAII (vector, string, unique_ptr) để không cần tự viết hàm nào.",
       "key_points": [
         "Rule of three: if a class needs a custom destructor, copy constructor or copy assignment, it usually needs all three, because it manages a resource.",
@@ -9038,6 +9116,8 @@
       "id": "cpp-class-copy-ops",
       "track": "cpp",
       "concept": "Copy constructor vs copy assignment operator",
+      "question": "What is the difference between a copy constructor and a copy assignment operator? When is each one called, and what must the assignment operator take care of?",
+      "question_vi": "Copy constructor và copy assignment operator khác nhau thế nào? Mỗi cái được gọi khi nào, và phép gán phải lo những gì?",
       "summary": "Copy constructor tạo đối tượng mới từ đối tượng có sẵn (T b = a; hoặc truyền theo giá trị). Copy assignment gán cho đối tượng đã tồn tại (b = a;), nên phải giải phóng tài nguyên cũ và xử lý trường hợp tự gán. Cách an toàn: copy-and-swap.",
       "key_points": [
         "The copy constructor builds a new object from an existing one: T b = a;, T b(a);, or pass by value.",
@@ -9061,6 +9141,8 @@
       "id": "cpp-class-shallow-deep",
       "track": "cpp",
       "concept": "Shallow copy vs deep copy",
+      "question": "What is the difference between a shallow copy and a deep copy? What goes wrong if a class owns a raw pointer and uses the default copy, and how do you fix it?",
+      "question_vi": "Shallow copy và deep copy khác nhau thế nào? Nếu một class sở hữu con trỏ thường mà dùng phép copy mặc định thì hỏng ở đâu, và bạn sửa thế nào?",
       "summary": "Copy mặc định sao chép từng thành viên. Nếu thành viên là con trỏ sở hữu, hai đối tượng cùng trỏ một vùng nhớ (shallow copy), khi cả hai bị hủy sẽ giải phóng hai lần. Deep copy cấp vùng nhớ mới và chép nội dung. Tốt hơn hết là dùng vector hoặc string để copy tự đúng.",
       "key_points": [
         "The compiler-generated copy copies each member; for an owning raw pointer that copies only the address (shallow copy).",
@@ -9084,6 +9166,8 @@
       "id": "cpp-class-default-delete",
       "track": "cpp",
       "concept": "= default and = delete",
+      "question": "What do = default and = delete mean on a member function? Give a typical example of when you would use = delete.",
+      "question_vi": "= default và = delete đặt sau một hàm thành viên có nghĩa gì? Bạn cho một ví dụ điển hình khi dùng = delete.",
       "summary": "= default yêu cầu trình biên dịch sinh hàm đặc biệt (constructor, copy, move, destructor) dù mình đã khai báo hàm khác. = delete cấm một hàm, ví dụ cấm sao chép lớp sở hữu tài nguyên duy nhất (như mutex, unique_ptr), hoặc cấm một overload không mong muốn.",
       "key_points": [
         "= default asks the compiler to generate a special member function explicitly, documenting intent.",
@@ -9107,6 +9191,8 @@
       "id": "cpp-class-friend",
       "track": "cpp",
       "concept": "Friend functions and friend classes",
+      "question": "What is a friend function or a friend class in C++? When is it useful, and what is the downside of using it too much?",
+      "question_vi": "Hàm friend hay lớp friend trong C++ là gì? Khi nào nó có ích, và dùng quá nhiều thì có hại gì?",
       "summary": "friend cho một hàm hoặc lớp bên ngoài truy cập thành viên private. Thường dùng cho operator<< in đối tượng ra stream, hoặc hai lớp gắn chặt với nhau. Dùng nhiều sẽ phá vỡ đóng gói.",
       "key_points": [
         "A friend function or class can access the private and protected members of the class that declares it.",
@@ -9129,6 +9215,8 @@
       "id": "cpp-class-const-member",
       "track": "cpp",
       "concept": "const member functions and mutable",
+      "question": "What does it mean to mark a member function const? Why should getters be const, and what is the mutable keyword for?",
+      "question_vi": "Đánh dấu một hàm thành viên là const nghĩa là gì? Vì sao getter nên là const, và từ khóa mutable dùng để làm gì?",
       "summary": "Hàm thành viên const hứa không sửa trạng thái đối tượng, và là hàm duy nhất gọi được trên đối tượng const hoặc tham chiếu const. Thành viên mutable được sửa cả trong hàm const, dùng cho bộ đệm (cache) hoặc mutex. Có thể nạp chồng theo const, ví dụ operator[] trả T& và const T&.",
       "key_points": [
         "A const member function promises not to modify the object; inside it, this points to a const object.",
@@ -9152,6 +9240,8 @@
       "id": "cpp-class-operators",
       "track": "cpp",
       "concept": "Operator overloading: member or non-member?",
+      "question": "When you overload an operator, how do you decide whether it should be a member or a non-member function? Give examples like operator=, operator+ and operator<<.",
+      "question_vi": "Khi nạp chồng toán tử, làm sao bạn quyết định nó là hàm thành viên hay hàm ngoài class? Cho ví dụ với operator=, operator+ và operator<<.",
       "summary": "Toán tử =, [], (), -> bắt buộc là hàm thành viên. Toán tử hai ngôi đối xứng như +, == nên viết ngoài lớp để cho phép đổi kiểu ở toán hạng bên trái. operator<< là hàm ngoài lớp (thường là friend) trả về std::ostream&. Giữ ý nghĩa tự nhiên của toán tử; C++20 có operator<=> sinh các phép so sánh.",
       "key_points": [
         "operator=, operator[], operator() and operator-> must be member functions.",
@@ -9175,6 +9265,8 @@
       "id": "cpp-class-empty-class",
       "track": "cpp",
       "concept": "What does the compiler generate for an empty class, and what is its size?",
+      "question": "If you write an empty class, which member functions can the compiler generate for you? When are they actually defined, and what is the sizeof of an empty class?",
+      "question_vi": "Nếu viết một class rỗng, trình biên dịch có thể tự sinh những hàm thành viên nào? Khi nào chúng thật sự được định nghĩa, và sizeof của một class rỗng là bao nhiêu?",
       "summary": "Với lớp rỗng, trình biên dịch có thể tự sinh constructor mặc định, copy constructor, copy assignment, move constructor, move assignment và destructor khi chúng được dùng. sizeof một lớp rỗng là 1 (không phải 0) để mỗi đối tượng có địa chỉ riêng.",
       "key_points": [
         "The compiler can implicitly declare the default constructor, copy and move constructors, copy and move assignment operators and the destructor.",
@@ -9197,6 +9289,8 @@
       "id": "cpp-oop-pillars",
       "track": "cpp",
       "concept": "Explain the four pillars of OOP with C++ examples",
+      "question": "Can you explain the four pillars of OOP, encapsulation, abstraction, inheritance and polymorphism, with a small C++ example for each?",
+      "question_vi": "Bạn hãy giải thích bốn tính chất của OOP là đóng gói, trừu tượng, kế thừa và đa hình, mỗi tính chất kèm một ví dụ C++ nhỏ.",
       "summary": "Đóng gói: dữ liệu private, thay đổi qua hàm public có kiểm tra để giữ bất biến. Trừu tượng: lộ ra giao diện (lớp trừu tượng) và giấu chi tiết. Kế thừa: lớp con kế thừa public từ lớp cha theo quan hệ \"is-a\". Đa hình: gọi hàm virtual qua con trỏ hoặc tham chiếu lớp cha, chạy đúng phiên bản của lớp con.",
       "key_points": [
         "Encapsulation: keep data private and change it only through public member functions that protect invariants, like a non-negative balance.",
@@ -9220,6 +9314,8 @@
       "id": "cpp-oop-vtable",
       "track": "cpp",
       "concept": "How do virtual functions work? Explain vtable and vptr.",
+      "question": "How do virtual functions work under the hood? Explain the vtable and the vptr, and what a virtual call costs.",
+      "question_vi": "Hàm virtual hoạt động bên dưới như thế nào? Bạn giải thích vtable và vptr, và một lời gọi virtual tốn thêm những gì.",
       "summary": "Thường được cài đặt bằng bảng hàm ảo: mỗi lớp có hàm virtual có một vtable chứa địa chỉ các hàm virtual của lớp đó; mỗi đối tượng có một con trỏ ẩn vptr trỏ tới vtable của lớp thật. Gọi hàm virtual qua con trỏ lớp cha sẽ tra vtable lúc chạy (dynamic dispatch). Chi phí: thêm một con trỏ mỗi đối tượng, lời gọi gián tiếp, khó inline. Đây là chi tiết cài đặt, chuẩn không bắt buộc.",
       "key_points": [
         "Compilers typically give each polymorphic class a vtable: a table of pointers to its virtual function implementations.",
@@ -9242,6 +9338,8 @@
       "id": "cpp-oop-abstract",
       "track": "cpp",
       "concept": "Pure virtual functions, abstract classes and interfaces",
+      "question": "What is a pure virtual function, and what is an abstract class? How do you write an interface in C++, and why is it useful?",
+      "question_vi": "Hàm thuần ảo (pure virtual) là gì, lớp trừu tượng là gì? Trong C++ bạn viết một interface thế nào, và nó có ích gì?",
       "summary": "Hàm thuần ảo (virtual void f() = 0;) không cần thân ở lớp cha. Lớp có ít nhất một hàm thuần ảo là lớp trừu tượng, không tạo đối tượng được; lớp con phải override hết mới tạo được. C++ không có từ khóa interface: interface là lớp trừu tượng chỉ có hàm thuần ảo và destructor virtual.",
       "key_points": [
         "A pure virtual function is declared with = 0 and must be overridden by concrete derived classes.",
@@ -9265,6 +9363,8 @@
       "id": "cpp-oop-virtual-dtor",
       "track": "cpp",
       "concept": "Why should a base class have a virtual destructor?",
+      "question": "Why should a base class used polymorphically have a virtual destructor? What happens if you delete a derived object through a base pointer without it?",
+      "question_vi": "Vì sao lớp cha dùng cho đa hình cần có destructor virtual? Nếu không có mà xóa đối tượng lớp con qua con trỏ lớp cha thì chuyện gì xảy ra?",
       "summary": "Nếu delete một đối tượng lớp con qua con trỏ lớp cha mà destructor lớp cha không virtual thì là undefined behavior; thường chỉ destructor lớp cha chạy, phần lớp con không được dọn (rò tài nguyên). Quy tắc: destructor của lớp cha dùng đa hình phải public virtual, hoặc protected không virtual nếu không cho xóa qua con trỏ cha.",
       "key_points": [
         "Deleting a derived object through a base pointer is undefined behavior if the base destructor is not virtual.",
@@ -9288,6 +9388,8 @@
       "id": "cpp-oop-override-final",
       "track": "cpp",
       "concept": "override and final",
+      "question": "What do the override and final keywords do? What bug can happen if you forget override?",
+      "question_vi": "Từ khóa override và final có tác dụng gì? Quên override thì có thể gặp lỗi gì?",
       "summary": "override yêu cầu trình biên dịch kiểm hàm thật sự ghi đè một hàm virtual của lớp cha; nếu gõ sai tên, sai tham số hay thiếu const thì báo lỗi thay vì âm thầm tạo hàm mới. final cấm lớp con ghi đè tiếp một hàm, hoặc cấm kế thừa từ một lớp.",
       "key_points": [
         "override makes the compiler check that the function really overrides a base virtual function.",
@@ -9311,6 +9413,8 @@
       "id": "cpp-oop-slicing",
       "track": "cpp",
       "concept": "What is object slicing?",
+      "question": "What is object slicing in C++? When does it happen, and how do you avoid it?",
+      "question_vi": "Object slicing trong C++ là gì? Nó xảy ra khi nào, và bạn tránh nó thế nào?",
       "summary": "Khi sao chép đối tượng lớp con vào biến lớp cha theo giá trị, phần dữ liệu của lớp con bị \"cắt\" mất và kiểu thật trở thành lớp cha, gọi hàm virtual sẽ chạy bản của lớp cha. Tránh bằng cách truyền theo tham chiếu hoặc con trỏ, và lưu unique_ptr<Base> trong container thay vì Base.",
       "key_points": [
         "Slicing happens when a derived object is copied into a base object by value: the derived part is cut off.",
@@ -9334,6 +9438,8 @@
       "id": "cpp-oop-overload-override-hide",
       "track": "cpp",
       "concept": "Overloading vs overriding vs name hiding",
+      "question": "What is the difference between overloading, overriding and name hiding? How do you bring hidden base class functions back into scope?",
+      "question_vi": "Overloading, overriding và name hiding khác nhau thế nào? Làm sao đưa các hàm của lớp cha bị che trở lại phạm vi?",
       "summary": "Nạp chồng (overloading): cùng tên, khác tham số, cùng phạm vi, chọn lúc biên dịch. Ghi đè (overriding): lớp con định nghĩa lại hàm virtual cùng chữ ký, chọn lúc chạy. Che tên (hiding): hàm cùng tên ở lớp con che mọi overload cùng tên của lớp cha; dùng using Base::f; để mang chúng vào.",
       "key_points": [
         "Overloading: same name, different parameter lists, in the same scope; resolved at compile time.",
@@ -9357,6 +9463,8 @@
       "id": "cpp-oop-static-dynamic",
       "track": "cpp",
       "concept": "Compile-time vs runtime polymorphism",
+      "question": "What is the difference between compile-time and runtime polymorphism in C++? What are the trade-offs, and when would you pick each?",
+      "question_vi": "Đa hình lúc biên dịch và đa hình lúc chạy trong C++ khác nhau thế nào? Mỗi loại được và mất gì, và khi nào bạn chọn loại nào?",
       "summary": "Đa hình lúc biên dịch: nạp chồng hàm, nạp chồng toán tử, template (và CRTP), được quyết định khi biên dịch, không tốn chi phí lúc chạy nhưng có thể làm mã phình to. Đa hình lúc chạy: hàm virtual qua con trỏ/tham chiếu lớp cha, linh hoạt (chứa nhiều kiểu trong một container, chọn kiểu lúc chạy) nhưng tốn lời gọi gián tiếp.",
       "key_points": [
         "Compile-time polymorphism uses overloading, templates and CRTP; the call is resolved during compilation.",
@@ -9379,6 +9487,8 @@
       "id": "cpp-oop-inheritance-access",
       "track": "cpp",
       "concept": "public, protected and private inheritance",
+      "question": "What is the difference between public, protected and private inheritance? Which relationship does each one model, and which do you use most?",
+      "question_vi": "Kế thừa public, protected và private khác nhau thế nào? Mỗi kiểu thể hiện quan hệ gì, và bạn dùng kiểu nào nhiều nhất?",
       "summary": "Kế thừa public giữ nguyên mức truy cập của lớp cha và thể hiện quan hệ \"is-a\". Kế thừa protected hoặc private biến thành viên public của lớp cha thành protected/private ở lớp con, thể hiện \"implemented-in-terms-of\"; trường hợp đó thường nên dùng composition. Thành viên protected chỉ lớp con truy cập được.",
       "key_points": [
         "public inheritance keeps base access levels and models \"is-a\"; a Derived* converts to Base*.",
@@ -9401,6 +9511,8 @@
       "id": "cpp-oop-diamond",
       "track": "cpp",
       "concept": "Multiple inheritance and the diamond problem",
+      "question": "What is the diamond problem in multiple inheritance? How does virtual inheritance solve it, and when is multiple inheritance a reasonable choice?",
+      "question_vi": "Diamond problem trong đa kế thừa là gì? Kế thừa virtual giải quyết nó ra sao, và khi nào đa kế thừa là lựa chọn hợp lý?",
       "summary": "Khi B và C cùng kế thừa A, rồi D kế thừa cả B và C, D chứa hai bản A, gọi thành viên của A bị mơ hồ. Kế thừa ảo (class B : virtual public A) làm D chỉ có một bản A dùng chung, và lớp cuối cùng (D) chịu trách nhiệm khởi tạo A. Thực tế nên dùng đa kế thừa chủ yếu cho các interface.",
       "key_points": [
         "In a diamond, D inherits from B and C, which both inherit from A, so D contains two A subobjects and member access is ambiguous.",
@@ -9424,6 +9536,8 @@
       "id": "cpp-oop-virtual-in-ctor",
       "track": "cpp",
       "concept": "Calling virtual functions in constructors and destructors",
+      "question": "What happens if you call a virtual function from a constructor or a destructor? Why does it behave that way, and how do you get behavior like a virtual constructor?",
+      "question_vi": "Gọi một hàm virtual trong constructor hoặc destructor thì chuyện gì xảy ra? Vì sao nó chạy như vậy, và muốn có hành vi giống \"constructor ảo\" thì làm thế nào?",
       "summary": "Trong constructor và destructor của lớp cha, đối tượng đang được xem là lớp cha (phần lớp con chưa tạo hoặc đã hủy), nên gọi hàm virtual sẽ chạy bản của lớp cha, không phải lớp con. Gọi hàm thuần ảo lúc đó là undefined behavior. C++ cũng không có constructor ảo; thay vào đó dùng factory hoặc hàm clone().",
       "key_points": [
         "During a base class constructor or destructor, the object's dynamic type is the base class.",
@@ -9446,6 +9560,8 @@
       "id": "cpp-oop-composition",
       "track": "cpp",
       "concept": "Composition vs inheritance",
+      "question": "When would you use composition instead of inheritance? Explain has-a versus is-a with an example.",
+      "question_vi": "Khi nào bạn dùng composition thay vì kế thừa? Bạn giải thích quan hệ has-a và is-a kèm một ví dụ.",
       "summary": "Composition (has-a): lớp chứa đối tượng khác làm thành viên, linh hoạt, ít phụ thuộc, dễ thay thế. Inheritance (is-a): chỉ dùng khi lớp con thật sự thay thế được lớp cha ở mọi chỗ (nguyên lý Liskov). Câu nói quen thuộc: ưu tiên composition hơn kế thừa.",
       "key_points": [
         "Composition models \"has-a\": a Car has an Engine as a member, which keeps coupling low and parts replaceable.",
@@ -9468,6 +9584,8 @@
       "id": "cpp-move-value-category",
       "track": "cpp",
       "concept": "lvalue vs rvalue",
+      "question": "What is the difference between an lvalue and an rvalue? Which kinds of references bind to each, and why does this matter for copying versus moving?",
+      "question_vi": "lvalue và rvalue khác nhau thế nào? Loại tham chiếu nào gắn được với mỗi loại, và điều này quan trọng gì với việc copy hay move?",
       "summary": "lvalue là biểu thức có danh tính, thường có tên và lấy được địa chỉ (biến x). rvalue là giá trị tạm không có danh tính (x + 1, giá trị trả về theo giá trị), hoặc xvalue tạo bởi std::move. Tham chiếu rvalue T&& chỉ gắn với rvalue, còn const T& gắn được với cả hai.",
       "key_points": [
         "An lvalue has identity: it usually has a name and you can take its address, like a variable.",
@@ -9491,6 +9609,8 @@
       "id": "cpp-move-semantics",
       "track": "cpp",
       "concept": "What is move semantics and why does it matter?",
+      "question": "What is move semantics and why does it matter? For example, what happens when you move a std::vector, and what state is the moved-from object in?",
+      "question_vi": "Move semantics là gì và vì sao nó quan trọng? Ví dụ khi move một std::vector thì chuyện gì xảy ra, và đối tượng bị move đi còn ở trạng thái nào?",
       "summary": "Move semantics cho phép \"lấy\" tài nguyên của đối tượng sắp bị bỏ (ví dụ con trỏ tới bộ đệm của vector) thay vì sao chép toàn bộ dữ liệu. Nhờ vậy trả về vector lớn, chèn string vào container, hay chuyển unique_ptr đều rẻ. Sau khi bị move, đối tượng nguồn vẫn hợp lệ nhưng ở trạng thái không xác định.",
       "key_points": [
         "Move semantics transfers resources from an object that is about to die instead of copying them.",
@@ -9514,6 +9634,8 @@
       "id": "cpp-move-std-move",
       "track": "cpp",
       "concept": "What does std::move actually do?",
+      "question": "What does std::move actually do? Does it move anything by itself, and what happens if you use it on a const object or in a return statement?",
+      "question_vi": "std::move thật ra làm gì? Bản thân nó có di chuyển gì không, và dùng nó trên một đối tượng const hoặc trong câu lệnh return thì sao?",
       "summary": "std::move không di chuyển gì cả: nó chỉ ép kiểu đối số thành rvalue reference (static_cast<T&&>), để overload nhận T&& (move constructor/assignment) được chọn. Move từ đối tượng const sẽ âm thầm thành copy. Không nên viết return std::move(local); vì cản RVO.",
       "key_points": [
         "std::move is just a cast to an rvalue reference, equivalent to static_cast<T&&>(x).",
@@ -9537,6 +9659,8 @@
       "id": "cpp-move-move-ctor",
       "track": "cpp",
       "concept": "Writing a move constructor and why it should be noexcept",
+      "question": "How do you write a move constructor, and what state should it leave the source object in? Why should it be marked noexcept?",
+      "question_vi": "Bạn viết move constructor thế nào, và phải để đối tượng nguồn ở trạng thái gì? Vì sao nên đánh dấu nó là noexcept?",
       "summary": "Move constructor nhận T&& other, lấy tài nguyên của other (gán con trỏ) rồi đặt other về trạng thái rỗng để destructor của nó không giải phóng. Nên đánh dấu noexcept: std::vector khi cấp phát lại chỉ dùng move nếu move không ném ngoại lệ (move_if_noexcept), nếu không nó sẽ copy để giữ đảm bảo an toàn.",
       "key_points": [
         "A move constructor takes T&& other, steals its resources and leaves other in a valid empty state so its destructor is harmless.",
@@ -9560,6 +9684,8 @@
       "id": "cpp-move-rvo",
       "track": "cpp",
       "concept": "Copy elision and return value optimization (RVO)",
+      "question": "What is copy elision, or return value optimization? Is it guaranteed, and what does it mean for returning a large std::vector by value?",
+      "question_vi": "Copy elision hay return value optimization (RVO) là gì? Nó có được bảo đảm không, và điều này có ý nghĩa gì khi trả về một std::vector lớn theo giá trị?",
       "summary": "Trả về đối tượng cục bộ theo giá trị thường không sao chép: trình biên dịch tạo đối tượng thẳng vào chỗ của người gọi. Từ C++17, trả về một giá trị tạm (prvalue) được bảo đảm không copy; trả về biến có tên (NRVO) không bắt buộc nhưng hầu hết trình biên dịch làm. Vì thế trả về std::vector theo giá trị là rẻ.",
       "key_points": [
         "Copy elision constructs the returned object directly in the caller's storage, skipping copies and moves.",
@@ -9582,6 +9708,8 @@
       "id": "cpp-move-forward",
       "track": "cpp",
       "concept": "Forwarding references and std::forward",
+      "question": "What is a forwarding reference, and what does std::forward do? Where is perfect forwarding used in the standard library?",
+      "question_vi": "Forwarding reference là gì, và std::forward làm gì? Perfect forwarding được dùng ở đâu trong thư viện chuẩn?",
       "summary": "Trong template, T&& với T được suy luận là forwarding reference (universal reference): gắn được cả lvalue lẫn rvalue. std::forward<T>(x) giữ nguyên loại giá trị gốc khi chuyển tiếp đối số, nhờ đó emplace_back hay make_unique truyền đúng copy hoặc move vào constructor.",
       "key_points": [
         "In a template, T&& with deduced T is a forwarding reference that can bind to both lvalues and rvalues.",
@@ -9605,6 +9733,8 @@
       "id": "cpp-move-auto-decltype",
       "track": "cpp",
       "concept": "auto and decltype",
+      "question": "How does auto deduce a type, and what does it drop? When do you write auto& or const auto&, and what is decltype for?",
+      "question_vi": "auto suy ra kiểu như thế nào, và nó bỏ mất những gì? Khi nào bạn viết auto& hay const auto&, và decltype dùng để làm gì?",
       "summary": "auto suy ra kiểu từ biểu thức khởi tạo, bỏ const cấp cao và tham chiếu (muốn giữ thì viết const auto& hoặc auto&). Tiện cho iterator, lambda, kiểu dài. decltype(expr) cho kiểu khai báo của biểu thức. Không lạm dụng auto khi làm code khó hiểu.",
       "key_points": [
         "auto deduces the type from the initializer, dropping top-level const and references.",
@@ -9628,6 +9758,8 @@
       "id": "cpp-move-lambda",
       "track": "cpp",
       "concept": "Lambda expressions and captures",
+      "question": "What is a lambda expression in C++? Explain capture by value and capture by reference, and the danger of capturing by reference.",
+      "question_vi": "Lambda trong C++ là gì? Bạn giải thích capture theo giá trị và capture theo tham chiếu, và capture theo tham chiếu nguy hiểm ở đâu.",
       "summary": "Lambda là hàm ẩn danh: [capture](tham số) -> kiểu trả về { thân }. Capture theo giá trị [x] hoặc [=] chép biến vào lambda; theo tham chiếu [&x] hoặc [&] dùng chính biến bên ngoài, nguy hiểm nếu lambda sống lâu hơn biến. mutable cho sửa bản chép. Lambda generic dùng tham số auto (C++14). Hay dùng với thuật toán STL và callback.",
       "key_points": [
         "A lambda is an anonymous function object: [captures](params) -> ret { body }.",
@@ -9650,6 +9782,8 @@
       "id": "cpp-move-range-for",
       "track": "cpp",
       "concept": "Range-based for loops",
+      "question": "How does a range-based for loop work? When do you write const auto&, auto& or plain auto for the loop variable, and what must you not do inside the loop?",
+      "question_vi": "Vòng lặp range-based for hoạt động thế nào? Khi nào bạn viết const auto&, auto& hay auto cho biến lặp, và trong vòng lặp không được làm gì?",
       "summary": "for (khai báo : dải) duyệt mọi phần tử của container hoặc mảng. Dùng const auto& để đọc mà không sao chép, auto& để sửa phần tử, auto chỉ cho kiểu nhỏ. Không thêm hoặc xóa phần tử của container trong khi đang duyệt vì iterator có thể mất hiệu lực.",
       "key_points": [
         "A range-based for loop iterates over any container or array with begin() and end().",
@@ -9672,6 +9806,8 @@
       "id": "cpp-move-cpp17",
       "track": "cpp",
       "concept": "Useful C++17 features: structured bindings, std::optional, std::variant, if with initializer",
+      "question": "Which C++17 features do you find useful in everyday code? Explain structured bindings, std::optional, std::variant and if with an initializer.",
+      "question_vi": "Những tính năng C++17 nào bạn thấy hữu ích trong code hằng ngày? Bạn giải thích structured bindings, std::optional, std::variant và if có phần khởi tạo.",
       "summary": "Structured bindings tách pair/tuple/struct thành biến có tên (auto [it, ok] = m.insert(...)). std::optional<T> biểu diễn \"có thể không có giá trị\" thay cho trả về -1 hay con trỏ null. std::variant là union an toàn kiểu. if (khởi tạo; điều kiện) giới hạn phạm vi biến.",
       "key_points": [
         "Structured bindings unpack pairs, tuples and simple structs: auto [it, inserted] = m.insert({k, v});.",
@@ -9696,6 +9832,8 @@
       "id": "cpp-move-string-view",
       "track": "cpp",
       "concept": "std::string_view",
+      "question": "What is std::string_view, and why is it cheap to pass around? What are the risks of using it?",
+      "question_vi": "std::string_view là gì, và vì sao truyền nó đi rất rẻ? Dùng nó có những rủi ro gì?",
       "summary": "string_view là \"cửa sổ\" chỉ đọc vào một chuỗi ký tự có sẵn (con trỏ + độ dài), không sở hữu và không cấp phát, nên truyền rất rẻ, nhận được cả std::string lẫn chuỗi literal. Nguy hiểm: nếu chuỗi gốc bị hủy thì string_view treo; và nó không đảm bảo kết thúc bằng ký tự null.",
       "key_points": [
         "std::string_view is a non-owning, read-only view of characters: a pointer plus a length.",
@@ -9718,6 +9856,8 @@
       "id": "cpp-move-versions",
       "track": "cpp",
       "concept": "What are the main features of C++11, C++14, C++17 and C++20?",
+      "question": "What are the main features added in C++11, C++14, C++17 and C++20? Name a few for each version.",
+      "question_vi": "C++11, C++14, C++17 và C++20 lần lượt thêm những tính năng chính nào? Bạn kể vài tính năng cho mỗi phiên bản.",
       "summary": "C++11 là bước ngoặt: auto, lambda, move semantics, smart pointer, nullptr, range-for, std::thread. C++14 thêm make_unique, generic lambda. C++17 thêm structured bindings, optional, variant, string_view, filesystem. C++20 thêm concepts, ranges, coroutines, modules, operator<=>.",
       "key_points": [
         "C++11: auto, lambdas, move semantics and rvalue references, smart pointers, nullptr, range-based for, std::thread and std::atomic.",
@@ -9741,6 +9881,8 @@
       "id": "cpp-tmpl-function",
       "track": "cpp",
       "concept": "Function templates",
+      "question": "What is a function template, and how does the compiler use it? Is there any runtime cost, and why are template error messages often so long?",
+      "question_vi": "Function template là gì, và trình biên dịch dùng nó thế nào? Có tốn chi phí lúc chạy không, và vì sao thông báo lỗi template thường rất dài?",
       "summary": "Template hàm viết một lần cho nhiều kiểu. Trình biên dịch suy luận kiểu T từ đối số và sinh (instantiate) một hàm riêng cho mỗi kiểu được dùng, lúc biên dịch. Lỗi kiểu chỉ lộ ra khi instantiate.",
       "key_points": [
         "A function template defines a family of functions parameterized by types.",
@@ -9764,6 +9906,8 @@
       "id": "cpp-tmpl-class",
       "track": "cpp",
       "concept": "Class templates",
+      "question": "What is a class template? Which of its member functions get instantiated, what is class template argument deduction, and can a template take a value instead of a type?",
+      "question_vi": "Class template là gì? Hàm thành viên nào của nó được sinh ra, class template argument deduction là gì, và template có nhận một giá trị thay vì một kiểu được không?",
       "summary": "Template lớp như std::vector<T> hay Stack<T> mô tả cấu trúc dữ liệu dùng chung cho nhiều kiểu. Hàm thành viên chỉ được instantiate khi thật sự được dùng. Từ C++17 có CTAD: trình biên dịch tự suy luận tham số template từ constructor (std::vector v{1, 2, 3}).",
       "key_points": [
         "A class template such as Stack<T> generates a class for each type it is used with.",
@@ -9787,6 +9931,8 @@
       "id": "cpp-tmpl-headers",
       "track": "cpp",
       "concept": "Why are templates usually defined in header files?",
+      "question": "Why are templates usually defined in header files instead of .cpp files? What error do you get otherwise, and is there an alternative?",
+      "question_vi": "Vì sao template thường được định nghĩa trong header thay vì file .cpp? Nếu không thì gặp lỗi gì, và có cách nào khác không?",
       "summary": "Để instantiate template cho một kiểu, trình biên dịch phải thấy toàn bộ định nghĩa ở nơi dùng, trong từng translation unit. Nếu chỉ khai báo trong .h và định nghĩa trong .cpp thì các file khác không instantiate được và gặp lỗi \"undefined reference\" khi liên kết. Cách khác là explicit instantiation cho các kiểu biết trước.",
       "key_points": [
         "The compiler needs the full template definition at the point of instantiation in each translation unit.",
@@ -9809,6 +9955,8 @@
       "id": "cpp-tmpl-specialization",
       "track": "cpp",
       "concept": "Template specialization: full and partial",
+      "question": "What is template specialization? What is the difference between full and partial specialization, and can you give a well-known example from the standard library?",
+      "question_vi": "Template specialization là gì? Full specialization và partial specialization khác nhau thế nào? Bạn cho một ví dụ nổi tiếng trong thư viện chuẩn.",
       "summary": "Chuyên biệt hóa toàn phần (template<> struct Printer<bool>) cung cấp cài đặt riêng cho một kiểu cụ thể. Chuyên biệt hóa từng phần chỉ có cho template lớp, ví dụ cho mọi kiểu con trỏ T*. Với hàm, thường dùng nạp chồng thay vì chuyên biệt hóa.",
       "key_points": [
         "Full specialization provides a dedicated implementation for one exact set of arguments: template<> struct Printer<bool> { ... };.",
@@ -9832,6 +9980,8 @@
       "id": "cpp-tmpl-concepts",
       "track": "cpp",
       "concept": "Constraining templates: SFINAE and C++20 concepts",
+      "question": "How can you restrict which types a template accepts? Explain C++20 concepts, and how people did the same thing before C++20.",
+      "question_vi": "Làm sao giới hạn những kiểu mà một template chấp nhận? Bạn giải thích concepts của C++20, và trước C++20 người ta làm việc này bằng cách nào.",
       "summary": "Template không ràng buộc nhận mọi kiểu, gọi sai thì báo lỗi rất dài ở sâu bên trong. C++20 concepts cho khai báo yêu cầu rõ ràng (template<std::integral T> hoặc requires), lỗi gọn và dễ hiểu. Trước C++20 dùng SFINAE với std::enable_if.",
       "key_points": [
         "Unconstrained templates accept any type and fail deep inside with long error messages.",
@@ -9855,6 +10005,8 @@
       "id": "cpp-tmpl-typename",
       "track": "cpp",
       "concept": "typename vs class in templates, and dependent names",
+      "question": "Is there a difference between typename and class in a template parameter list? And why do you sometimes have to write typename T::value_type inside a template?",
+      "question_vi": "Viết typename hay class trong danh sách tham số template có khác nhau không? Và vì sao đôi khi phải viết typename T::value_type bên trong template?",
       "summary": "Trong danh sách tham số template, typename và class tương đương nhau. typename còn bắt buộc khi dùng một kiểu phụ thuộc vào tham số template, như typename T::value_type, để báo cho trình biên dịch đó là kiểu chứ không phải biến.",
       "key_points": [
         "In a template parameter list, template <typename T> and template <class T> mean the same thing.",
@@ -9878,6 +10030,8 @@
       "id": "cpp-tmpl-variadic",
       "track": "cpp",
       "concept": "Variadic templates and fold expressions",
+      "question": "What is a variadic template, and how do you expand a parameter pack? What do C++17 fold expressions add, and where does the standard library use this?",
+      "question_vi": "Variadic template là gì, và bạn mở rộng parameter pack thế nào? Fold expression của C++17 thêm được gì, và thư viện chuẩn dùng chúng ở đâu?",
       "summary": "Variadic template nhận số lượng tham số tùy ý qua parameter pack (typename... Args). C++17 có fold expression để gộp pack gọn, ví dụ (args + ...). Thư viện chuẩn dùng nó cho make_unique, emplace_back, std::tuple.",
       "key_points": [
         "A variadic template takes any number of template arguments through a parameter pack: template <typename... Args>.",
@@ -9901,6 +10055,8 @@
       "id": "cpp-stl-vector",
       "track": "cpp",
       "concept": "How does std::vector work internally?",
+      "question": "How does std::vector work internally? What happens when it runs out of capacity, what is the complexity of push_back, and what does reallocation do to iterators?",
+      "question_vi": "std::vector hoạt động bên trong thế nào? Khi hết capacity thì chuyện gì xảy ra, push_back có độ phức tạp bao nhiêu, và cấp phát lại ảnh hưởng gì tới iterator?",
       "summary": "vector là mảng động liên tục trong bộ nhớ, có size (số phần tử) và capacity (sức chứa). Khi đầy, nó cấp vùng lớn hơn theo cấp số nhân (hệ số tùy cài đặt), chuyển phần tử sang rồi giải phóng vùng cũ, nên push_back có độ phức tạp trung bình O(1) (amortized). Mỗi lần cấp phát lại làm mất hiệu lực mọi iterator, con trỏ và tham chiếu.",
       "key_points": [
         "std::vector stores elements contiguously in a dynamically allocated array, tracking size and capacity.",
@@ -9923,6 +10079,8 @@
       "id": "cpp-stl-reserve-emplace",
       "track": "cpp",
       "concept": "reserve vs resize, and push_back vs emplace_back",
+      "question": "What is the difference between reserve and resize on a vector? And what is the difference between push_back and emplace_back?",
+      "question_vi": "reserve và resize trên vector khác nhau thế nào? Còn push_back và emplace_back khác nhau ra sao?",
       "summary": "reserve(n) chỉ tăng capacity, không đổi size và không tạo phần tử. resize(n) đổi size, tạo hoặc hủy phần tử. push_back nhận đối tượng có sẵn rồi copy/move vào; emplace_back nhận đối số và tạo phần tử ngay tại chỗ trong vector.",
       "key_points": [
         "reserve(n) only increases capacity; size stays the same and no elements are created.",
@@ -9946,6 +10104,8 @@
       "id": "cpp-stl-sequence",
       "track": "cpp",
       "concept": "vector vs list vs deque",
+      "question": "Compare std::vector, std::list and std::deque. What are their strengths and weaknesses, and which one do you use by default?",
+      "question_vi": "Bạn so sánh std::vector, std::list và std::deque. Mỗi loại mạnh và yếu ở đâu, và mặc định bạn dùng loại nào?",
       "summary": "vector: liên tục, truy cập ngẫu nhiên O(1), thân thiện cache, chèn/xóa giữa O(n). list: danh sách liên kết đôi, chèn/xóa O(1) khi đã có iterator, không truy cập ngẫu nhiên, kém cache. deque: các khối nhỏ, thêm/bớt hai đầu nhanh, có truy cập ngẫu nhiên. Mặc định chọn vector.",
       "key_points": [
         "vector: contiguous, O(1) random access, amortized O(1) push_back, O(n) insert in the middle, excellent cache locality.",
@@ -9969,6 +10129,8 @@
       "id": "cpp-stl-map-umap",
       "track": "cpp",
       "concept": "std::map vs std::unordered_map",
+      "question": "What is the difference between std::map and std::unordered_map, both in how they are implemented and in complexity? When do you choose each one?",
+      "question_vi": "std::map và std::unordered_map khác nhau thế nào, cả về cách cài đặt lẫn độ phức tạp? Khi nào bạn chọn loại nào?",
       "summary": "map giữ khóa có thứ tự, thường cài bằng cây đỏ đen: tìm, chèn, xóa O(log n), duyệt theo thứ tự tăng dần. unordered_map là bảng băm: trung bình O(1), xấu nhất O(n) khi va chạm nhiều, không có thứ tự, cần hàm băm cho khóa. Rehash làm mất hiệu lực iterator.",
       "key_points": [
         "std::map keeps keys sorted, usually as a red-black tree, with O(log n) lookup, insert and erase.",
@@ -9991,6 +10153,8 @@
       "id": "cpp-stl-map-access",
       "track": "cpp",
       "concept": "operator[] vs at() vs find() on maps",
+      "question": "On a std::map, what is the difference between operator[], at() and find()? Which one would you use just to check whether a key exists?",
+      "question_vi": "Trên std::map, operator[], at() và find() khác nhau thế nào? Nếu chỉ muốn kiểm tra một key có tồn tại không thì bạn dùng cái nào?",
       "summary": "m[key] với khóa chưa có sẽ chèn một phần tử mặc định (và không dùng được trên map const). m.at(key) ném std::out_of_range nếu không có. m.find(key) trả iterator, so với m.end() để biết có hay không; C++20 có contains(). Thêm phần tử: insert, emplace, try_emplace.",
       "key_points": [
         "m[key] inserts a default-constructed value if the key is missing, and is not available on a const map.",
@@ -10014,6 +10178,8 @@
       "id": "cpp-stl-set",
       "track": "cpp",
       "concept": "set, multiset and unordered_set",
+      "question": "What is the difference between std::set, std::multiset and std::unordered_set? Why can you not modify an element inside a set, and what do you use sets for?",
+      "question_vi": "std::set, std::multiset và std::unordered_set khác nhau thế nào? Vì sao không sửa được phần tử bên trong set, và bạn dùng set vào việc gì?",
       "summary": "set lưu khóa duy nhất có thứ tự (cây, O(log n)); multiset cho phép trùng; unordered_set là bảng băm, trung bình O(1), không thứ tự. Dùng để loại trùng, kiểm tra thuộc tập hợp, hoặc giữ tập có thứ tự với lower_bound.",
       "key_points": [
         "std::set stores unique keys in sorted order with O(log n) operations.",
@@ -10037,6 +10203,8 @@
       "id": "cpp-stl-adapters",
       "track": "cpp",
       "concept": "stack, queue and priority_queue",
+      "question": "What are std::stack, std::queue and std::priority_queue built on? What operations do they offer, and how do you make a min-heap with priority_queue?",
+      "question_vi": "std::stack, std::queue và std::priority_queue được xây trên container nào? Chúng có những thao tác gì, và làm sao tạo min-heap bằng priority_queue?",
       "summary": "Đây là container adapter, bọc một container khác (mặc định deque, priority_queue dùng vector). stack: LIFO; queue: FIFO; priority_queue: heap, mặc định là max-heap, top() O(1), push/pop O(log n). Muốn min-heap thì dùng std::greater<>.",
       "key_points": [
         "They are container adapters that restrict an underlying container: stack and queue use deque by default, priority_queue uses vector.",
@@ -10061,6 +10229,8 @@
       "id": "cpp-stl-iterators",
       "track": "cpp",
       "concept": "Iterators and iterator categories",
+      "question": "What is an iterator in C++, and what range do begin() and end() describe? What iterator categories are there, and why does it matter which category a container provides?",
+      "question_vi": "Iterator trong C++ là gì, và begin(), end() mô tả khoảng nào? Có những loại iterator nào, và vì sao container cung cấp loại nào lại quan trọng?",
       "summary": "Iterator là \"con trỏ tổng quát\" để duyệt container; begin() trỏ phần tử đầu, end() trỏ sau phần tử cuối (dải nửa mở). Các loại: input, forward, bidirectional (list, map), random access (vector, deque); C++20 thêm contiguous. Thuật toán yêu cầu loại tối thiểu, ví dụ std::sort cần random access nên list có hàm sort riêng.",
       "key_points": [
         "Iterators generalize pointers to traverse containers; begin() points to the first element and end() one past the last, forming a half-open range.",
@@ -10082,6 +10252,8 @@
       "id": "cpp-stl-invalidation",
       "track": "cpp",
       "concept": "Iterator invalidation",
+      "question": "What is iterator invalidation? Which operations invalidate iterators for vector, for list or map, and for unordered containers, and how do you erase elements safely while looping?",
+      "question_vi": "Iterator invalidation là gì? Những thao tác nào làm iterator mất hiệu lực với vector, với list hay map, và với các container unordered, và làm sao xóa phần tử an toàn khi đang lặp?",
       "summary": "Sửa container có thể làm iterator mất hiệu lực. vector: cấp phát lại làm mất mọi iterator; chèn/xóa làm mất iterator từ vị trí đó trở về sau. list, map, set: chỉ iterator của phần tử bị xóa mất hiệu lực. unordered_map: rehash làm mất iterator. Xóa trong vòng lặp: it = v.erase(it).",
       "key_points": [
         "vector: reallocation invalidates all iterators, pointers and references; insert or erase invalidates those at or after the position.",
@@ -10105,6 +10277,8 @@
       "id": "cpp-stl-array",
       "track": "cpp",
       "concept": "C array vs std::array vs std::vector",
+      "question": "What is the difference between a C array, std::array and std::vector? When do you use each one?",
+      "question_vi": "Mảng C, std::array và std::vector khác nhau thế nào? Khi nào bạn dùng từng loại?",
       "summary": "Mảng C có kích thước cố định, dễ phân rã thành con trỏ và mất kích thước. std::array<T, N> cũng cố định, nằm tại chỗ (thường trên stack), không tốn thêm chi phí, nhưng biết size(), sao chép được, dùng với thuật toán STL. std::vector có kích thước động trên heap.",
       "key_points": [
         "A C array has a fixed size known at compile time and decays to a pointer, losing its size.",
@@ -10127,6 +10301,8 @@
       "id": "cpp-stl-string",
       "track": "cpp",
       "concept": "std::string basics and small string optimization",
+      "question": "How does std::string manage its memory? What is small string optimization, and how do you pass a string to a function that only reads it?",
+      "question_vi": "std::string quản lý bộ nhớ của nó thế nào? Small string optimization là gì, và truyền một chuỗi vào hàm chỉ đọc nó thì bạn viết thế nào?",
       "summary": "std::string sở hữu chuỗi ký tự, tự quản lý bộ nhớ, c_str() trả con trỏ kết thúc bằng null cho API C. Hầu hết cài đặt có small string optimization (SSO): chuỗi ngắn (độ dài tùy cài đặt) nằm ngay trong đối tượng, không cấp phát heap. Nối chuỗi bằng += có độ phức tạp trung bình O(1) mỗi ký tự.",
       "key_points": [
         "std::string owns and manages its characters; c_str() provides a null-terminated pointer for C APIs.",
@@ -10148,6 +10324,8 @@
       "id": "cpp-stl-choose",
       "track": "cpp",
       "concept": "How do you choose the right STL container?",
+      "question": "How do you choose the right STL container for a task? Which container do you start with, and which ones do you pick for fast lookup, ordered keys, FIFO processing or always taking the smallest element?",
+      "question_vi": "Làm sao bạn chọn đúng container STL cho một việc? Bạn bắt đầu với container nào, và chọn loại nào khi cần tìm nhanh theo key, cần key có thứ tự, xử lý theo kiểu FIFO hay luôn lấy phần tử nhỏ nhất?",
       "summary": "Chọn theo thao tác chính: mặc định vector; tra theo khóa nhanh dùng unordered_map; cần thứ tự hoặc tìm theo khoảng dùng map/set; hàng đợi FIFO dùng queue; lấy phần tử lớn/nhỏ nhất liên tục (top-k, Dijkstra) dùng priority_queue; thêm bớt hai đầu dùng deque.",
       "key_points": [
         "Start with std::vector unless there is a clear reason not to.",
@@ -10169,6 +10347,8 @@
       "id": "cpp-algo-sort",
       "track": "cpp",
       "concept": "std::sort: complexity, stability and comparators",
+      "question": "What is the complexity of std::sort, and is it stable? When would you use std::stable_sort, and what rule must a custom comparator follow?",
+      "question_vi": "std::sort có độ phức tạp bao nhiêu, và nó có ổn định (stable) không? Khi nào bạn dùng std::stable_sort, và comparator tự viết phải tuân theo quy tắc gì?",
       "summary": "std::sort có độ phức tạp O(n log n), thường cài bằng introsort, không ổn định (thứ tự các phần tử bằng nhau có thể đổi). std::stable_sort giữ thứ tự các phần tử bằng nhau. sort cần iterator truy cập ngẫu nhiên. Hàm so sánh phải là strict weak ordering: dùng < chứ không dùng <=, nếu không là undefined behavior.",
       "key_points": [
         "std::sort runs in O(n log n), typically as introsort, and is not stable.",
@@ -10194,6 +10374,8 @@
       "id": "cpp-algo-search",
       "track": "cpp",
       "concept": "Searching: find, binary_search, lower_bound and upper_bound",
+      "question": "How do you search for a value with STL algorithms? Explain the difference between find, binary_search, lower_bound and upper_bound, and their complexity.",
+      "question_vi": "Bạn tìm một giá trị bằng thuật toán STL thế nào? Bạn giải thích find, binary_search, lower_bound và upper_bound khác nhau ra sao, và độ phức tạp của chúng.",
       "summary": "std::find tìm tuyến tính O(n) trên mọi dải. Trên dải đã sắp xếp: binary_search trả bool trong O(log n); lower_bound trả vị trí phần tử đầu tiên >= giá trị; upper_bound trả vị trí đầu tiên > giá trị; equal_range trả cả hai. map và set có hàm lower_bound riêng.",
       "key_points": [
         "std::find and find_if do a linear O(n) search on any range.",
@@ -10218,6 +10400,8 @@
       "id": "cpp-algo-erase-remove",
       "track": "cpp",
       "concept": "The erase–remove idiom",
+      "question": "Does std::remove actually remove elements from a vector? Explain the erase-remove idiom, and what C++20 adds to make it easier.",
+      "question_vi": "std::remove có thật sự xóa phần tử khỏi vector không? Bạn giải thích erase-remove idiom, và C++20 thêm gì để việc này dễ hơn.",
       "summary": "std::remove và remove_if không thật sự xóa: chúng dồn các phần tử giữ lại lên đầu và trả iterator tới \"cuối mới\", size không đổi. Phải gọi tiếp erase để cắt đuôi. Từ C++20 có std::erase và std::erase_if làm gọn một bước.",
       "key_points": [
         "std::remove and remove_if do not change the container size; they shift kept elements forward and return the new logical end.",
@@ -10241,6 +10425,8 @@
       "id": "cpp-algo-numeric",
       "track": "cpp",
       "concept": "accumulate, transform, count_if, any_of",
+      "question": "What do std::accumulate, std::transform, count_if and any_of do? Is there a common bug with the initial value of accumulate?",
+      "question_vi": "std::accumulate, std::transform, count_if và any_of làm gì? Có lỗi hay gặp nào với giá trị khởi đầu của accumulate không?",
       "summary": "Các thuật toán này thể hiện rõ ý định thay cho vòng lặp tay: accumulate cộng dồn (trong <numeric>), transform biến đổi từng phần tử, count_if đếm theo điều kiện, any_of/all_of/none_of kiểm tra điều kiện. Chú ý giá trị khởi đầu của accumulate quyết định kiểu kết quả.",
       "key_points": [
         "std::accumulate in <numeric> folds a range into one value, like a sum.",
@@ -10265,6 +10451,8 @@
       "id": "cpp-algo-comparators",
       "track": "cpp",
       "concept": "Custom comparators for sort, set, map and priority_queue",
+      "question": "How do you give a custom comparator to std::sort, std::set or std::map, and std::priority_queue? Why does std::greater make a priority_queue a min-heap?",
+      "question_vi": "Bạn truyền comparator tự viết cho std::sort, std::set hay std::map, và std::priority_queue thế nào? Vì sao std::greater biến priority_queue thành min-heap?",
       "summary": "sort nhận lambda so sánh trực tiếp. set và map nhận kiểu so sánh làm tham số template (struct có operator() hoặc decltype của lambda). Với priority_queue, comparator \"ngược\": dùng greater cho ra min-heap, vì phần tử \"lớn nhất\" theo comparator nằm ở top.",
       "key_points": [
         "std::sort takes a comparator object, often a lambda, as an argument.",
@@ -10288,6 +10476,8 @@
       "id": "cpp-algo-unique",
       "track": "cpp",
       "concept": "Removing duplicates: sort + unique",
+      "question": "How do you remove duplicates from a std::vector? What does std::unique really do, and what is the complexity of your approach?",
+      "question_vi": "Làm sao xóa các phần tử trùng trong một std::vector? std::unique thật ra làm gì, và cách của bạn có độ phức tạp bao nhiêu?",
       "summary": "std::unique chỉ xóa các phần tử trùng đứng liền nhau và cũng không đổi size (giống remove). Cách loại trùng: sort trước, rồi erase(unique(...), end()). Hoặc đưa vào set/unordered_set nếu không cần giữ vector.",
       "key_points": [
         "std::unique removes only consecutive duplicates and, like remove, returns a new logical end.",
@@ -10310,6 +10500,8 @@
       "id": "cpp-algo-why-stl",
       "track": "cpp",
       "concept": "Why use STL algorithms instead of hand-written loops?",
+      "question": "Why would you use STL algorithms instead of writing your own loops? What do C++20 ranges add?",
+      "question_vi": "Vì sao nên dùng thuật toán STL thay vì tự viết vòng lặp? C++20 ranges thêm được gì?",
       "summary": "Thuật toán STL đã được kiểm thử và tối ưu, tên hàm nói rõ ý định (count_if, any_of), giảm lỗi lệch chỉ số, và thường cho phép trình biên dịch tối ưu tốt hơn. C++20 có ranges cho viết gọn hơn: std::ranges::sort(v).",
       "key_points": [
         "STL algorithms are well tested and optimized by library implementers.",
@@ -10332,6 +10524,8 @@
       "id": "cpp-err-basics",
       "track": "cpp",
       "concept": "How do exceptions work in C++?",
+      "question": "How do exceptions work in C++? What happens during stack unwinding, how should you catch an exception, and what happens if nobody catches it?",
+      "question_vi": "Exception trong C++ hoạt động thế nào? Trong lúc stack unwinding chuyện gì xảy ra, nên catch exception theo cách nào, và nếu không ai catch thì sao?",
       "summary": "throw ném một đối tượng ngoại lệ; điều khiển nhảy tới khối catch phù hợp gần nhất. Trên đường đi, các đối tượng cục bộ bị hủy theo thứ tự ngược (stack unwinding), nên RAII tự dọn tài nguyên. Bắt theo const tham chiếu để tránh slicing và sao chép. Không ai bắt thì std::terminate được gọi.",
       "key_points": [
         "throw creates an exception object and transfers control to the nearest matching catch block.",
@@ -10357,6 +10551,8 @@
       "id": "cpp-err-hierarchy",
       "track": "cpp",
       "concept": "The standard exception hierarchy",
+      "question": "What does the standard exception hierarchy look like? What is the difference between logic_error and runtime_error, and what should a custom exception derive from?",
+      "question_vi": "Cây exception chuẩn của C++ trông thế nào? logic_error và runtime_error khác nhau ra sao, và exception tự viết nên kế thừa từ lớp nào?",
       "summary": "Gốc là std::exception với hàm what(). Nhánh logic_error (invalid_argument, out_of_range, length_error) cho lỗi logic chương trình; runtime_error cho lỗi chỉ phát hiện lúc chạy; bad_alloc khi new hết bộ nhớ. Ngoại lệ tự tạo nên kế thừa từ std::runtime_error. Bắt kiểu cụ thể trước, chung sau.",
       "key_points": [
         "std::exception is the base class and provides virtual what().",
@@ -10380,6 +10576,8 @@
       "id": "cpp-err-noexcept",
       "track": "cpp",
       "concept": "What does noexcept mean?",
+      "question": "What does noexcept mean, and what happens if a noexcept function throws? Why does it matter for performance, for example with std::vector?",
+      "question_vi": "noexcept nghĩa là gì, và nếu một hàm noexcept vẫn ném exception thì sao? Vì sao nó ảnh hưởng tới hiệu năng, ví dụ với std::vector?",
       "summary": "noexcept hứa hàm không ném ngoại lệ; nếu vẫn ném thì std::terminate được gọi ngay. Nó giúp tối ưu và quan trọng với move constructor (vector chỉ dùng move khi move là noexcept). Destructor mặc định đã là noexcept.",
       "key_points": [
         "noexcept declares that a function will not throw; if it does, std::terminate is called.",
@@ -10401,6 +10599,8 @@
       "id": "cpp-err-ctor-dtor",
       "track": "cpp",
       "concept": "Exceptions in constructors and destructors",
+      "question": "Is it okay to throw an exception from a constructor? What gets cleaned up if it does, and why must a destructor not let exceptions escape?",
+      "question_vi": "Ném exception từ constructor có ổn không? Nếu ném thì những gì được dọn dẹp, và vì sao destructor không được để exception thoát ra ngoài?",
       "summary": "Ném ngoại lệ từ constructor là cách đúng để báo không tạo được đối tượng. Khi đó destructor của đối tượng không chạy, nhưng các thành viên và lớp cha đã tạo xong vẫn bị hủy, nên tài nguyên phải được giữ trong thành viên RAII. Không được để ngoại lệ thoát khỏi destructor, vì trong lúc stack unwinding sẽ gọi std::terminate.",
       "key_points": [
         "Throwing from a constructor is the right way to report that an object could not be created.",
@@ -10423,6 +10623,8 @@
       "id": "cpp-err-safety",
       "track": "cpp",
       "concept": "Exception safety guarantees",
+      "question": "What are the exception safety guarantees in C++? Explain the no-throw, strong and basic guarantees with an example.",
+      "question_vi": "C++ có những mức bảo đảm an toàn exception nào? Bạn giải thích mức no-throw, strong và basic kèm ví dụ.",
       "summary": "Bảo đảm không ném (nothrow): hàm không bao giờ thất bại. Bảo đảm mạnh (strong): nếu thất bại thì trạng thái như chưa gọi (commit hoặc rollback), ví dụ copy-and-swap. Bảo đảm cơ bản (basic): không rò tài nguyên, đối tượng vẫn hợp lệ dù giá trị có thể đổi. RAII là nền tảng cho các bảo đảm này.",
       "key_points": [
         "No-throw guarantee: the operation never fails, required for destructors, swap and moves used by containers.",
@@ -10445,6 +10647,8 @@
       "id": "cpp-err-vs-codes",
       "track": "cpp",
       "concept": "Exceptions vs error codes",
+      "question": "When would you use exceptions and when would you use error codes or std::optional? Why do some codebases avoid exceptions?",
+      "question_vi": "Khi nào bạn dùng exception, khi nào dùng mã lỗi hoặc std::optional? Vì sao có những codebase tránh dùng exception?",
       "summary": "Ngoại lệ hợp với lỗi bất thường, không thể bị lờ đi, tách đường xử lý lỗi khỏi đường chính. Mã lỗi, std::optional hoặc std::expected (C++23) hợp với thất bại thường gặp và dự đoán được (như không tìm thấy) hoặc code yêu cầu hiệu năng/độ trễ chặt. Một số codebase cấm ngoại lệ, ví dụ Google C++ Style Guide.",
       "key_points": [
         "Exceptions suit rare, truly exceptional failures: they cannot be silently ignored and keep the main path clean.",
@@ -10467,6 +10671,8 @@
       "id": "cpp-conc-process-thread",
       "track": "cpp",
       "concept": "Process vs thread",
+      "question": "What is the difference between a process and a thread? What do threads share, what does each thread have on its own, and what happens when one thread crashes?",
+      "question_vi": "Process và thread khác nhau thế nào? Các thread dùng chung những gì, mỗi thread có riêng những gì, và một thread bị crash thì chuyện gì xảy ra?",
       "summary": "Tiến trình (process) có không gian địa chỉ riêng, cô lập với tiến trình khác, giao tiếp qua IPC (pipe, socket). Luồng (thread) chạy trong một tiến trình, dùng chung bộ nhớ heap và biến toàn cục nhưng có stack và thanh ghi riêng. Tạo thread rẻ hơn và trao đổi dữ liệu nhanh hơn, nhưng phải đồng bộ để tránh data race.",
       "key_points": [
         "A process has its own address space and resources, isolated from other processes; they communicate through IPC such as pipes or sockets.",
@@ -10489,6 +10695,8 @@
       "id": "cpp-conc-thread",
       "track": "cpp",
       "concept": "std::thread: join vs detach",
+      "question": "How do you start a thread with std::thread? What is the difference between join and detach, what happens if you call neither, and how do you pass an argument by reference?",
+      "question_vi": "Bạn tạo một thread bằng std::thread thế nào? join và detach khác nhau ra sao, nếu không gọi cái nào thì sao, và truyền tham số theo tham chiếu thế nào?",
       "summary": "std::thread t(f, args...) chạy f trên luồng mới. Trước khi đối tượng thread bị hủy phải gọi join() (chờ chạy xong) hoặc detach() (cho chạy độc lập), nếu không chương trình gọi std::terminate. Đối số được sao chép vào luồng; muốn truyền tham chiếu dùng std::ref. C++20 có std::jthread tự join.",
       "key_points": [
         "std::thread t(func, args...) starts func on a new thread.",
@@ -10513,6 +10721,8 @@
       "id": "cpp-conc-race",
       "track": "cpp",
       "concept": "Race condition vs data race",
+      "question": "What is the difference between a data race and a race condition? Why is counter++ from two threads a problem, and how do you fix it?",
+      "question_vi": "Data race và race condition khác nhau thế nào? Vì sao hai thread cùng chạy counter++ lại có vấn đề, và bạn sửa thế nào?",
       "summary": "Data race: hai luồng truy cập cùng vùng nhớ, ít nhất một luồng ghi, không có đồng bộ: là undefined behavior trong C++. Race condition rộng hơn: kết quả phụ thuộc thứ tự chạy, ví dụ kiểm tra rồi hành động (check-then-act) dù từng thao tác đã an toàn. counter++ không nguyên tử vì gồm đọc, tăng, ghi.",
       "key_points": [
         "A data race is two threads accessing the same memory location concurrently, at least one writing, without synchronization; in C++ it is undefined behavior.",
@@ -10536,6 +10746,8 @@
       "id": "cpp-conc-mutex",
       "track": "cpp",
       "concept": "std::mutex, lock_guard, unique_lock and scoped_lock",
+      "question": "How do you protect shared data with std::mutex? What are the differences between lock_guard, unique_lock and scoped_lock, and why not call lock and unlock by hand?",
+      "question_vi": "Bạn bảo vệ dữ liệu dùng chung bằng std::mutex thế nào? lock_guard, unique_lock và scoped_lock khác nhau ra sao, và vì sao không nên tự gọi lock, unlock bằng tay?",
       "summary": "mutex đảm bảo mỗi lúc chỉ một luồng vào vùng găng. Không gọi lock()/unlock() tay mà dùng RAII: lock_guard khóa khi tạo và mở khi hủy; unique_lock linh hoạt hơn (mở rồi khóa lại, chuyển quyền, cần cho condition_variable); scoped_lock (C++17) khóa nhiều mutex cùng lúc mà không deadlock.",
       "key_points": [
         "A std::mutex ensures only one thread at a time executes a critical section.",
@@ -10561,6 +10773,8 @@
       "id": "cpp-conc-deadlock",
       "track": "cpp",
       "concept": "What is a deadlock and how do you avoid it?",
+      "question": "What is a deadlock? Give a simple example with two mutexes, and tell me how you avoid deadlocks.",
+      "question_vi": "Deadlock là gì? Bạn cho một ví dụ đơn giản với hai mutex, và nói cách bạn tránh deadlock.",
       "summary": "Deadlock là khi các luồng chờ nhau mãi: luồng 1 giữ khóa A chờ khóa B, luồng 2 giữ B chờ A. Bốn điều kiện: loại trừ lẫn nhau, giữ và chờ, không thể tước, chờ vòng tròn. Tránh bằng cách luôn khóa theo cùng một thứ tự, dùng std::scoped_lock khi cần nhiều khóa, giữ vùng găng ngắn, không gọi code lạ khi đang giữ khóa.",
       "key_points": [
         "A deadlock happens when threads wait for each other forever, for example thread 1 holds A and waits for B while thread 2 holds B and waits for A.",
@@ -10583,6 +10797,8 @@
       "id": "cpp-conc-condvar",
       "track": "cpp",
       "concept": "Condition variables and the producer–consumer pattern",
+      "question": "What is a condition variable used for? How do you implement a simple producer-consumer queue with it, and why do you wait with a predicate?",
+      "question_vi": "Condition variable dùng để làm gì? Bạn cài một hàng đợi producer-consumer đơn giản với nó thế nào, và vì sao phải wait kèm điều kiện (predicate)?",
       "summary": "condition_variable cho luồng ngủ chờ đến khi điều kiện đúng thay vì vòng lặp kiểm tra liên tục. Luôn wait với điều kiện (predicate) để xử lý spurious wakeup (thức dậy không có lý do). Cần unique_lock. Bên sản xuất đẩy dữ liệu vào hàng đợi rồi notify_one(); bên tiêu thụ wait đến khi hàng đợi có phần tử.",
       "key_points": [
         "A std::condition_variable lets a thread sleep until another thread signals that a condition may be true.",
@@ -10606,6 +10822,8 @@
       "id": "cpp-conc-atomic",
       "track": "cpp",
       "concept": "std::atomic",
+      "question": "What is std::atomic, and when is it enough instead of a mutex? When is it not enough?",
+      "question_vi": "std::atomic là gì, và khi nào dùng nó là đủ, không cần mutex? Khi nào nó không đủ?",
       "summary": "std::atomic<T> cho các thao tác không thể bị chen ngang trên một biến (load, store, fetch_add, compare_exchange) mà không cần mutex, hợp cho bộ đếm và cờ báo. Nó không làm một chuỗi nhiều bước trở nên nguyên tử. Mặc định dùng thứ tự bộ nhớ tuần tự nhất quán (seq_cst).",
       "key_points": [
         "std::atomic<T> makes operations on a single variable indivisible: load, store, fetch_add, compare_exchange.",
@@ -10629,6 +10847,8 @@
       "id": "cpp-conc-async",
       "track": "cpp",
       "concept": "std::async, std::future and std::promise",
+      "question": "What do std::async, std::future and std::promise do? What happens when you call get() on a future, and what launch policies are there?",
+      "question_vi": "std::async, std::future và std::promise làm gì? Gọi get() trên một future thì chuyện gì xảy ra, và có những launch policy nào?",
       "summary": "std::async chạy một tác vụ (có thể trên luồng khác) và trả về std::future; future.get() chờ kết quả và ném lại ngoại lệ nếu tác vụ ném. Chính sách std::launch::async buộc chạy luồng mới, std::launch::deferred chạy khi gọi get(). std::promise cho tự đặt giá trị cho future.",
       "key_points": [
         "std::async runs a callable and returns a std::future for its result.",
@@ -10653,6 +10873,8 @@
       "id": "cpp-conc-singleton",
       "track": "cpp",
       "concept": "Thread-safe initialization and the Meyers singleton",
+      "question": "How do you create a singleton safely when several threads may use it at the same time? Does that make the singleton's methods thread-safe too?",
+      "question_vi": "Làm sao tạo một singleton an toàn khi nhiều thread có thể dùng nó cùng lúc? Làm vậy thì các hàm của singleton cũng an toàn đa luồng luôn chưa?",
       "summary": "Từ C++11, biến static cục bộ được khởi tạo an toàn với đa luồng: chỉ một luồng chạy khởi tạo, các luồng khác chờ. Vì vậy singleton kiểu Meyers (trả tham chiếu tới static cục bộ) là an toàn. std::call_once dùng cho khởi tạo một lần trong các trường hợp khác.",
       "key_points": [
         "Since C++11, initialization of a function-local static variable is thread-safe: one thread initializes, others wait.",
@@ -10676,6 +10898,8 @@
       "id": "cpp-conc-containers",
       "track": "cpp",
       "concept": "Are STL containers thread-safe?",
+      "question": "Are STL containers thread-safe? Which kinds of concurrent access are safe, and when do you need a lock?",
+      "question_vi": "Container STL có an toàn đa luồng không? Kiểu truy cập đồng thời nào thì an toàn, và khi nào cần khóa?",
       "summary": "Nhiều luồng chỉ đọc (gọi hàm const) cùng một container thì an toàn. Nếu có luồng ghi đồng thời với bất kỳ truy cập nào khác thì phải đồng bộ (mutex). Với shared_ptr, bộ đếm tham chiếu an toàn đa luồng nhưng đối tượng được trỏ thì không.",
       "key_points": [
         "Concurrent reads through const member functions on the same container are safe.",
@@ -10698,6 +10922,8 @@
       "id": "cpp-tools-gcc-flags",
       "track": "cpp",
       "concept": "Compiling with g++: useful flags",
+      "question": "When you compile C++ with g++, which flags do you use and why? Mention the flags for the standard, warnings, debugging, optimization and sanitizers.",
+      "question_vi": "Khi biên dịch C++ bằng g++, bạn dùng những cờ (flag) nào và vì sao? Kể các cờ cho chuẩn ngôn ngữ, cảnh báo, debug, tối ưu và sanitizer.",
       "summary": "Các cờ hay dùng: -std=c++17 chọn chuẩn; -Wall -Wextra bật cảnh báo (nên sửa hết cảnh báo, có thể dùng -Werror); -g thêm thông tin debug; -O0 khi debug, -O2 khi chạy thật; -I thêm thư mục header; -L và -l liên kết thư viện; -fsanitize=address,undefined để bắt lỗi bộ nhớ và UB.",
       "key_points": [
         "-std=c++17 (or c++20) selects the language standard.",
@@ -10721,6 +10947,8 @@
       "id": "cpp-tools-libraries",
       "track": "cpp",
       "concept": "Static vs dynamic libraries, and \"undefined reference\" errors",
+      "question": "What is the difference between a static library and a shared library? And when you get an \"undefined reference\" error, what are the usual causes?",
+      "question_vi": "Thư viện tĩnh (static library) và thư viện động (shared library) khác nhau thế nào? Và khi gặp lỗi \"undefined reference\" thì nguyên nhân thường là gì?",
       "summary": "Thư viện tĩnh (.a, .lib) được chép vào file chạy lúc liên kết: file chạy độc lập nhưng to hơn, cập nhật thư viện phải build lại. Thư viện động (.so, .dll) được nạp lúc chạy, dùng chung giữa nhiều chương trình, cập nhật được mà không liên kết lại, nhưng cần có mặt trên máy chạy. Lỗi \"undefined reference\" nghĩa là linker không tìm thấy định nghĩa: quên file .cpp, quên -l thư viện, hoặc template định nghĩa trong .cpp.",
       "key_points": [
         "A static library (.a or .lib) is copied into the executable at link time: self-contained but larger, and updates require relinking.",
@@ -10743,6 +10971,8 @@
       "id": "cpp-tools-cmake",
       "track": "cpp",
       "concept": "What is CMake and how do you use it?",
+      "question": "What is CMake, and how do you use it in a project? What do add_executable, add_library and target_link_libraries do, and how do you run tests with it?",
+      "question_vi": "CMake là gì, và bạn dùng nó trong dự án thế nào? add_executable, add_library và target_link_libraries làm gì, và chạy test với CMake ra sao?",
       "summary": "CMake là công cụ sinh hệ thống build (Makefile, Ninja, Visual Studio) từ file CMakeLists.txt. Khai báo target bằng add_executable/add_library, liên kết bằng target_link_libraries, thêm thư mục header bằng target_include_directories. Build ngoài thư mục nguồn: cmake -S . -B build rồi cmake --build build.",
       "key_points": [
         "CMake is a build system generator: it reads CMakeLists.txt and produces Makefiles, Ninja files or IDE projects.",
@@ -10765,6 +10995,8 @@
       "id": "cpp-tools-gdb",
       "track": "cpp",
       "concept": "Debugging with GDB",
+      "question": "How do you debug a C++ program with GDB? Walk me through compiling for debugging, setting breakpoints, stepping, inspecting variables and reading the call stack after a crash.",
+      "question_vi": "Bạn debug một chương trình C++ bằng GDB thế nào? Trình bày từ lúc biên dịch để debug, đặt breakpoint, chạy từng bước, xem biến, tới đọc call stack sau khi crash.",
       "summary": "Biên dịch với -g, chạy gdb ./app. Lệnh cơ bản: break (đặt điểm dừng), run, next (sang dòng kế, không vào hàm), step (vào trong hàm), continue, print biến, backtrace (bt) xem chuỗi lời gọi khi crash, watch theo dõi biến thay đổi. Có thể mở file core dump để xem chương trình chết ở đâu.",
       "key_points": [
         "Compile with -g (and preferably -O0), then start gdb ./app.",
@@ -10787,6 +11019,8 @@
       "id": "cpp-tools-segfault",
       "track": "cpp",
       "concept": "What causes a segmentation fault and how do you debug it?",
+      "question": "What is a segmentation fault, and what usually causes it? How do you find the exact line that caused it?",
+      "question_vi": "Segmentation fault là gì, và thường do đâu? Bạn tìm ra đúng dòng gây lỗi bằng cách nào?",
       "summary": "Segmentation fault xảy ra khi chương trình truy cập vùng nhớ không được phép: giải tham chiếu con trỏ null hoặc rác, truy cập ngoài mảng, dùng bộ nhớ đã giải phóng, tràn stack do đệ quy vô hạn. Cách debug: tái hiện lỗi, chạy trong gdb và xem backtrace, hoặc build với -fsanitize=address để biết chính xác dòng và loại lỗi.",
       "key_points": [
         "A segmentation fault is raised when a program accesses memory it is not allowed to.",
@@ -10809,6 +11043,8 @@
       "id": "cpp-tools-sanitizers",
       "track": "cpp",
       "concept": "Valgrind vs AddressSanitizer",
+      "question": "What is the difference between Valgrind and AddressSanitizer? Which one would you run in your test suite, and what other sanitizers do you know?",
+      "question_vi": "Valgrind và AddressSanitizer khác nhau thế nào? Bạn sẽ chạy công cụ nào trong bộ test, và bạn còn biết những sanitizer nào khác?",
       "summary": "Valgrind memcheck chạy chương trình trên CPU giả lập, không cần build lại, phát hiện rò rỉ và đọc ghi sai bộ nhớ, nhưng chậm hơn nhiều (tài liệu nói khoảng 20–30 lần). AddressSanitizer cần biên dịch với -fsanitize=address, chậm khoảng 2 lần, bắt truy cập ngoài biên, use-after-free, rò rỉ. UndefinedBehaviorSanitizer bắt UB, ThreadSanitizer bắt data race.",
       "key_points": [
         "Valgrind memcheck runs the unmodified binary on a synthetic CPU and reports leaks and invalid memory accesses.",
@@ -10833,6 +11069,8 @@
       "id": "cpp-tools-gtest",
       "track": "cpp",
       "concept": "Unit testing C++ with GoogleTest",
+      "question": "How do you write unit tests for C++ with GoogleTest? What is the difference between EXPECT and ASSERT, what are fixtures and mocks for, and what makes a good unit test?",
+      "question_vi": "Bạn viết unit test cho C++ bằng GoogleTest thế nào? EXPECT và ASSERT khác nhau ra sao, fixture và mock dùng để làm gì, và thế nào là một unit test tốt?",
       "summary": "GoogleTest viết test bằng macro TEST(TênBộ, TênTest). EXPECT_EQ, EXPECT_TRUE báo lỗi rồi chạy tiếp; ASSERT_* dừng test hiện tại ngay khi sai. Fixture (TEST_F) dùng chung phần chuẩn bị. gMock giả lập phụ thuộc. Test nên nhỏ, độc lập, chạy tự động trong CI.",
       "key_points": [
         "GoogleTest defines tests with TEST(SuiteName, TestName) and checks with assertion macros.",
@@ -10856,6 +11094,8 @@
       "id": "jd-hr-intro",
       "track": "cpp",
       "concept": "Tell me about yourself.",
+      "question": "Tell me about yourself: your studies, what you have built, and why you are applying for this C++ internship.",
+      "question_vi": "Bạn hãy giới thiệu về bản thân: bạn đang học gì, đã làm được gì, và vì sao bạn ứng tuyển vị trí thực tập C++ này.",
       "summary": "Câu mở đầu gần như chắc chắn có. Nói 60–90 giây theo khung: hiện tại (sinh viên năm cuối ngành gì, trường nào) → đã làm gì liên quan (môn C++/OOP, dự án trong CV, điều học được) → vì sao hợp vị trí này (C++, muốn làm hệ thống viễn thông, học nhanh). Không kể lể đời tư, không bịa kinh nghiệm.",
       "key_points": [
         "I am a final-year [your major] student at [your university], and I am looking for a C++ internship.",
@@ -10878,6 +11118,8 @@
       "id": "jd-hr-why-endava",
       "track": "cpp",
       "concept": "Why do you want to join Endava and this CSCF/IMS team?",
+      "question": "Why do you want to join Endava, and specifically this CSCF/IMS team? What do you hope to learn here?",
+      "question_vi": "Vì sao bạn muốn vào Endava, và cụ thể là nhóm CSCF/IMS này? Bạn mong học được gì ở đây?",
       "summary": "Trả lời dựa trên JD: nhóm làm CSCF (lõi IMS, thoại VoLTE/VoNR), dùng C/C++ trên Linux, có SIP/Diameter, có failover testing và session tracing. Nói điều bạn muốn học được và bạn đóng góp được gì (chăm, học nhanh, cẩn thận khi debug). Không nói \"vì lương\" hay \"vì gần nhà\".",
       "key_points": [
         "The team works on the CSCF, the core of IMS that handles real voice calls, which is a system where reliability really matters.",
@@ -10901,6 +11143,8 @@
       "id": "jd-hr-why-cpp",
       "track": "cpp",
       "concept": "Most of your projects are web projects. Why C++ and telecom now?",
+      "question": "Most of the projects on your CV are web projects. Why do you want to work with C++ and telecom now, and what from your web experience is still useful here?",
+      "question_vi": "Phần lớn dự án trong CV của bạn là web. Vì sao bây giờ bạn muốn làm C++ và viễn thông, và kinh nghiệm làm web của bạn có gì dùng được ở đây?",
       "summary": "Câu hỏi bắt bẻ vì CV nhiều web (JS/TS). Không chối, biến nó thành điểm mạnh: hiểu client–server, HTTP (SIP giống HTTP), từng debug hệ thống thật; còn C++ là ngôn ngữ đã học ở trường, đang ôn sâu (RAII, smart pointer, STL, đa luồng). Kết bằng lý do muốn đi sâu xuống tầng hệ thống.",
       "key_points": [
         "My projects are web, but they taught me how client-server systems, requests and responses, and network errors work.",
@@ -10923,6 +11167,8 @@
       "id": "jd-hr-ai-tools",
       "track": "cpp",
       "concept": "The job mentions AI-driven development. How do you use AI tools when coding?",
+      "question": "The job description mentions AI-driven development. How do you use AI tools when you code, and how do you make sure their output is correct and safe to use?",
+      "question_vi": "JD có nhắc tới AI-driven development. Bạn dùng công cụ AI khi code như thế nào, và làm sao bảo đảm kết quả của nó đúng và an toàn để dùng?",
       "summary": "JD có ghi \"AI-driven development\". Ý chính: dùng AI để hiểu code/tài liệu nhanh, sinh bản nháp, viết test, gợi ý debug; nhưng luôn tự đọc lại, chạy test, đối chiếu tài liệu chính thức (RFC, cppreference) và không dán code/bí mật của công ty lên công cụ không được phép.",
       "key_points": [
         "I use AI assistants to explain unfamiliar code or documentation, draft boilerplate and unit tests, and suggest causes when I debug.",
@@ -10945,6 +11191,8 @@
       "id": "jd-hr-bug-story",
       "track": "cpp",
       "concept": "Tell me about a difficult bug you found and fixed.",
+      "question": "Tell me about a difficult bug you found and fixed. What was the situation, how did you find the root cause, and what did you learn?",
+      "question_vi": "Bạn kể về một lỗi khó mà bạn đã tìm ra và sửa. Bối cảnh lúc đó thế nào, bạn tìm ra nguyên nhân gốc bằng cách nào, và bạn rút ra được gì?",
       "summary": "Dùng STAR: Situation (bối cảnh dự án), Task (lỗi gì, ảnh hưởng gì), Action (cách bạn tìm: tái hiện, đọc log, thu hẹp, dùng debugger, viết test), Result (sửa xong, học được gì). Phải là chuyện thật của bạn; nhấn mạnh cách làm có hệ thống.",
       "key_points": [
         "Situation: in [your project], [describe the symptom, e.g. data sometimes did not update after an action].",
@@ -10967,6 +11215,8 @@
       "id": "jd-hr-teamwork",
       "track": "cpp",
       "concept": "Tell me about a time you disagreed with a teammate. What did you do?",
+      "question": "Tell me about a time you disagreed with a teammate. What was the disagreement, what did you do, and how did it end?",
+      "question_vi": "Bạn kể về một lần bạn bất đồng ý kiến với đồng đội. Hai bên bất đồng chuyện gì, bạn đã làm gì, và kết quả ra sao?",
       "summary": "JD cần \"team spirit\". Kể theo STAR: bất đồng về kỹ thuật (cách làm, chia việc), bạn lắng nghe, đưa dữ liệu/thử nhanh để so sánh, thống nhất, kết quả tốt cho nhóm. Tránh đổ lỗi, tránh kể chuyện cãi nhau cá nhân.",
       "key_points": [
         "Situation: in [your team project], a teammate and I disagreed about [your detail, e.g. how to structure an API or split tasks].",
@@ -10989,6 +11239,8 @@
       "id": "jd-hr-learn-fast",
       "track": "cpp",
       "concept": "How would you learn a new protocol such as SIP or Diameter quickly?",
+      "question": "If you had to learn a new protocol such as SIP or Diameter quickly, how would you do it? Walk me through your steps.",
+      "question_vi": "Nếu phải học nhanh một giao thức mới như SIP hay Diameter, bạn sẽ học thế nào? Bạn kể lần lượt các bước của mình.",
       "summary": "Cho thấy cách học có phương pháp: đọc tổng quan → đọc RFC phần chính → xem call flow mẫu và bắt gói bằng Wireshark → đọc code hiện có và test → hỏi mentor khi đã thử. Có ví dụ: \"em đã bắt đầu đọc RFC 3261 và call flow trong RFC 3665\".",
       "key_points": [
         "First I get the big picture: what problem the protocol solves and its main entities and messages.",
@@ -11013,6 +11265,8 @@
       "id": "jd-hr-agile",
       "track": "cpp",
       "concept": "What do you know about Agile and Scrum?",
+      "question": "What do you know about Agile and Scrum? What are the main events and roles, and what would you do as an intern in a Scrum team?",
+      "question_vi": "Bạn biết gì về Agile và Scrum? Scrum có những sự kiện và vai trò chính nào, và là thực tập sinh trong một nhóm Scrum thì bạn sẽ làm gì?",
       "summary": "Endava làm việc theo Agile. Nắm khung Scrum: sprint (thường 1–4 tuần), các sự kiện (Sprint Planning, Daily Scrum, Sprint Review, Sprint Retrospective), vai trò (Product Owner, Scrum Master, Developers), backlog. Intern cần: cập nhật daily rõ ràng, báo sớm khi bị chặn, chia task nhỏ.",
       "key_points": [
         "Agile means delivering working software in small increments and adapting to feedback.",
@@ -11035,6 +11289,8 @@
       "id": "jd-hr-stuck",
       "track": "cpp",
       "concept": "What do you do when you are stuck on a task?",
+      "question": "What do you do when you are stuck on a task? How long do you try on your own, and how do you ask for help?",
+      "question_vi": "Khi bị kẹt ở một task thì bạn làm gì? Bạn tự xoay xở trong bao lâu, và bạn nhờ người khác giúp như thế nào?",
       "summary": "Cho thấy tự lực nhưng không giấu vấn đề: giới hạn thời gian tự tìm (ví dụ 30–60 phút), ghi rõ đã thử gì, tìm trong tài liệu/code/log, rồi hỏi người khác với câu hỏi cụ thể; báo trong daily nếu ảnh hưởng tiến độ.",
       "key_points": [
         "I first try on my own for a fixed time: reproduce the problem, read the logs, the code and the documentation.",
@@ -11057,6 +11313,8 @@
       "id": "jd-hr-questions",
       "track": "cpp",
       "concept": "Do you have any questions for us?",
+      "question": "We are almost done. Do you have any questions for us?",
+      "question_vi": "Mình sắp hết giờ rồi. Bạn có câu hỏi nào cho bọn mình không?",
       "summary": "Luôn có 2–3 câu hỏi. Hỏi về công việc và cách học, không hỏi lương ở vòng kỹ thuật. Ví dụ: intern sẽ làm phần nào của CSCF, mentor/onboarding thế nào, nhóm test failover và trace session ra sao, một ngày làm việc điển hình.",
       "key_points": [
         "What would an intern typically work on in the CSCF team during the first months?",
@@ -11079,6 +11337,8 @@
       "id": "jd-c-vs-cpp",
       "track": "cpp",
       "concept": "What are the main differences between C and C++? What is extern \"C\"?",
+      "question": "What are the main differences between C and C++? And what is extern \"C\" used for?",
+      "question_vi": "C và C++ khác nhau ở những điểm chính nào? Và extern \"C\" dùng để làm gì?",
       "summary": "C là ngôn ngữ thủ tục: không có class, template, exception, reference, overload, new/delete; quản lý bộ nhớ bằng malloc/free. Code viễn thông cũ thường có phần C. extern \"C\" tắt name mangling của C++ để gọi hàm C (hoặc cho C gọi hàm C++).",
       "key_points": [
         "C is procedural: it has structs and functions but no classes, templates, exceptions, references or function overloading.",
@@ -11103,6 +11363,8 @@
       "id": "jd-c-strings",
       "track": "cpp",
       "concept": "How do strings work in C? What is the difference between sizeof and strlen?",
+      "question": "How are strings stored in C? What is the difference between sizeof and strlen on a string, and what bug happens if you forget the terminator?",
+      "question_vi": "Chuỗi trong C được lưu thế nào? sizeof và strlen trên một chuỗi khác nhau ra sao, và quên ký tự kết thúc thì gây lỗi gì?",
       "summary": "Chuỗi C là mảng char kết thúc bằng ký tự \\0. strlen đếm ký tự tới \\0 (O(n), không tính \\0); sizeof của mảng là số byte của mảng (gồm cả \\0), còn sizeof của con trỏ chỉ là kích thước con trỏ. Quên chỗ cho \\0 là lỗi tràn bộ nhớ kinh điển.",
       "key_points": [
         "A C string is an array of char terminated by the null character '\\0'; there is no stored length.",
@@ -11127,6 +11389,8 @@
       "id": "jd-c-unsafe-funcs",
       "track": "cpp",
       "concept": "Why are strcpy, strcat, sprintf and gets dangerous? What do you use instead?",
+      "question": "Why are strcpy, strcat, sprintf and gets considered dangerous? What do you use instead?",
+      "question_vi": "Vì sao strcpy, strcat, sprintf và gets bị coi là nguy hiểm? Bạn dùng gì thay thế?",
       "summary": "Các hàm này không biết kích thước buffer đích nên dễ tràn bộ nhớ (buffer overflow) – lỗ hổng bảo mật kinh điển. gets đã bị bỏ khỏi chuẩn C11. Dùng snprintf, fgets, hoặc trong C++ dùng std::string. Cẩn thận: strncpy không tự thêm \\0 nếu chuỗi nguồn dài.",
       "key_points": [
         "strcpy, strcat and sprintf write until the source ends, without knowing the size of the destination, so long input overflows the buffer.",
@@ -11152,6 +11416,8 @@
       "id": "jd-c-malloc",
       "track": "cpp",
       "concept": "malloc, calloc, realloc and free: how do they differ?",
+      "question": "What is the difference between malloc, calloc and realloc? What happens when realloc fails, and what are the rules for free?",
+      "question_vi": "malloc, calloc và realloc khác nhau thế nào? Khi realloc thất bại thì chuyện gì xảy ra, và dùng free phải theo những quy tắc gì?",
       "summary": "malloc cấp phát vùng nhớ chưa khởi tạo; calloc cấp phát và đặt về 0 (có kiểm tràn khi nhân số phần tử × kích thước); realloc đổi kích thước, có thể di chuyển vùng nhớ sang chỗ mới; free trả lại. Luôn kiểm tra NULL; không dùng con trỏ sau free.",
       "key_points": [
         "malloc(n) returns n bytes of uninitialized memory, or NULL on failure.",
@@ -11178,6 +11444,8 @@
       "id": "jd-c-struct",
       "track": "cpp",
       "concept": "Structs in C: typedef, initialization, and copying",
+      "question": "How do you define and use a struct in C? What does typedef do, what happens when you assign one struct to another, and how do you pass a large struct to a function?",
+      "question_vi": "Bạn định nghĩa và dùng struct trong C thế nào? typedef để làm gì, gán một struct cho struct khác thì chuyện gì xảy ra, và truyền một struct lớn vào hàm thì làm sao?",
       "summary": "Struct trong C chỉ chứa dữ liệu, không có hàm thành viên hay quyền truy cập. typedef tạo tên ngắn. Gán struct là copy từng byte của các field (copy nông, con trỏ bên trong vẫn trỏ chung). Truyền struct lớn qua con trỏ để khỏi copy; dùng designated initializer để khởi tạo rõ ràng.",
       "key_points": [
         "A C struct groups data fields; it has no member functions, constructors or access control.",
@@ -11202,6 +11470,8 @@
       "id": "jd-c-bits",
       "track": "cpp",
       "concept": "Bit manipulation: how do you set, clear, toggle and test a bit?",
+      "question": "How do you set, clear, toggle and test a single bit in an integer? Why should you use unsigned types for bit operations?",
+      "question_vi": "Làm sao bật, tắt, đảo và kiểm tra một bit trong một số nguyên? Vì sao nên dùng kiểu không dấu khi thao tác bit?",
       "summary": "Giao thức nhị phân (như cờ R/P/E/T trong header Diameter) dùng từng bit. Dùng mask với toán tử |, &, ^, ~ và dịch bit <<, >>. Dùng kiểu unsigned để tránh hành vi lạ khi dịch số âm.",
       "key_points": [
         "Set bit n: x |= (1u << n); clear: x &= ~(1u << n); toggle: x ^= (1u << n).",
@@ -11225,6 +11495,8 @@
       "id": "jd-c-endianness",
       "track": "cpp",
       "concept": "What is endianness? What is network byte order?",
+      "question": "What is endianness? What is network byte order, and how do you convert values when you send and receive them?",
+      "question_vi": "Endianness là gì? Network byte order là gì, và bạn chuyển đổi giá trị thế nào khi gửi và nhận?",
       "summary": "Endianness là thứ tự byte của số nhiều byte trong bộ nhớ: little-endian (x86, phần lớn ARM) để byte thấp trước, big-endian để byte cao trước. Giao thức mạng dùng big-endian, gọi là network byte order. Khi gửi/nhận phải đổi bằng htons/htonl/ntohs/ntohl.",
       "key_points": [
         "Endianness is the order in which the bytes of a multi-byte value are stored in memory.",
@@ -11249,6 +11521,8 @@
       "id": "jd-c-parse-buffer",
       "track": "cpp",
       "concept": "How do you safely read a 32-bit field from a received byte buffer?",
+      "question": "You receive a byte buffer from the network and need to read a 32-bit field at some offset. How do you do it safely, and what mistakes must you avoid?",
+      "question_vi": "Bạn nhận một mảng byte từ mạng và cần đọc một trường 32 bit ở một vị trí nào đó. Bạn làm sao cho an toàn, và phải tránh những lỗi gì?",
       "summary": "Tình huống \"message parsing\" trong JD. Luôn kiểm tra độ dài trước khi đọc; dùng memcpy vào biến rồi ntohl, hoặc ghép từng byte bằng dịch bit. Không ép kiểu (uint32_t*)(buf+off) vì có thể lệch căn lề (alignment) và vi phạm strict aliasing.",
       "key_points": [
         "Check that offset + 4 does not exceed the received length before reading, because the input comes from the network and cannot be trusted.",
@@ -11273,6 +11547,8 @@
       "id": "jd-c-volatile",
       "track": "cpp",
       "concept": "What does volatile mean? Is it enough for thread synchronization?",
+      "question": "What does volatile mean in C and C++, and when is it used? Is it enough to share a variable safely between threads?",
+      "question_vi": "volatile trong C và C++ nghĩa là gì, và dùng khi nào? Nó có đủ để chia sẻ một biến an toàn giữa các thread không?",
       "summary": "volatile báo compiler không được bỏ hoặc gộp các lần đọc/ghi biến đó (vì giá trị có thể đổi ngoài tầm nhìn của chương trình: thanh ghi phần cứng, signal handler). Nó KHÔNG đảm bảo atomic hay thứ tự giữa các thread; đa luồng phải dùng mutex hoặc std::atomic.",
       "key_points": [
         "volatile tells the compiler that every read and write of the variable must really happen, because its value can change outside the program's visible flow.",
@@ -11296,6 +11572,8 @@
       "id": "jd-linux-basic-cmds",
       "track": "cpp",
       "concept": "Which Linux commands do you use every day as a developer?",
+      "question": "Which Linux commands do you use every day as a developer? Give some for files, logs, processes and resources, and networking.",
+      "question_vi": "Là lập trình viên, bạn dùng những lệnh Linux nào hằng ngày? Kể vài lệnh cho file, log, tiến trình và tài nguyên, và mạng.",
       "summary": "Kể theo nhóm: file (ls, cd, cp, mv, rm, find), xem nội dung (cat, less, head, tail -f), tìm chữ (grep), tiến trình (ps, top/htop, kill), mạng (ss, ping, curl), đĩa và RAM (df -h, du -sh, free -h), từ xa (ssh, scp). Có ví dụ cụ thể sẽ thuyết phục hơn liệt kê.",
       "key_points": [
         "Files and directories: ls -l, cd, cp, mv, rm, mkdir, and find . -name \"*.log\" to locate files.",
@@ -11320,6 +11598,8 @@
       "id": "jd-linux-grep-logs",
       "track": "cpp",
       "concept": "How do you find all log lines for one SIP call (one Call-ID) across many log files?",
+      "question": "A SIP call failed, and you have its Call-ID. How do you find all log lines for that call across many log files, including live and rotated logs?",
+      "question_vi": "Một cuộc gọi SIP bị lỗi và bạn có Call-ID của nó. Làm sao tìm mọi dòng log của cuộc gọi đó trong nhiều file log, kể cả log đang ghi và log đã xoay vòng?",
       "summary": "Tình huống \"session tracing\" trong JD. Dùng grep đệ quy với số dòng, lọc theo Call-ID, xem ngữ cảnh -A/-B, theo dõi trực tiếp bằng tail -f | grep; đếm bằng -c; dùng zgrep cho file nén; awk/sort để trích cột thời gian.",
       "key_points": [
         "grep -rn \"Call-ID: abc123\" /var/log/cscf/ searches recursively and shows file names and line numbers.",
@@ -11344,6 +11624,8 @@
       "id": "jd-linux-process",
       "track": "cpp",
       "concept": "Processes and signals: how do you find and stop a misbehaving process?",
+      "question": "A process on the server is misbehaving. How do you find it, and how do you stop it? What is the difference between SIGTERM and SIGKILL?",
+      "question_vi": "Một tiến trình trên server đang chạy bất thường. Bạn tìm nó thế nào, và dừng nó ra sao? SIGTERM và SIGKILL khác nhau thế nào?",
       "summary": "Tìm bằng ps aux | grep, pgrep -a, top/htop (xem CPU, RAM). Dừng lịch sự bằng kill PID (SIGTERM, cho chương trình dọn dẹp), chỉ dùng kill -9 (SIGKILL) khi nó không phản hồi. Ctrl+C gửi SIGINT. Chương trình có thể bắt SIGTERM để tắt êm (graceful shutdown).",
       "key_points": [
         "I find the process with ps aux | grep name or pgrep -a name, and check CPU and memory with top or htop.",
@@ -11368,6 +11650,8 @@
       "id": "jd-linux-permissions",
       "track": "cpp",
       "concept": "Linux file permissions: what does chmod 755 mean?",
+      "question": "How do file permissions work on Linux? What does chmod 755 mean, and what does execute permission mean for a directory?",
+      "question_vi": "Quyền file trên Linux hoạt động thế nào? chmod 755 nghĩa là gì, và quyền execute với một thư mục có nghĩa gì?",
       "summary": "Mỗi file có quyền đọc (r=4), ghi (w=2), chạy (x=1) cho ba nhóm: chủ sở hữu (user), nhóm (group), người khác (others). 755 = rwxr-xr-x. chown đổi chủ sở hữu. Script phải có quyền x mới chạy ./script.sh được.",
       "key_points": [
         "Each file has read, write and execute permissions for the owner, the group and others; ls -l shows them, for example -rwxr-xr-x.",
@@ -11391,6 +11675,8 @@
       "id": "jd-linux-pipes",
       "track": "cpp",
       "concept": "Pipes, redirection and exit codes in the shell",
+      "question": "In the shell, how do pipes and redirection work? What is an exit code, and how do && and || use it?",
+      "question_vi": "Trong shell, pipe và chuyển hướng (redirection) hoạt động thế nào? Exit code là gì, và && với || dùng nó ra sao?",
       "summary": "Pipe | nối output lệnh này vào input lệnh kia. > ghi đè file, >> nối thêm, 2> chuyển stderr, 2>&1 gộp stderr vào stdout. Mỗi lệnh trả exit code: 0 là thành công, khác 0 là lỗi; $? xem mã vừa rồi; && chạy tiếp khi thành công, || chạy khi thất bại.",
       "key_points": [
         "A pipe | sends the standard output of one command to the input of the next, like grep ERROR app.log | wc -l.",
@@ -11415,6 +11701,8 @@
       "id": "jd-linux-script",
       "track": "cpp",
       "concept": "Write a small bash script: what are the basics you must get right?",
+      "question": "If you write a small bash script, what basics must you get right to make it safe and reliable?",
+      "question_vi": "Nếu viết một script bash nhỏ, bạn phải làm đúng những điều cơ bản nào để nó an toàn và chạy ổn định?",
       "summary": "Shebang #!/usr/bin/env bash; set -euo pipefail để dừng khi lỗi; biến không có dấu cách quanh dấu =; luôn đặt \"$var\" trong ngoặc kép; tham số $1, $#, \"$@\"; if [ ... ] / [[ ... ]]; vòng for; kiểm tra tham số đầu vào và trả exit code đúng.",
       "key_points": [
         "Start with a shebang, #!/usr/bin/env bash, and make the file executable with chmod +x.",
@@ -11439,6 +11727,8 @@
       "id": "jd-linux-net-cmds",
       "track": "cpp",
       "concept": "How do you troubleshoot a network problem on a Linux server?",
+      "question": "A service on a Linux server cannot be reached over the network. How do you troubleshoot it step by step, and which commands do you use?",
+      "question_vi": "Một service trên server Linux không truy cập được qua mạng. Bạn dò lỗi từng bước thế nào, và dùng những lệnh nào?",
       "summary": "Đi từ dưới lên: có IP/route chưa (ip addr, ip route), máy kia có tới được không (ping), tên miền có phân giải đúng không (dig, kể cả bản ghi SRV/NAPTR), cổng có đang lắng nghe không (ss -tulpn), kết nối tới cổng được không (nc, curl), và bắt gói xem thực tế (tcpdump, Wireshark).",
       "key_points": [
         "Check the interface and routes with ip addr and ip route, then basic reachability with ping.",
@@ -11464,6 +11754,8 @@
       "id": "jd-linux-core-dump",
       "track": "cpp",
       "concept": "A C++ service crashed on a Linux server. How do you find out why?",
+      "question": "A C++ service crashed on a Linux server. How do you find out why it crashed?",
+      "question_vi": "Một service C++ bị crash trên server Linux. Bạn tìm ra vì sao nó crash bằng cách nào?",
       "summary": "Lấy core dump (ulimit -c unlimited hoặc systemd-coredump/coredumpctl), mở bằng gdb với đúng file chạy có debug symbols, xem bt / bt full, frame, print biến; đọc log ngay trước lúc crash; tái hiện trên máy dev với AddressSanitizer.",
       "key_points": [
         "First I read the logs just before the crash and check how it died, for example a SIGSEGV or SIGABRT.",
@@ -11489,6 +11781,8 @@
       "id": "jd-linux-gdb-threads",
       "track": "cpp",
       "concept": "How do you debug a running or multithreaded program with GDB?",
+      "question": "A multithreaded service is hanging in production. How do you use GDB to see what each thread is doing, and what would point you to a deadlock?",
+      "question_vi": "Một service đa luồng đang bị treo. Bạn dùng GDB thế nào để xem từng thread đang làm gì, và dấu hiệu nào cho thấy đó là deadlock?",
       "summary": "gdb -p PID (hoặc attach PID) để gắn vào tiến trình đang chạy, ví dụ khi nó bị treo (nghi deadlock). info threads liệt kê thread, thread N chuyển thread, thread apply all bt xem stack mọi thread: hai thread cùng chờ mutex của nhau là deadlock. Detach để tiến trình chạy tiếp.",
       "key_points": [
         "gdb -p PID attaches to a running process, which pauses it, for example when a service hangs.",
@@ -11514,6 +11808,8 @@
       "id": "jd-linux-git-flow",
       "track": "cpp",
       "concept": "Describe your daily Git workflow in a team.",
+      "question": "Describe your daily Git workflow in a team, from starting a task to getting your change merged.",
+      "question_vi": "Bạn mô tả cách bạn làm việc với Git hằng ngày trong một nhóm, từ lúc bắt đầu một task tới khi thay đổi được merge.",
       "summary": "Cập nhật nhánh chính, tạo nhánh tính năng, commit nhỏ có thông điệp rõ, đẩy lên và mở merge/pull request để review, sửa theo góp ý, CI chạy test, rồi merge. Biết khác nhau giữa merge và rebase, và cách xử lý conflict.",
       "key_points": [
         "I update the main branch (git pull), then create a feature branch: git switch -c feature/sip-parser.",
@@ -11538,6 +11834,8 @@
       "id": "jd-linux-git-debug",
       "track": "cpp",
       "concept": "How can Git help you find which change introduced a bug?",
+      "question": "A bug appeared recently and you do not know which change caused it. How can Git help you find the commit that introduced it?",
+      "question_vi": "Một lỗi mới xuất hiện và bạn không biết thay đổi nào gây ra. Git giúp bạn tìm ra commit gây lỗi bằng cách nào?",
       "summary": "git log (lọc theo file, tác giả, chữ trong commit), git blame xem ai sửa dòng nào lúc nào, git show xem một commit, và git bisect tìm nhị phân giữa commit tốt và commit lỗi (có thể tự động bằng git bisect run với script test).",
       "key_points": [
         "git log --oneline -- path/file.cpp shows the history of one file, and git show <commit> shows what a commit changed.",
@@ -11563,6 +11861,8 @@
       "id": "jd-net-tcp-udp",
       "track": "cpp",
       "concept": "TCP vs UDP: what are the differences, and when is each used?",
+      "question": "What are the differences between TCP and UDP, and when is each used? How does SIP deal with each of them?",
+      "question_vi": "TCP và UDP khác nhau thế nào, và khi nào dùng loại nào? SIP xử lý với mỗi loại ra sao?",
       "summary": "TCP: hướng kết nối, tin cậy (tự gửi lại gói mất), đúng thứ tự, có kiểm soát luồng và tắc nghẽn, nhưng là luồng byte (không giữ ranh giới message). UDP: không kết nối, gửi từng datagram, không đảm bảo tới/đúng thứ tự, nhẹ và nhanh. SIP chạy được trên cả hai; với UDP thì SIP tự gửi lại.",
       "key_points": [
         "TCP is connection-oriented: it sets up a connection, delivers bytes reliably and in order, and has flow and congestion control.",
@@ -11587,6 +11887,8 @@
       "id": "jd-net-tcp-handshake",
       "track": "cpp",
       "concept": "Explain the TCP three-way handshake and connection termination.",
+      "question": "Explain the TCP three-way handshake and how a connection is closed. What is TIME_WAIT, and why can a restarted server fail with \"Address already in use\"?",
+      "question_vi": "Bạn giải thích bắt tay ba bước của TCP và cách đóng kết nối. TIME_WAIT là gì, và vì sao server vừa khởi động lại có thể báo lỗi \"Address already in use\"?",
       "summary": "Mở kết nối: SYN → SYN-ACK → ACK (đồng bộ số thứ tự hai chiều). Đóng: mỗi bên gửi FIN và nhận ACK (thường 4 gói), bên đóng trước vào TIME_WAIT (2×MSL) để gói cũ không lẫn vào kết nối mới. Server khởi động lại hay gặp \"Address already in use\" → SO_REUSEADDR.",
       "key_points": [
         "To open a connection the client sends SYN, the server answers SYN-ACK, and the client replies ACK; both sides agree on initial sequence numbers.",
@@ -11611,6 +11913,8 @@
       "id": "jd-net-sctp",
       "track": "cpp",
       "concept": "What is SCTP and why is it used in telecom?",
+      "question": "What is SCTP, and how is it different from TCP? Why is it popular in telecom?",
+      "question_vi": "SCTP là gì, và nó khác TCP ở điểm nào? Vì sao nó được dùng nhiều trong viễn thông?",
       "summary": "SCTP (RFC 9260) là giao thức tầng giao vận tin cậy nhưng hướng message (giữ ranh giới), có multi-streaming (nhiều luồng trong một kết nối, mất gói ở luồng này không chặn luồng khác) và multi-homing (một đầu có nhiều IP, đường chính hỏng thì chuyển sang đường dự phòng). Bắt tay 4 bước có cookie chống tấn công SYN flood. Diameter và SIP chạy được trên SCTP.",
       "key_points": [
         "SCTP is a reliable transport like TCP, but message-oriented: it preserves message boundaries.",
@@ -11635,6 +11939,8 @@
       "id": "jd-net-dns",
       "track": "cpp",
       "concept": "DNS basics: A, AAAA, CNAME, SRV and NAPTR records",
+      "question": "What are the main DNS record types: A, AAAA, CNAME, SRV and NAPTR? Which ones does SIP use, and what problems can caching cause?",
+      "question_vi": "Các loại bản ghi DNS chính A, AAAA, CNAME, SRV và NAPTR là gì? SIP dùng những loại nào, và việc cache có thể gây ra vấn đề gì?",
       "summary": "DNS đổi tên thành địa chỉ. A → IPv4, AAAA → IPv6, CNAME → tên bí danh, SRV → dịch vụ chạy ở host và cổng nào kèm priority/weight, NAPTR → quy tắc chọn dịch vụ/giao thức (SIP dùng để chọn UDP/TCP/TLS). Kết quả được cache theo TTL. Trong IMS, DNS là chỗ hay gây lỗi định tuyến.",
       "key_points": [
         "DNS maps names to data; A records give IPv4 addresses, AAAA give IPv6, and CNAME makes one name an alias of another.",
@@ -11661,6 +11967,8 @@
       "id": "jd-net-sip-dns",
       "track": "cpp",
       "concept": "How does a SIP client find the server for sip:user@example.com? (RFC 3263)",
+      "question": "A SIP client wants to send a request to sip:user@example.com. How does it find which server, port and transport to use, and what happens if that server does not respond?",
+      "question_vi": "Một SIP client muốn gửi request tới sip:user@example.com. Làm sao nó biết phải dùng server, cổng và giao thức truyền nào, và nếu server đó không trả lời thì sao?",
       "summary": "RFC 3263: nếu URI không ghi IP/cổng/giao thức, client tra NAPTR của domain để chọn giao thức (UDP/TCP/TLS), rồi tra SRV để lấy danh sách host:cổng theo priority/weight, rồi tra A/AAAA. Server lỗi thì thử bản ghi tiếp theo: đây chính là một cơ chế failover.",
       "key_points": [
         "If the URI already has an IP address and port, the client uses them directly.",
@@ -11685,6 +11993,8 @@
       "id": "jd-net-socket-api",
       "track": "cpp",
       "concept": "Describe the socket API calls for a TCP server and a TCP client.",
+      "question": "Describe the socket API calls a TCP server and a TCP client make, in order. How is UDP different?",
+      "question_vi": "Bạn mô tả theo thứ tự các lời gọi socket API mà một TCP server và một TCP client thực hiện. UDP khác ở chỗ nào?",
       "summary": "Server: socket() → (setsockopt SO_REUSEADDR) → bind() địa chỉ/cổng → listen() → accept() lấy socket mới cho từng client → recv()/send() → close(). Client: socket() → connect() → send()/recv() → close(). UDP: không listen/accept, dùng sendto()/recvfrom(). Mọi lời gọi đều phải kiểm tra giá trị trả về và errno.",
       "key_points": [
         "A TCP server calls socket(), optionally setsockopt(SO_REUSEADDR), bind() to an address and port, listen(), then accept() for each client.",
@@ -11711,6 +12021,8 @@
       "id": "jd-net-framing",
       "track": "cpp",
       "concept": "TCP is a byte stream: how do you read complete messages from it?",
+      "question": "TCP is a byte stream. How do you read complete messages from it, for example SIP messages or Diameter messages?",
+      "question_vi": "TCP là một luồng byte. Làm sao bạn đọc được trọn vẹn từng message từ nó, ví dụ message SIP hay message Diameter?",
       "summary": "Một lần recv() có thể trả nửa message hoặc nhiều message dính nhau. Phải tự đóng khung: giữ buffer cho mỗi kết nối, nối dữ liệu mới vào, và chỉ xử lý khi đủ một message. SIP: đọc tới dòng trống (CRLF CRLF) rồi đọc thêm đúng Content-Length byte body. Diameter: đọc 20 byte header, lấy Message Length rồi đọc đủ.",
       "key_points": [
         "recv() on TCP may return part of a message or several messages at once, because TCP has no message boundaries.",
@@ -11736,6 +12048,8 @@
       "id": "jd-net-epoll",
       "track": "cpp",
       "concept": "How does a server handle thousands of connections? Blocking I/O vs select, poll and epoll",
+      "question": "How can a server handle thousands of connections at the same time? Compare one thread per connection with select, poll and epoll.",
+      "question_vi": "Làm sao một server xử lý được hàng nghìn kết nối cùng lúc? Bạn so sánh cách mỗi kết nối một thread với select, poll và epoll.",
       "summary": "Mỗi kết nối một thread chặn (blocking) thì tốn bộ nhớ và chuyển ngữ cảnh khi có hàng nghìn kết nối. Cách phổ biến: socket non-blocking + một event loop dùng epoll (Linux) báo socket nào sẵn sàng đọc/ghi. select giới hạn số fd và phải quét hết; poll bỏ giới hạn nhưng vẫn quét O(n); epoll trả đúng các fd sẵn sàng.",
       "key_points": [
         "A thread per blocking connection is simple but uses a lot of memory and context switches with thousands of connections.",
@@ -11760,6 +12074,8 @@
       "id": "jd-net-layers",
       "track": "cpp",
       "concept": "Network layers: where do IP, TCP, UDP, SCTP, SIP, RTP and Diameter sit?",
+      "question": "In which network layers do IP, TCP, UDP, SCTP, SIP, RTP and Diameter sit? How do SIP, SDP and RTP work together in a call?",
+      "question_vi": "IP, TCP, UDP, SCTP, SIP, RTP và Diameter nằm ở tầng mạng nào? Trong một cuộc gọi, SIP, SDP và RTP phối hợp với nhau thế nào?",
       "summary": "Theo mô hình TCP/IP: tầng liên kết (Ethernet), tầng mạng (IP), tầng giao vận (TCP, UDP, SCTP), tầng ứng dụng (SIP, SDP, RTP, Diameter, DNS, HTTP). SIP lo signaling (thiết lập/kết thúc cuộc gọi), SDP mô tả media, RTP mang tiếng nói thật; Diameter lo xác thực/thuê bao/tính cước.",
       "key_points": [
         "In the TCP/IP model, the link layer is Ethernet, the network layer is IP, and the transport layer is TCP, UDP or SCTP.",
@@ -11785,6 +12101,8 @@
       "id": "jd-net-capture",
       "track": "cpp",
       "concept": "How do you capture and analyze SIP and Diameter traffic?",
+      "question": "How do you capture and analyze SIP and Diameter traffic on a server? How do you isolate one call, and what are the limits of packet captures?",
+      "question_vi": "Bạn bắt và phân tích lưu lượng SIP và Diameter trên server thế nào? Làm sao lọc ra một cuộc gọi, và việc bắt gói có những giới hạn gì?",
       "summary": "Bắt bằng tcpdump trên server (lọc theo cổng: SIP 5060/5061, Diameter 3868), lưu file pcap, mở bằng Wireshark với bộ lọc hiển thị \"sip\", \"diameter\", \"sip.Call-ID == ...\" và dùng Telephony → VoIP Calls / SIP Flows để xem sơ đồ cuộc gọi. TLS thì phải có khóa mới đọc được nội dung.",
       "key_points": [
         "On the server, tcpdump -i any -s 0 -w trace.pcap \"port 5060 or port 3868\" captures SIP and Diameter traffic to a file.",
@@ -11809,6 +12127,8 @@
       "id": "jd-sip-what",
       "track": "cpp",
       "concept": "What is SIP? Name its main entities.",
+      "question": "What is SIP, and what is it used for? What are its main entities, and does SIP carry the voice itself?",
+      "question_vi": "SIP là gì, và dùng để làm gì? SIP có những thực thể chính nào, và SIP có mang luôn phần thoại không?",
       "summary": "SIP (Session Initiation Protocol, RFC 3261) là giao thức signaling dạng văn bản, kiểu request/response giống HTTP, để tạo, sửa và kết thúc session (cuộc gọi thoại, video). Thực thể: User Agent (UAC gửi request, UAS trả response), proxy (chuyển tiếp), registrar (nhận REGISTER), redirect server. Địa chỉ dạng sip:user@domain.",
       "key_points": [
         "SIP, defined in RFC 3261, is an application-layer signaling protocol for creating, modifying and terminating sessions such as voice and video calls.",
@@ -11831,6 +12151,8 @@
       "id": "jd-sip-methods",
       "track": "cpp",
       "concept": "What are the main SIP methods?",
+      "question": "What are the main SIP methods, and what does each one do? Which extension methods do you know that are common in IMS?",
+      "question_vi": "SIP có những method chính nào, và mỗi method làm gì? Bạn biết những method mở rộng nào hay dùng trong IMS?",
       "summary": "RFC 3261 có 6 method gốc: INVITE (mời vào session), ACK (xác nhận response cuối của INVITE), BYE (kết thúc), CANCEL (hủy INVITE chưa xong), REGISTER (đăng ký vị trí), OPTIONS (hỏi khả năng). Mở rộng hay gặp: PRACK, UPDATE, INFO, SUBSCRIBE/NOTIFY, MESSAGE, REFER, PUBLISH.",
       "key_points": [
         "RFC 3261 defines six methods: INVITE starts a session, ACK confirms the final response to an INVITE, BYE ends a session, CANCEL cancels a pending INVITE, REGISTER binds a user to a contact address, and OPTIONS queries capabilities.",
@@ -11857,6 +12179,8 @@
       "id": "jd-sip-responses",
       "track": "cpp",
       "concept": "SIP response codes: what are the classes and the most common codes?",
+      "question": "What are the classes of SIP response codes? Give some common codes in each class, and tell me which response shows where a call failed.",
+      "question_vi": "Mã phản hồi SIP chia thành những lớp nào? Bạn cho vài mã hay gặp trong mỗi lớp, và cho biết phản hồi nào cho thấy cuộc gọi hỏng ở đâu.",
       "summary": "Sáu nhóm: 1xx tạm thời (100 Trying, 180 Ringing, 183 Session Progress), 2xx thành công (200 OK), 3xx chuyển hướng (302), 4xx lỗi phía client (401, 403, 404, 407, 408, 480, 486, 487), 5xx lỗi server (500, 503), 6xx lỗi toàn cục (600, 603). 1xx không kết thúc giao dịch; 2xx–6xx là response cuối.",
       "key_points": [
         "1xx responses are provisional, for example 100 Trying, 180 Ringing and 183 Session Progress; they do not end the transaction.",
@@ -11879,6 +12203,8 @@
       "id": "jd-sip-call-flow",
       "track": "cpp",
       "concept": "Walk me through a basic SIP call between Alice and Bob through a proxy.",
+      "question": "Walk me through a basic SIP call between Alice and Bob through a proxy, from the first INVITE until one of them hangs up.",
+      "question_vi": "Bạn trình bày một cuộc gọi SIP cơ bản giữa Alice và Bob qua một proxy, từ INVITE đầu tiên tới lúc một bên gác máy.",
       "summary": "INVITE (kèm SDP offer) → proxy trả 100 Trying, chuyển tiếp → Bob trả 180 Ringing → Bob nhấc máy: 200 OK (kèm SDP answer) → Alice gửi ACK (đầu-cuối) → RTP chảy trực tiếp giữa hai bên → một bên gửi BYE → bên kia 200 OK. Có thể vẽ sơ đồ bậc thang (ladder diagram).",
       "key_points": [
         "Alice sends INVITE with an SDP offer to her proxy, which replies 100 Trying and forwards it towards Bob.",
@@ -11903,6 +12229,8 @@
       "id": "jd-sip-headers",
       "track": "cpp",
       "concept": "Which SIP headers are mandatory in a request, and what does each do?",
+      "question": "Which headers are mandatory in a SIP request, and what does each one do?",
+      "question_vi": "Một SIP request bắt buộc phải có những header nào, và mỗi header làm gì?",
       "summary": "Request bắt buộc có: Via (đường đi của request, response quay ngược theo; tham số branch định danh giao dịch), To, From (có tag), Call-ID (định danh cuộc gọi), CSeq (số thứ tự + method), Max-Forwards (chống vòng lặp, mặc định 70). INVITE còn cần Contact. Content-Type/Content-Length khi có body.",
       "key_points": [
         "Via records the path of the request so responses can follow it back, and its branch parameter (starting with z9hG4bK) identifies the transaction.",
@@ -11927,6 +12255,8 @@
       "id": "jd-sip-dialog-transaction",
       "track": "cpp",
       "concept": "What is the difference between a SIP transaction and a dialog?",
+      "question": "What is the difference between a SIP transaction and a SIP dialog? How is each one identified, and how do they relate during a call?",
+      "question_vi": "SIP transaction và SIP dialog khác nhau thế nào? Mỗi cái được nhận diện bằng gì, và trong một cuộc gọi chúng liên quan với nhau ra sao?",
       "summary": "Transaction = một request cùng mọi response của nó (định danh bằng branch trong Via + method). Dialog = quan hệ ngang hàng lâu dài giữa hai UA trong suốt cuộc gọi, định danh bằng Call-ID + tag của From + tag của To; gồm nhiều transaction (INVITE, BYE…). Riêng ACK cho 2xx là transaction riêng.",
       "key_points": [
         "A transaction is one request plus all its responses, identified by the branch parameter of the top Via and the method.",
@@ -11950,6 +12280,8 @@
       "id": "jd-sip-register",
       "track": "cpp",
       "concept": "How does SIP REGISTER work, including authentication?",
+      "question": "How does SIP REGISTER work, including authentication? How does a registration stay alive, and how is it removed?",
+      "question_vi": "SIP REGISTER hoạt động thế nào, kể cả phần xác thực? Đăng ký được duy trì ra sao, và gỡ đăng ký bằng cách nào?",
       "summary": "UA gửi REGISTER tới registrar để gắn địa chỉ công khai (To, ví dụ sip:alice@example.com) với Contact hiện tại, có thời hạn (Expires). Registrar thường thách thức bằng 401 kèm WWW-Authenticate (digest: nonce); UA gửi lại REGISTER có Authorization; thành công thì 200 OK. Phải đăng ký lại trước khi hết hạn; Expires 0 để hủy.",
       "key_points": [
         "A user agent sends REGISTER to a registrar to bind its address of record, in the To header, to its current Contact address for a limited time given by Expires.",
@@ -11974,6 +12306,8 @@
       "id": "jd-sip-sdp",
       "track": "cpp",
       "concept": "What is SDP and how does the offer/answer model work?",
+      "question": "What is SDP, and what are its key lines? How does the offer/answer model work in a SIP call?",
+      "question_vi": "SDP là gì, và có những dòng quan trọng nào? Mô hình offer/answer hoạt động thế nào trong một cuộc gọi SIP?",
       "summary": "SDP (RFC 8866, thay RFC 4566) là định dạng văn bản mô tả media: địa chỉ IP (c=), loại media, cổng, giao thức và danh sách codec (m=), thuộc tính (a=rtpmap, sendrecv…). Offer/answer (RFC 3264): một bên đưa offer trong INVITE (hoặc 200 OK), bên kia trả answer chọn codec chung; rồi hai bên gửi RTP theo đó.",
       "key_points": [
         "SDP, now RFC 8866 (replacing RFC 4566), is a text format that describes a media session inside a SIP body.",
@@ -11998,6 +12332,8 @@
       "id": "jd-sip-transport",
       "track": "cpp",
       "concept": "SIP over UDP vs TCP: retransmissions, timers and message size",
+      "question": "What changes when SIP runs over UDP instead of TCP? Explain the retransmission timers, the timeout, and the rule for large messages.",
+      "question_vi": "SIP chạy trên UDP thay vì TCP thì có gì khác? Bạn giải thích các timer gửi lại, thời gian chờ tối đa, và quy tắc với message lớn.",
       "summary": "Cổng mặc định 5060 (UDP/TCP), 5061 cho TLS. Trên UDP, SIP tự gửi lại: INVITE gửi lại theo Timer A bắt đầu từ T1 = 500 ms, nhân đôi mỗi lần; quá Timer B = 64×T1 = 32 giây không có response thì báo timeout (408). Request lớn (gần MTU, hoặc trên 1300 byte khi chưa biết MTU) phải gửi qua TCP.",
       "key_points": [
         "SIP uses port 5060 for UDP and TCP and 5061 for TLS by default, and can also run over SCTP (RFC 4168).",
@@ -12022,6 +12358,8 @@
       "id": "jd-sip-parsing",
       "track": "cpp",
       "concept": "How would you parse a SIP message in C++? What must the parser handle?",
+      "question": "If you had to write a SIP message parser in C++, how would you structure it, and what tricky cases must it handle?",
+      "question_vi": "Nếu phải viết bộ phân tích (parser) message SIP bằng C++, bạn sẽ tổ chức nó thế nào, và nó phải xử lý những trường hợp khó nào?",
       "summary": "Tình huống \"message parsing\" trong JD. Tách start line (request line hoặc status line), các header tới dòng trống CRLF CRLF, rồi body theo Content-Length. Tên header không phân biệt hoa thường, có dạng viết tắt (i = Call-ID, v = Via, f = From, t = To, m = Contact, l = Content-Length…), một header có thể có nhiều giá trị cách dấu phẩy hoặc lặp lại nhiều dòng. Phải chịu được dữ liệu sai.",
       "key_points": [
         "Split the start line (a request line like INVITE sip:bob@example.com SIP/2.0, or a status line like SIP/2.0 200 OK), then the headers up to the empty line, then a body of Content-Length bytes.",
@@ -12047,6 +12385,8 @@
       "id": "jd-sip-cancel-ack",
       "track": "cpp",
       "concept": "CANCEL vs BYE, and why ACK is special for INVITE",
+      "question": "What is the difference between CANCEL and BYE? And why is ACK special for INVITE?",
+      "question_vi": "CANCEL và BYE khác nhau thế nào? Và vì sao ACK lại đặc biệt với INVITE?",
       "summary": "CANCEL hủy một INVITE chưa có response cuối (đang đổ chuông): bên nhận trả 200 OK cho CANCEL và 487 Request Terminated cho INVITE. BYE kết thúc cuộc gọi đã thiết lập (sau 200 OK + ACK). INVITE là transaction ba bước: ACK cho 2xx do UAC gửi đầu-cuối; ACK cho lỗi (3xx–6xx) do từng chặng tự gửi.",
       "key_points": [
         "CANCEL stops an INVITE that has not received a final response yet, for example while the phone is ringing.",
@@ -12071,6 +12411,8 @@
       "id": "jd-sip-proxy",
       "track": "cpp",
       "concept": "Stateless vs stateful SIP proxy, and what Record-Route and Route do",
+      "question": "What is the difference between a stateless and a stateful SIP proxy? How do Via, Record-Route and Route make messages follow the right path?",
+      "question_vi": "SIP proxy stateless và stateful khác nhau thế nào? Via, Record-Route và Route giúp message đi đúng đường ra sao?",
       "summary": "Proxy stateless chỉ chuyển tiếp từng message, không nhớ gì (nhanh, không tự gửi lại). Proxy transaction-stateful giữ trạng thái giao dịch: gửi lại, xử lý CANCEL, fork tới nhiều đích. Proxy thêm Via của mình khi chuyển request, bỏ Via đó khi chuyển response. Record-Route để proxy nằm lại trên đường đi của các request sau trong dialog (CSCF làm vậy); các request sau mang header Route theo danh sách đó.",
       "key_points": [
         "A stateless proxy forwards each message independently and keeps no transaction state, so it is fast but cannot retransmit or fork properly.",
@@ -12094,6 +12436,8 @@
       "id": "jd-ims-what",
       "track": "cpp",
       "concept": "What is IMS and why do operators use it?",
+      "question": "What is IMS, and why do operators use it? Which protocols does it use, and what are its main components?",
+      "question_vi": "IMS là gì, và vì sao các nhà mạng dùng nó? IMS dùng những giao thức nào, và có những thành phần chính nào?",
       "summary": "IMS (IP Multimedia Subsystem, 3GPP TS 23.228) là kiến trúc lõi để cung cấp dịch vụ đa phương tiện trên mạng IP: thoại VoLTE (4G), VoNR (5G), video call, SMS qua IP, Wi-Fi calling. Signaling dùng SIP, xác thực/dữ liệu thuê bao dùng Diameter, media dùng RTP. Độc lập với mạng truy nhập (LTE, 5G, Wi-Fi).",
       "key_points": [
         "IMS, the IP Multimedia Subsystem, is the 3GPP architecture for delivering voice, video and messaging services over IP networks.",
@@ -12117,6 +12461,8 @@
       "id": "jd-ims-cscf-roles",
       "track": "cpp",
       "concept": "Explain the roles of the P-CSCF, I-CSCF and S-CSCF.",
+      "question": "Explain the roles of the P-CSCF, the I-CSCF and the S-CSCF. What does each one do during registration and during a call?",
+      "question_vi": "Bạn giải thích vai trò của P-CSCF, I-CSCF và S-CSCF. Mỗi thành phần làm gì khi đăng ký và khi có cuộc gọi?",
       "summary": "P-CSCF: điểm liên lạc đầu tiên của máy người dùng (UE), là SIP proxy, lập kết nối bảo mật IPsec với UE, gắn danh tính đã xác thực (P-Asserted-Identity), làm việc với PCRF/PCF để cấp QoS cho media. I-CSCF: cửa vào mạng nhà, hỏi HSS để chọn hoặc tìm S-CSCF. S-CSCF: trung tâm điều khiển phiên: registrar, xác thực, tải hồ sơ thuê bao, chạy iFC để gọi application server, định tuyến.",
       "key_points": [
         "The P-CSCF is the first contact point for the UE: a SIP proxy that sets up IPsec security associations with the UE, asserts the user identity and works with the policy function (PCRF/PCF) to reserve QoS for the media.",
@@ -12141,6 +12487,8 @@
       "id": "jd-ims-hss-identities",
       "track": "cpp",
       "concept": "What is the HSS? Explain IMPI and IMPU.",
+      "question": "What is the HSS, and which interfaces reach it? What is the difference between an IMPI and an IMPU?",
+      "question_vi": "HSS là gì, và những interface nào kết nối tới nó? IMPI và IMPU khác nhau thế nào?",
       "summary": "HSS (Home Subscriber Server) là cơ sở dữ liệu thuê bao chính: hồ sơ dịch vụ, dữ liệu xác thực, S-CSCF nào đang phục vụ. IMPI (danh tính riêng, dạng user@realm) dùng để đăng ký và xác thực, không dùng để gọi. IMPU (danh tính công khai: SIP URI hoặc tel URI) dùng để liên lạc và định tuyến. Một IMPI có thể gắn nhiều IMPU.",
       "key_points": [
         "The HSS is the master subscriber database: it stores service profiles, authentication data and which S-CSCF currently serves the user.",
@@ -12165,6 +12513,8 @@
       "id": "jd-ims-registration",
       "track": "cpp",
       "concept": "Walk me through IMS registration.",
+      "question": "Walk me through IMS registration, from the first REGISTER until the user is registered. Which Diameter messages are used along the way?",
+      "question_vi": "Bạn trình bày quá trình đăng ký IMS, từ REGISTER đầu tiên tới khi người dùng đăng ký xong. Trên đường đi có những message Diameter nào?",
       "summary": "REGISTER đi UE → P-CSCF → I-CSCF (UAR hỏi HSS chọn S-CSCF) → S-CSCF (MAR lấy vector xác thực AKA) → 401 kèm thách thức đi ngược về UE (P-CSCF giữ khóa để lập IPsec) → UE kiểm tra mạng, tính response, lập IPsec, gửi REGISTER lần 2 → S-CSCF so khớp → SAR lấy hồ sơ (có iFC) → 200 OK. Sau đó third-party REGISTER tới AS và đăng ký nhận sự kiện reg.",
       "key_points": [
         "The UE sends REGISTER to the P-CSCF, which forwards it to an I-CSCF of the home network; the I-CSCF sends a Diameter UAR to the HSS and forwards the REGISTER to the chosen S-CSCF.",
@@ -12191,6 +12541,8 @@
       "id": "jd-ims-call-routing",
       "track": "cpp",
       "concept": "How is an IMS call routed from caller to callee?",
+      "question": "How is an IMS call routed from the caller to the callee? Describe the originating side and the terminating side.",
+      "question_vi": "Một cuộc gọi IMS được định tuyến từ người gọi tới người nghe thế nào? Bạn mô tả phía gọi đi (originating) và phía gọi đến (terminating).",
       "summary": "Phía gọi: UE → P-CSCF → S-CSCF của người gọi (theo Service-Route lúc đăng ký) → AS phía gọi theo iFC (ví dụ telephony AS) → tìm mạng của người nhận (ENUM/DNS). Phía nhận: I-CSCF của mạng nhà người nhận hỏi HSS (LIR) → S-CSCF đang phục vụ người nhận → AS phía nhận theo iFC → P-CSCF của người nhận (theo Path lúc đăng ký) → UE. Response đi ngược lại theo Via.",
       "key_points": [
         "Originating side: the caller's UE sends INVITE to its P-CSCF, which sends it to the caller's S-CSCF learned from the Service-Route header at registration.",
@@ -12216,6 +12568,8 @@
       "id": "jd-ims-ifc-as",
       "track": "cpp",
       "concept": "What are initial Filter Criteria (iFC) and application servers?",
+      "question": "What are initial Filter Criteria and application servers in IMS? How does the S-CSCF decide which application server to involve in a call?",
+      "question_vi": "Initial Filter Criteria và application server trong IMS là gì? S-CSCF quyết định đưa application server nào vào cuộc gọi bằng cách nào?",
       "summary": "Dịch vụ (chuyển cuộc gọi, chờ cuộc gọi, chặn cuộc gọi, hộp thư thoại) nằm ở application server (AS), ví dụ telephony AS cho MMTel. iFC nằm trong hồ sơ thuê bao tải từ HSS: mỗi iFC có độ ưu tiên, trigger point (điều kiện theo method, header, Request-URI, chiều gọi đi/đến) và địa chỉ AS, kèm cách xử lý mặc định nếu AS không trả lời. S-CSCF xét iFC theo thứ tự và chuyển request tới AS qua ISC (dùng SIP).",
       "key_points": [
         "Supplementary services like call forwarding, call barring and voicemail run on application servers, for example a telephony AS for MMTel, not in the CSCF.",
@@ -12240,6 +12594,8 @@
       "id": "jd-ims-interfaces",
       "track": "cpp",
       "concept": "Name the main IMS reference points and their protocols.",
+      "question": "Name the main IMS reference points, which nodes each one connects, and which protocol each one uses.",
+      "question_vi": "Bạn kể các reference point (interface) chính trong IMS, mỗi cái nối những node nào và dùng giao thức gì.",
       "summary": "Gm: UE–P-CSCF (SIP). Mw: giữa các CSCF (SIP). ISC: S-CSCF–AS (SIP). Cx: I/S-CSCF–HSS (Diameter). Sh: AS–HSS (Diameter). Rx: P-CSCF–PCRF trong 4G (Diameter; 5G dùng N5 tới PCF). Mi/Mj/Mg tới BGCF/MGCF để ra mạng điện thoại cố định (PSTN).",
       "key_points": [
         "Gm connects the UE and the P-CSCF, and Mw connects the CSCFs to each other; both carry SIP.",
@@ -12264,6 +12620,8 @@
       "id": "jd-ims-failover",
       "track": "cpp",
       "concept": "What does failover testing mean for a CSCF, and how would you approach it?",
+      "question": "What does failover testing mean for a CSCF? Which failover mechanisms exist, and how would you design and run such a test?",
+      "question_vi": "Kiểm thử failover cho một CSCF nghĩa là gì? Có những cơ chế failover nào, và bạn sẽ thiết kế, chạy một bài test như vậy thế nào?",
       "summary": "JD có \"failover testing\". Ý: khi một node hoặc đường kết nối hỏng, dịch vụ phải chuyển sang node dự phòng mà không mất (hoặc mất ít) đăng ký và cuộc gọi. Cơ chế: SIP gửi lại và timeout (Timer B/F), DNS SRV có nhiều đích, Diameter watchdog và chuyển peer, thủ tục khôi phục IMS (TS 23.380). Test: tạo tải, tắt tiến trình hoặc ngắt mạng một node, đo cuộc gọi mới/đang chạy, kiểm log, cảnh báo, rồi bật lại (failback).",
       "key_points": [
         "Failover means that when a node or link fails, traffic moves to a backup so that registrations and calls continue with minimal impact.",
@@ -12289,6 +12647,8 @@
       "id": "jd-ims-tracing",
       "track": "cpp",
       "concept": "How do you trace one session across several IMS nodes?",
+      "question": "A call failed somewhere in the IMS network. How do you trace that one session across several IMS nodes to find where it failed?",
+      "question_vi": "Một cuộc gọi bị lỗi ở đâu đó trong mạng IMS. Làm sao bạn lần theo đúng session đó qua nhiều node IMS để tìm ra chỗ hỏng?",
       "summary": "JD có \"session tracing\". Lấy khóa nối: Call-ID (nhưng AS kiểu B2BUA có thể tạo Call-ID mới), icid-value trong header P-Charging-Vector (định danh tính cước IMS, giữ suốt đường đi), Diameter Session-Id cho các bước HSS/PCRF, thời gian. Gom log từng node theo các khóa đó, kết hợp pcap/Wireshark, vẽ sơ đồ bậc thang để thấy bước nào thiếu hoặc lỗi. 3GPP còn có chức năng trace thuê bao (TS 32.421).",
       "key_points": [
         "I collect the logs and captures from every node on the path (P-CSCF, I-CSCF, S-CSCF, AS) for the same time window.",
@@ -12313,6 +12673,8 @@
       "id": "jd-dia-what",
       "track": "cpp",
       "concept": "What is Diameter, and where is it used in IMS?",
+      "question": "What is Diameter, and how does it work at a high level? Where is it used in IMS?",
+      "question_vi": "Diameter là gì, và nhìn tổng quát nó hoạt động thế nào? Trong IMS nó được dùng ở đâu?",
       "summary": "Diameter (RFC 6733) là giao thức AAA (xác thực, cấp quyền, tính cước), kế nhiệm RADIUS. Chạy trên TCP hoặc SCTP (cổng 3868), các node là peer kết nối lâu dài, có trao đổi khả năng (CER/CEA) và watchdog. Mỗi \"application\" (Cx, Sh, Rx, Gx, Ro…) định nghĩa thêm lệnh và AVP. Trong IMS: Cx (CSCF–HSS), Sh (AS–HSS), Rx (P-CSCF–PCRF), Ro/Rf (tính cước).",
       "key_points": [
         "Diameter, defined in RFC 6733, is an AAA protocol (authentication, authorization and accounting) and the successor of RADIUS.",
@@ -12337,6 +12699,8 @@
       "id": "jd-dia-header",
       "track": "cpp",
       "concept": "Describe the Diameter message header.",
+      "question": "Describe the Diameter message header: its fields, the command flags, and what the two identifiers are used for.",
+      "question_vi": "Bạn mô tả header của message Diameter: các trường, các cờ của command, và hai identifier dùng để làm gì.",
       "summary": "Header cố định 20 byte: Version (1 byte, = 1), Message Length (3 byte, cả header), Command Flags (1 byte: R = request, P = proxiable, E = error, T = có thể là gửi lại), Command Code (3 byte), Application-ID (4 byte), Hop-by-Hop Identifier (4 byte), End-to-End Identifier (4 byte). Sau header là các AVP. Mọi số theo network byte order.",
       "key_points": [
         "The header is 20 bytes: Version (1 byte, always 1), Message Length (3 bytes, including the header), Command Flags (1 byte) and Command Code (3 bytes).",
@@ -12360,6 +12724,8 @@
       "id": "jd-dia-avp",
       "track": "cpp",
       "concept": "What is an AVP? Explain its format and the M and V flags.",
+      "question": "What is an AVP in Diameter? Describe its format, explain the M and V flags, and name some data types.",
+      "question_vi": "AVP trong Diameter là gì? Bạn mô tả cấu trúc của nó, giải thích cờ M và V, và kể vài kiểu dữ liệu.",
       "summary": "AVP = Attribute-Value Pair: AVP Code (4 byte), AVP Flags (1 byte: V = có Vendor-ID, M = bắt buộc phải hiểu), AVP Length (3 byte, không tính phần đệm), Vendor-ID (4 byte, chỉ có khi cờ V bật), Data. Mỗi AVP được đệm tới bội số của 4 byte. Kiểu dữ liệu: OctetString, Integer32/64, Unsigned32/64, Float32/64, Grouped (chứa AVP khác), và các kiểu dẫn xuất như UTF8String, DiameterIdentity, Enumerated.",
       "key_points": [
         "An AVP has an AVP Code (4 bytes), AVP Flags (1 byte), AVP Length (3 bytes), an optional Vendor-ID (4 bytes) and the Data, padded to a multiple of 4 bytes.",
@@ -12385,6 +12751,8 @@
       "id": "jd-dia-base-cmds",
       "track": "cpp",
       "concept": "What do CER/CEA, DWR/DWA and DPR/DPA do?",
+      "question": "What do the Diameter base commands CER/CEA, DWR/DWA and DPR/DPA do, and when is each one sent?",
+      "question_vi": "Các command cơ bản của Diameter là CER/CEA, DWR/DWA và DPR/DPA làm gì, và mỗi cặp được gửi khi nào?",
       "summary": "Các lệnh của giao thức gốc giữa hai peer. CER/CEA (Capabilities-Exchange, code 257): ngay sau khi mở kết nối, trao đổi danh tính (Origin-Host, Origin-Realm), địa chỉ IP, application hỗ trợ. DWR/DWA (Device-Watchdog, 280): khi không có lưu lượng một thời gian, hỏi để biết peer còn sống. DPR/DPA (Disconnect-Peer, 282): báo đóng kết nối một cách êm.",
       "key_points": [
         "CER/CEA, Capabilities-Exchange with command code 257, is the first exchange on a new connection: peers send their Origin-Host, Origin-Realm, IP addresses and supported application IDs.",
@@ -12409,6 +12777,8 @@
       "id": "jd-dia-result-codes",
       "track": "cpp",
       "concept": "How are errors reported in Diameter? Result-Code and Experimental-Result",
+      "question": "How are errors reported in Diameter? Explain the Result-Code classes with examples, and when Experimental-Result is used instead.",
+      "question_vi": "Diameter báo lỗi thế nào? Bạn giải thích các lớp Result-Code kèm ví dụ, và khi nào dùng Experimental-Result thay cho nó.",
       "summary": "Answer mang Result-Code (AVP 268): 1xxx thông tin, 2xxx thành công (2001 DIAMETER_SUCCESS), 3xxx lỗi giao thức (3002 UNABLE_TO_DELIVER, 3004 TOO_BUSY; answer có cờ E), 4xxx lỗi tạm thời (4001 AUTHENTICATION_REJECTED), 5xxx lỗi vĩnh viễn (5001 AVP_UNSUPPORTED, 5005 MISSING_AVP, 5012 UNABLE_TO_COMPLY). Mã riêng của application (như Cx) nằm trong Experimental-Result kèm Vendor-Id.",
       "key_points": [
         "Answers carry a Result-Code AVP: 1xxx informational, 2xxx success such as 2001 DIAMETER_SUCCESS, 3xxx protocol errors, 4xxx transient failures and 5xxx permanent failures.",
@@ -12432,6 +12802,8 @@
       "id": "jd-dia-cx",
       "track": "cpp",
       "concept": "Which Diameter commands does the Cx interface use, and when?",
+      "question": "Which Diameter commands does the Cx interface use, and when is each one sent, during registration, for an incoming call, and from the HSS?",
+      "question_vi": "Interface Cx dùng những command Diameter nào, và mỗi command được gửi khi nào: lúc đăng ký, khi có cuộc gọi đến, và khi HSS chủ động gửi?",
       "summary": "Cx (TS 29.228/29.229, Application-ID 16777216): UAR/UAA (300) – I-CSCF hỏi HSS lúc đăng ký: người dùng có được phép không, dùng S-CSCF nào. SAR/SAA (301) – S-CSCF báo HSS mình phục vụ người dùng và tải hồ sơ. LIR/LIA (302) – I-CSCF hỏi S-CSCF nào phục vụ người nhận cuộc gọi. MAR/MAA (303) – S-CSCF lấy vector xác thực. RTR/RTA (304) – HSS yêu cầu hủy đăng ký. PPR/PPA (305) – HSS đẩy hồ sơ đã thay đổi.",
       "key_points": [
         "Cx runs between the I-CSCF or S-CSCF and the HSS, with Diameter Application-ID 16777216.",
@@ -12455,6 +12827,8 @@
       "id": "jd-dia-routing",
       "track": "cpp",
       "concept": "How are Diameter messages routed? Session-Id, realms and agents",
+      "question": "How are Diameter messages routed? Explain the realm and host AVPs, the kinds of Diameter agents, and what the Session-Id is for.",
+      "question_vi": "Message Diameter được định tuyến thế nào? Bạn giải thích các AVP về realm và host, các loại Diameter agent, và Session-Id dùng để làm gì.",
       "summary": "Request mang Origin-Host/Origin-Realm (ai gửi) và Destination-Realm (bắt buộc với request cần định tuyến) cùng Destination-Host (tùy chọn). Node định tuyến theo bảng realm + application. Agent: relay (chuyển theo realm), proxy (chuyển và có thể áp chính sách, sửa message), redirect (trả địa chỉ để tự gửi), translation (chuyển giao thức). 3GPP dùng DRA. Session-Id (AVP 263) gắn mọi message của một phiên. Answer đi ngược theo hop-by-hop.",
       "key_points": [
         "Each request carries Origin-Host and Origin-Realm for the sender and Destination-Realm, plus Destination-Host when a specific server is required.",
@@ -12479,6 +12853,8 @@
       "id": "jd-dia-failover",
       "track": "cpp",
       "concept": "Diameter transport, watchdog and failover",
+      "question": "How does Diameter detect that a peer or connection is dead, and what happens to pending requests when it fails over to another peer?",
+      "question_vi": "Diameter phát hiện một peer hoặc kết nối đã chết bằng cách nào, và khi chuyển sang peer khác thì các request đang chờ được xử lý ra sao?",
       "summary": "Diameter chạy trên TCP hoặc SCTP, cổng 3868. Watchdog (RFC 3539): nếu không nhận được gì trong khoảng Tw (mặc định 30 giây, có thêm độ lệch ngẫu nhiên) thì gửi DWR; không có DWA thì coi peer đáng ngờ rồi hỏng. Khi peer hỏng, các request chưa có answer được gửi lại qua peer dự phòng với cờ T bật để bên nhận biết có thể trùng; khi peer trở lại thì failback.",
       "key_points": [
         "Diameter runs over TCP or SCTP, by default on port 3868, and each pair of peers keeps a long-lived connection.",

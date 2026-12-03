@@ -8654,10 +8654,20 @@ pre.rn-q-code code {
   flex-wrap: wrap;
 }
 .cvd-q-text {
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: 1.12rem;
+  font-weight: 650;
+  line-height: 1.45;
   color: var(--fg);
+}
+.cvd-q-topic {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cvd-q-vi {
+  color: var(--muted);
+  line-height: 1.5;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
 }
 .cvd-ans,
 .cvd-res {
@@ -9141,6 +9151,15 @@ pre.rn-q-code code {
   gap: 10px;
 }
 .cvr-head .cvr-n { margin-top: 2px; }
+.cvr-ask {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  line-height: 1.5;
+}
+.cvr-ask > span { display: block; color: var(--muted); margin-top: 4px; }
 .cvr-q {
   flex: 1 1 auto;
   min-width: 0;

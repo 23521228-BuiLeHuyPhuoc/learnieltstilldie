@@ -1431,8 +1431,8 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
 ${intro}
 The student answered in ${vi ? 'VIETNAMESE (grade the knowledge only; do not judge English)' : 'ENGLISH'}. Both languages are allowed in this practice: never lower the score because of the language chosen.
 Write every explanation field (covered_vi, mistakes.why_vi, mistakes.fix_vi, comment_vi) in ${LN}, the language the student used.
-Interview question: "${String(c.concept || '').slice(0, 200)}"
-${refHead}
+Interview question: "${String(c.question || c.concept || '').slice(0, 400)}"
+${isStr(c.question) ? 'Judge the answer against exactly what this question asks: a reference point the question does not ask for is a bonus, never a missing idea.\n' : ''}${refHead}
 ${JSON.stringify(ref)}
 Student's answer:
 """${String(answer || '').slice(0, 3000)}"""

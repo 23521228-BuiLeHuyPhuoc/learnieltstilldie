@@ -102,6 +102,11 @@ t('grade_cv_answer: tier fast, prompt có câu hỏi + ý chính + câu trả l�
   const card = { id: 'cvt-tq-stale-gc', concept: 'TanStack Query: staleTime vs gcTime', summary: 'x', key_points: ['staleTime is how long data counts as fresh.'], pitfalls: ['Nhầm hai khái niệm'], applies_to: 'CopyPro' };
   const pr = spec.prompt({ card, answer: 'staleTime means data is fresh for some time' });
   assert.ok(pr.includes('TanStack Query: staleTime vs gcTime') && pr.includes('staleTime is how long data counts as fresh.') && pr.includes('data is fresh for some time'));
+  assert.ok(!pr.includes('Judge the answer against exactly what this question asks'), 'thẻ chưa có câu hỏi đầy đủ thì không thêm luật chấm theo câu hỏi');
+  // Thẻ có câu hỏi đầy đủ: chấm theo đúng câu hỏi, không chỉ theo tiêu đề
+  const prQ = spec.prompt({ card: Object.assign({}, card, { question: 'What is the difference between staleTime and gcTime in TanStack Query?' }), answer: 'x' });
+  assert.ok(prQ.includes('Interview question: "What is the difference between staleTime and gcTime in TanStack Query?"'));
+  assert.ok(prQ.includes('a reference point the question does not ask for is a bonus, never a missing idea'));
   const out = spec.validate({
     score: '4', covered_vi: ['hiểu staleTime', '', 3],
     mistakes: [{ said: '', kind: 'missing', why_vi: 'Bạn chưa nói gcTime là gì.', fix_vi: 'gcTime là thời gian giữ cache không dùng.', fix_en: 'gcTime is how long unused cache is kept.', example: '' }, { said: 'x' }],

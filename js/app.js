@@ -20286,7 +20286,7 @@
       const ms = (r.mistakes || []).map(m => (m.said ? 'Bạn nói "' + m.said + '": ' : 'Thiếu ý: ') + (m.why_vi || '') + ' Đúng là: ' + (m.fix_vi || ''));
       const out = await runAI('interview_discuss', {
         card, lang: dLang, level: 'medium',
-        turns: [{ role: 'interviewer', text: card.concept }, { role: 'candidate', text: it.answer || '' }],
+        turns: [{ role: 'interviewer', text: C.cardQuestion(card, it.lang) }, { role: 'candidate', text: it.answer || '' }],
         review: {
           good: (r.covered || []).join('; ') || 'Chưa có ý đúng.',
           missing: (ms.length ? ms : (r.missing || [])).join('\n') || 'Không có thiếu sót lớn.',
@@ -20365,6 +20365,7 @@
           <h3 class="cvr-q">${esc(c.concept)}</h3>
           <button type="button" class="btn sm ghost" data-cvr-say="q" data-i="${i}" title="Nghe câu hỏi">${I('volume-2')}</button>
         </div>
+        ${c.question && c.question !== c.concept ? `<p class="cvr-ask"><b>Câu hỏi phỏng vấn:</b> ${esc(c.question)}${c.question_vi ? `<span>${esc(c.question_vi)}</span>` : ''}</p>` : ''}
         <div class="cvr-meta">${badge(c)}${multi && C.cvTopicOfCard(c.id) ? `<span class="small muted">${esc(C.cvTopicOfCard(c.id).title)}</span>` : ''}</div>
         ${c.summary ? `<p class="cvr-sum">${esc(c.summary)}</p>` : ''}
         ${(c.key_points || []).length ? `<div class="cvd-sec">
@@ -20403,7 +20404,7 @@
       const s = e.target.closest('[data-cvr-say]');
       if (s) {
         const c = cards[Number(s.dataset.i)];
-        if (c) speak(s.dataset.cvrSay === 'q' ? c.concept : (c.key_points || []).join(' '));
+        if (c) speak(s.dataset.cvrSay === 'q' ? C.cardQuestion(c, 'en') : (c.key_points || []).join(' '));
       }
     };
   }
@@ -20485,10 +20486,14 @@
       const it = s.items[s.i];
       const card = cardFor(it.cardId);
       const tp = C.cvTopicOfCard(card.id);
+      // Câu hỏi đầy đủ (tiếng Anh, kèm bản tiếng Việt); concept chỉ còn là nhãn chủ đề nhỏ
+      const qEn = C.cardQuestion(card, 'en');
+      const qVi = card.question_vi && card.question_vi !== qEn ? card.question_vi : '';
       const qHtml = `<div class="card card-pad cvd-q">
         <div class="cvd-q-meta"><span class="badge soft">Câu ${s.i + 1}/${total}</span>${tp && isMix ? `<span class="badge soft">${esc(tp.title)}</span>` : ''}<span class="spacer"></span><button type="button" class="btn sm ghost" data-act="cvd-say-q">${I('volume-2')}<span>Nghe</span></button></div>
-        <div class="cvd-q-text">${esc(card.concept)}</div>
-        ${card.applies_to ? `<div class="small muted">${esc(card.applies_to)}</div>` : ''}
+        ${qEn !== card.concept ? `<div class="small muted cvd-q-topic">${esc(card.concept)}</div>` : ''}
+        <div class="cvd-q-text">${esc(qEn)}</div>
+        ${qVi ? `<div class="cvd-q-vi">${esc(qVi)}</div>` : (card.applies_to ? `<div class="small muted">${esc(card.applies_to)}</div>` : '')}
       </div>`;
 
       let bodyHtml = '';
@@ -20600,7 +20605,7 @@
     render();
     // Mở câu đầu: đọc to câu hỏi bằng tiếng Anh
     const s0 = cvDrillLive.sess;
-    if (s0 && s0.i < s0.items.length && !s0.items[s0.i].result && !s0.items[s0.i].answer) speak(cardFor(s0.items[s0.i].cardId).concept);
+    if (s0 && s0.i < s0.items.length && !s0.items[s0.i].result && !s0.items[s0.i].answer) speak(C.cardQuestion(cardFor(s0.items[s0.i].cardId), 'en'));
 
     view.onclick = async e => {
       const s = cvDrillLive.sess;
@@ -20618,7 +20623,7 @@
       if (!b) return;
       const it = cur;
       const act = b.dataset.act;
-      if (act === 'cvd-say-q' && it) { speak(cardFor(it.cardId).concept); return; }
+      if (act === 'cvd-say-q' && it) { speak(C.cardQuestion(cardFor(it.cardId), 'en')); return; }
       if (act === 'cvd-ask' && it) {
         const inp = $('#cvdDiscIn');
         const t = inp ? inp.value.trim() : '';
@@ -20661,7 +20666,7 @@
         render();
         window.scrollTo(0, 0);
         const nx = s.items[s.i];
-        if (nx && !nx.result && !nx.skipped) speak(cardFor(nx.cardId).concept);
+        if (nx && !nx.result && !nx.skipped) speak(C.cardQuestion(cardFor(nx.cardId), 'en'));
       }
     };
   }
@@ -20693,8 +20698,8 @@
     if (!agenda.length) { toast('Chưa có thẻ C++/JD để phỏng vấn thử.', 'bad'); return; }
     const items = agenda.map(a => ({ cardId: a.cardId, part: a.part, q: '', turns: [], left: MOCK_FOLLOWUPS[a.part] || 0, state: 'ask' }));
     const first = cardFor(items[0].cardId);
-    items[0].q = first.concept;
-    items[0].turns.push({ role: 'interviewer', text: MOCK_OPENING + ' ' + first.concept, lang: 'en' });
+    items[0].q = C.cardQuestion(first, 'en');
+    items[0].turns.push({ role: 'interviewer', text: MOCK_OPENING + ' ' + items[0].q, lang: 'en' });
     S.cvMock = { id: 'mock-' + Date.now(), day: today(), startedAt: Date.now(), i: 0, phase: 'run', items };
     save(true);
     mockSpeak(items[0].turns[0].text, 'en');
@@ -20756,7 +20761,7 @@
     try {
       rec.summary = await runAI('mock_summary', {
         minutes: Math.round(((rec.endedAt || Date.now()) - rec.startedAt) / 60000),
-        items: done.map(it => ({ part: it.part, question: cardFor(it.cardId).concept, lang: it.lang, score: it.skipped ? 1 : (it.result && it.result.score), comment: it.skipped ? 'Candidate said they did not know.' : (it.result && it.result.comment_vi) || '', answer: mockAnswerText(it) })),
+        items: done.map(it => ({ part: it.part, question: C.cardQuestion(cardFor(it.cardId), 'en'), lang: it.lang, score: it.skipped ? 1 : (it.result && it.result.score), comment: it.skipped ? 'Candidate said they did not know.' : (it.result && it.result.comment_vi) || '', answer: mockAnswerText(it) })),
       });
     } catch (e) {
       rec.summaryErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Viết lại tổng kết.' : 'AI chưa viết được tổng kết: ' + e.message;
@@ -20792,12 +20797,14 @@
     const nx = rec.items[rec.i];
     if (!nx) { if (ack) cur.turns.push({ role: 'interviewer', text: ack, lang: lang || 'en' }); mockFinish(rec, false); return; }
     const card = cardFor(nx.cardId);
-    const qLang = nextAsked ? (lang || 'en') : 'en';
-    nx.q = card.concept;
-    nx.turns = [Object.assign({ role: 'interviewer', text: (ack ? ack + ' ' : '') + (nextAsked || card.concept), lang: qLang },
+    // Không có câu AI hỏi lại (vd. bấm Bỏ qua): dùng câu hỏi soạn sẵn, tiếng Việt nếu người học đang nói tiếng Việt
+    const qLang = nextAsked ? (lang || 'en') : (lang === 'vi' && card.question_vi ? 'vi' : 'en');
+    const askText = nextAsked || C.cardQuestion(card, qLang);
+    nx.q = C.cardQuestion(card, 'en');
+    nx.turns = [Object.assign({ role: 'interviewer', text: (ack ? ack + ' ' : '') + askText, lang: qLang },
       ack && (lang || 'en') !== qLang ? { ack, ackLang: lang || 'en' } : {})];
     save(true);
-    mockSpeakSeq([[ack, lang], [nextAsked || card.concept, qLang]]);
+    mockSpeakSeq([[ack, lang], [askText, qLang]]);
   }
 
   async function mockCallReply(rec) {
@@ -20810,7 +20817,7 @@
     try {
       const r = await runAI('mock_reply', {
         card: cardFor(it.cardId), turns: it.turns, followupsLeft: it.left, lang: it.lang || 'en',
-        nextQuestion: nextIt ? cardFor(nextIt.cardId).concept : '',
+        nextQuestion: nextIt ? C.cardQuestion(cardFor(nextIt.cardId), it.lang) : '',
       });
       if (rec.phase !== 'run' || rec.items[rec.i] !== it) return;
       if (r.action === 'followup' && it.left > 0) {
@@ -20904,7 +20911,8 @@
         if (t.ack && t.text.startsWith(t.ack)) return aiBubble(t.ack, t.ackLang) + aiBubble(t.text.slice(t.ack.length).trim(), t.lang);
         return aiBubble(t.text, t.lang);
       }).join('');
-      const origQ = it.turns[0] && it.turns[0].text.indexOf(card.concept) < 0 ? `<div class="small muted mock-orig">Câu hỏi gốc: ${esc(card.concept)}</div>` : '';
+      const qEn = C.cardQuestion(card, 'en');
+      const origQ = it.turns[0] && it.turns[0].text.indexOf(qEn) < 0 ? `<div class="small muted mock-orig">Câu hỏi gốc: ${esc(qEn)}</div>` : '';
       let foot = '';
       if (it.state === 'wait') {
         foot = it.replyErr

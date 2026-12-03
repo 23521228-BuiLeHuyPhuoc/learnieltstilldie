@@ -1775,3 +1775,49 @@ Sau đó họ nói rõ: mỗi câu được trả lời bằng tiếng Anh **ho�
 
 ### Chờ người dùng quyết
 - Có muốn mic tự đổi theo tiếng người phỏng vấn vừa dùng không? Hiện nút EN/VI giữ lựa chọn của người học.
+
+## Câu hỏi đầy đủ cho 188 thẻ C++ và JD (2026-12-03 tối, Claude làm trực tiếp)
+
+Người dùng phàn nàn: các câu hỏi "chẳng có đầu đuôi gì". Nguyên nhân là `concept` của thẻ chỉ là tiêu đề chủ đề, ví dụ "Stack vs heap memory" hay "std::atomic". Màn Luyện lại hiện nguyên tiêu đề đó làm câu hỏi, còn Phỏng vấn thử bảo AI hỏi đúng nghĩa tiêu đề. Đề không nói phải trả lời tới đâu, nhưng lúc chấm AI lại đòi đủ các ý trong `key_points`. Có 266/360 thẻ của tab Phỏng vấn theo CV bị như vậy: 162/172 thẻ CV, 90/119 thẻ C++, 14/69 thẻ JD. Người dùng chọn làm C++ và JD trước.
+
+### Đã làm
+- **Dữ liệu:** 188 thẻ track `cpp` (119 thẻ C++ và 69 thẻ JD) có thêm hai trường, đặt ngay sau `concept`:
+  - `question`: câu hỏi phỏng vấn tiếng Anh.
+  - `question_vi`: bản tiếng Việt.
+  - Claude tự viết từng câu, bám đúng `key_points` để hỏi gì chấm nấy.
+  - Thẻ hành vi hỏi rõ phạm vi, ví dụ "Tell me about yourself: your studies, what you have built, and why you are applying for this C++ internship."
+- **Logic:** `C.cardQuestion(card, lang)` trong `js/core.js`. `vi` thì lấy `question_vi`, thiếu thì lùi về `question` rồi `concept`.
+- **Màn Luyện:**
+  - Hiện câu hỏi tiếng Anh, bên dưới là bản tiếng Việt.
+  - `concept` lùi thành nhãn nhỏ phía trên.
+  - Nút Nghe đọc câu hỏi thật.
+  - Phần "Bàn luận thêm" gửi câu hỏi thật cho AI.
+- **Trang Đọc lý thuyết:** mỗi thẻ có ô "Câu hỏi phỏng vấn" (Anh và Việt). Nút loa đọc câu hỏi.
+- **Phỏng vấn thử:**
+  - Câu mở đầu và câu kế đều dùng câu hỏi thật. Khi người học đang nói tiếng Việt thì gửi `question_vi` cho `mock_reply`.
+  - Bấm bỏ qua câu thì dùng câu soạn sẵn đúng tiếng.
+  - "Câu hỏi gốc" là `question` tiếng Anh.
+  - Tổng kết gửi câu hỏi thật.
+- **Prompt `grade_cv_answer`:**
+  - Dùng `question` làm "Interview question".
+  - Thẻ có `question` thì thêm luật: ý nào trong thẻ mà câu hỏi không hỏi thì chỉ là điểm cộng, không tính là thiếu.
+- **Kiểm nội dung (`server/content.js`):**
+  - `question`/`question_vi` phải là câu hoàn chỉnh, kết thúc bằng "?" hoặc ".", và phải đi cùng nhau.
+  - Báo lỗi thời được sửa luôn hai trường này.
+  - `docs/cap-nhat-the-kien-thuc.md` có thêm dòng mô tả hai trường.
+
+### Claude đã kiểm
+- `node --check` các file đã sửa. Mọi file trong `tests/` không có ✗. `check-content.js` đạt (550 thẻ).
+- Test mới:
+  - `cardQuestion`.
+  - Đủ 188 thẻ có câu hỏi Anh và Việt, không trùng, không còn là nhãn.
+  - `validateItem` với `question`.
+  - `grade_cv_answer` có câu hỏi thật và luật chấm theo câu hỏi.
+- Thử trên 8782 (dữ liệu thử, AI giả), console không lỗi:
+  - Màn Luyện chủ đề Bộ nhớ hiện đủ câu hỏi Anh và Việt.
+  - Trang Đọc SIP hiện ô câu hỏi.
+  - Phỏng vấn thử mới: câu 1 là câu giới thiệu đầy đủ. Bỏ qua thì câu 2 là câu hỏi thật, không hiện "Câu hỏi gốc".
+- Chấm bằng AI thật trên 8782. agy của dữ liệu thử được trỏ tạm sang agy thật, xong đã trả về đường dẫn giả. Câu "memory layout" trả lời tiếng Việt, chỉ nói stack và heap → 3/5. AI chữa đúng các vùng mà câu hỏi đã nêu (text, data, BSS), giải thích bằng tiếng Việt và có câu mẫu Anh, Việt.
+
+### Còn lại
+- 162 thẻ CV web (track `cv`) vẫn chỉ có tiêu đề. Đợt sau viết `question`/`question_vi` cho chúng theo cùng cách (thẻ dự án nêu rõ bối cảnh trong code CopyPro/Travel Booking).

@@ -20,7 +20,8 @@ Mỗi thẻ có đúng các trường sau, theo thứ tự này:
 |---|---|
 | `id` | Không đổi sau khi tạo, vì điểm từng khái niệm (`state.concepts`) và câu đã hỏi (`state.askedQs`) gắn theo id. Tiền tố theo track: `rn-`, `js-` hoặc `ts-`, `oop-`, `dsa-`. |
 | `track` | Một khóa trong `tracks`: `rn`, `js`, `oop`, `dsa`. `project` dành riêng cho "Dự án của bạn", không dùng cho thẻ. |
-| `concept` | Tên khái niệm, tiếng Việt, ngắn. |
+| `concept` | Tên khái niệm, tiếng Việt, ngắn. Chỉ là tiêu đề, không phải câu hỏi. |
+| `question`, `question_vi` | (Có ở 188 thẻ C++ và JD, track `cpp`.) Câu hỏi phỏng vấn đầy đủ bằng tiếng Anh và bản tiếng Việt, kết thúc bằng "?" hoặc ".". Câu hỏi phải hỏi đúng những gì `key_points` chấm: sửa `key_points` thì xem lại câu hỏi cho khớp. Màn Luyện, Phỏng vấn thử và prompt chấm `grade_cv_answer` dùng câu này thay cho `concept`. |
 | `summary` | 2–3 câu, đúng và đủ để AI hỏi. |
 | `key_points` | 3–5 ý chính. AI chấm theo các ý này, nên mỗi ý phải kiểm chứng được trong nguồn. |
 | `pitfalls` | 2–3 lỗi hay gặp. AI dùng chúng để hỏi vặn. |

@@ -95,9 +95,9 @@ function editableFieldsFor(kind, currentItem) {
       ? ['title', 'summary', 'doneWhen', 'cardIds', 'objectives', 'exercise']
       : ['title', 'desc', 'doneWhen', 'cardIds'];
   }
-  // Thẻ có ví dụ code / trả lời mẫu tiếng Việt: sửa nội dung thì được sửa luôn hai trường này cho khớp
+  // Thẻ có câu hỏi đầy đủ / ví dụ code / trả lời mẫu tiếng Việt: sửa nội dung thì được sửa luôn các trường này cho khớp
   if (kind === 'card' && currentItem && typeof currentItem === 'object') {
-    return ALLOWED_FIELDS.card.concat(['example', 'answer_vi'].filter(k => k in currentItem));
+    return ALLOWED_FIELDS.card.concat(['question', 'question_vi', 'example', 'answer_vi'].filter(k => k in currentItem));
   }
   return ALLOWED_FIELDS[kind].slice();
 }
@@ -134,6 +134,10 @@ function validateItem(kind, item, ctx) {
       if (!/^https:\/\//.test(String(s || ''))) errors.push('nguồn phải là link https: ' + s);
     });
     if (!isDay(item.verified)) errors.push('verified phải dạng YYYY-MM-DD');
+    // Câu hỏi phỏng vấn đầy đủ (concept chỉ là tiêu đề): có thì phải là câu hoàn chỉnh, và có cả bản tiếng Việt
+    if (item.question !== undefined && !(nonEmpty(item.question) && /[?.]$/.test(item.question.trim()))) errors.push('question phải là câu hỏi đầy đủ, kết thúc bằng "?" hoặc "."');
+    if (item.question_vi !== undefined && !(nonEmpty(item.question_vi) && /[?.]$/.test(item.question_vi.trim()))) errors.push('question_vi phải là câu hỏi tiếng Việt đầy đủ, kết thúc bằng "?" hoặc "."');
+    if ((item.question !== undefined) !== (item.question_vi !== undefined)) errors.push('question và question_vi phải đi cùng nhau');
     if (item.answer_vi !== undefined && !nonEmpty(item.answer_vi)) errors.push('answer_vi phải là đoạn trả lời tiếng Việt không rỗng');
     if (item.example !== undefined && !nonEmpty(item.example)) errors.push('example trống');
   } else if (kind === 'milestone') {

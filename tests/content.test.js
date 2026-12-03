@@ -211,6 +211,14 @@ t('validateItem: kiểm schema đúng và bắt lỗi đủ 5 loại nội dung'
   assert.strictEqual(Content.validateItem('card', Object.assign({}, okCard, { key_points: ['Chỉ có 1 ý'] }), { tracks: { rn: 'RN' } }).ok, false);
   assert.strictEqual(Content.validateItem('card', Object.assign({}, okCard, { verified: '28-11-2026' }), { tracks: { rn: 'RN' } }).ok, false);
   assert.strictEqual(Content.validateItem('card', Object.assign({}, okCard, { track: 'unknown' }), { tracks: { rn: 'RN' } }).ok, false);
+  // Câu hỏi đầy đủ: phải là câu hoàn chỉnh và đi cùng bản tiếng Việt
+  const qCard = Object.assign({}, okCard, { question: 'What are the rules of hooks?', question_vi: 'Luật của hooks là gì?' });
+  assert.strictEqual(Content.validateItem('card', qCard, { tracks: { rn: 'RN' } }).ok, true);
+  assert.strictEqual(Content.validateItem('card', Object.assign({}, qCard, { question: 'Rules of hooks' }), { tracks: { rn: 'RN' } }).ok, false);
+  assert.strictEqual(Content.validateItem('card', Object.assign({}, qCard, { question_vi: '' }), { tracks: { rn: 'RN' } }).ok, false);
+  assert.strictEqual(Content.validateItem('card', Object.assign({}, okCard, { question: 'What are the rules of hooks?' }), { tracks: { rn: 'RN' } }).ok, false);
+  assert.ok(Content.editableFieldsFor('card', qCard).includes('question_vi'));
+  assert.ok(!Content.editableFieldsFor('card', okCard).includes('question'));
 
   // milestone
   const okMs = {

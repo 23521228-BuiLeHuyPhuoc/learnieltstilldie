@@ -304,6 +304,32 @@ t('answerLang: nhận câu trả lời tiếng Việt (có dấu, không dấu, 
   assert.strictEqual(C.answerLang('int* p = nullptr;', 'vi'), 'en');
 });
 
+t('cardQuestion: lấy câu hỏi đầy đủ theo tiếng, thiếu thì lùi về câu tiếng Anh rồi concept', () => {
+  const card = { id: 'x', concept: 'Stack vs heap memory', question: 'What is the difference between stack and heap?', question_vi: 'Stack và heap khác nhau thế nào?' };
+  assert.strictEqual(C.cardQuestion(card), 'What is the difference between stack and heap?');
+  assert.strictEqual(C.cardQuestion(card, 'en'), 'What is the difference between stack and heap?');
+  assert.strictEqual(C.cardQuestion(card, 'vi'), 'Stack và heap khác nhau thế nào?');
+  assert.strictEqual(C.cardQuestion({ concept: 'A', question: 'Q?' }, 'vi'), 'Q?');
+  assert.strictEqual(C.cardQuestion({ concept: 'JavaScript: closures' }, 'vi'), 'JavaScript: closures');
+  assert.strictEqual(C.cardQuestion({ id: 'y', question: '  ' }), 'y');
+  assert.strictEqual(C.cardQuestion(null), '');
+});
+
+t('dữ liệu thật: 188 thẻ C++ và JD đều có câu hỏi đầy đủ Anh + Việt, không còn chỉ là tiêu đề', () => {
+  const cpp = CARDS_DATA.cards.filter(c => c.track === 'cpp');
+  assert.strictEqual(cpp.length, 188);
+  const bad = cpp.filter(c => {
+    const q = String(c.question || '').trim(), v = String(c.question_vi || '').trim();
+    // Câu hỏi thật: kết thúc bằng ? hoặc ., đủ dài, có chữ thường (không phải nhãn kiểu "std::atomic"), bản Việt có dấu
+    return !/[?.]$/.test(q) || !/[?.]$/.test(v) || q.split(/\s+/).length < 6 || v.split(/\s+/).length < 6
+      || !/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(v) || q === v;
+  }).map(c => c.id);
+  assert.deepStrictEqual(bad, []);
+  // Mỗi câu hỏi là riêng của thẻ đó
+  assert.strictEqual(new Set(cpp.map(c => c.question)).size, cpp.length);
+  assert.strictEqual(new Set(cpp.map(c => c.question_vi)).size, cpp.length);
+});
+
 t('ivSanitizeReview: giữ chữa từng lỗi, câu mẫu tiếng còn lại và tiếng đã trả lời; bỏ mục hỏng', () => {
   const r = C.ivSanitizeReview({ score: 2, good: 'a', missing: 'b', model_answer: 'm', model_answer_alt: 'alt', lang: 'vi',
     mistakes: [{ said: 'x', kind: 'la', why_vi: 'vì', fix_vi: 'đúng' }, { said: 'y' }, null] });
