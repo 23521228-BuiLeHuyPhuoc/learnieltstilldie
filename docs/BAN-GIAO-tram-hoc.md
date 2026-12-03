@@ -1821,3 +1821,46 @@ Người dùng phàn nàn: các câu hỏi "chẳng có đầu đuôi gì". Nguy
 
 ### Còn lại
 - 162 thẻ CV web (track `cv`) vẫn chỉ có tiêu đề. Đợt sau viết `question`/`question_vi` cho chúng theo cùng cách (thẻ dự án nêu rõ bối cảnh trong code CopyPro/Travel Booking).
+
+## Hộp 1–5 và Ôn tập cho tab Phỏng vấn theo CV (2026-12-03 tối, Claude làm trực tiếp)
+Người học yêu cầu tab này có hộp như các mục ôn khác (DSA, Kotlin, Luồng dự án, Phòng phỏng vấn).
+
+### Đã làm
+- **Khối "Ôn tập" trên `#/phong-van-cv`** (giữa phần kế hoạch ngày và bảng chủ đề):
+  - Mỗi bộ một dòng: "CV (Motorola)" và "C++ & JD Endava". Mỗi dòng có số câu đã luyện, số câu vững (hộp 4–5), dải Hộp 1–5, số câu chưa luyện và nút "Ôn N câu".
+  - Danh sách gộp các câu đến hạn hoặc còn yếu của cả hai bộ, đến hạn trước. Mỗi dòng ghi câu hỏi (tiếng Việt nếu thẻ có `question_vi`), chủ đề, điểm lần trước, hạn ôn, nhãn "đến hạn ôn"/"còn yếu" và "Hộp n/5".
+  - Bấm một dòng thì mở lượt Ôn tập bắt đầu bằng đúng câu đó.
+  - Dùng chung `reviewSectionHtml`; hàm này có thêm tùy chọn `extra` (HTML thay cho dải hộp đơn) và hàm `boxStripHtml`.
+- **Lượt Ôn tập** `#/phong-van-cv/luyen?topic=on-cv` và `topic=on-cpp`:
+  - Chỉ hỏi câu trong danh sách Ôn tập: câu chưa làm hôm nay trước, rồi câu hôm nay vừa sai. Không thêm câu mới.
+  - Mỗi lượt tối đa 5 câu. Hết câu cần ôn thì báo "Không còn câu nào cần ôn".
+  - Màn "Xong 5 câu" có nút "Ôn tiếp (còn N câu cần ôn)".
+- **Sau khi chấm hoặc bấm xem đáp án:** hiện "Hộp n/5 · hỏi lại …" ngay dưới điểm.
+  - Màn "Xong 5 câu" có nhãn Hộp ở từng câu.
+  - Trang Đọc lý thuyết có nhãn Hộp cạnh điểm.
+  - Sửa luôn lỗi cũ: các dòng ở màn "Xong 5 câu" (là nút) bị lệch độ rộng.
+- **Luật hộp:** giữ nguyên `ivRecordAnswer` dùng chung với Phòng phỏng vấn.
+  - 4–5 điểm lên một hộp (lần đầu vào Hộp 2).
+  - 1–2 điểm, hoặc bấm xem đáp án, về Hộp 1.
+  - 3 điểm giữ nguyên hộp.
+  - Hạn ôn theo `IV_BOX_DAYS`: Hộp 1 là 1 ngày, rồi 3, 7, 14 ngày, Hộp 5 là 30 ngày.
+- **`js/core.js`:**
+  - `CV_REVIEW_CV`, `CV_REVIEW_CPP`, `cvIsReview`.
+  - `cvTopicStats` trả thêm `solid` theo chủ đề, và `bySet.*.solid`, `bySet.*.hop[1..5]`.
+  - `cvReviewList(cards, concepts, set, today)`.
+  - `cvDrillPick` nhận tham số `firstId` và xử lý lượt Ôn tập.
+  - `cvDrillTrack`/`cvTopicCards` hiểu hai id Ôn tập.
+- Màn hẹp (điện thoại): câu hỏi Ôn tập chiếm cả dòng, nhãn xuống dòng dưới.
+
+### Claude đã kiểm
+- `node --check` các file js đã sửa. Mọi file trong `tests/` không có ✗. `check-content.js` đạt.
+- `tests/cv-interview.test.js` lên 21 test. Test mới:
+  - Đếm hộp và số câu vững theo bộ, kể cả dữ liệu cũ không có `box`.
+  - `cvReviewList`: đúng bộ, đúng thứ tự, khớp số "cần ôn".
+  - `cvDrillPick` lượt Ôn tập: chỉ câu cần ôn, `firstId` đứng đầu, lượt rỗng khi không có gì để ôn.
+- Thử trên 8782 (dữ liệu thử), cả màn rộng và màn điện thoại 375px:
+  - Dải hộp của hai bộ hiện đúng.
+  - Bấm câu "C++ build" thì lượt Ôn tập mở đúng câu đó.
+  - Xem đáp án thì hiện "Hộp 1/5 · hỏi lại ngày mai".
+  - Xong 5 câu thì hiện "Ôn tiếp (còn 7 câu cần ôn)".
+  - Trang Đọc C++ nền tảng có nhãn Hộp.

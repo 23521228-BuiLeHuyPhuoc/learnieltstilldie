@@ -1129,10 +1129,13 @@
   const page = (html, cls) => { const a = animateNext ? ' animate' : ''; animateNext = false; return `<div class="page ${cls || ''}${a}">${html}</div>`; };
   // Khối "Ôn tập" dùng chung cho DSA, Kotlin, Speaking/Writing: các mục đến hạn hoặc còn yếu, kèm hộp hiện tại
   const REVIEW_REASON = { 'den-han': ['warn', 'đến hạn ôn'], 'con-yeu': ['bad', 'còn yếu'], 'chua-xong': ['bad', 'làm dở'], 'cau-sai': ['bad', 'có câu sai'], 'lam-kem': ['bad', 'điểm thấp'] };
+  // Dải Hộp 1–5 (số mục đang ở mỗi hộp); tail là HTML thêm ở cuối dải
+  const boxStripHtml = (hop, tail) => `<div class="iv-boxes">${[1, 2, 3, 4, 5].map(b => `<span class="iv-box b${b}" title="Hộp ${b}: ôn lại sau ${C.IV_BOX_DAYS[b]} ngày">Hộp ${b} <b>${(hop && hop[b]) || 0}</b></span>`).join('')}${tail || ''}</div>`;
+  // o.extra: HTML đặt dưới mô tả thay cho dải hộp (khi một trang có nhiều bộ, mỗi bộ một dải)
   function reviewSectionHtml(o) {
     const items = o.items || [];
     const max = o.max || 10;
-    const boxes = o.boxes ? `<div class="iv-boxes">${[1, 2, 3, 4, 5].map(b => `<span class="iv-box b${b}" title="Hộp ${b}: ôn lại sau ${C.IV_BOX_DAYS[b]} ngày">Hộp ${b} <b>${o.boxes[b] || 0}</b></span>`).join('')}</div>` : '';
+    const boxes = o.extra || (o.boxes ? boxStripHtml(o.boxes) : '');
     const rows = items.slice(0, max).map(x => {
       const rs = REVIEW_REASON[x.reason] || ['soft', x.reason];
       return `<a class="list-row" href="${x.href}"><div class="title"><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</div><span class="badge ${rs[0]}">${rs[1]}</span>${x.srs ? `<span class="badge soft" title="Hộp càng cao càng nhớ chắc: hộp 1 ôn sau 1 ngày, hộp 5 sau 30 ngày">Hộp ${x.srs.box}/5</span>` : ''}<span class="chev">${I('chevron-right')}</span></a>`;
@@ -20139,11 +20142,20 @@
   function cvTopicTitle(topicId) {
     if (topicId === C.CV_DRILL_ALL) return 'Trộn các chủ đề CV';
     if (topicId === C.CV_DRILL_CPP) return 'Trộn các chủ đề C++ & JD Endava';
+    if (topicId === C.CV_REVIEW_CV) return 'Ôn tập CV';
+    if (topicId === C.CV_REVIEW_CPP) return 'Ôn tập C++ & JD Endava';
     const tp = C.cvTopicById(topicId);
     return tp ? tp.title : topicId;
   }
-  // Chủ đề hợp lệ của tab: một chủ đề trong CV_TOPICS hoặc hai id trộn 'all' (CV), 'cpp' (C++)
-  const cvTopicOk = id => id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || !!C.cvTopicById(id);
+  // Chủ đề hợp lệ của tab: một chủ đề trong CV_TOPICS, hai id trộn 'all' (CV), 'cpp' (C++) hoặc hai id Ôn tập 'on-cv', 'on-cpp'
+  const cvTopicOk = id => id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || C.cvIsReview(id) || !!C.cvTopicById(id);
+  // Hộp và hạn ôn của một thẻ sau khi chấm, ví dụ "Hộp 2/5 · hỏi lại sau 3 ngày (06/12)"
+  function cvBoxText(cardId, k) {
+    const st = C.ivCardState(S.concepts[cardId], k);
+    if (!st || !st.n) return '';
+    const con = C.diffDays(k, st.due);
+    return 'Hộp ' + st.box + '/5 · ' + (con <= 0 ? 'hỏi lại ngay hôm nay' : con === 1 ? 'hỏi lại ngày mai' : 'hỏi lại sau ' + con + ' ngày (' + viDate(st.due).slice(0, 5) + ')');
+  }
   function cvDrillUnfinished() {
     const s = cvDrillLive.sess;
     return s && s.items.some(it => !it.result && !it.skipped) ? s : null;
@@ -20230,6 +20242,33 @@
       </div>
     </section>`;
 
+    // Ôn tập: mỗi bộ một dải Hộp 1–5 và nút Ôn; danh sách gộp các câu đến hạn hoặc còn yếu của cả hai bộ
+    const sets = [
+      { set: 'cv', review: C.CV_REVIEW_CV, label: 'CV (Motorola)', bs: stats.bySet.cv },
+      { set: 'cpp', review: C.CV_REVIEW_CPP, label: 'C++ & JD Endava', bs: stats.bySet.cpp },
+    ].filter(x => x.bs.total).map(x => Object.assign(x, { list: C.cvReviewList(CARDS.cards, S.concepts, x.set, k) }));
+    const revAll = sets.flatMap(x => x.list.map(r => Object.assign({}, r, { review: x.review })))
+      .sort((a, b) => (a.reason === b.reason ? 0 : a.reason === 'den-han' ? -1 : 1) || (a.state.box - b.state.box) || (a.state.last - b.state.last));
+    const setsHtml = `<div class="card cvd-rev-sets">${sets.map(x => `<div class="cvd-rev-set">
+        <div class="cvd-rev-name"><b>${esc(x.label)}</b><span class="small muted">${x.bs.practiced}/${x.bs.total} câu đã luyện · ${x.bs.solid} câu vững (hộp 4–5)</span></div>
+        ${boxStripHtml(x.bs.hop, x.bs.total - x.bs.practiced ? `<span class="small muted">· ${x.bs.total - x.bs.practiced} câu chưa luyện</span>` : '')}
+        ${x.list.length
+          ? `<a class="btn sm primary cvd-rev-go" href="#/phong-van-cv/luyen?topic=${x.review}&new=1">${I('rotate-ccw')}<span>Ôn ${Math.min(x.list.length, CV_DRILL_N)} câu</span></a>`
+          : '<span class="small muted cvd-rev-go">Chưa có câu cần ôn</span>'}
+      </div>`).join('')}</div>`;
+    const reviewHtml = `<section class="cv-block cvd-review">${reviewSectionHtml({
+      extra: setsHtml,
+      desc: 'Câu đã chấm được xếp vào 5 hộp: được 4–5 điểm thì lên một hộp, 1–2 điểm (hoặc bấm xem đáp án) thì về Hộp 1, 3 điểm giữ nguyên. Hộp càng cao càng lâu mới hỏi lại: Hộp 1 sau 1 ngày, rồi 3, 7, 14, Hộp 5 sau 30 ngày. Bấm Ôn để hỏi lại các câu đến hạn hoặc còn yếu, hoặc bấm thẳng một câu bên dưới.',
+      empty: 'Chưa có câu nào cần ôn. Luyện vài câu ở trên, câu điểm thấp và câu đến hạn sẽ vào đây.',
+      items: revAll.map(x => ({
+        href: '#/phong-van-cv/luyen?topic=' + x.review + '&first=' + encodeURIComponent(x.card.id) + '&new=1',
+        title: C.cardQuestion(x.card, 'vi'),
+        sub: (x.topic ? x.topic.title + ' · ' : '') + 'Lần trước ' + x.state.last + '/5 · ' + (x.state.day === k ? 'vừa luyện hôm nay' : x.state.due <= k ? 'đến hạn' : 'ôn lại ' + viDate(x.state.due).slice(0, 5)),
+        reason: x.reason,
+        srs: x.state,
+      })),
+    })}</section>`;
+
     const moreHtml = `<section class="cv-block">
       <div class="section-title">${I('sparkles')}Luyện thêm</div>
       <div class="card">
@@ -20241,11 +20280,11 @@
       </div>
     </section>`;
 
-    view.innerHTML = page(`${headerHtml}${heroHtml}${todayHtml}${tableHtml}${moreHtml}`);
+    view.innerHTML = page(`${headerHtml}${heroHtml}${todayHtml}${reviewHtml}${tableHtml}${moreHtml}`);
   }
 
-  function cvDrillNew(topic) {
-    const ids = C.cvDrillPick(CARDS.cards, S.concepts, topic, CV_DRILL_N, today());
+  function cvDrillNew(topic, firstId) {
+    const ids = C.cvDrillPick(CARDS.cards, S.concepts, topic, CV_DRILL_N, today(), firstId);
     cvDrillLive.sess = ids.length
       ? { id: Date.now().toString(36), topic, i: 0, items: ids.map(cardId => ({ cardId, answer: '', result: null, skipped: false, busy: false, error: '' })) }
       : null;
@@ -20350,7 +20389,7 @@
       const st = C.ivCardState(S.concepts[c.id], k);
       if (!st || !st.n) return '<span class="badge soft">Chưa luyện</span>';
       const cls = st.last >= 4 ? 'ok' : st.last >= 3 ? 'warn' : 'bad';
-      return `<span class="badge ${cls}" title="Điểm lần chấm gần nhất">${st.last}/5</span>${dueIds.has(c.id) ? '<span class="badge warn">cần ôn</span>' : ''}`;
+      return `<span class="badge ${cls}" title="Điểm lần chấm gần nhất">${st.last}/5</span><span class="badge soft" title="${esc(cvBoxText(c.id, k))}">Hộp ${st.box}/5</span>${dueIds.has(c.id) ? '<span class="badge warn">cần ôn</span>' : ''}`;
     };
     let lastTopic = '';
     const toc = cards.map((c, i) => {
@@ -20414,14 +20453,17 @@
     const rawTopic = q.get('topic') || C.CV_DRILL_ALL;
     const topic = cvTopicOk(rawTopic) ? rawTopic : C.CV_DRILL_ALL;
     let sess = cvDrillLive.sess;
-    if (q.get('new') === '1' || !sess || sess.topic !== topic) sess = cvDrillNew(topic);
-    // Bỏ &new=1 khỏi địa chỉ để F5 hay quay lại không tạo lượt mới
+    if (q.get('new') === '1' || !sess || sess.topic !== topic) sess = cvDrillNew(topic, q.get('new') === '1' ? q.get('first') : '');
+    // Bỏ &new=1 (và &first=) khỏi địa chỉ để F5 hay quay lại không tạo lượt mới
     if (q.get('new') === '1') { try { history.replaceState(null, '', '#/phong-van-cv/luyen?topic=' + encodeURIComponent(topic)); } catch (e) { /* bỏ qua */ } }
     const backBar = `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a>${C.cvTopicById(topic) ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(topic)}">${I('book-open')}<span>Đọc lý thuyết</span></a>` : ''}</div>`;
-    const isMix = topic === C.CV_DRILL_ALL || topic === C.CV_DRILL_CPP;
+    const isReview = C.cvIsReview(topic);
+    const isMix = isReview || topic === C.CV_DRILL_ALL || topic === C.CV_DRILL_CPP;
     const isCpp = C.cvDrillTrack(topic) === 'cpp';
     if (!sess) {
-      view.innerHTML = page(`${backBar}<div class="card card-pad empty">Chủ đề này chưa có câu hỏi.</div>`);
+      view.innerHTML = page(`${backBar}<div class="card card-pad empty">${isReview
+        ? `Không còn câu nào cần ôn trong ${esc(cvTopicTitle(topic))}. Câu đã ôn sẽ quay lại khi đến hạn của hộp.<div class="row" style="justify-content:center;margin-top:10px"><a class="btn" href="#/phong-van-cv">Về Phỏng vấn theo CV</a></div>`
+        : 'Chủ đề này chưa có câu hỏi.'}</div>`);
       return;
     }
 
@@ -20466,16 +20508,23 @@
       if (s.i >= total) {
         const graded = s.items.filter(x => x.result);
         const avg = graded.length ? Math.round(graded.reduce((a, x) => a + x.result.score, 0) / graded.length * 10) / 10 : 0;
+        const kd = today();
         const rows = s.items.map((x, idx) => {
           const card = cardFor(x.cardId);
-          return `<button type="button" class="list-row" data-cvd-go="${idx}"><div class="title"><b>${esc(card.concept)}</b><span>${x.result ? esc(x.result.comment_vi) : x.skipped ? 'Bạn chọn xem đáp án' : 'Chưa trả lời'}</span></div>${x.result ? `<span class="score-chip">${x.result.score}<small>/5</small></span>` : '<span class="badge bad">Bỏ qua</span>'}</button>`;
+          const st = (x.result || x.skipped) ? C.ivCardState(S.concepts[x.cardId], kd) : null;
+          return `<button type="button" class="list-row" data-cvd-go="${idx}"><div class="title"><b>${esc(card.concept)}</b><span>${x.result ? esc(x.result.comment_vi) : x.skipped ? 'Bạn chọn xem đáp án' : 'Chưa trả lời'}</span></div>${st && st.n ? `<span class="badge soft" title="${esc(cvBoxText(x.cardId, kd))}">Hộp ${st.box}/5</span>` : ''}${x.result ? `<span class="score-chip">${x.result.score}<small>/5</small></span>` : '<span class="badge bad">Bỏ qua</span>'}</button>`;
         }).join('');
+        // Lượt Ôn tập: còn bao nhiêu câu cần ôn (kể cả câu vừa sai) để biết có nên ôn tiếp
+        const conOn = isReview ? C.cvReviewList(CARDS.cards, S.concepts, C.cvDrillTrack(s.topic), kd).length : 0;
+        const nextBtn = isReview
+          ? (conOn ? `<a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('rotate-ccw')}<span>Ôn tiếp (còn ${conOn} câu cần ôn)</span></a>` : '<span class="badge ok">Đã ôn hết câu cần ôn</span>')
+          : `<a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('play')}<span>Luyện tiếp ${CV_DRILL_N} câu</span></a>`;
         view.innerHTML = page(`${head}
           <div class="card card-pad cvd-done">
             <h3>Xong ${total} câu${graded.length ? ` · điểm TB ${avg.toFixed(1)}/5` : ''}</h3>
-            <p class="small muted">Câu dưới 4 điểm sẽ quay lại ở các lượt sau (ngày mai hoặc khi bạn bấm Luyện tiếp).</p>
+            <p class="small muted">Câu 4–5 điểm lên một hộp và giãn lịch ôn; câu 1–2 điểm về Hộp 1 và quay lại ngày mai (hoặc ngay khi bạn bấm Ôn tập).</p>
             <div class="row" style="gap:8px;flex-wrap:wrap">
-              <a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('play')}<span>Luyện tiếp ${CV_DRILL_N} câu</span></a>
+              ${nextBtn}
               <a class="btn ghost" href="#/phong-van-cv">Về Phỏng vấn theo CV</a>
             </div>
           </div>
@@ -20520,6 +20569,7 @@
       } else if (it.skipped) {
         bodyHtml = `<div class="card card-pad cvd-res">
           <p class="small muted">Bạn chọn xem đáp án: câu này tính 1 điểm để được hỏi lại sớm. Đọc kỹ ý chính rồi thử nói lại bằng lời của mình.</p>
+          ${cvBoxText(it.cardId, today()) ? `<div class="cvd-box-note">${I('archive')}<span>${esc(cvBoxText(it.cardId, today()))}</span></div>` : ''}
           ${answerKeyHtml(card, true)}
         </div>`;
       } else {
@@ -20555,6 +20605,7 @@
           </div>`;
         bodyHtml = `<div class="card card-pad cvd-res">
           <div class="cvd-score-row"><span class="cvd-score ${scCls}">${r.score}<small>/5</small></span><span class="cvd-comment iv-md">${mdInline(r.comment_vi)}</span></div>
+          ${cvBoxText(it.cardId, today()) ? `<div class="cvd-box-note">${I('archive')}<span>${esc(cvBoxText(it.cardId, today()))}</span></div>` : ''}
           ${covered.length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div>${listHtml(covered, 'ok')}</div>` : ''}
           ${mistakes.length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Chữa từng lỗi</div>${mistakesHtml(mistakes)}</div>` : ''}
           ${oldMissing}${oldWrong}

@@ -7686,6 +7686,11 @@
   // Hai id giả cho lượt luyện trộn: 'all' = mọi chủ đề CV (track cv), 'cpp' = mọi chủ đề C++ (track cpp)
   const CV_DRILL_ALL = 'all';
   const CV_DRILL_CPP = 'cpp';
+  // Hai id giả cho lượt Ôn tập: chỉ hỏi lại thẻ đã luyện mà đến hạn hoặc còn yếu của bộ CV ('on-cv') hay bộ C++ & JD ('on-cpp')
+  const CV_REVIEW_CV = 'on-cv';
+  const CV_REVIEW_CPP = 'on-cpp';
+  const cvIsReview = id => id === CV_REVIEW_CV || id === CV_REVIEW_CPP;
+  const cvIsMix = id => id === CV_DRILL_ALL || id === CV_DRILL_CPP || cvIsReview(id);
   const cvTopicTrack = tp => (tp && tp.track) || 'cv';
   function cvTopicById(id) {
     return CV_TOPICS.find(t => t.id === id) || null;
@@ -7696,45 +7701,57 @@
   }
   // Track thẻ của một lượt luyện: 'cpp' (trộn C++ hoặc một chủ đề C++) hay 'cv'
   function cvDrillTrack(topicId) {
-    if (topicId === CV_DRILL_CPP) return 'cpp';
-    if (topicId === CV_DRILL_ALL) return 'cv';
+    if (topicId === CV_DRILL_CPP || topicId === CV_REVIEW_CPP) return 'cpp';
+    if (topicId === CV_DRILL_ALL || topicId === CV_REVIEW_CV) return 'cv';
     return cvTopicTrack(cvTopicById(topicId));
   }
-  // Thẻ của một chủ đề; 'all' = mọi thẻ cv thuộc một chủ đề CV, 'cpp' = mọi thẻ cpp thuộc một chủ đề C++. Chủ đề lạ trả [].
+  // Thẻ của một chủ đề; 'all'/'on-cv' = mọi thẻ cv thuộc một chủ đề CV, 'cpp'/'on-cpp' = mọi thẻ cpp thuộc một chủ đề C++. Chủ đề lạ trả [].
   function cvTopicCards(cards, topicId) {
     const list = (Array.isArray(cards) ? cards : []).filter(c => c && c.id);
-    if (topicId === CV_DRILL_ALL || topicId === CV_DRILL_CPP) {
+    if (cvIsMix(topicId)) {
       const tr = cvDrillTrack(topicId);
       return list.filter(c => { const tp = c.track === tr && cvTopicOfCard(c.id); return !!tp && cvTopicTrack(tp) === tr; });
     }
     const tp = cvTopicById(topicId);
     return tp ? list.filter(c => c.track === cvTopicTrack(tp) && String(c.id).startsWith(tp.prefix)) : [];
   }
-  // Bảng chủ đề: tổng thẻ, đã luyện (đã chấm ít nhất 1 lần), điểm TB (trung bình điểm lần gần nhất), cần ôn (đến hạn hoặc còn yếu).
-  // bySet: số tổng riêng của bộ CV (track cv) và bộ C++ (track cpp).
+  // Bảng chủ đề: tổng thẻ, đã luyện (đã chấm ít nhất 1 lần), điểm TB (trung bình điểm lần gần nhất), cần ôn (đến hạn hoặc còn yếu),
+  // vững (hộp 4–5). bySet: số tổng riêng của bộ CV (track cv) và bộ C++ (track cpp), kèm hop[1..5] = số thẻ đã luyện đang ở mỗi hộp.
   function cvTopicStats(cards, concepts, today) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
     let total = 0, practiced = 0, due = 0;
-    const bySet = { cv: { total: 0, practiced: 0, due: 0 }, cpp: { total: 0, practiced: 0, due: 0 } };
+    const set0 = () => ({ total: 0, practiced: 0, due: 0, solid: 0, hop: [0, 0, 0, 0, 0, 0] });
+    const bySet = { cv: set0(), cpp: set0() };
     const topics = CV_TOPICS.map(tp => {
       const list = cvTopicCards(cards, tp.id);
-      let p = 0, sum = 0, d = 0;
+      const tr = cvTopicTrack(tp);
+      let p = 0, sum = 0, d = 0, v = 0;
       list.forEach(c => {
         const st = ivCardState(cmap[c.id], k);
-        if (st && st.n) { p++; sum += st.last; }
+        if (st && st.n) { p++; sum += st.last; bySet[tr].hop[st.box]++; if (st.box >= 4) v++; }
         if (ivStateReviewReason(st, k)) d++;
       });
-      const tr = cvTopicTrack(tp);
       total += list.length; practiced += p; due += d;
-      bySet[tr].total += list.length; bySet[tr].practiced += p; bySet[tr].due += d;
-      return { id: tp.id, title: tp.title, group: tp.group, track: tr, total: list.length, practiced: p, avg: p ? Math.round(sum / p * 10) / 10 : null, due: d };
+      bySet[tr].total += list.length; bySet[tr].practiced += p; bySet[tr].due += d; bySet[tr].solid += v;
+      return { id: tp.id, title: tp.title, group: tp.group, track: tr, total: list.length, practiced: p, avg: p ? Math.round(sum / p * 10) / 10 : null, due: d, solid: v };
     }).filter(t => t.total > 0);
     return { topics, total, practiced, due, bySet };
   }
+  // Danh sách Ôn tập của tab Phỏng vấn theo CV cho một bộ ('cv' hoặc 'cpp'): thẻ đã luyện đến hạn hoặc còn yếu,
+  // cùng thứ tự với Phòng phỏng vấn (đến hạn trước, rồi hộp thấp, điểm thấp). Trả [{ card, state, reason, topic }].
+  function cvReviewList(cards, concepts, set, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const tr = set === 'cpp' ? 'cpp' : 'cv';
+    const pool = cvTopicCards(cards, tr === 'cpp' ? CV_DRILL_CPP : CV_DRILL_ALL);
+    return ivReviewList(pool, (concepts && typeof concepts === 'object') ? concepts : {}, tr, k)
+      .map(x => Object.assign({}, x, { topic: cvTopicOfCard(x.card.id) }));
+  }
   // Chọn n thẻ cho một lượt luyện: (1) đến hạn/còn yếu, (2) chưa học (lượt trộn 'all'/'cpp' thì xoay vòng qua các chủ đề),
   // (3) đã học chưa đến hạn (điểm thấp, hạn gần trước), (4) cuối cùng mới tới thẻ vừa chấm hôm nay.
-  function cvDrillPick(cards, concepts, topicId, n, today) {
+  // Lượt Ôn tập ('on-cv'/'on-cpp') chỉ lấy thẻ trong danh sách Ôn tập: chưa làm hôm nay trước, rồi thẻ hôm nay vừa sai.
+  // firstId (tùy chọn): thẻ được bấm trong danh sách Ôn tập, luôn đứng đầu nếu thuộc chủ đề.
+  function cvDrillPick(cards, concepts, topicId, n, today, firstId) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const want = Math.max(1, Math.round(Number(n) || 5));
     const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
@@ -7745,9 +7762,15 @@
     const out = [];
     const seen = new Set();
     const add = c => { if (out.length < want && c && !seen.has(c.id)) { seen.add(c.id); out.push(c.id); } };
-    ivReviewList(pool, cmap, track, k).filter(x => !doneToday(x.card)).forEach(x => add(x.card));
+    if (firstId) add(pool.find(c => c.id === firstId));
+    const review = ivReviewList(pool, cmap, track, k);
+    review.filter(x => !doneToday(x.card)).forEach(x => add(x.card));
+    if (cvIsReview(topicId)) {
+      review.filter(x => doneToday(x.card)).forEach(x => add(x.card));
+      return out;
+    }
     const fresh = pool.filter(c => { const st = stOf(c); return !st || !st.n; });
-    if (topicId === CV_DRILL_ALL || topicId === CV_DRILL_CPP) {
+    if (cvIsMix(topicId)) {
       const byTopic = CV_TOPICS.filter(tp => cvTopicTrack(tp) === track).map(tp => fresh.filter(c => String(c.id).startsWith(tp.prefix))).filter(a => a.length);
       for (let i = 0; out.length < want && byTopic.some(a => i < a.length); i++) byTopic.forEach(a => add(a[i]));
     } else {
@@ -7941,7 +7964,7 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaProgressText, syncMotorolaStep, planFocus,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats,
-    CV_TOPICS, CV_DRILL_ALL, CV_DRILL_CPP, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvDrillPick, cvDrillNote, studyPlanCardPool,
+    CV_TOPICS, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

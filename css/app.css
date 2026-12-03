@@ -9200,3 +9200,66 @@ pre.rn-q-code code {
   .cvd-btns { gap: 4px; }
   .cvd-btns .btn.sm { padding-left: 10px; padding-right: 10px; }
 }
+
+/* ---- Tab Phỏng vấn theo CV: khối Ôn tập (Hộp 1–5 cho bộ CV và bộ C++ & JD) ---- */
+.cvd-rev-sets {
+  margin: 0 0 10px;
+}
+.cvd-rev-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 14px;
+}
+.cvd-rev-set + .cvd-rev-set {
+  border-top: 1px solid var(--border);
+}
+.cvd-rev-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.cvd-rev-set .iv-boxes {
+  margin: 0;
+  flex: 2 1 320px;
+}
+.cvd-rev-go {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.cvd-box-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+.cvd-box-note svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+/* Màn "Xong 5 câu": các dòng là nút, cho rộng hết thẻ và canh trái như list-row thường */
+button.list-row[data-cvd-go] {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  cursor: pointer;
+}
+button.list-row[data-cvd-go]:last-child { border-bottom: 0; }
+button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
+/* Màn hẹp: câu hỏi Ôn tập chiếm cả dòng, nhãn "còn yếu"/"Hộp" xuống dòng dưới */
+@media (max-width: 600px) {
+  .cvd-review a.list-row { flex-wrap: wrap; gap: 6px 8px; }
+  .cvd-review a.list-row .title { flex-basis: 100%; }
+  .cvd-review a.list-row .chev { margin-left: auto; }
+}
