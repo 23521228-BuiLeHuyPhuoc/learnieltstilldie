@@ -8868,6 +8868,10 @@ pre.rn-q-code code {
 .gi-row.main { background: color-mix(in srgb, var(--ok) 7%, transparent); }
 .gi-row.playing { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .gi-row.playing .gi-play { border-color: var(--accent); color: var(--accent); }
+/* Giọng Kokoro: chờ máy soạn câu đầu */
+.gi-wait { display: none; }
+.gi-row.waiting .gi-wait { display: inline; }
+.gi-row.waiting .gi-play { animation: pulseDot 1.1s ease-in-out infinite; }
 .gi-name {
   display: flex;
   flex-direction: column;

@@ -1637,3 +1637,30 @@ Người dùng muốn ứng tuyển C++ Software Developer Intern ở Endava (TP
 ### Chờ người dùng quyết
 - Có thêm chủ đề nhỏ theo tin tuyển Endava không: Linux & Bash cơ bản, socket/TCP, telecom/5G cơ bản? Người dùng mới chỉ yêu cầu C++, nên chưa làm.
 - Có đưa 13 thẻ OOP (C++) tiếng Việt và thẻ DSA sẵn có vào nhóm C++ của tab không?
+
+## Giọng đọc Kokoro chạy trên máy (2026-12-03, Claude làm trực tiếp)
+Người dùng thấy mọi giọng của trình duyệt đều dở, chọn cách chạy giọng AI Kokoro trên máy và đồng ý tải 3 file (khoảng 370 MB) vào `E:\ai-thucchien-tts` (ngoài repo).
+### Cài ngoài repo (`E:\ai-thucchien-tts`)
+- `venv\` (Python 3.14 của máy) có `sherpa-onnx==2.0.3` (wheel `sherpa_onnx` 2,5 MB + `sherpa_onnx_core` 17,2 MB từ PyPI).
+- `models\kokoro-multi-lang-v1_0\` giải nén từ `kokoro-multi-lang-v1_0.tar.bz2` (release `tts-models` của k2-fsa/sherpa-onnx): Kokoro-82M v1.0, 54 giọng, dùng 28 giọng tiếng Anh.
+- Server tìm thư mục `ai-thucchien-tts` cạnh repo (nên worktree `E:\ai-thucchien-hoc` cũng thấy), hoặc Cài đặt `ttsDir`, hoặc biến `TRAM_TTS_DIR`.
+### Đã làm
+- **Vì sao phải tự chuyển chữ → âm vị (`server/tts-g2p.js`):** sherpa-onnx 2.0.3 đọc theo từ điển `lexicon-us-en.txt`/`lexicon-gb-en.txt` và **bỏ qua** mọi từ không có trong từ điển (log "OOV word skipped"), mà từ điển thiếu cả dạng số nhiều/quá khứ thường gặp (programs, wanted, dogs, companies, websites). Bỏ từ điển thì model không đọc gì.
+  - Chuẩn hóa: số, giờ (9:30), a.m./p.m., tiền ($25.50, $2.5 million), %, số thứ tự, năm, thập niên, số điện thoại, khoảng số (Q8–10), e.g./Mr./etc., C++, C#, .NET, `*.js`.
+  - Tra từ điển → ghép đuôi từ gốc có trong từ điển (-s/-es/-ies theo âm cuối, -ed, -ing, -er, -ly, -ness…, 's, n't, tiền tố re-/un-…) → tách camelCase (useState), gạch nối, từ ghép (frontend) → viết tắt chữ hoa đánh vần (API, CV; REST, CRUD đọc như từ) → từ không có nguyên âm đánh vần (html, npm) → tên lạ đọc theo quy tắc chữ → âm. Bảng `RESPELL` cho tên công nghệ hay gặp (JSON, Endava, Motorola, Zustand, tuple, deque…).
+  - "the" đọc ðə/ði theo âm sau, "a" là ɐ. Câu dài cắt ở dấu phẩy (tối đa 300 ký hiệu), câu ngắn gộp tới 200.
+  - Đo trên 1.527 câu tiếng Anh trong `data/`: chỉ 0,73% từ phải đoán bằng quy tắc (chủ yếu tên riêng, tên thư viện).
+- **`server/tts_kokoro.py`:** tiến trình nạp model một lần (khoảng 3 giây, khoảng 570 MB RAM), nhận âm vị qua stdin (JSON mỗi dòng, `GenerationConfig.tokens`), ghi WAV 24 kHz. Chạy bằng `python -I` (không nạp code từ thư mục hiện tại).
+- **`server/tts.js` (`Kokoro`):** tìm chỗ cài, danh sách giọng kèm hạng chất lượng theo VOICES.md của tác giả (Heart A, Bella A-, Nicole/Emma B-…), hàng đợi một tiến trình, gộp yêu cầu trùng, đệm WAV ở `<USER>/tts-cache` (tên băm `G2P_VERSION` + giọng + tốc độ + chữ, quá 500 MB thì xóa file dùng lâu nhất), tự tắt Python sau 10 phút không dùng. **Sửa cách đọc trong `tts-g2p.js` thì tăng `G2P_VERSION`** để không phát lại file cũ.
+- **API:** `GET /api/tts/status[?warm=1]` (danh sách giọng; `warm` nạp sẵn model), `GET /api/tts?voice=af_heart&speed=0.95&text=…` trả `audio/wav` (tối đa 600 ký tự). Cổng điện thoại 8787 dùng được (không nằm trong `Phone.blockedApi`).
+- **`js/core.js`:** giọng Kokoro mang tên `kokoro:<id>`; `isKokoroVoice`, `kokoroId`, `kokoroPartner` (người gọi mặc định: giọng Kokoro khác giới cùng vùng), `kokoroVoiceObjs`, `speechVoiceFor(role, chính, người gọi)`, `kokoroSpeed`, `kokoroChunks` (đoạn đầu dài cắt ở dấu phẩy để nghe sớm). `voiceScore` cho Kokoro 1 điểm: **không bao giờ tự chọn**, chỉ dùng khi người học chọn ở trang Thử giọng. `pickVoices` lấy giọng Kokoro khác giới làm người gọi khi giọng chính là Kokoro.
+- **`speak()` trong `js/app.js`:** giọng được chọn là Kokoro thì tải WAV từng câu và phát bằng `Audio` (soạn trước hai câu sau trong lúc đọc), `stopSpeak()` dừng cả Kokoro; Kokoro lỗi (chưa cài, server cũ, 4xx/5xx) thì phần còn lại đọc bằng giọng trình duyệt. Thêm `opts.onPlay`. Giữ 40 file gần nhất dạng objectURL để bấm nghe lại không phải tải lại. Đã chọn Kokoro thì mở app là gọi `warm`.
+- **Trang `#/giong`:** nhóm "Kokoro (đọc trên máy)" đứng đầu, xếp theo hạng, mỗi dòng ghi vùng, nam/nữ, hạng; đang chờ soạn câu đầu thì dòng nhấp nháy và ghi "đang soạn giọng…"; chưa dùng được thì ghi lý do. **Cài đặt:** ô chọn giọng có nhóm Kokoro.
+### Claude đã kiểm
+- `node --check`, mọi file trong `tests/` không có ✗ (thêm `tests/tts.test.js`: 22 test, dùng từ điển nhỏ viết tay, không chạy model), `check-content.js` đạt.
+- Đo trên máy này (Xeon E3-1505M, 4 luồng): soạn mất khoảng 0,7 thời lượng câu (khoảng 0,9 khi trình duyệt đang phát), lần đầu kể cả nạp model khoảng 5,6 giây, câu đã đệm trả trong khoảng 10 ms.
+- Thử trên 8782 (dữ liệu thử): nhóm Kokoro hiện đủ 28 giọng; Nghe Heart đọc hết 5 câu bằng Kokoro; chọn Heart làm giọng chính thì người gọi tự là Michael và "Nghe thử như đề Q8–10" đọc đúng hai giọng; giọng sai (400) thì tự đọc bằng giọng trình duyệt; Cài đặt hiện "Kokoro Heart · hạng A"; khung 375 px ổn, console không lỗi.
+- **Chưa kiểm:** tai người nghe (Claude không nghe được), học trên điện thoại với Kokoro.
+### Chờ người dùng quyết
+- Chọn giọng Kokoro nào làm giọng chính/người gọi (trên từng trình duyệt, ở `#/giong`).
+- Nếu thấy chậm: bản model int8 (khoảng 130 MB) nhanh hơn nhưng phải tải thêm, hỏi trước khi tải.

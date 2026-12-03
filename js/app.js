@@ -611,18 +611,102 @@
   const docLS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const ghiLS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* bỏ qua */ } };
   const tocDoDoc = () => { const r = Number(docLS(TOCDO_KEY)); return r >= 0.7 && r <= 1.3 ? r : 0.95; };
-  // Đọc tiếng Anh bằng giọng tự nhiên nhất có trong trình duyệt (C.pickVoices), đọc từng câu một.
+  // Giọng Kokoro của server (server/tts.js): hỏi một lần, trang Thử giọng và Cài đặt dùng. warm = bảo server nạp sẵn model.
+  let kokoroVoices = [];   // dạng giọng như của trình duyệt (C.kokoroVoiceObjs)
+  let kokoroState = null;  // { available, error } khi đã hỏi xong
+  let kokoroAsk = null;
+  function loadKokoroVoices(warm) {
+    if (!kokoroAsk || warm) {
+      kokoroAsk = fetch('/api/tts/status' + (warm ? '?warm=1' : '')).then(r => r.json()).then(j => {
+        kokoroState = { available: Boolean(j.available), error: String(j.error || '') };
+        kokoroVoices = j.available ? C.kokoroVoiceObjs(j.voices) : [];
+      }).catch(() => { kokoroState = { available: false, error: 'Không hỏi được server (server cũ hoặc đã tắt)' }; })
+        .then(() => voiceListeners.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } }));
+    }
+    return kokoroAsk;
+  }
+  const allVoices = () => voices.concat(kokoroVoices);
+  const voiceLabel = v => (v ? (v.kokoro || C.isKokoroVoice(v.name) ? 'Kokoro ' + C.voiceShortName(v) : v.name) : '');
+  // Đã chọn giọng Kokoro: nạp sẵn model ngay khi mở app để lần đọc đầu đỡ chờ
+  if (C.isKokoroVoice(docLS(GIONG_KEY)) || C.isKokoroVoice(docLS(GIONG2_KEY))) loadKokoroVoices(true);
+  // Đọc tiếng Anh. Giọng chọn ở trang Thử giọng: giọng Kokoro ('kokoro:af_heart', máy chủ trên máy soạn WAV, server/tts.js)
+  // hoặc giọng của trình duyệt (Web Speech, mặc định tự chọn giọng tự nhiên nhất bằng C.pickVoices). Đọc từng câu một.
   // opts.role = 'caller': giọng thứ hai (người gọi ở Q8–10). opts.voice: tên một giọng cụ thể (trang Thử giọng).
-  // Lượt đọc mới hủy lượt cũ (speakGen).
+  // opts.onPlay: gọi khi bắt đầu có tiếng (Kokoro phải chờ soạn câu đầu). Lượt đọc mới hủy lượt cũ (speakGen).
   let speakGen = 0;
+  let kokoroStop = null;   // dừng lượt đọc Kokoro đang chạy (tạm dừng audio, trả promise ngay)
   // Dừng hẳn: chỉ cancel() thì onend của câu đang đọc vẫn gọi đọc câu kế tiếp
-  function stopSpeak() { speakGen++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function stopSpeak() {
+    speakGen++;
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (kokoroStop) { const f = kokoroStop; kokoroStop = null; f(); }
+  }
   function speak(text, opts) {
     const o = opts || {};
+    if (!text) return Promise.resolve();
+    const lang = o.lang || 'en-US';
+    const want = o.voice || (/^en/i.test(lang) ? C.speechVoiceFor(o.role, docLS(GIONG_KEY), docLS(GIONG2_KEY)) : '');
+    if (C.isKokoroVoice(want) && /^en/i.test(lang)) {
+      stopSpeak();
+      return speakKokoro(String(text), C.kokoroId(want), o, speakGen);
+    }
+    stopSpeak();
+    return speakBrowser(text, o, speakGen);
+  }
+  // File WAV đã tải (objectURL), giữ khoảng 40 câu gần nhất để bấm nghe lại không phải tải lại
+  const kokoroBlobs = new Map();
+  function kokoroFetch(url) {
+    if (kokoroBlobs.has(url)) { const p = kokoroBlobs.get(url); kokoroBlobs.delete(url); kokoroBlobs.set(url, p); return p; }
+    const p = fetch(url).then(r => { if (!r.ok) throw new Error('Kokoro ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
+    kokoroBlobs.set(url, p);
+    p.catch(() => kokoroBlobs.delete(url));
+    if (kokoroBlobs.size > 40) {
+      const k = kokoroBlobs.keys().next().value;
+      const old = kokoroBlobs.get(k);
+      kokoroBlobs.delete(k);
+      old.then(u => URL.revokeObjectURL(u)).catch(() => {});
+    }
+    return p;
+  }
+  function speakKokoro(text, id, o, gen) {
+    return new Promise(res => {
+      const chunks = C.kokoroChunks(text);
+      const speed = C.kokoroSpeed(o.rate || tocDoDoc());
+      const urls = chunks.map(c => '/api/tts?voice=' + encodeURIComponent(id) + '&speed=' + speed + '&text=' + encodeURIComponent(c));
+      let done = false, audio = null, started = false;
+      const fin = () => { if (done) return; done = true; if (kokoroStop === stop) kokoroStop = null; res(); };
+      const stop = () => { if (audio) { try { audio.pause(); } catch (e) { /* bỏ qua */ } } fin(); };
+      kokoroStop = stop;
+      // Kokoro lỗi (chưa cài, server cũ, mất kết nối): phần còn lại đọc bằng giọng của trình duyệt
+      const fallback = from => {
+        if (done || gen !== speakGen) return fin();
+        if (kokoroStop === stop) kokoroStop = null;
+        speakBrowser(chunks.slice(from).join(' '), Object.assign({}, o, { voice: '' }), gen).then(fin);
+      };
+      const playAt = k => {
+        if (done || gen !== speakGen) return fin();
+        if (k >= urls.length) return fin();
+        kokoroFetch(urls[k]).then(src => {
+          if (done || gen !== speakGen) return fin();
+          // Soạn trước hai câu sau trong lúc đọc câu này (máy soạn mất khoảng 0,7–0,9 thời lượng câu, soạn lần lượt từng câu)
+          urls.slice(k + 1, k + 3).forEach(u => kokoroFetch(u).catch(() => {}));
+          const a = audio = new Audio(src);
+          let xong = false;
+          const tiep = () => { if (xong) return; xong = true; clearTimeout(tm); playAt(k + 1); };
+          const hong = () => { if (xong) return; xong = true; clearTimeout(tm); fallback(k); };
+          const tm = setTimeout(tiep, 60000);
+          a.onended = tiep;
+          a.onerror = hong;
+          a.play().then(() => { if (!started) { started = true; if (o.onPlay) { try { o.onPlay(); } catch (e) { /* bỏ qua */ } } } }).catch(hong);
+        }).catch(() => fallback(k));
+      };
+      playAt(0);   // gửi yêu cầu câu đầu trước để server soạn câu đầu trước
+      if (urls.length > 1) kokoroFetch(urls[1]).catch(() => {});
+    });
+  }
+  function speakBrowser(text, o, gen) {
     return new Promise(res => {
       if (!window.speechSynthesis || !text) return res();
-      speechSynthesis.cancel();
-      const gen = ++speakGen;
       const lang = o.lang || 'en-US';
       let v = o.voice ? voices.find(x => x.name === o.voice) || null : null;
       if (!v && /^en/i.test(lang)) { const p = C.pickVoices(voices, docLS(GIONG_KEY), docLS(GIONG2_KEY)); v = o.role === 'caller' ? p.alt : p.main; }
@@ -637,6 +721,7 @@
         const u = new SpeechSynthesisUtterance(chunks[i++]);
         u.lang = v ? v.lang : lang; u.rate = rate;
         if (v) u.voice = v;
+        if (i === 1 && o.onPlay) u.onstart = () => { try { o.onPlay(); } catch (e) { /* bỏ qua */ } };
         let xong = false;
         const tiep = () => { if (!xong) { xong = true; clearTimeout(tm); next(); } };
         u.onend = tiep; u.onerror = tiep;
@@ -19135,7 +19220,7 @@
   }
 
   // ================= THỬ GIỌNG ĐỌC (#/giong) =================
-  // Nghe thử mọi giọng tiếng Anh của trình duyệt, chọn giọng chính và giọng người gọi (Q8–10).
+  // Nghe thử giọng Kokoro (đọc trên máy, server/tts.js) và mọi giọng tiếng Anh của trình duyệt, chọn giọng chính và giọng người gọi (Q8–10).
   // Lựa chọn lưu ở localStorage (tram.giong, tram.giong2) nên tính riêng theo trình duyệt và theo cổng.
   const GIONG_MAU = [
     { id: 'read', label: 'Read aloud (Q1–2)', text: 'Thank you for calling Riverside Community Library. This week, we are open from nine a.m. to seven p.m., Monday through Friday. Please note that the reading room on the second floor will be closed on Thursday for maintenance. To renew a book, press one. To speak with a librarian, please stay on the line.' },
@@ -19146,7 +19231,8 @@
   ];
   const GIONG_VUNG = [['all', 'Tất cả'], ['us', 'Mỹ'], ['gb', 'Anh'], ['au', 'Úc'], ['ca', 'Canada'], ['other', 'Khác']];
   const GIONG_NHOM = [
-    ['natural', 'Tự nhiên (Natural/Online)', 'Giọng thần kinh của Edge, đọc qua mạng, nghe giống người thật nhất.'],
+    ['kokoro', 'Kokoro (đọc trên máy)', 'Giọng AI chạy ngay trên máy tính này: không cần mạng, trình duyệt nào cũng dùng được, cả trang học trên điện thoại cùng Wi-Fi. Lần đầu chờ vài giây để máy nạp giọng; câu đã đọc được lưu lại nên lần sau phát ngay. Hạng A–F là đánh giá của tác giả Kokoro.'],
+    ['natural', 'Tự nhiên (Natural/Online)', 'Giọng thần kinh của Edge, đọc qua mạng, nghe khá giống người thật.'],
     ['google', 'Google', 'Giọng của Chrome, đọc qua mạng.'],
     ['may', 'Giọng máy và giọng khác', 'Giọng cài trong Windows hoặc điện thoại, không cần mạng nhưng nghe rõ chất máy.'],
   ];
@@ -19158,31 +19244,40 @@
     const isEdge = /\bEdg\//.test(ua);
     const isWin = /Windows/i.test(ua);
     let playing = '';
+    let waiting = '';   // giọng Kokoro đang chờ máy soạn câu đầu
     let pairGen = 0;   // lượt "Nghe thử như đề" đang chạy; tăng lên để bỏ phần người gọi khi bấm Dừng/Nghe giọng khác/rời trang
     onCleanup(() => { pairGen++; });
+    loadKokoroVoices(true);
     const sampleText = () => {
       const m = GIONG_MAU.find(x => x.id === st.mau) || GIONG_MAU[0];
       return m.id === 'go' ? st.tuGo.trim() : m.text;
     };
-    const markPlaying = () => $$('[data-vrow]').forEach(r => r.classList.toggle('playing', r.dataset.vrow === playing));
-    async function play(name) {
+    const markPlaying = () => $$('[data-vrow]').forEach(r => {
+      r.classList.toggle('playing', r.dataset.vrow === playing);
+      r.classList.toggle('waiting', r.dataset.vrow === waiting);
+    });
+    async function playText(name, text) {
+      pairGen++;
+      playing = name; waiting = C.isKokoroVoice(name) ? name : ''; markPlaying();
+      await speak(text, { voice: name, onPlay: () => { if (waiting === name) { waiting = ''; markPlaying(); } } });
+      if (playing === name) { playing = ''; waiting = ''; markPlaying(); }
+    }
+    function play(name) {
       const text = sampleText();
       if (!text) { toast('Gõ một câu tiếng Anh vào ô trước đã.', 'bad'); return; }
-      pairGen++;
-      playing = name; markPlaying();
-      await speak(text, { voice: name });
-      if (playing === name) { playing = ''; markPlaying(); }
+      playText(name, text);
     }
 
     function render() {
-      const p = C.pickVoices(voices, docLS(GIONG_KEY), docLS(GIONG2_KEY));
+      const p = C.pickVoices(allVoices(), docLS(GIONG_KEY), docLS(GIONG2_KEY));
       const ranked = p.ranked;
       const mainName = p.main ? p.main.name : '';
       const altName = p.alt ? p.alt.name : '';
       const tuChonChinh = !ranked.some(v => v.name === docLS(GIONG_KEY));
       const tuChonGoi = !ranked.some(v => v.name === docLS(GIONG2_KEY) && v.name !== mainName);
-      const coTuNhien = ranked.some(v => C.voiceGroup(v) === 'natural');
-      const tag = (v, auto) => v ? `<b>${esc(C.voiceShortName(v))}</b> <span class="small muted">${esc(v.lang)}${auto ? ' · tự chọn' : ''}</span>` : '<span class="muted">chưa có</span>';
+      const coTuNhien = ranked.some(v => C.voiceGroup(v) === 'natural' || C.voiceGroup(v) === 'kokoro');
+      const gioiTinh = v => (v.gender === 'f' ? 'nữ' : 'nam');
+      const tag = (v, auto) => v ? `<b>${esc(voiceLabel(v).replace(/^Kokoro /, ''))}</b> <span class="small muted">${v.kokoro ? 'Kokoro · ' : ''}${esc(v.lang)}${auto ? ' · tự chọn' : ''}</span>` : '<span class="muted">chưa có</span>';
 
       let hint = '';
       if (!REMOTE && !coTuNhien && isWin && !isEdge) {
@@ -19205,15 +19300,23 @@
 
       const shown = ranked.filter(v => st.vung === 'all' || C.voiceRegion(v) === st.vung);
       const groupsHtml = GIONG_NHOM.map(([gid, gtitle, gdesc]) => {
-        const list = shown.filter(v => C.voiceGroup(v) === gid);
-        if (!list.length) return '';
+        // Kokoro giữ thứ tự server trả (theo hạng chất lượng, Heart hạng A đầu tiên)
+        const list = gid === 'kokoro' ? kokoroVoices.filter(v => shown.includes(v)) : shown.filter(v => C.voiceGroup(v) === gid);
+        if (!list.length) {
+          // Kokoro chưa dùng được: nói rõ vì sao (chưa cài, server cũ chưa có API)
+          return gid === 'kokoro' && kokoroState && !kokoroState.available
+            ? `<div class="section-title">${esc(gtitle)}</div><div class="card card-pad small muted">Chưa dùng được giọng Kokoro: ${esc(kokoroState.error || 'chưa cài')}.</div>` : '';
+        }
         const rows = list.map(v => {
           const isMain = v.name === mainName, isAlt = v.name === altName;
-          return `<div class="gi-row${isMain ? ' main' : ''}${playing === v.name ? ' playing' : ''}" data-vrow="${esc(v.name)}">
+          const sub = v.kokoro
+            ? `${esc(v.lang)} · ${gioiTinh(v)}${v.grade ? ' · hạng ' + esc(v.grade) : ''}`
+            : `${esc(v.lang)}${C.voiceIsChild(v) ? ' · giọng trẻ em' : ''}${v.name !== C.voiceShortName(v) ? ' · ' + esc(v.name) : ''}`;
+          return `<div class="gi-row${isMain ? ' main' : ''}${playing === v.name ? ' playing' : ''}${waiting === v.name ? ' waiting' : ''}" data-vrow="${esc(v.name)}">
             <button type="button" class="btn sm gi-play" data-vplay="${esc(v.name)}" title="Nghe thử">${I('play')}<span>Nghe</span></button>
             <div class="gi-name">
               <b>${esc(C.voiceShortName(v))}</b>
-              <span class="small muted">${esc(v.lang)}${C.voiceIsChild(v) ? ' · giọng trẻ em' : ''}${v.name !== C.voiceShortName(v) ? ' · ' + esc(v.name) : ''}</span>
+              <span class="small muted">${sub}<span class="gi-wait"> · đang soạn giọng…</span></span>
             </div>
             <div class="gi-acts">
               ${isMain ? `<span class="badge ok">${I('check')}Giọng chính</span>` : `<button type="button" class="btn sm ghost" data-vmain="${esc(v.name)}">Giọng chính</button>`}
@@ -19227,7 +19330,7 @@
       }).join('');
 
       view.innerHTML = page(`<div class="pf-top-bar"><a class="btn sm ghost" href="#/cai-dat">${I('chevron-left')}<span>Cài đặt</span></a></div>
-        ${head('Thử giọng đọc', 'Nghe thử từng giọng tiếng Anh có trong trình duyệt này rồi chọn giọng ưng ý. Mọi chỗ đọc tiếng Anh (Speaking, từ vựng, phỏng vấn) sẽ dùng giọng đó.', 'Cài đặt')}
+        ${head('Thử giọng đọc', 'Nghe thử giọng Kokoro (đọc trên máy) và các giọng tiếng Anh có trong trình duyệt này rồi chọn giọng ưng ý. Mọi chỗ đọc tiếng Anh (Speaking, từ vựng, phỏng vấn) sẽ dùng giọng đó.', 'Cài đặt')}
         ${hint}
         <div class="card card-pad gi-now">
           <div class="gi-now-row"><span class="gi-now-l">Giọng chính</span><span>${tag(p.main, tuChonChinh)}</span></div>
@@ -19237,7 +19340,7 @@
             <button type="button" class="btn sm ghost" data-act="gi-stop">${I('square')}<span>Dừng</span></button>
             <button type="button" class="btn sm ghost" data-act="gi-auto" ${tuChonChinh && tuChonGoi ? 'disabled' : ''}>${I('rotate-ccw')}<span>Về tự chọn</span></button>
           </div>
-          <p class="small muted gi-note">Lựa chọn chỉ lưu trên trình duyệt này: Chrome và Edge lưu riêng, trang học trên điện thoại dùng giọng của điện thoại.</p>
+          <p class="small muted gi-note">Lựa chọn chỉ lưu trên trình duyệt này: Chrome, Edge và trang học trên điện thoại chọn riêng. Giọng Kokoro do máy tính đọc nên trình duyệt nào cũng chọn được; khi máy đọc lỗi thì tự quay về giọng của trình duyệt.</p>
         </div>
         <div class="card card-pad gi-ctrl">
           <div class="gi-ctrl-l">Câu mẫu</div>
@@ -19246,9 +19349,10 @@
           <div class="gi-ctrl-l">Giọng vùng</div>
           ${vungHtml}
         </div>
-        ${!window.speechSynthesis ? '<div class="card card-pad empty">Trình duyệt này không hỗ trợ đọc tiếng Anh (Web Speech).</div>'
-          : !ranked.length ? '<div class="card card-pad empty">Đang nạp danh sách giọng… Nếu chờ lâu mà vẫn trống, trình duyệt này chưa có giọng tiếng Anh nào.</div>'
-            : groupsHtml || '<div class="card card-pad empty small">Không có giọng nào thuộc vùng này.</div>'}`);
+        ${groupsHtml}
+        ${!window.speechSynthesis ? '<div class="card card-pad empty small">Trình duyệt này không có giọng đọc riêng (Web Speech), chỉ dùng được giọng Kokoro.</div>'
+          : !ranked.some(v => !v.kokoro) ? '<div class="card card-pad empty small">Đang nạp giọng của trình duyệt… Nếu chờ lâu mà vẫn trống, trình duyệt này chưa có giọng tiếng Anh nào.</div>'
+            : groupsHtml ? '' : '<div class="card card-pad empty small">Không có giọng nào thuộc vùng này.</div>'}`);
 
       const rate = $('#giRate');
       const showRate = () => { const o = $('#giRateOut'); if (o && rate) o.textContent = '×' + Number(rate.value).toFixed(2).replace('.', ',') + (Number(rate.value) === 0.95 ? ' (mặc định)' : ''); };
@@ -19277,7 +19381,7 @@
         ghiLS(GIONG_KEY, name);
         if (docLS(GIONG2_KEY) === name) ghiLS(GIONG2_KEY, '');
         render();
-        toast('Đã đặt ' + C.voiceShortName({ name }) + ' làm giọng chính trên trình duyệt này.', 'ok');
+        toast('Đã đặt ' + voiceLabel({ name }) + ' làm giọng chính trên trình duyệt này.', 'ok');
         play(name);
         return;
       }
@@ -19286,16 +19390,13 @@
         const name = cl.dataset.vcaller;
         ghiLS(GIONG2_KEY, name);
         render();
-        toast('Đã đặt ' + C.voiceShortName({ name }) + ' làm giọng người gọi (Q8–10).', 'ok');
-        pairGen++;
-        playing = name; markPlaying();
-        await speak(GIONG_MAU[1].text, { voice: name });
-        if (playing === name) { playing = ''; markPlaying(); }
+        toast('Đã đặt ' + voiceLabel({ name }) + ' làm giọng người gọi (Q8–10).', 'ok');
+        playText(name, GIONG_MAU[1].text);
         return;
       }
       const b = t.closest('[data-act]');
       if (!b) return;
-      if (b.dataset.act === 'gi-stop') { pairGen++; stopSpeak(); playing = ''; markPlaying(); return; }
+      if (b.dataset.act === 'gi-stop') { pairGen++; stopSpeak(); playing = ''; waiting = ''; markPlaying(); return; }
       if (b.dataset.act === 'gi-auto') {
         ghiLS(GIONG_KEY, ''); ghiLS(GIONG2_KEY, '');
         render();
@@ -19652,21 +19753,28 @@
       const ranked = C.rankVoices(voices);
       const chon = docLS(GIONG_KEY);
       const tot = ranked[0];
-      sel.innerHTML = `<option value="">Tự chọn giọng tự nhiên nhất${tot ? ' (đang là ' + esc(tot.name) + ')' : ''}</option>` +
-        ranked.map(v => `<option value="${esc(v.name)}" ${v.name === chon ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)} · ${loaiGiong(v)}</option>`).join('');
+      // Giọng Kokoro (đọc trên máy) đứng đầu; đã chọn Kokoro mà server chưa trả danh sách thì vẫn hiện đúng lựa chọn
+      const kk = kokoroVoices.slice();
+      if (C.isKokoroVoice(chon) && !kk.some(v => v.name === chon)) kk.unshift({ name: chon, lang: '', kokoro: true, grade: '' });
+      const opt = v => `<option value="${esc(v.name)}" ${v.name === chon ? 'selected' : ''}>${v.kokoro ? esc(voiceLabel(v)) + (v.lang ? ' · ' + esc(v.lang) : '') + (v.grade ? ' · hạng ' + esc(v.grade) : '') : esc(v.name) + ' · ' + esc(v.lang) + ' · ' + loaiGiong(v)}</option>`;
+      sel.innerHTML = `<option value="">Tự chọn giọng tự nhiên nhất của trình duyệt${tot ? ' (đang là ' + esc(tot.name) + ')' : ''}</option>` +
+        (kk.length ? `<optgroup label="Kokoro: đọc trên máy">${kk.map(opt).join('')}</optgroup><optgroup label="Giọng của trình duyệt">${ranked.map(opt).join('')}</optgroup>` : ranked.map(opt).join(''));
       const note = $('#voiceNote');
       if (note) {
-        note.className = 'small ' + (tot && C.voiceScore(tot) >= 80 ? 'muted' : 'bad-text');
-        note.textContent = !ranked.length ? 'Trình duyệt chưa có giọng tiếng Anh nào.'
-          : C.voiceScore(tot) >= 80 ? 'Đang có giọng tự nhiên.'
-            : 'Trình duyệt này chỉ có giọng máy của Windows. Mở bằng Edge (giọng Natural) để nghe tự nhiên như đề thật.';
+        const dungKokoro = C.isKokoroVoice(chon);
+        note.className = 'small ' + (dungKokoro || (tot && C.voiceScore(tot) >= 80) ? 'muted' : 'bad-text');
+        note.textContent = dungKokoro ? (kokoroState && !kokoroState.available ? 'Giọng Kokoro chưa dùng được (' + kokoroState.error + '), đang đọc bằng giọng của trình duyệt.' : 'Đang dùng giọng Kokoro đọc trên máy.')
+          : !ranked.length ? 'Trình duyệt chưa có giọng tiếng Anh nào.'
+            : C.voiceScore(tot) >= 80 ? 'Đang có giọng tự nhiên.'
+              : 'Trình duyệt này chỉ có giọng máy của Windows. Thử giọng Kokoro (đọc trên máy) hoặc mở bằng Edge (giọng Natural).';
       }
       const caller = $('#voiceCaller');
       if (caller) {
-        const p = C.pickVoices(voices, chon, docLS(GIONG2_KEY));
-        caller.textContent = p.alt && p.alt !== p.main ? 'Giọng người gọi (Q8–10): ' + p.alt.name + (ranked.some(v => v.name === docLS(GIONG2_KEY)) ? '' : ' · tự chọn') + '. Chọn tay ở trang Thử các giọng.' : '';
+        const p = C.pickVoices(allVoices(), chon, docLS(GIONG2_KEY));
+        caller.textContent = p.alt && p.alt !== p.main ? 'Giọng người gọi (Q8–10): ' + voiceLabel(p.alt) + (p.ranked.some(v => v.name === docLS(GIONG2_KEY)) ? '' : ' · tự chọn') + '. Chọn tay ở trang Thử các giọng.' : '';
       }
     };
+    loadKokoroVoices();
     fillVoices();
     voiceListeners.push(fillVoices);
     onCleanup(() => { const k = voiceListeners.indexOf(fillVoices); if (k >= 0) voiceListeners.splice(k, 1); });

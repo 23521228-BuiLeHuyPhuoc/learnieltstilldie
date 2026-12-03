@@ -5190,10 +5190,47 @@
   // Giọng trẻ em của Edge (Ana: Mỹ, Maisie: Anh): không để tự chọn làm giọng đọc đề.
   const VOICE_CHILD = /\b(ana|maisie)\b/i;
   function voiceIsChild(v) { return VOICE_CHILD.test(String((v && v.name) || '')); }
+  // Giọng Kokoro (đọc trên máy, server/tts.js) mang tên 'kokoro:af_heart': a = Mỹ, b = Anh; f = nữ, m = nam.
+  const KOKORO_PREFIX = 'kokoro:';
+  const isKokoroVoice = name => /^kokoro:[ab][fm]_[a-z]+$/.test(String(name || ''));
+  const kokoroId = name => (isKokoroVoice(name) ? String(name).slice(KOKORO_PREFIX.length) : '');
+  // Người gọi mặc định khi giọng chính là Kokoro: giọng Kokoro khác giới, cùng vùng
+  function kokoroPartner(id) {
+    const us = String(id || '')[0] !== 'b', female = String(id || '')[1] === 'f';
+    return us ? (female ? 'am_michael' : 'af_heart') : (female ? 'bm_george' : 'bf_emma');
+  }
+  // Danh sách giọng Kokoro server trả về → "giọng" cho trang Thử giọng (cùng dạng với giọng của trình duyệt)
+  function kokoroVoiceObjs(list) {
+    return (Array.isArray(list) ? list : []).filter(v => v && /^[ab][fm]_[a-z]+$/.test(String(v.id)))
+      .map(v => ({ name: KOKORO_PREFIX + v.id, lang: v.id[0] === 'b' ? 'en-GB' : 'en-US', localService: true, kokoro: true, grade: String(v.grade || ''), gender: v.id[1] }));
+  }
+  // Tên giọng sẽ đọc cho một vai. 'caller' dùng giọng người gọi đã chọn; chưa chọn mà giọng chính là Kokoro thì lấy giọng Kokoro khác giới.
+  // Trả '' khi để trình duyệt tự chọn (C.pickVoices).
+  function speechVoiceFor(role, mainName, callerName) {
+    if (role !== 'caller') return String(mainName || '');
+    if (callerName && callerName !== mainName) return String(callerName);
+    return isKokoroVoice(mainName) ? KOKORO_PREFIX + kokoroPartner(kokoroId(mainName)) : '';
+  }
+  // Tốc độ gửi cho Kokoro: làm tròn 0,05 trong [0,5; 2] (để file đệm trên server dùng lại được)
+  function kokoroSpeed(rate) {
+    const r = Number(rate);
+    return Math.round(Math.min(2, Math.max(0.5, Number.isFinite(r) && r > 0 ? r : 1)) * 20) / 20;
+  }
+  // Chia câu cho Kokoro: như splitSpeech, nhưng đoạn đầu dài thì cắt ở dấu phẩy đầu tiên để nghe được sớm
+  // (máy soạn mất khoảng 2/3 thời lượng câu; câu sau được soạn trong lúc đang đọc câu trước).
+  function kokoroChunks(text) {
+    const out = splitSpeech(text, 160);
+    if (out.length && out[0].length > 90) {
+      const m = out[0].slice(25, 90).search(/[,;:]\s/);
+      if (m >= 0) { const cut = 25 + m + 1; out.splice(0, 1, out[0].slice(0, cut).trim(), out[0].slice(cut).trim()); }
+    }
+    return out.filter(Boolean);
+  }
   function voiceScore(v) {
     const n = String((v && v.name) || '');
     const lang = String((v && v.lang) || '').replace('_', '-');
     if (!/^en(-|$)/i.test(lang)) return -1000;
+    if (isKokoroVoice(n)) return 1;   // chỉ dùng khi người học tự chọn ở trang Thử giọng
     let s = /natural/i.test(n) ? 100 : /online/i.test(n) ? 90 : /google/i.test(n) ? 80 : v.localService === false ? 60 : /\b(aria|jenny|guy|ava|andrew|emma|brian|sonia|ryan|libby)\b/i.test(n) ? 50 : 10;
     s += /^en-US/i.test(lang) ? 5 : /^en-(GB|CA|AU|IE|NZ)/i.test(lang) ? 3 : 1;
     const i = VOICE_PREFERRED.findIndex(x => new RegExp('\\b' + x + '\\b', 'i').test(n));
@@ -5209,7 +5246,8 @@
   function pickVoices(voices, preferredName, callerName) {
     const ranked = rankVoices(voices);
     const main = ranked.find(v => v.name === preferredName) || ranked[0] || null;
-    const chosen = main && callerName ? ranked.find(v => v.name === callerName && v.name !== main.name) : null;
+    let chosen = main && callerName ? ranked.find(v => v.name === callerName && v.name !== main.name) : null;
+    if (!chosen && main && isKokoroVoice(main.name)) chosen = ranked.find(v => v.name === KOKORO_PREFIX + kokoroPartner(kokoroId(main.name))) || null;
     const alt = main ? (chosen || ranked.find(v => v !== main && v.name !== main.name && !voiceIsChild(v) && voiceScore(v) >= voiceScore(main) - 25) || main) : null;
     return { main, alt, ranked };
   }
@@ -5221,11 +5259,12 @@
   // Nhóm giọng cho trang Thử giọng: natural (giọng thần kinh Natural/Online của Edge), google (Chrome), may (giọng cài trong máy, giọng khác)
   function voiceGroup(v) {
     const n = String((v && v.name) || '');
-    return /natural|online/i.test(n) ? 'natural' : /google/i.test(n) ? 'google' : 'may';
+    return isKokoroVoice(n) ? 'kokoro' : /natural|online/i.test(n) ? 'natural' : /google/i.test(n) ? 'google' : 'may';
   }
-  // Tên gọn để hiện: "Microsoft Ava Online (Natural) - English (United States)" → "Ava"
+  // Tên gọn để hiện: "Microsoft Ava Online (Natural) - English (United States)" → "Ava", "kokoro:af_heart" → "Heart"
   function voiceShortName(v) {
     const n = String((v && v.name) || '').trim();
+    if (isKokoroVoice(n)) { const w = kokoroId(n).slice(3); return w[0].toUpperCase() + w.slice(1); }
     const m = n.match(/^Microsoft\s+(.+?)(?:\s+Online)?(?:\s+\(Natural\))?(?:\s+-\s+.*)?$/i);
     return (m ? m[1] : n.replace(/\s+-\s+English.*$/i, '')).trim() || n;
   }
@@ -7646,7 +7685,7 @@
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
-    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroVoiceObjs, speechVoiceFor, kokoroSpeed, kokoroChunks, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,

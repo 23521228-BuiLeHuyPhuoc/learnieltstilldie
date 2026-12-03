@@ -20,6 +20,7 @@ const Lint = require('./lint.js');
 const KotlinRunner = require('./kotlin-runner.js');
 const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
+const Tts = require('./tts.js');
 const NgheGemini = require('./nghe-gemini.js');
 const KhoDe = require('./kho-de.js');
 const Thesis = require('./thesis.js');
@@ -88,6 +89,8 @@ const DEFAULT_SETTINGS = {
   // Whisper chạy trên máy (để trống thì tìm ở E:\Whisper)
   whisperExe: '',
   whisperModel: '',
+  // Giọng đọc Kokoro chạy trên máy (server/tts.js): thư mục có venv và models; để trống thì tìm ở ai-thucchien-tts cạnh repo
+  ttsDir: '',
   // Khóa luận: sheet kế hoạch (chế độ ai có link cũng xem được) và repo KLTN trên máy
   thesisSheetId: '1LmYDS_EgcnR4lH8aH6BwEVuVhvaWkN9nW_y1x6WVw_0',
   thesisRepoDir: 'E:\\baitap\\KLTN\\KLTN',
@@ -146,6 +149,7 @@ const STALE = { error: 'Dữ liệu đã được lưu ở tab khác, hoặc tra
 // ---------------- AI + kho soạn sẵn ----------------
 const ai = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd') });
 // Hàng đợi riêng cho Gemini nghe bản ghi Speaking: người học đang chờ, không xếp sau các việc soạn sẵn; file ghi âm tạm nằm ở thư mục này
+const kokoro = new Tts.Kokoro({ getSettings, root: ROOT, cacheDir: path.join(USER, 'tts-cache') });
 const aiNghe = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd-nghe') });
 // File ghi âm tạm còn sót từ lần chạy trước (server bị tắt giữa lúc đang nghe/chấm)
 [ai.cwd, aiNghe.cwd].forEach(d => NgheGemini.donFileTam(d, 10 * 60000));
@@ -742,7 +746,7 @@ async function api(req, res, pathname, query) {
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();
-    ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel'].forEach(k => { next[k] = String(next[k] || '').trim(); });
+    ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel', 'ttsDir'].forEach(k => { next[k] = String(next[k] || '').trim(); });
     next.asrEngine = next.asrEngine === 'whisper' ? 'whisper' : 'gemini';
     const rawSheet = String(next.thesisSheetId || '').trim();
     const sheetUrlM = rawSheet.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
@@ -1111,6 +1115,20 @@ async function api(req, res, pathname, query) {
     if (!ex) return send(res, 404, { ok: false, error: 'Không tìm thấy bài tập ' + String(b.exerciseId || '') });
     try { return send(res, 200, await KotlinRunner.runExercise({ code: String(b.code || ''), tests: ex.tests }, { kotlinHome: settings.kotlinHome })); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  // ---------- Giọng đọc Kokoro chạy trên máy (server/tts.js); trang học trên điện thoại cũng dùng được ----------
+  if (pathname === '/api/tts/status' && m === 'GET') {
+    if (query.get('warm') === '1') kokoro.warm();
+    return send(res, 200, kokoro.status());
+  }
+  if (pathname === '/api/tts' && m === 'GET') {
+    // ?voice=af_heart&speed=0.95&text=...: trả WAV (lưu đệm ở USER/tts-cache)
+    try {
+      const r = await kokoro.synth(query.get('voice'), query.get('speed'), query.get('text'));
+      const st = fs.statSync(r.file);
+      res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Tts-Cached': r.cached ? '1' : '0' });
+      return fs.createReadStream(r.file).pipe(res);
+    } catch (e) { return send(res, e.status || 500, { error: e.message }); }
   }
   // ---------- Speaking: máy nghe lại bản ghi (Gemini qua agy, lỗi thì Whisper trên máy) ----------
   if (pathname === '/api/speech/status' && m === 'GET') {
