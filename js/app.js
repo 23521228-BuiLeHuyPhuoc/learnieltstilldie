@@ -607,13 +607,16 @@
   function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; voiceListeners.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } }); }
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
   // Giọng và tốc độ người học chọn ở Cài đặt: lưu theo từng trình duyệt (mỗi trình duyệt có bộ giọng khác nhau)
-  const GIONG_KEY = 'tram.giong', TOCDO_KEY = 'tram.tocdo';
+  const GIONG_KEY = 'tram.giong', GIONG2_KEY = 'tram.giong2', TOCDO_KEY = 'tram.tocdo';
   const docLS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const ghiLS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* bỏ qua */ } };
   const tocDoDoc = () => { const r = Number(docLS(TOCDO_KEY)); return r >= 0.7 && r <= 1.3 ? r : 0.95; };
   // Đọc tiếng Anh bằng giọng tự nhiên nhất có trong trình duyệt (C.pickVoices), đọc từng câu một.
-  // opts.role = 'caller': giọng thứ hai (người gọi ở Q8–10). Lượt đọc mới hủy lượt cũ (speakGen).
+  // opts.role = 'caller': giọng thứ hai (người gọi ở Q8–10). opts.voice: tên một giọng cụ thể (trang Thử giọng).
+  // Lượt đọc mới hủy lượt cũ (speakGen).
   let speakGen = 0;
+  // Dừng hẳn: chỉ cancel() thì onend của câu đang đọc vẫn gọi đọc câu kế tiếp
+  function stopSpeak() { speakGen++; if (window.speechSynthesis) speechSynthesis.cancel(); }
   function speak(text, opts) {
     const o = opts || {};
     return new Promise(res => {
@@ -621,9 +624,9 @@
       speechSynthesis.cancel();
       const gen = ++speakGen;
       const lang = o.lang || 'en-US';
-      let v = null;
-      if (/^en/i.test(lang)) { const p = C.pickVoices(voices, docLS(GIONG_KEY)); v = o.role === 'caller' ? p.alt : p.main; }
-      else v = voices.find(x => x.lang === lang) || voices.find(x => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2)) || null;
+      let v = o.voice ? voices.find(x => x.name === o.voice) || null : null;
+      if (!v && /^en/i.test(lang)) { const p = C.pickVoices(voices, docLS(GIONG_KEY), docLS(GIONG2_KEY)); v = o.role === 'caller' ? p.alt : p.main; }
+      else if (!v) v = voices.find(x => x.lang === lang) || voices.find(x => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2)) || null;
       const rate = o.rate || tocDoDoc();
       const chunks = C.splitSpeech(text);
       let i = 0, done = false;
@@ -1053,7 +1056,7 @@
     cleanups.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } });
     cleanups = [];
     document.onkeydown = null; view.onclick = null; view.oninput = null; view.onchange = null;
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    stopSpeak();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
     if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'speaking' || parts[0] === 'writing' || parts[0] === 'kotlin')) {
@@ -1106,6 +1109,7 @@
         if (parts[1] === 'kotlin' && parts[2]) return viewKotlinModule(decodeURIComponent(parts[2]));
         return viewRoadmapTrack(decodeURIComponent(parts[1]));
       case 'cai-dat': return viewSettings();
+      case 'giong': return viewVoices();
       default: return viewToday();
     }
   }
@@ -19130,6 +19134,184 @@
     startRound(baseScope, { limit: ROUND_SIZE, focusId: focusItem, missedOnly: false });
   }
 
+  // ================= THỬ GIỌNG ĐỌC (#/giong) =================
+  // Nghe thử mọi giọng tiếng Anh của trình duyệt, chọn giọng chính và giọng người gọi (Q8–10).
+  // Lựa chọn lưu ở localStorage (tram.giong, tram.giong2) nên tính riêng theo trình duyệt và theo cổng.
+  const GIONG_MAU = [
+    { id: 'read', label: 'Read aloud (Q1–2)', text: 'Thank you for calling Riverside Community Library. This week, we are open from nine a.m. to seven p.m., Monday through Friday. Please note that the reading room on the second floor will be closed on Thursday for maintenance. To renew a book, press one. To speak with a librarian, please stay on the line.' },
+    { id: 'caller', label: 'Người gọi hỏi (Q8–10)', text: "Hi, this is Mark from the sales team. I'm attending the training workshop next week, but I've lost the schedule. Could you tell me what time the first session starts, and whether lunch is provided?" },
+    { id: 'words', label: 'Từ hay đọc sai', text: 'Schedule. Colleague. Comfortable. Wednesday. Vegetable. Receipt. Entrepreneur. Specifically. Determine. Suite.' },
+    { id: 'pv', label: 'Câu hỏi phỏng vấn', text: 'Can you explain the difference between a pointer and a reference in C++, and tell me when you would use each one?' },
+    { id: 'go', label: 'Tự gõ', text: '' },
+  ];
+  const GIONG_VUNG = [['all', 'Tất cả'], ['us', 'Mỹ'], ['gb', 'Anh'], ['au', 'Úc'], ['ca', 'Canada'], ['other', 'Khác']];
+  const GIONG_NHOM = [
+    ['natural', 'Tự nhiên (Natural/Online)', 'Giọng thần kinh của Edge, đọc qua mạng, nghe giống người thật nhất.'],
+    ['google', 'Google', 'Giọng của Chrome, đọc qua mạng.'],
+    ['may', 'Giọng máy và giọng khác', 'Giọng cài trong Windows hoặc điện thoại, không cần mạng nhưng nghe rõ chất máy.'],
+  ];
+  const giongUi = { vung: 'all', mau: 'read', tuGo: '' };
+
+  function viewVoices() {
+    const st = giongUi;
+    const ua = navigator.userAgent || '';
+    const isEdge = /\bEdg\//.test(ua);
+    const isWin = /Windows/i.test(ua);
+    let playing = '';
+    let pairGen = 0;   // lượt "Nghe thử như đề" đang chạy; tăng lên để bỏ phần người gọi khi bấm Dừng/Nghe giọng khác/rời trang
+    onCleanup(() => { pairGen++; });
+    const sampleText = () => {
+      const m = GIONG_MAU.find(x => x.id === st.mau) || GIONG_MAU[0];
+      return m.id === 'go' ? st.tuGo.trim() : m.text;
+    };
+    const markPlaying = () => $$('[data-vrow]').forEach(r => r.classList.toggle('playing', r.dataset.vrow === playing));
+    async function play(name) {
+      const text = sampleText();
+      if (!text) { toast('Gõ một câu tiếng Anh vào ô trước đã.', 'bad'); return; }
+      pairGen++;
+      playing = name; markPlaying();
+      await speak(text, { voice: name });
+      if (playing === name) { playing = ''; markPlaying(); }
+    }
+
+    function render() {
+      const p = C.pickVoices(voices, docLS(GIONG_KEY), docLS(GIONG2_KEY));
+      const ranked = p.ranked;
+      const mainName = p.main ? p.main.name : '';
+      const altName = p.alt ? p.alt.name : '';
+      const tuChonChinh = !ranked.some(v => v.name === docLS(GIONG_KEY));
+      const tuChonGoi = !ranked.some(v => v.name === docLS(GIONG2_KEY) && v.name !== mainName);
+      const coTuNhien = ranked.some(v => C.voiceGroup(v) === 'natural');
+      const tag = (v, auto) => v ? `<b>${esc(C.voiceShortName(v))}</b> <span class="small muted">${esc(v.lang)}${auto ? ' · tự chọn' : ''}</span>` : '<span class="muted">chưa có</span>';
+
+      let hint = '';
+      if (!REMOTE && !coTuNhien && isWin && !isEdge) {
+        hint = `<div class="card card-pad gi-hint">
+          <div><b>Trình duyệt này không có giọng Natural.</b> Edge trên Windows thường có thêm vài chục giọng thần kinh đọc qua mạng, nghe tự nhiên hơn nhiều. Bài học nằm ở server nên mở bằng Edge vẫn thấy đủ bài; chỉ lựa chọn giọng là lưu riêng.</div>
+          <a class="btn primary sm" href="microsoft-edge:${esc(location.origin)}/#/giong">${I('external-link')}<span>Mở trang này bằng Edge</span></a>
+        </div>`;
+      } else if (!coTuNhien && isEdge) {
+        hint = `<div class="card card-pad gi-hint"><div><b>Edge chưa nạp giọng Natural.</b> Các giọng này đọc qua mạng: kiểm tra kết nối rồi bấm F5.</div></div>`;
+      }
+
+      const mauHtml = `<div class="seg gi-seg" id="giMau">${GIONG_MAU.map(m => `<button type="button" class="${st.mau === m.id ? 'on' : ''}" data-gmau="${m.id}">${esc(m.label)}</button>`).join('')}</div>
+        ${st.mau === 'go'
+          ? `<textarea class="input gi-text" id="giTuGo" rows="3" placeholder="Gõ câu tiếng Anh muốn nghe thử…">${esc(st.tuGo)}</textarea>`
+          : `<p class="gi-text-show small">${esc(sampleText())}</p>`}`;
+      const vungHtml = `<div class="seg gi-seg" id="giVung">${GIONG_VUNG.map(([id, label]) => {
+        const n = id === 'all' ? ranked.length : ranked.filter(v => C.voiceRegion(v) === id).length;
+        return `<button type="button" class="${st.vung === id ? 'on' : ''}" data-gvung="${id}" ${n ? '' : 'disabled'}>${label} (${n})</button>`;
+      }).join('')}</div>`;
+
+      const shown = ranked.filter(v => st.vung === 'all' || C.voiceRegion(v) === st.vung);
+      const groupsHtml = GIONG_NHOM.map(([gid, gtitle, gdesc]) => {
+        const list = shown.filter(v => C.voiceGroup(v) === gid);
+        if (!list.length) return '';
+        const rows = list.map(v => {
+          const isMain = v.name === mainName, isAlt = v.name === altName;
+          return `<div class="gi-row${isMain ? ' main' : ''}${playing === v.name ? ' playing' : ''}" data-vrow="${esc(v.name)}">
+            <button type="button" class="btn sm gi-play" data-vplay="${esc(v.name)}" title="Nghe thử">${I('play')}<span>Nghe</span></button>
+            <div class="gi-name">
+              <b>${esc(C.voiceShortName(v))}</b>
+              <span class="small muted">${esc(v.lang)}${C.voiceIsChild(v) ? ' · giọng trẻ em' : ''}${v.name !== C.voiceShortName(v) ? ' · ' + esc(v.name) : ''}</span>
+            </div>
+            <div class="gi-acts">
+              ${isMain ? `<span class="badge ok">${I('check')}Giọng chính</span>` : `<button type="button" class="btn sm ghost" data-vmain="${esc(v.name)}">Giọng chính</button>`}
+              ${isAlt && !isMain ? `<span class="badge soft">${I('smartphone')}Người gọi</span>` : isMain ? '' : `<button type="button" class="btn sm ghost" data-vcaller="${esc(v.name)}">Người gọi</button>`}
+            </div>
+          </div>`;
+        }).join('');
+        return `<div class="section-title">${esc(gtitle)}<span class="spacer"></span><span class="small muted">${list.length} giọng</span></div>
+          <p class="small muted gi-gdesc">${esc(gdesc)}</p>
+          <div class="card gi-list">${rows}</div>`;
+      }).join('');
+
+      view.innerHTML = page(`<div class="pf-top-bar"><a class="btn sm ghost" href="#/cai-dat">${I('chevron-left')}<span>Cài đặt</span></a></div>
+        ${head('Thử giọng đọc', 'Nghe thử từng giọng tiếng Anh có trong trình duyệt này rồi chọn giọng ưng ý. Mọi chỗ đọc tiếng Anh (Speaking, từ vựng, phỏng vấn) sẽ dùng giọng đó.', 'Cài đặt')}
+        ${hint}
+        <div class="card card-pad gi-now">
+          <div class="gi-now-row"><span class="gi-now-l">Giọng chính</span><span>${tag(p.main, tuChonChinh)}</span></div>
+          <div class="gi-now-row"><span class="gi-now-l">Người gọi (Q8–10)</span><span>${tag(p.alt && p.alt !== p.main ? p.alt : null, tuChonGoi)}</span></div>
+          <div class="row gi-now-btns">
+            <button type="button" class="btn sm" data-act="gi-pair" ${p.main ? '' : 'disabled'}>${I('volume-2')}<span>Nghe thử như đề Q8–10</span></button>
+            <button type="button" class="btn sm ghost" data-act="gi-stop">${I('square')}<span>Dừng</span></button>
+            <button type="button" class="btn sm ghost" data-act="gi-auto" ${tuChonChinh && tuChonGoi ? 'disabled' : ''}>${I('rotate-ccw')}<span>Về tự chọn</span></button>
+          </div>
+          <p class="small muted gi-note">Lựa chọn chỉ lưu trên trình duyệt này: Chrome và Edge lưu riêng, trang học trên điện thoại dùng giọng của điện thoại.</p>
+        </div>
+        <div class="card card-pad gi-ctrl">
+          <div class="gi-ctrl-l">Câu mẫu</div>
+          ${mauHtml}
+          <label class="gi-rate"><span class="gi-ctrl-l">Tốc độ <small id="giRateOut"></small></span><input type="range" id="giRate" min="0.8" max="1.15" step="0.05" value="${tocDoDoc()}"></label>
+          <div class="gi-ctrl-l">Giọng vùng</div>
+          ${vungHtml}
+        </div>
+        ${!window.speechSynthesis ? '<div class="card card-pad empty">Trình duyệt này không hỗ trợ đọc tiếng Anh (Web Speech).</div>'
+          : !ranked.length ? '<div class="card card-pad empty">Đang nạp danh sách giọng… Nếu chờ lâu mà vẫn trống, trình duyệt này chưa có giọng tiếng Anh nào.</div>'
+            : groupsHtml || '<div class="card card-pad empty small">Không có giọng nào thuộc vùng này.</div>'}`);
+
+      const rate = $('#giRate');
+      const showRate = () => { const o = $('#giRateOut'); if (o && rate) o.textContent = '×' + Number(rate.value).toFixed(2).replace('.', ',') + (Number(rate.value) === 0.95 ? ' (mặc định)' : ''); };
+      showRate();
+      if (rate) rate.oninput = () => { ghiLS(TOCDO_KEY, rate.value); showRate(); };
+      const ta = $('#giTuGo');
+      if (ta) ta.oninput = () => { st.tuGo = ta.value; };
+    }
+
+    render();
+    // Trình duyệt nạp giọng trễ (nhất là giọng Natural của Edge): có danh sách mới thì vẽ lại
+    voiceListeners.push(render);
+    onCleanup(() => { const k = voiceListeners.indexOf(render); if (k >= 0) voiceListeners.splice(k, 1); });
+
+    view.onclick = async e => {
+      const t = e.target;
+      const m = t.closest('[data-gmau]');
+      if (m) { st.mau = m.dataset.gmau; render(); if (st.mau === 'go') { const ta = $('#giTuGo'); if (ta) ta.focus(); } return; }
+      const vg = t.closest('[data-gvung]');
+      if (vg) { st.vung = vg.dataset.gvung; render(); return; }
+      const pl = t.closest('[data-vplay]');
+      if (pl) { play(pl.dataset.vplay); return; }
+      const mn = t.closest('[data-vmain]');
+      if (mn) {
+        const name = mn.dataset.vmain;
+        ghiLS(GIONG_KEY, name);
+        if (docLS(GIONG2_KEY) === name) ghiLS(GIONG2_KEY, '');
+        render();
+        toast('Đã đặt ' + C.voiceShortName({ name }) + ' làm giọng chính trên trình duyệt này.', 'ok');
+        play(name);
+        return;
+      }
+      const cl = t.closest('[data-vcaller]');
+      if (cl) {
+        const name = cl.dataset.vcaller;
+        ghiLS(GIONG2_KEY, name);
+        render();
+        toast('Đã đặt ' + C.voiceShortName({ name }) + ' làm giọng người gọi (Q8–10).', 'ok');
+        pairGen++;
+        playing = name; markPlaying();
+        await speak(GIONG_MAU[1].text, { voice: name });
+        if (playing === name) { playing = ''; markPlaying(); }
+        return;
+      }
+      const b = t.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'gi-stop') { pairGen++; stopSpeak(); playing = ''; markPlaying(); return; }
+      if (b.dataset.act === 'gi-auto') {
+        ghiLS(GIONG_KEY, ''); ghiLS(GIONG2_KEY, '');
+        render();
+        toast('Đã về tự chọn giọng tự nhiên nhất.', 'ok');
+        return;
+      }
+      if (b.dataset.act === 'gi-pair') {
+        const my = ++pairGen;
+        playing = ''; markPlaying();
+        await speak(GIONG_MAU[0].text);
+        if (my !== pairGen) return;
+        await speak(GIONG_MAU[1].text, { role: 'caller' });
+      }
+    };
+  }
+
   // ================= CÀI ĐẶT =================
   function viewSettings() {
     const modelField = (name, val) => `<input class="input" name="${name}" value="${esc(val)}" data-model>`;
@@ -19296,7 +19478,8 @@
       <div class="card card-pad"><div class="form">
         <label><span>Giọng đọc <small>lưu riêng trên trình duyệt này; Q8–10 dùng thêm một giọng khác cho người gọi điện, như đề thật</small></span><select class="input" id="voiceSel"></select></label>
         <label><span>Tốc độ đọc <small id="rateOut"></small></span><input type="range" id="rateSel" min="0.8" max="1.15" step="0.05" value="${tocDoDoc()}"></label>
-        <div class="row"><button type="button" class="btn" data-act="voice-test">${I('volume-2')}Nghe thử</button><span class="small" id="voiceNote"></span></div>
+        <div class="row" style="flex-wrap:wrap"><a class="btn primary" href="#/giong">${I('list-checks')}Thử các giọng${I('arrow-right')}</a><button type="button" class="btn" data-act="voice-test">${I('volume-2')}Nghe thử</button><span class="small" id="voiceNote"></span></div>
+        <div class="small muted" id="voiceCaller"></div>
       </div></div>
       ${REMOTE ? '' : `<div class="section-title">${I('smartphone')}Học trên điện thoại (cùng Wi-Fi)</div>
       <div class="card card-pad" id="phoneBox"><div class="small muted">Đang tải…</div></div>`}
@@ -19476,7 +19659,12 @@
         note.className = 'small ' + (tot && C.voiceScore(tot) >= 80 ? 'muted' : 'bad-text');
         note.textContent = !ranked.length ? 'Trình duyệt chưa có giọng tiếng Anh nào.'
           : C.voiceScore(tot) >= 80 ? 'Đang có giọng tự nhiên.'
-            : 'Trình duyệt này chỉ có giọng máy của Windows. Mở bằng Chrome (giọng Google) hoặc Edge (giọng Natural) để nghe tự nhiên như đề thật.';
+            : 'Trình duyệt này chỉ có giọng máy của Windows. Mở bằng Edge (giọng Natural) để nghe tự nhiên như đề thật.';
+      }
+      const caller = $('#voiceCaller');
+      if (caller) {
+        const p = C.pickVoices(voices, chon, docLS(GIONG2_KEY));
+        caller.textContent = p.alt && p.alt !== p.main ? 'Giọng người gọi (Q8–10): ' + p.alt.name + (ranked.some(v => v.name === docLS(GIONG2_KEY)) ? '' : ' · tự chọn') + '. Chọn tay ở trang Thử các giọng.' : '';
       }
     };
     fillVoices();
@@ -19487,7 +19675,7 @@
     showRate();
     if (rateSel) rateSel.oninput = () => { ghiLS(TOCDO_KEY, rateSel.value); showRate(); };
     const voiceSel = $('#voiceSel');
-    if (voiceSel) voiceSel.onchange = () => ghiLS(GIONG_KEY, voiceSel.value);
+    if (voiceSel) voiceSel.onchange = () => { ghiLS(GIONG_KEY, voiceSel.value); fillVoices(); };
 
     view.onclick = async e => {
       if (e.target.closest('[data-act="phone-toggle"]')) {

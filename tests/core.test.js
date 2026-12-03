@@ -2832,6 +2832,36 @@ t('giọng đọc: ưu tiên giọng tự nhiên (Edge Natural > Google > giọn
   assert.deepStrictEqual(C.splitSpeech('Doors open at 9 a.m. on Saturday. Tickets cost $12.50 each.'), ['Doors open at 9 a.m. on Saturday.', 'Tickets cost $12.50 each.']);
 });
 
+t('giọng đọc Edge: không tự chọn giọng trẻ em (Ana), ưu tiên Ava/Andrew…, chọn tay được giọng người gọi, nhóm và vùng giọng', () => {
+  const nat = (who, region, country) => ({ name: `Microsoft ${who} Online (Natural) - English (${country})`, lang: 'en-' + region, localService: false });
+  const edge = [
+    nat('Ana', 'US', 'United States'), nat('Aria', 'US', 'United States'), nat('Andrew', 'US', 'United States'),
+    nat('Ava', 'US', 'United States'), nat('Christopher', 'US', 'United States'), nat('Maisie', 'GB', 'United Kingdom'),
+    nat('Sonia', 'GB', 'United Kingdom'), nat('Natasha', 'AU', 'Australia'), nat('Clara', 'CA', 'Canada'),
+    { name: 'Microsoft David - English (United States)', lang: 'en-US', localService: true },
+  ];
+  const p = C.pickVoices(edge, '');
+  assert.strictEqual(C.voiceShortName(p.main), 'Ava', 'Ava đứng đầu, không phải Ana (xếp theo chữ cái)');
+  assert.strictEqual(C.voiceShortName(p.alt), 'Andrew', 'người gọi là giọng tốt kế tiếp');
+  const order = p.ranked.map(C.voiceShortName);
+  assert.ok(order.indexOf('Ana') > order.indexOf('Clara') && order.indexOf('Maisie') > order.indexOf('Clara'), 'giọng trẻ em xếp sau mọi giọng Natural người lớn');
+  assert.ok(C.voiceIsChild(edge[0]) && C.voiceIsChild(edge[5]) && !C.voiceIsChild(edge[3]));
+  // Vẫn chọn tay được giọng trẻ em nếu muốn
+  assert.strictEqual(C.voiceShortName(C.pickVoices(edge, edge[0].name).main), 'Ana');
+  // Tự chọn người gọi thì bỏ qua giọng trẻ em
+  assert.notStrictEqual(C.voiceShortName(C.pickVoices(edge, edge[2].name).alt), 'Ana');
+  // Giọng người gọi chọn tay
+  assert.strictEqual(C.voiceShortName(C.pickVoices(edge, '', edge[6].name).alt), 'Sonia');
+  assert.strictEqual(C.voiceShortName(C.pickVoices(edge, edge[6].name, edge[6].name).alt), 'Ava', 'trùng giọng chính thì tự chọn giọng khác');
+  assert.strictEqual(C.voiceShortName(C.pickVoices(edge, '', 'Giọng đã gỡ').alt), 'Andrew', 'giọng không còn thì tự chọn');
+  // Vùng và nhóm giọng
+  assert.deepStrictEqual(edge.map(C.voiceRegion).slice(5, 9), ['gb', 'gb', 'au', 'ca']);
+  assert.strictEqual(C.voiceRegion({ name: 'x', lang: 'en_IN' }), 'other');
+  assert.deepStrictEqual([C.voiceGroup(edge[0]), C.voiceGroup({ name: 'Google US English' }), C.voiceGroup(edge[9])], ['natural', 'google', 'may']);
+  assert.strictEqual(C.voiceShortName(edge[9]), 'David');
+  assert.strictEqual(C.voiceShortName({ name: 'Google UK English Female' }), 'Google UK English Female');
+});
+
 t('applyStatePatch: gộp kết quả chấm bài, tự chốt thi thử done, gộp studyPlan mà không đột biến hay mất tiến độ khác', () => {
   const base = {
     xp: 42,

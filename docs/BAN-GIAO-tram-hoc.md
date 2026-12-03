@@ -1559,3 +1559,36 @@ Người dùng phản hồi: không muốn phần Mạng máy tính; muốn câu
 ### Lưu ý
 - Thanh cuộn ngang ở khung ~1000 px là do `.topbar-right` (có từ trước), không phải trang mới.
 - Phòng phỏng vấn hội thoại với track `cv` vẫn giới thiệu vai trò "mobile developer internship" trong prompt `interview_ask`/`interview_reply`; màn Luyện dùng prompt riêng đúng vai trò Software Engineer Intern.
+
+## Trang thử giọng đọc `#/giong` (2026-12-03, Claude làm trực tiếp)
+Người dùng chê giọng đọc tiếng Anh trong web, muốn một trang để nghe thử các giọng rồi tự chọn giọng ưng ý.
+### Đã làm
+- **Lỗi Edge tự chọn giọng trẻ em:** mọi giọng Natural en-US đều 105 điểm nên hàm xếp theo tên, và "Microsoft Ana Online (Natural)" (giọng bé gái) đứng đầu.
+  - `voiceScore` trừ 45 điểm cho giọng trẻ em (`VOICE_CHILD`: Ana, Maisie).
+  - Cộng điểm theo danh sách `VOICE_PREFERRED` (Ava, Andrew, Emma, Brian, Jenny, Aria, Guy… 20 tên). Edge sẽ tự chọn Ava làm giọng chính, Andrew làm người gọi.
+  - Khi tự chọn giọng người gọi cũng bỏ qua giọng trẻ em.
+- **`pickVoices(voices, mainName, callerName)`:** giọng người gọi chọn tay, lưu ở localStorage `tram.giong2`. Nếu trùng giọng chính hoặc giọng đó không còn thì tự chọn như cũ.
+  - Hàm mới: `voiceIsChild`, `voiceRegion` (us/gb/au/ca/other), `voiceGroup` (natural/google/may), `voiceShortName`.
+- **`speak()`:**
+  - thêm `opts.voice` (đọc bằng một giọng cụ thể) và truyền `tram.giong2`;
+  - thêm `stopSpeak()` (tăng `speakGen` rồi `cancel()`). Trước đây `route()` chỉ `cancel()`, nên đoạn dài vẫn đọc tiếp câu kế sau khi rời trang.
+- **Trang `#/giong` (`viewVoices`):**
+  - khối "đang dùng": giọng chính, người gọi, nút "Nghe thử như đề Q8–10", Dừng, Về tự chọn;
+  - câu mẫu: Read aloud, người gọi hỏi, từ hay đọc sai, câu hỏi phỏng vấn, tự gõ;
+  - tốc độ dùng chung `tram.tocdo`, lọc giọng vùng Mỹ/Anh/Úc/Canada/Khác;
+  - danh sách chia 3 nhóm (Natural/Online, Google, giọng máy), mỗi dòng có Nghe, Giọng chính, Người gọi;
+  - trình duyệt Windows không phải Edge và không có giọng Natural thì hiện gợi ý kèm link `microsoft-edge:<origin>/#/giong`;
+  - giọng nạp trễ: gắn `voiceListeners`, gỡ trong `onCleanup`.
+- **Cài đặt:** thêm nút "Thử các giọng" và dòng giọng người gọi.
+### Claude đã kiểm
+- `node --check`, mọi file trong `tests/` không có ✗ (thêm test giọng Edge), `check-content.js` đạt.
+- Thử trên 8782 (dữ liệu thử):
+  - khung trình duyệt của Claude chỉ có David/Zira/Mark nên trang hiện gợi ý mở bằng Edge;
+  - giả lập danh sách giọng kiểu Edge ngay trong trang: Ava là giọng chính, Andrew là người gọi, Ana/Maisie xếp sau, bộ lọc vùng đếm đúng;
+  - chọn giọng chính và người gọi ghi đúng localStorage, "Về tự chọn" xóa cả hai;
+  - khung 375 px không tràn, console không lỗi.
+- **Chưa kiểm:** danh sách giọng Natural thật trong Edge trên máy người dùng.
+### Chờ người dùng quyết
+- Có muốn `start.bat` mở bằng Edge không (`server/server.js:1324`, `start "" url`)?
+- Có muốn đặt giọng đã chọn làm mặc định trong code (`voiceScore`) để trình duyệt mới cũng dùng giọng đó không?
+- TTS offline (Piper, Kokoro) phải tải binary và model, đi ngược quy tắc không tải gì từ mạng. Chỉ làm khi người dùng đồng ý.

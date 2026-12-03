@@ -5185,23 +5185,49 @@
   // ---- Giọng đọc tiếng Anh (Web Speech) ----
   // Xếp giọng từ tự nhiên nhất: giọng thần kinh "Natural/Online" (Edge) > giọng Google (Chrome, qua mạng) > giọng mạng khác
   // > giọng tự nhiên cài trên Windows > giọng SAPI cũ (Microsoft David/Zira/Mark, nghe như máy). Giọng Mỹ trước, rồi Anh/Canada/Úc.
+  // Giọng người lớn đọc tự nhiên, theo thứ tự nên chọn trước (cộng điểm để Edge không xếp theo bảng chữ cái).
+  const VOICE_PREFERRED = ['ava', 'andrew', 'emma', 'brian', 'jenny', 'aria', 'guy', 'christopher', 'eric', 'michelle', 'roger', 'steffan', 'sonia', 'ryan', 'libby', 'thomas', 'natasha', 'william', 'clara', 'liam'];
+  // Giọng trẻ em của Edge (Ana: Mỹ, Maisie: Anh): không để tự chọn làm giọng đọc đề.
+  const VOICE_CHILD = /\b(ana|maisie)\b/i;
+  function voiceIsChild(v) { return VOICE_CHILD.test(String((v && v.name) || '')); }
   function voiceScore(v) {
     const n = String((v && v.name) || '');
     const lang = String((v && v.lang) || '').replace('_', '-');
     if (!/^en(-|$)/i.test(lang)) return -1000;
     let s = /natural/i.test(n) ? 100 : /online/i.test(n) ? 90 : /google/i.test(n) ? 80 : v.localService === false ? 60 : /\b(aria|jenny|guy|ava|andrew|emma|brian|sonia|ryan|libby)\b/i.test(n) ? 50 : 10;
     s += /^en-US/i.test(lang) ? 5 : /^en-(GB|CA|AU|IE|NZ)/i.test(lang) ? 3 : 1;
+    const i = VOICE_PREFERRED.findIndex(x => new RegExp('\\b' + x + '\\b', 'i').test(n));
+    if (i >= 0) s += VOICE_PREFERRED.length - i;
+    if (voiceIsChild(v)) s -= 45;
     return s;
   }
   function rankVoices(voices) {
     return (voices || []).filter(v => voiceScore(v) > 0).slice().sort((a, b) => voiceScore(b) - voiceScore(a) || String(a.name).localeCompare(String(b.name)));
   }
-  // Chọn giọng chính (theo tên người dùng chọn nếu còn) và giọng thứ hai cho "người gọi" ở Q8–10 (khác giọng chính, chất lượng gần bằng)
-  function pickVoices(voices, preferredName) {
+  // Chọn giọng chính (theo tên người dùng chọn nếu còn) và giọng thứ hai cho "người gọi" ở Q8–10.
+  // callerName: giọng người gọi người dùng chọn tay; trùng giọng chính hoặc không còn thì tự chọn giọng khác chất lượng gần bằng.
+  function pickVoices(voices, preferredName, callerName) {
     const ranked = rankVoices(voices);
     const main = ranked.find(v => v.name === preferredName) || ranked[0] || null;
-    const alt = main ? (ranked.find(v => v !== main && v.name !== main.name && voiceScore(v) >= voiceScore(main) - 25) || main) : null;
+    const chosen = main && callerName ? ranked.find(v => v.name === callerName && v.name !== main.name) : null;
+    const alt = main ? (chosen || ranked.find(v => v !== main && v.name !== main.name && !voiceIsChild(v) && voiceScore(v) >= voiceScore(main) - 25) || main) : null;
     return { main, alt, ranked };
+  }
+  // Vùng giọng theo mã ngôn ngữ (đề TOEIC dùng giọng Mỹ, Anh, Úc, Canada)
+  function voiceRegion(v) {
+    const lang = String((v && v.lang) || '').replace('_', '-').toUpperCase();
+    return /^EN-US/.test(lang) ? 'us' : /^EN-GB/.test(lang) ? 'gb' : /^EN-AU/.test(lang) ? 'au' : /^EN-CA/.test(lang) ? 'ca' : 'other';
+  }
+  // Nhóm giọng cho trang Thử giọng: natural (giọng thần kinh Natural/Online của Edge), google (Chrome), may (giọng cài trong máy, giọng khác)
+  function voiceGroup(v) {
+    const n = String((v && v.name) || '');
+    return /natural|online/i.test(n) ? 'natural' : /google/i.test(n) ? 'google' : 'may';
+  }
+  // Tên gọn để hiện: "Microsoft Ava Online (Natural) - English (United States)" → "Ava"
+  function voiceShortName(v) {
+    const n = String((v && v.name) || '').trim();
+    const m = n.match(/^Microsoft\s+(.+?)(?:\s+Online)?(?:\s+\(Natural\))?(?:\s+-\s+.*)?$/i);
+    return (m ? m[1] : n.replace(/\s+-\s+English.*$/i, '')).trim() || n;
   }
   // Tách đoạn dài thành câu để đọc lần lượt (giọng Google của Chrome hay tự ngắt khi một lượt đọc dài quá khoảng 15 giây)
   function splitSpeech(text, maxLen) {
@@ -7589,7 +7615,7 @@
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
-    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, splitSpeech, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,
