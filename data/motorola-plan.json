@@ -23,7 +23,7 @@
   "days": [
     {
       "day": 1,
-      "cvTopic": "intro",
+      "cvTopic": "all",
       "cvN": 5,
       "kt": [
         "cpp-ptr",
@@ -38,8 +38,8 @@
       "mock": false,
       "links": [
         {
-          "label": "Luyện CV: Giới thiệu bản thân & Why Motorola",
-          "href": "#/phong-van-cv/luyen?topic=intro"
+          "label": "Luyện CV: Trộn mọi chủ đề CV",
+          "href": "#/phong-van-cv/luyen?topic=all"
         },
         {
           "label": "Đọc: Con trỏ & tham chiếu",
@@ -266,7 +266,7 @@
     },
     {
       "day": 6,
-      "cvTopic": "star",
+      "cvTopic": "pay",
       "cvN": 5,
       "kt": [
         "cpp-stl",
@@ -278,12 +278,12 @@
         "search-insert-pos"
       ],
       "dsaText": "Tìm kiếm nhị phân cơ bản, Tìm vị trí chèn vào mảng tăng dần",
-      "speak": "Chuẩn bị 2 câu chuyện STAR: một lần debug khó, một lần làm việc nhóm có bất đồng",
+      "speak": "Kể luồng thanh toán VNPay trong Travel Booking bằng tiếng Anh: tạo đơn → chuyển sang cổng → nhận kết quả → kiểm chữ ký → cập nhật đơn, lỗi thì hoàn lại",
       "mock": false,
       "links": [
         {
-          "label": "Luyện CV: Câu hỏi hành vi (STAR)",
-          "href": "#/phong-van-cv/luyen?topic=star"
+          "label": "Luyện CV: Thanh toán (VNPay, ZaloPay)",
+          "href": "#/phong-van-cv/luyen?topic=pay"
         },
         {
           "label": "Đọc: STL: container & iterator",
@@ -697,7 +697,7 @@
     },
     {
       "day": 15,
-      "cvTopic": "intro",
+      "cvTopic": "all",
       "cvN": 5,
       "kt": [
         "cpp"
@@ -709,8 +709,8 @@
       "mock": false,
       "links": [
         {
-          "label": "Luyện CV: Giới thiệu bản thân & Why Motorola",
-          "href": "#/phong-van-cv/luyen?topic=intro"
+          "label": "Luyện CV: Trộn mọi chủ đề CV",
+          "href": "#/phong-van-cv/luyen?topic=all"
         },
         {
           "label": "Luyện: Trộn C++ & JD Endava",

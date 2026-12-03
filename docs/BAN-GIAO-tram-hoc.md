@@ -1864,3 +1864,28 @@ Người học yêu cầu tab này có hộp như các mục ôn khác (DSA, Kot
   - Xem đáp án thì hiện "Hộp 1/5 · hỏi lại ngày mai".
   - Xong 5 câu thì hiện "Ôn tiếp (còn 7 câu cần ôn)".
   - Trang Đọc C++ nền tảng có nhãn Hộp.
+
+## Bỏ câu giới thiệu bản thân và câu hành vi khỏi bộ CV (2026-12-04, Claude làm trực tiếp)
+
+Người dùng muốn bộ CV (Motorola) chỉ hỏi kiến thức, kinh nghiệm, keyword và dự án trong CV, không hỏi về bản thân hay kỹ năng mềm.
+
+### Đã làm
+- **`data/cards/cards.json`:** xóa 12 thẻ. Bộ CV còn 208 thẻ, tổng 538.
+  - 6 thẻ `cv-intro-*`: Tell me about yourself, Why Motorola, Why internship, điểm mạnh/yếu, học Mạng mà ứng tuyển SWE, câu hỏi cho người phỏng vấn.
+  - 6 thẻ `cv-star-*`: làm việc nhóm, mắc lỗi, deadline gấp, học công nghệ mới, nhận góp ý, ưu tiên việc.
+- **`js/core.js`:** bỏ hai chủ đề `intro` và `star` (nhóm "Giới thiệu & hành vi") khỏi `CV_TOPICS`. Link cũ `?topic=intro` hay `?topic=star` giờ mở lượt trộn CV.
+- **`data/motorola-plan.json`:**
+  - Ngày 1 và ngày 15 chuyển sang `all` (trộn CV).
+  - Ngày 6 chuyển sang `pay` (Thanh toán), việc nói đổi thành kể luồng VNPay trong Travel Booking.
+- **Chưa đụng:** bộ C++ & JD Endava (`jd-hr-*`, 10 thẻ) vẫn giữ. Phỏng vấn thử Endava dùng chúng để mở đầu, hỏi hành vi và kết thúc.
+- `state.concepts` của người dùng còn điểm của 12 thẻ đã xóa. Code chỉ duyệt thẻ đang có nên chúng không hiện và không tính vào số cần ôn.
+
+### Claude đã kiểm
+- `node --check`. Mọi file trong `tests/` không có ✗. `check-content.js` đạt (538 thẻ).
+- `tests/cv-interview.test.js`:
+  - Test `CV_TOPICS` kiểm thêm: không còn thẻ `cv-intro-`/`cv-star-` và không còn chủ đề `intro`/`star`.
+  - Test xoay vòng chủ đề dùng `cv-p1-*` thay `cv-intro-*`.
+- `tests/fixtures/motorola-plan-cu.json` và `tests/motorola-plan.test.js` đổi link `intro`/`star` sang `node`/`pay`.
+- Thử trên 8782 (dữ liệu thử):
+  - Bảng chủ đề bắt đầu từ "Dự án & thực tập", bộ CV ghi 208 câu.
+  - `?topic=intro` mở lượt trộn CV, `?topic=pay` chạy bình thường.

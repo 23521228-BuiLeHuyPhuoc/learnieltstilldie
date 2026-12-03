@@ -13,7 +13,7 @@
         { "label": "DSA: Kiểm tra trùng lặp", "href": "#/dsa/contains-duplicate" },
         { "label": "DSA: Hai chuỗi đảo chữ", "href": "#/dsa/valid-anagram" },
         { "label": "Luyện nói TOEIC", "href": "#/speaking" },
-        { "label": "Luyện thẻ CV: Giới thiệu bản thân", "href": "#/phong-van-cv/luyen?topic=intro" }
+        { "label": "Luyện thẻ CV: Node.js", "href": "#/phong-van-cv/luyen?topic=node" }
       ]
     },
     {
@@ -171,7 +171,7 @@
         { "label": "DSA: Không chọn hai ô kề", "href": "#/dsa/house-robber" },
         { "label": "DSA: Đổi tiền ít xu nhất", "href": "#/dsa/coin-change" },
         { "label": "Phỏng vấn Dự án (English)", "href": "#/phong-van?track=project&lang=en" },
-        { "label": "Luyện thẻ CV: Câu hỏi hành vi STAR", "href": "#/phong-van-cv/luyen?topic=star" },
+        { "label": "Luyện thẻ CV: Thanh toán", "href": "#/phong-van-cv/luyen?topic=pay" },
         { "label": "Luyện thẻ CV: Node.js", "href": "#/phong-van-cv/luyen?topic=node" },
         { "label": "Phỏng vấn CV & hành vi (English)", "href": "#/phong-van?track=cv&lang=en" }
       ]
@@ -205,7 +205,7 @@
         { "label": "DSA: Mảng con tổng bằng k", "href": "#/dsa/subarray-sum-k" },
         { "label": "DSA: Chuỗi đối xứng dài nhất", "href": "#/dsa/longest-palindrome-substring" },
         { "label": "Ôn toàn bộ Luồng dự án", "href": "#/luong-du-an" },
-        { "label": "Luyện thẻ CV: Why Motorola & giới thiệu", "href": "#/phong-van-cv/luyen?topic=intro" },
+        { "label": "Luyện thẻ CV: Node.js", "href": "#/phong-van-cv/luyen?topic=node" },
         { "label": "Luyện thẻ CV: Triển khai & cấu hình", "href": "#/phong-van-cv/luyen?topic=deploy" }
       ]
     },
@@ -235,7 +235,7 @@
         { "label": "DSA: Chỉ số cân bằng", "href": "#/dsa/pivot-index" },
         { "label": "DSA: Số xuất hiện một lần", "href": "#/dsa/single-number" },
         { "label": "Đọc lướt Luồng dự án", "href": "#/luong-du-an" },
-        { "label": "Luyện thẻ CV: Giới thiệu bản thân", "href": "#/phong-van-cv/luyen?topic=intro" }
+        { "label": "Luyện thẻ CV: Node.js", "href": "#/phong-van-cv/luyen?topic=node" }
       ]
     }
   ]

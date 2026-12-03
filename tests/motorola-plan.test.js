@@ -194,7 +194,7 @@ t('motorolaNextHref: trỏ đúng việc đầu tiên chưa xong', () => {
         'valid-anagram': { solved: true, srs: { day: day1 } },
       },
     }),
-    '#/phong-van-cv/luyen?topic=intro'
+    '#/phong-van-cv/luyen?topic=node'
   );
 
   // Ngày 2: xong hết 3 bài DSA, chưa luyện -> trỏ sang luồng dự án của ngày 2
@@ -220,7 +220,7 @@ t('motorolaNextHref: trỏ đúng việc đầu tiên chưa xong', () => {
         'coin-change': { solved: true, srs: { day: day10 } },
       },
     }),
-    '#/phong-van-cv/luyen?topic=star'
+    '#/phong-van-cv/luyen?topic=pay'
   );
 
   // Trỏ sang link đầu tiên khi đã xong trọn bước

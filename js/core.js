@@ -7631,9 +7631,8 @@
 
   // ---------------- Luyện thẻ CV theo chủ đề (#/phong-van-cv/luyen?topic=…) ----------------
   // Mỗi chủ đề gom các thẻ track cv có id bắt đầu bằng prefix. Thứ tự ở đây là thứ tự hiện trong bảng.
+  // Bộ CV chỉ hỏi kiến thức, kinh nghiệm và dự án trong CV: đã bỏ chủ đề giới thiệu bản thân (cv-intro-) và hành vi STAR (cv-star-) theo yêu cầu 4/12/2026.
   const CV_TOPICS = [
-    { id: 'intro', prefix: 'cv-intro-', title: 'Giới thiệu bản thân & Why Motorola', group: 'Giới thiệu & hành vi' },
-    { id: 'star', prefix: 'cv-star-', title: 'Câu hỏi hành vi (STAR)', group: 'Giới thiệu & hành vi' },
     { id: 'aipower', prefix: 'cv-aipower-', title: 'Thực tập AIPOWER (React + TypeScript)', group: 'Dự án & thực tập' },
     { id: 'travel', prefix: 'cv-p1-', title: 'Dự án Travel Booking', group: 'Dự án & thực tập' },
     { id: 'copypro', prefix: 'cv-cp-', title: 'Dự án CopyPro', group: 'Dự án & thực tập' },

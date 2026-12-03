@@ -165,6 +165,9 @@ t('CV_TOPICS: mọi thẻ track cv thuộc đúng 1 chủ đề, chủ đề nà
     .forEach(id => assert.ok(C.cvTopicById(id), 'thiếu chủ đề ' + id));
   assert.strictEqual(C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_ALL).length, cvCards.length);
   assert.deepStrictEqual(C.cvTopicCards(CARDS_DATA.cards, 'khong-co'), []);
+  // Bộ CV chỉ hỏi kiến thức, kinh nghiệm, dự án: không còn câu giới thiệu bản thân hay hành vi STAR (bỏ 4/12)
+  assert.deepStrictEqual(cvCards.filter(c => /^cv-(intro|star)-/.test(c.id)).map(c => c.id), []);
+  assert.ok(!C.cvTopicById('intro') && !C.cvTopicById('star'), 'còn chủ đề giới thiệu/hành vi');
   // Thẻ cvt-* soạn ngày 2/12: đủ khóa, có câu mẫu tiếng Anh và nguồn https
   CARDS_DATA.cards.filter(c => c.id.startsWith('cvt-')).forEach(c => {
     assert.ok(Array.isArray(c.key_points) && c.key_points.length >= 3, c.id + ' thiếu ý chính');
@@ -263,7 +266,7 @@ t('cvDrillPick với C++: thẻ đến hạn trước (đúng track cpp), rồi 
 t('cvDrillPick: đến hạn trước, rồi thẻ mới (xoay vòng chủ đề khi trộn), thẻ vừa chấm hôm nay để cuối', () => {
   const k = '2026-12-03';
   const cards = [
-    { id: 'cv-intro-a', track: 'cv' }, { id: 'cv-intro-b', track: 'cv' },
+    { id: 'cv-p1-a', track: 'cv' }, { id: 'cv-p1-b', track: 'cv' },
     { id: 'cvt-tq-a', track: 'cv' }, { id: 'cvt-tq-b', track: 'cv' }, { id: 'cvt-tq-c', track: 'cv' },
     { id: 'cvt-js-a', track: 'cv' }, { id: 'cvt-js-b', track: 'cv' },
   ];
@@ -272,7 +275,7 @@ t('cvDrillPick: đến hạn trước, rồi thẻ mới (xoay vòng chủ đề
     'cvt-tq-c': { n: 1, last: 5, box: 2, day: k, asked: k, due: '2026-12-06' },                           // vừa chấm hôm nay
     'cvt-js-b': { n: 1, last: 1, box: 1, day: k, asked: k, due: '2026-12-04' },                           // sai hôm nay: không hỏi lại ngay
   };
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'all', 4, k), ['cvt-tq-b', 'cv-intro-a', 'cvt-js-a', 'cvt-tq-a']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'all', 4, k), ['cvt-tq-b', 'cv-p1-a', 'cvt-js-a', 'cvt-tq-a']);
   assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'tq', 5, k), ['cvt-tq-b', 'cvt-tq-a', 'cvt-tq-c']);
   // Không đủ thẻ khác thì mới lấy thẻ vừa chấm hôm nay (điểm thấp trước)
   assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'js', 5, k), ['cvt-js-a', 'cvt-js-b']);
