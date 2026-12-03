@@ -1,0 +1,242 @@
+{
+  "start": "2026-12-02",
+  "days": [
+    {
+      "day": 1,
+      "dsaText": "Array và hash: tìm cặp có tổng, kiểm tra trùng lặp, đảo chữ",
+      "dsa": ["two-sum", "contains-duplicate", "valid-anagram"],
+      "project": "Đọc lại CV, ghi ra mỗi dòng CV sẽ bị hỏi gì",
+      "cv": "Rà từng dòng CV (AIPOWER, Travel Booking, CopyPro) và luyện hỏi đáp mở đầu trong Phòng phỏng vấn CV",
+      "speak": "Viết rồi ghi âm bản 1 của \"Tell me about yourself\" (60–90 giây) và nói lại hướng giải DSA 1 phút/bài",
+      "links": [
+        { "label": "DSA: Tìm cặp có tổng", "href": "#/dsa/two-sum" },
+        { "label": "DSA: Kiểm tra trùng lặp", "href": "#/dsa/contains-duplicate" },
+        { "label": "DSA: Hai chuỗi đảo chữ", "href": "#/dsa/valid-anagram" },
+        { "label": "Luyện nói TOEIC", "href": "#/speaking" },
+        { "label": "Luyện thẻ CV: Giới thiệu bản thân", "href": "#/phong-van-cv/luyen?topic=intro" }
+      ]
+    },
+    {
+      "day": 2,
+      "dsaText": "Gom nhóm đảo chữ, tích mảng trừ phần tử hiện tại, top-k phổ biến",
+      "dsa": ["group-anagrams", "product-except-self", "top-k-frequent"],
+      "project": "project1: index.js, cách gắn route client và admin, MVC. Vẽ sơ đồ kiến trúc",
+      "cv": "JS: closure, event loop, promise/async, this",
+      "speak": "Kể lại luồng MVC của Travel Booking bằng tiếng Anh và giải thích hướng giải DSA sau mỗi bài",
+      "links": [
+        { "label": "DSA: Gom nhóm đảo chữ", "href": "#/dsa/group-anagrams" },
+        { "label": "DSA: Tích mảng trừ chính nó", "href": "#/dsa/product-except-self" },
+        { "label": "DSA: Top-k phổ biến", "href": "#/dsa/top-k-frequent" },
+        { "label": "Luồng: Request MVC (project1)", "href": "#/luong-du-an/travel-booking/request-mvc" },
+        { "label": "Luyện thẻ CV: JavaScript", "href": "#/phong-van-cv/luyen?topic=js" }
+      ]
+    },
+    {
+      "day": 3,
+      "dsaText": "Two pointers: chuỗi đối xứng, đẩy số 0, tổng hai số đã sắp xếp, bể nước",
+      "dsa": ["valid-palindrome", "move-zeroes", "two-sum-sorted", "max-water-container"],
+      "project": "project1: đăng nhập JWT bằng cookie, middleware phân quyền theo vai trò. Vẽ luồng login",
+      "cv": "Node/Express: thứ tự middleware, error middleware, validation (Joi), CORS",
+      "speak": "Kể lại luồng đăng nhập JWT & phân quyền bằng tiếng Anh và nói độ phức tạp 4 bài two pointers",
+      "links": [
+        { "label": "DSA: Chuỗi đối xứng", "href": "#/dsa/valid-palindrome" },
+        { "label": "DSA: Đẩy số 0 về cuối", "href": "#/dsa/move-zeroes" },
+        { "label": "DSA: Tổng hai số đã sắp xếp", "href": "#/dsa/two-sum-sorted" },
+        { "label": "DSA: Bể chứa nước lớn nhất", "href": "#/dsa/max-water-container" },
+        { "label": "Luồng: Đăng nhập JWT & RBAC", "href": "#/luong-du-an/travel-booking/auth-jwt-rbac" },
+        { "label": "Luyện thẻ CV: Express.js", "href": "#/phong-van-cv/luyen?topic=express" },
+        { "label": "Luyện thẻ CV: Xác thực & bảo mật", "href": "#/phong-van-cv/luyen?topic=auth" },
+        { "label": "Luyện thẻ CV: Joi", "href": "#/phong-van-cv/luyen?topic=joi" }
+      ]
+    },
+    {
+      "day": 4,
+      "dsaText": "Sliding window: cổ phiếu, chuỗi con không lặp, đoạn con tổng đạt mục tiêu",
+      "dsa": ["best-time-stock", "longest-unique-substring", "min-subarray-len"],
+      "project": "project1: giỏ hàng, đặt tour, VNPay/ZaloPay (redirect, IPN/callback, kiểm chữ ký, idempotency). Vẽ luồng thanh toán",
+      "cv": "MongoDB/Mongoose: schema, index, populate và aggregate, phân trang",
+      "speak": "Kể lại luồng đặt tour và thanh toán VNPay/ZaloPay bằng tiếng Anh, nhấn mạnh bước kiểm chữ ký và idempotency",
+      "links": [
+        { "label": "DSA: Mua bán cổ phiếu", "href": "#/dsa/best-time-stock" },
+        { "label": "DSA: Chuỗi con không lặp", "href": "#/dsa/longest-unique-substring" },
+        { "label": "DSA: Đoạn con ngắn nhất", "href": "#/dsa/min-subarray-len" },
+        { "label": "Luồng: Giỏ hàng tới đơn hàng", "href": "#/luong-du-an/travel-booking/cart-to-order" },
+        { "label": "Luồng: Thanh toán VNPay/ZaloPay", "href": "#/luong-du-an/travel-booking/payment-vnpay-zalopay" },
+        { "label": "Luyện thẻ CV: MongoDB & Mongoose", "href": "#/phong-van-cv/luyen?topic=mongo" },
+        { "label": "Luyện thẻ CV: Thanh toán", "href": "#/phong-van-cv/luyen?topic=pay" }
+      ]
+    },
+    {
+      "day": 5,
+      "dsaText": "Stack: ngoặc hợp lệ, RPN, nhiệt độ ấm hơn, giải mã chuỗi",
+      "dsa": ["valid-parentheses", "eval-rpn", "daily-temperatures", "decode-string"],
+      "project": "project1: recommendation (content-based, collaborative, ALS, hybrid score, TensorFlow.js xếp hạng lại). Vẽ luồng",
+      "cv": "Chuẩn hóa khung kể dự án Travel Booking theo 5 ý (vấn đề, kiến trúc, phần mình làm, khó khăn, cải thiện)",
+      "speak": "Ghi âm bài kể project1 trong 2 phút bằng tiếng Anh và kể lại luồng hybrid recommendation",
+      "links": [
+        { "label": "DSA: Chuỗi ngoặc hợp lệ", "href": "#/dsa/valid-parentheses" },
+        { "label": "DSA: Biểu thức hậu tố RPN", "href": "#/dsa/eval-rpn" },
+        { "label": "DSA: Nhiệt độ ấm hơn", "href": "#/dsa/daily-temperatures" },
+        { "label": "DSA: Giải mã chuỗi nén", "href": "#/dsa/decode-string" },
+        { "label": "Luồng: Ghi nhận hành vi", "href": "#/luong-du-an/travel-booking/behavior-tracking" },
+        { "label": "Luồng: Gợi ý lai (Hybrid)", "href": "#/luong-du-an/travel-booking/hybrid-recommendation" },
+        { "label": "Luyện thẻ CV: Dự án Travel Booking", "href": "#/phong-van-cv/luyen?topic=travel" },
+        { "label": "Luyện thẻ CV: Hệ gợi ý", "href": "#/phong-van-cv/luyen?topic=rec" },
+        { "label": "Luyện thẻ CV: Cache", "href": "#/phong-van-cv/luyen?topic=cache" }
+      ]
+    },
+    {
+      "day": 6,
+      "dsaText": "Binary search: cơ bản, vị trí chèn, mảng xoay, tốc độ tối thiểu",
+      "dsa": ["binary-search", "search-insert-pos", "find-min-rotated", "koko-eating-speed"],
+      "project": "CopyPro: tổng quan backend /api/* và frontend Next.js App Router. Vẽ kiến trúc",
+      "cv": "TypeScript và Next.js App Router: type/interface, generics, Server/Client Component, biến môi trường NEXT_PUBLIC_",
+      "speak": "Trả lời câu hỏi TypeScript và Next.js bằng tiếng Anh, giải thích kiến trúc Next.js + Express của CopyPro",
+      "links": [
+        { "label": "DSA: Tìm kiếm nhị phân", "href": "#/dsa/binary-search" },
+        { "label": "DSA: Vị trí chèn mảng tăng", "href": "#/dsa/search-insert-pos" },
+        { "label": "DSA: Min trong mảng xoay", "href": "#/dsa/find-min-rotated" },
+        { "label": "DSA: Tốc độ tối thiểu", "href": "#/dsa/koko-eating-speed" },
+        { "label": "Luồng: Kiến trúc CopyPro", "href": "#/luong-du-an/copypro/architecture-nextjs-express" },
+        { "label": "Luyện thẻ CV: TypeScript", "href": "#/phong-van-cv/luyen?topic=ts" },
+        { "label": "Luyện thẻ CV: Next.js", "href": "#/phong-van-cv/luyen?topic=next" }
+      ]
+    },
+    {
+      "day": 7,
+      "dsaText": "Linked list: đảo ngược, gộp, đối xứng, xóa nút thứ n từ cuối",
+      "dsa": ["reverse-linked-list", "merge-two-lists", "palindrome-linked-list", "remove-nth-from-end"],
+      "project": "CopyPro: luồng Generate (form, /api/contents/generate, auth, quota, chọn model, gọi AI, lưu Content và UsageLog). Vẽ luồng",
+      "cv": "React: render, hooks, useMemo/useCallback, state; TanStack Query: useQuery, useMutation, invalidate; Zustand",
+      "speak": "Kể lại luồng Generate của CopyPro bằng tiếng Anh (đủ bước auth, quota, chọn model, lưu log)",
+      "links": [
+        { "label": "DSA: Đảo ngược danh sách", "href": "#/dsa/reverse-linked-list" },
+        { "label": "DSA: Gộp 2 danh sách tăng", "href": "#/dsa/merge-two-lists" },
+        { "label": "DSA: Danh sách đối xứng", "href": "#/dsa/palindrome-linked-list" },
+        { "label": "DSA: Xóa nút thứ n từ cuối", "href": "#/dsa/remove-nth-from-end" },
+        { "label": "Luồng: Tạo nội dung AI (CopyPro)", "href": "#/luong-du-an/copypro/ai-content-generate" },
+        { "label": "Luyện thẻ CV: React", "href": "#/phong-van-cv/luyen?topic=react" },
+        { "label": "Luyện thẻ CV: TanStack Query", "href": "#/phong-van-cv/luyen?topic=tq" },
+        { "label": "Luyện thẻ CV: Zustand", "href": "#/phong-van-cv/luyen?topic=zustand" }
+      ]
+    },
+    {
+      "day": 8,
+      "dsaText": "Tree: độ sâu, đảo gương, cây giống nhau, duyệt theo tầng, kiểm BST",
+      "dsa": ["max-depth-tree", "invert-binary-tree", "same-tree", "level-order-tree", "validate-bst"],
+      "project": "CopyPro: luồng Plagiarism (n-gram, cosine similarity trên embeddings, SerpApi, Common Crawl). Vẽ luồng",
+      "cv": "Chuẩn hóa câu trả lời đào sâu về CopyPro (xử lý quota, độ trễ LLM, so khớp đạo văn)",
+      "speak": "Ghi âm bài kể CopyPro trong 2 phút bằng tiếng Anh và luyện kể lại luồng Plagiarism",
+      "links": [
+        { "label": "DSA: Chiều sâu cây nhị phân", "href": "#/dsa/max-depth-tree" },
+        { "label": "DSA: Đảo gương cây", "href": "#/dsa/invert-binary-tree" },
+        { "label": "DSA: Hai cây giống nhau", "href": "#/dsa/same-tree" },
+        { "label": "DSA: Duyệt cây theo tầng", "href": "#/dsa/level-order-tree" },
+        { "label": "DSA: Kiểm tra cây BST", "href": "#/dsa/validate-bst" },
+        { "label": "Luồng: Kiểm tra đạo văn", "href": "#/luong-du-an/copypro/plagiarism-check" },
+        { "label": "Luyện thẻ CV: Dự án CopyPro", "href": "#/phong-van-cv/luyen?topic=copypro" },
+        { "label": "Luyện thẻ CV: Tích hợp AI/LLM", "href": "#/phong-van-cv/luyen?topic=ai" },
+        { "label": "Luyện thẻ CV: Upload file", "href": "#/phong-van-cv/luyen?topic=upload" }
+      ]
+    },
+    {
+      "day": 9,
+      "dsaText": "Graph: tô loang, đếm đảo, môn tiên quyết (topo sort), mê cung (BFS)",
+      "dsa": ["flood-fill", "num-islands", "course-schedule", "shortest-path-grid"],
+      "project": "CopyPro: luồng Fine-tuning (dataset, Vertex AI job, đăng ký model, gọi bằng fine-tuned:<id>)",
+      "cv": "AIPOWER: viết 3 câu chuyện STAR cho 3 dòng CV (overlay Scenario Forecast, lịch sử điều chỉnh để audit, rule kiểm tra Sell-in/Sell-out)",
+      "speak": "Kể 3 câu chuyện STAR về AIPOWER và luồng Fine-tuning CopyPro bằng tiếng Anh, rõ số liệu và vai trò của mình",
+      "links": [
+        { "label": "DSA: Tô màu loang", "href": "#/dsa/flood-fill" },
+        { "label": "DSA: Đếm số hòn đảo", "href": "#/dsa/num-islands" },
+        { "label": "DSA: Môn tiên quyết (topo)", "href": "#/dsa/course-schedule" },
+        { "label": "DSA: Mê cung ngắn nhất (BFS)", "href": "#/dsa/shortest-path-grid" },
+        { "label": "Luồng: Fine-tuning CopyPro", "href": "#/luong-du-an/copypro/fine-tuning-pipeline" },
+        { "label": "Luồng: AIPOWER Scenario Forecast", "href": "#/luong-du-an/aipower-demand-planning/scenario-forecast-overlay" },
+        { "label": "Luồng: AIPOWER Audit & Sell-in/out", "href": "#/luong-du-an/aipower-demand-planning/forecast-allocation-audit" },
+        { "label": "Luyện thẻ CV: Thực tập AIPOWER", "href": "#/phong-van-cv/luyen?topic=aipower" },
+        { "label": "Luyện thẻ CV: React Hook Form", "href": "#/phong-van-cv/luyen?topic=rhf" },
+        { "label": "Luyện thẻ CV: axios", "href": "#/phong-van-cv/luyen?topic=axios" }
+      ]
+    },
+    {
+      "day": 10,
+      "dsaText": "DP: leo cầu thang, không chọn ô kề, đổi tiền",
+      "dsa": ["climb-stairs", "house-robber", "coin-change"],
+      "project": "Phỏng vấn AI chế độ Dự án với project1, bằng English",
+      "cv": "Hành vi: xung đột trong nhóm, lỗi từng mắc, chạy deadline, học công nghệ mới (STAR)",
+      "speak": "Trả lời câu hỏi hành vi STAR và câu hỏi đào sâu code project1 hoàn toàn bằng tiếng Anh",
+      "links": [
+        { "label": "DSA: Leo cầu thang", "href": "#/dsa/climb-stairs" },
+        { "label": "DSA: Không chọn hai ô kề", "href": "#/dsa/house-robber" },
+        { "label": "DSA: Đổi tiền ít xu nhất", "href": "#/dsa/coin-change" },
+        { "label": "Phỏng vấn Dự án (English)", "href": "#/phong-van?track=project&lang=en" },
+        { "label": "Luyện thẻ CV: Câu hỏi hành vi STAR", "href": "#/phong-van-cv/luyen?topic=star" },
+        { "label": "Luyện thẻ CV: Node.js", "href": "#/phong-van-cv/luyen?topic=node" },
+        { "label": "Phỏng vấn CV & hành vi (English)", "href": "#/phong-van?track=cv&lang=en" }
+      ]
+    },
+    {
+      "day": 11,
+      "dsaText": "Interval và heap: trùng lịch, gộp khoảng, viên đá cuối",
+      "dsa": ["can-attend-meetings", "merge-intervals", "last-stone-weight"],
+      "project": "Phỏng vấn AI chế độ Dự án với CopyPro, bằng English",
+      "cv": "OOP: 4 tính chất, interface và abstract class, SOLID cơ bản; Git: merge/rebase, xử lý conflict, pull request",
+      "speak": "Trả lời câu hỏi OOP, Git và bảo vệ các quyết định kỹ thuật trong CopyPro bằng tiếng Anh",
+      "links": [
+        { "label": "DSA: Kiểm tra trùng lịch", "href": "#/dsa/can-attend-meetings" },
+        { "label": "DSA: Gộp các khoảng chồng nhau", "href": "#/dsa/merge-intervals" },
+        { "label": "DSA: Viên đá cuối cùng", "href": "#/dsa/last-stone-weight" },
+        { "label": "Phỏng vấn Dự án (English)", "href": "#/phong-van?track=project&lang=en" },
+        { "label": "Phỏng vấn OOP (English)", "href": "#/phong-van?track=oop&lang=en" },
+        { "label": "Luyện thẻ CV: Git & làm việc nhóm", "href": "#/phong-van-cv/luyen?topic=git" },
+        { "label": "Luyện thẻ CV: HTML & CSS", "href": "#/phong-van-cv/luyen?topic=web" },
+        { "label": "Luyện thẻ CV: Tailwind & UI", "href": "#/phong-van-cv/luyen?topic=tw" }
+      ]
+    },
+    {
+      "day": 12,
+      "dsaText": "Thi thử DSA: 2 bài medium chưa làm, 60 phút, vừa làm vừa nói",
+      "dsa": ["subarray-sum-k", "longest-palindrome-substring"],
+      "project": "Vẽ lại cả 4 sơ đồ (2 dự án, AIPOWER, login, thanh toán) không nhìn tài liệu",
+      "cv": "\"Why Motorola Solutions?\" — bám vào sản phẩm thật (an toàn công cộng, vô tuyến, phần mềm điều phối, camera an ninh)",
+      "speak": "Vừa code vừa nói hướng giải 2 bài medium trong 60 phút và luyện nói \"Why Motorola Solutions?\" bằng tiếng Anh",
+      "links": [
+        { "label": "DSA: Mảng con tổng bằng k", "href": "#/dsa/subarray-sum-k" },
+        { "label": "DSA: Chuỗi đối xứng dài nhất", "href": "#/dsa/longest-palindrome-substring" },
+        { "label": "Ôn toàn bộ Luồng dự án", "href": "#/luong-du-an" },
+        { "label": "Luyện thẻ CV: Why Motorola & giới thiệu", "href": "#/phong-van-cv/luyen?topic=intro" },
+        { "label": "Luyện thẻ CV: Triển khai & cấu hình", "href": "#/phong-van-cv/luyen?topic=deploy" }
+      ]
+    },
+    {
+      "day": 13,
+      "dsaText": "Làm lại toàn bộ bài đã sai trong 12 ngày",
+      "dsa": [],
+      "project": "Phỏng vấn thử trọn buổi 45 phút: giới thiệu, CV, 1 bài DSA, 1 dự án, câu hỏi hỏi lại",
+      "cv": "Tổng kiểm tra các câu dễ vấp ở mọi chủ đề CV bằng tiếng Anh (bấm Luyện ngay nhiều lượt)",
+      "speak": "Ghi âm cả buổi phỏng vấn thử 45 phút, nghe lại và sửa các câu bị vấp",
+      "links": [
+        { "label": "DSA: Làm lại bài đã sai", "href": "#/dsa" },
+        { "label": "Ôn Luồng dự án", "href": "#/luong-du-an" },
+        { "label": "Luyện thẻ CV: câu cần ôn", "href": "#/phong-van-cv/luyen?topic=all" },
+        { "label": "Phỏng vấn CV (English)", "href": "#/phong-van?track=cv&lang=en" }
+      ]
+    },
+    {
+      "day": 14,
+      "dsaText": "Nhẹ: 3 bài easy để giữ tay",
+      "dsa": ["first-unique-char", "pivot-index", "single-number"],
+      "project": "Đọc lướt sơ đồ, chuẩn bị máy, mạng, mic nếu phỏng vấn online",
+      "cv": "Ngủ sớm. Chuẩn bị 3 câu hỏi hỏi lại về team, sản phẩm, mentoring",
+      "speak": "Nói trôi chảy 1 lượt phần giới thiệu, 1 dự án tâm đắc và 3 câu hỏi hỏi lại người phỏng vấn",
+      "links": [
+        { "label": "DSA: Ký tự đầu tiên không lặp", "href": "#/dsa/first-unique-char" },
+        { "label": "DSA: Chỉ số cân bằng", "href": "#/dsa/pivot-index" },
+        { "label": "DSA: Số xuất hiện một lần", "href": "#/dsa/single-number" },
+        { "label": "Đọc lướt Luồng dự án", "href": "#/luong-du-an" },
+        { "label": "Luyện thẻ CV: Giới thiệu bản thân", "href": "#/phong-van-cv/luyen?topic=intro" }
+      ]
+    }
+  ]
+}

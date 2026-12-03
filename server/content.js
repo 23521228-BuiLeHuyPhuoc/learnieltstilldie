@@ -95,6 +95,10 @@ function editableFieldsFor(kind, currentItem) {
       ? ['title', 'summary', 'doneWhen', 'cardIds', 'objectives', 'exercise']
       : ['title', 'desc', 'doneWhen', 'cardIds'];
   }
+  // Thẻ có ví dụ code / trả lời mẫu tiếng Việt: sửa nội dung thì được sửa luôn hai trường này cho khớp
+  if (kind === 'card' && currentItem && typeof currentItem === 'object') {
+    return ALLOWED_FIELDS.card.concat(['example', 'answer_vi'].filter(k => k in currentItem));
+  }
   return ALLOWED_FIELDS[kind].slice();
 }
 
@@ -130,6 +134,8 @@ function validateItem(kind, item, ctx) {
       if (!/^https:\/\//.test(String(s || ''))) errors.push('nguồn phải là link https: ' + s);
     });
     if (!isDay(item.verified)) errors.push('verified phải dạng YYYY-MM-DD');
+    if (item.answer_vi !== undefined && !nonEmpty(item.answer_vi)) errors.push('answer_vi phải là đoạn trả lời tiếng Việt không rỗng');
+    if (item.example !== undefined && !nonEmpty(item.example)) errors.push('example trống');
   } else if (kind === 'milestone') {
     if (!nonEmpty(item.id) || !nonEmpty(item.title)) errors.push('mốc thiếu id/title');
     else if (!ID_RE.test(String(item.id))) errors.push('id mốc không hợp lệ');

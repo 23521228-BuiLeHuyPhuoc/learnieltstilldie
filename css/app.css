@@ -8748,6 +8748,178 @@ pre.rn-q-code code {
   margin: 0 0 4px;
 }
 
+/* Chọn ngôn ngữ trả lời ở màn Luyện */
+.cvd-lang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+/* Hỏi lại về lỗi (màn Luyện) */
+.cvd-disc-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cvd-disc-q {
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: .9rem;
+}
+.cvd-disc-a {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  line-height: 1.55;
+}
+.cvd-disc-a.err { color: var(--bad); }
+.cvd-disc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.cvd-disc-row {
+  gap: 6px;
+}
+.cvd-disc-row input {
+  flex: 1;
+  min-width: 0;
+}
+.cvd-mock {
+  border-top: 1px solid var(--border);
+}
+/* Chữa từng lỗi (màn Luyện và Phòng phỏng vấn) */
+.mk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.mk-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--bad);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.mk-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mk-said { font-size: .9rem; }
+.mk-said q { font-style: italic; }
+.mk-row {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 8px;
+  font-size: .92rem;
+  line-height: 1.55;
+  min-width: 0;
+}
+.mk-row > b { color: var(--muted); font-weight: 650; }
+.mk-row > div { min-width: 0; }
+.mk-row.ok > b { color: var(--ok); }
+.mk-en { font-weight: 600; }
+@media (max-width: 560px) {
+  .mk-row { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* Phỏng vấn thử như thật (#/phong-van-cv/thu) */
+.mock-rules .cvd-list { gap: 6px; }
+.mock-head-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mock-head-r .badge { font-variant-numeric: tabular-nums; }
+.mock-dots { flex-wrap: wrap; margin-bottom: 12px; }
+.mock-chat { margin-bottom: 12px; }
+.mock-chat .bubble { line-height: 1.55; overflow-wrap: anywhere; }
+.mock-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  font-weight: 650;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.mock-who .btn { height: 24px; padding: 0 6px; }
+.mock-orig { margin: -4px 0 12px; }
+.mock-composer { position: static; box-shadow: none; }
+.mock-composer textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.5;
+}
+.mock-actions {
+  margin-top: 8px;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mock-res { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.mock-res > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.mock-res > summary::-webkit-details-marker { display: none; }
+.mock-res[open] > summary { margin-bottom: 6px; }
+.mock-res-q {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+.cvd-n {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .78rem;
+  font-weight: 700;
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+}
+.mock-res .score-chip { flex-shrink: 0; font-size: 1.05rem; }
+.score-chip.ok { color: var(--ok); }
+.score-chip.warn { color: var(--warn); }
+.score-chip.bad { color: var(--bad); }
+.cvd-comment { margin: 0; line-height: 1.6; }
+.mock-res .cvd-more .mock-chat { margin: 8px 0 0; }
+.mock-res-links { gap: 8px; flex-wrap: wrap; }
+.mock-res-links .btn { white-space: normal; height: auto; min-height: 30px; padding-block: 5px; text-align: left; max-width: 100%; }
+.mock-parts { gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.mock-sum { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+.mock-sum > p { margin: 0; line-height: 1.6; }
+.mock-sum .cvd-sec p { margin: 0; line-height: 1.6; }
+@media (max-width: 560px) {
+  .mock-head-r { width: 100%; justify-content: space-between; }
+  .mock-actions .spacer { display: none; }
+  .mock-actions .btn.primary { margin-left: auto; }
+}
+
 @media (max-width: 560px) {
   .cvd-steps {
     grid-template-columns: 1fr;

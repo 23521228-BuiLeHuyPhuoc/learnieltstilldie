@@ -1670,3 +1670,108 @@ Người dùng thấy mọi giọng của trình duyệt đều dở, chọn cá
 - **`js/core.js`:** `DEFAULT_VOICE = 'kokoro:af_heart'`; `mainVoiceName(lưu, kokoroOk)` ra giọng thật sự dùng (`''` đã lưu = Heart; `VOICE_BROWSER_AUTO = 'trinh-duyet'` = trình duyệt tự chọn như trước; server báo Kokoro không dùng được thì trả `''` để khỏi gửi yêu cầu hỏng). `voiceChoiceMigrate` đổi **một lần** trên mỗi trình duyệt (dấu `tram.giongDoi = heart-1`): bỏ giọng chính đã lưu để về Heart, bỏ giọng người gọi của trình duyệt, giữ giọng người gọi Kokoro. Chọn giọng khác sau đó thì giữ nguyên.
 - **`js/app.js`:** mọi chỗ đọc `tram.giong` đi qua `giongChinh()`; mở app là gọi `warm` (vì mặc định là Kokoro, worker Python chạy khoảng 570 MB RAM, tự tắt sau 10 phút rảnh). Trang `#/giong` ghi "mặc định", nút "Về mặc định (Heart)". Cài đặt có hai mục đầu: "Mặc định: Kokoro Heart" và "Tự chọn giọng tự nhiên nhất của trình duyệt".
 - **Đã kiểm:** `tests/tts.test.js` 24 test, mọi file test không có ✗, `check-content.js` đạt; thử trên 8782 (dữ liệu thử): trình duyệt từng lưu giọng David + người gọi Google thì F5 xong thành Heart (mặc định) + Michael; chọn Bella rồi F5 vẫn là Bella; "Về mặc định" về Heart; "Nghe thử như đề" gửi `voice=af_heart`; Cài đặt chọn "trình duyệt tự chọn" thì lưu `trinh-duyet` và đọc bằng giọng trình duyệt.
+
+## Ôn sát JD Endava, chữa lỗi chi tiết, trả lời tiếng Anh hay tiếng Việt, phỏng vấn thử như thật (2026-12-03, Claude làm trực tiếp)
+Người dùng gửi JD C++ Software Developer Intern của Endava (nhóm CSCF/IMS, TP.HCM, https://jobs.smartrecruiters.com/Endava/744000164255094). Họ muốn:
+- giải thích chi tiết từng lỗi sai;
+- phỏng vấn "như thật";
+- câu trả lời tiếng Việt đầy đủ như tiếng Anh;
+- tập trung 2 tuần vào phỏng vấn theo CV và kiến thức. Họ chọn "Phỏng vấn là chính, giữ tối thiểu TOEIC + khóa luận".
+
+Sau đó họ nói rõ: mỗi câu được trả lời bằng tiếng Anh **hoặc** tiếng Việt, và AI nói lại, giải thích, chữa bằng đúng tiếng đó.
+
+### Đã làm
+- **Thẻ (`data/cards/cards.json`, tổng 550 thẻ):**
+  - 119 thẻ `cpp-*` có thêm `answer_vi`: câu trả lời mẫu tiếng Việt đầy đủ như `key_points`, thuật ngữ tiếng Anh giữ nguyên.
+  - 69 thẻ JD mới, cũng track `cpp`, mỗi thẻ 4 ý chính, có `answer_vi`, nguồn https (RFC và 3GPP TS):
+    - `jd-hr` (10: giới thiệu, Why Endava, Why C++, hành vi, "bạn có câu hỏi gì"; không bịa kinh nghiệm);
+    - `jd-c` (9);
+    - `jd-linux` (11: Linux, shell, Git, GDB);
+    - `jd-net` (10);
+    - `jd-sip` (12);
+    - `jd-ims` (9);
+    - `jd-dia` (8).
+  - `tracks.cpp` = "C++ & JD Endava (English)".
+  - Script soạn trong `.claude/jobs/motorola/` (gitignore): `jd-1..3.js`, `gen-jd.js`, `answer-vi-cpp-1..3.js`, `ghep-answer-vi.js`. **Chạy lại `gen-cpp.js` + `ghep-the.js` sẽ mất `answer_vi`, phải chạy lại `ghep-answer-vi.js`.**
+- **`server/content.js`:** `answer_vi` và `example` sửa được qua "Báo lỗi thời" khi thẻ có trường đó; nếu có thì không được rỗng.
+- **`js/core.js`:**
+  - 7 chủ đề JD trong `CV_TOPICS`, nhóm riêng (`jd-linux` tên "Linux, shell, Git & GDB").
+  - `answerLang(text, fallback)`: câu trả lời là tiếng Việt khi ≥25% số từ có dấu tiếng Việt hoặc là từ tiếng Việt không dấu hay gặp.
+  - `ivSanitizeReview` giữ `mistakes`, `model_answer_alt`, `lang`. Trước đây nó bỏ mất, nên Phòng phỏng vấn không hiện chữa lỗi.
+  - Phỏng vấn thử: `MOCK_PARTS`, `mockAgenda(cards, concepts, today)`, `mockStats(items)`.
+  - `mockDoneOn` tính cả `state.cvMocks`.
+- **Kế hoạch 15 ngày (`data/motorola-plan.json`, `PLAN_V = 5`):** "Ôn phỏng vấn Motorola + Endava (3/12–17/12)".
+  - Mỗi ngày: 5 câu CV (`cvTopic`/`cvN`), 5–10 câu kiến thức C++/JD (`kt`/`ktN`) và DSA.
+  - Phỏng vấn thử vào ngày 5, 8, 11, 14. Bước tiếp theo trỏ `#/phong-van-cv/thu`.
+  - `plan.focus` (`planFocus`, 3/12–17/12):
+    - bước phỏng vấn đứng đầu;
+    - tạm ngưng từ mới, ngữ pháp, Kotlin, Phòng phỏng vấn lẻ, DSA lẻ, dự án;
+    - TOEIC 1 bài/ngày, Speaking và Writing xen kẽ;
+    - khóa luận tối đa 2 phiên;
+    - Ôn tập bỏ Kotlin/RN.
+  - Kế hoạch cũ giữ ở `tests/fixtures/motorola-plan-cu.json` để test kiểu cũ.
+- **`server/prompts.js`:**
+  - `MISTAKES_SPEC`: chữa từng lỗi gồm câu bạn nói, loại (sai/thiếu/mơ hồ), vì sao, đúng là, câu tiếng Anh nên nói, ví dụ.
+  - `grade_cv_answer` nhận `lang`:
+    - mọi phần giải thích viết bằng tiếng người học dùng;
+    - không trừ điểm vì chọn tiếng;
+    - luôn có cả `better_answer_en` và `better_answer_vi`.
+  - Phòng phỏng vấn đáp theo tiếng của câu trả lời gần nhất.
+  - Prompt mới `mock_reply` (fast): người phỏng vấn trung lập, không chữa bài, không gợi ý. Hỏi vặn chỉ khi câu trả lời mơ hồ hoặc sai và còn lượt (câu hành vi thì hỏi chi tiết kiểu STAR). Câu chốt không bịa thông tin về Endava. Câu kế tiếp được hỏi lại bằng tiếng ứng viên đang dùng.
+  - Prompt mới `mock_summary` (fast): tổng kết tiếng Việt gồm nhận định, điểm mạnh, sửa trước tiên, cách trả lời và ngôn ngữ, mấy ngày tới ôn gì.
+- **Màn Luyện `#/phong-van-cv/luyen`:**
+  - Trả lời tiếng Anh hay tiếng Việt đều được. Nút "Tiếng Anh/Tiếng Việt" chỉ chọn tiếng cho mic (`tram.cvLang`); tiếng chấm do `answerLang` tự nhận.
+  - Kết quả gồm: "Ý bạn đã đúng", "Chữa từng lỗi", "Sửa tiếng Anh", câu mẫu hai tiếng (tiếng đã trả lời đứng trước, có nút Nghe).
+  - Ô "Hỏi lại về lỗi này" có các nút "Tại sao câu của tui sai?", "Giải thích lại dễ hiểu hơn", "Cho ví dụ code", "Người phỏng vấn sẽ hỏi tiếp gì?", dùng `interview_discuss`.
+  - Chữ AI viết hiện **đậm** và `code` (hàm `mdInline`/`mdHtml`). Nút Nghe bỏ ký hiệu markdown (`boMd`).
+- **Trang Đọc:** mỗi câu có "Trả lời mẫu tiếng Việt" và nút Nghe giọng vi-VN.
+- **Phòng phỏng vấn `#/phong-van`:**
+  - có nút EN/VI cho mic (`tram.ivMic`);
+  - người phỏng vấn đáp theo tiếng của câu trả lời gần nhất, câu hỏi vặn tiếng Anh mới đọc to.
+- **Phỏng vấn thử như thật `#/phong-van-cv/thu` (`viewCvMock`):**
+  - Buổi 10 câu, khoảng 30–40 phút: giới thiệu → Why Endava/Why C++ (đổi theo ngày) → 3 câu C++ → C/Linux → mạng/SIP → SIP/IMS/Diameter → 1 câu hành vi → "Do you have any questions for us?".
+  - Chọn câu: câu yếu (lần cuối < 4) trước, rồi câu chưa hỏi (C++ ưu tiên con trỏ, bộ nhớ, lớp, OOP, move, STL, đa luồng), câu đã ổn để cuối. Xoay theo ngày, một khối không trùng chủ đề.
+  - Mỗi câu kỹ thuật hỏi vặn tối đa 2 lần, mở đầu và hành vi 1 lần.
+  - Giữa buổi không có điểm. Câu vừa xong được chấm ở nền (`grade_cv_answer`) trong lúc người học đọc câu sau.
+  - Nút "Em không biết câu này": 1 điểm, vào Ôn tập. Người phỏng vấn đáp đúng tiếng của câu đang hỏi.
+  - Lời chuyển và câu hỏi được đọc lần lượt, mỗi đoạn bằng giọng đúng tiếng (`mockSpeakSeq`). Khi lời chuyển tiếng Việt mà câu hỏi tiếng Anh thì tách hai bong bóng.
+  - "Câu hỏi gốc" (tiếng Anh) hiện dưới chat khi câu hỏi đã được nói lại.
+  - Kết thúc (hết câu hoặc "Kết thúc buổi"): trang kết quả hiện ngay, địa chỉ đổi sang `?xem=<id>`. Trang gồm:
+    - điểm trung bình chung và theo phần;
+    - lời chào kết;
+    - tổng kết;
+    - từng câu: điểm, xem lại hỏi đáp, nhận xét, ý đúng, chữa từng lỗi, câu mẫu Anh và Việt, link Đọc và Luyện chủ đề. Câu dưới 4 điểm mở sẵn.
+  - Lưu ở `S.cvMock` (buổi đang làm) và `S.cvMocks` (5 buổi gần nhất).
+  - F5 giữa chừng không mất bài: đang chờ AI thì hỏi lại; câu thiếu điểm hoặc tổng kết thiếu thì tự chạy lại; lỗi thì có nút "Gửi lại", "Chấm lại", "Viết lại tổng kết".
+  - Trang Phỏng vấn theo CV có lối vào "Phỏng vấn thử Endava (như thật)".
+
+### Claude đã kiểm
+- `node --check` các file đã sửa. Mọi file trong `tests/` không có ✗ (33 file). `check-content.js` đạt (550 thẻ).
+- Test mới:
+  - `answerLang`, `ivSanitizeReview`;
+  - module cpp: 19 chủ đề, `answer_vi` ≥200 ký tự, thẻ JD 4 ý chính + nguồn https;
+  - `mockAgenda`: 10 câu đúng thứ tự phần, không trùng, 3 câu C++ khác chủ đề, câu yếu trước, câu đã ổn không chen, xoay theo ngày;
+  - `mockStats`;
+  - `motorolaDayStatus` xong ngày nhờ `cvMocks`;
+  - prompt `mock_reply`, `mock_summary`, `grade_cv_answer` (tiếng giải thích theo tiếng trả lời).
+- Thử trên 8782 (dữ liệu thử). Tạm trỏ `agyPath` của dữ liệu thử sang agy thật, xong đã trả về đường dẫn giả:
+  - Phỏng vấn thử: câu 1 trả lời tiếng Việt → người phỏng vấn cảm ơn và hỏi câu 2 bằng tiếng Việt (có "Câu hỏi gốc").
+  - Câu 2 trả lời tiếng Anh, sơ sài → hỏi vặn bằng tiếng Anh. Trả lời câu vặn tiếng Việt → câu 3 hỏi tiếng Việt.
+  - "Em không biết" → qua câu 4. Trả lời tốt → sang câu 5, không hỏi vặn.
+  - "Kết thúc buổi" → trang kết quả: 4/10 câu, điểm 3, 3, 1, 4; tổng kết tiếng Việt cụ thể theo câu.
+  - F5 giữa chừng giữ nguyên bài. Màn Luyện chấm câu tiếng Việt → nhận xét và chữa lỗi tiếng Việt, câu mẫu tiếng Việt đứng trước.
+  - Khung 375 px không tràn. Console không lỗi.
+- Đã sửa trong lúc thử:
+  - khung trả lời từng che bong bóng cuối (bỏ `sticky` ở màn này);
+  - icon `user`/`clipboard-check`/`message-circle` không có trong `js/icons.js`;
+  - dấu `**`/backtick hiện thô;
+  - nút "Đọc <chủ đề dài>" tràn trên điện thoại;
+  - lời đáp khi bỏ qua câu sai tiếng.
+- **Chưa kiểm:**
+  - tai người nghe (giọng Heart/Michael đọc lời chuyển tiếng Việt bằng giọng vi-VN của trình duyệt);
+  - buổi đủ 10 câu;
+  - học trên điện thoại.
+- Có sẵn từ trước, không thuộc đợt này: thanh trên cùng tràn ngang khi cửa sổ hẹp khoảng 1000 px và AI đang chạy.
+
+### Chờ người dùng quyết
+- Có muốn mic tự đổi theo tiếng người phỏng vấn vừa dùng không? Hiện nút EN/VI giữ lựa chọn của người học.

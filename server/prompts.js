@@ -94,17 +94,46 @@ function explainRules(lang, level) {
 // Ngôn ngữ cho ví dụ code theo track của thẻ (OOP chỉ C++).
 function codeLangFor(card) {
   const tr = card && card.track;
+  const id = String((card && card.id) || '');
+  if (/^jd-linux-/.test(id)) return 'bash';
+  if (/^jd-c-/.test(id)) return 'c';
   if (tr === 'oop' || tr === 'dsa' || tr === 'cpp') return 'cpp';
   if (tr === 'kotlin' || tr === 'android') return 'kotlin';
   return 'ts';
 }
+// Chữa từng lỗi thật chi tiết (người học ôn gấp cho phỏng vấn Endava, 3/12/2026: "giải thích chi tiết các lỗi tui sai").
+// Phần giải thích luôn bằng tiếng Việt, kèm câu nói đúng bằng tiếng Anh.
+const MISTAKES_SPEC = (codeLang, vi = true) => `"mistakes": 0-4 items, most important first, ONE per real misunderstanding, vague point or missing key idea in what was ASKED (never for extra or advanced points; [] when the answer is fully correct). Each item:
+  {"said": the exact phrase from the candidate's answer that is wrong or vague, copied word for word (max 15 words); "" when the idea is simply missing,
+   "kind": "wrong" | "missing" | "vague",
+   "why_vi": 2-4 short ${vi ? 'Vietnamese' : 'plain English'} sentences explaining WHY: name the real rule or mechanism behind it and what would actually happen (the bug, crash, wrong result, or the interviewer's doubt) if someone believed the candidate's version,
+   "fix_vi": 1-2 ${vi ? 'Vietnamese sentences with the correct idea in plain words (gloss English terms the first time)' : 'plain English sentences with the correct idea'},
+   "fix_en": ONE natural English sentence the candidate could say instead in the interview,
+   "example": "" or ONE tiny illustration that makes the difference obvious: an everyday analogy (1-2 sentences) OR a fenced \`\`\`${codeLang} block of at most 8 lines with short comments}`;
+// Câu trả lời mẫu bằng tiếng Việt phải đầy đủ như bản tiếng Anh (người học: "đang tập trung vô tiếng Anh mà bỏ bê tiếng Việt").
+const VI_ANSWER_RULE = 'the SAME answer in natural spoken Vietnamese: same ideas, same order, same level of detail and similar length as the English one (never shorten or summarize it); keep standard English technical terms (pointer, reference, nullptr, SIP, socket...) and add a short Vietnamese gloss the first time';
 const REVIEW_SPEC = (vi, codeLang) => `When "action" is "done", "review" MUST be an object:
 {"score": integer 1-5,
  "good": ONE short sentence naming what the candidate got right (use their idea), or ${vi ? '"Chưa có ý đúng."' : '"Nothing correct yet."'},
  "missing": 2-4 short sentences: first restate the candidate's wrong or missing idea in their own words, then give the correct idea in plain language (${vi ? '"Không có thiếu sót lớn."' : '"No major gaps."'} if complete),
+ ${MISTAKES_SPEC(codeLang, vi)},
  "example": ONE everyday-life analogy or tiny concrete scenario that makes the correct idea obvious (1-2 sentences). Almost always include it (it is what helps this learner most); use "" only when the answer was already fully correct,
- "model_answer": what the candidate should SAY in the interview: 2-3 sentences, keep their correct ideas, match the difficulty level, no extra advanced details,
+ "model_answer": what the candidate should SAY in the interview, in the interview language: 2-4 sentences, keep their correct ideas, match the difficulty level, no extra advanced details,
+ "model_answer_alt": the same model answer in ${vi ? 'natural spoken English (same ideas, same length)' : VI_ANSWER_RULE},
  "code": "" unless a tiny snippet really helps understanding; then ONE fenced \`\`\`${codeLang} block of at most 10 lines with short comments}`;
+function cleanMistakes(list) {
+  const str = (v, n) => (isStr(v) ? v.trim().slice(0, n) : '');
+  return arr(list).filter(m => m && typeof m === 'object' && (isStr(m.why_vi) || isStr(m.fix_vi)))
+    .slice(0, 4)
+    .map(m => ({
+      said: str(m.said, 200),
+      kind: ['wrong', 'missing', 'vague'].includes(m.kind) ? m.kind : (isStr(m.said) ? 'wrong' : 'missing'),
+      why_vi: str(m.why_vi, 900),
+      fix_vi: str(m.fix_vi, 500),
+      fix_en: str(m.fix_en, 400),
+      example: str(m.example, 900),
+    }));
+}
 function normStep(step, level) {
   const n = Math.round(Number(step));
   if (n >= 1 && n <= 4) return n;
@@ -122,9 +151,31 @@ function isCppTrack(card) {
 function isCppRole(card) {
   return isOopTrack(card) || isCppTrack(card);
 }
-const CPP_ENDAVA_ROLE = 'a C++ Software Developer Intern role at Endava (Ho Chi Minh City)';
+const CPP_ENDAVA_ROLE = 'a C++ Software Developer Intern role at Endava (Ho Chi Minh City), CSCF team (IMS telecom core: SIP, Diameter)';
+// Thẻ theo JD Endava (id jd-*): hành vi, C, Linux, mạng, SIP, IMS, Diameter. Cùng track cpp nhưng không bó "chỉ C++".
+const JD_AREAS = {
+  'jd-hr-': 'introduction, motivation (why Endava, why telecom/C++) and behavioral questions',
+  'jd-c-': 'the C language for a C++ developer (C strings, malloc/free, structs, bit operations, parsing)',
+  'jd-linux-': 'Linux command line and bash shell scripting',
+  'jd-net-': 'networking basics (TCP, UDP, SCTP, DNS, sockets)',
+  'jd-sip-': 'SIP (RFC 3261) and SDP',
+  'jd-ims-': 'IMS architecture and the CSCF (3GPP)',
+  'jd-dia-': 'the Diameter protocol (RFC 6733) and IMS Diameter interfaces such as Cx',
+};
+function isJdCard(card) { return /^jd-/.test(String((card && card.id) || '')); }
+function isHrCard(card) { return /^jd-hr-/.test(String((card && card.id) || '')); }
+function jdScopeRule(card) {
+  const id = String((card && card.id) || '');
+  const key = Object.keys(JD_AREAS).find(p => id.startsWith(p));
+  const area = key ? JD_AREAS[key] : 'the Endava JD topics';
+  if (isHrCard(card)) {
+    return 'SCOPE: behavioral / HR question for the Endava CSCF C++ intern role (' + area + '). Judge clarity, specific examples (STAR for stories), relevance to Endava and telecom C++ work, honesty and English communication. NEVER invent experiences, companies, numbers or projects: model answers use only what the candidate said plus the reference card, and write [your detail] where a personal detail is needed.';
+  }
+  return 'SCOPE: JD topic for the Endava CSCF C++ intern role: ' + area + '. Stay within it at intern level. Code examples only in C/C++' + (/^jd-linux-/.test(id) ? ' or bash' : '') + '. Facts about SIP, Diameter and IMS must follow the RFCs and 3GPP specs; if you are not sure about a detail, leave it out instead of guessing.';
+}
 const CPP_ONLY_RULE = 'STRICT SCOPE (C++ ONLY): Discuss, question, and grade strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in other languages (Kotlin, Java, TypeScript, JavaScript, C#, Python, React).';
 function oopCppRule(card) {
+  if (isJdCard(card)) return '\n' + jdScopeRule(card);
   if (isCppTrack(card)) return '\n' + CPP_ONLY_RULE;
   return isOopTrack(card)
     ? '\nSTRICT SCOPE (OOP in C++ ONLY): Discuss, question, and grade OOP strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in Kotlin, Java, TypeScript, JavaScript, C#, Python, or React.'
@@ -204,6 +255,8 @@ function validateInterviewReply(out, input) {
       // rewrite: bản cũ (trước 28/11) có "câu viết lại"; bản mới gộp vào model_answer
       rewrite: isStr(rv.rewrite) ? rv.rewrite.trim() : '',
       model_answer: rv.model_answer.trim(),
+      model_answer_alt: isStr(rv.model_answer_alt) ? rv.model_answer_alt.trim() : '',
+      mistakes: cleanMistakes(rv.mistakes),
       code: isStr(rv.code) ? rv.code.trim() : '',
     },
   };
@@ -1338,67 +1391,168 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
     validate: (out, input) => validateInterviewReply(out, input),
   },
 
-  // Luyện thẻ CV (#/phong-van-cv/luyen): người học trả lời một câu hỏi phỏng vấn theo CV bằng tiếng Anh, chấm 1 lượt (không hỏi vặn).
+  // Luyện thẻ CV (#/phong-van-cv/luyen): người học trả lời một câu hỏi phỏng vấn (tiếng Anh hoặc tiếng Việt), chấm 1 lượt.
+  // 3/12/2026 (người học ôn gấp cho Endava): chữa từng lỗi chi tiết (mistakes), câu trả lời mẫu đủ cả tiếng Anh và tiếng Việt.
   grade_cv_answer: {
     tier: 'fast',
-    // Thẻ track cpp (module C++ cho Endava): vai C++ Intern, câu hỏi kiến thức C++, công nhận kiến thức C++ đúng chuẩn ngoài thẻ.
-    prompt: ({ card, answer }) => {
+    // Thẻ track cpp: vai C++ Intern Endava (nhóm CSCF). Thẻ jd-*: chủ đề theo JD (C, Linux, mạng, SIP/IMS/Diameter, hành vi).
+    prompt: ({ card, answer, lang }) => {
       const c = card || {};
       const cpp = isCppTrack(c);
-      const ref = cardRefObj(c, false);
+      const jd = isJdCard(c);
+      const hr = isHrCard(c);
+      // Người học trả lời tiếng nào thì nhận xét, chữa lỗi bằng tiếng đó (C.answerLang ở client); câu mẫu luôn có cả hai tiếng
+      const vi = lang === 'vi';
+      const LN = vi ? 'Vietnamese' : 'English';
+      const ref = cardRefObj(c, true);
       if (cpp && isStr(c.example)) ref.example = c.example.slice(0, 900);
+      if (isStr(c.answer_vi)) ref.answer_vi = c.answer_vi.slice(0, 1200);
+      const codeLang = codeLangFor(c);
       const intro = cpp
-        ? `You are a friendly senior C++ engineer interviewing a Vietnamese final-year student for ${CPP_ENDAVA_ROLE}. The question checks C++ knowledge (C++17/20), not the student's projects, and the student answered in English.
-${CPP_ONLY_RULE}`
-        : `You are a friendly senior engineer interviewing a Vietnamese final-year student for a Software Engineer Intern role (Motorola Solutions). The question is about a technology or project on the student's CV, and the student answered in English.`;
+        ? `You are a friendly senior engineer interviewing a Vietnamese final-year student for ${CPP_ENDAVA_ROLE}. ${jd ? jdScopeRule(c) : 'The question checks C++ knowledge (C++17/20), not the student\'s projects.\n' + CPP_ONLY_RULE}`
+        : `You are a friendly senior engineer interviewing a Vietnamese final-year student for a Software Engineer Intern role (Motorola Solutions). The question is about a technology or project on the student's CV.`;
       const refHead = cpp
-        ? 'Reference card (core C++ facts for this question; use it to check correctness, NOT as a word-for-word checklist):'
+        ? 'Reference card (core facts for this question; use it to check correctness, NOT as a word-for-word checklist):'
         : "Reference card (facts about the student's real projects and the technology; use it to check correctness, NOT as a word-for-word checklist):";
-      const wrongRule = cpp
-        ? '- "wrong": 0-3 short Vietnamese sentences pointing out factual C++ mistakes in the answer (e.g. about undefined behavior, ownership/lifetime, complexity, what the standard guarantees); empty [] if none. Correct standard C++ knowledge that is not on the card still counts as correct (a bonus, never a deduction).'
-        : "- \"wrong\": 0-3 short Vietnamese sentences pointing out factual mistakes in the answer (empty [] if none). Never invent facts about the student's projects beyond the reference card.";
-      const levelRule = cpp
-        ? '- Grade at INTERN level: expect the core idea, correct use of the main terms and a simple example or use case; do not expect expert details such as exact standard wording, compiler internals or rare edge cases.\n'
+      const factRule = hr
+        ? '- Never invent experiences, numbers or projects; personal details the student did not give stay as [your detail].'
+        : cpp
+          ? '- Correct standard knowledge that is not on the card still counts as correct (a bonus, never a deduction).'
+          : "- Never invent facts about the student's projects beyond the reference card.";
+      const levelRule = cpp && !hr
+        ? '- Grade at INTERN level: expect the core idea, correct use of the main terms and a simple example or use case; do not expect expert details such as exact standard wording, internals or rare edge cases.\n'
         : '';
-      const betterRule = cpp
-        ? '- "better_answer_en": a natural spoken answer (60-110 words) the student could say in the interview, built from the student\'s answer plus the reference card: explain the idea clearly, then a short use case or tiny code idea in words. Do NOT invent projects, jobs or experience the student did not mention.'
-        : "- \"better_answer_en\": a natural spoken answer (60-110 words) the student could say in the interview, built from the student's answer plus the reference card, first person when talking about the student's projects. Use only facts from the reference card.";
+      const betterRule = hr
+        ? '"better_answer_en": a natural spoken answer (70-120 words) built from the student\'s answer plus the reference card, first person, clear structure (STAR for stories). Do NOT invent projects, jobs, numbers or experience; write [your detail] where needed.'
+        : cpp
+          ? '"better_answer_en": a natural spoken answer (70-120 words) the student could say in the interview, built from the student\'s answer plus the reference card: the idea clearly, then a short use case or tiny code idea in words. Do NOT invent projects, jobs or experience the student did not mention.'
+          : '"better_answer_en": a natural spoken answer (70-120 words) the student could say in the interview, built from the student\'s answer plus the reference card, first person when talking about the student\'s projects. Use only facts from the reference card.';
       return `${HEAD}
 ${intro}
+The student answered in ${vi ? 'VIETNAMESE (grade the knowledge only; do not judge English)' : 'ENGLISH'}. Both languages are allowed in this practice: never lower the score because of the language chosen.
+Write every explanation field (covered_vi, mistakes.why_vi, mistakes.fix_vi, comment_vi) in ${LN}, the language the student used.
 Interview question: "${String(c.concept || '').slice(0, 200)}"
 ${refHead}
 ${JSON.stringify(ref)}
 Student's answer:
 """${String(answer || '').slice(0, 3000)}"""
 GRADING RULES:
-- Judge understanding and correctness for an intern level. Accept the student's own words; a key point counts as covered if its core idea is clearly there.
-${levelRule}- "covered": 0-5 short English phrases naming the key ideas the student got right.
-- "missing": 0-4 short English phrases naming the most important key ideas that were missing or wrong (most important first). If the answer is empty or off-topic, list the main key ideas.
-${wrongRule}
-- "english_fixes": up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English, "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty.
-- "score": integer 1-5 (5 = correct, complete for an intern and clearly explained; 4 = correct with a small gap; 3 = partly correct, missing an important idea; 2 = mostly missing or with a major mistake; 1 = empty, off-topic or wrong).
-${betterRule}
-- "comment_vi": 1-2 short, encouraging, concrete Vietnamese sentences on what to improve.
+- Judge understanding and correctness. Accept the student's own words, Vietnamese/English mixing, informal terms, typos and speech-to-text errors; a key idea counts as covered if its core is clearly there. Read charitably.
+${levelRule}${factRule}
+- "score": integer 1-5 (5 = correct and complete for what was asked, clearly explained; 4 = correct with one small gap; 3 = right direction but an important part is missing or vague; 2 = mostly wrong or very vague, small correct piece; 1 = empty, off-topic, "I don't know" or wrong).
+- "covered_vi": 0-5 short ${LN} phrases naming what the student got right ([] if nothing).
+- ${MISTAKES_SPEC(codeLang, vi)}
+  Explain each mistake like a patient mentor talking to a stressed student who has the interview in two weeks: start from exactly what they said, make the reason concrete, never vague (${vi ? '"chưa đủ ý"' : '"not complete"'} alone is not an explanation).
+- "english_fixes": ${vi ? '[] (the student answered in Vietnamese)' : 'up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English, "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty'}.
+- ${betterRule}
+- "better_answer_vi": ${VI_ANSWER_RULE}.
+- "comment_vi": 1-2 short, encouraging, concrete ${LN} sentences: the overall verdict and the ONE thing to fix first.
+${explainRules(vi ? 'vi' : 'en', 'medium')}
 Return ONLY a JSON object:
-{"score": integer 1-5, "covered": [string], "missing": [string], "wrong": [string], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "better_answer_en": string, "comment_vi": string}`;
+{"score": integer 1-5, "covered_vi": [string], "mistakes": [{"said": string, "kind": string, "why_vi": string, "fix_vi": string, "fix_en": string, "example": string}], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "better_answer_en": string, "better_answer_vi": string, "comment_vi": string}`;
     },
     validate: out => {
       need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu kết quả chấm');
       const score = Math.round(Number(out.score));
       need(isInt(score, 1, 5), 'Điểm phải là số nguyên 1–5');
       need(isStr(out.better_answer_en) && isStr(out.comment_vi), 'Thiếu câu trả lời mẫu hoặc nhận xét');
+      need(isStr(out.better_answer_vi), 'Thiếu câu trả lời mẫu tiếng Việt');
       const strs = (v, n, len) => arr(v).filter(isStr).map(x => x.trim().slice(0, len)).filter(Boolean).slice(0, n);
+      const mistakes = cleanMistakes(out.mistakes);
+      if (score <= 3) need(mistakes.length > 0, 'Điểm dưới 4 phải chỉ ra ít nhất một lỗi kèm giải thích');
       return {
         score,
-        covered: strs(out.covered, 6, 200),
-        missing: strs(out.missing, 5, 200),
-        wrong: strs(out.wrong, 3, 300),
+        covered: strs(out.covered_vi !== undefined ? out.covered_vi : out.covered, 6, 200),
+        mistakes,
+        // missing: tóm tắt ý cần sửa (tiếng Việt) để lưu vào lịch ôn của thẻ; wrong để bản cũ còn đọc được
+        missing: mistakes.map(m => m.fix_vi || m.why_vi).filter(Boolean).slice(0, 4),
+        wrong: [],
         english_fixes: arr(out.english_fixes)
           .filter(x => x && typeof x === 'object' && isStr(x.said) && isStr(x.better))
           .slice(0, 4)
           .map(x => ({ said: x.said.trim().slice(0, 300), better: x.better.trim().slice(0, 300), why_vi: isStr(x.why_vi) ? x.why_vi.trim().slice(0, 300) : '' })),
         better_answer_en: out.better_answer_en.trim().slice(0, 1500),
+        better_answer_vi: out.better_answer_vi.trim().slice(0, 2000),
         comment_vi: out.comment_vi.trim().slice(0, 600),
+      };
+    },
+  },
+
+  // Phỏng vấn thử Endava như thật (#/phong-van-cv/thu): người phỏng vấn trung lập, không chữa bài giữa chừng,
+  // hỏi vặn khi câu trả lời mơ hồ/sai, rồi chuyển câu. Nói bằng đúng tiếng người học vừa dùng (lang theo C.answerLang).
+  mock_reply: {
+    tier: 'fast',
+    prompt: ({ card, turns, followupsLeft, lang, nextQuestion }) => {
+      const c = card || {};
+      const vi = lang === 'vi';
+      const hr = isHrCard(c);
+      const closing = c.id === 'jd-hr-questions';
+      const left = Math.max(0, Math.round(Number(followupsLeft) || 0));
+      const next = isStr(nextQuestion) ? nextQuestion.trim().slice(0, 300) : '';
+      const nextRule = next
+        ? `"next_question": the next interview question, asked naturally in ${vi ? 'Vietnamese (keep standard English technical terms)' : 'English'}. Keep exactly its meaning and scope, add no hints: "${next}"`
+        : '"next_question": "" (this was the last question)';
+      return `${HEAD}
+You are a real engineer from the team, running a realistic interview for ${CPP_ENDAVA_ROLE}. The candidate is a Vietnamese final-year student.
+Behave exactly like a real interviewer in the middle of the interview:
+- Neutral and polite. NEVER teach, NEVER give or hint the correct answer, NEVER say whether the answer was right or wrong, no praise beyond a short neutral acknowledgement ("Okay.", "I see, thanks.", ${vi ? '"Ừ, cảm ơn em."' : '"Alright."'}).
+- The candidate may answer in English or Vietnamese. Speak ${vi ? 'VIETNAMESE (the candidate just answered in Vietnamese; keep English technical terms)' : 'ENGLISH'}.
+Reference card for the current question (for you only, never quote it): ${JSON.stringify(cardRefObj(c, true))}
+Conversation for the current question:
+${(turns || []).map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + String(t.text || '').slice(0, 1500)).join('\n')}
+Follow-ups left for this question: ${left}.
+Decide "action":
+${closing
+    ? '- This is the closing "Do you have any questions for us?". If the candidate asked questions, answer them briefly in general terms WITHOUT inventing specific facts about Endava, the team, salary or the project (say the team will share details later if needed). Then "action": "next".'
+    : `- "followup" ONLY if follow-ups left > 0 AND the answer is vague, partly wrong, too short, or misses the core of the question${hr ? ' (for behavioral questions: ask for one concrete example or detail, STAR style)' : ' (ask "why", ask for a concrete example or small code idea, or neutrally challenge the doubtful part, e.g. "What would happen if ...?")'}. Ask ONE short question (max 2 sentences) about the SAME topic, no new topic.
+- "next" if the answer is good enough, if follow-ups left is 0, or if the candidate says they do not know (do not insist, move on kindly).`}
+Fields:
+- "say": what you say now. For "followup": the follow-up question. For "next": a short neutral acknowledgement (max 10 words)${closing ? ' plus your brief answers to their questions, then a polite closing sentence' : ''}.
+- ${nextRule}
+Return ONLY a JSON object: {"action": "followup" or "next", "say": string, "next_question": string}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu phản hồi của người phỏng vấn');
+      const left = Math.max(0, Math.round(Number(input && input.followupsLeft) || 0));
+      let action = out.action === 'followup' ? 'followup' : 'next';
+      if (left <= 0 || (input && input.card && input.card.id === 'jd-hr-questions')) action = 'next';
+      const say = isStr(out.say) ? out.say.trim().slice(0, 1200) : '';
+      if (action === 'followup') need(say, 'Thiếu câu hỏi vặn');
+      const hasNext = isStr(input && input.nextQuestion) && input.nextQuestion.trim();
+      return {
+        action,
+        say,
+        next_question: hasNext ? (isStr(out.next_question) ? out.next_question.trim().slice(0, 400) : '') || input.nextQuestion.trim() : '',
+      };
+    },
+  },
+
+  // Tổng kết buổi phỏng vấn thử: nhận xét chung như người phỏng vấn thật viết sau buổi, bằng tiếng Việt.
+  mock_summary: {
+    tier: 'fast',
+    prompt: ({ items, minutes }) => `${HEAD}
+You interviewed a Vietnamese final-year student for ${CPP_ENDAVA_ROLE} in a realistic mock interview (about ${Math.max(1, Math.round(Number(minutes) || 0))} minutes). They could answer in English or Vietnamese.
+Per-question results (score 1-5 from a separate grader, and the grader's comment):
+${(Array.isArray(items) ? items : []).slice(0, 14).map((it, i) => `${i + 1}. [${String(it.part || '')}] Q: ${String(it.question || '').slice(0, 200)}
+   Answer language: ${it.lang === 'vi' ? 'Vietnamese' : 'English'} | Score: ${it.score || 'not answered'} | Comment: ${String(it.comment || '').slice(0, 300)}
+   Answer: """${String(it.answer || '').slice(0, 700)}"""`).join('\n')}
+Write honest, specific, encouraging feedback in Vietnamese, as the interviewer would write after the interview. Never invent facts that are not in the answers.
+Return ONLY a JSON object:
+{"verdict_vi": 2-3 sentences: would this performance likely pass an intern technical round and why,
+ "strengths_vi": [2-3 short concrete strengths seen in the answers],
+ "fix_first_vi": [3 concrete things to fix first, most important first, each naming the topic or question],
+ "communication_vi": 1-2 sentences about clarity and structure of answers and about language use (English vs Vietnamese: if mostly Vietnamese, encourage moving the intro and simple answers to English, without blaming),
+ "next_steps_vi": 2-3 sentences: what to review in the next days before the real interview}`,
+    validate: out => {
+      need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu tổng kết');
+      need(isStr(out.verdict_vi), 'Thiếu nhận định chung');
+      const strs = (v, n) => arr(v).filter(isStr).map(x => x.trim().slice(0, 400)).filter(Boolean).slice(0, n);
+      return {
+        verdict_vi: out.verdict_vi.trim().slice(0, 800),
+        strengths_vi: strs(out.strengths_vi, 3),
+        fix_first_vi: strs(out.fix_first_vi, 4),
+        communication_vi: isStr(out.communication_vi) ? out.communication_vi.trim().slice(0, 600) : '',
+        next_steps_vi: isStr(out.next_steps_vi) ? out.next_steps_vi.trim().slice(0, 800) : '',
       };
     },
   },

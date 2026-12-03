@@ -6,7 +6,10 @@ const path = require('path');
 const C = require('../js/core.js');
 
 const ROOT = path.join(__dirname, '..');
-const PLAN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'motorola-plan.json'), 'utf8'));
+// Kế hoạch Motorola 14 ngày bản cũ (2/12–15/12) giữ làm dữ liệu mẫu để kiểm định dạng cũ; kế hoạch thật giờ là NEW_PLAN.
+const PLAN = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'motorola-plan-cu.json'), 'utf8'));
+const NEW_PLAN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'motorola-plan.json'), 'utf8'));
+// Bản cũ không có focus: giữ nguyên hành vi cũ của kế hoạch ngày
 const DSA_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'dsa', 'problems.json'), 'utf8'));
 const FLOWS_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'project-flows.json'), 'utf8'));
 
@@ -23,8 +26,8 @@ function localTs(y, m, d, h) {
 t('DAILY_TRACKS & normalizeEnabledTracks: có track motorola, mặc định bật, giữ vị trí rn_quiz ngay sau kotlin', () => {
   const moto = C.DAILY_TRACKS.find(x => x.key === 'motorola');
   assert.ok(moto, 'thiếu track motorola trong DAILY_TRACKS');
-  assert.strictEqual(moto.label, 'Ôn phỏng vấn Motorola (14 ngày)');
-  assert.strictEqual(moto.slot, 'Đi làm · 2/12–15/12');
+  assert.strictEqual(moto.label, 'Ôn phỏng vấn Motorola + Endava (15 ngày)');
+  assert.ok(moto.slot.includes('3/12–17/12'));
   assert.deepStrictEqual(moto.roadmapIds, []);
 
   assert.strictEqual(C.DEFAULT_ENABLED_TRACKS.motorola, true);
@@ -374,7 +377,7 @@ t('syncMotorolaStep, upgradeDayPlan và rerollQuest xử lý đúng bước Moto
   assert.ok(!upOff.quests.some(q => q.id === 'motorola'));
 });
 
-t('dữ liệu thật data/motorola-plan.json hợp lệ, khớp id trong problems.json và project-flows.json', () => {
+t('dữ liệu mẫu kế hoạch Motorola cũ hợp lệ, khớp id trong problems.json và project-flows.json', () => {
   assert.strictEqual(PLAN.start, '2026-12-02');
   assert.ok(Array.isArray(PLAN.days) && PLAN.days.length === 14, 'cần đúng 14 ngày');
 
@@ -420,6 +423,100 @@ t('dữ liệu thật data/motorola-plan.json hợp lệ, khớp id trong proble
     });
     assert.ok(hasPracticeLink, 'ngày ' + d.day + ' cần ít nhất 1 link luồng dự án, luyện thẻ CV hoặc phỏng vấn cv');
   });
+});
+
+
+// ---------- Kế hoạch phỏng vấn 15 ngày (3/12–17/12) và giai đoạn tập trung ----------
+t('kế hoạch phỏng vấn thật: 15 ngày từ 3/12, chủ đề và bài DSA đều tồn tại, có phỏng vấn thử', () => {
+  assert.strictEqual(NEW_PLAN.start, '2026-12-03');
+  assert.strictEqual(NEW_PLAN.days.length, 15);
+  assert.deepStrictEqual([NEW_PLAN.focus.start, NEW_PLAN.focus.end], ['2026-12-03', '2026-12-17']);
+  const dsaIds = new Set((DSA_DATA.problems || []).map(p => p.id));
+  const okTopic = id => id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || !!C.cvTopicById(id);
+  let mocks = 0;
+  NEW_PLAN.days.forEach((d, i) => {
+    assert.strictEqual(d.day, i + 1);
+    assert.ok(okTopic(d.cvTopic) && C.cvDrillTrack(d.cvTopic) === 'cv', 'ngày ' + d.day + ' chủ đề CV sai: ' + d.cvTopic);
+    assert.ok(d.kt.length >= 1 && d.kt.every(x => okTopic(x) && C.cvDrillTrack(x) === 'cpp'), 'ngày ' + d.day + ' chủ đề kiến thức sai');
+    assert.ok(d.cvN > 0 && d.ktN > 0);
+    d.dsa.forEach(id => assert.ok(dsaIds.has(id), 'ngày ' + d.day + ' DSA không tồn tại: ' + id));
+    d.links.forEach(l => {
+      const m = l.href.match(/^#\/phong-van-cv\/(?:luyen|doc)\?topic=([a-z-]+)$/);
+      if (m) assert.ok(okTopic(m[1]), 'ngày ' + d.day + ' link sai chủ đề: ' + l.href);
+    });
+    if (d.mock) mocks++;
+  });
+  assert.ok(mocks >= 3, 'cần ít nhất 3 buổi phỏng vấn thử');
+});
+
+t('trạng thái ngày kiểu mới: đếm câu CV và kiến thức đã chấm trong ngày, DSA, phỏng vấn thử', () => {
+  const k = '2026-12-07';   // ngày 5: js + cpp-oop/jd-linux, 2 DSA, có phỏng vấn thử
+  const d5 = NEW_PLAN.days[4];
+  assert.strictEqual(d5.mock, true);
+  const concepts = {};
+  for (let i = 0; i < 5; i++) concepts['cvt-js-q' + i] = { n: 1, day: k, asked: k };
+  for (let i = 0; i < 4; i++) concepts['cpp-oop-q' + i] = { n: 2, day: k, asked: k };
+  concepts['jd-linux-q0'] = { n: 1, day: '2026-12-06', asked: '2026-12-06' };   // hôm qua: không tính
+  const st = C.motorolaDayStatus(NEW_PLAN, k, { concepts, dsa: {} });
+  assert.deepStrictEqual([st.cvCount, st.cvN, st.ktCount, st.ktN, st.mock, st.mockDone, st.done], [5, 5, 4, 10, true, false, false]);
+  assert.strictEqual(C.motorolaProgressText(st), 'CV 5/5 câu · Kiến thức 4/10 câu · DSA 0/2 bài · Phỏng vấn thử: chưa làm');
+  // CV đủ -> việc tiếp là luyện kiến thức chủ đề đầu (4 < 5 câu nửa đầu)
+  assert.strictEqual(C.motorolaNextHref(NEW_PLAN, k, { concepts, dsa: {} }), '#/phong-van-cv/luyen?topic=cpp-oop');
+  for (let i = 4; i < 7; i++) concepts['cpp-oop-q' + i] = { n: 1, day: k, asked: k };
+  assert.strictEqual(C.motorolaNextHref(NEW_PLAN, k, { concepts, dsa: {} }), '#/phong-van-cv/luyen?topic=jd-linux');
+  for (let i = 0; i < 3; i++) concepts['jd-linux-q' + i] = { n: 1, day: k, asked: k };
+  const dsa = { [d5.dsa[0]]: { solved: true, srs: { day: k } } };
+  assert.strictEqual(C.motorolaNextHref(NEW_PLAN, k, { concepts, dsa }), '#/dsa/' + d5.dsa[1]);
+  dsa[d5.dsa[1]] = { solved: true, srs: { day: k } };
+  assert.strictEqual(C.motorolaNextHref(NEW_PLAN, k, { concepts, dsa }), '#/phong-van-cv/thu');
+  const step0 = C.dailyPlan(k, { vocab: [], state: { concepts, dsa }, settings: {}, motorolaPlan: NEW_PLAN })[0];
+  assert.strictEqual(step0.id, 'motorola');
+  assert.strictEqual(step0.label, 'Phỏng vấn – Ngày 5/15');
+  assert.deepStrictEqual([step0.progress, step0.target, step0.done], [4, 5, false]);
+  // Phỏng vấn thử xong (có câu trả lời, đánh dấu mock) -> xong ngày
+  const iv = { mock: true, day: k, status: 'completed', items: [{ review: { score: 3 }, turns: [{ role: 'candidate', text: 'hi' }] }] };
+  const stDone = C.motorolaDayStatus(NEW_PLAN, k, { concepts, dsa, interviews: [iv] });
+  assert.strictEqual(stDone.done, true);
+  // Buổi phỏng vấn thử Endava (#/phong-van-cv/thu) đã xong trong ngày, có câu đã trả lời -> xong ngày
+  const viaMock = C.motorolaDayStatus(NEW_PLAN, k, { concepts, dsa, cvMocks: [{ id: 'mock-1', day: k, answered: 3, phase: 'done' }] });
+  assert.deepStrictEqual([viaMock.mockDone, viaMock.done], [true, true]);
+  // Buổi hôm khác hoặc không trả lời câu nào thì chưa tính
+  const other = C.motorolaDayStatus(NEW_PLAN, k, { concepts, dsa, cvMocks: [{ id: 'mock-0', day: '2026-12-06', answered: 5 }, { id: 'mock-2', day: k, answered: 0 }] });
+  assert.deepStrictEqual([other.mockDone, other.done], [false, false]);
+});
+
+t('giai đoạn tập trung: bước phỏng vấn đứng đầu, tạm ngưng từ mới/ngữ pháp/Kotlin/Phòng phỏng vấn/DSA lẻ, TOEIC 1 bài xen kẽ, khóa luận tối đa 2 phiên', () => {
+  const settings = { toeicDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const ctx = { vocab: [], state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() }, grammarTopics: [{ id: 'g1', title: 'x', group: 'y' }], settings, motorolaPlan: NEW_PLAN };
+  assert.strictEqual(C.planFocus(NEW_PLAN, '2026-12-02'), null);
+  assert.ok(C.planFocus(NEW_PLAN, '2026-12-03') && C.planFocus(NEW_PLAN, '2026-12-17'));
+  assert.strictEqual(C.planFocus(NEW_PLAN, '2026-12-18'), null);
+  const d1 = C.dailyPlan('2026-12-04', ctx);
+  const ids = d1.map(s => s.id);
+  assert.strictEqual(ids[0], 'motorola', 'bước phỏng vấn phải đứng đầu: ' + ids.join(','));
+  ['new', 'grammar', 'kotlin', 'job-iv', 'job-dsa'].forEach(x => assert.ok(!ids.includes(x), 'không được có bước ' + x));
+  assert.ok(ids.includes('thesis'));
+  assert.ok(d1.find(s => s.id === 'thesis').target <= 2);
+  // 4/12 lệch 1 ngày so với 3/12 -> Writing 1 bài; 5/12 -> Speaking 1 bài
+  assert.deepStrictEqual(d1.filter(s => s.kind === 'speaking' || s.kind === 'writing').map(s => [s.kind, s.target]), [['writing', 1]]);
+  const d2 = C.dailyPlan('2026-12-05', ctx);
+  assert.deepStrictEqual(d2.filter(s => s.kind === 'speaking' || s.kind === 'writing').map(s => [s.kind, s.target]), [['speaking', 1]]);
+  // Tắt track phỏng vấn theo kế hoạch -> không tập trung, kế hoạch như cũ
+  const off = C.dailyPlan('2026-12-04', Object.assign({}, ctx, { settings: Object.assign({}, settings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }) }));
+  assert.ok(off.some(s => s.id === 'grammar') && off.some(s => s.id === 'kotlin') && !off.some(s => s.id === 'motorola'));
+  // Sau 17/12: hết tập trung, có lại ngữ pháp và Kotlin
+  const after = C.dailyPlan('2026-12-18', ctx);
+  assert.ok(after.some(s => s.id === 'grammar') && after.some(s => s.id === 'kotlin') && !after.some(s => s.id === 'motorola'));
+});
+
+t('giai đoạn tập trung: bước Ôn tập không tính Kotlin và React Native', () => {
+  const rnQuiz = {};
+  const ctx = { state: { concepts: {}, dsa: {}, kotlinLab: {}, rnQuiz }, settings: { enabledTracks: C.DEFAULT_ENABLED_TRACKS }, motorolaPlan: NEW_PLAN };
+  const a = C.planReviewCounts(ctx, '2026-12-04');
+  const b = C.planReviewCounts(Object.assign({}, ctx, { motorolaPlan: null }), '2026-12-04');
+  assert.strictEqual(a.kotlin, 0);
+  assert.strictEqual(a.rn, 0);
+  assert.strictEqual(a.interview, b.interview);
 });
 
 console.log(pass + ' test motorola-plan đạt');

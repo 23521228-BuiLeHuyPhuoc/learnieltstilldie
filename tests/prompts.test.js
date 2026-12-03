@@ -103,16 +103,32 @@ t('grade_cv_answer: tier fast, prompt có câu hỏi + ý chính + câu trả l�
   const pr = spec.prompt({ card, answer: 'staleTime means data is fresh for some time' });
   assert.ok(pr.includes('TanStack Query: staleTime vs gcTime') && pr.includes('staleTime is how long data counts as fresh.') && pr.includes('data is fresh for some time'));
   const out = spec.validate({
-    score: '4', covered: ['fresh window', '', 3], missing: ['gcTime removes unused cache'], wrong: [],
+    score: '4', covered_vi: ['hiểu staleTime', '', 3],
+    mistakes: [{ said: '', kind: 'missing', why_vi: 'Bạn chưa nói gcTime là gì.', fix_vi: 'gcTime là thời gian giữ cache không dùng.', fix_en: 'gcTime is how long unused cache is kept.', example: '' }, { said: 'x' }],
     english_fixes: [{ said: 'data is fresh', better: 'the data stays fresh', why_vi: 'tự nhiên hơn' }, { said: 'x' }],
-    better_answer_en: '  staleTime controls freshness...  ', comment_vi: 'Tốt, thêm gcTime.',
+    better_answer_en: '  staleTime controls freshness...  ', better_answer_vi: ' staleTime quyết định dữ liệu còn tươi bao lâu... ', comment_vi: 'Tốt, thêm gcTime.',
   });
   assert.strictEqual(out.score, 4);
-  assert.deepStrictEqual(out.covered, ['fresh window']);
+  assert.deepStrictEqual(out.covered, ['hiểu staleTime']);
+  assert.strictEqual(out.mistakes.length, 1, 'mục lỗi không có giải thích bị bỏ');
+  assert.deepStrictEqual(out.missing, ['gcTime là thời gian giữ cache không dùng.']);
   assert.strictEqual(out.english_fixes.length, 1);
   assert.strictEqual(out.better_answer_en, 'staleTime controls freshness...');
-  assert.throws(() => spec.validate({ score: 7, better_answer_en: 'a', comment_vi: 'b' }));
-  assert.throws(() => spec.validate({ score: 3, better_answer_en: '', comment_vi: 'b' }));
+  assert.strictEqual(out.better_answer_vi, 'staleTime quyết định dữ liệu còn tươi bao lâu...');
+  assert.throws(() => spec.validate({ score: 7, better_answer_en: 'a', better_answer_vi: 'c', comment_vi: 'b' }));
+  assert.throws(() => spec.validate({ score: 3, better_answer_en: '', better_answer_vi: 'c', comment_vi: 'b' }));
+  assert.throws(() => spec.validate({ score: 4, better_answer_en: 'a', comment_vi: 'b' }), /tiếng Việt/);
+  assert.throws(() => spec.validate({ score: 2, mistakes: [], better_answer_en: 'a', better_answer_vi: 'c', comment_vi: 'b' }), /ít nhất một lỗi/);
+  // Prompt đòi giải thích từng lỗi bằng tiếng Việt và câu mẫu tiếng Việt đầy đủ như tiếng Anh
+  assert.ok(pr.includes('"mistakes"') && pr.includes('why_vi') && pr.includes('fix_en'));
+  assert.ok(pr.includes('better_answer_vi') && pr.includes('never shorten or summarize'));
+  // Trả lời tiếng Việt: chấm kiến thức, không sửa tiếng Anh
+  const prVi = spec.prompt({ card, answer: 'staleTime là thời gian dữ liệu còn mới', lang: 'vi' });
+  assert.ok(prVi.includes('answered in VIETNAMESE') && prVi.includes('"english_fixes": [] (the student answered in Vietnamese)'));
+  // Nhận xét bằng đúng tiếng người học dùng: tiếng Việt → giải thích tiếng Việt; tiếng Anh → giải thích tiếng Anh
+  assert.ok(prVi.includes('in Vietnamese, the language the student used') && prVi.includes('2-4 short Vietnamese sentences'));
+  assert.ok(pr.includes('in English, the language the student used') && pr.includes('2-4 short plain English sentences'));
+  assert.ok(pr.includes('never lower the score because of the language chosen'));
   // Thẻ CV vẫn là vai Motorola, không nhắc Endava
   assert.ok(pr.includes('Motorola Solutions') && !pr.includes('Endava'));
 });
@@ -127,6 +143,34 @@ t('grade_cv_answer với thẻ C++ (track cpp): vai C++ Intern Endava, chỉ C++
   assert.ok(pr.includes('not on the card still counts as correct'));
   assert.ok(pr.includes('int& r = x;'), 'gửi kèm ví dụ code của thẻ');
   assert.ok(!pr.includes('Motorola'));
+});
+
+t('thẻ JD Endava (jd-*): vai CSCF, không bó chỉ C++, ngôn ngữ code theo chủ đề, câu hành vi không bịa', () => {
+  const sip = { id: 'jd-sip-call-flow', track: 'cpp', concept: 'Walk me through a basic SIP call flow.', summary: 'x', key_points: ['INVITE, 180 Ringing, 200 OK, ACK, BYE.'], pitfalls: ['y'], answer_vi: 'Luồng gọi SIP cơ bản...' };
+  const pr = TASKS.grade_cv_answer.prompt({ card: sip, answer: 'INVITE then 200 OK' });
+  assert.ok(pr.includes('CSCF') && pr.includes('SIP (RFC 3261)') && pr.includes('RFCs and 3GPP'));
+  assert.ok(!pr.includes('STRICT SCOPE (C++ ONLY)'), 'thẻ SIP không bị luật chỉ C++');
+  assert.ok(pr.includes('Luồng gọi SIP cơ bản'), 'gửi kèm câu trả lời tiếng Việt của thẻ');
+  const lx = { id: 'jd-linux-pipe', track: 'cpp', concept: 'What does a pipe do?', summary: 'x', key_points: ['a'], pitfalls: ['b'] };
+  assert.ok(TASKS.grade_cv_answer.prompt({ card: lx, answer: 'x y z' }).includes('```bash'));
+  const hr = { id: 'jd-hr-why-endava', track: 'cpp', concept: 'Why Endava?', summary: 'x', key_points: ['a'], pitfalls: ['b'] };
+  const prHr = TASKS.grade_cv_answer.prompt({ card: hr, answer: 'I like telecom' });
+  assert.ok(prHr.includes('NEVER invent experiences') && prHr.includes('[your detail]'));
+  const ask = TASKS.interview_ask.prompt({ card: sip, lang: 'en', level: 'medium', step: 1 });
+  assert.ok(ask.includes('SCOPE: JD topic') && !ask.includes('C++ ONLY'));
+});
+
+t('Phòng phỏng vấn: nhận xét có chữa từng lỗi (mistakes) và câu mẫu ở ngôn ngữ còn lại', () => {
+  const card = { id: 'cpp-mem-raii', track: 'cpp', concept: 'What is RAII?', summary: 'x', key_points: ['Resources are tied to object lifetime.'], pitfalls: ['y'] };
+  const reply = TASKS.interview_reply.prompt({ card, lang: 'vi', turns: [{ role: 'interviewer', text: 'RAII là gì?' }, { role: 'candidate', text: 'là con trỏ' }], followupsLeft: 0, level: 'easy', step: 1 });
+  assert.ok(reply.includes('"mistakes"') && reply.includes('"model_answer_alt"') && reply.includes('natural spoken English'));
+  const out = TASKS.interview_reply.validate({ feedback: 'ok', action: 'done', followup: '', review: {
+    score: 2, good: 'a', missing: 'b', model_answer: 'RAII gắn tài nguyên với vòng đời đối tượng.', model_answer_alt: 'RAII ties a resource to an object lifetime.',
+    mistakes: [{ said: 'là con trỏ', kind: 'wrong', why_vi: 'RAII không phải là con trỏ.', fix_vi: 'RAII là cách gắn tài nguyên vào đối tượng.', fix_en: 'RAII ties resources to objects.', example: '' }],
+  } }, { level: 'easy', step: 1, followupsLeft: 0 });
+  assert.strictEqual(out.review.mistakes.length, 1);
+  assert.strictEqual(out.review.mistakes[0].said, 'là con trỏ');
+  assert.strictEqual(out.review.model_answer_alt, 'RAII ties a resource to an object lifetime.');
 });
 
 t('Phòng phỏng vấn hiểu track cpp: vai Endava, luật chỉ C++, code ```cpp, mentor C++, tổng kết', () => {
@@ -1268,6 +1312,40 @@ t('grade_flow_retell: tier strong, hỗ trợ nghe audio như grade_speaking, va
   assert.throws(() => spec.validate(Object.assign({}, good, { model_en: '' }), baseInput));
   assert.throws(() => spec.validate(Object.assign({}, good, { comment_vi: '   ' }), baseInput));
   assert.throws(() => spec.validate(null, baseInput));
+});
+
+t('mock_reply: người phỏng vấn trung lập, không chữa bài, nói đúng tiếng ứng viên dùng; validate ép "next" khi hết lượt hỏi vặn hoặc câu kết', () => {
+  const spec = TASKS.mock_reply;
+  assert.strictEqual(spec.tier, 'fast');
+  const card = { id: 'cpp-mem-raii', track: 'cpp', concept: 'What is RAII?', key_points: ['a', 'b'] };
+  const turns = [{ role: 'interviewer', text: 'What is RAII?' }, { role: 'candidate', text: 'RAII là gắn tài nguyên với object' }];
+  const pVi = spec.prompt({ card, turns, followupsLeft: 2, lang: 'vi', nextQuestion: 'What is a virtual destructor?' });
+  assert.ok(/NEVER teach/.test(pVi) && /Speak VIETNAMESE/.test(pVi), 'phải trung lập và nói tiếng Việt khi ứng viên trả lời tiếng Việt');
+  assert.ok(pVi.includes('RAII là gắn tài nguyên') && pVi.includes('What is a virtual destructor?') && pVi.includes('Follow-ups left for this question: 2'));
+  const pEn = spec.prompt({ card, turns, followupsLeft: 0, lang: 'en', nextQuestion: '' });
+  assert.ok(/Speak ENGLISH/.test(pEn) && /this was the last question/.test(pEn));
+  const pClose = spec.prompt({ card: { id: 'jd-hr-questions', track: 'cpp', concept: 'Any questions?' }, turns, followupsLeft: 1, lang: 'en' });
+  assert.ok(/WITHOUT inventing specific facts about Endava/.test(pClose));
+  // validate
+  const fu = spec.validate({ action: 'followup', say: ' Why? ', next_question: 'Câu kế?' }, { followupsLeft: 1, nextQuestion: 'Next?' });
+  assert.deepStrictEqual(fu, { action: 'followup', say: 'Why?', next_question: 'Câu kế?' });
+  assert.strictEqual(spec.validate({ action: 'followup', say: 'Why?' }, { followupsLeft: 0, nextQuestion: 'Next?' }).action, 'next');
+  assert.strictEqual(spec.validate({ action: 'followup', say: 'Why?' }, { followupsLeft: 2, card: { id: 'jd-hr-questions' } }).action, 'next');
+  assert.strictEqual(spec.validate({ action: 'next', say: 'Okay.' }, { followupsLeft: 2, nextQuestion: ' Next Q ' }).next_question, 'Next Q');
+  assert.strictEqual(spec.validate({ action: 'next', say: 'Okay.', next_question: 'Bỏ' }, { followupsLeft: 2 }).next_question, '');
+  assert.throws(() => spec.validate({ action: 'followup', say: '' }, { followupsLeft: 2 }));
+  assert.throws(() => spec.validate(null, {}));
+});
+
+t('mock_summary: tổng kết tiếng Việt từ điểm từng câu, không bịa; validate cắt danh sách và bắt buộc nhận định', () => {
+  const spec = TASKS.mock_summary;
+  assert.strictEqual(spec.tier, 'fast');
+  const p = spec.prompt({ minutes: 31.6, items: [{ part: 'cpp', question: 'What is RAII?', lang: 'vi', score: 2, comment: 'thiếu destructor', answer: 'RAII là…' }, { part: 'open', question: 'Intro', lang: 'en', score: 0, answer: '' }] });
+  assert.ok(p.includes('about 32 minutes') && p.includes('What is RAII?') && p.includes('Answer language: Vietnamese') && p.includes('Score: not answered'));
+  assert.ok(/Never invent facts/.test(p) && /without blaming/.test(p));
+  const out = spec.validate({ verdict_vi: ' Ổn. ', strengths_vi: ['a', 2, ' ', 'b', 'c', 'd'], fix_first_vi: 'x', communication_vi: 5 });
+  assert.deepStrictEqual(out, { verdict_vi: 'Ổn.', strengths_vi: ['a', 'b', 'c'], fix_first_vi: [], communication_vi: '', next_steps_vi: '' });
+  assert.throws(() => spec.validate({ strengths_vi: [] }));
 });
 
 console.log(pass + ' test prompt đạt');

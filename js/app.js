@@ -646,6 +646,8 @@
     if (window.speechSynthesis) speechSynthesis.cancel();
     if (kokoroStop) { const f = kokoroStop; kokoroStop = null; f(); }
   }
+  // Nút loa data-say (data-say-lang="vi-VN" để đọc câu tiếng Việt bằng giọng tiếng Việt của trình duyệt)
+  const sayEl = el => speak(el.dataset.say, el.dataset.sayLang ? { lang: el.dataset.sayLang } : undefined);
   function speak(text, opts) {
     const o = opts || {};
     if (!text) return Promise.resolve();
@@ -1184,7 +1186,7 @@
       case 'du-an': return viewProjects();
       case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
       case 'phong-van': return viewInterview();
-      case 'phong-van-cv': return parts[1] === 'luyen' ? viewCvDrill() : parts[1] === 'doc' ? viewCvRead() : viewCvInterview();
+      case 'phong-van-cv': return parts[1] === 'luyen' ? viewCvDrill() : parts[1] === 'doc' ? viewCvRead() : parts[1] === 'thu' ? viewCvMock() : viewCvInterview();
       case 'luong-du-an':
         return parts[1] && parts[2]
           ? viewFlowDetail(decodeURIComponent(parts[1]), decodeURIComponent(parts[2]))
@@ -2569,7 +2571,16 @@
           const m = q.motorola;
           const dsaDoneSet = new Set(Array.isArray(m.dsaDone) ? m.dsaDone : []);
           const dsaLine = m.dsaText || (Array.isArray(m.dsa) && m.dsa.length ? m.dsa.join(', ') : 'Ôn lại các bài đã sai');
-          const rows = [
+          const tName = id => (id === C.CV_DRILL_ALL ? 'Trộn mọi chủ đề CV' : id === C.CV_DRILL_CPP ? 'Trộn C++ & JD Endava' : (C.cvTopicById(id) || {}).title || id);
+          // Kế hoạch phỏng vấn 3/12–17/12: CV, kiến thức (C++ & JD Endava), DSA, luyện nói, phỏng vấn thử
+          const rows = m.cvTopic || m.ktN ? [
+            ['CV', m.cvTopic ? tName(m.cvTopic) + ` (${Math.min(m.cvCount || 0, m.cvN)}/${m.cvN} câu)` : ''],
+            ['Kiến thức', (m.kt || []).length ? (m.kt || []).map(tName).join(' + ') + ` (${Math.min(m.ktCount || 0, m.ktN)}/${m.ktN} câu, đọc trước rồi luyện)` : ''],
+            ['DSA', Array.isArray(m.dsa) && m.dsa.length ? dsaLine + ` (${(m.dsaDone || []).length}/${m.dsa.length})` : ''],
+            ['Luyện nói', m.speak || ''],
+            ['Phỏng vấn thử', m.mock ? (m.mockDone ? 'Đã làm' : 'Một buổi như thật, khoảng 30–40 phút, chấm sau khi xong') : ''],
+            ['Ghi chú', m.note || ''],
+          ].filter(r => r[1]) : [
             ['DSA', dsaLine],
             ['Dự án', m.project || ''],
             ['CV & nền tảng', m.cv || ''],
@@ -3906,7 +3917,7 @@
         return renderAlbumCards();
       }
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
       const del = e.target.closest('[data-del]');
       if (del && confirm('Xóa từ này khỏi sổ?')) {
         V = V.filter(w => w.id !== del.dataset.del);
@@ -5396,7 +5407,7 @@
     };
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
       const cm = e.target.closest('[data-cmode]');
       if (cm && phase === 'home') {
         filterMode = cm.dataset.cmode;
@@ -6079,7 +6090,7 @@
     };
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
       const slow = e.target.closest('[data-say-slow]');
       if (slow) return speak(slow.dataset.saySlow, { rate: 0.62 });
       const go = e.target.closest('[data-gopt]');
@@ -6344,7 +6355,7 @@
     };
     view.onclick = async e => {
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
@@ -7380,7 +7391,7 @@
     };
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
       const gd = e.target.closest('[data-gdiff]');
       if (gd) {
         pracDiff = gd.dataset.gdiff === 'hard' ? 'hard' : 'medium';
@@ -9053,7 +9064,7 @@
 
     view.onclick = async e => {
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
 
       const chip = e.target.closest('[data-pdchip]');
       if (chip) return sendParaDiscuss(chip.dataset.pdchip, false);
@@ -10991,10 +11002,33 @@
   function mdHtml(text) {
     return C.renderSimpleMarkdown(text, { highlight: (code, lang) => highlightCodeReadOnly(code, lang) });
   }
+  // Như mdHtml nhưng một đoạn thì bỏ thẻ <p> bọc ngoài (để đặt trong <li>, <span>)
+  function mdInline(text) {
+    const h = mdHtml(text);
+    const m = /^<p>([\s\S]*)<\/p>$/.exec(h);
+    return m && m[1].indexOf('<p>') < 0 ? m[1] : h;
+  }
+  // Chữa từng lỗi (prompt MISTAKES_SPEC): câu bạn nói → vì sao sai → đúng là gì → câu tiếng Anh nên nói → ví dụ
+  const MK_KIND = { wrong: ['Sai', 'bad'], missing: ['Thiếu ý', 'warn'], vague: ['Mơ hồ', 'warn'] };
+  function mistakesHtml(list) {
+    const ms = Array.isArray(list) ? list.filter(m => m && (m.why_vi || m.fix_vi)) : [];
+    if (!ms.length) return '';
+    return `<div class="mk-list">${ms.map((m, i) => {
+      const kd = MK_KIND[m.kind] || MK_KIND.wrong;
+      return `<div class="mk-item">
+        <div class="mk-head"><span class="badge ${kd[1]}">${i + 1}. ${kd[0]}</span>${m.said ? `<span class="mk-said">Bạn nói: <q>${esc(m.said)}</q></span>` : '<span class="mk-said muted">Bạn chưa nhắc tới ý này</span>'}</div>
+        ${m.why_vi ? `<div class="mk-row"><b>Vì sao:</b><div class="iv-md">${mdHtml(m.why_vi)}</div></div>` : ''}
+        ${m.fix_vi ? `<div class="mk-row ok"><b>Đúng là:</b><div class="iv-md">${mdHtml(m.fix_vi)}</div></div>` : ''}
+        ${m.fix_en ? `<div class="mk-row"><b>Nói bằng tiếng Anh:</b><div><span class="mk-en">${esc(m.fix_en)}</span> <button type="button" class="btn sm ghost" data-say="${esc(m.fix_en)}" title="Nghe">${I('volume-2')}</button></div></div>` : ''}
+        ${m.example ? `<div class="mk-row"><b>Ví dụ:</b><div class="iv-md">${mdHtml(m.example)}</div></div>` : ''}
+      </div>`;
+    }).join('')}</div>`;
+  }
   const boMd = t => String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/[`*]/g, '');   // cho giọng đọc mẫu
 
   function renderReviewCard(card, review, lang, title) {
     if (!review) return '';
+    if (review.lang === 'en' || review.lang === 'vi') lang = review.lang;
     const isProj = card && card.track === PROJECT_TRACK;
     const isRealCard = !isProj && card && card.id && (CARDS.cards || []).some(x => x && x.id === card.id);
     const sourcesHtml = (card && card.sources && card.sources.length)
@@ -11009,13 +11043,19 @@
         <div class="check-row ok">${I('circle-check-big')}<div><b>Bạn nói đúng</b><div class="iv-md">${mdHtml(review.good)}</div></div></div>
         <div class="check-row bad">${I('circle-alert')}<div><b>Chỗ cần sửa</b><div class="iv-md">${mdHtml(review.missing)}</div></div></div>
       </div>
+      ${(review.mistakes || []).length ? `<div class="iv-rev-block"><div class="small muted"><b>${I('circle-alert')}Chữa từng lỗi</b></div>${mistakesHtml(review.mistakes)}</div>` : ''}
       ${review.example ? `<div class="iv-rev-block iv-example"><div class="small muted"><b>${I('lightbulb')}Dễ hình dung</b></div><div class="iv-md">${mdHtml(review.example)}</div></div>` : ''}
       ${review.rewrite ? `<div class="iv-rev-block"><div class="small muted"><b>Câu của bạn viết lại cho đúng</b></div><div class="iv-rewrite iv-md">${mdHtml(review.rewrite)}</div></div>` : ''}
       <div class="iv-rev-block">
-        <div class="small muted"><b>${review.rewrite ? 'Đáp án mẫu ngắn' : 'Nói thế này khi phỏng vấn'}</b></div>
+        <div class="small muted"><b>${review.rewrite ? 'Đáp án mẫu ngắn' : 'Nói thế này khi phỏng vấn'}${review.model_answer_alt ? (lang === 'en' ? ' (tiếng Anh)' : ' (tiếng Việt)') : ''}</b></div>
         <div class="model iv-md">${mdHtml(review.model_answer)}</div>
-        ${lang === 'en' && review.model_answer ? `<button class="btn sm ghost" style="margin-top:6px" data-say="${esc(boMd(review.model_answer))}">${I('volume-2')}Nghe mẫu</button>` : ''}
+        ${review.model_answer ? `<button class="btn sm ghost" style="margin-top:6px" data-say="${esc(boMd(review.model_answer))}"${lang === 'en' ? '' : ' data-say-lang="vi-VN"'}>${I('volume-2')}Nghe mẫu</button>` : ''}
       </div>
+      ${review.model_answer_alt ? `<div class="iv-rev-block">
+        <div class="small muted"><b>Câu mẫu ${lang === 'en' ? 'tiếng Việt' : 'tiếng Anh'}</b></div>
+        <div class="model iv-md">${mdHtml(review.model_answer_alt)}</div>
+        <button class="btn sm ghost" style="margin-top:6px" data-say="${esc(boMd(review.model_answer_alt))}"${lang === 'en' ? ' data-say-lang="vi-VN"' : ''}>${I('volume-2')}Nghe mẫu</button>
+      </div>` : ''}
       ${review.code ? `<div class="iv-rev-block"><div class="small muted"><b>Ví dụ code</b></div><div class="iv-md">${mdHtml(review.code)}</div></div>` : ''}
       ${sourcesHtml}${outdatedRow}
     </div>`;
@@ -11179,10 +11219,14 @@
     const pid = S.ivActive.projectId || card.projectId || '';
     const left = forceDone ? 0 : it.followupsLeft;
     const history = ivHistoryFor(card.id);
+    // Trả lời tiếng Anh hay tiếng Việt đều được: AI phản hồi bằng đúng tiếng của câu trả lời gần nhất (bỏ câu "(chốt câu…)" tự thêm)
+    const lastAns = flatTurns(it).filter(t => t.role === 'candidate' && !String(t.text || '').trim().startsWith('(')).map(t => t.text).pop() || '';
+    const replyLang = C.answerLang(lastAns, S.ivActive.lang);
     try {
       const r = isProj
-        ? await runAI('interview_reply_project', { projectId: pid, file: card.file, chunk: card.chunk, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history })
-        : await runAI('interview_reply', { card, lang: S.ivActive.lang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history });
+        ? await runAI('interview_reply_project', { projectId: pid, file: card.file, chunk: card.chunk, lang: replyLang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history })
+        : await runAI('interview_reply', { card, lang: replyLang, level: S.ivActive.level, step: it.step, maxStep: it.maxStep, turns: flatTurns(it), followupsLeft: left, history });
+      if (r && r.review) r.review.lang = replyLang;
       if (ivLive.mainOp && ivLive.mainOp.sessionId === sessionId && ivLive.mainOp.startedAt === now) ivLive.mainOp = null;
       if (!S.ivActive || S.ivActive.id !== sessionId) return;
       const applied = C.ivApplyReply(S.ivActive, qIndex, r, !!forceDone, Date.now());
@@ -11203,7 +11247,7 @@
       save(true);
       if (ivLive.viewRefresh) {
         ivLive.viewRefresh();
-        if (!applied.finishedQuestion && S.ivActive.lang === 'en' && r.followup) speak(r.followup);
+        if (!applied.finishedQuestion && replyLang === 'en' && r.followup) speak(r.followup);
       } else {
         if (ivLive.setupRefresh) ivLive.setupRefresh();
         toast(applied.finishedQuestion
@@ -11236,10 +11280,12 @@
     const card = resolveIvCard(it.cardId, it.concept);
     const pid = S.ivActive.projectId || card.projectId || '';
     try {
+      // Hỏi bằng tiếng nào thì mentor đáp bằng tiếng đó
+      const lastQ = (it.discuss || []).filter(m => m.role === 'user').map(m => m.text).pop() || '';
       const r = await runAI('interview_discuss', {
         projectId: pid,
         card,
-        lang: S.ivActive.lang,
+        lang: C.answerLang(lastQ, (it.review && it.review.lang) || S.ivActive.lang),
         level: S.ivActive.level,
         turns: flatTurns(it),
         review: it.review,
@@ -11359,6 +11405,9 @@
     return rec;
   }
 
+  // Mic Phòng phỏng vấn nghe tiếng nào: chọn ngay cạnh nút Nói (lưu theo trình duyệt), chưa chọn thì theo ngôn ngữ của buổi
+  const IV_MIC_KEY = 'tram.ivMic';
+  const ivMicLang = () => { const v = docLS(IV_MIC_KEY); return v === 'en' || v === 'vi' ? v : (S.ivActive && S.ivActive.lang === 'en' ? 'en' : 'vi'); };
   function viewInterview() {
     const q = routeQuery();
     if (q.get('resume') === '1' && C.hasActiveInterview(S.ivActive)) {
@@ -11676,7 +11725,7 @@
         if (it.state === 'answer') {
           const answeredOnce = it.turns.some(t => t.role === 'candidate');
           const stepInfo = C.interviewStepInfo(it.step);
-          foot = `<div class="card card-pad composer"><textarea class="input" id="msg" rows="4" placeholder="${sess.mode === 'voice' ? 'Bấm micro rồi nói, chữ sẽ hiện ở đây. Sửa lại nếu cần.' : 'Trả lời như đang phỏng vấn thật… (Ctrl+Enter để gửi)'}">${esc(sess.draft || '')}</textarea><div class="row">${SR ? `<button class="btn ${rec ? 'danger' : ''}" data-act="mic">${I(rec ? 'square' : 'mic')}${rec ? 'Dừng ghi' : 'Nói'}</button>` : ''}<button class="btn primary" data-act="send">${I('send')}Gửi</button>${answeredOnce ? `<button class="btn ghost sm" data-act="finish-q">Chốt câu &amp; xem nhận xét</button>` : ''}<span class="small muted">Bậc ${it.step}/${it.maxStep}: ${esc(stepInfo.label)} · còn ${it.followupsLeft} lượt hỏi vặn</span></div></div>`;
+          foot = `<div class="card card-pad composer"><textarea class="input" id="msg" rows="4" placeholder="${sess.mode === 'voice' ? 'Bấm micro rồi nói (tiếng Anh hay tiếng Việt đều được), chữ sẽ hiện ở đây. Sửa lại nếu cần.' : 'Trả lời như đang phỏng vấn thật, tiếng Anh hay tiếng Việt đều được: AI đáp lại bằng đúng tiếng bạn dùng (Ctrl+Enter để gửi)'}">${esc(sess.draft || '')}</textarea><div class="row">${SR ? `<button class="btn ${rec ? 'danger' : ''}" data-act="mic">${I(rec ? 'square' : 'mic')}${rec ? 'Dừng ghi' : 'Nói'}</button><div class="seg" title="Mic nghe tiếng nào"><button class="${ivMicLang() === 'en' ? 'on' : ''}" data-act="mic-lang" data-v="en" ${rec ? 'disabled' : ''}>EN</button><button class="${ivMicLang() === 'vi' ? 'on' : ''}" data-act="mic-lang" data-v="vi" ${rec ? 'disabled' : ''}>VI</button></div>` : ''}<button class="btn primary" data-act="send">${I('send')}Gửi</button>${answeredOnce ? `<button class="btn ghost sm" data-act="finish-q">Chốt câu &amp; xem nhận xét</button>` : ''}<span class="small muted">Bậc ${it.step}/${it.maxStep}: ${esc(stepInfo.label)} · còn ${it.followupsLeft} lượt hỏi vặn</span></div></div>`;
         } else if (it.state === 'next') {
           if (it.discussing || dPend) foot = renderDiscussBox(sess, it, curCard, dPend);
           else {
@@ -11726,7 +11775,7 @@
       }
       const curVal = ta ? ta.value : (S.ivActive.draft || '');
       const base = curVal ? curVal.trim() + ' ' : '';
-      rec = makeRecognizer(S.ivActive.lang === 'en' ? 'en-US' : 'vi-VN', t => {
+      rec = makeRecognizer(ivMicLang() === 'en' ? 'en-US' : 'vi-VN', t => {
         const nextVal = base + t;
         const el = $('#msg');
         if (el) el.value = nextVal;
@@ -11807,7 +11856,7 @@
 
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
       const chip = e.target.closest('[data-dchip]');
       if (chip) return sendDiscuss(chip.dataset.dchip, 'chip');
       const hint = e.target.closest('[data-dhint]');
@@ -11825,6 +11874,7 @@
       if (act === 'send') return send();
       if (act === 'finish-q') return finishQuestionEarly();
       if (act === 'mic') return toggleMic();
+      if (act === 'mic-lang') { ghiLS(IV_MIC_KEY, b.dataset.v === 'vi' ? 'vi' : 'en'); return render(); }
       if (act === 'retry-pending') return retryPendingMain();
       if (act === 'discuss') {
         if (!S.ivActive) return;
@@ -11951,7 +12001,7 @@
     paintSaved();
     view.onclick = e => {
       const say = e.target.closest('[data-say]');
-      if (say) return speak(say.dataset.say);
+      if (say) return sayEl(say);
       const b = e.target.closest('[data-act]');
       if (!b) return;
       if (b.dataset.act === 'again') { if (location.hash === '#/phong-van') route(); else location.hash = '#/phong-van'; }
@@ -20088,7 +20138,7 @@
 
   function cvTopicTitle(topicId) {
     if (topicId === C.CV_DRILL_ALL) return 'Trộn các chủ đề CV';
-    if (topicId === C.CV_DRILL_CPP) return 'Trộn các chủ đề C++';
+    if (topicId === C.CV_DRILL_CPP) return 'Trộn các chủ đề C++ & JD Endava';
     const tp = C.cvTopicById(topicId);
     return tp ? tp.title : topicId;
   }
@@ -20114,9 +20164,9 @@
     }, k).flows;
 
     const headerHtml = `<div class="page-head">
-      <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/14' : ''}</div>
+      <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
-      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng một module C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng, debug…). Trả lời bằng tiếng Anh, AI chấm 1–5.</p>
+      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava: C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng, debug…), C, Linux, mạng, SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.</p>
     </div>`;
 
     const dang = cvDrillUnfinished();
@@ -20135,11 +20185,12 @@
       </div>`;
     const heroHtml = `<div class="card card-pad cvd-hero">
       ${setRow(C.CV_DRILL_ALL, `Luyện ngay ${CV_DRILL_N} câu theo CV`, stats.bySet.cv, true)}
-      ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, `Luyện ${CV_DRILL_N} câu C++ (Endava)`, stats.bySet.cpp, false) : ''}
+      ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, `Luyện ${CV_DRILL_N} câu C++ & JD Endava`, stats.bySet.cpp, false) : ''}
+      <a class="list-row cvd-mock" href="#/phong-van-cv/thu"><div class="title"><b>Phỏng vấn thử Endava (như thật)</b><span>Giới thiệu, C++, C/Linux, mạng/SIP, IMS/Diameter, hành vi · khoảng 30–40 phút · chấm và chữa sau khi xong</span></div><span class="chev">${I('chevron-right')}</span></a>
       <ol class="cvd-steps">
         <li>Đọc câu hỏi (bấm loa để nghe)</li>
-        <li>Trả lời bằng tiếng Anh: gõ, hoặc bấm micro rồi nói</li>
-        <li>Bấm <b>Chấm</b>: xem điểm, ý còn thiếu, câu trả lời mẫu</li>
+        <li>Trả lời bằng tiếng Anh hoặc tiếng Việt: gõ, hoặc bấm micro rồi nói</li>
+        <li>Bấm <b>Chấm</b>: xem điểm, từng lỗi được giải thích, câu trả lời mẫu tiếng Anh và tiếng Việt</li>
         <li>Bấm <b>Câu tiếp</b>. Câu điểm thấp sẽ được hỏi lại sớm</li>
       </ol>
       ${dangHtml}
@@ -20148,7 +20199,7 @@
     let todayHtml = '';
     if (planDay && dayStatus) {
       todayHtml = `<div class="card card-pad cvd-today">
-        <div class="cvd-today-text"><b>Kế hoạch Ngày ${dayNum}/14</b><span class="small muted">${esc(C.motorolaProgressText(dayStatus))}</span>${planDay.cv ? `<span class="small">${esc(planDay.cv)}</span>` : ''}</div>
+        <div class="cvd-today-text"><b>Kế hoạch Ngày ${dayNum}/${MOTOROLA_PLAN.days.length}</b><span class="small muted">${esc(C.motorolaProgressText(dayStatus))}</span>${planDay.cvTopic ? `<span class="small">CV: ${esc(cvTopicTitle(planDay.cvTopic))} · Kiến thức: ${esc((planDay.kt || []).map(cvTopicTitle).join(' + '))}</span>` : planDay.cv ? `<span class="small">${esc(planDay.cv)}</span>` : ''}</div>
         ${dayStatus.done
           ? `<span class="badge ok">${I('circle-check-big')}Xong hôm nay</span>`
           : `<a class="btn sm" href="${esc(C.motorolaNextHref(MOTOROLA_PLAN, k, S))}">Việc tiếp theo${I('arrow-right')}</a>`}
@@ -20217,16 +20268,51 @@
     renderSidebar(routeKey());
   }
 
+  // Mic ở màn Luyện nghe tiếng nào (lưu theo trình duyệt): 'en' (mặc định) hoặc 'vi'.
+  // Câu trả lời gõ/nói bằng tiếng nào cũng được: C.answerLang tự nhận, AI nhận xét bằng đúng tiếng đó.
+  const CV_LANG_KEY = 'tram.cvLang';
+  const cvAnswerLang = () => (docLS(CV_LANG_KEY) === 'vi' ? 'vi' : 'en');
+  // Hỏi lại AI về lỗi của câu vừa chấm: dùng prompt bàn luận của Phòng phỏng vấn, giải thích bằng tiếng Việt
+  async function cvDrillDiscuss(it, text) {
+    const q = String(text || '').trim();
+    if (!q || it.discussBusy || !it.result) return;
+    const card = cardFor(it.cardId);
+    const r = it.result;
+    it.discuss = (it.discuss || []).concat([{ role: 'user', text: q }]);
+    it.discussBusy = true;
+    if (cvDrillLive.refresh) cvDrillLive.refresh();
+    try {
+      const dLang = C.answerLang(q, it.lang || 'vi');
+      const ms = (r.mistakes || []).map(m => (m.said ? 'Bạn nói "' + m.said + '": ' : 'Thiếu ý: ') + (m.why_vi || '') + ' Đúng là: ' + (m.fix_vi || ''));
+      const out = await runAI('interview_discuss', {
+        card, lang: dLang, level: 'medium',
+        turns: [{ role: 'interviewer', text: card.concept }, { role: 'candidate', text: it.answer || '' }],
+        review: {
+          good: (r.covered || []).join('; ') || 'Chưa có ý đúng.',
+          missing: (ms.length ? ms : (r.missing || [])).join('\n') || 'Không có thiếu sót lớn.',
+          model_answer: r.better_answer_vi || r.better_answer_en,
+        },
+        discuss: it.discuss.map(m => ({ role: m.role, text: m.text })),
+      });
+      it.discuss = it.discuss.concat([{ role: 'mentor', text: out.reply + (out.follow_hint ? '\n\n**Thử trả lời:** ' + out.follow_hint : '') }]);
+    } catch (e) {
+      it.discuss = it.discuss.concat([{ role: 'mentor', err: true, text: e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt, đổi tài khoản rồi hỏi lại nhé.' : 'AI chưa trả lời được: ' + e.message }]);
+    }
+    it.discussBusy = false;
+    if (cvDrillLive.refresh) cvDrillLive.refresh();
+  }
+
   async function cvDrillGrade(sess, idx) {
     const it = sess.items[idx];
     if (!it || it.busy || it.result) return;
     const answer = String(it.answer || '').trim();
-    if (answer.split(/\s+/).filter(Boolean).length < 3) { toast('Trả lời ít nhất vài từ bằng tiếng Anh nhé (hoặc bấm "Không biết").', 'bad'); return; }
+    if (answer.split(/\s+/).filter(Boolean).length < 3) { toast('Trả lời ít nhất vài từ nhé (hoặc bấm "Không biết · xem đáp án").', 'bad'); return; }
+    it.lang = C.answerLang(answer, cvAnswerLang());
     it.busy = true; it.error = ''; it.startedAt = Date.now();
     if (cvDrillLive.refresh) cvDrillLive.refresh();
     try {
       const card = cardFor(it.cardId);
-      const r = await runAI('grade_cv_answer', { card, answer });
+      const r = await runAI('grade_cv_answer', { card, answer, lang: it.lang });
       it.busy = false;
       it.result = r;
       cvDrillRecord(it, r.score, (r.missing || []).join('; '), true);
@@ -20257,7 +20343,7 @@
     const dueIds = new Set(C.ivReviewList(cards, S.concepts, track, k).map(x => x.card.id));
     const tp = C.cvTopicById(topic);
     const multi = topic === C.CV_DRILL_ALL || topic === C.CV_DRILL_CPP;
-    const listHtml = (arr, cls) => `<ul class="cvd-list ${cls || ''}">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    const listHtml = (arr, cls) => `<ul class="cvd-list iv-md ${cls || ''}">${arr.map(x => `<li>${mdInline(x)}</li>`).join('')}</ul>`;
     const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
 
     const badge = c => {
@@ -20285,6 +20371,10 @@
           <div class="cvd-sec-h">${I('lightbulb')}Ý chính khi trả lời (tiếng Anh)<span class="spacer"></span><button type="button" class="btn sm ghost" data-cvr-say="kp" data-i="${i}">${I('volume-2')}<span>Nghe</span></button></div>
           ${listHtml(c.key_points)}
         </div>` : ''}
+        ${c.answer_vi ? `<div class="cvd-sec">
+          <div class="cvd-sec-h">${I('message-square')}Trả lời mẫu tiếng Việt<span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc(c.answer_vi)}" data-say-lang="vi-VN">${I('volume-2')}<span>Nghe</span></button></div>
+          <p class="cvd-model">${esc(c.answer_vi)}</p>
+        </div>` : ''}
         ${c.example ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('code-xml')}Ví dụ</div><pre class="kt-code-snip cvr-code"><code>${esc(c.example)}</code></pre></div>` : ''}
         ${(c.pitfalls || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Lỗi hay gặp</div>${listHtml(c.pitfalls, 'small')}</div>` : ''}
         ${(c.sources || []).length ? `<div class="small muted cvr-src">Nguồn: ${c.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(host(u))}</a>`).join(' · ')}</div>` : ''}
@@ -20294,7 +20384,7 @@
     const eyebrow = track === 'cpp' ? 'Đọc lý thuyết · C++ (Endava)' : 'Đọc lý thuyết · ' + esc(tp ? tp.group : 'CV');
     view.innerHTML = page(`${backBar}
       <div class="page-head"><div class="eyebrow">${eyebrow}</div><h1>${esc(cvTopicTitle(topic))}</h1>
-        <p>${cards.length} câu. Đọc giải thích tiếng Việt, ý chính tiếng Anh và ví dụ, rồi bấm Luyện để tự trả lời và cho AI chấm.</p></div>
+        <p>${cards.length} câu. Đọc giải thích, ý chính tiếng Anh, trả lời mẫu tiếng Việt và ví dụ, rồi bấm Luyện để tự trả lời (tiếng Anh hoặc tiếng Việt) và cho AI chấm.</p></div>
       <div class="card card-pad cvr-top" id="cvrToc">
         <div class="row cvr-top-btns">
           <a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(topic)}&new=1">${I('play')}<span>Luyện chủ đề này</span></a>
@@ -20308,6 +20398,8 @@
       const j = e.target.closest('[data-cvr-jump]');
       if (j) { const el = document.getElementById('cvr-' + j.dataset.cvrJump); if (el) el.scrollIntoView({ block: 'start' }); return; }
       if (e.target.closest('[data-cvr-top]')) { const el = $('#cvrToc'); if (el) el.scrollIntoView({ block: 'start' }); return; }
+      const say = e.target.closest('[data-say]');
+      if (say) return sayEl(say);
       const s = e.target.closest('[data-cvr-say]');
       if (s) {
         const c = cards[Number(s.dataset.i)];
@@ -20345,11 +20437,12 @@
     function listHtml(arr, cls) {
       return `<ul class="cvd-list ${cls || ''}">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     }
-    function answerKeyHtml(card) {
+    function answerKeyHtml(card, withVi) {
       return `<div class="cvd-sec">
-          <div class="cvd-sec-h">${I('lightbulb')}Ý chính cần nhớ</div>
+          <div class="cvd-sec-h">${I('lightbulb')}Ý chính cần nhớ (tiếng Anh)<span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc((card.key_points || []).join(' '))}">${I('volume-2')}<span>Nghe</span></button></div>
           ${listHtml(card.key_points || [])}
         </div>
+        ${withVi && card.answer_vi ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('message-square')}Trả lời mẫu tiếng Việt<span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc(card.answer_vi)}" data-say-lang="vi-VN">${I('volume-2')}<span>Nghe</span></button></div><p class="cvd-model">${esc(card.answer_vi)}</p></div>` : ''}
         ${card.example ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('code-xml')}Ví dụ</div><pre class="kt-code-snip cvr-code"><code>${esc(card.example)}</code></pre></div>` : ''}
         <details class="cvd-more">
           <summary>Giải thích tiếng Việt & lỗi hay gặp</summary>
@@ -20404,8 +20497,13 @@
           ? `<div class="cvd-busy">${I('clock')}<span>AI đang chấm… <b id="cvdSec">${Math.round((Date.now() - (it.startedAt || Date.now())) / 1000)}</b> giây (thường 10–20 giây)</span></div>`
           : '';
         const errHtml = it.error ? `<div class="cvd-err">${esc(it.error)}</div>` : '';
+        const lg = cvAnswerLang();
         bodyHtml = `<div class="card card-pad cvd-ans">
-          <textarea id="cvdAns" rows="6" placeholder="Type your answer in English… (3–6 câu là đủ). Ctrl+Enter để chấm." ${it.busy ? 'disabled' : ''}>${esc(it.answer || '')}</textarea>
+          <div class="cvd-lang"><span class="small muted">Trả lời tiếng Anh hay tiếng Việt đều được · Mic nghe</span><div class="seg" role="group" aria-label="Mic nghe tiếng nào">
+            <button type="button" class="${lg === 'en' ? 'on' : ''}" data-cvd-lang="en" ${it.busy || rec ? 'disabled' : ''}>Tiếng Anh</button>
+            <button type="button" class="${lg === 'vi' ? 'on' : ''}" data-cvd-lang="vi" ${it.busy || rec ? 'disabled' : ''}>Tiếng Việt</button>
+          </div></div>
+          <textarea id="cvdAns" rows="6" placeholder="${lg === 'vi' ? 'Trả lời bằng tiếng Việt (hoặc tiếng Anh), 3–6 câu, giữ thuật ngữ tiếng Anh. AI nhận xét bằng đúng tiếng bạn dùng. Ctrl+Enter để chấm.' : 'Type your answer in English (or Vietnamese), 3–6 câu là đủ. AI nhận xét bằng đúng tiếng bạn dùng. Ctrl+Enter để chấm.'}" ${it.busy ? 'disabled' : ''}>${esc(it.answer || '')}</textarea>
           ${busyHtml}${errHtml}
           <div class="row cvd-actions">
             ${SR ? `<button type="button" class="btn ghost" data-act="cvd-mic" ${it.busy ? 'disabled' : ''}>${I('mic')}<span id="cvdMicTxt">${rec ? 'Dừng nói' : 'Nói'}</span></button>` : ''}
@@ -20417,23 +20515,49 @@
       } else if (it.skipped) {
         bodyHtml = `<div class="card card-pad cvd-res">
           <p class="small muted">Bạn chọn xem đáp án: câu này tính 1 điểm để được hỏi lại sớm. Đọc kỹ ý chính rồi thử nói lại bằng lời của mình.</p>
-          ${answerKeyHtml(card)}
+          ${answerKeyHtml(card, true)}
         </div>`;
       } else {
         const r = it.result;
         const scCls = r.score >= 4 ? 'ok' : r.score >= 3 ? 'warn' : 'bad';
+        const covered = r.covered || [], mistakes = r.mistakes || [], fixes = r.english_fixes || [];
+        // Kết quả cũ (trước khi có chữa từng lỗi) chỉ có missing/wrong: vẫn hiện như trước
+        const oldMissing = !mistakes.length && (r.missing || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-x')}Ý còn thiếu</div>${listHtml(r.missing, 'bad')}</div>` : '';
+        const oldWrong = !mistakes.length && (r.wrong || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Chỗ chưa đúng</div>${listHtml(r.wrong, 'bad')}</div>` : '';
+        const viFirst = it.lang === 'vi';
+        const modelEn = r.better_answer_en ? `<div class="cvd-sec">
+            <div class="cvd-sec-h">${I('message-square')}Câu trả lời mẫu tiếng Anh<span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc(boMd(r.better_answer_en))}">${I('volume-2')}<span>Nghe</span></button></div>
+            <div class="cvd-model iv-md">${mdHtml(r.better_answer_en)}</div>
+          </div>` : '';
+        const modelVi = r.better_answer_vi ? `<div class="cvd-sec">
+            <div class="cvd-sec-h">${I('message-square')}Câu trả lời mẫu tiếng Việt<span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc(boMd(r.better_answer_vi))}" data-say-lang="vi-VN">${I('volume-2')}<span>Nghe</span></button></div>
+            <div class="cvd-model iv-md">${mdHtml(r.better_answer_vi)}</div>
+          </div>` : '';
+        const disc = it.discuss || [];
+        const discHtml = `<div class="cvd-sec cvd-disc">
+            <div class="cvd-sec-h">${I('message-square')}Hỏi lại về lỗi này</div>
+            ${disc.length ? `<div class="cvd-disc-log">${disc.map(m => m.role === 'user'
+              ? `<div class="cvd-disc-q"><b>Bạn:</b> ${esc(m.text)}</div>`
+              : `<div class="cvd-disc-a ${m.err ? 'err' : ''}"><div class="iv-md">${mdHtml(m.text)}</div></div>`).join('')}</div>` : ''}
+            ${it.discussBusy ? `<div class="cvd-busy">${I('clock')}<span>AI đang giải thích…</span></div>` : ''}
+            <div class="cvd-disc-chips">
+              ${['Tại sao câu của tui sai?', 'Giải thích lại dễ hiểu hơn', 'Cho ví dụ code', 'Người phỏng vấn sẽ hỏi tiếp gì?'].map(t => `<button type="button" class="discuss-chip" data-cvd-ask="${esc(t)}" ${it.discussBusy ? 'disabled' : ''}>${esc(t)}</button>`).join('')}
+            </div>
+            <div class="row cvd-disc-row">
+              <input id="cvdDiscIn" type="text" placeholder="Hỏi thêm bằng tiếng Việt… (Enter để gửi)" ${it.discussBusy ? 'disabled' : ''}>
+              <button type="button" class="btn sm" data-act="cvd-ask" ${it.discussBusy ? 'disabled' : ''}>Hỏi</button>
+            </div>
+          </div>`;
         bodyHtml = `<div class="card card-pad cvd-res">
-          <div class="cvd-score-row"><span class="cvd-score ${scCls}">${r.score}<small>/5</small></span><span class="cvd-comment">${esc(r.comment_vi)}</span></div>
-          ${r.covered.length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã có</div>${listHtml(r.covered, 'ok')}</div>` : ''}
-          ${r.missing.length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-x')}Ý còn thiếu</div>${listHtml(r.missing, 'bad')}</div>` : ''}
-          ${r.wrong.length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Chỗ chưa đúng</div>${listHtml(r.wrong, 'bad')}</div>` : ''}
-          ${r.english_fixes.length ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('pen-line')}Sửa tiếng Anh</div><ul class="cvd-list">${r.english_fixes.map(f => `<li><s>${esc(f.said)}</s> → <b>${esc(f.better)}</b>${f.why_vi ? ` <span class="small muted">(${esc(f.why_vi)})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-          <div class="cvd-sec">
-            <div class="cvd-sec-h">${I('message-square')}Câu trả lời mẫu<span class="spacer"></span><button type="button" class="btn sm ghost" data-act="cvd-say-model">${I('volume-2')}<span>Nghe</span></button></div>
-            <p class="cvd-model">${esc(r.better_answer_en)}</p>
-          </div>
-          ${answerKeyHtml(card)}
-          <details class="cvd-more"><summary>Câu trả lời của bạn</summary><p class="small">${esc(it.answer)}</p></details>
+          <div class="cvd-score-row"><span class="cvd-score ${scCls}">${r.score}<small>/5</small></span><span class="cvd-comment iv-md">${mdInline(r.comment_vi)}</span></div>
+          ${covered.length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div>${listHtml(covered, 'ok')}</div>` : ''}
+          ${mistakes.length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Chữa từng lỗi</div>${mistakesHtml(mistakes)}</div>` : ''}
+          ${oldMissing}${oldWrong}
+          ${fixes.length ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('pen-line')}Sửa tiếng Anh</div><ul class="cvd-list">${fixes.map(f => `<li><s>${esc(f.said)}</s> → <b>${esc(f.better)}</b>${f.why_vi ? ` <span class="small muted">(${esc(f.why_vi)})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+          ${viFirst ? modelVi + modelEn : modelEn + modelVi}
+          ${discHtml}
+          <details class="cvd-more"><summary>Ý chính, ví dụ và lỗi hay gặp của thẻ này</summary>${answerKeyHtml(card, !r.better_answer_vi)}</details>
+          <details class="cvd-more"><summary>Câu trả lời của bạn${it.lang === 'vi' ? ' (tiếng Việt)' : ''}</summary><p class="small">${esc(it.answer)}</p></details>
         </div>`;
       }
       const navHtml = (it.result || it.skipped)
@@ -20447,6 +20571,8 @@
         ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doGrade(); } });
         if (!it.busy && !rec) ta.focus();
       }
+      const di = $('#cvdDiscIn');
+      if (di) di.addEventListener('keydown', e => { if (e.key === 'Enter' && di.value.trim()) { e.preventDefault(); cvDrillDiscuss(it, di.value); } });
       if (tick) { clearInterval(tick); tick = null; }
       if (it.busy) {
         tick = setInterval(() => {
@@ -20481,12 +20607,25 @@
       if (!s) return;
       const go = e.target.closest('[data-cvd-go]');
       if (go) { s.i = Number(go.dataset.cvdGo) || 0; render(); return; }
+      const say = e.target.closest('[data-say]');
+      if (say) return sayEl(say);
+      const cur = s.items[s.i];
+      const lgb = e.target.closest('button[data-cvd-lang]');
+      if (lgb) { ghiLS(CV_LANG_KEY, lgb.dataset.cvdLang === 'vi' ? 'vi' : ''); render(); return; }
+      const ask = e.target.closest('button[data-cvd-ask]');
+      if (ask && cur) { cvDrillDiscuss(cur, ask.dataset.cvdAsk); return; }
       const b = e.target.closest('button[data-act]');
       if (!b) return;
-      const it = s.items[s.i];
+      const it = cur;
       const act = b.dataset.act;
       if (act === 'cvd-say-q' && it) { speak(cardFor(it.cardId).concept); return; }
-      if (act === 'cvd-say-model' && it && it.result) { speak(it.result.better_answer_en); return; }
+      if (act === 'cvd-ask' && it) {
+        const inp = $('#cvdDiscIn');
+        const t = inp ? inp.value.trim() : '';
+        if (!t) { if (inp) inp.focus(); return; }
+        cvDrillDiscuss(it, t);
+        return;
+      }
       if (act === 'cvd-grade') { doGrade(); return; }
       if (act === 'cvd-mic' && it) {
         const ta = $('#cvdAns');
@@ -20497,7 +20636,7 @@
         }
         stopSpeak();
         recBase = ta && ta.value.trim() ? ta.value.trim() + ' ' : '';
-        rec = makeRecognizer('en-US', txt => {
+        rec = makeRecognizer(cvAnswerLang() === 'vi' ? 'vi-VN' : 'en-US', txt => {
           it.answer = recBase + txt;
           const el = $('#cvdAns');
           if (el) el.value = it.answer;
@@ -20524,6 +20663,446 @@
         const nx = s.items[s.i];
         if (nx && !nx.result && !nx.skipped) speak(cardFor(nx.cardId).concept);
       }
+    };
+  }
+
+  // ================= PHỎNG VẤN THỬ ENDAVA (#/phong-van-cv/thu) =================
+  // Như thật: khoảng 10 câu theo chương trình C.mockAgenda, người phỏng vấn trung lập (prompt mock_reply), hỏi vặn khi trả lời mơ hồ/sai,
+  // không chữa giữa chừng. Trả lời tiếng Anh hay tiếng Việt đều được (C.answerLang). Câu xong thì chấm ngầm (grade_cv_answer),
+  // hết buổi mới hiện điểm, chữa từng lỗi, câu mẫu Anh–Việt và tổng kết (mock_summary). Câu chấm xong vào lịch Ôn tập như màn Luyện.
+  // Buổi đang làm: S.cvMock; buổi đã xong: S.cvMocks (5 buổi gần nhất, mới nhất trước).
+  const MOCK_PART_LABEL = { open: 'Mở đầu', cpp: 'C++', jd: 'Linux, mạng & viễn thông', hr: 'Câu hỏi hành vi', close: 'Kết thúc' };
+  const MOCK_FOLLOWUPS = { open: 1, cpp: 2, jd: 2, hr: 1, close: 0 };
+  const MOCK_OPENING = "Hi, thanks for joining us today. I'm an engineer from the CSCF team at Endava. We have about forty minutes: a short introduction, some C++ questions, then Linux, networking and telecom, and at the end you can ask us anything. You can answer in English or Vietnamese. Let's start.";
+  const MOCK_CLOSING = { en: "That's all from my side. Thank you for your time today, we will get back to you soon.", vi: 'Phần của anh/chị tới đây là hết. Cảm ơn em đã dành thời gian hôm nay, bên mình sẽ liên hệ lại sớm.' };
+  const MOCK_KEEP = 5;
+  const mockLive = { refresh: null, grading: new Set(), summarizing: new Set() };
+  const mockMicLang = () => (docLS(IV_MIC_KEY) === 'vi' ? 'vi' : 'en');
+  // Đọc lần lượt từng đoạn bằng đúng giọng (lời chuyển tiếng Việt rồi câu hỏi tiếng Anh…); lượt đọc mới hủy lượt cũ
+  let mockSpeakGen = 0;
+  function mockSpeakSeq(parts) {
+    const gen = ++mockSpeakGen;
+    let p = Promise.resolve();
+    parts.filter(x => x && x[0]).forEach(([t, l]) => { p = p.then(() => (gen === mockSpeakGen ? speak(t, l === 'vi' ? { lang: 'vi-VN' } : undefined) : null)); });
+  }
+  const mockSpeak = (text, lang) => mockSpeakSeq([[text, lang]]);
+  const mockRecById = id => (S.cvMock && S.cvMock.id === id ? S.cvMock : (Array.isArray(S.cvMocks) ? S.cvMocks : []).find(m => m && m.id === id) || null);
+
+  function mockStart() {
+    const agenda = C.mockAgenda(CARDS.cards, S.concepts, today());
+    if (!agenda.length) { toast('Chưa có thẻ C++/JD để phỏng vấn thử.', 'bad'); return; }
+    const items = agenda.map(a => ({ cardId: a.cardId, part: a.part, q: '', turns: [], left: MOCK_FOLLOWUPS[a.part] || 0, state: 'ask' }));
+    const first = cardFor(items[0].cardId);
+    items[0].q = first.concept;
+    items[0].turns.push({ role: 'interviewer', text: MOCK_OPENING + ' ' + first.concept, lang: 'en' });
+    S.cvMock = { id: 'mock-' + Date.now(), day: today(), startedAt: Date.now(), i: 0, phase: 'run', items };
+    save(true);
+    mockSpeak(items[0].turns[0].text, 'en');
+  }
+
+  // Câu trả lời của người học cho một câu (gồm câu hỏi vặn) để chấm
+  function mockAnswerText(it) {
+    const parts = [];
+    it.turns.forEach((t, idx) => {
+      if (t.role === 'candidate') parts.push(String(t.text || ''));
+      else if (idx > 0 && it.turns.slice(0, idx).some(x => x.role === 'candidate')) parts.push('(Follow-up question: ' + String(t.text || '') + ')');
+    });
+    return parts.join('\n');
+  }
+
+  async function mockGrade(rec, it) {
+    const key = rec.id + '|' + it.cardId;
+    if (!it || it.skipped || it.result || mockLive.grading.has(key) || !it.turns.some(t => t.role === 'candidate')) return;
+    mockLive.grading.add(key);
+    it.gradeErr = '';
+    try {
+      const card = cardFor(it.cardId);
+      const r = await runAI('grade_cv_answer', { card, answer: mockAnswerText(it), lang: it.lang || 'en' });
+      it.result = r;
+      it.score = r.score;
+      cvDrillRecord({ cardId: it.cardId }, r.score, (r.missing || []).join('; '), true);
+      gain(C.XP.interview_q, 'phỏng vấn thử');
+    } catch (e) {
+      it.gradeErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Chấm lại.' : 'AI chưa chấm được: ' + e.message;
+    }
+    mockLive.grading.delete(key);
+    mockMaybeArchive(rec);
+    save(true);
+    if (mockLive.refresh) mockLive.refresh();
+  }
+
+  // Hết buổi và mọi câu đã có điểm (hoặc báo lỗi chấm): chuyển sang danh sách buổi đã xong, rồi viết tổng kết
+  function mockMaybeArchive(rec) {
+    if (!rec || rec.phase !== 'end' || S.cvMock !== rec) return;
+    const pending = rec.items.some(it => it.state === 'done' && !it.skipped && !it.result && !it.gradeErr);
+    if (pending) return;
+    const st = C.mockStats(rec.items);
+    rec.answered = st.answered;
+    rec.avg = st.avg;
+    rec.phase = 'done';
+    S.cvMocks = [rec].concat((Array.isArray(S.cvMocks) ? S.cvMocks : []).filter(m => m && m.id !== rec.id)).slice(0, MOCK_KEEP);
+    S.cvMock = null;
+    ensureDay();   // bước Phỏng vấn của kế hoạch ngày đếm buổi thử vừa xong (C.syncMotorolaStep)
+    mockSummarize(rec);
+  }
+
+  async function mockSummarize(rec) {
+    if (!rec || rec.summary || mockLive.summarizing.has(rec.id)) return;
+    const done = rec.items.filter(it => it.answered);
+    if (!done.length) return;
+    mockLive.summarizing.add(rec.id);
+    rec.summaryErr = '';
+    if (mockLive.refresh) mockLive.refresh();
+    try {
+      rec.summary = await runAI('mock_summary', {
+        minutes: Math.round(((rec.endedAt || Date.now()) - rec.startedAt) / 60000),
+        items: done.map(it => ({ part: it.part, question: cardFor(it.cardId).concept, lang: it.lang, score: it.skipped ? 1 : (it.result && it.result.score), comment: it.skipped ? 'Candidate said they did not know.' : (it.result && it.result.comment_vi) || '', answer: mockAnswerText(it) })),
+      });
+    } catch (e) {
+      rec.summaryErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Viết lại tổng kết.' : 'AI chưa viết được tổng kết: ' + e.message;
+    }
+    mockLive.summarizing.delete(rec.id);
+    save(true);
+    if (mockLive.refresh) mockLive.refresh();
+  }
+
+  function mockFinish(rec, early) {
+    if (!rec || rec.phase !== 'run') return;
+    rec.phase = 'end';
+    rec.endedAt = Date.now();
+    rec.early = !!early;
+    const last = rec.items[Math.min(rec.i, rec.items.length - 1)];
+    rec.closing = MOCK_CLOSING[(last && last.lang) === 'vi' ? 'vi' : 'en'];
+    // Câu đang hỏi dở (đã trả lời một phần) vẫn được chấm; câu chưa trả lời thì bỏ
+    rec.items.forEach(it => { if (it.state !== 'done' && it.turns.some(t => t.role === 'candidate')) it.state = 'done'; });
+    rec.items.forEach(it => { if (it.state === 'done' && !it.skipped && !it.result) mockGrade(rec, it); });
+    save(true);
+    // Lời chào kết thúc đọc sau lời chuyển của câu cuối (nếu có)
+    const lastTurn = last && last.turns[last.turns.length - 1];
+    mockSpeakSeq([[lastTurn && lastTurn.role === 'interviewer' && !early ? lastTurn.text : '', lastTurn && lastTurn.lang], [rec.closing, last && last.lang]]);
+    mockMaybeArchive(rec);
+  }
+
+  // Sang câu tiếp: lời chuyển + câu hỏi kế (AI hỏi lại tự nhiên theo tiếng người học, hoặc câu gốc tiếng Anh)
+  function mockAdvance(rec, ack, nextAsked, lang) {
+    const cur = rec.items[rec.i];
+    cur.state = 'done';
+    mockGrade(rec, cur);
+    rec.i++;
+    const nx = rec.items[rec.i];
+    if (!nx) { if (ack) cur.turns.push({ role: 'interviewer', text: ack, lang: lang || 'en' }); mockFinish(rec, false); return; }
+    const card = cardFor(nx.cardId);
+    const qLang = nextAsked ? (lang || 'en') : 'en';
+    nx.q = card.concept;
+    nx.turns = [Object.assign({ role: 'interviewer', text: (ack ? ack + ' ' : '') + (nextAsked || card.concept), lang: qLang },
+      ack && (lang || 'en') !== qLang ? { ack, ackLang: lang || 'en' } : {})];
+    save(true);
+    mockSpeakSeq([[ack, lang], [nextAsked || card.concept, qLang]]);
+  }
+
+  async function mockCallReply(rec) {
+    const it = rec.items[rec.i];
+    if (!it || it.state !== 'wait') return;
+    it.replyErr = '';
+    it.waitFrom = Date.now();
+    if (mockLive.refresh) mockLive.refresh();
+    const nextIt = rec.items[rec.i + 1];
+    try {
+      const r = await runAI('mock_reply', {
+        card: cardFor(it.cardId), turns: it.turns, followupsLeft: it.left, lang: it.lang || 'en',
+        nextQuestion: nextIt ? cardFor(nextIt.cardId).concept : '',
+      });
+      if (rec.phase !== 'run' || rec.items[rec.i] !== it) return;
+      if (r.action === 'followup' && it.left > 0) {
+        it.left--;
+        it.turns.push({ role: 'interviewer', text: r.say, lang: it.lang || 'en' });
+        it.state = 'ask';
+        save(true);
+        mockSpeak(r.say, it.lang);
+      } else {
+        mockAdvance(rec, r.say, r.next_question, it.lang);
+      }
+    } catch (e) {
+      it.replyErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Gửi lại.' : 'Người phỏng vấn (AI) chưa trả lời được: ' + e.message;
+      save(true);
+    }
+    if (mockLive.refresh) mockLive.refresh();
+  }
+
+  function mockSend(rec, text) {
+    const it = rec && rec.items[rec.i];
+    const t = String(text || '').trim();
+    if (!it || it.state !== 'ask' || !t) return;
+    it.turns.push({ role: 'candidate', text: t });
+    it.lang = C.answerLang(t, it.lang || mockMicLang());
+    it.answered = true;
+    it.draft = '';
+    it.state = 'wait';
+    save(true);
+    mockCallReply(rec);
+  }
+
+  function mockSkip(rec) {
+    const it = rec && rec.items[rec.i];
+    if (!it || it.state !== 'ask') return;
+    // Nói theo tiếng đang dùng ở câu này: tiếng bạn đã trả lời, không thì tiếng người phỏng vấn vừa hỏi
+    const lastAsk = it.turns.filter(t => t.role === 'interviewer').pop();
+    const vi = (it.lang || (lastAsk && lastAsk.lang) || mockMicLang()) === 'vi';
+    it.turns.push({ role: 'candidate', text: vi ? 'Em chưa biết câu này ạ.' : "Sorry, I don't know this one." });
+    it.lang = it.lang || (vi ? 'vi' : 'en');
+    it.answered = true;
+    it.skipped = true;
+    it.score = 1;
+    cvDrillRecord({ cardId: it.cardId }, 1, 'Chưa trả lời được', false);
+    mockAdvance(rec, vi ? 'Không sao, mình qua câu tiếp nhé.' : "Okay, no problem. Let's move on.", '', vi ? 'vi' : 'en');
+  }
+
+  function viewCvMock() {
+    const q = routeQuery();
+    const xem = q.get('xem') || '';
+    const backBar = `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a></div>`;
+    let rec = null;     // bộ nhận giọng nói đang bật
+    let tick = null;
+    onCleanup(() => {
+      mockLive.refresh = null;
+      if (rec) { rec.stop(); rec = null; }
+      if (tick) { clearInterval(tick); tick = null; }
+      stopSpeak();
+    });
+    const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const listHtml = (arr, cls) => `<ul class="cvd-list iv-md ${cls || ''}">${arr.map(x => `<li>${mdInline(x)}</li>`).join('')}</ul>`;
+    let shownId = '';
+    const current = () => (xem ? mockRecById(xem) : (S.cvMock || (shownId ? mockRecById(shownId) : null)));
+    const sayBtn = (text, lang) => text ? `<button type="button" class="btn sm ghost" data-say="${esc(boMd(text))}"${lang === 'vi' ? ' data-say-lang="vi-VN"' : ''} title="Nghe">${I('volume-2')}</button>` : '';
+
+    function introHtml() {
+      const hist = (Array.isArray(S.cvMocks) ? S.cvMocks : []).filter(m => m && m.id);
+      const rows = hist.map(m => `<a class="list-row" href="#/phong-van-cv/thu?xem=${encodeURIComponent(m.id)}"><div class="title"><b>${esc(fmtDate(m.startedAt))}</b><span>${m.answered || 0}/${(m.items || []).length} câu đã trả lời${m.early ? ' · kết thúc sớm' : ''}</span></div>${m.avg ? `<span class="score-chip">${m.avg}<small>/5</small></span>` : ''}<span class="chev">${I('chevron-right')}</span></a>`).join('');
+      return `${backBar}
+        <div class="page-head"><div class="eyebrow">Phỏng vấn thử · C++ Intern Endava (nhóm CSCF/IMS)</div><h1>Phỏng vấn thử như thật</h1>
+          <p>Khoảng 10 câu, 30–40 phút: giới thiệu và Why Endava → 3 câu C++ → C/Linux → mạng/SIP → IMS/Diameter → một câu hành vi → "Bạn có câu hỏi gì không?".</p></div>
+        <div class="card card-pad mock-rules">
+          <ul class="cvd-list">
+            <li>Người phỏng vấn trung lập như thật: <b>không chữa bài giữa chừng</b>, trả lời mơ hồ hay sai thì bị <b>hỏi vặn</b> (tối đa 2 lần mỗi câu kỹ thuật).</li>
+            <li>Trả lời <b>tiếng Anh hay tiếng Việt đều được</b>, người phỏng vấn nói lại bằng đúng tiếng bạn dùng. Nút EN/VI chỉ để chọn tiếng cho mic.</li>
+            <li>Không biết thì bấm "Em không biết câu này", giống nói thật với người phỏng vấn; câu đó sẽ vào Ôn tập.</li>
+            <li>Hết buổi mới có điểm từng câu, <b>chữa từng lỗi</b>, câu mẫu tiếng Anh và tiếng Việt, và tổng kết như người phỏng vấn viết.</li>
+          </ul>
+          <div class="row" style="margin-top:12px"><button type="button" class="btn primary" data-act="mock-start">${I('play')}<span>Bắt đầu phỏng vấn</span></button></div>
+        </div>
+        ${rows ? `<div class="section-title" style="margin-top:16px">${I('history')}Các buổi đã làm</div><div class="card">${rows}</div>` : ''}`;
+    }
+
+    function runHtml(m) {
+      const it = m.items[m.i];
+      const card = cardFor(it.cardId);
+      const dots = m.items.map((x, idx) => `<span class="cvd-dot ${idx < m.i ? 'ok' : idx === m.i ? 'cur' : ''}" title="${esc(MOCK_PART_LABEL[x.part] || '')}">${idx + 1}</span>`).join('');
+      const aiBubble = (text, lang) => `<div class="bubble ai"><div class="mock-who">${I('message-square')}Người phỏng vấn ${sayBtn(text, lang)}</div><div>${nl2br(text)}</div></div>`;
+      const bubbles = it.turns.map(t => {
+        if (t.role !== 'interviewer') return `<div class="bubble me">${nl2br(t.text)}</div>`;
+        // Lời chuyển khác tiếng với câu hỏi (vd. "Không sao…" rồi câu hỏi tiếng Anh): hai bong bóng, mỗi cái đọc đúng giọng
+        if (t.ack && t.text.startsWith(t.ack)) return aiBubble(t.ack, t.ackLang) + aiBubble(t.text.slice(t.ack.length).trim(), t.lang);
+        return aiBubble(t.text, t.lang);
+      }).join('');
+      const origQ = it.turns[0] && it.turns[0].text.indexOf(card.concept) < 0 ? `<div class="small muted mock-orig">Câu hỏi gốc: ${esc(card.concept)}</div>` : '';
+      let foot = '';
+      if (it.state === 'wait') {
+        foot = it.replyErr
+          ? `<div class="bubble err"><span>${esc(it.replyErr)}</span><button type="button" class="btn sm primary" data-act="mock-retry">${I('rotate-ccw')}Gửi lại</button></div>`
+          : `<div class="bubble ai thinking"><span class="dots"><i></i><i></i><i></i></span>Người phỏng vấn đang nghe… <b id="mockWait">${Math.round((Date.now() - (it.waitFrom || Date.now())) / 1000)}</b>s</div>`;
+      } else {
+        const lg = mockMicLang();
+        foot = `<div class="card card-pad composer mock-composer">
+          <textarea class="input" id="mockAns" rows="5" placeholder="Trả lời như đang ngồi trước người phỏng vấn, tiếng Anh hay tiếng Việt đều được (Ctrl+Enter để gửi)">${esc(it.draft || '')}</textarea>
+          <div class="row mock-actions">
+            ${SR ? `<button type="button" class="btn ${rec ? 'danger' : ''}" data-act="mock-mic">${I(rec ? 'square' : 'mic')}<span>${rec ? 'Dừng ghi' : 'Nói'}</span></button><div class="seg" title="Mic nghe tiếng nào"><button class="${lg === 'en' ? 'on' : ''}" data-act="mock-mic-lang" data-v="en" ${rec ? 'disabled' : ''}>EN</button><button class="${lg === 'vi' ? 'on' : ''}" data-act="mock-mic-lang" data-v="vi" ${rec ? 'disabled' : ''}>VI</button></div>` : ''}
+            <span class="spacer"></span>
+            <button type="button" class="btn ghost" data-act="mock-skip">Em không biết câu này</button>
+            <button type="button" class="btn primary" data-act="mock-send">${I('send')}<span>Gửi</span></button>
+          </div>
+        </div>`;
+      }
+      return `${backBar}
+        <div class="cvd-head-row mock-head"><div><div class="eyebrow">Phỏng vấn thử · ${esc(MOCK_PART_LABEL[it.part] || '')}</div><h2 class="cvd-title">Câu ${m.i + 1}/${m.items.length}</h2></div>
+          <div class="mock-head-r"><span class="badge soft" title="Thời gian đã phỏng vấn">${I('clock')}<span id="mockClock">${fmt(Date.now() - m.startedAt)}</span></span><button type="button" class="btn sm ghost" data-act="mock-end">Kết thúc buổi</button></div></div>
+        <div class="cvd-dots mock-dots">${dots}</div>
+        <div class="chat mock-chat">${bubbles}</div>
+        ${origQ}
+        ${foot}`;
+    }
+
+    function itemResultHtml(m, it, idx) {
+      const card = cardFor(it.cardId);
+      const r = it.result;
+      const tp = C.cvTopicOfCard(card.id);
+      const score = it.skipped ? 1 : r ? r.score : null;
+      const cls = score == null ? '' : score >= 4 ? 'ok' : score >= 3 ? 'warn' : 'bad';
+      const key = m.id + '|' + it.cardId;
+      const transcript = it.turns.map(t => t.role === 'interviewer' ? `<div class="bubble ai"><div>${nl2br(t.text)}</div></div>` : `<div class="bubble me">${nl2br(t.text)}</div>`).join('');
+      let body = '';
+      if (it.skipped) {
+        body = `<p class="small muted">Bạn nói chưa biết câu này. Đọc câu trả lời mẫu rồi luyện lại.</p>
+          <div class="cvd-sec"><div class="cvd-sec-h">${I('lightbulb')}Ý chính (tiếng Anh) ${sayBtn((card.key_points || []).join(' '), 'en')}</div>${listHtml(card.key_points || [])}</div>
+          ${card.answer_vi ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('message-square')}Trả lời mẫu tiếng Việt ${sayBtn(card.answer_vi, 'vi')}</div><p class="cvd-model">${esc(card.answer_vi)}</p></div>` : ''}`;
+      } else if (r) {
+        const fixes = r.english_fixes || [];
+        const en = r.better_answer_en ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('message-square')}Câu trả lời mẫu tiếng Anh ${sayBtn(r.better_answer_en, 'en')}</div><div class="cvd-model iv-md">${mdHtml(r.better_answer_en)}</div></div>` : '';
+        const vi = r.better_answer_vi ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('message-square')}Câu trả lời mẫu tiếng Việt ${sayBtn(r.better_answer_vi, 'vi')}</div><div class="cvd-model iv-md">${mdHtml(r.better_answer_vi)}</div></div>` : '';
+        body = `<div class="cvd-comment iv-md">${mdHtml(r.comment_vi || '')}</div>
+          ${(r.covered || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div>${listHtml(r.covered, 'ok')}</div>` : ''}
+          ${(r.mistakes || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Chữa từng lỗi</div>${mistakesHtml(r.mistakes)}</div>` : ''}
+          ${fixes.length ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('pen-line')}Sửa tiếng Anh</div><ul class="cvd-list">${fixes.map(f => `<li><s>${esc(f.said)}</s> → <b>${esc(f.better)}</b>${f.why_vi ? ` <span class="small muted">(${esc(f.why_vi)})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+          ${it.lang === 'vi' ? vi + en : en + vi}`;
+      } else if (it.gradeErr) {
+        body = `<div class="cvd-err">${esc(it.gradeErr)}</div><button type="button" class="btn sm primary" data-act="mock-regrade" data-i="${idx}">${I('rotate-ccw')}Chấm lại</button>`;
+      } else {
+        body = `<div class="cvd-busy">${I('clock')}<span>${mockLive.grading.has(key) ? 'AI đang chấm câu này…' : 'Chờ chấm…'}</span></div>`;
+      }
+      return `<details class="card card-pad mock-res" ${score != null && score < 4 ? 'open' : ''}>
+        <summary><span class="cvd-n">${idx + 1}</span><span class="mock-res-q"><b>${esc(card.concept)}</b><span class="small muted">${esc(MOCK_PART_LABEL[it.part] || '')}${it.lang === 'vi' ? ' · trả lời tiếng Việt' : ''}</span></span>${score != null ? `<span class="score-chip ${cls}">${score}<small>/5</small></span>` : ''}</summary>
+        <details class="cvd-more"><summary>Xem lại hỏi đáp</summary><div class="chat mock-chat">${transcript}</div></details>
+        ${body}
+        ${tp ? `<div class="row mock-res-links"><a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(tp.id)}">${I('book-open')}<span>Đọc ${esc(tp.title)}</span></a><a class="btn sm" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(tp.id)}&new=1">${I('play')}<span>Luyện chủ đề này</span></a></div>` : ''}
+      </details>`;
+    }
+
+    function resultHtml(m) {
+      const asked = m.items.filter(it => it.answered);
+      const st = C.mockStats(m.items);
+      const mins = Math.round(((m.endedAt || Date.now()) - m.startedAt) / 60000);
+      const parts = Object.keys(st.byPart).filter(p => st.byPart[p] != null).map(p => `<span class="badge soft">${esc(MOCK_PART_LABEL[p])}: ${st.byPart[p]}/5</span>`).join('');
+      const sm = m.summary;
+      let sumHtml;
+      if (sm) {
+        sumHtml = `<div class="card card-pad mock-sum">
+          <div class="cvd-sec-h">${I('flag')}Nhận xét của người phỏng vấn</div>
+          <div class="iv-md">${mdHtml(sm.verdict_vi)}</div>
+          ${sm.strengths_vi.length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Điểm mạnh</div>${listHtml(sm.strengths_vi, 'ok')}</div>` : ''}
+          ${sm.fix_first_vi.length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Sửa trước tiên</div>${listHtml(sm.fix_first_vi, 'bad')}</div>` : ''}
+          ${sm.communication_vi ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('message-square')}Cách trả lời & ngôn ngữ</div><div class="iv-md">${mdHtml(sm.communication_vi)}</div></div>` : ''}
+          ${sm.next_steps_vi ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('list-checks')}Mấy ngày tới ôn gì</div><div class="iv-md">${mdHtml(sm.next_steps_vi)}</div></div>` : ''}
+        </div>`;
+      } else if (m.summaryErr) {
+        sumHtml = `<div class="card card-pad"><div class="cvd-err">${esc(m.summaryErr)}</div><button type="button" class="btn sm primary" data-act="mock-resum">${I('rotate-ccw')}Viết lại tổng kết</button></div>`;
+      } else if (m.phase === 'done' && asked.length) {
+        sumHtml = `<div class="card card-pad cvd-busy">${I('clock')}<span>AI đang viết tổng kết buổi phỏng vấn…</span></div>`;
+      } else if (m.phase === 'end') {
+        sumHtml = `<div class="card card-pad cvd-busy">${I('clock')}<span>AI đang chấm các câu, xong sẽ viết tổng kết…</span></div>`;
+      } else sumHtml = '';
+      return `${backBar}
+        <div class="page-head"><div class="eyebrow">Phỏng vấn thử · ${esc(fmtDate(m.startedAt))}</div><h1>Kết quả phỏng vấn thử</h1>
+          <p>${asked.length}/${m.items.length} câu đã trả lời · ${mins} phút${m.early ? ' · kết thúc sớm' : ''}${st.avg != null ? ` · điểm trung bình <b>${st.avg}/5</b>` : ''}</p>
+          ${parts ? `<div class="row mock-parts">${parts}</div>` : ''}</div>
+        ${m.closing ? `<div class="chat mock-chat"><div class="bubble ai"><div>${nl2br(m.closing)}</div></div></div>` : ''}
+        ${sumHtml}
+        ${asked.map(it => itemResultHtml(m, it, m.items.indexOf(it))).join('')}
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button type="button" class="btn primary" data-act="mock-again">${I('play')}<span>Phỏng vấn thử lần nữa</span></button>
+          <a class="btn ghost" href="#/phong-van-cv">Về Phỏng vấn theo CV</a>
+        </div>`;
+    }
+
+    function render() {
+      if (tick) { clearInterval(tick); tick = null; }
+      const m = current();
+      if (m) shownId = m.id;
+      if (xem && !m) { view.innerHTML = page(`${backBar}<div class="card card-pad empty">Không tìm thấy buổi phỏng vấn thử này (chỉ giữ ${MOCK_KEEP} buổi gần nhất).</div>`); return; }
+      if (!m) { view.innerHTML = page(introHtml()); return; }
+      if (m.phase !== 'run') {
+        // Buổi vừa chuyển sang danh sách đã xong: đổi địa chỉ để F5 vẫn mở đúng kết quả
+        if (!xem && m.phase === 'done') { try { history.replaceState(null, '', '#/phong-van-cv/thu?xem=' + encodeURIComponent(m.id)); } catch (e) { /* bỏ qua */ } }
+        view.innerHTML = page(resultHtml(m));
+        // Mở lại trang kết quả: câu còn thiếu điểm thì chấm, chưa có tổng kết thì viết
+        m.items.forEach(it => { if (it.state === 'done' && !it.skipped && !it.result && !it.gradeErr) mockGrade(m, it); });
+        if (m.phase === 'done' && !m.summary && !m.summaryErr) mockSummarize(m);
+        return;
+      }
+      view.innerHTML = page(runHtml(m));
+      const it = m.items[m.i];
+      const ta = $('#mockAns');
+      if (ta) {
+        ta.addEventListener('input', () => { it.draft = ta.value; });
+        ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doSend(); } });
+        if (!rec) ta.focus({ preventScroll: true });
+      }
+      // Cuộn tới cuối: thấy lời người phỏng vấn mới nhất ngay trên khung trả lời (hoặc bong bóng đang chờ)
+      const last = $('.mock-composer') || $('.bubble.thinking') || $('.bubble.err');
+      if (last) last.scrollIntoView({ block: 'end' });
+      tick = setInterval(() => {
+        const c = $('#mockClock'); if (c) c.textContent = fmt(Date.now() - m.startedAt);
+        const w = $('#mockWait'); if (w) w.textContent = String(Math.round((Date.now() - (it.waitFrom || Date.now())) / 1000));
+      }, 1000);
+      // Mở lại trang giữa lúc chờ AI (F5): hỏi lại
+      if (it.state === 'wait' && !it.replyErr && !it.waitFrom) mockCallReply(m);
+    }
+
+    function stopMic() {
+      if (!rec) return Promise.resolve();
+      const r = rec; rec = null;
+      return r.stop();
+    }
+    async function doSend() {
+      const m = S.cvMock;
+      if (!m || m.phase !== 'run') return;
+      await stopMic();
+      const ta = $('#mockAns');
+      const text = ta ? ta.value : '';
+      if (String(text).trim().split(/\s+/).filter(Boolean).length < 2) { toast('Trả lời vài câu đã nhé, hoặc bấm "Em không biết câu này".', 'bad'); return; }
+      stopSpeak();
+      mockSend(m, text);
+      render();
+    }
+
+    mockLive.refresh = render;
+    // Lúc tải lại trang, AI đang trả lời dở thì đã mất lượt gọi: đánh dấu để hỏi lại
+    if (!xem && S.cvMock && S.cvMock.phase === 'run') { const cur = S.cvMock.items[S.cvMock.i]; if (cur && cur.state === 'wait') cur.waitFrom = 0; }
+    render();
+
+    view.onclick = async e => {
+      const say = e.target.closest('[data-say]');
+      if (say) { e.preventDefault(); return sayEl(say); }
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      const m = current();
+      if (act === 'mock-start' || act === 'mock-again') {
+        if (S.cvMock && S.cvMock.phase === 'run' && !confirm('Đang có một buổi phỏng vấn thử chưa xong. Bỏ buổi đó và bắt đầu buổi mới?')) return;
+        if (S.cvMock && S.cvMock.phase === 'run') S.cvMock = null;
+        // Buổi đang chờ chấm (đã kết thúc) thì cất vào danh sách trước khi mở buổi mới
+        if (S.cvMock) { S.cvMocks = [S.cvMock].concat((Array.isArray(S.cvMocks) ? S.cvMocks : []).filter(x => x && x.id !== S.cvMock.id)).slice(0, MOCK_KEEP); S.cvMock.phase = 'done'; S.cvMock = null; }
+        mockStart();
+        shownId = '';
+        if (xem) { location.hash = '#/phong-van-cv/thu'; return; }
+        return render();
+      }
+      if (!m) return;
+      if (act === 'mock-send') return doSend();
+      if (act === 'mock-skip') { await stopMic(); stopSpeak(); mockSkip(m); return render(); }
+      if (act === 'mock-retry') return mockCallReply(m);
+      if (act === 'mock-end') {
+        if (!confirm('Kết thúc buổi phỏng vấn thử ở đây? Các câu đã trả lời vẫn được chấm.')) return;
+        await stopMic(); stopSpeak();
+        mockFinish(m, true);
+        return render();
+      }
+      if (act === 'mock-mic-lang') { ghiLS(IV_MIC_KEY, b.dataset.v === 'vi' ? 'vi' : 'en'); return render(); }
+      if (act === 'mock-mic') {
+        const ta = $('#mockAns');
+        if (rec) { await stopMic(); const it = m.items[m.i]; if (it && ta) it.draft = ta.value; return render(); }
+        stopSpeak();
+        const base = ta && ta.value.trim() ? ta.value.trim() + ' ' : '';
+        const it = m.items[m.i];
+        rec = makeRecognizer(mockMicLang() === 'vi' ? 'vi-VN' : 'en-US', txt => {
+          if (it) it.draft = base + txt;
+          const el = $('#mockAns');
+          if (el) el.value = base + txt;
+        });
+        if (!rec) return toast('Trình duyệt này không nhận giọng nói, bạn gõ câu trả lời nhé.', 'bad');
+        rec.start();
+        return render();
+      }
+      if (act === 'mock-regrade') { const it = m.items[Number(b.dataset.i)]; if (it) { it.gradeErr = ''; mockGrade(m, it); render(); } return; }
+      if (act === 'mock-resum') { m.summaryErr = ''; mockSummarize(m); return render(); }
     };
   }
 

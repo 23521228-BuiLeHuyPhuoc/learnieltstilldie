@@ -203,10 +203,12 @@ t('cvTopicStats: đếm đã luyện, điểm TB (điểm lần gần nhất) v�
   assert.strictEqual(st2.total, 6);
 });
 
-t('module C++ (Endava): 12 chủ đề track cpp, mọi thẻ cpp thuộc đúng 1 chủ đề, lượt trộn C++ không lẫn thẻ CV và ngược lại', () => {
+t('module C++ (Endava): 12 chủ đề C++ + 7 chủ đề JD, mọi thẻ cpp thuộc đúng 1 chủ đề, lượt trộn C++ không lẫn thẻ CV và ngược lại', () => {
   const cppTopics = C.CV_TOPICS.filter(tp => tp.track === 'cpp');
-  assert.strictEqual(cppTopics.length, 12);
-  assert.ok(cppTopics.every(tp => tp.group === 'C++ (Endava)' && tp.prefix === tp.id + '-'));
+  assert.strictEqual(cppTopics.length, 19);
+  assert.strictEqual(cppTopics.filter(tp => tp.group === 'C++ (Endava)').length, 12);
+  assert.deepStrictEqual(cppTopics.filter(tp => tp.id.startsWith('jd-')).map(tp => tp.id), ['jd-hr', 'jd-c', 'jd-linux', 'jd-net', 'jd-sip', 'jd-ims', 'jd-dia']);
+  assert.ok(cppTopics.every(tp => (tp.group === 'C++ (Endava)' || tp.group.startsWith('JD Endava')) && tp.prefix === tp.id + '-'));
   const cppCards = CARDS_DATA.cards.filter(c => c.track === 'cpp');
   assert.ok(CARDS_DATA.tracks.cpp, 'thiếu track cpp trong cards.json');
   cppCards.forEach(c => {
@@ -216,10 +218,15 @@ t('module C++ (Endava): 12 chủ đề track cpp, mọi thẻ cpp thuộc đúng
     assert.ok(Array.isArray(c.key_points) && c.key_points.length >= 3, c.id + ' thiếu ý chính');
     assert.ok(c.summary && c.concept, c.id + ' thiếu câu hỏi/giải thích');
     assert.ok(c.example === undefined || (typeof c.example === 'string' && c.example.trim()), c.id + ' có example rỗng');
+    // Trả lời mẫu tiếng Việt đầy đủ như bản tiếng Anh (người học yêu cầu 3/12/2026)
+    assert.ok(typeof c.answer_vi === 'string' && c.answer_vi.length >= 200, c.id + ' thiếu answer_vi đầy đủ');
+    if (c.id.startsWith('jd-')) assert.ok(c.sources.every(u => u.startsWith('https://')) && c.key_points.length === 4, c.id + ' thẻ JD cần 4 ý chính và nguồn https');
+    if (c.id.startsWith('jd-hr-')) assert.ok(!/I worked at|my internship at/i.test(c.key_points.join(' ')), c.id + ' không được bịa kinh nghiệm');
   });
   cppTopics.forEach(tp => assert.ok(C.cvTopicCards(CARDS_DATA.cards, tp.id).length > 0, 'chủ đề ' + tp.id + ' chưa có thẻ'));
   assert.strictEqual(C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_CPP).length, cppCards.length);
-  assert.strictEqual(cppCards.length, 119);
+  assert.strictEqual(cppCards.filter(c => c.id.startsWith('cpp-')).length, 119);
+  assert.strictEqual(cppCards.filter(c => c.id.startsWith('jd-')).length, 69);
   assert.ok(!C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_ALL).some(c => c.track === 'cpp'), "'all' không lẫn thẻ C++");
   assert.ok(C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_CPP).every(c => c.track === 'cpp'), "'cpp' chỉ có thẻ C++");
   // Track của lượt luyện
@@ -284,6 +291,74 @@ t('studyPlanCardPool: chỉ gửi thẻ của các track liên quan, không truy
   assert.deepStrictEqual(C.studyPlanCardPool(cards, ['dsa', 'js']).map(c => c.id), ['b', 'c']);
   assert.deepStrictEqual(C.studyPlanCardPool(cards, []).map(c => c.id), ['a', 'b', 'c']);
   assert.deepStrictEqual(C.studyPlanCardPool(cards, ['project']), []);
+});
+
+t('answerLang: nhận câu trả lời tiếng Việt (có dấu, không dấu, chen thuật ngữ) hay tiếng Anh', () => {
+  assert.strictEqual(C.answerLang('RAII means the resource is tied to the object lifetime, the destructor frees it.'), 'en');
+  assert.strictEqual(C.answerLang('RAII là gắn tài nguyên với vòng đời object, destructor tự giải phóng'), 'vi');
+  assert.strictEqual(C.answerLang('unique_ptr la con tro so huu duy nhat, khong copy duoc'), 'vi');
+  assert.strictEqual(C.answerLang('The stack is small, cho nên recursion sâu quá sẽ bị stack overflow'), 'vi');
+  assert.strictEqual(C.answerLang('I think a pointer can be null but a reference cannot, ví dụ int& r = x;'), 'en');
+  assert.strictEqual(C.answerLang(''), 'en');
+  assert.strictEqual(C.answerLang('  ', 'vi'), 'vi');
+  assert.strictEqual(C.answerLang('int* p = nullptr;', 'vi'), 'en');
+});
+
+t('ivSanitizeReview: giữ chữa từng lỗi, câu mẫu tiếng còn lại và tiếng đã trả lời; bỏ mục hỏng', () => {
+  const r = C.ivSanitizeReview({ score: 2, good: 'a', missing: 'b', model_answer: 'm', model_answer_alt: 'alt', lang: 'vi',
+    mistakes: [{ said: 'x', kind: 'la', why_vi: 'vì', fix_vi: 'đúng' }, { said: 'y' }, null] });
+  assert.strictEqual(r.model_answer_alt, 'alt');
+  assert.strictEqual(r.lang, 'vi');
+  assert.deepStrictEqual(r.mistakes, [{ said: 'x', kind: 'wrong', why_vi: 'vì', fix_vi: 'đúng', fix_en: '', example: '' }]);
+  const old = C.ivSanitizeReview({ score: 4, good: 'a', missing: 'b', lang: 'fr' });
+  assert.ok(!('mistakes' in old) && !('model_answer_alt' in old) && !('lang' in old));
+});
+
+t('mockAgenda: 10 câu đúng thứ tự phần, không trùng, mỗi khối không trùng chủ đề, câu yếu trước, đổi theo ngày', () => {
+  const cards = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'cards', 'cards.json'), 'utf8')).cards;
+  const k = '2026-12-05';
+  const ag = C.mockAgenda(cards, {}, k);
+  assert.strictEqual(ag.length, 10);
+  assert.deepStrictEqual(ag.map(x => x.part), ['open', 'open', 'cpp', 'cpp', 'cpp', 'jd', 'jd', 'jd', 'hr', 'close']);
+  assert.strictEqual(ag[0].cardId, 'jd-hr-intro');
+  assert.ok(['jd-hr-why-endava', 'jd-hr-why-cpp'].includes(ag[1].cardId));
+  assert.strictEqual(ag[9].cardId, 'jd-hr-questions');
+  assert.strictEqual(new Set(ag.map(x => x.cardId)).size, 10, 'không được trùng câu');
+  const byId = new Map(cards.map(c => [c.id, c]));
+  ag.forEach(x => assert.ok(byId.has(x.cardId) && byId.get(x.cardId).track === 'cpp', 'thẻ phải có thật, track cpp: ' + x.cardId));
+  const cppTopics = ag.filter(x => x.part === 'cpp').map(x => C.cvTopicOfCard(x.cardId).id);
+  assert.strictEqual(new Set(cppTopics).size, 3, 'ba câu C++ phải khác chủ đề: ' + cppTopics.join(','));
+  assert.ok(ag[5].cardId.startsWith('jd-c-') || ag[5].cardId.startsWith('jd-linux-'));
+  assert.ok(ag[6].cardId.startsWith('jd-net-') || ag[6].cardId.startsWith('jd-sip-'));
+  assert.ok(/^jd-(sip|ims|dia)-/.test(ag[7].cardId));
+  assert.ok(/^jd-hr-/.test(ag[8].cardId));
+  // Câu C++ yếu (lần cuối < 4) được hỏi lại trước; câu đã ổn xếp sau câu chưa hỏi
+  const weak = cards.find(c => c.id.startsWith('cpp-tmpl-')).id;
+  const fine = ag[2].cardId;
+  const concepts = { [weak]: { n: 1, last: 2, day: '2026-12-04' }, [fine]: { n: 2, last: 5, day: '2026-12-04' } };
+  const ag2 = C.mockAgenda(cards, concepts, k);
+  assert.strictEqual(ag2[2].cardId, weak);
+  assert.ok(!ag2.some(x => x.cardId === fine), 'câu đã ổn không được chen trước câu chưa hỏi');
+  // Ngày khác thì đổi câu (không lặp y hệt mỗi ngày)
+  const days = ['2026-12-06', '2026-12-07', '2026-12-08'].map(d => C.mockAgenda(cards, {}, d).filter(x => x.part === 'cpp').map(x => x.cardId).join(','));
+  assert.ok(new Set(days.concat(ag.filter(x => x.part === 'cpp').map(x => x.cardId).join(','))).size >= 3, 'câu C++ phải xoay theo ngày');
+  assert.deepStrictEqual(C.mockAgenda([], {}, k), []);
+});
+
+t('mockStats: điểm trung bình chung, theo phần, câu yếu; câu chưa trả lời không tính', () => {
+  const st = C.mockStats([
+    { cardId: 'a', part: 'open', answered: true, score: 4 },
+    { cardId: 'b', part: 'cpp', answered: true, score: 2 },
+    { cardId: 'c', part: 'cpp', answered: true, score: 5 },
+    { cardId: 'd', part: 'jd', answered: true, score: 1 },
+    { cardId: 'e', part: 'hr', answered: false },
+    { cardId: 'f', part: 'close', answered: true },
+    null, { part: 'cpp', score: 5 },
+  ]);
+  assert.deepStrictEqual([st.n, st.answered, st.scored, st.avg], [6, 5, 4, 3]);
+  assert.deepStrictEqual(st.byPart, { open: 4, cpp: 3.5, jd: 1, hr: null, close: null });
+  assert.deepStrictEqual(st.weak, ['b', 'd']);
+  assert.strictEqual(C.mockStats(undefined).avg, null);
 });
 
 console.log(pass + ' test phỏng vấn theo CV đạt');
