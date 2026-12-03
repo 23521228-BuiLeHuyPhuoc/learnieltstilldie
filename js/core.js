@@ -5204,6 +5204,27 @@
     return (Array.isArray(list) ? list : []).filter(v => v && /^[ab][fm]_[a-z]+$/.test(String(v.id)))
       .map(v => ({ name: KOKORO_PREFIX + v.id, lang: v.id[0] === 'b' ? 'en-GB' : 'en-US', localService: true, kokoro: true, grade: String(v.grade || ''), gender: v.id[1] }));
   }
+  // Giọng chính mặc định khi người học chưa chọn gì: Kokoro Heart (hạng A, người học chọn ngày 3/12/2026).
+  // Muốn để trình duyệt tự chọn giọng của nó thì lưu VOICE_BROWSER_AUTO.
+  const DEFAULT_VOICE = 'kokoro:af_heart';
+  const VOICE_BROWSER_AUTO = 'trinh-duyet';
+  // Giọng chính thật sự dùng từ lựa chọn đã lưu ('' = mặc định). kokoroOk: true/false khi server đã trả lời, null khi chưa biết.
+  // Biết chắc Kokoro không dùng được thì trả '' (trình duyệt tự chọn, C.pickVoices) để khỏi gửi yêu cầu hỏng.
+  function mainVoiceName(saved, kokoroOk) {
+    const s = String(saved || '');
+    if (s === VOICE_BROWSER_AUTO) return '';
+    const name = s || DEFAULT_VOICE;
+    return isKokoroVoice(name) && kokoroOk === false ? '' : name;
+  }
+  // Đổi một lần sang Heart (3/12/2026, người học bảo "thay bằng Heart"): bỏ giọng chính đã lưu để về mặc định,
+  // bỏ giọng người gọi của trình duyệt để người gọi thành Kokoro Michael; giọng người gọi Kokoro đã chọn thì giữ.
+  // Trả null khi đã đổi rồi (mark trùng).
+  const VOICE_MIGRATE_MARK = 'heart-1';
+  function voiceChoiceMigrate(st) {
+    const s = st || {};
+    if (s.mark === VOICE_MIGRATE_MARK) return null;
+    return { main: '', caller: isKokoroVoice(s.caller) ? String(s.caller) : '', mark: VOICE_MIGRATE_MARK };
+  }
   // Tên giọng sẽ đọc cho một vai. 'caller' dùng giọng người gọi đã chọn; chưa chọn mà giọng chính là Kokoro thì lấy giọng Kokoro khác giới.
   // Trả '' khi để trình duyệt tự chọn (C.pickVoices).
   function speechVoiceFor(role, mainName, callerName) {
@@ -7685,7 +7706,7 @@
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
-    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroVoiceObjs, speechVoiceFor, kokoroSpeed, kokoroChunks, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
+    MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,

@@ -258,6 +258,31 @@ t('trang Thử giọng: giọng Kokoro thành "giọng" như của trình duyệ
   // Trình duyệt không có danh sách Kokoro (server chưa trả): quay về giọng trình duyệt
   assert.strictEqual(C.pickVoices(browser, 'kokoro:af_heart', '').main.name, browser[0].name);
 });
+t('giọng chính mặc định là Kokoro Heart; Kokoro hỏng thì trình duyệt tự chọn', () => {
+  assert.strictEqual(C.DEFAULT_VOICE, 'kokoro:af_heart');
+  assert.strictEqual(C.mainVoiceName('', null), 'kokoro:af_heart', 'chưa chọn, chưa biết server: thử Heart');
+  assert.strictEqual(C.mainVoiceName(undefined, true), 'kokoro:af_heart');
+  assert.strictEqual(C.mainVoiceName('', false), '', 'Kokoro không dùng được: trình duyệt tự chọn');
+  assert.strictEqual(C.mainVoiceName('kokoro:bf_emma', true), 'kokoro:bf_emma');
+  assert.strictEqual(C.mainVoiceName('kokoro:bf_emma', false), '');
+  assert.strictEqual(C.mainVoiceName('Google US English', false), 'Google US English');
+  assert.strictEqual(C.mainVoiceName(C.VOICE_BROWSER_AUTO, true), '', 'chọn "trình duyệt tự chọn"');
+  // Người gọi mặc định đi theo Heart: Michael
+  assert.strictEqual(C.speechVoiceFor('caller', C.mainVoiceName('', null), ''), 'kokoro:am_michael');
+  const kk = C.kokoroVoiceObjs([{ id: 'af_heart' }, { id: 'am_michael' }]);
+  const browser = [{ name: 'Microsoft Ava Online (Natural) - English (United States)', lang: 'en-US', localService: false }];
+  const p = C.pickVoices(browser.concat(kk), C.mainVoiceName('', true), '');
+  assert.deepStrictEqual([p.main.name, p.alt.name], ['kokoro:af_heart', 'kokoro:am_michael']);
+  assert.strictEqual(C.pickVoices(browser.concat(kk), C.mainVoiceName(C.VOICE_BROWSER_AUTO, true), '').main.name, browser[0].name);
+});
+t('đổi một lần sang Heart: bỏ giọng chính đã lưu, giữ người gọi Kokoro, bỏ người gọi của trình duyệt', () => {
+  assert.deepStrictEqual(C.voiceChoiceMigrate({ main: 'Microsoft Ava Online (Natural) - English (United States)', caller: 'Google UK English Male', mark: '' }),
+    { main: '', caller: '', mark: C.VOICE_MIGRATE_MARK });
+  assert.deepStrictEqual(C.voiceChoiceMigrate({ main: 'kokoro:af_bella', caller: 'kokoro:am_puck' }),
+    { main: '', caller: 'kokoro:am_puck', mark: C.VOICE_MIGRATE_MARK });
+  assert.deepStrictEqual(C.voiceChoiceMigrate(null), { main: '', caller: '', mark: C.VOICE_MIGRATE_MARK });
+  assert.strictEqual(C.voiceChoiceMigrate({ main: 'Google US English', caller: '', mark: C.VOICE_MIGRATE_MARK }), null, 'đã đổi rồi thì giữ lựa chọn mới');
+});
 t('chia câu cho Kokoro: đoạn đầu dài cắt ở dấu phẩy để nghe sớm', () => {
   const s = 'This week, we are open from nine a.m. to seven p.m., Monday through Friday, except on public holidays. Thank you.';
   const out = C.kokoroChunks(s);

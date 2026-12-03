@@ -1662,5 +1662,11 @@ Người dùng thấy mọi giọng của trình duyệt đều dở, chọn cá
 - Thử trên 8782 (dữ liệu thử): nhóm Kokoro hiện đủ 28 giọng; Nghe Heart đọc hết 5 câu bằng Kokoro; chọn Heart làm giọng chính thì người gọi tự là Michael và "Nghe thử như đề Q8–10" đọc đúng hai giọng; giọng sai (400) thì tự đọc bằng giọng trình duyệt; Cài đặt hiện "Kokoro Heart · hạng A"; khung 375 px ổn, console không lỗi.
 - **Chưa kiểm:** tai người nghe (Claude không nghe được), học trên điện thoại với Kokoro.
 ### Chờ người dùng quyết
-- Chọn giọng Kokoro nào làm giọng chính/người gọi (trên từng trình duyệt, ở `#/giong`).
+- ~~Chọn giọng Kokoro nào làm giọng chính/người gọi~~: người dùng chọn **Heart** (3/12, "thay bằng Heart"), xem mục dưới.
 - Nếu thấy chậm: bản model int8 (khoảng 130 MB) nhanh hơn nhưng phải tải thêm, hỏi trước khi tải.
+
+### Giọng mặc định là Kokoro Heart (2026-12-03, Claude làm trực tiếp)
+- Người dùng nghe thử rồi bảo "thay bằng Heart". Giờ chưa chọn gì thì giọng chính là **Kokoro Heart**, người gọi Q8–10 là Kokoro Michael (`kokoroPartner`).
+- **`js/core.js`:** `DEFAULT_VOICE = 'kokoro:af_heart'`; `mainVoiceName(lưu, kokoroOk)` ra giọng thật sự dùng (`''` đã lưu = Heart; `VOICE_BROWSER_AUTO = 'trinh-duyet'` = trình duyệt tự chọn như trước; server báo Kokoro không dùng được thì trả `''` để khỏi gửi yêu cầu hỏng). `voiceChoiceMigrate` đổi **một lần** trên mỗi trình duyệt (dấu `tram.giongDoi = heart-1`): bỏ giọng chính đã lưu để về Heart, bỏ giọng người gọi của trình duyệt, giữ giọng người gọi Kokoro. Chọn giọng khác sau đó thì giữ nguyên.
+- **`js/app.js`:** mọi chỗ đọc `tram.giong` đi qua `giongChinh()`; mở app là gọi `warm` (vì mặc định là Kokoro, worker Python chạy khoảng 570 MB RAM, tự tắt sau 10 phút rảnh). Trang `#/giong` ghi "mặc định", nút "Về mặc định (Heart)". Cài đặt có hai mục đầu: "Mặc định: Kokoro Heart" và "Tự chọn giọng tự nhiên nhất của trình duyệt".
+- **Đã kiểm:** `tests/tts.test.js` 24 test, mọi file test không có ✗, `check-content.js` đạt; thử trên 8782 (dữ liệu thử): trình duyệt từng lưu giọng David + người gọi Google thì F5 xong thành Heart (mặc định) + Michael; chọn Bella rồi F5 vẫn là Bella; "Về mặc định" về Heart; "Nghe thử như đề" gửi `voice=af_heart`; Cài đặt chọn "trình duyệt tự chọn" thì lưu `trinh-duyet` và đọc bằng giọng trình duyệt.
