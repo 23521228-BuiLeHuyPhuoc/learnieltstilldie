@@ -1912,3 +1912,44 @@ Người dùng thấy câu hỏi CV "chưa là câu hỏi": màn Luyện chỉ h
   - `luyen?topic=tq`: concept lùi thành nhãn nhỏ, phía dưới là câu hỏi tiếng Anh rồi bản Việt.
   - `doc?topic=travel`: 18 ô "Câu hỏi phỏng vấn".
   - Danh sách Ôn tập ở `#/phong-van-cv` hiện câu hỏi tiếng Việt của thẻ CV.
+
+## Tạm ẩn câu kiến thức của bộ CV, chỉ hỏi về dự án (2026-12-04, Claude làm trực tiếp)
+
+Người dùng muốn bộ CV tạm thời chỉ giữ câu hỏi về dự án của họ, các câu khác ẩn đi. Chỉ áp dụng cho bộ CV, bộ C++ & JD Endava giữ nguyên.
+
+### Đã làm
+- **`js/core.js`:**
+  - Cờ `CV_ONLY_PROJECTS = true`.
+  - Danh sách đầy đủ đổi tên thành `CV_TOPICS_ALL`. Ba chủ đề dự án (`aipower`, `travel`, `copypro`) có `project: true`.
+  - `CV_TOPICS` giờ chỉ gồm các chủ đề đang hiện: 3 chủ đề dự án và toàn bộ chủ đề C++/JD.
+  - Hàm mới:
+    - `cvCardHidden`, `cvVisibleCards`, `cvTopicIsHidden`.
+    - `motorolaCvTopic`: ngày có chủ đề CV đang ẩn thì luyện trộn `all`.
+    - `motorolaPlanLinks`: link Luyện tới chủ đề ẩn đổi thành "Luyện CV: Trộn các dự án", link Đọc tới chủ đề ẩn bị bỏ.
+  - `cvInterviewCounts` bỏ thẻ ẩn khi đếm số câu cần ôn.
+  - `buildMotorolaStep` và `motorolaNextHref` (kế hoạch kiểu mới) dùng hai hàm trên.
+- **`js/app.js`:**
+  - Lọc `CARDS.cards` bằng `C.cvVisibleCards` ngay khi nạp `cards.json`, nên tab CV, Phòng phỏng vấn (track CV còn 36 thẻ), "Trộn chủ đề" và huy hiệu sidebar đều không thấy thẻ ẩn.
+  - Lượt trộn bộ CV có nhãn "Trộn các dự án trong CV".
+  - Đoạn giới thiệu đầu trang ghi rõ đang tạm ẩn câu kiến thức.
+- **Bộ CV hiện còn 36 câu:** 6 AIPOWER, 18 Travel Booking, 12 CopyPro.
+- **Không đụng tới:**
+  - `cards.json`: 172 thẻ `cvt-*` vẫn còn đủ câu hỏi.
+  - `motorola-plan.json`: kế hoạch gốc giữ nguyên. Các ngày 5–13 có chủ đề kiến thức, khi chạy thành luyện trộn dự án.
+  - Điểm cũ trong `state.concepts`.
+- **Mở lại:** đặt `CV_ONLY_PROJECTS = false` trong `js/core.js`, rồi sửa các test có điều kiện theo cờ này (test `CV_ONLY_PROJECTS` trong `cv-interview.test.js`).
+
+### Claude đã kiểm
+- `node --check`. Mọi file trong `tests/` không có ✗. `check-content.js` đạt.
+- **`tests/cv-interview.test.js` (22 test):**
+  - Test mới `CV_ONLY_PROJECTS`: chủ đề đang hiện, 36/188 thẻ, thẻ track khác giữ nguyên, `motorolaCvTopic`, `motorolaPlanLinks`.
+  - Các test logic dùng thẻ giả `cv-aipower-*`/`cv-cp-*` thay `cvt-js-*`/`cvt-tq-*`.
+  - `cvInterviewCounts` kiểm thẻ kiến thức đến hạn không bị đếm.
+- **`tests/motorola-plan.test.js`:**
+  - Chủ đề trong kế hoạch được kiểm theo `CV_TOPICS_ALL`.
+  - Khi chạy, mọi ngày chỉ trỏ tới chủ đề đang hiện.
+  - Ngày 5 chưa luyện thì việc đầu là `topic=all`.
+- **Thử trên 8782 (dữ liệu thử):**
+  - Bảng chủ đề chỉ còn "Dự án & thực tập", C++ (Endava) và JD Endava. Bộ CV ghi 0/36. Huy hiệu sidebar giảm vì không đếm thẻ ẩn.
+  - `luyen?topic=all` có tiêu đề "Trộn các dự án trong CV". `doc?topic=js` báo chủ đề chưa có câu hỏi.
+  - Phòng phỏng vấn track CV: 36 thẻ. Console không lỗi.

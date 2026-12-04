@@ -1272,7 +1272,7 @@
   async function reloadContentData(kind) {
     const loadAll = !kind || kind === 'all';
     if (loadAll || kind === 'card') {
-      try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); if (r.ok) CARDS = await r.json(); } catch (e) { /* bỏ qua */ }
+      try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); if (r.ok) { CARDS = await r.json(); CARDS.cards = C.cvVisibleCards(CARDS.cards); } } catch (e) { /* bỏ qua */ }
     }
     if (loadAll || kind === 'roadmap' || kind === 'milestone') {
       try { const r = await fetch('data/roadmap.json', { cache: 'no-store' }); if (r.ok) { const rm = await r.json(); if (rm && Array.isArray(rm.tracks)) ROADMAP = rm; } } catch (e) { /* bỏ qua */ }
@@ -2574,7 +2574,7 @@
           const m = q.motorola;
           const dsaDoneSet = new Set(Array.isArray(m.dsaDone) ? m.dsaDone : []);
           const dsaLine = m.dsaText || (Array.isArray(m.dsa) && m.dsa.length ? m.dsa.join(', ') : 'Ôn lại các bài đã sai');
-          const tName = id => (id === C.CV_DRILL_ALL ? 'Trộn mọi chủ đề CV' : id === C.CV_DRILL_CPP ? 'Trộn C++ & JD Endava' : (C.cvTopicById(id) || {}).title || id);
+          const tName = id => (id === C.CV_DRILL_ALL ? (C.CV_ONLY_PROJECTS ? 'Trộn các dự án' : 'Trộn mọi chủ đề CV') : id === C.CV_DRILL_CPP ? 'Trộn C++ & JD Endava' : (C.cvTopicById(id) || {}).title || id);
           // Kế hoạch phỏng vấn 3/12–17/12: CV, kiến thức (C++ & JD Endava), DSA, luyện nói, phỏng vấn thử
           const rows = m.cvTopic || m.ktN ? [
             ['CV', m.cvTopic ? tName(m.cvTopic) + ` (${Math.min(m.cvCount || 0, m.cvN)}/${m.cvN} câu)` : ''],
@@ -20140,7 +20140,7 @@
   const cvDrillLive = { sess: null, refresh: null };
 
   function cvTopicTitle(topicId) {
-    if (topicId === C.CV_DRILL_ALL) return 'Trộn các chủ đề CV';
+    if (topicId === C.CV_DRILL_ALL) return C.CV_ONLY_PROJECTS ? 'Trộn các dự án trong CV' : 'Trộn các chủ đề CV';
     if (topicId === C.CV_DRILL_CPP) return 'Trộn các chủ đề C++ & JD Endava';
     if (topicId === C.CV_REVIEW_CV) return 'Ôn tập CV';
     if (topicId === C.CV_REVIEW_CPP) return 'Ôn tập C++ & JD Endava';
@@ -20178,7 +20178,7 @@
     const headerHtml = `<div class="page-head">
       <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
-      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava: C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng, debug…), C, Linux, mạng, SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.</p>
+      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng, debug…), C, Linux, mạng, SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.</p>
     </div>`;
 
     const dang = cvDrillUnfinished();
@@ -20211,7 +20211,7 @@
     let todayHtml = '';
     if (planDay && dayStatus) {
       todayHtml = `<div class="card card-pad cvd-today">
-        <div class="cvd-today-text"><b>Kế hoạch Ngày ${dayNum}/${MOTOROLA_PLAN.days.length}</b><span class="small muted">${esc(C.motorolaProgressText(dayStatus))}</span>${planDay.cvTopic ? `<span class="small">CV: ${esc(cvTopicTitle(planDay.cvTopic))} · Kiến thức: ${esc((planDay.kt || []).map(cvTopicTitle).join(' + '))}</span>` : planDay.cv ? `<span class="small">${esc(planDay.cv)}</span>` : ''}</div>
+        <div class="cvd-today-text"><b>Kế hoạch Ngày ${dayNum}/${MOTOROLA_PLAN.days.length}</b><span class="small muted">${esc(C.motorolaProgressText(dayStatus))}</span>${planDay.cvTopic ? `<span class="small">CV: ${esc(cvTopicTitle(C.motorolaCvTopic(planDay)))} · Kiến thức: ${esc((planDay.kt || []).map(cvTopicTitle).join(' + '))}</span>` : planDay.cv ? `<span class="small">${esc(planDay.cv)}</span>` : ''}</div>
         ${dayStatus.done
           ? `<span class="badge ok">${I('circle-check-big')}Xong hôm nay</span>`
           : `<a class="btn sm" href="${esc(C.motorolaNextHref(MOTOROLA_PLAN, k, S))}">Việc tiếp theo${I('arrow-right')}</a>`}
@@ -21916,7 +21916,8 @@
       SET.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(SET.thesisMaxSessions) || 4)));
       SET.roadmapProjects = SET.roadmapProjects || {};
       SET.projectDirs = Array.isArray(SET.projectDirs) ? SET.projectDirs : [];
-      try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); CARDS = await r.json(); } catch (e) { /* không có thẻ */ }
+      // Thẻ CV kiến thức đang ẩn tạm (C.CV_ONLY_PROJECTS) bị lọc ở đây, nên mọi màn (tab CV, Phòng phỏng vấn, số cần ôn) đều không thấy
+      try { const r = await fetch('data/cards/cards.json', { cache: 'no-store' }); CARDS = await r.json(); CARDS.cards = C.cvVisibleCards(CARDS.cards); } catch (e) { /* không có thẻ */ }
       try { const r = await fetch('data/grammar/topics.json', { cache: 'no-store' }); const g = await r.json(); GRAMMAR = Array.isArray(g) ? { groups: [], topics: g } : (g || { groups: [], topics: [] }); } catch (e) { /* chưa có ngữ pháp */ }
       try { const r = await fetch('data/dsa/problems.json', { cache: 'no-store' }); const d = await r.json(); DSA = (d && Array.isArray(d.problems)) ? d : { tags: C.DSA_TAGS, problems: [] }; } catch (e) { /* chưa có đề DSA */ }
       try { const r = await fetch('data/roadmap.json', { cache: 'no-store' }); const rm = await r.json(); ROADMAP = (rm && Array.isArray(rm.tracks)) ? rm : { tracks: [] }; } catch (e) { /* chưa có lộ trình */ }

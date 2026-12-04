@@ -7370,6 +7370,31 @@
     return !!(a && a.mock && (toDayKey(a.updatedAt) === k || toDayKey(a.t) === k) && interviewHasAnswer(a) && Array.isArray(a.items) && a.items.length && a.items.every(it => it && it.review));
   }
 
+  // Chủ đề CV của một ngày trong kế hoạch: chủ đề đang ẩn tạm (CV_ONLY_PROJECTS) thì luyện trộn 'all' (chỉ còn câu dự án).
+  // Kế hoạch gốc giữ nguyên trong motorola-plan.json, mở lại chủ đề là tự về như cũ.
+  function motorolaCvTopic(item) {
+    const t = String((item && item.cvTopic) || '');
+    return cvTopicIsHidden(t) ? CV_DRILL_ALL : t;
+  }
+  // Link của ngày: link Luyện tới chủ đề CV đang ẩn đổi thành luyện trộn các dự án, link Đọc tới chủ đề ẩn thì bỏ; không lặp link.
+  function motorolaPlanLinks(links) {
+    const out = [];
+    const seen = new Set();
+    (Array.isArray(links) ? links : []).forEach(l => {
+      if (!l || !l.label || !l.href) return;
+      let link = { label: String(l.label), href: String(l.href) };
+      const m = link.href.match(/^#\/phong-van-cv\/(luyen|doc)\?topic=([a-z0-9-]+)$/);
+      if (m && cvTopicIsHidden(m[2])) {
+        if (m[1] === 'doc') return;
+        link = { label: 'Luyện CV: Trộn các dự án', href: '#/phong-van-cv/luyen?topic=' + CV_DRILL_ALL };
+      }
+      if (seen.has(link.href)) return;
+      seen.add(link.href);
+      out.push(link);
+    });
+    return out;
+  }
+
   function motorolaDayStatus(plan, today, state) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const idx = motorolaDayIndex(plan, k);
@@ -7430,7 +7455,8 @@
     const nextDsa = dsaIds.find(id => !doneSet.has(id));
     // Kế hoạch mới: CV trước, rồi kiến thức (chủ đề đầu còn câu chưa luyện), DSA, cuối cùng phỏng vấn thử
     if (ivPlanIsNew(item)) {
-      if (st.cvCount < st.cvN && item.cvTopic) return '#/phong-van-cv/luyen?topic=' + encodeURIComponent(item.cvTopic);
+      const cvTopic = motorolaCvTopic(item);
+      if (st.cvCount < st.cvN && cvTopic) return '#/phong-van-cv/luyen?topic=' + encodeURIComponent(cvTopic);
       const kt = Array.isArray(item.kt) ? item.kt.filter(Boolean) : [];
       if (st.ktCount < st.ktN && kt.length) {
         const half = Math.ceil(st.ktN / kt.length);
@@ -7438,7 +7464,7 @@
       }
       if (nextDsa) return '#/dsa/' + encodeURIComponent(nextDsa);
       if (st.mock && !st.mockDone) return '#/phong-van-cv/thu';
-      return item.cvTopic ? '#/phong-van-cv/luyen?topic=' + encodeURIComponent(item.cvTopic) : '#/phong-van-cv';
+      return cvTopic ? '#/phong-van-cv/luyen?topic=' + encodeURIComponent(cvTopic) : '#/phong-van-cv';
     }
     if (nextDsa) return '#/dsa/' + encodeURIComponent(nextDsa);
     const links = Array.isArray(item.links) ? item.links.filter(l => l && l.href) : [];
@@ -7484,9 +7510,7 @@
     const item = plan.days[idx] || {};
     const st = motorolaDayStatus(plan, k, state);
     const dsa = Array.isArray(item.dsa) ? item.dsa.map(x => String(x || '').trim()).filter(Boolean) : [];
-    const links = Array.isArray(item.links)
-      ? item.links.filter(l => l && l.label && l.href).map(l => ({ label: String(l.label), href: String(l.href) }))
-      : [];
+    const links = motorolaPlanLinks(item.links);
     if (ivPlanIsNew(item)) {
       // Mỗi mục là 1 phần việc: CV, kiến thức, từng bài DSA, phỏng vấn thử
       const parts = [st.cvN ? st.cvCount >= st.cvN : null, st.ktN ? st.ktCount >= st.ktN : null, st.mock ? st.mockDone : null].filter(x => x !== null);
@@ -7509,7 +7533,7 @@
           days: plan.days.length,
           dsa,
           dsaText: String(item.dsaText || ''),
-          cvTopic: String(item.cvTopic || ''),
+          cvTopic: motorolaCvTopic(item),
           cvN: st.cvN, cvCount: st.cvCount,
           kt, ktN: st.ktN, ktCount: st.ktCount,
           mock: st.mock, mockDone: st.mockDone,
@@ -7617,7 +7641,7 @@
   function cvInterviewCounts(ctx, today) {
     const c = ctx && typeof ctx === 'object' ? ctx : {};
     const k = toDayKey(today === undefined ? dayKey() : today);
-    const cards = Array.isArray(c.cards) ? c.cards : [];
+    const cards = cvVisibleCards(c.cards);   // thẻ CV đang ẩn tạm không tính vào số cần ôn
     const concepts = (c.concepts && typeof c.concepts === 'object') ? c.concepts : {};
     const projects = Array.isArray(c.projects) ? c.projects : [];
     const flowsState = (c.flows && typeof c.flows === 'object') ? c.flows : {};
@@ -7632,10 +7656,14 @@
   // ---------------- Luyện thẻ CV theo chủ đề (#/phong-van-cv/luyen?topic=…) ----------------
   // Mỗi chủ đề gom các thẻ track cv có id bắt đầu bằng prefix. Thứ tự ở đây là thứ tự hiện trong bảng.
   // Bộ CV chỉ hỏi kiến thức, kinh nghiệm và dự án trong CV: đã bỏ chủ đề giới thiệu bản thân (cv-intro-) và hành vi STAR (cv-star-) theo yêu cầu 4/12/2026.
-  const CV_TOPICS = [
-    { id: 'aipower', prefix: 'cv-aipower-', title: 'Thực tập AIPOWER (React + TypeScript)', group: 'Dự án & thực tập' },
-    { id: 'travel', prefix: 'cv-p1-', title: 'Dự án Travel Booking', group: 'Dự án & thực tập' },
-    { id: 'copypro', prefix: 'cv-cp-', title: 'Dự án CopyPro', group: 'Dự án & thực tập' },
+  // Tạm thời (yêu cầu 4/12/2026): bộ CV chỉ hỏi câu về dự án (chủ đề có project: true). Các chủ đề kiến thức cvt-* bị ẩn
+  // khỏi tab Phỏng vấn theo CV, Phòng phỏng vấn, số câu cần ôn và kế hoạch ngày; thẻ vẫn nằm nguyên trong cards.json.
+  // Đặt CV_ONLY_PROJECTS = false để mở lại. Bộ C++ & JD Endava (track cpp) không bị ảnh hưởng.
+  const CV_ONLY_PROJECTS = true;
+  const CV_TOPICS_ALL = [
+    { id: 'aipower', prefix: 'cv-aipower-', title: 'Thực tập AIPOWER (React + TypeScript)', group: 'Dự án & thực tập', project: true },
+    { id: 'travel', prefix: 'cv-p1-', title: 'Dự án Travel Booking', group: 'Dự án & thực tập', project: true },
+    { id: 'copypro', prefix: 'cv-cp-', title: 'Dự án CopyPro', group: 'Dự án & thực tập', project: true },
     { id: 'js', prefix: 'cvt-js-', title: 'JavaScript', group: 'Frontend' },
     { id: 'ts', prefix: 'cvt-ts-', title: 'TypeScript', group: 'Frontend' },
     { id: 'react', prefix: 'cvt-react-', title: 'React', group: 'Frontend' },
@@ -7682,6 +7710,20 @@
     { id: 'jd-ims', prefix: 'jd-ims-', title: 'IMS & CSCF', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
     { id: 'jd-dia', prefix: 'jd-dia-', title: 'Diameter', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
   ];
+  // Chủ đề đang hiện: bỏ chủ đề kiến thức của bộ CV khi CV_ONLY_PROJECTS. Mọi hàm của tab dùng danh sách này.
+  const cvTopicShown = tp => !(CV_ONLY_PROJECTS && ((tp && tp.track) || 'cv') === 'cv' && !tp.project);
+  const CV_TOPICS = CV_TOPICS_ALL.filter(cvTopicShown);
+  // Thẻ CV đang bị ẩn tạm (không thuộc chủ đề nào đang hiện). Thẻ track khác không bao giờ bị ẩn.
+  function cvCardHidden(card) {
+    if (!CV_ONLY_PROJECTS || !card || card.track !== 'cv') return false;
+    const id = String(card.id || '');
+    return !CV_TOPICS.some(tp => id.startsWith(tp.prefix));
+  }
+  function cvVisibleCards(cards) {
+    return (Array.isArray(cards) ? cards : []).filter(c => !cvCardHidden(c));
+  }
+  // Chủ đề CV có trong danh sách đầy đủ nhưng đang ẩn (vd. 'js' khi chỉ hỏi dự án)
+  const cvTopicIsHidden = id => !CV_TOPICS.some(tp => tp.id === id) && CV_TOPICS_ALL.some(tp => tp.id === id);
   // Hai id giả cho lượt luyện trộn: 'all' = mọi chủ đề CV (track cv), 'cpp' = mọi chủ đề C++ (track cpp)
   const CV_DRILL_ALL = 'all';
   const CV_DRILL_CPP = 'cpp';
@@ -7960,10 +8002,10 @@
     PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
     rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizPruneOrphans, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
     flowKey, flowShuffleSteps, flowCheckOrder, flowRecord, flowReviewList, flowDueCount,
-    motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaProgressText, syncMotorolaStep, planFocus,
+    motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats,
-    CV_TOPICS, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvDrillNote, studyPlanCardPool,
+    CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

@@ -414,7 +414,7 @@ t('dữ liệu mẫu kế hoạch Motorola cũ hợp lệ, khớp id trong probl
       }
       const drillMatch = l.href.match(/^#\/phong-van-cv\/luyen\?topic=([a-z]+)$/);
       if (drillMatch) {
-        assert.ok(drillMatch[1] === C.CV_DRILL_ALL || C.cvTopicById(drillMatch[1]), 'ngày ' + d.day + ' link Luyện thẻ CV sai chủ đề: ' + l.href);
+        assert.ok(drillMatch[1] === C.CV_DRILL_ALL || C.CV_TOPICS_ALL.some(tp => tp.id === drillMatch[1]), 'ngày ' + d.day + ' link Luyện thẻ CV sai chủ đề: ' + l.href);
       }
       assert.ok(!/track=net/.test(l.href), 'ngày ' + d.day + ' còn link Mạng máy tính');
       if (l.href.startsWith('#/luong-du-an') || drillMatch || /^#\/phong-van\?.*track=cv(?:&|$)/.test(l.href)) {
@@ -432,7 +432,8 @@ t('kế hoạch phỏng vấn thật: 15 ngày từ 3/12, chủ đề và bài D
   assert.strictEqual(NEW_PLAN.days.length, 15);
   assert.deepStrictEqual([NEW_PLAN.focus.start, NEW_PLAN.focus.end], ['2026-12-03', '2026-12-17']);
   const dsaIds = new Set((DSA_DATA.problems || []).map(p => p.id));
-  const okTopic = id => id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || !!C.cvTopicById(id);
+  // Chủ đề trong danh sách đầy đủ (kể cả chủ đề CV đang ẩn tạm: kế hoạch gốc giữ nguyên, khi chạy tự đổi sang trộn dự án)
+  const okTopic = id => id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || C.CV_TOPICS_ALL.some(tp => tp.id === id);
   let mocks = 0;
   NEW_PLAN.days.forEach((d, i) => {
     assert.strictEqual(d.day, i + 1);
@@ -447,6 +448,17 @@ t('kế hoạch phỏng vấn thật: 15 ngày từ 3/12, chủ đề và bài D
     if (d.mock) mocks++;
   });
   assert.ok(mocks >= 3, 'cần ít nhất 3 buổi phỏng vấn thử');
+  // Khi chạy: chủ đề CV và link Luyện/Đọc của mọi ngày chỉ trỏ tới chủ đề đang hiện (ẩn tạm thì về 'all')
+  const shown = id => id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || !!C.cvTopicById(id);
+  NEW_PLAN.days.forEach(d => {
+    assert.ok(shown(C.motorolaCvTopic(d)), 'ngày ' + d.day + ' chủ đề CV đang ẩn: ' + C.motorolaCvTopic(d));
+    C.motorolaPlanLinks(d.links).forEach(l => {
+      const m = l.href.match(/^#\/phong-van-cv\/(?:luyen|doc)\?topic=([a-z-]+)$/);
+      if (m) assert.ok(shown(m[1]), 'ngày ' + d.day + ' còn link tới chủ đề ẩn: ' + l.href);
+    });
+  });
+  // Ngày 5 (chủ đề gốc js, đang ẩn): chưa luyện CV thì việc đầu là luyện trộn dự án
+  assert.strictEqual(C.motorolaNextHref(NEW_PLAN, '2026-12-07', { concepts: {}, dsa: {} }), C.CV_ONLY_PROJECTS ? '#/phong-van-cv/luyen?topic=all' : '#/phong-van-cv/luyen?topic=js');
 });
 
 t('trạng thái ngày kiểu mới: đếm câu CV và kiến thức đã chấm trong ngày, DSA, phỏng vấn thử', () => {
