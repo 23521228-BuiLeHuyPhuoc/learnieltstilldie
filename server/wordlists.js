@@ -6,9 +6,10 @@ const path = require('path');
 const Core = require('../js/core.js');
 const TA = require('./topic-albums.js');
 const PA = require('./phrase-albums.js');
+const ITV = require('./it-vocab.js');
 
 // Nhóm album trong Kho album. Album đề tài B1–B2 (CEFR-J) đứng đầu; các nhóm sau là kho cũ chia theo danh sách nguồn.
-const WORDLIST_GROUPS = [TA.TOPIC_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
+const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
 const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
 const IDIOMS_FILE = path.join('data', 'wordlists', 'idioms.json');
 const USER_TOPIC_ALBUMS_FILE = path.join('wordlists', 'topic-albums.json');
@@ -73,6 +74,7 @@ function classifyAlbumGroup(albumName, source) {
   const src = String(source || '').trim();
   const lo = (name + ' ' + src).toLowerCase();
   if (/\bcefr-j\b/.test(lo)) return TA.TOPIC_GROUP;
+  if (/^phỏng vấn it\b/.test(lo)) return ITV.IT_GROUP;
   if (/oxford phrase list|\bopal\b/.test(lo)) return PA.PHRASE_GROUP;
   if (/^idiom\b|\bidioms?\b/.test(lo)) return PA.IDIOM_GROUP;
   if (/^toeic\b|\btsl\b/.test(lo)) return 'TOEIC';
@@ -204,11 +206,24 @@ function loadIdiomAlbums(rootDir) {
   };
 }
 
+// Album từ vựng phỏng vấn IT dựng từ data/wordlists/it-interview.json trong git.
+function loadItAlbums(rootDir) {
+  if (!rootDir) return { albums: [], source: '' };
+  const data = readJsonSafe(path.join(rootDir, ITV.IT_VOCAB_FILE));
+  if (!data || !Array.isArray(data.items)) return { albums: [], source: '' };
+  return {
+    albums: normalizeAlbums(ITV.buildItAlbums(data)),
+    source: String(data.source_vi || '').trim(),
+  };
+}
+
 // Danh sách mục để nhập một album vào sổ: album cụm từ mang theo kind và dạng đầy đủ (pattern);
-// album idiom mang theo meaning (= meaning_vi), vn_equivalent, register, use_vi, literal_vi, cambridge.
+// album idiom mang theo meaning (= meaning_vi), vn_equivalent, register, use_vi, literal_vi, cambridge;
+// album IT (kind 'tech') mang theo nghĩa kỹ thuật, IPA, từ loại và câu ví dụ.
 function albumImportItems(album) {
   if (!album || !Array.isArray(album.words)) return [];
   if (!album.kind) return album.words.slice();
+  if (album.kind === 'tech') return ITV.itImportItems(album);
   if (album.kind === 'idiom') {
     const infoMap = (album.info && typeof album.info === 'object') ? album.info : {};
     return album.words.map(w => {
@@ -236,12 +251,14 @@ function loadWordlistCatalog(rootDir, userDir) {
   const topic = loadTopicAlbums(rootDir, userDir);
   const phrase = loadPhraseAlbums(userDir);
   const idiom = loadIdiomAlbums(rootDir);
+  const it = loadItAlbums(rootDir);
   const base = loadBaseCatalog(rootDir, userDir);
-  const albums = topic.albums.concat(phrase.albums, idiom.albums, base.albums);
+  const albums = topic.albums.concat(it.albums, phrase.albums, idiom.albums, base.albums);
   const lv = loadLevelMap(rootDir, userDir, topic.albums);
   const upToC = Object.keys(topic.wordLevels).length > 0;
   const map = upToC ? TA.maxLevelMap(lv.map, topic.wordLevels) : lv.map;
-  if (map.size) albums.forEach(a => { a.mix = TA.levelMix(a.words, map, upToC); });
+  // Album IT là từ chuyên ngành, không chấm mức CEFR.
+  if (map.size) albums.forEach(a => { if (a.kind !== 'tech') a.mix = TA.levelMix(a.words, map, upToC); });
   return Object.assign({}, base, {
     albums,
     topicCount: topic.albums.length,
@@ -252,6 +269,8 @@ function loadWordlistCatalog(rootDir, userDir) {
     phraseSources: phrase.sources,
     idiomCount: idiom.albums.length,
     idiomSource: idiom.source,
+    itCount: it.albums.length,
+    itSource: it.source,
     wordLevels: topic.wordLevels,
     levelSource: upToC ? 'merged' : lv.from,
   });
@@ -282,17 +301,22 @@ function loadBaseCatalog(rootDir, userDir) {
 
 function summarizeCatalog(catalog, vocab) {
   const list = Array.isArray(vocab) ? vocab : [];
+  // Từ IT (kind 'tech') mang nghĩa chuyên ngành nên tách riêng: album IT chỉ đếm mục IT trong sổ,
+  // album thường chỉ đếm mục thường (operator, stack... trong sổ có thể đang mang nghĩa đời thường).
   const byNorm = new Map();
+  const techByNorm = new Map();
   list.forEach(w => {
     const k = Core.normalizeText(w && w.word);
-    if (k && !byNorm.has(k)) byNorm.set(k, w);
+    const m = w && w.kind === 'tech' ? techByNorm : byNorm;
+    if (k && !m.has(k)) m.set(k, w);
   });
   const groupParts = {};
   (catalog.albums || []).forEach(a => { groupParts[a.group] = (groupParts[a.group] || 0) + 1; });
   const albums = (catalog.albums || []).map(a => {
     let inVocab = 0, ownCount = 0, newCount = 0, elsewhereCount = 0, wantLearnCount = 0, learnedCount = 0, knownCount = 0;
+    const lookup = a.kind === 'tech' ? techByNorm : byNorm;
     a.words.forEach(word => {
-      const found = byNorm.get(Core.normalizeText(word));
+      const found = lookup.get(Core.normalizeText(word));
       if (!found) return;
       inVocab++;
       if (found.album === a.album) ownCount++; // từ đã nhập đúng từ album này
@@ -345,6 +369,9 @@ function summarizeCatalog(catalog, vocab) {
     phraseSources: catalog.phraseSources || [],
     idiomCount: catalog.idiomCount || 0,
     idiomSource: catalog.idiomSource || '',
+    itGroup: ITV.IT_GROUP,
+    itCount: catalog.itCount || 0,
+    itSource: catalog.itSource || '',
     levelSource: catalog.levelSource || '',
     totalAlbums: albums.length,
     totalWords: albums.reduce((sum, a) => sum + a.count, 0),
@@ -359,13 +386,16 @@ function importWordsIntoVocab(vocab, items, opts) {
   const defaultAlbum = String(o.album || '').trim();
   const defaultSource = String(o.source || 'wordlist').trim();
   const base = Array.isArray(vocab) ? vocab.slice() : [];
+  // Chống trùng theo loại: mục IT (kind 'tech') chỉ so với mục IT, mục thường chỉ so với mục thường,
+  // để "operator" nghĩa toán tử vẫn nhập được khi sổ đã có "operator" nghĩa người vận hành.
   const existingWords = new Set();
+  const existingTech = new Set();
   const existingIds = new Set();
   base.forEach(w => {
     if (!w) return;
     if (w.id) existingIds.add(w.id);
     const k = Core.normalizeText(w.word);
-    if (k) existingWords.add(k);
+    if (k) (w.kind === 'tech' ? existingTech : existingWords).add(k);
   });
 
   const addedEntries = [];
@@ -379,11 +409,12 @@ function importWordsIntoVocab(vocab, items, opts) {
     if (!word) return;
     const key = Core.normalizeText(word);
     if (!key) return;
-    if (existingWords.has(key)) {
+    const seenSet = obj.kind === 'tech' ? existingTech : existingWords;
+    if (seenSet.has(key)) {
       skipped++;
       return;
     }
-    existingWords.add(key);
+    seenSet.add(key);
     const pos = Core.normPos(obj.pos || '');
     const idBase = Core.wordId(word, pos) || ('w-' + Core.hashStr(key).toString(36));
     let id = idBase;
@@ -725,6 +756,7 @@ module.exports = {
   loadTopicAlbums,
   loadPhraseAlbums,
   loadIdiomAlbums,
+  loadItAlbums,
   albumImportItems,
   loadLevelMap,
   loadBaseCatalog,

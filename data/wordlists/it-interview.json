@@ -1,0 +1,5164 @@
+{
+  "_note": "Bộ 637 từ và cụm tiếng Anh chuyên ngành cho phỏng vấn kỹ thuật bằng tiếng Anh, chia 15 chủ đề: tên ký hiệu và phép toán, C++, con trỏ và bộ nhớ, OOP, STL, đa luồng, DSA, Linux/Git, mạng, viễn thông (SIP, IMS, Diameter), dự án web/AI và cách người phỏng vấn đặt câu hỏi. Mỗi mục có nghĩa kỹ thuật tiếng Việt và một câu ví dụ kiểu phỏng vấn.",
+  "source_vi": "Trạm học soạn theo câu hỏi trong các thẻ C++, JD Endava và CV; nghĩa và câu ví dụ đã soát lại từng dòng.",
+  "topics": [
+    {
+      "id": "ky-hieu",
+      "vi": "Ký hiệu & dấu trong code"
+    },
+    {
+      "id": "phep-toan",
+      "vi": "Phép toán & cách đọc biểu thức"
+    },
+    {
+      "id": "cpp-nen-tang",
+      "vi": "C++: nền tảng & biên dịch"
+    },
+    {
+      "id": "con-tro-bo-nho",
+      "vi": "Con trỏ & bộ nhớ"
+    },
+    {
+      "id": "oop",
+      "vi": "Lập trình hướng đối tượng (OOP)"
+    },
+    {
+      "id": "stl-template",
+      "vi": "STL & template"
+    },
+    {
+      "id": "da-luong-loi",
+      "vi": "Đa luồng & xử lý lỗi"
+    },
+    {
+      "id": "dsa-cau-truc",
+      "vi": "DSA: cấu trúc dữ liệu"
+    },
+    {
+      "id": "dsa-giai-thuat",
+      "vi": "DSA: giải thuật & độ phức tạp"
+    },
+    {
+      "id": "cong-cu",
+      "vi": "Linux, Git, debug & build"
+    },
+    {
+      "id": "mang",
+      "vi": "Mạng (TCP/IP, socket)"
+    },
+    {
+      "id": "vien-thong",
+      "vi": "Viễn thông (SIP, IMS, Diameter)"
+    },
+    {
+      "id": "du-an",
+      "vi": "Dự án web: frontend, backend, database"
+    },
+    {
+      "id": "ai-du-lieu",
+      "vi": "AI & dữ liệu trong dự án"
+    },
+    {
+      "id": "cau-hoi",
+      "vi": "Cách hỏi trong phỏng vấn kỹ thuật"
+    }
+  ],
+  "items": [
+    {
+      "word": "parentheses",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/pəˈrɛnθəˌsiːz/",
+      "meaning_vi": "dấu ngoặc tròn ( ); số ít: parenthesis",
+      "example_en": "Function arguments go inside parentheses, like max(a, b)."
+    },
+    {
+      "word": "open parenthesis",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌoʊpən pəˈrɛnθəsɪs/",
+      "meaning_vi": "dấu mở ngoặc tròn (",
+      "example_en": "Every open parenthesis needs a matching close parenthesis."
+    },
+    {
+      "word": "close parenthesis",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌkloʊz pəˈrɛnθəsɪs/",
+      "meaning_vi": "dấu đóng ngoặc tròn )",
+      "example_en": "The compiler says a close parenthesis is missing."
+    },
+    {
+      "word": "square brackets",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌskwɛr ˈbrækɪts/",
+      "meaning_vi": "dấu ngoặc vuông [ ]",
+      "example_en": "You access an array element with square brackets, like arr[i]."
+    },
+    {
+      "word": "curly braces",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌkɜːrli ˈbreɪsɪz/",
+      "meaning_vi": "dấu ngoặc nhọn { } (bao thân hàm, khối lệnh)",
+      "example_en": "The body of a function is written between curly braces."
+    },
+    {
+      "word": "angle brackets",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈæŋɡəl ˌbrækɪts/",
+      "meaning_vi": "dấu ngoặc nhọn < > (dùng cho template)",
+      "example_en": "Template arguments go inside angle brackets, as in std::vector<int>."
+    },
+    {
+      "word": "semicolon",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈsɛmiˌkoʊlən/",
+      "meaning_vi": "dấu chấm phẩy ;",
+      "example_en": "In C++, every statement ends with a semicolon."
+    },
+    {
+      "word": "colon",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈkoʊlən/",
+      "meaning_vi": "dấu hai chấm :",
+      "example_en": "In a range-based for loop, a colon separates the element from the container."
+    },
+    {
+      "word": "double colon",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌdʌbəl ˈkoʊlən/",
+      "meaning_vi": "dấu hai chấm đôi :: (toán tử phạm vi)",
+      "example_en": "std::vector has a double colon between the namespace and the name."
+    },
+    {
+      "word": "comma",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈkɑːmə/",
+      "meaning_vi": "dấu phẩy ,",
+      "example_en": "Separate the parameters with a comma."
+    },
+    {
+      "word": "dot",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/dɑːt/",
+      "meaning_vi": "dấu chấm . (truy cập thành viên, tên file)",
+      "example_en": "You call a member function with a dot, like v.size()."
+    },
+    {
+      "word": "arrow operator",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈæroʊ ˌɑːpəreɪtər/",
+      "meaning_vi": "toán tử mũi tên -> (truy cập thành viên qua con trỏ)",
+      "example_en": "With a pointer, you use the arrow operator: p->next."
+    },
+    {
+      "word": "ampersand",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈæmpərˌsænd/",
+      "meaning_vi": "dấu & (lấy địa chỉ, khai báo tham chiếu, AND bit)",
+      "example_en": "An ampersand after the type, like int&, declares a reference."
+    },
+    {
+      "word": "asterisk",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈæstərɪsk/",
+      "meaning_vi": "dấu sao * (khai báo con trỏ, phép nhân); hay đọc là star",
+      "example_en": "The asterisk in int* p declares a pointer, and *p dereferences it."
+    },
+    {
+      "word": "slash",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/slæʃ/",
+      "meaning_vi": "dấu gạch chéo / (phép chia, đường dẫn)",
+      "example_en": "In C++, a slash means division, and two slashes start a comment."
+    },
+    {
+      "word": "backslash",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈbækˌslæʃ/",
+      "meaning_vi": "dấu gạch chéo ngược \\ (ký tự thoát như \\n)",
+      "example_en": "A backslash starts an escape sequence, like \\n for a new line."
+    },
+    {
+      "word": "percent sign",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/pərˈsɛnt ˌsaɪn/",
+      "meaning_vi": "dấu % (phép chia lấy dư)",
+      "example_en": "The percent sign gives the remainder: 7 % 3 is 1."
+    },
+    {
+      "word": "caret",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈkærət/",
+      "meaning_vi": "dấu mũ ^ (phép XOR theo bit)",
+      "example_en": "In C++, the caret is bitwise XOR, not a power operator."
+    },
+    {
+      "word": "tilde",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈtɪldə/",
+      "meaning_vi": "dấu ngã ~ (đứng trước tên destructor, phép NOT bit)",
+      "example_en": "A destructor is named with a tilde, like ~Buffer()."
+    },
+    {
+      "word": "vertical bar",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌvɜːrtɪkəl ˈbɑːr/",
+      "meaning_vi": "dấu gạch đứng | (OR theo bit)",
+      "example_en": "A single vertical bar is bitwise OR; two of them, ||, mean logical OR."
+    },
+    {
+      "word": "pipe",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/paɪp/",
+      "meaning_vi": "dấu | trong shell: nối đầu ra lệnh trước vào lệnh sau",
+      "example_en": "The pipe sends the output of grep into wc -l."
+    },
+    {
+      "word": "underscore",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈʌndərˌskɔːr/",
+      "meaning_vi": "dấu gạch dưới _",
+      "example_en": "Many teams end member names with an underscore, like size_."
+    },
+    {
+      "word": "hyphen",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈhaɪfən/",
+      "meaning_vi": "dấu gạch nối - (trong tên, trước tùy chọn lệnh)",
+      "example_en": "Command options start with a hyphen, like ls -l."
+    },
+    {
+      "word": "hash sign",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈhæʃ ˌsaɪn/",
+      "meaning_vi": "dấu thăng # (chỉ thị tiền xử lý như #include)",
+      "example_en": "Preprocessor directives such as #include start with a hash sign."
+    },
+    {
+      "word": "at sign",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈæt ˌsaɪn/",
+      "meaning_vi": "dấu @ (email, địa chỉ SIP)",
+      "example_en": "A SIP address has an at sign, like sip:alice@example.com."
+    },
+    {
+      "word": "exclamation mark",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌɛkskləˈmeɪʃən ˌmɑːrk/",
+      "meaning_vi": "dấu chấm than ! (phép phủ định); dev hay đọc là bang",
+      "example_en": "An exclamation mark negates a condition: !found means not found."
+    },
+    {
+      "word": "question mark",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈkwɛstʃən ˌmɑːrk/",
+      "meaning_vi": "dấu hỏi ? (trong toán tử ba ngôi ?:)",
+      "example_en": "The ternary operator uses a question mark and a colon."
+    },
+    {
+      "word": "double quotes",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌdʌbəl ˈkwoʊts/",
+      "meaning_vi": "dấu ngoặc kép \" \" (bao chuỗi)",
+      "example_en": "A string literal is written in double quotes, like \"INVITE\"."
+    },
+    {
+      "word": "single quotes",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˌsɪŋɡəl ˈkwoʊts/",
+      "meaning_vi": "dấu nháy đơn ' ' (bao một ký tự char)",
+      "example_en": "A char literal uses single quotes, like 'a'."
+    },
+    {
+      "word": "apostrophe",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/əˈpɑːstrəfi/",
+      "meaning_vi": "dấu lược ' (trong từ như don't)",
+      "example_en": "An apostrophe and a single quote are the same key on the keyboard."
+    },
+    {
+      "word": "backtick",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈbækˌtɪk/",
+      "meaning_vi": "dấu ` (bao code trong Markdown)",
+      "example_en": "In Markdown, inline code is wrapped in backticks."
+    },
+    {
+      "word": "equals sign",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈiːkwəlz ˌsaɪn/",
+      "meaning_vi": "dấu bằng = (phép gán)",
+      "example_en": "One equals sign assigns a value; two equals signs compare values."
+    },
+    {
+      "word": "plus sign",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈplʌs ˌsaɪn/",
+      "meaning_vi": "dấu cộng +",
+      "example_en": "The plus sign also joins two std::string objects."
+    },
+    {
+      "word": "minus sign",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈmaɪnəs ˌsaɪn/",
+      "meaning_vi": "dấu trừ -",
+      "example_en": "A minus sign in front of a number makes it negative."
+    },
+    {
+      "word": "dollar sign",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈdɑːlər ˌsaɪn/",
+      "meaning_vi": "dấu $ (lấy giá trị biến trong shell)",
+      "example_en": "In bash, a dollar sign reads a variable, like $HOME."
+    },
+    {
+      "word": "ellipsis",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ɪˈlɪpsɪs/",
+      "meaning_vi": "dấu ba chấm ...",
+      "example_en": "In printf(const char* fmt, ...), the ellipsis means any number of arguments."
+    },
+    {
+      "word": "whitespace",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈwaɪtˌspeɪs/",
+      "meaning_vi": "khoảng trắng (dấu cách, tab, xuống dòng)",
+      "example_en": "The parser must ignore whitespace around the colon in a SIP header."
+    },
+    {
+      "word": "newline",
+      "topic": "ky-hieu",
+      "pos": "noun",
+      "ipa": "/ˈnuːˌlaɪn/",
+      "meaning_vi": "ký tự xuống dòng \\n",
+      "example_en": "std::endl writes a newline and flushes the stream."
+    },
+    {
+      "word": "operator",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈɑːpəˌreɪtər/",
+      "meaning_vi": "toán tử (+, -, ==, <<…)",
+      "example_en": "The == operator compares two values."
+    },
+    {
+      "word": "operand",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈɑːpəˌrænd/",
+      "meaning_vi": "toán hạng (giá trị mà toán tử tác động)",
+      "example_en": "In a + b, a and b are the operands."
+    },
+    {
+      "word": "expression",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ɪkˈsprɛʃən/",
+      "meaning_vi": "biểu thức",
+      "example_en": "The expression i < n is checked before each loop iteration."
+    },
+    {
+      "word": "plus",
+      "topic": "phep-toan",
+      "pos": "prep",
+      "ipa": "/plʌs/",
+      "meaning_vi": "cộng (a + b đọc là a plus b)",
+      "example_en": "a + b is read as \"a plus b\"."
+    },
+    {
+      "word": "minus",
+      "topic": "phep-toan",
+      "pos": "prep",
+      "ipa": "/ˈmaɪnəs/",
+      "meaning_vi": "trừ (n - 1 đọc là n minus one)",
+      "example_en": "n - 1 is read as \"n minus one\"."
+    },
+    {
+      "word": "times",
+      "topic": "phep-toan",
+      "pos": "prep",
+      "ipa": "/taɪmz/",
+      "meaning_vi": "nhân (a * b đọc là a times b)",
+      "example_en": "a * b is read as \"a times b\" or \"a multiplied by b\"."
+    },
+    {
+      "word": "divided by",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "/dɪˈvaɪdɪd baɪ/",
+      "meaning_vi": "chia cho (a / b đọc là a divided by b)",
+      "example_en": "a / b is read as \"a divided by b\"."
+    },
+    {
+      "word": "integer division",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈɪntɪdʒər dɪˌvɪʒən/",
+      "meaning_vi": "phép chia nguyên (bỏ phần thập phân)",
+      "example_en": "With integer division, 7 / 2 gives 3, not 3.5."
+    },
+    {
+      "word": "remainder",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/rɪˈmeɪndər/",
+      "meaning_vi": "số dư",
+      "example_en": "The % operator returns the remainder of a division."
+    },
+    {
+      "word": "modulo",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈmɑːdʒəˌloʊ/",
+      "meaning_vi": "phép chia lấy dư (%); a % b đọc là a mod b",
+      "example_en": "Use modulo to check if a number is even: n % 2 == 0."
+    },
+    {
+      "word": "quotient",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈkwoʊʃənt/",
+      "meaning_vi": "thương (kết quả phép chia)",
+      "example_en": "For 7 / 2, the quotient is 3 and the remainder is 1."
+    },
+    {
+      "word": "squared",
+      "topic": "phep-toan",
+      "pos": "adj",
+      "ipa": "/skwɛrd/",
+      "meaning_vi": "bình phương (n² đọc là n squared)",
+      "example_en": "Two nested loops over n elements take O(n squared) time."
+    },
+    {
+      "word": "to the power of",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "/tə ðə ˈpaʊər əv/",
+      "meaning_vi": "lũy thừa (2ⁿ đọc là two to the power of n)",
+      "example_en": "There are two to the power of n subsets."
+    },
+    {
+      "word": "exponent",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ɪkˈspoʊnənt/",
+      "meaning_vi": "số mũ",
+      "example_en": "In two to the power of ten, the exponent is ten."
+    },
+    {
+      "word": "square root",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌskwɛr ˈruːt/",
+      "meaning_vi": "căn bậc hai (√)",
+      "example_en": "std::sqrt returns the square root of a number."
+    },
+    {
+      "word": "logarithm",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈlɔːɡəˌrɪðəm/",
+      "meaning_vi": "lôgarit (log n); log₂ n là số lần chia đôi n",
+      "example_en": "In O(log n), log is the base-2 logarithm of n."
+    },
+    {
+      "word": "factorial",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/fækˈtɔːriəl/",
+      "meaning_vi": "giai thừa (n!)",
+      "example_en": "There are n factorial permutations of n distinct elements."
+    },
+    {
+      "word": "absolute value",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌæbsəˌluːt ˈvæljuː/",
+      "meaning_vi": "giá trị tuyệt đối",
+      "example_en": "std::abs returns the absolute value of an integer."
+    },
+    {
+      "word": "greater than",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "/ˈɡreɪtər ðæn/",
+      "meaning_vi": "lớn hơn >",
+      "example_en": "The loop stops when i is greater than n."
+    },
+    {
+      "word": "less than",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "/ˈlɛs ðæn/",
+      "meaning_vi": "nhỏ hơn <",
+      "example_en": "i < n is read as \"i is less than n\"."
+    },
+    {
+      "word": "greater than or equal to",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "",
+      "meaning_vi": "lớn hơn hoặc bằng >=",
+      "example_en": "Keep the element if it is greater than or equal to the target."
+    },
+    {
+      "word": "less than or equal to",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "",
+      "meaning_vi": "nhỏ hơn hoặc bằng <=",
+      "example_en": "Binary search continues while left is less than or equal to right."
+    },
+    {
+      "word": "not equal to",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "/ˌnɑːt ˈiːkwəl tuː/",
+      "meaning_vi": "khác != (so sánh khác nhau)",
+      "example_en": "!= is read as \"not equal to\"."
+    },
+    {
+      "word": "equal to",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "/ˈiːkwəl tuː/",
+      "meaning_vi": "bằng == (so sánh bằng nhau)",
+      "example_en": "== checks whether a is equal to b."
+    },
+    {
+      "word": "assignment",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/əˈsaɪnmənt/",
+      "meaning_vi": "phép gán (=)",
+      "example_en": "x = 5 is an assignment, not a comparison."
+    },
+    {
+      "word": "increment",
+      "topic": "phep-toan",
+      "pos": "verb",
+      "ipa": "/ˈɪŋkrəmənt/",
+      "meaning_vi": "tăng thêm (thường là tăng 1, ++)",
+      "example_en": "The loop increments i after each iteration."
+    },
+    {
+      "word": "decrement",
+      "topic": "phep-toan",
+      "pos": "verb",
+      "ipa": "/ˈdɛkrəmənt/",
+      "meaning_vi": "giảm bớt (thường là giảm 1, --)",
+      "example_en": "shared_ptr decrements the reference count when a copy is destroyed."
+    },
+    {
+      "word": "plus equals",
+      "topic": "phep-toan",
+      "pos": "phrase",
+      "ipa": "/ˌplʌs ˈiːkwəlz/",
+      "meaning_vi": "toán tử cộng dồn +=",
+      "example_en": "sum += x is read as \"sum plus equals x\"."
+    },
+    {
+      "word": "logical AND",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌlɑːdʒɪkəl ˈænd/",
+      "meaning_vi": "phép VÀ logic &&",
+      "example_en": "Logical AND, written &&, is true only if both sides are true."
+    },
+    {
+      "word": "logical OR",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌlɑːdʒɪkəl ˈɔːr/",
+      "meaning_vi": "phép HOẶC logic ||",
+      "example_en": "Logical OR, written ||, is true if at least one side is true."
+    },
+    {
+      "word": "negation",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/nɪˈɡeɪʃən/",
+      "meaning_vi": "phép phủ định (!)",
+      "example_en": "The negation of true is false."
+    },
+    {
+      "word": "bitwise",
+      "topic": "phep-toan",
+      "pos": "adj",
+      "ipa": "/ˈbɪtˌwaɪz/",
+      "meaning_vi": "theo từng bit (&, |, ^, ~)",
+      "example_en": "A bitwise AND with a mask checks whether a flag is set."
+    },
+    {
+      "word": "XOR",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌɛks ˈɔːr/",
+      "meaning_vi": "phép XOR (exclusive or, ^)",
+      "example_en": "XOR of a number with itself is zero."
+    },
+    {
+      "word": "left shift",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌlɛft ˈʃɪft/",
+      "meaning_vi": "phép dịch trái << (nhân 2)",
+      "example_en": "1 << n is a left shift that computes two to the power of n."
+    },
+    {
+      "word": "right shift",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌraɪt ˈʃɪft/",
+      "meaning_vi": "phép dịch phải >> (chia 2)",
+      "example_en": "A right shift by one divides an unsigned number by two."
+    },
+    {
+      "word": "ternary operator",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈtɜːrnəri ˌɑːpəreɪtər/",
+      "meaning_vi": "toán tử ba ngôi a ? b : c",
+      "example_en": "The ternary operator picks one of two values: x > 0 ? x : -x."
+    },
+    {
+      "word": "precedence",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈprɛsɪdəns/",
+      "meaning_vi": "độ ưu tiên (toán tử nào tính trước)",
+      "example_en": "Multiplication has higher precedence than addition."
+    },
+    {
+      "word": "even number",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌiːvən ˈnʌmbər/",
+      "meaning_vi": "số chẵn",
+      "example_en": "An even number leaves a remainder of zero when divided by two."
+    },
+    {
+      "word": "odd number",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˌɑːd ˈnʌmbər/",
+      "meaning_vi": "số lẻ",
+      "example_en": "An odd number has its lowest bit set to one."
+    },
+    {
+      "word": "digit",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈdɪdʒɪt/",
+      "meaning_vi": "chữ số (0–9)",
+      "example_en": "An identifier cannot start with a digit."
+    },
+    {
+      "word": "decimal",
+      "topic": "phep-toan",
+      "pos": "adj",
+      "ipa": "/ˈdɛsəməl/",
+      "meaning_vi": "thập phân (hệ cơ số 10)",
+      "example_en": "The decimal number 10 is 1010 in binary."
+    },
+    {
+      "word": "binary",
+      "topic": "phep-toan",
+      "pos": "adj",
+      "ipa": "/ˈbaɪnəri/",
+      "meaning_vi": "nhị phân (hệ cơ số 2); dạng nhị phân, không phải văn bản",
+      "example_en": "Diameter is a binary protocol, while SIP is text-based."
+    },
+    {
+      "word": "hexadecimal",
+      "topic": "phep-toan",
+      "pos": "adj",
+      "ipa": "/ˌhɛksəˈdɛsəməl/",
+      "meaning_vi": "thập lục phân (0x…)",
+      "example_en": "0x80 is a hexadecimal mask for the R flag."
+    },
+    {
+      "word": "product",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ˈprɑːdʌkt/",
+      "meaning_vi": "tích (kết quả phép nhân)",
+      "example_en": "Return the product of all elements except the current one."
+    },
+    {
+      "word": "sum",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/sʌm/",
+      "meaning_vi": "tổng",
+      "example_en": "Find two numbers whose sum equals the target."
+    },
+    {
+      "word": "round down",
+      "topic": "phep-toan",
+      "pos": "verb",
+      "ipa": "/ˌraʊnd ˈdaʊn/",
+      "meaning_vi": "làm tròn xuống",
+      "example_en": "For positive numbers, integer division will round down."
+    },
+    {
+      "word": "infinity",
+      "topic": "phep-toan",
+      "pos": "noun",
+      "ipa": "/ɪnˈfɪnəti/",
+      "meaning_vi": "vô cực (hay dùng INT_MAX thay cho vô cực)",
+      "example_en": "Start the minimum at infinity, for example INT_MAX."
+    },
+    {
+      "word": "source file",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈsɔːrs ˌfaɪl/",
+      "meaning_vi": "file mã nguồn (.cpp)",
+      "example_en": "Each source file is compiled separately into an object file."
+    },
+    {
+      "word": "header file",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈhɛdər ˌfaɪl/",
+      "meaning_vi": "file header (.h) chứa khai báo",
+      "example_en": "Put declarations in a header file and definitions in a source file."
+    },
+    {
+      "word": "include guard",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ɪnˈkluːd ˌɡɑːrd/",
+      "meaning_vi": "bộ chặn include hai lần (#ifndef / #define)",
+      "example_en": "An include guard stops the same header from being included twice."
+    },
+    {
+      "word": "preprocessor",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/priˈprɑːsɛsər/",
+      "meaning_vi": "bộ tiền xử lý (xử lý #include, #define)",
+      "example_en": "The preprocessor copies the content of the headers before compiling."
+    },
+    {
+      "word": "directive",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/dəˈrɛktɪv/",
+      "meaning_vi": "chỉ thị (#include, #define, #pragma)",
+      "example_en": "#pragma once is a preprocessor directive."
+    },
+    {
+      "word": "compile",
+      "topic": "cpp-nen-tang",
+      "pos": "verb",
+      "ipa": "/kəmˈpaɪl/",
+      "meaning_vi": "biên dịch",
+      "example_en": "Compile with -Wall to see more warnings."
+    },
+    {
+      "word": "compiler",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/kəmˈpaɪlər/",
+      "meaning_vi": "trình biên dịch",
+      "example_en": "The compiler turns source code into machine code."
+    },
+    {
+      "word": "linker",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈlɪŋkər/",
+      "meaning_vi": "trình liên kết",
+      "example_en": "The linker joins object files and libraries into one executable."
+    },
+    {
+      "word": "object file",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈɑːbdʒɪkt ˌfaɪl/",
+      "meaning_vi": "file đối tượng (.o) sau khi biên dịch",
+      "example_en": "The compiler produces one object file for each source file."
+    },
+    {
+      "word": "executable",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ɪɡˈzɛkjətəbəl/",
+      "meaning_vi": "file chạy được",
+      "example_en": "The linker produces the final executable."
+    },
+    {
+      "word": "undefined reference",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˌʌndɪˌfaɪnd ˈrɛfərəns/",
+      "meaning_vi": "lỗi liên kết: dùng hàm có khai báo nhưng không có định nghĩa",
+      "example_en": "An undefined reference error means the linker cannot find a definition."
+    },
+    {
+      "word": "declaration",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˌdɛkləˈreɪʃən/",
+      "meaning_vi": "khai báo (giới thiệu tên và kiểu)",
+      "example_en": "A declaration tells the compiler that a function exists."
+    },
+    {
+      "word": "definition",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˌdɛfəˈnɪʃən/",
+      "meaning_vi": "định nghĩa (phần thân, phần cấp bộ nhớ)",
+      "example_en": "A definition provides the body of the function."
+    },
+    {
+      "word": "declare",
+      "topic": "cpp-nen-tang",
+      "pos": "verb",
+      "ipa": "/dɪˈklɛr/",
+      "meaning_vi": "khai báo",
+      "example_en": "Declare the variable close to where you use it."
+    },
+    {
+      "word": "initialize",
+      "topic": "cpp-nen-tang",
+      "pos": "verb",
+      "ipa": "/ɪˈnɪʃəˌlaɪz/",
+      "meaning_vi": "khởi tạo (gán giá trị ban đầu)",
+      "example_en": "Always initialize local variables before reading them."
+    },
+    {
+      "word": "uninitialized",
+      "topic": "cpp-nen-tang",
+      "pos": "adj",
+      "ipa": "/ˌʌnɪˈnɪʃəˌlaɪzd/",
+      "meaning_vi": "chưa khởi tạo",
+      "example_en": "Reading an uninitialized local variable is undefined behavior."
+    },
+    {
+      "word": "variable",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈvɛriəbəl/",
+      "meaning_vi": "biến",
+      "example_en": "A local variable lives until the end of its scope."
+    },
+    {
+      "word": "constant",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈkɑːnstənt/",
+      "meaning_vi": "hằng số",
+      "example_en": "Use constexpr for a compile-time constant."
+    },
+    {
+      "word": "literal",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈlɪtərəl/",
+      "meaning_vi": "giá trị viết thẳng trong code (42, \"abc\")",
+      "example_en": "\"INVITE\" is a string literal."
+    },
+    {
+      "word": "keyword",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈkiːˌwɜːrd/",
+      "meaning_vi": "từ khóa (int, class, return…)",
+      "example_en": "static is a keyword with several meanings in C++."
+    },
+    {
+      "word": "identifier",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/aɪˈdɛntəˌfaɪər/",
+      "meaning_vi": "định danh (tên biến, tên hàm)",
+      "example_en": "An identifier is the name of a variable, a function or a class."
+    },
+    {
+      "word": "data type",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtə ˌtaɪp/",
+      "meaning_vi": "kiểu dữ liệu",
+      "example_en": "int is a fundamental data type, and so is double."
+    },
+    {
+      "word": "integer",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈɪntɪdʒər/",
+      "meaning_vi": "số nguyên",
+      "example_en": "An int is usually a 32-bit integer."
+    },
+    {
+      "word": "floating-point",
+      "topic": "cpp-nen-tang",
+      "pos": "adj",
+      "ipa": "/ˌfloʊtɪŋ ˈpɔɪnt/",
+      "meaning_vi": "số thực dấu phẩy động (float, double)",
+      "example_en": "Do not compare floating-point numbers with ==."
+    },
+    {
+      "word": "boolean",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈbuːliən/",
+      "meaning_vi": "kiểu đúng/sai (bool)",
+      "example_en": "A boolean holds either true or false."
+    },
+    {
+      "word": "signed",
+      "topic": "cpp-nen-tang",
+      "pos": "adj",
+      "ipa": "/saɪnd/",
+      "meaning_vi": "có dấu (chứa được số âm)",
+      "example_en": "Signed integer overflow is undefined behavior."
+    },
+    {
+      "word": "unsigned",
+      "topic": "cpp-nen-tang",
+      "pos": "adj",
+      "ipa": "/ʌnˈsaɪnd/",
+      "meaning_vi": "không dấu (chỉ số không âm)",
+      "example_en": "Use unsigned types for bit operations."
+    },
+    {
+      "word": "integer overflow",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈɪntɪdʒər ˌoʊvərˈfloʊ/",
+      "meaning_vi": "tràn số nguyên",
+      "example_en": "Adding two large ints can cause integer overflow."
+    },
+    {
+      "word": "scope",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/skoʊp/",
+      "meaning_vi": "phạm vi (vùng code mà tên còn dùng được)",
+      "example_en": "A variable declared inside a loop is out of scope after the loop."
+    },
+    {
+      "word": "global variable",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˌɡloʊbəl ˈvɛriəbəl/",
+      "meaning_vi": "biến toàn cục",
+      "example_en": "A global variable is zero-initialized, but it makes testing harder."
+    },
+    {
+      "word": "local variable",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˌloʊkəl ˈvɛriəbəl/",
+      "meaning_vi": "biến cục bộ",
+      "example_en": "A local variable is stored on the stack."
+    },
+    {
+      "word": "namespace",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈneɪmˌspeɪs/",
+      "meaning_vi": "không gian tên (như std::)",
+      "example_en": "A namespace groups names to avoid name collisions."
+    },
+    {
+      "word": "static",
+      "topic": "cpp-nen-tang",
+      "pos": "adj",
+      "ipa": "/ˈstætɪk/",
+      "meaning_vi": "tĩnh (sống suốt chương trình, hoặc thuộc về lớp)",
+      "example_en": "A static local variable keeps its value between calls."
+    },
+    {
+      "word": "cast",
+      "topic": "cpp-nen-tang",
+      "pos": "verb",
+      "ipa": "/kæst/",
+      "meaning_vi": "ép kiểu",
+      "example_en": "Cast the int to double before dividing."
+    },
+    {
+      "word": "implicit conversion",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ɪmˌplɪsɪt kənˈvɜːrʒən/",
+      "meaning_vi": "chuyển kiểu ngầm định (tự động)",
+      "example_en": "explicit stops an implicit conversion through a constructor."
+    },
+    {
+      "word": "explicit",
+      "topic": "cpp-nen-tang",
+      "pos": "adj",
+      "ipa": "/ɪkˈsplɪsɪt/",
+      "meaning_vi": "tường minh (phải ghi rõ, không tự động)",
+      "example_en": "Mark single-argument constructors explicit."
+    },
+    {
+      "word": "undefined behavior",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˌʌndɪˌfaɪnd bɪˈheɪvjər/",
+      "meaning_vi": "hành vi không xác định (UB)",
+      "example_en": "Reading past the end of an array is undefined behavior."
+    },
+    {
+      "word": "syntax",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈsɪnˌtæks/",
+      "meaning_vi": "cú pháp",
+      "example_en": "A missing semicolon is a syntax error."
+    },
+    {
+      "word": "statement",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈsteɪtmənt/",
+      "meaning_vi": "câu lệnh",
+      "example_en": "A return statement ends the function."
+    },
+    {
+      "word": "loop",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/luːp/",
+      "meaning_vi": "vòng lặp",
+      "example_en": "A for loop repeats while its condition is true."
+    },
+    {
+      "word": "iteration",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˌɪtəˈreɪʃən/",
+      "meaning_vi": "một lần lặp",
+      "example_en": "The loop checks the condition before each iteration."
+    },
+    {
+      "word": "function",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈfʌŋkʃən/",
+      "meaning_vi": "hàm",
+      "example_en": "A function should do one thing well."
+    },
+    {
+      "word": "argument",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈɑːrɡjəmənt/",
+      "meaning_vi": "đối số (giá trị truyền vào khi gọi hàm)",
+      "example_en": "std::thread copies its arguments into the new thread."
+    },
+    {
+      "word": "parameter",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/pəˈræmətər/",
+      "meaning_vi": "tham số (biến trong khai báo hàm)",
+      "example_en": "Pass large parameters by const reference."
+    },
+    {
+      "word": "return value",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/rɪˈtɜːrn ˌvæljuː/",
+      "meaning_vi": "giá trị trả về",
+      "example_en": "Always check the return value of snprintf."
+    },
+    {
+      "word": "pass by value",
+      "topic": "cpp-nen-tang",
+      "pos": "phrase",
+      "ipa": "/ˌpæs baɪ ˈvæljuː/",
+      "meaning_vi": "truyền tham trị (truyền bản sao)",
+      "example_en": "Pass by value copies the argument."
+    },
+    {
+      "word": "pass by reference",
+      "topic": "cpp-nen-tang",
+      "pos": "phrase",
+      "ipa": "/ˌpæs baɪ ˈrɛfərəns/",
+      "meaning_vi": "truyền tham chiếu",
+      "example_en": "Pass by reference lets the function modify the caller's object."
+    },
+    {
+      "word": "callback",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈkɔːlˌbæk/",
+      "meaning_vi": "hàm gọi lại (hàm được truyền vào để gọi sau)",
+      "example_en": "Pass a callback to be called when the message arrives."
+    },
+    {
+      "word": "function pointer",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈfʌŋkʃən ˌpɔɪntər/",
+      "meaning_vi": "con trỏ hàm",
+      "example_en": "A function pointer stores the address of a function."
+    },
+    {
+      "word": "enum",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈiːnʌm/",
+      "meaning_vi": "kiểu liệt kê (enum)",
+      "example_en": "Prefer enum class over a plain enum."
+    },
+    {
+      "word": "struct",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/strʌkt/",
+      "meaning_vi": "cấu trúc struct (gom nhiều trường dữ liệu)",
+      "example_en": "A struct is a class whose members are public by default."
+    },
+    {
+      "word": "runtime",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈrʌnˌtaɪm/",
+      "meaning_vi": "lúc chương trình chạy",
+      "example_en": "dynamic_cast checks the type at runtime."
+    },
+    {
+      "word": "compile time",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/kəmˈpaɪl ˌtaɪm/",
+      "meaning_vi": "lúc biên dịch",
+      "example_en": "constexpr values can be computed at compile time."
+    },
+    {
+      "word": "inline",
+      "topic": "cpp-nen-tang",
+      "pos": "adj",
+      "ipa": "/ˈɪnˌlaɪn/",
+      "meaning_vi": "nội tuyến (chèn thân hàm vào chỗ gọi)",
+      "example_en": "Small functions defined in a header are often marked inline."
+    },
+    {
+      "word": "macro",
+      "topic": "cpp-nen-tang",
+      "pos": "noun",
+      "ipa": "/ˈmækroʊ/",
+      "meaning_vi": "macro (#define thay thế văn bản)",
+      "example_en": "A macro is plain text replacement with no type checking."
+    },
+    {
+      "word": "pointer",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈpɔɪntər/",
+      "meaning_vi": "con trỏ (biến chứa địa chỉ)",
+      "example_en": "A pointer can be null, but a reference cannot."
+    },
+    {
+      "word": "reference",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈrɛfərəns/",
+      "meaning_vi": "tham chiếu (tên khác của một biến)",
+      "example_en": "A reference must be initialized and cannot be reseated."
+    },
+    {
+      "word": "memory address",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈmɛməri ˌædrɛs/",
+      "meaning_vi": "địa chỉ bộ nhớ",
+      "example_en": "&x gives the memory address of x."
+    },
+    {
+      "word": "dereference",
+      "topic": "con-tro-bo-nho",
+      "pos": "verb",
+      "ipa": "/diˈrɛfərəns/",
+      "meaning_vi": "giải tham chiếu (lấy giá trị mà con trỏ trỏ tới, *p)",
+      "example_en": "Never dereference a null pointer."
+    },
+    {
+      "word": "null pointer",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌnʌl ˈpɔɪntər/",
+      "meaning_vi": "con trỏ rỗng (nullptr)",
+      "example_en": "Check for a null pointer before using it."
+    },
+    {
+      "word": "dangling pointer",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌdæŋɡlɪŋ ˈpɔɪntər/",
+      "meaning_vi": "con trỏ treo (trỏ vào vùng nhớ đã bị giải phóng)",
+      "example_en": "Returning the address of a local variable creates a dangling pointer."
+    },
+    {
+      "word": "memory leak",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈmɛməri ˌliːk/",
+      "meaning_vi": "rò rỉ bộ nhớ",
+      "example_en": "Forgetting delete causes a memory leak."
+    },
+    {
+      "word": "allocate",
+      "topic": "con-tro-bo-nho",
+      "pos": "verb",
+      "ipa": "/ˈæləˌkeɪt/",
+      "meaning_vi": "cấp phát (bộ nhớ)",
+      "example_en": "new allocates memory on the heap."
+    },
+    {
+      "word": "deallocate",
+      "topic": "con-tro-bo-nho",
+      "pos": "verb",
+      "ipa": "/diˈæləˌkeɪt/",
+      "meaning_vi": "giải phóng (bộ nhớ đã cấp)",
+      "example_en": "delete deallocates the memory that new allocated."
+    },
+    {
+      "word": "dynamic memory",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/daɪˌnæmɪk ˈmɛməri/",
+      "meaning_vi": "bộ nhớ động (cấp lúc chương trình chạy)",
+      "example_en": "Dynamic memory is allocated at runtime with new or malloc."
+    },
+    {
+      "word": "heap memory",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈhiːp ˌmɛməri/",
+      "meaning_vi": "vùng nhớ heap (cấp phát động)",
+      "example_en": "Heap memory stays allocated until you free it."
+    },
+    {
+      "word": "stack memory",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈstæk ˌmɛməri/",
+      "meaning_vi": "vùng nhớ stack (biến cục bộ, tự giải phóng)",
+      "example_en": "Local variables live in stack memory and are freed automatically."
+    },
+    {
+      "word": "stack frame",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈstæk ˌfreɪm/",
+      "meaning_vi": "khung stack của một lần gọi hàm",
+      "example_en": "Each function call pushes a new stack frame."
+    },
+    {
+      "word": "stack overflow",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈstæk ˌoʊvərfloʊ/",
+      "meaning_vi": "tràn stack (thường do đệ quy quá sâu)",
+      "example_en": "Deep recursion without a base case causes a stack overflow."
+    },
+    {
+      "word": "buffer",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈbʌfər/",
+      "meaning_vi": "vùng đệm (mảng chứa dữ liệu tạm)",
+      "example_en": "Keep a receive buffer for each TCP connection."
+    },
+    {
+      "word": "buffer overflow",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈbʌfər ˌoʊvərfloʊ/",
+      "meaning_vi": "tràn bộ đệm (ghi quá kích thước)",
+      "example_en": "strcpy can cause a buffer overflow."
+    },
+    {
+      "word": "segmentation fault",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌsɛɡmɛnˈteɪʃən ˌfɔːlt/",
+      "meaning_vi": "lỗi segfault (truy cập vùng nhớ không hợp lệ)",
+      "example_en": "Dereferencing a null pointer often causes a segmentation fault."
+    },
+    {
+      "word": "out of bounds",
+      "topic": "con-tro-bo-nho",
+      "pos": "phrase",
+      "ipa": "/ˌaʊt əv ˈbaʊndz/",
+      "meaning_vi": "ngoài phạm vi (chỉ số vượt kích thước mảng)",
+      "example_en": "at() throws an exception if the index is out of bounds."
+    },
+    {
+      "word": "use-after-free",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌjuːz ˌæftər ˈfriː/",
+      "meaning_vi": "dùng vùng nhớ sau khi đã giải phóng",
+      "example_en": "AddressSanitizer reports a use-after-free with both stack traces."
+    },
+    {
+      "word": "double free",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌdʌbəl ˈfriː/",
+      "meaning_vi": "giải phóng hai lần",
+      "example_en": "Calling delete twice on the same pointer is a double free."
+    },
+    {
+      "word": "smart pointer",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌsmɑːrt ˈpɔɪntər/",
+      "meaning_vi": "con trỏ thông minh (tự giải phóng)",
+      "example_en": "Prefer a smart pointer to raw new and delete."
+    },
+    {
+      "word": "raw pointer",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌrɔː ˈpɔɪntər/",
+      "meaning_vi": "con trỏ thường (T*)",
+      "example_en": "A raw pointer should not own memory."
+    },
+    {
+      "word": "ownership",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈoʊnərˌʃɪp/",
+      "meaning_vi": "quyền sở hữu (ai chịu trách nhiệm giải phóng)",
+      "example_en": "unique_ptr has exclusive ownership of its object."
+    },
+    {
+      "word": "reference counting",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈrɛfərəns ˌkaʊntɪŋ/",
+      "meaning_vi": "đếm tham chiếu",
+      "example_en": "shared_ptr uses reference counting to know when to delete the object."
+    },
+    {
+      "word": "reference cycle",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈrɛfərəns ˌsaɪkəl/",
+      "meaning_vi": "vòng tham chiếu (các shared_ptr giữ nhau)",
+      "example_en": "weak_ptr breaks a reference cycle between two shared_ptrs."
+    },
+    {
+      "word": "garbage collection",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈɡɑːrbɪdʒ kəˌlɛkʃən/",
+      "meaning_vi": "thu gom rác tự động (C++ không có, dùng RAII thay thế)",
+      "example_en": "C++ has no garbage collection, so it relies on RAII."
+    },
+    {
+      "word": "RAII",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌɑːr eɪ aɪ ˈaɪ/",
+      "meaning_vi": "RAII: Resource Acquisition Is Initialization (đối tượng giữ tài nguyên, hàm hủy tự trả)",
+      "example_en": "With RAII, the destructor releases the resource even when an exception is thrown."
+    },
+    {
+      "word": "call stack",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈkɔːl ˌstæk/",
+      "meaning_vi": "ngăn xếp lời gọi hàm (các hàm đang chờ trả về)",
+      "example_en": "The debugger shows the call stack at the moment of the crash."
+    },
+    {
+      "word": "resource",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈriːˌsɔːrs/",
+      "meaning_vi": "tài nguyên (bộ nhớ, file, socket, mutex)",
+      "example_en": "RAII ties a resource to an object's lifetime."
+    },
+    {
+      "word": "acquire",
+      "topic": "con-tro-bo-nho",
+      "pos": "verb",
+      "ipa": "/əˈkwaɪər/",
+      "meaning_vi": "chiếm, giành lấy (tài nguyên, khóa)",
+      "example_en": "The constructor acquires the resource and the destructor releases it."
+    },
+    {
+      "word": "release",
+      "topic": "con-tro-bo-nho",
+      "pos": "verb",
+      "ipa": "/rɪˈliːs/",
+      "meaning_vi": "giải phóng, nhả ra (tài nguyên, khóa)",
+      "example_en": "lock_guard releases the mutex when it goes out of scope."
+    },
+    {
+      "word": "lifetime",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈlaɪfˌtaɪm/",
+      "meaning_vi": "vòng đời (từ lúc tạo tới lúc hủy)",
+      "example_en": "A temporary's lifetime ends at the end of the full expression."
+    },
+    {
+      "word": "go out of scope",
+      "topic": "con-tro-bo-nho",
+      "pos": "phrase",
+      "ipa": "/ɡoʊ ˌaʊt əv ˈskoʊp/",
+      "meaning_vi": "ra khỏi phạm vi (biến bị hủy)",
+      "example_en": "Local objects are destroyed when they go out of scope."
+    },
+    {
+      "word": "alignment",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/əˈlaɪnmənt/",
+      "meaning_vi": "căn lề bộ nhớ (địa chỉ chia hết cho kích thước)",
+      "example_en": "An int usually needs 4-byte alignment."
+    },
+    {
+      "word": "padding",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈpædɪŋ/",
+      "meaning_vi": "byte đệm (compiler chèn vào để căn lề)",
+      "example_en": "Padding makes sizeof a struct bigger than the sum of its members."
+    },
+    {
+      "word": "byte",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/baɪt/",
+      "meaning_vi": "byte (đơn vị 8 bit)",
+      "example_en": "A char is exactly one byte."
+    },
+    {
+      "word": "pointer arithmetic",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈpɔɪntər əˌrɪθmətɪk/",
+      "meaning_vi": "phép toán trên con trỏ (p + 1)",
+      "example_en": "p + 1 uses pointer arithmetic and moves by sizeof(T) bytes."
+    },
+    {
+      "word": "decay",
+      "topic": "con-tro-bo-nho",
+      "pos": "verb",
+      "ipa": "/dɪˈkeɪ/",
+      "meaning_vi": "suy biến (mảng thành con trỏ khi truyền vào hàm)",
+      "example_en": "An array decays to a pointer when you pass it to a function."
+    },
+    {
+      "word": "shallow copy",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌʃæloʊ ˈkɑːpi/",
+      "meaning_vi": "sao chép nông (chỉ chép con trỏ)",
+      "example_en": "A shallow copy shares the same buffer, which leads to a double free."
+    },
+    {
+      "word": "deep copy",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌdiːp ˈkɑːpi/",
+      "meaning_vi": "sao chép sâu (chép cả dữ liệu được trỏ tới)",
+      "example_en": "A deep copy allocates new memory and copies the data."
+    },
+    {
+      "word": "memory layout",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˈmɛməri ˌleɪaʊt/",
+      "meaning_vi": "bố cục bộ nhớ (code, data, heap, stack)",
+      "example_en": "Describe the memory layout of a running C++ program."
+    },
+    {
+      "word": "null terminator",
+      "topic": "con-tro-bo-nho",
+      "pos": "noun",
+      "ipa": "/ˌnʌl ˈtɜːrməˌneɪtər/",
+      "meaning_vi": "ký tự kết thúc chuỗi C '\\0'",
+      "example_en": "A C string ends with the null terminator '\\0'."
+    },
+    {
+      "word": "object-oriented programming",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌɑːbdʒɛkt ˌɔːriɛntɪd ˈproʊɡræmɪŋ/",
+      "meaning_vi": "lập trình hướng đối tượng (OOP)",
+      "example_en": "C++ supports object-oriented programming with classes and virtual functions."
+    },
+    {
+      "word": "class",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/klæs/",
+      "meaning_vi": "lớp (bản thiết kế của đối tượng)",
+      "example_en": "A class bundles data and the functions that work on it."
+    },
+    {
+      "word": "object",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈɑːbdʒɪkt/",
+      "meaning_vi": "đối tượng (một biến có kiểu là lớp)",
+      "example_en": "Each Account object has its own balance."
+    },
+    {
+      "word": "instance",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈɪnstəns/",
+      "meaning_vi": "thể hiện (một đối tượng cụ thể của lớp)",
+      "example_en": "Every instance of the class has its own copy of the data members."
+    },
+    {
+      "word": "instantiate",
+      "topic": "oop",
+      "pos": "verb",
+      "ipa": "/ɪnˈstænʃiˌeɪt/",
+      "meaning_vi": "tạo thể hiện (tạo đối tượng từ lớp, tạo bản cụ thể từ template)",
+      "example_en": "You cannot instantiate an abstract class."
+    },
+    {
+      "word": "data member",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtə ˌmɛmbər/",
+      "meaning_vi": "thành viên dữ liệu (biến của lớp)",
+      "example_en": "Keep every data member private."
+    },
+    {
+      "word": "member function",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈmɛmbər ˌfʌŋkʃən/",
+      "meaning_vi": "hàm thành viên (hàm của lớp)",
+      "example_en": "A const member function cannot modify the object."
+    },
+    {
+      "word": "method",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈmɛθəd/",
+      "meaning_vi": "phương thức (cách gọi khác của hàm thành viên)",
+      "example_en": "Call the start method on the server object."
+    },
+    {
+      "word": "constructor",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/kənˈstrʌktər/",
+      "meaning_vi": "hàm khởi tạo",
+      "example_en": "The constructor runs when an object is created."
+    },
+    {
+      "word": "destructor",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/dɪˈstrʌktər/",
+      "meaning_vi": "hàm hủy",
+      "example_en": "The destructor runs when the object goes out of scope."
+    },
+    {
+      "word": "default constructor",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/dɪˈfɔːlt kənˈstrʌktər/",
+      "meaning_vi": "hàm khởi tạo mặc định (không có tham số)",
+      "example_en": "If you declare any constructor, the compiler does not generate a default constructor."
+    },
+    {
+      "word": "copy constructor",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈkɑːpi kənˌstrʌktər/",
+      "meaning_vi": "hàm khởi tạo sao chép",
+      "example_en": "The copy constructor is called when you pass an object by value."
+    },
+    {
+      "word": "initializer list",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ɪˈnɪʃəˌlaɪzər ˌlɪst/",
+      "meaning_vi": "danh sách khởi tạo thành viên (phần sau dấu : của hàm khởi tạo)",
+      "example_en": "Initialize const members in the initializer list."
+    },
+    {
+      "word": "rule of three",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌruːl əv ˈθriː/",
+      "meaning_vi": "quy tắc ba (cần hàm hủy thì cũng cần copy constructor và copy assignment)",
+      "example_en": "If your class needs a destructor, the rule of three says it also needs a copy constructor and a copy assignment operator."
+    },
+    {
+      "word": "encapsulation",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ɪnˌkæpsjəˈleɪʃən/",
+      "meaning_vi": "đóng gói (giấu dữ liệu, chỉ cho truy cập qua hàm)",
+      "example_en": "Encapsulation hides the data behind a public interface."
+    },
+    {
+      "word": "abstraction",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/æbˈstrækʃən/",
+      "meaning_vi": "trừu tượng hóa (chỉ lộ cái cần dùng, giấu chi tiết)",
+      "example_en": "Abstraction lets callers use a socket without knowing the details."
+    },
+    {
+      "word": "inheritance",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ɪnˈhɛrɪtəns/",
+      "meaning_vi": "kế thừa",
+      "example_en": "Use inheritance only for a real is-a relationship."
+    },
+    {
+      "word": "polymorphism",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌpɑːliˈmɔːrfɪzəm/",
+      "meaning_vi": "đa hình",
+      "example_en": "Runtime polymorphism in C++ uses virtual functions."
+    },
+    {
+      "word": "inherit",
+      "topic": "oop",
+      "pos": "verb",
+      "ipa": "/ɪnˈhɛrɪt/",
+      "meaning_vi": "kế thừa (từ lớp cha)",
+      "example_en": "Circle inherits from Shape."
+    },
+    {
+      "word": "base class",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈbeɪs ˌklæs/",
+      "meaning_vi": "lớp cơ sở (lớp cha)",
+      "example_en": "A base class with virtual functions needs a virtual destructor."
+    },
+    {
+      "word": "derived class",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/dɪˈraɪvd ˌklæs/",
+      "meaning_vi": "lớp dẫn xuất (lớp con)",
+      "example_en": "The derived class overrides draw()."
+    },
+    {
+      "word": "subclass",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈsʌbˌklæs/",
+      "meaning_vi": "lớp con",
+      "example_en": "Each subclass implements its own area() function."
+    },
+    {
+      "word": "override",
+      "topic": "oop",
+      "pos": "verb",
+      "ipa": "/ˌoʊvərˈraɪd/",
+      "meaning_vi": "ghi đè (viết lại hàm ảo của lớp cha)",
+      "example_en": "Mark the function override so the compiler checks the signature."
+    },
+    {
+      "word": "overload",
+      "topic": "oop",
+      "pos": "verb",
+      "ipa": "/ˌoʊvərˈloʊd/",
+      "meaning_vi": "nạp chồng (cùng tên hàm, khác tham số)",
+      "example_en": "You can overload a function with different parameter types."
+    },
+    {
+      "word": "virtual function",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈvɜːrtʃuəl ˌfʌŋkʃən/",
+      "meaning_vi": "hàm ảo",
+      "example_en": "A virtual function is chosen at runtime by the real type of the object."
+    },
+    {
+      "word": "pure virtual function",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌpjʊr ˈvɜːrtʃuəl ˌfʌŋkʃən/",
+      "meaning_vi": "hàm thuần ảo (= 0, không có thân ở lớp cha)",
+      "example_en": "A pure virtual function is declared with = 0 in the base class."
+    },
+    {
+      "word": "abstract class",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌæbstrækt ˈklæs/",
+      "meaning_vi": "lớp trừu tượng (có ít nhất một hàm thuần ảo)",
+      "example_en": "An abstract class has at least one pure virtual function."
+    },
+    {
+      "word": "interface",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈɪntərˌfeɪs/",
+      "meaning_vi": "giao diện (tập hàm công khai mà bên ngoài dùng)",
+      "example_en": "In C++ an interface is usually a class with only pure virtual functions."
+    },
+    {
+      "word": "access specifier",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈæksɛs ˌspɛsəˌfaɪər/",
+      "meaning_vi": "từ khóa phạm vi truy cập (public, private, protected)",
+      "example_en": "public is an access specifier, and so are private and protected."
+    },
+    {
+      "word": "protected",
+      "topic": "oop",
+      "pos": "adj",
+      "ipa": "/prəˈtɛktɪd/",
+      "meaning_vi": "bảo vệ (lớp con truy cập được, bên ngoài thì không)",
+      "example_en": "A protected member is visible in derived classes."
+    },
+    {
+      "word": "friend function",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈfrɛnd ˌfʌŋkʃən/",
+      "meaning_vi": "hàm bạn (truy cập được thành viên private)",
+      "example_en": "operator<< is often written as a friend function."
+    },
+    {
+      "word": "getter",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈɡɛtər/",
+      "meaning_vi": "hàm lấy giá trị (get)",
+      "example_en": "A getter returns a private field without changing it."
+    },
+    {
+      "word": "setter",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈsɛtər/",
+      "meaning_vi": "hàm gán giá trị (set)",
+      "example_en": "The setter checks that the new value is valid."
+    },
+    {
+      "word": "composition",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌkɑːmpəˈzɪʃən/",
+      "meaning_vi": "hợp thành (lớp chứa đối tượng của lớp khác)",
+      "example_en": "Prefer composition over inheritance."
+    },
+    {
+      "word": "is-a relationship",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌɪz ə rɪˈleɪʃənˌʃɪp/",
+      "meaning_vi": "quan hệ \"là một\" (dùng kế thừa)",
+      "example_en": "A Circle is a Shape, so it is an is-a relationship."
+    },
+    {
+      "word": "has-a relationship",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌhæz ə rɪˈleɪʃənˌʃɪp/",
+      "meaning_vi": "quan hệ \"có một\" (dùng hợp thành)",
+      "example_en": "A Car has an Engine, so it is a has-a relationship."
+    },
+    {
+      "word": "multiple inheritance",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˌmʌltəpəl ɪnˈhɛrɪtəns/",
+      "meaning_vi": "đa kế thừa",
+      "example_en": "C++ allows multiple inheritance, but use it carefully."
+    },
+    {
+      "word": "diamond problem",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈdaɪmənd ˌprɑːbləm/",
+      "meaning_vi": "vấn đề kim cương (hai lớp cha cùng kế thừa một lớp gốc)",
+      "example_en": "Virtual inheritance solves the diamond problem."
+    },
+    {
+      "word": "object slicing",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈɑːbdʒɪkt ˌslaɪsɪŋ/",
+      "meaning_vi": "cắt lát đối tượng (truyền lớp con theo giá trị vào lớp cha, mất phần riêng)",
+      "example_en": "Passing a Derived by value as a Base causes object slicing."
+    },
+    {
+      "word": "vtable",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈviːˌteɪbəl/",
+      "meaning_vi": "bảng hàm ảo (virtual table)",
+      "example_en": "Each class with virtual functions has a vtable."
+    },
+    {
+      "word": "dynamic dispatch",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/daɪˌnæmɪk dɪˈspætʃ/",
+      "meaning_vi": "gọi hàm theo kiểu thật lúc chạy",
+      "example_en": "Dynamic dispatch picks the right function through the vtable."
+    },
+    {
+      "word": "coupling",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈkʌplɪŋ/",
+      "meaning_vi": "độ phụ thuộc lẫn nhau giữa các phần code",
+      "example_en": "Interfaces reduce coupling between modules."
+    },
+    {
+      "word": "design pattern",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/dɪˈzaɪn ˌpætərn/",
+      "meaning_vi": "mẫu thiết kế",
+      "example_en": "Observer is a design pattern for event notification."
+    },
+    {
+      "word": "singleton",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈsɪŋɡəltən/",
+      "meaning_vi": "mẫu singleton (lớp chỉ có một đối tượng)",
+      "example_en": "A logger is often written as a singleton."
+    },
+    {
+      "word": "operator overloading",
+      "topic": "oop",
+      "pos": "noun",
+      "ipa": "/ˈɑːpəˌreɪtər ˌoʊvərˈloʊdɪŋ/",
+      "meaning_vi": "nạp chồng toán tử",
+      "example_en": "Operator overloading lets you write a + b for your own types."
+    },
+    {
+      "word": "template",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈtɛmplɪt/",
+      "meaning_vi": "khuôn mẫu (template)",
+      "example_en": "A function template works for any type that supports operator<."
+    },
+    {
+      "word": "generic",
+      "topic": "stl-template",
+      "pos": "adj",
+      "ipa": "/dʒəˈnɛrɪk/",
+      "meaning_vi": "tổng quát (viết một lần, dùng cho nhiều kiểu)",
+      "example_en": "Templates let you write generic code."
+    },
+    {
+      "word": "type parameter",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈtaɪp pəˌræmətər/",
+      "meaning_vi": "tham số kiểu (T trong template<typename T>)",
+      "example_en": "T is the type parameter of the template."
+    },
+    {
+      "word": "template argument",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈtɛmplɪt ˌɑːrɡjəmənt/",
+      "meaning_vi": "đối số template (kiểu thật thay cho T)",
+      "example_en": "In std::vector<int>, int is the template argument."
+    },
+    {
+      "word": "type deduction",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈtaɪp dɪˌdʌkʃən/",
+      "meaning_vi": "suy luận kiểu (compiler tự tìm kiểu)",
+      "example_en": "auto uses type deduction to find the type from the initializer."
+    },
+    {
+      "word": "deduce",
+      "topic": "stl-template",
+      "pos": "verb",
+      "ipa": "/dɪˈduːs/",
+      "meaning_vi": "suy ra (kiểu)",
+      "example_en": "The compiler deduces T from the argument."
+    },
+    {
+      "word": "standard library",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˌstændərd ˈlaɪˌbrɛri/",
+      "meaning_vi": "thư viện chuẩn",
+      "example_en": "Use the standard library before writing your own container."
+    },
+    {
+      "word": "container",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/kənˈteɪnər/",
+      "meaning_vi": "cấu trúc chứa (vector, map, list…)",
+      "example_en": "std::vector is the default container in C++."
+    },
+    {
+      "word": "iterator",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈɪtəˌreɪtər/",
+      "meaning_vi": "bộ lặp (đối tượng dùng để duyệt phần tử)",
+      "example_en": "begin() returns an iterator to the first element."
+    },
+    {
+      "word": "invalidate",
+      "topic": "stl-template",
+      "pos": "verb",
+      "ipa": "/ɪnˈvæləˌdeɪt/",
+      "meaning_vi": "làm mất hiệu lực (iterator, con trỏ không còn dùng được)",
+      "example_en": "push_back can invalidate all iterators of a vector."
+    },
+    {
+      "word": "vector",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈvɛktər/",
+      "meaning_vi": "mảng động std::vector",
+      "example_en": "A vector stores its elements in contiguous memory."
+    },
+    {
+      "word": "contiguous",
+      "topic": "stl-template",
+      "pos": "adj",
+      "ipa": "/kənˈtɪɡjuəs/",
+      "meaning_vi": "liền kề (các phần tử nằm sát nhau trong bộ nhớ)",
+      "example_en": "Contiguous memory is friendly to the CPU cache."
+    },
+    {
+      "word": "deque",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/dɛk/",
+      "meaning_vi": "hàng đợi hai đầu std::deque",
+      "example_en": "A deque supports fast insertion at both ends."
+    },
+    {
+      "word": "ordered map",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˌɔːrdərd ˈmæp/",
+      "meaning_vi": "map có thứ tự (std::map, cây cân bằng)",
+      "example_en": "An ordered map keeps keys sorted and gives O(log n) lookup."
+    },
+    {
+      "word": "unordered map",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˌʌnˌɔːrdərd ˈmæp/",
+      "meaning_vi": "map không thứ tự (std::unordered_map, bảng băm)",
+      "example_en": "An unordered map gives average O(1) lookup."
+    },
+    {
+      "word": "capacity",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/kəˈpæsəti/",
+      "meaning_vi": "dung lượng đã cấp (khác với size)",
+      "example_en": "capacity() can be larger than size()."
+    },
+    {
+      "word": "reallocation",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/riˌæləˈkeɪʃən/",
+      "meaning_vi": "cấp phát lại (chuyển sang vùng nhớ lớn hơn)",
+      "example_en": "reserve() avoids reallocation when you know the final size."
+    },
+    {
+      "word": "amortized",
+      "topic": "stl-template",
+      "pos": "adj",
+      "ipa": "/ˈæmərˌtaɪzd/",
+      "meaning_vi": "khấu hao (tính trung bình trên nhiều lần gọi)",
+      "example_en": "push_back is amortized O(1)."
+    },
+    {
+      "word": "comparator",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/kəmˈpærətər/",
+      "meaning_vi": "hàm so sánh (truyền vào sort, map, priority_queue)",
+      "example_en": "Pass a comparator to std::sort to change the order."
+    },
+    {
+      "word": "predicate",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈprɛdɪkət/",
+      "meaning_vi": "hàm điều kiện (trả về true hoặc false)",
+      "example_en": "std::find_if takes a predicate."
+    },
+    {
+      "word": "function object",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈfʌŋkʃən ˌɑːbdʒɪkt/",
+      "meaning_vi": "đối tượng hàm (lớp có operator())",
+      "example_en": "A comparator can be a lambda or a function object."
+    },
+    {
+      "word": "lambda",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈlæmdə/",
+      "meaning_vi": "hàm lambda (hàm không tên viết tại chỗ)",
+      "example_en": "Write a short lambda as the comparator."
+    },
+    {
+      "word": "capture",
+      "topic": "stl-template",
+      "pos": "verb",
+      "ipa": "/ˈkæptʃər/",
+      "meaning_vi": "bắt (biến bên ngoài vào lambda)",
+      "example_en": "Capture by reference with [&]."
+    },
+    {
+      "word": "move semantics",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈmuːv səˌmæntɪks/",
+      "meaning_vi": "ngữ nghĩa di chuyển (chuyển tài nguyên thay vì sao chép)",
+      "example_en": "Move semantics avoid copying large buffers."
+    },
+    {
+      "word": "rvalue",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈɑːrˌvæljuː/",
+      "meaning_vi": "rvalue (giá trị tạm, không có tên)",
+      "example_en": "std::move casts an object to an rvalue."
+    },
+    {
+      "word": "lvalue",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈɛlˌvæljuː/",
+      "meaning_vi": "lvalue (có tên, lấy được địa chỉ)",
+      "example_en": "A named variable is an lvalue."
+    },
+    {
+      "word": "temporary object",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈtɛmpəˌrɛri ˌɑːbdʒɪkt/",
+      "meaning_vi": "đối tượng tạm",
+      "example_en": "A function that returns by value creates a temporary object."
+    },
+    {
+      "word": "copy elision",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈkɑːpi ɪˌlɪʒən/",
+      "meaning_vi": "bỏ qua sao chép (compiler không tạo bản sao khi trả về)",
+      "example_en": "Thanks to copy elision, returning a local object usually costs no copy."
+    },
+    {
+      "word": "range-based for loop",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˌreɪndʒ ˌbeɪst ˈfɔːr ˌluːp/",
+      "meaning_vi": "vòng for duyệt từng phần tử: for (auto& x : v)",
+      "example_en": "Use a range-based for loop to visit every element."
+    },
+    {
+      "word": "tuple",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈtuːpəl/",
+      "meaning_vi": "bộ nhiều giá trị std::tuple",
+      "example_en": "Return a tuple when a function has several results."
+    },
+    {
+      "word": "emplace",
+      "topic": "stl-template",
+      "pos": "verb",
+      "ipa": "/ɪmˈpleɪs/",
+      "meaning_vi": "tạo phần tử ngay trong container (emplace_back)",
+      "example_en": "Use emplace to construct the element directly inside the container."
+    },
+    {
+      "word": "erase",
+      "topic": "stl-template",
+      "pos": "verb",
+      "ipa": "/ɪˈreɪs/",
+      "meaning_vi": "xóa phần tử (khỏi container)",
+      "example_en": "erase returns an iterator to the next element."
+    },
+    {
+      "word": "type safety",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈtaɪp ˌseɪfti/",
+      "meaning_vi": "an toàn kiểu",
+      "example_en": "Templates keep type safety, unlike void pointers."
+    },
+    {
+      "word": "optional",
+      "topic": "stl-template",
+      "pos": "noun",
+      "ipa": "/ˈɑːpʃənəl/",
+      "meaning_vi": "std::optional (có giá trị hoặc rỗng)",
+      "example_en": "Return an optional when the value may be missing."
+    },
+    {
+      "word": "thread",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/θrɛd/",
+      "meaning_vi": "luồng",
+      "example_en": "Each thread has its own stack."
+    },
+    {
+      "word": "multithreading",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˌmʌltiˈθrɛdɪŋ/",
+      "meaning_vi": "đa luồng",
+      "example_en": "Multithreading lets the server handle many calls at once."
+    },
+    {
+      "word": "thread pool",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈθrɛd ˌpuːl/",
+      "meaning_vi": "nhóm luồng dựng sẵn để nhận việc",
+      "example_en": "A thread pool reuses a fixed number of worker threads."
+    },
+    {
+      "word": "concurrency",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/kənˈkɜːrənsi/",
+      "meaning_vi": "tính đồng thời (nhiều việc tiến triển xen nhau)",
+      "example_en": "Concurrency is about dealing with many tasks at once."
+    },
+    {
+      "word": "concurrent",
+      "topic": "da-luong-loi",
+      "pos": "adj",
+      "ipa": "/kənˈkɜːrənt/",
+      "meaning_vi": "đồng thời",
+      "example_en": "Two concurrent writes to the same variable are a data race."
+    },
+    {
+      "word": "parallel",
+      "topic": "da-luong-loi",
+      "pos": "adj",
+      "ipa": "/ˈpærəˌlɛl/",
+      "meaning_vi": "song song (chạy cùng lúc trên nhiều lõi)",
+      "example_en": "Parallel code runs on several CPU cores at the same time."
+    },
+    {
+      "word": "process",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈprɑːsɛs/",
+      "meaning_vi": "tiến trình",
+      "example_en": "Threads in one process share the same memory."
+    },
+    {
+      "word": "race condition",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈreɪs kənˌdɪʃən/",
+      "meaning_vi": "tình trạng tranh chấp (kết quả phụ thuộc thứ tự chạy)",
+      "example_en": "A race condition may appear only under heavy load."
+    },
+    {
+      "word": "data race",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtə ˌreɪs/",
+      "meaning_vi": "tranh chấp dữ liệu (hai luồng cùng truy cập, ít nhất một ghi, không khóa)",
+      "example_en": "A data race is undefined behavior in C++."
+    },
+    {
+      "word": "mutex",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈmjuːtɛks/",
+      "meaning_vi": "khóa loại trừ lẫn nhau (mutual exclusion)",
+      "example_en": "Lock the mutex before touching the shared map."
+    },
+    {
+      "word": "lock",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/lɑːk/",
+      "meaning_vi": "khóa",
+      "example_en": "Always lock the two mutexes in the same order."
+    },
+    {
+      "word": "critical section",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˌkrɪtɪkəl ˈsɛkʃən/",
+      "meaning_vi": "đoạn găng (mỗi lúc chỉ một luồng được chạy)",
+      "example_en": "Keep the critical section as short as possible."
+    },
+    {
+      "word": "deadlock",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈdɛdˌlɑːk/",
+      "meaning_vi": "khóa chết (các luồng chờ nhau mãi)",
+      "example_en": "A deadlock happens when two threads wait for each other forever."
+    },
+    {
+      "word": "atomic",
+      "topic": "da-luong-loi",
+      "pos": "adj",
+      "ipa": "/əˈtɑːmɪk/",
+      "meaning_vi": "nguyên tử (không bị chen ngang giữa chừng)",
+      "example_en": "std::atomic<int> makes a counter safe without a mutex."
+    },
+    {
+      "word": "semaphore",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈsɛməˌfɔːr/",
+      "meaning_vi": "semaphore (bộ đếm giới hạn số luồng dùng tài nguyên)",
+      "example_en": "A semaphore limits how many threads can use a resource."
+    },
+    {
+      "word": "condition variable",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/kənˈdɪʃən ˌvɛriəbəl/",
+      "meaning_vi": "biến điều kiện (cho luồng ngủ chờ tín hiệu)",
+      "example_en": "The consumer waits on a condition variable until the queue is not empty."
+    },
+    {
+      "word": "synchronization",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˌsɪŋkrənəˈzeɪʃən/",
+      "meaning_vi": "đồng bộ hóa",
+      "example_en": "Shared data needs synchronization."
+    },
+    {
+      "word": "thread-safe",
+      "topic": "da-luong-loi",
+      "pos": "adj",
+      "ipa": "/ˈθrɛd ˌseɪf/",
+      "meaning_vi": "an toàn đa luồng",
+      "example_en": "Is this queue thread-safe, or do we need a mutex?"
+    },
+    {
+      "word": "join",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/dʒɔɪn/",
+      "meaning_vi": "chờ luồng kết thúc (join)",
+      "example_en": "Call join before the std::thread object is destroyed."
+    },
+    {
+      "word": "detach",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/dɪˈtætʃ/",
+      "meaning_vi": "tách luồng cho chạy riêng (detach)",
+      "example_en": "After you detach a thread, you cannot join it."
+    },
+    {
+      "word": "producer-consumer",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/prəˌduːsər kənˈsuːmər/",
+      "meaning_vi": "mô hình sản xuất – tiêu thụ",
+      "example_en": "A producer-consumer queue passes messages to worker threads."
+    },
+    {
+      "word": "context switch",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈkɑːntɛkst ˌswɪtʃ/",
+      "meaning_vi": "chuyển ngữ cảnh (CPU đổi luồng đang chạy)",
+      "example_en": "Each context switch costs some CPU time."
+    },
+    {
+      "word": "blocking",
+      "topic": "da-luong-loi",
+      "pos": "adj",
+      "ipa": "/ˈblɑːkɪŋ/",
+      "meaning_vi": "chặn (phải chờ xong mới chạy tiếp)",
+      "example_en": "A blocking read waits until data arrives."
+    },
+    {
+      "word": "exception",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ɪkˈsɛpʃən/",
+      "meaning_vi": "ngoại lệ",
+      "example_en": "Throw an exception when the constructor cannot finish."
+    },
+    {
+      "word": "throw",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/θroʊ/",
+      "meaning_vi": "ném (ngoại lệ)",
+      "example_en": "vector::at will throw std::out_of_range for a bad index."
+    },
+    {
+      "word": "catch",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/kætʃ/",
+      "meaning_vi": "bắt (ngoại lệ)",
+      "example_en": "Catch exceptions by const reference."
+    },
+    {
+      "word": "try block",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈtraɪ ˌblɑːk/",
+      "meaning_vi": "khối try",
+      "example_en": "Put the risky call inside a try block."
+    },
+    {
+      "word": "stack unwinding",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈstæk ʌnˌwaɪndɪŋ/",
+      "meaning_vi": "tháo stack (gọi hàm hủy khi ngoại lệ đi ngược lên)",
+      "example_en": "During stack unwinding, destructors of local objects run."
+    },
+    {
+      "word": "error code",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/ˈɛrər ˌkoʊd/",
+      "meaning_vi": "mã lỗi",
+      "example_en": "C functions return an error code and set errno."
+    },
+    {
+      "word": "propagate",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/ˈprɑːpəˌɡeɪt/",
+      "meaning_vi": "lan truyền (lỗi đi ngược lên hàm gọi)",
+      "example_en": "If nobody catches it, the exception will propagate up the call stack."
+    },
+    {
+      "word": "terminate",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/ˈtɜːrməˌneɪt/",
+      "meaning_vi": "kết thúc, dừng (chương trình)",
+      "example_en": "An uncaught exception makes the program terminate."
+    },
+    {
+      "word": "assertion",
+      "topic": "da-luong-loi",
+      "pos": "noun",
+      "ipa": "/əˈsɜːrʃən/",
+      "meaning_vi": "khẳng định kiểm tra (assert)",
+      "example_en": "An assertion checks a condition that must always be true."
+    },
+    {
+      "word": "handle",
+      "topic": "da-luong-loi",
+      "pos": "verb",
+      "ipa": "/ˈhændəl/",
+      "meaning_vi": "xử lý (lỗi, yêu cầu)",
+      "example_en": "How do you handle errors in a constructor?"
+    },
+    {
+      "word": "data structure",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtə ˌstrʌktʃər/",
+      "meaning_vi": "cấu trúc dữ liệu",
+      "example_en": "Choose the data structure before you write the loop."
+    },
+    {
+      "word": "array",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/əˈreɪ/",
+      "meaning_vi": "mảng",
+      "example_en": "An array gives O(1) access by index."
+    },
+    {
+      "word": "element",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈɛləmənt/",
+      "meaning_vi": "phần tử",
+      "example_en": "Return the first element that appears twice."
+    },
+    {
+      "word": "index",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈɪndɛks/",
+      "meaning_vi": "chỉ số (vị trí trong mảng, bắt đầu từ 0)",
+      "example_en": "The first index of an array is zero."
+    },
+    {
+      "word": "linked list",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˌlɪŋkt ˈlɪst/",
+      "meaning_vi": "danh sách liên kết",
+      "example_en": "Inserting at the head of a linked list takes O(1)."
+    },
+    {
+      "word": "node",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/noʊd/",
+      "meaning_vi": "nút (một phần tử của danh sách liên kết, cây, đồ thị)",
+      "example_en": "Each node stores a value and a pointer to the next node."
+    },
+    {
+      "word": "head",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/hɛd/",
+      "meaning_vi": "nút đầu (của danh sách liên kết)",
+      "example_en": "Reverse the list and return the new head."
+    },
+    {
+      "word": "tail",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/teɪl/",
+      "meaning_vi": "nút cuối (của danh sách liên kết)",
+      "example_en": "Keep a pointer to the tail to append in O(1)."
+    },
+    {
+      "word": "dummy node",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈdʌmi ˌnoʊd/",
+      "meaning_vi": "nút giả đặt trước nút đầu (cho code gọn hơn)",
+      "example_en": "A dummy node before the head removes the special case for an empty list."
+    },
+    {
+      "word": "stack",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/stæk/",
+      "meaning_vi": "ngăn xếp (vào sau ra trước, LIFO)",
+      "example_en": "Use a stack to check if the brackets are balanced."
+    },
+    {
+      "word": "queue",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/kjuː/",
+      "meaning_vi": "hàng đợi (vào trước ra trước, FIFO)",
+      "example_en": "Breadth-first search uses a queue."
+    },
+    {
+      "word": "priority queue",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/praɪˈɔːrəti ˌkjuː/",
+      "meaning_vi": "hàng đợi ưu tiên (luôn lấy phần tử lớn nhất hoặc nhỏ nhất trước)",
+      "example_en": "A priority queue always gives you the largest element first."
+    },
+    {
+      "word": "heap",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/hiːp/",
+      "meaning_vi": "đống (cây nhị phân dùng cho hàng đợi ưu tiên)",
+      "example_en": "Insertion into a heap takes O(log n)."
+    },
+    {
+      "word": "min-heap",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈmɪn ˌhiːp/",
+      "meaning_vi": "đống nhỏ nhất (phần tử nhỏ nhất ở gốc)",
+      "example_en": "Keep a min-heap of size k to find the k largest numbers."
+    },
+    {
+      "word": "hash table",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈhæʃ ˌteɪbəl/",
+      "meaning_vi": "bảng băm",
+      "example_en": "A hash table gives average O(1) lookup."
+    },
+    {
+      "word": "hash function",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈhæʃ ˌfʌŋkʃən/",
+      "meaning_vi": "hàm băm (biến khóa thành vị trí trong bảng)",
+      "example_en": "A good hash function spreads keys evenly."
+    },
+    {
+      "word": "collision",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/kəˈlɪʒən/",
+      "meaning_vi": "va chạm (hai khóa rơi vào cùng một ô băm)",
+      "example_en": "A collision happens when two keys get the same bucket."
+    },
+    {
+      "word": "key-value pair",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˌkiː ˈvæljuː ˌpɛr/",
+      "meaning_vi": "cặp khóa – giá trị",
+      "example_en": "A map stores each entry as a key-value pair."
+    },
+    {
+      "word": "set",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/sɛt/",
+      "meaning_vi": "tập hợp (không chứa phần tử trùng, std::set)",
+      "example_en": "Put the numbers in a set to remove duplicates."
+    },
+    {
+      "word": "tree",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/triː/",
+      "meaning_vi": "cây",
+      "example_en": "A tree with n nodes has n - 1 edges."
+    },
+    {
+      "word": "binary tree",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˌbaɪnəri ˈtriː/",
+      "meaning_vi": "cây nhị phân (mỗi nút có tối đa hai con)",
+      "example_en": "In a binary tree, each node has at most two children."
+    },
+    {
+      "word": "binary search tree",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˌbaɪnəri ˈsɜːrtʃ ˌtriː/",
+      "meaning_vi": "cây nhị phân tìm kiếm (trái nhỏ hơn, phải lớn hơn)",
+      "example_en": "An in-order traversal of a binary search tree gives sorted values."
+    },
+    {
+      "word": "root",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ruːt/",
+      "meaning_vi": "gốc (nút trên cùng của cây)",
+      "example_en": "The root is the only node without a parent."
+    },
+    {
+      "word": "leaf",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/liːf/",
+      "meaning_vi": "lá (nút không có con); số nhiều: leaves",
+      "example_en": "A leaf has no children."
+    },
+    {
+      "word": "parent",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈpɛrənt/",
+      "meaning_vi": "nút cha",
+      "example_en": "Every node except the root has exactly one parent."
+    },
+    {
+      "word": "child",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/tʃaɪld/",
+      "meaning_vi": "nút con; số nhiều: children",
+      "example_en": "Visit the left child before the right child."
+    },
+    {
+      "word": "subtree",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈsʌbˌtriː/",
+      "meaning_vi": "cây con",
+      "example_en": "Every value in the left subtree is smaller than the root."
+    },
+    {
+      "word": "depth",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/dɛpθ/",
+      "meaning_vi": "độ sâu (khoảng cách từ gốc tới nút)",
+      "example_en": "Find the maximum depth of the binary tree."
+    },
+    {
+      "word": "height",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/haɪt/",
+      "meaning_vi": "chiều cao (của cây)",
+      "example_en": "A balanced tree keeps its height close to log n."
+    },
+    {
+      "word": "balanced",
+      "topic": "dsa-cau-truc",
+      "pos": "adj",
+      "ipa": "/ˈbælənst/",
+      "meaning_vi": "cân bằng (hai bên không lệch nhiều); ngoặc khớp đủ cặp",
+      "example_en": "std::map is a balanced binary search tree."
+    },
+    {
+      "word": "graph",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ɡræf/",
+      "meaning_vi": "đồ thị",
+      "example_en": "Model the cities as a graph and the roads as edges."
+    },
+    {
+      "word": "vertex",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈvɜːrtɛks/",
+      "meaning_vi": "đỉnh (của đồ thị); số nhiều: vertices",
+      "example_en": "A graph with V vertices and E edges takes O(V + E) to traverse; each vertex is visited once."
+    },
+    {
+      "word": "edge",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ɛdʒ/",
+      "meaning_vi": "cạnh (nối hai đỉnh)",
+      "example_en": "An edge connects two vertices."
+    },
+    {
+      "word": "directed graph",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/dəˌrɛktɪd ˈɡræf/",
+      "meaning_vi": "đồ thị có hướng",
+      "example_en": "In a directed graph, an edge goes one way only."
+    },
+    {
+      "word": "weighted graph",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˌweɪtɪd ˈɡræf/",
+      "meaning_vi": "đồ thị có trọng số (mỗi cạnh có giá trị)",
+      "example_en": "Dijkstra finds shortest paths in a weighted graph with no negative edges."
+    },
+    {
+      "word": "adjacency list",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/əˈdʒeɪsənsi ˌlɪst/",
+      "meaning_vi": "danh sách kề",
+      "example_en": "Store a sparse graph as an adjacency list."
+    },
+    {
+      "word": "adjacency matrix",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/əˈdʒeɪsənsi ˌmeɪtrɪks/",
+      "meaning_vi": "ma trận kề",
+      "example_en": "An adjacency matrix uses O(V squared) memory."
+    },
+    {
+      "word": "neighbor",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈneɪbər/",
+      "meaning_vi": "đỉnh kề, ô kề",
+      "example_en": "Push every unvisited neighbor into the queue."
+    },
+    {
+      "word": "cycle",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈsaɪkəl/",
+      "meaning_vi": "chu trình (đường đi quay về chỗ cũ)",
+      "example_en": "Use slow and fast pointers to detect a cycle in a linked list."
+    },
+    {
+      "word": "matrix",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈmeɪtrɪks/",
+      "meaning_vi": "ma trận (mảng hai chiều)",
+      "example_en": "Rotate the matrix by 90 degrees in place."
+    },
+    {
+      "word": "grid",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ɡrɪd/",
+      "meaning_vi": "lưới ô (ma trận dạng bản đồ)",
+      "example_en": "Count the islands in the grid."
+    },
+    {
+      "word": "row",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/roʊ/",
+      "meaning_vi": "hàng (của ma trận)",
+      "example_en": "Each row of the matrix is sorted."
+    },
+    {
+      "word": "column",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈkɑːləm/",
+      "meaning_vi": "cột",
+      "example_en": "Mark the row and the column that contain a zero."
+    },
+    {
+      "word": "string",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/strɪŋ/",
+      "meaning_vi": "chuỗi",
+      "example_en": "Reverse the words in a string."
+    },
+    {
+      "word": "character",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈkærəktər/",
+      "meaning_vi": "ký tự",
+      "example_en": "Count how many times each character appears."
+    },
+    {
+      "word": "substring",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈsʌbˌstrɪŋ/",
+      "meaning_vi": "chuỗi con (liên tiếp)",
+      "example_en": "Find the longest substring without repeating characters."
+    },
+    {
+      "word": "subarray",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˌsʌbəˈreɪ/",
+      "meaning_vi": "mảng con (các phần tử liên tiếp)",
+      "example_en": "Find the subarray with the largest sum."
+    },
+    {
+      "word": "subsequence",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈsʌbˌsiːkwəns/",
+      "meaning_vi": "dãy con (giữ thứ tự, không cần liên tiếp)",
+      "example_en": "A subsequence keeps the order but can skip elements."
+    },
+    {
+      "word": "interval",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈɪntərvəl/",
+      "meaning_vi": "khoảng [đầu, cuối]",
+      "example_en": "Sort the intervals by start time before you merge them."
+    },
+    {
+      "word": "overlap",
+      "topic": "dsa-cau-truc",
+      "pos": "verb",
+      "ipa": "/ˌoʊvərˈlæp/",
+      "meaning_vi": "chồng lên nhau (hai khoảng có phần chung)",
+      "example_en": "Two intervals overlap if one starts before the other ends."
+    },
+    {
+      "word": "prefix",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈpriːfɪks/",
+      "meaning_vi": "tiền tố (phần đầu của chuỗi hoặc mảng)",
+      "example_en": "Find the longest common prefix of all the words."
+    },
+    {
+      "word": "suffix",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈsʌfɪks/",
+      "meaning_vi": "hậu tố (phần cuối)",
+      "example_en": "Check whether the file name has the .cpp suffix."
+    },
+    {
+      "word": "palindrome",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈpælɪnˌdroʊm/",
+      "meaning_vi": "chuỗi đối xứng (đọc xuôi ngược như nhau)",
+      "example_en": "\"level\" is a palindrome."
+    },
+    {
+      "word": "anagram",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈænəˌɡræm/",
+      "meaning_vi": "từ đảo chữ (cùng các chữ cái, khác thứ tự)",
+      "example_en": "\"listen\" is an anagram of \"silent\"."
+    },
+    {
+      "word": "frequency",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈfriːkwənsi/",
+      "meaning_vi": "tần suất (số lần xuất hiện)",
+      "example_en": "Build a frequency map of the characters."
+    },
+    {
+      "word": "duplicate",
+      "topic": "dsa-cau-truc",
+      "pos": "noun",
+      "ipa": "/ˈduːplɪkət/",
+      "meaning_vi": "phần tử trùng, bản trùng",
+      "example_en": "Return true if the array contains a duplicate."
+    },
+    {
+      "word": "algorithm",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈælɡəˌrɪðəm/",
+      "meaning_vi": "thuật toán",
+      "example_en": "Explain your algorithm before you write the code."
+    },
+    {
+      "word": "time complexity",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈtaɪm kəmˌplɛksəti/",
+      "meaning_vi": "độ phức tạp thời gian",
+      "example_en": "What is the time complexity of your solution?"
+    },
+    {
+      "word": "space complexity",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈspeɪs kəmˌplɛksəti/",
+      "meaning_vi": "độ phức tạp bộ nhớ",
+      "example_en": "The hash map makes the space complexity O(n)."
+    },
+    {
+      "word": "Big O notation",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌbɪɡ ˈoʊ noʊˌteɪʃən/",
+      "meaning_vi": "ký hiệu O lớn",
+      "example_en": "Big O notation describes how the running time grows with n."
+    },
+    {
+      "word": "constant time",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌkɑːnstənt ˈtaɪm/",
+      "meaning_vi": "thời gian hằng số O(1)",
+      "example_en": "Looking up a key in a hash table takes constant time on average."
+    },
+    {
+      "word": "linear",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˈlɪniər/",
+      "meaning_vi": "tuyến tính O(n)",
+      "example_en": "One pass over the array is linear time."
+    },
+    {
+      "word": "logarithmic",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˌlɔːɡəˈrɪðmɪk/",
+      "meaning_vi": "dạng lôgarit O(log n)",
+      "example_en": "Binary search runs in logarithmic time."
+    },
+    {
+      "word": "quadratic",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/kwɑːˈdrætɪk/",
+      "meaning_vi": "bậc hai O(n²)",
+      "example_en": "Two nested loops give quadratic time."
+    },
+    {
+      "word": "exponential",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˌɛkspəˈnɛnʃəl/",
+      "meaning_vi": "hàm mũ O(2ⁿ)",
+      "example_en": "Trying every subset takes exponential time."
+    },
+    {
+      "word": "worst case",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌwɜːrst ˈkeɪs/",
+      "meaning_vi": "trường hợp xấu nhất",
+      "example_en": "Quick sort is O(n squared) in the worst case."
+    },
+    {
+      "word": "average case",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌævərɪdʒ ˈkeɪs/",
+      "meaning_vi": "trường hợp trung bình",
+      "example_en": "In the average case, quick sort runs in O(n log n)."
+    },
+    {
+      "word": "brute force",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌbruːt ˈfɔːrs/",
+      "meaning_vi": "vét cạn (thử mọi khả năng)",
+      "example_en": "Start with brute force, then optimize it."
+    },
+    {
+      "word": "optimal",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˈɑːptəməl/",
+      "meaning_vi": "tối ưu",
+      "example_en": "Is your solution optimal, or can it be faster?"
+    },
+    {
+      "word": "edge case",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈɛdʒ ˌkeɪs/",
+      "meaning_vi": "trường hợp biên (mảng rỗng, một phần tử…)",
+      "example_en": "Do not forget the edge case of an empty array."
+    },
+    {
+      "word": "iterate",
+      "topic": "dsa-giai-thuat",
+      "pos": "verb",
+      "ipa": "/ˈɪtəˌreɪt/",
+      "meaning_vi": "lặp qua, duyệt từng phần tử",
+      "example_en": "Iterate over the array once and keep the best answer."
+    },
+    {
+      "word": "traverse",
+      "topic": "dsa-giai-thuat",
+      "pos": "verb",
+      "ipa": "/trəˈvɜːrs/",
+      "meaning_vi": "duyệt (đi qua mọi nút)",
+      "example_en": "Traverse the tree level by level."
+    },
+    {
+      "word": "traversal",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/trəˈvɜːrsəl/",
+      "meaning_vi": "phép duyệt (pre-order, in-order, post-order…)",
+      "example_en": "An in-order traversal visits left, root, then right."
+    },
+    {
+      "word": "visited",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˈvɪzɪtɪd/",
+      "meaning_vi": "đã thăm (đánh dấu để không đi lại)",
+      "example_en": "Mark each node as visited so you do not loop forever."
+    },
+    {
+      "word": "breadth-first search",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌbrɛdθ ˌfɜːrst ˈsɜːrtʃ/",
+      "meaning_vi": "duyệt theo chiều rộng (BFS)",
+      "example_en": "Breadth-first search finds the shortest path in an unweighted graph."
+    },
+    {
+      "word": "depth-first search",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌdɛpθ ˌfɜːrst ˈsɜːrtʃ/",
+      "meaning_vi": "duyệt theo chiều sâu (DFS)",
+      "example_en": "Depth-first search goes as deep as possible before it backtracks."
+    },
+    {
+      "word": "shortest path",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌʃɔːrtɪst ˈpæθ/",
+      "meaning_vi": "đường đi ngắn nhất",
+      "example_en": "Use Dijkstra to find the shortest path from the source."
+    },
+    {
+      "word": "recursion",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/rɪˈkɜːrʒən/",
+      "meaning_vi": "đệ quy",
+      "example_en": "Recursion needs a base case to stop."
+    },
+    {
+      "word": "recursive",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/rɪˈkɜːrsɪv/",
+      "meaning_vi": "đệ quy (hàm tự gọi chính nó)",
+      "example_en": "Write a recursive function that sums a linked list."
+    },
+    {
+      "word": "base case",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈbeɪs ˌkeɪs/",
+      "meaning_vi": "trường hợp dừng của đệ quy",
+      "example_en": "The base case is an empty list."
+    },
+    {
+      "word": "iterative",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˈɪtəˌreɪtɪv/",
+      "meaning_vi": "dùng vòng lặp (không đệ quy)",
+      "example_en": "An iterative solution avoids stack overflow on deep input."
+    },
+    {
+      "word": "binary search",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌbaɪnəri ˈsɜːrtʃ/",
+      "meaning_vi": "tìm kiếm nhị phân",
+      "example_en": "Binary search only works on sorted data."
+    },
+    {
+      "word": "two pointers",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌtuː ˈpɔɪntərz/",
+      "meaning_vi": "kỹ thuật hai con trỏ",
+      "example_en": "Use two pointers, one at each end of the sorted array."
+    },
+    {
+      "word": "sliding window",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌslaɪdɪŋ ˈwɪndoʊ/",
+      "meaning_vi": "cửa sổ trượt",
+      "example_en": "A sliding window solves the longest substring problem in O(n)."
+    },
+    {
+      "word": "prefix sum",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌpriːfɪks ˈsʌm/",
+      "meaning_vi": "mảng tổng tiền tố",
+      "example_en": "With a prefix sum, each range sum takes O(1)."
+    },
+    {
+      "word": "dynamic programming",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/daɪˌnæmɪk ˈproʊɡræmɪŋ/",
+      "meaning_vi": "quy hoạch động",
+      "example_en": "Dynamic programming stores the answers to subproblems."
+    },
+    {
+      "word": "subproblem",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈsʌbˌprɑːbləm/",
+      "meaning_vi": "bài toán con",
+      "example_en": "Each subproblem is solved only once."
+    },
+    {
+      "word": "memoization",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "",
+      "meaning_vi": "ghi nhớ kết quả đã tính (cache cho đệ quy)",
+      "example_en": "Memoization turns the slow recursive Fibonacci into O(n)."
+    },
+    {
+      "word": "greedy",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˈɡriːdi/",
+      "meaning_vi": "tham lam (mỗi bước chọn cái tốt nhất lúc đó)",
+      "example_en": "A greedy choice works for the interval scheduling problem."
+    },
+    {
+      "word": "backtracking",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈbækˌtrækɪŋ/",
+      "meaning_vi": "quay lui (thử một lựa chọn, sai thì hoàn tác)",
+      "example_en": "Backtracking tries a choice, then undoes it."
+    },
+    {
+      "word": "permutation",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌpɜːrmjuˈteɪʃən/",
+      "meaning_vi": "hoán vị",
+      "example_en": "Generate every permutation of the array."
+    },
+    {
+      "word": "combination",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌkɑːmbɪˈneɪʃən/",
+      "meaning_vi": "tổ hợp",
+      "example_en": "Find every combination that adds up to the target."
+    },
+    {
+      "word": "subset",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈsʌbˌsɛt/",
+      "meaning_vi": "tập con",
+      "example_en": "An array of n elements has 2 to the power of n subsets; the empty set is also a subset."
+    },
+    {
+      "word": "divide and conquer",
+      "topic": "dsa-giai-thuat",
+      "pos": "phrase",
+      "ipa": "/dɪˌvaɪd ən ˈkɑːŋkər/",
+      "meaning_vi": "chia để trị",
+      "example_en": "Merge sort is a divide and conquer algorithm."
+    },
+    {
+      "word": "pivot",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈpɪvət/",
+      "meaning_vi": "phần tử chốt (trong quick sort)",
+      "example_en": "Choosing the middle element as the pivot avoids the worst case on sorted input."
+    },
+    {
+      "word": "partition",
+      "topic": "dsa-giai-thuat",
+      "pos": "verb",
+      "ipa": "/pɑːrˈtɪʃən/",
+      "meaning_vi": "phân hoạch (chia mảng quanh phần tử chốt)",
+      "example_en": "Partition the array so smaller values go to the left of the pivot."
+    },
+    {
+      "word": "merge sort",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈmɜːrdʒ ˌsɔːrt/",
+      "meaning_vi": "sắp xếp trộn",
+      "example_en": "Merge sort always takes O(n log n)."
+    },
+    {
+      "word": "quick sort",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈkwɪk ˌsɔːrt/",
+      "meaning_vi": "sắp xếp nhanh",
+      "example_en": "Quick sort works in place but is not stable."
+    },
+    {
+      "word": "in place",
+      "topic": "dsa-giai-thuat",
+      "pos": "phrase",
+      "ipa": "/ˌɪn ˈpleɪs/",
+      "meaning_vi": "tại chỗ (không cấp thêm mảng mới)",
+      "example_en": "Reverse the array in place."
+    },
+    {
+      "word": "swap",
+      "topic": "dsa-giai-thuat",
+      "pos": "verb",
+      "ipa": "/swɑːp/",
+      "meaning_vi": "đổi chỗ hai giá trị",
+      "example_en": "Swap the two elements with std::swap."
+    },
+    {
+      "word": "ascending",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/əˈsɛndɪŋ/",
+      "meaning_vi": "tăng dần",
+      "example_en": "Sort the numbers in ascending order."
+    },
+    {
+      "word": "descending",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/dɪˈsɛndɪŋ/",
+      "meaning_vi": "giảm dần",
+      "example_en": "Pass std::greater<int>() to sort in descending order."
+    },
+    {
+      "word": "sorted",
+      "topic": "dsa-giai-thuat",
+      "pos": "adj",
+      "ipa": "/ˈsɔːrtɪd/",
+      "meaning_vi": "đã sắp xếp",
+      "example_en": "The input array is already sorted."
+    },
+    {
+      "word": "stable sort",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˌsteɪbəl ˈsɔːrt/",
+      "meaning_vi": "sắp xếp ổn định (giữ thứ tự các phần tử bằng nhau)",
+      "example_en": "Use a stable sort when equal elements must keep their order."
+    },
+    {
+      "word": "bit manipulation",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈbɪt məˌnɪpjəˈleɪʃən/",
+      "meaning_vi": "thao tác bit",
+      "example_en": "Bit manipulation can check if a number is a power of two."
+    },
+    {
+      "word": "bitmask",
+      "topic": "dsa-giai-thuat",
+      "pos": "noun",
+      "ipa": "/ˈbɪtˌmæsk/",
+      "meaning_vi": "mặt nạ bit (dùng các bit để đánh dấu)",
+      "example_en": "Use a bitmask to remember which items are already chosen."
+    },
+    {
+      "word": "terminal",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈtɜːrmɪnəl/",
+      "meaning_vi": "cửa sổ dòng lệnh",
+      "example_en": "Open a terminal and run the program with gdb."
+    },
+    {
+      "word": "command line",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/kəˈmænd ˌlaɪn/",
+      "meaning_vi": "dòng lệnh (giao diện gõ lệnh thay vì bấm chuột)",
+      "example_en": "Pass the config file path on the command line when starting the server."
+    },
+    {
+      "word": "shell",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ʃɛl/",
+      "meaning_vi": "trình thông dịch dòng lệnh (như bash, zsh)",
+      "example_en": "The shell runs your commands and passes arguments to each program."
+    },
+    {
+      "word": "command",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/kəˈmænd/",
+      "meaning_vi": "lệnh (chạy trong shell như ls, grep, ps)",
+      "example_en": "Which Linux command do you use to search through log files?"
+    },
+    {
+      "word": "directory",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/dəˈrɛktəri/",
+      "meaning_vi": "thư mục (folder trên Linux)",
+      "example_en": "Create a separate build directory outside the source tree."
+    },
+    {
+      "word": "file path",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈfaɪl ˌpæθ/",
+      "meaning_vi": "đường dẫn tới file (tuyệt đối hoặc tương đối)",
+      "example_en": "Check whether the file path is absolute or relative to the working directory."
+    },
+    {
+      "word": "permission",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/pərˈmɪʃən/",
+      "meaning_vi": "quyền truy cập file/thư mục trên Linux (r, w, x; chmod)",
+      "example_en": "A bash script needs execute permission before you can run it directly."
+    },
+    {
+      "word": "process ID",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˌprɑːsɛs aɪ ˈdiː/",
+      "meaning_vi": "mã định danh tiến trình (PID)",
+      "example_en": "Find the process ID with ps or pgrep before attaching gdb."
+    },
+    {
+      "word": "kill",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/kɪl/",
+      "meaning_vi": "kết thúc tiến trình (lệnh kill gửi tín hiệu, mặc định SIGTERM)",
+      "example_en": "Try to kill the process gently with SIGTERM before using SIGKILL."
+    },
+    {
+      "word": "signal",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈsɪɡnəl/",
+      "meaning_vi": "tín hiệu Linux gửi tới tiến trình (SIGTERM, SIGSEGV…)",
+      "example_en": "Check which signal stopped the server, such as SIGSEGV or SIGABRT."
+    },
+    {
+      "word": "graceful shutdown",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˌɡreɪsfəl ˈʃʌtˌdaʊn/",
+      "meaning_vi": "tắt êm (hoàn tất việc đang làm và dọn tài nguyên trước khi dừng)",
+      "example_en": "Handle SIGTERM to perform a graceful shutdown and close active connections cleanly."
+    },
+    {
+      "word": "environment variable",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ɪnˈvaɪrənmənt ˌvɛriəbəl/",
+      "meaning_vi": "biến môi trường (cấu hình truyền cho tiến trình, như PATH)",
+      "example_en": "Read the port number from an environment variable instead of hardcoding it."
+    },
+    {
+      "word": "log file",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈlɔːɡ ˌfaɪl/",
+      "meaning_vi": "file nhật ký ghi lại sự kiện và lỗi của chương trình",
+      "example_en": "Use tail -f to watch the log file while testing the server."
+    },
+    {
+      "word": "redirect",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/ˌriːdəˈrɛkt/",
+      "meaning_vi": "chuyển hướng đầu ra/đầu vào trong shell (>, >>, 2>&1)",
+      "example_en": "Use > and 2>&1 to redirect both standard output and errors into a file."
+    },
+    {
+      "word": "standard output",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˌstændərd ˈaʊtˌpʊt/",
+      "meaning_vi": "luồng đầu ra chuẩn (stdout, nơi in kết quả thường)",
+      "example_en": "A pipe sends the standard output of one command into the next."
+    },
+    {
+      "word": "standard error",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˌstændərd ˈɛrər/",
+      "meaning_vi": "luồng báo lỗi chuẩn (stderr, tách riêng khỏi stdout)",
+      "example_en": "Write error messages to standard error so they do not mix with normal output."
+    },
+    {
+      "word": "exit code",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈɛɡzɪt ˌkoʊd/",
+      "meaning_vi": "mã thoát của lệnh (0 là thành công, khác 0 là lỗi; $?)",
+      "example_en": "Every shell command returns an exit code of zero on success."
+    },
+    {
+      "word": "script",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/skrɪpt/",
+      "meaning_vi": "tập lệnh tự động hóa (như bash script .sh)",
+      "example_en": "Start your bash script with #!/bin/bash and set -e to stop on errors."
+    },
+    {
+      "word": "core dump",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈkɔːr ˌdʌmp/",
+      "meaning_vi": "file lưu trạng thái bộ nhớ của tiến trình lúc bị sập",
+      "example_en": "Load the core dump in gdb to see where the service crashed."
+    },
+    {
+      "word": "crash",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/kræʃ/",
+      "meaning_vi": "sập đột ngột (chương trình dừng bất thường)",
+      "example_en": "A bad pointer access can make the whole process crash."
+    },
+    {
+      "word": "debugger",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/diːˈbʌɡər/",
+      "meaning_vi": "trình gỡ lỗi (như GDB, cho dừng và xem biến lúc chạy)",
+      "example_en": "Attach a debugger like gdb to inspect variables and threads."
+    },
+    {
+      "word": "breakpoint",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈbreɪkˌpɔɪnt/",
+      "meaning_vi": "điểm dừng trong trình gỡ lỗi (lệnh break trong GDB)",
+      "example_en": "Set a breakpoint on the parser function and inspect the input buffer."
+    },
+    {
+      "word": "step through",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/ˌstɛp ˈθruː/",
+      "meaning_vi": "chạy từng dòng một trong trình gỡ lỗi (next, step)",
+      "example_en": "Use gdb to step through the function line by line."
+    },
+    {
+      "word": "stack trace",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈstæk ˌtreɪs/",
+      "meaning_vi": "dấu vết ngăn xếp lời gọi hàm tại thời điểm lỗi/sập",
+      "example_en": "The sanitizer prints a stack trace showing where the bad memory access happened."
+    },
+    {
+      "word": "backtrace",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈbækˌtreɪs/",
+      "meaning_vi": "chuỗi lời gọi hàm ngược lên trong GDB (lệnh bt)",
+      "example_en": "Run bt in gdb to print the backtrace after a segmentation fault."
+    },
+    {
+      "word": "reproduce",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/ˌriːprəˈduːs/",
+      "meaning_vi": "tái hiện lỗi (làm cho lỗi xảy ra lại được để sửa)",
+      "example_en": "First reproduce the bug locally, then write a test before fixing it."
+    },
+    {
+      "word": "root cause",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˌruːt ˈkɔːz/",
+      "meaning_vi": "nguyên nhân gốc rễ của lỗi (khác với triệu chứng bên ngoài)",
+      "example_en": "We need to fix the root cause, not just hide the symptom."
+    },
+    {
+      "word": "workaround",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈwɜːrkəˌraʊnd/",
+      "meaning_vi": "cách xử lý tạm thời để né lỗi trước khi sửa gốc",
+      "example_en": "Restarting the service is only a workaround until we fix the leak."
+    },
+    {
+      "word": "version control",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈvɜːrʒən kənˌtroʊl/",
+      "meaning_vi": "hệ thống quản lý phiên bản mã nguồn (như Git)",
+      "example_en": "Git is the version control system our team uses for every project."
+    },
+    {
+      "word": "repository",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/rɪˈpɑːzəˌtɔːri/",
+      "meaning_vi": "kho chứa mã nguồn và lịch sử commit (repo)",
+      "example_en": "Clone the repository and check out a new branch for your task."
+    },
+    {
+      "word": "commit",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/kəˈmɪt/",
+      "meaning_vi": "bản ghi lưu một đợt thay đổi mã nguồn trong Git",
+      "example_en": "Each commit should cover one logical change with a clear message."
+    },
+    {
+      "word": "branch",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/bræntʃ/",
+      "meaning_vi": "nhánh phát triển độc lập trong Git (git branch)",
+      "example_en": "Create a new feature branch instead of committing directly to main."
+    },
+    {
+      "word": "merge",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/mɜːrdʒ/",
+      "meaning_vi": "gộp các thay đổi từ nhánh này vào nhánh khác (git merge)",
+      "example_en": "Merge your feature branch into main after the review and tests pass."
+    },
+    {
+      "word": "merge conflict",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈmɜːrdʒ ˌkɑːnflɪkt/",
+      "meaning_vi": "xung đột khi gộp nhánh (hai nhánh cùng sửa một đoạn code)",
+      "example_en": "A merge conflict happens when two branches edit the same lines of code."
+    },
+    {
+      "word": "rebase",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/ˌriːˈbeɪs/",
+      "meaning_vi": "đặt lại các commit của nhánh lên đầu nhánh khác (git rebase)",
+      "example_en": "You can rebase your local branch onto main, but never rewrite shared history."
+    },
+    {
+      "word": "pull request",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈpʊl rɪˌkwɛst/",
+      "meaning_vi": "yêu cầu gộp nhánh để đồng đội review code (PR, hay merge request)",
+      "example_en": "Push your branch and open a pull request so teammates can review it."
+    },
+    {
+      "word": "code review",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈkoʊd rɪˌvjuː/",
+      "meaning_vi": "đọc và góp ý mã nguồn của đồng đội trước khi gộp",
+      "example_en": "Keep your pull request small so code review is fast and thorough."
+    },
+    {
+      "word": "diff",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/dɪf/",
+      "meaning_vi": "bản đối chiếu các dòng thêm/xóa giữa hai phiên bản (git diff)",
+      "example_en": "Read the git diff carefully before you commit your changes."
+    },
+    {
+      "word": "revert",
+      "topic": "cong-cu",
+      "pos": "verb",
+      "ipa": "/rɪˈvɜːrt/",
+      "meaning_vi": "hoàn tác một commit bằng cách tạo commit đảo ngược (git revert)",
+      "example_en": "Revert a bad commit on a shared branch instead of rewriting history."
+    },
+    {
+      "word": "unit test",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈjuːnɪt ˌtɛst/",
+      "meaning_vi": "kiểm thử đơn vị (kiểm riêng một hàm hoặc lớp nhỏ)",
+      "example_en": "Write a unit test for the parser to cover empty and malformed input."
+    },
+    {
+      "word": "test case",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈtɛst ˌkeɪs/",
+      "meaning_vi": "trường hợp kiểm thử (một bộ đầu vào và kết quả mong đợi)",
+      "example_en": "Add a test case for every edge case you find while debugging."
+    },
+    {
+      "word": "regression",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/rɪˈɡrɛʃən/",
+      "meaning_vi": "lỗi hồi quy (tính năng từng chạy đúng nay bị hỏng sau thay đổi mới)",
+      "example_en": "Automated tests catch a regression as soon as a new commit breaks old behavior."
+    },
+    {
+      "word": "continuous integration",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/kənˌtɪnjuəs ˌɪntəˈɡreɪʃən/",
+      "meaning_vi": "tích hợp liên tục (CI: tự động build và chạy test khi đẩy code)",
+      "example_en": "Continuous integration builds the project and runs all tests on every pull request."
+    },
+    {
+      "word": "build system",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈbɪld ˌsɪstəm/",
+      "meaning_vi": "hệ thống tự động biên dịch và liên kết dự án (Make, Ninja; CMake sinh file cho chúng)",
+      "example_en": "CMake generates files for a build system such as Make or Ninja."
+    },
+    {
+      "word": "compiler flag",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/kəmˈpaɪlər ˌflæɡ/",
+      "meaning_vi": "cờ tùy chọn truyền cho trình biên dịch (-Wall, -g, -O2…)",
+      "example_en": "Use the -g compiler flag so gdb can show file names and line numbers."
+    },
+    {
+      "word": "warning",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈwɔːrnɪŋ/",
+      "meaning_vi": "cảnh báo của trình biên dịch về đoạn code có thể gây lỗi",
+      "example_en": "Compile with -Wall -Wextra and fix every warning instead of ignoring it."
+    },
+    {
+      "word": "dependency",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/dɪˈpɛndənsi/",
+      "meaning_vi": "thư viện hoặc mô-đun bên ngoài mà dự án cần để chạy",
+      "example_en": "Link the external dependency in CMakeLists.txt with target_link_libraries."
+    },
+    {
+      "word": "static library",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˌstætɪk ˈlaɪˌbrɛri/",
+      "meaning_vi": "thư viện tĩnh (.a, .lib), được chép vào file chạy lúc liên kết",
+      "example_en": "A static library is copied into the executable at link time."
+    },
+    {
+      "word": "shared library",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˌʃɛrd ˈlaɪˌbrɛri/",
+      "meaning_vi": "thư viện động (.so, .dll), nạp lúc chạy và dùng chung nhiều tiến trình",
+      "example_en": "A shared library is loaded at runtime and shared across processes."
+    },
+    {
+      "word": "sanitizer",
+      "topic": "cong-cu",
+      "pos": "noun",
+      "ipa": "/ˈsænəˌtaɪzər/",
+      "meaning_vi": "công cụ gắn lúc biên dịch để bắt lỗi bộ nhớ/luồng (-fsanitize=address)",
+      "example_en": "Run your unit tests with a sanitizer like AddressSanitizer to catch memory bugs."
+    },
+    {
+      "word": "network",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈnɛtˌwɜːrk/",
+      "meaning_vi": "mạng máy tính (các thiết bị nối với nhau để trao đổi dữ liệu)",
+      "example_en": "Never trust raw bytes read from the network without checking the length."
+    },
+    {
+      "word": "protocol",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈproʊtəˌkɔːl/",
+      "meaning_vi": "giao thức (quy ước định dạng và cách trao đổi thông điệp)",
+      "example_en": "SIP is a text-based protocol, while Diameter is a binary protocol."
+    },
+    {
+      "word": "client",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈklaɪənt/",
+      "meaning_vi": "máy khách, bên gửi yêu cầu kết nối tới server",
+      "example_en": "A TCP client calls socket and connect before sending any data."
+    },
+    {
+      "word": "server",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈsɜːrvər/",
+      "meaning_vi": "máy chủ, bên lắng nghe và phục vụ yêu cầu từ client",
+      "example_en": "The server listens on a port and accepts incoming client connections."
+    },
+    {
+      "word": "request",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/rɪˈkwɛst/",
+      "meaning_vi": "yêu cầu (thông điệp bên gọi gửi đi để nhờ xử lý)",
+      "example_en": "The client sends a request and waits for the server to reply."
+    },
+    {
+      "word": "response",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/rɪˈspɑːns/",
+      "meaning_vi": "phản hồi (thông điệp trả lời cho một request)",
+      "example_en": "Check the status code in the response to see why the request failed."
+    },
+    {
+      "word": "packet",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈpækɪt/",
+      "meaning_vi": "gói tin truyền qua mạng",
+      "example_en": "Capture the network traffic with tcpdump and inspect each packet in Wireshark."
+    },
+    {
+      "word": "datagram",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtəˌɡræm/",
+      "meaning_vi": "gói dữ liệu độc lập, tự đủ địa chỉ (đơn vị truyền của UDP)",
+      "example_en": "UDP sends each datagram independently without setting up a connection first."
+    },
+    {
+      "word": "IP address",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˌaɪ ˈpiː əˌdrɛs/",
+      "meaning_vi": "địa chỉ IP định danh một máy/giao diện trên mạng (IPv4, IPv6)",
+      "example_en": "DNS translates a domain name into an IP address."
+    },
+    {
+      "word": "port",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/pɔːrt/",
+      "meaning_vi": "cổng mạng (số chọn đúng dịch vụ trên máy, như 5060 cho SIP)",
+      "example_en": "Use ss -tulpn to check which service is listening on that port."
+    },
+    {
+      "word": "socket",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈsɑːkɪt/",
+      "meaning_vi": "đầu nối mạng (API hệ điều hành để chương trình gửi và nhận dữ liệu)",
+      "example_en": "In Linux, a socket is represented by a file descriptor."
+    },
+    {
+      "word": "connection",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/kəˈnɛkʃən/",
+      "meaning_vi": "kết nối logic duy trì giữa hai đầu (như kết nối TCP)",
+      "example_en": "Keep a separate receive buffer for each open TCP connection."
+    },
+    {
+      "word": "TCP",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˌtiː siː ˈpiː/",
+      "meaning_vi": "TCP: giao thức truyền tin cậy, có kết nối, theo luồng byte",
+      "example_en": "TCP delivers bytes reliably and in order, but it does not keep message boundaries."
+    },
+    {
+      "word": "UDP",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˌjuː diː ˈpiː/",
+      "meaning_vi": "UDP: giao thức truyền không kết nối, nhẹ, không bảo đảm gói tới nơi",
+      "example_en": "Real-time voice uses UDP because low delay matters more than resending old packets."
+    },
+    {
+      "word": "handshake",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈhændˌʃeɪk/",
+      "meaning_vi": "bắt tay (trao đổi ban đầu để thiết lập kết nối, như SYN/SYN-ACK/ACK)",
+      "example_en": "Explain how the TCP three-way handshake establishes a new connection."
+    },
+    {
+      "word": "connection-oriented",
+      "topic": "mang",
+      "pos": "adj",
+      "ipa": "/kəˌnɛkʃən ˈɔːriɛntɪd/",
+      "meaning_vi": "hướng kết nối (phải bắt tay lập kết nối trước khi truyền, như TCP)",
+      "example_en": "TCP is connection-oriented, so both sides establish a connection before sending data."
+    },
+    {
+      "word": "connectionless",
+      "topic": "mang",
+      "pos": "adj",
+      "ipa": "/kəˈnɛkʃənləs/",
+      "meaning_vi": "không kết nối (gửi gói đi luôn không cần bắt tay, như UDP)",
+      "example_en": "UDP is connectionless and sends datagrams directly with sendto and recvfrom."
+    },
+    {
+      "word": "reliable",
+      "topic": "mang",
+      "pos": "adj",
+      "ipa": "/rɪˈlaɪəbəl/",
+      "meaning_vi": "tin cậy (bảo đảm dữ liệu tới nơi, phát hiện và gửi lại gói mất)",
+      "example_en": "Diameter runs over a reliable transport such as TCP or SCTP."
+    },
+    {
+      "word": "acknowledgment",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/əkˈnɑːlɪdʒmənt/",
+      "meaning_vi": "xác nhận đã nhận được dữ liệu (ACK)",
+      "example_en": "If the sender receives no acknowledgment before the timeout, it sends the data again."
+    },
+    {
+      "word": "retransmission",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˌriːtrænzˈmɪʃən/",
+      "meaning_vi": "sự gửi lại gói tin hoặc request khi bị mất hay quá hạn",
+      "example_en": "Over TCP, the transport layer handles retransmission automatically when a packet is lost."
+    },
+    {
+      "word": "timeout",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈtaɪmˌaʊt/",
+      "meaning_vi": "hết thời gian chờ (không nhận phản hồi trong hạn định)",
+      "example_en": "Always set a timeout on network calls so a dead peer cannot block forever."
+    },
+    {
+      "word": "latency",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈleɪtənsi/",
+      "meaning_vi": "độ trễ (thời gian từ lúc gửi tới lúc nhận được dữ liệu)",
+      "example_en": "Voice calls need low latency so speakers do not talk over each other."
+    },
+    {
+      "word": "bandwidth",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈbændˌwɪdθ/",
+      "meaning_vi": "băng thông (lượng dữ liệu tối đa đường truyền tải được mỗi giây)",
+      "example_en": "Higher bandwidth lets the link carry more video streams at the same time."
+    },
+    {
+      "word": "throughput",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈθruːˌpʊt/",
+      "meaning_vi": "thông lượng (lượng dữ liệu hoặc request xử lý thực tế mỗi giây)",
+      "example_en": "Packet loss and retransmissions can drop throughput well below the link bandwidth."
+    },
+    {
+      "word": "congestion",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/kənˈdʒɛstʃən/",
+      "meaning_vi": "tắc nghẽn mạng (lưu lượng vượt quá sức tải, gây trễ và rớt gói)",
+      "example_en": "TCP slows down its sending rate when packet loss signals network congestion."
+    },
+    {
+      "word": "byte order",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈbaɪt ˌɔːrdər/",
+      "meaning_vi": "thứ tự sắp xếp các byte của số nhiều byte (host vs network byte order)",
+      "example_en": "Convert integer fields to network byte order with htonl before sending them."
+    },
+    {
+      "word": "endianness",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈɛndiənnəs/",
+      "meaning_vi": "quy ước thứ tự byte trong bộ nhớ (big-endian hay little-endian)",
+      "example_en": "What is endianness, and why does it matter in binary network protocols?"
+    },
+    {
+      "word": "big-endian",
+      "topic": "mang",
+      "pos": "adj",
+      "ipa": "/ˌbɪɡ ˈɛndiən/",
+      "meaning_vi": "xếp byte có trọng số cao nhất trước (chuẩn network byte order)",
+      "example_en": "Network byte order is big-endian, with the most significant byte stored first."
+    },
+    {
+      "word": "little-endian",
+      "topic": "mang",
+      "pos": "adj",
+      "ipa": "/ˌlɪtəl ˈɛndiən/",
+      "meaning_vi": "xếp byte có trọng số thấp nhất trước (như CPU x86)",
+      "example_en": "x86 machines are little-endian, so you convert fields with ntohl after receiving."
+    },
+    {
+      "word": "DNS",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˌdiː ɛn ˈɛs/",
+      "meaning_vi": "DNS: Domain Name System (hệ thống phân giải tên miền sang địa chỉ IP)",
+      "example_en": "SIP clients query DNS SRV and A records to find the target server."
+    },
+    {
+      "word": "domain name",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/doʊˈmeɪn ˌneɪm/",
+      "meaning_vi": "tên miền dễ đọc của máy chủ hoặc mạng (như example.com)",
+      "example_en": "An A record maps a domain name to an IPv4 address."
+    },
+    {
+      "word": "name resolution",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈneɪm ˌrɛzəˈluːʃən/",
+      "meaning_vi": "phân giải tên (tra cứu tên miền ra địa chỉ IP qua DNS)",
+      "example_en": "Check name resolution with dig or nslookup when a server cannot be reached."
+    },
+    {
+      "word": "firewall",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈfaɪərˌwɔːl/",
+      "meaning_vi": "tường lửa (lọc và chặn/cho phép lưu lượng mạng theo quy tắc)",
+      "example_en": "Make sure the firewall allows traffic on the port where your server listens."
+    },
+    {
+      "word": "router",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈraʊtər/",
+      "meaning_vi": "bộ định tuyến (chuyển gói tin giữa các mạng dựa trên bảng định tuyến)",
+      "example_en": "Each router reads the destination IP address and forwards the packet to the next hop."
+    },
+    {
+      "word": "load balancer",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈloʊd ˌbælənsər/",
+      "meaning_vi": "bộ cân bằng tải (chia lưu lượng đến nhiều máy chủ phía sau)",
+      "example_en": "A load balancer spreads incoming requests across several backend servers."
+    },
+    {
+      "word": "listen",
+      "topic": "mang",
+      "pos": "verb",
+      "ipa": "/ˈlɪsən/",
+      "meaning_vi": "lắng nghe kết nối đến trên socket TCP (lời gọi listen())",
+      "example_en": "After calling bind, the TCP server calls listen to wait for incoming clients."
+    },
+    {
+      "word": "bind",
+      "topic": "mang",
+      "pos": "verb",
+      "ipa": "/baɪnd/",
+      "meaning_vi": "gắn socket với địa chỉ IP và số cổng cụ thể (lời gọi bind())",
+      "example_en": "A server calls bind to attach its socket to a local IP address and port."
+    },
+    {
+      "word": "non-blocking",
+      "topic": "mang",
+      "pos": "adj",
+      "ipa": "/ˌnɑːn ˈblɑːkɪŋ/",
+      "meaning_vi": "không chặn (lời gọi I/O trả về ngay thay vì đứng chờ dữ liệu)",
+      "example_en": "An event-driven server uses non-blocking sockets so one slow client never stalls others."
+    },
+    {
+      "word": "event loop",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ɪˈvɛnt ˌluːp/",
+      "meaning_vi": "vòng lặp sự kiện (chờ và xử lý lần lượt các socket/sự kiện sẵn sàng)",
+      "example_en": "Never run a slow blocking call inside the event loop."
+    },
+    {
+      "word": "multiplexing",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈmʌltiˌplɛksɪŋ/",
+      "meaning_vi": "ghép kênh I/O: theo dõi nhiều socket trên một luồng (select, poll, epoll)",
+      "example_en": "Linux offers epoll for I/O multiplexing across thousands of sockets on one thread."
+    },
+    {
+      "word": "fragmentation",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˌfræɡmɛnˈteɪʃən/",
+      "meaning_vi": "phân mảnh gói tin (gói lớn bị cắt thành nhiều mảnh nhỏ trên mạng)",
+      "example_en": "Large SIP messages should use TCP instead of UDP to avoid IP fragmentation."
+    },
+    {
+      "word": "encryption",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ɪnˈkrɪpʃən/",
+      "meaning_vi": "mã hóa dữ liệu để bên ngoài không đọc trộm được (như TLS)",
+      "example_en": "TLS adds encryption so attackers cannot read signaling messages on the wire."
+    },
+    {
+      "word": "header",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈhɛdər/",
+      "meaning_vi": "phần đầu của gói tin hoặc thông điệp, chứa siêu dữ liệu (địa chỉ, độ dài…)",
+      "example_en": "Read the length field from the header before reading the rest of the message."
+    },
+    {
+      "word": "payload",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈpeɪˌloʊd/",
+      "meaning_vi": "phần dữ liệu chính mà gói tin hoặc thông điệp chở theo (sau phần header)",
+      "example_en": "Each packet consists of a protocol header followed by the payload."
+    },
+    {
+      "word": "layer",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈleɪər/",
+      "meaning_vi": "tầng trong mô hình mạng (liên kết, mạng, giao vận, ứng dụng)",
+      "example_en": "Which network layer do IP, TCP and SIP each belong to?"
+    },
+    {
+      "word": "transport layer",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˈtrænspɔːrt ˌleɪər/",
+      "meaning_vi": "tầng giao vận (truyền dữ liệu giữa các tiến trình: TCP, UDP, SCTP)",
+      "example_en": "TCP, UDP and SCTP all sit at the transport layer."
+    },
+    {
+      "word": "application layer",
+      "topic": "mang",
+      "pos": "noun",
+      "ipa": "/ˌæpləˈkeɪʃən ˌleɪər/",
+      "meaning_vi": "tầng ứng dụng (giao thức trực tiếp của dịch vụ: SIP, Diameter, HTTP, DNS)",
+      "example_en": "SIP and Diameter are application layer protocols that run over TCP, UDP or SCTP."
+    },
+    {
+      "word": "telecommunications",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˌtɛləkəˌmjuːnəˈkeɪʃənz/",
+      "meaning_vi": "viễn thông (hệ thống truyền thoại, dữ liệu trên mạng diện rộng)",
+      "example_en": "Reliability and low latency are critical in telecommunications systems."
+    },
+    {
+      "word": "telecom operator",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈtɛləˌkɑːm ˈɑːpəˌreɪtər/",
+      "meaning_vi": "nhà mạng viễn thông (đơn vị vận hành hạ tầng di động, IMS)",
+      "example_en": "A telecom operator runs IMS to deliver voice calls over 4G and 5G networks."
+    },
+    {
+      "word": "SIP",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/sɪp/",
+      "meaning_vi": "SIP: Session Initiation Protocol (giao thức báo hiệu lập, sửa và kết thúc phiên)",
+      "example_en": "SIP sets up and ends the call, while RTP carries the actual voice."
+    },
+    {
+      "word": "IMS",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˌaɪ ɛm ˈɛs/",
+      "meaning_vi": "IMS: IP Multimedia Subsystem (kiến trúc lõi cung cấp thoại, video trên IP)",
+      "example_en": "IMS uses SIP for call signaling and Diameter for subscriber data."
+    },
+    {
+      "word": "Diameter",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/daɪˈæmətər/",
+      "meaning_vi": "Diameter: giao thức AAA nhị phân trên TCP/SCTP, dùng giữa CSCF và HSS",
+      "example_en": "In IMS, the I-CSCF and S-CSCF query the HSS over Diameter."
+    },
+    {
+      "word": "signaling",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈsɪɡnəlɪŋ/",
+      "meaning_vi": "báo hiệu (trao đổi thông điệp điều khiển lập, đổi, kết thúc cuộc gọi)",
+      "example_en": "CSCF nodes handle SIP signaling, not the audio media stream."
+    },
+    {
+      "word": "session",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈsɛʃən/",
+      "meaning_vi": "phiên liên lạc (cuộc gọi thoại, video hoặc phiên Diameter)",
+      "example_en": "SIP INVITE starts a session, and BYE ends an established session."
+    },
+    {
+      "word": "call flow",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈkɔːl ˌfloʊ/",
+      "meaning_vi": "luồng cuộc gọi (trình tự các thông điệp trao đổi trong một cuộc gọi)",
+      "example_en": "Walk me through a basic SIP call flow from INVITE to BYE."
+    },
+    {
+      "word": "ladder diagram",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈlædər ˌdaɪəˌɡræm/",
+      "meaning_vi": "sơ đồ bậc thang biểu diễn luồng thông điệp qua các node theo thời gian",
+      "example_en": "Wireshark can draw a ladder diagram so missing responses stand out clearly."
+    },
+    {
+      "word": "caller",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈkɔːlər/",
+      "meaning_vi": "bên gọi đi (người khởi tạo cuộc gọi, ghi trong header From)",
+      "example_en": "The caller sends an INVITE with an SDP offer to start the call."
+    },
+    {
+      "word": "callee",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˌkɔːˈliː/",
+      "meaning_vi": "bên nhận cuộc gọi (người được gọi tới, ghi trong header To)",
+      "example_en": "When the callee picks up, their phone sends back a 200 OK response."
+    },
+    {
+      "word": "user agent",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈjuːzər ˌeɪdʒənt/",
+      "meaning_vi": "đầu cuối SIP (đóng vai UAC khi gửi request và UAS khi trả lời)",
+      "example_en": "A SIP user agent acts as a client when sending requests and a server when answering."
+    },
+    {
+      "word": "proxy",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈprɑːksi/",
+      "meaning_vi": "máy chủ trung gian nhận và chuyển tiếp request SIP về phía đích",
+      "example_en": "When forwarding a request, a SIP proxy adds its own Via header."
+    },
+    {
+      "word": "registrar",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈrɛdʒɪˌstrɑːr/",
+      "meaning_vi": "máy chủ tiếp nhận REGISTER để lưu địa chỉ hiện tại của người dùng",
+      "example_en": "In IMS, the S-CSCF acts as the registrar for the user."
+    },
+    {
+      "word": "register",
+      "topic": "vien-thong",
+      "pos": "verb",
+      "ipa": "/ˈrɛdʒɪstər/",
+      "meaning_vi": "đăng ký địa chỉ liên hệ hiện tại của thiết bị với mạng (SIP REGISTER)",
+      "example_en": "A phone must register with the network before it can receive incoming calls."
+    },
+    {
+      "word": "subscriber",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/səbˈskraɪbər/",
+      "meaning_vi": "thuê bao (người dùng đã đăng ký dịch vụ của nhà mạng)",
+      "example_en": "The HSS stores authentication data and service profiles for every subscriber."
+    },
+    {
+      "word": "provisional response",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/prəˈvɪʒənəl rɪˌspɑːns/",
+      "meaning_vi": "phản hồi tạm thời nhóm 1xx (như 100 Trying, 180 Ringing), chưa kết thúc giao dịch",
+      "example_en": "180 Ringing is a provisional response and does not end the INVITE transaction."
+    },
+    {
+      "word": "final response",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈfaɪnəl rɪˌspɑːns/",
+      "meaning_vi": "phản hồi cuối nhóm 2xx–6xx (như 200 OK, 486 Busy Here), kết thúc giao dịch SIP",
+      "example_en": "A 200 OK or 404 Not Found is a final response to a SIP request."
+    },
+    {
+      "word": "ringing",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈrɪŋɪŋ/",
+      "meaning_vi": "trạng thái đổ chuông (phản hồi SIP 180 Ringing)",
+      "example_en": "Send CANCEL during ringing if you want to stop the call before it is answered."
+    },
+    {
+      "word": "media",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈmiːdiə/",
+      "meaning_vi": "luồng đa phương tiện thật của cuộc gọi (thoại, video truyền qua RTP)",
+      "example_en": "SDP describes the media parameters, and RTP carries the media between the two phones."
+    },
+    {
+      "word": "codec",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈkoʊˌdɛk/",
+      "meaning_vi": "bộ mã hóa và giải mã âm thanh hoặc video (encoder–decoder)",
+      "example_en": "Both phones agree on a shared audio codec through the SDP offer and answer."
+    },
+    {
+      "word": "voice over IP",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˌvɔɪs ˌoʊvər aɪ ˈpiː/",
+      "meaning_vi": "truyền thoại qua mạng IP (VoIP)",
+      "example_en": "SIP and RTP are widely used together for voice over IP calls."
+    },
+    {
+      "word": "dialog",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈdaɪəˌlɔːɡ/",
+      "meaning_vi": "phiên đối thoại SIP giữa hai đầu cuối suốt cuộc gọi (định danh bằng Call-ID và hai tag)",
+      "example_en": "A SIP dialog lasts for the whole call and contains several transactions."
+    },
+    {
+      "word": "transaction",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/trænˈzækʃən/",
+      "meaning_vi": "giao dịch SIP: một request cùng toàn bộ các response của nó",
+      "example_en": "An INVITE and its 100, 180 and 200 OK replies form one SIP transaction."
+    },
+    {
+      "word": "home network",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈhoʊm ˌnɛtˌwɜːrk/",
+      "meaning_vi": "mạng nhà của thuê bao trong IMS (nơi đặt I-CSCF, S-CSCF và HSS)",
+      "example_en": "The I-CSCF is the entry point of the home network in IMS."
+    },
+    {
+      "word": "user profile",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈjuːzər ˌproʊfaɪl/",
+      "meaning_vi": "hồ sơ thuê bao lưu trong HSS (quyền dịch vụ, quy tắc chuyển tới AS)",
+      "example_en": "During registration, the S-CSCF downloads the user profile from the HSS."
+    },
+    {
+      "word": "application server",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˌæpləˈkeɪʃən ˌsɜːrvər/",
+      "meaning_vi": "máy chủ ứng dụng trong IMS (chạy dịch vụ như chuyển tiếp cuộc gọi, hộp thư thoại)",
+      "example_en": "The S-CSCF forwards matching SIP requests to an application server for extra services."
+    },
+    {
+      "word": "call forwarding",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈkɔːl ˌfɔːrwərdɪŋ/",
+      "meaning_vi": "dịch vụ chuyển tiếp cuộc gọi sang số khác (chạy trên application server)",
+      "example_en": "Features such as call forwarding run on an application server, not inside the CSCF."
+    },
+    {
+      "word": "failover",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈfeɪlˌoʊvər/",
+      "meaning_vi": "chuyển dự phòng tự động sang node hoặc đường khác khi node chính hỏng",
+      "example_en": "How would you test failover when a CSCF process stops under call traffic?"
+    },
+    {
+      "word": "failback",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈfeɪlˌbæk/",
+      "meaning_vi": "chuyển lưu lượng quay lại node chính sau khi node chính hồi phục",
+      "example_en": "After failover succeeds, test failback to confirm traffic returns when the primary node recovers."
+    },
+    {
+      "word": "redundancy",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/rɪˈdʌndənsi/",
+      "meaning_vi": "dự phòng (chạy thêm node hoặc đường mạng thay thế để tránh điểm lỗi đơn)",
+      "example_en": "Operators deploy multiple CSCF nodes for redundancy so one failure does not drop service."
+    },
+    {
+      "word": "high availability",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˌhaɪ əˌveɪləˈbɪləti/",
+      "meaning_vi": "tính sẵn sàng cao (hệ thống hoạt động liên tục, gần như không gián đoạn)",
+      "example_en": "Redundancy and fast failover are key to high availability in telecom core networks."
+    },
+    {
+      "word": "peer",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/pɪr/",
+      "meaning_vi": "node ngang hàng kết nối trực tiếp trong mạng (như Diameter peer)",
+      "example_en": "When a Diameter peer stops answering, requests are sent to an alternate peer."
+    },
+    {
+      "word": "hop",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/hɑːp/",
+      "meaning_vi": "một chặng trung gian mà thông điệp hoặc gói tin đi qua",
+      "example_en": "Each proxy decreases Max-Forwards by one at every hop to prevent loops."
+    },
+    {
+      "word": "routing",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈraʊtɪŋ/",
+      "meaning_vi": "định tuyến (chọn đường đi để chuyển tiếp gói tin hoặc request tới đúng đích)",
+      "example_en": "Diameter agents perform routing based on the destination realm and application."
+    },
+    {
+      "word": "watchdog",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈwɑːtʃˌdɔːɡ/",
+      "meaning_vi": "cơ chế kiểm tra peer còn sống trong Diameter (cặp lệnh DWR/DWA)",
+      "example_en": "Diameter sends a watchdog request on an idle link to detect a dead peer."
+    },
+    {
+      "word": "trace",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/treɪs/",
+      "meaning_vi": "bản ghi lại các tin báo hiệu của một cuộc gọi (bắt bằng Wireshark, tcpdump)",
+      "example_en": "Filter the Wireshark trace by Call-ID to follow one failed SIP call."
+    },
+    {
+      "word": "specification",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˌspɛsəfəˈkeɪʃən/",
+      "meaning_vi": "tài liệu đặc tả chuẩn kỹ thuật của giao thức (RFC, chuẩn 3GPP)",
+      "example_en": "Always check the official protocol specification when implementing a SIP header parser."
+    },
+    {
+      "word": "accounting",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/əˈkaʊntɪŋ/",
+      "meaning_vi": "ghi nhận mức sử dụng dịch vụ (chữ A thứ ba trong AAA của Diameter)",
+      "example_en": "Diameter supports authentication, authorization and accounting for network services."
+    },
+    {
+      "word": "charging",
+      "topic": "vien-thong",
+      "pos": "noun",
+      "ipa": "/ˈtʃɑːrdʒɪŋ/",
+      "meaning_vi": "tính cước dịch vụ viễn thông (theo thời lượng cuộc gọi hoặc lưu lượng)",
+      "example_en": "Operators use Diameter interfaces for online and offline charging of voice calls."
+    },
+    {
+      "word": "frontend",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈfrʌntˌɛnd/",
+      "meaning_vi": "phần giao diện người dùng (React, HTML, CSS…)",
+      "example_en": "The frontend sends JSON requests to the backend API."
+    },
+    {
+      "word": "backend",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈbækˌɛnd/",
+      "meaning_vi": "phần máy chủ xử lý logic và dữ liệu (Node, C++…)",
+      "example_en": "The backend validates the request before writing to the database."
+    },
+    {
+      "word": "full-stack",
+      "topic": "du-an",
+      "pos": "adj",
+      "ipa": "/ˌfʊl ˈstæk/",
+      "meaning_vi": "làm cả frontend lẫn backend",
+      "example_en": "I built a full-stack web app with React, Express and MongoDB."
+    },
+    {
+      "word": "API",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˌeɪ piː ˈaɪ/",
+      "meaning_vi": "API: Application Programming Interface (giao diện để phần mềm gọi nhau)",
+      "example_en": "The React client talks to the server through a REST API."
+    },
+    {
+      "word": "endpoint",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈɛndˌpɔɪnt/",
+      "meaning_vi": "điểm cuối của API (một URL kèm phương thức HTTP, như GET /users)",
+      "example_en": "Each endpoint handles one resource, such as POST /api/orders."
+    },
+    {
+      "word": "route",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ruːt/",
+      "meaning_vi": "đường dẫn API hoặc trang web (đọc là /ruːt/ hoặc /raʊt/)",
+      "example_en": "In Express, each route maps a URL path to a controller function."
+    },
+    {
+      "word": "controller",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/kənˈtroʊlər/",
+      "meaning_vi": "hàm hoặc lớp nhận request, gọi xử lý rồi trả response",
+      "example_en": "The controller parses the request and calls the service layer."
+    },
+    {
+      "word": "middleware",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈmɪdəlˌwɛr/",
+      "meaning_vi": "hàm trung gian chạy trước controller (kiểm đăng nhập, log, validate…)",
+      "example_en": "In an Express app, the auth middleware checks the token."
+    },
+    {
+      "word": "business logic",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈbɪznəs ˌlɑːdʒɪk/",
+      "meaning_vi": "nghiệp vụ chính của ứng dụng (tính giá, kiểm hạn mức…)",
+      "example_en": "Keep the business logic in services instead of inside route handlers."
+    },
+    {
+      "word": "authentication",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ɔːˌθɛntɪˈkeɪʃən/",
+      "meaning_vi": "xác thực danh tính (bạn là ai: đăng nhập, JWT, cookie)",
+      "example_en": "Authentication checks who the user is, usually with a password or token."
+    },
+    {
+      "word": "authorization",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˌɔːθərəˈzeɪʃən/",
+      "meaning_vi": "phân quyền (bạn được làm gì: vai trò admin hay user)",
+      "example_en": "Authorization checks whether the logged-in user is allowed to delete the post."
+    },
+    {
+      "word": "token",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈtoʊkən/",
+      "meaning_vi": "chuỗi đại diện phiên đăng nhập (JWT) hoặc đơn vị văn bản của LLM",
+      "example_en": "The server verifies the JWT token on every protected request."
+    },
+    {
+      "word": "cookie",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈkʊki/",
+      "meaning_vi": "mẩu dữ liệu nhỏ trình duyệt lưu và tự gửi kèm request lên server",
+      "example_en": "Store the session token in an httpOnly cookie so JavaScript cannot read it."
+    },
+    {
+      "word": "hashing",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈhæʃɪŋ/",
+      "meaning_vi": "băm một chiều (biến mật khẩu thành chuỗi băm, không giải ngược được)",
+      "example_en": "Use bcrypt hashing with a salt instead of storing plain passwords."
+    },
+    {
+      "word": "schema",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈskiːmə/",
+      "meaning_vi": "lược đồ mô tả cấu trúc dữ liệu (tên trường, kiểu, ràng buộc)",
+      "example_en": "The Mongoose schema defines each field type and marks email as required."
+    },
+    {
+      "word": "database",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtəˌbeɪs/",
+      "meaning_vi": "cơ sở dữ liệu (SQL, MongoDB…)",
+      "example_en": "Keep sensitive checks on the server before updating the database."
+    },
+    {
+      "word": "query",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈkwɪri/",
+      "meaning_vi": "câu truy vấn đọc hoặc lọc dữ liệu từ cơ sở dữ liệu",
+      "example_en": "A slow query without an index can scan the entire collection."
+    },
+    {
+      "word": "database index",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtəˌbeɪs ˌɪndɛks/",
+      "meaning_vi": "chỉ mục cơ sở dữ liệu (giúp tìm nhanh mà không quét hết bảng)",
+      "example_en": "Adding a database index on userId speeds up queries but slows down writes slightly."
+    },
+    {
+      "word": "database transaction",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtəˌbeɪs trænˌzækʃən/",
+      "meaning_vi": "giao dịch cơ sở dữ liệu (nhiều lệnh gộp thành một: cùng xong hoặc cùng hủy)",
+      "example_en": "Wrap stock updates and order creation in a database transaction so both succeed or fail together."
+    },
+    {
+      "word": "cache",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/kæʃ/",
+      "meaning_vi": "bộ nhớ đệm lưu kết quả hay dùng để đọc nhanh hơn",
+      "example_en": "Put frequent read results in a cache to reduce load on the database."
+    },
+    {
+      "word": "cache invalidation",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˌkæʃ ɪnˌvæləˈdeɪʃən/",
+      "meaning_vi": "xóa hoặc làm mới cache khi dữ liệu gốc thay đổi",
+      "example_en": "Cache invalidation is tricky because stale entries must be cleared after an update."
+    },
+    {
+      "word": "deploy",
+      "topic": "du-an",
+      "pos": "verb",
+      "ipa": "/dɪˈplɔɪ/",
+      "meaning_vi": "triển khai (đưa ứng dụng lên server cho người dùng chạy)",
+      "example_en": "After the tests pass, we deploy the new build to the server."
+    },
+    {
+      "word": "production",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/prəˈdʌkʃən/",
+      "meaning_vi": "môi trường chạy thật phục vụ người dùng cuối",
+      "example_en": "Never expose debug stack traces to users in production."
+    },
+    {
+      "word": "environment",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ɪnˈvaɪrənmənt/",
+      "meaning_vi": "môi trường chạy ứng dụng (dev, staging, production)",
+      "example_en": "Each environment, such as dev, staging and production, has its own database URL."
+    },
+    {
+      "word": "configuration",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/kənˌfɪɡjəˈreɪʃən/",
+      "meaning_vi": "cấu hình (file thiết lập, biến môi trường, tham số chạy)",
+      "example_en": "Load the port and API keys from configuration instead of hardcoding them."
+    },
+    {
+      "word": "refactor",
+      "topic": "du-an",
+      "pos": "verb",
+      "ipa": "/riˈfæktər/",
+      "meaning_vi": "tái cấu trúc code cho gọn sạch mà không đổi hành vi",
+      "example_en": "We should refactor this long controller into smaller service functions."
+    },
+    {
+      "word": "scalable",
+      "topic": "du-an",
+      "pos": "adj",
+      "ipa": "/ˈskeɪləbəl/",
+      "meaning_vi": "có khả năng mở rộng khi lượng người dùng hoặc dữ liệu tăng",
+      "example_en": "Keeping the backend stateless makes the service more scalable."
+    },
+    {
+      "word": "bottleneck",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈbɑːtəlˌnɛk/",
+      "meaning_vi": "nút cổ chai (khâu chậm nhất làm nghẽn cả hệ thống)",
+      "example_en": "Profile the server first to find the real bottleneck before optimizing."
+    },
+    {
+      "word": "webhook",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈwɛbˌhʊk/",
+      "meaning_vi": "HTTP callback do dịch vụ ngoài tự gọi về server khi có sự kiện",
+      "example_en": "The payment service calls our webhook as soon as the transfer completes."
+    },
+    {
+      "word": "payment gateway",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈpeɪmənt ˌɡeɪtweɪ/",
+      "meaning_vi": "cổng thanh toán (VNPay, ZaloPay, Stripe…)",
+      "example_en": "The backend creates a signed request and redirects the user to the payment gateway."
+    },
+    {
+      "word": "idempotent",
+      "topic": "du-an",
+      "pos": "adj",
+      "ipa": "/ˌaɪdəmˈpoʊtənt/",
+      "meaning_vi": "lũy đẳng (gọi lặp lại nhiều lần vẫn cho cùng một kết quả, không tạo trùng)",
+      "example_en": "Make the payment callback idempotent so a retry does not process the same order twice."
+    },
+    {
+      "word": "signature",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈsɪɡnətʃər/",
+      "meaning_vi": "chữ ký số hoặc HMAC dùng để kiểm tính hợp lệ của callback thanh toán",
+      "example_en": "Always verify the HMAC signature on a payment callback before marking the order paid."
+    },
+    {
+      "word": "validation",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˌvæləˈdeɪʃən/",
+      "meaning_vi": "kiểm tra hợp lệ dữ liệu đầu vào (kiểu, độ dài, định dạng)",
+      "example_en": "Even with form checks in React, you still need server-side validation."
+    },
+    {
+      "word": "validate",
+      "topic": "du-an",
+      "pos": "verb",
+      "ipa": "/ˈvæləˌdeɪt/",
+      "meaning_vi": "kiểm tra tính hợp lệ (dữ liệu đầu vào, token, chữ ký)",
+      "example_en": "The middleware uses a schema to validate the request body before the controller runs."
+    },
+    {
+      "word": "pagination",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˌpædʒəˈneɪʃən/",
+      "meaning_vi": "phân trang (chia danh sách lớn thành từng trang để tải dần)",
+      "example_en": "Use cursor-based pagination instead of large skip offsets for big tables."
+    },
+    {
+      "word": "rollback",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈroʊlˌbæk/",
+      "meaning_vi": "hoàn tác về trạng thái trước khi có lỗi (trong database hoặc bản deploy)",
+      "example_en": "If saving the order fails, run a rollback to restore the reserved stock."
+    },
+    {
+      "word": "soft delete",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˌsɔːft dɪˈliːt/",
+      "meaning_vi": "xóa mềm (đánh dấu đã xóa thay vì xóa hẳn để còn khôi phục)",
+      "example_en": "With soft delete, we set an isDeleted flag instead of removing the document."
+    },
+    {
+      "word": "asynchronous",
+      "topic": "du-an",
+      "pos": "adj",
+      "ipa": "/eɪˈsɪŋkrənəs/",
+      "meaning_vi": "bất đồng bộ (không đứng chờ một việc xong mới làm việc khác; xong thì báo lại)",
+      "example_en": "Node.js uses asynchronous I/O so one thread can serve many requests."
+    },
+    {
+      "word": "retry",
+      "topic": "du-an",
+      "pos": "verb",
+      "ipa": "/riˈtraɪ/",
+      "meaning_vi": "thử gọi lại khi yêu cầu mạng hoặc dịch vụ lỗi tạm thời",
+      "example_en": "If the external API times out, retry the call with exponential backoff."
+    },
+    {
+      "word": "fallback",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈfɔːlˌbæk/",
+      "meaning_vi": "phương án dự phòng khi nguồn chính lỗi hoặc quá tải",
+      "example_en": "When the primary AI service fails, the backend switches to a fallback provider."
+    },
+    {
+      "word": "rate limit",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈreɪt ˌlɪmɪt/",
+      "meaning_vi": "giới hạn tần suất gọi API (số request tối đa trong một khoảng thời gian)",
+      "example_en": "Add a rate limit on login and OTP routes to stop brute-force requests."
+    },
+    {
+      "word": "quota",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈkwoʊtə/",
+      "meaning_vi": "hạn mức sử dụng (số lượt gọi, số token tối đa theo gói)",
+      "example_en": "Check the user quota before sending a paid request to the AI service."
+    },
+    {
+      "word": "upload",
+      "topic": "du-an",
+      "pos": "verb",
+      "ipa": "/ʌpˈloʊd/",
+      "meaning_vi": "tải file từ máy người dùng lên server hoặc kho lưu trữ",
+      "example_en": "Limit the file size and type when users upload images or documents."
+    },
+    {
+      "word": "notification",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˌnoʊtəfəˈkeɪʃən/",
+      "meaning_vi": "thông báo gửi tới người dùng (trên web, email, điện thoại)",
+      "example_en": "Send an email notification in the background after the order is confirmed."
+    },
+    {
+      "word": "dashboard",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈdæʃˌbɔːrd/",
+      "meaning_vi": "bảng điều khiển tổng hợp số liệu và biểu đồ quản trị",
+      "example_en": "The admin dashboard displays daily usage and revenue aggregated by the backend."
+    },
+    {
+      "word": "audit log",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈɔːdɪt ˌlɔːɡ/",
+      "meaning_vi": "nhật ký kiểm toán (ghi lại ai đã làm thao tác nào, vào lúc nào)",
+      "example_en": "Write an audit log entry whenever an admin changes user permissions."
+    },
+    {
+      "word": "timestamp",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈtaɪmˌstæmp/",
+      "meaning_vi": "dấu thời gian (thời điểm tạo hoặc cập nhật bản ghi)",
+      "example_en": "Every log line should include a UTC timestamp and the request ID."
+    },
+    {
+      "word": "metadata",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈmɛtəˌdeɪtə/",
+      "meaning_vi": "dữ liệu mô tả dữ liệu (kích thước file, loại MIME, ngày tạo…)",
+      "example_en": "Store the file on cloud storage and keep only its URL and metadata in the database."
+    },
+    {
+      "word": "component",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/kəmˈpoʊnənt/",
+      "meaning_vi": "thành phần giao diện dùng lại được (trong React)",
+      "example_en": "Keep each React component focused on one piece of UI."
+    },
+    {
+      "word": "render",
+      "topic": "du-an",
+      "pos": "verb",
+      "ipa": "/ˈrɛndər/",
+      "meaning_vi": "kết xuất giao diện ra HTML hoặc màn hình",
+      "example_en": "React will render the component again whenever its state or props change."
+    },
+    {
+      "word": "state management",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/ˈsteɪt ˌmænɪdʒmənt/",
+      "meaning_vi": "quản lý trạng thái dữ liệu của giao diện (useState, Context, Zustand…)",
+      "example_en": "Keep local form inputs in component state and use state management only for shared data."
+    },
+    {
+      "word": "requirement",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/rɪˈkwaɪərmənt/",
+      "meaning_vi": "yêu cầu chức năng hoặc kỹ thuật mà hệ thống phải đáp ứng",
+      "example_en": "Clarify every requirement with the team before designing the schema."
+    },
+    {
+      "word": "sprint",
+      "topic": "du-an",
+      "pos": "noun",
+      "ipa": "/sprɪnt/",
+      "meaning_vi": "chu kỳ làm việc ngắn cố định (thường 1–2 tuần trong Agile/Scrum)",
+      "example_en": "At the end of each two-week sprint, we demo the finished features."
+    },
+    {
+      "word": "machine learning",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/məˌʃiːn ˈlɜːrnɪŋ/",
+      "meaning_vi": "học máy (máy tính học quy luật từ dữ liệu thay vì viết luật cứng)",
+      "example_en": "Machine learning models learn patterns from historical data instead of fixed rules."
+    },
+    {
+      "word": "model",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˈmɑːdəl/",
+      "meaning_vi": "mô hình AI/ML sau khi huấn luyện dùng để dự đoán hoặc sinh nội dung",
+      "example_en": "We save the trained model to disk so the API can load it quickly."
+    },
+    {
+      "word": "training",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˈtreɪnɪŋ/",
+      "meaning_vi": "huấn luyện mô hình trên tập dữ liệu để học trọng số",
+      "example_en": "Run model training in a scheduled background job so API requests stay fast."
+    },
+    {
+      "word": "dataset",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˈdeɪtəˌsɛt/",
+      "meaning_vi": "tập dữ liệu (dùng để huấn luyện, kiểm định hoặc đánh giá mô hình)",
+      "example_en": "Clean and split the dataset into training and validation sets before fitting the model."
+    },
+    {
+      "word": "inference",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˈɪnfərəns/",
+      "meaning_vi": "suy luận (dùng mô hình đã huấn luyện để đưa ra dự đoán với đầu vào mới)",
+      "example_en": "During inference, the API feeds new input into the trained model to get a prediction."
+    },
+    {
+      "word": "fine-tune",
+      "topic": "ai-du-lieu",
+      "pos": "verb",
+      "ipa": "/ˌfaɪn ˈtuːn/",
+      "meaning_vi": "tinh chỉnh (huấn luyện thêm mô hình có sẵn trên tập dữ liệu riêng)",
+      "example_en": "Try prompting first, and only fine-tune a model when you need a consistent style or format."
+    },
+    {
+      "word": "prompt",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/prɑːmpt/",
+      "meaning_vi": "câu lệnh hoặc ngữ cảnh đầu vào gửi cho mô hình ngôn ngữ lớn",
+      "example_en": "A clear prompt specifies the role, tone and output format for the AI."
+    },
+    {
+      "word": "large language model",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˌlɑːrdʒ ˈlæŋɡwɪdʒ ˌmɑːdəl/",
+      "meaning_vi": "mô hình ngôn ngữ lớn (LLM, như Gemini, Llama…)",
+      "example_en": "A large language model API bills by input and output tokens, so we cap response length."
+    },
+    {
+      "word": "provider",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/prəˈvaɪdər/",
+      "meaning_vi": "nhà cung cấp API AI (khi một nhà cung cấp lỗi thì chuyển sang nhà khác)",
+      "example_en": "Putting every AI provider behind one interface lets us switch automatically when one fails."
+    },
+    {
+      "word": "recommendation system",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˌrɛkəmɛnˈdeɪʃən ˌsɪstəm/",
+      "meaning_vi": "hệ thống gợi ý sản phẩm hoặc nội dung phù hợp cho từng người dùng",
+      "example_en": "A hybrid recommendation system combines user behavior with item attributes."
+    },
+    {
+      "word": "collaborative filtering",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/kəˌlæbərətɪv ˈfɪltərɪŋ/",
+      "meaning_vi": "lọc cộng tác (gợi ý dựa trên hành vi của những người dùng giống nhau)",
+      "example_en": "Collaborative filtering suggests items based on what similar users liked or booked."
+    },
+    {
+      "word": "content-based filtering",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˌkɑːntɛnt ˌbeɪst ˈfɪltərɪŋ/",
+      "meaning_vi": "lọc theo nội dung (gợi ý món tương tự món người dùng đã thích dựa vào đặc trưng)",
+      "example_en": "Content-based filtering compares item features such as category and price against user preferences."
+    },
+    {
+      "word": "cold start",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˌkoʊld ˈstɑːrt/",
+      "meaning_vi": "vấn đề khởi đầu lạnh (người dùng hoặc sản phẩm mới chưa có dữ liệu để gợi ý)",
+      "example_en": "To handle cold start for new users, we ask for their preferences or show popular items."
+    },
+    {
+      "word": "cosine similarity",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˌkoʊsaɪn sɪməˈlærəti/",
+      "meaning_vi": "độ tương đồng cosin (đo góc giữa hai vector đặc trưng, gần 1 là rất giống)",
+      "example_en": "We compute cosine similarity between normalized feature vectors to find similar items."
+    },
+    {
+      "word": "feature vector",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˈfiːtʃər ˌvɛktər/",
+      "meaning_vi": "vector đặc trưng (mảng số biểu diễn thuộc tính của sản phẩm hay người dùng)",
+      "example_en": "Normalize each feature vector so a large field like price does not dominate."
+    },
+    {
+      "word": "score",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/skɔːr/",
+      "meaning_vi": "điểm số dự đoán hoặc độ khớp dùng để xếp hạng kết quả",
+      "example_en": "Sort the candidate items by their predicted score and return the top ten."
+    },
+    {
+      "word": "forecast",
+      "topic": "ai-du-lieu",
+      "pos": "verb",
+      "ipa": "/ˈfɔːrˌkæst/",
+      "meaning_vi": "dự báo từ dữ liệu lịch sử (ví dụ dự báo số lượng hàng bán ra)",
+      "example_en": "The model uses historical order data to forecast weekly sales for each product."
+    },
+    {
+      "word": "plagiarism",
+      "topic": "ai-du-lieu",
+      "pos": "noun",
+      "ipa": "/ˈpleɪdʒəˌrɪzəm/",
+      "meaning_vi": "đạo văn (sao chép nội dung từ nguồn khác, thường kiểm bằng độ trùng lặp văn bản)",
+      "example_en": "The service extracts text from uploaded documents and checks them for plagiarism."
+    },
+    {
+      "word": "walk me through",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ˌwɔːk mi ˈθruː/",
+      "meaning_vi": "giải thích từng bước (người phỏng vấn muốn bạn kể lần lượt từ đầu tới cuối)",
+      "example_en": "Can you walk me through what happens when you call new in C++?"
+    },
+    {
+      "word": "under the hood",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ˌʌndər ðə ˈhʊd/",
+      "meaning_vi": "cơ chế bên trong (hỏi cấu trúc hay cách cài đặt thật phía sau)",
+      "example_en": "How does std::vector manage its memory under the hood?"
+    },
+    {
+      "word": "trade-off",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˈtreɪdˌɔːf/",
+      "meaning_vi": "sự đánh đổi (được mặt này mất mặt kia; cần nêu cả lợi lẫn hại)",
+      "example_en": "What is the trade-off between std::map and std::unordered_map?"
+    },
+    {
+      "word": "drawback",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˈdrɔːˌbæk/",
+      "meaning_vi": "nhược điểm, hạn chế (người phỏng vấn muốn bạn chỉ ra điểm yếu của cách làm)",
+      "example_en": "What is the main drawback of using a linked list instead of a vector?"
+    },
+    {
+      "word": "downside",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˈdaʊnˌsaɪd/",
+      "meaning_vi": "mặt hạn chế, bất lợi (cần nêu rủi ro hoặc cái giá phải trả)",
+      "example_en": "What is the downside of adding too many indexes to a database table?"
+    },
+    {
+      "word": "pitfall",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˈpɪtˌfɔːl/",
+      "meaning_vi": "cái bẫy, lỗi hay mắc (muốn biết lỗi dễ sai và cách tránh)",
+      "example_en": "What is a common pitfall when returning a reference from a C++ function?"
+    },
+    {
+      "word": "in practice",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ɪn ˈpræktɪs/",
+      "meaning_vi": "trong thực tế (muốn nghe cách dùng thật chứ không chỉ lý thuyết)",
+      "example_en": "When would you choose UDP over TCP in practice?"
+    },
+    {
+      "word": "in simple terms",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ɪn ˌsɪmpəl ˈtɜːrmz/",
+      "meaning_vi": "nói ngắn gọn dễ hiểu (muốn bạn giải thích ý chính, tránh thuật ngữ rối)",
+      "example_en": "Can you explain RAII in simple terms to a new teammate?"
+    },
+    {
+      "word": "approach",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/əˈproʊtʃ/",
+      "meaning_vi": "hướng tiếp cận, cách giải quyết (trình bày ý tưởng chính trước khi code)",
+      "example_en": "What is your approach to detecting a cycle in a linked list?"
+    },
+    {
+      "word": "implement",
+      "topic": "cau-hoi",
+      "pos": "verb",
+      "ipa": "/ˈɪmpləˌmɛnt/",
+      "meaning_vi": "cài đặt, viết code thực hiện (muốn bạn nêu cấu trúc hoặc tự viết hàm)",
+      "example_en": "How would you implement a thread-safe queue in C++?"
+    },
+    {
+      "word": "implementation",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˌɪmpləmɛnˈteɪʃən/",
+      "meaning_vi": "phần cài đặt cụ thể (hỏi chi tiết cách viết hoặc tổ chức code)",
+      "example_en": "How does your implementation handle empty input or null pointers?"
+    },
+    {
+      "word": "optimize",
+      "topic": "cau-hoi",
+      "pos": "verb",
+      "ipa": "/ˈɑːptəˌmaɪz/",
+      "meaning_vi": "tối ưu hóa (muốn bạn làm cách giải chạy nhanh hơn hoặc tốn ít RAM hơn)",
+      "example_en": "Can you optimize this solution from quadratic time down to linear time?"
+    },
+    {
+      "word": "troubleshoot",
+      "topic": "cau-hoi",
+      "pos": "verb",
+      "ipa": "/ˈtrʌbəlˌʃuːt/",
+      "meaning_vi": "chẩn đoán và xử lý sự cố (nêu các bước kiểm tra log, mạng, tiến trình)",
+      "example_en": "How would you troubleshoot a SIP call that fails to connect?"
+    },
+    {
+      "word": "elaborate",
+      "topic": "cau-hoi",
+      "pos": "verb",
+      "ipa": "/ɪˈlæbəˌreɪt/",
+      "meaning_vi": "giải thích sâu và chi tiết hơn (trả lời vừa rồi còn hơi ngắn hoặc chung chung)",
+      "example_en": "Could you elaborate on why a base class needs a virtual destructor?"
+    },
+    {
+      "word": "clarify",
+      "topic": "cau-hoi",
+      "pos": "verb",
+      "ipa": "/ˈklærəˌfaɪ/",
+      "meaning_vi": "làm rõ (hỏi lại đề bài cho chắc, hoặc giải thích lại ý chưa rõ)",
+      "example_en": "Before you start coding, would you like to clarify any input requirements?"
+    },
+    {
+      "word": "constraint",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/kənˈstreɪnt/",
+      "meaning_vi": "ràng buộc, giới hạn (kích thước dữ liệu, bộ nhớ, thời gian để chọn thuật toán)",
+      "example_en": "How does your solution change under a strict O(1) extra memory constraint?"
+    },
+    {
+      "word": "assumption",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/əˈsʌmpʃən/",
+      "meaning_vi": "giả định (điều bạn coi là đúng; nên nêu rõ giả định khi giải bài)",
+      "example_en": "What assumption are you making about the order of the input array?"
+    },
+    {
+      "word": "scenario",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/səˈnɛrioʊ/",
+      "meaning_vi": "tình huống cụ thể (muốn bạn áp dụng kiến thức vào một ca thực tế)",
+      "example_en": "In what scenario would you use a shared_ptr instead of a unique_ptr?"
+    },
+    {
+      "word": "use case",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˈjuːs ˌkeɪs/",
+      "meaning_vi": "trường hợp sử dụng phù hợp (nêu một bài toán thật nên dùng công cụ đó)",
+      "example_en": "Can you give a typical use case for a hash table?"
+    },
+    {
+      "word": "best practice",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˌbɛst ˈpræktɪs/",
+      "meaning_vi": "cách làm chuẩn được khuyên dùng (nêu nguyên tắc an toàn, dễ bảo trì)",
+      "example_en": "What is the best practice for storing user passwords in a web backend?"
+    },
+    {
+      "word": "rule of thumb",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˌruːl əv ˈθʌm/",
+      "meaning_vi": "quy tắc kinh nghiệm nhanh (chọn nhanh trong đa số trường hợp)",
+      "example_en": "What is a good rule of thumb for passing parameters by value or by reference?"
+    },
+    {
+      "word": "come up with",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ˌkʌm ˈʌp wɪð/",
+      "meaning_vi": "nghĩ ra, đề xuất (tự đưa ra một cách giải hoặc test case mới)",
+      "example_en": "Can you come up with a few edge cases to test this parser?"
+    },
+    {
+      "word": "figure out",
+      "topic": "cau-hoi",
+      "pos": "verb",
+      "ipa": "/ˌfɪɡjər ˈaʊt/",
+      "meaning_vi": "tìm ra, xác định được (muốn biết cách bạn lần ra nguyên nhân lỗi)",
+      "example_en": "How would you figure out which line caused a segmentation fault?"
+    },
+    {
+      "word": "debug",
+      "topic": "cau-hoi",
+      "pos": "verb",
+      "ipa": "/diˈbʌɡ/",
+      "meaning_vi": "gỡ lỗi (nêu công cụ và bước tìm lỗi như gdb, log, sanitizer)",
+      "example_en": "How do you debug a memory leak in a Linux C++ process?"
+    },
+    {
+      "word": "step by step",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ˌstɛp baɪ ˈstɛp/",
+      "meaning_vi": "từng bước một (trình bày có thứ tự rõ ràng, không nhảy cóc)",
+      "example_en": "Could you trace binary search on this array step by step?"
+    },
+    {
+      "word": "pros and cons",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ˌproʊz ən ˈkɑːnz/",
+      "meaning_vi": "ưu và nhược điểm (so sánh cả mặt lợi lẫn mặt hại của một lựa chọn)",
+      "example_en": "What are the pros and cons of JWT compared to server-side sessions?"
+    },
+    {
+      "word": "real-world",
+      "topic": "cau-hoi",
+      "pos": "adj",
+      "ipa": "/ˌriːəl ˈwɜːrld/",
+      "meaning_vi": "thực tế ngoài đời (muốn ví dụ áp dụng trong hệ thống thật)",
+      "example_en": "Can you give a real-world example of where a mutex is needed?"
+    },
+    {
+      "word": "difference between",
+      "topic": "cau-hoi",
+      "pos": "phrase",
+      "ipa": "/ˈdɪfərəns bɪˌtwiːn/",
+      "meaning_vi": "sự khác nhau giữa hai khái niệm (cần so sánh trực tiếp từng điểm)",
+      "example_en": "What is the difference between a pointer and a reference in C++?"
+    },
+    {
+      "word": "follow-up question",
+      "topic": "cau-hoi",
+      "pos": "noun",
+      "ipa": "/ˈfɑːloʊˌʌp ˌkwɛstʃən/",
+      "meaning_vi": "câu hỏi vặn thêm (đào sâu vào ý bạn vừa trả lời hoặc đổi giả thiết)",
+      "example_en": "As a follow-up question, what if the input does not fit in memory?"
+    }
+  ]
+}

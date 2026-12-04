@@ -1110,6 +1110,7 @@ t('Đợt S: word_learn với kind idiom (thêm hướng dẫn nghĩa đen → n
   assert.ok(p.includes('nghĩa đen') && p.includes('nghĩa bóng'));
   assert.ok(p.includes('do NOT invent Latin roots'));
   assert.ok(p.length < 25000);
+  assert.ok(!p.includes('TECHNICAL TERMS'));
 
   // Thẻ idiom hợp lệ (etymology_vi rỗng và word_family rỗng vẫn qua validate)
   const out = TASKS.word_learn.validate([{
@@ -1387,6 +1388,27 @@ t('mock_summary: tổng kết tiếng Việt từ điểm từng câu, không b�
   const out = spec.validate({ verdict_vi: ' Ổn. ', strengths_vi: ['a', 2, ' ', 'b', 'c', 'd'], fix_first_vi: 'x', communication_vi: 5 });
   assert.deepStrictEqual(out, { verdict_vi: 'Ổn.', strengths_vi: ['a', 'b', 'c'], fix_first_vi: [], communication_vi: '', next_steps_vi: '' });
   assert.throws(() => spec.validate({ strengths_vi: [] }));
+});
+
+t('word_learn với kind tech (từ phỏng vấn IT): giữ nghĩa kỹ thuật, ngữ cảnh phỏng vấn, không coi là cụm TOEIC', () => {
+  const p = TASKS.word_learn.prompt({
+    words: [
+      { id: 'cb', word: 'curly brace', kind: 'tech', pos: 'noun', meaning: 'dấu ngoặc nhọn { }', album: 'Phỏng vấn IT · Ký hiệu & dấu trong code', context: 'The function body goes inside curly brace pairs.' },
+      { id: 'st', word: 'stack', kind: 'tech', pos: 'noun', meaning: 'ngăn xếp (LIFO)' },
+    ],
+  });
+  assert.ok(p.includes('TECHNICAL TERMS'));
+  assert.ok(p.includes('"kind":"tech"'));
+  assert.ok(p.includes('"meaning_hint":"dấu ngoặc nhọn { }"'));
+  assert.ok(p.includes('"context":"The function body goes inside curly brace pairs."'));
+  assert.ok(p.includes('TECHNICAL sense'));
+  assert.ok(p.includes('show the symbol'));
+  assert.ok(p.includes('NOT TOEIC/IELTS topics'));
+  assert.ok(p.includes('never invent details about the learner'));
+  assert.ok(!p.includes('MULTI-WORD PHRASES'), 'cụm kỹ thuật nhiều chữ không dùng khối cụm TOEIC');
+  assert.ok(!p.includes('ENGLISH IDIOMS'));
+  const plain = TASKS.word_learn.prompt({ words: [{ id: 'a', word: 'symptom' }] });
+  assert.ok(!plain.includes('TECHNICAL TERMS'));
 });
 
 console.log(pass + ' test prompt đạt');

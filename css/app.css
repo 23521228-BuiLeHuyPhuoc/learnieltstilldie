@@ -2265,6 +2265,13 @@ details .bubble { margin-top: 8px; }
   line-height: 1.15;
   margin-top: 8px;
 }
+.skim-ex {
+  max-width: 36rem;
+  font-size: .98rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.skim-ex .icon-btn { vertical-align: middle; }
 .skim-meaning {
   font-size: 1.15rem;
   font-weight: 600;

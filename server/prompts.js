@@ -303,7 +303,8 @@ function wordLearnPrompt({ words: wordList, etymology }) {
     return o;
   });
   const hasIdiom = list.some(o => o.kind === 'idiom');
-  const hasPhrase = list.some(o => o.kind !== 'idiom' && (o.kind === 'phrase' || String(o.word || '').trim().indexOf(' ') > 0));
+  const hasTech = list.some(o => o.kind === 'tech');
+  const hasPhrase = list.some(o => o.kind !== 'idiom' && o.kind !== 'tech' && (o.kind === 'phrase' || String(o.word || '').trim().indexOf(' ') > 0));
   const phraseBlock = hasPhrase ? `
 Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space; "pattern" shows the full form, e.g. "account for sth"). For each phrase:
 - "pos": "phrase"; "ipa"/"phonetic_vi" cover the whole phrase.
@@ -322,6 +323,16 @@ Some items are ENGLISH IDIOMS (they have "kind":"idiom"; optional "vn_equivalent
 - "collocations": 2-3 natural patterns, common variations, or near-synonymous expressions (with Vietnamese meanings) showing how the idiom is used in context.
 - "guess_sentence", "examples", "check_fill": realistic workplace or everyday life situations using the idiom naturally; in "check_fill", replace the idiom (or its key figurative word) with "____" and make all 4 options idioms/phrases of the same kind.
 ` : '';
+  const techBlock = hasTech ? `
+Some items are TECHNICAL TERMS for a software engineering job interview held fully in English (they have "kind":"tech"; "meaning_hint" is the checked technical meaning and "context" is an interview-style example). The learner is a Vietnamese final-year student applying for C++ / software engineer intern roles: C++, OOP, STL, DSA, Linux, Git, networking, basic telecom (SIP, IMS, Diameter), web and AI projects. For each tech item:
+- "meaning_vi": keep the TECHNICAL sense given in "meaning_hint" (shorten it if needed); never switch to an everyday sense (e.g. "stack" = ngăn xếp, not a pile of things).
+- If the term names a symbol or an operator, show the symbol in "meaning_vi" and "explain_vi" (e.g. "dấu ngoặc nhọn { }").
+- Abbreviations (TCP, SIP, API): "ipa" spells the letters; "meaning_vi" gives the full name and the main idea.
+- "explain_vi": how the term is used when answering a technical interview question, plus a quick distinction from a commonly confused term when there is one.
+- "guess_sentence", "examples", "check_fill": sentences an interviewer or a candidate would really say in a technical interview or when describing a software project, NOT TOEIC/IELTS topics. Keep facts correct and at intern level; never invent details about the learner's own projects. In "examples", the Vietnamese translation keeps technical terms the way Vietnamese developers say them. "check_fill" options are terms from the same technical area.
+- "collocations": 2-3 technical collocations (e.g. "dereference a pointer", "throw an exception").
+- "mnemonic_vi": tie memory to the pronunciation or to what the term does; do NOT invent Latin roots. "etymology_vi" may be "" (only give real, obvious parts such as "poly- (nhiều) + morph (hình dạng)"); "word_family" may be [].
+` : '';
   const hasEty = Array.isArray(etymology) && etymology.length > 0;
   const etyBlock = hasEty
     ? '\nWord-root hints from the learner\'s Etymology Notebook (ONLY use a hint when it genuinely matches the target word\'s real etymology; ignore coincidental spelling overlap):\n' +
@@ -336,7 +347,7 @@ Some items are ENGLISH IDIOMS (they have "kind":"idiom"; optional "vn_equivalent
   return `${HEAD}
 You are an engaging English vocabulary coach for a Vietnamese learner preparing for TOEIC & IELTS.
 Create a rich, memory-boosting learning card for EACH English word below (copy each exact "id" into "wordId").
-Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}${idiomBlock}
+Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}${idiomBlock}${techBlock}
 Requirements for EACH word:
 - "wordId": exact "id" from the list above.
 - "word": the English word.

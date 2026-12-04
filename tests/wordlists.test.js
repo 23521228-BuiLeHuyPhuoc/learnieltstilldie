@@ -45,7 +45,8 @@ t('loadWordlistCatalog: album đề tài đứng đầu, sau đó kho thật dat
     assert.ok(a.mix[a.level] >= a.words.length - 2, 'album ' + a.album + ' phải gần 100% mức ' + a.level);
     assert.strictEqual(a.mix.other, 0, a.album);
   });
-  assert.ok(realCat.albums.every(a => a.mix && a.mix.total === a.words.length));
+  // Album Phỏng vấn IT (kind 'tech') là từ chuyên ngành nên không chấm mức CEFR.
+  assert.ok(realCat.albums.every(a => a.kind === 'tech' ? a.mix === undefined : (a.mix && a.mix.total === a.words.length)));
 
   // Không có thư mục người dùng: vẫn có album đề tài (nằm trong git), mức chỉ biết B1/B2.
   const onlyTopic = WL.loadWordlistCatalog(root, path.join(root, 'data', 'samples'));

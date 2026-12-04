@@ -11,6 +11,7 @@ const Content = require(path.join(ROOT, 'server', 'content.js'));
 const { validateCollocations } = require(path.join(ROOT, 'scripts', 'check-collocations.js'));
 const { validateIdioms } = require(path.join(ROOT, 'scripts', 'check-idioms.js'));
 const RnQuiz = require(path.join(ROOT, 'scripts', 'check-rn-quiz.js'));
+const ItVocab = require(path.join(ROOT, 'server', 'it-vocab.js'));
 
 const errors = [];
 const warns = [];
@@ -70,6 +71,12 @@ if (idioms) {
   collect(validateIdioms(idioms));
 }
 
+// ---------- Từ vựng phỏng vấn IT ----------
+const itVocab = load('data/wordlists/it-interview.json');
+if (itVocab) {
+  collect(ItVocab.validateItVocab(itVocab));
+}
+
 // ---------- Lý thuyết + trắc nghiệm React Native (data/rn-quiz) ----------
 let rnTotal = null;
 try {
@@ -93,5 +100,5 @@ if (process.argv.includes('--stale') && cardsDoc) {
 warns.forEach(w => console.log('⚠ ' + w));
 errors.forEach(e => console.log('✗ ' + e));
 const n = (cardsDoc && cardsDoc.cards ? cardsDoc.cards.length : 0);
-console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}.`);
+console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom, ${(itVocab && itVocab.items || []).length} từ phỏng vấn IT${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}.`);
 process.exitCode = errors.length ? 1 : 0;
