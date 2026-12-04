@@ -2043,3 +2043,48 @@ Người dùng báo nhiều câu C++ vượt mức intern/fresher và chưa sát
 - Mọi file trong `tests/` không có ✗ (33 file). `check-content.js` đạt. `tests/cv-interview.test.js` vẫn kiểm 119 + 69 thẻ, đủ câu hỏi Anh/Việt, thẻ JD đúng 4 ý chấm, nguồn https.
 - Quét câu hỏi và ý chấm của bộ cpp: không còn các từ vượt mức kể trên, trừ "NAPTR" (cố ý giữ ở mức biết tên trong `jd-net-dns`).
 - Server thử cổng 8784 (dữ liệu tạm): trang Đọc của Đa luồng có "Mutex vs semaphore", trang Diameter hiện tiêu đề mới.
+
+## Chấm từng ý chính của thẻ và phỏng vấn thử tự chọn chủ đề (2026-12-04 tối, Claude làm trực tiếp, commit `626d326`)
+
+Người học thấy phần chữa đáp án ở màn Luyện còn hời hợt, chấm chưa đúng nên không học được hết các ý. Họ cũng muốn phỏng vấn thử theo chủ đề tự chọn: dự án trong CV, C++ và JD Endava. Phiên trước commit xong nhưng chưa kịp ghi mục này, phiên sau ghi bù và kiểm lại.
+
+### Đã làm
+- **`server/prompts.js`, `grade_cv_answer`:**
+  - Chấm theo từng `key_point` của thẻ. AI trả về `ideas`, mỗi ý gồm `point`, `status` (`ok`, `partial`, `missing`, `wrong`, `extra`), `said` (câu người học đã nói), `explain_vi` (dạy lại ý đó, có ví dụ) và `say_en` (một câu tiếng Anh nên nói).
+  - Chấm chặt hơn: chỉ nhắc tên thuật ngữ thì là `partial`. Ý mà câu hỏi không hỏi thì là `extra` và không tính.
+  - `capScoreByIdeas`: điểm phải khớp bảng từng ý. Còn ý chưa `ok` thì tối đa 4; quá nửa số ý `missing`/`wrong` thì tối đa 3.
+  - `mistakes` chỉ còn những câu người học nói sai, không lặp lại ý thiếu. Câu mẫu `better_answer_en` (80–140 từ) phải đủ mọi ý.
+  - `covered` lấy các ý `ok`, `missing` lấy ý chưa đạt cộng lỗi. Kết quả kiểu cũ (`covered_vi`) vẫn đọc được.
+  - Đã thử model mạnh: chất lượng ngang model nhanh nhưng mất 61 giây so với 19 giây, nên giữ `tier: 'fast'`.
+  - `mock_reply`: câu thuộc dự án trong CV thì người phỏng vấn chỉ hỏi vặn về đúng dự án đó, không bịa chi tiết.
+- **`js/app.js`:**
+  - Khối "Chấm từng ý" (`ideasHtml`) ở màn Luyện và kết quả phỏng vấn thử. Ý chưa đạt mở sẵn, ý đúng gập lại, có nút loa cho `say_en`. Khi có bảng từng ý, khối lỗi đổi tên thành "Chỗ bạn nói sai".
+  - Kết quả cũ không có `ideas` vẫn hiện "Ý bạn đã đúng" và "Chữa từng lỗi" như trước.
+- **Phỏng vấn thử `#/phong-van-cv/thu`, nút chọn "Chương trình Endava" hoặc "Tự chọn chủ đề":**
+  - Tick chủ đề theo 3 nhóm: Dự án trong CV (AIPOWER, Travel Booking, CopyPro), C++ (Endava) với 12 chủ đề, JD Endava với 7 chủ đề. Mỗi nhóm có nút "Chọn cả nhóm" và "Bỏ cả nhóm".
+  - Chọn số câu: 5, 8, 10, 12 hoặc 15.
+  - Lựa chọn lưu ở localStorage: `tram.mockMode`, `tram.mockTopics`, `tram.mockN`.
+  - Lời mở đầu nêu đúng các phần đã chọn (`mockOpeningFor`). Buổi đang chạy lưu `custom: { topics, n }` trong `S.cvMock`.
+- **`js/core.js`:** thêm `MOCK_PICK_SIZES`, `MOCK_PICK_DEFAULT` (8), `mockPickTopics`, `mockPartOfCard` và `mockCustomAgenda`.
+  - `mockCustomAgenda` chia câu theo vòng cho các chủ đề đã chọn; chủ đề nào được lấy trước thì xoay theo ngày.
+  - Trong mỗi chủ đề, câu còn yếu (lần cuối dưới 4) hỏi trước, rồi tới câu chưa hỏi, cuối cùng là câu đã ổn. Bỏ câu kết `jd-hr-questions`.
+  - Buổi phỏng vấn xếp theo khối: dự án → C++ → JD → hành vi.
+  - `mockStats` có thêm phần `cv`.
+- **`css/app.css`:** thêm style cho `.idea-*` và `.mock-pick*`.
+  - Phiên ghi bù sửa thêm: trên khung hẹp, tên nhóm ở bảng chọn chủ đề bị bóp còn 1–2 chữ mỗi dòng. Giờ `.mock-pick-group-h` được xuống dòng; ở khung ≤ 600 px, tên nhóm nằm một dòng, hai nút chung dòng dưới.
+
+### Claude đã kiểm
+- `node --check` cho `js/app.js`, `js/core.js` và `server/prompts.js`. Mọi file trong `tests/` (33 file) không có ✗. `check-content.js` đạt.
+  - Có test `mockCustomAgenda`: chia đều, câu yếu trước, xếp theo khối, xoay theo ngày, chủ đề lạ ra rỗng.
+  - `tests/prompts.test.js` kiểm `ideas` và `capScoreByIdeas`.
+- Thử trên server cổng 8786 (dữ liệu thử, `agyPath` giả):
+  - Bảng chọn có 3 nhóm (3 + 12 + 7 chủ đề). Tick một ô, "Chọn cả nhóm" và nút số câu đều ghi đúng localStorage; dòng cuối đếm "13 chủ đề (131 câu có sẵn)".
+  - Bắt đầu với 13 chủ đề và 5 câu: được 5 câu C++ thuộc 5 chủ đề khác nhau, lời mở đầu "5 questions … about C++".
+  - Kết thúc sớm thì hiện màn kết quả.
+  - Khung 375 px không tràn ngang, khung máy tính vẫn để tên nhóm và hai nút trên một dòng. Console không lỗi.
+- **Chưa kiểm ở phiên ghi bù:** khối "Chấm từng ý" với kết quả chấm thật trên giao diện, vì không gọi AI.
+
+### Lưu ý
+- Chọn số câu ít hơn số chủ đề thì mỗi ngày chỉ một số chủ đề được hỏi, xoay theo ngày. Đây là cách chia theo vòng, không phải lỗi.
+- 8777 vẫn chạy `f831339`. Commit này có sửa `server/prompts.js` nên phải khởi động lại server. Hỏi người dùng trước, và kiểm không có lượt chấm nào đang chạy.
+- Hai file bàn giao tạm `docs/BAN-GIAO-giong-doc.md` và `docs/ban-giao-module-cpp-endava.md` (untracked) đã cũ: việc trong đó xong ở `f9995a3` và `bd2d57c`. Không commit, chờ người dùng quyết có xóa không.

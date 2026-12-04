@@ -8884,10 +8884,14 @@ pre.rn-q-code code {
 .mock-pick-group { margin-top: 10px; }
 .mock-pick-group-h {
   display: flex;
+  flex-wrap: wrap;            /* khung hẹp: tên nhóm giữ một dòng, hai nút xuống dòng dưới */
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   font-weight: 650;
   margin-bottom: 6px;
+}
+@media (max-width: 600px) {
+  .mock-pick-group-h .spacer { flex-basis: 100%; height: 0; }   /* hai nút cùng xuống một dòng */
 }
 .mock-pick-list {
   display: grid;
