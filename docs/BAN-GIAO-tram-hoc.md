@@ -1982,3 +1982,22 @@ Người dùng báo: bấm "Luyện 5 câu C++" mà vẫn bị hỏi lại câu 
   - Luyện `cpp`: 5 câu đều n=0 (cpp-core-headers, cpp-ptr-params…).
   - Ôn `on-cpp`: chỉ câu đã luyện.
   - Console không lỗi.
+
+## Thêm bài DSA Quick Sort (2026-12-04, Claude làm trực tiếp)
+
+Người dùng báo phần DSA chưa có bài sắp xếp Quick Sort và nhờ thêm vào.
+
+### Đã làm
+- **`data/dsa/problems.json`:** thêm bài #61 `quick-sort` ("Sắp xếp mảng bằng Quick Sort", Medium, hàm `quickSort(nums)` trả về mảng đã sắp xếp không giảm).
+  - Tag `two-pointers`, cùng nhóm với hai bài sắp xếp có sẵn `sort-colors` và `merge-sorted-arrays`. Không gắn `backtracking`, vì `cvDsaNewProblems` đếm đúng 20 bài theo 5 tag CV, gắn vào thì test `cv-interview` sai.
+  - Đề bài giải thích phân hoạch và đệ quy, cấm dùng hàm sắp xếp có sẵn (web không chặn được, chỉ ghi trong đề).
+  - 3 gợi ý theo nấc: khung đệ quy → phân hoạch Lomuto → chọn chốt giữa và chia 3 vùng khi có nhiều phần tử trùng (nối với bài "Sắp xếp mảng 3 màu").
+  - 13 test, 3 test ví dụ: mảng rỗng, 1 phần tử, đã sắp xếp, ngược, toàn phần tử bằng nhau, số âm, ±10^5, 40 số giả ngẫu nhiên và 30 số chỉ gồm -1/0/1.
+  - `solution_js` và `solution_cpp` dùng chốt giữa và phân hoạch 3 vùng.
+- **`js/app.js`:** hai chỗ ghi cứng "60 bài" giờ đếm theo số bài thật: đầu trang `#/dsa` và dòng DSA trong khối "Luyện thêm" của tab Phỏng vấn theo CV. Dòng sau cũng sửa "kế hoạch 14 ngày" thành lấy số ngày của `MOTOROLA_PLAN` (hiện là 15).
+
+### Claude đã kiểm
+- `check-dsa.js`: JS 61/61 bài, 683/683 test; C++ 36/36 bài, 408/408 test (có `quick-sort`). `check-content.js` đạt. Mọi file trong `tests/` không có ✗.
+- Nộp thử: Lomuto chốt giữa và Lomuto chốt cuối đều Accepted 13/13. Ba lời giải sai đều bị Wrong Answer: làm mất phần tử trùng (7/13), dùng `sort()` mặc định so theo chuỗi (10/13), lệch chỉ số khi đệ quy (9/13).
+- Server thử cổng 8785 (dữ liệu tạm): trang `#/dsa/quick-sort` hiển thị đủ đề, ví dụ, ràng buộc. Nộp C++ Lomuto trong web được Accepted 13/13. Đầu trang DSA ghi "Bộ 61 bài", tab CV ghi "61 bài, gồm các bài trong kế hoạch 15 ngày".
+- Cổng 8777 cache danh sách bài DSA khi khởi động (`dsaCatalogCache`), nên muốn thấy bài mới phải checkout commit mới ở `E:\ai-thucchien-hoc` rồi khởi động lại server.

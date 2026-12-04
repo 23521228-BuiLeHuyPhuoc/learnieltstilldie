@@ -12237,7 +12237,7 @@
       })),
     });
     view.innerHTML = page(`
-      ${head('DSA nộp code', 'Bộ 60 bài Easy/Medium tự viết bằng tiếng Việt cho phỏng vấn thực tập. Mặc định nộp bằng C++17 (biên dịch g++ trên máy), kèm JavaScript (Web Worker) và Python, có gợi ý 3 nấc và AI review.', 'Đi làm / Phỏng vấn')}
+      ${head('DSA nộp code', 'Bộ ' + problems.length + ' bài Easy/Medium tự viết bằng tiếng Việt cho phỏng vấn thực tập. Mặc định nộp bằng C++17 (biên dịch g++ trên máy), kèm JavaScript (Web Worker) và Python, có gợi ý 3 nấc và AI review.', 'Đi làm / Phỏng vấn')}
       ${renderTodayHereCard('dsa')}
       ${dsaReviewHtml}
       <div class="grid cols-3">
@@ -20281,7 +20281,7 @@
         ${stats.bySet.cpp.total ? `<a class="list-row" href="#/phong-van?track=cpp&lang=en"><div class="title"><b>Phỏng vấn hội thoại C++</b><span>AI hỏi kiến thức C++ cho vị trí C++ Intern (Endava), hỏi vặn thêm rồi tổng kết</span></div><span class="chev">${I('chevron-right')}</span></a>` : ''}
         <a class="list-row" href="#/luong-du-an"><div class="title"><b>Luồng dự án</b><span>Sắp xếp các bước của 13 luồng rồi kể lại bằng tiếng Anh</span></div>${flowDue ? `<span class="badge warn">${flowDue} cần ôn</span>` : ''}<span class="chev">${I('chevron-right')}</span></a>
         <a class="list-row" href="#/phong-van?track=project&lang=en"><div class="title"><b>Phỏng vấn theo code dự án</b><span>AI đọc code thật của Travel Booking, CopyPro rồi hỏi</span></div><span class="chev">${I('chevron-right')}</span></a>
-        <a class="list-row" href="#/dsa"><div class="title"><b>DSA</b><span>60 bài, gồm các bài trong kế hoạch 14 ngày</span></div><span class="chev">${I('chevron-right')}</span></a>
+        <a class="list-row" href="#/dsa"><div class="title"><b>DSA</b><span>${(DSA.problems || []).length} bài, gồm các bài trong kế hoạch ${MOTOROLA_PLAN && Array.isArray(MOTOROLA_PLAN.days) ? MOTOROLA_PLAN.days.length : 15} ngày</span></div><span class="chev">${I('chevron-right')}</span></a>
       </div>
     </section>`;
 
