@@ -11029,6 +11029,28 @@
   }
   const boMd = t => String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/[`*]/g, '');   // cho giọng đọc mẫu
 
+  // Chấm từng ý chính của thẻ (prompt grade_cv_answer, 4/12/2026): mỗi ý một dòng, có trạng thái, câu bạn nói,
+  // giải thích dạy lại ý đó và câu tiếng Anh nên nói. Ý chưa đạt mở sẵn, ý đúng gập lại cho gọn.
+  const IDEA_KIND = { ok: ['Đúng', 'ok', 'circle-check-big'], partial: ['Thiếu một phần', 'warn', 'circle-alert'], missing: ['Chưa nói', 'bad', 'circle-x'], wrong: ['Sai', 'bad', 'circle-alert'], extra: ['Thêm để học', 'soft', 'lightbulb'] };
+  function ideasHtml(list) {
+    const ideas = Array.isArray(list) ? list.filter(x => x && x.point && x.explain_vi) : [];
+    if (!ideas.length) return '';
+    const asked = ideas.filter(x => x.status !== 'extra');
+    const nOk = asked.filter(x => x.status === 'ok').length;
+    return `<div class="cvd-sec"><div class="cvd-sec-h">${I('list-checks')}Chấm từng ý<span class="spacer"></span><span class="small muted">${nOk}/${asked.length} ý đạt</span></div>
+      <div class="idea-list">${ideas.map((x, i) => {
+        const kd = IDEA_KIND[x.status] || IDEA_KIND.missing;
+        return `<details class="idea-item ${kd[1]}" ${x.status === 'ok' ? '' : 'open'}>
+          <summary><span class="badge ${kd[1]}">${I(kd[2])}${kd[0]}</span><b class="idea-point">${i + 1}. ${esc(x.point)}</b></summary>
+          <div class="idea-body">
+            ${x.said ? `<div class="mk-row"><b>Bạn nói:</b><div><q>${esc(x.said)}</q></div></div>` : ''}
+            <div class="mk-row ${x.status === 'ok' ? 'ok' : ''}"><b>${x.status === 'ok' ? 'Vì sao đúng:' : 'Ý này là:'}</b><div class="iv-md">${mdHtml(x.explain_vi)}</div></div>
+            ${x.say_en ? `<div class="mk-row"><b>Nói bằng tiếng Anh:</b><div><span class="mk-en">${esc(x.say_en)}</span> <button type="button" class="btn sm ghost" data-say="${esc(x.say_en)}" title="Nghe">${I('volume-2')}</button></div></div>` : ''}
+          </div>
+        </details>`;
+      }).join('')}</div></div>`;
+  }
+
   function renderReviewCard(card, review, lang, title) {
     if (!review) return '';
     if (review.lang === 'en' || review.lang === 'vi') lang = review.lang;
@@ -20201,7 +20223,7 @@
     const heroHtml = `<div class="card card-pad cvd-hero">
       ${setRow(C.CV_DRILL_ALL, 'Luyện {n} câu mới theo CV', stats.bySet.cv, true)}
       ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, 'Luyện {n} câu mới C++ & JD Endava', stats.bySet.cpp, false) : ''}
-      <a class="list-row cvd-mock" href="#/phong-van-cv/thu"><div class="title"><b>Phỏng vấn thử Endava (như thật)</b><span>Giới thiệu, C++, C/Linux, mạng/SIP, IMS/Diameter, hành vi · khoảng 30–40 phút · chấm và chữa sau khi xong</span></div><span class="chev">${I('chevron-right')}</span></a>
+      <a class="list-row cvd-mock" href="#/phong-van-cv/thu"><div class="title"><b>Phỏng vấn thử Endava (như thật)</b><span>Theo chương trình Endava hoặc tự chọn chủ đề (dự án trong CV, C++, JD) · khoảng 30–40 phút · chấm và chữa sau khi xong</span></div><span class="chev">${I('chevron-right')}</span></a>
       <ol class="cvd-steps">
         <li>Đọc câu hỏi (bấm loa để nghe)</li>
         <li>Trả lời bằng tiếng Anh hoặc tiếng Việt: gõ, hoặc bấm micro rồi nói</li>
@@ -20627,8 +20649,8 @@
         bodyHtml = `<div class="card card-pad cvd-res">
           <div class="cvd-score-row"><span class="cvd-score ${scCls}">${r.score}<small>/5</small></span><span class="cvd-comment iv-md">${mdInline(r.comment_vi)}</span></div>
           ${cvBoxText(it.cardId, today()) ? `<div class="cvd-box-note">${I('archive')}<span>${esc(cvBoxText(it.cardId, today()))}</span></div>` : ''}
-          ${covered.length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div>${listHtml(covered, 'ok')}</div>` : ''}
-          ${mistakes.length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Chữa từng lỗi</div>${mistakesHtml(mistakes)}</div>` : ''}
+          ${(r.ideas || []).length ? ideasHtml(r.ideas) : covered.length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div>${listHtml(covered, 'ok')}</div>` : ''}
+          ${mistakes.length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}${(r.ideas || []).length ? 'Chỗ bạn nói sai' : 'Chữa từng lỗi'}</div>${mistakesHtml(mistakes)}</div>` : ''}
           ${oldMissing}${oldWrong}
           ${fixes.length ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('pen-line')}Sửa tiếng Anh</div><ul class="cvd-list">${fixes.map(f => `<li><s>${esc(f.said)}</s> → <b>${esc(f.better)}</b>${f.why_vi ? ` <span class="small muted">(${esc(f.why_vi)})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
           ${viFirst ? modelVi + modelEn : modelEn + modelVi}
@@ -20748,8 +20770,27 @@
   // không chữa giữa chừng. Trả lời tiếng Anh hay tiếng Việt đều được (C.answerLang). Câu xong thì chấm ngầm (grade_cv_answer),
   // hết buổi mới hiện điểm, chữa từng lỗi, câu mẫu Anh–Việt và tổng kết (mock_summary). Câu chấm xong vào lịch Ôn tập như màn Luyện.
   // Buổi đang làm: S.cvMock; buổi đã xong: S.cvMocks (5 buổi gần nhất, mới nhất trước).
-  const MOCK_PART_LABEL = { open: 'Mở đầu', cpp: 'C++', jd: 'Linux, mạng & viễn thông', hr: 'Câu hỏi hành vi', close: 'Kết thúc' };
-  const MOCK_FOLLOWUPS = { open: 1, cpp: 2, jd: 2, hr: 1, close: 0 };
+  const MOCK_PART_LABEL = { open: 'Mở đầu', cv: 'Dự án trong CV', cpp: 'C++', jd: 'Linux, mạng & viễn thông', hr: 'Câu hỏi hành vi', close: 'Kết thúc' };
+  const MOCK_FOLLOWUPS = { open: 1, cv: 2, cpp: 2, jd: 2, hr: 1, close: 0 };
+  // Tự chọn chủ đề (4/12/2026): chế độ, chủ đề và số câu lưu ở localStorage để lần sau mở lại đúng lựa chọn cũ
+  const MOCK_MODE_KEY = 'tram.mockMode', MOCK_TOPICS_KEY = 'tram.mockTopics', MOCK_N_KEY = 'tram.mockN';
+  const mockPickOpts = () => {
+    let topics = [];
+    try { topics = JSON.parse(docLS(MOCK_TOPICS_KEY) || '[]'); } catch (e) { topics = []; }
+    const ok = new Set(C.mockPickTopics().map(tp => tp.id));
+    const n = Number(docLS(MOCK_N_KEY));
+    return {
+      custom: docLS(MOCK_MODE_KEY) === 'custom',
+      topics: (Array.isArray(topics) ? topics : []).filter(id => ok.has(id)),
+      n: C.MOCK_PICK_SIZES.includes(n) ? n : C.MOCK_PICK_DEFAULT,
+    };
+  };
+  const MOCK_PART_EN = { cv: 'the projects on your CV', cpp: 'C++', jd: 'Linux, networking and telecom', hr: 'how you work and learn' };
+  function mockOpeningFor(agenda) {
+    const parts = [...new Set(agenda.map(a => a.part))].filter(p => MOCK_PART_EN[p]).map(p => MOCK_PART_EN[p]);
+    const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : (parts[0] || 'your knowledge');
+    return `Hi, thanks for joining us today. I'm an engineer from the CSCF team at Endava. I have ${agenda.length} questions for you today, about ${list}. You can answer in English or Vietnamese. Let's start.`;
+  }
   const MOCK_OPENING = "Hi, thanks for joining us today. I'm an engineer from the CSCF team at Endava. We have about forty minutes: a short introduction, some C++ questions, then Linux, networking and telecom, and at the end you can ask us anything. You can answer in English or Vietnamese. Let's start.";
   const MOCK_CLOSING = { en: "That's all from my side. Thank you for your time today, we will get back to you soon.", vi: 'Phần của anh/chị tới đây là hết. Cảm ơn em đã dành thời gian hôm nay, bên mình sẽ liên hệ lại sớm.' };
   const MOCK_KEEP = 5;
@@ -20765,16 +20806,23 @@
   const mockSpeak = (text, lang) => mockSpeakSeq([[text, lang]]);
   const mockRecById = id => (S.cvMock && S.cvMock.id === id ? S.cvMock : (Array.isArray(S.cvMocks) ? S.cvMocks : []).find(m => m && m.id === id) || null);
 
+  // Trả về false khi không bắt đầu được (chưa chọn chủ đề nào, chủ đề không có câu)
   function mockStart() {
-    const agenda = C.mockAgenda(CARDS.cards, S.concepts, today());
-    if (!agenda.length) { toast('Chưa có thẻ C++/JD để phỏng vấn thử.', 'bad'); return; }
+    const pk = mockPickOpts();
+    if (pk.custom && !pk.topics.length) { toast('Chọn ít nhất một chủ đề để phỏng vấn nhé.', 'bad'); return false; }
+    const agenda = pk.custom
+      ? C.mockCustomAgenda(CARDS.cards, S.concepts, { topics: pk.topics, n: pk.n }, today())
+      : C.mockAgenda(CARDS.cards, S.concepts, today());
+    if (!agenda.length) { toast(pk.custom ? 'Các chủ đề đã chọn chưa có câu hỏi.' : 'Chưa có thẻ C++/JD để phỏng vấn thử.', 'bad'); return false; }
     const items = agenda.map(a => ({ cardId: a.cardId, part: a.part, q: '', turns: [], left: MOCK_FOLLOWUPS[a.part] || 0, state: 'ask' }));
     const first = cardFor(items[0].cardId);
     items[0].q = C.cardQuestion(first, 'en');
-    items[0].turns.push({ role: 'interviewer', text: MOCK_OPENING + ' ' + items[0].q, lang: 'en' });
-    S.cvMock = { id: 'mock-' + Date.now(), day: today(), startedAt: Date.now(), i: 0, phase: 'run', items };
+    items[0].turns.push({ role: 'interviewer', text: (pk.custom ? mockOpeningFor(agenda) : MOCK_OPENING) + ' ' + items[0].q, lang: 'en' });
+    S.cvMock = Object.assign({ id: 'mock-' + Date.now(), day: today(), startedAt: Date.now(), i: 0, phase: 'run', items },
+      pk.custom ? { custom: { topics: pk.topics.slice(), n: pk.n } } : {});
     save(true);
     mockSpeak(items[0].turns[0].text, 'en');
+    return true;
   }
 
   // Câu trả lời của người học cho một câu (gồm câu hỏi vặn) để chấm
@@ -20956,10 +21004,46 @@
 
     function introHtml() {
       const hist = (Array.isArray(S.cvMocks) ? S.cvMocks : []).filter(m => m && m.id);
-      const rows = hist.map(m => `<a class="list-row" href="#/phong-van-cv/thu?xem=${encodeURIComponent(m.id)}"><div class="title"><b>${esc(fmtDate(m.startedAt))}</b><span>${m.answered || 0}/${(m.items || []).length} câu đã trả lời${m.early ? ' · kết thúc sớm' : ''}</span></div>${m.avg ? `<span class="score-chip">${m.avg}<small>/5</small></span>` : ''}<span class="chev">${I('chevron-right')}</span></a>`).join('');
+      const rows = hist.map(m => `<a class="list-row" href="#/phong-van-cv/thu?xem=${encodeURIComponent(m.id)}"><div class="title"><b>${esc(fmtDate(m.startedAt))}</b><span>${m.answered || 0}/${(m.items || []).length} câu đã trả lời${m.custom ? ' · tự chọn chủ đề' : ''}${m.early ? ' · kết thúc sớm' : ''}</span></div>${m.avg ? `<span class="score-chip">${m.avg}<small>/5</small></span>` : ''}<span class="chev">${I('chevron-right')}</span></a>`).join('');
+      const pk = mockPickOpts();
+      const chosen = new Set(pk.topics);
+      // Bảng chọn chủ đề: dự án trong CV, C++ (Endava), JD Endava; mỗi chủ đề kèm số câu, đã luyện, điểm TB
+      const st = new Map(C.cvTopicStats(CARDS.cards, S.concepts, today()).topics.map(t => [t.id, t]));
+      const groups = [];
+      C.mockPickTopics().forEach(tp => {
+        const t = st.get(tp.id);
+        if (!t) return;
+        const gname = tp.project ? 'Dự án trong CV' : tp.group;
+        let g = groups.find(x => x.name === gname);
+        if (!g) { g = { name: gname, items: [] }; groups.push(g); }
+        g.items.push(t);
+      });
+      const nChosenCards = groups.reduce((a, g) => a + g.items.filter(t => chosen.has(t.id)).reduce((b, t) => b + t.total - (t.id === 'jd-hr' ? 1 : 0), 0), 0);
+      const pickHtml = pk.custom ? `<div class="card card-pad mock-pick">
+          <div class="small muted">Tick các chủ đề muốn bị hỏi. Câu được chia đều cho các chủ đề, câu bạn còn yếu được hỏi trước, rồi tới câu chưa hỏi.</div>
+          ${groups.map((g, gi) => `<div class="mock-pick-group" data-pick-g="${gi}">
+            <div class="mock-pick-group-h"><span>${esc(g.name)}</span><span class="spacer"></span>
+              <button type="button" class="btn sm ghost" data-act="mock-pick-group" data-g="${gi}" data-on="1">Chọn cả nhóm</button>
+              <button type="button" class="btn sm ghost" data-act="mock-pick-group" data-g="${gi}" data-on="0">Bỏ cả nhóm</button></div>
+            <div class="mock-pick-list">${g.items.map(t => `<label><input type="checkbox" data-mock-topic="${esc(t.id)}" ${chosen.has(t.id) ? 'checked' : ''}><span>${esc(t.title)}</span><span class="small muted">${t.total} câu${t.practiced ? ` · đã luyện ${t.practiced}${t.avg != null ? `, TB ${t.avg}` : ''}` : ''}</span></label>`).join('')}</div>
+          </div>`).join('')}
+          <div class="mock-pick-foot">
+            <span>Số câu</span>
+            <div class="seg">${C.MOCK_PICK_SIZES.map(n => `<button type="button" class="${n === pk.n ? 'on' : ''}" data-act="mock-n" data-v="${n}">${n}</button>`).join('')}</div>
+            <span class="small muted">${pk.topics.length ? `Đã chọn ${pk.topics.length} chủ đề (${nChosenCards} câu có sẵn)${nChosenCards < pk.n ? `, buổi này sẽ có ${nChosenCards} câu` : ''}` : 'Chưa chọn chủ đề nào'}</span>
+          </div>
+        </div>` : '';
+      const modeHtml = `<div class="seg mock-mode" style="margin-bottom:12px">
+          <button type="button" class="${pk.custom ? '' : 'on'}" data-act="mock-mode" data-v="endava">Chương trình Endava</button>
+          <button type="button" class="${pk.custom ? 'on' : ''}" data-act="mock-mode" data-v="custom">Tự chọn chủ đề</button>
+        </div>`;
       return `${backBar}
         <div class="page-head"><div class="eyebrow">Phỏng vấn thử · C++ Intern Endava (nhóm CSCF/IMS)</div><h1>Phỏng vấn thử như thật</h1>
-          <p>Khoảng 10 câu, 30–40 phút: giới thiệu và Why Endava → 3 câu C++ → C/Linux → mạng/SIP → IMS/Diameter → một câu hành vi → "Bạn có câu hỏi gì không?".</p></div>
+          <p>${pk.custom
+            ? `Tự chọn chủ đề: dự án trong CV, C++ và JD Endava. ${pk.n} câu, khoảng ${Math.round(pk.n * 3.5)} phút, hỏi theo khối dự án → C++ → Linux/mạng/viễn thông → hành vi.`
+            : 'Khoảng 10 câu, 30–40 phút: giới thiệu và Why Endava → 3 câu C++ → C/Linux → mạng/SIP → IMS/Diameter → một câu hành vi → "Bạn có câu hỏi gì không?".'}</p></div>
+        ${modeHtml}
+        ${pickHtml}
         <div class="card card-pad mock-rules">
           <ul class="cvd-list">
             <li>Người phỏng vấn trung lập như thật: <b>không chữa bài giữa chừng</b>, trả lời mơ hồ hay sai thì bị <b>hỏi vặn</b> (tối đa 2 lần mỗi câu kỹ thuật).</li>
@@ -21029,8 +21113,8 @@
         const en = r.better_answer_en ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('message-square')}Câu trả lời mẫu tiếng Anh ${sayBtn(r.better_answer_en, 'en')}</div><div class="cvd-model iv-md">${mdHtml(r.better_answer_en)}</div></div>` : '';
         const vi = r.better_answer_vi ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('message-square')}Câu trả lời mẫu tiếng Việt ${sayBtn(r.better_answer_vi, 'vi')}</div><div class="cvd-model iv-md">${mdHtml(r.better_answer_vi)}</div></div>` : '';
         body = `<div class="cvd-comment iv-md">${mdHtml(r.comment_vi || '')}</div>
-          ${(r.covered || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div>${listHtml(r.covered, 'ok')}</div>` : ''}
-          ${(r.mistakes || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Chữa từng lỗi</div>${mistakesHtml(r.mistakes)}</div>` : ''}
+          ${(r.ideas || []).length ? ideasHtml(r.ideas) : (r.covered || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div>${listHtml(r.covered, 'ok')}</div>` : ''}
+          ${(r.mistakes || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}${(r.ideas || []).length ? 'Chỗ bạn nói sai' : 'Chữa từng lỗi'}</div>${mistakesHtml(r.mistakes)}</div>` : ''}
           ${fixes.length ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('pen-line')}Sửa tiếng Anh</div><ul class="cvd-list">${fixes.map(f => `<li><s>${esc(f.said)}</s> → <b>${esc(f.better)}</b>${f.why_vi ? ` <span class="small muted">(${esc(f.why_vi)})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
           ${it.lang === 'vi' ? vi + en : en + vi}`;
       } else if (it.gradeErr) {
@@ -21145,12 +21229,22 @@
       if (!b) return;
       const act = b.dataset.act;
       const m = current();
+      if (act === 'mock-mode') { ghiLS(MOCK_MODE_KEY, b.dataset.v === 'custom' ? 'custom' : ''); return render(); }
+      if (act === 'mock-n') { ghiLS(MOCK_N_KEY, String(Number(b.dataset.v) || '')); return render(); }
+      if (act === 'mock-pick-group') {
+        const boxes = $$(`[data-pick-g="${Number(b.dataset.g)}"] [data-mock-topic]`);
+        const ids = new Set(mockPickOpts().topics);
+        boxes.forEach(x => { if (b.dataset.on === '1') ids.add(x.dataset.mockTopic); else ids.delete(x.dataset.mockTopic); });
+        ghiLS(MOCK_TOPICS_KEY, JSON.stringify([...ids]));
+        return render();
+      }
       if (act === 'mock-start' || act === 'mock-again') {
+        if (act === 'mock-again' && mockPickOpts().custom && !mockPickOpts().topics.length) { location.hash = '#/phong-van-cv/thu'; return; }
         if (S.cvMock && S.cvMock.phase === 'run' && !confirm('Đang có một buổi phỏng vấn thử chưa xong. Bỏ buổi đó và bắt đầu buổi mới?')) return;
         if (S.cvMock && S.cvMock.phase === 'run') S.cvMock = null;
         // Buổi đang chờ chấm (đã kết thúc) thì cất vào danh sách trước khi mở buổi mới
         if (S.cvMock) { S.cvMocks = [S.cvMock].concat((Array.isArray(S.cvMocks) ? S.cvMocks : []).filter(x => x && x.id !== S.cvMock.id)).slice(0, MOCK_KEEP); S.cvMock.phase = 'done'; S.cvMock = null; }
-        mockStart();
+        if (!mockStart()) return render();
         shownId = '';
         if (xem) { location.hash = '#/phong-van-cv/thu'; return; }
         return render();
@@ -21183,6 +21277,15 @@
       }
       if (act === 'mock-regrade') { const it = m.items[Number(b.dataset.i)]; if (it) { it.gradeErr = ''; mockGrade(m, it); render(); } return; }
       if (act === 'mock-resum') { m.summaryErr = ''; mockSummarize(m); return render(); }
+    };
+    // Tick/bỏ tick một chủ đề của chế độ tự chọn
+    view.onchange = e => {
+      const cb = e.target.closest('[data-mock-topic]');
+      if (!cb) return;
+      const ids = new Set(mockPickOpts().topics);
+      if (cb.checked) ids.add(cb.dataset.mockTopic); else ids.delete(cb.dataset.mockTopic);
+      ghiLS(MOCK_TOPICS_KEY, JSON.stringify([...ids]));
+      render();
     };
   }
 

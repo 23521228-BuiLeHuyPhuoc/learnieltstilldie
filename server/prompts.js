@@ -134,6 +134,31 @@ function cleanMistakes(list) {
       example: str(m.example, 900),
     }));
 }
+// Chấm từng ý chính của thẻ (4/12/2026, người học: "chữa đáp án hời hợt, chưa chấm đúng để tui học hỏi ý").
+const IDEA_STATUS = ['ok', 'partial', 'missing', 'wrong', 'extra'];
+function cleanIdeas(list) {
+  const str = (v, n) => (isStr(v) ? v.trim().slice(0, n) : '');
+  return arr(list).filter(x => x && typeof x === 'object' && isStr(x.point) && isStr(x.explain_vi))
+    .slice(0, 8)
+    .map(x => ({
+      point: str(x.point, 200),
+      status: IDEA_STATUS.includes(x.status) ? x.status : (isStr(x.said) ? 'partial' : 'missing'),
+      said: str(x.said, 300),
+      explain_vi: str(x.explain_vi, 1400),
+      say_en: str(x.say_en, 400),
+    }));
+}
+// Điểm phải khớp bảng từng ý: còn ý chưa đạt thì không được 5; quá nửa số ý chưa có hoặc sai thì tối đa 3.
+function capScoreByIdeas(score, ideas) {
+  const asked = ideas.filter(x => x.status !== 'extra');   // ý câu hỏi không hỏi thì không tính
+  if (!asked.length) return score;
+  const bad = asked.filter(x => x.status === 'missing' || x.status === 'wrong').length;
+  const notOk = asked.filter(x => x.status !== 'ok').length;
+  let cap = 5;
+  if (notOk > 0) cap = 4;
+  if (bad * 2 > asked.length) cap = 3;
+  return Math.min(score, cap);
+}
 function normStep(step, level) {
   const n = Math.round(Number(step));
   if (n >= 1 && n <= 4) return n;
@@ -1393,6 +1418,7 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
 
   // Luyện thẻ CV (#/phong-van-cv/luyen): người học trả lời một câu hỏi phỏng vấn (tiếng Anh hoặc tiếng Việt), chấm 1 lượt.
   // 3/12/2026 (người học ôn gấp cho Endava): chữa từng lỗi chi tiết (mistakes), câu trả lời mẫu đủ cả tiếng Anh và tiếng Việt.
+  // 4/12/2026: chấm từng ý chính của thẻ (ideas). Đã thử model mạnh: chất lượng ngang model nhanh nhưng 61 giây so với 19 giây, nên giữ fast.
   grade_cv_answer: {
     tier: 'fast',
     // Thẻ track cpp: vai C++ Intern Endava (nhóm CSCF). Thẻ jd-*: chủ đề theo JD (C, Linux, mạng, SIP/IMS/Diameter, hành vi).
@@ -1412,8 +1438,9 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
         ? `You are a friendly senior engineer interviewing a Vietnamese final-year student for ${CPP_ENDAVA_ROLE}. ${jd ? jdScopeRule(c) : 'The question checks C++ knowledge (C++17/20), not the student\'s projects.\n' + CPP_ONLY_RULE}`
         : `You are a friendly senior engineer interviewing a Vietnamese final-year student for a Software Engineer Intern role (Motorola Solutions). The question is about a technology or project on the student's CV.`;
       const refHead = cpp
-        ? 'Reference card (core facts for this question; use it to check correctness, NOT as a word-for-word checklist):'
-        : "Reference card (facts about the student's real projects and the technology; use it to check correctness, NOT as a word-for-word checklist):";
+        ? 'Reference card (core facts for this question; its "key_points" are the grading rubric, see IDEA CHECK):'
+        : "Reference card (facts about the student's real projects and the technology; its \"key_points\" are the grading rubric, see IDEA CHECK):";
+      const kps = (Array.isArray(c.key_points) ? c.key_points : []).filter(isStr).slice(0, 8);
       const factRule = hr
         ? '- Never invent experiences, numbers or projects; personal details the student did not give stay as [your detail].'
         : cpp
@@ -1425,31 +1452,40 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
       const betterRule = hr
         ? '"better_answer_en": a natural spoken answer (70-120 words) built from the student\'s answer plus the reference card, first person, clear structure (STAR for stories). Do NOT invent projects, jobs, numbers or experience; write [your detail] where needed.'
         : cpp
-          ? '"better_answer_en": a natural spoken answer (70-120 words) the student could say in the interview, built from the student\'s answer plus the reference card: the idea clearly, then a short use case or tiny code idea in words. Do NOT invent projects, jobs or experience the student did not mention.'
-          : '"better_answer_en": a natural spoken answer (70-120 words) the student could say in the interview, built from the student\'s answer plus the reference card, first person when talking about the student\'s projects. Use only facts from the reference card.';
+          ? '"better_answer_en": a natural spoken answer (80-140 words) the student could say in the interview, built from the student\'s answer plus the reference card: it must cover EVERY key point of the idea check in a natural order, then a short use case or tiny code idea in words. Do NOT invent projects, jobs or experience the student did not mention.'
+          : '"better_answer_en": a natural spoken answer (80-140 words) the student could say in the interview, built from the student\'s answer plus the reference card, covering EVERY key point of the idea check, first person when talking about the student\'s projects. Use only facts from the reference card.';
       return `${HEAD}
 ${intro}
 The student answered in ${vi ? 'VIETNAMESE (grade the knowledge only; do not judge English)' : 'ENGLISH'}. Both languages are allowed in this practice: never lower the score because of the language chosen.
-Write every explanation field (covered_vi, mistakes.why_vi, mistakes.fix_vi, comment_vi) in ${LN}, the language the student used.
+Write every explanation field (ideas.point, ideas.explain_vi, mistakes.why_vi, mistakes.fix_vi, comment_vi) in ${LN}, the language the student used.
 Interview question: "${String(c.question || c.concept || '').slice(0, 400)}"
-${isStr(c.question) ? 'Judge the answer against exactly what this question asks: a reference point the question does not ask for is a bonus, never a missing idea.\n' : ''}${refHead}
+${isStr(c.question) ? 'Judge the answer against exactly what this question asks: a reference point the question does not ask for is a bonus, never a missing idea (status "extra" in the idea check).\n' : ''}${refHead}
 ${JSON.stringify(ref)}
 Student's answer:
 """${String(answer || '').slice(0, 3000)}"""
 GRADING RULES:
-- Judge understanding and correctness. Accept the student's own words, Vietnamese/English mixing, informal terms, typos and speech-to-text errors; a key idea counts as covered if its core is clearly there. Read charitably.
+- Judge understanding and correctness, not wording. Accept the student's own words, Vietnamese/English mixing, informal terms, typos and speech-to-text errors.
+- Be precise, not generous: an idea counts as "ok" only if the student actually STATES it (what it is and, when the key point says so, why or when). Only naming a term, a keyword without meaning, or a hint is "partial". Never give credit for something the student did not say.
 ${levelRule}${factRule}
-- "score": integer 1-5 (5 = correct and complete for what was asked, clearly explained; 4 = correct with one small gap; 3 = right direction but an important part is missing or vague; 2 = mostly wrong or very vague, small correct piece; 1 = empty, off-topic, "I don't know" or wrong).
-- "covered_vi": 0-5 short ${LN} phrases naming what the student got right ([] if nothing).
+IDEA CHECK (the main part of the feedback, so the student learns every idea of a full answer):
+${kps.map((k, i) => `  ${i + 1}. ${k}`).join('\n')}
+- "ideas": exactly ${kps.length || 'one'} item(s), one per key point above, same order. Each item:
+  {"point": the idea in 4-12 ${LN} words (keep English technical terms),
+   "status": "ok" (clearly stated and correct) | "partial" (only mentioned, vague, or half of it) | "missing" (not in the answer) | "wrong" (the student said something incorrect about it) | "extra" (the question clearly does not ask for it and the student did not say it: still teach it, it never lowers the score),
+   "said": the exact phrase from the student's answer about this idea, copied word for word (max 20 words); "" when missing,
+   "explain_vi": teach this idea in 3-5 short ${LN} sentences, like a mentor: (1) for partial/wrong, start from what the student said and name exactly what was lacking or wrong; for ok, confirm in one sentence what was good; (2) state the idea fully and correctly; (3) say WHY it is so: the rule or mechanism behind it, or what goes wrong (bug, crash, wrong result) without it; (4) one concrete use case or tiny example. Gloss English terms the first time,
+   "say_en": ONE natural English sentence to say this idea in the interview}.
+- "score": integer 1-5, consistent with the idea check (5 = every idea ok and clearly explained; 4 = all ideas there, at most one partial or a small imprecision; 3 = about half the ideas (a partial counts as half), or an important idea missing or vague; 2 = mostly wrong or very vague, small correct piece; 1 = empty, off-topic, "I don't know" or wrong).
 - ${MISTAKES_SPEC(codeLang, vi)}
-  Explain each mistake like a patient mentor talking to a stressed student who has the interview in two weeks: start from exactly what they said, make the reason concrete, never vague (${vi ? '"chưa đủ ý"' : '"not complete"'} alone is not an explanation).
+  In this task "mistakes" is ONLY for statements the student actually SAID that are factually wrong or would mislead the interviewer ("said" must be non-empty; kind "wrong" or "vague"), with a code example when it helps. Missing, incomplete or merely vague ideas are already explained in "ideas": never repeat them here. Usually 0-2 items; [] when nothing said is wrong.
+  Explain each mistake like a patient mentor talking to a stressed student who has the interview soon: start from exactly what they said, make the reason concrete, never vague (${vi ? '"chưa đủ ý"' : '"not complete"'} alone is not an explanation).
 - "english_fixes": ${vi ? '[] (the student answered in Vietnamese)' : 'up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English, "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty'}.
 - ${betterRule}
 - "better_answer_vi": ${VI_ANSWER_RULE}.
 - "comment_vi": 1-2 short, encouraging, concrete ${LN} sentences: the overall verdict and the ONE thing to fix first.
 ${explainRules(vi ? 'vi' : 'en', 'medium')}
 Return ONLY a JSON object:
-{"score": integer 1-5, "covered_vi": [string], "mistakes": [{"said": string, "kind": string, "why_vi": string, "fix_vi": string, "fix_en": string, "example": string}], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "better_answer_en": string, "better_answer_vi": string, "comment_vi": string}`;
+{"score": integer 1-5, "ideas": [{"point": string, "status": "ok"|"partial"|"missing"|"wrong"|"extra", "said": string, "explain_vi": string, "say_en": string}], "mistakes": [{"said": string, "kind": string, "why_vi": string, "fix_vi": string, "fix_en": string, "example": string}], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "better_answer_en": string, "better_answer_vi": string, "comment_vi": string}`;
     },
     validate: out => {
       need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu kết quả chấm');
@@ -1459,13 +1495,17 @@ Return ONLY a JSON object:
       need(isStr(out.better_answer_vi), 'Thiếu câu trả lời mẫu tiếng Việt');
       const strs = (v, n, len) => arr(v).filter(isStr).map(x => x.trim().slice(0, len)).filter(Boolean).slice(0, n);
       const mistakes = cleanMistakes(out.mistakes);
-      if (score <= 3) need(mistakes.length > 0, 'Điểm dưới 4 phải chỉ ra ít nhất một lỗi kèm giải thích');
+      const ideas = cleanIdeas(out.ideas);
+      const weakIdeas = ideas.filter(x => x.status !== 'ok' && x.status !== 'extra');
+      if (score <= 3) need(mistakes.length > 0 || weakIdeas.length > 0, 'Điểm dưới 4 phải chỉ ra ít nhất một lỗi hoặc ý còn thiếu kèm giải thích');
       return {
-        score,
-        covered: strs(out.covered_vi !== undefined ? out.covered_vi : out.covered, 6, 200),
+        score: capScoreByIdeas(score, ideas),
+        // Ý đã đúng: lấy từ bảng từng ý; kết quả kiểu cũ (covered_vi) vẫn đọc được
+        covered: ideas.length ? ideas.filter(x => x.status === 'ok').map(x => x.point).slice(0, 8) : strs(out.covered_vi !== undefined ? out.covered_vi : out.covered, 6, 200),
+        ideas,
         mistakes,
         // missing: tóm tắt ý cần sửa (tiếng Việt) để lưu vào lịch ôn của thẻ; wrong để bản cũ còn đọc được
-        missing: mistakes.map(m => m.fix_vi || m.why_vi).filter(Boolean).slice(0, 4),
+        missing: weakIdeas.map(x => x.point).concat(mistakes.map(m => m.fix_vi || m.why_vi)).filter(Boolean).slice(0, 4),
         wrong: [],
         english_fixes: arr(out.english_fixes)
           .filter(x => x && typeof x === 'object' && isStr(x.said) && isStr(x.better))
@@ -1498,7 +1538,7 @@ Behave exactly like a real interviewer in the middle of the interview:
 - Neutral and polite. NEVER teach, NEVER give or hint the correct answer, NEVER say whether the answer was right or wrong, no praise beyond a short neutral acknowledgement ("Okay.", "I see, thanks.", ${vi ? '"Ừ, cảm ơn em."' : '"Alright."'}).
 - The candidate may answer in English or Vietnamese. Speak ${vi ? 'VIETNAMESE (the candidate just answered in Vietnamese; keep English technical terms)' : 'ENGLISH'}.
 Reference card for the current question (for you only, never quote it): ${JSON.stringify(cardRefObj(c, true))}
-Conversation for the current question:
+${c.track === 'cv' ? "This question is about a project on the candidate's own CV; the card holds the real facts of that project. Follow-ups stay on that project (how it works, why it was built that way, a problem they solved); never invent details about it.\n" : ''}Conversation for the current question:
 ${(turns || []).map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + String(t.text || '').slice(0, 1500)).join('\n')}
 Follow-ups left for this question: ${left}.
 Decide "action":

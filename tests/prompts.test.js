@@ -98,7 +98,7 @@ t('update_study_plan: prompt thật với đủ ngữ pháp + toàn bộ kho th�
 
 t('grade_cv_answer: tier fast, prompt có câu hỏi + ý chính + câu trả lời, validate lọc rác và ép điểm', () => {
   const spec = TASKS.grade_cv_answer;
-  assert.strictEqual(spec.tier, 'fast');
+  assert.strictEqual(spec.tier, 'fast', 'model mạnh chấm ngang mà chậm gấp 3 (thử 4/12/2026)');
   const card = { id: 'cvt-tq-stale-gc', concept: 'TanStack Query: staleTime vs gcTime', summary: 'x', key_points: ['staleTime is how long data counts as fresh.'], pitfalls: ['Nhầm hai khái niệm'], applies_to: 'CopyPro' };
   const pr = spec.prompt({ card, answer: 'staleTime means data is fresh for some time' });
   assert.ok(pr.includes('TanStack Query: staleTime vs gcTime') && pr.includes('staleTime is how long data counts as fresh.') && pr.includes('data is fresh for some time'));
@@ -136,6 +136,42 @@ t('grade_cv_answer: tier fast, prompt có câu hỏi + ý chính + câu trả l�
   assert.ok(pr.includes('never lower the score because of the language chosen'));
   // Thẻ CV vẫn là vai Motorola, không nhắc Endava
   assert.ok(pr.includes('Motorola Solutions') && !pr.includes('Endava'));
+});
+
+t('grade_cv_answer: chấm từng ý chính của thẻ (ideas), điểm khớp bảng từng ý, ý thiếu không lặp ở mistakes', () => {
+  const spec = TASKS.grade_cv_answer;
+  const card = { id: 'cpp-ptr-vs-ref', track: 'cpp', concept: 'Pointer vs reference', question: 'What is the difference between a pointer and a reference?', summary: 'x',
+    key_points: ['A reference is an alias and cannot be null.', 'A pointer stores an address and can be nullptr.', 'Use references for required parameters.'], pitfalls: ['y'] };
+  const pr = spec.prompt({ card, answer: 'pointer can be null' });
+  // Mỗi ý chính là một dòng của thang chấm, AI phải trả đúng 3 mục theo thứ tự
+  assert.ok(pr.includes('IDEA CHECK') && pr.includes('1. A reference is an alias and cannot be null.') && pr.includes('3. Use references for required parameters.'));
+  assert.ok(pr.includes('"ideas": exactly 3 item(s)'));
+  assert.ok(pr.includes('Be precise, not generous') && !pr.includes('Read charitably'));
+  assert.ok(pr.includes('are already explained in "ideas": never repeat them here'));
+  assert.ok(pr.includes('cover EVERY key point'));
+  assert.ok(pr.includes('"extra"'), 'ý câu hỏi không hỏi: vẫn dạy nhưng không trừ điểm');
+  const base = { better_answer_en: 'a', better_answer_vi: 'b', comment_vi: 'c' };
+  const idea = (status, extra) => Object.assign({ point: 'ý ' + status, status, said: '', explain_vi: 'Giải thích ' + status, say_en: 'Say it.' }, extra);
+  // Đủ 3 ý đúng: giữ điểm 5, covered lấy từ ideas
+  const ok = spec.validate(Object.assign({ score: 5, ideas: [idea('ok'), idea('ok'), idea('ok')], mistakes: [] }, base));
+  assert.strictEqual(ok.score, 5);
+  assert.deepStrictEqual(ok.covered, ['ý ok', 'ý ok', 'ý ok']);
+  assert.strictEqual(ok.ideas.length, 3);
+  // Còn một ý partial: không được 5
+  assert.strictEqual(spec.validate(Object.assign({ score: 5, ideas: [idea('ok'), idea('ok'), idea('partial', { said: 'pointer can be null' })] }, base)).score, 4);
+  // Quá nửa số ý chưa có: tối đa 3, và missing (ghi vào lịch ôn) nêu các ý đó
+  const low = spec.validate(Object.assign({ score: 5, ideas: [idea('ok'), idea('missing'), idea('wrong', { said: 'x' })] }, base));
+  assert.strictEqual(low.score, 3);
+  assert.deepStrictEqual(low.missing.slice(0, 2), ['ý missing', 'ý wrong']);
+  // Ý "extra" (câu hỏi không hỏi) không làm giảm điểm
+  assert.strictEqual(spec.validate(Object.assign({ score: 5, ideas: [idea('ok'), idea('ok'), idea('extra')] }, base)).score, 5);
+  // Điểm thấp mà chỉ có ý thiếu (không có câu sai) vẫn hợp lệ; mục ý rác bị bỏ, trạng thái lạ được đoán
+  const v = spec.validate(Object.assign({ score: 2, ideas: [idea('missing'), { point: 'x' }, { point: 'y', status: 'zz', said: 'abc', explain_vi: 'e' }], mistakes: [] }, base));
+  assert.strictEqual(v.ideas.length, 2);
+  assert.strictEqual(v.ideas[1].status, 'partial');
+  assert.throws(() => spec.validate(Object.assign({ score: 2, ideas: [idea('ok')], mistakes: [] }, base)), /ít nhất một lỗi/);
+  // Kết quả kiểu cũ (không có ideas) vẫn qua
+  assert.deepStrictEqual(spec.validate(Object.assign({ score: 4, covered_vi: ['a'] }, base)).ideas, []);
 });
 
 t('grade_cv_answer với thẻ C++ (track cpp): vai C++ Intern Endava, chỉ C++, mức intern, không bịa dự án, gửi kèm ví dụ code', () => {

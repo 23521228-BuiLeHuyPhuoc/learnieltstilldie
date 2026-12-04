@@ -502,6 +502,47 @@ t('mockAgenda: 10 câu đúng thứ tự phần, không trùng, mỗi khối kh�
   assert.deepStrictEqual(C.mockAgenda([], {}, k), []);
 });
 
+t('mockCustomAgenda: tự chọn chủ đề (dự án CV, C++, JD), đủ số câu, chia đều, câu yếu trước, xếp theo khối', () => {
+  const cards = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'cards', 'cards.json'), 'utf8')).cards;
+  const k = '2026-12-05';
+  // Danh sách chọn được: 3 dự án trong CV + mọi chủ đề track cpp, không có chủ đề kiến thức cvt-* đang ẩn
+  const pick = C.mockPickTopics().map(tp => tp.id);
+  assert.ok(['aipower', 'travel', 'copypro', 'cpp-ptr', 'cpp-conc', 'jd-sip', 'jd-hr'].every(id => pick.includes(id)));
+  assert.ok(!pick.includes('react') && !pick.includes('js'));
+  // Chọn 1 dự án + 2 chủ đề C++ + 1 JD, 8 câu: chia vòng nên mỗi chủ đề có 2 câu
+  const ag = C.mockCustomAgenda(cards, {}, { topics: ['cpp-mem', 'copypro', 'jd-sip', 'cpp-ptr', 'khong-co'], n: 8 }, k);
+  assert.strictEqual(ag.length, 8);
+  assert.strictEqual(new Set(ag.map(x => x.cardId)).size, 8, 'không trùng câu');
+  const tpOf = x => C.cvTopicOfCard(x.cardId).id;
+  ['copypro', 'cpp-mem', 'cpp-ptr', 'jd-sip'].forEach(id => assert.strictEqual(ag.filter(x => tpOf(x) === id).length, 2, id));
+  // Theo khối: dự án → C++ → JD, phần gắn đúng
+  assert.deepStrictEqual(ag.map(x => x.part), ['cv', 'cv', 'cpp', 'cpp', 'cpp', 'cpp', 'jd', 'jd']);
+  assert.deepStrictEqual([...new Set(ag.map(tpOf))], ['copypro', 'cpp-ptr', 'cpp-mem', 'jd-sip']);
+  // Số câu lẻ: chủ đề được thêm câu xoay theo ngày, vẫn đủ số
+  assert.strictEqual(C.mockCustomAgenda(cards, {}, { topics: ['cpp-mem', 'cpp-ptr', 'jd-sip'], n: 5 }, k).length, 5);
+  // Câu yếu (lần cuối < 4) của chủ đề được hỏi trước, câu đã ổn xếp sau câu chưa hỏi
+  const mem = cards.filter(c => c.id.startsWith('cpp-mem-')).map(c => c.id);
+  const one = C.mockCustomAgenda(cards, {}, { topics: ['cpp-mem'], n: 1 }, k)[0].cardId;
+  const weak = mem.find(id => id !== one);
+  const concepts = { [weak]: { n: 1, last: 2, day: '2026-12-04' }, [one]: { n: 2, last: 5, day: '2026-12-04' } };
+  const ag2 = C.mockCustomAgenda(cards, concepts, { topics: ['cpp-mem'], n: 3 }, k).map(x => x.cardId);
+  assert.strictEqual(ag2[0], weak);
+  assert.ok(!ag2.includes(one));
+  // Hỏi nhiều hơn số thẻ có: lấy hết; câu kết "Bạn có câu hỏi gì" không bị lấy; câu hành vi xếp cuối
+  const hr = C.mockCustomAgenda(cards, {}, { topics: ['jd-hr', 'cpp-tmpl'], n: 30 }, k);
+  assert.ok(!hr.some(x => x.cardId === 'jd-hr-questions'));
+  assert.strictEqual(hr.length, cards.filter(c => c.track === 'cpp' && (c.id.startsWith('jd-hr-') || c.id.startsWith('cpp-tmpl-'))).length - 1);
+  assert.strictEqual(hr[0].part, 'cpp');
+  assert.strictEqual(hr[hr.length - 1].part, 'hr');
+  // Không chọn gì hoặc chủ đề lạ: rỗng; ngày khác đổi câu
+  assert.deepStrictEqual(C.mockCustomAgenda(cards, {}, { topics: [] }, k), []);
+  assert.deepStrictEqual(C.mockCustomAgenda(cards, {}, { topics: ['react'] }, k), []);
+  const days = ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08'].map(d => C.mockCustomAgenda(cards, {}, { topics: ['cpp-stl'], n: 3 }, d).map(x => x.cardId).join(','));
+  assert.ok(new Set(days).size >= 2, 'câu phải xoay theo ngày');
+  assert.strictEqual(C.mockPartOfCard('cv-cp-x'), 'cv');
+  assert.strictEqual(C.mockPartOfCard('jd-hr-intro'), 'hr');
+});
+
 t('mockStats: điểm trung bình chung, theo phần, câu yếu; câu chưa trả lời không tính', () => {
   const st = C.mockStats([
     { cardId: 'a', part: 'open', answered: true, score: 4 },
@@ -513,7 +554,7 @@ t('mockStats: điểm trung bình chung, theo phần, câu yếu; câu chưa tr�
     null, { part: 'cpp', score: 5 },
   ]);
   assert.deepStrictEqual([st.n, st.answered, st.scored, st.avg], [6, 5, 4, 3]);
-  assert.deepStrictEqual(st.byPart, { open: 4, cpp: 3.5, jd: 1, hr: null, close: null });
+  assert.deepStrictEqual(st.byPart, { open: 4, cv: null, cpp: 3.5, jd: 1, hr: null, close: null });
   assert.deepStrictEqual(st.weak, ['b', 'd']);
   assert.strictEqual(C.mockStats(undefined).avg, null);
 });

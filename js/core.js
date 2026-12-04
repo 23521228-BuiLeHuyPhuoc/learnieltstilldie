@@ -7885,13 +7885,61 @@
     });
     return out;
   }
+  // Phỏng vấn thử tự chọn chủ đề (yêu cầu 4/12/2026): người học tick chủ đề dự án trong CV, C++ và JD Endava, chọn số câu.
+  // Chủ đề chọn được: dự án trong CV (project: true) và mọi chủ đề track cpp đang hiện.
+  const MOCK_PICK_SIZES = [5, 8, 10, 12, 15];
+  const MOCK_PICK_DEFAULT = 8;
+  const MOCK_PART_ORDER = ['cv', 'cpp', 'jd', 'hr'];
+  function mockPickTopics() {
+    return CV_TOPICS.filter(tp => tp.project || cvTopicTrack(tp) === 'cpp');
+  }
+  // Phần của một câu trong buổi tự chọn: 'cv' (dự án), 'cpp', 'jd' (C, Linux, mạng, viễn thông), 'hr' (hành vi)
+  function mockPartOfCard(cardId) {
+    const id = String(cardId || '');
+    if (id.startsWith('jd-hr-')) return 'hr';
+    if (id.startsWith('jd-')) return 'jd';
+    if (id.startsWith('cpp-')) return 'cpp';
+    return 'cv';
+  }
+  // Chia n câu cho các chủ đề đã chọn theo vòng (chủ đề nào lên trước xoay theo ngày), trong mỗi chủ đề lấy câu
+  // còn yếu → chưa hỏi → đã ổn. Câu kết "Bạn có câu hỏi gì" không lấy vào. Kết quả xếp theo khối: dự án → C++ → JD → hành vi.
+  function mockCustomAgenda(cards, concepts, opts, today) {
+    const o = opts || {};
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    const want = new Set((Array.isArray(o.topics) ? o.topics : []).map(String));
+    const topics = mockPickTopics().filter(tp => want.has(tp.id));
+    const rank = id => {
+      const st = ivCardState(cmap[id], k);
+      if (st && st.n) return st.last < 4 ? 0 : 2;
+      return 1;
+    };
+    const pools = topics.map(tp => ({
+      tp,
+      ids: cvTopicCards(cards, tp.id).map(c => c.id).filter(id => id !== 'jd-hr-questions')
+        .sort((a, b) => (rank(a) - rank(b)) || (mockHash(k + '|' + a) - mockHash(k + '|' + b))),
+      take: [],
+    })).filter(p => p.ids.length);
+    const total = pools.reduce((a, p) => a + p.ids.length, 0);
+    const n = Math.min(total, Math.max(1, Math.min(30, Math.round(Number(o.n) || MOCK_PICK_DEFAULT))));
+    const turn = pools.slice().sort((a, b) => mockHash(k + '#' + a.tp.id) - mockHash(k + '#' + b.tp.id));
+    let left = n;
+    for (let round = 0; left > 0; round++) {
+      turn.forEach(p => { if (left > 0 && round < p.ids.length) { p.take.push(p.ids[round]); left--; } });
+    }
+    const pos = tp => CV_TOPICS.indexOf(tp);
+    const partOf = p => MOCK_PART_ORDER.indexOf(mockPartOfCard(p.ids[0]));
+    return pools.slice().sort((a, b) => (partOf(a) - partOf(b)) || (pos(a.tp) - pos(b.tp)))
+      .reduce((out, p) => out.concat(p.take.map(id => ({ cardId: id, part: mockPartOfCard(id) }))), []);
+  }
+
   // Thống kê một buổi: số câu, số câu đã trả lời (có điểm), điểm trung bình chung và theo phần, các câu dưới 4 điểm.
   function mockStats(items) {
     const list = (Array.isArray(items) ? items : []).filter(it => it && it.cardId);
     const scored = list.filter(it => Number(it.score) >= 1);
     const avg = arr => (arr.length ? Math.round(arr.reduce((a, it) => a + Number(it.score), 0) / arr.length * 10) / 10 : null);
     const byPart = {};
-    ['open', 'cpp', 'jd', 'hr', 'close'].forEach(p => { byPart[p] = avg(scored.filter(it => it.part === p)); });
+    ['open', 'cv', 'cpp', 'jd', 'hr', 'close'].forEach(p => { byPart[p] = avg(scored.filter(it => it.part === p)); });
     return {
       n: list.length,
       answered: list.filter(it => it.answered).length,
@@ -8010,7 +8058,7 @@
     flowKey, flowShuffleSteps, flowCheckOrder, flowRecord, flowReviewList, flowDueCount,
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
-    MOCK_PARTS, mockAgenda, mockStats,
+    MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
