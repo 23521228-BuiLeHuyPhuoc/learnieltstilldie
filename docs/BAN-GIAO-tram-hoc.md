@@ -2001,3 +2001,45 @@ Người dùng báo phần DSA chưa có bài sắp xếp Quick Sort và nhờ t
 - Nộp thử: Lomuto chốt giữa và Lomuto chốt cuối đều Accepted 13/13. Ba lời giải sai đều bị Wrong Answer: làm mất phần tử trùng (7/13), dùng `sort()` mặc định so theo chuỗi (10/13), lệch chỉ số khi đệ quy (9/13).
 - Server thử cổng 8785 (dữ liệu tạm): trang `#/dsa/quick-sort` hiển thị đủ đề, ví dụ, ràng buộc. Nộp C++ Lomuto trong web được Accepted 13/13. Đầu trang DSA ghi "Bộ 61 bài", tab CV ghi "61 bài, gồm các bài trong kế hoạch 15 ngày".
 - Cổng 8777 cache danh sách bài DSA khi khởi động (`dsaCatalogCache`), nên muốn thấy bài mới phải checkout commit mới ở `E:\ai-thucchien-hoc` rồi khởi động lại server.
+
+## Hạ bộ "C++ & JD Endava" về mức intern, bám JD (2026-12-04, Claude làm trực tiếp)
+
+Người dùng báo nhiều câu C++ vượt mức intern/fresher và chưa sát JD C++ Intern của Endava (CSCF/IMS), nhờ đối chiếu nhiều nguồn rồi sửa lại.
+
+### Nguồn đã đối chiếu
+- JD Endava "C++ Intern" (SmartRecruiters 744000164255094). Phần bắt buộc: C/C++, OOP, cấu trúc dữ liệu, Linux, Git. Viễn thông (SIP, IMS, Diameter) và failover testing chỉ là điểm cộng.
+- roadmap.sh/questions/cpp (mức beginner/intermediate) và bộ câu hỏi C++ cho fresher của GeeksforGeeks.
+- Glassdoor, phỏng vấn C++ intern Endava (Iași): hỏi heap/stack, con trỏ, class, virtual, đa hình, override.
+- Trang thực tập của Endava Việt Nam; các danh sách câu hỏi SIP/IMS cho fresher.
+- RFC 3261 (SIP), RFC 6733 (Diameter), 3GPP TS 23.228 (IMS), cppreference, man7 để kiểm lại từng ý.
+
+### Thước đo mức intern
+- **C++:** hỏi khái niệm và cách dùng, không hỏi chi tiết kiểu luật sư ngôn ngữ. Đã bỏ khỏi câu hỏi và ý chấm: ODR, xvalue/prvalue, perfect forwarding, variadic template, partial specialization, SFINAE, memory_order, exception guarantee, copy-and-swap, CRTP, jthread, std::async/promise.
+- **Viễn thông:** chỉ hỏi ở mức cơ bản. Không hỏi số byte, mã lệnh Diameter, giá trị timer, số hiệu 3GPP TS, AKA/IPsec, NAPTR (chỉ nhắc tên), icid, PCRF/BGCF/SLF.
+- **Linux, Git, GDB:** lệnh dùng hằng ngày.
+
+### Đã làm (chỉ sửa `data/cards/cards.json`)
+- Sửa tại chỗ 67 thẻ `cpp-*` và 42 thẻ `jd-*`. Giữ nguyên `id`, nên câu đã luyện (36 thẻ cpp trong dữ liệu thật) vẫn giữ hộp. Trong đó 52 + 27 thẻ đổi câu hỏi; mọi thẻ được sửa đều viết lại `key_points`, `answer_vi`, `summary` theo câu mới, có khi đổi cả `pitfalls`, `example`, `sources` và tiêu đề `concept`. `verified` = 2026-12-04.
+- Thay 4 thẻ vượt mức bằng thẻ mới cùng nhóm, để số thẻ vẫn là 119 `cpp-*` và 69 `jd-*`. Cả 4 thẻ cũ chưa từng được luyện.
+
+  | Thẻ cũ | Thẻ mới |
+  | --- | --- |
+  | `cpp-move-forward` (perfect forwarding) | `cpp-move-multi-return`: trả nhiều giá trị bằng struct, pair/tuple, tham chiếu ra |
+  | `cpp-tmpl-specialization` | `cpp-tmpl-vs-overload`: template vs overload, macro, void* |
+  | `cpp-tmpl-variadic` | `cpp-tmpl-print-container`: hàm in mọi container |
+  | `cpp-conc-async` (std::async/future) | `cpp-conc-semaphore`: mutex vs semaphore |
+- Ví dụ thẻ hạ mức:
+  - `cpp-class-rule-of-five` → rule of three + rule of zero.
+  - `cpp-move-cpp17` → chỉ std::optional.
+  - `cpp-conc-mutex` → lock_guard.
+  - `jd-dia-header` → các trường chính, cờ R, ghép answer bằng Hop-by-Hop (bỏ số byte).
+  - `jd-ims-interfaces` → chỉ Gm, Mw, ISC, Cx.
+  - `jd-sip-transport` → bỏ giá trị Timer A/B và ngưỡng 1300 byte.
+  - `jd-net-sip-dns` → SRV + A, thử server kế tiếp.
+- Không đụng `jd-hr-*` và các thẻ đã vừa mức: 48 thẻ cpp (build-steps, ptr-vs-ref, stack-heap, raii, slicing…) và 27 thẻ jd (sip-what, sip-responses, sip-call-flow, ims-what, net-layers, linux-basic-cmds…).
+- **Lưu ý:** `.claude/jobs/motorola/gen-cpp.js`, `the-cpp.json` và `answer-vi-cpp-*.js` (gitignore) giờ đã cũ. Đừng sinh lại thẻ cpp từ đó, vì sẽ ghi đè bản intern. Từ nay sửa thẳng `cards.json`.
+
+### Claude đã kiểm
+- Mọi file trong `tests/` không có ✗ (33 file). `check-content.js` đạt. `tests/cv-interview.test.js` vẫn kiểm 119 + 69 thẻ, đủ câu hỏi Anh/Việt, thẻ JD đúng 4 ý chấm, nguồn https.
+- Quét câu hỏi và ý chấm của bộ cpp: không còn các từ vượt mức kể trên, trừ "NAPTR" (cố ý giữ ở mức biết tên trong `jd-net-dns`).
+- Server thử cổng 8784 (dữ liệu tạm): trang Đọc của Đa luồng có "Mutex vs semaphore", trang Diameter hiện tiêu đề mới.
