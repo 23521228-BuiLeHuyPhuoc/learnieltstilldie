@@ -20188,22 +20188,25 @@
           <span class="badge warn">Tiếp tục</span><span class="chev">${I('chevron-right')}</span>
         </a>`
       : '';
+    // Nút Luyện chỉ hỏi câu chưa luyện bao giờ; câu đã luyện nằm trong hộp, hỏi lại bằng nút Ôn ở phần Ôn tập
     const setRow = (topic, label, set, primary) => `<div class="cvd-hero-top">
-        <a class="btn ${primary ? 'primary ' : ''}cvd-go" href="#/phong-van-cv/luyen?topic=${topic}&new=1">${I('play')}<span>${label}</span></a>
+        ${C.cvFreshCount(CARDS.cards, S.concepts, topic, k)
+          ? `<a class="btn ${primary ? 'primary ' : ''}cvd-go" href="#/phong-van-cv/luyen?topic=${topic}&new=1">${I('play')}<span>${label.replace('{n}', Math.min(CV_DRILL_N, C.cvFreshCount(CARDS.cards, S.concepts, topic, k)))}</span></a>`
+          : `<button type="button" class="btn cvd-go" disabled title="Câu đã luyện nằm trong hộp, bấm Ôn ở phần Ôn tập để hỏi lại">${I('circle-check-big')}<span>Đã luyện hết câu mới</span></button>`}
         <div class="cvd-hero-stats">
           <div><b>${set.due}</b><span>câu cần ôn</span></div>
           <div><b>${set.practiced}/${set.total}</b><span>câu đã luyện</span></div>
         </div>
       </div>`;
     const heroHtml = `<div class="card card-pad cvd-hero">
-      ${setRow(C.CV_DRILL_ALL, `Luyện ngay ${CV_DRILL_N} câu theo CV`, stats.bySet.cv, true)}
-      ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, `Luyện ${CV_DRILL_N} câu C++ & JD Endava`, stats.bySet.cpp, false) : ''}
+      ${setRow(C.CV_DRILL_ALL, 'Luyện {n} câu mới theo CV', stats.bySet.cv, true)}
+      ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, 'Luyện {n} câu mới C++ & JD Endava', stats.bySet.cpp, false) : ''}
       <a class="list-row cvd-mock" href="#/phong-van-cv/thu"><div class="title"><b>Phỏng vấn thử Endava (như thật)</b><span>Giới thiệu, C++, C/Linux, mạng/SIP, IMS/Diameter, hành vi · khoảng 30–40 phút · chấm và chữa sau khi xong</span></div><span class="chev">${I('chevron-right')}</span></a>
       <ol class="cvd-steps">
         <li>Đọc câu hỏi (bấm loa để nghe)</li>
         <li>Trả lời bằng tiếng Anh hoặc tiếng Việt: gõ, hoặc bấm micro rồi nói</li>
         <li>Bấm <b>Chấm</b>: xem điểm, từng lỗi được giải thích, câu trả lời mẫu tiếng Anh và tiếng Việt</li>
-        <li>Bấm <b>Câu tiếp</b>. Câu điểm thấp sẽ được hỏi lại sớm</li>
+        <li>Bấm <b>Câu tiếp</b>. Nút <b>Luyện</b> chỉ hỏi câu chưa luyện bao giờ; câu đã luyện vào hộp, bấm <b>Ôn</b> để hỏi lại</li>
       </ol>
       ${dangHtml}
     </div>`;
@@ -20230,7 +20233,9 @@
         <span class="cvd-num" data-l="Ôn">${t.due ? `<span class="badge warn">${t.due}</span>` : '<span class="muted">0</span>'}</span>
         <span class="cvd-btns">
           <a class="btn sm ghost cvd-btn" href="#/phong-van-cv/doc?topic=${encodeURIComponent(t.id)}" title="Đọc lý thuyết và ví dụ của chủ đề">Đọc</a>
-          <a class="btn sm cvd-btn" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(t.id)}&new=1">Luyện</a>
+          ${t.practiced < t.total
+            ? `<a class="btn sm cvd-btn" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(t.id)}&new=1" title="Luyện câu chưa luyện của chủ đề">Luyện</a>`
+            : '<button type="button" class="btn sm cvd-btn" disabled title="Đã luyện hết câu mới; câu đã luyện ôn ở phần Ôn tập">Hết câu mới</button>'}
         </span>
       </div>`;
     }).join('');
@@ -20283,6 +20288,16 @@
     view.innerHTML = page(`${headerHtml}${heroHtml}${todayHtml}${reviewHtml}${tableHtml}${moreHtml}`);
   }
 
+  // Nút Ôn của bộ (CV hoặc C++ & JD) chứa chủ đề: chỉ hiện khi có câu trong hộp đến hạn hoặc còn yếu
+  function cvOnLink(topic, k, primary) {
+    const tr = C.cvDrillTrack(topic);
+    const n = C.cvReviewList(CARDS.cards, S.concepts, tr, k).length;
+    return n ? `<a class="btn${primary ? ' primary' : ''}" href="#/phong-van-cv/luyen?topic=${tr === 'cpp' ? C.CV_REVIEW_CPP : C.CV_REVIEW_CV}&new=1">${I('rotate-ccw')}<span>Ôn ${Math.min(n, CV_DRILL_N)} câu trong hộp (${n} câu cần ôn)</span></a>` : '';
+  }
+  function cvNoFreshHtml(topic) {
+    const on = cvOnLink(topic, today(), true);
+    return `Bạn đã luyện hết câu mới của <b>${esc(cvTopicTitle(topic))}</b>. Câu đã luyện nằm trong hộp và chỉ được hỏi lại khi bạn bấm Ôn.${on ? '' : ' Hiện chưa có câu nào đến hạn ôn.'}<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">${on}<a class="btn" href="#/phong-van-cv">Về Phỏng vấn theo CV</a></div>`;
+  }
   function cvDrillNew(topic, firstId) {
     const ids = C.cvDrillPick(CARDS.cards, S.concepts, topic, CV_DRILL_N, today(), firstId);
     cvDrillLive.sess = ids.length
@@ -20463,7 +20478,7 @@
     if (!sess) {
       view.innerHTML = page(`${backBar}<div class="card card-pad empty">${isReview
         ? `Không còn câu nào cần ôn trong ${esc(cvTopicTitle(topic))}. Câu đã ôn sẽ quay lại khi đến hạn của hộp.<div class="row" style="justify-content:center;margin-top:10px"><a class="btn" href="#/phong-van-cv">Về Phỏng vấn theo CV</a></div>`
-        : 'Chủ đề này chưa có câu hỏi.'}</div>`);
+        : C.cvTopicCards(CARDS.cards, topic).length ? cvNoFreshHtml(topic) : 'Chủ đề này chưa có câu hỏi.'}</div>`);
       return;
     }
 
@@ -20518,7 +20533,13 @@
         const conOn = isReview ? C.cvReviewList(CARDS.cards, S.concepts, C.cvDrillTrack(s.topic), kd).length : 0;
         const nextBtn = isReview
           ? (conOn ? `<a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('rotate-ccw')}<span>Ôn tiếp (còn ${conOn} câu cần ôn)</span></a>` : '<span class="badge ok">Đã ôn hết câu cần ôn</span>')
-          : `<a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('play')}<span>Luyện tiếp ${CV_DRILL_N} câu</span></a>`;
+          : (() => {
+            const conMoi = C.cvFreshCount(CARDS.cards, S.concepts, s.topic, kd);
+            const on = cvOnLink(s.topic, kd, false);
+            return (conMoi
+              ? `<a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('play')}<span>Luyện tiếp ${Math.min(conMoi, CV_DRILL_N)} câu mới (còn ${conMoi} câu chưa luyện)</span></a>`
+              : '<span class="badge ok">Đã luyện hết câu mới</span>') + on;
+          })();
         view.innerHTML = page(`${head}
           <div class="card card-pad cvd-done">
             <h3>Xong ${total} câu${graded.length ? ` · điểm TB ${avg.toFixed(1)}/5` : ''}</h3>

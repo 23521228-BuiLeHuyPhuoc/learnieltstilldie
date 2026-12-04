@@ -245,7 +245,7 @@ t('module C++ (Endava): 12 chủ đề C++ + 7 chủ đề JD, mọi thẻ cpp t
   assert.deepStrictEqual(C.cvTopicCards([{ id: 'cpp-mem-x', track: 'oop' }, { id: 'cpp-mem-y', track: 'cpp' }], 'cpp-mem').map(c => c.id), ['cpp-mem-y']);
 });
 
-t('cvDrillPick với C++: thẻ đến hạn trước (đúng track cpp), rồi thẻ mới xoay vòng các chủ đề C++', () => {
+t('cvDrillPick với C++: lượt Luyện chỉ lấy thẻ chưa luyện bao giờ (đúng track cpp), xoay vòng các chủ đề C++', () => {
   const k = '2026-12-03';
   const cards = [
     { id: 'cpp-core-a', track: 'cpp' }, { id: 'cpp-core-b', track: 'cpp' },
@@ -257,9 +257,14 @@ t('cvDrillPick với C++: thẻ đến hạn trước (đúng track cpp), rồi 
     'cpp-mem-b': { n: 1, last: 2, box: 1, day: '2026-12-01', asked: '2026-12-01', due: '2026-12-02' },   // đến hạn
     'cpp-core-b': { n: 1, last: 5, box: 2, day: k, asked: k, due: '2026-12-06' },                          // vừa chấm hôm nay
   };
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 4, k), ['cpp-mem-b', 'cpp-core-a', 'cpp-mem-a', 'cpp-conc-a']);
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 6, k), ['cpp-mem-b', 'cpp-core-a', 'cpp-mem-a', 'cpp-conc-a', 'cpp-core-b']);
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp-mem', 5, k), ['cpp-mem-b', 'cpp-mem-a']);
+  // Thẻ đến hạn (cpp-mem-b) và thẻ vừa chấm (cpp-core-b) nằm trong hộp: không hỏi ở lượt Luyện, chỉ hỏi khi bấm Ôn
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 4, k), ['cpp-core-a', 'cpp-mem-a', 'cpp-conc-a']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 6, k), ['cpp-core-a', 'cpp-mem-a', 'cpp-conc-a']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp-mem', 5, k), ['cpp-mem-a']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'on-cpp', 5, k), ['cpp-mem-b'], 'câu đến hạn chỉ vào lượt Ôn');
+  // Hết câu mới thì lượt Luyện rỗng
+  const allDone = Object.assign({}, concepts, { 'cpp-mem-a': { n: 1, last: 4, box: 2, day: '2026-12-01', due: '2026-12-04' } });
+  assert.deepStrictEqual(C.cvDrillPick(cards, allDone, 'cpp-mem', 5, k), []);
   assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'all', 5, k), ['cv-aipower-a']);
   const real = C.cvDrillPick(CARDS_DATA.cards, {}, 'cpp', 5, k);
   assert.strictEqual(real.length, 5);
@@ -301,7 +306,7 @@ t('CV_ONLY_PROJECTS: tạm chỉ hỏi câu dự án; thẻ kiến thức cvt-* 
   ]);
 });
 
-t('cvDrillPick: đến hạn trước, rồi thẻ mới (xoay vòng chủ đề khi trộn), thẻ vừa chấm hôm nay để cuối', () => {
+t('cvDrillPick bộ CV: lượt Luyện chỉ lấy thẻ chưa luyện (xoay vòng chủ đề khi trộn), không lấy thẻ đến hạn hay vừa chấm; cvFreshCount', () => {
   const k = '2026-12-03';
   const cards = [
     { id: 'cv-p1-a', track: 'cv' }, { id: 'cv-p1-b', track: 'cv' },
@@ -313,10 +318,18 @@ t('cvDrillPick: đến hạn trước, rồi thẻ mới (xoay vòng chủ đề
     'cv-cp-c': { n: 1, last: 5, box: 2, day: k, asked: k, due: '2026-12-06' },                           // vừa chấm hôm nay
     'cv-aipower-b': { n: 1, last: 1, box: 1, day: k, asked: k, due: '2026-12-04' },                           // sai hôm nay: không hỏi lại ngay
   };
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'all', 4, k), ['cv-cp-b', 'cv-aipower-a', 'cv-p1-a', 'cv-cp-a']);
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'copypro', 5, k), ['cv-cp-b', 'cv-cp-a', 'cv-cp-c']);
-  // Không đủ thẻ khác thì mới lấy thẻ vừa chấm hôm nay (điểm thấp trước)
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'aipower', 5, k), ['cv-aipower-a', 'cv-aipower-b']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'all', 4, k), ['cv-aipower-a', 'cv-p1-a', 'cv-cp-a', 'cv-p1-b']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'copypro', 5, k), ['cv-cp-a']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'aipower', 5, k), ['cv-aipower-a']);
+  // Lượt Ôn mới hỏi câu trong hộp: đến hạn trước, câu vừa sai hôm nay sau
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'on-cv', 5, k), ['cv-cp-b', 'cv-aipower-b']);
+  // Số câu chưa luyện: theo chủ đề, theo lượt trộn; lượt Ôn và chủ đề lạ là 0
+  assert.strictEqual(C.cvFreshCount(cards, concepts, 'all', k), 4);
+  assert.strictEqual(C.cvFreshCount(cards, concepts, 'copypro', k), 1);
+  assert.strictEqual(C.cvFreshCount(cards, concepts, 'on-cv', k), 0);
+  assert.strictEqual(C.cvFreshCount(cards, concepts, 'khong-co', k), 0);
+  assert.strictEqual(C.cvFreshCount(CARDS_DATA.cards, {}, 'cpp', k), 188);
+  assert.strictEqual(C.cvFreshCount(cards, Object.assign({}, concepts, { 'cv-cp-a': { n: 1, last: 3, box: 1, day: '2026-12-02', due: '2026-12-03' } }), 'copypro', k), 0);
   assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'khong-co', 5, k), []);
   assert.strictEqual(C.cvDrillPick(CARDS_DATA.cards, {}, 'all', 5, k).length, 5);
 });
@@ -387,8 +400,9 @@ t('cvDrillPick lượt Ôn tập: chỉ lấy thẻ cần ôn (chưa làm hôm n
   // Không có gì cần ôn: lượt rỗng (không lấy thẻ mới hay thẻ vững)
   assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'on-cv', 5, k), []);
   assert.deepStrictEqual(C.cvDrillPick(CARDS_DATA.cards, {}, 'on-cpp', 5, k), []);
-  // Lượt luyện thường cũng nhận first
-  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 2, k, 'cpp-ptr-a'), ['cpp-ptr-a', 'jd-sip-a']);
+  // Lượt luyện thường cũng nhận first, sau đó chỉ thêm thẻ chưa luyện
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 2, k, 'cpp-ptr-a'), ['cpp-ptr-a', 'cpp-ptr-new']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'cpp', 5, k), ['cpp-ptr-new'], 'lượt Luyện không lấy thẻ trong hộp');
   assert.ok(C.cvIsReview('on-cv') && C.cvIsReview('on-cpp') && !C.cvIsReview('cpp') && !C.cvIsReview('all'));
 });
 

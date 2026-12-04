@@ -1953,3 +1953,32 @@ Người dùng muốn bộ CV tạm thời chỉ giữ câu hỏi về dự án 
   - Bảng chủ đề chỉ còn "Dự án & thực tập", C++ (Endava) và JD Endava. Bộ CV ghi 0/36. Huy hiệu sidebar giảm vì không đếm thẻ ẩn.
   - `luyen?topic=all` có tiêu đề "Trộn các dự án trong CV". `doc?topic=js` báo chủ đề chưa có câu hỏi.
   - Phòng phỏng vấn track CV: 36 thẻ. Console không lỗi.
+
+## Nút Luyện chỉ hỏi câu chưa luyện, nút Ôn mới hỏi câu trong hộp (2026-12-04, Claude làm trực tiếp)
+
+Người dùng báo: bấm "Luyện 5 câu C++" mà vẫn bị hỏi lại câu đã luyện. Họ muốn Luyện chỉ ra câu chưa luyện bao giờ, còn câu trong hộp chỉ hỏi khi bấm Ôn.
+
+### Đã sửa
+- **`js/core.js`:**
+  - `cvDrillPick` cho lượt Luyện (`all`, `cpp`, từng chủ đề) chỉ lấy thẻ chưa luyện (`!st || !st.n`). Không còn lấy thẻ đến hạn hay thẻ yếu để bù cho đủ 5.
+    - Lượt trộn vẫn xoay vòng theo chủ đề.
+    - Hết câu mới thì trả về ít hơn 5, hoặc mảng rỗng.
+  - Lượt Ôn (`on-cv`, `on-cpp`) giữ như cũ: chỉ lấy câu trong `ivReviewList` (đến hạn hoặc còn yếu).
+  - `firstId` (bấm một câu cụ thể) vẫn đứng đầu như trước.
+  - Hàm mới `cvFreshCount(cards, concepts, topicId, today)` đếm số câu chưa luyện của một chủ đề; trả 0 cho chủ đề Ôn.
+- **`js/app.js`:**
+  - Nút lớn đầu trang ghi "Luyện n câu mới theo CV" / "Luyện n câu mới C++ & JD Endava". Hết câu mới thì nút mờ "Đã luyện hết câu mới".
+  - Bảng chủ đề: chủ đề đã luyện hết (`practiced >= total`) hiện nút mờ "Hết câu mới" thay cho link Luyện.
+  - Màn Luyện trống vì hết câu mới thì báo "Bạn đã luyện hết câu mới của …", kèm nút "Ôn n câu trong hộp (m câu cần ôn)" và nút về tab. Hàm mới: `cvOnLink`, `cvNoFreshHtml`.
+  - Màn Xong: "Luyện tiếp n câu mới (còn N câu chưa luyện)" hoặc nhãn "Đã luyện hết câu mới", kèm nút Ôn nếu có câu cần ôn.
+  - Đoạn hướng dẫn các bước: "Nút Luyện chỉ hỏi câu chưa luyện bao giờ; câu đã luyện vào hộp, bấm Ôn để hỏi lại".
+
+### Claude đã kiểm
+- `node --check`. Mọi file trong `tests/` không có ✗. `check-content.js` đạt.
+- **`tests/cv-interview.test.js`:** các test chọn câu nay chờ đúng câu mới. Lượt Ôn chỉ chờ câu đã luyện. Có thêm assert cho `cvFreshCount`.
+- **Thử trên 8784 (dữ liệu thử, bản sao của 8782, toàn bộ 8 câu `jd-dia-*` đã đánh dấu luyện):**
+  - Hàng Diameter hiện 8/8 và nút mờ "Hết câu mới".
+  - `luyen?topic=jd-dia` báo đã luyện hết câu mới, có nút "Ôn 5 câu trong hộp (11 câu cần ôn)" trỏ tới `on-cpp`.
+  - Luyện `cpp`: 5 câu đều n=0 (cpp-core-headers, cpp-ptr-params…).
+  - Ôn `on-cpp`: chỉ câu đã luyện.
+  - Console không lỗi.

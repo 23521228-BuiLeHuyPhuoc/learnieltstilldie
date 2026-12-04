@@ -7804,12 +7804,15 @@
     const seen = new Set();
     const add = c => { if (out.length < want && c && !seen.has(c.id)) { seen.add(c.id); out.push(c.id); } };
     if (firstId) add(pool.find(c => c.id === firstId));
-    const review = ivReviewList(pool, cmap, track, k);
-    review.filter(x => !doneToday(x.card)).forEach(x => add(x.card));
+    // Lượt Ôn tập (on-cv / on-cpp): chỉ câu trong hộp đến hạn hoặc còn yếu, câu chưa làm hôm nay trước
     if (cvIsReview(topicId)) {
+      const review = ivReviewList(pool, cmap, track, k);
+      review.filter(x => !doneToday(x.card)).forEach(x => add(x.card));
       review.filter(x => doneToday(x.card)).forEach(x => add(x.card));
       return out;
     }
+    // Lượt Luyện (một chủ đề, 'all' hoặc 'cpp'): chỉ câu chưa luyện bao giờ. Câu đã luyện nằm trong hộp, chỉ hỏi lại khi bấm Ôn.
+    // Hết câu mới thì trả về [] (giao diện mời sang Ôn).
     const fresh = pool.filter(c => { const st = stOf(c); return !st || !st.n; });
     if (cvIsMix(topicId)) {
       const byTopic = CV_TOPICS.filter(tp => cvTopicTrack(tp) === track).map(tp => fresh.filter(c => String(c.id).startsWith(tp.prefix))).filter(a => a.length);
@@ -7817,11 +7820,14 @@
     } else {
       fresh.forEach(add);
     }
-    pool.filter(c => { const st = stOf(c); return st && st.n && !doneToday(c); })
-      .sort((a, b) => { const x = stOf(a), y = stOf(b); return (x.last - y.last) || (x.due < y.due ? -1 : x.due > y.due ? 1 : 0); })
-      .forEach(add);
-    pool.filter(doneToday).sort((a, b) => stOf(a).last - stOf(b).last).forEach(add);
     return out;
+  }
+  // Số câu chưa luyện bao giờ của một chủ đề hoặc lượt trộn ('all' / 'cpp'): số câu nút Luyện còn có thể hỏi
+  function cvFreshCount(cards, concepts, topicId, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    if (cvIsReview(topicId)) return 0;
+    return cvTopicCards(cards, topicId).filter(c => { const st = ivCardState(cmap[c.id], k); return !st || !st.n; }).length;
   }
   // Ghi một câu đã chấm vào nhật ký luyện thẻ CV (đếm theo ngày, giữ 60 ngày gần nhất).
   function cvDrillNote(drill, today) {
@@ -8005,7 +8011,7 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats,
-    CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvDrillNote, studyPlanCardPool,
+    CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
