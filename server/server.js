@@ -173,6 +173,10 @@ function getWordlistCatalog() {
   if (!wordlistCatalogCache) wordlistCatalogCache = Wordlists.loadWordlistCatalog(ROOT, USER);
   return wordlistCatalogCache;
 }
+// Thứ tự học bộ Phỏng vấn IT (từ JD trước, DSA chỉ khi chọn riêng), lấy theo kho album.
+function techOrder() {
+  return Core.techOrderFromAlbums(getWordlistCatalog().albums);
+}
 let dsaCatalogCache = null;
 function getDsaCatalog() {
   if (!dsaCatalogCache) dsaCatalogCache = Dsa.loadDsaProblems(ROOT);
@@ -222,8 +226,8 @@ function bufferInput(kind, opts) {
   if (kind === 'new_word_cards') {
     const inBuf = new Set((buffer.items.new_word_cards || []).map(it => it.wordId));
     const album = opts && opts.album ? String(opts.album) : '';
-    const pool = vocab.filter(w => Core.isNewWord(w) && !inBuf.has(w.id) && !w.learnCard);
-    let words = album ? Core.pickNewWordsForSession(pool, album, spec.batch) : [];
+    const pool = vocab.filter(w => Core.isPendingNewWord(w) && !inBuf.has(w.id) && !w.learnCard);
+    let words = album ? Core.pickNewWordsForSession(pool, album, spec.batch, null, album === Core.TECH_ALBUM_KEY ? techOrder() : null) : [];
     if (words.length < spec.batch && album !== Core.TECH_ALBUM_KEY) {
       const used = new Set(words.map(w => w.id));
       words = words.concat(Core.pickNewWordsForSession(pool.filter(w => !used.has(w.id)), null, spec.batch - words.length));
@@ -372,7 +376,7 @@ function refill(kind, opts) {
     const byId = new Map(vocab.map(w => [w.id, w]));
     const ready = (buffer.items.new_word_cards || []).filter(it => {
       const w = byId.get(it.wordId);
-      return w && Core.isNewWord(w) && Core.wordMatchesAlbum(w, album);
+      return w && Core.isPendingNewWord(w) && Core.wordMatchesAlbum(w, album);
     });
     if (ready.length >= (album ? spec.batch : Math.ceil(spec.target / 2))) return;
   } else if (kind === 'kotlin_quiz') {
@@ -420,7 +424,7 @@ function take(kind, n, opts) {
     const wantIds = opts && Array.isArray(opts.wordIds) && opts.wordIds.length ? new Set(opts.wordIds) : null;
     const valid = list.filter(it => {
       const w = byId.get(it.wordId);
-      if (!w || !Core.isNewWord(w)) return false;
+      if (!w || !Core.isPendingNewWord(w)) return false;
       if (wantIds) return wantIds.has(w.id);
       return Core.wordMatchesAlbum(w, album);
     });
@@ -428,7 +432,7 @@ function take(kind, n, opts) {
     picked = valid.slice(0, n);
     const ids = new Set(picked.map(it => it.id));
     // Tiện tay dọn luôn các thẻ mà từ tương ứng đã học xong hoặc đã xóa khỏi sổ.
-    buffer.items[kind] = list.filter(it => !ids.has(it.id) && byId.has(it.wordId) && Core.isNewWord(byId.get(it.wordId)));
+    buffer.items[kind] = list.filter(it => !ids.has(it.id) && byId.has(it.wordId) && Core.isPendingNewWord(byId.get(it.wordId)));
     saveBuffer();
     if (!(opts && opts.noRefill)) refill(kind, opts);
     return picked;
@@ -449,7 +453,7 @@ function bufferStatus(opts) {
     const list = buffer.items[k] || [];
     let count;
     if (k === 'new_word_cards') {
-      count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isNewWord(w) && (!album || Core.wordMatchesAlbum(w, album)); }).length;
+      count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isPendingNewWord(w) && (!album || Core.wordMatchesAlbum(w, album)); }).length;
     } else if (k === 'vocab_quiz' && Core.isTechScope(sc)) {
       count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isTechWord(w) && !Core.isNewWord(w); }).length;
     } else {

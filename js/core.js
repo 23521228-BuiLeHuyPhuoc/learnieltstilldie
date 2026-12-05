@@ -144,8 +144,37 @@
   function isNewWord(w) { return !!(w && w.status === 'new'); }
   function isLearnedWord(w) { return !!(w && w.status !== 'new'); }
   function learnedWords(vocab) { return (Array.isArray(vocab) ? vocab : []).filter(isLearnedWord); }
-  function newWordsList(vocab, album) {
-    return (Array.isArray(vocab) ? vocab : []).filter(w => isNewWord(w) && wordMatchesAlbum(w, album));
+  // "Không cần học": từ vẫn giữ status 'new' nên không bao giờ vào hộp hay game ôn, thêm cờ notNeeded
+  // để khỏi hiện ở Học từ mới, Lướt nhanh và danh sách chờ học. Bỏ cờ (unmarkWordNotNeeded) là học lại được.
+  function isNotNeededWord(w) { return !!(w && w.status === 'new' && w.notNeeded); }
+  function isPendingNewWord(w) { return isNewWord(w) && !w.notNeeded; }
+  // Thứ tự học bộ Phỏng vấn IT lấy từ kho album (albums kind 'tech' theo đúng thứ tự trong file dữ liệu):
+  // rank[tên album] = vị trí, optional = album chỉ học khi chọn riêng (DSA).
+  function techOrderFromAlbums(albums) {
+    const rank = {};
+    const optional = [];
+    (Array.isArray(albums) ? albums : []).filter(a => a && a.kind === 'tech' && a.album).forEach((a, i) => {
+      rank[a.album] = i;
+      if (a.optional) optional.push(a.album);
+    });
+    return { rank, optional };
+  }
+  // Từ chờ học của một album. Với cả bộ IT (TECH_ALBUM_KEY) và có techOrder: xếp theo thứ tự chủ đề,
+  // bỏ album optional trừ từ người học đã bấm "Học từ này".
+  function newWordsList(vocab, album, techOrder) {
+    const list = (Array.isArray(vocab) ? vocab : []).filter(w => isPendingNewWord(w) && wordMatchesAlbum(w, album));
+    if (album !== TECH_ALBUM_KEY || !techOrder) return list;
+    const rank = techOrder.rank || {};
+    const opt = new Set(techOrder.optional || []);
+    const r = w => (Object.prototype.hasOwnProperty.call(rank, w.album) ? rank[w.album] : 1e6);
+    return list
+      .filter(w => w.wantLearn || !opt.has(w.album))
+      .map((w, i) => ({ w, i }))
+      .sort((a, b) => r(a.w) - r(b.w) || a.i - b.i)
+      .map(x => x.w);
+  }
+  function notNeededList(vocab, album) {
+    return (Array.isArray(vocab) ? vocab : []).filter(w => isNotNeededWord(w) && (!album || wordMatchesAlbum(w, album)));
   }
   // Danh sách từ dùng để ôn tập theo phạm vi: 'all' = mọi từ đang ôn, 'tech' = chỉ từ IT đã vào hộp.
   // Từ chưa học (status new) không bao giờ vào game ôn: phải học qua 4 bước Học từ mới trước.
@@ -202,7 +231,7 @@
     const f = String(filter || '');
     if (!f) return true;
     if (f === 'due') return isDue(w, today);
-    if (f === 'new') return isNewWord(w);
+    if (f === 'new') return isPendingNewWord(w);
     if (isNewWord(w)) return false;
     return (Number(w && w.box) || 1) === Number(f);
   }
@@ -1082,7 +1111,7 @@
       recall: rec.p,
       learnDue: split.learn,
       knownDue: split.known,
-      pending: vocab ? vocab.filter(isNewWord).length : null,
+      pending: vocab ? vocab.filter(isPendingNewWord).length : null,
     });
     return Object.assign(vb, { recallSrc: rec.src, recallN: rec.n });
   }
@@ -3073,9 +3102,20 @@
   function newVocabStats(vocab, dayObj, limit) {
     const list = Array.isArray(vocab) ? vocab : [];
     const byAlbum = new Map();
-    let pending = 0, wantLearn = 0, learnedFromAlbums = 0, knownCount = 0;
+    let pending = 0, wantLearn = 0, learnedFromAlbums = 0, knownCount = 0, notNeeded = 0;
     list.forEach(w => {
       if (!w) return;
+      if (isNotNeededWord(w)) {
+        // Từ "Không cần học" không tính chờ học, chỉ đếm riêng theo album để còn tìm lại được.
+        notNeeded++;
+        if (w.album) {
+          const cur0 = byAlbum.get(w.album) || { album: w.album, key: w.album, total: 0, pending: 0, wantLearn: 0, learned: 0, known: 0, notNeeded: 0 };
+          cur0.total++;
+          cur0.notNeeded = (cur0.notNeeded || 0) + 1;
+          byAlbum.set(w.album, cur0);
+        }
+        return;
+      }
       const isNew = isNewWord(w);
       if (isNew) {
         pending++;
@@ -3087,7 +3127,7 @@
       }
       if (w.album || isNew) {
         const key = w.album || '__unassigned__';
-        const cur = byAlbum.get(key) || { album: w.album || '', key, total: 0, pending: 0, wantLearn: 0, learned: 0, known: 0 };
+        const cur = byAlbum.get(key) || { album: w.album || '', key, total: 0, pending: 0, wantLearn: 0, learned: 0, known: 0, notNeeded: 0 };
         cur.total++;
         if (isNew) {
           cur.pending++;
@@ -3105,15 +3145,17 @@
       wantLearn,
       learnedFromAlbums,
       knownCount,
+      notNeeded,
       albums: Array.from(byAlbum.values()),
       quota: dailyNewQuota(dayObj, limit),
     };
   }
 
   // Chọn từ mới cho lượt học: ưu tiên từ người dùng đã chọn ở "Lướt nhanh album" (wantLearn) trước.
-  function pickNewWordsForSession(vocab, album, count, excludeIds) {
+  // techOrder (tùy chọn): thứ tự chủ đề của bộ IT, xem newWordsList.
+  function pickNewWordsForSession(vocab, album, count, excludeIds, techOrder) {
     const excl = excludeIds instanceof Set ? excludeIds : new Set(Array.isArray(excludeIds) ? excludeIds : []);
-    const pool = newWordsList(vocab, album).filter(w => !excl.has(w.id));
+    const pool = newWordsList(vocab, album, techOrder).filter(w => !excl.has(w.id));
     const wanted = pool.filter(w => w.wantLearn);
     const rest = pool.filter(w => !w.wantLearn);
     return wanted.concat(rest).slice(0, Math.max(0, Number(count) || 0));
@@ -3211,7 +3253,45 @@
     const n = Object.assign({}, w);
     n.status = 'new';
     n.wantLearn = true;
+    delete n.notNeeded;
+    delete n.notNeededAt;
     return n;
+  }
+
+  // "Không cần học": từ người học thấy không hợp. Không vào hộp, không vào game ôn, không hiện ở Học từ mới.
+  // Chỉ dùng cho từ chưa ôn lần nào (gọi từ Lướt nhanh, bước 1 Học từ mới, tab Từ mới).
+  function markWordNotNeeded(w, today) {
+    const k = today || dayKey();
+    const n = Object.assign({}, w);
+    n.status = 'new';
+    n.box = 1;
+    n.due = k;
+    n.notNeeded = true;
+    n.notNeededAt = k;
+    n.pending = false;
+    delete n.wantLearn;
+    delete n.knownAt;
+    delete n.ivl;
+    delete n.boxSetAt;
+    return n;
+  }
+  function unmarkWordNotNeeded(w) {
+    const n = Object.assign({}, w);
+    delete n.notNeeded;
+    delete n.notNeededAt;
+    return n;
+  }
+  // Chuyển một lần (5/12/2026): ở bộ Phỏng vấn IT, nút "Đã biết" của Lướt nhanh được người học dùng cho từ
+  // thấy không hợp. Từ IT status 'known' chưa ôn lần nào (n = 0) chuyển sang "Không cần học" để khỏi vào game ôn.
+  // Từ thường và từ IT đã ôn ít nhất một lần giữ nguyên.
+  function techKnownToNotNeeded(vocab, today) {
+    let changed = 0;
+    const out = (Array.isArray(vocab) ? vocab : []).map(w => {
+      if (!w || !isTechWord(w) || w.status !== 'known' || (Number(w.n) || 0) > 0) return w;
+      changed++;
+      return markWordNotNeeded(w, today);
+    });
+    return { vocab: out, changed };
   }
 
   function unmarkWordSkim(w, prevSnapshot) {
@@ -3229,6 +3309,8 @@
     n.box = 1;
     delete n.wantLearn;
     delete n.knownAt;
+    delete n.notNeeded;
+    delete n.notNeededAt;
     return n;
   }
 
@@ -8080,13 +8162,13 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, newWordsList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, answerLang, cardQuestion, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     WRITE_DRAFT_MINUTES, writeDraftCreate, writeDraftUpdate, writeDraftStatus, writeDraftSet, writeDraftClear, writeDraftList,
-    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,

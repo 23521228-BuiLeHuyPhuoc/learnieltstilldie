@@ -130,6 +130,7 @@ function buildItAlbums(doc, opts) {
     if (!tp || !tp.id) return;
     const tpId = clean(tp.id);
     const tpVi = clean(tp.vi) || tpId;
+    const optional = !!tp.optional;
     const list = byTopic.get(tpId) || [];
     if (!list.length) return;
     const parts = Math.max(1, Math.ceil(list.length / maxSize));
@@ -155,6 +156,7 @@ function buildItAlbums(doc, opts) {
         words: chunk.map(it => it.word),
         info,
       });
+      if (optional) albums[albums.length - 1].optional = true;
     });
   });
   return albums;

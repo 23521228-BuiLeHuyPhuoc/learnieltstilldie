@@ -3277,12 +3277,21 @@
   function currentVocabScope() {
     return C.normVocabScope(S && S.vocabScope);
   }
+  // Thứ tự học bộ Phỏng vấn IT theo kho album (từ JD trước, DSA chỉ học khi chọn riêng); null khi kho chưa tải.
+  function techOrderNow() {
+    const catIt = ((WORDLISTS && WORDLISTS.albums) || []).filter(a => a && a.kind === 'tech');
+    return catIt.length ? C.techOrderFromAlbums(catIt) : null;
+  }
   function itCatalogSummary() {
     const itGroup = (WORDLISTS && WORDLISTS.itGroup) || 'Phỏng vấn IT';
     const catIt = ((WORDLISTS && WORDLISTS.albums) || []).filter(a => a && a.kind === 'tech');
     const techInV = V.filter(C.isTechWord);
-    const pending = techInV.filter(C.isNewWord).length;
-    const wantLearn = techInV.filter(w => C.isNewWord(w) && w.wantLearn).length;
+    // pending: từ sẽ vào lượt "Học từ mới IT" (không tính DSA chưa chọn học); pendingAll: mọi từ IT chờ học.
+    const pendingAll = techInV.filter(C.isPendingNewWord).length;
+    const pending = C.newWordsList(techInV, C.TECH_ALBUM_KEY, techOrderNow()).length;
+    const optionalPending = Math.max(0, pendingAll - pending);
+    const notNeeded = techInV.filter(C.isNotNeededWord).length;
+    const wantLearn = techInV.filter(w => C.isPendingNewWord(w) && w.wantLearn).length;
     const known = techInV.filter(w => w.status === 'known').length;
     const learned = techInV.filter(w => !C.isNewWord(w) && w.status !== 'known').length;
     const totalWords = catIt.length ? catIt.reduce((s, a) => s + (a.count || 0), 0) : techInV.length;
@@ -3297,6 +3306,9 @@
       inVocab,
       missing,
       pending,
+      pendingAll,
+      optionalPending,
+      notNeeded,
       wantLearn,
       learned,
       known,
@@ -3725,12 +3737,18 @@
       const el = $('#newWordList');
       if (!el) return;
       const n = String(newQ || '').toLowerCase().trim();
-      const list = C.newWordsList(V, newAlbFilter || '__all__').filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
+      const nnMode = newAlbFilter === '__notneeded__';
+      const base = nnMode ? C.notNeededList(V) : C.newWordsList(V, newAlbFilter || '__all__');
+      const list = base.filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
       const pg = C.pageList(list, newPage, WORDS_PER_PAGE);
       newPage = pg.page;
+      // Từ IT không có nút "Đã biết" (dễ hiểu nhầm thành vào hộp 4 rồi bị ôn lại): chỉ "Không cần học".
+      const rowActs = w => nnMode
+        ? `<span class="badge soft">không cần học</span><button class="btn sm" data-renew="${esc(w.id)}" title="Đưa về danh sách chờ học">Học lại</button>`
+        : `${w.kind === 'tech' ? '' : `<button class="btn sm ghost" data-known="${esc(w.id)}" title="Chuyển thẳng hộp 4, không tính hạn mức ngày">Đã biết</button>`}<button class="btn sm ghost" data-notneeded="${esc(w.id)}" title="Không học, không ôn từ này (lấy lại được ở bộ lọc Không cần học)">Không cần học</button>`;
       el.innerHTML = pg.items.length
-        ? pagerHtml(pg, 'n') + pg.items.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)}${w.wantLearn ? ' <span class="badge ok">chọn học</span>' : ''}${idiomRegisterBadgeHtml(w) ? ' ' + idiomRegisterBadgeHtml(w) : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ' <span class="badge soft">chưa phân album</span>'}</b><span>${esc(w.meaning || 'Chưa học — AI sẽ soạn nghĩa, mẹo nhớ và ví dụ khi vào lượt học')}${w.vn_equivalent ? ' · ≈ ' + esc(w.vn_equivalent) : ''}</span></div><button class="btn sm ghost" data-known="${esc(w.id)}" title="Chuyển thẳng hộp 4, không tính hạn mức ngày">Đã biết</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') + pagerHtml(pg, 'n')
-        : '<div class="empty">Chưa có từ mới nào chờ học trong bộ lọc này. Hãy chọn và nhập một album ở phía trên!</div>';
+        ? pagerHtml(pg, 'n') + pg.items.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)}${w.wantLearn ? ' <span class="badge ok">chọn học</span>' : ''}${idiomRegisterBadgeHtml(w) ? ' ' + idiomRegisterBadgeHtml(w) : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ' <span class="badge soft">chưa phân album</span>'}</b><span>${esc(w.meaning || 'Chưa học — AI sẽ soạn nghĩa, mẹo nhớ và ví dụ khi vào lượt học')}${w.vn_equivalent ? ' · ≈ ' + esc(w.vn_equivalent) : ''}</span></div>${rowActs(w)}<button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') + pagerHtml(pg, 'n')
+        : (nnMode ? '<div class="empty">Chưa có từ nào bấm "Không cần học".</div>' : '<div class="empty">Chưa có từ mới nào chờ học trong bộ lọc này. Hãy chọn và nhập một album ở phía trên!</div>');
     }
     // Thêm từ (addWord) vẽ lại sổ bằng hàm của trang này để giữ bộ lọc hộp và trang đang xem
     const refreshHook = () => renderReviewWordList();
@@ -3775,7 +3793,7 @@
       const itGroup = (WORDLISTS && WORDLISTS.itGroup) || 'Phỏng vấn IT';
       const itBundleHtml = albGroup === itGroup ? (() => {
         const itSum = itCatalogSummary();
-        const pct = itSum.totalWords ? Math.round((100 * itSum.done) / itSum.totalWords) : 0;
+        const pct = itSum.totalWords ? Math.round((100 * (itSum.done + itSum.notNeeded)) / itSum.totalWords) : 0;
         const activeAll = selAlb === C.TECH_ALBUM_KEY;
         return `<div class="card card-pad it-bundle-card ${activeAll ? 'active' : ''}">
           <div class="album-head">
@@ -3786,7 +3804,7 @@
             <span class="badge ${itSum.missing === 0 ? 'ok' : 'soft'}">${itSum.missing > 0 ? itSum.inVocab + '/' + itSum.totalWords + ' trong sổ' : (itSum.pending ? itSum.pending + ' chờ học' : 'đã qua hết')}</span>
           </div>
           <div class="progress thin"><i style="width:${pct}%"></i></div>
-          <div class="small muted">${itSum.done}/${itSum.totalWords} đã qua (${itSum.learned} đang ôn · ${itSum.known} đã biết)${itSum.pending ? ' · <b>' + itSum.pending + ' chờ học</b>' : ''}${itSum.wantLearn ? ' · <b>' + itSum.wantLearn + ' chọn học</b>' : ''}${itSum.missing ? ' · còn ' + itSum.missing + ' từ chưa nhập từ kho' : ''}</div>
+          <div class="small muted">${itSum.done + itSum.notNeeded}/${itSum.totalWords} đã qua (${itSum.learned} đang ôn${itSum.known ? ' · ' + itSum.known + ' đã biết' : ''}${itSum.notNeeded ? ' · ' + itSum.notNeeded + ' không cần học' : ''})${itSum.pending ? ' · <b>' + itSum.pending + ' chờ học</b>' : ''}${itSum.optionalPending ? ' · DSA để riêng ' + itSum.optionalPending + ' từ' : ''}${itSum.wantLearn ? ' · <b>' + itSum.wantLearn + ' chọn học</b>' : ''}${itSum.missing ? ' · còn ' + itSum.missing + ' từ chưa nhập từ kho' : ''}</div>
           <div class="row album-acts">
             <button class="btn sm primary" data-act="learn-it-all" ${itBusy ? 'disabled' : ''}>${I('sparkles')}Học full ${itSum.topicsCount} chủ đề</button>
             <button class="btn sm" data-act="skim-it-all" ${itBusy ? 'disabled' : ''}>${I('eye')}Lướt nhanh full</button>
@@ -3948,7 +3966,7 @@
           </div>
           <div class="section-title">${I('list-checks')}Từ mới đang chờ học trong sổ (${ns.pending}) <span class="spacer"></span>
             <div class="row">
-              ${importedAlbumOpts.length ? `<div class="select"><select id="newAlbFilter"><option value="">Tất cả album (${ns.pending})</option>${itSum.pending ? `<option value="${C.TECH_ALBUM_KEY}" ${newAlbFilter === C.TECH_ALBUM_KEY ? 'selected' : ''}>Tất cả Phỏng vấn IT (${itSum.pending})</option>` : ''}${importedAlbumOpts.map(a => `<option value="${esc(a.key)}" ${newAlbFilter === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending})</option>`).join('')}</select></div>` : ''}
+              ${importedAlbumOpts.length ? `<div class="select"><select id="newAlbFilter"><option value="">Tất cả album (${ns.pending})</option>${itSum.pendingAll ? `<option value="${C.TECH_ALBUM_KEY}" ${newAlbFilter === C.TECH_ALBUM_KEY ? 'selected' : ''}>Tất cả Phỏng vấn IT (${itSum.pendingAll})</option>` : ''}${importedAlbumOpts.map(a => `<option value="${esc(a.key)}" ${newAlbFilter === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending})</option>`).join('')}${ns.notNeeded ? `<option value="__notneeded__" ${newAlbFilter === '__notneeded__' ? 'selected' : ''}>Không cần học (${ns.notNeeded})</option>` : ''}</select></div>` : ''}
               <input class="input sm-input" id="nq" placeholder="Tìm từ mới…" value="${esc(newQ)}">
             </div>
           </div>
@@ -4091,6 +4109,33 @@
         saveVocab();
         renderSidebar(routeKey());
         return render();
+      }
+      const nnb = e.target.closest('[data-notneeded]');
+      if (nnb) {
+        const idx = V.findIndex(w => w.id === nnb.dataset.notneeded);
+        if (idx >= 0) {
+          const w = V[idx];
+          V[idx] = C.markWordNotNeeded(w, today());
+          saveVocab();
+          toast('"' + w.word + '": không cần học (không vào hộp, không vào game ôn). Lấy lại ở bộ lọc "Không cần học".', 'ok');
+          WORDLISTS = null;
+          loadWordlists(true).then(() => { if (!dead) render(); }).catch(() => { if (!dead) render(); });
+        }
+        return;
+      }
+      const rnb = e.target.closest('[data-renew]');
+      if (rnb) {
+        const idx = V.findIndex(w => w.id === rnb.dataset.renew);
+        if (idx >= 0) {
+          const w = V[idx];
+          V[idx] = C.unmarkWordNotNeeded(w);
+          saveVocab();
+          toast('Đã đưa "' + w.word + '" về danh sách chờ học', 'ok');
+          if (!C.notNeededList(V).length) newAlbFilter = '';
+          WORDLISTS = null;
+          loadWordlists(true).then(() => { if (!dead) render(); }).catch(() => { if (!dead) render(); });
+        }
+        return;
       }
       const kn = e.target.closest('[data-known]');
       if (kn) {
@@ -5792,7 +5837,7 @@
     let idx = 0, step = 1;
     let guessDraft = '', guessResult = null;
     let checkSub = 0, checkAnswered = null, checkRightForWord = 0;
-    let learnedSession = [], knownSkipped = [];
+    let learnedSession = [], knownSkipped = [], notNeededSkipped = [];
     let mixQs = [], mixIdx = 0, mixPicked = null, mixRight = 0, mixTotalFirst = 0, mixXp = 0;
     let loadingSec = 0, loadingLabel = 'AI đang soạn lô 5 thẻ từ mới (nghĩa, mẹo nhớ, gốc từ, ví dụ)…';
     let catalogReady = !!WORDLISTS;
@@ -5930,7 +5975,11 @@
       if (dead) return;
       const quota = C.dailyNewQuota(ensureDay(), limit);
       const count = forceExtra ? limit : (quota.remaining > 0 ? quota.remaining : limit);
-      queue = C.pickNewWordsForSession(V, selAlb, count);
+      if (selAlb === C.TECH_ALBUM_KEY && !techOrderNow()) {
+        await loadWordlists(false).catch(() => {});
+        if (dead) return;
+      }
+      queue = C.pickNewWordsForSession(V, selAlb, count, null, techOrderNow());
       if (!queue.length) {
         stopLoadingTimer();
         toast('Không còn từ mới nào chờ học trong album này. Hãy chọn album khác!', 'bad');
@@ -5942,6 +5991,7 @@
       cardMap = new Map();
       learnedSession = [];
       knownSkipped = [];
+      notNeededSkipped = [];
       idx = 0;
       queue.forEach(w => { if (w.learnCard) cardMap.set(w.id, w.learnCard); });
       const needFromBuf = queue.filter(w => !cardMap.has(w.id)).map(w => w.id);
@@ -5967,7 +6017,28 @@
       }
       knownSkipped.push(w);
       toast('Đã chuyển "' + w.word + '" vào hộp 4 (không tính vào hạn mức hôm nay)', 'ok');
-      const repl = C.pickNewWordsForSession(V, album || '__all__', 1, seenIds);
+      const repl = C.pickNewWordsForSession(V, album || '__all__', 1, seenIds, techOrderNow());
+      if (repl.length) {
+        seenIds.add(repl[0].id);
+        queue.push(repl[0]);
+        if (repl[0].learnCard) cardMap.set(repl[0].id, repl[0].learnCard);
+      }
+      ensureWordCardReady(idx + 1);
+    }
+
+    // "Không cần học": bỏ hẳn từ này (không vào hộp, không ôn), lấy từ khác bù vào lượt học.
+    function markCurrentNotNeeded() {
+      if (phase !== 'learn' || step !== 1) return;
+      const w = queue[idx];
+      if (!w) return;
+      const vi = V.findIndex(x => x.id === w.id);
+      if (vi >= 0) {
+        V[vi] = C.markWordNotNeeded(V[vi], today());
+        saveVocab();
+      }
+      notNeededSkipped.push(w);
+      toast('"' + w.word + '": không cần học (không vào hộp, không ôn)', 'ok');
+      const repl = C.pickNewWordsForSession(V, album || '__all__', 1, seenIds, techOrderNow());
       if (repl.length) {
         seenIds.add(repl[0].id);
         queue.push(repl[0]);
@@ -6116,14 +6187,14 @@
         const itSum = itCatalogSummary();
         const itLabel = itSum.missing > 0
           ? `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} trong sổ, +${itSum.missing} chưa nhập)`
-          : `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} chờ học${itSum.wantLearn ? ', ' + itSum.wantLearn + ' chọn học' : ''})`;
+          : `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} chờ học${itSum.wantLearn ? ', ' + itSum.wantLearn + ' chọn học' : ''}${itSum.optionalPending ? ', DSA để riêng' : ''})`;
         const optHtml = [
           `<option value="${C.TECH_ALBUM_KEY}" ${album === C.TECH_ALBUM_KEY ? 'selected' : ''}>${esc(itLabel)}</option>`,
           ns.pending ? `<option value="__all__" ${album === '__all__' ? 'selected' : ''}>Tất cả từ mới trong sổ (${ns.pending} từ)</option>` : '',
           importedWithPending.length ? `<optgroup label="Đã nhập vào sổ">${importedWithPending.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending} chờ học${a.wantLearn ? ', ' + a.wantLearn + ' chọn học' : ''})</option>`).join('')}</optgroup>` : '',
           catalogOptionsHtml(extraCat, album, a => (a.inVocab > 0 && a.newCount > 0 ? a.newCount + ' chờ học' : a.count + ' từ')),
         ].join('');
-        const selNew = album ? C.newWordsList(V, album) : [];
+        const selNew = album ? C.newWordsList(V, album, techOrderNow()) : [];
         const selWant = selNew.filter(w => w.wantLearn).length;
         const isTechAll = album === C.TECH_ALBUM_KEY;
         const isCoreAlbum = /^cốt lõi/i.test(album || '');
@@ -6137,7 +6208,7 @@
           <div class="card card-pad learn-setup">
             <div class="eyebrow">${I('sparkles')}4 bước giúp nhớ lâu · Cuối lượt ôn trộn lẫn → vào hộp 1 (hẹn ôn ngày mai)</div>
             <h2 style="margin:0 0 6px">Bắt đầu lượt học từ mới</h2>
-            <p class="small muted" style="margin:0 0 14px">Mỗi từ đi qua: <b>1. Gặp từ</b> (nghe phát âm, có nút <i>Đã biết rồi</i> vào hộp 4) → <b>2. Đoán nghĩa trước</b> trong câu → <b>3. Lật thẻ</b> (mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa) → <b>4. Kiểm tra ngay</b> 2 câu.</p>
+            <p class="small muted" style="margin:0 0 14px">Mỗi từ đi qua: <b>1. Gặp từ</b> (nghe phát âm, có nút <i>Đã biết rồi</i> vào hộp 4 và <i>Không cần học</i> để bỏ hẳn từ không hợp; từ Phỏng vấn IT chỉ có nút Không cần học) → <b>2. Đoán nghĩa trước</b> trong câu → <b>3. Lật thẻ</b> (mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa) → <b>4. Kiểm tra ngay</b> 2 câu.</p>
             <div class="setup-row">
               <span>Chọn album</span>
               <div class="select" style="flex:1;min-width:220px"><select id="learnAlbSel" style="width:100%;max-width:460px">${optHtml || '<option value="">Chưa có album</option>'}</select></div>
@@ -6207,9 +6278,12 @@
               </div>
               <div class="learn-step1-acts">
                 <button class="btn primary" data-act="to-guess">Tiếp: Đoán nghĩa trong câu ${I('arrow-right')} <kbd>Enter</kbd></button>
-                <button class="btn" data-act="known" title="Chuyển thẳng vào hộp 4, không tính vào hạn mức từ mới hôm nay">${I('check')}Đã biết rồi (vào hộp 4) <kbd>K</kbd></button>
+                ${w.kind === 'tech' ? '' : `<button class="btn" data-act="known" title="Chuyển thẳng vào hộp 4, không tính vào hạn mức từ mới hôm nay">${I('check')}Đã biết rồi (vào hộp 4) <kbd>K</kbd></button>`}
+                <button class="btn ghost" data-act="not-needed" title="Không học, không ôn từ này">${I('x')}Không cần học <kbd>X</kbd></button>
               </div>
-              <p class="small muted">Từ bạn đã quen thuộc thì bấm <b>Đã biết rồi</b>: chuyển thẳng vào hộp 4 và không tốn hạn mức ${limit} từ mới hôm nay.</p>
+              <p class="small muted">${w.kind === 'tech'
+                ? 'Từ thấy không hợp thì bấm <b>Không cần học</b>: từ không vào hộp, không vào game ôn, và lượt học lấy từ khác bù vào.'
+                : `Từ bạn đã quen thuộc thì bấm <b>Đã biết rồi</b>: chuyển thẳng vào hộp 4 và không tốn hạn mức ${limit} từ mới hôm nay. Từ thấy không hợp thì bấm <b>Không cần học</b>.`}</p>
             </div>`;
         } else if (step === 2) {
           const g = guessOpts(card, 'step2');
@@ -6330,6 +6404,7 @@
             <span class="spacer"></span>
             <span class="pill">${progressText}</span>
             ${knownSkipped.length ? `<span class="pill">Đã biết: <b>${knownSkipped.length}</b></span>` : ''}
+            ${notNeededSkipped.length ? `<span class="pill">Không cần học: <b>${notNeededSkipped.length}</b></span>` : ''}
             ${learnedSession.length ? `<button class="btn sm" data-act="mix-now">Ôn trộn lẫn (${learnedSession.length})</button>` : ''}
           </div>
           ${renderStepper(step)}
@@ -6384,6 +6459,9 @@
       const knownHtml = knownSkipped.length
         ? `<div class="mistakes"><div class="res-title">Các từ bấm "Đã biết rồi" (đã vào hộp 4 · không tốn hạn mức ngày)</div><div class="chip-grid" style="margin-top:6px">${knownSkipped.map(w => `<span class="badge ok">${esc(w.word)}</span>`).join('')}</div></div>`
         : '';
+      const notNeededHtml = notNeededSkipped.length
+        ? `<div class="mistakes"><div class="res-title">Các từ bấm "Không cần học" (không vào hộp · không ôn · lấy lại ở Từ mới → lọc "Không cần học")</div><div class="chip-grid" style="margin-top:6px">${notNeededSkipped.map(w => `<span class="badge soft">${esc(w.word)}</span>`).join('')}</div></div>`
+        : '';
       view.innerHTML = page(`
         ${gameHead('Học từ mới', 'Xong!', '', '#/tu-vung?tab=moi')}
         <div class="card card-pad center-col endcard">
@@ -6393,10 +6471,12 @@
             <div><b>${learnedSession.length}</b><span>Từ mới vào hộp 1</span></div>
             ${learnedSession.length ? `<div><b>${mixRight}/${mixTotalFirst}</b><span>Ôn trộn lẫn</span></div>` : ''}
             ${knownSkipped.length ? `<div><b>${knownSkipped.length}</b><span>Đã biết (hộp 4)</span></div>` : ''}
+            ${notNeededSkipped.length ? `<div><b>${notNeededSkipped.length}</b><span>Không cần học</span></div>` : ''}
             <div><b>+${mixXp}</b><span>XP</span></div>
           </div>
           ${learnedHtml}
           ${knownHtml}
+          ${notNeededHtml}
           <div class="row center" style="margin-top:8px">
             <button class="btn primary" data-act="again">${I('rotate-ccw')}Học lượt tiếp</button>
             ${album === C.TECH_ALBUM_KEY || /^Phỏng vấn IT\b/.test(album || '') ? `<button class="btn" data-act="review-it-now">${I('swords')}Ôn các từ IT ngay</button>` : ''}
@@ -6442,6 +6522,7 @@
       }
       if (act === 'to-guess') { step = 2; guessDraft = ''; return render(); }
       if (act === 'known') return markCurrentKnown();
+      if (act === 'not-needed') return markCurrentNotNeeded();
       if (act === 'guess-skip') return submitGuess('skip');
       if (act === 'to-check') { step = 4; checkSub = 0; checkAnswered = null; checkRightForWord = 0; return render(); }
       if (act === 'check-next') return advanceCheck();
@@ -6470,7 +6551,8 @@
         if (step === 1 && !inField) {
           if (e.code === 'Space') { e.preventDefault(); return speak(w.word); }
           if (e.key === 'Enter') { e.preventDefault(); step = 2; guessDraft = ''; return render(); }
-          if (e.key === 'k' || e.key === 'K') { e.preventDefault(); return markCurrentKnown(); }
+          if ((e.key === 'k' || e.key === 'K') && w.kind !== 'tech') { e.preventDefault(); return markCurrentKnown(); }
+          if (e.key === 'x' || e.key === 'X') { e.preventDefault(); return markCurrentNotNeeded(); }
         } else if (step === 2 && !inField && /^[1-4]$/.test(e.key)) {
           e.preventDefault(); return submitGuess('mcq', Number(e.key) - 1);
         } else if (step === 3 && !inField && e.key === 'Enter') {
@@ -6499,7 +6581,7 @@
     let dead = false;
     onCleanup(() => { dead = true; });
     let album = routeQuery().get('album') || defaultNewAlbum();
-    let list = [], idx = 0, knownN = 0, wantN = 0, undoStack = [], busy = false;
+    let list = [], idx = 0, knownN = 0, wantN = 0, skipN = 0, undoStack = [], busy = false;
     // Nghĩa khi lướt: từ album chủ đề lúc nhập chỉ có chữ, nên nhờ AI soạn nghĩa ngắn theo lô rồi lưu luôn vào sổ.
     const glossPending = new Set(), glossFailed = new Set();
     let glossRunning = false, glossErr = '', glossBatches = 0, warmedFor = null;
@@ -6560,7 +6642,7 @@
       glossFailed.clear(); glossErr = ''; glossBatches = 0; // đổi album thì thử lấy nghĩa lại, lô đầu nhỏ
       if (!album || album === '__all__') {
         list = C.newWordsList(V, '__all__').filter(w => !w.wantLearn);
-        idx = 0; knownN = 0; wantN = 0; undoStack = [];
+        idx = 0; knownN = 0; wantN = 0; skipN = 0; undoStack = [];
         render();
         return pumpGloss();
       }
@@ -6579,8 +6661,8 @@
         busy = false;
         if (dead) return;
       }
-      list = C.newWordsList(V, album).filter(w => !w.wantLearn);
-      idx = 0; knownN = 0; wantN = 0; undoStack = [];
+      list = C.newWordsList(V, album, techOrderNow()).filter(w => !w.wantLearn);
+      idx = 0; knownN = 0; wantN = 0; skipN = 0; undoStack = [];
       render();
       pumpGloss(); // soạn nghĩa xong cả album mới cho AI soạn sẵn thẻ học (warmCards)
     }
@@ -6593,6 +6675,9 @@
       if (act === 'known') {
         if (vi >= 0) V[vi] = C.markWordKnown(V[vi], today());
         knownN++;
+      } else if (act === 'skip') {
+        if (vi >= 0) V[vi] = C.markWordNotNeeded(V[vi], today());
+        skipN++;
       } else {
         if (vi >= 0) V[vi] = C.markWordWantLearn(V[vi]);
         wantN++;
@@ -6610,6 +6695,7 @@
       const vi = V.findIndex(x => x.id === last.id);
       if (vi >= 0) V[vi] = C.unmarkWordSkim(V[vi], last.prev);
       if (last.act === 'known') knownN = Math.max(0, knownN - 1);
+      else if (last.act === 'skip') skipN = Math.max(0, skipN - 1);
       else wantN = Math.max(0, wantN - 1);
       saveVocab();
       idx--;
@@ -6628,7 +6714,7 @@
       const itSum = itCatalogSummary();
       const itSkimLabel = itSum.missing > 0
         ? `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.totalWords} từ)`
-        : `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} chờ học)`;
+        : `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} chờ học${itSum.optionalPending ? ', DSA để riêng' : ''})`;
       const albSelect = `<div class="select" style="flex:1;min-width:200px"><select id="skimAlbSel" style="width:100%;max-width:420px">${
         `<option value="${C.TECH_ALBUM_KEY}" ${album === C.TECH_ALBUM_KEY ? 'selected' : ''}>${esc(itSkimLabel)}</option>` +
         (skimImported.length ? `<optgroup label="Đã nhập vào sổ">${skimImported.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending} chờ học)</option>`).join('')}</optgroup>` : '') +
@@ -6651,7 +6737,8 @@
               <span class="small muted">Từ ${idx + 1}/${list.length}</span>
               <span class="spacer"></span>
               <span class="badge ok">Chọn học: ${alreadyWant}</span>
-              <span class="badge soft">Đã biết (hộp 4): ${knownN}</span>
+              ${w.kind === 'tech' && !knownN ? '' : `<span class="badge soft">Đã biết (hộp 4): ${knownN}</span>`}
+              ${skipN ? `<span class="badge soft">Không cần học: ${skipN}</span>` : ''}
             </div>
             ${w.album && (album === C.TECH_ALBUM_KEY || album === '__all__') ? `<span class="badge soft">${esc(albumTitleOf(w.album).replace(/^Phỏng vấn IT · /, ''))}</span>` : ''}
             <div class="skim-word">${esc(w.word)}</div>
@@ -6664,9 +6751,12 @@
             ${idiomMetaHtml(w, { center: true, hideEq: true })}
             <button class="btn sm ghost" data-say="${esc(w.word)}">${I('volume-2')}Nghe phát âm <kbd>Space</kbd></button>
             <div class="skim-btns">
-              <button class="btn skim-btn known" data-act="known">${I('check')}<span><b>Đã biết</b><small>Vào hộp 4 · không tốn hạn mức</small></span><kbd>1</kbd></button>
+              ${w.kind === 'tech'
+                ? `<button class="btn skim-btn known" data-act="skip">${I('x')}<span><b>Không cần học</b><small>Không vào hộp · không ôn</small></span><kbd>1</kbd></button>`
+                : `<button class="btn skim-btn known" data-act="known">${I('check')}<span><b>Đã biết</b><small>Vào hộp 4 · không tốn hạn mức</small></span><kbd>1</kbd></button>`}
               <button class="btn primary skim-btn learn" data-act="learn">${I('sparkles')}<span><b>Học từ này</b><small>Đưa lên đầu lượt học</small></span><kbd>2</kbd></button>
             </div>
+            ${w.kind === 'tech' ? '' : `<button class="btn sm ghost" data-act="skip" title="Không học, không ôn từ này">${I('x')}Không cần học <kbd>3</kbd></button>`}
             <div class="row" style="width:100%;margin-top:8px">
               <button class="btn sm ghost" data-act="undo" ${undoStack.length ? '' : 'disabled'}>${I('rotate-ccw')}Hoàn tác <kbd>Z</kbd></button>
               <span class="spacer"></span>
@@ -6678,10 +6768,11 @@
           <div class="card card-pad center-col endcard">
             <div class="big-emoji">⚡</div>
             <h2>${list.length ? 'Đã lướt xong album!' : 'Không còn từ chưa lướt trong album này'}</h2>
-            <p class="muted">Các từ bạn chọn <b>Học từ này</b> sẽ được ưu tiên đưa vào đầu lượt học 4 bước; các từ <b>Đã biết</b> đã chuyển thẳng vào hộp 4.</p>
+            <p class="muted">Các từ bạn chọn <b>Học từ này</b> sẽ được ưu tiên đưa vào đầu lượt học 4 bước${knownN ? '; các từ <b>Đã biết</b> đã chuyển thẳng vào hộp 4' : ''}${skipN ? '; các từ <b>Không cần học</b> không vào hộp và không bị hỏi lại (lấy lại ở Từ mới → lọc "Không cần học")' : ''}.</p>
             <div class="endstats">
               <div><b>${alreadyWant}</b><span>Từ sẵn sàng học</span></div>
-              <div><b>${knownN}</b><span>Đã biết (hộp 4)</span></div>
+              ${knownN ? `<div><b>${knownN}</b><span>Đã biết (hộp 4)</span></div>` : ''}
+              ${skipN ? `<div><b>${skipN}</b><span>Không cần học</span></div>` : ''}
             </div>
             <div class="row center">
               ${alreadyWant || C.newWordsList(V, album).length ? `<button class="btn primary" data-act="go-learn">${I('play')}Bắt đầu học từ mới ngay</button>` : ''}
@@ -6710,6 +6801,7 @@
       if (!b) return;
       const act = b.dataset.act;
       if (act === 'known') return decide('known');
+      if (act === 'skip') return decide('skip');
       if (act === 'learn') return decide('learn');
       if (act === 'undo') return undo();
       if (act === 'gloss-retry') {
@@ -6725,8 +6817,10 @@
     };
     document.onkeydown = e => {
       if (busy || (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT'))) return;
-      if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); return decide('known'); }
+      const curTech = idx < list.length && list[idx] && list[idx].kind === 'tech';
+      if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); return decide(curTech ? 'skip' : 'known'); }
       if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); return decide('learn'); }
+      if (e.key === '3' && !curTech) { e.preventDefault(); return decide('skip'); }
       if (e.code === 'Space' && idx < list.length) { e.preventDefault(); return speak(list[idx].word); }
       if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); return undo(); }
     };
@@ -22379,6 +22473,14 @@
       V = j.vocab || [];
       // Từ đang "AI đang điền…" lúc tải lại trang sẽ không bao giờ được điền nữa, nên bỏ nhãn đó.
       if (V.some(w => w.pending)) { V.forEach(w => { if (w.pending) w.pending = false; }); saveVocab(); }
+      // Ở bộ Phỏng vấn IT, nút "Đã biết" từng được dùng cho từ thấy không hợp: từ IT "Đã biết" chưa ôn lần nào
+      // chuyển sang "Không cần học" (không vào hộp, không vào game ôn). Nay từ IT không còn nút "Đã biết" nên việc này chỉ xảy ra một lần.
+      const nnMig = C.techKnownToNotNeeded(V, today());
+      if (nnMig.changed) {
+        V = nnMig.vocab;
+        saveVocab();
+        setTimeout(() => toast(nnMig.changed + ' từ Phỏng vấn IT bấm "Đã biết" đã chuyển sang "Không cần học": không vào hộp, không vào game ôn. Muốn học lại thì vào Từ vựng → Từ mới → lọc "Không cần học".', 'ok'), 1200);
+      }
       SET = j.settings || {};
       SET.enabledTracks = C.normalizeEnabledTracks(SET.enabledTracks);
       SET.earlyTracks = SET.earlyTracks === true;

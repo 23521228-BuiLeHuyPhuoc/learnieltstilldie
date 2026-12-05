@@ -1,14 +1,22 @@
 {
-  "_note": "Bộ 637 từ và cụm tiếng Anh chuyên ngành cho phỏng vấn kỹ thuật bằng tiếng Anh, chia 15 chủ đề: tên ký hiệu và phép toán, C++, con trỏ và bộ nhớ, OOP, STL, đa luồng, DSA, Linux/Git, mạng, viễn thông (SIP, IMS, Diameter), dự án web/AI và cách người phỏng vấn đặt câu hỏi. Mỗi mục có nghĩa kỹ thuật tiếng Việt và một câu ví dụ kiểu phỏng vấn.",
-  "source_vi": "Trạm học soạn theo câu hỏi trong các thẻ C++, JD Endava và CV; nghĩa và câu ví dụ đã soát lại từng dòng.",
+  "_note": "Bộ 661 từ và cụm tiếng Anh chuyên ngành cho phỏng vấn kỹ thuật bằng tiếng Anh (vị trí CSCF Software Intern, Endava), chia 16 chủ đề theo thứ tự học: từ trong JD (CSCF, IMS, SIP, Diameter, công cụ), viễn thông, Linux/Git/GDB, mạng, C++, con trỏ và bộ nhớ, OOP, STL, đa luồng, tên ký hiệu và phép toán, dự án web/AI, cách người phỏng vấn đặt câu hỏi; DSA để cuối và chỉ học khi chọn riêng (optional). Mỗi mục có nghĩa kỹ thuật tiếng Việt và một câu ví dụ kiểu phỏng vấn.",
+  "source_vi": "Trạm học soạn theo JD CSCF Software Intern của Endava và câu hỏi trong các thẻ C++, JD và CV; nghĩa viễn thông kiểm theo RFC 3261, RFC 6733, RFC 9260, 3GPP TS 23.228 (ETSI TS 123 228 V18.10.0) và ETSI GS NFV 003; nghĩa và câu ví dụ đã soát lại từng dòng.",
   "topics": [
     {
-      "id": "ky-hieu",
-      "vi": "Ký hiệu & dấu trong code"
+      "id": "jd-endava",
+      "vi": "Từ trong JD Endava (CSCF, IMS, công cụ)"
     },
     {
-      "id": "phep-toan",
-      "vi": "Phép toán & cách đọc biểu thức"
+      "id": "vien-thong",
+      "vi": "Viễn thông (SIP, IMS, Diameter)"
+    },
+    {
+      "id": "cong-cu",
+      "vi": "Linux, Git, debug & build"
+    },
+    {
+      "id": "mang",
+      "vi": "Mạng (TCP/IP, socket)"
     },
     {
       "id": "cpp-nen-tang",
@@ -31,24 +39,12 @@
       "vi": "Đa luồng & xử lý lỗi"
     },
     {
-      "id": "dsa-cau-truc",
-      "vi": "DSA: cấu trúc dữ liệu"
+      "id": "ky-hieu",
+      "vi": "Ký hiệu & dấu trong code"
     },
     {
-      "id": "dsa-giai-thuat",
-      "vi": "DSA: giải thuật & độ phức tạp"
-    },
-    {
-      "id": "cong-cu",
-      "vi": "Linux, Git, debug & build"
-    },
-    {
-      "id": "mang",
-      "vi": "Mạng (TCP/IP, socket)"
-    },
-    {
-      "id": "vien-thong",
-      "vi": "Viễn thông (SIP, IMS, Diameter)"
+      "id": "phep-toan",
+      "vi": "Phép toán & cách đọc biểu thức"
     },
     {
       "id": "du-an",
@@ -61,9 +57,211 @@
     {
       "id": "cau-hoi",
       "vi": "Cách hỏi trong phỏng vấn kỹ thuật"
+    },
+    {
+      "id": "dsa-cau-truc",
+      "vi": "DSA: cấu trúc dữ liệu",
+      "optional": true
+    },
+    {
+      "id": "dsa-giai-thuat",
+      "vi": "DSA: giải thuật & độ phức tạp",
+      "optional": true
     }
   ],
   "items": [
+    {
+      "word": "CSCF",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌsiː ɛs siː ˈɛf/",
+      "meaning_vi": "CSCF: Call Session Control Function, nút SIP điều khiển phiên trong lõi IMS (gồm P-, I-, S-CSCF)",
+      "example_en": "The CSCF is the SIP server that controls call sessions in the IMS core."
+    },
+    {
+      "word": "P-CSCF",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌpiː ˌsiː ɛs siː ˈɛf/",
+      "meaning_vi": "Proxy-CSCF: điểm liên lạc đầu tiên của thiết bị với IMS, hoạt động như SIP proxy",
+      "example_en": "The phone always sends its SIP requests to the P-CSCF first."
+    },
+    {
+      "word": "I-CSCF",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌaɪ ˌsiː ɛs siː ˈɛf/",
+      "meaning_vi": "Interrogating-CSCF: điểm vào mạng nhà mạng cho kết nối tới thuê bao; hỏi HSS rồi chuyển tới S-CSCF",
+      "example_en": "The I-CSCF queries the HSS and then forwards the request to the S-CSCF."
+    },
+    {
+      "word": "S-CSCF",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌɛs ˌsiː ɛs siː ˈɛf/",
+      "meaning_vi": "Serving-CSCF: nằm ở mạng nhà, điều khiển phiên của thuê bao và gọi dịch vụ trên Application Server",
+      "example_en": "The S-CSCF checks the filter criteria and forwards the INVITE to an application server."
+    },
+    {
+      "word": "HSS",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌeɪtʃ ɛs ˈɛs/",
+      "meaning_vi": "HSS: Home Subscriber Server, cơ sở dữ liệu thuê bao (hồ sơ dịch vụ, thông tin xác thực)",
+      "example_en": "The S-CSCF downloads the user profile from the HSS over the Diameter Cx interface."
+    },
+    {
+      "word": "initial filter criteria",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ɪˈnɪʃəl ˈfɪltər kraɪˈtɪriə/",
+      "meaning_vi": "iFC: luật trong hồ sơ thuê bao (lưu ở HSS) để S-CSCF chọn Application Server cần gọi",
+      "example_en": "The initial filter criteria decide which application server receives the request."
+    },
+    {
+      "word": "service triggering",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈsɜːrvɪs ˌtrɪɡərɪŋ/",
+      "meaning_vi": "kích hoạt dịch vụ: S-CSCF so yêu cầu SIP với filter criteria rồi chuyển tới Application Server",
+      "example_en": "Service triggering lets the S-CSCF send a call to the voicemail application server."
+    },
+    {
+      "word": "INVITE",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ɪnˈvaɪt/",
+      "meaning_vi": "INVITE: yêu cầu SIP đề nghị thiết lập một phiên (ví dụ một cuộc gọi)",
+      "example_en": "The caller sends an INVITE to establish a new call session."
+    },
+    {
+      "word": "BYE",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/baɪ/",
+      "meaning_vi": "BYE: yêu cầu SIP để kết thúc một phiên đang có hoặc đang thiết lập",
+      "example_en": "Either side can send a BYE request to end the call."
+    },
+    {
+      "word": "SCTP",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌɛs siː tiː ˈpiː/",
+      "meaning_vi": "SCTP: giao thức vận chuyển tin cậy, hỗ trợ nhiều luồng (multi-streaming) và nhiều địa chỉ (multi-homing)",
+      "example_en": "Diameter can run over TCP or SCTP, and SCTP supports multi-homing."
+    },
+    {
+      "word": "protocol stack",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈproʊtəkɔːl ˌstæk/",
+      "meaning_vi": "chồng giao thức: các tầng giao thức làm việc cùng nhau (ví dụ SIP stack trong CSCF)",
+      "example_en": "The SIP stack is the part of the protocol stack that parses and sends SIP messages."
+    },
+    {
+      "word": "virtualized network function",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈvɜːrtʃuəlaɪzd ˈnɛtwɜːrk ˌfʌŋkʃən/",
+      "meaning_vi": "VNF: chức năng mạng chạy bằng phần mềm trên hạ tầng ảo hóa thay vì thiết bị phần cứng riêng",
+      "example_en": "Today the CSCF often runs as a virtualized network function in the cloud."
+    },
+    {
+      "word": "network virtualization",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈnɛtwɜːrk ˌvɜːrtʃuələˈzeɪʃən/",
+      "meaning_vi": "ảo hóa mạng: tách chức năng mạng khỏi phần cứng, chạy trên tài nguyên ảo",
+      "example_en": "Network virtualization lets the operator add CSCF instances without buying new hardware."
+    },
+    {
+      "word": "parse",
+      "topic": "jd-endava",
+      "pos": "verb",
+      "ipa": "/pɑːrs/",
+      "meaning_vi": "phân tích cú pháp: đọc chuỗi hay tin nhắn rồi tách thành các trường có cấu trúc",
+      "example_en": "The tool parses each SIP message and prints the headers it finds."
+    },
+    {
+      "word": "message parsing",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈmɛsɪdʒ ˌpɑːrsɪŋ/",
+      "meaning_vi": "phân tích tin nhắn: tách một tin SIP hay Diameter thành dòng đầu, header và body",
+      "example_en": "I would write unit tests for message parsing with both valid and broken messages."
+    },
+    {
+      "word": "session tracing",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈsɛʃən ˌtreɪsɪŋ/",
+      "meaning_vi": "theo vết phiên: ghi lại chuỗi tin báo hiệu của một phiên để tìm lỗi",
+      "example_en": "Session tracing shows every SIP message exchanged during a failed call."
+    },
+    {
+      "word": "simulator",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈsɪmjəˌleɪtər/",
+      "meaning_vi": "trình mô phỏng: phần mềm giả lập hành vi của hệ thống hay nút mạng để thử nghiệm",
+      "example_en": "We used a SIP simulator to generate thousands of test calls."
+    },
+    {
+      "word": "emulate",
+      "topic": "jd-endava",
+      "pos": "verb",
+      "ipa": "/ˈɛmjəˌleɪt/",
+      "meaning_vi": "giả lập, bắt chước đúng hành vi của một hệ thống khác",
+      "example_en": "The test tool emulates an IMS node so we can debug without real equipment."
+    },
+    {
+      "word": "diagnostic tool",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌdaɪəɡˈnɑːstɪk ˌtuːl/",
+      "meaning_vi": "công cụ chẩn đoán: giúp tìm nguyên nhân lỗi (đọc log, theo vết, xem trạng thái)",
+      "example_en": "I would like to build a diagnostic tool that highlights failed SIP transactions."
+    },
+    {
+      "word": "shell script",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈʃɛl ˌskrɪpt/",
+      "meaning_vi": "tệp lệnh shell (như bash) để tự động hóa các bước trên Linux",
+      "example_en": "I wrote a shell script to build the project and run all the tests."
+    },
+    {
+      "word": "DevOps",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈdɛvɑːps/",
+      "meaning_vi": "DevOps: gắn phát triển với vận hành, tự động build, kiểm thử và triển khai (CI/CD)",
+      "example_en": "DevOps practices help the team build, test, and deploy every change automatically."
+    },
+    {
+      "word": "Agile",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˈædʒəl/",
+      "meaning_vi": "Agile: làm phần mềm theo vòng lặp ngắn, giao từng phần và nhận phản hồi liên tục",
+      "example_en": "Our team followed Agile with two-week sprints and short daily meetings."
+    },
+    {
+      "word": "component-based architecture",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/kəmˈpoʊnənt ˌbeɪst ˈɑːrkɪˌtɛktʃər/",
+      "meaning_vi": "kiến trúc dựa trên thành phần: chia hệ thống thành các khối độc lập, giao tiếp qua giao diện rõ ràng",
+      "example_en": "In a component-based architecture, the SIP stack can be tested on its own."
+    },
+    {
+      "word": "AI coding assistant",
+      "topic": "jd-endava",
+      "pos": "noun",
+      "ipa": "/ˌeɪ ˈaɪ ˈkoʊdɪŋ əˈsɪstənt/",
+      "meaning_vi": "trợ lý lập trình AI: công cụ gợi ý và viết code (như Copilot, Gemini)",
+      "example_en": "I use an AI coding assistant to draft tests, but I always review the code myself."
+    },
     {
       "word": "parentheses",
       "topic": "ky-hieu",

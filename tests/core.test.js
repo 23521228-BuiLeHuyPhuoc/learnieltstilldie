@@ -3461,4 +3461,63 @@ t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập: all / tech, gi
   assert.strictEqual(mcq.options[mcq.answer], 'pointer');
 });
 
+t('Không cần học (notNeeded): không vào hộp, không vào game ôn, không hiện ở Học từ mới; thứ tự bộ IT (JD trước, DSA chọn riêng)', () => {
+  const k = '2026-12-05';
+  const A = 'Phỏng vấn IT · Từ trong JD Endava';
+  const B = 'Phỏng vấn IT · C++: nền tảng & biên dịch';
+  const D = 'Phỏng vấn IT · DSA: cấu trúc dữ liệu';
+  const mk = (id, album, extra) => Object.assign({ id, word: id, kind: 'tech', album, status: 'new', box: 1, due: k, n: 0 }, extra || {});
+  const vocab = [
+    mk('dsa1', D), mk('cpp1', B), mk('jd1', A), mk('dsa_want', D, { wantLearn: true }),
+    mk('tilde', B, { status: 'known', box: 4, due: '2026-12-12', knownAt: k }),
+    mk('ptr', B, { status: 'known', box: 4, due: '2026-12-12', n: 2, ok: 2 }),
+    { id: 'apple', word: 'apple', status: 'known', box: 4, due: '2026-12-12', n: 0 },
+  ];
+  // 1. Chuyển một lần: chỉ từ IT "Đã biết" chưa ôn lần nào
+  const mig = C.techKnownToNotNeeded(vocab, k);
+  assert.strictEqual(mig.changed, 1);
+  const tilde = mig.vocab.find(w => w.id === 'tilde');
+  assert.ok(C.isNotNeededWord(tilde) && C.isNewWord(tilde) && !C.isPendingNewWord(tilde));
+  assert.strictEqual(tilde.knownAt, undefined);
+  assert.strictEqual(tilde.box, 1);
+  assert.strictEqual(mig.vocab.find(w => w.id === 'ptr').status, 'known', 'từ IT đã ôn giữ nguyên');
+  assert.strictEqual(mig.vocab.find(w => w.id === 'apple').status, 'known', 'từ thường giữ nguyên');
+  assert.strictEqual(C.techKnownToNotNeeded(mig.vocab, k).changed, 0, 'chạy lại không đổi gì');
+  const V2 = mig.vocab;
+
+  // 2. Không vào hộp, không vào game ôn
+  assert.ok(!C.vocabPool(V2, 'tech').some(w => w.id === 'tilde'));
+  assert.ok(!C.vocabPool(V2, 'all').some(w => w.id === 'tilde'));
+  assert.ok(!C.pickWordsForScope(V2, k, 10, 'tech', C.rng(1)).some(w => w.id === 'tilde'));
+  assert.ok(!C.dueList(V2, '2026-12-31').some(w => w.id === 'tilde'));
+
+  // 3. Không hiện ở Học từ mới / Lướt nhanh / danh sách chờ học, nhưng tìm lại được
+  assert.ok(!C.newWordsList(V2, C.TECH_ALBUM_KEY).some(w => w.id === 'tilde'));
+  assert.ok(!C.pickNewWordsForSession(V2, B, 10).some(w => w.id === 'tilde'));
+  assert.deepStrictEqual(C.notNeededList(V2).map(w => w.id), ['tilde']);
+  assert.deepStrictEqual(C.notNeededList(V2, D).map(w => w.id), []);
+  const ns = C.newVocabStats(V2, { newLearned: 0 }, 10);
+  assert.strictEqual(ns.notNeeded, 1);
+  assert.strictEqual(ns.pending, 4);
+  assert.strictEqual(ns.albums.find(a => a.key === B).notNeeded, 1);
+  assert.strictEqual(ns.albums.find(a => a.key === B).pending, 1);
+  assert.strictEqual(C.wordBoxFilter(tilde, 'new', k), false);
+
+  // 4. Lấy lại: bỏ cờ, bấm Học từ này, hoặc hoàn tác ở Lướt nhanh
+  assert.ok(C.isPendingNewWord(C.unmarkWordNotNeeded(tilde)));
+  assert.ok(C.isPendingNewWord(C.markWordWantLearn(tilde)));
+  const nn = C.markWordNotNeeded(mk('x', B, { wantLearn: true }), k);
+  assert.ok(nn.notNeeded && !nn.wantLearn && nn.status === 'new' && nn.notNeededAt === k);
+  assert.ok(!C.unmarkWordSkim(nn).notNeeded);
+
+  // 5. Thứ tự bộ IT theo kho album; album optional (DSA) chỉ lấy từ đã bấm Học từ này, trừ khi chọn riêng album đó
+  const order = C.techOrderFromAlbums([{ album: A, kind: 'tech' }, { album: B, kind: 'tech' }, { album: D, kind: 'tech', optional: true }, { album: 'B1 · Travel', words: [] }]);
+  assert.deepStrictEqual(order.optional, [D]);
+  assert.deepStrictEqual(order.rank, { [A]: 0, [B]: 1, [D]: 2 });
+  assert.deepStrictEqual(C.newWordsList(V2, C.TECH_ALBUM_KEY, order).map(w => w.id), ['jd1', 'cpp1', 'dsa_want']);
+  assert.deepStrictEqual(C.newWordsList(V2, C.TECH_ALBUM_KEY).map(w => w.id), ['dsa1', 'cpp1', 'jd1', 'dsa_want'], 'không có thứ tự thì giữ thứ tự sổ');
+  assert.deepStrictEqual(C.newWordsList(V2, D, order).map(w => w.id), ['dsa1', 'dsa_want'], 'chọn riêng album DSA vẫn học được');
+  assert.deepStrictEqual(C.pickNewWordsForSession(V2, C.TECH_ALBUM_KEY, 2, null, order).map(w => w.id), ['dsa_want', 'jd1']);
+});
+
 console.log(pass + ' test đạt');

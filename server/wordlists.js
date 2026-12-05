@@ -126,6 +126,8 @@ function normalizeAlbums(rawList) {
     if (Number(item.parts) > 0) entry.parts = Number(item.parts);
     // Album cụm từ: kind 'phrase' | 'idiom', patterns { khóa: dạng đầy đủ }, info { idiom: {...} }, nhóm chức năng.
     if (item.kind) entry.kind = String(item.kind);
+    // Album IT chỉ học khi chọn riêng (DSA): không vào lượt "Học từ mới IT" mặc định.
+    if (item.optional) entry.optional = true;
     if (item.patterns && typeof item.patterns === 'object') entry.patterns = item.patterns;
     if (item.info && typeof item.info === 'object') entry.info = item.info;
     if (item.func) entry.func = String(item.func);
@@ -313,13 +315,14 @@ function summarizeCatalog(catalog, vocab) {
   const groupParts = {};
   (catalog.albums || []).forEach(a => { groupParts[a.group] = (groupParts[a.group] || 0) + 1; });
   const albums = (catalog.albums || []).map(a => {
-    let inVocab = 0, ownCount = 0, newCount = 0, elsewhereCount = 0, wantLearnCount = 0, learnedCount = 0, knownCount = 0;
+    let inVocab = 0, ownCount = 0, newCount = 0, elsewhereCount = 0, wantLearnCount = 0, learnedCount = 0, knownCount = 0, notNeededCount = 0;
     const lookup = a.kind === 'tech' ? techByNorm : byNorm;
     a.words.forEach(word => {
       const found = lookup.get(Core.normalizeText(word));
       if (!found) return;
       inVocab++;
       if (found.album === a.album) ownCount++; // từ đã nhập đúng từ album này
+      if (Core.isNotNeededWord(found)) { notNeededCount++; return; }
       if (Core.isNewWord(found)) {
         // Từ chờ học nằm ở album khác thì học ở album đó, không tính "chờ học" ở đây.
         if (found.album && found.album !== a.album) { elsewhereCount++; return; }
@@ -344,8 +347,9 @@ function summarizeCatalog(catalog, vocab) {
       wantLearnCount,
       learnedCount,
       knownCount,
+      notNeededCount,
     };
-    ['level', 'topic', 'topicVi', 'part', 'parts', 'mix', 'kind', 'func', 'funcVi'].forEach(k => { if (a[k] !== undefined) out[k] = a[k]; });
+    ['level', 'topic', 'topicVi', 'part', 'parts', 'mix', 'kind', 'optional', 'func', 'funcVi'].forEach(k => { if (a[k] !== undefined) out[k] = a[k]; });
     return out;
   });
   const topics = [];

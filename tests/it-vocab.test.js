@@ -143,14 +143,38 @@ t('summarizeCatalog: album IT chỉ đếm mục IT trong sổ, album thường 
   assert.ok(!sum.topics.some(x => x.id === 'dsa' || x.id === 'ky-hieu'), 'chủ đề IT không trộn vào bộ lọc đề tài');
 });
 
+t('buildItAlbums + summarizeCatalog: chủ đề optional thành album optional; từ "Không cần học" đếm riêng, không tính chờ học', () => {
+  const doc = sampleDoc();
+  doc.topics[1].optional = true;
+  const albums = WL.normalizeAlbums(ITV.buildItAlbums(doc));
+  assert.strictEqual(albums.find(a => a.topic === 'dsa').optional, true);
+  assert.strictEqual(albums.find(a => a.topic === 'ky-hieu').optional, undefined);
+  const vocab = [
+    { id: 'divide_verb', word: 'divide', kind: 'tech', status: 'new', box: 1, notNeeded: true, album: 'Phỏng vấn IT · Ký hiệu & dấu' },
+    { id: 'curly', word: 'curly brace', kind: 'tech', status: 'new', box: 1, album: 'Phỏng vấn IT · Ký hiệu & dấu' },
+  ];
+  const sum = WL.summarizeCatalog({ albums }, vocab);
+  const kh = sum.albums.find(a => a.topic === 'ky-hieu');
+  assert.strictEqual(kh.inVocab, 2);
+  assert.strictEqual(kh.newCount, 1, 'từ Không cần học không tính chờ học');
+  assert.strictEqual(kh.notNeededCount, 1);
+  assert.strictEqual(sum.albums.find(a => a.topic === 'dsa').optional, true);
+});
+
 t('Dữ liệu thật data/wordlists/it-interview.json: hợp lệ, đủ chủ đề, nạp vào kho không chấm mức CEFR', () => {
   const root = path.join(__dirname, '..');
   const doc = JSON.parse(fs.readFileSync(path.join(root, ITV.IT_VOCAB_FILE), 'utf8'));
   const v = ITV.validateItVocab(doc);
   assert.strictEqual(v.ok, true, 'it-interview.json có lỗi: ' + v.errors.slice(0, 10).join('; '));
   assert.ok(v.total >= 600, 'phải có khoảng 630 từ, hiện có ' + v.total);
-  ['ky-hieu', 'phep-toan', 'cpp-nen-tang', 'con-tro-bo-nho', 'oop', 'stl-template', 'da-luong-loi', 'dsa-cau-truc', 'dsa-giai-thuat', 'cong-cu', 'mang', 'vien-thong', 'du-an', 'ai-du-lieu', 'cau-hoi']
+  ['jd-endava', 'ky-hieu', 'phep-toan', 'cpp-nen-tang', 'con-tro-bo-nho', 'oop', 'stl-template', 'da-luong-loi', 'dsa-cau-truc', 'dsa-giai-thuat', 'cong-cu', 'mang', 'vien-thong', 'du-an', 'ai-du-lieu', 'cau-hoi']
     .forEach(id => assert.ok(v.byTopic[id] > 0, 'thiếu chủ đề ' + id));
+  // Thứ tự học: từ trong JD Endava trước, DSA cuối và để riêng (optional)
+  assert.strictEqual(doc.topics[0].id, 'jd-endava');
+  assert.deepStrictEqual(doc.topics.filter(tp => tp.optional).map(tp => tp.id), ['dsa-cau-truc', 'dsa-giai-thuat']);
+  assert.deepStrictEqual(doc.topics.slice(-2).map(tp => tp.id), ['dsa-cau-truc', 'dsa-giai-thuat']);
+  ['CSCF', 'P-CSCF', 'I-CSCF', 'S-CSCF', 'HSS', 'INVITE', 'BYE', 'SCTP', 'shell script', 'message parsing', 'session tracing']
+    .forEach(w => assert.ok(doc.items.some(x => x.word === w && x.topic === 'jd-endava'), 'thiếu từ JD ' + w));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-itv-'));
   try {
     const cat = WL.loadWordlistCatalog(root, tmp);
@@ -168,8 +192,11 @@ t('Dữ liệu thật data/wordlists/it-interview.json: hợp lệ, đủ chủ 
     const sum = WL.summarizeCatalog(cat, []);
     assert.ok(sum.groups.includes(ITV.IT_GROUP));
     assert.strictEqual(sum.groupCounts[ITV.IT_GROUP], it.length);
+    const sumIt = sum.albums.filter(a => a.kind === 'tech');
+    assert.ok(sumIt[0].album.includes('JD Endava'), 'album JD đứng đầu bộ IT');
+    assert.deepStrictEqual(sumIt.filter(a => a.optional).map(a => a.topic), ['dsa-cau-truc', 'dsa-giai-thuat'], 'kho gửi cờ optional cho giao diện');
 
-    // Nhập trọn cả nhóm Phỏng vấn IT trong một lần: đủ hết 15 chủ đề, giữ tên album từng chủ đề, không đụng từ thường
+    // Nhập trọn cả nhóm Phỏng vấn IT trong một lần: đủ hết mọi chủ đề, giữ tên album từng chủ đề, không đụng từ thường
     const preVocab = [
       { id: 'stack_noun', word: 'stack', meaning: 'chồng, đống', status: 'learning', box: 3, album: 'Cốt lõi' },
     ];
