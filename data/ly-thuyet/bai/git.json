@@ -1,0 +1,143 @@
+{
+ "id": "git",
+ "part": "sys",
+ "title": "Git thực chiến: nhánh, sửa/hoàn tác commit, stash, merge vs rebase",
+ "minutes": 25,
+ "hook": "Đi thực tập ngày đầu hầu như chắc chắn đụng quy trình nhánh/PR của nhóm và tình huống gõ nhầm commit hoặc đụng conflict khi kéo code mới từ `main`.",
+ "goals": [
+  "Đi trọn vòng đời làm tính năng: `git switch -c` → `status/diff` → `add/commit` → `push -u`",
+  "Chọn đúng cách hoàn tác: `--amend` (sửa commit gần nhất chưa push), `reset --soft` (giữ thay đổi để gói lại), `revert` (an toàn trên nhánh đã push)",
+  "Dùng `git stash` cất tạm code dở, `git blame` / `git log -p` điều tra ai sửa dòng code nào",
+  "Phân biệt `git merge` vs `git rebase` (khi nào CẤM rebase) và luồng Pull Request"
+ ],
+ "sections": [
+  {
+   "type": "cmd",
+   "title": "Quy trình nhánh tính năng & kiểm tra diff trước commit",
+   "code": "git switch -c feat/parse-sip     # tách nhánh mới từ main sạch\ngit status                        # xem file sửa / chưa theo dõi\ngit diff                          # xem từng dòng chưa stage (thêm --staged cho phần đã add)\ngit add parser.cpp && git commit -m \"Parse SIP Call-ID header\"\ngit push -u origin feat/parse-sip"
+  },
+  {
+   "type": "table",
+   "title": "Hoàn tác, cất tạm & tra lịch sử Git",
+   "head": [
+    "Tình huống",
+    "Lệnh nên dùng",
+    "Vì sao / Lưu ý"
+   ],
+   "rows": [
+    [
+     "Quên 1 file hoặc sai message commit vừa làm **chưa push**",
+     "`git commit --amend`",
+     "Sửa/gộp vào commit mới nhất (thay đổi commit hash)"
+    ],
+    [
+     "Muốn tách lại commit gần nhất (chưa push), **giữ nguyên code đã sửa**",
+     "`git reset --soft HEAD~1`",
+     "Đẩy HEAD lùi 1 bước, mọi sửa đổi vẫn nằm ở staging"
+    ],
+    [
+     "Muốn hủy tác dụng một commit **đã push lên nhánh chung**",
+     "`git revert <hash>`",
+     "Tạo thêm 1 commit đảo ngược, KHÔNG viết lại lịch sử chung"
+    ],
+    [
+     "Đang code dở cần nhảy nhánh gấp",
+     "`git stash push -m \"wip\"` … `git stash pop`",
+     "Cất sạch thay đổi chưa commit vào ngăn tạm rồi lấy ra sau"
+    ],
+    [
+     "Ai sửa dòng đó và lý do là gì?",
+     "`git blame -L 40,60 parser.cpp` · `git log -p -n 5 file.cpp`",
+     "Tìm đúng commit tác giả và bối cảnh sửa dòng lỗi"
+    ]
+   ]
+  },
+  {
+   "type": "compare",
+   "title": "Cập nhật nhánh riêng từ main: git merge vs git rebase",
+   "leftLabel": "git merge (giữ lịch sử nhánh rẽ thật)",
+   "rightLabel": "git rebase (xếp lịch sử thẳng hàng)",
+   "left": "git fetch origin\ngit merge origin/main\n# Tạo 1 merge commit nối hai nhánh.\n# Xung đột: sửa dấu <<<< ==== >>>> rồi:\ngit add <file> && git commit",
+   "right": "git fetch origin\ngit rebase origin/main\n# Chạy lại từng commit của bạn lên đầu main mới -> tạo hash MỚI!\n# Xung đột: sửa rồi git add <file> && git rebase --continue\n# Đã lỡ push nhánh riêng từ trước? Push lại bằng:\ngit push --force-with-lease   # CHỈ trên nhánh riêng của bạn!",
+   "note": "Quy tắc sống còn: **KHÔNG BAO GIỜ `rebase` (và `force push`) các commit đã nằm trên nhánh chung (`main`/`develop`) mà đồng đội đang dùng!**"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "For a new task, I create a branch with git switch -c, review changes with git status and git diff, commit small logical steps, and open a pull request for review and CI checks. If I need to undo a commit that is already shared on a remote branch, I use git revert so history stays safe; locally before pushing, reset --soft or commit --amend is cleaner. Unlike git merge, which keeps branching history with a merge commit, git rebase replays my commits onto the base branch with new hashes, so I only rebase my own feature branch and never shared history.",
+   "vi": "Với một tác vụ mới, tôi tạo nhánh bằng git switch -c, kiểm lại bằng git status và git diff, commit từng bước gọn gàng rồi mở pull request để nhóm review và CI chạy kiểm tra. Nếu cần hoàn tác commit đã chia sẻ trên nhánh chung, tôi dùng git revert để không làm hỏng lịch sử; còn ở máy chưa push thì dùng reset --soft hoặc commit --amend. Khác với git merge giữ nguyên rẽ nhánh bằng merge commit, git rebase phát lại commit của tôi lên nhánh gốc với hash mới, nên tôi chỉ rebase trên nhánh tính năng của riêng mình chứ không làm trên lịch sử chung."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Nếu đã lỡ `git push` một commit bị lỗi lên nhánh `main` dùng chung cả nhóm, lệnh hoàn tác an toàn nhất là gì?",
+   "options": [
+    "`git reset --hard HEAD~1` rồi `git push -f`",
+    "`git revert <hash>` rồi `git push`",
+    "`git commit --amend`",
+    "`git rebase -i`"
+   ],
+   "answer": 1,
+   "explain": "`git revert` tạo thêm commit mới đảo ngược thay đổi cũ mà không viết lại lịch sử người khác đã pull."
+  },
+  {
+   "q": "Khác nhau chính giữa `git merge origin/main` và `git rebase origin/main` trên nhánh tính năng của bạn là?",
+   "options": [
+    "`merge` xóa toàn bộ commit cũ",
+    "`merge` giữ hai luồng lịch sử và tạo merge commit; `rebase` nối các commit của bạn lên đỉnh `main` mới với hash mới (lịch sử thẳng)",
+    "`rebase` chỉ sửa file chưa commit",
+    "Không thể gặp xung đột khi dùng `rebase`"
+   ],
+   "answer": 1,
+   "explain": "Vì `rebase` viết lại lịch sử bằng hash mới, chỉ dùng trên nhánh riêng."
+  },
+  {
+   "q": "Đang sửa dở file trên nhánh A mà sếp nhờ chuyển sang nhánh B xem bug gấp, lệnh nào cất tạm thay đổi hiện tại sạch sẽ?",
+   "options": [
+    "`git blame`",
+    "`git stash` (rồi `git stash pop` khi quay lại)",
+    "`git revert`",
+    "`git log -p`"
+   ],
+   "answer": 1,
+   "explain": "`git stash` cất bản sửa chưa commit vào chồng tạm để thư mục làm việc sạch bóng khi đổi nhánh."
+  },
+  {
+   "q": "Khi chạy `git log -p -n 3 file.cpp`, cờ `-p` hiển thị thêm gì?",
+   "options": [
+    "Danh sách branch",
+    "Nội dung diff (thêm/xóa từng dòng) trong từng commit của file đó",
+    "Tên tài khoản GitHub",
+    "Kích thước file"
+   ],
+   "answer": 1,
+   "explain": "`-p` (patch) giúp xem rõ mỗi commit đã sửa chính xác dòng nào."
+  },
+  {
+   "q": "Nếu lỡ push nhánh riêng trước khi sửa lịch sử bằng `rebase`, cờ nào an toàn hơn `--force` khi push lại?",
+   "options": [
+    "`--no-verify`",
+    "`--force-with-lease` (kiểm tra chắc chắn không ai vừa đẩy thêm commit mới lên remote nhánh đó)",
+    "`--soft`",
+    "`--amend`"
+   ],
+   "answer": 1,
+   "explain": "`--force-with-lease` từ chối ghi đè nếu nhánh remote có commit mới bạn chưa pull về."
+  }
+ ],
+ "cards": [
+  "jd-linux-git-flow",
+  "jd-linux-git-diff",
+  "jd-linux-git-undo",
+  "jd-linux-git-update",
+  "jd-linux-git-stash",
+  "jd-linux-git-history",
+  "jd-linux-git-merge-rebase"
+ ],
+ "sources": [
+  "https://git-scm.com/docs/git-switch",
+  "https://git-scm.com/docs/git-revert",
+  "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+  "https://git-scm.com/docs/git-stash"
+ ]
+}

@@ -1,0 +1,235 @@
+{
+ "id": "cap-phat",
+ "part": "core",
+ "title": "Cấp phát động & lỗi bộ nhớ: leak, dangling, double free, overflow, segfault",
+ "minutes": 25,
+ "hook": "Lỗi bộ nhớ là nguyên nhân crash hàng đầu của dịch vụ C++ chạy lâu ngày. Endava làm hệ thống viễn thông chạy 24/7, nên câu \"malloc khác new thế nào\" và \"bắt memory leak ra sao\" gần như chắc chắn được hỏi.",
+ "goals": [
+  "So sánh malloc/free với new/delete: constructor, destructor, kiểu trả về, khi hết bộ nhớ",
+  "Nhận diện và giải thích 5 lỗi: memory leak, dangling pointer, double free, buffer overflow, segmentation fault",
+  "Biết công cụ phát hiện (AddressSanitizer, Valgrind, GDB) và cách phòng (RAII, smart pointer, vector)"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "new làm 2 việc, malloc chỉ làm 1",
+   "md": "- `new T(args)` = **cấp vùng nhớ** + **gọi constructor** của `T`. `delete p` = **gọi destructor** + **trả vùng nhớ**.\n- `malloc(n)` chỉ cấp **n byte thô**, trả `void*`, **không gọi constructor**. `free(p)` chỉ trả byte, **không gọi destructor**.\n- Hết bộ nhớ: `malloc` trả `NULL`; `new` **ném `std::bad_alloc`** (bản `new (std::nothrow)` mới trả `nullptr`).\n- Mảng: `new T[n]` phải đi với `delete[]`. Dùng `delete` cho mảng là undefined behavior.\n- **Không trộn**: `malloc` + `delete`, `new` + `free` đều là undefined behavior. `realloc` chỉ dùng cho vùng từ `malloc`/`calloc`, và không gọi constructor, nên không dùng cho đối tượng C++ có constructor."
+  },
+  {
+   "type": "table",
+   "title": "malloc/free và new/delete",
+   "head": [
+    "Tiêu chí",
+    "malloc / free",
+    "new / delete"
+   ],
+   "rows": [
+    [
+     "Là gì",
+     "hàm thư viện C",
+     "toán tử của C++"
+    ],
+    [
+     "Kiểu trả về",
+     "`void*`, phải ép kiểu",
+     "đúng kiểu `T*`"
+    ],
+    [
+     "Constructor / destructor",
+     "không gọi",
+     "`new` gọi constructor, `delete` gọi destructor"
+    ],
+    [
+     "Kích thước",
+     "tự tính `n * sizeof(T)`",
+     "trình biên dịch tự tính"
+    ],
+    [
+     "Khi hết bộ nhớ",
+     "trả `NULL`",
+     "ném `std::bad_alloc`"
+    ],
+    [
+     "Đổi kích thước",
+     "`realloc`",
+     "không có, dùng `std::vector`"
+    ],
+    [
+     "C++ hiện đại",
+     "chỉ khi làm việc với API C",
+     "cũng hạn chế: dùng `make_unique`, `vector`"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "Xem constructor/destructor được gọi khi nào",
+   "code": "#include <iostream>\n#include <cstdlib>\n\nstruct Conn {\n    Conn()  { std::cout << \"  mo ket noi\\n\"; }\n    ~Conn() { std::cout << \"  dong ket noi\\n\"; }\n};\n\nint main() {\n    std::cout << \"new/delete:\\n\";\n    Conn* a = new Conn;          // cấp phát + gọi constructor\n    delete a;                    // gọi destructor + giải phóng\n\n    std::cout << \"malloc/free:\\n\";\n    void* raw = std::malloc(sizeof(Conn));  // chỉ cấp byte thô, KHÔNG có constructor\n    std::free(raw);                          // KHÔNG có destructor\n\n    std::cout << \"new[]/delete[]:\\n\";\n    Conn* arr = new Conn[2];     // 2 lần constructor\n    delete[] arr;                // phải là delete[] → 2 lần destructor\n}",
+   "output": "new/delete:\n  mo ket noi\n  dong ket noi\nmalloc/free:\nnew[]/delete[]:\n  mo ket noi\n  mo ket noi\n  dong ket noi\n  dong ket noi",
+   "note": "Với `malloc/free` không có dòng nào được in: đối tượng chưa từng được tạo đúng nghĩa."
+  },
+  {
+   "type": "table",
+   "title": "5 lỗi bộ nhớ phải nói được",
+   "head": [
+    "Lỗi",
+    "Là gì",
+    "Ví dụ gây lỗi",
+    "Phòng tránh"
+   ],
+   "rows": [
+    [
+     "Memory leak",
+     "cấp phát mà không bao giờ giải phóng",
+     "`new` rồi `return` sớm hoặc ném ngoại lệ trước `delete`; gán đè con trỏ",
+     "RAII: `unique_ptr`, `vector`"
+    ],
+    [
+     "Dangling pointer",
+     "con trỏ trỏ vào vùng nhớ đã giải phóng hoặc hết hạn",
+     "dùng `*p` sau `delete p`; trả địa chỉ biến cục bộ",
+     "smart pointer; không giữ con trỏ vào đối tượng tạm"
+    ],
+    [
+     "Double free",
+     "giải phóng một vùng hai lần",
+     "hai con trỏ cùng \"sở hữu\" (copy nông) rồi cả hai `delete`",
+     "một chủ sở hữu (`unique_ptr`), Rule of Three"
+    ],
+    [
+     "Buffer overflow",
+     "đọc/ghi vượt biên mảng",
+     "`char buf[8]; strcpy(buf, \"chuoi qua dai\");`, `a[n]` với mảng n phần tử",
+     "`std::string`, `vector::at()`, kiểm tra độ dài"
+    ],
+    [
+     "Segmentation fault",
+     "hệ điều hành chặn truy cập vùng nhớ không được phép, gửi tín hiệu SIGSEGV và dừng chương trình",
+     "dereference `nullptr`, ghi vào chuỗi hằng, đệ quy vô hạn",
+     "khởi tạo con trỏ, kiểm tra null, GDB `bt` để tìm dòng"
+    ]
+   ]
+  },
+  {
+   "type": "compare",
+   "title": "Dangling + double free và cách sửa bằng một chủ sở hữu",
+   "leftLabel": "Sai: hai con trỏ cùng \"sở hữu\"",
+   "rightLabel": "Đúng: unique_ptr giữ quyền sở hữu, con trỏ thô chỉ để xem",
+   "left": "int* p = new int(5);\nint* q = p;          // 2 con trỏ cùng trỏ 1 vùng\ndelete p;            // vùng nhớ đã trả lại\nstd::cout << *q;     // dangling: đọc vùng đã free (UB)\ndelete q;            // double free → crash / hỏng heap",
+   "right": "auto p = std::make_unique<int>(5); // 1 chủ sở hữu\nint* view = p.get();               // chỉ để XEM, không delete\nstd::cout << *view;\n// hết phạm vi: unique_ptr tự delete đúng 1 lần\n// muốn chuyển quyền: auto q = std::move(p);"
+  },
+  {
+   "type": "warn",
+   "title": "Undefined behavior không phải lúc nào cũng crash ngay",
+   "md": "Đọc vùng đã free hay ghi lố vài byte nhiều khi **vẫn \"chạy được\"** trên máy bạn, rồi crash ở chỗ khác hoặc lên server mới lộ. Vì vậy không thể tin \"chạy thử thấy ổn\" mà phải dùng công cụ như AddressSanitizer hay Valgrind, và phải viết code theo kiểu không thể sai (RAII)."
+  },
+  {
+   "type": "text",
+   "title": "Segmentation fault xảy ra thế nào",
+   "md": "Mỗi tiến trình chỉ được dùng các trang nhớ hệ điều hành đã cấp, mỗi trang có quyền đọc/ghi/chạy. Khi chương trình chạm vào địa chỉ **không được cấp** hoặc **sai quyền** (ví dụ ghi vào Text/.rodata), CPU báo lỗi, kernel gửi tín hiệu **SIGSEGV**, hành động mặc định là **dừng chương trình** (có thể kèm core dump).\n\nNguyên nhân hay gặp: dereference `nullptr` hoặc con trỏ chưa khởi tạo, dùng vùng đã `delete`, chỉ số mảng vượt quá xa, ghi vào chuỗi hằng, **stack overflow** do đệ quy vô hạn. Vượt biên một chút thường **không** segfault mà âm thầm làm hỏng dữ liệu bên cạnh, nguy hiểm hơn."
+  },
+  {
+   "type": "cmd",
+   "title": "Bắt lỗi bộ nhớ bằng công cụ (trên Linux)",
+   "code": "# AddressSanitizer: biên dịch kèm cờ, chạy là báo lỗi kèm dòng code\ng++ -std=c++17 -g -fsanitize=address -fno-omit-frame-pointer main.cpp -o app\n./app      # heap-use-after-free, heap-buffer-overflow, double-free, memory leaks...\n\n# Valgrind: không cần biên dịch lại (nên có -g để thấy số dòng), chạy chậm hơn nhiều\nvalgrind --leak-check=full ./app   # \"definitely lost: 40 bytes in 1 blocks\"\n\n# GDB: tìm dòng gây segfault\ngdb ./app\n(gdb) run\n(gdb) bt          # call stack lúc crash, dòng trên cùng là nơi crash",
+   "note": "Chi tiết GDB, core dump, Valgrind xem bài \"Build & debug\" ở Phần 4."
+  },
+  {
+   "type": "example",
+   "title": "Chặn vượt biên bằng at() thay vì []",
+   "code": "#include <iostream>\n#include <vector>\n#include <stdexcept>\n\nint main() {\n    std::vector<int> v = {1, 2, 3};\n    try {\n        std::cout << v.at(5) << \"\\n\";   // at() kiểm tra biên → ném ngoại lệ\n    } catch (const std::out_of_range&) {\n        std::cout << \"Bat duoc loi vuot bien\\n\";\n    }\n    // v[5] KHÔNG kiểm tra biên: undefined behavior (đọc rác hoặc crash)\n}",
+   "output": "Bat duoc loi vuot bien"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "new allocates memory and calls the constructor, and delete calls the destructor and frees the memory, while malloc and free only handle raw bytes. A memory leak is memory that is never freed, a dangling pointer points to memory that was already freed, a double free releases the same block twice, and a buffer overflow writes past the end of an array. I prevent them with RAII, std::vector and smart pointers, and I find them with AddressSanitizer or Valgrind, and GDB for segmentation faults.",
+   "vi": "new cấp vùng nhớ và gọi constructor, delete gọi destructor rồi giải phóng, còn malloc và free chỉ làm việc với byte thô. Memory leak là vùng nhớ không bao giờ được giải phóng, dangling pointer trỏ vào vùng đã giải phóng, double free là giải phóng một khối hai lần, và buffer overflow là ghi vượt cuối mảng. Tôi phòng chúng bằng RAII, std::vector và smart pointer, và tìm chúng bằng AddressSanitizer hoặc Valgrind, còn segmentation fault thì dùng GDB."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Khác biệt quan trọng nhất giữa `new` và `malloc` là gì?",
+   "options": [
+    "`new` nhanh hơn",
+    "`new` gọi constructor (và `delete` gọi destructor), `malloc` chỉ cấp byte thô",
+    "`malloc` cấp trên stack",
+    "`new` không bao giờ thất bại"
+   ],
+   "answer": 1,
+   "explain": "Đây là ý người phỏng vấn chờ. Thêm: `new` trả đúng kiểu, thất bại thì ném `std::bad_alloc`."
+  },
+  {
+   "q": "`int* a = new int[10]; delete a;` có vấn đề gì?",
+   "options": [
+    "Không sao",
+    "Undefined behavior: mảng cấp bằng `new[]` phải giải phóng bằng `delete[]`",
+    "Lỗi biên dịch",
+    "Chỉ rò 1 phần tử"
+   ],
+   "answer": 1,
+   "explain": "`new[]` đi với `delete[]`, `new` đi với `delete`, `malloc` đi với `free`. Sai cặp là undefined behavior."
+  },
+  {
+   "q": "Đoạn `int* p = new int(1); p = new int(2); delete p;` gây lỗi gì?",
+   "options": [
+    "Double free",
+    "Memory leak: vùng chứa số 1 không còn ai trỏ tới",
+    "Dangling pointer",
+    "Không lỗi"
+   ],
+   "answer": 1,
+   "explain": "Gán đè `p` làm mất địa chỉ vùng đầu tiên, không thể `delete` nó được nữa."
+  },
+  {
+   "q": "Con trỏ vẫn giữ địa chỉ của vùng nhớ đã bị `delete` gọi là gì?",
+   "options": [
+    "Null pointer",
+    "Wild pointer chưa khởi tạo",
+    "Dangling pointer",
+    "Smart pointer"
+   ],
+   "answer": 2,
+   "explain": "Dùng nó (use-after-free) là undefined behavior. ASan báo lỗi này là \"heap-use-after-free\"."
+  },
+  {
+   "q": "Biên dịch với cờ `-fsanitize=address` là dùng công cụ nào?",
+   "options": [
+    "Valgrind",
+    "AddressSanitizer",
+    "GDB",
+    "gprof"
+   ],
+   "answer": 1,
+   "explain": "AddressSanitizer chèn thêm kiểm tra lúc biên dịch, chạy nhanh hơn Valgrind nhiều. Valgrind không cần biên dịch lại."
+  },
+  {
+   "q": "Mặc định khi `new` không cấp được bộ nhớ thì sao?",
+   "options": [
+    "Trả `nullptr`",
+    "Ném `std::bad_alloc`",
+    "Trả về vùng nhớ cũ",
+    "Chương trình đứng chờ"
+   ],
+   "answer": 1,
+   "explain": "Chỉ `new (std::nothrow) T` mới trả `nullptr`. `malloc` thì trả `NULL`."
+  }
+ ],
+ "cards": [
+  "cpp-mem-new-malloc",
+  "jd-c-malloc",
+  "cpp-mem-leak",
+  "cpp-ptr-dangling",
+  "cpp-mem-errors",
+  "cpp-mem-segfault-causes",
+  "cpp-core-ub"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/new",
+  "https://en.cppreference.com/w/cpp/language/delete",
+  "https://en.cppreference.com/w/cpp/memory/c/malloc",
+  "https://clang.llvm.org/docs/AddressSanitizer.html",
+  "https://valgrind.org/docs/manual/quick-start.html",
+  "https://man7.org/linux/man-pages/man7/signal.7.html"
+ ]
+}

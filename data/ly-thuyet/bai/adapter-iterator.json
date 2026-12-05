@@ -1,0 +1,112 @@
+{
+ "id": "adapter-iterator",
+ "part": "stl",
+ "title": "Container Adapters (stack, queue, priority_queue) & Iterator Invalidation",
+ "minutes": 20,
+ "hook": "Xóa phần tử ngay giữa vòng `for (auto x : vec)` là nguồn crash âm thầm kinh điển — cùng nắm rõ container adapters, cặp `[begin, end)` và bảng quy tắc mất hiệu lực iterator.",
+ "goals": [
+  "Biết `stack`, `queue`, `priority_queue` là container adapter bọc ngoài `deque`/`vector` và vì sao `pop()` không trả về giá trị",
+  "Hiểu bản chất iterator, khoảng nửa mở `[begin(), end())` và vì sao không bao giờ dereference `end()`",
+  "Tránh lỗi iterator invalidation: biết mẫu `it = c.erase(it)` và erase-remove idiom trên `vector`"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Container Adapters: stack, queue, priority_queue",
+   "md": "Cả ba lớp này không tự cài cấu trúc lưu trữ mới mà chỉ **giới hạn giao diện** bọc bên trên một container nền (adapter):\n- **`std::stack<T>`** (LIFO): mặc định bọc `std::deque<T>`; hỗ trợ `push`, `top`, `pop` trong O(1).\n- **`std::queue<T>`** (FIFO): mặc định bọc `std::deque<T>` (vì cần `pop_front` O(1) mà `vector` không có); hỗ trợ `push`, `front`, `back`, `pop`.\n- **`std::priority_queue<T>`** (Binary Heap): mặc định bọc `std::vector<T>`, mặc định là **Max-Heap** (`top()` trả phần tử lớn nhất). Muốn **Min-Heap** dùng `priority_queue<int, vector<int>, greater<int>>`. Đẩy/lấy đầu mất O(log n), xem `top()` mất O(1).\n- **Lý do `pop()` trả về `void`**: nếu `pop()` vừa xóa vừa copy phần tử trả về, nếu constructor copy lúc trả ném ngoại lệ thì phần tử đó bị mất vĩnh viễn! Tách làm `top()`/`front()` rồi mới `pop()` đảm bảo an toàn ngoại lệ."
+  },
+  {
+   "type": "text",
+   "title": "Iterators & Iterator Invalidation",
+   "md": "Iterator đóng vai trò con trỏ tổng quát nối container với thuật toán STL (`sort`, `find`). Mọi dải chuẩn đều là **nửa mở `[begin(), end())`**: `end()` trỏ ngay **sau** phần tử cuối cùng — dùng để so sánh dừng (`it != v.end()`), **tuyệt đối không dereference `*end()`**!\n- **Iterator Invalidation** là khi thao tác thay đổi cấu trúc container làm iterator/pointer/reference đang giữ bị trỏ sai chỗ:\n  - **`vector`**: `push_back` khi vượt `capacity` làm **mất hiệu lực toàn bộ iterator/pointer/reference**; `erase` tại vị trí `i` làm mất hiệu lực từ `i` tới `end()`.\n  - **`deque`**: thêm/xóa hai đầu hoặc giữa làm **mất hiệu lực iterator** (một số trường hợp giữ được reference nếu chỉ thêm đầu/cuối).\n  - **`list` / `map` / `set`**: chèn không làm mất hiệu lực iterator nào; xóa chỉ làm mất hiệu lực iterator trỏ đúng phần tử vừa bị xóa!\n  - **`unordered_map/set`**: chèn nếu gây **rehash** làm mất hiệu lực **mọi iterator**."
+  },
+  {
+   "type": "compare",
+   "title": "Cách xóa phần tử khi đang duyệt container",
+   "leftLabel": "Sai: it bị vô hiệu vẫn tăng ++it -> UB!",
+   "rightLabel": "Chuẩn: it = c.erase(it) (hoặc erase-remove)",
+   "left": "for (auto it = v.begin(); it != v.end(); ++it) {\n    if (*it < 0) v.erase(it); // LỖI NGHIÊM TRỌNG!\n} // it đã chết, vòng tiếp theo ++it bị crash / bỏ sót!",
+   "right": "// Cách 1 (mọi container): erase trả về iterator hợp lệ kế tiếp\nfor (auto it = v.begin(); it != v.end(); ) {\n    if (*it < 0) it = v.erase(it);\n    else ++it;\n}\n// Cách 2 (nhanh nhất cho vector, O(n)):\nv.erase(std::remove_if(v.begin(), v.end(), [](int x){ return x < 0; }), v.end());"
+  },
+  {
+   "type": "example",
+   "title": "Min-Heap và Erase-Remove chuẩn STL chạy thật",
+   "code": "#include <algorithm>\n#include <functional>\n#include <iostream>\n#include <queue>\n#include <vector>\n\nint main() {\n    std::priority_queue<int, std::vector<int>, std::greater<int>> minHeap;\n    for (int x : {30, 10, 20}) minHeap.push(x);\n    std::cout << \"minHeap top=\" << minHeap.top() << \"\\n\";\n    minHeap.pop();\n    std::cout << \"next min=\" << minHeap.top() << \"\\n\";\n\n    std::vector<int> v = {1, -2, 3, -4, 5};\n    v.erase(std::remove_if(v.begin(), v.end(), [](int x){ return x < 0; }), v.end());\n    for (int x : v) std::cout << x << \" \";\n    std::cout << \"\\n\";\n}",
+   "output": "minHeap top=10\nnext min=20\n1 3 5"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "stack, queue, and priority_queue are container adapters: stack and queue wrap deque by default, while priority_queue wraps vector as a binary heap, and pop returns void for exception safety so elements are read via top or front first. Iterator invalidation happens when a modification breaks existing iterators—like vector reallocating on push_back or unordered_map rehashing. When erasing while iterating, I always assign the return value of erase or use the erase-remove idiom on vector.",
+   "vi": "stack, queue và priority_queue đều là container adapter: stack và queue mặc định bọc deque, còn priority_queue bọc vector như một heap nhị phân, và hàm pop trả về void để an toàn ngoại lệ nên ta đọc bằng top hay front trước khi pop. Mất hiệu lực iterator xảy ra khi sửa container làm iterator cũ hỏng, như vector cấp phát lại lúc push_back hay unordered_map rehash. Khi vừa duyệt vừa xóa, tôi luôn gán lại iterator trả về từ erase hoặc dùng mẫu erase-remove trên vector."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Mặc định trong C++, `std::priority_queue<int>` là loại heap nào và bọc container gì?",
+   "options": [
+    "Min-Heap trên `std::list`",
+    "Max-Heap bọc trên `std::vector<int>`",
+    "Max-Heap trên `std::set`",
+    "Min-Heap trên `std::deque`"
+   ],
+   "answer": 1,
+   "explain": "Mặc định so bằng `std::less<T>` nên phần tử lớn nhất ở `top()`, nền tảng là `std::vector`."
+  },
+  {
+   "q": "Vì sao `vector.push_back(x)` có thể làm hỏng mọi iterator đang trỏ tới các phần tử của vector?",
+   "options": [
+    "Vì `push_back` sắp xếp lại vector",
+    "Nếu `size == capacity`, vector xin vùng nhớ mới ở chỗ khác rồi giải phóng vùng cũ khiến mọi iterator/pointer trỏ chỗ cũ thành treo",
+    "Vì iterator của `vector` không có toán tử `++`",
+    "Chỉ xảy ra khi dùng kiểu `std::string`"
+   ],
+   "answer": 1,
+   "explain": "Di chuyển toàn bộ buffer sang khối nhớ mới vô hiệu hóa toàn bộ iterator, pointer và reference trước đó."
+  },
+  {
+   "q": "Cách xóa phần tử theo điều kiện trên `std::vector` đạt O(n) tổng cộng thay vì O(n²) là?",
+   "options": [
+    "Gọi `v.erase(it)` từ đầu tới cuối trong vòng `for`",
+    "Erase-remove idiom: `v.erase(std::remove_if(v.begin(), v.end(), pred), v.end())`",
+    "Chép sang `std::map` rồi chép về",
+    "Gọi `v.resize(0)`"
+   ],
+   "answer": 1,
+   "explain": "`remove_if` dồn các phần tử giữ lại về đầu trong 1 lượt O(n), rồi `erase` cắt 1 lần ở đuôi."
+  },
+  {
+   "q": "Thao tác chèn phần tử mới vào `std::map` có làm mất hiệu lực iterator đang trỏ tới các node khác không?",
+   "options": [
+    "Có, làm mất toàn bộ",
+    "Không, các iterator hiện có của `map` vẫn hoàn toàn hợp lệ",
+    "Chỉ hỏng iterator ở nửa phải cây",
+    "Phụ thuộc hệ điều hành"
+   ],
+   "answer": 1,
+   "explain": "`std::map` lưu từng phần tử trên node heap riêng biệt; chèn hay xoay cây không đổi địa chỉ node cũ."
+  },
+  {
+   "q": "Vì sao KHÔNG được dereference `v.end()`?",
+   "options": [
+    "Vì `end()` trỏ vào phần tử đầu tiên",
+    "Vì `end()` là mốc đánh dấu ngay sau phần tử cuối cùng (one-past-the-end), không trỏ vào đối tượng hợp lệ nào",
+    "Vì `end()` là con trỏ null",
+    "Vì chỉ `list` mới có `end()`"
+   ],
+   "answer": 1,
+   "explain": "Dải `[begin(), end())` là nửa mở; đọc `*v.end()` là undefined behavior."
+  }
+ ],
+ "cards": [
+  "cpp-stl-adapters",
+  "cpp-stl-iterators",
+  "cpp-stl-invalidation"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/container/priority_queue",
+  "https://en.cppreference.com/w/cpp/container/stack",
+  "https://en.cppreference.com/w/cpp/iterator",
+  "https://en.cppreference.com/w/cpp/container/vector/erase"
+ ]
+}

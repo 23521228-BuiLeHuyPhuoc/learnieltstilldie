@@ -1,0 +1,164 @@
+{
+ "id": "trinh-bay",
+ "part": "ps",
+ "title": "Tự giới thiệu, Kể dự án, Why Endava & 11 câu hỏi hành vi chuẩn STAR",
+ "minutes": 25,
+ "hook": "Giỏi code mà trả lời ấp úng \"kể một dự án của em\" hay \"em có câu hỏi gì cho team không\" thì vẫn dễ mất điểm. Bài này chốt khung trả lời ngắn gọn, chân thực bằng tiếng Anh lẫn tiếng Việt — tuyệt đối không bịa kinh nghiệm.",
+ "goals": [
+  "Trả lời gọn câu mở màn **Tell me about yourself**, **Why Endava / CSCF** và **\"Sao CV toàn web mà giờ chọn C++/telecom?\"**",
+  "Kể một dự án theo 4 nhịp rõ ràng: Mục đích → Kiến trúc → Khó nhất → Cách đã debug",
+  "Áp dụng khung **STAR** (Situation – Task – Action – Result) cho các câu hành vi (lỗi khó, bất đồng với đồng đội, bị kẹt, học nhanh giao thức mới, dùng công cụ AI, Agile/Scrum)",
+  "Chuẩn bị sẵn 2–3 câu hỏi thông minh cho người phỏng vấn ở cuối buổi"
+ ],
+ "sections": [
+  {
+   "type": "steps",
+   "title": "Khung 4 nhịp khi giới thiệu một dự án từ CV",
+   "items": [
+    {
+     "h": "1. Nó là gì & bạn làm phần nào",
+     "md": "`[Tên dự án]` làm gì cho người dùng; bạn phụ trách module nào trong nhóm bao nhiêu người (hoặc làm một mình)."
+    },
+    {
+     "h": "2. Kiến trúc & luồng dữ liệu",
+     "md": "Các thành phần chính (client, API server, database…) và một request chạy qua từng bước thế nào."
+    },
+    {
+     "h": "3. Quyết định khó nhất (Trade-off)",
+     "md": "Vấn đề khó nhất đã gặp, 2 phương án từng cân nhắc và lý do bạn chọn cách hiện tại."
+    },
+    {
+     "h": "4. Một lần debug thực tế",
+     "md": "Tái hiện lỗi → đọc log/debugger → tìm ra nguyên nhân gốc → sửa & thêm test → rút kinh nghiệm lần sau."
+    }
+   ]
+  },
+  {
+   "type": "compare",
+   "title": "Kể câu chuyện bug / bất đồng theo STAR vs kể lan man",
+   "leftLabel": "Tránh: kể chung chung không có hành động của bạn",
+   "rightLabel": "Chuẩn STAR: rõ vai trò, hành động & kết quả thật",
+   "left": "\"Dự án trước nhóm em có làm API nhưng thỉnh thoảng bị lỗi.\nTụi em debug mệt lắm, sau sửa lại thì chạy ổn ạ.\"\n(Người phỏng vấn không thấy bạn đã làm gì!)",
+   "right": "[Situation/Task] API bị lỗi mất dữ liệu khi 2 request gửi trùng.\n[Action] Em tự viết test tái hiện, kiểm log + DB transaction,\nthêm khóa/kiểm tra điều kiện nguyên tử trước khi ghi.\n[Result] Test chạy lại đạt 100%, không lặp lại lỗi cũ.",
+   "note": "Ví dụ chữ dùng để tham khảo cách trả lời có cấu trúc; tuyệt đối chỉ kể chuyện thật từ dự án của bạn!"
+  },
+  {
+   "type": "table",
+   "title": "Bản đồ 11 câu HR & Hành vi Endava",
+   "head": [
+    "Câu hỏi",
+    "Ý người phỏng vấn muốn nghe"
+   ],
+   "rows": [
+    [
+     "**Tell me about yourself**",
+     "Sinh viên năm cuối, nền tảng C++/OOP/DSA, kinh nghiệm dự án chính, định hướng thực tập C++/hệ thống (45–60 giây)"
+    ],
+    [
+     "**Why Endava & CSCF/IMS team?**",
+     "Môi trường kỹ thuật lớn, được xây dựng dịch vụ C++ chạy thật từ đầu ở đội viễn thông lõi (SIP/Diameter), học Linux/testing/Agile bài bản"
+    ],
+    [
+     "**Why C++ & telecom now?**",
+     "Nền vững ở đại học là C++/DSA/OOP; thích hiểu sâu bộ nhớ, hiệu năng, hệ thống chạy lâu; dự án web giúp quen làm việc nhóm/Git/API"
+    ],
+    [
+     "**Use AI tools when coding?**",
+     "Dùng AI để gợi ý cấu trúc, giải thích lỗi/tạo test nháp, **luôn tự đọc từng dòng, tự compile/debug và kiểm chứng** chứ không copy mù quáng"
+    ],
+    [
+     "**Difficult bug / Disagreed / Stuck / Learn fast**",
+     "Dùng **STAR**: tôn trọng bằng chứng, thử tái hiện/cô lập vấn đề trước khi hỏi đồng đội kèm câu hỏi cụ thể, đọc tài liệu chính thức (RFC/cppreference) rồi làm demo nhỏ"
+    ],
+    [
+     "**Agile/Scrum & Any questions for us?**",
+     "Sprint ngắn, daily stand-up, review & retrospective; cuối buổi hỏi về luồng onboarding, tech stack C++/Linux của team hoặc tiêu chí intern tốt"
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Mẫu nói cấu trúc 4 nhịp kể dự án (điền chuyện thật của bạn)",
+   "en": "[Your project] is a [type of app] that [what it does for its users]; I worked on [your part] in a team of [size]. The architecture has [main parts], and a request flows from [step] to [step]. The hardest problem was [the problem]; I compared [alternatives] and chose [your approach] because [your reason]. When a bug appeared, I reproduced it, read the logs, narrowed down the root cause, fixed it and added a test.",
+   "vi": "[Tên dự án] là một [loại ứng dụng] giúp [người dùng làm gì]; em phụ trách [phần của em] trong nhóm [số người]. Kiến trúc gồm [các khối chính], và một request đi từ [bước] tới [bước]. Vấn đề khó nhất là [vấn đề]; em đã so sánh [các phương án] và chọn [cách làm] vì [lý do]. Khi gặp lỗi, em tái hiện nó, đọc log, khoanh vùng nguyên nhân gốc, sửa và thêm test."
+  },
+  {
+   "type": "tip",
+   "title": "Nguyên tắc giữ lòng tin tuyệt đối ở vòng phỏng vấn",
+   "md": "Không bao giờ bịa con số, công ty hay chi tiết chưa từng làm: người phỏng vấn kỹ thuật sẽ hỏi vặn sâu 2–3 tầng vào đúng chỗ bạn vừa kể. Nếu quên hay chưa biết một điểm nào đó, nói thẳng *\"Chỗ này em chưa đụng thực tế, nhưng hướng em sẽ tìm hiểu là...\"* luôn ghi điểm cao hơn đoán mò!"
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Khung 4 phần chuẩn để trả lời câu hỏi kể lại một lần sửa lỗi khó hay bất đồng với đồng đội là gì?",
+   "options": [
+    "CRUD",
+    "STAR (Situation – Task – Action – Result)",
+    "SOLID",
+    "LIFO"
+   ],
+   "answer": 1,
+   "explain": "STAR giữ câu trả lời cô đọng dưới 90 giây và làm nổi bật **Action** (việc chính tay bạn làm) và **Result**."
+  },
+  {
+   "q": "Khi nhận câu hỏi \"Bạn dùng công cụ AI trong lúc lập trình thế nào?\", câu trả lời nào hợp lý nhất ở vị trí thực tập kỹ sư?",
+   "options": [
+    "Em dán yêu cầu vào cho AI viết hết và nộp luôn khỏi cần đọc lại",
+    "Em hoàn toàn không bao giờ dùng AI",
+    "Dùng AI để gợi ý phương án, viết khung test hoặc giải thích lỗi; nhưng luôn tự đọc hiểu, biên dịch/chạy test và chịu trách nhiệm cho từng dòng code",
+    "Chỉ dùng AI để viết báo cáo"
+   ],
+   "answer": 2,
+   "explain": "Nhà tuyển dụng đánh giá cao người dùng AI tăng năng suất nhưng vẫn nắm vững chất lượng và bảo mật code."
+  },
+  {
+   "q": "Khi bị kẹt trên một task ở công ty sau khi đã tự điều tra một lúc, bước hành xử chuyên nghiệp nhất là?",
+   "options": [
+    "Tự im lặng thử tiếp 3 ngày không báo ai",
+    "Hỏi đồng đội ngay lập tức mà chưa đọc code/log gì cả",
+    "Ghi lại những gì đã thử, log/lỗi quan sát được và 1–2 giả thuyết rồi hỏi đồng đội xin gợi ý ngắn",
+    "Đổ lỗi cho môi trường mạng"
+   ],
+   "answer": 2,
+   "explain": "Hỏi có chuẩn bị vừa tiết kiệm thời gian cho anh/chị hướng dẫn vừa cho thấy tư duy giải quyết vấn đề."
+  },
+  {
+   "q": "Với câu \"Tại sao CV nhiều dự án web mà nay bạn ứng tuyển C++ Telecom?\", cách trả lời thuyết phục nhất là?",
+   "options": [
+    "Tại web khó quá nên bỏ sang C++",
+    "Nêu rõ nền tảng C++/OOP/DSA từ đại học, hứng thú tìm hiểu sâu hiệu năng/bộ nhớ/hệ thống backend lâu dài, còn dự án web rèn kỹ năng Git, thiết kế API và làm nhóm",
+    "Nói đại loại ngôn ngữ nào cũng giống nhau",
+    "Khẳng định mình đã làm viễn thông nhiều năm"
+   ],
+   "answer": 1,
+   "explain": "Nối được thế mạnh đã có (kỷ luật kỹ thuật, Git, API, teamwork) sang định hướng C++/hệ thống một cách trung thực."
+  },
+  {
+   "q": "Cuối buổi khi được hỏi \"Em có câu hỏi nào cho anh/chị không?\", lựa chọn TỆ nhất là gì?",
+   "options": [
+    "Hỏi 10 tuần thực tập onboarding bắt đầu thế nào",
+    "Hỏi kỹ năng/chuẩn mực nào giúp một bạn intern làm tốt trong đội CSCF",
+    "Nói \"Dạ không, em không có câu hỏi gì\"",
+    "Hỏi luồng review code và test trong team hiện tại"
+   ],
+   "answer": 2,
+   "explain": "Không có câu hỏi nào dễ tạo cảm giác bạn thiếu tò mò hoặc ít quan tâm tới vị trí đang ứng tuyển."
+  }
+ ],
+ "cards": [
+  "jd-hr-intro",
+  "jd-hr-why-endava",
+  "jd-hr-why-cpp",
+  "jd-hr-project",
+  "jd-hr-bug-story",
+  "jd-hr-teamwork",
+  "jd-hr-stuck",
+  "jd-hr-learn-fast",
+  "jd-hr-ai-tools",
+  "jd-hr-agile",
+  "jd-hr-questions"
+ ],
+ "sources": [
+  "https://jobs.smartrecruiters.com/Endava/744000164255094"
+ ]
+}

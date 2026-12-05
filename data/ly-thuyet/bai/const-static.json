@@ -1,0 +1,185 @@
+{
+ "id": "const-static",
+ "part": "core",
+ "title": "const, static & constexpr",
+ "minutes": 20,
+ "hook": "Ba câu \"đọc code\" hay gặp nhất: `const int*` khác `int* const` chỗ nào, hàm `const` là gì, và `static` có mấy nghĩa. Trả lời mạch lạc là ghi điểm ngay.",
+ "goals": [
+  "Đọc đúng `const int* p`, `int* const p`, `const int* const p` bằng mẹo đọc từ phải sang trái",
+  "Giải thích hàm thành viên `const` và từ khóa `mutable`",
+  "Nói đủ 4 nghĩa của `static`: biến cục bộ, biến/hàm phạm vi file, thành viên dữ liệu, hàm thành viên",
+  "Phân biệt `const`, `constexpr` và `#define`"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Mẹo: đọc từ phải sang trái",
+   "md": "Bắt đầu từ tên biến, đọc ngược về bên trái, `*` đọc là \"con trỏ tới\":\n- `const int* p` → \"p là **con trỏ tới int hằng**\": không sửa được `*p`, nhưng cho `p` trỏ chỗ khác được. (`int const* p` y hệt.)\n- `int* const p` → \"p là **con trỏ hằng** tới int\": sửa được `*p`, nhưng `p` không đổi chỗ trỏ, phải khởi tạo ngay.\n- `const int* const p` → \"p là con trỏ hằng tới int hằng\": không sửa gì được.\n\nQuy tắc gọn: `const` **bên trái dấu `*`** khóa **dữ liệu**, **bên phải dấu `*`** khóa **con trỏ**."
+  },
+  {
+   "type": "table",
+   "title": "Ba kiểu const với con trỏ",
+   "head": [
+    "Khai báo",
+    "Sửa `*p`?",
+    "Cho `p` trỏ chỗ khác?",
+    "Đọc là"
+   ],
+   "rows": [
+    [
+     "`const int* p`",
+     "Không",
+     "Được",
+     "con trỏ tới hằng"
+    ],
+    [
+     "`int* const p`",
+     "Được",
+     "Không (phải khởi tạo ngay)",
+     "con trỏ hằng"
+    ],
+    [
+     "`const int* const p`",
+     "Không",
+     "Không",
+     "con trỏ hằng tới hằng"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "Thử ba kiểu const (dòng lỗi để trong chú thích)",
+   "code": "#include <iostream>\n\nint main() {\n    int a = 1, b = 2;\n\n    const int* p1 = &a;   // không sửa được *p1\n    // *p1 = 5;           // lỗi biên dịch: assignment of read-only location\n    p1 = &b;              // OK: đổi chỗ trỏ\n\n    int* const p2 = &a;   // phải khởi tạo ngay\n    *p2 = 10;             // OK: sửa a qua p2\n    // p2 = &b;           // lỗi biên dịch: p2 là hằng\n\n    const int* const p3 = &b;\n    std::cout << *p1 << \" \" << a << \" \" << *p3 << \"\\n\";\n}",
+   "output": "2 10 2",
+   "note": "Thử bấm \"Sửa thử\", bỏ dấu `//` ở một dòng lỗi rồi Chạy để xem g++ báo gì."
+  },
+  {
+   "type": "text",
+   "title": "Hàm thành viên const",
+   "md": "`int balance() const;` là lời hứa: **hàm này không sửa đối tượng**. Bên trong hàm, `this` có kiểu `const T*`, nên gán vào thành viên là lỗi biên dịch.\n\nVì sao quan trọng: với **đối tượng const** hoặc **tham chiếu const** (`const Account& acc`, kiểu tham số rất hay dùng), bạn **chỉ gọi được hàm const**. Getter không đánh dấu `const` thì `acc.balance()` báo lỗi. Quy tắc: hàm nào chỉ đọc thì đánh dấu `const`.\n\n`mutable` cho phép một thành viên **được sửa ngay cả trong hàm const**: dùng cho thứ không thuộc \"trạng thái logic\" như bộ đếm số lần đọc, bộ nhớ đệm (cache), hay `std::mutex`."
+  },
+  {
+   "type": "example",
+   "title": "Hàm const, tham chiếu const và mutable",
+   "code": "#include <iostream>\n#include <string>\n#include <utility>\n\nclass Account {\n    std::string owner_;\n    double balance_ = 0;\n    mutable int reads_ = 0;          // mutable: được sửa cả trong hàm const\npublic:\n    explicit Account(std::string o) : owner_(std::move(o)) {}\n    double balance() const { ++reads_; return balance_; }   // hàm const: chỉ đọc\n    void deposit(double x) { balance_ += x; }               // hàm thường: được sửa\n    int reads() const { return reads_; }\n};\n\nvoid report(const Account& acc) {    // tham chiếu const\n    std::cout << acc.balance() << \"\\n\";   // OK: balance() là hàm const\n    // acc.deposit(5);                    // lỗi: không gọi hàm non-const trên đối tượng const\n}\n\nint main() {\n    Account a(\"Lan\");\n    a.deposit(100);\n    report(a);\n    std::cout << \"reads = \" << a.reads() << \"\\n\";\n}",
+   "output": "100\nreads = 1"
+  },
+  {
+   "type": "text",
+   "title": "static có 4 nghĩa",
+   "md": "1. **Biến static cục bộ** (trong hàm): sống **suốt chương trình** (nằm ở Data/BSS, không ở stack), được khởi tạo **một lần** khi chương trình chạy qua dòng khai báo lần đầu (từ C++11 việc khởi tạo này an toàn đa luồng), và **giữ giá trị** giữa các lần gọi.\n2. **Biến/hàm static ở phạm vi file** (namespace scope): **internal linkage**, chỉ nhìn thấy trong chính file `.cpp` đó (translation unit). Hai file có hàm `static int helper()` trùng tên không đụng nhau. Cách C++ hay dùng thay thế: **namespace ẩn danh** `namespace { ... }`.\n3. **Thành viên dữ liệu static**: **một bản duy nhất dùng chung** cho mọi đối tượng của lớp (bộ đếm số đối tượng, cấu hình chung). C++17 viết `inline static int count = 0;` ngay trong lớp; trước đó phải định nghĩa ở một file `.cpp`.\n4. **Hàm thành viên static**: **không có `this`**, chỉ dùng trực tiếp được thành viên static, gọi bằng `TenLop::ham()`. Hay dùng cho hàm tạo đối tượng (factory) hay hàm tiện ích."
+  },
+  {
+   "type": "example",
+   "title": "Đếm đối tượng bằng thành viên static, sinh ID bằng static cục bộ",
+   "code": "#include <iostream>\n\nclass Session {\npublic:\n    inline static int alive = 0;          // C++17: 1 biến chung cho mọi đối tượng\n    Session()  { ++alive; }\n    ~Session() { --alive; }\n    static int count() { return alive; }  // không có this, gọi qua tên lớp\n};\n\nint nextId() {\n    static int id = 100;                  // khởi tạo 1 lần, giữ giá trị giữa các lần gọi\n    return ++id;\n}\n\nint main() {\n    Session s1, s2;\n    {\n        Session s3;\n        std::cout << Session::count() << \"\\n\";   // 3\n    }                                            // s3 bị hủy\n    std::cout << Session::count() << \"\\n\";       // 2\n    int a = nextId();\n    int b = nextId();\n    std::cout << a << \" \" << b << \"\\n\";\n}",
+   "output": "3\n2\n101 102"
+  },
+  {
+   "type": "compare",
+   "title": "static ở phạm vi file tránh lỗi trùng tên khi liên kết",
+   "leftLabel": "Hai file cùng định nghĩa hàm thường",
+   "rightLabel": "static (hoặc namespace ẩn danh): mỗi file một bản riêng",
+   "left": "// a.cpp\nint helper() { return 1; }\n// b.cpp\nint helper() { return 2; }\n\n// g++ a.cpp b.cpp main.cpp\n// → multiple definition of 'helper()'\n//   (lỗi linker)",
+   "right": "// a.cpp\nstatic int helper() { return 1; }\n// b.cpp\nnamespace {                 // cách C++ hay dùng\n    int helper() { return 2; }\n}\n// Mỗi helper chỉ thấy trong file của nó\n// → liên kết bình thường"
+  },
+  {
+   "type": "text",
+   "title": "const, constexpr và #define",
+   "md": "- `#define MAX 100`: bộ tiền xử lý **thay chữ** trước khi biên dịch. Không có kiểu, không có phạm vi, khó debug. Chỉ nên dùng cho include guard hay biên dịch có điều kiện.\n- `const int limit = n * 2;`: biến **chỉ đọc**. Giá trị có thể chỉ biết **lúc chạy**.\n- `constexpr int kMax = 8;`: giá trị **bắt buộc biết lúc biên dịch**, nên dùng được làm kích thước mảng, tham số template. Hàm `constexpr` được tính lúc biên dịch khi đối số là hằng, và vẫn chạy được lúc chạy như hàm thường.\n\nTrong C++ hiện đại: hằng số thì dùng `constexpr` (hoặc `const`), tránh `#define`."
+  },
+  {
+   "type": "example",
+   "title": "constexpr dùng được làm kích thước mảng, const thì chưa chắc",
+   "code": "#include <iostream>\n#include <array>\n\n#define MAX_USERS 100              // chỉ là thay chữ, không có kiểu\nconstexpr int kMaxCalls = 8;       // biết lúc biên dịch\nconstexpr int square(int x) { return x * x; }\n\nint main() {\n    int n = 5;\n    const int limit = n * 2;       // const: chỉ đọc, giá trị có lúc chạy\n    std::array<int, kMaxCalls> slots{};       // OK\n    std::array<int, square(3)> grid{};        // tính lúc biên dịch: 9\n    // std::array<int, limit> bad{};          // lỗi: limit không phải hằng biên dịch\n    std::cout << MAX_USERS << \" \" << slots.size() << \" \" << grid.size() << \" \" << limit << \"\\n\";\n}",
+   "output": "100 8 9 10"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "I read const from right to left: const int* p is a pointer to a constant int, so I cannot change the value but I can move the pointer; int* const p is a constant pointer, so I can change the value but not the pointer. A const member function promises not to modify the object, so it can be called on const objects and const references. static has several meanings: a static local variable keeps its value between calls, a static global or function is only visible inside its own file, and a static class member is shared by all objects.",
+   "vi": "Tôi đọc const từ phải sang trái: const int* p là con trỏ tới int hằng, nên không sửa được giá trị nhưng đổi được chỗ trỏ; int* const p là con trỏ hằng, sửa được giá trị nhưng không đổi được con trỏ. Hàm thành viên const hứa không sửa đối tượng, nên gọi được trên đối tượng const và tham chiếu const. static có nhiều nghĩa: biến static cục bộ giữ giá trị giữa các lần gọi, biến hay hàm static toàn cục chỉ thấy trong file của nó, và thành viên static của lớp dùng chung cho mọi đối tượng."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Với `int* const p = &a;`, câu lệnh nào hợp lệ?",
+   "options": [
+    "`p = &b;`",
+    "`*p = 5;`",
+    "Cả hai",
+    "Không câu nào"
+   ],
+   "answer": 1,
+   "explain": "`const` đứng sau `*` khóa con trỏ: không đổi chỗ trỏ, nhưng sửa giá trị được."
+  },
+  {
+   "q": "`const int* p = &a;` rồi `p = &b;` thì?",
+   "options": [
+    "Lỗi biên dịch",
+    "Hợp lệ: chỉ `*p` là hằng, con trỏ đổi chỗ được",
+    "Undefined behavior",
+    "`a` bị đổi thành `b`"
+   ],
+   "answer": 1,
+   "explain": "`const` bên trái `*` khóa dữ liệu được trỏ tới, không khóa con trỏ."
+  },
+  {
+   "q": "Trong hàm thành viên `const`, biến nào vẫn sửa được?",
+   "options": [
+    "Không biến nào",
+    "Thành viên khai báo `mutable`",
+    "Mọi thành viên `private`",
+    "Thành viên kiểu con trỏ"
+   ],
+   "answer": 1,
+   "explain": "`mutable` dành cho dữ liệu không thuộc trạng thái logic: cache, bộ đếm, mutex."
+  },
+  {
+   "q": "`static int helper() {...}` viết ở đầu một file `.cpp` nghĩa là gì?",
+   "options": [
+    "Hàm chỉ chạy một lần",
+    "Hàm chỉ nhìn thấy trong file đó (internal linkage)",
+    "Hàm nằm trên stack",
+    "Hàm là thành viên của lớp"
+   ],
+   "answer": 1,
+   "explain": "Ở phạm vi file, `static` đổi linkage thành internal. C++ hay dùng namespace ẩn danh cho việc này."
+  },
+  {
+   "q": "Biến `static` cục bộ trong hàm được khởi tạo khi nào?",
+   "options": [
+    "Mỗi lần gọi hàm",
+    "Lần đầu chương trình chạy qua dòng khai báo, chỉ một lần",
+    "Khi chương trình kết thúc",
+    "Không bao giờ"
+   ],
+   "answer": 1,
+   "explain": "Sau đó nó giữ giá trị giữa các lần gọi. Từ C++11 lần khởi tạo này an toàn khi nhiều thread cùng gọi."
+  },
+  {
+   "q": "`constexpr` khác `const` ở điểm nào?",
+   "options": [
+    "Không khác",
+    "`constexpr` bắt buộc giá trị biết lúc biên dịch",
+    "`constexpr` chỉ dùng cho hàm",
+    "`const` nhanh hơn"
+   ],
+   "answer": 1,
+   "explain": "`const` chỉ nói \"không được sửa\", giá trị có thể có lúc chạy. `constexpr` dùng được ở chỗ cần hằng biên dịch."
+  }
+ ],
+ "cards": [
+  "cpp-ptr-const-pointer",
+  "cpp-class-const-member",
+  "cpp-core-static",
+  "cpp-core-const-constexpr"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/cv",
+  "https://en.cppreference.com/w/cpp/language/member_functions",
+  "https://en.cppreference.com/w/cpp/language/static",
+  "https://en.cppreference.com/w/cpp/language/storage_duration",
+  "https://en.cppreference.com/w/cpp/language/constexpr"
+ ]
+}

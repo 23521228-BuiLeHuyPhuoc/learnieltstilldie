@@ -146,15 +146,16 @@ t('grade_cv_answer: chấm từng ý chính của thẻ (ideas), điểm khớp 
   // Mỗi ý chính là một dòng của thang chấm, AI phải trả đúng 3 mục theo thứ tự
   assert.ok(pr.includes('IDEA CHECK') && pr.includes('1. A reference is an alias and cannot be null.') && pr.includes('3. Use references for required parameters.'));
   assert.ok(pr.includes('"ideas": exactly 3 item(s)'));
-  assert.ok(pr.includes('Be precise, not generous') && !pr.includes('Read charitably'));
-  assert.ok(pr.includes('are already explained in "ideas": never repeat them here'));
+  assert.ok(pr.includes('Judge understanding by meaning, not wording') && pr.includes('"fixed_answer"'));
+  assert.ok(pr.includes('never repeat them here'));
   assert.ok(pr.includes('cover EVERY key point'));
   assert.ok(pr.includes('"extra"'), 'ý câu hỏi không hỏi: vẫn dạy nhưng không trừ điểm');
   const base = { better_answer_en: 'a', better_answer_vi: 'b', comment_vi: 'c' };
   const idea = (status, extra) => Object.assign({ point: 'ý ' + status, status, said: '', explain_vi: 'Giải thích ' + status, say_en: 'Say it.' }, extra);
-  // Đủ 3 ý đúng: giữ điểm 5, covered lấy từ ideas
-  const ok = spec.validate(Object.assign({ score: 5, ideas: [idea('ok'), idea('ok'), idea('ok')], mistakes: [] }, base));
+  // Đủ 3 ý đúng: giữ điểm 5, covered lấy từ ideas, fixed_answer được giữ lại nếu có
+  const ok = spec.validate(Object.assign({ score: 5, ideas: [idea('ok'), idea('ok'), idea('ok')], mistakes: [], fixed_answer: '  A pointer holds an address, whereas a reference is an alias.  ' }, base));
   assert.strictEqual(ok.score, 5);
+  assert.strictEqual(ok.fixed_answer, 'A pointer holds an address, whereas a reference is an alias.');
   assert.deepStrictEqual(ok.covered, ['ý ok', 'ý ok', 'ý ok']);
   assert.strictEqual(ok.ideas.length, 3);
   // Còn một ý partial: không được 5
@@ -222,6 +223,28 @@ t('thẻ lệnh (jd-linux-, cpp-tools-) chấm theo lệnh, thẻ thuật toán 
   assert.ok(mr(algo).includes('time or space complexity'));
   assert.ok(mr(Object.assign({ id: 'jd-dia-avp', concept: 'AVP' }, base)).includes('only a plus in the JD'));
   assert.ok(!mr(ptr).includes('only a plus in the JD') && !mr(ptr).includes('exact command'));
+});
+
+t('theory_ask: tier fast, prompt đủ bài học/đoạn/lịch sử/câu hỏi, validate trả reply + follow_hint', () => {
+  const spec = TASKS.theory_ask;
+  assert.strictEqual(spec.tier, 'fast');
+  const pr = spec.prompt({
+    lessonTitle: 'RAII & Smart Pointers',
+    goals: ['Chọn unique_ptr làm mặc định', 'Dùng weak_ptr phá vòng lặp'],
+    sectionTitle: 'Bẫy vòng lặp shared_ptr',
+    sectionText: 'Nếu A giữ shared_ptr tới B và B giữ shared_ptr tới A thì use_count không bao giờ về 0.',
+    history: [{ role: 'user', text: 'shared_ptr đếm thế nào?' }, { role: 'ai', text: 'Dùng reference count trong control block.' }],
+    question: 'Thế weak_ptr.lock() trả về gì nếu đối tượng đã hủy?',
+  });
+  assert.ok(pr.includes('RAII & Smart Pointers'));
+  assert.ok(pr.includes('Bẫy vòng lặp shared_ptr'));
+  assert.ok(pr.includes('weak_ptr.lock()'));
+  assert.ok(pr.includes('shared_ptr đếm thế nào?'));
+  const out = spec.validate({ reply: '  Trả về shared_ptr rỗng (nullptr).  ', follow_hint: '  Vậy vì sao phải check if (auto p = w.lock())?  ' });
+  assert.deepStrictEqual(out, { reply: 'Trả về shared_ptr rỗng (nullptr).', follow_hint: 'Vậy vì sao phải check if (auto p = w.lock())?' });
+  assert.deepStrictEqual(spec.validate({ reply: 'OK' }), { reply: 'OK', follow_hint: '' });
+  assert.throws(() => spec.validate({ reply: '' }), /Thiếu nội dung/);
+  assert.throws(() => spec.validate(null), /Thiếu câu trả lời/);
 });
 
 t('Phòng phỏng vấn: nhận xét có chữa từng lỗi (mistakes) và câu mẫu ở ngôn ngữ còn lại', () => {

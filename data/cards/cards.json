@@ -8604,6 +8604,85 @@
       "example": "#define SQUARE(x) x * x\nint r = SQUARE(1 + 2);   // 1 + 2 * 1 + 2 = 5, not 9\nint i = 3;\nSQUARE(i++);             // i++ * i++: i changes twice (UB)\nconstexpr int square(int x) { return x * x; }  // square(1 + 2) == 9"
     },
     {
+      "id": "cpp-core-extern",
+      "track": "cpp",
+      "concept": "extern: sharing a global variable between files, and extern \"C\"",
+      "question": "What does extern mean on a variable? How do you share one global variable between several .cpp files?",
+      "question_vi": "Từ khóa extern trên một biến nghĩa là gì? Bạn dùng chung một biến toàn cục giữa nhiều file .cpp thế nào?",
+      "summary": "extern int g; chỉ là khai báo: báo biến có ở nơi khác, không cấp bộ nhớ. Định nghĩa int g = 0; đặt ở đúng một file .cpp, còn header chứa khai báo extern được include ở mọi nơi dùng. Thiếu định nghĩa → undefined reference; định nghĩa trong header được nhiều file include → multiple definition. extern \"C\" là chuyện khác: tắt name mangling để C và C++ gọi được hàm của nhau.",
+      "key_points": [
+        "extern int g; is only a declaration: it says the variable exists somewhere else and does not allocate memory.",
+        "The definition, such as int g = 0;, must appear in exactly one .cpp file, and a header with the extern declaration is included wherever the variable is used.",
+        "If the definition is missing, the linker reports undefined reference; if the definition is in a header included by several files, the linker reports multiple definition.",
+        "extern \"C\" is different: it turns off C++ name mangling so C and C++ code can call each other's functions."
+      ],
+      "answer_vi": "extern int g; chỉ là một khai báo: nó nói biến này tồn tại ở đâu đó và không cấp bộ nhớ. Định nghĩa, ví dụ int g = 0;, phải nằm ở đúng một file .cpp, còn header chứa khai báo extern được include ở mọi nơi dùng biến. Nếu thiếu định nghĩa thì linker báo undefined reference; nếu đặt định nghĩa trong header mà nhiều file include thì linker báo multiple definition. Từ C++17 cũng có thể viết inline int g = 0; trong header. Còn extern \"C\" là chuyện khác: nó tắt name mangling của C++ để code C và C++ gọi được hàm của nhau.",
+      "pitfalls": [
+        "Viết int g = 0; trong header rồi include ở nhiều file",
+        "Nhầm extern với static (static ở phạm vi file làm biến chỉ thấy trong file đó)"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/storage_duration",
+        "https://en.cppreference.com/w/cpp/language/definition",
+        "https://en.cppreference.com/w/cpp/language/language_linkage"
+      ],
+      "verified": "2026-12-05",
+      "example": "// config.h\nextern int g_port;      // declaration\n// config.cpp\nint g_port = 5060;      // the one definition\n// main.cpp\n#include \"config.h\"\nint main() { return g_port == 5060 ? 0 : 1; }"
+    },
+    {
+      "id": "cpp-core-inline",
+      "track": "cpp",
+      "concept": "What inline really means in modern C++",
+      "question": "What does the inline keyword mean in modern C++? Does it force the compiler to inline a function?",
+      "question_vi": "Từ khóa inline trong C++ hiện đại nghĩa là gì? Nó có bắt trình biên dịch chèn thân hàm vào chỗ gọi không?",
+      "summary": "Không bắt buộc: trình biên dịch tự quyết có chèn thân hàm hay không (chủ yếu theo mức tối ưu), và có thể chèn cả hàm không ghi inline. Ý nghĩa quan trọng là về liên kết: hàm inline được định nghĩa ở nhiều translation unit, nên viết thân hàm trong header mà không lỗi multiple definition, miễn là các định nghĩa giống nhau. Hàm định nghĩa trong thân class tự là inline; từ C++17 có biến inline. So với macro: có kiểm kiểu, tính đối số một lần, debug được.",
+      "key_points": [
+        "No: today the compiler decides by itself whether to inline a call, mostly based on the optimization level, and it can also inline functions that are not marked inline.",
+        "The important meaning is about linking: an inline function may be defined in several translation units, so it can be written in a header without multiple-definition errors, as long as all the definitions are identical.",
+        "Member functions defined inside the class body are implicitly inline, and since C++17 a variable can also be inline, for example inline constexpr int kMax = 8; in a header.",
+        "Compared with a function-like macro, an inline function checks types, evaluates each argument once and can be debugged."
+      ],
+      "answer_vi": "Không. Ngày nay trình biên dịch tự quyết có chèn thân hàm vào chỗ gọi hay không, chủ yếu dựa vào mức tối ưu, và nó cũng có thể chèn cả những hàm không ghi inline. Ý nghĩa quan trọng của inline là về liên kết: một hàm inline được phép định nghĩa ở nhiều translation unit, nên có thể viết nó trong header mà không bị lỗi multiple definition, miễn là các định nghĩa giống hệt nhau. Hàm thành viên định nghĩa trong thân class tự động là inline, và từ C++17 biến cũng có thể là inline, ví dụ inline constexpr int kMax = 8; trong header. So với macro dạng hàm, hàm inline có kiểm tra kiểu, tính mỗi đối số đúng một lần và debug được.",
+      "pitfalls": [
+        "Nói inline bắt buộc trình biên dịch chèn code",
+        "Đánh dấu inline cho hàm lớn với hy vọng chạy nhanh hơn"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/inline",
+        "https://en.cppreference.com/w/cpp/language/definition"
+      ],
+      "verified": "2026-12-05",
+      "example": "// util.h, included by many .cpp files\n#pragma once\ninline int twice(int x) { return 2 * x; }  // OK: one definition per file is allowed\ninline constexpr int kMaxCalls = 8;         // C++17 inline variable"
+    },
+    {
+      "id": "cpp-core-four-casts",
+      "track": "cpp",
+      "concept": "const_cast and reinterpret_cast: when to use them and why they are dangerous",
+      "question": "C++ also has const_cast and reinterpret_cast. When would you use each one, and why are they dangerous?",
+      "question_vi": "C++ còn có const_cast và reinterpret_cast. Khi nào bạn dùng mỗi loại, và vì sao chúng nguy hiểm?",
+      "summary": "const_cast thêm/bỏ const, ví dụ truyền chuỗi const cho API C cũ nhận char* nhưng không sửa; sửa một đối tượng vốn khai báo const qua const_cast là undefined behavior. reinterpret_cast đọc lại bit của con trỏ hoặc đổi con trỏ ↔ số nguyên, cho code cấp thấp như xem một đối tượng dưới dạng byte. Truy cập đối tượng qua con trỏ kiểu không liên quan vi phạm strict aliasing (UB), nên khi parse byte thì dùng memcpy hoặc ghép byte bằng phép dịch.",
+      "key_points": [
+        "const_cast adds or removes const; a typical use is passing a const string to an old C API that takes char* but does not modify it.",
+        "Modifying an object that was originally declared const through a const_cast is undefined behavior.",
+        "reinterpret_cast reinterprets the bits of a pointer or converts between a pointer and an integer, for low-level code such as viewing an object as raw bytes.",
+        "Accessing an object through an unrelated pointer type breaks the strict aliasing rule and is undefined behavior, so to parse bytes I use memcpy or combine the bytes with shifts."
+      ],
+      "answer_vi": "const_cast dùng để thêm hoặc bỏ const; trường hợp hay gặp là truyền một chuỗi const cho API C cũ nhận char* nhưng thật ra không sửa nó. Nếu sửa một đối tượng vốn được khai báo const thông qua const_cast thì đó là undefined behavior. reinterpret_cast diễn giải lại các bit của một con trỏ hoặc đổi giữa con trỏ và số nguyên, dùng cho code cấp thấp như xem một đối tượng dưới dạng byte thô. Truy cập một đối tượng qua con trỏ của một kiểu không liên quan vi phạm quy tắc strict aliasing và là undefined behavior, nên khi cần đọc dữ liệu từ buffer byte tôi dùng memcpy hoặc ghép các byte bằng phép dịch.",
+      "pitfalls": [
+        "Dùng const_cast để \"lách\" và sửa dữ liệu const",
+        "Ép buffer thành uint32_t* để đọc trường số (sai căn lề, sai endianness, vi phạm aliasing)"
+      ],
+      "applies_to": "C++ – C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/const_cast",
+        "https://en.cppreference.com/w/cpp/language/reinterpret_cast"
+      ],
+      "verified": "2026-12-05",
+      "example": "void legacyPrint(char* s);          // old API, does not modify s\nconst char* msg = \"hello\";\nlegacyPrint(const_cast<char*>(msg)); // OK only because it is not modified\n\nstd::uint32_t v = 0x01020304;\nauto* bytes = reinterpret_cast<const unsigned char*>(&v); // viewing bytes is allowed"
+    },
+    {
       "id": "cpp-ptr-vs-ref",
       "track": "cpp",
       "concept": "Pointer vs reference: what is the difference?",
@@ -8828,6 +8907,32 @@
         "https://en.cppreference.com/w/cpp/language/templates"
       ],
       "verified": "2026-12-04"
+    },
+    {
+      "id": "cpp-ptr-double",
+      "track": "cpp",
+      "concept": "Pointer to pointer (int**) and when it is used",
+      "question": "What is a pointer to a pointer, like int**? Give a practical case where you need one.",
+      "question_vi": "Con trỏ cấp 2 (con trỏ tới con trỏ) như int** là gì? Bạn cho một trường hợp thực tế cần dùng nó.",
+      "summary": "int** giữ địa chỉ của một con trỏ: nếu p = &a và pp = &p thì *pp là p, **pp là a. Dùng khi hàm kiểu C cần sửa con trỏ của người gọi (bool create(Node** out)), mảng các con trỏ như char** argv, mảng 2 chiều cấp phát từng hàng. Trong C++ thường thay bằng tham chiếu tới con trỏ (int*&), trả về con trỏ/smart pointer, hoặc vector.",
+      "key_points": [
+        "A pointer to a pointer stores the address of another pointer: if int* p = &a and int** pp = &p, then *pp is p and **pp is a.",
+        "A C-style function uses it to change the caller's pointer, for example bool create(Node** out) allocates a node and writes its address into *out.",
+        "It also appears in arrays of pointers, such as char** argv in main, and in old-style 2D arrays allocated row by row.",
+        "In C++ I usually prefer a reference to a pointer (int*&), returning the pointer or a smart pointer, and std::vector instead of manual 2D arrays."
+      ],
+      "answer_vi": "Con trỏ cấp 2 lưu địa chỉ của một con trỏ khác: nếu int* p = &a và int** pp = &p thì *pp chính là p, còn **pp là a. Hàm kiểu C dùng nó để sửa con trỏ của người gọi, ví dụ bool create(Node** out) cấp phát một node rồi ghi địa chỉ vào *out. Nó cũng xuất hiện trong mảng các con trỏ, như char** argv của main, và mảng 2 chiều kiểu cũ cấp phát từng hàng. Trong C++ tôi thường dùng tham chiếu tới con trỏ (int*&), trả về con trỏ hoặc smart pointer, và std::vector thay cho mảng 2 chiều tự cấp phát.",
+      "pitfalls": [
+        "Truyền int* (theo giá trị) rồi gán con trỏ mới trong hàm: con trỏ của người gọi không đổi",
+        "Quên giải phóng từng hàng của mảng 2 chiều cấp phát động"
+      ],
+      "applies_to": "C++ – Con trỏ & tham chiếu · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/pointer",
+        "https://en.cppreference.com/w/cpp/language/main_function"
+      ],
+      "verified": "2026-12-05",
+      "example": "bool makeBuffer(int** out, int n) {\n  if (n <= 0) return false;\n  *out = new int[n]{};   // changes the caller's pointer\n  return true;\n}\nint* buf = nullptr;\nmakeBuffer(&buf, 8);\ndelete[] buf;"
     },
     {
       "id": "cpp-mem-stack-heap",
@@ -9131,6 +9236,59 @@
       ],
       "verified": "2026-12-04",
       "example": "class Renderer {\n  std::unique_ptr<Canvas> canvas_;   // owns the canvas\npublic:\n  void draw(const Shape* s);         // only uses s, may be nullptr\n};"
+    },
+    {
+      "id": "cpp-mem-where-vars",
+      "track": "cpp",
+      "concept": "Where globals, locals, statics, string literals and new objects live",
+      "question": "In a C++ program, where in memory does each of these live: a global variable, a local variable, a static local variable, a string literal, and an object created with new?",
+      "question_vi": "Trong một chương trình C++, mỗi thứ sau nằm ở vùng nhớ nào: biến toàn cục, biến cục bộ, biến static cục bộ, chuỗi hằng (string literal) và đối tượng tạo bằng new?",
+      "summary": "Biến toàn cục và biến static (kể cả static cục bộ) sống suốt chương trình: ở Data nếu có giá trị đầu khác 0, ở BSS nếu bằng 0 hoặc không gán. Biến cục bộ và tham số nằm trên stack, mất khi hàm trả về. Đối tượng new nằm trên heap tới khi delete, còn biến con trỏ thường nằm trên stack. Chuỗi hằng nằm ở vùng chỉ đọc, sửa nó là undefined behavior.",
+      "key_points": [
+        "Global and static variables, including static locals, live for the whole program: in the data segment if they have a non-zero initial value, and in BSS if they are zero or not initialized.",
+        "Local variables and function parameters live on the stack frame of the current call and disappear when the function returns.",
+        "An object created with new lives on the heap until delete, while the pointer variable that holds its address is usually a local on the stack.",
+        "String literals such as \"hello\" are stored in read-only memory, so modifying one is undefined behavior."
+      ],
+      "answer_vi": "Biến toàn cục và biến static, kể cả biến static cục bộ trong hàm, sống suốt chương trình: nằm ở vùng data nếu có giá trị đầu khác 0, và ở vùng BSS nếu bằng 0 hoặc không gán (khi chạy được xóa về 0). Biến cục bộ và tham số hàm nằm trên stack frame của lời gọi hiện tại và biến mất khi hàm trả về. Đối tượng tạo bằng new nằm trên heap cho tới khi delete, còn biến con trỏ giữ địa chỉ của nó thường là biến cục bộ trên stack. Chuỗi hằng như \"hello\" được lưu trong vùng nhớ chỉ đọc, nên sửa nó là undefined behavior.",
+      "pitfalls": [
+        "Nói biến static cục bộ nằm trên stack",
+        "Nói \"con trỏ nằm trên heap\" thay vì \"vùng nó trỏ tới nằm trên heap\""
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/storage_duration",
+        "https://en.cppreference.com/w/cpp/language/string_literal"
+      ],
+      "verified": "2026-12-05",
+      "example": "int g = 5;               // data\nint z;                   // BSS (= 0)\nvoid f() {\n  static int calls = 0;  // BSS, lives for the whole program\n  int local = 1;         // stack\n  int* p = new int(42);  // p on the stack, 42 on the heap\n  const char* s = \"hi\";  // \"hi\" in read-only memory\n  delete p;\n}"
+    },
+    {
+      "id": "cpp-mem-segfault-causes",
+      "track": "cpp",
+      "concept": "What a segmentation fault is and its common causes",
+      "question": "What is a segmentation fault, and what are the most common causes in C and C++ code?",
+      "question_vi": "Segmentation fault là gì, và trong code C/C++ thường do những nguyên nhân nào?",
+      "summary": "Chương trình truy cập vùng nhớ không được phép, hệ điều hành gửi tín hiệu SIGSEGV và mặc định dừng chương trình (có thể kèm core dump). Hay do: dereference con trỏ null hoặc chưa khởi tạo, dùng vùng đã free, ghi vượt xa mảng, ghi vào chuỗi hằng, đệ quy quá sâu làm tràn stack. Vượt biên một chút thường không crash ngay mà âm thầm làm hỏng dữ liệu, nên cần ASan/Valgrind ngoài GDB.",
+      "key_points": [
+        "A segmentation fault happens when the program accesses memory it is not allowed to, so the operating system sends the SIGSEGV signal and by default the program stops, possibly with a core dump.",
+        "Common causes are dereferencing a null or uninitialized pointer and using memory after it was freed.",
+        "Others are writing far outside an array, writing to read-only memory such as a string literal, and a stack overflow from very deep or infinite recursion.",
+        "A small out-of-bounds write often does not crash at once but silently corrupts nearby data, so besides GDB I use AddressSanitizer or Valgrind."
+      ],
+      "answer_vi": "Segmentation fault xảy ra khi chương trình truy cập vùng nhớ nó không được phép dùng, nên hệ điều hành gửi tín hiệu SIGSEGV và mặc định chương trình bị dừng, có thể kèm core dump. Nguyên nhân hay gặp là dereference con trỏ null hoặc con trỏ chưa khởi tạo, và dùng vùng nhớ sau khi đã giải phóng. Ngoài ra còn ghi vượt rất xa ra ngoài mảng, ghi vào vùng chỉ đọc như chuỗi hằng, và tràn stack do đệ quy quá sâu hoặc vô hạn. Ghi lố một chút thường không crash ngay mà âm thầm làm hỏng dữ liệu bên cạnh, nên ngoài GDB tôi dùng AddressSanitizer hoặc Valgrind.",
+      "pitfalls": [
+        "Nghĩ rằng mọi lỗi vượt biên đều crash ngay",
+        "Chỉ nói \"lỗi bộ nhớ\" mà không kể được nguyên nhân cụ thể"
+      ],
+      "applies_to": "C++ – Bộ nhớ, RAII & smart pointer · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://man7.org/linux/man-pages/man7/signal.7.html",
+        "https://en.cppreference.com/w/cpp/language/ub",
+        "https://clang.llvm.org/docs/AddressSanitizer.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "int* p = nullptr;\n*p = 1;                 // SIGSEGV: null dereference\n\nchar* s = (char*)\"hi\";\ns[0] = 'H';             // write to read-only memory\n\nint f(int n) { return f(n + 1); }  // infinite recursion -> stack overflow"
     },
     {
       "id": "cpp-class-ctors",
@@ -10505,6 +10663,33 @@
       "verified": "2026-12-03"
     },
     {
+      "id": "cpp-stl-hash-collision",
+      "track": "cpp",
+      "concept": "How unordered_map works inside: buckets, collisions, load factor, rehash",
+      "question": "How does std::unordered_map work inside? What is a hash collision, and what happens when the table gets too full?",
+      "question_vi": "std::unordered_map hoạt động bên trong thế nào? Va chạm băm (hash collision) là gì, và chuyện gì xảy ra khi bảng quá đầy?",
+      "summary": "Phần tử nằm trong một mảng bucket: hash của key chia lấy dư cho số bucket chọn ra bucket. Va chạm là khi nhiều key rơi vào cùng bucket; thư viện chuẩn dùng separate chaining (mỗi bucket một danh sách liên kết, so key bằng ==). Load factor = size / số bucket; vượt max_load_factor (mặc định 1.0) thì rehash sang nhiều bucket hơn: tốn O(n) một lần, làm mất hiệu lực iterator nhưng không làm hỏng tham chiếu tới phần tử. Hash tốt thì trung bình O(1), va chạm nhiều thì O(n); reserve(n) trước để tránh rehash nhiều lần.",
+      "key_points": [
+        "unordered_map keeps elements in an array of buckets: the hash of the key, reduced to the bucket count, chooses the bucket.",
+        "A collision is when different keys land in the same bucket; standard implementations use separate chaining, so a bucket holds a linked list of elements and lookup compares keys with ==.",
+        "The load factor is size divided by bucket count; when it would go above max_load_factor, which is 1.0 by default, the table rehashes into more buckets, which costs O(n) once and invalidates iterators but not references to elements.",
+        "With a good hash, operations average O(1); with many collisions they degrade to O(n), and calling reserve(n) first avoids repeated rehashing."
+      ],
+      "answer_vi": "unordered_map giữ các phần tử trong một mảng bucket: hash của key, quy về số bucket, chọn ra bucket chứa phần tử. Va chạm là khi các key khác nhau rơi vào cùng một bucket; các bản cài đặt thư viện chuẩn dùng separate chaining, tức mỗi bucket giữ một danh sách liên kết các phần tử, và khi tìm thì so key bằng ==. Load factor là số phần tử chia cho số bucket; khi nó sắp vượt max_load_factor, mặc định là 1.0, bảng rehash sang nhiều bucket hơn, tốn O(n) một lần và làm mất hiệu lực iterator nhưng không làm hỏng tham chiếu tới phần tử. Với hàm hash tốt, các thao tác trung bình O(1); va chạm nhiều thì tụt xuống O(n), và gọi reserve(n) trước giúp tránh rehash nhiều lần.",
+      "pitfalls": [
+        "Nói unordered_map luôn O(1) mà quên trường hợp xấu O(n)",
+        "Giữ iterator qua một lần insert có thể gây rehash"
+      ],
+      "applies_to": "C++ – STL: container & iterator · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/unordered_map",
+        "https://en.cppreference.com/w/cpp/container/unordered_map/rehash",
+        "https://en.cppreference.com/w/cpp/container/unordered_map/max_load_factor"
+      ],
+      "verified": "2026-12-05",
+      "example": "std::unordered_map<std::string, int> calls;\ncalls.reserve(10000);              // avoid repeated rehashing\ncalls[\"alice\"]++;\nstd::cout << calls.bucket_count() << \" \" << calls.load_factor();"
+    },
+    {
       "id": "cpp-algo-bigo",
       "track": "cpp",
       "concept": "Big-O notation and common complexities",
@@ -10769,6 +10954,162 @@
       ],
       "verified": "2026-12-05",
       "example": "bool isPalindrome(const std::string& s) {\n  int i = 0, j = (int)s.size() - 1;\n  while (i < j) {\n    if (s[i] != s[j]) return false;\n    ++i; --j;\n  }\n  return true;\n}"
+    },
+    {
+      "id": "cpp-algo-two-pointers",
+      "track": "cpp",
+      "concept": "Two-pointer technique on a sorted array",
+      "question": "What is the two-pointer technique? Explain how you would check whether a sorted array has two numbers with a given sum.",
+      "question_vi": "Kỹ thuật hai con trỏ (two pointers) là gì? Bạn giải thích cách kiểm tra một mảng đã sắp xếp có hai số có tổng bằng target hay không.",
+      "summary": "Di chuyển hai chỉ số thay vì thử mọi cặp, thường biến O(n²) thành O(n). Với mảng đã sắp xếp: left ở đầu, right ở cuối, xét a[left] + a[right]: nhỏ hơn target thì tăng left, lớn hơn thì giảm right, bằng thì tìm thấy; dừng khi hai chỉ số gặp nhau. Đúng vì mảng sắp xếp nên mỗi bước bỏ đi những giá trị không thể là đáp án. O(n) thời gian, O(1) bộ nhớ.",
+      "key_points": [
+        "Two pointers means moving two indexes through the data instead of trying every pair, which often turns O(n²) into O(n).",
+        "For a sorted array, I put left at the start and right at the end and look at a[left] + a[right].",
+        "If the sum is too small I move left forward, if it is too big I move right back, and if it equals the target I found the pair; I stop when they meet.",
+        "It works because the array is sorted, so each move safely drops a value that cannot be part of an answer; it takes O(n) time and O(1) extra memory."
+      ],
+      "answer_vi": "Hai con trỏ nghĩa là di chuyển hai chỉ số qua dữ liệu thay vì thử mọi cặp, thường biến O(n²) thành O(n). Với mảng đã sắp xếp, tôi đặt left ở đầu, right ở cuối và xét a[left] + a[right]. Nếu tổng nhỏ hơn target thì tăng left, nếu lớn hơn thì giảm right, nếu bằng thì đã tìm được cặp; dừng khi hai chỉ số gặp nhau. Cách này đúng vì mảng đã sắp xếp, nên mỗi lần di chuyển chỉ bỏ đi một giá trị không thể nằm trong đáp án. Thời gian O(n), bộ nhớ thêm O(1). Nếu mảng chưa sắp xếp thì dùng hash map như bài Two Sum, hoặc sắp xếp trước với O(n log n).",
+      "pitfalls": [
+        "Dùng hai con trỏ trên mảng chưa sắp xếp",
+        "Cho left và right trùng nhau (dùng một phần tử hai lần)"
+      ],
+      "applies_to": "C++ – Thuật toán (DSA): giải thích cách làm · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/algorithm/sort",
+        "https://en.cppreference.com/w/cpp/container/vector"
+      ],
+      "verified": "2026-12-05",
+      "example": "bool hasPairSum(const std::vector<int>& a, int target) {  // a is sorted\n  int l = 0, r = (int)a.size() - 1;\n  while (l < r) {\n    int s = a[l] + a[r];\n    if (s == target) return true;\n    if (s < target) ++l; else --r;\n  }\n  return false;\n}"
+    },
+    {
+      "id": "cpp-algo-sliding-window",
+      "track": "cpp",
+      "concept": "Sliding window: longest substring without repeating characters",
+      "question": "What is the sliding window technique? Explain how you find the length of the longest substring without repeating characters.",
+      "question_vi": "Kỹ thuật cửa sổ trượt (sliding window) là gì? Bạn giải thích cách tìm độ dài chuỗi con dài nhất không có ký tự lặp.",
+      "summary": "Giữ một khoảng [left, right] và đẩy hai đầu về phía trước, cập nhật dần trạng thái thay vì tính lại từng khoảng → O(n). Với bài chuỗi con không lặp: tăng right từng ký tự, nhớ vị trí gần nhất của mỗi ký tự; nếu ký tự mới đã có trong cửa sổ thì đẩy left qua vị trí cũ của nó. Sau mỗi bước cập nhật best = right - left + 1. Mỗi ký tự vào và ra cửa sổ tối đa một lần nên O(n).",
+      "key_points": [
+        "A sliding window keeps a range [left, right] of the data and moves both ends forward, updating a running state instead of recomputing every range, so the work is O(n).",
+        "For the longest substring without repeats, I extend right one character at a time and remember the last position of each character.",
+        "When the new character already appears inside the window, I move left to just after its previous position, so the window has no repeats again.",
+        "After each step I update the best length with right - left + 1; each character enters and leaves the window at most once, so it is O(n) time."
+      ],
+      "answer_vi": "Cửa sổ trượt giữ một khoảng [left, right] trên dữ liệu và đẩy cả hai đầu về phía trước, cập nhật dần một trạng thái thay vì tính lại từ đầu cho mọi khoảng, nên tổng công việc là O(n). Với bài chuỗi con dài nhất không có ký tự lặp, tôi tăng right từng ký tự và nhớ vị trí gần nhất của mỗi ký tự. Khi ký tự mới đã xuất hiện bên trong cửa sổ, tôi đẩy left tới ngay sau vị trí cũ của nó, để cửa sổ lại không còn ký tự lặp. Sau mỗi bước tôi cập nhật độ dài tốt nhất bằng right - left + 1; mỗi ký tự vào và ra cửa sổ tối đa một lần nên thời gian là O(n).",
+      "pitfalls": [
+        "Lùi left về vị trí cũ hơn (phải lấy max để left chỉ tiến)",
+        "Thử mọi chuỗi con O(n²) hoặc O(n³) mà không nói được cách tối ưu"
+      ],
+      "applies_to": "C++ – Thuật toán (DSA): giải thích cách làm · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/string/basic_string",
+        "https://en.cppreference.com/w/cpp/container/array"
+      ],
+      "verified": "2026-12-05",
+      "example": "int longestNoRepeat(const std::string& s) {\n  std::array<int, 256> last; last.fill(-1);\n  int best = 0, left = 0;\n  for (int r = 0; r < (int)s.size(); ++r) {\n    unsigned char c = s[r];\n    left = std::max(left, last[c] + 1);\n    last[c] = r;\n    best = std::max(best, r - left + 1);\n  }\n  return best;   // \"abcabcbb\" -> 3\n}"
+    },
+    {
+      "id": "cpp-algo-frequency",
+      "track": "cpp",
+      "concept": "Counting frequencies with a hash map",
+      "question": "How do you count how many times each word or number appears, and find the most frequent one? What is the complexity?",
+      "question_vi": "Bạn đếm mỗi từ hoặc mỗi số xuất hiện bao nhiêu lần, rồi tìm cái xuất hiện nhiều nhất thế nào? Độ phức tạp là bao nhiêu?",
+      "summary": "Dùng unordered_map giá trị → số lần, ++count[x] cho từng phần tử (operator[] tạo key mới với giá trị 0). Một lượt O(n) trung bình để đếm, một lượt qua map để tìm max. Cần k phần tử nhiều nhất thì sắp xếp các cặp hoặc dùng priority_queue kích thước k: O(m log k) với m giá trị khác nhau. Giá trị nhỏ (chữ cái thường) thì mảng int cnt[26] đơn giản và nhanh hơn.",
+      "key_points": [
+        "I use an unordered_map from each value to its count and do ++count[x] for every element; operator[] creates a missing key with the value 0.",
+        "One pass builds the counts in O(n) average time, and then one pass over the map finds the maximum.",
+        "For the k most frequent values, I sort the (value, count) pairs or keep a priority_queue of size k, which costs O(m log k) for m distinct values.",
+        "If the values are small, like lowercase letters, a plain array such as int cnt[26] is simpler and faster than a hash map."
+      ],
+      "answer_vi": "Tôi dùng unordered_map từ mỗi giá trị sang số lần xuất hiện, và với mỗi phần tử thì ++count[x]; operator[] tự tạo key chưa có với giá trị 0. Một lượt duyệt đếm xong trong O(n) trung bình, rồi một lượt qua map để tìm giá trị lớn nhất. Nếu cần k giá trị xuất hiện nhiều nhất, tôi sắp xếp các cặp (giá trị, số lần) hoặc giữ một priority_queue kích thước k, tốn O(m log k) với m là số giá trị khác nhau. Nếu giá trị nhỏ, như chữ cái thường, thì một mảng như int cnt[26] đơn giản và nhanh hơn hash map.",
+      "pitfalls": [
+        "Dùng hai vòng lặp lồng nhau O(n²) để đếm",
+        "Dùng operator[] chỉ để kiểm tra có key không (vô tình thêm key mới)"
+      ],
+      "applies_to": "C++ – Thuật toán (DSA): giải thích cách làm · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/unordered_map/operator_at",
+        "https://en.cppreference.com/w/cpp/container/priority_queue"
+      ],
+      "verified": "2026-12-05",
+      "example": "std::unordered_map<std::string, int> cnt;\nfor (const auto& w : words) ++cnt[w];\nstd::string best; int bestN = 0;\nfor (const auto& [w, n] : cnt)\n  if (n > bestN) { best = w; bestN = n; }"
+    },
+    {
+      "id": "cpp-algo-merge-lists",
+      "track": "cpp",
+      "concept": "Merging two sorted linked lists",
+      "question": "How do you merge two sorted linked lists into one sorted list?",
+      "question_vi": "Bạn gộp hai danh sách liên kết đã sắp xếp thành một danh sách sắp xếp thế nào?",
+      "summary": "Tạo một node giả (dummy) làm đầu và một con trỏ tail để khỏi xử lý riêng node đầu. Khi cả hai danh sách còn phần tử, nối node nhỏ hơn vào tail rồi tiến trong danh sách đó. Một danh sách hết thì nối nguyên phần còn lại của danh sách kia. O(n + m) thời gian, O(1) bộ nhớ vì chỉ nối lại node có sẵn; đây là bước merge của merge sort.",
+      "key_points": [
+        "I create a dummy head node and a tail pointer, so I do not need a special case for the first node.",
+        "While both lists still have nodes, I attach the smaller of the two current nodes to tail and move forward in that list.",
+        "When one list runs out, I attach the rest of the other list, because it is already sorted.",
+        "It is O(n + m) time and O(1) extra memory because I only relink the existing nodes, and it is the same merge step used in merge sort."
+      ],
+      "answer_vi": "Tôi tạo một node giả (dummy) làm đầu và một con trỏ tail, để không phải xử lý riêng node đầu tiên. Khi cả hai danh sách còn node, tôi nối node nhỏ hơn trong hai node hiện tại vào sau tail và tiến lên trong danh sách đó. Khi một danh sách đã hết, tôi nối nguyên phần còn lại của danh sách kia, vì nó đã được sắp xếp. Thời gian là O(n + m) và bộ nhớ thêm O(1) vì tôi chỉ nối lại các node có sẵn, và đây chính là bước merge trong merge sort.",
+      "pitfalls": [
+        "Quên nối phần còn lại khi một danh sách hết",
+        "Tạo node mới cho mọi phần tử khi đề chỉ cần nối lại"
+      ],
+      "applies_to": "C++ – Thuật toán (DSA): giải thích cách làm · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/forward_list",
+        "https://en.cppreference.com/w/cpp/algorithm/merge"
+      ],
+      "verified": "2026-12-05",
+      "example": "Node* merge(Node* a, Node* b) {\n  Node dummy{0, nullptr};\n  Node* tail = &dummy;\n  while (a && b) {\n    if (a->val <= b->val) { tail->next = a; a = a->next; }\n    else                  { tail->next = b; b = b->next; }\n    tail = tail->next;\n  }\n  tail->next = a ? a : b;\n  return dummy.next;\n}"
+    },
+    {
+      "id": "cpp-algo-recursion",
+      "track": "cpp",
+      "concept": "Recursion: base case, call stack, stack overflow, memoization",
+      "question": "How does recursion work? What do you need for a correct recursive function, and what are its risks?",
+      "question_vi": "Đệ quy hoạt động thế nào? Một hàm đệ quy đúng cần những gì, và đệ quy có rủi ro gì?",
+      "summary": "Hàm gọi lại chính nó với bài toán nhỏ hơn. Cần điểm dừng (base case) và bước đi gần điểm dừng; thiếu thì đệ quy vô hạn. Mỗi lời gọi đẩy một frame lên stack nên đệ quy quá sâu làm tràn stack và crash. Có đệ quy lặp lại việc cũ (Fibonacci ngây thơ là hàm mũ): sửa bằng memoization hoặc vòng lặp; đệ quy sâu có thể viết lại bằng stack tự quản.",
+      "key_points": [
+        "A recursive function solves a problem by calling itself on a smaller version of the same problem.",
+        "It needs a base case that stops the recursion and a step that moves closer to that base case; without them it recurses forever.",
+        "Each call pushes a new frame on the call stack, so very deep recursion can overflow the stack and crash the program.",
+        "Some recursion repeats the same work, like naive Fibonacci, which is exponential; memoization or an iterative loop fixes that, and deep recursion can be rewritten with an explicit stack."
+      ],
+      "answer_vi": "Hàm đệ quy giải một bài toán bằng cách gọi lại chính nó trên một phiên bản nhỏ hơn của cùng bài toán. Nó cần một điểm dừng (base case) để kết thúc và một bước làm bài toán tiến gần điểm dừng; thiếu một trong hai thì đệ quy mãi không dừng. Mỗi lời gọi đẩy một frame mới lên call stack, nên đệ quy quá sâu có thể làm tràn stack và crash chương trình. Có những đệ quy lặp lại cùng một việc nhiều lần, như Fibonacci viết ngây thơ có độ phức tạp hàm mũ; memoization hoặc chuyển sang vòng lặp sẽ sửa được, và đệ quy quá sâu có thể viết lại bằng một stack tự quản lý.",
+      "pitfalls": [
+        "Quên base case hoặc base case không bao giờ tới",
+        "Không nói được độ phức tạp của Fibonacci đệ quy ngây thơ"
+      ],
+      "applies_to": "C++ – Thuật toán (DSA): giải thích cách làm · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/language/functions",
+        "https://en.cppreference.com/w/cpp/container/stack"
+      ],
+      "verified": "2026-12-05",
+      "example": "long long fact(int n) {\n  if (n <= 1) return 1;        // base case\n  return n * fact(n - 1);      // smaller problem\n}\n// fib(n) = fib(n-1) + fib(n-2) without memo is O(2^n);\n// with a memo array or a loop it is O(n)."
+    },
+    {
+      "id": "cpp-algo-tree-traversal",
+      "track": "cpp",
+      "concept": "Binary tree traversals: preorder, inorder, postorder, level order",
+      "question": "What are the ways to traverse a binary tree? Explain preorder, inorder, postorder and level-order traversal.",
+      "question_vi": "Có những cách duyệt cây nhị phân nào? Bạn giải thích duyệt preorder, inorder, postorder và level order.",
+      "summary": "Preorder: node → trái → phải (chép, in cấu trúc cây). Inorder: trái → node → phải, trên cây nhị phân tìm kiếm cho giá trị theo thứ tự tăng. Postorder: trái → phải → node (xóa cây: con trước cha). Level order: theo từng tầng bằng queue, chính là BFS. Ba cách đầu là DFS, thường viết đệ quy. Tất cả O(n).",
+      "key_points": [
+        "Preorder visits the node, then the left subtree, then the right subtree; it is useful to copy or print the structure of a tree.",
+        "Inorder visits left, node, right; on a binary search tree it gives the values in sorted order.",
+        "Postorder visits left, right, then the node; it is used to delete a tree, because the children are freed before their parent.",
+        "Level order visits the tree level by level with a queue, which is BFS; the first three are DFS and are usually written recursively, and all of them are O(n)."
+      ],
+      "answer_vi": "Preorder thăm node trước, rồi cây con trái, rồi cây con phải; nó hữu ích khi chép hoặc in cấu trúc của cây. Inorder thăm trái, node, phải; trên cây nhị phân tìm kiếm nó cho ra các giá trị theo thứ tự tăng dần. Postorder thăm trái, phải rồi mới tới node; nó dùng khi xóa cây, vì các con được giải phóng trước cha. Level order thăm cây theo từng tầng bằng một hàng đợi, chính là BFS; ba cách đầu là DFS và thường được viết bằng đệ quy, và cả bốn cách đều O(n).",
+      "pitfalls": [
+        "Nhầm thứ tự inorder và preorder",
+        "Không biết inorder trên BST cho dãy tăng dần"
+      ],
+      "applies_to": "C++ – Thuật toán (DSA): giải thích cách làm · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://en.cppreference.com/w/cpp/container/queue",
+        "https://en.cppreference.com/w/cpp/container/set"
+      ],
+      "verified": "2026-12-05",
+      "example": "void inorder(Node* n, std::vector<int>& out) {\n  if (!n) return;\n  inorder(n->left, out);\n  out.push_back(n->val);   // node between left and right\n  inorder(n->right, out);\n}"
     },
     {
       "id": "cpp-err-basics",
@@ -11281,6 +11622,87 @@
       "example": "g++ -g main.cpp -o app\ngdb ./app\n(gdb) run\nProgram received signal SIGSEGV, Segmentation fault.\n(gdb) bt\n(gdb) frame 1\n(gdb) print msg"
     },
     {
+      "id": "cpp-tools-make-cmake",
+      "track": "cpp",
+      "concept": "Make and CMake basics",
+      "question": "Why do C++ projects use Make or CMake instead of typing g++ by hand? What do a basic Makefile rule and a basic CMakeLists.txt look like?",
+      "question_vi": "Vì sao dự án C++ dùng Make hoặc CMake thay vì gõ g++ bằng tay? Một luật Makefile cơ bản và một CMakeLists.txt cơ bản trông thế nào?",
+      "summary": "Công cụ build ghi lại cách build và chỉ build lại file đã đổi, quan trọng khi dự án nhiều file. Luật Makefile gồm target, các file phụ thuộc và lệnh thụt vào bằng tab; make so thời gian sửa file để quyết định build lại gì. CMake là bộ sinh: CMakeLists.txt mô tả dự án (add_executable...), CMake sinh Makefile hoặc file Ninja cho nền tảng. Build điển hình: cmake -S . -B build rồi cmake --build build.",
+      "key_points": [
+        "A build tool records how to build the project and rebuilds only the files that changed, which matters once a project has many files.",
+        "A Makefile rule has a target, its prerequisites and a command indented with a tab, for example app: main.o parser.o followed by the link command; make compares file timestamps to decide what to rebuild.",
+        "CMake is a generator: CMakeLists.txt describes the project with commands like add_executable, and CMake generates Makefiles or Ninja files for the platform.",
+        "A typical CMake build is cmake -S . -B build and then cmake --build build, which keeps the build files out of the source folder."
+      ],
+      "answer_vi": "Công cụ build ghi lại cách build dự án và chỉ build lại những file đã thay đổi, điều này quan trọng khi dự án có nhiều file. Một luật trong Makefile gồm target, các file nó phụ thuộc và lệnh được thụt vào bằng tab, ví dụ app: main.o parser.o rồi dòng lệnh liên kết bên dưới; make so thời gian sửa đổi của file để quyết định cần build lại gì. CMake là bộ sinh: CMakeLists.txt mô tả dự án bằng các lệnh như add_executable, rồi CMake sinh ra Makefile hoặc file Ninja cho nền tảng đang dùng. Cách build CMake điển hình là cmake -S . -B build rồi cmake --build build, để các file build nằm tách khỏi thư mục mã nguồn.",
+      "pitfalls": [
+        "Thụt lệnh trong Makefile bằng dấu cách thay vì tab (\"missing separator\")",
+        "Nghĩ CMake tự biên dịch code (nó sinh file cho công cụ build khác)"
+      ],
+      "applies_to": "C++ – Lệnh build & debug (g++, Make/CMake, GDB, Valgrind) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://www.gnu.org/software/make/manual/make.html",
+        "https://cmake.org/cmake/help/latest/guide/tutorial/index.html",
+        "https://cmake.org/cmake/help/latest/manual/cmake.1.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "# Makefile (command lines start with a TAB)\napp: main.o parser.o\n\tg++ main.o parser.o -o app\n%.o: %.cpp\n\tg++ -std=c++17 -Wall -c $< -o $@\n\n# CMakeLists.txt\ncmake_minimum_required(VERSION 3.16)\nproject(App CXX)\nset(CMAKE_CXX_STANDARD 17)\nadd_executable(app main.cpp parser.cpp)"
+    },
+    {
+      "id": "cpp-tools-core-dump",
+      "track": "cpp",
+      "concept": "Core dumps: enabling them and reading them with GDB",
+      "question": "A program crashed on a server and you cannot reproduce it. What is a core dump, and how do you use it to find where it crashed?",
+      "question_vi": "Một chương trình crash trên server và bạn không tái hiện được. Core dump là gì, và bạn dùng nó để tìm chỗ crash thế nào?",
+      "summary": "Core dump là file chứa bộ nhớ và thanh ghi của tiến trình lúc crash, để debug sau. Thường bị tắt: ulimit -c unlimited bật cho shell hiện tại; máy dùng systemd thì coredumpctl list liệt kê, coredumpctl gdb mở ngay. Mở bằng gdb ./app core với đúng file chạy đã build kèm -g, bt cho call stack lúc crash, frame N và print xem biến tại đó.",
+      "key_points": [
+        "A core dump is a file with the memory and registers of the process at the moment it crashed, so I can debug the crash afterwards.",
+        "Core dumps are often disabled: ulimit -c unlimited enables them for the current shell, and on systems with systemd, coredumpctl list shows the saved dumps.",
+        "I open it with gdb ./app core, using the same binary built with -g, and bt shows the call stack at the moment of the crash.",
+        "Then frame N and print let me look at the variables at that moment, as if I had stopped the program right there."
+      ],
+      "answer_vi": "Core dump là một file chứa bộ nhớ và các thanh ghi của tiến trình tại thời điểm nó crash, để tôi debug sau đó. Core dump thường bị tắt: ulimit -c unlimited bật nó cho shell hiện tại, và trên máy dùng systemd thì coredumpctl list liệt kê các core dump đã lưu. Tôi mở bằng gdb ./app core, với đúng file chạy đó đã build kèm -g, và lệnh bt cho thấy call stack lúc crash. Sau đó frame N và print cho tôi xem giá trị các biến tại thời điểm đó, như thể tôi đã dừng chương trình ngay tại chỗ crash.",
+      "pitfalls": [
+        "Mở core dump bằng file chạy khác phiên bản (stack trace sai)",
+        "Build không có -g nên không thấy số dòng"
+      ],
+      "applies_to": "C++ – Lệnh build & debug (g++, Make/CMake, GDB, Valgrind) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://man7.org/linux/man-pages/man5/core.5.html",
+        "https://man7.org/linux/man-pages/man1/coredumpctl.1.html",
+        "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Backtrace.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "$ ulimit -c unlimited\n$ ./app\nSegmentation fault (core dumped)\n$ gdb ./app core\n(gdb) bt\n#0  parseHeader (buf=0x0) at parser.cpp:42\n#1  main () at main.cpp:10\n(gdb) frame 0\n(gdb) print buf"
+    },
+    {
+      "id": "cpp-tools-leak-check",
+      "track": "cpp",
+      "concept": "Valgrind and AddressSanitizer for leaks and memory errors",
+      "question": "How do you check a C++ program for memory leaks and memory errors? Compare Valgrind and AddressSanitizer.",
+      "question_vi": "Bạn kiểm tra một chương trình C++ có rò bộ nhớ và lỗi bộ nhớ hay không thế nào? So sánh Valgrind và AddressSanitizer.",
+      "summary": "Valgrind chạy file có sẵn trên CPU ảo: valgrind --leak-check=full ./app báo \"definitely lost\" và đọc/ghi sai; build kèm -g để có số dòng; không cần build lại nhưng chậm khoảng 20–30 lần. AddressSanitizer bật lúc biên dịch bằng -fsanitize=address -g, chỉ chậm khoảng 2 lần, báo use-after-free, buffer overflow và (trên Linux) rò bộ nhớ lúc thoát. Chạy trên test hoặc bản tái hiện lỗi, đọc lỗi đầu tiên và stack trace, sửa quyền sở hữu bằng RAII.",
+      "key_points": [
+        "Valgrind runs the existing binary on a simulated CPU: valgrind --leak-check=full ./app reports leaks such as \"definitely lost\" and invalid reads or writes, and building with -g shows line numbers.",
+        "Valgrind needs no rebuild, but the program runs many times slower, around 20 to 30 times.",
+        "AddressSanitizer is enabled at compile time with -fsanitize=address -g; it is much faster, typically about 2 times slower, and reports use-after-free, buffer overflows and, on Linux, leaks at exit.",
+        "I run them on the tests or on a reproduction of the problem, read the first error and its stack trace, and fix the ownership, usually by switching to RAII types."
+      ],
+      "answer_vi": "Valgrind chạy file thực thi có sẵn trên một CPU giả lập: valgrind --leak-check=full ./app báo các chỗ rò như \"definitely lost\" và các lần đọc ghi không hợp lệ, và build kèm -g thì thấy được số dòng. Valgrind không cần build lại, nhưng chương trình chạy chậm đi nhiều, khoảng 20 tới 30 lần. AddressSanitizer được bật lúc biên dịch bằng -fsanitize=address -g; nó nhanh hơn nhiều, thường chỉ chậm khoảng 2 lần, và báo use-after-free, buffer overflow, và trên Linux còn báo rò bộ nhớ lúc chương trình thoát. Tôi chạy chúng trên bộ test hoặc trên bản tái hiện lỗi, đọc lỗi đầu tiên cùng stack trace, rồi sửa lại quyền sở hữu bộ nhớ, thường là chuyển sang các kiểu RAII.",
+      "pitfalls": [
+        "Đọc lỗi cuối cùng thay vì lỗi đầu tiên (lỗi sau thường là hậu quả)",
+        "Chạy Valgrind trên bản build có -fsanitize=address (hai công cụ không dùng chung)"
+      ],
+      "applies_to": "C++ – Lệnh build & debug (g++, Make/CMake, GDB, Valgrind) · ôn cho vị trí C++ Software Developer Intern (Endava)",
+      "sources": [
+        "https://valgrind.org/docs/manual/quick-start.html",
+        "https://clang.llvm.org/docs/AddressSanitizer.html",
+        "https://gcc.gnu.org/onlinedocs/gcc/Instrumentation-Options.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "$ g++ -g -fsanitize=address main.cpp -o app && ./app\n==123==ERROR: AddressSanitizer: heap-use-after-free ...\n\n$ g++ -g main.cpp -o app\n$ valgrind --leak-check=full ./app\n==456== 40 bytes in 1 blocks are definitely lost ..."
+    },
+    {
       "id": "jd-hr-intro",
       "track": "cpp",
       "concept": "Tell me about yourself.",
@@ -11522,6 +11944,160 @@
         "https://jobs.smartrecruiters.com/Endava/744000164255094"
       ],
       "verified": "2026-12-03"
+    },
+    {
+      "id": "jd-hr-project",
+      "track": "cpp",
+      "concept": "Walk through one of your projects: purpose, architecture, hardest problem, debugging",
+      "question": "Pick one project from your CV and walk me through it: what it does, its architecture, the hardest problem you solved, and how you debugged it.",
+      "question_vi": "Bạn chọn một dự án trong CV và trình bày: nó làm gì, kiến trúc ra sao, vấn đề khó nhất bạn đã giải quyết, và bạn debug thế nào.",
+      "summary": "Đi theo 4 bước, mỗi bước 1–2 câu: (1) dự án làm gì cho ai, phần của bạn, nhóm bao nhiêu người; (2) kiến trúc: các khối chính và dữ liệu chạy qua chúng; (3) vấn đề khó nhất, các phương án đã cân nhắc và vì sao chọn cách này; (4) một lần debug cụ thể: tái hiện, đọc log, thu hẹp, sửa, thêm test, lần sau làm gì tốt hơn. Phải là chuyện thật; chi tiết dự án ôn thêm ở tab Phỏng vấn theo CV.",
+      "key_points": [
+        "[Your project] is a [type of app] that [what it does for its users]; I worked on [your part] in a team of [size], or on my own.",
+        "The architecture has [main parts, for example a mobile client, a REST API server and a database], and a request flows from [step] to [step].",
+        "The hardest problem was [the problem]; I compared [the alternatives] and chose [your approach] because [your reason].",
+        "When something broke, I reproduced it, read the logs, narrowed it down with a debugger or extra logging, fixed the root cause and added a test; next time I would [your improvement]."
+      ],
+      "answer_vi": "[Tên dự án] là một [loại ứng dụng] giúp [người dùng làm được gì]; em phụ trách [phần của bạn] trong nhóm [số người], hoặc làm một mình. Kiến trúc gồm [các khối chính, ví dụ app di động, một REST API server và một cơ sở dữ liệu], và một request đi từ [bước] tới [bước]. Vấn đề khó nhất là [vấn đề]; em đã so sánh [các phương án] và chọn [cách của bạn] vì [lý do]. Khi có lỗi, em tái hiện nó, đọc log, thu hẹp phạm vi bằng debugger hoặc thêm log, sửa nguyên nhân gốc và thêm test; lần sau em sẽ [điều bạn làm tốt hơn].",
+      "pitfalls": [
+        "Kể lan man tính năng mà không nói kiến trúc và phần mình làm",
+        "Không có ví dụ debug cụ thể",
+        "Bịa chi tiết: người phỏng vấn sẽ hỏi vặn"
+      ],
+      "applies_to": "JD Endava – Giới thiệu, Why Endava & câu hỏi hành vi · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://jobs.smartrecruiters.com/Endava/744000164255094"
+      ],
+      "verified": "2026-12-05"
+    },
+    {
+      "id": "jd-ps-approach",
+      "track": "cpp",
+      "concept": "How to approach an unfamiliar problem in a live interview",
+      "question": "In the interview you get a problem you have never seen before. How do you approach it?",
+      "question_vi": "Trong buổi phỏng vấn bạn gặp một bài toán chưa từng thấy. Bạn tiếp cận nó thế nào?",
+      "summary": "Nghĩ thành tiếng theo 4 bước: (1) nhắc lại đề, hỏi đầu vào, đầu ra, giới hạn và trường hợp biên (rỗng, rất lớn); (2) làm tay một ví dụ nhỏ và nói cách brute force cùng độ phức tạp; (3) tìm cách tốt hơn (sắp xếp, hash map, hai con trỏ, BFS...), nói đánh đổi trước khi code; (4) code từng bước, thử lại bằng ví dụ và trường hợp biên, tự sửa lỗi.",
+      "key_points": [
+        "First I restate the problem and ask about the input, the output, the limits and edge cases, such as an empty input or very large values.",
+        "I work through a small example by hand and describe a simple brute-force solution with its complexity, so we have a correct starting point.",
+        "Then I look for a better approach, for example sorting, a hash map, two pointers or BFS, and explain the trade-off before I write code.",
+        "I write the code step by step while thinking aloud, then test it with the example and the edge cases and fix the bugs I find."
+      ],
+      "answer_vi": "Đầu tiên em nhắc lại đề bài và hỏi về đầu vào, đầu ra, giới hạn và các trường hợp biên, ví dụ đầu vào rỗng hoặc giá trị rất lớn. Em làm tay một ví dụ nhỏ và nói ra một cách brute force đơn giản cùng độ phức tạp của nó, để có một điểm xuất phát đúng. Sau đó em tìm cách tốt hơn, ví dụ sắp xếp, hash map, hai con trỏ hay BFS, và giải thích sự đánh đổi trước khi viết code. Em viết code từng bước và vừa làm vừa nói ra suy nghĩ, rồi thử lại bằng ví dụ và các trường hợp biên, và sửa những lỗi tìm được.",
+      "pitfalls": [
+        "Im lặng code ngay mà không hỏi lại đề",
+        "Bỏ cuộc khi chưa nghĩ ra cách tối ưu thay vì nói cách brute force trước"
+      ],
+      "applies_to": "JD Endava – Giải quyết vấn đề & tình huống debug · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://jobs.smartrecruiters.com/Endava/744000164255094",
+        "https://en.cppreference.com/w/cpp/algorithm"
+      ],
+      "verified": "2026-12-05"
+    },
+    {
+      "id": "jd-ps-crash",
+      "track": "cpp",
+      "concept": "Investigating a C++ service that crashes in production",
+      "question": "A C++ service crashes in production a few times a day. How do you find the cause?",
+      "question_vi": "Một dịch vụ C++ crash trên môi trường thật vài lần mỗi ngày. Bạn tìm nguyên nhân thế nào?",
+      "summary": "Hạn chế ảnh hưởng trước (có tự khởi động lại không), gom log quanh mỗi lần crash cùng thời điểm, phiên bản, dữ liệu vào. Lấy stack trace từ core dump bằng gdb + bt, hoặc từ log crash. Tái hiện ở máy mình với cùng dữ liệu/lưu lượng, chạy test với AddressSanitizer để bắt lỗi bộ nhớ gần nguyên nhân thật. Sửa nguyên nhân gốc, thêm test cho trường hợp đó, theo dõi sau khi deploy để chắc hết crash.",
+      "key_points": [
+        "First I limit the impact, for example check that the service restarts automatically, and collect the logs around each crash with the time, the version and the input.",
+        "I get the stack trace from a core dump with gdb and bt, or from the crash log, to see where it crashed.",
+        "Then I try to reproduce it locally with the same input or traffic, and run the tests with AddressSanitizer to catch memory errors close to the real cause.",
+        "After fixing the root cause I add a test for that case and watch the service after the deployment to confirm the crashes have stopped."
+      ],
+      "answer_vi": "Đầu tiên em hạn chế ảnh hưởng, ví dụ kiểm tra dịch vụ có tự khởi động lại không, và gom log quanh mỗi lần crash kèm thời điểm, phiên bản và dữ liệu đầu vào. Em lấy stack trace từ core dump bằng gdb và lệnh bt, hoặc từ log crash, để biết nó crash ở đâu. Sau đó em thử tái hiện ở máy mình với cùng dữ liệu hoặc lưu lượng, và chạy test với AddressSanitizer để bắt lỗi bộ nhớ ở gần nguyên nhân thật. Sau khi sửa nguyên nhân gốc, em thêm test cho trường hợp đó và theo dõi dịch vụ sau khi deploy để chắc chắn không còn crash.",
+      "pitfalls": [
+        "Sửa mò ngay khi chưa có stack trace hay dữ liệu",
+        "Chỉ thêm try/catch hoặc kiểm tra null để che triệu chứng"
+      ],
+      "applies_to": "JD Endava – Giải quyết vấn đề & tình huống debug · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://man7.org/linux/man-pages/man5/core.5.html",
+        "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Backtrace.html",
+        "https://clang.llvm.org/docs/AddressSanitizer.html"
+      ],
+      "verified": "2026-12-05"
+    },
+    {
+      "id": "jd-ps-memory-growth",
+      "track": "cpp",
+      "concept": "Investigating memory that grows until the process is killed",
+      "question": "The memory of a long-running service grows slowly until the process is killed. How do you investigate it?",
+      "question_vi": "Bộ nhớ của một dịch vụ chạy lâu ngày tăng dần cho tới khi tiến trình bị kill. Bạn điều tra thế nào?",
+      "summary": "Xác nhận xu hướng: theo dõi bộ nhớ tiến trình theo thời gian (top, ps, biểu đồ giám sát), xem có tăng theo lưu lượng, ví dụ theo từng cuộc gọi. Tái hiện ở môi trường thử, chạy Valgrind --leak-check=full hoặc leak checker của ASan để tìm vùng cấp phát không được giải phóng. Nếu không có gì \"lost\" thì bộ nhớ vẫn còn được tham chiếu: map/cache không bao giờ xóa mục cũ, vòng shared_ptr. Sửa quyền sở hữu bằng RAII, smart pointer, thêm dọn dẹp và giới hạn, rồi chạy thử tải dài để chắc bộ nhớ đứng yên.",
+      "key_points": [
+        "I confirm the trend by watching the process memory over time with top, ps or the monitoring graphs, and check whether it grows with the traffic, for example per call.",
+        "I reproduce it in a test environment and run it with valgrind --leak-check=full or AddressSanitizer's leak checker to find allocations that are never freed.",
+        "If nothing is reported as lost, the memory is probably still referenced, like a map or cache that never removes old entries, or a shared_ptr cycle, so I check which containers keep growing.",
+        "I fix the ownership with RAII and smart pointers, or add cleanup and size limits, and then run a long load test to confirm that memory stays flat."
+      ],
+      "answer_vi": "Em xác nhận xu hướng bằng cách theo dõi bộ nhớ của tiến trình theo thời gian bằng top, ps hoặc biểu đồ giám sát, và xem nó có tăng theo lưu lượng không, ví dụ tăng theo từng cuộc gọi. Em tái hiện ở môi trường thử và chạy với valgrind --leak-check=full hoặc leak checker của AddressSanitizer để tìm những vùng cấp phát không bao giờ được giải phóng. Nếu không có gì bị báo là lost, có lẽ bộ nhớ vẫn đang được tham chiếu, như một map hay cache không bao giờ xóa mục cũ, hoặc một vòng shared_ptr, nên em kiểm tra container nào cứ lớn dần. Em sửa quyền sở hữu bằng RAII và smart pointer, hoặc thêm dọn dẹp và giới hạn kích thước, rồi chạy thử tải dài để chắc chắn bộ nhớ đứng yên.",
+      "pitfalls": [
+        "Chỉ restart định kỳ cho \"hết\"",
+        "Nghĩ Valgrind không báo lost nghĩa là không có vấn đề bộ nhớ"
+      ],
+      "applies_to": "JD Endava – Giải quyết vấn đề & tình huống debug · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://valgrind.org/docs/manual/mc-manual.html",
+        "https://clang.llvm.org/docs/LeakSanitizer.html",
+        "https://en.cppreference.com/w/cpp/memory/weak_ptr"
+      ],
+      "verified": "2026-12-05"
+    },
+    {
+      "id": "jd-ps-slow",
+      "track": "cpp",
+      "concept": "Finding why a service became slow",
+      "question": "Users report that a service became slow after the last release. How do you find out why?",
+      "question_vi": "Người dùng báo một dịch vụ chậm đi sau lần phát hành gần nhất. Bạn tìm nguyên nhân thế nào?",
+      "summary": "Đo trước, đừng đoán: request nào chậm, từ khi nào, so với phiên bản trước. Xem hệ thống bằng top, free, df (CPU, RAM, đĩa) và log (lỗi, timeout, gửi lại). Xem release đã đổi gì bằng git log, git diff, và profile đường chạy chậm (ví dụ perf) để tìm hàm nóng. Nguyên nhân hay gặp: vòng lặp O(n²) trên dữ liệu lớn dần, copy đối tượng lớn, tranh chấp khóa, I/O chậm. Sửa từng thứ một, đo lại và so sánh.",
+      "key_points": [
+        "I measure before guessing: which requests are slow, since when, and how the numbers compare with the previous version.",
+        "I check the system with top, free and df for CPU, memory and disk, and the logs for errors, timeouts or retries.",
+        "I look at what changed in the release with git log and git diff, and profile the slow path, for example with perf, to find the function that takes the most time.",
+        "Common causes are an O(n²) loop over growing data, copying large objects, lock contention or slow I/O; I fix one thing at a time, measure again and compare."
+      ],
+      "answer_vi": "Em đo trước khi đoán: request nào chậm, chậm từ khi nào, và các con số so với phiên bản trước ra sao. Em kiểm tra hệ thống bằng top, free và df để xem CPU, bộ nhớ và đĩa, và xem log có lỗi, timeout hay gửi lại không. Em xem lần phát hành đã thay đổi gì bằng git log và git diff, rồi profile đường chạy chậm, ví dụ bằng perf, để tìm hàm tốn thời gian nhất. Nguyên nhân hay gặp là vòng lặp O(n²) trên dữ liệu ngày càng lớn, copy đối tượng lớn, tranh chấp khóa, hoặc I/O chậm; em sửa từng thứ một, đo lại và so sánh.",
+      "pitfalls": [
+        "Tối ưu mò khi chưa đo",
+        "Sửa nhiều thứ cùng lúc nên không biết cái nào có tác dụng"
+      ],
+      "applies_to": "JD Endava – Giải quyết vấn đề & tình huống debug · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://man7.org/linux/man-pages/man1/perf-record.1.html",
+        "https://man7.org/linux/man-pages/man1/top.1.html",
+        "https://git-scm.com/docs/git-log"
+      ],
+      "verified": "2026-12-05"
+    },
+    {
+      "id": "jd-ps-intermittent",
+      "track": "cpp",
+      "concept": "Handling a bug that happens only sometimes",
+      "question": "A bug happens only sometimes, and you cannot reproduce it on demand. What do you do?",
+      "question_vi": "Một lỗi chỉ thỉnh thoảng mới xảy ra và bạn không tái hiện được theo ý. Bạn làm gì?",
+      "summary": "Gom mọi lần xảy ra kèm log, thời điểm, dữ liệu vào, môi trường; tìm điểm chung (tải cao, thời điểm, dữ liệu đặc biệt). Thêm log quanh đoạn code nghi ngờ, kèm ID như Call-ID của SIP để lần sau có thêm thông tin. Lỗi lúc có lúc không hay là race condition hoặc bộ nhớ chưa khởi tạo: chạy stress test, dùng ThreadSanitizer hoặc AddressSanitizer để lộ lỗi. Tái hiện được thì viết test fail, sửa nguyên nhân gốc, giữ test để lỗi không quay lại.",
+      "key_points": [
+        "I collect every occurrence with its logs, time, input and environment, and look for what they have in common, such as high load, timing or specific data.",
+        "I add more logging around the suspicious code, with IDs like the SIP Call-ID, so the next occurrence tells me more.",
+        "Bugs that come and go are often race conditions or uninitialized memory, so I run stress tests and use ThreadSanitizer or AddressSanitizer to make them visible.",
+        "Once I can reproduce it, I write a failing test, fix the root cause and keep the test so the bug cannot come back."
+      ],
+      "answer_vi": "Em gom mọi lần lỗi xảy ra kèm log, thời điểm, dữ liệu vào và môi trường, rồi tìm điểm chung giữa chúng, như lúc tải cao, thời điểm, hay một loại dữ liệu đặc biệt. Em thêm log quanh đoạn code nghi ngờ, kèm các ID như Call-ID của SIP, để lần xảy ra tiếp theo cho em thêm thông tin. Những lỗi lúc có lúc không thường là race condition hoặc bộ nhớ chưa khởi tạo, nên em chạy stress test và dùng ThreadSanitizer hoặc AddressSanitizer để làm lỗi lộ ra. Khi đã tái hiện được, em viết một test bị fail, sửa nguyên nhân gốc và giữ test đó để lỗi không quay lại.",
+      "pitfalls": [
+        "Kết luận \"chắc do mạng\" khi chưa có dữ liệu",
+        "Thêm sleep để lỗi biến mất thay vì sửa race condition"
+      ],
+      "applies_to": "JD Endava – Giải quyết vấn đề & tình huống debug · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://clang.llvm.org/docs/ThreadSanitizer.html",
+        "https://clang.llvm.org/docs/AddressSanitizer.html",
+        "https://www.rfc-editor.org/rfc/rfc3261"
+      ],
+      "verified": "2026-12-05"
     },
     {
       "id": "jd-c-vs-cpp",
@@ -12186,6 +12762,112 @@
       "example": "git blame src/parser.cpp\ngit log --oneline -- src/parser.cpp\ngit log -p -- src/parser.cpp\ngit show a1b2c3d"
     },
     {
+      "id": "jd-linux-awk-sed",
+      "track": "cpp",
+      "concept": "awk and sed for quick log processing",
+      "question": "How would you use awk to print one column of a log file, and sed to replace text in a file?",
+      "question_vi": "Bạn dùng awk để in một cột của file log, và dùng sed để thay chữ trong một file thế nào?",
+      "summary": "awk tách mỗi dòng thành các trường $1, $2...: awk '{print $3}' app.log in cột 3, -F đổi dấu phân cách (awk -F, cho CSV), và lọc được như awk '$2 == \"ERROR\"'. sed 's/old/new/g' in file với mọi old thay bằng new (không có g chỉ thay lần đầu mỗi dòng). sed -i sửa thẳng file, nên chạy thử không -i trước hoặc dùng -i.bak để giữ bản sao.",
+      "key_points": [
+        "awk splits each line into fields $1, $2 and so on, so awk '{print $3}' app.log prints the third column, and -F sets another separator, for example awk -F, for a CSV file.",
+        "awk can also filter lines, for example awk '$2 == \"ERROR\"' app.log prints only the lines whose second field is ERROR.",
+        "sed 's/old/new/g' file prints the file with every old replaced by new; without g, only the first match on each line is replaced.",
+        "sed -i edits the file in place, so I first run it without -i to check the output, or use -i.bak to keep a backup copy."
+      ],
+      "answer_vi": "awk tách mỗi dòng thành các trường $1, $2 và tiếp theo, nên awk '{print $3}' app.log in ra cột thứ ba, còn -F đặt dấu phân cách khác, ví dụ awk -F, cho file CSV. awk cũng lọc dòng được, ví dụ awk '$2 == \"ERROR\"' app.log chỉ in những dòng có trường thứ hai là ERROR. sed 's/old/new/g' file in file ra với mọi chữ old được thay bằng new; không có g thì chỉ thay lần xuất hiện đầu tiên trên mỗi dòng. sed -i sửa thẳng vào file, nên tôi chạy thử không có -i trước để xem kết quả, hoặc dùng -i.bak để giữ một bản sao lưu.",
+      "pitfalls": [
+        "Chạy sed -i ngay mà không xem thử kết quả",
+        "Dùng dấu nháy kép quanh chương trình awk làm shell thay $1"
+      ],
+      "applies_to": "JD Endava – Lệnh Linux & Git · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://www.gnu.org/software/gawk/manual/gawk.html",
+        "https://www.gnu.org/software/sed/manual/sed.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "$ awk '{print $1, $3}' app.log          # columns 1 and 3\n$ awk '$2 == \"ERROR\"' app.log | wc -l    # count error lines\n$ sed 's/5060/5070/g' sip.conf           # preview\n$ sed -i.bak 's/5060/5070/g' sip.conf    # edit, keep sip.conf.bak"
+    },
+    {
+      "id": "jd-linux-chown",
+      "track": "cpp",
+      "concept": "chown and file ownership",
+      "question": "What does chown do? How do you change the owner and group of a folder and everything inside it?",
+      "question_vi": "Lệnh chown làm gì? Bạn đổi chủ sở hữu và nhóm của một thư mục cùng mọi thứ bên trong thế nào?",
+      "summary": "Mỗi file có một user sở hữu và một group sở hữu (ls -l), quyền rwx áp cho owner, group, others. chown user:group file đổi cả owner lẫn group, ví dụ sudo chown app:app /var/log/myapp. -R áp dụng đệ quy cho thư mục và mọi thứ bên trong. Đổi owner cần quyền root nên chạy với sudo; còn chmod đổi chính các quyền.",
+      "key_points": [
+        "Every file has an owner user and an owner group, shown by ls -l, and the read, write and execute permissions apply to the owner, the group and others.",
+        "chown user:group file changes both the owner and the group, for example sudo chown app:app /var/log/myapp.",
+        "The -R option applies the change recursively to a directory and everything inside it.",
+        "Changing the owner needs root privileges, so it is run with sudo, while chmod changes the permissions themselves."
+      ],
+      "answer_vi": "Mỗi file có một user sở hữu và một group sở hữu, xem bằng ls -l, và các quyền đọc, ghi, chạy áp dụng cho owner, cho group và cho những người còn lại. chown user:group file đổi cả owner lẫn group, ví dụ sudo chown app:app /var/log/myapp. Tùy chọn -R áp dụng thay đổi một cách đệ quy cho thư mục và mọi thứ bên trong nó. Đổi owner cần quyền root nên phải chạy với sudo, còn chmod là lệnh đổi chính các quyền.",
+      "pitfalls": [
+        "Nhầm chown (đổi chủ) với chmod (đổi quyền)",
+        "Chạy chown -R nhầm thư mục hệ thống"
+      ],
+      "applies_to": "JD Endava – Lệnh Linux & Git · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://man7.org/linux/man-pages/man1/chown.1.html",
+        "https://man7.org/linux/man-pages/man2/chown.2.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "$ ls -l /var/log/myapp\n-rw-r--r-- 1 root root 1200 Dec  5 app.log\n$ sudo chown -R app:app /var/log/myapp\n$ ls -l /var/log/myapp\n-rw-r--r-- 1 app app 1200 Dec  5 app.log"
+    },
+    {
+      "id": "jd-linux-docker",
+      "track": "cpp",
+      "concept": "Docker basics: image, container, Dockerfile",
+      "question": "What is Docker? What is the difference between an image and a container, and which basic commands do you use?",
+      "question_vi": "Docker là gì? Image và container khác nhau thế nào, và bạn dùng những lệnh cơ bản nào?",
+      "summary": "Docker đóng gói ứng dụng cùng thư viện và cấu hình để chạy giống nhau trên mọi máy có Docker. Image là khuôn chỉ đọc build từ Dockerfile; container là một bản đang chạy của image, một image chạy được nhiều container. docker build -t myapp . để build, docker run -d -p 8080:8080 myapp để chạy, docker ps liệt kê. docker logs và docker exec -it <container> sh để debug. Container dùng chung kernel của máy chủ nên nhẹ và khởi động nhanh hơn máy ảo.",
+      "key_points": [
+        "Docker packages an application together with its libraries and configuration, so it runs the same way on any machine that has Docker.",
+        "An image is a read-only template built from a Dockerfile, and a container is a running instance of an image; many containers can run from one image.",
+        "docker build -t myapp . builds an image, docker run -d -p 8080:8080 myapp starts a container, and docker ps lists the running containers.",
+        "docker logs and docker exec -it <container> sh help me debug a running container; unlike a virtual machine, containers share the host kernel, so they are light and start fast."
+      ],
+      "answer_vi": "Docker đóng gói một ứng dụng cùng với thư viện và cấu hình của nó, nên nó chạy giống nhau trên mọi máy có Docker. Image là một khuôn chỉ đọc được build từ Dockerfile, còn container là một bản đang chạy của image; từ một image có thể chạy nhiều container. docker build -t myapp . để build image, docker run -d -p 8080:8080 myapp để khởi động một container, và docker ps liệt kê các container đang chạy. docker logs và docker exec -it <container> sh giúp tôi debug một container đang chạy; khác với máy ảo, các container dùng chung kernel của máy chủ nên nhẹ và khởi động nhanh.",
+      "pitfalls": [
+        "Nói container là một máy ảo",
+        "Nhầm image với container"
+      ],
+      "applies_to": "JD Endava – Lệnh Linux & Git · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://docs.docker.com/get-started/docker-overview/",
+        "https://docs.docker.com/reference/cli/docker/container/run/",
+        "https://docs.docker.com/reference/dockerfile/"
+      ],
+      "verified": "2026-12-05",
+      "example": "# Dockerfile\nFROM gcc:13\nCOPY . /src\nWORKDIR /src\nRUN g++ -std=c++17 -O2 main.cpp -o app\nCMD [\"./app\"]\n\n$ docker build -t myapp .\n$ docker run -d --name app1 myapp\n$ docker logs app1"
+    },
+    {
+      "id": "jd-linux-git-merge-rebase",
+      "track": "cpp",
+      "concept": "git merge vs git rebase, and pull requests",
+      "question": "What is the difference between git merge and git rebase? When should you not rebase, and what is a pull request?",
+      "question_vi": "git merge và git rebase khác nhau thế nào? Khi nào không nên rebase, và pull request là gì?",
+      "summary": "merge nối hai nhánh bằng một merge commit, giữ nguyên lịch sử như đã xảy ra. rebase phát lại các commit của mình lên trên nhánh khác, lịch sử thẳng nhưng tạo commit mới với hash mới. Vì rebase viết lại lịch sử nên không rebase commit người khác đã dùng trên nhánh chung; trên nhánh riêng thì được, sau đó git push --force-with-lease. Pull request là yêu cầu nhóm review nhánh của mình rồi gộp vào main; reviewer góp ý, CI chạy test, mình push sửa lên cùng nhánh.",
+      "key_points": [
+        "git merge joins two branches with a merge commit and keeps the history exactly as it happened.",
+        "git rebase replays my commits on top of another branch, which gives a straight history, but it creates new commits with new hashes.",
+        "Because rebase rewrites history, I do not rebase commits that others already use on a shared branch; on my own feature branch it is fine, followed by git push --force-with-lease.",
+        "A pull request asks the team to review my branch and merge it into main: reviewers comment, CI runs the tests, and I push fixes to the same branch."
+      ],
+      "answer_vi": "git merge nối hai nhánh bằng một merge commit và giữ nguyên lịch sử đúng như nó đã diễn ra. git rebase phát lại các commit của tôi lên trên một nhánh khác, cho lịch sử thẳng hàng, nhưng tạo ra các commit mới với hash mới. Vì rebase viết lại lịch sử, tôi không rebase những commit mà người khác đã dùng trên nhánh chung; trên nhánh tính năng của riêng tôi thì được, sau đó push bằng git push --force-with-lease. Pull request là yêu cầu nhóm review nhánh của tôi rồi gộp vào main: reviewer góp ý, CI chạy test, và tôi push các sửa đổi lên cùng nhánh đó.",
+      "pitfalls": [
+        "Rebase rồi push --force lên nhánh chung",
+        "Nói rebase \"an toàn hơn\" merge mà không nói nó viết lại lịch sử"
+      ],
+      "applies_to": "JD Endava – Lệnh Linux & Git · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+        "https://git-scm.com/docs/git-merge",
+        "https://git-scm.com/docs/git-push"
+      ],
+      "verified": "2026-12-05",
+      "example": "$ git switch feature/parse-header\n$ git fetch origin\n$ git rebase origin/main          # replay my commits on the latest main\n$ git push --force-with-lease     # only on my own branch\n# then open a pull request: feature/parse-header -> main"
+    },
+    {
       "id": "jd-net-tcp-udp",
       "track": "cpp",
       "concept": "TCP vs UDP",
@@ -12283,6 +12965,141 @@
       ],
       "verified": "2026-12-05",
       "example": "$ dig A pcscf1.example.com\npcscf1.example.com. 300 IN A 198.51.100.10\n\n$ dig SRV _sip._udp.example.com\n_sip._udp.example.com. 300 IN SRV 10 60 5060 pcscf1.example.com."
+    },
+    {
+      "id": "jd-net-osi",
+      "track": "cpp",
+      "concept": "OSI and TCP/IP layers, and where common protocols fit",
+      "question": "What are the layers of the OSI model and of the TCP/IP model? Where do IP, TCP, UDP, SIP and HTTP fit?",
+      "question_vi": "Mô hình OSI và mô hình TCP/IP gồm những tầng nào? IP, TCP, UDP, SIP và HTTP nằm ở tầng nào?",
+      "summary": "OSI có 7 tầng: vật lý, liên kết dữ liệu, mạng, giao vận, phiên, trình diễn, ứng dụng. TCP/IP dùng thực tế có 4: link, internet, transport, application. IP ở tầng mạng (internet); TCP, UDP, SCTP là giao vận; SIP, HTTP, DNS, Diameter là ứng dụng. Mỗi tầng bọc thêm header của mình quanh dữ liệu tầng trên (đóng gói): frame Ethernet chứa gói IP, gói IP chứa segment TCP.",
+      "key_points": [
+        "The OSI model has seven layers: physical, data link, network, transport, session, presentation and application.",
+        "The TCP/IP model used in practice has four layers: link, internet, transport and application.",
+        "IP is at the network or internet layer, TCP, UDP and SCTP are transport protocols, and SIP, HTTP, DNS and Diameter are application protocols.",
+        "Each layer adds its own header around the data from the layer above, called encapsulation: an Ethernet frame carries an IP packet, which carries a TCP segment."
+      ],
+      "answer_vi": "Mô hình OSI có bảy tầng: vật lý, liên kết dữ liệu, mạng, giao vận, phiên, trình diễn và ứng dụng. Mô hình TCP/IP dùng trong thực tế có bốn tầng: link, internet, transport và application. IP nằm ở tầng mạng (tầng internet), TCP, UDP và SCTP là giao thức tầng giao vận, còn SIP, HTTP, DNS và Diameter là giao thức tầng ứng dụng. Mỗi tầng thêm header của riêng nó bao quanh dữ liệu của tầng trên, gọi là đóng gói (encapsulation): một frame Ethernet chở một gói IP, gói IP đó chở một segment TCP.",
+      "pitfalls": [
+        "Xếp SIP hoặc HTTP vào tầng giao vận",
+        "Không nói được ví dụ đóng gói"
+      ],
+      "applies_to": "JD Endava – Mạng cơ bản: TCP/IP, socket, DNS, HTTP · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://www.rfc-editor.org/rfc/rfc1122",
+        "https://www.rfc-editor.org/rfc/rfc3261",
+        "https://www.rfc-editor.org/rfc/rfc9293"
+      ],
+      "verified": "2026-12-05",
+      "example": "[ Ethernet header | IP header | UDP header | SIP message: INVITE sip:bob@example.com SIP/2.0 ... ]\n   link layer        internet    transport    application"
+    },
+    {
+      "id": "jd-net-flow-control",
+      "track": "cpp",
+      "concept": "TCP flow control vs congestion control",
+      "question": "What is the difference between TCP flow control and congestion control?",
+      "question_vi": "Điều khiển luồng (flow control) và điều khiển tắc nghẽn (congestion control) của TCP khác nhau thế nào?",
+      "summary": "Flow control bảo vệ bên nhận: bên nhận báo receive window trong mỗi ACK (còn chứa được bao nhiêu byte), bên gửi không để dữ liệu chưa được ACK vượt quá. Congestion control bảo vệ mạng: bên gửi giữ congestion window, lượng gửi bị giới hạn bởi cửa sổ nhỏ hơn trong hai cửa sổ. Slow start tăng nhanh lúc đầu, congestion avoidance tăng chậm sau đó, mất gói thì giảm. Mất dữ liệu được phát hiện qua timeout hoặc ACK trùng và gửi lại; UDP không có những cơ chế này.",
+      "key_points": [
+        "Flow control protects the receiver: in every ACK the receiver advertises a window, how many more bytes it can buffer, and the sender keeps its unacknowledged data within that window.",
+        "Congestion control protects the network: the sender also keeps a congestion window, and the amount it can send is limited by the smaller of the two windows.",
+        "Slow start grows the congestion window quickly at the beginning, then congestion avoidance grows it slowly, and when packets are lost the sender reduces it.",
+        "Lost data is detected by a timeout or by duplicate ACKs and is retransmitted, which makes TCP reliable and fair to other traffic, while UDP has none of these mechanisms."
+      ],
+      "answer_vi": "Flow control bảo vệ bên nhận: trong mỗi ACK, bên nhận báo một cửa sổ, tức là còn chứa được bao nhiêu byte nữa, và bên gửi giữ lượng dữ liệu chưa được xác nhận trong phạm vi cửa sổ đó. Congestion control bảo vệ mạng: bên gửi còn giữ một congestion window, và lượng dữ liệu được gửi bị giới hạn bởi cửa sổ nhỏ hơn trong hai cửa sổ. Slow start tăng congestion window nhanh lúc đầu, sau đó congestion avoidance tăng chậm, và khi mất gói thì bên gửi giảm nó xuống. Dữ liệu bị mất được phát hiện qua timeout hoặc ACK trùng lặp và được gửi lại, nhờ vậy TCP tin cậy và công bằng với lưu lượng khác, còn UDP không có cơ chế nào trong số này.",
+      "pitfalls": [
+        "Nhầm flow control (bảo vệ bên nhận) với congestion control (bảo vệ mạng)",
+        "Nói UDP cũng có kiểm soát tắc nghẽn"
+      ],
+      "applies_to": "JD Endava – Mạng cơ bản: TCP/IP, socket, DNS, HTTP · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://www.rfc-editor.org/rfc/rfc9293",
+        "https://www.rfc-editor.org/rfc/rfc5681"
+      ],
+      "verified": "2026-12-05",
+      "example": "sender can send at most: min(rwnd from receiver, cwnd) - bytes in flight\nslow start:   cwnd 1 -> 2 -> 4 -> 8 MSS ... (doubles every round trip)\nloss:         cwnd is reduced, then grows slowly again"
+    },
+    {
+      "id": "jd-net-socket-flow",
+      "track": "cpp",
+      "concept": "Socket API call sequence for TCP server, TCP client and UDP",
+      "question": "Which socket calls does a TCP server make, and which does a TCP client make? What changes for UDP?",
+      "question_vi": "Một TCP server gọi những hàm socket nào, một TCP client gọi những hàm nào? Với UDP thì khác gì?",
+      "summary": "TCP server: socket → bind (địa chỉ, cổng) → listen → accept (chặn tới khi có client, trả về socket mới cho client đó). TCP client: socket → connect (thực hiện bắt tay ba bước). Hai bên dùng send/recv (hoặc write/read) rồi close; recv trả 0 nghĩa là bên kia đã đóng kết nối. UDP không có kết nối: server socket → bind rồi recvfrom/sendto kèm địa chỉ bên kia cho từng datagram.",
+      "key_points": [
+        "A TCP server calls socket, bind to an address and port, listen, and then accept, which blocks until a client connects and returns a new socket for that client.",
+        "A TCP client calls socket and then connect to the server address, and connect performs the three-way handshake.",
+        "Both sides then use send and recv, or write and read, and finally close; recv returning 0 means the other side closed the connection.",
+        "UDP has no connection: the server calls socket and bind, and then recvfrom and sendto with the peer address for each datagram."
+      ],
+      "answer_vi": "TCP server gọi socket, bind vào một địa chỉ và cổng, listen, rồi accept; accept chặn cho tới khi có client kết nối và trả về một socket mới dành riêng cho client đó. TCP client gọi socket rồi connect tới địa chỉ server, và connect thực hiện bắt tay ba bước. Sau đó hai bên dùng send và recv, hoặc write và read, và cuối cùng close; recv trả về 0 nghĩa là bên kia đã đóng kết nối. UDP không có kết nối: server gọi socket và bind, rồi dùng recvfrom và sendto kèm địa chỉ của bên kia cho từng datagram.",
+      "pitfalls": [
+        "Quên socket mới do accept trả về và gửi dữ liệu trên socket đang listen",
+        "Nghĩ một lần recv luôn nhận đủ một message (TCP là luồng byte)"
+      ],
+      "applies_to": "JD Endava – Mạng cơ bản: TCP/IP, socket, DNS, HTTP · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://man7.org/linux/man-pages/man2/accept.2.html",
+        "https://man7.org/linux/man-pages/man2/connect.2.html",
+        "https://man7.org/linux/man-pages/man2/recv.2.html",
+        "https://man7.org/linux/man-pages/man7/tcp.7.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "// TCP server\nint s = socket(AF_INET, SOCK_STREAM, 0);\nbind(s, (sockaddr*)&addr, sizeof addr);\nlisten(s, 16);\nint c = accept(s, nullptr, nullptr);   // new socket for this client\nssize_t n = recv(c, buf, sizeof buf, 0); // 0 = peer closed\nclose(c);"
+    },
+    {
+      "id": "jd-net-http-https",
+      "track": "cpp",
+      "concept": "HTTP request/response and what HTTPS adds",
+      "question": "What do an HTTP request and response look like, and what does HTTPS add?",
+      "question_vi": "Một request và response HTTP trông thế nào, và HTTPS thêm gì?",
+      "summary": "HTTP là giao thức hỏi–đáp: client gửi method (GET, POST...), đường dẫn, header và body tùy chọn; server trả status code, header và body. Mã trạng thái chia lớp giống SIP: 2xx thành công, 3xx chuyển hướng, 4xx lỗi phía client, 5xx lỗi server. HTTPS là HTTP chạy trên TLS: mã hóa, chống sửa dữ liệu, và dùng chứng chỉ để xác thực server. HTTP/1.1 và HTTP/2 chạy trên TCP (cổng 80 và 443), HTTP/3 chạy trên QUIC dùng UDP.",
+      "key_points": [
+        "HTTP is a request-response protocol: the client sends a method such as GET or POST, a path, headers and an optional body, and the server answers with a status code, headers and a body.",
+        "Status codes are grouped like in SIP: 2xx success, 3xx redirection, 4xx client error and 5xx server error, for example 200 OK and 404 Not Found.",
+        "HTTPS is HTTP over TLS: TLS encrypts the traffic, protects it from being changed, and uses the server certificate to prove the server identity.",
+        "HTTP/1.1 and HTTP/2 run over TCP, usually on port 80 for HTTP and 443 for HTTPS, while HTTP/3 runs over QUIC, which uses UDP."
+      ],
+      "answer_vi": "HTTP là giao thức hỏi đáp: client gửi một method như GET hoặc POST, đường dẫn, các header và body tùy chọn, còn server trả lời bằng mã trạng thái, các header và body. Mã trạng thái được chia lớp giống SIP: 2xx thành công, 3xx chuyển hướng, 4xx lỗi phía client và 5xx lỗi phía server, ví dụ 200 OK và 404 Not Found. HTTPS là HTTP chạy trên TLS: TLS mã hóa dữ liệu, bảo vệ dữ liệu khỏi bị sửa trên đường đi, và dùng chứng chỉ của server để chứng minh danh tính server. HTTP/1.1 và HTTP/2 chạy trên TCP, thường ở cổng 80 cho HTTP và 443 cho HTTPS, còn HTTP/3 chạy trên QUIC, dùng UDP.",
+      "pitfalls": [
+        "Nói HTTPS chỉ là \"HTTP có mật khẩu\"",
+        "Nhầm 4xx với 5xx"
+      ],
+      "applies_to": "JD Endava – Mạng cơ bản: TCP/IP, socket, DNS, HTTP · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://www.rfc-editor.org/rfc/rfc9110",
+        "https://www.rfc-editor.org/rfc/rfc8446",
+        "https://www.rfc-editor.org/rfc/rfc9114"
+      ],
+      "verified": "2026-12-05",
+      "example": "GET /api/calls/42 HTTP/1.1\nHost: example.com\nAccept: application/json\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 27\n\n{\"id\":42,\"state\":\"active\"}"
+    },
+    {
+      "id": "jd-net-wireshark",
+      "track": "cpp",
+      "concept": "Capturing and reading traffic with tcpdump and Wireshark",
+      "question": "How would you use tcpdump or Wireshark to check what a program really sends on the network, for example SIP messages?",
+      "question_vi": "Bạn dùng tcpdump hoặc Wireshark thế nào để kiểm tra một chương trình thật sự gửi gì lên mạng, ví dụ các message SIP?",
+      "summary": "tcpdump bắt gói trên server bằng dòng lệnh, ví dụ sudo tcpdump -i any -w call.pcap port 5060, lưu ra file pcap. Wireshark mở file pcap trên máy mình và giải mã từng tầng: IP, UDP, SIP. Display filter thu hẹp: sip, tcp.port == 5060, ip.addr == 10.0.0.5; Follow Stream xem một cuộc trao đổi; Telephony → VoIP Calls vẽ luồng cuộc gọi SIP. So message bắt được với code và log để tìm header sai, thiếu response, gửi lại.",
+      "key_points": [
+        "tcpdump captures packets on a server from the command line, for example sudo tcpdump -i any -w call.pcap port 5060, and saves them to a pcap file.",
+        "Wireshark opens the pcap file on my machine and decodes each layer of every packet, such as IP, UDP and SIP.",
+        "Display filters narrow the view, for example sip, tcp.port == 5060 or ip.addr == 10.0.0.5, and Telephony > VoIP Calls shows a SIP call as a flow diagram.",
+        "I compare the captured messages with the code and the logs, which helps me find problems like a wrong header, a missing response or a retransmission."
+      ],
+      "answer_vi": "tcpdump bắt gói tin trên server bằng dòng lệnh, ví dụ sudo tcpdump -i any -w call.pcap port 5060, và lưu chúng vào một file pcap. Wireshark mở file pcap đó trên máy của tôi và giải mã từng tầng của mỗi gói, như IP, UDP và SIP. Display filter giúp thu hẹp những gì hiện ra, ví dụ sip, tcp.port == 5060 hoặc ip.addr == 10.0.0.5, và menu Telephony rồi VoIP Calls vẽ một cuộc gọi SIP thành sơ đồ luồng. Tôi so các message bắt được với code và log, giúp tìm ra các lỗi như header sai, thiếu response hoặc message bị gửi lại.",
+      "pitfalls": [
+        "Bắt gói mà không lọc, file quá lớn và khó đọc",
+        "Nhầm cú pháp capture filter của tcpdump (port 5060) với display filter của Wireshark (sip, udp.port == 5060)"
+      ],
+      "applies_to": "JD Endava – Mạng cơ bản: TCP/IP, socket, DNS, HTTP · ôn cho vị trí C++ Software Developer Intern (Endava, nhóm CSCF/IMS)",
+      "sources": [
+        "https://www.tcpdump.org/manpages/tcpdump.1.html",
+        "https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html",
+        "https://www.wireshark.org/docs/wsug_html_chunked/ChTelVoipCalls.html"
+      ],
+      "verified": "2026-12-05",
+      "example": "$ sudo tcpdump -i any -w call.pcap port 5060\n# copy call.pcap to your machine, open it in Wireshark\nDisplay filter:  sip.Method == \"INVITE\"\nDisplay filter:  sip.Status-Code >= 400"
     },
     {
       "id": "jd-sip-what",

@@ -1,0 +1,627 @@
+{
+ "builtAt": "2026-12-05",
+ "parts": [
+  {
+   "id": "core",
+   "title": "Phần 1 · C/C++ nền tảng & bộ nhớ",
+   "desc": "Chương trình chạy thế nào dưới bộ nhớ: stack/heap, con trỏ, cấp phát động, const/static, ép kiểu, quá trình biên dịch và C. Phần bị hỏi kỹ nhất."
+  },
+  {
+   "id": "oop",
+   "title": "Phần 2 · OOP & C++ hiện đại",
+   "desc": "4 tính chất OOP, đa hình với vtable, virtual destructor, vòng đời đối tượng, Rule of 3/5/0, RAII và smart pointer, move semantics, lambda, template, ngoại lệ."
+  },
+  {
+   "id": "stl",
+   "title": "Phần 3 · STL & thuật toán (DSA)",
+   "desc": "Chọn container và biết độ phức tạp, iterator invalidation, rồi các mẫu thuật toán mức LeetCode Easy–Medium hay gặp khi phỏng vấn intern."
+  },
+  {
+   "id": "sys",
+   "title": "Phần 4 · Linux, hệ thống & mạng",
+   "desc": "Lệnh Linux, build và debug (g++, Make/CMake, GDB, Valgrind/ASan), Git, đa luồng, mạng TCP/IP và socket, viễn thông SIP/IMS/Diameter ở mức cơ bản."
+  },
+  {
+   "id": "ps",
+   "title": "Phần 5 · Giải quyết vấn đề & trình bày",
+   "desc": "Cách nghĩ thành tiếng khi gặp bài lạ, quy trình xử lý sự cố (crash, rò bộ nhớ, chậm, lỗi lúc có lúc không), tự giới thiệu và kể dự án bằng tiếng Anh."
+  }
+ ],
+ "lessons": [
+  {
+   "id": "bo-nho",
+   "part": "core",
+   "title": "Bộ nhớ của chương trình: Stack, Heap, Data, BSS, Text",
+   "minutes": 20,
+   "hook": "Câu mở màn quen thuộc của vòng phỏng vấn C++: \"Biến này nằm ở đâu trong bộ nhớ?\". Trả lời được thì người phỏng vấn biết bạn hiểu chương trình chạy thật thế nào, không chỉ thuộc cú pháp.",
+   "cards": [
+    "cpp-mem-layout",
+    "cpp-mem-where-vars",
+    "cpp-mem-stack-heap",
+    "cpp-core-init"
+   ],
+   "quiz": 5,
+   "sections": 9,
+   "examples": 1
+  },
+  {
+   "id": "con-tro",
+   "part": "core",
+   "title": "Con trỏ & tham chiếu: cấp 2, con trỏ hàm, nullptr",
+   "minutes": 25,
+   "hook": "Con trỏ là chỗ người phỏng vấn dùng để phân loại ứng viên C++: con trỏ khác tham chiếu ở đâu, truyền tham số kiểu nào, con trỏ cấp 2 để làm gì, con trỏ hàm viết thế nào, vì sao dùng nullptr.",
+   "cards": [
+    "cpp-ptr-vs-ref",
+    "cpp-ptr-params",
+    "cpp-ptr-double",
+    "cpp-ptr-callbacks",
+    "cpp-ptr-nullptr",
+    "cpp-ptr-arrays-decay",
+    "cpp-ptr-this",
+    "cpp-ptr-void-ptr"
+   ],
+   "quiz": 6,
+   "sections": 14,
+   "examples": 5
+  },
+  {
+   "id": "cap-phat",
+   "part": "core",
+   "title": "Cấp phát động & lỗi bộ nhớ: leak, dangling, double free, overflow, segfault",
+   "minutes": 25,
+   "hook": "Lỗi bộ nhớ là nguyên nhân crash hàng đầu của dịch vụ C++ chạy lâu ngày. Endava làm hệ thống viễn thông chạy 24/7, nên câu \"malloc khác new thế nào\" và \"bắt memory leak ra sao\" gần như chắc chắn được hỏi.",
+   "cards": [
+    "cpp-mem-new-malloc",
+    "jd-c-malloc",
+    "cpp-mem-leak",
+    "cpp-ptr-dangling",
+    "cpp-mem-errors",
+    "cpp-mem-segfault-causes",
+    "cpp-core-ub"
+   ],
+   "quiz": 6,
+   "sections": 10,
+   "examples": 2
+  },
+  {
+   "id": "const-static",
+   "part": "core",
+   "title": "const, static & constexpr",
+   "minutes": 20,
+   "hook": "Ba câu \"đọc code\" hay gặp nhất: `const int*` khác `int* const` chỗ nào, hàm `const` là gì, và `static` có mấy nghĩa. Trả lời mạch lạc là ghi điểm ngay.",
+   "cards": [
+    "cpp-ptr-const-pointer",
+    "cpp-class-const-member",
+    "cpp-core-static",
+    "cpp-core-const-constexpr"
+   ],
+   "quiz": 6,
+   "sections": 11,
+   "examples": 4
+  },
+  {
+   "id": "tu-khoa",
+   "part": "core",
+   "title": "extern, volatile, inline, sizeof & struct padding",
+   "minutes": 20,
+   "hook": "Nhóm từ khóa \"ít dùng mà hay hỏi\". Người phỏng vấn thích hỏi `volatile` có dùng cho đa luồng được không, và vì sao `sizeof` của struct lớn hơn tổng các thành viên.",
+   "cards": [
+    "cpp-core-extern",
+    "jd-c-volatile",
+    "cpp-core-inline",
+    "cpp-core-inline-macro",
+    "cpp-mem-padding",
+    "cpp-core-types"
+   ],
+   "quiz": 5,
+   "sections": 12,
+   "examples": 2
+  },
+  {
+   "id": "ep-kieu",
+   "part": "core",
+   "title": "Ép kiểu: static_cast, dynamic_cast, const_cast, reinterpret_cast",
+   "minutes": 15,
+   "hook": "\"Vì sao C++ có tới bốn kiểu cast, sao không dùng `(int)x` cho nhanh?\" Câu này kiểm tra bạn có hiểu an toàn kiểu, đa hình và RTTI hay không.",
+   "cards": [
+    "cpp-core-casts",
+    "cpp-core-four-casts",
+    "cpp-core-enum-class"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 2
+  },
+  {
+   "id": "bien-dich",
+   "part": "core",
+   "title": "Quá trình biên dịch: Preprocessor → Compiler → Assembler → Linker",
+   "minutes": 20,
+   "hook": "Ở dự án thật bạn sẽ gặp lỗi linker sớm hơn bạn nghĩ. Người phỏng vấn hỏi 4 bước biên dịch để xem bạn có tự đọc và sửa được `undefined reference` hay `multiple definition` không.",
+   "cards": [
+    "cpp-core-build-steps",
+    "cpp-core-headers",
+    "cpp-core-odr",
+    "cpp-core-namespace",
+    "cpp-tools-multi-file"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 1
+  },
+  {
+   "id": "ngon-ngu-c",
+   "part": "core",
+   "title": "C cho người viết C++: chuỗi C, struct, bit, endianness",
+   "minutes": 25,
+   "hook": "JD Endava ghi \"C/C++\": code viễn thông có nhiều phần C thuần (parse gói tin, bit cờ, thứ tự byte). Bạn cần đọc và viết C an toàn, không chỉ C++.",
+   "cards": [
+    "jd-c-vs-cpp",
+    "jd-c-strings",
+    "jd-c-unsafe-funcs",
+    "jd-c-struct",
+    "jd-c-bits",
+    "jd-c-endianness",
+    "jd-c-parse-buffer"
+   ],
+   "quiz": 5,
+   "sections": 13,
+   "examples": 3
+  },
+  {
+   "id": "oop",
+   "part": "oop",
+   "title": "OOP trong C++: 4 tính chất, struct vs class, thành phần vs kế thừa",
+   "minutes": 25,
+   "hook": "Vòng OOP bao giờ cũng bắt đầu bằng \"4 tính chất OOP là gì?\" rồi xoáy ngay vào khác biệt của C++: đóng gói, struct với class khác mỗi mặc định, khi nào dùng has-a thay cho is-a.",
+   "cards": [
+    "cpp-core-struct-class",
+    "cpp-oop-pillars",
+    "cpp-oop-inheritance-access",
+    "cpp-oop-composition",
+    "cpp-class-friend"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 1
+  },
+  {
+   "id": "da-hinh",
+   "part": "oop",
+   "title": "Đa hình: virtual, vtable/vptr, lớp trừu tượng và Diamond problem",
+   "minutes": 30,
+   "hook": "Câu hỏi \"tủ\" số 1 về OOP C++: Hàm `virtual` hoạt động bên dưới thế nào? Vtable nằm ở đâu, kích thước class tăng thêm bao nhiêu?",
+   "cards": [
+    "cpp-oop-vtable",
+    "cpp-oop-abstract",
+    "cpp-oop-override-final",
+    "cpp-oop-overload-override-hide",
+    "cpp-oop-static-dynamic",
+    "cpp-oop-diamond"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 1
+  },
+  {
+   "id": "virtual-dtor",
+   "part": "oop",
+   "title": "Virtual destructor, object slicing và gọi virtual trong constructor",
+   "minutes": 20,
+   "hook": "Ba cái bẫy kinh điển giết chết chương trình đa hình C++: xóa con qua con trỏ cha mà thiếu `virtual ~Base()`, gán theo giá trị làm cắt cụt đối tượng, và gọi hàm ảo ngay trong constructor.",
+   "cards": [
+    "cpp-oop-virtual-dtor",
+    "cpp-oop-slicing",
+    "cpp-oop-virtual-in-ctor"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "vong-doi",
+   "part": "oop",
+   "title": "Vòng đời đối tượng: Constructor, Initializer List, explicit, Destructor",
+   "minutes": 25,
+   "hook": "Một đối tượng sống từ lúc constructor chạy cho tới hết scope hoặc bị `delete`. Sai ở thứ tự member initializer list hay quên `explicit` rất hay gây bug ngầm.",
+   "cards": [
+    "cpp-class-ctors",
+    "cpp-class-init-list",
+    "cpp-class-explicit",
+    "cpp-class-destructor",
+    "cpp-class-empty-class",
+    "cpp-class-operators"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "copy-rule",
+   "part": "oop",
+   "title": "Copy nông vs Copy sâu & Rule of 3 / 5 / 0",
+   "minutes": 25,
+   "hook": "Nếu lớp của bạn nắm một con trỏ thô tự cấp phát mà không viết copy constructor / assignment, hai đối tượng sẽ trỏ vào cùng một vùng nhớ và cùng `delete` nó — chương trình nổ \"double free\" ngay lúc thoát hàm.",
+   "cards": [
+    "cpp-class-rule-of-five",
+    "cpp-class-copy-ops",
+    "cpp-class-shallow-deep",
+    "cpp-class-default-delete"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "raii",
+   "part": "oop",
+   "title": "RAII & Smart Pointers: unique_ptr, shared_ptr, weak_ptr",
+   "minutes": 25,
+   "hook": "Tại sao code C++ hiện đại hầu như không bao giờ gõ `delete`? Mọi bí mật nằm ở RAII và 3 smart pointer trong header `<memory>`.",
+   "cards": [
+    "cpp-mem-raii",
+    "cpp-mem-unique-ptr",
+    "cpp-mem-shared-ptr",
+    "cpp-mem-weak-ptr",
+    "cpp-mem-make-functions",
+    "cpp-mem-raw-pointers"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "move",
+   "part": "oop",
+   "title": "Move semantics: lvalue/rvalue, std::move, move constructor và RVO",
+   "minutes": 30,
+   "hook": "Sao C++11 tự hào \"trả về cả `std::vector` 1 triệu phần tử theo giá trị mà không tốn copy\"? Đó là nhờ move semantics và RVO (Copy Elision).",
+   "cards": [
+    "cpp-move-value-category",
+    "cpp-move-semantics",
+    "cpp-move-std-move",
+    "cpp-move-move-ctor",
+    "cpp-move-rvo",
+    "cpp-move-multi-return"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "modern",
+   "part": "oop",
+   "title": "C++ hiện đại (C++11/14/17/20): auto, lambda, optional, string_view",
+   "minutes": 25,
+   "hook": "Hầu hết công việc C++ ngày nay chạy chuẩn C++17 hoặc C++20. Phỏng vấn hay hỏi: các quy tắc của `auto`, lambda bắt biến (capture) thế nào, `optional` và `string_view` giải quyết vấn đề gì.",
+   "cards": [
+    "cpp-move-auto-decltype",
+    "cpp-move-lambda",
+    "cpp-move-range-for",
+    "cpp-move-cpp17",
+    "cpp-move-string-view",
+    "cpp-move-versions"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "template",
+   "part": "oop",
+   "title": "Template (Lập trình tổng quát): hàm, lớp, header & concepts",
+   "minutes": 25,
+   "hook": "Viết `std::vector<T>` một lần dùng cho mọi kiểu dữ liệu — vì sao code template hầu như luôn phải nằm trọn trong file header `.h`/`.hpp`?",
+   "cards": [
+    "cpp-tmpl-function",
+    "cpp-tmpl-class",
+    "cpp-tmpl-headers",
+    "cpp-tmpl-vs-overload",
+    "cpp-tmpl-concepts",
+    "cpp-tmpl-typename",
+    "cpp-tmpl-print-container"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "ngoai-le",
+   "part": "oop",
+   "title": "Ngoại lệ (Exceptions), noexcept & An toàn tài nguyên",
+   "minutes": 25,
+   "hook": "Một hàm ném `throw` giữa chừng khi bạn đang giữ khóa `mutex` hoặc vùng nhớ `new` — chương trình xử lý stack unwinding thế nào, và tại sao destructor KHÔNG BAO GIỜ nên ném ngoại lệ?",
+   "cards": [
+    "cpp-err-basics",
+    "cpp-err-hierarchy",
+    "cpp-err-noexcept",
+    "cpp-err-ctor-dtor",
+    "cpp-err-safety",
+    "cpp-err-vs-codes"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "vector-list",
+   "part": "stl",
+   "title": "Sequence Containers: vector, deque, list, array và std::string",
+   "minutes": 25,
+   "hook": "Dùng STL hằng ngày nhưng phỏng vấn vẫn hay vặn: `vector` mở rộng bên trong thế nào mà thêm cuối vẫn là O(1) amortized, `reserve` khác `resize` sao, và vì sao mảng liên tiếp thắng `std::list` hầu như mọi lúc?",
+   "cards": [
+    "cpp-stl-vector",
+    "cpp-stl-reserve-emplace",
+    "cpp-stl-sequence",
+    "cpp-stl-array",
+    "cpp-stl-string"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "map-hash",
+   "part": "stl",
+   "title": "Container kết hợp: map vs unordered_map, set, multiset & Hash Table",
+   "minutes": 25,
+   "hook": "Khi nào dùng `std::map`, khi nào đổi sang `std::unordered_map`? Đếm sai chỉ vì gọi `m[k]` để tra cứu hay quên cái giá phải trả khi bảng băm rehash là lỗi kinh điển.",
+   "cards": [
+    "cpp-stl-map-umap",
+    "cpp-stl-map-access",
+    "cpp-stl-set",
+    "cpp-stl-hash-collision",
+    "cpp-stl-choose"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "adapter-iterator",
+   "part": "stl",
+   "title": "Container Adapters (stack, queue, priority_queue) & Iterator Invalidation",
+   "minutes": 20,
+   "hook": "Xóa phần tử ngay giữa vòng `for (auto x : vec)` là nguồn crash âm thầm kinh điển — cùng nắm rõ container adapters, cặp `[begin, end)` và bảng quy tắc mất hiệu lực iterator.",
+   "cards": [
+    "cpp-stl-adapters",
+    "cpp-stl-iterators",
+    "cpp-stl-invalidation"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "big-o-sort",
+   "part": "stl",
+   "title": "Độ phức tạp Big-O, Tìm kiếm nhị phân, Sắp xếp O(n log n) & Đệ quy",
+   "minutes": 25,
+   "hook": "Phỏng vấn thuật toán mức intern không đòi thuật toán thi đấu quái dị: họ muốn bạn phân tích đúng Big-O, nói rành mạch Binary Search, Merge/Quick Sort và nhận ra rủi ro tràn stack của đệ quy.",
+   "cards": [
+    "cpp-algo-bigo",
+    "cpp-algo-search",
+    "cpp-algo-sort",
+    "cpp-algo-recursion"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "mang-chuoi",
+   "part": "stl",
+   "title": "Mẫu giải thuật Mảng & Chuỗi: Hash Map, Hai con trỏ, Cửa sổ trượt",
+   "minutes": 30,
+   "hook": "6 bài phỏng vấn mảng & chuỗi hay hỏi nhất của Endava đều quy về 3 mẫu cốt lõi giúp hạ từ O(n²) xuống O(n): Hash Map tra ngược / đếm tần suất, Hai con trỏ hai đầu, và Cửa sổ trượt.",
+   "cards": [
+    "cpp-algo-two-sum",
+    "cpp-algo-unique",
+    "cpp-algo-palindrome",
+    "cpp-algo-two-pointers",
+    "cpp-algo-sliding-window",
+    "cpp-algo-frequency"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 1
+  },
+  {
+   "id": "linked-list",
+   "part": "stl",
+   "title": "Linked List: Đảo danh sách, Phát hiện vòng (Floyd) & Trộn 2 danh sách",
+   "minutes": 20,
+   "hook": "Bài danh sách liên kết gần như lúc nào cũng kiểm tra kỹ năng vẽ 3 con trỏ và bất biến O(1) bộ nhớ phụ: đừng tạo node mới nếu đề chỉ bảo nối lại!",
+   "cards": [
+    "cpp-algo-reverse-list",
+    "cpp-algo-list-cycle",
+    "cpp-algo-merge-lists"
+   ],
+   "quiz": 5,
+   "sections": 3,
+   "examples": 1
+  },
+  {
+   "id": "stack-cay-do-thi",
+   "part": "stl",
+   "title": "Stack, Cây nhị phân (4 cách duyệt) & Đồ thị BFS / DFS",
+   "minutes": 25,
+   "hook": "Cấu trúc không tuyến tính nhưng rất gọn để giải thích miệng: kiểm tra ngoặc đúng bằng stack, 4 kiểu duyệt cây (biết ứng dụng từng kiểu) và lúc nào chọn BFS hay DFS.",
+   "cards": [
+    "cpp-algo-parentheses",
+    "cpp-algo-tree-traversal",
+    "cpp-algo-bfs-dfs"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 1
+  },
+  {
+   "id": "linux",
+   "part": "sys",
+   "title": "Lệnh Linux hằng ngày, xử lý log, Bash, SSH & Docker cơ bản",
+   "minutes": 30,
+   "hook": "Ứng dụng viễn thông C++ gần như luôn chạy trên server Linux. Phỏng vấn không bắt thuộc từ điển manpage — họ hỏi đúng câu: \"Giờ tìm Call-ID trong đống log, xem port 5060 ai giữ, sửa quyền chạy script thì gõ lệnh gì?\"",
+   "cards": [
+    "jd-linux-tail-log",
+    "jd-linux-grep-logs",
+    "jd-linux-find-files",
+    "jd-linux-process",
+    "jd-linux-ports",
+    "jd-linux-disk-mem",
+    "jd-linux-permissions",
+    "jd-linux-chown",
+    "jd-linux-pipes",
+    "jd-linux-script",
+    "jd-linux-ssh-scp",
+    "jd-linux-awk-sed",
+    "jd-linux-docker"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 0
+  },
+  {
+   "id": "build-debug",
+   "part": "sys",
+   "title": "Build & Debug C++: g++, Make/CMake, GDB, Core Dump & ASan/Valgrind",
+   "minutes": 30,
+   "hook": "Code C++ bị Segmentation Fault trên máy test hoặc chạy lâu ngày nghi rò RAM: đây là bộ công cụ sinh tồn mà bất kỳ ứng viên C++ nào cũng phải bấm được trên terminal.",
+   "cards": [
+    "cpp-tools-gcc-flags",
+    "cpp-tools-make-cmake",
+    "cpp-tools-gdb",
+    "cpp-tools-segfault",
+    "cpp-tools-core-dump",
+    "cpp-tools-leak-check"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 0
+  },
+  {
+   "id": "git",
+   "part": "sys",
+   "title": "Git thực chiến: nhánh, sửa/hoàn tác commit, stash, merge vs rebase",
+   "minutes": 25,
+   "hook": "Đi thực tập ngày đầu hầu như chắc chắn đụng quy trình nhánh/PR của nhóm và tình huống gõ nhầm commit hoặc đụng conflict khi kéo code mới từ `main`.",
+   "cards": [
+    "jd-linux-git-flow",
+    "jd-linux-git-diff",
+    "jd-linux-git-undo",
+    "jd-linux-git-update",
+    "jd-linux-git-stash",
+    "jd-linux-git-history",
+    "jd-linux-git-merge-rebase"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 0
+  },
+  {
+   "id": "da-luong",
+   "part": "sys",
+   "title": "Đa luồng C++: Thread vs Process, Race Condition, Mutex, Atomic, Condition Variable",
+   "minutes": 30,
+   "hook": "Server nhận hàng ngàn kết nối song song chạy trên nhiều luồng. Chỉ một dòng `counter++` không đồng bộ hay lấy khóa sai thứ tự là hệ thống treo cứng (deadlock) hoặc đếm thiếu âm thầm!",
+   "cards": [
+    "cpp-conc-process-thread",
+    "cpp-conc-thread",
+    "cpp-conc-race",
+    "cpp-conc-mutex",
+    "cpp-conc-deadlock",
+    "cpp-conc-condvar",
+    "cpp-conc-atomic",
+    "cpp-conc-semaphore",
+    "cpp-conc-singleton",
+    "cpp-conc-containers"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "mang",
+   "part": "sys",
+   "title": "Mạng cơ bản cho C++ Intern: OSI/TCP-IP, TCP/UDP/SCTP, Socket, HTTP & Wireshark",
+   "minutes": 25,
+   "hook": "JD Endava ghi mạng/viễn thông ở mức \"a plus\": bạn không cần thiết kế router, chỉ cần hiểu gọn 4 tầng TCP/IP, bắt tay 3 bước TCP, chuỗi lệnh socket, HTTP/HTTPS và cách dùng Wireshark soi gói tin!",
+   "cards": [
+    "jd-net-osi",
+    "jd-net-tcp-udp",
+    "jd-net-tcp-handshake",
+    "jd-net-flow-control",
+    "jd-net-sctp",
+    "jd-net-socket-flow",
+    "jd-net-dns",
+    "jd-net-http-https",
+    "jd-net-wireshark"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 0
+  },
+  {
+   "id": "vien-thong",
+   "part": "sys",
+   "title": "Viễn thông cơ bản (Endava IMS/CSCF): SIP, CSCF/HSS và Diameter",
+   "minutes": 25,
+   "hook": "Nhóm thực tập làm phần mềm lõi viễn thông IMS: JD chỉ đòi hiểu kiến thức **cơ bản nhất** của SIP, P-/I-/S-CSCF, HSS và Diameter (vì ghi là \"a plus\"), đủ để hình dung bối cảnh công việc của đội CSCF.",
+   "cards": [
+    "jd-sip-what",
+    "jd-sip-methods",
+    "jd-sip-responses",
+    "jd-sip-call-flow",
+    "jd-ims-what",
+    "jd-ims-cscf-roles",
+    "jd-ims-hss",
+    "jd-dia-what",
+    "jd-dia-avp",
+    "jd-dia-result-codes"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "giai-quyet",
+   "part": "ps",
+   "title": "Giải quyết vấn đề: Gặp bài lạ, Crash, Rò bộ nhớ, Chậm & Bug chập chờn",
+   "minutes": 30,
+   "hook": "Ở Endava, ngoài thuộc kiến thức, người phỏng vấn muốn thấy bạn phản xạ thế nào trước vấn đề thật: nhận được bài toán chưa gặp bao giờ, hoặc dịch vụ C++ đang chạy ngoài đời bỗng crash, phình RAM, chậm đi hay thỉnh thoảng mới lỗi.",
+   "cards": [
+    "jd-ps-approach",
+    "jd-ps-crash",
+    "jd-ps-memory-growth",
+    "jd-ps-slow",
+    "jd-ps-intermittent"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "trinh-bay",
+   "part": "ps",
+   "title": "Tự giới thiệu, Kể dự án, Why Endava & 11 câu hỏi hành vi chuẩn STAR",
+   "minutes": 25,
+   "hook": "Giỏi code mà trả lời ấp úng \"kể một dự án của em\" hay \"em có câu hỏi gì cho team không\" thì vẫn dễ mất điểm. Bài này chốt khung trả lời ngắn gọn, chân thực bằng tiếng Anh lẫn tiếng Việt — tuyệt đối không bịa kinh nghiệm.",
+   "cards": [
+    "jd-hr-intro",
+    "jd-hr-why-endava",
+    "jd-hr-why-cpp",
+    "jd-hr-project",
+    "jd-hr-bug-story",
+    "jd-hr-teamwork",
+    "jd-hr-stuck",
+    "jd-hr-learn-fast",
+    "jd-hr-ai-tools",
+    "jd-hr-agile",
+    "jd-hr-questions"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 0
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "id": "template",
+ "part": "oop",
+ "title": "Template (Lập trình tổng quát): hàm, lớp, header & concepts",
+ "minutes": 25,
+ "hook": "Viết `std::vector<T>` một lần dùng cho mọi kiểu dữ liệu — vì sao code template hầu như luôn phải nằm trọn trong file header `.h`/`.hpp`?",
+ "goals": [
+  "Viết được Function Template và Class Template cơ bản, phân biệt với overload / macro / `void*`",
+  "Giải thích vì sao định nghĩa template phải đặt trong file header (linker không thấy nếu giấu trong `.cpp`)",
+  "Biết `typename` vs `class` trong khai báo template và yêu cầu lên kiểu T (concepts)"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Template hoạt động thế nào?",
+   "md": "Template **không phải** kiểu tự thích ứng lúc chạy (runtime); nó là **khuôn để trình biên dịch sinh code cụ thể lúc biên dịch** (**instantiation**). Khi bạn gọi `myMax(3, 5)` và `myMax(2.5, 4.1)`, trình biên dịch sinh ra hai hàm thật riêng biệt: `myMax<int>` và `myMax<double>`.\n- So với **macro (`#define MAX(a, b)`)**: template kiểm tra kiểu dữ liệu rõ ràng, đánh giá đối số đúng 1 lần (không bẫy `MAX(i++, j)`), debug được.\n- So với **`void*` kiểu C**: template giữ nguyên an toàn kiểu dữ liệu ở compile-time và cho phép compiler inline tối ưu hoàn toàn."
+  },
+  {
+   "type": "warn",
+   "title": "Tại sao Template thường phải viết cả phần thân trong file Header?",
+   "md": "Trình biên dịch xử lý từng file `.cpp` độc lập (**translation unit**). Để sinh ra mã máy cho `Pair<int>` khi biên dịch `main.cpp`, trình biên dịch phải thấy **toàn bộ định nghĩa thân hàm/lớp** ngay lúc đó! Nếu bạn chỉ khai báo mẫu trong `pair.h` rồi giấu định nghĩa trong `pair.cpp`, khi biên dịch `main.cpp` trình biên dịch không sinh thể hiện được → linker báo ngay **undefined reference**!"
+  },
+  {
+   "type": "text",
+   "title": "typename vs class, yêu cầu kiểu & C++20 Concepts",
+   "md": "- Trong danh sách tham số `template <typename T>` và `template <class T>` là **hoàn toàn đồng nghĩa** (nhiều người chọn `typename` cho gọn ý với kiểu cơ bản như `int`; còn khi nói tên kiểu phụ thuộc bên trong template như `typename C::value_type` thì **bắt buộc** dùng `typename`).\n- Mỗi hàm template đòi hỏi kiểu `T` phải hỗ trợ các phép toán dùng trong thân (ví dụ `std::sort` cần so sánh `<` và gán/swap).\n- Nếu truyền kiểu thiếu phép toán đó: trước C++20 báo lỗi dài hàng trang; từ **C++20 có Concepts** (`template <std::totally_ordered T>`) báo lỗi ngắn gọn chỉ thẳng điều kiện nào bị vi phạm."
+  },
+  {
+   "type": "example",
+   "title": "Function Template, Class Template và hàm in mọi container",
+   "code": "#include <iostream>\n#include <string>\n#include <vector>\n\ntemplate <typename T>\nT myMax(const T& a, const T& b) {\n    return (a < b) ? b : a;\n}\n\ntemplate <typename K, typename V>\nstruct Entry {\n    K key;\n    V val;\n};\n\ntemplate <typename Container>\nvoid printAll(const Container& c) {\n    for (const auto& item : c) std::cout << item << \" \";\n    std::cout << \"\\n\";\n}\n\nint main() {\n    std::cout << \"max=\" << myMax(3, 9) << \" \" << myMax<std::string>(\"a\", \"z\") << \"\\n\";\n    Entry<int, std::string> e{200, \"OK\"};\n    std::cout << e.key << \" \" << e.val << \"\\n\";\n    std::vector<int> nums = {10, 20, 30};\n    printAll(nums);\n}",
+   "output": "max=9 z\n200 OK\n10 20 30"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "Templates give us compile-time polymorphism: the compiler generates type-safe code for each type we use without runtime overhead, unlike void pointers, and without the macro bugs of double evaluation. Because the compiler compiles each translation unit separately and must instantiate the template where it is used, template definitions almost always live in header files. Also, in C++20, concepts let us explicitly state what operations a type must support for clear compiler errors.",
+   "vi": "Template mang lại đa hình lúc biên dịch: trình biên dịch sinh mã an toàn kiểu cho từng kiểu ta dùng mà không tốn chi phí lúc chạy như con trỏ void, lại tránh lỗi tính hai lần của macro. Vì trình biên dịch xử lý từng file nguồn tách biệt và cần khởi tạo khuôn ngay nơi sử dụng, phần định nghĩa template gần như luôn đặt ở file header. Ngoài ra, từ C++20, concepts cho phép nêu rõ những phép toán mà kiểu dữ liệu phải hỗ trợ để lỗi biên dịch dễ đọc hơn hẳn."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Vì sao đặt phần định nghĩa hàm template trong một file `.cpp` riêng hay gây lỗi `undefined reference`?",
+   "options": [
+    "Linker không hiểu cú pháp template",
+    "File `.cpp` gọi hàm template cần thấy định nghĩa đầy đủ để sinh mã máy cho từng kiểu T cụ thể lúc biên dịch",
+    "File `.cpp` bị bỏ qua khi build",
+    "Template chỉ chạy được ở C++20"
+   ],
+   "answer": 1,
+   "explain": "Khi biên dịch `main.cpp`, trình biên dịch chỉ thấy khai báo trong header nên không thể instantiate cho `T`; còn lúc biên dịch `impl.cpp` nó không biết `main.cpp` cần `T` nào."
+  },
+  {
+   "q": "Sự khác biệt giữa `template <typename T>` và `template <class T>` là gì?",
+   "options": [
+    "`class T` chỉ nhận struct/class, không nhận `int`",
+    "Hoàn toàn giống nhau về mặt ý nghĩa",
+    "`typename T` chạy nhanh hơn lúc runtime",
+    "`class T` hỗ trợ kế thừa còn `typename` không"
+   ],
+   "answer": 1,
+   "explain": "Cả hai hoàn toàn đồng nghĩa khi khai báo tham số kiểu template."
+  },
+  {
+   "q": "So với `#define MAX(a,b) ((a)>(b)?(a):(b))`, template hàm `max(a,b)` hơn ở điểm nào?",
+   "options": [
+    "Chỉ ngắn hơn",
+    "Kiểm tra kiểu chặt chẽ, đánh giá đối số đúng 1 lần và không bị lỗi `max(x++, y)`",
+    "Tốn ít bộ nhớ heap hơn",
+    "Không cần biên dịch lại khi thay đổi"
+   ],
+   "answer": 1,
+   "explain": "Macro chỉ dán văn bản thô nên dễ đánh giá biểu thức hai lần và không có kiểm kiểu."
+  },
+  {
+   "q": "Một template hàm `printAll(const Container& c)` dùng range-based `for` và `std::cout << x` đòi hỏi gì ở `Container` và phần tử?",
+   "options": [
+    "Container kế thừa từ một lớp cha chung",
+    "Container có `begin()/end()` và kiểu phần tử hỗ trợ `operator<<` tới `ostream`",
+    "Phần tử phải là `int`",
+    "Container là `std::vector`"
+   ],
+   "answer": 1,
+   "explain": "Template dùng duck typing lúc biên dịch: chỉ cần thỏa các phép toán mà thân hàm gọi."
+  },
+  {
+   "q": "Công cụ nào từ C++20 giúp ràng buộc điều kiện kiểu `T` ngay trên chữ ký template?",
+   "options": [
+    "Macros",
+    "Concepts (`requires` / concept chuẩn)",
+    "Virtual functions",
+    "RTTI"
+   ],
+   "answer": 1,
+   "explain": "Concepts giúp lỗi sai kiểu báo rõ ở chính chỗ gọi thay vì trong ruột template."
+  }
+ ],
+ "cards": [
+  "cpp-tmpl-function",
+  "cpp-tmpl-class",
+  "cpp-tmpl-headers",
+  "cpp-tmpl-vs-overload",
+  "cpp-tmpl-concepts",
+  "cpp-tmpl-typename",
+  "cpp-tmpl-print-container"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/templates",
+  "https://en.cppreference.com/w/cpp/language/template_parameters",
+  "https://en.cppreference.com/w/cpp/language/constraints"
+ ]
+}

@@ -2281,3 +2281,26 @@ Bổ sung chuyên mục học và ôn lại thuật toán bằng C++17 theo lộ
   - `node --check` các file `data/cpp-algo/src/*.js` và `tests/cpp-algo-lab.test.js` đạt; `node scripts/build-cpp-algo.js` 10/10 chương (34 bài / 250 bài / 102 quiz) chạy `g++` thật đạt 0 lỗi.
   - Toàn bộ `tests/*.js` chạy đạt (0 dòng `✗`), `tests/cpp-algo-lab.test.js` đạt `6 pass, 0 fail` (đã thêm khẳng định `34` bài, `250` bài tập, `102` quiz, không bài Easy nào `extra`, và `c01-l04` có 5 Easy bắt buộc + 4 Medium luyện thêm); `node scripts/check-content.js` đạt.
   - Kiểm thử trình duyệt thật (Edge headless CDP) trên server tạm cổng `8785` (`TRAM_USER_DIR` tạm): sidebar hiện `0/34`, 34 dòng bài + 10 thử thách, `c01-l04` đủ 9 tab đúng nhãn bắt buộc/`Thêm`, chạy ví dụ `set`/`multiset` ra stdout đúng, nộp lời giải `c01-l04-e3` (`dynamicCeiling`) qua `g++` đạt `3/3` test + hiện `Test case mẫu (2)` + `+1 test ẩn`, màn hẹp 375px `scrollWidth === innerWidth`, 0 console/HTTP error.
+
+## Lý thuyết phỏng vấn C++ (#/ly-thuyet) & nâng cấp chấm phỏng vấn theo ý hiểu (2026-12-05)
+Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn bộ 199 thẻ phỏng vấn C++/Endava, nâng cấp cách AI chấm câu trả lời theo ý hiểu và làm gọn màn kết quả:
+
+### Dữ liệu thẻ & kiến thức (`data/cards/cards.json`, `data/ly-thuyet/`, `js/core.js`, `server/ly-thuyet.js`, `scripts/`)
+- **Thẻ kiến thức (`data/cards/cards.json`):** chèn 31 thẻ mới vào đúng từng nhóm tiền tố (xóa `data/ly-thuyet/the-moi-chua-chen.js`), nâng tổng số lên **549 thẻ** (trong đó **199 thẻ** track `cpp`: `135` thẻ `cpp-*` và `64` thẻ `jd-*`, gồm `5` thẻ tình huống `jd-ps-*` mới).
+- **`js/core.js`:** thêm chủ đề `jd-ps` (*Giải quyết vấn đề & tình huống debug*) ngay sau `jd-hr` trong `CV_TOPICS_ALL`, cập nhật tên `cpp-tools` và `jd-net`, đưa các thẻ `jd-ps-*` vào khối `hr` của `MOCK_PARTS` và `mockPartOfCard`; bổ sung bộ hàm `lt*` (`normalizeLyThuyet`, SRS 5 hộp, theo dõi tiến độ, chip `bai:<id>` / `on-bai:<id>` trong `cvDrillTrack`).
+- **Nội dung `#/ly-thuyet` (`data/ly-thuyet/`):** biên soạn đủ 5 phần (`p1-core.js`..`p5-ps.js` → `index.json` + `bai/*.json`), gồm **33 bài học**, **168 câu kiểm tra nhanh**, **40 ví dụ C++17 chạy được** qua `g++ -std=c++17`, phủ **199/199** thẻ track `cpp` (100%).
+- **Script & Kiểm tra:** `scripts/build-ly-thuyet.js` dùng `server/ly-thuyet.js` và `g++` kiểm tra toàn bộ ví dụ/độ phủ khi dựng; `scripts/check-content.js` tích hợp `validateAll` của `server/ly-thuyet.js`.
+
+### Prompt AI & Giao diện (`server/prompts.js`, `js/app.js`, `css/app.css`)
+- **`server/prompts.js`:** cập nhật `JD_AREAS` (`jd-ps-`, mở rộng `jd-net-`) và `cppFocusRule` (`cpp-tools-`); nâng cấp `grade_cv_answer` chấm theo ý hiểu thay vì bắt bẻ từng chữ và trả thêm `fixed_answer` (chính câu của người học sửa lại nhẹ cùng ngôn ngữ); thêm `theory_ask` (`tier: 'fast'`) cho khung Hỏi AI ngay trong bài.
+- **Giao diện (`js/app.js`, `css/app.css`):**
+  - Sidebar thêm **Lý thuyết phỏng vấn** (`#/ly-thuyet`, kèm tiến độ `x/33`) ngay trên **Phỏng vấn theo CV**; cập nhật `KIND_VI` với `theory_ask`.
+  - Trang `viewLyThuyetHome` (tiến độ, bài tiếp theo, mục ôn tập SRS, 5 phần / 33 bài) và `viewLyThuyetLesson` (mục lục chip, đủ 10 loại phần, chạy/sửa ví dụ C++ qua `/api/cpp-algo/run`, nút Hỏi AI theo từng đoạn có lưu lịch sử, quiz xáo đáp án + SRS 5 hộp, danh sách câu phỏng vấn kèm nút Luyện `bai:<id>` / Ôn `on-bai:<id>`, bài trước/sau).
+  - Giao diện kết quả chấm gọn dùng chung cho Drill và Mock (`cvGradeBodyHtml`): chip xanh "Ý bạn đã đúng", danh sách thống nhất "Cần sửa / bổ sung", khung câu của bạn sửa lại cho đúng (`fixed_answer`), thẻ thu gọn cho câu mẫu & `english_fixes`, nút "Học lại lý thuyết". Thêm liên kết chéo từ `#/phong-van-cv` và `#/phong-van-cv/doc`.
+
+### Kiểm tra
+- `node --check` 15 file JS liên quan; toàn bộ **38 file `tests/*.js`** chạy đạt (`failed=0`, 0 dòng `✗`), gồm `tests/ly-thuyet.test.js` (`6 pass, 0 fail`), `tests/cv-interview.test.js` (`24 test`), `tests/prompts.test.js` (`42 test`), `tests/core.test.js` (`78 test`).
+- `node scripts/build-ly-thuyet.js` và `node scripts/check-content.js` đạt (549 thẻ, Lý thuyết C++ 33 bài / 199 câu).
+- Kiểm thử trình duyệt thật (Edge headless CDP) trên server tạm cổng `8786` (`TRAM_USER_DIR` tạm): sidebar `0/33`, 5 phần / 33 bài, bài `bo-nho` (Hỏi AI theo đoạn, chạy ví dụ `g++`, chế độ sửa code, hoàn thành 5 câu quiz cập nhật `1/33` + `Đã xong` + `Hộp`), chuyển sang Drill `bai:bo-nho` (4 thẻ + nút về bài lý thuyết), bài `giai-quyet` (`steps`, `cmd`, chạy ví dụ), liên kết chéo `#/phong-van-cv` & `#/phong-van-cv/doc`, màn hẹp `375px` (`sw === iw === 375`) không tràn ngang ở mọi trang kiểm tra, 0 console/HTTP error.
+- **Chưa kiểm trực tiếp với AI thật (`agy`):** gọi `theory_ask` và `grade_cv_answer` mới (đã kiểm cấu trúc prompt & hàm `validate` qua `tests/prompts.test.js`).
+- **Lưu ý vận hành:** vì có sửa `server/prompts.js` và thêm `server/ly-thuyet.js`, server học ở cổng `8777` (worktree `E:\ai-thucchien-hoc`) cần được cập nhật checkout và khởi động lại sau khi hỏi người dùng.

@@ -1,0 +1,220 @@
+{
+ "id": "ngon-ngu-c",
+ "part": "core",
+ "title": "C cho người viết C++: chuỗi C, struct, bit, endianness",
+ "minutes": 25,
+ "hook": "JD Endava ghi \"C/C++\": code viễn thông có nhiều phần C thuần (parse gói tin, bit cờ, thứ tự byte). Bạn cần đọc và viết C an toàn, không chỉ C++.",
+ "goals": [
+  "Nêu khác biệt chính giữa C và C++, và `extern \"C\"` dùng làm gì",
+  "Hiểu chuỗi C kết thúc bằng `\\0`, `sizeof` khác `strlen`, và các hàm chuỗi nguy hiểm",
+  "Bật, tắt, đảo, kiểm tra một bit",
+  "Giải thích endianness, network byte order và đọc an toàn một trường từ buffer"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "C và C++ khác nhau ở đâu",
+   "head": [
+    "Chủ đề",
+    "C",
+    "C++"
+   ],
+   "rows": [
+    [
+     "Kiểu lập trình",
+     "thủ tục",
+     "đa mô hình: thủ tục, OOP, generic (template)"
+    ],
+    [
+     "Bộ nhớ",
+     "`malloc` / `free` thủ công",
+     "`new`/`delete`, RAII, smart pointer, container"
+    ],
+    [
+     "Chuỗi",
+     "mảng `char` kết thúc bằng `\\0`",
+     "`std::string`"
+    ],
+    [
+     "Báo lỗi",
+     "mã lỗi trả về, `errno`",
+     "ngoại lệ, mã lỗi, `std::optional`"
+    ],
+    [
+     "Nạp chồng hàm",
+     "không có",
+     "có (nhờ name mangling)"
+    ],
+    [
+     "Tham chiếu, class, template",
+     "không có",
+     "có"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "extern \"C\"",
+   "md": "C++ **đổi tên hàm** (name mangling) để mã hóa kiểu tham số vào tên, nhờ đó mới có nạp chồng: `add(int,int)` thành kiểu `_Z3addii`. C không làm vậy, tên hàm giữ nguyên `add`. Nếu C++ gọi một hàm viết bằng C mà không báo, linker sẽ tìm `_Z3addii` và không thấy → **undefined reference**.\n\nCách làm: khai báo trong `extern \"C\" { ... }`. Header C dùng chung cho cả hai thường viết:\n`#ifdef __cplusplus` `extern \"C\" {` `#endif` … `#ifdef __cplusplus` `}` `#endif`."
+  },
+  {
+   "type": "text",
+   "title": "Chuỗi C",
+   "md": "Chuỗi C là **mảng `char` kết thúc bằng ký tự `'\\0'`**. Mọi hàm chuỗi (`strlen`, `strcpy`, `printf(\"%s\")`) đọc tới khi gặp `'\\0'`.\n- `strlen(s)` đếm số ký tự **trước** `'\\0'`, chạy O(n).\n- `sizeof(buf)` cho **kích thước mảng** (kể cả chỗ trống và `'\\0'`); nếu chỉ có `char*` thì `sizeof` ra **kích thước con trỏ**.\n- Quên `'\\0'` → hàm đọc lố ra ngoài mảng: buffer over-read, in rác hoặc crash."
+  },
+  {
+   "type": "example",
+   "title": "sizeof, strlen và snprintf",
+   "code": "#include <cstdio>\n#include <cstring>\n\nint main() {\n    char name[16] = \"SIP\";\n    std::printf(\"sizeof=%zu strlen=%zu\\n\", sizeof(name), std::strlen(name)); // 16 vs 3\n    const char* p = name;\n    std::printf(\"sizeof(con tro)=%zu\\n\", sizeof(p));      // 8 trên máy 64-bit\n\n    char buf[8];\n    std::snprintf(buf, sizeof buf, \"%s-%d\", \"INVITE\", 200);  // không bao giờ tràn, luôn có '\\0'\n    std::printf(\"[%s]\\n\", buf);                            // bị cắt còn 7 ký tự\n}",
+   "output": "sizeof=16 strlen=3\nsizeof(con tro)=8\n[INVITE-]"
+  },
+  {
+   "type": "table",
+   "title": "Hàm chuỗi nguy hiểm và thay thế",
+   "head": [
+    "Hàm nguy hiểm",
+    "Vì sao",
+    "Dùng thay"
+   ],
+   "rows": [
+    [
+     "`gets`",
+     "không biết kích thước buffer nên luôn có thể tràn; đã bị bỏ khỏi C11 và C++14",
+     "`fgets(buf, sizeof buf, stdin)`, `std::getline`"
+    ],
+    [
+     "`strcpy`, `strcat`",
+     "không kiểm tra chỗ trống của buffer đích",
+     "`snprintf`, `std::string`"
+    ],
+    [
+     "`sprintf`",
+     "có thể ghi vượt buffer",
+     "`snprintf` (truyền kích thước)"
+    ],
+    [
+     "`scanf(\"%s\")`",
+     "không giới hạn độ dài",
+     "`scanf(\"%15s\", buf)` hoặc `fgets`"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "struct và typedef trong C",
+   "md": "- Trong C phải viết `struct Point p;`; muốn viết gọn `Point p;` thì `typedef struct { int x; int y; } Point;`.\n- Gán struct `a = b;` **chép toàn bộ byte** (copy nông): nếu trong struct có con trỏ thì hai struct cùng trỏ một chỗ.\n- Struct lớn thì truyền **con trỏ**: `void print(const struct Config* cfg)`, vừa không copy vừa không sửa được."
+  },
+  {
+   "type": "text",
+   "title": "Thao tác bit",
+   "md": "Mỗi bit là một cờ bật/tắt, hay gặp trong header gói tin và thanh ghi:\n- Bật bit n: `x |= (1u << n);`\n- Tắt bit n: `x &= ~(1u << n);`\n- Đảo bit n: `x ^= (1u << n);`\n- Kiểm tra bit n: `(x >> n) & 1u` hoặc `(x & (1u << n)) != 0`\n\nDùng **kiểu không dấu** (`unsigned`, `uint8_t`, `uint32_t`): dịch số âm sang phải cho kết quả tùy trình biên dịch, dịch trái làm tràn số có dấu là undefined behavior."
+  },
+  {
+   "type": "example",
+   "title": "Bật, tắt, đảo và kiểm tra cờ",
+   "code": "#include <cstdio>\n#include <cstdint>\n\nint main() {\n    std::uint8_t flags = 0;              // 8 cờ trong 1 byte\n    const int ACK = 0, SYN = 1, FIN = 2;\n    flags |= (1u << SYN);                // bật SYN   → 0000 0010\n    flags |= (1u << ACK);                // bật ACK   → 0000 0011\n    flags &= ~(1u << ACK);               // tắt ACK   → 0000 0010\n    flags ^= (1u << FIN);                // đảo FIN   → 0000 0110\n    std::printf(\"flags = 0x%02X\\n\", flags);\n    std::printf(\"SYN bat? %u, ACK bat? %u\\n\", (flags >> SYN) & 1u, (flags >> ACK) & 1u);\n}",
+   "output": "flags = 0x06\nSYN bat? 1, ACK bat? 0"
+  },
+  {
+   "type": "text",
+   "title": "Endianness và network byte order",
+   "md": "Số nhiều byte được lưu theo thứ tự nào trong bộ nhớ:\n- **Little-endian** (x86, phần lớn ARM): byte **nhỏ nhất đứng trước**.\n- **Big-endian**: byte **lớn nhất đứng trước**.\n\nGiao thức mạng thống nhất dùng **big-endian**, gọi là **network byte order**. Trước khi gửi, đổi số từ thứ tự của máy sang thứ tự mạng bằng `htonl` (32 bit) / `htons` (16 bit); khi nhận thì đổi ngược bằng `ntohl` / `ntohs`. Trên máy big-endian các hàm này không làm gì, nên code vẫn đúng ở mọi nơi."
+  },
+  {
+   "type": "diagram",
+   "title": "Số 0x01020304 trong bộ nhớ",
+   "art": " địa chỉ:        +0    +1    +2    +3\n little-endian:  04    03    02    01     (x86)\n big-endian:     01    02    03    04     (network byte order)"
+  },
+  {
+   "type": "example",
+   "title": "Đọc an toàn trường độ dài 4 byte từ buffer mạng",
+   "code": "#include <cstdio>\n#include <cstdint>\n#include <cstddef>\n#include <optional>\n\n// Đọc số 32-bit big-endian (network byte order) tại offset, có kiểm tra biên\nstd::optional<std::uint32_t> readU32BE(const std::uint8_t* buf, std::size_t len, std::size_t off) {\n    if (off > len || len - off < 4) return std::nullopt;   // không đủ 4 byte → không đọc\n    return (std::uint32_t(buf[off]) << 24) | (std::uint32_t(buf[off + 1]) << 16) |\n           (std::uint32_t(buf[off + 2]) << 8) | std::uint32_t(buf[off + 3]);\n}\n\nint main() {\n    const std::uint8_t packet[] = {0x01, 0x00, 0x00, 0x01, 0x2C, 0xFF};\n    auto len = readU32BE(packet, sizeof packet, 1);   // byte 1..4 = 00 00 01 2C\n    if (len) std::printf(\"length = %u\\n\", *len);         // 0x12C = 300\n    auto bad = readU32BE(packet, sizeof packet, 4);   // chỉ còn 2 byte\n    std::printf(\"doc o offset 4: %s\\n\", bad ? \"co\" : \"khong du du lieu\");\n}",
+   "output": "length = 300\ndoc o offset 4: khong du du lieu",
+   "note": "Ghép từng byte bằng phép dịch cho kết quả đúng trên mọi máy, không phụ thuộc endianness của máy đang chạy."
+  },
+  {
+   "type": "warn",
+   "title": "Đừng ép con trỏ buffer thành uint32_t*",
+   "md": "`uint32_t len = *(uint32_t*)(buf + off);` trông gọn nhưng có ba lỗi: địa chỉ có thể **không căn 4 byte**, vi phạm quy tắc **strict aliasing** (undefined behavior), và đọc theo **endianness của máy** chứ không phải thứ tự mạng. Cách đúng: kiểm tra độ dài, rồi ghép byte như trên, hoặc `memcpy` vào biến rồi `ntohl`."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "A C string is a char array that ends with a null terminator. strlen counts the characters before the terminator, while sizeof gives the size of the array, or of the pointer if I only have a char pointer. Functions like strcpy, sprintf and gets do not know the buffer size and can overflow, so I use snprintf, fgets or std::string. When I read numbers from a network buffer I first check that enough bytes are left, and I convert from network byte order, which is big-endian, with ntohl or by combining the bytes with shifts.",
+   "vi": "Chuỗi C là mảng char kết thúc bằng ký tự null. strlen đếm số ký tự trước ký tự kết thúc, còn sizeof cho kích thước mảng, hoặc kích thước con trỏ nếu tôi chỉ có char*. Các hàm như strcpy, sprintf và gets không biết kích thước buffer nên có thể tràn, vì vậy tôi dùng snprintf, fgets hoặc std::string. Khi đọc số từ buffer mạng, tôi kiểm tra còn đủ byte trước, rồi đổi từ network byte order, tức big-endian, bằng ntohl hoặc ghép các byte bằng phép dịch."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "`char s[10] = \"abc\";` thì `sizeof(s)` và `strlen(s)` bằng?",
+   "options": [
+    "10 và 3",
+    "4 và 3",
+    "3 và 3",
+    "10 và 10"
+   ],
+   "answer": 0,
+   "explain": "`sizeof` cho kích thước mảng (10), `strlen` đếm ký tự trước `\\0` (3)."
+  },
+  {
+   "q": "Thay thế an toàn cho `sprintf(buf, \"%s\", s)` là?",
+   "options": [
+    "`strcpy`",
+    "`snprintf(buf, sizeof buf, \"%s\", s)`",
+    "`gets`",
+    "`strcat`"
+   ],
+   "answer": 1,
+   "explain": "`snprintf` nhận kích thước buffer, không bao giờ ghi vượt và luôn thêm `\\0`."
+  },
+  {
+   "q": "Câu lệnh nào **tắt** bit thứ n của `x`?",
+   "options": [
+    "`x |= (1u << n);`",
+    "`x &= ~(1u << n);`",
+    "`x ^= (1u << n);`",
+    "`x >>= n;`"
+   ],
+   "answer": 1,
+   "explain": "`~(1u << n)` có mọi bit là 1 trừ bit n; AND với nó xóa đúng bit n."
+  },
+  {
+   "q": "Network byte order là?",
+   "options": [
+    "Little-endian",
+    "Big-endian",
+    "Tùy hệ điều hành",
+    "Tùy giao thức"
+   ],
+   "answer": 1,
+   "explain": "Byte lớn nhất đứng trước. Dùng `htonl/htons` khi gửi, `ntohl/ntohs` khi nhận."
+  },
+  {
+   "q": "Vì sao khai báo hàm thư viện C trong `extern \"C\"` khi dùng từ C++?",
+   "options": [
+    "Để hàm chạy nhanh hơn",
+    "Để C++ không đổi tên hàm (name mangling), linker tìm đúng tên",
+    "Để bật kiểm tra kiểu",
+    "Để hàm được inline"
+   ],
+   "answer": 1,
+   "explain": "Thiếu `extern \"C\"`, C++ tìm tên đã mangle và báo undefined reference."
+  }
+ ],
+ "cards": [
+  "jd-c-vs-cpp",
+  "jd-c-strings",
+  "jd-c-unsafe-funcs",
+  "jd-c-struct",
+  "jd-c-bits",
+  "jd-c-endianness",
+  "jd-c-parse-buffer"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/c/string/byte",
+  "https://en.cppreference.com/w/c/io/fprintf",
+  "https://en.cppreference.com/w/cpp/language/language_linkage",
+  "https://man7.org/linux/man-pages/man3/byteorder.3.html",
+  "https://en.cppreference.com/w/cpp/language/operator_arithmetic"
+ ]
+}

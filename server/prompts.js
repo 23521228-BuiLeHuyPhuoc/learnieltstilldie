@@ -180,17 +180,18 @@ const CPP_ENDAVA_ROLE = 'a C++ Software Developer Intern role at Endava (Ho Chi 
 // Thẻ theo JD Endava (id jd-*): hành vi, C, Linux, mạng, SIP, IMS, Diameter. Cùng track cpp nhưng không bó "chỉ C++".
 const JD_AREAS = {
   'jd-hr-': 'introduction, motivation (why Endava, why telecom/C++) and behavioral questions',
+  'jd-ps-': 'problem solving and production debugging scenarios at intern level (approaching an unseen coding problem step by step, investigating crashes/core dumps, memory growth/leaks, slowdowns, intermittent/race bugs)',
   'jd-c-': 'the C language for a C++ developer (C strings, malloc/free, structs, bit operations, parsing)',
-  'jd-linux-': 'everyday Linux and Git commands. This is a COMMAND question: the candidate should name the concrete commands and options that do the job; accept any equivalent command that works (e.g. pgrep instead of ps aux | grep)',
-  'jd-net-': 'basic networking theory only (TCP, UDP, SCTP, DNS); the JD lists it as a plus, so expect a short, simple explanation',
+  'jd-linux-': 'everyday Linux and Git commands (plus awk/sed, chown and basic Docker). This is a COMMAND question: the candidate should name the concrete commands and options that do the job; accept any equivalent command that works (e.g. pgrep instead of ps aux | grep)',
+  'jd-net-': 'basic networking theory only (OSI/TCP-IP layers, TCP vs UDP, 3-way handshake, flow vs congestion control, SCTP, socket call flow, DNS, HTTP/HTTPS, tcpdump/Wireshark); the JD lists it as a plus, so expect a short, simple explanation',
   'jd-sip-': 'basic SIP theory only (RFC 3261: what SIP is, main methods, response classes, a basic call); the JD lists it as a plus, so expect a short, simple explanation',
   'jd-ims-': 'basic IMS theory only (what IMS is, the P-/I-/S-CSCF roles, the HSS); the JD lists it as a plus, so expect a short, simple explanation',
   'jd-dia-': 'basic Diameter theory only (RFC 6733: what it is, AVPs, Result-Code, its use on Cx in IMS); the JD lists it as a plus, so expect a short, simple explanation',
 };
-// Thẻ C++ hỏi lệnh (g++, GDB) và thẻ thuật toán (5/12/2026, người học: "debug phải hỏi câu lệnh", "DSA phải nói thuật toán").
+// Thẻ C++ hỏi lệnh (g++, Make/CMake, GDB, Valgrind/ASan) và thẻ thuật toán (người học: "debug phải hỏi câu lệnh", "DSA phải nói thuật toán").
 function cppFocusRule(card) {
   const id = String((card && card.id) || '');
-  if (/^cpp-tools-/.test(id)) return '\nFOCUS: a COMMAND question about building and debugging C++ on Linux with g++ and GDB. The candidate should name the concrete commands and flags; accept equivalent commands that work. Do not expect build systems, sanitizers or other tools that the question does not ask for.';
+  if (/^cpp-tools-/.test(id)) return '\nFOCUS: a COMMAND question about building and debugging C++ on Linux (g++, Make/CMake, GDB, core dumps, Valgrind/AddressSanitizer). The candidate should name the concrete commands and options or concepts asked; accept equivalent commands that work. Do not expect unrelated tools that the question does not ask for.';
   if (/^cpp-algo-/.test(id)) return '\nFOCUS: an ALGORITHM question at intern level (LeetCode easy). The candidate should explain the idea step by step, give the time and space complexity, and name the C++ container or STL algorithm they would use. Accept any correct approach with correct complexity; a different valid approach is not a mistake.';
   return '';
 }
@@ -1508,29 +1509,29 @@ ${isStr(c.question) ? 'Judge the answer against exactly what this question asks:
 ${JSON.stringify(ref)}
 Student's answer:
 """${String(answer || '').slice(0, 3000)}"""
-GRADING RULES:
-- Judge understanding and correctness, not wording. Accept the student's own words, Vietnamese/English mixing, informal terms, typos and speech-to-text errors.
-- Be precise, not generous: an idea counts as "ok" only if the student actually STATES it (what it is and, when the key point says so, why or when). Only naming a term, a keyword without meaning, or a hint is "partial". Never give credit for something the student did not say.
+GRADING RULES (grade by meaning, not rigid wording; the learner prefers clear, encouraging mentoring):
+- Judge understanding by meaning, not wording: accept the student's own words, everyday analogies, Vietnamese/English mixing, informal terms, typos and speech-to-text errors. An idea counts as "ok" as soon as the core meaning is right at intern level; only mark "partial" when an essential piece of what was asked is unclear or half-stated, and "wrong" only for real technical errors.
 ${levelRule}${factRule}
-IDEA CHECK (the main part of the feedback, so the student learns every idea of a full answer):
+IDEA CHECK (keep feedback focused and easy to read):
 ${kps.map((k, i) => `  ${i + 1}. ${k}`).join('\n')}
 - "ideas": exactly ${kps.length || 'one'} item(s), one per key point above, same order. Each item:
   {"point": the idea in 4-12 ${LN} words (keep English technical terms),
-   "status": "ok" (clearly stated and correct) | "partial" (only mentioned, vague, or half of it) | "missing" (not in the answer) | "wrong" (the student said something incorrect about it) | "extra" (the question clearly does not ask for it and the student did not say it: still teach it, it never lowers the score),
+   "status": "ok" (core meaning stated clearly enough) | "partial" (only mentioned vaguely or misses half of what was asked) | "missing" (not in the answer) | "wrong" (the student said something factually incorrect about it) | "extra" (the question clearly does not ask for it and the student did not say it: still teach it briefly, it never lowers the score),
    "said": the exact phrase from the student's answer about this idea, copied word for word (max 20 words); "" when missing,
-   "explain_vi": teach this idea in 3-5 short ${LN} sentences, like a mentor: (1) for partial/wrong, start from what the student said and name exactly what was lacking or wrong; for ok, confirm in one sentence what was good; (2) state the idea fully and correctly; (3) say WHY it is so: the rule or mechanism behind it, or what goes wrong (bug, crash, wrong result) without it; (4) one concrete use case or tiny example. Gloss English terms the first time,
+   "explain_vi": 2-3 short, plain, readable ${LN} sentences: confirm briefly what was right for ok, or for partial/missing/wrong explain the core idea directly, WHY it matters (what goes wrong without it), and one concrete use case. Gloss English terms the first time,
    "say_en": ONE natural English sentence to say this idea in the interview}.
-- "score": integer 1-5, consistent with the idea check (5 = every idea ok and clearly explained; 4 = all ideas there, at most one partial or a small imprecision; 3 = about half the ideas (a partial counts as half), or an important idea missing or vague; 2 = mostly wrong or very vague, small correct piece; 1 = empty, off-topic, "I don't know" or wrong).
+- "score": integer 1-5, consistent with the idea check (5 = every asked idea ok in meaning; 4 = core ideas right with at most one partial or small imprecision; 3 = about half the ideas (a partial counts as half), or one important idea missing/vague; 2 = mostly wrong or very vague, small correct piece; 1 = empty, off-topic, "I don't know" or wrong).
 - ${MISTAKES_SPEC(codeLang, vi)}
-  In this task "mistakes" is ONLY for statements the student actually SAID that are factually wrong or would mislead the interviewer ("said" must be non-empty; kind "wrong" or "vague"), with a code example when it helps. Missing, incomplete or merely vague ideas are already explained in "ideas": never repeat them here. Usually 0-2 items; [] when nothing said is wrong.
-  Explain each mistake like a patient mentor talking to a stressed student who has the interview soon: start from exactly what they said, make the reason concrete, never vague (${vi ? '"chưa đủ ý"' : '"not complete"'} alone is not an explanation).
+  In this task "mistakes" is ONLY for statements the student actually SAID that are factually wrong or would mislead the interviewer ("said" must be non-empty; kind "wrong" or "vague"), with a code example when it helps. Missing or incomplete ideas are already explained in "ideas": never repeat them here. Usually 0-2 items; [] when nothing said is wrong.
+  Explain each mistake warmly and concretely in plain ${LN} without academic jargon (${vi ? '"chưa đủ ý"' : '"not complete"'} alone is not an explanation).
 - "english_fixes": ${vi ? '[] (the student answered in Vietnamese)' : 'up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English, "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty'}.
+- "fixed_answer": the student's own answer lightly edited in ${LN} (same language and voice they used), keeping every correct phrase they wrote, fixing any wrong statement, and weaving in the missing key idea(s) smoothly so they see how close they were; "" if empty, off-topic, or "I don't know".
 - ${betterRule}
 - "better_answer_vi": ${VI_ANSWER_RULE}.
-- "comment_vi": 1-2 short, encouraging, concrete ${LN} sentences: the overall verdict and the ONE thing to fix first.
+- "comment_vi": 1-2 short, encouraging, concrete ${LN} sentences: the overall verdict and the ONE thing to tighten first.
 ${explainRules(vi ? 'vi' : 'en', 'medium')}
 Return ONLY a JSON object:
-{"score": integer 1-5, "ideas": [{"point": string, "status": "ok"|"partial"|"missing"|"wrong"|"extra", "said": string, "explain_vi": string, "say_en": string}], "mistakes": [{"said": string, "kind": string, "why_vi": string, "fix_vi": string, "fix_en": string, "example": string}], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "better_answer_en": string, "better_answer_vi": string, "comment_vi": string}`;
+{"score": integer 1-5, "ideas": [{"point": string, "status": "ok"|"partial"|"missing"|"wrong"|"extra", "said": string, "explain_vi": string, "say_en": string}], "mistakes": [{"said": string, "kind": string, "why_vi": string, "fix_vi": string, "fix_en": string, "example": string}], "english_fixes": [{"said": string, "better": string, "why_vi": string}], "fixed_answer": string, "better_answer_en": string, "better_answer_vi": string, "comment_vi": string}`;
     },
     validate: out => {
       need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu kết quả chấm');
@@ -1556,6 +1557,7 @@ Return ONLY a JSON object:
           .filter(x => x && typeof x === 'object' && isStr(x.said) && isStr(x.better))
           .slice(0, 4)
           .map(x => ({ said: x.said.trim().slice(0, 300), better: x.better.trim().slice(0, 300), why_vi: isStr(x.why_vi) ? x.why_vi.trim().slice(0, 300) : '' })),
+        fixed_answer: isStr(out.fixed_answer) ? out.fixed_answer.trim().slice(0, 2000) : '',
         better_answer_en: out.better_answer_en.trim().slice(0, 1500),
         better_answer_vi: out.better_answer_vi.trim().slice(0, 2000),
         comment_vi: out.comment_vi.trim().slice(0, 600),
@@ -2773,6 +2775,38 @@ Return a JSON object:
         changes_vi,
         sources,
         reason_vi,
+      };
+    },
+  },
+
+  // Hỏi AI ngay trong bài Lý thuyết phỏng vấn C++ (#/ly-thuyet/bai/<id>)
+  theory_ask: {
+    tier: 'fast',
+    prompt: ({ lessonTitle, goals, sectionTitle, sectionText, history, question }) => {
+      const gList = arr(goals).filter(isStr).slice(0, 6).map(x => '- ' + x.trim()).join('\n');
+      const secBlock = isStr(sectionTitle) || isStr(sectionText)
+        ? `Current section: "${String(sectionTitle || '').trim().slice(0, 120)}"\n"""${String(sectionText || '').trim().slice(0, 1500)}"""\n`
+        : '';
+      const hist = arr(history).slice(-10).map(m => (m && m.role === 'user' ? 'Student: ' : 'Mentor: ') + String((m && m.text) || '').slice(0, 600)).join('\n');
+      return `${HEAD}
+You are a friendly senior C++ engineer mentoring a Vietnamese final-year student preparing for a C++ Software Developer Intern interview at Endava.
+Current theory lesson: "${String(lessonTitle || '').trim().slice(0, 160)}"
+${gList ? `Lesson goals:\n${gList}\n` : ''}${secBlock}${hist ? `Recent chat in this lesson:\n${hist}\n` : ''}Student's question:
+"""${String(question || '').trim().slice(0, 1000)}"""
+
+Rules:
+- Answer directly in plain, warm Vietnamese (keep standard C++/Linux/network English terms and give a quick Vietnamese gloss the first time).
+- Stay strictly accurate to C++17, Linux man pages, Git, RFCs, or the section excerpt above; if unsure, say so instead of guessing.
+- Keep it concise and easy to scan (2-5 short sentences or bullet points). If a small code example helps understanding, include at most ONE fenced code block (\`\`\`cpp or \`\`\`bash, max 12 lines with brief Vietnamese comments), never inline multi-line code.
+- End with an optional "follow_hint": ONE tiny Vietnamese self-check question to confirm the student grasped the point (or "" if not needed).
+Return ONLY a JSON object: {"reply": string, "follow_hint": string}`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object' && !Array.isArray(out), 'Thiếu câu trả lời lý thuyết');
+      need(isStr(out.reply), 'Thiếu nội dung trả lời');
+      return {
+        reply: out.reply.trim().slice(0, 6000),
+        follow_hint: isStr(out.follow_hint) ? out.follow_hint.trim().slice(0, 400) : '',
       };
     },
   },

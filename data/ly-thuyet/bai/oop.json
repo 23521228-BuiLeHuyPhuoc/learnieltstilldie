@@ -1,0 +1,153 @@
+{
+ "id": "oop",
+ "part": "oop",
+ "title": "OOP trong C++: 4 tính chất, struct vs class, thành phần vs kế thừa",
+ "minutes": 25,
+ "hook": "Vòng OOP bao giờ cũng bắt đầu bằng \"4 tính chất OOP là gì?\" rồi xoáy ngay vào khác biệt của C++: đóng gói, struct với class khác mỗi mặc định, khi nào dùng has-a thay cho is-a.",
+ "goals": [
+  "Trình bày gọn 4 tính chất OOP (đóng gói, trừu tượng, kế thừa, đa hình) kèm ví dụ C++",
+  "Phân biệt `struct` và `class` trong C++ (chỉ khác mặc định `public`/`private`)",
+  "Đọc đúng tác dụng của `public` / `protected` / `private` khi khai báo và khi kế thừa",
+  "Chọn composition (has-a) thay vì lạm dụng inheritance (is-a), hiểu khi nào dùng `friend`"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "4 tính chất OOP nhìn theo C++",
+   "md": "- **Đóng gói (Encapsulation)**: gom dữ liệu và hàm thao tác lên dữ liệu đó vào một lớp, che dữ liệu nội bộ bằng `private` và kiểm soát thay đổi qua hàm `public` để giữ bất biến (ví dụ số dư không âm).\n- **Trừu tượng (Abstraction)**: chỉ lộ giao diện tối thiểu người dùng cần (như hàm ảo thuần túy `virtual void send() = 0;`), giấu chi tiết cài đặt phía sau.\n- **Kế thừa (Inheritance)**: lớp con tái sử dụng và mở rộng lớp cha khi thật sự có quan hệ **is-a** (LoggerFile là một Logger).\n- **Đa hình (Polymorphism)**: gọi cùng một giao diện qua con trỏ/tham chiếu lớp cha (`Base*` / `Base&`) nhưng thực thi đúng hành vi của lớp con (đa hình động qua `virtual`), hoặc nạp chồng / template ở lúc biên dịch (đa hình tĩnh)."
+  },
+  {
+   "type": "table",
+   "title": "struct vs class và 3 mức truy cập",
+   "head": [
+    "So sánh",
+    "`struct`",
+    "`class`"
+   ],
+   "rows": [
+    [
+     "Mặc định thành viên",
+     "`public`",
+     "`private`"
+    ],
+    [
+     "Mặc định kế thừa",
+     "`public` (`struct B : A`)",
+     "`private` (`class B : A`)"
+    ],
+    [
+     "Khả năng (constructor, virtual, template)",
+     "Giống hệt nhau 100%",
+     "Giống hệt nhau 100%"
+    ],
+    [
+     "Thói quen dùng",
+     "Gói dữ liệu đơn giản ít bất biến (POD/DTO)",
+     "Kiểu có bất biến cần bảo vệ bằng `private`"
+    ]
+   ],
+   "note": "Không giống Java/C#: trong C++, `struct` vẫn có thể nằm trên heap hay stack, có constructor, destructor, hàm ảo bình thường."
+  },
+  {
+   "type": "text",
+   "title": "Kế thừa public / protected / private",
+   "md": "Khi viết `class Derived : <mức> Base`:\n- **`public` inheritance**: `public` và `protected` của `Base` giữ nguyên quyền ở `Derived`. Đây là quan hệ **is-a** (99% trường hợp dùng cái này).\n- **`protected` inheritance**: `public` của `Base` biến thành `protected` trong `Derived`.\n- **`private` inheritance**: mọi `public`/`protected` của `Base` thành `private` trong `Derived` (kế thừa phần cài đặt, bên ngoài không ép `Derived*` thành `Base*` được — thực tế hay thay bằng composition).\n\nThành viên `private` của lớp cha thì lớp con **không** truy cập trực tiếp được, bất kể kiểu kế thừa nào."
+  },
+  {
+   "type": "compare",
+   "title": "Composition (has-a) vs Kế thừa sai chỗ (is-a)",
+   "leftLabel": "Dễ kẹt: kế thừa chỉ để mượn code",
+   "rightLabel": "Thoáng hơn: Composition (has-a)",
+   "left": "// Engine không phải là \"loại\" của Car,\n// kế thừa public làm Car lộ cả API nội bộ của Engine!\nclass Car : public Engine {\npublic:\n    void drive() { start(); }\n};",
+   "right": "// Car CÓ một Engine (has-a): dễ thay Engine giả khi test\nclass Car {\n    Engine engine_;\npublic:\n    void drive() { engine_.start(); }\n};",
+   "note": "Câu nói kinh điển của lập trình hướng đối tượng: ưu tiên composition hơn inheritance; chỉ kế thừa `public` khi lớp con thay thế trọn vẹn được lớp cha (Liskov)."
+  },
+  {
+   "type": "text",
+   "title": "Hàm và lớp friend",
+   "md": "Khai báo `friend` bên trong lớp `A` cho phép một hàm bên ngoài hoặc lớp `B` truy cập thẳng thành viên `private`/`protected` của `A`.\n- Hay dùng nhất: nạp chồng toán tử đối xứng như `operator<<` (in log struct ra `std::ostream`) hoặc cặp lớp gắn chặt nhau (ví dụ lớp cha và lớp test/node nội bộ).\n- Đặc điểm: **không đối xứng** (A coi B là friend không có nghĩa B coi A là friend) và **không kế thừa**."
+  },
+  {
+   "type": "example",
+   "title": "Đóng gói, friend operator<< và composition chạy thật",
+   "code": "#include <iostream>\n#include <string>\n\nstruct Port {          // mặc định public\n    int number = 5060;\n};\n\nclass SipClient {      // mặc định private: bảo vệ state\n    std::string host_;\n    Port port_;        // composition: SipClient có một Port\npublic:\n    SipClient(std::string h, int p) : host_(std::move(h)), port_{p} {}\n    friend std::ostream& operator<<(std::ostream& os, const SipClient& c) {\n        return os << c.host_ << \":\" << c.port_.number;\n    }\n};\n\nint main() {\n    SipClient cli(\"ims.local\", 5061);\n    std::cout << \"Client = \" << cli << \"\\n\";\n}",
+   "output": "Client = ims.local:5061"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "In C++, struct and class differ only in their default access and inheritance visibility: public for struct, private for class. When I design classes, I hide internal state in private to keep invariants safe, use public inheritance only for true is-a relationships, and prefer composition when an object simply uses another component.",
+   "vi": "Trong C++, struct và class chỉ khác mỗi mặc định truy cập và mặc định kế thừa: public cho struct, private cho class. Khi thiết kế lớp, tôi giấu trạng thái nội bộ vào private để giữ bất biến, chỉ dùng kế thừa public cho quan hệ is-a thật sự, và ưu tiên composition khi một đối tượng chỉ dùng thành phần khác."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Trong C++, `struct A` và `class A` khác nhau ở điểm nào?",
+   "options": [
+    "`struct` nằm trên stack, `class` nằm trên heap",
+    "`struct` không có constructor hay hàm ảo",
+    "Chỉ khác mặc định truy cập thành viên và kế thừa (`public` vs `private`)",
+    "`struct` nhanh hơn `class`"
+   ],
+   "answer": 2,
+   "explain": "Trong C++, `struct` và `class` tạo ra cùng mã máy và có đủ tính năng như nhau, chỉ khác mặc định `public`/`private`."
+  },
+  {
+   "q": "Khi nào nên dùng Composition (chứa thành viên) thay vì Inheritance?",
+   "options": [
+    "Khi lớp con là một trường hợp đặc biệt của lớp cha (is-a)",
+    "Khi lớp chỉ cần dùng lại chức năng của lớp khác (has-a) và muốn dễ đổi khi test",
+    "Khi muốn override hàm `virtual` của lớp cha",
+    "Khi lớp không có hàm `private`"
+   ],
+   "answer": 1,
+   "explain": "Composition giảm phụ thuộc chặt, không lộ API dư thừa của lớp kia và thay component dễ dàng."
+  },
+  {
+   "q": "Khai báo `friend class B;` trong lớp `A` giúp gì?",
+   "options": [
+    "`A` truy cập được thành viên `private` của `B`",
+    "`B` và lớp con của `B` truy cập được thành viên `private` của `A`",
+    "Riêng lớp `B` truy cập được thành viên `private`/`protected` của `A`",
+    "`B` tự động kế thừa `A`"
+   ],
+   "answer": 2,
+   "explain": "Quan hệ `friend` không có tính đối xứng và không có tính kế thừa cho lớp con của `B`."
+  },
+  {
+   "q": "Viết `class Derived : Base {};` (không ghi gì trước `Base`) là kiểu kế thừa nào?",
+   "options": [
+    "`public`",
+    "`protected`",
+    "`private`",
+    "Lỗi biên dịch"
+   ],
+   "answer": 2,
+   "explain": "Với `class`, mặc định kế thừa là `private`; muốn kế thừa `public` phải viết rõ `class Derived : public Base`."
+  },
+  {
+   "q": "Tính đóng gói (encapsulation) nhằm mục tiêu chính nào?",
+   "options": [
+    "Chạy chương trình đa luồng nhanh hơn",
+    "Gom dữ liệu và hành vi lại, giấu phần nội bộ để bảo vệ bất biến dữ liệu",
+    "Giúp mọi hàm đều truy cập mọi biến",
+    "Giảm kích thước file thực thi"
+   ],
+   "answer": 1,
+   "explain": "Che dữ liệu nội bộ qua `private` buộc bên ngoài đi qua phương thức kiểm tra hợp lệ của lớp."
+  }
+ ],
+ "cards": [
+  "cpp-core-struct-class",
+  "cpp-oop-pillars",
+  "cpp-oop-inheritance-access",
+  "cpp-oop-composition",
+  "cpp-class-friend"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/class",
+  "https://en.cppreference.com/w/cpp/language/access",
+  "https://en.cppreference.com/w/cpp/language/derived_class",
+  "https://en.cppreference.com/w/cpp/language/friend"
+ ]
+}

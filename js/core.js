@@ -8298,13 +8298,14 @@
     { id: 'cpp-algo', prefix: 'cpp-algo-', title: 'Thuật toán (DSA): giải thích cách làm', group: 'C++ (Endava)', track: 'cpp' },
     { id: 'cpp-err', prefix: 'cpp-err-', title: 'Ngoại lệ & xử lý lỗi', group: 'C++ (Endava)', track: 'cpp' },
     { id: 'cpp-conc', prefix: 'cpp-conc-', title: 'Đa luồng', group: 'C++ (Endava)', track: 'cpp' },
-    { id: 'cpp-tools', prefix: 'cpp-tools-', title: 'Lệnh build & debug (g++, GDB)', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-tools', prefix: 'cpp-tools-', title: 'Lệnh build & debug (g++, Make/CMake, GDB, Valgrind)', group: 'C++ (Endava)', track: 'cpp' },
     // Theo JD Endava (Software Developer Intern C++, nhóm CSCF/IMS, đăng 30/11/2026): C, Linux, mạng, SIP/IMS/Diameter, hành vi. Cùng track cpp.
     // 5/12/2026: Linux/Git và g++/GDB hỏi lệnh cụ thể; mạng, SIP, IMS, Diameter là "a plus" trong JD nên chỉ còn vài câu lý thuyết cơ bản.
     { id: 'jd-hr', prefix: 'jd-hr-', title: 'Giới thiệu, Why Endava & câu hỏi hành vi', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
+    { id: 'jd-ps', prefix: 'jd-ps-', title: 'Giải quyết vấn đề & tình huống debug', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
     { id: 'jd-c', prefix: 'jd-c-', title: 'C cho người viết C++ (chuỗi, bộ nhớ, struct, bit)', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
     { id: 'jd-linux', prefix: 'jd-linux-', title: 'Lệnh Linux & Git', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
-    { id: 'jd-net', prefix: 'jd-net-', title: 'Mạng cơ bản: TCP, UDP, SCTP, DNS', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
+    { id: 'jd-net', prefix: 'jd-net-', title: 'Mạng cơ bản: TCP/IP, socket, DNS, HTTP', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
     { id: 'jd-sip', prefix: 'jd-sip-', title: 'SIP cơ bản', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
     { id: 'jd-ims', prefix: 'jd-ims-', title: 'IMS & CSCF cơ bản', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
     { id: 'jd-dia', prefix: 'jd-dia-', title: 'Diameter cơ bản', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
@@ -8341,7 +8342,7 @@
   }
   // Track thẻ của một lượt luyện: 'cpp' (trộn C++ hoặc một chủ đề C++) hay 'cv'
   function cvDrillTrack(topicId) {
-    if (topicId === CV_DRILL_CPP || topicId === CV_REVIEW_CPP) return 'cpp';
+    if (topicId === CV_DRILL_CPP || topicId === CV_REVIEW_CPP || ltParseTopic(topicId)) return 'cpp';
     if (topicId === CV_DRILL_ALL || topicId === CV_REVIEW_CV) return 'cv';
     return cvTopicTrack(cvTopicById(topicId));
   }
@@ -8437,6 +8438,192 @@
     days[k] = (days[k] || 0) + 1;
     return { days };
   }
+
+  // ---------- Lý thuyết phỏng vấn C++ (#/ly-thuyet, 5/12/2026) ----------
+  // Người học: "câu hỏi phỏng vấn chưa có phần lý thuyết để học". Mỗi bài (data/ly-thuyet) gồm lý thuyết + ví dụ code,
+  // hỏi AI, kiểm tra nhanh (trắc nghiệm, vào hộp ôn như mọi mục khác) và các câu hỏi phỏng vấn của bài (thẻ track cpp,
+  // trả lời rồi chấm ở màn Luyện của tab Phỏng vấn theo CV với topic 'bai:<id>' = câu chưa luyện, 'on-bai:<id>' = câu cần ôn).
+  // S.lyThuyet = { lessons: { [id]: { opened, read, quiz: { correct, total, wrong, day }, srs } }, chat: { [id]: [{ role, text, sec }] } }
+  const LT_DRILL_NEW = 'bai:';
+  const LT_DRILL_ON = 'on-bai:';
+  const LT_CHAT_MAX = 20;
+  const ltIdOk = id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(id);
+  // 'bai:con-tro' → { mode: 'new', lessonId: 'con-tro' }; 'on-bai:con-tro' → { mode: 'on', … }; còn lại null
+  function ltParseTopic(topicId) {
+    const s = typeof topicId === 'string' ? topicId : '';
+    const on = s.startsWith(LT_DRILL_ON);
+    const id = on ? s.slice(LT_DRILL_ON.length) : s.startsWith(LT_DRILL_NEW) ? s.slice(LT_DRILL_NEW.length) : '';
+    return ltIdOk(id) ? { mode: on ? 'on' : 'new', lessonId: id } : null;
+  }
+  function blankLyThuyet() { return { lessons: {}, chat: {} }; }
+  function normalizeLyThuyet(raw) {
+    const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    const lessons = {};
+    const src = (r.lessons && typeof r.lessons === 'object' && !Array.isArray(r.lessons)) ? r.lessons : {};
+    Object.keys(src).filter(ltIdOk).forEach(id => {
+      const e = src[id] && typeof src[id] === 'object' ? src[id] : {};
+      const o = {};
+      if (isDay(e.opened)) o.opened = e.opened;
+      if (isDay(e.read)) o.read = e.read;
+      if (e.quiz && typeof e.quiz === 'object') {
+        const total = Math.max(0, Math.round(Number(e.quiz.total) || 0));
+        const wrong = Array.isArray(e.quiz.wrong) ? e.quiz.wrong.map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < total) : [];
+        o.quiz = { correct: Math.max(0, Math.min(total, Math.round(Number(e.quiz.correct) || 0))), total, wrong: Array.from(new Set(wrong)), day: isDay(e.quiz.day) ? e.quiz.day : '' };
+      }
+      if (e.srs && typeof e.srs === 'object' && e.srs.box >= 1 && e.srs.box <= 5 && isDay(e.srs.due)) o.srs = Object.assign({}, e.srs);
+      lessons[id] = o;
+    });
+    const chat = {};
+    const csrc = (r.chat && typeof r.chat === 'object' && !Array.isArray(r.chat)) ? r.chat : {};
+    Object.keys(csrc).filter(ltIdOk).forEach(id => {
+      const list = (Array.isArray(csrc[id]) ? csrc[id] : [])
+        .filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string' && m.text.trim())
+        .map(m => Object.assign({ role: m.role, text: m.text.slice(0, 6000) }, typeof m.sec === 'string' && m.sec ? { sec: m.sec.slice(0, 120) } : {}, m.err ? { err: true } : {}))
+        .slice(-LT_CHAT_MAX);
+      if (list.length) chat[id] = list;
+    });
+    return { lessons, chat };
+  }
+  const ltEntry = (lt, id) => (lt && lt.lessons && lt.lessons[id]) || {};
+  function ltWithLesson(lt, id, patch) {
+    const base = normalizeLyThuyet(lt);
+    if (!ltIdOk(id)) return base;
+    base.lessons[id] = Object.assign({}, base.lessons[id] || {}, patch);
+    return base;
+  }
+  function ltMarkOpened(lt, id, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    return ltEntry(lt, id).opened ? normalizeLyThuyet(lt) : ltWithLesson(lt, id, { opened: k });
+  }
+  function ltMarkRead(lt, id, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const e = ltEntry(lt, id);
+    return ltWithLesson(lt, id, { opened: e.opened || k, read: k });
+  }
+  // Điểm hộp của một lượt kiểm tra nhanh: đúng hết 5, sai ≤ 1/4 là 4, sai ≤ 1/2 là 3, còn lại 2
+  function ltQuizQuality(correct, total) {
+    const t = Math.max(0, Math.round(Number(total) || 0));
+    if (!t) return 0;
+    const r = Math.max(0, Math.min(t, Math.round(Number(correct) || 0))) / t;
+    return r >= 1 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : 2;
+  }
+  // Ghi một lượt kiểm tra nhanh (làm cả bài hoặc ôn lại): wrong = chỉ số câu còn sai sau lượt này.
+  // Điểm hộp tính theo số câu sai còn lại trên tổng số câu của bài.
+  function ltRecordQuiz(lt, id, wrong, total, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const t = Math.max(0, Math.round(Number(total) || 0));
+    if (!ltIdOk(id) || !t) return normalizeLyThuyet(lt);
+    const w = Array.from(new Set((Array.isArray(wrong) ? wrong : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < t)));
+    const correct = t - w.length;
+    const e = ltEntry(lt, id);
+    return ltWithLesson(lt, id, {
+      opened: e.opened || k,
+      quiz: { correct, total: t, wrong: w, day: k },
+      srs: srsRecord(e.srs, ltQuizQuality(correct, t), k),
+    });
+  }
+  // 'new' (chưa mở), 'doing' (đã mở, chưa làm kiểm tra nhanh), 'done' (đã làm đủ kiểm tra nhanh, hoặc bài không có trắc nghiệm mà đã đọc xong)
+  function ltLessonStatus(lt, lesson) {
+    const id = lesson && typeof lesson === 'object' ? lesson.id : lesson;
+    const e = ltEntry(lt, id);
+    const quizN = lesson && typeof lesson === 'object' ? Math.round(Number(lesson.quiz) || 0) : 0;
+    if (e.quiz && e.quiz.total) return 'done';
+    if (!quizN && e.read) return 'done';
+    return e.opened || e.read ? 'doing' : 'new';
+  }
+  // Câu phỏng vấn của một bài: tổng, đã luyện, điểm TB lần gần nhất, cần ôn, chưa luyện
+  function ltCardStats(cardIds, cards, concepts, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    const have = new Set((Array.isArray(cards) ? cards : []).filter(c => c && c.id).map(c => c.id));
+    const ids = (Array.isArray(cardIds) ? cardIds : []).filter(id => have.has(id));
+    let practiced = 0, sum = 0, due = 0;
+    ids.forEach(id => {
+      const st = ivCardState(cmap[id], k);
+      if (st && st.n) { practiced++; sum += st.last; }
+      if (ivStateReviewReason(st, k)) due++;
+    });
+    return { total: ids.length, practiced, fresh: ids.length - practiced, due, avg: practiced ? Math.round(sum / practiced * 10) / 10 : null };
+  }
+  const ltIndexLessons = index => (index && Array.isArray(index.lessons) ? index.lessons : []).filter(l => l && ltIdOk(l.id));
+  // Tổng quan module: số bài xong/đang học theo phần, dải hộp của kiểm tra nhanh, số bài cần ôn
+  function ltStats(index, lt, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const lessons = ltIndexLessons(index);
+    const parts = (index && Array.isArray(index.parts) ? index.parts : []).map(p => {
+      const ls = lessons.filter(l => l.part === p.id);
+      return { id: p.id, title: p.title, total: ls.length, done: ls.filter(l => ltLessonStatus(lt, l) === 'done').length };
+    });
+    const st = lessons.map(l => ltLessonStatus(lt, l));
+    const srsList = lessons.map(l => ltEntry(lt, l.id).srs).filter(Boolean);
+    return {
+      total: lessons.length,
+      done: st.filter(s => s === 'done').length,
+      doing: st.filter(s => s === 'doing').length,
+      parts,
+      hop: srsBoxCounts(srsList),
+      quizDue: lessons.filter(l => srsReviewReason(ltEntry(lt, l.id).srs, k)).length,
+    };
+  }
+  // Ôn tập của module: bài có kiểm tra nhanh đến hạn hoặc còn yếu, và bài có câu phỏng vấn đến hạn hoặc còn yếu.
+  // Trả [{ lesson, quizReason, srs, wrong, cardsDue, reason }], đến hạn trước, hộp thấp trước.
+  function ltReviewList(index, lt, cards, concepts, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const out = [];
+    ltIndexLessons(index).forEach(l => {
+      const e = ltEntry(lt, l.id);
+      const quizReason = srsReviewReason(e.srs, k);
+      const cs = ltCardStats(l.cards, cards, concepts, k);
+      if (!quizReason && !cs.due) return;
+      out.push({ lesson: l, quizReason, srs: e.srs || null, wrong: e.quiz ? e.quiz.wrong.length : 0, cardsDue: cs.due, reason: quizReason || 'den-han' });
+    });
+    return out.sort((a, b) =>
+      (a.reason === b.reason ? 0 : a.reason === 'den-han' ? -1 : 1) ||
+      ((a.srs ? a.srs.box : 9) - (b.srs ? b.srs.box : 9)) || (b.cardsDue - a.cardsDue));
+  }
+  // Chọn n câu phỏng vấn của một bài cho màn Luyện. mode 'new': chỉ câu chưa luyện (theo thứ tự trong bài);
+  // mode 'on': chỉ câu đến hạn hoặc còn yếu (chưa làm hôm nay trước). firstId (câu được bấm) luôn đứng đầu.
+  function ltDrillPick(cards, concepts, cardIds, mode, n, today, firstId) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const want = Math.max(1, Math.round(Number(n) || 5));
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    const byId = new Map((Array.isArray(cards) ? cards : []).filter(c => c && c.id).map(c => [c.id, c]));
+    const pool = (Array.isArray(cardIds) ? cardIds : []).map(id => byId.get(id)).filter(Boolean);
+    const out = [];
+    const seen = new Set();
+    const add = c => { if (out.length < want && c && !seen.has(c.id)) { seen.add(c.id); out.push(c.id); } };
+    if (firstId) add(pool.find(c => c.id === firstId));
+    if (mode === 'on') {
+      const list = pool.map(c => ({ c, st: ivCardState(cmap[c.id], k) })).filter(x => ivStateReviewReason(x.st, k));
+      list.filter(x => x.st.day !== k).forEach(x => add(x.c));
+      list.filter(x => x.st.day === k).forEach(x => add(x.c));
+      return out;
+    }
+    pool.filter(c => { const st = ivCardState(cmap[c.id], k); return !st || !st.n; }).forEach(add);
+    return out;
+  }
+  // Bài nên học tiếp: bài đang học dở đầu tiên, nếu không có thì bài chưa mở đầu tiên (theo thứ tự trong index)
+  function ltNextLesson(index, lt) {
+    const lessons = ltIndexLessons(index);
+    return lessons.find(l => ltLessonStatus(lt, l) === 'doing') || lessons.find(l => ltLessonStatus(lt, l) === 'new') || null;
+  }
+  // Bài lý thuyết dạy một câu phỏng vấn (bài đầu tiên có thẻ đó)
+  function ltLessonOfCard(index, cardId) {
+    return ltIndexLessons(index).find(l => Array.isArray(l.cards) && l.cards.includes(cardId)) || null;
+  }
+  // Thêm tin nhắn vào khung Hỏi AI của một bài (giữ LT_CHAT_MAX tin gần nhất)
+  function ltChatAppend(lt, id, msgs) {
+    const base = normalizeLyThuyet(lt);
+    if (!ltIdOk(id)) return base;
+    const add = (Array.isArray(msgs) ? msgs : [msgs]).filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string' && m.text.trim());
+    base.chat[id] = (base.chat[id] || []).concat(add.map(m => Object.assign({ role: m.role, text: m.text.slice(0, 6000) }, m.sec ? { sec: String(m.sec).slice(0, 120) } : {}, m.err ? { err: true } : {}))).slice(-LT_CHAT_MAX);
+    return base;
+  }
+  function ltChatClear(lt, id) {
+    const base = normalizeLyThuyet(lt);
+    delete base.chat[id];
+    return base;
+  }
   // ---------- Phỏng vấn thử Endava (#/phong-van-cv/thu) ----------
   // Chương trình một buổi như thật: mở đầu → 3 câu C++ → 1 câu thuật toán → 1 câu lệnh Linux/Git/GDB → 1 câu C hoặc mạng/viễn thông
   // → hành vi → "bạn có câu hỏi gì". (5/12/2026, người học: SIP/IMS/Diameter/mạng là "a plus" trong JD nên chỉ hỏi sơ sơ một câu.)
@@ -8449,7 +8636,7 @@
     { part: 'dsa', prefixes: ['cpp-algo-'], n: 1 },
     { part: 'cmd', prefixes: ['jd-linux-', 'cpp-tools-'], n: 1 },
     { part: 'jd', prefixes: ['jd-c-', 'jd-net-', 'jd-sip-', 'jd-ims-', 'jd-dia-'], n: 1 },
-    { part: 'hr', ids: ['jd-hr-bug-story', 'jd-hr-teamwork', 'jd-hr-stuck', 'jd-hr-learn-fast', 'jd-hr-ai-tools', 'jd-hr-agile'] },
+    { part: 'hr', ids: ['jd-hr-bug-story', 'jd-hr-teamwork', 'jd-hr-stuck', 'jd-hr-learn-fast', 'jd-hr-ai-tools', 'jd-hr-agile', 'jd-ps-approach', 'jd-ps-crash', 'jd-ps-memory-growth', 'jd-ps-slow', 'jd-ps-intermittent'] },
     { part: 'close', ids: ['jd-hr-questions'] },
   ];
   function mockHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -8499,7 +8686,7 @@
   // 'jd' (C, mạng, viễn thông), 'hr' (hành vi)
   function mockPartOfCard(cardId) {
     const id = String(cardId || '');
-    if (id.startsWith('jd-hr-')) return 'hr';
+    if (id.startsWith('jd-hr-') || id.startsWith('jd-ps-')) return 'hr';
     if (id.startsWith('jd-linux-') || id.startsWith('cpp-tools-')) return 'cmd';
     if (id.startsWith('cpp-algo-')) return 'dsa';
     if (id.startsWith('jd-')) return 'jd';
@@ -8665,6 +8852,7 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
+    LT_DRILL_NEW, LT_DRILL_ON, LT_CHAT_MAX, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;

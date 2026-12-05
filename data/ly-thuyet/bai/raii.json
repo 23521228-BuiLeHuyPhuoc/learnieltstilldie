@@ -1,0 +1,144 @@
+{
+ "id": "raii",
+ "part": "oop",
+ "title": "RAII & Smart Pointers: unique_ptr, shared_ptr, weak_ptr",
+ "minutes": 25,
+ "hook": "Tại sao code C++ hiện đại hầu như không bao giờ gõ `delete`? Mọi bí mật nằm ở RAII và 3 smart pointer trong header `<memory>`.",
+ "goals": [
+  "Giải thích RAII (Resource Acquisition Is Initialization) cho bộ nhớ, file, mutex, socket",
+  "Chọn đúng `unique_ptr` (mặc định), `shared_ptr` (chia sẻ đếm tham chiếu), `weak_ptr` (phá vòng lặp)",
+  "Giải thích 2 lợi ích của `std::make_unique` / `std::make_shared` so với `new` trực tiếp",
+  "Biết khi nào vẫn dùng con trỏ thô (chỉ để quan sát / không sở hữu)"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "RAII: Gắn tài nguyên vào vòng đời đối tượng",
+   "md": "**RAII (Resource Acquisition Is Initialization)** là kỹ thuật cốt lõi của C++: cấp phát hoặc lấy tài nguyên (bộ nhớ heap, file descriptor, mutex, socket) trong **constructor**, và trả lại nó trong **destructor**.\nVì C++ đảm bảo destructor của biến cục bộ **luôn chạy** khi thoát scope (dù `return` sớm hay ném ngoại lệ), tài nguyên không bao giờ bị quên giải phóng. Ví dụ chuẩn trong STL: `std::vector`, `std::unique_ptr`, `std::lock_guard`, `std::fstream`."
+  },
+  {
+   "type": "table",
+   "title": "So sánh 3 Smart Pointer & Con trỏ thô",
+   "head": [
+    "Loại",
+    "Quyền sở hữu",
+    "Chi phí & Khi nào dùng"
+   ],
+   "rows": [
+    [
+     "`std::unique_ptr<T>`",
+     "**Độc quyền (1 chủ)**, không copy được, chỉ `std::move`",
+     "Chi phí = **0** so với con trỏ thô! Lựa chọn mặc định cho tài nguyên đơn lẻ trên heap."
+    ],
+    [
+     "`std::shared_ptr<T>`",
+     "**Chia sẻ nhiều chủ**, dùng reference counting nguyên tử",
+     "Giữ control block đếm `strong_count` và `weak_count`. Tốn bộ nhớ và đếm nguyên tử khi copy/hủy."
+    ],
+    [
+     "`std::weak_ptr<T>`",
+     "**Không sở hữu** (chỉ quan sát đối tượng của `shared_ptr`)",
+     "Dùng `lock()` để kiểm tra còn sống hay không và lấy tạm `shared_ptr`; dùng phá vòng tham chiếu `shared_ptr`!"
+    ],
+    [
+     "Con trỏ thô `T*` / tham chiếu `T&`",
+     "**Không sở hữu** trong C++ hiện đại",
+     "Chỉ mượn để đọc/truyền vào hàm; không bao giờ gọi `delete` trên đó."
+    ]
+   ]
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy vòng lặp shared_ptr (reference cycle)",
+   "md": "Nếu đối tượng `A` giữ `shared_ptr<B>` và `B` lại giữ `shared_ptr<A>`, khi biến bên ngoài biến mất cả hai vẫn có `use_count == 1` → destructor **không bao giờ chạy** → rò bộ nhớ thật!\nCách phá vòng: cho một chiều (như con trỏ ngược về node cha hoặc listener/cache) giữ **`std::weak_ptr`** thay vì `shared_ptr`."
+  },
+  {
+   "type": "text",
+   "title": "Tại sao ưu tiên std::make_unique và std::make_shared?",
+   "md": "1. **Tránh rò bộ nhớ khi đánh giá biểu thức (exception safety)**: ở biểu thức như `fn(shared_ptr<A>(new A), mayThrow())`, trước C++17 nếu `new A` chạy trước rồi `mayThrow()` ném lỗi trước khi gói vào `shared_ptr` thì rò bộ nhớ. `make_unique` / `make_shared` đóng gói nguyên tử ngay từ đầu.\n2. **`make_shared` chỉ cấp phát heap 1 lần duy nhất** cho cả đối tượng và control block (gồm bộ đếm tham chiếu), thay vì 2 lần `new` riêng lẻ.\n3. Gọn code: không gõ lặp tên kiểu hai lần và không có chữ `new` trần trong logic chính."
+  },
+  {
+   "type": "example",
+   "title": "unique_ptr, shared_ptr và weak_ptr phá vòng lặp",
+   "code": "#include <iostream>\n#include <memory>\n\nstruct Node {\n    int id;\n    std::shared_ptr<Node> next;\n    std::weak_ptr<Node> parent; // weak_ptr tránh vòng giữ ref count = 1\n    explicit Node(int i) : id(i) {}\n    ~Node() { std::cout << \"Huy Node \" << id << \"\\n\"; }\n};\n\nint main() {\n    auto p = std::make_unique<int>(42);\n    auto p2 = std::move(p); // chuyển quyền sở hữu\n    std::cout << \"p=\" << (p ? \"con\" : \"null\") << \", *p2=\" << *p2 << \"\\n\";\n\n    auto a = std::make_shared<Node>(1);\n    auto b = std::make_shared<Node>(2);\n    a->next = b;\n    b->parent = a;          // không làm use_count của a tăng\n    std::cout << \"a count=\" << a.use_count() << \", b count=\" << b.use_count() << \"\\n\";\n    if (auto locked = b->parent.lock()) {\n        std::cout << \"parent id=\" << locked->id << \"\\n\";\n    }\n}",
+   "output": "p=null, *p2=42\na count=1, b count=2\nparent id=1\nHuy Node 1\nHuy Node 2"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "RAII ties a resource lifetime to a stack object, so the destructor automatically cleans it up when leaving the scope, even if an exception happens. I default to std::unique_ptr because it enforces single ownership with zero overhead, use std::shared_ptr only when multiple owners genuinely share lifetime, and use std::weak_ptr to break reference cycles. Preferring make_unique and make_shared keeps raw new out of application code and lets make_shared combine object and control block in a single allocation.",
+   "vi": "RAII gắn vòng đời tài nguyên với đối tượng trên stack, nên destructor tự động dọn dẹp khi ra khỏi scope, kể cả khi có ngoại lệ. Tôi mặc định dùng std::unique_ptr vì sở hữu độc quyền mà chi phí bằng không, chỉ dùng std::shared_ptr khi nhiều chủ thật sự cùng chia sẻ vòng đời, và dùng std::weak_ptr để phá vòng tham chiếu. Ưu tiên make_unique và make_shared giúp tránh viết new trực tiếp và cho phép make_shared gom cấp phát trong một lần."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Smart pointer nào nên chọn làm mặc định khi sở hữu một đối tượng trên heap?",
+   "options": [
+    "`std::shared_ptr`",
+    "`std::unique_ptr`",
+    "`std::weak_ptr`",
+    "Con trỏ thô `new`/`delete`"
+   ],
+   "answer": 1,
+   "explain": "`unique_ptr` diễn đạt rõ quyền sở hữu duy nhất, kích thước và tốc độ y hệt con trỏ thô."
+  },
+  {
+   "q": "`std::weak_ptr` giải quyết vấn đề gì của `std::shared_ptr`?",
+   "options": [
+    "Giảm thời gian biên dịch",
+    "Phá vòng tham chiếu vòng khiến `use_count` không bao giờ về 0",
+    "Cho phép chỉnh sửa biến `const`",
+    "Chuyển sở hữu sang luồng khác"
+   ],
+   "answer": 1,
+   "explain": "`weak_ptr` không tăng strong reference count; khi hết chủ `shared_ptr`, đối tượng vẫn được giải phóng."
+  },
+  {
+   "q": "Tại sao `std::make_shared<T>(...)` nhanh hơn `std::shared_ptr<T>(new T(...))`?",
+   "options": [
+    "Bỏ qua constructor của T",
+    "Gom cả đối tượng T và control block vào chung 1 lần cấp phát bộ nhớ",
+    "Không dùng mutex hoặc đếm nguyên tử",
+    "Đưa đối tượng lên stack"
+   ],
+   "answer": 1,
+   "explain": "Dùng `new T` riêng tốn 2 lần xin cấp phát heap: 1 cho T, 1 cho control block."
+  },
+  {
+   "q": "Muốn truy cập đối tượng đang được `std::weak_ptr<T> w` trỏ tới một cách an toàn, ta làm gì?",
+   "options": [
+    "Gọi `*w` trực tiếp",
+    "Gọi `w.lock()` để lấy `shared_ptr<T>` rồi kiểm tra khác null",
+    "Dùng `delete w`",
+    "Ép sang `unique_ptr`"
+   ],
+   "answer": 1,
+   "explain": "`lock()` kiểm tra đối tượng còn sống và tạm thời tăng reference count một cách an toàn đa luồng."
+  },
+  {
+   "q": "Khi truyền một đối tượng đang do `unique_ptr` quản lý cho hàm **chỉ đọc/dùng tạm mà không nhận quyền sở hữu**, nên truyền tham số kiểu gì?",
+   "options": [
+    "`std::unique_ptr<T>` theo giá trị",
+    "`std::shared_ptr<T>`",
+    "`const T&` hoặc con trỏ thô `T*` (nếu có thể null)",
+    "`void*`"
+   ],
+   "answer": 2,
+   "explain": "Con trỏ thô hoặc tham chiếu mượn từ `p.get()` / `*p` diễn đạt \"không sở hữu\", gọn và không phụ thuộc kiểu smart pointer."
+  }
+ ],
+ "cards": [
+  "cpp-mem-raii",
+  "cpp-mem-unique-ptr",
+  "cpp-mem-shared-ptr",
+  "cpp-mem-weak-ptr",
+  "cpp-mem-make-functions",
+  "cpp-mem-raw-pointers"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/raii",
+  "https://en.cppreference.com/w/cpp/memory/unique_ptr",
+  "https://en.cppreference.com/w/cpp/memory/shared_ptr",
+  "https://en.cppreference.com/w/cpp/memory/weak_ptr"
+ ]
+}

@@ -1,0 +1,216 @@
+{
+ "id": "con-tro",
+ "part": "core",
+ "title": "Con trỏ & tham chiếu: cấp 2, con trỏ hàm, nullptr",
+ "minutes": 25,
+ "hook": "Con trỏ là chỗ người phỏng vấn dùng để phân loại ứng viên C++: con trỏ khác tham chiếu ở đâu, truyền tham số kiểu nào, con trỏ cấp 2 để làm gì, con trỏ hàm viết thế nào, vì sao dùng nullptr.",
+ "goals": [
+  "Phân biệt con trỏ và tham chiếu: khởi tạo, null, gán lại, cú pháp",
+  "Chọn đúng cách truyền tham số: giá trị, tham chiếu, const tham chiếu, con trỏ",
+  "Đọc và dùng con trỏ cấp 2 (`int**`) và con trỏ hàm (function pointer)",
+  "Giải thích vì sao `nullptr` an toàn hơn `NULL`, và mảng \"phân rã\" thành con trỏ"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Con trỏ là một biến chứa địa chỉ",
+   "md": "- `&a` lấy **địa chỉ** của `a`; `int* p = &a;` cho `p` giữ địa chỉ đó.\n- `*p` (dereference) là **đối tượng ở địa chỉ đó**: đọc hay sửa `*p` là đọc hay sửa `a`.\n- `p->x` là cách viết gọn của `(*p).x` khi trỏ tới struct/class.\n- Số học con trỏ: `p + 1` nhảy tới phần tử kế tiếp, tức là cộng thêm `sizeof(T)` byte chứ không phải 1 byte.\n\n**Tham chiếu** (reference) `int& r = a;` là **một tên khác của `a`**: không có địa chỉ riêng để bạn thao tác, phải gắn với một đối tượng ngay khi khai báo và gắn mãi với đối tượng đó."
+  },
+  {
+   "type": "diagram",
+   "title": "Con trỏ cấp 2: trỏ tới một con trỏ",
+   "art": " int a = 7;        int* p = &a;        int** pp = &p;\n\n   pp          p           a\n ┌──────┐   ┌──────┐   ┌──────┐\n │ 0x30 │──►│ 0x20 │──►│  7   │\n └──────┘   └──────┘   └──────┘\n  @0x40      @0x30      @0x20\n\n *pp  == p   (0x20)\n **pp == a   (7)"
+  },
+  {
+   "type": "example",
+   "title": "Con trỏ, tham chiếu và con trỏ cấp 2 trong một chương trình",
+   "code": "#include <iostream>\n\nint main() {\n    int a = 7, b = 9;\n    int* p = &a;      // p giữ địa chỉ của a\n    int& r = a;       // r là tên khác của a\n    *p = 8;           // sửa a qua con trỏ  → a = 8\n    r = r + 1;        // sửa a qua tham chiếu → a = 9\n    p = &b;           // con trỏ đổi sang trỏ b được, tham chiếu thì không\n    int** pp = &p;    // con trỏ cấp 2: trỏ tới con trỏ p\n    **pp = 100;       // dereference 2 lần → sửa b\n    std::cout << \"a=\" << a << \" b=\" << b << \"\\n\";\n    std::cout << \"*p=\" << *p << \" r=\" << r << \"\\n\";\n}",
+   "output": "a=9 b=100\n*p=100 r=9"
+  },
+  {
+   "type": "table",
+   "title": "Con trỏ và tham chiếu khác nhau ở đâu",
+   "head": [
+    "So sánh",
+    "Con trỏ `T*`",
+    "Tham chiếu `T&`"
+   ],
+   "rows": [
+    [
+     "Khởi tạo",
+     "để trống hay `nullptr` cũng được",
+     "bắt buộc gắn với một đối tượng ngay"
+    ],
+    [
+     "Null",
+     "có `nullptr`",
+     "không có tham chiếu null hợp lệ"
+    ],
+    [
+     "Gán lại",
+     "trỏ sang chỗ khác được",
+     "không: `r = b` là gán giá trị của b cho a"
+    ],
+    [
+     "Cú pháp",
+     "`*p`, `p->x`, `&a`",
+     "dùng như biến thường"
+    ],
+    [
+     "Số học",
+     "`p + 1`, `p++`",
+     "không có"
+    ],
+    [
+     "Dùng khi",
+     "\"có thể không có\" đối tượng, cần đổi chỗ trỏ, mảng, API C",
+     "tham số bắt buộc phải có, tránh copy, nạp chồng toán tử"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Truyền tham số kiểu nào?",
+   "md": "- **Theo giá trị** `f(int x)`: hàm nhận bản sao. Dùng cho kiểu nhỏ (`int`, `double`, `char`), hoặc khi hàm cần một bản sao riêng.\n- **Theo tham chiếu** `f(T& x)`: hàm **sửa được** biến của người gọi.\n- **Theo const tham chiếu** `f(const T& x)`: chỉ đọc, **không copy** đối tượng lớn như `std::string`, `std::vector`. Đây là lựa chọn mặc định cho tham số \"đọc\".\n- **Theo con trỏ** `f(T* x)`: khi đối số **có thể vắng mặt** (truyền `nullptr`), hoặc làm việc với API kiểu C.\n\nMuốn trả kết quả thì ưu tiên **giá trị trả về** (nhờ move/RVO nên rẻ) thay cho tham số ra."
+  },
+  {
+   "type": "example",
+   "title": "Bốn cách truyền tham số",
+   "code": "#include <iostream>\n#include <string>\n\nvoid byValue(int x)  { x = 100; }                        // sửa bản sao, gốc không đổi\nvoid byRef(int& x)   { x = 100; }                        // sửa biến gốc\nvoid printName(const std::string& s) { std::cout << s << \"\\n\"; } // đọc, không copy\nvoid maybeSet(int* x) { if (x) *x = 5; }                  // có thể nhận nullptr\n\nint main() {\n    int a = 1, b = 1, c = 1;\n    byValue(a);\n    byRef(b);\n    maybeSet(&c);\n    maybeSet(nullptr);   // hợp lệ: hàm tự kiểm tra\n    printName(\"Endava\");\n    std::cout << a << \" \" << b << \" \" << c << \"\\n\";\n}",
+   "output": "Endava\n1 100 5"
+  },
+  {
+   "type": "text",
+   "title": "Con trỏ cấp 2 (int**) dùng khi nào",
+   "md": "1. **Hàm cần sửa chính con trỏ của người gọi** (kiểu C): `bool makeBuffer(int** out, int n)` cấp phát rồi gán vào `*out`. Trong C++ thường viết gọn hơn bằng **tham chiếu tới con trỏ** `int*& out`, hoặc trả về luôn.\n2. **Mảng 2 chiều cấp phát động** kiểu C: `int** grid` là mảng các con trỏ hàng. (C++ dùng `std::vector<std::vector<int>>`.)\n3. **`char** argv`** trong `main(int argc, char** argv)`: mảng các chuỗi C chứa tham số dòng lệnh."
+  },
+  {
+   "type": "example",
+   "title": "Hàm trả kết quả qua con trỏ cấp 2",
+   "code": "#include <iostream>\n\nbool makeBuffer(int** out, int n) {   // kiểu C: sửa con trỏ của người gọi qua int**\n    if (n <= 0) return false;\n    *out = new int[n]{};              // *out chính là biến buf ở main\n    return true;\n}\nvoid makeBufferCpp(int*& out, int n) { out = new int[n]{}; } // C++: tham chiếu tới con trỏ\n\nint main(int argc, char** argv) {     // argv cũng là con trỏ cấp 2\n    int* buf = nullptr;\n    if (makeBuffer(&buf, 3)) buf[2] = 42;\n    std::cout << buf[0] << \" \" << buf[2] << \"\\n\";\n    delete[] buf;\n\n    int* b2 = nullptr;\n    makeBufferCpp(b2, 2);\n    std::cout << (b2 != nullptr) << \" \" << (argv[0] != nullptr) << \" \" << (argc >= 1) << \"\\n\";\n    delete[] b2;\n}",
+   "output": "0 42\n1 1 1"
+  },
+  {
+   "type": "text",
+   "title": "Con trỏ hàm (function pointer)",
+   "md": "Tên hàm tự chuyển thành **địa chỉ của hàm**. Biến giữ địa chỉ đó là con trỏ hàm:\n- Khai báo: `int (*op)(int, int) = add;` đọc là \"`op` là con trỏ tới hàm nhận (int, int) trả int\". Dấu ngoặc quanh `*op` là bắt buộc: thiếu nó thì `int* op(int, int)` lại là **một hàm trả về con trỏ**.\n- Đặt tên kiểu cho dễ đọc: `using BinOp = int (*)(int, int);`\n- Dùng làm **callback**: hàm so sánh cho `qsort`, hàm xử lý tín hiệu `signal`, bảng \"tên lệnh → hàm xử lý\".\n- **Lambda không bắt biến** tự chuyển được thành con trỏ hàm. Lambda **có bắt biến** thì không; khi đó dùng `std::function` (linh hoạt hơn, tốn thêm một chút chi phí) hoặc template."
+  },
+  {
+   "type": "example",
+   "title": "Callback bằng con trỏ hàm, lambda và std::function",
+   "code": "#include <iostream>\n#include <functional>\n\nint add(int a, int b) { return a + b; }\nint mul(int a, int b) { return a * b; }\n\nusing BinOp = int (*)(int, int);           // kiểu \"con trỏ tới hàm (int, int) -> int\"\nint apply(BinOp op, int a, int b) { return op(a, b); }\n\nint main() {\n    BinOp op = add;                        // tên hàm → địa chỉ hàm\n    std::cout << apply(op, 3, 4) << \" \" << apply(mul, 3, 4) << \"\\n\";\n    std::cout << apply([](int a, int b) { return a - b; }, 3, 4) << \"\\n\"; // lambda không bắt biến\n\n    int base = 10;\n    std::function<int(int)> addBase = [base](int x) { return x + base; }; // có bắt biến\n    std::cout << addBase(5) << \"\\n\";\n}",
+   "output": "7 12\n-1\n15"
+  },
+  {
+   "type": "compare",
+   "title": "NULL và nullptr",
+   "leftLabel": "NULL là số 0 trá hình",
+   "rightLabel": "nullptr có kiểu con trỏ riêng (std::nullptr_t)",
+   "left": "void f(int)   { std::cout << \"f(int)\\n\"; }\nvoid f(char*) { std::cout << \"f(char*)\\n\"; }\n\nf(0);      // f(int)\nf(NULL);   // NULL là macro 0 / 0L / __null:\n           // gọi f(int) hoặc báo \"ambiguous\"\n           // tùy trình biên dịch → không như ý",
+   "right": "f(nullptr);        // luôn gọi f(char*)\n\nint* p = nullptr;  // rõ ý: \"chưa trỏ đâu\"\nif (!p) { /* ... */ }\n\n// nullptr đổi được sang MỌI kiểu con trỏ,\n// nhưng không bao giờ thành int",
+   "note": "Từ C++11 luôn dùng `nullptr`. `NULL` chỉ còn gặp trong code C hoặc code cũ."
+  },
+  {
+   "type": "text",
+   "title": "Mảng phân rã, this và void*",
+   "md": "- **Mảng phân rã (array decay)**: truyền `int a[5]` vào hàm thì hàm chỉ nhận `int*` tới phần tử đầu, **mất kích thước**. `sizeof(arr)` trong hàm ra kích thước con trỏ (8 byte trên máy 64-bit). Vì vậy hàm C luôn nhận thêm tham số độ dài; C++ dùng `std::array`, `std::vector` hoặc `std::span` (C++20).\n- **`this`**: trong hàm thành viên, `this` là con trỏ tới đối tượng đang gọi hàm. Dùng khi tên tham số trùng tên thành viên (`this->name = name`) hoặc trả `*this` để gọi nối tiếp. Trong hàm `const`, kiểu của nó là `const T*`.\n- **`void*`**: con trỏ \"không kiểu\", chỉ giữ địa chỉ. Không dereference được, phải ép về kiểu đúng. Gặp trong API C (`malloc`, `memcpy`, `pthread_create`). C++ thay bằng template để giữ an toàn kiểu."
+  },
+  {
+   "type": "example",
+   "title": "Mảng mất kích thước khi truyền vào hàm",
+   "code": "#include <iostream>\n\nvoid show(int arr[], int n) {      // arr thật ra là int*\n    std::cout << \"sizeof trong ham = \" << sizeof(arr) << \"\\n\";\n    for (int i = 0; i < n; ++i) std::cout << *(arr + i) << (i + 1 < n ? \" \" : \"\\n\");\n}\n\nint main() {\n    int a[5] = {1, 2, 3, 4, 5};\n    std::cout << \"sizeof mang = \" << sizeof(a) << \"\\n\";   // 5 phần tử x 4 byte\n    show(a, 5);\n    int* p = a;                     // tên mảng phân rã thành con trỏ tới a[0]\n    std::cout << p[2] << \" \" << *(p + 4) << \"\\n\";\n}",
+   "output": "sizeof mang = 20\nsizeof trong ham = 8\n1 2 3 4 5\n3 5"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "A pointer stores an address: it can be null, it can be pointed somewhere else, and it supports arithmetic. A reference is another name for an existing object: it must be initialized, cannot be null and cannot be reseated. For parameters I use const reference for large read-only objects, a normal reference when the function must modify the argument, and a pointer when \"no object\" is a valid case. I always use nullptr instead of NULL, because NULL is just zero and can pick the int overload.",
+   "vi": "Con trỏ lưu một địa chỉ: nó có thể null, có thể trỏ sang chỗ khác và có phép toán con trỏ. Tham chiếu là tên khác của một đối tượng có sẵn: phải khởi tạo ngay, không null và không gắn lại được. Với tham số, tôi dùng const tham chiếu cho đối tượng lớn chỉ đọc, tham chiếu thường khi hàm phải sửa đối số, và con trỏ khi \"không có đối tượng\" là trường hợp hợp lệ. Tôi luôn dùng nullptr thay cho NULL, vì NULL chỉ là số 0 và có thể chọn nhầm hàm nhận int."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Sau `int a = 1, b = 2; int& r = a; r = b;` thì sao?",
+   "options": [
+    "`r` giờ tham chiếu tới `b`",
+    "`a` bằng 2, `r` vẫn là tên khác của `a`",
+    "Lỗi biên dịch",
+    "`b` bằng 1"
+   ],
+   "answer": 1,
+   "explain": "Tham chiếu không gắn lại được. `r = b` là gán giá trị của `b` (2) vào đối tượng mà `r` đại diện, tức là `a`."
+  },
+  {
+   "q": "Có `int a = 3; int* p = &a; int** pp = &p;`. Câu lệnh `**pp = 5;` làm gì?",
+   "options": [
+    "Cho `p` trỏ tới địa chỉ 5",
+    "Gán `a = 5`",
+    "Cho `pp` trỏ tới địa chỉ 5",
+    "Lỗi biên dịch"
+   ],
+   "answer": 1,
+   "explain": "`*pp` là `p`, `**pp` là `*p`, tức là `a`."
+  },
+  {
+   "q": "Khi nào nên dùng con trỏ thay vì tham chiếu cho tham số?",
+   "options": [
+    "Khi đối tượng lớn",
+    "Khi đối số có thể không tồn tại (truyền nullptr là hợp lệ)",
+    "Khi muốn hàm chạy nhanh hơn",
+    "Không bao giờ, tham chiếu luôn tốt hơn"
+   ],
+   "answer": 1,
+   "explain": "Tham chiếu không thể null. Nếu \"không có đối tượng\" là trường hợp hợp lệ thì dùng con trỏ (hoặc `std::optional`)."
+  },
+  {
+   "q": "Khai báo nào là **con trỏ tới hàm** nhận hai `int` và trả `int`?",
+   "options": [
+    "`int* op(int, int);`",
+    "`int (*op)(int, int);`",
+    "`int op*(int, int);`",
+    "`(int*) op(int, int);`"
+   ],
+   "answer": 1,
+   "explain": "Ngoặc quanh `*op` là bắt buộc. `int* op(int, int);` là khai báo một hàm trả về `int*`."
+  },
+  {
+   "q": "Có hai hàm `f(int)` và `f(char*)`. Gọi `f(NULL)` thì?",
+   "options": [
+    "Luôn gọi `f(char*)`",
+    "Gọi `f(int)` hoặc báo mơ hồ (ambiguous), không như ý; nên dùng `nullptr`",
+    "Lỗi linker",
+    "Gọi cả hai hàm"
+   ],
+   "answer": 1,
+   "explain": "`NULL` là macro của 0 (số nguyên). `nullptr` có kiểu `std::nullptr_t` chỉ đổi sang con trỏ nên chọn đúng `f(char*)`."
+  },
+  {
+   "q": "Trong hàm `void show(int arr[], int n)`, `sizeof(arr)` trên máy 64-bit bằng?",
+   "options": [
+    "Kích thước cả mảng",
+    "`n * 4`",
+    "8 (kích thước con trỏ)",
+    "4"
+   ],
+   "answer": 2,
+   "explain": "Tham số mảng thực chất là con trỏ (array decay), nên `sizeof` cho kích thước con trỏ."
+  }
+ ],
+ "cards": [
+  "cpp-ptr-vs-ref",
+  "cpp-ptr-params",
+  "cpp-ptr-double",
+  "cpp-ptr-callbacks",
+  "cpp-ptr-nullptr",
+  "cpp-ptr-arrays-decay",
+  "cpp-ptr-this",
+  "cpp-ptr-void-ptr"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/pointer",
+  "https://en.cppreference.com/w/cpp/language/reference",
+  "https://en.cppreference.com/w/cpp/language/nullptr",
+  "https://en.cppreference.com/w/cpp/utility/functional/function",
+  "https://isocpp.org/wiki/faq/references"
+ ]
+}

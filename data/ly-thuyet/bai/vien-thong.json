@@ -1,0 +1,149 @@
+{
+ "id": "vien-thong",
+ "part": "sys",
+ "title": "Viễn thông cơ bản (Endava IMS/CSCF): SIP, CSCF/HSS và Diameter",
+ "minutes": 25,
+ "hook": "Nhóm thực tập làm phần mềm lõi viễn thông IMS: JD chỉ đòi hiểu kiến thức **cơ bản nhất** của SIP, P-/I-/S-CSCF, HSS và Diameter (vì ghi là \"a plus\"), đủ để hình dung bối cảnh công việc của đội CSCF.",
+ "goals": [
+  "Hiểu **SIP** làm nhiệm vụ báo hiệu thiết lập/sửa/ngắt phiên gọi (tách riêng với media **RTP**)",
+  "Nhớ các phương thức SIP chính (`INVITE`, `ACK`, `BYE`, `CANCEL`, `REGISTER`) và 6 lớp mã phản hồi (1xx–6xx)",
+  "Đọc luồng cuộc gọi SIP cơ bản và phân biệt 3 vai trò **P-CSCF**, **I-CSCF**, **S-CSCF** + **HSS** trong mạng lõi **IMS**",
+  "Hiểu **Diameter** dùng làm gì trong IMS (xác thực/ủy quyền/tính cước qua giao diện **Cx** giữa CSCF và HSS), cấu trúc **AVP** và **Result-Code**"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "SIP (Session Initiation Protocol) & Luồng một cuộc gọi",
+   "md": "- **SIP (RFC 3261)** là giao thức báo hiệu tầng ứng dụng dạng văn bản (trông khá giống HTTP) dùng để **đăng ký vị trí, thiết lập, thay đổi và kết thúc phiên** thoại/video.\n- Lưu ý tách bạch: **SIP chỉ lo báo hiệu** (mở/đóng cuộc gọi), còn âm thanh/hình ảnh thật đi theo đường riêng bằng giao thức **RTP**.\n- **5 Method SIP cốt lõi**: **`INVITE`** (mời vào cuộc gọi), **`ACK`** (xác nhận đã nhận phản hồi cuối cho INVITE), **`BYE`** (kết thúc cuộc gọi đã thiết lập), **`CANCEL`** (hủy lời mời đang đổ chuông trước khi bên kia nhấc máy), **`REGISTER`** (đăng ký địa chỉ IP hiện tại của thiết bị với mạng).\n- **6 lớp mã phản hồi**: `1xx` tạm thời (180 Ringing), `2xx` thành công (200 OK), `3xx` chuyển hướng, `4xx` lỗi client (404 Not Found), `5xx` lỗi server, `6xx` lỗi toàn cục (603 Decline)."
+  },
+  {
+   "type": "diagram",
+   "title": "Luồng gọi SIP cơ bản & vai trò các nút IMS",
+   "art": "  Alice              CSCF (IMS Core)              Bob\n    │                      │                       │\n    ├───── INVITE ────────►├────── INVITE ────────►│  Xin mở cuộc gọi\n    │◄──── 180 Ringing ────┤◄───── 180 Ringing ────┤  Chuông đang reo (1xx)\n    │◄──── 200 OK ─────────┤◄───── 200 OK ─────────┤  Bob nhấc máy (2xx)\n    ├───── ACK ───────────►├────── ACK ───────────►│  Chốt thiết lập phiên\n    │                                              │\n    │══════════════ Media (RTP Audio) ═════════════│  Âm thanh đi riêng!\n    │                                              │\n    ├───── BYE ───────────►├────── BYE ───────────►│  Một bên cúp máy\n    │◄──── 200 OK ─────────┤◄───── 200 OK ─────────┘  Kết thúc phiên"
+  },
+  {
+   "type": "table",
+   "title": "Mạng lõi IMS: P-CSCF, I-CSCF, S-CSCF, HSS & Diameter",
+   "head": [
+    "Thành phần",
+    "Vai trò ngắn gọn"
+   ],
+   "rows": [
+    [
+     "**IMS**",
+     "Kiến trúc lõi mạng IP thống nhất cung cấp gọi thoại (VoLTE/VoWiFi), video và dịch vụ trên nền SIP."
+    ],
+    [
+     "**P-CSCF** (Proxy)",
+     "Cửa ngõ đầu tiên tiếp xúc thiết bị người dùng (UE): chuyển tiếp SIP, nén/bảo mật kết nối với mạng truy nhập."
+    ],
+    [
+     "**I-CSCF** (Interrogating)",
+     "Cổng vào của mạng nhà: hỏi **HSS** để tìm xem thuê bao đang thuộc **S-CSCF** nào phục vụ."
+    ],
+    [
+     "**S-CSCF** (Serving)",
+     "Bộ não trung tâm phiên: xử lý đăng ký SIP, xác thực, lưu hồ sơ dịch vụ và kích hoạt dịch vụ (như chuyển tiếp cuộc gọi)."
+    ],
+    [
+     "**HSS**",
+     "Cơ sở dữ liệu trung tâm lưu hồ sơ thuê bao, khóa xác thực, quyền dịch vụ và S-CSCF đang gán."
+    ],
+    [
+     "**Diameter** (RFC 6733)",
+     "Giao thức **AAA** (Authentication, Authorization, Accounting) chạy trên **TCP/SCTP**, là cầu nối giữa I-/S-CSCF và HSS qua giao diện **Cx**!"
+    ],
+    [
+     "**AVP & Result-Code**",
+     "Mọi thông điệp Diameter đóng dữ liệu thành các **AVP** (Attribute–Value Pair gồm Code, Flags, Length, Data); kết quả báo bằng AVP **`Result-Code`** (ví dụ `2001 DIAMETER_SUCCESS`, `3xxx/4xxx/5xxx` lỗi)."
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "C++17 đọc nhanh dòng đầu và Call-ID của một thông điệp SIP",
+   "code": "#include <iostream>\n#include <sstream>\n#include <string>\n\nint main() {\n    std::string sipMsg =\n        \"INVITE sip:bob@ims.local SIP/2.0\\r\\n\"\n        \"Call-ID: abc-999@10.0.0.1\\r\\n\"\n        \"CSeq: 1 INVITE\\r\\n\\r\\n\";\n\n    std::istringstream in(sipMsg);\n    std::string line, callId;\n    std::getline(in, line);\n    if (!line.empty() && line.back() == '\\r') line.pop_back();\n    std::cout << \"StartLine: \" << line << \"\\n\";\n    while (std::getline(in, line)) {\n        if (!line.empty() && line.back() == '\\r') line.pop_back();\n        if (line.rfind(\"Call-ID:\", 0) == 0) callId = line.substr(9);\n    }\n    std::cout << \"Call-ID: \" << callId << \"\\n\";\n}",
+   "output": "StartLine: INVITE sip:bob@ims.local SIP/2.0\nCall-ID: abc-999@10.0.0.1"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "SIP handles signaling to register users and set up, modify, or end sessions using methods like INVITE, ACK, BYE, and REGISTER, while the actual audio flows separately over RTP. In an IMS core network, the P-CSCF is the user entry proxy, the I-CSCF queries the HSS subscriber database to locate the user’s S-CSCF, and the S-CSCF controls registration and call services. The CSCFs communicate with the HSS over the Cx interface using Diameter, where data is carried in Attribute-Value Pairs and status is reported via Result-Code such as 2001 for success.",
+   "vi": "SIP đảm nhiệm phần báo hiệu để đăng ký người dùng và thiết lập, thay đổi hoặc ngắt phiên qua các method như INVITE, ACK, BYE và REGISTER, còn âm thanh thật chạy riêng qua RTP. Trong mạng lõi IMS, P-CSCF là cửa ngõ proxy đầu tiên đón thiết bị, I-CSCF hỏi cơ sở dữ liệu thuê bao HSS để tìm S-CSCF đang phục vụ, còn S-CSCF giữ vai trò đăng ký và điều phối dịch vụ gọi. Các CSCF trao đổi với HSS qua giao diện Cx bằng giao thức Diameter, trong đó mọi dữ liệu gói trong từng cặp AVP và trạng thái báo qua Result-Code như 2001 là thành công."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Khi đang gọi thoại xong và một bên cúp máy, thông điệp SIP nào được gửi đi để kết thúc cuộc gọi đã thiết lập?",
+   "options": [
+    "`CANCEL`",
+    "`BYE`",
+    "`REGISTER`",
+    "`180 Ringing`"
+   ],
+   "answer": 1,
+   "explain": "`CANCEL` chỉ hủy lời mời đang đổ chuông trước khi bên kia trả lời `200 OK`; cuộc gọi đã thiết lập kết thúc bằng `BYE`."
+  },
+  {
+   "q": "Trong mạng IMS, thành phần CSCF nào đóng vai trò **cửa ngõ đầu tiên** trực tiếp tiếp xúc với thiết bị người dùng (UE)?",
+   "options": [
+    "I-CSCF",
+    "S-CSCF",
+    "P-CSCF (Proxy-CSCF)",
+    "HSS"
+   ],
+   "answer": 2,
+   "explain": "P-CSCF là điểm chạm đầu tiên giữa thiết bị với lõi IMS; S-CSCF điều phối phiên/dịch vụ, I-CSCF hỏi HSS định tuyến."
+  },
+  {
+   "q": "Giữa CSCF và cơ sở dữ liệu thuê bao HSS (giao diện Cx), giao thức nào thường được sử dụng?",
+   "options": [
+    "HTTP/1.0",
+    "Diameter (chạy trên TCP hoặc SCTP)",
+    "FTP",
+    "ARP"
+   ],
+   "answer": 1,
+   "explain": "Diameter là giao thức AAA chuẩn của IMS giữa CSCF và HSS."
+  },
+  {
+   "q": "Một **AVP** trong Diameter viết tắt của cụm từ nào?",
+   "options": [
+    "Audio Video Protocol",
+    "Attribute-Value Pair (Cặp Thuộc tính – Giá trị)",
+    "Automatic Virtual Port",
+    "Access Verification Packet"
+   ],
+   "answer": 1,
+   "explain": "Toàn bộ thông tin (tên người dùng, Result-Code, địa chỉ...) trong gói Diameter đều được đóng gói thành danh sách các AVP."
+  },
+  {
+   "q": "Âm thanh của cuộc gọi VoLTE sau khi bắt tay SIP thành công được truyền bằng gì?",
+   "options": [
+    "Nằm bên trong gói `SIP INVITE` liên tục",
+    "Đi qua luồng media riêng bằng giao thức **RTP** (thường trên UDP)",
+    "Đi qua giao thức Diameter",
+    "Đi qua DNS"
+   ],
+   "answer": 1,
+   "explain": "SIP chỉ làm nhiệm vụ điều khiển phiên (signaling), tách hoàn toàn với luồng dữ liệu media RTP."
+  }
+ ],
+ "cards": [
+  "jd-sip-what",
+  "jd-sip-methods",
+  "jd-sip-responses",
+  "jd-sip-call-flow",
+  "jd-ims-what",
+  "jd-ims-cscf-roles",
+  "jd-ims-hss",
+  "jd-dia-what",
+  "jd-dia-avp",
+  "jd-dia-result-codes"
+ ],
+ "sources": [
+  "https://www.rfc-editor.org/rfc/rfc3261",
+  "https://www.rfc-editor.org/rfc/rfc6733",
+  "https://www.rfc-editor.org/rfc/rfc9260"
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "id": "copy-rule",
+ "part": "oop",
+ "title": "Copy nông vs Copy sâu & Rule of 3 / 5 / 0",
+ "minutes": 25,
+ "hook": "Nếu lớp của bạn nắm một con trỏ thô tự cấp phát mà không viết copy constructor / assignment, hai đối tượng sẽ trỏ vào cùng một vùng nhớ và cùng `delete` nó — chương trình nổ \"double free\" ngay lúc thoát hàm.",
+ "goals": [
+  "Phân biệt shallow copy (chép con trỏ) với deep copy (cấp phát vùng nhớ mới + chép nội dung)",
+  "Phân biệt lúc nào chạy Copy Constructor và lúc nào chạy Copy Assignment Operator",
+  "Áp dụng đúng Rule of Three, Rule of Five và ưu tiên Rule of Zero trong C++ hiện đại",
+  "Dùng `= default` và `= delete` (ví dụ cấm copy một lớp quản lý file/socket)"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Shallow copy vs Deep copy",
+   "md": "Mặc định, C++ tự sinh phép copy từng thành viên theo từng phần tử (**memberwise / shallow copy**).\n- Với số nguyên, `std::string`, `std::vector`: hoàn toàn ổn.\n- Với **con trỏ thô sở hữu tài nguyên** (`int* data_`): chép con trỏ chỉ chép địa chỉ! Cả 2 đối tượng cùng trỏ 1 khối heap; khi một cái hủy (`delete[] data_`), cái kia giữ con trỏ treo và sẽ **double free** khi hủy tiếp!\n- Sửa bằng **deep copy**: cấp phát vùng nhớ mới cùng kích thước rồi chép dữ liệu sang."
+  },
+  {
+   "type": "compare",
+   "title": "Copy Constructor vs Copy Assignment + Self-assignment",
+   "leftLabel": "Lỗi copy assignment kinh điển",
+   "rightLabel": "Copy-and-swap an toàn (hoặc deep copy)",
+   "left": "Buffer& operator=(const Buffer& o) {\n    delete[] data_; // BẪY: nếu &o == this thì tự xóa luôn dữ liệu mình!\n    data_ = new int[o.n_]; // Nếu new ném lỗi -> con trỏ treo!\n    ...\n}",
+   "right": "Buffer(const Buffer& o) : n_(o.n_), data_(new int[o.n_]) {\n    std::copy(o.data_, o.data_ + n_, data_);\n}\nBuffer& operator=(Buffer copy) { // truyền value tạo sẵn bản copy\n    std::swap(n_, copy.n_);\n    std::swap(data_, copy.data_);\n    return *this;                // copy tự hủy dọn buffer cũ!\n}",
+   "note": "Phân biệt nhanh: `Buf b = a;` tạo đối tượng MỚI nên gọi **Copy Constructor**; `b = a;` (`b` đã tồn tại) mới gọi **Copy Assignment**."
+  },
+  {
+   "type": "text",
+   "title": "Rule of Zero / Three / Five và = default / = delete",
+   "md": "- **Rule of Zero (ưu tiên nhất)**: lớp không trực tiếp giữ con trỏ thô/tài nguyên thủ công mà dùng `std::vector`, `std::string`, `std::unique_ptr`. Không cần viết destructor, copy hay move nào cả — mọi thứ tự chạy đúng và an toàn.\n- **Rule of Three**: nếu tự tay viết **một** trong ba hàm (Destructor, Copy Constructor, Copy Assignment) để quản lý tài nguyên thủ công, hầu như phải viết **cả ba**.\n- **Rule of Five**: từ C++11 thêm Move Constructor và Move Assignment để chuyển nhượng tài nguyên không tốn copy (hoặc đánh dấu `= delete` nếu không copy được).\n- **`= delete` và `= default`**: dùng `Buf(const Buf&) = delete;` để cấm copy hoàn toàn ở lúc biên dịch, và `~Buf() = default;` để yêu cầu trình biên dịch tự sinh bản chuẩn."
+  },
+  {
+   "type": "example",
+   "title": "Deep copy với Rule of Three + Rule of Zero cạnh nhau",
+   "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\n\nclass IntBuf {\n    int n_;\n    int* data_;\npublic:\n    explicit IntBuf(int n, int fill) : n_(n), data_(new int[n]) {\n        std::fill(data_, data_ + n_, fill);\n    }\n    ~IntBuf() { delete[] data_; }\n    IntBuf(const IntBuf& o) : n_(o.n_), data_(new int[o.n_]) {\n        std::copy(o.data_, o.data_ + n_, data_);\n    }\n    IntBuf& operator=(IntBuf o) {\n        std::swap(n_, o.n_);\n        std::swap(data_, o.data_);\n        return *this;\n    }\n    void set0(int v) { data_[0] = v; }\n    int get0() const { return data_[0]; }\n};\n\nint main() {\n    IntBuf a(3, 10);\n    IntBuf b = a;    // copy constructor -> vùng heap riêng\n    b.set0(99);\n    std::cout << \"a[0]=\" << a.get0() << \", b[0]=\" << b.get0() << \"\\n\";\n    std::vector<int> zeroRule = {1, 2, 3}; // Rule of Zero: tự quản lý mọi thứ\n    std::cout << \"size=\" << zeroRule.size() << \"\\n\";\n}",
+   "output": "a[0]=10, b[0]=99\nsize=3"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "A default shallow copy only copies pointer addresses, so two objects point to the same heap block and cause a double free when destroyed. Under the Rule of Three, a class that manually manages a resource needs a custom destructor, copy constructor, and copy assignment operator, and the Rule of Five adds move operations. In modern C++, I prefer the Rule of Zero by wrapping resources in smart pointers or standard containers like vector so no manual copy logic is needed.",
+   "vi": "Copy nông mặc định chỉ chép địa chỉ con trỏ, làm hai đối tượng trỏ chung một vùng heap và gây lỗi double free khi hủy. Theo Rule of Three, lớp tự quản lý tài nguyên cần tự viết cả destructor, copy constructor và copy assignment; Rule of Five thêm thao tác move. Trong C++ hiện đại, tôi ưu tiên Rule of Zero bằng cách bọc tài nguyên vào smart pointer hoặc container như vector để khỏi phải tự viết logic sao chép."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Với `MyType a; MyType b = a;` hàm nào được gọi cho `b`?",
+   "options": [
+    "Copy assignment operator",
+    "Copy constructor",
+    "Default constructor rồi operator=",
+    "Move constructor"
+   ],
+   "answer": 1,
+   "explain": "Dấu `=` lúc khai báo biến mới gọi Copy Constructor; phép gán lên biến đã tạo sẵn mới gọi `operator=`."
+  },
+  {
+   "q": "Điều gì nguy hiểm nhất khi dùng shallow copy cho lớp chứa con trỏ tự `new`?",
+   "options": [
+    "Tốn RAM gấp đôi",
+    "Double free / use-after-free khi một trong hai đối tượng bị hủy trước",
+    "Biến không in ra được",
+    "Lỗi biên dịch"
+   ],
+   "answer": 1,
+   "explain": "Cả hai trỏ chung vùng heap; đối tượng đầu hủy xong thì vùng đó không còn hợp lệ."
+  },
+  {
+   "q": "Rule of Zero khuyên điều gì?",
+   "options": [
+    "Không bao giờ viết hàm nào trong class",
+    "Ủy quyền quản lý tài nguyên cho `unique_ptr`, `shared_ptr`, `vector`, `string` để không phải viết tay dtor/copy/move",
+    "Xóa mọi constructor",
+    "Đặt mọi biến thành `static`"
+   ],
+   "answer": 1,
+   "explain": "Khi lớp chỉ chứa các đối tượng RAII chuẩn, mọi hàm đặc biệt do trình biên dịch sinh ra đã an toàn."
+  },
+  {
+   "q": "Khai báo `NonCopyable(const NonCopyable&) = delete;` có ý nghĩa gì?",
+   "options": [
+    "Chuyển từ copy sang di chuyển con trỏ",
+    "Báo lỗi biên dịch ngay nếu ở đâu đó cố tình sao chép đối tượng lớp này",
+    "Xóa file nguồn",
+    "Đổi constructor thành `private`"
+   ],
+   "answer": 1,
+   "explain": "`= delete` là cách rõ ràng nhất để cấm sao chép (thay cho mẹo giấu private thời C++03)."
+  },
+  {
+   "q": "Rule of Three gồm 3 hàm nào?",
+   "options": [
+    "Constructor, Getter, Setter",
+    "Destructor, Copy Constructor, Copy Assignment Operator",
+    "Move Constructor, Move Assignment, Swap",
+    "Default Ctor, Virtual Dtor, Copy Ctor"
+   ],
+   "answer": 1,
+   "explain": "Nếu cần tùy biến một trong ba hàm này để quản lý tài nguyên thủ công thì cả ba gần như phải đi cùng nhau."
+  }
+ ],
+ "cards": [
+  "cpp-class-rule-of-five",
+  "cpp-class-copy-ops",
+  "cpp-class-shallow-deep",
+  "cpp-class-default-delete"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/rule_of_three",
+  "https://en.cppreference.com/w/cpp/language/copy_constructor",
+  "https://en.cppreference.com/w/cpp/language/copy_assignment",
+  "https://en.cppreference.com/w/cpp/language/function#Deleted_functions"
+ ]
+}

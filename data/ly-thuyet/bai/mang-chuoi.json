@@ -1,0 +1,144 @@
+{
+ "id": "mang-chuoi",
+ "part": "stl",
+ "title": "Mẫu giải thuật Mảng & Chuỗi: Hash Map, Hai con trỏ, Cửa sổ trượt",
+ "minutes": 30,
+ "hook": "6 bài phỏng vấn mảng & chuỗi hay hỏi nhất của Endava đều quy về 3 mẫu cốt lõi giúp hạ từ O(n²) xuống O(n): Hash Map tra ngược / đếm tần suất, Hai con trỏ hai đầu, và Cửa sổ trượt.",
+ "goals": [
+  "Giải bài Two Sum (O(n) với `unordered_map`), đếm tần suất & tìm k phần tử phổ biến nhất",
+  "Phân biệt loại bỏ trùng (giữ thứ tự bằng `unordered_set` vs `sort + std::unique` tại chỗ)",
+  "Dùng kỹ thuật Hai con trỏ kiểm tra palindrome và tìm cặp có tổng bằng target trên mảng đã sắp",
+  "Dùng Cửa sổ trượt `[left, right]` tìm chuỗi con dài nhất không có ký tự lặp trong O(n)"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "4 mẫu Mảng & Chuỗi cốt lõi trong phỏng vấn intern",
+   "head": [
+    "Bài toán / Mẫu",
+    "Ý tưởng C++",
+    "Thời gian",
+    "Bộ nhớ thêm"
+   ],
+   "rows": [
+    [
+     "**Two Sum**",
+     "Duyệt 1 lượt: tìm `target - x` trong `unordered_map<int, int> seen`, chưa có thì lưu `seen[x] = i`",
+     "O(n) TB",
+     "O(n)"
+    ],
+    [
+     "**Đếm tần suất / Top K**",
+     "`++cnt[x]` trong `unordered_map` (hoặc `int cnt[26]` cho chữ thường), thêm heap size k",
+     "O(n) / O(m log k)",
+     "O(m)"
+    ],
+    [
+     "**Loại bỏ trùng**",
+     "Giữ thứ tự: dùng `unordered_set`; tại chỗ mảng động: `sort` rồi `v.erase(unique(...), v.end())`",
+     "O(n) TB / O(n log n)",
+     "O(n) / O(1)"
+    ],
+    [
+     "**Hai con trỏ (Two Pointers)**",
+     "`l = 0, r = n - 1` cùng tiến vào (palindrome, tổng trên mảng sắp xếp)",
+     "O(n)",
+     "O(1)"
+    ],
+    [
+     "**Cửa sổ trượt (Sliding Window)**",
+     "Mở `r` từng bước, thu gọn `l` khi cửa sổ vi phạm (như lặp ký tự)",
+     "O(n)",
+     "O(1) hay O(k)"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Lưu ý nhỏ giúp ghi điểm ngay với người phỏng vấn",
+   "md": "- Khi giải **Palindrome** chuỗi thực tế: hỏi rõ *\"có bỏ khoảng trắng/dấu câu và không phân biệt hoa thường không?\"*, rồi dùng `std::isalnum` + `std::tolower` (nhớ ép `static_cast<unsigned char>(c)` trước khi truyền vào hàm của `<cctype>` để tránh UB nếu `char` âm!).\n- Khi giải **Cửa sổ trượt không lặp**: luôn dùng `left = std::max(left, last[c] + 1)` để `left` **chỉ tiến lên**, không bao giờ lùi lại về vị trí cũ trước cửa sổ!"
+  },
+  {
+   "type": "example",
+   "title": "Two Sum, Two Pointers, Sliding Window & Đếm tần suất chạy thật",
+   "code": "#include <algorithm>\n#include <array>\n#include <cctype>\n#include <iostream>\n#include <string>\n#include <unordered_map>\n#include <vector>\n\nbool hasPairSumSorted(const std::vector<int>& a, int target) {\n    int l = 0, r = static_cast<int>(a.size()) - 1;\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == target) return true;\n        if (s < target) ++l; else --r;\n    }\n    return false;\n}\n\nint longestNoRepeat(const std::string& s) {\n    std::array<int, 256> last{};\n    last.fill(-1);\n    int best = 0, left = 0;\n    for (int r = 0; r < static_cast<int>(s.size()); ++r) {\n        auto c = static_cast<unsigned char>(s[r]);\n        left = std::max(left, last[c] + 1);\n        last[c] = r;\n        best = std::max(best, r - left + 1);\n    }\n    return best;\n}\n\nint main() {\n    std::vector<int> nums = {2, 7, 11, 15};\n    std::unordered_map<int, int> pos;\n    for (int i = 0; i < static_cast<int>(nums.size()); ++i) {\n        if (auto it = pos.find(9 - nums[i]); it != pos.end()) {\n            std::cout << \"TwoSum: \" << it->second << \",\" << i << \"\\n\";\n        }\n        pos[nums[i]] = i;\n    }\n    std::cout << \"Pair(18)=\" << hasPairSumSorted(nums, 18) << \"\\n\";\n    std::cout << \"LongestNoRepeat(abcabcbb)=\" << longestNoRepeat(\"abcabcbb\") << \"\\n\";\n}",
+   "output": "TwoSum: 0,1\nPair(18)=1\nLongestNoRepeat(abcabcbb)=3"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "For array and string problems, I usually replace nested O(n²) loops with three core patterns. When looking for complements or counting frequencies, I use an unordered_map for O(n) average time. On sorted arrays or palindromes, I use two pointers moving from both ends in O(n) time and O(1) extra space. For contiguous ranges without repeats, a sliding window moves both ends forward monotonically so each character is processed at most twice.",
+   "vi": "Với các bài mảng và chuỗi, tôi thường thay hai vòng lặp O(n²) bằng ba mẫu chính. Khi cần tìm phần bù hoặc đếm tần suất, tôi dùng unordered_map để đạt O(n) trung bình. Trên mảng đã sắp hoặc kiểm tra palindrome, tôi dùng hai con trỏ từ hai đầu trong O(n) thời gian và O(1) bộ nhớ phụ. Với đoạn liên tiếp không ký tự lặp, cửa sổ trượt đẩy hai đầu tiến một chiều nên mỗi ký tự chỉ được xử lý tối đa hai lần."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Để giải bài Two Sum trên mảng **chưa sắp xếp** (trả về 2 chỉ số) tối ưu thời gian, cách chuẩn là?",
+   "options": [
+    "Hai vòng lặp lồng O(n²)",
+    "Dùng `std::unordered_map` lưu giá trị → chỉ số đã đi qua để tra `target - x` trong 1 lượt O(n)",
+    "Dùng `std::stack`",
+    "Tìm kiếm nhị phân từng phần tử"
+   ],
+   "answer": 1,
+   "explain": "Duyệt một lần kết hợp bảng băm tra phần bù cho O(n) trung bình và giữ nguyên chỉ số gốc."
+  },
+  {
+   "q": "Hai con trỏ đối xứng kiểm tra tổng bằng target đòi hỏi điều kiện gì ở mảng đầu vào?",
+   "options": [
+    "Các phần tử toàn là số dương",
+    "Mảng đã được **sắp xếp** tăng dần",
+    "Kích thước mảng là số chẵn",
+    "Không có phần tử nào bằng 0"
+   ],
+   "answer": 1,
+   "explain": "Chỉ khi mảng đã sắp tăng, việc tăng `left` hay giảm `right` mới chắc chắn bỏ đúng nhánh không thể đạt target."
+  },
+  {
+   "q": "Trong bài chuỗi con dài nhất không ký tự lặp (Sliding Window), vì sao viết `left = std::max(left, last[c] + 1)`?",
+   "options": [
+    "Để đếm tổng số ký tự trùng",
+    "Để nếu lần xuất hiện cũ của `c` nằm **bên trái** cửa sổ hiện tại thì `left` không bị nhảy lùi lại!",
+    "Để xử lý chữ hoa",
+    "Để chuyển chữ số thành chỉ số"
+   ],
+   "answer": 1,
+   "explain": "Chỉ có ký tự nằm bên trong `[left, r-1]` mới buộc `left` nhảy tới `last[c] + 1`; lùi về trái sẽ lọt ký tự trùng khác vào cửa sổ."
+  },
+  {
+   "q": "Hàm `std::tolower(c)` nhận tham số `char` trực tiếp (không ép `unsigned char`) có rủi ro gì với ký tự ngoài ASCII?",
+   "options": [
+    "Tốn nhiều RAM",
+    "Nếu `char` có giá trị âm (khác EOF) thì gọi hàm `<cctype>` là Undefined Behavior",
+    "Trả về chuỗi rỗng",
+    "Báo lỗi biên dịch"
+   ],
+   "answer": 1,
+   "explain": "Theo chuẩn C/C++, đối số của `isalnum/tolower` phải biểu diễn được bằng `unsigned char` hoặc `EOF`."
+  },
+  {
+   "q": "Cách tìm top K phần tử xuất hiện nhiều nhất với m giá trị phân biệt trong O(n + m log k) là?",
+   "options": [
+    "Sắp xếp lại mảng gốc rồi quét k lần",
+    "Đếm bằng `unordered_map` rồi giữ một Min-Heap kích thước K theo tần suất",
+    "Dùng 2 vòng lặp lồng",
+    "Dùng `std::queue`"
+   ],
+   "answer": 1,
+   "explain": "Min-heap kích thước K đẩy phần tử nhỏ hơn ngưỡng ra, nên toàn bộ mất O(m log k) thay vì O(m log m)."
+  }
+ ],
+ "cards": [
+  "cpp-algo-two-sum",
+  "cpp-algo-unique",
+  "cpp-algo-palindrome",
+  "cpp-algo-two-pointers",
+  "cpp-algo-sliding-window",
+  "cpp-algo-frequency"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/container/unordered_map",
+  "https://en.cppreference.com/w/cpp/algorithm/unique",
+  "https://en.cppreference.com/w/cpp/string/byte/tolower"
+ ]
+}

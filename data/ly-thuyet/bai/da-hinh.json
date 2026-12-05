@@ -1,0 +1,147 @@
+{
+ "id": "da-hinh",
+ "part": "oop",
+ "title": "Đa hình: virtual, vtable/vptr, lớp trừu tượng và Diamond problem",
+ "minutes": 30,
+ "hook": "Câu hỏi \"tủ\" số 1 về OOP C++: Hàm `virtual` hoạt động bên dưới thế nào? Vtable nằm ở đâu, kích thước class tăng thêm bao nhiêu?",
+ "goals": [
+  "Vẽ được vptr (trên từng object) và vtable (dùng chung theo từng lớp)",
+  "Phân biệt đa hình tĩnh (overload, template) với đa hình động (`virtual` + override)",
+  "Dùng đúng hàm ảo thuần túy `= 0`, `override`, `final` và phân biệt overriding vs hiding",
+  "Giải thích vấn đề hình thoi (Diamond problem) và cách giải bằng `virtual` inheritance"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Đa hình tĩnh vs Đa hình động",
+   "md": "- **Đa hình tĩnh (Compile-time)**: quyết định hàm nào chạy **lúc biên dịch** (nạp chồng hàm, nạp chồng toán tử, template). Không tốn con trỏ ảo hay nhảy gián tiếp lúc chạy.\n- **Đa hình động (Runtime)**: quyết định qua **con trỏ hoặc tham chiếu lớp cha** (`Base*` / `Base&`) trỏ tới đối tượng lớp con thực tế lúc chạy nhờ từ khóa `virtual`."
+  },
+  {
+   "type": "diagram",
+   "title": "vptr và vtable dưới bộ nhớ",
+   "art": "  Trên từng object (Heap/Stack)       Tạo 1 bảng / mỗi lớp (vùng tĩnh)\n  ┌───────────────────────────┐       ┌─────────────────────────────┐\n  │ vptr ─────────────────────┼──────►│ Circle::vtable              │\n  │ radius_ = 3.0             │       │  [0] → Circle::area()       │\n  └───────────────────────────┘       │  [1] → Circle::~Circle()    │\n                                      └─────────────────────────────┘\n  Khi gọi s->area():\n  1. Đọc s->vptr (tăng sizeof(Object) thêm 1 con trỏ, thường 8 byte trên 64-bit)\n  2. Lấy địa chỉ hàm tại ô [0] trong vtable → gọi đúng Circle::area()",
+   "md": "Một lớp có ít nhất một hàm `virtual` sẽ có thêm **một con trỏ ẩn `vptr`** trong mỗi instance (dù có 1 hay 20 hàm ảo thì vẫn chỉ tốn 1 `vptr`)."
+  },
+  {
+   "type": "table",
+   "title": "Overloading vs Overriding vs Hiding",
+   "head": [
+    "Khái niệm",
+    "Điều kiện",
+    "Cách gọi"
+   ],
+   "rows": [
+    [
+     "Overloading (nạp chồng)",
+     "Cùng phạm vi, cùng tên, **khác danh sách tham số**",
+     "Chọn lúc biên dịch theo kiểu tham số"
+    ],
+    [
+     "Overriding (ghi đè)",
+     "Lớp con định nghĩa lại hàm `virtual` của lớp cha **đúng hệt chữ ký**",
+     "Chọn lúc chạy theo đối tượng thật (nếu gọi qua `Base*/Base&`)"
+    ],
+    [
+     "Name hiding (che tên)",
+     "Lớp con viết hàm cùng tên nhưng **khác tham số** (hoặc cha không `virtual`)",
+     "Hàm lớp con che luôn các overload cùng tên của cha (trừ khi `using Base::f;`)"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Interface, override và final",
+   "md": "- **Hàm ảo thuần túy (pure virtual)**: `virtual void log(const std::string& msg) = 0;`. Lớp chứa ít nhất một hàm này là **lớp trừu tượng (abstract class)**: không thể tạo trực tiếp instance của nó; lớp chỉ toàn pure virtual + virtual destructor đóng vai trò **interface** trong C++.\n- **`override`** (từ C++11): báo trình biên dịch kiểm tra xem có **đúng là đang ghi đè một hàm ảo của lớp cha** không. Gõ nhầm `const` hoặc tên tham số → lỗi biên dịch ngay thay vì âm thầm tạo hàm mới!\n- **`final`**: gắn sau hàm để cấm lớp cháu ghi đè tiếp, hoặc gắn sau tên lớp (`class Secret final`) để cấm kế thừa."
+  },
+  {
+   "type": "text",
+   "title": "Đa kế thừa & Diamond problem",
+   "md": "Nếu `B` kế thừa `A`, `C` kế thừa `A`, và `D` kế thừa cả `B` lẫn `C`: bình thường `D` chứa **hai bản sao** của `A` → gọi `d.id` sẽ báo lỗi mơ hồ (ambiguous).\nCách giải: dùng **kế thừa ảo** `class B : virtual public A` và `class C : virtual public A`, giúp `D` chỉ giữ **một bản sao duy nhất** của `A` (và constructor của `D` trực tiếp khởi tạo `A`)."
+  },
+  {
+   "type": "example",
+   "title": "vtable + override + virtual inheritance trong C++17",
+   "code": "#include <iostream>\n#include <memory>\n#include <vector>\n\nstruct Handler {\n    virtual ~Handler() = default;\n    virtual void handle() const = 0;   // pure virtual\n};\n\nstruct SipHandler final : Handler {\n    void handle() const override { std::cout << \"Handle SIP INVITE\\n\"; }\n};\n\nstruct Base { int tag = 7; };\nstruct Left : virtual Base {};\nstruct Right : virtual Base {};\nstruct Diamond : Left, Right {};\n\nint main() {\n    std::unique_ptr<Handler> h = std::make_unique<SipHandler>();\n    h->handle();\n    Diamond d;\n    std::cout << \"Diamond tag = \" << d.tag << \", sizeof(Handler)=\" << sizeof(SipHandler) << \"\\n\";\n}",
+   "output": "Handle SIP INVITE\nDiamond tag = 7, sizeof(Handler)=8",
+   "note": "Trong môi trường khác 64-bit, kích thước con trỏ `vptr` có thể là 4 byte; ví dụ này chạy trên toolchain 64-bit của máy bạn nên in ra 8."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "When a class has at least one virtual function, the compiler gives it a vtable, which is a table of function pointers shared by all instances of that class. Each object stores one hidden pointer called vptr that points to its class vtable. At runtime, a virtual call through a base pointer looks up the function in the vtable, so the derived version runs, and I always mark overrides with the override keyword so signature typos are caught at compile time.",
+   "vi": "Khi một lớp có ít nhất một hàm virtual, trình biên dịch tạo cho nó một vtable dùng chung, chứa con trỏ hàm của lớp đó. Mỗi đối tượng giữ thêm một con trỏ ẩn vptr trỏ về vtable của lớp mình. Lúc chạy, gọi hàm ảo qua con trỏ lớp cha sẽ tra bảng vtable nên chạy đúng bản của lớp con, và tôi luôn gắn từ khóa override để trình biên dịch bắt ngay lỗi gõ nhầm chữ ký."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Một lớp có 5 hàm `virtual` và không có biến thành viên nào. Mỗi đối tượng thường chứa bao nhiêu `vptr`?",
+   "options": [
+    "5 vptr",
+    "1 vptr",
+    "0 vptr",
+    "Phụ thuộc số lần gọi hàm"
+   ],
+   "answer": 1,
+   "explain": "Tất cả hàm ảo của lớp nằm trong một vtable chung, nên mỗi object chỉ giữ đúng 1 `vptr` trỏ tới bảng đó."
+  },
+  {
+   "q": "Tác dụng chính của từ khóa `override` khi khai báo hàm ở lớp con là gì?",
+   "options": [
+    "Tăng tốc độ tra vtable",
+    "Bắt buộc trình biên dịch kiểm tra hàm thật sự đang ghi đè một hàm `virtual` của lớp cha",
+    "Ngăn lớp cháu kế thừa tiếp",
+    "Tự biến hàm thành `virtual` ở lớp cha"
+   ],
+   "answer": 1,
+   "explain": "Nếu viết sai kiểu trả về, thiếu `const` hay sai tham số, `override` biến lỗi âm thầm thành lỗi biên dịch ngay."
+  },
+  {
+   "q": "Khác nhau giữa overloading và overriding là?",
+   "options": [
+    "Overloading ở lúc chạy, overriding ở lúc biên dịch",
+    "Overloading khác tham số trong cùng phạm vi; overriding giống hệt chữ ký hàm `virtual` ở lớp con",
+    "Cả hai đều cần từ khóa `virtual`",
+    "Overriding cho phép đổi tên hàm"
+   ],
+   "answer": 1,
+   "explain": "Overloading chọn theo đối số lúc biên dịch; overriding chọn theo kiểu đối tượng thật lúc chạy qua `virtual`."
+  },
+  {
+   "q": "Kế thừa ảo (`virtual public Base`) giải quyết vấn đề gì trong mô hình kim cương?",
+   "options": [
+    "Loại bỏ bản sao trùng lặp của lớp gốc `Base` trong lớp cháu",
+    "Tăng gấp đôi kích thước đối tượng cho nhanh hơn",
+    "Cho phép gọi constructor của lớp con từ lớp cha",
+    "Tắt đa hình động"
+   ],
+   "answer": 0,
+   "explain": "Không có kế thừa ảo, lớp đáy giữ 2 bản sao `Base` tách biệt khiến việc truy cập thành viên của `Base` bị mơ hồ."
+  },
+  {
+   "q": "Điều gì xảy ra nếu cố tạo đối tượng trực tiếp từ lớp có hàm `virtual void run() = 0;`?",
+   "options": [
+    "Chương trình crash lúc chạy",
+    "Lỗi biên dịch vì đây là abstract class",
+    "Hàm chạy mặc định rỗng",
+    "Tự chuyển sang lớp con đầu tiên"
+   ],
+   "answer": 1,
+   "explain": "Lớp chứa ít nhất một hàm thuần ảo không thể khởi tạo trực tiếp, chỉ dùng qua con trỏ/tham chiếu tới lớp con cụ thể."
+  }
+ ],
+ "cards": [
+  "cpp-oop-vtable",
+  "cpp-oop-abstract",
+  "cpp-oop-override-final",
+  "cpp-oop-overload-override-hide",
+  "cpp-oop-static-dynamic",
+  "cpp-oop-diamond"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/virtual",
+  "https://en.cppreference.com/w/cpp/language/abstract_class",
+  "https://en.cppreference.com/w/cpp/language/override",
+  "https://en.cppreference.com/w/cpp/language/final",
+  "https://en.cppreference.com/w/cpp/language/derived_class"
+ ]
+}

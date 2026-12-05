@@ -1,0 +1,120 @@
+{
+ "id": "vong-doi",
+ "part": "oop",
+ "title": "Vòng đời đối tượng: Constructor, Initializer List, explicit, Destructor",
+ "minutes": 25,
+ "hook": "Một đối tượng sống từ lúc constructor chạy cho tới hết scope hoặc bị `delete`. Sai ở thứ tự member initializer list hay quên `explicit` rất hay gây bug ngầm.",
+ "goals": [
+  "Kể các loại constructor trong C++ và khi nào dùng member initializer list thay vì gán trong thân",
+  "Biết thứ tự khởi tạo tuân theo **thứ tự khai báo trong lớp**, không phải thứ tự viết sau dấu hai chấm",
+  "Dùng `explicit` để chặn ép kiểu ngầm định, hiểu thứ tự hủy ngược chiều tạo và kích thước lớp rỗng (≥ 1 byte)"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Các loại constructor & vì sao dùng Member Initializer List",
+   "md": "C++ có: default constructor, parameterized constructor, copy constructor, move constructor, và converting constructor (1 tham số không đánh dấu `explicit`).\nDùng **danh sách khởi tạo thành viên (`: a_(a), b_(b)`)** ngay sau tham số constructor giúp:\n1. Khởi tạo trực tiếp thay vì mặc định rồi mới gán đè (tránh làm việc 2 lần cho `std::string`, `std::vector`).\n2. **Bắt buộc** với thành viên `const`, tham chiếu `T&`, hoặc lớp con không có default constructor."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy thứ tự trong Initializer List",
+   "md": "Thứ tự khởi tạo luôn theo **thứ tự khai báo biến bên trong `class`**, **không** theo thứ tự bạn viết sau dấu `:`! Nếu `b_` khai báo trước `a_` trong lớp mà viết `: a_(x), b_(a_)` thì `b_` bị khởi tạo bằng giá trị rác của `a_` chưa khởi tạo."
+  },
+  {
+   "type": "compare",
+   "title": "explicit chặn chuyển kiểu ngầm ngoài ý muốn",
+   "leftLabel": "Bẫy: chuyển kiểu ngầm từ int sang Buffer",
+   "rightLabel": "An toàn: đánh dấu explicit",
+   "left": "struct Buffer {\n    Buffer(int size) {} // có thể tự chuyển int -> Buffer!\n};\nvoid send(Buffer b);\nsend(1024); // gõ nhầm vẫn biên dịch chạy ngầm!",
+   "right": "struct Buffer {\n    explicit Buffer(int size) {}\n};\nvoid send(Buffer b);\n// send(1024);      // lỗi biên dịch ngay!\nsend(Buffer(1024)); // phải ghi rõ ý định"
+  },
+  {
+   "type": "text",
+   "title": "Destructor, lớp rỗng và nạp chồng toán tử",
+   "md": "- **Destructor (`~T()`)**: tự chạy theo **thứ tự ngược lại** lúc tạo (tạo A rồi B → hủy B rồi A; thành viên hủy theo chiều ngược khai báo; lớp con hủy trước lớp cha).\n- **Lớp rỗng (`struct Empty {};`)**: có `sizeof(Empty) >= 1` (thường là 1 byte) để 2 đối tượng phân biệt có địa chỉ khác nhau.\n- Trình biên dịch có thể tự sinh 6 hàm đặc biệt nếu bạn không khai báo: default ctor, dtor, copy ctor, copy assign, move ctor, move assign.\n- **Nạp chồng toán tử (`operator+`, `operator==`, `operator<<`)**: giúp kiểu tự định nghĩa dùng tự nhiên như kiểu gốc (không thể tạo toán tử mới như `**`, cũng không đổi độ ưu tiên; toán tử `::`, `.`, `.*`, `?:` không nạp chồng được)."
+  },
+  {
+   "type": "example",
+   "title": "Thứ tự khởi tạo & hủy + sizeof lớp rỗng",
+   "code": "#include <iostream>\n#include <string>\n\nstruct Empty {};\n\nstruct Member {\n    std::string name;\n    explicit Member(std::string n) : name(std::move(n)) {\n        std::cout << \"+ \" << name << \"\\n\";\n    }\n    ~Member() { std::cout << \"- \" << name << \"\\n\"; }\n};\n\nstruct Session {\n    Member first{\"first\"}, second{\"second\"};\n    Session() { std::cout << \"Session ready\\n\"; }\n    ~Session() { std::cout << \"~Session\\n\"; }\n};\n\nint main() {\n    std::cout << \"sizeof(Empty) = \" << sizeof(Empty) << \"\\n\";\n    Session s;\n}",
+   "output": "sizeof(Empty) = 1\n+ first\n+ second\nSession ready\n~Session\n- second\n- first"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "I initialize class members in the member initializer list rather than assigning in the body, because that avoids extra default construction and is required for const members and references. Members are always initialized in the order they are declared in the class, not the order written in the list, and destroyed in reverse order. I also mark single-argument constructors explicit to prevent surprising implicit conversions.",
+   "vi": "Tôi khởi tạo thành viên trong member initializer list thay vì gán lại trong thân constructor, vì tránh việc khởi tạo mặc định dư và bắt buộc với biến const hoặc tham chiếu. Các thành viên luôn khởi tạo đúng theo thứ tự khai báo trong class chứ không theo thứ tự viết sau dấu hai chấm, và bị hủy theo thứ tự ngược lại. Tôi cũng gắn explicit cho constructor 1 tham số để chặn ép kiểu ngầm định ngoài ý muốn."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Thứ tự khởi tạo các biến thành viên trong constructor phụ thuộc vào gì?",
+   "options": [
+    "Thứ tự viết trong member initializer list",
+    "Thứ tự khai báo của biến trong thân class",
+    "Kích thước kiểu dữ liệu",
+    "Thứ tự bảng chữ cái"
+   ],
+   "answer": 1,
+   "explain": "Chuẩn C++ quy định khởi tạo đúng theo thứ tự khai báo trong lớp, để hủy theo đúng chiều ngược lại khi destructor chạy."
+  },
+  {
+   "q": "Từ khóa `explicit` đặt trước constructor 1 tham số làm gì?",
+   "options": [
+    "Bắt buộc chạy ở compile-time",
+    "Ngăn trình biên dịch tự ép kiểu ngầm định từ tham số sang lớp đó",
+    "Cấm gọi constructor bằng ngoặc tròn",
+    "Xóa hàm khỏi class"
+   ],
+   "answer": 1,
+   "explain": "Không có `explicit`, hàm nhận `Foo` có thể âm thầm nhận luôn tham số đầu vào của constructor `Foo(T)`."
+  },
+  {
+   "q": "Kích thước tối thiểu (`sizeof`) của một class rỗng (không có biến, không có hàm ảo) là?",
+   "options": [
+    "0 byte",
+    "Ít nhất 1 byte",
+    "Luôn bằng 8 byte",
+    "Không lấy `sizeof` được"
+   ],
+   "answer": 1,
+   "explain": "Mỗi đối tượng hoàn chỉnh trong C++ cần có địa chỉ phân biệt, nên một lớp rỗng có kích thước tối thiểu 1 byte."
+  },
+  {
+   "q": "Thứ tự hủy biến cục bộ `A a; B b;` khi thoát scope là?",
+   "options": [
+    "Hủy `a` trước rồi `b`",
+    "Hủy `b` trước rồi `a`",
+    "Ngẫu nhiên",
+    "Ai nhỏ hơn hủy trước"
+   ],
+   "answer": 1,
+   "explain": "Biến trên stack (và thành viên) luôn hủy theo thứ tự LIFO ngược với lúc khởi tạo."
+  },
+  {
+   "q": "Toán tử nào KHÔNG thể nạp chồng (overload) trong C++?",
+   "options": [
+    "`operator==`",
+    "`operator[]`",
+    "`operator.` (chấm) và `operator::`",
+    "`operator()`"
+   ],
+   "answer": 2,
+   "explain": "C++ cấm nạp chồng `.`, `.*`, `::`, `?:`, `sizeof` để giữ ngữ nghĩa truy cập cốt lõi của ngôn ngữ."
+  }
+ ],
+ "cards": [
+  "cpp-class-ctors",
+  "cpp-class-init-list",
+  "cpp-class-explicit",
+  "cpp-class-destructor",
+  "cpp-class-empty-class",
+  "cpp-class-operators"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/initializer_list",
+  "https://en.cppreference.com/w/cpp/language/explicit",
+  "https://en.cppreference.com/w/cpp/language/destructor",
+  "https://en.cppreference.com/w/cpp/language/operators"
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "id": "bien-dich",
+ "part": "core",
+ "title": "Quá trình biên dịch: Preprocessor → Compiler → Assembler → Linker",
+ "minutes": 20,
+ "hook": "Ở dự án thật bạn sẽ gặp lỗi linker sớm hơn bạn nghĩ. Người phỏng vấn hỏi 4 bước biên dịch để xem bạn có tự đọc và sửa được `undefined reference` hay `multiple definition` không.",
+ "goals": [
+  "Kể 4 bước biên dịch, đầu vào và đầu ra của mỗi bước",
+  "Phân biệt lỗi biên dịch (compile error) với lỗi liên kết (linker error)",
+  "Giải thích nguyên nhân `undefined reference` và `multiple definition`",
+  "Hiểu header guard / `#pragma once` chặn được gì và không chặn được gì"
+ ],
+ "sections": [
+  {
+   "type": "diagram",
+   "title": "Từ file .cpp tới file chạy được",
+   "art": " main.cpp                    util.cpp\n    │ 1. Preprocessor (g++ -E)      │   chép nội dung #include, thay #define,\n    ▼                               ▼   xử lý #if/#ifdef, bỏ chú thích\n main.i                      util.i\n    │ 2. Compiler (g++ -S)          │   kiểm cú pháp, kiểu, tối ưu\n    ▼                               ▼   → hợp ngữ (assembly)\n main.s                      util.s\n    │ 3. Assembler (g++ -c)         │   hợp ngữ → mã máy\n    ▼                               ▼   + bảng ký hiệu (hàm nào có, hàm nào cần)\n main.o                      util.o\n    └──────────────┬──────────────┘\n                   │ 4. Linker (ld, g++ gọi giúp)\n                   ▼   nối các .o + thư viện, gắn mỗi lời gọi\n                  app  với định nghĩa của nó",
+   "md": "Mỗi file `.cpp` (cộng mọi header nó include) gọi là một **translation unit** và được biên dịch **độc lập**. Chỉ tới bước 4 các file mới \"gặp nhau\"."
+  },
+  {
+   "type": "cmd",
+   "title": "Chạy từng bước bằng g++",
+   "code": "g++ -E main.cpp -o main.i     # 1. chỉ tiền xử lý (xem file sau khi chép #include)\ng++ -S main.cpp -o main.s     # 2. dừng ở hợp ngữ\ng++ -c main.cpp -o main.o     # 3. dừng ở file object\ng++ -c util.cpp -o util.o\ng++ main.o util.o -o app      # 4. liên kết\n\n# Thường gộp một lệnh:\ng++ -std=c++17 -Wall -Wextra main.cpp util.cpp -o app\n# Dùng thư viện ngoài: đặt -l sau các file .o / .cpp\ng++ main.o net.o -o app -lpthread"
+  },
+  {
+   "type": "table",
+   "title": "Lỗi biên dịch hay lỗi linker?",
+   "head": [
+    "Loại lỗi",
+    "Xảy ra ở",
+    "Thông báo mẫu",
+    "Nguyên nhân thường gặp"
+   ],
+   "rows": [
+    [
+     "Compile error",
+     "bước 2, trong một file",
+     "`error: ‘x’ was not declared in this scope`, `expected ‘;’`",
+     "sai cú pháp, sai kiểu, thiếu `#include`, gọi hàm chưa khai báo"
+    ],
+    [
+     "Linker: undefined reference",
+     "bước 4",
+     "`undefined reference to ‘parse(std::string const&)’`",
+     "có khai báo nhưng không có định nghĩa; quên biên dịch/liên kết file `.cpp`; quên thư viện (`-l...`); chữ ký khai báo và định nghĩa lệch nhau"
+    ],
+    [
+     "Linker: multiple definition",
+     "bước 4",
+     "`multiple definition of ‘counter’`",
+     "định nghĩa hàm/biến thường (không `inline`) trong header mà nhiều file `.cpp` cùng include"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Khai báo và định nghĩa",
+   "md": "- **Khai báo** (declaration) nói \"có thứ này, kiểu thế này\": `int add(int, int);`, `extern int g;`, `class Parser;`. Khai báo bao nhiêu lần cũng được.\n- **Định nghĩa** (definition) tạo ra nó thật: thân hàm `int add(int a, int b) { return a + b; }`, `int g = 0;`.\n- **Quy tắc một định nghĩa (ODR)**: hàm và biến thường chỉ được **định nghĩa một lần trong cả chương trình**. Riêng định nghĩa `class`, hàm/biến `inline` và template được lặp lại ở mỗi translation unit (giống hệt nhau), nên được đặt trong header.\n\nVì vậy: **header** chứa khai báo, định nghĩa class, hàm `inline`, template; **file `.cpp`** chứa định nghĩa hàm và biến toàn cục."
+  },
+  {
+   "type": "compare",
+   "title": "Header viết sai và viết đúng",
+   "leftLabel": "Sai: thiếu guard, định nghĩa hàm thường trong header",
+   "rightLabel": "Đúng: guard + chỉ khai báo (hoặc inline)",
+   "left": "// util.h\nstruct Point { int x, y; };\nint add(int a, int b) { return a + b; }\n\n// main.cpp include \"util.h\" và \"geo.h\",\n// geo.h lại include \"util.h\"\n//  → error: redefinition of 'struct Point'\n//    (lỗi BIÊN DỊCH, trong một file)\n\n// a.cpp và b.cpp cùng include \"util.h\"\n//  → multiple definition of 'add(int, int)'\n//    (lỗi LINKER, giữa hai file)",
+   "right": "// util.h\n#pragma once        // hoặc #ifndef UTIL_H / #define UTIL_H ... #endif\nstruct Point { int x, y; };\nint add(int a, int b);                     // chỉ khai báo\ninline int twice(int a) { return 2 * a; }  // inline: được ở header\n\n// util.cpp\n#include \"util.h\"\nint add(int a, int b) { return a + b; }    // định nghĩa đúng 1 lần",
+   "note": "Header guard chỉ chặn một header bị chép **hai lần vào cùng một file .cpp**. Nó **không** chặn được lỗi multiple definition giữa nhiều file .cpp; cái đó phải sửa bằng cách đưa định nghĩa ra .cpp hoặc dùng `inline`."
+  },
+  {
+   "type": "text",
+   "title": "Namespace và \"using namespace std\"",
+   "md": "Namespace gom tên vào một \"họ\" để tránh trùng: `net::port()` và `db::port()` sống chung được. Viết `using namespace std;` **trong header** là thói quen xấu: mọi file include header đó bị kéo cả thư viện chuẩn vào phạm vi toàn cục, dễ đụng tên (`count`, `distance`, `data`…). Trong header viết đầy đủ `std::string`; trong file `.cpp` có thể `using std::string;` cho gọn."
+  },
+  {
+   "type": "example",
+   "title": "Preprocessor và namespace trong một file",
+   "code": "#include <iostream>\n#define DEBUG_LOG 1\n\nnamespace net { int port() { return 5060; } }\nnamespace db  { int port() { return 5432; } }   // cùng tên, khác namespace → không đụng\n\nint main() {\n#if DEBUG_LOG\n    std::cout << \"[debug] dang chay\\n\";          // dòng này chỉ có khi DEBUG_LOG = 1\n#endif\n    std::cout << net::port() << \" \" << db::port() << \"\\n\";\n}",
+   "output": "[debug] dang chay\n5060 5432",
+   "note": "Sửa thử `#define DEBUG_LOG 0` rồi Chạy: dòng debug biến mất vì preprocessor đã xóa nó trước khi biên dịch."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "Building C++ has four steps. The preprocessor expands includes and macros, the compiler checks syntax and types and produces assembly, the assembler turns it into an object file, and the linker combines all object files and libraries into the executable. A compile error is inside one file, like a typo or a wrong type. A linker error like undefined reference means a function was declared but its definition was never linked, for example I forgot a .cpp file or a library, and multiple definition usually means a non-inline function was defined in a header. Include guards or #pragma once only stop a header from being included twice into the same file.",
+   "vi": "Biên dịch C++ có bốn bước. Preprocessor chép include và thay macro, compiler kiểm cú pháp và kiểu rồi sinh hợp ngữ, assembler chuyển thành file object, và linker nối mọi file object và thư viện thành file chạy được. Lỗi biên dịch nằm trong một file, như gõ sai hay sai kiểu. Lỗi linker như undefined reference nghĩa là hàm đã khai báo nhưng định nghĩa không được liên kết, ví dụ quên một file .cpp hay một thư viện, còn multiple definition thường là do định nghĩa hàm thường trong header. Include guard hay #pragma once chỉ chặn một header bị include hai lần vào cùng một file."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "`undefined reference to ‘foo()’` là lỗi ở bước nào?",
+   "options": [
+    "Preprocessor",
+    "Compiler",
+    "Linker",
+    "Lúc chạy"
+   ],
+   "answer": 2,
+   "explain": "Trình biên dịch đã thấy khai báo nên cho qua; linker không tìm được định nghĩa."
+  },
+  {
+   "q": "Header guard (`#ifndef/#define/#endif` hoặc `#pragma once`) ngăn được gì?",
+   "options": [
+    "Lỗi multiple definition giữa nhiều file .cpp",
+    "Một header bị chép hai lần vào cùng một file .cpp",
+    "Lỗi undefined reference",
+    "Mọi lỗi linker"
+   ],
+   "answer": 1,
+   "explain": "Guard hoạt động trong từng translation unit, không có tác dụng giữa các file .cpp khác nhau."
+  },
+  {
+   "q": "Lệnh nào dừng sau khi tạo file object `.o`?",
+   "options": [
+    "`g++ -E`",
+    "`g++ -S`",
+    "`g++ -c`",
+    "`g++ -o`"
+   ],
+   "answer": 2,
+   "explain": "`-E` dừng sau tiền xử lý, `-S` sau khi ra hợp ngữ, `-c` sau khi ra file object."
+  },
+  {
+   "q": "Header có `int counter = 0;` được `a.cpp` và `b.cpp` cùng include. Sửa thế nào?",
+   "options": [
+    "Thêm `#pragma once`",
+    "Header để `extern int counter;`, định nghĩa `int counter = 0;` ở đúng một .cpp (hoặc `inline int counter = 0;` C++17)",
+    "Đổi thành `static` trong header là chuẩn nhất",
+    "Đổi tên biến"
+   ],
+   "answer": 1,
+   "explain": "Thêm guard không giúp vì lỗi nằm giữa hai file. `static` trong header làm mỗi file có một biến riêng, thường không phải ý muốn."
+  },
+  {
+   "q": "Bước nào xử lý `#define` và `#include`?",
+   "options": [
+    "Preprocessor",
+    "Compiler",
+    "Assembler",
+    "Linker"
+   ],
+   "answer": 0,
+   "explain": "Preprocessor làm việc thuần trên văn bản trước khi trình biên dịch thấy code."
+  }
+ ],
+ "cards": [
+  "cpp-core-build-steps",
+  "cpp-core-headers",
+  "cpp-core-odr",
+  "cpp-core-namespace",
+  "cpp-tools-multi-file"
+ ],
+ "sources": [
+  "https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html",
+  "https://en.cppreference.com/w/cpp/language/translation_phases",
+  "https://en.cppreference.com/w/cpp/language/definition",
+  "https://en.cppreference.com/w/cpp/preprocessor/include",
+  "https://en.cppreference.com/w/cpp/language/namespace"
+ ]
+}

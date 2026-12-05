@@ -12,6 +12,7 @@ const { validateCollocations } = require(path.join(ROOT, 'scripts', 'check-collo
 const { validateIdioms } = require(path.join(ROOT, 'scripts', 'check-idioms.js'));
 const RnQuiz = require(path.join(ROOT, 'scripts', 'check-rn-quiz.js'));
 const ItVocab = require(path.join(ROOT, 'server', 'it-vocab.js'));
+const LyThuyet = require(path.join(ROOT, 'server', 'ly-thuyet.js'));
 
 const errors = [];
 const warns = [];
@@ -143,6 +144,24 @@ if (fs.existsSync(caCurPath)) {
   }
 }
 
+// ---------- Lý thuyết phỏng vấn C++ (data/ly-thuyet, không chạy g++) ----------
+const ltIdxPath = path.join(ROOT, 'data', 'ly-thuyet', 'index.json');
+let ltTotal = null;
+if (fs.existsSync(ltIdxPath)) {
+  const ltIdx = load('data/ly-thuyet/index.json');
+  if (ltIdx && Array.isArray(ltIdx.parts) && Array.isArray(ltIdx.lessons)) {
+    const ltLessons = ltIdx.lessons
+      .map(m => m && m.id ? load('data/ly-thuyet/bai/' + m.id + '.json') : null)
+      .filter(Boolean);
+    const ltOutline = { parts: ltIdx.parts, order: ltIdx.lessons.map(m => m && m.id) };
+    const ltErrs = LyThuyet.validateAll(ltOutline, ltLessons, cardsDoc && cardsDoc.cards);
+    ltErrs.forEach(e => errors.push(e));
+    ltTotal = { lessons: ltLessons.length, cards: new Set(ltLessons.flatMap(l => l.cards || [])).size };
+  } else if (ltIdx) {
+    err('data/ly-thuyet/index.json', 'thiếu parts hoặc lessons');
+  }
+}
+
 // ---------- Báo cáo ----------
 const today = C.dayKey();
 if (process.argv.includes('--stale') && cardsDoc) {
@@ -153,5 +172,5 @@ if (process.argv.includes('--stale') && cardsDoc) {
 warns.forEach(w => console.log('⚠ ' + w));
 errors.forEach(e => console.log('✗ ' + e));
 const n = (cardsDoc && cardsDoc.cards ? cardsDoc.cards.length : 0);
-console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom, ${(itVocab && itVocab.items || []).length} từ phỏng vấn IT${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}${caTotal ? `, Thuật toán C++ ${caTotal.chapters} chương / ${caTotal.lessons} bài / ${caTotal.exercises} bài tập` : ''}.`);
+console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(imgs && imgs.images || []).length} ảnh, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom, ${(itVocab && itVocab.items || []).length} từ phỏng vấn IT${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}${caTotal ? `, Thuật toán C++ ${caTotal.chapters} chương / ${caTotal.lessons} bài / ${caTotal.exercises} bài tập` : ''}${ltTotal ? `, Lý thuyết C++ ${ltTotal.lessons} bài / ${ltTotal.cards} câu` : ''}.`);
 process.exitCode = errors.length ? 1 : 0;

@@ -1,0 +1,156 @@
+{
+ "id": "ep-kieu",
+ "part": "core",
+ "title": "Ép kiểu: static_cast, dynamic_cast, const_cast, reinterpret_cast",
+ "minutes": 15,
+ "hook": "\"Vì sao C++ có tới bốn kiểu cast, sao không dùng `(int)x` cho nhanh?\" Câu này kiểm tra bạn có hiểu an toàn kiểu, đa hình và RTTI hay không.",
+ "goals": [
+  "Nói được mỗi kiểu cast dùng khi nào, kiểm tra lúc biên dịch hay lúc chạy",
+  "Biết `dynamic_cast` trả `nullptr` (con trỏ) hoặc ném `std::bad_cast` (tham chiếu) và cần hàm virtual",
+  "Giải thích vì sao tránh ép kiểu kiểu C"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Vì sao có 4 kiểu cast",
+   "md": "Ép kiểu kiểu C `(int)x` hay `(Dog*)p` là \"dao đa năng\": trình biên dịch thử lần lượt `const_cast`, `static_cast`, `reinterpret_cast`… và **âm thầm làm cái nào được**, kể cả bỏ `const` hay đọc bừa bit. Bạn không thấy được ý định, và rất khó `grep` để tìm.\n\nC++ tách thành 4 toán tử có tên, mỗi cái làm **một việc**, trình biên dịch **từ chối** khi bạn dùng sai việc. Đọc code thấy `reinterpret_cast` là biết ngay chỗ đó cần soi kỹ."
+  },
+  {
+   "type": "table",
+   "title": "Bốn kiểu cast",
+   "head": [
+    "Cast",
+    "Dùng khi",
+    "Kiểm tra",
+    "Ví dụ"
+   ],
+   "rows": [
+    [
+     "`static_cast`",
+     "chuyển đổi \"bình thường\": số ↔ số, enum ↔ int, `void*` → `T*`, ép lên lớp cha, ép xuống khi **chắc chắn** đúng kiểu",
+     "lúc biên dịch",
+     "`static_cast<int>(3.7)` → 3"
+    ],
+    [
+     "`dynamic_cast`",
+     "ép xuống (downcast) **an toàn** trong cây kế thừa có hàm virtual",
+     "lúc chạy (RTTI)",
+     "`dynamic_cast<Dog*>(a)` → `nullptr` nếu `a` không phải Dog"
+    ],
+    [
+     "`const_cast`",
+     "thêm/bỏ `const`, ví dụ gọi API cũ nhận `char*` nhưng không sửa",
+     "lúc biên dịch",
+     "sửa đối tượng vốn là `const` → undefined behavior"
+    ],
+    [
+     "`reinterpret_cast`",
+     "đọc lại bit: con trỏ ↔ số nguyên, buffer byte ↔ con trỏ kiểu khác",
+     "không kiểm tra gì",
+     "chỉ cho code cấp thấp, dễ undefined behavior"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "static_cast, enum class và dynamic_cast",
+   "code": "#include <iostream>\n#include <typeinfo>\n\nstruct Animal { virtual ~Animal() = default; };   // có hàm virtual → dùng được dynamic_cast\nstruct Dog : Animal { void bark() const { std::cout << \"Gau!\\n\"; } };\nstruct Cat : Animal {};\nenum class Code { Ok = 200, NotFound = 404 };\n\nint main() {\n    double d = 3.99;\n    int i = static_cast<int>(d);                  // bỏ phần thập phân → 3\n    int code = static_cast<int>(Code::NotFound);  // enum class → int phải ép rõ\n    std::cout << i << \" \" << code << \"\\n\";\n\n    Animal* a1 = new Dog;\n    Animal* a2 = new Cat;\n    if (Dog* dog = dynamic_cast<Dog*>(a1)) dog->bark();        // đúng là Dog\n    if (dynamic_cast<Dog*>(a2) == nullptr) std::cout << \"a2 khong phai Dog\\n\";\n    try {\n        Dog& ref = dynamic_cast<Dog&>(*a2);   // với tham chiếu: sai kiểu thì ném bad_cast\n        ref.bark();\n    } catch (const std::bad_cast&) {\n        std::cout << \"bad_cast\\n\";\n    }\n    delete a1;\n    delete a2;\n}",
+   "output": "3 404\nGau!\na2 khong phai Dog\nbad_cast"
+  },
+  {
+   "type": "example",
+   "title": "const_cast và reinterpret_cast (dùng đúng chỗ)",
+   "code": "#include <iostream>\n#include <cstdint>\n#include <cstring>\n\nvoid legacyPrint(char* s) { std::cout << s << \"\\n\"; }   // API cũ: nhận char* nhưng không sửa\n\nint main() {\n    const char* msg = \"hello\";\n    legacyPrint(const_cast<char*>(msg));   // OK vì hàm KHÔNG sửa chuỗi\n    // const_cast<char*>(msg)[0] = 'H';    // undefined behavior: chuỗi hằng\n\n    std::uint32_t value = 0x01020304;\n    const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&value); // xem từng byte\n    std::cout << \"byte dau = \" << int(bytes[0])\n              << (bytes[0] == 4 ? \" (little-endian)\" : \" (big-endian)\") << \"\\n\";\n\n    std::uint32_t copy;\n    std::memcpy(&copy, bytes, sizeof copy);   // đọc lại an toàn bằng memcpy\n    std::cout << std::hex << copy << \"\\n\";\n}",
+   "output": "hello\nbyte dau = 4 (little-endian)\n1020304",
+   "note": "Máy x86/ARM thông thường là little-endian nên byte đầu là 0x04."
+  },
+  {
+   "type": "compare",
+   "title": "Ép kiểu kiểu C che giấu lỗi",
+   "leftLabel": "C-style: biên dịch được, chạy là UB",
+   "rightLabel": "Named cast: trình biên dịch chặn",
+   "left": "const int limit = 10;\nint* p = (int*)&limit;   // âm thầm bỏ const\n*p = 20;                 // undefined behavior\n\ndouble d = 2.5;\nlong long addr = (long long)&d; // âm thầm thành reinterpret_cast",
+   "right": "const int limit = 10;\n// int* p = static_cast<int*>(&limit);\n//   → lỗi biên dịch: static_cast không bỏ const\n\nint n = static_cast<int>(2.5);  // rõ ý: chuyển số\n// Muốn tìm chỗ ép nguy hiểm:\n//   grep -rn \"reinterpret_cast\" src/"
+  },
+  {
+   "type": "warn",
+   "title": "dynamic_cast cần lớp đa hình",
+   "md": "`dynamic_cast` dùng thông tin kiểu lúc chạy (RTTI), nên lớp cha phải có **ít nhất một hàm virtual** (thường là virtual destructor), nếu không thì lỗi biên dịch. Nó có chi phí lúc chạy. Nếu code ép xuống liên tục để \"xem đối tượng là loại gì\", thường là thiết kế nên dùng **hàm virtual** thay thế."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "I use static_cast for normal conversions like double to int or an enum class to int. dynamic_cast safely downcasts a base pointer at runtime: it returns nullptr for pointers or throws std::bad_cast for references if the object is not that type, and it needs a polymorphic base class. const_cast adds or removes const, only for calling old APIs that do not really modify the data. reinterpret_cast reinterprets raw bits for low-level code. I avoid C-style casts because they can silently do any of these and are hard to search for.",
+   "vi": "Tôi dùng static_cast cho chuyển đổi thông thường như double sang int hay enum class sang int. dynamic_cast ép xuống an toàn lúc chạy: trả nullptr với con trỏ hoặc ném std::bad_cast với tham chiếu nếu đối tượng không đúng kiểu, và cần lớp cha đa hình. const_cast thêm hoặc bỏ const, chỉ để gọi API cũ không thật sự sửa dữ liệu. reinterpret_cast đọc lại bit cho code cấp thấp. Tôi tránh ép kiểu kiểu C vì nó có thể âm thầm làm bất kỳ việc nào trong số đó và khó tìm."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Chuyển `double` sang `int` thì dùng cast nào?",
+   "options": [
+    "`reinterpret_cast`",
+    "`static_cast`",
+    "`const_cast`",
+    "`dynamic_cast`"
+   ],
+   "answer": 1,
+   "explain": "Chuyển đổi số học thông thường là việc của `static_cast`."
+  },
+  {
+   "q": "`dynamic_cast<Dog*>(p)` khi `p` thật ra trỏ tới một `Cat` thì sao?",
+   "options": [
+    "Ném ngoại lệ",
+    "Trả `nullptr`",
+    "Trả con trỏ sai, dùng là crash",
+    "Lỗi biên dịch"
+   ],
+   "answer": 1,
+   "explain": "Với con trỏ trả `nullptr`, với tham chiếu ném `std::bad_cast`."
+  },
+  {
+   "q": "Điều kiện để dùng `dynamic_cast` ép xuống?",
+   "options": [
+    "Lớp cha có ít nhất một hàm virtual",
+    "Lớp con không có thành viên",
+    "Phải bật `-O2`",
+    "Không cần điều kiện"
+   ],
+   "answer": 0,
+   "explain": "Lớp cha phải đa hình (polymorphic) thì mới có RTTI để kiểm tra lúc chạy."
+  },
+  {
+   "q": "Dùng `const_cast` bỏ `const` rồi sửa một biến vốn khai báo `const int x = 5;` thì?",
+   "options": [
+    "Hợp lệ",
+    "Undefined behavior",
+    "Lỗi biên dịch",
+    "Chỉ sửa bản sao"
+   ],
+   "answer": 1,
+   "explain": "`const_cast` chỉ an toàn khi đối tượng gốc không phải const, hoặc khi bạn không thật sự sửa."
+  },
+  {
+   "q": "Vì sao tránh ép kiểu kiểu C `(T)x`?",
+   "options": [
+    "Nó chậm hơn",
+    "Nó có thể âm thầm bỏ const hoặc đọc lại bit, khó thấy ý định và khó tìm",
+    "Nó không chạy trên Linux",
+    "Nó bị bỏ khỏi C++17"
+   ],
+   "answer": 1,
+   "explain": "Named cast nói rõ ý định và cho trình biên dịch kiểm tra."
+  }
+ ],
+ "cards": [
+  "cpp-core-casts",
+  "cpp-core-four-casts",
+  "cpp-core-enum-class"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/static_cast",
+  "https://en.cppreference.com/w/cpp/language/dynamic_cast",
+  "https://en.cppreference.com/w/cpp/language/const_cast",
+  "https://en.cppreference.com/w/cpp/language/reinterpret_cast",
+  "https://en.cppreference.com/w/cpp/language/explicit_cast"
+ ]
+}

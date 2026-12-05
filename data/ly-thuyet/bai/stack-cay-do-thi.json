@@ -1,0 +1,129 @@
+{
+ "id": "stack-cay-do-thi",
+ "part": "stl",
+ "title": "Stack, Cây nhị phân (4 cách duyệt) & Đồ thị BFS / DFS",
+ "minutes": 25,
+ "hook": "Cấu trúc không tuyến tính nhưng rất gọn để giải thích miệng: kiểm tra ngoặc đúng bằng stack, 4 kiểu duyệt cây (biết ứng dụng từng kiểu) và lúc nào chọn BFS hay DFS.",
+ "goals": [
+  "Giải bài kiểm tra ngoặc cân bằng bằng `std::stack<char>` trong O(n)",
+  "Phân biệt 4 cách duyệt cây nhị phân: Preorder, Inorder (BST → tăng dần), Postorder (xóa cây), Level order (BFS)",
+  "So sánh BFS (`queue`, đường ngắn nhất không trọng số) vs DFS (đệ quy/`stack`, dò nhánh sâu/chu trình) và nhớ mảng `visited` cho đồ thị!"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "4 kiểu duyệt cây nhị phân — mỗi kiểu dùng làm gì?",
+   "head": [
+    "Kiểu duyệt",
+    "Thứ tự thăm",
+    "Ứng dụng tiêu biểu (tất cả O(n))"
+   ],
+   "rows": [
+    [
+     "Preorder (DFS)",
+     "Node → Trái → Phải",
+     "Sao chép hoặc lưu/tái tạo cấu trúc cây"
+    ],
+    [
+     "Inorder (DFS)",
+     "Trái → Node → Phải",
+     "Trên cây tìm kiếm nhị phân (BST) cho **dãy tăng dần**"
+    ],
+    [
+     "Postorder (DFS)",
+     "Trái → Phải → Node",
+     "Giải phóng / xóa cây (xóa 2 con xong mới xóa cha), tính kích thước cây con"
+    ],
+    [
+     "Level order (BFS)",
+     "Từng tầng từ trên xuống bằng `queue`",
+     "Tìm độ sâu nhỏ nhất, duyệt gần gốc trước"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "BFS vs DFS trên đồ thị",
+   "md": "- **BFS (tìm kiếm theo chiều rộng)**: dùng **`std::queue`** (FIFO), lan đều từng vòng khoảng cách. Vì vậy luôn tìm ra **đường đi ít cạnh nhất** trên đồ thị không trọng số.\n- **DFS (tìm kiếm theo chiều sâu)**: đi hết một nhánh rồi mới quay lui, cài bằng **đệ quy** hoặc **`std::stack`**. Tốt cho tìm đường bất kỳ, kiểm tra liên thông, phát hiện chu trình, sắp xếp topo.\n- Cả hai đều chạy **O(V + E)** trên đồ thị V đỉnh, E cạnh; **nhớ đánh dấu `visited` ngay lúc đẩy vào `queue`/`stack`** (tránh đẩy trùng một đỉnh nhiều lần!)."
+  },
+  {
+   "type": "example",
+   "title": "Ngoặc cân bằng (stack), Duyệt Inorder và BFS chạy thật",
+   "code": "#include <iostream>\n#include <queue>\n#include <stack>\n#include <string>\n#include <vector>\n\nbool balanced(const std::string& s) {\n    std::stack<char> st;\n    for (char c : s) {\n        if (c == '(' || c == '[' || c == '{') st.push(c);\n        else {\n            if (st.empty()) return false;\n            char top = st.top(); st.pop();\n            if ((c == ')' && top != '(') || (c == ']' && top != '[') || (c == '}' && top != '{')) return false;\n        }\n    }\n    return st.empty();\n}\n\nstruct Tree { int v; Tree* l; Tree* r; };\nvoid inorder(Tree* n) {\n    if (!n) return;\n    inorder(n->l);\n    std::cout << n->v << \" \";\n    inorder(n->r);\n}\n\nint main() {\n    std::cout << \"valid=\" << balanced(\"{[()]}\") << \" invalid=\" << balanced(\"([)]\") << \"\\n\";\n    Tree t1{1, nullptr, nullptr}, t3{3, nullptr, nullptr}, root{2, &t1, &t3};\n    inorder(&root);\n    std::cout << \"\\n\";\n\n    std::vector<std::vector<int>> adj = {{1, 2}, {0, 3}, {0}, {1}};\n    std::vector<int> dist(4, -1);\n    std::queue<int> q;\n    dist[0] = 0; q.push(0);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        for (int v : adj[u]) if (dist[v] == -1) { dist[v] = dist[u] + 1; q.push(v); }\n    }\n    std::cout << \"dist(0->3)=\" << dist[3] << \"\\n\";\n}",
+   "output": "valid=1 invalid=0\n1 2 3\ndist(0->3)=2"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "For balanced brackets, I push opening brackets onto a stack and verify that each closing bracket matches the stack top, ending with an empty stack in O(n) time. For binary trees, preorder visits node-left-right, inorder visits left-node-right and yields sorted order on a BST, postorder visits children before parents, and level order uses a queue. On graphs, both BFS and DFS take O(V + E) with a visited array: I choose BFS with a queue for shortest unweighted paths and DFS for exploring branches or checking connectivity.",
+   "vi": "Để kiểm tra ngoặc cân bằng, tôi đẩy ngoặc mở vào stack rồi đối chiếu mỗi ngoặc đóng với đỉnh stack và kết thúc với stack rỗng trong O(n). Với cây nhị phân, preorder thăm gốc trước, inorder thăm trái-gốc-phải cho thứ tự tăng trên BST, postorder thăm con trước cha, còn level order dùng hàng đợi. Trên đồ thị, cả BFS và DFS đều tốn O(V + E) nhờ mảng visited: tôi chọn BFS với queue để tìm đường ngắn nhất không trọng số, và DFS để dò hết nhánh hoặc kiểm tra liên thông."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Trong kiểm tra ngoặc cân bằng `\"([]\"` dùng `std::stack`, điều kiện cuối cùng sau vòng lặp để kết luận hợp lệ là gì?",
+   "options": [
+    "Mở từng bằng 1",
+    "`st.empty()` phải là `true` (không còn ngoặc mở thừa chưa đóng)",
+    "Kích thước stack là chẵn",
+    "Không cần kiểm tra gì thêm"
+   ],
+   "answer": 1,
+   "explain": "Nếu vẫn còn `\"(\"` trên stack sau khi đọc hết chuỗi thì ngoặc không cân bằng!"
+  },
+  {
+   "q": "Cách duyệt cây nào cho các phần tử theo thứ tự **tăng dần** khi áp dụng trên Binary Search Tree?",
+   "options": [
+    "Preorder",
+    "Inorder",
+    "Postorder",
+    "Level order"
+   ],
+   "answer": 1,
+   "explain": "Inorder đi hết cây con trái (< gốc), tới gốc, rồi cây con phải (> gốc)."
+  },
+  {
+   "q": "Khi xóa toàn bộ cây nhị phân bằng tay (không smart pointer), nên dùng thứ tự nào?",
+   "options": [
+    "Preorder",
+    "Postorder (giải phóng con trái và con phải trước khi `delete node` cha)",
+    "Inorder",
+    "Không quan trọng"
+   ],
+   "answer": 1,
+   "explain": "Nếu `delete` cha trước rồi mới đọc `node->left` là lỗi use-after-free."
+  },
+  {
+   "q": "Khi nào BẮT BUỘC dùng BFS thay vì DFS?",
+   "options": [
+    "Tìm đường đi **ít cạnh nhất** trên đồ thị không trọng số",
+    "Kiểm tra chu trình trên cây",
+    "Khi muốn tốn ít RAM hơn trên cây sâu",
+    "Sắp xếp tăng dần"
+   ],
+   "answer": 0,
+   "explain": "DFS có thể đi vòng đường dài tới đích trước; BFS luôn chạm đích theo từng lớp khoảng cách nhỏ nhất."
+  },
+  {
+   "q": "Trên đồ thị có chu trình, nên đánh dấu đỉnh `visited[v] = true` ở lúc nào trong BFS?",
+   "options": [
+    "Khi vừa `q.push(v)` (ngay lúc chuẩn bị đưa vào queue)",
+    "Khi lấy ra khỏi queue (`q.pop()`) mới đánh dấu",
+    "Sau khi kết thúc hàm",
+    "Chỉ đánh dấu đỉnh lẻ"
+   ],
+   "answer": 0,
+   "explain": "Nếu đợi tới lúc pop mới đánh dấu, cùng một đỉnh có thể bị các đỉnh hàng xóm đẩy vào queue nhiều lần!"
+  }
+ ],
+ "cards": [
+  "cpp-algo-parentheses",
+  "cpp-algo-tree-traversal",
+  "cpp-algo-bfs-dfs"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/container/stack",
+  "https://en.cppreference.com/w/cpp/container/queue",
+  "https://en.cppreference.com/w/cpp/container/set"
+ ]
+}
