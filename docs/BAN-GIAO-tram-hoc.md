@@ -2149,3 +2149,13 @@ Người dùng nhờ Neon làm tiếp phần "tích hợp vô web cho tui luyệ
 ### Lưu ý
 - Đợt này sửa `server/` nên 8777 phải khởi động lại mới có phần này; hỏi người dùng trước và kiểm không có lượt AI đang chạy.
 - "Cả bộ IT" cho game lấy cả từ chưa học qua 4 bước, nên từ mới IT có thể vào hộp ôn ngay từ game. Đây là ý của chế độ này (luyện nhanh trước phỏng vấn).
+
+## Bỏ chế độ "Cả bộ IT": game ôn chỉ lấy từ đã vào hộp (2026-12-05, Claude)
+Người dùng nói rõ: học từ mới là học từ chưa từng vào hộp, ôn tập là ôn từ đã vào hộp, logic hộp phải giữ. Ưu tiên từ IT (C++, Endava) chỉ là ưu tiên thứ tự học, không phải lối tắt cho từ chưa học vào game ôn.
+- **Bỏ phạm vi `tech_all`:** `Core.VOCAB_SCOPES` chỉ còn `['all', 'tech']`; `normVocabScope('tech_all')` quy về `'tech'` nên state cũ đang lưu `tech_all` tự chuyển sang "Chỉ từ IT". `vocabPool`, `vocabStatsForScope`, `pickWordsForScope`, `dictationQueueForScope`, `hardWordsForScope` với phạm vi IT chỉ lọc `isTechWord` rồi đi qua hàm gốc (`learnedWords`), nên không bao giờ lấy từ `status: 'new'`.
+- **Server:** buffer `vocab_quiz` và `/api/buffer/status?scope=` bỏ nhánh `tech_all`, chỉ lấy từ IT đã học.
+- **Giao diện:** thanh "Phạm vi ôn tập" còn hai nút "Tất cả sổ" và "Chỉ từ IT (n)" với n là số từ IT đã vào hộp; bỏ việc tự nhập cả bộ khi bấm phạm vi; nút "Học mới IT (full)" đổi tên thành "Học từ mới IT" (vào `#/tu-vung/hoc-moi?album=__tech__`, chỉ dạy từ IT chưa học, qua đủ 4 bước rồi vào hộp 1). Khi chưa có từ IT nào trong hộp, game báo và chỉ có nút Học từ mới IT. Bỏ lựa chọn lọc "Chưa luyện" của chế độ cũ.
+- **Giữ:** `POST /api/vocab/import-group` và `importItGroup` (Học từ mới IT vẫn nhập từ còn thiếu vào sổ ở trạng thái 'new'); `localMcq(..., { includeNew })` chỉ dùng từ mới làm phương án nhiễu, không đưa từ mới thành câu hỏi.
+- **Dữ liệu thật:** đã kiểm `data/user/vocab.json` (chỉ đọc): từ IT đang học đều có `learnedAt`, không có từ 'new' nào đã được chấm, nên chế độ cũ chưa làm lệch hộp.
+- **Kiểm:** `node --check`; 35 file `tests/` không có ✗ (test phạm vi IT viết lại: `tech_all` chạy y như `tech`, mọi game IT chỉ ra từ đã học); `check-content.js` đạt. Server thử 8786 (dữ liệu tạm, 637 từ IT mới + 6 từ IT cho vào hộp, state lưu `tech_all`): thanh phạm vi tự chọn "Chỉ từ IT (6)", Lật thẻ 1/6 chỉ ra 6 từ đó, Học từ mới IT báo 631 chờ học, khung 375 px không tràn, console sạch.
+- Sửa `server/` nên 8777 phải khởi động lại; hỏi người dùng trước và kiểm không có lượt AI đang chạy.

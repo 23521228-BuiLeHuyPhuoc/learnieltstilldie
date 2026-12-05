@@ -123,7 +123,7 @@
   }
 
   const TECH_ALBUM_KEY = '__tech__';
-  const VOCAB_SCOPES = ['all', 'tech', 'tech_all'];
+  const VOCAB_SCOPES = ['all', 'tech'];
   function isTechWord(w) { return !!(w && w.kind === 'tech'); }
   function wordMatchesAlbum(w, album) {
     if (!w) return false;
@@ -134,11 +134,12 @@
   }
   function normVocabScope(scope) {
     const s = String(scope || '').trim();
-    return s === 'tech' || s === 'tech_all' ? s : 'all';
+    // 'tech_all' (bản cũ cho game hỏi cả từ chưa học) quy về 'tech': ôn tập chỉ lấy từ đã vào hộp.
+    return s === 'tech' || s === 'tech_all' ? 'tech' : 'all';
   }
   function isTechScope(scope) {
     const s = normVocabScope(scope);
-    return s === 'tech' || s === 'tech_all';
+    return s === 'tech';
   }
   function isNewWord(w) { return !!(w && w.status === 'new'); }
   function isLearnedWord(w) { return !!(w && w.status !== 'new'); }
@@ -146,13 +147,12 @@
   function newWordsList(vocab, album) {
     return (Array.isArray(vocab) ? vocab : []).filter(w => isNewWord(w) && wordMatchesAlbum(w, album));
   }
-  // Danh sách từ dùng để ôn tập theo phạm vi: 'all' = mọi từ đang ôn, 'tech' = chỉ từ IT đã học,
-  // 'tech_all' = cả bộ IT (gồm từ chưa qua 4 bước Học từ mới), bỏ qua toàn bộ từ thường trong hộp sẵn.
+  // Danh sách từ dùng để ôn tập theo phạm vi: 'all' = mọi từ đang ôn, 'tech' = chỉ từ IT đã vào hộp.
+  // Từ chưa học (status new) không bao giờ vào game ôn: phải học qua 4 bước Học từ mới trước.
   function vocabPool(vocab, scope) {
     const list = Array.isArray(vocab) ? vocab : [];
     const s = normVocabScope(scope);
     if (s === 'tech') return list.filter(w => isTechWord(w) && isLearnedWord(w));
-    if (s === 'tech_all') return list.filter(isTechWord);
     return learnedWords(list);
   }
   function isDue(w, today) { return !!w && !isNewWord(w) && w.due <= today; }
@@ -282,7 +282,7 @@
     return Object.assign({}, st, {
       scope: s,
       learnedCount: st.total,
-      total: s === 'tech_all' ? base.length : st.total,
+      total: st.total,
     });
   }
   // Chọn từ để chơi: chỉ lấy từ đã học (status khác 'new'), từ đến hạn trước, thiếu thì lấy thêm từ hộp thấp.
@@ -294,33 +294,14 @@
     const extra = shuffle(active.filter(w => !ids.has(w.id)), rand).sort((a, b) => a.box - b.box);
     return due.concat(extra).slice(0, n);
   }
-  // Chọn từ ôn theo phạm vi. Với 'tech_all', tạm bỏ qua từ thường trong hộp sẵn và ưu tiên:
-  // từ IT đến hạn → từ IT đã chọn học ở Lướt nhanh → từ IT hộp 1 → từ IT chưa luyện (trộn đều các chủ đề) → hộp cao hơn → đã biết.
+  // Chọn từ ôn theo phạm vi; 'tech' chỉ lấy từ IT đã vào hộp, vẫn theo logic hộp (đến hạn trước).
   function pickWordsForScope(vocab, today, n, scope, rand) {
-    const s = normVocabScope(scope);
-    if (s === 'all') return pickWords(vocab, today, n, rand);
-    const tech = (Array.isArray(vocab) ? vocab : []).filter(isTechWord);
-    if (s === 'tech') return pickWords(tech, today, n, rand);
-    const dueLearn = shuffle(tech.filter(w => !isNewWord(w) && !isKnownWord(w) && isDue(w, today)), rand)
-      .sort((a, b) => (a.box || 1) - (b.box || 1));
-    const wantNew = shuffle(tech.filter(w => isNewWord(w) && w.wantLearn), rand);
-    const box1Learn = shuffle(tech.filter(w => !isNewWord(w) && !isKnownWord(w) && !isDue(w, today) && (w.box || 1) === 1), rand)
-      .sort((a, b) => (a.last === today) - (b.last === today));
-    const otherNew = shuffle(tech.filter(w => isNewWord(w) && !w.wantLearn), rand);
-    const higherLearn = shuffle(tech.filter(w => !isNewWord(w) && !isKnownWord(w) && !isDue(w, today) && (w.box || 1) > 1), rand)
-      .sort((a, b) => ((a.box || 1) - (b.box || 1)) || ((a.last === today) - (b.last === today)));
-    const known = shuffle(tech.filter(isKnownWord), rand)
-      .sort((a, b) => (isDue(b, today) - isDue(a, today)) || ((a.box || 1) - (b.box || 1)));
-    return dueLearn.concat(wantNew, box1Learn, otherNew, higherLearn, known).slice(0, n);
+    const list = Array.isArray(vocab) ? vocab : [];
+    return pickWords(isTechScope(scope) ? list.filter(isTechWord) : list, today, n, rand);
   }
   function dictationQueueForScope(vocab, today, n, scope, rand) {
-    const s = normVocabScope(scope);
-    if (s === 'all') return dictationQueue(vocab, today, n, rand);
-    const tech = (Array.isArray(vocab) ? vocab : []).filter(isTechWord);
-    if (s === 'tech') return dictationQueue(tech, today, n, rand);
-    const due = shuffle(dueList(tech, today), rand).sort((a, b) => isKnownWord(a) - isKnownWord(b));
-    if (due.length) return due;
-    return pickWordsForScope(tech, today, n || 10, 'tech_all', rand);
+    const list = Array.isArray(vocab) ? vocab : [];
+    return dictationQueue(isTechScope(scope) ? list.filter(isTechWord) : list, today, n, rand);
   }
   // Trắc nghiệm tạo ngay trên máy (không cần AI): cho nghĩa, chọn từ.
   function localMcq(vocab, target, rand, opts) {
@@ -350,18 +331,9 @@
     const ids = new Set(hard.map(w => w.id));
     return hard.concat(has.filter(w => !ids.has(w.id)).sort(rank)).slice(0, lo);
   }
-  function hardWordsForScope(vocab, n, min, scope, rand) {
-    const s = normVocabScope(scope);
-    if (s === 'all') return hardWords(vocab, n, min);
-    const tech = (Array.isArray(vocab) ? vocab : []).filter(isTechWord);
-    if (s === 'tech') return hardWords(tech, n, min);
-    const has = tech.filter(w => String(w.meaning || '').trim());
-    const rank = (a, b) => (b.lapses || 0) - (a.lapses || 0) || (a.box || 1) - (b.box || 1) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
-    const learnedHard = has.filter(w => !isNewWord(w) && ((w.lapses || 0) > 0 || (w.box || 1) === 1)).sort(rank);
-    const wantNew = shuffle(has.filter(w => isNewWord(w) && w.wantLearn), rand);
-    const otherNew = shuffle(has.filter(w => isNewWord(w) && !w.wantLearn), rand);
-    const learnedRest = has.filter(w => !isNewWord(w) && !((w.lapses || 0) > 0 || (w.box || 1) === 1)).sort(rank);
-    return learnedHard.concat(wantNew, otherNew, learnedRest).slice(0, n);
+  function hardWordsForScope(vocab, n, min, scope) {
+    const list = Array.isArray(vocab) ? vocab : [];
+    return hardWords(isTechScope(scope) ? list.filter(isTechWord) : list, n, min);
   }
   // Một đòn trong trận boss. Đúng: boss mất 1 máu. Sai: boss hồi 1 máu (không quá máu tối đa), tính 1 lần sai liên tiếp.
   // Thắng khi máu về 0; thua khi sai liên tiếp `maxMiss` lần.

@@ -361,11 +361,10 @@ function refill(kind, opts) {
   const perScope = kind === 'vocab_quiz' && Boolean(opts && Core.isTechScope(opts.scope));
   if (!spec || ai.state === 'het_luot' || ai.state === 'missing' || inflight[ik] || (!perTech && !perScope && ai.isPending(kind))) return;
   if (kind === 'vocab_quiz' && perScope) {
-    const sc = Core.normVocabScope(opts.scope);
     const byId = new Map(vocab.map(w => [w.id, w]));
     const ready = (buffer.items.vocab_quiz || []).filter(it => {
       const w = byId.get(it.wordId);
-      return w && Core.isTechWord(w) && (sc === 'tech_all' || !Core.isNewWord(w));
+      return w && Core.isTechWord(w) && !Core.isNewWord(w);
     });
     if (ready.length >= spec.batch) return;
   } else if (kind === 'new_word_cards') {
@@ -403,7 +402,6 @@ function take(kind, n, opts) {
       const w = byId.get(it.wordId);
       if (!w) return false;
       if (sc === 'tech') return Core.isTechWord(w) && !Core.isNewWord(w);
-      if (sc === 'tech_all') return Core.isTechWord(w);
       return !Core.isNewWord(w);
     });
     valid.sort((a, b) => Number(Core.isDue(byId.get(b.wordId), today)) - Number(Core.isDue(byId.get(a.wordId), today)));
@@ -453,7 +451,7 @@ function bufferStatus(opts) {
     if (k === 'new_word_cards') {
       count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isNewWord(w) && (!album || Core.wordMatchesAlbum(w, album)); }).length;
     } else if (k === 'vocab_quiz' && Core.isTechScope(sc)) {
-      count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isTechWord(w) && (sc === 'tech_all' || !Core.isNewWord(w)); }).length;
+      count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isTechWord(w) && !Core.isNewWord(w); }).length;
     } else {
       count = list.length;
     }

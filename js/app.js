@@ -3718,7 +3718,7 @@
             : `${boxSelHtml(w)}<span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span>`;
           return `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${idiomRegisterBadgeHtml(w) ? ' ' + idiomRegisterBadgeHtml(w) : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.vn_equivalent ? ' · ≈ ' + esc(w.vn_equivalent) : ''}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div>${statusCtrl}<button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`;
         }).join('') + pagerHtml(pg, 'w')
-        : `<div class="empty">${C.isTechScope(scope) ? 'Chưa có từ Phỏng vấn IT nào khớp bộ lọc. Hãy nhập bộ Phỏng vấn IT hoặc chọn "Cả bộ IT" ở phía trên.' : 'Không có từ đang ôn nào khớp.'}</div>`;
+        : `<div class="empty">${C.isTechScope(scope) ? 'Chưa có từ Phỏng vấn IT nào trong hộp khớp bộ lọc. Từ IT chỉ vào hộp sau khi học qua "Học từ mới IT".' : 'Không có từ đang ôn nào khớp.'}</div>`;
     }
 
     function renderNewWordList() {
@@ -3871,28 +3871,23 @@
         const missingGuides = C.pickWordsForScope(scopePool.filter(w => !C.hasWordMemoryGuide(w)), k, 5, scope);
         const collocDue = C.collocReviewList((COLLOCATIONS && COLLOCATIONS.items) || [], S.colloc, k).length;
         const scopeNote = scope === 'tech'
-          ? `Đang tạm bỏ qua <b>${nonTechLearned}</b> từ thường trong hộp sẵn — cả 6 game và sổ bên dưới chỉ lấy <b>${vs.total}</b> từ Phỏng vấn IT đã học/đánh dấu (hết từ đến hạn vẫn bấm chơi để ôn đi ôn lại).`
-          : scope === 'tech_all'
-            ? `Đang tạm bỏ qua <b>${nonTechLearned}</b> từ thường trong hộp sẵn — cả 6 game luyện ngay toàn bộ <b>${vs.total}</b> từ Phỏng vấn IT (gồm cả từ chưa qua 4 bước Học từ mới). Từ ôn đúng/sai sẽ tự lưu hộp riêng của bộ IT.`
-            : 'Muốn tạm dừng các từ TOEIC/thường trong hộp sẵn để chỉ luyện bộ từ Phỏng vấn IT (Endava)? Chọn một trong hai chế độ IT bên trên — mọi từ cũ vẫn giữ nguyên hộp.';
+          ? `Game ôn và sổ bên dưới chỉ lấy <b>${vs.total}</b> từ Phỏng vấn IT đã vào hộp (đến hạn trước; hết đến hạn vẫn chơi lại được). <b>${nonTechLearned}</b> từ thường vẫn giữ nguyên hộp, chọn "Tất cả sổ" là ôn tiếp. Từ IT chưa học thì bấm "Học từ mới IT": học xong mới vào hộp 1.`
+          : 'Sắp phỏng vấn? Chọn "Chỉ từ IT" để game ôn chỉ hỏi từ Phỏng vấn IT đã học. Từ cũ vẫn giữ nguyên hộp.';
         const scopeBar = `
           <div class="card card-pad vocab-scope-bar${isTech ? ' is-tech' : ''}">
             <div class="row" style="gap:10px;align-items:center">
               <span class="small muted"><b>Phạm vi ôn tập:</b></span>
               <div class="seg" id="vocabScopeSeg">
                 <button type="button" class="${scope === 'all' ? 'on' : ''}" data-vscope="all">Tất cả sổ (${vsAll.total})</button>
-                <button type="button" class="${scope === 'tech' ? 'on' : ''}" data-vscope="tech">Chỉ IT · đã học (${itSum.done})</button>
-                <button type="button" class="${scope === 'tech_all' ? 'on' : ''}" data-vscope="tech_all">Cả bộ IT (${itSum.totalWords || itSum.inVocab})</button>
+                <button type="button" class="${scope === 'tech' ? 'on' : ''}" data-vscope="tech">Chỉ từ IT (${itSum.done})</button>
               </div>
               <span class="spacer"></span>
               ${isTech && itSum.missing > 0 ? `<button type="button" class="btn sm primary" data-act="import-it-all" ${itBusy ? 'disabled' : ''}>${I('plus')}Nhập đủ ${itSum.topicsCount} chủ đề (+${itSum.missing})</button>` : ''}
-              ${isTech ? `<button type="button" class="btn sm" data-act="learn-it-all" ${itBusy ? 'disabled' : ''}>${I('sparkles')}Học mới IT (full)</button><button type="button" class="btn sm ghost" data-act="skim-it-all" ${itBusy ? 'disabled' : ''}>${I('eye')}Lướt nhanh IT</button>` : ''}
+              ${isTech ? `<button type="button" class="btn sm" data-act="learn-it-all" ${itBusy ? 'disabled' : ''}>${I('sparkles')}Học từ mới IT</button><button type="button" class="btn sm ghost" data-act="skim-it-all" ${itBusy ? 'disabled' : ''}>${I('eye')}Lướt nhanh IT</button>` : ''}
             </div>
             <div class="small muted" style="margin-top:8px">${scopeNote}</div>
           </div>`;
-        const gameMetaText = scope === 'tech_all'
-          ? `Cả bộ Phỏng vấn IT · ${vs.total} từ (${vs.learnedCount} đã luyện · ${vs.newCount} mới)`
-          : scope === 'tech'
+        const gameMetaText = scope === 'tech'
             ? `Chỉ Phỏng vấn IT (đã học) · ${vs.total} từ · ${vs.due} đến hạn`
             : `${vs.due} từ đến hạn · chỉ lấy từ đang ôn`;
         body = `
@@ -3900,8 +3895,8 @@
           <div class="section-title" style="margin-top:16px">${I('swords')}Game ôn tập <span class="spacer"></span><span class="small muted">${gameMetaText}</span></div>
           <div class="grid cols-2">${games.map(g => `<a class="card game-card" href="#/tu-vung/${g[0]}"><span class="gicon">${I(g[1], 'i-lg')}</span><div><b>${g[2]}</b><p>${g[3]}</p><span class="badge soft">${g[4]}</span>${g[0] === 'dau-nhanh' ? ' <span class="badge soft" data-qcount>…</span>' : ''}${g[0] === 'collocation' && collocDue ? ` <span class="badge warn">${collocDue} cần ôn</span>` : ''}</div></a>`).join('')}</div>
           <div class="grid cols-3" style="margin-top:14px">
-            <div class="card stat"><div class="k">${I('book-open')}${isTech ? 'Từ IT trong phạm vi' : 'Đang ôn'}</div><div class="v">${vs.total}</div><div class="s">${scope === 'tech_all' ? vs.learnedCount + ' đã luyện · ' + vs.newCount + ' chưa luyện (tạm ẩn ' + nonTechLearned + ' từ thường)' : scope === 'tech' ? itSum.learned + ' đang học · ' + itSum.known + ' đã biết (' + itSum.pending + ' IT chờ học)' : 'Từ sheet + từ mới đã học (không tính từ mới chưa học)'}</div></div>
-            <div class="card stat"><div class="k">${I('clock')}${scope === 'tech_all' ? 'Đến hạn · Chưa luyện' : 'Đến hạn hôm nay'}</div><div class="v">${scope === 'tech_all' ? vs.due + ' <small>· ' + vs.newCount + ' mới</small>' : vs.due}</div><div class="s">${isTech ? 'Hết từ đến hạn vẫn bấm game để ôn đi ôn lại bộ IT' : 'Ưu tiên ôn trong cả 6 game'}</div></div>
+            <div class="card stat"><div class="k">${I('book-open')}${isTech ? 'Từ IT trong hộp' : 'Đang ôn'}</div><div class="v">${vs.total}</div><div class="s">${scope === 'tech' ? itSum.learned + ' đang học · ' + itSum.known + ' đã biết (' + itSum.pending + ' IT chờ học)' : 'Từ sheet + từ mới đã học (không tính từ mới chưa học)'}</div></div>
+            <div class="card stat"><div class="k">${I('clock')}Đến hạn hôm nay</div><div class="v">${vs.due}</div><div class="s">${isTech ? 'Hết từ đến hạn vẫn bấm game để ôn đi ôn lại bộ IT' : 'Ưu tiên ôn trong cả 6 game'}</div></div>
             <div class="card stat"><div class="k">${I('trophy')}Đã thuộc (hộp 4–5)</div><div class="v">${vs.mastered}</div>
               <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${vs.boxes[b]} từ"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * vs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
           </div>
@@ -3911,7 +3906,7 @@
           <div class="section-title">${I('book-open')}${isTech ? 'Sổ từ Phỏng vấn IT' : 'Sổ từ đang ôn'} (${vs.total}) <span class="spacer"></span>
             <div class="row">
               ${missingGuides.length ? `<button type="button" class="btn sm" data-act="batch-word-guide" ${batchGuideBusy ? 'disabled' : ''}>${I('lightbulb')}${batchGuideBusy ? 'Đang soạn ' + missingGuides.length + ' từ…' : 'Soạn cách nhớ ' + missingGuides.length + (isTech ? ' từ IT' : ' từ đến hạn')}</button>` : ''}
-              <div class="select"><select id="boxFilter" aria-label="Lọc theo hộp"><option value="" ${reviewBox === '' ? 'selected' : ''}>Tất cả (${vs.total})</option><option value="due" ${reviewBox === 'due' ? 'selected' : ''}>Đến hạn hôm nay (${vs.due})</option>${scope === 'tech_all' && vs.newCount > 0 ? `<option value="new" ${reviewBox === 'new' ? 'selected' : ''}>Chưa luyện (${vs.newCount})</option>` : ''}${[1, 2, 3, 4, 5].map(b => `<option value="${b}" ${reviewBox === String(b) ? 'selected' : ''}>Hộp ${b} (${vs.boxes[b]})</option>`).join('')}</select></div>
+              <div class="select"><select id="boxFilter" aria-label="Lọc theo hộp"><option value="" ${reviewBox === '' ? 'selected' : ''}>Tất cả (${vs.total})</option><option value="due" ${reviewBox === 'due' ? 'selected' : ''}>Đến hạn hôm nay (${vs.due})</option>${[1, 2, 3, 4, 5].map(b => `<option value="${b}" ${reviewBox === String(b) ? 'selected' : ''}>Hộp ${b} (${vs.boxes[b]})</option>`).join('')}</select></div>
               <input class="input sm-input" id="q" placeholder="Tìm từ, nghĩa hoặc album…" value="${esc(reviewQ)}">
             </div>
           </div>
@@ -4051,16 +4046,6 @@
         reviewBox = '';
         reviewPage = 1;
         save();
-        if (nextScope === 'tech_all' && !itBusy) {
-          itBusy = true; render();
-          try {
-            const r = await ensureItGroupImported({ noWarm: true });
-            if (r.added > 0) toast('Đã tự nhập đủ bộ Phỏng vấn IT: thêm ' + r.added + ' từ', 'ok');
-          } catch (err) {
-            toast('Chưa nhập đủ bộ IT: ' + err.message, 'bad');
-          }
-          itBusy = false;
-        }
         renderSidebar(routeKey());
         api('/buffer/warm', 'POST', { kinds: ['vocab_quiz'], scope: nextScope }).catch(() => {});
         fetchBufferStatus();
@@ -4259,9 +4244,7 @@
         try {
           const r = await ensureItGroupImported({ noWarm: true });
           if (r.added > 0) toast('Đã nhập đủ bộ Phỏng vấn IT: thêm ' + r.added + ' từ', 'ok');
-          const sum = itCatalogSummary();
-          const curSc = currentVocabScope();
-          S.vocabScope = C.isTechScope(curSc) ? curSc : (sum.done >= 6 ? 'tech' : 'tech_all');
+          S.vocabScope = 'tech';
           S.vocabTab = 'review'; tab = 'review';
           reviewBox = ''; reviewPage = 1;
           save();
@@ -4575,7 +4558,7 @@
   const scopedGameTitle = (name, scope) => {
     const sc = C.normVocabScope(scope);
     if (!C.isTechScope(sc)) return name;
-    return `${name} <span class="badge ok" style="margin-left:6px">${sc === 'tech_all' ? 'Cả bộ IT' : 'Chỉ IT'}</span>`;
+    return `${name} <span class="badge ok" style="margin-left:6px">Chỉ IT</span>`;
   };
   const gameEnd = (title, stats, extra) => `<div class="card card-pad center-col endcard"><div class="big-emoji">🏁</div><h2>${title}</h2><div class="endstats">${stats.map(s => `<div><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>${extra || ''}<div class="row center"><button class="btn primary" data-act="again">${I('rotate-ccw')}Chơi lại</button><a class="btn" href="#/tu-vung">Về Từ vựng</a><a class="btn ghost" href="#/">Hôm nay</a></div></div>`;
   function noWords(opts) {
@@ -4588,9 +4571,9 @@
     const itSum = itCatalogSummary();
     const minNeed = Number(o.minWords) || 1;
     const msg = scope === 'tech'
-      ? `Hiện mới có <b>${itSum.done}</b> từ Phỏng vấn IT trong sổ ôn${minNeed > 1 ? ' (cần ít nhất ' + minNeed + ' từ để chơi ' + esc(o.gameName || 'trò này') + ')' : ''}${itSum.pending || itSum.missing ? ', còn <b>' + (itSum.pending + itSum.missing) + '</b> từ IT chưa học' : ''}. Bạn có thể học thêm từ mới IT hoặc bật <b>Cả bộ IT</b> để luyện ngay cả các từ chưa qua 4 bước!`
+      ? `Hiện mới có <b>${itSum.done}</b> từ Phỏng vấn IT trong sổ ôn${minNeed > 1 ? ' (cần ít nhất ' + minNeed + ' từ để chơi ' + esc(o.gameName || 'trò này') + ')' : ''}${itSum.pending || itSum.missing ? ', còn <b>' + (itSum.pending + itSum.missing) + '</b> từ IT chưa học' : ''}. Từ IT chỉ vào hộp ôn sau khi học qua 4 bước Học từ mới.`
       : 'Chưa nhập bộ từ Phỏng vấn IT vào sổ. Bấm nút bên dưới để nhập đủ 15 chủ đề và luyện ngay.';
-    view.innerHTML = page(`${gameHead(scopedGameTitle(o.gameName || 'Ôn tập', scope), '')}<div class="card card-pad center-col"><p style="max-width:34rem">${msg}</p><div class="row center"><button type="button" class="btn primary" data-nwact="use-tech-all">${I('swords')}Luyện cả bộ Phỏng vấn IT ngay</button><button type="button" class="btn" data-nwact="learn-tech">${I('sparkles')}Học từ mới IT (full)</button><a class="btn ghost" href="#/tu-vung">Về Từ vựng</a></div></div>`, 'game');
+    view.innerHTML = page(`${gameHead(scopedGameTitle(o.gameName || 'Ôn tập', scope), '')}<div class="card card-pad center-col"><p style="max-width:34rem">${msg}</p><div class="row center"><button type="button" class="btn primary" data-nwact="learn-tech">${I('sparkles')}Học từ mới IT</button><a class="btn ghost" href="#/tu-vung">Về Từ vựng</a></div></div>`, 'game');
     view.onclick = async e => {
       const b = e.target.closest('[data-nwact]');
       if (!b) return;
@@ -4602,8 +4585,6 @@
           location.hash = '#/tu-vung/hoc-moi?album=' + encodeURIComponent(C.TECH_ALBUM_KEY);
           return;
         }
-        S.vocabScope = 'tech_all'; save();
-        renderSidebar(routeKey());
         route();
       } catch (err) {
         toast('Lỗi: ' + err.message, 'bad');

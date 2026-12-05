@@ -3383,7 +3383,7 @@ t('số từ mới vừa sức: tính theo thời gian dành cho từ vựng và
   assert.strictEqual(vp.recallSrc, 'default');
 });
 
-t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập tách khỏi hộp sẵn (all / tech / tech_all)', () => {
+t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập: all / tech, giữ logic hộp (từ chưa học không vào game ôn)', () => {
   const k = '2026-12-04';
   const vocab = [
     // Từ thường đã ở sẵn trong hộp (đến hạn hôm nay) — KHÔNG được lọt vào phạm vi IT
@@ -3406,9 +3406,10 @@ t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập tách khỏi h�
   const pickedNew = C.pickNewWordsForSession(vocab, C.TECH_ALBUM_KEY, 2);
   assert.deepStrictEqual(pickedNew.map(w => w.id), ['it_want', 'it_new1'], 'ưu tiên wantLearn trước rồi tới các từ IT mới');
 
-  // 2. Phạm vi ôn tập: all / tech / tech_all
+  // 2. Phạm vi ôn tập: all / tech; 'tech_all' cũ (lưu trong state) quy về 'tech'
   assert.strictEqual(C.normVocabScope('tech'), 'tech');
-  assert.strictEqual(C.normVocabScope('tech_all'), 'tech_all');
+  assert.strictEqual(C.normVocabScope('tech_all'), 'tech');
+  assert.deepStrictEqual(C.VOCAB_SCOPES, ['all', 'tech']);
   assert.strictEqual(C.normVocabScope('lạ'), 'all');
   assert.strictEqual(C.isTechScope('all'), false);
   assert.strictEqual(C.isTechScope('tech'), true);
@@ -3416,8 +3417,7 @@ t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập tách khỏi h�
 
   assert.strictEqual(C.vocabPool(vocab, 'all').length, 5);
   assert.deepStrictEqual(C.vocabPool(vocab, 'tech').map(w => w.id), ['it_due', 'it_b1', 'it_b2', 'it_known']);
-  assert.strictEqual(C.vocabPool(vocab, 'tech_all').length, 7);
-  assert.ok(C.vocabPool(vocab, 'tech_all').every(C.isTechWord));
+  assert.deepStrictEqual(C.vocabPool(vocab, 'tech_all').map(w => w.id), ['it_due', 'it_b1', 'it_b2', 'it_known'], 'không lấy từ IT chưa học');
 
   // 3. Thống kê theo phạm vi
   const stTech = C.vocabStatsForScope(vocab, k, 'tech');
@@ -3425,11 +3425,7 @@ t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập tách khỏi h�
   assert.strictEqual(stTech.due, 1);
   assert.strictEqual(stTech.newCount, 3);
   assert.strictEqual(stTech.mastered, 1);
-  const stAllIt = C.vocabStatsForScope(vocab, k, 'tech_all');
-  assert.strictEqual(stAllIt.total, 7);
-  assert.strictEqual(stAllIt.learnedCount, 4);
-  assert.strictEqual(stAllIt.newCount, 3);
-  assert.strictEqual(stAllIt.due, 1);
+  assert.strictEqual(C.vocabStatsForScope(vocab, k, 'tech_all').total, 4, 'tech_all cũ đếm như tech');
 
   // 4. Lọc hộp phân biệt 'new' và '1'..'5'
   assert.strictEqual(C.wordBoxFilter(vocab[6], 'new', k), true);
@@ -3442,26 +3438,21 @@ t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập tách khỏi h�
   assert.ok(pTech.every(w => C.isTechWord(w) && !C.isNewWord(w)));
   assert.strictEqual(pTech[0].id, 'it_due');
 
-  const pTechAll = C.pickWordsForScope(vocab, k, 7, 'tech_all', C.rng(1));
-  assert.strictEqual(pTechAll.length, 7);
-  assert.ok(pTechAll.every(C.isTechWord));
-  assert.strictEqual(pTechAll[0].id, 'it_due', 'từ IT đến hạn đứng đầu');
-  assert.strictEqual(pTechAll[1].id, 'it_want', 'từ IT chọn học ở Lướt nhanh đứng kế');
-  assert.strictEqual(pTechAll[2].id, 'it_b1', 'từ IT hộp 1 đứng trước từ mới khác');
-  assert.strictEqual(pTechAll[6].id, 'it_known', 'từ IT đã biết đứng cuối');
+  const pOld = C.pickWordsForScope(vocab, k, 10, 'tech_all', C.rng(1));
+  assert.strictEqual(pOld.length, 4);
+  assert.ok(pOld.every(w => C.isTechWord(w) && !C.isNewWord(w)), 'từ chưa học không bao giờ vào game ôn');
+  assert.deepStrictEqual(pOld.map(w => w.id).sort(), pTech.map(w => w.id).sort(), "'tech_all' cũ chạy y như 'tech'");
 
   const dqTech = C.dictationQueueForScope(vocab, k, 5, 'tech', C.rng(2));
   assert.deepStrictEqual(dqTech.map(w => w.id), ['it_due']);
   const noDueVocab = vocab.filter(w => w.id !== 'it_due');
-  const dqTechAll = C.dictationQueueForScope(noDueVocab, k, 4, 'tech_all', C.rng(2));
-  assert.strictEqual(dqTechAll.length, 4);
-  assert.ok(dqTechAll.every(C.isTechWord));
+  const dqNoDue = C.dictationQueueForScope(noDueVocab, k, 4, 'tech', C.rng(2));
+  assert.strictEqual(dqNoDue.length, 3, 'hết từ đến hạn thì ôn lại từ IT đã vào hộp');
+  assert.ok(dqNoDue.every(w => C.isTechWord(w) && !C.isNewWord(w)));
 
-  const hwTechAll = C.hardWordsForScope(vocab, 6, 4, 'tech_all', C.rng(3));
-  assert.strictEqual(hwTechAll.length, 6);
-  assert.ok(hwTechAll.every(C.isTechWord));
-  assert.strictEqual(hwTechAll[0].id, 'it_due');
-  assert.strictEqual(hwTechAll[1].id, 'it_b1');
+  const hwTech = C.hardWordsForScope(vocab, 6, 4, 'tech');
+  assert.ok(hwTech.length > 0 && hwTech.every(w => C.isTechWord(w) && !C.isNewWord(w)));
+  assert.ok(!hwTech.some(w => w.id === 'it_want'), 'từ chọn học ở Lướt nhanh vẫn phải học trước');
 
   // 6. localMcq hỗ trợ includeNew để tạo đủ 4 lựa chọn IT khi mới có ít từ IT đã học
   const onlyNewTech = vocab.filter(w => C.isTechWord(w) && C.isNewWord(w)).concat([vocab[2]]);
