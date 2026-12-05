@@ -24,7 +24,7 @@
   const sets = {};
   Object.keys(KW).forEach(l => { sets[l] = { kw: new Set(KW[l].split(' ')), ty: new Set(TYPES[l].split(' ')) }; });
   sets.xml = { kw: new Set(), ty: new Set() };
-  const ALIAS = { 'c++': 'cpp', javascript: 'js', py: 'python', kt: 'kotlin', xml: 'xml' };
+  const ALIAS = { 'c++': 'cpp', c: 'cpp', javascript: 'js', py: 'python', kt: 'kotlin', xml: 'xml' };
   const normLang = l => { const s = String(l || '').toLowerCase(); return sets[ALIAS[s] || s] ? (ALIAS[s] || s) : 'js'; };
 
   const esc = s => s.replace(/[&<>]/g, c => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));

@@ -1001,8 +1001,7 @@
     }
     if (p0 === 'khoa-luan') return 'khoa-luan';
     if (p0 === 'phong-van') return 'phong-van';
-    if (p0 === 'ly-thuyet') return 'ly-thuyet';
-    if (p0 === 'phong-van-cv' || p0 === 'luong-du-an') return 'phong-van-cv';
+    if (p0 === 'phong-van-cv' || p0 === 'luong-du-an' || p0 === 'ly-thuyet') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
     if (p0 === 'thuat-toan') return 'thuat-toan';
     if (p0 === 'kotlin') return 'kotlin';
@@ -1059,8 +1058,6 @@
     const ktBadge = klStats && klStats.readyLessons ? (klStats.doneLessons + '/' + klStats.readyLessons) : '';
     const caStats = CPP_ALGO_CURRICULUM ? C.cppAlgoLabStats(CPP_ALGO_CURRICULUM, S && S.cppAlgoLab, k, CPP_ALGO_CHAPTERS) : null;
     const caBadge = caStats && caStats.readyLessons ? (caStats.doneLessons + '/' + caStats.readyLessons) : '';
-    const ltSt = LY_THUYET_INDEX ? C.ltStats(LY_THUYET_INDEX, S && S.lyThuyet, k) : null;
-    const ltBadge = ltSt && ltSt.total ? (ltSt.done + '/' + ltSt.total) : '';
     const rnDue = C.rnQuizDueCount(S && S.rnQuiz, k);
     const rnBadge = rnDue > 0 ? rnDue : 0;
     const cvCounts = C.cvInterviewCounts({
@@ -1099,7 +1096,6 @@
       ${item('#/khoa-luan', 'khoa-luan', 'timer', 'Phiên tập trung', thesisBadge)}
       <div class="nav-label">Đi làm / Phỏng vấn</div>
       ${item('#/phong-van', 'phong-van', 'message-square', 'Phỏng vấn', 0, hasIvActive ? 'Có buổi phỏng vấn đang dở' : '')}
-      ${item('#/ly-thuyet', 'ly-thuyet', 'book-open', 'Lý thuyết phỏng vấn', ltBadge)}
       ${item('#/phong-van-cv', 'phong-van-cv', 'file-text', 'Phỏng vấn theo CV', cvBadge)}
       ${item('#/dsa', 'dsa', 'code-xml', 'DSA', dsaBadge)}
       ${item('#/thuat-toan', 'thuat-toan', 'sigma', 'Thuật toán C++', caBadge)}
@@ -1206,8 +1202,13 @@
       case 'du-an': return viewProjects();
       case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
       case 'phong-van': return viewInterview();
-      case 'ly-thuyet': return parts[1] === 'bai' && parts[2] ? viewLyThuyetLesson(decodeURIComponent(parts[2])) : viewLyThuyetHome();
-      case 'phong-van-cv': return parts[1] === 'luyen' ? viewCvDrill() : parts[1] === 'doc' ? viewCvRead() : parts[1] === 'thu' ? viewCvMock() : viewCvInterview();
+      case 'ly-thuyet': return parts[1] === 'bai' && parts[2] ? viewLyThuyetLesson(decodeURIComponent(parts[2])) : viewCvInterview('ly-thuyet');
+      case 'phong-van-cv':
+        if (parts[1] === 'luyen') return viewCvDrill();
+        if (parts[1] === 'doc') return viewCvRead();
+        if (parts[1] === 'thu') return viewCvMock();
+        if (parts[1] === 'ly-thuyet') return parts[2] ? viewLyThuyetLesson(decodeURIComponent(parts[2])) : viewCvInterview('ly-thuyet');
+        return viewCvInterview(routeQuery().get('tab') === 'ly-thuyet' ? 'ly-thuyet' : 'luyen');
       case 'luong-du-an':
         return parts[1] && parts[2]
           ? viewFlowDetail(decodeURIComponent(parts[1]), decodeURIComponent(parts[2]))
@@ -20513,12 +20514,11 @@
     return p;
   }
 
-  function viewLyThuyetHome() {
+  function lyThuyetBodyHtml() {
     const lt = ensureLyThuyet();
     const idx = LY_THUYET_INDEX;
     if (!idx || !Array.isArray(idx.lessons)) {
-      view.innerHTML = page(`${head('Lý thuyết phỏng vấn C++', 'Chưa tải được dữ liệu data/ly-thuyet/index.json.', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty">Kiểm tra lại file <code>data/ly-thuyet/index.json</code> hoặc chạy <code>node scripts/build-ly-thuyet.js</code>.</div>`);
-      return;
+      return `<div class="card card-pad empty">Chưa tải được dữ liệu <code>data/ly-thuyet/index.json</code>. Hãy kiểm tra lại file hoặc chạy <code>node scripts/build-ly-thuyet.js</code>.</div>`;
     }
 
     const k = today();
@@ -20539,12 +20539,12 @@
             <span class="badge soft">${(nextLesson.cards || []).length} câu phỏng vấn</span>
           </div>
           <h2 class="ktl-hero-title">Học tiếp: ${esc(nextLesson.title)}</h2>
-          <div class="small muted">${esc(nextLesson.hook || '')}</div>
+          <div class="small muted">${mdInline(nextLesson.hook || '')}</div>
           <div class="progress thin" style="margin-top:12px"><i style="width:${pct}%"></i></div>
           <div class="small muted" style="margin-top:6px">Đã xong ${st.done}/${st.total} bài (${pct}%) · Đã luyện ${cardOv.practiced}/${cardOv.total} câu phỏng vấn C++ &amp; JD</div>
         </div>
         <div class="ktl-hero-cta">
-          <a class="btn primary ktl-big-btn" href="#/ly-thuyet/bai/${encodeURIComponent(nextLesson.id)}">${I('play')}Học tiếp: ${esc(nextLesson.title)}${I('arrow-right')}</a>
+          <a class="btn primary ktl-big-btn" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(nextLesson.id)}">${I('play')}Học tiếp: ${esc(nextLesson.title)}${I('arrow-right')}</a>
         </div>
       </div>`;
     } else {
@@ -20571,7 +20571,7 @@
         if (x.cardsDue) subParts.push(x.cardsDue + ' câu phỏng vấn cần ôn');
         return {
           href: x.quizReason
-            ? '#/ly-thuyet/bai/' + encodeURIComponent(x.lesson.id) + '?focus=quiz'
+            ? '#/phong-van-cv/ly-thuyet/' + encodeURIComponent(x.lesson.id) + '?focus=quiz'
             : '#/phong-van-cv/luyen?topic=' + encodeURIComponent(C.LT_DRILL_ON + x.lesson.id) + '&new=1',
           title: x.lesson.title,
           sub: subParts.join(' · '),
@@ -20595,7 +20595,7 @@
           : status === 'doing'
             ? `<span class="badge warn">Đang học</span>`
             : `<span class="badge soft">Chưa học</span>`;
-        return `<a class="list-row ktl-lesson-row is-${uiSt}${isNext ? ' is-next' : ''}" href="#/ly-thuyet/bai/${encodeURIComponent(l.id)}">
+        return `<a class="list-row ktl-lesson-row is-${uiSt}${isNext ? ' is-next' : ''}" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(l.id)}">
           <span class="ktl-l-dot is-${uiSt}">${status === 'done' ? I('check') : (li + 1)}</span>
           <div class="title">
             <b>${esc(l.title)}</b>
@@ -20628,13 +20628,10 @@
       </div>`;
     }).join('');
 
-    view.innerHTML = page(`
-      ${head('Lý thuyết phỏng vấn C++', 'Kiến thức nền tảng, ví dụ C++17 bấm Chạy thật với g++, hỏi AI ngay từng đoạn, câu kiểm tra nhanh và câu hỏi phỏng vấn Endava đi kèm.', 'Đi làm / Phỏng vấn')}
-      ${heroHtml}
+    return `${heroHtml}
       ${revHtml}
       <div class="section-title" style="margin-top:24px">${I('book-open')}Lộ trình ${st.parts.length} phần · ${st.total} bài (${cardOv.total} câu phỏng vấn)</div>
-      <div class="ktl-ch-list">${partsHtml}</div>
-    `);
+      <div class="ktl-ch-list">${partsHtml}</div>`;
   }
 
   function viewLyThuyetLesson(lessonId) {
@@ -20642,7 +20639,7 @@
     const idx = LY_THUYET_INDEX;
     const meta = ltMetaOf(lessonId);
     if (!meta) {
-      view.innerHTML = page(`${head('Không tìm thấy bài lý thuyết', 'Bài "' + esc(lessonId) + '" chưa có trong lộ trình.', 'Lý thuyết phỏng vấn')}<div class="card card-pad"><a class="btn primary" href="#/ly-thuyet">Về Lý thuyết phỏng vấn</a></div>`);
+      view.innerHTML = page(`${head('Không tìm thấy bài lý thuyết', 'Bài "' + esc(lessonId) + '" chưa có trong lộ trình.', 'Phỏng vấn theo CV · Lý thuyết')}<div class="card card-pad"><a class="btn primary" href="#/phong-van-cv/ly-thuyet">Về Lý thuyết C++</a></div>`);
       return;
     }
 
@@ -20660,7 +20657,7 @@
     loadLyThuyetLesson(lessonId).then(lesson => {
       if (dead) return;
       if (!lesson) {
-        view.innerHTML = page(`${head('Không mở được bài', 'Không đọc được data/ly-thuyet/bai/' + esc(lessonId) + '.json.', 'Lý thuyết phỏng vấn')}<div class="card card-pad"><a class="btn primary" href="#/ly-thuyet">Về Lý thuyết phỏng vấn</a></div>`);
+        view.innerHTML = page(`${head('Không mở được bài', 'Không đọc được data/ly-thuyet/bai/' + esc(lessonId) + '.json.', 'Phỏng vấn theo CV · Lý thuyết')}<div class="card card-pad"><a class="btn primary" href="#/phong-van-cv/ly-thuyet">Về Lý thuyết C++</a></div>`);
         return;
       }
 
@@ -20693,9 +20690,9 @@
 
       function secPlainText(sec) {
         if (!sec) return '';
+        if (sec.art) return sec.art + (sec.md ? '\n' + sec.md : '');
         if (sec.md) return sec.md;
         if (sec.code) return sec.code;
-        if (sec.art) return sec.art + (sec.md ? '\n' + sec.md : '');
         if (sec.left && sec.right) return sec.left + '\n---\n' + sec.right;
         if (sec.rows) return [sec.head.join(' | ')].concat(sec.rows.map(r => r.join(' | '))).join('\n');
         if (sec.items) return sec.items.map(it => it.h + ': ' + it.md).join('\n');
@@ -20715,7 +20712,7 @@
       function renderSectionHtml(sec, secIdx) {
         const askBtn = `<button type="button" class="btn sm ghost lt-ask-sec" data-lt-ask-sec="${secIdx}" title="Hỏi AI giải thích thêm về phần này">${I('message-square')}<span>Hỏi AI</span></button>`;
         const secHead = (sec.title || sec.type === 'text' || sec.type === 'diagram' || sec.type === 'table' || sec.type === 'steps')
-          ? `<div class="lt-sec-head">${sec.title ? `<h3 class="lt-sec-title">${esc(sec.title)}</h3>` : '<span class="spacer"></span>'}<span class="spacer"></span>${askBtn}</div>`
+          ? `<div class="lt-sec-head">${sec.title ? `<h3 class="lt-sec-title">${esc(sec.title)}</h3>` : ''}<span class="spacer"></span>${askBtn}</div>`
           : '';
 
         if (sec.type === 'text') {
@@ -20744,18 +20741,19 @@
           </section>`;
         }
         if (sec.type === 'compare') {
-          const lang = sec.lang || 'cpp';
+          const lang = String(sec.lang || 'cpp').toLowerCase();
+          const renderCmp = code => (lang === 'bash' || lang === 'sh' || lang === 'shell') ? esc(code) : highlightCodeReadOnly(code, lang);
           return `<section class="lt-sec" id="ltSec${secIdx}">
             <div class="card ktl-compare">
               ${sec.title ? `<div class="lt-compare-title">${esc(sec.title)}<span class="spacer"></span>${askBtn}</div>` : ''}
               <div class="ktl-compare-grid">
                 <div class="ktl-compare-col">
                   <div class="ktl-compare-lbl">${esc(sec.leftLabel || 'Cách dễ sai')}</div>
-                  <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.left, lang)}</code></pre>
+                  <pre class="ktl-code-pre"><code>${renderCmp(sec.left)}</code></pre>
                 </div>
                 <div class="ktl-compare-col">
                   <div class="ktl-compare-lbl is-kt">${esc(sec.rightLabel || 'Cách chuẩn C++17')}</div>
-                  <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.right, lang)}</code></pre>
+                  <pre class="ktl-code-pre"><code>${renderCmp(sec.right)}</code></pre>
                 </div>
               </div>
               ${sec.note ? `<div class="lt-sec-note ktl-md">${mdInline(sec.note)}</div>` : ''}
@@ -20807,9 +20805,9 @@
         if (sec.type === 'say') {
           return `<section class="lt-sec" id="ltSec${secIdx}">
             <div class="card card-pad lt-say">
-              <div class="lt-sec-head" style="margin-bottom:8px"><b>${I('volume-2')}${esc(sec.title || 'Nói khi phỏng vấn')}</b><span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc(sec.en)}">${I('volume-2')}<span>Nghe EN</span></button>${sec.vi ? `<button type="button" class="btn sm ghost" data-say="${esc(sec.vi)}" data-say-lang="vi-VN">${I('volume-2')}<span>Nghe VI</span></button>` : ''}${askBtn}</div>
-              <p class="lt-say-en">${esc(sec.en)}</p>
-              ${sec.vi ? `<p class="small muted lt-say-vi">${esc(sec.vi)}</p>` : ''}
+              <div class="lt-sec-head" style="margin-bottom:8px"><b>${I('volume-2')}${esc(sec.title || 'Nói khi phỏng vấn')}</b><span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc(boMd(sec.en))}">${I('volume-2')}<span>Nghe EN</span></button>${sec.vi ? `<button type="button" class="btn sm ghost" data-say="${esc(boMd(sec.vi))}" data-say-lang="vi-VN">${I('volume-2')}<span>Nghe VI</span></button>` : ''}${askBtn}</div>
+              <p class="lt-say-en">${mdInline(sec.en)}</p>
+              ${sec.vi ? `<p class="small muted lt-say-vi">${mdInline(sec.vi)}</p>` : ''}
             </div>
           </section>`;
         }
@@ -20920,7 +20918,7 @@
             ${['Giải thích lại đơn giản hơn với ví dụ đời thường', 'Bẫy hay bị hỏi vặn khi phỏng vấn của bài này là gì?', 'Cho 1 đoạn code ngắn minh họa'].map(t => `<button type="button" class="discuss-chip" data-lt-ask="${esc(t)}" ${chatBusy ? 'disabled' : ''}>${esc(t)}</button>`).join('')}
           </div>
           <div class="row cvd-disc-row">
-            <input id="ltChatIn" type="text" value="${esc(chatDraft)}" placeholder="Hỏi AI về bài này… (Enter để gửi)" ${chatBusy ? 'disabled' : ''}>
+            <input id="ltChatIn" class="input" type="text" value="${esc(chatDraft)}" placeholder="Hỏi AI về bài này… (Enter để gửi)" ${chatBusy ? 'disabled' : ''}>
             <button type="button" class="btn sm primary" data-lt-chat="send" ${chatBusy ? 'disabled' : ''}>${I('send')}Hỏi</button>
             ${msgs.length ? `<button type="button" class="btn sm ghost" data-lt-chat="clear" ${chatBusy ? 'disabled' : ''}>Xóa lịch sử</button>` : ''}
           </div>
@@ -21079,7 +21077,7 @@
 
       view.innerHTML = page(`
         <div class="game-head ktl-lesson-head">
-          <a class="btn ghost sm" href="#/ly-thuyet">${I('chevron-left')}Lý thuyết phỏng vấn</a>
+          <a class="btn ghost sm" href="#/phong-van-cv/ly-thuyet">${I('chevron-left')}Phỏng vấn theo CV · Lý thuyết</a>
           ${partObj ? `<span class="badge soft">${esc(partObj.title)}</span>` : ''}
           <span class="spacer"></span>
           <span class="badge soft">${I('clock')}~${lesson.minutes || 25} phút</span>
@@ -21087,7 +21085,7 @@
         </div>
         <div class="page-head" style="margin-bottom:14px">
           <h1>${esc(lesson.title)}</h1>
-          ${lesson.hook ? `<p>${esc(lesson.hook)}</p>` : ''}
+          ${lesson.hook ? `<p>${mdInline(lesson.hook)}</p>` : ''}
         </div>
         ${(lesson.goals && lesson.goals.length) ? `<div class="card card-pad ktl-goals-card">
           <div class="ktl-goals-title">${I('target')}<b>Mục tiêu bài học</b></div>
@@ -21104,9 +21102,9 @@
         <div id="ltChatBox"></div>
         ${srcHtml}
         <div class="row lt-nav-foot">
-          ${prevLesson ? `<a class="btn sm ghost" href="#/ly-thuyet/bai/${encodeURIComponent(prevLesson.id)}">${I('chevron-left')}Bài trước: ${esc(prevLesson.title)}</a>` : '<a class="btn sm ghost" href="#/ly-thuyet">Về danh sách bài</a>'}
+          ${prevLesson ? `<a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(prevLesson.id)}">${I('chevron-left')}Bài trước: ${esc(prevLesson.title)}</a>` : '<a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet">Về danh sách bài</a>'}
           <span class="spacer"></span>
-          ${nextLesson ? `<a class="btn sm primary" href="#/ly-thuyet/bai/${encodeURIComponent(nextLesson.id)}">Bài tiếp: ${esc(nextLesson.title)}${I('arrow-right')}</a>` : `<a class="btn sm primary" href="#/phong-van-cv/thu">Phỏng vấn thử Endava${I('arrow-right')}</a>`}
+          ${nextLesson ? `<a class="btn sm primary" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(nextLesson.id)}">Bài tiếp: ${esc(nextLesson.title)}${I('arrow-right')}</a>` : `<a class="btn sm primary" href="#/phong-van-cv/thu">Phỏng vấn thử Endava${I('arrow-right')}</a>`}
         </div>
       `, 'narrow');
 
@@ -21197,13 +21195,21 @@
           const isRight = oi === shuffledQuiz[qi].answer;
           if (isRight) beepShort();
           if (quizReviewWrong) {
-            const saved = ensureLyThuyet().lessons[lesson.id] && ensureLyThuyet().lessons[lesson.id].quiz;
-            const curWrong = (saved && Array.isArray(saved.wrong)) ? saved.wrong.slice() : [];
-            if (isRight && curWrong.includes(qi)) {
-              S.lyThuyet = C.ltRecordQuiz(ensureLyThuyet(), lesson.id, curWrong.filter(x => x !== qi), quizList.length, today());
+            const activeSet = (Array.isArray(quizActiveIndices) && quizActiveIndices.length) ? quizActiveIndices : [];
+            if (activeSet.length && activeSet.every(i => quizPicks[i] !== undefined)) {
+              const saved = ensureLyThuyet().lessons[lesson.id] && ensureLyThuyet().lessons[lesson.id].quiz;
+              const curWrong = (saved && Array.isArray(saved.wrong)) ? saved.wrong.slice() : [];
+              const nextWrong = curWrong.filter(i => !(quizPicks[i] !== undefined && quizPicks[i] === shuffledQuiz[i].answer));
+              S.lyThuyet = C.ltRecordQuiz(ensureLyThuyet(), lesson.id, nextWrong, quizList.length, today());
               save();
               renderSidebar();
-              toast('Chuẩn rồi! Đã gỡ câu này khỏi danh sách cần ôn.', 'ok');
+              renderHeaderBadge();
+              if (nextWrong.length === 0) {
+                toast('Chuẩn rồi! Đã gỡ hết câu sai của bài này.', 'ok');
+                celebrate();
+              } else {
+                toast('Đã cập nhật lượt ôn · còn ' + nextWrong.length + ' câu sai.');
+              }
             }
           } else if (quizList.every((_, i) => quizPicks[i] !== undefined)) {
             const wasDone = C.ltLessonStatus(ensureLyThuyet(), { id: lesson.id, quiz: quizList.length }) === 'done';
@@ -23083,10 +23089,11 @@
     const ideas = Array.isArray(r.ideas) ? r.ideas.filter(x => x && x.point) : [];
     const okChips = ideas.length ? ideas.filter(x => x.status === 'ok').map(x => x.point) : (r.covered || []);
     const chipsHtml = okChips.length
-      ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div><div class="cvg-ok-chips">${okChips.map(p => `<span class="cvg-ok-chip">${I('check')}${esc(p)}</span>`).join('')}</div></div>`
+      ? `<div class="cvd-sec"><div class="cvd-sec-h ok">${I('circle-check-big')}Ý bạn đã đúng</div><div class="cvg-ok-chips">${okChips.map(p => `<span class="cvg-ok-chip">${I('check')}${mdInline(p)}</span>`).join('')}</div></div>`
       : '';
 
     const fixItems = [];
+    const extraItems = [];
     const STATUS_MAP = { wrong: ['Sai', 'bad'], partial: ['Bổ sung', 'warn'], missing: ['Còn thiếu', 'bad'], extra: ['Học thêm', 'soft'] };
     const mistakes = Array.isArray(r.mistakes) ? r.mistakes : [];
     mistakes.forEach(m => {
@@ -23103,7 +23110,7 @@
     });
     ideas.filter(x => x.status !== 'ok').forEach(x => {
       const kd = STATUS_MAP[x.status] || ['Cần bổ sung', 'warn'];
-      fixItems.push({
+      const entry = {
         badgeCls: kd[1],
         badgeText: kd[0],
         title: x.point,
@@ -23111,20 +23118,26 @@
         body: x.explain_vi || '',
         sayEn: x.say_en || '',
         example: '',
-      });
+      };
+      if (x.status === 'extra') extraItems.push(entry);
+      else fixItems.push(entry);
     });
     if (!fixItems.length && !ideas.length && !mistakes.length) {
       (r.wrong || []).forEach(w => fixItems.push({ badgeCls: 'bad', badgeText: 'Chưa đúng', title: w, body: '', sayEn: '', example: '' }));
       (r.missing || []).forEach(ms => fixItems.push({ badgeCls: 'warn', badgeText: 'Còn thiếu', title: ms, body: '', sayEn: '', example: '' }));
     }
-    const fixesListHtml = fixItems.length
-      ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Cần sửa / bổ sung (${fixItems.length})</div><div class="cvg-fix-list">${fixItems.map(it => `<div class="cvg-fix-item is-${it.badgeCls}">
-          <div class="cvg-fix-head"><span class="badge ${it.badgeCls}">${esc(it.badgeText)}</span>${it.title ? `<b>${esc(it.title)}</b>` : ''}</div>
+    const renderFixCard = it => `<div class="cvg-fix-item is-${it.badgeCls}">
+          <div class="cvg-fix-head"><span class="badge ${it.badgeCls}">${esc(it.badgeText)}</span>${it.title ? `<b>${mdInline(it.title)}</b>` : ''}</div>
           ${it.said ? `<div class="small muted">Bạn nói: <q>${esc(it.said)}</q></div>` : ''}
           ${it.body ? `<div class="iv-md cvg-fix-body">${mdHtml(it.body)}</div>` : ''}
-          ${it.sayEn ? `<div class="cvg-fix-en"><span><b>Nói tiếng Anh:</b> ${esc(it.sayEn)}</span><button type="button" class="btn sm ghost" data-say="${esc(it.sayEn)}" title="Nghe">${I('volume-2')}</button></div>` : ''}
+          ${it.sayEn ? `<div class="cvg-fix-en"><span><b>Nói tiếng Anh:</b> ${mdInline(it.sayEn)}</span><button type="button" class="btn sm ghost" data-say="${esc(boMd(it.sayEn))}" title="Nghe">${I('volume-2')}</button></div>` : ''}
           ${it.example ? `<div class="iv-md cvg-fix-ex">${mdHtml(it.example)}</div>` : ''}
-        </div>`).join('')}</div></div>`
+        </div>`;
+    const fixesListHtml = fixItems.length
+      ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Cần sửa / bổ sung (${fixItems.length})</div><div class="cvg-fix-list">${fixItems.map(renderFixCard).join('')}</div></div>`
+      : '';
+    const extraListHtml = extraItems.length
+      ? `<details class="cvd-more"><summary>Gợi ý mở rộng thêm (${extraItems.length} ý · không trừ điểm)</summary><div class="cvg-fix-list" style="margin-top:8px">${extraItems.map(renderFixCard).join('')}</div></details>`
       : '';
 
     const fixedAnsHtml = r.fixed_answer
@@ -23144,10 +23157,10 @@
 
     const ltL = (card && card.track === 'cpp') ? C.ltLessonOfCard(LY_THUYET_INDEX, card.id) : null;
     const theoryBtnHtml = (ltL && o.showTheoryBtn !== false)
-      ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><a class="btn sm ghost" href="#/ly-thuyet/bai/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học lại lý thuyết: ${esc(ltL.title)}</span></a></div>`
+      ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học lại lý thuyết: ${esc(ltL.title)}</span></a></div>`
       : '';
 
-    return `${chipsHtml}${fixesListHtml}${fixedAnsHtml}${modelsMoreHtml}${enFixesMoreHtml}${theoryBtnHtml}`;
+    return `${chipsHtml}${fixesListHtml}${fixedAnsHtml}${extraListHtml}${modelsMoreHtml}${enFixesMoreHtml}${theoryBtnHtml}`;
   }
   // Hộp và hạn ôn của một thẻ sau khi chấm, ví dụ "Hộp 2/5 · hỏi lại sau 3 ngày (06/12)"
   function cvBoxText(cardId, k) {
@@ -23161,7 +23174,19 @@
     return s && s.items.some(it => !it.result && !it.skipped) ? s : null;
   }
 
-  function viewCvInterview() {
+  function cvSubTabsHtml(active) {
+    const k = today();
+    const ltSt = LY_THUYET_INDEX ? C.ltStats(LY_THUYET_INDEX, S && S.lyThuyet, k) : null;
+    const ltLabel = ltSt && ltSt.total ? `Lý thuyết C++ (${ltSt.done}/${ltSt.total})` : 'Lý thuyết C++';
+    return `<div class="seg cv-subtabs" role="tablist" aria-label="Các phần trong Phỏng vấn theo CV">
+      <a class="${active === 'luyen' ? 'on' : ''}" href="#/phong-van-cv" role="tab" aria-selected="${active === 'luyen'}">${I('list-checks')}<span>Luyện &amp; Ôn tập</span></a>
+      ${LY_THUYET_INDEX ? `<a class="${active === 'ly-thuyet' ? 'on' : ''}" href="#/phong-van-cv/ly-thuyet" role="tab" aria-selected="${active === 'ly-thuyet'}">${I('book-open')}<span>${esc(ltLabel)}</span></a>` : ''}
+      <a class="${active === 'thu' ? 'on' : ''}" href="#/phong-van-cv/thu" role="tab" aria-selected="${active === 'thu'}">${I('message-square')}<span>Phỏng vấn thử</span></a>
+    </div>`;
+  }
+
+  function viewCvInterview(activeTab) {
+    const tab = activeTab === 'ly-thuyet' ? 'ly-thuyet' : 'luyen';
     const k = today();
     const stats = C.cvTopicStats(CARDS.cards, S.concepts, k);
     const dayIdx = C.motorolaDayIndex(MOTOROLA_PLAN, k);
@@ -23178,8 +23203,15 @@
     const headerHtml = `<div class="page-head">
       <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
-      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng…), thuật toán (DSA), lệnh Linux, Git, g++ và GDB, C, cùng vài câu cơ bản về mạng và SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.</p>
+      <p>${tab === 'ly-thuyet'
+        ? 'Học lý thuyết nền tảng C++17 &amp; JD Endava theo lộ trình 5 phần, bấm Chạy ví dụ thật với g++, hỏi AI ngay từng đoạn, làm kiểm tra nhanh rồi chuyển thẳng sang luyện từng câu hỏi phỏng vấn.'
+        : `Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng…), thuật toán (DSA), lệnh Linux, Git, g++ và GDB, C, cùng vài câu cơ bản về mạng và SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.`}</p>
     </div>`;
+
+    if (tab === 'ly-thuyet') {
+      view.innerHTML = page(`${headerHtml}${cvSubTabsHtml('ly-thuyet')}${lyThuyetBodyHtml()}`);
+      return;
+    }
 
     const dang = cvDrillUnfinished();
     const dangHtml = dang
@@ -23201,7 +23233,6 @@
     const heroHtml = `<div class="card card-pad cvd-hero">
       ${setRow(C.CV_DRILL_ALL, 'Luyện {n} câu mới theo CV', stats.bySet.cv, true)}
       ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, 'Luyện {n} câu mới C++ & JD Endava', stats.bySet.cpp, false) : ''}
-      ${LY_THUYET_INDEX ? `<a class="list-row cvd-mock" href="#/ly-thuyet"><div class="title"><b>Học lý thuyết &amp; ví dụ C++ trước khi luyện (${LY_THUYET_INDEX.lessons.length} bài)</b><span>Đọc giải thích tiếng Việt, bấm Chạy ví dụ thật với g++, hỏi AI và làm kiểm tra nhanh cho đủ ${stats.bySet.cpp.total} câu</span></div><span class="chev">${I('chevron-right')}</span></a>` : ''}
       <a class="list-row cvd-mock" href="#/phong-van-cv/thu"><div class="title"><b>Phỏng vấn thử Endava (như thật)</b><span>Theo chương trình Endava hoặc tự chọn chủ đề (dự án trong CV, C++, JD) · khoảng 30–40 phút · chấm và chữa sau khi xong</span></div><span class="chev">${I('chevron-right')}</span></a>
       <ol class="cvd-steps">
         <li>Đọc câu hỏi (bấm loa để nghe)</li>
@@ -23286,7 +23317,7 @@
       </div>
     </section>`;
 
-    view.innerHTML = page(`${headerHtml}${heroHtml}${todayHtml}${reviewHtml}${tableHtml}${moreHtml}`);
+    view.innerHTML = page(`${headerHtml}${cvSubTabsHtml('luyen')}${heroHtml}${todayHtml}${reviewHtml}${tableHtml}${moreHtml}`);
   }
 
   // Nút Ôn của bộ (CV hoặc C++ & JD) hay bài lý thuyết chứa chủ đề: chỉ hiện khi có câu cần ôn
@@ -23304,7 +23335,7 @@
   function cvNoFreshHtml(topic) {
     const on = cvOnLink(topic, today(), true);
     const ltMeta = C.ltParseTopic(topic);
-    const backHref = ltMeta ? ('#/ly-thuyet/bai/' + encodeURIComponent(ltMeta.lessonId)) : '#/phong-van-cv';
+    const backHref = ltMeta ? ('#/phong-van-cv/ly-thuyet/' + encodeURIComponent(ltMeta.lessonId)) : '#/phong-van-cv';
     const backLbl = ltMeta ? 'Về bài lý thuyết' : 'Về Phỏng vấn theo CV';
     return `Bạn đã luyện hết câu mới của <b>${esc(cvTopicTitle(topic))}</b>. Câu đã luyện nằm trong hộp và chỉ được hỏi lại khi bạn bấm Ôn.${on ? '' : ' Hiện chưa có câu nào đến hạn ôn.'}<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">${on}<a class="btn" href="${backHref}">${backLbl}</a></div>`;
   }
@@ -23450,8 +23481,15 @@
         ${c.example ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('code-xml')}Ví dụ</div><pre class="kt-code-snip cvr-code"><code>${esc(c.example)}</code></pre></div>` : ''}
         ${(c.pitfalls || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Lỗi hay gặp</div>${listHtml(c.pitfalls, 'small')}</div>` : ''}
         ${(c.sources || []).length ? `<div class="small muted cvr-src">Nguồn: ${c.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(host(u))}</a>`).join(' · ')}</div>` : ''}
-        <div class="cvr-foot">${(() => { const ltL = c.track === 'cpp' ? C.ltLessonOfCard(LY_THUYET_INDEX, c.id) : null; return ltL ? `<a class="btn sm ghost" href="#/ly-thuyet/bai/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học bài: ${esc(ltL.title)}</span></a>` : ''; })()}<button type="button" class="btn sm ghost" data-cvr-top>${I('list-checks')}<span>Lên mục lục</span></button></div>
+        <div class="cvr-foot">${(() => { const ltL = c.track === 'cpp' ? C.ltLessonOfCard(LY_THUYET_INDEX, c.id) : null; return ltL ? `<a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học bài: ${esc(ltL.title)}</span></a>` : ''; })()}<button type="button" class="btn sm ghost" data-cvr-top>${I('list-checks')}<span>Lên mục lục</span></button></div>
       </article>`).join('');
+
+    const relatedLessons = track === 'cpp' && LY_THUYET_INDEX
+      ? Array.from(new Map(cards.map(c => C.ltLessonOfCard(LY_THUYET_INDEX, c.id)).filter(Boolean).map(l => [l.id, l])).values())
+      : [];
+    const relLessonsHtml = relatedLessons.length
+      ? `<div class="cvr-lt-links"><span class="small muted"><b>Bài lý thuyết đầy đủ (có ví dụ chạy g++ &amp; quiz):</b></span><div class="lt-toc-chips">${relatedLessons.map(l => `<a class="discuss-chip" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(l.id)}">${esc(l.title)}</a>`).join('')}</div></div>`
+      : '';
 
     const eyebrow = track === 'cpp' ? 'Đọc lý thuyết · C++ (Endava)' : 'Đọc lý thuyết · ' + esc(tp ? tp.group : 'CV');
     view.innerHTML = page(`${backBar}
@@ -23462,6 +23500,7 @@
           <a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(topic)}&new=1">${I('play')}<span>Luyện chủ đề này</span></a>
           <a class="btn ghost" href="#/phong-van-cv">Về tab Phỏng vấn theo CV</a>
         </div>
+        ${relLessonsHtml}
         <details class="cvr-toc" ${cards.length <= 15 ? 'open' : ''}><summary>Mục lục (${cards.length} câu)</summary><ol>${toc}</ol></details>
       </div>
       ${items}`);
@@ -23490,7 +23529,7 @@
     if (q.get('new') === '1') { try { history.replaceState(null, '', '#/phong-van-cv/luyen?topic=' + encodeURIComponent(topic)); } catch (e) { /* bỏ qua */ } }
     const ltMeta = C.ltParseTopic(topic);
     const backBar = ltMeta
-      ? `<div class="pf-top-bar"><a class="btn sm ghost" href="#/ly-thuyet/bai/${encodeURIComponent(ltMeta.lessonId)}">${I('chevron-left')}<span>Về bài lý thuyết</span></a><a class="btn sm ghost" href="#/phong-van-cv"><span>Phỏng vấn theo CV</span></a></div>`
+      ? `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltMeta.lessonId)}">${I('chevron-left')}<span>Về bài lý thuyết</span></a><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet"><span>Lý thuyết C++</span></a></div>`
       : `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a>${C.cvTopicById(topic) ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(topic)}">${I('book-open')}<span>Đọc lý thuyết</span></a>` : ''}</div>`;
     const isReview = C.cvIsReview(topic) || !!(ltMeta && ltMeta.mode === 'on');
     const isMix = isReview || topic === C.CV_DRILL_ALL || topic === C.CV_DRILL_CPP || !!ltMeta;
@@ -23500,7 +23539,7 @@
         ? (isReview ? 'Không còn câu nào cần ôn trong bài này.' : cvNoFreshHtml(topic))
         : (isReview ? `Không còn câu nào cần ôn trong ${esc(cvTopicTitle(topic))}.` : (C.cvTopicCards(CARDS.cards, topic).length ? cvNoFreshHtml(topic) : 'Chủ đề này chưa có câu hỏi.'));
       view.innerHTML = page(`${backBar}<div class="card card-pad empty">${isReview
-        ? `${noItemMsg} Câu đã ôn sẽ quay lại khi đến hạn của hộp.<div class="row" style="justify-content:center;gap:8px;margin-top:10px">${ltMeta ? `<a class="btn" href="#/ly-thuyet/bai/${encodeURIComponent(ltMeta.lessonId)}">Về bài lý thuyết</a>` : '<a class="btn" href="#/phong-van-cv">Về Phỏng vấn theo CV</a>'}</div>`
+        ? `${noItemMsg} Câu đã ôn sẽ quay lại khi đến hạn của hộp.<div class="row" style="justify-content:center;gap:8px;margin-top:10px">${ltMeta ? `<a class="btn" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltMeta.lessonId)}">Về bài lý thuyết</a>` : '<a class="btn" href="#/phong-van-cv">Về Phỏng vấn theo CV</a>'}</div>`
         : noItemMsg}</div>`);
       return;
     }
@@ -23573,7 +23612,7 @@
             <p class="small muted">Câu 4–5 điểm lên một hộp và giãn lịch ôn; câu 1–2 điểm về Hộp 1 và quay lại ngày mai (hoặc ngay khi bạn bấm Ôn tập).</p>
             <div class="row" style="gap:8px;flex-wrap:wrap">
               ${nextBtn}
-              ${ltMetaDone ? `<a class="btn ghost" href="#/ly-thuyet/bai/${encodeURIComponent(ltMetaDone.lessonId)}">Về bài lý thuyết</a>` : '<a class="btn ghost" href="#/phong-van-cv">Về Phỏng vấn theo CV</a>'}
+              ${ltMetaDone ? `<a class="btn ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltMetaDone.lessonId)}">Về bài lý thuyết</a>` : '<a class="btn ghost" href="#/phong-van-cv">Về Phỏng vấn theo CV</a>'}
             </div>
           </div>
           <div class="card" style="margin-top:12px">${rows}</div>`);
@@ -23634,7 +23673,7 @@
               ${['Tại sao câu của tui sai?', 'Giải thích lại dễ hiểu hơn', 'Cho ví dụ code', 'Người phỏng vấn sẽ hỏi tiếp gì?'].map(t => `<button type="button" class="discuss-chip" data-cvd-ask="${esc(t)}" ${it.discussBusy ? 'disabled' : ''}>${esc(t)}</button>`).join('')}
             </div>
             <div class="row cvd-disc-row">
-              <input id="cvdDiscIn" type="text" placeholder="Hỏi thêm bằng tiếng Việt… (Enter để gửi)" ${it.discussBusy ? 'disabled' : ''}>
+              <input id="cvdDiscIn" class="input" type="text" placeholder="Hỏi thêm bằng tiếng Việt… (Enter để gửi)" ${it.discussBusy ? 'disabled' : ''}>
               <button type="button" class="btn sm" data-act="cvd-ask" ${it.discussBusy ? 'disabled' : ''}>Hỏi</button>
             </div>
           </div>`;
@@ -24026,11 +24065,12 @@
           <button type="button" class="${pk.custom ? '' : 'on'}" data-act="mock-mode" data-v="endava">Chương trình Endava</button>
           <button type="button" class="${pk.custom ? 'on' : ''}" data-act="mock-mode" data-v="custom">Tự chọn chủ đề</button>
         </div>`;
-      return `${backBar}
-        <div class="page-head"><div class="eyebrow">Phỏng vấn thử · C++ Intern Endava (nhóm CSCF/IMS)</div><h1>Phỏng vấn thử như thật</h1>
+      return `
+        <div class="page-head"><div class="eyebrow">Phỏng vấn theo CV · C++ Intern Endava (nhóm CSCF/IMS)</div><h1>Phỏng vấn thử như thật</h1>
           <p>${pk.custom
             ? `Tự chọn chủ đề: dự án trong CV, C++ và JD Endava. ${pk.n} câu, khoảng ${Math.round(pk.n * 3.5)} phút, hỏi theo khối dự án → C++ → Linux/mạng/viễn thông → hành vi.`
             : 'Khoảng 10 câu, 30–40 phút: giới thiệu và Why Endava → 3 câu C++ → 1 câu thuật toán → 1 câu lệnh Linux/Git/GDB → 1 câu C hoặc mạng/viễn thông cơ bản → một câu hành vi → "Bạn có câu hỏi gì không?".'}</p></div>
+        ${cvSubTabsHtml('thu')}
         ${modeHtml}
         ${pickHtml}
         <div class="card card-pad mock-rules">
@@ -24109,7 +24149,7 @@
         <summary><span class="cvd-n">${idx + 1}</span><span class="mock-res-q"><b>${esc(card.concept)}</b><span class="small muted">${esc(MOCK_PART_LABEL[it.part] || '')}${it.lang === 'vi' ? ' · trả lời tiếng Việt' : ''}</span></span>${score != null ? `<span class="score-chip ${cls}">${score}<small>/5</small></span>` : ''}</summary>
         <details class="cvd-more"><summary>Xem lại hỏi đáp</summary><div class="chat mock-chat">${transcript}</div></details>
         ${body}
-        ${(tp || ltL) ? `<div class="row mock-res-links">${ltL ? `<a class="btn sm ghost" href="#/ly-thuyet/bai/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học lại lý thuyết</span></a>` : ''}${tp ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(tp.id)}">${I('book-open')}<span>Đọc ${esc(tp.title)}</span></a><a class="btn sm" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(tp.id)}&new=1">${I('play')}<span>Luyện chủ đề này</span></a>` : ''}</div>` : ''}
+        ${(tp || ltL) ? `<div class="row mock-res-links">${ltL ? `<a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học lại lý thuyết</span></a>` : ''}${tp ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(tp.id)}">${I('book-open')}<span>Đọc ${esc(tp.title)}</span></a><a class="btn sm" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(tp.id)}&new=1">${I('play')}<span>Luyện chủ đề này</span></a>` : ''}</div>` : ''}
       </details>`;
     }
 

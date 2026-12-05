@@ -2304,3 +2304,18 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - Kiểm thử trình duyệt thật (Edge headless CDP) trên server tạm cổng `8786` (`TRAM_USER_DIR` tạm): sidebar `0/33`, 5 phần / 33 bài, bài `bo-nho` (Hỏi AI theo đoạn, chạy ví dụ `g++`, chế độ sửa code, hoàn thành 5 câu quiz cập nhật `1/33` + `Đã xong` + `Hộp`), chuyển sang Drill `bai:bo-nho` (4 thẻ + nút về bài lý thuyết), bài `giai-quyet` (`steps`, `cmd`, chạy ví dụ), liên kết chéo `#/phong-van-cv` & `#/phong-van-cv/doc`, màn hẹp `375px` (`sw === iw === 375`) không tràn ngang ở mọi trang kiểm tra, 0 console/HTTP error.
 - **Chưa kiểm trực tiếp với AI thật (`agy`):** gọi `theory_ask` và `grade_cv_answer` mới (đã kiểm cấu trúc prompt & hàm `validate` qua `tests/prompts.test.js`).
 - **Lưu ý vận hành:** vì có sửa `server/prompts.js` và thêm `server/ly-thuyet.js`, server học ở cổng `8777` (worktree `E:\ai-thucchien-hoc`) cần được cập nhật checkout và khởi động lại sau khi hỏi người dùng.
+
+## Gộp Lý thuyết C++ vào Phỏng vấn theo CV (Kiểu A) & sửa hàng loạt lỗi hiển thị/logic (2026-12-05)
+- **Tích hợp vào `#/phong-van-cv` (`js/app.js`, `css/app.css`):**
+  - Bỏ mục riêng `Lý thuyết phỏng vấn` trên sidebar; `activeNavKey()` gộp cả `#/ly-thuyet` về mục **Phỏng vấn theo CV**.
+  - Thêm thanh tab con dùng chung (`cvSubTabsHtml`) gồm **Luyện & Ôn tập** (`#/phong-van-cv`), **Lý thuyết C++ (`x/33`)** (`#/phong-van-cv/ly-thuyet`) và **Phỏng vấn thử** (`#/phong-van-cv/thu`); giữ tương thích ngược link cũ `#/ly-thuyet` và `#/ly-thuyet/bai/<id>`.
+  - Trang Đọc (`viewCvRead`) của các chủ đề C++/JD hiển thị thêm dải chip **Bài lý thuyết đầy đủ liên quan** ngay dưới mục lục; mọi nút quay lại và liên kết chéo dẫn nhất quán về `#/phong-van-cv/ly-thuyet/<id>`.
+- **Sửa lỗi đã phát hiện (`js/app.js`, `js/code-editor.js`, `css/app.css`):**
+  - Bảng `.lt-table`: ghi đè `table { display: block }` từ `css/style.css` sang `display: table; width: 100%` và `th { white-space: normal }` để bảng không còn co cột/viền đôi trên 24+ bài.
+  - Backtick thô trên 18/33 bài: đổi `esc(...)` sang `mdInline(...)` cho `hook` (ở cả tab Lý thuyết và đầu bài) và khối `say` (giữ `boMd` trong `data-say`).
+  - Ô nhập chat `#ltChatIn` và `#cvdDiscIn`: gắn class `input` và căn chiều cao khớp nút `btn sm`.
+  - Hỏi AI trên khối sơ đồ (`diagram`): sửa `secPlainText` kiểm `sec.art` trước `sec.md` để không rơi mất sơ đồ ASCII.
+  - Quiz ôn câu sai (`quizReviewWrong`): chỉ gọi `C.ltRecordQuiz` đúng 1 lần khi làm xong lượt ôn thay vì cộng dồn hộp SRS trên từng câu bấm lẻ.
+  - Tô màu khối `compare`: thêm alias `'c': 'cpp'` trong `js/code-editor.js`, với `bash`/`sh` hiển thị thuần `esc(...)` thay vì tô sai theo JS.
+  - Giao diện chấm `cvGradeBodyHtml`: tách các ý `extra` ra khối `<details>` riêng ("Gợi ý mở rộng thêm · không trừ điểm") để câu 5/5 không bị hiện mục đỏ `Cần sửa / bổ sung`; dùng `mdInline` cho chip ý đúng, tiêu đề lỗi và câu `Nói tiếng Anh`.
+- **Kiểm tra:** `node --check` cho `js/app.js` và `js/code-editor.js`; toàn bộ **38/38 file `tests/*.js`** đạt (`failed=0`, 0 dòng `✗`); `node scripts/check-content.js` đạt; quét trình duyệt Edge headless CDP toàn bộ 33 bài lý thuyết + các màn `#/phong-van-cv*` trên cả desktop `1280px` và mobile `375px` đạt `Total crawl findings: 0` (0 bảng `display: block`, 0 input mất style, 0 backtick thô, 0 tràn ngang, 0 lỗi console/HTTP).
