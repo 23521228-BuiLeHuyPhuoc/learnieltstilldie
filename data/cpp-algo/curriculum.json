@@ -1,0 +1,757 @@
+{
+ "builtAt": "2026-12-05",
+ "parts": [
+  {
+   "id": "core",
+   "title": "Phần 1 · Nền tảng & Kỹ thuật trên mảng/chuỗi",
+   "where": "Phân tích Big-O, STL, Prefix Sum, Hai con trỏ, Cửa sổ trượt, Binary Search"
+  },
+  {
+   "id": "ds",
+   "title": "Phần 2 · Cấu trúc dữ liệu tuyến tính & Cây",
+   "where": "Stack/Queue, Monotonic Stack, Linked List, Cây nhị phân, BST & Heap"
+  },
+  {
+   "id": "algo",
+   "title": "Phần 3 · Đồ thị, Quay lui, Tham lam & Quy hoạch động",
+   "where": "BFS/DFS, Topo Sort, DSU, Dijkstra, Backtracking, Intervals & DP"
+  }
+ ],
+ "chapters": [
+  {
+   "id": "c01",
+   "part": "core",
+   "title": "Phân tích độ phức tạp & Bộ công cụ STL",
+   "summary": "Đánh giá nhanh thuật toán có chạy kịp giới hạn 1 giây hay không, tránh tràn số int và làm chủ bộ công cụ STL cốt lõi: vector, string, sort, unordered_map, unordered_set, map, set.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c01-l01",
+     "title": "Big-O, giới hạn thời gian & tránh tràn số (long long)",
+     "minutes": 20,
+     "prereq": [],
+     "concepts": [
+      "big-o",
+      "time-limit",
+      "long-long",
+      "size-t-underflow",
+      "prefix-sum-overflow"
+     ],
+     "goals": [
+      "Ước lượng độ phức tạp chấp nhận được từ kích thước đầu vào n (10^5 cần O(n) hoặc O(n log n))",
+      "Phát hiện và chặn lỗi tràn số int (32-bit) bằng 1LL và long long",
+      "Tránh bẫy size_t không dấu khi trừ v.size() - 1 lúc vector rỗng"
+     ]
+    },
+    {
+     "id": "c01-l02",
+     "title": "vector, string, const & và std::sort với comparator",
+     "minutes": 25,
+     "prereq": [
+      "c01-l01"
+     ],
+     "concepts": [
+      "vector",
+      "string",
+      "const-ref",
+      "std-sort",
+      "custom-comparator",
+      "strict-weak-ordering"
+     ],
+     "goals": [
+      "Luôn truyền vector và string lớn bằng `const &` để tránh sao chép O(n)",
+      "Viết comparator (lambda) cho `std::sort` đúng luật strict weak ordering (không dùng `<=`)",
+      "Hiểu `push_back` (O(1) amortized) vs chèn đầu (O(n)) và `string::push_back` vs `s = s + c`"
+     ]
+    },
+    {
+     "id": "c01-l03",
+     "title": "unordered_map, unordered_set, map và set",
+     "minutes": 25,
+     "prereq": [
+      "c01-l02"
+     ],
+     "concepts": [
+      "unordered_map",
+      "unordered_set",
+      "map",
+      "set",
+      "count-vs-bracket"
+     ],
+     "goals": [
+      "Phân biệt bảng băm (unordered_*, trung bình O(1)) và cây đỏ-đen (map/set, đảm bảo O(log n) có thứ tự)",
+      "Tránh bẫy tạo phần tử rác khi tra `mp[k]` mà dùng `mp.find(k)` hoặc `mp.count(k)`",
+      "Áp dụng Hash Map / Hash Set hạ thuật toán từ O(n^2) xuống O(n)"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c01-project",
+    "title": "Thử thách Chương 1: Top-K phần tử xuất hiện nhiều nhất",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c02",
+   "part": "core",
+   "title": "Prefix Sum, Mảng hiệu & Hai con trỏ",
+   "summary": "Tính tổng đoạn trong O(1), giải bài toán dãy con có tổng bằng K, cộng hàng loạt lên đoạn bằng mảng hiệu và làm chủ hai con trỏ cùng chiều / ngược chiều.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c02-l01",
+     "title": "Prefix Sum 1D, Prefix Sum + HashMap & Mảng hiệu",
+     "minutes": 25,
+     "prereq": [
+      "c01-l03"
+     ],
+     "concepts": [
+      "prefix-sum",
+      "prefix-hashmap",
+      "difference-array",
+      "prefix-product"
+     ],
+     "goals": [
+      "Dựng mảng cộng dồn `pref` kích thước `n + 1` (1-indexed) để tính tổng đoạn `[l, r]` trong O(1)",
+      "Kết hợp Prefix Sum + `unordered_map` để đếm dãy con có tổng bằng `k` kể cả khi có số âm",
+      "Dùng Mảng hiệu (Difference Array) để cộng `val` lên đoạn `[l, r]` trong O(1) mỗi truy vấn"
+     ]
+    },
+    {
+     "id": "c02-l02",
+     "title": "Hai con trỏ cùng chiều (Fast/Slow) & phân vùng tại chỗ",
+     "minutes": 25,
+     "prereq": [
+      "c02-l01"
+     ],
+     "concepts": [
+      "fast-slow-same-dir",
+      "in-place-partition",
+      "dutch-national-flag"
+     ],
+     "goals": [
+      "Dùng 1 con trỏ ghi (`write`) và 1 con trỏ đọc (`read`) để nén hoặc lọc mảng tại chỗ trong O(1) bộ nhớ phụ",
+      "Hiểu và cài đặt chuẩn phân vùng 3 màu (Dutch National Flag) bằng 3 con trỏ `low, mid, high`"
+     ]
+    },
+    {
+     "id": "c02-l03",
+     "title": "Hai con trỏ ngược chiều (Left/Right) trên mảng & chuỗi",
+     "minutes": 25,
+     "prereq": [
+      "c02-l02"
+     ],
+     "concepts": [
+      "left-right-pointers",
+      "sorted-two-sum",
+      "container-water",
+      "3sum"
+     ],
+     "goals": [
+      "Đặt `l = 0, r = n - 1` tiến vào nhau trên mảng đã sắp xếp hoặc bài toán cực trị hai biên",
+      "Hiểu cách bỏ qua phần tử trùng trong **3Sum** để khử trùng bộ ba mà không cần `set`"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c02-project",
+    "title": "Thử thách Chương 2: Hứng nước mưa (Trapping Rain Water)",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c03",
+   "part": "core",
+   "title": "Cửa sổ trượt (Sliding Window)",
+   "summary": "Chuyển vòng lặp lồng nhau O(n*k) hoặc O(n^2) thành một lượt duyệt O(n) bằng cửa sổ kích thước cố định, cửa sổ co giãn hai con trỏ và bảng đếm tần suất ký tự.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c03-l01",
+     "title": "Cửa sổ kích thước cố định k",
+     "minutes": 20,
+     "prereq": [
+      "c02-l01"
+     ],
+     "concepts": [
+      "fixed-sliding-window",
+      "window-frequency",
+      "anagram-window"
+     ],
+     "goals": [
+      "Cập nhật trạng thái cửa sổ độ dài `k` trong O(1) mỗi bước: thêm phần tử mới `r`, bỏ phần tử cũ `r - k`",
+      "Kết hợp cửa sổ độ dài cố định với mảng tần suất `int[26]` để tìm các đoạn đảo chữ"
+     ]
+    },
+    {
+     "id": "c03-l02",
+     "title": "Cửa sổ kích thước linh hoạt (mở phải, co trái)",
+     "minutes": 25,
+     "prereq": [
+      "c03-l01"
+     ],
+     "concepts": [
+      "variable-sliding-window",
+      "shrink-left",
+      "longest-no-repeat",
+      "subarray-count"
+     ],
+     "goals": [
+      "Nắm chắc 2 mẫu cửa sổ co giãn: tìm đoạn **ngắn nhất thỏa mãn** (co khi ĐẠT) vs tìm đoạn **dài nhất hợp lệ** (co khi VI PHẠM)",
+      "Biết cách đếm số đoạn con kết thúc tại `r` bằng `r - l + 1`"
+     ]
+    },
+    {
+     "id": "c03-l03",
+     "title": "Cửa sổ trượt với bảng tần suất ký tự",
+     "minutes": 25,
+     "prereq": [
+      "c03-l02"
+     ],
+     "concepts": [
+      "freq-window",
+      "max-freq-trick",
+      "distinct-window"
+     ],
+     "goals": [
+      "Duy trì biến `maxFreq` (tần suất ký tự nhiều nhất) trong cửa sổ mà không cần quét lại bảng 26 chữ",
+      "Quản lý số loại phần tử khác nhau trong cửa sổ bằng `unordered_map` khi giá trị không cố định trong `a-z`"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c03-project",
+    "title": "Thử thách Chương 3: Chuỗi con nhỏ nhất (Minimum Window Substring)",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c04",
+   "part": "core",
+   "title": "Tìm kiếm nhị phân & Chia để trị",
+   "summary": "Cài đặt Binary Search không lỗi biên, dùng lower_bound/upper_bound STL, tìm kiếm trên mảng xoay vòng, kỹ thuật Nhị phân trên đáp án và Chia để trị với Merge Sort.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c04-l01",
+     "title": "Binary Search chuẩn, lower_bound & upper_bound",
+     "minutes": 25,
+     "prereq": [
+      "c01-l02"
+     ],
+     "concepts": [
+      "binary-search",
+      "lower-bound",
+      "upper-bound",
+      "mid-overflow"
+     ],
+     "goals": [
+      "Tính `mid = l + (r - l) / 2` để không bao giờ tràn số khi `l, r` lớn",
+      "Phân biệt `lower_bound` (phần tử đầu tiên `>= x`) và `upper_bound` (phần tử đầu tiên `> x`)",
+      "Áp dụng tìm kiếm nhị phân trên ma trận 2D như một mảng 1D phẳng"
+     ]
+    },
+    {
+     "id": "c04-l02",
+     "title": "Tìm kiếm nhị phân trên mảng xoay vòng & mảng đỉnh",
+     "minutes": 25,
+     "prereq": [
+      "c04-l01"
+     ],
+     "concepts": [
+      "rotated-sorted-array",
+      "peak-element",
+      "half-sorted-invariant"
+     ],
+     "goals": [
+      "Nhận ra bất biến: khi chia đôi mảng xoay vòng không trùng lặp, **luôn có ít nhất một nửa được sắp xếp hoàn toàn**",
+      "Tìm phần tử cực đại địa phương (Peak Element) trong O(log n) nhờ so sánh `nums[mid]` và `nums[mid + 1]`"
+     ]
+    },
+    {
+     "id": "c04-l03",
+     "title": "Binary Search on Answer (Nhị phân trên đáp án)",
+     "minutes": 25,
+     "prereq": [
+      "c04-l01"
+     ],
+     "concepts": [
+      "binary-search-answer",
+      "monotonic-predicate",
+      "greedy-check"
+     ],
+     "goals": [
+      "Nhận diện dạng bài tối ưu \"Tìm giá trị nhỏ nhất (hoặc lớn nhất) thỏa mãn...\" qua hàm kiểm tra đơn điệu `can(mid)`",
+      "Xác định đúng khoảng `[lo, hi]` của đáp án và viết hàm `can(x)` trong O(n)"
+     ]
+    },
+    {
+     "id": "c04-l04",
+     "title": "Chia để trị: Merge Sort & đếm nghịch thế",
+     "minutes": 25,
+     "prereq": [
+      "c04-l01"
+     ],
+     "concepts": [
+      "divide-and-conquer",
+      "merge-sort",
+      "count-inversions"
+     ],
+     "goals": [
+      "Cài đặt gộp 2 nửa đã sắp xếp (Merge step) trong O(n) và viết Merge Sort O(n log n) ổn định",
+      "Biết cách đếm số cặp nghịch thế (i < j và a[i] > a[j]) ngay trong bước gộp của Merge Sort"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c04-project",
+    "title": "Thử thách Chương 4: Đặt k trạm thu phát sóng xa nhau nhất (Aggressive Cows)",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c05",
+   "part": "ds",
+   "title": "Stack, Queue, Deque & Monotonic Stack",
+   "summary": "Giải quyết các bài toán lồng ghép bằng stack, hàng đợi FIFO, kỹ thuật Ngăn xếp đơn điệu (Monotonic Stack) O(n) và Hàng đợi đơn điệu (Monotonic Deque).",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c05-l01",
+     "title": "stack và queue: ngoặc hợp lệ, biểu thức & đường dẫn",
+     "minutes": 25,
+     "prereq": [
+      "c01-l02"
+     ],
+     "concepts": [
+      "std-stack",
+      "std-queue",
+      "string-as-stack",
+      "rpn",
+      "path-simplify"
+     ],
+     "goals": [
+      "Sử dụng `std::stack` (hoặc `std::string` / `vector` như stack để duyệt ngược/nối kết quả dễ dàng)",
+      "Nhận biết bẫy gọi `.top()` hoặc `.pop()` khi `stack` đang rỗng (gây Undefined Behavior / Crash)",
+      "Xử lý biểu thức hậu tố RPN và rút gọn đường dẫn Unix chuẩn"
+     ]
+    },
+    {
+     "id": "c05-l02",
+     "title": "Monotonic Stack (Ngăn xếp đơn điệu)",
+     "minutes": 25,
+     "prereq": [
+      "c05-l01"
+     ],
+     "concepts": [
+      "monotonic-stack",
+      "next-greater-element",
+      "push-pop-index"
+     ],
+     "goals": [
+      "Nhận diện dạng bài tìm phần tử \"lớn hơn/nhỏ hơn đầu tiên bên trái hoặc bên phải\" trong O(n)",
+      "Biết lưu **chỉ số `i`** vào stack (thay vì giá trị) để tính ngay khoảng cách ngày hoặc độ rộng hình chữ nhật"
+     ]
+    },
+    {
+     "id": "c05-l03",
+     "title": "deque & Monotonic Queue (Sliding Window Maximum)",
+     "minutes": 25,
+     "prereq": [
+      "c05-l02"
+     ],
+     "concepts": [
+      "std-deque",
+      "monotonic-queue",
+      "sliding-window-max"
+     ],
+     "goals": [
+      "Sử dụng `std::queue` để giữ luồng sự kiện FIFO theo ngưỡng thời gian",
+      "Làm chủ **Monotonic Deque** để lấy `max` (hoặc `min`) của mọi cửa sổ trượt độ dài `k` trong **O(n)** thay vì O(n log n)"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c05-project",
+    "title": "Thử thách Chương 5: Hình chữ nhật lớn nhất trong biểu đồ (Largest Rectangle in Histogram)",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c06",
+   "part": "ds",
+   "title": "Danh sách liên kết (Linked List) & Con trỏ C++",
+   "summary": "Thao tác con trỏ ListNode an toàn với Dummy Node, kỹ thuật đảo ngược danh sách, con trỏ nhanh/chậm (Fast & Slow), cộng số và Merge Sort trên Linked List.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c06-l01",
+     "title": "ListNode, Dummy Node & nối/xóa node an toàn",
+     "minutes": 25,
+     "prereq": [
+      "c02-l02"
+     ],
+     "concepts": [
+      "list-node",
+      "dummy-node",
+      "nullptr-guard",
+      "two-pointers-gap"
+     ],
+     "goals": [
+      "Biết định nghĩa chuẩn `struct ListNode { int val; ListNode* next; }` và luôn kiểm `nullptr` trước khi giải tham chiếu `->`",
+      "Dùng **Dummy Node** (nút giả nằm trước `head`) để xóa hoặc gộp nút đầu danh sách mượt mà không cần `if/else` đặc biệt",
+      "Dùng kỹ thuật khoảng cách `n` bước giữa hai con trỏ để xóa phần tử thứ `n` từ cuối trong 1 lượt"
+     ]
+    },
+    {
+     "id": "c06-l02",
+     "title": "Đảo ngược danh sách & con trỏ nhanh/chậm",
+     "minutes": 25,
+     "prereq": [
+      "c06-l01"
+     ],
+     "concepts": [
+      "reverse-linked-list",
+      "fast-slow-pointers",
+      "palindrome-list"
+     ],
+     "goals": [
+      "Viết thuộc lòng vòng lặp 3 con trỏ (`prev, cur, nxt`) để đảo ngược danh sách liên kết trong O(1) bộ nhớ",
+      "Dùng con trỏ nhanh/chậm (`slow += 1, fast += 2`) tìm chính xác nút giữa hoặc kiểm tra chu trình",
+      "Kết hợp tìm giữa + đảo nửa sau để kiểm tra Palindrome trên Linked List trong O(1) bộ nhớ phụ"
+     ]
+    },
+    {
+     "id": "c06-l03",
+     "title": "Cộng hai số, tách chẵn/lẻ & Merge Sort trên Linked List",
+     "minutes": 25,
+     "prereq": [
+      "c06-l02"
+     ],
+     "concepts": [
+      "add-two-numbers",
+      "odd-even-list",
+      "linked-list-merge-sort"
+     ],
+     "goals": [
+      "Cộng hai số lớn lưu ngược trong Linked List với biến nhớ `carry`",
+      "Cài đặt **Merge Sort trên Linked List** đạt O(n log n) thời gian và O(log n) stack (không cần mảng phụ)"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c06-project",
+    "title": "Thử thách Chương 6: Sắp xếp xen kẽ danh sách (Reorder List)",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c07",
+   "part": "ds",
+   "title": "Cây nhị phân, BST & Heap (priority_queue)",
+   "summary": "Tư duy đệ quy trên cây nhị phân, duyệt tầng BFS, tính chất bất biến của BST, hàng đợi ưu tiên Min-Heap/Max-Heap và dựng lại cây từ Preorder/Inorder.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c07-l01",
+     "title": "Duyệt cây DFS (Pre/In/Postorder) & tư duy đệ quy",
+     "minutes": 25,
+     "prereq": [
+      "c06-l01"
+     ],
+     "concepts": [
+      "tree-node",
+      "tree-dfs",
+      "postorder-bottom-up",
+      "tree-diameter"
+     ],
+     "goals": [
+      "Phân biệt **Top-down** (truyền giá trị tích lũy xuống nút con như `hasPathSum`) và **Bottom-up** (nhận kết quả từ con trả lên cha như `maxDepth`, `diameter`)",
+      "Biết cách dùng biến tham chiếu/biến ngoài cập nhật đáp án toàn cục khi đường đi không nhất thiết qua gốc"
+     ]
+    },
+    {
+     "id": "c07-l02",
+     "title": "Duyệt cây theo tầng BFS (queue)",
+     "minutes": 20,
+     "prereq": [
+      "c07-l01"
+     ],
+     "concepts": [
+      "tree-bfs",
+      "level-order",
+      "queue-snapshot-size"
+     ],
+     "goals": [
+      "Sử dụng `int sz = static_cast<int>(q.size());` ở đầu mỗi tầng để gom trọn các nút cùng độ sâu vào một tầng riêng",
+      "Lấy phần tử cuối mỗi tầng (`Right Side View`) hoặc đảo chiều tầng chẵn/lẻ (`Zigzag`)"
+     ]
+    },
+    {
+     "id": "c07-l03",
+     "title": "Cây tìm kiếm nhị phân (BST)",
+     "minutes": 25,
+     "prereq": [
+      "c07-l01"
+     ],
+     "concepts": [
+      "bst-invariant",
+      "inorder-sorted",
+      "validate-bst",
+      "bst-lca"
+     ],
+     "goals": [
+      "Phân biệt điều kiện đúng của BST: **toàn bộ cây con trái** phải `< root->val`, **toàn bộ cây con phải** phải `> root->val` (dùng khoảng `(lo, hi)` kiểu `long long`)",
+      "Khai thác tính chất vàng: **Duyệt Inorder (Trái → Gốc → Phải) của BST luôn cho dãy tăng dần chặt**"
+     ]
+    },
+    {
+     "id": "c07-l04",
+     "title": "Heap & priority_queue (Min-Heap, Max-Heap, Top-K)",
+     "minutes": 25,
+     "prereq": [
+      "c01-l02"
+     ],
+     "concepts": [
+      "priority-queue",
+      "min-heap",
+      "kth-largest",
+      "k-way-merge"
+     ],
+     "goals": [
+      "Phân biệt **Max-Heap mặc định** (`priority_queue<int>`) và **Min-Heap** (`priority_queue<int, vector<int>, greater<int>>`)",
+      "Dùng **Min-Heap kích thước `k`** để tìm phần tử lớn thứ `k` (hoặc Top-K) chỉ với O(n log k) thời gian và O(k) bộ nhớ",
+      "Gộp `k` dãy đã sắp xếp (K-way Merge) bằng Min-Heap"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c07-project",
+    "title": "Thử thách Chương 7: Dựng lại cây nhị phân từ Preorder & Inorder",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c08",
+   "part": "algo",
+   "title": "Đồ thị: BFS, DFS, Topo Sort, DSU & Dijkstra",
+   "summary": "Làm chủ đồ thị từ cơ bản đến thực chiến: danh sách kề, loang 4/8 hướng trên lưới, Multi-source BFS, Topo Sort Kahn, Union-Find tối ưu và Dijkstra.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c08-l01",
+     "title": "Biểu diễn đồ thị, lưới 4 hướng & DFS/BFS",
+     "minutes": 25,
+     "prereq": [
+      "c07-l02"
+     ],
+     "concepts": [
+      "adjacency-list",
+      "grid-4-dirs",
+      "dfs-bfs-visited"
+     ],
+     "goals": [
+      "Dựng danh sách kề `vector<vector<int>> adj(n)` từ danh sách cạnh `edges`",
+      "Dùng mảng hướng `dx = {-1, 1, 0, 0}, dy = {0, 0, -1, 1}` cho lưới 2D và đánh dấu `visited` **ngay lúc đẩy vào `queue`**"
+     ]
+    },
+    {
+     "id": "c08-l02",
+     "title": "BFS đường đi ngắn nhất, Multi-source BFS & đồ thị 2 phía",
+     "minutes": 25,
+     "prereq": [
+      "c08-l01"
+     ],
+     "concepts": [
+      "shortest-path-bfs",
+      "multi-source-bfs",
+      "bipartite-2-coloring"
+     ],
+     "goals": [
+      "Dùng BFS tìm đường đi ngắn nhất trên đồ thị không trọng số (độ dài cạnh = 1)",
+      "Áp dụng **Multi-source BFS** (đẩy tất cả các nguồn ban đầu vào `queue` ngay từ tầng 0) cho bài toán lan truyền đồng thời",
+      "Tô 2 màu (`0` / `1`) bằng BFS để kiểm tra đồ thị hai phía (không chứa chu trình độ dài lẻ)"
+     ]
+    },
+    {
+     "id": "c08-l03",
+     "title": "Topo Sort (Kahn), phát hiện chu trình & Union-Find (DSU)",
+     "minutes": 25,
+     "prereq": [
+      "c08-l01"
+     ],
+     "concepts": [
+      "topological-sort",
+      "kahn-indegree",
+      "union-find-dsu",
+      "path-compression"
+     ],
+     "goals": [
+      "Cài thuật toán **Kahn (BFS bậc vào `indegree == 0`)** cho Topo Sort và phát hiện chu trình trên đồ thị có hướng (DAG)",
+      "Cài **Union-Find (Disjoint Set Union)** với cả hai tối ưu: **nén đường (`find`)** và **gộp theo kích thước/hạng (`unite`)** đạt O(α(n)) ≈ O(1)"
+     ]
+    },
+    {
+     "id": "c08-l04",
+     "title": "Thuật toán Dijkstra tìm đường đi ngắn nhất có trọng số",
+     "minutes": 25,
+     "prereq": [
+      "c07-l04",
+      "c08-l02"
+     ],
+     "concepts": [
+      "dijkstra",
+      "min-heap-pairs",
+      "lazy-deletion",
+      "non-negative-weights"
+     ],
+     "goals": [
+      "Cài chuẩn **Dijkstra** bằng `priority_queue<pair<int, int>, vector<...>, greater<...>>` (O((V + E) log V))",
+      "Nhớ câu lệnh **Lazy Deletion** `if (d > dist[u]) continue;` để bỏ qua các bản sao cũ trong heap",
+      "Hiểu rõ giới hạn: Dijkstra chỉ đúng khi **mọi trọng số cạnh ≥ 0**"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c08-project",
+    "title": "Thử thách Chương 8: Đường đi nỗ lực tối thiểu (Path With Minimum Effort)",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c09",
+   "part": "algo",
+   "title": "Quay lui (Backtracking) & Tham lam (Greedy)",
+   "summary": "Khuôn mẫu Quay lui Choose - Explore - Unchoose (tập con, tổ hợp, hoán vị, cắt nhánh 2D) và chiến lược Tham lam tối ưu cục bộ cho bài toán Khoảng (Intervals).",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c09-l01",
+     "title": "Khuôn mẫu Quay lui: Tập con, Tổ hợp & Hoán vị",
+     "minutes": 25,
+     "prereq": [
+      "c07-l01"
+     ],
+     "concepts": [
+      "backtracking-template",
+      "subsets",
+      "combinations",
+      "permutations"
+     ],
+     "goals": [
+      "Thuộc lòng vòng đời **Choose → Explore → Unchoose** (`cur.push_back`, gọi đệ quy, `cur.pop_back`)",
+      "Phân biệt dùng chỉ số `start` tăng dần cho **Tập con / Tổ hợp** (không lặp lại thứ tự khác) vs mảng `used[]` cho **Hoán vị**"
+     ]
+    },
+    {
+     "id": "c09-l02",
+     "title": "Quay lui cắt nhánh trên chuỗi & lưới 2D",
+     "minutes": 25,
+     "prereq": [
+      "c09-l01"
+     ],
+     "concepts": [
+      "backtracking-pruning",
+      "grid-backtracking",
+      "in-place-visited"
+     ],
+     "goals": [
+      "Cắt nhánh bằng bất biến hợp lệ ngay trong lúc sinh (như `open < n`, `close < open` cho ngoặc hợp lệ)",
+      "Tìm từ trên lưới 2D bằng kỹ thuật đánh dấu tại chỗ `board[r][c] = '#'` rồi khôi phục lại ký tự gốc khi quay lui"
+     ]
+    },
+    {
+     "id": "c09-l03",
+     "title": "Tham lam (Greedy) & Bài toán Khoảng (Intervals)",
+     "minutes": 25,
+     "prereq": [
+      "c01-l02"
+     ],
+     "concepts": [
+      "greedy",
+      "merge-intervals",
+      "non-overlapping-intervals",
+      "jump-game"
+     ],
+     "goals": [
+      "Biết cách chọn tiêu chí sắp xếp cho bài toán **Khoảng `[start, end]`**: gộp khoảng thì sort theo **`start`**, chọn tối đa khoảng không chồng thì sort theo **`end` tăng dần**",
+      "Áp dụng tham lam theo đỉnh xa nhất (`farthest`) cho Jump Game trong O(n)"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c09-project",
+    "title": "Thử thách Chương 9: Nhảy tới cuối mảng với số bước ít nhất (Jump Game II)",
+    "difficulty": "medium"
+   }
+  },
+  {
+   "id": "c10",
+   "part": "algo",
+   "title": "Quy hoạch động (Dynamic Programming)",
+   "summary": "Tư duy từng bước DP 1D (Memoization -> Tabulation -> tối ưu O(1) bộ nhớ), bài toán Đổi tiền & Balo 0/1 (chiều duyệt ngược/xuôi), DP 2D trên lưới và LCS/LIS.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c10-l01",
+     "title": "DP 1 chiều: từ Memoization sang Tabulation tối ưu bộ nhớ",
+     "minutes": 25,
+     "prereq": [
+      "c09-l01"
+     ],
+     "concepts": [
+      "dp-1d",
+      "memoization-vs-tabulation",
+      "space-optimization",
+      "house-robber"
+     ],
+     "goals": [
+      "Xác định **Trạng thái (`dp[i]`)**, **Công thức chuyển**, và **Giá trị cơ sở** cho bài DP 1D",
+      "Rút gọn bộ nhớ từ O(n) xuống **O(1)** khi `dp[i]` chỉ phụ thuộc `dp[i-1]` và `dp[i-2]`"
+     ]
+    },
+    {
+     "id": "c10-l02",
+     "title": "DP Đổi tiền & Balo 0/1 (Knapsack)",
+     "minutes": 25,
+     "prereq": [
+      "c10-l01"
+     ],
+     "concepts": [
+      "knapsack-01",
+      "unbounded-knapsack",
+      "coin-change",
+      "reverse-vs-forward-loop"
+     ],
+     "goals": [
+      "Phân biệt cốt lõi giữa **0/1 Knapsack (mỗi món tối đa 1 lần → duyệt tổng GIẢM DẦN)** và **Unbounded Knapsack (dùng vô hạn → duyệt tổng TĂNG DẦN)**",
+      "Phân biệt bài **Đếm tổ hợp (vòng `coin` ở ngoài, `s` ở trong)** vs **Đếm hoán vị**"
+     ]
+    },
+    {
+     "id": "c10-l03",
+     "title": "DP 2 chiều trên lưới & Dãy con (LCS, LIS)",
+     "minutes": 25,
+     "prereq": [
+      "c10-l01"
+     ],
+     "concepts": [
+      "dp-2d-grid",
+      "lcs",
+      "lis-nlogn"
+     ],
+     "goals": [
+      "Cài đặt DP 2D trên lưới (Unique Paths, Min Path Sum) và thu gọn thành 1 hàng `dp[n]`",
+      "Cài đặt **LCS (Longest Common Subsequence)** với bảng `(m + 1) x (n + 1)` không cần xử lý biên rườm rà",
+      "Hiểu cả 2 cách giải **LIS (Longest Increasing Subsequence)**: DP O(n²) và Patience Sorting (`lower_bound` trên mảng `tails`) đạt **O(n log n)**"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c10-project",
+    "title": "Thử thách Chương 10: Khoảng cách chỉnh sửa (Edit Distance / Levenshtein)",
+    "difficulty": "medium"
+   }
+  }
+ ]
+}

@@ -90,7 +90,7 @@ async function lintPython(code, opts) {
 
 // ---------- C++ ----------
 // Phần đầu giống harness chấm bài: người dùng viết class Solution, dùng được mọi header và ListNode/TreeNode.
-const CPP_INCLUDES = ['algorithm', 'array', 'bitset', 'cctype', 'chrono', 'climits', 'cmath', 'cstdint', 'cstdio', 'cstdlib', 'cstring', 'deque', 'exception', 'functional', 'iomanip', 'iostream', 'limits', 'list', 'map', 'memory', 'numeric', 'queue', 'set', 'sstream', 'stack', 'stdexcept', 'string', 'tuple', 'unordered_map', 'unordered_set', 'utility', 'vector'];
+const CPP_INCLUDES = ['algorithm', 'array', 'bitset', 'cctype', 'chrono', 'climits', 'cmath', 'cstdint', 'cstdio', 'cstdlib', 'cstring', 'deque', 'exception', 'functional', 'iomanip', 'iostream', 'limits', 'list', 'map', 'memory', 'numeric', 'optional', 'queue', 'set', 'sstream', 'stack', 'stdexcept', 'string', 'tuple', 'unordered_map', 'unordered_set', 'utility', 'vector'];
 const CPP_PRELUDE = CPP_INCLUDES.map(h => '#include <' + h + '>').join('\n') + '\nusing namespace std;\n' +
   'struct ListNode { int val; ListNode* next; ListNode() : val(0), next(nullptr) {} ListNode(int x) : val(x), next(nullptr) {} ListNode(int x, ListNode* n) : val(x), next(n) {} };\n' +
   'struct TreeNode { int val; TreeNode* left; TreeNode* right; TreeNode() : val(0), left(nullptr), right(nullptr) {} TreeNode(int x) : val(x), left(nullptr), right(nullptr) {} TreeNode(int x, TreeNode* l, TreeNode* r) : val(x), left(l), right(r) {} };\n';

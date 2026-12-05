@@ -247,6 +247,8 @@ const safeAudioFile = x => (/^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(String(x 
 // Code do AI viết sẽ được biên dịch và chạy trên máy: chặn mọi thứ đụng tới file, mạng, tiến trình, hệ thống
 const KOTLIN_UNSAFE = /\b(java\.io|java\.nio|java\.net|kotlin\.io\.path|ProcessBuilder|Runtime\s*\.|System\s*\.\s*(exit|getenv|setProperty|load)|File\s*\(|Paths?\s*\.|URL\s*\(|Socket|Thread\s*\(|ClassLoader|reflect|deleteRecursively|writeText|readText|appendText|exec\s*\()/;
 function kotlinUnsafe(code) { return KOTLIN_UNSAFE.test(String(code || '')); }
+const CPP_ALGO_UNSAFE = /(?:<\s*(?:fstream|filesystem|thread|sys\/[^>\s]+|windows\.h|winsock[^>\s]*|unistd\.h)\s*>|\b(?:system|popen|fopen|freopen|getenv|exit|_exit|abort|asm)\s*\(|(?<![:.\w])(?:remove|rename)\s*\(|__asm|\b(?:ifstream|ofstream|filesystem)\b)/;
+function cppAlgoUnsafe(code) { return CPP_ALGO_UNSAFE.test(String(code || '')); }
 function cardRefObj(card, includeSummary) {
   const o = { concept: card.concept };
   if (includeSummary) o.summary = card.summary;
@@ -2443,6 +2445,104 @@ Return a JSON object:
     },
   },
 
+  // Xưởng Thuật toán C++: soạn bài ôn MỚI cùng mẫu thuật toán và độ khó
+  cpp_algo_variant: {
+    tier: 'strong',
+    prompt: ({ base, lesson, learned, avoid, retryNote }) => {
+      const b = base || {};
+      const l = lesson || {};
+      return `${HEAD}
+You write ONE new C++17 algorithm practice problem for a Vietnamese CS student preparing for coding interviews. It is for spaced REVIEW: it must practise the SAME algorithmic pattern and difficulty (${b.difficulty || 'easy'}, level ${Number(b.level) || 1}) as the original exercise below, but be a genuinely DIFFERENT problem (different story, input data, and function name; not a renamed copy).
+Lesson: "${l.title || ''}". Concepts of this lesson: ${JSON.stringify(l.concepts || [])}.
+Use ONLY C++17 / algorithm patterns the learner has already studied: ${JSON.stringify((learned || []).slice(-80))}.
+Original exercise (do NOT copy it): ${JSON.stringify({ title: b.title, difficulty: b.difficulty || 'easy', prompt: b.prompt, starter: b.starter, tests: (b.tests || []).slice(0, 4), solution: b.solution })}
+${avoid && avoid.length ? 'Titles of earlier review problems to avoid repeating: ' + JSON.stringify(avoid.slice(-6)) : ''}
+Rules:
+- "difficulty": "${b.difficulty === 'medium' ? 'medium' : 'easy'}".
+- "title" and "prompt" in Vietnamese, clear and concise. The prompt must state the exact C++17 function signature (using const vector<...>& or value parameters so brace-init {1, 2} calls work in tests) and expected time/space complexity.
+- STL headers (<vector>, <string>, <algorithm>, <unordered_map>, <unordered_set>, <map>, <set>, <queue>, <stack>, <deque>, <optional>, <numeric>, etc.) and "using namespace std;" are ALREADY pre-included. ListNode, TreeNode, makeList({1,2}), listToVec(head), makeTree({1,nullopt,2}), treeToVec(root) are ALREADY pre-defined if needed. Do NOT redefine struct ListNode or TreeNode in starter or solution.
+- "starter": compiles cleanly as C++17 but must NOT pass the tests (returns a dummy placeholder).
+- "solution": clean, optimal C++17 solution that passes ALL tests.
+- "tests": 3-6 tests in the same style as the original. Each is {"name": string, "expr": string, "expect": string, "compare"?: "exact"|"unordered"|"unordered-2d", "hidden"?: boolean} (where expr is a C++ expression like "myFunc({1, 2, 3}, 4)" and expect is a C++ literal/initializer like "{0, 2}" or "true" or "makeList({3,2,1})"), OR {"name": string, "stdin": string, "stdout": string} if using main(). Include at least one edge case (empty, single element, negative, duplicate); you may mark one test "hidden": true.
+- Never touch files, filesystem, threads, network, system calls, exit(), or inline assembly.
+- "hints": exactly 3 Vietnamese hints, progressive from idea to data structure/complexity to implementation step.
+${retryNote ? 'Your previous attempt failed automatic verification: ' + String(retryNote).slice(0, 600) + ' Fix it.' : ''}
+Return a JSON object: {"title": string, "difficulty": "easy"|"medium", "prompt": string, "starter": string, "solution": string, "tests": [...], "hints": [string, string, string]}`;
+    },
+    validate: out => {
+      need(out && isStr(out.title) && isStr(out.prompt) && typeof out.starter === 'string' && isStr(out.solution), 'Thiếu đề, code khởi đầu hoặc lời giải C++');
+      const tests = arr(out.tests).filter(t => t && ((isStr(t.expr) && isStr(t.expect)) || typeof t.stdout === 'string')).slice(0, 8).map((t, i) => {
+        const name = isStr(t.name) ? t.name.trim().slice(0, 60) : 'test ' + (i + 1);
+        const x = isStr(t.expr) ? { name, expr: t.expr.trim(), expect: t.expect.trim() } : { name, stdin: typeof t.stdin === 'string' ? t.stdin : '', stdout: t.stdout };
+        if (x.expr && (t.compare === 'unordered' || t.compare === 'unordered-2d' || t.compare === 'exact')) x.compare = t.compare;
+        if (t.hidden === true) x.hidden = true;
+        return x;
+      });
+      need(tests.length >= 2, 'Cần ít nhất 2 test');
+      const hints = arr(out.hints).filter(isStr).map(h => h.trim()).slice(0, 3);
+      need(hints.length === 3, 'Cần đúng 3 gợi ý');
+      const all = [out.starter, out.solution].concat(tests.map(t => (t.expr || '') + ' ' + (t.expect || ''))).join('\n');
+      need(!cppAlgoUnsafe(all), 'Bài C++ có code chạm tới file, thread hoặc hệ thống: không dùng');
+      return {
+        title: out.title.trim().slice(0, 120),
+        difficulty: out.difficulty === 'medium' ? 'medium' : 'easy',
+        prompt: out.prompt.trim(),
+        starter: out.starter,
+        solution: out.solution,
+        tests,
+        hints,
+      };
+    },
+  },
+
+  // Xưởng Thuật toán C++: nhận xét cách viết, Big-O và tối ưu sau khi bài đạt Accepted
+  cpp_algo_lab_review: {
+    tier: 'strong',
+    prompt: ({ lessonTitle, exerciseTitle, prompt: exPrompt, code, learnedConcepts }) => {
+      const concepts = Array.isArray(learnedConcepts)
+        ? learnedConcepts.filter(isStr).map(s => s.trim()).slice(0, 80)
+        : [];
+      return `${HEAD}
+You are a patient, sharp C++17 & algorithms mentor reviewing a Vietnamese student's Accepted solution in "Xưởng Thuật toán C++".
+The learner's code has ALREADY compiled cleanly with g++ -std=c++17 and PASSED all automated tests (Accepted). Do NOT invent compile errors or ask them to add main() if the problem only asks for a function.
+Write all feedback in clear, friendly Vietnamese (keep Big-O notation and C++ identifiers/STL names in English).
+Lesson: ${String(lessonTitle || '').slice(0, 200)}
+Exercise: ${String(exerciseTitle || '').slice(0, 200)}
+Prompt:
+"""${String(exPrompt || '').slice(0, 1800)}"""
+Learner's C++17 code (Accepted):
+"""
+${String(code || '').slice(0, 7000)}
+"""
+Algorithms/concepts the learner has studied so far (STRICT SCOPE): ${JSON.stringify(concepts)}
+CRITICAL RULES:
+- Analyze exact time complexity and space complexity of the learner's code (considering STL copies, recursion stack, auxiliary containers).
+- ONLY suggest C++17 idioms or algorithmic optimizations within the studied scope above (or already present in the prompt/code). Check const references, unnecessary copies, int overflow, and STL best practices.
+- If the code is already optimal and clean, praise genuinely and keep "tips_vi" short (0-1 minor polish note).
+Return a JSON object:
+{"time_complexity": "e.g. O(n)",
+ "space_complexity": "e.g. O(n)",
+ "praise_vi": "1-2 concise Vietnamese sentences praising what they wrote well",
+ "tips_vi": ["0-4 concise Vietnamese tips to optimize time/space or C++17 cleanliness"],
+ "improved_code": "clean optimal C++17 version keeping exact function signature",
+ "interview_note_vi": "1 short Vietnamese sentence on how to explain this approach or edge cases in an interview"}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object' && isStr(out.praise_vi), 'Thiếu lời nhận xét bài thuật toán C++');
+      const tips_vi = arr(out.tips_vi).filter(isStr).map(s => s.trim()).slice(0, 5);
+      const fallbackCode = String((input && input.code) || '').replace(/\r\n/g, '\n').trim();
+      const improved_code = isStr(out.improved_code) ? out.improved_code.replace(/\r\n/g, '\n').trim() : fallbackCode;
+      return {
+        time_complexity: isStr(out.time_complexity) ? out.time_complexity.trim().slice(0, 60) : '',
+        space_complexity: isStr(out.space_complexity) ? out.space_complexity.trim().slice(0, 60) : '',
+        praise_vi: out.praise_vi.trim(),
+        tips_vi,
+        improved_code,
+        interview_note_vi: isStr(out.interview_note_vi) ? out.interview_note_vi.trim() : '',
+      };
+    },
+  },
+
   // Phần 2 Xưởng Kotlin: giải thích một crash Android (log từ adb logcat -b crash) cho người mới học.
   android_crash_explain: {
     tier: 'strong',
@@ -2679,4 +2779,4 @@ Return a JSON object:
 };
 
 module.exports = {
-  kotlinUnsafe, q810Normalize, BUFFER, TASKS };
+  kotlinUnsafe, cppAlgoUnsafe, q810Normalize, BUFFER, TASKS };

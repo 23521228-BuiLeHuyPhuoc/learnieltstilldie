@@ -2246,3 +2246,29 @@ Track cpp từ 188 còn 168 thẻ; 44 thẻ viết lại hoặc thêm mới, 39 
   - Console không có lỗi mới.
 - **Chưa kiểm với AI thật:** chấm điểm và hỏi vặn cho thẻ lệnh/thuật toán; chỉ mới kiểm nội dung prompt bằng test.
 - Sửa `server/prompts.js` nên 8777 phải khởi động lại mới có prompt mới. Các phần `js/` và `data/` có ngay khi F5. Hỏi người dùng trước khi khởi động lại, và kiểm không có lượt AI đang chạy.
+
+## Xưởng Thuật toán C++ (#/thuat-toan): 10 chương học & ôn C++17 từ Easy tới Medium (2026-12-05)
+Bổ sung chuyên mục học và ôn lại thuật toán bằng C++17 theo lộ trình tương tự Xưởng Kotlin, chấm thật trên máy bằng `g++ -std=c++17 -O2`:
+
+### Nội dung (`data/cpp-algo/`)
+- **`src/outline.js` + `src/c01.js..c10.js` → `curriculum.json` + `lessons/c01..c10.json`:** 3 phần, 10 chương (`c01..c10`), 33 bài học, 130 bài tập/thử thách (38 Easy, 92 Medium — gồm 10 thử thách Medium cuối chương `c01-project..c10-project`), 99 câu hỏi nhanh.
+- Bao phủ: C++17 & Big-O, STL, Hash Map/Set & Prefix Sum, Two Pointers & Sliding Window, Binary Search & Sorting, Stack/Queue & Monotonic Stack, Linked List, Binary Tree/BST/Heap, Graph (BFS/DFS/Topo/DSU/Dijkstra), Backtracking & Greedy, Quy hoạch động (1D, Knapsack, 2D, LCS, LIS).
+- Mọi bài học đều có giải thích tiếng Việt (Unicode thuần, không dùng cú pháp LaTeX thô), thẻ so sánh Brute-force vs Tối ưu (`compare`), ví dụ `example` bấm **Chạy** thử trực tiếp, 3–4 bài code (kèm bài Luyện thêm) có 3 gợi ý và lời giải mẫu, cùng 3 câu hỏi nhanh.
+- **`scripts/build-cpp-algo.js` & `scripts/check-content.js`:** kiểm tra schema và biên dịch/chạy thật mọi ví dụ, lời giải mẫu (Accepted) và starter (không Accepted) bằng `g++` trước khi xuất JSON; `check-content.js` kiểm tra thêm dữ liệu `data/cpp-algo/`.
+
+### Backend & Logic
+- **`server/cpp-algo-runner.js`:** biên dịch và chấm C++17 dùng PCH (`cpp_algo_pch.h.gch`) tự làm ấm, sẵn `ListNode`/`TreeNode`/`makeList`/`makeTree`, hỗ trợ so sánh `exact`, `unordered`, `unordered-2d`, kiểm `No Main`, tách lỗi biên dịch `Solution.cpp`/`Harness.cpp` kèm gợi ý tiếng Việt từ `server/lint.js` (đã thêm `'optional'` vào `CPP_INCLUDES`).
+- **`server/cpp-algo-variants.js`:** `CppAlgoVariants` sinh bài ôn mới (`<gốc>-btN`, tối đa 10/bài) qua `cpp_algo_variant` và tự kiểm bằng `g++` (solution Accepted, starter không Accepted), lưu ở `<userDir>/cpp-algo-variants.json`.
+- **`server/prompts.js`:** thêm `CPP_ALGO_UNSAFE` / `cppAlgoUnsafe`, `cpp_algo_variant` (`tier: 'strong'`), `cpp_algo_lab_review` (`tier: 'strong'`, chấm Big-O Time/Space và gợi ý tối ưu trong phạm vi đã học).
+- **`server/server.js`:** thêm `GET /api/cpp-algo/status`, `POST /api/cpp-algo/run`, `GET /api/cpp-algo/variant`, `POST /api/cpp-algo/check`.
+- **`js/core.js`:** thêm `XP` (`cpp_algo_exercise`, `cpp_algo_project`, `cpp_algo_lesson_done`), `resolveNextRoute('thuat-toan')`, đếm ôn tập `cppAlgo` trong `planReviewCounts` / `planReviewParts` (theo cờ `enabledTracks.dsa`), `rerollQuest`, và bộ hàm thuần `cppAlgo*` + SRS 5 hộp (`blankCppAlgoLab`, `cppAlgoLabStats`, `cppAlgoReviewList`, `cppAlgoRecordReview`, ...).
+
+### Giao diện (`js/app.js`, `css/app.css`)
+- Sidebar thêm **Thuật toán C++** (`#/thuat-toan`, icon `sigma`) ngay dưới **DSA**, kèm badge `đã xong/33` và banner liên kết chéo trong `#/dsa`.
+- Các màn `#/thuat-toan`, `#/thuat-toan/bai/<id>`, `#/thuat-toan/on/<id>`, `#/thuat-toan/project/<ch>`: trạng thái `g++`/PCH, ôn tập SRS + biến thể, `CodeEditor` C++ có sửa thử ví dụ, chấm `Ctrl+Enter`, chạy thử `int main()` có `stdin`, nhãn Easy/Medium, nút nhận xét Big-O & cách viết bằng AI.
+
+### Kiểm tra
+- `node --check` toàn bộ 57 file JS; `node scripts/build-cpp-algo.js` 10/10 chương đạt với `g++`; `node scripts/check-content.js` đạt.
+- Toàn bộ `tests/*.js` chạy đạt (0 `✗`): `tests/core.test.js` (78 test), `tests/prompts.test.js` (41 test), `tests/cpp-algo-runner.test.js` (7 test, chạy `g++` thật), `tests/cpp-algo-variants.test.js` (4 test), `tests/cpp-algo-lab.test.js` (5 test) và các test hiện có.
+- Kiểm thử trình duyệt thật (Edge headless CDP) trên server tạm cổng 8785 (`TRAM_USER_DIR` tạm): sidebar `0/33`, 10 chương / 33 bài / 10 thử thách, chạy ví dụ ra stdout, lỗi biên dịch báo dòng + gợi ý, nộp mẫu đạt `4/4` test + `Đã đạt`, trả lời quiz, `#/dsa` có banner sang `#/thuat-toan`, màn hẹp `375px` không tràn ngang, 0 console error / HTTP error.
+- **Chưa kiểm trực tiếp với AI thật (`agy`):** sinh biến thể `cpp_algo_variant` và nhận xét `cpp_algo_lab_review` (đã kiểm bằng unit test mock + validate prompt).

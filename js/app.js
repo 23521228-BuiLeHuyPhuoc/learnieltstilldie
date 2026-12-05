@@ -49,12 +49,13 @@
   // Mức theo nguồn và danh sách nguồn của album đề tài: giữ riêng vì WORDLISTS bị xóa sau mỗi lần nhập album.
   let WORDLIST_META = { levels: [], topicSources: [], wordLevels: {}, phraseSources: [], idiomCount: 0, idiomSource: '', itCount: 0, itSource: '' };
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
+  let CPP_ALGO_CURRICULUM = null, CPP_ALGO_CHAPTERS = {}, cppAlgoChapterPromises = {}, cppAlgoStatus = null, cppAlgoWarm = false;
   let RN_TOC = null, rnTocPromise = null;
   const RN_MODULES = {}, rnModulePromises = {};
   let rnViewToken = 0;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, flows: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', vocabScope: 'all', newWordAlbum: '' });
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, flows: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), cppAlgoLab: C.blankCppAlgoLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', vocabScope: 'all', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
@@ -118,6 +119,7 @@
     if (S) Object.assign(S, next); else S = next;
     ensureRoadmapState();
     ensureKotlinLab();
+    ensureCppAlgoLab();
   }
   function refreshPassiveViewAfterSync(patch) {
     if (!S) return;
@@ -154,7 +156,7 @@
       if (p0 === 'thi-thu' && routeQuery().get('run') === '1') return false;
       if (p0 === 'toeic' && parts[1]) return false;
       if (p0 === 'writing' && parts[1]) return false;
-      if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin') && parts[1]) return false;
+      if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin' || p0 === 'thuat-toan') && parts[1]) return false;
       if (p0 === 'react-native' && parts[1] === 'lam') return false;
       if (p0 === 'luong-du-an' && parts[1]) return false;
       return true;
@@ -328,6 +330,7 @@
       grammarTopics: (GRAMMAR && GRAMMAR.topics) || [],
       roadmap: ROADMAP,
       kotlinCurriculum: KOTLIN_CURRICULUM,
+      cppAlgoCurriculum: CPP_ALGO_CURRICULUM,
       motorolaPlan: MOTOROLA_PLAN,
       settings: SET,
       thesisSummary: (THESIS_DATA && C.thesisNormalizeSummary(THESIS_DATA)) || (S && S.thesisSummary) || null,
@@ -998,6 +1001,7 @@
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'phong-van-cv' || p0 === 'luong-du-an') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
+    if (p0 === 'thuat-toan') return 'thuat-toan';
     if (p0 === 'kotlin') return 'kotlin';
     if (p0 === 'react-native') return 'react-native';
     if (p0 === 'du-an') return 'du-an';
@@ -1050,6 +1054,8 @@
     const doneMap = (S && S.roadmap && S.roadmap.done) || {};
     const klStats = KOTLIN_CURRICULUM ? C.kotlinLabStats(KOTLIN_CURRICULUM, S && S.kotlinLab, k, KOTLIN_CHAPTERS) : null;
     const ktBadge = klStats && klStats.readyLessons ? (klStats.doneLessons + '/' + klStats.readyLessons) : '';
+    const caStats = CPP_ALGO_CURRICULUM ? C.cppAlgoLabStats(CPP_ALGO_CURRICULUM, S && S.cppAlgoLab, k, CPP_ALGO_CHAPTERS) : null;
+    const caBadge = caStats && caStats.readyLessons ? (caStats.doneLessons + '/' + caStats.readyLessons) : '';
     const rnDue = C.rnQuizDueCount(S && S.rnQuiz, k);
     const rnBadge = rnDue > 0 ? rnDue : 0;
     const cvCounts = C.cvInterviewCounts({
@@ -1090,6 +1096,7 @@
       ${item('#/phong-van', 'phong-van', 'message-square', 'Phỏng vấn', 0, hasIvActive ? 'Có buổi phỏng vấn đang dở' : '')}
       ${item('#/phong-van-cv', 'phong-van-cv', 'file-text', 'Phỏng vấn theo CV', cvBadge)}
       ${item('#/dsa', 'dsa', 'code-xml', 'DSA', dsaBadge)}
+      ${item('#/thuat-toan', 'thuat-toan', 'sigma', 'Thuật toán C++', caBadge)}
       ${item('#/kotlin', 'kotlin', 'graduation-cap', 'Kotlin &amp; Android', ktBadge)}
       ${item('#/react-native', 'react-native', 'smartphone', 'React Native', rnBadge)}
       ${item('#/du-an', 'du-an', 'target', 'Dự án', projBadge)}
@@ -1102,7 +1109,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', cpp_algo_lab_review: 'nhận xét code thuật toán C++', cpp_algo_variant: 'soạn bài ôn thuật toán C++', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -1158,7 +1165,7 @@
     stopSpeak();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
-    if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'speaking' || parts[0] === 'writing' || parts[0] === 'kotlin')) {
+    if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'speaking' || parts[0] === 'writing' || parts[0] === 'kotlin' || parts[0] === 'thuat-toan')) {
       location.replace(C.resolveNextRoute(parts[0], buildPlanCtx(today())));
       return;
     }
@@ -1203,6 +1210,11 @@
         if (parts[1] === 'sua-loi') return gameGrammarSpot();
         return viewGrammarTopic(decodeURIComponent(parts[1]));
       case 'dsa': return parts[1] ? viewDsaProblem(decodeURIComponent(parts[1])) : viewDsaList();
+      case 'thuat-toan':
+        if (parts[1] === 'bai' && parts[2]) return viewCppAlgoLesson(decodeURIComponent(parts[2]));
+        if (parts[1] === 'on' && parts[2]) return viewCppAlgoReview(decodeURIComponent(parts[2]));
+        if (parts[1] === 'project' && parts[2]) return viewCppAlgoProject(decodeURIComponent(parts[2]));
+        return viewCppAlgoLab();
       case 'lo-trinh':
         if (!parts[1]) return viewRoadmap();
         if (parts[1] === 'kotlin' && parts[2]) return viewKotlinModule(decodeURIComponent(parts[2]));
@@ -2239,8 +2251,8 @@
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
   const PLAN_GROUP_LABEL = { toeic: 'TOEIC', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };
   // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
-  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
-  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA → React Native → Luồng dự án), hết thì về Hôm nay.
+  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], cppAlgo: ['Thuật toán C++', '#/thuat-toan'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
+  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA → Thuật toán C++ → React Native → Luồng dự án), hết thì về Hôm nay.
   function resolveReviewNext() {
     const k = today();
     const rc = C.planReviewCounts(buildPlanCtx(k), k);
@@ -2256,6 +2268,10 @@
     if (rc.dsa > 0) {
       const first = C.dsaReviewList(DSA.problems || [], S.dsa, k).find(x => C.dsaCountsAsReview(x.entry, k));
       return first ? dsaReviewHref(first) : '#/dsa';
+    }
+    if (rc.cppAlgo > 0 && CPP_ALGO_CURRICULUM) {
+      const first = C.cppAlgoReviewList(ensureCppAlgoLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
+      if (first) return first.type === 'exercise' ? '#/thuat-toan/on/' + encodeURIComponent(first.id) : '#/thuat-toan/bai/' + encodeURIComponent(first.lessonId) + '?focus=quiz';
     }
     if (rc.rn > 0) return '#/react-native/lam?on=1';
     if (rc.flows > 0) {
@@ -12702,6 +12718,11 @@
     view.innerHTML = page(`
       ${head('DSA nộp code', 'Bộ ' + problems.length + ' bài Easy/Medium tự viết bằng tiếng Việt cho phỏng vấn thực tập. Mặc định nộp bằng C++17 (biên dịch g++ trên máy), kèm JavaScript (Web Worker) và Python, có gợi ý 3 nấc và AI review.', 'Đi làm / Phỏng vấn')}
       ${renderTodayHereCard('dsa')}
+      <div class="ca-banner-link">
+        ${I('sigma')}
+        <span style="flex:1;min-width:200px">Muốn ôn lý thuyết &amp; luyện từng dạng thuật toán C++ từ Easy tới Medium theo lộ trình 10 chương?</span>
+        <a class="btn sm primary" href="#/thuat-toan">${I('sigma')}Mở Xưởng Thuật toán C++${I('arrow-right')}</a>
+      </div>
       ${dsaReviewHtml}
       <div class="grid cols-3">
         <div class="card stat">
@@ -18799,6 +18820,1607 @@
     });
   }
 
+  // ================= XƯỞNG THUẬT TOÁN C++ (#/thuat-toan) =================
+  function ensureCppAlgoLab() {
+    S.cppAlgoLab = C.normalizeCppAlgoLab(S.cppAlgoLab);
+    return S.cppAlgoLab;
+  }
+
+  function loadCppAlgoChapter(chId) {
+    const id = String(chId || '').trim();
+    if (!C.cppAlgoIsChapterId(id)) return Promise.resolve(null);
+    if (CPP_ALGO_CHAPTERS[id]) return Promise.resolve(CPP_ALGO_CHAPTERS[id]);
+    if (cppAlgoChapterPromises[id]) return cppAlgoChapterPromises[id];
+    const p = fetch('data/cpp-algo/lessons/' + encodeURIComponent(id) + '.json', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data && data.id) CPP_ALGO_CHAPTERS[id] = data;
+        return data || null;
+      })
+      .catch(() => null)
+      .finally(() => { delete cppAlgoChapterPromises[id]; });
+    cppAlgoChapterPromises[id] = p;
+    return p;
+  }
+
+  function checkCppAlgoStatus(warm) {
+    return api('/cpp-algo/status' + (warm ? '?warm=1' : ''))
+      .then(st => {
+        cppAlgoStatus = st;
+        if (st && st.warm) cppAlgoWarm = true;
+        return st;
+      })
+      .catch(e => {
+        const errSt = { ok: false, error: (e && e.message) || 'Không kết nối được server để kiểm tra g++' };
+        cppAlgoStatus = errSt;
+        return errSt;
+      });
+  }
+
+  function formatCppAlgoStatusLine(st) {
+    if (!st || !st.ok) return 'Chưa tìm thấy trình biên dịch C++ (g++)';
+    const rawVer = String(st.version || '').trim();
+    const vm = rawVer.match(/(\d+\.\d+(?:\.\d+)?)/);
+    const verLabel = vm ? ('g++ ' + vm[1]) : 'g++';
+    const src = String(st.source || '').trim();
+    const srcLabel = src ? ('nguồn ' + src) : 'biên dịch C++17 trên máy';
+    return verLabel + ' (' + srcLabel + ')';
+  }
+
+  function renderCppAlgoStatusBanner(st, checking) {
+    if (checking && !st) {
+      return `<div class="ktl-status-bar is-checking"><span class="ktl-sdot"></span><span>Đang kiểm tra trình biên dịch C++17 (g++)…</span></div>`;
+    }
+    if (st && st.ok) {
+      const readyNote = (cppAlgoWarm || st.warm)
+        ? 'Sẵn sàng biên dịch C++17 (PCH đã ấm)'
+        : 'Đang làm ấm PCH C++17…';
+      return `<div class="ktl-status-bar is-ok">
+        <span class="ktl-sdot"></span>
+        <span><b>${esc(formatCppAlgoStatusLine(st))}</b> <span class="muted">· ${esc(readyNote)}</span></span>
+      </div>`;
+    }
+    return renderGppInstallGuide({ installCommand: st && st.installCommand, showSettingsLink: true, checking });
+  }
+
+  function renderCppAlgoRunResultHtml(r) {
+    if (!r) return '';
+    if (r.compilerMissing) {
+      return renderGppInstallGuide({ installCommand: r.installCommand, showSettingsLink: true });
+    }
+    if (r.ok === false) {
+      return `<div class="ktl-err-box"><div class="ktl-err-title">${I('circle-alert')}<b>Không chạy được C++17</b></div><div class="ktl-err-body">${esc(r.error || 'Chưa chạy được chương trình C++17')}</div></div>`;
+    }
+    const msMeta = [typeof r.compileMs === 'number' ? 'biên dịch ' + r.compileMs + ' ms' : '', typeof r.runMs === 'number' ? 'chạy ' + r.runMs + ' ms' : ''].filter(Boolean).join(' · ');
+    if (r.verdict === 'OK') {
+      const out = String(r.stdout || '');
+      return `<div class="ktl-run-out is-ok">
+        <div class="ktl-run-out-head"><b>${I('circle-check-big')}Kết quả chạy</b>${msMeta ? `<span class="small muted">${esc(msMeta)}</span>` : ''}</div>
+        <pre class="ktl-out-pre">${out ? esc(out) : '<span class="muted">(chương trình không in gì ra stdout)</span>'}</pre>
+        ${r.stderr ? `<pre class="ktl-out-pre is-err">${esc(r.stderr)}</pre>` : ''}
+      </div>`;
+    }
+    if (r.verdict === 'Compile Error') {
+      const diagList = Array.isArray(r.diagnostics) ? r.diagnostics : [];
+      return `<div class="ktl-err-box">
+        <div class="ktl-err-title">${I('circle-x')}<b>Lỗi biên dịch C++</b>${msMeta ? `<span class="small muted">${esc(msMeta)}</span>` : ''}</div>
+        <div class="ktl-err-body">
+          ${r.error ? `<div style="margin-bottom:6px">${esc(r.error)}</div>` : ''}
+          ${diagList.length ? `<ul class="ktl-diag-ul">${diagList.slice(0, 6).map(d => `<li><b>Dòng ${d.line}:${d.col}</b> ${esc(d.message)}${d.hint ? `<div class="small muted">→ ${esc(d.hint)}</div>` : ''}</li>`).join('')}</ul>` : '<div>Biên dịch không thành công.</div>'}
+        </div>
+      </div>`;
+    }
+    const cls = r.verdict === 'Time Limit Exceeded' ? ' warn' : '';
+    const title = r.verdict === 'No Main' ? 'Chưa có hàm main()' : r.verdict === 'Time Limit Exceeded' ? 'Quá thời gian chạy' : 'Lỗi khi chạy';
+    return `<div class="ktl-err-box${cls}">
+      <div class="ktl-err-title">${I(r.verdict === 'Time Limit Exceeded' ? 'clock' : 'circle-alert')}<b>${esc(title)}</b>${msMeta ? `<span class="small muted">${esc(msMeta)}</span>` : ''}</div>
+      <div class="ktl-err-body">
+        ${r.error ? `<div>${esc(r.error)}</div>` : ''}
+        ${r.stderr ? `<pre class="ktl-out-pre is-err">${esc(r.stderr)}</pre>` : ''}
+        ${r.stdout ? `<div class="small muted" style="margin-top:6px">Đã in trước khi dừng:</div><pre class="ktl-out-pre">${esc(r.stdout)}</pre>` : ''}
+      </div>
+    </div>`;
+  }
+
+  // Khối bài tập Thuật toán C++ dùng chung cho từng bài tập, ôn tập và thử thách cuối chương.
+  function mountCppAlgoExerciseWidget(hostEl, ex, opts) {
+    const o = opts || {};
+    const lab0 = ensureCppAlgoLab();
+    const exId = ex.id;
+    const hints = Array.isArray(ex.hints) ? ex.hints : [];
+    const hasIoStdin = Array.isArray(ex.tests) && ex.tests.some(t => t && typeof t.stdin === 'string' && t.stdin.length > 0);
+
+    let editor = null;
+    let dead = false;
+    let checking = false;
+    let runningTry = false;
+    let lastCheck = null;
+    let lastRun = null;
+    let showSolution = false;
+    let stdinDraft = (hasIoStdin && ex.tests.find(t => t && t.stdin) ? ex.tests.find(t => t && t.stdin).stdin : '');
+    let aiBusy = false;
+    let aiErr = '';
+    let aiTimer = null;
+    let draftTimer = null;
+    let draftDirty = false;
+
+    const getExState = () => {
+      const l = ensureCppAlgoLab();
+      return (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : {};
+    };
+    const isSolved = () => C.cppAlgoIsExerciseDone(getExState());
+
+    const initialCode = (typeof lab0.drafts[exId] === 'string') ? lab0.drafts[exId] : (ex.starter || '');
+    const levelLabel = o.isProject ? 'Thử thách cuối chương' : ('Mức ' + (ex.level || 1));
+    const isMed = ex.difficulty === 'medium';
+    const diffBadgeHtml = `<span class="badge ${isMed ? 'ca-diff-med' : 'ca-diff-easy'}">${isMed ? 'Medium' : 'Easy'}</span>`;
+
+    hostEl.innerHTML = `<div class="card card-pad ktl-ex-card">
+      <div class="ktl-ex-head">
+        <div class="row" style="gap:8px;flex:1;min-width:200px">
+          ${diffBadgeHtml}
+          <span class="badge ${o.isProject ? 'warn' : 'soft'}">${esc(levelLabel)}</span>
+          <h3 class="ktl-ex-title">${esc(ex.title)}</h3>
+          <span id="caExSolvedBadge">${isSolved() ? `<span class="badge ok">${I('circle-check-big')}Đã đạt</span>` : ''}</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="small muted" id="caDraftNote"></span>
+          <button type="button" class="btn sm ghost" data-ca-act="reset" title="Khôi phục code khởi đầu">${I('rotate-ccw')}Khôi phục</button>
+        </div>
+      </div>
+      <div class="ktl-md ktl-ex-prompt">${C.renderSimpleMarkdown(ex.prompt)}</div>
+      <div class="ktl-editor-shell">
+        <textarea id="caExCode" class="ktl-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      </div>
+      <div id="caStdinWrap" class="ktl-stdin-wrap" style="display:none">
+        <label class="small muted">Đầu vào mẫu (<code>stdin</code> khi bấm Chạy thử):</label>
+        <textarea id="caStdin" class="input ktl-stdin-ta" rows="2" placeholder="Nhập dữ liệu cho cin / getline nếu cần…">${esc(stdinDraft)}</textarea>
+      </div>
+      <div class="row ktl-ex-bar">
+        <button type="button" class="btn primary" id="caCheckBtn" data-ca-act="check">${I('check')}Chấm <kbd>Ctrl+Enter</kbd></button>
+        <button type="button" class="btn" id="caRunTryBtn" data-ca-act="run-try" style="display:none">${I('play')}Chạy thử</button>
+        <span class="spacer"></span>
+        <span class="small muted">Tab chèn 4 dấu cách · tự lưu nháp</span>
+      </div>
+      <div id="caCheckOut"></div>
+      <div id="caRunOut"></div>
+      <div id="caAiReviewBox"></div>
+      <div class="ktl-hints-panel" id="caHintsPanel"></div>
+    </div>`;
+
+    const ta = hostEl.querySelector('#caExCode');
+    ta.value = initialCode;
+
+    function flushDraft(immediate) {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+      if (!draftDirty || !ta) return;
+      draftDirty = false;
+      const l = ensureCppAlgoLab();
+      l.drafts[exId] = ta.value;
+      save(immediate);
+      const note = hostEl.querySelector('#caDraftNote');
+      if (note && !dead) note.textContent = 'Đã lưu nháp';
+    }
+
+    function scheduleDraft() {
+      draftDirty = true;
+      const note = hostEl.querySelector('#caDraftNote');
+      if (note) note.textContent = 'Đang lưu nháp…';
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => flushDraft(false), 1000);
+    }
+
+    function syncMainButton() {
+      const hasMain = C.cppAlgoHasMain(ta.value);
+      const runBtn = hostEl.querySelector('#caRunTryBtn');
+      if (runBtn) runBtn.style.display = hasMain ? '' : 'none';
+      const stdinWrap = hostEl.querySelector('#caStdinWrap');
+      if (stdinWrap) {
+        const needsStdin = hasMain && (hasIoStdin || /\b(cin|getline|scanf)\b/.test(ta.value));
+        stdinWrap.style.display = needsStdin ? '' : 'none';
+      }
+    }
+
+    function syncActionBtns() {
+      const cBtn = hostEl.querySelector('#caCheckBtn');
+      if (cBtn) {
+        cBtn.disabled = checking || runningTry;
+        cBtn.innerHTML = checking ? `${I('timer')}Đang chấm…` : `${I('check')}Chấm <kbd>Ctrl+Enter</kbd>`;
+      }
+      const rBtn = hostEl.querySelector('#caRunTryBtn');
+      if (rBtn) {
+        rBtn.disabled = checking || runningTry;
+        rBtn.innerHTML = runningTry ? `${I('timer')}Đang chạy…` : `${I('play')}Chạy thử`;
+      }
+      const sb = hostEl.querySelector('#caExSolvedBadge');
+      if (sb) sb.innerHTML = isSolved() ? `<span class="badge ok">${I('circle-check-big')}Đã đạt</span>` : '';
+    }
+
+    function renderCheckResults() {
+      const box = hostEl.querySelector('#caCheckOut');
+      if (!box) return;
+      if (checking) {
+        const msg = cppAlgoWarm ? 'Đang biên dịch C++17 và chấm bài tập…' : 'Đang khởi động PCH và biên dịch C++17…';
+        const sub = cppAlgoWarm ? 'Thường mất dưới 1 giây.' : 'Lần đầu biên dịch chuẩn hóa PCH có thể mất vài giây; các lần sau rất nhanh.';
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>${esc(msg)}</b><div class="small muted">${esc(sub)}</div></div></div>`;
+        return;
+      }
+      if (!lastCheck) { box.innerHTML = ''; return; }
+      const r = lastCheck;
+      if (r.compilerMissing) {
+        box.innerHTML = renderGppInstallGuide({ installCommand: r.installCommand || CPP_INSTALL_CMD, showSettingsLink: true });
+        return;
+      }
+      if (r.ok === false) {
+        box.innerHTML = `<div class="ktl-err-box"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa chấm được bài</b></div><div class="ktl-err-body">${esc(r.error || 'Chưa chạy được g++')} <a href="#/cai-dat" style="text-decoration:underline;margin-left:6px">Mở Cài đặt</a></div></div>`;
+        return;
+      }
+      const vCls = r.verdict === 'Accepted' ? 'ok' : r.verdict === 'Time Limit Exceeded' ? 'warn' : 'bad';
+      const vIcon = r.verdict === 'Accepted' ? 'circle-check-big' : r.verdict === 'Time Limit Exceeded' ? 'clock' : 'circle-x';
+      const vTitle = r.verdict === 'Accepted'
+        ? 'Đạt hết ' + r.passed + '/' + r.total + ' test!'
+        : r.verdict === 'Compile Error'
+          ? 'Lỗi biên dịch C++'
+          : r.verdict === 'Runtime Error'
+            ? 'Lỗi khi chạy (' + (r.passed || 0) + '/' + (r.total || 0) + ' test đạt)'
+            : r.verdict === 'Time Limit Exceeded'
+              ? 'Quá thời gian chạy (' + (r.passed || 0) + '/' + (r.total || 0) + ' test đạt)'
+              : 'Chưa đúng (' + (r.passed || 0) + '/' + (r.total || 0) + ' test đạt)';
+      const msText = [typeof r.compileMs === 'number' ? 'biên dịch ' + r.compileMs + ' ms' : '', typeof r.runMs === 'number' ? 'chạy ' + r.runMs + ' ms' : ''].filter(Boolean).join(' · ');
+      const diagHint = (r.verdict === 'Compile Error' && Array.isArray(r.diagnostics) && r.diagnostics.length)
+        ? '<div class="small">Xem dòng gạch đỏ và gợi ý tiếng Việt ngay dưới ô code (bấm vào từng lỗi để nhảy tới đúng dòng).</div>'
+        : '';
+      const errBox = r.error
+        ? `<div class="ktl-err-box" style="margin-top:8px"><div class="ktl-err-title">${I('circle-alert')}<b>Lỗi kiểm tra</b></div><div class="ktl-err-body">${esc(r.error)}</div></div>`
+        : '';
+
+      const results = Array.isArray(r.results) ? r.results : [];
+      const rowsHtml = results.length
+        ? `<div class="ktl-tests-list">${results.map(tc => {
+            const stCls = tc.status === 'OK' ? 'ok' : tc.status === 'TLE' ? 'warn' : tc.status === 'NR' ? 'soft' : 'bad';
+            const stText = tc.status === 'OK' ? 'Đạt' : tc.status === 'WA' ? 'Sai' : tc.status === 'RE' ? 'Lỗi' : tc.status === 'TLE' ? 'Quá giờ' : 'Chưa chạy';
+            const stIc = tc.status === 'OK' ? 'circle-check-big' : tc.status === 'TLE' ? 'clock' : 'circle-x';
+            if (tc.hidden) {
+              return `<div class="ktl-test-row is-${stCls}">
+                <div class="ktl-test-head">
+                  <span class="ktl-test-ic">${I(stIc)}</span>
+                  <b>${esc(tc.name || 'Test ẩn')}</b>
+                  <span class="badge soft">Test ẩn</span>
+                  <span class="spacer"></span>
+                  <span class="badge ${stCls}">${stText}</span>
+                </div>
+                ${tc.status === 'RE' && tc.line > 0 ? `<div class="small muted" style="margin-top:4px">Lỗi chạy ở dòng ${tc.line}.</div>` : ''}
+              </div>`;
+            }
+            let detail = '';
+            if (tc.status === 'WA') {
+              detail = `<div class="ktl-test-diff">
+                <div class="ktl-kv bad"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
+                <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
+              </div>`;
+            } else if (tc.status === 'RE' || tc.status === 'TLE' || tc.status === 'NR') {
+              detail = `<div class="ktl-test-err">${tc.line > 0 ? `<b>Dòng ${tc.line}:</b> ` : ''}${esc(tc.error || 'Lỗi khi chạy test này')}</div>`;
+            }
+            const stdoutHtml = tc.stdout
+              ? `<div class="ktl-test-stdout"><span class="small muted">stdout:</span><pre class="ktl-out-pre">${esc(tc.stdout)}</pre></div>`
+              : '';
+            return `<div class="ktl-test-row is-${stCls}">
+              <div class="ktl-test-head">
+                <span class="ktl-test-ic">${I(stIc)}</span>
+                <b>${esc(tc.name)}</b>
+                ${tc.expr ? `<code class="small ktl-test-expr">${esc(tc.expr)}</code>` : ''}
+                <span class="spacer"></span>
+                <span class="badge ${stCls}">${stText}</span>
+              </div>
+              ${detail}${stdoutHtml}
+            </div>`;
+          }).join('')}</div>`
+        : '';
+
+      const nextBanner = (r.verdict === 'Accepted' && o.nextAfterAcceptHtml)
+        ? `<div class="row" style="margin-top:10px">${o.nextAfterAcceptHtml}</div>`
+        : '';
+
+      box.innerHTML = `<div class="ktl-check-res">
+        <div class="dsa-verdict-bar ${vCls}">
+          ${I(vIcon, 'i-lg')}
+          <div style="flex:1;min-width:0">
+            <b>${esc(vTitle)}</b>
+            ${msText ? `<div class="small">${esc(msText)}</div>` : ''}
+            ${diagHint}
+          </div>
+          ${r.verdict === 'Accepted' ? `<button type="button" class="btn sm" data-ca-act="ai-review" ${aiBusy ? 'disabled' : ''}>${I('sparkles')}Nhờ AI nhận xét độ phức tạp &amp; cách viết</button>` : ''}
+        </div>
+        ${errBox}
+        ${rowsHtml}
+        ${nextBanner}
+      </div>`;
+    }
+
+    function renderRunOut() {
+      const box = hostEl.querySelector('#caRunOut');
+      if (!box) return;
+      if (runningTry) {
+        const msg = cppAlgoWarm ? 'Đang chạy thử chương trình…' : 'Đang khởi động trình biên dịch C++17…';
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>${esc(msg)}</b></div></div>`;
+        return;
+      }
+      box.innerHTML = renderCppAlgoRunResultHtml(lastRun);
+    }
+
+    function renderAiReview() {
+      const box = hostEl.querySelector('#caAiReviewBox');
+      if (!box) return;
+      if (aiBusy) {
+        box.innerHTML = `<div class="ktl-busy-box"><div class="spinner"></div><div><b>AI đang phân tích độ phức tạp &amp; cách viết C++17… <span id="caAiEl">0</span>s</b><div class="small muted">Chấm Big-O thời gian/bộ nhớ, trường hợp biên và mẹo trả lời phỏng vấn.</div></div></div>`;
+        return;
+      }
+      if (aiErr) {
+        box.innerHTML = `<div class="ktl-err-box" style="margin-top:10px"><div class="ktl-err-title">${I('circle-alert')}<b>Chưa nhận xét được</b></div><div class="ktl-err-body">${esc(aiErr)}<div class="row" style="margin-top:8px"><button type="button" class="btn sm primary" data-ca-act="ai-review">${I('rotate-ccw')}Thử lại</button></div></div></div>`;
+        return;
+      }
+      const savedRev = ensureCppAlgoLab().reviews[exId];
+      if (!savedRev) {
+        if (isSolved() && !(lastCheck && lastCheck.verdict === 'Accepted')) {
+          box.innerHTML = `<div class="ktl-ai-prompt-row">
+            <span class="small muted">Bài tập này đã đạt. Muốn AI chấm độ phức tạp Time/Space và gợi ý tối ưu?</span>
+            <button type="button" class="btn sm" data-ca-act="ai-review">${I('sparkles')}Nhờ AI nhận xét độ phức tạp &amp; cách viết</button>
+          </div>`;
+        } else {
+          box.innerHTML = '';
+        }
+        return;
+      }
+      box.innerHTML = `<div class="ktl-ai-card">
+        <div class="row" style="margin-bottom:8px">
+          <b>${I('sparkles')}Nhận xét thuật toán C++17</b>
+          <span class="spacer"></span>
+          ${savedRev.t ? `<span class="small muted">${fmtDate(savedRev.t)}</span>` : ''}
+          <button type="button" class="btn sm ghost" data-ca-act="ai-review">${I('rotate-ccw')}Nhận xét lại</button>
+        </div>
+        <div class="ca-complexity-row">
+          ${savedRev.time_complexity ? `<span class="badge soft">${I('clock')}Time: <b>${esc(savedRev.time_complexity)}</b></span>` : ''}
+          ${savedRev.space_complexity ? `<span class="badge soft">${I('layers')}Space: <b>${esc(savedRev.space_complexity)}</b></span>` : ''}
+        </div>
+        <p style="margin:0 0 8px">${nl2br(savedRev.praise_vi)}</p>
+        ${(savedRev.tips_vi || []).length ? `<ul class="ktl-ai-tips">${savedRev.tips_vi.map(x => `<li>${C.renderSimpleInlineMarkdown(x)}</li>`).join('')}</ul>` : ''}
+        ${savedRev.interview_note_vi ? `<div class="small muted" style="margin:8px 0">${I('info')} <b>Ghi chú phỏng vấn:</b> ${C.renderSimpleInlineMarkdown(savedRev.interview_note_vi)}</div>` : ''}
+        ${savedRev.improved_code ? `<details style="margin-top:8px"><summary><b>Gợi ý viết gọn / chuẩn phỏng vấn C++17 hơn</b></summary><pre class="ktl-code-pre" style="margin-top:8px"><code>${highlightCodeReadOnly(savedRev.improved_code, 'cpp')}</code></pre><div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-ca-act="copy-ai-code">Sao chép code gợi ý</button></div></details>` : ''}
+        <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-ca-act="report-ai-rev">${I('flag')}Báo sai</button></div>
+      </div>`;
+    }
+
+    function renderHintsPanel() {
+      const box = hostEl.querySelector('#caHintsPanel');
+      if (!box) return;
+      const st = getExState();
+      const shown = Math.max(0, Math.min(hints.length, Number(st.hintsShown) || 0));
+      const solved = isSolved();
+      const canSeeSol = solved || shown >= hints.length;
+
+      const listHtml = hints.slice(0, shown).map((h, i) => `
+        <div class="ktl-hint-item">
+          <span class="badge soft">Gợi ý ${i + 1}/${hints.length}</span>
+          <div>${C.renderSimpleInlineMarkdown(h)}</div>
+        </div>`).join('');
+
+      const solHtml = showSolution && canSeeSol && ex.solution
+        ? `<div class="ktl-sol-box">
+            <div class="row" style="margin-bottom:6px">
+              <b>${I('eye')}Lời giải mẫu C++17</b>
+              <span class="spacer"></span>
+              <button type="button" class="btn sm ghost" data-ca-act="copy-sol">Sao chép</button>
+              <button type="button" class="btn sm ghost" data-ca-act="toggle-sol">Ẩn</button>
+            </div>
+            <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(ex.solution, 'cpp')}</code></pre>
+          </div>`
+        : '';
+
+      box.innerHTML = `
+        <div class="row ktl-hints-bar">
+          ${hints.length > 0
+            ? (shown < hints.length
+              ? `<button type="button" class="btn sm" data-ca-act="hint-more">${I('lightbulb')}Gợi ý ${shown + 1}/${hints.length}</button>`
+              : `<span class="small muted">${I('lightbulb')}Đã mở đủ ${hints.length} gợi ý</span>`)
+            : ''}
+          ${shown > 0 ? `<button type="button" class="btn sm ghost" data-ca-act="hint-hide">Thu gọn gợi ý</button>` : ''}
+          <span class="spacer"></span>
+          ${canSeeSol
+            ? `<button type="button" class="btn sm ${showSolution ? 'primary' : ''}" data-ca-act="toggle-sol">${I('eye')}${showSolution ? 'Ẩn lời giải mẫu' : 'Xem lời giải mẫu'}</button>`
+            : `<span class="small muted">Xem đủ ${hints.length} gợi ý hoặc làm đạt để mở lời giải mẫu</span>`}
+        </div>
+        ${listHtml ? `<div class="ktl-hints-list">${listHtml}</div>` : ''}
+        ${solHtml}`;
+    }
+
+    async function doCheck() {
+      if (checking || runningTry) return;
+      flushDraft(false);
+      const code = ta.value;
+      if (!code.trim()) return toast('Viết code C++ trước khi chấm nhé!', 'bad');
+      checking = true;
+      lastCheck = null;
+      syncActionBtns();
+      renderCheckResults();
+      try {
+        const r = await api('/cpp-algo/check', 'POST', { exerciseId: exId, code });
+        if (dead) return;
+        checking = false;
+        if (r && r.ok) cppAlgoWarm = true;
+        lastCheck = r;
+        if (editor) editor.setDiagnostics(Array.isArray(r && r.diagnostics) ? r.diagnostics : []);
+        if (r && r.ok !== false && !r.compilerMissing) {
+          const accepted = r.verdict === 'Accepted';
+          const rec = C.cppAlgoRecordExerciseResult(ensureCppAlgoLab(), exId, { accepted, now: Date.now(), today: today() });
+          S.cppAlgoLab = rec.cppAlgoLab;
+          if (accepted) {
+            if (rec.firstSolve) {
+              gain(o.isProject ? C.XP.cpp_algo_project : C.XP.cpp_algo_exercise, (o.isProject ? 'xong thử thách: ' : 'đạt bài tập C++: ') + ex.title);
+              celebrate();
+            } else {
+              beepShort();
+              toast('Đạt hết ' + r.passed + '/' + r.total + ' test!', 'ok');
+            }
+          }
+          save();
+          if (accepted && typeof o.onAccepted === 'function') o.onAccepted({ firstSolve: rec.firstSolve, result: r });
+          if (typeof o.onStateChange === 'function') o.onStateChange();
+        }
+        syncActionBtns();
+        renderCheckResults();
+        renderAiReview();
+        renderHintsPanel();
+      } catch (e) {
+        if (dead) return;
+        checking = false;
+        lastCheck = { ok: false, error: e.message || 'Không gọi được API chấm C++' };
+        syncActionBtns();
+        renderCheckResults();
+      }
+    }
+
+    async function doRunTry() {
+      if (checking || runningTry) return;
+      flushDraft(false);
+      const code = ta.value;
+      if (!code.trim()) return toast('Viết code C++ trước khi chạy thử nhé!', 'bad');
+      const sEl = hostEl.querySelector('#caStdin');
+      if (sEl) stdinDraft = sEl.value;
+      runningTry = true;
+      lastRun = null;
+      syncActionBtns();
+      renderRunOut();
+      try {
+        const r = await api('/cpp-algo/run', 'POST', { code, stdin: stdinDraft });
+        if (dead) return;
+        runningTry = false;
+        if (r && r.ok) cppAlgoWarm = true;
+        lastRun = r;
+        if (editor && Array.isArray(r && r.diagnostics)) editor.setDiagnostics(r.diagnostics);
+        syncActionBtns();
+        renderRunOut();
+      } catch (e) {
+        if (dead) return;
+        runningTry = false;
+        lastRun = { ok: false, error: e.message || 'Không chạy được C++' };
+        syncActionBtns();
+        renderRunOut();
+      }
+    }
+
+    async function doAiReview() {
+      if (aiBusy) return;
+      flushDraft(false);
+      const code = ta.value.trim();
+      if (!code) return toast('Chưa có code để nhận xét', 'bad');
+      aiBusy = true;
+      aiErr = '';
+      renderAiReview();
+      const t0 = Date.now();
+      if (aiTimer) clearInterval(aiTimer);
+      aiTimer = setInterval(() => {
+        const el = hostEl.querySelector('#caAiEl');
+        if (el) el.textContent = String(Math.round((Date.now() - t0) / 1000));
+      }, 1000);
+      try {
+        const concepts = C.cppAlgoConceptsForReview(CPP_ALGO_CURRICULUM, ensureCppAlgoLab(), o.lessonId || o.chapterId);
+        const r = await runAI('cpp_algo_lab_review', {
+          lessonTitle: o.lessonTitle || '',
+          exerciseTitle: ex.title || '',
+          prompt: ex.prompt || '',
+          code,
+          learnedConcepts: concepts,
+        });
+        if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+        if (dead) return;
+        aiBusy = false;
+        const l = ensureCppAlgoLab();
+        l.reviews[exId] = Object.assign({ t: Date.now() }, r);
+        save();
+        renderAiReview();
+      } catch (e) {
+        if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+        if (dead) return;
+        aiBusy = false;
+        aiErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
+        renderAiReview();
+      }
+    }
+
+    ta.addEventListener('input', () => {
+      scheduleDraft();
+      syncMainButton();
+    });
+    attachKotlinEditorKeys(ta, () => { scheduleDraft(); syncMainButton(); }, () => doCheck(), () => editor);
+
+    if (window.CodeEditor && ta) {
+      editor = window.CodeEditor.mount(ta, {
+        lang: 'cpp',
+        lintDelay: 1200,
+        lint: code => api('/lint', 'POST', { lang: 'cpp', code }).then(r => {
+          if (r && r.ok) cppAlgoWarm = true;
+          return r;
+        }),
+      });
+    }
+
+    hostEl.onclick = e => {
+      const cp = e.target.closest('[data-copy-cmd]');
+      if (cp) return copyTextToClipboard(cp.dataset.copyCmd, 'Đã sao chép lệnh cài đặt!');
+      const rechk = e.target.closest('[data-act="recheck-gpp"]');
+      if (rechk) {
+        rechk.disabled = true;
+        checkCppAlgoStatus(true).then(st => {
+          if (!dead && st && st.ok) {
+            toast('Đã nhận diện g++: ' + formatCppAlgoStatusLine(st), 'ok');
+            lastCheck = null;
+            renderCheckResults();
+          } else if (!dead) {
+            rechk.disabled = false;
+            toast('Vẫn chưa tìm thấy g++. Kiểm tra lại Cài đặt nhé.', 'bad');
+          }
+        });
+        return;
+      }
+      const btn = e.target.closest('[data-ca-act]');
+      if (!btn) return;
+      const act = btn.dataset.caAct;
+      if (act === 'check') return doCheck();
+      if (act === 'run-try') return doRunTry();
+      if (act === 'ai-review') return doAiReview();
+      if (act === 'reset') {
+        if (!confirm('Khôi phục code của bài tập này về khung mẫu ban đầu?')) return;
+        clearTimeout(draftTimer); draftTimer = null; draftDirty = false;
+        const starter = ex.starter || '';
+        ta.value = starter;
+        const l = ensureCppAlgoLab();
+        delete l.drafts[exId];
+        save();
+        if (editor) { editor.setDiagnostics([]); editor.refresh(); }
+        syncMainButton();
+        const note = hostEl.querySelector('#caDraftNote');
+        if (note) note.textContent = '';
+        toast('Đã khôi phục code mẫu', 'ok');
+        return;
+      }
+      if (act === 'hint-more') {
+        const l = ensureCppAlgoLab();
+        const cur = (l.exercises[exId] && typeof l.exercises[exId] === 'object') ? l.exercises[exId] : { status: 'todo', attempts: 0, solvedAt: null, hintsShown: 0 };
+        const nextShown = Math.min(hints.length, (Number(cur.hintsShown) || 0) + 1);
+        l.exercises[exId] = Object.assign({ status: 'todo', attempts: 0, solvedAt: null }, cur, { hintsShown: nextShown });
+        save();
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'hint-hide') {
+        const l = ensureCppAlgoLab();
+        if (l.exercises[exId]) {
+          l.exercises[exId] = Object.assign({}, l.exercises[exId], { hintsShown: 0 });
+          save();
+        }
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'toggle-sol') {
+        showSolution = !showSolution;
+        if (showSolution) {
+          const lx = ensureCppAlgoLab();
+          lx.exercises[exId] = Object.assign({ status: 'attempted', attempts: 0, solvedAt: null, hintsShown: 0 }, lx.exercises[exId] || {}, { sawSolution: true });
+          save();
+        }
+        renderHintsPanel();
+        return;
+      }
+      if (act === 'copy-sol') {
+        return copyTextToClipboard(ex.solution || '', 'Đã sao chép lời giải mẫu!');
+      }
+      if (act === 'copy-ai-code') {
+        const sr = ensureCppAlgoLab().reviews[exId];
+        return copyTextToClipboard((sr && sr.improved_code) || '', 'Đã sao chép code gợi ý!');
+      }
+      if (act === 'report-ai-rev') {
+        return report({ kind: 'cpp_algo_lab_review', exerciseId: exId, review: ensureCppAlgoLab().reviews[exId] });
+      }
+    };
+
+    syncMainButton();
+    syncActionBtns();
+    renderHintsPanel();
+    renderAiReview();
+
+    const beforeFlushHook = () => flushDraft(true);
+    const offBeforeFlush = typeof o.registerBeforeFlush === 'function' ? o.registerBeforeFlush(beforeFlushHook) : null;
+
+    function destroy() {
+      if (dead) return;
+      flushDraft(false);
+      dead = true;
+      if (typeof offBeforeFlush === 'function') offBeforeFlush();
+      clearTimeout(draftTimer); draftTimer = null;
+      if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+      if (editor) { try { editor.destroy(); } catch (err) { /* bỏ qua */ } editor = null; }
+      hostEl.onclick = null;
+    }
+    if (typeof o.registerCleanup === 'function') o.registerCleanup(destroy);
+    return { destroy, flushDraft };
+  }
+
+  function viewCppAlgoLab() {
+    ensureCppAlgoLab();
+    const cur = CPP_ALGO_CURRICULUM;
+    if (!cur || !Array.isArray(cur.chapters)) {
+      view.innerHTML = page(`${head('Xưởng Thuật toán C++', 'Chưa tải được dữ liệu lộ trình (data/cpp-algo/curriculum.json).', 'Đi làm / Phỏng vấn')}<div class="card card-pad empty">Kiểm tra lại file <code>data/cpp-algo/curriculum.json</code> hoặc chạy <code>node scripts/build-cpp-algo.js</code>.</div>`);
+      return;
+    }
+
+    let dead = false;
+    let statusChecking = true;
+    let showConcepts = false;
+    onCleanup(() => { dead = true; });
+
+    function render() {
+      if (dead) return;
+      const k = today();
+      const lab = ensureCppAlgoLab();
+      const stats = C.cppAlgoLabStats(cur, lab, k, CPP_ALGO_CHAPTERS);
+      const nextLesson = C.cppAlgoNextLesson(cur, lab);
+      const nextUnfinishedProject = (cur.chapters || []).find(ch => ch && ch.ready && ch.project && !C.cppAlgoIsExerciseDone(lab.exercises[ch.project.id]));
+      const readyPct = stats.readyLessons > 0 ? Math.round((100 * stats.doneLessons) / stats.readyLessons) : 0;
+
+      const readyChapters = (cur.chapters || []).filter(ch => ch && ch.ready);
+      const allReadyLoaded = readyChapters.length > 0 && readyChapters.every(ch => !!CPP_ALGO_CHAPTERS[ch.id]);
+      const totalReadyExercises = allReadyLoaded
+        ? readyChapters.reduce((sum, ch) => sum + ((CPP_ALGO_CHAPTERS[ch.id].lessons || []).reduce((s, l) => s + (l.exercises || []).length, 0)), 0)
+        : null;
+
+      let heroHtml = '';
+      if (nextLesson) {
+        heroHtml = `<div class="card card-pad ktl-hero">
+          <div class="ktl-hero-main">
+            <div class="row" style="gap:6px;margin-bottom:6px">
+              <span class="badge soft">${esc(C.cppAlgoChapterLabel(nextLesson.chapterId))} · ${esc(nextLesson.chapterTitle)}</span>
+              <span class="badge soft">${I('clock')}~${nextLesson.minutes || 25} phút</span>
+            </div>
+            <h2 class="ktl-hero-title">Học tiếp: ${esc(nextLesson.title)}</h2>
+            ${(nextLesson.goals && nextLesson.goals.length) ? `<div class="small muted">${esc(nextLesson.goals[0])}</div>` : ''}
+            <div class="progress thin" style="margin-top:12px"><i style="width:${readyPct}%"></i></div>
+            <div class="small muted" style="margin-top:6px">Đã xong ${stats.doneLessons}/${stats.readyLessons} bài học (${readyPct}%)</div>
+          </div>
+          <div class="ktl-hero-cta">
+            <a class="btn primary ktl-big-btn" href="#/thuat-toan/bai/${encodeURIComponent(nextLesson.id)}">${I('play')}Học tiếp: ${esc(nextLesson.title)}${I('arrow-right')}</a>
+          </div>
+        </div>`;
+      } else if (nextUnfinishedProject) {
+        heroHtml = `<div class="card card-pad ktl-hero">
+          <div class="ktl-hero-main">
+            <span class="badge ok">${I('trophy')}Đã xong hết các bài học!</span>
+            <h2 class="ktl-hero-title">Thử sức với ${esc(nextUnfinishedProject.project.title)}</h2>
+            <div class="small muted">Áp dụng thuật toán vừa học để vượt qua bài thử thách cuối chương (Medium).</div>
+          </div>
+          <div class="ktl-hero-cta">
+            <a class="btn primary ktl-big-btn" href="#/thuat-toan/project/${encodeURIComponent(nextUnfinishedProject.id)}">${I('code-xml')}Làm ${esc(nextUnfinishedProject.project.title)}${I('arrow-right')}</a>
+          </div>
+        </div>`;
+      } else {
+        heroHtml = `<div class="card card-pad ktl-hero">
+          <div class="ktl-hero-main">
+            <span class="badge ok">${I('trophy')}Hoàn thành toàn bộ Xưởng Thuật toán C++!</span>
+            <h2 class="ktl-hero-title">Bạn đã xong cả ${stats.readyLessons} bài và ${stats.projectsSolved} thử thách chương</h2>
+            <div class="small muted">Ôn lại theo hộp nhớ SRS hoặc sang DSA nộp code để luyện thêm đề phỏng vấn thực tập.</div>
+          </div>
+          <div class="ktl-hero-cta">
+            <a class="btn primary" href="#/dsa">${I('code-xml')}Sang DSA nộp code${I('arrow-right')}</a>
+          </div>
+        </div>`;
+      }
+
+      const wrongQuizHtml = stats.wrongQuizCount > 0
+        ? `<div class="card card-pad ktl-wrong-box">
+            <div class="row" style="margin-bottom:8px">
+              <b>${I('rotate-ccw')}Câu hỏi nhanh cần ôn (${stats.wrongQuizCount} câu)</b>
+              <span class="spacer"></span>
+              <span class="small muted">Bấm vào bài để làm lại các câu đã trả lời sai</span>
+            </div>
+            <div class="ktl-wrong-list">${stats.wrongQuizLessons.map(w => `
+              <a class="ktl-wrong-chip" href="#/thuat-toan/bai/${encodeURIComponent(w.lessonId)}?focus=quiz">
+                <span>${esc(w.title)}</span>
+                <span class="badge warn">${w.count} câu sai</span>
+              </a>`).join('')}</div>
+          </div>`
+        : '';
+
+      const conceptsPanelHtml = showConcepts
+        ? `<div class="card card-pad ktl-concepts-panel">
+            <div class="row" style="margin-bottom:8px"><b>${I('brain')}Dạng bài &amp; kỹ thuật C++ đã nắm (${stats.conceptsCount})</b><span class="spacer"></span><button type="button" class="btn sm ghost" data-ca-concepts>Đóng</button></div>
+            ${stats.concepts.length
+              ? `<div class="ktl-concept-chips">${stats.concepts.map(c => `<code class="ktl-concept-tag">${esc(String(c).replace(/-/g, ' '))}</code>`).join('')}</div>`
+              : '<div class="small muted">Hoàn thành bài đầu tiên để bắt đầu tích lũy kỹ thuật giải thuật nhé!</div>'}
+          </div>`
+        : '';
+
+      const partsHtml = (cur.parts || []).map(part => {
+        const partChaps = (cur.chapters || []).filter(ch => ch && ch.part === part.id);
+        const chapsHtml = partChaps.map((ch, idx) => {
+          const chData = CPP_ALGO_CHAPTERS[ch.id] || null;
+          const chSt = C.cppAlgoChapterStats(ch, lab, chData);
+          const chLabel = ch.id ? C.cppAlgoChapterLabel(ch.id) : ('Phần ' + (idx + 1));
+
+          const fullLessons = (chData && Array.isArray(chData.lessons)) ? chData.lessons : [];
+          const fullById = new Map(fullLessons.map(l => [l.id, l]));
+
+          const lessonsHtml = (ch.lessons || []).map((l, li) => {
+            const fl = fullById.get(l.id) || null;
+            const st = C.cppAlgoLessonStatus(l.id, lab, fl);
+            const exCnt = C.cppAlgoLessonExercisesCount(l.id, lab, fl);
+            const prereqs = C.cppAlgoUnmetPrereqs(l, cur, lab);
+            const qRec = lab.quiz[l.id];
+            const wrongN = (qRec && Array.isArray(qRec.wrong)) ? qRec.wrong.length : 0;
+            const isNext = nextLesson && nextLesson.id === l.id;
+
+            const stBadge = st === 'done'
+              ? `<span class="badge ok">${I('check')}Xong</span>`
+              : st === 'in_progress'
+                ? `<span class="badge warn">Đang học</span>`
+                : `<span class="badge soft">Chưa học</span>`;
+            const exBadge = exCnt.total !== null
+              ? `<span class="small muted ktl-ex-cnt">${exCnt.solved}/${exCnt.total} bài code</span>`
+              : (exCnt.solved > 0 ? `<span class="small muted ktl-ex-cnt">${exCnt.solved} bài đạt</span>` : '');
+            const prereqNote = (st !== 'done' && prereqs.length)
+              ? `<div class="small muted ktl-prereq-note">Nên ôn ${prereqs.map(p => '"' + esc(p.title) + '"').join(', ')} trước</div>`
+              : '';
+
+            return `<a class="list-row ktl-lesson-row is-${st}${isNext ? ' is-next' : ''}" href="#/thuat-toan/bai/${encodeURIComponent(l.id)}">
+              <span class="ktl-l-dot is-${st}">${st === 'done' ? I('check') : (li + 1)}</span>
+              <div class="title">
+                <b>${esc(l.title)}</b>
+                <div class="ktl-l-meta">
+                  <span class="small muted">~${l.minutes || 25}p</span>
+                  ${exBadge}
+                  ${wrongN > 0 ? `<span class="badge warn">${wrongN} câu quiz cần ôn</span>` : ''}
+                </div>
+                ${prereqNote}
+              </div>
+              ${stBadge}
+              <span class="chev">${I('chevron-right')}</span>
+            </a>`;
+          }).join('');
+
+          const projHtml = ch.project
+            ? `<a class="list-row ktl-lesson-row ktl-proj-row ${chSt.projectDone ? 'is-done' : ''}" href="#/thuat-toan/project/${encodeURIComponent(ch.id)}">
+                <span class="ktl-l-dot is-proj ${chSt.projectDone ? 'is-done' : ''}">${I('trophy')}</span>
+                <div class="title">
+                  <b>${esc(ch.project.title)}</b>
+                  <span class="small muted">Thử thách cuối chương (Medium) · chấm test thật với g++</span>
+                </div>
+                <span class="badge ${chSt.projectDone ? 'ok' : (lab.exercises[ch.project.id] && lab.exercises[ch.project.id].attempts ? 'warn' : 'soft')}">${chSt.projectDone ? 'Đã đạt' : (lab.exercises[ch.project.id] && lab.exercises[ch.project.id].attempts ? 'Đang làm' : 'Chưa làm')}</span>
+                <span class="chev">${I('chevron-right')}</span>
+              </a>`
+            : '';
+
+          return `<div class="card ktl-ch-card">
+            <div class="ktl-ch-head">
+              <div style="flex:1;min-width:220px">
+                <div class="row" style="gap:8px;margin-bottom:4px">
+                  <span class="badge ${chSt.doneLessons === chSt.totalLessons && chSt.totalLessons > 0 ? 'ok' : 'soft'}">${esc(chLabel)}</span>
+                  <span class="small muted">${chSt.doneLessons}/${chSt.totalLessons} bài${chSt.exercisesTotal !== null ? ' · ' + chSt.exercisesSolved + '/' + chSt.exercisesTotal + ' bài code' : ''}</span>
+                </div>
+                <h3 class="ktl-ch-title">${esc(ch.title)}</h3>
+                ${ch.summary ? `<p class="small muted" style="margin:4px 0 0">${esc(ch.summary)}</p>` : ''}
+              </div>
+              <div class="ktl-ch-pct">
+                <b>${chSt.pct}%</b>
+                <div class="progress thin" style="width:86px;margin-top:4px"><i style="width:${chSt.pct}%"></i></div>
+              </div>
+            </div>
+            <div class="ktl-ch-lessons">${lessonsHtml}${projHtml}</div>
+          </div>`;
+        }).join('');
+
+        return `<section class="ktl-part">
+          <div class="section-title ktl-part-head">
+            <span>${esc(part.title)}</span>
+            <span class="spacer"></span>
+            <span class="small muted">${esc(part.where || '')}</span>
+          </div>
+          <div class="ktl-ch-list">${chapsHtml}</div>
+        </section>`;
+      }).join('');
+
+      view.innerHTML = page(`
+        ${head('Xưởng Thuật toán C++', 'Học và ôn tập thuật toán bằng C++17 từ nền tảng tới Medium — so sánh Brute-force vs Tối ưu, chạy ví dụ thật với g++, chấm test ẩn & AI phân tích độ phức tạp.', 'Đi làm / Phỏng vấn')}
+        <div id="caStatusWrap">${renderCppAlgoStatusBanner(cppAlgoStatus, statusChecking)}</div>
+        ${renderTodayHereCard('dsa')}
+        ${(() => {
+          const lessonsById = {};
+          cur.chapters.forEach(ch => (ch.lessons || []).forEach(l => { lessonsById[l.id] = { title: l.title, chapterId: ch.id }; }));
+          const rl = C.cppAlgoReviewList(ensureCppAlgoLab(), lessonsById, k);
+          const labNow = ensureCppAlgoLab();
+          return reviewSectionHtml({
+            desc: 'Bài code đến hạn ôn, bài làm chật vật (nhiều lần chấm, mở gợi ý hoặc xem lời giải) và bài học có câu hỏi nhanh làm sai. Ôn là làm một bài KHÁC cùng kỹ thuật: bài cùng bài học mà bạn chưa làm, hoặc bài mới AI soạn (đã biên dịch test đạt bằng g++). Làm tốt thì bài gốc lên hộp, giãn 1 → 3 → 7 → 14 → 30 ngày.',
+            empty: 'Chưa có bài nào cần ôn. Bài làm chật vật hoặc câu hỏi nhanh làm sai sẽ tự vào đây.',
+            boxes: C.srsBoxCounts(Object.values(labNow.exercises).map(e => C.cppAlgoSrsOf(e))),
+            items: rl.map(x => ({
+              href: x.type === 'quiz' ? '#/thuat-toan/bai/' + encodeURIComponent(x.lessonId) + '?focus=quiz' : '#/thuat-toan/on/' + encodeURIComponent(x.id),
+              title: (x.lesson ? x.lesson.title : x.lessonId) + (x.type === 'quiz' ? ' · Câu hỏi nhanh' : ' · Bài tập ' + x.id.split('-e').pop()),
+              sub: x.type === 'quiz' ? x.wrong + ' câu làm sai, bấm để ôn lại' : 'Lần trước ' + x.srs.last + '/5 · ' + (x.srs.due <= k ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
+              reason: x.reason, srs: x.srs,
+            })),
+          });
+        })()}
+        ${heroHtml}
+        <div class="grid cols-4 ktl-stats">
+          <div class="card stat-mini">
+            <div class="k">${I('book-open')}Bài đã xong</div>
+            <div class="v">${stats.doneLessons} <small>/ ${stats.readyLessons}</small></div>
+            <div class="s">${stats.readyChapters}/${stats.totalChapters} chương đã mở</div>
+          </div>
+          <div class="card stat-mini">
+            <div class="k">${I('circle-check-big')}Bài code đạt</div>
+            <div class="v">${stats.exercisesSolved}${totalReadyExercises !== null ? ` <small>/ ${totalReadyExercises}</small>` : ''}</div>
+            <div class="s">${stats.projectsSolved}/${stats.readyProjects} thử thách chương</div>
+          </div>
+          <div class="card stat-mini">
+            <div class="k">${I('flame')}Chuỗi học C++</div>
+            <div class="v">${stats.streak.count} <small>ngày</small></div>
+            <div class="s">${stats.streak.activeToday ? 'Hôm nay đã luyện' : 'Làm 1 bài để giữ chuỗi'}</div>
+          </div>
+          <button type="button" class="card stat-mini ktl-stat-btn" data-ca-concepts title="Bấm để xem các dạng thuật toán đã nắm">
+            <div class="k">${I('brain')}Kỹ thuật đã nắm</div>
+            <div class="v">${stats.conceptsCount}</div>
+            <div class="s">${showConcepts ? 'Thu gọn danh sách' : 'Bấm để xem chi tiết'}</div>
+          </button>
+        </div>
+        ${conceptsPanelHtml}
+        ${wrongQuizHtml}
+        ${partsHtml}
+        <div class="row" style="margin-top:20px;gap:10px">
+          <a class="btn sm ghost" href="#/dsa">${I('code-xml')}DSA nộp code</a>
+          <a class="btn sm ghost" href="#/phong-van?track=cpp">${I('message-square')}Phỏng vấn thẻ C++</a>
+        </div>`);
+    }
+
+    render();
+
+    view.onclick = e => {
+      const cp = e.target.closest('[data-copy-cmd]');
+      if (cp) return copyTextToClipboard(cp.dataset.copyCmd, 'Đã sao chép lệnh cài đặt!');
+      if (e.target.closest('[data-ca-concepts]')) {
+        showConcepts = !showConcepts;
+        return render();
+      }
+      if (e.target.closest('[data-act="recheck-gpp"]')) {
+        statusChecking = true;
+        render();
+        checkCppAlgoStatus(true).then(() => {
+          if (dead) return;
+          statusChecking = false;
+          render();
+        });
+      }
+    };
+
+    checkCppAlgoStatus(true).then(() => {
+      if (dead) return;
+      statusChecking = false;
+      const box = $('#caStatusWrap');
+      if (box) box.innerHTML = renderCppAlgoStatusBanner(cppAlgoStatus, false);
+    });
+
+    const toLoad = (cur.chapters || []).filter(ch => ch && ch.ready && !CPP_ALGO_CHAPTERS[ch.id]).map(ch => loadCppAlgoChapter(ch.id));
+    if (toLoad.length) {
+      Promise.all(toLoad).then(() => {
+        if (!dead) render();
+      });
+    }
+  }
+
+  // Ôn tập một bài Thuật toán C++ bằng bài KHÁC cùng kỹ thuật: cùng bài học chưa làm → AI soạn mới (g++ kiểm đạt) → làm lại bài gốc
+  function viewCppAlgoReview(baseId) {
+    ensureCppAlgoLab();
+    const lessonId = String(baseId || '').replace(/-e\d+$/, '');
+    const chId = lessonId.slice(0, 3);
+    let dead = false, widget = null, timer = null;
+    onCleanup(() => { dead = true; if (widget) { try { widget.destroy(); } catch (e) { /* bỏ qua */ } widget = null; } if (timer) clearInterval(timer); });
+    const back = `<a class="btn ghost sm" href="#/thuat-toan">${I('chevron-left')}Xưởng Thuật toán C++</a>`;
+    const fail = msg => { view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập Thuật toán C++</b></div><div class="card card-pad empty">${esc(msg)}</div>`); };
+    if (!C.cppAlgoIsExerciseId(baseId)) return fail('Không có bài tập ' + baseId);
+    const baseSrs0 = C.cppAlgoSrsOf(ensureCppAlgoLab().exercises[baseId]);
+    let onTapCounted = !!(baseSrs0 && baseSrs0.day === today());
+    view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập Thuật toán C++</b></div><div class="card card-pad center-col"><div class="spinner"></div><p>Đang chuẩn bị bài ôn…</p></div>`);
+    if (!cppAlgoWarm) checkCppAlgoStatus(true);
+    loadCppAlgoChapter(chId).then(async chData => {
+      if (dead) return;
+      const lesson = chData && (chData.lessons || []).find(l => l.id === lessonId);
+      const base = lesson && (lesson.exercises || []).find(e => e.id === baseId);
+      if (!lesson || !base) return fail('Không tìm thấy bài ' + baseId);
+      let ex = C.cppAlgoReviewSibling(lesson.exercises, ensureCppAlgoLab(), baseId);
+      let source = ex ? 'sibling' : '';
+      let aiErr = '';
+      const canAi = C.cppAlgoIsExerciseId(baseId);
+      async function fromAi(fresh) {
+        const t0 = Date.now();
+        view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập · ${esc(lesson.title)}</b></div><div class="card card-pad center-col"><div class="spinner"></div><p>AI đang soạn bài mới cùng kỹ thuật với "${esc(base.title)}" rồi chạy thử lời giải bằng g++… <b id="caRevEl">0</b> giây</p><p class="small muted">Bài soạn xong được lưu lại để lần sau mở ra ngay.</p></div>`);
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => { const el = document.getElementById('caRevEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+        try {
+          const lab = ensureCppAlgoLab();
+          const solvedIds = Object.keys(lab.exercises).filter(id => C.cppAlgoIsVariantId(id) && C.cppAlgoIsExerciseDone(lab.exercises[id]));
+          const r = await api('/cpp-algo/variant?ex=' + encodeURIComponent(baseId) + '&solved=' + encodeURIComponent(solvedIds.join(',')) + (fresh ? '&fresh=1' : ''));
+          return r.ex;
+        } catch (e) { aiErr = e.message; return null; }
+        finally { clearInterval(timer); timer = null; }
+      }
+      if (!ex && canAi) { ex = await fromAi(false); if (ex) source = 'ai'; }
+      if (dead) return;
+      if (!ex) {
+        ex = base; source = 'same';
+        const lx = ensureCppAlgoLab();
+        if (lx.drafts[baseId] !== undefined) { lx.drafts[baseId + '@truoc-on'] = lx.drafts[baseId]; delete lx.drafts[baseId]; save(); }
+      }
+      mount(ex, source);
+
+      function mount(cur, src) {
+        if (widget) { try { widget.destroy(); } catch (e) { /* bỏ qua */ } widget = null; }
+        const note = src === 'sibling'
+          ? `Bài khác cùng bài học mà bạn chưa làm, luyện đúng kỹ thuật của "<b>${esc(base.title)}</b>".`
+          : src === 'ai'
+            ? `Bài mới do AI soạn cùng kỹ thuật với "<b>${esc(base.title)}</b>", lời giải đã được biên dịch test đạt bằng g++.`
+            : `Chưa có bài khác cho bài này${aiErr ? ' (AI chưa soạn được: ' + esc(aiErr) + ')' : ''}, nên làm lại "<b>${esc(base.title)}</b>" từ code khởi đầu.`;
+        view.innerHTML = page(`<div class="game-head">${back}<b>Ôn tập · ${esc(lesson.title)}</b><span class="spacer"></span>${canAi ? `<button type="button" class="btn sm ghost" data-ca-rev="fresh">${I('rotate-ccw')}Đổi bài khác</button>` : ''}</div>
+          <div class="card card-pad review-note">${I('rotate-ccw')}<div>${note} Làm tốt thì bài gốc lên hộp ôn tập.</div></div>
+          <div id="caRevHost"></div>`);
+        widget = mountCppAlgoExerciseWidget(document.getElementById('caRevHost'), cur, {
+          lessonId: lesson.id, lessonTitle: lesson.title, chapterId: chId, isProject: false,
+          nextAfterAcceptHtml: `<a class="btn sm primary" href="#/thuat-toan">${I('check')}Về Xưởng Thuật toán C++</a>`,
+          registerBeforeFlush: fn => onBeforeFlush(fn),
+          onAccepted: () => {
+            const lab = ensureCppAlgoLab();
+            const e = lab.exercises[cur.id];
+            const q = e && e.srs ? e.srs.last : 3;
+            if (cur.id !== baseId) S.cppAlgoLab = C.cppAlgoRecordReview(lab, baseId, q, today());
+            save();
+            toast('Đã ghi kết quả ôn cho "' + base.title + '"', 'ok');
+            if (!onTapCounted) { onTapCounted = true; progress('on_tap', 1); }
+          },
+          onStateChange: () => {},
+        });
+      }
+      view.onclick = async e => {
+        const b = e.target.closest('[data-ca-rev]');
+        if (b && b.dataset.caRev === 'fresh' && canAi) {
+          const nx = await fromAi(true);
+          if (dead) return;
+          if (nx) mount(nx, 'ai'); else { toast('AI chưa soạn được bài khác: ' + aiErr, 'bad'); mount(ex, source); }
+        }
+      };
+    }).catch(e => { if (!dead) fail('Không tải được bài học: ' + e.message); });
+  }
+
+  function viewCppAlgoLesson(lessonId) {
+    ensureCppAlgoLab();
+    const cur = CPP_ALGO_CURRICULUM;
+    const meta = C.cppAlgoFindLesson(cur, lessonId);
+    const chId = (meta && meta.chapterId) || C.cppAlgoChapterIdOf(lessonId);
+    if (!C.cppAlgoIsChapterId(chId)) {
+      view.innerHTML = page(`${head('Không tìm thấy bài học', 'Bài học Thuật toán C++ này không tồn tại.', 'Xưởng Thuật toán C++')}<div class="card card-pad"><a class="btn primary" href="#/thuat-toan">Về Xưởng Thuật toán C++</a></div>`);
+      return;
+    }
+
+    let dead = false;
+    const exampleEditors = [];
+    let exWidget = null;
+
+    onCleanup(() => {
+      dead = true;
+      if (exWidget) { exWidget.destroy(); exWidget = null; }
+      exampleEditors.forEach(ed => { try { ed.destroy(); } catch (e) { /* bỏ qua */ } });
+      exampleEditors.length = 0;
+    });
+
+    if (!cppAlgoWarm) checkCppAlgoStatus(true);
+
+    view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Đang tải bài học Thuật toán C++…</p></div>`);
+
+    loadCppAlgoChapter(chId).then(chData => {
+      if (dead) return;
+      const lesson = chData && Array.isArray(chData.lessons) ? chData.lessons.find(l => l && l.id === lessonId) : null;
+      if (!lesson) {
+        view.innerHTML = page(`${head('Không tìm thấy bài học', 'Bài học "' + esc(lessonId) + '" chưa có nội dung.', 'Xưởng Thuật toán C++')}<div class="card card-pad"><a class="btn primary" href="#/thuat-toan">Về Xưởng Thuật toán C++</a></div>`);
+        return;
+      }
+
+      const initSync = C.cppAlgoSyncLessonStatus(ensureCppAlgoLab(), lesson, { markStarted: true, today: today() });
+      S.cppAlgoLab = initSync.cppAlgoLab;
+      save();
+
+      const exercises = (Array.isArray(lesson.exercises) ? lesson.exercises : [])
+        .map((ex, i) => ({ ex, i }))
+        .sort((a, b) => (a.ex.extra ? 1 : 0) - (b.ex.extra ? 1 : 0) || (Number(a.ex.level) || 1) - (Number(b.ex.level) || 1) || a.i - b.i)
+        .map(x => x.ex);
+      const quizList = Array.isArray(lesson.quiz) ? lesson.quiz : [];
+      const shuffledQuiz = quizList.map((q, qi) => C.kotlinQuizShuffledOptions(q, lesson.id + '#' + qi));
+
+      const firstUnsolvedIdx = exercises.findIndex(ex => !C.cppAlgoIsExerciseDone(ensureCppAlgoLab().exercises[ex.id]));
+      const qEx = routeQuery().get('ex');
+      const qExIdx = qEx ? exercises.findIndex(e => e.id === qEx) : -1;
+      if (qExIdx >= 0 && routeQuery().get('on') === '1') {
+        const lx = ensureCppAlgoLab();
+        if (lx.drafts[qEx] !== undefined) { lx.drafts[qEx + '@truoc-on'] = lx.drafts[qEx]; delete lx.drafts[qEx]; }
+        save();
+        toast('Ôn tập: làm lại bài tập này từ code khởi đầu. Bài cũ vẫn được cất lại.', 'ok');
+        location.replace('#/thuat-toan/bai/' + encodeURIComponent(lesson.id) + '?ex=' + encodeURIComponent(qEx));
+        return;
+      }
+      let activeExIdx = qExIdx >= 0 ? qExIdx : (firstUnsolvedIdx >= 0 ? firstUnsolvedIdx : 0);
+
+      const savedQ0 = ensureCppAlgoLab().quiz[lesson.id];
+      const focusQuiz = routeQuery().get('focus') === 'quiz';
+      const hasDoneQuiz0 = Boolean(savedQ0 && Number(savedQ0.total) >= quizList.length);
+      const wrongQ0 = (savedQ0 && Array.isArray(savedQ0.wrong)) ? savedQ0.wrong : [];
+      let quizReviewWrong = Boolean(focusQuiz && wrongQ0.length > 0);
+      let quizActiveIndices = quizReviewWrong
+        ? wrongQ0.slice()
+        : (!hasDoneQuiz0 ? quizList.map((_, i) => i) : null);
+      let quizPicks = {};
+
+      const exSecState = {};
+
+      const allReady = C.cppAlgoReadyLessons(cur);
+      const readyIdx = allReady.findIndex(l => l.id === lesson.id);
+      const prevLesson = readyIdx > 0 ? allReady[readyIdx - 1] : null;
+      const nextTarget = C.cppAlgoNextAfterLesson(cur, lesson.id);
+      const prereqs = C.cppAlgoUnmetPrereqs(lesson, cur, ensureCppAlgoLab());
+
+      function syncLessonCompletion() {
+        const res = C.cppAlgoSyncLessonStatus(ensureCppAlgoLab(), lesson, { today: today() });
+        S.cppAlgoLab = res.cppAlgoLab;
+        if (res.justDone) {
+          gain(C.XP.cpp_algo_lesson_done, 'xong bài Thuật toán C++: ' + lesson.title);
+          progress('dsa', 1);
+          celebrate();
+        }
+        save();
+        renderSidebar();
+        renderHeaderBadge();
+        renderCompletionBar();
+      }
+
+      function renderHeaderBadge() {
+        const el = $('#caLessonStBadge');
+        if (!el) return;
+        const st = C.cppAlgoLessonStatus(lesson.id, ensureCppAlgoLab(), lesson);
+        el.innerHTML = st === 'done'
+          ? `<span class="badge ok">${I('circle-check-big')}Đã xong</span>`
+          : `<span class="badge warn">Đang học</span>`;
+      }
+
+      function renderExerciseTabs() {
+        const bar = $('#caExTabs');
+        if (!bar) return;
+        const lab = ensureCppAlgoLab();
+        bar.innerHTML = exercises.map((ex, i) => {
+          const solved = C.cppAlgoIsExerciseDone(lab.exercises[ex.id]);
+          const diffShort = ex.difficulty === 'medium' ? 'Med' : 'Easy';
+          return `<button type="button" class="ktl-ex-tab ${i === activeExIdx ? 'on' : ''} ${solved ? 'done' : ''} ${ex.extra ? 'extra' : ''}" data-ca-ex-tab="${i}" ${ex.extra ? 'title="Luyện thêm: không bắt buộc để xong bài"' : ''}>
+            ${solved ? I('check') : `<span class="ktl-tab-num">${ex.extra ? '+' : i + 1}</span>`}
+            <span>${esc(ex.title)}</span>
+            <span class="ktl-tab-lvl">${ex.extra ? 'Thêm · ' : ''}${diffShort} · M${ex.level || 1}</span>
+          </button>`;
+        }).join('');
+      }
+
+      function mountActiveExercise() {
+        if (exWidget) { exWidget.destroy(); exWidget = null; }
+        const host = $('#caExHost');
+        if (!host || !exercises.length) return;
+        const ex = exercises[activeExIdx];
+        const nextExIdx = exercises.findIndex((item, i) => i > activeExIdx && !C.cppAlgoIsExerciseDone(ensureCppAlgoLab().exercises[item.id]));
+        const fallbackNextIdx = activeExIdx + 1 < exercises.length ? activeExIdx + 1 : -1;
+        const pickNext = nextExIdx >= 0 ? nextExIdx : fallbackNextIdx;
+        const quizBtnHtml = quizList.length ? `<a class="btn sm primary" href="#caQuizAnchor" data-ca-scroll-quiz>Sang câu hỏi nhanh${I('arrow-right')}</a>` : '';
+        const nextIsExtra = pickNext >= 0 && exercises[pickNext].extra && !ex.extra;
+        const nextAfterAcceptHtml = pickNext >= 0
+          ? (nextIsExtra
+            ? quizBtnHtml + `<button type="button" class="btn sm" data-ca-ex-tab="${pickNext}">Luyện thêm: ${esc(exercises[pickNext].title)}${I('arrow-right')}</button>`
+            : `<button type="button" class="btn sm primary" data-ca-ex-tab="${pickNext}">${exercises[pickNext].extra ? 'Luyện thêm' : 'Sang bài tập tiếp'}: ${esc(exercises[pickNext].title)}${I('arrow-right')}</button>`)
+          : quizBtnHtml;
+
+        exWidget = mountCppAlgoExerciseWidget(host, ex, {
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          chapterId: chId,
+          isProject: false,
+          nextAfterAcceptHtml,
+          registerBeforeFlush: fn => onBeforeFlush(fn),
+          onAccepted: () => {
+            syncLessonCompletion();
+            renderExerciseTabs();
+          },
+          onStateChange: () => {
+            renderExerciseTabs();
+            renderCompletionBar();
+          },
+        });
+      }
+
+      function renderQuizSection() {
+        const box = $('#caQuizBox');
+        if (!box) return;
+        if (!quizList.length) { box.innerHTML = ''; return; }
+        const lab = ensureCppAlgoLab();
+        const saved = lab.quiz[lesson.id];
+        const hasDoneBefore = Boolean(saved && Number(saved.total) >= quizList.length);
+        const wrongList = (saved && Array.isArray(saved.wrong)) ? saved.wrong : [];
+
+        if (hasDoneBefore && !quizActiveIndices) {
+          box.innerHTML = `<div class="card card-pad ktl-quiz-done">
+            <div class="row" style="gap:10px;flex-wrap:wrap">
+              <span class="badge ${wrongList.length === 0 ? 'ok' : 'warn'}">${I(wrongList.length === 0 ? 'circle-check-big' : 'info')}Đã làm: ${saved.correct}/${saved.total} câu đúng</span>
+              ${wrongList.length > 0 ? `<span class="small muted">Còn ${wrongList.length} câu sai trong danh sách cần ôn.</span>` : '<span class="small muted">Bạn đã trả lời đúng hết câu hỏi nhanh của bài này!</span>'}
+              <span class="spacer"></span>
+              ${wrongList.length > 0 ? `<button type="button" class="btn sm primary" data-ca-quiz="review-wrong">${I('rotate-ccw')}Ôn lại ${wrongList.length} câu sai</button>` : ''}
+              <button type="button" class="btn sm" data-ca-quiz="redo-all">${I('rotate-ccw')}Làm lại cả ${quizList.length} câu</button>
+            </div>
+          </div>`;
+          return;
+        }
+
+        const indicesToShow = Array.isArray(quizActiveIndices) && quizActiveIndices.length
+          ? quizActiveIndices
+          : quizList.map((_, i) => i);
+
+        const headerNote = quizReviewWrong
+          ? `<div class="row" style="margin-bottom:10px"><span class="badge warn">${I('rotate-ccw')}Đang ôn lại ${indicesToShow.length} câu sai</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-ca-quiz="cancel-review">Thu gọn</button></div>`
+          : '';
+
+        const itemsHtml = indicesToShow.map((qi, dispIdx) => {
+          const q = quizList[qi];
+          const sh = shuffledQuiz[qi];
+          const picked = quizPicks[qi];
+          const answered = picked !== undefined;
+          const isRight = answered && picked === sh.answer;
+
+          return `<div class="card card-pad ktl-q-card">
+            <div class="row" style="margin-bottom:8px">
+              <span class="badge soft">Câu ${quizReviewWrong ? (qi + 1) : (dispIdx + 1)}/${quizList.length}</span>
+              ${answered ? `<span class="badge ${isRight ? 'ok' : 'bad'}">${isRight ? 'Đúng' : 'Sai'}</span>` : ''}
+            </div>
+            <div class="ktl-q-text">${C.renderSimpleInlineMarkdown(q.q)}</div>
+            ${q.code ? `<pre class="ktl-code-pre" style="margin:10px 0"><code>${highlightCodeReadOnly(q.code, 'cpp')}</code></pre>` : ''}
+            <div class="opts">${sh.options.map((opt, oi) => {
+              let cls = '';
+              if (answered) cls = oi === sh.answer ? ' right' : (oi === picked ? ' wrong' : ' dim');
+              return `<button type="button" class="opt${cls}" data-ca-qopt="${qi}:${oi}" ${answered ? 'disabled' : ''}><span class="key">${oi + 1}</span><span class="txt">${esc(opt)}</span></button>`;
+            }).join('')}</div>
+            ${answered ? `<div class="explain ${isRight ? 'ok' : 'bad'}" style="margin-top:10px">
+              <div class="verdict">${I(isRight ? 'circle-check-big' : 'circle-x')}${isRight ? 'Chính xác!' : 'Chưa đúng rồi · đã lưu vào danh sách ôn'}</div>
+              <div class="ktl-md">${C.renderSimpleMarkdown(q.explain)}</div>
+            </div>` : ''}
+          </div>`;
+        }).join('');
+
+        const allAnswered = indicesToShow.every(qi => quizPicks[qi] !== undefined);
+        const footHtml = allAnswered
+          ? (quizReviewWrong
+            ? `<div class="card card-pad ktl-quiz-done" style="margin-top:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="badge ${wrongList.length === 0 ? 'ok' : 'warn'}">${wrongList.length === 0 ? I('circle-check-big') + 'Đã gỡ hết câu sai!' : 'Còn ' + wrongList.length + ' câu sai cần ôn lại'}</span><span class="spacer"></span>${wrongList.length > 0 ? `<button type="button" class="btn sm primary" data-ca-quiz="review-wrong">${I('rotate-ccw')}Ôn tiếp ${wrongList.length} câu sai</button>` : ''}<button type="button" class="btn sm ghost" data-ca-quiz="cancel-review">${I('check')}Hoàn tất lượt ôn</button></div></div>`
+            : `<div class="card card-pad ktl-quiz-done" style="margin-top:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="badge ${wrongList.length === 0 ? 'ok' : 'warn'}">${I(wrongList.length === 0 ? 'circle-check-big' : 'info')}Kết quả: ${(saved && saved.correct) || 0}/${quizList.length} câu đúng</span><span class="spacer"></span>${wrongList.length > 0 ? `<button type="button" class="btn sm primary" data-ca-quiz="review-wrong">${I('rotate-ccw')}Ôn lại ${wrongList.length} câu sai</button>` : ''}<button type="button" class="btn sm" data-ca-quiz="redo-all">${I('rotate-ccw')}Làm lại</button><button type="button" class="btn sm ghost" data-ca-quiz="cancel-review">Thu gọn</button></div></div>`)
+          : '';
+
+        box.innerHTML = `${headerNote}<div class="ktl-q-list">${itemsHtml}</div>${footHtml}`;
+      }
+
+      function renderCompletionBar() {
+        const box = $('#caDoneBox');
+        if (!box) return;
+        const lab = ensureCppAlgoLab();
+        const exCnt = C.cppAlgoLessonExercisesCount(lesson.id, lab, lesson);
+        const qRec = lab.quiz[lesson.id];
+        const quizDone = !quizList.length || Boolean(qRec && Number(qRec.total) >= quizList.length);
+        const isDone = C.cppAlgoLessonStatus(lesson.id, lab, lesson) === 'done';
+
+        const nextBtn = nextTarget
+          ? `<a class="btn primary" href="${nextTarget.href}">${nextTarget.kind === 'project' ? I('trophy') + 'Làm ' + esc(nextTarget.title) : 'Bài tiếp theo: ' + esc(nextTarget.title)}${I('arrow-right')}</a>`
+          : `<a class="btn primary" href="#/thuat-toan">${I('trophy')}Về Xưởng Thuật toán C++</a>`;
+
+        if (isDone) {
+          box.innerHTML = `<div class="card card-pad ktl-done-card is-done">
+            <div class="row" style="gap:12px;flex-wrap:wrap">
+              <div style="flex:1;min-width:220px">
+                <div class="row" style="gap:6px;margin-bottom:4px">
+                  <span class="badge ok">${I('circle-check-big')}Đã hoàn thành bài học!</span>
+                  <span class="small muted">Bài code ${exCnt.solved}/${exCnt.total} · Câu hỏi nhanh xong${exCnt.extraTotal ? ' · Luyện thêm ' + exCnt.extraSolved + '/' + exCnt.extraTotal : ''}</span>
+                </div>
+                <div class="small muted">Mọi kỹ thuật của bài đã được ghi nhận vào hồ sơ thuật toán C++ của bạn.</div>
+              </div>
+              <div class="row" style="gap:8px">${nextBtn}</div>
+            </div>
+          </div>`;
+        } else {
+          const exOk = exCnt.total !== null && exCnt.solved >= exCnt.total;
+          box.innerHTML = `<div class="card card-pad ktl-done-card">
+            <div class="row" style="gap:10px;flex-wrap:wrap">
+              <div style="flex:1;min-width:220px">
+                <b>Điều kiện hoàn thành bài</b>
+                <div class="row" style="gap:8px;margin-top:6px">
+                  <span class="badge ${exOk ? 'ok' : 'soft'}">${exOk ? I('check') : ''}Bài code: ${exCnt.solved}/${exCnt.total} đạt</span>
+                  ${quizList.length ? `<span class="badge ${quizDone ? 'ok' : 'soft'}">${quizDone ? I('check') : ''}Câu hỏi nhanh: ${quizDone ? 'Đã làm' : 'Chưa làm'}</span>` : ''}
+                  ${exCnt.extraTotal ? `<span class="badge soft" title="Không bắt buộc">Luyện thêm: ${exCnt.extraSolved}/${exCnt.extraTotal}</span>` : ''}
+                </div>
+              </div>
+              <div class="row" style="gap:8px">
+                ${prevLesson ? `<a class="btn sm ghost" href="#/thuat-toan/bai/${encodeURIComponent(prevLesson.id)}">${I('chevron-left')}Bài trước</a>` : ''}
+                ${nextTarget ? `<a class="btn sm" href="${nextTarget.href}">Bài tiếp theo${I('arrow-right')}</a>` : ''}
+              </div>
+            </div>
+          </div>`;
+        }
+      }
+
+      function renderSectionHtml(sec, idx) {
+        if (sec.type === 'text') {
+          return `<div class="ktl-sec ktl-md">${C.renderSimpleMarkdown(sec.md)}</div>`;
+        }
+        if (sec.type === 'tip') {
+          return `<div class="ktl-callout ktl-tip">
+            <div class="ktl-callout-ic">${I('lightbulb')}</div>
+            <div class="ktl-callout-body ktl-md">${C.renderSimpleMarkdown(sec.md)}</div>
+          </div>`;
+        }
+        if (sec.type === 'warn') {
+          return `<div class="ktl-callout ktl-warn">
+            <div class="ktl-callout-ic">${I('circle-alert')}</div>
+            <div class="ktl-callout-body ktl-md">${C.renderSimpleMarkdown(sec.md)}</div>
+          </div>`;
+        }
+        if (sec.type === 'compare') {
+          const leftLbl = sec.leftLabel || 'Cách ngây thơ / dễ nhầm';
+          const rightLbl = sec.rightLabel || 'Cách tối ưu (C++17)';
+          return `<div class="card ktl-compare">
+            <div class="ktl-compare-grid">
+              <div class="ktl-compare-col">
+                <div class="ktl-compare-lbl">${esc(leftLbl)}</div>
+                <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.left, 'cpp')}</code></pre>
+              </div>
+              <div class="ktl-compare-col">
+                <div class="ktl-compare-lbl is-kt">${esc(rightLbl)}</div>
+                <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.right, 'cpp')}</code></pre>
+              </div>
+            </div>
+            ${sec.note ? `<div class="ktl-compare-note ktl-md">${C.renderSimpleMarkdown(sec.note)}</div>` : ''}
+          </div>`;
+        }
+        if (sec.type === 'example') {
+          exSecState[idx] = { code: sec.code, editing: false, running: false, result: null, editor: null };
+          return `<div class="card ktl-example" data-ca-exsec="${idx}">
+            <div class="ktl-example-head">
+              <b>${I('code-xml')}${esc(sec.title || 'Ví dụ C++17')}</b>
+              <span class="spacer"></span>
+              <button type="button" class="btn sm ghost" data-ca-exsec-act="copy:${idx}">${I('copy')}Sao chép</button>
+              <button type="button" class="btn sm ghost" data-ca-exsec-act="edit:${idx}">${I('pen-line')}Sửa thử</button>
+              <button type="button" class="btn sm primary" data-ca-exsec-act="run:${idx}">${I('play')}Chạy</button>
+            </div>
+            <div class="ktl-example-body" id="caExSecBody${idx}">
+              <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.code, 'cpp')}</code></pre>
+            </div>
+            <div class="ktl-example-out" id="caExSecOut${idx}"></div>
+          </div>`;
+        }
+        return '';
+      }
+
+      async function runExampleSection(idx) {
+        const st = exSecState[idx];
+        if (!st || st.running) return;
+        const ta = $('#caExSecTa' + idx);
+        if (ta) st.code = ta.value;
+        st.running = true;
+        const outEl = $('#caExSecOut' + idx);
+        const btn = view.querySelector(`[data-ca-exsec-act="run:${idx}"]`);
+        if (btn) { btn.disabled = true; btn.innerHTML = `${I('timer')}Đang chạy…`; }
+        if (outEl) {
+          outEl.innerHTML = `<div class="ktl-busy-box" style="margin:10px 14px"><div class="spinner"></div><div><b>${cppAlgoWarm ? 'Đang chạy ví dụ…' : 'Đang khởi động trình biên dịch C++17…'}</b></div></div>`;
+        }
+        try {
+          const r = await api('/cpp-algo/run', 'POST', { code: st.code, stdin: '' });
+          if (dead) return;
+          if (r && r.ok) cppAlgoWarm = true;
+          st.result = r;
+          if (st.editor && Array.isArray(r && r.diagnostics)) st.editor.setDiagnostics(r.diagnostics);
+        } catch (e) {
+          if (dead) return;
+          st.result = { ok: false, error: e.message || 'Không chạy được ví dụ' };
+        } finally {
+          st.running = false;
+          if (!dead) {
+            if (btn) { btn.disabled = false; btn.innerHTML = `${I('play')}Chạy`; }
+            if (outEl) outEl.innerHTML = `<div class="ktl-example-out-inner">${renderCppAlgoRunResultHtml(st.result)}</div>`;
+          }
+        }
+      }
+
+      function toggleEditExample(idx) {
+        const sec = (lesson.sections || [])[idx];
+        const st = exSecState[idx];
+        if (!sec || !st) return;
+        const bodyEl = $('#caExSecBody' + idx);
+        const editBtn = view.querySelector(`[data-ca-exsec-act="edit:${idx}"]`);
+        if (!bodyEl) return;
+        if (!st.editing) {
+          st.editing = true;
+          bodyEl.innerHTML = `<div class="ktl-example-edit-wrap">
+            <textarea id="caExSecTa${idx}" class="ktl-ta ktl-ta-sm" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+            <div class="row" style="margin-top:6px"><span class="small muted">Sửa code tự do rồi bấm <b>Chạy</b> (hoặc <code>Ctrl+Enter</code>).</span><span class="spacer"></span><button type="button" class="btn sm ghost" data-ca-exsec-act="reset:${idx}">${I('rotate-ccw')}Khôi phục ví dụ</button></div>
+          </div>`;
+          const ta = $('#caExSecTa' + idx);
+          ta.value = st.code;
+          ta.addEventListener('input', () => { st.code = ta.value; });
+          attachKotlinEditorKeys(ta, val => { st.code = val; }, () => runExampleSection(idx), () => st.editor);
+          if (window.CodeEditor) {
+            st.editor = window.CodeEditor.mount(ta, {
+              lang: 'cpp',
+              lintDelay: 1200,
+              lint: code => api('/lint', 'POST', { lang: 'cpp', code }).then(r => { if (r && r.ok) cppAlgoWarm = true; return r; }),
+            });
+            exampleEditors.push(st.editor);
+          }
+          if (editBtn) editBtn.innerHTML = `${I('eye')}Xem gọn`;
+        } else {
+          if (st.editor) {
+            try { st.editor.destroy(); } catch (err) { /* bỏ qua */ }
+            const pos = exampleEditors.indexOf(st.editor);
+            if (pos >= 0) exampleEditors.splice(pos, 1);
+            st.editor = null;
+          }
+          st.editing = false;
+          bodyEl.innerHTML = `<pre class="ktl-code-pre"><code>${highlightCodeReadOnly(st.code, 'cpp')}</code></pre>`;
+          if (editBtn) editBtn.innerHTML = `${I('pen-line')}Sửa thử`;
+        }
+      }
+
+      const prereqBanner = prereqs.length
+        ? `<div class="banner warn ktl-prereq-banner">${I('info')}<span>Gợi ý: nên ôn ${prereqs.map(p => `<a href="#/thuat-toan/bai/${encodeURIComponent(p.id)}" style="text-decoration:underline;font-weight:600">${esc(p.title)}</a>`).join(', ')} trước để nắm nền tảng (bạn vẫn học bài này bình thường).</span></div>`
+        : '';
+
+      view.innerHTML = page(`
+        <div class="game-head ktl-lesson-head">
+          <a class="btn ghost sm" href="#/thuat-toan">${I('chevron-left')}Xưởng Thuật toán C++</a>
+          <span class="badge soft">${esc(C.cppAlgoChapterLabel(chData.id))} · ${esc(chData.title)}</span>
+          <span class="spacer"></span>
+          <span class="badge soft">${I('clock')}~${lesson.minutes || 25} phút</span>
+          <span id="caLessonStBadge"></span>
+        </div>
+        <div class="page-head" style="margin-bottom:16px">
+          <h1>${esc(lesson.title)}</h1>
+        </div>
+        ${prereqBanner}
+        ${(lesson.goals && lesson.goals.length) ? `<div class="card card-pad ktl-goals-card">
+          <div class="ktl-goals-title">${I('target')}<b>Mục tiêu bài học</b></div>
+          <ul class="ktl-goals-list">${lesson.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+        </div>` : ''}
+        <div class="ktl-sections">${(lesson.sections || []).map(renderSectionHtml).join('')}</div>
+        ${exercises.length ? `<div class="section-title" style="margin-top:28px">${I('code-xml')}Bài tập thực hành (${exercises.length} bài · chấm g++ thật)</div>
+          <div class="ktl-ex-tabs" id="caExTabs"></div>
+          <div id="caExHost"></div>` : ''}
+        ${quizList.length ? `<div class="section-title" id="caQuizAnchor" style="margin-top:28px">${I('list-checks')}Câu hỏi nhanh (${quizList.length} câu)</div>
+          <div id="caQuizBox"></div>` : ''}
+        <div id="caDoneBox" style="margin-top:20px"></div>`, 'narrow');
+
+      renderHeaderBadge();
+      renderExerciseTabs();
+      mountActiveExercise();
+      renderQuizSection();
+      renderCompletionBar();
+
+      view.onclick = e => {
+        const cp = e.target.closest('[data-copy-cmd]');
+        if (cp) return copyTextToClipboard(cp.dataset.copyCmd, 'Đã sao chép lệnh cài đặt!');
+        const scrollQ = e.target.closest('[data-ca-scroll-quiz]');
+        if (scrollQ) {
+          e.preventDefault();
+          const el = $('#caQuizAnchor');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        const exTab = e.target.closest('[data-ca-ex-tab]');
+        if (exTab) {
+          const nextI = Number(exTab.dataset.caExTab);
+          if (Number.isInteger(nextI) && nextI >= 0 && nextI < exercises.length && nextI !== activeExIdx) {
+            activeExIdx = nextI;
+            renderExerciseTabs();
+            mountActiveExercise();
+          }
+          return;
+        }
+        const exSecBtn = e.target.closest('[data-ca-exsec-act]');
+        if (exSecBtn) {
+          const [act, rawIdx] = exSecBtn.dataset.caExsecAct.split(':');
+          const idx = Number(rawIdx);
+          if (act === 'copy') {
+            const st = exSecState[idx];
+            const sec = (lesson.sections || [])[idx];
+            return copyTextToClipboard((st && st.code) || (sec && sec.code) || '', 'Đã sao chép code ví dụ!');
+          }
+          if (act === 'run') return runExampleSection(idx);
+          if (act === 'edit') return toggleEditExample(idx);
+          if (act === 'reset') {
+            const sec = (lesson.sections || [])[idx];
+            const st = exSecState[idx];
+            if (sec && st) {
+              st.code = sec.code;
+              const ta = $('#caExSecTa' + idx);
+              if (ta) ta.value = sec.code;
+              if (st.editor) { st.editor.setDiagnostics([]); st.editor.refresh(); }
+            }
+            return;
+          }
+        }
+        const qAct = e.target.closest('[data-ca-quiz]');
+        if (qAct) {
+          const act = qAct.dataset.caQuiz;
+          if (act === 'review-wrong') {
+            const curSaved = ensureCppAlgoLab().quiz[lesson.id];
+            const curWrong = (curSaved && Array.isArray(curSaved.wrong)) ? curSaved.wrong.slice() : [];
+            if (curWrong.length) {
+              quizReviewWrong = true;
+              quizActiveIndices = curWrong;
+              quizPicks = {};
+            } else {
+              quizReviewWrong = false;
+              quizActiveIndices = null;
+            }
+            return renderQuizSection();
+          }
+          if (act === 'redo-all') {
+            quizReviewWrong = false;
+            quizActiveIndices = quizList.map((_, i) => i);
+            quizPicks = {};
+            return renderQuizSection();
+          }
+          if (act === 'cancel-review') {
+            quizReviewWrong = false;
+            quizActiveIndices = null;
+            quizPicks = {};
+            return renderQuizSection();
+          }
+        }
+        const qOpt = e.target.closest('[data-ca-qopt]');
+        if (qOpt) {
+          const [rawQi, rawOi] = qOpt.dataset.caQopt.split(':');
+          const qi = Number(rawQi), oi = Number(rawOi);
+          if (!Number.isInteger(qi) || !Number.isInteger(oi) || quizPicks[qi] !== undefined) return;
+          quizPicks[qi] = oi;
+          const isRight = oi === shuffledQuiz[qi].answer;
+          if (isRight) beepShort();
+
+          if (quizReviewWrong) {
+            const curSaved = ensureCppAlgoLab().quiz[lesson.id];
+            const curWrong = (curSaved && Array.isArray(curSaved.wrong)) ? curSaved.wrong.slice() : [];
+            if (isRight && curWrong.includes(qi)) {
+              const nextWrong = curWrong.filter(x => x !== qi);
+              const rec = C.cppAlgoRecordQuizResult(ensureCppAlgoLab(), lesson.id, nextWrong, quizList.length, { today: today() });
+              S.cppAlgoLab = rec.cppAlgoLab;
+              save();
+              toast('Chuẩn rồi! Đã gỡ câu này khỏi danh sách cần ôn.', 'ok');
+            }
+          } else {
+            const allDone = quizList.every((_, i) => quizPicks[i] !== undefined);
+            if (allDone) {
+              const wrongIndices = [];
+              quizList.forEach((_, i) => {
+                if (quizPicks[i] !== shuffledQuiz[i].answer) wrongIndices.push(i);
+              });
+              const rec = C.cppAlgoRecordQuizResult(ensureCppAlgoLab(), lesson.id, wrongIndices, quizList.length, { today: today() });
+              S.cppAlgoLab = rec.cppAlgoLab;
+              if (wrongIndices.length === 0) toast('Đúng hết ' + quizList.length + '/' + quizList.length + ' câu hỏi nhanh!', 'ok');
+              else toast('Đã ghi lại ' + wrongIndices.length + ' câu sai vào danh sách cần ôn.');
+              syncLessonCompletion();
+            }
+          }
+          renderQuizSection();
+          renderCompletionBar();
+        }
+      };
+
+      if (focusQuiz) {
+        const qa = $('#caQuizAnchor');
+        if (qa) setTimeout(() => qa.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
+    });
+  }
+
+  function viewCppAlgoProject(chapterId) {
+    ensureCppAlgoLab();
+    const cur = CPP_ALGO_CURRICULUM;
+    const chId = String(chapterId || '').trim();
+    if (!C.cppAlgoIsChapterId(chId)) {
+      view.innerHTML = page(`${head('Không tìm thấy thử thách', 'Thử thách chương này không tồn tại.', 'Xưởng Thuật toán C++')}<div class="card card-pad"><a class="btn primary" href="#/thuat-toan">Về Xưởng Thuật toán C++</a></div>`);
+      return;
+    }
+
+    let dead = false;
+    let exWidget = null;
+    onCleanup(() => {
+      dead = true;
+      if (exWidget) { exWidget.destroy(); exWidget = null; }
+    });
+
+    if (!cppAlgoWarm) checkCppAlgoStatus(true);
+    view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>Đang tải thử thách cuối chương…</p></div>`);
+
+    loadCppAlgoChapter(chId).then(chData => {
+      if (dead) return;
+      if (!chData || !chData.project) {
+        view.innerHTML = page(`${head('Chưa có thử thách', 'Chương "' + esc(chId) + '" chưa có thử thách cuối chương.', 'Xưởng Thuật toán C++')}<div class="card card-pad"><a class="btn primary" href="#/thuat-toan">Về Xưởng Thuật toán C++</a></div>`);
+        return;
+      }
+      const proj = chData.project;
+      const lab = ensureCppAlgoLab();
+      const unmet = (chData.lessons || []).filter(l => C.cppAlgoLessonStatus(l.id, lab, l) !== 'done');
+
+      const chapters = (cur && Array.isArray(cur.chapters)) ? cur.chapters : [];
+      const chIdx = chapters.findIndex(c => c && c.id === chId);
+      const nextCh = chapters.slice(chIdx + 1).find(c => c && c.ready && Array.isArray(c.lessons) && c.lessons.length);
+      const nextAfterAcceptHtml = nextCh
+        ? `<a class="btn sm primary" href="#/thuat-toan/bai/${encodeURIComponent(nextCh.lessons[0].id)}">Sang ${esc(nextCh.title)}: ${esc(nextCh.lessons[0].title)}${I('arrow-right')}</a>`
+        : `<a class="btn sm primary" href="#/thuat-toan">${I('trophy')}Về Xưởng Thuật toán C++</a>`;
+
+      const prereqBanner = unmet.length
+        ? `<div class="banner warn ktl-prereq-banner">${I('info')}<span>Gợi ý: bạn còn ${unmet.length} bài trong chương này chưa xong (${unmet.slice(0, 3).map(l => `<a href="#/thuat-toan/bai/${encodeURIComponent(l.id)}" style="text-decoration:underline;font-weight:600">${esc(l.title)}</a>`).join(', ')}${unmet.length > 3 ? '…' : ''}). Bạn vẫn có thể làm thử thách ngay nếu muốn.</span></div>`
+        : '';
+
+      view.innerHTML = page(`
+        <div class="game-head">
+          <a class="btn ghost sm" href="#/thuat-toan">${I('chevron-left')}Xưởng Thuật toán C++</a>
+          <span class="badge warn">${I('trophy')}${esc(C.cppAlgoChapterLabel(chData.id))} · Thử thách cuối chương</span>
+          <span class="spacer"></span>
+          <span class="small muted">${esc(chData.title)}</span>
+        </div>
+        <div class="page-head" style="margin-bottom:16px">
+          <h1>${esc(proj.title)}</h1>
+          <p>Tổng hợp kỹ thuật của chương <b>${esc(chData.title)}</b>, tự code bằng C++17 và chấm test thật với g++.</p>
+        </div>
+        ${prereqBanner}
+        <div id="caProjHost"></div>
+        <div class="row" style="margin-top:16px">
+          <a class="btn sm ghost" href="#/thuat-toan">${I('chevron-left')}Về bản đồ Xưởng Thuật toán C++</a>
+          ${nextCh ? `<span class="spacer"></span><a class="btn sm" href="#/thuat-toan/bai/${encodeURIComponent(nextCh.lessons[0].id)}">Chương tiếp theo: ${esc(nextCh.title)}${I('arrow-right')}</a>` : ''}
+        </div>`, 'narrow');
+
+      exWidget = mountCppAlgoExerciseWidget($('#caProjHost'), proj, {
+        chapterId: chId,
+        lessonTitle: chData.title,
+        isProject: true,
+        nextAfterAcceptHtml,
+        registerBeforeFlush: fn => onBeforeFlush(fn),
+        onAccepted: ({ firstSolve }) => {
+          if (firstSolve) progress('dsa', 1);
+          renderSidebar();
+        },
+      });
+    });
+  }
+
   // ================= REACT NATIVE (LÝ THUYẾT & TRẮC NGHIỆM UNICODE — ĐỢT T) =================
   const RN_KIND_VI = {
     component: 'Component',
@@ -22498,6 +24120,7 @@
       try { const r = await fetch('data/toeic-images/images.json', { cache: 'no-store' }); const im = await r.json(); IMAGES = (im && Array.isArray(im.images)) ? im : { note: '', images: [] }; } catch (e) { /* chưa có bộ ảnh TOEIC */ }
       try { const r = await fetch('data/wordlists/collocations.json', { cache: 'no-store' }); const co = await r.json(); if (co && Array.isArray(co.items)) COLLOCATIONS = co; } catch (e) { /* chưa có collocation */ }
       try { const r = await fetch('data/kotlin/curriculum.json', { cache: 'no-store' }); const kc = await r.json(); if (kc && Array.isArray(kc.chapters)) KOTLIN_CURRICULUM = kc; } catch (e) { /* chưa có Xưởng Kotlin */ }
+      try { const r = await fetch('data/cpp-algo/curriculum.json', { cache: 'no-store' }); const ac = await r.json(); if (ac && Array.isArray(ac.chapters)) CPP_ALGO_CURRICULUM = ac; } catch (e) { /* chưa có Xưởng Thuật toán C++ */ }
       try { const r = await fetch('data/project-flows.json', { cache: 'no-store' }); const pf = await r.json(); if (pf && Array.isArray(pf.projects)) PROJECT_FLOWS = pf; } catch (e) { /* chưa có luồng dự án */ }
       try { const r = await fetch('data/motorola-plan.json', { cache: 'no-store' }); if (r.ok) { const mp = await r.json(); if (mp && Array.isArray(mp.days)) MOTOROLA_PLAN = mp; } } catch (e) { /* chưa có kế hoạch Motorola */ }
       S.dsa = S.dsa || {};

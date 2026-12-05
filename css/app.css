@@ -9371,3 +9371,33 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
 
 /* Nhãn album trong danh sách từ (tên như "Phỏng vấn IT · Phép toán & cách đọc biểu thức") được xuống dòng, không tràn khung hẹp. */
 .word-row .title .badge { max-width: 100%; white-space: normal; }
+
+/* ==================== XƯỞNG THUẬT TOÁN C++ ==================== */
+.ca-diff-easy {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok-border);
+}
+.ca-diff-med {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+}
+.ca-complexity-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ca-banner-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 32%, var(--surface));
+  font-size: .9rem;
+}

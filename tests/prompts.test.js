@@ -2,7 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { BUFFER, TASKS } = require('../server/prompts.js');
+const { BUFFER, TASKS, cppAlgoUnsafe } = require('../server/prompts.js');
 
 let pass = 0;
 function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
@@ -1452,6 +1452,82 @@ t('vocab_quiz, word_explain, word_explain_batch, grade_sentence giữ ngữ cả
   assert.ok(gsTech.includes('technical interview') && gsTech.includes('technical IT term'));
   const gsPlain = TASKS.grade_sentence.prompt({ word: 'reimburse', pos: 'verb', meaning: 'hoàn tiền', sentence: 'We will reimburse you.' });
   assert.ok(gsPlain.includes('TOEIC Writing') && !gsPlain.includes('technical IT term'));
+});
+
+t('cpp_algo_variant: tier strong, kiểm tra bảo mật cppAlgoUnsafe và validate đủ test + 3 gợi ý', () => {
+  const spec = TASKS.cpp_algo_variant;
+  assert.strictEqual(spec.tier, 'strong');
+  assert.ok(cppAlgoUnsafe('#include <fstream>'));
+  assert.ok(cppAlgoUnsafe('system("dir");'));
+  assert.ok(cppAlgoUnsafe('popen("ls", "r");'));
+  assert.ok(cppAlgoUnsafe('remove("a.txt");'));
+  assert.ok(!cppAlgoUnsafe('a.erase(std::remove(a.begin(), a.end(), 0), a.end());'));
+  assert.ok(!cppAlgoUnsafe('v.remove(3);'));
+
+  const p = spec.prompt({
+    base: { title: 'Two Sum', difficulty: 'easy', level: 1, prompt: 'Tìm 2 số', starter: 'vector<int> twoSum(...){}', tests: [], solution: '...' },
+    lesson: { title: 'Hash Map', concepts: ['unordered_map'], goals: ['O(n)'] },
+    learned: ['vector', 'unordered_map'],
+    avoid: ['Bài cũ 1'],
+    retryNote: 'Compile error on line 2',
+  });
+  assert.ok(p.includes('Two Sum') && p.includes('Hash Map') && p.includes('Bài cũ 1') && p.includes('Compile error on line 2'));
+
+  const ok = spec.validate({
+    title: '  Pair Product ',
+    difficulty: 'medium',
+    prompt: ' Tìm cặp có tích bằng k ',
+    starter: 'vector<int> pairProd(const vector<int>& a, int k) { return {}; }',
+    solution: 'vector<int> pairProd(const vector<int>& a, int k) { return {0, 1}; }',
+    tests: [
+      { name: 't1', expr: 'pairProd({2, 3}, 6)', expect: '{0, 1}', compare: 'unordered' },
+      { name: 't2', expr: 'pairProd({1, 2}, 9)', expect: '{}', hidden: true },
+    ],
+    hints: ['h1', 'h2', 'h3'],
+  });
+  assert.strictEqual(ok.title, 'Pair Product');
+  assert.strictEqual(ok.difficulty, 'medium');
+  assert.strictEqual(ok.tests.length, 2);
+  assert.strictEqual(ok.tests[0].compare, 'unordered');
+  assert.strictEqual(ok.tests[1].hidden, true);
+  assert.strictEqual(ok.hints.length, 3);
+
+  assert.throws(() => spec.validate({ title: 'x', prompt: 'p', starter: 's', solution: 'sol', tests: [{ expr: 'f()', expect: '1' }], hints: ['a', 'b', 'c'] }));
+  assert.throws(() => spec.validate({ title: 'x', prompt: 'p', starter: 's', solution: 'sol', tests: [{ expr: 'f()', expect: '1' }, { expr: 'g()', expect: '2' }], hints: ['a', 'b'] }));
+  assert.throws(() => spec.validate({ title: 'x', prompt: 'p', starter: 'system("whoami");', solution: 'sol', tests: [{ expr: 'f()', expect: '1' }, { expr: 'g()', expect: '2' }], hints: ['a', 'b', 'c'] }));
+});
+
+t('cpp_algo_lab_review: tier strong, phân tích Big-O và không vượt phạm vi kiến thức đã học', () => {
+  const spec = TASKS.cpp_algo_lab_review;
+  assert.strictEqual(spec.tier, 'strong');
+  const p = spec.prompt({
+    lessonTitle: 'Two Pointers',
+    exerciseTitle: 'Two Sum Sorted',
+    prompt: 'Cho mảng đã sắp xếp...',
+    code: 'vector<int> f(const vector<int>& a, int t) { return {}; }',
+    learnedConcepts: ['two-pointers', 'const-ref'],
+  });
+  assert.ok(p.includes('Two Pointers') && p.includes('Two Sum Sorted') && p.includes('two-pointers'));
+
+  const ok = spec.validate({
+    time_complexity: ' O(n) ',
+    space_complexity: ' O(1) ',
+    praise_vi: '  Code gọn gàng! ',
+    tips_vi: ['Dùng const& rất chuẩn', 123, ' Kiểm tra a.empty() '],
+    improved_code: '  int f() { return 0; }\r\n',
+    interview_note_vi: '  Nhấn mạnh tính đơn điệu giúp giảm từ O(n^2) xuống O(n). ',
+  }, { code: 'fallback' });
+  assert.deepStrictEqual(ok, {
+    time_complexity: 'O(n)',
+    space_complexity: 'O(1)',
+    praise_vi: 'Code gọn gàng!',
+    tips_vi: ['Dùng const& rất chuẩn', 'Kiểm tra a.empty()'],
+    improved_code: 'int f() { return 0; }',
+    interview_note_vi: 'Nhấn mạnh tính đơn điệu giúp giảm từ O(n^2) xuống O(n).',
+  });
+  const fb = spec.validate({ praise_vi: 'Tốt' }, { code: 'int x() { return 1; }\r\n' });
+  assert.strictEqual(fb.improved_code, 'int x() { return 1; }');
+  assert.throws(() => spec.validate({ praise_vi: '   ' }, { code: 'x' }));
 });
 
 console.log(pass + ' test prompt đạt');

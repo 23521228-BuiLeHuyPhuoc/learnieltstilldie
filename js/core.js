@@ -579,6 +579,7 @@
     grammar_q: 4, grammar_done: 20, grammar_spot_ok: 4,
     dsa_easy: 35, dsa_medium: 50, dsa_try: 5,
     kotlin_lesson: 20, kotlin_quiz_ok: 5, kotlin_review: 30, kotlin_exercise: 15, kotlin_project: 50, kotlin_lesson_done: 25, roadmap_milestone: 35, project_mentor: 25,
+    cpp_algo_exercise: 15, cpp_algo_project: 50, cpp_algo_lesson_done: 25,
     rn_ok: 3, flow_order: 15, flow_retell: 25,
     speaking: 30, writing_q15: 35, writing_email: 40, writing_essay: 60, mock_test: 100, interview: 50, interview_q: 10, thesis: 40, full_day: 50,
   };
@@ -776,6 +777,10 @@
       const next = kotlinNextLesson(c.kotlinCurriculum, state.kotlinLab || c.kotlinLab);
       return next && next.id ? '#/kotlin/bai/' + encodeURIComponent(next.id) : '#/kotlin';
     }
+    if (r === 'thuat-toan' || r === 'cpp-algo') {
+      const next = cppAlgoNextLesson(c.cppAlgoCurriculum, state.cppAlgoLab || c.cppAlgoLab);
+      return next && next.id ? '#/thuat-toan/bai/' + encodeURIComponent(next.id) : '#/thuat-toan';
+    }
     return '#/';
   }
   // Tính lại dòng detail động cho từng bước mỗi khi vẽ trang Hôm nay (không dùng chữ cố định lúc sáng).
@@ -969,11 +974,12 @@
       : toeicReviewList(state.attempts, null, k).filter(x => (x.type === 'redo' ? dayKey(x.att.t) !== k : !(x.srs && x.srs.day === k))).length;
     const rn = (en.rn_quiz === false || skip('rn')) ? 0 : rnQuizDueCount(state.rnQuiz, k);
     const flows = (set.enabledTracks && set.enabledTracks.flows === false) ? 0 : flowDueCount(state.flows, k);
-    return { interview, dsa, kotlin, toeic, rn, flows, total: interview + dsa + kotlin + toeic + rn + flows };
+    const cppAlgo = en.dsa === false ? 0 : cppAlgoReviewList(state.cppAlgoLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
+    return { interview, dsa, kotlin, toeic, rn, flows, cppAlgo, total: interview + dsa + kotlin + toeic + rn + flows + cppAlgo };
   }
   function planReviewParts(rc) {
     const r = rc || {};
-    return [['Phỏng vấn', r.interview], ['DSA', r.dsa], ['Kotlin', r.kotlin], ['TOEIC', r.toeic], ['React Native', r.rn], ['Luồng dự án', r.flows]]
+    return [['Phỏng vấn', r.interview], ['DSA', r.dsa], ['Thuật toán C++', r.cppAlgo], ['Kotlin', r.kotlin], ['TOEIC', r.toeic], ['React Native', r.rn], ['Luồng dự án', r.flows]]
       .filter(x => Number(x[1]) > 0).map(x => x[0] + ' ' + x[1]);
   }
   function buildJobStep(kind, ctx, pool, planDate) {
@@ -1459,7 +1465,7 @@
     if (!day || day.rerolled || !Array.isArray(day.quests)) return day;
     let ctx = null;
     if (ctxOrEnabled && typeof ctxOrEnabled === 'object') {
-      const hasCtxKey = ['settings', 'roadmap', 'state', 'vocab', 'today', 'earlyTracks', 'enabledTracks', 'grammarTopics', 'thesisSummary', 'thesisNext', 'kotlinCurriculum', 'kotlinLab', 'motorolaPlan'].some(k => Object.prototype.hasOwnProperty.call(ctxOrEnabled, k));
+      const hasCtxKey = ['settings', 'roadmap', 'state', 'vocab', 'today', 'earlyTracks', 'enabledTracks', 'grammarTopics', 'thesisSummary', 'thesisNext', 'kotlinCurriculum', 'kotlinLab', 'cppAlgoCurriculum', 'cppAlgoLab', 'motorolaPlan'].some(k => Object.prototype.hasOwnProperty.call(ctxOrEnabled, k));
       ctx = hasCtxKey ? ctxOrEnabled : { enabledTracks: ctxOrEnabled };
     }
     let changed = false;
@@ -6477,6 +6483,439 @@
     };
   }
 
+  // ---------------- Xưởng Thuật toán C++ (#/thuat-toan) ----------------
+  function blankCppAlgoLab() {
+    return { lessons: {}, exercises: {}, quiz: {}, drafts: {}, reviews: {}, days: [] };
+  }
+
+  function normalizeCppAlgoLab(raw) {
+    const r = (raw && typeof raw === 'object') ? raw : {};
+    const daysSet = new Set();
+    if (Array.isArray(r.days)) {
+      r.days.forEach(d => { if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) daysSet.add(d); });
+    }
+    const drafts = {};
+    if (r.drafts && typeof r.drafts === 'object' && !Array.isArray(r.drafts)) {
+      Object.keys(r.drafts).forEach(k => {
+        if (typeof r.drafts[k] === 'string') drafts[k] = r.drafts[k];
+      });
+    }
+    return {
+      lessons: (r.lessons && typeof r.lessons === 'object' && !Array.isArray(r.lessons)) ? Object.assign({}, r.lessons) : {},
+      exercises: (r.exercises && typeof r.exercises === 'object' && !Array.isArray(r.exercises)) ? Object.assign({}, r.exercises) : {},
+      quiz: (r.quiz && typeof r.quiz === 'object' && !Array.isArray(r.quiz)) ? Object.assign({}, r.quiz) : {},
+      drafts,
+      reviews: (r.reviews && typeof r.reviews === 'object' && !Array.isArray(r.reviews)) ? Object.assign({}, r.reviews) : {},
+      days: Array.from(daysSet).sort(),
+    };
+  }
+
+  function cppAlgoIsChapterId(id) { return /^c\d{2}$/.test(String(id || '').trim()); }
+  function cppAlgoChapterIdOf(id) {
+    const m = String(id || '').trim().match(/^(c\d{2})(?:-|$)/);
+    return m ? m[1] : '';
+  }
+  function cppAlgoIsExerciseId(id) { return /^c\d{2}-(l\d{2}-e\d+|project)$/.test(String(id || '')); }
+  function cppAlgoIsVariantId(id) { return /^c\d{2}-l\d{2}-e\d+-bt\d+$/.test(String(id || '')); }
+  function cppAlgoVariantBaseId(id) { return (String(id || '').match(/^(c\d{2}-l\d{2}-e\d+)-bt\d+$/) || [])[1] || ''; }
+  function cppAlgoChapterLabel(id) {
+    const m = String(id || '').trim().match(/^c(\d{2})$/);
+    return m ? ('Chương ' + Number(m[1])) : String(id || '').toUpperCase();
+  }
+  function cppAlgoIsExerciseDone(entry) {
+    if (!entry || typeof entry !== 'object') return false;
+    return entry.status === 'done' || entry.status === 'solved' || entry.status === 'accepted' || Boolean(entry.solvedAt);
+  }
+  function cppAlgoHasMain(code) {
+    const stripped = String(code || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    return /\bint\s+main\s*\(/.test(stripped);
+  }
+
+  function cppAlgoReadyLessons(curriculum) {
+    const out = [];
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    chapters.forEach((ch, chIdx) => {
+      if (!ch || !ch.ready) return;
+      (Array.isArray(ch.lessons) ? ch.lessons : []).forEach((l, lIdx) => {
+        if (!l || !l.id || l.ready === false) return;
+        out.push(Object.assign({}, l, {
+          chapterId: ch.id,
+          chapterTitle: ch.title || ch.id,
+          chapterIndex: chIdx,
+          lessonIndex: lIdx,
+          part: ch.part || 'core',
+        }));
+      });
+    });
+    return out;
+  }
+
+  function cppAlgoFindLesson(curriculum, lessonId) {
+    const id = String(lessonId || '').trim();
+    if (!id) return null;
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    for (let i = 0; i < chapters.length; i++) {
+      const ch = chapters[i];
+      if (!ch || !Array.isArray(ch.lessons)) continue;
+      for (let j = 0; j < ch.lessons.length; j++) {
+        const l = ch.lessons[j];
+        if (l && l.id === id) {
+          return Object.assign({}, l, { chapterId: ch.id, chapterTitle: ch.title || ch.id, ready: Boolean(ch.ready && l.ready !== false), part: ch.part || 'core' });
+        }
+      }
+    }
+    return null;
+  }
+
+  function cppAlgoLessonExercisesCount(lessonId, cppAlgoLab, fullLesson) {
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const id = String(lessonId || '').trim();
+    if (fullLesson && Array.isArray(fullLesson.exercises)) {
+      const all = fullLesson.exercises.filter(Boolean);
+      const core = all.filter(ex => !ex.extra);
+      const extra = all.filter(ex => ex.extra);
+      const done = ex => cppAlgoIsExerciseDone(lab.exercises[ex.id]);
+      return { solved: core.filter(done).length, total: core.length, extraSolved: extra.filter(done).length, extraTotal: extra.length };
+    }
+    const prefix = id + '-e';
+    let solved = 0;
+    Object.keys(lab.exercises).forEach(k => {
+      if (k.startsWith(prefix) && !cppAlgoIsVariantId(k) && cppAlgoIsExerciseDone(lab.exercises[k])) solved++;
+    });
+    return { solved, total: null };
+  }
+
+  function cppAlgoCheckLessonDone(fullLesson, cppAlgoLab) {
+    if (!fullLesson || !fullLesson.id) return false;
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const exs = (Array.isArray(fullLesson.exercises) ? fullLesson.exercises : []).filter(ex => !(ex && ex.extra));
+    if (!exs.every(ex => ex && cppAlgoIsExerciseDone(lab.exercises[ex.id]))) return false;
+    const quizList = Array.isArray(fullLesson.quiz) ? fullLesson.quiz : [];
+    if (!quizList.length) return true;
+    const qRec = lab.quiz[fullLesson.id];
+    return Boolean(qRec && Number(qRec.total) >= quizList.length);
+  }
+
+  function cppAlgoLessonStatus(lessonId, cppAlgoLab, fullLesson) {
+    const id = String(lessonId || '').trim();
+    if (!id) return 'todo';
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    if (fullLesson && cppAlgoCheckLessonDone(fullLesson, lab)) return 'done';
+    const rec = lab.lessons[id];
+    if (rec && rec.status === 'done') return 'done';
+    if (rec && (rec.status === 'in_progress' || rec.startedAt)) return 'in_progress';
+    const prefix = id + '-e';
+    const hasExActivity = Object.keys(lab.exercises).some(k => {
+      if (!k.startsWith(prefix)) return false;
+      const e = lab.exercises[k];
+      return e && (cppAlgoIsExerciseDone(e) || (Number(e.attempts) || 0) > 0 || (Number(e.hintsShown) || 0) > 0);
+    });
+    if (hasExActivity) return 'in_progress';
+    const qRec = lab.quiz[id];
+    if (qRec && Number(qRec.total) > 0) return 'in_progress';
+    const hasDraft = Object.keys(lab.drafts).some(k => k.startsWith(prefix) && typeof lab.drafts[k] === 'string' && Boolean(lab.drafts[k].trim()));
+    if (hasDraft) return 'in_progress';
+    return 'todo';
+  }
+
+  function cppAlgoNextLesson(curriculum, cppAlgoLab) {
+    const ready = cppAlgoReadyLessons(curriculum);
+    for (let i = 0; i < ready.length; i++) {
+      if (cppAlgoLessonStatus(ready[i].id, cppAlgoLab) !== 'done') return ready[i];
+    }
+    return null;
+  }
+
+  function cppAlgoNextAfterLesson(curriculum, lessonId) {
+    const id = String(lessonId || '').trim();
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    for (let i = 0; i < chapters.length; i++) {
+      const ch = chapters[i];
+      if (!ch || !ch.ready || !Array.isArray(ch.lessons)) continue;
+      const idx = ch.lessons.findIndex(l => l && l.id === id);
+      if (idx < 0) continue;
+      if (idx + 1 < ch.lessons.length) {
+        const nl = ch.lessons[idx + 1];
+        return { kind: 'lesson', id: nl.id, title: nl.title, href: '#/thuat-toan/bai/' + encodeURIComponent(nl.id) };
+      }
+      if (ch.project && ch.project.id) {
+        return { kind: 'project', id: ch.id, title: ch.project.title || ('Thử thách chương ' + ch.id), href: '#/thuat-toan/project/' + encodeURIComponent(ch.id) };
+      }
+      for (let j = i + 1; j < chapters.length; j++) {
+        const nch = chapters[j];
+        if (nch && nch.ready && Array.isArray(nch.lessons) && nch.lessons.length) {
+          const fl = nch.lessons[0];
+          return { kind: 'lesson', id: fl.id, title: fl.title, href: '#/thuat-toan/bai/' + encodeURIComponent(fl.id) };
+        }
+      }
+      return null;
+    }
+    return null;
+  }
+
+  function cppAlgoUnmetPrereqs(lesson, curriculum, cppAlgoLab) {
+    const prereqs = (lesson && Array.isArray(lesson.prereq)) ? lesson.prereq : [];
+    const out = [];
+    prereqs.forEach(pid => {
+      if (!pid || cppAlgoLessonStatus(pid, cppAlgoLab) === 'done') return;
+      const found = cppAlgoFindLesson(curriculum, pid);
+      out.push({ id: pid, title: found ? found.title : pid });
+    });
+    return out;
+  }
+
+  function cppAlgoChapterStats(chapter, cppAlgoLab, chapterData) {
+    const ch = chapter || {};
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const lessons = Array.isArray(ch.lessons) ? ch.lessons : [];
+    const fullLessons = (chapterData && Array.isArray(chapterData.lessons)) ? chapterData.lessons : [];
+    const fullById = new Map(fullLessons.map(l => [l.id, l]));
+    let doneLessons = 0, inProgressLessons = 0, exercisesSolved = 0;
+    let exercisesTotal = fullLessons.length ? 0 : null;
+    lessons.forEach(l => {
+      if (!l || !l.id) return;
+      const fl = fullById.get(l.id) || null;
+      const st = ch.ready ? cppAlgoLessonStatus(l.id, lab, fl) : 'todo';
+      if (st === 'done') doneLessons++;
+      else if (st === 'in_progress') inProgressLessons++;
+      const exCnt = cppAlgoLessonExercisesCount(l.id, lab, fl);
+      exercisesSolved += exCnt.solved;
+      if (exercisesTotal !== null && exCnt.total !== null) exercisesTotal += exCnt.total;
+    });
+    const hasProject = Boolean(ch.project && ch.project.id);
+    const projectDone = hasProject && cppAlgoIsExerciseDone(lab.exercises[ch.project.id]);
+    const totalLessons = lessons.length;
+    const pct = totalLessons > 0 ? Math.round((100 * doneLessons) / totalLessons) : 0;
+    return {
+      id: ch.id || '', ready: Boolean(ch.ready),
+      totalLessons, doneLessons, inProgressLessons,
+      exercisesSolved, exercisesTotal,
+      hasProject, projectDone, pct,
+    };
+  }
+
+  function cppAlgoLearnedConcepts(curriculum, cppAlgoLab) {
+    const ready = cppAlgoReadyLessons(curriculum);
+    const seen = new Set();
+    const out = [];
+    ready.forEach(l => {
+      if (cppAlgoLessonStatus(l.id, cppAlgoLab) !== 'done') return;
+      (Array.isArray(l.concepts) ? l.concepts : []).forEach(c => {
+        const s = String(c || '').trim();
+        if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+      });
+    });
+    return out;
+  }
+
+  function cppAlgoConceptsForReview(curriculum, cppAlgoLab, targetId) {
+    const base = cppAlgoLearnedConcepts(curriculum, cppAlgoLab);
+    const seen = new Set(base);
+    const out = base.slice();
+    const addConcepts = list => {
+      (Array.isArray(list) ? list : []).forEach(c => {
+        const s = String(c || '').trim();
+        if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+      });
+    };
+    const id = String(targetId || '').trim();
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    const chMatch = chapters.find(c => c && (c.id === id || (c.project && c.project.id === id)));
+    if (chMatch) { (chMatch.lessons || []).forEach(l => addConcepts(l && l.concepts)); return out; }
+    const lesson = cppAlgoFindLesson(curriculum, id);
+    if (lesson) addConcepts(lesson.concepts);
+    return out;
+  }
+
+  function cppAlgoLabStreak(cppAlgoLab, today) {
+    const k = today || dayKey();
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const set = new Set(lab.days);
+    const addTs = v => {
+      if (!v) return;
+      if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { set.add(v); return; }
+      const num = typeof v === 'number' ? v : Date.parse(v);
+      if (Number.isFinite(num) && num > 0) set.add(dayKey(num));
+    };
+    Object.values(lab.lessons).forEach(l => { if (l && l.doneAt) addTs(l.doneAt); });
+    Object.values(lab.exercises).forEach(e => { if (e && e.solvedAt) addTs(e.solvedAt); });
+    const validDays = Array.from(set).filter(d => d <= k).sort();
+    const lastDay = validDays.length ? validDays[validDays.length - 1] : null;
+    const activeToday = set.has(k);
+    let count = 0;
+    let cursor = activeToday ? k : (set.has(addDays(k, -1)) ? addDays(k, -1) : null);
+    while (cursor && set.has(cursor)) { count++; cursor = addDays(cursor, -1); }
+    return { count, activeToday, lastDay, totalDays: validDays.length };
+  }
+
+  function cppAlgoLabStats(curriculum, cppAlgoLab, today, chapterMap) {
+    const k = today || dayKey();
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const chapters = (curriculum && Array.isArray(curriculum.chapters)) ? curriculum.chapters : [];
+    const chMap = (chapterMap && typeof chapterMap === 'object') ? chapterMap : {};
+    let readyChapters = 0, readyLessons = 0, doneLessons = 0, totalLessonsAll = 0, projectsSolved = 0, readyProjects = 0;
+    chapters.forEach(ch => {
+      if (!ch) return;
+      const lessons = Array.isArray(ch.lessons) ? ch.lessons : [];
+      totalLessonsAll += lessons.length;
+      if (!ch.ready) return;
+      readyChapters++;
+      const st = cppAlgoChapterStats(ch, lab, chMap[ch.id]);
+      readyLessons += st.totalLessons;
+      doneLessons += st.doneLessons;
+      if (st.hasProject) { readyProjects++; if (st.projectDone) projectsSolved++; }
+    });
+    const exercisesSolved = Object.keys(lab.exercises).filter(id => !id.endsWith('-project') && !cppAlgoIsVariantId(id) && cppAlgoIsExerciseDone(lab.exercises[id])).length;
+    const concepts = cppAlgoLearnedConcepts(curriculum, lab);
+    const streak = cppAlgoLabStreak(lab, k);
+    const wrongQuizLessons = [];
+    let wrongQuizCount = 0;
+    Object.keys(lab.quiz).forEach(lid => {
+      const q = lab.quiz[lid];
+      const wrong = (q && Array.isArray(q.wrong)) ? q.wrong.filter(n => Number.isInteger(n) && n >= 0) : [];
+      if (!wrong.length) return;
+      const l = cppAlgoFindLesson(curriculum, lid);
+      wrongQuizCount += wrong.length;
+      wrongQuizLessons.push({ lessonId: lid, title: l ? l.title : lid, count: wrong.length, wrong: wrong.slice() });
+    });
+    return {
+      readyChapters, totalChapters: chapters.length,
+      readyLessons, doneLessons, totalLessonsAll,
+      exercisesSolved, projectsSolved, readyProjects,
+      streak, conceptsCount: concepts.length, concepts,
+      wrongQuizCount, wrongQuizLessons,
+    };
+  }
+
+  function cppAlgoSrsOf(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    if (entry.srs && entry.srs.box) return entry.srs;
+    if (!cppAlgoIsExerciseDone(entry) || !entry.solvedAt) return null;
+    return srsRecord(null, kotlinSolveQuality(entry.attempts, entry.hintsShown, false), dayKey(entry.solvedAt));
+  }
+
+  function cppAlgoRecordExerciseResult(cppAlgoLab, exerciseId, opts) {
+    const o = opts || {};
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const id = String(exerciseId || '').trim();
+    if (!id) return { cppAlgoLab: lab, entry: null, firstSolve: false };
+    const now = Number(o.now) || Date.now();
+    const k = o.today || dayKey(now);
+    const prev = (lab.exercises[id] && typeof lab.exercises[id] === 'object') ? lab.exercises[id] : {};
+    const wasDone = cppAlgoIsExerciseDone(prev);
+    const accepted = Boolean(o.accepted);
+    const nextEntry = {
+      status: accepted || wasDone ? 'done' : 'attempted',
+      attempts: (Number(prev.attempts) || 0) + 1,
+      solvedAt: wasDone ? prev.solvedAt : (accepted ? now : null),
+      hintsShown: Math.max(0, Number(o.hintsShown !== undefined ? o.hintsShown : prev.hintsShown) || 0),
+    };
+    const tries = (Number(prev.tries) || 0) + 1;
+    const saw = Boolean(o.sawSolution || prev.sawSolution);
+    if (accepted) {
+      const prevSrs = cppAlgoSrsOf(prev);
+      nextEntry.srs = prevSrs && prevSrs.day === k && prev.srs ? prev.srs : srsRecord(prev.srs && prev.srs.box ? prev.srs : (wasDone ? prevSrs : null), kotlinSolveQuality(tries, nextEntry.hintsShown, saw), k);
+      nextEntry.tries = 0;
+      nextEntry.sawSolution = false;
+    } else {
+      if (prev.srs) nextEntry.srs = prev.srs;
+      nextEntry.tries = tries;
+      nextEntry.sawSolution = saw;
+    }
+    const nextExercises = Object.assign({}, lab.exercises, { [id]: nextEntry });
+    const nextDays = accepted ? kotlinAddActiveDay(lab.days, k) : lab.days;
+    return {
+      cppAlgoLab: Object.assign({}, lab, { exercises: nextExercises, days: nextDays }),
+      entry: nextEntry,
+      firstSolve: accepted && !wasDone,
+    };
+  }
+
+  function cppAlgoRecordQuizResult(cppAlgoLab, lessonId, wrongIndices, total, opts) {
+    const o = opts || {};
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const id = String(lessonId || '').trim();
+    const tot = Math.max(0, Math.round(Number(total) || 0));
+    if (!id || tot <= 0) return { cppAlgoLab: lab, quiz: null };
+    const now = Number(o.now) || Date.now();
+    const k = o.today || dayKey(now);
+    const wrong = Array.from(new Set((Array.isArray(wrongIndices) ? wrongIndices : []).filter(i => Number.isInteger(i) && i >= 0 && i < tot))).sort((a, b) => a - b);
+    const rec = { correct: Math.max(0, tot - wrong.length), total: tot, wrong };
+    const nextQuiz = Object.assign({}, lab.quiz, { [id]: rec });
+    return {
+      cppAlgoLab: Object.assign({}, lab, { quiz: nextQuiz, days: kotlinAddActiveDay(lab.days, k) }),
+      quiz: rec,
+    };
+  }
+
+  function cppAlgoSyncLessonStatus(cppAlgoLab, fullLesson, opts) {
+    const o = opts || {};
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    if (!fullLesson || !fullLesson.id) return { cppAlgoLab: lab, status: 'todo', justDone: false };
+    const id = fullLesson.id;
+    const now = Number(o.now) || Date.now();
+    const k = o.today || dayKey(now);
+    const prev = (lab.lessons[id] && typeof lab.lessons[id] === 'object') ? lab.lessons[id] : {};
+    const prevDone = prev.status === 'done';
+    const isDoneNow = cppAlgoCheckLessonDone(fullLesson, lab);
+    if (isDoneNow) {
+      const nextRec = { status: 'done', startedAt: prev.startedAt || now, doneAt: prev.doneAt || now };
+      const nextLessons = Object.assign({}, lab.lessons, { [id]: nextRec });
+      return {
+        cppAlgoLab: Object.assign({}, lab, { lessons: nextLessons, days: kotlinAddActiveDay(lab.days, k) }),
+        status: 'done',
+        justDone: !prevDone,
+      };
+    }
+    if (o.markStarted && !prevDone) {
+      const nextRec = { status: 'in_progress', startedAt: prev.startedAt || now, doneAt: null };
+      const nextLessons = Object.assign({}, lab.lessons, { [id]: nextRec });
+      return { cppAlgoLab: Object.assign({}, lab, { lessons: nextLessons }), status: 'in_progress', justDone: false };
+    }
+    return { cppAlgoLab: lab, status: cppAlgoLessonStatus(id, lab, fullLesson), justDone: false };
+  }
+
+  function cppAlgoReviewList(cppAlgoLab, lessonsById, today) {
+    const k = today || dayKey();
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const L = lessonsById || {};
+    const out = [];
+    Object.keys(lab.exercises).forEach(id => {
+      const lessonId = (id.match(/^(c\d{2}-l\d{2})-e\d+$/) || [])[1];
+      if (!lessonId) return;
+      const srs = cppAlgoSrsOf(lab.exercises[id]);
+      const reason = srsReviewReason(srs, k);
+      if (reason) out.push({ type: 'exercise', id, lessonId, lesson: L[lessonId] || null, srs, reason });
+    });
+    Object.keys(lab.quiz).forEach(lessonId => {
+      const q = lab.quiz[lessonId];
+      const wrong = q && Array.isArray(q.wrong) ? q.wrong.length : 0;
+      if (wrong) out.push({ type: 'quiz', id: lessonId + '#quiz', lessonId, lesson: L[lessonId] || null, wrong, srs: null, reason: 'cau-sai' });
+    });
+    return out.sort(srsSort);
+  }
+
+  function cppAlgoReviewSibling(lessonExercises, cppAlgoLab, baseId) {
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const list = (Array.isArray(lessonExercises) ? lessonExercises : []).filter(ex => ex && ex.id !== baseId);
+    const base = (lessonExercises || []).find(ex => ex && ex.id === baseId);
+    const lv = base ? Number(base.level) || 1 : 1;
+    const todo = list.filter(ex => !cppAlgoIsExerciseDone(lab.exercises[ex.id]));
+    todo.sort((a, b) => Math.abs((Number(a.level) || 1) - lv) - Math.abs((Number(b.level) || 1) - lv));
+    return todo[0] || null;
+  }
+
+  function cppAlgoRecordReview(cppAlgoLab, baseId, quality, today) {
+    const lab = normalizeCppAlgoLab(cppAlgoLab);
+    const k = today || dayKey();
+    const prev = (lab.exercises[baseId] && typeof lab.exercises[baseId] === 'object') ? lab.exercises[baseId] : null;
+    if (!prev) return lab;
+    const cur = cppAlgoSrsOf(prev);
+    if (cur && cur.day === k && prev.srs) return lab;
+    const next = Object.assign({}, prev, { srs: srsRecord(cur, quality, k) });
+    return Object.assign({}, lab, { exercises: Object.assign({}, lab.exercises, { [baseId]: next }) });
+  }
+
   // ---------------- Xưởng Kotlin Phần 2 (Android, đợt O) ----------------
   function androidForegroundOk(pkg, packagePrefix) {
     const p = String(pkg || '').trim();
@@ -8186,6 +8625,7 @@
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,
     renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsChapterId, kotlinChapterIdOf, kotlinIsExerciseId, kotlinChapterLabel, kotlinLessonForMilestone, kotlinIsAndroidPart, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
+    blankCppAlgoLab, normalizeCppAlgoLab, cppAlgoIsChapterId, cppAlgoChapterIdOf, cppAlgoIsExerciseId, cppAlgoIsVariantId, cppAlgoVariantBaseId, cppAlgoChapterLabel, cppAlgoIsExerciseDone, cppAlgoHasMain, cppAlgoReadyLessons, cppAlgoFindLesson, cppAlgoLessonExercisesCount, cppAlgoCheckLessonDone, cppAlgoLessonStatus, cppAlgoNextLesson, cppAlgoNextAfterLesson, cppAlgoUnmetPrereqs, cppAlgoChapterStats, cppAlgoLearnedConcepts, cppAlgoConceptsForReview, cppAlgoLabStreak, cppAlgoLabStats, cppAlgoSrsOf, cppAlgoRecordExerciseResult, cppAlgoRecordQuizResult, cppAlgoSyncLessonStatus, cppAlgoReviewList, cppAlgoReviewSibling, cppAlgoRecordReview,
     androidForegroundOk, androidCheckSummary,
     parseUnifiedDiff, fixbotContext,
     VOCAB_PROMPT_KINDS, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,

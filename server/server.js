@@ -16,6 +16,7 @@ const Wordlists = require('./wordlists.js');
 const ItVocab = require('./it-vocab.js');
 const Dsa = require('./dsa.js');
 const CppRunner = require('./cpp-runner.js');
+const CppAlgoRunner = require('./cpp-algo-runner.js');
 const Content = require('./content.js');
 const Lint = require('./lint.js');
 const KotlinRunner = require('./kotlin-runner.js');
@@ -27,6 +28,7 @@ const KhoDe = require('./kho-de.js');
 const Thesis = require('./thesis.js');
 const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
 const { KotlinVariants } = require('./kotlin-variants.js');
+const { CppAlgoVariants } = require('./cpp-algo-variants.js');
 const Phone = require('./phone.js');
 let fixbot = null;   // chatbot sửa app, tạo sau khi có cài đặt
 
@@ -608,6 +610,28 @@ function findKotlinExercise(id) {
   for (const l of ch.lessons || []) for (const ex of l.exercises || []) if (ex.id === id) return ex;
   return null;
 }
+
+// ---------- Xưởng Thuật toán C++: bài ôn biến thể và tra bài tập ----------
+const cppAlgoVariants = new CppAlgoVariants({
+  userDir: USER,
+  readLesson: lessonId => {
+    const ch = readStaticJson(path.join('data', 'cpp-algo', 'lessons', String(lessonId).slice(0, 3) + '.json'));
+    const lesson = ch && (ch.lessons || []).find(l => l.id === lessonId);
+    return lesson ? { lesson, chapter: ch } : null;
+  },
+  curriculum: () => readStaticJson(path.join('data', 'cpp-algo', 'curriculum.json')),
+  generate: input => ai.enqueue({ kind: 'cpp_algo_variant', tier: TASKS.cpp_algo_variant.tier, priority: 'high', prompt: TASKS.cpp_algo_variant.prompt(input), validate: out => TASKS.cpp_algo_variant.validate(out, input) }),
+  run: t => CppAlgoRunner.runExercise(t, { gppPath: settings.gppPath }),
+});
+function findCppAlgoExercise(id) {
+  if (Core.cppAlgoIsVariantId(id)) return cppAlgoVariants.get(id);
+  if (!Core.cppAlgoIsExerciseId(id)) return null;
+  const ch = readStaticJson(path.join('data', 'cpp-algo', 'lessons', Core.cppAlgoChapterIdOf(id) + '.json'));
+  if (!ch) return null;
+  if (ch.project && ch.project.id === id) return ch.project;
+  for (const l of ch.lessons || []) for (const ex of l.exercises || []) if (ex.id === id) return ex;
+  return null;
+}
 function readStaticJson(rel) {
   try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch (e) { return null; }
 }
@@ -1172,6 +1196,29 @@ async function api(req, res, pathname, query) {
     const ex = findKotlinExercise(String(b.exerciseId || ''));
     if (!ex) return send(res, 404, { ok: false, error: 'Không tìm thấy bài tập ' + String(b.exerciseId || '') });
     try { return send(res, 200, await KotlinRunner.runExercise({ code: String(b.code || ''), tests: ex.tests }, { kotlinHome: settings.kotlinHome })); }
+    catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  // ---------- Xưởng Thuật toán C++ ----------
+  if (pathname === '/api/cpp-algo/status' && m === 'GET') {
+    if (query.get('warm') === '1') CppAlgoRunner.warmUp({ gppPath: settings.gppPath });
+    return send(res, 200, await CppAlgoRunner.status({ gppPath: settings.gppPath }));
+  }
+  if (pathname === '/api/cpp-algo/run' && m === 'POST') {
+    const b = await readBody(req);
+    try { return send(res, 200, await CppAlgoRunner.runProgram(String(b.code || ''), { gppPath: settings.gppPath, stdin: String(b.stdin || '') })); }
+    catch (e) { return send(res, 400, { ok: false, error: e.message }); }
+  }
+  if (pathname === '/api/cpp-algo/variant' && m === 'GET') {
+    const solved = String(query.get('solved') || '').split(',').filter(x => Core.cppAlgoIsVariantId(x));
+    try { return send(res, 200, await cppAlgoVariants.variantFor(String(query.get('ex') || ''), { fresh: query.get('fresh') === '1', solvedIds: solved })); }
+    catch (e) { return send(res, e.status || 500, { error: e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi thử lại.' : e.message }); }
+  }
+  if (pathname === '/api/cpp-algo/check' && m === 'POST') {
+    // Chấm bài tập theo id: test lấy từ data/cpp-algo/lessons trên máy, không nhận test từ trình duyệt.
+    const b = await readBody(req);
+    const ex = findCppAlgoExercise(String(b.exerciseId || ''));
+    if (!ex) return send(res, 404, { ok: false, error: 'Không tìm thấy bài tập ' + String(b.exerciseId || '') });
+    try { return send(res, 200, await CppAlgoRunner.runExercise({ code: String(b.code || ''), tests: ex.tests }, { gppPath: settings.gppPath })); }
     catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
   // ---------- Giọng đọc Kokoro chạy trên máy (server/tts.js); trang học trên điện thoại cũng dùng được ----------
