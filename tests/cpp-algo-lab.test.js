@@ -198,9 +198,39 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
     }
     const rawJson = JSON.stringify(chData);
     assert.ok(!/\$[^$\n]+\$/.test(rawJson), ch.id + ' vẫn còn raw LaTeX $...$');
+    const chAll = (chData.lessons || []).flatMap(l => l.exercises || []).concat([chData.project]);
+    for (const ex of chAll) {
+      const vt = C.cppAlgoVisibleTests(ex.tests);
+      assert.ok(vt.visible.length >= 1, ex.id + ' phải có ít nhất 1 test case mẫu hiện cho người học');
+    }
   }
   assert.strictEqual(totalLessons, 33);
   assert.ok(easyCount >= 35 && medCount >= 80, `Cần cân bằng Easy (${easyCount}) và Medium (${medCount})`);
+});
+
+t('cppAlgoVisibleTests tách đúng test mẫu hiện/ẩn cho cả expr và io', () => {
+  const sample = C.cppAlgoVisibleTests([
+    { name: 'cơ bản', expr: 'twoSum({2, 7}, 9)', expect: '{0, 1}', compare: 'unordered' },
+    { name: 'stdin mẫu', stdin: '3\n1 2 3\n', stdout: '6' },
+    { name: 'test ẩn bí mật', expr: 'twoSum({}, 0)', expect: '{}', hidden: true },
+  ]);
+  assert.strictEqual(sample.hiddenCount, 1);
+  assert.strictEqual(sample.visible.length, 2);
+  assert.deepStrictEqual(sample.visible[0], {
+    kind: 'expr',
+    name: 'cơ bản',
+    expr: 'twoSum({2, 7}, 9)',
+    expect: '{0, 1}',
+    compare: 'unordered',
+  });
+  assert.deepStrictEqual(sample.visible[1], {
+    kind: 'io',
+    name: 'stdin mẫu',
+    stdin: '3\n1 2 3\n',
+    stdout: '6',
+    compare: 'exact',
+  });
+  assert.deepStrictEqual(C.cppAlgoVisibleTests(null), { visible: [], hiddenCount: 0 });
 });
 
 console.log(pass + ' pass, ' + fail + ' fail');

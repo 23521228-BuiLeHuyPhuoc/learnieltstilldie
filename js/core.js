@@ -6530,6 +6530,33 @@
     const stripped = String(code || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     return /\bint\s+main\s*\(/.test(stripped);
   }
+  function cppAlgoVisibleTests(tests) {
+    const visible = [];
+    let hiddenCount = 0;
+    (Array.isArray(tests) ? tests : []).forEach((t, i) => {
+      if (!t || typeof t !== 'object') return;
+      if (t.hidden) { hiddenCount++; return; }
+      const name = (typeof t.name === 'string' && t.name.trim()) ? t.name.trim() : ('Test ' + (i + 1));
+      if (typeof t.expr === 'string' && t.expr.trim()) {
+        visible.push({
+          kind: 'expr',
+          name,
+          expr: t.expr.trim(),
+          expect: String(t.expect === undefined || t.expect === null ? '' : t.expect).trim(),
+          compare: (t.compare === 'unordered' || t.compare === 'unordered-2d') ? t.compare : 'exact',
+        });
+      } else if (typeof t.stdout === 'string') {
+        visible.push({
+          kind: 'io',
+          name,
+          stdin: typeof t.stdin === 'string' ? t.stdin : '',
+          stdout: t.stdout,
+          compare: 'exact',
+        });
+      }
+    });
+    return { visible, hiddenCount };
+  }
 
   function cppAlgoReadyLessons(curriculum) {
     const out = [];
@@ -8625,7 +8652,7 @@
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,
     renderSimpleInlineMarkdown, renderSimpleMarkdown, blankKotlinLab, normalizeKotlinLab, kotlinIsChapterId, kotlinChapterIdOf, kotlinIsExerciseId, kotlinChapterLabel, kotlinLessonForMilestone, kotlinIsAndroidPart, kotlinIsExerciseDone, kotlinHasMain, kotlinReadyLessons, kotlinFindLesson, kotlinLessonExercisesCount, kotlinCheckLessonDone, kotlinLessonStatus, kotlinNextLesson, kotlinNextAfterLesson, kotlinUnmetPrereqs, kotlinChapterStats, kotlinLearnedConcepts, kotlinConceptsForReview, kotlinLabStreak, kotlinLabStats, kotlinRecordExerciseResult, kotlinRecordQuizResult, kotlinSyncLessonStatus, kotlinQuizShuffledOptions,
-    blankCppAlgoLab, normalizeCppAlgoLab, cppAlgoIsChapterId, cppAlgoChapterIdOf, cppAlgoIsExerciseId, cppAlgoIsVariantId, cppAlgoVariantBaseId, cppAlgoChapterLabel, cppAlgoIsExerciseDone, cppAlgoHasMain, cppAlgoReadyLessons, cppAlgoFindLesson, cppAlgoLessonExercisesCount, cppAlgoCheckLessonDone, cppAlgoLessonStatus, cppAlgoNextLesson, cppAlgoNextAfterLesson, cppAlgoUnmetPrereqs, cppAlgoChapterStats, cppAlgoLearnedConcepts, cppAlgoConceptsForReview, cppAlgoLabStreak, cppAlgoLabStats, cppAlgoSrsOf, cppAlgoRecordExerciseResult, cppAlgoRecordQuizResult, cppAlgoSyncLessonStatus, cppAlgoReviewList, cppAlgoReviewSibling, cppAlgoRecordReview,
+    blankCppAlgoLab, normalizeCppAlgoLab, cppAlgoIsChapterId, cppAlgoChapterIdOf, cppAlgoIsExerciseId, cppAlgoIsVariantId, cppAlgoVariantBaseId, cppAlgoChapterLabel, cppAlgoIsExerciseDone, cppAlgoHasMain, cppAlgoVisibleTests, cppAlgoReadyLessons, cppAlgoFindLesson, cppAlgoLessonExercisesCount, cppAlgoCheckLessonDone, cppAlgoLessonStatus, cppAlgoNextLesson, cppAlgoNextAfterLesson, cppAlgoUnmetPrereqs, cppAlgoChapterStats, cppAlgoLearnedConcepts, cppAlgoConceptsForReview, cppAlgoLabStreak, cppAlgoLabStats, cppAlgoSrsOf, cppAlgoRecordExerciseResult, cppAlgoRecordQuizResult, cppAlgoSyncLessonStatus, cppAlgoReviewList, cppAlgoReviewSibling, cppAlgoRecordReview,
     androidForegroundOk, androidCheckSummary,
     parseUnifiedDiff, fixbotContext,
     VOCAB_PROMPT_KINDS, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,

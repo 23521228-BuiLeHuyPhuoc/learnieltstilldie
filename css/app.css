@@ -9401,3 +9401,51 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
   background: color-mix(in srgb, var(--accent-soft) 32%, var(--surface));
   font-size: .9rem;
 }
+.ca-samples {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ca-samples-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: .88rem;
+}
+.ca-samples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ca-sample-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.ca-sample-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.ca-sample-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: .84rem;
+}
+.ca-sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+.ca-sample-grid .ktl-kv {
+  min-width: 0;
+}

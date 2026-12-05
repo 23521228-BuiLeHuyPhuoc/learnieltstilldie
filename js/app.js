@@ -15204,7 +15204,16 @@
               </div>`;
             }
             let detail = '';
-            if (tc.status === 'WA') {
+            if (tc.status === 'OK' && tc.actual !== undefined) {
+              detail = tc.actual !== tc.expected
+                ? `<div class="ktl-test-diff">
+                    <div class="ktl-kv ok"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
+                    <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
+                  </div>`
+                : `<div class="ktl-test-diff">
+                    <div class="ktl-kv ok"><span>Kết quả nhận được (khớp mong đợi)</span><code>${esc(tc.actual)}</code></div>
+                  </div>`;
+            } else if (tc.status === 'WA') {
               detail = `<div class="ktl-test-diff">
                 <div class="ktl-kv bad"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
                 <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
@@ -16690,7 +16699,16 @@
             const stText = tc.status === 'OK' ? 'Đạt' : tc.status === 'WA' ? 'Sai' : 'Lỗi khi chạy';
             const stIc = tc.status === 'OK' ? 'circle-check-big' : 'circle-x';
             let detail = '';
-            if (tc.status === 'WA') {
+            if (tc.status === 'OK' && tc.actual !== undefined) {
+              detail = tc.actual !== tc.expected
+                ? `<div class="ktl-test-diff">
+                    <div class="ktl-kv ok"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
+                    <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
+                  </div>`
+                : `<div class="ktl-test-diff">
+                    <div class="ktl-kv ok"><span>Kết quả nhận được (khớp mong đợi)</span><code>${esc(tc.actual)}</code></div>
+                  </div>`;
+            } else if (tc.status === 'WA') {
               const hasExpAct = (tc.expected !== undefined && tc.expected !== null && String(tc.expected) !== '') ||
                 (tc.actual !== undefined && tc.actual !== null && String(tc.actual) !== '');
               if (hasExpAct) {
@@ -18954,6 +18972,35 @@
     const levelLabel = o.isProject ? 'Thử thách cuối chương' : ('Mức ' + (ex.level || 1));
     const isMed = ex.difficulty === 'medium';
     const diffBadgeHtml = `<span class="badge ${isMed ? 'ca-diff-med' : 'ca-diff-easy'}">${isMed ? 'Medium' : 'Easy'}</span>`;
+    const { visible: visibleTests, hiddenCount } = C.cppAlgoVisibleTests(ex.tests);
+    const sampleTestsHtml = (visibleTests.length || hiddenCount)
+      ? `<div class="ca-samples" id="caSamplesBox">
+          <div class="ca-samples-head">
+            ${I('list-checks')}<b>Test case mẫu (${visibleTests.length})</b>
+            ${hiddenCount > 0 ? `<span class="badge soft">+${hiddenCount} test ẩn khi chấm</span>` : ''}
+          </div>
+          ${visibleTests.length ? `<div class="ca-samples-list">${visibleTests.map((tc, ti) => {
+            const cmpNote = tc.compare === 'unordered'
+              ? '<span class="badge soft">Không cần đúng thứ tự</span>'
+              : tc.compare === 'unordered-2d'
+                ? '<span class="badge soft">Không cần đúng thứ tự nhóm</span>'
+                : '';
+            const gridHtml = tc.kind === 'expr'
+              ? `<div class="ca-sample-grid">
+                  <div class="ktl-kv"><span>Đầu vào / Lời gọi</span><code>${esc(tc.expr)}</code></div>
+                  <div class="ktl-kv ok"><span>Kết quả mong đợi (Expected)</span><code>${esc(tc.expect)}</code></div>
+                </div>`
+              : `<div class="ca-sample-grid">
+                  <div class="ktl-kv"><span>Đầu vào (stdin)</span><code>${esc(tc.stdin || '(rỗng)')}</code></div>
+                  <div class="ktl-kv ok"><span>Đầu ra mong đợi (stdout)</span><code>${esc(tc.stdout)}</code></div>
+                </div>`;
+            return `<div class="ca-sample-item">
+              <div class="ca-sample-head"><b>Test ${ti + 1}: ${esc(tc.name)}</b>${cmpNote}</div>
+              ${gridHtml}
+            </div>`;
+          }).join('')}</div>` : ''}
+        </div>`
+      : '';
 
     hostEl.innerHTML = `<div class="card card-pad ktl-ex-card">
       <div class="ktl-ex-head">
@@ -18969,6 +19016,7 @@
         </div>
       </div>
       <div class="ktl-md ktl-ex-prompt">${C.renderSimpleMarkdown(ex.prompt)}</div>
+      ${sampleTestsHtml}
       <div class="ktl-editor-shell">
         <textarea id="caExCode" class="ktl-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
       </div>
@@ -19094,7 +19142,16 @@
               </div>`;
             }
             let detail = '';
-            if (tc.status === 'WA') {
+            if (tc.status === 'OK' && tc.actual !== undefined) {
+              detail = tc.actual !== tc.expected
+                ? `<div class="ktl-test-diff">
+                    <div class="ktl-kv ok"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
+                    <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
+                  </div>`
+                : `<div class="ktl-test-diff">
+                    <div class="ktl-kv ok"><span>Kết quả nhận được (khớp mong đợi)</span><code>${esc(tc.actual)}</code></div>
+                  </div>`;
+            } else if (tc.status === 'WA') {
               detail = `<div class="ktl-test-diff">
                 <div class="ktl-kv bad"><span>Nhận được</span><code>${esc(tc.actual)}</code></div>
                 <div class="ktl-kv ok"><span>Mong đợi</span><code>${esc(tc.expected)}</code></div>
