@@ -171,6 +171,9 @@ t('Dữ liệu thật data/wordlists/it-interview.json: hợp lệ, đủ chủ 
     .forEach(id => assert.ok(v.byTopic[id] > 0, 'thiếu chủ đề ' + id));
   // Thứ tự học: từ trong JD Endava trước, DSA cuối và để riêng (optional)
   assert.strictEqual(doc.topics[0].id, 'jd-endava');
+  // Mạng và viễn thông là "a plus" trong JD (5/12/2026): học sau Linux/Git và các chủ đề C++
+  const pos = id => doc.topics.findIndex(tp => tp.id === id);
+  ['mang', 'vien-thong'].forEach(id => assert.ok(pos(id) > pos('da-luong-loi') && pos(id) > pos('cong-cu'), id + ' phải đứng sau C++'));
   assert.deepStrictEqual(doc.topics.filter(tp => tp.optional).map(tp => tp.id), ['dsa-cau-truc', 'dsa-giai-thuat']);
   assert.deepStrictEqual(doc.topics.slice(-2).map(tp => tp.id), ['dsa-cau-truc', 'dsa-giai-thuat']);
   ['CSCF', 'P-CSCF', 'I-CSCF', 'S-CSCF', 'HSS', 'INVITE', 'BYE', 'SCTP', 'shell script', 'message parsing', 'session tracing']

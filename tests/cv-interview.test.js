@@ -233,7 +233,7 @@ t('module C++ (Endava): 12 chủ đề C++ + 7 chủ đề JD, mọi thẻ cpp t
   cppTopics.forEach(tp => assert.ok(C.cvTopicCards(CARDS_DATA.cards, tp.id).length > 0, 'chủ đề ' + tp.id + ' chưa có thẻ'));
   assert.strictEqual(C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_CPP).length, cppCards.length);
   assert.strictEqual(cppCards.filter(c => c.id.startsWith('cpp-')).length, 119);
-  assert.strictEqual(cppCards.filter(c => c.id.startsWith('jd-')).length, 69);
+  assert.strictEqual(cppCards.filter(c => c.id.startsWith('jd-')).length, 49);
   assert.ok(!C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_ALL).some(c => c.track === 'cpp'), "'all' không lẫn thẻ C++");
   assert.ok(C.cvTopicCards(CARDS_DATA.cards, C.CV_DRILL_CPP).every(c => c.track === 'cpp'), "'cpp' chỉ có thẻ C++");
   // Track của lượt luyện
@@ -279,7 +279,7 @@ t('CV_ONLY_PROJECTS: tạm chỉ hỏi câu dự án; thẻ kiến thức cvt-* 
   const shown = C.cvVisibleCards(CARDS_DATA.cards);
   assert.deepStrictEqual(shown.filter(c => c.track === 'cv').map(c => c.id), cv.filter(c => /^cv-(aipower|p1|cp)-/.test(c.id)).map(c => c.id));
   assert.strictEqual(shown.filter(c => c.track === 'cv').length, 36);
-  assert.strictEqual(shown.filter(c => c.track === 'cpp').length, 188);
+  assert.strictEqual(shown.filter(c => c.track === 'cpp').length, 168);
   assert.strictEqual(shown.filter(c => c.track !== 'cv' && c.track !== 'cpp').length, CARDS_DATA.cards.filter(c => c.track !== 'cv' && c.track !== 'cpp').length, 'track khác giữ nguyên');
   assert.strictEqual(C.cvCardHidden({ id: 'cvt-js-closure', track: 'cv' }), true);
   assert.strictEqual(C.cvCardHidden({ id: 'cv-p1-vnpay-flow', track: 'cv' }), false);
@@ -328,7 +328,7 @@ t('cvDrillPick bộ CV: lượt Luyện chỉ lấy thẻ chưa luyện (xoay v�
   assert.strictEqual(C.cvFreshCount(cards, concepts, 'copypro', k), 1);
   assert.strictEqual(C.cvFreshCount(cards, concepts, 'on-cv', k), 0);
   assert.strictEqual(C.cvFreshCount(cards, concepts, 'khong-co', k), 0);
-  assert.strictEqual(C.cvFreshCount(CARDS_DATA.cards, {}, 'cpp', k), 188);
+  assert.strictEqual(C.cvFreshCount(CARDS_DATA.cards, {}, 'cpp', k), 168);
   assert.strictEqual(C.cvFreshCount(cards, Object.assign({}, concepts, { 'cv-cp-a': { n: 1, last: 3, box: 1, day: '2026-12-02', due: '2026-12-03' } }), 'copypro', k), 0);
   assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'khong-co', 5, k), []);
   assert.strictEqual(C.cvDrillPick(CARDS_DATA.cards, {}, 'all', 5, k).length, 5);
@@ -445,9 +445,9 @@ t('cardQuestion: lấy câu hỏi đầy đủ theo tiếng, thiếu thì lùi v
   assert.strictEqual(C.cardQuestion(null), '');
 });
 
-t('dữ liệu thật: 188 thẻ C++ và JD cùng 208 thẻ CV đều có câu hỏi đầy đủ Anh + Việt, không còn chỉ là tiêu đề', () => {
+t('dữ liệu thật: 168 thẻ C++ và JD cùng 208 thẻ CV đều có câu hỏi đầy đủ Anh + Việt, không còn chỉ là tiêu đề', () => {
   const cpp = CARDS_DATA.cards.filter(c => c.track === 'cpp' || c.track === 'cv');
-  assert.strictEqual(cpp.filter(c => c.track === 'cpp').length, 188);
+  assert.strictEqual(cpp.filter(c => c.track === 'cpp').length, 168);
   assert.strictEqual(cpp.filter(c => c.track === 'cv').length, 208);
   const bad = cpp.filter(c => {
     const q = String(c.question || '').trim(), v = String(c.question_vi || '').trim();
@@ -459,6 +459,29 @@ t('dữ liệu thật: 188 thẻ C++ và JD cùng 208 thẻ CV đều có câu h
   // Mỗi câu hỏi là riêng của thẻ đó
   assert.strictEqual(new Set(cpp.map(c => c.question)).size, cpp.length);
   assert.strictEqual(new Set(cpp.map(c => c.question_vi)).size, cpp.length);
+});
+
+t('Thẻ Endava (đợt 5/12/2026): Linux/Git/GDB hỏi lệnh, DSA hỏi thuật toán, mạng và viễn thông chỉ sơ sơ', () => {
+  const cards = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'cards', 'cards.json'), 'utf8')).cards;
+  const of = px => cards.filter(c => c.id.startsWith(px));
+  // Mỗi câu chỉ hỏi một việc (tối đa một dấu ?)
+  ['jd-linux-', 'cpp-tools-', 'cpp-algo-', 'jd-sip-', 'jd-ims-', 'jd-dia-', 'jd-net-'].forEach(px => {
+    assert.ok(of(px).length >= 3, 'nhóm ' + px + ' phải có thẻ');
+    of(px).forEach(c => assert.ok((c.question.match(/\?/g) || []).length <= 1, 'câu hỏi dồn nhiều ý: ' + c.id));
+  });
+  // Thẻ lệnh có ví dụ lệnh; không còn công cụ vượt mức intern
+  of('jd-linux-').concat(of('cpp-tools-')).forEach(c => assert.ok(c.example, 'thiếu ví dụ lệnh: ' + c.id));
+  assert.ok(!of('jd-linux-').concat(of('cpp-tools-')).some(c => /CMake|GoogleTest|Valgrind|tcpdump|ulimit|thread apply/.test(JSON.stringify(c))));
+  // Thẻ thuật toán: ý chính có độ phức tạp, có code C++ mẫu
+  of('cpp-algo-').forEach(c => {
+    assert.ok(c.key_points.some(k => /O\(/.test(k)), 'thiếu độ phức tạp: ' + c.id);
+    assert.ok(c.example, 'thiếu code mẫu: ' + c.id);
+  });
+  // Mạng và viễn thông: mỗi nhóm tối đa 4 thẻ, mỗi thẻ tối đa 4 ý
+  ['jd-sip-', 'jd-ims-', 'jd-dia-', 'jd-net-'].forEach(px => {
+    assert.ok(of(px).length <= 4, px + ' quá nhiều thẻ');
+    of(px).forEach(c => assert.ok(c.key_points.length <= 4, c.id));
+  });
 });
 
 t('ivSanitizeReview: giữ chữa từng lỗi, câu mẫu tiếng còn lại và tiếng đã trả lời; bỏ mục hỏng', () => {
@@ -476,7 +499,7 @@ t('mockAgenda: 10 câu đúng thứ tự phần, không trùng, mỗi khối kh�
   const k = '2026-12-05';
   const ag = C.mockAgenda(cards, {}, k);
   assert.strictEqual(ag.length, 10);
-  assert.deepStrictEqual(ag.map(x => x.part), ['open', 'open', 'cpp', 'cpp', 'cpp', 'jd', 'jd', 'jd', 'hr', 'close']);
+  assert.deepStrictEqual(ag.map(x => x.part), ['open', 'open', 'cpp', 'cpp', 'cpp', 'dsa', 'cmd', 'jd', 'hr', 'close']);
   assert.strictEqual(ag[0].cardId, 'jd-hr-intro');
   assert.ok(['jd-hr-why-endava', 'jd-hr-why-cpp'].includes(ag[1].cardId));
   assert.strictEqual(ag[9].cardId, 'jd-hr-questions');
@@ -485,9 +508,11 @@ t('mockAgenda: 10 câu đúng thứ tự phần, không trùng, mỗi khối kh�
   ag.forEach(x => assert.ok(byId.has(x.cardId) && byId.get(x.cardId).track === 'cpp', 'thẻ phải có thật, track cpp: ' + x.cardId));
   const cppTopics = ag.filter(x => x.part === 'cpp').map(x => C.cvTopicOfCard(x.cardId).id);
   assert.strictEqual(new Set(cppTopics).size, 3, 'ba câu C++ phải khác chủ đề: ' + cppTopics.join(','));
-  assert.ok(ag[5].cardId.startsWith('jd-c-') || ag[5].cardId.startsWith('jd-linux-'));
-  assert.ok(ag[6].cardId.startsWith('jd-net-') || ag[6].cardId.startsWith('jd-sip-'));
-  assert.ok(/^jd-(sip|ims|dia)-/.test(ag[7].cardId));
+  // 3 câu C++ là lý thuyết (không lấy thẻ lệnh cpp-tools-, thẻ thuật toán cpp-algo-); rồi 1 câu thuật toán, 1 câu lệnh, 1 câu C hoặc mạng/viễn thông
+  ag.filter(x => x.part === 'cpp').forEach(x => assert.ok(!/^cpp-(tools|algo)-/.test(x.cardId), x.cardId));
+  assert.ok(ag[5].cardId.startsWith('cpp-algo-'));
+  assert.ok(/^(jd-linux|cpp-tools)-/.test(ag[6].cardId));
+  assert.ok(/^jd-(c|net|sip|ims|dia)-/.test(ag[7].cardId));
   assert.ok(/^jd-hr-/.test(ag[8].cardId));
   // Câu C++ yếu (lần cuối < 4) được hỏi lại trước; câu đã ổn xếp sau câu chưa hỏi
   const weak = cards.find(c => c.id.startsWith('cpp-tmpl-')).id;
@@ -541,6 +566,14 @@ t('mockCustomAgenda: tự chọn chủ đề (dự án CV, C++, JD), đủ số 
   assert.ok(new Set(days).size >= 2, 'câu phải xoay theo ngày');
   assert.strictEqual(C.mockPartOfCard('cv-cp-x'), 'cv');
   assert.strictEqual(C.mockPartOfCard('jd-hr-intro'), 'hr');
+  // Thẻ lệnh và thẻ thuật toán có phần riêng (5/12/2026)
+  assert.strictEqual(C.mockPartOfCard('jd-linux-git-undo'), 'cmd');
+  assert.strictEqual(C.mockPartOfCard('cpp-tools-gdb'), 'cmd');
+  assert.strictEqual(C.mockPartOfCard('cpp-algo-two-sum'), 'dsa');
+  assert.strictEqual(C.mockPartOfCard('cpp-ptr-vs-ref'), 'cpp');
+  assert.strictEqual(C.mockPartOfCard('jd-sip-what'), 'jd');
+  const mix = C.mockCustomAgenda(cards, {}, { topics: ['jd-sip', 'jd-linux', 'cpp-algo', 'cpp-ptr'], n: 4 }, k);
+  assert.deepStrictEqual(mix.map(x => x.part), ['cpp', 'dsa', 'cmd', 'jd']);
 });
 
 t('mockStats: điểm trung bình chung, theo phần, câu yếu; câu chưa trả lời không tính', () => {
@@ -554,7 +587,7 @@ t('mockStats: điểm trung bình chung, theo phần, câu yếu; câu chưa tr�
     null, { part: 'cpp', score: 5 },
   ]);
   assert.deepStrictEqual([st.n, st.answered, st.scored, st.avg], [6, 5, 4, 3]);
-  assert.deepStrictEqual(st.byPart, { open: 4, cv: null, cpp: 3.5, jd: 1, hr: null, close: null });
+  assert.deepStrictEqual(st.byPart, { open: 4, cv: null, cpp: 3.5, dsa: null, cmd: null, jd: 1, hr: null, close: null });
   assert.deepStrictEqual(st.weak, ['b', 'd']);
   assert.strictEqual(C.mockStats(undefined).avg, null);
 });

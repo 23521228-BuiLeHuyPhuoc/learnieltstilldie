@@ -20641,7 +20641,7 @@
     const headerHtml = `<div class="page-head">
       <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
-      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng, debug…), C, Linux, mạng, SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.</p>
+      <p>Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng…), thuật toán (DSA), lệnh Linux, Git, g++ và GDB, C, cùng vài câu cơ bản về mạng và SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.</p>
     </div>`;
 
     const dang = cvDrillUnfinished();
@@ -21211,8 +21211,9 @@
   // không chữa giữa chừng. Trả lời tiếng Anh hay tiếng Việt đều được (C.answerLang). Câu xong thì chấm ngầm (grade_cv_answer),
   // hết buổi mới hiện điểm, chữa từng lỗi, câu mẫu Anh–Việt và tổng kết (mock_summary). Câu chấm xong vào lịch Ôn tập như màn Luyện.
   // Buổi đang làm: S.cvMock; buổi đã xong: S.cvMocks (5 buổi gần nhất, mới nhất trước).
-  const MOCK_PART_LABEL = { open: 'Mở đầu', cv: 'Dự án trong CV', cpp: 'C++', jd: 'Linux, mạng & viễn thông', hr: 'Câu hỏi hành vi', close: 'Kết thúc' };
-  const MOCK_FOLLOWUPS = { open: 1, cv: 2, cpp: 2, jd: 2, hr: 1, close: 0 };
+  // 5/12/2026: tách 'dsa' (giải thích thuật toán) và 'cmd' (lệnh Linux, Git, g++, GDB); 'jd' còn C, mạng và viễn thông (chỉ hỏi sơ sơ, 1 câu hỏi vặn)
+  const MOCK_PART_LABEL = { open: 'Mở đầu', cv: 'Dự án trong CV', cpp: 'C++', dsa: 'Thuật toán', cmd: 'Lệnh Linux, Git & GDB', jd: 'C, mạng & viễn thông', hr: 'Câu hỏi hành vi', close: 'Kết thúc' };
+  const MOCK_FOLLOWUPS = { open: 1, cv: 2, cpp: 2, dsa: 2, cmd: 1, jd: 1, hr: 1, close: 0 };
   // Tự chọn chủ đề (4/12/2026): chế độ, chủ đề và số câu lưu ở localStorage để lần sau mở lại đúng lựa chọn cũ
   const MOCK_MODE_KEY = 'tram.mockMode', MOCK_TOPICS_KEY = 'tram.mockTopics', MOCK_N_KEY = 'tram.mockN';
   const mockPickOpts = () => {
@@ -21226,13 +21227,13 @@
       n: C.MOCK_PICK_SIZES.includes(n) ? n : C.MOCK_PICK_DEFAULT,
     };
   };
-  const MOCK_PART_EN = { cv: 'the projects on your CV', cpp: 'C++', jd: 'Linux, networking and telecom', hr: 'how you work and learn' };
+  const MOCK_PART_EN = { cv: 'the projects on your CV', cpp: 'C++', dsa: 'algorithms', cmd: 'Linux, Git and debugging commands', jd: 'C, networking and telecom basics', hr: 'how you work and learn' };
   function mockOpeningFor(agenda) {
     const parts = [...new Set(agenda.map(a => a.part))].filter(p => MOCK_PART_EN[p]).map(p => MOCK_PART_EN[p]);
     const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : (parts[0] || 'your knowledge');
     return `Hi, thanks for joining us today. I'm an engineer from the CSCF team at Endava. I have ${agenda.length} questions for you today, about ${list}. You can answer in English or Vietnamese. Let's start.`;
   }
-  const MOCK_OPENING = "Hi, thanks for joining us today. I'm an engineer from the CSCF team at Endava. We have about forty minutes: a short introduction, some C++ questions, then Linux, networking and telecom, and at the end you can ask us anything. You can answer in English or Vietnamese. Let's start.";
+  const MOCK_OPENING = "Hi, thanks for joining us today. I'm an engineer from the CSCF team at Endava. We have about forty minutes: a short introduction, some C++ questions, an algorithm question, some Linux and Git commands, a little networking or telecom, and at the end you can ask us anything. You can answer in English or Vietnamese. Let's start.";
   const MOCK_CLOSING = { en: "That's all from my side. Thank you for your time today, we will get back to you soon.", vi: 'Phần của anh/chị tới đây là hết. Cảm ơn em đã dành thời gian hôm nay, bên mình sẽ liên hệ lại sớm.' };
   const MOCK_KEEP = 5;
   const mockLive = { refresh: null, grading: new Set(), summarizing: new Set() };
@@ -21482,12 +21483,12 @@
         <div class="page-head"><div class="eyebrow">Phỏng vấn thử · C++ Intern Endava (nhóm CSCF/IMS)</div><h1>Phỏng vấn thử như thật</h1>
           <p>${pk.custom
             ? `Tự chọn chủ đề: dự án trong CV, C++ và JD Endava. ${pk.n} câu, khoảng ${Math.round(pk.n * 3.5)} phút, hỏi theo khối dự án → C++ → Linux/mạng/viễn thông → hành vi.`
-            : 'Khoảng 10 câu, 30–40 phút: giới thiệu và Why Endava → 3 câu C++ → C/Linux → mạng/SIP → IMS/Diameter → một câu hành vi → "Bạn có câu hỏi gì không?".'}</p></div>
+            : 'Khoảng 10 câu, 30–40 phút: giới thiệu và Why Endava → 3 câu C++ → 1 câu thuật toán → 1 câu lệnh Linux/Git/GDB → 1 câu C hoặc mạng/viễn thông cơ bản → một câu hành vi → "Bạn có câu hỏi gì không?".'}</p></div>
         ${modeHtml}
         ${pickHtml}
         <div class="card card-pad mock-rules">
           <ul class="cvd-list">
-            <li>Người phỏng vấn trung lập như thật: <b>không chữa bài giữa chừng</b>, trả lời mơ hồ hay sai thì bị <b>hỏi vặn</b> (tối đa 2 lần mỗi câu kỹ thuật).</li>
+            <li>Người phỏng vấn trung lập như thật: <b>không chữa bài giữa chừng</b>, trả lời mơ hồ hay sai thì bị <b>hỏi vặn</b> (câu C++ và thuật toán tối đa 2 lần, câu lệnh và mạng/viễn thông 1 lần).</li>
             <li>Trả lời <b>tiếng Anh hay tiếng Việt đều được</b>, người phỏng vấn nói lại bằng đúng tiếng bạn dùng. Nút EN/VI chỉ để chọn tiếng cho mic.</li>
             <li>Không biết thì bấm "Em không biết câu này", giống nói thật với người phỏng vấn; câu đó sẽ vào Ôn tập.</li>
             <li>Hết buổi mới có điểm từng câu, <b>chữa từng lỗi</b>, câu mẫu tiếng Anh và tiếng Việt, và tổng kết như người phỏng vấn viết.</li>

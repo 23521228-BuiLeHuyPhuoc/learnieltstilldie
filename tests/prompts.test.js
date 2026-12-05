@@ -189,7 +189,8 @@ t('grade_cv_answer với thẻ C++ (track cpp): vai C++ Intern Endava, chỉ C++
 t('thẻ JD Endava (jd-*): vai CSCF, không bó chỉ C++, ngôn ngữ code theo chủ đề, câu hành vi không bịa', () => {
   const sip = { id: 'jd-sip-call-flow', track: 'cpp', concept: 'Walk me through a basic SIP call flow.', summary: 'x', key_points: ['INVITE, 180 Ringing, 200 OK, ACK, BYE.'], pitfalls: ['y'], answer_vi: 'Luồng gọi SIP cơ bản...' };
   const pr = TASKS.grade_cv_answer.prompt({ card: sip, answer: 'INVITE then 200 OK' });
-  assert.ok(pr.includes('CSCF') && pr.includes('SIP (RFC 3261)') && pr.includes('RFCs and 3GPP'));
+  assert.ok(pr.includes('CSCF') && pr.includes('basic SIP theory only (RFC 3261') && pr.includes('RFCs and 3GPP'));
+  assert.ok(pr.includes('JD lists it as a plus'), 'SIP chỉ hỏi sơ sơ');
   assert.ok(!pr.includes('STRICT SCOPE (C++ ONLY)'), 'thẻ SIP không bị luật chỉ C++');
   assert.ok(pr.includes('Luồng gọi SIP cơ bản'), 'gửi kèm câu trả lời tiếng Việt của thẻ');
   const lx = { id: 'jd-linux-pipe', track: 'cpp', concept: 'What does a pipe do?', summary: 'x', key_points: ['a'], pitfalls: ['b'] };
@@ -199,6 +200,28 @@ t('thẻ JD Endava (jd-*): vai CSCF, không bó chỉ C++, ngôn ngữ code theo
   assert.ok(prHr.includes('NEVER invent experiences') && prHr.includes('[your detail]'));
   const ask = TASKS.interview_ask.prompt({ card: sip, lang: 'en', level: 'medium', step: 1 });
   assert.ok(ask.includes('SCOPE: JD topic') && !ask.includes('C++ ONLY'));
+});
+
+t('thẻ lệnh (jd-linux-, cpp-tools-) chấm theo lệnh, thẻ thuật toán (cpp-algo-) chấm cách làm và độ phức tạp', () => {
+  const base = { summary: 'x', key_points: ['a'], pitfalls: ['b'], track: 'cpp' };
+  const gdb = Object.assign({ id: 'cpp-tools-gdb', concept: 'Debugging in GDB' }, base);
+  const prG = TASKS.grade_cv_answer.prompt({ card: gdb, answer: 'break, run, next' });
+  assert.ok(prG.includes('COMMAND question') && prG.includes('```bash') && prG.includes('C++ ONLY'));
+  const git = Object.assign({ id: 'jd-linux-git-undo', concept: 'Undoing a commit' }, base);
+  assert.ok(TASKS.grade_cv_answer.prompt({ card: git, answer: 'git reset' }).includes('COMMAND question'));
+  const algo = Object.assign({ id: 'cpp-algo-two-sum', concept: 'Two Sum' }, base);
+  const prA = TASKS.grade_cv_answer.prompt({ card: algo, answer: 'hash map' });
+  assert.ok(prA.includes('ALGORITHM question') && prA.includes('time and space complexity') && prA.includes('```cpp'));
+  const ptr = Object.assign({ id: 'cpp-ptr-vs-ref', concept: 'Pointer vs reference' }, base);
+  const prP = TASKS.grade_cv_answer.prompt({ card: ptr, answer: 'x' });
+  assert.ok(!prP.includes('COMMAND question') && !prP.includes('ALGORITHM question'));
+  assert.ok(TASKS.interview_ask.prompt({ card: algo, lang: 'en', level: 'easy', step: 1 }).includes('ALGORITHM question'));
+  // Phỏng vấn thử: hỏi vặn đúng kiểu (lệnh / độ phức tạp / viễn thông chỉ mức cơ bản)
+  const mr = c => TASKS.mock_reply.prompt({ card: c, turns: [], followupsLeft: 1, lang: 'en', nextQuestion: '' });
+  assert.ok(mr(git).includes('exact command'));
+  assert.ok(mr(algo).includes('time or space complexity'));
+  assert.ok(mr(Object.assign({ id: 'jd-dia-avp', concept: 'AVP' }, base)).includes('only a plus in the JD'));
+  assert.ok(!mr(ptr).includes('only a plus in the JD') && !mr(ptr).includes('exact command'));
 });
 
 t('Phòng phỏng vấn: nhận xét có chữa từng lỗi (mistakes) và câu mẫu ở ngôn ngữ còn lại', () => {

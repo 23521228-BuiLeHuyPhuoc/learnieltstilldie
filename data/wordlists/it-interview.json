@@ -1,5 +1,5 @@
 {
-  "_note": "Bộ 661 từ và cụm tiếng Anh chuyên ngành cho phỏng vấn kỹ thuật bằng tiếng Anh (vị trí CSCF Software Intern, Endava), chia 16 chủ đề theo thứ tự học: từ trong JD (CSCF, IMS, SIP, Diameter, công cụ), viễn thông, Linux/Git/GDB, mạng, C++, con trỏ và bộ nhớ, OOP, STL, đa luồng, tên ký hiệu và phép toán, dự án web/AI, cách người phỏng vấn đặt câu hỏi; DSA để cuối và chỉ học khi chọn riêng (optional). Mỗi mục có nghĩa kỹ thuật tiếng Việt và một câu ví dụ kiểu phỏng vấn.",
+  "_note": "Bộ 661 từ và cụm tiếng Anh chuyên ngành cho phỏng vấn kỹ thuật bằng tiếng Anh (vị trí CSCF Software Intern, Endava), chia 16 chủ đề theo thứ tự học: từ trong JD (CSCF, IMS, SIP, Diameter, công cụ), Linux/Git/GDB, C++, con trỏ và bộ nhớ, OOP, STL, đa luồng, mạng, viễn thông, tên ký hiệu và phép toán, dự án web/AI, cách người phỏng vấn đặt câu hỏi; DSA để cuối và chỉ học khi chọn riêng (optional). Mỗi mục có nghĩa kỹ thuật tiếng Việt và một câu ví dụ kiểu phỏng vấn.",
   "source_vi": "Trạm học soạn theo JD CSCF Software Intern của Endava và câu hỏi trong các thẻ C++, JD và CV; nghĩa viễn thông kiểm theo RFC 3261, RFC 6733, RFC 9260, 3GPP TS 23.228 (ETSI TS 123 228 V18.10.0) và ETSI GS NFV 003; nghĩa và câu ví dụ đã soát lại từng dòng.",
   "topics": [
     {
@@ -7,16 +7,8 @@
       "vi": "Từ trong JD Endava (CSCF, IMS, công cụ)"
     },
     {
-      "id": "vien-thong",
-      "vi": "Viễn thông (SIP, IMS, Diameter)"
-    },
-    {
       "id": "cong-cu",
       "vi": "Linux, Git, debug & build"
-    },
-    {
-      "id": "mang",
-      "vi": "Mạng (TCP/IP, socket)"
     },
     {
       "id": "cpp-nen-tang",
@@ -37,6 +29,14 @@
     {
       "id": "da-luong-loi",
       "vi": "Đa luồng & xử lý lỗi"
+    },
+    {
+      "id": "mang",
+      "vi": "Mạng (TCP/IP, socket)"
+    },
+    {
+      "id": "vien-thong",
+      "vi": "Viễn thông (SIP, IMS, Diameter)"
     },
     {
       "id": "ky-hieu",

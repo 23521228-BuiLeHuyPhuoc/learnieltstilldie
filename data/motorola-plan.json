@@ -243,11 +243,11 @@
           "href": "#/phong-van-cv/luyen?topic=cpp-oop"
         },
         {
-          "label": "Đọc: Linux, shell, Git & GDB",
+          "label": "Đọc: Lệnh Linux & Git",
           "href": "#/phong-van-cv/doc?topic=jd-linux"
         },
         {
-          "label": "Luyện: Linux, shell, Git & GDB",
+          "label": "Luyện: Lệnh Linux & Git",
           "href": "#/phong-van-cv/luyen?topic=jd-linux"
         },
         {
@@ -294,11 +294,11 @@
           "href": "#/phong-van-cv/luyen?topic=cpp-stl"
         },
         {
-          "label": "Đọc: Mạng: TCP, UDP, SCTP, DNS, socket",
+          "label": "Đọc: Mạng cơ bản: TCP, UDP, SCTP, DNS",
           "href": "#/phong-van-cv/doc?topic=jd-net"
         },
         {
-          "label": "Luyện: Mạng: TCP, UDP, SCTP, DNS, socket",
+          "label": "Luyện: Mạng cơ bản: TCP, UDP, SCTP, DNS",
           "href": "#/phong-van-cv/luyen?topic=jd-net"
         },
         {
@@ -333,19 +333,19 @@
           "href": "#/phong-van-cv/luyen?topic=ts"
         },
         {
-          "label": "Đọc: STL: thuật toán & lambda",
+          "label": "Đọc: Thuật toán (DSA): giải thích cách làm",
           "href": "#/phong-van-cv/doc?topic=cpp-algo"
         },
         {
-          "label": "Luyện: STL: thuật toán & lambda",
+          "label": "Luyện: Thuật toán (DSA): giải thích cách làm",
           "href": "#/phong-van-cv/luyen?topic=cpp-algo"
         },
         {
-          "label": "Đọc: SIP & SDP",
+          "label": "Đọc: SIP cơ bản",
           "href": "#/phong-van-cv/doc?topic=jd-sip"
         },
         {
-          "label": "Luyện: SIP & SDP",
+          "label": "Luyện: SIP cơ bản",
           "href": "#/phong-van-cv/luyen?topic=jd-sip"
         },
         {
@@ -388,11 +388,11 @@
           "href": "#/phong-van-cv/luyen?topic=cpp-move"
         },
         {
-          "label": "Đọc: IMS & CSCF",
+          "label": "Đọc: IMS & CSCF cơ bản",
           "href": "#/phong-van-cv/doc?topic=jd-ims"
         },
         {
-          "label": "Luyện: IMS & CSCF",
+          "label": "Luyện: IMS & CSCF cơ bản",
           "href": "#/phong-van-cv/luyen?topic=jd-ims"
         },
         {
@@ -439,11 +439,11 @@
           "href": "#/phong-van-cv/luyen?topic=cpp-err"
         },
         {
-          "label": "Đọc: Diameter",
+          "label": "Đọc: Diameter cơ bản",
           "href": "#/phong-van-cv/doc?topic=jd-dia"
         },
         {
-          "label": "Luyện: Diameter",
+          "label": "Luyện: Diameter cơ bản",
           "href": "#/phong-van-cv/luyen?topic=jd-dia"
         },
         {
@@ -478,19 +478,19 @@
           "href": "#/phong-van-cv/luyen?topic=auth"
         },
         {
-          "label": "Đọc: Build, debug & unit test (g++, CMake, GDB, Valgrind/ASan, GoogleTest)",
+          "label": "Đọc: Lệnh build & debug (g++, GDB)",
           "href": "#/phong-van-cv/doc?topic=cpp-tools"
         },
         {
-          "label": "Luyện: Build, debug & unit test (g++, CMake, GDB, Valgrind/ASan, GoogleTest)",
+          "label": "Luyện: Lệnh build & debug (g++, GDB)",
           "href": "#/phong-van-cv/luyen?topic=cpp-tools"
         },
         {
-          "label": "Đọc: SIP & SDP",
+          "label": "Đọc: SIP cơ bản",
           "href": "#/phong-van-cv/doc?topic=jd-sip"
         },
         {
-          "label": "Luyện: SIP & SDP",
+          "label": "Luyện: SIP cơ bản",
           "href": "#/phong-van-cv/luyen?topic=jd-sip"
         },
         {
@@ -533,11 +533,11 @@
           "href": "#/phong-van-cv/luyen?topic=cpp-conc"
         },
         {
-          "label": "Đọc: Mạng: TCP, UDP, SCTP, DNS, socket",
+          "label": "Đọc: Mạng cơ bản: TCP, UDP, SCTP, DNS",
           "href": "#/phong-van-cv/doc?topic=jd-net"
         },
         {
-          "label": "Luyện: Mạng: TCP, UDP, SCTP, DNS, socket",
+          "label": "Luyện: Mạng cơ bản: TCP, UDP, SCTP, DNS",
           "href": "#/phong-van-cv/luyen?topic=jd-net"
         },
         {
@@ -584,11 +584,11 @@
           "href": "#/phong-van-cv/luyen?topic=cpp-tmpl"
         },
         {
-          "label": "Đọc: Linux, shell, Git & GDB",
+          "label": "Đọc: Lệnh Linux & Git",
           "href": "#/phong-van-cv/doc?topic=jd-linux"
         },
         {
-          "label": "Luyện: Linux, shell, Git & GDB",
+          "label": "Luyện: Lệnh Linux & Git",
           "href": "#/phong-van-cv/luyen?topic=jd-linux"
         },
         {
@@ -623,11 +623,11 @@
           "href": "#/phong-van-cv/luyen?topic=ai"
         },
         {
-          "label": "Đọc: IMS & CSCF",
+          "label": "Đọc: IMS & CSCF cơ bản",
           "href": "#/phong-van-cv/doc?topic=jd-ims"
         },
         {
-          "label": "Luyện: IMS & CSCF",
+          "label": "Luyện: IMS & CSCF cơ bản",
           "href": "#/phong-van-cv/luyen?topic=jd-ims"
         },
         {

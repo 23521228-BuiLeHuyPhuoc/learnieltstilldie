@@ -7829,18 +7829,19 @@
     { id: 'cpp-move', prefix: 'cpp-move-', title: 'Move semantics & C++ hiện đại', group: 'C++ (Endava)', track: 'cpp' },
     { id: 'cpp-tmpl', prefix: 'cpp-tmpl-', title: 'Template', group: 'C++ (Endava)', track: 'cpp' },
     { id: 'cpp-stl', prefix: 'cpp-stl-', title: 'STL: container & iterator', group: 'C++ (Endava)', track: 'cpp' },
-    { id: 'cpp-algo', prefix: 'cpp-algo-', title: 'STL: thuật toán & lambda', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-algo', prefix: 'cpp-algo-', title: 'Thuật toán (DSA): giải thích cách làm', group: 'C++ (Endava)', track: 'cpp' },
     { id: 'cpp-err', prefix: 'cpp-err-', title: 'Ngoại lệ & xử lý lỗi', group: 'C++ (Endava)', track: 'cpp' },
     { id: 'cpp-conc', prefix: 'cpp-conc-', title: 'Đa luồng', group: 'C++ (Endava)', track: 'cpp' },
-    { id: 'cpp-tools', prefix: 'cpp-tools-', title: 'Build, debug & unit test (g++, CMake, GDB, Valgrind/ASan, GoogleTest)', group: 'C++ (Endava)', track: 'cpp' },
+    { id: 'cpp-tools', prefix: 'cpp-tools-', title: 'Lệnh build & debug (g++, GDB)', group: 'C++ (Endava)', track: 'cpp' },
     // Theo JD Endava (Software Developer Intern C++, nhóm CSCF/IMS, đăng 30/11/2026): C, Linux, mạng, SIP/IMS/Diameter, hành vi. Cùng track cpp.
+    // 5/12/2026: Linux/Git và g++/GDB hỏi lệnh cụ thể; mạng, SIP, IMS, Diameter là "a plus" trong JD nên chỉ còn vài câu lý thuyết cơ bản.
     { id: 'jd-hr', prefix: 'jd-hr-', title: 'Giới thiệu, Why Endava & câu hỏi hành vi', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
     { id: 'jd-c', prefix: 'jd-c-', title: 'C cho người viết C++ (chuỗi, bộ nhớ, struct, bit)', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
-    { id: 'jd-linux', prefix: 'jd-linux-', title: 'Linux, shell, Git & GDB', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
-    { id: 'jd-net', prefix: 'jd-net-', title: 'Mạng: TCP, UDP, SCTP, DNS, socket', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
-    { id: 'jd-sip', prefix: 'jd-sip-', title: 'SIP & SDP', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
-    { id: 'jd-ims', prefix: 'jd-ims-', title: 'IMS & CSCF', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
-    { id: 'jd-dia', prefix: 'jd-dia-', title: 'Diameter', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
+    { id: 'jd-linux', prefix: 'jd-linux-', title: 'Lệnh Linux & Git', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
+    { id: 'jd-net', prefix: 'jd-net-', title: 'Mạng cơ bản: TCP, UDP, SCTP, DNS', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
+    { id: 'jd-sip', prefix: 'jd-sip-', title: 'SIP cơ bản', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
+    { id: 'jd-ims', prefix: 'jd-ims-', title: 'IMS & CSCF cơ bản', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
+    { id: 'jd-dia', prefix: 'jd-dia-', title: 'Diameter cơ bản', group: 'JD Endava (Linux, mạng, viễn thông)', track: 'cpp' },
   ];
   // Chủ đề đang hiện: bỏ chủ đề kiến thức của bộ CV khi CV_ONLY_PROJECTS. Mọi hàm của tab dùng danh sách này.
   const cvTopicShown = tp => !(CV_ONLY_PROJECTS && ((tp && tp.track) || 'cv') === 'cv' && !tp.project);
@@ -7971,16 +7972,17 @@
     return { days };
   }
   // ---------- Phỏng vấn thử Endava (#/phong-van-cv/thu) ----------
-  // Chương trình một buổi như thật: mở đầu → C++ → C/Linux → mạng/SIP → IMS/Diameter → hành vi → "bạn có câu hỏi gì".
+  // Chương trình một buổi như thật: mở đầu → 3 câu C++ → 1 câu thuật toán → 1 câu lệnh Linux/Git/GDB → 1 câu C hoặc mạng/viễn thông
+  // → hành vi → "bạn có câu hỏi gì". (5/12/2026, người học: SIP/IMS/Diameter/mạng là "a plus" trong JD nên chỉ hỏi sơ sơ một câu.)
   // Mỗi khối chọn thẻ theo thứ tự: còn yếu (điểm lần cuối < 4) → chưa hỏi → đã hỏi; cùng mức thì xoay theo ngày (hash id + ngày).
-  // Không lấy hai thẻ cùng chủ đề trong một khối. Trả về [{ cardId, part }] với part: 'open' | 'cpp' | 'jd' | 'hr' | 'close'.
+  // Không lấy hai thẻ cùng chủ đề trong một khối. Trả về [{ cardId, part }] với part: 'open' | 'cpp' | 'dsa' | 'cmd' | 'jd' | 'hr' | 'close'.
   const MOCK_PARTS = [
     { part: 'open', ids: ['jd-hr-intro'] },
     { part: 'open', ids: ['jd-hr-why-endava', 'jd-hr-why-cpp'] },
-    { part: 'cpp', prefix: 'cpp-', n: 3 },
-    { part: 'jd', prefixes: ['jd-c-', 'jd-linux-'], n: 1 },
-    { part: 'jd', prefixes: ['jd-net-', 'jd-sip-'], n: 1 },
-    { part: 'jd', prefixes: ['jd-sip-', 'jd-ims-', 'jd-dia-'], n: 1 },
+    { part: 'cpp', prefix: 'cpp-', exclude: ['cpp-tools-', 'cpp-algo-'], n: 3 },
+    { part: 'dsa', prefixes: ['cpp-algo-'], n: 1 },
+    { part: 'cmd', prefixes: ['jd-linux-', 'cpp-tools-'], n: 1 },
+    { part: 'jd', prefixes: ['jd-c-', 'jd-net-', 'jd-sip-', 'jd-ims-', 'jd-dia-'], n: 1 },
     { part: 'hr', ids: ['jd-hr-bug-story', 'jd-hr-teamwork', 'jd-hr-stuck', 'jd-hr-learn-fast', 'jd-hr-ai-tools', 'jd-hr-agile'] },
     { part: 'close', ids: ['jd-hr-questions'] },
   ];
@@ -7994,7 +7996,8 @@
     const rank = id => {
       const st = ivCardState(cmap[id], k);
       if (st && st.n) return st.last < 4 ? 0 : 3;
-      return !id.startsWith('cpp-') || HOT.some(px => id.startsWith(px)) ? 1 : 2;
+      const cppTheory = id.startsWith('cpp-') && !id.startsWith('cpp-tools-') && !id.startsWith('cpp-algo-');
+      return !cppTheory || HOT.some(px => id.startsWith(px)) ? 1 : 2;
     };
     const order = ids => ids.filter(id => byId.has(id)).sort((a, b) => (rank(a) - rank(b)) || (mockHash(k + '|' + a) - mockHash(k + '|' + b)));
     const topicOf = id => { const tp = cvTopicOfCard(id); return tp ? tp.id : id; };
@@ -8007,7 +8010,8 @@
         if (pick && !used.has(pick)) { used.add(pick); out.push({ cardId: pick, part: p.part }); }
         return;
       }
-      const pool = p.ids ? p.ids : [...byId.keys()].filter(id => (p.prefix ? [p.prefix] : p.prefixes).some(px => id.startsWith(px)));
+      const pool = p.ids ? p.ids : [...byId.keys()].filter(id => (p.prefix ? [p.prefix] : p.prefixes).some(px => id.startsWith(px))
+        && !(p.exclude || []).some(px => id.startsWith(px)));
       const topics = new Set();
       let n = p.n || 1;
       order(pool).forEach(id => {
@@ -8021,14 +8025,17 @@
   // Chủ đề chọn được: dự án trong CV (project: true) và mọi chủ đề track cpp đang hiện.
   const MOCK_PICK_SIZES = [5, 8, 10, 12, 15];
   const MOCK_PICK_DEFAULT = 8;
-  const MOCK_PART_ORDER = ['cv', 'cpp', 'jd', 'hr'];
+  const MOCK_PART_ORDER = ['cv', 'cpp', 'dsa', 'cmd', 'jd', 'hr'];
   function mockPickTopics() {
     return CV_TOPICS.filter(tp => tp.project || cvTopicTrack(tp) === 'cpp');
   }
-  // Phần của một câu trong buổi tự chọn: 'cv' (dự án), 'cpp', 'jd' (C, Linux, mạng, viễn thông), 'hr' (hành vi)
+  // Phần của một câu trong buổi tự chọn: 'cv' (dự án), 'cpp' (lý thuyết C++), 'dsa' (thuật toán), 'cmd' (lệnh Linux, Git, g++, GDB),
+  // 'jd' (C, mạng, viễn thông), 'hr' (hành vi)
   function mockPartOfCard(cardId) {
     const id = String(cardId || '');
     if (id.startsWith('jd-hr-')) return 'hr';
+    if (id.startsWith('jd-linux-') || id.startsWith('cpp-tools-')) return 'cmd';
+    if (id.startsWith('cpp-algo-')) return 'dsa';
     if (id.startsWith('jd-')) return 'jd';
     if (id.startsWith('cpp-')) return 'cpp';
     return 'cv';
@@ -8071,7 +8078,7 @@
     const scored = list.filter(it => Number(it.score) >= 1);
     const avg = arr => (arr.length ? Math.round(arr.reduce((a, it) => a + Number(it.score), 0) / arr.length * 10) / 10 : null);
     const byPart = {};
-    ['open', 'cv', 'cpp', 'jd', 'hr', 'close'].forEach(p => { byPart[p] = avg(scored.filter(it => it.part === p)); });
+    ['open', 'cv', 'cpp', 'dsa', 'cmd', 'jd', 'hr', 'close'].forEach(p => { byPart[p] = avg(scored.filter(it => it.part === p)); });
     return {
       n: list.length,
       answered: list.filter(it => it.answered).length,

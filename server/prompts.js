@@ -95,7 +95,7 @@ function explainRules(lang, level) {
 function codeLangFor(card) {
   const tr = card && card.track;
   const id = String((card && card.id) || '');
-  if (/^jd-linux-/.test(id)) return 'bash';
+  if (/^(jd-linux|cpp-tools)-/.test(id)) return 'bash';
   if (/^jd-c-/.test(id)) return 'c';
   if (tr === 'oop' || tr === 'dsa' || tr === 'cpp') return 'cpp';
   if (tr === 'kotlin' || tr === 'android') return 'kotlin';
@@ -181,12 +181,19 @@ const CPP_ENDAVA_ROLE = 'a C++ Software Developer Intern role at Endava (Ho Chi 
 const JD_AREAS = {
   'jd-hr-': 'introduction, motivation (why Endava, why telecom/C++) and behavioral questions',
   'jd-c-': 'the C language for a C++ developer (C strings, malloc/free, structs, bit operations, parsing)',
-  'jd-linux-': 'Linux command line and bash shell scripting',
-  'jd-net-': 'networking basics (TCP, UDP, SCTP, DNS, sockets)',
-  'jd-sip-': 'SIP (RFC 3261) and SDP',
-  'jd-ims-': 'IMS architecture and the CSCF (3GPP)',
-  'jd-dia-': 'the Diameter protocol (RFC 6733) and IMS Diameter interfaces such as Cx',
+  'jd-linux-': 'everyday Linux and Git commands. This is a COMMAND question: the candidate should name the concrete commands and options that do the job; accept any equivalent command that works (e.g. pgrep instead of ps aux | grep)',
+  'jd-net-': 'basic networking theory only (TCP, UDP, SCTP, DNS); the JD lists it as a plus, so expect a short, simple explanation',
+  'jd-sip-': 'basic SIP theory only (RFC 3261: what SIP is, main methods, response classes, a basic call); the JD lists it as a plus, so expect a short, simple explanation',
+  'jd-ims-': 'basic IMS theory only (what IMS is, the P-/I-/S-CSCF roles, the HSS); the JD lists it as a plus, so expect a short, simple explanation',
+  'jd-dia-': 'basic Diameter theory only (RFC 6733: what it is, AVPs, Result-Code, its use on Cx in IMS); the JD lists it as a plus, so expect a short, simple explanation',
 };
+// Thẻ C++ hỏi lệnh (g++, GDB) và thẻ thuật toán (5/12/2026, người học: "debug phải hỏi câu lệnh", "DSA phải nói thuật toán").
+function cppFocusRule(card) {
+  const id = String((card && card.id) || '');
+  if (/^cpp-tools-/.test(id)) return '\nFOCUS: a COMMAND question about building and debugging C++ on Linux with g++ and GDB. The candidate should name the concrete commands and flags; accept equivalent commands that work. Do not expect build systems, sanitizers or other tools that the question does not ask for.';
+  if (/^cpp-algo-/.test(id)) return '\nFOCUS: an ALGORITHM question at intern level (LeetCode easy). The candidate should explain the idea step by step, give the time and space complexity, and name the C++ container or STL algorithm they would use. Accept any correct approach with correct complexity; a different valid approach is not a mistake.';
+  return '';
+}
 function isJdCard(card) { return /^jd-/.test(String((card && card.id) || '')); }
 function isHrCard(card) { return /^jd-hr-/.test(String((card && card.id) || '')); }
 function jdScopeRule(card) {
@@ -201,7 +208,7 @@ function jdScopeRule(card) {
 const CPP_ONLY_RULE = 'STRICT SCOPE (C++ ONLY): Discuss, question, and grade strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in other languages (Kotlin, Java, TypeScript, JavaScript, C#, Python, React).';
 function oopCppRule(card) {
   if (isJdCard(card)) return '\n' + jdScopeRule(card);
-  if (isCppTrack(card)) return '\n' + CPP_ONLY_RULE;
+  if (isCppTrack(card)) return '\n' + CPP_ONLY_RULE + cppFocusRule(card);
   return isOopTrack(card)
     ? '\nSTRICT SCOPE (OOP in C++ ONLY): Discuss, question, and grade OOP strictly in C++ (C++17/20). Do NOT mention, compare with, or give examples in Kotlin, Java, TypeScript, JavaScript, C#, Python, or React.'
     : '';
@@ -1471,7 +1478,7 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
       if (isStr(c.answer_vi)) ref.answer_vi = c.answer_vi.slice(0, 1200);
       const codeLang = codeLangFor(c);
       const intro = cpp
-        ? `You are a friendly senior engineer interviewing a Vietnamese final-year student for ${CPP_ENDAVA_ROLE}. ${jd ? jdScopeRule(c) : 'The question checks C++ knowledge (C++17/20), not the student\'s projects.\n' + CPP_ONLY_RULE}`
+        ? `You are a friendly senior engineer interviewing a Vietnamese final-year student for ${CPP_ENDAVA_ROLE}. ${jd ? jdScopeRule(c) : 'The question checks C++ knowledge (C++17/20), not the student\'s projects.\n' + CPP_ONLY_RULE + cppFocusRule(c)}`
         : `You are a friendly senior engineer interviewing a Vietnamese final-year student for a Software Engineer Intern role (Motorola Solutions). The question is about a technology or project on the student's CV.`;
       const refHead = cpp
         ? 'Reference card (core facts for this question; its "key_points" are the grading rubric, see IDEA CHECK):'
@@ -1574,7 +1581,7 @@ Behave exactly like a real interviewer in the middle of the interview:
 - Neutral and polite. NEVER teach, NEVER give or hint the correct answer, NEVER say whether the answer was right or wrong, no praise beyond a short neutral acknowledgement ("Okay.", "I see, thanks.", ${vi ? '"Ừ, cảm ơn em."' : '"Alright."'}).
 - The candidate may answer in English or Vietnamese. Speak ${vi ? 'VIETNAMESE (the candidate just answered in Vietnamese; keep English technical terms)' : 'ENGLISH'}.
 Reference card for the current question (for you only, never quote it): ${JSON.stringify(cardRefObj(c, true))}
-${c.track === 'cv' ? "This question is about a project on the candidate's own CV; the card holds the real facts of that project. Follow-ups stay on that project (how it works, why it was built that way, a problem they solved); never invent details about it.\n" : ''}Conversation for the current question:
+${c.track === 'cv' ? "This question is about a project on the candidate's own CV; the card holds the real facts of that project. Follow-ups stay on that project (how it works, why it was built that way, a problem they solved); never invent details about it.\n" : ''}${/^jd-(net|sip|ims|dia)-/.test(String(c.id || '')) ? 'This topic is only a plus in the JD: any follow-up stays at the basic level of the card, never deeper protocol details.\n' : ''}${/^(jd-linux|cpp-tools)-/.test(String(c.id || '')) ? 'This is a command question: a follow-up may ask for the exact command or option the candidate would type.\n' : ''}${/^cpp-algo-/.test(String(c.id || '')) ? 'This is an algorithm question: a follow-up may ask for the time or space complexity, or what happens on an edge case.\n' : ''}Conversation for the current question:
 ${(turns || []).map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ') + String(t.text || '').slice(0, 1500)).join('\n')}
 Follow-ups left for this question: ${left}.
 Decide "action":

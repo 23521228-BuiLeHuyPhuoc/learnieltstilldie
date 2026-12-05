@@ -2171,3 +2171,78 @@ Người dùng thấy bộ 637 từ IT hơi lan man, và nút "Đã biết" ở 
 - **Kiểm:** `node --check`; 34 file `tests/` không có ✗ (core.test.js thêm test "Không cần học" + chuyển một lần + thứ tự bộ IT; it-vocab.test.js thêm test optional/notNeededCount và kiểm dữ liệu thật: JD đứng đầu, DSA optional ở cuối, đủ từ JD); `check-content.js` đạt (661 từ IT). Server thử 8786 (dữ liệu tạm; 10 từ IT "Đã biết" n = 0 và 1 từ "Đã biết" đã ôn 3 lần): mở trang thì 10 từ thành "Không cần học", từ đã ôn giữ nguyên; tab Từ mới có bộ lọc "Không cần học (10)", "Học lại" và nút "Không cần học" chạy đúng; Lướt nhanh IT tự nhập 24 từ JD, bắt đầu từ CSCF, không có DSA, phím 1 bỏ từ, Z hoàn tác; lượt Học từ mới IT lấy CSCF, P-CSCF, I-CSCF… trước; khung 375 px không tràn, console sạch.
 - **Chưa kiểm trên giao diện:** bước 1 Học từ mới với nút "Không cần học" (server thử không có AI soạn thẻ); đã kiểm bằng đọc code và `node --check`.
 - Sửa `server/` nên 8777 phải khởi động lại; mở trang lần đầu sau đó sẽ chuyển các từ IT "Đã biết" chưa ôn (203 từ lúc 5/12) sang "Không cần học".
+
+## Viết lại câu hỏi Endava: Linux/Git/GDB hỏi lệnh, DSA hỏi thuật toán, mạng và viễn thông chỉ sơ sơ (2026-12-05 tối, Claude)
+Người dùng chê bộ "C++ & JD Endava" chán:
+- Câu Git, Linux và debug không hỏi lệnh.
+- Không có câu nào bắt giải thích thuật toán.
+- Nhiều câu vượt mức intern.
+- Họ nói thêm: JD ghi IMS/SIP/Diameter/mạng là "a plus", nên chỉ cần lý thuyết sơ sơ.
+
+Lúc đánh giá: 114/188 câu hỏi dồn 2–3 ý. Người dùng chưa luyện thẻ nào trong các nhóm sửa (đã kiểm `data/user/state.json`, `buffer.json`, `reports.json`, `revs.json`, chỉ đọc), nên xóa thẻ không mất hộp.
+
+### Thay đổi bộ thẻ (`data/cards/cards.json`)
+Track cpp từ 188 còn 168 thẻ; 44 thẻ viết lại hoặc thêm mới, 39 thẻ bỏ. Mỗi câu chỉ hỏi một việc. Script soạn nằm ở scratchpad phiên này (`the-endava.js`), không lưu trong repo.
+- **`jd-linux-` (16 thẻ, "Lệnh Linux & Git"):**
+  - Linux: `tail -n/-f` và `less`; `grep -rn/-i/-w/-A/-B/-c/-v`; `find -name/-type/-mtime/-size`; `ps aux`/`pgrep -a`/`kill`/`kill -9`/`top`; `ss -tulpn`; `df -h`/`du -sh`/`free -h`; `chmod +x`/755; `>`, `>>`, `2>&1`, `|`, `wc -l`; `$1 $# $? && || set -e`; `ssh`/`scp` (cổng của scp là `-P`).
+  - Git: `switch -c`/`add`/`commit`/`push -u`; `status`/`diff`/`diff --staged`/`log --oneline`; `reset --soft HEAD~1`/`reset --hard`/`revert`/`commit --amend`; `fetch` + `merge`/`rebase`, dấu xung đột, `merge --abort`, `rebase --continue`; `stash`/`stash pop`/`stash list`; `blame`/`log -p --`/`show`.
+  - Giữ id: grep-logs, process, permissions, pipes, script, git-flow.
+  - Bỏ: basic-cmds, net-cmds, core-dump, gdb-threads, git-debug (bisect).
+- **`cpp-tools-` (4 thẻ, "Lệnh build & debug (g++, GDB)"):**
+  - Nội dung: `g++ -std=c++17 -Wall -Wextra -g -o`, `-O2`, `-O0` mặc định; biên dịch nhiều file, `-c`, lỗi "undefined reference", `-l` đặt sau file .o; GDB `break file:line`/`run`/`next`/`step`/`continue`/`print`/`info locals`/`bt`; segfault → `run`, `bt`, `frame N`, `print`.
+  - Bỏ: libraries, cmake, sanitizers (Valgrind/ASan), gtest.
+- **`cpp-algo-` (10 thẻ, "Thuật toán (DSA): giải thích cách làm"):**
+  - Nội dung: Big-O, tìm kiếm nhị phân, merge sort và quicksort (std::sort không ổn định), Two Sum bằng unordered_map, tìm và xóa phần tử trùng (hash set; sort + unique + erase), đảo danh sách liên kết, phát hiện vòng (con trỏ nhanh/chậm), kiểm tra ngoặc bằng stack, BFS/DFS, palindrome bằng hai con trỏ.
+  - Mỗi thẻ có độ phức tạp và code C++ mẫu.
+  - Bỏ 4 thẻ STL vặt: erase-remove, numeric, comparators, why-stl.
+- **Mạng và viễn thông (14 thẻ, đều "… cơ bản"):**
+  - `jd-sip-` 4 thẻ: what, methods, responses, call-flow.
+  - `jd-ims-` 3 thẻ: what, cscf-roles, và `jd-ims-hss` (thay hss-identities, bỏ IMPI/IMPU).
+  - `jd-dia-` 3 thẻ: what, avp (bỏ cờ M, Grouped, Vendor-ID), result-codes (bỏ Experimental-Result).
+  - `jd-net-` 4 thẻ: tcp-udp, tcp-handshake, sctp, dns.
+  - Bỏ 26 thẻ sâu: header/dialog/register/sdp/transport/parsing/cancel-ack/proxy của SIP; registration/call-routing/ifc-as/interfaces/failover/tracing của IMS; header/base-cmds/cx/routing/failover của Diameter; sip-dns/socket-api/framing/epoll/layers/capture của mạng.
+  - Thẻ jd-* vẫn đúng 4 ý chấm, theo quy tắc ngày 4/12.
+
+### Nguồn đã kiểm
+- man7.org: tail, head, less, grep, find, pgrep, ps, kill, signal(7), ss, ping, df, du, free, top, chmod, ls, wc, ssh, scp.
+- GNU Bash manual.
+- git-scm.com/docs: switch, add, commit, push, status, diff, log, reset, revert, fetch, merge, rebase, stash, blame, show.
+- Manual GDB: Starting, Linespec-Locations, Continuing-and-Stepping, Signals, Backtrace, Selection, Frame-Info.
+- Manual GCC: Warning, Debugging, Overall, C-Dialect, Optimize, Link options.
+- cppreference: sort, stable_sort, binary_search, lower_bound, unique, unordered_map::find, unordered_set::insert, stack, queue.
+- Thẻ mạng và viễn thông: lấy lại ý từ thẻ cũ đã kiểm theo RFC 3261/6733/9260/9293/1035/2782 và 3GPP TS 23.228/29.228.
+- Hai chỗ sửa theo nguồn:
+  - `git pull` không mặc định là merge (bản tài liệu hiện tại mặc định chỉ fast-forward), nên thẻ dạy `git fetch` rồi `git merge`/`git rebase`.
+  - Cổng của scp là `-P` viết hoa.
+
+### Code
+- **`js/core.js`:**
+  - Đổi tên 7 nhóm trong `CV_TOPICS`.
+  - Phỏng vấn thử `MOCK_PARTS` gồm: mở đầu, 3 câu C++ lý thuyết (`exclude` cpp-tools-/cpp-algo-), 1 câu `dsa` (cpp-algo-), 1 câu `cmd` (jd-linux-, cpp-tools-), 1 câu `jd` (C, mạng, viễn thông), hành vi, câu kết.
+  - `mockPartOfCard` trả thêm `'dsa'` và `'cmd'`; `MOCK_PART_ORDER` là cv, cpp, dsa, cmd, jd, hr; `mockStats.byPart` thêm dsa và cmd.
+- **`js/app.js`:**
+  - Nhãn phần mới "Thuật toán", "Lệnh Linux, Git & GDB", "C, mạng & viễn thông".
+  - Số lần hỏi vặn: dsa 2, cmd 1, jd 1.
+  - Cập nhật lời mở đầu tiếng Anh, mô tả buổi phỏng vấn thử và mô tả tab.
+- **`server/prompts.js`:**
+  - `codeLangFor` cho cpp-tools- là bash.
+  - `JD_AREAS` cho jd-linux là "COMMAND question"; jd-net/sip/ims/dia là "basic theory only… the JD lists it as a plus".
+  - Hàm mới `cppFocusRule`: cpp-tools là "COMMAND question", cpp-algo là "ALGORITHM question… time and space complexity". Hàm này đi vào `oopCppRule` và phần mở đầu của `grade_cv_answer`.
+  - `mock_reply`: câu lệnh hỏi vặn về lệnh hay tùy chọn cụ thể, câu thuật toán hỏi vặn về độ phức tạp, câu mạng/viễn thông chỉ hỏi vặn ở mức cơ bản.
+- **`data/motorola-plan.json`:** 22 nhãn link "Đọc/Luyện: …" đổi theo tên nhóm mới.
+- **Bộ từ IT:** `build.js` xếp mạng và viễn thông ra sau các chủ đề C++. Thứ tự mới: JD → Linux/Git → C++ → mạng → viễn thông → ký hiệu → … → DSA. `it-interview.json` đã dựng lại, vẫn 661 từ.
+
+### Kiểm tra
+- `node --check` các file js đã sửa; 34 file `tests/` không có dòng ✗; `check-content.js` đạt (518 thẻ).
+- Test mới hoặc đã sửa:
+  - Nội dung thẻ Endava: mỗi câu tối đa một dấu "?"; thẻ lệnh có ví dụ và không còn CMake/GoogleTest/Valgrind/tcpdump/ulimit; thẻ thuật toán có O(…) và code; mỗi nhóm mạng/viễn thông tối đa 4 thẻ.
+  - `mockAgenda` theo phần mới; `mockPartOfCard` và `mockCustomAgenda` xếp cpp → dsa → cmd → jd; `mockStats.byPart`.
+  - Prompt: thẻ lệnh và thẻ thuật toán; `mock_reply`.
+  - Thứ tự chủ đề từ IT; số thẻ (168 track cpp, 49 thẻ jd).
+- Server thử 8786 (dữ liệu tạm):
+  - Bảng chủ đề hiện đúng tên và số thẻ (Lệnh Linux & Git 16, Thuật toán 10, Lệnh build & debug 4, SIP 4, IMS 3, Diameter 3, Mạng 4).
+  - Trang Đọc của Linux và DSA hiện đủ câu hỏi, ý chính, trả lời mẫu và ví dụ.
+  - Phỏng vấn thử "Chương trình Endava" có 10 câu, đúng thứ tự Mở đầu ×2, C++ ×3, Thuật toán, Lệnh Linux/Git/GDB, C/mạng/viễn thông, hành vi, kết thúc.
+  - Console không có lỗi mới.
+- **Chưa kiểm với AI thật:** chấm điểm và hỏi vặn cho thẻ lệnh/thuật toán; chỉ mới kiểm nội dung prompt bằng test.
+- Sửa `server/prompts.js` nên 8777 phải khởi động lại mới có prompt mới. Các phần `js/` và `data/` có ngay khi F5. Hỏi người dùng trước khi khởi động lại, và kiểm không có lượt AI đang chạy.
