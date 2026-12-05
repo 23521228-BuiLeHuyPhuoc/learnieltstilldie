@@ -2088,3 +2088,64 @@ Người học thấy phần chữa đáp án ở màn Luyện còn hời hợt,
 - Chọn số câu ít hơn số chủ đề thì mỗi ngày chỉ một số chủ đề được hỏi, xoay theo ngày. Đây là cách chia theo vòng, không phải lỗi.
 - 8777 vẫn chạy `f831339`. Commit này có sửa `server/prompts.js` nên phải khởi động lại server. Hỏi người dùng trước, và kiểm không có lượt chấm nào đang chạy.
 - Hai file bàn giao tạm `docs/BAN-GIAO-giong-doc.md` và `docs/ban-giao-module-cpp-endava.md` (untracked) đã cũ: việc trong đó xong ở `f9995a3` và `bd2d57c`. Không commit, chờ người dùng quyết có xóa không.
+
+## Từ vựng phỏng vấn IT bằng tiếng Anh (2026-12-04 tối, Claude + Neon)
+
+Người dùng cần học từ tiếng Anh chuyên ngành để phỏng vấn Endava hoàn toàn bằng tiếng Anh (tên dấu ngoặc, phép chia, C++, DSA, OOP, dự án…). Việc bắt đầu ở phiên `103f9a86` (bị ngắt khi tài khoản hết gói), phiên này làm tiếp.
+
+### Đã làm
+- **`data/wordlists/it-interview.json`:** 637 từ, 15 chủ đề: `ky-hieu` (38), `phep-toan` (47), `cpp-nen-tang` (55), `con-tro-bo-nho` (42), `oop` (45), `stl-template` (34), `da-luong-loi` (33), `dsa-cau-truc` (56), `dsa-giai-thuat` (50), `cong-cu` (50), `mang` (47), `vien-thong` (40), `du-an` (53), `ai-du-lieu` (18), `cau-hoi` (29).
+  - Mỗi mục gồm `word`, `topic`, `pos`, `ipa` (rỗng nếu không chắc), `meaning_vi` (nghĩa kỹ thuật), `example_en` (câu kiểu phỏng vấn, chứa đúng từ theo luật tô sáng `splitHighlight`).
+  - Nguồn soạn: 400 từ đầu (9 chủ đề) từ nháp phiên `103f9a86`, Claude sửa 12 chỗ và tự soạn 2 chủ đề DSA; 237 từ (6 chủ đề cuối) do Neon (`gemini-4-neon-xhigh`, 2 luồng chạy song song) soạn, Claude đọc từng dòng và sửa 9 chỗ (IPA `endianness` và `process ID`, nghĩa `kill` và `build system`, câu `little-endian`, câu Diameter nói rõ I-CSCF/S-CSCF hỏi HSS, "486 Busy Here", nghĩa `asynchronous`, câu `forecast` không bịa dự án).
+  - Script dựng: `.claude/jobs/itvocab/build.js` (thư mục job bị gitignore, không có trong git).
+- **`server/it-vocab.js` (mới, thuần):** `validateItVocab`, `buildItAlbums` (album theo chủ đề, tối đa 60 từ, `kind` `'tech'`, tên `"Phỏng vấn IT · <chủ đề>"`), `itImportItems` (mang sẵn nghĩa, IPA, từ loại, câu ví dụ, `context`), `exampleHasWord`.
+- **`server/wordlists.js`:**
+  - Nhóm "Phỏng vấn IT" đứng thứ hai trong Kho album; thêm `loadItAlbums`, `itGroup`, `itCount`, `itSource`.
+  - Album IT không chấm mức CEFR.
+  - Chống trùng tách riêng mục IT và mục thường (từ như `operator`, `stack` trong sổ đang mang nghĩa đời thường vẫn nhập được thành mục IT riêng); `summarizeCatalog` cũng đếm tách riêng.
+- **`server/prompts.js`:**
+  - `wordLearnPrompt` thêm khối `TECHNICAL TERMS` cho `kind` `'tech'`: giữ nghĩa kỹ thuật theo `meaning_hint`, hiện ký hiệu, câu ví dụ/câu đoán/điền từ theo ngữ cảnh phỏng vấn kỹ thuật thay vì TOEIC/IELTS, không bịa chi tiết dự án, không bịa gốc Latin.
+  - Cụm nhiều chữ `kind` `'tech'` không dùng khối cụm TOEIC.
+- **`js/app.js` và `css/app.css`:**
+  - Album IT ghi "từ chuyên ngành"; tiêu đề mẹo nhớ là "phiên âm & công dụng"; ẩn nhãn mức CEFR cho từ IT.
+  - Màn Lướt nhanh hiện câu ví dụ có tô sáng và nút nghe (`.skim-ex`).
+  - Dòng nguồn "Phỏng vấn IT" ở cuối trang.
+- **`scripts/check-content.js` và test:** `scripts/check-content.js` kiểm thêm `it-interview.json`; thêm `tests/it-vocab.test.js` (mới) và 1 test trong `tests/prompts.test.js`.
+- **Cách học:** Từ vựng → tab Từ mới → Kho album → nhóm "Phỏng vấn IT" → Học ngay (AI soạn thẻ) hoặc Lướt nhanh (không cần AI vì nghĩa có sẵn).
+
+### Claude đã kiểm
+- `node --check` đạt cho `server/it-vocab.js`, `server/wordlists.js`, `server/prompts.js`, `js/app.js`, `scripts/check-content.js`, `tests/it-vocab.test.js`, `tests/prompts.test.js`.
+- Chạy cả 34 file trong `tests/`:
+  - Lần đầu `tests/wordlists.test.js` có 1 ✗ vì test cũ đòi mọi album có tỉ lệ trình độ (`mix`), còn album IT cố ý không có; Claude sửa test cho album `kind` `'tech'` phải không có `mix`.
+  - Chạy lại: không file nào có ✗ (`tests/it-vocab.test.js` 9 test, `tests/prompts.test.js` 37 test, `tests/wordlists.test.js` 13 test).
+- `check-content.js`: `✓ Nội dung hợp lệ: 538 thẻ, …, 149 idiom, 637 từ phỏng vấn IT.`
+- Thử trên server thử cổng 8786 (dữ liệu tạm, `agy` giả, lúc đó mới có 14 album / 597 từ):
+  - Thấy nhóm "Phỏng vấn IT (14)".
+  - Nhập album Ký hiệu được 38 từ có nghĩa.
+  - Lướt nhanh hiện nghĩa và câu ví dụ; dòng nguồn hiện đúng.
+- **Chưa kiểm ở đợt này:** khung 375 px và giao diện đủ 15 album (đã kiểm ở mục sau), thẻ học do AI thật soạn (cần `agy` thật).
+
+### Lưu ý
+- Đã đưa lên 8777: worktree `E:ai-thucchien-hoc` checkout `8f78a5a` và khởi động lại (`start.bat`) lúc AI rảnh, 4/12 khuya; API trả đủ 15 album nhóm "Phỏng vấn IT".
+- Hai file bàn giao tạm cũ (`docs/BAN-GIAO-giong-doc.md`, `docs/ban-giao-module-cpp-endava.md`) vẫn chờ người dùng quyết.
+
+## Luyện riêng bộ Phỏng vấn IT trong game ôn tập (2026-12-04 khuya, Neon làm theo yêu cầu người dùng, Claude duyệt 2026-12-05)
+Người dùng nhờ Neon làm tiếp phần "tích hợp vô web cho tui luyện" sau commit `8f78a5a`. Neon sửa trong thư mục chính, chưa commit; Claude đọc diff, thử và commit.
+
+### Đã làm (Neon)
+- **`js/core.js`:** `TECH_ALBUM_KEY` (`'__tech__'`, album ảo "Tất cả Phỏng vấn IT"), `wordMatchesAlbum`, phạm vi ôn `VOCAB_SCOPES`: `all` (cả sổ), `tech` (chỉ từ IT đã học), `tech_all` (cả bộ IT, gồm từ chưa qua 4 bước Học từ mới); `vocabPool`, `vocabStatsForScope`, `pickWordsForScope`, `dictationQueueForScope`, `hardWordsForScope`; `localMcq` có `opts.includeNew`; bộ lọc hộp có thêm `'new'`.
+- **`server/wordlists.js`:** `importGroupIntoVocab` nhập cả nhóm album một lượt, mỗi từ giữ tên album chủ đề của nó.
+- **`server/server.js`:** `POST /api/vocab/import-group`; buffer `vocab_quiz` soạn riêng theo phạm vi IT; `/api/buffer/status` nhận phạm vi.
+- **`server/prompts.js`:** `word_explain`, soạn thẻ ôn hàng loạt, `vocab_quiz` (Đấu nhanh) và chấm câu tự đặt có nhánh riêng cho `kind: 'tech'`: giữ nghĩa kỹ thuật, câu theo ngữ cảnh phỏng vấn kỹ thuật thay vì TOEIC.
+- **`js/app.js`, `css/app.css`:** thanh "Phạm vi ôn tập" (Tất cả sổ / Chỉ IT · đã học / Cả bộ IT) ở trang Từ vựng, lưu lựa chọn; chọn "Cả bộ IT" thì tự nhập đủ 15 chủ đề; nút "Học mới IT (full)" và "Lướt nhanh IT" (album `__tech__`); cả 6 game (Lật thẻ, Đấu nhanh, Ghép cặp, Nghe rồi gõ, Boss, Bẫy/AI chấm câu) lấy từ theo phạm vi và đổi lời mô tả cho từ IT. Từ ôn đúng/sai vẫn lưu hộp như thường; từ thường trong sổ giữ nguyên hộp.
+- **Test:** `tests/core.test.js` thêm test phạm vi `all/tech/tech_all`; `tests/it-vocab.test.js` thêm test `importGroupIntoVocab`; `tests/prompts.test.js` thêm test nhánh tech.
+
+### Claude đã kiểm và sửa
+- `node --check` cho `js/` và `server/`; cả 34 file `tests/` không có ✗; `check-content.js` đạt.
+- Server thử 8786 (dữ liệu tạm, `agy` giả): chọn "Cả bộ IT" tự nhập 637 từ; Lật thẻ, Ghép cặp, Đấu nhanh (câu tạo trên máy khi chưa có câu AI), Nghe rồi gõ, Boss đều chỉ ra từ IT; Lướt nhanh IT chạy từ 1/637, hiện chủ đề, nghĩa và câu ví dụ. Console không lỗi.
+- Khung 375 px: nhãn tên album dài trong danh sách từ bị tràn ngang; Claude thêm `.word-row .title .badge { max-width: 100%; white-space: normal; }`, sau đó trang không còn tràn. Thanh tab trên cùng cuộn ngang được nên không tính là tràn.
+- **Chưa kiểm:** thẻ và câu do AI thật soạn cho từ IT, nút "Học mới IT (full)" với AI thật.
+
+### Lưu ý
+- Đợt này sửa `server/` nên 8777 phải khởi động lại mới có phần này; hỏi người dùng trước và kiểm không có lượt AI đang chạy.
+- "Cả bộ IT" cho game lấy cả từ chưa học qua 4 bước, nên từ mới IT có thể vào hộp ôn ngay từ game. Đây là ý của chế độ này (luyện nhanh trước phỏng vấn).

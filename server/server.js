@@ -13,6 +13,7 @@ const Rec = require('./recordings.js');
 const Proj = require('./project.js');
 const GrammarCache = require('./grammar-cache.js');
 const Wordlists = require('./wordlists.js');
+const ItVocab = require('./it-vocab.js');
 const Dsa = require('./dsa.js');
 const CppRunner = require('./cpp-runner.js');
 const Content = require('./content.js');
@@ -213,8 +214,9 @@ function enrichEtymology(input) {
 function bufferInput(kind, opts) {
   const spec = BUFFER[kind];
   if (kind === 'vocab_quiz') {
+    const scope = Core.normVocabScope(opts && opts.scope);
     const inBuf = new Set((buffer.items.vocab_quiz || []).map(it => it.wordId));
-    const words = Core.pickWords(vocab.filter(w => !inBuf.has(w.id)), Core.dayKey(), spec.batch);
+    const words = Core.pickWordsForScope(vocab.filter(w => !inBuf.has(w.id)), Core.dayKey(), spec.batch, scope);
     return { words };
   }
   if (kind === 'new_word_cards') {
@@ -222,7 +224,7 @@ function bufferInput(kind, opts) {
     const album = opts && opts.album ? String(opts.album) : '';
     const pool = vocab.filter(w => Core.isNewWord(w) && !inBuf.has(w.id) && !w.learnCard);
     let words = album ? Core.pickNewWordsForSession(pool, album, spec.batch) : [];
-    if (words.length < spec.batch) {
+    if (words.length < spec.batch && album !== Core.TECH_ALBUM_KEY) {
       const used = new Set(words.map(w => w.id));
       words = words.concat(Core.pickNewWordsForSession(pool.filter(w => !used.has(w.id)), null, spec.batch - words.length));
     }
@@ -287,6 +289,9 @@ const inflightKeyOf = (kind, opts) => {
   if (kind === 'paraphrase_items') {
     const tid = normalizeParaphraseTech(opts);
     if (tid) return kind + ':' + tid;
+  }
+  if (kind === 'vocab_quiz' && opts && Core.isTechScope(opts.scope)) {
+    return kind + ':' + Core.normVocabScope(opts.scope);
   }
   return kind;
 };
@@ -353,15 +358,22 @@ function refill(kind, opts) {
   const spec = BUFFER[kind];
   const ik = inflightKeyOf(kind, opts);
   const perTech = kind === 'paraphrase_items' && Boolean(normalizeParaphraseTech(opts));
-  if (!spec || ai.state === 'het_luot' || ai.state === 'missing' || inflight[ik] || (!perTech && ai.isPending(kind))) return;
-  if (kind === 'new_word_cards') {
+  const perScope = kind === 'vocab_quiz' && Boolean(opts && Core.isTechScope(opts.scope));
+  if (!spec || ai.state === 'het_luot' || ai.state === 'missing' || inflight[ik] || (!perTech && !perScope && ai.isPending(kind))) return;
+  if (kind === 'vocab_quiz' && perScope) {
+    const sc = Core.normVocabScope(opts.scope);
+    const byId = new Map(vocab.map(w => [w.id, w]));
+    const ready = (buffer.items.vocab_quiz || []).filter(it => {
+      const w = byId.get(it.wordId);
+      return w && Core.isTechWord(w) && (sc === 'tech_all' || !Core.isNewWord(w));
+    });
+    if (ready.length >= spec.batch) return;
+  } else if (kind === 'new_word_cards') {
     const album = opts && opts.album ? String(opts.album) : '';
     const byId = new Map(vocab.map(w => [w.id, w]));
     const ready = (buffer.items.new_word_cards || []).filter(it => {
       const w = byId.get(it.wordId);
-      if (!w || !Core.isNewWord(w)) return false;
-      if (album && album !== '__all__') return album === '__unassigned__' ? !w.album : w.album === album;
-      return true;
+      return w && Core.isNewWord(w) && Core.wordMatchesAlbum(w, album);
     });
     if (ready.length >= (album ? spec.batch : Math.ceil(spec.target / 2))) return;
   } else if (kind === 'kotlin_quiz') {
@@ -385,8 +397,15 @@ function take(kind, n, opts) {
   let picked;
   if (kind === 'vocab_quiz') {
     const today = Core.dayKey();
+    const sc = Core.normVocabScope(opts && opts.scope);
     const byId = new Map(vocab.map(w => [w.id, w]));
-    const valid = list.filter(it => byId.has(it.wordId) && !Core.isNewWord(byId.get(it.wordId)));
+    const valid = list.filter(it => {
+      const w = byId.get(it.wordId);
+      if (!w) return false;
+      if (sc === 'tech') return Core.isTechWord(w) && !Core.isNewWord(w);
+      if (sc === 'tech_all') return Core.isTechWord(w);
+      return !Core.isNewWord(w);
+    });
     valid.sort((a, b) => Number(Core.isDue(byId.get(b.wordId), today)) - Number(Core.isDue(byId.get(a.wordId), today)));
     picked = valid.slice(0, n);
   } else if (kind === 'kotlin_quiz') {
@@ -405,8 +424,7 @@ function take(kind, n, opts) {
       const w = byId.get(it.wordId);
       if (!w || !Core.isNewWord(w)) return false;
       if (wantIds) return wantIds.has(w.id);
-      if (album && album !== '__all__') return album === '__unassigned__' ? !w.album : w.album === album;
-      return true;
+      return Core.wordMatchesAlbum(w, album);
     });
     valid.sort((a, b) => Number(!!byId.get(b.wordId).wantLearn) - Number(!!byId.get(a.wordId).wantLearn));
     picked = valid.slice(0, n);
@@ -424,14 +442,21 @@ function take(kind, n, opts) {
   return picked;
 }
 
-function bufferStatus() {
+function bufferStatus(opts) {
   const out = {};
   const byId = new Map(vocab.map(w => [w.id, w]));
+  const sc = opts && opts.scope ? Core.normVocabScope(opts.scope) : 'all';
+  const album = opts && opts.album ? String(opts.album) : '';
   Object.keys(BUFFER).forEach(k => {
     const list = buffer.items[k] || [];
-    const count = k === 'new_word_cards'
-      ? list.filter(it => { const w = byId.get(it.wordId); return w && Core.isNewWord(w); }).length
-      : list.length;
+    let count;
+    if (k === 'new_word_cards') {
+      count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isNewWord(w) && (!album || Core.wordMatchesAlbum(w, album)); }).length;
+    } else if (k === 'vocab_quiz' && Core.isTechScope(sc)) {
+      count = list.filter(it => { const w = byId.get(it.wordId); return w && Core.isTechWord(w) && (sc === 'tech_all' || !Core.isNewWord(w)); }).length;
+    } else {
+      count = list.length;
+    }
     out[k] = { count, pending: ai.isPending(k) };
   });
   return out;
@@ -786,9 +811,32 @@ async function api(req, res, pathname, query) {
     if (!found) return send(res, 404, { error: 'Không tìm thấy album "' + name + '"' });
     return send(res, 200, found);
   }
+  if (pathname === '/api/vocab/import-group' && m === 'POST') {
+    const b = await readBody(req);
+    const groupName = String(b.group || (b.album === Core.TECH_ALBUM_KEY ? ItVocab.IT_GROUP : '') || '').trim();
+    if (!groupName) return send(res, 400, { error: 'Thiếu tên nhóm album' });
+    const r = Wordlists.importGroupIntoVocab(getWordlistCatalog(), vocab, groupName, { today: Core.dayKey() });
+    if (r.error) return send(res, 404, { error: r.error });
+    if (r.added > 0) {
+      vocab = r.vocab;
+      writeJson('vocab.json', vocab); bumpRev('vocab');
+      if (!b.noWarm) refill('new_word_cards', { album: groupName === ItVocab.IT_GROUP ? Core.TECH_ALBUM_KEY : r.albums[0] });
+    }
+    return send(res, 200, { ok: true, group: groupName, albums: r.albums, added: r.added, skipped: r.skipped, addedEntries: r.addedEntries, total: vocab.length, vocabRev: revs.vocab });
+  }
   if (pathname === '/api/vocab/import-album' && m === 'POST') {
     const b = await readBody(req);
     const albumName = String(b.album || '').trim();
+    if (albumName === Core.TECH_ALBUM_KEY) {
+      const r = Wordlists.importGroupIntoVocab(getWordlistCatalog(), vocab, ItVocab.IT_GROUP, { today: Core.dayKey() });
+      if (r.error) return send(res, 404, { error: r.error });
+      if (r.added > 0) {
+        vocab = r.vocab;
+        writeJson('vocab.json', vocab); bumpRev('vocab');
+        if (!b.noWarm) refill('new_word_cards', { album: Core.TECH_ALBUM_KEY });
+      }
+      return send(res, 200, { ok: true, album: albumName, group: ItVocab.IT_GROUP, albums: r.albums, added: r.added, skipped: r.skipped, addedEntries: r.addedEntries, total: vocab.length, vocabRev: revs.vocab });
+    }
     let wordList = Array.isArray(b.words) ? b.words : null;
     let source = String(b.source || '').trim();
     if (!wordList) {
@@ -849,11 +897,17 @@ async function api(req, res, pathname, query) {
     } catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
     finally { if (ghi) ghi.cleanup(); }
   }
-  if (pathname === '/api/buffer/status' && m === 'GET') return send(res, 200, bufferStatus());
+  if (pathname === '/api/buffer/status' && m === 'GET') {
+    const stOpts = {};
+    if (query.get('scope')) stOpts.scope = query.get('scope');
+    if (query.get('album')) stOpts.album = query.get('album');
+    return send(res, 200, bufferStatus(Object.keys(stOpts).length ? stOpts : undefined));
+  }
   if (pathname === '/api/buffer/warm' && m === 'POST') {
     const b = await readBody(req);
     const opts = {};
     if (b.album) opts.album = String(b.album);
+    if (b.scope) opts.scope = String(b.scope);
     if (b.moduleId) opts.moduleId = String(b.moduleId);
     if (b.tech) {
       const tObj = Core.paraphraseTechnique(String(b.tech).trim());
@@ -861,13 +915,14 @@ async function api(req, res, pathname, query) {
     }
     const passOpts = Object.keys(opts).length ? opts : undefined;
     (b.kinds || []).forEach(k => refill(k, passOpts));
-    return send(res, 200, bufferStatus());
+    return send(res, 200, bufferStatus(passOpts));
   }
   if (pathname === '/api/buffer/take' && m === 'GET') {
     const kind = query.get('kind'); const n = Math.max(1, Math.min(50, Number(query.get('n')) || 1));
     if (!BUFFER[kind]) return send(res, 400, { error: 'Không có loại ' + kind });
     const opts = {};
     if (query.get('album')) opts.album = query.get('album');
+    if (query.get('scope')) opts.scope = query.get('scope');
     if (query.get('moduleId')) opts.moduleId = query.get('moduleId');
     if (query.get('tech')) opts.tech = query.get('tech').trim();
     if (kind === 'paraphrase_items' && opts.tech) {
@@ -889,7 +944,7 @@ async function api(req, res, pathname, query) {
     } else if (wait) {
       refill(kind, opts);
     }
-    return send(res, 200, { items, status: bufferStatus()[kind] });
+    return send(res, 200, { items, status: bufferStatus(opts)[kind] });
   }
   if (pathname === '/api/buffer/drop' && m === 'POST') {
     const b = await readBody(req);
@@ -918,6 +973,7 @@ async function api(req, res, pathname, query) {
     saveBuffer();
     const opts = {};
     if (b.album) opts.album = String(b.album);
+    if (b.scope) opts.scope = String(b.scope);
     if (b.moduleId) opts.moduleId = String(b.moduleId);
     if (b.tech) {
       const tObj = Core.paraphraseTechnique(String(b.tech).trim());

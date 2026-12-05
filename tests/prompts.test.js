@@ -1411,4 +1411,24 @@ t('word_learn với kind tech (từ phỏng vấn IT): giữ nghĩa kỹ thuật
   assert.ok(!plain.includes('TECHNICAL TERMS'));
 });
 
+t('vocab_quiz, word_explain, word_explain_batch, grade_sentence giữ ngữ cảnh kỹ thuật khi kind là tech', () => {
+  const qTech = BUFFER.vocab_quiz.prompt({ words: [{ id: 'w1', word: 'mutex', pos: 'noun', meaning: 'khóa loại trừ tương hỗ', kind: 'tech' }] });
+  assert.ok(qTech.includes('"kind":"tech"') && qTech.includes('technical interview context'));
+  const qPlain = BUFFER.vocab_quiz.prompt({ words: [{ id: 'w2', word: 'invoice', pos: 'noun', meaning: 'hóa đơn' }] });
+  assert.ok(!qPlain.includes('technical interview context'));
+
+  const exTech = TASKS.word_explain.prompt({ word: 'stack', pos: 'noun', meaning: 'ngăn xếp (LIFO)', kind: 'tech' });
+  assert.ok(exTech.includes('TECHNICAL TERM') && exTech.includes('technical IT interview'));
+  const exPlain = TASKS.word_explain.prompt({ word: 'stack', pos: 'noun', meaning: 'chồng, đống' });
+  assert.ok(!exPlain.includes('TECHNICAL TERM'));
+
+  const exBatch = TASKS.word_explain_batch.prompt({ words: [{ id: 's1', word: 'stack', pos: 'noun', meaning: 'ngăn xếp', kind: 'tech' }] });
+  assert.ok(exBatch.includes('TECHNICAL TERMS') && exBatch.includes('"kind":"tech"'));
+
+  const gsTech = TASKS.grade_sentence.prompt({ word: 'dereference', pos: 'verb', meaning: 'truy cập giá trị tại địa chỉ con trỏ', sentence: 'Never dereference a null pointer in C++.', kind: 'tech' });
+  assert.ok(gsTech.includes('technical interview') && gsTech.includes('technical IT term'));
+  const gsPlain = TASKS.grade_sentence.prompt({ word: 'reimburse', pos: 'verb', meaning: 'hoàn tiền', sentence: 'We will reimburse you.' });
+  assert.ok(gsPlain.includes('TOEIC Writing') && !gsPlain.includes('technical IT term'));
+});
+
 console.log(pass + ' test prompt đạt');

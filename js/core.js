@@ -122,16 +122,38 @@
     return parts.join(' · ');
   }
 
+  const TECH_ALBUM_KEY = '__tech__';
+  const VOCAB_SCOPES = ['all', 'tech', 'tech_all'];
+  function isTechWord(w) { return !!(w && w.kind === 'tech'); }
+  function wordMatchesAlbum(w, album) {
+    if (!w) return false;
+    if (!album || album === '__all__') return true;
+    if (album === '__unassigned__') return !w.album;
+    if (album === TECH_ALBUM_KEY) return isTechWord(w);
+    return w.album === album;
+  }
+  function normVocabScope(scope) {
+    const s = String(scope || '').trim();
+    return s === 'tech' || s === 'tech_all' ? s : 'all';
+  }
+  function isTechScope(scope) {
+    const s = normVocabScope(scope);
+    return s === 'tech' || s === 'tech_all';
+  }
   function isNewWord(w) { return !!(w && w.status === 'new'); }
   function isLearnedWord(w) { return !!(w && w.status !== 'new'); }
   function learnedWords(vocab) { return (Array.isArray(vocab) ? vocab : []).filter(isLearnedWord); }
   function newWordsList(vocab, album) {
-    return (Array.isArray(vocab) ? vocab : []).filter(w => {
-      if (!isNewWord(w)) return false;
-      if (!album || album === '__all__') return true;
-      if (album === '__unassigned__') return !w.album;
-      return w.album === album;
-    });
+    return (Array.isArray(vocab) ? vocab : []).filter(w => isNewWord(w) && wordMatchesAlbum(w, album));
+  }
+  // Danh sách từ dùng để ôn tập theo phạm vi: 'all' = mọi từ đang ôn, 'tech' = chỉ từ IT đã học,
+  // 'tech_all' = cả bộ IT (gồm từ chưa qua 4 bước Học từ mới), bỏ qua toàn bộ từ thường trong hộp sẵn.
+  function vocabPool(vocab, scope) {
+    const list = Array.isArray(vocab) ? vocab : [];
+    const s = normVocabScope(scope);
+    if (s === 'tech') return list.filter(w => isTechWord(w) && isLearnedWord(w));
+    if (s === 'tech_all') return list.filter(isTechWord);
+    return learnedWords(list);
   }
   function isDue(w, today) { return !!w && !isNewWord(w) && w.due <= today; }
   function dueList(vocab, today) {
@@ -175,11 +197,13 @@
     if (n.status === 'known' && b < 4) n.status = 'learning';
     return n;
   }
-  // Lọc sổ từ theo hộp: '' = mọi hộp, 'due' = đến hạn hôm nay, '1'..'5' = đúng hộp đó.
+  // Lọc sổ từ theo hộp: '' = mọi hộp, 'due' = đến hạn hôm nay, 'new' = chưa luyện, '1'..'5' = đúng hộp đó.
   function wordBoxFilter(w, filter, today) {
     const f = String(filter || '');
     if (!f) return true;
     if (f === 'due') return isDue(w, today);
+    if (f === 'new') return isNewWord(w);
+    if (isNewWord(w)) return false;
     return (Number(w && w.box) || 1) === Number(f);
   }
   // Chia trang danh sách: page bắt đầu từ 1, tự kẹp vào khoảng hợp lệ.
@@ -250,6 +274,17 @@
     const newCount = list.length - active.length;
     return { total: active.length, due: active.filter(w => isDue(w, today)).length, mastered: boxes[4] + boxes[5], boxes, newCount };
   }
+  function vocabStatsForScope(vocab, today, scope) {
+    const s = normVocabScope(scope);
+    const list = Array.isArray(vocab) ? vocab : [];
+    const base = isTechScope(s) ? list.filter(isTechWord) : list;
+    const st = vocabStats(base, today);
+    return Object.assign({}, st, {
+      scope: s,
+      learnedCount: st.total,
+      total: s === 'tech_all' ? base.length : st.total,
+    });
+  }
   // Chọn từ để chơi: chỉ lấy từ đã học (status khác 'new'), từ đến hạn trước, thiếu thì lấy thêm từ hộp thấp.
   function pickWords(vocab, today, n, rand) {
     const active = learnedWords(vocab);
@@ -259,17 +294,47 @@
     const extra = shuffle(active.filter(w => !ids.has(w.id)), rand).sort((a, b) => a.box - b.box);
     return due.concat(extra).slice(0, n);
   }
+  // Chọn từ ôn theo phạm vi. Với 'tech_all', tạm bỏ qua từ thường trong hộp sẵn và ưu tiên:
+  // từ IT đến hạn → từ IT đã chọn học ở Lướt nhanh → từ IT hộp 1 → từ IT chưa luyện (trộn đều các chủ đề) → hộp cao hơn → đã biết.
+  function pickWordsForScope(vocab, today, n, scope, rand) {
+    const s = normVocabScope(scope);
+    if (s === 'all') return pickWords(vocab, today, n, rand);
+    const tech = (Array.isArray(vocab) ? vocab : []).filter(isTechWord);
+    if (s === 'tech') return pickWords(tech, today, n, rand);
+    const dueLearn = shuffle(tech.filter(w => !isNewWord(w) && !isKnownWord(w) && isDue(w, today)), rand)
+      .sort((a, b) => (a.box || 1) - (b.box || 1));
+    const wantNew = shuffle(tech.filter(w => isNewWord(w) && w.wantLearn), rand);
+    const box1Learn = shuffle(tech.filter(w => !isNewWord(w) && !isKnownWord(w) && !isDue(w, today) && (w.box || 1) === 1), rand)
+      .sort((a, b) => (a.last === today) - (b.last === today));
+    const otherNew = shuffle(tech.filter(w => isNewWord(w) && !w.wantLearn), rand);
+    const higherLearn = shuffle(tech.filter(w => !isNewWord(w) && !isKnownWord(w) && !isDue(w, today) && (w.box || 1) > 1), rand)
+      .sort((a, b) => ((a.box || 1) - (b.box || 1)) || ((a.last === today) - (b.last === today)));
+    const known = shuffle(tech.filter(isKnownWord), rand)
+      .sort((a, b) => (isDue(b, today) - isDue(a, today)) || ((a.box || 1) - (b.box || 1)));
+    return dueLearn.concat(wantNew, box1Learn, otherNew, higherLearn, known).slice(0, n);
+  }
+  function dictationQueueForScope(vocab, today, n, scope, rand) {
+    const s = normVocabScope(scope);
+    if (s === 'all') return dictationQueue(vocab, today, n, rand);
+    const tech = (Array.isArray(vocab) ? vocab : []).filter(isTechWord);
+    if (s === 'tech') return dictationQueue(tech, today, n, rand);
+    const due = shuffle(dueList(tech, today), rand).sort((a, b) => isKnownWord(a) - isKnownWord(b));
+    if (due.length) return due;
+    return pickWordsForScope(tech, today, n || 10, 'tech_all', rand);
+  }
   // Trắc nghiệm tạo ngay trên máy (không cần AI): cho nghĩa, chọn từ.
-  function localMcq(vocab, target, rand) {
+  function localMcq(vocab, target, rand, opts) {
     const r = rand || Math.random;
-    const pool = learnedWords(vocab).filter(w => w.id !== target.id && w.word.toLowerCase() !== target.word.toLowerCase());
+    const base = (opts && opts.includeNew) ? (Array.isArray(vocab) ? vocab : []) : learnedWords(vocab);
+    const pool = base.filter(w => w && w.id !== target.id && String(w.word || '').toLowerCase() !== String(target.word || '').toLowerCase());
     const same = shuffle(pool.filter(w => w.pos === target.pos), r);
     const other = shuffle(pool.filter(w => w.pos !== target.pos), r);
-    const picked = []; const words = new Set([target.word.toLowerCase()]);
+    const picked = []; const words = new Set([String(target.word || '').toLowerCase()]);
     for (const w of same.concat(other)) {
       if (picked.length >= 3) break;
-      if (words.has(w.word.toLowerCase())) continue;
-      words.add(w.word.toLowerCase()); picked.push(w.word);
+      const lw = String(w.word || '').toLowerCase();
+      if (!lw || words.has(lw)) continue;
+      words.add(lw); picked.push(w.word);
     }
     const options = shuffle([target.word].concat(picked), r);
     return { src: 'local', wordId: target.id, prompt: target.meaning, options, answer: options.indexOf(target.word) };
@@ -284,6 +349,19 @@
     if (hard.length >= lo) return hard;
     const ids = new Set(hard.map(w => w.id));
     return hard.concat(has.filter(w => !ids.has(w.id)).sort(rank)).slice(0, lo);
+  }
+  function hardWordsForScope(vocab, n, min, scope, rand) {
+    const s = normVocabScope(scope);
+    if (s === 'all') return hardWords(vocab, n, min);
+    const tech = (Array.isArray(vocab) ? vocab : []).filter(isTechWord);
+    if (s === 'tech') return hardWords(tech, n, min);
+    const has = tech.filter(w => String(w.meaning || '').trim());
+    const rank = (a, b) => (b.lapses || 0) - (a.lapses || 0) || (a.box || 1) - (b.box || 1) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+    const learnedHard = has.filter(w => !isNewWord(w) && ((w.lapses || 0) > 0 || (w.box || 1) === 1)).sort(rank);
+    const wantNew = shuffle(has.filter(w => isNewWord(w) && w.wantLearn), rand);
+    const otherNew = shuffle(has.filter(w => isNewWord(w) && !w.wantLearn), rand);
+    const learnedRest = has.filter(w => !isNewWord(w) && !((w.lapses || 0) > 0 || (w.box || 1) === 1)).sort(rank);
+    return learnedHard.concat(wantNew, otherNew, learnedRest).slice(0, n);
   }
   // Một đòn trong trận boss. Đúng: boss mất 1 máu. Sai: boss hồi 1 máu (không quá máu tối đa), tính 1 lần sai liên tiếp.
   // Thắng khi máu về 0; thua khi sai liên tiếp `maxMiss` lần.
@@ -8030,7 +8108,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, isNewWord, isLearnedWord, learnedWords, newWordsList, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationKeyAction, vocabStats, pickWords, localMcq, hardWords, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
+    BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, newWordsList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, readingDiff, readingUnheard, spokenTokens, numberWords, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, SPEAKING_ORDER, SPEAKING_NAMES, WRITING_ORDER, WRITING_NAMES, WRITING_MINUTES, JOB_ORDER, countToeicAttempts, nextSpeakingKind, nextWritingKind, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, toeicReadiness, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,

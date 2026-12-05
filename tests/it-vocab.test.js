@@ -168,6 +168,22 @@ t('Dữ liệu thật data/wordlists/it-interview.json: hợp lệ, đủ chủ 
     const sum = WL.summarizeCatalog(cat, []);
     assert.ok(sum.groups.includes(ITV.IT_GROUP));
     assert.strictEqual(sum.groupCounts[ITV.IT_GROUP], it.length);
+
+    // Nhập trọn cả nhóm Phỏng vấn IT trong một lần: đủ hết 15 chủ đề, giữ tên album từng chủ đề, không đụng từ thường
+    const preVocab = [
+      { id: 'stack_noun', word: 'stack', meaning: 'chồng, đống', status: 'learning', box: 3, album: 'Cốt lõi' },
+    ];
+    const firstOne = WL.importWordsIntoVocab(preVocab, WL.albumImportItems(it[0]), { album: it[0].album, source: it[0].source, today: '2026-12-04' });
+    const bulk = WL.importGroupIntoVocab(cat, firstOne.vocab, ITV.IT_GROUP, { today: '2026-12-04' });
+    assert.strictEqual(bulk.error, undefined);
+    assert.strictEqual(bulk.albums.length, it.length);
+    assert.strictEqual(bulk.added, v.total - it[0].words.length, 'chỉ thêm phần chủ đề chưa nhập');
+    assert.strictEqual(bulk.skipped, it[0].words.length, 'bỏ qua đúng số từ IT đã nhập trước đó');
+    assert.strictEqual(bulk.vocab.filter(w => w.kind === 'tech').length, v.total);
+    assert.strictEqual(bulk.vocab[0].meaning, 'chồng, đống', 'từ thường cũ giữ nguyên');
+    assert.ok(bulk.vocab.some(w => w.kind === 'tech' && w.album === it[it.length - 1].album), 'giữ đúng tên album của từng chủ đề');
+    assert.strictEqual(WL.importGroupIntoVocab(cat, bulk.vocab, ITV.IT_GROUP, { today: '2026-12-04' }).added, 0, 'nhập lại lần 2 không thêm trùng');
+    assert.ok(WL.importGroupIntoVocab(cat, [], 'Nhóm không tồn tại').error);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

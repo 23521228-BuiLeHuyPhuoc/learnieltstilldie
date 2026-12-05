@@ -2042,6 +2042,34 @@ details .bubble { margin-top: 8px; }
 .vocab-tabs-bar {
   margin-bottom: 16px;
 }
+.vocab-scope-bar {
+  margin-bottom: 14px;
+  transition: border-color .15s var(--ease), background .15s var(--ease);
+}
+.vocab-scope-bar.is-tech {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+}
+.vocab-scope-bar .seg {
+  flex-wrap: wrap;
+}
+.it-bundle-card {
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
+}
+.it-bundle-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.it-bundle-card .album-head b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .import-box {
   margin-bottom: 16px;
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
@@ -9340,3 +9368,6 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
   .cvd-review a.list-row .title { flex-basis: 100%; }
   .cvd-review a.list-row .chev { margin-left: auto; }
 }
+
+/* Nhãn album trong danh sách từ (tên như "Phỏng vấn IT · Phép toán & cách đọc biểu thức") được xuống dòng, không tràn khung hẹp. */
+.word-row .title .badge { max-width: 100%; white-space: normal; }

@@ -461,6 +461,25 @@ function importWordsIntoVocab(vocab, items, opts) {
   };
 }
 
+// Nhập toàn bộ các album thuộc một nhóm trong kho (vd: cả 15 chủ đề "Phỏng vấn IT") trong một lượt;
+// mỗi từ vẫn giữ đúng tên album chủ đề gốc của nó.
+function importGroupIntoVocab(catalog, vocab, groupName, opts) {
+  const g = String(groupName || '').trim();
+  const matched = ((catalog && catalog.albums) || []).filter(a => a && a.group === g);
+  if (!matched.length) return { error: 'Không tìm thấy nhóm album "' + g + '"' };
+  const combined = [];
+  matched.forEach(a => {
+    albumImportItems(a).forEach(raw => {
+      const obj = typeof raw === 'string' ? { word: raw } : Object.assign({}, raw);
+      if (!obj.album) obj.album = a.album;
+      if (!obj.source && a.source) obj.source = a.source;
+      combined.push(obj);
+    });
+  });
+  const r = importWordsIntoVocab(vocab, combined, opts);
+  return Object.assign({}, r, { group: g, albums: matched.map(a => a.album) });
+}
+
 // Đọc file JSON hoặc CSV do người dùng tải lên từ trang Từ vựng.
 // Trả về { items: [{ word, meaning, pos, ipa, album, source }], albums: [tên album] } hoặc { error }.
 function parseUploadedWordFile(content, opts) {
@@ -767,6 +786,7 @@ module.exports = {
   loadWordlistCatalog,
   summarizeCatalog,
   importWordsIntoVocab,
+  importGroupIntoVocab,
   parseUploadedWordFile,
   extractRootTokens,
   parseEtymologyCsv,

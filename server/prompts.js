@@ -536,11 +536,16 @@ const WORD_EXPLAIN_FIELDS_SPEC = `- "ipa": American IPA between slashes (e.g. "/
 - "synonyms": 1-3 English synonyms (strings; [] if none).
 - "antonyms": 0-3 English antonyms (strings).`;
 
-function wordExplainPrompt({ word, ipa, pos, meaning, context, etymology }) {
+function wordExplainPrompt({ word, ipa, pos, meaning, context, kind, etymology }) {
   const etyBlock = formatEtyHints(etymology);
+  const techBlock = kind === 'tech'
+    ? '\nTECHNICAL TERM (software engineering / IT interview): keep the technical meaning given in "meaning_vi" (NOT everyday/TOEIC meaning). "explain_vi", "collocations" and "examples" must reflect real software engineering or technical interview speech (C++, DSA, Linux/Git, networking, telecom, web, AI). Tie "mnemonic_vi" to pronunciation or what the term does; do NOT invent Latin roots.'
+    : '';
+  const target = { word, ipa: ipa || '', pos: pos || '', meaning_vi: meaning || '', context: context ? String(context).slice(0, 200) : '' };
+  if (kind) target.kind = kind;
   return `${HEAD}
-You are an engaging English vocabulary coach helping a Vietnamese university student review TOEIC vocabulary and remember words effortlessly.
-Target word: ${JSON.stringify({ word, ipa: ipa || '', pos: pos || '', meaning_vi: meaning || '', context: context ? String(context).slice(0, 200) : '' })}${etyBlock}
+You are an engaging English vocabulary coach helping a Vietnamese university student review ${kind === 'tech' ? 'technical IT interview' : 'TOEIC'} vocabulary and remember words effortlessly.
+Target word: ${JSON.stringify(target)}${etyBlock}${techBlock}
 Create a concise, memorable review explanation & memory guide for this word.
 IMPORTANT: The learner specifically prefers memorizing via Latin-script phonetic reading (phiên âm đọc chữ Latin dễ bật âm, viết HOA trọng âm) AND Latin word roots (gốc từ Latin / tiền tố – gốc – hậu tố) whenever genuinely applicable.
 Return ONE JSON object with:
@@ -549,18 +554,27 @@ ${WORD_EXPLAIN_FIELDS_SPEC}`;
 }
 
 function wordExplainBatchPrompt({ words: wordList, etymology }) {
-  const list = (Array.isArray(wordList) ? wordList : []).slice(0, 5).map(w => ({
-    id: w.id,
-    word: w.word,
-    ipa: w.ipa || '',
-    pos: w.pos || '',
-    meaning_vi: w.meaning || '',
-  }));
+  const list = (Array.isArray(wordList) ? wordList : []).slice(0, 5).map(w => {
+    const o = {
+      id: w.id,
+      word: w.word,
+      ipa: w.ipa || '',
+      pos: w.pos || '',
+      meaning_vi: w.meaning || '',
+    };
+    if (w.kind) o.kind = w.kind;
+    if (w.context) o.context = String(w.context).slice(0, 200);
+    return o;
+  });
+  const hasTech = list.some(w => w.kind === 'tech');
+  const techBlock = hasTech
+    ? '\nTECHNICAL TERMS (items with "kind":"tech"): keep the exact technical meaning in "meaning_vi" (NOT everyday/TOEIC meaning). Write "explain_vi", "collocations" and "examples" for software engineering / technical interviews. Tie "mnemonic_vi" to pronunciation or what the term does; do NOT invent Latin roots.'
+    : '';
   const etyBlock = formatEtyHints(etymology);
   return `${HEAD}
-You are an engaging English vocabulary coach helping a Vietnamese university student review TOEIC vocabulary and remember words effortlessly.
+You are an engaging English vocabulary coach helping a Vietnamese university student review vocabulary and remember words effortlessly.
 Create a concise, memorable review explanation & memory guide for EACH English word below (copy each exact "id" into "wordId").
-Words: ${JSON.stringify(list)}${etyBlock}
+Words: ${JSON.stringify(list)}${etyBlock}${techBlock}
 IMPORTANT: The learner specifically prefers memorizing via Latin-script phonetic reading (phiên âm đọc chữ Latin dễ bật âm, viết HOA trọng âm) AND Latin word roots (gốc từ Latin / tiền tố – gốc – hậu tố) whenever genuinely applicable.
 Requirements for EACH word:
 - "wordId": exact "id" from the list above.
@@ -700,13 +714,21 @@ function validateKotlinQuiz(out, input) {
 const BUFFER = {
   vocab_quiz: {
     target: 30, batch: 12,
-    prompt: ({ words }) => `${HEAD}
-Create one TOEIC Part 5 style fill-in-the-blank question for EACH word below.
-- Business or office context, 12-24 words, realistic. Use a different situation for every question.
+    prompt: ({ words }) => {
+      const hasTech = (Array.isArray(words) ? words : []).some(w => w && w.kind === 'tech');
+      const items = (Array.isArray(words) ? words : []).map(w => {
+        const o = { id: w.id, word: w.word, pos: w.pos, meaning_vi: w.meaning };
+        if (w.kind) o.kind = w.kind;
+        return o;
+      });
+      return `${HEAD}
+Create one fill-in-the-blank question for EACH word below.
+- For general words: TOEIC Part 5 business or office context, 12-24 words, realistic. Use a different situation for every question.${hasTech ? '\n- For technical terms ("kind":"tech"): software engineering or technical interview context (C++, DSA, Linux/Git, networking, telecom, web, AI) matching "meaning_vi" (NOT office/business context); distractors must be plausible technical terms from the same domain.' : ''}
 - Replace the target word (in the grammatically correct form) with "____" exactly once.
-- Give 4 options: the correct form of the target word plus 3 plausible distractors that are real English words of the same part of speech.
-Words (copy each "id" into "wordId"): ${JSON.stringify(words.map(w => ({ id: w.id, word: w.word, pos: w.pos, meaning_vi: w.meaning })))}
-Return a JSON array; each item: {"wordId": string, "sentence": string containing ____, "options": [4 strings], "answer": index 0-3 of the correct option, "explain_vi": one short Vietnamese sentence, "translation_vi": Vietnamese translation of the complete sentence}`,
+- Give 4 options: the correct form of the target word plus 3 plausible distractors that are real English words or phrases of the same part of speech.
+Words (copy each "id" into "wordId"): ${JSON.stringify(items)}
+Return a JSON array; each item: {"wordId": string, "sentence": string containing ____, "options": [4 strings], "answer": index 0-3 of the correct option, "explain_vi": one short Vietnamese sentence, "translation_vi": Vietnamese translation of the complete sentence}`;
+    },
     validate: (out, { words }) => {
       const ids = new Set(words.map(w => w.id));
       const items = arr(out).filter(it => it && ids.has(it.wordId) && isStr(it.sentence) && it.sentence.includes('____') &&
@@ -983,13 +1005,16 @@ Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pho
 
   grade_sentence: {
     tier: 'fast',
-    prompt: ({ word, pos, meaning, sentence }) => `${HEAD}
-You are a supportive English tutor for a Vietnamese learner preparing for TOEIC Writing.
-Target word: "${word}"${pos ? ' (' + pos + ')' : ''}${meaning ? ', Vietnamese meaning: ' + meaning : ''}.
+    prompt: ({ word, pos, meaning, sentence, kind }) => {
+      const isTech = kind === 'tech';
+      return `${HEAD}
+You are a supportive English tutor for a Vietnamese learner preparing for ${isTech ? 'a software engineering technical interview in English' : 'TOEIC Writing'}.
+Target word: "${word}"${pos ? ' (' + pos + ')' : ''}${meaning ? ', Vietnamese meaning: ' + meaning : ''}.${isTech ? ' This is a technical IT term: judge it by its technical meaning above.' : ''}
 The learner wrote ONE English sentence that must use the target word (any correct inflected form is fine):
 """${sentence}"""
 Judge it: "ok" is true only if the sentence is grammatical, uses the target word (or its correct form) with the right meaning and part of speech, and makes sense. Small punctuation or capitalization slips alone do not make it false. Judge meaning generously: if the sentence is understandable, grammatical enough that the meaning is clear, and uses the target word with the right meaning, set "ok" true even if a native speaker would phrase it differently (put the nicer version in "better"). A typo in a word other than the target word alone does not make it false.
-Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, "better": one natural example sentence using the target word in a business or office context}`,
+Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, "better": one natural example sentence using the target word in a ${isTech ? 'technical interview or software development' : 'business or office'} context}`;
+    },
     validate: (out, input) => {
       need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu');
       if (!isStr(out.fixed)) out.fixed = input.sentence;

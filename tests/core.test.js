@@ -3383,4 +3383,91 @@ t('số từ mới vừa sức: tính theo thời gian dành cho từ vựng và
   assert.strictEqual(vp.recallSrc, 'default');
 });
 
+t('Phỏng vấn IT full bộ (__tech__) và phạm vi ôn tập tách khỏi hộp sẵn (all / tech / tech_all)', () => {
+  const k = '2026-12-04';
+  const vocab = [
+    // Từ thường đã ở sẵn trong hộp (đến hạn hôm nay) — KHÔNG được lọt vào phạm vi IT
+    { id: 'gen_due', word: 'reimburse', pos: 'verb', meaning: 'hoàn tiền', status: 'learning', box: 1, due: k, lapses: 4, album: 'TOEIC · phần 1' },
+    { id: 'gen_new', word: 'invoice', pos: 'noun', meaning: 'hóa đơn', status: 'new', box: 1, due: k, album: 'TOEIC · phần 1' },
+    // Từ Phỏng vấn IT ở nhiều chủ đề khác nhau
+    { id: 'it_due', word: 'pointer', kind: 'tech', pos: 'noun', meaning: 'con trỏ', status: 'learning', box: 1, due: k, lapses: 2, album: 'Phỏng vấn IT · Con trỏ & bộ nhớ' },
+    { id: 'it_b1', word: 'mutex', kind: 'tech', pos: 'noun', meaning: 'khóa loại trừ tương hỗ', status: 'learning', box: 1, due: '2026-12-05', lapses: 1, album: 'Phỏng vấn IT · Đa luồng & xử lý lỗi' },
+    { id: 'it_b2', word: 'vtable', kind: 'tech', pos: 'noun', meaning: 'bảng hàm ảo', status: 'learning', box: 2, due: '2026-12-06', last: k, album: 'Phỏng vấn IT · Lập trình hướng đối tượng (OOP)' },
+    { id: 'it_known', word: 'parentheses', kind: 'tech', pos: 'noun', meaning: 'dấu ngoặc tròn', status: 'known', box: 4, due: '2026-12-12', album: 'Phỏng vấn IT · Ký hiệu & dấu trong code' },
+    { id: 'it_want', word: 'deadlock', kind: 'tech', pos: 'noun', meaning: 'tình trạng khóa chết', status: 'new', wantLearn: true, box: 1, due: k, album: 'Phỏng vấn IT · Đa luồng & xử lý lỗi' },
+    { id: 'it_new1', word: 'dereference', kind: 'tech', pos: 'verb', meaning: 'lấy giá trị tại địa chỉ con trỏ', status: 'new', box: 1, due: k, album: 'Phỏng vấn IT · Con trỏ & bộ nhớ' },
+    { id: 'it_new2', word: 'symlink', kind: 'tech', pos: 'noun', meaning: 'liên kết tượng trưng', status: 'new', box: 1, due: k, album: 'Phỏng vấn IT · Linux, Git, debug & build' },
+  ];
+
+  // 1. Chọn full bộ IT (__tech__) cho Học từ mới / Lướt nhanh: gom tất cả từ IT mới across mọi chủ đề, bỏ qua gen_new
+  assert.strictEqual(C.TECH_ALBUM_KEY, '__tech__');
+  const techNew = C.newWordsList(vocab, C.TECH_ALBUM_KEY);
+  assert.deepStrictEqual(techNew.map(w => w.id), ['it_want', 'it_new1', 'it_new2']);
+  const pickedNew = C.pickNewWordsForSession(vocab, C.TECH_ALBUM_KEY, 2);
+  assert.deepStrictEqual(pickedNew.map(w => w.id), ['it_want', 'it_new1'], 'ưu tiên wantLearn trước rồi tới các từ IT mới');
+
+  // 2. Phạm vi ôn tập: all / tech / tech_all
+  assert.strictEqual(C.normVocabScope('tech'), 'tech');
+  assert.strictEqual(C.normVocabScope('tech_all'), 'tech_all');
+  assert.strictEqual(C.normVocabScope('lạ'), 'all');
+  assert.strictEqual(C.isTechScope('all'), false);
+  assert.strictEqual(C.isTechScope('tech'), true);
+  assert.strictEqual(C.isTechScope('tech_all'), true);
+
+  assert.strictEqual(C.vocabPool(vocab, 'all').length, 5);
+  assert.deepStrictEqual(C.vocabPool(vocab, 'tech').map(w => w.id), ['it_due', 'it_b1', 'it_b2', 'it_known']);
+  assert.strictEqual(C.vocabPool(vocab, 'tech_all').length, 7);
+  assert.ok(C.vocabPool(vocab, 'tech_all').every(C.isTechWord));
+
+  // 3. Thống kê theo phạm vi
+  const stTech = C.vocabStatsForScope(vocab, k, 'tech');
+  assert.strictEqual(stTech.total, 4);
+  assert.strictEqual(stTech.due, 1);
+  assert.strictEqual(stTech.newCount, 3);
+  assert.strictEqual(stTech.mastered, 1);
+  const stAllIt = C.vocabStatsForScope(vocab, k, 'tech_all');
+  assert.strictEqual(stAllIt.total, 7);
+  assert.strictEqual(stAllIt.learnedCount, 4);
+  assert.strictEqual(stAllIt.newCount, 3);
+  assert.strictEqual(stAllIt.due, 1);
+
+  // 4. Lọc hộp phân biệt 'new' và '1'..'5'
+  assert.strictEqual(C.wordBoxFilter(vocab[6], 'new', k), true);
+  assert.strictEqual(C.wordBoxFilter(vocab[6], '1', k), false, 'từ chưa luyện không lọt vào lọc Hộp 1');
+  assert.strictEqual(C.wordBoxFilter(vocab[2], '1', k), true);
+
+  // 5. pickWordsForScope / dictationQueueForScope / hardWordsForScope: không bao giờ lấy từ thường trong hộp sẵn
+  const pTech = C.pickWordsForScope(vocab, k, 10, 'tech', C.rng(1));
+  assert.strictEqual(pTech.length, 4);
+  assert.ok(pTech.every(w => C.isTechWord(w) && !C.isNewWord(w)));
+  assert.strictEqual(pTech[0].id, 'it_due');
+
+  const pTechAll = C.pickWordsForScope(vocab, k, 7, 'tech_all', C.rng(1));
+  assert.strictEqual(pTechAll.length, 7);
+  assert.ok(pTechAll.every(C.isTechWord));
+  assert.strictEqual(pTechAll[0].id, 'it_due', 'từ IT đến hạn đứng đầu');
+  assert.strictEqual(pTechAll[1].id, 'it_want', 'từ IT chọn học ở Lướt nhanh đứng kế');
+  assert.strictEqual(pTechAll[2].id, 'it_b1', 'từ IT hộp 1 đứng trước từ mới khác');
+  assert.strictEqual(pTechAll[6].id, 'it_known', 'từ IT đã biết đứng cuối');
+
+  const dqTech = C.dictationQueueForScope(vocab, k, 5, 'tech', C.rng(2));
+  assert.deepStrictEqual(dqTech.map(w => w.id), ['it_due']);
+  const noDueVocab = vocab.filter(w => w.id !== 'it_due');
+  const dqTechAll = C.dictationQueueForScope(noDueVocab, k, 4, 'tech_all', C.rng(2));
+  assert.strictEqual(dqTechAll.length, 4);
+  assert.ok(dqTechAll.every(C.isTechWord));
+
+  const hwTechAll = C.hardWordsForScope(vocab, 6, 4, 'tech_all', C.rng(3));
+  assert.strictEqual(hwTechAll.length, 6);
+  assert.ok(hwTechAll.every(C.isTechWord));
+  assert.strictEqual(hwTechAll[0].id, 'it_due');
+  assert.strictEqual(hwTechAll[1].id, 'it_b1');
+
+  // 6. localMcq hỗ trợ includeNew để tạo đủ 4 lựa chọn IT khi mới có ít từ IT đã học
+  const onlyNewTech = vocab.filter(w => C.isTechWord(w) && C.isNewWord(w)).concat([vocab[2]]);
+  const mcq = C.localMcq(onlyNewTech, vocab[2], C.rng(5), { includeNew: true });
+  assert.strictEqual(mcq.options.length, 4);
+  assert.strictEqual(mcq.options[mcq.answer], 'pointer');
+});
+
 console.log(pass + ' test đạt');

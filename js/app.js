@@ -54,7 +54,7 @@
   let rnViewToken = 0;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, flows: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', newWordAlbum: '' });
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, flows: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', vocabScope: 'all', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
@@ -1015,6 +1015,10 @@
     const k = today();
     const dSplit = C.dueSplit(V, k);
     const due = dSplit.learn + Math.min(dSplit.known, C.KNOWN_CHECK_CAP);   // từ "đã biết" chỉ kiểm tối đa 30/ngày
+    const vScope = C.normVocabScope(S && S.vocabScope);
+    const vocabBadge = C.isTechScope(vScope)
+      ? (() => { const td = C.vocabStatsForScope(V, k, vScope).due; return td > 0 ? 'IT · ' + td : 'IT'; })()
+      : due;
     const gDue =C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
     const hasIvActive = C.hasActiveInterview(S && S.ivActive);
     const hasMockActive = !!C.mockNormalizeActive(S && S.mockActive);
@@ -1075,7 +1079,7 @@
       <div class="nav-label">Hôm nay</div>
       ${item('#/', 'home', 'house', 'Kế hoạch hôm nay', todayBadge)}
       <div class="nav-label">${esc(toeicGrpLabel)}</div>
-      ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', due)}
+      ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
       ${item('#/speaking', 'speaking', 'mic', 'Speaking', toe.sp + '/30')}
       ${item('#/writing', 'writing', 'pen-line', 'Writing', toe.wr + '/20')}
@@ -1696,6 +1700,7 @@
     };
     if (o.moduleId) body.moduleId = o.moduleId;
     if (o.album) body.album = o.album;
+    if (o.scope) body.scope = o.scope;
     if (o.tech) body.tech = o.tech;
     return api('/buffer/drop', 'POST', body).catch(() => null);
   }
@@ -3269,6 +3274,59 @@
     renderSidebar(routeKey());
     return r;
   }
+  function currentVocabScope() {
+    return C.normVocabScope(S && S.vocabScope);
+  }
+  function itCatalogSummary() {
+    const itGroup = (WORDLISTS && WORDLISTS.itGroup) || 'Phỏng vấn IT';
+    const catIt = ((WORDLISTS && WORDLISTS.albums) || []).filter(a => a && a.kind === 'tech');
+    const techInV = V.filter(C.isTechWord);
+    const pending = techInV.filter(C.isNewWord).length;
+    const wantLearn = techInV.filter(w => C.isNewWord(w) && w.wantLearn).length;
+    const known = techInV.filter(w => w.status === 'known').length;
+    const learned = techInV.filter(w => !C.isNewWord(w) && w.status !== 'known').length;
+    const totalWords = catIt.length ? catIt.reduce((s, a) => s + (a.count || 0), 0) : techInV.length;
+    const inVocab = techInV.length;
+    const missing = catIt.length ? Math.max(0, totalWords - inVocab) : 0;
+    const topicsCount = catIt.length || WORDLIST_META.itCount || 15;
+    return {
+      group: itGroup,
+      catalogLoaded: catIt.length > 0,
+      topicsCount,
+      totalWords,
+      inVocab,
+      missing,
+      pending,
+      wantLearn,
+      learned,
+      known,
+      done: learned + known,
+    };
+  }
+  async function importItGroup(opts) {
+    await flushVocabNow();
+    const grp = (WORDLISTS && WORDLISTS.itGroup) || 'Phỏng vấn IT';
+    const r = await api('/vocab/import-group', 'POST', { group: grp, noWarm: !!(opts && opts.noWarm) });
+    if (typeof r.vocabRev === 'number') {
+      SYNC.vocab.rev = r.vocabRev;
+      SYNC.vocab.remoteRev = Math.max(SYNC.vocab.remoteRev || 0, r.vocabRev);
+      broadcastSync({ type: 'saved', res: 'vocab', rev: r.vocabRev });
+    }
+    mergeAddedEntries(r.addedEntries);
+    WORDLISTS = null;
+    renderSidebar(routeKey());
+    return r;
+  }
+  async function ensureItGroupImported(opts) {
+    if (!WORDLISTS) await loadWordlists(false).catch(() => {});
+    const sum = itCatalogSummary();
+    if (sum.missing > 0 || (sum.inVocab === 0 && !sum.catalogLoaded)) {
+      const r = await importItGroup(opts);
+      await loadWordlists(true).catch(() => {});
+      return r;
+    }
+    return { added: 0, skipped: sum.inVocab, total: V.length };
+  }
   function defaultNewAlbum() {
     if (S && S.newWordAlbum) return S.newWordAlbum;
     const ns = C.newVocabStats(V, ensureDay(), todayNewLimit().limit);
@@ -3281,6 +3339,7 @@
   function albumDisplayName(alb) {
     if (!alb || alb === '__all__') return 'Tất cả từ mới trong sổ';
     if (alb === '__unassigned__') return 'Từ mới chưa phân album';
+    if (alb === C.TECH_ALBUM_KEY) return 'Tất cả Phỏng vấn IT (' + (WORDLIST_META.itCount || 15) + ' chủ đề)';
     return albumTitleOf(alb);
   }
   function formatHighlight(sentence, word) {
@@ -3321,7 +3380,7 @@
         parts.push(`<div class="learn-sec"><div class="learn-sec-title">Cụm từ hay đi kèm (Collocations)</div><div class="colloc-list">${w.collocations.map(c => `<div class="colloc-item"><button type="button" class="icon-btn" data-say="${esc(c.en)}" title="Nghe">${I('volume-2')}</button><div><b>${esc(c.en)}</b>${c.vi ? `<span>${esc(c.vi)}</span>` : ''}</div></div>`).join('')}</div></div>`);
       }
       if ((w.examples || []).length) {
-        parts.push(`<div class="learn-sec"><div class="learn-sec-title">Ví dụ ngữ cảnh TOEIC / công sở</div><div class="grammar-ex-list">${w.examples.slice(0, 3).map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button type="button" class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, w.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`);
+        parts.push(`<div class="learn-sec"><div class="learn-sec-title">${w.kind === 'tech' ? 'Ví dụ ngữ cảnh phỏng vấn IT' : 'Ví dụ ngữ cảnh TOEIC / công sở'}</div><div class="grammar-ex-list">${w.examples.slice(0, 3).map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button type="button" class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, w.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`);
       }
       if ((w.synonyms || []).length || (w.antonyms || []).length) {
         parts.push(`<div class="learn-sec syn-ant-row">${(w.synonyms || []).length ? `<div><span class="learn-sec-title">Đồng nghĩa</span><div class="chip-grid">${w.synonyms.map(s => `<span class="badge ok">${esc(s)}</span>`).join('')}</div></div>` : ''}${(w.antonyms || []).length ? `<div><span class="learn-sec-title">Trái nghĩa</span><div class="chip-grid">${w.antonyms.map(s => `<span class="badge bad">${esc(s)}</span>`).join('')}</div></div>` : ''}</div>`);
@@ -3349,6 +3408,7 @@
       pos: w0.pos || '',
       meaning: w0.meaning || '',
       context: w0.context || '',
+      kind: w0.kind || '',
     });
     const idx = V.findIndex(x => x.id === wordId);
     if (idx < 0) return { word: C.applyWordMemoryGuide(w0, r), guide: r };
@@ -3368,6 +3428,8 @@
         ipa: w.ipa || '',
         pos: w.pos || '',
         meaning: w.meaning || '',
+        context: w.context || '',
+        kind: w.kind || '',
       })),
     });
     let updated = 0;
@@ -3555,11 +3617,12 @@
     const qTab = routeQuery().get('tab');
     let tab = qTab === 'moi' ? 'new' : 'review';
     S.vocabTab = tab;
-    let showImport = false, importBusy = false, importFileObj = null, importAlbumText = '';
-    // Kho album mở sẵn ở nhóm album đề tài (WORDLISTS.topicGroup); albLevel/albTopic chỉ lọc trong nhóm đó.
-    let albGroup = (WORDLISTS && WORDLISTS.topicGroup) || 'Đề tài B1–C2', albLevel = '', albTopic = '', albSearch = '', albLimit = 24, catalogOpen = true;
+    let showImport = false, importBusy = false, itBusy = false, importFileObj = null, importAlbumText = '';
+    const initTech = C.isTechScope(currentVocabScope()) || S.newWordAlbum === C.TECH_ALBUM_KEY || /^Phỏng vấn IT\b/.test(S.newWordAlbum || '');
+    // Kho album mở sẵn ở Phỏng vấn IT nếu đang học/ôn bộ IT, còn lại mở ở nhóm đề tài (WORDLISTS.topicGroup).
+    let albGroup = initTech ? ((WORDLISTS && WORDLISTS.itGroup) || 'Phỏng vấn IT') : ((WORDLISTS && WORDLISTS.topicGroup) || 'Đề tài B1–C2'), albLevel = '', albTopic = '', albSearch = '', albLimit = 24, catalogOpen = true;
     let reviewQ = '', newQ = '', newAlbFilter = '';
-    // Sổ từ: lọc theo hộp ('' | 'due' | '1'..'5') và trang hiện tại của từng danh sách
+    // Sổ từ: lọc theo hộp ('' | 'due' | 'new' | '1'..'5') và trang hiện tại của từng danh sách
     const WORDS_PER_PAGE = 50;
     let reviewBox = '', reviewPage = 1, newPage = 1;
     let bufCounts = { vocab_quiz: null, new_word_cards: null };
@@ -3569,21 +3632,38 @@
     window.addEventListener('tram:word-guide-saved', onGuideSaved);
     onCleanup(() => { dead = true; window.removeEventListener('tram:word-guide-saved', onGuideSaved); });
 
-    api('/buffer/warm', 'POST', { kinds: ['vocab_quiz'] }).catch(() => {});
+    const scope0 = currentVocabScope();
+    api('/buffer/warm', 'POST', { kinds: ['vocab_quiz'], scope: scope0 }).catch(() => {});
     const selAlb0 = defaultNewAlbum();
     if (selAlb0 && selAlb0 !== '__all__' && C.newWordsList(V, selAlb0).length) {
       api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: selAlb0 }).catch(() => {});
     }
 
-    const games = [
-      ['lat-the', 'layers', 'Lật thẻ', 'Xem từ, tự nhớ nghĩa rồi lật. Ôn đúng các từ đến hạn.', 'Không cần AI'],
-      ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', 'Điền từ vào câu kiểu TOEIC Part 5. Đúng liên tiếp để nhân điểm.', 'AI soạn câu mới'],
-      ['ghep-cap', 'shuffle', 'Ghép cặp', '6 từ, 6 nghĩa, ghép càng nhanh càng tốt. 3 ván.', 'Không cần AI'],
-      ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Máy đọc từ, bạn gõ lại cho đúng chính tả. Gõ đúng thì hiện nghĩa ngay để so với nghĩa bạn nghĩ.', 'Không cần AI'],
-      ['boss', 'swords', 'Boss từ khó', 'Những từ bạn sai nhiều nhất thành con boss. Đúng thì trừ máu, sai thì boss hồi máu.', 'Không cần AI'],
-      ['dat-cau', 'pen-line', 'Đặt câu', 'Viết một câu tiếng Anh với từ đến hạn, AI chấm và sửa. Luyện luôn Writing Q1–5.', 'AI chấm câu'],
-      ['collocation', 'target', 'Bẫy collocation', 'Chọn động từ đúng & sửa lỗi người Việt hay mắc.', 'Không cần AI'],
-    ];
+    function gamesForScope(scope) {
+      const isTech = C.isTechScope(scope);
+      return [
+        ['lat-the', 'layers', 'Lật thẻ', isTech ? 'Xem thuật ngữ IT, tự nhớ nghĩa rồi lật. Ôn đi ôn lại chỉ trong bộ Phỏng vấn IT.' : 'Xem từ, tự nhớ nghĩa rồi lật. Ôn đúng các từ đến hạn.', 'Không cần AI'],
+        ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', isTech ? 'Điền thuật ngữ IT vào câu kiểu phỏng vấn kỹ thuật. Đúng liên tiếp để nhân điểm.' : 'Điền từ vào câu kiểu TOEIC Part 5. Đúng liên tiếp để nhân điểm.', 'AI soạn câu mới'],
+        ['ghep-cap', 'shuffle', 'Ghép cặp', '6 từ, 6 nghĩa, ghép càng nhanh càng tốt. 3 ván.', 'Không cần AI'],
+        ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Máy đọc từ, bạn gõ lại cho đúng chính tả. Gõ đúng thì hiện nghĩa ngay để so với nghĩa bạn nghĩ.', 'Không cần AI'],
+        ['boss', 'swords', 'Boss từ khó', 'Những từ bạn sai nhiều nhất thành con boss. Đúng thì trừ máu, sai thì boss hồi máu.', 'Không cần AI'],
+        ['dat-cau', 'pen-line', 'Đặt câu', isTech ? 'Viết một câu tiếng Anh dùng thuật ngữ IT kiểu phỏng vấn, AI chấm và sửa.' : 'Viết một câu tiếng Anh với từ đến hạn, AI chấm và sửa. Luyện luôn Writing Q1–5.', 'AI chấm câu'],
+        ['collocation', 'target', 'Bẫy collocation', 'Chọn động từ đúng & sửa lỗi người Việt hay mắc.', 'Không cần AI'],
+      ];
+    }
+
+    function fetchBufferStatus() {
+      const sc = currentVocabScope();
+      const alb = defaultNewAlbum();
+      const qs = [];
+      if (sc !== 'all') qs.push('scope=' + encodeURIComponent(sc));
+      if (alb && alb !== '__all__') qs.push('album=' + encodeURIComponent(alb));
+      api('/buffer/status' + (qs.length ? '?' + qs.join('&') : '')).then(st => {
+        if (dead) return;
+        bufCounts = st || {};
+        refreshBufferText();
+      }).catch(() => {});
+    }
 
     function refreshBufferText() {
       const qEl = $('[data-qcount]');
@@ -3623,15 +3703,22 @@
     function renderReviewWordList() {
       const el = $('#wordList');
       if (!el) return;
+      const scope = currentVocabScope();
       const n = String(reviewQ || '').toLowerCase().trim();
-      const list = C.learnedWords(V)
+      const list = C.vocabPool(V, scope)
         .filter(w => C.wordBoxFilter(w, reviewBox, k))
         .filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
       const pg = C.pageList(list, reviewPage, WORDS_PER_PAGE);
       reviewPage = pg.page;
       el.innerHTML = pg.items.length
-        ? pagerHtml(pg, 'w') + pg.items.map(w => `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${idiomRegisterBadgeHtml(w) ? ' ' + idiomRegisterBadgeHtml(w) : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.vn_equivalent ? ' · ≈ ' + esc(w.vn_equivalent) : ''}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div>${boxSelHtml(w)}<span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span><button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`).join('') + pagerHtml(pg, 'w')
-        : '<div class="empty">Không có từ đang ôn nào khớp.</div>';
+        ? pagerHtml(pg, 'w') + pg.items.map(w => {
+          const isNew = C.isNewWord(w);
+          const statusCtrl = isNew
+            ? `<span class="badge soft">chưa luyện</span><button class="btn sm ghost" data-known="${esc(w.id)}" title="Đánh dấu đã biết (vào hộp 4)">Đã biết</button>`
+            : `${boxSelHtml(w)}<span class="small muted hide-sm due">${w.due <= k ? 'đến hạn' : 'ôn ' + viDate(w.due).slice(0, 5)}</span>`;
+          return `<div class="list-row word-row"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><div class="title"><b>${esc(w.word)} <span class="muted small">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? ` <span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}${idiomRegisterBadgeHtml(w) ? ' ' + idiomRegisterBadgeHtml(w) : ''}${w.album ? ` <span class="badge soft">${esc(albumTitleOf(w.album))}</span>` : ''}${w.status === 'known' ? ' <span class="badge ok">đã biết</span>' : ''}</b><span>${esc(w.meaning || (w.status === 'known' ? 'Đã đánh dấu biết sẵn' : ''))}${w.vn_equivalent ? ' · ≈ ' + esc(w.vn_equivalent) : ''}${w.pending ? ' · <i>AI đang điền…</i>' : ''}</span></div>${statusCtrl}<button type="button" class="icon-btn wg-row-btn${C.hasWordMemoryGuide(w) ? ' has-guide' : ''}" data-word-guide="${esc(w.id)}" title="${C.hasWordMemoryGuide(w) ? 'Xem giải thích & cách nhớ (đã lưu)' : 'Soạn giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)'}">${I('lightbulb')}</button><button class="icon-btn" data-del="${esc(w.id)}" title="Xóa">${I('trash-2')}</button></div>`;
+        }).join('') + pagerHtml(pg, 'w')
+        : `<div class="empty">${C.isTechScope(scope) ? 'Chưa có từ Phỏng vấn IT nào khớp bộ lọc. Hãy nhập bộ Phỏng vấn IT hoặc chọn "Cả bộ IT" ở phía trên.' : 'Không có từ đang ôn nào khớp.'}</div>`;
     }
 
     function renderNewWordList() {
@@ -3685,8 +3772,33 @@
         }
         return true;
       });
+      const itGroup = (WORDLISTS && WORDLISTS.itGroup) || 'Phỏng vấn IT';
+      const itBundleHtml = albGroup === itGroup ? (() => {
+        const itSum = itCatalogSummary();
+        const pct = itSum.totalWords ? Math.round((100 * itSum.done) / itSum.totalWords) : 0;
+        const activeAll = selAlb === C.TECH_ALBUM_KEY;
+        return `<div class="card card-pad it-bundle-card ${activeAll ? 'active' : ''}">
+          <div class="album-head">
+            <div>
+              <b>${I('layers')}Full bộ Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.totalWords} từ)</b>
+              <div class="small muted">Chọn gộp cả ${itSum.topicsCount} chủ đề chuyên ngành để học, lướt nhanh và ôn đi ôn lại mà không phải chọn từng album rời.</div>
+            </div>
+            <span class="badge ${itSum.missing === 0 ? 'ok' : 'soft'}">${itSum.missing > 0 ? itSum.inVocab + '/' + itSum.totalWords + ' trong sổ' : (itSum.pending ? itSum.pending + ' chờ học' : 'đã qua hết')}</span>
+          </div>
+          <div class="progress thin"><i style="width:${pct}%"></i></div>
+          <div class="small muted">${itSum.done}/${itSum.totalWords} đã qua (${itSum.learned} đang ôn · ${itSum.known} đã biết)${itSum.pending ? ' · <b>' + itSum.pending + ' chờ học</b>' : ''}${itSum.wantLearn ? ' · <b>' + itSum.wantLearn + ' chọn học</b>' : ''}${itSum.missing ? ' · còn ' + itSum.missing + ' từ chưa nhập từ kho' : ''}</div>
+          <div class="row album-acts">
+            <button class="btn sm primary" data-act="learn-it-all" ${itBusy ? 'disabled' : ''}>${I('sparkles')}Học full ${itSum.topicsCount} chủ đề</button>
+            <button class="btn sm" data-act="skim-it-all" ${itBusy ? 'disabled' : ''}>${I('eye')}Lướt nhanh full</button>
+            <button class="btn sm" data-act="review-it-all" ${itBusy ? 'disabled' : ''}>${I('swords')}Ôn tập chỉ bộ IT</button>
+            ${itSum.missing > 0
+              ? `<button class="btn sm ghost" data-act="import-it-all" ${itBusy ? 'disabled' : ''}>${I('plus')}Nhập cả ${itSum.topicsCount} chủ đề (+${itSum.missing})</button>`
+              : `<button class="btn sm ghost" data-pick-album="${C.TECH_ALBUM_KEY}">${activeAll ? 'Đang chọn full' : 'Chọn full'}</button>`}
+          </div>
+        </div>`;
+      })() : '';
       const shown = filtered.slice(0, albLimit);
-      box.innerHTML = (shown.length ? `<div class="grid cols-2 album-grid">${shown.map(a => {
+      box.innerHTML = itBundleHtml + (shown.length ? `<div class="grid cols-2 album-grid">${shown.map(a => {
         const st = C.albumStatusInfo(a);
         const done = st.done;
         const pct = a.count ? Math.round((100 * done) / a.count) : 0;
@@ -3738,7 +3850,12 @@
     }
 
     function render() {
-      const vs = C.vocabStats(V, k);
+      const scope = currentVocabScope();
+      const isTech = C.isTechScope(scope);
+      const vs = C.vocabStatsForScope(V, k, scope);
+      const vsAll = C.vocabStats(V, k);
+      const itSum = itCatalogSummary();
+      const nonTechLearned = Math.max(0, vsAll.total - itSum.done);
       const nlim = todayNewLimit();
       const ns = C.newVocabStats(V, ensureDay(), nlim.limit);
       const maxBox = Math.max(1, ...vs.boxes.slice(1));
@@ -3746,27 +3863,55 @@
       const selPending = selAlb ? C.newWordsList(V, selAlb) : [];
       const selWant = selPending.filter(w => w.wantLearn).length;
       const dailyTarget = ns.quota.remaining > 0 ? ns.quota.remaining : ns.quota.limit;
+      const games = gamesForScope(scope);
 
       let body = '';
       if (tab === 'review') {
-        const missingGuides = C.pickWords(C.learnedWords(V).filter(w => !C.hasWordMemoryGuide(w)), k, 5);
+        const scopePool = C.vocabPool(V, scope);
+        const missingGuides = C.pickWordsForScope(scopePool.filter(w => !C.hasWordMemoryGuide(w)), k, 5, scope);
         const collocDue = C.collocReviewList((COLLOCATIONS && COLLOCATIONS.items) || [], S.colloc, k).length;
+        const scopeNote = scope === 'tech'
+          ? `Đang tạm bỏ qua <b>${nonTechLearned}</b> từ thường trong hộp sẵn — cả 6 game và sổ bên dưới chỉ lấy <b>${vs.total}</b> từ Phỏng vấn IT đã học/đánh dấu (hết từ đến hạn vẫn bấm chơi để ôn đi ôn lại).`
+          : scope === 'tech_all'
+            ? `Đang tạm bỏ qua <b>${nonTechLearned}</b> từ thường trong hộp sẵn — cả 6 game luyện ngay toàn bộ <b>${vs.total}</b> từ Phỏng vấn IT (gồm cả từ chưa qua 4 bước Học từ mới). Từ ôn đúng/sai sẽ tự lưu hộp riêng của bộ IT.`
+            : 'Muốn tạm dừng các từ TOEIC/thường trong hộp sẵn để chỉ luyện bộ từ Phỏng vấn IT (Endava)? Chọn một trong hai chế độ IT bên trên — mọi từ cũ vẫn giữ nguyên hộp.';
+        const scopeBar = `
+          <div class="card card-pad vocab-scope-bar${isTech ? ' is-tech' : ''}">
+            <div class="row" style="gap:10px;align-items:center">
+              <span class="small muted"><b>Phạm vi ôn tập:</b></span>
+              <div class="seg" id="vocabScopeSeg">
+                <button type="button" class="${scope === 'all' ? 'on' : ''}" data-vscope="all">Tất cả sổ (${vsAll.total})</button>
+                <button type="button" class="${scope === 'tech' ? 'on' : ''}" data-vscope="tech">Chỉ IT · đã học (${itSum.done})</button>
+                <button type="button" class="${scope === 'tech_all' ? 'on' : ''}" data-vscope="tech_all">Cả bộ IT (${itSum.totalWords || itSum.inVocab})</button>
+              </div>
+              <span class="spacer"></span>
+              ${isTech && itSum.missing > 0 ? `<button type="button" class="btn sm primary" data-act="import-it-all" ${itBusy ? 'disabled' : ''}>${I('plus')}Nhập đủ ${itSum.topicsCount} chủ đề (+${itSum.missing})</button>` : ''}
+              ${isTech ? `<button type="button" class="btn sm" data-act="learn-it-all" ${itBusy ? 'disabled' : ''}>${I('sparkles')}Học mới IT (full)</button><button type="button" class="btn sm ghost" data-act="skim-it-all" ${itBusy ? 'disabled' : ''}>${I('eye')}Lướt nhanh IT</button>` : ''}
+            </div>
+            <div class="small muted" style="margin-top:8px">${scopeNote}</div>
+          </div>`;
+        const gameMetaText = scope === 'tech_all'
+          ? `Cả bộ Phỏng vấn IT · ${vs.total} từ (${vs.learnedCount} đã luyện · ${vs.newCount} mới)`
+          : scope === 'tech'
+            ? `Chỉ Phỏng vấn IT (đã học) · ${vs.total} từ · ${vs.due} đến hạn`
+            : `${vs.due} từ đến hạn · chỉ lấy từ đang ôn`;
         body = `
-          <div class="section-title" style="margin-top:16px">${I('swords')}Game ôn tập <span class="spacer"></span><span class="small muted">${vs.due} từ đến hạn · chỉ lấy từ đang ôn</span></div>
+          ${scopeBar}
+          <div class="section-title" style="margin-top:16px">${I('swords')}Game ôn tập <span class="spacer"></span><span class="small muted">${gameMetaText}</span></div>
           <div class="grid cols-2">${games.map(g => `<a class="card game-card" href="#/tu-vung/${g[0]}"><span class="gicon">${I(g[1], 'i-lg')}</span><div><b>${g[2]}</b><p>${g[3]}</p><span class="badge soft">${g[4]}</span>${g[0] === 'dau-nhanh' ? ' <span class="badge soft" data-qcount>…</span>' : ''}${g[0] === 'collocation' && collocDue ? ` <span class="badge warn">${collocDue} cần ôn</span>` : ''}</div></a>`).join('')}</div>
           <div class="grid cols-3" style="margin-top:14px">
-            <div class="card stat"><div class="k">${I('book-open')}Đang ôn</div><div class="v">${vs.total}</div><div class="s">Từ sheet + từ mới đã học (không tính từ mới chưa học)</div></div>
-            <div class="card stat"><div class="k">${I('clock')}Đến hạn hôm nay</div><div class="v">${vs.due}</div><div class="s">Ưu tiên ôn trong cả 6 game</div></div>
+            <div class="card stat"><div class="k">${I('book-open')}${isTech ? 'Từ IT trong phạm vi' : 'Đang ôn'}</div><div class="v">${vs.total}</div><div class="s">${scope === 'tech_all' ? vs.learnedCount + ' đã luyện · ' + vs.newCount + ' chưa luyện (tạm ẩn ' + nonTechLearned + ' từ thường)' : scope === 'tech' ? itSum.learned + ' đang học · ' + itSum.known + ' đã biết (' + itSum.pending + ' IT chờ học)' : 'Từ sheet + từ mới đã học (không tính từ mới chưa học)'}</div></div>
+            <div class="card stat"><div class="k">${I('clock')}${scope === 'tech_all' ? 'Đến hạn · Chưa luyện' : 'Đến hạn hôm nay'}</div><div class="v">${scope === 'tech_all' ? vs.due + ' <small>· ' + vs.newCount + ' mới</small>' : vs.due}</div><div class="s">${isTech ? 'Hết từ đến hạn vẫn bấm game để ôn đi ôn lại bộ IT' : 'Ưu tiên ôn trong cả 6 game'}</div></div>
             <div class="card stat"><div class="k">${I('trophy')}Đã thuộc (hộp 4–5)</div><div class="v">${vs.mastered}</div>
               <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${vs.boxes[b]} từ"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * vs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
           </div>
           <div class="section-title">${I('plus')}Thêm từ vào sổ ôn</div>
           <div class="card card-pad"><form class="row" id="addForm"><input class="input" name="word" placeholder="Từ hoặc cụm từ tiếng Anh" required style="flex:2;min-width:180px"><input class="input" name="hint" placeholder="Nghĩa (không bắt buộc)" style="flex:2;min-width:160px"><button class="btn primary">${I('sparkles')}Thêm, AI điền giúp</button></form>
             <div class="small muted" style="margin-top:8px">AI tự điền phiên âm (IPA + đọc Latin), từ loại, nghĩa, giải thích + mẹo nhớ và 2 câu ví dụ. Từ thêm ở đây vào ngay hộp 1 để ôn hôm nay.</div></div>
-          <div class="section-title">${I('book-open')}Sổ từ đang ôn (${vs.total}) <span class="spacer"></span>
+          <div class="section-title">${I('book-open')}${isTech ? 'Sổ từ Phỏng vấn IT' : 'Sổ từ đang ôn'} (${vs.total}) <span class="spacer"></span>
             <div class="row">
-              ${missingGuides.length ? `<button type="button" class="btn sm" data-act="batch-word-guide" ${batchGuideBusy ? 'disabled' : ''}>${I('lightbulb')}${batchGuideBusy ? 'Đang soạn ' + missingGuides.length + ' từ…' : 'Soạn cách nhớ ' + missingGuides.length + ' từ đến hạn'}</button>` : ''}
-              <div class="select"><select id="boxFilter" aria-label="Lọc theo hộp"><option value="" ${reviewBox === '' ? 'selected' : ''}>Mọi hộp (${vs.total})</option><option value="due" ${reviewBox === 'due' ? 'selected' : ''}>Đến hạn hôm nay (${vs.due})</option>${[1, 2, 3, 4, 5].map(b => `<option value="${b}" ${reviewBox === String(b) ? 'selected' : ''}>Hộp ${b} (${vs.boxes[b]})</option>`).join('')}</select></div>
+              ${missingGuides.length ? `<button type="button" class="btn sm" data-act="batch-word-guide" ${batchGuideBusy ? 'disabled' : ''}>${I('lightbulb')}${batchGuideBusy ? 'Đang soạn ' + missingGuides.length + ' từ…' : 'Soạn cách nhớ ' + missingGuides.length + (isTech ? ' từ IT' : ' từ đến hạn')}</button>` : ''}
+              <div class="select"><select id="boxFilter" aria-label="Lọc theo hộp"><option value="" ${reviewBox === '' ? 'selected' : ''}>Tất cả (${vs.total})</option><option value="due" ${reviewBox === 'due' ? 'selected' : ''}>Đến hạn hôm nay (${vs.due})</option>${scope === 'tech_all' && vs.newCount > 0 ? `<option value="new" ${reviewBox === 'new' ? 'selected' : ''}>Chưa luyện (${vs.newCount})</option>` : ''}${[1, 2, 3, 4, 5].map(b => `<option value="${b}" ${reviewBox === String(b) ? 'selected' : ''}>Hộp ${b} (${vs.boxes[b]})</option>`).join('')}</select></div>
               <input class="input sm-input" id="q" placeholder="Tìm từ, nghĩa hoặc album…" value="${esc(reviewQ)}">
             </div>
           </div>
@@ -3774,6 +3919,15 @@
           <div class="card" id="wordList"></div>`;
       } else {
         const importedAlbumOpts = ns.albums.filter(a => a.pending > 0);
+        const selIsTechAll = selAlb === C.TECH_ALBUM_KEY;
+        const heroDesc = selIsTechAll
+          ? (selPending.length
+              ? `Còn <b>${selPending.length}</b> từ IT chờ học trong sổ${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}${itSum.missing ? ' · còn <b>' + itSum.missing + '</b> từ chưa nhập (bấm Học hoặc Lướt nhanh sẽ tự nhập đủ ' + itSum.topicsCount + ' chủ đề)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1.`
+              : (itSum.missing ? `Chưa nhập đủ ${itSum.topicsCount} chủ đề Phỏng vấn IT (${itSum.totalWords} từ). Bấm Học từ mới hoặc Lướt nhanh để tự nhập cả bộ.` : 'Đã qua hết bộ từ Phỏng vấn IT! Chuyển sang tab Đang ôn để ôn đi ôn lại.'))
+          : (selPending.length
+              ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.`
+              : 'Mở Kho album bên dưới để chọn album theo đề tài (B1–C2), bộ Phỏng vấn IT hoặc kho TOEIC muốn học.');
+        const heroLearnCount = selIsTechAll ? Math.min(dailyTarget, selPending.length + itSum.missing) : Math.min(dailyTarget, selPending.length);
         body = `
           <div class="grid cols-3">
             <div class="card stat"><div class="k">${I('graduation-cap')}Từ mới hôm nay</div><div class="v">${ns.quota.learned}${nlim.planned ? ` <small>/ ${ns.quota.limit}</small>` : ''}</div><div class="s">${!nlim.planned ? 'Hôm nay ôn đã chiếm hết thời gian dành cho từ vựng, chưa học từ mới · ' : ns.quota.remaining > 0 ? 'Còn ' + ns.quota.remaining + ' từ vừa sức hôm nay · ' : 'Đạt mục tiêu hôm nay! · '}<a href="#/cai-dat" style="text-decoration:underline">Đổi thời gian trong Cài đặt</a></div></div>
@@ -3785,18 +3939,21 @@
               <div class="eyebrow">${I('sparkles')}Luồng học 4 bước · Gặp từ → Đoán nghĩa → Lật thẻ mẹo nhớ → Kiểm tra ngay</div>
               <h3 style="margin:0 0 4px">Album đang chọn: ${esc(albumDisplayName(selAlb))}</h3>
               <p class="small muted" style="margin:0">
-                ${selPending.length ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.` : 'Mở Kho album bên dưới để chọn album theo đề tài (B1–C2) hoặc kho TOEIC muốn học.'}
+                ${heroDesc}
                 <span class="badge soft" data-ncount style="margin-left:6px">…</span>
               </p>
             </div>
             <div class="row">
-              <button class="btn primary" data-act="go-learn">${I('play')}Học từ mới${selPending.length ? ' (' + Math.min(dailyTarget, selPending.length) + ' từ)' : ''}</button>
-              <button class="btn" data-act="go-skim">${I('eye')}Lướt nhanh album</button>
+              <button class="btn primary" data-act="go-learn" ${itBusy ? 'disabled' : ''}>${I('play')}Học từ mới${heroLearnCount ? ' (' + heroLearnCount + ' từ)' : ''}</button>
+              <button class="btn" data-act="go-skim" ${itBusy ? 'disabled' : ''}>${I('eye')}Lướt nhanh</button>
+              ${selIsTechAll
+                ? `<button class="btn ghost sm" data-act="review-it-all" ${itBusy ? 'disabled' : ''}>${I('swords')}Ôn tập chỉ bộ IT</button>`
+                : `<button class="btn ghost sm" data-act="pick-it-all" ${itBusy ? 'disabled' : ''}>${I('layers')}Chọn full ${itSum.topicsCount} chủ đề Phỏng vấn IT</button>`}
             </div>
           </div>
           <div class="section-title">${I('list-checks')}Từ mới đang chờ học trong sổ (${ns.pending}) <span class="spacer"></span>
             <div class="row">
-              ${importedAlbumOpts.length ? `<div class="select"><select id="newAlbFilter"><option value="">Tất cả album (${ns.pending})</option>${importedAlbumOpts.map(a => `<option value="${esc(a.key)}" ${newAlbFilter === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending})</option>`).join('')}</select></div>` : ''}
+              ${importedAlbumOpts.length ? `<div class="select"><select id="newAlbFilter"><option value="">Tất cả album (${ns.pending})</option>${itSum.pending ? `<option value="${C.TECH_ALBUM_KEY}" ${newAlbFilter === C.TECH_ALBUM_KEY ? 'selected' : ''}>Tất cả Phỏng vấn IT (${itSum.pending})</option>` : ''}${importedAlbumOpts.map(a => `<option value="${esc(a.key)}" ${newAlbFilter === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending})</option>`).join('')}</select></div>` : ''}
               <input class="input sm-input" id="nq" placeholder="Tìm từ mới…" value="${esc(newQ)}">
             </div>
           </div>
@@ -3812,11 +3969,11 @@
       }
 
       view.innerHTML = page(`
-        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (album theo đề tài B1–C2, TOEIC, học thuật) với luồng học 4 bước giúp nhớ lâu.', 'TOEIC S&W')}
+        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (album đề tài B1–C2, bộ Phỏng vấn IT, TOEIC) với luồng học 4 bước giúp nhớ lâu.', isTech ? 'Phỏng vấn IT' : 'TOEIC S&W')}
         ${renderTodayHereCard('vocab')}
         <div class="row vocab-tabs-bar">
           <div class="seg">
-            <button class="${tab === 'review' ? 'on' : ''}" data-vtab="review">${I('layers')}Đang ôn (${vs.total})</button>
+            <button class="${tab === 'review' ? 'on' : ''}" data-vtab="review">${I('layers')}Đang ôn (${vs.total}${isTech ? ' IT' : ''})</button>
             <button class="${tab === 'new' ? 'on' : ''}" data-vtab="new">${I('sparkles')}Từ mới (theo đề tài)${ns.pending ? ' · ' + ns.pending : ''}</button>
           </div>
           <span class="spacer"></span>
@@ -3839,14 +3996,12 @@
     }
 
     render();
-    api('/buffer/status').then(st => {
-      if (dead) return;
-      bufCounts = st || {};
-      refreshBufferText();
-    }).catch(() => {});
+    fetchBufferStatus();
     loadWordlists(true).then(() => {
       if (dead) return;
-      if (tab === 'new') render();
+      const ae = document.activeElement;
+      const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+      if (tab === 'new' || !typing) render();
     }).catch(() => {});
 
     view.oninput = e => {
@@ -3889,6 +4044,29 @@
       }
     };
     view.onclick = async e => {
+      const vsBtn = e.target.closest('[data-vscope]');
+      if (vsBtn) {
+        const nextScope = C.normVocabScope(vsBtn.dataset.vscope);
+        S.vocabScope = nextScope;
+        reviewBox = '';
+        reviewPage = 1;
+        save();
+        if (nextScope === 'tech_all' && !itBusy) {
+          itBusy = true; render();
+          try {
+            const r = await ensureItGroupImported({ noWarm: true });
+            if (r.added > 0) toast('Đã tự nhập đủ bộ Phỏng vấn IT: thêm ' + r.added + ' từ', 'ok');
+          } catch (err) {
+            toast('Chưa nhập đủ bộ IT: ' + err.message, 'bad');
+          }
+          itBusy = false;
+        }
+        renderSidebar(routeKey());
+        api('/buffer/warm', 'POST', { kinds: ['vocab_quiz'], scope: nextScope }).catch(() => {});
+        fetchBufferStatus();
+        if (!dead) render();
+        return;
+      }
       const vt = e.target.closest('[data-vtab]');
       if (vt) {
         tab = vt.dataset.vtab;
@@ -3964,7 +4142,8 @@
         S.newWordAlbum = pick.dataset.pickAlbum;
         save();
         api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: S.newWordAlbum }).catch(() => {});
-        toast('Đã chọn album "' + albumTitleOf(S.newWordAlbum) + '"', 'ok');
+        fetchBufferStatus();
+        toast('Đã chọn album "' + albumDisplayName(S.newWordAlbum) + '"', 'ok');
         return render();
       }
       const lrn = e.target.closest('[data-learn-album]');
@@ -4008,10 +4187,101 @@
       const act = e.target.closest('[data-act]');
       if (!act) return;
       const a = act.dataset.act;
+      if (a === 'import-it-all') {
+        if (itBusy) return;
+        itBusy = true; render();
+        try {
+          const r = await importItGroup({ noWarm: true });
+          await loadWordlists(true).catch(() => {});
+          itBusy = false;
+          toast(r.added > 0 ? 'Đã nhập đủ ' + (r.albums ? r.albums.length : 15) + ' chủ đề Phỏng vấn IT: thêm ' + r.added + ' từ' : 'Cả bộ Phỏng vấn IT đã có đủ trong sổ rồi!', 'ok');
+          if (!dead) render();
+        } catch (err) {
+          itBusy = false;
+          toast('Không nhập được bộ IT: ' + err.message, 'bad');
+          if (!dead) render();
+        }
+        return;
+      }
+      if (a === 'pick-it-all') {
+        if (itBusy) return;
+        itBusy = true; render();
+        try {
+          const r = await ensureItGroupImported({ noWarm: true });
+          S.newWordAlbum = C.TECH_ALBUM_KEY; save();
+          api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: C.TECH_ALBUM_KEY }).catch(() => {});
+          fetchBufferStatus();
+          itBusy = false;
+          toast('Đã chọn full bộ Phỏng vấn IT' + (r.added > 0 ? ' (+' + r.added + ' từ mới)' : ''), 'ok');
+          if (!dead) render();
+        } catch (err) {
+          itBusy = false;
+          toast('Lỗi: ' + err.message, 'bad');
+          if (!dead) render();
+        }
+        return;
+      }
+      if (a === 'learn-it-all') {
+        if (itBusy) return;
+        itBusy = true; render();
+        try {
+          const r = await ensureItGroupImported();
+          if (r.added > 0) toast('Đã nhập đủ bộ Phỏng vấn IT: thêm ' + r.added + ' từ', 'ok');
+          S.newWordAlbum = C.TECH_ALBUM_KEY; save();
+          itBusy = false;
+          location.hash = '#/tu-vung/hoc-moi?album=' + encodeURIComponent(C.TECH_ALBUM_KEY);
+        } catch (err) {
+          itBusy = false;
+          toast('Lỗi: ' + err.message, 'bad');
+          if (!dead) render();
+        }
+        return;
+      }
+      if (a === 'skim-it-all') {
+        if (itBusy) return;
+        itBusy = true; render();
+        try {
+          const r = await ensureItGroupImported({ noWarm: true });
+          if (r.added > 0) toast('Đã nhập đủ bộ Phỏng vấn IT: thêm ' + r.added + ' từ', 'ok');
+          S.newWordAlbum = C.TECH_ALBUM_KEY; save();
+          itBusy = false;
+          location.hash = '#/tu-vung/luot-nhanh?album=' + encodeURIComponent(C.TECH_ALBUM_KEY);
+        } catch (err) {
+          itBusy = false;
+          toast('Lỗi: ' + err.message, 'bad');
+          if (!dead) render();
+        }
+        return;
+      }
+      if (a === 'review-it-all') {
+        if (itBusy) return;
+        itBusy = true; render();
+        try {
+          const r = await ensureItGroupImported({ noWarm: true });
+          if (r.added > 0) toast('Đã nhập đủ bộ Phỏng vấn IT: thêm ' + r.added + ' từ', 'ok');
+          const sum = itCatalogSummary();
+          const curSc = currentVocabScope();
+          S.vocabScope = C.isTechScope(curSc) ? curSc : (sum.done >= 6 ? 'tech' : 'tech_all');
+          S.vocabTab = 'review'; tab = 'review';
+          reviewBox = ''; reviewPage = 1;
+          save();
+          itBusy = false;
+          renderSidebar(routeKey());
+          api('/buffer/warm', 'POST', { kinds: ['vocab_quiz'], scope: S.vocabScope }).catch(() => {});
+          fetchBufferStatus();
+          if (!dead) render();
+        } catch (err) {
+          itBusy = false;
+          toast('Lỗi: ' + err.message, 'bad');
+          if (!dead) render();
+        }
+        return;
+      }
       if (a === 'batch-word-guide') {
         if (batchGuideBusy) return;
-        const targets = C.pickWords(C.learnedWords(V).filter(w => !C.hasWordMemoryGuide(w)), k, 5);
-        if (!targets.length) return toast('Các từ đang ôn đều đã có cách nhớ rồi!', 'ok');
+        const sc = currentVocabScope();
+        const targets = C.pickWordsForScope(C.vocabPool(V, sc).filter(w => !C.hasWordMemoryGuide(w)), k, 5, sc);
+        if (!targets.length) return toast('Các từ trong phạm vi này đều đã có cách nhớ rồi!', 'ok');
         batchGuideBusy = true; render();
         try {
           const r = await prefillWordMemoryBatch(targets);
@@ -4029,7 +4299,9 @@
       if (a === 'more-albums') { albLimit += 24; return renderAlbumCards(); }
       if (a === 'go-learn') {
         const alb = defaultNewAlbum();
-        if (alb && alb !== '__all__' && !C.newWordsList(V, alb).length && WORDLISTS && (WORDLISTS.albums || []).some(x => x.album === alb)) {
+        if (alb === C.TECH_ALBUM_KEY) {
+          try { await ensureItGroupImported(); } catch (err) { return toast('Không nhập được bộ IT: ' + err.message, 'bad'); }
+        } else if (alb && alb !== '__all__' && !C.newWordsList(V, alb).length && WORDLISTS && (WORDLISTS.albums || []).some(x => x.album === alb)) {
           try { await importAlbumByName(alb); } catch (err) { return toast('Không nhập được album: ' + err.message, 'bad'); }
         }
         location.hash = '#/tu-vung/hoc-moi' + (alb ? '?album=' + encodeURIComponent(alb) : '');
@@ -4037,7 +4309,9 @@
       }
       if (a === 'go-skim') {
         const alb = defaultNewAlbum();
-        if (alb && alb !== '__all__' && !C.newWordsList(V, alb).length && WORDLISTS && (WORDLISTS.albums || []).some(x => x.album === alb)) {
+        if (alb === C.TECH_ALBUM_KEY) {
+          try { await ensureItGroupImported({ noWarm: true }); } catch (err) { return toast('Không nhập được bộ IT: ' + err.message, 'bad'); }
+        } else if (alb && alb !== '__all__' && !C.newWordsList(V, alb).length && WORDLISTS && (WORDLISTS.albums || []).some(x => x.album === alb)) {
           try { await importAlbumByName(alb, '', { noWarm: true }); } catch (err) { return toast('Không nhập được album: ' + err.message, 'bad'); }
         }
         location.hash = '#/tu-vung/luot-nhanh' + (alb ? '?album=' + encodeURIComponent(alb) : '');
@@ -4298,13 +4572,50 @@
 
   // ---------------- Game ----------------
   const gameHead = (title, a, b, back) => `<div class="game-head"><a class="btn ghost sm" href="${back || '#/tu-vung'}">${I('chevron-left')}${back ? 'Quay lại' : 'Từ vựng'}</a><b>${title}</b><span class="spacer"></span>${a ? `<span class="pill">${a}</span>` : ''}${b ? `<span class="pill">${b}</span>` : ''}</div>`;
+  const scopedGameTitle = (name, scope) => {
+    const sc = C.normVocabScope(scope);
+    if (!C.isTechScope(sc)) return name;
+    return `${name} <span class="badge ok" style="margin-left:6px">${sc === 'tech_all' ? 'Cả bộ IT' : 'Chỉ IT'}</span>`;
+  };
   const gameEnd = (title, stats, extra) => `<div class="card card-pad center-col endcard"><div class="big-emoji">🏁</div><h2>${title}</h2><div class="endstats">${stats.map(s => `<div><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>${extra || ''}<div class="row center"><button class="btn primary" data-act="again">${I('rotate-ccw')}Chơi lại</button><a class="btn" href="#/tu-vung">Về Từ vựng</a><a class="btn ghost" href="#/">Hôm nay</a></div></div>`;
-  function noWords() { view.innerHTML = page(`<div class="card card-pad empty">Chưa có từ đang ôn nào. Thêm từ hoặc hoàn thành một lượt <a href="#/tu-vung/hoc-moi" style="text-decoration:underline">Học từ mới</a> trước nhé.</div>`); }
+  function noWords(opts) {
+    const o = opts || {};
+    const scope = currentVocabScope();
+    if (!C.isTechScope(scope)) {
+      view.innerHTML = page(`<div class="card card-pad empty">Chưa có từ đang ôn nào. Thêm từ hoặc hoàn thành một lượt <a href="#/tu-vung/hoc-moi" style="text-decoration:underline">Học từ mới</a> trước nhé.</div>`);
+      return;
+    }
+    const itSum = itCatalogSummary();
+    const minNeed = Number(o.minWords) || 1;
+    const msg = scope === 'tech'
+      ? `Hiện mới có <b>${itSum.done}</b> từ Phỏng vấn IT trong sổ ôn${minNeed > 1 ? ' (cần ít nhất ' + minNeed + ' từ để chơi ' + esc(o.gameName || 'trò này') + ')' : ''}${itSum.pending || itSum.missing ? ', còn <b>' + (itSum.pending + itSum.missing) + '</b> từ IT chưa học' : ''}. Bạn có thể học thêm từ mới IT hoặc bật <b>Cả bộ IT</b> để luyện ngay cả các từ chưa qua 4 bước!`
+      : 'Chưa nhập bộ từ Phỏng vấn IT vào sổ. Bấm nút bên dưới để nhập đủ 15 chủ đề và luyện ngay.';
+    view.innerHTML = page(`${gameHead(scopedGameTitle(o.gameName || 'Ôn tập', scope), '')}<div class="card card-pad center-col"><p style="max-width:34rem">${msg}</p><div class="row center"><button type="button" class="btn primary" data-nwact="use-tech-all">${I('swords')}Luyện cả bộ Phỏng vấn IT ngay</button><button type="button" class="btn" data-nwact="learn-tech">${I('sparkles')}Học từ mới IT (full)</button><a class="btn ghost" href="#/tu-vung">Về Từ vựng</a></div></div>`, 'game');
+    view.onclick = async e => {
+      const b = e.target.closest('[data-nwact]');
+      if (!b) return;
+      b.disabled = true;
+      try {
+        await ensureItGroupImported({ noWarm: true });
+        if (b.dataset.nwact === 'learn-tech') {
+          S.newWordAlbum = C.TECH_ALBUM_KEY; save();
+          location.hash = '#/tu-vung/hoc-moi?album=' + encodeURIComponent(C.TECH_ALBUM_KEY);
+          return;
+        }
+        S.vocabScope = 'tech_all'; save();
+        renderSidebar(routeKey());
+        route();
+      } catch (err) {
+        toast('Lỗi: ' + err.message, 'bad');
+        b.disabled = false;
+      }
+    };
+  }
   function viewGame(name) {
     if (name === 'hoc-moi') return viewLearnNew();
     if (name === 'luot-nhanh') return viewSkimAlbum();
     if (name === 'collocation') return gameCollocation();
-    if (!C.learnedWords(V).length) return noWords();
+    if (!C.vocabPool(V, currentVocabScope()).length) return noWords();
     if (name === 'lat-the') return gameFlash();
     if (name === 'dau-nhanh') return gameQuick();
     if (name === 'ghep-cap') return gameMatch();
@@ -4316,11 +4627,12 @@
 
   function gameFlash() {
     const k = today();
+    const scope = currentVocabScope();
     // Mỗi lần ôn một từ hỏi kiểu khác (từ → nghĩa, nghĩa → từ, câu đục lỗ, nghe → nghĩa), không lật mãi một kiểu
-    const queue = C.pickWords(C.learnedWords(V), k, 20).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
+    const queue = C.pickWordsForScope(V, k, 20, scope).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
     const KIND_LABEL = { word: 'Từ → nghĩa', meaning: 'Nghĩa → từ tiếng Anh', cloze: 'Điền từ vào câu', listen: 'Nghe → nghĩa' };
     let spokenAt = -1;
-    if (!queue.length) return noWords();
+    if (!queue.length) return noWords({ gameName: 'Lật thẻ' });
     let i = 0, flipped = false, ok = 0, fail = 0, xp = 0;
     let explainBusy = false, explainErr = '', batchBusy = false, dead = false;
     const onGuideSaved = () => { if (!dead && i < queue.length) render(); };
@@ -4384,8 +4696,9 @@
         : (explainBusy
             ? `<div class="flash-guide-busy"><div class="spinner" style="width:16px;height:16px;border-width:2px"></div><span class="small muted">AI đang soạn giải thích &amp; cách nhớ theo phiên âm Latin…</span></div>`
             : `<div class="flash-guide-acts"><button type="button" class="btn sm" data-act="flash-explain">${I('lightbulb')}Giải thích &amp; cách nhớ (Latin) <kbd>E</kbd></button>${explainErr ? `<span class="small bad-text">${esc(explainErr)}</span>` : ''}</div>`);
+      const techTopic = w.kind === 'tech' && w.album ? albumTitleOf(w.album).replace(/^Phỏng vấn IT · /, '') : '';
       view.innerHTML = page(`
-        ${gameHead('Lật thẻ', (i + 1) + '/' + queue.length, 'Nhớ ' + ok + ' · Quên ' + fail)}
+        ${gameHead(scopedGameTitle('Lật thẻ', scope), (i + 1) + '/' + queue.length, 'Nhớ ' + ok + ' · Quên ' + fail)}
         <div class="flash ${flipped ? 'flipped' : ''}" id="card">
           <div class="face front">${(() => {
             const kind = queue[i].kind || 'word';
@@ -4397,9 +4710,10 @@
                 : kind === 'listen'
                   ? `<div class="fw">${I('volume-2')}</div><div class="muted">Nghe rồi nhớ từ và nghĩa</div><button type="button" class="btn sm" data-say="${esc(w.word)}">${I('volume-2')}Nghe lại</button>`
                   : `<div class="fw">${esc(w.word)}</div><div class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</div>`;
-            return body + `<span class="badge soft">${esc(KIND_LABEL[kind] || KIND_LABEL.word)}</span>${queue[i].again ? '<span class="badge soft">ôn lại</span>' : ''}<div class="small muted hint-line">Nhớ ra rồi thì bấm vào thẻ hoặc phím Space để lật</div>`;
+            return (techTopic ? `<span class="badge soft">${esc(techTopic)}</span>` : '') + body + `<span class="badge soft">${esc(KIND_LABEL[kind] || KIND_LABEL.word)}</span>${queue[i].again ? '<span class="badge soft">ôn lại</span>' : ''}<div class="small muted hint-line">Nhớ ra rồi thì bấm vào thẻ hoặc phím Space để lật</div>`;
           })()}</div>
           <div class="face back">
+            ${techTopic ? `<span class="badge soft">${esc(techTopic)}</span>` : ''}
             <div class="fw sm">${esc(w.word)} <span class="small muted" style="font-weight:400">${esc(w.ipa)}${w.kind === 'idiom' ? ' · idiom' : (w.pos ? ' · ' + esc(w.pos) : '')}</span> ${idiomRegisterBadgeHtml(w)}</div>
             <div class="meaning">${esc(w.meaning)}</div>
             <div class="flash-guide">${guideHtml}${guideCtrl}</div>
@@ -4423,7 +4737,7 @@
     }
     function end() {
       addXp(xp); save(); renderTop();
-      view.innerHTML = page(gameHead('Lật thẻ', 'Xong!') + gameEnd('Xong lượt lật thẻ!', [['Nhớ', ok], ['Quên', fail], ['XP', '+' + xp]]), 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Lật thẻ', scope), 'Xong!') + gameEnd('Xong lượt lật thẻ!', [['Nhớ', ok], ['Quên', fail], ['XP', '+' + xp]]), 'game');
     }
     view.onclick = e => {
       if (e.target.closest('[data-word-guide]')) return;
@@ -4458,26 +4772,31 @@
 
   async function gameQuick() {
     const k = today();
+    const scope = currentVocabScope();
+    const isTech = C.isTechScope(scope);
     const myHash = location.hash;
-    view.innerHTML = page(gameHead('Đấu nhanh 60 giây', 'Đang chuẩn bị…') + '<div class="card card-pad center-col"><div class="spinner"></div><p>Đang lấy câu hỏi…</p></div>', 'game');
+    view.innerHTML = page(gameHead(scopedGameTitle('Đấu nhanh 60 giây', scope), 'Đang chuẩn bị…') + '<div class="card card-pad center-col"><div class="spinner"></div><p>Đang lấy câu hỏi…</p></div>', 'game');
     let aiItems = [];
-    try { aiItems = (await api('/buffer/take?kind=vocab_quiz&n=20')).items; } catch (e) { /* dùng câu trên máy */ }
+    const scopeQ = scope !== 'all' ? '&scope=' + encodeURIComponent(scope) : '';
+    try { aiItems = (await api('/buffer/take?kind=vocab_quiz&n=20' + scopeQ)).items; } catch (e) { /* dùng câu trên máy */ }
     if (location.hash !== myHash) return;
-    const learned = C.learnedWords(V);
-    const byId = new Map(learned.map(w => [w.id, w]));
+    const pool = C.vocabPool(V, scope);
+    const distractorPool = isTech ? V.filter(C.isTechWord) : pool;
+    const byId = new Map(pool.map(w => [w.id, w]));
     aiItems = aiItems.filter(it => byId.has(it.wordId));
     const used = new Set(aiItems.map(it => it.wordId));
-    // Từ chưa có nghĩa (AI điền lỗi) sẽ ra câu hỏi trống, nên bỏ qua. Chỉ lấy từ đã học (status !== 'new').
-    const locals = C.pickWords(learned.filter(w => !used.has(w.id) && String(w.meaning || '').trim()), k, 40).map(w => C.localMcq(learned, w));
+    // Từ chưa có nghĩa (AI điền lỗi) sẽ ra câu hỏi trống, nên bỏ qua.
+    const locals = C.pickWordsForScope(V.filter(w => !used.has(w.id) && String(w.meaning || '').trim()), k, 40, scope)
+      .map(w => C.localMcq(distractorPool, w, undefined, { includeNew: isTech }));
     const qs = C.shuffle(aiItems).map(it => Object.assign({ src: 'ai' }, it)).concat(locals);
-    if (!qs.length) return noWords();
+    if (!qs.length) return noWords({ gameName: 'Đấu nhanh 60 giây' });
     let idx = 0, score = 0, combo = 0, bestCombo = 0, correct = 0, answered = 0, endAt = 0, locked = false, finished = false;
     const wrong = [];
     const counted = new Set();
     const best = (S.best && S.best.quick) || 0;
     const mult = () => 1 + Math.min(3, Math.floor(combo / 3));
     function intro() {
-      view.innerHTML = page(gameHead('Đấu nhanh 60 giây', aiItems.length + ' câu AI mới') + `<div class="card card-pad center-col"><div class="big-emoji">⚡</div><h2>Sẵn sàng chưa?</h2><p class="muted">60 giây, trả lời càng nhiều càng tốt. Đúng 3 câu liên tiếp thì điểm x2, 6 câu x3, 9 câu x4. Phím 1–4 để chọn nhanh.</p><p class="small muted">Kỷ lục của bạn: <b>${best}</b> điểm</p><button class="btn primary" data-act="go">${I('play')}Bắt đầu</button>${aiItems.length ? '' : '<p class="small muted">Chưa có câu AI soạn sẵn nên lượt này dùng câu tạo trên máy (cho nghĩa, chọn từ). AI đang soạn thêm cho lượt sau.</p>'}</div>`, 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Đấu nhanh 60 giây', scope), aiItems.length + ' câu AI mới') + `<div class="card card-pad center-col"><div class="big-emoji">⚡</div><h2>Sẵn sàng chưa?</h2><p class="muted">60 giây, trả lời càng nhiều càng tốt. Đúng 3 câu liên tiếp thì điểm x2, 6 câu x3, 9 câu x4. Phím 1–4 để chọn nhanh.</p><p class="small muted">Kỷ lục của bạn: <b>${best}</b> điểm</p><button class="btn primary" data-act="go">${I('play')}Bắt đầu</button>${aiItems.length ? '' : '<p class="small muted">Chưa có câu AI soạn sẵn nên lượt này dùng câu tạo trên máy (cho nghĩa, chọn từ). AI đang soạn thêm cho lượt sau.</p>'}</div>`, 'game');
     }
     function renderQ() {
       const q = qs[idx];
@@ -4499,8 +4818,8 @@
       const good = j === q.answer;
       answered++;
       $$('.opt').forEach((b, x) => { b.disabled = true; if (x === q.answer) b.classList.add('right'); else if (x === j) b.classList.add('wrong'); });
-      const w = byId.get(q.wordId);
-      if (good) { score += 10 * mult(); combo++; bestCombo = Math.max(bestCombo, combo); correct++; if (w && C.isDue(w, k)) reviewWord(w.id, true); beepShort(); }
+      const w = V.find(x => x.id === q.wordId) || byId.get(q.wordId);
+      if (good) { score += 10 * mult(); combo++; bestCombo = Math.max(bestCombo, combo); correct++; if (w && (C.isDue(w, k) || C.isNewWord(w))) reviewWord(w.id, true); beepShort(); }
       else { combo = 0; wrong.push(Object.assign({ picked: j }, q)); if (w) reviewWord(w.id, false); }
       if (!counted.has(q.wordId)) { counted.add(q.wordId); progress('vocab', 1); }
       later(good ? 350 : 1000, () => { locked = false; idx++; if (Date.now() < endAt) renderQ(); else finish(); });
@@ -4521,7 +4840,7 @@
           ? `<div class="issue"><div>${esc(q.sentence).replace('____', `<b>${esc(q.options[q.answer])}</b>`)}</div><span>${esc(q.explain_vi || '')}${q.translation_vi ? ' · ' + esc(q.translation_vi) : ''}</span><div class="row" style="margin-top:4px">${gBtn}<button class="btn sm ghost" data-report="${x}">${I('flag')}Báo sai</button></div></div>`
           : `<div class="issue"><div>${esc(q.prompt)} → <b>${esc(q.options[q.answer])}</b></div><span>Bạn chọn: ${esc(q.options[q.picked])}</span>${gBtn ? `<div class="row" style="margin-top:4px">${gBtn}</div>` : ''}</div>`;
       }).join('');
-      view.innerHTML = page(gameHead('Đấu nhanh 60 giây', 'Hết giờ!') + gameEnd(rec && score > 0 ? 'Kỷ lục mới!' : 'Hết giờ!', [['Điểm', score], ['Đúng', correct + '/' + answered], ['Combo dài nhất', bestCombo], ['XP', '+' + xp]], wrong.length ? `<div class="mistakes"><div class="res-title">Câu sai, xem lại cho nhớ</div>${mist}</div>` : ''), 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Đấu nhanh 60 giây', scope), 'Hết giờ!') + gameEnd(rec && score > 0 ? 'Kỷ lục mới!' : 'Hết giờ!', [['Điểm', score], ['Đúng', correct + '/' + answered], ['Combo dài nhất', bestCombo], ['XP', '+' + xp]], wrong.length ? `<div class="mistakes"><div class="res-title">Câu sai, xem lại cho nhớ</div>${mist}</div>` : ''), 'game');
     }
     function tick() {
       if (finished || !endAt) return;
@@ -4536,7 +4855,7 @@
         if (locked || finished) return;
         const curQ = qs[idx];
         if (!curQ || curQ.src !== 'ai') return;
-        dropBufferItem('vocab_quiz', curQ);
+        dropBufferItem('vocab_quiz', curQ, { scope });
         toast('Đã bỏ câu này');
         idx++;
         return renderQ();
@@ -4553,10 +4872,11 @@
 
   function gameMatch() {
     const k = today();
+    const scope = currentVocabScope();
     const PAIRS = 6;
-    const words = C.pickWords(C.learnedWords(V).filter(w => String(w.meaning || '').trim()), k, 18); // ô nghĩa trống thì không ghép được
+    const words = C.pickWordsForScope(V.filter(w => String(w.meaning || '').trim()), k, 18, scope); // ô nghĩa trống thì không ghép được
     const ROUNDS = Math.floor(words.length / PAIRS);
-    if (!ROUNDS) return noWords();
+    if (!ROUNDS) return noWords({ minWords: PAIRS, gameName: 'Ghép cặp' });
     let round = 0, start = 0, penalty = 0, selL = null, matched = new Set(), missed = new Set(), left = [], right = [];
     const times = [];
     const elapsed = () => Date.now() - start + penalty * 1000;
@@ -4567,7 +4887,7 @@
       render();
     }
     function render() {
-      view.innerHTML = page(`${gameHead('Ghép cặp', 'Ván ' + (round + 1) + '/' + ROUNDS, `<span id="tm">${fmtTime(elapsed())}</span>`)}
+      view.innerHTML = page(`${gameHead(scopedGameTitle('Ghép cặp', scope), 'Ván ' + (round + 1) + '/' + ROUNDS, `<span id="tm">${fmtTime(elapsed())}</span>`)}
         <div class="match">
           <div class="mcol">${left.map(w => `<button class="mitem ${matched.has(w.id) ? 'gone' : ''} ${selL === w.id ? 'sel' : ''}" data-l="${esc(w.id)}" ${matched.has(w.id) ? 'disabled' : ''}>${esc(w.word)}</button>`).join('')}</div>
           <div class="mcol">${right.map(w => `<button class="mitem mean ${matched.has(w.id) ? 'gone' : ''}" data-r="${esc(w.id)}" ${matched.has(w.id) ? 'disabled' : ''}>${esc(w.meaning)}</button>`).join('')}</div>
@@ -4578,12 +4898,12 @@
       if (!selL) { toast('Chọn từ bên trái trước'); return; }
       if (id === selL) {
         matched.add(id);
-        if (!missed.has(id)) { const w = V.find(x => x.id === id); if (w && C.isDue(w, k)) reviewWord(id, true); }
+        if (!missed.has(id)) { const w = V.find(x => x.id === id); if (w && (C.isDue(w, k) || C.isNewWord(w))) reviewWord(id, true); }
         progress('vocab', 1);
         selL = null; beepShort();
         if (matched.size === PAIRS) {
           times.push(elapsed()); round++;
-          if (round < ROUNDS) { view.innerHTML = page(gameHead('Ghép cặp', 'Ván ' + round + ' xong') + `<div class="card card-pad center-col"><div class="big-emoji">✅</div><h2>${fmtTime(times[times.length - 1])}</h2><button class="btn primary" data-act="next">Ván tiếp theo</button></div>`, 'game'); }
+          if (round < ROUNDS) { view.innerHTML = page(gameHead(scopedGameTitle('Ghép cặp', scope), 'Ván ' + round + ' xong') + `<div class="card card-pad center-col"><div class="big-emoji">✅</div><h2>${fmtTime(times[times.length - 1])}</h2><button class="btn primary" data-act="next">Ván tiếp theo</button></div>`, 'game'); }
           else finish();
           return;
         }
@@ -4605,7 +4925,7 @@
       const rec = ROUNDS === 3 && (!S.best.match || total < S.best.match);
       if (rec) { S.best.match = total; celebrate(); }
       save(); renderTop();
-      view.innerHTML = page(gameHead('Ghép cặp', 'Xong!') + gameEnd(rec ? 'Kỷ lục mới!' : 'Ghép xong!', [['Tổng thời gian', fmtTime(total)], ['Kỷ lục', S.best.match ? fmtTime(S.best.match) : '—'], ['XP', '+' + xp]]), 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Ghép cặp', scope), 'Xong!') + gameEnd(rec ? 'Kỷ lục mới!' : 'Ghép xong!', [['Tổng thời gian', fmtTime(total)], ['Kỷ lục', S.best.match ? fmtTime(S.best.match) : '—'], ['XP', '+' + xp]]), 'game');
     }
     view.onclick = e => {
       if (e.target.closest('[data-act="again"]')) return route();
@@ -4621,9 +4941,10 @@
 
   function gameDictation() {
     const k = today();
+    const scope = currentVocabScope();
     // Hết từ đến hạn trong một lượt. Từ sai dồn xuống cuối lượt để luyện lại (tối đa 2 lần, không đổi hộp nữa).
-    const list = C.dictationQueue(V, k, 10);
-    if (!list.length) return noWords();
+    const list = C.dictationQueueForScope(V, k, 10, scope);
+    if (!list.length) return noWords({ gameName: 'Nghe rồi gõ' });
     const firstCount = list.length, tries = {}, fixed = new Set();
     const isRetry = () => i >= firstCount;
     // phase: 'type' (đang gõ) → 'recall' (gõ đúng, hiện nghĩa ngay; khớp thì Enter qua từ, nhớ sai bấm 1) → 'result'
@@ -4653,7 +4974,7 @@
       } else {
         body = `<button class="btn ghost sm" data-act="skip">Chịu, xem đáp án</button>`;
       }
-      view.innerHTML = page(`${gameHead('Nghe rồi gõ', isRetry() ? 'Luyện lại ' + (i + 1 - firstCount) + '/' + (list.length - firstCount) : (i + 1) + '/' + firstCount, 'Đúng ' + ok)}
+      view.innerHTML = page(`${gameHead(scopedGameTitle('Nghe rồi gõ', scope), isRetry() ? 'Luyện lại ' + (i + 1 - firstCount) + '/' + (list.length - firstCount) : (i + 1) + '/' + firstCount, 'Đúng ' + ok)}
         <div class="card card-pad center-col">
           <div class="row center"><button class="btn primary" data-act="say">${I('volume-2')}Nghe</button><button class="btn" data-act="slow">Nghe chậm</button></div>
           <input class="input big-input" id="ans" placeholder="Gõ từ bạn nghe được rồi Enter" autocomplete="off" spellcheck="false" ${phase !== 'type' ? 'disabled' : ''} value="${esc(typed)}">
@@ -4695,7 +5016,7 @@
       const xp = ok * C.XP.dictation_ok;
       addXp(xp); save(); renderTop();
       const tag = r => r === 'quen-nghia' ? '<span class="badge warn">nhớ sai nghĩa</span>' : '<span class="badge soft">nghe sai</span>';
-      view.innerHTML = page(gameHead('Nghe rồi gõ', 'Xong!') + gameEnd('Xong lượt nghe!', [['Nghe đúng', heard + '/' + firstCount], ['Nhớ nghĩa', ok + '/' + firstCount], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ về hộp 1 để ôn lại</div>${missed.map(m => `<div class="issue"><div><button class="icon-btn" data-say="${esc(m.w.word)}">${I('volume-2')}</button><b>${esc(m.w.word)}</b> ${esc(m.w.ipa)} ${tag(m.reason)}${fixed.has(m.w.id) ? ' <span class="badge ok">luyện lại đúng</span>' : ''} <button type="button" class="btn sm ghost" data-word-guide="${esc(m.w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(m.w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Nghe rồi gõ', scope), 'Xong!') + gameEnd('Xong lượt nghe!', [['Nghe đúng', heard + '/' + firstCount], ['Nhớ nghĩa', ok + '/' + firstCount], ['XP', '+' + xp]], missed.length ? `<div class="mistakes"><div class="res-title">Từ về hộp 1 để ôn lại</div>${missed.map(m => `<div class="issue"><div><button class="icon-btn" data-say="${esc(m.w.word)}">${I('volume-2')}</button><b>${esc(m.w.word)}</b> ${esc(m.w.ipa)} ${tag(m.reason)}${fixed.has(m.w.id) ? ' <span class="badge ok">luyện lại đúng</span>' : ''} <button type="button" class="btn sm ghost" data-word-guide="${esc(m.w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(m.w.meaning)}</span></div>`).join('')}</div>` : ''), 'game');
     }
     view.onclick = e => {
       const a = e.target.closest('[data-act]');
@@ -4728,9 +5049,12 @@
 
   function gameBoss() {
     const k = today();
-    const learned = C.learnedWords(V);
-    if (learned.filter(w => String(w.meaning || '').trim()).length < 4) return noWords();
-    const words = C.hardWords(learned, 8);
+    const scope = currentVocabScope();
+    const isTech = C.isTechScope(scope);
+    const pool = C.vocabPool(V, scope);
+    if (pool.filter(w => String(w.meaning || '').trim()).length < 4) return noWords({ minWords: 4, gameName: 'Boss từ khó' });
+    const distractorPool = isTech ? V.filter(C.isTechWord) : pool;
+    const words = C.hardWordsForScope(V, 8, 4, scope);
     let boss = { hp: words.length * 2, max: words.length * 2, miss: 0, won: false, lost: false };
     let order = [], q = null, locked = false, started = false, hits = 0, misses = 0;
     const asked = new Set(), failed = new Set();
@@ -4741,15 +5065,15 @@
         if (q && order.length > 1 && order[0].id === q.wordId) order.push(order.shift()); // không hỏi một từ hai lần liền
       }
       const w = order.shift();
-      q = C.localMcq(learned, learned.find(x => x.id === w.id) || w);
+      q = C.localMcq(distractorPool, V.find(x => x.id === w.id) || w, undefined, { includeNew: isTech });
     }
     const lives = () => `<span class="lives" title="Sai 3 câu liên tiếp là thua">${'❤️'.repeat(3 - boss.miss)}<i>${'🖤'.repeat(boss.miss)}</i></span>`;
     const face = () => (boss.hp <= boss.max / 4 ? '😵' : boss.miss >= 2 ? '😈' : '👹');
     function intro() {
-      view.innerHTML = page(gameHead('Boss từ khó', words.length + ' từ') + `<div class="card card-pad center-col"><div class="big-emoji">👹</div><h2>Boss ${words.length} từ khó</h2><p class="muted">Boss được ghép từ những từ bạn sai nhiều nhất (tổng ${lapsesTotal} lần sai) và từ đang ở hộp 1. Máu boss: <b>${boss.max}</b>.</p><p class="small muted">Chọn đúng từ theo nghĩa: boss mất 1 máu. Chọn sai: boss hồi 1 máu. Sai 3 câu liên tiếp là thua. Phím 1–4 để chọn nhanh.</p><button class="btn primary" data-act="go">${I('swords')}Vào trận</button></div>`, 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Boss từ khó', scope), words.length + ' từ') + `<div class="card card-pad center-col"><div class="big-emoji">👹</div><h2>Boss ${words.length} từ khó</h2><p class="muted">Boss được ghép từ những từ bạn sai nhiều nhất (tổng ${lapsesTotal} lần sai) và từ đang ở hộp 1. Máu boss: <b>${boss.max}</b>.</p><p class="small muted">Chọn đúng từ theo nghĩa: boss mất 1 máu. Chọn sai: boss hồi 1 máu. Sai 3 câu liên tiếp là thua. Phím 1–4 để chọn nhanh.</p><button class="btn primary" data-act="go">${I('swords')}Vào trận</button></div>`, 'game');
     }
     function render() {
-      view.innerHTML = page(`${gameHead('Boss từ khó', 'Đánh trúng ' + hits, lives())}
+      view.innerHTML = page(`${gameHead(scopedGameTitle('Boss từ khó', scope), 'Đánh trúng ' + hits, lives())}
         <div class="card card-pad boss-arena"><div class="boss-face">${face()}</div><div class="hpbar boss-hp"><i style="width:${Math.round((100 * boss.hp) / boss.max)}%"></i><span>Máu boss ${boss.hp}/${boss.max}</span></div></div>
         <div class="card q-card"><div class="q-inner">
           <div class="q-meta">Từ nào có nghĩa là:</div>
@@ -4764,8 +5088,8 @@
       $$('.opt').forEach((b, x) => { b.disabled = true; if (x === q.answer) b.classList.add('right'); else if (x === j) b.classList.add('wrong'); });
       const id = q.wordId;
       const w = V.find(x => x.id === id);
-      // Leitner: lần gặp đầu tiên trong trận mới tính lên hộp (và chỉ khi từ đến hạn, như Đấu nhanh); sai lần nào cũng về hộp 1 nhưng chỉ ghi một lần.
-      if (!asked.has(id)) { asked.add(id); progress('vocab', 1); if (good && w && C.isDue(w, k)) reviewWord(id, true); }
+      // Leitner: lần gặp đầu tiên trong trận mới tính lên hộp (và chỉ khi từ đến hạn hoặc mới, như Đấu nhanh); sai lần nào cũng về hộp 1 nhưng chỉ ghi một lần.
+      if (!asked.has(id)) { asked.add(id); progress('vocab', 1); if (good && w && (C.isDue(w, k) || C.isNewWord(w))) reviewWord(id, true); }
       if (!good && !failed.has(id)) { failed.add(id); reviewWord(id, false); }
       if (good) { hits++; beepShort(); } else misses++;
       boss = C.bossHit(boss, good);
@@ -4785,7 +5109,7 @@
       addXp(xp); save(); renderTop();
       if (boss.won) { celebrate(); toast('Hạ gục boss! +' + C.XP.boss_win + ' XP thưởng', 'quest'); }
       const list = words.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)}${failed.has(w.id) ? ' <span class="badge bad">sai trong trận</span>' : ''} <button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(w.meaning)}</span></div>`).join('');
-      view.innerHTML = page(gameHead('Boss từ khó', boss.won ? 'Thắng!' : 'Thua') + gameEnd(boss.won ? 'Hạ gục boss!' : 'Boss thắng ván này, thử lại nhé!', [['Đánh trúng', hits], ['Đánh trượt', misses], ['Máu boss còn', boss.hp + '/' + boss.max], ['XP', '+' + xp]], `<div class="mistakes"><div class="res-title">Các từ của boss</div>${list}</div>`), 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Boss từ khó', scope), boss.won ? 'Thắng!' : 'Thua') + gameEnd(boss.won ? 'Hạ gục boss!' : 'Boss thắng ván này, thử lại nhé!', [['Đánh trúng', hits], ['Đánh trượt', misses], ['Máu boss còn', boss.hp + '/' + boss.max], ['XP', '+' + xp]], `<div class="mistakes"><div class="res-title">Các từ của boss</div>${list}</div>`), 'game');
     }
     view.onclick = e => {
       if (e.target.closest('[data-act="again"]')) return route();
@@ -4840,8 +5164,9 @@
 
   function gameSentence() {
     const k = today();
-    const list = C.pickWords(C.learnedWords(V).filter(w => String(w.meaning || '').trim()), k, 5);
-    if (!list.length) return noWords();
+    const scope = currentVocabScope();
+    const list = C.pickWordsForScope(V.filter(w => String(w.meaning || '').trim()), k, 5, scope);
+    if (!list.length) return noWords({ gameName: 'Đặt câu' });
     let i = 0, phase = 'write', draft = '', res = null, err = null, okN = 0, xp = 0, dead = false;
     let dOpen = true, dMsgs = [], dDraft = '', dBusy = false, dErr = '', dStart = 0, dTimer = null;
     const graded = new Set();
@@ -4897,13 +5222,13 @@
           ${discussHtml}
           <div class="row center" style="margin-top:12px"><button type="button" class="btn primary" data-act="next">Từ tiếp theo <kbd>Enter</kbd></button></div>`;
       }
-      view.innerHTML = page(`${gameHead('Đặt câu', (i + 1) + '/' + list.length, 'Đúng ' + okN)}
+      view.innerHTML = page(`${gameHead(scopedGameTitle('Đặt câu', scope), (i + 1) + '/' + list.length, 'Đúng ' + okN)}
         <div class="card card-pad sentence-card">
           <div class="sword"><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><b>${esc(w.word)}</b><span class="muted">${esc(w.ipa)}${w.pos ? ' · ' + esc(w.pos) : ''}</span>${w.phonetic_vi ? `<span class="wg-inline-phon" title="Đọc chữ Latin">${esc(w.phonetic_vi)}</span>` : ''}<span class="spacer"></span><button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}" title="Xem giải thích & cách nhớ (ưu tiên phiên âm & gốc Latin)">${I('lightbulb')}Cách nhớ</button></div>
           <div class="smeaning">${esc(w.meaning)}</div>
           ${body}
         </div>
-        <p class="small muted center">Viết câu kiểu công sở như Writing Q1–5. AI chấm ngữ pháp và cách dùng từ; lần chấm đầu tiên của mỗi từ mới được tính vào ôn tập.</p>`, 'game');
+        <p class="small muted center">${w.kind === 'tech' ? 'Viết câu tiếng Anh kiểu phỏng vấn kỹ thuật / công việc IT. AI chấm ngữ pháp và cách dùng đúng nghĩa chuyên ngành.' : 'Viết câu kiểu công sở như Writing Q1–5. AI chấm ngữ pháp và cách dùng từ; lần chấm đầu tiên của mỗi từ mới được tính vào ôn tập.'}</p>`, 'game');
       const dc = $('.discuss-chat');
       if (dc) dc.scrollTop = dc.scrollHeight;
       const ta = $('#sent');
@@ -4920,7 +5245,7 @@
       const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
       onCleanup(() => clearInterval(tk));
       let r;
-      try { r = await runAI('grade_sentence', { word: w.word, pos: w.pos, meaning: w.meaning, sentence: draft }); }
+      try { r = await runAI('grade_sentence', { word: w.word, pos: w.pos, meaning: w.meaning, sentence: draft, kind: w.kind || '' }); }
       catch (e) {
         clearInterval(tk);
         if (dead) return;
@@ -5008,7 +5333,7 @@
       addXp(xp); save(); renderTop();
       if (okN === list.length) celebrate();
       const rows = log.map(x => `<div class="issue"><div><b>${esc(x.w.word)}</b> ${x.res ? (x.res.ok ? '<span class="badge ok">đúng</span>' : '<span class="badge bad">chưa ổn</span>') : '<span class="badge">bỏ qua</span>'}</div>${x.sentence ? `<span>${esc(x.res && !x.res.ok ? x.res.fixed : x.sentence)}</span>` : ''}${renderSavedDiscussDetails(x.discuss)}</div>`).join('');
-      view.innerHTML = page(gameHead('Đặt câu', 'Xong!') + gameEnd(okN === list.length ? 'Câu nào cũng chuẩn!' : 'Xong lượt đặt câu!', [['Đúng', okN + '/' + list.length], ['XP', '+' + xp]], rows ? `<div class="mistakes"><div class="res-title">Các câu bạn viết (câu sai hiện bản đã sửa)</div>${rows}</div>` : ''), 'game');
+      view.innerHTML = page(gameHead(scopedGameTitle('Đặt câu', scope), 'Xong!') + gameEnd(okN === list.length ? 'Câu nào cũng chuẩn!' : 'Xong lượt đặt câu!', [['Đúng', okN + '/' + list.length], ['XP', '+' + xp]], rows ? `<div class="mistakes"><div class="res-title">Các câu bạn viết (câu sai hiện bản đã sửa)</div>${rows}</div>` : ''), 'game');
     }
     view.oninput = e => {
       if (e.target.id === 'sent') draft = e.target.value;
@@ -5603,7 +5928,17 @@
 
     async function startLearning(forceExtra) {
       const selAlb = album || '__all__';
-      if (selAlb !== '__all__' && selAlb !== '__unassigned__' && !C.newWordsList(V, selAlb).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === selAlb)) {
+      if (selAlb === C.TECH_ALBUM_KEY) {
+        const itSum = itCatalogSummary();
+        if (itSum.missing > 0 || (itSum.inVocab === 0 && !itSum.catalogLoaded)) {
+          startLoading('Đang nhập đủ ' + itSum.topicsCount + ' chủ đề Phỏng vấn IT vào sổ từ mới…');
+          try { await ensureItGroupImported(); } catch (e) {
+            stopLoadingTimer();
+            if (!dead) { toast('Không nhập được bộ IT: ' + e.message, 'bad'); phase = 'setup'; render(); }
+            return;
+          }
+        }
+      } else if (selAlb !== '__all__' && selAlb !== '__unassigned__' && !C.newWordsList(V, selAlb).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === selAlb)) {
         startLoading('Đang nhập album "' + albumTitleOf(selAlb) + '" vào sổ từ mới…');
         try { await importAlbumByName(selAlb); } catch (e) {
           stopLoadingTimer();
@@ -5797,16 +6132,25 @@
         const importedKeys = new Set(importedWithPending.map(a => a.key));
         const catAlbums = (WORDLISTS && WORDLISTS.albums) || [];
         const extraCat = catAlbums.filter(a => !importedKeys.has(a.album));
+        const itSum = itCatalogSummary();
+        const itLabel = itSum.missing > 0
+          ? `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} trong sổ, +${itSum.missing} chưa nhập)`
+          : `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} chờ học${itSum.wantLearn ? ', ' + itSum.wantLearn + ' chọn học' : ''})`;
         const optHtml = [
+          `<option value="${C.TECH_ALBUM_KEY}" ${album === C.TECH_ALBUM_KEY ? 'selected' : ''}>${esc(itLabel)}</option>`,
           ns.pending ? `<option value="__all__" ${album === '__all__' ? 'selected' : ''}>Tất cả từ mới trong sổ (${ns.pending} từ)</option>` : '',
           importedWithPending.length ? `<optgroup label="Đã nhập vào sổ">${importedWithPending.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending} chờ học${a.wantLearn ? ', ' + a.wantLearn + ' chọn học' : ''})</option>`).join('')}</optgroup>` : '',
           catalogOptionsHtml(extraCat, album, a => (a.inVocab > 0 && a.newCount > 0 ? a.newCount + ' chờ học' : a.count + ' từ')),
         ].join('');
         const selNew = album ? C.newWordsList(V, album) : [];
         const selWant = selNew.filter(w => w.wantLearn).length;
+        const isTechAll = album === C.TECH_ALBUM_KEY;
         const isCoreAlbum = /^cốt lõi/i.test(album || '');
         const noNewToday = !newLim.planned && quota.learned === 0;
         const dailyReached = quota.remaining === 0 || !newLim.planned;
+        const selHint = isTechAll
+          ? `<div class="small muted">Đang chọn full <b>${itSum.topicsCount} chủ đề Phỏng vấn IT</b>: có <b>${selNew.length}</b> từ chờ học trong sổ${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh sẽ học trước)' : ''}${itSum.missing ? ' · còn <b>' + itSum.missing + '</b> từ chưa nhập (bấm Bắt đầu sẽ tự nhập đủ)' : ''}.</div>`
+          : (selNew.length ? `<div class="small muted">Album hiện có <b>${selNew.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh sẽ học trước)' : ''}.</div>` : (catalogReady ? '<div class="small muted">Album chưa nhập vào sổ; bấm Bắt đầu sẽ tự nhập (bỏ qua từ đã có).</div>' : ''));
         view.innerHTML = page(`
           ${gameHead('Học từ mới', newLim.planned ? 'Hôm nay ' + quota.learned + '/' + quota.limit : 'Hôm nay ưu tiên ôn', '', '#/tu-vung?tab=moi')}
           <div class="card card-pad learn-setup">
@@ -5817,7 +6161,7 @@
               <span>Chọn album</span>
               <div class="select" style="flex:1;min-width:220px"><select id="learnAlbSel" style="width:100%;max-width:460px">${optHtml || '<option value="">Chưa có album</option>'}</select></div>
             </div>
-            ${selNew.length ? `<div class="small muted">Album hiện có <b>${selNew.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh sẽ học trước)' : ''}.</div>` : (catalogReady ? '<div class="small muted">Album chưa nhập vào sổ; bấm Bắt đầu sẽ tự nhập (bỏ qua từ đã có).</div>' : '')}
+            ${selHint}
             ${isCoreAlbum ? `<div class="banner warn">${I('lightbulb')}<span>Album <b>Cốt lõi</b> có nhiều từ rất quen thuộc (the, be, and…). Bạn nên bấm <b>Lướt nhanh album</b> trước để đánh dấu nhanh từ đã biết vào hộp 4!</span></div>` : ''}
             ${noNewToday ? `<div class="banner warn">${I('lightbulb')}<span>Hôm nay phần ôn từ đến hạn đã chiếm hết <b>${newLim.vb.minutes} phút</b> dành cho từ vựng, nên kế hoạch chưa có từ mới (học thêm khi còn tồn sẽ làm ôn dồn thêm). Bạn vẫn có thể học một lượt <b>${limit}</b> từ nếu còn sức.</span></div>`
               : dailyReached ? `<div class="banner" style="background:var(--ok-soft);border-color:var(--ok-border)">${I('circle-check-big')}<span>Hôm nay bạn đã học <b>${quota.learned}</b> từ mới${newLim.planned ? ', đủ số từ vừa sức (' + quota.limit + ' từ)' : ''}! Bạn vẫn có thể học thêm một lượt nữa nếu muốn.</span></div>` : ''}
@@ -5923,7 +6267,7 @@
             ? `<div class="learn-sec"><div class="learn-sec-title">Collocations hay dùng</div><div class="colloc-list">${card.collocations.map(c => `<div class="colloc-item"><button class="icon-btn" data-say="${esc(c.en)}" title="Nghe">${I('volume-2')}</button><div><b>${esc(c.en)}</b>${c.vi ? `<span>${esc(c.vi)}</span>` : ''}</div></div>`).join('')}</div></div>`
             : '';
           const exHtml = (card.examples || []).length
-            ? `<div class="learn-sec"><div class="learn-sec-title">Ví dụ ngữ cảnh IELTS / TOEIC</div><div class="grammar-ex-list">${card.examples.map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, card.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`
+            ? `<div class="learn-sec"><div class="learn-sec-title">${w.kind === 'tech' ? 'Ví dụ ngữ cảnh phỏng vấn IT' : 'Ví dụ ngữ cảnh IELTS / TOEIC'}</div><div class="grammar-ex-list">${card.examples.map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, card.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`
             : '';
           const synAntHtml = ((card.synonyms || []).length || (card.antonyms || []).length)
             ? `<div class="learn-sec syn-ant-row">${(card.synonyms || []).length ? `<div><span class="learn-sec-title">Đồng nghĩa</span><div class="chip-grid">${card.synonyms.map(s => `<span class="badge ok">${esc(s)}</span>`).join('')}</div></div>` : ''}${(card.antonyms || []).length ? `<div><span class="learn-sec-title">Trái nghĩa</span><div class="chip-grid">${card.antonyms.map(s => `<span class="badge bad">${esc(s)}</span>`).join('')}</div></div>` : ''}</div>`
@@ -6074,6 +6418,7 @@
           ${knownHtml}
           <div class="row center" style="margin-top:8px">
             <button class="btn primary" data-act="again">${I('rotate-ccw')}Học lượt tiếp</button>
+            ${album === C.TECH_ALBUM_KEY || /^Phỏng vấn IT\b/.test(album || '') ? `<button class="btn" data-act="review-it-now">${I('swords')}Ôn các từ IT ngay</button>` : ''}
             <a class="btn" href="#/tu-vung?tab=moi">Về Từ mới</a>
             <a class="btn ghost" href="#/">Hôm nay</a>
           </div>
@@ -6122,6 +6467,11 @@
       if (act === 'mix-now') return startMixReview();
       if (act === 'mix-next') return advanceMix();
       if (act === 'again') { phase = 'setup'; return render(); }
+      if (act === 'review-it-now') {
+        if (!C.isTechScope(currentVocabScope())) { S.vocabScope = 'tech'; save(); renderSidebar(routeKey()); }
+        location.hash = '#/tu-vung';
+        return;
+      }
       if (act === 'retry' && retryAction) {
         return (errOut ? api('/ai/retry', 'POST') : Promise.resolve()).catch(() => {}).then(retryAction);
       }
@@ -6234,7 +6584,15 @@
         return pumpGloss();
       }
       S.newWordAlbum = album; save();
-      if (!C.newWordsList(V, album).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === album)) {
+      if (album === C.TECH_ALBUM_KEY) {
+        const itSum = itCatalogSummary();
+        if (itSum.missing > 0 || (itSum.inVocab === 0 && !itSum.catalogLoaded)) {
+          busy = true; render();
+          try { await ensureItGroupImported({ noWarm: true }); } catch (e) { toast('Không nhập được bộ IT: ' + e.message, 'bad'); }
+          busy = false;
+          if (dead) return;
+        }
+      } else if (!C.newWordsList(V, album).length && WORDLISTS && (WORDLISTS.albums || []).some(a => a.album === album)) {
         busy = true; render();
         try { await importAlbumByName(album, '', { noWarm: true }); } catch (e) { toast('Không nhập được album: ' + e.message, 'bad'); }
         busy = false;
@@ -6286,7 +6644,12 @@
       const skimImported = ns.albums.filter(a => a.pending > 0);
       const skimKeys = new Set(skimImported.map(a => a.key));
       const skimExtra = catAlbums.filter(a => !skimKeys.has(a.album));
+      const itSum = itCatalogSummary();
+      const itSkimLabel = itSum.missing > 0
+        ? `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.totalWords} từ)`
+        : `Tất cả Phỏng vấn IT (${itSum.topicsCount} chủ đề · ${itSum.pending} chờ học)`;
       const albSelect = `<div class="select" style="flex:1;min-width:200px"><select id="skimAlbSel" style="width:100%;max-width:420px">${
+        `<option value="${C.TECH_ALBUM_KEY}" ${album === C.TECH_ALBUM_KEY ? 'selected' : ''}>${esc(itSkimLabel)}</option>` +
         (skimImported.length ? `<optgroup label="Đã nhập vào sổ">${skimImported.map(a => `<option value="${esc(a.key)}" ${album === a.key ? 'selected' : ''}>${esc(a.album ? albumTitleOf(a.album) : 'Chưa phân album')} (${a.pending} chờ học)</option>`).join('')}</optgroup>` : '') +
         catalogOptionsHtml(skimExtra, album, a => a.count + ' từ')
       }</select></div>`;
@@ -6309,6 +6672,7 @@
               <span class="badge ok">Chọn học: ${alreadyWant}</span>
               <span class="badge soft">Đã biết (hộp 4): ${knownN}</span>
             </div>
+            ${w.album && (album === C.TECH_ALBUM_KEY || album === '__all__') ? `<span class="badge soft">${esc(albumTitleOf(w.album).replace(/^Phỏng vấn IT · /, ''))}</span>` : ''}
             <div class="skim-word">${esc(w.word)}</div>
             ${w.pattern ? `<div class="small muted" title="Dạng đầy đủ của cụm: sb = ai đó, sth = cái gì đó">${esc(w.pattern)}</div>` : ''}
             ${w.kind === 'idiom' ? `<div class="row center"><span class="badge soft">idiom</span>${idiomRegisterBadgeHtml(w)}</div>` : ''}
