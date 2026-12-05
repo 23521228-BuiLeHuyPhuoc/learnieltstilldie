@@ -188,7 +188,6 @@ int main() {
           id: 'c08-l01-e4',
           difficulty: 'easy',
           level: 1,
-          extra: true,
           title: 'Tô màu vùng liên thông (Flood Fill)',
           prompt: 'Cho ảnh `image` là lưới màu, tọa độ bắt đầu `(sr, sc)` và màu mới `color`. Hãy đổi màu ô `(sr, sc)` và toàn bộ các ô liên thông 4 hướng có **cùng màu ban đầu** với `(sr, sc)` sang `color`.\nViết hàm `vector<vector<int>> floodFill(vector<vector<int>> image, int sr, int sc, int color)`.',
           starter: `vector<vector<int>> floodFill(vector<vector<int>> image, int sr, int sc, int color) {
@@ -219,6 +218,117 @@ int main() {
     };
     dfs(dfs, sr, sc);
     return image;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tìm thẩm phán thị trấn (Find the Town Judge)',
+          prompt: 'Có `n` người đánh số `1..n`. Cho danh sách `trust` trong đó `{a, b}` nghĩa là `a` tin tưởng `b`. Thẩm phán (nếu có) là người **không tin ai cả** (bậc ra = 0) và được **tất cả `n - 1` người khác tin tưởng** (bậc vào = n - 1). Tìm số hiệu thẩm phán hoặc trả `-1`.\nViết hàm `int findTownJudge(int n, const vector<vector<int>>& trust)` trong O(n + E).',
+          starter: `int findTownJudge(int n, const vector<vector<int>>& trust) {
+    return -1;
+}
+`,
+          tests: [
+            { name: 'có thẩm phán', expr: 'findTownJudge(3, {{1, 3}, {2, 3}})', expect: '3' },
+            { name: 'mâu thuẫn không có thẩm phán', expr: 'findTownJudge(3, {{1, 3}, {2, 3}, {3, 1}})', expect: '-1' },
+            { name: 'n = 1 và trust rỗng', expr: 'findTownJudge(1, {})', expect: '1', hidden: true },
+          ],
+          hints: [
+            'Mỗi cặp {a, b} làm bậc hiệu score[a]-- (đi ra) và score[b]++ (đi vào)!',
+            'Vì mỗi người chỉ tin tối đa mỗi người 1 lần, thẩm phán là người duy nhất có score[i] == n - 1.',
+            'Duyệt i từ 1..n, nếu score[i] == n - 1 trả i; hết mảng trả -1.',
+          ],
+          solution: `int findTownJudge(int n, const vector<vector<int>>& trust) {
+    vector<int> score(n + 1, 0);
+    for (const auto& t : trust) {
+        score[t[0]]--;
+        score[t[1]]++;
+    }
+    for (int i = 1; i <= n; ++i) {
+        if (score[i] == n - 1) return i;
+    }
+    return -1;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tính chu vi hòn đảo trên lưới (Island Perimeter)',
+          prompt: 'Cho lưới `grid` kích thước `m × n` (`1` là đất liền, `0` là nước) chứa đúng một hòn đảo. Mỗi ô đất có cạnh độ dài `1`. Hãy tính tổng chu vi của hòn đảo.\nViết hàm `int islandPerimeter(const vector<vector<int>>& grid)` trong O(m · n).',
+          starter: `int islandPerimeter(const vector<vector<int>>& grid) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'đảo hình chữ L/cộng', expr: 'islandPerimeter({{0,1,0,0},{1,1,1,0},{0,1,0,0},{1,1,0,0}})', expect: '16' },
+            { name: '1 ô đất', expr: 'islandPerimeter({{1}})', expect: '4' },
+            { name: '2 ô kề nhau', expr: 'islandPerimeter({{1, 1}})', expect: '6', hidden: true },
+          ],
+          hints: [
+            'Mỗi ô đất ban đầu đóng góp 4 cạnh vào chu vi.',
+            'Mỗi cạnh chung giữa 2 ô đất kề nhau làm mất 2 cạnh khỏi tổng chu vi!',
+            'Duyệt toàn lưới: gặp ô 1 cộng +4; nếu có ô đất liền kề bên trên thì -2, nếu có bên trái thì -2.',
+          ],
+          solution: `int islandPerimeter(const vector<vector<int>>& grid) {
+    int m = static_cast<int>(grid.size()), n = static_cast<int>(grid[0].size());
+    int perim = 0;
+    for (int r = 0; r < m; ++r) {
+        for (int c = 0; c < n; ++c) {
+            if (grid[r][c] == 1) {
+                perim += 4;
+                if (r > 0 && grid[r - 1][c] == 1) perim -= 2;
+                if (c > 0 && grid[r][c - 1] == 1) perim -= 2;
+            }
+        }
+    }
+    return perim;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Chìa khóa và các căn phòng (Keys and Rooms)',
+          prompt: 'Có `n` căn phòng đánh số `0..n-1`. Chỉ phòng `0` đang mở khóa sẵn, các phòng khác bị khóa; `rooms[i]` chứa danh sách chìa khóa các phòng có trong phòng `i`. Kiểm tra xem bạn có thể ghé thăm **tất cả `n` căn phòng** hay không.\nViết hàm `bool canVisitAllRooms(const vector<vector<int>>& rooms)` đạt O(V + E).',
+          starter: `bool canVisitAllRooms(const vector<vector<int>>& rooms) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'mở được toàn bộ', expr: 'canVisitAllRooms({{1}, {2}, {3}, {}})', expect: 'true' },
+            { name: 'bị kẹt không tới phòng 2', expr: 'canVisitAllRooms({{1, 3}, {3, 0, 1}, {2}, {0}})', expect: 'false' },
+            { name: '1 phòng duy nhất', expr: 'canVisitAllRooms({{}})', expect: 'true', hidden: true },
+          ],
+          hints: [
+            'Xem mỗi phòng là một đỉnh, mỗi chìa khóa trong rooms[u] là một cạnh có hướng u -> v!',
+            'Chạy DFS hoặc BFS bắt đầu từ phòng 0 với mảng visited(n, false) và biến count.',
+            'Cuối cùng kiểm tra count == n.',
+          ],
+          solution: `bool canVisitAllRooms(const vector<vector<int>>& rooms) {
+    int n = static_cast<int>(rooms.size());
+    vector<bool> vis(n, false);
+    queue<int> q;
+    vis[0] = true;
+    q.push(0);
+    int seen = 0;
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        seen++;
+        for (int v : rooms[u]) {
+            if (!vis[v]) {
+                vis[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    return seen == n;
 }
 `,
         },
@@ -460,6 +570,149 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c08-l02-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khoảng cách ngắn nhất trên đồ thị không trọng số bằng BFS',
+          prompt: 'Cho đồ thị **vô hướng không trọng số** gồm `n` đỉnh (`0..n-1`), danh sách cạnh `edges` và đỉnh xuất phát `src`. Trả về mảng `dist` kích thước `n` trong đó `dist[i]` là số cạnh ít nhất để đi từ `src` tới `i` (nếu không tới được thì ghi `-1`).\nViết hàm `vector<int> bfsShortestDist(int n, const vector<vector<int>>& edges, int src)` đạt O(V + E).',
+          starter: `vector<int> bfsShortestDist(int n, const vector<vector<int>>& edges, int src) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'đồ thị có đỉnh cô lập', expr: 'bfsShortestDist(5, {{0, 1}, {0, 2}, {1, 3}}, 0)', expect: '{0, 1, 1, 2, -1}' },
+            { name: 'có chu trình', expr: 'bfsShortestDist(4, {{0, 1}, {1, 2}, {2, 3}, {0, 3}}, 0)', expect: '{0, 1, 2, 1}' },
+            { name: '1 đỉnh', expr: 'bfsShortestDist(1, {}, 0)', expect: '{0}', hidden: true },
+          ],
+          hints: [
+            'Dựng danh sách kề adj(n) từ edges (nhớ thêm cả 2 chiều u <-> v).',
+            'Khởi tạo vector<int> dist(n, -1); dist[src] = 0; q.push(src);',
+            'Mỗi lần pop u, duyệt v kề u: nếu dist[v] == -1 thì gán dist[v] = dist[u] + 1 và đẩy v vào q.',
+          ],
+          solution: `vector<int> bfsShortestDist(int n, const vector<vector<int>>& edges, int src) {
+    vector<vector<int>> adj(n);
+    for (const auto& e : edges) {
+        adj[e[0]].push_back(e[1]);
+        adj[e[1]].push_back(e[0]);
+    }
+    vector<int> dist(n, -1);
+    queue<int> q;
+    dist[src] = 0;
+    q.push(src);
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        for (int v : adj[u]) {
+            if (dist[v] == -1) {
+                dist[v] = dist[u] + 1;
+                q.push(v);
+            }
+        }
+    }
+    return dist;
+}
+`,
+        },
+        {
+          id: 'c08-l02-e5',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Khoảng cách tới ô 0 gần nhất (01 Matrix — Multi-source BFS)',
+          prompt: 'Cho ma trận nhị phân `mat` kích thước `m × n` gồm `0` và `1` (bảo đảm có ít nhất một ô `0`). Với mỗi ô `(r, c)`, tính khoảng cách Manhattan ngắn nhất (đi 4 hướng) từ nó tới ô có giá trị `0` gần nhất.\nViết hàm `vector<vector<int>> updateMatrix01(const vector<vector<int>>& mat)` đạt O(m · n).',
+          starter: `vector<vector<int>> updateMatrix01(const vector<vector<int>>& mat) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ma trận 3x3', expr: 'updateMatrix01({{0, 0, 0}, {0, 1, 0}, {1, 1, 1}})', expect: '{{0, 0, 0}, {0, 1, 0}, {1, 2, 1}}' },
+            { name: 'toàn 0 trừ 1 ô', expr: 'updateMatrix01({{0, 1}, {1, 1}})', expect: '{{0, 1}, {1, 2}}' },
+            { name: '1 ô 0 duy nhất', expr: 'updateMatrix01({{0}})', expect: '{{0}}', hidden: true },
+          ],
+          hints: [
+            'Áp dụng Multi-source BFS từ TẤT CẢ các ô 0 cùng lúc!',
+            'Khởi tạo dist(m, vector<int>(n, -1)); với mọi ô mat[r][c] == 0: dist[r][c] = 0 và đẩy {r, c} vào queue.',
+            'Loang 4 hướng: nếu ô kề (nr, nc) có dist == -1 thì dist[nr][nc] = dist[r][c] + 1 và push vào queue.',
+          ],
+          solution: `vector<vector<int>> updateMatrix01(const vector<vector<int>>& mat) {
+    int m = static_cast<int>(mat.size()), n = static_cast<int>(mat[0].size());
+    vector<vector<int>> dist(m, vector<int>(n, -1));
+    queue<pair<int, int>> q;
+    for (int r = 0; r < m; ++r) {
+        for (int c = 0; c < n; ++c) {
+            if (mat[r][c] == 0) {
+                dist[r][c] = 0;
+                q.emplace(r, c);
+            }
+        }
+    }
+    const int dr[4] = {-1, 1, 0, 0}, dc[4] = {0, 0, -1, 1};
+    while (!q.empty()) {
+        auto [r, c] = q.front(); q.pop();
+        for (int k = 0; k < 4; ++k) {
+            int nr = r + dr[k], nc = c + dc[k];
+            if (nr >= 0 && nr < m && nc >= 0 && nc < n && dist[nr][nc] == -1) {
+                dist[nr][nc] = dist[r][c] + 1;
+                q.emplace(nr, nc);
+            }
+        }
+    }
+    return dist;
+}
+`,
+        },
+        {
+          id: 'c08-l02-e6',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Đếm số hòn đảo kín (Number of Closed Islands)',
+          prompt: 'Cho lưới `grid` kích thước `m × n` trong đó **`0` là đất** và **`1` là nước**. Một hòn đảo (`0` liên thông 4 hướng) là **đảo kín** nếu nó được bao bọc hoàn toàn bởi nước `1` ở cả 4 phía (tức **không có ô đất nào nằm trên viền biên** của ma trận). Đếm số đảo kín.\nViết hàm `int countClosedIslands(vector<vector<int>> grid)`.',
+          starter: `int countClosedIslands(vector<vector<int>> grid) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '2 đảo kín giữa nước', expr: 'countClosedIslands({{1,1,1,1,1,1,1,0},{1,0,0,0,0,1,1,0},{1,0,1,0,1,1,1,0},{1,0,0,0,0,1,0,1},{1,1,1,1,1,1,1,0}})', expect: '2' },
+            { name: 'đảo chạm biên không tính', expr: 'countClosedIslands({{0,0,1,0,0},{0,1,0,1,0},{0,1,1,1,0}})', expect: '1' },
+            { name: 'chỉ toàn nước 1', expr: 'countClosedIslands({{1,1},{1,1}})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Mọi ô đất (0) nối với biên đều KHÔNG phải đảo kín -> trước tiên hãy dùng DFS/BFS nhấn chìm (đổi thành 1) toàn bộ đất bắt đầu từ 4 viền!',
+            'Sau bước dọn biên, mọi ô 0 còn lại nằm hoàn toàn bên trong chắc chắn là đảo kín.',
+            'Duyệt toàn lưới, mỗi lần gặp 0 thì tăng biến đếm rồi DFS nhấn chìm hòn đảo đó thành 1.',
+          ],
+          solution: `int countClosedIslands(vector<vector<int>> grid) {
+    int m = static_cast<int>(grid.size()), n = static_cast<int>(grid[0].size());
+    auto flood = [&](auto& self, int r, int c) -> void {
+        if (r < 0 || r >= m || c < 0 || c >= n || grid[r][c] != 0) return;
+        grid[r][c] = 1;
+        self(self, r - 1, c);
+        self(self, r + 1, c);
+        self(self, r, c - 1);
+        self(self, r, c + 1);
+    };
+    for (int r = 0; r < m; ++r) {
+        if (grid[r][0] == 0) flood(flood, r, 0);
+        if (grid[r][n - 1] == 0) flood(flood, r, n - 1);
+    }
+    for (int c = 0; c < n; ++c) {
+        if (grid[0][c] == 0) flood(flood, 0, c);
+        if (grid[m - 1][c] == 0) flood(flood, m - 1, c);
+    }
+    int ans = 0;
+    for (int r = 1; r < m - 1; ++r) {
+        for (int c = 1; c < n - 1; ++c) {
+            if (grid[r][c] == 0) {
+                ans++;
+                flood(flood, r, c);
+            }
+        }
+    }
+    return ans;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -670,6 +923,119 @@ int main() {
         }
     }
     return comps;
+}
+`,
+        },
+        {
+          id: 'c08-l03-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Kiểm tra hai đỉnh có đường đi bằng Union-Find (DSU)',
+          prompt: 'Cho `n` đỉnh (`0..n-1`), danh sách cạnh vô hướng `edges`, và danh sách truy vấn `queries` gồm `{u, v}`. Với mỗi truy vấn trả về `true` nếu `u` và `v` nằm trong cùng một thành phần liên thông, ngược lại `false`.\nViết hàm `vector<bool> sameComponentQueries(int n, const vector<vector<int>>& edges, const vector<pair<int, int>>& queries)`.',
+          starter: `vector<bool> sameComponentQueries(int n, const vector<vector<int>>& edges, const vector<pair<int, int>>& queries) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'nhiều truy vấn cùng và khác nhóm', expr: 'sameComponentQueries(5, {{0, 1}, {1, 2}, {3, 4}}, {{0, 2}, {0, 3}, {3, 4}, {2, 2}})', expect: '{true, false, true, true}' },
+            { name: 'hai thành phần tách biệt', expr: 'sameComponentQueries(4, {{0, 1}, {2, 3}}, {{0, 2}, {0, 1}, {2, 3}})', expect: '{false, true, true}' },
+            { name: 'chưa có cạnh nào', expr: 'sameComponentQueries(3, {}, {{0, 1}, {1, 1}})', expect: '{false, true}', hidden: true },
+          ],
+          hints: [
+            'Khởi tạo DSU p(n) với iota(p.begin(), p.end(), 0) và path compression.',
+            'Hợp nhất lần lượt từng cạnh trong edges.',
+            'Với mỗi truy vấn {u, v}, kiểm tra find(u) == find(v).',
+          ],
+          solution: `vector<bool> sameComponentQueries(int n, const vector<vector<int>>& edges, const vector<pair<int, int>>& queries) {
+    vector<int> p(n);
+    iota(p.begin(), p.end(), 0);
+    auto find = [&](auto& self, int x) -> int {
+        return p[x] == x ? x : (p[x] = self(self, p[x]));
+    };
+    for (const auto& e : edges) {
+        int a = find(find, e[0]), b = find(find, e[1]);
+        if (a != b) p[b] = a;
+    }
+    vector<bool> ans;
+    ans.reserve(queries.size());
+    for (const auto& [u, v] : queries) {
+        ans.push_back(find(find, u) == find(find, v));
+    }
+    return ans;
+}
+`,
+        },
+        {
+          id: 'c08-l03-e5',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Tìm cạnh dư thừa tạo chu trình (Redundant Connection)',
+          prompt: 'Cho đồ thị vô hướng ban đầu là một cây có `n` đỉnh (`1..n`), sau đó thêm vào đúng **1 cạnh dư thừa**. Cho danh sách `edges` (gồm `n` cạnh `{u, v}`). Hãy tìm cạnh mà khi xóa đi sẽ trả đồ thị về thành cây (nếu có nhiều cạnh thỏa mãn, trả về cạnh **xuất hiện sau cùng** trong `edges`).\nViết hàm `vector<int> findRedundantConnection(const vector<vector<int>>& edges)` bằng DSU.',
+          starter: `vector<int> findRedundantConnection(const vector<vector<int>>& edges) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'tam giác 3 cạnh', expr: 'findRedundantConnection({{1, 2}, {1, 3}, {2, 3}})', expect: '{2, 3}' },
+            { name: 'cạnh cuối tạo chu trình', expr: 'findRedundantConnection({{1, 2}, {2, 3}, {3, 4}, {1, 4}, {1, 5}})', expect: '{1, 4}' },
+            { name: 'chu trình ở cuối', expr: 'findRedundantConnection({{1, 2}, {2, 3}, {1, 3}})', expect: '{1, 3}', hidden: true },
+          ],
+          hints: [
+            'Duyệt từng cạnh {u, v} từ đầu tới cuối và lần lượt gộp bằng DSU (kích thước n + 1 cho đỉnh 1..n).',
+            'Cạnh đầu tiên mà find(u) == find(v) chính là cạnh khép kín chu trình (và chắc chắn cũng là cạnh muộn nhất thuộc chu trình đó)!',
+            'Trả về {u, v} ngay tại cạnh đó.',
+          ],
+          solution: `vector<int> findRedundantConnection(const vector<vector<int>>& edges) {
+    int n = static_cast<int>(edges.size());
+    vector<int> p(n + 1);
+    iota(p.begin(), p.end(), 0);
+    auto find = [&](auto& self, int x) -> int {
+        return p[x] == x ? x : (p[x] = self(self, p[x]));
+    };
+    for (const auto& e : edges) {
+        int a = find(find, e[0]), b = find(find, e[1]);
+        if (a == b) return e;
+        p[b] = a;
+    }
+    return {};
+}
+`,
+        },
+        {
+          id: 'c08-l03-e6',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Số dây cáp tối thiểu cần dời để nối thông mạng (Make Network Connected)',
+          prompt: 'Có `n` máy tính (`0..n-1`) và các sợi cáp nối `connections`. Bạn được rút một sợi cáp thừa bất kỳ giữa hai máy đã thông gián tiếp nhau để cắm nối sang hai máy khác. Tìm **số lần chuyển cáp ít nhất** để tất cả `n` máy tính liên thông thành 1 mạng (hoặc `-1` nếu tổng số cáp ít hơn `n - 1`).\nViết hàm `int makeNetworkConnected(int n, const vector<vector<int>>& connections)` bằng DSU.',
+          starter: `int makeNetworkConnected(int n, const vector<vector<int>>& connections) {
+    return -1;
+}
+`,
+          tests: [
+            { name: '4 máy đủ cáp dư', expr: 'makeNetworkConnected(4, {{0, 1}, {0, 2}, {1, 2}})', expect: '1' },
+            { name: '6 máy nối 2 cụm', expr: 'makeNetworkConnected(6, {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}})', expect: '2' },
+            { name: 'thiếu cáp', expr: 'makeNetworkConnected(6, {{0, 1}, {0, 2}, {0, 3}, {1, 2}})', expect: '-1', hidden: true },
+          ],
+          hints: [
+            'Để nối thông n đỉnh cần tối thiểu (n - 1) cạnh — nếu connections.size() < n - 1 thì chắc chắn bất khả thi (-1)!',
+            'Ngược lại khi đủ cạnh, đếm số thành phần liên thông comps hiện tại bằng DSU.',
+            'Muốn gộp comps cụm thành 1 cụm thì chỉ cần đúng (comps - 1) sợi cáp dời sang!',
+          ],
+          solution: `int makeNetworkConnected(int n, const vector<vector<int>>& connections) {
+    if (static_cast<int>(connections.size()) < n - 1) return -1;
+    vector<int> p(n);
+    iota(p.begin(), p.end(), 0);
+    auto find = [&](auto& self, int x) -> int {
+        return p[x] == x ? x : (p[x] = self(self, p[x]));
+    };
+    int comps = n;
+    for (const auto& c : connections) {
+        int a = find(find, c[0]), b = find(find, c[1]);
+        if (a != b) { p[b] = a; comps--; }
+    }
+    return comps - 1;
 }
 `,
         },
@@ -889,6 +1255,88 @@ int main() {
         p[b] = a;
     }
     return true;
+}
+`,
+        },
+        {
+          id: 'c08-l04-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khoảng cách ngắn nhất từ đỉnh 0 bằng Dijkstra',
+          prompt: 'Cho đồ thị **có hướng trọng số không âm** gồm `n` đỉnh (`0..n-1`) và danh sách cạnh `edges` với mỗi phần tử `{u, v, w}` (`w ≥ 0`). Dùng thuật toán Dijkstra tìm khoảng cách ngắn nhất từ đỉnh `0` tới mọi đỉnh `0..n-1` (nếu đỉnh nào không đi tới được thì ghi `-1`).\nViết hàm `vector<int> dijkstraAllDist(int n, const vector<vector<int>>& edges)`.',
+          starter: `vector<int> dijkstraAllDist(int n, const vector<vector<int>>& edges) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'đồ thị chuẩn', expr: 'dijkstraAllDist(4, {{0, 1, 4}, {0, 2, 1}, {2, 1, 2}, {1, 3, 1}})', expect: '{0, 3, 1, 4}' },
+            { name: 'có đỉnh không tới được', expr: 'dijkstraAllDist(3, {{0, 1, 5}})', expect: '{0, 5, -1}' },
+            { name: '1 đỉnh', expr: 'dijkstraAllDist(1, {})', expect: '{0}', hidden: true },
+          ],
+          hints: [
+            'Dựng adj[u] lưu cặp {v, w}. Khởi tạo dist(n, INF) và dist[0] = 0.',
+            'Dùng Min-Heap priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> lưu {d, u}.',
+            'Sau vòng lặp đổi mọi dist[i] == INF thành -1.',
+          ],
+          solution: `vector<int> dijkstraAllDist(int n, const vector<vector<int>>& edges) {
+    vector<vector<pair<int, int>>> adj(n);
+    for (const auto& e : edges) adj[e[0]].emplace_back(e[1], e[2]);
+    const int INF = 1e9;
+    vector<int> dist(n, INF);
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
+    dist[0] = 0;
+    pq.emplace(0, 0);
+    while (!pq.empty()) {
+        auto [d, u] = pq.top(); pq.pop();
+        if (d > dist[u]) continue;
+        for (const auto& [v, w] : adj[u]) {
+            if (d + w < dist[v]) {
+                dist[v] = d + w;
+                pq.emplace(dist[v], v);
+            }
+        }
+    }
+    for (int& d : dist) if (d >= INF) d = -1;
+    return dist;
+}
+`,
+        },
+        {
+          id: 'c08-l04-e5',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Chuyến bay rẻ nhất với tối đa k điểm dừng (Cheapest Flights)',
+          prompt: 'Có `n` thành phố (`0..n-1`) và các chuyến bay một chiều `flights` (`{from, to, price}`). Tìm tổng chi phí **rẻ nhất** để bay từ `src` đến `dst` với **tối đa `k` điểm dừng trung gian** (tức tối đa `k + 1` chặng bay). Nếu không có đường đi hợp lệ trả về `-1`.\nViết hàm `int findCheapestFlight(int n, const vector<vector<int>>& flights, int src, int dst, int k)`.',
+          starter: `int findCheapestFlight(int n, const vector<vector<int>>& flights, int src, int dst, int k) {
+    return -1;
+}
+`,
+          tests: [
+            { name: 'cho phép 1 điểm dừng', expr: 'findCheapestFlight(4, {{0,1,100},{1,2,100},{2,0,100},{1,3,600},{2,3,200}}, 0, 3, 1)', expect: '700' },
+            { name: '0 điểm dừng bay thẳng', expr: 'findCheapestFlight(3, {{0,1,100},{1,2,100},{0,2,500}}, 0, 2, 0)', expect: '500' },
+            { name: 'không thể tới', expr: 'findCheapestFlight(3, {{0,1,100}}, 0, 2, 1)', expect: '-1', hidden: true },
+          ],
+          hints: [
+            'Dùng Bellman-Ford k + 1 vòng (siêu sạch, không lo bẫy Dijkstra bỏ sót đường nhiều chặng rẻ hơn nhưng quá giới hạn!).',
+            'Khởi tạo dist(n, INF); dist[src] = 0.',
+            'Lặp đúng (k + 1) lần: tạo bản sao next = dist, duyệt từng {u, v, w}: nếu dist[u] < INF thì next[v] = min(next[v], dist[u] + w); rồi gán dist = move(next).',
+          ],
+          solution: `int findCheapestFlight(int n, const vector<vector<int>>& flights, int src, int dst, int k) {
+    const int INF = 1e9;
+    vector<int> dist(n, INF);
+    dist[src] = 0;
+    for (int step = 0; step <= k; ++step) {
+        vector<int> next = dist;
+        for (const auto& f : flights) {
+            int u = f[0], v = f[1], w = f[2];
+            if (dist[u] < INF && dist[u] + w < next[v]) {
+                next[v] = dist[u] + w;
+            }
+        }
+        dist = move(next);
+    }
+    return dist[dst] >= INF ? -1 : dist[dst];
 }
 `,
         },

@@ -158,6 +158,118 @@
       "Hoặc kết hợp XOR toàn bộ chỉ số 0..n với mọi phần tử trong nums để không bao giờ lo tràn số."
      ],
      "solution": "int missingNumber(const vector<int>& nums) {\n    long long n = static_cast<long long>(nums.size());\n    long long expected = n * (n + 1) / 2;\n    long long actual = 0;\n    for (int x : nums) actual += x;\n    return static_cast<int>(expected - actual);\n}\n"
+    },
+    {
+     "id": "c01-l01-e4",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Tổng đoạn số nguyên [l, r] không tràn số",
+     "prompt": "Cho hai số nguyên `l` và `r` (`0 ≤ l ≤ r ≤ 10^9`). Tính tổng mọi số nguyên liên tiếp từ `l` đến `r` trong **O(1)** thời gian mà không bị tràn số `int`.\nViết hàm `long long rangeArithSum(long long l, long long r)`.",
+     "starter": "long long rangeArithSum(long long l, long long r) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "đoạn nhỏ",
+       "expr": "rangeArithSum(1, 5)",
+       "expect": "15LL"
+      },
+      {
+       "name": "một số duy nhất",
+       "expr": "rangeArithSum(7, 7)",
+       "expect": "7LL"
+      },
+      {
+       "name": "số lớn vượt int",
+       "expr": "rangeArithSum(100000, 200000)",
+       "expect": "15000150000LL"
+      },
+      {
+       "name": "từ 0 tới 10^9",
+       "expr": "rangeArithSum(0, 1000000000)",
+       "expect": "500000000500000000LL",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Số phần tử trong đoạn [l, r] là cnt = r - l + 1.",
+      "Tổng bằng (l + r) * cnt / 2 — nhớ dùng long long toàn bộ để không bị tràn.",
+      "Mẹo chia 2 trước khi nhân để giảm nguy cơ tràn 64-bit: nếu cnt chẵn thì (cnt / 2) * (l + r), ngược lại cnt * ((l + r) / 2)."
+     ],
+     "solution": "long long rangeArithSum(long long l, long long r) {\n    long long cnt = r - l + 1;\n    long long s = l + r;\n    if (cnt % 2 == 0) return (cnt / 2) * s;\n    return cnt * (s / 2);\n}\n"
+    },
+    {
+     "id": "c01-l01-e5",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Đếm bội số của k trong đoạn [l, r] trong O(1)",
+     "prompt": "Cho `0 ≤ l ≤ r ≤ 10^15` và `k ≥ 1`. Đếm số lượng số nguyên trong đoạn `[l, r]` chia hết cho `k` với **O(1)** thời gian (không được chạy vòng `for`).\nViết hàm `long long countMultiples(long long l, long long r, long long k)`.",
+     "starter": "long long countMultiples(long long l, long long r, long long k) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "tính cả biên 0",
+       "expr": "countMultiples(0, 10, 3)",
+       "expect": "4LL"
+      },
+      {
+       "name": "đoạn dương thường",
+       "expr": "countMultiples(6, 15, 3)",
+       "expect": "4LL"
+      },
+      {
+       "name": "không có bội số",
+       "expr": "countMultiples(7, 8, 5)",
+       "expect": "0LL"
+      },
+      {
+       "name": "giới hạn lớn 10^15",
+       "expr": "countMultiples(1000000000000LL, 1000000000000000LL, 1000000LL)",
+       "expect": "999000001LL",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Số bội không âm của k trong [0, x] là (x / k) + 1.",
+      "Với [l, r], áp dụng hiệu hai đầu: f(r) - (l > 0 ? f(l - 1) : 0).",
+      "Nhớ 0 chia hết cho mọi k >= 1 nên nếu l == 0 thì kết quả phải tính cả số 0."
+     ],
+     "solution": "long long countMultiples(long long l, long long r, long long k) {\n    long long upR = r / k + 1;\n    long long upL = l > 0 ? ((l - 1) / k + 1) : 0;\n    return upR - upL;\n}\n"
+    },
+    {
+     "id": "c01-l01-e6",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Tích lớn nhất của 3 số (chú ý số âm & long long)",
+     "prompt": "Cho mảng số nguyên `nums` có ít nhất 3 phần tử (giá trị có thể âm, đến ±10^5). Tìm tích lớn nhất có thể tạo từ đúng **3 phần tử** ở 3 vị trí khác nhau.\nViết hàm `long long maxProductOfThree(const vector<int>& nums)`.",
+     "starter": "long long maxProductOfThree(const vector<int>& nums) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "3 số dương",
+       "expr": "maxProductOfThree({1, 2, 3, 4})",
+       "expect": "24LL"
+      },
+      {
+       "name": "hai số âm lớn nhân số dương",
+       "expr": "maxProductOfThree({-100, -90, 1, 2, 50})",
+       "expect": "450000LL"
+      },
+      {
+       "name": "toàn số âm",
+       "expr": "maxProductOfThree({-1, -2, -3, -4})",
+       "expect": "-6LL"
+      },
+      {
+       "name": "tràn int nếu không ép 1LL",
+       "expr": "maxProductOfThree({100000, 100000, 100000, -1})",
+       "expect": "1000000000000000LL",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Chỉ có 2 ứng viên tiềm năng: tích 3 số lớn nhất, hoặc tích 2 số nhỏ nhất (âm sâu) nhân số lớn nhất!",
+      "Có thể duyệt 1 lần theo O(n) giữ top 3 max và top 2 min (hoặc sort với O(n log n)).",
+      "Nhớ ép kiểu 1LL trước khi nhân 3 phần tử int."
+     ],
+     "solution": "long long maxProductOfThree(const vector<int>& nums) {\n    long long max1 = LLONG_MIN, max2 = LLONG_MIN, max3 = LLONG_MIN;\n    long long min1 = LLONG_MAX, min2 = LLONG_MAX;\n    for (int x : nums) {\n        if (x > max1) { max3 = max2; max2 = max1; max1 = x; }\n        else if (x > max2) { max3 = max2; max2 = x; }\n        else if (x > max3) { max3 = x; }\n        if (x < min1) { min2 = min1; min1 = x; }\n        else if (x < min2) { min2 = x; }\n    }\n    return max(max1 * max2 * max3, min1 * min2 * max1);\n}\n"
     }
    ],
    "quiz": [
@@ -370,6 +482,103 @@
       "Hoặc sort trực tiếp các ký tự phân biệt theo (cnt[a] != cnt[b] ? cnt[a] > cnt[b] : a < b), rồi append(cnt[c], c)."
      ],
      "solution": "string frequencySort(const string& s) {\n    int cnt[256] = {};\n    for (unsigned char c : s) cnt[c]++;\n    vector<unsigned char> chars;\n    for (int c = 0; c < 256; ++c) {\n        if (cnt[c] > 0) chars.push_back(static_cast<unsigned char>(c));\n    }\n    sort(chars.begin(), chars.end(), [&](unsigned char a, unsigned char b) {\n        if (cnt[a] != cnt[b]) return cnt[a] > cnt[b];\n        return a < b;\n    });\n    string out;\n    out.reserve(s.size());\n    for (unsigned char c : chars) out.append(cnt[c], static_cast<char>(c));\n    return out;\n}\n"
+    },
+    {
+     "id": "c01-l02-e5",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Sắp xếp danh sách cặp {điểm, tên} nhiều tiêu chí",
+     "prompt": "Cho mảng `students` gồm các cặp `{score, name}`. Hãy sắp xếp sinh viên theo **điểm giảm dần**; nếu điểm bằng nhau thì sắp theo **tên tăng dần (thứ tự từ điển)**, rồi trả về danh sách tên sau khi sắp.\nViết hàm `vector<string> sortStudents(vector<pair<int, string>> students)`.",
+     "starter": "vector<string> sortStudents(vector<pair<int, string>> students) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "điểm khác và điểm hòa",
+       "expr": "sortStudents({{85, \"Binh\"}, {95, \"An\"}, {85, \"Anh\"}})",
+       "expect": "{\"An\", \"Anh\", \"Binh\"}"
+      },
+      {
+       "name": "cùng điểm hoàn toàn",
+       "expr": "sortStudents({{70, \"Zoe\"}, {70, \"Amy\"}})",
+       "expect": "{\"Amy\", \"Zoe\"}"
+      },
+      {
+       "name": "mảng rỗng",
+       "expr": "sortStudents({})",
+       "expect": "{}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Truyền lambda nhận const auto& a, const auto& b vào std::sort.",
+      "Nếu a.first != b.first thì trả về a.first > b.first (điểm cao hơn đứng trước).",
+      "Ngược lại trả về a.second < b.second (tên nhỏ hơn theo ASCII đứng trước)."
+     ],
+     "solution": "vector<string> sortStudents(vector<pair<int, string>> students) {\n    sort(students.begin(), students.end(), [](const auto& a, const auto& b) {\n        if (a.first != b.first) return a.first > b.first;\n        return a.second < b.second;\n    });\n    vector<string> names;\n    names.reserve(students.size());\n    for (const auto& st : students) names.push_back(st.second);\n    return names;\n}\n"
+    },
+    {
+     "id": "c01-l02-e6",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Xóa số chẵn bằng mẫu erase-remove",
+     "prompt": "Cho mảng số nguyên `nums`. Hãy loại bỏ toàn bộ số **chẵn** (giữ nguyên thứ tự các số lẻ, chú ý số âm lẻ như `-3` vẫn giữ) và trả về mảng chỉ còn số lẻ bằng O(n) thời gian.\nViết hàm `vector<int> keepOdds(vector<int> nums)`.",
+     "starter": "vector<int> keepOdds(vector<int> nums) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "hỗn hợp chẵn lẻ",
+       "expr": "keepOdds({1, 2, 3, 4, 5, 6})",
+       "expect": "{1, 3, 5}"
+      },
+      {
+       "name": "có số âm và số 0",
+       "expr": "keepOdds({-3, -2, 0, -1, 4})",
+       "expect": "{-3, -1}"
+      },
+      {
+       "name": "toàn số chẵn",
+       "expr": "keepOdds({2, 4, 8})",
+       "expect": "{}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Nhớ phép chia lấy dư trên số âm trong C++: (-3) % 2 == -1 != 0, nên hãy kiểm tra x % 2 == 0 để nhận biết số chẵn!",
+      "Dùng std::remove_if đẩy số chẵn ra cuối, rồi nums.erase(it, nums.end()) để xóa gọn.",
+      "Hoặc tạo vector out dùng push_back với const& — nhưng luyện remove_if + erase rất đáng nhớ trong C++."
+     ],
+     "solution": "vector<int> keepOdds(vector<int> nums) {\n    nums.erase(\n        remove_if(nums.begin(), nums.end(), [](int x) { return x % 2 == 0; }),\n        nums.end()\n    );\n    return nums;\n}\n"
+    },
+    {
+     "id": "c01-l02-e7",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Sắp xếp tương đối theo mảng mẫu (Relative Sort)",
+     "prompt": "Cho hai mảng `arr1` và `arr2` (các phần tử của `arr2` đôi một phân biệt và đều có trong `arr1`). Sắp xếp `arr1` sao cho thứ tự tương đối của các phần tử có mặt trong `arr2` khớp với thứ tự trong `arr2`; các phần tử không nằm trong `arr2` xếp ở cuối theo **thứ tự tăng dần**.\nViết hàm `vector<int> relativeSortArray(vector<int> arr1, const vector<int>& arr2)`.",
+     "starter": "vector<int> relativeSortArray(vector<int> arr1, const vector<int>& arr2) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ chuẩn",
+       "expr": "relativeSortArray({2, 3, 1, 3, 2, 4, 6, 7, 9, 2, 19}, {2, 1, 4, 3, 9, 6})",
+       "expect": "{2, 2, 2, 1, 4, 3, 3, 9, 6, 7, 19}"
+      },
+      {
+       "name": "có số ngoài arr2",
+       "expr": "relativeSortArray({28, 6, 22, 8, 44, 17}, {22, 28, 8, 6})",
+       "expect": "{22, 28, 8, 6, 17, 44}"
+      },
+      {
+       "name": "mảng 1 phần tử",
+       "expr": "relativeSortArray({5}, {5})",
+       "expect": "{5}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Lưu bảng thứ tự rank[x] = vị trí xuất hiện của x trong arr2.",
+      "Trong comparator của std::sort(arr1): nếu cả hai có rank thì so sánh rank[a] < rank[b].",
+      "Nếu chỉ một số có rank thì nó đứng trước; nếu cả hai đều không nằm trong arr2 thì so sánh a < b."
+     ],
+     "solution": "vector<int> relativeSortArray(vector<int> arr1, const vector<int>& arr2) {\n    unordered_map<int, int> rank;\n    for (int i = 0; i < static_cast<int>(arr2.size()); ++i) rank[arr2[i]] = i;\n    sort(arr1.begin(), arr1.end(), [&](int a, int b) {\n        auto ia = rank.find(a), ib = rank.find(b);\n        if (ia != rank.end() && ib != rank.end()) return ia->second < ib->second;\n        if (ia != rank.end()) return true;\n        if (ib != rank.end()) return false;\n        return a < b;\n    });\n    return arr1;\n}\n"
     }
    ],
    "quiz": [
@@ -410,7 +619,7 @@
   },
   {
    "id": "c01-l03",
-   "title": "unordered_map, unordered_set, map và set",
+   "title": "unordered_map & unordered_set (Bảng băm O(1))",
    "minutes": 25,
    "prereq": [
     "c01-l02"
@@ -418,14 +627,13 @@
    "concepts": [
     "unordered_map",
     "unordered_set",
-    "map",
-    "set",
+    "hashing",
     "count-vs-bracket"
    ],
    "goals": [
-    "Phân biệt bảng băm (unordered_*, trung bình O(1)) và cây đỏ-đen (map/set, đảm bảo O(log n) có thứ tự)",
-    "Tránh bẫy tạo phần tử rác khi tra `mp[k]` mà dùng `mp.find(k)` hoặc `mp.count(k)`",
-    "Áp dụng Hash Map / Hash Set hạ thuật toán từ O(n^2) xuống O(n)"
+    "Sử dụng `unordered_map` và `unordered_set` để tra cứu, đếm tần suất và khử trùng trong O(1) trung bình",
+    "Tránh bẫy `mp[k]` tự tạo khóa rác — luôn dùng `mp.find(k)` hoặc `count(k)` khi chỉ đọc",
+    "Biết cách dùng tập hợp cho giao/hiệu, phát hiện chu trình và kiểm tra trùng theo cửa sổ chỉ số"
    ],
    "sections": [
     {
@@ -598,6 +806,178 @@
       "Khi duyệt trên tập s (tránh lặp số trùng trong nums), mỗi phần tử chỉ được đi qua tối đa 2 lần nên tổng thời gian là O(n)."
      ],
      "solution": "int longestConsecutive(const vector<int>& nums) {\n    unordered_set<int> s(nums.begin(), nums.end());\n    int best = 0;\n    for (int x : s) {\n        if (s.count(x - 1)) continue;\n        int cur = x;\n        while (s.count(cur + 1)) cur++;\n        best = max(best, cur - x + 1);\n    }\n    return best;\n}\n"
+    },
+    {
+     "id": "c01-l03-e5",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Giao hai mảng không trùng lặp (Set Intersection)",
+     "prompt": "Cho hai mảng số nguyên `a` và `b`. Trả về mảng gồm các giá trị xuất hiện ở **cả hai mảng**, mỗi giá trị chỉ xuất hiện **đúng 1 lần** (không quan trọng thứ tự).\nViết hàm `vector<int> arrayIntersection(const vector<int>& a, const vector<int>& b)` trong O(|a| + |b|).",
+     "starter": "vector<int> arrayIntersection(const vector<int>& a, const vector<int>& b) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "có nhiều trùng lặp",
+       "expr": "arrayIntersection({1, 2, 2, 1}, {2, 2})",
+       "expect": "{2}",
+       "compare": "unordered"
+      },
+      {
+       "name": "nhiều phần tử chung",
+       "expr": "arrayIntersection({4, 9, 5}, {9, 4, 9, 8, 4})",
+       "expect": "{9, 4}",
+       "compare": "unordered"
+      },
+      {
+       "name": "không giao nhau",
+       "expr": "arrayIntersection({1, 3, 5}, {2, 4})",
+       "expect": "{}",
+       "compare": "unordered",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Đưa mọi phần tử của a vào unordered_set<int> s(a.begin(), a.end()).",
+      "Duyệt từng x trong b: nếu s.count(x) thì đẩy x vào kết quả rồi gọi s.erase(x)!",
+      "Gọi s.erase(x) giúp tránh thêm x nhiều lần mà không cần thêm set thứ hai."
+     ],
+     "solution": "vector<int> arrayIntersection(const vector<int>& a, const vector<int>& b) {\n    unordered_set<int> s(a.begin(), a.end());\n    vector<int> res;\n    for (int x : b) {\n        if (s.erase(x) > 0) res.push_back(x);\n    }\n    return res;\n}\n"
+    },
+    {
+     "id": "c01-l03-e6",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Hiệu đối xứng của hai tập hợp (Symmetric Difference)",
+     "prompt": "Cho hai mảng `a` và `b`. Trả về danh sách các giá trị phân biệt chỉ xuất hiện ở **một trong hai** mảng (tức thuộc `a \\ b` hoặc `b \\ a`, không thuộc phần giao; không cần đúng thứ tự).\nViết hàm `vector<int> symmetricDiff(const vector<int>& a, const vector<int>& b)`.",
+     "starter": "vector<int> symmetricDiff(const vector<int>& a, const vector<int>& b) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ chuẩn",
+       "expr": "symmetricDiff({1, 2, 2, 3}, {2, 3, 4})",
+       "expect": "{1, 4}",
+       "compare": "unordered"
+      },
+      {
+       "name": "hai mảng rời nhau",
+       "expr": "symmetricDiff({1, 1}, {2})",
+       "expect": "{1, 2}",
+       "compare": "unordered"
+      },
+      {
+       "name": "hai tập giống hệt nhau",
+       "expr": "symmetricDiff({5, 6}, {6, 5, 5})",
+       "expect": "{}",
+       "compare": "unordered",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Tạo unordered_set<int> sa(a.begin(), a.end()) và sb(b.begin(), b.end()).",
+      "Duyệt x trong sa: nếu !sb.count(x) thì thêm vào res.",
+      "Duyệt y trong sb: nếu !sa.count(y) thì thêm vào res."
+     ],
+     "solution": "vector<int> symmetricDiff(const vector<int>& a, const vector<int>& b) {\n    unordered_set<int> sa(a.begin(), a.end()), sb(b.begin(), b.end());\n    vector<int> res;\n    for (int x : sa) if (!sb.count(x)) res.push_back(x);\n    for (int y : sb) if (!sa.count(y)) res.push_back(y);\n    return res;\n}\n"
+    },
+    {
+     "id": "c01-l03-e7",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Số hạnh phúc — phát hiện chu trình bằng Set",
+     "prompt": "Một số nguyên dương `n` là **số hạnh phúc** nếu khi lặp đi lặp lại việc thay `n` bằng tổng bình phương các chữ số của nó, cuối cùng ta đi tới `1` (còn nếu rơi vào vòng lặp vô tận không chứa `1` thì không phải).\nViết hàm `bool isHappyNumber(int n)` sử dụng `unordered_set<int>` để nhớ các trạng thái đã gặp.",
+     "starter": "bool isHappyNumber(int n) {\n    return false;\n}\n",
+     "tests": [
+      {
+       "name": "19 là số hạnh phúc",
+       "expr": "isHappyNumber(19)",
+       "expect": "true"
+      },
+      {
+       "name": "2 lặp vô tận (4 -> 16 -> ... -> 4)",
+       "expr": "isHappyNumber(2)",
+       "expect": "false"
+      },
+      {
+       "name": "số 1",
+       "expr": "isHappyNumber(1)",
+       "expect": "true",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Viết hàm phụ nextSum(x) cộng bình phương từng chữ số d = x % 10.",
+      "Dùng unordered_set<int> seen; khi n != 1 && !seen.count(n): seen.insert(n); n = nextSum(n);",
+      "Thoát vòng lặp thì trả về n == 1."
+     ],
+     "solution": "bool isHappyNumber(int n) {\n    auto nextSum = [](int x) {\n        int s = 0;\n        while (x > 0) {\n            int d = x % 10;\n            s += d * d;\n            x /= 10;\n        }\n        return s;\n    };\n    unordered_set<int> seen;\n    while (n != 1 && !seen.count(n)) {\n        seen.insert(n);\n        n = nextSum(n);\n    }\n    return n == 1;\n}\n"
+    },
+    {
+     "id": "c01-l03-e8",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Kiểm tra trùng lặp trong phạm vi chỉ số k (Contains Duplicate II)",
+     "prompt": "Cho mảng `nums` và số nguyên `k ≥ 0`. Trả về `true` nếu tồn tại hai chỉ số phân biệt `i, j` sao cho `nums[i] == nums[j]` và `|i - j| ≤ k`.\nViết hàm `bool containsNearbyDuplicate(const vector<int>& nums, int k)` trong O(n).",
+     "starter": "bool containsNearbyDuplicate(const vector<int>& nums, int k) {\n    return false;\n}\n",
+     "tests": [
+      {
+       "name": "khoảng cách bằng k",
+       "expr": "containsNearbyDuplicate({1, 2, 3, 1}, 3)",
+       "expect": "true"
+      },
+      {
+       "name": "khoảng cách lớn hơn k",
+       "expr": "containsNearbyDuplicate({1, 2, 3, 1, 2, 3}, 2)",
+       "expect": "false"
+      },
+      {
+       "name": "k bằng 0",
+       "expr": "containsNearbyDuplicate({1, 1}, 0)",
+       "expect": "false",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Giữ unordered_set<int> win chứa tối đa k phần tử gần nhất đứng trước i.",
+      "Nếu !win.insert(nums[i]).second thì nums[i] đã xuất hiện trong phạm vi <= k -> trả true ngay!",
+      "Nếu static_cast<int>(win.size()) > k thì xóa nums[i - k] khỏi win."
+     ],
+     "solution": "bool containsNearbyDuplicate(const vector<int>& nums, int k) {\n    if (k <= 0) return false;\n    unordered_set<int> win;\n    for (int i = 0; i < static_cast<int>(nums.size()); ++i) {\n        if (!win.insert(nums[i]).second) return true;\n        if (static_cast<int>(win.size()) > k) win.erase(nums[i - k]);\n    }\n    return false;\n}\n"
+    },
+    {
+     "id": "c01-l03-e9",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Hai chuỗi đẳng cấu (Isomorphic Strings)",
+     "prompt": "Hai chuỗi `s` và `t` cùng độ dài được gọi là **đẳng cấu** nếu tồn tại phép ánh xạ 1-1 giữa từng ký tự của `s` sang `t` sao cho mọi lần xuất hiện của một ký tự đổi giống nhau và không có hai ký tự khác nhau ánh xạ vào cùng một ký tự.\nViết hàm `bool isIsomorphic(const string& s, const string& t)` trong O(n).",
+     "starter": "bool isIsomorphic(const string& s, const string& t) {\n    return false;\n}\n",
+     "tests": [
+      {
+       "name": "egg và add",
+       "expr": "isIsomorphic(\"egg\", \"add\")",
+       "expect": "true"
+      },
+      {
+       "name": "foo và bar (một ra hai)",
+       "expr": "isIsomorphic(\"foo\", \"bar\")",
+       "expect": "false"
+      },
+      {
+       "name": "ab và aa (hai vào một)",
+       "expr": "isIsomorphic(\"ab\", \"aa\")",
+       "expect": "false"
+      },
+      {
+       "name": "paper và title",
+       "expr": "isIsomorphic(\"paper\", \"title\")",
+       "expect": "true",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Ánh xạ 1-1 (song ánh) đòi hỏi phải kiểm tra cả 2 chiều: s[i] -> t[i] VÀ t[i] -> s[i].",
+      "Dùng 2 bảng map hoặc 2 mảng 256 phần tử s2t[256], t2s[256] khởi tạo toàn -1.",
+      "Nếu s2t[c1] != -1 && s2t[c1] != c2 (hoặc t2s[c2] != -1 && t2s[c2] != c1) thì trả false."
+     ],
+     "solution": "bool isIsomorphic(const string& s, const string& t) {\n    if (s.size() != t.size()) return false;\n    array<int, 256> s2t{}, t2s{};\n    s2t.fill(-1);\n    t2s.fill(-1);\n    for (size_t i = 0; i < s.size(); ++i) {\n        unsigned char a = static_cast<unsigned char>(s[i]);\n        unsigned char b = static_cast<unsigned char>(t[i]);\n        if (s2t[a] != -1 && s2t[a] != b) return false;\n        if (t2s[b] != -1 && t2s[b] != a) return false;\n        s2t[a] = b;\n        t2s[b] = a;\n    }\n    return true;\n}\n"
     }
    ],
    "quiz": [
@@ -633,6 +1013,391 @@
      ],
      "answer": 0,
      "explain": "Nhờ bỏ qua các số không phải đầu dãy, vòng `while` chỉ thăm mỗi phần tử đúng 1 lần trên toàn bộ thuật toán."
+    }
+   ]
+  },
+  {
+   "id": "c01-l04",
+   "title": "std::set, std::multiset và std::map (Cây có thứ tự O(log n))",
+   "minutes": 35,
+   "prereq": [
+    "c01-l03"
+   ],
+   "concepts": [
+    "set",
+    "multiset",
+    "ordered-map",
+    "lower_bound",
+    "upper_bound",
+    "sweep-line"
+   ],
+   "goals": [
+    "Khai thác đủ tính chất của std::set: tự động sắp xếp, duy nhất, lấy min/max (*begin(), *rbegin()), tìm kiếm O(log n)",
+    "Phân biệt chính xác s.lower_bound(x) (đầu tiên ≥ x) vs s.upper_bound(x) (đầu tiên > x) và lùi iterator (prev) để tìm Floor/Ceiling động",
+    "Tránh bẫy std::multiset: ms.erase(x) xóa HẾT bản sao, muốn xóa 1 phần tử phải truyền iterator ms.erase(ms.find(x))",
+    "Dùng std::set<pair<int,int>> quản lý khoảng và std::map cho kỹ thuật Sweep Line theo trục tọa độ"
+   ],
+   "sections": [
+    {
+     "type": "text",
+     "md": "Khác với `unordered_set` chỉ trả lời \"có hay không\", **`std::set`** (và `std::multiset`, `std::map`) cài bằng cây đỏ-đen nên luôn giữ phần tử **đã sắp xếp tăng dần** và hỗ trợ toàn bộ thao tác động trong **O(log n)**:\n- **Duy nhất & có thứ tự**: `s.insert(x).second` báo phần tử vừa thêm có mới hay đã tồn tại; `*s.begin()` luôn là **min**, `*s.rbegin()` luôn là **max**.\n- **Tìm kiếm cận trên / cận dưới (`lower_bound` / `upper_bound`)**: dùng hàm thành viên `s.lower_bound(x)` (tránh gọi `std::lower_bound(s.begin(), s.end(), x)` vì trên iterator hai chiều sẽ bị thoái hóa thành O(n)!).\n  - **Ceiling (nhỏ nhất ≥ x)**: `auto it = s.lower_bound(x);`\n  - **Lớn hơn hẳn (`> x`)**: `auto it = s.upper_bound(x);`\n  - **Floor (lớn nhất ≤ x)**: lấy `auto it = s.upper_bound(x);` — nếu `it != s.begin()` thì phần tử cần tìm là `*prev(it)`!\n- **`std::multiset<T>`**: giống `std::set` nhưng **cho phép phần tử trùng lặp** — cực mạnh khi giữ min/max/trung vị trong cửa sổ trượt hoặc hàng đợi hai đầu."
+    },
+    {
+     "type": "compare",
+     "leftLabel": "2 bẫy kinh điển với set / multiset",
+     "rightLabel": "Cách viết chuẩn C++17 (O(log n))",
+     "left": "multiset<int> ms = {5, 5, 8};\nms.erase(5); // BẪY 1: XÓA SẠCH cả hai số 5!\n\n// BẪY 2: std::lower_bound trên set bị O(n)!\nauto it = lower_bound(s.begin(), s.end(), x);",
+     "right": "multiset<int> ms = {5, 5, 8};\nauto hit = ms.find(5);\nif (hit != ms.end()) ms.erase(hit); // xóa ĐÚNG 1 số 5\n\n// Gọi hàm thành viên của set -> O(log n)!\nauto it = s.lower_bound(x);",
+     "note": "Nhớ kiểm tra `it != ms.end()` trước khi gọi `ms.erase(it)` — xóa `end()` gây Undefined Behavior!"
+    },
+    {
+     "type": "warn",
+     "md": "Trong `std::map<int, int>` hay `std::set<int>`, phần tử nhỏ nhất là `*s.begin()` và phần tử lớn nhất là `*s.rbegin()` (`prev(s.end())`). Muốn xóa phần tử lớn nhất khỏi set: `s.erase(prev(s.end()));` (vì `erase` không nhận `reverse_iterator`!)."
+    },
+    {
+     "type": "example",
+     "title": "Thực hành set::lower_bound, upper_bound và multiset::erase(it)",
+     "code": "#include <iostream>\n#include <iterator>\n#include <set>\nusing namespace std;\n\nint main() {\n    set<int> s = {10, 20, 30, 40};\n    auto ceilIt = s.lower_bound(25);  // >= 25 -> 30\n    auto floorIt = s.upper_bound(25); // > 25 -> 30, prev -> 20\n    cout << \"min=\" << *s.begin() << \" max=\" << *s.rbegin() << '\\n';\n    cout << \"ceil(25)=\" << *ceilIt << \" floor(25)=\" << *prev(floorIt) << '\\n';\n\n    multiset<int> ms = {3, 3, 7, 3};\n    ms.erase(ms.find(3)); // chỉ xóa 1 bản sao\n    cout << \"so luong so 3 con lai=\" << ms.count(3) << '\\n';\n    return 0;\n}",
+     "output": "min=10 max=40\nceil(25)=30 floor(25)=20\nso luong so 3 con lai=2"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "c01-l04-e1",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Khử trùng và sắp xếp tăng dần bằng std::set",
+     "prompt": "Cho mảng số nguyên `nums`. Hãy loại bỏ mọi giá trị trùng lặp và trả về mảng các giá trị **sắp xếp tăng dần chặt** bằng `std::set`.\nViết hàm `vector<int> uniqueSorted(const vector<int>& nums)` đạt O(n log n).",
+     "starter": "vector<int> uniqueSorted(const vector<int>& nums) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "mảng chưa sắp có trùng",
+       "expr": "uniqueSorted({4, 2, 4, 1, 2, 9})",
+       "expect": "{1, 2, 4, 9}"
+      },
+      {
+       "name": "có số âm",
+       "expr": "uniqueSorted({-5, 0, -5, -10, 0})",
+       "expect": "{-10, -5, 0}"
+      },
+      {
+       "name": "mảng rỗng",
+       "expr": "uniqueSorted({})",
+       "expect": "{}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Khởi tạo thẳng set<int> s(nums.begin(), nums.end()).",
+      "Vì std::set tự động sắp tăng dần và loại bỏ trùng lặp, ta chỉ việc chép s sang vector.",
+      "Viết return vector<int>(s.begin(), s.end()); chỉ mất 2 dòng!"
+     ],
+     "solution": "vector<int> uniqueSorted(const vector<int>& nums) {\n    set<int> s(nums.begin(), nums.end());\n    return vector<int>(s.begin(), s.end());\n}\n"
+    },
+    {
+     "id": "c01-l04-e2",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Phần tử lớn thứ 3 phân biệt bằng *begin() và *rbegin()",
+     "prompt": "Cho mảng `nums` không rỗng. Tìm số **lớn thứ 3 phân biệt** trong mảng; nếu mảng có ít hơn 3 giá trị phân biệt thì trả về giá trị **lớn nhất**.\nYêu cầu dùng `std::set<int>` giữ tối đa 3 phần tử (dùng `*s.begin()` và `*s.rbegin()`).\nViết hàm `int thirdDistinctMax(const vector<int>& nums)`.",
+     "starter": "int thirdDistinctMax(const vector<int>& nums) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "đủ 3 giá trị phân biệt",
+       "expr": "thirdDistinctMax({2, 2, 3, 1})",
+       "expect": "1"
+      },
+      {
+       "name": "ít hơn 3 giá trị phân biệt",
+       "expr": "thirdDistinctMax({1, 2})",
+       "expect": "2"
+      },
+      {
+       "name": "nhiều phần tử trùng",
+       "expr": "thirdDistinctMax({5, 2, 4, 5, 3, 1})",
+       "expect": "3"
+      },
+      {
+       "name": "chứa INT_MIN",
+       "expr": "thirdDistinctMax({1, 2, -2147483648})",
+       "expect": "-2147483648",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Chèn lần lượt x vào set<int> top3.",
+      "Nếu top3.size() > 3 thì xóa phần tử nhỏ nhất: top3.erase(top3.begin());",
+      "Sau vòng lặp, nếu top3.size() == 3 thì trả *top3.begin(), ngược lại trả *top3.rbegin()."
+     ],
+     "solution": "int thirdDistinctMax(const vector<int>& nums) {\n    set<int> top3;\n    for (int x : nums) {\n        top3.insert(x);\n        if (top3.size() > 3) top3.erase(top3.begin());\n    }\n    return top3.size() == 3 ? *top3.begin() : *top3.rbegin();\n}\n"
+    },
+    {
+     "id": "c01-l04-e3",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Truy vấn Ceiling động bằng set::lower_bound",
+     "prompt": "Cho dãy thao tác `ops` gồm các cặp `{op, x}` thực hiện tuần tự trên một `std::set<int>` ban đầu rỗng:\n- `op == 1`: thêm `x` vào tập hợp.\n- `op == 2`: tìm phần tử **nhỏ nhất ≥ x** hiện có trong tập; nếu không tồn tại thì ghi `-1`.\nTrả về mảng các kết quả tương ứng cho mọi thao tác `op == 2`.\nViết hàm `vector<int> dynamicCeiling(const vector<pair<int, int>>& ops)`.",
+     "starter": "vector<int> dynamicCeiling(const vector<pair<int, int>>& ops) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "thêm và hỏi xen kẽ",
+       "expr": "dynamicCeiling({{1, 10}, {1, 20}, {2, 15}, {2, 20}, {2, 25}, {1, 30}, {2, 25}})",
+       "expect": "{20, 20, -1, 30}"
+      },
+      {
+       "name": "hỏi khi tập rỗng",
+       "expr": "dynamicCeiling({{2, 5}, {1, 5}, {2, 5}})",
+       "expect": "{-1, 5}"
+      },
+      {
+       "name": "chèn trùng lặp",
+       "expr": "dynamicCeiling({{1, 4}, {1, 4}, {2, 1}, {2, 5}})",
+       "expect": "{4, -1}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Dùng set<int> s; khi op == 1 thì s.insert(x).",
+      "Khi op == 2 gọi auto it = s.lower_bound(x); (nhớ dùng hàm thành viên của set để đạt O(log n)).",
+      "Nếu it == s.end() đẩy -1, ngược lại đẩy *it."
+     ],
+     "solution": "vector<int> dynamicCeiling(const vector<pair<int, int>>& ops) {\n    set<int> s;\n    vector<int> ans;\n    for (const auto& [op, x] : ops) {\n        if (op == 1) {\n            s.insert(x);\n        } else {\n            auto it = s.lower_bound(x);\n            ans.push_back(it == s.end() ? -1 : *it);\n        }\n    }\n    return ans;\n}\n"
+    },
+    {
+     "id": "c01-l04-e4",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Truy vấn Floor động bằng set::upper_bound và prev",
+     "prompt": "Cho dãy thao tác `ops` gồm các cặp `{op, x}` trên một `std::set<int>` ban đầu rỗng:\n- `op == 1`: thêm `x` vào tập.\n- `op == 2`: xóa `x` khỏi tập (nếu có).\n- `op == 3`: tìm phần tử **lớn nhất ≤ x** hiện có trong tập; nếu không có thì ghi `-1`.\nTrả về mảng kết quả của mọi thao tác `op == 3`.\nViết hàm `vector<int> dynamicFloor(const vector<pair<int, int>>& ops)`.",
+     "starter": "vector<int> dynamicFloor(const vector<pair<int, int>>& ops) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "thêm, xóa và hỏi floor",
+       "expr": "dynamicFloor({{1, 10}, {1, 20}, {3, 15}, {3, 10}, {3, 5}, {2, 10}, {3, 15}})",
+       "expect": "{10, 10, -1, -1}"
+      },
+      {
+       "name": "floor sau khi cập nhật",
+       "expr": "dynamicFloor({{1, 5}, {1, 12}, {3, 100}, {2, 12}, {3, 100}})",
+       "expect": "{12, 5}"
+      },
+      {
+       "name": "tập rỗng",
+       "expr": "dynamicFloor({{3, 10}, {2, 10}})",
+       "expect": "{-1}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Phần tử lớn nhất <= x chính là phần tử đứng NGAY TRƯỚC phần tử đầu tiên > x!",
+      "Gọi auto it = s.upper_bound(x); nếu it == s.begin() thì mọi số trong set đều > x -> trả -1.",
+      "Ngược lại trả *prev(it)!"
+     ],
+     "solution": "vector<int> dynamicFloor(const vector<pair<int, int>>& ops) {\n    set<int> s;\n    vector<int> ans;\n    for (const auto& [op, x] : ops) {\n        if (op == 1) {\n            s.insert(x);\n        } else if (op == 2) {\n            s.erase(x);\n        } else {\n            auto it = s.upper_bound(x);\n            ans.push_back(it == s.begin() ? -1 : *prev(it));\n        }\n    }\n    return ans;\n}\n"
+    },
+    {
+     "id": "c01-l04-e5",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Xóa đúng 1 bản sao và truy vấn Max - Min bằng std::multiset",
+     "prompt": "Cho dãy thao tác `ops` gồm các cặp `{op, x}` trên một `std::multiset<int>` ban đầu rỗng:\n- `op == 1`: thêm `x` vào `multiset`.\n- `op == 2`: xóa **đúng 1 bản sao** của `x` (nếu có; tuyệt đối không xóa hết mọi bản sao!).\n- `op == 3`: ghi hiệu `max - min` hiện tại (`*ms.rbegin() - *ms.begin()`; nếu `ms` rỗng thì ghi `-1`).\nTrả về danh sách kết quả của các thao tác `op == 3`.\nViết hàm `vector<int> multisetRangeQueries(const vector<pair<int, int>>& ops)`.",
+     "starter": "vector<int> multisetRangeQueries(const vector<pair<int, int>>& ops) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "xóa 1 bản sao giữ bản sao còn lại",
+       "expr": "multisetRangeQueries({{1, 5}, {1, 5}, {1, 10}, {2, 5}, {3, 0}, {2, 5}, {3, 0}})",
+       "expect": "{5, 0}"
+      },
+      {
+       "name": "xóa hết về rỗng",
+       "expr": "multisetRangeQueries({{1, 3}, {2, 3}, {3, 0}, {1, 2}, {1, 8}, {3, 0}})",
+       "expect": "{-1, 6}"
+      },
+      {
+       "name": "xóa số không tồn tại",
+       "expr": "multisetRangeQueries({{1, 4}, {2, 99}, {3, 0}})",
+       "expect": "{0}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Gọi ms.erase(x) sẽ xóa SẠCH mọi phần tử bằng x!",
+      "Phải tìm iterator: auto it = ms.find(x); if (it != ms.end()) ms.erase(it);",
+      "Với op == 3, nếu ms.empty() trả -1, ngược lại trả *ms.rbegin() - *ms.begin()."
+     ],
+     "solution": "vector<int> multisetRangeQueries(const vector<pair<int, int>>& ops) {\n    multiset<int> ms;\n    vector<int> ans;\n    for (const auto& [op, x] : ops) {\n        if (op == 1) {\n            ms.insert(x);\n        } else if (op == 2) {\n            auto it = ms.find(x);\n            if (it != ms.end()) ms.erase(it);\n        } else {\n            ans.push_back(ms.empty() ? -1 : (*ms.rbegin() - *ms.begin()));\n        }\n    }\n    return ans;\n}\n"
+    },
+    {
+     "id": "c01-l04-e6",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Số nhỏ nhất đứng trước nhưng lớn hơn nums[i] (set::upper_bound)",
+     "prompt": "Cho mảng số nguyên `nums`. Với mỗi chỉ số `i`, tìm giá trị **nhỏ nhất** trong các phần tử đứng bên trái (`j < i`) sao cho `nums[j] > nums[i]`; nếu không có phần tử nào bên trái lớn hơn `nums[i]` thì ghi `-1`.\nViết hàm `vector<int> closestGreaterLeft(const vector<int>& nums)` đạt O(n log n).",
+     "starter": "vector<int> closestGreaterLeft(const vector<int>& nums) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ chuẩn",
+       "expr": "closestGreaterLeft({10, 5, 11, 6, 20, 12})",
+       "expect": "{-1, 10, -1, 10, -1, 20}"
+      },
+      {
+       "name": "tăng dần chặt",
+       "expr": "closestGreaterLeft({1, 2, 3, 4})",
+       "expect": "{-1, -1, -1, -1}"
+      },
+      {
+       "name": "giảm dần chặt",
+       "expr": "closestGreaterLeft({9, 7, 5})",
+       "expect": "{-1, 9, 7}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Duyệt từ trái sang phải, dùng std::set<int> seen lưu tất cả phần tử đã đi qua.",
+      "Tại nums[i], gọi auto it = seen.upper_bound(nums[i]); để tìm giá trị nhỏ nhất > nums[i]!",
+      "Nếu it != seen.end() lấy *it (ngược lại -1), rồi mới seen.insert(nums[i])."
+     ],
+     "solution": "vector<int> closestGreaterLeft(const vector<int>& nums) {\n    set<int> seen;\n    vector<int> res;\n    res.reserve(nums.size());\n    for (int x : nums) {\n        auto it = seen.upper_bound(x);\n        res.push_back(it == seen.end() ? -1 : *it);\n        seen.insert(x);\n    }\n    return res;\n}\n"
+    },
+    {
+     "id": "c01-l04-e7",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Đặt lịch phòng họp không chồng lấn bằng std::set (My Calendar I)",
+     "prompt": "Cho danh sách yêu cầu đặt lịch `bookings`, mỗi yêu cầu là một khoảng nửa mở `{start, end}` (`start < end`). Hãy xử lý lần lượt từng yêu cầu: nếu khoảng `[start, end)` **không giao** với bất kỳ khoảng nào đã chấp nhận trước đó thì chấp nhận (thêm vào lịch) và ghi `true`, ngược lại từ chối và ghi `false`. (Lưu ý: `{10, 20}` và `{20, 30}` chạm biên KHÔNG tính là trùng).\nViết hàm `vector<bool> bookEvents(const vector<pair<int, int>>& bookings)` đạt O(n log n) bằng `set<pair<int, int>>`.",
+     "starter": "vector<bool> bookEvents(const vector<pair<int, int>>& bookings) {\n    return {};\n}\n",
+     "tests": [
+      {
+       "name": "chấp nhận, đụng độ và chạm biên",
+       "expr": "bookEvents({{10, 20}, {15, 25}, {20, 30}})",
+       "expect": "{true, false, true}"
+      },
+      {
+       "name": "đụng độ khoảng đứng trước",
+       "expr": "bookEvents({{20, 30}, {5, 15}, {10, 25}})",
+       "expect": "{true, true, false}"
+      },
+      {
+       "name": "chứa lồng bên trong",
+       "expr": "bookEvents({{1, 100}, {10, 20}})",
+       "expect": "{true, false}",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Dùng set<pair<int, int>> cal lưu các khoảng {start, end} đã nhận; chúng tự sắp theo start tăng dần.",
+      "Với {s, e}, gọi auto it = cal.lower_bound({s, e});.",
+      "Kiểm tra giao với khoảng sau (it != cal.end() && it->first < e) và khoảng trước (it != cal.begin() && prev(it)->second > s)."
+     ],
+     "solution": "vector<bool> bookEvents(const vector<pair<int, int>>& bookings) {\n    set<pair<int, int>> cal;\n    vector<bool> ans;\n    ans.reserve(bookings.size());\n    for (const auto& [s, e] : bookings) {\n        auto it = cal.lower_bound({s, e});\n        bool conflict = (it != cal.end() && it->first < e) || (it != cal.begin() && prev(it)->second > s);\n        if (conflict) {\n            ans.push_back(false);\n        } else {\n            cal.insert({s, e});\n            ans.push_back(true);\n        }\n    }\n    return ans;\n}\n"
+    },
+    {
+     "id": "c01-l04-e8",
+     "difficulty": "medium",
+     "level": 3,
+     "extra": true,
+     "title": "Cặp gần nhau theo chỉ số và giá trị (Contains Duplicate III)",
+     "prompt": "Cho mảng `nums`, `indexDiff ≥ 1` và `valueDiff ≥ 0`. Trả về `true` nếu tồn tại hai chỉ số khác nhau `i, j` thỏa đồng thời `|i - j| ≤ indexDiff` và `|nums[i] - nums[j]| ≤ valueDiff`.\nViết hàm `bool containsNearbyAlmostDuplicate(const vector<int>& nums, int indexDiff, int valueDiff)` dùng `set<long long>` + `lower_bound` đạt O(n log(indexDiff)).",
+     "starter": "bool containsNearbyAlmostDuplicate(const vector<int>& nums, int indexDiff, int valueDiff) {\n    return false;\n}\n",
+     "tests": [
+      {
+       "name": "khớp đúng giá trị bằng nhau",
+       "expr": "containsNearbyAlmostDuplicate({1, 2, 3, 1}, 3, 0)",
+       "expect": "true"
+      },
+      {
+       "name": "khớp trong biên valueDiff",
+       "expr": "containsNearbyAlmostDuplicate({1, 5, 9, 1, 5, 9}, 2, 3)",
+       "expect": "false"
+      },
+      {
+       "name": "cặp lệch trong phạm vi",
+       "expr": "containsNearbyAlmostDuplicate({8, 7, 15, 1, 6, 1, 9, 15}, 1, 3)",
+       "expect": "true"
+      },
+      {
+       "name": "biên số lớn tránh tràn int",
+       "expr": "containsNearbyAlmostDuplicate({2147483640, -2147483640}, 1, 5)",
+       "expect": "false",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Duy trì cửa sổ set<long long> win chứa tối đa indexDiff phần tử đứng trước nums[i].",
+      "Tìm phần tử đầu tiên >= (long long)nums[i] - valueDiff bằng win.lower_bound(...).",
+      "Nếu it != win.end() && *it <= (long long)nums[i] + valueDiff thì trả true ngay!"
+     ],
+     "solution": "bool containsNearbyAlmostDuplicate(const vector<int>& nums, int indexDiff, int valueDiff) {\n    if (indexDiff <= 0 || valueDiff < 0) return false;\n    set<long long> win;\n    for (int i = 0; i < static_cast<int>(nums.size()); ++i) {\n        long long x = nums[i];\n        auto it = win.lower_bound(x - valueDiff);\n        if (it != win.end() && *it <= x + valueDiff) return true;\n        win.insert(x);\n        if (static_cast<int>(win.size()) > indexDiff) {\n            win.erase(static_cast<long long>(nums[i - indexDiff]));\n        }\n    }\n    return false;\n}\n"
+    },
+    {
+     "id": "c01-l04-e9",
+     "difficulty": "medium",
+     "level": 3,
+     "extra": true,
+     "title": "Số phòng họp đồng thời tối đa bằng std::map (Sweep Line)",
+     "prompt": "Cho danh sách các cuộc họp `intervals`, mỗi cuộc họp là `{start, end}` (`0 ≤ start < end ≤ 10^9`). Tính số phòng họp tối thiểu cần dùng cùng lúc (hai cuộc họp `{1, 5}` và `{5, 10}` có thể dùng chung 1 phòng).\nVì tọa độ thời gian lên tới `10^9` (không dùng mảng hiệu thông thường được), hãy dùng **`std::map<int, int>`** quét sự kiện tăng dần trong O(n log n).\nViết hàm `int minMeetingRoomsMap(const vector<pair<int, int>>& intervals)`.",
+     "starter": "int minMeetingRoomsMap(const vector<pair<int, int>>& intervals) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "chồng 2 phòng",
+       "expr": "minMeetingRoomsMap({{0, 30}, {5, 10}, {15, 20}})",
+       "expect": "2"
+      },
+      {
+       "name": "nối tiếp chạm biên",
+       "expr": "minMeetingRoomsMap({{1, 5}, {5, 10}, {10, 12}})",
+       "expect": "1"
+      },
+      {
+       "name": "tọa độ tới 10^9",
+       "expr": "minMeetingRoomsMap({{1, 1000000000}, {10, 500}, {100, 200}})",
+       "expect": "3",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Mỗi cuộc họp {s, e} là hai sự kiện: tại thời điểm s cần thêm +1 phòng (diff[s]++), tại e trả lại -1 phòng (diff[e]--).",
+      "Nhờ std::map tự sắp xếp khóa thời gian tăng dần, dù e lên tới 10^9 vẫn lưu gọn!",
+      "Duyệt từng [time, delta] trong diff, cộng dồn cur += delta và lấy max."
+     ],
+     "solution": "int minMeetingRoomsMap(const vector<pair<int, int>>& intervals) {\n    map<int, int> diff;\n    for (const auto& [s, e] : intervals) {\n        diff[s]++;\n        diff[e]--;\n    }\n    int cur = 0, best = 0;\n    for (const auto& [t, d] : diff) {\n        cur += d;\n        best = max(best, cur);\n    }\n    return best;\n}\n"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "Vì sao không nên viết `std::lower_bound(s.begin(), s.end(), x)` khi `s` là `std::set<int>`?",
+     "options": [
+      "Iterator của `std::set` không hỗ trợ nhảy O(1), nên `std::lower_bound` tự do phải bước từng bước mất O(n); phải gọi hàm thành viên `s.lower_bound(x)` mới đạt O(log n)",
+      "Biên dịch bị lỗi vì `std::lower_bound` chỉ nhận `vector`",
+      "Kết quả trả về bị ngược so với `s.lower_bound(x)`",
+      "`std::lower_bound` không nhận phần tử kiểu `int`"
+     ],
+     "answer": 0,
+     "explain": "Hàm thành viên `s.lower_bound(x)` đi thẳng theo cây tìm kiếm nhị phân đỏ-đen trong O(log n), còn thuật toán tổng quát `std::lower_bound` phải gọi `std::advance` từng bước trên bidirectional iterator nên thành O(n)."
+    },
+    {
+     "q": "Cho `multiset<int> ms = {4, 4, 4, 9};`. Nếu muốn xóa **đúng một** số `4` khỏi `ms`, lệnh nào đúng?",
+     "options": [
+      "`auto it = ms.find(4); if (it != ms.end()) ms.erase(it);`",
+      "`ms.erase(4);`",
+      "`ms.pop_back();`",
+      "`ms.erase(ms.lower_bound(4), ms.upper_bound(4));`"
+     ],
+     "answer": 0,
+     "explain": "`ms.erase(4)` (hoặc xóa khoảng `[lower_bound, upper_bound)`) sẽ xóa sạch cả ba số `4`. Truyền iterator tìm được qua `find()` mới xóa đúng 1 phần tử."
+    },
+    {
+     "q": "Với `std::set<int> s`, làm sao tìm phần tử **lớn nhất ≤ x** trong O(log n)?",
+     "options": [
+      "Gọi `auto it = s.upper_bound(x);` — nếu `it != s.begin()` thì đáp án là `*prev(it)`",
+      "Gọi `*s.lower_bound(x)` trực tiếp",
+      "Gọi `*prev(s.lower_bound(x))` mà không cần kiểm tra `x` có mặt không",
+      "Phải sao chép toàn bộ `s` sang `vector` rồi tìm kiếm nhị phân"
+     ],
+     "answer": 0,
+     "explain": "`s.upper_bound(x)` trỏ tới phần tử đầu tiên `> x`, nên mọi phần tử trước `it` đều `≤ x` và phần tử lớn nhất trong nhóm đó chính là `prev(it)` (nếu `it != s.begin()`)."
     }
    ]
   }

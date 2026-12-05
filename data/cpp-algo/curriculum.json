@@ -66,7 +66,7 @@
     },
     {
      "id": "c01-l03",
-     "title": "unordered_map, unordered_set, map và set",
+     "title": "unordered_map & unordered_set (Bảng băm O(1))",
      "minutes": 25,
      "prereq": [
       "c01-l02"
@@ -74,14 +74,35 @@
      "concepts": [
       "unordered_map",
       "unordered_set",
-      "map",
-      "set",
+      "hashing",
       "count-vs-bracket"
      ],
      "goals": [
-      "Phân biệt bảng băm (unordered_*, trung bình O(1)) và cây đỏ-đen (map/set, đảm bảo O(log n) có thứ tự)",
-      "Tránh bẫy tạo phần tử rác khi tra `mp[k]` mà dùng `mp.find(k)` hoặc `mp.count(k)`",
-      "Áp dụng Hash Map / Hash Set hạ thuật toán từ O(n^2) xuống O(n)"
+      "Sử dụng `unordered_map` và `unordered_set` để tra cứu, đếm tần suất và khử trùng trong O(1) trung bình",
+      "Tránh bẫy `mp[k]` tự tạo khóa rác — luôn dùng `mp.find(k)` hoặc `count(k)` khi chỉ đọc",
+      "Biết cách dùng tập hợp cho giao/hiệu, phát hiện chu trình và kiểm tra trùng theo cửa sổ chỉ số"
+     ]
+    },
+    {
+     "id": "c01-l04",
+     "title": "std::set, std::multiset và std::map (Cây có thứ tự O(log n))",
+     "minutes": 35,
+     "prereq": [
+      "c01-l03"
+     ],
+     "concepts": [
+      "set",
+      "multiset",
+      "ordered-map",
+      "lower_bound",
+      "upper_bound",
+      "sweep-line"
+     ],
+     "goals": [
+      "Khai thác đủ tính chất của std::set: tự động sắp xếp, duy nhất, lấy min/max (*begin(), *rbegin()), tìm kiếm O(log n)",
+      "Phân biệt chính xác s.lower_bound(x) (đầu tiên ≥ x) vs s.upper_bound(x) (đầu tiên > x) và lùi iterator (prev) để tìm Floor/Ceiling động",
+      "Tránh bẫy std::multiset: ms.erase(x) xóa HẾT bản sao, muốn xóa 1 phần tử phải truyền iterator ms.erase(ms.find(x))",
+      "Dùng std::set<pair<int,int>> quản lý khoảng và std::map cho kỹ thuật Sweep Line theo trục tọa độ"
      ]
     }
    ],

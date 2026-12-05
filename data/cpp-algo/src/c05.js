@@ -193,7 +193,6 @@ int main() {
           id: 'c05-l01-e4',
           difficulty: 'easy',
           level: 1,
-          extra: true,
           title: 'So sánh chuỗi có phím xóa Backspace (#)',
           prompt: 'Cho hai chuỗi `s` và `t` trong đó ký tự `#` đại diện cho phím xóa lùi (xóa 1 ký tự liền trước nếu có). Kiểm tra xem hai chuỗi sau khi gõ xong có giống nhau không.\nViết hàm `bool backspaceCompare(const string& s, const string& t)`.',
           starter: `bool backspaceCompare(const string& s, const string& t) {
@@ -224,6 +223,158 @@ int main() {
         return res;
     };
     return build(s) == build(t);
+}
+`,
+        },
+        {
+          id: 'c05-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Xóa mọi cặp ký tự giống nhau liền kề',
+          prompt: 'Cho chuỗi `s`. Liên tục xóa các cặp gồm **2 ký tự giống nhau đứng cạnh nhau** cho tới khi không còn xóa được nữa và trả về chuỗi kết quả (mất O(n) bằng Stack).\nViết hàm `string removeAdjacentDuplicates(const string& s)`.',
+          starter: `string removeAdjacentDuplicates(const string& s) {
+    return "";
+}
+`,
+          tests: [
+            { name: 'hiệu ứng dây chuyền', expr: 'removeAdjacentDuplicates("abbaca")', expect: '"ca"' },
+            { name: 'xóa hết sạch', expr: 'removeAdjacentDuplicates("abba")', expect: '""' },
+            { name: 'không có cặp trùng', expr: 'removeAdjacentDuplicates("azxxzy")', expect: '"ay"', hidden: true },
+          ],
+          hints: [
+            'Dùng chính string st làm stack: vừa hỗ trợ push_back/pop_back/back() vừa trả về luôn!',
+            'Với mỗi ký tự c: nếu !st.empty() && st.back() == c thì st.pop_back().',
+            'Ngược lại gọi st.push_back(c).',
+          ],
+          solution: `string removeAdjacentDuplicates(const string& s) {
+    string st;
+    for (char c : s) {
+        if (!st.empty() && st.back() == c) st.pop_back();
+        else st.push_back(c);
+    }
+    return st;
+}
+`,
+        },
+        {
+          id: 'c05-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tính điểm trò chơi bóng chày bằng Stack (Baseball Game)',
+          prompt: 'Cho danh sách chuỗi thao tác `ops`:\n- Số nguyên `x`: ghi thêm điểm `x`.\n- `"+"`: ghi thêm điểm bằng tổng **2 điểm hợp lệ gần nhất**.\n- `"D"`: ghi thêm điểm bằng **gấp đôi** điểm hợp lệ gần nhất.\n- `"C"`: hủy (xóa bỏ) điểm hợp lệ gần nhất.\nTrả về tổng tất cả điểm còn lại sau khi chạy hết `ops`.\nViết hàm `int calPoints(const vector<string>& ops)`.',
+          starter: `int calPoints(const vector<string>& ops) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'đủ cả 4 thao tác', expr: 'calPoints({"5", "2", "C", "D", "+"})', expect: '30' },
+            { name: 'có số âm', expr: 'calPoints({"5", "-2", "4", "C", "D", "9", "+", "+"})', expect: '27' },
+            { name: 'bị C xóa hết', expr: 'calPoints({"1", "C"})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Dùng vector<int> st (làm stack vì cần xem st[st.size() - 2] cho "+").',
+            'Với "C": st.pop_back(); với "D": st.push_back(2 * st.back()); với "+": st.push_back(st.back() + st[st.size() - 2]);',
+            'Còn lại chuyển bằng stoi(op) rồi cộng dồn tất cả phần tử trong st.',
+          ],
+          solution: `int calPoints(const vector<string>& ops) {
+    vector<int> st;
+    for (const string& op : ops) {
+        if (op == "C") {
+            st.pop_back();
+        } else if (op == "D") {
+            st.push_back(2 * st.back());
+        } else if (op == "+") {
+            size_t m = st.size();
+            st.push_back(st[m - 1] + st[m - 2]);
+        } else {
+            st.push_back(stoi(op));
+        }
+    }
+    int sum = 0;
+    for (int x : st) sum += x;
+    return sum;
+}
+`,
+        },
+        {
+          id: 'c05-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Giải mã chuỗi k[encoded] lồng nhau (Decode String)',
+          prompt: 'Cho chuỗi mã hóa theo quy tắc `k[chuỗi]` (trong đó `k ≥ 1` và các cặp ngoặc có thể lồng nhau nhiều tầng). Hãy trả về chuỗi sau khi giải mã.\nVí dụ: `"3[a2[c]]"` → `"accaccacc"`.\nViết hàm `string decodeString(const string& s)`.',
+          starter: `string decodeString(const string& s) {
+    return "";
+}
+`,
+          tests: [
+            { name: 'lồng nhau', expr: 'decodeString("3[a2[c]]")', expect: '"accaccacc"' },
+            { name: 'nhiều đoạn nối tiếp', expr: 'decodeString("2[abc]3[cd]ef")', expect: '"abcabccdcdcdef"' },
+            { name: 'hệ số nhiều chữ số', expr: 'decodeString("10[a]")', expect: '"aaaaaaaaaa"', hidden: true },
+          ],
+          hints: [
+            'Dùng 2 stack song song: stack<int> cntSt và stack<string> strSt, kèm curNum = 0 và curStr = "".',
+            'Gặp chữ số: curNum = curNum * 10 + (c - \'0\'). Gặp \'[\': đẩy curNum và curStr vào 2 stack rồi reset cả hai.',
+            'Gặp \']\': pop k và prevStr, nối curStr đúng k lần vào sau prevStr rồi gán lại cho curStr.',
+          ],
+          solution: `string decodeString(const string& s) {
+    stack<int> cntSt;
+    stack<string> strSt;
+    string cur;
+    int num = 0;
+    for (char c : s) {
+        if (isdigit(static_cast<unsigned char>(c))) {
+            num = num * 10 + (c - '0');
+        } else if (c == '[') {
+            cntSt.push(num);
+            strSt.push(cur);
+            num = 0;
+            cur.clear();
+        } else if (c == ']') {
+            int k = cntSt.top(); cntSt.pop();
+            string prev = strSt.top(); strSt.pop();
+            for (int i = 0; i < k; ++i) prev += cur;
+            cur = move(prev);
+        } else {
+            cur.push_back(c);
+        }
+    }
+    return cur;
+}
+`,
+        },
+        {
+          id: 'c05-l01-e8',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Số ngoặc tối thiểu cần chèn cho chuỗi hợp lệ',
+          prompt: 'Cho chuỗi `s` chỉ gồm `\'(\'` và `\')\'\`. Trong một bước bạn có thể chèn một dấu `\'(\'` hoặc `\')\'` vào bất kỳ vị trí nào. Tìm số bước **ít nhất** để biến `s` thành dãy ngoặc hợp lệ.\nViết hàm `int minAddToMakeValid(const string& s)` đạt O(n) thời gian, O(1) bộ nhớ.',
+          starter: `int minAddToMakeValid(const string& s) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'thiếu ngoặc mở', expr: 'minAddToMakeValid("())")', expect: '1' },
+            { name: 'cần chèn 3 ngoặc đóng', expr: 'minAddToMakeValid("(((")', expect: '3' },
+            { name: 'ngược thứ tự', expr: 'minAddToMakeValid("()))((")', expect: '4', hidden: true },
+          ],
+          hints: [
+            'Giữ biến open đếm số ngoặc \'(\' chưa ghép và need đếm số ngoặc \'(\' thiếu buộc phải chèn thêm.',
+            'Gặp \'(\': open++. Gặp \')\': nếu open > 0 thì open-- (ghép cặp!), ngược lại need++.',
+            'Cuối cùng tổng ngoặc cần chèn là need + open.',
+          ],
+          solution: `int minAddToMakeValid(const string& s) {
+    int open = 0, need = 0;
+    for (char c : s) {
+        if (c == '(') {
+            open++;
+        } else {
+            if (open > 0) open--;
+            else need++;
+        }
+    }
+    return need + open;
 }
 `,
         },
@@ -473,6 +624,155 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c05-l02-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Giá sau giảm giá đầu tiên bên phải (Final Prices)',
+          prompt: 'Cho mảng giá sản phẩm `prices`. Với mỗi sản phẩm `i`, bạn được giảm một số tiền bằng `prices[j]` với `j > i` **nhỏ nhất** thỏa `prices[j] ≤ prices[i]` (nếu không có, không được giảm). Trả về mảng giá cuối cùng phải trả.\nViết hàm `vector<int> finalPrices(const vector<int>& prices)` đạt O(n) bằng Monotonic Stack.',
+          starter: `vector<int> finalPrices(const vector<int>& prices) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'finalPrices({8, 4, 6, 2, 3})', expect: '{4, 2, 4, 2, 3}' },
+            { name: 'tăng dần chặt không giảm được', expr: 'finalPrices({1, 2, 3, 4, 5})', expect: '{1, 2, 3, 4, 5}' },
+            { name: 'giá bằng nhau được giảm hết', expr: 'finalPrices({10, 1, 1, 6})', expect: '{9, 0, 1, 6}', hidden: true },
+          ],
+          hints: [
+            'Khởi tạo res = prices; giữ stack<int> st chứa chỉ số các sản phẩm đang chờ tìm phần tử nhỏ hơn hoặc bằng bên phải.',
+            'Với prices[i]: while (!st.empty() && prices[i] <= prices[st.top()]) { res[st.top()] -= prices[i]; st.pop(); }',
+            'Đẩy i vào st.',
+          ],
+          solution: `vector<int> finalPrices(const vector<int>& prices) {
+    vector<int> res = prices;
+    stack<int> st;
+    for (int i = 0; i < static_cast<int>(prices.size()); ++i) {
+        while (!st.empty() && prices[i] <= prices[st.top()]) {
+            res[st.top()] -= prices[i];
+            st.pop();
+        }
+        st.push(i);
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c05-l02-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Phần tử lớn hơn tiếp theo giữa hai mảng (Next Greater I)',
+          prompt: 'Cho `nums1` là tập con của `nums2` (các số trong `nums2` đôi một phân biệt). Với mỗi số `x` trong `nums1`, tìm giá trị lớn hơn hẳn đầu tiên nằm **bên phải** `x` trong `nums2` (không có thì ghi `-1`).\nViết hàm `vector<int> nextGreaterElementI(const vector<int>& nums1, const vector<int>& nums2)` đạt O(|nums1| + |nums2|).',
+          starter: `vector<int> nextGreaterElementI(const vector<int>& nums1, const vector<int>& nums2) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'nextGreaterElementI({4, 1, 2}, {1, 3, 4, 2})', expect: '{-1, 3, -1}' },
+            { name: 'tăng dần đều', expr: 'nextGreaterElementI({2, 4}, {1, 2, 3, 4})', expect: '{3, -1}' },
+            { name: '1 phần tử', expr: 'nextGreaterElementI({7}, {7})', expect: '{-1}', hidden: true },
+          ],
+          hints: [
+            'Dùng Monotonic Stack giảm dần duyệt qua nums2 để tiền xử lý vào unordered_map<int, int> ng: ng[val] = phần tử lớn hơn bên phải.',
+            'Khi gặp x > st.top(): ghi ng[st.top()] = x và pop khỏi stack.',
+            'Cuối cùng duyệt nums1, tra ng.count(x) ? ng[x] : -1.',
+          ],
+          solution: `vector<int> nextGreaterElementI(const vector<int>& nums1, const vector<int>& nums2) {
+    unordered_map<int, int> ng;
+    stack<int> st;
+    for (int x : nums2) {
+        while (!st.empty() && x > st.top()) {
+            ng[st.top()] = x;
+            st.pop();
+        }
+        st.push(x);
+    }
+    vector<int> res;
+    res.reserve(nums1.size());
+    for (int x : nums1) {
+        auto it = ng.find(x);
+        res.push_back(it == ng.end() ? -1 : it->second);
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c05-l02-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Phần tử lớn hơn tiếp theo trên mảng vòng (Next Greater II)',
+          prompt: 'Cho mảng vòng tròn `nums` (sau phần tử cuối quay lại phần tử đầu). Với mỗi vị trí `i`, tìm giá trị lớn hơn hẳn đầu tiên khi đi tiếp theo chiều kim đồng hồ (không có thì ghi `-1`).\nViết hàm `vector<int> nextGreaterCircular(const vector<int>& nums)` đạt O(n).',
+          starter: `vector<int> nextGreaterCircular(const vector<int>& nums) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'vòng quay lại tìm thấy 2', expr: 'nextGreaterCircular({1, 2, 1})', expect: '{2, -1, 2}' },
+            { name: 'nhiều vòng hơn', expr: 'nextGreaterCircular({1, 2, 3, 4, 3})', expect: '{2, 3, 4, -1, 4}' },
+            { name: 'toàn giá trị bằng nhau', expr: 'nextGreaterCircular({5, 5, 5})', expect: '{-1, -1, -1}', hidden: true },
+          ],
+          hints: [
+            'Mở rộng vòng tròn bằng cách duyệt i từ 0 tới 2 * n - 1 và lấy idx = i % n!',
+            'Chỉ đẩy idx vào stack trong lượt đầu tiên (i < n).',
+            'Trong khi !st.empty() && nums[idx] > nums[st.top()]: gán res[st.top()] = nums[idx]; st.pop();',
+          ],
+          solution: `vector<int> nextGreaterCircular(const vector<int>& nums) {
+    int n = static_cast<int>(nums.size());
+    vector<int> res(n, -1);
+    stack<int> st;
+    for (int i = 0; i < 2 * n; ++i) {
+        int idx = i % n;
+        while (!st.empty() && nums[idx] > nums[st.top()]) {
+            res[st.top()] = nums[idx];
+            st.pop();
+        }
+        if (i < n) st.push(idx);
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c05-l02-e8',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Nhịp tăng giá cổ phiếu liên tiếp (Stock Span)',
+          prompt: 'Cho mảng giá cổ phiếu theo từng ngày `prices`. Nhịp (span) của ngày `i` là số ngày liên tiếp tối đa tính từ ngày `i` **ngược về trước** (kể cả ngày `i`) có giá `≤ prices[i]`.\nViết hàm `vector<int> stockSpans(const vector<int>& prices)` đạt O(n) bằng Monotonic Stack.',
+          starter: `vector<int> stockSpans(const vector<int>& prices) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ví dụ chuẩn', expr: 'stockSpans({100, 80, 60, 70, 60, 75, 85})', expect: '{1, 1, 1, 2, 1, 4, 6}' },
+            { name: 'tăng liên tiếp', expr: 'stockSpans({10, 20, 30, 40})', expect: '{1, 2, 3, 4}' },
+            { name: 'bằng giá liên tiếp', expr: 'stockSpans({50, 50, 50})', expect: '{1, 2, 3}', hidden: true },
+          ],
+          hints: [
+            'Mỗi ngày i cần tìm ngày gần nhất đứng trước có giá > prices[i] (Previous Greater Element!).',
+            'Hoặc lưu pair<int, int> {price, span} trong stack: với giá mới p, span = 1; while (!st.empty() && st.top().first <= p) { span += st.top().second; st.pop(); }',
+            'Đẩy {p, span} vào stack và thêm span vào kết quả.',
+          ],
+          solution: `vector<int> stockSpans(const vector<int>& prices) {
+    vector<int> res;
+    res.reserve(prices.size());
+    stack<pair<int, int>> st;
+    for (int p : prices) {
+        int span = 1;
+        while (!st.empty() && st.top().first <= p) {
+            span += st.top().second;
+            st.pop();
+        }
+        st.emplace(p, span);
+        res.push_back(span);
+    }
+    return res;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -653,6 +953,114 @@ int main() {
         }
     }
     return st.empty();
+}
+`,
+        },
+        {
+          id: 'c05-l03-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Trung bình trượt lấy phần nguyên bằng deque',
+          prompt: 'Cho luồng dữ liệu `nums` và kích thước cửa sổ `k ≥ 1`. Với mỗi phần tử `nums[i]` khi đi vào cửa sổ (chỉ giữ tối đa `k` phần tử gần nhất), hãy tính **trung bình cộng (chia lấy phần nguyên)** của các phần tử hiện đang nằm trong cửa sổ bằng `std::deque<int>`.\nViết hàm `vector<int> movingAverageFloor(const vector<int>& nums, int k)` đạt O(n).',
+          starter: `vector<int> movingAverageFloor(const vector<int>& nums, int k) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'cửa sổ kích thước 3', expr: 'movingAverageFloor({1, 10, 3, 5}, 3)', expect: '{1, 5, 4, 6}' },
+            { name: 'k = 1', expr: 'movingAverageFloor({7, 2, 9}, 1)', expect: '{7, 2, 9}' },
+            { name: 'mảng nhỏ hơn k', expr: 'movingAverageFloor({4, 6}, 5)', expect: '{4, 5}', hidden: true },
+          ],
+          hints: [
+            'Dùng deque<int> dq và long long winSum = 0.',
+            'Với mỗi x: dq.push_back(x); winSum += x; nếu dq.size() > k thì winSum -= dq.front(); dq.pop_front();',
+            'Đẩy static_cast<int>(winSum / dq.size()) vào mảng kết quả.',
+          ],
+          solution: `vector<int> movingAverageFloor(const vector<int>& nums, int k) {
+    deque<int> dq;
+    long long winSum = 0;
+    vector<int> res;
+    res.reserve(nums.size());
+    for (int x : nums) {
+        dq.push_back(x);
+        winSum += x;
+        if (static_cast<int>(dq.size()) > k) {
+            winSum -= dq.front();
+            dq.pop_front();
+        }
+        res.push_back(static_cast<int>(winSum / static_cast<long long>(dq.size())));
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c05-l03-e5',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Đoạn con dài nhất có hiệu max - min ≤ limit (2 Monotonic Deques)',
+          prompt: 'Cho mảng `nums` và số nguyên `limit ≥ 0`. Tìm độ dài **đoạn con liên tiếp dài nhất** sao cho hiệu tuyệt đối giữa hai phần tử bất kỳ trong đoạn (tức `max - min`) không vượt quá `limit`.\nViết hàm `int longestSubarrayLimit(const vector<int>& nums, int limit)` đạt **O(n)** bằng 2 `deque` (hoặc O(n log n) bằng `multiset`).',
+          starter: `int longestSubarrayLimit(const vector<int>& nums, int limit) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'longestSubarrayLimit({8, 2, 4, 7}, 4)', expect: '2' },
+            { name: 'ví dụ dài hơn', expr: 'longestSubarrayLimit({10, 1, 2, 4, 7, 2}, 5)', expect: '4' },
+            { name: 'limit bằng 0', expr: 'longestSubarrayLimit({4, 2, 2, 2, 4, 4, 2, 2}, 0)', expect: '3', hidden: true },
+          ],
+          hints: [
+            'Dùng 2 deque lưu chỉ số: maxDq giảm dần (front là max) và minDq tăng dần (front là min).',
+            'Khi nums[maxDq.front()] - nums[minDq.front()] > limit: tiến l++, và pop_front khỏi deque nào có front < l!',
+            'Cập nhật best = max(best, r - l + 1).',
+          ],
+          solution: `int longestSubarrayLimit(const vector<int>& nums, int limit) {
+    deque<int> maxDq, minDq;
+    int l = 0, best = 0;
+    for (int r = 0; r < static_cast<int>(nums.size()); ++r) {
+        while (!maxDq.empty() && nums[maxDq.back()] <= nums[r]) maxDq.pop_back();
+        while (!minDq.empty() && nums[minDq.back()] >= nums[r]) minDq.pop_back();
+        maxDq.push_back(r);
+        minDq.push_back(r);
+        while (nums[maxDq.front()] - nums[minDq.front()] > limit) {
+            if (maxDq.front() == l) maxDq.pop_front();
+            if (minDq.front() == l) minDq.pop_front();
+            l++;
+        }
+        best = max(best, r - l + 1);
+    }
+    return best;
+}
+`,
+        },
+        {
+          id: 'c05-l03-e6',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Tìm người chiến thắng vòng tròn (Josephus)',
+          prompt: 'Có `n` người chơi đánh số từ `1` tới `n` ngồi thành vòng tròn. Bắt đầu từ người `1`, mỗi lượt đếm đủ `k` người (kể cả người bắt đầu) rồi loại người thứ `k` khỏi vòng; lượt sau bắt đầu từ người kế tiếp. Trả về số hiệu người thắng cuộc cuối cùng.\nViết hàm `int findCircularWinner(int n, int k)`.',
+          starter: `int findCircularWinner(int n, int k) {
+    return 1;
+}
+`,
+          tests: [
+            { name: 'n = 5, k = 2', expr: 'findCircularWinner(5, 2)', expect: '3' },
+            { name: 'n = 6, k = 5', expr: 'findCircularWinner(6, 5)', expect: '1' },
+            { name: 'n = 1', expr: 'findCircularWinner(1, 3)', expect: '1', hidden: true },
+          ],
+          hints: [
+            'Cách 1 (Queue): đưa 1..n vào queue; mỗi lượt xoay k - 1 lần (lấy front đẩy về back), rồi pop bỏ người thứ k.',
+            'Cách 2 (Toán Josephus O(n)): ans = 0; for (int i = 2; i <= n; ++i) ans = (ans + k) % i; return ans + 1;',
+            'Cả hai cách đều chạy rất nhanh với n <= 500; công thức Josephus chạy được cả với n lớn!',
+          ],
+          solution: `int findCircularWinner(int n, int k) {
+    int ans = 0;
+    for (int i = 2; i <= n; ++i) {
+        ans = (ans + k) % i;
+    }
+    return ans + 1;
 }
 `,
         },

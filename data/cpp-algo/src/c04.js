@@ -166,7 +166,6 @@ int main() {
           id: 'c04-l01-e4',
           difficulty: 'easy',
           level: 2,
-          extra: true,
           title: 'Đếm số phần tử trong đoạn giá trị [L, R]',
           prompt: 'Cho mảng `nums` chưa sắp xếp và danh sách truy vấn `queries`, mỗi truy vấn gồm `{L, R}` (L ≤ R). Đếm xem trong `nums` có bao nhiêu phần tử nằm trong khoảng đóng `[L, R]`.\nViết hàm `vector<int> countInRanges(vector<int> nums, const vector<pair<int, int>>& queries)` chạy trong O((n + q) log n).',
           starter: `vector<int> countInRanges(vector<int> nums, const vector<pair<int, int>>& queries) {
@@ -193,6 +192,98 @@ int main() {
         res.push_back(static_cast<int>(it2 - it1));
     }
     return res;
+}
+`,
+        },
+        {
+          id: 'c04-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Chữ cái nhỏ nhất lớn hơn hẳn target',
+          prompt: 'Cho mảng ký tự `letters` đã sắp xếp không giảm và ký tự `target`. Tìm chữ cái nhỏ nhất trong `letters` **lớn hơn hẳn** `target`; nếu không có chữ cái nào như vậy, trả về chữ cái đầu tiên `letters[0]` (xoay vòng).\nViết hàm `char nextGreatestLetter(const vector<char>& letters, char target)` trong O(log n).',
+          starter: `char nextGreatestLetter(const vector<char>& letters, char target) {
+    return letters[0];
+}
+`,
+          tests: [
+            { name: 'tìm thấy ngay', expr: "nextGreatestLetter({'c', 'f', 'j'}, 'a')", expect: "'c'" },
+            { name: 'bỏ qua ký tự trùng target', expr: "nextGreatestLetter({'c', 'f', 'j'}, 'c')", expect: "'f'" },
+            { name: 'xoay vòng về đầu', expr: "nextGreatestLetter({'x', 'x', 'y', 'y'}, 'z')", expect: "'x'", hidden: true },
+          ],
+          hints: [
+            'Lớn hơn hẳn target chính xác là định nghĩa của upper_bound!',
+            'Gọi auto it = upper_bound(letters.begin(), letters.end(), target);.',
+            'Nếu it == letters.end() trả về letters[0], ngược lại trả *it.',
+          ],
+          solution: `char nextGreatestLetter(const vector<char>& letters, char target) {
+    auto it = upper_bound(letters.begin(), letters.end(), target);
+    return it == letters.end() ? letters[0] : *it;
+}
+`,
+        },
+        {
+          id: 'c04-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Kiểm tra số chính phương bằng Binary Search',
+          prompt: 'Cho số nguyên dương `num` (`1 ≤ num ≤ 2^31 - 1`). Không được dùng hàm thư viện `sqrt`, hãy kiểm tra xem `num` có phải là **số chính phương** (`x * x == num` với số nguyên `x`) hay không.\nViết hàm `bool isPerfectSquare(int num)` trong O(log(num)).',
+          starter: `bool isPerfectSquare(int num) {
+    return false;
+}
+`,
+          tests: [
+            { name: '16 là chính phương', expr: 'isPerfectSquare(16)', expect: 'true' },
+            { name: '14 không phải', expr: 'isPerfectSquare(14)', expect: 'false' },
+            { name: 'số lớn gần INT_MAX', expr: 'isPerfectSquare(2147395600)', expect: 'true', hidden: true },
+          ],
+          hints: [
+            'Tìm kiếm nhị phân trên đoạn [1, num] với kiểu long long cho lo, hi, mid.',
+            'Tính long long sq = mid * mid; so sánh với num.',
+            'Nếu sq == num trả true; sq < num thì lo = mid + 1; ngược lại hi = mid - 1.',
+          ],
+          solution: `bool isPerfectSquare(int num) {
+    long long lo = 1, hi = num;
+    while (lo <= hi) {
+        long long mid = lo + (hi - lo) / 2;
+        long long sq = mid * mid;
+        if (sq == num) return true;
+        if (sq < num) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return false;
+}
+`,
+        },
+        {
+          id: 'c04-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Phần tử xuất hiện 1 lần trong mảng đã sắp xếp (O(log n))',
+          prompt: 'Cho mảng số nguyên đã sắp xếp `nums`, trong đó mọi phần tử đều xuất hiện **đúng 2 lần**, trừ **đúng 1 phần tử** xuất hiện 1 lần. Hãy tìm phần tử duy nhất đó trong **O(log n)** thời gian và O(1) bộ nhớ phụ.\nViết hàm `int singleNonDuplicate(const vector<int>& nums)`.',
+          starter: `int singleNonDuplicate(const vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'lẻ ở bên trái', expr: 'singleNonDuplicate({1, 1, 2, 3, 3, 4, 4, 8, 8})', expect: '2' },
+            { name: 'lẻ ở bên phải', expr: 'singleNonDuplicate({3, 3, 7, 7, 10, 11, 11})', expect: '10' },
+            { name: '1 phần tử', expr: 'singleNonDuplicate({99})', expect: '99', hidden: true },
+          ],
+          hints: [
+            'Trước phần tử đơn lẻ, mọi cặp giống nhau bắt đầu ở chỉ số CHẴN (0-1, 2-3, 4-5). Sau phần tử đơn lẻ, cặp bắt đầu ở chỉ số LẺ!',
+            'Đặt lo = 0, hi = n - 1. Ép mid thành số chẵn bằng if (mid % 2 == 1) mid--;.',
+            'Nếu nums[mid] == nums[mid + 1] thì cặp vẫn nguyên vẹn -> phần tử lẻ nằm bên phải (lo = mid + 2); ngược lại hi = mid.',
+          ],
+          solution: `int singleNonDuplicate(const vector<int>& nums) {
+    int lo = 0, hi = static_cast<int>(nums.size()) - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (mid % 2 == 1) mid--;
+        if (nums[mid] == nums[mid + 1]) lo = mid + 2;
+        else hi = mid;
+    }
+    return nums[lo];
 }
 `,
         },
@@ -378,6 +469,110 @@ int main() {
         else r = mid;
     }
     return l;
+}
+`,
+        },
+        {
+          id: 'c04-l02-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Đỉnh của mảng núi (Peak Index in Mountain Array)',
+          prompt: 'Cho mảng `arr` (≥ 3 phần tử) có dạng một ngọn núi: tăng chặt tới một chỉ số đỉnh `i` rồi giảm chặt về cuối. Hãy tìm chỉ số đỉnh `i` đó trong **O(log n)**.\nViết hàm `int peakIndexInMountainArray(const vector<int>& arr)`.',
+          starter: `int peakIndexInMountainArray(const vector<int>& arr) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'đỉnh ở giữa', expr: 'peakIndexInMountainArray({0, 2, 5, 3, 1})', expect: '2' },
+            { name: '3 phần tử', expr: 'peakIndexInMountainArray({0, 1, 0})', expect: '1' },
+            { name: 'đỉnh lệch phải', expr: 'peakIndexInMountainArray({1, 3, 5, 7, 9, 4})', expect: '4', hidden: true },
+          ],
+          hints: [
+            'Đỉnh chắc chắn nằm trong [1, n - 2].',
+            'So sánh arr[mid] với arr[mid + 1].',
+            'Nếu arr[mid] < arr[mid + 1] thì đang đi lên -> lo = mid + 1; ngược lại hi = mid.',
+          ],
+          solution: `int peakIndexInMountainArray(const vector<int>& arr) {
+    int lo = 0, hi = static_cast<int>(arr.size()) - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (arr[mid] < arr[mid + 1]) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
+}
+`,
+        },
+        {
+          id: 'c04-l02-e5',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Tìm k phần tử gần x nhất trong mảng đã sắp xếp',
+          prompt: 'Cho mảng đã sắp xếp tăng dần `arr` và hai số nguyên `k, x`. Trả về `k` phần tử trong `arr` gần `x` nhất (sắp xếp kết quả tăng dần; nếu hai số cách `x` bằng nhau thì ưu tiên số nhỏ hơn).\nViết hàm `vector<int> findClosestElements(const vector<int>& arr, int k, int x)` đạt O(log(n - k) + k).',
+          starter: `vector<int> findClosestElements(const vector<int>& arr, int k, int x) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'gần số ở giữa', expr: 'findClosestElements({1, 2, 3, 4, 5}, 4, 3)', expect: '{1, 2, 3, 4}' },
+            { name: 'x nhỏ hơn mọi phần tử', expr: 'findClosestElements({1, 2, 3, 4, 5}, 4, -1)', expect: '{1, 2, 3, 4}' },
+            { name: 'ưu tiên số nhỏ khi hòa khoảng cách', expr: 'findClosestElements({1, 1, 2, 2, 2, 2, 2, 3, 3}, 3, 3)', expect: '{2, 3, 3}', hidden: true },
+          ],
+          hints: [
+            'Kết quả luôn là một cửa sổ liên tiếp độ dài k bắt đầu ở chỉ số left trong khoảng [0, n - k]!',
+            'So sánh hai đầu ứng viên cho cửa sổ bắt đầu ở mid: bên trái x - arr[mid] và bên phải ngoài cửa sổ arr[mid + k] - x.',
+            'Nếu x - arr[mid] > arr[mid + k] - x thì cửa sổ nên dịch phải (lo = mid + 1), ngược lại hi = mid.',
+          ],
+          solution: `vector<int> findClosestElements(const vector<int>& arr, int k, int x) {
+    int lo = 0, hi = static_cast<int>(arr.size()) - k;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (x - arr[mid] > arr[mid + k] - x) lo = mid + 1;
+        else hi = mid;
+    }
+    return vector<int>(arr.begin() + lo, arr.begin() + lo + k);
+}
+`,
+        },
+        {
+          id: 'c04-l02-e6',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Tìm kiếm trong mảng xoay vòng có phần tử trùng',
+          prompt: 'Cho mảng `nums` ban đầu sắp xếp không giảm rồi bị xoay vòng tại một điểm (có thể chứa **phần tử trùng lặp**), và giá trị `target`. Kiểm tra `target` có xuất hiện trong `nums` không.\nViết hàm `bool searchRotatedDup(const vector<int>& nums, int target)`.',
+          starter: `bool searchRotatedDup(const vector<int>& nums, int target) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'tìm thấy', expr: 'searchRotatedDup({2, 5, 6, 0, 0, 1, 2}, 0)', expect: 'true' },
+            { name: 'không tìm thấy', expr: 'searchRotatedDup({2, 5, 6, 0, 0, 1, 2}, 3)', expect: 'false' },
+            { name: 'nhiều số giống nhau hai đầu', expr: 'searchRotatedDup({1, 0, 1, 1, 1}, 0)', expect: 'true', hidden: true },
+          ],
+          hints: [
+            'Điểm kẹt khi có phần tử trùng là lúc nums[lo] == nums[mid] && nums[mid] == nums[hi]: không biết nửa nào được sắp xếp.',
+            'Trong trường hợp đó chỉ cần thu hẹp 2 đầu lo++; hi--; vì cả hai đều != target.',
+            'Ngược lại làm y hệt Search in Rotated Sorted Array: xác định nửa trái hay nửa phải đang tăng đều để loại bỏ một nửa.',
+          ],
+          solution: `bool searchRotatedDup(const vector<int>& nums, int target) {
+    int lo = 0, hi = static_cast<int>(nums.size()) - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (nums[mid] == target) return true;
+        if (nums[lo] == nums[mid] && nums[mid] == nums[hi]) {
+            lo++;
+            hi--;
+        } else if (nums[lo] <= nums[mid]) {
+            if (nums[lo] <= target && target < nums[mid]) hi = mid - 1;
+            else lo = mid + 1;
+        } else {
+            if (nums[mid] < target && target <= nums[hi]) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
+    return false;
 }
 `,
         },
@@ -642,6 +837,122 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c04-l03-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Xếp đồng xu thành bậc thang đầy đủ (Arranging Coins)',
+          prompt: 'Bạn có `n` đồng xu (`1 ≤ n ≤ 2^31 - 1`) muốn xếp thành các hàng bậc thang sao cho hàng thứ `i` (`1-based`) có đúng `i` đồng xu. Trả về tổng số hàng **đầy đủ** tối đa xếp được.\nViết hàm `int arrangeCoins(int n)` đạt O(log n) bằng Binary Search (tránh tràn `int`).',
+          starter: `int arrangeCoins(int n) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'n = 5 (được 2 hàng: 1+2=3)', expr: 'arrangeCoins(5)', expect: '2' },
+            { name: 'vừa khít 3 hàng', expr: 'arrangeCoins(6)', expect: '3' },
+            { name: 'n lớn tới INT_MAX', expr: 'arrangeCoins(2147483647)', expect: '65535', hidden: true },
+          ],
+          hints: [
+            'Để xây k hàng đầy đủ cần k * (k + 1) / 2 đồng xu.',
+            'Tìm k lớn nhất trong [1, n] sao cho 1LL * k * (k + 1) / 2 <= n.',
+            'Dùng biến long long cho lo, hi, mid để mid * (mid + 1) không tràn.',
+          ],
+          solution: `int arrangeCoins(int n) {
+    long long lo = 1, hi = n, ans = 0;
+    while (lo <= hi) {
+        long long mid = lo + (hi - lo) / 2;
+        long long need = mid * (mid + 1) / 2;
+        if (need <= n) {
+            ans = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return static_cast<int>(ans);
+}
+`,
+        },
+        {
+          id: 'c04-l03-e6',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Số ngày tối thiểu làm được m bó hoa',
+          prompt: 'Cho mảng `bloomDay` gồm `n` bông hoa (bông `i` nở vào ngày `bloomDay[i]`). Bạn cần kết `m` bó hoa, mỗi bó gồm **`k` bông liên tiếp nhau**. Trả về số ngày ít nhất phải chờ (hoặc `-1` nếu tổng số hoa nhỏ hơn `m × k`).\nViết hàm `int minDaysBouquets(const vector<int>& bloomDay, int m, int k)` dùng Binary Search on Answer.',
+          starter: `int minDaysBouquets(const vector<int>& bloomDay, int m, int k) {
+    return -1;
+}
+`,
+          tests: [
+            { name: 'ví dụ chuẩn', expr: 'minDaysBouquets({1, 10, 3, 10, 2}, 3, 1)', expect: '3' },
+            { name: 'không đủ hoa', expr: 'minDaysBouquets({1, 10, 3, 10, 2}, 3, 2)', expect: '-1' },
+            { name: 'cần bó 3 bông liên tiếp', expr: 'minDaysBouquets({7, 7, 7, 7, 12, 7, 7}, 2, 3)', expect: '12', hidden: true },
+          ],
+          hints: [
+            'Nếu 1LL * m * k > bloomDay.size() thì trả -1 ngay từ đầu (nhớ dùng 1LL tránh tràn int).',
+            'Viết hàm kiểm tra ok(day): duyệt bloomDay, đếm số bông nở liên tiếp (d <= day); cứ đủ k thì tăng số bó rồi reset đếm về 0 (nếu d > day thì reset về 0).',
+            'Nhị phân trong [min(bloomDay), max(bloomDay)] tìm ngày đầu tiên đạt >= m bó.',
+          ],
+          solution: `int minDaysBouquets(const vector<int>& bloomDay, int m, int k) {
+    if (1LL * m * k > static_cast<long long>(bloomDay.size())) return -1;
+    int lo = INT_MAX, hi = INT_MIN;
+    for (int d : bloomDay) { lo = min(lo, d); hi = max(hi, d); }
+    auto ok = [&](int day) {
+        int bouquets = 0, streak = 0;
+        for (int d : bloomDay) {
+            if (d <= day) {
+                if (++streak == k) { bouquets++; streak = 0; }
+            } else {
+                streak = 0;
+            }
+        }
+        return bouquets >= m;
+    };
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (ok(mid)) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+`,
+        },
+        {
+          id: 'c04-l03-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Số chia nhỏ nhất đạt tổng ≤ threshold',
+          prompt: 'Cho mảng số nguyên dương `nums` và `threshold` (`|nums| ≤ threshold`). Hãy tìm số nguyên dương `d` **nhỏ nhất** sao cho tổng các thương làm tròn lên `∑ ⌈nums[i] / d⌉ ≤ threshold`.\nViết hàm `int smallestDivisor(const vector<int>& nums, int threshold)` đạt O(n log(maxVal)).',
+          starter: `int smallestDivisor(const vector<int>& nums, int threshold) {
+    return 1;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'smallestDivisor({1, 2, 5, 9}, 6)', expect: '5' },
+            { name: 'cần chia nhỏ hẳn', expr: 'smallestDivisor({44, 22, 33, 11, 1}, 5)', expect: '44' },
+            { name: 'threshold rất lớn', expr: 'smallestDivisor({10, 20, 30}, 100)', expect: '1', hidden: true },
+          ],
+          hints: [
+            'Khi d tăng lên thì tổng thương giảm xuống -> tính đơn điệu!',
+            'Cộng dồn làm tròn lên số nguyên bằng (x + d - 1) / d (nhớ cộng bằng long long).',
+            'Nhị phân trên d trong [1, max(nums)] tìm d đầu tiên có tổng <= threshold.',
+          ],
+          solution: `int smallestDivisor(const vector<int>& nums, int threshold) {
+    int lo = 1, hi = 1;
+    for (int x : nums) hi = max(hi, x);
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        long long sum = 0;
+        for (int x : nums) sum += (x + mid - 1) / mid;
+        if (sum <= threshold) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -842,6 +1153,82 @@ int main() {
         return inv;
     };
     return solve(solve, 0, n - 1);
+}
+`,
+        },
+        {
+          id: 'c04-l04-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Lũy thừa nhanh chia dư (Binary Exponentiation)',
+          prompt: 'Cho `base ≥ 0`, `exp ≥ 0` (`exp ≤ 10^18`) và `mod ≥ 1` (`mod ≤ 10^9`). Tính `(base ^ exp) % mod` trong **O(log exp)** bằng Chia để trị / Lũy thừa nhị phân (nhớ `mod == 1` trả `0`).\nViết hàm `long long modPow(long long base, long long exp, long long mod)`.',
+          starter: `long long modPow(long long base, long long exp, long long mod) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '2^10 mod 1000', expr: 'modPow(2, 10, 1000)', expect: '24LL' },
+            { name: 'mũ 0', expr: 'modPow(12345, 0, 1000000007)', expect: '1LL' },
+            { name: 'số mũ cực lớn 10^15', expr: 'modPow(3, 1000000000000000LL, 1000000007)', expect: '468606845LL', hidden: true },
+          ],
+          hints: [
+            'Khởi tạo res = 1 % mod; base %= mod;',
+            'Trong khi exp > 0: nếu exp & 1 thì res = (res * base) % mod.',
+            'Sau đó luôn nhân đôi cơ số và chia đôi số mũ: base = (base * base) % mod; exp >>= 1;',
+          ],
+          solution: `long long modPow(long long base, long long exp, long long mod) {
+    long long res = 1 % mod;
+    base %= mod;
+    if (base < 0) base += mod;
+    while (exp > 0) {
+        if (exp & 1LL) res = (res * base) % mod;
+        base = (base * base) % mod;
+        exp >>= 1;
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c04-l04-e5',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Tổng đoạn con lớn nhất bằng Chia để trị (O(n log n))',
+          prompt: 'Cho mảng số nguyên `nums` (có thể chứa số âm, không rỗng). Tìm tổng lớn nhất của một đoạn con liên tiếp không rỗng bằng kỹ thuật **Chia để trị** (kết hợp nửa trái, nửa phải và đoạn vắt qua điểm `mid`).\nViết hàm `int maxSubarrayDC(const vector<int>& nums)`.',
+          starter: `int maxSubarrayDC(const vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ kinh điển', expr: 'maxSubarrayDC({-2, 1, -3, 4, -1, 2, 1, -5, 4})', expect: '6' },
+            { name: 'toàn số âm', expr: 'maxSubarrayDC({-5, -2, -9})', expect: '-2' },
+            { name: '1 phần tử', expr: 'maxSubarrayDC({7})', expect: '7', hidden: true },
+          ],
+          hints: [
+            'Hàm đệ quy solve(l, r): nếu l == r trả về nums[l].',
+            'Chia làm 2 nửa solve(l, mid) và solve(mid + 1, r).',
+            'Tính đoạn vắt ngang mid: duyệt từ mid xuống l lấy bestLeft (suffix max), từ mid + 1 lên r lấy bestRight (prefix max); đáp án qua giữa là bestLeft + bestRight.',
+          ],
+          solution: `int maxSubarrayDC(const vector<int>& nums) {
+    auto solve = [&](auto& self, int l, int r) -> int {
+        if (l == r) return nums[l];
+        int mid = l + (r - l) / 2;
+        int leftAns = self(self, l, mid);
+        int rightAns = self(self, mid + 1, r);
+        int sumL = 0, bestL = INT_MIN;
+        for (int i = mid; i >= l; --i) {
+            sumL += nums[i];
+            bestL = max(bestL, sumL);
+        }
+        int sumR = 0, bestR = INT_MIN;
+        for (int i = mid + 1; i <= r; ++i) {
+            sumR += nums[i];
+            bestR = max(bestR, sumR);
+        }
+        return max({leftAns, rightAns, bestL + bestR});
+    };
+    return solve(solve, 0, static_cast<int>(nums.size()) - 1);
 }
 `,
         },

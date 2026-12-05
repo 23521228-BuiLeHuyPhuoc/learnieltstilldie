@@ -137,6 +137,136 @@
       "Mỗi bước r: win[s[r] - 'a']++; nếu r >= k thì win[s[r - k] - 'a']--; nếu r >= k - 1 && win == need thì ghi r - k + 1."
      ],
      "solution": "vector<int> findAnagrams(const string& s, const string& p) {\n    int n = static_cast<int>(s.size()), k = static_cast<int>(p.size());\n    if (k == 0 || n < k) return {};\n    array<int, 26> need{}, win{};\n    for (char c : p) need[c - 'a']++;\n    vector<int> res;\n    for (int r = 0; r < n; ++r) {\n        win[s[r] - 'a']++;\n        if (r >= k) win[s[r - k] - 'a']--;\n        if (r >= k - 1 && win == need) res.push_back(r - k + 1);\n    }\n    return res;\n}\n"
+    },
+    {
+     "id": "c03-l01-e4",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Số nguyên âm tối đa trong cửa sổ độ dài k",
+     "prompt": "Cho chuỗi `s` chỉ gồm chữ cái thường và số nguyên `k` (`1 ≤ k ≤ |s|`). Tìm số lượng chữ cái nguyên âm (`a, e, i, o, u`) nhiều nhất trong bất kỳ chuỗi con liên tiếp nào độ dài `k`.\nViết hàm `int maxVowelsInWindow(const string& s, int k)` đạt O(n).",
+     "starter": "int maxVowelsInWindow(const string& s, int k) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ chuẩn",
+       "expr": "maxVowelsInWindow(\"abciiidef\", 3)",
+       "expect": "3"
+      },
+      {
+       "name": "toàn nguyên âm",
+       "expr": "maxVowelsInWindow(\"aeiou\", 2)",
+       "expect": "2"
+      },
+      {
+       "name": "không có nguyên âm",
+       "expr": "maxVowelsInWindow(\"rhythms\", 3)",
+       "expect": "0",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Viết lambda isVowel(char c) kiểm tra c == a/e/i/o/u.",
+      "Khi trượt r từ 0 tới n - 1: cộng isVowel(s[r]) vào biến cur.",
+      "Nếu r >= k thì trừ isVowel(s[r - k]); nếu r >= k - 1 thì cập nhật best = max(best, cur)."
+     ],
+     "solution": "int maxVowelsInWindow(const string& s, int k) {\n    auto isV = [](char c) { return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u'; };\n    int cur = 0, best = 0;\n    for (int r = 0; r < static_cast<int>(s.size()); ++r) {\n        if (isV(s[r])) cur++;\n        if (r >= k && isV(s[r - k])) cur--;\n        if (r >= k - 1) best = max(best, cur);\n    }\n    return best;\n}\n"
+    },
+    {
+     "id": "c03-l01-e5",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Chênh lệch nhỏ nhất giữa max và min của k phần tử",
+     "prompt": "Cho mảng điểm số `nums` và số nguyên `k` (`1 ≤ k ≤ n`). Chọn ra `k` phần tử bất kỳ sao cho hiệu giữa điểm cao nhất và thấp nhất trong nhóm `k` phần tử đó là nhỏ nhất.\nViết hàm `int minDiffKElements(vector<int> nums, int k)` trong O(n log n).",
+     "starter": "int minDiffKElements(vector<int> nums, int k) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "k = 2",
+       "expr": "minDiffKElements({9, 4, 1, 7}, 2)",
+       "expect": "2"
+      },
+      {
+       "name": "k = 1",
+       "expr": "minDiffKElements({90}, 1)",
+       "expect": "0"
+      },
+      {
+       "name": "k = 3 nhiều phần tử",
+       "expr": "minDiffKElements({10, 100, 300, 200, 1000, 20, 30}, 3)",
+       "expect": "20",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Để max - min nhỏ nhất, k phần tử được chọn chắc chắn nên đứng LIỀN NHAU sau khi sắp xếp tăng dần!",
+      "Sort mảng nums tăng dần.",
+      "Trượt cửa sổ cố định kích thước k: lấy min của nums[i + k - 1] - nums[i]."
+     ],
+     "solution": "int minDiffKElements(vector<int> nums, int k) {\n    sort(nums.begin(), nums.end());\n    int best = INT_MAX;\n    for (int i = 0; i + k <= static_cast<int>(nums.size()); ++i) {\n        best = min(best, nums[i + k - 1] - nums[i]);\n    }\n    return best == INT_MAX ? 0 : best;\n}\n"
+    },
+    {
+     "id": "c03-l01-e6",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Điểm tối đa khi rút k lá bài từ hai đầu (Maximum Points From Cards)",
+     "prompt": "Cho hàng bài `cardPoints` và số lượt rút `k`. Mỗi lượt bạn chỉ được rút 1 lá ở **đầu trái** hoặc **đầu phải** của hàng. Tìm tổng điểm lớn nhất sau đúng `k` lượt.\nViết hàm `int maxScoreCards(const vector<int>& cardPoints, int k)` đạt O(n).",
+     "starter": "int maxScoreCards(const vector<int>& cardPoints, int k) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "rút kết hợp hai đầu",
+       "expr": "maxScoreCards({1, 2, 3, 4, 5, 6, 1}, 3)",
+       "expect": "12"
+      },
+      {
+       "name": "rút toàn bộ hàng",
+       "expr": "maxScoreCards({9, 7, 7, 9, 7, 7, 9}, 7)",
+       "expect": "55"
+      },
+      {
+       "name": "hai đầu nhỏ hơn dãy liên tiếp ở đầu phải",
+       "expr": "maxScoreCards({1, 79, 80, 1, 1, 1, 200, 1}, 3)",
+       "expect": "202",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Rút k lá từ hai đầu <=> giữ lại ở giữa một ĐOẠN LIÊN TIẾP có độ dài (n - k) với tổng NHỎ NHẤT!",
+      "Tính tổng toàn mảng total và dùng cửa sổ kích thước cố định w = n - k tìm minWinSum.",
+      "Nếu w == 0 trả total; ngược lại trả total - minWinSum."
+     ],
+     "solution": "int maxScoreCards(const vector<int>& cardPoints, int k) {\n    int n = static_cast<int>(cardPoints.size());\n    int total = 0;\n    for (int x : cardPoints) total += x;\n    int w = n - k;\n    if (w <= 0) return total;\n    int win = 0, minWin = INT_MAX;\n    for (int r = 0; r < n; ++r) {\n        win += cardPoints[r];\n        if (r >= w) win -= cardPoints[r - w];\n        if (r >= w - 1) minWin = min(minWin, win);\n    }\n    return total - minWin;\n}\n"
+    },
+    {
+     "id": "c03-l01-e7",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Tổng lớn nhất của đoạn độ dài k toàn số phân biệt",
+     "prompt": "Cho mảng số nguyên dương `nums` và số `k`. Tìm tổng lớn nhất của một đoạn con liên tiếp độ dài đúng `k` mà **mọi phần tử trong đoạn đôi một khác nhau** (nếu không có đoạn nào thỏa thì trả về `0`).\nViết hàm `long long maxDistinctSubarraySum(const vector<int>& nums, int k)` đạt O(n).",
+     "starter": "long long maxDistinctSubarraySum(const vector<int>& nums, int k) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ có phần tử trùng",
+       "expr": "maxDistinctSubarraySum({1, 5, 4, 2, 9, 9, 9}, 3)",
+       "expect": "15LL"
+      },
+      {
+       "name": "không đoạn nào hợp lệ",
+       "expr": "maxDistinctSubarraySum({4, 4, 4}, 3)",
+       "expect": "0LL"
+      },
+      {
+       "name": "giá trị lớn vượt int",
+       "expr": "maxDistinctSubarraySum({1000000000, 1000000001, 1000000002}, 3)",
+       "expect": "3000000003LL",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Dùng cửa sổ cố định k kết hợp unordered_map<int, int> cnt và long long curSum.",
+      "Khi phần tử ở r - k rời khỏi cửa sổ: trừ khỏi curSum và giảm cnt[nums[r - k]]; nếu về 0 thì erase!",
+      "Khi r >= k - 1 && static_cast<int>(cnt.size()) == k thì mọi phần tử đều phân biệt -> cập nhật best."
+     ],
+     "solution": "long long maxDistinctSubarraySum(const vector<int>& nums, int k) {\n    unordered_map<int, int> cnt;\n    long long cur = 0, best = 0;\n    for (int r = 0; r < static_cast<int>(nums.size()); ++r) {\n        cur += nums[r];\n        cnt[nums[r]]++;\n        if (r >= k) {\n            int out = nums[r - k];\n            cur -= out;\n            if (--cnt[out] == 0) cnt.erase(out);\n        }\n        if (r >= k - 1 && static_cast<int>(cnt.size()) == k) {\n            best = max(best, cur);\n        }\n    }\n    return best;\n}\n"
     }
    ],
    "quiz": [
@@ -351,6 +481,104 @@
       "Số đoạn hợp lệ kết thúc tại r là (r - l + 1). Cộng vào ans!"
      ],
      "solution": "int numSubarrayProductLessThanK(const vector<int>& nums, int k) {\n    if (k <= 1) return 0;\n    long long prod = 1;\n    int l = 0, ans = 0;\n    for (int r = 0; r < static_cast<int>(nums.size()); ++r) {\n        prod *= nums[r];\n        while (prod >= k && l <= r) {\n            prod /= nums[l++];\n        }\n        ans += (r - l + 1);\n    }\n    return ans;\n}\n"
+    },
+    {
+     "id": "c03-l02-e5",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Đoạn con dài nhất có tổng ≤ k (mảng số dương)",
+     "prompt": "Cho mảng số nguyên **dương** `nums` và số nguyên `k ≥ 0`. Tìm độ dài lớn nhất của một đoạn con liên tiếp có tổng các phần tử `≤ k`.\nViết hàm `int longestSubarrayAtMostK(const vector<int>& nums, int k)` đạt O(n).",
+     "starter": "int longestSubarrayAtMostK(const vector<int>& nums, int k) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ cơ bản",
+       "expr": "longestSubarrayAtMostK({3, 1, 2, 7, 4, 2, 1, 1, 5}, 8)",
+       "expect": "4"
+      },
+      {
+       "name": "mọi phần tử > k",
+       "expr": "longestSubarrayAtMostK({5, 6, 7}, 4)",
+       "expect": "0"
+      },
+      {
+       "name": "cả mảng đều hợp lệ",
+       "expr": "longestSubarrayAtMostK({1, 2, 3}, 10)",
+       "expect": "3",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Đặt l = 0, sum = 0, best = 0.",
+      "Với mỗi r: sum += nums[r]; while (sum > k && l <= r) sum -= nums[l++];",
+      "Cập nhật best = max(best, r - l + 1)."
+     ],
+     "solution": "int longestSubarrayAtMostK(const vector<int>& nums, int k) {\n    long long sum = 0;\n    int l = 0, best = 0;\n    for (int r = 0; r < static_cast<int>(nums.size()); ++r) {\n        sum += nums[r];\n        while (sum > k && l <= r) sum -= nums[l++];\n        best = max(best, r - l + 1);\n    }\n    return best;\n}\n"
+    },
+    {
+     "id": "c03-l02-e6",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Dãy số 1 dài nhất sau khi xóa đúng 1 phần tử",
+     "prompt": "Cho mảng nhị phân `nums` (chỉ gồm `0` và `1`). Bạn **bắt buộc phải xóa đúng 1 phần tử** khỏi mảng. Tìm độ dài dãy các số `1` liên tiếp dài nhất còn lại.\nViết hàm `int longestSubarrayAfterDeleteOne(const vector<int>& nums)` trong O(n).",
+     "starter": "int longestSubarrayAfterDeleteOne(const vector<int>& nums) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "bỏ 1 số 0 ở giữa",
+       "expr": "longestSubarrayAfterDeleteOne({0, 1, 1, 1, 0, 1, 1, 0, 1})",
+       "expect": "5"
+      },
+      {
+       "name": "toàn số 1 phải xóa 1 phần tử",
+       "expr": "longestSubarrayAfterDeleteOne({1, 1, 1})",
+       "expect": "2"
+      },
+      {
+       "name": "toàn số 0",
+       "expr": "longestSubarrayAfterDeleteOne({0, 0, 0})",
+       "expect": "0",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Bài toán quy về tìm cửa sổ dài nhất chứa tối đa 1 số 0!",
+      "Trong cửa sổ [l..r] có <= 1 số 0, nếu ta bỏ đi 1 phần tử (ưu tiên bỏ số 0 đó hoặc bất kỳ số 1 nào nếu không có số 0) thì độ dài còn lại luôn là r - l!",
+      "Chỉ cần cập nhật best = max(best, r - l)."
+     ],
+     "solution": "int longestSubarrayAfterDeleteOne(const vector<int>& nums) {\n    int l = 0, zeros = 0, best = 0;\n    for (int r = 0; r < static_cast<int>(nums.size()); ++r) {\n        if (nums[r] == 0) zeros++;\n        while (zeros > 1) {\n            if (nums[l++] == 0) zeros--;\n        }\n        best = max(best, r - l);\n    }\n    return best;\n}\n"
+    },
+    {
+     "id": "c03-l02-e7",
+     "difficulty": "medium",
+     "level": 3,
+     "extra": true,
+     "title": "Số bước ít nhất giảm x về 0 bằng xóa hai đầu",
+     "prompt": "Cho mảng số nguyên dương `nums` và số nguyên `x`. Mỗi bước bạn được xóa phần tử ở **đầu trái** hoặc **đầu phải** của `nums` và trừ giá trị đó khỏi `x`. Trả về số bước **ít nhất** để `x` về đúng `0` (hoặc `-1` nếu không thể).\nViết hàm `int minOpsReduceToZero(const vector<int>& nums, int x)` đạt O(n).",
+     "starter": "int minOpsReduceToZero(const vector<int>& nums, int x) {\n    return -1;\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ chuẩn",
+       "expr": "minOpsReduceToZero({1, 1, 4, 2, 3}, 5)",
+       "expect": "2"
+      },
+      {
+       "name": "không thể về 0",
+       "expr": "minOpsReduceToZero({5, 6, 7, 8, 9}, 4)",
+       "expect": "-1"
+      },
+      {
+       "name": "xóa hết hoặc nhiều bước",
+       "expr": "minOpsReduceToZero({3, 2, 20, 1, 1, 3}, 10)",
+       "expect": "5",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Đổi góc nhìn: tổng phần bị xóa ở hai đầu bằng x <=> đoạn liên tiếp CÒN LẠI ở giữa có tổng bằng target = total - x!",
+      "Nếu target < 0 trả -1 ngay; nếu target == 0 thì phải xóa cả n phần tử.",
+      "Dùng cửa sổ trượt tìm độ dài maxLen lớn nhất của đoạn giữa có tổng == target, đáp án là n - maxLen."
+     ],
+     "solution": "int minOpsReduceToZero(const vector<int>& nums, int x) {\n    long long total = 0;\n    for (int v : nums) total += v;\n    long long target = total - x;\n    if (target < 0) return -1;\n    int n = static_cast<int>(nums.size());\n    if (target == 0) return n;\n    long long cur = 0;\n    int l = 0, maxLen = -1;\n    for (int r = 0; r < n; ++r) {\n        cur += nums[r];\n        while (cur > target && l <= r) cur -= nums[l++];\n        if (cur == target) maxLen = max(maxLen, r - l + 1);\n    }\n    return maxLen == -1 ? -1 : n - maxLen;\n}\n"
     }
    ],
    "quiz": [
@@ -523,6 +751,104 @@
       "Khi cnt.size() > 2: giảm cnt[fruits[l]], nếu bằng 0 thì erase(fruits[l]), rồi l++."
      ],
      "solution": "int totalFruit(const vector<int>& fruits) {\n    unordered_map<int, int> cnt;\n    int l = 0, best = 0;\n    for (int r = 0; r < static_cast<int>(fruits.size()); ++r) {\n        cnt[fruits[r]]++;\n        while (cnt.size() > 2) {\n            if (--cnt[fruits[l]] == 0) cnt.erase(fruits[l]);\n            l++;\n        }\n        best = max(best, r - l + 1);\n    }\n    return best;\n}\n"
+    },
+    {
+     "id": "c03-l03-e4",
+     "difficulty": "easy",
+     "level": 1,
+     "title": "Đếm chuỗi con độ dài 3 toàn ký tự khác nhau",
+     "prompt": "Cho chuỗi `s`. Một chuỗi con độ dài `3` được gọi là \"đẹp\" nếu cả 3 ký tự của nó **đôi một khác nhau**. Đếm số lượng chuỗi con đẹp độ dài `3` trong `s` (tính cả các vị trí trùng nội dung nhưng khác vị trí xuất phát).\nViết hàm `int countGoodSubstrings3(const string& s)` đạt O(n).",
+     "starter": "int countGoodSubstrings3(const string& s) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ 1",
+       "expr": "countGoodSubstrings3(\"xyzzaz\")",
+       "expect": "1"
+      },
+      {
+       "name": "nhiều chuỗi hợp lệ",
+       "expr": "countGoodSubstrings3(\"aababcabc\")",
+       "expect": "4"
+      },
+      {
+       "name": "chuỗi ngắn < 3",
+       "expr": "countGoodSubstrings3(\"ab\")",
+       "expect": "0",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Duyệt i từ 0 tới (int)s.size() - 3.",
+      "Với mỗi bộ 3 s[i], s[i+1], s[i+2], chỉ cần kiểm tra: s[i] != s[i+1] && s[i] != s[i+2] && s[i+1] != s[i+2].",
+      "Nhớ kiểm tra s.size() < 3 để tránh underflow size_t!"
+     ],
+     "solution": "int countGoodSubstrings3(const string& s) {\n    int n = static_cast<int>(s.size()), ans = 0;\n    for (int i = 0; i + 2 < n; ++i) {\n        if (s[i] != s[i + 1] && s[i] != s[i + 2] && s[i + 1] != s[i + 2]) ans++;\n    }\n    return ans;\n}\n"
+    },
+    {
+     "id": "c03-l03-e5",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Chuỗi con dài nhất có tối đa k ký tự phân biệt",
+     "prompt": "Cho chuỗi `s` và số nguyên `k ≥ 0`. Tìm độ dài **chuỗi con liên tiếp** dài nhất chứa **tối đa `k` ký tự phân biệt**.\nViết hàm `int longestAtMostKDistinct(const string& s, int k)` trong O(n).",
+     "starter": "int longestAtMostKDistinct(const string& s, int k) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "k = 2",
+       "expr": "longestAtMostKDistinct(\"eceba\", 2)",
+       "expect": "3"
+      },
+      {
+       "name": "k = 1",
+       "expr": "longestAtMostKDistinct(\"aa\", 1)",
+       "expect": "2"
+      },
+      {
+       "name": "k = 0",
+       "expr": "longestAtMostKDistinct(\"abc\", 0)",
+       "expect": "0",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Nếu k == 0 trả 0 ngay.",
+      "Dùng array<int, 256> cnt{} và biến distinct đếm số ký tự có cnt[c] > 0.",
+      "Khi distinct > k, giảm cnt[s[l]], nếu về 0 thì distinct--, rồi l++."
+     ],
+     "solution": "int longestAtMostKDistinct(const string& s, int k) {\n    if (k <= 0) return 0;\n    array<int, 256> cnt{};\n    int l = 0, distinct = 0, best = 0;\n    for (int r = 0; r < static_cast<int>(s.size()); ++r) {\n        unsigned char rc = static_cast<unsigned char>(s[r]);\n        if (cnt[rc]++ == 0) distinct++;\n        while (distinct > k) {\n            unsigned char lc = static_cast<unsigned char>(s[l++]);\n            if (--cnt[lc] == 0) distinct--;\n        }\n        best = max(best, r - l + 1);\n    }\n    return best;\n}\n"
+    },
+    {
+     "id": "c03-l03-e6",
+     "difficulty": "medium",
+     "level": 2,
+     "extra": true,
+     "title": "Đếm chuỗi con chứa đủ 3 ký tự a, b, c",
+     "prompt": "Cho chuỗi `s` chỉ gồm các chữ cái `'a'`, `'b'`, `'c'`. Đếm tổng số chuỗi con liên tiếp chứa **ít nhất 1 lần mỗi chữ cái** `'a'`, `'b'`, và `'c'`.\nViết hàm `long long countSubstringsABC(const string& s)` đạt O(n).",
+     "starter": "long long countSubstringsABC(const string& s) {\n    return 0;\n}\n",
+     "tests": [
+      {
+       "name": "ví dụ 1",
+       "expr": "countSubstringsABC(\"abcabc\")",
+       "expect": "10LL"
+      },
+      {
+       "name": "ví dụ ngắn",
+       "expr": "countSubstringsABC(\"aaacb\")",
+       "expect": "3LL"
+      },
+      {
+       "name": "thiếu ký tự",
+       "expr": "countSubstringsABC(\"aabb\")",
+       "expect": "0LL",
+       "hidden": true
+      }
+     ],
+     "hints": [
+      "Mở rộng cửa sổ [l..r] sao cho luôn chứa đủ 3 ký tự.",
+      "Trong khi cả 3 ký tự đều có cnt > 0: thu hẹp l++ để đẩy l về sát biên nhỏ nhất mà bên ngoài vẫn hợp lệ.",
+      "Hoặc hay hơn nữa: nhớ vị trí xuất hiện cuối cùng last[0..2] của a/b/c — tại bước r, số chuỗi con hợp lệ kết thúc ở r là 1 + min({last[0], last[1], last[2]}) (nếu cả 3 >= 0)!"
+     ],
+     "solution": "long long countSubstringsABC(const string& s) {\n    int last[3] = {-1, -1, -1};\n    long long ans = 0;\n    for (int i = 0; i < static_cast<int>(s.size()); ++i) {\n        last[s[i] - 'a'] = i;\n        int m = min({last[0], last[1], last[2]});\n        if (m >= 0) ans += m + 1;\n    }\n    return ans;\n}\n"
     }
    ],
    "quiz": [

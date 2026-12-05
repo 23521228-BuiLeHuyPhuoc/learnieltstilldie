@@ -218,6 +218,143 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c02-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tìm chỉ số cân bằng (Find Pivot Index)',
+          prompt: 'Cho mảng `nums`. Tìm chỉ số nhỏ nhất `i` sao cho tổng các phần tử bên trái `nums[0..i-1]` bằng đúng tổng các phần tử bên phải `nums[i+1..n-1]` (mảng rỗng một bên có tổng `0`). Nếu không có, trả về `-1`.\nViết hàm `int pivotIndex(const vector<int>& nums)` đạt O(n) thời gian, O(1) bộ nhớ phụ.',
+          starter: `int pivotIndex(const vector<int>& nums) {
+    return -1;
+}
+`,
+          tests: [
+            { name: 'cân bằng ở giữa', expr: 'pivotIndex({1, 7, 3, 6, 5, 6})', expect: '3' },
+            { name: 'không có điểm cân bằng', expr: 'pivotIndex({1, 2, 3})', expect: '-1' },
+            { name: 'cân bằng ở chỉ số 0', expr: 'pivotIndex({2, 1, -1})', expect: '0' },
+            { name: 'trả chỉ số nhỏ nhất', expr: 'pivotIndex({0, 0, 0})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Tính trước total = tổng toàn bộ mảng.',
+            'Duyệt i từ trái qua phải, giữ biến leftSum; khi đó rightSum = total - leftSum - nums[i].',
+            'Nếu leftSum == total - leftSum - nums[i] thì trả về i ngay!',
+          ],
+          solution: `int pivotIndex(const vector<int>& nums) {
+    long long total = 0;
+    for (int x : nums) total += x;
+    long long leftSum = 0;
+    for (int i = 0; i < static_cast<int>(nums.size()); ++i) {
+        if (leftSum == total - leftSum - nums[i]) return i;
+        leftSum += nums[i];
+    }
+    return -1;
+}
+`,
+        },
+        {
+          id: 'c02-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Độ cao lớn nhất trên hành trình (Highest Altitude)',
+          prompt: 'Một người đi xe đạp bắt đầu ở độ cao `0`. Mảng `gain` độ dài `n` lưu mức chênh lệch độ cao ở mỗi chặng (có thể âm hoặc dương). Trả về độ cao lớn nhất đạt được tại bất kỳ điểm nào (kể cả điểm xuất phát `0`).\nViết hàm `int largestAltitude(const vector<int>& gain)` trong O(n).',
+          starter: `int largestAltitude(const vector<int>& gain) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ có lên xuống', expr: 'largestAltitude({-5, 1, 5, 0, -7})', expect: '1' },
+            { name: 'toàn xuống dốc', expr: 'largestAltitude({-4, -3, -2, -1, 4, 3, 2})', expect: '0' },
+            { name: 'lên đều', expr: 'largestAltitude({3, 2, 5})', expect: '10', hidden: true },
+          ],
+          hints: [
+            'Độ cao tại mỗi điểm chính là Prefix Sum của mảng gain tính từ 0.',
+            'Khởi tạo cur = 0, best = 0; ở mỗi bước g: cur += g; best = max(best, cur);',
+            'Trả về best.',
+          ],
+          solution: `int largestAltitude(const vector<int>& gain) {
+    int cur = 0, best = 0;
+    for (int g : gain) {
+        cur += g;
+        best = max(best, cur);
+    }
+    return best;
+}
+`,
+        },
+        {
+          id: 'c02-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Đếm dãy con có tổng chia hết cho k',
+          prompt: 'Cho mảng số nguyên `nums` (có thể âm) và số nguyên dương `k`. Đếm số lượng dãy con liên tiếp không rỗng có tổng chia hết cho `k`.\nViết hàm `int subarraysDivByK(const vector<int>& nums, int k)` đạt O(n).',
+          starter: `int subarraysDivByK(const vector<int>& nums, int k) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ chuẩn', expr: 'subarraysDivByK({4, 5, 0, -2, -3, 1}, 5)', expect: '7' },
+            { name: 'số âm chia hết', expr: 'subarraysDivByK({-1, 2, 9}, 2)', expect: '2' },
+            { name: 'không có dãy nào', expr: 'subarraysDivByK({5}, 9)', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Tổng đoạn [l..r] chia hết cho k khi pref[r] và pref[l - 1] có CÙNG số dư khi chia k!',
+            'Trong C++, số âm chia dư % ra kết quả âm — chuẩn hóa bằng: int rem = ((pref % k) + k) % k.',
+            'Dùng vector<int> cnt(k, 0); cnt[0] = 1; mỗi bước ans += cnt[rem]++;',
+          ],
+          solution: `int subarraysDivByK(const vector<int>& nums, int k) {
+    vector<int> cnt(k, 0);
+    cnt[0] = 1;
+    long long pref = 0;
+    int ans = 0;
+    for (int x : nums) {
+        pref += x;
+        int rem = static_cast<int>(((pref % k) + k) % k);
+        ans += cnt[rem]++;
+    }
+    return ans;
+}
+`,
+        },
+        {
+          id: 'c02-l01-e8',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Truy vấn tổng hình chữ nhật trên ma trận (Prefix Sum 2D)',
+          prompt: 'Cho ma trận `grid` kích thước `m × n` và danh sách truy vấn `queries`, mỗi truy vấn gồm `{r1, c1, r2, c2}` (`0 ≤ r1 ≤ r2 < m`, `0 ≤ c1 ≤ c2 < n`). Tính tổng các phần tử trong hình chữ nhật từ `(r1, c1)` tới `(r2, c2)` cho mỗi truy vấn.\nViết hàm `vector<int> rangeSum2D(const vector<vector<int>>& grid, const vector<vector<int>>& queries)` đạt O(mn + q).',
+          starter: `vector<int> rangeSum2D(const vector<vector<int>>& grid, const vector<vector<int>>& queries) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ma trận 3x3 nhiều truy vấn', expr: 'rangeSum2D({{3, 0, 1}, {5, 6, 3}, {1, 2, 0}}, {{0, 0, 1, 1}, {1, 1, 2, 2}, {0, 2, 2, 2}})', expect: '{14, 11, 4}' },
+            { name: 'truy vấn 1 ô', expr: 'rangeSum2D({{-1, 5}}, {{0, 0, 0, 0}, {0, 0, 0, 1}})', expect: '{-1, 4}' },
+            { name: 'toàn ma trận', expr: 'rangeSum2D({{1, 2}, {3, 4}}, {{0, 0, 1, 1}})', expect: '{10}', hidden: true },
+          ],
+          hints: [
+            'Dựng bảng pref kích thước (m + 1) x (n + 1) toàn 0 với công thức: pref[r+1][c+1] = grid[r][c] + pref[r][c+1] + pref[r+1][c] - pref[r][c].',
+            'Tổng hình chữ nhật [r1..r2][c1..c2] theo nguyên lý bao hàm - loại trừ:',
+            'pref[r2 + 1][c2 + 1] - pref[r1][c2 + 1] - pref[r2 + 1][c1] + pref[r1][c1].',
+          ],
+          solution: `vector<int> rangeSum2D(const vector<vector<int>>& grid, const vector<vector<int>>& queries) {
+    int m = static_cast<int>(grid.size()), n = m ? static_cast<int>(grid[0].size()) : 0;
+    vector<vector<int>> p(m + 1, vector<int>(n + 1, 0));
+    for (int r = 0; r < m; ++r) {
+        for (int c = 0; c < n; ++c) {
+            p[r + 1][c + 1] = grid[r][c] + p[r][c + 1] + p[r + 1][c] - p[r][c];
+        }
+    }
+    vector<int> ans;
+    ans.reserve(queries.size());
+    for (const auto& q : queries) {
+        int r1 = q[0], c1 = q[1], r2 = q[2], c2 = q[3];
+        ans.push_back(p[r2 + 1][c2 + 1] - p[r1][c2 + 1] - p[r2 + 1][c1] + p[r1][c1]);
+    }
+    return ans;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -428,6 +565,138 @@ int main() {
         r = j;
     }
     return w;
+}
+`,
+        },
+        {
+          id: 'c02-l02-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Xóa mọi phần tử bằng val tại chỗ (Remove Element)',
+          prompt: 'Cho mảng `nums` và số nguyên `val`. Hãy loại bỏ tại chỗ mọi phần tử bằng `val` và trả về số phần tử còn lại `k` sao cho `k` phần tử đầu của `nums` là các phần tử giữ lại.\nViết hàm `int removeElement(vector<int>& nums, int val)` đạt O(n) thời gian, O(1) bộ nhớ phụ.',
+          starter: `int removeElement(vector<int>& nums, int val) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: '[&]{ vector<int> a = {3, 2, 2, 3}; int k = removeElement(a, 3); return vector<int>(a.begin(), a.begin() + k); }()', expect: '{2, 2}' },
+            { name: 'nhiều số khớp', expr: '[&]{ vector<int> a = {0, 1, 2, 2, 3, 0, 4, 2}; int k = removeElement(a, 2); return vector<int>(a.begin(), a.begin() + k); }()', expect: '{0, 1, 3, 0, 4}', compare: 'unordered' },
+            { name: 'xóa hết mảng', expr: '[&]{ vector<int> a = {5, 5}; int k = removeElement(a, 5); return vector<int>(a.begin(), a.begin() + k); }()', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Dùng con trỏ ghi w = 0 và con trỏ đọc r từ 0 tới n - 1.',
+            'Nếu nums[r] != val thì gán nums[w++] = nums[r].',
+            'Kết thúc vòng lặp trả về w.',
+          ],
+          solution: `int removeElement(vector<int>& nums, int val) {
+    int w = 0;
+    for (int r = 0; r < static_cast<int>(nums.size()); ++r) {
+        if (nums[r] != val) nums[w++] = nums[r];
+    }
+    return w;
+}
+`,
+        },
+        {
+          id: 'c02-l02-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Bình phương của mảng đã sắp xếp (Squares of Sorted Array)',
+          prompt: 'Cho mảng `nums` đã sắp xếp **không giảm** (có cả số âm và dương). Trả về mảng gồm bình phương của từng phần tử cũng được sắp xếp không giảm — yêu cầu đạt **O(n)** bằng hai con trỏ (không dùng `sort`).\nViết hàm `vector<int> sortedSquares(const vector<int>& nums)`.',
+          starter: `vector<int> sortedSquares(const vector<int>& nums) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'có số âm và dương', expr: 'sortedSquares({-4, -1, 0, 3, 10})', expect: '{0, 1, 9, 16, 100}' },
+            { name: 'toàn số âm', expr: 'sortedSquares({-7, -3, 2, 3, 11})', expect: '{4, 9, 9, 49, 121}' },
+            { name: '1 phần tử âm', expr: 'sortedSquares({-5})', expect: '{25}', hidden: true },
+          ],
+          hints: [
+            'Bình phương lớn nhất luôn nằm ở một trong hai đầu mảng (`|nums[l]|` hoặc `|nums[r]|`)!',
+            'Đặt l = 0, r = n - 1 và điền mảng kết quả từ cuối về đầu (pos = n - 1 xuống 0).',
+            'Nếu |nums[l]| > |nums[r]| thì điền nums[l]*nums[l] và l++, ngược lại điền nums[r]*nums[r] và r--.',
+          ],
+          solution: `vector<int> sortedSquares(const vector<int>& nums) {
+    int n = static_cast<int>(nums.size());
+    vector<int> res(n);
+    int l = 0, r = n - 1, pos = n - 1;
+    while (l <= r) {
+        int lv = nums[l] * nums[l], rv = nums[r] * nums[r];
+        if (lv > rv) { res[pos--] = lv; l++; }
+        else { res[pos--] = rv; r--; }
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c02-l02-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Giữ tối đa 2 bản sao trong mảng đã sắp xếp (Remove Duplicates II)',
+          prompt: 'Cho mảng đã sắp xếp không giảm `nums`. Xóa trùng lặp tại chỗ sao cho mỗi giá trị xuất hiện **tối đa 2 lần**, giữ nguyên thứ tự tương đối và trả về độ dài mới `k`.\nViết hàm `int removeDuplicatesII(vector<int>& nums)` đạt O(n) thời gian, O(1) bộ nhớ.',
+          starter: `int removeDuplicatesII(vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: '[&]{ vector<int> a = {1, 1, 1, 2, 2, 3}; int k = removeDuplicatesII(a); return vector<int>(a.begin(), a.begin() + k); }()', expect: '{1, 1, 2, 2, 3}' },
+            { name: 'nhiều đoạn lặp dài', expr: '[&]{ vector<int> a = {0, 0, 1, 1, 1, 1, 2, 3, 3}; int k = removeDuplicatesII(a); return vector<int>(a.begin(), a.begin() + k); }()', expect: '{0, 0, 1, 1, 2, 3, 3}' },
+            { name: 'mảng <= 2 phần tử', expr: '[&]{ vector<int> a = {4, 4}; int k = removeDuplicatesII(a); return vector<int>(a.begin(), a.begin() + k); }()', expect: '{4, 4}', hidden: true },
+          ],
+          hints: [
+            'Mở rộng cực gọn từ khuôn mẫu Remove Duplicates: so sánh phần tử đang đọc x với nums[w - 2]!',
+            'Nếu w < 2 || x != nums[w - 2] thì chắc chắn x chưa xuất hiện đủ 2 lần ở đầu mảng -> gán nums[w++] = x.',
+            'Nếu n <= 2 trả về n luôn.',
+          ],
+          solution: `int removeDuplicatesII(vector<int>& nums) {
+    int w = 0;
+    for (int x : nums) {
+        if (w < 2 || x != nums[w - 2]) {
+            nums[w++] = x;
+        }
+    }
+    return w;
+}
+`,
+        },
+        {
+          id: 'c02-l02-e8',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Phân vùng quanh pivot giữ nguyên thứ tự tương đối',
+          prompt: 'Cho mảng `nums` và giá trị `pivot`. Hãy sắp xếp lại mảng sao cho mọi phần tử `< pivot` đứng trước, tiếp theo là mọi phần tử `== pivot`, cuối cùng là mọi phần tử `> pivot` — đồng thời **giữ nguyên thứ tự tương đối** ban đầu trong từng nhóm.\nViết hàm `vector<int> pivotArray(const vector<int>& nums, int pivot)` đạt O(n).',
+          starter: `vector<int> pivotArray(const vector<int>& nums, int pivot) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ví dụ 3 nhóm', expr: 'pivotArray({9, 12, 5, 10, 14, 3, 10}, 10)', expect: '{9, 5, 3, 10, 10, 12, 14}' },
+            { name: 'có số âm', expr: 'pivotArray({-3, 4, 3, 2}, 2)', expect: '{-3, 2, 4, 3}' },
+            { name: 'tất cả bằng pivot', expr: 'pivotArray({5, 5, 5}, 5)', expect: '{5, 5, 5}', hidden: true },
+          ],
+          hints: [
+            'Đếm trước số phần tử < pivot (lessCnt) và == pivot (eqCnt) để biết vị trí bắt đầu chính xác của từng nhóm.',
+            'Đặt ba con trỏ ghi: iLess = 0, iEq = lessCnt, iGreater = lessCnt + eqCnt.',
+            'Duyệt lại nums một lần nữa và điền vào mảng res ở đúng vị trí tương ứng để bảo toàn thứ tự.',
+          ],
+          solution: `vector<int> pivotArray(const vector<int>& nums, int pivot) {
+    int lessCnt = 0, eqCnt = 0;
+    for (int x : nums) {
+        if (x < pivot) lessCnt++;
+        else if (x == pivot) eqCnt++;
+    }
+    vector<int> res(nums.size());
+    int il = 0, ie = lessCnt, ig = lessCnt + eqCnt;
+    for (int x : nums) {
+        if (x < pivot) res[il++] = x;
+        else if (x == pivot) res[ie++] = x;
+        else res[ig++] = x;
+    }
+    return res;
 }
 `,
         },
@@ -667,6 +936,107 @@ int main() {
         }
     }
     return ans;
+}
+`,
+        },
+        {
+          id: 'c02-l03-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Two Sum II trên mảng đã sắp xếp (0-based)',
+          prompt: 'Cho mảng số nguyên `nums` đã sắp xếp **không giảm** và số `target`. Tìm 2 chỉ số khác nhau `0 ≤ i < j < n` sao cho `nums[i] + nums[j] == target` (bảo đảm luôn có duy nhất 1 nghiệm).\nViết hàm `vector<int> twoSumSorted(const vector<int>& nums, int target)` trong O(n) thời gian, O(1) bộ nhớ phụ.',
+          starter: `vector<int> twoSumSorted(const vector<int>& nums, int target) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ví dụ cơ bản', expr: 'twoSumSorted({2, 7, 11, 15}, 9)', expect: '{0, 1}' },
+            { name: 'có số âm', expr: 'twoSumSorted({-4, -1, 0, 3, 5}, -1)', expect: '{0, 3}' },
+            { name: '2 phần tử trùng nhau', expr: 'twoSumSorted({3, 3}, 6)', expect: '{0, 1}', hidden: true },
+          ],
+          hints: [
+            'Đặt l = 0, r = nums.size() - 1.',
+            'Tính long long sum = (long long)nums[l] + nums[r].',
+            'Nếu sum == target trả {l, r}; nếu sum < target tăng l++; ngược lại giảm r--.',
+          ],
+          solution: `vector<int> twoSumSorted(const vector<int>& nums, int target) {
+    int l = 0, r = static_cast<int>(nums.size()) - 1;
+    while (l < r) {
+        long long s = static_cast<long long>(nums[l]) + nums[r];
+        if (s == target) return {l, r};
+        if (s < target) l++;
+        else r--;
+    }
+    return {};
+}
+`,
+        },
+        {
+          id: 'c02-l03-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Kiểm tra dãy con không liên tiếp (Is Subsequence)',
+          prompt: 'Cho hai chuỗi `s` và `t`. Trả về `true` nếu `s` là **dãy con** của `t` (tức có thể thu được `s` bằng cách xóa bỏ một số ký tự của `t` mà không đổi thứ tự các ký tự còn lại).\nViết hàm `bool isSubsequence(const string& s, const string& t)` bằng hai con trỏ trong O(|s| + |t|).',
+          starter: `bool isSubsequence(const string& s, const string& t) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'là dãy con', expr: 'isSubsequence("abc", "ahbgdc")', expect: 'true' },
+            { name: 'không phải dãy con', expr: 'isSubsequence("axc", "ahbgdc")', expect: 'false' },
+            { name: 's rỗng', expr: 'isSubsequence("", "ahbgdc")', expect: 'true', hidden: true },
+          ],
+          hints: [
+            'Đặt con trỏ i = 0 trên s, j = 0 trên t.',
+            'Khi s[i] == t[j] thì tăng cả i++ và j++; ngược lại chỉ tăng j++.',
+            'Cuối vòng lặp kiểm tra i == s.size().',
+          ],
+          solution: `bool isSubsequence(const string& s, const string& t) {
+    size_t i = 0, j = 0;
+    while (i < s.size() && j < t.size()) {
+        if (s[i] == t[j]) i++;
+        j++;
+    }
+    return i == s.size();
+}
+`,
+        },
+        {
+          id: 'c02-l03-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Tổng ba số gần target nhất (3Sum Closest)',
+          prompt: 'Cho mảng `nums` (≥ 3 phần tử) và số nguyên `target`. Tìm tổng của 3 phần tử ở 3 vị trí phân biệt sao cho tổng đó **gần `target` nhất** (bảo đảm chỉ có 1 đáp án duy nhất).\nViết hàm `int threeSumClosest(vector<int> nums, int target)` đạt O(n²).',
+          starter: `int threeSumClosest(vector<int> nums, int target) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'lệch 1 đơn vị', expr: 'threeSumClosest({-1, 2, 1, -4}, 1)', expect: '2' },
+            { name: 'toàn số 0', expr: 'threeSumClosest({0, 0, 0}, 1)', expect: '0' },
+            { name: 'khớp chính xác target', expr: 'threeSumClosest({1, 2, 4, 8, 16}, 14)', expect: '14', hidden: true },
+          ],
+          hints: [
+            'Sắp xếp nums tăng dần.',
+            'Cố định i từ 0 tới n - 3, rồi dùng hai con trỏ l = i + 1, r = n - 1 cho 2 số còn lại.',
+            'Nếu |sum - target| < |best - target| thì cập nhật best = sum; nếu sum < target thì l++, nếu sum > target thì r--, còn bằng nhau thì trả về luôn!',
+          ],
+          solution: `int threeSumClosest(vector<int> nums, int target) {
+    sort(nums.begin(), nums.end());
+    int n = static_cast<int>(nums.size());
+    int best = nums[0] + nums[1] + nums[2];
+    for (int i = 0; i < n - 2; ++i) {
+        int l = i + 1, r = n - 1;
+        while (l < r) {
+            int s = nums[i] + nums[l] + nums[r];
+            if (abs(s - target) < abs(best - target)) best = s;
+            if (s < target) l++;
+            else if (s > target) r--;
+            else return s;
+        }
+    }
+    return best;
 }
 `,
         },

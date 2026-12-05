@@ -177,7 +177,7 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
   const cur = JSON.parse(fs.readFileSync(curPath, 'utf8'));
   assert.strictEqual(cur.parts.length, 3);
   assert.strictEqual(cur.chapters.length, 10);
-  let totalLessons = 0, easyCount = 0, medCount = 0;
+  let totalLessons = 0, easyCount = 0, medCount = 0, quizCount = 0;
   for (const ch of cur.chapters) {
     assert.strictEqual(ch.ready, true, ch.id + ' phải ready');
     totalLessons += (ch.lessons || []).length;
@@ -186,14 +186,27 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
     const chData = JSON.parse(fs.readFileSync(lp, 'utf8'));
     assert.ok(chData.project && chData.project.id === ch.id + '-project');
     assert.strictEqual(chData.project.difficulty, 'medium');
+    assert.notStrictEqual(chData.project.extra, true, chData.project.id + ' là bài chốt chương nên phải bắt buộc');
     medCount++;
     for (const l of chData.lessons || []) {
-      assert.ok(Array.isArray(l.exercises) && l.exercises.length >= 2);
-      assert.ok(Array.isArray(l.quiz) && l.quiz.length >= 2);
+      assert.ok(Array.isArray(l.exercises) && l.exercises.length >= 5, l.id + ' phải có ít nhất 5 bài tập');
+      assert.ok(Array.isArray(l.quiz) && l.quiz.length >= 3, l.id + ' phải có ít nhất 3 quiz');
+      quizCount += l.quiz.length;
       for (const ex of l.exercises) {
         if (ex.difficulty === 'medium') medCount++;
-        else if (ex.difficulty === 'easy') easyCount++;
-        else assert.fail(ex.id + ' difficulty không hợp lệ: ' + ex.difficulty);
+        else if (ex.difficulty === 'easy') {
+          assert.notStrictEqual(ex.extra, true, ex.id + ' là bài easy nên phải bắt buộc (không extra)');
+          easyCount++;
+        } else {
+          assert.fail(ex.id + ' difficulty không hợp lệ: ' + ex.difficulty);
+        }
+      }
+      if (l.id === 'c01-l04') {
+        assert.strictEqual(l.exercises.length, 9, 'c01-l04 phải có đủ 9 bài set/multiset/map');
+        const easyMandatory = l.exercises.filter(e => e.difficulty === 'easy' && !e.extra);
+        const medExtra = l.exercises.filter(e => e.difficulty === 'medium' && e.extra === true);
+        assert.strictEqual(easyMandatory.length, 5, 'c01-l04 phải có 5 bài easy bắt buộc');
+        assert.strictEqual(medExtra.length, 4, 'c01-l04 phải có 4 bài medium luyện thêm');
       }
     }
     const rawJson = JSON.stringify(chData);
@@ -204,8 +217,10 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
       assert.ok(vt.visible.length >= 1, ex.id + ' phải có ít nhất 1 test case mẫu hiện cho người học');
     }
   }
-  assert.strictEqual(totalLessons, 33);
-  assert.ok(easyCount >= 35 && medCount >= 80, `Cần cân bằng Easy (${easyCount}) và Medium (${medCount})`);
+  assert.strictEqual(totalLessons, 34);
+  assert.strictEqual(quizCount, 102);
+  assert.strictEqual(easyCount + medCount, 250, `Tổng số bài (${easyCount + medCount}) phải bằng 250`);
+  assert.ok(easyCount >= 95 && medCount >= 145, `Cần cân bằng Easy (${easyCount}) và Medium (${medCount})`);
 });
 
 t('cppAlgoVisibleTests tách đúng test mẫu hiện/ẩn cho cả expr và io', () => {

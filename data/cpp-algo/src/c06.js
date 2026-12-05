@@ -173,7 +173,6 @@ int main() {
           id: 'c06-l01-e4',
           difficulty: 'easy',
           level: 1,
-          extra: true,
           title: 'Xóa nút trùng lặp trong danh sách đã sắp xếp',
           prompt: 'Cho danh sách liên kết đã sắp xếp tăng dần. Xóa các nút trùng giá trị sao cho mỗi giá trị chỉ xuất hiện đúng 1 lần.\nViết hàm `ListNode* deleteDuplicatesList(ListNode* head)`.',
           starter: `ListNode* deleteDuplicatesList(ListNode* head) {
@@ -197,6 +196,147 @@ int main() {
         else cur = cur->next;
     }
     return head;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Chuyển Linked List nhị phân thành số nguyên',
+          prompt: 'Cho danh sách liên kết không rỗng `head` biểu diễn các bit `0` và `1` của một số nhị phân (bit có trọng số lớn nhất đứng ở `head`). Trả về giá trị thập phân của số đó.\nViết hàm `int binaryListToInt(ListNode* head)`.',
+          starter: `int binaryListToInt(ListNode* head) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '101 -> 5', expr: 'binaryListToInt(makeList({1, 0, 1}))', expect: '5' },
+            { name: 'bit 0 duy nhất', expr: 'binaryListToInt(makeList({0}))', expect: '0' },
+            { name: 'chuỗi dài hơn', expr: 'binaryListToInt(makeList({1, 0, 0, 1, 0, 0, 1}))', expect: '73', hidden: true },
+          ],
+          hints: [
+            'Duyệt từ đầu tới cuối danh sách: mỗi bước dịch trái giá trị hiện có 1 bit rồi cộng bit mới.',
+            'ans = (ans << 1) | head->val;',
+            'Tiến head = head->next.',
+          ],
+          solution: `int binaryListToInt(ListNode* head) {
+    int ans = 0;
+    while (head) {
+        ans = (ans << 1) | head->val;
+        head = head->next;
+    }
+    return ans;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Lọc giữ các nút có giá trị > x bằng Dummy Node',
+          prompt: 'Cho danh sách `head` và số nguyên `x`. Hãy giữ lại các nút có `val > x` theo đúng thứ tự ban đầu (loại bỏ các nút `≤ x`) và trả về danh sách mới.\nViết hàm `ListNode* filterGreaterNodes(ListNode* head, int x)`.',
+          starter: `ListNode* filterGreaterNodes(ListNode* head, int x) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'lọc hỗn hợp', expr: 'filterGreaterNodes(makeList({1, 6, 3, 8, 2, 9}), 4)', expect: 'makeList({6, 8, 9})' },
+            { name: 'xóa toàn bộ nút', expr: 'filterGreaterNodes(makeList({1, 2, 3}), 5)', expect: 'nullptr' },
+            { name: 'danh sách rỗng', expr: 'filterGreaterNodes(nullptr, 0)', expect: 'nullptr', hidden: true },
+          ],
+          hints: [
+            'Tạo ListNode dummy(0, head); đặt ListNode* cur = &dummy.',
+            'Trong khi cur->next != nullptr: nếu cur->next->val <= x thì nối tắt cur->next = cur->next->next; ngược lại mới tiến cur = cur->next.',
+            'Trả về dummy.next.',
+          ],
+          solution: `ListNode* filterGreaterNodes(ListNode* head, int x) {
+    ListNode dummy(0, head);
+    ListNode* cur = &dummy;
+    while (cur->next) {
+        if (cur->next->val <= x) cur->next = cur->next->next;
+        else cur = cur->next;
+    }
+    return dummy.next;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Xóa sạch mọi giá trị bị lặp trong Linked List (Remove Duplicates II)',
+          prompt: 'Cho danh sách liên kết **đã sắp xếp** `head`. Hãy xóa **tất cả các nút** thuộc bất kỳ giá trị nào xuất hiện từ 2 lần trở lên, chỉ giữ lại những giá trị **duy nhất**.\nVí dụ: `{1, 2, 3, 3, 4, 4, 5}` → `{1, 2, 5}`.\nViết hàm `ListNode* deleteAllDuplicates(ListNode* head)`.',
+          starter: `ListNode* deleteAllDuplicates(ListNode* head) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'xóa nhóm lặp ở giữa', expr: 'deleteAllDuplicates(makeList({1, 2, 3, 3, 4, 4, 5}))', expect: 'makeList({1, 2, 5})' },
+            { name: 'xóa nhóm lặp ngay đầu', expr: 'deleteAllDuplicates(makeList({1, 1, 1, 2, 3}))', expect: 'makeList({2, 3})' },
+            { name: 'xóa sạch về rỗng', expr: 'deleteAllDuplicates(makeList({2, 2, 4, 4}))', expect: 'nullptr', hidden: true },
+          ],
+          hints: [
+            'Dùng ListNode dummy(0, head); prev = &dummy; cur = head.',
+            'Khi cur->next && cur->val == cur->next->val: nhảy qua mọi nút có cùng giá trị v = cur->val rồi nối prev->next = cur.',
+            'Ngược lại khi cur duy nhất: prev = cur; cur = cur->next.',
+          ],
+          solution: `ListNode* deleteAllDuplicates(ListNode* head) {
+    ListNode dummy(0, head);
+    ListNode* prev = &dummy;
+    ListNode* cur = head;
+    while (cur) {
+        if (cur->next && cur->val == cur->next->val) {
+            int dup = cur->val;
+            while (cur && cur->val == dup) cur = cur->next;
+            prev->next = cur;
+        } else {
+            prev = cur;
+            cur = cur->next;
+        }
+    }
+    return dummy.next;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e8',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Phân vùng Linked List quanh giá trị x (Partition List)',
+          prompt: 'Cho danh sách liên kết `head` và giá trị `x`. Hãy sắp xếp lại các nút sao cho mọi nút có giá trị **`< x`** đứng trước mọi nút **`≥ x`**, đồng thời **giữ nguyên thứ tự tương đối** ban đầu trong mỗi nửa.\nViết hàm `ListNode* partitionList(ListNode* head, int x)`.',
+          starter: `ListNode* partitionList(ListNode* head, int x) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'partitionList(makeList({1, 4, 3, 2, 5, 2}), 3)', expect: 'makeList({1, 2, 2, 4, 3, 5})' },
+            { name: '2 phần tử đảo chỗ', expr: 'partitionList(makeList({2, 1}), 2)', expect: 'makeList({1, 2})' },
+            { name: 'danh sách rỗng', expr: 'partitionList(nullptr, 5)', expect: 'nullptr', hidden: true },
+          ],
+          hints: [
+            'Tạo hai danh sách phụ với 2 Dummy Node: lowDummy và highDummy!',
+            'Duyệt head: nếu head->val < x thì gắn vào tailLow; ngược lại gắn vào tailHigh.',
+            'Cuối vòng lặp nhớ ngắt đuôi tailHigh->next = nullptr (tránh chu trình!), rồi nối tailLow->next = highDummy.next.',
+          ],
+          solution: `ListNode* partitionList(ListNode* head, int x) {
+    ListNode lowDummy(0), highDummy(0);
+    ListNode* low = &lowDummy;
+    ListNode* high = &highDummy;
+    while (head) {
+        if (head->val < x) {
+            low->next = head;
+            low = low->next;
+        } else {
+            high->next = head;
+            high = high->next;
+        }
+        head = head->next;
+    }
+    high->next = nullptr;
+    low->next = highDummy.next;
+    return lowDummy.next;
 }
 `,
         },
@@ -429,6 +569,145 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c06-l02-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Xóa nút giữa của danh sách liên kết',
+          prompt: 'Cho danh sách liên kết `head`. Nút giữa được định nghĩa là nút ở vị trí `⌊n / 2⌋` (`0-based`). Hãy xóa nút giữa đó và trả về `head` mới (nếu danh sách chỉ có ≤ 1 nút thì trả `nullptr`).\nViết hàm `ListNode* deleteMiddleNode(ListNode* head)`.',
+          starter: `ListNode* deleteMiddleNode(ListNode* head) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'số nút lẻ', expr: 'deleteMiddleNode(makeList({1, 3, 4, 7, 1, 2, 6}))', expect: 'makeList({1, 3, 4, 1, 2, 6})' },
+            { name: 'số nút chẵn (4 nút xóa vị trí 2)', expr: 'deleteMiddleNode(makeList({1, 2, 3, 4}))', expect: 'makeList({1, 2, 4})' },
+            { name: '2 nút xóa nút 2', expr: 'deleteMiddleNode(makeList({2, 1}))', expect: 'makeList({2})' },
+            { name: '1 nút', expr: 'deleteMiddleNode(makeList({5}))', expect: 'nullptr', hidden: true },
+          ],
+          hints: [
+            'Nếu !head || !head->next thì trả nullptr ngay.',
+            'Cho slow = head, fast = head->next->next để khi fast kết thúc, slow dừng NGAY TRƯỚC nút giữa!',
+            'Sau vòng while (fast && fast->next) chỉ việc slow->next = slow->next->next.',
+          ],
+          solution: `ListNode* deleteMiddleNode(ListNode* head) {
+    if (!head || !head->next) return nullptr;
+    ListNode* slow = head;
+    ListNode* fast = head->next->next;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    slow->next = slow->next->next;
+    return head;
+}
+`,
+        },
+        {
+          id: 'c06-l02-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Lấy giá trị nút thứ k tính từ cuối (1 lượt duyệt)',
+          prompt: 'Cho danh sách liên kết `head` có ít nhất `k` nút (`k ≥ 1`). Trả về giá trị của nút đứng thứ `k` tính từ cuối danh sách (`k = 1` là nút cuối cùng) chỉ trong **1 lượt duyệt** bằng hai con trỏ.\nViết hàm `int kthFromEnd(ListNode* head, int k)`.',
+          starter: `int kthFromEnd(ListNode* head, int k) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'k = 2 từ cuối', expr: 'kthFromEnd(makeList({10, 20, 30, 40, 50}), 2)', expect: '40' },
+            { name: 'k = 1 là nút cuối', expr: 'kthFromEnd(makeList({7, 8, 9}), 1)', expect: '9' },
+            { name: 'k = độ dài là head', expr: 'kthFromEnd(makeList({4, 5, 6}), 3)', expect: '4', hidden: true },
+          ],
+          hints: [
+            'Cho con trỏ fast đi trước đúng k bước.',
+            'Sau đó cho cả slow = head và fast cùng tiến 1 bước một lần cho tới khi fast == nullptr.',
+            'Lúc đó slow đang đứng đúng tại nút thứ k tính từ cuối -> trả slow->val.',
+          ],
+          solution: `int kthFromEnd(ListNode* head, int k) {
+    ListNode* fast = head;
+    ListNode* slow = head;
+    for (int i = 0; i < k && fast; ++i) fast = fast->next;
+    while (fast) {
+        slow = slow->next;
+        fast = fast->next;
+    }
+    return slow ? slow->val : 0;
+}
+`,
+        },
+        {
+          id: 'c06-l02-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Hoán đổi từng cặp nút kề nhau (Swap Nodes in Pairs)',
+          prompt: 'Cho danh sách liên kết `head`. Hãy hoán đổi vị trí từng cặp 2 nút kề nhau (hoán đổi liên kết con trỏ, không sửa giá trị `val` bên trong nút).\nVí dụ: `{1, 2, 3, 4}` → `{2, 1, 4, 3}`.\nViết hàm `ListNode* swapPairs(ListNode* head)`.',
+          starter: `ListNode* swapPairs(ListNode* head) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'số nút chẵn', expr: 'swapPairs(makeList({1, 2, 3, 4}))', expect: 'makeList({2, 1, 4, 3})' },
+            { name: 'số nút lẻ giữ nút cuối', expr: 'swapPairs(makeList({1, 2, 3}))', expect: 'makeList({2, 1, 3})' },
+            { name: '0 hoặc 1 nút', expr: 'swapPairs(makeList({9}))', expect: 'makeList({9})', hidden: true },
+          ],
+          hints: [
+            'Dùng ListNode dummy(0, head); prev = &dummy.',
+            'Khi prev->next && prev->next->next: đặt a = prev->next, b = a->next.',
+            'Đảo 3 mũi tên: a->next = b->next; b->next = a; prev->next = b; rồi tiến prev = a.',
+          ],
+          solution: `ListNode* swapPairs(ListNode* head) {
+    ListNode dummy(0, head);
+    ListNode* prev = &dummy;
+    while (prev->next && prev->next->next) {
+        ListNode* a = prev->next;
+        ListNode* b = a->next;
+        a->next = b->next;
+        b->next = a;
+        prev->next = b;
+        prev = a;
+    }
+    return dummy.next;
+}
+`,
+        },
+        {
+          id: 'c06-l02-e8',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Xoay phải danh sách liên kết k bước (Rotate List)',
+          prompt: 'Cho danh sách `head` và số nguyên không âm `k` (`k` có thể lớn hơn độ dài danh sách `n`). Hãy xoay danh sách sang phải đúng `k` vị trí.\nVí dụ: `{1, 2, 3, 4, 5}, k = 2` → `{4, 5, 1, 2, 3}`.\nViết hàm `ListNode* rotateRightList(ListNode* head, int k)`.',
+          starter: `ListNode* rotateRightList(ListNode* head, int k) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'xoay 2 bước', expr: 'rotateRightList(makeList({1, 2, 3, 4, 5}), 2)', expect: 'makeList({4, 5, 1, 2, 3})' },
+            { name: 'k lớn hơn độ dài', expr: 'rotateRightList(makeList({0, 1, 2}), 4)', expect: 'makeList({2, 0, 1})' },
+            { name: 'k chia hết cho n', expr: 'rotateRightList(makeList({1, 2}), 2)', expect: 'makeList({1, 2})', hidden: true },
+          ],
+          hints: [
+            'Đo độ dài n và tìm con trỏ tail ở cuối danh sách; rút gọn k %= n (nếu k == 0 trả về head luôn).',
+            'Nối tail->next = head để thành vòng tròn tạm thời!',
+            'Đi thêm (n - k) bước từ tail để tới đuôi mới newTail; head mới là newTail->next; rồi cắt newTail->next = nullptr.',
+          ],
+          solution: `ListNode* rotateRightList(ListNode* head, int k) {
+    if (!head || !head->next || k == 0) return head;
+    int n = 1;
+    ListNode* tail = head;
+    while (tail->next) { tail = tail->next; n++; }
+    k %= n;
+    if (k == 0) return head;
+    tail->next = head;
+    ListNode* newTail = tail;
+    for (int i = 0; i < n - k; ++i) newTail = newTail->next;
+    ListNode* newHead = newTail->next;
+    newTail->next = nullptr;
+    return newHead;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -610,6 +889,129 @@ int main() {
         tail = tail->next;
     }
     tail->next = l1 ? l1 : l2;
+    return dummy.next;
+}
+`,
+        },
+        {
+          id: 'c06-l03-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tổng lớn nhất của hai nút đối xứng (Maximum Twin Sum)',
+          prompt: 'Cho danh sách `head` có độ dài `n` **chẵn** (`n ≥ 2`). Nút thứ `i` và nút thứ `(n - 1 - i)` gọi là một cặp sinh đôi đối xứng. Tìm giá trị lớn nhất của tổng một cặp sinh đôi trong **O(n)** thời gian và **O(1)** bộ nhớ phụ.\nViết hàm `int maxTwinSum(ListNode* head)`.',
+          starter: `int maxTwinSum(ListNode* head) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '4 nút', expr: 'maxTwinSum(makeList({5, 4, 2, 1}))', expect: '6' },
+            { name: '4 nút khác', expr: 'maxTwinSum(makeList({4, 2, 2, 3}))', expect: '7' },
+            { name: '2 nút', expr: 'maxTwinSum(makeList({1, 100000}))', expect: '100001', hidden: true },
+          ],
+          hints: [
+            'Tìm nút giữa bằng slow/fast (với n chẵn: while (fast && fast->next) thì slow dừng ngay đầu nửa sau).',
+            'Đảo ngược nửa sau từ slow trở đi được danh sách rev.',
+            'Duyệt song song head và rev, lấy max của head->val + rev->val.',
+          ],
+          solution: `int maxTwinSum(ListNode* head) {
+    ListNode* slow = head;
+    ListNode* fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    ListNode* prev = nullptr;
+    while (slow) {
+        ListNode* nx = slow->next;
+        slow->next = prev;
+        prev = slow;
+        slow = nx;
+    }
+    int best = 0;
+    while (prev) {
+        best = max(best, head->val + prev->val);
+        head = head->next;
+        prev = prev->next;
+    }
+    return best;
+}
+`,
+        },
+        {
+          id: 'c06-l03-e5',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Chèn nút ƯCLN vào giữa mọi cặp nút kề nhau',
+          prompt: 'Cho danh sách liên kết gồm các số nguyên dương `head`. Giữa mỗi cặp hai nút kề nhau có giá trị `a` và `b`, hãy chèn thêm một `new ListNode(gcd(a, b))` vào giữa chúng.\nViết hàm `ListNode* insertGcdNodes(ListNode* head)`.',
+          starter: `ListNode* insertGcdNodes(ListNode* head) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'ví dụ 4 nút', expr: 'insertGcdNodes(makeList({18, 6, 10, 3}))', expect: 'makeList({18, 6, 6, 2, 10, 1, 3})' },
+            { name: '1 nút không đổi', expr: 'insertGcdNodes(makeList({7}))', expect: 'makeList({7})' },
+            { name: 'hai nút giống nhau', expr: 'insertGcdNodes(makeList({12, 12}))', expect: 'makeList({12, 12, 12})', hidden: true },
+          ],
+          hints: [
+            'C++17 đã có sẵn std::gcd(a, b) trong <numeric> (hoặc tự viết hàm Euclid 2 dòng).',
+            'Duyệt cur = head trong khi cur && cur->next.',
+            'Tạo nút gNode = new ListNode(gcd(cur->val, cur->next->val), cur->next); nối cur->next = gNode; rồi nhảy cur = gNode->next!',
+          ],
+          solution: `ListNode* insertGcdNodes(ListNode* head) {
+    ListNode* cur = head;
+    while (cur && cur->next) {
+        int g = std::gcd(cur->val, cur->next->val);
+        ListNode* mid = new ListNode(g, cur->next);
+        cur->next = mid;
+        cur = mid->next;
+    }
+    return head;
+}
+`,
+        },
+        {
+          id: 'c06-l03-e6',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Đảo ngược từng nhóm k nút (Reverse Nodes in k-Group)',
+          prompt: 'Cho danh sách `head` và số nguyên dương `k`. Hãy đảo ngược từng nhóm liên tiếp gồm `k` nút; nếu đoạn cuối cùng còn ít hơn `k` nút thì **giữ nguyên thứ tự**.\nVí dụ: `{1, 2, 3, 4, 5}, k = 2` → `{2, 1, 4, 3, 5}`; `{1, 2, 3, 4, 5}, k = 3` → `{3, 2, 1, 4, 5}`.\nViết hàm `ListNode* reverseKGroup(ListNode* head, int k)`.',
+          starter: `ListNode* reverseKGroup(ListNode* head, int k) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'k = 2', expr: 'reverseKGroup(makeList({1, 2, 3, 4, 5}), 2)', expect: 'makeList({2, 1, 4, 3, 5})' },
+            { name: 'k = 3', expr: 'reverseKGroup(makeList({1, 2, 3, 4, 5}), 3)', expect: 'makeList({3, 2, 1, 4, 5})' },
+            { name: 'k = 1 giữ nguyên', expr: 'reverseKGroup(makeList({1, 2}), 1)', expect: 'makeList({1, 2})', hidden: true },
+          ],
+          hints: [
+            'Dùng ListNode dummy(0, head); groupPrev = &dummy.',
+            'Kiểm tra còn đủ k nút không bằng cách cho con trỏ kth tiến k bước từ groupPrev; nếu nullptr thì break!',
+            'Lưu groupNext = kth->next, đảo đoạn [groupPrev->next .. kth] nối đuôi vào groupNext, rồi cập nhật groupPrev về nút đầu cũ của nhóm vừa đảo.',
+          ],
+          solution: `ListNode* reverseKGroup(ListNode* head, int k) {
+    if (!head || k <= 1) return head;
+    ListNode dummy(0, head);
+    ListNode* groupPrev = &dummy;
+    while (true) {
+        ListNode* kth = groupPrev;
+        for (int i = 0; i < k && kth; ++i) kth = kth->next;
+        if (!kth) break;
+        ListNode* groupNext = kth->next;
+        ListNode* prev = groupNext;
+        ListNode* cur = groupPrev->next;
+        while (cur != groupNext) {
+            ListNode* nx = cur->next;
+            cur->next = prev;
+            prev = cur;
+            cur = nx;
+        }
+        ListNode* tailOfGroup = groupPrev->next;
+        groupPrev->next = kth;
+        groupPrev = tailOfGroup;
+    }
     return dummy.next;
 }
 `,

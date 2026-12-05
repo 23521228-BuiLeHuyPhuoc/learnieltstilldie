@@ -1,4 +1,4 @@
-/* Xưởng Thuật toán C++ · Lộ trình đầy đủ (3 Phần · 10 Chương · 33 Bài học).
+/* Xưởng Thuật toán C++ · Lộ trình đầy đủ (3 Phần · 10 Chương · 34 Bài học).
    Mọi chương c01–c10 đều chạy code C++17 và chấm bằng g++ ngay trong Trạm học.
    Thứ tự bài là thứ tự kiến thức: bài tập Easy → Medium, có 3 gợi ý, lời giải mẫu và thử thách tổng hợp cuối chương. */
 'use strict';
@@ -16,7 +16,8 @@ module.exports = {
       lessons: [
         'Big-O, giới hạn thời gian & tránh tràn số (long long)',
         'vector, string, const & và std::sort với comparator',
-        'unordered_map, unordered_set, map và set',
+        'unordered_map & unordered_set (Bảng băm O(1))',
+        'std::set, std::multiset và std::map (Cây có thứ tự O(log n))',
       ],
     },
     {

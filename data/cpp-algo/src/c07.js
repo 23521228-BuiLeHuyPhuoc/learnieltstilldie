@@ -165,6 +165,98 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c07-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Kiểm tra hai cây nhị phân giống hệt nhau (Same Tree)',
+          prompt: 'Cho hai cây nhị phân `p` và `q`. Kiểm tra xem hai cây có **cấu trúc giống hệt nhau** và **mọi nút tương ứng có cùng giá trị** hay không.\nViết hàm `bool isSameTree(TreeNode* p, TreeNode* q)` trong O(n).',
+          starter: `bool isSameTree(TreeNode* p, TreeNode* q) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'hai cây giống nhau', expr: 'isSameTree(makeTree({1, 2, 3}), makeTree({1, 2, 3}))', expect: 'true' },
+            { name: 'cấu trúc lệch khác nhau', expr: 'isSameTree(makeTree({1, 2}), makeTree({1, nullopt, 2}))', expect: 'false' },
+            { name: 'hai cây rỗng', expr: 'isSameTree(nullptr, nullptr)', expect: 'true', hidden: true },
+          ],
+          hints: [
+            'Nếu cả p == nullptr && q == nullptr thì trả true.',
+            'Nếu chỉ 1 trong 2 null hoặc p->val != q->val thì trả false.',
+            'Đệ quy kiểm tra isSameTree(p->left, q->left) && isSameTree(p->right, q->right).',
+          ],
+          solution: `bool isSameTree(TreeNode* p, TreeNode* q) {
+    if (!p && !q) return true;
+    if (!p || !q || p->val != q->val) return false;
+    return isSameTree(p->left, q->left) && isSameTree(p->right, q->right);
+}
+`,
+        },
+        {
+          id: 'c07-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Kiểm tra cây đối xứng gương (Symmetric Tree)',
+          prompt: 'Cho gốc cây nhị phân `root`. Kiểm tra xem cây có đối xứng qua trục thẳng đứng đi qua nút gốc (nửa trái phản chiếu gương nửa phải) hay không.\nViết hàm `bool isSymmetricTree(TreeNode* root)`.',
+          starter: `bool isSymmetricTree(TreeNode* root) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'cây đối xứng', expr: 'isSymmetricTree(makeTree({1, 2, 2, 3, 4, 4, 3}))', expect: 'true' },
+            { name: 'không đối xứng', expr: 'isSymmetricTree(makeTree({1, 2, 2, nullopt, 3, nullopt, 3}))', expect: 'false' },
+            { name: 'cây rỗng', expr: 'isSymmetricTree(nullptr)', expect: 'true', hidden: true },
+          ],
+          hints: [
+            'Viết hàm phụ mirror(TreeNode* a, TreeNode* b) kiểm tra cây a có là ảnh gương của cây b không.',
+            'Điều kiện đối xứng: a->val == b->val && mirror(a->left, b->right) && mirror(a->right, b->left)!',
+            'Gọi mirror(root->left, root->right) (nếu root == nullptr trả true).',
+          ],
+          solution: `bool isSymmetricTree(TreeNode* root) {
+    if (!root) return true;
+    auto mirror = [](auto& self, TreeNode* a, TreeNode* b) -> bool {
+        if (!a && !b) return true;
+        if (!a || !b || a->val != b->val) return false;
+        return self(self, a->left, b->right) && self(self, a->right, b->left);
+    };
+    return mirror(mirror, root->left, root->right);
+}
+`,
+        },
+        {
+          id: 'c07-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Tổ tiên chung gần nhất trên cây nhị phân thường (LCA)',
+          prompt: 'Cho cây nhị phân `root` (các nút có giá trị **đôi một phân biệt**) và hai giá trị `p`, `q` đều chắc chắn có mặt trong cây. Tìm **giá trị của nút tổ tiên chung gần nhất (LCA)** của `p` và `q` (một nút được coi là tổ tiên của chính nó).\nViết hàm `int lcaBinaryTree(TreeNode* root, int p, int q)` trong O(n).',
+          starter: `int lcaBinaryTree(TreeNode* root, int p, int q) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'hai nhánh khác nhau', expr: 'lcaBinaryTree(makeTree({3, 5, 1, 6, 2, 0, 8, nullopt, nullopt, 7, 4}), 5, 1)', expect: '3' },
+            { name: 'p là cha của q', expr: 'lcaBinaryTree(makeTree({3, 5, 1, 6, 2, 0, 8, nullopt, nullopt, 7, 4}), 5, 4)', expect: '5' },
+            { name: 'cùng cây con sâu', expr: 'lcaBinaryTree(makeTree({3, 5, 1, 6, 2, 0, 8, nullopt, nullopt, 7, 4}), 7, 4)', expect: '2', hidden: true },
+          ],
+          hints: [
+            'Viết hàm đệ quy trả về con trỏ TreeNode* chứa nút LCA (hoặc nút p/q tìm thấy ở cây con).',
+            'Nếu !node || node->val == p || node->val == q thì trả ngay node.',
+            'Gọi left = dfs(node->left), right = dfs(node->right). Nếu cả left && right đều khác null thì chính node là LCA; ngược lại trả nhánh khác null!',
+          ],
+          solution: `int lcaBinaryTree(TreeNode* root, int p, int q) {
+    auto dfs = [&](auto& self, TreeNode* node) -> TreeNode* {
+        if (!node || node->val == p || node->val == q) return node;
+        TreeNode* l = self(self, node->left);
+        TreeNode* r = self(self, node->right);
+        if (l && r) return node;
+        return l ? l : r;
+    };
+    TreeNode* ans = dfs(dfs, root);
+    return ans ? ans->val : -1;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -362,6 +454,123 @@ int main() {
         leftToRight = !leftToRight;
     }
     return res;
+}
+`,
+        },
+        {
+          id: 'c07-l02-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Độ sâu nhỏ nhất tới nút lá (Min Depth of Binary Tree)',
+          prompt: 'Cho cây nhị phân `root`. Tìm số nút trên đường đi ngắn nhất từ `root` tới **nút lá gần nhất** (nút không có cả con trái lẫn con phải; cây rỗng trả `0`).\nViết hàm `int minDepthTree(TreeNode* root)`.',
+          starter: `int minDepthTree(TreeNode* root) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'cây cân bằng', expr: 'minDepthTree(makeTree({3, 9, 20, nullopt, nullopt, 15, 7}))', expect: '2' },
+            { name: 'cây lệch hẳn 1 bên', expr: 'minDepthTree(makeTree({2, nullopt, 3, nullopt, 4, nullopt, 5}))', expect: '4' },
+            { name: 'cây rỗng', expr: 'minDepthTree(nullptr)', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Dùng BFS theo tầng từ root (với depth bắt đầu bằng 1)!',
+            'Lợi thế cực lớn của BFS: ngay khi pop ra nút lá đầu tiên (!u->left && !u->right), trả luôn depth hiện tại mà không cần duyệt nốt tầng sâu hơn.',
+            'Nhớ nếu root == nullptr trả 0.',
+          ],
+          solution: `int minDepthTree(TreeNode* root) {
+    if (!root) return 0;
+    queue<TreeNode*> q;
+    q.push(root);
+    int depth = 1;
+    while (!q.empty()) {
+        int sz = static_cast<int>(q.size());
+        for (int i = 0; i < sz; ++i) {
+            TreeNode* u = q.front(); q.pop();
+            if (!u->left && !u->right) return depth;
+            if (u->left) q.push(u->left);
+            if (u->right) q.push(u->right);
+        }
+        depth++;
+    }
+    return depth;
+}
+`,
+        },
+        {
+          id: 'c07-l02-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Giá trị lớn nhất trên từng tầng của cây',
+          prompt: 'Cho cây nhị phân `root`. Hãy tìm giá trị **lớn nhất** trên mỗi tầng của cây (từ tầng gốc xuống tầng sâu nhất).\nViết hàm `vector<int> largestValuesPerRow(TreeNode* root)`.',
+          starter: `vector<int> largestValuesPerRow(TreeNode* root) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'cây 3 tầng', expr: 'largestValuesPerRow(makeTree({1, 3, 2, 5, 3, nullopt, 9}))', expect: '{1, 3, 9}' },
+            { name: 'cây có số âm', expr: 'largestValuesPerRow(makeTree({-10, -20, -3}))', expect: '{-10, -3}' },
+            { name: 'cây rỗng', expr: 'largestValuesPerRow(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Dùng BFS theo tầng với queue<TreeNode*> và int sz = q.size().',
+            'Khởi tạo rowMax = INT_MIN cho mỗi tầng rồi cập nhật rowMax = max(rowMax, u->val).',
+            'Đẩy rowMax vào res sau mỗi tầng.',
+          ],
+          solution: `vector<int> largestValuesPerRow(TreeNode* root) {
+    vector<int> res;
+    if (!root) return res;
+    queue<TreeNode*> q;
+    q.push(root);
+    while (!q.empty()) {
+        int sz = static_cast<int>(q.size());
+        int mx = INT_MIN;
+        for (int i = 0; i < sz; ++i) {
+            TreeNode* u = q.front(); q.pop();
+            mx = max(mx, u->val);
+            if (u->left) q.push(u->left);
+            if (u->right) q.push(u->right);
+        }
+        res.push_back(mx);
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c07-l02-e6',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Giá trị ngoài cùng bên trái ở tầng sâu nhất',
+          prompt: 'Cho cây nhị phân không rỗng `root`. Tìm giá trị của nút nằm **ngoài cùng bên trái** ở **tầng sâu nhất** của cây.\nViết hàm `int findBottomLeftValue(TreeNode* root)`.',
+          starter: `int findBottomLeftValue(TreeNode* root) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 2 tầng', expr: 'findBottomLeftValue(makeTree({2, 1, 3}))', expect: '1' },
+            { name: 'nút sâu nhất nằm ở nhánh phải', expr: 'findBottomLeftValue(makeTree({1, 2, 3, 4, nullopt, 5, 6, nullopt, nullopt, 7}))', expect: '7' },
+            { name: '1 nút', expr: 'findBottomLeftValue(makeTree({42}))', expect: '42', hidden: true },
+          ],
+          hints: [
+            'Cách 1: BFS từng tầng, lưu lại phần tử đầu tiên (i == 0) của tầng hiện tại — kết thúc vòng lặp chính là đáp án!',
+            'Cách 2 (cực gọn): BFS đẩy CON PHẢI trước rồi mới đẩy CON TRÁI — nút cuối cùng pop ra khỏi queue chính là nút trái nhất của tầng sâu nhất!',
+            'Cả hai cách đều mất O(n).',
+          ],
+          solution: `int findBottomLeftValue(TreeNode* root) {
+    queue<TreeNode*> q;
+    q.push(root);
+    int ans = root->val;
+    while (!q.empty()) {
+        int sz = static_cast<int>(q.size());
+        ans = q.front()->val;
+        for (int i = 0; i < sz; ++i) {
+            TreeNode* u = q.front(); q.pop();
+            if (u->left) q.push(u->left);
+            if (u->right) q.push(u->right);
+        }
+    }
+    return ans;
 }
 `,
         },
@@ -589,6 +798,104 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c07-l03-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tìm kiếm giá trị trong BST và trả về độ sâu',
+          prompt: 'Cho cây tìm kiếm nhị phân `root` và giá trị `val`. Dùng tính chất BST tìm nút có giá trị bằng `val` trong O(h) và trả về **độ sâu** của nút đó (`root` có độ sâu `0`; nếu không tìm thấy trả `-1`).\nViết hàm `int searchBstDepth(TreeNode* root, int val)`.',
+          starter: `int searchBstDepth(TreeNode* root, int val) {
+    return -1;
+}
+`,
+          tests: [
+            { name: 'tìm thấy ở độ sâu 1', expr: 'searchBstDepth(makeTree({4, 2, 7, 1, 3}), 2)', expect: '1' },
+            { name: 'tìm ở gốc', expr: 'searchBstDepth(makeTree({4, 2, 7, 1, 3}), 4)', expect: '0' },
+            { name: 'không tìm thấy', expr: 'searchBstDepth(makeTree({4, 2, 7, 1, 3}), 5)', expect: '-1', hidden: true },
+          ],
+          hints: [
+            'Khởi tạo d = 0, chạy while (root != nullptr).',
+            'Nếu root->val == val trả về d ngay.',
+            'Nếu val < root->val đi sang trái, ngược lại đi sang phải, đồng thời tăng d++.',
+          ],
+          solution: `int searchBstDepth(TreeNode* root, int val) {
+    int d = 0;
+    while (root) {
+        if (root->val == val) return d;
+        root = (val < root->val) ? root->left : root->right;
+        d++;
+    }
+    return -1;
+}
+`,
+        },
+        {
+          id: 'c07-l03-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tổng các nút BST nằm trong đoạn [low, high]',
+          prompt: 'Cho cây BST `root` và hai số `low ≤ high`. Tính tổng giá trị của tất cả các nút nằm trong đoạn `[low, high]` (tận dụng cắt nhánh BST để không duyệt vào nhánh chắc chắn nằm ngoài đoạn).\nViết hàm `int rangeSumBST(TreeNode* root, int low, int high)`.',
+          starter: `int rangeSumBST(TreeNode* root, int low, int high) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'rangeSumBST(makeTree({10, 5, 15, 3, 7, nullopt, 18}), 7, 15)', expect: '32' },
+            { name: 'ví dụ 2', expr: 'rangeSumBST(makeTree({10, 5, 15, 3, 7, 13, 18, 1, nullopt, 6}), 6, 10)', expect: '23' },
+            { name: 'không nút nào thuộc đoạn', expr: 'rangeSumBST(makeTree({10, 5, 15}), 20, 30)', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Nếu !root trả về 0.',
+            'Nếu root->val < low: toàn bộ cây con trái đều < low nên CHỈ gọi đệ quy sang root->right!',
+            'Nếu root->val > high: toàn bộ cây con phải đều > high nên CHỈ gọi sang root->left; ngược lại cộng root->val với cả 2 nhánh.',
+          ],
+          solution: `int rangeSumBST(TreeNode* root, int low, int high) {
+    if (!root) return 0;
+    if (root->val < low) return rangeSumBST(root->right, low, high);
+    if (root->val > high) return rangeSumBST(root->left, low, high);
+    return root->val + rangeSumBST(root->left, low, high) + rangeSumBST(root->right, low, high);
+}
+`,
+        },
+        {
+          id: 'c07-l03-e7',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Xóa một nút có khóa key khỏi BST',
+          prompt: 'Cho cây BST `root` (các giá trị phân biệt) và khóa `key`. Hãy xóa nút có giá trị bằng `key` khỏi BST nếu tồn tại, vẫn bảo toàn tính chất BST và trả về `root` mới.\nQuy ước để kết quả duy nhất: nếu nút bị xóa có **cả 2 con**, hãy thay giá trị của nó bằng **nút nhỏ nhất bên cây con phải (inorder successor)** rồi xóa nút kế nhiệm đó ở cây con phải.\nViết hàm `TreeNode* deleteNodeBST(TreeNode* root, int key)`.',
+          starter: `TreeNode* deleteNodeBST(TreeNode* root, int key) {
+    return root;
+}
+`,
+          tests: [
+            { name: 'xóa nút có đủ 2 con', expr: 'deleteNodeBST(makeTree({5, 3, 6, 2, 4, nullopt, 7}), 3)', expect: 'makeTree({5, 4, 6, 2, nullopt, nullopt, 7})' },
+            { name: 'xóa gốc có đủ 2 con', expr: 'deleteNodeBST(makeTree({5, 3, 6, 2, 4, nullopt, 7}), 5)', expect: 'makeTree({6, 3, 7, 2, 4})' },
+            { name: 'key không tồn tại', expr: 'deleteNodeBST(makeTree({5, 3, 6}), 9)', expect: 'makeTree({5, 3, 6})', hidden: true },
+          ],
+          hints: [
+            'Tìm nút: nếu key < root->val gán root->left = deleteNodeBST(root->left, key); nếu key > root->val gán root->right = deleteNodeBST(root->right, key).',
+            'Khi gặp root->val == key: nếu thiếu con trái trả root->right; nếu thiếu con phải trả root->left.',
+            'Khi đủ 2 con: đi hết sang trái của root->right tìm succ, gán root->val = succ->val, rồi gọi root->right = deleteNodeBST(root->right, succ->val)!',
+          ],
+          solution: `TreeNode* deleteNodeBST(TreeNode* root, int key) {
+    if (!root) return nullptr;
+    if (key < root->val) {
+        root->left = deleteNodeBST(root->left, key);
+    } else if (key > root->val) {
+        root->right = deleteNodeBST(root->right, key);
+    } else {
+        if (!root->left) return root->right;
+        if (!root->right) return root->left;
+        TreeNode* succ = root->right;
+        while (succ->left) succ = succ->left;
+        root->val = succ->val;
+        root->right = deleteNodeBST(root->right, succ->val);
+    }
+    return root;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -788,6 +1095,140 @@ int main() {
     while (!pq.empty()) {
         res.push_back(points[pq.top().second]);
         pq.pop();
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c07-l04-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tích lớn nhất của (nums[i] - 1) × (nums[j] - 1)',
+          prompt: 'Cho mảng số nguyên dương `nums` (`≥ 2` phần tử). Chọn 2 chỉ số phân biệt `i, j` sao cho `(nums[i] - 1) × (nums[j] - 1)` đạt giá trị lớn nhất.\nViết hàm `int maxProductMinusOne(const vector<int>& nums)`.',
+          starter: `int maxProductMinusOne(const vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'maxProductMinusOne({3, 4, 5, 2})', expect: '12' },
+            { name: 'có 2 số lớn bằng nhau', expr: 'maxProductMinusOne({1, 5, 4, 5})', expect: '16' },
+            { name: '2 phần tử', expr: 'maxProductMinusOne({3, 7})', expect: '12', hidden: true },
+          ],
+          hints: [
+            'Bài toán chỉ cần tìm 2 giá trị lớn nhất m1, m2 trong mảng!',
+            'Có thể dùng Max-Heap priority_queue<int> hoặc theo dõi m1, m2 trong 1 vòng lặp O(n).',
+            'Trả về (m1 - 1) * (m2 - 1).',
+          ],
+          solution: `int maxProductMinusOne(const vector<int>& nums) {
+    priority_queue<int> pq(nums.begin(), nums.end());
+    int a = pq.top(); pq.pop();
+    int b = pq.top();
+    return (a - 1) * (b - 1);
+}
+`,
+        },
+        {
+          id: 'c07-l04-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Chi phí nhỏ nhất để nối các sợi dây (Min-Heap)',
+          prompt: 'Có `n` sợi dây với độ dài cho trong `sticks`. Mỗi bước bạn chọn 2 sợi bất kỳ có độ dài `a` và `b` nối thành 1 sợi dài `a + b` và tốn chi phí `a + b`. Tính tổng chi phí **nhỏ nhất** để nối tất cả thành 1 sợi duy nhất.\nViết hàm `long long minCostConnectSticks(const vector<int>& sticks)` đạt O(n log n).',
+          starter: `long long minCostConnectSticks(const vector<int>& sticks) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '3 sợi dây', expr: 'minCostConnectSticks({2, 4, 3})', expect: '14LL' },
+            { name: '4 sợi dây', expr: 'minCostConnectSticks({1, 8, 3, 5})', expect: '30LL' },
+            { name: '1 sợi dây không tốn phí', expr: 'minCostConnectSticks({5})', expect: '0LL', hidden: true },
+          ],
+          hints: [
+            'Tham lam Huffman: ở mỗi bước luôn chọn 2 sợi NGẮN NHẤT hiện tại để nối!',
+            'Đưa mọi độ dài vào Min-Heap priority_queue<long long, vector<long long>, greater<long long>> pq.',
+            'Trong khi pq.size() > 1: lấy a, b ra, cộng cost = a + b vào ans và đẩy lại cost vào pq.',
+          ],
+          solution: `long long minCostConnectSticks(const vector<int>& sticks) {
+    priority_queue<long long, vector<long long>, greater<long long>> pq(sticks.begin(), sticks.end());
+    long long ans = 0;
+    while (pq.size() > 1) {
+        long long a = pq.top(); pq.pop();
+        long long b = pq.top(); pq.pop();
+        long long s = a + b;
+        ans += s;
+        pq.push(s);
+    }
+    return ans;
+}
+`,
+        },
+        {
+          id: 'c07-l04-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Lập lịch tác vụ CPU có thời gian nghỉ n (Task Scheduler)',
+          prompt: 'Cho danh sách các tác vụ chữ cái in hoa `tasks` và thời gian nghỉ `n ≥ 0`. Mỗi đơn vị thời gian CPU chạy được 1 tác vụ hoặc nghỉ (`idle`); hai tác vụ **giống loại** phải cách nhau ít nhất `n` đơn vị thời gian. Tìm tổng số đơn vị thời gian **ít nhất** để hoàn thành mọi tác vụ.\nViết hàm `int leastIntervalTasks(const vector<char>& tasks, int n)`.',
+          starter: `int leastIntervalTasks(const vector<char>& tasks, int n) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'có thời gian idle', expr: "leastIntervalTasks({'A','A','A','B','B','B'}, 2)", expect: '8' },
+            { name: 'n = 0 không cần nghỉ', expr: "leastIntervalTasks({'A','A','A','B','B','B'}, 0)", expect: '6' },
+            { name: 'nhiều loại chen kín không idle', expr: "leastIntervalTasks({'A','A','A','B','B','B','C','C','D','D'}, 2)", expect: '10', hidden: true },
+          ],
+          hints: [
+            'Đếm tần suất 26 loại tác vụ; giả sử tần suất lớn nhất là maxF và có maxCnt loại cùng đạt maxF.',
+            'Xếp (maxF - 1) khung độ dài (n + 1), cộng thêm maxCnt phần tử ở hàng cuối: frames = (maxF - 1) * (n + 1) + maxCnt.',
+            'Nếu có nhiều loại khác lấp đầy cả phần thừa thì thời gian chính bằng tasks.size() -> trả max((int)tasks.size(), frames)!',
+          ],
+          solution: `int leastIntervalTasks(const vector<char>& tasks, int n) {
+    array<int, 26> freq{};
+    for (char c : tasks) freq[c - 'A']++;
+    int maxF = *max_element(freq.begin(), freq.end());
+    int maxCnt = 0;
+    for (int f : freq) if (f == maxF) maxCnt++;
+    int frames = (maxF - 1) * (n + 1) + maxCnt;
+    return max(static_cast<int>(tasks.size()), frames);
+}
+`,
+        },
+        {
+          id: 'c07-l04-e8',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Trung vị động nhân 2 trên luồng dữ liệu (Two Heaps)',
+          prompt: 'Cho dãy số `nums`. Khi nhận lần lượt từng phần tử `nums[0..i]`, hãy tính **2 lần giá trị trung vị** tại thời điểm đó (sử dụng 2 Heap — `Max-Heap` giữ nửa nhỏ và `Min-Heap` giữ nửa lớn — nếu số phần tử lẻ thì trả `2 * số giữa`, nếu chẵn thì trả tổng hai số đứng giữa).\nViết hàm `vector<int> runningMedianDouble(const vector<int>& nums)` đạt O(n log n).',
+          starter: `vector<int> runningMedianDouble(const vector<int>& nums) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'xen kẽ chẵn lẻ', expr: 'runningMedianDouble({1, 2, 3})', expect: '{2, 3, 4}' },
+            { name: 'giảm dần có số âm', expr: 'runningMedianDouble({5, 15, 1, 3})', expect: '{10, 20, 10, 8}' },
+            { name: '1 phần tử', expr: 'runningMedianDouble({7})', expect: '{14}', hidden: true },
+          ],
+          hints: [
+            'Giữ Max-Heap lo (nửa nhỏ) và Min-Heap hi (nửa lớn) với bất biến: lo.size() == hi.size() hoặc lo.size() == hi.size() + 1.',
+            'Khi thêm x: đẩy vào lo, rồi đẩy lo.top() sang hi, sau đó nếu hi.size() > lo.size() thì đẩy lại hi.top() về lo!',
+            'Nhờ nhân 2 giá trị trung vị: nếu lo.size() > hi.size() trả 2 * lo.top(), ngược lại trả lo.top() + hi.top() (luôn nguyên!).',
+          ],
+          solution: `vector<int> runningMedianDouble(const vector<int>& nums) {
+    priority_queue<int> lo;
+    priority_queue<int, vector<int>, greater<int>> hi;
+    vector<int> res;
+    res.reserve(nums.size());
+    for (int x : nums) {
+        lo.push(x);
+        hi.push(lo.top());
+        lo.pop();
+        if (hi.size() > lo.size()) {
+            lo.push(hi.top());
+            hi.pop();
+        }
+        res.push_back(lo.size() > hi.size() ? 2 * lo.top() : (lo.top() + hi.top()));
     }
     return res;
 }

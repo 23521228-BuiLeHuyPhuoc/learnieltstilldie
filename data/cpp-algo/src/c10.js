@@ -200,6 +200,140 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c10-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Số Tribonacci thứ n (O(n) thời gian, O(1) bộ nhớ)',
+          prompt: 'Dãy Tribonacci xác định bởi `T(0) = 0, T(1) = 1, T(2) = 1`, và `T(n) = T(n-1) + T(n-2) + T(n-3)` với `n ≥ 3` (`0 ≤ n ≤ 37`). Tính `T(n)` không dùng đệ quy lặp lại.\nViết hàm `int tribonacci(int n)`.',
+          starter: `int tribonacci(int n) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'n = 4', expr: 'tribonacci(4)', expect: '4' },
+            { name: 'n = 25', expr: 'tribonacci(25)', expect: '1389537' },
+            { name: 'biên n = 0', expr: 'tribonacci(0)', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Xử lý riêng n == 0 trả 0, n == 1 || n == 2 trả 1.',
+            'Dùng 3 biến t0 = 0, t1 = 1, t2 = 1 xoay vòng.',
+            'Mỗi bước từ 3 tới n: nxt = t0 + t1 + t2; t0 = t1; t1 = t2; t2 = nxt.',
+          ],
+          solution: `int tribonacci(int n) {
+    if (n == 0) return 0;
+    if (n <= 2) return 1;
+    int t0 = 0, t1 = 1, t2 = 1;
+    for (int i = 3; i <= n; ++i) {
+        int nxt = t0 + t1 + t2;
+        t0 = t1; t1 = t2; t2 = nxt;
+    }
+    return t2;
+}
+`,
+        },
+        {
+          id: 'c10-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Mua bán cổ phiếu 1 lần lãi cao nhất (Best Time to Buy & Sell I)',
+          prompt: 'Cho mảng giá `prices`. Bạn được phép mua vào **1 ngày** và bán ra **1 ngày sau đó**. Tìm lợi nhuận tối đa có thể đạt (nếu chỉ giảm không có lãi thì trả `0`).\nViết hàm `int maxProfitOnce(const vector<int>& prices)` đạt O(n) thời gian, O(1) bộ nhớ.',
+          starter: `int maxProfitOnce(const vector<int>& prices) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'có lời', expr: 'maxProfitOnce({7, 1, 5, 3, 6, 4})', expect: '5' },
+            { name: 'giá giảm liên tục', expr: 'maxProfitOnce({7, 6, 4, 3, 1})', expect: '0' },
+            { name: '1 ngày', expr: 'maxProfitOnce({9})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Duyệt từ trái sang phải, ghi nhớ giá mua thấp nhất minPrice tới trước ngày hiện tại.',
+            'Nếu bán ở ngày hôm nay: lãi là p - minPrice -> cập nhật best = max(best, p - minPrice).',
+            'Sau đó cập nhật minPrice = min(minPrice, p).',
+          ],
+          solution: `int maxProfitOnce(const vector<int>& prices) {
+    int minP = INT_MAX, best = 0;
+    for (int p : prices) {
+        if (p < minP) minP = p;
+        else best = max(best, p - minP);
+    }
+    return best;
+}
+`,
+        },
+        {
+          id: 'c10-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Trộm nhà xếp thành vòng tròn (House Robber II)',
+          prompt: 'Giống bài House Robber nhưng các ngôi nhà trong `nums` xếp thành **vòng tròn** (nhà đầu `0` và nhà cuối `n - 1` nằm cạnh nhau, không thể trộm cả hai cùng lúc). Tìm tổng tiền tối đa có thể trộm.\nViết hàm `int robCircle(const vector<int>& nums)` trong O(n).',
+          starter: `int robCircle(const vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '3 nhà vòng tròn', expr: 'robCircle({2, 3, 2})', expect: '3' },
+            { name: '4 nhà vòng tròn', expr: 'robCircle({1, 2, 3, 1})', expect: '4' },
+            { name: '1 nhà duy nhất', expr: 'robCircle({10})', expect: '10', hidden: true },
+          ],
+          hints: [
+            'Xử lý riêng khi nums.size() == 1 trả nums[0].',
+            'Vì không thể chọn cả nhà 0 và nhà n - 1, bài toán tách làm 2 bài House Robber tuyến tính độc lập:',
+            'max(robLinear(0 .. n - 2), robLinear(1 .. n - 1))!',
+          ],
+          solution: `int robCircle(const vector<int>& nums) {
+    int n = static_cast<int>(nums.size());
+    if (n == 0) return 0;
+    if (n == 1) return nums[0];
+    auto robRange = [&](int l, int r) {
+        int prev2 = 0, prev1 = 0;
+        for (int i = l; i <= r; ++i) {
+            int cur = max(prev1, prev2 + nums[i]);
+            prev2 = prev1;
+            prev1 = cur;
+        }
+        return prev1;
+    };
+    return max(robRange(0, n - 2), robRange(1, n - 1));
+}
+`,
+        },
+        {
+          id: 'c10-l01-e8',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Tích đoạn con liên tiếp lớn nhất (Maximum Product Subarray)',
+          prompt: 'Cho mảng số nguyên `nums` (có thể âm hoặc `0`). Tìm tích lớn nhất của một đoạn con liên tiếp không rỗng.\nViết hàm `int maxProductSubarray(const vector<int>& nums)` đạt O(n) thời gian, O(1) bộ nhớ.',
+          starter: `int maxProductSubarray(const vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'maxProductSubarray({2, 3, -2, 4})', expect: '6' },
+            { name: 'hai số âm khử nhau', expr: 'maxProductSubarray({-2, 3, -4})', expect: '24' },
+            { name: 'vướng số 0 ở giữa', expr: 'maxProductSubarray({-2, 0, -1})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Vì 2 số âm nhân nhau thành số dương lớn, ở mỗi bước ta phải giữ ĐỒNG THỜI curMax và curMin!',
+            'Khi nums[i] < 0 thì curMax và curMin hoán đổi vai trò cho nhau: swap(curMax, curMin).',
+            'Cập nhật curMax = max(x, curMax * x); curMin = min(x, curMin * x); best = max(best, curMax);',
+          ],
+          solution: `int maxProductSubarray(const vector<int>& nums) {
+    int curMax = nums[0], curMin = nums[0], best = nums[0];
+    for (size_t i = 1; i < nums.size(); ++i) {
+        int x = nums[i];
+        if (x < 0) swap(curMax, curMin);
+        curMax = max(x, curMax * x);
+        curMin = min(x, curMin * x);
+        best = max(best, curMax);
+    }
+    return best;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -429,6 +563,141 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c10-l02-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Kiểm tra có tập con tổng bằng target (Subset Sum 1D)',
+          prompt: 'Cho mảng số nguyên không âm `nums` và tổng mục tiêu `target ≥ 0`. Trả về `true` nếu có thể chọn một tập con của `nums` sao cho tổng đúng bằng `target` (mỗi phần tử dùng tối đa 1 lần).\nViết hàm `bool canMakeSubsetSum(const vector<int>& nums, int target)` bằng DP Balo 0/1 một chiều.',
+          starter: `bool canMakeSubsetSum(const vector<int>& nums, int target) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'tạo được tổng 9', expr: 'canMakeSubsetSum({3, 34, 4, 12, 5, 2}, 9)', expect: 'true' },
+            { name: 'không tạo được', expr: 'canMakeSubsetSum({3, 34, 4, 12, 5, 2}, 30)', expect: 'false' },
+            { name: 'target = 0 luôn true', expr: 'canMakeSubsetSum({5}, 0)', expect: 'true', hidden: true },
+          ],
+          hints: [
+            'Khởi tạo vector<bool> dp(target + 1, false); dp[0] = true;',
+            'Với mỗi số x trong nums, duyệt ngược s từ target xuống x (Balo 0/1!):',
+            'if (dp[s - x]) dp[s] = true; Cuối cùng trả dp[target].',
+          ],
+          solution: `bool canMakeSubsetSum(const vector<int>& nums, int target) {
+    vector<bool> dp(target + 1, false);
+    dp[0] = true;
+    for (int x : nums) {
+        for (int s = target; s >= x; --s) {
+            if (dp[s - x]) dp[s] = true;
+        }
+    }
+    return dp[target];
+}
+`,
+        },
+        {
+          id: 'c10-l02-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tổng đoạn con liên tiếp lớn nhất (Thuật toán Kadane DP)',
+          prompt: 'Cho mảng `nums` không rỗng (có thể gồm cả số âm). Tìm tổng lớn nhất của một đoạn con liên tiếp không rỗng trong **O(n)** thời gian và O(1) bộ nhớ phụ bằng Quy hoạch động (Kadane).\nViết hàm `int maxSubarrayKadane(const vector<int>& nums)`.',
+          starter: `int maxSubarrayKadane(const vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ kinh điển', expr: 'maxSubarrayKadane({-2, 1, -3, 4, -1, 2, 1, -5, 4})', expect: '6' },
+            { name: 'toàn số âm', expr: 'maxSubarrayKadane({-8, -3, -6, -2, -5, -4})', expect: '-2' },
+            { name: '1 phần tử', expr: 'maxSubarrayKadane({5})', expect: '5', hidden: true },
+          ],
+          hints: [
+            'Gọi cur là tổng đoạn con lớn nhất KẾT THÚC tại vị trí hiện tại.',
+            'Chuyển trạng thái DP: cur = max(nums[i], cur + nums[i]) (nếu đoạn trước bị âm thì cắt bỏ, bắt đầu lại từ nums[i]!).',
+            'Cập nhật best = max(best, cur).',
+          ],
+          solution: `int maxSubarrayKadane(const vector<int>& nums) {
+    int cur = nums[0], best = nums[0];
+    for (size_t i = 1; i < nums.size(); ++i) {
+        cur = max(nums[i], cur + nums[i]);
+        best = max(best, cur);
+    }
+    return best;
+}
+`,
+        },
+        {
+          id: 'c10-l02-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Số lượng số chính phương ít nhất có tổng bằng n (Perfect Squares)',
+          prompt: 'Cho số nguyên dương `n` (`1 ≤ n ≤ 10^4`). Tìm số lượng **ít nhất** các số chính phương (`1, 4, 9, 16, ...`) có tổng đúng bằng `n`.\nViết hàm `int numSquares(int n)` đạt O(n √n).',
+          starter: `int numSquares(int n) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '12 = 4 + 4 + 4', expr: 'numSquares(12)', expect: '3' },
+            { name: '13 = 4 + 9', expr: 'numSquares(13)', expect: '2' },
+            { name: '1 chính nó là số chính phương', expr: 'numSquares(1)', expect: '1', hidden: true },
+          ],
+          hints: [
+            'Giống hệt bài Đổi tiền ít đồng xu nhất, với tập "đồng xu" là mọi j * j <= n!',
+            'dp[0] = 0; dp[1..n] = n + 1.',
+            'Với mỗi i từ 1..n, thử mọi j >= 1 sao cho j * j <= i: dp[i] = min(dp[i], dp[i - j * j] + 1).',
+          ],
+          solution: `int numSquares(int n) {
+    vector<int> dp(n + 1, n + 1);
+    dp[0] = 0;
+    for (int i = 1; i <= n; ++i) {
+        for (int j = 1; j * j <= i; ++j) {
+            dp[i] = min(dp[i], dp[i - j * j] + 1);
+        }
+    }
+    return dp[n];
+}
+`,
+        },
+        {
+          id: 'c10-l02-e8',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Tách từ điển chuỗi (Word Break)',
+          prompt: 'Cho chuỗi `s` và danh sách từ điển `wordDict`. Trả về `true` nếu `s` có thể được tách thành một hoặc nhiều từ hợp lệ phân cách bởi dấu cách đều nằm trong `wordDict` (mỗi từ trong từ điển được dùng nhiều lần).\nViết hàm `bool wordBreak(const string& s, const vector<string>& wordDict)`.',
+          starter: `bool wordBreak(const string& s, const vector<string>& wordDict) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'tách được', expr: 'wordBreak("leetcode", {"leet", "code"})', expect: 'true' },
+            { name: 'dùng lại từ', expr: 'wordBreak("applepenapple", {"apple", "pen"})', expect: 'true' },
+            { name: 'không tách được', expr: 'wordBreak("catsandog", {"cats", "dog", "sand", "and", "cat"})', expect: 'false', hidden: true },
+          ],
+          hints: [
+            'Đưa wordDict vào unordered_set<string> dict để tra cứu O(1) (cũng nên lưu maxLen từ dài nhất để cắt nhánh).',
+            'dp[i] = true nghĩa là tiền tố s[0..i-1] tách hợp lệ; khởi tạo dp[0] = true.',
+            'Với mỗi i từ 1..n: thử j từ i - 1 lùi về max(0, i - maxLen) sao cho dp[j] && dict.count(s.substr(j, i - j)) thì bật dp[i] = true và break!',
+          ],
+          solution: `bool wordBreak(const string& s, const vector<string>& wordDict) {
+    unordered_set<string> dict(wordDict.begin(), wordDict.end());
+    int maxLen = 0;
+    for (const string& w : wordDict) maxLen = max(maxLen, static_cast<int>(w.size()));
+    int n = static_cast<int>(s.size());
+    vector<bool> dp(n + 1, false);
+    dp[0] = true;
+    for (int i = 1; i <= n; ++i) {
+        for (int j = i - 1; j >= max(0, i - maxLen); --j) {
+            if (dp[j] && dict.count(s.substr(j, i - j))) {
+                dp[i] = true;
+                break;
+            }
+        }
+    }
+    return dp[n];
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -635,6 +904,106 @@ int main() {
         else *it = x;
     }
     return static_cast<int>(tails.size());
+}
+`,
+        },
+        {
+          id: 'c10-l03-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Đường đi tổng nhỏ nhất trong tam giác số (Triangle)',
+          prompt: 'Cho tam giác số `triangle` trong đó hàng `r` (`0-based`) có `r + 1` số. Từ ô `(r, c)` bạn chỉ được bước xuống ô kề ngay dưới `(r + 1, c)` hoặc chéo phải `(r + 1, c + 1)`. Tìm tổng nhỏ nhất đi từ đỉnh `(0, 0)` xuống đáy.\nViết hàm `int minTotalTriangle(const vector<vector<int>>& triangle)` đạt O(h²) thời gian, O(h) bộ nhớ phụ.',
+          starter: `int minTotalTriangle(const vector<vector<int>>& triangle) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'tam giác 4 tầng', expr: 'minTotalTriangle({{2}, {3, 4}, {6, 5, 7}, {4, 1, 8, 3}})', expect: '11' },
+            { name: '1 phần tử âm', expr: 'minTotalTriangle({{-10}})', expect: '-10' },
+            { name: '2 tầng', expr: 'minTotalTriangle({{1}, {2, -3}})', expect: '-2', hidden: true },
+          ],
+          hints: [
+            'Mẹo DP ngược từ DƯỚI LÊN TRÊN (Bottom-Up): khởi tạo dp = triangle.back().',
+            'Lặp hàng r từ h - 2 lùi về 0: ở mỗi cột c từ 0..r, cập nhật tại chỗ dp[c] = triangle[r][c] + min(dp[c], dp[c + 1])!',
+            'Kết thúc vòng lặp, đáp án nằm ngay tại dp[0]!',
+          ],
+          solution: `int minTotalTriangle(const vector<vector<int>>& triangle) {
+    vector<int> dp = triangle.back();
+    for (int r = static_cast<int>(triangle.size()) - 2; r >= 0; --r) {
+        for (int c = 0; c <= r; ++c) {
+            dp[c] = triangle[r][c] + min(dp[c], dp[c + 1]);
+        }
+    }
+    return dp[0];
+}
+`,
+        },
+        {
+          id: 'c10-l03-e6',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Đếm số đường đi trên lưới có vật cản (Unique Paths II)',
+          prompt: 'Cho lưới `obstacleGrid` kích thước `m × n` (`0` là ô trống, `1` là chướng ngại vật). Robot xuất phát từ `(0, 0)` chỉ đi sang phải hoặc xuống dưới, cần đến `(m - 1, n - 1)`. Đếm tổng số đường đi hợp lệ không chạm vật cản.\nViết hàm `int uniquePathsWithObstacles(const vector<vector<int>>& obstacleGrid)`.',
+          starter: `int uniquePathsWithObstacles(const vector<vector<int>>& obstacleGrid) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'có vật cản ở giữa', expr: 'uniquePathsWithObstacles({{0, 0, 0}, {0, 1, 0}, {0, 0, 0}})', expect: '2' },
+            { name: 'vật cản chặn ngay xuất phát', expr: 'uniquePathsWithObstacles({{1, 0}, {0, 0}})', expect: '0' },
+            { name: 'vật cản ở đích', expr: 'uniquePathsWithObstacles({{0, 0}, {0, 1}})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Dùng DP 1 chiều vector<long long> dp(n, 0); khởi tạo dp[0] = (obstacleGrid[0][0] == 0 ? 1 : 0).',
+            'Với mỗi hàng r và cột c: nếu obstacleGrid[r][c] == 1 thì đặt dp[c] = 0 (bị chặn!).',
+            'Ngược lại nếu c > 0 thì dp[c] += dp[c - 1]. Cuối cùng trả static_cast<int>(dp[n - 1]).',
+          ],
+          solution: `int uniquePathsWithObstacles(const vector<vector<int>>& obstacleGrid) {
+    int m = static_cast<int>(obstacleGrid.size()), n = static_cast<int>(obstacleGrid[0].size());
+    vector<long long> dp(n, 0);
+    dp[0] = (obstacleGrid[0][0] == 0 ? 1 : 0);
+    for (int r = 0; r < m; ++r) {
+        for (int c = 0; c < n; ++c) {
+            if (obstacleGrid[r][c] == 1) dp[c] = 0;
+            else if (c > 0) dp[c] += dp[c - 1];
+        }
+    }
+    return static_cast<int>(dp[n - 1]);
+}
+`,
+        },
+        {
+          id: 'c10-l03-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Độ dài chuỗi con đối xứng dài nhất (Longest Palindromic Substring)',
+          prompt: 'Cho chuỗi `s` không rỗng (`1 ≤ |s| ≤ 1000`). Tìm **độ dài** của chuỗi con liên tiếp đối xứng (Palindrome) dài nhất trong `s`.\nViết hàm `int longestPalindromicSubstrLen(const string& s)` đạt O(n²) thời gian, O(1) bộ nhớ phụ bằng mở rộng từ tâm (hoặc bảng DP 2 chiều).',
+          starter: `int longestPalindromicSubstrLen(const string& s) {
+    return 1;
+}
+`,
+          tests: [
+            { name: 'tâm lẻ (bab / aba)', expr: 'longestPalindromicSubstrLen("babad")', expect: '3' },
+            { name: 'tâm chẵn (bb)', expr: 'longestPalindromicSubstrLen("cbbd")', expect: '2' },
+            { name: '1 ký tự', expr: 'longestPalindromicSubstrLen("z")', expect: '1', hidden: true },
+          ],
+          hints: [
+            'Mọi palindrome đều đối xứng qua một tâm: hoặc 1 ký tự (l = i, r = i) cho độ dài lẻ, hoặc 2 ký tự kề (l = i, r = i + 1) cho độ dài chẵn!',
+            'Viết lambda expand(l, r): while (l >= 0 && r < n && s[l] == s[r]) { l--; r++; } trả về (r - l - 1).',
+            'Lấy max của expand(i, i) và expand(i, i + 1) trên mọi i.',
+          ],
+          solution: `int longestPalindromicSubstrLen(const string& s) {
+    int n = static_cast<int>(s.size()), best = 1;
+    auto expand = [&](int l, int r) {
+        while (l >= 0 && r < n && s[l] == s[r]) { l--; r++; }
+        return r - l - 1;
+    };
+    for (int i = 0; i < n; ++i) {
+        best = max({best, expand(i, i), expand(i, i + 1)});
+    }
+    return best;
 }
 `,
         },

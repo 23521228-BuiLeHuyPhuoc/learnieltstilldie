@@ -212,6 +212,159 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c09-l01-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Sinh chuỗi nhị phân độ dài n không có hai bit 1 cạnh nhau',
+          prompt: 'Cho số nguyên `n` (`1 ≤ n ≤ 14`). Dùng Quay lui sinh tất cả các chuỗi nhị phân độ dài `n` sao cho **không chứa hai ký tự `\'1\'` đứng liền kề** nhau, sắp xếp theo thứ tự từ điển tăng dần.\nViết hàm `vector<string> binaryStringsNoAdjOnes(int n)`.',
+          starter: `vector<string> binaryStringsNoAdjOnes(int n) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'n = 3', expr: 'binaryStringsNoAdjOnes(3)', expect: '{"000", "001", "010", "100", "101"}' },
+            { name: 'n = 1', expr: 'binaryStringsNoAdjOnes(1)', expect: '{"0", "1"}' },
+            { name: 'n = 2', expr: 'binaryStringsNoAdjOnes(2)', expect: '{"00", "01", "10"}', hidden: true },
+          ],
+          hints: [
+            'Ở mỗi vị trí từ 0..n-1, luôn thử thêm \'0\' trước (để ra đúng thứ tự từ điển tăng dần!).',
+            'Chỉ được phép thử thêm \'1\' khi cur.empty() || cur.back() != \'1\'.',
+            'Khi cur.size() == n thì thêm vào res rồi return.',
+          ],
+          solution: `vector<string> binaryStringsNoAdjOnes(int n) {
+    vector<string> res;
+    string cur;
+    auto dfs = [&](auto& self) -> void {
+        if (static_cast<int>(cur.size()) == n) {
+            res.push_back(cur);
+            return;
+        }
+        cur.push_back('0');
+        self(self);
+        cur.pop_back();
+        if (cur.empty() || cur.back() != '1') {
+            cur.push_back('1');
+            self(self);
+            cur.pop_back();
+        }
+    };
+    dfs(dfs);
+    return res;
+}
+`,
+        },
+        {
+          id: 'c09-l01-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Tổng XOR của mọi tập con (Subset XOR Sum)',
+          prompt: 'Cho mảng số nguyên `nums` (`1 ≤ n ≤ 12`). Tính tổng của phép XOR tất cả các phần tử trên **mọi tập con** có thể tạo thành từ `nums` (tập rỗng có tổng XOR là `0`).\nViết hàm `int subsetXorSum(const vector<int>& nums)`.',
+          starter: `int subsetXorSum(const vector<int>& nums) {
+    return 0;
+}
+`,
+          tests: [
+            { name: '2 phần tử', expr: 'subsetXorSum({1, 3})', expect: '6' },
+            { name: '3 phần tử', expr: 'subsetXorSum({5, 1, 6})', expect: '28' },
+            { name: 'mảng rỗng', expr: 'subsetXorSum({})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Dùng Quay lui dfs(idx, curXor): tại mỗi phần tử có 2 nhánh — KHÔNG chọn hoặc CHỌN (curXor ^ nums[idx]).',
+            'Khi idx == nums.size() trả về curXor.',
+            'Cộng kết quả của cả hai nhánh lại!',
+          ],
+          solution: `int subsetXorSum(const vector<int>& nums) {
+    auto dfs = [&](auto& self, int i, int cur) -> int {
+        if (i == static_cast<int>(nums.size())) return cur;
+        return self(self, i + 1, cur) + self(self, i + 1, cur ^ nums[i]);
+    };
+    return dfs(dfs, 0, 0);
+}
+`,
+        },
+        {
+          id: 'c09-l01-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Sinh tất cả tập con không trùng lặp (Subsets II)',
+          prompt: 'Cho mảng số nguyên `nums` **có thể chứa phần tử trùng lặp**. Sinh tất cả các tập con phân biệt (không có 2 tập con giống hệt nhau; không quan trọng thứ tự tập con).\nViết hàm `vector<vector<int>> subsetsWithDup(vector<int> nums)`.',
+          starter: `vector<vector<int>> subsetsWithDup(vector<int> nums) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'có số trùng', expr: 'subsetsWithDup({1, 2, 2})', expect: '{{}, {1}, {1, 2}, {1, 2, 2}, {2}, {2, 2}}', compare: 'unordered-2d' },
+            { name: '1 phần tử', expr: 'subsetsWithDup({0})', expect: '{{}, {0}}', compare: 'unordered-2d' },
+            { name: 'toàn số giống nhau', expr: 'subsetsWithDup({4, 4, 4})', expect: '{{}, {4}, {4, 4}, {4, 4, 4}}', compare: 'unordered-2d', hidden: true },
+          ],
+          hints: [
+            'Bước bắt buộc: sort(nums.begin(), nums.end()) để các số giống nhau đứng cạnh nhau.',
+            'Trong vòng for (int i = start; i < n; ++i): cắt nhánh trùng cùng tầng bằng if (i > start && nums[i] == nums[i - 1]) continue;!',
+            'Lưu ý i > start (khác với i > 0) cho phép chọn lặp lại ở TẦNG SÂU HƠN nhưng không chọn lặp lại ở CÙNG TẦNG!',
+          ],
+          solution: `vector<vector<int>> subsetsWithDup(vector<int> nums) {
+    sort(nums.begin(), nums.end());
+    vector<vector<int>> res;
+    vector<int> cur;
+    auto dfs = [&](auto& self, int start) -> void {
+        res.push_back(cur);
+        for (int i = start; i < static_cast<int>(nums.size()); ++i) {
+            if (i > start && nums[i] == nums[i - 1]) continue;
+            cur.push_back(nums[i]);
+            self(self, i + 1);
+            cur.pop_back();
+        }
+    };
+    dfs(dfs, 0);
+    return res;
+}
+`,
+        },
+        {
+          id: 'c09-l01-e8',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Tổ hợp tổng bằng target không lặp (Combination Sum II)',
+          prompt: 'Cho mảng số nguyên dương `candidates` (có thể chứa số trùng, mỗi phần tử trong mảng chỉ được dùng **tối đa 1 lần**) và `target`. Tìm tất cả các tổ hợp **phân biệt** có tổng đúng bằng `target`.\nViết hàm `vector<vector<int>> combinationSum2(vector<int> candidates, int target)`.',
+          starter: `vector<vector<int>> combinationSum2(vector<int> candidates, int target) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ví dụ kinh điển', expr: 'combinationSum2({10, 1, 2, 7, 6, 1, 5}, 8)', expect: '{{1, 1, 6}, {1, 2, 5}, {1, 7}, {2, 6}}', compare: 'unordered-2d' },
+            { name: 'trùng nhiều lần', expr: 'combinationSum2({2, 5, 2, 1, 2}, 5)', expect: '{{1, 2, 2}, {5}}', compare: 'unordered-2d' },
+            { name: 'không có nghiệm', expr: 'combinationSum2({3, 4}, 2)', expect: '{}', compare: 'unordered-2d', hidden: true },
+          ],
+          hints: [
+            'Sort candidates tăng dần. Khi candidates[i] > rem thì break luôn để cắt nhánh!',
+            'Loại bỏ tổ hợp trùng ở cùng tầng: if (i > start && candidates[i] == candidates[i - 1]) continue;.',
+            'Vì mỗi phần tử chỉ dùng tối đa 1 lần, lời gọi đệ quy phải truyền (i + 1) chứ không phải i.',
+          ],
+          solution: `vector<vector<int>> combinationSum2(vector<int> candidates, int target) {
+    sort(candidates.begin(), candidates.end());
+    vector<vector<int>> res;
+    vector<int> cur;
+    auto dfs = [&](auto& self, int start, int rem) -> void {
+        if (rem == 0) {
+            res.push_back(cur);
+            return;
+        }
+        for (int i = start; i < static_cast<int>(candidates.size()); ++i) {
+            if (i > start && candidates[i] == candidates[i - 1]) continue;
+            if (candidates[i] > rem) break;
+            cur.push_back(candidates[i]);
+            self(self, i + 1, rem - candidates[i]);
+            cur.pop_back();
+        }
+    };
+    dfs(dfs, 0, target);
+    return res;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -423,6 +576,135 @@ int main() {
 }
 `,
         },
+        {
+          id: 'c09-l02-e4',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Hoán đổi chữ hoa/thường (Letter Case Permutation)',
+          prompt: 'Cho chuỗi `s` gồm chữ cái tiếng Anh và chữ số (tối đa 12 ký tự). Bạn được chuyển bất kỳ chữ cái nào sang chữ thường hoặc chữ hoa (giữ nguyên chữ số). Sinh tất cả các chuỗi có thể thu được.\nViết hàm `vector<string> letterCasePermutation(const string& s)`.',
+          starter: `vector<string> letterCasePermutation(const string& s) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'chữ và số xen kẽ', expr: 'letterCasePermutation("a1b2")', expect: '{"a1b2", "a1B2", "A1b2", "A1B2"}', compare: 'unordered' },
+            { name: '1 chữ cái', expr: 'letterCasePermutation("3z4")', expect: '{"3z4", "3Z4"}', compare: 'unordered' },
+            { name: 'chỉ toàn chữ số', expr: 'letterCasePermutation("123")', expect: '{"123"}', compare: 'unordered', hidden: true },
+          ],
+          hints: [
+            'Duyệt đệ quy theo vị trí idx từ 0 tới s.size().',
+            'Nếu isdigit((unsigned char)cur[idx]) thì giữ nguyên và đi tiếp idx + 1.',
+            'Ngược lại nhánh 1 dùng tolower, nhánh 2 dùng toupper tại cur[idx] rồi đệ quy idx + 1.',
+          ],
+          solution: `vector<string> letterCasePermutation(const string& s) {
+    vector<string> res;
+    string cur = s;
+    auto dfs = [&](auto& self, size_t idx) -> void {
+        if (idx == cur.size()) {
+            res.push_back(cur);
+            return;
+        }
+        unsigned char uc = static_cast<unsigned char>(cur[idx]);
+        if (isdigit(uc)) {
+            self(self, idx + 1);
+        } else {
+            cur[idx] = static_cast<char>(tolower(uc));
+            self(self, idx + 1);
+            cur[idx] = static_cast<char>(toupper(uc));
+            self(self, idx + 1);
+        }
+    };
+    dfs(dfs, 0);
+    return res;
+}
+`,
+        },
+        {
+          id: 'c09-l02-e5',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Tách chuỗi thành các đoạn đối xứng (Palindrome Partitioning)',
+          prompt: 'Cho chuỗi `s` (`1 ≤ |s| ≤ 16`). Tìm mọi cách phân tách `s` thành các chuỗi con liên tiếp sao cho **mỗi chuỗi con đều là một Palindrome**.\nViết hàm `vector<vector<string>> partitionPalindrome(const string& s)`.',
+          starter: `vector<vector<string>> partitionPalindrome(const string& s) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'aab', expr: 'partitionPalindrome("aab")', expect: '{{"a", "a", "b"}, {"aa", "b"}}', compare: 'unordered-2d' },
+            { name: '1 ký tự', expr: 'partitionPalindrome("a")', expect: '{{"a"}}', compare: 'unordered-2d' },
+            { name: 'cả chuỗi đối xứng', expr: 'partitionPalindrome("aba")', expect: '{{"a", "b", "a"}, {"aba"}}', compare: 'unordered-2d', hidden: true },
+          ],
+          hints: [
+            'Tại vị trí start, thử mọi điểm cắt end từ start tới n - 1.',
+            'Nếu đoạn s[start..end] đối xứng: đẩy s.substr(start, end - start + 1) vào cur, gọi dfs(end + 1), rồi cur.pop_back().',
+            'Khi start == n thì đẩy cur vào res.',
+          ],
+          solution: `vector<vector<string>> partitionPalindrome(const string& s) {
+    int n = static_cast<int>(s.size());
+    auto isPal = [&](int l, int r) {
+        while (l < r) if (s[l++] != s[r--]) return false;
+        return true;
+    };
+    vector<vector<string>> res;
+    vector<string> cur;
+    auto dfs = [&](auto& self, int start) -> void {
+        if (start == n) {
+            res.push_back(cur);
+            return;
+        }
+        for (int end = start; end < n; ++end) {
+            if (isPal(start, end)) {
+                cur.push_back(s.substr(start, end - start + 1));
+                self(self, end + 1);
+                cur.pop_back();
+            }
+        }
+    };
+    dfs(dfs, 0);
+    return res;
+}
+`,
+        },
+        {
+          id: 'c09-l02-e6',
+          difficulty: 'medium',
+          level: 3,
+          extra: true,
+          title: 'Đếm số cách đặt N quân hậu (N-Queens II)',
+          prompt: 'Cho bàn cờ kích thước `n × n` (`1 ≤ n ≤ 10`). Đếm tổng số cách đặt `n` quân hậu lên bàn cờ sao cho không có hai quân hậu nào ăn được nhau (cùng hàng, cùng cột, hoặc cùng 2 đường chéo).\nViết hàm `int totalNQueens(int n)`.',
+          starter: `int totalNQueens(int n) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'n = 4 có 2 cách', expr: 'totalNQueens(4)', expect: '2' },
+            { name: 'n = 1 có 1 cách', expr: 'totalNQueens(1)', expect: '1' },
+            { name: 'n = 8 kinh điển', expr: 'totalNQueens(8)', expect: '92', hidden: true },
+          ],
+          hints: [
+            'Đặt từng hàng r từ 0 tới n - 1; trên mỗi hàng chọn thử cột c từ 0 tới n - 1.',
+            'Dùng 3 mảng đánh dấu O(1): col[c], diag1[r - c + n], diag2[r + c]!',
+            'Trước khi đệ quy sang r + 1 bật cả 3 cờ lên true, sau khi đệ quy xong tắt cả 3 cờ về false.',
+          ],
+          solution: `int totalNQueens(int n) {
+    vector<bool> col(n, false), d1(2 * n, false), d2(2 * n, false);
+    int ans = 0;
+    auto dfs = [&](auto& self, int r) -> void {
+        if (r == n) { ans++; return; }
+        for (int c = 0; c < n; ++c) {
+            int i1 = r - c + n, i2 = r + c;
+            if (col[c] || d1[i1] || d2[i2]) continue;
+            col[c] = d1[i1] = d2[i2] = true;
+            self(self, r + 1);
+            col[c] = d1[i1] = d2[i2] = false;
+        }
+    };
+    dfs(dfs, 0);
+    return ans;
+}
+`,
+        },
       ],
       quiz: [
         {
@@ -627,6 +909,151 @@ int main() {
         if (farthest >= n - 1) return true;
     }
     return true;
+}
+`,
+        },
+        {
+          id: 'c09-l03-e5',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Phát bánh quy cho trẻ em (Assign Cookies)',
+          prompt: 'Mỗi đứa trẻ `i` cần chiếc bánh có kích thước tối thiểu `g[i]`; chiếc bánh `j` có kích thước `s[j]`. Mỗi đứa trẻ nhận tối đa **1 chiếc bánh** và mỗi bánh chỉ phát cho **1 em**. Tìm số em tối đa được thỏa mãn.\nViết hàm `int assignCookies(vector<int> g, vector<int> s)` đạt O(n log n + m log m).',
+          starter: `int assignCookies(vector<int> g, vector<int> s) {
+    return 0;
+}
+`,
+          tests: [
+            { name: 'ví dụ 1', expr: 'assignCookies({1, 2, 3}, {1, 1})', expect: '1' },
+            { name: 'đủ cho cả 2 em', expr: 'assignCookies({1, 2}, {1, 2, 3})', expect: '2' },
+            { name: 'không có bánh', expr: 'assignCookies({1, 2}, {})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Tham lam: sort cả hai mảng g và s tăng dần.',
+            'Luôn ưu tiên phát chiếc bánh nhỏ nhất đủ thỏa mãn đứa trẻ ít đòi hỏi nhất!',
+            'Dùng 2 con trỏ i = 0 (trẻ), j = 0 (bánh): nếu s[j] >= g[i] thì i++; luôn tăng j++.',
+          ],
+          solution: `int assignCookies(vector<int> g, vector<int> s) {
+    sort(g.begin(), g.end());
+    sort(s.begin(), s.end());
+    size_t i = 0, j = 0;
+    while (i < g.size() && j < s.size()) {
+        if (s[j] >= g[i]) i++;
+        j++;
+    }
+    return static_cast<int>(i);
+}
+`,
+        },
+        {
+          id: 'c09-l03-e6',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Trả tiền thối quầy nước chanh (Lemonade Change)',
+          prompt: 'Mỗi ly nước chanh giá 5 đồng. Khách xếp hàng trả bằng các tờ `bills[i]` thuộc `{5, 10, 20}`. Bạn ban đầu không có tiền lẻ. Kiểm tra xem bạn có thể thối đủ tiền cho **tất cả** khách theo đúng thứ tự không.\nViết hàm `bool lemonadeChange(const vector<int>& bills)` đạt O(n) thời gian, O(1) bộ nhớ.',
+          starter: `bool lemonadeChange(const vector<int>& bills) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'thối đủ', expr: 'lemonadeChange({5, 5, 5, 10, 20})', expect: 'true' },
+            { name: 'thiếu tiền lẻ tờ 5', expr: 'lemonadeChange({5, 5, 10, 10, 20})', expect: 'false' },
+            { name: 'khách đầu đưa tờ 10', expr: 'lemonadeChange({10, 10})', expect: 'false', hidden: true },
+          ],
+          hints: [
+            'Chỉ cần đếm số tờ 5 (five) và số tờ 10 (ten) đang cầm (tờ 20 không bao giờ dùng để thối lại!).',
+            'Gặp 20: THAM LAM ưu tiên trả 1 tờ 10 + 1 tờ 5 (nếu có cả hai), vì tờ 5 linh hoạt hơn; nếu không có tờ 10 mới trả 3 tờ 5.',
+            'Bất kỳ lúc nào five < 0 thì trả false ngay.',
+          ],
+          solution: `bool lemonadeChange(const vector<int>& bills) {
+    int five = 0, ten = 0;
+    for (int b : bills) {
+        if (b == 5) {
+            five++;
+        } else if (b == 10) {
+            if (five == 0) return false;
+            five--; ten++;
+        } else {
+            if (ten > 0 && five > 0) { ten--; five--; }
+            else if (five >= 3) { five -= 3; }
+            else return false;
+        }
+    }
+    return true;
+}
+`,
+        },
+        {
+          id: 'c09-l03-e7',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Đi hết vòng tròn trạm xăng (Gas Station)',
+          prompt: 'Có `n` trạm xăng xếp thành vòng tròn; tại trạm `i` đổ được `gas[i]` lít và cần `cost[i]` lít để đi sang trạm `(i + 1) % n`. Xe ban đầu bình rỗng. Tìm chỉ số trạm xuất phát duy nhất đi hết 1 vòng (hoặc `-1` nếu bất khả thi).\nViết hàm `int canCompleteCircuit(const vector<int>& gas, const vector<int>& cost)` đạt O(n) thời gian, O(1) bộ nhớ.',
+          starter: `int canCompleteCircuit(const vector<int>& gas, const vector<int>& cost) {
+    return -1;
+}
+`,
+          tests: [
+            { name: 'tìm thấy trạm 3', expr: 'canCompleteCircuit({1, 2, 3, 4, 5}, {3, 4, 5, 1, 2})', expect: '3' },
+            { name: 'tổng xăng < tổng tốn', expr: 'canCompleteCircuit({2, 3, 4}, {3, 4, 3})', expect: '-1' },
+            { name: '1 trạm vừa đủ', expr: 'canCompleteCircuit({5}, {5})', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Nếu tổng(gas) < tổng(cost) thì chắc chắn không thể đi hết vòng (trả -1).',
+            'Ngược lại chắc chắn CÓ nghiệm! Duyệt i = 0..n-1, tích lũy tank += gas[i] - cost[i].',
+            'Nếu tank < 0 thì mọi trạm từ start..i đều không thể dùng làm điểm xuất phát -> đặt start = i + 1; tank = 0!',
+          ],
+          solution: `int canCompleteCircuit(const vector<int>& gas, const vector<int>& cost) {
+    long long total = 0, tank = 0;
+    int start = 0;
+    for (int i = 0; i < static_cast<int>(gas.size()); ++i) {
+        int diff = gas[i] - cost[i];
+        total += diff;
+        tank += diff;
+        if (tank < 0) {
+            start = i + 1;
+            tank = 0;
+        }
+    }
+    return total < 0 ? -1 : start;
+}
+`,
+        },
+        {
+          id: 'c09-l03-e8',
+          difficulty: 'medium',
+          level: 2,
+          extra: true,
+          title: 'Chia chuỗi thành nhiều đoạn nhất sao cho ký tự không trùng đoạn (Partition Labels)',
+          prompt: 'Cho chuỗi `s` gồm chữ cái thường. Hãy chia `s` thành **nhiều đoạn liên tiếp nhất** có thể sao cho mỗi chữ cái chỉ xuất hiện trong **tối đa 1 đoạn**. Trả về mảng độ dài của các đoạn từ trái qua phải.\nViết hàm `vector<int> partitionLabels(const string& s)` đạt O(n).',
+          starter: `vector<int> partitionLabels(const string& s) {
+    return {};
+}
+`,
+          tests: [
+            { name: 'ví dụ 3 đoạn', expr: 'partitionLabels("ababcbacadefegdehijhklij")', expect: '{9, 7, 8}' },
+            { name: '1 đoạn cả chuỗi', expr: 'partitionLabels("eccbbbbdec")', expect: '{10}' },
+            { name: 'mỗi ký tự là 1 đoạn', expr: 'partitionLabels("abcd")', expect: '{1, 1, 1, 1}', hidden: true },
+          ],
+          hints: [
+            'Bước 1: lưu last[c] = vị trí xuất hiện CUỐI CÙNG của mỗi ký tự c trong s.',
+            'Bước 2: duyệt i từ 0..n-1, giữ start = 0 và end = 0; cập nhật end = max(end, last[s[i] - \'a\']).',
+            'Khi i == end: đã quét hết lần xuất hiện cuối của mọi ký tự trong đoạn -> cắt đoạn (end - start + 1) và đặt start = i + 1.',
+          ],
+          solution: `vector<int> partitionLabels(const string& s) {
+    array<int, 26> last{};
+    int n = static_cast<int>(s.size());
+    for (int i = 0; i < n; ++i) last[s[i] - 'a'] = i;
+    vector<int> res;
+    int start = 0, end = 0;
+    for (int i = 0; i < n; ++i) {
+        end = max(end, last[s[i] - 'a']);
+        if (i == end) {
+            res.push_back(end - start + 1);
+            start = i + 1;
+        }
+    }
+    return res;
 }
 `,
         },
