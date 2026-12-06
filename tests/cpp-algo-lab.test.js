@@ -208,6 +208,13 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
         assert.strictEqual(easyMandatory.length, 5, 'c01-l04 phải có 5 bài easy bắt buộc');
         assert.strictEqual(medExtra.length, 4, 'c01-l04 phải có 4 bài medium luyện thêm');
       }
+      if (l.id === 'c06-l01') {
+        // 8 bài Khởi động (e9–e16) đứng đầu danh sách: easy, M1, bắt buộc, trước bài Gộp hai danh sách (e1)
+        const warm = l.exercises.slice(0, 8);
+        assert.deepStrictEqual(warm.map(e => e.id), ['c06-l01-e9', 'c06-l01-e10', 'c06-l01-e11', 'c06-l01-e12', 'c06-l01-e13', 'c06-l01-e14', 'c06-l01-e15', 'c06-l01-e16']);
+        assert.ok(warm.every(e => e.difficulty === 'easy' && Number(e.level) === 1 && !e.extra), 'bài Khởi động phải easy, M1, bắt buộc');
+        assert.strictEqual(l.exercises[8].id, 'c06-l01-e1', 'bài Gộp hai danh sách đứng ngay sau phần Khởi động');
+      }
     }
     const rawJson = JSON.stringify(chData);
     assert.ok(!/\$[^$\n]+\$/.test(rawJson), ch.id + ' vẫn còn raw LaTeX $...$');
@@ -219,7 +226,7 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
   }
   assert.strictEqual(totalLessons, 34);
   assert.strictEqual(quizCount, 102);
-  assert.strictEqual(easyCount + medCount, 250, `Tổng số bài (${easyCount + medCount}) phải bằng 250`);
+  assert.strictEqual(easyCount + medCount, 258, `Tổng số bài (${easyCount + medCount}) phải bằng 258`);
   assert.ok(easyCount >= 95 && medCount >= 145, `Cần cân bằng Easy (${easyCount}) và Medium (${medCount})`);
 });
 

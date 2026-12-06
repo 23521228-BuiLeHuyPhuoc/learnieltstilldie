@@ -2319,3 +2319,12 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Tô màu khối `compare`: thêm alias `'c': 'cpp'` trong `js/code-editor.js`, với `bash`/`sh` hiển thị thuần `esc(...)` thay vì tô sai theo JS.
   - Giao diện chấm `cvGradeBodyHtml`: tách các ý `extra` ra khối `<details>` riêng ("Gợi ý mở rộng thêm · không trừ điểm") để câu 5/5 không bị hiện mục đỏ `Cần sửa / bổ sung`; dùng `mdInline` cho chip ý đúng, tiêu đề lỗi và câu `Nói tiếng Anh`.
 - **Kiểm tra:** `node --check` cho `js/app.js` và `js/code-editor.js`; toàn bộ **38/38 file `tests/*.js`** đạt (`failed=0`, 0 dòng `✗`); `node scripts/check-content.js` đạt; quét trình duyệt Edge headless CDP toàn bộ 33 bài lý thuyết + các màn `#/phong-van-cv*` trên cả desktop `1280px` và mobile `375px` đạt `Total crawl findings: 0` (0 bảng `display: block`, 0 input mất style, 0 backtick thô, 0 tràn ngang, 0 lỗi console/HTTP).
+
+## Xưởng Thuật toán C++: 8 bài Khởi động đầu chương Linked List (2026-12-06)
+- **Lý do:** người dùng quên cú pháp con trỏ, kẹt ở bài 1 của bài 6.1 (`c06-l01-e1` Gộp hai danh sách) nên cần bậc thang bài dễ trước đó.
+- **`data/cpp-algo/src/c06.js` (bài `c06-l01`):**
+  - Thêm 2 phần đầu bài: ví dụ chạy được "Ôn nhanh cú pháp" (`new ListNode`, `->`, vòng duyệt tới `nullptr`, Dummy + tail) và mẹo dấu chấm hay mũi tên.
+  - Thêm 8 bài **Khởi động** `c06-l01-e9`…`e16` (easy, M1, bắt buộc), đặt ĐẦU mảng `exercises` nên hiện thành bài 1–8, bài Gộp hai danh sách thành bài 9. Id cũ giữ nguyên (tiến độ cũ không mất). Thứ tự: đọc nút đầu (`->` + kiểm `nullptr`) → đếm nút → có chứa x → nút thứ k → thêm đầu (`new ListNode(x, head)`) → thêm cuối → dựng danh sách bằng Dummy + tail → xen kẽ hai danh sách (cầu nối sang bài Gộp).
+- **`tests/cpp-algo-lab.test.js`:** tổng bài 250 → **258**; thêm khẳng định 8 bài Khởi động đứng đầu `c06-l01` và `c06-l01-e1` đứng ngay sau.
+- **Kiểm tra:** `node scripts/build-cpp-algo.js --only=c06` chạy g++ thật đạt (mọi lời giải Accepted, code khởi đầu không đạt, ví dụ in đúng); 38/38 file `tests/*.js` 0 dòng `✗`; `node scripts/check-content.js` đạt (258 bài tập). Thử trên server tạm cổng 8790 (`TRAM_USER_DIR` tạm): tab hiện đúng thứ tự, nộp lời giải Khởi động 1 đạt 4/4.
+- **Vận hành:** chỉ đổi dữ liệu tĩnh `data/cpp-algo/lessons/c06.json`, server 8777 đọc lại mỗi lần nên chỉ cần F5, không phải restart.

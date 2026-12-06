@@ -22,6 +22,51 @@ module.exports = {
       ],
       sections: [
         {
+          type: 'example',
+          title: 'Ôn nhanh cú pháp: new, ->, duyệt danh sách, Dummy + tail',
+          code: `#include <iostream>
+using namespace std;
+
+struct ListNode {
+    int val;
+    ListNode* next;
+    ListNode(int x) : val(x), next(nullptr) {}
+    ListNode(int x, ListNode* n) : val(x), next(n) {}
+};
+
+int main() {
+    // 1) new ListNode(x) tạo nút mới và trả về CON TRỎ ListNode*
+    ListNode* head = new ListNode(1);
+    head->next = new ListNode(2);   // nối nút 2 vào sau nút 1
+    head = new ListNode(0, head);   // thêm nút 0 vào ĐẦU: 0 -> 1 -> 2
+
+    // 2) Con trỏ đọc dữ liệu bằng mũi tên ->
+    cout << head->val << " " << head->next->val << "\\n";
+
+    // 3) Duyệt: đi tới khi con trỏ thành nullptr
+    int cnt = 0;
+    for (ListNode* cur = head; cur != nullptr; cur = cur->next) cnt++;
+    cout << "so nut = " << cnt << "\\n";
+
+    // 4) Dummy + tail: dựng danh sách mới từ trái sang phải
+    ListNode dummy(0);         // biến thường (không phải con trỏ) -> dùng dấu chấm
+    ListNode* tail = &dummy;   // & lấy địa chỉ của dummy
+    for (int x : {7, 8, 9}) {
+        tail->next = new ListNode(x);
+        tail = tail->next;
+    }
+    for (ListNode* cur = dummy.next; cur != nullptr; cur = cur->next) {
+        cout << cur->val << (cur->next ? " -> " : "\\n");
+    }
+    return 0;
+}`,
+          output: '0 1\nso nut = 3\n7 -> 8 -> 9',
+        },
+        {
+          type: 'tip',
+          md: '**Dấu chấm hay mũi tên?** Biến thường dùng dấu chấm (`dummy.next`), con trỏ dùng mũi tên (`tail->next`, nghĩa là `(*tail).next`). Trong bài tập, `ListNode` và hàm `makeList({1, 2, 3})` đã có sẵn: bạn chỉ viết hàm, không cần `struct` hay `main`. Mấy bài **Khởi động** ở đầu danh sách bài tập đi từ dễ tới khó, làm xong là đủ cú pháp cho bài "Gộp hai danh sách".',
+        },
+        {
           type: 'text',
           md: 'Khi làm việc với `ListNode*` trong C++, 90% lỗi Segmentation Fault đến từ việc gọi `p->next` khi `p == nullptr` và quên xử lý lúc `head` bị xóa/thay đổi.\n\n**Vũ khí số 1 — Dummy Node (`ListNode dummy(0, head)`):** tạo một nút giả trên stack (không cần `new`/`delete`!) trỏ vào `head`, rồi làm việc qua con trỏ `cur = &dummy`, cuối cùng trả về **`dummy.next`**. Nhờ vậy dù nút đầu có bị xóa hoặc đổi chỗ, code vẫn đồng nhất!',
         },
@@ -65,6 +110,253 @@ int main() {
         },
       ],
       exercises: [
+        // Khởi động (e9–e16): ôn lại cú pháp từng bước, làm trước bài Gộp hai danh sách.
+        {
+          id: 'c06-l01-e9',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 1: Đọc giá trị nút đầu',
+          prompt: 'Bài khởi động để nhớ lại cú pháp. `ListNode` đã định nghĩa sẵn, bạn chỉ viết hàm (không cần `struct` hay `main`):\n```cpp\nstruct ListNode { int val; ListNode* next; };\n```\nViết hàm `int firstValue(ListNode* head)` trả về giá trị của nút đầu tiên. Nếu danh sách rỗng (`head == nullptr`) thì trả về `-1`.',
+          starter: `int firstValue(ListNode* head) {
+    // head là CON TRỎ: đọc giá trị bằng head->val
+    return 0;
+}
+`,
+          tests: [
+            { name: 'danh sách 3 nút', expr: 'firstValue(makeList({5, 1, 2}))', expect: '5' },
+            { name: 'giá trị âm', expr: 'firstValue(makeList({-7}))', expect: '-7' },
+            { name: 'danh sách rỗng', expr: 'firstValue(nullptr)', expect: '-1' },
+            { name: 'nút đầu bằng 0', expr: 'firstValue(makeList({0, 9}))', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Con trỏ dùng dấu mũi tên: `head->val` là giá trị của nút, `head->next` là con trỏ tới nút kế tiếp.',
+            'Luôn kiểm rỗng TRƯỚC khi dùng `->`: `if (head == nullptr) return -1;` (đọc `nullptr->val` sẽ bị Segmentation Fault).',
+            'Sau dòng kiểm rỗng chỉ cần `return head->val;`.',
+          ],
+          solution: `int firstValue(ListNode* head) {
+    if (head == nullptr) return -1;
+    return head->val;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e10',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 2: Đếm số nút',
+          prompt: 'Viết hàm `int countNodes(ListNode* head)` trả về số nút trong danh sách. Danh sách rỗng có 0 nút.\nĐây là vòng lặp duyệt danh sách mà gần như bài nào cũng dùng.',
+          starter: `int countNodes(ListNode* head) {
+    int cnt = 0;
+    // Duyệt: for (ListNode* cur = head; cur != nullptr; cur = cur->next)
+    return cnt;
+}
+`,
+          tests: [
+            { name: 'ba nút', expr: 'countNodes(makeList({1, 2, 3}))', expect: '3' },
+            { name: 'một nút', expr: 'countNodes(makeList({42}))', expect: '1' },
+            { name: 'năm nút giống nhau', expr: 'countNodes(makeList({4, 4, 4, 4, 4}))', expect: '5' },
+            { name: 'danh sách rỗng', expr: 'countNodes(nullptr)', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Dùng con trỏ `cur` bắt đầu từ `head`, mỗi bước nhảy sang nút kế: `cur = cur->next`.',
+            'Dừng khi `cur == nullptr` (đã đi quá nút cuối). Mẫu: `for (ListNode* cur = head; cur != nullptr; cur = cur->next) cnt++;`',
+            'Danh sách rỗng thì vòng lặp không chạy lần nào, `cnt` vẫn là 0, không cần `if` riêng.',
+          ],
+          solution: `int countNodes(ListNode* head) {
+    int cnt = 0;
+    for (ListNode* cur = head; cur != nullptr; cur = cur->next) cnt++;
+    return cnt;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e11',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 3: Danh sách có chứa x không?',
+          prompt: 'Viết hàm `bool hasValue(ListNode* head, int x)` trả về `true` nếu có ít nhất một nút có `val == x`, ngược lại trả về `false`.',
+          starter: `bool hasValue(ListNode* head, int x) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'có ở giữa', expr: 'hasValue(makeList({3, 8, 1}), 8)', expect: 'true' },
+            { name: 'không có', expr: 'hasValue(makeList({3, 8, 1}), 5)', expect: 'false' },
+            { name: 'có ở nút cuối', expr: 'hasValue(makeList({2, 4, 6, 9}), 9)', expect: 'true' },
+            { name: 'danh sách rỗng', expr: 'hasValue(nullptr, 0)', expect: 'false', hidden: true },
+          ],
+          hints: [
+            'Duyệt giống bài đếm nút, nhưng ở mỗi nút so sánh `cur->val == x`.',
+            'Gặp là `return true;` ngay trong vòng lặp (thoát sớm, không cần đi tiếp).',
+            'Đi hết vòng lặp mà chưa gặp thì sau vòng lặp `return false;`.',
+          ],
+          solution: `bool hasValue(ListNode* head, int x) {
+    for (ListNode* cur = head; cur != nullptr; cur = cur->next) {
+        if (cur->val == x) return true;
+    }
+    return false;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e12',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 4: Lấy giá trị nút thứ k',
+          prompt: 'Viết hàm `int getAt(ListNode* head, int k)` trả về giá trị của nút thứ `k`, đếm từ 0 (nút đầu là `k = 0`). Nếu danh sách không có đủ `k + 1` nút thì trả về `-1`. Biết `k >= 0`.',
+          starter: `int getAt(ListNode* head, int k) {
+    return -1;
+}
+`,
+          tests: [
+            { name: 'nút đầu (k = 0)', expr: 'getAt(makeList({10, 20, 30}), 0)', expect: '10' },
+            { name: 'nút cuối (k = 2)', expr: 'getAt(makeList({10, 20, 30}), 2)', expect: '30' },
+            { name: 'k vượt quá độ dài', expr: 'getAt(makeList({10, 20, 30}), 3)', expect: '-1' },
+            { name: 'danh sách rỗng', expr: 'getAt(nullptr, 0)', expect: '-1', hidden: true },
+          ],
+          hints: [
+            'Cho `ListNode* cur = head;` rồi bước `cur = cur->next` đúng `k` lần.',
+            'Trong lúc bước phải canh `cur != nullptr`, ví dụ: `for (int i = 0; i < k && cur != nullptr; i++) cur = cur->next;`',
+            'Sau vòng lặp: nếu `cur == nullptr` thì trả `-1`, ngược lại trả `cur->val`.',
+          ],
+          solution: `int getAt(ListNode* head, int k) {
+    ListNode* cur = head;
+    for (int i = 0; i < k && cur != nullptr; i++) cur = cur->next;
+    if (cur == nullptr) return -1;
+    return cur->val;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e13',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 5: Thêm nút vào đầu',
+          prompt: 'Viết hàm `ListNode* pushFront(ListNode* head, int x)` tạo một nút mới có giá trị `x` đứng TRƯỚC `head`, rồi trả về đầu mới của danh sách.\n`ListNode` có sẵn hai hàm dựng: `ListNode(x)` và `ListNode(x, next)`.',
+          starter: `ListNode* pushFront(ListNode* head, int x) {
+    // Tạo nút mới: new ListNode(x)  hoặc  new ListNode(x, nutKeTiep)
+    return head;
+}
+`,
+          tests: [
+            { name: 'thêm vào trước 2 -> 3', expr: 'pushFront(makeList({2, 3}), 1)', expect: 'makeList({1, 2, 3})' },
+            { name: 'danh sách đang rỗng', expr: 'pushFront(nullptr, 5)', expect: 'makeList({5})' },
+            { name: 'giá trị trùng nút đầu', expr: 'pushFront(makeList({9}), 9)', expect: 'makeList({9, 9})', hidden: true },
+          ],
+          hints: [
+            '`new ListNode(x)` cấp phát một nút mới và trả về con trỏ `ListNode*` trỏ tới nó.',
+            'Nút mới phải trỏ tới nút đầu cũ: `ListNode* node = new ListNode(x); node->next = head;`',
+            'Trả về `node` vì nó là đầu mới. Viết gọn một dòng: `return new ListNode(x, head);`',
+          ],
+          solution: `ListNode* pushFront(ListNode* head, int x) {
+    return new ListNode(x, head);
+}
+`,
+        },
+        {
+          id: 'c06-l01-e14',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 6: Thêm nút vào cuối',
+          prompt: 'Viết hàm `ListNode* pushBack(ListNode* head, int x)` gắn một nút mới có giá trị `x` vào CUỐI danh sách và trả về đầu danh sách.\nChú ý: nếu danh sách đang rỗng thì nút mới chính là đầu.',
+          starter: `ListNode* pushBack(ListNode* head, int x) {
+    return head;
+}
+`,
+          tests: [
+            { name: 'thêm sau 1 -> 2', expr: 'pushBack(makeList({1, 2}), 3)', expect: 'makeList({1, 2, 3})' },
+            { name: 'danh sách đang rỗng', expr: 'pushBack(nullptr, 7)', expect: 'makeList({7})' },
+            { name: 'danh sách một nút', expr: 'pushBack(makeList({4}), 5)', expect: 'makeList({4, 5})', hidden: true },
+          ],
+          hints: [
+            'Danh sách rỗng thì trả luôn nút mới: `if (head == nullptr) return new ListNode(x);`',
+            'Ngược lại đi tới NÚT CUỐI: `ListNode* cur = head; while (cur->next != nullptr) cur = cur->next;` (dừng khi nút KẾ TIẾP rỗng, khác bài đếm nút dừng khi `cur` rỗng).',
+            'Gắn nút mới vào sau nút cuối: `cur->next = new ListNode(x);` rồi `return head;` (đầu không đổi).',
+          ],
+          solution: `ListNode* pushBack(ListNode* head, int x) {
+    if (head == nullptr) return new ListNode(x);
+    ListNode* cur = head;
+    while (cur->next != nullptr) cur = cur->next;
+    cur->next = new ListNode(x);
+    return head;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e15',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 7: Dựng danh sách bằng Dummy + tail',
+          prompt: 'Viết hàm `ListNode* buildList(const vector<int>& a)` trả về danh sách liên kết có các giá trị theo đúng thứ tự trong `a`. Nếu `a` rỗng thì trả về `nullptr`.\nHãy dùng mẫu **Dummy + tail** (code khởi đầu đã có sẵn khung). Bài "Gộp hai danh sách" phía sau dùng đúng mẫu này.',
+          starter: `ListNode* buildList(const vector<int>& a) {
+    ListNode dummy(0);        // nút giả, nằm trước nút thật đầu tiên
+    ListNode* tail = &dummy;  // tail luôn trỏ vào nút cuối hiện tại
+    // Với mỗi x trong a: gắn nút mới vào sau tail rồi dời tail
+    return dummy.next;
+}
+`,
+          tests: [
+            { name: 'ba phần tử', expr: 'buildList({1, 2, 3})', expect: 'makeList({1, 2, 3})' },
+            { name: 'một phần tử', expr: 'buildList({5})', expect: 'makeList({5})' },
+            { name: 'vector rỗng', expr: 'buildList({})', expect: 'nullptr', hidden: true },
+          ],
+          hints: [
+            '`dummy` là biến thường nên dùng dấu chấm (`dummy.next`), còn `tail` là con trỏ nên dùng mũi tên (`tail->next`). `&dummy` lấy địa chỉ của `dummy`.',
+            'Trong vòng `for (int x : a)`: gắn nút mới `tail->next = new ListNode(x);` rồi dời tail `tail = tail->next;`.',
+            'Cuối cùng trả `dummy.next` (nút thật đầu tiên; `a` rỗng thì nó vẫn là `nullptr`).',
+          ],
+          solution: `ListNode* buildList(const vector<int>& a) {
+    ListNode dummy(0);
+    ListNode* tail = &dummy;
+    for (int x : a) {
+        tail->next = new ListNode(x);
+        tail = tail->next;
+    }
+    return dummy.next;
+}
+`,
+        },
+        {
+          id: 'c06-l01-e16',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 8: Xen kẽ hai danh sách',
+          prompt: 'Cho hai danh sách `a` và `b`. Lấy lần lượt một nút của `a`, một nút của `b`, rồi lại `a`, `b`... Khi một danh sách hết thì nối nguyên phần còn lại của danh sách kia vào cuối. Dùng lại chính các nút có sẵn (không cần `new`).\nVí dụ: `a = 1 -> 3 -> 5`, `b = 2 -> 4` cho ra `1 -> 2 -> 3 -> 4 -> 5`.\nViết hàm `ListNode* interleaveLists(ListNode* a, ListNode* b)`. Làm được bài này thì bài "Gộp hai danh sách" chỉ khác một chỗ: mỗi bước chọn nút nhỏ hơn thay vì xen kẽ.',
+          starter: `ListNode* interleaveLists(ListNode* a, ListNode* b) {
+    ListNode dummy(0);
+    ListNode* tail = &dummy;
+    // while (a != nullptr && b != nullptr) { gắn nút a, rồi gắn nút b }
+    // Hết vòng lặp: nối phần còn dư của a hoặc b
+    return dummy.next;
+}
+`,
+          tests: [
+            { name: 'a dài hơn b', expr: 'interleaveLists(makeList({1, 3, 5}), makeList({2, 4}))', expect: 'makeList({1, 2, 3, 4, 5})' },
+            { name: 'hai danh sách bằng nhau', expr: 'interleaveLists(makeList({1, 2}), makeList({3, 4}))', expect: 'makeList({1, 3, 2, 4})' },
+            { name: 'b dài hơn a', expr: 'interleaveLists(makeList({1}), makeList({7, 8, 9}))', expect: 'makeList({1, 7, 8, 9})' },
+            { name: 'a rỗng', expr: 'interleaveLists(nullptr, makeList({4}))', expect: 'makeList({4})', hidden: true },
+          ],
+          hints: [
+            'Giống bài Dựng danh sách, nhưng thay vì `new` ta gắn chính nút có sẵn: `tail->next = a; a = a->next; tail = tail->next;`',
+            'Trong `while (a != nullptr && b != nullptr)` làm việc đó cho `a` rồi cho `b`. Phải dời `a = a->next` TRƯỚC khi gắn nút khác vào sau nút đó, nếu không sẽ mất phần còn lại của `a`.',
+            'Hết vòng lặp, nối phần còn dư: `tail->next = (a != nullptr) ? a : b;` rồi `return dummy.next;`.',
+          ],
+          solution: `ListNode* interleaveLists(ListNode* a, ListNode* b) {
+    ListNode dummy(0);
+    ListNode* tail = &dummy;
+    while (a != nullptr && b != nullptr) {
+        tail->next = a;
+        a = a->next;
+        tail = tail->next;
+        tail->next = b;
+        b = b->next;
+        tail = tail->next;
+    }
+    tail->next = (a != nullptr) ? a : b;
+    return dummy.next;
+}
+`,
+        },
         {
           id: 'c06-l01-e1',
           difficulty: 'easy',
