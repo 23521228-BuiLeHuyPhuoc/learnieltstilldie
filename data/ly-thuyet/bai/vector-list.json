@@ -109,8 +109,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "std::vector stores elements contiguously on the heap, so random access is O(1) and CPU cache locality is great; appending is amortized O(1) because capacity grows exponentially. I use reserve when I know the approximate count to avoid reallocations, whereas resize actually changes size and default-constructs elements. Compared to C arrays, I prefer std::array for fixed compile-time sizes and std::vector for dynamic ones, and std::string over raw char pointers because it owns memory and uses small string optimization.",
-   "vi": "std::vector lưu phần tử liên tiếp trên heap nên truy cập ngẫu nhiên là O(1) và cực thân thiện với CPU cache; thêm vào cuối là O(1) amortized nhờ capacity tăng theo cấp số nhân. Tôi dùng reserve khi biết trước số lượng ước chừng để tránh cấp phát lại, còn resize thật sự đổi size và dựng phần tử mới. So với mảng C, tôi chọn std::array cho kích thước cố định lúc biên dịch, std::vector cho mảng động, và std::string thay char* vì nó tự quản lý bộ nhớ lại có tối ưu chuỗi nhỏ SSO."
+   "en": "std::vector keeps elements side by side on the heap, so index access is O(1) and cache-friendly. push_back is amortized O(1), because capacity grows by a factor. I call reserve when I know the size, to avoid reallocation; resize really changes the size and creates elements. I use std::array for fixed sizes, std::vector for dynamic ones, and std::string over char pointers, since it owns its memory and has small string optimization.",
+   "vi": "std::vector lưu phần tử liền nhau trên heap, nên truy cập theo chỉ số là O(1) và thân thiện với cache. push_back là O(1) amortized, vì capacity tăng theo cấp số nhân. Tôi gọi reserve khi biết trước số lượng để tránh cấp phát lại; resize thì đổi size thật và tạo phần tử. Tôi dùng std::array cho kích thước cố định, std::vector cho mảng động, và std::string thay cho char*, vì nó tự quản lý bộ nhớ và có tối ưu chuỗi nhỏ SSO."
   }
  ],
  "quiz": [

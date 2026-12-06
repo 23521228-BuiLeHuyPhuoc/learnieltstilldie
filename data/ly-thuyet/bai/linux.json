@@ -71,8 +71,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "For log investigation on Linux, I use tail -f to watch live output, grep -rn to find IDs across folders, and awk or sed to extract columns or filter fields. I check running processes with ps or pgrep, inspect open sockets with ss -tulnp, and check disk or memory with df -h, du -sh, and free -h. For packaging, a Docker image is a read-only template built from a Dockerfile, while a container is a running instance sharing the host kernel.",
-   "vi": "Khi kiểm tra log trên Linux, tôi dùng tail -f để xem log trực tiếp, grep -rn để tìm ID qua nhiều thư mục, và awk hoặc sed để trích cột hay lọc trường. Tôi kiểm tiến trình bằng ps hoặc pgrep, kiểm cổng mạng đang mở bằng ss -tulnp, và xem ổ đĩa hay RAM bằng df -h, du -sh, free -h. Về đóng gói, Docker image là khuôn chỉ đọc build từ Dockerfile, còn container là một bản đang chạy dùng chung kernel máy chủ."
+   "en": "To check logs on Linux, I use tail -f to watch live output, grep -rn to find an ID in many folders, and awk or sed to pick out fields. I check processes with ps or pgrep, open ports with ss -tulnp, and disk and memory with df -h, du -sh and free -h. A Docker image is a read-only template built from a Dockerfile; a container is a running copy that shares the host kernel.",
+   "vi": "Để xem log trên Linux, tôi dùng tail -f để theo dõi trực tiếp, grep -rn để tìm ID trong nhiều thư mục, và awk hoặc sed để lấy trường. Tôi kiểm tiến trình bằng ps hoặc pgrep, cổng đang mở bằng ss -tulnp, và ổ đĩa, RAM bằng df -h, du -sh, free -h. Docker image là khuôn chỉ đọc build từ Dockerfile; container là một bản đang chạy dùng chung kernel máy chủ."
   }
  ],
  "quiz": [

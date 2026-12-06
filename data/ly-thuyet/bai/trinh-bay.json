@@ -79,8 +79,8 @@
   {
    "type": "say",
    "title": "Mẫu nói cấu trúc 4 nhịp kể dự án (điền chuyện thật của bạn)",
-   "en": "[Your project] is a [type of app] that [what it does for its users]; I worked on [your part] in a team of [size]. The architecture has [main parts], and a request flows from [step] to [step]. The hardest problem was [the problem]; I compared [alternatives] and chose [your approach] because [your reason]. When a bug appeared, I reproduced it, read the logs, narrowed down the root cause, fixed it and added a test.",
-   "vi": "[Tên dự án] là một [loại ứng dụng] giúp [người dùng làm gì]; em phụ trách [phần của em] trong nhóm [số người]. Kiến trúc gồm [các khối chính], và một request đi từ [bước] tới [bước]. Vấn đề khó nhất là [vấn đề]; em đã so sánh [các phương án] và chọn [cách làm] vì [lý do]. Khi gặp lỗi, em tái hiện nó, đọc log, khoanh vùng nguyên nhân gốc, sửa và thêm test."
+   "en": "[Your project] is a [type of app] that helps [users] to [do what]. I worked on [your part] in a team of [size]. It has [main parts], and a request goes from [step] to [step]. The hardest problem was [the problem]. I compared [options] and chose [your approach] because [your reason]. When a bug appeared, I reproduced it, read the logs, found the root cause, fixed it and added a test.",
+   "vi": "[Tên dự án] là một [loại ứng dụng] giúp [người dùng] [làm gì]. Em phụ trách [phần của em] trong nhóm [số người]. Nó gồm [các khối chính], và một request đi từ [bước] tới [bước]. Vấn đề khó nhất là [vấn đề]. Em đã so sánh [các phương án] và chọn [cách làm] vì [lý do]. Khi gặp lỗi, em tái hiện nó, đọc log, tìm nguyên nhân gốc, sửa và thêm test."
   },
   {
    "type": "tip",

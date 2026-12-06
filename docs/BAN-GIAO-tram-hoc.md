@@ -2328,3 +2328,16 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - **`tests/cpp-algo-lab.test.js`:** tổng bài 250 → **258**; thêm khẳng định 8 bài Khởi động đứng đầu `c06-l01` và `c06-l01-e1` đứng ngay sau.
 - **Kiểm tra:** `node scripts/build-cpp-algo.js --only=c06` chạy g++ thật đạt (mọi lời giải Accepted, code khởi đầu không đạt, ví dụ in đúng); 38/38 file `tests/*.js` 0 dòng `✗`; `node scripts/check-content.js` đạt (258 bài tập). Thử trên server tạm cổng 8790 (`TRAM_USER_DIR` tạm): tab hiện đúng thứ tự, nộp lời giải Khởi động 1 đạt 4/4.
 - **Vận hành:** chỉ đổi dữ liệu tĩnh `data/cpp-algo/lessons/c06.json`, server 8777 đọc lại mỗi lần nên chỉ cần F5, không phải restart.
+
+## Câu trả lời mẫu phỏng vấn tiếng Anh viết lại theo mức B1–B2 (2026-12-06)
+- **Lý do:** người dùng muốn câu trả lời mẫu đúng ý, đủ ý nhưng dùng từ vựng B1–B2, câu ngắn, dễ nói.
+- **Quy tắc chung:** giữ nguyên `id` và **số ý** của mọi thẻ (vì `key_points` cũng là thang chấm của `grade_cv_answer`), mỗi ý một câu ngắn, từ thông dụng, giữ thuật ngữ kỹ thuật chuẩn; không thêm hay bớt sự thật.
+- **`data/cards/cards.json`:**
+  - `cpp-*` 135 thẻ + `jd-*` 53 thẻ (trừ 11 thẻ `jd-hr-*` đang chờ người dùng quyết): viết lại `key_points`, đồng bộ `answer_vi` (187 thẻ). Trung bình 76–77 → 69–70 từ (lệnh và code cũng tính là từ).
+  - `cvt-*` 172 thẻ công nghệ CV: viết lại `key_points`, trung bình 60 → 58 từ (chủ yếu đổi sang từ dễ, câu ngắn).
+  - 36 thẻ dự án (`cv-aipower-*` 6, `cv-p1-*` 18, `cv-cp-*` 12): bỏ đường dẫn file và tên hàm khi nói, giữ quyết định thiết kế và số liệu; trung bình 151 → 102 từ. Giữ chỗ `[your detail: …]` của thẻ AIPOWER để người dùng điền chuyện thật.
+- **`data/ly-thuyet/src/p1–p5*.js`:** viết lại 33 đoạn `say` ("Nói khi phỏng vấn"), `en` trung bình 81 → 71 từ, `vi` dịch lại theo bản mới; dựng lại `bai/*.json` + `index.json` bằng `node scripts/build-ly-thuyet.js`.
+- **`server/prompts.js`:** thêm hằng `EASY_EN` (B1–B2, câu ≤ ~15 từ, thể chủ động, không thành ngữ, giữ thuật ngữ). Áp vào `better_answer_en` (cpp/cv 50–90 từ thay 80–140; hr 60–100), `say_en`, `fix_en`, `english_fixes.better`, `model_answer`/`model_answer_alt` của Phòng phỏng vấn, `model_answer` khi chấm cả loạt, và luật viết `key_points` khi AI cập nhật thẻ. `tests/prompts.test.js` thêm khẳng định cho các luật này.
+- **Kiểm tra:** `node --check` các file js đã sửa; toàn bộ `tests/*.js` 0 dòng `✗`; `node scripts/check-content.js` đạt (549 thẻ, Lý thuyết C++ 33 bài / 199 câu).
+- **Vận hành:** đổi dữ liệu thẻ và Lý thuyết chỉ cần F5. Prompt mới chỉ có hiệu lực sau khi **restart server 8777** (hỏi người dùng trước, kiểm không có lượt chấm đang chạy).
+- **Chưa làm:** `model_en` của luồng kể dự án (`server/prompts.js`, 60–110 từ) và 11 thẻ `jd-hr-*` giữ nguyên.

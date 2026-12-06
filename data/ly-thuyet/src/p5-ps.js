@@ -78,8 +78,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'When facing an unfamiliar problem, I restate the question, check constraints and edge cases, walk through a small example and a brute-force baseline, and then explain the trade-off of a faster approach before coding. For production incidents like crashes or growing memory, I never guess: I gather logs and traces with gdb backtraces, AddressSanitizer, Valgrind, or ThreadSanitizer, fix the root cause with RAII, bounds checks, or proper synchronization, and add a regression test.',
-        vi: 'Khi gặp bài toán chưa từng làm, em nhắc lại đề, hỏi rõ giới hạn và trường hợp biên, thử một ví dụ nhỏ với cách brute force làm chuẩn trước rồi mới giải thích đánh đổi của cách tối ưu trước khi code. Với sự cố trên môi trường thật như crash hay phình RAM, em không sửa mò mà đo và lấy bằng chứng trước: gom log, đọc stack trace bằng gdb bt, chạy AddressSanitizer, Valgrind hay ThreadSanitizer, sửa tận gốc bằng RAII hay đồng bộ đúng, rồi thêm test hồi quy.',
+        en: "For a new problem, I repeat the question, ask about limits and edge cases, try a small example, and start from a brute-force idea. Then I explain why a faster way is better before I code. For a crash or growing memory in production, I do not guess. I collect logs, a gdb backtrace, and results from AddressSanitizer, Valgrind or ThreadSanitizer. Then I fix the root cause, like with RAII or proper locking, and add a regression test.",
+        vi: "Gặp bài toán mới, em nhắc lại đề, hỏi rõ giới hạn và trường hợp biên, thử một ví dụ nhỏ và bắt đầu từ cách brute force. Sau đó em giải thích vì sao cách nhanh hơn tốt hơn rồi mới code. Với crash hay phình RAM trên môi trường thật, em không đoán mò. Em gom log, gdb backtrace, và kết quả từ AddressSanitizer, Valgrind hay ThreadSanitizer. Rồi em sửa tận gốc, như bằng RAII hay khóa đúng cách, và thêm test hồi quy.",
       },
     ],
     quiz: [
@@ -148,8 +148,8 @@ thêm khóa/kiểm tra điều kiện nguyên tử trước khi ghi.
       },
       {
         type: 'say', title: 'Mẫu nói cấu trúc 4 nhịp kể dự án (điền chuyện thật của bạn)',
-        en: '[Your project] is a [type of app] that [what it does for its users]; I worked on [your part] in a team of [size]. The architecture has [main parts], and a request flows from [step] to [step]. The hardest problem was [the problem]; I compared [alternatives] and chose [your approach] because [your reason]. When a bug appeared, I reproduced it, read the logs, narrowed down the root cause, fixed it and added a test.',
-        vi: '[Tên dự án] là một [loại ứng dụng] giúp [người dùng làm gì]; em phụ trách [phần của em] trong nhóm [số người]. Kiến trúc gồm [các khối chính], và một request đi từ [bước] tới [bước]. Vấn đề khó nhất là [vấn đề]; em đã so sánh [các phương án] và chọn [cách làm] vì [lý do]. Khi gặp lỗi, em tái hiện nó, đọc log, khoanh vùng nguyên nhân gốc, sửa và thêm test.',
+        en: "[Your project] is a [type of app] that helps [users] to [do what]. I worked on [your part] in a team of [size]. It has [main parts], and a request goes from [step] to [step]. The hardest problem was [the problem]. I compared [options] and chose [your approach] because [your reason]. When a bug appeared, I reproduced it, read the logs, found the root cause, fixed it and added a test.",
+        vi: "[Tên dự án] là một [loại ứng dụng] giúp [người dùng] [làm gì]. Em phụ trách [phần của em] trong nhóm [số người]. Nó gồm [các khối chính], và một request đi từ [bước] tới [bước]. Vấn đề khó nhất là [vấn đề]. Em đã so sánh [các phương án] và chọn [cách làm] vì [lý do]. Khi gặp lỗi, em tái hiện nó, đọc log, tìm nguyên nhân gốc, sửa và thêm test.",
       },
       {
         type: 'tip', title: 'Nguyên tắc giữ lòng tin tuyệt đối ở vòng phỏng vấn',

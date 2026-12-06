@@ -140,8 +140,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "A C string is a char array that ends with a null terminator. strlen counts the characters before the terminator, while sizeof gives the size of the array, or of the pointer if I only have a char pointer. Functions like strcpy, sprintf and gets do not know the buffer size and can overflow, so I use snprintf, fgets or std::string. When I read numbers from a network buffer I first check that enough bytes are left, and I convert from network byte order, which is big-endian, with ntohl or by combining the bytes with shifts.",
-   "vi": "Chuỗi C là mảng char kết thúc bằng ký tự null. strlen đếm số ký tự trước ký tự kết thúc, còn sizeof cho kích thước mảng, hoặc kích thước con trỏ nếu tôi chỉ có char*. Các hàm như strcpy, sprintf và gets không biết kích thước buffer nên có thể tràn, vì vậy tôi dùng snprintf, fgets hoặc std::string. Khi đọc số từ buffer mạng, tôi kiểm tra còn đủ byte trước, rồi đổi từ network byte order, tức big-endian, bằng ntohl hoặc ghép các byte bằng phép dịch."
+   "en": "A C string is a char array that ends with a null character. strlen counts the characters before it; sizeof gives the array size, or just the pointer size for a char pointer. strcpy, sprintf and gets do not know the buffer size and can overflow, so I use snprintf, fgets or std::string. When I read numbers from a network buffer, I first check there are enough bytes, then convert from big-endian network order with ntohl.",
+   "vi": "Chuỗi C là mảng char kết thúc bằng ký tự null. strlen đếm số ký tự trước nó; sizeof cho kích thước mảng, hoặc chỉ kích thước con trỏ nếu là char*. strcpy, sprintf và gets không biết kích thước buffer nên có thể tràn, vì vậy tôi dùng snprintf, fgets hoặc std::string. Khi đọc số từ buffer mạng, tôi kiểm còn đủ byte trước, rồi đổi từ thứ tự mạng big-endian bằng ntohl."
   }
  ],
  "quiz": [

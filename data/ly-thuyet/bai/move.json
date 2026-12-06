@@ -34,8 +34,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "Move semantics avoids expensive deep copies by transferring ownership of internal resources from temporary objects, or from variables marked with std::move, instead of allocating and cloning. std::move itself only casts an lvalue to an rvalue reference; the actual transfer happens in the move constructor or move assignment, which I mark noexcept so containers like vector can use moves when resizing. For returning local objects by value, I rely on copy elision or move rather than writing return std::move.",
-   "vi": "Move semantics tránh sao chép sâu tốn kém bằng cách chuyển quyền sở hữu tài nguyên nội bộ từ đối tượng tạm, hoặc biến được đánh dấu bằng std::move, thay vì cấp phát và chép mới. Bản thân std::move chỉ ép kiểu lvalue sang rvalue reference; việc chuyển thật xảy ra trong move constructor hay move assignment, và tôi luôn đánh dấu noexcept để các container như vector dùng được move khi cấp phát lại. Khi trả đối tượng cục bộ theo giá trị, tôi dựa vào copy elision hoặc move tự động chứ không viết return std::move."
+   "en": "Move semantics avoids costly deep copies. It takes resources from a temporary, or from a variable passed to std::move, instead of copying them. std::move itself moves nothing; it only casts to an rvalue reference. The real transfer happens in the move constructor and move assignment, which I mark noexcept so vector can move when it grows. For a local return value, I skip return std::move; copy elision or an automatic move happens anyway.",
+   "vi": "Move semantics tránh sao chép sâu tốn kém. Nó lấy tài nguyên từ đối tượng tạm, hoặc từ biến truyền qua std::move, thay vì chép. Bản thân std::move không di chuyển gì; nó chỉ ép kiểu sang rvalue reference. Việc chuyển thật xảy ra trong move constructor và move assignment, mà tôi đánh dấu noexcept để vector dùng được move khi lớn lên. Khi trả biến cục bộ, tôi không viết return std::move; copy elision hoặc move tự động đã lo việc đó."
   }
  ],
  "quiz": [

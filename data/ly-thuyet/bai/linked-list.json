@@ -24,8 +24,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "For linked lists, I avoid extra memory whenever pointers can be relinked in O(1) space. To reverse a singly linked list, I advance three pointers—prev, cur, and next—reversing each next link in O(n) time. To detect a cycle without a hash set, Floyd’s fast and slow pointers run in O(n) time and O(1) space because the fast pointer gains one step per iteration inside any cycle. For merging two sorted lists, a dummy head lets me append smaller nodes to a tail pointer cleanly without special-casing an empty result.",
-   "vi": "Với danh sách liên kết, tôi tránh tốn thêm bộ nhớ mỗi khi có thể nối lại con trỏ với O(1) không gian phụ. Để đảo ngược, tôi dùng ba con trỏ prev, cur và next đổi chiều từng liên kết trong O(n). Để phát hiện vòng mà không dùng hash set, hai con trỏ nhanh chậm của Floyd chạy trong O(n) thời gian và O(1) bộ nhớ vì con trỏ nhanh rút ngắn 1 bước mỗi vòng trong chu trình. Khi gộp hai danh sách đã sắp, node giả dummy giúp gắn node nhỏ hơn vào tail gọn gàng mà không cần nhánh riêng cho đầu rỗng."
+   "en": "With linked lists, I relink pointers instead of using extra memory. To reverse a list, I move prev, cur and next and flip each link, in O(n). To find a cycle with O(1) space, I use Floyd's fast and slow pointers: in a cycle the fast one gains one step each round, so they meet. To merge two sorted lists, a dummy head avoids a special case for the first node.",
+   "vi": "Với danh sách liên kết, tôi nối lại con trỏ thay vì dùng thêm bộ nhớ. Để đảo danh sách, tôi đi ba con trỏ prev, cur, next và đổi chiều từng liên kết, trong O(n). Để tìm vòng với O(1) bộ nhớ, tôi dùng con trỏ nhanh chậm của Floyd: trong vòng, con trỏ nhanh gần thêm một bước mỗi lượt, nên hai con trỏ sẽ gặp nhau. Để gộp hai danh sách đã sắp, node giả dummy giúp khỏi xử lý riêng node đầu tiên."
   }
  ],
  "quiz": [

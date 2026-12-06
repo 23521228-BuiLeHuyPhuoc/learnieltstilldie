@@ -55,8 +55,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "For balanced brackets, I push opening brackets onto a stack and verify that each closing bracket matches the stack top, ending with an empty stack in O(n) time. For binary trees, preorder visits node-left-right, inorder visits left-node-right and yields sorted order on a BST, postorder visits children before parents, and level order uses a queue. On graphs, both BFS and DFS take O(V + E) with a visited array: I choose BFS with a queue for shortest unweighted paths and DFS for exploring branches or checking connectivity.",
-   "vi": "Để kiểm tra ngoặc cân bằng, tôi đẩy ngoặc mở vào stack rồi đối chiếu mỗi ngoặc đóng với đỉnh stack và kết thúc với stack rỗng trong O(n). Với cây nhị phân, preorder thăm gốc trước, inorder thăm trái-gốc-phải cho thứ tự tăng trên BST, postorder thăm con trước cha, còn level order dùng hàng đợi. Trên đồ thị, cả BFS và DFS đều tốn O(V + E) nhờ mảng visited: tôi chọn BFS với queue để tìm đường ngắn nhất không trọng số, và DFS để dò hết nhánh hoặc kiểm tra liên thông."
+   "en": "For brackets, I push opening ones on a stack and match each closing one with the top; the stack must end empty. In binary trees, preorder is node-left-right, inorder is left-node-right and sorted in a BST, postorder does children first, and level order uses a queue. BFS and DFS are both O(V + E) with a visited array: BFS finds shortest unweighted paths, and DFS explores branches or checks connectivity.",
+   "vi": "Với bài ngoặc, tôi đẩy ngoặc mở vào stack và so mỗi ngoặc đóng với đỉnh; cuối cùng stack phải rỗng. Với cây nhị phân, preorder là gốc-trái-phải, inorder là trái-gốc-phải và cho thứ tự tăng trên BST, postorder thăm con trước, còn level order dùng hàng đợi. BFS và DFS đều O(V + E) với mảng visited: BFS tìm đường ngắn nhất không trọng số, còn DFS dò hết nhánh hoặc kiểm tra liên thông."
   }
  ],
  "quiz": [

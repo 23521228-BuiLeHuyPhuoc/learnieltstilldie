@@ -64,8 +64,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "When an exception is thrown, C++ unwinds the stack and runs destructors of local RAII objects, so wrapping pointers, files, and locks in RAII avoids leaks automatically. I catch exceptions by const reference to prevent object slicing and extra copies, and I never let an exception escape a destructor—destructors are noexcept by default, and throwing during stack unwinding calls std::terminate. Constructors can throw on failure, while for expected failures like missing input I prefer std::optional or error codes.",
-   "vi": "Khi có ngoại lệ được ném ra, C++ thực hiện stack unwinding và tự gọi destructor của các biến cục bộ RAII, nên bọc con trỏ, file hay khóa bằng RAII sẽ tránh rò tài nguyên tự động. Tôi bắt ngoại lệ bằng const reference để tránh cắt cụt đối tượng và sao chép thừa, và không bao giờ để ngoại lệ thoát khỏi destructor — vì destructor mặc định là noexcept và ném trong lúc stack unwinding sẽ gọi std::terminate. Constructor có thể ném khi khởi tạo thất bại, còn lỗi hay gặp như thiếu dữ liệu tôi thích dùng std::optional hoặc mã lỗi."
+   "en": "When an exception is thrown, C++ unwinds the stack and runs the destructors of local objects. So with RAII, pointers, files and locks are cleaned up with no leaks. I catch exceptions by const reference, to avoid slicing and copies. A destructor must never throw: it is noexcept by default, and a throw during unwinding calls std::terminate. Constructors may throw, but for expected failures, like missing input, I prefer std::optional or error codes.",
+   "vi": "Khi có ngoại lệ, C++ unwind stack và chạy destructor của các đối tượng cục bộ. Vì vậy với RAII, con trỏ, file và khóa được dọn mà không rò rỉ. Tôi bắt ngoại lệ bằng const reference để tránh slicing và sao chép. Destructor không bao giờ được ném: nó mặc định là noexcept, và ném trong lúc unwind sẽ gọi std::terminate. Constructor có thể ném, nhưng với lỗi lường trước như thiếu dữ liệu, tôi thích std::optional hoặc mã lỗi."
   }
  ],
  "quiz": [

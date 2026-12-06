@@ -67,8 +67,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "For array and string problems, I usually replace nested O(n²) loops with three core patterns. When looking for complements or counting frequencies, I use an unordered_map for O(n) average time. On sorted arrays or palindromes, I use two pointers moving from both ends in O(n) time and O(1) extra space. For contiguous ranges without repeats, a sliding window moves both ends forward monotonically so each character is processed at most twice.",
-   "vi": "Với các bài mảng và chuỗi, tôi thường thay hai vòng lặp O(n²) bằng ba mẫu chính. Khi cần tìm phần bù hoặc đếm tần suất, tôi dùng unordered_map để đạt O(n) trung bình. Trên mảng đã sắp hoặc kiểm tra palindrome, tôi dùng hai con trỏ từ hai đầu trong O(n) thời gian và O(1) bộ nhớ phụ. Với đoạn liên tiếp không ký tự lặp, cửa sổ trượt đẩy hai đầu tiến một chiều nên mỗi ký tự chỉ được xử lý tối đa hai lần."
+   "en": "For array and string problems, I replace nested O(n²) loops with three patterns. To find a complement or count items, I use an unordered_map, O(n) on average. On a sorted array or a palindrome, I move two pointers from both ends, O(n) time and O(1) extra space. For a range without repeats, a sliding window only moves forward, so each character is handled at most twice.",
+   "vi": "Với bài mảng và chuỗi, tôi thay hai vòng lặp lồng O(n²) bằng ba mẫu. Để tìm phần bù hay đếm tần suất, tôi dùng unordered_map, trung bình O(n). Trên mảng đã sắp hay bài palindrome, tôi đi hai con trỏ từ hai đầu, O(n) thời gian và O(1) bộ nhớ phụ. Với đoạn liên tiếp không lặp ký tự, cửa sổ trượt chỉ đi tới, nên mỗi ký tự được xử lý tối đa hai lần."
   }
  ],
  "quiz": [

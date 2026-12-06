@@ -71,8 +71,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "Big-O describes how runtime or memory grows as input size increases, dropping constants and lower-order terms. Binary search works on sorted arrays in O(log n) time by halving the search interval using mid = l + (r - l) / 2 to avoid overflow. For O(n log n) sorting, merge sort guarantees O(n log n) time and stability using O(n) extra space, whereas quicksort is fast in-place on average but O(n²) worst case—which C++ std::sort handles safely via introsort.",
-   "vi": "Big-O mô tả tốc độ tăng của thời gian hoặc bộ nhớ theo kích thước đầu vào, bỏ qua hằng số và bậc nhỏ hơn. Binary search chạy trên mảng đã sắp trong O(log n) bằng cách cắt đôi đoạn tìm kiếm với mid = l + (r - l) / 2 để tránh tràn số. Về sắp xếp O(n log n), merge sort đảm bảo O(n log n) và tính ổn định nhưng tốn O(n) bộ nhớ phụ, còn quicksort chạy tại chỗ rất nhanh trung bình nhưng xấu nhất là O(n²) — điều mà std::sort của C++ xử lý an toàn bằng introsort."
+   "en": "Big-O shows how time or memory grows with the input size, ignoring constants and smaller terms. Binary search works on a sorted array in O(log n): it halves the range each step, with mid = l + (r - l) / 2 to avoid overflow. Merge sort is always O(n log n) and stable, but needs O(n) extra memory. Quicksort is fast and in place on average, but O(n²) in the worst case, so std::sort uses introsort.",
+   "vi": "Big-O cho biết thời gian hoặc bộ nhớ tăng thế nào theo kích thước đầu vào, bỏ qua hằng số và bậc nhỏ. Binary search chạy trên mảng đã sắp trong O(log n): mỗi bước cắt đôi đoạn tìm, với mid = l + (r - l) / 2 để tránh tràn số. Merge sort luôn O(n log n) và ổn định, nhưng cần O(n) bộ nhớ phụ. Quicksort nhanh và tại chỗ ở trường hợp trung bình, nhưng xấu nhất O(n²), nên std::sort dùng introsort."
   }
  ],
  "quiz": [

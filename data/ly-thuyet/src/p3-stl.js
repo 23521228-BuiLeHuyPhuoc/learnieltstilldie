@@ -76,8 +76,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'std::vector stores elements contiguously on the heap, so random access is O(1) and CPU cache locality is great; appending is amortized O(1) because capacity grows exponentially. I use reserve when I know the approximate count to avoid reallocations, whereas resize actually changes size and default-constructs elements. Compared to C arrays, I prefer std::array for fixed compile-time sizes and std::vector for dynamic ones, and std::string over raw char pointers because it owns memory and uses small string optimization.',
-        vi: 'std::vector lưu phần tử liên tiếp trên heap nên truy cập ngẫu nhiên là O(1) và cực thân thiện với CPU cache; thêm vào cuối là O(1) amortized nhờ capacity tăng theo cấp số nhân. Tôi dùng reserve khi biết trước số lượng ước chừng để tránh cấp phát lại, còn resize thật sự đổi size và dựng phần tử mới. So với mảng C, tôi chọn std::array cho kích thước cố định lúc biên dịch, std::vector cho mảng động, và std::string thay char* vì nó tự quản lý bộ nhớ lại có tối ưu chuỗi nhỏ SSO.',
+        en: "std::vector keeps elements side by side on the heap, so index access is O(1) and cache-friendly. push_back is amortized O(1), because capacity grows by a factor. I call reserve when I know the size, to avoid reallocation; resize really changes the size and creates elements. I use std::array for fixed sizes, std::vector for dynamic ones, and std::string over char pointers, since it owns its memory and has small string optimization.",
+        vi: "std::vector lưu phần tử liền nhau trên heap, nên truy cập theo chỉ số là O(1) và thân thiện với cache. push_back là O(1) amortized, vì capacity tăng theo cấp số nhân. Tôi gọi reserve khi biết trước số lượng để tránh cấp phát lại; resize thì đổi size thật và tạo phần tử. Tôi dùng std::array cho kích thước cố định, std::vector cho mảng động, và std::string thay cho char*, vì nó tự quản lý bộ nhớ và có tối ưu chuỗi nhỏ SSO.",
       },
     ],
     quiz: [
@@ -165,8 +165,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'std::map uses a balanced binary search tree, so keys stay sorted and operations are O(log n), making it great when I need ordered iteration or range queries like lower_bound. std::unordered_map uses hash buckets with separate chaining, giving O(1) average lookup—or O(n) worst case on collisions—and rehashes in O(n) when load factor exceeds 1.0, which invalidates iterators. To look up a key without inserting default entries, I use find instead of operator[].',
-        vi: 'std::map dùng cây tìm kiếm nhị phân cân bằng nên khóa luôn có thứ tự và mọi thao tác O(log n), rất hợp khi cần duyệt tăng dần hay tìm cận lower_bound. std::unordered_map dùng mảng bucket nối danh sách khi va chạm băm, cho tra cứu trung bình O(1) nhưng trường hợp xấu là O(n), và sẽ rehash tốn O(n) khi load factor vượt 1.0 làm mất hiệu lực iterator. Để tra cứu khóa mà không vô tình chèn phần tử mặc định, tôi dùng find thay vì operator[].',
+        en: "std::map is a balanced binary search tree. Keys stay sorted and operations are O(log n), so it is good for ordered loops and range queries like lower_bound. std::unordered_map uses hash buckets: lookup is O(1) on average but O(n) in the worst case. When the load factor passes 1.0, it rehashes in O(n), which breaks iterators. To look up a key without adding it, I use find, not operator[].",
+        vi: "std::map là cây tìm kiếm nhị phân cân bằng. Khóa luôn có thứ tự và thao tác là O(log n), nên hợp khi cần duyệt theo thứ tự hay tìm theo khoảng như lower_bound. std::unordered_map dùng bucket băm: tra cứu trung bình O(1) nhưng xấu nhất O(n). Khi load factor vượt 1.0, nó rehash trong O(n), làm hỏng iterator. Để tra một khóa mà không chèn thêm, tôi dùng find, không dùng operator[].",
       },
     ],
     quiz: [
@@ -254,8 +254,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'stack, queue, and priority_queue are container adapters: stack and queue wrap deque by default, while priority_queue wraps vector as a binary heap, and pop returns void for exception safety so elements are read via top or front first. Iterator invalidation happens when a modification breaks existing iterators—like vector reallocating on push_back or unordered_map rehashing. When erasing while iterating, I always assign the return value of erase or use the erase-remove idiom on vector.',
-        vi: 'stack, queue và priority_queue đều là container adapter: stack và queue mặc định bọc deque, còn priority_queue bọc vector như một heap nhị phân, và hàm pop trả về void để an toàn ngoại lệ nên ta đọc bằng top hay front trước khi pop. Mất hiệu lực iterator xảy ra khi sửa container làm iterator cũ hỏng, như vector cấp phát lại lúc push_back hay unordered_map rehash. Khi vừa duyệt vừa xóa, tôi luôn gán lại iterator trả về từ erase hoặc dùng mẫu erase-remove trên vector.',
+        en: "stack, queue and priority_queue are container adapters. stack and queue wrap a deque by default, and priority_queue wraps a vector as a binary heap. pop returns void for exception safety, so I read top or front first. Iterators become invalid when the container changes, like a vector reallocating on push_back or an unordered_map rehashing. When I erase while looping, I use the iterator that erase returns, or the erase-remove idiom.",
+        vi: "stack, queue và priority_queue là container adapter. stack và queue mặc định bọc deque, còn priority_queue bọc vector như một heap nhị phân. pop trả về void để an toàn ngoại lệ, nên tôi đọc top hoặc front trước. Iterator mất hiệu lực khi container thay đổi, như vector cấp phát lại lúc push_back hay unordered_map rehash. Khi vừa duyệt vừa xóa, tôi dùng iterator mà erase trả về, hoặc mẫu erase-remove.",
       },
     ],
     quiz: [
@@ -344,8 +344,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'Big-O describes how runtime or memory grows as input size increases, dropping constants and lower-order terms. Binary search works on sorted arrays in O(log n) time by halving the search interval using mid = l + (r - l) / 2 to avoid overflow. For O(n log n) sorting, merge sort guarantees O(n log n) time and stability using O(n) extra space, whereas quicksort is fast in-place on average but O(n²) worst case—which C++ std::sort handles safely via introsort.',
-        vi: 'Big-O mô tả tốc độ tăng của thời gian hoặc bộ nhớ theo kích thước đầu vào, bỏ qua hằng số và bậc nhỏ hơn. Binary search chạy trên mảng đã sắp trong O(log n) bằng cách cắt đôi đoạn tìm kiếm với mid = l + (r - l) / 2 để tránh tràn số. Về sắp xếp O(n log n), merge sort đảm bảo O(n log n) và tính ổn định nhưng tốn O(n) bộ nhớ phụ, còn quicksort chạy tại chỗ rất nhanh trung bình nhưng xấu nhất là O(n²) — điều mà std::sort của C++ xử lý an toàn bằng introsort.',
+        en: "Big-O shows how time or memory grows with the input size, ignoring constants and smaller terms. Binary search works on a sorted array in O(log n): it halves the range each step, with mid = l + (r - l) / 2 to avoid overflow. Merge sort is always O(n log n) and stable, but needs O(n) extra memory. Quicksort is fast and in place on average, but O(n²) in the worst case, so std::sort uses introsort.",
+        vi: "Big-O cho biết thời gian hoặc bộ nhớ tăng thế nào theo kích thước đầu vào, bỏ qua hằng số và bậc nhỏ. Binary search chạy trên mảng đã sắp trong O(log n): mỗi bước cắt đôi đoạn tìm, với mid = l + (r - l) / 2 để tránh tràn số. Merge sort luôn O(n log n) và ổn định, nhưng cần O(n) bộ nhớ phụ. Quicksort nhanh và tại chỗ ở trường hợp trung bình, nhưng xấu nhất O(n²), nên std::sort dùng introsort.",
       },
     ],
     quiz: [
@@ -442,8 +442,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'For array and string problems, I usually replace nested O(n²) loops with three core patterns. When looking for complements or counting frequencies, I use an unordered_map for O(n) average time. On sorted arrays or palindromes, I use two pointers moving from both ends in O(n) time and O(1) extra space. For contiguous ranges without repeats, a sliding window moves both ends forward monotonically so each character is processed at most twice.',
-        vi: 'Với các bài mảng và chuỗi, tôi thường thay hai vòng lặp O(n²) bằng ba mẫu chính. Khi cần tìm phần bù hoặc đếm tần suất, tôi dùng unordered_map để đạt O(n) trung bình. Trên mảng đã sắp hoặc kiểm tra palindrome, tôi dùng hai con trỏ từ hai đầu trong O(n) thời gian và O(1) bộ nhớ phụ. Với đoạn liên tiếp không ký tự lặp, cửa sổ trượt đẩy hai đầu tiến một chiều nên mỗi ký tự chỉ được xử lý tối đa hai lần.',
+        en: "For array and string problems, I replace nested O(n²) loops with three patterns. To find a complement or count items, I use an unordered_map, O(n) on average. On a sorted array or a palindrome, I move two pointers from both ends, O(n) time and O(1) extra space. For a range without repeats, a sliding window only moves forward, so each character is handled at most twice.",
+        vi: "Với bài mảng và chuỗi, tôi thay hai vòng lặp lồng O(n²) bằng ba mẫu. Để tìm phần bù hay đếm tần suất, tôi dùng unordered_map, trung bình O(n). Trên mảng đã sắp hay bài palindrome, tôi đi hai con trỏ từ hai đầu, O(n) thời gian và O(1) bộ nhớ phụ. Với đoạn liên tiếp không lặp ký tự, cửa sổ trượt chỉ đi tới, nên mỗi ký tự được xử lý tối đa hai lần.",
       },
     ],
     quiz: [
@@ -544,8 +544,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'For linked lists, I avoid extra memory whenever pointers can be relinked in O(1) space. To reverse a singly linked list, I advance three pointers—prev, cur, and next—reversing each next link in O(n) time. To detect a cycle without a hash set, Floyd’s fast and slow pointers run in O(n) time and O(1) space because the fast pointer gains one step per iteration inside any cycle. For merging two sorted lists, a dummy head lets me append smaller nodes to a tail pointer cleanly without special-casing an empty result.',
-        vi: 'Với danh sách liên kết, tôi tránh tốn thêm bộ nhớ mỗi khi có thể nối lại con trỏ với O(1) không gian phụ. Để đảo ngược, tôi dùng ba con trỏ prev, cur và next đổi chiều từng liên kết trong O(n). Để phát hiện vòng mà không dùng hash set, hai con trỏ nhanh chậm của Floyd chạy trong O(n) thời gian và O(1) bộ nhớ vì con trỏ nhanh rút ngắn 1 bước mỗi vòng trong chu trình. Khi gộp hai danh sách đã sắp, node giả dummy giúp gắn node nhỏ hơn vào tail gọn gàng mà không cần nhánh riêng cho đầu rỗng.',
+        en: "With linked lists, I relink pointers instead of using extra memory. To reverse a list, I move prev, cur and next and flip each link, in O(n). To find a cycle with O(1) space, I use Floyd's fast and slow pointers: in a cycle the fast one gains one step each round, so they meet. To merge two sorted lists, a dummy head avoids a special case for the first node.",
+        vi: "Với danh sách liên kết, tôi nối lại con trỏ thay vì dùng thêm bộ nhớ. Để đảo danh sách, tôi đi ba con trỏ prev, cur, next và đổi chiều từng liên kết, trong O(n). Để tìm vòng với O(1) bộ nhớ, tôi dùng con trỏ nhanh chậm của Floyd: trong vòng, con trỏ nhanh gần thêm một bước mỗi lượt, nên hai con trỏ sẽ gặp nhau. Để gộp hai danh sách đã sắp, node giả dummy giúp khỏi xử lý riêng node đầu tiên.",
       },
     ],
     quiz: [
@@ -640,8 +640,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'For balanced brackets, I push opening brackets onto a stack and verify that each closing bracket matches the stack top, ending with an empty stack in O(n) time. For binary trees, preorder visits node-left-right, inorder visits left-node-right and yields sorted order on a BST, postorder visits children before parents, and level order uses a queue. On graphs, both BFS and DFS take O(V + E) with a visited array: I choose BFS with a queue for shortest unweighted paths and DFS for exploring branches or checking connectivity.',
-        vi: 'Để kiểm tra ngoặc cân bằng, tôi đẩy ngoặc mở vào stack rồi đối chiếu mỗi ngoặc đóng với đỉnh stack và kết thúc với stack rỗng trong O(n). Với cây nhị phân, preorder thăm gốc trước, inorder thăm trái-gốc-phải cho thứ tự tăng trên BST, postorder thăm con trước cha, còn level order dùng hàng đợi. Trên đồ thị, cả BFS và DFS đều tốn O(V + E) nhờ mảng visited: tôi chọn BFS với queue để tìm đường ngắn nhất không trọng số, và DFS để dò hết nhánh hoặc kiểm tra liên thông.',
+        en: "For brackets, I push opening ones on a stack and match each closing one with the top; the stack must end empty. In binary trees, preorder is node-left-right, inorder is left-node-right and sorted in a BST, postorder does children first, and level order uses a queue. BFS and DFS are both O(V + E) with a visited array: BFS finds shortest unweighted paths, and DFS explores branches or checks connectivity.",
+        vi: "Với bài ngoặc, tôi đẩy ngoặc mở vào stack và so mỗi ngoặc đóng với đỉnh; cuối cùng stack phải rỗng. Với cây nhị phân, preorder là gốc-trái-phải, inorder là trái-gốc-phải và cho thứ tự tăng trên BST, postorder thăm con trước, còn level order dùng hàng đợi. BFS và DFS đều O(V + E) với mảng visited: BFS tìm đường ngắn nhất không trọng số, còn DFS dò hết nhánh hoặc kiểm tra liên thông.",
       },
     ],
     quiz: [

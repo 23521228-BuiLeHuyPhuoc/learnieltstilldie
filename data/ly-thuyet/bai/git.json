@@ -64,8 +64,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "For a new task, I create a branch with git switch -c, review changes with git status and git diff, commit small logical steps, and open a pull request for review and CI checks. If I need to undo a commit that is already shared on a remote branch, I use git revert so history stays safe; locally before pushing, reset --soft or commit --amend is cleaner. Unlike git merge, which keeps branching history with a merge commit, git rebase replays my commits onto the base branch with new hashes, so I only rebase my own feature branch and never shared history.",
-   "vi": "Với một tác vụ mới, tôi tạo nhánh bằng git switch -c, kiểm lại bằng git status và git diff, commit từng bước gọn gàng rồi mở pull request để nhóm review và CI chạy kiểm tra. Nếu cần hoàn tác commit đã chia sẻ trên nhánh chung, tôi dùng git revert để không làm hỏng lịch sử; còn ở máy chưa push thì dùng reset --soft hoặc commit --amend. Khác với git merge giữ nguyên rẽ nhánh bằng merge commit, git rebase phát lại commit của tôi lên nhánh gốc với hash mới, nên tôi chỉ rebase trên nhánh tính năng của riêng mình chứ không làm trên lịch sử chung."
+   "en": "For a new task, I create a branch with git switch -c, check changes with git status and git diff, commit in small steps, and open a pull request for review and CI. To undo a commit that is already pushed and shared, I use git revert, so history stays safe. Before pushing, reset --soft or commit --amend is fine. merge keeps the branch history with a merge commit; rebase replays my commits with new hashes, so I only rebase my own branch.",
+   "vi": "Với tác vụ mới, tôi tạo nhánh bằng git switch -c, kiểm thay đổi bằng git status và git diff, commit từng bước nhỏ, rồi mở pull request để review và chạy CI. Để hoàn tác commit đã push và chia sẻ, tôi dùng git revert để lịch sử an toàn. Trước khi push thì dùng reset --soft hoặc commit --amend. merge giữ lịch sử rẽ nhánh bằng merge commit; rebase phát lại commit của tôi với hash mới, nên tôi chỉ rebase nhánh của riêng mình."
   }
  ],
  "quiz": [

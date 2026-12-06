@@ -42,8 +42,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "I initialize class members in the member initializer list rather than assigning in the body, because that avoids extra default construction and is required for const members and references. Members are always initialized in the order they are declared in the class, not the order written in the list, and destroyed in reverse order. I also mark single-argument constructors explicit to prevent surprising implicit conversions.",
-   "vi": "Tôi khởi tạo thành viên trong member initializer list thay vì gán lại trong thân constructor, vì tránh việc khởi tạo mặc định dư và bắt buộc với biến const hoặc tham chiếu. Các thành viên luôn khởi tạo đúng theo thứ tự khai báo trong class chứ không theo thứ tự viết sau dấu hai chấm, và bị hủy theo thứ tự ngược lại. Tôi cũng gắn explicit cho constructor 1 tham số để chặn ép kiểu ngầm định ngoài ý muốn."
+   "en": "I set members in the initializer list, not in the constructor body. This avoids extra default construction, and it is required for const members and references. Members are always set in the order they are declared in the class, not the order in the list, and destroyed in reverse order. I mark one-argument constructors explicit, to stop surprising implicit conversions.",
+   "vi": "Tôi khởi tạo thành viên trong initializer list, không gán trong thân constructor. Cách này tránh khởi tạo mặc định thừa, và bắt buộc với thành viên const và tham chiếu. Thành viên luôn được khởi tạo theo thứ tự khai báo trong lớp, không theo thứ tự trong list, và bị hủy theo thứ tự ngược lại. Tôi gắn explicit cho constructor một tham số để chặn ép kiểu ngầm bất ngờ."
   }
  ],
  "quiz": [

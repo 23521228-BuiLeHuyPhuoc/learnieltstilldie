@@ -58,8 +58,8 @@ docker ps && docker logs c1 && docker exec -it c1 sh`,
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'For log investigation on Linux, I use tail -f to watch live output, grep -rn to find IDs across folders, and awk or sed to extract columns or filter fields. I check running processes with ps or pgrep, inspect open sockets with ss -tulnp, and check disk or memory with df -h, du -sh, and free -h. For packaging, a Docker image is a read-only template built from a Dockerfile, while a container is a running instance sharing the host kernel.',
-        vi: 'Khi kiểm tra log trên Linux, tôi dùng tail -f để xem log trực tiếp, grep -rn để tìm ID qua nhiều thư mục, và awk hoặc sed để trích cột hay lọc trường. Tôi kiểm tiến trình bằng ps hoặc pgrep, kiểm cổng mạng đang mở bằng ss -tulnp, và xem ổ đĩa hay RAM bằng df -h, du -sh, free -h. Về đóng gói, Docker image là khuôn chỉ đọc build từ Dockerfile, còn container là một bản đang chạy dùng chung kernel máy chủ.',
+        en: "To check logs on Linux, I use tail -f to watch live output, grep -rn to find an ID in many folders, and awk or sed to pick out fields. I check processes with ps or pgrep, open ports with ss -tulnp, and disk and memory with df -h, du -sh and free -h. A Docker image is a read-only template built from a Dockerfile; a container is a running copy that shares the host kernel.",
+        vi: "Để xem log trên Linux, tôi dùng tail -f để theo dõi trực tiếp, grep -rn để tìm ID trong nhiều thư mục, và awk hoặc sed để lấy trường. Tôi kiểm tiến trình bằng ps hoặc pgrep, cổng đang mở bằng ss -tulnp, và ổ đĩa, RAM bằng df -h, du -sh, free -h. Docker image là khuôn chỉ đọc build từ Dockerfile; container là một bản đang chạy dùng chung kernel máy chủ.",
       },
     ],
     quiz: [
@@ -139,8 +139,8 @@ gdb ./app core              # mở đúng file chạy khớp bản + file core -
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'I compile with g++ -std=c++17 -Wall -Wextra -g during development so warnings catch bugs early and GDB sees line numbers and variables. For multi-file projects, Make rebuilds only changed files based on timestamps, while CMake generates Makefiles or Ninja files from CMakeLists.txt. To investigate a segmentation fault, I run with AddressSanitizer or open the crash or core dump in GDB with bt to inspect the call stack; for memory leaks, I run AddressSanitizer or valgrind --leak-check=full and read the first error reported.',
-        vi: 'Lúc phát triển tôi dịch với g++ -std=c++17 -Wall -Wextra -g để cảnh báo bắt lỗi sớm và GDB thấy được số dòng cùng tên biến. Với dự án nhiều file, Make chỉ build lại file mới sửa dựa theo thời gian file, còn CMake đọc CMakeLists.txt để sinh ra Makefile hoặc file Ninja. Khi tìm lỗi segmentation fault, tôi chạy kèm AddressSanitizer hoặc mở chương trình hay core dump trong GDB bằng lệnh bt để xem call stack; để kiểm rò bộ nhớ tôi dùng AddressSanitizer hoặc valgrind --leak-check=full và đọc lỗi đầu tiên hiện ra.',
+        en: "During development I compile with g++ -std=c++17 -Wall -Wextra -g, so warnings catch bugs early and GDB sees lines and variables. Make rebuilds only changed files; CMake creates Makefiles or Ninja files from CMakeLists.txt. For a segmentation fault, I run with AddressSanitizer, or open the core dump in GDB and type bt to see the call stack. For leaks, I use AddressSanitizer or valgrind --leak-check=full and read the first error.",
+        vi: "Lúc phát triển tôi dịch với g++ -std=c++17 -Wall -Wextra -g, để cảnh báo bắt lỗi sớm và GDB thấy số dòng và biến. Make chỉ build lại file đã sửa; CMake sinh Makefile hoặc file Ninja từ CMakeLists.txt. Với segmentation fault, tôi chạy kèm AddressSanitizer, hoặc mở core dump trong GDB và gõ bt để xem call stack. Với rò bộ nhớ, tôi dùng AddressSanitizer hoặc valgrind --leak-check=full và đọc lỗi đầu tiên.",
       },
     ],
     quiz: [
@@ -212,8 +212,8 @@ git push --force-with-lease   # CHỈ trên nhánh riêng của bạn!`,
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'For a new task, I create a branch with git switch -c, review changes with git status and git diff, commit small logical steps, and open a pull request for review and CI checks. If I need to undo a commit that is already shared on a remote branch, I use git revert so history stays safe; locally before pushing, reset --soft or commit --amend is cleaner. Unlike git merge, which keeps branching history with a merge commit, git rebase replays my commits onto the base branch with new hashes, so I only rebase my own feature branch and never shared history.',
-        vi: 'Với một tác vụ mới, tôi tạo nhánh bằng git switch -c, kiểm lại bằng git status và git diff, commit từng bước gọn gàng rồi mở pull request để nhóm review và CI chạy kiểm tra. Nếu cần hoàn tác commit đã chia sẻ trên nhánh chung, tôi dùng git revert để không làm hỏng lịch sử; còn ở máy chưa push thì dùng reset --soft hoặc commit --amend. Khác với git merge giữ nguyên rẽ nhánh bằng merge commit, git rebase phát lại commit của tôi lên nhánh gốc với hash mới, nên tôi chỉ rebase trên nhánh tính năng của riêng mình chứ không làm trên lịch sử chung.',
+        en: "For a new task, I create a branch with git switch -c, check changes with git status and git diff, commit in small steps, and open a pull request for review and CI. To undo a commit that is already pushed and shared, I use git revert, so history stays safe. Before pushing, reset --soft or commit --amend is fine. merge keeps the branch history with a merge commit; rebase replays my commits with new hashes, so I only rebase my own branch.",
+        vi: "Với tác vụ mới, tôi tạo nhánh bằng git switch -c, kiểm thay đổi bằng git status và git diff, commit từng bước nhỏ, rồi mở pull request để review và chạy CI. Để hoàn tác commit đã push và chia sẻ, tôi dùng git revert để lịch sử an toàn. Trước khi push thì dùng reset --soft hoặc commit --amend. merge giữ lịch sử rẽ nhánh bằng merge commit; rebase phát lại commit của tôi với hash mới, nên tôi chỉ rebase nhánh của riêng mình.",
       },
     ],
     quiz: [
@@ -319,8 +319,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'Processes have isolated virtual address spaces, while threads in the same process share heap and globals and keep their own stacks. Modifying shared data without synchronization—even counter++—causes a data race because read-modify-write is not atomic, so I protect shared state with std::mutex via RAII lock_guard or use std::atomic for simple counters. To prevent deadlocks when locking multiple mutexes, I lock in a consistent order or use C++17 std::scoped_lock. Note that STL containers are safe for concurrent reads, not concurrent writes without external locking.',
-        vi: 'Các process có không gian địa chỉ ảo tách biệt, còn các thread trong cùng process dùng chung heap và biến toàn cục nhưng giữ stack riêng. Sửa dữ liệu dùng chung mà không đồng bộ — kể cả lệnh counter++ — đều gây data race vì ba bước đọc-cộng-ghi không nguyên tử, nên tôi bảo vệ bằng std::mutex qua lock_guard (RAII) hoặc dùng std::atomic cho biến đếm đơn giản. Để tránh deadlock khi cần nhiều mutex, tôi khóa theo cùng một thứ tự hoặc dùng std::scoped_lock của C++17. Lưu ý các container STL chỉ an toàn khi nhiều luồng cùng đọc, còn có luồng ghi thì phải tự khóa bên ngoài.',
+        en: "Processes have separate address spaces; threads in one process share the heap and globals but have their own stacks. Changing shared data without a lock, even counter++, is a data race, because it is not atomic. So I use std::mutex with lock_guard, or std::atomic for simple counters. To avoid deadlock, I lock in the same order or use std::scoped_lock. STL containers allow many readers at once, but writers need a lock.",
+        vi: "Các process có không gian địa chỉ riêng; các thread trong một process dùng chung heap và biến toàn cục nhưng có stack riêng. Sửa dữ liệu chung mà không khóa, kể cả counter++, là data race, vì nó không nguyên tử. Vì vậy tôi dùng std::mutex với lock_guard, hoặc std::atomic cho biến đếm đơn giản. Để tránh deadlock, tôi khóa theo cùng một thứ tự hoặc dùng std::scoped_lock. Container STL cho nhiều luồng cùng đọc, nhưng có luồng ghi thì phải khóa.",
       },
     ],
     quiz: [
@@ -401,8 +401,8 @@ close(clientFd);
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'TCP is connection-oriented and reliable: it uses a three-way handshake—SYN, SYN-ACK, ACK—delivers an ordered byte stream, and protects both the receiver with flow control and the network with congestion control. UDP is connectionless and sends independent datagrams with lower overhead, while SCTP keeps TCP reliability while preserving message boundaries and multi-homing for telecom signaling. On the socket API, a TCP server runs socket, bind, listen, and accept, whereas a client calls socket and connect.',
-        vi: 'TCP hướng kết nối và tin cậy: nó bắt tay ba bước SYN, SYN-ACK, ACK, truyền một luồng byte đúng thứ tự, vừa bảo vệ bên nhận bằng flow control vừa bảo vệ mạng bằng congestion control. UDP không kết nối và gửi từng gói độc lập với chi phí tối thiểu, còn SCTP giữ độ tin cậy như TCP nhưng bảo toàn ranh giới message và hỗ trợ multi-homing cho báo hiệu viễn thông. Ở Socket API, TCP server gọi socket, bind, listen, accept, còn client gọi socket rồi connect.',
+        en: "TCP is connection-based and reliable. It starts with a three-way handshake, SYN, SYN-ACK, ACK, sends an ordered byte stream, and uses flow control and congestion control. UDP has no connection and sends separate datagrams with less overhead. SCTP is reliable like TCP, but keeps message boundaries and supports multi-homing, which suits telecom signaling. A TCP server calls socket, bind, listen and accept; a client calls socket and connect.",
+        vi: "TCP hướng kết nối và tin cậy. Nó bắt đầu bằng bắt tay ba bước SYN, SYN-ACK, ACK, gửi luồng byte đúng thứ tự, và có flow control lẫn congestion control. UDP không kết nối và gửi từng datagram riêng với chi phí thấp hơn. SCTP tin cậy như TCP nhưng giữ ranh giới message và hỗ trợ multi-homing, hợp với báo hiệu viễn thông. TCP server gọi socket, bind, listen, accept; client gọi socket rồi connect.",
       },
     ],
     quiz: [
@@ -499,8 +499,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'SIP handles signaling to register users and set up, modify, or end sessions using methods like INVITE, ACK, BYE, and REGISTER, while the actual audio flows separately over RTP. In an IMS core network, the P-CSCF is the user entry proxy, the I-CSCF queries the HSS subscriber database to locate the user’s S-CSCF, and the S-CSCF controls registration and call services. The CSCFs communicate with the HSS over the Cx interface using Diameter, where data is carried in Attribute-Value Pairs and status is reported via Result-Code such as 2001 for success.',
-        vi: 'SIP đảm nhiệm phần báo hiệu để đăng ký người dùng và thiết lập, thay đổi hoặc ngắt phiên qua các method như INVITE, ACK, BYE và REGISTER, còn âm thanh thật chạy riêng qua RTP. Trong mạng lõi IMS, P-CSCF là cửa ngõ proxy đầu tiên đón thiết bị, I-CSCF hỏi cơ sở dữ liệu thuê bao HSS để tìm S-CSCF đang phục vụ, còn S-CSCF giữ vai trò đăng ký và điều phối dịch vụ gọi. Các CSCF trao đổi với HSS qua giao diện Cx bằng giao thức Diameter, trong đó mọi dữ liệu gói trong từng cặp AVP và trạng thái báo qua Result-Code như 2001 là thành công.',
+        en: "SIP is the signaling protocol: REGISTER, INVITE, ACK and BYE register users and start, change or end sessions, while the voice goes over RTP. In IMS, the P-CSCF is the phone's first proxy, the I-CSCF asks the HSS, the subscriber database, which S-CSCF serves the user, and the S-CSCF handles registration and calls. CSCFs talk to the HSS over Cx with Diameter; data is in AVPs, and Result-Code 2001 means success.",
+        vi: "SIP là giao thức báo hiệu: REGISTER, INVITE, ACK và BYE dùng để đăng ký người dùng và bắt đầu, thay đổi hay kết thúc phiên, còn tiếng nói đi qua RTP. Trong IMS, P-CSCF là proxy đầu tiên của điện thoại, I-CSCF hỏi HSS, cơ sở dữ liệu thuê bao, xem S-CSCF nào phục vụ người dùng, và S-CSCF lo đăng ký và cuộc gọi. CSCF nói chuyện với HSS qua giao diện Cx bằng Diameter; dữ liệu nằm trong các AVP, và Result-Code 2001 nghĩa là thành công.",
       },
     ],
     quiz: [

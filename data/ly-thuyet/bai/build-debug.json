@@ -50,8 +50,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "I compile with g++ -std=c++17 -Wall -Wextra -g during development so warnings catch bugs early and GDB sees line numbers and variables. For multi-file projects, Make rebuilds only changed files based on timestamps, while CMake generates Makefiles or Ninja files from CMakeLists.txt. To investigate a segmentation fault, I run with AddressSanitizer or open the crash or core dump in GDB with bt to inspect the call stack; for memory leaks, I run AddressSanitizer or valgrind --leak-check=full and read the first error reported.",
-   "vi": "Lúc phát triển tôi dịch với g++ -std=c++17 -Wall -Wextra -g để cảnh báo bắt lỗi sớm và GDB thấy được số dòng cùng tên biến. Với dự án nhiều file, Make chỉ build lại file mới sửa dựa theo thời gian file, còn CMake đọc CMakeLists.txt để sinh ra Makefile hoặc file Ninja. Khi tìm lỗi segmentation fault, tôi chạy kèm AddressSanitizer hoặc mở chương trình hay core dump trong GDB bằng lệnh bt để xem call stack; để kiểm rò bộ nhớ tôi dùng AddressSanitizer hoặc valgrind --leak-check=full và đọc lỗi đầu tiên hiện ra."
+   "en": "During development I compile with g++ -std=c++17 -Wall -Wextra -g, so warnings catch bugs early and GDB sees lines and variables. Make rebuilds only changed files; CMake creates Makefiles or Ninja files from CMakeLists.txt. For a segmentation fault, I run with AddressSanitizer, or open the core dump in GDB and type bt to see the call stack. For leaks, I use AddressSanitizer or valgrind --leak-check=full and read the first error.",
+   "vi": "Lúc phát triển tôi dịch với g++ -std=c++17 -Wall -Wextra -g, để cảnh báo bắt lỗi sớm và GDB thấy số dòng và biến. Make chỉ build lại file đã sửa; CMake sinh Makefile hoặc file Ninja từ CMakeLists.txt. Với segmentation fault, tôi chạy kèm AddressSanitizer, hoặc mở core dump trong GDB và gõ bt để xem call stack. Với rò bộ nhớ, tôi dùng AddressSanitizer hoặc valgrind --leak-check=full và đọc lỗi đầu tiên."
   }
  ],
  "quiz": [

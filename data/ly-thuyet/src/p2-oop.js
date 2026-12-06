@@ -95,8 +95,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'In C++, struct and class differ only in their default access and inheritance visibility: public for struct, private for class. When I design classes, I hide internal state in private to keep invariants safe, use public inheritance only for true is-a relationships, and prefer composition when an object simply uses another component.',
-        vi: 'Trong C++, struct và class chỉ khác mỗi mặc định truy cập và mặc định kế thừa: public cho struct, private cho class. Khi thiết kế lớp, tôi giấu trạng thái nội bộ vào private để giữ bất biến, chỉ dùng kế thừa public cho quan hệ is-a thật sự, và ưu tiên composition khi một đối tượng chỉ dùng thành phần khác.',
+        en: "In C++, struct and class differ only in default access and default inheritance: public for struct, private for class. When I design a class, I keep its state private to protect its rules. I use public inheritance only for a real is-a relationship, and I prefer composition when an object just uses another one.",
+        vi: "Trong C++, struct và class chỉ khác ở mặc định truy cập và mặc định kế thừa: public cho struct, private cho class. Khi thiết kế lớp, tôi để trạng thái ở private để giữ các quy tắc của nó. Tôi chỉ dùng kế thừa public cho quan hệ is-a thật sự, và ưu tiên composition khi một đối tượng chỉ dùng đối tượng khác.",
       },
     ],
     quiz: [
@@ -198,8 +198,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'When a class has at least one virtual function, the compiler gives it a vtable, which is a table of function pointers shared by all instances of that class. Each object stores one hidden pointer called vptr that points to its class vtable. At runtime, a virtual call through a base pointer looks up the function in the vtable, so the derived version runs, and I always mark overrides with the override keyword so signature typos are caught at compile time.',
-        vi: 'Khi một lớp có ít nhất một hàm virtual, trình biên dịch tạo cho nó một vtable dùng chung, chứa con trỏ hàm của lớp đó. Mỗi đối tượng giữ thêm một con trỏ ẩn vptr trỏ về vtable của lớp mình. Lúc chạy, gọi hàm ảo qua con trỏ lớp cha sẽ tra bảng vtable nên chạy đúng bản của lớp con, và tôi luôn gắn từ khóa override để trình biên dịch bắt ngay lỗi gõ nhầm chữ ký.',
+        en: "When a class has a virtual function, the compiler makes a vtable for it: a table of function pointers shared by all its objects. Each object has a hidden pointer, the vptr, to its class's vtable. A virtual call through a base pointer looks up the vtable at runtime, so the derived version runs. I mark overrides with override, so signature mistakes fail at compile time.",
+        vi: "Khi một lớp có hàm virtual, trình biên dịch tạo cho nó một vtable: bảng con trỏ hàm dùng chung cho mọi đối tượng của lớp. Mỗi đối tượng có một con trỏ ẩn, vptr, trỏ tới vtable của lớp mình. Gọi hàm ảo qua con trỏ lớp cha sẽ tra vtable lúc chạy, nên bản của lớp con được chạy. Tôi gắn override cho hàm ghi đè, để lỗi sai chữ ký bị bắt lúc biên dịch.",
       },
     ],
     quiz: [
@@ -291,8 +291,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'A polymorphic base class needs a virtual destructor so that deleting a derived object through a base pointer calls the derived destructor first and frees all resources without undefined behavior. Passing a derived object by value to a base parameter causes object slicing, dropping the derived part and polymorphism, so I pass by reference or hold smart pointers. Also, inside a base constructor or destructor, virtual calls resolve only to the current class because the derived part does not exist yet or is already destroyed.',
-        vi: 'Một lớp cha đa hình cần virtual destructor để khi hủy đối tượng lớp con qua con trỏ lớp cha, destructor của lớp con chạy trước và dọn đủ tài nguyên, tránh undefined behavior. Truyền đối tượng con theo giá trị cho tham số lớp cha gây object slicing, làm rơi phần lớp con và mất đa hình, nên tôi truyền tham chiếu hoặc dùng smart pointer. Ngoài ra, trong constructor hay destructor của lớp cha, lời gọi hàm ảo chỉ đi tới chính lớp cha vì phần con chưa dựng xong hoặc đã bị hủy.',
+        en: "A polymorphic base class needs a virtual destructor. Then deleting a derived object through a base pointer runs the derived destructor first, with no undefined behavior. Passing a derived object by value as a base causes slicing: the derived part is lost. So I pass by reference or use smart pointers. Inside a base constructor or destructor, virtual calls do not reach the derived class, because that part does not exist yet or is already gone.",
+        vi: "Lớp cha đa hình cần virtual destructor. Khi đó, xóa đối tượng lớp con qua con trỏ lớp cha sẽ chạy destructor lớp con trước, không có undefined behavior. Truyền đối tượng con theo giá trị dưới dạng lớp cha gây slicing: phần lớp con bị mất. Vì vậy tôi truyền tham chiếu hoặc dùng smart pointer. Trong constructor hay destructor của lớp cha, lời gọi hàm ảo không tới lớp con, vì phần đó chưa có hoặc đã bị hủy.",
       },
     ],
     quiz: [
@@ -386,8 +386,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'I initialize class members in the member initializer list rather than assigning in the body, because that avoids extra default construction and is required for const members and references. Members are always initialized in the order they are declared in the class, not the order written in the list, and destroyed in reverse order. I also mark single-argument constructors explicit to prevent surprising implicit conversions.',
-        vi: 'Tôi khởi tạo thành viên trong member initializer list thay vì gán lại trong thân constructor, vì tránh việc khởi tạo mặc định dư và bắt buộc với biến const hoặc tham chiếu. Các thành viên luôn khởi tạo đúng theo thứ tự khai báo trong class chứ không theo thứ tự viết sau dấu hai chấm, và bị hủy theo thứ tự ngược lại. Tôi cũng gắn explicit cho constructor 1 tham số để chặn ép kiểu ngầm định ngoài ý muốn.',
+        en: "I set members in the initializer list, not in the constructor body. This avoids extra default construction, and it is required for const members and references. Members are always set in the order they are declared in the class, not the order in the list, and destroyed in reverse order. I mark one-argument constructors explicit, to stop surprising implicit conversions.",
+        vi: "Tôi khởi tạo thành viên trong initializer list, không gán trong thân constructor. Cách này tránh khởi tạo mặc định thừa, và bắt buộc với thành viên const và tham chiếu. Thành viên luôn được khởi tạo theo thứ tự khai báo trong lớp, không theo thứ tự trong list, và bị hủy theo thứ tự ngược lại. Tôi gắn explicit cho constructor một tham số để chặn ép kiểu ngầm bất ngờ.",
       },
     ],
     quiz: [
@@ -491,8 +491,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'A default shallow copy only copies pointer addresses, so two objects point to the same heap block and cause a double free when destroyed. Under the Rule of Three, a class that manually manages a resource needs a custom destructor, copy constructor, and copy assignment operator, and the Rule of Five adds move operations. In modern C++, I prefer the Rule of Zero by wrapping resources in smart pointers or standard containers like vector so no manual copy logic is needed.',
-        vi: 'Copy nông mặc định chỉ chép địa chỉ con trỏ, làm hai đối tượng trỏ chung một vùng heap và gây lỗi double free khi hủy. Theo Rule of Three, lớp tự quản lý tài nguyên cần tự viết cả destructor, copy constructor và copy assignment; Rule of Five thêm thao tác move. Trong C++ hiện đại, tôi ưu tiên Rule of Zero bằng cách bọc tài nguyên vào smart pointer hoặc container như vector để khỏi phải tự viết logic sao chép.',
+        en: "The default copy is shallow: it copies only the pointer, so two objects share one heap block and free it twice. The Rule of Three says a class that manages a resource needs its own destructor, copy constructor and copy assignment. The Rule of Five adds the two move operations. In modern C++ I prefer the Rule of Zero: I wrap resources in smart pointers or containers, so I write no copy code.",
+        vi: "Copy mặc định là copy nông: chỉ chép con trỏ, nên hai đối tượng dùng chung một vùng heap và giải phóng nó hai lần. Rule of Three nói lớp tự quản lý tài nguyên cần tự viết destructor, copy constructor và copy assignment. Rule of Five thêm hai thao tác move. Trong C++ hiện đại tôi ưu tiên Rule of Zero: bọc tài nguyên trong smart pointer hoặc container, nên không phải viết code copy.",
       },
     ],
     quiz: [
@@ -582,8 +582,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'RAII ties a resource lifetime to a stack object, so the destructor automatically cleans it up when leaving the scope, even if an exception happens. I default to std::unique_ptr because it enforces single ownership with zero overhead, use std::shared_ptr only when multiple owners genuinely share lifetime, and use std::weak_ptr to break reference cycles. Preferring make_unique and make_shared keeps raw new out of application code and lets make_shared combine object and control block in a single allocation.',
-        vi: 'RAII gắn vòng đời tài nguyên với đối tượng trên stack, nên destructor tự động dọn dẹp khi ra khỏi scope, kể cả khi có ngoại lệ. Tôi mặc định dùng std::unique_ptr vì sở hữu độc quyền mà chi phí bằng không, chỉ dùng std::shared_ptr khi nhiều chủ thật sự cùng chia sẻ vòng đời, và dùng std::weak_ptr để phá vòng tham chiếu. Ưu tiên make_unique và make_shared giúp tránh viết new trực tiếp và cho phép make_shared gom cấp phát trong một lần.',
+        en: "RAII ties a resource to an object's lifetime. When the object leaves its scope, the destructor cleans up, even if an exception is thrown. I use std::unique_ptr by default: one owner and no extra cost. I use std::shared_ptr only when several owners really share an object, and std::weak_ptr to break cycles. make_unique and make_shared remove raw new, and make_shared needs only one allocation.",
+        vi: "RAII gắn tài nguyên với vòng đời của một đối tượng. Khi đối tượng ra khỏi scope, destructor tự dọn, kể cả khi có ngoại lệ. Tôi mặc định dùng std::unique_ptr: một chủ sở hữu và không tốn thêm chi phí. Tôi chỉ dùng std::shared_ptr khi nhiều chủ thật sự dùng chung, và std::weak_ptr để phá vòng tham chiếu. make_unique và make_shared giúp bỏ new trực tiếp, và make_shared chỉ cần một lần cấp phát.",
       },
     ],
     quiz: [
@@ -665,8 +665,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'Move semantics avoids expensive deep copies by transferring ownership of internal resources from temporary objects, or from variables marked with std::move, instead of allocating and cloning. std::move itself only casts an lvalue to an rvalue reference; the actual transfer happens in the move constructor or move assignment, which I mark noexcept so containers like vector can use moves when resizing. For returning local objects by value, I rely on copy elision or move rather than writing return std::move.',
-        vi: 'Move semantics tránh sao chép sâu tốn kém bằng cách chuyển quyền sở hữu tài nguyên nội bộ từ đối tượng tạm, hoặc biến được đánh dấu bằng std::move, thay vì cấp phát và chép mới. Bản thân std::move chỉ ép kiểu lvalue sang rvalue reference; việc chuyển thật xảy ra trong move constructor hay move assignment, và tôi luôn đánh dấu noexcept để các container như vector dùng được move khi cấp phát lại. Khi trả đối tượng cục bộ theo giá trị, tôi dựa vào copy elision hoặc move tự động chứ không viết return std::move.',
+        en: "Move semantics avoids costly deep copies. It takes resources from a temporary, or from a variable passed to std::move, instead of copying them. std::move itself moves nothing; it only casts to an rvalue reference. The real transfer happens in the move constructor and move assignment, which I mark noexcept so vector can move when it grows. For a local return value, I skip return std::move; copy elision or an automatic move happens anyway.",
+        vi: "Move semantics tránh sao chép sâu tốn kém. Nó lấy tài nguyên từ đối tượng tạm, hoặc từ biến truyền qua std::move, thay vì chép. Bản thân std::move không di chuyển gì; nó chỉ ép kiểu sang rvalue reference. Việc chuyển thật xảy ra trong move constructor và move assignment, mà tôi đánh dấu noexcept để vector dùng được move khi lớn lên. Khi trả biến cục bộ, tôi không viết return std::move; copy elision hoặc move tự động đã lo việc đó.",
       },
     ],
     quiz: [
@@ -764,8 +764,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'Since C++11, features like auto, range-based loops, smart pointers, move semantics, and lambdas make code safer and easier to read while staying fast. For C++17, I use std::optional to represent a result that might be missing instead of magic numbers, and std::string_view to accept string arguments without copying—being careful never to keep a string_view past the lifetime of the underlying string.',
-        vi: 'Từ C++11, các tính năng như auto, vòng for theo phạm vi, smart pointer, move semantics và lambda giúp code an toàn và dễ đọc hơn mà vẫn giữ hiệu năng. Với C++17, tôi dùng std::optional cho kết quả có thể vắng mặt thay vì trả về số ma thuật, và dùng std::string_view để nhận chuỗi mà không copy — đồng thời cẩn thận không bao giờ giữ string_view lâu hơn vòng đời chuỗi gốc.',
+        en: "Since C++11, auto, range-based for loops, smart pointers, move semantics and lambdas make code safer and easier to read, and still fast. In C++17 I use std::optional for a result that may be missing, instead of a magic number. I use std::string_view to take strings without copying, but I never keep it longer than the real string.",
+        vi: "Từ C++11, auto, vòng for theo phạm vi, smart pointer, move semantics và lambda giúp code an toàn và dễ đọc hơn mà vẫn nhanh. Trong C++17 tôi dùng std::optional cho kết quả có thể không có, thay vì số ma thuật. Tôi dùng std::string_view để nhận chuỗi mà không copy, nhưng không bao giờ giữ nó lâu hơn chuỗi gốc.",
       },
     ],
     quiz: [
@@ -847,8 +847,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'Templates give us compile-time polymorphism: the compiler generates type-safe code for each type we use without runtime overhead, unlike void pointers, and without the macro bugs of double evaluation. Because the compiler compiles each translation unit separately and must instantiate the template where it is used, template definitions almost always live in header files. Also, in C++20, concepts let us explicitly state what operations a type must support for clear compiler errors.',
-        vi: 'Template mang lại đa hình lúc biên dịch: trình biên dịch sinh mã an toàn kiểu cho từng kiểu ta dùng mà không tốn chi phí lúc chạy như con trỏ void, lại tránh lỗi tính hai lần của macro. Vì trình biên dịch xử lý từng file nguồn tách biệt và cần khởi tạo khuôn ngay nơi sử dụng, phần định nghĩa template gần như luôn đặt ở file header. Ngoài ra, từ C++20, concepts cho phép nêu rõ những phép toán mà kiểu dữ liệu phải hỗ trợ để lỗi biên dịch dễ đọc hơn hẳn.',
+        en: "Templates give compile-time polymorphism. The compiler makes type-safe code for each type I use, with no runtime cost like void pointers, and no double-evaluation bugs like macros. Each .cpp file is compiled separately, and a template must be built where it is used, so template code usually lives in headers. In C++20, concepts state what a type must support, so errors are much clearer.",
+        vi: "Template cho đa hình lúc biên dịch. Trình biên dịch sinh code an toàn kiểu cho từng kiểu tôi dùng, không tốn chi phí lúc chạy như con trỏ void, và không có lỗi tính hai lần như macro. Mỗi file .cpp được biên dịch riêng, và template phải được sinh ra ngay nơi dùng, nên code template thường nằm trong header. Từ C++20, concepts nêu rõ kiểu phải hỗ trợ gì, nên lỗi biên dịch dễ đọc hơn nhiều.",
       },
     ],
     quiz: [
@@ -946,8 +946,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'When an exception is thrown, C++ unwinds the stack and runs destructors of local RAII objects, so wrapping pointers, files, and locks in RAII avoids leaks automatically. I catch exceptions by const reference to prevent object slicing and extra copies, and I never let an exception escape a destructor—destructors are noexcept by default, and throwing during stack unwinding calls std::terminate. Constructors can throw on failure, while for expected failures like missing input I prefer std::optional or error codes.',
-        vi: 'Khi có ngoại lệ được ném ra, C++ thực hiện stack unwinding và tự gọi destructor của các biến cục bộ RAII, nên bọc con trỏ, file hay khóa bằng RAII sẽ tránh rò tài nguyên tự động. Tôi bắt ngoại lệ bằng const reference để tránh cắt cụt đối tượng và sao chép thừa, và không bao giờ để ngoại lệ thoát khỏi destructor — vì destructor mặc định là noexcept và ném trong lúc stack unwinding sẽ gọi std::terminate. Constructor có thể ném khi khởi tạo thất bại, còn lỗi hay gặp như thiếu dữ liệu tôi thích dùng std::optional hoặc mã lỗi.',
+        en: "When an exception is thrown, C++ unwinds the stack and runs the destructors of local objects. So with RAII, pointers, files and locks are cleaned up with no leaks. I catch exceptions by const reference, to avoid slicing and copies. A destructor must never throw: it is noexcept by default, and a throw during unwinding calls std::terminate. Constructors may throw, but for expected failures, like missing input, I prefer std::optional or error codes.",
+        vi: "Khi có ngoại lệ, C++ unwind stack và chạy destructor của các đối tượng cục bộ. Vì vậy với RAII, con trỏ, file và khóa được dọn mà không rò rỉ. Tôi bắt ngoại lệ bằng const reference để tránh slicing và sao chép. Destructor không bao giờ được ném: nó mặc định là noexcept, và ném trong lúc unwind sẽ gọi std::terminate. Constructor có thể ném, nhưng với lỗi lường trước như thiếu dữ liệu, tôi thích std::optional hoặc mã lỗi.",
       },
     ],
     quiz: [

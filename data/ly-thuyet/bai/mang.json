@@ -67,8 +67,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "TCP is connection-oriented and reliable: it uses a three-way handshake—SYN, SYN-ACK, ACK—delivers an ordered byte stream, and protects both the receiver with flow control and the network with congestion control. UDP is connectionless and sends independent datagrams with lower overhead, while SCTP keeps TCP reliability while preserving message boundaries and multi-homing for telecom signaling. On the socket API, a TCP server runs socket, bind, listen, and accept, whereas a client calls socket and connect.",
-   "vi": "TCP hướng kết nối và tin cậy: nó bắt tay ba bước SYN, SYN-ACK, ACK, truyền một luồng byte đúng thứ tự, vừa bảo vệ bên nhận bằng flow control vừa bảo vệ mạng bằng congestion control. UDP không kết nối và gửi từng gói độc lập với chi phí tối thiểu, còn SCTP giữ độ tin cậy như TCP nhưng bảo toàn ranh giới message và hỗ trợ multi-homing cho báo hiệu viễn thông. Ở Socket API, TCP server gọi socket, bind, listen, accept, còn client gọi socket rồi connect."
+   "en": "TCP is connection-based and reliable. It starts with a three-way handshake, SYN, SYN-ACK, ACK, sends an ordered byte stream, and uses flow control and congestion control. UDP has no connection and sends separate datagrams with less overhead. SCTP is reliable like TCP, but keeps message boundaries and supports multi-homing, which suits telecom signaling. A TCP server calls socket, bind, listen and accept; a client calls socket and connect.",
+   "vi": "TCP hướng kết nối và tin cậy. Nó bắt đầu bằng bắt tay ba bước SYN, SYN-ACK, ACK, gửi luồng byte đúng thứ tự, và có flow control lẫn congestion control. UDP không kết nối và gửi từng datagram riêng với chi phí thấp hơn. SCTP tin cậy như TCP nhưng giữ ranh giới message và hỗ trợ multi-homing, hợp với báo hiệu viễn thông. TCP server gọi socket, bind, listen, accept; client gọi socket rồi connect."
   }
  ],
  "quiz": [

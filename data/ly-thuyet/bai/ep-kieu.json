@@ -80,8 +80,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "I use static_cast for normal conversions like double to int or an enum class to int. dynamic_cast safely downcasts a base pointer at runtime: it returns nullptr for pointers or throws std::bad_cast for references if the object is not that type, and it needs a polymorphic base class. const_cast adds or removes const, only for calling old APIs that do not really modify the data. reinterpret_cast reinterprets raw bits for low-level code. I avoid C-style casts because they can silently do any of these and are hard to search for.",
-   "vi": "Tôi dùng static_cast cho chuyển đổi thông thường như double sang int hay enum class sang int. dynamic_cast ép xuống an toàn lúc chạy: trả nullptr với con trỏ hoặc ném std::bad_cast với tham chiếu nếu đối tượng không đúng kiểu, và cần lớp cha đa hình. const_cast thêm hoặc bỏ const, chỉ để gọi API cũ không thật sự sửa dữ liệu. reinterpret_cast đọc lại bit cho code cấp thấp. Tôi tránh ép kiểu kiểu C vì nó có thể âm thầm làm bất kỳ việc nào trong số đó và khó tìm."
+   "en": "I use static_cast for normal conversions, like double to int. dynamic_cast checks a downcast at runtime: it returns nullptr for a pointer, or throws std::bad_cast for a reference, and it needs a polymorphic base. const_cast adds or removes const, only for old APIs that do not really change the data. reinterpret_cast reads raw bits, for low-level code. I avoid C-style casts, because they can do any of these silently.",
+   "vi": "Tôi dùng static_cast cho chuyển đổi thông thường, như double sang int. dynamic_cast kiểm tra ép xuống lúc chạy: trả nullptr với con trỏ, hoặc ném std::bad_cast với tham chiếu, và cần lớp cha đa hình. const_cast thêm hoặc bỏ const, chỉ để gọi API cũ không thật sự sửa dữ liệu. reinterpret_cast đọc lại bit thô, cho code cấp thấp. Tôi tránh ép kiểu kiểu C, vì nó có thể âm thầm làm bất kỳ việc nào trong số đó."
   }
  ],
  "quiz": [

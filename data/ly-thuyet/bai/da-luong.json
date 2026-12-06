@@ -61,8 +61,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "Processes have isolated virtual address spaces, while threads in the same process share heap and globals and keep their own stacks. Modifying shared data without synchronization—even counter++—causes a data race because read-modify-write is not atomic, so I protect shared state with std::mutex via RAII lock_guard or use std::atomic for simple counters. To prevent deadlocks when locking multiple mutexes, I lock in a consistent order or use C++17 std::scoped_lock. Note that STL containers are safe for concurrent reads, not concurrent writes without external locking.",
-   "vi": "Các process có không gian địa chỉ ảo tách biệt, còn các thread trong cùng process dùng chung heap và biến toàn cục nhưng giữ stack riêng. Sửa dữ liệu dùng chung mà không đồng bộ — kể cả lệnh counter++ — đều gây data race vì ba bước đọc-cộng-ghi không nguyên tử, nên tôi bảo vệ bằng std::mutex qua lock_guard (RAII) hoặc dùng std::atomic cho biến đếm đơn giản. Để tránh deadlock khi cần nhiều mutex, tôi khóa theo cùng một thứ tự hoặc dùng std::scoped_lock của C++17. Lưu ý các container STL chỉ an toàn khi nhiều luồng cùng đọc, còn có luồng ghi thì phải tự khóa bên ngoài."
+   "en": "Processes have separate address spaces; threads in one process share the heap and globals but have their own stacks. Changing shared data without a lock, even counter++, is a data race, because it is not atomic. So I use std::mutex with lock_guard, or std::atomic for simple counters. To avoid deadlock, I lock in the same order or use std::scoped_lock. STL containers allow many readers at once, but writers need a lock.",
+   "vi": "Các process có không gian địa chỉ riêng; các thread trong một process dùng chung heap và biến toàn cục nhưng có stack riêng. Sửa dữ liệu chung mà không khóa, kể cả counter++, là data race, vì nó không nguyên tử. Vì vậy tôi dùng std::mutex với lock_guard, hoặc std::atomic cho biến đếm đơn giản. Để tránh deadlock, tôi khóa theo cùng một thứ tự hoặc dùng std::scoped_lock. Container STL cho nhiều luồng cùng đọc, nhưng có luồng ghi thì phải khóa."
   }
  ],
  "quiz": [

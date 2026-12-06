@@ -127,6 +127,11 @@ t('grade_cv_answer: tier fast, prompt có câu hỏi + ý chính + câu trả l�
   // Prompt đòi giải thích từng lỗi bằng tiếng Việt và câu mẫu tiếng Việt đầy đủ như tiếng Anh
   assert.ok(pr.includes('"mistakes"') && pr.includes('why_vi') && pr.includes('fix_en'));
   assert.ok(pr.includes('better_answer_vi') && pr.includes('never shorten or summarize'));
+  // Câu mẫu tiếng Anh ngắn, từ vựng B1–B2 (người học 6/12/2026), cả câu mẫu, câu nói từng ý và câu sửa lỗi
+  assert.ok(pr.includes('"better_answer_en": a short spoken answer (50-90 words)') && !pr.includes('80-140 words'));
+  assert.ok((pr.match(/simple B1-B2 English/g) || []).length >= 3, 'better_answer_en, say_en, fix_en đều phải theo luật B1–B2');
+  const prCpp = spec.prompt({ card: { id: 'cpp-ptr-vs-ref', track: 'cpp', concept: 'Pointer vs reference', summary: 'x', key_points: ['a', 'b', 'c'], pitfalls: ['y'] }, answer: 'x' });
+  assert.ok(prCpp.includes('(50-90 words)') && prCpp.includes('simple B1-B2 English'));
   // Trả lời tiếng Việt: chấm kiến thức, không sửa tiếng Anh
   const prVi = spec.prompt({ card, answer: 'staleTime là thời gian dữ liệu còn mới', lang: 'vi' });
   assert.ok(prVi.includes('answered in VIETNAMESE') && prVi.includes('"english_fixes": [] (the student answered in Vietnamese)'));

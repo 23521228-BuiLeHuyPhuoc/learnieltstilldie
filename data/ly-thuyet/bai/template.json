@@ -34,8 +34,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "Templates give us compile-time polymorphism: the compiler generates type-safe code for each type we use without runtime overhead, unlike void pointers, and without the macro bugs of double evaluation. Because the compiler compiles each translation unit separately and must instantiate the template where it is used, template definitions almost always live in header files. Also, in C++20, concepts let us explicitly state what operations a type must support for clear compiler errors.",
-   "vi": "Template mang lại đa hình lúc biên dịch: trình biên dịch sinh mã an toàn kiểu cho từng kiểu ta dùng mà không tốn chi phí lúc chạy như con trỏ void, lại tránh lỗi tính hai lần của macro. Vì trình biên dịch xử lý từng file nguồn tách biệt và cần khởi tạo khuôn ngay nơi sử dụng, phần định nghĩa template gần như luôn đặt ở file header. Ngoài ra, từ C++20, concepts cho phép nêu rõ những phép toán mà kiểu dữ liệu phải hỗ trợ để lỗi biên dịch dễ đọc hơn hẳn."
+   "en": "Templates give compile-time polymorphism. The compiler makes type-safe code for each type I use, with no runtime cost like void pointers, and no double-evaluation bugs like macros. Each .cpp file is compiled separately, and a template must be built where it is used, so template code usually lives in headers. In C++20, concepts state what a type must support, so errors are much clearer.",
+   "vi": "Template cho đa hình lúc biên dịch. Trình biên dịch sinh code an toàn kiểu cho từng kiểu tôi dùng, không tốn chi phí lúc chạy như con trỏ void, và không có lỗi tính hai lần như macro. Mỗi file .cpp được biên dịch riêng, và template phải được sinh ra ngay nơi dùng, nên code template thường nằm trong header. Từ C++20, concepts nêu rõ kiểu phải hỗ trợ gì, nên lỗi biên dịch dễ đọc hơn nhiều."
   }
  ],
  "quiz": [

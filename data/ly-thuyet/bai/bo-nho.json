@@ -104,8 +104,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "A running C++ program typically has five regions: text for the machine code, data for initialized globals and statics, BSS for zero-initialized ones, the heap for memory from new or malloc, and the stack for local variables and function call frames. Stack memory is fast and freed automatically when a function returns, but it is small. Heap memory is bigger and lives until I free it, so I manage it with RAII, for example std::vector or std::unique_ptr.",
-   "vi": "Một chương trình C++ đang chạy thường có năm vùng: text chứa mã máy, data chứa biến toàn cục và static đã khởi tạo, BSS chứa những biến khởi tạo bằng 0, heap cho vùng nhớ từ new hoặc malloc, và stack cho biến cục bộ và khung của lời gọi hàm. Stack nhanh và tự giải phóng khi hàm trả về nhưng nhỏ. Heap lớn hơn và sống tới khi tôi giải phóng, nên tôi quản lý nó bằng RAII, ví dụ std::vector hay std::unique_ptr."
+   "en": "A running C++ program has five memory areas. Text holds the machine code. Data holds initialized globals and statics, and BSS holds zero-initialized ones. The heap is for new or malloc, and the stack is for local variables and function calls. The stack is fast and frees itself, but it is small. The heap is bigger but must be freed, so I use RAII, like std::vector or std::unique_ptr.",
+   "vi": "Một chương trình C++ đang chạy có năm vùng nhớ. Text chứa mã máy. Data chứa biến toàn cục và static đã khởi tạo, còn BSS chứa những biến khởi tạo bằng 0. Heap dành cho new hoặc malloc, còn stack dành cho biến cục bộ và lời gọi hàm. Stack nhanh và tự giải phóng nhưng nhỏ. Heap lớn hơn nhưng phải tự giải phóng, nên tôi dùng RAII, như std::vector hay std::unique_ptr."
   }
  ],
  "quiz": [

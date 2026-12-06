@@ -37,8 +37,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "stack, queue, and priority_queue are container adapters: stack and queue wrap deque by default, while priority_queue wraps vector as a binary heap, and pop returns void for exception safety so elements are read via top or front first. Iterator invalidation happens when a modification breaks existing iterators—like vector reallocating on push_back or unordered_map rehashing. When erasing while iterating, I always assign the return value of erase or use the erase-remove idiom on vector.",
-   "vi": "stack, queue và priority_queue đều là container adapter: stack và queue mặc định bọc deque, còn priority_queue bọc vector như một heap nhị phân, và hàm pop trả về void để an toàn ngoại lệ nên ta đọc bằng top hay front trước khi pop. Mất hiệu lực iterator xảy ra khi sửa container làm iterator cũ hỏng, như vector cấp phát lại lúc push_back hay unordered_map rehash. Khi vừa duyệt vừa xóa, tôi luôn gán lại iterator trả về từ erase hoặc dùng mẫu erase-remove trên vector."
+   "en": "stack, queue and priority_queue are container adapters. stack and queue wrap a deque by default, and priority_queue wraps a vector as a binary heap. pop returns void for exception safety, so I read top or front first. Iterators become invalid when the container changes, like a vector reallocating on push_back or an unordered_map rehashing. When I erase while looping, I use the iterator that erase returns, or the erase-remove idiom.",
+   "vi": "stack, queue và priority_queue là container adapter. stack và queue mặc định bọc deque, còn priority_queue bọc vector như một heap nhị phân. pop trả về void để an toàn ngoại lệ, nên tôi đọc top hoặc front trước. Iterator mất hiệu lực khi container thay đổi, như vector cấp phát lại lúc push_back hay unordered_map rehash. Khi vừa duyệt vừa xóa, tôi dùng iterator mà erase trả về, hoặc mẫu erase-remove."
   }
  ],
  "quiz": [

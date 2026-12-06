@@ -101,6 +101,9 @@ function codeLangFor(card) {
   if (tr === 'kotlin' || tr === 'android') return 'kotlin';
   return 'ts';
 }
+// Câu mẫu tiếng Anh để người học nói lại khi phỏng vấn: từ vựng B1–B2, câu ngắn (người học 6/12/2026:
+// "chỉ dành cho người có từ vựng B1 B2 thui, câu trả lời ngắn gọn, dễ hiểu").
+const EASY_EN = 'simple B1-B2 English that is easy to say aloud: common everyday words, short sentences (about 15 words or fewer), active voice, no idioms or rare words; keep the standard technical terms (pointer, vector, mutex, hash map, SIP...) and explain a rare one in a few plain words';
 // Chữa từng lỗi thật chi tiết (người học ôn gấp cho phỏng vấn Endava, 3/12/2026: "giải thích chi tiết các lỗi tui sai").
 // Phần giải thích luôn bằng tiếng Việt, kèm câu nói đúng bằng tiếng Anh.
 const MISTAKES_SPEC = (codeLang, vi = true) => `"mistakes": 0-4 items, most important first, ONE per real misunderstanding, vague point or missing key idea in what was ASKED (never for extra or advanced points; [] when the answer is fully correct). Each item:
@@ -108,7 +111,7 @@ const MISTAKES_SPEC = (codeLang, vi = true) => `"mistakes": 0-4 items, most impo
    "kind": "wrong" | "missing" | "vague",
    "why_vi": 2-4 short ${vi ? 'Vietnamese' : 'plain English'} sentences explaining WHY: name the real rule or mechanism behind it and what would actually happen (the bug, crash, wrong result, or the interviewer's doubt) if someone believed the candidate's version,
    "fix_vi": 1-2 ${vi ? 'Vietnamese sentences with the correct idea in plain words (gloss English terms the first time)' : 'plain English sentences with the correct idea'},
-   "fix_en": ONE natural English sentence the candidate could say instead in the interview,
+   "fix_en": ONE sentence the candidate could say instead in the interview, in ${EASY_EN},
    "example": "" or ONE tiny illustration that makes the difference obvious: an everyday analogy (1-2 sentences) OR a fenced \`\`\`${codeLang} block of at most 8 lines with short comments}`;
 // Câu trả lời mẫu bằng tiếng Việt phải đầy đủ như bản tiếng Anh (người học: "đang tập trung vô tiếng Anh mà bỏ bê tiếng Việt").
 const VI_ANSWER_RULE = 'the SAME answer in natural spoken Vietnamese: same ideas, same order, same level of detail and similar length as the English one (never shorten or summarize it); keep standard English technical terms (pointer, reference, nullptr, SIP, socket...) and add a short Vietnamese gloss the first time';
@@ -118,8 +121,8 @@ const REVIEW_SPEC = (vi, codeLang) => `When "action" is "done", "review" MUST be
  "missing": 2-4 short sentences: first restate the candidate's wrong or missing idea in their own words, then give the correct idea in plain language (${vi ? '"Không có thiếu sót lớn."' : '"No major gaps."'} if complete),
  ${MISTAKES_SPEC(codeLang, vi)},
  "example": ONE everyday-life analogy or tiny concrete scenario that makes the correct idea obvious (1-2 sentences). Almost always include it (it is what helps this learner most); use "" only when the answer was already fully correct,
- "model_answer": what the candidate should SAY in the interview, in the interview language: 2-4 sentences, keep their correct ideas, match the difficulty level, no extra advanced details,
- "model_answer_alt": the same model answer in ${vi ? 'natural spoken English (same ideas, same length)' : VI_ANSWER_RULE},
+ "model_answer": what the candidate should SAY in the interview, in the interview language: 2-4 short sentences, keep their correct ideas, match the difficulty level, no extra advanced details${vi ? '' : '; write it in ' + EASY_EN},
+ "model_answer_alt": the same model answer in ${vi ? 'natural spoken English (same ideas, same length), written in ' + EASY_EN : VI_ANSWER_RULE},
  "code": "" unless a tiny snippet really helps understanding; then ONE fenced \`\`\`${codeLang} block of at most 10 lines with short comments}`;
 function cleanMistakes(list) {
   const str = (v, n) => (isStr(v) ? v.trim().slice(0, n) : '');
@@ -1496,10 +1499,10 @@ Return a JSON object: {"feedback": string, "action": "followup" or "done", "foll
         ? '- Grade at INTERN level: expect the core idea, correct use of the main terms and a simple example or use case; do not expect expert details such as exact standard wording, internals or rare edge cases.\n'
         : '';
       const betterRule = hr
-        ? '"better_answer_en": a natural spoken answer (70-120 words) built from the student\'s answer plus the reference card, first person, clear structure (STAR for stories). Do NOT invent projects, jobs, numbers or experience; write [your detail] where needed.'
+        ? '"better_answer_en": a short spoken answer (60-100 words) built from the student\'s answer plus the reference card, first person, clear structure (STAR for stories), written in ' + EASY_EN + '. Do NOT invent projects, jobs, numbers or experience; write [your detail] where needed.'
         : cpp
-          ? '"better_answer_en": a natural spoken answer (80-140 words) the student could say in the interview, built from the student\'s answer plus the reference card: it must cover EVERY key point of the idea check in a natural order, then a short use case or tiny code idea in words. Do NOT invent projects, jobs or experience the student did not mention.'
-          : '"better_answer_en": a natural spoken answer (80-140 words) the student could say in the interview, built from the student\'s answer plus the reference card, covering EVERY key point of the idea check, first person when talking about the student\'s projects. Use only facts from the reference card.';
+          ? '"better_answer_en": a short spoken answer (50-90 words) the student could say in the interview, built from the student\'s answer plus the reference card: it must cover EVERY key point of the idea check in a natural order, then a short use case or tiny code idea in words. Write it in ' + EASY_EN + '. Do NOT invent projects, jobs or experience the student did not mention.'
+          : '"better_answer_en": a short spoken answer (50-90 words) the student could say in the interview, built from the student\'s answer plus the reference card, covering EVERY key point of the idea check, first person when talking about the student\'s projects. Write it in ' + EASY_EN + ' (say what the code does instead of reading file paths or function names aloud). Use only facts from the reference card.';
       return `${HEAD}
 ${intro}
 The student answered in ${vi ? 'VIETNAMESE (grade the knowledge only; do not judge English)' : 'ENGLISH'}. Both languages are allowed in this practice: never lower the score because of the language chosen.
@@ -1519,12 +1522,12 @@ ${kps.map((k, i) => `  ${i + 1}. ${k}`).join('\n')}
    "status": "ok" (core meaning stated clearly enough) | "partial" (only mentioned vaguely or misses half of what was asked) | "missing" (not in the answer) | "wrong" (the student said something factually incorrect about it) | "extra" (the question clearly does not ask for it and the student did not say it: still teach it briefly, it never lowers the score),
    "said": the exact phrase from the student's answer about this idea, copied word for word (max 20 words); "" when missing,
    "explain_vi": 2-3 short, plain, readable ${LN} sentences: confirm briefly what was right for ok, or for partial/missing/wrong explain the core idea directly, WHY it matters (what goes wrong without it), and one concrete use case. Gloss English terms the first time,
-   "say_en": ONE natural English sentence to say this idea in the interview}.
+   "say_en": ONE sentence to say this idea in the interview, in ${EASY_EN}}.
 - "score": integer 1-5, consistent with the idea check (5 = every asked idea ok in meaning; 4 = core ideas right with at most one partial or small imprecision; 3 = about half the ideas (a partial counts as half), or one important idea missing/vague; 2 = mostly wrong or very vague, small correct piece; 1 = empty, off-topic, "I don't know" or wrong).
 - ${MISTAKES_SPEC(codeLang, vi)}
   In this task "mistakes" is ONLY for statements the student actually SAID that are factually wrong or would mislead the interviewer ("said" must be non-empty; kind "wrong" or "vague"), with a code example when it helps. Missing or incomplete ideas are already explained in "ideas": never repeat them here. Usually 0-2 items; [] when nothing said is wrong.
   Explain each mistake warmly and concretely in plain ${LN} without academic jargon (${vi ? '"chưa đủ ý"' : '"not complete"'} alone is not an explanation).
-- "english_fixes": ${vi ? '[] (the student answered in Vietnamese)' : 'up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English, "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty'}.
+- "english_fixes": ${vi ? '[] (the student answered in Vietnamese)' : 'up to 4 fixes [{"said": exact short phrase from the answer, "better": natural interview English in ' + EASY_EN + ', "why_vi": short Vietnamese reason}]; [] if the English is fine or the answer is empty'}.
 - "fixed_answer": the student's own answer lightly edited in ${LN} (same language and voice they used), keeping every correct phrase they wrote, fixing any wrong statement, and weaving in the missing key idea(s) smoothly so they see how close they were; "" if empty, off-topic, or "I don't know".
 - ${betterRule}
 - "better_answer_vi": ${VI_ANSWER_RULE}.
@@ -2106,7 +2109,7 @@ ${it.turns.map(t => (t.role === 'interviewer' ? 'Interviewer: ' : 'Candidate: ')
 ${interviewGrading('reference (knowledge card or code excerpt)')}
 Apply these rules to EACH question separately, judging only what was asked in that question's exchange.
 Return a JSON object:
-{"items": [{"cardId": string, "score": integer 1-5, "good": what the candidate did well, "missing": what was missing or wrong, "model_answer": a concise strong answer (3-6 sentences)}] (same order),
+{"items": [{"cardId": string, "score": integer 1-5, "good": what the candidate did well, "missing": what was missing or wrong, "model_answer": a short strong answer (2-4 sentences)${lang === 'en' ? ' in ' + EASY_EN : ''}}] (same order),
  "overall": 2-3 encouraging sentences with what to study next}`;
     },
     validate: (out, input) => {
@@ -2685,7 +2688,7 @@ Return a JSON object:
       const kindRules = {
         card: `Content kind: "card" (technical interview knowledge card in Vietnamese).
 Editable fields ONLY: ${JSON.stringify(allowed)} (plus "verified" = "${day || 'YYYY-MM-DD'}").
-Keep "id" and "track" UNCHANGED.${cur.track === 'oop' ? '\nSTRICT SCOPE (track "oop"): Keep this card strictly focused on OOP in C++ (C++17/20). Do NOT mention Kotlin, Java, TypeScript, JavaScript, C#, Python, or React; cite official C++ docs (en.cppreference.com, isocpp.github.io).' : ''}${cur.track === 'cpp' ? '\nSTRICT SCOPE (track "cpp"): Keep this card strictly about C++ (C++17/20) for an intern interview: "concept" and "key_points" in English, "summary" and "pitfalls" in Vietnamese. Leave "example" out of your answer (it is not editable here). Do NOT mention other languages; cite official docs (en.cppreference.com, isocpp.github.io, gcc.gnu.org, cmake.org, google.github.io/googletest, sourceware.org/gdb, valgrind.org).' : ''}
+Keep "id" and "track" UNCHANGED.${cur.track === 'oop' ? '\nSTRICT SCOPE (track "oop"): Keep this card strictly focused on OOP in C++ (C++17/20). Do NOT mention Kotlin, Java, TypeScript, JavaScript, C#, Python, or React; cite official C++ docs (en.cppreference.com, isocpp.github.io).' : ''}${cur.track === 'cpp' ? '\nSTRICT SCOPE (track "cpp"): Keep this card strictly about C++ (C++17/20) for an intern interview: "concept" and "key_points" in English, "summary" and "pitfalls" in Vietnamese. Leave "example" out of your answer (it is not editable here). Do NOT mention other languages; cite official docs (en.cppreference.com, isocpp.github.io, gcc.gnu.org, cmake.org, google.github.io/googletest, sourceware.org/gdb, valgrind.org).' : ''}${cur.track === 'cpp' || cur.track === 'cv' ? '\nENGLISH "key_points" are the model answer the learner says aloud (and the grading rubric): keep the same number of points and the same ideas, one short sentence each (about 18 words or fewer), written in ' + EASY_EN + '. If you change "key_points" and the card has "answer_vi", update "answer_vi" to say the same ideas in the same order in natural Vietnamese.' : ''}
 Schema requirements: "concept" & "summary" non-empty; "key_points" >= 2 strings; "pitfalls" >= 1 string; "applies_to" non-empty; "sources" >= 1 official https:// documentation URLs (reactnative.dev, react.dev, docs.expo.dev, developer.android.com, kotlinlang.org, developer.mozilla.org, typescriptlang.org, en.cppreference.com, isocpp.github.io... — NEVER blogs, NEVER fabricated URLs); "verified" = "${day || 'YYYY-MM-DD'}".`,
         milestone: `Content kind: "milestone" (roadmap milestone or Kotlin/Android learning module in Vietnamese).
 Editable fields ONLY: ${JSON.stringify(allowed)}.

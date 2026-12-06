@@ -38,8 +38,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "A polymorphic base class needs a virtual destructor so that deleting a derived object through a base pointer calls the derived destructor first and frees all resources without undefined behavior. Passing a derived object by value to a base parameter causes object slicing, dropping the derived part and polymorphism, so I pass by reference or hold smart pointers. Also, inside a base constructor or destructor, virtual calls resolve only to the current class because the derived part does not exist yet or is already destroyed.",
-   "vi": "Một lớp cha đa hình cần virtual destructor để khi hủy đối tượng lớp con qua con trỏ lớp cha, destructor của lớp con chạy trước và dọn đủ tài nguyên, tránh undefined behavior. Truyền đối tượng con theo giá trị cho tham số lớp cha gây object slicing, làm rơi phần lớp con và mất đa hình, nên tôi truyền tham chiếu hoặc dùng smart pointer. Ngoài ra, trong constructor hay destructor của lớp cha, lời gọi hàm ảo chỉ đi tới chính lớp cha vì phần con chưa dựng xong hoặc đã bị hủy."
+   "en": "A polymorphic base class needs a virtual destructor. Then deleting a derived object through a base pointer runs the derived destructor first, with no undefined behavior. Passing a derived object by value as a base causes slicing: the derived part is lost. So I pass by reference or use smart pointers. Inside a base constructor or destructor, virtual calls do not reach the derived class, because that part does not exist yet or is already gone.",
+   "vi": "Lớp cha đa hình cần virtual destructor. Khi đó, xóa đối tượng lớp con qua con trỏ lớp cha sẽ chạy destructor lớp con trước, không có undefined behavior. Truyền đối tượng con theo giá trị dưới dạng lớp cha gây slicing: phần lớp con bị mất. Vì vậy tôi truyền tham chiếu hoặc dùng smart pointer. Trong constructor hay destructor của lớp cha, lời gọi hàm ảo không tới lớp con, vì phần đó chưa có hoặc đã bị hủy."
   }
  ],
  "quiz": [

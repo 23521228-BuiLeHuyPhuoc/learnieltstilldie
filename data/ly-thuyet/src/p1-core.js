@@ -125,8 +125,8 @@ Thói quen tốt: **luôn khởi tạo khi khai báo** (¦int count = 0;¦, ¦in
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'A running C++ program typically has five regions: text for the machine code, data for initialized globals and statics, BSS for zero-initialized ones, the heap for memory from new or malloc, and the stack for local variables and function call frames. Stack memory is fast and freed automatically when a function returns, but it is small. Heap memory is bigger and lives until I free it, so I manage it with RAII, for example std::vector or std::unique_ptr.',
-        vi: 'Một chương trình C++ đang chạy thường có năm vùng: text chứa mã máy, data chứa biến toàn cục và static đã khởi tạo, BSS chứa những biến khởi tạo bằng 0, heap cho vùng nhớ từ new hoặc malloc, và stack cho biến cục bộ và khung của lời gọi hàm. Stack nhanh và tự giải phóng khi hàm trả về nhưng nhỏ. Heap lớn hơn và sống tới khi tôi giải phóng, nên tôi quản lý nó bằng RAII, ví dụ std::vector hay std::unique_ptr.',
+        en: "A running C++ program has five memory areas. Text holds the machine code. Data holds initialized globals and statics, and BSS holds zero-initialized ones. The heap is for new or malloc, and the stack is for local variables and function calls. The stack is fast and frees itself, but it is small. The heap is bigger but must be freed, so I use RAII, like std::vector or std::unique_ptr.",
+        vi: "Một chương trình C++ đang chạy có năm vùng nhớ. Text chứa mã máy. Data chứa biến toàn cục và static đã khởi tạo, còn BSS chứa những biến khởi tạo bằng 0. Heap dành cho new hoặc malloc, còn stack dành cho biến cục bộ và lời gọi hàm. Stack nhanh và tự giải phóng nhưng nhỏ. Heap lớn hơn nhưng phải tự giải phóng, nên tôi dùng RAII, như std::vector hay std::unique_ptr.",
       },
     ],
     quiz: [
@@ -347,8 +347,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'A pointer stores an address: it can be null, it can be pointed somewhere else, and it supports arithmetic. A reference is another name for an existing object: it must be initialized, cannot be null and cannot be reseated. For parameters I use const reference for large read-only objects, a normal reference when the function must modify the argument, and a pointer when "no object" is a valid case. I always use nullptr instead of NULL, because NULL is just zero and can pick the int overload.',
-        vi: 'Con trỏ lưu một địa chỉ: nó có thể null, có thể trỏ sang chỗ khác và có phép toán con trỏ. Tham chiếu là tên khác của một đối tượng có sẵn: phải khởi tạo ngay, không null và không gắn lại được. Với tham số, tôi dùng const tham chiếu cho đối tượng lớn chỉ đọc, tham chiếu thường khi hàm phải sửa đối số, và con trỏ khi "không có đối tượng" là trường hợp hợp lệ. Tôi luôn dùng nullptr thay cho NULL, vì NULL chỉ là số 0 và có thể chọn nhầm hàm nhận int.',
+        en: "A pointer stores an address. It can be null, can point somewhere else, and supports arithmetic. A reference is another name for an existing object: it must be initialized, cannot be null, and cannot change to another object. I use const reference for large read-only parameters, a normal reference to change the argument, and a pointer when \"no object\" is allowed. I use nullptr, not NULL, because NULL is just zero and may call the int overload.",
+        vi: "Con trỏ lưu một địa chỉ. Nó có thể null, trỏ sang chỗ khác và có phép toán con trỏ. Tham chiếu là tên khác của một đối tượng có sẵn: phải khởi tạo ngay, không null và không đổi sang đối tượng khác. Tôi dùng const tham chiếu cho tham số lớn chỉ đọc, tham chiếu thường khi cần sửa đối số, và con trỏ khi \"không có đối tượng\" là hợp lệ. Tôi dùng nullptr thay cho NULL, vì NULL chỉ là số 0 và có thể chọn nhầm hàm nhận int.",
       },
     ],
     quiz: [
@@ -499,8 +499,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'new allocates memory and calls the constructor, and delete calls the destructor and frees the memory, while malloc and free only handle raw bytes. A memory leak is memory that is never freed, a dangling pointer points to memory that was already freed, a double free releases the same block twice, and a buffer overflow writes past the end of an array. I prevent them with RAII, std::vector and smart pointers, and I find them with AddressSanitizer or Valgrind, and GDB for segmentation faults.',
-        vi: 'new cấp vùng nhớ và gọi constructor, delete gọi destructor rồi giải phóng, còn malloc và free chỉ làm việc với byte thô. Memory leak là vùng nhớ không bao giờ được giải phóng, dangling pointer trỏ vào vùng đã giải phóng, double free là giải phóng một khối hai lần, và buffer overflow là ghi vượt cuối mảng. Tôi phòng chúng bằng RAII, std::vector và smart pointer, và tìm chúng bằng AddressSanitizer hoặc Valgrind, còn segmentation fault thì dùng GDB.',
+        en: "new allocates memory and calls the constructor; delete calls the destructor and frees it. malloc and free only handle raw bytes. A leak is memory that is never freed. A dangling pointer points to freed memory. A double free frees the same block twice. A buffer overflow writes past the end of an array. I prevent them with RAII, std::vector and smart pointers, and find them with AddressSanitizer, Valgrind or GDB.",
+        vi: "new cấp vùng nhớ và gọi constructor; delete gọi destructor rồi giải phóng. malloc và free chỉ làm việc với byte thô. Leak là vùng nhớ không bao giờ được giải phóng. Dangling pointer trỏ vào vùng đã giải phóng. Double free là giải phóng một khối hai lần. Buffer overflow là ghi vượt cuối mảng. Tôi phòng chúng bằng RAII, std::vector và smart pointer, và tìm chúng bằng AddressSanitizer, Valgrind hoặc GDB.",
       },
     ],
     quiz: [
@@ -700,8 +700,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'I read const from right to left: const int* p is a pointer to a constant int, so I cannot change the value but I can move the pointer; int* const p is a constant pointer, so I can change the value but not the pointer. A const member function promises not to modify the object, so it can be called on const objects and const references. static has several meanings: a static local variable keeps its value between calls, a static global or function is only visible inside its own file, and a static class member is shared by all objects.',
-        vi: 'Tôi đọc const từ phải sang trái: const int* p là con trỏ tới int hằng, nên không sửa được giá trị nhưng đổi được chỗ trỏ; int* const p là con trỏ hằng, sửa được giá trị nhưng không đổi được con trỏ. Hàm thành viên const hứa không sửa đối tượng, nên gọi được trên đối tượng const và tham chiếu const. static có nhiều nghĩa: biến static cục bộ giữ giá trị giữa các lần gọi, biến hay hàm static toàn cục chỉ thấy trong file của nó, và thành viên static của lớp dùng chung cho mọi đối tượng.',
+        en: "I read const from right to left. const int* p: the value is constant, but the pointer can move. int* const p: the pointer is constant, but the value can change. A const member function does not change the object, so const objects can call it. static has three uses: a static local keeps its value between calls, a static global or function is visible only in its file, and a static member is shared by all objects.",
+        vi: "Tôi đọc const từ phải sang trái. const int* p: giá trị là hằng, nhưng con trỏ đổi chỗ trỏ được. int* const p: con trỏ là hằng, nhưng giá trị sửa được. Hàm thành viên const không sửa đối tượng, nên đối tượng const gọi được nó. static có ba cách dùng: biến static cục bộ giữ giá trị giữa các lần gọi, biến hay hàm static toàn cục chỉ thấy trong file của nó, và thành viên static dùng chung cho mọi đối tượng.",
       },
     ],
     quiz: [
@@ -860,8 +860,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'extern declares a global that is defined in exactly one other file, so several files can share it; extern "C" turns off name mangling so C and C++ code can link. volatile tells the compiler not to optimize away reads and writes, which is for hardware registers and signal handlers; it does not make operations atomic, so for threads I use std::atomic or a mutex. Today inline mainly means a function can be defined in a header without multiple-definition errors. And sizeof of a struct includes padding, because each member must be aligned, so ordering members from largest to smallest can make it smaller.',
-        vi: 'extern khai báo một biến toàn cục được định nghĩa ở đúng một file khác, để nhiều file dùng chung; extern "C" tắt name mangling để code C và C++ liên kết được. volatile bảo trình biên dịch không tối ưu bỏ các lần đọc ghi, dùng cho thanh ghi phần cứng và signal handler; nó không làm thao tác thành nguyên tử, nên với đa luồng tôi dùng std::atomic hoặc mutex. Ngày nay inline chủ yếu có nghĩa là hàm được định nghĩa trong header mà không lỗi multiple definition. Còn sizeof của struct có tính cả padding vì mỗi thành viên phải được căn, nên xếp thành viên từ lớn đến nhỏ có thể làm struct nhỏ hơn.',
+        en: "extern shares a global that is defined in one other file. extern \"C\" turns off name mangling, so C and C++ can link. volatile stops the compiler from removing reads and writes, for hardware registers and signal handlers. It is not atomic, so for threads I use std::atomic or a mutex. Today inline mainly lets me define a function in a header without errors. sizeof a struct includes padding, so ordering members from large to small can save space.",
+        vi: "extern dùng chung một biến toàn cục được định nghĩa ở một file khác. extern \"C\" tắt name mangling để C và C++ liên kết được. volatile cấm trình biên dịch bỏ các lần đọc ghi, dùng cho thanh ghi phần cứng và signal handler. Nó không nguyên tử, nên với đa luồng tôi dùng std::atomic hoặc mutex. Ngày nay inline chủ yếu cho phép định nghĩa hàm trong header mà không lỗi. sizeof của struct tính cả padding, nên xếp thành viên từ lớn đến nhỏ có thể tiết kiệm chỗ.",
       },
     ],
     quiz: [
@@ -991,8 +991,8 @@ int n = static_cast<int>(2.5);  // rõ ý: chuyển số
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'I use static_cast for normal conversions like double to int or an enum class to int. dynamic_cast safely downcasts a base pointer at runtime: it returns nullptr for pointers or throws std::bad_cast for references if the object is not that type, and it needs a polymorphic base class. const_cast adds or removes const, only for calling old APIs that do not really modify the data. reinterpret_cast reinterprets raw bits for low-level code. I avoid C-style casts because they can silently do any of these and are hard to search for.',
-        vi: 'Tôi dùng static_cast cho chuyển đổi thông thường như double sang int hay enum class sang int. dynamic_cast ép xuống an toàn lúc chạy: trả nullptr với con trỏ hoặc ném std::bad_cast với tham chiếu nếu đối tượng không đúng kiểu, và cần lớp cha đa hình. const_cast thêm hoặc bỏ const, chỉ để gọi API cũ không thật sự sửa dữ liệu. reinterpret_cast đọc lại bit cho code cấp thấp. Tôi tránh ép kiểu kiểu C vì nó có thể âm thầm làm bất kỳ việc nào trong số đó và khó tìm.',
+        en: "I use static_cast for normal conversions, like double to int. dynamic_cast checks a downcast at runtime: it returns nullptr for a pointer, or throws std::bad_cast for a reference, and it needs a polymorphic base. const_cast adds or removes const, only for old APIs that do not really change the data. reinterpret_cast reads raw bits, for low-level code. I avoid C-style casts, because they can do any of these silently.",
+        vi: "Tôi dùng static_cast cho chuyển đổi thông thường, như double sang int. dynamic_cast kiểm tra ép xuống lúc chạy: trả nullptr với con trỏ, hoặc ném std::bad_cast với tham chiếu, và cần lớp cha đa hình. const_cast thêm hoặc bỏ const, chỉ để gọi API cũ không thật sự sửa dữ liệu. reinterpret_cast đọc lại bit thô, cho code cấp thấp. Tôi tránh ép kiểu kiểu C, vì nó có thể âm thầm làm bất kỳ việc nào trong số đó.",
       },
     ],
     quiz: [
@@ -1124,8 +1124,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'Building C++ has four steps. The preprocessor expands includes and macros, the compiler checks syntax and types and produces assembly, the assembler turns it into an object file, and the linker combines all object files and libraries into the executable. A compile error is inside one file, like a typo or a wrong type. A linker error like undefined reference means a function was declared but its definition was never linked, for example I forgot a .cpp file or a library, and multiple definition usually means a non-inline function was defined in a header. Include guards or #pragma once only stop a header from being included twice into the same file.',
-        vi: 'Biên dịch C++ có bốn bước. Preprocessor chép include và thay macro, compiler kiểm cú pháp và kiểu rồi sinh hợp ngữ, assembler chuyển thành file object, và linker nối mọi file object và thư viện thành file chạy được. Lỗi biên dịch nằm trong một file, như gõ sai hay sai kiểu. Lỗi linker như undefined reference nghĩa là hàm đã khai báo nhưng định nghĩa không được liên kết, ví dụ quên một file .cpp hay một thư viện, còn multiple definition thường là do định nghĩa hàm thường trong header. Include guard hay #pragma once chỉ chặn một header bị include hai lần vào cùng một file.',
+        en: "Building C++ has four steps: the preprocessor expands includes and macros, the compiler makes assembly, the assembler makes object files, and the linker joins them with libraries. A compile error is inside one file, like a wrong type. \"Undefined reference\" is a linker error: a definition is missing, maybe a .cpp file or a library. \"Multiple definition\" often means a normal function is defined in a header. Include guards only stop double includes in one file.",
+        vi: "Biên dịch C++ có bốn bước: preprocessor chép include và thay macro, compiler sinh hợp ngữ, assembler tạo file object, và linker nối chúng với thư viện. Lỗi biên dịch nằm trong một file, như sai kiểu. \"Undefined reference\" là lỗi linker: thiếu định nghĩa, có thể do quên một file .cpp hay một thư viện. \"Multiple definition\" thường do định nghĩa hàm thường trong header. Include guard chỉ chặn include hai lần trong một file.",
       },
     ],
     quiz: [
@@ -1289,8 +1289,8 @@ int main() {
       },
       {
         type: 'say', title: 'Nói khi phỏng vấn',
-        en: 'A C string is a char array that ends with a null terminator. strlen counts the characters before the terminator, while sizeof gives the size of the array, or of the pointer if I only have a char pointer. Functions like strcpy, sprintf and gets do not know the buffer size and can overflow, so I use snprintf, fgets or std::string. When I read numbers from a network buffer I first check that enough bytes are left, and I convert from network byte order, which is big-endian, with ntohl or by combining the bytes with shifts.',
-        vi: 'Chuỗi C là mảng char kết thúc bằng ký tự null. strlen đếm số ký tự trước ký tự kết thúc, còn sizeof cho kích thước mảng, hoặc kích thước con trỏ nếu tôi chỉ có char*. Các hàm như strcpy, sprintf và gets không biết kích thước buffer nên có thể tràn, vì vậy tôi dùng snprintf, fgets hoặc std::string. Khi đọc số từ buffer mạng, tôi kiểm tra còn đủ byte trước, rồi đổi từ network byte order, tức big-endian, bằng ntohl hoặc ghép các byte bằng phép dịch.',
+        en: "A C string is a char array that ends with a null character. strlen counts the characters before it; sizeof gives the array size, or just the pointer size for a char pointer. strcpy, sprintf and gets do not know the buffer size and can overflow, so I use snprintf, fgets or std::string. When I read numbers from a network buffer, I first check there are enough bytes, then convert from big-endian network order with ntohl.",
+        vi: "Chuỗi C là mảng char kết thúc bằng ký tự null. strlen đếm số ký tự trước nó; sizeof cho kích thước mảng, hoặc chỉ kích thước con trỏ nếu là char*. strcpy, sprintf và gets không biết kích thước buffer nên có thể tràn, vì vậy tôi dùng snprintf, fgets hoặc std::string. Khi đọc số từ buffer mạng, tôi kiểm còn đủ byte trước, rồi đổi từ thứ tự mạng big-endian bằng ntohl.",
       },
     ],
     quiz: [

@@ -39,8 +39,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "A default shallow copy only copies pointer addresses, so two objects point to the same heap block and cause a double free when destroyed. Under the Rule of Three, a class that manually manages a resource needs a custom destructor, copy constructor, and copy assignment operator, and the Rule of Five adds move operations. In modern C++, I prefer the Rule of Zero by wrapping resources in smart pointers or standard containers like vector so no manual copy logic is needed.",
-   "vi": "Copy nông mặc định chỉ chép địa chỉ con trỏ, làm hai đối tượng trỏ chung một vùng heap và gây lỗi double free khi hủy. Theo Rule of Three, lớp tự quản lý tài nguyên cần tự viết cả destructor, copy constructor và copy assignment; Rule of Five thêm thao tác move. Trong C++ hiện đại, tôi ưu tiên Rule of Zero bằng cách bọc tài nguyên vào smart pointer hoặc container như vector để khỏi phải tự viết logic sao chép."
+   "en": "The default copy is shallow: it copies only the pointer, so two objects share one heap block and free it twice. The Rule of Three says a class that manages a resource needs its own destructor, copy constructor and copy assignment. The Rule of Five adds the two move operations. In modern C++ I prefer the Rule of Zero: I wrap resources in smart pointers or containers, so I write no copy code.",
+   "vi": "Copy mặc định là copy nông: chỉ chép con trỏ, nên hai đối tượng dùng chung một vùng heap và giải phóng nó hai lần. Rule of Three nói lớp tự quản lý tài nguyên cần tự viết destructor, copy constructor và copy assignment. Rule of Five thêm hai thao tác move. Trong C++ hiện đại tôi ưu tiên Rule of Zero: bọc tài nguyên trong smart pointer hoặc container, nên không phải viết code copy."
   }
  ],
  "quiz": [

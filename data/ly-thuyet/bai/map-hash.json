@@ -72,8 +72,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "std::map uses a balanced binary search tree, so keys stay sorted and operations are O(log n), making it great when I need ordered iteration or range queries like lower_bound. std::unordered_map uses hash buckets with separate chaining, giving O(1) average lookup—or O(n) worst case on collisions—and rehashes in O(n) when load factor exceeds 1.0, which invalidates iterators. To look up a key without inserting default entries, I use find instead of operator[].",
-   "vi": "std::map dùng cây tìm kiếm nhị phân cân bằng nên khóa luôn có thứ tự và mọi thao tác O(log n), rất hợp khi cần duyệt tăng dần hay tìm cận lower_bound. std::unordered_map dùng mảng bucket nối danh sách khi va chạm băm, cho tra cứu trung bình O(1) nhưng trường hợp xấu là O(n), và sẽ rehash tốn O(n) khi load factor vượt 1.0 làm mất hiệu lực iterator. Để tra cứu khóa mà không vô tình chèn phần tử mặc định, tôi dùng find thay vì operator[]."
+   "en": "std::map is a balanced binary search tree. Keys stay sorted and operations are O(log n), so it is good for ordered loops and range queries like lower_bound. std::unordered_map uses hash buckets: lookup is O(1) on average but O(n) in the worst case. When the load factor passes 1.0, it rehashes in O(n), which breaks iterators. To look up a key without adding it, I use find, not operator[].",
+   "vi": "std::map là cây tìm kiếm nhị phân cân bằng. Khóa luôn có thứ tự và thao tác là O(log n), nên hợp khi cần duyệt theo thứ tự hay tìm theo khoảng như lower_bound. std::unordered_map dùng bucket băm: tra cứu trung bình O(1) nhưng xấu nhất O(n). Khi load factor vượt 1.0, nó rehash trong O(n), làm hỏng iterator. Để tra một khóa mà không chèn thêm, tôi dùng find, không dùng operator[]."
   }
  ],
  "quiz": [

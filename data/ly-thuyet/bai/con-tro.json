@@ -124,8 +124,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "A pointer stores an address: it can be null, it can be pointed somewhere else, and it supports arithmetic. A reference is another name for an existing object: it must be initialized, cannot be null and cannot be reseated. For parameters I use const reference for large read-only objects, a normal reference when the function must modify the argument, and a pointer when \"no object\" is a valid case. I always use nullptr instead of NULL, because NULL is just zero and can pick the int overload.",
-   "vi": "Con trỏ lưu một địa chỉ: nó có thể null, có thể trỏ sang chỗ khác và có phép toán con trỏ. Tham chiếu là tên khác của một đối tượng có sẵn: phải khởi tạo ngay, không null và không gắn lại được. Với tham số, tôi dùng const tham chiếu cho đối tượng lớn chỉ đọc, tham chiếu thường khi hàm phải sửa đối số, và con trỏ khi \"không có đối tượng\" là trường hợp hợp lệ. Tôi luôn dùng nullptr thay cho NULL, vì NULL chỉ là số 0 và có thể chọn nhầm hàm nhận int."
+   "en": "A pointer stores an address. It can be null, can point somewhere else, and supports arithmetic. A reference is another name for an existing object: it must be initialized, cannot be null, and cannot change to another object. I use const reference for large read-only parameters, a normal reference to change the argument, and a pointer when \"no object\" is allowed. I use nullptr, not NULL, because NULL is just zero and may call the int overload.",
+   "vi": "Con trỏ lưu một địa chỉ. Nó có thể null, trỏ sang chỗ khác và có phép toán con trỏ. Tham chiếu là tên khác của một đối tượng có sẵn: phải khởi tạo ngay, không null và không đổi sang đối tượng khác. Tôi dùng const tham chiếu cho tham số lớn chỉ đọc, tham chiếu thường khi cần sửa đối số, và con trỏ khi \"không có đối tượng\" là hợp lệ. Tôi dùng nullptr thay cho NULL, vì NULL chỉ là số 0 và có thể chọn nhầm hàm nhận int."
   }
  ],
  "quiz": [

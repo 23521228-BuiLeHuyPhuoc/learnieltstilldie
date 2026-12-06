@@ -76,8 +76,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "In C++, struct and class differ only in their default access and inheritance visibility: public for struct, private for class. When I design classes, I hide internal state in private to keep invariants safe, use public inheritance only for true is-a relationships, and prefer composition when an object simply uses another component.",
-   "vi": "Trong C++, struct và class chỉ khác mỗi mặc định truy cập và mặc định kế thừa: public cho struct, private cho class. Khi thiết kế lớp, tôi giấu trạng thái nội bộ vào private để giữ bất biến, chỉ dùng kế thừa public cho quan hệ is-a thật sự, và ưu tiên composition khi một đối tượng chỉ dùng thành phần khác."
+   "en": "In C++, struct and class differ only in default access and default inheritance: public for struct, private for class. When I design a class, I keep its state private to protect its rules. I use public inheritance only for a real is-a relationship, and I prefer composition when an object just uses another one.",
+   "vi": "Trong C++, struct và class chỉ khác ở mặc định truy cập và mặc định kế thừa: public cho struct, private cho class. Khi thiết kế lớp, tôi để trạng thái ở private để giữ các quy tắc của nó. Tôi chỉ dùng kế thừa public cho quan hệ is-a thật sự, và ưu tiên composition khi một đối tượng chỉ dùng đối tượng khác."
   }
  ],
  "quiz": [

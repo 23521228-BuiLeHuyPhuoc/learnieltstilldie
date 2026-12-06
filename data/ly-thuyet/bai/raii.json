@@ -66,8 +66,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "RAII ties a resource lifetime to a stack object, so the destructor automatically cleans it up when leaving the scope, even if an exception happens. I default to std::unique_ptr because it enforces single ownership with zero overhead, use std::shared_ptr only when multiple owners genuinely share lifetime, and use std::weak_ptr to break reference cycles. Preferring make_unique and make_shared keeps raw new out of application code and lets make_shared combine object and control block in a single allocation.",
-   "vi": "RAII gắn vòng đời tài nguyên với đối tượng trên stack, nên destructor tự động dọn dẹp khi ra khỏi scope, kể cả khi có ngoại lệ. Tôi mặc định dùng std::unique_ptr vì sở hữu độc quyền mà chi phí bằng không, chỉ dùng std::shared_ptr khi nhiều chủ thật sự cùng chia sẻ vòng đời, và dùng std::weak_ptr để phá vòng tham chiếu. Ưu tiên make_unique và make_shared giúp tránh viết new trực tiếp và cho phép make_shared gom cấp phát trong một lần."
+   "en": "RAII ties a resource to an object's lifetime. When the object leaves its scope, the destructor cleans up, even if an exception is thrown. I use std::unique_ptr by default: one owner and no extra cost. I use std::shared_ptr only when several owners really share an object, and std::weak_ptr to break cycles. make_unique and make_shared remove raw new, and make_shared needs only one allocation.",
+   "vi": "RAII gắn tài nguyên với vòng đời của một đối tượng. Khi đối tượng ra khỏi scope, destructor tự dọn, kể cả khi có ngoại lệ. Tôi mặc định dùng std::unique_ptr: một chủ sở hữu và không tốn thêm chi phí. Tôi chỉ dùng std::shared_ptr khi nhiều chủ thật sự dùng chung, và std::weak_ptr để phá vòng tham chiếu. make_unique và make_shared giúp bỏ new trực tiếp, và make_shared chỉ cần một lần cấp phát."
   }
  ],
  "quiz": [

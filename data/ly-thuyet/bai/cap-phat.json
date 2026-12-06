@@ -143,8 +143,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "new allocates memory and calls the constructor, and delete calls the destructor and frees the memory, while malloc and free only handle raw bytes. A memory leak is memory that is never freed, a dangling pointer points to memory that was already freed, a double free releases the same block twice, and a buffer overflow writes past the end of an array. I prevent them with RAII, std::vector and smart pointers, and I find them with AddressSanitizer or Valgrind, and GDB for segmentation faults.",
-   "vi": "new cấp vùng nhớ và gọi constructor, delete gọi destructor rồi giải phóng, còn malloc và free chỉ làm việc với byte thô. Memory leak là vùng nhớ không bao giờ được giải phóng, dangling pointer trỏ vào vùng đã giải phóng, double free là giải phóng một khối hai lần, và buffer overflow là ghi vượt cuối mảng. Tôi phòng chúng bằng RAII, std::vector và smart pointer, và tìm chúng bằng AddressSanitizer hoặc Valgrind, còn segmentation fault thì dùng GDB."
+   "en": "new allocates memory and calls the constructor; delete calls the destructor and frees it. malloc and free only handle raw bytes. A leak is memory that is never freed. A dangling pointer points to freed memory. A double free frees the same block twice. A buffer overflow writes past the end of an array. I prevent them with RAII, std::vector and smart pointers, and find them with AddressSanitizer, Valgrind or GDB.",
+   "vi": "new cấp vùng nhớ và gọi constructor; delete gọi destructor rồi giải phóng. malloc và free chỉ làm việc với byte thô. Leak là vùng nhớ không bao giờ được giải phóng. Dangling pointer trỏ vào vùng đã giải phóng. Double free là giải phóng một khối hai lần. Buffer overflow là ghi vượt cuối mảng. Tôi phòng chúng bằng RAII, std::vector và smart pointer, và tìm chúng bằng AddressSanitizer, Valgrind hoặc GDB."
   }
  ],
  "quiz": [

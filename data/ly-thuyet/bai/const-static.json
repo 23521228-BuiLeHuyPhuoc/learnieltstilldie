@@ -97,8 +97,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "I read const from right to left: const int* p is a pointer to a constant int, so I cannot change the value but I can move the pointer; int* const p is a constant pointer, so I can change the value but not the pointer. A const member function promises not to modify the object, so it can be called on const objects and const references. static has several meanings: a static local variable keeps its value between calls, a static global or function is only visible inside its own file, and a static class member is shared by all objects.",
-   "vi": "Tôi đọc const từ phải sang trái: const int* p là con trỏ tới int hằng, nên không sửa được giá trị nhưng đổi được chỗ trỏ; int* const p là con trỏ hằng, sửa được giá trị nhưng không đổi được con trỏ. Hàm thành viên const hứa không sửa đối tượng, nên gọi được trên đối tượng const và tham chiếu const. static có nhiều nghĩa: biến static cục bộ giữ giá trị giữa các lần gọi, biến hay hàm static toàn cục chỉ thấy trong file của nó, và thành viên static của lớp dùng chung cho mọi đối tượng."
+   "en": "I read const from right to left. const int* p: the value is constant, but the pointer can move. int* const p: the pointer is constant, but the value can change. A const member function does not change the object, so const objects can call it. static has three uses: a static local keeps its value between calls, a static global or function is visible only in its file, and a static member is shared by all objects.",
+   "vi": "Tôi đọc const từ phải sang trái. const int* p: giá trị là hằng, nhưng con trỏ đổi chỗ trỏ được. int* const p: con trỏ là hằng, nhưng giá trị sửa được. Hàm thành viên const không sửa đối tượng, nên đối tượng const gọi được nó. static có ba cách dùng: biến static cục bộ giữ giá trị giữa các lần gọi, biến hay hàm static toàn cục chỉ thấy trong file của nó, và thành viên static dùng chung cho mọi đối tượng."
   }
  ],
  "quiz": [

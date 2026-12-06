@@ -65,8 +65,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "Since C++11, features like auto, range-based loops, smart pointers, move semantics, and lambdas make code safer and easier to read while staying fast. For C++17, I use std::optional to represent a result that might be missing instead of magic numbers, and std::string_view to accept string arguments without copying—being careful never to keep a string_view past the lifetime of the underlying string.",
-   "vi": "Từ C++11, các tính năng như auto, vòng for theo phạm vi, smart pointer, move semantics và lambda giúp code an toàn và dễ đọc hơn mà vẫn giữ hiệu năng. Với C++17, tôi dùng std::optional cho kết quả có thể vắng mặt thay vì trả về số ma thuật, và dùng std::string_view để nhận chuỗi mà không copy — đồng thời cẩn thận không bao giờ giữ string_view lâu hơn vòng đời chuỗi gốc."
+   "en": "Since C++11, auto, range-based for loops, smart pointers, move semantics and lambdas make code safer and easier to read, and still fast. In C++17 I use std::optional for a result that may be missing, instead of a magic number. I use std::string_view to take strings without copying, but I never keep it longer than the real string.",
+   "vi": "Từ C++11, auto, vòng for theo phạm vi, smart pointer, move semantics và lambda giúp code an toàn và dễ đọc hơn mà vẫn nhanh. Trong C++17 tôi dùng std::optional cho kết quả có thể không có, thay vì số ma thuật. Tôi dùng std::string_view để nhận chuỗi mà không copy, nhưng không bao giờ giữ nó lâu hơn chuỗi gốc."
   }
  ],
  "quiz": [

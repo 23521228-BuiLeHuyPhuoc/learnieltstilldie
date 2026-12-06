@@ -68,8 +68,8 @@
   {
    "type": "say",
    "title": "Nói khi phỏng vấn",
-   "en": "When a class has at least one virtual function, the compiler gives it a vtable, which is a table of function pointers shared by all instances of that class. Each object stores one hidden pointer called vptr that points to its class vtable. At runtime, a virtual call through a base pointer looks up the function in the vtable, so the derived version runs, and I always mark overrides with the override keyword so signature typos are caught at compile time.",
-   "vi": "Khi một lớp có ít nhất một hàm virtual, trình biên dịch tạo cho nó một vtable dùng chung, chứa con trỏ hàm của lớp đó. Mỗi đối tượng giữ thêm một con trỏ ẩn vptr trỏ về vtable của lớp mình. Lúc chạy, gọi hàm ảo qua con trỏ lớp cha sẽ tra bảng vtable nên chạy đúng bản của lớp con, và tôi luôn gắn từ khóa override để trình biên dịch bắt ngay lỗi gõ nhầm chữ ký."
+   "en": "When a class has a virtual function, the compiler makes a vtable for it: a table of function pointers shared by all its objects. Each object has a hidden pointer, the vptr, to its class's vtable. A virtual call through a base pointer looks up the vtable at runtime, so the derived version runs. I mark overrides with override, so signature mistakes fail at compile time.",
+   "vi": "Khi một lớp có hàm virtual, trình biên dịch tạo cho nó một vtable: bảng con trỏ hàm dùng chung cho mọi đối tượng của lớp. Mỗi đối tượng có một con trỏ ẩn, vptr, trỏ tới vtable của lớp mình. Gọi hàm ảo qua con trỏ lớp cha sẽ tra vtable lúc chạy, nên bản của lớp con được chạy. Tôi gắn override cho hàm ghi đè, để lỗi sai chữ ký bị bắt lúc biên dịch."
   }
  ],
  "quiz": [
