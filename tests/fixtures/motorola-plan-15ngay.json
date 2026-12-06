@@ -1,0 +1,723 @@
+{
+  "label": "Phỏng vấn",
+  "title": "Ôn phỏng vấn Motorola + Endava (3/12–17/12)",
+  "start": "2026-12-03",
+  "focus": {
+    "start": "2026-12-03",
+    "end": "2026-12-17",
+    "pause": [
+      "new",
+      "grammar",
+      "kotlin",
+      "job-iv",
+      "job-dsa",
+      "project"
+    ],
+    "toeicOne": true,
+    "thesisMax": 2,
+    "onTapSkip": [
+      "kotlin",
+      "rn"
+    ]
+  },
+  "days": [
+    {
+      "day": 1,
+      "cvTopic": "all",
+      "cvN": 5,
+      "kt": [
+        "cpp-ptr",
+        "cpp-mem"
+      ],
+      "ktN": 5,
+      "dsa": [
+        "top-k-frequent"
+      ],
+      "dsaText": "Tìm k phần tử xuất hiện nhiều nhất",
+      "speak": "Viết bản \"Tell me about yourself\" cho Endava (60–90 giây, nhắc C++ + DSA + dự án), đọc to 2 lần",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Trộn mọi chủ đề CV",
+          "href": "#/phong-van-cv/luyen?topic=all"
+        },
+        {
+          "label": "Đọc: Con trỏ & tham chiếu",
+          "href": "#/phong-van-cv/doc?topic=cpp-ptr"
+        },
+        {
+          "label": "Luyện: Con trỏ & tham chiếu",
+          "href": "#/phong-van-cv/luyen?topic=cpp-ptr"
+        },
+        {
+          "label": "Đọc: Bộ nhớ, RAII & smart pointer",
+          "href": "#/phong-van-cv/doc?topic=cpp-mem"
+        },
+        {
+          "label": "Luyện: Bộ nhớ, RAII & smart pointer",
+          "href": "#/phong-van-cv/luyen?topic=cpp-mem"
+        },
+        {
+          "label": "DSA: Tìm k phần tử xuất hiện nhiều nhất",
+          "href": "#/dsa/top-k-frequent"
+        }
+      ],
+      "note": "Hôm nay vào kế hoạch từ chiều nên làm nhẹ: 5 câu kiến thức."
+    },
+    {
+      "day": 2,
+      "cvTopic": "aipower",
+      "cvN": 5,
+      "kt": [
+        "cpp-core",
+        "cpp-ptr"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "two-sum-sorted",
+        "max-water-container"
+      ],
+      "dsaText": "Tổng hai số trên mảng đã sắp xếp, Bể chứa nước lớn nhất",
+      "speak": "Kể đợt thực tập AIPOWER theo STAR (tình huống, việc, cách làm, kết quả) bằng tiếng Anh và tiếng Việt",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Thực tập AIPOWER (React + TypeScript)",
+          "href": "#/phong-van-cv/luyen?topic=aipower"
+        },
+        {
+          "label": "Đọc: C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu)",
+          "href": "#/phong-van-cv/doc?topic=cpp-core"
+        },
+        {
+          "label": "Luyện: C++ nền tảng (biên dịch, kiểu, const, static, ép kiểu)",
+          "href": "#/phong-van-cv/luyen?topic=cpp-core"
+        },
+        {
+          "label": "Đọc: Con trỏ & tham chiếu",
+          "href": "#/phong-van-cv/doc?topic=cpp-ptr"
+        },
+        {
+          "label": "Luyện: Con trỏ & tham chiếu",
+          "href": "#/phong-van-cv/luyen?topic=cpp-ptr"
+        },
+        {
+          "label": "DSA: Tổng hai số trên mảng đã sắp xếp",
+          "href": "#/dsa/two-sum-sorted"
+        },
+        {
+          "label": "DSA: Bể chứa nước lớn nhất",
+          "href": "#/dsa/max-water-container"
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "cvTopic": "travel",
+      "cvN": 5,
+      "kt": [
+        "cpp-mem",
+        "jd-hr"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "best-time-stock",
+        "longest-unique-substring"
+      ],
+      "dsaText": "Lợi nhuận mua bán cổ phiếu tối đa, Chuỗi con dài nhất không lặp ký tự",
+      "speak": "Trả lời \"Why Endava? Why telecom and C++?\" thành 3–4 câu, nói không nhìn giấy",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Dự án Travel Booking",
+          "href": "#/phong-van-cv/luyen?topic=travel"
+        },
+        {
+          "label": "Đọc: Bộ nhớ, RAII & smart pointer",
+          "href": "#/phong-van-cv/doc?topic=cpp-mem"
+        },
+        {
+          "label": "Luyện: Bộ nhớ, RAII & smart pointer",
+          "href": "#/phong-van-cv/luyen?topic=cpp-mem"
+        },
+        {
+          "label": "Đọc: Giới thiệu, Why Endava & câu hỏi hành vi",
+          "href": "#/phong-van-cv/doc?topic=jd-hr"
+        },
+        {
+          "label": "Luyện: Giới thiệu, Why Endava & câu hỏi hành vi",
+          "href": "#/phong-van-cv/luyen?topic=jd-hr"
+        },
+        {
+          "label": "DSA: Lợi nhuận mua bán cổ phiếu tối đa",
+          "href": "#/dsa/best-time-stock"
+        },
+        {
+          "label": "DSA: Chuỗi con dài nhất không lặp ký tự",
+          "href": "#/dsa/longest-unique-substring"
+        },
+        {
+          "label": "Luồng dự án: Travel Booking",
+          "href": "#/luong-du-an/travel-booking/request-mvc"
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "cvTopic": "copypro",
+      "cvN": 5,
+      "kt": [
+        "cpp-class",
+        "jd-c"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "valid-parentheses",
+        "min-subarray-len"
+      ],
+      "dsaText": "Kiểm tra chuỗi ngoặc hợp lệ, Đoạn con ngắn nhất có tổng đạt mục tiêu",
+      "speak": "Kể luồng một request trong Travel Booking (route → middleware → controller → model) bằng tiếng Anh",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Dự án CopyPro",
+          "href": "#/phong-van-cv/luyen?topic=copypro"
+        },
+        {
+          "label": "Đọc: Lớp & vòng đời đối tượng",
+          "href": "#/phong-van-cv/doc?topic=cpp-class"
+        },
+        {
+          "label": "Luyện: Lớp & vòng đời đối tượng",
+          "href": "#/phong-van-cv/luyen?topic=cpp-class"
+        },
+        {
+          "label": "Đọc: C cho người viết C++ (chuỗi, bộ nhớ, struct, bit)",
+          "href": "#/phong-van-cv/doc?topic=jd-c"
+        },
+        {
+          "label": "Luyện: C cho người viết C++ (chuỗi, bộ nhớ, struct, bit)",
+          "href": "#/phong-van-cv/luyen?topic=jd-c"
+        },
+        {
+          "label": "DSA: Kiểm tra chuỗi ngoặc hợp lệ",
+          "href": "#/dsa/valid-parentheses"
+        },
+        {
+          "label": "DSA: Đoạn con ngắn nhất có tổng đạt mục tiêu",
+          "href": "#/dsa/min-subarray-len"
+        },
+        {
+          "label": "Luồng dự án: Travel Booking",
+          "href": "#/luong-du-an/travel-booking/request-mvc"
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "cvTopic": "js",
+      "cvN": 5,
+      "kt": [
+        "cpp-oop",
+        "jd-linux"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "eval-rpn",
+        "daily-temperatures"
+      ],
+      "dsaText": "Tính biểu thức hậu tố (RPN), Đợi bao nhiêu ngày để trời ấm hơn",
+      "speak": "Sau buổi phỏng vấn thử: đọc lại phần chấm, ghi 3 lỗi muốn sửa",
+      "mock": true,
+      "links": [
+        {
+          "label": "Luyện CV: JavaScript",
+          "href": "#/phong-van-cv/luyen?topic=js"
+        },
+        {
+          "label": "Đọc: OOP trong C++",
+          "href": "#/phong-van-cv/doc?topic=cpp-oop"
+        },
+        {
+          "label": "Luyện: OOP trong C++",
+          "href": "#/phong-van-cv/luyen?topic=cpp-oop"
+        },
+        {
+          "label": "Đọc: Lệnh Linux & Git",
+          "href": "#/phong-van-cv/doc?topic=jd-linux"
+        },
+        {
+          "label": "Luyện: Lệnh Linux & Git",
+          "href": "#/phong-van-cv/luyen?topic=jd-linux"
+        },
+        {
+          "label": "DSA: Tính biểu thức hậu tố (RPN)",
+          "href": "#/dsa/eval-rpn"
+        },
+        {
+          "label": "DSA: Đợi bao nhiêu ngày để trời ấm hơn",
+          "href": "#/dsa/daily-temperatures"
+        },
+        {
+          "label": "Phỏng vấn thử Endava",
+          "href": "#/phong-van-cv/thu"
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "cvTopic": "pay",
+      "cvN": 5,
+      "kt": [
+        "cpp-stl",
+        "jd-net"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "binary-search",
+        "search-insert-pos"
+      ],
+      "dsaText": "Tìm kiếm nhị phân cơ bản, Tìm vị trí chèn vào mảng tăng dần",
+      "speak": "Kể luồng thanh toán VNPay trong Travel Booking bằng tiếng Anh: tạo đơn → chuyển sang cổng → nhận kết quả → kiểm chữ ký → cập nhật đơn, lỗi thì hoàn lại",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Thanh toán (VNPay, ZaloPay)",
+          "href": "#/phong-van-cv/luyen?topic=pay"
+        },
+        {
+          "label": "Đọc: STL: container & iterator",
+          "href": "#/phong-van-cv/doc?topic=cpp-stl"
+        },
+        {
+          "label": "Luyện: STL: container & iterator",
+          "href": "#/phong-van-cv/luyen?topic=cpp-stl"
+        },
+        {
+          "label": "Đọc: Mạng cơ bản: TCP, UDP, SCTP, DNS",
+          "href": "#/phong-van-cv/doc?topic=jd-net"
+        },
+        {
+          "label": "Luyện: Mạng cơ bản: TCP, UDP, SCTP, DNS",
+          "href": "#/phong-van-cv/luyen?topic=jd-net"
+        },
+        {
+          "label": "DSA: Tìm kiếm nhị phân cơ bản",
+          "href": "#/dsa/binary-search"
+        },
+        {
+          "label": "DSA: Tìm vị trí chèn vào mảng tăng dần",
+          "href": "#/dsa/search-insert-pos"
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "cvTopic": "ts",
+      "cvN": 5,
+      "kt": [
+        "cpp-algo",
+        "jd-sip"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "decode-string",
+        "find-min-rotated"
+      ],
+      "dsaText": "Giải mã chuỗi nén k[chuỗi], Tìm giá trị nhỏ nhất trong mảng xoay",
+      "speak": "Vẽ và nói lại luồng gọi SIP cơ bản: REGISTER, INVITE → 100/180/200 → ACK → BYE",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: TypeScript",
+          "href": "#/phong-van-cv/luyen?topic=ts"
+        },
+        {
+          "label": "Đọc: Thuật toán (DSA): giải thích cách làm",
+          "href": "#/phong-van-cv/doc?topic=cpp-algo"
+        },
+        {
+          "label": "Luyện: Thuật toán (DSA): giải thích cách làm",
+          "href": "#/phong-van-cv/luyen?topic=cpp-algo"
+        },
+        {
+          "label": "Đọc: SIP cơ bản",
+          "href": "#/phong-van-cv/doc?topic=jd-sip"
+        },
+        {
+          "label": "Luyện: SIP cơ bản",
+          "href": "#/phong-van-cv/luyen?topic=jd-sip"
+        },
+        {
+          "label": "DSA: Giải mã chuỗi nén k[chuỗi]",
+          "href": "#/dsa/decode-string"
+        },
+        {
+          "label": "DSA: Tìm giá trị nhỏ nhất trong mảng xoay",
+          "href": "#/dsa/find-min-rotated"
+        }
+      ]
+    },
+    {
+      "day": 8,
+      "cvTopic": "react",
+      "cvN": 5,
+      "kt": [
+        "cpp-move",
+        "jd-ims"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "reverse-linked-list",
+        "merge-two-lists"
+      ],
+      "dsaText": "Đảo ngược danh sách liên kết đơn, Gộp hai danh sách liên kết tăng dần",
+      "speak": "Giải thích bằng lời: một cuộc gọi đi qua P-CSCF, S-CSCF, HSS thế nào",
+      "mock": true,
+      "links": [
+        {
+          "label": "Luyện CV: React",
+          "href": "#/phong-van-cv/luyen?topic=react"
+        },
+        {
+          "label": "Đọc: Move semantics & C++ hiện đại",
+          "href": "#/phong-van-cv/doc?topic=cpp-move"
+        },
+        {
+          "label": "Luyện: Move semantics & C++ hiện đại",
+          "href": "#/phong-van-cv/luyen?topic=cpp-move"
+        },
+        {
+          "label": "Đọc: IMS & CSCF cơ bản",
+          "href": "#/phong-van-cv/doc?topic=jd-ims"
+        },
+        {
+          "label": "Luyện: IMS & CSCF cơ bản",
+          "href": "#/phong-van-cv/luyen?topic=jd-ims"
+        },
+        {
+          "label": "DSA: Đảo ngược danh sách liên kết đơn",
+          "href": "#/dsa/reverse-linked-list"
+        },
+        {
+          "label": "DSA: Gộp hai danh sách liên kết tăng dần",
+          "href": "#/dsa/merge-two-lists"
+        },
+        {
+          "label": "Phỏng vấn thử Endava",
+          "href": "#/phong-van-cv/thu"
+        }
+      ]
+    },
+    {
+      "day": 9,
+      "cvTopic": "express",
+      "cvN": 5,
+      "kt": [
+        "cpp-err",
+        "jd-dia"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "remove-nth-from-end",
+        "palindrome-linked-list"
+      ],
+      "dsaText": "Xóa nút thứ n từ cuối danh sách, Danh sách liên kết đối xứng",
+      "speak": "Nói 1 phút: Diameter là gì, khác SIP ở chỗ nào",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Express.js",
+          "href": "#/phong-van-cv/luyen?topic=express"
+        },
+        {
+          "label": "Đọc: Ngoại lệ & xử lý lỗi",
+          "href": "#/phong-van-cv/doc?topic=cpp-err"
+        },
+        {
+          "label": "Luyện: Ngoại lệ & xử lý lỗi",
+          "href": "#/phong-van-cv/luyen?topic=cpp-err"
+        },
+        {
+          "label": "Đọc: Diameter cơ bản",
+          "href": "#/phong-van-cv/doc?topic=jd-dia"
+        },
+        {
+          "label": "Luyện: Diameter cơ bản",
+          "href": "#/phong-van-cv/luyen?topic=jd-dia"
+        },
+        {
+          "label": "DSA: Xóa nút thứ n từ cuối danh sách",
+          "href": "#/dsa/remove-nth-from-end"
+        },
+        {
+          "label": "DSA: Danh sách liên kết đối xứng",
+          "href": "#/dsa/palindrome-linked-list"
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "cvTopic": "auth",
+      "cvN": 5,
+      "kt": [
+        "cpp-tools",
+        "jd-sip"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "max-depth-tree",
+        "level-order-tree"
+      ],
+      "dsaText": "Chiều sâu tối đa của cây nhị phân, Duyệt cây nhị phân theo từng tầng",
+      "speak": "Kể lại cách bạn debug một lỗi crash bằng GDB (các lệnh dùng theo thứ tự)",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Xác thực & bảo mật (JWT, bcrypt, OTP, RBAC)",
+          "href": "#/phong-van-cv/luyen?topic=auth"
+        },
+        {
+          "label": "Đọc: Lệnh build & debug (g++, GDB)",
+          "href": "#/phong-van-cv/doc?topic=cpp-tools"
+        },
+        {
+          "label": "Luyện: Lệnh build & debug (g++, GDB)",
+          "href": "#/phong-van-cv/luyen?topic=cpp-tools"
+        },
+        {
+          "label": "Đọc: SIP cơ bản",
+          "href": "#/phong-van-cv/doc?topic=jd-sip"
+        },
+        {
+          "label": "Luyện: SIP cơ bản",
+          "href": "#/phong-van-cv/luyen?topic=jd-sip"
+        },
+        {
+          "label": "DSA: Chiều sâu tối đa của cây nhị phân",
+          "href": "#/dsa/max-depth-tree"
+        },
+        {
+          "label": "DSA: Duyệt cây nhị phân theo từng tầng",
+          "href": "#/dsa/level-order-tree"
+        }
+      ]
+    },
+    {
+      "day": 11,
+      "cvTopic": "mongo",
+      "cvN": 5,
+      "kt": [
+        "cpp-conc",
+        "jd-net"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "validate-bst",
+        "num-islands"
+      ],
+      "dsaText": "Kiểm tra cây tìm kiếm nhị phân (BST), Đếm số hòn đảo trên bản đồ",
+      "speak": "Sau buổi phỏng vấn thử: luyện lại 3 câu điểm thấp nhất",
+      "mock": true,
+      "links": [
+        {
+          "label": "Luyện CV: MongoDB & Mongoose",
+          "href": "#/phong-van-cv/luyen?topic=mongo"
+        },
+        {
+          "label": "Đọc: Đa luồng",
+          "href": "#/phong-van-cv/doc?topic=cpp-conc"
+        },
+        {
+          "label": "Luyện: Đa luồng",
+          "href": "#/phong-van-cv/luyen?topic=cpp-conc"
+        },
+        {
+          "label": "Đọc: Mạng cơ bản: TCP, UDP, SCTP, DNS",
+          "href": "#/phong-van-cv/doc?topic=jd-net"
+        },
+        {
+          "label": "Luyện: Mạng cơ bản: TCP, UDP, SCTP, DNS",
+          "href": "#/phong-van-cv/luyen?topic=jd-net"
+        },
+        {
+          "label": "DSA: Kiểm tra cây tìm kiếm nhị phân (BST)",
+          "href": "#/dsa/validate-bst"
+        },
+        {
+          "label": "DSA: Đếm số hòn đảo trên bản đồ",
+          "href": "#/dsa/num-islands"
+        },
+        {
+          "label": "Phỏng vấn thử Endava",
+          "href": "#/phong-van-cv/thu"
+        }
+      ]
+    },
+    {
+      "day": 12,
+      "cvTopic": "git",
+      "cvN": 5,
+      "kt": [
+        "cpp-tmpl",
+        "jd-linux"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "course-schedule",
+        "coin-change"
+      ],
+      "dsaText": "Hoàn thành lịch học môn tiên quyết, Đổi tiền với ít đồng xu nhất",
+      "speak": "Kể cách nhóm bạn dùng Git (nhánh, pull request, xử lý conflict) bằng tiếng Anh",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Git & làm việc nhóm",
+          "href": "#/phong-van-cv/luyen?topic=git"
+        },
+        {
+          "label": "Đọc: Template",
+          "href": "#/phong-van-cv/doc?topic=cpp-tmpl"
+        },
+        {
+          "label": "Luyện: Template",
+          "href": "#/phong-van-cv/luyen?topic=cpp-tmpl"
+        },
+        {
+          "label": "Đọc: Lệnh Linux & Git",
+          "href": "#/phong-van-cv/doc?topic=jd-linux"
+        },
+        {
+          "label": "Luyện: Lệnh Linux & Git",
+          "href": "#/phong-van-cv/luyen?topic=jd-linux"
+        },
+        {
+          "label": "DSA: Hoàn thành lịch học môn tiên quyết",
+          "href": "#/dsa/course-schedule"
+        },
+        {
+          "label": "DSA: Đổi tiền với ít đồng xu nhất",
+          "href": "#/dsa/coin-change"
+        }
+      ]
+    },
+    {
+      "day": 13,
+      "cvTopic": "ai",
+      "cvN": 5,
+      "kt": [
+        "jd-ims",
+        "jd-c"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "merge-intervals",
+        "house-robber"
+      ],
+      "dsaText": "Gộp các khoảng thời gian chồng nhau, Tổng lớn nhất không chọn hai ô kề nhau",
+      "speak": "Trả lời \"How do you use AI tools when coding?\" (cách dùng, cách kiểm lại kết quả)",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Tích hợp AI/LLM",
+          "href": "#/phong-van-cv/luyen?topic=ai"
+        },
+        {
+          "label": "Đọc: IMS & CSCF cơ bản",
+          "href": "#/phong-van-cv/doc?topic=jd-ims"
+        },
+        {
+          "label": "Luyện: IMS & CSCF cơ bản",
+          "href": "#/phong-van-cv/luyen?topic=jd-ims"
+        },
+        {
+          "label": "Đọc: C cho người viết C++ (chuỗi, bộ nhớ, struct, bit)",
+          "href": "#/phong-van-cv/doc?topic=jd-c"
+        },
+        {
+          "label": "Luyện: C cho người viết C++ (chuỗi, bộ nhớ, struct, bit)",
+          "href": "#/phong-van-cv/luyen?topic=jd-c"
+        },
+        {
+          "label": "DSA: Gộp các khoảng thời gian chồng nhau",
+          "href": "#/dsa/merge-intervals"
+        },
+        {
+          "label": "DSA: Tổng lớn nhất không chọn hai ô kề nhau",
+          "href": "#/dsa/house-robber"
+        }
+      ]
+    },
+    {
+      "day": 14,
+      "cvTopic": "all",
+      "cvN": 5,
+      "kt": [
+        "cpp",
+        "jd-hr"
+      ],
+      "ktN": 10,
+      "dsa": [
+        "koko-eating-speed",
+        "climb-stairs"
+      ],
+      "dsaText": "Tốc độ xử lý tối thiểu kịp hạn, Đếm số cách leo cầu thang",
+      "speak": "Tổng duyệt: Tell me about yourself + Why Endava + 2 câu chuyện STAR",
+      "mock": true,
+      "links": [
+        {
+          "label": "Luyện CV: Trộn mọi chủ đề CV",
+          "href": "#/phong-van-cv/luyen?topic=all"
+        },
+        {
+          "label": "Luyện: Trộn C++ & JD Endava",
+          "href": "#/phong-van-cv/luyen?topic=cpp"
+        },
+        {
+          "label": "Đọc: Giới thiệu, Why Endava & câu hỏi hành vi",
+          "href": "#/phong-van-cv/doc?topic=jd-hr"
+        },
+        {
+          "label": "Luyện: Giới thiệu, Why Endava & câu hỏi hành vi",
+          "href": "#/phong-van-cv/luyen?topic=jd-hr"
+        },
+        {
+          "label": "DSA: Tốc độ xử lý tối thiểu kịp hạn",
+          "href": "#/dsa/koko-eating-speed"
+        },
+        {
+          "label": "DSA: Đếm số cách leo cầu thang",
+          "href": "#/dsa/climb-stairs"
+        },
+        {
+          "label": "Phỏng vấn thử Endava",
+          "href": "#/phong-van-cv/thu"
+        }
+      ]
+    },
+    {
+      "day": 15,
+      "cvTopic": "all",
+      "cvN": 5,
+      "kt": [
+        "cpp"
+      ],
+      "ktN": 5,
+      "dsa": [],
+      "dsaText": "",
+      "speak": "Chuẩn bị 3 câu hỏi hỏi lại nhà tuyển dụng (nhóm CSCF làm gì, intern được giao gì, mentor thế nào). Ngủ sớm.",
+      "mock": false,
+      "links": [
+        {
+          "label": "Luyện CV: Trộn mọi chủ đề CV",
+          "href": "#/phong-van-cv/luyen?topic=all"
+        },
+        {
+          "label": "Luyện: Trộn C++ & JD Endava",
+          "href": "#/phong-van-cv/luyen?topic=cpp"
+        }
+      ],
+      "note": "Ngày nhẹ trước phỏng vấn: chỉ ôn lại, không học thêm."
+    }
+  ]
+}

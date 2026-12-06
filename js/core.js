@@ -624,7 +624,7 @@
     { key: 'dsa', label: 'DSA nộp code', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
     { key: 'kotlin', label: 'Xưởng Kotlin & Android', slot: 'Đi làm · bước riêng hằng ngày (1 bài/ngày)', roadmapIds: ['kotlin-android'] },
     { key: 'rn_quiz', label: 'Ôn React Native (trắc nghiệm)', slot: 'Đi làm · vào bước Ôn tập khi có mục đến hạn', roadmapIds: [] },
-    { key: 'motorola', label: 'Ôn phỏng vấn Motorola + Endava (15 ngày)', slot: 'Đi làm · 3/12–17/12, đứng đầu kế hoạch ngày', roadmapIds: [] },
+    { key: 'motorola', label: 'Ôn phỏng vấn Endava C++ (4 ngày)', slot: 'Đi làm · 7/12–10/12, đứng đầu kế hoạch ngày, tạm tắt TOEIC và khóa luận', roadmapIds: [] },
     { key: 'project_rn', label: 'Project React Native 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['rn-project-2'] },
     { key: 'project_kt', label: 'Project Kotlin 1 & 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-project-1', 'kotlin-project-2'] },
   ];
@@ -970,7 +970,7 @@
     const fc = en.motorola !== false ? planFocus(c.motorolaPlan, k) : null;
     const skip = x => !!(fc && fc.onTapSkip.includes(x));
     const kotlin = (en.kotlin === false || skip('kotlin')) ? 0 : kotlinReviewList(state.kotlinLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
-    const toeic = (en.toeic === false || diffDays(k, toeicDate) < 0) ? 0
+    const toeic = (en.toeic === false || skip('toeic') || diffDays(k, toeicDate) < 0) ? 0
       : toeicReviewList(state.attempts, null, k).filter(x => (x.type === 'redo' ? dayKey(x.att.t) !== k : !(x.srs && x.srs.day === k))).length;
     const rn = (en.rn_quiz === false || skip('rn')) ? 0 : rnQuizDueCount(state.rnQuiz, k);
     const flows = (set.enabledTracks && set.enabledTracks.flows === false) ? 0 : flowDueCount(state.flows, k);
@@ -1143,11 +1143,15 @@
     const thesisDate = String(set.thesisDate || c.thesisDate || '2026-12-31');
     const thesisTargetHours = Math.max(1, Number(set.thesisTargetHours !== undefined ? set.thesisTargetHours : c.thesisTargetHours) || 40);
     const thesisMaxSessions = clampNum(Math.round(Number(set.thesisMaxSessions !== undefined ? set.thesisMaxSessions : c.thesisMaxSessions) || 4), 1, 8);
-    const vb = vocabPlanFor(c, k);
     // Giai đoạn tập trung ôn phỏng vấn (chỉ khi track phỏng vấn theo kế hoạch đang bật)
     const focus = enabled.motorola !== false ? planFocus(c.motorolaPlan, k) : null;
     const paused = id => !!(focus && focus.pause.includes(id));
     const focusEnd = focus ? focus.end.slice(8, 10) + '/' + focus.end.slice(5, 7) : '';
+    // vocabTech: bước ôn chỉ đếm từ Phỏng vấn IT đến hạn (từ TOEIC tạm để đó tới hết đợt)
+    const techFocus = !!(focus && focus.vocabTech);
+    const vb = techFocus && Array.isArray(c.vocab)
+      ? vocabPlanFor(Object.assign({}, c, { vocab: c.vocab.filter(isTechWord) }), k)
+      : vocabPlanFor(c, k);
 
     const toeicDiff = diffDays(k, toeicDate);
     const pastToeic = toeicDiff < 0;
@@ -1170,25 +1174,51 @@
         if (vb.knownDue > vb.knownTarget) ks += ' (còn ' + (vb.knownDue - vb.knownTarget) + ' từ, mỗi ngày tối đa ' + KNOWN_CHECK_CAP + ')';
         parts.push(parts.length ? ks : 'Hôm nay ' + ks);
       }
-      if (paused('new')) parts.push('tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn');
+      if (techFocus) parts.push('chỉ từ Phỏng vấn IT, từ TOEIC tạm để tới sau ' + focusEnd);
+      else if (paused('new')) parts.push('tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn');
       else if (vb.newTarget === 0) parts.push('ôn đã chiếm hết ' + vb.minutes + ' phút dành cho từ vựng nên hôm nay chưa học từ mới');
       steps.push({
         id: 'review',
         kind: 'vocab',
-        group: 'toeic',
-        label: 'Ôn ' + revTotal + ' từ đến hạn',
+        group: techFocus ? 'job' : 'toeic',
+        label: 'Ôn ' + revTotal + (techFocus ? ' từ IT đến hạn' : ' từ đến hạn'),
         detail: parts.join(' · '),
         target: revTotal,
         progress: 0,
         xp: clampNum(20 + Math.round((revTotal / REVIEW_CAP) * 40), 20, 60),
-        href: '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
+        href: techFocus ? '#/tu-vung/lat-the?scope=tech' : '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
         unit: 'từ',
         minutes: Math.max(1, Math.round(revTotal / REVIEWS_PER_MIN)),
       });
     }
 
+    // 2a. Đợt tập trung vocabTech: học hết từ Phỏng vấn IT chờ học, chia đều cho số ngày còn lại của kế hoạch (không theo ngân sách phút).
+    // Đợt có thể bắt đầu sớm hơn ngày 1 của kế hoạch (tối 6/12 chỉ ôn): trước ngày 1 chưa giao học từ mới.
+    const planStart = c.motorolaPlan && isDay(c.motorolaPlan.start) ? c.motorolaPlan.start : (focus ? focus.start : k);
+    if (techFocus && !paused('new') && k >= planStart) {
+      const pendingIt = focusTechPending(c.vocab, focus).length;
+      const daysLeft = Math.max(1, diffDays(k, focus.end) + 1);
+      const target = Math.ceil(pendingIt / daysLeft);
+      if (target > 0) {
+        steps.push({
+          id: 'new',
+          kind: 'vocab_new',
+          group: 'job',
+          label: 'Học ' + target + ' từ IT mới',
+          detail: pendingIt + ' từ Phỏng vấn IT chờ học' + (focus.itSkipAlbums.length ? ' (không tính album DSA chỉ học khi chọn riêng)' : '') +
+            ', chia đều ' + daysLeft + ' ngày tới hết ' + focusEnd,
+          target,
+          progress: 0,
+          xp: clampNum(Math.round(15 + target * 2.5), 25, 55),
+          href: '#/tu-vung/hoc-moi?album=' + encodeURIComponent(TECH_ALBUM_KEY),
+          unit: 'từ',
+          minutes: Math.max(1, Math.round(NEW_WORD_MIN * target)),
+        });
+      }
+    }
+
     // 2. Học từ mới: số từ vừa sức theo thời gian và tỉ lệ nhớ đúng (vocabBudgetPlan); ôn chiếm hết thời gian thì bỏ bước.
-    if (vb.newTarget > 0 && !paused('new')) {
+    if (!techFocus && vb.newTarget > 0 && !paused('new')) {
       const target = vb.newTarget;
       steps.push({
         id: 'new',
@@ -1233,7 +1263,7 @@
 
     // 4 & 5. Speaking và Writing (chỉ khi track 'toeic' đang bật và chưa qua toeicDate).
     const attempts = Array.isArray(state.attempts) ? state.attempts : [];
-    if (enabled.toeic !== false && !pastToeic) {
+    if (enabled.toeic !== false && !pastToeic && !(focus && focus.toeicOff)) {
       const { spTotal, wrTotal } = countToeicAttempts(attempts);
 
       // Giai đoạn tập trung phỏng vấn: mỗi ngày 1 bài, ngày chẵn Speaking, ngày lẻ Writing (tính từ ngày bắt đầu)
@@ -1299,7 +1329,7 @@
     }
 
     // 6. Khóa luận: ưu tiên ước tính theo sheet (thesisSummary), không có dữ liệu sheet thì dùng thesisTargetHours.
-    if (enabled.thesis !== false && !pastThesis) {
+    if (enabled.thesis !== false && !pastThesis && !(focus && focus.thesisOff)) {
       const rawTS = c.thesisSummary !== undefined ? c.thesisSummary : (state.thesisSummary || null);
       const ts = thesisNormalizeSummary(rawTS);
       if (ts) {
@@ -3099,8 +3129,9 @@
   }
 
   // ---------------- Học từ mới & kho TOEIC/IELTS (mục 4) ----------------
+  // Trần 150: Cài đặt chỉ cho tối đa 50 từ/ngày, riêng đợt tập trung từ IT (kế hoạch Endava) có thể giao hơn 50 từ một ngày.
   function dailyNewQuota(dayObj, limit) {
-    const lim = Math.max(1, Math.min(50, Math.round(Number(limit) || 10)));
+    const lim = Math.max(1, Math.min(150, Math.round(Number(limit) || 10)));
     const learned = Math.max(0, Math.round(Number(dayObj && dayObj.newLearned) || 0));
     return { limit: lim, learned, remaining: Math.max(0, lim - learned) };
   }
@@ -7993,11 +8024,85 @@
     return out;
   }
 
+  // Kế hoạch theo chủ đề (đợt Endava 7/12–10/12): mỗi ngày có cards [{topic, n}] (mọi thẻ phỏng vấn của chủ đề, đếm câu đã luyện
+  // từ trước tới giờ), lt (bài Lý thuyết C++, xong khi đã làm quiz cuối bài), algo [{id, lesson, title}] (bài Xưởng Thuật toán C++ đã đạt),
+  // mock (phỏng vấn thử trong ngày). Việc của các ngày trước chưa xong dồn sang hôm nay (carry), việc dồn sang mà xong hôm nay vẫn hiện
+  // để thanh tiến độ không tụt; hết đợt là xong hết.
+  function ivPlanIsTopics(item) {
+    return !!(item && Array.isArray(item.cards));
+  }
+  function ivPlanTopicPrefix(topicId) {
+    const tp = CV_TOPICS_ALL.find(t => t.id === topicId);
+    return tp ? tp.prefix : '';
+  }
+  function motorolaTopicItems(item, st, k, carry) {
+    const concepts = (st.concepts && typeof st.concepts === 'object') ? st.concepts : {};
+    const lessons = (st.lyThuyet && st.lyThuyet.lessons && typeof st.lyThuyet.lessons === 'object') ? st.lyThuyet.lessons : {};
+    const exMap = (st.cppAlgoLab && st.cppAlgoLab.exercises && typeof st.cppAlgoLab.exercises === 'object') ? st.cppAlgoLab.exercises : {};
+    const cards = (Array.isArray(item.cards) ? item.cards : []).filter(x => x && x.topic).map(x => {
+      const topic = String(x.topic);
+      const n = Math.max(0, Math.round(Number(x.n) || 0));
+      const prefix = ivPlanTopicPrefix(topic);
+      const ids = prefix ? Object.keys(concepts).filter(id => id.startsWith(prefix) && concepts[id] && Number(concepts[id].n) > 0) : [];
+      return { topic, n, count: Math.min(n, ids.length), today: ids.some(id => concepts[id].day === k), carry };
+    });
+    const lt = (Array.isArray(item.lt) ? item.lt : []).map(x => String(x || '').trim()).filter(Boolean).map(id => {
+      const q = lessons[id] && lessons[id].quiz;
+      const done = !!(q && Number(q.total) > 0);
+      return { id, done, today: done && q.day === k, carry };
+    });
+    const algo = (Array.isArray(item.algo) ? item.algo : []).filter(a => a && a.id).map(a => {
+      const e = exMap[a.id];
+      const done = cppAlgoIsExerciseDone(e);
+      return { id: String(a.id), lesson: String(a.lesson || ''), title: String(a.title || a.id), done, today: done && !!e.solvedAt && toDayKey(e.solvedAt) === k, carry };
+    });
+    return { cards, lt, algo };
+  }
+  function motorolaTopicStatus(plan, idx, k, st) {
+    const item = plan.days[idx] || {};
+    const cards = [], lt = [], algo = [];
+    for (let i = 0; i < idx; i++) {
+      if (!ivPlanIsTopics(plan.days[i])) continue;
+      const p = motorolaTopicItems(plan.days[i], st, k, true);
+      cards.push(...p.cards.filter(x => x.count < x.n || x.today));
+      lt.push(...p.lt.filter(x => !x.done || x.today));
+      algo.push(...p.algo.filter(x => !x.done || x.today));
+    }
+    const cur = motorolaTopicItems(item, st, k, false);
+    cards.push(...cur.cards);
+    lt.push(...cur.lt);
+    algo.push(...cur.algo);
+    const cardsN = cards.reduce((s, x) => s + x.n, 0);
+    const cardsCount = cards.reduce((s, x) => s + x.count, 0);
+    const ltDone = lt.filter(x => x.done).length;
+    const algoDone = algo.filter(x => x.done).length;
+    const mock = !!item.mock;
+    const mockDone = mock && mockDoneOn(st, k);
+    const practiced = cardsCount >= cardsN;
+    const done = practiced && ltDone === lt.length && algoDone === algo.length && (!mock || mockDone);
+    return {
+      day: Number(item.day) || (idx + 1), topics: true, dsaDone: [], dsaTotal: 0,
+      cards, cardsN, cardsCount, lt, ltDone, algo, algoDone, mock, mockDone, practiced, done,
+    };
+  }
+  // Việc kế tiếp của ngày theo chủ đề: bài Lý thuyết chưa làm quiz → chủ đề còn câu chưa luyện → bài Thuật toán → phỏng vấn thử.
+  function motorolaTopicNextHref(st) {
+    const lt = st.lt.find(x => !x.done);
+    if (lt) return '#/phong-van-cv/ly-thuyet/' + encodeURIComponent(lt.id);
+    const tp = st.cards.find(x => x.count < x.n);
+    if (tp) return '#/phong-van-cv/luyen?topic=' + encodeURIComponent(tp.topic);
+    const al = st.algo.find(x => !x.done);
+    if (al) return '#/thuat-toan/bai/' + encodeURIComponent(al.lesson) + '?ex=' + encodeURIComponent(al.id);
+    if (st.mock && !st.mockDone) return '#/phong-van-cv/thu';
+    return '#/on-tap/tiep-theo';
+  }
+
   function motorolaDayStatus(plan, today, state) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const idx = motorolaDayIndex(plan, k);
     if (idx < 0) return { day: 0, dsaDone: [], dsaTotal: 0, practiced: false, done: false };
     const item = plan.days[idx] || {};
+    if (ivPlanIsTopics(item)) return motorolaTopicStatus(plan, idx, k, (state && typeof state === 'object') ? state : {});
     const dayNum = Number(item.day) || (idx + 1);
     const dsaIds = Array.isArray(item.dsa) ? item.dsa.map(x => String(x || '').trim()).filter(Boolean) : [];
     const st = (state && typeof state === 'object') ? state : {};
@@ -8048,6 +8153,7 @@
     if (idx < 0) return '#/luong-du-an';
     const item = plan.days[idx] || {};
     const st = motorolaDayStatus(plan, k, state);
+    if (st.topics) return motorolaTopicNextHref(st);
     const dsaIds = Array.isArray(item.dsa) ? item.dsa.map(x => String(x || '').trim()).filter(Boolean) : [];
     const doneSet = new Set(st.dsaDone);
     const nextDsa = dsaIds.find(id => !doneSet.has(id));
@@ -8084,6 +8190,14 @@
 
   function motorolaProgressText(st) {
     if (!st || !st.day) return '';
+    if (st.topics) {
+      const parts = [];
+      if (st.cardsN) parts.push('Câu phỏng vấn ' + st.cardsCount + '/' + st.cardsN);
+      if (st.lt.length) parts.push('Lý thuyết ' + st.ltDone + '/' + st.lt.length + ' bài');
+      if (st.algo.length) parts.push('Thuật toán ' + st.algoDone + '/' + st.algo.length + ' bài');
+      if (st.mock) parts.push('Phỏng vấn thử: ' + (st.mockDone ? 'xong' : 'chưa làm'));
+      return parts.join(' · ');
+    }
     if (st.cvN !== undefined) {
       const parts = [];
       if (st.cvN) parts.push('CV ' + Math.min(st.cvCount, st.cvN) + '/' + st.cvN + ' câu');
@@ -8107,6 +8221,41 @@
     if (idx < 0) return null;
     const item = plan.days[idx] || {};
     const st = motorolaDayStatus(plan, k, state);
+    if (st.topics) {
+      // Mỗi phần việc: 1 chủ đề câu phỏng vấn (đủ số câu), 1 bài Lý thuyết, 1 bài Thuật toán, buổi phỏng vấn thử
+      const parts = st.cards.map(x => x.count >= x.n).concat(st.lt.map(x => x.done), st.algo.map(x => x.done), st.mock ? [st.mockDone] : []);
+      const minutes = (st.cardsN - st.cardsCount) * 4 + (st.lt.length - st.ltDone) * 15 + (st.algo.length - st.algoDone) * 25 + (st.mock && !st.mockDone ? 45 : 0);
+      return {
+        id: 'motorola',
+        kind: 'motorola',
+        group: 'job',
+        label: String(plan.label || 'Phỏng vấn') + ' – Ngày ' + st.day + '/' + plan.days.length,
+        detail: motorolaProgressText(st),
+        target: Math.max(1, parts.length),
+        progress: parts.filter(Boolean).length,
+        done: st.done,
+        xp: 100,
+        href: motorolaNextHref(plan, k, state),
+        unit: 'phần',
+        minutes: Math.max(5, minutes),
+        motorola: {
+          day: st.day,
+          days: plan.days.length,
+          topics: true,
+          title: String(item.title || ''),
+          note: String(item.note || ''),
+          cards: st.cards.map(x => ({ topic: x.topic, n: x.n, count: x.count, carry: x.carry })),
+          cardsN: st.cardsN, cardsCount: st.cardsCount,
+          lt: st.lt.map(x => ({ id: x.id, done: x.done, carry: x.carry })),
+          ltDone: st.ltDone,
+          algo: st.algo.map(x => ({ id: x.id, lesson: x.lesson, title: x.title, done: x.done, carry: x.carry })),
+          algoDone: st.algoDone,
+          mock: st.mock, mockDone: st.mockDone,
+          practiced: st.practiced,
+          dsa: [], dsaDone: [], dsaTotal: 0, links: [],
+        },
+      };
+    }
     const dsa = Array.isArray(item.dsa) ? item.dsa.map(x => String(x || '').trim()).filter(Boolean) : [];
     const links = motorolaPlanLinks(item.links);
     if (ivPlanIsNew(item)) {
@@ -8176,6 +8325,9 @@
   // Giai đoạn tập trung ôn phỏng vấn (plan.focus): trong khoảng start..end thì kế hoạch ngày đưa bước phỏng vấn lên đầu,
   // bỏ các bước trong focus.pause, TOEIC còn 1 bài/ngày (Speaking và Writing xen kẽ), khóa luận tối đa focus.thesisMax phiên,
   // bước Ôn tập không tính Kotlin/React Native. Người học chọn ngày 3/12/2026 (phỏng vấn khoảng 17/12).
+  // Cờ thêm cho đợt Endava 7/12–10/12: toeicOff (bỏ hẳn Speaking/Writing), thesisOff (bỏ khóa luận),
+  // vocabTech (bước ôn và học từ mới chỉ lấy từ Phỏng vấn IT, học hết từ IT chờ học chia đều số ngày còn lại),
+  // itSkipAlbums (tiền tố album IT không tính, ví dụ 2 album DSA chỉ học khi chọn riêng).
   function planFocus(plan, today) {
     const f = plan && plan.focus;
     if (!f || typeof f !== 'object') return null;
@@ -8186,9 +8338,19 @@
       end: f.end,
       pause: Array.isArray(f.pause) ? f.pause.map(String) : [],
       toeicOne: f.toeicOne !== false,
+      toeicOff: f.toeicOff === true,
       thesisMax: Math.max(1, Math.round(Number(f.thesisMax) || 2)),
+      thesisOff: f.thesisOff === true,
+      vocabTech: f.vocabTech === true,
+      itSkipAlbums: Array.isArray(f.itSkipAlbums) ? f.itSkipAlbums.map(String).filter(Boolean) : [],
       onTapSkip: Array.isArray(f.onTapSkip) ? f.onTapSkip.map(String) : [],
     };
+  }
+  // Từ IT chờ học tính vào kế hoạch tập trung: bỏ từ thuộc album có tiền tố trong itSkipAlbums, trừ khi đã chọn học riêng (wantLearn).
+  function focusTechPending(vocab, focus) {
+    const skip = (focus && Array.isArray(focus.itSkipAlbums)) ? focus.itSkipAlbums : [];
+    return (Array.isArray(vocab) ? vocab : []).filter(w => isTechWord(w) && isPendingNewWord(w) &&
+      (w.wantLearn || !skip.some(p => String(w.album || '').startsWith(p))));
   }
 
   function syncMotorolaStep(day, plan, today, state) {
@@ -8849,7 +9011,7 @@
     PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
     rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizPruneOrphans, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
     flowKey, flowShuffleSteps, flowCheckOrder, flowRecord, flowReviewList, flowDueCount,
-    motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus,
+    motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus, focusTechPending, ivPlanIsTopics,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
     LT_DRILL_NEW, LT_DRILL_ON, LT_CHAT_MAX, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,

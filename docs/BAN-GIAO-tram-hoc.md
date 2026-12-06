@@ -2352,3 +2352,45 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - **`tests/cpp-algo-lab.test.js`:** tổng bài 258 → **276**; khẳng định thứ tự bài Khởi động của 3 bài học, tiêu đề đánh số "Khởi động 1..n", bài cũ đầu tiên đứng ngay sau, và phần đầu bài là ví dụ "Ôn nhanh cú pháp" có `output`.
 - **Kiểm tra:** `node scripts/build-cpp-algo.js --only=c07` rồi `--only=c08` chạy g++ 16.2 thật đều đạt (mọi lời giải Accepted, code khởi đầu không đạt, ví dụ in đúng); 38/38 file `tests/*.js` 0 dòng `✗`; `node scripts/check-content.js` đạt (276 bài tập). Thử server tạm cổng 8790 (`TRAM_USER_DIR` tạm): ba bài học hiện đúng thứ tự, nộp lời giải Khởi động 4 (NLR) đạt 4/4, không lỗi console.
 - **Vận hành:** chỉ đổi dữ liệu tĩnh `data/cpp-algo/lessons/c07.json`, `c08.json`; 8777 chỉ cần F5, không phải restart.
+
+## Kế hoạch 4 ngày ôn phỏng vấn Endava C++ Intern (7/12–10/12) gắn vào Kế hoạch hôm nay (2026-12-06)
+- **Lý do:** người dùng phỏng vấn Endava C++ Intern ngay sau 10/12, muốn mỗi ngày có hạn chót rõ ràng và bỏ hết việc không liên quan (khóa luận, TOEIC, Kotlin, React Native…). Họ duyệt kế hoạch 4 ngày và chọn **có 11 câu HR** (`jd-hr`).
+- **`data/motorola-plan.json` (viết lại):** `label` "Endava C++", `start` 7/12, 4 ngày. Kế hoạch 15 ngày cũ (3/12–17/12) chuyển sang `tests/fixtures/motorola-plan-15ngay.json` để test định dạng cũ.
+  - `focus` 6/12–10/12. Bắt đầu từ tối 6/12 để kế hoạch tối nay không bung ra 10 bước có khóa luận và TOEIC (ngày 6/12 thiếu bước Kotlin nên `ensureDay` dựng lại). Tối 6/12 chỉ có ôn từ IT đến hạn và Ôn tập.
+  - Cờ mới: `toeicOff`, `thesisOff`, `vocabTech`, `itSkipAlbums` ["Phỏng vấn IT · DSA"]. `pause` không còn `new`; `onTapSkip` có thêm `toeic`.
+  - Mỗi ngày dạng mới gồm:
+    - `cards` [{topic, n}]: mọi thẻ của chủ đề; `n` phải khớp `cards.json`.
+    - `lt`: id bài Lý thuyết C++.
+    - `algo` [{id, lesson, title}]: 4 bài Xưởng Thuật toán mỗi ngày.
+    - `mock`: ngày 2 và ngày 4.
+    - Cộng thêm `title` và `note`.
+  - Phân bổ cả đợt: đủ 20 chủ đề C++ và JD Endava (kể cả `jd-hr`), 2 dự án CopyPro và Travel Booking, đủ 33 bài Lý thuyết.
+- **`js/core.js`:**
+  - **Ngày theo chủ đề.** Các hàm `ivPlanIsTopics`, `ivPlanTopicPrefix`, `motorolaTopicItems`, `motorolaTopicStatus`, `motorolaTopicNextHref` tính trạng thái ngày; `motorolaDayStatus`, `motorolaNextHref`, `motorolaProgressText`, `buildMotorolaStep` rẽ nhánh khi ngày có `cards`.
+    - Câu phỏng vấn: đếm mọi concept có tiền tố chủ đề và `n > 0`, tính cả câu đã luyện từ trước.
+    - Lý thuyết: một bài xong khi `quiz.total > 0`.
+    - Thuật toán: một bài xong khi `cppAlgoIsExerciseDone`.
+  - **Dồn việc.** Phần chưa xong của các ngày trước dồn sang hôm nay (`carry`). Phần dồn sang mà làm xong trong hôm nay vẫn hiện, nên tổng số phần không tụt.
+  - **Bước Endava trên trang Hôm nay.** Mỗi chủ đề, mỗi bài Lý thuyết, mỗi bài Thuật toán và buổi phỏng vấn thử tính là 1 "phần". Việc kế tiếp đi theo thứ tự Lý thuyết → câu phỏng vấn → Thuật toán → phỏng vấn thử.
+  - **`planFocus` và `dailyPlan`:**
+    - `toeicOff` bỏ Speaking/Writing; `thesisOff` bỏ khóa luận.
+    - `vocabTech`: bước ôn chỉ đếm từ IT, link `#/tu-vung/lat-the?scope=tech`. Bước "Học N từ IT mới" bằng số từ IT chờ học (`focusTechPending`, bỏ album DSA trừ từ đã chọn học riêng) chia số ngày còn lại tới `focus.end`. Bước này chỉ có từ ngày 1 của kế hoạch.
+    - `planReviewCounts` bỏ TOEIC khi `onTapSkip` có `toeic`.
+  - **Khác.** `dailyNewQuota` nâng trần 50 → 150 để màn Học từ mới khớp chỉ tiêu ngày (Cài đặt vẫn tối đa 50). Nhãn track `motorola` thành "Ôn phỏng vấn Endava C++ (4 ngày)".
+- **`js/app.js`, `css/app.css`:**
+  - Bước Endava hiện "Hôm nay: …" và ba nhóm chip có dấu xong: Lý thuyết, Câu phỏng vấn (x/y từng chủ đề), Thuật toán. Có thêm chip Phỏng vấn thử và Ghi chú; chip phần dồn từ hôm trước viền nét đứt.
+  - `viewGame` đọc `?scope=tech|all` để đổi phạm vi ôn.
+  - Thẻ "Kế hoạch Ngày N/4" ở tab Phỏng vấn theo CV hiện tiêu đề ngày.
+  - Dòng DSA ở tab CV bỏ câu "gồm các bài trong kế hoạch" khi kế hoạch không có bài DSA.
+- **Tests:**
+  - `tests/motorola-plan.test.js` chuyển các test 15 ngày sang fixture và thêm 4 test Endava: dữ liệu khớp thẻ/bài thật; đếm và việc kế tiếp; dồn việc; tắt TOEIC, khóa luận, Kotlin; từ IT; tối 6/12; về kế hoạch thường từ 11/12.
+  - `tests/core.test.js` thêm 2 dòng cho trần 150.
+- **Kiểm tra:**
+  - 38/38 file `tests/*.js` 0 dòng `✗`; `node scripts/check-content.js` đạt.
+  - Thử server tạm cổng 8790, dùng bản sao state/vocab/settings thật trong thư mục tạm:
+    - 6/12 còn 2 bước;
+    - giả lập 7/12 ra 4 bước (Endava 19 phần, ôn 35 từ IT, học 57 từ IT, Ôn tập);
+    - giả lập 8/12 hiện đúng 19 phần dồn;
+    - `?scope=tech` đổi sang "Chỉ IT", màn Học từ mới hiện 0/57;
+    - không lỗi console.
+- **Vận hành:** chỉ đổi `js/`, `css/` và dữ liệu tĩnh; 8777 chỉ cần F5. Từ 11/12 app tự về kế hoạch thường.

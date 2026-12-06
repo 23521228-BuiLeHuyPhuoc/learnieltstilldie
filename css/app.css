@@ -8454,6 +8454,21 @@ pre.rn-q-code code {
   background: var(--ok-soft);
   color: var(--ok);
 }
+/* Kế hoạch Endava theo chủ đề: nhóm chip nằm trong khung, phần dồn từ hôm trước viền nét đứt */
+.moto-lines .moto-links {
+  margin: 0 0 2px;
+}
+.moto-lines .moto-link:not(.is-done) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.moto-line.moto-group {
+  margin-top: 4px;
+}
+.moto-link.is-carry:not(.is-done) {
+  border-style: dashed;
+  border-color: var(--warn);
+}
 @media (max-width: 600px) {
   .moto-lines {
     padding: 7px 9px;

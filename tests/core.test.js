@@ -1211,6 +1211,8 @@ t('tách từ mới (status new) khỏi game ôn tập, hạn mức ngày, đã 
   // Hạn mức từ mới mỗi ngày
   assert.deepStrictEqual(C.dailyNewQuota({ newLearned: 3 }, 10), { limit: 10, learned: 3, remaining: 7 });
   assert.deepStrictEqual(C.dailyNewQuota({ newLearned: 12 }, 10), { limit: 10, learned: 12, remaining: 0 });
+  assert.deepStrictEqual(C.dailyNewQuota({ newLearned: 20 }, 57), { limit: 57, learned: 20, remaining: 37 });   // đợt từ IT giao hơn 50 từ/ngày
+  assert.strictEqual(C.dailyNewQuota({}, 999).limit, 150);
   const ns = C.newVocabStats(vocab, { newLearned: 4 }, 10);
   assert.strictEqual(ns.pending, 3);
   assert.strictEqual(ns.wantLearn, 1);

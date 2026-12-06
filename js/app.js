@@ -2599,7 +2599,29 @@
           if (chipsHtml) chipsHtml = `<div class="plan-chips">${chipsHtml}</div>`;
         }
         let motoHtml = '';
-        if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola) {
+        if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola && q.motorola.topics) {
+          // Kế hoạch Endava theo chủ đề: bài Lý thuyết, chủ đề câu phỏng vấn, bài Thuật toán, phỏng vấn thử; phần dồn từ hôm trước viền nét đứt
+          const m = q.motorola;
+          const cards = Array.isArray(m.cards) ? m.cards : [];
+          const lts = Array.isArray(m.lt) ? m.lt : [];
+          const algos = Array.isArray(m.algo) ? m.algo : [];
+          const shortTitle = t => String(t || '').replace(/\s*\([^)]*\)\s*$/, '');
+          const ltName = id => { const meta = ltMetaOf(id); const t = meta ? meta.title : id; return t.length > 42 ? t.split(':')[0] : t; };
+          const chip = (href, label, done, carry) => `<a class="badge ${done ? 'ok' : 'soft'} moto-link${done ? ' is-done' : ''}${carry ? ' is-carry' : ''}" href="${esc(href)}"${carry ? ' title="Còn từ hôm trước"' : ''}>${done ? I('check') : carry ? I('history') : ''}${esc(label)}</a>`;
+          const group = (label, info, chips) => chips.length
+            ? `<div class="moto-line moto-group"><b>${esc(label)}:</b> <span>${esc(info)}</span></div><div class="plan-chips moto-links">${chips.join('')}</div>`
+            : '';
+          const carryN = cards.filter(x => x.carry).length + lts.filter(x => x.carry).length + algos.filter(x => x.carry).length;
+          motoHtml = `<div class="moto-lines">
+            ${m.title ? `<div class="moto-line"><b>Hôm nay:</b> <span>${esc(m.title)}</span></div>` : ''}
+            ${carryN ? `<div class="moto-line"><b>Còn từ hôm trước:</b> <span>${carryN} phần (viền nét đứt), nên làm trước</span></div>` : ''}
+            ${group('Lý thuyết C++', (m.ltDone || 0) + '/' + lts.length + ' bài · đọc rồi làm quiz cuối bài', lts.map(x => chip('#/phong-van-cv/ly-thuyet/' + encodeURIComponent(x.id), ltName(x.id), x.done, x.carry)))}
+            ${group('Câu phỏng vấn', (m.cardsCount || 0) + '/' + (m.cardsN || 0) + ' câu · nút Luyện chỉ hỏi câu chưa luyện', cards.map(x => chip('#/phong-van-cv/luyen?topic=' + encodeURIComponent(x.topic), shortTitle(cvTopicTitle(x.topic)) + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
+            ${group('Thuật toán C++', (m.algoDone || 0) + '/' + algos.length + ' bài', algos.map(x => chip('#/thuat-toan/bai/' + encodeURIComponent(x.lesson) + '?ex=' + encodeURIComponent(x.id), x.title, x.done, x.carry)))}
+            ${m.mock ? group('Phỏng vấn thử', m.mockDone ? 'Đã làm hôm nay' : 'Một buổi như thật, khoảng 30–40 phút, chấm sau khi xong', [chip('#/phong-van-cv/thu', 'Phỏng vấn thử Endava', m.mockDone, false)]) : ''}
+            ${m.note ? `<div class="moto-line moto-group"><b>Ghi chú:</b> <span>${esc(m.note)}</span></div>` : ''}
+          </div>`;
+        } else if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola) {
           const m = q.motorola;
           const dsaDoneSet = new Set(Array.isArray(m.dsaDone) ? m.dsaDone : []);
           const dsaLine = m.dsaText || (Array.isArray(m.dsa) && m.dsa.length ? m.dsa.join(', ') : 'Ôn lại các bài đã sai');
@@ -4662,6 +4684,13 @@
     };
   }
   function viewGame(name) {
+    // ?scope=tech|all (bước "Ôn N từ IT đến hạn" của kế hoạch): đổi phạm vi ôn trước khi mở game
+    const qScope = routeQuery().get('scope');
+    if (qScope && C.normVocabScope(qScope) === qScope && currentVocabScope() !== qScope) {
+      S.vocabScope = qScope;
+      save();
+      renderSidebar(routeKey());
+    }
     if (name === 'hoc-moi') return viewLearnNew();
     if (name === 'luot-nhanh') return viewSkimAlbum();
     if (name === 'collocation') return gameCollocation();
@@ -23246,7 +23275,7 @@
     let todayHtml = '';
     if (planDay && dayStatus) {
       todayHtml = `<div class="card card-pad cvd-today">
-        <div class="cvd-today-text"><b>Kế hoạch Ngày ${dayNum}/${MOTOROLA_PLAN.days.length}</b><span class="small muted">${esc(C.motorolaProgressText(dayStatus))}</span>${planDay.cvTopic ? `<span class="small">CV: ${esc(cvTopicTitle(C.motorolaCvTopic(planDay)))} · Kiến thức: ${esc((planDay.kt || []).map(cvTopicTitle).join(' + '))}</span>` : planDay.cv ? `<span class="small">${esc(planDay.cv)}</span>` : ''}</div>
+        <div class="cvd-today-text"><b>Kế hoạch Ngày ${dayNum}/${MOTOROLA_PLAN.days.length}</b><span class="small muted">${esc(C.motorolaProgressText(dayStatus))}</span>${planDay.cvTopic ? `<span class="small">CV: ${esc(cvTopicTitle(C.motorolaCvTopic(planDay)))} · Kiến thức: ${esc((planDay.kt || []).map(cvTopicTitle).join(' + '))}</span>` : planDay.title ? `<span class="small">${esc(planDay.title)}</span>` : planDay.cv ? `<span class="small">${esc(planDay.cv)}</span>` : ''}</div>
         ${dayStatus.done
           ? `<span class="badge ok">${I('circle-check-big')}Xong hôm nay</span>`
           : `<a class="btn sm" href="${esc(C.motorolaNextHref(MOTOROLA_PLAN, k, S))}">Việc tiếp theo${I('arrow-right')}</a>`}
@@ -23313,7 +23342,7 @@
         ${stats.bySet.cpp.total ? `<a class="list-row" href="#/phong-van?track=cpp&lang=en"><div class="title"><b>Phỏng vấn hội thoại C++</b><span>AI hỏi kiến thức C++ cho vị trí C++ Intern (Endava), hỏi vặn thêm rồi tổng kết</span></div><span class="chev">${I('chevron-right')}</span></a>` : ''}
         <a class="list-row" href="#/luong-du-an"><div class="title"><b>Luồng dự án</b><span>Sắp xếp các bước của 13 luồng rồi kể lại bằng tiếng Anh</span></div>${flowDue ? `<span class="badge warn">${flowDue} cần ôn</span>` : ''}<span class="chev">${I('chevron-right')}</span></a>
         <a class="list-row" href="#/phong-van?track=project&lang=en"><div class="title"><b>Phỏng vấn theo code dự án</b><span>AI đọc code thật của Travel Booking, CopyPro rồi hỏi</span></div><span class="chev">${I('chevron-right')}</span></a>
-        <a class="list-row" href="#/dsa"><div class="title"><b>DSA</b><span>${(DSA.problems || []).length} bài, gồm các bài trong kế hoạch ${MOTOROLA_PLAN && Array.isArray(MOTOROLA_PLAN.days) ? MOTOROLA_PLAN.days.length : 15} ngày</span></div><span class="chev">${I('chevron-right')}</span></a>
+        <a class="list-row" href="#/dsa"><div class="title"><b>DSA</b><span>${(DSA.problems || []).length} bài luyện thêm${MOTOROLA_PLAN && Array.isArray(MOTOROLA_PLAN.days) && MOTOROLA_PLAN.days.some(d => d && Array.isArray(d.dsa) && d.dsa.length) ? ', gồm các bài trong kế hoạch ' + MOTOROLA_PLAN.days.length + ' ngày' : ''}</span></div><span class="chev">${I('chevron-right')}</span></a>
       </div>
     </section>`;
 
