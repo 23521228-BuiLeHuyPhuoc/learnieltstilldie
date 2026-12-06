@@ -215,6 +215,22 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
         assert.ok(warm.every(e => e.difficulty === 'easy' && Number(e.level) === 1 && !e.extra), 'bài Khởi động phải easy, M1, bắt buộc');
         assert.strictEqual(l.exercises[8].id, 'c06-l01-e1', 'bài Gộp hai danh sách đứng ngay sau phần Khởi động');
       }
+      // Bài Khởi động cây/BFS/DFS: easy, M1, bắt buộc, đứng đầu danh sách, bài cũ đầu tiên đứng ngay sau
+      const warmups = {
+        'c07-l01': { ids: ['c07-l01-e8', 'c07-l01-e9', 'c07-l01-e10', 'c07-l01-e11', 'c07-l01-e12', 'c07-l01-e13', 'c07-l01-e14', 'c07-l01-e15'], next: 'c07-l01-e1' },
+        'c07-l02': { ids: ['c07-l02-e7', 'c07-l02-e8', 'c07-l02-e9', 'c07-l02-e10'], next: 'c07-l02-e1' },
+        'c08-l01': { ids: ['c08-l01-e8', 'c08-l01-e9', 'c08-l01-e10', 'c08-l01-e11', 'c08-l01-e12', 'c08-l01-e13'], next: 'c08-l01-e1' },
+      };
+      if (warmups[l.id]) {
+        const w = warmups[l.id];
+        const warm = l.exercises.slice(0, w.ids.length);
+        assert.deepStrictEqual(warm.map(e => e.id), w.ids, l.id + ': thứ tự bài Khởi động');
+        assert.ok(warm.every(e => e.difficulty === 'easy' && Number(e.level) === 1 && !e.extra), l.id + ': bài Khởi động phải easy, M1, bắt buộc');
+        assert.ok(warm.every((e, i) => e.title.startsWith('Khởi động ' + (i + 1) + ':')), l.id + ': tiêu đề Khởi động đánh số 1..n');
+        assert.strictEqual(l.exercises[w.ids.length].id, w.next, l.id + ': bài cũ đầu tiên đứng ngay sau phần Khởi động');
+        const s0 = l.sections[0];
+        assert.ok(s0.type === 'example' && s0.title.startsWith('Ôn nhanh cú pháp') && typeof s0.output === 'string', l.id + ': phần đầu bài là ví dụ Ôn nhanh cú pháp có output');
+      }
     }
     const rawJson = JSON.stringify(chData);
     assert.ok(!/\$[^$\n]+\$/.test(rawJson), ch.id + ' vẫn còn raw LaTeX $...$');
@@ -226,7 +242,7 @@ t('dữ liệu build data/cpp-algo/curriculum.json & 10 file lessons đủ bài 
   }
   assert.strictEqual(totalLessons, 34);
   assert.strictEqual(quizCount, 102);
-  assert.strictEqual(easyCount + medCount, 258, `Tổng số bài (${easyCount + medCount}) phải bằng 258`);
+  assert.strictEqual(easyCount + medCount, 276, `Tổng số bài (${easyCount + medCount}) phải bằng 276`);
   assert.ok(easyCount >= 95 && medCount >= 145, `Cần cân bằng Easy (${easyCount}) và Medium (${medCount})`);
 });
 

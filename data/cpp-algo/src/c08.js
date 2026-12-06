@@ -21,6 +21,81 @@ module.exports = {
       ],
       sections: [
         {
+          type: 'example',
+          title: 'Ôn nhanh cú pháp: danh sách kề, visited, DFS đệ quy, BFS bằng queue, lưới 4 hướng',
+          code: `#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+// DFS đệ quy: adj chỉ đọc (const &), visited phải có & để mọi lần gọi cùng sửa MỘT mảng
+void dfs(int u, const vector<vector<int>>& adj, vector<bool>& visited) {
+    visited[u] = true;                  // đánh dấu NGAY khi vào đỉnh
+    cout << " " << u;
+    for (int v : adj[u]) {
+        if (!visited[v]) dfs(v, adj, visited);   // chỉ đi vào đỉnh chưa thăm
+    }
+}
+
+int main() {
+    // 1) Danh sách kề cho đồ thị VÔ HƯỚNG: mỗi cạnh {u, v} thêm cả u -> v và v -> u
+    int n = 5;
+    vector<vector<int>> edges = {{0, 1}, {0, 2}, {1, 3}, {2, 4}};
+    vector<vector<int>> adj(n);         // n danh sách rỗng: adj[0] .. adj[n-1]
+    for (const auto& e : edges) {
+        adj[e[0]].push_back(e[1]);
+        adj[e[1]].push_back(e[0]);
+    }
+    cout << "ke cua 0:";
+    for (int v : adj[0]) cout << " " << v;
+    cout << "\\n";
+
+    // 2) DFS: đi sâu hết một nhánh rồi mới quay lại
+    vector<bool> visited(n, false);
+    cout << "DFS:";
+    dfs(0, adj, visited);
+    cout << "\\n";
+
+    // 3) BFS: dùng queue, đánh dấu đã thăm NGAY LÚC PUSH (không đợi lúc pop)
+    vector<bool> seen(n, false);
+    queue<int> q;
+    q.push(0);
+    seen[0] = true;
+    cout << "BFS:";
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        cout << " " << u;
+        for (int v : adj[u]) {
+            if (!seen[v]) {
+                seen[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    cout << "\\n";
+
+    // 4) Lưới: 4 hướng lên, xuống, trái, phải; kiểm còn trong lưới TRƯỚC khi đọc grid[nr][nc]
+    vector<vector<int>> grid = {{1, 1, 0},
+                                {0, 1, 0}};
+    int m = (int)grid.size(), w = (int)grid[0].size();
+    const int dr[4] = {-1, 1, 0, 0};
+    const int dc[4] = {0, 0, -1, 1};
+    int r = 0, c = 1, land = 0;
+    for (int d = 0; d < 4; ++d) {
+        int nr = r + dr[d], nc = c + dc[d];
+        if (nr >= 0 && nr < m && nc >= 0 && nc < w && grid[nr][nc] == 1) land++;
+    }
+    cout << "o (0,1) co " << land << " o dat ke\\n";
+    return 0;
+}`,
+          output: 'ke cua 0: 1 2\nDFS: 0 1 3 2 4\nBFS: 0 1 2 3 4\no (0,1) co 2 o dat ke',
+        },
+        {
+          type: 'tip',
+          md: '**Đồ thị khác cây ở chỗ có thể đi vòng về đỉnh cũ**, nên DFS/BFS trên đồ thị luôn cần `visited` (trên cây thì không cần, vì từ cha chỉ đi xuống con). Hàm phụ nhận `const vector<vector<int>>& adj` (chỉ đọc) và `vector<bool>& visited` (có `&` để mọi lần gọi đệ quy cùng sửa một mảng). Mấy bài **Khởi động** ở đầu danh sách bài tập đi từ dựng danh sách kề, DFS, BFS tới loang trên lưới; làm xong là đủ cú pháp cho bài "Kiểm tra có đường đi" và "Đếm số hòn đảo".',
+        },
+        {
           type: 'text',
           md: 'Có 2 dạng đồ thị phổ biến nhất:\n1. **Danh sách cạnh trên `0..n-1`:** dựng `vector<vector<int>> adj(n);` (đồ thị vô hướng thêm cả 2 chiều `u -> v` và `v -> u`).\n2. **Lưới 2D `m x n`:** coi mỗi ô `(r, c)` là 1 đỉnh nối 4 hàng xóm qua `dr[4] = {-1, 1, 0, 0}`, `dc[4] = {0, 0, -1, 1}`.\n\n**Quy tắc sống còn khi dùng BFS:** PHẢI đánh dấu `visited[nx][ny] = true` (hoặc đổi `grid[nx][ny] = 0`) **ngay trước khi `q.push`**! Nếu đợi tới lúc `pop()` mới đánh dấu, cùng một ô có thể bị đẩy vào hàng đợi hàng chục lần gây Memory/Time Limit Exceeded!',
         },
@@ -52,6 +127,279 @@ int main() {
         },
       ],
       exercises: [
+        // Khởi động (e8–e13): ôn danh sách kề, visited, DFS/BFS và loang lưới, làm trước bài Kiểm tra có đường đi.
+        {
+          id: 'c08-l01-e8',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 1: Dựng danh sách kề',
+          prompt: 'Đồ thị vô hướng có `n` đỉnh `0..n-1`, mỗi cạnh `{u, v}` trong `edges` nối hai chiều. Viết hàm `vector<vector<int>> buildAdj(int n, const vector<vector<int>>& edges)` trả về danh sách kề: `adj[u]` chứa các đỉnh nối với `u`, **theo đúng thứ tự cạnh xuất hiện trong `edges`**.\nVí dụ `n = 3`, `edges = {{0, 1}, {0, 2}}` cho ra `{{1, 2}, {0}, {0}}`.',
+          starter: `vector<vector<int>> buildAdj(int n, const vector<vector<int>>& edges) {
+    vector<vector<int>> adj(n);   // n danh sách rỗng, mỗi đỉnh một danh sách
+    // Với mỗi cạnh e: e[0] là u, e[1] là v. Thêm v vào adj[u] VÀ thêm u vào adj[v]
+    return adj;
+}
+`,
+          tests: [
+            { name: 'ví dụ đề bài', expr: 'buildAdj(3, {{0, 1}, {0, 2}})', expect: '{{1, 2}, {0}, {0}}' },
+            { name: 'đường thẳng 0-1-2-3', expr: 'buildAdj(4, {{0, 1}, {1, 2}, {2, 3}})', expect: '{{1}, {0, 2}, {1, 3}, {2}}' },
+            { name: 'đỉnh 0 không có cạnh', expr: 'buildAdj(3, {{1, 2}})', expect: '{{}, {2}, {1}}' },
+            { name: 'không có cạnh nào', expr: 'buildAdj(2, {})', expect: '{{}, {}}', hidden: true },
+          ],
+          hints: [
+            '`vector<vector<int>> adj(n);` tạo sẵn `n` danh sách rỗng, đánh số `adj[0]` tới `adj[n-1]`.',
+            'Duyệt cạnh: `for (const auto& e : edges)`, lấy `int u = e[0], v = e[1];`.',
+            'Vô hướng nên thêm cả hai chiều: `adj[u].push_back(v); adj[v].push_back(u);`.',
+          ],
+          solution: `vector<vector<int>> buildAdj(int n, const vector<vector<int>>& edges) {
+    vector<vector<int>> adj(n);
+    for (const auto& e : edges) {
+        int u = e[0], v = e[1];
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+    return adj;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e9',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 2: DFS đệ quy, in thứ tự thăm',
+          prompt: 'Cho đồ thị vô hướng `n` đỉnh và `edges` (danh sách kề dựng như bài trước, giữ thứ tự cạnh). Chạy DFS đệ quy từ `start`: thăm `u`, rồi lần lượt đi vào từng hàng xóm CHƯA thăm theo thứ tự trong `adj[u]`. Trả về thứ tự các đỉnh được thăm.\nViết hàm `vector<int> dfsOrder(int n, const vector<vector<int>>& edges, int start)`. Code khởi đầu đã dựng sẵn `adj`, bạn chỉ viết hàm phụ `dfsVisit`.',
+          starter: `void dfsVisit(int u, const vector<vector<int>>& adj, vector<bool>& visited, vector<int>& order) {
+    // Đánh dấu u đã thăm, ghi u vào order,
+    // rồi với mỗi v trong adj[u]: nếu chưa thăm thì gọi dfsVisit(v, ...)
+}
+
+vector<int> dfsOrder(int n, const vector<vector<int>>& edges, int start) {
+    vector<vector<int>> adj(n);
+    for (const auto& e : edges) {
+        adj[e[0]].push_back(e[1]);
+        adj[e[1]].push_back(e[0]);
+    }
+    vector<bool> visited(n, false);
+    vector<int> order;
+    dfsVisit(start, adj, visited, order);
+    return order;
+}
+`,
+          tests: [
+            { name: 'đồ thị dạng cây', expr: 'dfsOrder(5, {{0, 1}, {0, 2}, {1, 3}, {2, 4}}, 0)', expect: '{0, 1, 3, 2, 4}' },
+            { name: 'có vòng 0-1-2-0', expr: 'dfsOrder(4, {{0, 1}, {1, 2}, {2, 0}, {2, 3}}, 0)', expect: '{0, 1, 2, 3}' },
+            { name: 'chỉ thăm phần chứa start', expr: 'dfsOrder(5, {{0, 1}, {3, 4}}, 3)', expect: '{3, 4}' },
+            { name: '1 đỉnh', expr: 'dfsOrder(1, {}, 0)', expect: '{0}', hidden: true },
+          ],
+          hints: [
+            'Dòng đầu trong `dfsVisit`: `visited[u] = true; order.push_back(u);`.',
+            'Rồi `for (int v : adj[u]) if (!visited[v]) dfsVisit(v, adj, visited, order);`. Thiếu kiểm `visited` thì đồ thị có vòng (0-1-2-0) sẽ đệ quy mãi tới tràn stack.',
+            'Tham số `visited` và `order` phải có `&` để mọi lần gọi đệ quy cùng ghi vào một mảng.',
+          ],
+          solution: `void dfsVisit(int u, const vector<vector<int>>& adj, vector<bool>& visited, vector<int>& order) {
+    visited[u] = true;
+    order.push_back(u);
+    for (int v : adj[u]) {
+        if (!visited[v]) dfsVisit(v, adj, visited, order);
+    }
+}
+
+vector<int> dfsOrder(int n, const vector<vector<int>>& edges, int start) {
+    vector<vector<int>> adj(n);
+    for (const auto& e : edges) {
+        adj[e[0]].push_back(e[1]);
+        adj[e[1]].push_back(e[0]);
+    }
+    vector<bool> visited(n, false);
+    vector<int> order;
+    dfsVisit(start, adj, visited, order);
+    return order;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e10',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 3: BFS, in thứ tự thăm',
+          prompt: 'Cùng kiểu đồ thị như bài trước. Chạy BFS từ `start` bằng `queue<int>`: lấy đỉnh đầu hàng, rồi đẩy các hàng xóm CHƯA thăm theo thứ tự trong `adj[u]`. Trả về thứ tự các đỉnh được lấy ra khỏi hàng đợi.\nViết hàm `vector<int> bfsOrder(int n, const vector<vector<int>>& edges, int start)`. So với DFS: BFS thăm hết các đỉnh gần (cách 1 cạnh) rồi mới tới đỉnh xa hơn.',
+          starter: `vector<int> bfsOrder(int n, const vector<vector<int>>& edges, int start) {
+    vector<vector<int>> adj(n);
+    for (const auto& e : edges) {
+        adj[e[0]].push_back(e[1]);
+        adj[e[1]].push_back(e[0]);
+    }
+    vector<bool> visited(n, false);
+    vector<int> order;
+    queue<int> q;
+    // Đẩy start vào q và đánh dấu visited[start] = true
+    // while (!q.empty()): lấy u ra, ghi vào order, đẩy các hàng xóm chưa thăm (đánh dấu NGAY lúc đẩy)
+    return order;
+}
+`,
+          tests: [
+            { name: 'cùng đồ thị bài DFS, thứ tự khác', expr: 'bfsOrder(5, {{0, 1}, {0, 2}, {1, 3}, {2, 4}}, 0)', expect: '{0, 1, 2, 3, 4}' },
+            { name: 'hình vuông: đỉnh 3 không được lặp', expr: 'bfsOrder(4, {{0, 1}, {0, 2}, {1, 3}, {2, 3}}, 0)', expect: '{0, 1, 2, 3}' },
+            { name: 'bắt đầu ở giữa đường thẳng', expr: 'bfsOrder(5, {{0, 1}, {1, 2}, {2, 3}, {3, 4}}, 2)', expect: '{2, 1, 3, 0, 4}' },
+            { name: 'start không có cạnh', expr: 'bfsOrder(3, {{0, 1}}, 2)', expect: '{2}', hidden: true },
+          ],
+          hints: [
+            'Mở đầu: `q.push(start); visited[start] = true;`.',
+            'Trong `while (!q.empty())`: `int u = q.front(); q.pop(); order.push_back(u);` rồi duyệt `for (int v : adj[u])`.',
+            'Gặp `v` chưa thăm thì `visited[v] = true; q.push(v);`. Đánh dấu ngay lúc đẩy: nếu đợi lúc lấy ra mới đánh dấu thì đỉnh 3 trong hình vuông bị đẩy vào hai lần.',
+          ],
+          solution: `vector<int> bfsOrder(int n, const vector<vector<int>>& edges, int start) {
+    vector<vector<int>> adj(n);
+    for (const auto& e : edges) {
+        adj[e[0]].push_back(e[1]);
+        adj[e[1]].push_back(e[0]);
+    }
+    vector<bool> visited(n, false);
+    vector<int> order;
+    queue<int> q;
+    q.push(start);
+    visited[start] = true;
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        order.push_back(u);
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    return order;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e11',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 4: Đếm số đỉnh đi tới được',
+          prompt: 'Cho đồ thị vô hướng `n` đỉnh và `edges`. Đếm xem từ `start` đi tới được bao nhiêu đỉnh (tính cả chính `start`).\nViết hàm `int countReachable(int n, const vector<vector<int>>& edges, int start)`. Lần này bạn tự dựng `adj` và tự chọn DFS hay BFS.\nBài "Kiểm tra có đường đi" phía sau hỏi đúng ý này: loang từ `source` xong, `destination` có được thăm không?',
+          starter: `int countReachable(int n, const vector<vector<int>>& edges, int start) {
+    // 1) Dựng adj (hai chiều)   2) visited(n, false)   3) DFS hoặc BFS từ start, đếm số đỉnh được thăm
+    return 0;
+}
+`,
+          tests: [
+            { name: 'hai phần rời nhau', expr: 'countReachable(6, {{0, 1}, {0, 2}, {3, 5}, {5, 4}, {4, 3}}, 0)', expect: '3' },
+            { name: 'start ở phần nhỏ', expr: 'countReachable(6, {{0, 1}, {1, 2}, {3, 4}}, 3)', expect: '2' },
+            { name: 'đi tới hết', expr: 'countReachable(4, {{0, 1}, {1, 2}, {2, 3}}, 2)', expect: '4' },
+            { name: 'không có cạnh', expr: 'countReachable(3, {}, 1)', expect: '1', hidden: true },
+          ],
+          hints: [
+            'Dựng `adj` giống bài 1, tạo `vector<bool> visited(n, false);`.',
+            'Chạy BFS từ `start` như bài 3; mỗi lần lấy một đỉnh ra khỏi hàng đợi thì `cnt++`.',
+            'Bắt đầu `cnt = 0`; đỉnh `start` cũng được lấy ra khỏi hàng đợi nên đã được tính. Đồ thị không có cạnh thì kết quả là 1.',
+          ],
+          solution: `int countReachable(int n, const vector<vector<int>>& edges, int start) {
+    vector<vector<int>> adj(n);
+    for (const auto& e : edges) {
+        adj[e[0]].push_back(e[1]);
+        adj[e[1]].push_back(e[0]);
+    }
+    vector<bool> visited(n, false);
+    queue<int> q;
+    q.push(start);
+    visited[start] = true;
+    int cnt = 0;
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        cnt++;
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    return cnt;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e12',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 5: Lưới, đếm ô đất kề 4 hướng',
+          prompt: 'Cho lưới `grid` gồm `1` (đất) và `0` (nước), và một ô `(r, c)` nằm trong lưới. Đếm xem trong 4 ô kề (trên, dưới, trái, phải) có bao nhiêu ô là đất. Ô kề nằm ngoài lưới thì bỏ qua.\nViết hàm `int landNeighbors(const vector<vector<int>>& grid, int r, int c)`. Trên lưới, mỗi ô là một đỉnh và 4 ô kề chính là "hàng xóm" của nó.',
+          starter: `int landNeighbors(const vector<vector<int>>& grid, int r, int c) {
+    int m = (int)grid.size(), n = (int)grid[0].size();
+    const int dr[4] = {-1, 1, 0, 0};   // lên, xuống, trái, phải
+    const int dc[4] = {0, 0, -1, 1};
+    int cnt = 0;
+    // for d = 0..3: ô kề là (r + dr[d], c + dc[d]). Kiểm còn trong lưới rồi mới đọc grid
+    return cnt;
+}
+`,
+          tests: [
+            { name: 'ô giữa dấu cộng', expr: 'landNeighbors({{0, 1, 0}, {1, 1, 1}, {0, 1, 0}}, 1, 1)', expect: '4' },
+            { name: 'ô ở góc: 2 hướng ra ngoài lưới', expr: 'landNeighbors({{1, 1}, {1, 0}}, 0, 0)', expect: '2' },
+            { name: 'lưới 1 hàng', expr: 'landNeighbors({{1, 0, 1}}, 0, 1)', expect: '2' },
+            { name: 'ô ở cạnh dưới', expr: 'landNeighbors({{1, 1, 1}, {1, 0, 1}}, 1, 1)', expect: '3', hidden: true },
+          ],
+          hints: [
+            'Ô kề thứ `d` có tọa độ `int nr = r + dr[d], nc = c + dc[d];`.',
+            'Kiểm biên TRƯỚC: `nr >= 0 && nr < m && nc >= 0 && nc < n`. Đọc `grid[-1][...]` là truy cập ngoài mảng, có thể crash hoặc ra số rác.',
+            'Gộp vào một `if`: `if (nr >= 0 && nr < m && nc >= 0 && nc < n && grid[nr][nc] == 1) cnt++;`. C++ dừng `&&` ngay ở điều kiện sai đầu tiên nên không đọc ra ngoài lưới.',
+          ],
+          solution: `int landNeighbors(const vector<vector<int>>& grid, int r, int c) {
+    int m = (int)grid.size(), n = (int)grid[0].size();
+    const int dr[4] = {-1, 1, 0, 0};
+    const int dc[4] = {0, 0, -1, 1};
+    int cnt = 0;
+    for (int d = 0; d < 4; ++d) {
+        int nr = r + dr[d], nc = c + dc[d];
+        if (nr >= 0 && nr < m && nc >= 0 && nc < n && grid[nr][nc] == 1) cnt++;
+    }
+    return cnt;
+}
+`,
+        },
+        {
+          id: 'c08-l01-e13',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 6: Lưới, loang DFS đếm số ô của một vùng',
+          prompt: 'Cho lưới `grid` gồm `1` (đất) và `0` (nước). Một vùng đất là các ô `1` nối nhau theo 4 hướng. Đếm số ô của vùng đất chứa ô `(r, c)`. Nếu `(r, c)` là nước thì trả về `0`.\nViết hàm `int regionSize(vector<vector<int>> grid, int r, int c)`. Hàm nhận `grid` theo giá trị (một bản sao) nên được phép đổi ô đã thăm thành `0`: đó chính là `visited` của lưới.',
+          starter: `int sinkLand(vector<vector<int>>& grid, int r, int c) {
+    // 1) Ra ngoài lưới hoặc không phải đất (grid[r][c] != 1) thì trả 0
+    // 2) Đánh dấu đã thăm: grid[r][c] = 0
+    // 3) Trả 1 + sinkLand cho 4 ô kề
+    return 0;
+}
+
+int regionSize(vector<vector<int>> grid, int r, int c) {
+    return sinkLand(grid, r, c);
+}
+`,
+          tests: [
+            { name: 'vùng 3 ô', expr: 'regionSize({{1, 1, 0}, {0, 1, 0}, {0, 0, 1}}, 0, 0)', expect: '3' },
+            { name: 'ô đất đứng riêng', expr: 'regionSize({{1, 1, 0}, {0, 1, 0}, {0, 0, 1}}, 2, 2)', expect: '1' },
+            { name: 'vòng đất quanh ô nước', expr: 'regionSize({{1, 1, 1}, {1, 0, 1}, {1, 1, 1}}, 0, 0)', expect: '8' },
+            { name: 'bắt đầu ở ô nước', expr: 'regionSize({{1, 0}, {0, 1}}, 0, 1)', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Điều kiện dừng ở dòng đầu: `if (r < 0 || r >= (int)grid.size() || c < 0 || c >= (int)grid[0].size() || grid[r][c] != 1) return 0;`.',
+            'Đổi `grid[r][c] = 0;` TRƯỚC khi gọi đệ quy. Thiếu dòng này thì hai ô đất kề nhau gọi qua lại mãi.',
+            '`return 1 + sinkLand(grid, r - 1, c) + sinkLand(grid, r + 1, c) + sinkLand(grid, r, c - 1) + sinkLand(grid, r, c + 1);`. Bài "Đếm số hòn đảo" chỉ thêm: duyệt mọi ô, gặp đất thì đếm +1 và gọi hàm loang này.',
+          ],
+          solution: `int sinkLand(vector<vector<int>>& grid, int r, int c) {
+    if (r < 0 || r >= (int)grid.size() || c < 0 || c >= (int)grid[0].size() || grid[r][c] != 1) return 0;
+    grid[r][c] = 0;
+    return 1 + sinkLand(grid, r - 1, c) + sinkLand(grid, r + 1, c) + sinkLand(grid, r, c - 1) + sinkLand(grid, r, c + 1);
+}
+
+int regionSize(vector<vector<int>> grid, int r, int c) {
+    return sinkLand(grid, r, c);
+}
+`,
+        },
         {
           id: 'c08-l01-e1',
           difficulty: 'easy',

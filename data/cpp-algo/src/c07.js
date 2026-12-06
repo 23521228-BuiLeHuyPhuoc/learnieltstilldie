@@ -21,6 +21,71 @@ module.exports = {
       ],
       sections: [
         {
+          type: 'example',
+          title: 'Ôn nhanh cú pháp: TreeNode, ->, đệ quy NLR / LNR / LRN',
+          code: `#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+struct TreeNode {
+    int val;
+    TreeNode* left;
+    TreeNode* right;
+    TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
+};
+
+// N = Node (nút gốc), L = Left (cây con trái), R = Right (cây con phải)
+void nlr(TreeNode* node, vector<int>& out) {   // Preorder: N đứng TRƯỚC
+    if (node == nullptr) return;               // điều kiện dừng: cây rỗng
+    out.push_back(node->val);                  // N
+    nlr(node->left, out);                      // L
+    nlr(node->right, out);                     // R
+}
+void lnr(TreeNode* node, vector<int>& out) {   // Inorder: N đứng GIỮA
+    if (node == nullptr) return;
+    lnr(node->left, out);
+    out.push_back(node->val);
+    lnr(node->right, out);
+}
+void lrn(TreeNode* node, vector<int>& out) {   // Postorder: N đứng SAU
+    if (node == nullptr) return;
+    lrn(node->left, out);
+    lrn(node->right, out);
+    out.push_back(node->val);
+}
+
+void printVec(const string& name, const vector<int>& a) {
+    cout << name << ":";
+    for (int x : a) cout << " " << x;
+    cout << "\\n";
+}
+
+int main() {
+    // Cây: gốc 1, con trái 2, con phải 3; nút 2 có con trái 4, con phải 5
+    TreeNode* root = new TreeNode(1);   // new trả về CON TRỎ TreeNode*
+    root->left = new TreeNode(2);       // con trỏ đọc/ghi bằng mũi tên ->
+    root->right = new TreeNode(3);
+    root->left->left = new TreeNode(4);
+    root->left->right = new TreeNode(5);
+    cout << "goc = " << root->val << ", con trai = " << root->left->val << "\\n";
+
+    vector<int> a, b, c;   // truyền vector<int>& để mọi lần gọi đệ quy ghi vào CÙNG một vector
+    nlr(root, a);
+    lnr(root, b);
+    lrn(root, c);
+    printVec("NLR", a);
+    printVec("LNR", b);
+    printVec("LRN", c);
+    return 0;
+}`,
+          output: 'goc = 1, con trai = 2\nNLR: 1 2 4 5 3\nLNR: 4 2 5 1 3\nLRN: 4 5 2 3 1',
+        },
+        {
+          type: 'tip',
+          md: '**Nhớ tên theo vị trí chữ N (nút gốc):** N đứng đầu là **Pre**order (NLR), đứng giữa là **In**order (LNR), đứng cuối là **Post**order (LRN). Ba hàm chỉ khác nhau đúng vị trí dòng `out.push_back(node->val)`. Trong bài tập, `TreeNode` và `makeTree({1, 2, 3, 4, 5})` đã có sẵn (`makeTree` đọc mảng theo từng tầng, `nullopt` là chỗ trống): bạn chỉ viết hàm, không cần `struct` hay `main`. Mấy bài **Khởi động** ở đầu danh sách bài tập đi từ dễ tới khó, làm xong là đủ cú pháp cho bài "Chiều sâu tối đa".',
+        },
+        {
           type: 'text',
           md: 'Mỗi bài đệ quy trên `TreeNode*` đều có hai phần:\n1. **Điều kiện dừng (`if (!root) return ...;`):** kiểm tra cây rỗng (hoặc lá `!root->left && !root->right`).\n2. **Nhân/chia việc với cây con trái và phải:**\n   - **Bottom-up (Postorder):** tính `L = dfs(root->left)`, `R = dfs(root->right)`, rồi tổng hợp lên cha (chiều sâu `1 + max(L, R)`, đường kính `best = max(best, L + R)`).\n   - **Top-down (Preorder):** truyền `remain - root->val` xuống con.',
         },
@@ -47,6 +112,292 @@ int main() {
         },
       ],
       exercises: [
+        // Khởi động (e8–e15): ôn cú pháp TreeNode, đệ quy và NLR/LNR/LRN, làm trước bài Chiều sâu tối đa.
+        {
+          id: 'c07-l01-e8',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 1: Đọc giá trị nút gốc',
+          prompt: 'Bài khởi động để nhớ lại cú pháp. `TreeNode` đã định nghĩa sẵn, bạn chỉ viết hàm (không cần `struct` hay `main`):\n```cpp\nstruct TreeNode { int val; TreeNode* left; TreeNode* right; };\n```\nViết hàm `int rootValue(TreeNode* root)` trả về giá trị của nút gốc. Nếu cây rỗng (`root == nullptr`) thì trả về `-1`.\nTest dùng `makeTree({5, 3, 8})` nghĩa là gốc `5`, con trái `3`, con phải `8`.',
+          starter: `int rootValue(TreeNode* root) {
+    // root là CON TRỎ: đọc giá trị bằng root->val
+    return 0;
+}
+`,
+          tests: [
+            { name: 'cây 3 nút', expr: 'rootValue(makeTree({5, 3, 8}))', expect: '5' },
+            { name: 'giá trị âm', expr: 'rootValue(makeTree({-4}))', expect: '-4' },
+            { name: 'cây rỗng', expr: 'rootValue(nullptr)', expect: '-1' },
+            { name: 'gốc bằng 0', expr: 'rootValue(makeTree({0, 1}))', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Con trỏ dùng dấu mũi tên: `root->val` là giá trị của nút, `root->left` và `root->right` là con trỏ tới hai nút con.',
+            'Luôn kiểm rỗng TRƯỚC khi dùng `->`: `if (root == nullptr) return -1;` (đọc `nullptr->val` sẽ bị Segmentation Fault).',
+            'Sau dòng kiểm rỗng chỉ cần `return root->val;`.',
+          ],
+          solution: `int rootValue(TreeNode* root) {
+    if (root == nullptr) return -1;
+    return root->val;
+}
+`,
+        },
+        {
+          id: 'c07-l01-e9',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 2: Nút này có phải nút lá không?',
+          prompt: '**Nút lá** là nút không có con trái và cũng không có con phải. Viết hàm `bool isLeaf(TreeNode* node)` trả về `true` nếu `node` là nút lá. Nếu `node == nullptr` thì trả về `false`.\nĐiều kiện nút lá này dùng lại rất nhiều ở các bài sau (đường đi tới lá, độ sâu nhỏ nhất).',
+          starter: `bool isLeaf(TreeNode* node) {
+    return false;
+}
+`,
+          tests: [
+            { name: 'cây 1 nút: gốc là lá', expr: 'isLeaf(makeTree({7}))', expect: 'true' },
+            { name: 'gốc có con trái', expr: 'isLeaf(makeTree({1, 2}))', expect: 'false' },
+            { name: 'con trái của gốc là lá', expr: 'isLeaf(makeTree({1, 2, 3})->left)', expect: 'true' },
+            { name: 'gốc chỉ có con phải', expr: 'isLeaf(makeTree({1, nullopt, 3}))', expect: 'false', hidden: true },
+            { name: 'nullptr không phải lá', expr: 'isLeaf(nullptr)', expect: 'false', hidden: true },
+          ],
+          hints: [
+            'Kiểm `node == nullptr` trước tiên, khi đó trả `false`.',
+            'Nút lá: `node->left == nullptr && node->right == nullptr` (cả hai con đều rỗng).',
+            'Viết gọn: `return !node->left && !node->right;` (`!p` nghĩa là `p == nullptr`).',
+          ],
+          solution: `bool isLeaf(TreeNode* node) {
+    if (node == nullptr) return false;
+    return node->left == nullptr && node->right == nullptr;
+}
+`,
+        },
+        {
+          id: 'c07-l01-e10',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 3: Đếm số nút bằng đệ quy',
+          prompt: 'Viết hàm `int countTreeNodes(TreeNode* root)` trả về tổng số nút trong cây. Cây rỗng có 0 nút.\nĐây là bài đệ quy đầu tiên: số nút của cây = 1 (chính nút gốc) + số nút cây con trái + số nút cây con phải.',
+          starter: `int countTreeNodes(TreeNode* root) {
+    // 1) Điều kiện dừng: cây rỗng có 0 nút
+    // 2) Còn lại: 1 + số nút cây con trái + số nút cây con phải
+    return 0;
+}
+`,
+          tests: [
+            { name: 'cây 5 nút', expr: 'countTreeNodes(makeTree({1, 2, 3, 4, 5}))', expect: '5' },
+            { name: 'cây lệch phải', expr: 'countTreeNodes(makeTree({1, nullopt, 2, nullopt, 3}))', expect: '3' },
+            { name: 'cây 1 nút', expr: 'countTreeNodes(makeTree({9}))', expect: '1' },
+            { name: 'cây rỗng', expr: 'countTreeNodes(nullptr)', expect: '0', hidden: true },
+          ],
+          hints: [
+            'Hàm đệ quy gọi lại chính nó trên cây nhỏ hơn: `countTreeNodes(root->left)` là số nút của CẢ cây con trái.',
+            'Viết điều kiện dừng trước: `if (root == nullptr) return 0;`. Thiếu dòng này thì đệ quy đi xuống tới `nullptr->left` và bị Segmentation Fault.',
+            '`return 1 + countTreeNodes(root->left) + countTreeNodes(root->right);`',
+          ],
+          solution: `int countTreeNodes(TreeNode* root) {
+    if (root == nullptr) return 0;
+    return 1 + countTreeNodes(root->left) + countTreeNodes(root->right);
+}
+`,
+        },
+        {
+          id: 'c07-l01-e11',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 4: Duyệt NLR (Preorder)',
+          prompt: 'Viết hàm `vector<int> preorderNLR(TreeNode* root)` trả về giá trị các nút theo thứ tự **NLR**: ghi nút gốc (N), rồi duyệt hết cây con trái (L), rồi duyệt cây con phải (R). Cây rỗng trả về `{}`.\nCode khởi đầu có sẵn hàm phụ `nlr` nhận `vector<int>& out`, bạn chỉ điền 3 dòng.',
+          starter: `void nlr(TreeNode* node, vector<int>& out) {
+    if (node == nullptr) return;
+    // N: ghi node->val vào out
+    // L: gọi nlr cho con trái
+    // R: gọi nlr cho con phải
+}
+
+vector<int> preorderNLR(TreeNode* root) {
+    vector<int> out;
+    nlr(root, out);
+    return out;
+}
+`,
+          tests: [
+            { name: 'cây 5 nút', expr: 'preorderNLR(makeTree({1, 2, 3, 4, 5}))', expect: '{1, 2, 4, 5, 3}' },
+            { name: 'gốc chỉ có con phải', expr: 'preorderNLR(makeTree({1, nullopt, 2, 3}))', expect: '{1, 2, 3}' },
+            { name: 'cây 1 nút', expr: 'preorderNLR(makeTree({4}))', expect: '{4}' },
+            { name: 'cây rỗng', expr: 'preorderNLR(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Hàm phụ nhận `vector<int>& out` (có dấu `&`) nên mọi lần gọi đệ quy cùng ghi vào MỘT vector. Thiếu `&` thì mỗi lần gọi ghi vào một bản sao rồi mất.',
+            'NLR là ghi gốc TRƯỚC: `out.push_back(node->val);` rồi mới đi trái, đi phải.',
+            'Ba dòng trong `nlr`: `out.push_back(node->val); nlr(node->left, out); nlr(node->right, out);`',
+          ],
+          solution: `void nlr(TreeNode* node, vector<int>& out) {
+    if (node == nullptr) return;
+    out.push_back(node->val);
+    nlr(node->left, out);
+    nlr(node->right, out);
+}
+
+vector<int> preorderNLR(TreeNode* root) {
+    vector<int> out;
+    nlr(root, out);
+    return out;
+}
+`,
+        },
+        {
+          id: 'c07-l01-e12',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 5: Duyệt LNR (Inorder)',
+          prompt: 'Viết hàm `vector<int> inorderLNR(TreeNode* root)` trả về giá trị các nút theo thứ tự **LNR**: duyệt hết cây con trái (L), ghi nút gốc (N), rồi duyệt cây con phải (R). Cây rỗng trả về `{}`.\nThử để ý test thứ hai: cây tìm kiếm nhị phân (BST) duyệt LNR luôn ra dãy tăng dần.',
+          starter: `void lnr(TreeNode* node, vector<int>& out) {
+    if (node == nullptr) return;
+    // L, rồi N, rồi R
+}
+
+vector<int> inorderLNR(TreeNode* root) {
+    vector<int> out;
+    lnr(root, out);
+    return out;
+}
+`,
+          tests: [
+            { name: 'cây 5 nút', expr: 'inorderLNR(makeTree({1, 2, 3, 4, 5}))', expect: '{4, 2, 5, 1, 3}' },
+            { name: 'cây BST ra dãy tăng', expr: 'inorderLNR(makeTree({4, 2, 6, 1, 3, 5, 7}))', expect: '{1, 2, 3, 4, 5, 6, 7}' },
+            { name: 'gốc chỉ có con phải', expr: 'inorderLNR(makeTree({1, nullopt, 2, 3}))', expect: '{1, 3, 2}' },
+            { name: 'cây rỗng', expr: 'inorderLNR(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Giống hệt bài NLR, chỉ dời dòng `out.push_back(node->val);` xuống GIỮA hai lời gọi đệ quy.',
+            'Ba dòng trong `lnr`: `lnr(node->left, out); out.push_back(node->val); lnr(node->right, out);`',
+            'Trên BST, LNR luôn ra dãy tăng dần. Bài 7.3 (BST) dùng đúng tính chất này để kiểm BST và tìm phần tử nhỏ thứ k.',
+          ],
+          solution: `void lnr(TreeNode* node, vector<int>& out) {
+    if (node == nullptr) return;
+    lnr(node->left, out);
+    out.push_back(node->val);
+    lnr(node->right, out);
+}
+
+vector<int> inorderLNR(TreeNode* root) {
+    vector<int> out;
+    lnr(root, out);
+    return out;
+}
+`,
+        },
+        {
+          id: 'c07-l01-e13',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 6: Duyệt LRN (Postorder)',
+          prompt: 'Viết hàm `vector<int> postorderLRN(TreeNode* root)` trả về giá trị các nút theo thứ tự **LRN**: duyệt hết cây con trái (L), rồi cây con phải (R), cuối cùng mới ghi nút gốc (N). Cây rỗng trả về `{}`.\nLần này bạn tự viết luôn hàm phụ (đặt tên gì cũng được, ví dụ `lrn`).',
+          starter: `vector<int> postorderLRN(TreeNode* root) {
+    vector<int> out;
+    // Viết hàm phụ void lrn(TreeNode* node, vector<int>& out) ở phía trên rồi gọi lrn(root, out)
+    return out;
+}
+`,
+          tests: [
+            { name: 'cây 5 nút', expr: 'postorderLRN(makeTree({1, 2, 3, 4, 5}))', expect: '{4, 5, 2, 3, 1}' },
+            { name: 'gốc chỉ có con phải', expr: 'postorderLRN(makeTree({1, nullopt, 2, 3}))', expect: '{3, 2, 1}' },
+            { name: 'cây 2 nút', expr: 'postorderLRN(makeTree({8, 3}))', expect: '{3, 8}' },
+            { name: 'cây rỗng', expr: 'postorderLRN(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Hàm phụ đặt PHÍA TRÊN `postorderLRN` (C++ phải thấy hàm trước khi gọi): `void lrn(TreeNode* node, vector<int>& out) { if (node == nullptr) return; ... }`.',
+            'LRN ghi gốc SAU CÙNG: `lrn(node->left, out); lrn(node->right, out); out.push_back(node->val);`',
+            'Mẹo nhớ: các bài "tính từ dưới lên" như đếm nút, chiều sâu đều theo kiểu LRN: tính xong hai cây con rồi mới tổng hợp ở gốc.',
+          ],
+          solution: `void lrn(TreeNode* node, vector<int>& out) {
+    if (node == nullptr) return;
+    lrn(node->left, out);
+    lrn(node->right, out);
+    out.push_back(node->val);
+}
+
+vector<int> postorderLRN(TreeNode* root) {
+    vector<int> out;
+    lrn(root, out);
+    return out;
+}
+`,
+        },
+        {
+          id: 'c07-l01-e14',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 7: Duyệt NLR không đệ quy (dùng stack)',
+          prompt: 'Phỏng vấn hay hỏi: "Duyệt NLR mà không dùng đệ quy được không?". Viết hàm `vector<int> preorderStack(TreeNode* root)` trả về thứ tự NLR nhưng dùng `stack<TreeNode*>` thay cho đệ quy. Kết quả phải giống hệt bài Duyệt NLR.',
+          starter: `vector<int> preorderStack(TreeNode* root) {
+    vector<int> out;
+    if (root == nullptr) return out;
+    stack<TreeNode*> st;
+    st.push(root);
+    while (!st.empty()) {
+        TreeNode* node = st.top();   // lấy nút trên đỉnh stack
+        st.pop();
+        // Ghi node->val, rồi đẩy con PHẢI trước, con TRÁI sau (bỏ qua nullptr)
+    }
+    return out;
+}
+`,
+          tests: [
+            { name: 'cây 5 nút', expr: 'preorderStack(makeTree({1, 2, 3, 4, 5}))', expect: '{1, 2, 4, 5, 3}' },
+            { name: 'gốc chỉ có con phải', expr: 'preorderStack(makeTree({1, nullopt, 2, 3}))', expect: '{1, 2, 3}' },
+            { name: 'cây lệch trái', expr: 'preorderStack(makeTree({5, 4, nullopt, 3}))', expect: '{5, 4, 3}' },
+            { name: 'cây rỗng', expr: 'preorderStack(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            '`stack` lấy ra phần tử vào SAU CÙNG (`st.top()` rồi `st.pop()`), giống cách đệ quy quay lui.',
+            'Muốn đi TRÁI trước thì phải đẩy con PHẢI vào trước, con TRÁI vào sau: con trái nằm trên đỉnh nên được lấy ra trước.',
+            'Trong vòng lặp: `out.push_back(node->val); if (node->right) st.push(node->right); if (node->left) st.push(node->left);`',
+          ],
+          solution: `vector<int> preorderStack(TreeNode* root) {
+    vector<int> out;
+    if (root == nullptr) return out;
+    stack<TreeNode*> st;
+    st.push(root);
+    while (!st.empty()) {
+        TreeNode* node = st.top();
+        st.pop();
+        out.push_back(node->val);
+        if (node->right) st.push(node->right);
+        if (node->left) st.push(node->left);
+    }
+    return out;
+}
+`,
+        },
+        {
+          id: 'c07-l01-e15',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 8: Giá trị lớn nhất trong cây',
+          prompt: 'Viết hàm `int maxValueTree(TreeNode* root)` trả về giá trị lớn nhất trong cây. Cây rỗng trả về `INT_MIN`.\nĐây là khuôn "từ dưới lên" (kiểu LRN): hỏi max của cây con trái, hỏi max của cây con phải, rồi so với gốc. Bài kế tiếp "Chiều sâu tối đa" dùng đúng khuôn này.',
+          starter: `int maxValueTree(TreeNode* root) {
+    // Cây rỗng: trả INT_MIN (nhỏ hơn mọi giá trị nên không làm sai phép max)
+    // Còn lại: so root->val với max của cây con trái và max của cây con phải
+    return 0;
+}
+`,
+          tests: [
+            { name: 'max nằm ở con phải', expr: 'maxValueTree(makeTree({3, 9, 20, nullopt, nullopt, 15, 7}))', expect: '20' },
+            { name: 'toàn số âm', expr: 'maxValueTree(makeTree({-5, -2, -8}))', expect: '-2' },
+            { name: 'max nằm sâu bên trái', expr: 'maxValueTree(makeTree({1, 2, nullopt, 30}))', expect: '30' },
+            { name: 'cây rỗng', expr: 'maxValueTree(nullptr)', expect: 'INT_MIN', hidden: true },
+          ],
+          hints: [
+            'Hỏi hai cây con trước: `int L = maxValueTree(root->left); int R = maxValueTree(root->right);`',
+            'Cây rỗng trả `INT_MIN` để `max` luôn chọn giá trị thật. Đừng trả 0: cây toàn số âm sẽ ra sai.',
+            '`return max(root->val, max(L, R));`. Bài "Chiều sâu tối đa" cùng khuôn, chỉ đổi thành `return 1 + max(L, R);`.',
+          ],
+          solution: `int maxValueTree(TreeNode* root) {
+    if (root == nullptr) return INT_MIN;
+    int L = maxValueTree(root->left);
+    int R = maxValueTree(root->right);
+    return max(root->val, max(L, R));
+}
+`,
+        },
         {
           id: 'c07-l01-e1',
           difficulty: 'easy',
@@ -298,6 +649,57 @@ int main() {
       ],
       sections: [
         {
+          type: 'example',
+          title: 'Ôn nhanh cú pháp: queue (push, front, pop) và BFS trên cây',
+          code: `#include <iostream>
+#include <queue>
+using namespace std;
+
+struct TreeNode {
+    int val;
+    TreeNode* left;
+    TreeNode* right;
+    TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
+};
+
+int main() {
+    // 1) queue: vào ở CUỐI hàng (push), ra ở ĐẦU hàng (front rồi pop): vào trước ra trước
+    queue<int> q;
+    q.push(10);
+    q.push(20);
+    q.push(30);
+    cout << "dau hang = " << q.front() << ", so phan tu = " << q.size() << "\\n";
+    q.pop();   // pop() chỉ xóa phần tử đầu, KHÔNG trả về giá trị
+    cout << "sau pop, dau hang = " << q.front() << "\\n";
+
+    // 2) BFS trên cây: đẩy gốc vào, rồi lặp: lấy nút đầu hàng, đẩy các con khác nullptr
+    // Cây: gốc 1, con trái 2, con phải 3; nút 2 có con trái 4; nút 3 có con phải 5
+    TreeNode* root = new TreeNode(1);
+    root->left = new TreeNode(2);
+    root->right = new TreeNode(3);
+    root->left->left = new TreeNode(4);
+    root->right->right = new TreeNode(5);
+
+    queue<TreeNode*> nodes;
+    nodes.push(root);
+    cout << "BFS:";
+    while (!nodes.empty()) {
+        TreeNode* u = nodes.front();
+        nodes.pop();
+        cout << " " << u->val;
+        if (u->left != nullptr) nodes.push(u->left);
+        if (u->right != nullptr) nodes.push(u->right);
+    }
+    cout << "\\n";
+    return 0;
+}`,
+          output: 'dau hang = 10, so phan tu = 3\nsau pop, dau hang = 20\nBFS: 1 2 3 4 5',
+        },
+        {
+          type: 'tip',
+          md: '**`pop()` không trả về giá trị.** Muốn lấy phần tử đầu hàng thì đọc `q.front()` TRƯỚC rồi mới `q.pop()`. Gọi `front()` khi hàng đang rỗng là lỗi, nên vòng lặp luôn là `while (!q.empty())`. Mấy bài **Khởi động** ở đầu danh sách bài tập đi từ thao tác `queue` tới BFS chia tầng bằng `int sz = q.size();`, làm xong là đủ cú pháp cho bài "Duyệt cây theo tầng".',
+        },
+        {
           type: 'text',
           md: 'Mẫu **BFS theo từng tầng** trên cây cực kỳ cố định:\n1. Nếu `!root` trả về ngay!\n2. Đẩy `root` vào `queue<TreeNode*> q`.\n3. Trong `while (!q.empty())`, **đọc ngay `int sz = q.size();` TRƯỚC vòng `for`** (vì trong lúc lặp ta lại đẩy con của tầng sau vào `q`!).\n4. Lặp `i` từ `0` đến `sz - 1`: lấy `node = q.front(); q.pop();`, xử lý `node->val`, rồi đẩy `node->left`, `node->right` (nếu khác `nullptr`) vào `q`.',
         },
@@ -332,6 +734,187 @@ int main() {
         },
       ],
       exercises: [
+        // Khởi động (e7–e10): ôn queue và BFS chia tầng, làm trước bài Duyệt cây theo tầng.
+        {
+          id: 'c07-l02-e7',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 1: Xoay hàng đợi k lần',
+          prompt: 'Bài khởi động để nhớ lại `queue`. Cho hàng người `a` (`a[0]` đứng đầu hàng). Làm đúng `k` lần: người đứng đầu rời hàng rồi xếp lại vào CUỐI hàng. Trả về thứ tự hàng sau cùng, từ đầu tới cuối. Nếu `a` rỗng thì trả về `{}`.\nVí dụ `a = {1, 2, 3, 4, 5}`, `k = 2` cho ra `{3, 4, 5, 1, 2}`.\nViết hàm `vector<int> rotateQueue(const vector<int>& a, int k)`.',
+          starter: `vector<int> rotateQueue(const vector<int>& a, int k) {
+    queue<int> q;
+    for (int x : a) q.push(x);
+    // Lặp k lần: đọc người đầu (q.front()), cho rời hàng (q.pop()), xếp lại vào cuối (q.push(...))
+    vector<int> out;
+    // Lấy lần lượt từ đầu hàng ra out cho tới khi hàng rỗng
+    return out;
+}
+`,
+          tests: [
+            { name: 'xoay 2 lần', expr: 'rotateQueue({1, 2, 3, 4, 5}, 2)', expect: '{3, 4, 5, 1, 2}' },
+            { name: 'không xoay', expr: 'rotateQueue({7, 8, 9}, 0)', expect: '{7, 8, 9}' },
+            { name: 'k lớn hơn số người', expr: 'rotateQueue({1, 2, 3}, 4)', expect: '{2, 3, 1}' },
+            { name: 'hàng rỗng', expr: 'rotateQueue({}, 3)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Mỗi lần xoay là 3 bước: `int x = q.front(); q.pop(); q.push(x);` (`pop()` không trả về giá trị nên phải đọc `front()` trước).',
+            'Hàng rỗng thì không được gọi `front()`: viết vòng lặp `for (int i = 0; i < k && !q.empty(); ++i)`.',
+            'Cuối cùng: `while (!q.empty()) { out.push_back(q.front()); q.pop(); }`.',
+          ],
+          solution: `vector<int> rotateQueue(const vector<int>& a, int k) {
+    queue<int> q;
+    for (int x : a) q.push(x);
+    for (int i = 0; i < k && !q.empty(); ++i) {
+        int x = q.front();
+        q.pop();
+        q.push(x);
+    }
+    vector<int> out;
+    while (!q.empty()) {
+        out.push_back(q.front());
+        q.pop();
+    }
+    return out;
+}
+`,
+        },
+        {
+          id: 'c07-l02-e8',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 2: BFS cây ra một dãy',
+          prompt: 'Viết hàm `vector<int> bfsTree(TreeNode* root)` trả về giá trị các nút theo thứ tự BFS: từ trên xuống dưới, mỗi tầng từ trái sang phải (chưa cần chia tầng). Cây rỗng trả về `{}`.\nSo với bài Duyệt NLR ở bài 7.1: NLR đi sâu xuống trước, còn BFS đi hết tầng này rồi mới xuống tầng sau.',
+          starter: `vector<int> bfsTree(TreeNode* root) {
+    vector<int> out;
+    if (root == nullptr) return out;
+    queue<TreeNode*> q;
+    q.push(root);
+    // while (!q.empty()): lấy nút đầu hàng, ghi val, đẩy con trái rồi con phải (bỏ qua nullptr)
+    return out;
+}
+`,
+          tests: [
+            { name: 'cây 3 tầng', expr: 'bfsTree(makeTree({3, 9, 20, nullopt, nullopt, 15, 7}))', expect: '{3, 9, 20, 15, 7}' },
+            { name: 'con nằm ở hai phía', expr: 'bfsTree(makeTree({1, 2, 3, 4, nullopt, nullopt, 5}))', expect: '{1, 2, 3, 4, 5}' },
+            { name: 'cây lệch phải', expr: 'bfsTree(makeTree({1, nullopt, 2, nullopt, 3}))', expect: '{1, 2, 3}' },
+            { name: 'cây rỗng', expr: 'bfsTree(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Lấy nút đầu hàng: `TreeNode* u = q.front(); q.pop();` rồi `out.push_back(u->val);`.',
+            'Đẩy con vào cuối hàng, nhớ bỏ qua `nullptr`: `if (u->left) q.push(u->left); if (u->right) q.push(u->right);`.',
+            'Đẩy con TRÁI trước con PHẢI thì mỗi tầng ra đúng thứ tự từ trái sang phải.',
+          ],
+          solution: `vector<int> bfsTree(TreeNode* root) {
+    vector<int> out;
+    if (root == nullptr) return out;
+    queue<TreeNode*> q;
+    q.push(root);
+    while (!q.empty()) {
+        TreeNode* u = q.front();
+        q.pop();
+        out.push_back(u->val);
+        if (u->left) q.push(u->left);
+        if (u->right) q.push(u->right);
+    }
+    return out;
+}
+`,
+        },
+        {
+          id: 'c07-l02-e9',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 3: Số nút trên mỗi tầng',
+          prompt: 'Viết hàm `vector<int> levelSizes(TreeNode* root)` trả về số nút của từng tầng, từ tầng gốc xuống tầng sâu nhất. Cây rỗng trả về `{}`.\nVí dụ `makeTree({3, 9, 20, nullopt, nullopt, 15, 7})` có tầng 0 gồm `3`, tầng 1 gồm `9, 20`, tầng 2 gồm `15, 7`, nên kết quả là `{1, 2, 2}`.\nĐây là lần đầu dùng mẹo `int sz = q.size();` để tách tầng.',
+          starter: `vector<int> levelSizes(TreeNode* root) {
+    vector<int> res;
+    if (root == nullptr) return res;
+    queue<TreeNode*> q;
+    q.push(root);
+    // while (!q.empty()) {
+    //     int sz = (int)q.size();   // số nút của tầng này, chụp TRƯỚC vòng for
+    //     ghi sz vào res, rồi lặp đúng sz lần: lấy nút ra, đẩy các con vào
+    // }
+    return res;
+}
+`,
+          tests: [
+            { name: 'cây 3 tầng', expr: 'levelSizes(makeTree({3, 9, 20, nullopt, nullopt, 15, 7}))', expect: '{1, 2, 2}' },
+            { name: 'cây đầy đủ 7 nút', expr: 'levelSizes(makeTree({1, 2, 3, 4, 5, 6, 7}))', expect: '{1, 2, 4}' },
+            { name: 'cây lệch trái', expr: 'levelSizes(makeTree({1, 2, nullopt, 3}))', expect: '{1, 1, 1}' },
+            { name: 'cây rỗng', expr: 'levelSizes(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Đầu mỗi vòng `while`, hàng đợi chứa ĐÚNG các nút của một tầng. `int sz = (int)q.size();` chụp lại con số đó.',
+            'Phải chụp `sz` TRƯỚC vòng `for`: trong lúc lặp ta đẩy con của tầng sau vào, nên `q.size()` thay đổi liên tục.',
+            'Mỗi vòng `while`: `res.push_back(sz);` rồi `for (int i = 0; i < sz; ++i) { TreeNode* u = q.front(); q.pop(); if (u->left) q.push(u->left); if (u->right) q.push(u->right); }`.',
+          ],
+          solution: `vector<int> levelSizes(TreeNode* root) {
+    vector<int> res;
+    if (root == nullptr) return res;
+    queue<TreeNode*> q;
+    q.push(root);
+    while (!q.empty()) {
+        int sz = (int)q.size();
+        res.push_back(sz);
+        for (int i = 0; i < sz; ++i) {
+            TreeNode* u = q.front();
+            q.pop();
+            if (u->left) q.push(u->left);
+            if (u->right) q.push(u->right);
+        }
+    }
+    return res;
+}
+`,
+        },
+        {
+          id: 'c07-l02-e10',
+          difficulty: 'easy',
+          level: 1,
+          title: 'Khởi động 4: Tổng giá trị mỗi tầng',
+          prompt: 'Viết hàm `vector<int> levelSums(TreeNode* root)` trả về tổng giá trị các nút trên từng tầng, từ tầng gốc xuống tầng sâu nhất. Cây rỗng trả về `{}`.\nBài kế tiếp "Duyệt cây theo tầng" chỉ khác một chỗ: thay vì cộng dồn thì gom các giá trị của tầng vào một `vector<int> level`.',
+          starter: `vector<int> levelSums(TreeNode* root) {
+    vector<int> res;
+    if (root == nullptr) return res;
+    queue<TreeNode*> q;
+    q.push(root);
+    // Dùng lại khung bài Số nút mỗi tầng, thêm biến sum cho từng tầng
+    return res;
+}
+`,
+          tests: [
+            { name: 'cây 3 tầng', expr: 'levelSums(makeTree({3, 9, 20, nullopt, nullopt, 15, 7}))', expect: '{3, 29, 22}' },
+            { name: 'có số âm', expr: 'levelSums(makeTree({1, -2, 5, 4}))', expect: '{1, 3, 4}' },
+            { name: 'cây 1 nút', expr: 'levelSums(makeTree({6}))', expect: '{6}' },
+            { name: 'cây rỗng', expr: 'levelSums(nullptr)', expect: '{}', hidden: true },
+          ],
+          hints: [
+            'Dùng đúng khung bài Số nút mỗi tầng: `while` ngoài, `int sz = (int)q.size();`, `for` trong lặp `sz` lần.',
+            'Khai báo `int sum = 0;` NGAY TRONG `while` (trước vòng `for`) để mỗi tầng bắt đầu lại từ 0, rồi `sum += u->val;` với từng nút lấy ra.',
+            'Hết vòng `for` thì `res.push_back(sum);`.',
+          ],
+          solution: `vector<int> levelSums(TreeNode* root) {
+    vector<int> res;
+    if (root == nullptr) return res;
+    queue<TreeNode*> q;
+    q.push(root);
+    while (!q.empty()) {
+        int sz = (int)q.size();
+        int sum = 0;
+        for (int i = 0; i < sz; ++i) {
+            TreeNode* u = q.front();
+            q.pop();
+            sum += u->val;
+            if (u->left) q.push(u->left);
+            if (u->right) q.push(u->right);
+        }
+        res.push_back(sum);
+    }
+    return res;
+}
+`,
+        },
         {
           id: 'c07-l02-e1',
           difficulty: 'medium',
