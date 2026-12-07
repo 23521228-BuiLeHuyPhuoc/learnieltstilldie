@@ -3522,4 +3522,22 @@ t('Không cần học (notNeeded): không vào hộp, không vào game ôn, khô
   assert.deepStrictEqual(C.pickNewWordsForSession(V2, C.TECH_ALBUM_KEY, 2, null, order).map(w => w.id), ['dsa_want', 'jd1']);
 });
 
+// 7/12: trang bài Lý thuyết gọi C.ivStateReviewReason nhưng core không export → TypeError trước khi gắn view.onclick,
+// cả trang không bấm được (quiz, Hỏi AI, mục lục). Mọi C.xxx app.js dùng phải có trong export của core.
+t('mọi hàm C.xxx mà js/app.js gọi đều được core export', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const used = new Set([...src.matchAll(/\bC\.([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
+  const missing = [...used].filter(n => !(n in C)).sort();
+  assert.deepStrictEqual(missing, [], 'app.js gọi hàm core chưa export: ' + missing.join(', '));
+});
+
+t('ivStateReviewReason: thẻ chưa học, đến hạn, còn yếu, đã vững', () => {
+  const k = '2026-12-07';
+  assert.strictEqual(C.ivStateReviewReason(null, k), '');
+  assert.strictEqual(C.ivStateReviewReason({ n: 0 }, k), '');
+  assert.strictEqual(C.ivStateReviewReason({ n: 2, due: '2026-12-07', box: 3, last: 4, misses: [] }, k), 'den-han');
+  assert.strictEqual(C.ivStateReviewReason({ n: 1, due: '2026-12-08', box: 1, last: 4, misses: [] }, k), 'con-yeu');
+  assert.strictEqual(C.ivStateReviewReason({ n: 3, due: '2026-12-20', box: 4, last: 5, misses: [] }, k), '');
+});
+
 console.log(pass + ' test đạt');

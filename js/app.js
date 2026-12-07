@@ -21137,11 +21137,8 @@
         </div>
       `, 'narrow');
 
-      renderHeaderBadge();
-      renderQuizBox();
-      renderCardsBox();
-      renderChatBox();
-
+      // Gắn view.onclick trước khi vẽ các khung con: một khung lỗi (7/12: C.ivStateReviewReason chưa export làm
+      // renderCardsBox ném lỗi) không được làm chết cả trang (quiz, Hỏi AI, mục lục đều dựa vào handler này).
       view.onclick = e => {
         const say = e.target.closest('[data-say]');
         if (say) return sayEl(say);
@@ -21280,6 +21277,10 @@
           }
         }
       };
+
+      [renderHeaderBadge, renderQuizBox, renderCardsBox, renderChatBox].forEach(fn => {
+        try { fn(); } catch (err) { console.error('Trang Lý thuyết: lỗi khi vẽ ' + fn.name, err); }
+      });
 
       if (focusQuiz) {
         const qa = $('#ltQuizSec');

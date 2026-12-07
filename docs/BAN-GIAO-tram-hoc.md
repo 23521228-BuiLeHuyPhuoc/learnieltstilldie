@@ -2394,3 +2394,22 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
     - `?scope=tech` đổi sang "Chỉ IT", màn Học từ mới hiện 0/57;
     - không lỗi console.
 - **Vận hành:** chỉ đổi `js/`, `css/` và dữ liệu tĩnh; 8777 chỉ cần F5. Từ 11/12 app tự về kế hoạch thường.
+
+## Sửa trang bài Lý thuyết C++ không bấm được: quiz, Hỏi AI, mục lục (2026-12-07)
+- **Triệu chứng (người dùng báo nhiều lần):** ở `#/phong-van-cv/ly-thuyet/<id>` không chọn được đáp án quiz, không hỏi được AI, chip mục lục không nhảy. Link thường vẫn bấm được.
+- **Nguyên nhân gốc:** `renderCardsBox` trong `viewLyThuyetLesson` gọi `C.ivStateReviewReason`, nhưng `js/core.js` không export hàm này.
+  - Hàm chỉ chạy khi một câu phỏng vấn của bài đã được luyện (`st.n > 0`), lúc đó ném `TypeError`.
+  - Lỗi xảy ra trước `renderChatBox()` và trước `view.onclick = …`, nên khung chat không hiện và cả trang không có handler.
+  - Lần quét 5/12 dùng dữ liệu trống (chưa luyện câu nào) nên không gặp. Với dữ liệu thật (đã luyện 51 câu) thì bài nào có câu đã luyện cũng hỏng.
+- **Sửa:**
+  - `js/core.js`: export `ivStateReviewReason`.
+  - `js/app.js`: gắn `view.onclick` trước khi vẽ các khung con; mỗi khung (`renderHeaderBadge`, `renderQuizBox`, `renderCardsBox`, `renderChatBox`) vẽ trong `try/catch` riêng và ghi lỗi ra console. Một khung hỏng không còn làm chết cả trang.
+- **Test:** `tests/core.test.js` thêm 2 test:
+  - quét mọi `C.xxx` trong `js/app.js` phải có trong export của core (chặn cả loại lỗi này về sau);
+  - hành vi của `ivStateReviewReason`.
+- **Kiểm tra:**
+  - `node --check`; 38/38 file `tests/*.js` 0 dòng `✗`; `node scripts/check-content.js` đạt.
+  - Server thử cổng 8791 dùng bản sao state/vocab/settings thật trong thư mục tạm:
+    - trước khi sửa, console báo `C.ivStateReviewReason is not a function`;
+    - sau khi sửa: chọn đáp án hiện "Đúng · Chính xác!"; nút Hỏi AI gắn ngữ cảnh đoạn; AI trả lời thật kèm gợi ý; cả 33 bài đều vẽ khung chat và gắn handler; console sạch.
+- **Vận hành:** chỉ đổi `js/`, 8777 phục vụ `no-store` nên chỉ cần F5.
