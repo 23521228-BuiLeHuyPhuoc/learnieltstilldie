@@ -2413,3 +2413,31 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
     - trước khi sửa, console báo `C.ivStateReviewReason is not a function`;
     - sau khi sửa: chọn đáp án hiện "Đúng · Chính xác!"; nút Hỏi AI gắn ngữ cảnh đoạn; AI trả lời thật kèm gợi ý; cả 33 bài đều vẽ khung chat và gắn handler; console sạch.
 - **Vận hành:** chỉ đổi `js/`, 8777 phục vụ `no-store` nên chỉ cần F5.
+
+## Nút "Ôn chủ đề" và "Ôn lại cả bài": tự chọn phần muốn ôn, kể cả câu chưa đến hạn (2026-12-07)
+- **Lý do:** người dùng hỏi có tự chọn bài để ôn trong phần phỏng vấn C++ được không. Trước đây chỉ ôn được câu đến hạn hoặc còn yếu (Ôn tập, `on-bai:<id>`), hoặc bấm từng câu ở trang bài. Người dùng duyệt "Thêm 2 nút".
+- **`js/core.js`:**
+  - Topic mới `'on-cd:<id chủ đề>'` (`CV_TOPIC_REVIEW`) và `'on-ca-bai:<id bài>'` (`LT_DRILL_ALL`, `ltParseTopic` trả `mode: 'all'`).
+  - `cvTopicReviewBase` trả id chủ đề gốc; `cvIsFullReview` nhận cả hai topic mới; `cvDrillTrack`, `cvTopicCards` và `cvFreshCount` (luôn 0) hiểu `on-cd:`.
+  - `ivFullReviewOrder` chỉ lấy câu đã luyện, xếp: chưa làm hôm nay trước, rồi điểm lần trước thấp, hộp thấp, hạn gần. `cvDrillPick` (on-cd) và `ltDrillPick` (mode `'all'`) dùng thứ tự này. `firstId` vẫn đứng đầu. Câu chưa luyện không vào lượt.
+  - `ivFullReviewStats` trả `{ practiced, leftToday }` cho nút "Ôn tiếp".
+  - `ivRecordAnswer` thêm cờ `noPromote`: câu **chưa đến hạn** trả lời 3–5 điểm thì giữ nguyên hộp và hạn ôn (ôn sớm không đẩy hộp lên; ôn 2 lần trong ngày không lên 2 bậc). Trả lời 1–2 điểm vẫn về Hộp 1. Câu đã đến hạn tính như thường.
+- **`js/app.js`, `css/app.css`:**
+  - Bảng "Luyện theo chủ đề" (cả bộ CV lẫn C++ & JD): mỗi dòng thêm nút **Ôn**, khóa khi chủ đề chưa luyện câu nào. Cột nút 128 → 200px; ở ≤ 560px hàng nút xuống dòng riêng (trước đó 3 nút đè lên số "Ôn: n").
+  - Trang bài Lý thuyết: thêm nút **Ôn lại cả bài (n câu)** cạnh "Ôn n câu cần ôn".
+  - Màn Luyện: tiêu đề "Ôn chủ đề: …" / "Ôn lại cả bài: …"; link Đọc lý thuyết của chủ đề gốc; màn rỗng mời Luyện câu mới; màn xong lượt có nút "Ôn tiếp (còn n câu chưa ôn hôm nay)" và ghi chú lượt ôn tự chọn giữ hộp.
+  - `cvDrillRecord(…, opts)` truyền `noPromote` khi lượt là ôn tự chọn.
+- **Test:**
+  - `tests/cv-interview.test.js`: 2 test (thứ tự và lọc của `on-cd`; `noPromote`).
+  - `tests/ly-thuyet.test.js`: `ltDrillPick` mode `'all'`, `ltParseTopic` `on-ca-bai:`.
+- **Kiểm tra:**
+  - 38/38 file `tests/*.js` 0 dòng `✗`; `check-content` đạt.
+  - Server thử 8791 với bản sao dữ liệu thật:
+    - nút Ôn bật/khóa đúng theo số câu đã luyện;
+    - Ôn chủ đề Con trỏ ra 5 câu đúng thứ tự điểm thấp trước;
+    - Ôn lại cả bài con-tro ra 5 câu;
+    - bài hoặc chủ đề chưa luyện hiện màn mời Luyện;
+    - 375px không đè chữ, không tràn;
+    - console sạch.
+  - Chưa chấm thật bằng AI trong lượt ôn tự chọn: phần giữ hộp mới kiểm bằng unit test.
+- **Vận hành:** chỉ đổi `js/`, `css/`; 8777 chỉ cần F5.

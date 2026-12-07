@@ -8620,7 +8620,7 @@ pre.rn-q-code code {
 }
 .cvd-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 76px 64px 64px 128px;
+  grid-template-columns: minmax(0, 1fr) 76px 64px 64px 200px;
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
@@ -9080,6 +9080,12 @@ pre.rn-q-code code {
     content: attr(data-l) ": ";
     color: var(--muted);
     font-size: .76rem;
+  }
+  /* 3 nút Đọc / Luyện / Ôn xuống dòng riêng, không đè lên số Luyện / TB / Ôn */
+  .cvd-row .cvd-btns {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
   .cvd-q-text {
     font-size: 1.08rem;

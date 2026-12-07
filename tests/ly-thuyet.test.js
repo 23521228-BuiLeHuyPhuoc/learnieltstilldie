@@ -125,6 +125,18 @@ t('ltCardStats và ltDrillPick chọn đúng thẻ mới / thẻ đến hạn v�
   assert.deepStrictEqual(C.ltDrillPick(cards, concepts, ['c1', 'c2', 'c3', 'c4'], 'new', 5, k), ['c4']);
   assert.deepStrictEqual(C.ltDrillPick(cards, concepts, ['c1', 'c2', 'c3', 'c4'], 'on', 5, k), ['c3', 'c2']);
   assert.deepStrictEqual(C.ltDrillPick(cards, concepts, ['c1', 'c2', 'c3', 'c4'], 'on', 5, k, 'c2'), ['c2', 'c3']);
+  // Ôn lại cả bài (7/12): mọi câu đã luyện kể cả câu vững chưa đến hạn; điểm thấp trước, câu làm hôm nay cuối, không lấy câu mới
+  assert.deepStrictEqual(C.ltDrillPick(cards, concepts, ['c1', 'c2', 'c3', 'c4'], 'all', 5, k), ['c3', 'c1', 'c2']);
+  assert.deepStrictEqual(C.ltDrillPick(cards, concepts, ['c1', 'c2', 'c3', 'c4'], 'all', 5, k, 'c1'), ['c1', 'c3', 'c2']);
+  assert.deepStrictEqual(C.ltDrillPick(cards, {}, ['c1', 'c2'], 'all', 5, k), []);
+});
+
+t('ltParseTopic nhận on-ca-bai:<id> là Ôn lại cả bài (track cpp)', () => {
+  assert.strictEqual(C.LT_DRILL_ALL, 'on-ca-bai:');
+  assert.deepStrictEqual(C.ltParseTopic('on-ca-bai:con-tro'), { mode: 'all', lessonId: 'con-tro' });
+  assert.strictEqual(C.ltParseTopic('on-ca-bai:../x'), null);
+  assert.strictEqual(C.cvDrillTrack('on-ca-bai:con-tro'), 'cpp');
+  assert.ok(C.cvIsFullReview('on-ca-bai:con-tro'));
 });
 
 t('server/ly-thuyet.js: bắt đúng các lỗi schema và lỗi độ phủ', () => {

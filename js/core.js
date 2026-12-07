@@ -1917,6 +1917,10 @@
     let box = firstTime ? 1 : prev.box;
     if (sc >= 4) box = firstTime ? 2 : Math.min(5, box + 1);
     else if (sc <= 2) box = 1;
+    // Ôn tự chọn (nút Ôn chủ đề / Ôn lại cả bài) câu chưa đến hạn: trả lời tốt không lên hộp và giữ hạn cũ
+    // (ôn sớm chưa chứng tỏ nhớ lâu, ôn 2 lần trong ngày không được đẩy 2 bậc); trả lời kém vẫn về Hộp 1.
+    const keepSlot = !!r.noPromote && !firstTime && prev.due > k && sc >= 3;
+    if (keepSlot) box = prev.box;
     let misses = prev ? prev.misses.slice() : [];
     const thieu = String(r.missing || '').replace(/\s+/g, ' ').trim();
     const coThieu = thieu && !KHONG_THIEU.test(thieu);
@@ -1930,7 +1934,7 @@
       day: k,
       asked: k,
       box,
-      due: addDays(k, IV_BOX_DAYS[box]),
+      due: keepSlot ? prev.due : addDays(k, IV_BOX_DAYS[box]),
       topStep: sc >= 3 ? Math.max(prev ? prev.topStep : 0, step) : (prev ? prev.topStep : 0),
       misses,
       hoiLai: sc >= 4 ? [] : (prev ? prev.hoiLai : []),
@@ -8498,18 +8502,55 @@
   function cvTopicById(id) {
     return CV_TOPICS.find(t => t.id === id) || null;
   }
+  // Ôn chủ đề tự chọn (7/12): 'on-cd:<id chủ đề>' hỏi lại mọi câu đã luyện của chủ đề, kể cả câu chưa đến hạn.
+  const CV_TOPIC_REVIEW = 'on-cd:';
+  function cvTopicReviewBase(topicId) {
+    const s = typeof topicId === 'string' ? topicId : '';
+    const id = s.startsWith(CV_TOPIC_REVIEW) ? s.slice(CV_TOPIC_REVIEW.length) : '';
+    return id && cvTopicById(id) ? id : '';
+  }
+  // Lượt ôn tự chọn: Ôn chủ đề ('on-cd:<id>') hoặc Ôn lại cả bài lý thuyết ('on-ca-bai:<id>')
+  function cvIsFullReview(topicId) {
+    if (cvTopicReviewBase(topicId)) return true;
+    const lt = ltParseTopic(topicId);
+    return !!(lt && lt.mode === 'all');
+  }
+  // Thứ tự câu của lượt ôn tự chọn: chỉ câu đã luyện; chưa làm hôm nay trước, rồi điểm lần trước thấp, hộp thấp, hạn gần.
+  function ivFullReviewOrder(pool, cmap, k) {
+    return (Array.isArray(pool) ? pool : [])
+      .map((c, i) => ({ c, i, st: c ? ivCardState(cmap[c.id], k) : null }))
+      .filter(x => x.st && x.st.n)
+      .sort((a, b) => ((a.st.day === k) - (b.st.day === k)) || (a.st.last - b.st.last) || (a.st.box - b.st.box) ||
+        (a.st.due < b.st.due ? -1 : a.st.due > b.st.due ? 1 : 0) || (a.i - b.i))
+      .map(x => x.c);
+  }
+  // Số câu đã luyện trong danh sách thẻ và số câu chưa ôn hôm nay (cho nút "Ôn tiếp" sau một lượt ôn tự chọn)
+  function ivFullReviewStats(cardList, concepts, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    let practiced = 0, leftToday = 0;
+    (Array.isArray(cardList) ? cardList : []).forEach(c => {
+      const st = c ? ivCardState(cmap[c.id], k) : null;
+      if (st && st.n) { practiced++; if (st.day !== k) leftToday++; }
+    });
+    return { practiced, leftToday };
+  }
   function cvTopicOfCard(cardId) {
     const id = String(cardId || '');
     return CV_TOPICS.find(t => id.startsWith(t.prefix)) || null;
   }
   // Track thẻ của một lượt luyện: 'cpp' (trộn C++ hoặc một chủ đề C++) hay 'cv'
   function cvDrillTrack(topicId) {
+    const base = cvTopicReviewBase(topicId);
+    if (base) return cvTopicTrack(cvTopicById(base));
     if (topicId === CV_DRILL_CPP || topicId === CV_REVIEW_CPP || ltParseTopic(topicId)) return 'cpp';
     if (topicId === CV_DRILL_ALL || topicId === CV_REVIEW_CV) return 'cv';
     return cvTopicTrack(cvTopicById(topicId));
   }
   // Thẻ của một chủ đề; 'all'/'on-cv' = mọi thẻ cv thuộc một chủ đề CV, 'cpp'/'on-cpp' = mọi thẻ cpp thuộc một chủ đề C++. Chủ đề lạ trả [].
   function cvTopicCards(cards, topicId) {
+    const base = cvTopicReviewBase(topicId);
+    if (base) return cvTopicCards(cards, base);
     const list = (Array.isArray(cards) ? cards : []).filter(c => c && c.id);
     if (cvIsMix(topicId)) {
       const tr = cvDrillTrack(topicId);
@@ -8566,6 +8607,11 @@
     const seen = new Set();
     const add = c => { if (out.length < want && c && !seen.has(c.id)) { seen.add(c.id); out.push(c.id); } };
     if (firstId) add(pool.find(c => c.id === firstId));
+    // Ôn chủ đề tự chọn (on-cd:<id>): mọi câu đã luyện của chủ đề, kể cả chưa đến hạn (điểm thấp trước)
+    if (cvTopicReviewBase(topicId)) {
+      ivFullReviewOrder(pool, cmap, k).forEach(add);
+      return out;
+    }
     // Lượt Ôn tập (on-cv / on-cpp): chỉ câu trong hộp đến hạn hoặc còn yếu, câu chưa làm hôm nay trước
     if (cvIsReview(topicId)) {
       const review = ivReviewList(pool, cmap, track, k);
@@ -8588,7 +8634,7 @@
   function cvFreshCount(cards, concepts, topicId, today) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
-    if (cvIsReview(topicId)) return 0;
+    if (cvIsReview(topicId) || cvTopicReviewBase(topicId)) return 0;
     return cvTopicCards(cards, topicId).filter(c => { const st = ivCardState(cmap[c.id], k); return !st || !st.n; }).length;
   }
   // Ghi một câu đã chấm vào nhật ký luyện thẻ CV (đếm theo ngày, giữ 60 ngày gần nhất).
@@ -8608,14 +8654,16 @@
   // S.lyThuyet = { lessons: { [id]: { opened, read, quiz: { correct, total, wrong, day }, srs } }, chat: { [id]: [{ role, text, sec }] } }
   const LT_DRILL_NEW = 'bai:';
   const LT_DRILL_ON = 'on-bai:';
+  const LT_DRILL_ALL = 'on-ca-bai:';   // Ôn lại cả bài: mọi câu đã luyện của bài, kể cả chưa đến hạn (7/12)
   const LT_CHAT_MAX = 20;
   const ltIdOk = id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(id);
-  // 'bai:con-tro' → { mode: 'new', lessonId: 'con-tro' }; 'on-bai:con-tro' → { mode: 'on', … }; còn lại null
+  // 'bai:con-tro' → { mode: 'new', lessonId: 'con-tro' }; 'on-bai:con-tro' → { mode: 'on', … };
+  // 'on-ca-bai:con-tro' → { mode: 'all', … }; còn lại null
   function ltParseTopic(topicId) {
     const s = typeof topicId === 'string' ? topicId : '';
-    const on = s.startsWith(LT_DRILL_ON);
-    const id = on ? s.slice(LT_DRILL_ON.length) : s.startsWith(LT_DRILL_NEW) ? s.slice(LT_DRILL_NEW.length) : '';
-    return ltIdOk(id) ? { mode: on ? 'on' : 'new', lessonId: id } : null;
+    const mode = s.startsWith(LT_DRILL_ALL) ? 'all' : s.startsWith(LT_DRILL_ON) ? 'on' : s.startsWith(LT_DRILL_NEW) ? 'new' : '';
+    const id = mode ? s.slice((mode === 'all' ? LT_DRILL_ALL : mode === 'on' ? LT_DRILL_ON : LT_DRILL_NEW).length) : '';
+    return ltIdOk(id) ? { mode, lessonId: id } : null;
   }
   function blankLyThuyet() { return { lessons: {}, chat: {} }; }
   function normalizeLyThuyet(raw) {
@@ -8755,6 +8803,10 @@
     const seen = new Set();
     const add = c => { if (out.length < want && c && !seen.has(c.id)) { seen.add(c.id); out.push(c.id); } };
     if (firstId) add(pool.find(c => c.id === firstId));
+    if (mode === 'all') {
+      ivFullReviewOrder(pool, cmap, k).forEach(add);
+      return out;
+    }
     if (mode === 'on') {
       const list = pool.map(c => ({ c, st: ivCardState(cmap[c.id], k) })).filter(x => ivStateReviewReason(x.st, k));
       list.filter(x => x.st.day !== k).forEach(x => add(x.c));
@@ -9014,8 +9066,8 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus, focusTechPending, ivPlanIsTopics,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
-    LT_DRILL_NEW, LT_DRILL_ON, LT_CHAT_MAX, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
-    CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
+    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
+    CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, CV_TOPIC_REVIEW, cvTopicReviewBase, cvIsFullReview, ivFullReviewStats, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;

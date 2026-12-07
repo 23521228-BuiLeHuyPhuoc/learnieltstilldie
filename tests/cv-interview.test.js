@@ -406,6 +406,66 @@ t('cvDrillPick lượt Ôn tập: chỉ lấy thẻ cần ôn (chưa làm hôm n
   assert.ok(C.cvIsReview('on-cv') && C.cvIsReview('on-cpp') && !C.cvIsReview('cpp') && !C.cvIsReview('all'));
 });
 
+// 7/12: người học muốn tự chọn chủ đề / bài để ôn, kể cả câu chưa đến hạn (nút "Ôn chủ đề", "Ôn lại cả bài")
+t('Ôn chủ đề (on-cd:<id>): mọi câu đã luyện của chủ đề kể cả chưa đến hạn, điểm thấp trước, câu làm hôm nay xếp cuối', () => {
+  const k = '2026-12-07';
+  const cards = [
+    { id: 'cpp-ptr-a', track: 'cpp' }, { id: 'cpp-ptr-b', track: 'cpp' }, { id: 'cpp-ptr-c', track: 'cpp' },
+    { id: 'cpp-ptr-d', track: 'cpp' }, { id: 'cpp-ptr-new', track: 'cpp' }, { id: 'cpp-mem-a', track: 'cpp' },
+  ];
+  const concepts = {
+    'cpp-ptr-a': { n: 2, last: 5, box: 4, day: '2026-12-01', due: '2026-12-15' },   // vững, chưa đến hạn
+    'cpp-ptr-b': { n: 1, last: 3, box: 2, day: '2026-12-05', due: '2026-12-08' },   // chưa đến hạn
+    'cpp-ptr-c': { n: 1, last: 2, box: 1, day: k, asked: k, due: '2026-12-08' },     // vừa sai hôm nay
+    'cpp-ptr-d': { n: 3, last: 3, box: 3, day: '2026-12-02', due: '2026-12-09' },
+    'cpp-mem-a': { n: 1, last: 1, box: 1, day: '2026-12-01', due: '2026-12-02' },   // chủ đề khác
+  };
+  assert.strictEqual(C.CV_TOPIC_REVIEW, 'on-cd:');
+  assert.strictEqual(C.cvTopicReviewBase('on-cd:cpp-ptr'), 'cpp-ptr');
+  assert.strictEqual(C.cvTopicReviewBase('on-cd:khong-co'), '');
+  assert.strictEqual(C.cvTopicReviewBase('cpp-ptr'), '');
+  assert.ok(C.cvIsFullReview('on-cd:cpp-ptr') && C.cvIsFullReview('on-ca-bai:con-tro'));
+  assert.ok(!C.cvIsFullReview('on-cpp') && !C.cvIsFullReview('cpp-ptr') && !C.cvIsFullReview('on-bai:con-tro'));
+  assert.strictEqual(C.cvDrillTrack('on-cd:cpp-ptr'), 'cpp');
+  assert.strictEqual(C.cvDrillTrack('on-cd:copypro'), 'cv');
+  assert.deepStrictEqual(C.cvTopicCards(cards, 'on-cd:cpp-ptr').map(c => c.id), ['cpp-ptr-a', 'cpp-ptr-b', 'cpp-ptr-c', 'cpp-ptr-d', 'cpp-ptr-new']);
+  assert.strictEqual(C.cvFreshCount(cards, concepts, 'on-cd:cpp-ptr', k), 0);
+  // b và d cùng 3 điểm: hộp thấp trước; a (5 điểm) sau; c làm hôm nay nên cuối; câu chưa luyện không vào
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'on-cd:cpp-ptr', 5, k), ['cpp-ptr-b', 'cpp-ptr-d', 'cpp-ptr-a', 'cpp-ptr-c']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'on-cd:cpp-ptr', 2, k), ['cpp-ptr-b', 'cpp-ptr-d']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'on-cd:cpp-ptr', 5, k, 'cpp-ptr-a'), ['cpp-ptr-a', 'cpp-ptr-b', 'cpp-ptr-d', 'cpp-ptr-c']);
+  assert.deepStrictEqual(C.cvDrillPick(cards, {}, 'on-cd:cpp-ptr', 5, k), [], 'chưa luyện câu nào thì lượt rỗng');
+  assert.deepStrictEqual(C.cvDrillPick(cards, concepts, 'on-cd:khong-co', 5, k), []);
+  // Còn bao nhiêu câu đã luyện chưa ôn hôm nay (cho nút "Ôn tiếp")
+  assert.deepStrictEqual(C.ivFullReviewStats(C.cvTopicCards(cards, 'on-cd:cpp-ptr'), concepts, k), { practiced: 4, leftToday: 3 });
+  assert.deepStrictEqual(C.ivFullReviewStats([], concepts, k), { practiced: 0, leftToday: 0 });
+});
+
+t('ivRecordAnswer noPromote: ôn sớm câu chưa đến hạn không lên hộp, trả lời kém vẫn về Hộp 1, câu đến hạn tính như thường', () => {
+  const k = '2026-12-07';
+  const notDue = { n: 2, sum: 8, last: 4, box: 3, day: '2026-12-03', due: '2026-12-10' };
+  const good = C.ivRecordAnswer(notDue, { score: 5, step: 1, noPromote: true }, k);
+  assert.strictEqual(good.box, 3);
+  assert.strictEqual(good.due, '2026-12-10');
+  assert.strictEqual(good.n, 3);
+  assert.strictEqual(good.last, 5);
+  assert.strictEqual(good.day, k);
+  const mid = C.ivRecordAnswer(notDue, { score: 3, step: 1, noPromote: true }, k);
+  assert.strictEqual(mid.box, 3);
+  assert.strictEqual(mid.due, '2026-12-10');
+  const bad = C.ivRecordAnswer(notDue, { score: 2, step: 1, noPromote: true }, k);
+  assert.strictEqual(bad.box, 1);
+  assert.strictEqual(bad.due, '2026-12-08');
+  // Ôn lại 2 lần trong ngày không đẩy hộp lên 2 bậc
+  const twice = C.ivRecordAnswer(good, { score: 5, step: 1, noPromote: true }, k);
+  assert.strictEqual(twice.box, 3);
+  // Câu đến hạn: lên hộp như thường
+  const dueCard = { n: 2, sum: 8, last: 4, box: 3, day: '2026-11-30', due: '2026-12-07' };
+  assert.strictEqual(C.ivRecordAnswer(dueCard, { score: 5, step: 1, noPromote: true }, k).box, 4);
+  // Không có cờ: giữ hành vi cũ
+  assert.strictEqual(C.ivRecordAnswer(notDue, { score: 5, step: 1 }, k).box, 4);
+});
+
 t('cvDrillNote: đếm câu đã chấm theo ngày, giữ 60 ngày, bỏ khóa hỏng', () => {
   assert.deepStrictEqual(C.cvDrillNote(null, '2026-12-03'), { days: { '2026-12-03': 1 } });
   assert.deepStrictEqual(C.cvDrillNote({ days: { '2026-12-03': 2, rac: 9 } }, '2026-12-03'), { days: { '2026-12-03': 3 } });

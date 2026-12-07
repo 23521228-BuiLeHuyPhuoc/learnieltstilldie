@@ -21087,6 +21087,7 @@
             <span class="spacer"></span>
             ${cs.fresh > 0 ? `<a class="btn sm primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(C.LT_DRILL_NEW + lesson.id)}&new=1">${I('play')}Luyện ${Math.min(cs.fresh, CV_DRILL_N)} câu mới (${cs.fresh})</a>` : ''}
             ${cs.due > 0 ? `<a class="btn sm" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(C.LT_DRILL_ON + lesson.id)}&new=1">${I('rotate-ccw')}Ôn ${cs.due} câu cần ôn</a>` : ''}
+            ${cs.practiced > 0 ? `<a class="btn sm ghost" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(C.LT_DRILL_ALL + lesson.id)}&new=1" title="Hỏi lại cả ${cs.practiced} câu đã luyện của bài, kể cả câu chưa đến hạn (câu điểm thấp trước)">${I('rotate-ccw')}Ôn lại cả bài (${cs.practiced} câu)</a>` : ''}
           </div>
         </div>
         ${rows ? `<div class="card" style="margin-top:10px">${rows}</div>` : ''}`;
@@ -23096,8 +23097,10 @@
     const ltMeta = C.ltParseTopic(topicId);
     if (ltMeta) {
       const meta = ltMetaOf(ltMeta.lessonId);
-      return (ltMeta.mode === 'on' ? 'Ôn lý thuyết: ' : 'Bài lý thuyết: ') + (meta ? meta.title : ltMeta.lessonId);
+      return (ltMeta.mode === 'all' ? 'Ôn lại cả bài: ' : ltMeta.mode === 'on' ? 'Ôn lý thuyết: ' : 'Bài lý thuyết: ') + (meta ? meta.title : ltMeta.lessonId);
     }
+    const reviewBase = C.cvTopicReviewBase(topicId);
+    if (reviewBase) return 'Ôn chủ đề: ' + C.cvTopicById(reviewBase).title;
     if (topicId === C.CV_DRILL_ALL) return C.CV_ONLY_PROJECTS ? 'Trộn các dự án trong CV' : 'Trộn các chủ đề CV';
     if (topicId === C.CV_DRILL_CPP) return 'Trộn các chủ đề C++ & JD Endava';
     if (topicId === C.CV_REVIEW_CV) return 'Ôn tập CV';
@@ -23107,7 +23110,7 @@
   }
   // Chủ đề hợp lệ của tab: CV_TOPICS, trộn 'all'/'cpp', Ôn tập 'on-cv'/'on-cpp', hoặc 'bai:<id>'/'on-bai:<id>'
   const cvTopicOk = id => {
-    if (id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || C.cvIsReview(id) || !!C.cvTopicById(id)) return true;
+    if (id === C.CV_DRILL_ALL || id === C.CV_DRILL_CPP || C.cvIsReview(id) || !!C.cvTopicById(id) || !!C.cvTopicReviewBase(id)) return true;
     const ltMeta = C.ltParseTopic(id);
     return !!(ltMeta && ltMetaOf(ltMeta.lessonId));
   };
@@ -23298,6 +23301,9 @@
           ${t.practiced < t.total
             ? `<a class="btn sm cvd-btn" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(t.id)}&new=1" title="Luyện câu chưa luyện của chủ đề">Luyện</a>`
             : '<button type="button" class="btn sm cvd-btn" disabled title="Đã luyện hết câu mới; câu đã luyện ôn ở phần Ôn tập">Hết câu mới</button>'}
+          ${t.practiced
+            ? `<a class="btn sm cvd-btn" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(C.CV_TOPIC_REVIEW + t.id)}&new=1" title="Ôn lại ${t.practiced} câu đã luyện của chủ đề, kể cả câu chưa đến hạn (câu điểm thấp trước)">Ôn</a>`
+            : '<button type="button" class="btn sm cvd-btn" disabled title="Chưa luyện câu nào của chủ đề này">Ôn</button>'}
         </span>
       </div>`;
     }).join('');
@@ -23385,10 +23391,11 @@
   }
 
   // Ghi một câu đã chấm (hoặc bỏ qua) vào lịch ôn của thẻ
-  function cvDrillRecord(it, score, missing, graded) {
+  // opts.noPromote: lượt ôn tự chọn (Ôn chủ đề / Ôn lại cả bài), câu chưa đến hạn trả lời tốt không lên hộp
+  function cvDrillRecord(it, score, missing, graded, opts) {
     const k = today();
     const wasReview = C.ivCountsAsReview(S.concepts[it.cardId], k);
-    S.concepts[it.cardId] = C.ivRecordAnswer(S.concepts[it.cardId], { score, step: 1, missing }, k);
+    S.concepts[it.cardId] = C.ivRecordAnswer(S.concepts[it.cardId], { score, step: 1, missing, noPromote: !!(opts && opts.noPromote) }, k);
     if (Number(score) >= 4 && S.studyPlan && Array.isArray(S.studyPlan.conceptBoost)) {
       S.studyPlan.conceptBoost = S.studyPlan.conceptBoost.filter(b => b.cardId !== it.cardId);
     }
@@ -23447,7 +23454,7 @@
       const r = await runAI('grade_cv_answer', { card, answer, lang: it.lang });
       it.busy = false;
       it.result = r;
-      cvDrillRecord(it, r.score, (r.missing || []).join('; '), true);
+      cvDrillRecord(it, r.score, (r.missing || []).join('; '), true, { noPromote: C.cvIsFullReview(sess.topic) });
       gain(C.XP.interview_q, 'luyện thẻ CV');
       if (r.score >= 4 && cvDrillLive.sess === sess && sess.items.every(x => x.result || x.skipped) && sess.items.every(x => !x.result || x.result.score >= 4)) celebrate();
     } catch (e) {
@@ -23558,12 +23565,22 @@
     // Bỏ &new=1 (và &first=) khỏi địa chỉ để F5 hay quay lại không tạo lượt mới
     if (q.get('new') === '1') { try { history.replaceState(null, '', '#/phong-van-cv/luyen?topic=' + encodeURIComponent(topic)); } catch (e) { /* bỏ qua */ } }
     const ltMeta = C.ltParseTopic(topic);
+    const reviewBase = C.cvTopicReviewBase(topic);
+    const readTopic = reviewBase || (C.cvTopicById(topic) ? topic : '');
     const backBar = ltMeta
       ? `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltMeta.lessonId)}">${I('chevron-left')}<span>Về bài lý thuyết</span></a><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet"><span>Lý thuyết C++</span></a></div>`
-      : `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a>${C.cvTopicById(topic) ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(topic)}">${I('book-open')}<span>Đọc lý thuyết</span></a>` : ''}</div>`;
+      : `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a>${readTopic ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(readTopic)}">${I('book-open')}<span>Đọc lý thuyết</span></a>` : ''}</div>`;
+    // Lượt ôn tự chọn (Ôn chủ đề 'on-cd:<id>' / Ôn lại cả bài 'on-ca-bai:<id>'): hỏi lại câu đã luyện kể cả chưa đến hạn
+    const isFullReview = C.cvIsFullReview(topic);
     const isReview = C.cvIsReview(topic) || !!(ltMeta && ltMeta.mode === 'on');
     const isMix = isReview || topic === C.CV_DRILL_ALL || topic === C.CV_DRILL_CPP || !!ltMeta;
     const isCpp = C.cvDrillTrack(topic) === 'cpp';
+    if (!sess && isFullReview) {
+      const learnHref = '#/phong-van-cv/luyen?topic=' + encodeURIComponent(ltMeta ? C.LT_DRILL_NEW + ltMeta.lessonId : reviewBase) + '&new=1';
+      const backHref = ltMeta ? '#/phong-van-cv/ly-thuyet/' + encodeURIComponent(ltMeta.lessonId) : '#/phong-van-cv';
+      view.innerHTML = page(`${backBar}<div class="card card-pad empty">Bạn chưa luyện câu nào của <b>${esc(cvTopicTitle(ltMeta ? C.LT_DRILL_NEW + ltMeta.lessonId : reviewBase))}</b>. Bấm Luyện để làm câu mới trước, câu đã luyện mới ôn lại được.<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn primary" href="${learnHref}">${I('play')}<span>Luyện câu mới</span></a><a class="btn" href="${backHref}">${ltMeta ? 'Về bài lý thuyết' : 'Về Phỏng vấn theo CV'}</a></div></div>`);
+      return;
+    }
     if (!sess) {
       const noItemMsg = ltMeta
         ? (isReview ? 'Không còn câu nào cần ôn trong bài này.' : cvNoFreshHtml(topic))
@@ -23627,7 +23644,14 @@
         const conOn = isReview
           ? (ltLessonMeta ? C.ltCardStats(ltLessonMeta.cards, CARDS.cards, S.concepts, kd).due : C.cvReviewList(CARDS.cards, S.concepts, C.cvDrillTrack(s.topic), kd).length)
           : 0;
-        const nextBtn = isReview
+        const fullStats = isFullReview
+          ? C.ivFullReviewStats(ltLessonMeta ? (CARDS.cards || []).filter(c => c && ltLessonMeta.cards.includes(c.id)) : C.cvTopicCards(CARDS.cards, s.topic), S.concepts, kd)
+          : null;
+        const nextBtn = fullStats
+          ? (fullStats.leftToday
+            ? `<a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('rotate-ccw')}<span>Ôn tiếp (còn ${fullStats.leftToday} câu chưa ôn hôm nay)</span></a>`
+            : `<span class="badge ok">Đã ôn hết ${fullStats.practiced} câu đã luyện hôm nay</span>`)
+          : isReview
           ? (conOn ? `<a class="btn primary" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(s.topic)}&new=1">${I('rotate-ccw')}<span>Ôn tiếp (còn ${conOn} câu cần ôn)</span></a>` : '<span class="badge ok">Đã ôn hết câu cần ôn</span>')
           : (() => {
             const conMoi = ltLessonMeta ? C.ltCardStats(ltLessonMeta.cards, CARDS.cards, S.concepts, kd).fresh : C.cvFreshCount(CARDS.cards, S.concepts, s.topic, kd);
@@ -23639,7 +23663,9 @@
         view.innerHTML = page(`${head}
           <div class="card card-pad cvd-done">
             <h3>Xong ${total} câu${graded.length ? ` · điểm TB ${avg.toFixed(1)}/5` : ''}</h3>
-            <p class="small muted">Câu 4–5 điểm lên một hộp và giãn lịch ôn; câu 1–2 điểm về Hộp 1 và quay lại ngày mai (hoặc ngay khi bạn bấm Ôn tập).</p>
+            <p class="small muted">${isFullReview
+              ? 'Lượt ôn tự chọn: câu chưa đến hạn trả lời 3–5 điểm giữ nguyên hộp và lịch ôn; câu 1–2 điểm về Hộp 1 và quay lại ngày mai. Câu đã đến hạn tính như lượt Ôn thường.'
+              : 'Câu 4–5 điểm lên một hộp và giãn lịch ôn; câu 1–2 điểm về Hộp 1 và quay lại ngày mai (hoặc ngay khi bạn bấm Ôn tập).'}</p>
             <div class="row" style="gap:8px;flex-wrap:wrap">
               ${nextBtn}
               ${ltMetaDone ? `<a class="btn ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltMetaDone.lessonId)}">Về bài lý thuyết</a>` : '<a class="btn ghost" href="#/phong-van-cv">Về Phỏng vấn theo CV</a>'}
