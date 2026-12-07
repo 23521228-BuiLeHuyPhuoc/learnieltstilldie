@@ -33,7 +33,7 @@
   --shadow: 0 1px 3px rgba(9, 9, 11, .05), 0 8px 24px -12px rgba(9, 9, 11, .08);
   --ease: cubic-bezier(.4, 0, .2, 1);
   --sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -316,6 +316,13 @@ textarea.answer.text { font-family: var(--sans); font-size: .95rem; }
 .history { display: table; }
 .empty { padding: 36px 20px; text-align: center; color: var(--muted); }
 .empty .i { width: 28px; height: 28px; margin-bottom: 8px; color: var(--border-strong); }
+
+/* ---------- Hộp thoại ---------- */
+.dlg-wrap { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(9, 9, 11, .4); animation: fade .15s var(--ease); }
+.dlg-wrap[hidden] { display: none; }
+.dlg { width: min(420px, 100%); padding: 20px 22px; box-shadow: var(--shadow); }
+.dlg p { margin: 0 0 16px; color: var(--fg); }
+.dlg .row { justify-content: flex-end; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) { .notes-layout { grid-template-columns: 1fr; } .toc { display: none; } }
