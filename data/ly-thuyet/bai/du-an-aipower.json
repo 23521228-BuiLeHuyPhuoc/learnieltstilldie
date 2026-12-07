@@ -1,0 +1,488 @@
+{
+ "id": "du-an-aipower",
+ "part": "du-an",
+ "title": "Thực tập AIPOWER · Demand Planning: web dự báo nhu cầu cho doanh nghiệp",
+ "minutes": 40,
+ "hook": "Kỳ thực tập là kinh nghiệm làm dự án thật duy nhất trong CV, nên người phỏng vấn sẽ hỏi: hệ thống làm gì, bạn làm phần nào, khó ở đâu, học được gì. Bài này giải thích nghiệp vụ dự báo nhu cầu bằng lời dễ hiểu, vẽ kiến trúc hệ thống và tô xanh phần bạn tự làm. Bài cũng chỉ ra vài dòng CV đang ghi rộng hơn việc thật để bạn kể cho đúng.",
+ "goals": [
+  "Giải thích Demand Planning cho người ngoài ngành: Sell-in, Sell-out, Baseline, mùa vụ, Consensus, Adjustment, Scenario, MOI",
+  "Vẽ lại kiến trúc: React + TypeScript gọi REST API viết bằng Go, dữ liệu trong PostgreSQL, và chỉ đúng phần mình làm",
+  "Kể 4 việc chính: lưu vết phân bổ, tồn kho nhà phân phối và MOI, đưa Scenario lên Consensus/Adjustment mà không cộng hai lần, kiểm thử Baseline theo từng SKU",
+  "Trả lời các câu về yêu cầu chưa rõ, dữ liệu giả, bảng số liệu lớn, lưu vết thao tác, và nói đúng phạm vi việc mình làm"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Dự án này để làm gì?",
+   "md": "Khách hàng là **Tập đoàn Thiên Long** (sản xuất và phân phối văn phòng phẩm). Mỗi kỳ họ phải lập **kế hoạch nhu cầu**: tháng tới bán bao nhiêu, cần cung ứng bao nhiêu, nhà phân phối nên giữ bao nhiêu hàng trong kho.\n\nTrước đây việc này làm bằng nhiều file Excel: số bán vào, số bán ra, tồn kho nhà phân phối, chương trình khuyến mãi gom từ nhiều nguồn. Làm vậy tốn thời gian, dễ sai, và khi một con số đổi thì khó biết **ai sửa, lúc nào, vì sao**.\n\nAIPOWER phát triển một hệ thống Demand Planning tập trung **từ nền tảng có sẵn của công ty** rồi chỉnh theo nghiệp vụ của khách hàng:\n\n- Dự báo theo nhiều cấp: kênh, vùng, nhóm sản phẩm, đến từng SKU.\n- Tính dự báo nền (Baseline) từ lịch sử bán hàng.\n- Phân bổ số tổng xuống các cấp chi tiết theo tỷ trọng, và lưu vết mọi lần phân bổ hay ghi đè.\n- Quản lý nhiều chu kỳ, phiên bản, kịch bản; nhập và xuất Excel/CSV.\n\nDữ liệu từ hệ thống ERP của khách hàng chỉ nhận qua **file nhập định kỳ**, không nối API thời gian thực. Nhóm phát triển gồm 1 developer chính (mentor) và 3 thực tập sinh, họp với khách hàng 2 tuần một lần. Bạn thực tập từ 18/08 đến 18/10/2026, vị trí Intern Software Developer."
+  },
+  {
+   "type": "table",
+   "title": "Từ điển nghiệp vụ: nói sao cho người ngoài ngành hiểu",
+   "head": [
+    "Thuật ngữ",
+    "Nghĩa dễ hiểu",
+    "Ví dụ"
+   ],
+   "rows": [
+    [
+     "**Sell-in**",
+     "Hàng công ty bán **vào** nhà phân phối (NPP)",
+     "Công ty giao 1.000 hộp bút cho một NPP"
+    ],
+    [
+     "**Sell-out**",
+     "Hàng NPP bán **ra** cho cửa hàng, kênh bán",
+     "NPP bán được 800 hộp trong tháng"
+    ],
+    [
+     "**Tồn kho NPP, MOI**",
+     "Hàng còn trong kho NPP; MOI là số tháng lượng tồn đó đủ bán",
+     "Tồn 1.600 hộp, mỗi tháng bán 800 hộp → MOI = 2 tháng"
+    ],
+    [
+     "**Baseline**",
+     "Dự báo nền tính từ lịch sử bán, chưa cộng yếu tố nào",
+     "Trung bình 3 tháng gần nhất, hoặc cùng kỳ năm trước (SPLY)"
+    ],
+    [
+     "**Seasonal**",
+     "Hệ số mùa vụ theo từng tháng",
+     "Mùa tựu trường bán bút nhiều hơn các tháng khác"
+    ],
+    [
+     "**Marketing Activities**",
+     "Chương trình marketing làm nhu cầu tăng, chia nhóm Hàng bán (HB) và Khuyến mãi (KM)",
+     "Chương trình tặng kèm vở khi mua bút"
+    ],
+    [
+     "**Scenario**",
+     "Kịch bản \"nếu… thì…\" để thử trước khi quyết",
+     "Nếu tăng 10% thì số các tháng tới thành bao nhiêu?"
+    ],
+    [
+     "**Consensus Forecast**",
+     "Con số cuối cùng các phòng ban đã thống nhất; chỉ xem, không sửa thẳng",
+     "Số dùng để lên kế hoạch sản xuất và cung ứng"
+    ],
+    [
+     "**Adjustment**",
+     "Điều chỉnh tay của người lập kế hoạch, phải tách khỏi tác động tự động của Scenario",
+     "Sales biết có đơn lớn nên chỉnh tăng tháng 11"
+    ],
+    [
+     "**Cascade, Override**",
+     "Chia số tổng xuống từng cấp theo tỷ trọng; ghi đè tỷ trọng khi cần",
+     "Kênh A 60%, kênh B 40%, người dùng sửa thành 50/50"
+    ],
+    [
+     "**Supply Side**",
+     "Nhóm màn hình cung ứng: hết hàng phía bán (OOS Sale), hết hàng phía cung ứng (OOS Supply), nguồn cung (Supply)",
+     "Xem tháng nào thiếu hàng và vì sao"
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Giới thiệu kỳ thực tập trong 30 giây",
+   "en": "During my internship at AIPOWER, I worked on a demand planning web app for Thien Long, a large stationery company. Before, their planners used many Excel files to forecast sales and stock. Our system brings that work into one place. The frontend is React with TypeScript, and the backend is Go with PostgreSQL. I built business screens such as Seasonal, Marketing Activities, Consensus Forecast and Adjustment. On the backend, I worked on the allocation audit log, distributor inventory, and testing the baseline formulas.",
+   "vi": "Trong kỳ thực tập ở AIPOWER, tôi làm web dự báo nhu cầu cho Thiên Long, một công ty văn phòng phẩm lớn. Trước đây người lập kế hoạch dùng nhiều file Excel để dự báo bán hàng và tồn kho; hệ thống của chúng tôi gom việc đó về một chỗ. Frontend dùng React với TypeScript, backend dùng Go với PostgreSQL. Tôi làm các màn hình nghiệp vụ như Seasonal, Marketing Activities, Consensus Forecast và Adjustment. Ở backend, tôi làm phần lưu vết phân bổ, tồn kho nhà phân phối và kiểm thử công thức Baseline."
+  },
+  {
+   "type": "arch",
+   "title": "Sơ đồ kiến trúc hệ thống Demand Planning",
+   "layers": [
+    {
+     "name": "Người dùng",
+     "role": "Người lập kế hoạch và các phòng ban (bán hàng, marketing, kế hoạch, kho vận): xem và chỉnh dự báo, nhập dữ liệu từ Excel, thống nhất con số cuối.",
+     "down": "Trình duyệt"
+    },
+    {
+     "name": "Frontend · React + TypeScript",
+     "tech": [
+      "React",
+      "TypeScript",
+      "Vite",
+      "tsx (chạy test)"
+     ],
+     "role": "Màn hình nghiệp vụ chủ yếu là bảng số liệu lớn theo sản phẩm × tháng, kèm lịch, hộp thoại, bộ lọc, tô nổi bật ô. Giai đoạn đầu chỉ cần bàn giao giao diện nên một số dữ liệu tạm (bản nháp, trạng thái Scenario, lịch sử sửa thử) nằm ở localStorage.",
+     "boxes": [
+      {
+       "name": "Seasonal Sell-In / Sell-Out",
+       "mine": true,
+       "md": "Bảng hệ số mùa vụ theo tháng, sửa trong hộp thoại, dòng Total tự cộng từ các dòng dưới. Tháng 10 tách thành hai trang theo nguồn dữ liệu, thêm khung trang Convert Logic chờ công thức."
+      },
+      {
+       "name": "Marketing Activities",
+       "mine": true,
+       "md": "Ba nhóm xem All, HB, KM; hộp thoại sửa hoạt động gồm thông tin chung, số theo tháng và tệp đính kèm."
+      },
+      {
+       "name": "Supply Side",
+       "mine": true,
+       "md": "Chỉnh trên giao diện có sẵn: hộp thoại sửa, nhấp một lần và nhấp đúp trên bảng, chi tiết theo tháng."
+      },
+      {
+       "name": "Consensus Forecast + Adjustment",
+       "mine": true,
+       "md": "Hiện tác động Scenario lên ô và tô nổi bật ô bị đổi. Consensus chỉ xem; Adjustment cho chỉnh theo tháng (còn đang làm khi kết thúc thực tập)."
+      },
+      {
+       "name": "Tồn kho nhà phân phối",
+       "mine": true,
+       "md": "Bảng dạng cây NPP → SKU → kỳ, bộ lọc, thêm/sửa/xóa, import Excel có file mẫu, xem trước và kiểm tra trước khi lưu."
+      },
+      {
+       "name": "Dashboard, Scenario Forecast, các trang khác",
+       "md": "Mentor và các bạn khác làm. Bạn chỉ nối kết quả Scenario sang trang của mình."
+      }
+     ],
+     "down": "REST API (JSON)"
+    },
+    {
+     "name": "Backend · Go",
+     "tech": [
+      "Go",
+      "REST API"
+     ],
+     "role": "Chia lớp: handler nhận request → use case chứa nghiệp vụ → repository truy vấn database; entity/DTO là kiểu dữ liệu đi giữa các lớp.",
+     "boxes": [
+      {
+       "name": "Lưu vết phân bổ và ghi đè",
+       "mine": true,
+       "md": "Ghi lịch sử cho lần chạy phân bổ và lần ghi đè/khôi phục tỷ trọng, mỗi lần một phiên bản audit."
+      },
+      {
+       "name": "Tồn kho NPP và MOI",
+       "mine": true,
+       "md": "Mở rộng cấu trúc dữ liệu tồn kho, import tồn kho, tính tồn cuối và MOI theo cửa sổ 12 tháng."
+      },
+      {
+       "name": "Công thức Baseline",
+       "mine": true,
+       "md": "SPLY, 3 tháng, 12 tháng, 24 tháng, Combined. Bạn cùng một bạn thực tập khác rà soát và viết test."
+      },
+      {
+       "name": "API Marketing, mùa vụ Sell-Out",
+       "mine": true,
+       "md": "Lưu và xuất dữ liệu Marketing Activities; nguồn dữ liệu mùa vụ Sell-Out riêng."
+      },
+      {
+       "name": "Nền tảng có sẵn",
+       "md": "Phân bổ nhiều cấp, phiên bản, chu kỳ, kịch bản, nhập dữ liệu: phần AIPOWER đã có trước."
+      }
+     ],
+     "down": "SQL · migration"
+    },
+    {
+     "name": "Dữ liệu và quy trình nhóm",
+     "boxes": [
+      {
+       "name": "PostgreSQL",
+       "tech": [
+        "migration"
+       ],
+       "md": "Lưu dự báo, tồn kho, lịch sử thao tác. Đổi cấu trúc bảng đi qua migration."
+      },
+      {
+       "name": "File Excel / CSV",
+       "md": "Số bán hàng, tồn kho nhận qua file nhập định kỳ, chưa nối API thời gian thực."
+      },
+      {
+       "name": "GitLab",
+       "tech": [
+        "Git",
+        "Conventional Commits"
+       ],
+       "md": "Hai repository frontend và backend; commit theo feat, fix, refactor, test."
+      },
+      {
+       "name": "Kiểm tra trước khi giao",
+       "tech": [
+        "typecheck",
+        "Vite build",
+        "unit test",
+        "HTTP test"
+       ],
+       "md": "Frontend chạy typecheck, build và test; backend có unit test và HTTP test cho Baseline."
+      }
+     ]
+    }
+   ],
+   "md": "Đường đi của một con số: **database → công thức (Formula Engine) → API → giao diện**. Khi một con số trên màn hình có vẻ sai, bạn truy ngược đúng đường này chứ không đoán từ tên biến. Code cũ từng gọi cấp sản phẩm PH5 bằng nhãn \"Brand\", nên tên biến không đáng tin bằng dữ liệu."
+  },
+  {
+   "type": "flow",
+   "title": "Việc 1 · Lưu vết khi phân bổ và ghi đè forecast",
+   "nodes": [
+    {
+     "h": "Phân bổ từ trên xuống (Cascade)",
+     "who": "Hệ thống",
+     "md": "Số tổng của một cấp được chia xuống các cấp con theo tỷ trọng lịch sử."
+    },
+    {
+     "h": "Ghi đè hoặc khôi phục tỷ trọng",
+     "who": "Người lập kế hoạch",
+     "md": "Override tỷ trọng cho sát thực tế, hoặc Restore Original để về tỷ trọng gốc."
+    },
+    {
+     "h": "Ghi một bản lịch sử cho mỗi thao tác",
+     "who": "Backend · phần bạn làm",
+     "md": "Lưu dữ liệu đầu vào, tỷ trọng và giả định đã dùng, người chạy, thời điểm, chu kỳ (cycle), phiên bản (version). Mỗi lần tạo, sửa, xóa, ghi đè có một **phiên bản audit** riêng."
+    },
+    {
+     "h": "Xem chi tiết một lần chạy",
+     "who": "Frontend · phần bạn làm",
+     "md": "Cửa sổ chi tiết trên trang Data History: thông tin chung, tỷ trọng ghi đè đã áp dụng, giả định đi kèm. Bản thân trang Data History do bạn khác làm."
+    },
+    {
+     "h": "Sửa các ca lỗi",
+     "who": "Bạn",
+     "md": "Log không xuất hiện, bản ghi thiếu version, thiếu chi tiết của lần ghi đè."
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Việc 2 · Tồn kho nhà phân phối và MOI",
+   "nodes": [
+    {
+     "h": "Nhập dữ liệu",
+     "who": "Màn hình tồn kho",
+     "md": "Import Excel theo file mẫu hoặc nhập qua form; xem trước và kiểm tra dữ liệu trước khi lưu."
+    },
+    {
+     "h": "Tính tồn cuối",
+     "who": "Backend",
+     "md": "**Tồn cuối = Tồn đầu + Nhập (Sell-in) − Xuất (Sell-out)**, theo từng NPP và SKU."
+    },
+    {
+     "h": "Tính MOI",
+     "who": "Backend",
+     "md": "Sell-out bình quân = tổng Sell-out 12 tháng / 12. **MOI = Tồn cuối / Sell-out bình quân**. Cửa sổ 12 tháng có thể đi qua hai năm, ví dụ từ tháng 3 năm trước đến tháng 2 năm nay."
+    },
+    {
+     "h": "Không chia cho 0",
+     "who": "Backend",
+     "md": "Không đủ dữ liệu để tính thì trả trạng thái **thiếu dữ liệu**, không trả một con số sai."
+    },
+    {
+     "h": "Hiển thị",
+     "who": "Frontend",
+     "md": "Bảng dạng cây NPP → SKU → kỳ, mở/thu từng cấp, bộ lọc, thẻ số liệu tổng, thêm/sửa/xóa."
+    },
+    {
+     "h": "Chờ khách hàng chốt quy tắc",
+     "who": "Khách hàng",
+     "md": "Lấy nguồn Sell-out nào làm mẫu số, ngưỡng cảnh báo MOI, Min/Max, Safety Stock, Lead Time, MOQ còn chờ xác nhận. Vì vậy màn hình chạy trên **dữ liệu giả**, phần này xong khoảng 80%."
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Việc 3 · Đưa kết quả Scenario lên Consensus và Adjustment",
+   "nodes": [
+    {
+     "h": "Chạy kịch bản (Run)",
+     "who": "Trang Scenario · mentor làm",
+     "md": "Ví dụ: tăng forecast 10% cho một nhóm sản phẩm."
+    },
+    {
+     "h": "Yêu cầu hiển thị",
+     "who": "Consensus, Adjustment",
+     "md": "Tháng hiện tại và các tháng tới trong phạm vi phải đổi số; tháng đã qua giữ số thực tế; bấm Stop thì về giá trị nền. Trạng thái kịch bản tách theo người dùng và chu kỳ."
+    },
+    {
+     "h": "Lỗi tìm thấy khi khảo sát",
+     "who": "Bạn",
+     "md": "Chu kỳ giữa các trang bị lệch nên bấm Run không đổi số; thiếu dữ liệu forecast tương lai nên ô vẫn trống; và Adjustment nhận số từ Consensus rồi lại áp tác động thêm lần nữa, tức là **cộng 10% hai lần**."
+    },
+    {
+     "h": "Cách sửa",
+     "who": "Bạn",
+     "md": "Chuẩn hóa cách chọn chu kỳ, cho các màn hình **dùng chung một luồng tính**, tách tác động của Scenario khỏi điều chỉnh tay."
+    },
+    {
+     "h": "Tô nổi bật ô bị đổi",
+     "who": "Frontend",
+     "md": "Ô chịu tác động được tô màu ở cả hai trang để người dùng thấy ngay chỗ nào đã đổi."
+    },
+    {
+     "h": "Kiểm bằng dữ liệu giả",
+     "who": "Test",
+     "md": "Forecast giả có tính tất định: cùng một khóa luôn ra cùng một số, và không lấy số thực tế làm forecast. Ví dụ 1.000 → Run +10% → Consensus và Adjustment đều là 1.100 → Stop → 1.000. Bộ test 82 test đạt, typecheck và build đạt."
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Việc 4 · Kiểm thử công thức Baseline theo từng SKU",
+   "nodes": [
+    {
+     "h": "Hiểu các phương pháp",
+     "who": "Formula Engine",
+     "md": "SPLY (cùng kỳ năm trước), trung bình 3 tháng, 12 tháng, phương pháp 24 tháng, và Combined (kết hợp; công thức còn chờ xác nhận)."
+    },
+    {
+     "h": "Đổi cấu trúc sản phẩm",
+     "who": "Dự án",
+     "md": "Cuối tháng 8, dự án đổi từ Brand/Sub-brand/Category sang phân cấp PH1–PH5, Material/SKU và DP Family. Bạn kiểm lại tham số truyền vào công thức: năm, chu kỳ, kênh, vùng, DP Family, cấp sản phẩm."
+    },
+    {
+     "h": "Nguyên tắc quan trọng nhất",
+     "who": "Bạn",
+     "md": "Baseline tính **riêng từng SKU**, không lấy số tổng của cả nhóm rồi gán giống nhau cho mọi SKU trong nhóm."
+    },
+    {
+     "h": "Các ca đặc biệt",
+     "who": "Bạn",
+     "md": "Số 0 hợp lệ khác với thiếu dữ liệu; đổi bộ lọc thì không giữ nhầm kết quả cũ; không gán Forecast bằng Baseline chỉ để màn hình có số. Nhóm 10 SKU mà chỉ 8 SKU đủ dữ liệu thì hiện **8/10**, không tạo số giả cho 2 SKU còn lại."
+    },
+    {
+     "h": "Kết quả",
+     "who": "Test",
+     "md": "33/33 unit test và 24 HTTP subtest đạt."
+    }
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Cụ thể bạn làm phần nào trong hệ thống?",
+   "en": "On the frontend, I built the Seasonal, Marketing Activities, Consensus Forecast and Adjustment screens, and the distributor inventory screen. I also improved the Supply screens. On the backend in Go, I added the audit log for forecast allocation, the inventory and MOI logic, and I tested the baseline formulas with another intern. The Scenario Forecast page and the Dashboard were built by my mentor. My part was to show the scenario results correctly on Consensus and Adjustment.",
+   "vi": "Ở frontend, tôi làm các màn hình Seasonal, Marketing Activities, Consensus Forecast, Adjustment và màn hình tồn kho nhà phân phối, và chỉnh thêm các màn hình Supply. Ở backend viết bằng Go, tôi thêm phần lưu vết khi phân bổ forecast, logic tồn kho và MOI, và cùng một bạn thực tập kiểm thử công thức Baseline. Trang Scenario Forecast và Dashboard do mentor làm; phần của tôi là hiển thị đúng kết quả kịch bản trên Consensus và Adjustment."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Yêu cầu của khách hàng chưa rõ thì bạn làm sao?",
+   "en": "This happened a lot. Many formulas, like the MOI warning levels and the conversion from Sell-in to Sell-out, needed several departments of the client to agree first. So I built the parts that were clear: the data structure, the Excel import and the screens. I did not invent business rules. I used mock data with a clear label, and I wrote down the open questions for the next client meeting.",
+   "vi": "Chuyện này xảy ra nhiều. Nhiều công thức, như ngưỡng cảnh báo MOI hay cách chuyển Sell-in sang Sell-out, cần nhiều phòng ban của khách hàng thống nhất trước. Nên tôi làm trước phần đã rõ: cấu trúc dữ liệu, import Excel và giao diện. Tôi không tự đặt ra quy tắc nghiệp vụ. Tôi dùng dữ liệu giả có ghi chú rõ, và ghi lại các câu hỏi còn mở cho buổi họp tiếp theo với khách hàng."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Làm sao bạn tránh việc tác động bị cộng hai lần?",
+   "en": "I found that Adjustment took the value from Consensus, which already included the scenario, and then applied the scenario again. So a ten percent increase became about twenty-one percent. I fixed it by using one shared calculation for both screens, and by keeping the scenario impact separate from manual adjustments. Then I tested Run and Stop with mock data. Both screens showed the same number, and Stop brought back the base value.",
+   "vi": "Tôi phát hiện Adjustment lấy số từ Consensus, vốn đã có tác động kịch bản, rồi lại áp kịch bản thêm lần nữa. Nên tăng 10% thành khoảng 21%. Tôi sửa bằng cách cho hai màn hình dùng chung một luồng tính, và tách tác động kịch bản khỏi điều chỉnh tay. Sau đó tôi kiểm Run và Stop trên dữ liệu giả: hai màn hình ra cùng một số, và Stop đưa về giá trị nền."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Vì sao hệ thống dự báo cần lưu vết thao tác (audit trail)?",
+   "en": "Many departments change the same numbers, so when a number changes, people must know who changed it, when, why, and in which version. For each allocation run or ratio override, we save the input data, the ratios, the user, the time, the cycle and the version. Each action gets its own audit version, and we never edit old records. This replaces the old problem with Excel files, where nobody knew who changed what.",
+   "vi": "Nhiều phòng ban cùng sửa một bộ số, nên khi một con số đổi, phải biết ai đổi, lúc nào, vì sao, ở phiên bản nào. Với mỗi lần chạy phân bổ hay ghi đè tỷ trọng, chúng tôi lưu dữ liệu đầu vào, tỷ trọng, người làm, thời điểm, chu kỳ và phiên bản. Mỗi thao tác có một phiên bản audit riêng và bản ghi cũ không bao giờ bị sửa. Việc này giải quyết đúng vấn đề cũ của file Excel: không ai biết ai đã sửa gì."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Dùng dữ liệu giả có rủi ro gì?",
+   "en": "The main risk is that someone thinks the demo numbers are real. So the mock data was clearly labeled. It was also deterministic: the same product and month always gave the same number, so tests were stable. And we never used actual sales as forecast numbers just to fill the screen, because that hides missing data.",
+   "vi": "Rủi ro lớn nhất là có người tưởng số demo là số thật, nên dữ liệu giả luôn được ghi chú rõ. Nó cũng có tính tất định: cùng sản phẩm, cùng tháng luôn ra cùng một số, nên test ổn định. Và chúng tôi không lấy số bán thực tế làm forecast chỉ để màn hình có số, vì làm vậy sẽ che mất chỗ thiếu dữ liệu."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Bảng số liệu lớn theo sản phẩm và tháng, bạn hiển thị thế nào?",
+   "en": "The screens are big tables: products in rows, and months, quarters, half years and the full year in columns. On the distributor inventory screen, I used a tree table, so users open a distributor only when they need the details. Totals are calculated from the rows below, not typed by hand, so the Total row cannot be edited. Quarter and year values are sums of the months. I also added filters, showed only the valid months, and fixed text overflow in cells.",
+   "vi": "Các màn hình là bảng lớn: dòng là sản phẩm, cột là tháng, quý, nửa năm và cả năm. Ở màn hình tồn kho nhà phân phối, tôi dùng bảng dạng cây để người dùng chỉ mở một nhà phân phối khi cần xem chi tiết. Số tổng được tính từ các dòng bên dưới chứ không nhập tay, nên dòng Total không cho sửa. Quý và năm là tổng của các tháng. Tôi cũng thêm bộ lọc, chỉ hiện các tháng hợp lệ và sửa lỗi chữ tràn ô."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Khó nhất là gì, và bạn học được gì?",
+   "en": "In the middle of the internship, the client did not accept the old interface, so the team rebuilt almost all screens. The product structure also changed, so I had to check my formulas and filters again. My biggest lesson is this: code that runs is not the same as a correct business rule. If the client has not confirmed a rule, I should not decide it alone.",
+   "vi": "Giữa kỳ thực tập, khách hàng không chấp nhận giao diện cũ nên cả nhóm làm lại gần như toàn bộ màn hình. Cấu trúc sản phẩm cũng đổi, nên tôi phải kiểm lại công thức và bộ lọc. Bài học lớn nhất của tôi là: code chạy được chưa có nghĩa là quy tắc nghiệp vụ đã đúng. Quy tắc nào khách hàng chưa xác nhận thì tôi không nên tự chốt."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Nếu làm tiếp, bạn sẽ cải thiện gì?",
+   "en": "First, I would move the temporary data, like drafts and scenario state, from the browser's localStorage to the backend, so it is shared and safe. Second, I would finish the monthly adjustment history on the server. Third, when the client confirms the formulas, I would build the MOI warnings and the Sell-in to Sell-out conversion, with tests for each rule.",
+   "vi": "Thứ nhất, tôi sẽ chuyển dữ liệu tạm như bản nháp và trạng thái kịch bản từ localStorage của trình duyệt lên backend để dùng chung và an toàn. Thứ hai, tôi sẽ làm xong lịch sử điều chỉnh theo tháng ở server. Thứ ba, khi khách hàng xác nhận công thức, tôi sẽ làm cảnh báo MOI và phần chuyển Sell-in sang Sell-out, có test cho từng quy tắc."
+  },
+  {
+   "type": "warn",
+   "title": "CV đang ghi rộng hơn việc thật: sửa CV hoặc kể cho đúng",
+   "md": "- CV ghi bạn làm module **Scenario Forecast** và overlay trên **Dashboard**. Thật ra trang Scenario Forecast và Dashboard do mentor làm. Phần của bạn là nối kết quả Scenario sang Consensus và Adjustment, tô ô bị đổi và sửa luồng giữa các màn hình. Nên sửa CV thành kiểu \"integrated Scenario Forecast results into the Consensus Forecast and Adjustment screens\".\n- CV ghi **\"Sell-in/Sell-out validation rules\"**, nhưng báo cáo không có quy tắc kiểm tra Sell-in/Sell-out nào. Việc thật là công thức tồn kho và MOI (Sell-in là nhập, Sell-out là xuất), tách Seasonal Sell-In/Sell-Out, và khung Convert Logic còn chờ công thức.\n- **Lịch sử điều chỉnh theo tháng** của Adjustment vẫn đang làm khi bạn kết thúc thực tập; lịch sử sửa thử nằm ở localStorage. Phần lưu vết đã xong là lưu vết phân bổ và ghi đè tỷ trọng.\n- CV chưa ghi phần **backend Go và PostgreSQL** bạn có làm (lưu vết, tồn kho, Baseline). Nên thêm vào, nhất là khi ứng tuyển vị trí backend hay C++.\n- Đừng nói hệ thống \"đã go-live\" hay \"khách hàng đã nghiệm thu\": trạng thái Implemented trong bảng kế hoạch chưa phải UAT. Đừng nêu chỉ tiêu nội bộ, mã sản phẩm thử nghiệm hay tên hệ thống nội bộ của khách hàng."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Một NPP còn 1.600 hộp bút cuối kỳ, tổng Sell-out 12 tháng là 9.600 hộp. MOI là bao nhiêu?",
+   "options": [
+    "0,5 tháng",
+    "2 tháng",
+    "6 tháng",
+    "16 tháng"
+   ],
+   "answer": 1,
+   "explain": "Sell-out bình quân = 9.600 / 12 = 800 hộp/tháng. MOI = 1.600 / 800 = 2 tháng: lượng tồn đủ bán trong 2 tháng."
+  },
+  {
+   "q": "Câu nào phân biệt đúng Sell-in và Sell-out?",
+   "options": [
+    "Sell-in là hàng NPP bán ra, Sell-out là hàng công ty giao vào NPP",
+    "Sell-in là hàng công ty bán vào NPP, Sell-out là hàng NPP bán ra cho cửa hàng, kênh bán",
+    "Sell-in là hàng nhập từ nhà máy, Sell-out là hàng bị trả lại",
+    "Hai từ cùng một nghĩa, chỉ khác tên gọi theo vùng"
+   ],
+   "answer": 1,
+   "explain": "Trong công thức tồn kho NPP: Tồn cuối = Tồn đầu + Nhập (Sell-in) − Xuất (Sell-out)."
+  },
+  {
+   "q": "Forecast nền là 1.000, chạy kịch bản +10%. Consensus hiện 1.100 nhưng Adjustment hiện 1.210. Lỗi gì?",
+   "options": [
+    "Làm tròn số sai ở Adjustment",
+    "Adjustment lấy số đã có tác động từ Consensus rồi áp kịch bản thêm lần nữa",
+    "Kịch bản chưa được bấm Stop",
+    "Adjustment dùng nhầm số thực tế của tháng trước"
+   ],
+   "answer": 1,
+   "explain": "1.000 × 1,1 × 1,1 = 1.210: tác động bị cộng hai lần. Cách sửa là cho hai trang dùng chung một luồng tính và tách tác động Scenario khỏi điều chỉnh tay."
+  },
+  {
+   "q": "Một nhóm có 10 SKU nhưng chỉ 8 SKU đủ dữ liệu để tính Baseline. Màn hình nên hiện gì?",
+   "options": [
+    "Lấy Baseline trung bình của 8 SKU gán cho 2 SKU còn lại",
+    "Hiện đúng 8/10 SKU có kết quả, không tạo số giả cho 2 SKU thiếu",
+    "Ẩn cả nhóm cho tới khi đủ dữ liệu",
+    "Gán Baseline của 2 SKU thiếu bằng 0"
+   ],
+   "answer": 1,
+   "explain": "Baseline tính riêng từng SKU. Thiếu dữ liệu khác với số 0, và không được bịa số chỉ để màn hình có số."
+  },
+  {
+   "q": "Vì sao trang Consensus Forecast không cho sửa trực tiếp?",
+   "options": [
+    "Vì bảng quá lớn nên không render được ô nhập",
+    "Vì đó là con số cuối cùng đã thống nhất; muốn chỉnh thì qua Adjustment, nơi có lưu lịch sử thay đổi",
+    "Vì backend Go không hỗ trợ cập nhật dữ liệu",
+    "Vì chỉ admin mới được xem trang này"
+   ],
+   "answer": 1,
+   "explain": "Consensus là kết quả sau phê duyệt. Điều chỉnh tay đi qua Adjustment để có lịch sử phục vụ audit và tách khỏi tác động tự động của Scenario."
+  },
+  {
+   "q": "Không đủ dữ liệu Sell-out để tính MOI của một NPP. Backend nên trả gì?",
+   "options": [
+    "MOI = 0",
+    "MOI = vô cùng",
+    "Trạng thái \"thiếu dữ liệu\" thay vì chia cho 0",
+    "Lấy MOI của tháng trước"
+   ],
+   "answer": 2,
+   "explain": "Trả số sai còn nguy hiểm hơn không trả số. Trạng thái thiếu dữ liệu cho người dùng biết cần bổ sung gì."
+  }
+ ],
+ "cards": [
+  "cv-aipower-star-modules",
+  "cv-aipower-star-overlay-audit",
+  "cv-aipower-star-validation-testing",
+  "cv-aipower-react-ts-state-forms",
+  "cv-aipower-diff-highlight-history",
+  "cv-aipower-testing-business-rules"
+ ],
+ "sources": [
+  "https://react.dev/learn/thinking-in-react",
+  "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+  "https://go.dev/doc/effective_go",
+  "https://www.postgresql.org/docs/current/ddl.html",
+  "https://vite.dev/guide/",
+  "https://www.conventionalcommits.org/en/v1.0.0/",
+  "https://en.wikipedia.org/wiki/Demand_forecasting",
+  "https://en.wikipedia.org/wiki/Sales_and_operations_planning"
+ ]
+}

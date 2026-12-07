@@ -542,7 +542,7 @@ fs.readdirSync(path.join(ROOT, 'data', 'cpp-algo', 'lessons')).filter(f => f.end
   (Array.isArray(j.lessons) ? j.lessons : []).forEach(l => (l.exercises || []).forEach(e => { ALGO_EX[e.id] = { lesson: l.id, title: e.title, extra: !!e.extra }; }));
 });
 
-t('kế hoạch Endava thật: 4 ngày 7/12–10/12, đủ mọi thẻ C++ & JD (có HR) và 2 dự án, đủ 33 bài Lý thuyết, bài Thuật toán có thật', () => {
+t('kế hoạch Endava thật: 4 ngày 7/12–10/12, đủ mọi thẻ C++ & JD (có HR) và 2 dự án, đủ 33 bài Lý thuyết C++, bài Thuật toán có thật', () => {
   assert.strictEqual(NEW_PLAN.start, '2026-12-07');
   assert.strictEqual(NEW_PLAN.days.length, 4);
   const f = NEW_PLAN.focus;
@@ -580,7 +580,10 @@ t('kế hoạch Endava thật: 4 ngày 7/12–10/12, đủ mọi thẻ C++ & JD 
   // Mọi chủ đề C++ & JD Endava (kể cả jd-hr) và 2 dự án CopyPro, Travel Booking
   C.CV_TOPICS_ALL.filter(t => t.track === 'cpp').forEach(t => assert.ok(seenTopic.has(t.id), 'thiếu chủ đề ' + t.id));
   ['copypro', 'travel'].forEach(x => assert.ok(seenTopic.has(x), 'thiếu dự án ' + x));
-  assert.strictEqual(seenLt.size, LT_INDEX.lessons.length, 'phải đủ mọi bài Lý thuyết');
+  // Kế hoạch Endava chỉ gồm bài Lý thuyết C++ (Phần 1–5); 3 bài Phần 6 · Dự án trong CV (thêm 8/12) không thuộc kế hoạch này.
+  const cppLessons = LT_INDEX.lessons.filter(l => l.part !== 'du-an');
+  assert.strictEqual(cppLessons.length, 33);
+  assert.strictEqual(seenLt.size, cppLessons.length, 'phải đủ mọi bài Lý thuyết C++');
   assert.deepStrictEqual(NEW_PLAN.days.map(d => d.mock), [false, true, false, true]);
 });
 

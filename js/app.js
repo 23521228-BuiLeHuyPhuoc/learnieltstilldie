@@ -20570,7 +20570,7 @@
           <h2 class="ktl-hero-title">Học tiếp: ${esc(nextLesson.title)}</h2>
           <div class="small muted">${mdInline(nextLesson.hook || '')}</div>
           <div class="progress thin" style="margin-top:12px"><i style="width:${pct}%"></i></div>
-          <div class="small muted" style="margin-top:6px">Đã xong ${st.done}/${st.total} bài (${pct}%) · Đã luyện ${cardOv.practiced}/${cardOv.total} câu phỏng vấn C++ &amp; JD</div>
+          <div class="small muted" style="margin-top:6px">Đã xong ${st.done}/${st.total} bài (${pct}%) · Đã luyện ${cardOv.practiced}/${cardOv.total} câu phỏng vấn</div>
         </div>
         <div class="ktl-hero-cta">
           <a class="btn primary ktl-big-btn" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(nextLesson.id)}">${I('play')}Học tiếp: ${esc(nextLesson.title)}${I('arrow-right')}</a>
@@ -20580,7 +20580,7 @@
       heroHtml = `<div class="card card-pad ktl-hero">
         <div class="ktl-hero-main">
           <span class="badge ok">${I('circle-check-big')}Hoàn thành cả ${st.total} bài lý thuyết!</span>
-          <h2 class="ktl-hero-title">Bạn đã qua hết lộ trình lý thuyết C++ &amp; Endava</h2>
+          <h2 class="ktl-hero-title">Bạn đã qua hết lộ trình lý thuyết phỏng vấn</h2>
           <div class="small muted">Đã luyện ${cardOv.practiced}/${cardOv.total} câu phỏng vấn · Sang Phỏng vấn thử hoặc ôn lại các hộp SRS bên dưới.</div>
         </div>
         <div class="ktl-hero-cta">
@@ -20668,7 +20668,7 @@
     const idx = LY_THUYET_INDEX;
     const meta = ltMetaOf(lessonId);
     if (!meta) {
-      view.innerHTML = page(`${head('Không tìm thấy bài lý thuyết', 'Bài "' + esc(lessonId) + '" chưa có trong lộ trình.', 'Phỏng vấn theo CV · Lý thuyết')}<div class="card card-pad"><a class="btn primary" href="#/phong-van-cv/ly-thuyet">Về Lý thuyết C++</a></div>`);
+      view.innerHTML = page(`${head('Không tìm thấy bài lý thuyết', 'Bài "' + esc(lessonId) + '" chưa có trong lộ trình.', 'Phỏng vấn theo CV · Lý thuyết')}<div class="card card-pad"><a class="btn primary" href="#/phong-van-cv/ly-thuyet">Về Lý thuyết phỏng vấn</a></div>`);
       return;
     }
 
@@ -20686,7 +20686,7 @@
     loadLyThuyetLesson(lessonId).then(lesson => {
       if (dead) return;
       if (!lesson) {
-        view.innerHTML = page(`${head('Không mở được bài', 'Không đọc được data/ly-thuyet/bai/' + esc(lessonId) + '.json.', 'Phỏng vấn theo CV · Lý thuyết')}<div class="card card-pad"><a class="btn primary" href="#/phong-van-cv/ly-thuyet">Về Lý thuyết C++</a></div>`);
+        view.innerHTML = page(`${head('Không mở được bài', 'Không đọc được data/ly-thuyet/bai/' + esc(lessonId) + '.json.', 'Phỏng vấn theo CV · Lý thuyết')}<div class="card card-pad"><a class="btn primary" href="#/phong-van-cv/ly-thuyet">Về Lý thuyết phỏng vấn</a></div>`);
         return;
       }
 
@@ -20719,6 +20719,16 @@
 
       function secPlainText(sec) {
         if (!sec) return '';
+        if (sec.type === 'arch' && Array.isArray(sec.layers)) {
+          return sec.layers.map(ly => [
+            'Tầng ' + ly.name + (Array.isArray(ly.tech) && ly.tech.length ? ' (' + ly.tech.join(', ') + ')' : '') + (ly.role ? ': ' + ly.role : ''),
+            ...(Array.isArray(ly.boxes) ? ly.boxes.map(b => '  - ' + b.name + (b.mine ? ' [phần người học tự làm]' : '') + (Array.isArray(b.tech) && b.tech.length ? ' (' + b.tech.join(', ') + ')' : '') + (b.md ? ': ' + b.md : '')) : []),
+            ly.down ? '  ↓ ' + ly.down : '',
+          ].filter(Boolean).join('\n')).join('\n') + (sec.md ? '\n' + sec.md : '');
+        }
+        if (sec.type === 'flow' && Array.isArray(sec.nodes)) {
+          return sec.nodes.map((n, k) => (k + 1) + '. ' + n.h + (n.who ? ' [' + n.who + ']' : '') + ': ' + n.md).join('\n') + (sec.md ? '\n' + sec.md : '');
+        }
         if (sec.art) return sec.art + (sec.md ? '\n' + sec.md : '');
         if (sec.md) return sec.md;
         if (sec.code) return sec.code;
@@ -20803,7 +20813,7 @@
                 ${runnable ? `<button type="button" class="btn sm ghost" data-lt-exsec-act="edit:${secIdx}">${I('pen-line')}Sửa thử</button><button type="button" class="btn sm primary" data-lt-exsec-act="run:${secIdx}">${I('play')}Chạy</button>` : ''}
               </div>
               <div class="ktl-example-body" id="ltExSecBody${secIdx}">
-                <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.code, 'cpp')}</code></pre>
+                <pre class="ktl-code-pre"><code>${highlightCodeReadOnly(sec.code, runnable ? 'cpp' : (sec.lang || 'cpp'))}</code></pre>
               </div>
               ${sec.note ? `<div class="lt-sec-note ktl-md">${mdInline(sec.note)}</div>` : ''}
               ${runnable ? `<div class="ktl-example-out" id="ltExSecOut${secIdx}"></div>` : ''}
@@ -20857,6 +20867,49 @@
                 <div class="lt-step-h"><span class="lt-step-num">${k + 1}</span><b>${esc(it.h)}</b></div>
                 <div class="ktl-md lt-step-md">${mdHtml(it.md)}</div>
               </div>`).join('')}</div>
+            </div>
+          </section>`;
+        }
+        // Sơ đồ kiến trúc dự án (Phần 6 · Dự án trong CV, 8/12): tầng xếp dọc, khối con xếp lưới, khối "mine" = phần người học tự làm
+        if (sec.type === 'arch') {
+          const chips = (arr, cls) => (Array.isArray(arr) && arr.length) ? `<div class="lt-arch-tech${cls ? ' ' + cls : ''}">${arr.map(x => `<span class="lt-arch-chip">${esc(x)}</span>`).join('')}</div>` : '';
+          const arrowHtml = label => `<div class="lt-arch-arrow"><div class="pf-arrow"><div class="pf-arrow-shaft"></div><div class="pf-arrow-head"></div></div>${label ? `<span class="lt-arch-arrow-lbl">${esc(label)}</span>` : ''}</div>`;
+          const layers = Array.isArray(sec.layers) ? sec.layers : [];
+          const hasMine = layers.some(ly => Array.isArray(ly.boxes) && ly.boxes.some(b => b && b.mine));
+          return `<section class="lt-sec" id="ltSec${secIdx}">
+            <div class="card card-pad lt-arch">
+              <div class="lt-sec-head"><b>${I('layers')}${esc(sec.title || 'Sơ đồ kiến trúc')}</b><span class="spacer"></span>${askBtn}</div>
+              ${hasMine ? `<div class="lt-arch-legend small muted"><span class="lt-arch-mine-dot"></span>Khung viền xanh là phần bạn tự làm</div>` : ''}
+              <div class="lt-arch-stack">${layers.map((ly, li) => `
+                <div class="lt-arch-layer">
+                  <div class="lt-arch-lhead"><b class="lt-arch-lname">${esc(ly.name)}</b></div>
+                  ${chips(ly.tech)}
+                  ${ly.role ? `<div class="lt-arch-role small">${mdInline(ly.role)}</div>` : ''}
+                  ${Array.isArray(ly.boxes) && ly.boxes.length ? `<div class="lt-arch-boxes">${ly.boxes.map(b => `
+                    <div class="lt-arch-box${b.mine ? ' is-mine' : ''}">
+                      <div class="lt-arch-bname"><b>${esc(b.name)}</b>${b.mine ? '<span class="badge ok">Phần bạn làm</span>' : ''}</div>
+                      ${chips(b.tech, 'is-sm')}
+                      ${b.md ? `<div class="lt-arch-bmd small">${mdInline(b.md)}</div>` : ''}
+                    </div>`).join('')}</div>` : ''}
+                </div>${li < layers.length - 1 ? arrowHtml(ly.down) : ''}`).join('')}
+              </div>
+              ${sec.md ? `<div class="small muted ktl-md" style="margin-top:10px">${mdHtml(sec.md)}</div>` : ''}
+            </div>
+          </section>`;
+        }
+        // Một luồng của dự án: các bước nối mũi tên, chip "who" = khối xử lý bước đó
+        if (sec.type === 'flow') {
+          const nodes = Array.isArray(sec.nodes) ? sec.nodes : [];
+          return `<section class="lt-sec" id="ltSec${secIdx}">
+            <div class="card card-pad lt-flow">
+              <div class="lt-sec-head"><b>${I('arrow-right')}${esc(sec.title || 'Luồng xử lý')}</b><span class="spacer"></span>${askBtn}</div>
+              <div class="lt-flow-list">${nodes.map((n, k) => `
+                <div class="lt-flow-node">
+                  <div class="lt-flow-top"><span class="lt-step-num">${k + 1}</span><b class="lt-flow-h">${esc(n.h)}</b>${n.who ? `<span class="lt-arch-chip lt-flow-who">${esc(n.who)}</span>` : ''}</div>
+                  <div class="ktl-md lt-flow-md">${mdHtml(n.md)}</div>
+                </div>${k < nodes.length - 1 ? '<div class="pf-arrow"><div class="pf-arrow-shaft"></div><div class="pf-arrow-head"></div></div>' : ''}`).join('')}
+              </div>
+              ${sec.md ? `<div class="small muted ktl-md" style="margin-top:10px">${mdHtml(sec.md)}</div>` : ''}
             </div>
           </section>`;
         }
@@ -20973,6 +21026,7 @@
         renderChatBox();
         try {
           const out = await runAI('theory_ask', {
+            kind: lesson.part === 'du-an' ? 'project' : undefined,
             lessonTitle: lesson.title,
             goals: lesson.goals || [],
             sectionTitle: secLabel,
@@ -21244,7 +21298,7 @@
             quizList.forEach((_, i) => { if (quizPicks[i] !== shuffledQuiz[i].answer) wrongIndices.push(i); });
             S.lyThuyet = C.ltRecordQuiz(ensureLyThuyet(), lesson.id, wrongIndices, quizList.length, today());
             if (!wasDone) {
-              gain(C.XP.interview_q, 'xong bài lý thuyết C++: ' + lesson.title);
+              gain(C.XP.interview_q, 'xong bài lý thuyết: ' + lesson.title);
               progress('interview', 1);
             }
             if (wrongIndices.length === 0) {
@@ -23188,7 +23242,7 @@
       ? `<details class="cvd-more"><summary>Sửa cách diễn đạt tiếng Anh (${enFixes.length} gợi ý)</summary><ul class="cvd-list">${enFixes.map(f => `<li><s>${esc(f.said)}</s> → <b>${esc(f.better)}</b>${f.why_vi ? ` <span class="small muted">(${esc(f.why_vi)})</span>` : ''}</li>`).join('')}</ul></details>`
       : '';
 
-    const ltL = (card && card.track === 'cpp') ? C.ltLessonOfCard(LY_THUYET_INDEX, card.id) : null;
+    const ltL = card ? C.ltLessonOfCard(LY_THUYET_INDEX, card.id) : null;
     const theoryBtnHtml = (ltL && o.showTheoryBtn !== false)
       ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học lại lý thuyết: ${esc(ltL.title)}</span></a></div>`
       : '';
@@ -23210,7 +23264,7 @@
   function cvSubTabsHtml(active) {
     const k = today();
     const ltSt = LY_THUYET_INDEX ? C.ltStats(LY_THUYET_INDEX, S && S.lyThuyet, k) : null;
-    const ltLabel = ltSt && ltSt.total ? `Lý thuyết C++ (${ltSt.done}/${ltSt.total})` : 'Lý thuyết C++';
+    const ltLabel = ltSt && ltSt.total ? `Lý thuyết (${ltSt.done}/${ltSt.total})` : 'Lý thuyết';
     return `<div class="seg cv-subtabs" role="tablist" aria-label="Các phần trong Phỏng vấn theo CV">
       <a class="${active === 'luyen' ? 'on' : ''}" href="#/phong-van-cv" role="tab" aria-selected="${active === 'luyen'}">${I('list-checks')}<span>Luyện &amp; Ôn tập</span></a>
       ${LY_THUYET_INDEX ? `<a class="${active === 'ly-thuyet' ? 'on' : ''}" href="#/phong-van-cv/ly-thuyet" role="tab" aria-selected="${active === 'ly-thuyet'}">${I('book-open')}<span>${esc(ltLabel)}</span></a>` : ''}
@@ -23237,7 +23291,7 @@
       <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
       <p>${tab === 'ly-thuyet'
-        ? 'Học lý thuyết nền tảng C++17 &amp; JD Endava theo lộ trình 5 phần, bấm Chạy ví dụ thật với g++, hỏi AI ngay từng đoạn, làm kiểm tra nhanh rồi chuyển thẳng sang luyện từng câu hỏi phỏng vấn.'
+        ? 'Học lý thuyết nền tảng C++17 &amp; JD Endava (5 phần, bấm Chạy ví dụ thật với g++) và 3 dự án trong CV với sơ đồ kiến trúc (Phần 6). Hỏi AI ngay từng đoạn, làm kiểm tra nhanh rồi chuyển thẳng sang luyện từng câu hỏi phỏng vấn.'
         : `Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng…), thuật toán (DSA), lệnh Linux, Git, g++ và GDB, C, cùng vài câu cơ bản về mạng và SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.`}</p>
     </div>`;
 
@@ -23518,7 +23572,7 @@
         ${c.example ? `<div class="cvd-sec"><div class="cvd-sec-h">${I('code-xml')}Ví dụ</div><pre class="kt-code-snip cvr-code"><code>${esc(c.example)}</code></pre></div>` : ''}
         ${(c.pitfalls || []).length ? `<div class="cvd-sec"><div class="cvd-sec-h bad">${I('circle-alert')}Lỗi hay gặp</div>${listHtml(c.pitfalls, 'small')}</div>` : ''}
         ${(c.sources || []).length ? `<div class="small muted cvr-src">Nguồn: ${c.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(host(u))}</a>`).join(' · ')}</div>` : ''}
-        <div class="cvr-foot">${(() => { const ltL = c.track === 'cpp' ? C.ltLessonOfCard(LY_THUYET_INDEX, c.id) : null; return ltL ? `<a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học bài: ${esc(ltL.title)}</span></a>` : ''; })()}<button type="button" class="btn sm ghost" data-cvr-top>${I('list-checks')}<span>Lên mục lục</span></button></div>
+        <div class="cvr-foot">${(() => { const ltL = C.ltLessonOfCard(LY_THUYET_INDEX, c.id); return ltL ? `<a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học bài: ${esc(ltL.title)}</span></a>` : ''; })()}<button type="button" class="btn sm ghost" data-cvr-top>${I('list-checks')}<span>Lên mục lục</span></button></div>
       </article>`).join('');
 
     const relatedLessons = track === 'cpp' && LY_THUYET_INDEX
@@ -23568,7 +23622,7 @@
     const reviewBase = C.cvTopicReviewBase(topic);
     const readTopic = reviewBase || (C.cvTopicById(topic) ? topic : '');
     const backBar = ltMeta
-      ? `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltMeta.lessonId)}">${I('chevron-left')}<span>Về bài lý thuyết</span></a><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet"><span>Lý thuyết C++</span></a></div>`
+      ? `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltMeta.lessonId)}">${I('chevron-left')}<span>Về bài lý thuyết</span></a><a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet"><span>Lý thuyết phỏng vấn</span></a></div>`
       : `<div class="pf-top-bar"><a class="btn sm ghost" href="#/phong-van-cv">${I('chevron-left')}<span>Phỏng vấn theo CV</span></a>${readTopic ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(readTopic)}">${I('book-open')}<span>Đọc lý thuyết</span></a>` : ''}</div>`;
     // Lượt ôn tự chọn (Ôn chủ đề 'on-cd:<id>' / Ôn lại cả bài 'on-ca-bai:<id>'): hỏi lại câu đã luyện kể cả chưa đến hạn
     const isFullReview = C.cvIsFullReview(topic);
@@ -24200,7 +24254,7 @@
       } else {
         body = `<div class="cvd-busy">${I('clock')}<span>${mockLive.grading.has(key) ? 'AI đang chấm câu này…' : 'Chờ chấm…'}</span></div>`;
       }
-      const ltL = card.track === 'cpp' ? C.ltLessonOfCard(LY_THUYET_INDEX, card.id) : null;
+      const ltL = C.ltLessonOfCard(LY_THUYET_INDEX, card.id);
       return `<details class="card card-pad mock-res" ${score != null && score < 4 ? 'open' : ''}>
         <summary><span class="cvd-n">${idx + 1}</span><span class="mock-res-q"><b>${esc(card.concept)}</b><span class="small muted">${esc(MOCK_PART_LABEL[it.part] || '')}${it.lang === 'vi' ? ' · trả lời tiếng Việt' : ''}</span></span>${score != null ? `<span class="score-chip ${cls}">${score}<small>/5</small></span>` : ''}</summary>
         <details class="cvd-more"><summary>Xem lại hỏi đáp</summary><div class="chat mock-chat">${transcript}</div></details>

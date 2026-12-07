@@ -165,12 +165,62 @@ t('server/ly-thuyet.js: bắt đúng các lỗi schema và lỗi độ phủ', (
   assert.ok(badAll.some(e => e.includes('cpp-missing')), 'Phải phát hiện thẻ cpp chưa có bài dạy');
 });
 
-t('Dữ liệu đã build (data/ly-thuyet/index.json + 33 bài): hợp lệ 100% và đủ độ phủ 199 thẻ cpp', () => {
+t('server/ly-thuyet.js: sơ đồ arch và flow (bài dự án, 8/12)', () => {
+  const check = s => { const e = []; LT.validateSection(s, 'test', (w, m) => e.push(m)); return e; };
+  assert.deepStrictEqual(check({ type: 'arch', title: 'Kiến trúc', layers: [
+    { name: 'Người dùng', role: 'Khách đặt tour', down: 'HTTP' },
+    { name: 'Backend', tech: ['Node.js', 'Express'], boxes: [{ name: 'Routes', md: 'Chia đường dẫn' }, { name: 'Gợi ý', mine: true, tech: ['ALS'] }] },
+  ] }), []);
+  assert.ok(check({ type: 'arch', layers: [{ name: 'Chỉ một tầng' }] }).length, 'arch cần ≥ 2 layer');
+  assert.ok(check({ type: 'arch', layers: [{ name: 'A' }, { name: 'B', boxes: [{ md: 'thiếu tên' }] }] }).length, 'box cần name');
+  assert.ok(check({ type: 'arch', layers: [{ name: 'A', tech: 'Node' }, { name: 'B' }] }).length, 'tech phải là mảng chuỗi');
+  assert.ok(check({ type: 'arch', layers: [{ name: 'A' }, { name: 'B', boxes: [{ name: 'x', mine: 'yes' }] }] }).length, 'mine phải boolean');
+  assert.deepStrictEqual(check({ type: 'flow', nodes: [{ h: 'Bấm mua', md: 'Gửi request', who: 'Frontend' }, { h: 'Lưu đơn', md: 'Ghi MongoDB' }] }), []);
+  assert.ok(check({ type: 'flow', nodes: [{ h: 'Một bước', md: 'x' }] }).length, 'flow cần ≥ 2 node');
+  assert.ok(check({ type: 'flow', nodes: [{ h: 'A', md: 'x', who: 3 }, { h: 'B', md: 'y' }] }).length, 'who phải là chuỗi');
+  assert.ok(check({ type: 'example', title: 'JS', code: 'const a = 1;', lang: 'js' }).some(m => m.includes('run: false')), 'lang khác cpp phải run: false');
+  assert.deepStrictEqual(check({ type: 'example', title: 'JS', code: 'const a = 1;', lang: 'js', run: false }), []);
+});
+
+t('server/ly-thuyet.js: luật riêng của Phần 6 · Dự án trong CV', () => {
+  const quiz = [0, 1, 2].map(i => ({ q: 'Q' + i, options: ['a', 'b', 'c', 'd'], answer: i, explain: 'E' }));
+  const arch = { type: 'arch', layers: [{ name: 'A' }, { name: 'B' }] };
+  const lesson = (over) => Object.assign({
+    id: 'du-an-x', part: 'du-an', title: 'Dự án X', minutes: 30, hook: 'H', goals: ['G1', 'G2'],
+    sections: [{ type: 'text', md: 'T' }, arch, { type: 'say', en: 'Hi', vi: 'Chào' }],
+    quiz, cards: ['cv-1'], sources: ['https://example.com/'],
+  }, over);
+  const cards = [{ id: 'cv-1', track: 'cv' }, { id: 'cpp-1', track: 'cpp' }];
+  const parts = [{ id: 'core', title: 'P1', desc: 'D' }, { id: 'du-an', title: 'P6', desc: 'D' }];
+  const run = l => { const e = []; LT.validateLesson(l, { parts: new Set(parts.map(p => p.id)), cardById: new Map(cards.map(c => [c.id, c])) }, (w, m) => e.push(m)); return e; };
+  assert.deepStrictEqual(run(lesson({})), [], 'bài dự án không cần ví dụ code, thẻ track cv');
+  assert.ok(run(lesson({ id: 'travel' })).some(m => m.includes('du-an-')), 'id bài dự án phải bắt đầu bằng du-an-');
+  assert.ok(run(lesson({ cards: ['cpp-1'] })).some(m => m.includes('track cv')), 'bài dự án chỉ dùng thẻ cv');
+  assert.ok(run(lesson({ sections: [{ type: 'text', md: 'T' }, { type: 'tip', md: 'x' }, { type: 'say', en: 'a', vi: 'b' }] })).some(m => m.includes('arch')), 'bài dự án cần sơ đồ arch');
+  assert.ok(run(lesson({ id: 'b1', part: 'core', sections: [{ type: 'text', md: 'T' }, { type: 'cmd', code: 'ls' }, arch] })).some(m => m.includes('track cpp')), 'bài C++ không được dùng thẻ cv');
+  assert.ok(run(lesson({ id: 'du-an-y', part: 'core', cards: ['cpp-1'], sections: [{ type: 'text', md: 'T' }, { type: 'cmd', code: 'ls' }, arch] })).some(m => m.includes('du-an-')), 'id du-an- chỉ dành cho Phần 6');
+});
+
+t('ltLessonTrack và cvDrillTrack: bài dự án luyện theo bộ CV', () => {
+  assert.strictEqual(C.LT_PROJECT_PREFIX, 'du-an-');
+  assert.strictEqual(C.ltLessonTrack('du-an-travel'), 'cv');
+  assert.strictEqual(C.ltLessonTrack('con-tro'), 'cpp');
+  assert.strictEqual(C.ltLessonTrack(''), 'cpp');
+  assert.strictEqual(C.cvDrillTrack('bai:du-an-aipower'), 'cv');
+  assert.strictEqual(C.cvDrillTrack('on-bai:du-an-travel'), 'cv');
+  assert.strictEqual(C.cvDrillTrack('on-ca-bai:du-an-copypro'), 'cv');
+  assert.strictEqual(C.cvDrillTrack('bai:con-tro'), 'cpp');
+  const norm = C.normalizeLyThuyet({ lessons: { 'du-an-travel': { opened: '2026-12-08' } } });
+  assert.strictEqual(norm.lessons['du-an-travel'].opened, '2026-12-08');
+});
+
+t('Dữ liệu đã build (data/ly-thuyet/index.json + 36 bài): hợp lệ 100% và đủ độ phủ 199 thẻ cpp', () => {
   const dir = path.join(__dirname, '..', 'data', 'ly-thuyet');
   const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
   const cards = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'cards', 'cards.json'), 'utf8')).cards;
-  assert.strictEqual(index.parts.length, 5);
-  assert.strictEqual(index.lessons.length, 33);
+  assert.strictEqual(index.parts.length, 6);
+  assert.strictEqual(index.lessons.length, 36);
+  assert.deepStrictEqual(index.lessons.filter(l => l.part === 'du-an').map(l => l.id), ['du-an-travel', 'du-an-copypro', 'du-an-aipower']);
 
   const lessons = index.lessons.map(meta => {
     const lp = path.join(dir, 'bai', meta.id + '.json');
@@ -183,8 +233,12 @@ t('Dữ liệu đã build (data/ly-thuyet/index.json + 33 bài): hợp lệ 100%
 
   const cppCount = cards.filter(c => c.track === 'cpp').length;
   assert.strictEqual(cppCount, 199);
-  const covered = new Set(lessons.flatMap(l => l.cards));
+  const cppIds = new Set(cards.filter(c => c.track === 'cpp').map(c => c.id));
+  const covered = new Set(lessons.flatMap(l => l.cards).filter(id => cppIds.has(id)));
   assert.strictEqual(covered.size, 199, 'Phải phủ đủ 199 thẻ cpp');
+  // Phần 6 dạy đủ 36 thẻ dự án trong CV
+  const projectCards = new Set(lessons.filter(l => l.part === 'du-an').flatMap(l => l.cards));
+  assert.strictEqual(projectCards.size, cards.filter(c => /^cv-(p1|cp|aipower)-/.test(c.id)).length);
 
   // Kiểm không còn lệnh LaTeX thô trong text/quiz
   const rawJson = JSON.stringify(lessons);

@@ -250,6 +250,23 @@ t('theory_ask: tier fast, prompt đủ bài học/đoạn/lịch sử/câu hỏi
   assert.deepStrictEqual(spec.validate({ reply: 'OK' }), { reply: 'OK', follow_hint: '' });
   assert.throws(() => spec.validate({ reply: '' }), /Thiếu nội dung/);
   assert.throws(() => spec.validate(null), /Thiếu câu trả lời/);
+  assert.ok(pr.includes('C++ engineer'), 'bài C++ giữ vai kỹ sư C++');
+});
+
+t('theory_ask kind project: vai kỹ sư full-stack, chỉ nói theo nội dung bài dự án, không bịa', () => {
+  const pr = TASKS.theory_ask.prompt({
+    kind: 'project',
+    lessonTitle: 'Dự án Travel Booking',
+    goals: ['Vẽ lại kiến trúc'],
+    sectionTitle: 'Kiến trúc tổng thể',
+    sectionText: 'Express + MongoDB',
+    history: [],
+    question: 'Vì sao dùng MongoDB?',
+  });
+  assert.ok(pr.includes('full-stack'));
+  assert.ok(!pr.includes('C++ engineer'));
+  assert.ok(pr.includes('Never invent'), 'phải cấm bịa chi tiết dự án');
+  assert.ok(pr.includes('Vì sao dùng MongoDB?'));
 });
 
 t('Phòng phỏng vấn: nhận xét có chữa từng lỗi (mistakes) và câu mẫu ở ngôn ngữ còn lại', () => {

@@ -1,0 +1,541 @@
+{
+ "id": "du-an-travel",
+ "part": "du-an",
+ "title": "Dự án 1 · Travel Booking: web đặt tour và gợi ý tour thông minh",
+ "minutes": 40,
+ "hook": "Câu \"Kể về một dự án của bạn\" gần như chắc chắn xuất hiện. Bài này giúp bạn vẽ lại cả hệ thống Travel Booking trong đầu: ai dùng, request đi qua những lớp nào, dữ liệu nằm ở đâu, gọi dịch vụ ngoài nào. Sau đó là các câu hay bị hỏi về web bán hàng: chống bán trùng chỗ, kiểm tra thanh toán, phân quyền, hệ gợi ý.",
+ "goals": [
+  "Nói được dự án giải quyết vấn đề gì và ai dùng, gói gọn trong 30 giây",
+  "Vẽ lại sơ đồ kiến trúc: giao diện Pug, backend Express theo MVC, MongoDB, VNPay/ZaloPay, Cloudinary, Nodemailer, chạy trên Vercel",
+  "Kể 4 luồng chính: một request MVC, đăng nhập + phân quyền, giỏ hàng → thanh toán, gợi ý tour lai",
+  "Trả lời các câu hay hỏi: chống bán quá chỗ, vì sao không tin giá client gửi, kiểm tra callback thanh toán, gợi ý cho người dùng mới"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Dự án này để làm gì?",
+   "md": "Travel Booking (trên web đặt tên là **TourEx**) là website **đặt tour du lịch**, bạn tự làm một mình và đã đưa lên chạy thật trên Vercel. Web có hai khu:\n\n- **Khu khách hàng**: tìm tour theo điểm đi, điểm đến, ngày, số khách, khoảng giá; xem chi tiết; thêm giỏ hàng; áp voucher; đặt tour; thanh toán online qua **VNPay** hoặc **ZaloPay**; đánh giá, yêu thích, nhận thông báo.\n- **Khu quản trị** (đường dẫn `/admin`): quản lý tour, danh mục, đơn hàng, voucher, bài viết, tài khoản, **phân quyền theo vai trò** và dashboard.\n\nĐiểm làm dự án khác một web bán hàng bình thường là **hệ gợi ý tour cá nhân hóa**: web ghi lại người dùng xem gì, lưu gì, thêm giỏ gì, mua gì, rồi gợi ý tour hợp sở thích họ."
+  },
+  {
+   "type": "say",
+   "title": "Giới thiệu dự án trong 30 giây",
+   "en": "Travel Booking is a tour booking website that I built by myself. It has a customer site and an admin site. Customers can search for tours, add them to a cart, book, and pay online with VNPay or ZaloPay. Admins manage tours, orders, vouchers and staff permissions. The special part is a hybrid recommendation engine. It learns from what users view, save and buy, and then suggests tours they may like. I used Node.js, Express, Pug and MongoDB, and I deployed it on Vercel.",
+   "vi": "Travel Booking là website đặt tour du lịch tôi tự làm. Web có trang khách hàng và trang quản trị. Khách tìm tour, thêm vào giỏ, đặt và thanh toán online bằng VNPay hoặc ZaloPay. Admin quản lý tour, đơn hàng, voucher và quyền của nhân viên. Phần đặc biệt là hệ gợi ý lai: nó học từ những gì người dùng xem, lưu và mua, rồi gợi ý tour họ có thể thích. Tôi dùng Node.js, Express, Pug và MongoDB, triển khai trên Vercel."
+  },
+  {
+   "type": "arch",
+   "title": "Sơ đồ kiến trúc tổng thể Travel Booking",
+   "layers": [
+    {
+     "name": "Người dùng",
+     "role": "Khách xem và đặt tour (xem được cả khi chưa đăng nhập). Admin và nhân viên quản lý ở đường dẫn `/admin`.",
+     "down": "Trình duyệt gửi HTTP request"
+    },
+    {
+     "name": "Giao diện · server dựng sẵn HTML (SSR)",
+     "tech": [
+      "Pug",
+      "Tailwind CSS",
+      "DaisyUI",
+      "JavaScript",
+      "TensorFlow.js"
+     ],
+     "role": "Server dùng Pug ghép dữ liệu thành trang HTML hoàn chỉnh rồi mới gửi về. Trình duyệt chỉ chạy thêm vài script nhỏ.",
+     "boxes": [
+      {
+       "name": "Các trang Pug",
+       "md": "Trang chủ, tìm kiếm, chi tiết tour, giỏ hàng, đơn hàng và toàn bộ trang admin."
+      },
+      {
+       "name": "behavior-tracker.js",
+       "md": "Gom hành vi xem trang, cuộn, rê chuột, bấm gợi ý rồi gửi theo lô lên server."
+      },
+      {
+       "name": "recommendation-engine.js",
+       "tech": [
+        "TensorFlow.js"
+       ],
+       "md": "Xếp lại thứ tự tour gợi ý theo ngữ cảnh phiên ngay trên máy người dùng."
+      }
+     ],
+     "down": "HTTP: nhận trang HTML và API JSON"
+    },
+    {
+     "name": "Backend · Node.js + Express 5, chia theo MVC",
+     "tech": [
+      "Node.js",
+      "Express",
+      "express-session",
+      "JWT",
+      "bcrypt",
+      "Joi",
+      "Multer"
+     ],
+     "role": "Nhận request, kiểm tra quyền và dữ liệu, xử lý nghiệp vụ, đọc ghi database, gọi dịch vụ ngoài.",
+     "boxes": [
+      {
+       "name": "Routes",
+       "md": "Chia hai nhánh: khách hàng ở `/`, quản trị ở `/admin`. Route chỉ chỉ đường tới controller."
+      },
+      {
+       "name": "Middleware",
+       "md": "Đọc cookie JWT, kiểm quyền theo đường dẫn, kiểm dữ liệu bằng Joi, ghi tương tác người dùng."
+      },
+      {
+       "name": "Controllers",
+       "md": "Tour, tìm kiếm, giỏ hàng, đơn hàng, voucher, đánh giá, các trang quản trị."
+      },
+      {
+       "name": "Helpers",
+       "md": "Gửi mail, upload ảnh lên Cloudinary, tính voucher, hủy đơn và hoàn chỗ."
+      },
+      {
+       "name": "Hệ gợi ý",
+       "tech": [
+        "Content-based",
+        "ALS",
+        "LRU cache"
+       ],
+       "md": "Trích đặc trưng tour, lọc cộng tác, trộn điểm, cache kết quả, hẹn giờ train lại."
+      }
+     ],
+     "down": "Mongoose để đọc/ghi · gọi API cổng thanh toán (ký HMAC)"
+    },
+    {
+     "name": "Lưu trữ và dịch vụ ngoài",
+     "boxes": [
+      {
+       "name": "MongoDB",
+       "tech": [
+        "Mongoose"
+       ],
+       "md": "tours, users, orders, vouchers, reviews, roles, permissions, user-interactions…"
+      },
+      {
+       "name": "VNPay · ZaloPay",
+       "md": "Cổng thanh toán. Server ký chữ ký khi tạo giao dịch và kiểm lại chữ ký khi nhận kết quả."
+      },
+      {
+       "name": "Cloudinary",
+       "md": "Lưu ảnh tour, bài viết, trả về đường link ảnh."
+      },
+      {
+       "name": "Nodemailer",
+       "md": "Gửi mail mã OTP quên mật khẩu và mail liên hệ."
+      }
+     ]
+    }
+   ],
+   "md": "Cả app chạy như **một serverless function trên Vercel** (file `api/index.js`, mọi đường dẫn đều chuyển về đó). Vì vậy app kết nối MongoDB kiểu \"lười\": request đầu tiên mới mở kết nối và nạp mô hình gợi ý."
+  },
+  {
+   "type": "table",
+   "title": "Công nghệ, dùng để làm gì, vì sao chọn",
+   "head": [
+    "Công nghệ",
+    "Dùng để làm gì",
+    "Vì sao chọn"
+   ],
+   "rows": [
+    [
+     "**Node.js + Express**",
+     "Server, định tuyến, chuỗi middleware",
+     "Nhẹ, dùng JavaScript ở cả hai đầu, middleware dễ ghép thành các bước kiểm tra nối tiếp"
+    ],
+    [
+     "**Pug** (SSR)",
+     "Dựng trang HTML ngay trên server",
+     "Trang tải về đã có nội dung, tốt cho SEO trang tour, không phải làm thêm một app React riêng"
+    ],
+    [
+     "**MongoDB + Mongoose**",
+     "Lưu tour, user, đơn, voucher, tương tác",
+     "Tour có nhiều điểm khởi hành và lịch trình lồng nhau, hợp kiểu document; Mongoose cho schema, validate, index"
+    ],
+    [
+     "**JWT trong cookie HttpOnly + bcrypt**",
+     "Đăng nhập khách và admin",
+     "Script trên trang không đọc được cookie HttpOnly; bcrypt băm mật khẩu có salt"
+    ],
+    [
+     "**express-session + flash**",
+     "Thông báo hiện một lần sau khi chuyển trang",
+     "Ví dụ hiện \"Đặt tour thành công\" sau khi redirect"
+    ],
+    [
+     "**Joi**",
+     "Kiểm dữ liệu gửi lên",
+     "Chặn dữ liệu sai trước khi vào controller"
+    ],
+    [
+     "**Multer + Cloudinary**",
+     "Upload ảnh",
+     "Serverless trên Vercel không giữ file trên ổ đĩa, nên ảnh phải nằm ở dịch vụ ngoài"
+    ],
+    [
+     "**VNPay, ZaloPay**",
+     "Thanh toán online",
+     "Hai cổng phổ biến ở Việt Nam, có môi trường sandbox để thử"
+    ],
+    [
+     "**TensorFlow.js**",
+     "Xếp lại gợi ý trên trình duyệt",
+     "Chấm điểm ngay trên máy theo ngữ cảnh phiên; không tải được thì tự quay về bộ chấm bằng JS"
+    ],
+    [
+     "**Tailwind + DaisyUI**",
+     "Giao diện",
+     "Viết CSS nhanh bằng class có sẵn"
+    ],
+    [
+     "**Vercel**",
+     "Triển khai",
+     "Đẩy code là chạy, có sẵn HTTPS"
+    ]
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 1 · Một request đi qua MVC (khách xem chi tiết tour)",
+   "nodes": [
+    {
+     "h": "Trình duyệt gửi GET /tour/detail/:slug",
+     "who": "Trình duyệt",
+     "md": "Khách bấm vào một tour trong danh sách."
+    },
+    {
+     "h": "Express chọn nhánh router",
+     "who": "Express",
+     "md": "Đường dẫn không bắt đầu bằng `/admin` nên đi vào router phía khách."
+    },
+    {
+     "h": "Middleware chung chạy trước",
+     "who": "Middleware",
+     "md": "Đọc cookie để biết ai đang xem (không bắt buộc đăng nhập), nạp thông tin website và cây danh mục, gắn bộ ghi lượt xem."
+    },
+    {
+     "h": "Controller lấy dữ liệu",
+     "who": "Controller + Mongoose",
+     "md": "Tìm tour theo slug, dựng breadcrumb danh mục, lấy đánh giá đã duyệt, tính điểm sao trung bình, xem tour đã được yêu thích chưa."
+    },
+    {
+     "h": "Render Pug thành HTML",
+     "who": "View (Pug)",
+     "md": "`res.render` đổ dữ liệu vào template rồi trả HTML cho trình duyệt. Slug không tồn tại thì chuyển về trang chủ."
+    }
+   ],
+   "md": "Nhớ MVC theo dự án: **Model** = schema Mongoose (Tour, Order…), **View** = file Pug, **Controller** = hàm xử lý. Route chỉ chỉ đường, không chứa nghiệp vụ."
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 2 · Đăng nhập và phân quyền trang admin",
+   "nodes": [
+    {
+     "h": "Gửi email + mật khẩu",
+     "who": "Middleware Joi",
+     "md": "Joi kiểm định dạng trước khi vào controller."
+    },
+    {
+     "h": "Kiểm tài khoản",
+     "who": "Controller + MongoDB",
+     "md": "Tìm tài khoản đang hoạt động, chưa bị xóa mềm, rồi so mật khẩu bằng `bcrypt.compare`."
+    },
+    {
+     "h": "Ký JWT, gửi trong cookie HttpOnly",
+     "who": "Express",
+     "md": "Khách nhận cookie `tokenUser` (SameSite lax). Admin nhận cookie `token` (SameSite strict), trong JWT có thêm `purpose: \"admin-session\"`."
+    },
+    {
+     "h": "Mỗi request admin: verifyToken",
+     "who": "Middleware",
+     "md": "Giải mã cookie, kiểm đúng purpose, nạp tài khoản admin và danh sách quyền từ bảng Role."
+    },
+    {
+     "h": "authorizeByPath kiểm quyền",
+     "who": "Middleware",
+     "md": "So URL và method với bảng Permission, chọn luật cụ thể nhất. Thiếu quyền thì trả 403: dạng JSON nếu là API, trang lỗi 403 nếu là trang HTML."
+    }
+   ],
+   "md": "Đây là **phân quyền động**: quyền lưu trong database (Role, Permission) nên chủ web thêm vai trò mới mà không phải sửa code."
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 3 · Từ giỏ hàng tới thanh toán",
+   "nodes": [
+    {
+     "h": "Thêm tour vào giỏ",
+     "who": "Controller",
+     "md": "Phải đăng nhập (`requireAuth`). Server kiểm id tour, điểm khởi hành hợp lệ và số chỗ không vượt chỗ còn. Giỏ lưu ngay trong document User."
+    },
+    {
+     "h": "Áp voucher",
+     "who": "Helper voucher",
+     "md": "Kiểm điều kiện áp dụng và tính mức giảm dự kiến."
+    },
+    {
+     "h": "Tạo đơn: tính lại tiền",
+     "who": "Controller",
+     "md": "Tính lại tổng tiền từ **giá trong database**, không dùng giá trình duyệt gửi lên."
+    },
+    {
+     "h": "Giữ chỗ nguyên tử",
+     "who": "MongoDB",
+     "md": "`findOneAndUpdate` với điều kiện \"còn đủ chỗ\" (`$gte`) và `$inc` trừ chỗ trong cùng một lệnh. Voucher cũng khóa kiểu này. Rồi tạo Order trạng thái chưa thanh toán. Lỗi giữa chừng thì rollback: hoàn chỗ, hoàn voucher, xóa đơn dở."
+    },
+    {
+     "h": "Chuyển sang cổng thanh toán",
+     "who": "Express → VNPay / ZaloPay",
+     "md": "VNPay: sắp xếp tham số, ký **HMAC-SHA512**, tạo URL chuyển hướng. ZaloPay: ký **HMAC-SHA256** bằng key1, gọi API lấy `order_url`."
+    },
+    {
+     "h": "Nhận kết quả và kiểm chữ ký",
+     "who": "Express",
+     "md": "VNPay chuyển trình duyệt về return URL. Máy chủ ZaloPay gọi callback POST. Server tự tính lại chữ ký, so bằng `crypto.timingSafeEqual`, đối chiếu số tiền."
+    },
+    {
+     "h": "Cập nhật đơn",
+     "who": "Controller + MongoDB",
+     "md": "Thành công thì đơn thành đã thanh toán + đã xác nhận. Đơn đã thanh toán rồi thì trả thành công luôn, không làm lại (**idempotent**). Thất bại thì hủy đơn, hoàn chỗ và voucher."
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 4 · Hệ gợi ý tour lai (hybrid)",
+   "nodes": [
+    {
+     "h": "Ghi hành vi người dùng (2 lớp)",
+     "who": "Trình duyệt + Middleware",
+     "md": "Trình duyệt gom sự kiện, cứ 30 giây hoặc đủ 40 sự kiện thì gửi một lô, rời trang thì dùng `sendBeacon`. Server bắt sự kiện `finish` của request xem tour, tìm kiếm, thêm giỏ để ghi mà không làm chậm phản hồi. Ghi bằng `bulkWrite` + upsert theo `clientEventId` để không ghi trùng."
+    },
+    {
+     "h": "Biến tour thành vector số",
+     "who": "Feature extractor",
+     "md": "Danh mục (one-hot), giá, thời lượng, phương tiện, mùa khởi hành, điểm và số lượt đánh giá, đều chuẩn hóa."
+    },
+    {
+     "h": "Gợi ý theo nội dung (content-based)",
+     "who": "Backend",
+     "md": "Dựng hồ sơ sở thích theo trọng số hành vi: xem 1, yêu thích 2, thêm giỏ 3, mua 5. So với từng tour bằng **cosine similarity**."
+    },
+    {
+     "h": "Lọc cộng tác bằng ALS",
+     "who": "Backend",
+     "md": "Gom thành ma trận thưa người dùng × tour, phân rã ma trận bằng **ALS** viết bằng JavaScript thuần, đoán điểm cho tour người dùng chưa xem."
+    },
+    {
+     "h": "Trộn điểm với trọng số động",
+     "who": "Hybrid engine",
+     "md": "Trọng số đổi theo số tương tác: khách ẩn danh, người mới, người đang hoạt động, từ 20 tương tác trở lên. Trộn 4 nguồn: sở thích, nội dung, cộng tác, độ phổ biến."
+    },
+    {
+     "h": "Cache và train lại",
+     "who": "Backend",
+     "md": "Cache LRU sống 20 phút, xóa theo nhãn user/tour khi có tương tác mới. Mô hình tự train lại mỗi 6 giờ hoặc khi đủ tương tác mới."
+    },
+    {
+     "h": "Xếp lại trên trình duyệt",
+     "who": "TensorFlow.js",
+     "md": "Chấm lại theo giờ trong ngày, thiết bị, loại tour vừa xem. Không có TF.js thì dùng bộ chấm bằng JS."
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "title": "Dữ liệu chính trong MongoDB",
+   "head": [
+    "Collection",
+    "Lưu gì",
+    "Điểm thiết kế đáng nói"
+   ],
+   "rows": [
+    [
+     "**tours**",
+     "Thông tin tour, giá, các điểm khởi hành và số chỗ còn",
+     "Số chỗ trừ bằng `$inc` có điều kiện để không bán quá"
+    ],
+    [
+     "**users**",
+     "Tài khoản khách, giỏ hàng nằm ngay trong user",
+     "Giỏ nhúng trong user nên đọc một lần là có"
+    ],
+    [
+     "**orders**",
+     "Danh sách mục đã đặt, tạm tính, giảm giá, tổng tiền, trạng thái",
+     "Lưu giá lúc đặt vào đơn, sau này tour đổi giá thì đơn cũ không sai"
+    ],
+    [
+     "**vouchers**, **user-vouchers**",
+     "Mã giảm giá và mã đã cấp cho từng người",
+     "Lượt dùng chỉ tăng khi còn dưới giới hạn, khóa nguyên tử"
+    ],
+    [
+     "**roles**, **permissions**",
+     "Vai trò và quyền theo đường dẫn + method",
+     "Phân quyền động, không viết cứng trong code"
+    ],
+    [
+     "**user-interactions**",
+     "Lượt xem, yêu thích, thêm giỏ, mua",
+     "Index ghép `{userId, tourId, type}` và index unique cho `clientEventId` để chống ghi trùng"
+    ],
+    [
+     "**forgot-password-users**",
+     "Mã OTP quên mật khẩu (đã băm)",
+     "TTL index: MongoDB tự xóa khi hết hạn"
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Hai người cùng đặt chỗ cuối cùng một lúc thì sao?",
+   "en": "I never read the seat count first and then write it later, because two requests can read the same number. Instead, I use one atomic update. The query says: find this tour only if it still has enough seats, and reduce the seats in the same step. If no document matches, the seats are gone, so I stop the order. If a later step fails, I give the seats and the voucher back.",
+   "vi": "Tôi không đọc số chỗ trước rồi mới ghi sau, vì hai request có thể đọc cùng một con số. Thay vào đó tôi dùng một lệnh cập nhật nguyên tử: chỉ tìm thấy tour nếu còn đủ chỗ, và trừ chỗ ngay trong cùng bước đó. Không khớp document nào nghĩa là hết chỗ, tôi dừng đơn. Bước sau mà lỗi thì tôi hoàn lại chỗ và voucher."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Vì sao không tin giá do trình duyệt gửi lên?",
+   "en": "Anything from the browser can be changed. A user can open the developer tools and send a lower price. So the server only takes the tour id, the departure point and the number of people. Then it reads the real price from the database and calculates the total again, including the voucher.",
+   "vi": "Mọi thứ từ trình duyệt đều sửa được. Người dùng có thể mở công cụ lập trình và gửi giá thấp hơn. Nên server chỉ nhận id tour, điểm khởi hành và số người, rồi tự đọc giá thật trong database và tính lại tổng tiền, kể cả phần voucher."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Làm sao biết kết quả thanh toán gửi về là thật?",
+   "en": "Each payment gateway signs its result with a secret key. My server calculates the signature again with the same key and compares the two values. I use a timing-safe compare, so attackers cannot guess the signature from response time. I also check the amount and the order status. If the signature is wrong, I reject the request.",
+   "vi": "Cổng thanh toán ký kết quả bằng một khóa bí mật. Server của tôi tính lại chữ ký bằng cùng khóa đó rồi so hai giá trị. Tôi dùng phép so an toàn về thời gian để kẻ xấu không đoán được chữ ký qua thời gian phản hồi. Tôi cũng kiểm số tiền và trạng thái đơn. Chữ ký sai thì từ chối."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Callback thanh toán gửi về hai lần thì sao?",
+   "en": "The handler is idempotent. Before I update an order, I check its status. If it is already paid, I just return success and do nothing else. So a second callback cannot confirm the order twice or send two notifications.",
+   "vi": "Hàm xử lý có tính idempotent. Trước khi cập nhật đơn, tôi kiểm trạng thái. Đơn đã thanh toán rồi thì chỉ trả thành công, không làm gì thêm. Nên callback lần hai không xác nhận đơn hai lần hay gửi hai thông báo."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Vì sao để JWT trong cookie HttpOnly mà không để localStorage?",
+   "en": "JavaScript on the page cannot read an HttpOnly cookie. So if there is an XSS bug, the attacker cannot simply steal the token. The trade-off is that the browser sends cookies automatically, so CSRF becomes a risk. SameSite helps here: I use lax for customers and strict for the admin cookie.",
+   "vi": "Script trên trang không đọc được cookie HttpOnly. Nên nếu có lỗi XSS, kẻ tấn công không lấy trộm token dễ dàng. Đổi lại, trình duyệt tự gửi cookie nên phải để ý CSRF. SameSite giúp phần này: tôi đặt lax cho khách và strict cho cookie admin."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Người dùng mới chưa có lịch sử thì gợi ý thế nào? (cold start)",
+   "en": "The hybrid engine changes its weights by user activity. A guest or a new user has little history, so popular tours and content similarity get more weight. When a user has more interactions, collaborative filtering gets more weight, because now there is enough data to compare them with similar users.",
+   "vi": "Bộ máy lai đổi trọng số theo mức hoạt động. Khách hoặc người mới có ít lịch sử nên tour phổ biến và độ giống nội dung được ưu tiên. Khi người dùng có nhiều tương tác hơn, lọc cộng tác được tăng trọng số, vì lúc đó đã đủ dữ liệu để so họ với những người giống họ."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Vì sao chọn MongoDB mà không dùng SQL?",
+   "en": "A tour has nested data, like many departure points and a long schedule, so a document model fits well. The schema was also changing a lot while I built the project. But orders and payments need safe updates. MongoDB updates one document atomically, so I used conditional updates with a manual rollback. In a real system, I would use a multi-document transaction.",
+   "vi": "Một tour có dữ liệu lồng nhau như nhiều điểm khởi hành và lịch trình dài, nên mô hình document rất hợp. Lúc làm, schema cũng thay đổi nhiều. Nhưng đơn hàng và thanh toán cần cập nhật an toàn. MongoDB cập nhật một document là nguyên tử, nên tôi dùng cập nhật có điều kiện kèm rollback thủ công. Hệ thống thật thì tôi sẽ dùng transaction nhiều document."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Nếu đưa lên chạy thật, bạn sẽ cải thiện gì trước?",
+   "en": "First, I would add the VNPay IPN, a server-to-server call, so a payment is confirmed even if the user closes the tab. Second, I would put stock, voucher, order and cart into one MongoDB transaction instead of a manual rollback. Third, I would move the recommendation cache to Redis, because serverless instances do not share memory.",
+   "vi": "Thứ nhất, tôi thêm IPN của VNPay (máy chủ gọi máy chủ) để thanh toán vẫn được xác nhận dù người dùng đóng tab. Thứ hai, gom trừ chỗ, voucher, tạo đơn và xóa giỏ vào một transaction MongoDB thay cho rollback thủ công. Thứ ba, chuyển cache gợi ý sang Redis, vì các bản serverless không dùng chung bộ nhớ."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- Nói \"em dùng MVC\" thì phải chỉ được M, V, C là gì trong chính dự án (schema Mongoose, file Pug, controller).\n- Đừng nói chung chung \"dùng AI để gợi ý\". Nói rõ: content-based + lọc cộng tác ALS + trộn trọng số; TensorFlow.js chỉ **xếp lại** trên trình duyệt.\n- **VNPay return URL** là trình duyệt quay về; **ZaloPay callback** là máy chủ ZaloPay gọi máy chủ của bạn. Đừng nhầm.\n- Đừng nói \"đã chống race condition hoàn toàn\". Đúng là: cập nhật nguyên tử từng document + rollback thủ công, chưa dùng transaction nhiều document."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Trong Travel Booking, cách nào chống hai người cùng đặt được chỗ cuối cùng?",
+   "options": [
+    "`findOneAndUpdate` có điều kiện còn đủ chỗ (`$gte`) và `$inc` trừ chỗ trong cùng một lệnh",
+    "Đọc số chỗ bằng `find`, kiểm trong JavaScript rồi `save` lại",
+    "Kiểm số chỗ ở trình duyệt trước khi gửi đơn",
+    "Thêm index cho trường số chỗ để truy vấn nhanh hơn"
+   ],
+   "answer": 0,
+   "explain": "Đọc rồi ghi ở hai bước khác nhau thì hai request có thể cùng đọc một con số. Lệnh cập nhật có điều kiện chạy nguyên tử trên một document nên chỉ một request thắng."
+  },
+  {
+   "q": "Server làm gì để chắc chắn kết quả thanh toán ZaloPay gửi về là thật?",
+   "options": [
+    "Tin vào trường `return_code` trong body",
+    "Tính lại chữ ký HMAC-SHA256 bằng key2 và so với chữ ký gửi kèm bằng phép so an toàn về thời gian",
+    "Kiểm địa chỉ IP người gửi có phải ở Việt Nam không",
+    "Gọi lại trang chủ ZaloPay xem có phản hồi không"
+   ],
+   "answer": 1,
+   "explain": "Chỉ ai giữ khóa bí mật mới tạo được chữ ký đúng. Server tự tính lại rồi so; so bằng `timingSafeEqual` để không lộ chữ ký qua thời gian phản hồi."
+  },
+  {
+   "q": "Vì sao ảnh tour được upload lên Cloudinary thay vì lưu trên ổ đĩa server?",
+   "options": [
+    "Vì Cloudinary miễn phí còn ổ đĩa thì tốn tiền",
+    "Vì Express không đọc được file ảnh",
+    "Vì app chạy serverless trên Vercel, ổ đĩa không giữ file lâu dài giữa các lần chạy",
+    "Vì MongoDB không lưu được đường link ảnh"
+   ],
+   "answer": 2,
+   "explain": "Bản serverless có thể bị tạo mới bất kỳ lúc nào, file ghi trên ổ đĩa sẽ mất. Ảnh phải nằm ở dịch vụ lưu trữ ngoài và database chỉ lưu đường link."
+  },
+  {
+   "q": "Hệ gợi ý xử lý người dùng mới chưa có lịch sử (cold start) thế nào?",
+   "options": [
+    "Không gợi ý gì cho tới khi họ mua tour đầu tiên",
+    "Chỉ dùng lọc cộng tác ALS",
+    "Hỏi người dùng điền form sở thích trước",
+    "Đổi trọng số: ưu tiên độ phổ biến và độ giống nội dung, tăng dần lọc cộng tác khi có thêm tương tác"
+   ],
+   "answer": 3,
+   "explain": "Bộ máy lai chọn bộ trọng số theo số tương tác của người dùng. Lọc cộng tác cần nhiều dữ liệu nên chỉ được ưu tiên khi người dùng đã hoạt động nhiều."
+  },
+  {
+   "q": "Trong luồng phân quyền admin, `authorizeByPath` làm gì?",
+   "options": [
+    "Mã hóa mật khẩu admin trước khi lưu",
+    "So URL và method hiện tại với bảng Permission rồi kiểm quyền của tài khoản; thiếu quyền thì trả 403",
+    "Chuyển hướng mọi request admin về trang đăng nhập",
+    "Tạo JWT mới cho mỗi request"
+   ],
+   "answer": 1,
+   "explain": "Quyền lưu trong database theo đường dẫn + method. Middleware chọn luật cụ thể nhất và kiểm trong danh sách quyền đã nạp từ Role."
+  },
+  {
+   "q": "Vì sao hàm xử lý callback thanh toán phải idempotent?",
+   "options": [
+    "Để chạy nhanh hơn",
+    "Để không phải kiểm chữ ký",
+    "Vì cổng thanh toán có thể gửi kết quả nhiều lần; đơn đã thanh toán thì chỉ trả thành công, không xử lý lại",
+    "Vì MongoDB yêu cầu như vậy"
+   ],
+   "answer": 2,
+   "explain": "Mạng có thể chập chờn nên cổng thanh toán gửi lại. Gọi nhiều lần vẫn phải cho cùng một kết quả, không xác nhận đơn hai lần."
+  }
+ ],
+ "cards": [
+  "cv-p1-mvc-routing",
+  "cv-p1-express-middleware",
+  "cv-p1-jwt-cookie-auth",
+  "cv-p1-rbac-permissions",
+  "cv-p1-joi-validation",
+  "cv-p1-tour-search-category",
+  "cv-p1-cart-to-order",
+  "cv-p1-vnpay-flow",
+  "cv-p1-zalopay-flow",
+  "cv-p1-cloudinary-upload",
+  "cv-p1-mongoose-schemas",
+  "cv-p1-rec-tracking-weights",
+  "cv-p1-rec-content-based",
+  "cv-p1-rec-collaborative-als",
+  "cv-p1-rec-hybrid-score",
+  "cv-p1-rec-client-tfjs",
+  "cv-p1-rec-cache-coldstart-scheduler",
+  "cv-p1-improvements"
+ ],
+ "sources": [
+  "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+  "https://expressjs.com/en/guide/using-middleware.html",
+  "https://mongoosejs.com/docs/api/model.html#Model.findOneAndUpdate()",
+  "https://www.mongodb.com/docs/manual/core/write-operations-atomicity/",
+  "https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b",
+  "https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html",
+  "https://docs.zalopay.vn/v2/general/overview.html",
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies"
+ ]
+}

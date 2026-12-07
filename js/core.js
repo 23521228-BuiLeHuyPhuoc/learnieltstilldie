@@ -8425,7 +8425,7 @@
   // Đặt CV_ONLY_PROJECTS = false để mở lại. Bộ C++ & JD Endava (track cpp) không bị ảnh hưởng.
   const CV_ONLY_PROJECTS = true;
   const CV_TOPICS_ALL = [
-    { id: 'aipower', prefix: 'cv-aipower-', title: 'Thực tập AIPOWER (React + TypeScript)', group: 'Dự án & thực tập', project: true },
+    { id: 'aipower', prefix: 'cv-aipower-', title: 'Thực tập AIPOWER (React, TypeScript, Go)', group: 'Dự án & thực tập', project: true },
     { id: 'travel', prefix: 'cv-p1-', title: 'Dự án Travel Booking', group: 'Dự án & thực tập', project: true },
     { id: 'copypro', prefix: 'cv-cp-', title: 'Dự án CopyPro', group: 'Dự án & thực tập', project: true },
     { id: 'js', prefix: 'cvt-js-', title: 'JavaScript', group: 'Frontend' },
@@ -8543,7 +8543,9 @@
   function cvDrillTrack(topicId) {
     const base = cvTopicReviewBase(topicId);
     if (base) return cvTopicTrack(cvTopicById(base));
-    if (topicId === CV_DRILL_CPP || topicId === CV_REVIEW_CPP || ltParseTopic(topicId)) return 'cpp';
+    const ltTopic = ltParseTopic(topicId);
+    if (ltTopic) return ltLessonTrack(ltTopic.lessonId);
+    if (topicId === CV_DRILL_CPP || topicId === CV_REVIEW_CPP) return 'cpp';
     if (topicId === CV_DRILL_ALL || topicId === CV_REVIEW_CV) return 'cv';
     return cvTopicTrack(cvTopicById(topicId));
   }
@@ -8656,6 +8658,12 @@
   const LT_DRILL_ON = 'on-bai:';
   const LT_DRILL_ALL = 'on-ca-bai:';   // Ôn lại cả bài: mọi câu đã luyện của bài, kể cả chưa đến hạn (7/12)
   const LT_CHAT_MAX = 20;
+  // Phần 6 · Dự án trong CV (8/12): bài id 'du-an-…' dạy các thẻ dự án track cv (Travel Booking, CopyPro, AIPOWER),
+  // nên Luyện/Ôn trong bài chấm theo bộ CV; mọi bài khác là bài C++ (track cpp).
+  const LT_PROJECT_PREFIX = 'du-an-';
+  function ltLessonTrack(lessonId) {
+    return (typeof lessonId === 'string' && lessonId.startsWith(LT_PROJECT_PREFIX)) ? 'cv' : 'cpp';
+  }
   const ltIdOk = id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(id);
   // 'bai:con-tro' → { mode: 'new', lessonId: 'con-tro' }; 'on-bai:con-tro' → { mode: 'on', … };
   // 'on-ca-bai:con-tro' → { mode: 'all', … }; còn lại null
@@ -9066,7 +9074,7 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus, focusTechPending, ivPlanIsTopics,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
-    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
+    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, ltLessonTrack, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, CV_TOPIC_REVIEW, cvTopicReviewBase, cvIsFullReview, ivFullReviewStats, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;

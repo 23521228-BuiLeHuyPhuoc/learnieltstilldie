@@ -2785,22 +2785,32 @@ Return a JSON object:
   // Hỏi AI ngay trong bài Lý thuyết phỏng vấn C++ (#/ly-thuyet/bai/<id>)
   theory_ask: {
     tier: 'fast',
-    prompt: ({ lessonTitle, goals, sectionTitle, sectionText, history, question }) => {
+    // kind 'project' (8/12): bài Phần 6 · Dự án trong CV (Travel Booking, CopyPro, thực tập AIPOWER)
+    prompt: ({ kind, lessonTitle, goals, sectionTitle, sectionText, history, question }) => {
+      const isProject = kind === 'project';
       const gList = arr(goals).filter(isStr).slice(0, 6).map(x => '- ' + x.trim()).join('\n');
       const secBlock = isStr(sectionTitle) || isStr(sectionText)
         ? `Current section: "${String(sectionTitle || '').trim().slice(0, 120)}"\n"""${String(sectionText || '').trim().slice(0, 1500)}"""\n`
         : '';
       const hist = arr(history).slice(-10).map(m => (m && m.role === 'user' ? 'Student: ' : 'Mentor: ') + String((m && m.text) || '').slice(0, 600)).join('\n');
+      const persona = isProject
+        ? 'You are a friendly senior full-stack engineer mentoring a Vietnamese final-year student who must explain their own CV projects (web stack, architecture, data flow, design choices) clearly in internship interviews.'
+        : 'You are a friendly senior C++ engineer mentoring a Vietnamese final-year student preparing for a C++ Software Developer Intern interview at Endava.';
+      const accuracy = isProject
+        ? "- This lesson is about the student's OWN project. Use the lesson goals and the section excerpt as the only source of project facts. Never invent features, files, numbers, libraries or results that the excerpt does not state; if the question needs a project detail that is not there, say you cannot see it in the lesson and suggest how the student could check their code or report. General web concepts (HTTP, REST, JWT, MongoDB, React...) may be explained from official documentation knowledge."
+        : '- Stay strictly accurate to C++17, Linux man pages, Git, RFCs, or the section excerpt above; if unsure, say so instead of guessing.';
+      const fence = '```';
+      const codeLangs = isProject ? `${fence}js, ${fence}ts or ${fence}go` : `${fence}cpp or ${fence}bash`;
       return `${HEAD}
-You are a friendly senior C++ engineer mentoring a Vietnamese final-year student preparing for a C++ Software Developer Intern interview at Endava.
+${persona}
 Current theory lesson: "${String(lessonTitle || '').trim().slice(0, 160)}"
 ${gList ? `Lesson goals:\n${gList}\n` : ''}${secBlock}${hist ? `Recent chat in this lesson:\n${hist}\n` : ''}Student's question:
 """${String(question || '').trim().slice(0, 1000)}"""
 
 Rules:
-- Answer directly in plain, warm Vietnamese (keep standard C++/Linux/network English terms and give a quick Vietnamese gloss the first time).
-- Stay strictly accurate to C++17, Linux man pages, Git, RFCs, or the section excerpt above; if unsure, say so instead of guessing.
-- Keep it concise and easy to scan (2-5 short sentences or bullet points). If a small code example helps understanding, include at most ONE fenced code block (\`\`\`cpp or \`\`\`bash, max 12 lines with brief Vietnamese comments), never inline multi-line code.
+- Answer directly in plain, warm Vietnamese (keep standard ${isProject ? 'web/backend' : 'C++/Linux/network'} English terms and give a quick Vietnamese gloss the first time).
+${accuracy}
+- Keep it concise and easy to scan (2-5 short sentences or bullet points). If a small code example helps understanding, include at most ONE fenced code block (${codeLangs}, max 12 lines with brief Vietnamese comments), never inline multi-line code.
 - End with an optional "follow_hint": ONE tiny Vietnamese self-check question to confirm the student grasped the point (or "" if not needed).
 Return ONLY a JSON object: {"reply": string, "follow_hint": string}`;
     },

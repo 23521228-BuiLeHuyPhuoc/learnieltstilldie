@@ -1,5 +1,5 @@
 {
-  "_note": "Dữ liệu luồng kiến trúc 3 dự án trong CV để ôn phỏng vấn (vẽ sơ đồ, sắp xếp bước, kể bằng tiếng Anh). Travel Booking và CopyPro được đối chiếu trực tiếp từ mã nguồn thật; AIPOWER Demand Planning ghi ở mức CV (source: cv), không bịa chi tiết nội bộ.",
+  "_note": "Dữ liệu luồng kiến trúc 3 dự án trong CV để ôn phỏng vấn (vẽ sơ đồ, sắp xếp bước, kể bằng tiếng Anh). Travel Booking và CopyPro được đối chiếu trực tiếp từ mã nguồn thật; AIPOWER Demand Planning ghi ở mức CV (source: cv), đối chiếu với báo cáo thực tập (8/12), không chép thông tin nội bộ của khách hàng.",
   "projects": [
     {
       "id": "travel-booking",
@@ -572,80 +572,85 @@
       "id": "aipower-demand-planning",
       "name": "AIPOWER Demand Planning",
       "source": "cv",
-      "pitch_en": "During my internship on AIPOWER Demand Planning, I worked on enterprise forecasting workflows that help planners adjust and distribute demand numbers safely. My work focused on the Scenario Forecast overlay—keeping manual overrides separate from the baseline with full adjustment history—and the forecast allocation workflow with audit logging and Sell-in versus Sell-out validation.",
+      "pitch_en": "During my internship at AIPOWER, I worked on a demand planning web app for Thien Long, a stationery company. It replaces many Excel files with one system for forecasts, distributor stock and audit history. I built React and TypeScript screens such as Consensus Forecast and Adjustment, and backend features in Go such as the allocation audit log.",
       "flows": [
         {
           "id": "scenario-forecast-overlay",
-          "title": "Scenario Forecast overlay & lịch sử điều chỉnh",
-          "title_en": "Scenario Forecast overlay & adjustment history",
-          "goal_vi": "Trình bày ở mức CV cách tách lớp điều chỉnh kịch bản khỏi dữ liệu dự báo nền và lưu vết lịch sử thay đổi để so sánh.",
+          "title": "Kết quả Scenario lên Consensus và Adjustment",
+          "title_en": "Scenario results on Consensus and Adjustment",
+          "goal_vi": "Kể đúng phần mình làm: nối kết quả kịch bản (trang Scenario do mentor làm) sang Consensus và Adjustment, tô ô bị đổi, không cộng tác động hai lần.",
           "steps": [
             {
               "id": "s1",
-              "vi": "Planner mở một kịch bản dự báo, hệ thống nạp số liệu dự báo nền (baseline forecast) làm lớp gốc không bị sửa trực tiếp.",
-              "en": "The planner opens a forecast scenario and the system loads the baseline forecast as an immutable reference layer."
+              "vi": "Người lập kế hoạch chạy một kịch bản (Run) trên trang Scenario Forecast do mentor làm, ví dụ tăng forecast 10%.",
+              "en": "A planner runs a scenario on the Scenario Forecast page, built by my mentor, for example plus ten percent."
             },
             {
               "id": "s2",
-              "vi": "Người dùng chỉnh sửa số lượng dự báo ở từng ô kỳ/sản phẩm; giao diện tách riêng giá trị đã đổi vào lớp Scenario Forecast overlay.",
-              "en": "When the planner edits cells for specific periods or products, the changes are staged in a separate Scenario Forecast overlay layer."
+              "vi": "Consensus Forecast và Adjustment đọc trạng thái kịch bản theo đúng người dùng, chu kỳ và phạm vi sản phẩm.",
+              "en": "Consensus Forecast and Adjustment read the scenario state for the same user, cycle and product scope."
             },
             {
               "id": "s3",
-              "vi": "Hệ thống hiển thị song song giá trị nền và giá trị sau điều chỉnh (overlay) để planner thấy rõ độ lệch trước khi lưu.",
-              "en": "The UI displays both the baseline and the overridden values side by side so planners can review the delta before saving."
+              "vi": "Hai màn hình dùng chung một luồng tính: tháng hiện tại và các tháng tới đổi số, tháng đã qua giữ số thực tế.",
+              "en": "Both screens use one shared calculation: the current and future months change, and past months keep their actual numbers."
             },
             {
               "id": "s4",
-              "vi": "Khi xác nhận lưu, hệ thống kiểm tra tính hợp lệ của giá trị điều chỉnh rồi ghi lớp overlay mà vẫn giữ nguyên dữ liệu gốc.",
-              "en": "On save, the system validates the modified values and persists the scenario overlay while preserving the original baseline."
+              "vi": "Tác động kịch bản được tách khỏi điều chỉnh tay, nên Adjustment không áp kịch bản thêm lần nữa.",
+              "en": "The scenario impact is kept apart from manual edits, so Adjustment does not apply the scenario a second time."
             },
             {
               "id": "s5",
-              "vi": "Mỗi lần điều chỉnh đều sinh bản ghi lịch sử (giá trị cũ, giá trị mới, người sửa, thời điểm) để người dùng tra cứu và đối chiếu lại sau này.",
-              "en": "Every update appends an adjustment history record capturing the old value, new value, actor, and timestamp for traceability."
-            }
-          ],
-          "retell_en": "In AIPOWER Demand Planning, planners frequently need to test what-if demand assumptions without corrupting the baseline model output. In the Scenario Forecast overlay flow, the screen first loads the baseline forecast as a read-only reference layer. When a planner modifies forecast numbers for specific items or time periods, those edits are stored in a separate overlay layer rather than overwriting the baseline directly. Before committing, the interface highlights modified cells alongside original values so reviewers can see the exact variance. When saved, the system validates the changes, persists the overlay values, and appends an adjustment history entry recording who changed what, the before and after numbers, and the timestamp so teams can always review or compare past adjustments."
-        },
-        {
-          "id": "forecast-allocation-audit",
-          "title": "Phân bổ forecast có audit log & kiểm tra Sell-in / Sell-out",
-          "title_en": "Forecast allocation with audit log & Sell-in/Sell-out check",
-          "goal_vi": "Trình bày ở mức CV luồng phân bổ kế hoạch dự báo kèm đối chiếu Sell-in/Sell-out và ghi nhận audit log truy vết.",
-          "steps": [
-            {
-              "id": "s1",
-              "vi": "Planner chọn kế hoạch dự báo tổng và thiết lập quy tắc phân bổ xuống các cấp chi tiết (như kênh phân phối, khu vực hoặc sản phẩm).",
-              "en": "The planner selects an aggregated forecast plan and configures how volume should be allocated across lower-level dimensions."
-            },
-            {
-              "id": "s2",
-              "vi": "Hệ thống tính toán bản phân bổ nháp và tổng hợp lại để đảm bảo tổng các phần khớp với mục tiêu dự báo ban đầu.",
-              "en": "The system calculates draft allocated figures and reconciles the sub-totals against the parent forecast target."
-            },
-            {
-              "id": "s3",
-              "vi": "Bước kiểm tra đối chiếu Sell-in và Sell-out chạy để phát hiện chênh lệch bất thường hoặc mâu thuẫn giữa lượng nhập kênh và lượng bán ra.",
-              "en": "A validation step cross-checks Sell-in against Sell-out figures to flag inconsistencies or unrealistic channel inventory gaps."
-            },
-            {
-              "id": "s4",
-              "vi": "Nếu vi phạm điều kiện kiểm tra, hệ thống trả cảnh báo rõ vị trí sai lệch để planner điều chỉnh trước khi chốt phân bổ.",
-              "en": "If validation detects discrepancies, it surfaces clear warnings on the affected items so the planner can fix them before confirming."
-            },
-            {
-              "id": "s5",
-              "vi": "Khi vượt qua bước kiểm tra, hệ thống lưu kết quả phân bổ mới nhất và cập nhật trạng thái kế hoạch.",
-              "en": "Once checks pass, the system commits the allocated forecast numbers and updates the plan state."
+              "vi": "Ô chịu tác động được tô nổi bật để người dùng thấy ngay chỗ đã đổi.",
+              "en": "Changed cells are highlighted, so users see the impact right away."
             },
             {
               "id": "s6",
-              "vi": "Đồng thời, hệ thống ghi một bản ghi audit log cho toàn bộ thao tác phân bổ (người thực hiện, thời gian, phạm vi và kết quả kiểm tra) để phục vụ kiểm toán nội bộ.",
-              "en": "At the same time, an audit log entry records the actor, timestamp, scope, and validation outcome for full operational traceability."
+              "vi": "Bấm Stop thì cả hai màn hình về giá trị nền; luồng này được kiểm bằng dữ liệu giả tất định.",
+              "en": "When the planner presses Stop, both screens go back to the base values; I tested this flow with deterministic mock data."
             }
           ],
-          "retell_en": "Another key workflow I worked on in AIPOWER Demand Planning is forecast allocation with Sell-in and Sell-out validation and audit logging. A planner starts from an approved high-level forecast and triggers allocation down to granular levels such as channels or products. The system computes draft allocated values and checks that the breakdown reconciles with the parent total. Before anything is finalized, a dedicated validation step compares Sell-in and Sell-out figures to catch mismatches or unrealistic inventory buildup and alerts the planner to any rows that need attention. Once the numbers pass validation, the allocation is committed and an audit log is automatically recorded with the user, timestamp, affected scope, and validation summary so every planning change remains traceable."
+          "retell_en": "In the demand planning app, my mentor built the Scenario Forecast page, where a planner can run a what-if scenario, for example plus ten percent. My part was to show the result correctly on the Consensus Forecast and Adjustment screens. Both screens read the scenario state for the same user, cycle and product scope, and they use one shared calculation, so the current and future months change while past months keep their actual numbers. I kept the scenario impact apart from manual edits, because Adjustment used to apply the scenario a second time. Changed cells are highlighted, and Stop brings both screens back to the base values. I tested Run and Stop with deterministic mock data."
+        },
+        {
+          "id": "forecast-allocation-audit",
+          "title": "Phân bổ forecast và lưu vết thao tác",
+          "title_en": "Forecast allocation with an audit log",
+          "goal_vi": "Kể luồng phân bổ từ trên xuống, ghi đè tỷ trọng và phần lưu vết bạn làm ở backend Go.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Người lập kế hoạch chạy phân bổ: số tổng được chia xuống các cấp con theo tỷ trọng lịch sử.",
+              "en": "A planner runs an allocation: the top-level number is split down to lower levels by historical ratios."
+            },
+            {
+              "id": "s2",
+              "vi": "Khi cần, người dùng ghi đè tỷ trọng hoặc khôi phục tỷ trọng gốc.",
+              "en": "If needed, the planner overrides a ratio or restores the original ratios."
+            },
+            {
+              "id": "s3",
+              "vi": "Backend ghi một bản lịch sử: dữ liệu đầu vào, tỷ trọng và giả định đã dùng, người làm, thời điểm, chu kỳ, phiên bản.",
+              "en": "The Go backend saves a history record with the inputs, the ratios and assumptions, the user, the time, the cycle and the version."
+            },
+            {
+              "id": "s4",
+              "vi": "Mỗi lần tạo, sửa, xóa hoặc ghi đè có một phiên bản audit riêng; bản ghi cũ không bị sửa.",
+              "en": "Each create, update, delete or override gets its own audit version, and old records are never changed."
+            },
+            {
+              "id": "s5",
+              "vi": "Trên trang Data History, người dùng mở chi tiết một lần chạy: thông tin chung, tỷ trọng ghi đè, giả định.",
+              "en": "On the Data History page, users open the details of one run: general information, overridden ratios and assumptions."
+            },
+            {
+              "id": "s6",
+              "vi": "Bạn sửa các ca lỗi: log không xuất hiện, bản ghi thiếu version, thiếu chi tiết lần ghi đè.",
+              "en": "I fixed bugs where a log was missing, a record had no version, or override details were missing."
+            }
+          ],
+          "retell_en": "Another feature I worked on is the audit log for forecast allocation. A planner runs an allocation, and the system splits a top-level number down to lower levels by historical ratios. The planner can also override a ratio or restore the original ones. For each run or override, the Go backend saves a history record with the inputs, the ratios and assumptions, the user, the time, the cycle and the version. Each action gets its own audit version, and old records are never changed. On the Data History page, users can open one run and see its ratios and assumptions. I also fixed bugs where logs were missing or had no version."
         }
       ]
     }

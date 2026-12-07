@@ -2441,3 +2441,37 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
     - console sạch.
   - Chưa chấm thật bằng AI trong lượt ôn tự chọn: phần giữ hộp mới kiểm bằng unit test.
 - **Vận hành:** chỉ đổi `js/`, `css/`; 8777 chỉ cần F5.
+
+## Phần 6 · Dự án trong CV: 3 bài Travel Booking, CopyPro, thực tập AIPOWER có sơ đồ kiến trúc (2026-12-08)
+- **Lý do:** người dùng thấy Lý thuyết phỏng vấn thiếu 3 bài về project 1, project 2 và kỳ thực tập; muốn sơ đồ "core của toàn bộ project" (công nghệ, frontend, backend, framework), hiểu mục đích dự án, câu hỏi hay gặp và câu trả lời dễ hiểu. Đã duyệt thiết kế ở `docs/superpowers/specs/2026-12-08-bai-du-an-cv-design.md`, kế hoạch ở `docs/superpowers/plans/2026-12-08-bai-du-an-cv.md`.
+- **Nguồn đối chiếu:**
+  - Travel Booking: mã nguồn `E:\baitap\backendnodejs\project1`.
+  - CopyPro: nhánh `origin/main` của repo NT114.Q21-Web-Copy-Writing (code mới nhất, kể cả commit 31/10/2026 gỡ model).
+  - AIPOWER: báo cáo thực tập (Google Doc của người học). Không chép chỉ tiêu, mã sản phẩm thử nghiệm, tên đồng nghiệp, hệ thống nội bộ, tên bảng/nhánh của khách hàng.
+- **Định dạng bài (`server/ly-thuyet.js`):**
+  - 2 loại phần mới: `arch` (tầng `layers[]`: `name`, `role?`, `tech?[]`, `boxes?[]` gồm `name`, `md?`, `tech?[]`, `mine?`; `down?` là nhãn mũi tên) và `flow` (`nodes[]`: `h`, `md`, `who?`).
+  - `example.lang` khác cpp phải có `run: false`.
+  - Part `du-an` ⇔ id bắt đầu `du-an-`; bài dự án cần ít nhất 1 `arch`, thẻ phải thuộc track `cv`; độ phủ vẫn chỉ tính thẻ `cpp`.
+- **Nội dung (`data/ly-thuyet/src/p6-du-an.js`, `outline.js` thêm Phần 6):** 36 bài (thêm `du-an-travel`, `du-an-copypro`, `du-an-aipower`), mỗi bài có: dự án để làm gì, câu giới thiệu 30 giây (Anh + Việt), sơ đồ kiến trúc toàn hệ thống, bảng công nghệ, 4 luồng, 6–8 câu hỏi hay gặp kèm câu trả lời B1–B2, mục bẫy, 6 câu kiểm tra nhanh, gắn đủ 36 thẻ `cv-p1-*`, `cv-cp-*`, `cv-aipower-*`.
+  - Bài AIPOWER tô viền xanh "Phần bạn làm" và ghi rõ chỗ CV ghi rộng hơn việc thật: trang Scenario Forecast và Dashboard do mentor làm; báo cáo không có "Sell-in/Sell-out validation rules"; lịch sử điều chỉnh theo tháng của Adjustment còn đang làm; CV chưa ghi phần backend Go/PostgreSQL.
+  - Bài CopyPro kể thật chuyện 31/10/2026: Groq gỡ Llama 3.3 70B, endpoint GPT-4 Free bị chặn IP, nên gỡ khỏi trang Generate và thêm GPT-OSS, Qwen qua Groq (Llama 3.3 70B chỉ còn ở fine-tune Vertex).
+- **Giao diện (`js/app.js`, `css/app.css`):**
+  - Vẽ `arch` (các tầng xếp dọc, chip công nghệ, lưới khối tự xuống hàng trên điện thoại, mũi tên có nhãn) và `flow` (bước đánh số, chip "ai làm").
+  - Hỏi AI trong bài dự án gửi `kind: 'project'`. Ví dụ code tô màu theo `lang`. Link "Học bài" từ thẻ CV mở cả bài dự án.
+  - Đổi nhãn "Lý thuyết C++" → "Lý thuyết phỏng vấn" ở tab, thanh quay lại, XP. Nhóm "Lý thuyết C++" trong kế hoạch Endava giữ nguyên.
+- **`js/core.js`:** `LT_PROJECT_PREFIX`, `ltLessonTrack(id)`; `cvDrillTrack` cho topic `bai:`/`on-bai:`/`on-ca-bai:` của bài dự án chấm theo bộ CV. Chủ đề `aipower` đổi tên "Thực tập AIPOWER (React, TypeScript, Go)".
+- **`server/prompts.js` `theory_ask`:** nhận `kind`; với `project` dùng vai "senior full-stack engineer", cấm bịa tính năng/số liệu/thư viện ngoài đoạn bài, code mẫu js/ts/go.
+- **Thẻ và luồng:**
+  - 6 thẻ `cv-aipower-*` viết lại theo báo cáo (giữ id, bỏ hết `[your detail: …]`).
+  - 4 thẻ CopyPro lỗi thời sửa theo code mới: `cv-cp-plagiarism-scoring` (thêm embedding, `hybrid-ngram-embedding-v1`), `cv-cp-plagiarism-web-files` (tìm nguồn hai thứ tiếng), `cv-cp-multi-provider-fallback` (thứ tự auto Gemini → Groq → FreeGPT4, danh sách model mới, 502 khi model đã chọn lỗi), `cv-cp-challenges-improvements` (bỏ "sẽ thêm embedding", thêm chuyện gỡ model, phân quyền admin ở backend).
+  - 2 luồng AIPOWER trong `data/project-flows.json` viết lại theo báo cáo (giữ id và `source: 'cv'`).
+- **Test:**
+  - `tests/ly-thuyet.test.js`: test `arch`/`flow`, luật Phần 6, `ltLessonTrack`; dữ liệu 36 bài.
+  - `tests/prompts.test.js`: `theory_ask` kind project.
+  - `tests/motorola-plan.test.js`: kế hoạch Endava so với 33 bài C++ (Phần 1–5), không đòi 3 bài dự án.
+  - `scripts/check-content.js`: nhãn "Lý thuyết phỏng vấn".
+- **Kiểm tra:**
+  - `node --check` các file js đã sửa; 38/38 file `tests/*.js` 0 dòng `✗`; `node scripts/build-ly-thuyet.js` và `check-content` đạt.
+  - Server thử cổng 8792 với bản sao `data/user` thật: 3 bài vẽ đủ 1 `arch` + 4 `flow`; 375px không tràn trong bài (bảng rộng cuộn trong khung); nút Ôn lại cả bài vào "Luyện thẻ CV"; Hỏi AI trả lời thật đúng ngữ cảnh CopyPro; console và server sạch.
+  - Thanh trên cùng (`topbar-right`) vẫn tràn ngang ở 375px như các trang cũ, không do đợt này.
+- **Vận hành:** đổi `server/prompts.js` nên 8777 cần restart để Hỏi AI trong bài dự án dùng vai full-stack; phần còn lại chỉ cần F5.

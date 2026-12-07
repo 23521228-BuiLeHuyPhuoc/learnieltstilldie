@@ -3309,157 +3309,160 @@
     {
       "id": "cv-aipower-star-modules",
       "track": "cv",
-      "concept": "AIPOWER STAR: Demand Planning UI modules (React & TypeScript)",
-      "question": "Tell me about your internship at AIPOWER. What system did you work on, which modules were you responsible for, what did you build in React and TypeScript, and what was the result?",
-      "question_vi": "Bạn kể về đợt thực tập ở AIPOWER. Bạn làm hệ thống gì, phụ trách những module nào, đã xây gì bằng React và TypeScript, và kết quả ra sao?",
-      "summary": "Câu chuyện STAR bám sát dòng CV 1 tại AIPOWER (08/2026–10/2026): phát triển giao diện hệ thống Nam Thiên Long – Demand Planning System bằng React và TypeScript cho 4 module Seasonal, Scenario Forecast, Consensus Forecast và Adjustment. Do không có mã nguồn trên máy, hãy giữ câu chuyện ở mức vai trò thực tế và tự điền số liệu thật của bạn vào các chỗ đánh dấu.",
+      "concept": "AIPOWER STAR: Demand Planning system and your part (React, TypeScript, Go)",
+      "question": "Tell me about your internship at AIPOWER. What system did you work on, what was your part, and what was the result?",
+      "question_vi": "Bạn kể về đợt thực tập ở AIPOWER. Bạn làm hệ thống gì, phần của bạn là gì, và kết quả ra sao?",
+      "summary": "Câu STAR tổng quát về kỳ thực tập, theo báo cáo thực tập. Dự án Demand Planning cho Tập đoàn Thiên Long được AIPOWER phát triển từ nền tảng có sẵn; nhóm gồm 1 developer và 3 thực tập sinh; frontend React + TypeScript, backend Go + PostgreSQL. Phần của bạn: các màn hình Seasonal, Marketing Activities, Consensus Forecast, Adjustment, tồn kho nhà phân phối, chỉnh màn hình Supply; ở backend làm lưu vết phân bổ, tồn kho và MOI, cùng một bạn thực tập kiểm thử công thức Baseline. Trang Scenario Forecast và Dashboard do mentor làm.",
       "key_points": [
-        "Situation: From August to October 2026, I interned at AIPOWER on the Nam Thien Long Demand Planning System, a web app for planners.",
-        "Task: I built and maintained React and TypeScript screens for four modules: Seasonal, Scenario Forecast, Consensus Forecast and Adjustment.",
-        "Action: I built reusable typed components and data views, and agreed on APIs and UI specs with [your detail: backend, QA or PM teammates].",
-        "Action (technical): TypeScript interfaces for forecast records and planning periods caught data mismatches early and kept state updates predictable.",
-        "Result: The modules were delivered for [your detail: review, UAT or release], so planners could finish the whole planning flow in one UI."
+        "Situation: From August to October 2026, I interned at AIPOWER on a demand planning web app for Thien Long, a stationery company that planned sales and stock in many Excel files.",
+        "Task: In a team of one developer and three interns, I built business screens in React and TypeScript, and some backend features in Go with PostgreSQL.",
+        "Action (frontend): I built the Seasonal, Marketing Activities, Consensus Forecast, Adjustment and distributor inventory screens, and I improved the Supply screens.",
+        "Action (backend): I added the audit log for forecast allocation and the inventory logic, and I tested the baseline formulas with another intern.",
+        "Result: Most of my tasks were marked as implemented in the team plan, but some formulas were still waiting for the client to confirm them."
       ],
       "pitfalls": [
-        "Bịa ra con số phần trăm hiệu năng hoặc số lượng người dùng mà mình không có thật",
-        "Không giải thích được ngắn gọn vai trò khác nhau giữa 4 module Seasonal, Scenario, Consensus và Adjustment",
-        "Chỉ nói chung chung 'I coded React UI' mà không nêu rõ đóng góp cá nhân trong Action"
+        "Nhận làm trang Scenario Forecast và Dashboard: hai trang này do mentor làm, phần của bạn là hiển thị kết quả Scenario trên Consensus và Adjustment",
+        "Nói hệ thống đã go-live hoặc khách hàng đã nghiệm thu: trạng thái Implemented trong bảng kế hoạch chưa phải UAT",
+        "Nêu chỉ tiêu nội bộ, mã sản phẩm thử nghiệm hay tên hệ thống nội bộ của khách hàng"
       ],
-      "applies_to": "Kinh nghiệm thực tập AIPOWER (08/2026–10/2026)",
+      "applies_to": "Thực tập AIPOWER (18/08–18/10/2026) · xem bài Lý thuyết \"Thực tập AIPOWER · Demand Planning\"",
       "sources": [
         "https://react.dev/learn/thinking-in-react",
-        "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+        "https://go.dev/doc/effective_go",
+        "https://www.techinterviewhandbook.org/behavioral-interview/"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-aipower-star-overlay-audit",
       "track": "cv",
-      "concept": "AIPOWER STAR: Scenario Forecast overlay & monthly adjustment audit history",
-      "question": "At AIPOWER you built a Scenario Forecast overlay with a monthly adjustment history. What problem did planners have, what exactly did you build, and how did you keep it consistent across screens?",
-      "question_vi": "Ở AIPOWER bạn làm lớp phủ Scenario Forecast kèm lịch sử điều chỉnh theo tháng. Người lập kế hoạch gặp vấn đề gì, bạn đã làm cụ thể những gì, và làm sao giữ nó nhất quán giữa các màn hình?",
-      "summary": "Câu chuyện STAR bám sát dòng CV 2 tại AIPOWER: xây dựng lớp phủ Scenario Forecast trên Dashboard, Consensus Forecast và Adjustment, kèm tô sáng giá trị đã đổi và lịch sử điều chỉnh theo tháng để phục vụ kiểm toán (audit). Nhấn mạnh bài toán nghiệp vụ là giúp người lập kế hoạch nhìn ngay điểm khác biệt và truy vết ai đổi gì, vào tháng nào.",
+      "concept": "AIPOWER STAR: Scenario results on Consensus and Adjustment without double counting",
+      "question": "At AIPOWER you worked with Scenario Forecast results on several screens. What was the problem, what did you do, and how did you keep the numbers consistent?",
+      "question_vi": "Ở AIPOWER bạn làm việc với kết quả Scenario Forecast trên nhiều màn hình. Vấn đề là gì, bạn đã làm gì, và làm sao giữ số liệu nhất quán?",
+      "summary": "Trang Scenario Forecast (mentor làm) chạy kịch bản \"nếu… thì…\", ví dụ tăng 10%. Phần của bạn: nối kết quả sang Consensus Forecast và Adjustment, tô nổi bật ô bị đổi, và sửa luồng giữa các màn hình. Lỗi tìm thấy: chu kỳ giữa các trang lệch, thiếu dữ liệu forecast tương lai, Adjustment áp kịch bản thêm lần nữa (cộng hai lần). Kiểm bằng dữ liệu giả tất định: Run thì hai trang cùng một số, Stop thì về giá trị nền; bộ test 82 test đạt.",
       "key_points": [
-        "Situation: Planners switched between Dashboard, Consensus Forecast and Adjustment to test what-if scenarios, and could not easily see what changed.",
-        "Task: I had to add a Scenario Forecast overlay on those three screens, highlight changed values, and show a monthly adjustment history for audits.",
-        "Action: I built a shared React overlay that compares scenario values with the base forecast and highlights changed cells; each month's history shows [your detail: old value, new value, time or user].",
-        "Action (consistency): The overlay appears on all three screens, so I kept one formatting and highlight logic to avoid different numbers.",
-        "Result: Planners could check scenario impact and trace monthly edits in place, without exporting to spreadsheets, which reduced [your detail: manual cross-checking]."
+        "Situation: Planners run what-if scenarios, like plus ten percent, and the result must look the same on Consensus Forecast and Adjustment.",
+        "Task: My mentor built the Scenario page. I connected its results to my two screens and highlighted every changed cell.",
+        "Action: I found three bugs: the cycle was different between pages, future forecast data was missing, and Adjustment applied the scenario a second time.",
+        "Action: I made both screens use one shared calculation, kept the scenario impact apart from manual edits, and tested Run and Stop with mock data.",
+        "Result: A ten percent scenario showed the same number on both screens, Stop brought back the base value, and the test suite passed 82 tests."
       ],
       "pitfalls": [
-        "Không giải thích được 'overlay' nghĩa là hiển thị lớp dữ liệu Scenario đè/so sánh ngay trên ngữ cảnh màn hình hiện tại",
-        "Quên nói lý do nghiệp vụ của lịch sử điều chỉnh theo tháng (phục vụ audit, truy vết thay đổi giữa các bên liên quan)",
-        "Nói quá chi tiết về tên thư viện hoặc API backend mà mình không chắc chắn"
+        "Nói mình xây trang Scenario Forecast hay overlay trên Dashboard: đó là phần của mentor",
+        "Không giải thích được lỗi cộng hai lần: 1.000 × 1,1 × 1,1 = 1.210 thay vì 1.100",
+        "Quên nói số forecast lúc demo là dữ liệu giả, không phải số bán thật của khách hàng"
       ],
-      "applies_to": "Kinh nghiệm thực tập AIPOWER (08/2026–10/2026)",
+      "applies_to": "Thực tập AIPOWER (18/08–18/10/2026) · xem bài Lý thuyết \"Thực tập AIPOWER · Demand Planning\"",
       "sources": [
         "https://react.dev/learn/sharing-state-between-components",
         "https://www.techinterviewhandbook.org/behavioral-interview/"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-aipower-star-validation-testing",
       "track": "cv",
-      "concept": "AIPOWER STAR: Audit logs, baseline comparison & Sell-in/Sell-out rules",
-      "question": "Your CV mentions audit logs, baseline comparison and Sell-in/Sell-out validation at AIPOWER. Why did these rules matter, what did you implement, and how did you test them?",
-      "question_vi": "CV của bạn có ghi audit log, so sánh baseline và kiểm tra Sell-in/Sell-out ở AIPOWER. Vì sao các quy tắc này quan trọng, bạn đã cài đặt những gì, và bạn kiểm thử chúng thế nào?",
-      "summary": "Câu chuyện STAR bám sát dòng CV 3 tại AIPOWER: phát triển và kiểm thử các luồng audit log khi phân bổ forecast, so sánh với baseline, nhập tồn kho/nhập hàng nhà phân phối và rule kiểm tra Sell-in/Sell-out. Tập trung giải thích tính toàn vẹn dữ liệu trong chuỗi cung ứng và cách bạn kiểm thử các trường hợp biên.",
+      "concept": "AIPOWER STAR: Allocation audit log, distributor inventory and baseline testing",
+      "question": "Your CV mentions audit logs, baseline comparison and distributor inventory at AIPOWER. What did you build, and how did you test it?",
+      "question_vi": "CV của bạn có ghi audit log, so sánh baseline và tồn kho nhà phân phối ở AIPOWER. Bạn đã làm gì, và kiểm thử ra sao?",
+      "summary": "Ba việc backend đầu kỳ thực tập: lưu vết lần chạy phân bổ và lần ghi đè tỷ trọng; tồn kho nhà phân phối và MOI (import Excel, cửa sổ 12 tháng có thể qua hai năm, thiếu dữ liệu thì trả trạng thái thay vì chia cho 0; quy tắc nghiệp vụ còn chờ khách hàng nên dùng dữ liệu giả); rà soát và kiểm thử công thức Baseline sau khi đổi phân cấp sản phẩm (33/33 unit test, 24 HTTP subtest). CV có ghi \"Sell-in/Sell-out validation rules\" nhưng báo cáo không có quy tắc này: Sell-in/Sell-out chỉ xuất hiện trong công thức tồn kho và trang Seasonal.",
       "key_points": [
-        "Situation: In demand planning, wrong distributor stock, wrong inbound amounts, or Sell-in and Sell-out numbers that do not match can break forecast allocations.",
-        "Task: I implemented and tested key workflows: allocation audit logs, baseline comparison, distributor stock and inbound input, and Sell-in/Sell-out rules.",
-        "Action: I added validation messages for stock and inbound entries, applied the Sell-in/Sell-out rules, connected the baseline views, and made allocations write audit logs.",
-        "Action (testing): I tested normal, boundary and invalid cases, like [your detail: negative stock, zero values or totals that do not match], using [your detail: manual or automated tests].",
-        "Result: Bad entries were stopped before they reached consensus plans, and allocations stayed traceable to the baseline; [your detail: a bug you caught or feedback from QA]."
+        "Audit log: for each allocation run or ratio override, I saved the inputs, ratios, user, time, cycle and version, each with its own audit version.",
+        "Inventory: closing stock is opening stock plus Sell-in minus Sell-out, and months of inventory is closing stock divided by the average monthly Sell-out.",
+        "Edge cases: the 12-month window can cross two years, and when data is missing the API returns a missing-data status instead of dividing by zero.",
+        "Baseline: after the product structure changed, I checked that each SKU is calculated on its own, with the right year, cycle, channel and product level.",
+        "Testing: the baseline work passed 33 unit tests and 24 HTTP subtests; the inventory rules still waited for the client, so the screen used mock data."
       ],
       "pitfalls": [
-        "Không giải thích được khái niệm Sell-in (nhà sản xuất bán vào nhà phân phối) và Sell-out (nhà phân phối bán ra thị trường/điểm bán)",
-        "Chỉ nói 'I tested it' mà không nêu ví dụ các ca kiểm thử biên (âm, rỗng, vượt tồn kho, sai tổng phân bổ)",
-        "Bịa tên framework test hoặc số lượng test case không có thật"
+        "Nhận làm \"Sell-in/Sell-out validation rules\": báo cáo không có quy tắc kiểm tra này; Sell-in/Sell-out xuất hiện trong công thức tồn kho và trang Seasonal",
+        "Không phân biệt số 0 hợp lệ với thiếu dữ liệu, hoặc lấy số tổng của nhóm gán cho mọi SKU",
+        "Nói công thức MOI đã được khách hàng duyệt: mẫu số, ngưỡng cảnh báo, Min/Max, Safety Stock còn chờ xác nhận"
       ],
-      "applies_to": "Kinh nghiệm thực tập AIPOWER (08/2026–10/2026)",
+      "applies_to": "Thực tập AIPOWER (18/08–18/10/2026) · xem bài Lý thuyết \"Thực tập AIPOWER · Demand Planning\"",
       "sources": [
-        "https://testing-library.com/docs/react-testing-library/intro/",
+        "https://go.dev/doc/tutorial/add-a-test",
         "https://www.techinterviewhandbook.org/behavioral-interview/"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-aipower-react-ts-state-forms",
       "track": "cv",
-      "concept": "AIPOWER technical: Complex state & forms in React and TypeScript",
-      "question": "How do you manage complex state and forms on a planning screen with monthly grids, like the ones at AIPOWER? How do you handle draft edits, TypeScript types, derived values and performance?",
-      "question_vi": "Bạn quản lý state và form phức tạp thế nào trên một màn hình lập kế hoạch có lưới theo tháng như ở AIPOWER? Bạn xử lý bản nháp chỉnh sửa, kiểu TypeScript, giá trị suy ra và hiệu năng ra sao?",
-      "summary": "Câu hỏi đào sâu kỹ thuật từ kinh nghiệm làm hệ thống Demand Planning ở AIPOWER: cách tổ chức state và form/bảng nhiều cột theo tháng bằng React và TypeScript. Trọng tâm là phân tách dữ liệu gốc từ server với bản nháp đang sửa, dùng kiểu dữ liệu chặt trong TypeScript và tránh render thừa.",
+      "concept": "AIPOWER technical: Big planning tables in React and TypeScript",
+      "question": "How did you build planning screens with big monthly tables in React and TypeScript? How do you handle totals, edits in dialogs and draft data?",
+      "question_vi": "Bạn làm các màn hình lập kế hoạch có bảng lớn theo tháng bằng React và TypeScript thế nào? Bạn xử lý số tổng, sửa trong hộp thoại và dữ liệu nháp ra sao?",
+      "summary": "Màn hình nghiệp vụ là bảng lớn: dòng là sản phẩm và cấp sản phẩm, cột là tháng, quý, nửa năm, cả năm. Sửa số trong hộp thoại (hệ số mùa vụ, hoạt động marketing có số theo tháng và tệp đính kèm). Dòng Total tính từ các dòng dưới, quý và năm cộng từ tháng. Giai đoạn đầu chỉ cần bàn giao giao diện nên bản nháp và trạng thái Scenario nằm ở localStorage. Kiểm bằng typecheck, Vite build và test chạy bằng tsx. Báo cáo không nêu thư viện state hay form nào, nên đừng bịa.",
       "key_points": [
-        "I keep the fetched baseline data apart from local draft edits, so users can review or undo changes before saving.",
-        "I describe forecast periods, scenario overrides and validation errors with strict TypeScript interfaces and discriminated unions, so shape bugs show up early.",
-        "I compute totals, differences from the baseline and dirty flags from the source state, instead of storing copies that get out of sync.",
-        "For many fast cell updates, I update immutably, keep state close to where it is edited, and memoize only where profiling shows a problem.",
-        "At AIPOWER, [your detail: the state or form approach you used, like hooks, Context, a form library or a table component] kept multi-field validation predictable."
+        "Rows are products and product levels; columns are months, quarters, half years and the full year.",
+        "Totals are derived: the Total row is calculated from the rows below, and quarters and years are sums of months, so they cannot get out of sync.",
+        "Users edit values in dialogs, like the seasonal ratio dialog, or the marketing activity dialog with monthly numbers and attachments.",
+        "Drafts and scenario state were kept in localStorage, because the first phase only needed the interface; I always knew which data was saved in the backend.",
+        "TypeScript types, typecheck, the Vite build and tests run with tsx caught mistakes before I pushed my code."
       ],
       "pitfalls": [
-        "Nhân bản dữ liệu dẫn xuất (như tổng hoặc độ lệch baseline) vào state riêng rồi bị lệch đồng bộ",
-        "Đột biến trực tiếp object/mảng lồng nhau khiến React không nhận ra thay đổi để re-render",
-        "Dùng `any` tràn lan trong TypeScript làm mất tác dụng kiểm tra kiểu lúc biên dịch"
+        "Bịa tên thư viện quản lý state, form hay bảng mà báo cáo không nêu",
+        "Lưu số tổng vào state riêng rồi bị lệch với các dòng con",
+        "Quên nói dữ liệu ở localStorage chỉ là tạm, chưa phải dữ liệu đã lưu ở server"
       ],
-      "applies_to": "Kinh nghiệm thực tập AIPOWER — React & TypeScript",
+      "applies_to": "Thực tập AIPOWER (18/08–18/10/2026) · xem bài Lý thuyết \"Thực tập AIPOWER · Demand Planning\"",
       "sources": [
-        "https://react.dev/learn/managing-state",
-        "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+        "https://react.dev/learn/choosing-the-state-structure",
+        "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+        "https://vite.dev/guide/"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-aipower-diff-highlight-history",
       "track": "cv",
-      "concept": "AIPOWER technical: Highlighting changed values & tracking adjustment history",
-      "question": "How would you reliably highlight changed values in a forecast table and keep an audit history of each adjustment? What do you compare, what can cause false highlights, and what does each history entry store?",
-      "question_vi": "Làm sao để tô sáng chính xác các giá trị đã đổi trong bảng dự báo và lưu lịch sử của từng lần điều chỉnh? Bạn so sánh cái gì, điều gì gây tô sáng nhầm, và mỗi mục lịch sử lưu những gì?",
-      "summary": "Câu hỏi kỹ thuật về cơ chế tô sáng ô dữ liệu đã thay đổi và lưu lịch sử điều chỉnh theo tháng (phục vụ audit) như trong CV AIPOWER. Ở mức thiết kế frontend–backend, cần nêu rõ cách so sánh giá trị hiện tại với baseline/giá trị trước đó, xử lý sai số số thực và cấu trúc bản ghi lịch sử bất biến (append-only).",
+      "concept": "AIPOWER technical: Highlighting changed cells and keeping an audit history",
+      "question": "How would you highlight changed values in a forecast table and keep an audit history of each change? What did you actually build at AIPOWER?",
+      "question_vi": "Làm sao để tô sáng các giá trị đã đổi trong bảng dự báo và lưu lịch sử của từng lần thay đổi? Ở AIPOWER bạn đã thực sự làm phần nào?",
+      "summary": "Việc thật: tô nổi bật ô chịu tác động của Scenario trên Consensus Forecast và Adjustment; lưu vết lần chạy phân bổ và ghi đè tỷ trọng (mỗi lần một phiên bản audit, xem chi tiết trên trang Data History). Lịch sử điều chỉnh theo tháng của Adjustment còn đang làm khi bạn kết thúc thực tập; lịch sử sửa thử nằm ở localStorage. Phần thiết kế: so với giá trị nền theo khóa cố định, so số chứ không so chuỗi đã định dạng, bản ghi lịch sử chỉ thêm, không sửa.",
       "key_points": [
-        "I compare each cell's edited value with its baseline, using a fixed key like product, distributor and month.",
-        "Before comparing numbers, I treat empty, null and undefined the same and round decimals, so formatting does not cause false highlights.",
-        "Each confirmed adjustment becomes a log entry that never changes: item, month, old value, new value, who, when, and an optional reason.",
-        "In the UI, history is grouped by month, so planners open one cell or month to see its edits without crowding the table.",
-        "At AIPOWER this supported audits on the Scenario Forecast overlay and Adjustment screens, with [your detail: a tooltip, badge or history drawer you built]."
+        "To highlight a cell, I compare the shown value with the base value for the same key, such as product, cycle and month.",
+        "I treat zero and missing data differently, and I compare numbers, not formatted text, so the highlight is not wrong.",
+        "At AIPOWER I highlighted cells changed by a scenario on Consensus Forecast and Adjustment, so users saw the impact right away.",
+        "For audit, each allocation run or ratio override saved inputs, ratios, user, time, cycle and version, and users could open the details of one run.",
+        "The monthly adjustment history on the server was still in progress when my internship ended; the trial history was kept in localStorage."
       ],
       "pitfalls": [
-        "So sánh trực tiếp chuỗi chưa chuẩn hóa với số (ví dụ `'100'` vs `100` hoặc `100.0` vs `100`) gây tô sáng sai",
-        "Ghi đè giá trị mới mà không lưu giá trị cũ hoặc người sửa/thời điểm nên mất khả năng audit",
-        "Chỉ tô sáng dựa vào sự kiện `onChange` mà quên trường hợp người dùng sửa xong rồi gõ lại đúng giá trị ban đầu"
+        "Nói lịch sử điều chỉnh theo tháng đã xong ở server: lúc bạn kết thúc thực tập phần này vẫn đang làm",
+        "Ghi đè bản ghi lịch sử cũ thay vì thêm bản mới, làm mất khả năng truy vết",
+        "So sánh chuỗi đã định dạng (\"1,000\" với 1000) gây tô nhầm"
       ],
-      "applies_to": "Kinh nghiệm thực tập AIPOWER — Diff & Audit UI",
+      "applies_to": "Thực tập AIPOWER (18/08–18/10/2026) · xem bài Lý thuyết \"Thực tập AIPOWER · Demand Planning\"",
       "sources": [
-        "https://react.dev/learn/choosing-the-state-structure"
+        "https://react.dev/learn/choosing-the-state-structure",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-aipower-testing-business-rules",
       "track": "cv",
-      "concept": "AIPOWER technical: Testing Sell-in/Sell-out validation & planning rules",
-      "question": "How did you structure and test business rules such as Sell-in/Sell-out consistency and non-negative inventory? Where do the rules live, which cases do you test, and why is frontend validation not enough?",
-      "question_vi": "Bạn tổ chức và kiểm thử các quy tắc nghiệp vụ như Sell-in/Sell-out khớp nhau hay tồn kho không âm thế nào? Quy tắc đặt ở đâu, bạn kiểm những trường hợp nào, và vì sao chỉ kiểm ở frontend là chưa đủ?",
-      "summary": "Câu hỏi đào sâu cách kiểm thử các rule nghiệp vụ như Sell-in/Sell-out, tồn kho nhà phân phối và so sánh baseline. Cần trình bày tư duy tách rule thành hàm thuần dễ unit test, kết hợp test ca biên và kiểm tra cả hai phía client lẫn server.",
+      "concept": "AIPOWER technical: Testing business formulas when rules are not final",
+      "question": "How did you test business formulas like the baseline and months of inventory, and what did you do when the client had not confirmed the rules?",
+      "question_vi": "Bạn kiểm thử các công thức nghiệp vụ như Baseline và số tháng tồn kho thế nào, và làm gì khi khách hàng chưa xác nhận quy tắc?",
+      "summary": "Kiểm Baseline bằng cách truy một con số từ database qua Formula Engine, API đến giao diện; mỗi SKU tính riêng; thử các ca đặc biệt (số 0 khác thiếu dữ liệu, nhóm 10 SKU chỉ 8 đủ dữ liệu, kết quả cũ còn sót khi đổi bộ lọc); 33/33 unit test và 24 HTTP subtest. Với MOI, thiếu dữ liệu thì trả trạng thái thay vì chia cho 0. Quy tắc khách hàng chưa chốt thì không tự chốt: dùng dữ liệu giả có ghi chú và ghi câu hỏi mở cho buổi họp.",
       "key_points": [
-        "I keep rules like non-negative stock, inbound amounts and Sell-in/Sell-out consistency in pure TypeScript functions, separate from the UI.",
-        "Pure functions are easy to unit test: normal cases, boundaries like zero or the exact stock limit, and bad input like negative numbers, NaN or missing fields.",
-        "At the workflow level, I check that errors block bad submissions clearly, and that valid allocations write the right audit log and baseline difference.",
-        "Frontend checks give fast feedback, but the server stays the final judge, so bad data cannot skip the UI.",
-        "At AIPOWER I used [your detail: your test workflow, tools or edge cases] to catch rule problems before UAT."
+        "To check one number, I traced it from the database, through the formula engine and the API, to the screen, instead of trusting variable names.",
+        "I tested special cases: a real zero versus missing data, a group where only 8 of 10 SKUs have enough data, and old results staying after a filter change.",
+        "The baseline formulas passed 33 unit tests and 24 HTTP subtests, and the scenario flow passed 82 tests, with typecheck and build.",
+        "When the client had not confirmed a rule, like the MOI warning level, I did not invent it; I used labeled mock data and wrote down open questions.",
+        "The backend returns a missing-data status instead of a wrong number, so the screen cannot show fake values."
       ],
       "pitfalls": [
-        "Viết toàn bộ logic kiểm tra lồng sâu trong JSX/event handler khiến không thể unit test độc lập",
-        "Chỉ test trường hợp dữ liệu đẹp mà bỏ sót giá trị biên (0, số âm, rỗng, số lớn hoặc chuỗi sai định dạng)",
-        "Cho rằng chỉ cần validate ở frontend là đủ mà quên nhắc backend phải kiểm tra lại"
+        "Tự chốt quy tắc nghiệp vụ khách hàng chưa xác nhận chỉ để code chạy",
+        "Gán Forecast bằng Baseline hay bịa số cho SKU thiếu dữ liệu chỉ để màn hình có số",
+        "Bịa tên framework test: báo cáo chỉ nêu unit test, HTTP subtest, typecheck, build và test chạy bằng tsx"
       ],
-      "applies_to": "Kinh nghiệm thực tập AIPOWER — Kiểm thử rule nghiệp vụ",
+      "applies_to": "Thực tập AIPOWER (18/08–18/10/2026) · xem bài Lý thuyết \"Thực tập AIPOWER · Demand Planning\"",
       "sources": [
-        "https://jestjs.io/docs/getting-started",
-        "https://testing-library.com/docs/react-testing-library/intro/"
+        "https://go.dev/doc/tutorial/add-a-test",
+        "https://martinfowler.com/articles/practical-test-pyramid.html"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-p1-mvc-routing",
@@ -4021,52 +4024,53 @@
       "concept": "CopyPro: Multi-provider AI abstraction & fallback mechanism",
       "question": "CopyPro supports several AI providers. How is the provider abstraction designed, how does routing and fallback work, and what happens when every provider fails?",
       "question_vi": "CopyPro hỗ trợ nhiều nhà cung cấp AI. Lớp trừu tượng cho các nhà cung cấp được thiết kế thế nào, việc chọn nhà cung cấp và dự phòng chạy ra sao, và khi tất cả đều lỗi thì sao?",
-      "summary": "Tầng gọi AI tập trung tại `backend/src/services/aiService.js` (`generateCopy`), hỗ trợ nhiều nhà cung cấp: Gemini (`gemini-2.5-flash`, `gemini-2.5-flash-lite`), Vertex Gemini, Vertex MaaS (`meta/llama-3.3-70b-instruct-maas`), Vertex deployed endpoint, Vertex Claude, Groq (`llama-3.3-70b-versatile`), OpenRouter, OpenAI-compatible và FreeGPT4 local wrapper. Hàm tự định tuyến theo tiền tố model hoặc `AI_PROVIDER` (chế độ `auto` duyệt chuỗi dự phòng), đặt timeout bằng `AbortController`, tự động rớt về `buildFallbackOutput` cho model thường nhưng bật `requireProviderSuccess: true` (trả lỗi 502 thay vì output giả) đối với model fine-tuned/Vertex.",
+      "summary": "Tầng gọi AI tập trung ở `backend/src/services/aiService.js` (`generateCopy`). Model người dùng chọn quyết định nhà cung cấp (Gemini, Groq, Vertex Gemini/MaaS/endpoint/Claude, FreeGPT4) và chỉ gọi đúng bên đó; gọi không được thì trả lỗi 502 (`requireProviderSuccess`), không lặng lẽ đổi model. Không có model cụ thể thì theo `AI_PROVIDER` (mặc định gemini; `auto` thử Gemini → Groq → FreeGPT4); chỉ trường hợp này mới rớt về bài mẫu `buildFallbackOutput` có đánh dấu `fallback: true`. OpenRouter bị tắt cho việc viết bài. Danh sách model trang Generate hiện nay (`generatorModels.js`): Gemini 2.5 Flash, Gemini 3.5 Flash Lite, Gemini 3 Flash Preview, Gemini 3.6 Flash, GPT-OSS 120B/20B và Qwen 3.8 27B qua Groq, cộng model fine-tune. Llama 3.3 70B (Groq) và GPT-4 Free đã bị gỡ ngày 31/10/2026.",
       "key_points": [
-        "One AI service function hides many providers: Gemini, Groq, Vertex AI, OpenAI-style APIs, OpenRouter and a local FreeGPT4 helper.",
-        "It picks a provider by model name or a setting; in auto mode it tries Gemini, Groq, OpenRouter, OpenAI, then FreeGPT4.",
-        "Each call has a timeout, cleans the output, and returns the same result shape: text, model, usage and status.",
-        "If all fail, normal models return a local template marked as fallback; fine-tuned or Vertex models return an error instead.",
-        "When fine-tuned Llama output has broken Vietnamese accents or missing versions, a Gemini pass repairs it."
+        "One AI service function hides many providers: Gemini, Groq, Vertex AI for Gemini, Llama, Claude and deployed endpoints, and a local FreeGPT4 helper.",
+        "If the user picks a model, the model name decides the provider and only that provider is called; if it fails, the API returns 502 instead of quietly switching.",
+        "Without a specific model, a setting picks the provider; in auto mode it tries Gemini, then Groq, then FreeGPT4.",
+        "Each call has a timeout, cleans the output and returns the same shape: text, model, usage and status, so changing a provider does not touch other code.",
+        "This paid off in October 2026: I removed two dead models and added GPT-OSS and Qwen on Groq, and kept the old ids so old content still worked."
       ],
       "pitfalls": [
-        "Không giải thích được vì sao model fine-tuned phải đặt `requireProviderSuccess: true` (tránh trả về fallback template khiến người dùng tưởng nhầm đó là output từ model vừa fine-tune)",
-        "Quên nhắc việc chuẩn hóa đầu ra (`cleanProviderOutput`, `normalizeCopyFormatting`) vì mỗi LLM trả về cấu trúc JSON, token metadata và định dạng markdown khác nhau",
-        "Nói nhầm dùng một SDK duy nhất cho mọi provider trong khi `aiService.js` dùng `fetch` chuẩn kết hợp `google-auth-library` (Google ADC) cho các endpoint Google Cloud/Vertex AI"
+        "Không giải thích được vì sao model đã chọn mà lỗi thì trả 502 thay vì trả bài mẫu: người dùng sẽ tưởng bài mẫu là do model đó viết",
+        "Quên nhắc việc chuẩn hóa đầu ra (`cleanProviderOutput`, `normalizeCopyFormatting`) vì mỗi LLM trả về cấu trúc và định dạng markdown khác nhau",
+        "Vẫn kể Llama 3.3 70B (Groq) và GPT-4 Free là model đang dùng để viết bài: từ 31/10/2026 hai model này đã bị gỡ khỏi trang Generate; Llama 3.3 70B chỉ còn ở phần fine-tune trên Vertex AI"
       ],
       "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
       "sources": [
         "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
         "https://ai.google.dev/gemini-api/docs",
-        "https://cloud.google.com/docs/authentication/application-default-credentials"
+        "https://console.groq.com/docs/models"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-cp-plagiarism-scoring",
       "track": "cv",
-      "concept": "CopyPro: Plagiarism scoring engine (n-gram, exact & topic separation)",
+      "concept": "CopyPro: Plagiarism scoring (n-gram, embeddings & topic separation)",
       "question": "How does the plagiarism checker in CopyPro score two texts? How do you normalize the text, which signals do you compute, and how do you avoid flagging two ads just because they are about the same product?",
       "question_vi": "Bộ kiểm tra đạo văn trong CopyPro chấm điểm hai đoạn văn thế nào? Bạn chuẩn hóa văn bản ra sao, tính những tín hiệu nào, và làm sao tránh báo đạo văn chỉ vì hai quảng cáo nói về cùng một sản phẩm?",
-      "summary": "Bộ chấm đạo văn Việt–Anh nằm tại `backend/src/services/plagiarismService.js` (`MODEL_USED = 'local-ngram-v1'`). Văn bản được chuẩn hóa tiếng Việt–Anh (`normalizeText`: hạ chữ thường, tách NFD bỏ dấu, đổi `đ -> d`, lọc cụm từ phổ biến `COMMON_PHRASES` và `ignoredPhrases`), rồi chấm 3 lớp trong `scoreTexts`: trùng chính xác (`exactMatchScore`), trùng cụm n-gram 3-gram hoặc 5-gram (`phraseOverlapScore`), và trùng từ vựng/Jaccard (`wordOverlapScore`). Hệ thống tách riêng `plagiarismScore` (từ exact/n-gram) khỏi `topicSimilarityScore` (từ trùng từ khóa) để giảm báo động giả, rồi phân mức rủi ro `safe/review/high/critical` và lưu `PlagiarismReport`.",
+      "summary": "Bộ chấm đạo văn Việt–Anh nằm ở `backend/src/services/plagiarismService.js` (`MODEL_USED = 'hybrid-ngram-embedding-v1'`). Văn bản được chuẩn hóa (`normalizeText`: chữ thường, bỏ dấu, `đ -> d`, bỏ dấu câu, che `COMMON_PHRASES` và `ignoredPhrases`), rồi chấm 4 tín hiệu: trùng chính xác (`exactMatchScore`), trùng cụm 3-gram hoặc 5-gram (`phraseOverlapScore`), trùng từ khóa Jaccard (`wordOverlapScore`) và ngữ nghĩa bằng embedding + cosine (`embeddingService`: Gemini, OpenAI hoặc local). Điểm embedding chỉ được tính khi vượt ngưỡng (mặc định 82, local 90) và được nhân theo mức từ ngữ trùng hỗ trợ. `plagiarismScore` = lớn nhất của exact, phrase, embedding; `topicSimilarityScore` = trùng từ khóa, để tránh báo nhầm.",
       "key_points": [
-        "The checker runs locally: it lowercases text, removes Vietnamese accents, maps đ to d, and removes punctuation.",
-        "It first hides common marketing phrases, like \"mua ngay\", and up to 30 phrases the user chooses, while keeping positions for highlighting.",
-        "It computes three signals: exact containment, phrase overlap with 3-grams or 5-grams, and word overlap with Jaccard similarity.",
-        "The plagiarism score uses only exact and phrase overlap; word overlap is shown as topic similarity, so ads about one product are not flagged.",
-        "Each sentence is compared with a threshold set by sensitivity, gets a risk level from safe to critical, and is saved in a report."
+        "The checker normalizes text: it lowercases it, removes Vietnamese accents, maps đ to d, and removes punctuation.",
+        "It hides common marketing phrases, like \"mua ngay\", and phrases the user chooses, but keeps positions for highlighting.",
+        "It computes four signals: exact match, phrase overlap with 3-grams or 5-grams, word overlap with Jaccard, and meaning similarity with embeddings and cosine.",
+        "The embedding score counts only when it is very high and some words also match; the plagiarism score is the highest of exact, phrase and embedding.",
+        "Word overlap is shown as topic similarity, so two ads about one product are not flagged as copied."
       ],
       "pitfalls": [
-        "LƯU Ý KHỚP CODE: CV có ghi 'cosine similarity trên embeddings', nhưng code hiện tại trong `plagiarismService.js` chỉ chạy `local-ngram-v1` (exact + 3/5-gram + word containment/Jaccard), CHƯA có vector embeddings — khi phỏng vấn cần nắm rõ thực tế code, không bịa tên model embedding không tồn tại",
-        "Quên giải thích lý do tách `plagiarismScore` và `topicSimilarityScore` (đây là điểm thiết kế rất sáng để giảm false positive trong copy marketing)",
+        "Tin hoàn toàn vào embedding: điểm embedding chỉ được tính khi vượt ngưỡng (mặc định 82) và có từ ngữ trùng hỗ trợ, vì hai quảng cáo cùng chủ đề cũng có cosine khá cao",
+        "Quên giải thích lý do tách `plagiarismScore` và `topicSimilarityScore` (điểm thiết kế để giảm báo nhầm trong văn quảng cáo)",
         "Không giải thích được vì sao chọn kích thước n-gram linh hoạt (3-gram cho câu ngắn dưới 12 token, 5-gram cho đoạn dài)"
       ],
       "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
       "sources": [
         "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+        "https://ai.google.dev/gemini-api/docs/embeddings",
         "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-cp-plagiarism-web-files",
@@ -4074,18 +4078,18 @@
       "concept": "CopyPro: Plagiarism candidate sources (SerpApi, Common Crawl & file upload)",
       "question": "Where does the CopyPro plagiarism checker get its candidate texts from? How do you extract text from uploaded files, how do you search the web and Common Crawl, and how do you keep the check from taking too long?",
       "question_vi": "Bộ kiểm tra đạo văn của CopyPro lấy văn bản để so từ đâu? Bạn trích chữ từ file tải lên thế nào, tìm trên web và Common Crawl ra sao, và làm sao để việc kiểm tra không chạy quá lâu?",
-      "summary": "Hàm `checkPlagiarism` (`plagiarismService.js`) đối chiếu văn bản với tối đa 4 nguồn: `database` (tối đa 80 `Content` đã lưu của user), `references` (mẫu có sẵn), `uploads` (trích xuất từ PDF qua `pdf-parse`, DOCX qua `mammoth` và text/HTML trong `plagiarismFileService.js`) và `web` (`commonCrawlService.js`). Ở nhánh `web`, hệ thống tạo truy vấn trích cụm câu nổi bật gửi qua SerpApi (`searchSerpApiQuery`) để tìm URL ứng viên, rồi tải trang trực tiếp hoặc tra Common Crawl CDX API (`getCollections`, `queryCollection`) và tải đúng byte range của bản ghi WARC (`Range: bytes=offset-end`) giải nén gzip, tất cả bị giới hạn bởi `TOTAL_BUDGET_MS` và timeout từng request.",
+      "summary": "Hàm `checkPlagiarism` (`plagiarismService.js`) đối chiếu văn bản với tối đa 4 nguồn: `database` (tối đa 80 `Content` đã lưu của user), `references` (mẫu có sẵn), `uploads` (PDF qua `pdf-parse`, DOCX qua `mammoth`, text/HTML trong `plagiarismFileService.js`) và `web` (`commonCrawlService.js`). Ở nhánh web, `crossLanguageSearchService.translateForSearch` dùng Gemini dịch đoạn văn sang thứ tiếng còn lại (Việt ↔ Anh), rồi `buildBilingualSearchPlan` xen kẽ câu tìm kiếm của hai thứ tiếng, gửi SerpApi với `gl`/`hl` theo từng thứ tiếng để tìm URL. Mỗi URL được tải trang trực tiếp hoặc đọc bản lưu Common Crawl (CDX API + HTTP `Range` trên file WARC), tất cả giới hạn bởi `TOTAL_BUDGET_MS` và timeout từng request.",
       "key_points": [
         "Candidates come from up to four sources: up to 80 of the user's saved texts, built-in marketing samples, uploaded files and the web.",
         "For files, text is taken from PDF with pdf-parse, from DOCX with mammoth, and from text, Markdown or HTML directly.",
-        "For the web, it builds phrase searches and calls SerpApi with Google, set to Vietnam and Vietnamese, to find URLs.",
+        "For the web, Gemini translates the text to the other language, so searches run in both Vietnamese and English, and SerpApi finds candidate URLs.",
         "For each URL it fetches the live page with a size limit, or reads the Common Crawl archive with HTTP range requests.",
         "A total time budget, per-request timeouts and limits on URLs keep it fast, and the report saves stats on what was checked."
       ],
       "pitfalls": [
         "Quên giải thích vai trò của HTTP `Range` header khi đọc Common Crawl WARC (mỗi file WARC nặng hàng GB nên chỉ tải đúng đoạn `offset..offset+length-1` mà CDX trả về)",
-        "Không nhắc cơ chế time budget và cảnh báo độ phủ (`coverageLevel`: nếu web không tải được ứng viên nào, `buildSummary` không kết luận bừa là 'không đạo văn toàn web')",
-        "Quên nhắc việc chạy song song `Promise.all` giữa truy vấn `database` và lấy ứng viên `web` để giảm tổng thời gian phản hồi"
+        "Không giải thích được vì sao tìm bằng hai thứ tiếng: người chép có thể dịch bài tiếng Anh sang tiếng Việt, nên chỉ tìm một thứ tiếng sẽ bỏ sót nguồn gốc",
+        "Không nhắc cơ chế time budget và cảnh báo độ phủ (`coverageLevel`: nếu web không tải được ứng viên nào thì không kết luận bừa là \"không đạo văn toàn web\")"
       ],
       "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
       "sources": [
@@ -4093,7 +4097,7 @@
         "https://commoncrawl.org/get-started",
         "https://serpapi.com/search-api"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cv-cp-finetune-dataset-job",
@@ -4235,25 +4239,26 @@
       "concept": "CopyPro: Key engineering challenges & future improvements",
       "question": "What were the hardest engineering problems in CopyPro, how did you solve them, and what would you improve next?",
       "question_vi": "Những vấn đề kỹ thuật khó nhất trong CopyPro là gì, bạn giải quyết chúng thế nào, và tiếp theo bạn sẽ cải thiện gì?",
-      "summary": "Từ mã nguồn CopyPro, có 3 bài toán kỹ thuật thực tế rất đáng kể trong buổi phỏng vấn: (1) đầu ra của endpoint Vertex Llama fine-tuned đôi khi bị lỗi dấu tiếng Việt hoặc thiếu số phiên bản nên phải viết bộ phát hiện `looksUnicodeCorrupted` và sửa tự động bằng Gemini (`stabilizeVertexLlamaFineTunedOutput`); (2) kiểm tra đạo văn qua SerpApi + Common Crawl dễ chậm/timeout nên phải thiết kế ngân sách thời gian `TOTAL_BUDGET_MS` và fallback tải live HTML; (3) hướng cải tiến tiếp theo gồm đẩy tác vụ nặng sang job queue, đặt atomic quota reservation và bổ sung tầng semantic embeddings bắt đạo văn diễn giải lại (paraphrase).",
+      "summary": "Ba bài toán kỹ thuật đáng kể: (1) endpoint Vertex Llama fine-tuned đôi khi lỗi dấu tiếng Việt hoặc thiếu số phiên bản, nên có bộ phát hiện `looksUnicodeCorrupted` và cho Gemini sửa lại (`stabilizeVertexLlamaFineTunedOutput`); (2) kiểm đạo văn qua SerpApi + Common Crawl dễ chậm nên có ngân sách thời gian `TOTAL_BUDGET_MS` và timeout từng request; (3) ngày 31/10/2026 gọi thử từng model của trang Generate: Groq đã gỡ Llama 3.3 70B, endpoint GPT-4 Free bị chặn IP, nên gỡ các model này, thêm GPT-OSS và Qwen qua Groq, giữ id cũ để lịch sử nội dung và fine-tune không đổi. Hướng cải tiến: hàng đợi chạy nền, giữ quota nguyên tử, kiểm quyền admin chi tiết ở backend (hiện API chỉ kiểm tài khoản là admin, `requireRole` có sẵn nhưng chưa dùng ở route admin).",
       "key_points": [
         "First challenge: fine-tuned Llama sometimes broke Vietnamese accents, so I detect it and let Gemini repair the text.",
         "Second: web checks could hang, so I added a total time budget, per-request timeouts and coverage stats.",
-        "Third: ads share common phrases, so I mask them and separate phrase scores from topic similarity to avoid false alarms.",
+        "Third: in October 2026, Groq removed Llama 3.3 70B and the free GPT-4 endpoint blocked us, so I tested every model, removed the broken ones and added GPT-OSS and Qwen.",
         "Next, I would move long scans and job polling to a background queue like BullMQ with Redis, show live progress, and reserve quota atomically.",
-        "I would also add embedding similarity to catch paraphrasing, and check admin roles on the backend, not only in the frontend."
+        "I would also check detailed admin roles on the backend; now the API only checks that the account is an admin, and the roles are checked in the frontend."
       ],
       "pitfalls": [
-        "Kể khó khăn quá chung chung kiểu 'em gặp lỗi CORS nên sửa là xong' thay vì nêu các bài toán kỹ thuật đặc thù của hệ thống",
-        "Nói về khó khăn nhưng không nêu cách bạn đo lường hoặc kiểm chứng giải pháp đã hiệu quả",
-        "Quên liên hệ hướng cải tiến với khả năng mở rộng thực tế (queue bất đồng bộ, atomic quota, semantic search)"
+        "Kể khó khăn quá chung chung kiểu \"em gặp lỗi CORS nên sửa là xong\" thay vì nêu các bài toán kỹ thuật đặc thù của hệ thống",
+        "Vẫn nói \"sẽ thêm embedding để bắt viết lại câu\": embedding đã có trong bộ chấm đạo văn rồi",
+        "Quên liên hệ hướng cải tiến với khả năng mở rộng thực tế (hàng đợi bất đồng bộ, quota nguyên tử, phân quyền ở backend)"
       ],
       "applies_to": "Dự án CopyPro (E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing)",
       "sources": [
         "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
-        "https://commoncrawl.org/get-started"
+        "https://commoncrawl.org/get-started",
+        "https://docs.bullmq.io/"
       ],
-      "verified": "2026-12-02"
+      "verified": "2026-12-08"
     },
     {
       "id": "cvt-js-var-let-const",
