@@ -89,6 +89,25 @@
     return base + (s ? '?' + s : '');
   }
 
+  // Hộp thoại trong trang thay cho confirm/alert (bị chặn khi web chạy trong khung nhúng, ví dụ trên claude.ai).
+  const dlg = document.createElement('div');
+  dlg.className = 'dlg-wrap'; dlg.hidden = true;
+  document.body.appendChild(dlg);
+  function ask(msg, opts) {
+    opts = opts || {};
+    return new Promise(resolve => {
+      dlg.innerHTML = `<div class="dlg card" role="alertdialog" aria-modal="true"><p>${esc(msg)}</p><div class="row">
+        ${opts.alert ? '' : `<button class="btn" data-r="0">${opts.no || 'Hủy'}</button>`}
+        <button class="btn primary" data-r="1">${opts.yes || 'Đồng ý'}</button></div></div>`;
+      dlg.hidden = false;
+      const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+      function done(v) { dlg.hidden = true; dlg.onclick = null; document.removeEventListener('keydown', onKey, true); resolve(v); }
+      document.addEventListener('keydown', onKey, true);
+      dlg.onclick = e => { const b = e.target.closest('[data-r]'); if (b) done(b.dataset.r === '1'); else if (e.target === dlg) done(false); };
+      dlg.querySelector('.btn.primary').focus();
+    });
+  }
+
   // ---------------- Khung: topbar, sidebar, theme ----------------
   document.getElementById('menuBtn').innerHTML = I('menu', 'i-lg');
   document.getElementById('brandMark').innerHTML = I('target');
@@ -144,7 +163,7 @@
     cleanups.forEach(f => f()); cleanups = [];
     document.onkeydown = null;
     view.onclick = null; view.oninput = null; view.onchange = null;
-    const h = location.hash.replace(/^#\/?/, '');
+    const h = curHash.replace(/^#\/?/, '');
     const [path, qs] = h.split('?');
     const parts = path.split('/').filter(Boolean);
     const params = new URLSearchParams(qs || '');
@@ -163,7 +182,23 @@
       default: return viewHome();
     }
   }
-  window.addEventListener('hashchange', route);
+  // Điều hướng nội bộ: tự xử lý link "#/..." để chạy được cả khi URL của khung nhúng không đổi được.
+  let curHash = location.hash;
+  function go(h) {
+    curHash = h;
+    try { if (location.hash !== h) history.pushState(null, '', h); } catch (e) { /* khung nhúng không cho đổi URL */ }
+    route();
+  }
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    go(a.getAttribute('href'));
+  });
+  function onUrlChange() { if (location.hash !== curHash) { curHash = location.hash; route(); } }
+  window.addEventListener('hashchange', onUrlChange);
+  window.addEventListener('popstate', onUrlChange);
 
   // ---------------- Câu hỏi ----------------
   function renderOptions(q, order, chosen, reveal, opts) {
@@ -396,7 +431,7 @@
       render();
     }
     view.onchange = e => {
-      if (e.target.id === 'topicSel') location.hash = link({ t: e.target.value });
+      if (e.target.id === 'topicSel') go(link({ t: e.target.value }));
     };
     view.onclick = e => {
       const opt = e.target.closest('[data-opt]');
@@ -471,7 +506,7 @@
 
   function viewWritten(id) {
     const e = eById[id];
-    if (!e) { location.hash = '#/tu-luan'; return; }
+    if (!e) { go('#/tu-luan'); return; }
     const idx = QB.essays.indexOf(e);
     const prev = QB.essays[idx - 1], next = QB.essays[idx + 1];
     const w = ST.w[id] || (ST.w[id] = { draft: '', checks: [], revealed: false });
@@ -513,11 +548,14 @@
       const a = ev.target.closest('[data-action]');
       if (!a) return;
       if (a.dataset.action === 'reveal') {
-        if (!w.draft.trim() && !confirm('Bạn chưa viết gì. Vẫn mở đáp án mẫu?')) return;
-        w.revealed = true; save(); render();
+        const reveal = () => { w.revealed = true; save(); render(); };
+        if (w.draft.trim()) reveal();
+        else ask('Bạn chưa viết gì. Vẫn mở đáp án mẫu?', { yes: 'Mở đáp án' }).then(ok => { if (ok) reveal(); });
       }
-      if (a.dataset.action === 'reset' && confirm('Xóa bài làm và điểm tự chấm của bài này?')) {
-        ST.w[id] = { draft: '', checks: [], revealed: false }; save(); viewWritten(id);
+      if (a.dataset.action === 'reset') {
+        ask('Xóa bài làm và điểm tự chấm của bài này?', { yes: 'Xóa' }).then(ok => {
+          if (ok) { ST.w[id] = { draft: '', checks: [], revealed: false }; save(); viewWritten(id); }
+        });
       }
     };
     render();
@@ -642,7 +680,7 @@
       const left = cur.startedAt + cur.duration - Date.now();
       const t = document.getElementById('timerTxt');
       if (t) { t.textContent = fmtTime(left); document.getElementById('timer').classList.toggle('low', left < 10 * 60 * 1000); }
-      if (left <= 0) { stopTimer(); submitMock(); alert('Hết giờ! Bài đã được nộp tự động.'); renderChrome('thi-thu'); viewMockResult(); }
+      if (left <= 0) { stopTimer(); submitMock(); renderChrome('thi-thu'); viewMockResult(); ask('Hết giờ! Bài đã được nộp tự động.', { alert: true, yes: 'OK' }); }
     }
     view.onclick = e => {
       const opt = e.target.closest('[data-opt]');
@@ -662,9 +700,15 @@
       if (act === 'flag') { const id = items.all[cur.idx].id; cur.flags[id] = !cur.flags[id]; save(); render(); }
       if (act === 'submit') {
         const left = items.all.filter(it => !answered(it)).length;
-        if (confirm(left ? `Còn ${left} câu chưa làm. Nộp bài luôn?` : 'Nộp bài?')) { stopTimer(); submitMock(); renderChrome('thi-thu'); viewMockResult(); }
+        ask(left ? `Còn ${left} câu chưa làm. Nộp bài luôn?` : 'Nộp bài?', { yes: 'Nộp bài' }).then(ok => {
+          if (ok && ST.current === cur && !cur.submitted) { stopTimer(); submitMock(); renderChrome('thi-thu'); viewMockResult(); }
+        });
       }
-      if (act === 'abandon' && confirm('Hủy bài thi này? Bài làm sẽ không được lưu.')) { stopTimer(); ST.current = null; save(); renderChrome('thi-thu'); viewMockStart(); }
+      if (act === 'abandon') {
+        ask('Hủy bài thi này? Bài làm sẽ không được lưu.', { yes: 'Hủy bài', no: 'Làm tiếp' }).then(ok => {
+          if (ok && ST.current === cur && !cur.submitted) { stopTimer(); ST.current = null; save(); renderChrome('thi-thu'); viewMockStart(); }
+        });
+      }
     };
     view.oninput = e => {
       const it = items.all[cur.idx];
@@ -741,8 +785,9 @@
     };
     view.onclick = e => {
       if (e.target.closest('[data-action="new"]')) {
-        if (hist && !hist.writtenGraded && !confirm('Bạn chưa chấm xong phần viết. Vẫn làm đề mới?')) return;
-        ST.current = null; save(); renderChrome('thi-thu'); viewMockStart();
+        const fresh = () => { ST.current = null; save(); renderChrome('thi-thu'); viewMockStart(); };
+        if (hist && !hist.writtenGraded) ask('Bạn chưa chấm xong phần viết. Vẫn làm đề mới?', { yes: 'Làm đề mới' }).then(ok => { if (ok && ST.current === cur) fresh(); });
+        else fresh();
       }
     };
   }
