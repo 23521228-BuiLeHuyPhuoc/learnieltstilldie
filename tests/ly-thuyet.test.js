@@ -263,6 +263,84 @@ t('ltSodoSvg: vẽ sơ đồ SVG an toàn, căn chữ trong ô', () => {
   assert.ok(plain.endsWith('Đọc từ trái sang phải.'));
 });
 
+// Sơ đồ bấm được (8/12): ô có id, chip, what, here, link, cards; mũi tên có id; luồng có at và card
+const clickable = () => {
+  const s = sodoWith({});
+  s.nodes.forEach((n, i) => Object.assign(n, { id: ['trang', 'api', 'db'][i], chip: 'Nhãn ' + i, what: 'Là gì ' + i, here: 'Trong dự án ' + i, link: 'Nối ' + i, cards: ['cv-1'] }));
+  s.edges[0].id = 'goi-api';
+  s.edges[1].id = 'doc-ghi';
+  return s;
+};
+t('server/ly-thuyet.js: sơ đồ bấm được (id ô, câu hỏi theo ô, luồng có at)', () => {
+  const check = s => { const e = []; LT.validateSection(s, 'test', (w, m) => e.push(m)); return e; };
+  assert.deepStrictEqual(check(clickable()), []);
+  const half = clickable(); delete half.nodes[2].id;
+  assert.ok(check(half).some(m => m.includes('mọi ô')), 'có id thì mọi ô phải có id');
+  const dup = clickable(); dup.nodes[1].id = 'trang';
+  assert.ok(check(dup).some(m => m.includes('trùng')), 'id ô trùng');
+  const badId = clickable(); badId.nodes[0].id = 'Trang A';
+  assert.ok(check(badId).some(m => m.includes('id ô')), 'id ô sai mẫu');
+  const noWhat = clickable(); noWhat.nodes[0].what = '';
+  assert.ok(check(noWhat).some(m => m.includes('what')), 'thiếu what');
+  const longChip = clickable(); longChip.nodes[0].chip = 'x'.repeat(41);
+  assert.ok(check(longChip).some(m => m.includes('chip')), 'chip quá dài');
+  const noCards = clickable(); noCards.nodes[1].cards = [];
+  assert.ok(check(noCards).some(m => m.includes('cards')), 'ô cần ít nhất 1 câu');
+  const stray = sodoWith({}); stray.nodes[0].what = 'Là gì';
+  assert.ok(check(stray).some(m => m.includes('cần id')), 'có what mà không có id');
+  const dupEdge = clickable(); dupEdge.edges[1].id = 'goi-api';
+  assert.ok(check(dupEdge).some(m => m.includes('mũi tên bị trùng')), 'id mũi tên trùng');
+  const flowAt = { type: 'flow', title: 'Mua', card: 'cv-1', nodes: [{ h: 'Bấm', md: 'x', at: { nodes: ['trang'], edges: ['goi-api'] } }, { h: 'Lưu', md: 'y', at: { nodes: ['db'] } }] };
+  assert.deepStrictEqual(check(flowAt), []);
+  assert.ok(check({ type: 'flow', nodes: [{ h: 'A', md: 'x', at: {} }, { h: 'B', md: 'y' }] }).some(m => m.includes('at')), 'at rỗng');
+  assert.ok(check({ type: 'flow', card: '', nodes: [{ h: 'A', md: 'x' }, { h: 'B', md: 'y' }] }).some(m => m.includes('card')), 'card rỗng');
+
+  // Kiểm chéo trong bài: câu của ô/luồng phải thuộc cards của bài, at trỏ đúng id
+  const quiz = [0, 1, 2].map(i => ({ q: 'Q' + i, options: ['a', 'b', 'c', 'd'], answer: i, explain: 'E' }));
+  const cards = [{ id: 'cv-1', track: 'cv' }, { id: 'cv-2', track: 'cv' }];
+  const lesson = (sodo, flow, over) => Object.assign({
+    id: 'du-an-x', part: 'du-an', title: 'X', minutes: 30, hook: 'H', goals: ['G1', 'G2'],
+    sections: [{ type: 'text', md: 'T' }, sodo, flow], quiz, cards: ['cv-1'], sources: ['https://example.com/'],
+  }, over || {});
+  const run = l => { const e = []; LT.validateLesson(l, { parts: new Set(['du-an']), cardById: new Map(cards.map(c => [c.id, c])) }, (w, m) => e.push(m)); return e; };
+  assert.deepStrictEqual(run(lesson(clickable(), flowAt)), []);
+  const outCard = clickable(); outCard.nodes[0].cards = ['cv-2'];
+  assert.ok(run(lesson(outCard, flowAt)).some(m => m.includes('cv-2') && m.includes('cards của bài')), 'câu của ô ngoài bài');
+  assert.ok(run(lesson(clickable(), Object.assign({}, flowAt, { card: 'cv-2' }))).some(m => m.includes('cv-2')), 'card luồng ngoài bài');
+  const badAt = JSON.parse(JSON.stringify(flowAt)); badAt.nodes[0].at = { nodes: ['khong-co'], edges: ['cung-khong'] };
+  const errs = run(lesson(clickable(), badAt));
+  assert.ok(errs.some(m => m.includes('ô lạ: khong-co')) && errs.some(m => m.includes('mũi tên lạ: cung-khong')), 'at trỏ id lạ');
+  assert.ok(run(lesson(sodoWith({}), flowAt)).some(m => m.includes('chưa có id ô')), 'luồng có at nhưng sơ đồ chưa bấm được');
+});
+
+t('ltSodoSvg/ltSodoNode/ltSodoFlows/ltSodoAnswerOpts: sơ đồ bấm được', () => {
+  const s = clickable();
+  s.nodes[0].title = 'Trang "A"';
+  const svg = C.ltSodoSvg(s, 'x');
+  assert.ok(svg.includes('class="sd-n sd-click" data-sd-node="trang" tabindex="0" role="button" aria-label="Trang &quot;A&quot;: xem vai trò và câu hỏi"'), 'ô có id bấm được, aria-label escape');
+  assert.ok(svg.includes('data-sd-edge="goi-api"') && svg.includes('data-sd-edge="doc-ghi"'), 'mũi tên có id');
+  assert.ok(!C.ltSodoSvg(SODO_OK, 'x').includes('data-sd-node') && !C.ltSodoSvg(SODO_OK, 'x').includes('sd-click'), 'sơ đồ không id thì không bấm được');
+  assert.strictEqual(C.ltSodoNode(s, 'api').title, 'API');
+  assert.strictEqual(C.ltSodoNode(s, 'khong-co'), null);
+  assert.strictEqual(C.ltSodoNode(null, 'api'), null);
+  assert.ok(C.ltSodoPlainText(s).includes('- API (Nhãn 1) [phần người học tự làm]: Nhận request gọi service | Trong dự án: Trong dự án 1'), 'chữ thuần có chip và here');
+  const lesson = { sections: [
+    { type: 'text', md: 'x' },
+    { type: 'flow', title: 'Cũ', nodes: [{ h: 'A', md: 'a' }, { h: 'B', md: 'b' }] },
+    { type: 'flow', title: 'Mua', card: 'cv-1', nodes: [{ h: 'Bấm', md: 'x', who: 'Trang', at: { nodes: ['trang'], edges: ['goi-api'] } }, { h: 'Lưu', md: 'y' }] },
+  ] };
+  assert.deepStrictEqual(C.ltSodoFlows(lesson), [{ secIdx: 2, title: 'Mua', card: 'cv-1', steps: [
+    { h: 'Bấm', md: 'x', who: 'Trang', nodes: ['trang'], edges: ['goi-api'] },
+    { h: 'Lưu', md: 'y', who: '', nodes: [], edges: [] },
+  ] }], 'chỉ luồng có at, bước không at vẫn giữ để đọc');
+  assert.deepStrictEqual(C.ltSodoFlows(null), []);
+  const k = '2026-12-08';
+  assert.deepStrictEqual(C.ltSodoAnswerOpts(undefined, k), { noPromote: false }, 'câu mới tính như thường');
+  assert.deepStrictEqual(C.ltSodoAnswerOpts({ n: 1, last: 5, box: 3, day: '2026-12-07', due: '2026-12-15', misses: [] }, k), { noPromote: true }, 'chưa đến hạn: ôn sớm không lên hộp');
+  assert.deepStrictEqual(C.ltSodoAnswerOpts({ n: 1, last: 4, box: 2, day: '2026-12-01', due: '2026-12-05', misses: [] }, k), { noPromote: false }, 'đến hạn: tính như thường');
+  assert.deepStrictEqual(C.ltSodoAnswerOpts({ n: 1, last: 2, box: 1, day: '2026-12-07', due: '2026-12-09', misses: [] }, k), { noPromote: false }, 'còn yếu: tính như thường');
+});
+
 t('ltLessonTrack và cvDrillTrack: bài dự án luyện theo bộ CV', () => {
   assert.strictEqual(C.LT_PROJECT_PREFIX, 'du-an-');
   assert.strictEqual(C.ltLessonTrack('du-an-travel'), 'cv');

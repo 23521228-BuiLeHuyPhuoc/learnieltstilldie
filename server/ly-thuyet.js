@@ -17,7 +17,11 @@
                                                      group = khung lớn (tone fe/be/ext/data), node = ô có tiêu đề + dòng giải thích
                                                      "để làm gì", edge = mũi tên theo các điểm gấp khúc, texts = nhãn mũi tên/tiêu đề khung,
                                                      mine = ô người học tự làm. Ô nào cũng phải có mũi tên chạm vào (8/12).
-     flow    { title?, nodes: [{ h, md, who? }], md? }   một luồng: các bước nối mũi tên, who = khối xử lý bước đó
+                                                     Sơ đồ bấm được: ô thêm id, chip, what, here, link, cards[] (câu hỏi của ô,
+                                                     phải thuộc cards của bài); mọi ô có id hoặc không ô nào có. Mũi tên có id?.
+     flow    { title?, nodes: [{ h, md, who?, at? }], card?, md? }   một luồng: các bước nối mũi tên, who = khối xử lý bước đó,
+                                                     at = { nodes?: [id ô], edges?: [id mũi tên] } làm sáng trên sơ đồ khi chạy luồng,
+                                                     card = câu "kể lại cả luồng" (thuộc cards của bài)
    example nhận thêm lang (mặc định cpp); lang khác cpp thì phải run: false.
    Phần 6 (part 'du-an', id bài 'du-an-…'): bài về dự án trong CV, câu hỏi là thẻ track cv, cần ít nhất một sơ đồ sodo
    (không bắt buộc ví dụ code). Các phần khác: thẻ track cpp, cần ví dụ code. */
@@ -36,6 +40,7 @@ const SODO_NODE_TONES = ['data', 'ext'];
 const SODO_ARROWS = ['end', 'both', 'none'];
 const SODO_ANCHORS = ['start', 'middle', 'end'];
 const SODO_TOUCH = 4;   // đầu mũi tên cách mép ô tối đa 4px thì tính là chạm ô
+const SODO_ID_RE = /^[a-z0-9][a-z0-9-]{0,30}$/;
 
 function validateSodo(s, where, err) {
   if (!isNum(s.w) || !isNum(s.h) || s.w < 300 || s.w > 1200 || s.h < 200 || s.h > 3000) return err(where, 'sodo cần w (300–1200) và h (200–3000)');
@@ -80,6 +85,31 @@ function validateSodo(s, where, err) {
   const touches = (n, p) => Array.isArray(p) && p[0] >= n.x - SODO_TOUCH && p[0] <= n.x + n.w + SODO_TOUCH && p[1] >= n.y - SODO_TOUCH && p[1] <= n.y + n.h + SODO_TOUCH;
   nodes.forEach((n, i) => {
     if (rectOk(n) && !ends.some(p => touches(n, p))) err(where + '/ô ' + (i + 1), 'ô "' + n.title + '" chưa có mũi tên nào chạm vào');
+  });
+  // Sơ đồ bấm được (8/12): ô có id thì bấm vào mở giải thích (chip, what, here, link) và câu hỏi (cards) của ô.
+  // Một sơ đồ hoặc mọi ô có id, hoặc không ô nào có (bài chưa làm phần bấm được vẫn hợp lệ).
+  const withId = nodes.filter(n => n && n.id !== undefined);
+  if (withId.length && withId.length !== nodes.length) err(where, 'ô có id thì mọi ô của sơ đồ đều phải có id (' + withId.length + '/' + nodes.length + ' ô có)');
+  const nodeIds = new Set();
+  withId.forEach(n => {
+    const w = where + '/ô "' + (n.title || '?') + '"';
+    if (!SODO_ID_RE.test(String(n.id))) return err(w, 'id ô phải là chữ thường, số và "-" (≤ 31 ký tự)');
+    if (nodeIds.has(n.id)) err(w, 'id ô bị trùng: ' + n.id);
+    nodeIds.add(n.id);
+    if (!nonEmpty(n.chip) || n.chip.length > 40) err(w, 'ô bấm được cần chip (nhãn ngắn ≤ 40 ký tự)');
+    ['what', 'here', 'link'].forEach(k => { if (!nonEmpty(n[k])) err(w, 'ô bấm được cần ' + k); });
+    if (!Array.isArray(n.cards) || !n.cards.length || !n.cards.every(nonEmpty)) err(w, 'ô bấm được cần ít nhất 1 câu hỏi (cards)');
+    else if (new Set(n.cards).size !== n.cards.length) err(w, 'cards của ô bị trùng');
+  });
+  if (!withId.length) nodes.forEach(n => {
+    if (n && ['chip', 'what', 'here', 'link', 'cards'].some(k => n[k] !== undefined)) err(where + '/ô "' + (n.title || '?') + '"', 'ô có chip/what/here/link/cards thì cần id');
+  });
+  const edgeIds = new Set();
+  edges.forEach((ed, i) => {
+    if (!ed || ed.id === undefined) return;
+    if (!SODO_ID_RE.test(String(ed.id))) err(where + '/mũi tên ' + (i + 1), 'id mũi tên phải là chữ thường, số và "-"');
+    else if (edgeIds.has(ed.id)) err(where + '/mũi tên ' + (i + 1), 'id mũi tên bị trùng: ' + ed.id);
+    edgeIds.add(ed.id);
   });
   if (!optStr(s.md)) err(where, 'md phải là chữ');
 }
@@ -127,7 +157,14 @@ function validateSection(s, where, err) {
       s.nodes.forEach((n, i) => {
         if (!n || !nonEmpty(n.h) || !nonEmpty(n.md)) err(where + '/bước ' + (i + 1), 'bước cần h và md');
         else if (!optStr(n.who)) err(where + '/bước ' + (i + 1), 'who phải là chữ');
+        // at: bước này làm sáng ô/mũi tên nào trên sơ đồ của bài (kiểm id ở validateLesson)
+        if (n && n.at !== undefined) {
+          const at = n.at;
+          const ids = v => v === undefined || (Array.isArray(v) && v.every(nonEmpty));
+          if (!at || typeof at !== 'object' || !ids(at.nodes) || !ids(at.edges) || !((at.nodes || []).length + (at.edges || []).length)) err(where + '/bước ' + (i + 1), 'at cần nodes/edges là mảng id (ít nhất 1 id)');
+        }
       });
+      if (s.card !== undefined && !nonEmpty(s.card)) err(where, 'card của luồng phải là id thẻ');
       if (!optStr(s.md)) err(where, 'md phải là chữ');
       break;
     default: break;
@@ -164,6 +201,28 @@ function validateLesson(l, ctx, err) {
     else if (c.track !== (isProject ? 'cv' : 'cpp')) err(where, 'thẻ ' + id + ' không thuộc track ' + (isProject ? 'cv' : 'cpp'));
   });
   if (new Set(l.cards || []).size !== (l.cards || []).length) err(where, 'cards bị trùng');
+  // Sơ đồ bấm được: câu hỏi của ô / của luồng phải là câu của bài; at của luồng trỏ đúng ô, mũi tên của sơ đồ
+  const lessonCards = new Set(Array.isArray(l.cards) ? l.cards : []);
+  const sodos = (l.sections || []).filter(s => s && s.type === 'sodo');
+  const nodeIds = new Set(), edgeIds = new Set();
+  sodos.forEach(s => {
+    (Array.isArray(s.nodes) ? s.nodes : []).forEach(n => {
+      if (!n || n.id === undefined) return;
+      nodeIds.add(n.id);
+      (Array.isArray(n.cards) ? n.cards : []).forEach(id => { if (!lessonCards.has(id)) err(where, 'ô "' + n.title + '" có câu ' + id + ' không nằm trong cards của bài'); });
+    });
+    (Array.isArray(s.edges) ? s.edges : []).forEach(ed => { if (ed && ed.id !== undefined) edgeIds.add(ed.id); });
+  });
+  (l.sections || []).filter(s => s && s.type === 'flow').forEach(s => {
+    const w = where + '/luồng "' + (s.title || '?') + '"';
+    if (s.card !== undefined && !lessonCards.has(s.card)) err(w, 'card ' + s.card + ' không nằm trong cards của bài');
+    (Array.isArray(s.nodes) ? s.nodes : []).forEach((n, i) => {
+      if (!n || !n.at || typeof n.at !== 'object') return;
+      if (!nodeIds.size) return err(w, 'bước có at nhưng sơ đồ của bài chưa có id ô');
+      (Array.isArray(n.at.nodes) ? n.at.nodes : []).forEach(id => { if (!nodeIds.has(id)) err(w + '/bước ' + (i + 1), 'at trỏ tới ô lạ: ' + id); });
+      (Array.isArray(n.at.edges) ? n.at.edges : []).forEach(id => { if (!edgeIds.has(id)) err(w + '/bước ' + (i + 1), 'at trỏ tới mũi tên lạ: ' + id); });
+    });
+  });
   if (!Array.isArray(l.sources) || !l.sources.length || !l.sources.every(u => /^https:\/\//.test(String(u)))) err(where, 'cần nguồn https');
 }
 

@@ -20717,6 +20717,27 @@
       let lastFollowHint = '';
       let chatDraft = '';
 
+      // ---- Sơ đồ bấm được (bài dự án, 8/12) ----
+      // Người học: "click vào phần nào là ra được câu hỏi để tui trả lời của phần đó", và phải kể được luồng (VNPay…).
+      // Bấm ô → khung #ltSdPanel: Nó là gì / Trong dự án làm gì / Nối với ai / Câu hỏi của ô (trả lời, AI chấm như thẻ CV, vào hộp).
+      // Chạy luồng → bước i/n, ô + mũi tên của bước sáng lên trên sơ đồ; bước cuối mời tự kể lại cả luồng (thẻ card của luồng).
+      const sdSecIdx = (lesson.sections || []).findIndex(s => s && s.type === 'sodo' && Array.isArray(s.nodes) && s.nodes.length && s.nodes.every(n => n && n.id));
+      const sdSec = sdSecIdx >= 0 ? lesson.sections[sdSecIdx] : null;
+      const sdFlows = sdSec ? C.ltSodoFlows(lesson) : [];
+      // nodeId: ô đang mở; flow/step: luồng đang chạy; retell: luồng đang tự kể lại; ans[cardId]: { open, text, busy, error, result, lang }
+      const sd = { nodeId: '', flow: -1, step: 0, retell: -1, ans: {} };
+      function sdCountText(n) {
+        const k = today();
+        const ids = Array.isArray(n.cards) ? n.cards : [];
+        const done = ids.filter(id => { const st = C.ivCardState(S.concepts[id], k); return st && st.n; }).length;
+        return 'đã luyện ' + done + '/' + ids.length + ' câu';
+      }
+      function sdInfoHtml(n) {
+        return `<div class="lt-sd-h">Nó là gì</div><div class="ktl-md">${mdHtml(n.what)}</div>
+          <div class="lt-sd-h">Trong dự án làm gì</div><div class="ktl-md">${mdHtml(n.here)}</div>
+          <div class="lt-sd-h">Nối với ai</div><div class="ktl-md">${mdHtml(n.link)}</div>`;
+      }
+
       function secPlainText(sec) {
         if (!sec) return '';
         if (sec.type === 'sodo' && Array.isArray(sec.nodes)) return C.ltSodoPlainText(sec);
@@ -20870,22 +20891,40 @@
           const nodes = Array.isArray(sec.nodes) ? sec.nodes : [];
           const hasMine = nodes.some(n => n && n.mine);
           const hasDash = nodes.some(n => n && n.dashed && !n.mine);
+          const clickable = secIdx === sdSecIdx;
+          const flowsHtml = clickable && sdFlows.length
+            ? `<div class="lt-sd-flows"><span class="small muted">Chạy luồng trên sơ đồ:</span>${sdFlows.map((f, fi) => `<button type="button" class="discuss-chip" data-sd-flow="${fi}">${I('play')}${esc(f.title.replace(/^Luồng\s*/, ''))}</button>`).join('')}</div>`
+            : '';
+          const partsHtml = clickable ? `<div class="lt-sd-parts">
+              <div class="lt-sd-parts-h"><b>${I('list-checks')}Từng phần trong sơ đồ</b><span class="small muted">${nodes.length} phần · mở để đọc, bấm nút để trả lời câu hỏi</span></div>
+              ${nodes.map(n => `<details class="lt-sd-part">
+                <summary><span class="lt-sd-part-t">${esc(n.title)}</span><span class="lt-sd-chip">${esc(n.chip)}</span><span class="spacer"></span><span class="small muted" data-sd-count="${esc(n.id)}">${esc(sdCountText(n))}</span></summary>
+                <div class="lt-sd-part-body">${sdInfoHtml(n)}
+                  <button type="button" class="btn sm" data-sd-open="${esc(n.id)}">${I('pen-line')}<span>Trả lời ${n.cards.length} câu của phần này</span></button>
+                </div>
+              </details>`).join('')}
+            </div>` : '';
           return `<section class="lt-sec" id="ltSec${secIdx}">
             <div class="card card-pad lt-sodo">
               <div class="lt-sec-head"><b>${I('layers')}${esc(sec.title || 'Sơ đồ kiến trúc')}</b><span class="spacer"></span>${askBtn}</div>
+              ${clickable ? `<div class="lt-sd-tip">${I('sparkles')}<span>Bấm vào một ô để xem nó làm gì, nối với ai và trả lời câu hỏi của nó.</span></div>` : ''}
+              ${flowsHtml}
               ${hasMine || hasDash ? `<div class="lt-sodo-legend small muted">${hasMine ? '<span><i class="lt-sodo-key is-mine"></i>Ô viền xanh: phần bạn làm</span>' : ''}${hasDash ? '<span><i class="lt-sodo-key is-dash"></i>Ô nét đứt: người khác làm hoặc có sẵn</span>' : ''}</div>` : ''}
               <div class="lt-sodo-hint small muted">Kéo ngang để xem hết sơ đồ</div>
               <div class="lt-sodo-scroll">${C.ltSodoSvg(sec, 'l' + secIdx)}</div>
               ${sec.md ? `<div class="small muted ktl-md" style="margin-top:10px">${mdHtml(sec.md)}</div>` : ''}
+              ${partsHtml}
             </div>
           </section>`;
         }
         // Một luồng của dự án: các bước nối mũi tên, chip "who" = khối xử lý bước đó
         if (sec.type === 'flow') {
           const nodes = Array.isArray(sec.nodes) ? sec.nodes : [];
+          const fi = sdFlows.findIndex(f => f.secIdx === secIdx);
+          const runBtn = fi >= 0 ? `<button type="button" class="btn sm" data-sd-flow="${fi}" title="Làm sáng từng bước trên sơ đồ kiến trúc">${I('play')}<span>Chạy trên sơ đồ</span></button>` : '';
           return `<section class="lt-sec" id="ltSec${secIdx}">
             <div class="card card-pad lt-flow">
-              <div class="lt-sec-head"><b>${I('arrow-right')}${esc(sec.title || 'Luồng xử lý')}</b><span class="spacer"></span>${askBtn}</div>
+              <div class="lt-sec-head"><b>${I('arrow-right')}${esc(sec.title || 'Luồng xử lý')}</b><span class="spacer"></span>${runBtn}${askBtn}</div>
               <div class="lt-flow-list">${nodes.map((n, k) => `
                 <div class="lt-flow-node">
                   <div class="lt-flow-top"><span class="lt-step-num">${k + 1}</span><b class="lt-flow-h">${esc(n.h)}</b>${n.who ? `<span class="lt-flow-who">${esc(n.who)}</span>` : ''}</div>

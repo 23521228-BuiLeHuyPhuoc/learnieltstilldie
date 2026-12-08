@@ -8695,16 +8695,21 @@
       const d = pts.map((p, i) => (i ? 'L' : 'M') + num(p[0]) + ' ' + num(p[1])).join(' ');
       const arrow = ed.arrow === 'none' || ed.arrow === 'both' ? ed.arrow : 'end';
       const mk = (arrow !== 'none' ? ` marker-end="url(#${id})"` : '') + (arrow === 'both' ? ` marker-start="url(#${id})"` : '');
-      parts.push(`<path class="sd-e${ed.dashed ? ' sd-dash' : ''}" d="${d}"${mk}/>`);
+      const eid = typeof ed.id === 'string' && ed.id ? ` data-sd-edge="${e(ed.id)}"` : '';
+      parts.push(`<path class="sd-e${ed.dashed ? ' sd-dash' : ''}"${eid} d="${d}"${mk}/>`);
     });
     (Array.isArray(sec.nodes) ? sec.nodes : []).forEach(nd => {
       const cls = ['sd-n'];
       if (nd.tone === 'data' || nd.tone === 'ext') cls.push('sd-n-' + nd.tone);
       if (nd.mine) cls.push('sd-mine');
       if (nd.dashed) cls.push('sd-dash');
+      // Ô bấm được (8/12): bấm hoặc Enter mở giải thích và câu hỏi của ô
+      const click = typeof nd.id === 'string' && nd.id;
+      if (click) cls.push('sd-click');
+      const attrs = click ? ` data-sd-node="${e(nd.id)}" tabindex="0" role="button" aria-label="${e(nd.title)}: xem vai trò và câu hỏi"` : '';
       const cx = num(nd.x + nd.w / 2);
       const lay = ltSodoTextLayout(nd);
-      parts.push(`<g class="${cls.join(' ')}"><rect x="${num(nd.x)}" y="${num(nd.y)}" width="${num(nd.w)}" height="${num(nd.h)}" rx="6"/>` +
+      parts.push(`<g class="${cls.join(' ')}"${attrs}><rect x="${num(nd.x)}" y="${num(nd.y)}" width="${num(nd.w)}" height="${num(nd.h)}" rx="6"/>` +
         `<text class="sd-th" x="${cx}" y="${num(lay.titleY)}" text-anchor="middle" dominant-baseline="central">${e(nd.title)}</text>` +
         lay.lineYs.map((y, i) => `<text class="sd-ts" x="${cx}" y="${num(y)}" text-anchor="middle" dominant-baseline="central">${e(nd.lines[i])}</text>`).join('') +
         '</g>');
@@ -8722,10 +8727,37 @@
   // Chữ thuần của sơ đồ cho AI đọc (nút Hỏi AI): mỗi ô một dòng, ô mine đánh dấu phần người học tự làm.
   function ltSodoPlainText(sec) {
     const nodes = Array.isArray(sec.nodes) ? sec.nodes : [];
-    const lines = nodes.map(nd => '- ' + nd.title + (nd.mine ? ' [phần người học tự làm]' : '') +
-      (Array.isArray(nd.lines) && nd.lines.length ? ': ' + nd.lines.join(' ') : ''));
+    const lines = nodes.map(nd => '- ' + nd.title + (nd.chip ? ' (' + nd.chip + ')' : '') + (nd.mine ? ' [phần người học tự làm]' : '') +
+      (Array.isArray(nd.lines) && nd.lines.length ? ': ' + nd.lines.join(' ') : '') + (nd.here ? ' | Trong dự án: ' + nd.here : ''));
     const labels = (Array.isArray(sec.texts) ? sec.texts : []).filter(t => !t.bold).map(t => t.t);
     return 'Các khối trong sơ đồ:\n' + lines.join('\n') + (labels.length ? '\nNhãn mũi tên: ' + labels.join('; ') : '') + (sec.md ? '\n' + sec.md : '');
+  }
+  // Ô theo id trong một sơ đồ (null nếu không có)
+  function ltSodoNode(sec, nodeId) {
+    const nodes = sec && Array.isArray(sec.nodes) ? sec.nodes : [];
+    return (typeof nodeId === 'string' && nodeId && nodes.find(n => n && n.id === nodeId)) || null;
+  }
+  // Các luồng của bài chạy được trên sơ đồ: flow có ít nhất một bước gắn at { nodes, edges }.
+  // Trả [{ secIdx, title, card, steps: [{ h, md, who, nodes: [id ô], edges: [id mũi tên] }] }]
+  function ltSodoFlows(lesson) {
+    const secs = lesson && Array.isArray(lesson.sections) ? lesson.sections : [];
+    const ids = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : []);
+    const out = [];
+    secs.forEach((s, secIdx) => {
+      if (!s || s.type !== 'flow' || !Array.isArray(s.nodes) || !s.nodes.some(n => n && n.at)) return;
+      out.push({
+        secIdx, title: s.title || 'Luồng ' + (out.length + 1), card: typeof s.card === 'string' ? s.card : '',
+        steps: s.nodes.filter(Boolean).map(n => ({ h: n.h, md: n.md, who: n.who || '', nodes: ids(n.at && n.at.nodes), edges: ids(n.at && n.at.edges) })),
+      });
+    });
+    return out;
+  }
+  // Trả lời câu của ô ngay trên sơ đồ: câu đã luyện mà chưa đến hạn (tự chọn ôn sớm) thì trả lời tốt cũng không lên hộp,
+  // giống lượt Ôn chủ đề; câu mới hoặc đến hạn/còn yếu thì tính như bình thường.
+  function ltSodoAnswerOpts(state, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const st = ivCardState(state, k);
+    return { noPromote: !!(st && st.n && !ivStateReviewReason(st, k)) };
   }
   const ltIdOk = id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(id);
   // 'bai:con-tro' → { mode: 'new', lessonId: 'con-tro' }; 'on-bai:con-tro' → { mode: 'on', … };
@@ -9137,7 +9169,7 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus, focusTechPending, ivPlanIsTopics,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
-    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, ltLessonTrack, ltSodoTextLayout, ltSodoSvg, ltSodoPlainText, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
+    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, ltLessonTrack, ltSodoTextLayout, ltSodoSvg, ltSodoPlainText, ltSodoNode, ltSodoFlows, ltSodoAnswerOpts, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, CV_TOPIC_REVIEW, cvTopicReviewBase, cvIsFullReview, ivFullReviewStats, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;
