@@ -23,138 +23,745 @@
    "vi": "CopyPro là nền tảng viết quảng cáo bằng AI. Người dùng nhập một brief ngắn, hệ thống nhờ model AI viết vài phiên bản bài marketing. Web còn có bộ kiểm đạo văn tiếng Việt và tiếng Anh, và xưởng fine-tune để thương hiệu dạy AI giọng viết riêng. Frontend dùng Next.js với TypeScript, backend dùng Node.js, Express, MongoDB qua REST API. Mỗi gói giới hạn model và số token được dùng."
   },
   {
-   "type": "arch",
-   "title": "Sơ đồ kiến trúc tổng thể CopyPro",
-   "layers": [
+   "type": "sodo",
+   "title": "Sơ đồ kiến trúc CopyPro",
+   "w": 680,
+   "h": 1402,
+   "groups": [
     {
-     "name": "Người dùng",
-     "role": "Khách hàng viết bài, kiểm đạo văn, fine-tune, mua gói. Admin quản lý người dùng, gói, template, model, xem nhật ký và thống kê.",
-     "down": "Trình duyệt"
+     "x": 20,
+     "y": 100,
+     "w": 640,
+     "h": 348,
+     "tone": "fe"
     },
     {
-     "name": "Frontend · Next.js 14 (App Router)",
-     "tech": [
-      "React 18",
-      "TypeScript",
-      "Tailwind CSS",
-      "shadcn/ui (Radix)",
-      "TanStack Query",
-      "Zustand",
-      "axios"
-     ],
-     "role": "Giao diện chạy trên trình duyệt, lấy dữ liệu qua REST API, không gọi thẳng nhà cung cấp AI.",
-     "boxes": [
-      {
-       "name": "Trang khách hàng",
-       "md": "Generate, kiểm đạo văn, Fine-tuning Studio, project, template, thanh toán."
-      },
-      {
-       "name": "Trang admin",
-       "md": "Người dùng, gói dịch vụ, template, quản lý model, nhật ký thao tác, thống kê."
-      },
-      {
-       "name": "Hooks React Query",
-       "md": "Mỗi tính năng một hook: gọi API, cache dữ liệu server, làm mới sau khi thay đổi."
-      },
-      {
-       "name": "Services + axios",
-       "md": "Một instance axios gửi kèm cookie (`withCredentials`) tới backend."
-      },
-      {
-       "name": "contentQuality.ts",
-       "md": "Chấm điểm chất lượng bài 0–100 bằng công thức tự viết (bám brief, đúng format, có CTA…), không gọi AI lần hai."
-      }
-     ],
-     "down": "REST API (JSON) · cookie HttpOnly chứa JWT"
+     "x": 20,
+     "y": 496,
+     "w": 640,
+     "h": 168,
+     "tone": "be"
     },
     {
-     "name": "Backend · Node.js + Express",
-     "tech": [
-      "Express",
-      "helmet",
-      "cors",
-      "express-rate-limit",
-      "JWT",
-      "bcrypt",
-      "Joi",
-      "Multer"
-     ],
-     "role": "Chia lớp rõ: route → middleware → controller mỏng → service chứa nghiệp vụ → model Mongoose, có một bộ xử lý lỗi chung.",
-     "boxes": [
-      {
-       "name": "Middleware",
-       "md": "Kiểm JWT và loại tài khoản (user/admin), kiểm dữ liệu bằng Joi, giới hạn số lần đăng nhập/OTP, chế độ bảo trì, upload file."
-      },
-      {
-       "name": "contentService + aiService",
-       "md": "Kiểm quyền, gói, quota rồi gọi AI qua một hàm chung cho mọi nhà cung cấp."
-      },
-      {
-       "name": "plagiarismService",
-       "md": "Chấm độ giống: nguyên văn, cụm từ (n-gram), từ khóa (Jaccard), ngữ nghĩa (embedding + cosine)."
-      },
-      {
-       "name": "fineTuneService",
-       "md": "Dataset, job huấn luyện, đồng bộ trạng thái, đăng ký model đã train."
-      },
-      {
-       "name": "billingService",
-       "md": "Gói, quota theo token, thanh toán VNPay/ZaloPay/VietQR."
-      }
-     ],
-     "down": "Mongoose · HTTPS tới các dịch vụ ngoài"
+     "x": 20,
+     "y": 708,
+     "w": 470,
+     "h": 564,
+     "tone": "be"
     },
     {
-     "name": "Lưu trữ và dịch vụ ngoài",
-     "boxes": [
-      {
-       "name": "MongoDB",
-       "tech": [
-        "Mongoose"
-       ],
-       "md": "Content, UsageLog, PlagiarismReport, FineTune…, Plan, Subscription, Payment, AuditLog…"
-      },
-      {
-       "name": "Nhà cung cấp AI",
-       "tech": [
-        "Gemini",
-        "Groq",
-        "Vertex AI"
-       ],
-       "md": "Viết bài. Gemini còn dùng để sửa bài lỗi dấu, dịch khi tìm nguồn và tạo embedding."
-      },
-      {
-       "name": "Nguồn kiểm đạo văn",
-       "tech": [
-        "SerpApi",
-        "Common Crawl"
-       ],
-       "md": "Tìm trang web có đoạn giống, đọc trang thật hoặc bản lưu của Common Crawl."
-      },
-      {
-       "name": "Google Cloud",
-       "tech": [
-        "Cloud Storage",
-        "Vertex AI",
-        "Python SDK"
-       ],
-       "md": "Đưa dataset JSONL lên Cloud Storage rồi tạo job tune Gemini, Llama, Qwen."
-      },
-      {
-       "name": "Thanh toán và tiện ích",
-       "tech": [
-        "VNPay",
-        "ZaloPay",
-        "VietQR",
-        "Cloudinary",
-        "Nodemailer"
-       ],
-       "md": "Thu tiền gói, lưu ảnh, gửi mail OTP."
-      }
+     "x": 500,
+     "y": 708,
+     "w": 176,
+     "h": 564,
+     "tone": "ext"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 210,
+     "y": 20,
+     "w": 260,
+     "h": 52,
+     "title": "Khách hàng · Admin",
+     "lines": [
+      "dùng web qua trình duyệt"
+     ]
+    },
+    {
+     "x": 40,
+     "y": 152,
+     "w": 180,
+     "h": 72,
+     "title": "Zustand · authStore",
+     "lines": [
+      "Nhớ ai đang đăng nhập,",
+      "khách hay admin → menu"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 152,
+     "w": 180,
+     "h": 72,
+     "title": "Trang .tsx (App Router)",
+     "lines": [
+      "Thư mục app/ = 1 trang",
+      "khách, admin, công khai"
+     ]
+    },
+    {
+     "x": 460,
+     "y": 152,
+     "w": 180,
+     "h": 72,
+     "title": "Tailwind + shadcn/ui",
+     "lines": [
+      "Class CSS dựng sẵn; nút,",
+      "bảng, hộp thoại (Radix)"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 254,
+     "w": 180,
+     "h": 72,
+     "title": "TanStack Query",
+     "lines": [
+      "Gọi API, cache kết quả,",
+      "tự làm mới sau Generate"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 356,
+     "w": 180,
+     "h": 72,
+     "title": "axios",
+     "lines": [
+      "Một chỗ gọi REST, gửi kèm",
+      "cookie chứa JWT"
+     ]
+    },
+    {
+     "x": 40,
+     "y": 556,
+     "w": 180,
+     "h": 88,
+     "title": "Middleware chung",
+     "lines": [
+      "helmet: header an toàn",
+      "cors: chặn web lạ gọi API",
+      "đọc JSON, đọc cookie"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 556,
+     "w": 180,
+     "h": 88,
+     "title": "Route + kiểm tra",
+     "lines": [
+      "protect: JWT + user/admin",
+      "Joi: kiểm dữ liệu gửi lên",
+      "rate-limit đăng nhập, OTP"
+     ]
+    },
+    {
+     "x": 460,
+     "y": 556,
+     "w": 180,
+     "h": 88,
+     "title": "Controller (C)",
+     "lines": [
+      "Mỏng: lấy dữ liệu từ req,",
+      "gọi service, trả JSON"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 748,
+     "w": 160,
+     "h": 64,
+     "title": "billingService",
+     "lines": [
+      "Gói, quota theo token;",
+      "tạo hóa đơn, kiểm HMAC"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 748,
+     "w": 160,
+     "h": 64,
+     "title": "Cổng thanh toán",
+     "lines": [
+      "VNPay, ZaloPay, VietQR",
+      "thu tiền, IPN báo lại"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 836,
+     "w": 160,
+     "h": 64,
+     "title": "contentService",
+     "lines": [
+      "Điều phối Generate:",
+      "kiểm gói → AI → lưu bài"
+     ]
+    },
+    {
+     "x": 286,
+     "y": 836,
+     "w": 180,
+     "h": 64,
+     "title": "aiService",
+     "lines": [
+      "1 hàm generateCopy() chọn",
+      "nhà cung cấp theo model"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 836,
+     "w": 160,
+     "h": 152,
+     "title": "Nhà cung cấp AI",
+     "lines": [
+      "Gemini, Groq, Vertex AI:",
+      "viết bài theo prompt;",
+      "Gemini còn tạo embedding",
+      "và dịch cho đạo văn"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 924,
+     "w": 160,
+     "h": 152,
+     "title": "plagiarismService",
+     "lines": [
+      "So nguyên văn, n-gram,",
+      "từ khóa, embedding",
+      "→ lưu báo cáo đạo văn"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 1012,
+     "w": 160,
+     "h": 64,
+     "title": "Nguồn trên web",
+     "lines": [
+      "SerpApi: tìm qua Google",
+      "Common Crawl: bản lưu"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 1100,
+     "w": 160,
+     "h": 64,
+     "title": "fineTuneService",
+     "lines": [
+      "Ví dụ mẫu → job huấn",
+      "luyện → đăng ký model"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 1100,
+     "w": 160,
+     "h": 64,
+     "title": "Google Cloud",
+     "lines": [
+      "Storage giữ file JSONL;",
+      "Vertex AI chạy job tune"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 1188,
+     "w": 160,
+     "h": 64,
+     "title": "mail + cloudinary",
+     "lines": [
+      "Gửi mã OTP qua mail;",
+      "lưu ảnh, file tải lên"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 1188,
+     "w": 160,
+     "h": 64,
+     "title": "Mail + kho ảnh",
+     "lines": [
+      "Nodemailer: gửi OTP",
+      "Cloudinary: lưu ảnh"
+     ]
+    },
+    {
+     "x": 60,
+     "y": 1310,
+     "w": 240,
+     "h": 72,
+     "title": "Model (M) · Mongoose",
+     "lines": [
+      "Schema cho 24 collection:",
+      "kiểu dữ liệu, ràng buộc, index"
+     ]
+    },
+    {
+     "x": 380,
+     "y": 1310,
+     "w": 240,
+     "h": 72,
+     "title": "MongoDB",
+     "lines": [
+      "Lưu bài, UsageLog, gói,",
+      "thanh toán, báo cáo, job…"
+     ],
+     "tone": "data"
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       340,
+       72
+      ],
+      [
+       340,
+       150
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       250,
+       188
+      ],
+      [
+       222,
+       188
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       430,
+       188
+      ],
+      [
+       458,
+       188
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       224
+      ],
+      [
+       340,
+       252
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       326
+      ],
+      [
+       340,
+       354
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       130,
+       224
+      ],
+      [
+       130,
+       392
+      ],
+      [
+       248,
+       392
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       428
+      ],
+      [
+       340,
+       474
+      ],
+      [
+       130,
+       474
+      ],
+      [
+       130,
+       554
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       220,
+       600
+      ],
+      [
+       248,
+       600
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       430,
+       600
+      ],
+      [
+       458,
+       600
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       550,
+       644
+      ],
+      [
+       550,
+       686
+      ],
+      [
+       40,
+       686
+      ],
+      [
+       40,
+       1220
+      ]
+     ],
+     "arrow": "none"
+    },
+    {
+     "pts": [
+      [
+       40,
+       780
+      ],
+      [
+       64,
+       780
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       868
+      ],
+      [
+       64,
+       868
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       1000
+      ],
+      [
+       64,
+       1000
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       1132
+      ],
+      [
+       64,
+       1132
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       1220
+      ],
+      [
+       64,
+       1220
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       228,
+       780
+      ],
+      [
+       506,
+       780
+      ]
+     ],
+     "arrow": "both"
+    },
+    {
+     "pts": [
+      [
+       146,
+       836
+      ],
+      [
+       146,
+       814
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       868
+      ],
+      [
+       284,
+       868
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       466,
+       868
+      ],
+      [
+       506,
+       868
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       146,
+       900
+      ],
+      [
+       146,
+       922
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       956
+      ],
+      [
+       506,
+       956
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       1044
+      ],
+      [
+       506,
+       1044
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       1132
+      ],
+      [
+       506,
+       1132
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       1220
+      ],
+      [
+       506,
+       1220
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       180,
+       1272
+      ],
+      [
+       180,
+       1308
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       300,
+       1346
+      ],
+      [
+       378,
+       1346
+      ]
      ]
     }
    ],
-   "md": "Đường đi chung của hầu hết tính năng: **màn hình .tsx → hook React Query → service frontend → route → controller → service backend → model MongoDB**."
+   "texts": [
+    {
+     "x": 36,
+     "y": 122,
+     "t": "Frontend · Next.js 14",
+     "bold": true
+    },
+    {
+     "x": 36,
+     "y": 140,
+     "t": "đóng vai View (V) của MVC"
+    },
+    {
+     "x": 644,
+     "y": 122,
+     "t": "React 18 · TypeScript · App Router",
+     "anchor": "end"
+    },
+    {
+     "x": 644,
+     "y": 140,
+     "t": "chạy trên Vercel",
+     "anchor": "end"
+    },
+    {
+     "x": 140,
+     "y": 284,
+     "t": "đăng nhập,"
+    },
+    {
+     "x": 140,
+     "y": 300,
+     "t": "đăng xuất"
+    },
+    {
+     "x": 235,
+     "y": 462,
+     "t": "REST (JSON) + cookie JWT",
+     "anchor": "middle"
+    },
+    {
+     "x": 340,
+     "y": 518,
+     "t": "Backend · Node.js + Express",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 340,
+     "y": 536,
+     "t": "REST API kiểu MVC: route → controller → service → model",
+     "anchor": "middle"
+    },
+    {
+     "x": 300,
+     "y": 698,
+     "t": "Controller gọi đúng service",
+     "anchor": "middle"
+    },
+    {
+     "x": 255,
+     "y": 728,
+     "t": "Service · nơi chứa nghiệp vụ",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 588,
+     "y": 728,
+     "t": "Dịch vụ bên ngoài",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 366,
+     "y": 768,
+     "t": "tạo link · IPN báo kết quả",
+     "anchor": "middle"
+    },
+    {
+     "x": 156,
+     "y": 825,
+     "t": "kiểm gói, quota"
+    },
+    {
+     "x": 156,
+     "y": 912,
+     "t": "kiểm bài vừa viết"
+    },
+    {
+     "x": 366,
+     "y": 944,
+     "t": "embedding, dịch Việt↔Anh",
+     "anchor": "middle"
+    },
+    {
+     "x": 366,
+     "y": 1032,
+     "t": "tìm đoạn giống trên web",
+     "anchor": "middle"
+    },
+    {
+     "x": 366,
+     "y": 1120,
+     "t": "gửi file JSONL, tạo job",
+     "anchor": "middle"
+    },
+    {
+     "x": 366,
+     "y": 1208,
+     "t": "gửi OTP, upload ảnh",
+     "anchor": "middle"
+    },
+    {
+     "x": 190,
+     "y": 1290,
+     "t": "mọi service gọi"
+    }
+   ],
+   "md": "Đọc từ trên xuống theo một lần bấm **Generate**: trang → TanStack Query → axios → middleware → route → controller → contentService (kiểm gói, quota) → aiService → nhà cung cấp AI, rồi lưu qua **Model** xuống MongoDB. Backend chỉ trả JSON nên phần **View nằm ở frontend** Next.js; lớp Service giữ nghiệp vụ để controller mỏng. Zustand chỉ lo giao diện (hiện đúng menu), bảo mật thật nằm ở `protect` trên backend."
   },
   {
    "type": "table",

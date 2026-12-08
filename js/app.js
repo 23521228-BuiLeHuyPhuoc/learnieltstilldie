@@ -20719,13 +20719,7 @@
 
       function secPlainText(sec) {
         if (!sec) return '';
-        if (sec.type === 'arch' && Array.isArray(sec.layers)) {
-          return sec.layers.map(ly => [
-            'Tầng ' + ly.name + (Array.isArray(ly.tech) && ly.tech.length ? ' (' + ly.tech.join(', ') + ')' : '') + (ly.role ? ': ' + ly.role : ''),
-            ...(Array.isArray(ly.boxes) ? ly.boxes.map(b => '  - ' + b.name + (b.mine ? ' [phần người học tự làm]' : '') + (Array.isArray(b.tech) && b.tech.length ? ' (' + b.tech.join(', ') + ')' : '') + (b.md ? ': ' + b.md : '')) : []),
-            ly.down ? '  ↓ ' + ly.down : '',
-          ].filter(Boolean).join('\n')).join('\n') + (sec.md ? '\n' + sec.md : '');
-        }
+        if (sec.type === 'sodo' && Array.isArray(sec.nodes)) return C.ltSodoPlainText(sec);
         if (sec.type === 'flow' && Array.isArray(sec.nodes)) {
           return sec.nodes.map((n, k) => (k + 1) + '. ' + n.h + (n.who ? ' [' + n.who + ']' : '') + ': ' + n.md).join('\n') + (sec.md ? '\n' + sec.md : '');
         }
@@ -20870,29 +20864,18 @@
             </div>
           </section>`;
         }
-        // Sơ đồ kiến trúc dự án (Phần 6 · Dự án trong CV, 8/12): tầng xếp dọc, khối con xếp lưới, khối "mine" = phần người học tự làm
-        if (sec.type === 'arch') {
-          const chips = (arr, cls) => (Array.isArray(arr) && arr.length) ? `<div class="lt-arch-tech${cls ? ' ' + cls : ''}">${arr.map(x => `<span class="lt-arch-chip">${esc(x)}</span>`).join('')}</div>` : '';
-          const arrowHtml = label => `<div class="lt-arch-arrow"><div class="pf-arrow"><div class="pf-arrow-shaft"></div><div class="pf-arrow-head"></div></div>${label ? `<span class="lt-arch-arrow-lbl">${esc(label)}</span>` : ''}</div>`;
-          const layers = Array.isArray(sec.layers) ? sec.layers : [];
-          const hasMine = layers.some(ly => Array.isArray(ly.boxes) && ly.boxes.some(b => b && b.mine));
+        // Sơ đồ kiến trúc dự án (Phần 6 · Dự án trong CV, 8/12): khối + mũi tên vẽ bằng SVG (C.ltSodoSvg), ô "mine" = phần người học tự làm.
+        // Màn hình hẹp thì kéo ngang để chữ không bị thu quá nhỏ.
+        if (sec.type === 'sodo') {
+          const nodes = Array.isArray(sec.nodes) ? sec.nodes : [];
+          const hasMine = nodes.some(n => n && n.mine);
+          const hasDash = nodes.some(n => n && n.dashed && !n.mine);
           return `<section class="lt-sec" id="ltSec${secIdx}">
-            <div class="card card-pad lt-arch">
+            <div class="card card-pad lt-sodo">
               <div class="lt-sec-head"><b>${I('layers')}${esc(sec.title || 'Sơ đồ kiến trúc')}</b><span class="spacer"></span>${askBtn}</div>
-              ${hasMine ? `<div class="lt-arch-legend small muted"><span class="lt-arch-mine-dot"></span>Khung viền xanh là phần bạn tự làm</div>` : ''}
-              <div class="lt-arch-stack">${layers.map((ly, li) => `
-                <div class="lt-arch-layer">
-                  <div class="lt-arch-lhead"><b class="lt-arch-lname">${esc(ly.name)}</b></div>
-                  ${chips(ly.tech)}
-                  ${ly.role ? `<div class="lt-arch-role small">${mdInline(ly.role)}</div>` : ''}
-                  ${Array.isArray(ly.boxes) && ly.boxes.length ? `<div class="lt-arch-boxes">${ly.boxes.map(b => `
-                    <div class="lt-arch-box${b.mine ? ' is-mine' : ''}">
-                      <div class="lt-arch-bname"><b>${esc(b.name)}</b>${b.mine ? '<span class="badge ok">Phần bạn làm</span>' : ''}</div>
-                      ${chips(b.tech, 'is-sm')}
-                      ${b.md ? `<div class="lt-arch-bmd small">${mdInline(b.md)}</div>` : ''}
-                    </div>`).join('')}</div>` : ''}
-                </div>${li < layers.length - 1 ? arrowHtml(ly.down) : ''}`).join('')}
-              </div>
+              ${hasMine || hasDash ? `<div class="lt-sodo-legend small muted">${hasMine ? '<span><i class="lt-sodo-key is-mine"></i>Ô viền xanh: phần bạn làm</span>' : ''}${hasDash ? '<span><i class="lt-sodo-key is-dash"></i>Ô nét đứt: người khác làm hoặc có sẵn</span>' : ''}</div>` : ''}
+              <div class="lt-sodo-hint small muted">Kéo ngang để xem hết sơ đồ</div>
+              <div class="lt-sodo-scroll">${C.ltSodoSvg(sec, 'l' + secIdx)}</div>
               ${sec.md ? `<div class="small muted ktl-md" style="margin-top:10px">${mdHtml(sec.md)}</div>` : ''}
             </div>
           </section>`;
@@ -20905,7 +20888,7 @@
               <div class="lt-sec-head"><b>${I('arrow-right')}${esc(sec.title || 'Luồng xử lý')}</b><span class="spacer"></span>${askBtn}</div>
               <div class="lt-flow-list">${nodes.map((n, k) => `
                 <div class="lt-flow-node">
-                  <div class="lt-flow-top"><span class="lt-step-num">${k + 1}</span><b class="lt-flow-h">${esc(n.h)}</b>${n.who ? `<span class="lt-arch-chip lt-flow-who">${esc(n.who)}</span>` : ''}</div>
+                  <div class="lt-flow-top"><span class="lt-step-num">${k + 1}</span><b class="lt-flow-h">${esc(n.h)}</b>${n.who ? `<span class="lt-flow-who">${esc(n.who)}</span>` : ''}</div>
                   <div class="ktl-md lt-flow-md">${mdHtml(n.md)}</div>
                 </div>${k < nodes.length - 1 ? '<div class="pf-arrow"><div class="pf-arrow-shaft"></div><div class="pf-arrow-head"></div></div>' : ''}`).join('')}
               </div>

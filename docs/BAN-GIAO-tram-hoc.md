@@ -2475,3 +2475,45 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Server thử cổng 8792 với bản sao `data/user` thật: 3 bài vẽ đủ 1 `arch` + 4 `flow`; 375px không tràn trong bài (bảng rộng cuộn trong khung); nút Ôn lại cả bài vào "Luyện thẻ CV"; Hỏi AI trả lời thật đúng ngữ cảnh CopyPro; console và server sạch.
   - Thanh trên cùng (`topbar-right`) vẫn tràn ngang ở 375px như các trang cũ, không do đợt này.
 - **Vận hành:** đổi `server/prompts.js` nên 8777 cần restart để Hỏi AI trong bài dự án dùng vai full-stack; phần còn lại chỉ cần F5.
+
+## Sơ đồ kiến trúc 3 bài dự án vẽ lại thành sơ đồ hộp + mũi tên `sodo` (2026-12-08)
+- **Lý do:** người dùng không chấp nhận phần `arch` cũ (các thẻ chữ xếp chồng, "nó còn chả phải diagram"). Họ duyệt qua 4 bản nháp:
+  - Mỗi ô phải nói nó làm gì (ví dụ Zustand đứng đó để làm gì).
+  - Ô nào cũng phải có mũi tên, kể cả dịch vụ bên ngoài và fineTuneService.
+  - Chỉ giữ phần quan trọng: framework, vòng MVC, thư viện chính, nhà cung cấp (bỏ contentQuality…).
+  - Bản 4 gọn được duyệt rồi áp cho cả 3 bài.
+- **Định dạng (`server/ly-thuyet.js`):**
+  - Loại phần `sodo` thay hẳn `arch`. Các trường: `w` (300–1200) × `h` (200–3000), `groups[]` (`x,y,w,h,tone` thuộc `fe|be|ext|data`), `nodes[]` (`x,y,w,h,title`, `lines?` tối đa 5, `tone?` là `data|ext`, `mine?`, `dashed?`), `edges[]` (`pts` ≥ 2 điểm, `arrow?` là `end|both|none`, `dashed?`) và `texts[]` (`x,y,t`, `anchor?`, `bold?`).
+  - Mọi khung phải nằm trong khung vẽ. Ô nào không có đầu mũi tên chạm vào (sai số 4px) thì báo lỗi `ô "X" chưa có mũi tên nào chạm vào`, để lỗi "ô không có mũi tên" không quay lại.
+  - Bài dự án bắt buộc có ít nhất 1 `sodo`.
+- **`js/core.js`:**
+  - `ltSodoTextLayout` căn khối chữ giữa ô. Ô cao từ 80 trở lên dùng khoảng tiêu đề 22 và khoảng dòng 16; ô thấp hơn dùng 20 và 15.
+  - `ltSodoSvg(sec, uid)` vẽ SVG thuần, offline. Đầu mũi tên dùng `currentColor`, id marker riêng cho từng sơ đồ, chữ đều được escape.
+  - `ltSodoPlainText` liệt kê các ô và nhãn mũi tên dạng chữ để gửi cho Hỏi AI.
+- **Giao diện (`js/app.js`, `css/app.css`):**
+  - Thẻ `.lt-sodo` có chú thích khi cần ("Ô viền xanh: phần bạn làm", "Ô nét đứt: người khác làm hoặc có sẵn").
+  - Màu nhóm: frontend theo `--accent`, backend xanh ngọc (`--sd-teal`), dịch vụ ngoài nét đứt. Theo được giao diện tối.
+  - Trên điện thoại, SVG rộng tối thiểu 600px trong khung kéo ngang và có dòng "Kéo ngang để xem hết sơ đồ".
+- **Nội dung (`data/ly-thuyet/src/p6-du-an.js`, thêm helper `box/grp/ar/lbl/hd`):**
+  - **Travel:**
+    - Vòng MVC: request đi xuống bên phải (Middleware chung → Route + kiểm tra → Controller), HTML đi lên bên trái (Controller → View Pug → trình duyệt).
+    - Route → Cloudinary qua Multer.
+    - Controller → helper đơn/voucher, Model Mongoose → MongoDB, hệ gợi ý lai, VNPay·ZaloPay (ký HMAC, nhận kết quả), mail.helper → Nodemailer.
+  - **CopyPro:**
+    - Frontend: Zustand authStore, Trang .tsx, Tailwind + shadcn/ui, TanStack Query, axios.
+    - Backend: Middleware → Route → Controller, rồi tới các service: billing ↔ cổng thanh toán; content → aiService → nhà cung cấp AI; plagiarism → AI + nguồn web; fineTune → Google Cloud; mail + cloudinary.
+    - Mọi service → Model → MongoDB.
+  - **AIPOWER:**
+    - 3 cột: React | Go (handler → use case → repo) | PostgreSQL.
+    - 6 hàng tính năng. Ô viền xanh là phần người học làm; Scenario·Dashboard và API có sẵn vẽ nét đứt.
+    - File Excel/CSV → Tồn kho (import theo file mẫu).
+- **Test:**
+  - `tests/ly-thuyet.test.js`: các lỗi `sodo` (khung, số ô, số mũi tên, ô ra ngoài khung, tone, `mine`, `pts`, `arrow`, `anchor`, ô không mũi tên, sai số 4px).
+  - Cũng trong file đó: `ltSodoSvg` (class, escape, marker, uid), số căn chữ, `ltSodoPlainText`.
+- **Kiểm tra:**
+  - `node --check` 5 file js đã sửa; 38/38 file `tests/*.js` 0 dòng `✗`; `build-ly-thuyet` (36 bài) và `check-content` đạt.
+  - Server thử 8792 với bản sao `data/user`:
+    - 3 sơ đồ (15/15/22 ô, 19/21/26 mũi tên) không có chữ tràn ô, không có nhãn đè lên ô (đo bằng `getBBox`).
+    - Giao diện tối đọc rõ. Ở 375px sơ đồ kéo ngang trong khung, trang không tràn.
+    - Console sạch.
+- **Vận hành:** server không nạp `server/ly-thuyet.js` (chỉ script build/kiểm tra dùng) nên 8777 chỉ cần F5.

@@ -11,23 +11,78 @@
      say     { title?, en, vi }                     câu nói mẫu khi phỏng vấn (có nút nghe)
      cmd     { title?, code, note? }                lệnh shell (không chạy)
      steps   { title?, items: [{ h, md }] }         các bước (giải quyết vấn đề, quy trình)
-     arch    { title?, layers: [{ name, role?, tech?[], boxes?: [{ name, md?, tech?[], mine? }], down? }], md? }
-                                                     sơ đồ kiến trúc vẽ bằng khung HTML: mỗi layer là một tầng (người dùng, frontend,
-                                                     backend, lưu trữ…), boxes là khối con, down là nhãn mũi tên xuống tầng kế,
-                                                     mine = khối người học tự làm (8/12)
+     sodo    { title?, w, h, groups?: [{ x, y, w, h, tone, dashed? }], nodes: [{ x, y, w, h, title, lines?[], tone?, mine?, dashed? }],
+               edges: [{ pts: [[x, y], …], arrow?: 'end'|'both'|'none', dashed? }], texts?: [{ x, y, t, anchor?, bold? }], md? }
+                                                     sơ đồ kiến trúc thật (khối + mũi tên) vẽ bằng SVG theo tọa độ trong khung w×h.
+                                                     group = khung lớn (tone fe/be/ext/data), node = ô có tiêu đề + dòng giải thích
+                                                     "để làm gì", edge = mũi tên theo các điểm gấp khúc, texts = nhãn mũi tên/tiêu đề khung,
+                                                     mine = ô người học tự làm. Ô nào cũng phải có mũi tên chạm vào (8/12).
      flow    { title?, nodes: [{ h, md, who? }], md? }   một luồng: các bước nối mũi tên, who = khối xử lý bước đó
    example nhận thêm lang (mặc định cpp); lang khác cpp thì phải run: false.
-   Phần 6 (part 'du-an', id bài 'du-an-…'): bài về dự án trong CV, câu hỏi là thẻ track cv, cần ít nhất một sơ đồ arch
+   Phần 6 (part 'du-an', id bài 'du-an-…'): bài về dự án trong CV, câu hỏi là thẻ track cv, cần ít nhất một sơ đồ sodo
    (không bắt buộc ví dụ code). Các phần khác: thẻ track cpp, cần ví dụ code. */
 'use strict';
 
-const SECTION_TYPES = ['text', 'tip', 'warn', 'compare', 'example', 'diagram', 'table', 'say', 'cmd', 'steps', 'arch', 'flow'];
+const SECTION_TYPES = ['text', 'tip', 'warn', 'compare', 'example', 'diagram', 'table', 'say', 'cmd', 'steps', 'sodo', 'flow'];
 const PROJECT_PART = 'du-an';
 const PROJECT_PREFIX = 'du-an-';
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const nonEmpty = s => typeof s === 'string' && s.trim().length > 0;
 const optStr = v => v === undefined || nonEmpty(v);
-const optTech = v => v === undefined || (Array.isArray(v) && v.length > 0 && v.every(nonEmpty));
+const optBool = v => v === undefined || typeof v === 'boolean';
+const isNum = v => typeof v === 'number' && Number.isFinite(v);
+const SODO_GROUP_TONES = ['fe', 'be', 'ext', 'data'];
+const SODO_NODE_TONES = ['data', 'ext'];
+const SODO_ARROWS = ['end', 'both', 'none'];
+const SODO_ANCHORS = ['start', 'middle', 'end'];
+const SODO_TOUCH = 4;   // đầu mũi tên cách mép ô tối đa 4px thì tính là chạm ô
+
+function validateSodo(s, where, err) {
+  if (!isNum(s.w) || !isNum(s.h) || s.w < 300 || s.w > 1200 || s.h < 200 || s.h > 3000) return err(where, 'sodo cần w (300–1200) và h (200–3000)');
+  const inX = v => isNum(v) && v >= 0 && v <= s.w;
+  const inY = v => isNum(v) && v >= 0 && v <= s.h;
+  const rectOk = r => !!r && inX(r.x) && inY(r.y) && isNum(r.w) && isNum(r.h) && r.w > 0 && r.h > 0 && r.x + r.w <= s.w && r.y + r.h <= s.h;
+  if (s.groups !== undefined && !Array.isArray(s.groups)) err(where, 'groups phải là mảng');
+  (Array.isArray(s.groups) ? s.groups : []).forEach((g, i) => {
+    const w = where + '/khung ' + (i + 1);
+    if (!rectOk(g)) err(w, 'khung cần x, y, w, h nằm trong sơ đồ');
+    else if (!SODO_GROUP_TONES.includes(g.tone)) err(w, 'tone khung phải là ' + SODO_GROUP_TONES.join('/'));
+    else if (!optBool(g.dashed)) err(w, 'dashed phải là true/false');
+  });
+  const nodes = Array.isArray(s.nodes) ? s.nodes : [];
+  if (nodes.length < 3) err(where, 'sodo cần ≥ 3 ô (nodes)');
+  nodes.forEach((n, i) => {
+    const w = where + '/ô ' + (i + 1);
+    if (!rectOk(n)) return err(w, 'ô cần x, y, w, h nằm trong sơ đồ');
+    if (!nonEmpty(n.title)) err(w, 'ô cần title');
+    if (n.lines !== undefined && !(Array.isArray(n.lines) && n.lines.length <= 5 && n.lines.every(nonEmpty))) err(w, 'lines phải là mảng ≤ 5 dòng chữ');
+    if (n.tone !== undefined && !SODO_NODE_TONES.includes(n.tone)) err(w, 'tone ô phải là ' + SODO_NODE_TONES.join('/'));
+    if (!optBool(n.mine) || !optBool(n.dashed)) err(w, 'mine/dashed phải là true/false');
+  });
+  const edges = Array.isArray(s.edges) ? s.edges : [];
+  if (edges.length < 2) err(where, 'sodo cần ≥ 2 mũi tên (edges)');
+  edges.forEach((ed, i) => {
+    const w = where + '/mũi tên ' + (i + 1);
+    if (!ed || !Array.isArray(ed.pts) || ed.pts.length < 2 || !ed.pts.every(p => Array.isArray(p) && p.length === 2 && inX(p[0]) && inY(p[1]))) return err(w, 'pts cần ≥ 2 điểm [x, y] nằm trong sơ đồ');
+    if (ed.arrow !== undefined && !SODO_ARROWS.includes(ed.arrow)) err(w, 'arrow phải là ' + SODO_ARROWS.join('/'));
+    if (!optBool(ed.dashed)) err(w, 'dashed phải là true/false');
+  });
+  if (s.texts !== undefined && !Array.isArray(s.texts)) err(where, 'texts phải là mảng');
+  (Array.isArray(s.texts) ? s.texts : []).forEach((t, i) => {
+    const w = where + '/nhãn ' + (i + 1);
+    if (!t || !inX(t.x) || !inY(t.y) || !nonEmpty(t.t)) return err(w, 'nhãn cần x, y trong sơ đồ và t');
+    if (t.anchor !== undefined && !SODO_ANCHORS.includes(t.anchor)) err(w, 'anchor phải là ' + SODO_ANCHORS.join('/'));
+    if (!optBool(t.bold)) err(w, 'bold phải là true/false');
+  });
+  // Ô nào cũng phải có ít nhất một mũi tên đi vào hoặc đi ra (người học từng chê sơ đồ có ô "đứng không").
+  const ends = [];
+  edges.forEach(ed => { if (ed && Array.isArray(ed.pts) && ed.pts.length >= 2) ends.push(ed.pts[0], ed.pts[ed.pts.length - 1]); });
+  const touches = (n, p) => Array.isArray(p) && p[0] >= n.x - SODO_TOUCH && p[0] <= n.x + n.w + SODO_TOUCH && p[1] >= n.y - SODO_TOUCH && p[1] <= n.y + n.h + SODO_TOUCH;
+  nodes.forEach((n, i) => {
+    if (rectOk(n) && !ends.some(p => touches(n, p))) err(where + '/ô ' + (i + 1), 'ô "' + n.title + '" chưa có mũi tên nào chạm vào');
+  });
+  if (!optStr(s.md)) err(where, 'md phải là chữ');
+}
 
 function validateSection(s, where, err) {
   if (!s || typeof s !== 'object') return err(where, 'phần không phải object');
@@ -64,24 +119,8 @@ function validateSection(s, where, err) {
     case 'steps':
       if (!Array.isArray(s.items) || s.items.length < 2 || !s.items.every(x => x && nonEmpty(x.h) && nonEmpty(x.md))) err(where, 'steps cần ≥ 2 bước { h, md }');
       break;
-    case 'arch':
-      if (!Array.isArray(s.layers) || s.layers.length < 2) { err(where, 'arch cần ≥ 2 tầng (layers)'); break; }
-      s.layers.forEach((ly, i) => {
-        const w = where + '/tầng ' + (i + 1);
-        if (!ly || !nonEmpty(ly.name)) return err(w, 'tầng cần name');
-        if (!optStr(ly.role) || !optStr(ly.down)) err(w, 'role/down phải là chữ');
-        if (!optTech(ly.tech)) err(w, 'tech phải là mảng chữ khác rỗng');
-        if (ly.boxes === undefined) return;
-        if (!Array.isArray(ly.boxes) || !ly.boxes.length) return err(w, 'boxes phải là mảng khác rỗng');
-        ly.boxes.forEach((b, j) => {
-          const wb = w + '/khối ' + (j + 1);
-          if (!b || !nonEmpty(b.name)) return err(wb, 'khối cần name');
-          if (!optStr(b.md)) err(wb, 'md phải là chữ');
-          if (!optTech(b.tech)) err(wb, 'tech phải là mảng chữ khác rỗng');
-          if (b.mine !== undefined && typeof b.mine !== 'boolean') err(wb, 'mine phải là true/false');
-        });
-      });
-      if (!optStr(s.md)) err(where, 'md phải là chữ');
+    case 'sodo':
+      validateSodo(s, where, err);
       break;
     case 'flow':
       if (!Array.isArray(s.nodes) || s.nodes.length < 2) { err(where, 'flow cần ≥ 2 bước (nodes)'); break; }
@@ -109,7 +148,7 @@ function validateLesson(l, ctx, err) {
   const isProject = l.part === PROJECT_PART;
   if (isProject !== String(l.id || '').startsWith(PROJECT_PREFIX)) err(where, 'bài Phần 6 (part ' + PROJECT_PART + ') phải có id bắt đầu bằng "' + PROJECT_PREFIX + '", và chỉ bài Phần 6 mới dùng tiền tố này');
   if (isProject) {
-    if (!(l.sections || []).some(s => s && s.type === 'arch')) err(where, 'bài dự án cần ít nhất một sơ đồ kiến trúc (arch)');
+    if (!(l.sections || []).some(s => s && s.type === 'sodo')) err(where, 'bài dự án cần ít nhất một sơ đồ kiến trúc (sodo)');
   } else if (!(l.sections || []).some(s => s && (s.type === 'example' || s.type === 'compare' || s.type === 'cmd'))) err(where, 'cần ít nhất một ví dụ code (example, compare hoặc cmd)');
   if (!Array.isArray(l.quiz) || l.quiz.length < 3) err(where, 'cần ít nhất 3 câu kiểm tra nhanh');
   (l.quiz || []).forEach((q, i) => {

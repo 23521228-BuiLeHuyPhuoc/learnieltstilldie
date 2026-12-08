@@ -8664,6 +8664,69 @@
   function ltLessonTrack(lessonId) {
     return (typeof lessonId === 'string' && lessonId.startsWith(LT_PROJECT_PREFIX)) ? 'cv' : 'cpp';
   }
+  // Sơ đồ kiến trúc dự án (section 'sodo', 8/12): khối + mũi tên vẽ bằng SVG, chạy offline.
+  // sec = { w, h, groups: [{ x, y, w, h, tone, dashed? }], nodes: [{ x, y, w, h, title, lines?, tone?, mine?, dashed? }],
+  //         edges: [{ pts: [[x, y], …], arrow?: 'end'|'both'|'none', dashed? }], texts: [{ x, y, t, anchor?, bold? }] }
+  // tone của group: fe (frontend), be (backend), ext (dịch vụ ngoài), data; tone của node: data, ext (mặc định ô trắng).
+  // Chữ trong ô tự căn giữa theo chiều dọc: dòng tiêu đề đậm rồi các dòng giải thích.
+  function ltSodoTextLayout(node) {
+    const n = Array.isArray(node.lines) ? node.lines.length : 0;
+    const tall = node.h >= 80;
+    const titleGap = tall ? 22 : 20, lineGap = tall ? 16 : 15;
+    const block = n ? titleGap + (n - 1) * lineGap : 0;
+    const titleY = node.y + node.h / 2 - block / 2;
+    const lineYs = [];
+    for (let i = 0; i < n; i++) lineYs.push(titleY + titleGap + i * lineGap);
+    return { titleY, lineYs };
+  }
+  function ltSodoSvg(sec, uid) {
+    const e = escapeHtmlPure;
+    const num = v => Math.round(Number(v) * 10) / 10;
+    const id = 'sdA-' + String(uid || 0).replace(/[^a-z0-9-]/gi, '');
+    const parts = [];
+    const tones = ['fe', 'be', 'ext', 'data'];
+    (Array.isArray(sec.groups) ? sec.groups : []).forEach(g => {
+      const tone = tones.includes(g.tone) ? g.tone : 'ext';
+      parts.push(`<rect class="sd-g sd-g-${tone}${g.dashed ? ' sd-dash' : ''}" x="${num(g.x)}" y="${num(g.y)}" width="${num(g.w)}" height="${num(g.h)}" rx="14"/>`);
+    });
+    (Array.isArray(sec.edges) ? sec.edges : []).forEach(ed => {
+      const pts = Array.isArray(ed.pts) ? ed.pts : [];
+      if (pts.length < 2) return;
+      const d = pts.map((p, i) => (i ? 'L' : 'M') + num(p[0]) + ' ' + num(p[1])).join(' ');
+      const arrow = ed.arrow === 'none' || ed.arrow === 'both' ? ed.arrow : 'end';
+      const mk = (arrow !== 'none' ? ` marker-end="url(#${id})"` : '') + (arrow === 'both' ? ` marker-start="url(#${id})"` : '');
+      parts.push(`<path class="sd-e${ed.dashed ? ' sd-dash' : ''}" d="${d}"${mk}/>`);
+    });
+    (Array.isArray(sec.nodes) ? sec.nodes : []).forEach(nd => {
+      const cls = ['sd-n'];
+      if (nd.tone === 'data' || nd.tone === 'ext') cls.push('sd-n-' + nd.tone);
+      if (nd.mine) cls.push('sd-mine');
+      if (nd.dashed) cls.push('sd-dash');
+      const cx = num(nd.x + nd.w / 2);
+      const lay = ltSodoTextLayout(nd);
+      parts.push(`<g class="${cls.join(' ')}"><rect x="${num(nd.x)}" y="${num(nd.y)}" width="${num(nd.w)}" height="${num(nd.h)}" rx="6"/>` +
+        `<text class="sd-th" x="${cx}" y="${num(lay.titleY)}" text-anchor="middle" dominant-baseline="central">${e(nd.title)}</text>` +
+        lay.lineYs.map((y, i) => `<text class="sd-ts" x="${cx}" y="${num(y)}" text-anchor="middle" dominant-baseline="central">${e(nd.lines[i])}</text>`).join('') +
+        '</g>');
+    });
+    (Array.isArray(sec.texts) ? sec.texts : []).forEach(t => {
+      const anchor = t.anchor === 'middle' || t.anchor === 'end' ? t.anchor : 'start';
+      parts.push(`<text class="${t.bold ? 'sd-th' : 'sd-lbl'}" x="${num(t.x)}" y="${num(t.y)}" text-anchor="${anchor}" dominant-baseline="central">${e(t.t)}</text>`);
+    });
+    const label = sec.title ? ` aria-label="${e(sec.title)}"` : '';
+    return `<svg class="lt-sodo-svg" viewBox="0 0 ${num(sec.w)} ${num(sec.h)}" role="img"${label} xmlns="http://www.w3.org/2000/svg">` +
+      `<defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">` +
+      '<path d="M2 1L8 5L2 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>' +
+      parts.join('') + '</svg>';
+  }
+  // Chữ thuần của sơ đồ cho AI đọc (nút Hỏi AI): mỗi ô một dòng, ô mine đánh dấu phần người học tự làm.
+  function ltSodoPlainText(sec) {
+    const nodes = Array.isArray(sec.nodes) ? sec.nodes : [];
+    const lines = nodes.map(nd => '- ' + nd.title + (nd.mine ? ' [phần người học tự làm]' : '') +
+      (Array.isArray(nd.lines) && nd.lines.length ? ': ' + nd.lines.join(' ') : ''));
+    const labels = (Array.isArray(sec.texts) ? sec.texts : []).filter(t => !t.bold).map(t => t.t);
+    return 'Các khối trong sơ đồ:\n' + lines.join('\n') + (labels.length ? '\nNhãn mũi tên: ' + labels.join('; ') : '') + (sec.md ? '\n' + sec.md : '');
+  }
   const ltIdOk = id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(id);
   // 'bai:con-tro' → { mode: 'new', lessonId: 'con-tro' }; 'on-bai:con-tro' → { mode: 'on', … };
   // 'on-ca-bai:con-tro' → { mode: 'all', … }; còn lại null
@@ -9074,7 +9137,7 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus, focusTechPending, ivPlanIsTopics,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
-    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, ltLessonTrack, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
+    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, ltLessonTrack, ltSodoTextLayout, ltSodoSvg, ltSodoPlainText, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, CV_TOPIC_REVIEW, cvTopicReviewBase, cvIsFullReview, ivFullReviewStats, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;

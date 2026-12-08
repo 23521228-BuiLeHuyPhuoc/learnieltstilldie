@@ -165,16 +165,50 @@ t('server/ly-thuyet.js: bắt đúng các lỗi schema và lỗi độ phủ', (
   assert.ok(badAll.some(e => e.includes('cpp-missing')), 'Phải phát hiện thẻ cpp chưa có bài dạy');
 });
 
-t('server/ly-thuyet.js: sơ đồ arch và flow (bài dự án, 8/12)', () => {
+// Sơ đồ nhỏ hợp lệ: 3 ô, mũi tên nối A→B, B→C (dùng chung cho các test sodo bên dưới)
+const SODO_OK = {
+  type: 'sodo', title: 'Kiến trúc', w: 400, h: 300,
+  groups: [{ x: 10, y: 10, w: 380, h: 120, tone: 'fe' }],
+  nodes: [
+    { x: 20, y: 40, w: 100, h: 60, title: 'Trang <A>', lines: ['Hiện dữ liệu'] },
+    { x: 200, y: 40, w: 100, h: 60, title: 'API', lines: ['Nhận request', 'gọi service'], mine: true },
+    { x: 200, y: 200, w: 100, h: 60, title: 'MongoDB', tone: 'data', dashed: true },
+  ],
+  edges: [
+    { pts: [[120, 70], [198, 70]] },
+    { pts: [[250, 100], [250, 150], [250, 198]], arrow: 'both', dashed: true },
+  ],
+  texts: [{ x: 160, y: 60, t: 'REST', anchor: 'middle' }, { x: 20, y: 20, t: 'Frontend', bold: true }],
+  md: 'Đọc từ trái sang phải.',
+};
+const sodoWith = over => Object.assign(JSON.parse(JSON.stringify(SODO_OK)), over);
+
+t('server/ly-thuyet.js: sơ đồ sodo và flow (bài dự án, 8/12)', () => {
   const check = s => { const e = []; LT.validateSection(s, 'test', (w, m) => e.push(m)); return e; };
-  assert.deepStrictEqual(check({ type: 'arch', title: 'Kiến trúc', layers: [
-    { name: 'Người dùng', role: 'Khách đặt tour', down: 'HTTP' },
-    { name: 'Backend', tech: ['Node.js', 'Express'], boxes: [{ name: 'Routes', md: 'Chia đường dẫn' }, { name: 'Gợi ý', mine: true, tech: ['ALS'] }] },
-  ] }), []);
-  assert.ok(check({ type: 'arch', layers: [{ name: 'Chỉ một tầng' }] }).length, 'arch cần ≥ 2 layer');
-  assert.ok(check({ type: 'arch', layers: [{ name: 'A' }, { name: 'B', boxes: [{ md: 'thiếu tên' }] }] }).length, 'box cần name');
-  assert.ok(check({ type: 'arch', layers: [{ name: 'A', tech: 'Node' }, { name: 'B' }] }).length, 'tech phải là mảng chuỗi');
-  assert.ok(check({ type: 'arch', layers: [{ name: 'A' }, { name: 'B', boxes: [{ name: 'x', mine: 'yes' }] }] }).length, 'mine phải boolean');
+  assert.deepStrictEqual(check(SODO_OK), []);
+  assert.ok(check(sodoWith({ w: 100 })).length, 'w quá nhỏ');
+  assert.ok(check(sodoWith({ nodes: SODO_OK.nodes.slice(0, 2) })).length, 'cần ≥ 3 ô');
+  assert.ok(check(sodoWith({ edges: SODO_OK.edges.slice(0, 1) })).length, 'cần ≥ 2 mũi tên');
+  const outside = sodoWith({}); outside.nodes[2].x = 350;
+  assert.ok(check(outside).some(m => m.includes('nằm trong sơ đồ')), 'ô tràn ra ngoài khung');
+  const noTitle = sodoWith({}); noTitle.nodes[0].title = ' ';
+  assert.ok(check(noTitle).some(m => m.includes('title')), 'ô cần title');
+  const badTone = sodoWith({}); badTone.groups[0].tone = 'tím';
+  assert.ok(check(badTone).some(m => m.includes('tone')), 'tone khung lạ');
+  const badMine = sodoWith({}); badMine.nodes[1].mine = 'yes';
+  assert.ok(check(badMine).some(m => m.includes('mine')), 'mine phải boolean');
+  const badPts = sodoWith({}); badPts.edges[0].pts = [[120, 70]];
+  assert.ok(check(badPts).some(m => m.includes('pts')), 'mũi tên cần ≥ 2 điểm');
+  const badArrow = sodoWith({}); badArrow.edges[0].arrow = 'hai';
+  assert.ok(check(badArrow).some(m => m.includes('arrow')), 'arrow lạ');
+  const badAnchor = sodoWith({}); badAnchor.texts[0].anchor = 'left';
+  assert.ok(check(badAnchor).some(m => m.includes('anchor')), 'anchor lạ');
+  // Ô không có mũi tên nào chạm vào thì báo lỗi, nêu tên ô
+  const lonely = sodoWith({}); lonely.nodes.push({ x: 20, y: 200, w: 100, h: 60, title: 'Ô lẻ' });
+  assert.ok(check(lonely).some(m => m.includes('Ô lẻ') && m.includes('mũi tên')), 'ô đứng một mình phải bị bắt');
+  // Đầu mũi tên cách mép ô ≤ 4px vẫn tính là chạm
+  const near = sodoWith({}); near.edges[0].pts = [[123, 70], [196, 70]];
+  assert.deepStrictEqual(check(near), []);
   assert.deepStrictEqual(check({ type: 'flow', nodes: [{ h: 'Bấm mua', md: 'Gửi request', who: 'Frontend' }, { h: 'Lưu đơn', md: 'Ghi MongoDB' }] }), []);
   assert.ok(check({ type: 'flow', nodes: [{ h: 'Một bước', md: 'x' }] }).length, 'flow cần ≥ 2 node');
   assert.ok(check({ type: 'flow', nodes: [{ h: 'A', md: 'x', who: 3 }, { h: 'B', md: 'y' }] }).length, 'who phải là chuỗi');
@@ -184,7 +218,7 @@ t('server/ly-thuyet.js: sơ đồ arch và flow (bài dự án, 8/12)', () => {
 
 t('server/ly-thuyet.js: luật riêng của Phần 6 · Dự án trong CV', () => {
   const quiz = [0, 1, 2].map(i => ({ q: 'Q' + i, options: ['a', 'b', 'c', 'd'], answer: i, explain: 'E' }));
-  const arch = { type: 'arch', layers: [{ name: 'A' }, { name: 'B' }] };
+  const arch = SODO_OK;
   const lesson = (over) => Object.assign({
     id: 'du-an-x', part: 'du-an', title: 'Dự án X', minutes: 30, hook: 'H', goals: ['G1', 'G2'],
     sections: [{ type: 'text', md: 'T' }, arch, { type: 'say', en: 'Hi', vi: 'Chào' }],
@@ -196,9 +230,37 @@ t('server/ly-thuyet.js: luật riêng của Phần 6 · Dự án trong CV', () =
   assert.deepStrictEqual(run(lesson({})), [], 'bài dự án không cần ví dụ code, thẻ track cv');
   assert.ok(run(lesson({ id: 'travel' })).some(m => m.includes('du-an-')), 'id bài dự án phải bắt đầu bằng du-an-');
   assert.ok(run(lesson({ cards: ['cpp-1'] })).some(m => m.includes('track cv')), 'bài dự án chỉ dùng thẻ cv');
-  assert.ok(run(lesson({ sections: [{ type: 'text', md: 'T' }, { type: 'tip', md: 'x' }, { type: 'say', en: 'a', vi: 'b' }] })).some(m => m.includes('arch')), 'bài dự án cần sơ đồ arch');
+  assert.ok(run(lesson({ sections: [{ type: 'text', md: 'T' }, { type: 'tip', md: 'x' }, { type: 'say', en: 'a', vi: 'b' }] })).some(m => m.includes('sodo')), 'bài dự án cần sơ đồ sodo');
   assert.ok(run(lesson({ id: 'b1', part: 'core', sections: [{ type: 'text', md: 'T' }, { type: 'cmd', code: 'ls' }, arch] })).some(m => m.includes('track cpp')), 'bài C++ không được dùng thẻ cv');
   assert.ok(run(lesson({ id: 'du-an-y', part: 'core', cards: ['cpp-1'], sections: [{ type: 'text', md: 'T' }, { type: 'cmd', code: 'ls' }, arch] })).some(m => m.includes('du-an-')), 'id du-an- chỉ dành cho Phần 6');
+});
+
+t('ltSodoSvg: vẽ sơ đồ SVG an toàn, căn chữ trong ô', () => {
+  const svg = C.ltSodoSvg(SODO_OK, 'l3');
+  assert.ok(svg.startsWith('<svg class="lt-sodo-svg" viewBox="0 0 400 300"'), 'viewBox theo w×h');
+  assert.ok(svg.includes('aria-label="Kiến trúc"'));
+  assert.strictEqual((svg.match(/<g class="sd-n/g) || []).length, 3, 'mỗi ô một nhóm');
+  assert.ok(svg.includes('class="sd-n sd-mine"'), 'ô mine có lớp sd-mine');
+  assert.ok(svg.includes('class="sd-n sd-n-data sd-dash"'), 'tone data + nét đứt');
+  assert.ok(svg.includes('class="sd-g sd-g-fe"'), 'khung frontend');
+  assert.ok(svg.includes('Trang &lt;A&gt;') && !svg.includes('Trang <A>'), 'chữ được thoát HTML');
+  assert.ok(svg.includes('<marker id="sdA-l3"'), 'marker có id riêng theo uid');
+  assert.ok(svg.includes('d="M120 70 L198 70" marker-end="url(#sdA-l3)"'), 'mũi tên mặc định có đầu ở cuối');
+  assert.ok(svg.includes('class="sd-e sd-dash" d="M250 100 L250 150 L250 198" marker-end="url(#sdA-l3)" marker-start="url(#sdA-l3)"'), 'mũi tên hai chiều, nét đứt');
+  assert.ok(svg.includes('class="sd-th" x="20" y="20" text-anchor="start"'), 'nhãn đậm');
+  assert.ok(svg.includes('class="sd-lbl" x="160" y="60" text-anchor="middle"'), 'nhãn thường');
+  const none = C.ltSodoSvg({ w: 300, h: 200, nodes: [], edges: [{ pts: [[0, 0], [10, 10]], arrow: 'none' }] }, 'x');
+  assert.ok(none.includes('d="M0 0 L10 10"/>'), 'arrow none thì không có marker');
+  assert.ok(!C.ltSodoSvg(SODO_OK, 'a"b').includes('a"b'), 'uid lạ bị lọc');
+  // Chữ căn giữa theo chiều dọc: ô cao 60, 1 dòng → tiêu đề y = 40 + 30 - 10 = 60, dòng y = 80
+  assert.deepStrictEqual(C.ltSodoTextLayout({ y: 40, h: 60, lines: ['x'] }), { titleY: 60, lineYs: [80] });
+  // Ô cao ≥ 80: khoảng cách 22/16; 3 dòng trong ô 88 → tiêu đề y + 17
+  assert.deepStrictEqual(C.ltSodoTextLayout({ y: 0, h: 88, lines: ['a', 'b', 'c'] }), { titleY: 17, lineYs: [39, 55, 71] });
+  assert.deepStrictEqual(C.ltSodoTextLayout({ y: 0, h: 50, title: 'T' }), { titleY: 25, lineYs: [] });
+  const plain = C.ltSodoPlainText(SODO_OK);
+  assert.ok(plain.includes('- API [phần người học tự làm]: Nhận request gọi service'));
+  assert.ok(plain.includes('Nhãn mũi tên: REST') && !plain.includes('Frontend;'), 'chỉ lấy nhãn thường, bỏ tiêu đề khung');
+  assert.ok(plain.endsWith('Đọc từ trái sang phải.'));
 });
 
 t('ltLessonTrack và cvDrillTrack: bài dự án luyện theo bộ CV', () => {

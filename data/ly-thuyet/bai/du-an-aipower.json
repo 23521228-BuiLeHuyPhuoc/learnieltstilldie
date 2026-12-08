@@ -89,127 +89,517 @@
    "vi": "Trong kỳ thực tập ở AIPOWER, tôi làm web dự báo nhu cầu cho Thiên Long, một công ty văn phòng phẩm lớn. Trước đây người lập kế hoạch dùng nhiều file Excel để dự báo bán hàng và tồn kho; hệ thống của chúng tôi gom việc đó về một chỗ. Frontend dùng React với TypeScript, backend dùng Go với PostgreSQL. Tôi làm các màn hình nghiệp vụ như Seasonal, Marketing Activities, Consensus Forecast và Adjustment. Ở backend, tôi làm phần lưu vết phân bổ, tồn kho nhà phân phối và kiểm thử công thức Baseline."
   },
   {
-   "type": "arch",
+   "type": "sodo",
    "title": "Sơ đồ kiến trúc hệ thống Demand Planning",
-   "layers": [
+   "w": 680,
+   "h": 792,
+   "groups": [
     {
-     "name": "Người dùng",
-     "role": "Người lập kế hoạch và các phòng ban (bán hàng, marketing, kế hoạch, kho vận): xem và chỉnh dự báo, nhập dữ liệu từ Excel, thống nhất con số cuối.",
-     "down": "Trình duyệt"
+     "x": 20,
+     "y": 96,
+     "w": 232,
+     "h": 584,
+     "tone": "fe"
     },
     {
-     "name": "Frontend · React + TypeScript",
-     "tech": [
-      "React",
-      "TypeScript",
-      "Vite",
-      "tsx (chạy test)"
-     ],
-     "role": "Màn hình nghiệp vụ chủ yếu là bảng số liệu lớn theo sản phẩm × tháng, kèm lịch, hộp thoại, bộ lọc, tô nổi bật ô. Giai đoạn đầu chỉ cần bàn giao giao diện nên một số dữ liệu tạm (bản nháp, trạng thái Scenario, lịch sử sửa thử) nằm ở localStorage.",
-     "boxes": [
-      {
-       "name": "Seasonal Sell-In / Sell-Out",
-       "mine": true,
-       "md": "Bảng hệ số mùa vụ theo tháng, sửa trong hộp thoại, dòng Total tự cộng từ các dòng dưới. Tháng 10 tách thành hai trang theo nguồn dữ liệu, thêm khung trang Convert Logic chờ công thức."
-      },
-      {
-       "name": "Marketing Activities",
-       "mine": true,
-       "md": "Ba nhóm xem All, HB, KM; hộp thoại sửa hoạt động gồm thông tin chung, số theo tháng và tệp đính kèm."
-      },
-      {
-       "name": "Supply Side",
-       "mine": true,
-       "md": "Chỉnh trên giao diện có sẵn: hộp thoại sửa, nhấp một lần và nhấp đúp trên bảng, chi tiết theo tháng."
-      },
-      {
-       "name": "Consensus Forecast + Adjustment",
-       "mine": true,
-       "md": "Hiện tác động Scenario lên ô và tô nổi bật ô bị đổi. Consensus chỉ xem; Adjustment cho chỉnh theo tháng (còn đang làm khi kết thúc thực tập)."
-      },
-      {
-       "name": "Tồn kho nhà phân phối",
-       "mine": true,
-       "md": "Bảng dạng cây NPP → SKU → kỳ, bộ lọc, thêm/sửa/xóa, import Excel có file mẫu, xem trước và kiểm tra trước khi lưu."
-      },
-      {
-       "name": "Dashboard, Scenario Forecast, các trang khác",
-       "md": "Mentor và các bạn khác làm. Bạn chỉ nối kết quả Scenario sang trang của mình."
-      }
-     ],
-     "down": "REST API (JSON)"
+     "x": 262,
+     "y": 96,
+     "w": 220,
+     "h": 584,
+     "tone": "be"
     },
     {
-     "name": "Backend · Go",
-     "tech": [
-      "Go",
-      "REST API"
-     ],
-     "role": "Chia lớp: handler nhận request → use case chứa nghiệp vụ → repository truy vấn database; entity/DTO là kiểu dữ liệu đi giữa các lớp.",
-     "boxes": [
-      {
-       "name": "Lưu vết phân bổ và ghi đè",
-       "mine": true,
-       "md": "Ghi lịch sử cho lần chạy phân bổ và lần ghi đè/khôi phục tỷ trọng, mỗi lần một phiên bản audit."
-      },
-      {
-       "name": "Tồn kho NPP và MOI",
-       "mine": true,
-       "md": "Mở rộng cấu trúc dữ liệu tồn kho, import tồn kho, tính tồn cuối và MOI theo cửa sổ 12 tháng."
-      },
-      {
-       "name": "Công thức Baseline",
-       "mine": true,
-       "md": "SPLY, 3 tháng, 12 tháng, 24 tháng, Combined. Bạn cùng một bạn thực tập khác rà soát và viết test."
-      },
-      {
-       "name": "API Marketing, mùa vụ Sell-Out",
-       "mine": true,
-       "md": "Lưu và xuất dữ liệu Marketing Activities; nguồn dữ liệu mùa vụ Sell-Out riêng."
-      },
-      {
-       "name": "Nền tảng có sẵn",
-       "md": "Phân bổ nhiều cấp, phiên bản, chu kỳ, kịch bản, nhập dữ liệu: phần AIPOWER đã có trước."
-      }
-     ],
-     "down": "SQL · migration"
+     "x": 492,
+     "y": 96,
+     "w": 184,
+     "h": 584,
+     "tone": "data"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 30,
+     "y": 20,
+     "w": 206,
+     "h": 52,
+     "title": "Người lập kế hoạch",
+     "lines": [
+      "và các phòng ban"
+     ]
     },
     {
-     "name": "Dữ liệu và quy trình nhóm",
-     "boxes": [
-      {
-       "name": "PostgreSQL",
-       "tech": [
-        "migration"
-       ],
-       "md": "Lưu dự báo, tồn kho, lịch sử thao tác. Đổi cấu trúc bảng đi qua migration."
-      },
-      {
-       "name": "File Excel / CSV",
-       "md": "Số bán hàng, tồn kho nhận qua file nhập định kỳ, chưa nối API thời gian thực."
-      },
-      {
-       "name": "GitLab",
-       "tech": [
-        "Git",
-        "Conventional Commits"
-       ],
-       "md": "Hai repository frontend và backend; commit theo feat, fix, refactor, test."
-      },
-      {
-       "name": "Kiểm tra trước khi giao",
-       "tech": [
-        "typecheck",
-        "Vite build",
-        "unit test",
-        "HTTP test"
-       ],
-       "md": "Frontend chạy typecheck, build và test; backend có unit test và HTTP test cho Baseline."
-      }
+     "x": 56,
+     "y": 156,
+     "w": 180,
+     "h": 64,
+     "title": "Seasonal · Marketing",
+     "lines": [
+      "Hệ số mùa vụ theo tháng;",
+      "hoạt động HB và KM"
+     ],
+     "mine": true
+    },
+    {
+     "x": 276,
+     "y": 156,
+     "w": 192,
+     "h": 64,
+     "title": "API mùa vụ, Marketing",
+     "lines": [
+      "Lưu, xuất Marketing;",
+      "nguồn mùa vụ Sell-Out riêng"
+     ],
+     "mine": true
+    },
+    {
+     "x": 56,
+     "y": 244,
+     "w": 180,
+     "h": 64,
+     "title": "Supply Side",
+     "lines": [
+      "Chỉnh hộp thoại, nhấp/",
+      "nhấp đúp, chi tiết tháng"
+     ],
+     "mine": true
+    },
+    {
+     "x": 276,
+     "y": 244,
+     "w": 192,
+     "h": 64,
+     "title": "API có sẵn",
+     "lines": [
+      "Supply dùng phần nền tảng",
+      "AIPOWER đã có"
+     ],
+     "dashed": true
+    },
+    {
+     "x": 56,
+     "y": 332,
+     "w": 180,
+     "h": 64,
+     "title": "Scenario · Dashboard",
+     "lines": [
+      "Mentor làm: chạy kịch bản",
+      "Run/Stop, ví dụ +10%"
+     ],
+     "dashed": true
+    },
+    {
+     "x": 276,
+     "y": 332,
+     "w": 192,
+     "h": 64,
+     "title": "Kịch bản, phiên bản",
+     "lines": [
+      "Nền tảng có sẵn: chu kỳ,",
+      "phiên bản, kịch bản"
+     ],
+     "dashed": true
+    },
+    {
+     "x": 56,
+     "y": 420,
+     "w": 180,
+     "h": 64,
+     "title": "Consensus + Adjustment",
+     "lines": [
+      "Hiện tác động kịch bản,",
+      "không cộng 2 lần"
+     ],
+     "mine": true
+    },
+    {
+     "x": 276,
+     "y": 420,
+     "w": 192,
+     "h": 64,
+     "title": "Formula Engine",
+     "lines": [
+      "Baseline: SPLY, 3, 12, 24",
+      "tháng; bạn kiểm thử"
+     ],
+     "mine": true
+    },
+    {
+     "x": 56,
+     "y": 508,
+     "w": 180,
+     "h": 64,
+     "title": "Data History · chi tiết",
+     "lines": [
+      "Cửa sổ chi tiết lần chạy:",
+      "tỷ trọng ghi đè, giả định"
+     ],
+     "mine": true
+    },
+    {
+     "x": 276,
+     "y": 508,
+     "w": 192,
+     "h": 64,
+     "title": "Phân bổ + lưu vết audit",
+     "lines": [
+      "Mỗi lần chạy, ghi đè có",
+      "1 phiên bản audit riêng"
+     ],
+     "mine": true
+    },
+    {
+     "x": 56,
+     "y": 596,
+     "w": 180,
+     "h": 64,
+     "title": "Tồn kho NPP",
+     "lines": [
+      "Bảng cây NPP → SKU → kỳ,",
+      "import Excel, kiểm trước"
+     ],
+     "mine": true
+    },
+    {
+     "x": 276,
+     "y": 596,
+     "w": 192,
+     "h": 64,
+     "title": "Tồn kho + MOI",
+     "lines": [
+      "Tính tồn cuối và MOI",
+      "theo cửa sổ 12 tháng"
+     ],
+     "mine": true
+    },
+    {
+     "x": 506,
+     "y": 156,
+     "w": 156,
+     "h": 504,
+     "title": "PostgreSQL",
+     "lines": [
+      "Dự báo, tồn kho,",
+      "lịch sử thao tác;",
+      "đổi bảng qua migration"
+     ],
+     "tone": "data"
+    },
+    {
+     "x": 56,
+     "y": 716,
+     "w": 180,
+     "h": 56,
+     "title": "File Excel / CSV",
+     "lines": [
+      "Số bán, tồn kho từ ERP"
+     ],
+     "tone": "ext"
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       40,
+       72
+      ],
+      [
+       40,
+       628
+      ]
+     ],
+     "arrow": "none"
+    },
+    {
+     "pts": [
+      [
+       40,
+       188
+      ],
+      [
+       54,
+       188
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       276
+      ],
+      [
+       54,
+       276
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       364
+      ],
+      [
+       54,
+       364
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       452
+      ],
+      [
+       54,
+       452
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       540
+      ],
+      [
+       54,
+       540
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       628
+      ],
+      [
+       54,
+       628
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       236,
+       188
+      ],
+      [
+       274,
+       188
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       236,
+       276
+      ],
+      [
+       274,
+       276
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       236,
+       364
+      ],
+      [
+       274,
+       364
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       236,
+       452
+      ],
+      [
+       274,
+       452
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       236,
+       540
+      ],
+      [
+       274,
+       540
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       236,
+       628
+      ],
+      [
+       274,
+       628
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       468,
+       188
+      ],
+      [
+       504,
+       188
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       468,
+       276
+      ],
+      [
+       504,
+       276
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       468,
+       364
+      ],
+      [
+       504,
+       364
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       468,
+       452
+      ],
+      [
+       504,
+       452
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       468,
+       540
+      ],
+      [
+       504,
+       540
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       468,
+       628
+      ],
+      [
+       504,
+       628
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       146,
+       396
+      ],
+      [
+       146,
+       418
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       146,
+       716
+      ],
+      [
+       146,
+       662
+      ]
      ]
     }
    ],
-   "md": "Đường đi của một con số: **database → công thức (Formula Engine) → API → giao diện**. Khi một con số trên màn hình có vẻ sai, bạn truy ngược đúng đường này chứ không đoán từ tên biến. Code cũ từng gọi cấp sản phẩm PH5 bằng nhãn \"Brand\", nên tên biến không đáng tin bằng dữ liệu."
+   "texts": [
+    {
+     "x": 56,
+     "y": 84,
+     "t": "mở màn hình"
+    },
+    {
+     "x": 56,
+     "y": 116,
+     "t": "Frontend · React",
+     "bold": true
+    },
+    {
+     "x": 56,
+     "y": 134,
+     "t": "TypeScript · Vite"
+    },
+    {
+     "x": 372,
+     "y": 116,
+     "t": "Backend · Go (REST)",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 372,
+     "y": 134,
+     "t": "handler → use case → repo",
+     "anchor": "middle"
+    },
+    {
+     "x": 584,
+     "y": 116,
+     "t": "Dữ liệu",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 156,
+     "y": 408,
+     "t": "kết quả Run/Stop"
+    },
+    {
+     "x": 156,
+     "y": 694,
+     "t": "import theo file mẫu"
+    }
+   ],
+   "md": "Mỗi hàng là một tính năng, đi từ màn hình React sang API Go rồi xuống PostgreSQL. Trong backend, mỗi API chia lớp **handler** (nhận request) → **use case** (nghiệp vụ) → **repository** (truy vấn database). Đường đi của một con số: **database → công thức (Formula Engine) → API → giao diện**; khi số trên màn hình có vẻ sai, bạn truy ngược đúng đường này chứ không đoán từ tên biến (code cũ từng gọi cấp sản phẩm PH5 bằng nhãn \"Brand\"). Giai đoạn đầu chỉ cần bàn giao giao diện nên một số dữ liệu tạm (bản nháp, trạng thái Scenario) nằm ở localStorage. Nhóm dùng GitLab với hai repository frontend và backend, commit theo Conventional Commits; trước khi giao chạy typecheck, Vite build, unit test và HTTP test."
   },
   {
    "type": "flow",
