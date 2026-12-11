@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-12-08",
+ "builtAt": "2026-12-11",
  "parts": [
   {
    "id": "core",
@@ -29,7 +29,7 @@
   {
    "id": "du-an",
    "title": "Phần 6 · Dự án trong CV",
-   "desc": "Travel Booking, CopyPro và kỳ thực tập AIPOWER: dự án để làm gì, sơ đồ kiến trúc toàn hệ thống, các luồng chính, câu hỏi hay gặp và cách trả lời dễ hiểu."
+   "desc": "Travel Booking, CopyPro và kỳ thực tập AIPOWER: dự án để làm gì, sơ đồ kiến trúc toàn hệ thống, các luồng chính, câu hỏi hay gặp và cách trả lời dễ hiểu. Hai bài \"Lý thuyết xoáy\" giảng từng thuật ngữ ghi trong CV."
   }
  ],
  "lessons": [
@@ -659,6 +659,27 @@
    "examples": 0
   },
   {
+   "id": "du-an-travel-ly-thuyet",
+   "part": "du-an",
+   "title": "Dự án 1 · Lý thuyết xoáy: hệ gợi ý, ALS, JWT, phân quyền, thanh toán",
+   "minutes": 45,
+   "hook": "CV ghi \"hybrid recommendation engine\", \"ALS matrix factorization\", \"JWT\", \"role-based access control\"… thì người ta có quyền hỏi \"ALS là gì, giải thích coi\". Bài này giảng từng chữ đó bằng lời dễ hiểu, có ví dụ tính tay và câu trả lời mẫu. Phần nào ghi [CV] là chữ nằm trong CV của bạn, phải nói được.",
+   "cards": [
+    "cv-p1-rec-tracking-weights",
+    "cv-p1-rec-content-based",
+    "cv-p1-rec-collaborative-als",
+    "cv-p1-rec-hybrid-score",
+    "cv-p1-rec-client-tfjs",
+    "cv-p1-jwt-cookie-auth",
+    "cv-p1-rbac-permissions",
+    "cv-p1-vnpay-flow",
+    "cv-p1-zalopay-flow"
+   ],
+   "quiz": 6,
+   "sections": 30,
+   "examples": 0
+  },
+  {
    "id": "du-an-copypro",
    "part": "du-an",
    "title": "Dự án 2 · CopyPro: web viết quảng cáo bằng AI, kiểm đạo văn và fine-tune",
@@ -680,6 +701,20 @@
    ],
    "quiz": 6,
    "sections": 16,
+   "examples": 0
+  },
+  {
+   "id": "du-an-copypro-ly-thuyet",
+   "part": "du-an",
+   "title": "Dự án 2 · Lý thuyết xoáy: đạo văn, SerpApi, Common Crawl, chấm điểm bài",
+   "minutes": 45,
+   "hook": "CV ghi \"Vietnamese–English plagiarism detection using n-gram matching, cosine similarity on embeddings, SerpApi source discovery, and Common Crawl comparison\". Một dòng mà có 5 thứ để hỏi xoáy. Bài này trả lời: so cái gì, so với ai, so làm sao, ra điểm thế nào, và từng công cụ dùng để làm gì.",
+   "cards": [
+    "cv-cp-plagiarism-scoring",
+    "cv-cp-plagiarism-web-files"
+   ],
+   "quiz": 7,
+   "sections": 33,
    "examples": 0
   },
   {

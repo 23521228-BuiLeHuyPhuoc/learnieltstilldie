@@ -892,7 +892,7 @@
     {
      "h": "Tìm nguồn trên web bằng hai thứ tiếng",
      "who": "commonCrawlService",
-     "md": "Dịch đoạn văn sang thứ tiếng còn lại để tìm cả nguồn tiếng Việt lẫn tiếng Anh; gọi SerpApi lấy URL; đọc trang thật hoặc bản lưu Common Crawl; có tổng thời gian tối đa và timeout từng request."
+     "md": "Dịch đoạn văn sang thứ tiếng còn lại để tìm cả nguồn tiếng Việt lẫn tiếng Anh; gọi SerpApi lấy URL; đọc trang thật trước, trang nào không mở được thì đọc bản lưu Common Crawl; có tổng thời gian tối đa và timeout từng request."
     },
     {
      "h": "Chấm điểm từng nguồn",
@@ -902,7 +902,7 @@
     {
      "h": "Tách \"chép\" với \"cùng chủ đề\"",
      "who": "plagiarismService",
-     "md": "Điểm đạo văn lấy cao nhất của nguyên văn, cụm từ và embedding. Embedding chỉ được tính khi đủ cao và có từ ngữ trùng hỗ trợ. Trùng từ khóa đơn thuần chỉ báo \"giống chủ đề\"."
+     "md": "Điểm đạo văn lấy cao nhất của nguyên văn, cụm từ và embedding. Embedding chỉ được tính khi cosine từ 0,82 trở lên; ít từ trùng thì điểm bị hạ xuống. Trùng từ khóa đơn thuần chỉ báo \"giống chủ đề\"."
     },
     {
      "h": "Lưu báo cáo",
@@ -999,8 +999,8 @@
   {
    "type": "say",
    "title": "Hỏi: Kiểm đạo văn thế nào để không báo nhầm hai bài cùng chủ đề?",
-   "en": "I separate copying from sharing a topic. Exact match and phrase overlap with n-grams show real copying. An embedding score compares meaning, so it can catch paraphrasing, but it only counts when it is very high and some words also match. Plain keyword overlap only shows topic similarity. I also hide very common marketing phrases, like \"buy now\", before I compare.",
-   "vi": "Tôi tách \"chép\" khỏi \"cùng chủ đề\". Trùng nguyên văn và trùng cụm từ theo n-gram cho thấy chép thật. Điểm embedding so ý nghĩa nên bắt được kiểu viết lại câu, nhưng chỉ được tính khi rất cao và có từ ngữ trùng hỗ trợ. Trùng từ khóa đơn thuần chỉ báo giống chủ đề. Tôi cũng che các cụm marketing quá phổ biến như \"mua ngay\" trước khi so."
+   "en": "I separate copying from sharing a topic. Exact match and phrase overlap with n-grams show real copying. An embedding score compares meaning, so it can catch paraphrasing, but it only counts when it is very high. If few words match, I lower that score. Plain keyword overlap only shows topic similarity. I also hide very common marketing phrases, like \"buy now\", before I compare.",
+   "vi": "Tôi tách \"chép\" khỏi \"cùng chủ đề\". Trùng nguyên văn và trùng cụm từ theo n-gram cho thấy chép thật. Điểm embedding so ý nghĩa nên bắt được kiểu viết lại câu, nhưng chỉ được tính khi rất cao. Nếu ít từ trùng thì tôi hạ điểm đó xuống. Trùng từ khóa đơn thuần chỉ báo giống chủ đề. Tôi cũng che các cụm marketing quá phổ biến như \"mua ngay\" trước khi so."
   },
   {
    "type": "say",
@@ -1058,7 +1058,7 @@
     "Vì embedding đã thay hoàn toàn Jaccard"
    ],
    "answer": 1,
-   "explain": "Điểm đạo văn lấy từ nguyên văn, cụm từ và embedding (khi đủ cao, có từ trùng hỗ trợ). Trùng từ khóa được tách thành điểm giống chủ đề để tránh báo nhầm."
+   "explain": "Điểm đạo văn lấy từ nguyên văn, cụm từ và embedding (khi đủ cao). Trùng từ khóa được tách thành điểm giống chủ đề để tránh báo nhầm."
   },
   {
    "q": "Một job fine-tune vừa chạy xong. Generate dùng được model đó khi nào?",

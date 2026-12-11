@@ -4056,11 +4056,11 @@
         "The checker normalizes text: it lowercases it, removes Vietnamese accents, maps đ to d, and removes punctuation.",
         "It hides common marketing phrases, like \"mua ngay\", and phrases the user chooses, but keeps positions for highlighting.",
         "It computes four signals: exact match, phrase overlap with 3-grams or 5-grams, word overlap with Jaccard, and meaning similarity with embeddings and cosine.",
-        "The embedding score counts only when it is very high and some words also match; the plagiarism score is the highest of exact, phrase and embedding.",
+        "The embedding score counts only when the cosine is at least 0.82, and it is lowered when few words match; the plagiarism score is the highest of exact, phrase and embedding.",
         "Word overlap is shown as topic similarity, so two ads about one product are not flagged as copied."
       ],
       "pitfalls": [
-        "Tin hoàn toàn vào embedding: điểm embedding chỉ được tính khi vượt ngưỡng (mặc định 82) và có từ ngữ trùng hỗ trợ, vì hai quảng cáo cùng chủ đề cũng có cosine khá cao",
+        "Tin hoàn toàn vào embedding: điểm embedding chỉ được tính khi cosine vượt ngưỡng (mặc định 0,82) và bị hạ xuống khi ít từ trùng, vì hai quảng cáo cùng chủ đề cũng có cosine khá cao",
         "Quên giải thích lý do tách `plagiarismScore` và `topicSimilarityScore` (điểm thiết kế để giảm báo nhầm trong văn quảng cáo)",
         "Không giải thích được vì sao chọn kích thước n-gram linh hoạt (3-gram cho câu ngắn dưới 12 token, 5-gram cho đoạn dài)"
       ],
@@ -4070,7 +4070,7 @@
         "https://ai.google.dev/gemini-api/docs/embeddings",
         "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize"
       ],
-      "verified": "2026-12-08"
+      "verified": "2026-12-11"
     },
     {
       "id": "cv-cp-plagiarism-web-files",

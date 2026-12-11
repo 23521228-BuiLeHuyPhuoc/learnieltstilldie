@@ -10,7 +10,7 @@ module.exports = {
     { id: 'stl', title: 'Phần 3 · STL & thuật toán (DSA)', desc: 'Chọn container và biết độ phức tạp, iterator invalidation, rồi các mẫu thuật toán mức LeetCode Easy–Medium hay gặp khi phỏng vấn intern.' },
     { id: 'sys', title: 'Phần 4 · Linux, hệ thống & mạng', desc: 'Lệnh Linux, build và debug (g++, Make/CMake, GDB, Valgrind/ASan), Git, đa luồng, mạng TCP/IP và socket, viễn thông SIP/IMS/Diameter ở mức cơ bản.' },
     { id: 'ps', title: 'Phần 5 · Giải quyết vấn đề & trình bày', desc: 'Cách nghĩ thành tiếng khi gặp bài lạ, quy trình xử lý sự cố (crash, rò bộ nhớ, chậm, lỗi lúc có lúc không), tự giới thiệu và kể dự án bằng tiếng Anh.' },
-    { id: 'du-an', title: 'Phần 6 · Dự án trong CV', desc: 'Travel Booking, CopyPro và kỳ thực tập AIPOWER: dự án để làm gì, sơ đồ kiến trúc toàn hệ thống, các luồng chính, câu hỏi hay gặp và cách trả lời dễ hiểu.' },
+    { id: 'du-an', title: 'Phần 6 · Dự án trong CV', desc: 'Travel Booking, CopyPro và kỳ thực tập AIPOWER: dự án để làm gì, sơ đồ kiến trúc toàn hệ thống, các luồng chính, câu hỏi hay gặp và cách trả lời dễ hiểu. Hai bài "Lý thuyết xoáy" giảng từng thuật ngữ ghi trong CV.' },
   ],
   order: [
     'bo-nho', 'con-tro', 'cap-phat', 'const-static', 'tu-khoa', 'ep-kieu', 'bien-dich', 'ngon-ngu-c',
@@ -18,6 +18,6 @@ module.exports = {
     'vector-list', 'map-hash', 'adapter-iterator', 'big-o-sort', 'mang-chuoi', 'linked-list', 'stack-cay-do-thi',
     'linux', 'build-debug', 'git', 'da-luong', 'mang', 'vien-thong',
     'giai-quyet', 'trinh-bay',
-    'du-an-travel', 'du-an-copypro', 'du-an-aipower',
+    'du-an-travel', 'du-an-travel-ly-thuyet', 'du-an-copypro', 'du-an-copypro-ly-thuyet', 'du-an-aipower',
   ],
 };

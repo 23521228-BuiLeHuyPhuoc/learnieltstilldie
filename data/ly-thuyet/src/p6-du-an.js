@@ -441,9 +441,9 @@ module.exports = [
           { h: 'Nhận chữ cần kiểm', who: 'PlagiarismCheck.tsx', md: 'Dán chữ hoặc tải file. File được đọc ra chữ: PDF bằng pdf-parse, DOCX bằng mammoth, TXT/MD/HTML đọc thẳng.' },
           { h: 'Che các cụm quá phổ biến', who: 'plagiarismService', md: 'Những cụm như "mua ngay", "freeship" xuất hiện ở mọi quảng cáo nên được che đi để không báo nhầm.' },
           { h: 'Gom nguồn để so', who: 'plagiarismService', md: 'Tối đa 80 bài cũ của chính người dùng, nguồn mẫu có sẵn, file tham chiếu tải lên, và web nếu bật.' },
-          { h: 'Tìm nguồn trên web bằng hai thứ tiếng', who: 'commonCrawlService', md: 'Dịch đoạn văn sang thứ tiếng còn lại để tìm cả nguồn tiếng Việt lẫn tiếng Anh; gọi SerpApi lấy URL; đọc trang thật hoặc bản lưu Common Crawl; có tổng thời gian tối đa và timeout từng request.' },
+          { h: 'Tìm nguồn trên web bằng hai thứ tiếng', who: 'commonCrawlService', md: 'Dịch đoạn văn sang thứ tiếng còn lại để tìm cả nguồn tiếng Việt lẫn tiếng Anh; gọi SerpApi lấy URL; đọc trang thật trước, trang nào không mở được thì đọc bản lưu Common Crawl; có tổng thời gian tối đa và timeout từng request.' },
           { h: 'Chấm điểm từng nguồn', who: 'scoreTexts()', md: 'Chuẩn hóa chữ (thường hóa, bỏ dấu, bỏ dấu câu). Tính 4 tín hiệu: **nguyên văn**, **cụm từ** (3-gram hoặc 5-gram), **từ khóa** (Jaccard), **ngữ nghĩa** (embedding + cosine).' },
-          { h: 'Tách "chép" với "cùng chủ đề"', who: 'plagiarismService', md: 'Điểm đạo văn lấy cao nhất của nguyên văn, cụm từ và embedding. Embedding chỉ được tính khi đủ cao và có từ ngữ trùng hỗ trợ. Trùng từ khóa đơn thuần chỉ báo "giống chủ đề".' },
+          { h: 'Tách "chép" với "cùng chủ đề"', who: 'plagiarismService', md: 'Điểm đạo văn lấy cao nhất của nguyên văn, cụm từ và embedding. Embedding chỉ được tính khi cosine từ 0,82 trở lên; ít từ trùng thì điểm bị hạ xuống. Trùng từ khóa đơn thuần chỉ báo "giống chủ đề".' },
           { h: 'Lưu báo cáo', who: 'MongoDB', md: 'Độ giống, độ nguyên bản = 100 − độ giống, mức rủi ro, các đoạn trùng, nguồn trùng, lưu vào **PlagiarismReport**.' },
         ],
       },
@@ -485,8 +485,8 @@ module.exports = [
       },
       {
         type: 'say', title: 'Hỏi: Kiểm đạo văn thế nào để không báo nhầm hai bài cùng chủ đề?',
-        en: 'I separate copying from sharing a topic. Exact match and phrase overlap with n-grams show real copying. An embedding score compares meaning, so it can catch paraphrasing, but it only counts when it is very high and some words also match. Plain keyword overlap only shows topic similarity. I also hide very common marketing phrases, like "buy now", before I compare.',
-        vi: 'Tôi tách "chép" khỏi "cùng chủ đề". Trùng nguyên văn và trùng cụm từ theo n-gram cho thấy chép thật. Điểm embedding so ý nghĩa nên bắt được kiểu viết lại câu, nhưng chỉ được tính khi rất cao và có từ ngữ trùng hỗ trợ. Trùng từ khóa đơn thuần chỉ báo giống chủ đề. Tôi cũng che các cụm marketing quá phổ biến như "mua ngay" trước khi so.',
+        en: 'I separate copying from sharing a topic. Exact match and phrase overlap with n-grams show real copying. An embedding score compares meaning, so it can catch paraphrasing, but it only counts when it is very high. If few words match, I lower that score. Plain keyword overlap only shows topic similarity. I also hide very common marketing phrases, like "buy now", before I compare.',
+        vi: 'Tôi tách "chép" khỏi "cùng chủ đề". Trùng nguyên văn và trùng cụm từ theo n-gram cho thấy chép thật. Điểm embedding so ý nghĩa nên bắt được kiểu viết lại câu, nhưng chỉ được tính khi rất cao. Nếu ít từ trùng thì tôi hạ điểm đó xuống. Trùng từ khóa đơn thuần chỉ báo giống chủ đề. Tôi cũng che các cụm marketing quá phổ biến như "mua ngay" trước khi so.',
       },
       {
         type: 'say', title: 'Hỏi: Fine-tune khác dùng template hay viết prompt thế nào?',
@@ -543,7 +543,7 @@ module.exports = [
           'Vì embedding đã thay hoàn toàn Jaccard',
         ],
         answer: 1,
-        explain: 'Điểm đạo văn lấy từ nguyên văn, cụm từ và embedding (khi đủ cao, có từ trùng hỗ trợ). Trùng từ khóa được tách thành điểm giống chủ đề để tránh báo nhầm.',
+        explain: 'Điểm đạo văn lấy từ nguyên văn, cụm từ và embedding (khi đủ cao). Trùng từ khóa được tách thành điểm giống chủ đề để tránh báo nhầm.',
       },
       {
         q: 'Một job fine-tune vừa chạy xong. Generate dùng được model đó khi nào?',

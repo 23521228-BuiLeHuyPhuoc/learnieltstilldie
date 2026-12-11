@@ -2528,3 +2528,15 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - **`js/core.js`:** cờ `focus.techNewMax` (đang đặt 20) là trần từ IT mới mỗi ngày; không đặt thì chia đều như cũ. Nhãn track trong Cài đặt đổi thành "Ôn phỏng vấn Endava C++ (tới 13/12)".
 - **Test (`tests/motorola-plan.test.js`):** kế hoạch 4 ngày cũ chuyển sang `tests/fixtures/endava-plan-4ngay.json` để kiểm logic; thêm 3 test cho kế hoạch thật 3 ngày và `techNewMax`.
 - **Vận hành:** chỉ cần F5, không restart 8777. Mở app ngày 11/12, kế hoạch thường đã lưu hôm đó tự nâng cấp (bước Endava lên đầu, giữ việc đã làm).
+
+## Phần 6 · Thêm 2 bài "Lý thuyết xoáy" cho 2 dự án trong CV (2026-12-11)
+- **Lý do:** người dùng cần lý thuyết để trả lời khi bị hỏi sâu: đạo văn so cái gì, so thế nào, chấm điểm bài viết, SerpApi, Common Crawl (CopyPro); hệ gợi ý, ALS, JWT, phân quyền, thanh toán (Travel). Yêu cầu ghi rõ thứ nào có trong CV.
+- **Nội dung (`data/ly-thuyet/src/p6-ly-thuyet-du-an.js`, 2 bài mới, tổng 38 bài):**
+  - `du-an-travel-ly-thuyet`: bảng từng chữ trong CV, sơ đồ hệ gợi ý, content-based, collaborative, ALS, hybrid, TensorFlow.js, đo chất lượng, SSR, JWT, RBAC, HMAC; 9 câu "Hỏi xoáy" Anh + Việt; 6 câu kiểm tra.
+  - `du-an-copypro-ly-thuyet`: bảng từng chữ trong CV, sơ đồ 5 bước kiểm đạo văn, n-gram, Jaccard, embedding + cosine, SerpApi, Common Crawl, Việt–Anh, chấm điểm chất lượng; 12 câu "Hỏi xoáy"; 7 câu kiểm tra.
+  - Tên phần có `[CV]` là thứ ghi trong CV, `[Ngoài CV]` là có trong code nhưng CV không ghi (trùng từ, trùng nguyên văn, điểm chất lượng CL, đo RMSE).
+  - Các con số (57, 3,6, 79 điểm…) là kết quả chạy thật hàm `scoreTexts`, `getEmbeddingPlagiarismScore`, `contentQuality.ts` (CopyPro) và ALS (Travel).
+- **Sửa sai nội dung cũ:** bài `du-an-copypro` và thẻ `cv-cp-plagiarism-scoring` ghi "embedding chỉ được tính khi có từ ngữ trùng hỗ trợ". Code thật: chỉ cần cosine từ 0,82; từ trùng ít thì điểm bị nhân thấp hơn (0,7 đến 1). Cũng ghi rõ: đọc trang web thật trước, Common Crawl là dự phòng.
+- **Không thêm thẻ luyện mới** (dùng lại thẻ `cv-p1-*`, `cv-cp-*` sẵn có).
+- **Lưu ý khi soạn bài:** `mdHtml` không có chữ nghiêng (`*chữ*` hiện nguyên dấu sao); ký tự `✔` hiện ra hình loa; ô tiêu đề bảng không được rỗng; `steps` tự đánh số nên `h` đừng ghi số.
+- **Vận hành:** chỉ cần F5, không restart 8777.

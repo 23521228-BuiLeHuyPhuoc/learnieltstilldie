@@ -354,13 +354,13 @@ t('ltLessonTrack và cvDrillTrack: bài dự án luyện theo bộ CV', () => {
   assert.strictEqual(norm.lessons['du-an-travel'].opened, '2026-12-08');
 });
 
-t('Dữ liệu đã build (data/ly-thuyet/index.json + 36 bài): hợp lệ 100% và đủ độ phủ 199 thẻ cpp', () => {
+t('Dữ liệu đã build (data/ly-thuyet/index.json + 38 bài): hợp lệ 100% và đủ độ phủ 199 thẻ cpp', () => {
   const dir = path.join(__dirname, '..', 'data', 'ly-thuyet');
   const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
   const cards = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'cards', 'cards.json'), 'utf8')).cards;
   assert.strictEqual(index.parts.length, 6);
-  assert.strictEqual(index.lessons.length, 36);
-  assert.deepStrictEqual(index.lessons.filter(l => l.part === 'du-an').map(l => l.id), ['du-an-travel', 'du-an-copypro', 'du-an-aipower']);
+  assert.strictEqual(index.lessons.length, 38);
+  assert.deepStrictEqual(index.lessons.filter(l => l.part === 'du-an').map(l => l.id), ['du-an-travel', 'du-an-travel-ly-thuyet', 'du-an-copypro', 'du-an-copypro-ly-thuyet', 'du-an-aipower']);
 
   const lessons = index.lessons.map(meta => {
     const lp = path.join(dir, 'bai', meta.id + '.json');
