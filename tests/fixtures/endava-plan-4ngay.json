@@ -1,0 +1,115 @@
+{
+  "label": "Endava C++",
+  "title": "Ôn phỏng vấn Endava C++ Intern (7/12–10/12)",
+  "start": "2026-12-07",
+  "focus": {
+    "start": "2026-12-06",
+    "end": "2026-12-10",
+    "pause": [
+      "grammar",
+      "kotlin",
+      "job-iv",
+      "job-dsa",
+      "project"
+    ],
+    "toeicOff": true,
+    "thesisOff": true,
+    "vocabTech": true,
+    "itSkipAlbums": [
+      "Phỏng vấn IT · DSA"
+    ],
+    "onTapSkip": [
+      "kotlin",
+      "rn",
+      "toeic"
+    ]
+  },
+  "days": [
+    {
+      "day": 1,
+      "date": "2026-12-07",
+      "title": "C++ nền tảng, con trỏ, bộ nhớ, lớp, OOP + dự án CopyPro",
+      "cards": [
+        { "topic": "cpp-core", "n": 16 },
+        { "topic": "cpp-ptr", "n": 10 },
+        { "topic": "cpp-mem", "n": 14 },
+        { "topic": "cpp-class", "n": 12 },
+        { "topic": "cpp-oop", "n": 12 },
+        { "topic": "jd-c", "n": 9 },
+        { "topic": "copypro", "n": 12 }
+      ],
+      "lt": ["bo-nho", "con-tro", "cap-phat", "const-static", "tu-khoa", "ep-kieu", "bien-dich", "ngon-ngu-c"],
+      "algo": [
+        { "id": "c06-l01-e15", "lesson": "c06-l01", "title": "Khởi động 7: Dựng danh sách bằng Dummy + tail" },
+        { "id": "c06-l01-e1", "lesson": "c06-l01", "title": "Gộp hai danh sách liên kết đã sắp xếp" },
+        { "id": "c06-l02-e1", "lesson": "c06-l02", "title": "Đảo ngược danh sách liên kết" },
+        { "id": "c06-l02-e2", "lesson": "c06-l02", "title": "Tìm nút giữa của danh sách liên kết" }
+      ],
+      "mock": false,
+      "note": "Đọc bài Lý thuyết rồi làm quiz cuối bài, sau đó Luyện câu của chủ đề đó (nút Luyện chỉ hỏi câu chưa luyện). Câu dự án CopyPro: kể theo luồng code thật và nói rõ phần bạn tự làm."
+    },
+    {
+      "day": 2,
+      "date": "2026-12-08",
+      "title": "OOP sâu, move, template, ngoại lệ + dự án Travel Booking",
+      "cards": [
+        { "topic": "cpp-move", "n": 12 },
+        { "topic": "cpp-tmpl", "n": 7 },
+        { "topic": "cpp-err", "n": 6 },
+        { "topic": "travel", "n": 18 }
+      ],
+      "lt": ["oop", "da-hinh", "virtual-dtor", "vong-doi", "copy-rule", "raii", "move", "modern", "template", "ngoai-le"],
+      "algo": [
+        { "id": "c07-l01-e11", "lesson": "c07-l01", "title": "Khởi động 4: Duyệt NLR (Preorder)" },
+        { "id": "c07-l01-e12", "lesson": "c07-l01", "title": "Khởi động 5: Duyệt LNR (Inorder)" },
+        { "id": "c07-l01-e13", "lesson": "c07-l01", "title": "Khởi động 6: Duyệt LRN (Postorder)" },
+        { "id": "c07-l01-e1", "lesson": "c07-l01", "title": "Chiều sâu tối đa của cây nhị phân" }
+      ],
+      "mock": true,
+      "note": "Cuối ngày làm 1 buổi Phỏng vấn thử. Câu nào bí thì để app chấm rồi đọc gợi ý, mai câu đó sẽ vào Ôn tập."
+    },
+    {
+      "day": 3,
+      "date": "2026-12-09",
+      "title": "STL, thuật toán, đa luồng, build & debug",
+      "cards": [
+        { "topic": "cpp-stl", "n": 13 },
+        { "topic": "cpp-algo", "n": 16 },
+        { "topic": "cpp-conc", "n": 10 },
+        { "topic": "cpp-tools", "n": 7 }
+      ],
+      "lt": ["vector-list", "map-hash", "adapter-iterator", "big-o-sort", "mang-chuoi", "linked-list", "stack-cay-do-thi", "da-luong", "build-debug"],
+      "algo": [
+        { "id": "c07-l02-e1", "lesson": "c07-l02", "title": "Duyệt cây theo tầng (Level Order Traversal)" },
+        { "id": "c08-l01-e9", "lesson": "c08-l01", "title": "Khởi động 2: DFS đệ quy, in thứ tự thăm" },
+        { "id": "c08-l01-e10", "lesson": "c08-l01", "title": "Khởi động 3: BFS, in thứ tự thăm" },
+        { "id": "c08-l01-e1", "lesson": "c08-l01", "title": "Kiểm tra có đường đi trong đồ thị vô hướng" }
+      ],
+      "mock": false,
+      "note": "Khi trả lời câu STL và thuật toán, luôn nói độ phức tạp O(...) của thao tác chính."
+    },
+    {
+      "day": 4,
+      "date": "2026-12-10",
+      "title": "Linux, Git, mạng, SIP/IMS/Diameter + câu HR",
+      "cards": [
+        { "topic": "jd-linux", "n": 20 },
+        { "topic": "jd-net", "n": 9 },
+        { "topic": "jd-sip", "n": 4 },
+        { "topic": "jd-ims", "n": 3 },
+        { "topic": "jd-dia", "n": 3 },
+        { "topic": "jd-ps", "n": 5 },
+        { "topic": "jd-hr", "n": 11 }
+      ],
+      "lt": ["linux", "git", "mang", "vien-thong", "giai-quyet", "trinh-bay"],
+      "algo": [
+        { "id": "c02-l02-e1", "lesson": "c02-l02", "title": "Dồn số 0 về cuối mảng (in-place)" },
+        { "id": "c02-l03-e1", "lesson": "c02-l03", "title": "Kiểm tra Palindrome chuẩn" },
+        { "id": "c02-l03-e5", "lesson": "c02-l03", "title": "Two Sum II trên mảng đã sắp xếp (0-based)" },
+        { "id": "c03-l02-e1", "lesson": "c03-l02", "title": "Đoạn con ngắn nhất có tổng >= target" }
+      ],
+      "mock": true,
+      "note": "Câu HR (giới thiệu, Why Endava) nói to ít nhất 2 lần. Tối làm buổi Phỏng vấn thử thứ hai rồi nghỉ sớm."
+    }
+  ]
+}

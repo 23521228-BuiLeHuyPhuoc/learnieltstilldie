@@ -624,7 +624,7 @@
     { key: 'dsa', label: 'DSA nộp code', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
     { key: 'kotlin', label: 'Xưởng Kotlin & Android', slot: 'Đi làm · bước riêng hằng ngày (1 bài/ngày)', roadmapIds: ['kotlin-android'] },
     { key: 'rn_quiz', label: 'Ôn React Native (trắc nghiệm)', slot: 'Đi làm · vào bước Ôn tập khi có mục đến hạn', roadmapIds: [] },
-    { key: 'motorola', label: 'Ôn phỏng vấn Endava C++ (4 ngày)', slot: 'Đi làm · 7/12–10/12, đứng đầu kế hoạch ngày, tạm tắt TOEIC và khóa luận', roadmapIds: [] },
+    { key: 'motorola', label: 'Ôn phỏng vấn Endava C++ (tới 13/12)', slot: 'Đi làm · thêm 3 ngày 11/12–13/12, đứng đầu kế hoạch ngày, tạm tắt TOEIC và khóa luận', roadmapIds: [] },
     { key: 'project_rn', label: 'Project React Native 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['rn-project-2'] },
     { key: 'project_kt', label: 'Project Kotlin 1 & 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-project-1', 'kotlin-project-2'] },
   ];
@@ -1192,13 +1192,15 @@
       });
     }
 
-    // 2a. Đợt tập trung vocabTech: học hết từ Phỏng vấn IT chờ học, chia đều cho số ngày còn lại của kế hoạch (không theo ngân sách phút).
+    // 2a. Đợt tập trung vocabTech: học hết từ Phỏng vấn IT chờ học, chia đều cho số ngày còn lại của kế hoạch (không theo ngân sách phút),
+    // nhưng không quá focus.techNewMax từ một ngày (từ chưa học hết để lại sau đợt).
     // Đợt có thể bắt đầu sớm hơn ngày 1 của kế hoạch (tối 6/12 chỉ ôn): trước ngày 1 chưa giao học từ mới.
     const planStart = c.motorolaPlan && isDay(c.motorolaPlan.start) ? c.motorolaPlan.start : (focus ? focus.start : k);
     if (techFocus && !paused('new') && k >= planStart) {
       const pendingIt = focusTechPending(c.vocab, focus).length;
       const daysLeft = Math.max(1, diffDays(k, focus.end) + 1);
-      const target = Math.ceil(pendingIt / daysLeft);
+      const even = Math.ceil(pendingIt / daysLeft);
+      const target = focus.techNewMax > 0 ? Math.min(even, focus.techNewMax) : even;
       if (target > 0) {
         steps.push({
           id: 'new',
@@ -1206,7 +1208,7 @@
           group: 'job',
           label: 'Học ' + target + ' từ IT mới',
           detail: pendingIt + ' từ Phỏng vấn IT chờ học' + (focus.itSkipAlbums.length ? ' (không tính album DSA chỉ học khi chọn riêng)' : '') +
-            ', chia đều ' + daysLeft + ' ngày tới hết ' + focusEnd,
+            (target < even ? ', mỗi ngày tối đa ' + target + ' từ để dành sức cho câu phỏng vấn' : ', chia đều ' + daysLeft + ' ngày tới hết ' + focusEnd),
           target,
           progress: 0,
           xp: clampNum(Math.round(15 + target * 2.5), 25, 55),
@@ -8028,7 +8030,7 @@
     return out;
   }
 
-  // Kế hoạch theo chủ đề (đợt Endava 7/12–10/12): mỗi ngày có cards [{topic, n}] (mọi thẻ phỏng vấn của chủ đề, đếm câu đã luyện
+  // Kế hoạch theo chủ đề (đợt Endava 7/12–13/12): mỗi ngày có cards [{topic, n}] (n câu phỏng vấn của chủ đề, đếm câu đã luyện
   // từ trước tới giờ), lt (bài Lý thuyết C++, xong khi đã làm quiz cuối bài), algo [{id, lesson, title}] (bài Xưởng Thuật toán C++ đã đạt),
   // mock (phỏng vấn thử trong ngày). Việc của các ngày trước chưa xong dồn sang hôm nay (carry), việc dồn sang mà xong hôm nay vẫn hiện
   // để thanh tiến độ không tụt; hết đợt là xong hết.
@@ -8329,9 +8331,9 @@
   // Giai đoạn tập trung ôn phỏng vấn (plan.focus): trong khoảng start..end thì kế hoạch ngày đưa bước phỏng vấn lên đầu,
   // bỏ các bước trong focus.pause, TOEIC còn 1 bài/ngày (Speaking và Writing xen kẽ), khóa luận tối đa focus.thesisMax phiên,
   // bước Ôn tập không tính Kotlin/React Native. Người học chọn ngày 3/12/2026 (phỏng vấn khoảng 17/12).
-  // Cờ thêm cho đợt Endava 7/12–10/12: toeicOff (bỏ hẳn Speaking/Writing), thesisOff (bỏ khóa luận),
+  // Cờ thêm cho đợt Endava 7/12–10/12 (kéo dài tới 13/12): toeicOff (bỏ hẳn Speaking/Writing), thesisOff (bỏ khóa luận),
   // vocabTech (bước ôn và học từ mới chỉ lấy từ Phỏng vấn IT, học hết từ IT chờ học chia đều số ngày còn lại),
-  // itSkipAlbums (tiền tố album IT không tính, ví dụ 2 album DSA chỉ học khi chọn riêng).
+  // techNewMax (trần số từ IT mới mỗi ngày, 0 hoặc không đặt thì không có trần), itSkipAlbums (tiền tố album IT không tính, ví dụ 2 album DSA chỉ học khi chọn riêng).
   function planFocus(plan, today) {
     const f = plan && plan.focus;
     if (!f || typeof f !== 'object') return null;
@@ -8346,6 +8348,7 @@
       thesisMax: Math.max(1, Math.round(Number(f.thesisMax) || 2)),
       thesisOff: f.thesisOff === true,
       vocabTech: f.vocabTech === true,
+      techNewMax: Math.max(0, Math.round(Number(f.techNewMax) || 0)),
       itSkipAlbums: Array.isArray(f.itSkipAlbums) ? f.itSkipAlbums.map(String).filter(Boolean) : [],
       onTapSkip: Array.isArray(f.onTapSkip) ? f.onTapSkip.map(String) : [],
     };

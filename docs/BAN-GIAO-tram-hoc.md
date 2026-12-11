@@ -2517,3 +2517,14 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
     - Giao diện tối đọc rõ. Ở 375px sơ đồ kéo ngang trong khung, trang không tràn.
     - Console sạch.
 - **Vận hành:** server không nạp `server/ly-thuyet.js` (chỉ script build/kiểm tra dùng) nên 8777 chỉ cần F5.
+
+## Kéo dài kế hoạch Endava thêm 3 ngày (11/12–13/12) và chia lại cho vừa sức (2026-12-11)
+- **Lý do:** người dùng nhờ kéo dài đợt ôn phỏng vấn Endava thêm 3 ngày và hiện kế hoạch ngày cho hợp với họ. Hết 10/12 còn 147 câu phỏng vấn, 16 bài Lý thuyết, 7 bài Thuật toán, chưa làm buổi phỏng vấn thử nào, 224 từ IT chưa học từ nào (kế hoạch cũ giao tới 224 từ một ngày).
+- **`data/motorola-plan.json`:** kế hoạch mới bắt đầu 11/12, 3 ngày, chỉ gồm việc còn lại. Từ 14/12 app về kế hoạch thường.
+  - 11/12: move, template, ngoại lệ, C, build & debug + CopyPro (32 câu còn lại, 4 bài Lý thuyết, 2 bài Thuật toán).
+  - 12/12: STL, thuật toán, đa luồng + Travel Booking (38 câu, 8 bài, 1 bài Thuật toán, phỏng vấn thử).
+  - 13/12: HR, Linux, mạng, SIP/IMS/Diameter (41 câu, 4 bài, 1 bài Thuật toán, phỏng vấn thử).
+  - Số câu `n` của một số chủ đề nhỏ hơn tổng số thẻ (template 5/7, thuật toán 10/16, đa luồng 7/10, Linux 12/20, giải quyết vấn đề 3/5, CopyPro 7/12, Travel 8/18). Nút Luyện hỏi theo thứ tự thẻ nên câu ngoài phần này vẫn luyện thêm được. Bỏ 3 bài Thuật toán (nút giữa danh sách, dồn số 0, đoạn con tổng >= target).
+- **`js/core.js`:** cờ `focus.techNewMax` (đang đặt 20) là trần từ IT mới mỗi ngày; không đặt thì chia đều như cũ. Nhãn track trong Cài đặt đổi thành "Ôn phỏng vấn Endava C++ (tới 13/12)".
+- **Test (`tests/motorola-plan.test.js`):** kế hoạch 4 ngày cũ chuyển sang `tests/fixtures/endava-plan-4ngay.json` để kiểm logic; thêm 3 test cho kế hoạch thật 3 ngày và `techNewMax`.
+- **Vận hành:** chỉ cần F5, không restart 8777. Mở app ngày 11/12, kế hoạch thường đã lưu hôm đó tự nâng cấp (bước Endava lên đầu, giữ việc đã làm).
