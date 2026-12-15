@@ -1520,6 +1520,44 @@ t('Đợt I — Chọn ảnh TOEIC, tránh lặp gần đây, xây đề s_q34 v
   assert.ok(wr.item.questions.every(q => Array.isArray(q.words) && q.words.length === 2 && q.words[0] && q.words[1]));
   assert.strictEqual(wr.recentIds.length, 7);
 
+  // toeicImageUseCounts: đếm ảnh theo lượt làm (Q3–4 + Q1–5), cộng bài thi thử đang dở, không đếm đôi
+  const im = id => ({ id, file: id + '.jpg' });
+  const uc = C.toeicImageUseCounts([
+    { id: 'a1', kind: 's_q34', item: { images: [im('img01'), im('img02')] } },
+    { id: 'a2', kind: 'w_q15', item: { questions: [im('img02'), im('img03'), im('img04'), im('img05'), im('img06')] } },
+    { id: 'a3', kind: 's_q11', item: { images: [im('img09')] } }, // dạng khác: bỏ qua
+    { id: 'm_s2', kind: 's_q34', item: { images: [im('img07'), im('img01')] } },
+  ], { sections: [
+    { kind: 's_q34', attemptId: 'm_s2', item: { images: [im('img07'), im('img01')] } }, // đã có trong attempts
+    { kind: 'w_q15', attemptId: 'm_s6', item: { questions: [im('img08'), im('img02')] } },
+    { kind: 's_q12', attemptId: 'm_s0', item: { text: 'x' } },
+  ] });
+  assert.deepStrictEqual(uc, { img01: 2, img02: 3, img03: 1, img04: 1, img05: 1, img06: 1, img07: 1, img08: 1 });
+  assert.deepStrictEqual(C.toeicImageUseCounts(null, null), {});
+
+  // pickToeicImages + useCounts: ảnh chưa từng gặp lên trước, kể cả khi ảnh đã gặp đã rơi khỏi recentIds
+  const counts = {};
+  allSpeakIds.forEach(id => { counts[id] = 2; });
+  const never = allSpeakIds.slice(-2);
+  never.forEach(id => { delete counts[id]; });
+  const once = allSpeakIds[0];
+  counts[once] = 1;
+  const recentNever = [never[1]]; // ảnh chưa làm nhưng vừa hiện trong bài thi bị hủy
+  const byUse = C.pickToeicImages(data.images, 3, { speakOnly: true, recentIds: recentNever, useCounts: counts, rand: C.rng(3) });
+  assert.deepStrictEqual(byUse.map(x => x.id), [never[0], never[1], once]);
+  // không truyền useCounts thì giữ cách chọn cũ
+  const noUse = C.pickToeicImages(data.images, 2, { speakOnly: true, recentIds: almostAll, rand: C.rng(42) });
+  assert.deepStrictEqual(noUse.map(x => x.id), [freshId, almostAll[0]]);
+  // build* truyền useCounts xuống
+  const spU = C.buildSpeakingQ34Item(data.images, [], { useCounts: counts, rand: C.rng(5) });
+  assert.deepStrictEqual(spU.item.images.map(x => x.id).sort(), never.slice().sort());
+  const wrCounts = {};
+  data.images.forEach(x => { wrCounts[x.id] = 5; });
+  const wrNever = data.images.filter(x => x.word_pairs && x.word_pairs.length).slice(0, 5).map(x => x.id);
+  wrNever.forEach(id => { wrCounts[id] = 0; });
+  const wrU = C.buildWritingQ15Item(data.images, [], { useCounts: wrCounts, rand: C.rng(6) });
+  assert.deepStrictEqual(wrU.item.questions.map(x => x.id).sort(), wrNever.slice().sort());
+
   // w_q15 draft 8 phút với mảng 5 câu trả lời
   const t0 = 1764300000000;
   let d15 = C.writeDraftCreate('w_q15', wr.item, { startedAt: t0, now: t0 });

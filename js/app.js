@@ -8495,14 +8495,14 @@
         return runSpeaking(kind, item);
       }
       if (kind === 's_q34') {
-        const built = C.buildSpeakingQ34Item(IMAGES.images, S.imgRecent);
+        const built = C.buildSpeakingQ34Item(IMAGES.images, S.imgRecent, { useCounts: C.toeicImageUseCounts(S.attempts, S.mockActive) });
         if (!built) return showError(new Error('Chưa tải được bộ ảnh cho Speaking Q3–4 (data/toeic-images/images.json)'), route);
         S.imgRecent = built.recentIds;
         save();
         return runSpeaking('s_q34', built.item);
       }
       if (kind === 'w_q15') {
-        const built = C.buildWritingQ15Item(IMAGES.images, S.imgRecent);
+        const built = C.buildWritingQ15Item(IMAGES.images, S.imgRecent, { useCounts: C.toeicImageUseCounts(S.attempts, S.mockActive) });
         if (!built) return showError(new Error('Chưa tải được bộ ảnh cho Writing Q1–5 (data/toeic-images/images.json)'), route);
         S.imgRecent = built.recentIds;
         save();
@@ -10405,15 +10405,16 @@
     const tk = every(1000, () => { const el = $('#mpEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); });
 
     const usedImgIds = [];
-    // 1) Chuẩn bị các phần dùng ảnh trên máy trước (không trùng ảnh giữa Q3–4 và Q1–5).
+    const imgUseCounts = C.toeicImageUseCounts(S.attempts, S.mockActive);
+    // 1) Chuẩn bị các phần dùng ảnh trên máy trước (không trùng ảnh giữa Q3–4 và Q1–5, ưu tiên ảnh chưa gặp).
     for (let i = 0; i < specs.length; i++) {
       const sp = specs[i];
       if (sp.source !== 'local') continue;
       statuses[i] = 'loading';
       renderPrep('');
       const built = sp.kind === 's_q34'
-        ? C.buildSpeakingQ34Item(IMAGES.images, S.imgRecent, { excludeIds: usedImgIds })
-        : C.buildWritingQ15Item(IMAGES.images, S.imgRecent, { excludeIds: usedImgIds });
+        ? C.buildSpeakingQ34Item(IMAGES.images, S.imgRecent, { excludeIds: usedImgIds, useCounts: imgUseCounts })
+        : C.buildWritingQ15Item(IMAGES.images, S.imgRecent, { excludeIds: usedImgIds, useCounts: imgUseCounts });
       if (!built) {
         clearInterval(tk);
         statuses[i] = 'error';

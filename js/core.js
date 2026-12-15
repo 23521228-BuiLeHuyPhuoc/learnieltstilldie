@@ -4821,7 +4821,33 @@
     return merged.slice(-lim);
   }
 
-  // Chọn n ảnh ưu tiên ảnh chưa dùng gần đây (recentIds: cũ nhất ở đầu, mới dùng nhất ở cuối).
+  // Đếm mỗi ảnh đã hiện trong bao nhiêu lượt làm bài (Speaking Q3–4, Writing Q1–5), kể cả bài thi thử đang dở.
+  // recentIds chỉ nhớ 20 ảnh nên ảnh gặp từ lâu bị coi là mới; số đếm này nhớ hết lịch sử.
+  function toeicImageUseCounts(attempts, mockActive) {
+    const counts = {};
+    const addItem = item => {
+      if (!item || typeof item !== 'object') return;
+      const imgs = [].concat(Array.isArray(item.images) ? item.images : [], Array.isArray(item.questions) ? item.questions : []);
+      const ids = new Set(imgs.filter(x => x && typeof x === 'object' && x.id && x.file).map(x => String(x.id)));
+      ids.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+    };
+    const seen = new Set();
+    (Array.isArray(attempts) ? attempts : []).forEach(a => {
+      if (!a || (a.kind !== 's_q34' && a.kind !== 'w_q15')) return;
+      if (a.id) seen.add(a.id);
+      addItem(a.item);
+    });
+    const secs = mockActive && Array.isArray(mockActive.sections) ? mockActive.sections : [];
+    secs.forEach(sec => {
+      if (!sec || (sec.kind !== 's_q34' && sec.kind !== 'w_q15')) return;
+      if (sec.attemptId && seen.has(sec.attemptId)) return;
+      addItem(sec.item);
+    });
+    return counts;
+  }
+
+  // Chọn n ảnh: ít lần gặp nhất trước (useCounts), cùng số lần thì ảnh chưa dùng gần đây trước,
+  // rồi tới ảnh cũ nhất trong recentIds (recentIds: cũ nhất ở đầu, mới dùng nhất ở cuối).
   function pickToeicImages(images, count, opts) {
     const o = opts || {};
     const n = Math.max(0, Math.round(Number(count) || 0));
@@ -4843,7 +4869,13 @@
 
     const fresh = shuffle(pool.filter(img => !recRank.has(img.id)), r);
     const old = pool.filter(img => recRank.has(img.id)).sort((a, b) => recRank.get(a.id) - recRank.get(b.id));
-    return fresh.concat(old).slice(0, n);
+    const ordered = fresh.concat(old);
+    const uc = o.useCounts && typeof o.useCounts === 'object' ? o.useCounts : null;
+    if (uc) {
+      const useOf = img => Math.max(0, Number(uc[img.id]) || 0);
+      ordered.sort((a, b) => useOf(a) - useOf(b)); // sort ổn định: cùng số lần thì giữ thứ tự mới/cũ ở trên
+    }
+    return ordered.slice(0, n);
   }
 
   function cleanToeicImageObj(img) {
@@ -4858,7 +4890,7 @@
 
   function buildSpeakingQ34Item(images, recentIds, opts) {
     const o = opts || {};
-    const picked = pickToeicImages(images, 2, { speakOnly: true, recentIds, excludeIds: o.excludeIds, rand: o.rand });
+    const picked = pickToeicImages(images, 2, { speakOnly: true, recentIds, excludeIds: o.excludeIds, useCounts: o.useCounts, rand: o.rand });
     if (picked.length < 2) return null;
     const topic = picked.map(x => (x.source && x.source.title) || x.setting || x.id).join(' · ');
     return {
@@ -4873,7 +4905,7 @@
   function buildWritingQ15Item(images, recentIds, opts) {
     const o = opts || {};
     const r = o.rand || Math.random;
-    const picked = pickToeicImages(images, 5, { speakOnly: false, requirePairs: true, recentIds, excludeIds: o.excludeIds, rand: r });
+    const picked = pickToeicImages(images, 5, { speakOnly: false, requirePairs: true, recentIds, excludeIds: o.excludeIds, useCounts: o.useCounts, rand: r });
     if (picked.length < 5) return null;
     const questions = picked.map(img => {
       const pairs = (img.word_pairs || []).filter(p => Array.isArray(p) && p.length >= 2 && p[0] && p[1]);
@@ -9151,7 +9183,7 @@
     dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
-    IMG_RECENT_MAX, recordRecentImages, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
+    IMG_RECENT_MAX, recordRecentImages, toeicImageUseCounts, pickToeicImages, buildSpeakingQ34Item, buildWritingQ15Item,
     tokenizeEnWords, expandWordForms, matchRequiredWord, checkWordPair, checkWritingQ15,
     DEFAULT_TOEIC_TARGET, normalizeToeicTarget, TOEIC_SCALE_TABLE, toeicEstimateScale, toeicTargetGap,
     MOCK_SPEAKING_SPECS, MOCK_WRITING_SPECS, mockPlanSpecs, mockCreateActive, mockNormalizeActive, mockProgress, mockCompleteSpeakingPart, mockApplyWhisper, daNgheLai, mockRedoSections, voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks, mockStartWritingSection, mockPauseWritingSection, mockResetWritingSection, mockUpdateWritingAnswer, mockWritingSectionStatus, mockCompleteWritingSection, attemptRawScore, summarizeMockResult, latestMockEstimates,
