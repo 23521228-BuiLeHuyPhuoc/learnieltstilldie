@@ -1,6 +1,6 @@
 # Trạm học
 
-Ứng dụng web chạy trên máy cá nhân để luyện TOEIC Speaking & Writing, học từ vựng có game theo phương pháp lặp lại ngắt quãng, luyện phỏng vấn kỹ thuật với AI và bấm giờ tập trung làm khóa luận.
+Ứng dụng web chạy trên máy cá nhân để ôn IELTS Academic (Listening & Reading theo đề Cambridge), học từ vựng có game theo phương pháp lặp lại ngắt quãng, luyện phỏng vấn kỹ thuật với AI và bấm giờ tập trung làm khóa luận.
 
 ## Yêu cầu
 
@@ -19,15 +19,16 @@ node server/server.js
 
 ## Các mục chính
 
-- **Hôm nay**: Nhiệm vụ hằng ngày, cấp độ/XP, chuỗi ngày học kèm khiên bảo vệ, tiến độ Boss TOEIC S&W và Boss Khóa luận (bấm giờ phiên tập trung 50 phút).
+- **Hôm nay**: Nhiệm vụ hằng ngày, cấp độ/XP, chuỗi ngày học kèm khiên bảo vệ, tiến độ Boss IELTS và Boss Khóa luận (bấm giờ phiên tập trung 50 phút).
 - **Từ vựng**: Tách rõ **Đang ôn** (lặp lại ngắt quãng 5 hộp Leitner với 6 game: Lật thẻ, Đấu nhanh 60 giây, Ghép cặp, Nghe rồi gõ, Boss từ khó, Đặt câu) và **Từ mới (TOEIC/IELTS)**:
   - Kho album phân nhóm TOEIC, Công sở, IELTS học thuật, Cốt lõi, Mở rộng; hỗ trợ **Nhập file từ mới (JSON/CSV)** và **Lướt nhanh album** (đánh dấu nhanh *Đã biết* vào hộp 4 / *Học từ này*).
   - Luồng **Học từ mới** 4 bước (Gặp từ + nút *Đã biết rồi* → Đoán nghĩa trước trong câu → Lật thẻ kèm mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa → Kiểm tra ngay 2 câu) và phần ôn trộn lẫn cuối lượt; xong từ vào hộp 1 hẹn ôn ngày mai.
 - **Ngữ pháp**: Hệ thống chủ điểm theo 15 nhóm có hộp Leitner riêng, AI giải thích dễ hiểu (lưu cache), bài luyện 5 câu trộn 4 dạng và game Sửa lỗi 60 giây.
-- **TOEIC S&W**: Luyện Speaking Q1–2, Q5–7, Q8–10, Q11, Writing Q6–7 (trả lời email) và Writing Q8 (bài luận). AI soạn đề mới mỗi lượt và chấm bài theo tiêu chí ETS kèm danh sách lỗi cần sửa và câu mẫu.
+- **IELTS Listening & Reading** (từ 16/12/2026): Làm đề trong sách Cambridge theo giờ (Listening 30 phút, Reading 60 phút), gõ đáp án vào phiếu 40 ô (tự lưu), dán đáp án trong sách để chấm, quy đổi band theo mốc trung bình của ielts.org (hoặc nhập band theo bảng trong sách), thống kê tỉ lệ sai theo dạng câu và nguyên nhân sai, câu sai vào mục Ôn tập theo hộp. Đáp án và bài làm chỉ lưu trong `data/user/`.
+- **TOEIC S&W** (đã thi 16/12/2026, vẫn mở để xem lại): Luyện Speaking Q1–2, Q5–7, Q8–10, Q11, Writing Q6–7 (trả lời email) và Writing Q8 (bài luận). AI soạn đề mới mỗi lượt và chấm bài theo tiêu chí ETS kèm danh sách lỗi cần sửa và câu mẫu.
 - **Phòng phỏng vấn**: AI đóng vai người phỏng vấn dựa trên bộ thẻ kiến thức trong `data/cards/cards.json` hoặc mã nguồn dự án của bạn, có 3 mức độ Dễ/Vừa/Khó, thẻ nhận xét ngay sau từng câu và khung Bàn luận thêm.
 - **Lịch sử**: Xem lại toàn bộ bài làm TOEIC, các buổi phỏng vấn đã thực hiện và nhóm lỗi thường lặp lại.
-- **Cài đặt**: Chỉnh ngày thi TOEIC, hạn và mục tiêu giờ khóa luận, số từ mới mỗi ngày (mặc định 10), chọn model nhanh/mạnh, đường dẫn `agy.exe`, thử gọi AI và tải bản sao lưu JSON.
+- **Cài đặt**: Chỉnh ngày thi IELTS, hạn và mục tiêu giờ khóa luận, số từ mới mỗi ngày (mặc định 10), chọn model nhanh/mạnh, đường dẫn `agy.exe`, thử gọi AI và tải bản sao lưu JSON.
 
 ## Nguồn từ vựng và giấy phép
 

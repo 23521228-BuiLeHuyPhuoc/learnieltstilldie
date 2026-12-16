@@ -2540,3 +2540,21 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - **Không thêm thẻ luyện mới** (dùng lại thẻ `cv-p1-*`, `cv-cp-*` sẵn có).
 - **Lưu ý khi soạn bài:** `mdHtml` không có chữ nghiêng (`*chữ*` hiện nguyên dấu sao); ký tự `✔` hiện ra hình loa; ô tiêu đề bảng không được rỗng; `steps` tự đánh số nên `h` đừng ghi số.
 - **Vận hành:** chỉ cần F5, không restart 8777.
+
+## Chuyển từ TOEIC S&W sang IELTS Academic, giai đoạn 1: phiếu đáp án Listening & Reading (2026-12-16)
+- **Lý do:** người dùng đã thi TOEIC Speaking & Writing sáng 16/12/2026. Mục tiêu mới là IELTS Academic overall 7.5 (đích L/R 8.0–8.5, W/S 6.5–7.0), thi khoảng cuối 12/2027. Kế hoạch các giai đoạn nằm trong Claude Doc "brainstorm IELTS" của người dùng. Đã chốt: giữ mọi môn khác, làm tiếp trên `tram-hoc-mvp`.
+- **Nhánh kỷ niệm:** `toeic-sw-ky-niem` (commit 2bbb45c, tag `toeic-sw-2026-12-16`) giữ nguyên web lúc thi TOEIC; README trên nhánh đó ghi cách chạy và cách xem dữ liệu cũ bằng bản sao (`TRAM_USER_DIR`, cổng 8780). Không sửa nhánh này.
+- **`js/core.js` (khối "IELTS Academic", trước "Kế hoạch hằng ngày"):**
+  - Band: `IELTS_BAND_ANCHORS` theo mốc trung bình ielts.org (Listening 16/23/30/35 câu ≈ band 5/6/7/8, Reading Academic 15/23/30/35). Trang ielts.org không cho mốc nửa band nên `ieltsBandFromRaw` chỉ trả band nguyên đã chạm mốc; người học có thể nhập `bookBand` theo bảng in trong sách, band này được ưu tiên (`ieltsAttemptBand`). `ieltsOverall` làm tròn trung bình theo luật ielts.org (.25 lên nửa band, .75 lên band nguyên).
+  - Chấm: `ieltsParseKey` đọc đáp án dán từ sách (mỗi dòng "1 A", "2. NOT GIVEN", "3) (the) river/stream"); `ieltsAnswerOk` bỏ qua hoa thường, dấu câu cuối, nhận "/" là các đáp án đều đúng, chữ trong ngoặc không bắt buộc, gõ tắt T/F/NG/Y/N chỉ khi đáp án là chữ đầy đủ.
+  - Dạng câu `IELTS_TYPES` (Listening 6, Reading 11) và nguyên nhân sai `IELTS_CAUSES`; `ieltsStats` cho tỉ lệ sai theo dạng và số lần theo nguyên nhân.
+  - `state.ielts = { tests, attempts, review, active }` (`normalizeIelts`). `ieltsRecordAttempt` lưu lượt làm, câu sai, và nhớ đáp án + dạng câu của đề để lần sau khỏi nhập.
+  - Ôn tập: mỗi câu sai là một mục (`ieltsReviewList`, id `<attemptId>#<câu>`), làm lại đúng/sai thì `srsRecord` 5/1. Bước "Ôn tập" của kế hoạch ngày đếm cả câu sai IELTS (`planReviewCounts().ielts`).
+  - Kế hoạch ngày: track mới `ielts` đứng đầu `DAILY_TRACKS`; bước `ielts` (1 đề/ngày, gợi ý kỹ năng bằng `ieltsNextSkill`: chưa đo thì đo, Reading trước; rồi kỹ năng xa đích hơn) tới ngày thi `ieltsExamDate` (Cài đặt `ieltsDate`, mặc định 31/12/2027).
+  - TOEIC: `toeicExamDate(set, c, today)` coi ngày thi là 16/12/2026 kể từ hôm đó (ngày trong Cài đặt vẫn là 25/12). Từ 16/12 không giao Speaking/Writing TOEIC nữa; trang TOEIC vẫn mở để xem lại.
+- **`js/app.js`:** trang `#/ielts` (2 thẻ kỹ năng, Boss IELTS, Ôn tập, bảng dạng câu hay sai, lịch sử), `#/ielts/lam/<listening|reading>` (nhập tên đề → đếm giờ + phiếu 40 ô tự lưu vào `S.ielts.active` → nộp → dán đáp án, dạng câu theo đoạn, band trong sách → chấm), `#/ielts/bai/<id>` (kết quả, chọn nguyên nhân từng câu sai), `#/ielts/on` (làm lại câu sai), `#/ielts/tiep-theo` (chuyển tới kỹ năng gợi ý). Thanh bên có nhóm "IELTS · còn N ngày"; nhóm TOEIC thành "TOEIC S&W (đã thi)". Trang Hôm nay thay Boss TOEIC bằng Boss IELTS. Cài đặt thay ô ngày thi TOEIC bằng ngày thi IELTS. Không kéo bản state mới từ server khi đang làm đề (`canSilentlyPull`).
+- **`server/server.js`:** thêm `ieltsDate` vào `DEFAULT_SETTINGS` (kiểm bằng `Core.ieltsExamDate`), mặc định `toeicDate` thành 16/12/2026.
+- **Bản quyền:** đề, đáp án, transcript Cambridge không có trong repo. Web chỉ lưu đáp án người học tự gõ trong `data/user/state.json`.
+- **Test:** `tests/ielts.test.js` (16 test); `tests/core.test.js` thêm bước `ielts` vào thứ tự kế hoạch và trường `ielts` của `planReviewCounts`.
+- **Vận hành:** sửa `server/server.js` nên cần restart 8777 để Cài đặt lưu được `ieltsDate` (trước khi restart, web dùng ngày mặc định 31/12/2027). Phần còn lại F5 là thấy.
+- **Còn lại theo kế hoạch:** giai đoạn sau là Writing (Task 1/Task 2, chấm theo 4 tiêu chí), Speaking (Part 1–3), đổi game Đấu nhanh khỏi câu TOEIC Part 5, Từ vựng ưu tiên AWL/NAWL.

@@ -9596,3 +9596,79 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
   .lt-sec .ktl-compare-col + .ktl-compare-col { border-left: 0; border-top: 1px solid var(--border); }
   .lt-nav-foot .spacer { display: none; }
 }
+
+/* ---------------- IELTS Listening & Reading (16/12/2026) ---------------- */
+.banner.ok {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+}
+.banner.ok > .i { color: var(--ok); }
+.ie-bar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ie-timer {
+  font-family: var(--mono);
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ie-timer.over { color: var(--bad); }
+.ie-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.ie-q {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ie-q b {
+  min-width: 26px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ie-q .input { flex: 1; min-width: 0; }
+.ie-range {
+  display: grid;
+  grid-template-columns: 72px auto 72px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+}
+.ie-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.ie-table th, .ie-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.ie-table th { font-weight: 600; color: var(--muted); }
+.ie-wrong .title { gap: 4px; }
+.ie-ans { font-size: .86rem; color: var(--fg-2); margin-top: 2px; }
+.ie-ans strong { font-weight: 600; color: var(--fg); }
+.ie-ans strong.ok { color: var(--ok); }
+.ie-causes { margin-top: 6px; gap: 6px; flex-wrap: wrap; }
+.chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-2);
+  font: inherit;
+  font-size: .78rem;
+  cursor: pointer;
+}
+.chip:hover { background: var(--surface-2); }
+.chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .ie-range { grid-template-columns: 60px auto 60px minmax(0, 1fr) auto; }
+}

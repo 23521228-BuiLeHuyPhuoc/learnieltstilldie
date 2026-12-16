@@ -104,6 +104,7 @@
   function applyLoadedState(rawState) {
     const next = Object.assign(blankState(), rawState || {});
     next.ivActive = C.ivNormalizeActive(next.ivActive);
+    next.ielts = C.normalizeIelts(next.ielts);
     next.mocks = Array.isArray(next.mocks) ? next.mocks : [];
     next.grammarSessions = Array.isArray(next.grammarSessions) ? next.grammarSessions : [];
     next.mockActive = C.mockNormalizeActive(next.mockActive);
@@ -161,6 +162,7 @@
       if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin' || p0 === 'thuat-toan') && parts[1]) return false;
       if (p0 === 'react-native' && parts[1] === 'lam') return false;
       if (p0 === 'luong-du-an' && parts[1]) return false;
+      if (p0 === 'ielts' && parts[1]) return false;
       return true;
     }
     if (name === 'vocab') {
@@ -409,7 +411,10 @@
       const missingKotlin = ktEnabled && !cur.quests.some(q => q && q.id === 'kotlin');
       const motoEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.motorola !== false;
       const missingMotorola = !!(motoEnabled && MOTOROLA_PLAN && C.motorolaDayIndex(MOTOROLA_PLAN, k) >= 0 && !cur.quests.some(q => q && q.id === 'motorola'));
-      if (missingKotlin || missingMotorola) {
+      // 16/12/2026: kế hoạch hôm nay soạn từ trước khi có IELTS thì thêm bước IELTS (giữ tiến độ các bước khác)
+      const ieEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.ielts !== false;
+      const missingIelts = ieEnabled && C.diffDays(k, C.ieltsExamDate(SET)) >= 0 && !cur.quests.some(q => q && q.id === 'ielts');
+      if (missingKotlin || missingMotorola || missingIelts) {
         S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
         save();
       } else {
@@ -1000,6 +1005,7 @@
       return 'toeic';
     }
     if (p0 === 'khoa-luan') return 'khoa-luan';
+    if (p0 === 'ielts') return 'ielts';
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'phong-van-cv' || p0 === 'luong-du-an' || p0 === 'ly-thuyet') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
@@ -1039,8 +1045,15 @@
       if (ps.totalSteps > 0) todayBadge = ps.doneSteps + '/' + ps.totalSteps;
     }
 
-    const dT = C.diffDays(k, (SET && SET.toeicDate) || '2026-12-25');
-    const toeicGrpLabel = dT >= 0 ? ('TOEIC S&W · còn ' + dT + ' ngày') : 'TOEIC S&W';
+    // Từ 16/12/2026 mục tiêu là IELTS Academic; TOEIC S&W đã thi, các trang TOEIC vẫn để mở ở nhóm riêng
+    const dI = C.diffDays(k, C.ieltsExamDate(SET));
+    const ieltsGrpLabel = dI >= 0 ? ('IELTS · còn ' + dI + ' ngày') : 'IELTS';
+    const ieSt = S ? C.ieltsStats(S.ielts) : null;
+    const ieRv = S ? C.ieltsReviewList(S.ielts, k).length : 0;
+    const ieBadge = ieRv > 0 ? ieRv : (ieSt && ieSt.total ? String(ieSt.total) : '');
+    const ieActive = !!(S && S.ielts && S.ielts.active);
+    const dT = C.diffDays(k, C.toeicExamDate(SET, null, k));
+    const toeicGrpLabel = dT > 0 ? ('TOEIC S&W · còn ' + dT + ' ngày') : 'TOEIC S&W (đã thi)';
     const toe = C.toeicReadiness(V, (S && S.attempts) || []);
 
     const dK = C.diffDays(k, (SET && SET.thesisDate) || '2026-12-31');
@@ -1086,9 +1099,11 @@
     sidebar.innerHTML = `
       <div class="nav-label">Hôm nay</div>
       ${item('#/', 'home', 'house', 'Kế hoạch hôm nay', todayBadge)}
-      <div class="nav-label">${esc(toeicGrpLabel)}</div>
+      <div class="nav-label">${esc(ieltsGrpLabel)}</div>
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
+      ${item('#/ielts', 'ielts', 'headphones', 'Listening &amp; Reading', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
+      <div class="nav-label">${esc(toeicGrpLabel)}</div>
       ${item('#/speaking', 'speaking', 'mic', 'Speaking', toe.sp + '/30')}
       ${item('#/writing', 'writing', 'pen-line', 'Writing', toe.wr + '/20')}
       ${item('#/thi-thu', 'thi-thu', 'gauge', 'Thi thử', mockCount ? String(mockCount) : '', hasMockActive ? 'Có bài thi thử TOEIC đang dở' : '')}
@@ -1167,6 +1182,11 @@
     stopSpeak();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
+    if (parts[0] === 'ielts' && parts[1] === 'tiep-theo') {
+      const ia = S && S.ielts && S.ielts.active;
+      location.replace('#/ielts/lam/' + (ia && ia.skill ? ia.skill : C.ieltsNextSkill(S && S.ielts)));
+      return;
+    }
     if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'speaking' || parts[0] === 'writing' || parts[0] === 'kotlin' || parts[0] === 'thuat-toan')) {
       location.replace(C.resolveNextRoute(parts[0], buildPlanCtx(today())));
       return;
@@ -1184,6 +1204,11 @@
       case 'thi-thu': return parts[1] ? viewMockResult(decodeURIComponent(parts[1])) : viewMockExam();
       case 'toeic': return parts[1] ? viewTask(parts[1]) : viewToeic('all');
       case 'khoa-luan': return viewThesis();
+      case 'ielts':
+        if (parts[1] === 'lam' && C.IELTS_SKILLS[parts[2]]) return viewIeltsRun(parts[2]);
+        if (parts[1] === 'bai' && parts[2]) return viewIeltsAttempt(decodeURIComponent(parts[2]));
+        if (parts[1] === 'on') return viewIeltsReview();
+        return viewIelts();
       case 'kotlin':
         if (parts[1] === 'dien-thoai') return viewAndroidPhone();
         if (parts[1] === 'bai' && parts[2]) return viewKotlinLesson(decodeURIComponent(parts[2]));
@@ -1232,6 +1257,327 @@
       default: return viewToday();
     }
   }
+  // ---------------- IELTS Academic: Listening & Reading (16/12/2026, giai đoạn 1) ----------------
+  // Đề trong sách Cambridge: làm theo giờ, gõ đáp án vào phiếu 40 ô, dán đáp án từ sách để chấm, chọn nguyên nhân câu sai,
+  // ôn lại câu sai theo hộp. Logic thuần ở core (ielts*), dữ liệu ở S.ielts (data/user, không lên git).
+  function ieltsState() { S.ielts = C.normalizeIelts(S.ielts); return S.ielts; }
+  const ieltsSkillIcon = sk => (sk === 'reading' ? 'book-open' : 'headphones');
+  const ieltsBandNote = 'Band ước tính theo mốc trung bình của ielts.org (Listening 23 câu ≈ 6, 30 ≈ 7, 35 ≈ 8; Reading 15 ≈ 5, 23 ≈ 6, 30 ≈ 7, 35 ≈ 8), chỉ báo band nguyên đã chạm mốc. Nhập band theo bảng quy đổi in trong sách để sát hơn.';
+  function ieltsBossHtml(k) {
+    const rd = C.ieltsReadiness(S && S.ielts);
+    const dI = C.diffDays(k, C.ieltsExamDate(SET));
+    const tg = C.IELTS_TARGET;
+    const bandTxt = sk => (rd.bands[sk] === null ? 'chưa đo' : C.ieltsBandText(rd.bands[sk]));
+    return `<div class="card boss boss-mini">
+      <div class="boss-head"><b>Boss IELTS</b>${dI >= 0 ? `<span class="badge ${dI <= 7 ? 'bad' : ''}">còn ${dI} ngày</span>` : '<span class="badge soft">đã qua ngày thi</span>'}</div>
+      <div class="hpbar"><i style="width:${rd.pct}%"></i><span>Listening &amp; Reading ${rd.pct}%</span></div>
+      <div class="small muted">Listening ${bandTxt('listening')} · Reading ${bandTxt('reading')} · đích L/R ${C.ieltsBandText(tg.listening)}, W/S ${C.ieltsBandText(tg.writing)}, overall ${C.ieltsBandText(tg.overall)}</div>
+      <div class="row" style="margin-top:auto;padding-top:4px"><a class="btn sm" href="#/ielts/lam/listening">${I('headphones')}Listening</a><a class="btn sm" href="#/ielts/lam/reading">${I('book-open')}Reading</a><a class="btn sm" href="#/ielts">${I('list-checks')}Hồ sơ band</a></div>
+    </div>`;
+  }
+  function ieltsSectionOf(skill, n) {
+    const sec = (C.IELTS_SKILLS[skill] || C.IELTS_SKILLS.listening).sections.find(s => n >= s[1] && n <= s[2]);
+    return sec ? sec[0] : '';
+  }
+
+  function viewIelts() {
+    const k = today();
+    const ie = ieltsState();
+    const st = C.ieltsStats(ie);
+    const rv = C.ieltsReviewList(ie, k);
+    const act = ie.active;
+    const dI = C.diffDays(k, C.ieltsExamDate(SET));
+    const skillCard = sk => {
+      const sd = C.IELTS_SKILLS[sk];
+      const last = st.latest[sk];
+      const b = C.ieltsAttemptBand(last);
+      const reached = b !== null && b >= C.IELTS_TARGET[sk];
+      const badge = last ? (b === null ? 'chưa ra band' : 'band ' + C.ieltsBandText(b)) : 'chưa đo';
+      const going = act && act.skill === sk;
+      return `<div class="card card-pad">
+        <div class="row" style="justify-content:space-between"><b>${I(ieltsSkillIcon(sk))} ${sd.label}</b><span class="badge ${reached ? 'ok' : 'soft'}">${badge}</span></div>
+        <p class="small muted">${sd.questions} câu, ${sd.minutes} phút · đích ${C.ieltsBandText(C.IELTS_TARGET[sk])} · đã làm ${st.count[sk]} đề${last ? ' · gần nhất ' + last.raw + '/' + last.total + ' (' + esc(last.name) + ')' : ''}</p>
+        <a class="btn ${going ? 'primary' : ''}" href="#/ielts/lam/${sk}">${I('play')}${going ? 'Làm tiếp đề đang dở' : 'Làm đề ' + sd.label}</a>
+      </div>`;
+    };
+    const hist = ie.attempts.slice().sort((a, b) => b.t - a.t).slice(0, 30).map(a => {
+      const b = C.ieltsAttemptBand(a);
+      return `<a class="list-row" href="#/ielts/bai/${encodeURIComponent(a.id)}"><div class="title"><b>${esc(a.name)}</b><span>${C.IELTS_SKILLS[a.skill].label} · ${viDate(a.day)} · ${a.raw}/${a.total} câu đúng</span></div><span class="badge ${b !== null && b >= C.IELTS_TARGET[a.skill] ? 'ok' : 'soft'}">${b === null ? 'chưa ra band' : 'band ' + C.ieltsBandText(b)}</span><span class="chev">${I('chevron-right')}</span></a>`;
+    }).join('');
+    const typeRows = st.byType.filter(x => x.total >= 1).slice(0, 10).map(x => `<tr><td>${esc(x.label)}</td><td>${C.IELTS_SKILLS[x.skill].label}</td><td>${x.wrong}/${x.total}</td><td>${Math.round(x.rate * 100)}%</td></tr>`).join('');
+    const causeChips = st.byCause.map(x => `<span class="badge soft">${esc(x.label)} · ${x.n}</span>`).join(' ');
+    view.innerHTML = page(`${head('IELTS Listening &amp; Reading', 'Làm đề trong sách Cambridge theo giờ, gõ đáp án vào phiếu 40 ô, rồi dán đáp án từ sách để chấm. Web đếm câu sai theo dạng câu để biết bạn yếu ở đâu.', 'IELTS' + (dI >= 0 ? ' · còn ' + dI + ' ngày tới ngày thi (' + viDate(C.ieltsExamDate(SET)) + ')' : ''))}
+      ${act ? `<div class="banner warn">${I('timer')}<span>Đang dở đề ${C.IELTS_SKILLS[act.skill].label}: ${esc(act.name || '')}.</span><a class="btn sm" href="#/ielts/lam/${act.skill}">Làm tiếp</a></div>` : ''}
+      <div class="grid cols-2">${skillCard('listening')}${skillCard('reading')}</div>
+      <div class="grid cols-2 today-bottom-grid">${ieltsBossHtml(k)}
+        <div class="card card-pad"><b>Hai mục tiêu cần nhớ</b><p class="small muted">Overall 7.5 cần tổng 4 kỹ năng từ 29.0: ví dụ L 8.0 + R 8.0 + W 6.5 + S 6.5. Theo mốc ielts.org, band 8 thường cần khoảng 35/40 câu đúng, band 7 khoảng 30/40.</p><p class="small muted">${esc(ieltsBandNote)}</p></div>
+      </div>
+      ${reviewSectionHtml({
+        items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
+        boxes: C.ieltsReviewBoxes(ie),
+        desc: 'Mỗi câu sai là một mục. Mở lại bài trong sách, làm lại câu đó mà không xem đáp án, rồi gõ đáp án mới. Đúng thì lên hộp, sai thì về hộp 1.',
+        empty: 'Chưa có câu sai cần ôn. Làm một đề rồi chấm là câu sai sẽ vào đây.',
+      })}
+      <div class="section-title">${I('list-checks')}Dạng câu hay sai</div>
+      <div class="card card-pad">${typeRows
+        ? `<table class="ie-table"><thead><tr><th>Dạng câu</th><th>Kỹ năng</th><th>Sai</th><th>Tỉ lệ sai</th></tr></thead><tbody>${typeRows}</tbody></table>`
+        : '<p class="small muted" style="margin:0">Chưa có số liệu. Khi chấm, ghi dạng câu theo đoạn (ví dụ câu 1–6 True/False/Not Given) thì bảng này sẽ hiện.</p>'}
+        ${causeChips ? `<p class="small muted" style="margin-bottom:4px">Nguyên nhân bạn đã chọn:</p><div class="row">${causeChips}</div>` : ''}</div>
+      <div class="section-title">${I('history')}Đề đã làm (${ie.attempts.length})</div>
+      <div class="card">${hist || '<div class="empty small">Chưa làm đề nào.</div>'}</div>`);
+  }
+
+  function viewIeltsRun(skill) {
+    const ie = ieltsState();
+    const sd = C.IELTS_SKILLS[skill];
+    const a = ie.active;
+    if (a && a.skill !== skill) {
+      view.innerHTML = page(`${head('Đang dở một đề ' + C.IELTS_SKILLS[a.skill].label, 'Làm xong hoặc bỏ đề đó rồi mới bắt đầu đề ' + sd.label + '.', 'IELTS')}<div class="card card-pad"><div class="row"><a class="btn primary" href="#/ielts/lam/${a.skill}">${I('play')}Làm tiếp đề ${esc(a.name || '')}</a><button class="btn" data-act="drop">${I('trash-2')}Bỏ đề đang dở</button></div></div>`);
+      view.onclick = e => {
+        if (e.target.closest('[data-act="drop"]') && confirm('Bỏ đề đang dở? Đáp án đã gõ sẽ mất.')) { S.ielts.active = null; save(true); route(); }
+      };
+      return;
+    }
+    if (!a) return ieltsRenderSetup(skill);
+    if (!a.submittedAt) return ieltsRenderSheet(skill);
+    return ieltsRenderKey(skill);
+  }
+
+  function ieltsRenderSetup(skill) {
+    const ie = ieltsState();
+    const sd = C.IELTS_SKILLS[skill];
+    const saved = Object.values(ie.tests).filter(t => t && t.skill === skill);
+    const done = new Set(ie.attempts.filter(x => x.skill === skill).map(x => x.testId));
+    view.innerHTML = page(`${head('Làm đề ' + sd.label, sd.questions + ' câu trong ' + sd.minutes + ' phút. Mở sách Cambridge, bấm Bắt đầu rồi làm như thi thật.' + (skill === 'listening' ? ' Mở file nghe của đề trong Digital Pack hoặc đĩa đi kèm sách.' : ''), 'IELTS')}
+      <div class="card card-pad"><form id="ieSetup" class="form">
+        <label><span>Tên đề <small>ví dụ Cambridge 20 Test 2</small></span><input class="input" name="name" list="ieTests" autocomplete="off" required placeholder="Cambridge 20 Test 2"></label>
+        <datalist id="ieTests">${saved.map(t => `<option value="${esc(t.name)}"></option>`).join('')}</datalist>
+        <p class="small muted" id="ieSetupNote" style="margin:0"></p>
+        <div class="row"><button class="btn primary" type="submit">${I('timer')}Bắt đầu tính giờ (${sd.minutes} phút)</button><a class="btn ghost" href="#/ielts">${I('chevron-left')}Về IELTS</a></div>
+      </form></div>`);
+    const inp = $('#ieSetup input[name="name"]');
+    const note = $('#ieSetupNote');
+    inp.oninput = () => {
+      const id = C.ieltsTestId(skill, inp.value);
+      const t = ie.tests[id];
+      note.textContent = !inp.value.trim() ? ''
+        : (done.has(id) ? 'Bạn đã làm đề này rồi. Làm lại vẫn được, nhưng điểm sẽ cao hơn thật vì đã biết đáp án. ' : '') +
+          (t && Object.keys(t.key || {}).length ? 'Đã có đáp án của đề này, nộp xong web chấm ngay.' : '');
+    };
+    $('#ieSetup').onsubmit = e => {
+      e.preventDefault();
+      const name = inp.value.trim();
+      if (!name) return;
+      S.ielts = Object.assign(ieltsState(), { active: { skill, name, startedAt: Date.now(), answers: {} } });
+      save(true);
+      animateNext = false;
+      ieltsRenderSheet(skill);
+    };
+    inp.focus();
+  }
+
+  function ieltsRenderSheet(skill) {
+    const a = ieltsState().active;
+    const sd = C.IELTS_SKILLS[skill];
+    const limitMs = sd.minutes * 60000;
+    const sections = sd.sections.map(([label, from, to]) => {
+      const cells = [];
+      for (let n = from; n <= to; n++) {
+        cells.push(`<label class="ie-q"><b>${n}</b><input class="input" data-ie-q="${n}" value="${esc(a.answers[n] || '')}" autocomplete="off" spellcheck="false"></label>`);
+      }
+      return `<div class="section-title">${esc(label)} <small class="muted">câu ${from}–${to}</small></div><div class="ie-sheet">${cells.join('')}</div>`;
+    }).join('');
+    view.innerHTML = page(`${head(sd.label + ' · ' + esc(a.name), 'Gõ đáp án như trên phiếu thi. True/False/Not Given gõ tắt T/F/NG cũng được. Đáp án tự lưu khi gõ, tải lại trang không mất.', 'IELTS')}
+      <div class="card card-pad ie-bar"><span class="ie-timer" data-ie-timer></span><span class="small muted" data-ie-filled></span><span style="flex:1"></span><button class="btn primary" data-act="submit">${I('send')}Nộp bài</button><button class="btn ghost" data-act="drop">${I('trash-2')}Bỏ đề</button></div>
+      ${sections}
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="submit">${I('send')}Nộp bài</button></div>`);
+    const timerEl = $('[data-ie-timer]');
+    const filledEl = $('[data-ie-filled]');
+    const paint = () => {
+      const left = limitMs - (Date.now() - a.startedAt);
+      timerEl.textContent = left >= 0 ? 'Còn ' + fmtTime(left) : 'Quá giờ +' + fmtTime(-left);
+      timerEl.classList.toggle('over', left < 0);
+    };
+    const paintFilled = () => {
+      const n = Object.keys(a.answers).filter(q => String(a.answers[q] || '').trim()).length;
+      filledEl.textContent = 'Đã điền ' + n + '/' + sd.questions;
+    };
+    paint(); paintFilled();
+    every(1000, paint);
+    const inputs = $$('[data-ie-q]');
+    inputs.forEach((inp, i) => {
+      inp.onkeydown = e => {
+        if (e.key === 'Enter') { e.preventDefault(); const nx = inputs[i + 1]; if (nx) nx.focus(); }
+      };
+    });
+    view.oninput = e => {
+      const inp = e.target.closest('[data-ie-q]');
+      if (!inp) return;
+      a.answers[inp.dataset.ieQ] = inp.value;
+      paintFilled();
+      save();
+    };
+    view.onclick = e => {
+      if (e.target.closest('[data-act="drop"]')) {
+        if (!confirm('Bỏ đề này? Đáp án đã gõ sẽ mất.')) return;
+        S.ielts.active = null; save(true); location.hash = '#/ielts';
+        return;
+      }
+      if (e.target.closest('[data-act="submit"]')) {
+        const blank = sd.questions - Object.keys(a.answers).filter(q => String(a.answers[q] || '').trim()).length;
+        if (blank > 0 && !confirm('Còn ' + blank + ' câu bỏ trống. Nộp luôn?')) return;
+        a.submittedAt = Date.now();
+        a.seconds = Math.round((a.submittedAt - a.startedAt) / 1000);
+        save(true);
+        animateNext = false;
+        ieltsRenderKey(skill);
+      }
+    };
+  }
+
+  function ieltsRenderKey(skill) {
+    const ie = ieltsState();
+    const a = ie.active;
+    const sd = C.IELTS_SKILLS[skill];
+    const saved = ie.tests[C.ieltsTestId(skill, a.name)] || null;
+    const types = C.IELTS_TYPES[skill];
+    const startRanges = saved && Object.keys(saved.types || {}).length
+      ? C.ieltsRangesFromTypes(saved.types)
+      : sd.sections.map(s => ({ from: s[1], to: s[2], type: '' }));
+    const rowHtml = r => `<div class="ie-range" data-ie-range><input class="input" type="number" min="1" max="40" data-f="from" value="${esc(r.from)}" aria-label="Từ câu"><span>–</span><input class="input" type="number" min="1" max="40" data-f="to" value="${esc(r.to)}" aria-label="Đến câu"><select class="input" data-f="type" aria-label="Dạng câu"><option value="">Chọn dạng câu</option>${types.map(t => `<option value="${t.id}"${t.id === r.type ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select><button type="button" class="btn ghost sm" data-act="del-range" title="Xóa dòng">${I('x')}</button></div>`;
+    const used = Math.round((a.seconds || 0) * 1000);
+    view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name), 'Làm trong ' + fmtTime(used) + (used > sd.minutes * 60000 ? ' (quá giờ)' : '') + '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án.', 'IELTS')}
+      <div class="card card-pad"><form id="ieKey" class="form">
+        <label><span>Đáp án trong sách <small>mỗi dòng một câu: 1 A · 2 NOT GIVEN · 3 (the) river/stream. Dấu / ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc.</small></span>
+          <textarea class="input" name="key" rows="12" spellcheck="false" placeholder="1 A&#10;2 NOT GIVEN&#10;3 (the) river/stream">${esc(saved ? C.ieltsKeyText(saved.key) : '')}</textarea></label>
+        <p class="small muted" data-ie-keyinfo style="margin:0"></p>
+        <div><span class="small"><b>Dạng câu theo đoạn</b> <span class="muted">(không bắt buộc, có thì web thống kê bạn yếu dạng nào)</span></span>
+          <div data-ie-ranges>${startRanges.map(rowHtml).join('')}</div>
+          <button type="button" class="btn ghost sm" data-act="add-range">${I('plus')}Thêm dòng</button></div>
+        <label><span>Band theo bảng quy đổi trong sách <small>không bắt buộc, ví dụ 6.5</small></span><input class="input" name="bookBand" type="number" min="0" max="9" step="0.5" style="max-width:120px"></label>
+        <div class="row"><button class="btn primary" type="submit">${I('check')}Chấm bài</button><button class="btn ghost" type="button" data-act="back">${I('chevron-left')}Sửa đáp án đã gõ</button></div>
+      </form></div>`);
+    const ta = $('#ieKey textarea[name="key"]');
+    const info = $('[data-ie-keyinfo]');
+    const paintInfo = () => {
+      const p = C.ieltsParseKey(ta.value);
+      info.textContent = p.count ? ('Đọc được ' + p.count + '/' + sd.questions + ' câu' + (p.bad.length ? ' · không đọc được: ' + p.bad.slice(0, 3).join(' | ') + (p.bad.length > 3 ? ' …' : '') : '')) : '';
+    };
+    ta.oninput = paintInfo;
+    paintInfo();
+    view.onclick = e => {
+      if (e.target.closest('[data-act="add-range"]')) {
+        $('[data-ie-ranges]').insertAdjacentHTML('beforeend', rowHtml({ from: '', to: '', type: '' }));
+        return;
+      }
+      const del = e.target.closest('[data-act="del-range"]');
+      if (del) { del.closest('[data-ie-range]').remove(); return; }
+      if (e.target.closest('[data-act="back"]')) {
+        delete a.submittedAt;
+        save(true);
+        animateNext = false;
+        ieltsRenderSheet(skill);
+      }
+    };
+    $('#ieKey').onsubmit = e => {
+      e.preventDefault();
+      const p = C.ieltsParseKey(ta.value);
+      if (!p.count) { toast('Chưa đọc được đáp án nào. Mỗi dòng ghi số câu rồi đáp án, ví dụ "1 A".', 'bad'); ta.focus(); return; }
+      if (p.count < sd.questions && !confirm('Mới có ' + p.count + '/' + sd.questions + ' câu đáp án. Web chỉ chấm các câu này và không quy đổi band. Chấm luôn?')) return;
+      const ranges = $$('[data-ie-range]').map(row => ({
+        from: row.querySelector('[data-f="from"]').value,
+        to: row.querySelector('[data-f="to"]').value,
+        type: row.querySelector('[data-f="type"]').value,
+      }));
+      const bb = $('#ieKey input[name="bookBand"]').value;
+      if (bb !== '' && !C.ieltsIsBand(bb)) { toast('Band trong sách phải từ 0 đến 9, bước 0.5.', 'bad'); return; }
+      const r = C.ieltsRecordAttempt(ieltsState(), {
+        skill, name: a.name, answers: a.answers, key: p.key, types: C.ieltsTypesFromRanges(ranges, skill),
+        bookBand: bb === '' ? null : bb, seconds: a.seconds, t: Date.now(), day: today(),
+      });
+      S.ielts = r.ielts;
+      progress('ielts', 1);
+      save(true);
+      location.hash = '#/ielts/bai/' + encodeURIComponent(r.attempt.id);
+    };
+  }
+
+  function viewIeltsAttempt(id) {
+    const ie = ieltsState();
+    const a = ie.attempts.find(x => x.id === id);
+    if (!a) {
+      view.innerHTML = page(`${head('Không tìm thấy bài', 'Bài này không có trong dữ liệu.', 'IELTS')}<div class="card card-pad"><a class="btn primary" href="#/ielts">Về IELTS</a></div>`);
+      return;
+    }
+    const sd = C.IELTS_SKILLS[a.skill];
+    const est = a.band;
+    const bandHtml = a.total < sd.questions
+      ? `<div class="v">—</div><div class="s">Chưa đủ ${sd.questions} câu đáp án nên chưa quy đổi band</div>`
+      : a.bookBand !== null && a.bookBand !== undefined
+        ? `<div class="v">${C.ieltsBandText(a.bookBand)}</div><div class="s">theo bảng trong sách · ước tính ielts.org ${est === null ? 'dưới 5.0' : C.ieltsBandText(est)}</div>`
+        : `<div class="v">${est === null ? '&lt; 5.0' : C.ieltsBandText(est)}</div><div class="s">ước tính theo mốc ielts.org</div>`;
+    const over = a.seconds > sd.minutes * 60;
+    const causes = C.ieltsCausesFor(a.skill);
+    const wrongRows = (a.wrong || []).map(w => `<div class="list-row ie-wrong">
+        <div class="title"><b>Câu ${w.n} <span class="muted small">· ${esc(ieltsSectionOf(a.skill, w.n))} · ${esc(C.ieltsTypeLabel(a.skill, w.type))}</span></b>
+          <div class="ie-ans">Bạn ghi: <strong>${w.given ? esc(w.given) : '(bỏ trống)'}</strong> · Đáp án: <strong class="ok">${esc(w.key)}</strong></div>
+          <div class="row ie-causes">${causes.map(c => `<button type="button" class="chip${w.cause === c.id ? ' active' : ''}" data-cause="${c.id}" data-n="${w.n}">${esc(c.label)}</button>`).join('')}</div>
+        </div></div>`).join('');
+    view.innerHTML = page(`${head(esc(a.name), sd.label + ' · ' + viDate(a.day), 'IELTS')}
+      <div class="grid cols-3">
+        <div class="card stat-mini"><div class="k">${I('check')}Câu đúng</div><div class="v">${a.raw} <small>/ ${a.total}</small></div><div class="s">${(a.wrong || []).length} câu sai hoặc bỏ trống</div></div>
+        <div class="card stat-mini"><div class="k">${I('gauge')}Band</div>${bandHtml}</div>
+        <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - sd.minutes * 60) * 1000) + ' so với ' + sd.minutes + ' phút' : 'trong ' + sd.minutes + ' phút'}</div></div>
+      </div>
+      <div class="section-title">${I('circle-x')}Câu sai (${(a.wrong || []).length})</div>
+      <p class="small muted">Chọn nguyên nhân cho từng câu (1 chạm, bấm lại để bỏ). Sau vài đề web sẽ thấy bạn hay mất điểm vì đâu. Các câu này đã vào mục Ôn tập.</p>
+      <div class="card">${wrongRows || '<div class="empty small">Không sai câu nào.</div>'}</div>
+      <p class="small muted">${esc(ieltsBandNote)}</p>
+      <div class="row"><a class="btn primary" href="#/ielts">${I('chevron-left')}Về IELTS</a><a class="btn" href="#/ielts/lam/${a.skill}">${I('play')}Làm đề ${sd.label} khác</a>${C.ieltsReviewList(ie, today()).length ? `<a class="btn" href="#/ielts/on">${I('rotate-ccw')}Ôn câu sai</a>` : ''}</div>`);
+    view.onclick = e => {
+      const b = e.target.closest('[data-cause]');
+      if (!b) return;
+      S.ielts = C.ieltsSetCause(S.ielts, a.id, Number(b.dataset.n), b.dataset.cause);
+      save();
+      const y = window.scrollY;
+      animateNext = false;
+      viewIeltsAttempt(id);
+      window.scrollTo(0, y);
+    };
+  }
+
+  function viewIeltsReview() {
+    const k = today();
+    const ie = ieltsState();
+    const list = C.ieltsReviewList(ie, k);
+    const want = routeQuery().get('id');
+    const item = (want && list.find(x => x.id === want)) || list[0];
+    if (!item) {
+      view.innerHTML = page(`${head('Ôn câu sai IELTS', 'Hôm nay không còn câu sai nào cần ôn.', 'IELTS')}<div class="card card-pad"><a class="btn primary" href="#/ielts">${I('chevron-left')}Về IELTS</a></div>`);
+      return;
+    }
+    const where = ieltsSectionOf(item.skill, item.n);
+    view.innerHTML = page(`${head('Ôn câu sai · ' + esc(item.name), C.IELTS_SKILLS[item.skill].label + ' · ' + esc(C.ieltsTypeLabel(item.skill, item.type)) + ' · còn ' + list.length + ' câu cần ôn', 'IELTS · Ôn tập')}
+      <div class="card card-pad"><form id="ieRev" class="form">
+        <p style="margin-top:0">Mở lại <b>${esc(where)}</b> của <b>${esc(item.name)}</b> trong sách và làm lại <b>câu ${item.n}</b> mà không xem đáp án.${item.skill === 'listening' ? ' Nghe lại đoạn đó, có thể bật transcript sau khi đã trả lời.' : ' Tìm câu trong bài chứa thông tin rồi mới trả lời.'}</p>
+        <label><span>Đáp án của bạn</span><input class="input" name="ans" autocomplete="off" spellcheck="false"></label>
+        <div class="row"><button class="btn primary" type="submit">${I('check')}Kiểm tra</button><a class="btn ghost" href="#/ielts">${I('chevron-left')}Về IELTS</a></div>
+      </form><div data-ie-rev-result></div></div>`);
+    const inp = $('#ieRev input[name="ans"]');
+    inp.focus();
+    $('#ieRev').onsubmit = e => {
+      e.preventDefault();
+      if (!inp.value.trim()) { inp.focus(); return; }
+      const ok = C.ieltsAnswerOk(inp.value, item.key);
+      S.ielts = C.ieltsReviewRecord(S.ielts, item.id, ok, k);
+      progress('on_tap', 1);   // mỗi câu ôn tính 1 mục cho bước Ôn tập trong kế hoạch (progress tự lưu)
+      const rest = C.ieltsReviewList(S.ielts, k).length;
+      $('#ieRev').querySelectorAll('input,button').forEach(x => { x.disabled = true; });
+      $('[data-ie-rev-result]').innerHTML = `<div class="banner ${ok ? 'ok' : 'bad'}" style="margin-top:12px">${I(ok ? 'check' : 'circle-x')}<span>${ok ? 'Đúng rồi. Câu này lên hộp và sẽ hỏi lại sau.' : 'Chưa đúng. Câu này về hộp 1, mai hỏi lại.'} Đáp án: <b>${esc(item.key)}</b> · lần đầu bạn ghi: ${item.given ? esc(item.given) : '(bỏ trống)'}</span></div>
+        <div class="row" style="margin-top:8px">${rest ? `<a class="btn primary" href="#/ielts/on">${I('rotate-ccw')}Câu tiếp theo (${rest})</a>` : ''}<a class="btn" href="#/ielts">Về IELTS</a></div>`;
+    };
+  }
+
   function viewComingSoon(title, slug) {
     const gp = slug === 'ngu-phap' && S && S.studyPlan ? (S.studyPlan.grammarPriority || []) : [];
     const list = gp.length
@@ -2257,13 +2603,14 @@
   }, 1000);
 
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
-  const PLAN_GROUP_LABEL = { toeic: 'TOEIC', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };
+  const PLAN_GROUP_LABEL = { toeic: 'IELTS', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };   // nhóm 'toeic' giữ id cũ, từ 16/12/2026 là tiếng Anh cho IELTS
   // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
   const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], cppAlgo: ['Thuật toán C++', '#/thuat-toan'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
   // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA → Thuật toán C++ → React Native → Luồng dự án), hết thì về Hôm nay.
   function resolveReviewNext() {
     const k = today();
     const rc = C.planReviewCounts(buildPlanCtx(k), k);
+    if (rc.ielts > 0) return '#/ielts/on';
     if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
       const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
       if (first) return first.type === 'exercise' ? '#/kotlin/on/' + encodeURIComponent(first.id) : '#/kotlin/bai/' + encodeURIComponent(first.lessonId) + '?focus=quiz';
@@ -2541,7 +2888,7 @@
     const st = C.streakNow(S.streak, k);
     const vs = C.vocabStats(V, k);
     const toe = C.toeicReadiness(V, S.attempts);
-    const dT = C.diffDays(k, SET.toeicDate);
+    const dT = C.diffDays(k, C.toeicExamDate(SET, null, k));
     const hr = new Date().getHours();
     const hello = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
     const dateEyebrow = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
@@ -2727,13 +3074,7 @@
       ${renderStudyPlanCollapsible()}
 
       <div class="grid cols-2 today-bottom-grid">
-        <div class="card boss boss-mini">
-          <div class="boss-head"><b>Boss TOEIC S&amp;W</b>${dT >= 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : '<span class="badge soft">đã qua ngày thi</span>'}</div>
-          <div class="hpbar"><i style="width:${toe.pct}%"></i><span>Sẵn sàng ${toe.pct}%</span></div>
-          <div class="small muted">Từ thuộc ${Math.round(toe.parts.vocab * 100)}% · Speaking ${toe.sp}/30 · Writing ${toe.wr}/20</div>
-          ${renderToeicTargetLine('all')}
-          <div class="row" style="margin-top:auto;padding-top:4px"><a class="btn sm" href="#/speaking">${I('mic')}Speaking</a><a class="btn sm" href="#/writing">${I('pen-line')}Writing</a><a class="btn sm" href="#/thi-thu">${I('gauge')}Thi thử</a></div>
-        </div>
+        ${ieltsBossHtml(k)}
         ${rmMiniHtml}
       </div>`);
 
@@ -8334,7 +8675,7 @@
     if (bufferKinds.length) api('/buffer/warm', 'POST', { kinds: bufferKinds }).catch(() => {});
     const k = today();
     const toe = C.toeicReadiness(V, S.attempts);
-    const dT = C.diffDays(k, SET.toeicDate);
+    const dT = C.diffDays(k, C.toeicExamDate(SET, null, k));
     const recent = S.attempts.filter(a => (
       mode === 'speaking' ? String(a.kind).startsWith('s_') : mode === 'writing' ? String(a.kind).startsWith('w_') : true
     )).slice(-6).reverse();
@@ -8374,7 +8715,7 @@
     const imgAllCount = (IMAGES.images || []).length;
     const imgSpeakCount = (IMAGES.images || []).filter(x => x && x.speak).length;
 
-    const timeNote = dT >= 0 ? `Thi ngày ${viDate(SET.toeicDate)}, còn ${dT} ngày.` : `Ngày thi dự kiến ${viDate(SET.toeicDate)}.`;
+    const timeNote = dT > 0 ? `Thi ngày ${viDate(C.toeicExamDate(SET, null, k))}, còn ${dT} ngày.` : `Đã thi ngày ${viDate(C.toeicExamDate(SET, null, k))}. Các bài TOEIC vẫn để đây cho bạn xem lại.`;
     const pageTitle = mode === 'speaking' ? 'TOEIC Speaking' : mode === 'writing' ? 'TOEIC Writing' : 'TOEIC Speaking & Writing';
     const pageDesc = mode === 'speaking'
       ? `${timeNote} Đủ 5 dạng Speaking (11 câu như thi thật). Q3–4 dùng bộ ảnh sẵn trên máy; các dạng còn lại AI soạn đề mới mỗi lần.`
@@ -8402,8 +8743,8 @@
     });
 
     const bossHtml = mode === 'all'
-      ? `<div class="card boss"><div class="boss-head"><b>Boss TOEIC S&amp;W</b>${dT >= 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : ''}</div><div class="hpbar"><i style="width:${toe.pct}%"></i><span>Sẵn sàng ${toe.pct}%</span></div><div class="small muted">Speaking ${toe.sp}/30 bài · Writing ${toe.wr}/20 bài · từ thuộc ${Math.round(toe.parts.vocab * 100)}%</div>${renderToeicTargetLine('all')}<div class="row"><a class="btn sm primary" href="#/thi-thu">${I('gauge')}Thi thử đầy đủ</a></div></div>`
-      : `<div class="card boss boss-mini"><div class="boss-head"><b>Boss TOEIC S&amp;W</b><span class="small muted">Sẵn sàng ${toe.pct}% · ${mode === 'speaking' ? 'Speaking ' + toe.sp + '/30 bài' : 'Writing ' + toe.wr + '/20 bài'}</span>${dT >= 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : ''}</div><div class="progress thin"><i style="width:${toe.pct}%"></i></div>${renderToeicTargetLine(mode)}<div class="row"><a class="btn sm" href="#/thi-thu">${I('gauge')}Thi thử ${mode === 'speaking' ? 'Speaking' : 'Writing'} đầy đủ</a></div></div>`;
+      ? `<div class="card boss"><div class="boss-head"><b>Boss TOEIC S&amp;W</b>${dT > 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : '<span class="badge soft">đã thi</span>'}</div><div class="hpbar"><i style="width:${toe.pct}%"></i><span>Sẵn sàng ${toe.pct}%</span></div><div class="small muted">Speaking ${toe.sp}/30 bài · Writing ${toe.wr}/20 bài · từ thuộc ${Math.round(toe.parts.vocab * 100)}%</div>${renderToeicTargetLine('all')}<div class="row"><a class="btn sm primary" href="#/thi-thu">${I('gauge')}Thi thử đầy đủ</a></div></div>`
+      : `<div class="card boss boss-mini"><div class="boss-head"><b>Boss TOEIC S&amp;W</b><span class="small muted">Sẵn sàng ${toe.pct}% · ${mode === 'speaking' ? 'Speaking ' + toe.sp + '/30 bài' : 'Writing ' + toe.wr + '/20 bài'}</span>${dT > 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : '<span class="badge soft">đã thi</span>'}</div><div class="progress thin"><i style="width:${toe.pct}%"></i></div>${renderToeicTargetLine(mode)}<div class="row"><a class="btn sm" href="#/thi-thu">${I('gauge')}Thi thử ${mode === 'speaking' ? 'Speaking' : 'Writing'} đầy đủ</a></div></div>`;
 
     const paraMap = (S && S.paraphrase && typeof S.paraphrase === 'object') ? S.paraphrase : {};
     const paraDone = C.PARAPHRASE_TECHNIQUES.filter(t => paraMap[t.id] && paraMap[t.id].box).length;
@@ -22604,7 +22945,8 @@
 
     view.innerHTML = page(`${head('Cài đặt', 'Ngày thi, mục tiêu, track nhiệm vụ hằng ngày và nguồn AI.', 'Khác')}
       <div class="card card-pad"><form id="setForm" class="form">
-        <label><span>Ngày thi TOEIC</span><input class="input" type="date" name="toeicDate" value="${esc(SET.toeicDate)}"></label>
+        <label><span>Ngày thi IELTS Academic <small>dự kiến, mặc định 31/12/2027 · đích overall ${C.ieltsBandText(C.IELTS_TARGET.overall)} (L/R ${C.ieltsBandText(C.IELTS_TARGET.listening)}, W/S ${C.ieltsBandText(C.IELTS_TARGET.writing)})</small></span><input class="input" type="date" name="ieltsDate" value="${esc(C.ieltsExamDate(SET))}"></label>
+        <p class="small muted" style="margin:0">TOEIC Speaking &amp; Writing đã thi ngày ${viDate(C.TOEIC_EXAM_DAY)}. Mục tiêu TOEIC bên dưới giữ để xem lại các bài cũ.</p>
         <div class="grid cols-2">
           <label><span>Mục tiêu TOEIC Speaking <small>thang 0–200, bội số 10 (mặc định 130)</small></span><input class="input" type="number" min="0" max="200" step="10" name="toeicTargetSpeaking" value="${esc(toeicTarget.speaking)}"></label>
           <label><span>Mục tiêu TOEIC Writing <small>thang 0–200, bội số 10 (mặc định 130)</small></span><input class="input" type="number" min="0" max="200" step="10" name="toeicTargetWriting" value="${esc(toeicTarget.writing)}"></label>

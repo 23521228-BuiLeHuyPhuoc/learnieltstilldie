@@ -62,7 +62,8 @@ const DEFAULT_SETTINGS = {
   modelFix: FIX_MODEL,
   fixBranch: 'tram-hoc-mvp',
   fixDir: '',
-  toeicDate: '2026-12-25',
+  toeicDate: Core.TOEIC_EXAM_DAY,   // đã thi TOEIC S&W ngày 16/12/2026
+  ieltsDate: Core.IELTS_DEFAULT_DATE,   // ngày thi IELTS Academic dự kiến (đích 7.5), sửa trong Cài đặt
   toeicTarget: Core.normalizeToeicTarget(null),
   thesisDate: '2026-12-31',
   thesisTargetHours: 40,
@@ -771,6 +772,7 @@ async function api(req, res, pathname, query) {
       else if (k === 'roadmapProjects') next.roadmapProjects = sanitizeRoadmapProjects(b.roadmapProjects);
       else if (k === 'projectDirs') next.projectDirs = Proj.normalizeProjectDirs(b.projectDirs, next.projectDir, next.projectFiles);
       else if (k === 'toeicTarget') next.toeicTarget = Core.normalizeToeicTarget(b.toeicTarget);
+      else if (k === 'ieltsDate') next.ieltsDate = Core.ieltsExamDate({ ieltsDate: b.ieltsDate });
       else if (typeof DEFAULT_SETTINGS[k] === 'boolean') next[k] = b[k] === true || b[k] === 'true' || b[k] === '1' || b[k] === 'on';
       else next[k] = typeof DEFAULT_SETTINGS[k] === 'number' ? Number(b[k]) : String(b[k]);
     });

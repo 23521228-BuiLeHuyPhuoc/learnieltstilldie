@@ -118,7 +118,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     settings: baseSettings,
   });
   // planV 3: Phỏng vấn và DSA là bước riêng mỗi ngày; chưa tới ngày project nên không có bước 'job'; chưa có mục cũ nên chưa có Ôn tập
-  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'speaking', 'writing', 'thesis', 'kotlin', 'job-iv', 'job-dsa']);
+  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'ielts', 'speaking', 'writing', 'thesis', 'kotlin', 'job-iv', 'job-dsa']);
   const byId = Object.fromEntries(plan1.map(s => [s.id, s]));
   // planV 4: ôn được dùng tới 30 phút (180 lượt), còn lại dành cho từ mới
   assert.strictEqual(byId.review.target, 134);
@@ -166,7 +166,13 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   // planSummary: tổng phút học không tính khóa luận
   const sum1 = C.planSummary(plan1);
-  assert.strictEqual(sum1.totalSteps, 9);
+  assert.strictEqual(sum1.totalSteps, 10);
+  // Bước IELTS (16/12/2026): 1 đề, chưa có điểm Reading nên gợi ý Reading, 60 + 10 phút
+  assert.strictEqual(byId.ielts.kind, 'ielts');
+  assert.strictEqual(byId.ielts.href, '#/ielts/tiep-theo');
+  assert.strictEqual(byId.ielts.suggestedKind, 'reading');
+  assert.strictEqual(byId.ielts.minutes, 70);
+  assert.ok(byId.ielts.detail.includes('chưa có điểm Reading'), byId.ielts.detail);
   assert.strictEqual(sum1.doneSteps, 0);
   assert.strictEqual(sum1.thesisSessions, 2);
   assert.strictEqual(sum1.studyMinutes, plan1.filter(s => s.group !== 'thesis').reduce((a, s) => a + s.minutes, 0));
@@ -2653,7 +2659,7 @@ t('kế hoạch ngày planV 3: bước Ôn tập đếm mục cũ đến hạn/c
   };
   const ctx = { vocab: [], state, settings: { toeicDate: '2026-12-25', enabledTracks: C.DEFAULT_ENABLED_TRACKS }, today: k };
   const rc = C.planReviewCounts(ctx, k);
-  assert.deepStrictEqual(rc, { interview: 2, dsa: 2, kotlin: 1, cppAlgo: 0, toeic: 0, rn: 0, flows: 0, total: 5 });
+  assert.deepStrictEqual(rc, { interview: 2, dsa: 2, kotlin: 1, cppAlgo: 0, toeic: 0, rn: 0, flows: 0, ielts: 0, total: 5 });
   const plan = C.dailyPlan(k, ctx);
   const ot = plan.find(s => s.id === 'on_tap');
   assert.ok(ot, 'phải có bước Ôn tập');
