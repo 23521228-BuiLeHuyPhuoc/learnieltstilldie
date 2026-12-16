@@ -14,7 +14,7 @@
     "Đảo ngữ / nhấn mạnh",
     "Phân biệt từ",
     "Lỗi thường gặp",
-    "TOEIC S&W"
+    "IELTS Academic"
   ],
   "topics": [
     {
@@ -1243,7 +1243,7 @@
       "title": "Danh từ số ít, số nhiều & quy tắc bất quy tắc",
       "rule": "N đếm được số ít phải có từ hạn định (a/the/this/my) | N số nhiều: +s/es, y->ies, f/fe->ves, bất quy tắc (child->children, person->people, criterion->criteria, datum->data)",
       "example": "Every employee needs a badge. / Many companies updated their policies for remote workers.",
-      "note": "Lỗi rất hay gặp ở TOEIC Writing: để danh từ đếm được số ít đứng trơ không có mạo từ hoặc không thêm -s khi nói chung (Sai: 'Company should train employee' -> Đúng: 'Companies should train employees').",
+      "note": "Lỗi rất hay gặp ở IELTS Writing: để danh từ đếm được số ít đứng trơ không có mạo từ hoặc không thêm -s khi nói chung (Sai: 'Company should train employee' -> Đúng: 'Companies should train employees').",
       "level": null,
       "source": "bo-sung"
     },
@@ -1309,8 +1309,8 @@
     },
     {
       "id": "bo-sung-cum-tu-neu-y-kien",
-      "group": "TOEIC S&W",
-      "title": "Cụm từ nêu ý kiến & lập luận (TOEIC Speaking Q11 & Writing Q8)",
+      "group": "IELTS Academic",
+      "title": "Nêu quan điểm và lập luận trong Writing Task 2 và Speaking Part 3",
       "rule": "Nêu quan điểm: In my opinion / From my perspective / I strongly believe that... | Đưa lý do: First of all / Another key reason is that... | Đưa ví dụ: For instance / Take ... as an example",
       "example": "From my perspective, flexible working hours improve productivity. For instance, employees can avoid rush-hour traffic and focus better.",
       "note": "Tránh lặp mãi 'I think...' ở mọi đoạn. Sau 'In my opinion,' cần dấu phẩy và đi thẳng vào mệnh đề chính (không viết 'In my opinion, I think...').",
@@ -1319,31 +1319,31 @@
     },
     {
       "id": "bo-sung-de-nghi-yeu-cau-email",
-      "group": "TOEIC S&W",
-      "title": "Câu đề nghị, yêu cầu & hỏi thông tin lịch sự trong email (TOEIC Writing Q6–7)",
-      "rule": "Yêu cầu: Could you please + V1...? / Would you mind + V-ing...? | Hỏi thông tin: I would like to know if/whether + S + V | Đề xuất: I suggest + V-ing / Why don't we + V1...? | Kết thư: I look forward to hearing from you.",
-      "example": "Could you please send me the updated schedule by Thursday? Also, I suggest holding a brief call to confirm the details.",
-      "note": "Dùng giọng điệu chuyên nghiệp, lịch sự trong email công sở; tránh câu mệnh lệnh cụt lủn ('Send me the file'). Đảm bảo trả lời đủ mọi yêu cầu trong đề bài.",
+      "group": "IELTS Academic",
+      "title": "Câu hỏi gián tiếp và lời đề nghị lịch sự",
+      "rule": "Could you please + động từ nguyên mẫu? | Would you mind + V-ing? | Could you tell me + từ để hỏi + chủ ngữ + động từ?",
+      "example": "Could you tell me how often the shuttle runs? Would you mind explaining the route again?",
+      "note": "Sau Could you tell me, dùng trật tự câu kể. Viết “how often the shuttle runs”, tránh đảo thành “how often does the shuttle run”.",
       "level": null,
       "source": "bo-sung"
     },
     {
       "id": "bo-sung-cau-truc-mo-ta-tranh",
-      "group": "TOEIC S&W",
-      "title": "Cấu trúc mô tả tranh (TOEIC Speaking Q3–4 & Writing Q1–5)",
-      "rule": "Toàn cảnh: This photo shows... / The scene takes place in... | Hành động: S + am/is/are + V-ing | Vị trí: In the foreground / background, on the left/right, next to | Suy đoán nhẹ: They appear to be + V-ing / It looks like...",
-      "example": "This picture was taken in a bright office. In the foreground, two colleagues are reviewing a document on a laptop while another person is standing near the whiteboard.",
-      "note": "Luôn dùng thì hiện tại tiếp diễn (is/are + V-ing) để tả hành động đang diễn ra trong ảnh, và 'There is/are + N + cụm giới từ' để tả đồ vật hoặc bối cảnh.",
+      "group": "IELTS Academic",
+      "title": "Mô tả vị trí và thay đổi trên bản đồ trong Writing Task 1",
+      "rule": "Vị trí: to the north of, next to, opposite | Thay đổi: was replaced by, was converted into | Kế hoạch: is expected to be built",
+      "example": "The old car park to the east of the library was converted into a garden. A cycle path now runs along its southern edge.",
+      "note": "Đọc mốc thời gian trên từng bản đồ để chọn thì. Mô tả thay đổi nhìn thấy được và tránh đoán nguyên nhân.",
       "level": null,
       "source": "bo-sung"
     },
     {
       "id": "bo-sung-bo-cuc-bai-luan-bai-noi",
-      "group": "TOEIC S&W",
-      "title": "Bố cục bài luận & bài nói nêu ý kiến (TOEIC Writing Q8 & Speaking Q11)",
+      "group": "IELTS Academic",
+      "title": "Phát triển lập luận trong Writing Task 2 và Speaking Part 3",
       "rule": "Mở bài: Nêu rõ lập trường ngay từ đầu | Thân bài (2 ý): Câu chủ đề (Topic sentence) -> Giải thích (Why) -> Ví dụ cụ thể (Example) | Nhượng bộ: While some argue that..., I believe... | Kết bài: In conclusion / To sum up, nhắc lại quan điểm",
       "example": "While working in an office encourages quick discussions, I believe remote work offers greater overall benefits. First, it saves commuting time...",
-      "note": "Với Writing Q8 (khoảng 300 từ), 2 đoạn thân bài phát triển sâu kèm ví dụ thực tế hiệu quả hơn nhiều đoạn ngắn rời rạc. Với Speaking Q11 (60 giây), chốt ý kiến trong 10 giây đầu rồi nêu 2 lý do rõ ràng.",
+      "note": "Trong bài luận nêu quan điểm, mỗi đoạn thân bài nên phát triển một ý bằng lý do và ví dụ cụ thể. Khi nói, trả lời trực tiếp rồi giải thích hoặc đưa ví dụ.",
       "level": null,
       "source": "bo-sung"
     }

@@ -96,7 +96,7 @@ t('ieltsTestId: bỏ dấu, gộp ký tự lạ, tách theo kỹ năng', () => {
 });
 
 t('normalizeIelts: dữ liệu hỏng thành khung rỗng, bỏ lượt lỗi, giữ lượt đang làm hợp lệ', () => {
-  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null });
+  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null, writing: [], speaking: [], wsReview: {}, wDraft: null, sSet: null });
   const n = C.normalizeIelts({ tests: [], attempts: [null, { id: 'a', skill: 'reading' }, { id: 'b', skill: 'writing' }], review: 'x', active: { skill: 'listening', answers: 3 } });
   assert.deepStrictEqual(n.tests, {});
   assert.deepStrictEqual(n.attempts.map(a => a.id), ['a']);
@@ -160,18 +160,18 @@ t('ieltsStats: lượt mới nhất mỗi kỹ năng, tỉ lệ sai theo dạng 
 
 t('ieltsReadiness & ieltsNextSkill: chưa đo Reading thì làm Reading trước; đều có thì kỹ năng xa đích hơn', () => {
   assert.strictEqual(C.ieltsNextSkill(null), 'reading');
-  assert.deepStrictEqual(C.ieltsReadiness(null), { pct: 0, bands: { listening: null, reading: null }, count: { listening: 0, reading: 0 } });
+  assert.deepStrictEqual(C.ieltsReadiness(null), { pct: 0, bands: { listening: null, reading: null, writing: null, speaking: null }, count: { listening: 0, reading: 0, writing: 0, speaking: 0 }, overall: null });
   let ie = C.ieltsRecordAttempt(null, { skill: 'listening', name: 'L1', answers: ans(24), key: key40, id: 'l1', t: 1 }).ielts;
   assert.strictEqual(C.ieltsNextSkill(ie), 'reading');
   ie = C.ieltsRecordAttempt(ie, { skill: 'reading', name: 'R1', answers: ans(30), key: key40, id: 'r1', t: 2 }).ielts;
   assert.strictEqual(C.ieltsNextSkill(ie), 'listening');                  // L 6.0 xa đích 8.0 hơn R 7.0
   const rd = C.ieltsReadiness(ie);
-  assert.deepStrictEqual(rd.bands, { listening: 6, reading: 7 });
-  assert.strictEqual(rd.pct, 63);                                         // (2/4 + 3/4) / 2
+  assert.deepStrictEqual(rd.bands, { listening: 6, reading: 7, writing: null, speaking: null });
+  assert.strictEqual(rd.pct, 31);                                         // (2/4 + 3/4) / 4 kỹ năng
   ie = C.ieltsRecordAttempt(ie, { skill: 'listening', name: 'L2', answers: ans(30), key: key40, id: 'l2', t: 3 }).ielts;
   assert.strictEqual(C.ieltsNextSkill(ie), 'reading');                    // hòa 7.0 và 7.0 → kỹ năng làm lâu hơn
   ie = C.ieltsRecordAttempt(ie, { skill: 'listening', name: 'L3', answers: ans(40), key: key40, id: 'l3', t: 4 }).ielts;
-  assert.strictEqual(C.ieltsReadiness(ie).pct, 88);                       // L 8.0 chạm đích, R 7.0
+  assert.strictEqual(C.ieltsReadiness(ie).pct, 44);                       // L 8.0 chạm đích, R 7.0, chưa có W/S
 });
 
 t('Ôn tập IELTS: câu sai vào danh sách, làm lại đúng lên hộp, ôn hôm nay không hiện lại, tới hạn thì hiện lại', () => {
@@ -193,28 +193,21 @@ t('Ôn tập IELTS: câu sai vào danh sách, làm lại đúng lên hộp, ôn 
   assert.deepStrictEqual(C.ieltsReviewBoxes(ie), [0, 1, 0, 1, 0, 0]);
 });
 
-t('Kế hoạch ngày: bước IELTS khi track bật và chưa qua ngày thi; TOEIC Speaking/Writing dừng sau 16/12', () => {
-  const base = { vocab: [], state: { attempts: [], thesis: [], grammar: {}, ielts: null }, grammarTopics: [], settings: { toeicDate: '2026-12-25', ieltsDate: '2027-12-31', enabledTracks: C.DEFAULT_ENABLED_TRACKS } };
+t('Kế hoạch ngày: bước IELTS L/R khi track bật và chưa qua ngày thi; không còn bước TOEIC', () => {
+  const base = { vocab: [], state: { attempts: [], thesis: [], grammar: {}, ielts: null }, grammarTopics: [], settings: { ieltsDate: '2027-12-31', enabledTracks: C.DEFAULT_ENABLED_TRACKS } };
   const plan17 = C.dailyPlan('2026-12-17', base);
   const ie = plan17.find(s => s.id === 'ielts');
   assert.ok(ie, 'thiếu bước IELTS');
   assert.strictEqual(ie.target, 1);
-  assert.ok(!plan17.some(s => s.id === 'speaking' || s.id === 'writing'), 'sau 16/12 không còn bước TOEIC');
-  assert.ok(C.dailyPlan('2026-12-15', base).some(s => s.id === 'speaking'), 'trước ngày thi TOEIC vẫn còn bước Speaking');
+  assert.ok(!plan17.some(s => s.id === 'speaking' || s.id === 'writing'), 'không còn bước TOEIC');
   const off = Object.assign({}, base, { settings: Object.assign({}, base.settings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { ielts: false }) }) });
-  assert.ok(!C.dailyPlan('2026-12-17', off).some(s => s.id === 'ielts'));
-  assert.ok(!C.dailyPlan('2028-01-02', base).some(s => s.id === 'ielts'), 'qua ngày thi IELTS thì thôi giao');
+  assert.ok(!C.dailyPlan('2026-12-17', off).some(s => /^ielts/.test(s.id)));
+  assert.ok(!C.dailyPlan('2028-01-02', base).some(s => /^ielts/.test(s.id)), 'qua ngày thi IELTS thì thôi giao');
   assert.strictEqual(C.ieltsExamDate({}), '2027-12-31');
   assert.strictEqual(C.ieltsExamDate({ ieltsDate: '2027-11-20' }), '2027-11-20');
   assert.strictEqual(C.ieltsExamDate({ ieltsDate: 'sai' }), '2027-12-31');
   assert.strictEqual(C.DAILY_TRACKS[0].key, 'ielts');
   assert.strictEqual(C.normalizeEnabledTracks({}).ielts, true);
-  // Ngày thi TOEIC 16/12: không giao Speaking/Writing nữa; trước đó vẫn theo ngày trong Cài đặt
-  assert.ok(!C.dailyPlan('2026-12-16', base).some(s => s.id === 'speaking'));
-  assert.strictEqual(C.toeicExamDate({ toeicDate: '2026-12-25' }, null, '2026-12-10'), '2026-12-25');
-  assert.strictEqual(C.toeicExamDate({ toeicDate: '2026-12-25' }, null, '2026-12-16'), '2026-12-16');
-  assert.strictEqual(C.toeicExamDate({ toeicDate: '2026-12-12' }, null, '2026-12-20'), '2026-12-12');
-  assert.strictEqual(C.toeicExamDate({}, null, '2026-12-20'), '2026-12-16');
 });
 
 t('Bước Ôn tập trong kế hoạch đếm cả câu sai IELTS', () => {
@@ -226,6 +219,118 @@ t('Bước Ôn tập trong kế hoạch đếm cả câu sai IELTS', () => {
   assert.strictEqual(C.planReviewParts(rc)[0], 'IELTS 3');
   const off = C.planReviewCounts(Object.assign({}, ctx, { settings: { enabledTracks: { ielts: false } } }), '2026-12-17');
   assert.strictEqual(off.ielts, 0);
+});
+
+// ---------- Writing & Speaking (đợt A) ----------
+t('ieltsCriteriaBand: trung bình 4 tiêu chí làm tròn xuống 0.5; thiếu tiêu chí thì null', () => {
+  assert.strictEqual(C.ieltsCriteriaBand({ ta: 6, cc: 6, lr: 7, gra: 7 }), 6.5);
+  assert.strictEqual(C.ieltsCriteriaBand({ ta: 6, cc: 6, lr: 6, gra: 7 }), 6);       // 6.25 → 6.0
+  assert.strictEqual(C.ieltsCriteriaBand({ ta: 7, cc: 7, lr: 7, gra: 6.5 }), 6.5);   // 6.875 → 6.5
+  assert.strictEqual(C.ieltsCriteriaBand({ ta: 7, cc: 7, lr: 7, gra: 7 }), 7);
+  assert.strictEqual(C.ieltsCriteriaBand({ ta: 7, cc: 7, lr: 7 }), null);
+  assert.strictEqual(C.ieltsCriteriaBand({ fc: 6, lr: 6.5, gra: 6, p: 6.5 }, C.IELTS_S_CRITERIA), 6);
+});
+
+t('ieltsWritingBand: Task 2 nặng gấp đôi, làm tròn 0.5 gần nhất', () => {
+  assert.strictEqual(C.ieltsWritingBand(6, 7), 6.5);    // 6.67 → 6.5
+  assert.strictEqual(C.ieltsWritingBand(7, 7), 7);
+  assert.strictEqual(C.ieltsWritingBand(5, 7), 6.5);    // 6.33 → 6.5
+  assert.strictEqual(C.ieltsWritingBand(6, null), null);
+});
+
+t('ieltsWordCheck: Task 1 tối thiểu 150 chữ, Task 2 tối thiểu 250', () => {
+  const w = n => Array.from({ length: n }, () => 'word').join(' ');
+  assert.deepStrictEqual(C.ieltsWordCheck(w(149), 1), { words: 149, min: 150, ok: false, short: 1 });
+  assert.strictEqual(C.ieltsWordCheck(w(150), 1).ok, true);
+  assert.strictEqual(C.ieltsWordCheck(w(260), 2).ok, true);
+  assert.strictEqual(C.ieltsWordCheck(w(200), 2).short, 50);
+});
+
+t('normalizeIelts: giữ bài Writing/Speaking hợp lệ, bỏ bài sai task/part', () => {
+  const st = C.normalizeIelts({ writing: [{ id: 'a', task: 2 }, { id: 'b', task: 3 }, null], speaking: [{ id: 's', part: 2 }, { id: 'x', part: 5 }], wsReview: [] });
+  assert.deepStrictEqual(st.writing.map(x => x.id), ['a']);
+  assert.deepStrictEqual(st.speaking.map(x => x.id), ['s']);
+  assert.deepStrictEqual(st.wsReview, {});
+  const keep = C.ieltsRecordAttempt(st, { skill: 'reading', name: 'R', answers: {}, key: { 1: 'a' } }).ielts;
+  assert.strictEqual(keep.writing.length, 1, 'lưu đề L/R không làm mất bài Writing');
+});
+
+t('Ôn Writing: dưới đích vào hộp 1, viết lại đạt đích thì lên hộp và hết hỏi trong ngày', () => {
+  let ie = C.ieltsWSAdd(null, 'writing', { id: 'w1', t: Date.parse('2026-12-17T08:00:00'), task: 2, type: 'opinion', prompt: 'P', answer: 'A' });
+  ie = C.ieltsWSSetResult(ie, 'writing', 'w1', { band: 5.5, bands: { ta: 5, cc: 6, lr: 5.5, gra: 5.5 } }, '2026-12-17');
+  assert.strictEqual(ie.wsReview['w:w1'].box, 1);
+  assert.strictEqual(C.ieltsWSReviewList(ie, '2026-12-17').length, 0, 'vừa chấm hôm nay thì chưa hỏi lại');
+  const list = C.ieltsWSReviewList(ie, '2026-12-18');
+  assert.strictEqual(list.length, 1);
+  assert.strictEqual(list[0].href, '#/ielts/writing/lai/w1');
+  assert.ok(/5\.5/.test(list[0].sub));
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'w2', t: Date.parse('2026-12-18T08:00:00'), task: 2, type: 'opinion', prompt: 'P', answer: 'B', redoOf: 'w1' });
+  ie = C.ieltsWSSetResult(ie, 'writing', 'w2', { band: 6.5 }, '2026-12-18');
+  assert.strictEqual(ie.wsReview['w:w1'].box, 2, 'kết quả bài viết lại ghi vào hộp của bài gốc');
+  assert.strictEqual(ie.wsReview['w:w2'], undefined);
+  assert.strictEqual(C.ieltsWSReviewList(ie, '2026-12-18').length, 0);
+  assert.strictEqual(C.ieltsWSQuality(7, 6.5), 5);
+  assert.strictEqual(C.ieltsWSQuality(6, 6.5), 4);
+  assert.strictEqual(C.ieltsWSQuality(5.5, 6.5), 3);
+  assert.strictEqual(C.ieltsWSQuality(5, 6.5), 1);
+});
+
+t('ieltsWSStats + ieltsReadiness: Writing gộp Task 1 và Task 2, readiness đủ 4 kỹ năng', () => {
+  let ie = null;
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'a', t: 1, task: 1, type: 'line' });
+  ie = C.ieltsWSSetResult(ie, 'writing', 'a', { band: 6, bands: { ta: 6, cc: 6, lr: 6, gra: 6 }, recurring: ['articles'] }, '2026-12-17');
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'b', t: 2, task: 2, type: 'opinion' });
+  ie = C.ieltsWSSetResult(ie, 'writing', 'b', { band: 7, bands: { ta: 7, cc: 7, lr: 7, gra: 7 }, recurring: ['Articles', 'comma splice'] }, '2026-12-17');
+  const ws = C.ieltsWSStats(ie, 'writing');
+  assert.strictEqual(ws.band, 6.5);
+  assert.strictEqual(ws.graded, 2);
+  assert.strictEqual(ws.criteria[0].avg, 6.5);
+  assert.deepStrictEqual(ws.recurring[0], { label: 'articles', n: 2 });
+  ie = C.ieltsWSAdd(ie, 'speaking', { id: 's', t: 3, part: 1 });
+  ie = C.ieltsWSSetResult(ie, 'speaking', 's', { band: 6.5 }, '2026-12-17');
+  const rd = C.ieltsReadiness(ie);
+  assert.strictEqual(rd.bands.writing, 6.5);
+  assert.strictEqual(rd.bands.speaking, 6.5);
+  assert.strictEqual(rd.pct, 50);   // W, S đạt đích = 2/4; chưa có L, R
+  assert.strictEqual(rd.overall, null);
+});
+
+t('ieltsNextWritingTask / ieltsNextSpeakingPart', () => {
+  assert.strictEqual(C.ieltsNextWritingTask(null), 2);
+  let ie = C.ieltsWSAdd(null, 'writing', { id: 'a', task: 2 });
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'b', task: 2 });
+  assert.strictEqual(C.ieltsNextWritingTask(ie), 1);
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'c', task: 1 });
+  assert.strictEqual(C.ieltsNextWritingTask(ie), 2);
+  assert.strictEqual(C.ieltsNextSpeakingPart(null), 1);
+  let sp = C.ieltsWSAdd(null, 'speaking', { id: 's', part: 1 });
+  assert.strictEqual(C.ieltsNextSpeakingPart(sp), 2);
+  sp = C.ieltsWSAdd(sp, 'speaking', { id: 't', part: 3 });
+  assert.strictEqual(C.ieltsNextSpeakingPart(sp), 1);
+});
+
+t('ieltsChartOk: đủ nhãn, số liệu khớp số nhãn', () => {
+  assert.strictEqual(C.ieltsChartOk({ kind: 'line', labels: ['2000', '2010'], series: [{ name: 'A', values: [1, 2] }] }), true);
+  assert.strictEqual(C.ieltsChartOk({ kind: 'line', labels: ['2000', '2010'], series: [{ name: 'A', values: [1] }] }), false);
+  assert.strictEqual(C.ieltsChartOk({ kind: 'map', labels: ['a', 'b'], series: [{ name: 'A', values: [1, 2] }] }), false);
+  assert.strictEqual(C.ieltsChartOk({ kind: 'pie', labels: ['a', 'b'], series: [{ name: 'A', values: [1, 'x'] }] }), false);
+  assert.strictEqual(C.ieltsChartOk({ kind: 'pie', labels: ['a', 'b'], series: [{ name: 'A', values: [-5, 105] }] }), false);
+});
+
+t('Kế hoạch ngày có bước IELTS Writing và Speaking; Ôn tập đếm cả bài W/S cần làm lại', () => {
+  const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const plan = C.dailyPlan('2026-12-17', { state: {}, settings });
+  const w = plan.find(q => q.id === 'ielts_w');
+  const s = plan.find(q => q.id === 'ielts_s');
+  assert.ok(w && s);
+  assert.strictEqual(w.href, '#/ielts/writing/tiep-theo');
+  assert.strictEqual(w.minutes, 50);
+  assert.strictEqual(s.href, '#/ielts/speaking/tiep-theo');
+  assert.ok(!plan.some(q => q.id === 'speaking' || q.id === 'writing'), 'không còn bước TOEIC');
+  let ie = C.ieltsWSAdd(null, 'speaking', { id: 's1', t: 1, part: 2 });
+  ie = C.ieltsWSSetResult(ie, 'speaking', 's1', { band: 5 }, '2026-12-16');
+  const rc = C.planReviewCounts({ state: { ielts: ie }, settings }, '2026-12-17');
+  assert.strictEqual(rc.ielts, 1);
 });
 
 console.log(pass + ' test IELTS đạt');

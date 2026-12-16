@@ -1,4 +1,4 @@
-/* Trạm học: style bổ sung cho game từ vựng, TOEIC S&W, phòng phỏng vấn, nhiệm vụ và trạng thái AI.
+/* Trạm học: style bổ sung cho game từ vựng, IELTS Academic, phòng phỏng vấn, nhiệm vụ và trạng thái AI.
    Kế thừa biến màu và phong cách shadcn/ui từ css/style.css. */
 
 :root {
@@ -744,7 +744,7 @@ kbd {
   text-align: center;
 }
 
-/* ---------- TOEIC Writing & Speaking ---------- */
+/* ---------- IELTS Writing & Speaking ---------- */
 .write-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -779,119 +779,6 @@ textarea.essay {
   color: var(--fg-2);
   margin-bottom: 14px;
 }
-.email {
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  font-size: .9rem;
-  line-height: 1.55;
-}
-.email > div { margin-bottom: 3px; }
-.email > div b {
-  color: var(--muted);
-  font-weight: 600;
-  margin-right: 4px;
-}
-.email-body {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  color: var(--fg);
-}
-.prompt-text {
-  font-size: 1.05rem;
-  line-height: 1.65;
-  color: var(--fg);
-  margin-bottom: 12px;
-}
-.qlist {
-  margin: 0 0 12px;
-  padding-left: 1.4em;
-  display: grid;
-  gap: 8px;
-  font-size: .96rem;
-  line-height: 1.55;
-}
-
-.stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 14px;
-  padding: 32px 24px;
-}
-.stage.speaking {
-  border-color: var(--bad-border);
-  box-shadow: 0 0 0 3px var(--bad-soft);
-}
-.stage-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  font-size: .84rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.stage.speaking .stage-label {
-  background: var(--bad-soft);
-  color: var(--bad);
-}
-.bigtime {
-  font-family: var(--mono);
-  font-size: 3.5rem;
-  font-weight: 700;
-  letter-spacing: -.04em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  margin: 4px 0;
-}
-.bigtime.low { color: var(--bad); }
-.recdot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--bad);
-  display: inline-block;
-  animation: pulseDot 1s ease-in-out infinite;
-}
-.live {
-  width: 100%;
-  max-width: 600px;
-  min-height: 92px;
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  text-align: left;
-  font-size: .95rem;
-  line-height: 1.6;
-  color: var(--fg);
-}
-
-.review-part {
-  margin: 14px 0;
-  padding: 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.review-part audio {
-  width: 100%;
-  height: 38px;
-}
-.review-part textarea {
-  width: 100%;
-  min-height: 84px;
-}
-
 .answer-box {
   padding: 14px 16px;
   border-radius: var(--radius-sm);
@@ -1327,7 +1214,6 @@ details .bubble { margin-top: 8px; }
     padding: 8px 10px;
     font-size: .84rem;
   }
-  .bigtime { font-size: 2.75rem; }
   textarea.essay { min-height: 260px; }
   .bubble { max-width: 92%; }
   .composer {
@@ -2038,7 +1924,7 @@ details .bubble { margin-top: 8px; }
   .grammar-toolbar .select select { width: 100%; max-width: 100%; }
 }
 
-/* ---------- Học từ mới, kho album TOEIC/IELTS & Lướt nhanh (mục 4) ---------- */
+/* ---------- Học từ mới, kho album IELTS & Lướt nhanh (mục 4) ---------- */
 .vocab-tabs-bar {
   margin-bottom: 16px;
 }
@@ -3187,18 +3073,6 @@ textarea.dsa-editor:focus {
   background: color-mix(in srgb, var(--warn-soft) 72%, var(--surface));
 }
 
-.write-draft-card {
-  border-color: var(--warn-border);
-  overflow: hidden;
-}
-.write-draft-row {
-  flex-wrap: wrap;
-  gap: 10px 14px;
-}
-.write-resume-card {
-  border-color: var(--warn-border);
-}
-
 /* ---------- Đợt G: DSA C++ hướng dẫn cài g++ ---------- */
 .dsa-gpp-guide {
   padding: 12px 14px;
@@ -3329,7 +3203,7 @@ textarea.dsa-editor:focus {
   height: 13px;
 }
 
-.badge.grp-toeic {
+.badge.grp-ielts {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -3515,7 +3389,7 @@ textarea.dsa-editor:focus {
   flex-shrink: 0;
 }
 
-/* Trang Khóa luận & Dự án & gợi ý TOEIC */
+/* Trang Khóa luận & Dự án & gợi ý IELTS */
 .thesis-focus-card {
   gap: 12px;
 }
@@ -3557,264 +3431,7 @@ textarea.dsa-editor:focus {
   }
 }
 
-/* ---------- Đợt I: Ảnh TOEIC, Speaking Q3–4, Writing Q1–5 & Thi thử ---------- */
-.toeic-fig {
-  margin: 10px 0 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-.toeic-fig img {
-  display: block;
-  width: 100%;
-  max-width: 560px;
-  max-height: 360px;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-.toeic-fig.compact {
-  margin: 6px 0;
-  align-items: flex-start;
-}
-.toeic-fig.compact img {
-  max-width: 320px;
-  max-height: 210px;
-}
-.img-credit {
-  font-size: .74rem;
-  color: var(--muted);
-  line-height: 1.35;
-}
-.img-credit a {
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.img-credit a:hover {
-  color: var(--fg);
-}
-
-.toeic-img-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  margin-top: 10px;
-}
-.toeic-img-item {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
-}
-.toeic-target-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg-2);
-  line-height: 1.45;
-}
-
-.wq15-toolbar {
-  position: sticky;
-  top: 64px;
-  z-index: 20;
-  margin-bottom: 12px;
-  box-shadow: var(--shadow-sm);
-}
-.wq15-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.wq15-list > .card + .card {
-  margin-top: 0;
-}
-.wq15-body {
-  display: grid;
-  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-.wq15-img .toeic-fig.compact img {
-  max-width: 100%;
-  max-height: 200px;
-}
-.wq15-right {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.wq15-words {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.wq15-word {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 99px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  color: var(--fg);
-  font-size: .86rem;
-  font-weight: 600;
-}
-.wq15-word .i {
-  width: 13px;
-  height: 13px;
-}
-.wq15-word.hit {
-  border-color: var(--ok-border);
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-.wq15-input {
-  width: 100%;
-  min-height: 76px;
-  resize: vertical;
-  font-size: .98rem;
-  line-height: 1.5;
-}
-.wq15-warn {
-  margin-bottom: 12px;
-  border-color: var(--warn-border);
-  background: color-mix(in srgb, var(--warn-soft) 55%, var(--surface));
-}
-.wq15-warn > .row > .i {
-  color: var(--warn);
-}
-.wq15-res-body {
-  display: grid;
-  grid-template-columns: minmax(170px, 240px) minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-.wq15-res-main {
-  min-width: 0;
-}
-.wq15-line {
-  font-size: .9rem;
-  line-height: 1.5;
-  margin-top: 6px;
-  color: var(--fg);
-}
-
-.mock-mode-grid {
-  align-items: stretch;
-}
-.mock-mode-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.mock-mode-card h3 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-.mock-mode-card p {
-  margin: 0 0 12px;
-  flex: 1;
-}
-.mock-prep-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.mock-prep-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  font-size: .88rem;
-}
-.mock-bar {
-  margin-bottom: 14px;
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-}
-.mock-score-grid {
-  gap: 12px;
-}
-.mock-score-card {
-  display: flex;
-  flex-direction: column;
-}
-.mock-score-num {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 4px 0 6px;
-  font-variant-numeric: tabular-nums;
-}
-.mock-score-num b {
-  font-size: 2.2rem;
-  line-height: 1.1;
-  letter-spacing: -.03em;
-}
-.mock-score-num small {
-  font-size: .95rem;
-  color: var(--muted);
-  font-weight: 550;
-}
-.mock-target-gap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-@media (max-width: 720px) {
-  .wq15-body,
-  .wq15-res-body {
-    grid-template-columns: 1fr;
-  }
-  .wq15-toolbar {
-    top: 56px;
-  }
-  .toeic-fig img {
-    max-height: 260px;
-  }
-}
-
 /* ---------- Đợt J: Báo lỗi thời (khung so sánh bản cũ/mới) & Nội dung đã sửa ---------- */
-.img-outdated-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: 99px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--fg-2);
-  font-size: .74rem;
-  line-height: 1.3;
-  cursor: pointer;
-  vertical-align: middle;
-  transition: border-color .15s var(--ease), background .15s var(--ease), color .15s var(--ease);
-}
-.img-outdated-btn .i {
-  width: 12px;
-  height: 12px;
-}
-.img-outdated-btn:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
 .cf-modal {
   max-width: 880px;
   width: 100%;
@@ -3835,30 +3452,6 @@ textarea.dsa-editor:focus {
   font-weight: 450;
   color: var(--muted);
 }
-.cf-img-ref {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-.cf-img-ref img {
-  width: 140px;
-  height: 96px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.cf-img-ref-meta {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.45;
-}
-
 .cf-summary {
   padding: 12px 14px;
   border-radius: var(--radius-sm);
@@ -4009,14 +3602,6 @@ textarea.dsa-editor:focus {
 }
 
 @media (max-width: 720px) {
-  .cf-img-ref {
-    flex-direction: column;
-  }
-  .cf-img-ref img {
-    width: 100%;
-    height: auto;
-    max-height: 180px;
-  }
   .cf-diff-head {
     display: none;
   }
@@ -6535,7 +6120,7 @@ body.fb-open .fb-fab { display: none; }
 .fb-body code, .fb-pending code { overflow-wrap: anywhere; word-break: break-all; }
 .fb-empty p { min-width: 0; max-width: 100%; }
 
-/* ---------- Hộp ôn tập (Phỏng vấn, DSA, Kotlin, TOEIC) ---------- */
+/* ---------- Hộp ôn tập (Phỏng vấn, DSA, Kotlin, IELTS) ---------- */
 .iv-boxes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
 .iv-box { display: inline-flex; gap: 5px; align-items: baseline; padding: 3px 9px; border-radius: 999px; font-size: .78rem; border: 1px solid var(--border); background: var(--surface); color: var(--fg-2); }
 .iv-box b { color: var(--fg); }
@@ -9651,6 +9236,69 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
 .ie-ans strong { font-weight: 600; color: var(--fg); }
 .ie-ans strong.ok { color: var(--ok); }
 .ie-causes { margin-top: 6px; gap: 6px; flex-wrap: wrap; }
+
+/* IELTS Academic · đề bài, biểu đồ và phần nhận xét */
+.ie-chart {
+  --ie-c1: #2473be;
+  --ie-c2: #ce572c;
+  --ie-c3: #14816c;
+  --ie-c4: #8253b3;
+  --ie-c5: #ae7712;
+  --ie-c6: #b34178;
+  min-width: 0;
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-x: auto;
+}
+.ie-chart-title { font-weight: 600; text-align: center; margin-bottom: 10px; }
+.ie-svg { display: block; width: 100%; min-width: 440px; margin: auto; max-width: 800px; }
+.ie-grid { stroke: var(--border); stroke-dasharray: 4 3; }
+.ie-axis { stroke: var(--muted); }
+.ie-ax { fill: var(--fg-2); font-size: 13px; }
+.ie-pies, .ie-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 18px; }
+.ie-pie { flex: 0 1 200px; margin: 0; text-align: center; font-size: .88rem; }
+.ie-pie svg { display: block; width: 100%; }
+.ie-pie-lab { fill: white; font-weight: 600; font-size: 12px; paint-order: stroke; stroke: #0005; stroke-width: 2px; text-anchor: middle; }
+.ie-legend { margin-top: 10px; font-size: .85rem; }
+.ie-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.ie-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.ie-table-wrap { max-width: 100%; overflow-x: auto; }
+.ie-data { font-variant-numeric: tabular-nums; }
+.ie-data :is(td, th):not(:first-child) { text-align: right; white-space: nowrap; }
+.ie-prompt, .ie-cue, .ie-q-big, .ie-better {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+}
+.ie-cue, .ie-prompt { border-left: 3px solid var(--accent); }
+.ie-cue b { display: block; font-size: 1.14rem; margin-bottom: 8px; }
+.ie-q-big { font-size: clamp(1.15rem, 3vw, 1.55rem); font-weight: 600; }
+.ie-ctrl { flex-wrap: wrap; }
+.ie-notes { flex: 1 1 240px; resize: vertical; }
+.ie-lv { width: min(30vw, 160px); height: 9px; }
+.ie-lv i { transition-duration: .15s; }
+.ie-ans-part, .ie-crit, .ie-phr { padding-block: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.ie-ans-part + .ie-ans-part, .ie-crit + .ie-crit, .ie-phr + .ie-phr { border-top: 1px solid var(--border); }
+.ie-ans-part audio { display: block; width: 100%; max-width: 440px; margin: 8px 0; }
+.ie-better { background: var(--ok-soft); }
+.ie-crit > .row, .ie-ex { justify-content: space-between; }
+.ie-ul, .ie-check { line-height: 1.65; padding-left: 1.35em; }
+.res-sec .ie-check { padding: 0; list-style: none; }
+.ie-check li, .ie-ex { display: flex; gap: 10px; align-items: baseline; }
+.ie-check .i { color: var(--ok); flex: none; }
+.ie-examples { display: grid; gap: 6px; }
+.ie-ex { align-items: center; background: var(--surface-2); border-radius: var(--radius-sm); padding: 9px 12px; }
+.ie-ex span, .ie-phr .chip { white-space: normal; overflow-wrap: anywhere; }
+.ie-phr .chip { cursor: text; height: auto; padding-block: 4px; }
+.ie-phr .row { flex-wrap: wrap; margin-top: 6px; }
+.ie-last { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ie-last summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .chip {
   height: 26px;
   padding: 0 10px;

@@ -44,8 +44,6 @@ const OPAL_FUNCTIONS = [
   { id: 'them-y', vi: 'Thêm ý, thời gian', tags: ['adding', 'referring_to_time'] },
 ];
 
-// Cụm viết cho bài giảng / bài báo khoa học, không hợp TOEIC.
-const OPAL_SKIP = /\b(course|chapter|article|book|discussed|give you|show you|see also|we shall see|we have seen)\b/i;
 
 // Cụm có nhiều lựa chọn chồng nhau, viết tay khóa cho đúng.
 const KEY_OVERRIDES = {
@@ -107,7 +105,6 @@ function parseOpal(text) {
     const func = tagToFunc.get(m[2]);
     if (!func) return;
     const pattern = displayPattern(m[3]);
-    if (OPAL_SKIP.test(pattern)) return;
     const word = phraseKey(pattern);
     if (!word || word.indexOf(' ') < 0) return;
     const k = word.toLowerCase();

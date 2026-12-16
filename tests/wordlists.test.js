@@ -11,7 +11,7 @@ t('classifyAlbumGroup: phân đúng nhóm đề tài, 5 nhóm kho cũ và Khác'
   assert.strictEqual(WL.classifyAlbumGroup('B2 · Sức khỏe & y tế · phần 1/2', 'CEFR-J 1.5'), 'Đề tài B1–C2');
   assert.strictEqual(WL.classifyAlbumGroup('Idiom · Công việc & hợp tác', 'Trạm học (idiom)'), 'Idiom');
   assert.strictEqual(WL.classifyAlbumGroup('Bộ tự đặt', 'Trạm học (idiom)'), 'Idiom');
-  assert.strictEqual(WL.classifyAlbumGroup('TOEIC (TSL) · nhóm 1', 'TSL 1.2'), 'TOEIC');
+  assert.strictEqual(WL.classifyAlbumGroup('TOEIC (TSL) · nhóm 1', 'TSL 1.2'), 'Từ vựng công việc (TSL)');
   assert.strictEqual(WL.classifyAlbumGroup('Công sở (BSL) · nhóm 3', 'BSL 1.20'), 'Kinh doanh & công sở');
   assert.strictEqual(WL.classifyAlbumGroup('IELTS học thuật (NAWL) · nhóm 2', 'NAWL 1.2'), 'Học thuật (IELTS)');
   assert.strictEqual(WL.classifyAlbumGroup('Cốt lõi (NGSL) · nhóm 1', 'NGSL 1.2'), 'Nền tảng (dễ)');
@@ -30,7 +30,7 @@ t('loadWordlistCatalog: album đề tài đứng đầu, sau đó kho thật dat
   assert.strictEqual(realCat.albums[0].group, 'Đề tài B1–C2');
   assert.ok(/^B1 · /.test(realCat.albums[0].album));
   const groups = new Set(realCat.albums.map(a => a.group));
-  ['Đề tài B1–C2', 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)'].forEach(g => {
+  ['Đề tài B1–C2', 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)'].forEach(g => {
     assert.ok(groups.has(g), 'thiếu nhóm ' + g);
   });
   // Album đề tài mang mức, đề tài; mọi album có tỉ lệ trình độ (mix).
@@ -92,7 +92,7 @@ t('summarizeCatalog: thống kê chính xác số từ trong sổ, chờ học, 
   const cat = {
     usingSample: true,
     albums: [
-      { album: 'TOEIC · 1', group: 'TOEIC', source: 'TSL 1.2', words: ['alpha', 'beta', 'gamma', 'delta'] },
+      { album: 'TOEIC · 1', group: 'Từ vựng công việc (TSL)', source: 'TSL 1.2', words: ['alpha', 'beta', 'gamma', 'delta'] },
     ],
   };
   const vocab = [
@@ -113,8 +113,8 @@ t('summarizeCatalog: tên hiển thị mới cho album cũ (khóa giữ nguyên)
   const cat = {
     albums: [
       { album: 'B2 · Sức khỏe & y tế · phần 1/2', group: 'Đề tài B1–C2', source: 'CEFR-J 1.5', level: 'B2', topic: 'suc-khoe', topicVi: 'Sức khỏe & y tế', part: 1, parts: 2, words: ['symptom', 'dose', 'vaccine'], mix: { A: 0, B1: 0, B2: 3, other: 0, total: 3 } },
-      { album: 'TOEIC (TSL) · nhóm 1', group: 'TOEIC', source: 'TSL 1.2', words: ['refund', 'symptom'] },
-      { album: 'TOEIC (TSL) · nhóm 2', group: 'TOEIC', source: 'TSL 1.2', words: ['invoice'] },
+      { album: 'TOEIC (TSL) · nhóm 1', group: 'Từ vựng công việc (TSL)', source: 'TSL 1.2', words: ['refund', 'symptom'] },
+      { album: 'TOEIC (TSL) · nhóm 2', group: 'Từ vựng công việc (TSL)', source: 'TSL 1.2', words: ['invoice'] },
     ],
   };
   const vocab = [
@@ -133,7 +133,7 @@ t('summarizeCatalog: tên hiển thị mới cho album cũ (khóa giữ nguyên)
   assert.deepStrictEqual(topic.mix, { A: 0, B1: 0, B2: 3, other: 0, total: 3 });
   const toeic = sum.albums[1];
   assert.strictEqual(toeic.album, 'TOEIC (TSL) · nhóm 1'); // khóa không đổi → tiến độ giữ nguyên
-  assert.strictEqual(toeic.title, 'TOEIC · Từ hay gặp trong đề · phần 1/2');
+  assert.strictEqual(toeic.title, 'Từ vựng công việc (TSL) · phần 1/2');
   assert.strictEqual(toeic.newCount, 1);
   assert.strictEqual(toeic.elsewhereCount, 0);
   assert.deepStrictEqual(sum.topics, [{ id: 'suc-khoe', vi: 'Sức khỏe & y tế' }]);

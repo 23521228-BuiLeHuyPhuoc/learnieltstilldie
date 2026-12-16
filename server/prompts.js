@@ -45,24 +45,6 @@ function historyForReply(h, lang) {
     ' When you write the review: if an earlier gap is handled correctly now, say so explicitly in "good" (' + (vi ? 'e.g. "Lần trước bạn còn thiếu …, lần này bạn đã nói đúng."' : 'e.g. "Last time you missed …, this time you got it right."') + ').' +
     ' If the same gap shows up again, explain it in "missing" in a DIFFERENT way from last time (simpler words, not a textbook definition) and always fill "example" with an everyday analogy.';
 }
-// Q8–10: tài liệu gồm vài dòng thông tin, một bảng có tiêu đề cột, và ghi chú. Ghép thành "lines" (dòng bảng nối bằng " | ",
-// dòng tiêu đề cột đứng đầu bảng) để các chỗ đang dùng lines vẫn chạy; "cols" giúp giao diện vẽ dòng đó thành tiêu đề bảng.
-function q810Normalize(it) {
-  if (!it || typeof it !== 'object') return null;
-  const clean = x => String(x === undefined || x === null ? '' : x).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
-  const cols = arr(it.columns).map(clean).filter(Boolean);
-  if (cols.length < 2 || cols.length > 5) return null;
-  const rows = arr(it.rows).filter(r => Array.isArray(r)).map(r => r.map(clean));
-  if (rows.length < 3 || rows.some(r => r.length !== cols.length || r.every(c => !c))) return null;
-  const details = arr(it.details).filter(isStr).map(clean).slice(0, 4);
-  const notes = arr(it.notes).filter(isStr).map(clean).slice(0, 3);
-  return Object.assign({}, it, {
-    details, notes, cols, rows,
-    lines: details.concat([cols.join(' | ')], rows.map(r => r.join(' | ')), notes),
-  });
-}
-// Tình huống gợi ý cho từng lượt soạn đề TOEIC (server/kho-de.js), để đề đa dạng thay vì xoay quanh vài chủ đề quen
-function seedLine(seeds) { return seeds && seeds.length ? '\nBase the items on these situations, one situation per item (adapt freely; invent new names, places, dates and numbers): ' + JSON.stringify(seeds.slice(0, 8)) + '.' : ''; }
 function avoidLine(avoid) { return avoid && avoid.length ? '\nAvoid these topics that were used recently: ' + JSON.stringify(avoid.slice(-40)) + '.' : ''; }
 
 // Mức độ và thang hỏi 4 bậc cho Phỏng vấn kiểu mới (mục 3).
@@ -230,22 +212,10 @@ function interviewGrading(ref) {
 - "missing" lists only real misunderstandings or gaps in what was asked; never list extra or advanced points as missing.
 - The ${ref} is a reference for checking facts, not a checklist the answer must cover.`;
 }
-// Mô tả mức điểm theo hướng dẫn chấm ETS (diễn giải ngắn) để AI chấm sát chuẩn: không gắt quá, không dễ quá
 const FAIR_RATING = 'Be an accurate, fair rater: grade what the learner communicates, not native-like perfection. Do not deduct twice for the same mistake. Accept natural paraphrases and synonyms. When torn between two adjacent levels and the meaning is clear, choose the higher one; when meaning is unclear, choose the lower one.';
-const ETS_LEVELS = {
-  w_q15: 'Score levels for each sentence: 3 = one sentence, no grammatical errors, both key words used appropriately (forms may change), consistent with the picture; 2 = grammatical errors that do NOT obscure meaning, or a key word in the wrong form, still uses both words and is consistent with the picture; 1 = errors that interfere with meaning, OR one or both key words missing, OR not consistent with the picture; 0 = blank, not English, or unrelated.',
-  w_email: 'Score levels: 4 = every required task done effectively, clear organization, appropriate tone and register, only minor errors; 3 = tasks addressed but one is incomplete or unclear, or noticeable errors that rarely obscure meaning; 2 = only one task addressed well or several incomplete, weak connections, errors that sometimes obscure meaning; 1 = little relevant content, hard to understand; 0 = blank or unrelated.',
-  w_essay: 'Score levels: 5 = well developed opinion with clear reasons and specific examples, well organized, varied sentences and vocabulary, only minor errors; 4 = generally well developed but some points less supported or explained, occasional errors that do not obscure meaning; 3 = somewhat developed, connections sometimes unclear, limited range, errors that occasionally obscure meaning; 2 = limited development, few or unsuitable examples, frequent errors; 1 = seriously underdeveloped or largely off-topic; 0 = blank or unrelated.',
-  s3: 'Score levels for each part: 3 = fully addresses the task, highly intelligible, appropriate vocabulary and grammar, only minor lapses; 2 = addresses the task but with limits (some unclear parts, limited vocabulary or grammar, or partly incomplete/inaccurate), meaning mostly understandable; 1 = very limited, mostly unclear, or largely off-task/inaccurate; 0 = no response or unrelated.',
-  s_q12: 'Score levels: 3 = highly intelligible, only minor lapses in pronunciation, stress or pacing; 2 = generally intelligible with some lapses; 1 = often hard to understand; 0 = no response.',
-  s_q11: 'Score levels: 5 = clear opinion with well-supported reasons and examples, highly intelligible, sustained, only minor errors; 4 = clear opinion, generally well supported, some lapses that do not obscure meaning; 3 = opinion with limited support, intelligible but with noticeable problems; 2 = limited support, intelligibility problems; 1 = very limited or barely relevant; 0 = no response.',
-};
 // Chấm Speaking có nghe giọng (server chép bản ghi vào thư mục của agy, xem nghe-gemini.js: ganBanGhi)
 const AUDIO_HEAD = 'Open and listen ONLY to the audio files named below. Do not read or write any other file, do not run commands, do not browse the web. Reply with ONLY valid JSON (no markdown fences, no extra text).';
 const NGHE_GIONG = 'You can HEAR the learner: each part below names its audio file. Open and listen to every audio file completely before rating. Judge pronunciation, intonation, stress and fluency ONLY from what you hear. The transcript was made by a machine listening to the same recording and only helps you locate words; when your ears and the transcript disagree, trust your ears.';
-const ETS_READ_AUDIO = 'ETS rates reading aloud on TWO separate 0-3 scales. Pronunciation: 3 = highly intelligible, only minor lapses or a slight accent; 2 = generally intelligible with some lapses (some sounds or word endings unclear, some words mispronounced); 1 = often hard to understand; 0 = no response. Intonation and stress: 3 = appropriate word stress, stress on content words, pauses at thought groups and punctuation, natural rise and fall (lists, questions, sentence ends); 2 = generally appropriate with some lapses (flat or choppy in places, some misplaced stress or pauses); 1 = often inappropriate (mostly flat, word by word, wrong stress) and hard to follow; 0 = no response.';
-const READ_AUDIO_RATE = 'Listen while following the original text: note skipped, added, repeated or wrong words, mispronounced sounds and word endings (-s, -ed), wrong word stress, missing pauses at commas and periods, flat or wrong intonation in lists and questions, and the pace. Do not penalize punctuation or numbers read in a natural way.';
-const DELIVERY_RULE = 'Delivery is part of every TOEIC Speaking score: listen for pronunciation, intonation and stress, and fluency (pace, long pauses, fillers, self-corrections) and let them affect the score together with grammar, vocabulary, cohesion and content, as ETS does. Correct words alone are not enough: if the delivery makes the answer hard to follow, it cannot get the top score; a slight accent that does not hurt understanding is fine.';
 const DELIVERY_TYPES = ['pronunciation', 'intonation', 'stress', 'fluency'];
 const safeAudioFile = x => (/^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(String(x || '')) ? x : null);
 // Code do AI viết sẽ được biên dịch và chạy trên máy: chặn mọi thứ đụng tới file, mạng, tiến trình, hệ thống
@@ -322,7 +292,7 @@ function wordLearnPrompt({ words: wordList, etymology }) {
 Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space; "pattern" shows the full form, e.g. "account for sth"). For each phrase:
 - "pos": "phrase"; "ipa"/"phonetic_vi" cover the whole phrase.
 - "meaning_vi": the meaning of the whole phrase, not word by word.
-- "explain_vi": say what it combines with (sb / sth / doing sth / a clause), its register (trang trọng / trung tính / thân mật) and whether it suits a TOEIC Writing essay, an email or Speaking; give the commonest mistake Vietnamese learners make with it if there is one.
+- "explain_vi": say what it combines with (sb / sth / doing sth / a clause), its register (trang trọng / trung tính / thân mật) and whether it suits a Writing Task 2 essay, a Task 1 report or a spoken IELTS answer; give the commonest mistake Vietnamese learners make with it if there is one.
 - "mnemonic_vi": tie memory to the literal image of its parts or to its function (e.g. "rào đón ý kiến"); do NOT invent Latin roots. "etymology_vi" may be "" and "word_family" may be [].
 - "collocations": 2-3 frequent combinations or near-synonymous phrases (with Vietnamese meanings), e.g. for "account for": "account for 30% of", "explain".
 - "guess_sentence", "examples", "check_fill": use the phrase naturally (fill the blank with the whole phrase or its key words); options must be phrases of the same kind.
@@ -331,10 +301,10 @@ Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space;
 Some items are ENGLISH IDIOMS (they have "kind":"idiom"; optional "vn_equivalent" is the Vietnamese idiom equivalent, "register" is "than-mat" | "trung-tinh" | "trang-trong"). For each idiom:
 - "pos": "phrase"; "ipa"/"phonetic_vi" cover the whole idiom.
 - "meaning_vi": the figurative meaning (nghĩa bóng) of the idiom, matching "meaning_hint" when provided.
-- "explain_vi": clearly explain how the literal image (nghĩa đen) leads to the figurative meaning (nghĩa bóng), state its register clearly (thân mật / trung tính / trang trọng) and whether it fits Speaking, workplace email, or should be avoided in formal TOEIC Writing essays.
+- "explain_vi": clearly explain how the literal image (nghĩa đen) leads to the figurative meaning (nghĩa bóng), state its register clearly (thân mật / trung tính / trang trọng) and whether it fits IELTS Speaking, academic discussion, or should be avoided in formal IELTS Academic Writing essays.
 - "mnemonic_vi": build a vivid visual memory image linking the literal picture to the figurative meaning, and tie it to "vn_equivalent" (thành ngữ Việt tương đương) when provided; do NOT invent Latin roots. "etymology_vi" may be "" and "word_family" may be [].
 - "collocations": 2-3 natural patterns, common variations, or near-synonymous expressions (with Vietnamese meanings) showing how the idiom is used in context.
-- "guess_sentence", "examples", "check_fill": realistic workplace or everyday life situations using the idiom naturally; in "check_fill", replace the idiom (or its key figurative word) with "____" and make all 4 options idioms/phrases of the same kind.
+- "guess_sentence", "examples", "check_fill": realistic study or everyday life situations using the idiom naturally; in "check_fill", replace the idiom (or its key figurative word) with "____" and make all 4 options idioms/phrases of the same kind.
 ` : '';
   const techBlock = hasTech ? `
 Some items are TECHNICAL TERMS for a software engineering job interview held fully in English (they have "kind":"tech"; "meaning_hint" is the checked technical meaning and "context" is an interview-style example). The learner is a Vietnamese final-year student applying for C++ / software engineer intern roles: C++, OOP, STL, DSA, Linux, Git, networking, basic telecom (SIP, IMS, Diameter), web and AI projects. For each tech item:
@@ -342,7 +312,7 @@ Some items are TECHNICAL TERMS for a software engineering job interview held ful
 - If the term names a symbol or an operator, show the symbol in "meaning_vi" and "explain_vi" (e.g. "dấu ngoặc nhọn { }").
 - Abbreviations (TCP, SIP, API): "ipa" spells the letters; "meaning_vi" gives the full name and the main idea.
 - "explain_vi": how the term is used when answering a technical interview question, plus a quick distinction from a commonly confused term when there is one.
-- "guess_sentence", "examples", "check_fill": sentences an interviewer or a candidate would really say in a technical interview or when describing a software project, NOT TOEIC/IELTS topics. Keep facts correct and at intern level; never invent details about the learner's own projects. In "examples", the Vietnamese translation keeps technical terms the way Vietnamese developers say them. "check_fill" options are terms from the same technical area.
+- "guess_sentence", "examples", "check_fill": sentences an interviewer or a candidate would really say in a technical interview or when describing a software project, NOT IELTS Academic topics. Keep facts correct and at intern level; never invent details about the learner's own projects. In "examples", the Vietnamese translation keeps technical terms the way Vietnamese developers say them. "check_fill" options are terms from the same technical area.
 - "collocations": 2-3 technical collocations (e.g. "dereference a pointer", "throw an exception").
 - "mnemonic_vi": tie memory to the pronunciation or to what the term does; do NOT invent Latin roots. "etymology_vi" may be "" (only give real, obvious parts such as "poly- (nhiều) + morph (hình dạng)"); "word_family" may be [].
 ` : '';
@@ -358,7 +328,7 @@ Some items are TECHNICAL TERMS for a software engineering job interview held ful
       })))
     : '';
   return `${HEAD}
-You are an engaging English vocabulary coach for a Vietnamese learner preparing for TOEIC & IELTS.
+You are an engaging English vocabulary coach for a Vietnamese learner preparing for IELTS Academic.
 Create a rich, memory-boosting learning card for EACH English word below (copy each exact "id" into "wordId").
 Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}${idiomBlock}${techBlock}
 Requirements for EACH word:
@@ -369,17 +339,17 @@ Requirements for EACH word:
 - "pos": one of "noun","verb","adj","adv","phrase","prep".
 - "meaning_vi": concise, accurate Vietnamese meaning (max 12 words).
 - "definition_en": one short, clear English definition (max 18 words).
-- "explain_vi": 1-2 plain, friendly Vietnamese sentences explaining how the word is actually used (in the topic named by its "album" when given, e.g. health, travel, environment; otherwise everyday/workplace/TOEIC/IELTS contexts) and any quick distinction from commonly confused words.
-- "guess_sentence": one natural context sentence (10-22 words) containing the target word so the learner can guess its meaning from context; set it in the word's album topic when given, in a style that could appear in TOEIC or IELTS.
+- "explain_vi": 1-2 plain, friendly Vietnamese sentences explaining how the word is actually used (in the topic named by its "album" when given, e.g. health, travel, environment; otherwise academic or everyday contexts) and any quick distinction from commonly confused words.
+- "guess_sentence": one natural context sentence (10-22 words) containing the target word so the learner can guess its meaning from context; set it in the word's album topic when given, in a style that could appear in IELTS Academic.
 - "distractors_vi": array of 3 unique, plausible WRONG Vietnamese meanings (same part of speech/register, clearly different from "meaning_vi"). Each distractor must look like "meaning_vi": the same number of comma-separated senses and roughly the same length (within about 30% of its characters), so the correct answer is never the longest or most detailed option.
 - "mnemonic_vi": 1-2 vivid, easy-to-remember Vietnamese sentences. PRIORITIZE tying memory to the Latin-script pronunciation ("phonetic_vi") and real Latin/Greek word roots (prefix + root + suffix)${hasEty ? ' — incorporate the matching Etymology Notebook root when genuinely applicable' : ''}. Make the sound/root link intuitive and sticky.
 - "etymology_vi": concise Vietnamese breakdown of real Latin/Greek roots/prefixes/suffixes (plus 1-2 familiar sibling words sharing that root if helpful; e.g. "re- (lại) + tain < Latin tenere (giữ) → giữ lại; cùng gốc: contain, maintain"). Never fabricate fake Latin roots; if Germanic/compound, briefly note the real parts or return "".
 - "word_family": array of 1-4 related word forms [{"pos":"noun|verb|adj|adv","word":string,"meaning_vi":short Vietnamese meaning}].
 - "collocations": array of 2-3 useful collocations [{"en":string,"vi":short Vietnamese meaning}].
-- "examples": array of 2 realistic IELTS/TOEIC example sentences [{"en":string,"vi":Vietnamese translation}] (different from "guess_sentence").
+- "examples": array of 2 realistic IELTS Academic example sentences [{"en":string,"vi":Vietnamese translation}] (different from "guess_sentence").
 - "synonyms": array of 1-3 English synonyms (strings; may be [] if none).
 - "antonyms": array of 0-3 English antonyms (strings).
-- "check_fill": {"sentence": a NEW natural IELTS/TOEIC sentence (different from "guess_sentence") with the target word (in the right grammatical form) replaced by "____" exactly once, "options": [4 unique English strings: correct form + 3 plausible distractors of same POS], "answer": integer 0-3, "explain_vi": 1 short Vietnamese sentence}.
+- "check_fill": {"sentence": a NEW natural IELTS Academic sentence (different from "guess_sentence") with the target word (in the right grammatical form) replaced by "____" exactly once, "options": [4 unique English strings: correct form + 3 plausible distractors of same POS], "answer": integer 0-3, "explain_vi": 1 short Vietnamese sentence}.
 Return a JSON array of objects matching this schema (one per word).`;
 }
 
@@ -540,24 +510,24 @@ const WORD_EXPLAIN_FIELDS_SPEC = `- "ipa": American IPA between slashes (e.g. "/
 - "pos": one of "noun","verb","adj","adv","phrase","prep".
 - "meaning_vi": concise, accurate Vietnamese meaning (max 12 words).
 - "definition_en": 1 short, clear English definition (max 18 words).
-- "explain_vi": 2-3 clear, friendly Vietnamese sentences explaining what the word really means in everyday / TOEIC / workplace contexts, how it feels in use, and a quick contrast if it is often confused with another word.
+- "explain_vi": 2-3 clear, friendly Vietnamese sentences explaining what the word really means in academic or everyday contexts, how it feels in use, and a quick contrast if it is often confused with another word.
 - "etymology_vi": concise Vietnamese breakdown of real Latin/Greek prefix + root + suffix (including the original Latin root meaning and 1-2 familiar sibling words if helpful, e.g. "re- (lại) + tain < Latin tenere (giữ) → giữ lại; cùng gốc: contain, maintain"). Never invent fake Latin roots; if not Latin/Greek, briefly break down compound parts or return "".
 - "mnemonic_vi": 2-3 vivid, sticky Vietnamese sentences teaching how to memorize the word easily. PRIORITIZE using the Latin-script phonetic reading ("phonetic_vi") and/or real Latin word parts so the learner immediately connects the pronunciation/spelling to the meaning (e.g. sound-alike association from the Latin phonetic syllables + vivid mental picture).
-- "collocations": 2-3 high-frequency TOEIC/workplace collocations [{"en":string,"vi":short Vietnamese meaning}].
+- "collocations": 2-3 high-frequency IELTS Academic/everyday collocations [{"en":string,"vi":short Vietnamese meaning}].
 - "word_family": 1-4 related forms [{"pos":"noun|verb|adj|adv","word":string,"meaning_vi":short Vietnamese meaning}].
-- "examples": 2 natural TOEIC/workplace example sentences [{"en":string,"vi":Vietnamese translation}].
+- "examples": 2 natural IELTS Academic/everyday example sentences [{"en":string,"vi":Vietnamese translation}].
 - "synonyms": 1-3 English synonyms (strings; [] if none).
 - "antonyms": 0-3 English antonyms (strings).`;
 
 function wordExplainPrompt({ word, ipa, pos, meaning, context, kind, etymology }) {
   const etyBlock = formatEtyHints(etymology);
   const techBlock = kind === 'tech'
-    ? '\nTECHNICAL TERM (software engineering / IT interview): keep the technical meaning given in "meaning_vi" (NOT everyday/TOEIC meaning). "explain_vi", "collocations" and "examples" must reflect real software engineering or technical interview speech (C++, DSA, Linux/Git, networking, telecom, web, AI). Tie "mnemonic_vi" to pronunciation or what the term does; do NOT invent Latin roots.'
+    ? '\nTECHNICAL TERM (software engineering / IT interview): keep the technical meaning given in "meaning_vi" (NOT everyday/IELTS Academic meaning). "explain_vi", "collocations" and "examples" must reflect real software engineering or technical interview speech (C++, DSA, Linux/Git, networking, telecom, web, AI). Tie "mnemonic_vi" to pronunciation or what the term does; do NOT invent Latin roots.'
     : '';
   const target = { word, ipa: ipa || '', pos: pos || '', meaning_vi: meaning || '', context: context ? String(context).slice(0, 200) : '' };
   if (kind) target.kind = kind;
   return `${HEAD}
-You are an engaging English vocabulary coach helping a Vietnamese university student review ${kind === 'tech' ? 'technical IT interview' : 'TOEIC'} vocabulary and remember words effortlessly.
+You are an engaging English vocabulary coach helping a Vietnamese university student review ${kind === 'tech' ? 'technical IT interview' : 'IELTS Academic'} vocabulary and remember words effortlessly.
 Target word: ${JSON.stringify(target)}${etyBlock}${techBlock}
 Create a concise, memorable review explanation & memory guide for this word.
 IMPORTANT: The learner specifically prefers memorizing via Latin-script phonetic reading (phiên âm đọc chữ Latin dễ bật âm, viết HOA trọng âm) AND Latin word roots (gốc từ Latin / tiền tố – gốc – hậu tố) whenever genuinely applicable.
@@ -581,7 +551,7 @@ function wordExplainBatchPrompt({ words: wordList, etymology }) {
   });
   const hasTech = list.some(w => w.kind === 'tech');
   const techBlock = hasTech
-    ? '\nTECHNICAL TERMS (items with "kind":"tech"): keep the exact technical meaning in "meaning_vi" (NOT everyday/TOEIC meaning). Write "explain_vi", "collocations" and "examples" for software engineering / technical interviews. Tie "mnemonic_vi" to pronunciation or what the term does; do NOT invent Latin roots.'
+    ? '\nTECHNICAL TERMS (items with "kind":"tech"): keep the exact technical meaning in "meaning_vi" (NOT everyday/IELTS Academic meaning). Write "explain_vi", "collocations" and "examples" for software engineering / technical interviews. Tie "mnemonic_vi" to pronunciation or what the term does; do NOT invent Latin roots.'
     : '';
   const etyBlock = formatEtyHints(etymology);
   return `${HEAD}
@@ -631,10 +601,10 @@ function wordGlossBatchPrompt({ words: wordList }) {
     return o;
   });
   return `${HEAD}
-A Vietnamese learner (TOEIC about 900, preparing for TOEIC Speaking & Writing) is skimming a word list to tick off the words they already know. For EACH item give its most common Vietnamese meaning so they can recognise it at a glance.
+A Vietnamese learner (preparing for IELTS Academic, target overall 7.5) is skimming a word list to tick off the words they already know. For EACH item give its most common Vietnamese meaning so they can recognise it at a glance.
 Items: ${JSON.stringify(list)}
 Rules:
-- "meaning_vi": short natural Vietnamese, the 1-3 most common senses separated by ", " (at most 8 words in total). Prefer senses frequent in everyday, office and TOEIC English. Vietnamese only: no English, no explanation, no example, no brackets.
+- "meaning_vi": short natural Vietnamese, the 1-3 most common senses separated by ", " (at most 8 words in total). Prefer senses frequent in everyday, office and IELTS Academic English. Vietnamese only: no English, no explanation, no example, no brackets.
 - "pos": the main part of speech, one of "noun","verb","adj","adv","prep","conj","pron","det","num","phrase". Keep "pos" if the item already has one.
 - Multi-word items (they contain a space or have "kind") are "phrase": give the meaning of the whole phrase, not word by word. "pattern" shows the full form (sb = ai đó, sth = cái gì đó).
 - Copy every "id" and "word" exactly; one object per item, in the same order.
@@ -736,7 +706,7 @@ const BUFFER = {
       });
       return `${HEAD}
 Create one fill-in-the-blank question for EACH word below.
-- For general words: TOEIC Part 5 business or office context, 12-24 words, realistic. Use a different situation for every question.${hasTech ? '\n- For technical terms ("kind":"tech"): software engineering or technical interview context (C++, DSA, Linux/Git, networking, telecom, web, AI) matching "meaning_vi" (NOT office/business context); distractors must be plausible technical terms from the same domain.' : ''}
+- For general words: academic or everyday context suitable for IELTS, 12-24 words, realistic. Use a different situation for every question.${hasTech ? '\n- For technical terms ("kind":"tech"): software engineering or technical interview context (C++, DSA, Linux/Git, networking, telecom, web, AI) matching "meaning_vi" (NOT office/business context); distractors must be plausible technical terms from the same domain.' : ''}
 - Replace the target word (in the grammatically correct form) with "____" exactly once.
 - Give 4 options: the correct form of the target word plus 3 plausible distractors that are real English words or phrases of the same part of speech.
 Words (copy each "id" into "wordId"): ${JSON.stringify(items)}
@@ -750,88 +720,102 @@ Return a JSON array; each item: {"wordId": string, "sentence": string containing
       return items;
     },
   },
-  s_q12: {
+  ielts_w1: {
+    target: 6, batch: 3,
+    prompt: ({ n, avoid, type, topics }) => `${HEAD}
+Create ${n} original IELTS Academic Writing Task 1 practice tasks with realistic, plausible data (do not copy any published test).
+Task types:
+- "line": a line graph, 2-4 series over 4-8 time points.
+- "bar": a bar chart, 2-4 series across 3-6 categories or years.
+- "pie": one pie chart (or two pies for two years), each pie's values are percentages summing to 100.
+- "table": a table of 3-5 rows and 3-5 numeric columns.
+- "mixed": TWO charts that belong together, e.g. a line or bar chart plus a pie chart or a table.
+${type ? `Every task must be of type "${type}".` : 'Use a different type for each task.'}
+${Array.isArray(topics) && topics.length ? 'Base the tasks on these subjects, one per task: ' + JSON.stringify(topics) + '.' : ''}
+Each task:
+- "topic": a short English label (2-5 words).
+- "type": one of "line", "bar", "pie", "table", "mixed".
+- "prompt": the task wording as in the real test, e.g. "The graph below shows the percentage of households with internet access in three countries between 2000 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
+- "charts": 1 chart (2 for "mixed"). Each chart: {"kind": "line"|"bar"|"pie"|"table", "title": string, "unit": e.g. "%" or "millions" or "tonnes", "labels": [x-axis points, categories, pie segments, or table column headers], "series": [{"name": series name or table row name, "values": [one number per label]}]}. A pie chart has exactly one series per pie.
+The data must have clear features worth an overview: a highest and lowest, a clear rise or fall, a crossing point or a peak. Use realistic non-negative values and short axis labels (at most 16 characters).${avoidLine(avoid)}
+Return a JSON array of {"topic", "type", "prompt", "charts"}.`,
+    validate: (out, input) => {
+      const types = ['line', 'bar', 'pie', 'table', 'mixed'];
+      const items = arr(out).map(it => {
+        if (!it || !isStr(it.topic) || !isStr(it.prompt) || !types.includes(it.type)) return null;
+        const charts = arr(it.charts).filter(ch => Core.ieltsChartOk(ch)).map(ch => ({
+          kind: ch.kind, title: isStr(ch.title) ? ch.title.trim() : '', unit: isStr(ch.unit) ? ch.unit.trim() : '',
+          labels: ch.labels.map(x => String(x).trim()), series: ch.series.map(s => ({ name: String(s.name).trim(), values: s.values.map(Number) })),
+        }));
+        const pieOk = charts.every(ch => ch.kind !== 'pie' || ch.series.every(s => Math.abs(s.values.reduce((a, b) => a + b, 0) - 100) <= 2));
+        if (!pieOk) return null;
+        if (it.type === 'mixed' ? charts.length !== 2 : charts.length !== 1) return null;
+        if (it.type !== 'mixed' && charts[0].kind !== it.type) return null;
+        if (input && input.type && it.type !== input.type) return null;
+        return { topic: it.topic.trim(), type: it.type, prompt: it.prompt.trim(), charts };
+      }).filter(Boolean);
+      need(items.length, 'Không có đề Task 1 hợp lệ');
+      return items;
+    },
+  },
+  ielts_w2: {
     target: 8, batch: 4,
-    prompt: ({ n, avoid, seeds }) => `${HEAD}
-Create ${n} TOEIC Speaking Questions 1-2 ("Read a text aloud") passages.
-- Each passage is 40-70 words, a realistic text that is read aloud: a public announcement, a radio or TV advertisement, a recorded telephone message, an introduction of a speaker or a TV/radio program, a tour or event announcement, a short news or weather report.
-- Use a different type and situation for every passage. Include features that test pronunciation and intonation: at least one list of three items (e.g. "shoes, bags, and jackets"), a question, some proper nouns, and a number, time or price.${seedLine(seeds)}${avoidLine(avoid)}
-Return a JSON array of {"topic": short English label (2-5 words), "type": e.g. "announcement", "text": the passage}`,
-    validate: out => {
-      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.text) && words(it.text) >= 30 && words(it.text) <= 90);
-      need(items.length, 'Không có đoạn đọc hợp lệ'); return items;
+    prompt: ({ n, avoid, type, topics }) => `${HEAD}
+Create ${n} original IELTS Academic Writing Task 2 practice prompts in the style of the real test (do not copy any published test).
+Prompt types and their instruction lines:
+- "opinion": a statement, then "To what extent do you agree or disagree?"
+- "discussion": two opposing views, then "Discuss both these views and give your own opinion."
+- "problem": a situation, then two questions about its causes or problems and possible solutions or measures.
+- "advdis": a trend, then "Do the advantages of this outweigh the disadvantages?"
+- "two-part": a situation, then two different direct questions.
+${type ? `Every prompt must be of type "${type}".` : 'Use a different type for each prompt, spread across the five types.'}
+${Array.isArray(topics) && topics.length ? 'Use these IELTS topics, one per prompt: ' + JSON.stringify(topics) + '.' : ''}
+Each prompt is 2-4 sentences of statement or background plus the instruction line(s), about an issue an educated adult can discuss without special knowledge. End every prompt with "Give reasons for your answer and include any relevant examples from your own knowledge or experience."${avoidLine(avoid)}
+Return a JSON array of {"topic": short English label (2-5 words), "type": one of "opinion", "discussion", "problem", "advdis", "two-part", "question": the full prompt}.`,
+    validate: (out, input) => {
+      const types = ['opinion', 'discussion', 'problem', 'advdis', 'two-part'];
+      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.question) && types.includes(it.type) && words(it.question) >= 20 &&
+        !(input && input.type && it.type !== input.type))
+        .map(it => ({ topic: it.topic.trim(), type: it.type, question: it.question.trim() }));
+      need(items.length, 'Không có đề Task 2 hợp lệ');
+      return items;
     },
   },
-  s_q810: {
-    target: 5, batch: 2,
-    prompt: ({ n, avoid, seeds }) => `${HEAD}
-Create ${n} TOEIC Speaking Questions 8-10 sets ("Respond to questions using information provided").
-Each set has:
-- "title": the title of a written document such as a conference agenda, a travel itinerary, a job interview schedule, a class or workshop timetable, an event program, or a price list.
-- "details": 1-3 short lines shown above the table, e.g. "Date: Saturday, May 14", "Location: Riverside Convention Center, Room 2B", "Registration fee: $45".
-- "columns": 2-4 column headers of the table, exactly like a real TOEIC document, e.g. ["Time", "Session", "Speaker"], ["Date", "Destination", "Departure", "Arrival"], ["Time", "Candidate", "Position"], ["Course", "Day", "Instructor"].
-- "rows": 4-8 table rows; each row is an array with exactly one short cell per column, e.g. ["9:00 A.M.", "Opening remarks", "Dr. Linda Park"].
-- "notes": 0-2 short notes shown under the table (e.g. "Lunch provided in the main hall", "The 3:00 P.M. session has been canceled").
-Include a date, a location, times, names and at least one note or detail that the questions use.
-- "caller": 1-2 sentences in which a person calls (or asks) the test taker about the document, e.g. "Hi, this is Mark. I'm attending the workshop next week, and I'd like to ask a few questions."
-- "questions": exactly 3 spoken questions from that person:
-  Question 8 asks for one or two basic facts (date, time, place, price).
-  Question 9 states something the caller BELIEVES that is WRONG according to the document and asks for confirmation, so the test taker must correct it.
-  Question 10 asks for all details about two or more related items (e.g. "Could you tell me about all the sessions in the afternoon?").
-Every answer must be findable in the details, the table or the notes.${seedLine(seeds)}${avoidLine(avoid)}
-Return a JSON array of {"topic": short English label, "title": string, "details": [strings], "columns": [strings], "rows": [[strings]], "notes": [strings], "caller": string, "questions": [q8, q9, q10]}`,
-    validate: out => {
-      const items = arr(out).map(q810Normalize).filter(it => it && isStr(it.topic) && isStr(it.title) &&
-        Array.isArray(it.questions) && it.questions.length === 3 && it.questions.every(isStr));
-      items.forEach(it => { if (!isStr(it.caller)) it.caller = ''; });
-      need(items.length, 'Không có bộ đề Q8–10 hợp lệ'); return items;
-    },
-  },
-  s_q11: {
-    target: 8, batch: 4,
-    prompt: ({ n, avoid, seeds }) => `${HEAD}
-Create ${n} TOEIC Speaking Question 11 ("Express an opinion") prompts.
-Each asks for the test taker's opinion on a familiar topic (work, study, technology, community, daily life). Mix the formats: agree/disagree with a statement, choose between two or three options, or "what is the most important ...". End each prompt with "Give specific reasons and examples to support your opinion."${seedLine(seeds)}${avoidLine(avoid)}
-Return a JSON array of {"topic": short English label (2-5 words), "question": the full prompt}`,
-    validate: out => { const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.question)); need(items.length, 'Không có đề hợp lệ'); return items; },
-  },
-  s_q57: {
+  ielts_s_set: {
     target: 6, batch: 3,
-    prompt: ({ n, avoid, seeds }) => `${HEAD}
-Create ${n} TOEIC Speaking Questions 5-7 sets ("Respond to questions").
-Each set has an intro such as "Imagine that a [company/organization] is doing research in your area. You have agreed to participate in a telephone interview about [topic]." followed by 3 questions:
-- Question 5 and Question 6: short questions (when, where, how often, who with, what kind...). Question 6 may contain two small parts.
-- Question 7: a longer question asking for a preference, recommendation or explanation with reasons.${seedLine(seeds)}${avoidLine(avoid)}
-Return a JSON array of {"topic": short English label, "intro": string, "questions": [q5, q6, q7]}`,
+    prompt: ({ n, avoid, topics }) => `${HEAD}
+Create ${n} original IELTS Speaking practice sets in the style of the real test (do not copy any published test).
+Each set:
+- "topic": a short English label for the Part 2 and Part 3 theme (2-5 words).
+- "part1": {"theme": a familiar everyday theme such as "your hometown", "music", "mornings", "using maps", "gifts", "weather", "studying", "friends", "shopping"; "questions": exactly 4 short Part 1 questions about the candidate's own life and preferences on that theme}.
+- "part2": a cue card {"title": starts with "Describe ..." (a person, place, object, event, experience or activity), "points": exactly 3 short bullet prompts starting with question words ("who this person is", "when it happened", ...), "explain": the last line starting with "and explain ..."}.
+- "part3": exactly 4 discussion questions linked to the Part 2 theme but about society and ideas, not the candidate's own life (compare, evaluate, explain causes, predict the future).
+Use a different Part 1 theme and a different Part 2 theme for every set.
+${Array.isArray(topics) && topics.length ? 'Link the Part 2 and Part 3 themes to these IELTS topics, one per set: ' + JSON.stringify(topics) + '.' : ''}${avoidLine(avoid)}
+Return a JSON array of {"topic", "part1", "part2", "part3"}.`,
     validate: out => {
-      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.intro) && Array.isArray(it.questions) && it.questions.length === 3 && it.questions.every(isStr));
-      need(items.length, 'Không có bộ đề hợp lệ'); return items;
+      const items = arr(out).map(it => {
+        if (!it || !isStr(it.topic) || !it.part1 || !it.part2) return null;
+        const q1 = arr(it.part1.questions).filter(isStr).map(x => x.trim());
+        const pts = arr(it.part2.points).filter(isStr).map(x => x.trim());
+        const q3 = arr(it.part3).filter(isStr).map(x => x.trim());
+        if (!isStr(it.part1.theme) || q1.length < 3 || !isStr(it.part2.title) || pts.length < 3 || q3.length < 3) return null;
+        return {
+          topic: it.topic.trim(),
+          part1: { theme: it.part1.theme.trim(), questions: q1.slice(0, 5) },
+          part2: { title: it.part2.title.trim(), points: pts.slice(0, 4), explain: isStr(it.part2.explain) ? it.part2.explain.trim() : '' },
+          part3: q3.slice(0, 5),
+        };
+      }).filter(Boolean);
+      need(items.length, 'Không có bộ câu hỏi Speaking hợp lệ');
+      return items;
     },
-  },
-  w_email: {
-    target: 6, batch: 3,
-    prompt: ({ n, avoid, seeds }) => `${HEAD}
-Create ${n} TOEIC Writing Questions 6-7 tasks ("Respond to a written request").
-Each task: a realistic workplace or customer email of 60-110 words with sender, recipient, subject and date, plus directions such as "Respond to the email as if you are [role]. In your email, ask TWO questions and make ONE suggestion." Vary the required elements between tasks (e.g. give TWO suggestions and ask ONE question; describe TWO problems and make ONE request; give THREE pieces of information).${seedLine(seeds)}${avoidLine(avoid)}
-Return a JSON array of {"topic": short English label, "email": {"from": string, "to": string, "subject": string, "sent": string, "body": string}, "directions": string}`,
-    validate: out => {
-      const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.directions) && it.email && isStr(it.email.body) && isStr(it.email.subject));
-      need(items.length, 'Không có đề email hợp lệ'); return items;
-    },
-  },
-  w_essay: {
-    target: 6, batch: 3,
-    prompt: ({ n, avoid, seeds }) => `${HEAD}
-Create ${n} TOEIC Writing Question 8 prompts ("Write an opinion essay").
-Each presents a familiar issue (workplace, education, technology, society) as an agree/disagree statement or a choice between options, and ends with "Give reasons or examples to support your opinion."${seedLine(seeds)}${avoidLine(avoid)}
-Return a JSON array of {"topic": short English label, "question": the full prompt}`,
-    validate: out => { const items = arr(out).filter(it => it && isStr(it.topic) && isStr(it.question)); need(items.length, 'Không có đề hợp lệ'); return items; },
   },
   grammar_spot: {
     target: 24, batch: 10,
     prompt: ({ n, topics, avoid }) => `${HEAD}
-Create ${n || 10} English grammar error-spotting sentences for a Vietnamese learner preparing for TOEIC Speaking & Writing.
-- Business, office, or realistic workplace context, 10-20 words each. Use a different situation for every sentence.
+Create ${n || 10} English grammar error-spotting sentences for a Vietnamese learner preparing for IELTS Academic Writing and Speaking.
+- Use topics such as health, education, the environment or technology, 10-20 words each. Use a different situation for every sentence.
 - Split each sentence into EXACTLY 4 consecutive non-empty parts ("segments") so that joining them with spaces forms the complete sentence naturally.
 - Put EXACTLY ONE clear grammar mistake inside ONE segment ("error_index": 0, 1, 2, or 3). The other 3 segments MUST be 100% grammatically correct.
 - Give 4 unique replacement options in "fixes" for segments[error_index]: exactly ONE ("fix_answer": 0-3) fixes the sentence cleanly and naturally (and MUST differ from segments[error_index]); the other 3 distractors must remain ungrammatical or wrong in context.${Array.isArray(topics) && topics.length ? '\nBase each sentence on one of these grammar topics and copy its exact "id" into "topicId": ' + JSON.stringify(topics.map(t => ({ id: t.id, title: t.title, rule: t.rule }))) : ''}${avoidLine(avoid)}
@@ -876,20 +860,20 @@ Return a JSON array; each item: {"topicId": string (exact id from list or ""), "
       const techId = typeof tech === 'string' ? tech.trim() : String((tech && tech.id) || '').trim();
       const info = Core.paraphraseTechnique(techId) || Core.PARAPHRASE_TECHNIQUES[0];
       const guideMap = {
-        'dong-nghia': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) with clear content words/phrases that have strong B2-C1 synonyms and natural collocations.',
-        'doi-tu-loai': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) containing verbs, adjectives, or nouns that naturally shift word class (e.g., decide -> make a decision, important -> importance, expand -> expansion, efficient -> efficiency).',
-        'chu-dong-bi-dong': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) with clear transitive actions. Mix active sentences ready to turn into passive and passive sentences ready to turn into active.',
-        'lien-tu-gioi-tu': 'Write natural workplace or everyday TOEIC-style sentences (12-28 words) using conjunctions or prepositional phrases of cause, contrast, or time (because/since <-> due to/owing to/because of; although/even though <-> despite/in spite of; while <-> during). Mix both directions.',
-        'gop-tach-cau': 'Mix two patterns across the batch: (a) TWO short related workplace/everyday sentences (12-28 words total) that combine cleanly via a relative clause or participle phrase; (b) ONE longer sentence (18-28 words) that splits neatly into two concise sentences.',
-        'q8-mo-bai': 'Write ORIGINAL TOEIC Writing Question 8 opinion essay prompts (12-28 words each; workplace, education, technology, or daily life; agree/disagree or choosing between options). Each item in "samples" MUST be a 1-2 sentence essay opening that paraphrases the prompt AND clearly states an opinion without copying phrases verbatim.',
-        'q11-nhac-lai': 'Write ORIGINAL TOEIC Speaking Question 11 opinion questions (12-28 words each; workplace, lifestyle, technology, or community). Each item in "samples" MUST be a natural spoken opening (1-2 sentences) that restates the question in the speaker\'s own words and states their stance before giving reasons.',
+        'dong-nghia': 'Write natural academic or everyday IELTS-style sentences (12-28 words) with clear content words/phrases that have strong B2-C1 synonyms and natural collocations.',
+        'doi-tu-loai': 'Write natural academic or everyday IELTS-style sentences (12-28 words) containing verbs, adjectives, or nouns that naturally shift word class (e.g., decide -> make a decision, important -> importance, expand -> expansion, efficient -> efficiency).',
+        'chu-dong-bi-dong': 'Write natural academic or everyday IELTS-style sentences (12-28 words) with clear transitive actions. Mix active sentences ready to turn into passive and passive sentences ready to turn into active.',
+        'lien-tu-gioi-tu': 'Write natural academic or everyday IELTS-style sentences (12-28 words) using conjunctions or prepositional phrases of cause, contrast, or time (because/since <-> due to/owing to/because of; although/even though <-> despite/in spite of; while <-> during). Mix both directions.',
+        'gop-tach-cau': 'Mix two patterns across the batch: (a) TWO short related academic/everyday sentences (12-28 words total) that combine cleanly via a relative clause or participle phrase; (b) ONE longer sentence (18-28 words) that splits neatly into two concise sentences.',
+        'q8-mo-bai': 'Write ORIGINAL IELTS Academic Writing Task 2 opinion essay prompts (12-28 words each; everyday, education, technology, or daily life; agree/disagree or choosing between options). Each item in "samples" MUST be a 1-2 sentence essay opening that paraphrases the prompt AND clearly states an opinion without copying phrases verbatim.',
+        'q11-nhac-lai': 'Write ORIGINAL IELTS Speaking Part 3 opinion questions (12-28 words each; everyday, lifestyle, technology, or community). Each item in "samples" MUST be a natural spoken opening (1-2 sentences) that restates the question in the speaker\'s own words and states their stance before giving reasons.',
       };
       const avoidList = arr(avoid).filter(isStr).map(s => s.trim().slice(0, 180)).slice(-30);
       const avoidBlock = avoidList.length
         ? '\nDo NOT repeat or closely imitate these existing source sentences:\n' + JSON.stringify(avoidList)
         : '';
       return `${HEAD}
-You are an expert English writing coach creating ${count} paraphrasing practice items for a Vietnamese learner (TOEIC 915, preparing for TOEIC Writing Q1-8 and Speaking Q11).
+You are an expert English writing coach creating ${count} paraphrasing practice items for a Vietnamese learner (preparing for IELTS Academic Writing and Speaking).
 Target technique: "${info.id}" — ${info.vi}
 Rule (Vietnamese): ${info.rule_vi}
 Reference example:
@@ -897,7 +881,7 @@ Reference example:
 - To: "${info.example.to}"
 Specific guidance for "${info.id}": ${guideMap[info.id] || ''}
 Strict requirements:
-- Invent 100% ORIGINAL sentences/prompts on varied workplace and daily-life TOEIC topics (a different situation for every item). NEVER copy any real ETS or published TOEIC test items.
+- Invent original sentences on varied IELTS topics (education, health, technology, environment, culture). NEVER copy published exam material.
 - Every "source" MUST be natural English of 12-28 words.
 - "hint_vi": 1 concise Vietnamese hint pointing out which phrase or structure to transform (do NOT give away the full rewritten sentence).
 - "samples": array of EXACTLY 2 distinct, natural, high-scoring English paraphrases applying "${info.id}".${avoidBlock}
@@ -946,32 +930,13 @@ Return a JSON array of ${count} objects:
   },
 };
 
-// Mô tả và thang điểm từng dạng Speaking (dùng khi chấm).
-const SPEAK_KIND = {
-  s_q12: { max: 3, desc: 'Questions 1-2, read a text aloud (45 seconds to prepare, 45 seconds to read). Score scale 0-3. ETS rates pronunciation, and intonation and stress.',
-    rate: 'Compare the transcript with the original text word by word. Words that were replaced by a different word or skipped suggest a pronunciation problem or a reading slip. Intonation cannot be heard from a transcript, so give only general advice for this text. Do not penalize punctuation or capitalization differences, and treat numbers written as digits or words as equal.',
-    better: 'the original text with " / " marking natural pauses' },
-  s_q34: { max: 3, desc: 'Questions 3-4, describe a picture (2 pictures; for each picture, 45 seconds to prepare and 30 seconds to describe it in as much detail as possible). Score scale 0-3 for each picture.',
-    rate: 'Rate with official ETS criteria: pronunciation, intonation and stress, grammar, vocabulary, cohesion, and whether the learner accurately describes the actual content of each picture based strictly on the provided desc_en (which is the ONLY ground truth of what appears in the picture). Penalize major factual contradictions against desc_en or very sparse responses.',
-    better: 'a natural 30-second model spoken description (about 55-75 words) for this picture, written strictly based on desc_en' },
-  s_q57: { max: 3, desc: 'Questions 5-7, respond to questions (15, 15, 30 seconds). Score scale 0-3 for each question.',
-    rate: 'Rate relevance and completeness, grammar, vocabulary, cohesion, and whether the amount of speech fits the time.',
-    better: 'a natural model answer the learner could say within the time limit' },
-  s_q810: { max: 3, desc: 'Questions 8-10, respond to questions using information provided (15, 15, 30 seconds). Score scale 0-3 for each question.',
-    rate: 'Most important: is the answer accurate and complete according to the information? Question 9 contains a wrong belief that must be corrected; Question 10 must cover every requested item. Also rate grammar, vocabulary and whether the answer sounds natural and polite.',
-    better: 'a natural, accurate model answer based on the information, sayable within the time limit' },
-  s_q11: { max: 5, desc: 'Question 11, express an opinion (60 seconds). Score scale 0-5.',
-    rate: 'Rate relevance and completeness, grammar, vocabulary, cohesion, and whether the amount of speech fits the time.',
-    better: 'a natural model answer the learner could say within the time limit' },
-};
-
 // ---------------- Việc có người đang chờ ----------------
 const TASKS = {
   word_fill: {
     tier: 'fast',
     etymology: true,
     prompt: ({ word, hint, context, etymology }) => `${HEAD}
-Give dictionary and memory information for the English word or phrase "${word}" as commonly used in business / TOEIC contexts${hint ? ' (Vietnamese meaning hint: ' + hint + ')' : ''}.${context ? '\nContext sentence where the learner saw it: """' + String(context).slice(0, 300) + '"""\nChoose the part of speech and Vietnamese meaning that best fits this context.' : ''}${formatEtyHints(etymology)}
+Give dictionary and memory information for the English word or phrase "${word}" as commonly used in business / IELTS Academic contexts${hint ? ' (Vietnamese meaning hint: ' + hint + ')' : ''}.${context ? '\nContext sentence where the learner saw it: """' + String(context).slice(0, 300) + '"""\nChoose the part of speech and Vietnamese meaning that best fits this context.' : ''}${formatEtyHints(etymology)}
 Prioritize Latin-script phonetic pronunciation ("phonetic_vi") and real Latin word roots ("etymology_vi") in "mnemonic_vi".
 Return a JSON object: {"word": string, "ipa": American IPA between slashes, "phonetic_vi": Latin-script syllable reading with UPPERCASE stressed syllable (e.g. "ri-TÊN"), "pos": one of "noun","verb","adj","adv","phrase","prep", "meaning": concise Vietnamese meaning (max 12 words), "explain_vi": 1-2 short friendly Vietnamese sentences explaining how the word is used, "etymology_vi": concise Latin/Greek root breakdown if genuinely applicable else "", "mnemonic_vi": 1-2 vivid Vietnamese sentences to remember the word prioritizing Latin phonetic reading or Latin roots, "examples": [{"en": string, "vi": string}, {"en": string, "vi": string}]}`,
     validate: out => {
@@ -1021,12 +986,12 @@ Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pho
     prompt: ({ word, pos, meaning, sentence, kind }) => {
       const isTech = kind === 'tech';
       return `${HEAD}
-You are a supportive English tutor for a Vietnamese learner preparing for ${isTech ? 'a software engineering technical interview in English' : 'TOEIC Writing'}.
+You are a supportive English tutor for a Vietnamese learner preparing for ${isTech ? 'a software engineering technical interview in English' : 'IELTS Academic Writing'}.
 Target word: "${word}"${pos ? ' (' + pos + ')' : ''}${meaning ? ', Vietnamese meaning: ' + meaning : ''}.${isTech ? ' This is a technical IT term: judge it by its technical meaning above.' : ''}
 The learner wrote ONE English sentence that must use the target word (any correct inflected form is fine):
 """${sentence}"""
 Judge it: "ok" is true only if the sentence is grammatical, uses the target word (or its correct form) with the right meaning and part of speech, and makes sense. Small punctuation or capitalization slips alone do not make it false. Judge meaning generously: if the sentence is understandable, grammatical enough that the meaning is clear, and uses the target word with the right meaning, set "ok" true even if a native speaker would phrase it differently (put the nicer version in "better"). A typo in a word other than the target word alone does not make it false.
-Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, "better": one natural example sentence using the target word in a ${isTech ? 'technical interview or software development' : 'business or office'} context}`;
+Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, "better": one natural example sentence using the target word in a ${isTech ? 'technical interview or software development' : 'study or everyday'} context}`;
     },
     validate: (out, input) => {
       need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu');
@@ -1043,12 +1008,12 @@ Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the m
       const info = Core.paraphraseTechnique(techId) || Core.PARAPHRASE_TECHNIQUES[0];
       const sampleList = arr(samples).filter(isStr).map(s => s.trim()).slice(0, 3);
       const taskNote = info.id === 'q8-mo-bai'
-        ? 'Special check for "q8-mo-bai": the learner must paraphrase the TOEIC Writing Q8 essay prompt in their own words AND clearly state an opinion (1-2 sentences) without copying key phrases verbatim.'
+        ? 'Special check for "q8-mo-bai": the learner must paraphrase the IELTS Academic Writing Task 2 essay prompt in their own words AND clearly state an opinion (1-2 sentences) without copying key phrases verbatim.'
         : info.id === 'q11-nhac-lai'
-          ? 'Special check for "q11-nhac-lai": the learner must restate the TOEIC Speaking Q11 question naturally in spoken English and signal their stance/opinion before giving reasons.'
+          ? 'Special check for "q11-nhac-lai": the learner must restate the IELTS Speaking Part 3 question naturally in spoken English and signal their stance/opinion before giving reasons.'
           : 'Check whether the learner applied the target paraphrasing technique accurately while preserving the complete original meaning.';
       return `${HEAD}
-You are a fair, supportive English writing coach grading a paraphrasing attempt by a Vietnamese learner (TOEIC 915, preparing for TOEIC Writing & Speaking).
+You are a fair, supportive English writing coach grading a paraphrasing attempt by a Vietnamese learner (preparing for IELTS Academic Writing and Speaking).
 Target technique: "${info.id}" — ${info.vi}
 Technique rule: ${info.rule_vi}
 Technique example: "${info.example.from}" -> "${info.example.to}"
@@ -1120,96 +1085,15 @@ Return a JSON object:
     },
   },
 
-  grade_writing: {
-    tier: 'strong',
-    prompt: ({ kind, task, answer, items, minutes, recurring }) => {
-      if (kind === 'w_q15') {
-        const list = Array.isArray(items) ? items : [];
-        return `${HEAD}
-You are an experienced TOEIC Writing rater and a supportive tutor for a Vietnamese learner.
-Task type: Questions 1-5, write a sentence based on a picture (5 pictures, 8 minutes total). ETS score scale 0-3 for EACH sentence (total 0-${list.length * 3}).
-For each picture, the learner must write ONE complete English sentence relevant to the picture using BOTH required words/phrases (they may change word forms and use them in any order).
-You cannot see the images; use each item's "desc_en" as the ONLY ground truth of what appears in the picture.
-${list.map((it, i) => `Question ${i + 1}:
-- Picture description (desc_en): """${it.desc_en || ''}"""
-- Required words/phrases: ${JSON.stringify(it.words || [])}
-- Learner's sentence: """${(it.answer || '').trim() || '(no sentence written)'}"""`).join('\n\n')}
-Time taken: about ${minutes} minutes.
-${recurring && recurring.length ? 'Mistake types this learner made in earlier attempts (check whether they repeat): ' + JSON.stringify(recurring) : ''}
-Rate EACH sentence 0-3 using official ETS criteria. ${ETS_LEVELS.w_q15} ${FAIR_RATING}
-- Grammar and sentence structure (must be ONE complete grammatical sentence).
-- Accurate use of BOTH required words/phrases (inflected forms allowed).
-- Relevance to the picture content described in desc_en.
-Return a JSON object:
-{"parts": [{"score": number 0-3, "score_max": 3, "used_both_words": boolean, "matches_picture": boolean, "grammar_ok": boolean, "comment_vi": 1-2 short Vietnamese sentences, "issues": [{"quote": exact wrong text from this sentence, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"spelling"|"style"|"task"}] (max 4, [] if none), "fixed": the learner's sentence with minimal corrections ("" if blank), "sample": one natural high-scoring English sentence based strictly on desc_en using both required words}] (exact length ${list.length}, same order),
- "score": total sum of part scores,
- "score_max": ${list.length * 3},
- "summary_vi": 2-3 Vietnamese sentences summarizing performance across all 5 sentences,
- "issues": [{"quote": exact wrong text, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"spelling"|"style"|"task"}] (most important mistakes across all 5 sentences, max 10),
- "tips_vi": [2-3 concrete Vietnamese tips],
- "recurring": [short English labels of mistake types found, e.g. "articles", "verb tense", "missing required word"]}`;
-      }
-      const isEmail = kind === 'w_email';
-      return `${HEAD}
-You are an experienced TOEIC Writing rater and a supportive tutor for a Vietnamese learner.
-Task type: ${isEmail ? 'Questions 6-7, respond to a written request (email). ETS score scale 0-4.' : 'Question 8, opinion essay (about 300 words expected). ETS score scale 0-5.'}
-Task:
-"""${task}"""
-Learner's answer (written in about ${minutes} minutes):
-"""${answer}"""
-${recurring && recurring.length ? 'Mistake types this learner made in earlier attempts (check whether they repeat): ' + JSON.stringify(recurring) : ''}
-Rate with the official TOEIC Writing criteria (${isEmail ? 'completes every required element, quality and variety of sentences, vocabulary, organization, appropriate tone' : 'opinion supported by reasons and examples, organization, grammar, vocabulary, length'}). ${isEmail ? ETS_LEVELS.w_email : ETS_LEVELS.w_essay} ${FAIR_RATING}
-Return a JSON object:
-{"score": number, "score_max": ${isEmail ? 4 : 5},
- "summary_vi": 2-3 Vietnamese sentences,
- "task_check": [{"requirement": string, "met": boolean, "note_vi": string}] (${isEmail ? 'each required element from the directions' : 'clear opinion, reasons, examples, conclusion, length'}),
- "issues": [{"quote": text copied exactly from the answer, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"spelling"|"style"|"task"}] (most important first, max 10),
- "upgrades": [{"from": phrase from the answer, "to": a more natural or advanced alternative}] (max 5),
- "improved": the full answer corrected and improved while keeping the learner's ideas,
- "tips_vi": [2-3 concrete Vietnamese tips],
- "recurring": [short English labels of mistake types found, e.g. "articles", "verb tense"]}`;
-    },
-    validate: (out, input) => {
-      if (input && input.kind === 'w_q15') {
-        need(out && typeof out === 'object' && isStr(out.summary_vi), 'Thiếu nhận xét chung cho Writing Q1–5');
-        const expected = Array.isArray(input.items) ? input.items.length : 5;
-        const parts = arr(out.parts);
-        need(parts.length === expected && parts.every(p => p && typeof p.score === 'number' && isStr(p.sample)), 'Số câu chấm Q1–5 không khớp hoặc thiếu câu mẫu');
-        out.parts = parts.map(p => ({
-          score: Math.max(0, Math.min(3, Math.round(p.score * 2) / 2)),
-          score_max: 3,
-          used_both_words: typeof p.used_both_words === 'boolean' ? p.used_both_words : true,
-          matches_picture: typeof p.matches_picture === 'boolean' ? p.matches_picture : true,
-          grammar_ok: typeof p.grammar_ok === 'boolean' ? p.grammar_ok : p.score >= 3,
-          comment_vi: isStr(p.comment_vi) ? p.comment_vi.trim() : '',
-          issues: arr(p.issues).filter(x => x && (isStr(x.quote) || isStr(x.why_vi))),
-          fixed: isStr(p.fixed) ? p.fixed.trim() : '',
-          sample: p.sample.trim(),
-        }));
-        out.score = Math.round(out.parts.reduce((a, p) => a + p.score, 0) * 10) / 10;
-        out.score_max = expected * 3;
-        out.summary_vi = out.summary_vi.trim();
-        const topIssues = arr(out.issues);
-        out.issues = topIssues.length ? topIssues.slice(0, 10) : out.parts.reduce((acc, p) => acc.concat(p.issues), []).slice(0, 10);
-        out.task_check = arr(out.task_check);
-        out.upgrades = arr(out.upgrades);
-        out.tips_vi = arr(out.tips_vi);
-        out.recurring = arr(out.recurring);
-        return out;
-      }
-      need(out && typeof out.score === 'number' && isStr(out.summary_vi), 'Thiếu điểm hoặc nhận xét'); out.issues = arr(out.issues); out.task_check = arr(out.task_check); out.upgrades = arr(out.upgrades); out.tips_vi = arr(out.tips_vi); out.recurring = arr(out.recurring); return out;
-    },
-  },
-
   // Gemini nghe bản ghi Speaking (file WAV do server đặt vào thư mục làm việc của agy) và chép lại nguyên văn.
   // Không bao giờ đưa đoạn văn gốc hay câu hỏi vào: Gemini sẽ "nghe theo" và che mất lỗi nói/đọc.
   transcribe_audio: {
     tier: 'fast',
     serverOnly: true,   // chỉ server gọi (kèm file), không mở qua /api/ai/run
     toolsOk: true,      // cần công cụ đọc file của agy để nghe bản ghi
-    prompt: ({ file, kind }) => {
+    prompt: ({ file }) => {
       const f = /^ghi-[a-f0-9]{6,32}\.wav$/.test(String(file || '')) ? file : 'ghi-khong-hop-le.wav';
-      return `You are a careful speech transcriber. The audio file "${f}" in the current folder is a recording of a Vietnamese learner speaking English for TOEIC Speaking practice${kind === 's_q12' ? ' (reading a short text aloud)' : ''}.
+      return `You are a careful speech transcriber. The audio file "${f}" in the current folder is a recording of a Vietnamese learner speaking English for IELTS Speaking practice.
 Open and listen to the whole audio file, then write down EXACTLY what the speaker says, word for word:
 - Keep every mistake exactly as spoken: wrong words, wrong word forms, missing or extra endings (-s, -ed), repeated words, false starts and self-corrections. NEVER fix grammar, never complete a sentence, never guess what the speaker meant to say.
 - Keep fillers (um, uh, er, hmm) where they are spoken.
@@ -1231,104 +1115,159 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
       return { text, unclear };
     },
   },
-  grade_speaking: {
+  // ----- IELTS: chấm Writing (Task 1/Task 2) và Speaking (Part 1/2/3) theo 4 tiêu chí, band nguyên 0–9 cho từng tiêu chí -----
+  grade_ielts_writing: {
+    tier: 'strong',
+    prompt: ({ task, type, prompt, charts, dataNote, answer, minutes, recurring }) => {
+      const t = Core.IELTS_W_TASKS[Number(task) === 1 ? 1 : 2];
+      const ty = Core.ieltsWType(task, type);
+      const nWords = Core.countWords(answer);
+      const isT1 = Number(task) === 1;
+      const visual = isT1
+        ? (Array.isArray(charts) && charts.length
+          ? 'Data shown to the learner (the exact numbers of the visual): ' + JSON.stringify(charts)
+          : isStr(dataNote)
+            ? 'The visual is from a book; the learner noted its key data as: """' + String(dataNote).slice(0, 2000) + '"""'
+            : 'You cannot see the visual (it is in a book). Judge Task Achievement only on whether the response has a clear overview, selects key features and makes comparisons in a way consistent with the prompt; do not invent data errors, and say in criteria_vi.ta that this band is approximate.')
+        : '';
+      return `${HEAD}
+You are an experienced IELTS Academic Writing examiner and a supportive tutor for a Vietnamese learner who is aiming for band 7.0 or higher.
+Task: IELTS Academic Writing ${t.label}${ty ? ' (' + ty.label + ')' : ''}. At least ${t.minWords} words, about ${t.minutes} minutes.
+Prompt:
+"""${String(prompt || '').slice(0, 3000)}"""
+${visual}
+Learner's response (${nWords} words, written in about ${minutes || t.minutes} minutes):
+"""${String(answer || '').slice(0, 12000)}"""
+${recurring && recurring.length ? 'Mistake types this learner made in earlier essays (check whether they repeat): ' + JSON.stringify(recurring.slice(0, 12)) : ''}
+Rate each criterion with a WHOLE band from 0 to 9, using the public IELTS Writing band descriptors:
+- ${isT1 ? 'Task Achievement: band 7 gives a clear overview of the main trends, differences or stages and clearly presents and highlights key features; band 6 has an overview but some details are irrelevant, inaccurate or not well chosen; band 5 has no clear overview, recounts details mechanically and may misreport data.' : 'Task Response: band 7 addresses all parts of the task, keeps a clear position throughout and extends and supports main ideas (may over-generalise); band 6 addresses all parts though some more fully than others, with a relevant position but conclusions that may be unclear or repetitive; band 5 addresses the task only partly, the position is not always clear and ideas are limited or not developed.'} A response under ${t.minWords} words loses marks here.
+- Coherence and Cohesion: band 7 organises information logically with clear progression, uses a range of cohesive devices appropriately (some under- or over-use) and each paragraph has a clear central topic; band 6 is coherent but cohesion within or between sentences may be faulty or mechanical, and paragraphing is not always logical; band 5 has some organisation but no overall progression, with inadequate, inaccurate or overused linking.
+- Lexical Resource: band 7 uses enough vocabulary for flexibility and precision, uses less common items with awareness of style and collocation, with only occasional errors in word choice, spelling or word formation; band 6 has an adequate range, attempts less common words with some inaccuracy, and errors do not impede communication; band 5 has a limited range and noticeable errors that may cause difficulty for the reader.
+- Grammatical Range and Accuracy: band 7 uses a variety of complex structures, many sentences are error-free and control is good with a few errors; band 6 mixes simple and complex forms, with some errors that rarely reduce communication; band 5 has a limited range, complex sentences are attempted but are less accurate, and errors are frequent.
+Band 8 uses a wide range fluently and flexibly with rare errors and skilful paragraphing; band 9 is fully natural. ${FAIR_RATING}
+Return a JSON object:
+{"bands": {"ta": whole number 0-9, "cc": whole number 0-9, "lr": whole number 0-9, "gra": whole number 0-9},
+ "criteria_vi": {"ta": 2-3 Vietnamese sentences: what the response does and what it needs for the next band, "cc": same, "lr": same, "gra": same},
+ "summary_vi": 2-3 Vietnamese sentences,
+ "structure": [{"part": ${isT1 ? '"Introduction", "Overview", "Body 1", "Body 2"' : '"Introduction", "Body 1", "Body 2", "Conclusion"'} (one entry per expected part), "ok": boolean, "note_vi": one short Vietnamese sentence}],
+ "issues": [{"quote": text copied exactly from the response, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"collocation"|"spelling"|"punctuation"|"cohesion"|"task", "grammar_topic": short English grammar topic such as "articles", "relative clauses", "subject-verb agreement", "comma splice", or "" if not grammar}] (most important first, max 12),
+ "upgrades": [{"from": phrase from the response, "to": a more precise or less common alternative that fits, "why_vi": short Vietnamese note}] (max 8),
+ "collocations": [{"phrase": a useful collocation or academic phrase for this topic or task type, "meaning_vi": Vietnamese meaning, "example": one English sentence using it}] (max 8),
+ "improved": the whole response rewritten at band 7.5-8, keeping the learner's ideas, paragraph plan and roughly the same length,
+ "tips_vi": [3 concrete Vietnamese tips for the next ${t.label}],
+ "recurring": [short English labels of mistake types found, e.g. "articles", "comma splice", "word form"]}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object' && out.bands && isStr(out.summary_vi), 'Thiếu band hoặc nhận xét');
+      const bands = {};
+      Core.IELTS_W_CRITERIA.forEach(c => {
+        const raw = out.bands[c.key];
+        const v = typeof raw === 'number' || isStr(raw) ? Number(raw) : NaN;
+        need(Number.isFinite(v) && v >= 0 && v <= 9, 'Thiếu band tiêu chí ' + c.short);
+        bands[c.key] = Math.round(v);
+      });
+      const cv = out.criteria_vi && typeof out.criteria_vi === 'object' ? out.criteria_vi : {};
+      const criteria_vi = {};
+      Core.IELTS_W_CRITERIA.forEach(c => { criteria_vi[c.key] = isStr(cv[c.key]) ? cv[c.key].trim() : ''; });
+      return {
+        bands, band: Core.ieltsCriteriaBand(bands, Core.IELTS_W_CRITERIA), criteria_vi,
+        summary_vi: out.summary_vi.trim(),
+        structure: arr(out.structure).filter(x => x && isStr(x.part)).slice(0, 6).map(x => ({ part: x.part.trim(), ok: x.ok !== false, note_vi: isStr(x.note_vi) ? x.note_vi.trim() : '' })),
+        issues: arr(out.issues).filter(x => x && isStr(x.quote) && isStr(x.fix)).slice(0, 12).map(x => ({ quote: x.quote.trim(), fix: x.fix.trim(), why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '', type: isStr(x.type) ? x.type.trim() : '', grammar_topic: isStr(x.grammar_topic) ? x.grammar_topic.trim() : '' })),
+        upgrades: arr(out.upgrades).filter(x => x && isStr(x.from) && isStr(x.to)).slice(0, 8).map(x => ({ from: x.from.trim(), to: x.to.trim(), why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '' })),
+        collocations: arr(out.collocations).filter(x => x && isStr(x.phrase)).slice(0, 8).map(x => ({ phrase: x.phrase.trim(), meaning_vi: isStr(x.meaning_vi) ? x.meaning_vi.trim() : '', example: isStr(x.example) ? x.example.trim() : '' })),
+        improved: isStr(out.improved) ? out.improved.trim() : '',
+        tips_vi: arr(out.tips_vi).filter(isStr).slice(0, 5),
+        recurring: arr(out.recurring).filter(isStr).map(x => x.trim()).slice(0, 10),
+        words: Core.countWords(input && input.answer),
+      };
+    },
+  },
+  grade_ielts_speaking: {
     tier: 'strong',
     audio: true,   // server gắn bản ghi đã lưu (audioFiles) để Gemini nghe giọng khi chấm
-    prompt: ({ kind, intro, parts, recurring, passage, info, audioFiles }) => {
-      const k = SPEAK_KIND[kind] || SPEAK_KIND.s_q11;
+    prompt: ({ part, cue, parts, recurring, audioFiles }) => {
+      const P = Core.IELTS_S_PARTS[Number(part)] || Core.IELTS_S_PARTS[1];
       const tep = (Array.isArray(audioFiles) ? audioFiles : []).map(safeAudioFile);
       const nghe = tep.some(Boolean);
-      const amThanh = i => (nghe ? (tep[i] ? ` Audio file of this part: "${tep[i]}".` : ' (No recording for this part: judge it from the transcript only.)') : '');
-      const coWhisper = (parts || []).some(p => p && p.asr === 'whisper');
-      const coGemini = (parts || []).some(p => p && p.asr === 'gemini');
-      // Đọc to: bản chữ gần như không khớp đoạn văn và phần lớn chữ nghe được không có trong bài thì là máy không nghe ra (micro), không phải đọc sai cả bài
-      const khongNgheRa = p => {
-        if (kind !== 's_q12' || !passage) return '';
-        const u = Core.readingUnheard(passage, p && p.transcript);
-        return u.unheard ? ` WARNING: this transcript matches the original text only ${u.pct}% and most of its words are not in the text at all. The recognizer almost certainly could NOT understand the recording (bad microphone, very quiet or muffled audio) or invented text; the learner did NOT read a different text. Do not grade it as misreading and do not give feedback about reading a wrong text: this part cannot be judged, so give it score 0, set reading_check to [], and say clearly in summary_vi that the machine could not understand the recording and the learner should record again (check the microphone).` : '';
-      };
-      // Số liệu nói do Whisper (chạy trên máy) đo từ bản ghi thật: tốc độ, khoảng lặng, từ đệm, từ nghe chưa rõ.
+      const amThanh = i => (nghe ? (tep[i] ? ` Audio file: "${tep[i]}".` : ' (No recording for this answer: judge it from the transcript only.)') : '');
       const soLieu = p => {
         const s = p && p.speech;
         if (!s || typeof s !== 'object') return '';
-        const lang = (s.khoangLang || []).slice(0, 8).map(x => (x.sau ? 'after "' + String(x.sau).slice(0, 30) + '" ' : Number.isFinite(Number(x.luc)) ? 'at ' + Number(x.luc) + 's for ' : '') + (Number(x.giay) || 0) + 's');
-        const ro = (s.tuChuaRo || []).slice(0, 12).map(x => String(x.w).slice(0, 30));
-        const sot = (Array.isArray(s.boSot) ? s.boSot : []).slice(0, 6).filter(b => b && Number.isFinite(Number(b.tu)) && Number.isFinite(Number(b.den))).map(b => Number(b.tu) + '-' + Number(b.den) + 's');
-        return ` Speech measurements from the recording: speaking time ${Number(s.giayNoi) || 0}s, ${Number(s.soTu) || 0} words, ${Number(s.tuMoiPhut) || 0} words/minute, long pauses (>=1s): ${lang.length ? lang.join('; ') : 'none'}, fillers: ${(s.tuDem || []).length ? (s.tuDem || []).slice(0, 15).join(', ') : 'none'}, words recognized with LOW confidence (possibly unclear pronunciation): ${ro.length ? ro.join(', ') : 'none'}.` +
-          (sot.length ? ` The recording HAS speech at ${sot.join(', ')} but the recognizer produced no text there: do NOT treat these spans as pauses, silence or skipped content, do not lower scores for words missing there, and only say (with "có thể") that this part may have been unclear.` : '') +
-          (s.bangHep === true
-            ? (p.asr === 'gemini'
-              // Gemini vẫn nghe tốt micro kiểu điện thoại (thử 29/11: khớp 99%), chỉ các âm cao là khó chắc chắn
-              ? ' The microphone recorded telephone-quality audio (nothing above about 3.4 kHz), so high sounds like s, sh, t, f and word endings (-s, -ed) are hard to hear. The transcript is otherwise usually reliable: judge it normally, but do not mark an error ONLY because of a missing or wrong -s/-ed/-t ending or an s/sh/f/th sound; at most mention such a case as "có thể" and suggest checking it with a better microphone.'
-              : ' The microphone recorded telephone-quality audio (nothing above about 3.4 kHz, typical of a Bluetooth headset in hands-free mode), so sounds like s, sh, t, f are lost and the transcript is UNRELIABLE: do not judge pronunciation, word endings or missing words from it; grade mainly what is clearly there and say in summary_vi that the microphone quality made the transcript unreliable.')
-            : '');
+        return ` Measured from the recording: ${Number(s.giayNoi) || 0}s of speech, ${Number(s.soTu) || 0} words, ${Number(s.tuMoiPhut) || 0} words/minute, ${(s.khoangLang || []).length} pauses of 1s or longer, fillers: ${JSON.stringify((s.tuDem || []).slice(0, 10))}.`;
       };
+      const huong = Number(part) === 2
+        ? 'In Part 2 the candidate should talk for 1.5-2 minutes, cover the cue card points and develop the story with details, feelings and reasons.'
+        : Number(part) === 3
+          ? 'In Part 3 a strong answer gives a clear opinion, explains it, gives an example and may compare or consider other views, in 4-6 sentences.'
+          : 'In Part 1 a strong answer is 2-4 natural sentences: a direct answer plus a reason, detail or example.';
       return `${nghe ? AUDIO_HEAD : HEAD}
-You are an experienced TOEIC Speaking rater and a supportive tutor for a Vietnamese learner.${nghe ? '\n' + NGHE_GIONG : ''}
-${coGemini
-    ? 'The transcript was produced by Gemini listening to the actual recording, instructed to write exactly what was said and keep every mistake and filler, but it may still occasionally smooth over an error or mishear a non-native accent. Each part may include speech measurements taken from the loudness of the recording (speaking time, pauses) and words the listener was unsure about; use them for concrete feedback on fluency, pace and pauses, and treat unsure words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
-    : coWhisper
-    ? 'The transcript was produced by Whisper (small English model running locally) from the actual recording. It often drops fillers like "um", "uh", and it can mishear a non-native accent or invent words (for example phone numbers that make no sense in context), so a strange word may be a recognition error rather than the learner\'s mistake. Each part may include speech measurements; use them for concrete feedback on fluency, pace and pauses, and treat low-confidence or nonsensical words as POSSIBLE pronunciation problems (say "có thể", never state it as certain).'
-    : 'You only get an automatic speech-to-text transcript. It may contain recognition errors; a word that looks misrecognized can hint at unclear pronunciation, so mention such cases carefully as possible pronunciation issues.'}
-Task type: ${k.desc}
-${kind === 's_q12' && passage ? 'Original text the learner had to read aloud: """' + passage + '"""' : ''}
-${kind === 's_q810' && info ? 'Information shown to the learner (document "' + info.title + '"):\n"""' + (info.lines || []).join('\n') + '"""' + (info.caller ? '\nThe caller said first: "' + info.caller + '"' : '') : ''}
-${intro ? 'Intro: """' + intro + '"""' : ''}
-${parts.map((p, i) => {
-  if (kind === 's_q12') return `Part ${i + 1}. Task: read the text aloud. Time limit: ${p.seconds} seconds.${amThanh(i)} Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p) + khongNgheRa(p);
-  if (kind === 's_q34') return `Part ${i + 1} (Question ${i + 3}). Task: describe the picture in detail. Picture description (desc_en — the ONLY reference truth of what is in the picture): """${p.desc_en || ''}""" Time limit: ${p.seconds} seconds.${amThanh(i)} Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
-  return `Part ${i + 1}. Question: """${p.question}""" Time limit: ${p.seconds} seconds.${amThanh(i)} Transcript: """${p.transcript || '(no speech recognized)'}"""` + soLieu(p);
-}).join('\n')}
-${recurring && recurring.length ? 'Mistake types from earlier attempts: ' + JSON.stringify(recurring) : ''}
-${nghe && kind === 's_q12' ? READ_AUDIO_RATE + ' ' + ETS_READ_AUDIO : k.rate + ' ' + (kind === 's_q12' ? ETS_LEVELS.s_q12 : kind === 's_q11' ? ETS_LEVELS.s_q11 : ETS_LEVELS.s3) + (nghe ? ' ' + DELIVERY_RULE : '')} ${FAIR_RATING}
+You are an experienced IELTS Speaking examiner and a supportive tutor for a Vietnamese learner who is aiming for band 7.0 or higher.${nghe ? '\n' + NGHE_GIONG : '\nYou only get a machine transcript; it may contain recognition errors. A word that looks misrecognised may hint at unclear pronunciation: mention such cases carefully as possible pronunciation issues, and rate Pronunciation conservatively from the transcript.'}
+This is IELTS Speaking ${P.label}: ${P.desc}. ${huong}
+${Number(part) === 2 && cue ? 'Cue card: """' + String(cue.title || '') + '\nYou should say:\n' + (cue.points || []).map(x => '- ' + x).join('\n') + (cue.explain ? '\n' + cue.explain : '') + '"""' : ''}
+${(parts || []).map((p, i) => `Answer ${i + 1}. Question: """${String(p.question || '').slice(0, 600)}""" Time limit: ${Number(p.seconds) || P.seconds} seconds.${amThanh(i)} Transcript: """${String(p.transcript || '').slice(0, 4000) || '(no speech recognized)'}"""` + soLieu(p)).join('\n')}
+${recurring && recurring.length ? 'Mistake types from earlier attempts: ' + JSON.stringify(recurring.slice(0, 12)) : ''}
+Rate the whole performance on the four IELTS Speaking criteria with WHOLE bands 0-9, using the public band descriptors:
+- Fluency and Coherence: band 7 speaks at length without noticeable effort or loss of coherence, with some language-related hesitation, and uses a range of connectives and discourse markers with some flexibility; band 6 is willing to speak at length but may lose coherence at times because of repetition, self-correction or hesitation, and connectives are not always appropriate; band 5 usually keeps going but relies on repetition, self-correction or slow speech and overuses some connectives.
+- Lexical Resource: band 7 uses vocabulary flexibly on a variety of topics, uses some less common and idiomatic vocabulary with awareness of style and collocation (some inappropriate choices), and paraphrases effectively; band 6 has enough vocabulary to discuss topics at length and make meaning clear despite inappropriacies, and generally paraphrases successfully; band 5 manages familiar and unfamiliar topics with limited flexibility and paraphrases with mixed success.
+- Grammatical Range and Accuracy: band 7 uses a range of complex structures with some flexibility, often produces error-free sentences and has some persistent errors; band 6 mixes simple and complex structures with limited flexibility, may make frequent errors with complex structures that rarely cause comprehension problems; band 5 produces basic forms with reasonable accuracy and a limited range of complex structures that usually contain errors.
+- Pronunciation: band 7 shows all the positive features of band 6 and some of band 8; band 6 uses a range of pronunciation features with mixed control, shows some effective intonation and stress not always sustained, and is generally understood though individual words or sounds reduce clarity at times; band 5 shows all positive features of band 4 and some of band 6. Band 8 uses a wide range of features flexibly, is easy to understand throughout and the accent has minimal effect.
+${FAIR_RATING}
 Return a JSON object:
-{${nghe ? '"heard": true or false (false only if you could not open or hear the audio files), ' : ''}"parts": [{${nghe && kind === 's_q12' ? '"pronunciation": 0-3, "intonation_stress": 0-3, ' : ''}"score": number, "score_max": ${k.max}, "comment_vi": string${nghe ? ' (mention what you heard in the delivery, not only the words)' : ''}, "better_answer": ${k.better}${nghe ? ', "delivery": [{"t": second in THIS part\'s audio where it happens (number), "type": "pronunciation" | "intonation" | "stress" | "fluency", "note_vi": what you heard and how to fix it, in Vietnamese, with IPA for sounds}] (max 10, most important first, only things you actually heard)' : ''}}] (one per part, same order),
+{${nghe ? '"heard": true or false (false only if you could not open or hear the audio files), ' : ''}"bands": {"fc": whole number 0-9, "lr": whole number 0-9, "gra": whole number 0-9, "p": whole number 0-9},
+ "criteria_vi": {"fc": 2-3 Vietnamese sentences: what the learner does and what is needed for the next band, "lr": same, "gra": same, "p": same},
  "summary_vi": 2-3 Vietnamese sentences,
- "issues": [{"quote": text from the transcript, "fix": corrected English, "why_vi": short Vietnamese explanation}] (max 8${kind === 's_q12' ? '; may be empty' : ''}),
-${nghe ? '' : ' "pronunciation_hints_vi": [Vietnamese notes about words that may have been mispronounced],'}${kind === 's_q12' ? `
- "reading_check": [{"word": word or short phrase from the original text, "heard": what the transcript shows instead ("" if it was skipped), "note_vi": short Vietnamese pronunciation tip}] (max 10, most important first),
- "intonation_vi": [2-3 Vietnamese tips about pausing, stress and intonation for THIS text${nghe ? ', based on what you heard in the recording' : ''}, e.g. where to pause, rising/falling tone in the list and the question],` : ''}
- "tips_vi": [2-3 concrete Vietnamese tips],${coWhisper || coGemini ? `
- "fluency_vi": [2-4 Vietnamese notes on pace (words/minute; natural TOEIC answers are roughly 110-150), long pauses and fillers, based ONLY on the measurements given${nghe ? ' and what you heard in the recording' : ''}],` : ''}
+ "parts": [{"comment_vi": 1-2 Vietnamese sentences about this answer, "extend_vi": one Vietnamese sentence on how to develop this answer further, "better_answer": a natural band 7.5-8 spoken answer built from the learner's OWN ideas (${Number(part) === 2 ? 'about 200-250 words' : Number(part) === 3 ? '4-6 sentences' : '3-4 sentences'})${nghe ? ', "delivery": [{"t": seconds into this answer\'s recording or null, "type": "pronunciation"|"intonation"|"stress"|"fluency", "note_vi": what you heard and how to fix it}] (max 6, most important first)' : ''}}] (exactly one entry per answer, same order),
+ "issues": [{"quote": text from the transcript, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"collocation"|"pronunciation"}] (max 10),
+ "upgrades": [{"from": phrase the learner said, "to": a more natural, precise or idiomatic alternative}] (max 8),
+ "vocab": [{"phrase": a topic word, collocation or idiom useful for this question, "meaning_vi": Vietnamese meaning, "example": one spoken English sentence}] (max 8),
+ "fluency_vi": [2-3 Vietnamese notes on pace, pauses and fillers${nghe ? ' based on what you heard and the measurements' : ' based on the measurements'}],
+ "tips_vi": [3 concrete Vietnamese tips],
  "recurring": [short English labels of mistake types]}`;
     },
     validate: (out, input) => {
-      out.fluency_vi = arr(out.fluency_vi).filter(isStr).slice(0, 5);
-      out.parts = arr(out.parts);
-      need(out.parts.length === input.parts.length && out.parts.every(p => p && typeof p.score === 'number'), 'Số phần chấm không khớp');
-      const max = (SPEAK_KIND[input.kind] || SPEAK_KIND.s_q11).max;
-      out.parts.forEach(p => { if (typeof p.score_max !== 'number' || p.score_max <= 0) p.score_max = max; p.score = Math.max(0, Math.min(p.score_max, p.score)); });
-      out.issues = arr(out.issues); out.tips_vi = arr(out.tips_vi); out.pronunciation_hints_vi = arr(out.pronunciation_hints_vi); out.recurring = arr(out.recurring);
-      if (input.kind === 's_q12') { out.reading_check = arr(out.reading_check).filter(x => x && isStr(x.word)); out.intonation_vi = arr(out.intonation_vi); }
-      // Có nghe giọng: dẫn chứng theo mốc giây; Q1–2 có hai điểm riêng (phát âm; ngữ điệu và trọng âm), điểm câu là trung bình
-      const nghe = (Array.isArray(input.audioFiles) ? input.audioFiles : []).some(x => safeAudioFile(x));
-      out.ngheGiong = nghe && out.heard !== false;
-      delete out.heard;
-      const kep = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-      out.parts.forEach(p => {
-        p.delivery = arr(p.delivery).filter(x => x && isStr(x.note_vi)).slice(0, 12).map(x => ({
-          t: Number.isFinite(Number(x.t)) && x.t !== null && x.t !== '' ? kep(Math.round(Number(x.t) * 10) / 10, 0, 600) : null,
-          type: DELIVERY_TYPES.includes(x.type) ? x.type : 'pronunciation',
-          note_vi: String(x.note_vi).trim().slice(0, 400),
-        }));
-        if (!p.delivery.length) delete p.delivery;
-        if (input.kind === 's_q12') {
-          const pr = Number(p.pronunciation), it = Number(p.intonation_stress);
-          if (out.ngheGiong && p.pronunciation !== undefined && p.intonation_stress !== undefined && Number.isFinite(pr) && Number.isFinite(it)) {
-            p.pronunciation = kep(Math.round(pr * 2) / 2, 0, 3);
-            p.intonation_stress = kep(Math.round(it * 2) / 2, 0, 3);
-            p.score_max = 3;
-            p.score = Math.round((p.pronunciation + p.intonation_stress)) / 2;
-          } else { delete p.pronunciation; delete p.intonation_stress; }
-        }
+      need(out && typeof out === 'object' && out.bands && isStr(out.summary_vi), 'Thiếu band hoặc nhận xét');
+      const nghe = (Array.isArray(input && input.audioFiles) ? input.audioFiles : []).some(x => safeAudioFile(x));
+      const bands = {};
+      Core.IELTS_S_CRITERIA.forEach(c => {
+        const raw = out.bands[c.key];
+        const v = typeof raw === 'number' || isStr(raw) ? Number(raw) : NaN;
+        need(Number.isFinite(v) && v >= 0 && v <= 9, 'Thiếu band tiêu chí ' + c.short);
+        bands[c.key] = Math.round(v);
       });
-      return out;
+      const n = Array.isArray(input && input.parts) ? input.parts.length : 0;
+      const parts = arr(out.parts);
+      need(parts.length === n, 'Số câu trả lời được chấm không khớp');
+      const kep = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+      const cv = out.criteria_vi && typeof out.criteria_vi === 'object' ? out.criteria_vi : {};
+      const criteria_vi = {};
+      Core.IELTS_S_CRITERIA.forEach(c => { criteria_vi[c.key] = isStr(cv[c.key]) ? cv[c.key].trim() : ''; });
+      return {
+        bands, band: Core.ieltsCriteriaBand(bands, Core.IELTS_S_CRITERIA), criteria_vi,
+        ngheGiong: nghe && out.heard !== false,
+        summary_vi: out.summary_vi.trim(),
+        parts: parts.map(p => ({
+          comment_vi: p && isStr(p.comment_vi) ? p.comment_vi.trim() : '',
+          extend_vi: p && isStr(p.extend_vi) ? p.extend_vi.trim() : '',
+          better_answer: p && isStr(p.better_answer) ? p.better_answer.trim() : '',
+          delivery: arr(p && p.delivery).filter(x => x && isStr(x.note_vi)).slice(0, 6).map(x => ({
+            t: x.t !== null && x.t !== '' && Number.isFinite(Number(x.t)) ? kep(Math.round(Number(x.t) * 10) / 10, 0, 600) : null,
+            type: DELIVERY_TYPES.includes(x.type) ? x.type : 'pronunciation',
+            note_vi: String(x.note_vi).trim().slice(0, 400),
+          })),
+        })),
+        issues: arr(out.issues).filter(x => x && isStr(x.quote) && isStr(x.fix)).slice(0, 10).map(x => ({ quote: x.quote.trim(), fix: x.fix.trim(), why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '', type: isStr(x.type) ? x.type.trim() : '' })),
+        upgrades: arr(out.upgrades).filter(x => x && isStr(x.from) && isStr(x.to)).slice(0, 8).map(x => ({ from: x.from.trim(), to: x.to.trim() })),
+        vocab: arr(out.vocab).filter(x => x && isStr(x.phrase)).slice(0, 8).map(x => ({ phrase: x.phrase.trim(), meaning_vi: isStr(x.meaning_vi) ? x.meaning_vi.trim() : '', example: isStr(x.example) ? x.example.trim() : '' })),
+        fluency_vi: arr(out.fluency_vi).filter(isStr).slice(0, 4),
+        tips_vi: arr(out.tips_vi).filter(isStr).slice(0, 5),
+        recurring: arr(out.recurring).filter(isStr).map(x => x.trim()).slice(0, 10),
+      };
     },
   },
-
   grade_flow_retell: {
     tier: 'strong',
-    audio: true, // server gắn bản ghi (audioFiles[0]) qua NgheGemini.ganBanGhi để Gemini nghe giọng giống grade_speaking
+    audio: true, // server gắn bản ghi (audioFiles[0]) qua NgheGemini.ganBanGhi để Gemini nghe giọng giống grade_ielts_speaking
     prompt: ({ projectName, flowTitle, flowTitleEn, steps, retell_en, transcript, asr, speech, audioFiles }) => {
       const tep = (Array.isArray(audioFiles) ? audioFiles : []).map(safeAudioFile).filter(Boolean);
       const audioFile = tep[0] || null;
@@ -1743,21 +1682,22 @@ Return a JSON object: {"reply": string, "follow_hint": string}`;
   grammar_explain: {
     tier: 'fast',
     prompt: ({ topic }) => `${HEAD}
-You are a supportive English grammar tutor for a Vietnamese student preparing for TOEIC Speaking & Writing.
+You are a supportive English grammar tutor for a Vietnamese student preparing for IELTS Academic Writing and Speaking.
 Explain this grammar topic in clear, everyday Vietnamese (no dry academic jargon):
 ${JSON.stringify({ title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note })}
 Include:
 - "summary_vi": 3-5 clear, memorable Vietnamese sentences explaining how the structure works and the key intuition.
-- "examples": exactly 3 realistic workplace / business / TOEIC English examples, each with Vietnamese translation and a short note pointing out the structure used.
+- "examples": exactly 3 realistic IELTS Academic Writing or Speaking examples, each with Vietnamese translation and a short note pointing out the structure used.
 - "vietnamese_mistakes": 2-3 specific mistakes Vietnamese learners frequently make with this structure (wrong sentence, corrected sentence, short Vietnamese reason).
-- "toeic_usage_vi": 2-3 concrete Vietnamese sentences on when and how to apply this structure in TOEIC Speaking & Writing.
+- "ielts_usage_vi": 2-3 concrete Vietnamese sentences on when and how to apply this structure in IELTS Academic Writing and Speaking.
 Return a JSON object:
 {"summary_vi": string,
  "examples": [{"en": string, "vi": string, "highlight": short note}],
  "vietnamese_mistakes": [{"wrong": string, "right": string, "why_vi": string}],
- "toeic_usage_vi": string}`,
+ "ielts_usage_vi": string}`,
     validate: out => {
-      need(out && isStr(out.summary_vi) && isStr(out.toeic_usage_vi), 'Thiếu nội dung giải thích ngữ pháp');
+      const usage = out && (out.ielts_usage_vi || out.toeic_usage_vi);
+      need(out && isStr(out.summary_vi) && isStr(usage), 'Thiếu nội dung giải thích ngữ pháp');
       const examples = arr(out.examples)
         .filter(e => e && isStr(e.en) && isStr(e.vi))
         .slice(0, 4)
@@ -1772,7 +1712,7 @@ Return a JSON object:
         summary_vi: out.summary_vi.trim(),
         examples,
         vietnamese_mistakes: mistakes,
-        toeic_usage_vi: out.toeic_usage_vi.trim(),
+        ielts_usage_vi: usage.trim(),
       };
     },
   },
@@ -1785,48 +1725,48 @@ Return a JSON object:
       const b = isInt(Number(box), 1, 5) ? Number(box) : 1;
       const useCombine = Number(variant || 0) % 2 === 0;
       const diffGuide = isHard
-        ? `DIFFICULTY: HARD (B2+ / C1 · TOEIC 850–950 level, Leitner Box ${b}/5).
+        ? `DIFFICULTY: HARD (B2+ / C1 · Leitner Box ${b}/5).
 - NO multiple-choice guessing! Every question demands active recall, subtle error analysis, or complex sentence production.
-- Use longer realistic business/tech workplace sentences (16–28 words) with compound/complex clauses, passive/negative/perfect variants, prepositional traps, and realistic Vietnamese-learner pitfalls.`
-        : `DIFFICULTY: MEDIUM TO HARD (B2 · TOEIC 750–900 level, Leitner Box ${b}/5).
+- Use longer realistic academic sentences (16–28 words) with compound/complex clauses, passive/negative/perfect variants, prepositional traps, and realistic Vietnamese-learner pitfalls.`
+        : `DIFFICULTY: MEDIUM TO HARD (B2 · Leitner Box ${b}/5).
 - STRICTLY AVOID easy, textbook, or obvious sentences (like "She enjoys swimming").
-- Use realistic workplace/office sentences (14–24 words) with intervening phrases, tricky distractors (confusing meaning shifts, verb patterns, reduced clauses, subtle Vietnamese transfer mistakes) so the learner truly has to think.`;
+- Use realistic academic or everyday sentences (14–24 words) with intervening phrases, tricky distractors (confusing meaning shifts, verb patterns, reduced clauses, subtle Vietnamese transfer mistakes) so the learner truly has to think.`;
 
       const typeSpecs = isHard
         ? `Create EXACTLY 6 brand-new HARD questions, ONE of each of the 6 types below (in this exact order):
 1. One item of type "cloze" (learner TYPES the exact missing grammatical form without choices — test subtle forms like negative/passive/perfect or tricky prepositions):
-   {"type": "cloze", "prompt_vi": "Gõ dạng đúng để điền vào chỗ trống (không có đáp án gợi ý).", "sentence": complex workplace English sentence with "____" once, "cue": short base word / prompt clue in parentheses e.g. "not / postpone" or "submit", "answer": exact missing phrase (1-5 words), "accept": [0-3 other valid answers], "explain_vi": concise Vietnamese explanation}
+   {"type": "cloze", "prompt_vi": "Gõ dạng đúng để điền vào chỗ trống (không có đáp án gợi ý).", "sentence": complex everyday English sentence with "____" once, "cue": short base word / prompt clue in parentheses e.g. "not / postpone" or "submit", "answer": exact missing phrase (1-5 words), "accept": [0-3 other valid answers], "explain_vi": concise Vietnamese explanation}
 2. One item of type "fix_error" (subtle disguised error inside a complex 16-26 word sentence; all 3 wrong fixes must look tempting):
    {"type": "fix_error", "prompt_vi": "Tìm phần sai ngụy trang trong câu rồi chọn cách sửa chuẩn.", "segments": [4 consecutive non-empty strings joining with spaces into 1 full sentence; ONLY segments[error_index] has a grammar error], "error_index": 0-3, "fixes": [4 unique plausible replacement strings; fixes[fix_answer] MUST differ from segments[error_index] and make the sentence grammatical], "fix_answer": 0-3, "explain_vi": concise Vietnamese explanation}
 3. One item of type "rewrite" (non-trivial structural transformation preserving full meaning):
    {"type": "rewrite", "prompt_vi": concise Vietnamese instruction specifying the transformation, "original": English sentence to rewrite, "starter": optional opening words or "", "answer": one natural rewritten English sentence, "accept": [0-2 other valid rewrites], "explain_vi": concise Vietnamese explanation}
-4. One item of type "combine" (combine TWO separate sentences into ONE smooth, natural workplace sentence using this grammar structure):
+4. One item of type "combine" (combine TWO separate sentences into ONE smooth, natural everyday sentence using this grammar structure):
    {"type": "combine", "prompt_vi": "Ghép 2 câu sau thành 1 câu hoàn chỉnh dùng đúng cấu trúc ngữ pháp.", "sentences": ["First English sentence.", "Second English sentence."], "starter": optional opening cue or "", "hint_en": short structure cue, "answer": one natural combined English sentence, "accept": [0-2 other valid combinations], "explain_vi": concise Vietnamese explanation}
-5. One item of type "translate" (translate a realistic Vietnamese workplace sentence into natural English applying this grammar structure):
-   {"type": "translate", "prompt_vi": "Dịch câu sau sang tiếng Anh sao cho tự nhiên và dùng đúng cấu trúc.", "source_vi": realistic Vietnamese workplace sentence (15-26 Vietnamese words), "vocab_hints": [2-4 helpful English vocabulary cues so learner focuses on grammar], "hint_en": short grammar cue, "sample": one natural model English translation, "accept": [0-2 other valid translations], "explain_vi": concise Vietnamese note on the grammar structure used}
-6. One item of type "write" (challenging workplace scenario requiring 2 concrete details + target structure, graded by AI):
-   {"type": "write", "prompt_vi": concrete Vietnamese workplace situation (email/meeting/report) with 2 specific details to include using this structure, "hint_en": short structure pattern or key cues, "sample": one strong natural model English sentence}
+5. One item of type "translate" (translate a realistic Vietnamese everyday sentence into natural English applying this grammar structure):
+   {"type": "translate", "prompt_vi": "Dịch câu sau sang tiếng Anh sao cho tự nhiên và dùng đúng cấu trúc.", "source_vi": realistic Vietnamese everyday sentence (15-26 Vietnamese words), "vocab_hints": [2-4 helpful English vocabulary cues so learner focuses on grammar], "hint_en": short grammar cue, "sample": one natural model English translation, "accept": [0-2 other valid translations], "explain_vi": concise Vietnamese note on the grammar structure used}
+6. One item of type "write" (challenging everyday scenario requiring 2 concrete details + target structure, graded by AI):
+   {"type": "write", "prompt_vi": concrete Vietnamese everyday situation (study, travel or society) with 2 specific details to include using this structure, "hint_en": short structure pattern or key cues, "sample": one strong natural model English sentence}
 Return a JSON object: {"items": [6 items in order: cloze, fix_error, rewrite, combine, translate, write]}`
-        : `Create EXACTLY ${n} brand-new MEDIUM-TO-HARD questions in realistic workplace/office contexts, ONE of each distinct type below:
-1. One item of type "mcq" (TOEIC 750–900 level trap: 14–24 word sentence, 3 highly plausible distractors that catch common confusions — NEVER obvious dummy choices):
+        : `Create EXACTLY ${n} brand-new MEDIUM-TO-HARD questions in realistic academic or everyday contexts, ONE of each distinct type below:
+1. One item of type "mcq" (B2 grammar trap: 14–24 word sentence, 3 highly plausible distractors that catch common confusions — NEVER obvious dummy choices):
    {"type": "mcq", "prompt_vi": "Chọn đáp án đúng (cẩn thận bẫy ngữ cảnh).", "sentence": English sentence with "____" once, "options": [4 unique plausible strings], "answer": 0-3, "explain_vi": concise Vietnamese explanation}
 2. One item of type "cloze" (learner TYPES the exact missing form without A/B/C/D options):
-   {"type": "cloze", "prompt_vi": "Tự gõ dạng đúng vào chỗ trống (không có đáp án gợi ý).", "sentence": workplace English sentence with "____" once, "cue": short base word / cue e.g. "postpone" or "not / attend", "answer": exact missing phrase (1-5 words), "accept": [0-3 other valid answers], "explain_vi": concise Vietnamese explanation}
-3. One item of type "fix_error" (spot the subtle grammar error in a 14–24 word workplace sentence and pick the right fix):
+   {"type": "cloze", "prompt_vi": "Tự gõ dạng đúng vào chỗ trống (không có đáp án gợi ý).", "sentence": everyday English sentence with "____" once, "cue": short base word / cue e.g. "postpone" or "not / attend", "answer": exact missing phrase (1-5 words), "accept": [0-3 other valid answers], "explain_vi": concise Vietnamese explanation}
+3. One item of type "fix_error" (spot the subtle grammar error in a 14–24 word everyday sentence and pick the right fix):
    {"type": "fix_error", "prompt_vi": "Tìm phần sai trong câu rồi chọn cách sửa chuẩn.", "segments": [4 consecutive non-empty strings joining with spaces into 1 full sentence; ONLY segments[error_index] has a grammar error], "error_index": 0-3, "fixes": [4 unique plausible replacement strings; fixes[fix_answer] MUST differ from segments[error_index] and make the sentence grammatical], "fix_answer": 0-3, "explain_vi": concise Vietnamese explanation}
 4. ${useCombine
-  ? `One item of type "combine" (combine TWO workplace sentences into ONE complex sentence using this grammar structure):
+  ? `One item of type "combine" (combine TWO everyday sentences into ONE complex sentence using this grammar structure):
    {"type": "combine", "prompt_vi": "Ghép 2 câu sau thành 1 câu hoàn chỉnh dùng đúng cấu trúc ngữ pháp.", "sentences": ["First English sentence.", "Second English sentence."], "starter": optional opening words or "", "hint_en": short structure cue, "answer": one natural combined English sentence, "accept": [0-2 other valid combinations], "explain_vi": concise Vietnamese explanation}`
   : `One item of type "rewrite" (non-trivial sentence rewrite using this grammar structure):
    {"type": "rewrite", "prompt_vi": concise Vietnamese instruction, "original": English sentence to rewrite, "starter": optional opening words or "", "answer": one natural rewritten English sentence, "accept": [0-2 other valid rewrites], "explain_vi": concise Vietnamese explanation}`}
-5. One item of type "translate" (translate a realistic Vietnamese workplace sentence into natural English using this grammar structure):
-   {"type": "translate", "prompt_vi": "Dịch câu sau sang tiếng Anh dùng đúng cấu trúc ngữ pháp.", "source_vi": realistic Vietnamese workplace sentence, "vocab_hints": [2-4 helpful English vocabulary words], "hint_en": short grammar cue, "sample": one natural model English translation, "accept": [0-2 other valid translations], "explain_vi": concise Vietnamese note}
-6. One item of type "write" (realistic workplace scenario asking learner to write 1 complete English sentence using this structure, graded by AI):
-   {"type": "write", "prompt_vi": concrete Vietnamese workplace situation asking learner to write 1 English sentence using this structure, "hint_en": short structure pattern or key cues, "sample": one strong natural model English sentence}
+5. One item of type "translate" (translate a realistic Vietnamese everyday sentence into natural English using this grammar structure):
+   {"type": "translate", "prompt_vi": "Dịch câu sau sang tiếng Anh dùng đúng cấu trúc ngữ pháp.", "source_vi": realistic Vietnamese everyday sentence, "vocab_hints": [2-4 helpful English vocabulary words], "hint_en": short grammar cue, "sample": one natural model English translation, "accept": [0-2 other valid translations], "explain_vi": concise Vietnamese note}
+6. One item of type "write" (realistic everyday scenario asking learner to write 1 complete English sentence using this structure, graded by AI):
+   {"type": "write", "prompt_vi": concrete Vietnamese everyday situation asking learner to write 1 English sentence using this structure, "hint_en": short structure pattern or key cues, "sample": one strong natural model English sentence}
 Return a JSON object: {"items": [6 items: mcq, cloze, fix_error, ${useCombine ? 'combine' : 'rewrite'}, translate, write]}`;
 
       return `${HEAD}
-You are an expert English grammar coach creating a challenging practice set for a Vietnamese university student targeting high TOEIC Speaking & Writing scores.
+You are an expert English grammar coach creating a challenging practice set for a Vietnamese university student targeting high IELTS Academic Writing and Speaking scores.
 Target grammar topic:
 ${JSON.stringify({ title: topic.title, group: topic.group, rule: topic.rule, example: topic.example, note: topic.note })}
 ${diffGuide}
@@ -1967,7 +1907,7 @@ ${typeSpecs}`;
             ? 'Translate the Vietnamese sentence into natural English using the target grammar structure (any accurate equivalent translation is acceptable).'
             : mode === 'cloze'
               ? 'Fill in the blank "____" in the sentence with the right grammatical form (learner may type either just the blank phrase or the whole completed sentence).'
-              : 'Write one original workplace English sentence using the target grammar structure.';
+              : 'Write one original everyday English sentence using the target grammar structure.';
       const origLabel = mode === 'translate'
         ? 'Vietnamese sentence to translate'
         : mode === 'combine'
@@ -1976,7 +1916,7 @@ ${typeSpecs}`;
             ? 'Sentence with blank'
             : 'Original sentence';
       return `${HEAD}
-You are a fair, supportive English grammar tutor grading a Vietnamese learner's answer for TOEIC Writing practice.
+You are a fair, supportive English grammar tutor grading a Vietnamese learner's answer for IELTS Academic Writing practice.
 Target grammar topic: "${topic && topic.title ? topic.title : ''}"
 Rule: "${topic && topic.rule ? topic.rule : ''}"${topic && topic.example ? '\nReference example: "' + topic.example + '"' : ''}
 Task type: ${taskDesc}
@@ -1992,13 +1932,13 @@ GRADING RUBRIC — FOCUS ON THE TARGET GRAMMAR, DO NOT BE OVERLY PICKY:
      * There are minor punctuation, capitalization, hyphenation, or tiny harmless spelling slips outside the target structure.
      * The phrasing is slightly less idiomatic/native or uses a different valid synonym/word choice (e.g. "in time" vs "on time", "finish" vs "complete", "colleague" vs "teammate"). Mention the more natural suggestion kindly in "why_vi" and "better" — DO NOT mark it false!
      * For rewrite / combine / translate: the learner chose a valid alternative wording different from "sample" that keeps the core meaning and target structure.
-     * For write: the learner's creative workplace/study example uses the target structure well even with a slightly different angle on the scenario.
+     * For write: the learner's creative everyday/study example uses the target structure well even with a slightly different angle on the scenario.
 2. Partial credit ("ok": false, "score": 0.5, "used_structure": true):
    - The learner CLEARLY applied the target grammar structure correctly ("used_structure": true), BUT there is a real secondary grammar mistake elsewhere (e.g. wrong verb tense, subject-verb disagreement, missing main verb) OR in rewrite/combine/translate an important part of the meaning was dropped/changed.
 3. No credit ("ok": false, "score": 0, "used_structure": false):
    - The learner did NOT use the target grammar structure, OR made an error directly inside the target grammar structure itself, OR the answer is unintelligible/off-task.
 Return a JSON object:
-{"ok": boolean, "score": 1 or 0.5 or 0, "used_structure": boolean, "fixed": learner's answer with minimal corrections (identical if nothing is wrong), "why_vi": 1-2 short clear Vietnamese sentences explaining what is right, any minor polish tip, or what to fix, "better": one natural workplace example sentence using this grammar structure}`;
+{"ok": boolean, "score": 1 or 0.5 or 0, "used_structure": boolean, "fixed": learner's answer with minimal corrections (identical if nothing is wrong), "why_vi": 1-2 short clear Vietnamese sentences explaining what is right, any minor polish tip, or what to fix, "better": one natural everyday example sentence using this grammar structure}`;
     },
     validate: (out, input) => {
       need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu ngữ pháp');
@@ -2046,7 +1986,7 @@ Return a JSON object:
               ? 'Fill in the blank with the correct grammatical form (typed answer)'
               : qMode === 'sentence'
                 ? 'Write an English sentence using the target vocabulary word'
-                : 'Write an original workplace English sentence using the target grammar structure';
+                : 'Write an original everyday English sentence using the target grammar structure';
       const gradeObj = {
         ok: Boolean(res.ok),
         fixed: String(res.fixed || '').slice(0, 600),
@@ -2056,7 +1996,7 @@ Return a JSON object:
       if (typeof res.score === 'number') gradeObj.score = res.score;
       if (typeof res.used_structure === 'boolean') gradeObj.used_structure = res.used_structure;
       return `${HEAD}
-You are a warm, honest, patient English grammar and writing tutor for a Vietnamese student preparing for TOEIC Speaking & Writing.
+You are a warm, honest, patient English grammar and writing tutor for a Vietnamese student preparing for IELTS Academic Writing and Speaking.
 ${subjectBlock}
 Practice item:
 - Type: ${modeDesc}${q.prompt_vi ? '\n- Prompt/Instruction: ' + String(q.prompt_vi).slice(0, 500) : ''}${q.original ? '\n- Original sentence to rewrite: """' + String(q.original).slice(0, 400) + '"""' : ''}${q.hint_en ? '\n- Structure hint: ' + String(q.hint_en).slice(0, 200) : ''}${q.sample ? '\n- Reference answer: """' + String(q.sample).slice(0, 400) + '"""' : ''}
@@ -2194,7 +2134,7 @@ Return a JSON object:
         ? '\nAvailable interview knowledge card IDs (ONLY choose cardIds from this exact list):\n' + cardIds.map(c => (typeof c === 'string' ? c : (idOnly ? c.id : c.id + ': ' + String(c.concept || '').slice(0, 40)))).join('\n')
         : '';
       return `${HEAD}
-You are a personal study planner for a Vietnamese CS student preparing for TOEIC Speaking & Writing and mobile developer internships (React Native / Android).
+You are a personal study planner for a Vietnamese CS student targeting IELTS Academic overall 7.5 (Listening and Reading 8.0-8.5, Writing and Speaking 6.5-7.0) and preparing for mobile developer internships (React Native / Android).
 The learner just completed: ${source || kind || 'a practice session'}.
 ${summary ? 'Evaluator summary: ' + String(summary).slice(0, 600) : ''}
 Mistakes and gaps from this session:
@@ -2694,14 +2634,10 @@ Schema requirements: "concept" & "summary" non-empty; "key_points" >= 2 strings;
 Editable fields ONLY: ${JSON.stringify(allowed)}.
 Keep "id"${cur.number !== undefined ? ' and "number"' : ''} UNCHANGED.${Array.isArray(m.cardIds) && m.cardIds.length ? '\nIf you touch "cardIds", ONLY use IDs from this exact existing list: ' + JSON.stringify(m.cardIds) + '.' : '\nKeep "cardIds" unchanged unless the user explicitly asks to remove a bad ID.'}
 Schema requirements: "title" and "doneWhen" non-empty.${cur.exercise ? ' Keep "exercise" as {title, prompt_vi, requirements: [non-empty strings], starterCode: string}.' : ''}`,
-        grammar: `Content kind: "grammar" (English grammar topic for TOEIC S&W, Vietnamese explanations).
+        grammar: `Content kind: "grammar" (English grammar topic for IELTS Academic, Vietnamese explanations).
 Editable fields ONLY: ${JSON.stringify(allowed)} (plus "edited" = "${day || 'YYYY-MM-DD'}").
 Keep "id", "level", and "source" UNCHANGED.${Array.isArray(m.groups) && m.groups.length ? '\nAllowed "group" values: ' + JSON.stringify(m.groups) + '.' : ''}
 Schema requirements: "title", "rule", "example" non-empty strings; "note" string; "edited" = "${day || 'YYYY-MM-DD'}".`,
-        image: `Content kind: "image" (TOEIC Speaking Q3-4 / Writing Q1-5 photo metadata; AI grades answers strictly from "desc_en").
-Editable fields ONLY: ["desc_en", "word_pairs"].
-Keep "id", "file", "speak", "setting", and "source" 100% UNCHANGED.
-Schema requirements: "desc_en" must be clear English description with AT LEAST 15 words; "word_pairs" must be a non-empty array of [word1, word2] pairs (each a non-empty English word/short phrase matching the photo).`,
         dsa: `Content kind: "dsa" (DSA coding problem in Vietnamese).
 Editable fields ONLY: ["title", "statement", "constraints", "hints"].
 STRICTLY FORBIDDEN to modify: "id", "difficulty", "tags", "fn", "params", "types", "compare", "examples", "tests", "solution_js", "solution_cpp", "cpp", or any "solution_*" field. Return ONLY the same "id" and the updated editable fields ("title", "statement", "constraints", "hints") — do NOT alter function signature or tests.
@@ -2826,4 +2762,4 @@ Return ONLY a JSON object: {"reply": string, "follow_hint": string}`;
 };
 
 module.exports = {
-  kotlinUnsafe, cppAlgoUnsafe, q810Normalize, BUFFER, TASKS };
+  kotlinUnsafe, cppAlgoUnsafe, BUFFER, TASKS };

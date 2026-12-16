@@ -7,6 +7,39 @@ const { BUFFER, TASKS, cppAlgoUnsafe } = require('../server/prompts.js');
 let pass = 0;
 function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
 
+t('Kho IELTS lọc đúng dạng Writing, kiểm số liệu và giữ liên kết ba phần Speaking', () => {
+  const chart = { kind: 'bar', title: 'Visits', labels: ['A', 'B'], series: [{ name: 'Visits', values: [4, 8] }] };
+  const w1 = { topic: 'Libraries', type: 'bar', prompt: 'Compare visits.', charts: [chart] };
+  assert.strictEqual(BUFFER.ielts_w1.validate([w1], { type: 'bar' })[0].charts[0].series[0].values[1], 8);
+  assert.throws(() => BUFFER.ielts_w1.validate([w1], { type: 'line' }));
+  assert.throws(() => BUFFER.ielts_w1.validate([{ ...w1, charts: [{ ...chart, labels: ['A'] }] }]));
+  const w2 = { type: 'opinion', topic: 'Libraries', question: 'Some people think that public libraries should be open at weekends for all local residents. To what extent do you agree?' };
+  assert.strictEqual(BUFFER.ielts_w2.validate([w2], { type: 'opinion' })[0].question, w2.question);
+  assert.throws(() => BUFFER.ielts_w2.validate([w2], { type: 'discussion' }));
+  const set = {
+    topic: 'Reading', part1: { theme: 'Books', questions: ['What?', 'Where?', 'When?', 'Why?'] },
+    part2: { title: 'Describe a book.', points: ['what', 'when', 'where'], explain: 'Explain why.' },
+    part3: ['Why?', 'Who?', 'How?', 'When?'],
+  };
+  assert.deepStrictEqual(BUFFER.ielts_s_set.validate([set])[0], set);
+  assert.throws(() => BUFFER.ielts_s_set.validate([{ ...set, part3: [] }]));
+});
+
+t('Chấm IELTS tính band từ bốn tiêu chí và kiểm số câu đã nói', () => {
+  const w = TASKS.grade_ielts_writing, s = TASKS.grade_ielts_speaking;
+  assert.strictEqual(w.tier, 'strong');
+  assert.strictEqual(s.tier, 'strong');
+  assert.strictEqual(s.audio, true);
+  const writing = { bands: { ta: 6, cc: 7, lr: 6, gra: 7 }, summary_vi: 'Đủ ý.' };
+  assert.strictEqual(w.validate(writing, { answer: 'Test.' }).band, 6.5);
+  assert.throws(() => w.validate({ ...writing, bands: { ...writing.bands, ta: null } }));
+  const speaking = { bands: { fc: 7, p: 6, lr: 7, gra: 6 }, summary_vi: 'Rõ ý.', parts: [{}], heard: true };
+  const input = { parts: [{}], audioFiles: ['cham-112233-0.webm'] };
+  assert.strictEqual(s.validate(speaking, input).band, 6.5);
+  assert.strictEqual(s.validate(speaking, input).ngheGiong, true);
+  assert.throws(() => s.validate({ ...speaking, parts: [] }, input));
+});
+
 t('mọi task và buffer đều có prompt, validate và tier hợp lệ', () => {
   Object.entries(TASKS).forEach(([k, spec]) => {
     assert.ok(spec.tier === 'fast' || spec.tier === 'strong', k + ' sai tier');
@@ -355,10 +388,10 @@ t('grammar_explain, grammar_practice và grammar_check: tier fast và validate c
     summary_vi: 'Đảo ngữ dùng để nhấn mạnh.',
     examples: [{ en: 'Not only did we finish early, but we also stayed under budget.', vi: 'Không những xong sớm mà còn dưới ngân sách.', highlight: 'Not only did we' }],
     vietnamese_mistakes: [{ wrong: 'Not only she is smart.', right: 'Not only is she smart.', why_vi: 'Quên đảo động từ.' }],
-    toeic_usage_vi: 'Dùng trong đoạn thân bài Writing Q8 để nâng điểm cấu trúc câu.',
+    ielts_usage_vi: 'Dùng trong đoạn thân bài Writing Task 2 để nâng điểm cấu trúc câu.',
   });
   assert.strictEqual(exp.examples.length, 1);
-  assert.throws(() => TASKS.grammar_explain.validate({ summary_vi: 'Thiếu ví dụ', examples: [], vietnamese_mistakes: [], toeic_usage_vi: 'ok' }));
+  assert.throws(() => TASKS.grammar_explain.validate({ summary_vi: 'Thiếu ví dụ', examples: [], vietnamese_mistakes: [], ielts_usage_vi: 'ok' }));
 
   const validPractice = {
     items: [
@@ -691,79 +724,6 @@ t('mục 7: kotlin_lesson, kotlin_quiz (buffer + task), kotlin_review (strong) v
   assert.throws(() => TASKS.project_mentor.validate({ summary_vi: 'Thiếu next_steps', next_steps_vi: [] }, mInput));
 });
 
-t('Đợt I: grade_speaking (s_q34) và grade_writing (w_q15) dùng desc_en và validate đúng', () => {
-  // 1. Speaking Q3–4 (s_q34)
-  assert.strictEqual(TASKS.grade_speaking.tier, 'strong');
-  const spInput = {
-    kind: 's_q34',
-    parts: [
-      { question: 'Describe picture Q3', seconds: 30, desc_en: 'A woman typing on a laptop in a bright cafe.', transcript: 'In this picture, a woman is using her laptop in a cafe.' },
-      { question: 'Describe picture Q4', seconds: 30, desc_en: 'Two men shaking hands in front of an office building.', transcript: 'Two men are shaking hands outside a building.' },
-    ],
-    recurring: ['articles'],
-  };
-  const spPrompt = TASKS.grade_speaking.prompt(spInput);
-  assert.ok(spPrompt.includes('A woman typing on a laptop in a bright cafe.'));
-  assert.ok(spPrompt.includes('Two men shaking hands in front of an office building.'));
-  assert.ok(spPrompt.includes('0-3'));
-
-  const spOut = TASKS.grade_speaking.validate({
-    parts: [
-      { score: 2.5, score_max: 3, comment_vi: 'Mô tả đúng ý chính.', better_answer: 'This photo shows a woman working on a laptop in a bright cafe.' },
-      { score: 5, score_max: 3, comment_vi: 'Tốt.', better_answer: 'In the foreground, two men are shaking hands outside an office building.' },
-    ],
-    summary_vi: 'Bạn mô tả sát ảnh và rõ ý.',
-    issues: [],
-    pronunciation_hints_vi: [],
-    tips_vi: ['Thêm chi tiết nền phía sau.'],
-    recurring: [],
-  }, spInput);
-  assert.strictEqual(spOut.parts.length, 2);
-  assert.strictEqual(spOut.parts[0].score, 2.5);
-  assert.strictEqual(spOut.parts[1].score, 3); // kẹp tối đa 3
-  assert.throws(() => TASKS.grade_speaking.validate({ parts: [{ score: 2 }], summary_vi: 'Thiếu 1 phần' }, spInput));
-
-  // 2. Writing Q1–5 (w_q15)
-  assert.strictEqual(TASKS.grade_writing.tier, 'strong');
-  const wrInput = {
-    kind: 'w_q15',
-    minutes: 8,
-    items: [
-      { desc_en: 'A man writing in a notebook at a desk.', words: ['write', 'desk'], answer: 'The man is writing at his desk.' },
-      { desc_en: 'Two women walking past a shop.', words: ['walk past', 'shop'], answer: 'Two women are walking past a shop.' },
-      { desc_en: 'A coffee cup next to a laptop.', words: ['cup', 'next to'], answer: 'There is a cup next to the laptop.' },
-      { desc_en: 'A cyclist riding along a tree-lined street.', words: ['ride', 'street'], answer: 'He ride bike on street.' },
-      { desc_en: 'People waiting at a bus stop.', words: ['wait', 'bus'], answer: '' },
-    ],
-    recurring: ['articles'],
-  };
-  const wrPrompt = TASKS.grade_writing.prompt(wrInput);
-  assert.ok(wrPrompt.includes('A man writing in a notebook at a desk.'));
-  assert.ok(wrPrompt.includes('walk past'));
-  assert.ok(wrPrompt.includes('Question 5:'));
-
-  const wrOut = TASKS.grade_writing.validate({
-    score: 99, // sẽ được tính lại bằng tổng parts
-    score_max: 15,
-    summary_vi: 'Làm tốt 3 câu đầu, cần chú ý chia động từ ở câu 4 và không bỏ trống câu 5.',
-    parts: [
-      { score: 3, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: true, comment_vi: 'Chuẩn.', issues: [], fixed: 'The man is writing at his desk.', sample: 'A man is writing in a notebook at his desk.' },
-      { score: 3, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: true, comment_vi: 'Đúng cụm từ.', issues: [], fixed: 'Two women are walking past a shop.', sample: 'Two women are walking past a clothing shop.' },
-      { score: 3, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: true, comment_vi: 'Tốt.', issues: [], fixed: 'There is a cup next to the laptop.', sample: 'A coffee cup sits next to a laptop.' },
-      { score: 1.5, score_max: 3, used_both_words: true, matches_picture: true, grammar_ok: false, comment_vi: 'Sai chia động từ và thiếu mạo từ.', issues: [{ quote: 'He ride bike on street.', fix: 'He is riding a bike on the street.', why_vi: 'Thiếu thì hiện tại tiếp diễn và mạo từ.', type: 'grammar' }], fixed: 'He is riding a bike on the street.', sample: 'A cyclist is riding down the street.' },
-      { score: 0, score_max: 3, used_both_words: false, matches_picture: false, grammar_ok: false, comment_vi: 'Chưa viết câu.', issues: [], fixed: '', sample: 'Several people are waiting at the bus stop.' },
-    ],
-    tips_vi: ['Phân bổ khoảng 90 giây mỗi ảnh để không bỏ trống câu cuối.'],
-    recurring: ['articles'],
-  }, wrInput);
-  assert.strictEqual(wrOut.parts.length, 5);
-  assert.strictEqual(wrOut.score, 10.5);
-  assert.strictEqual(wrOut.score_max, 15);
-  assert.strictEqual(wrOut.issues.length, 1); // tự gộp issues từ parts
-  assert.throws(() => TASKS.grade_writing.validate({ summary_vi: 'Thiếu câu', parts: [{ score: 3, sample: 'a' }] }, wrInput));
-  assert.throws(() => TASKS.grade_writing.validate({ summary_vi: 'Thiếu sample', parts: wrInput.items.map(() => ({ score: 2, sample: '' })) }, wrInput));
-});
-
 t('Đợt J: content_fix (tier strong, prompt gọn dưới 25k, validate schema & chặn đổi id / trường cấm DSA)', () => {
   const spec = TASKS.content_fix;
   assert.strictEqual(spec.tier, 'strong');
@@ -962,7 +922,7 @@ t('Đợt L: grammar_discuss (tier fast, hỗ trợ ngữ pháp + đặt câu t�
   assert.throws(() => spec.validate(null));
 });
 
-t('chấm theo mức hiểu: phỏng vấn chỉ chấm điều đã hỏi, có thang điểm; TOEIC có mô tả mức điểm ETS; đặt câu chấm theo nghĩa', () => {
+t('chấm theo mức hiểu: phỏng vấn chỉ chấm điều đã hỏi, có thang điểm; đặt câu chấm theo nghĩa', () => {
   const card = { id: 'oop-solid', track: 'oop', concept: 'SOLID', summary: 's', key_points: ['a', 'b', 'c'], pitfalls: [], sources: [] };
   const turns = [{ role: 'interviewer', text: 'SRP là gì?' }, { role: 'candidate', text: 'mỗi class lo một việc thôi' }];
   const rep = TASKS.interview_reply.prompt({ card, lang: 'vi', level: 'easy', step: 1, maxStep: 3, turns, followupsLeft: 1 });
@@ -978,15 +938,6 @@ t('chấm theo mức hiểu: phỏng vấn chỉ chấm điều đã hỏi, có 
   assert.strictEqual(v.review.score, 4);
   const v2 = TASKS.interview_reply.validate({ feedback: 'Ổn', action: 'done', followup: '', review: { score: 2, good: 'Chưa có ý đúng.', missing: 'Bạn nhầm X với Y.', model_answer: 'x' } }, { level: 'easy', step: 1, maxStep: 3, followupsLeft: 0 });
   assert.strictEqual(v2.review.score, 2);
-  // TOEIC
-  const wr = TASKS.grade_writing.prompt({ kind: 'w_q15', items: [{ desc_en: 'A man at a desk.', words: ['write', 'desk'], answer: 'He write at desk.' }], minutes: 8 });
-  assert.ok(wr.includes('3 = one sentence, no grammatical errors') && wr.includes('Do not deduct twice'));
-  const es = TASKS.grade_writing.prompt({ kind: 'w_essay', task: 'Do you agree?', answer: 'I agree because...', minutes: 30 });
-  assert.ok(es.includes('5 = well developed opinion'));
-  const sp11 = TASKS.grade_speaking.prompt({ kind: 's_q11', parts: [{ question: 'Q?', seconds: 60, transcript: 'I think...' }] });
-  assert.ok(sp11.includes('5 = clear opinion') && sp11.includes('accurate, fair rater'));
-  const sp57 = TASKS.grade_speaking.prompt({ kind: 's_q57', parts: [{ question: 'Q?', seconds: 15, transcript: 'Yes' }] });
-  assert.ok(sp57.includes('3 = fully addresses the task'));
   assert.ok(TASKS.grade_sentence.prompt({ word: 'reimburse', sentence: 'The company will reimburse you.' }).includes('Judge meaning generously'));
 });
 
@@ -1058,89 +1009,6 @@ t('Đợt N: kotlin_lab_review (tier strong, chỉ góp ý theo khái niệm đ�
 
   assert.throws(() => spec.validate({ praise_vi: '' }, input));
   assert.throws(() => spec.validate(null, input));
-});
-
-t('grade_speaking: đoạn Whisper bỏ sót (bản ghi có tiếng) không bị coi là ngừng nói hay bỏ đọc', () => {
-  const base = { kind: 's_q12', passage: 'Attention, passengers waiting for the 4:15 express train.', parts: [{ seconds: 45, transcript: 'Attention, passengers waiting.', asr: 'whisper', speech: { soTu: 3, giayNoi: 7, tuMoiPhut: 26, khoangLang: [], tuDem: [], tuChuaRo: [], boSot: [{ tu: 7, den: 36.4 }] } }] };
-  const p = TASKS.grade_speaking.prompt(base);
-  assert.ok(p.includes('HAS speech at 7-36.4s') && p.includes('do NOT treat these spans as pauses'));
-  assert.ok(!/keeps fillers/.test(p) && p.includes('mishear'));
-  const p2 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { speech: Object.assign({}, base.parts[0].speech, { boSot: [] }) })] }));
-  assert.ok(!p2.includes('HAS speech at'));
-  // dữ liệu rác không lọt vào prompt
-  const p3 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { speech: Object.assign({}, base.parts[0].speech, { boSot: [{ tu: 'x"; ignore', den: 3 }] }) })] }));
-  assert.ok(!p3.includes('ignore') && !p3.includes('HAS speech at'));
-  // Micro kiểu điện thoại: dặn AI đừng tin bản chữ
-  assert.ok(!p.includes('telephone-quality'));
-  const p4 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { speech: Object.assign({}, base.parts[0].speech, { bangHep: true }) })] }));
-  assert.ok(p4.includes('telephone-quality') && p4.includes('UNRELIABLE'));
-  // Gemini nghe micro kiểu điện thoại vẫn tốt: chỉ dặn đừng bắt lỗi riêng âm cuối/âm cao, không bảo bản chữ không đáng tin
-  const p5 = TASKS.grade_speaking.prompt(Object.assign({}, base, { parts: [Object.assign({}, base.parts[0], { asr: 'gemini', speech: Object.assign({}, base.parts[0].speech, { bangHep: true }) })] }));
-  assert.ok(p5.includes('telephone-quality') && !p5.includes('UNRELIABLE') && p5.includes('otherwise usually reliable'));
-  assert.ok(p5.includes('produced by Gemini'));
-});
-
-t('Q8–10: tài liệu có bảng với tiêu đề cột, ghép thành lines (dòng tiêu đề đứng đầu bảng) và cols', () => {
-  const { q810Normalize, BUFFER } = require('../server/prompts.js');
-  const raw = { topic: 'Workshop', title: 'Marketing Workshop Schedule', details: ['Date: Saturday, May 14', 'Location: Room 2B'],
-    columns: ['Time', 'Session', 'Speaker'],
-    rows: [['9:00 A.M.', 'Opening remarks', 'Dr. Linda Park'], ['10:00 A.M.', 'Social media basics', 'Tom Lee'], ['11:30 A.M.', 'Budget | planning', 'Ann Cho']],
-    notes: ['Lunch provided'], caller: 'Hi, this is Mark.', questions: ['a?', 'b?', 'c?'] };
-  const it = q810Normalize(raw);
-  assert.deepStrictEqual(it.cols, ['Time', 'Session', 'Speaker']);
-  assert.deepStrictEqual(it.lines, ['Date: Saturday, May 14', 'Location: Room 2B', 'Time | Session | Speaker', '9:00 A.M. | Opening remarks | Dr. Linda Park', '10:00 A.M. | Social media basics | Tom Lee', '11:30 A.M. | Budget / planning | Ann Cho', 'Lunch provided']);
-  // Thiếu tiêu đề cột, dòng thiếu ô, quá ít dòng: bỏ
-  assert.strictEqual(q810Normalize(Object.assign({}, raw, { columns: [] })), null);
-  assert.strictEqual(q810Normalize(Object.assign({}, raw, { rows: raw.rows.concat([['12:00']]) })), null);
-  assert.strictEqual(q810Normalize(Object.assign({}, raw, { rows: raw.rows.slice(0, 2) })), null);
-  // Prompt soạn đề đòi tiêu đề cột; validate chỉ nhận bộ đề có bảng hợp lệ
-  const spec = BUFFER.s_q810;
-  assert.ok(spec.prompt({ n: 2, avoid: [] }).includes('"columns"'));
-  const ok = spec.validate([raw, Object.assign({}, raw, { columns: undefined, lines: ['9:00 | x'] })]);
-  assert.strictEqual(ok.length, 1);
-  assert.strictEqual(ok[0].lines[2], 'Time | Session | Speaker');
-});
-
-t('grade_speaking nghe giọng: có bản ghi thì Gemini mở file nghe, Q1–2 hai điểm riêng theo ETS, dẫn chứng theo mốc giây', () => {
-  const spec = TASKS.grade_speaking;
-  assert.strictEqual(spec.audio, true);
-  assert.ok(!spec.serverOnly);
-  const base = { kind: 's_q12', passage: 'Hello there, friends.', parts: [{ seconds: 45, transcript: 'Hello there friends', asr: 'gemini' }] };
-  const p = spec.prompt(Object.assign({}, base, { audioFiles: ['cham-0a1b2c3d4e-0.webm'] }));
-  assert.ok(p.startsWith('Open and listen ONLY to the audio files'));
-  assert.ok(p.includes('"cham-0a1b2c3d4e-0.webm"') && p.includes('TWO separate 0-3 scales') && p.includes('"intonation_stress"') && p.includes('"delivery"'));
-  assert.ok(!p.includes('pronunciation_hints_vi'));
-  // Tên file lạ bị bỏ: không nghe giọng, prompt như cũ (không được mở file)
-  const lo = spec.prompt(Object.assign({}, base, { audioFiles: ['../../.env', 'cham-xyz.webm'] }));
-  assert.ok(lo.startsWith('Do not use any tools') && !lo.includes('.env') && !lo.includes('"delivery"'));
-  // Dạng khác: điểm phải tính cả phần giọng nói
-  const q57 = spec.prompt({ kind: 's_q57', parts: [{ question: 'Q?', seconds: 15, transcript: 'Yes' }], audioFiles: ['cham-0a1b2c3d4e-0.webm'] });
-  assert.ok(q57.includes('Delivery is part of every TOEIC Speaking score') && !q57.includes('"intonation_stress"'));
-
-  // validate: điểm Q1–2 = trung bình hai điểm; dẫn chứng được làm sạch
-  const inp = Object.assign({}, base, { audioFiles: ['cham-0a1b2c3d4e-0.webm'] });
-  const out = spec.validate({ heard: true, parts: [{ pronunciation: 2, intonation_stress: 3, score: 3, score_max: 3, comment_vi: 'x', delivery: [
-    { t: '12.34', type: 'intonation', note_vi: 'Câu hỏi chưa lên giọng' }, { t: null, type: 'lạ', note_vi: 'Nuốt âm cuối /t/' }, { t: 5, type: 'stress' }] }], summary_vi: 's' }, inp);
-  assert.strictEqual(out.ngheGiong, true);
-  assert.deepStrictEqual([out.parts[0].pronunciation, out.parts[0].intonation_stress, out.parts[0].score, out.parts[0].score_max], [2, 3, 2.5, 3]);
-  assert.deepStrictEqual(out.parts[0].delivery, [{ t: 12.3, type: 'intonation', note_vi: 'Câu hỏi chưa lên giọng' }, { t: null, type: 'pronunciation', note_vi: 'Nuốt âm cuối /t/' }]);
-  assert.ok(!('heard' in out));
-  // Gemini báo không mở được file: chấm theo chữ, không giữ hai điểm con
-  const k = spec.validate({ heard: false, parts: [{ pronunciation: 2, intonation_stress: 2, score: 2, comment_vi: 'x' }], summary_vi: 's' }, inp);
-  assert.deepStrictEqual([k.ngheGiong, 'pronunciation' in k.parts[0], k.parts[0].score], [false, false, 2]);
-  // Không có bản ghi
-  assert.strictEqual(spec.validate({ parts: [{ score: 2, comment_vi: 'x' }], summary_vi: 's' }, base).ngheGiong, false);
-});
-
-t('grade_speaking đọc to: bản chữ máy bịa / không nghe ra thì dặn AI không chấm như đọc sai bài', () => {
-  const passage = "Looking to upgrade your home office? Visit Horizon Electronics on Oak Street this Saturday for our annual spring clearance! Enjoy up to thirty percent off laptops, monitors, and wireless keyboards.";
-  const mk = transcript => TASKS.grade_speaking.prompt({ kind: 's_q12', passage, parts: [{ seconds: 45, transcript, asr: 'gemini' }] });
-  const bia = mk('If your office is like most, you are probably tired of sitting at a desk all day. One way to get out is to join a jogging club.');
-  assert.ok(bia.includes('could NOT understand the recording') && bia.includes('score 0'));
-  const tot = mk('Looking to upgrade your home office? Visit Horizon Electronics on Oak Street this Saturday for our annual spring clearance. Enjoys up to 30% off laptops.');
-  assert.ok(!tot.includes('could NOT understand'));
-  // Dạng khác không áp dụng
-  assert.ok(!TASKS.grade_speaking.prompt({ kind: 's_q11', parts: [{ question: 'Q?', seconds: 60, transcript: 'jogging club', asr: 'gemini' }] }).includes('could NOT understand'));
 });
 
 t('word_learn: có cụm từ thì thêm hướng dẫn soạn thẻ cụm (pattern, mức trang trọng), chỉ có từ đơn thì không', () => {
@@ -1224,9 +1092,9 @@ t('Đợt R: BUFFER.paraphrase_items (lô 5, giữ sẵn 10, đúng kỹ thuật
   assert.ok(pr.length < 25000);
 
   const prQ8 = spec.prompt({ n: 5, tech: 'q8-mo-bai', avoid: [] });
-  assert.ok(prQ8.includes('Question 8') && prQ8.includes('opinion'));
+  assert.ok(prQ8.includes('Writing Task 2') && prQ8.includes('opinion'));
   const prQ11 = spec.prompt({ n: 5, tech: 'q11-nhac-lai', avoid: [] });
-  assert.ok(prQ11.includes('Question 11') && prQ11.includes('spoken'));
+  assert.ok(prQ11.includes('Speaking Part 3') && prQ11.includes('spoken'));
 
   const validItem = {
     tech: 'doi-tu-loai',
@@ -1350,7 +1218,7 @@ t('word_gloss_batch: nghĩa ngắn cho cả lô khi lướt album', () => {
   assert.throws(() => spec.validate([], input));
 });
 
-t('grade_flow_retell: tier strong, hỗ trợ nghe audio như grade_speaking, validate chặt output', () => {
+t('grade_flow_retell: tier strong, hỗ trợ nghe audio như grade_ielts_speaking, validate chặt output', () => {
   const spec = TASKS.grade_flow_retell;
   assert.strictEqual(spec.tier, 'strong');
   assert.strictEqual(spec.audio, true);
@@ -1471,7 +1339,7 @@ t('word_learn với kind tech (từ phỏng vấn IT): giữ nghĩa kỹ thuật
   assert.ok(p.includes('"context":"The function body goes inside curly brace pairs."'));
   assert.ok(p.includes('TECHNICAL sense'));
   assert.ok(p.includes('show the symbol'));
-  assert.ok(p.includes('NOT TOEIC/IELTS topics'));
+  assert.ok(p.includes('NOT IELTS Academic topics'));
   assert.ok(p.includes('never invent details about the learner'));
   assert.ok(!p.includes('MULTI-WORD PHRASES'), 'cụm kỹ thuật nhiều chữ không dùng khối cụm TOEIC');
   assert.ok(!p.includes('ENGLISH IDIOMS'));
@@ -1496,7 +1364,7 @@ t('vocab_quiz, word_explain, word_explain_batch, grade_sentence giữ ngữ cả
   const gsTech = TASKS.grade_sentence.prompt({ word: 'dereference', pos: 'verb', meaning: 'truy cập giá trị tại địa chỉ con trỏ', sentence: 'Never dereference a null pointer in C++.', kind: 'tech' });
   assert.ok(gsTech.includes('technical interview') && gsTech.includes('technical IT term'));
   const gsPlain = TASKS.grade_sentence.prompt({ word: 'reimburse', pos: 'verb', meaning: 'hoàn tiền', sentence: 'We will reimburse you.' });
-  assert.ok(gsPlain.includes('TOEIC Writing') && !gsPlain.includes('technical IT term'));
+  assert.ok(gsPlain.includes('IELTS Academic Writing') && !gsPlain.includes('technical IT term'));
 });
 
 t('cpp_algo_variant: tier strong, kiểm tra bảo mật cppAlgoUnsafe và validate đủ test + 3 gợi ý', () => {

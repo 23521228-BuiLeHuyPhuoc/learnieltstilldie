@@ -29,7 +29,7 @@ t('parsePhraseList: theo mức, bỏ trùng và cụm một từ', () => {
   assert.strictEqual(list[2].level, 'C1');
 });
 
-t('parseOpal: chỉ nhóm chức năng hợp Writing/Speaking, bỏ cụm giảng bài', () => {
+t('parseOpal: chỉ nhóm chức năng hợp Writing/Speaking, giữ cả cụm dùng trong bài học', () => {
   const tsv = [
     'W:hedging\tappears to be',
     'S:hedging_and_certainty\ti think (that)',
@@ -41,10 +41,10 @@ t('parseOpal: chỉ nhóm chức năng hợp Writing/Speaking, bỏ cụm giản
     'W:giving_examples\tfor example',
   ].join('\n');
   const list = PA.parseOpal(tsv);
-  assert.deepStrictEqual(list.map(p => p.word), ['appears to be', 'I think', 'on the other hand', 'for example']);
+  assert.deepStrictEqual(list.map(p => p.word), ['appears to be', 'I think', 'beyond the scope of', 'on the other hand', 'for example']);
   assert.strictEqual(list[0].func, 'ro-don');
   assert.strictEqual(list[1].func, 'ro-don');
-  assert.strictEqual(list[2].func, 'tuong-phan');
+  assert.strictEqual(list[3].func, 'tuong-phan');
   assert.strictEqual(list[1].mode, 'S');
 });
 

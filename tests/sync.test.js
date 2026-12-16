@@ -65,25 +65,14 @@ async function waitUp() {
     assert.strictEqual(g2.j.vocabRev, v1.j.rev);
     console.log('✓ lưu có số phiên bản: tab cũ không ghi đè state và vocab');
 
-    // Hai tab song song khi đang chấm Speaking / Thi thử:
+    // Hai tab song song khi đang chấm IELTS.
     // Tab A chấm từng phần qua POST /api/state/patch, Tab B học mục khác qua PUT /api/state → server tự gộp, không 409, không mất dữ liệu
     const seedState = {
       xp: 30,
       recurring: {},
       grammar: { 'g-1': { box: 2, due: '2026-12-02', n: 2, ok: 2, lapses: 0, priority: false } },
-      attempts: [
-        { id: 'mk_s0', kind: 's_q12', mockId: 'mk1', parts: [{ transcript: 'hello' }], result: null },
-        { id: 'mk_s1', kind: 's_q11', mockId: 'mk1', parts: [{ transcript: 'world' }], result: null },
-      ],
-      mocks: [{
-        id: 'mk1',
-        mode: 'speaking',
-        status: 'grading',
-        sections: [
-          { key: 'sp_q1', kind: 's_q12', skill: 'speaking', rawMax: 3, attemptId: 'mk_s0' },
-          { key: 'sp_q11', kind: 's_q11', skill: 'speaking', rawMax: 5, attemptId: 'mk_s1' },
-        ],
-      }],
+      attempts: [{ id: 'old' }], mocks: [{ id: 'old-mock' }],
+      ielts: { speaking: [{ id: 's1', part: 1 }], writing: [{ id: 'w1', task: 2 }] },
     };
     const sInit = await req('/api/state', 'PUT', { state: seedState, baseRev: a2.j.rev });
     assert.strictEqual(sInit.status, 200);
@@ -91,12 +80,11 @@ async function waitUp() {
 
     // Tab A chấm xong phần 1 → POST /api/state/patch
     const p1 = await req('/api/state/patch', 'POST', {
-      patch: { kind: 'attempt_result', attemptId: 'mk_s0', mockId: 'mk1', result: { parts: [{ score: 2.5, score_max: 3 }], recurring: ['missing -s'] } },
+      patch: { kind: 'ielts_result', skill: 'speaking', attemptId: 's1', result: { band: 6 } },
     });
     assert.strictEqual(p1.status, 200);
     assert.strictEqual(p1.j.applied, true);
     assert.strictEqual(p1.j.prevRev, sharedRev);
-    assert.strictEqual(p1.j.mockDone, false);
 
     // Tab B vẫn giữ sharedRev (chưa biết phần 1 vừa chấm) nhưng học mục khác (+20 XP) rồi PUT /api/state
     const tabBState1 = JSON.parse(JSON.stringify(seedState));
@@ -106,7 +94,7 @@ async function waitUp() {
     assert.strictEqual(Array.isArray(bSave1.j.mergedPatches) && bSave1.j.mergedPatches.length, 1);
     const disk1 = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
     assert.strictEqual(disk1.xp, 50, 'giữ tiến độ của Tab B');
-    assert.strictEqual(disk1.attempts[0].result.parts[0].score, 2.5, 'giữ kết quả chấm của Tab A');
+    assert.strictEqual(disk1.ielts.speaking[0].result.band, 6);
 
     // Tab C từ trước lần PUT của Tab B (vẫn giữ sharedRev) giờ thử PUT → PHẢI bị 409 vì Tab B đã ghi cả state!
     const tabC = await req('/api/state', 'PUT', { state: { xp: 1 }, baseRev: sharedRev });
@@ -115,10 +103,10 @@ async function waitUp() {
 
     // Tab A (không cần F5 sau lần lưu của Tab B) chấm tiếp phần 2 và cập nhật studyPlan
     const p2 = await req('/api/state/patch', 'POST', {
-      patch: { kind: 'attempt_result', attemptId: 'mk_s1', mockId: 'mk1', result: { parts: [{ score: 4, score_max: 5 }], recurring: [] } },
+      patch: { kind: 'ielts_result', skill: 'writing', attemptId: 'w1', result: { band: 7 } },
     });
     assert.strictEqual(p2.status, 200);
-    assert.strictEqual(p2.j.mockDone, true);
+    assert.ok(p2.j.applied);
 
     const p3 = await req('/api/state/patch', 'POST', {
       patch: { kind: 'study_plan', studyPlan: { grammarPriority: [{ id: 'g-1', why_vi: 'test' }] }, grammarDue: ['g-1'], today: '2026-11-29' },
@@ -133,16 +121,17 @@ async function waitUp() {
     assert.strictEqual(bSave2.j.mergedPatches.length, 2);
     const disk2 = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
     assert.strictEqual(disk2.xp, 90);
-    assert.strictEqual(disk2.attempts[0].result.parts[0].score, 2.5);
-    assert.strictEqual(disk2.attempts[1].result.parts[0].score, 4);
-    assert.strictEqual(disk2.mocks[0].status, 'done');
+    assert.strictEqual(disk2.ielts.speaking[0].result.band, 6);
+    assert.strictEqual(disk2.ielts.writing[0].result.band, 7);
+    assert.deepStrictEqual(disk2.attempts, seedState.attempts);
+    assert.deepStrictEqual(disk2.mocks, seedState.mocks);
     assert.strictEqual(disk2.grammar['g-1'].priority, true);
     assert.strictEqual(disk2.grammar['g-1'].box, 2);
 
     // Bản vá sai định dạng / không thấy bài → 400 / 404
     const badPatch = await req('/api/state/patch', 'POST', { patch: { kind: 'unknown' } });
     assert.strictEqual(badPatch.status, 400);
-    const missingPatch = await req('/api/state/patch', 'POST', { patch: { kind: 'attempt_result', attemptId: 'none', result: { parts: [] } } });
+    const missingPatch = await req('/api/state/patch', 'POST', { patch: { kind: 'ielts_result', skill: 'writing', attemptId: 'none', result: { band: 6 } } });
     assert.strictEqual(missingPatch.status, 404);
 
     console.log('✓ chấm bài nền qua /api/state/patch + tự gộp PUT /api/state giữa 2 tab không 409, không mất dữ liệu');

@@ -45,7 +45,7 @@
   }
 
   // ---------------- Dữ liệu ----------------
-  let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, IMAGES = { note: '', images: [] }, COLLOCATIONS = { source_vi: '', items: [] }, PROJECT_FLOWS = { projects: [] }, MOTOROLA_PLAN = null, WORDLISTS = null;
+  let S = null, V = [], SET = {}, CARDS = { tracks: {}, cards: [] }, GRAMMAR = { groups: [], topics: [] }, DSA = { tags: [], problems: [] }, ROADMAP = { tracks: [] }, COLLOCATIONS = { source_vi: '', items: [] }, PROJECT_FLOWS = { projects: [] }, MOTOROLA_PLAN = null, WORDLISTS = null;
   // Mức theo nguồn và danh sách nguồn của album đề tài: giữ riêng vì WORDLISTS bị xóa sau mỗi lần nhập album.
   let WORDLIST_META = { levels: [], topicSources: [], wordLevels: {}, phraseSources: [], idiomCount: 0, idiomSource: '', itCount: 0, itSource: '' };
   let KOTLIN_CURRICULUM = null, KOTLIN_CHAPTERS = {}, kotlinChapterPromises = {}, kotlinStatus = null, kotlinWarm = false;
@@ -56,7 +56,7 @@
   let rnViewToken = 0;
   let androidStatus = null, androidCheckedOnce = false;
   let THESIS_DATA = null, thesisLoading = false, thesisRefreshing = false, thesisLoadErr = '', thesisInflight = null;
-  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, attempts: [], mocks: [], mockActive: null, imgRecent: [], interviews: [], ivActive: null, writeDraft: {}, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, flows: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), cppAlgoLab: C.blankCppAlgoLab(), lyThuyet: C.blankLyThuyet(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', vocabScope: 'all', newWordAlbum: '' });
+  const blankState = () => ({ v: 1, xp: 0, days: {}, streak: null, thesis: [], thesisRun: null, breakRun: null, thesisSummary: null, interviews: [], ivActive: null, concepts: {}, grammar: {}, grammarSessions: [], grammarDiff: 'medium', dsa: {}, colloc: {}, paraphrase: {}, paraphraseLog: [], rnQuiz: {}, flows: {}, roadmap: { done: {}, rewarded: {}, kotlin: {}, mentor: {} }, kotlinLab: C.blankKotlinLab(), cppAlgoLab: C.blankCppAlgoLab(), lyThuyet: C.blankLyThuyet(), recurring: {}, best: {}, askedQs: {}, ivCfg: null, studyPlan: C.blankStudyPlan(), vocabTab: 'review', vocabScope: 'all', newWordAlbum: '' });
   let saveTimer = null, vocabTimer = null;
   let beforeFlush = [];
   function onBeforeFlush(f) {
@@ -94,22 +94,15 @@
     document.getElementById('staleReload').onclick = () => location.reload();
   }
   // Trạng thái chấm bài nền (giữ xuyên suốt khi chuyển trang trong cùng 1 tab)
-  const MOCK_GRADES = new Map();     // mockId -> { mockId, running, curStep, totalSteps, curLabel, stepStartedAt, err }
-  const ATTEMPT_GRADES = new Map();  // attemptId -> { attemptId, kind, short, ngheGiong, startedAt }
-  const gradeUiListeners = new Set();
+  const IELTS_GRADES = new Map();   // id bài IELTS Writing/Speaking đang chấm nền → { skill, startedAt }
   function notifyGradeUi() {
-    gradeUiListeners.forEach(fn => { try { fn(); } catch (e) { /* bỏ qua */ } });
     if (S) { renderTop(); renderSidebar(); }
   }
   function applyLoadedState(rawState) {
     const next = Object.assign(blankState(), rawState || {});
     next.ivActive = C.ivNormalizeActive(next.ivActive);
     next.ielts = C.normalizeIelts(next.ielts);
-    next.mocks = Array.isArray(next.mocks) ? next.mocks : [];
     next.grammarSessions = Array.isArray(next.grammarSessions) ? next.grammarSessions : [];
-    next.mockActive = C.mockNormalizeActive(next.mockActive);
-    next.imgRecent = Array.isArray(next.imgRecent) ? next.imgRecent : [];
-    next.writeDraft = next.writeDraft && typeof next.writeDraft === 'object' ? next.writeDraft : {};
     next.studyPlan = Object.assign(C.blankStudyPlan(), next.studyPlan || {});
     next.thesisSummary = C.thesisNormalizeSummary(next.thesisSummary);
     next.dsa = next.dsa || {};
@@ -130,22 +123,11 @@
     const parts = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     const p0 = parts[0] || 'home';
     if (p0 === 'home') { refreshToday(); return; }
-    if (p0 === 'lich-su') {
-      if (parts[1]) {
-        const id = decodeURIComponent(parts[1]);
-        if (patch && patch.kind === 'attempt_result' && patch.attemptId === id) {
-          const a = (S.attempts || []).find(x => x && x.id === id);
-          if (a && a.result) showAttempt(a);
-        }
-      } else {
-        animateNext = false;
-        viewHistory();
-      }
-      return;
-    }
-    if ((p0 === 'speaking' || p0 === 'writing') && !parts[1]) {
+    if (p0 === 'lich-su') { animateNext = false; viewHistory(); return; }
+    if (p0 === 'ielts' && !parts[1]) { viewIelts(); return; }
+    if (p0 === 'ielts' && (parts[1] === 'writing' || parts[1] === 'speaking') && !parts[2]) {
       animateNext = false;
-      viewToeic(p0);
+      if (parts[1] === 'writing') viewIeltsWriting(); else viewIeltsSpeaking();
     }
   }
   function canSilentlyPull(name, ignorePulling) {
@@ -156,9 +138,6 @@
     const p0 = parts[0] || 'home';
     if (name === 'state') {
       if (saveTimer || beforeFlush.length > 0 || activeRecorders > 0) return false;
-      if (p0 === 'thi-thu' && routeQuery().get('run') === '1') return false;
-      if (p0 === 'toeic' && parts[1]) return false;
-      if (p0 === 'writing' && parts[1]) return false;
       if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin' || p0 === 'thuat-toan') && parts[1]) return false;
       if (p0 === 'react-native' && parts[1] === 'lam') return false;
       if (p0 === 'luong-du-an' && parts[1]) return false;
@@ -284,7 +263,7 @@
   }
   // Lưu từng phần (kết quả chấm bài, kế hoạch ôn) thẳng vào server mà không ghi đè cả state.json, tránh đụng tab khác
   async function saveStatePatch(patch) {
-    if (!S || !patch) return { ok: false, applied: false, mockDone: false };
+    if (!S || !patch) return { ok: false, applied: false };
     if (!staleTab) await flushStateNow();
     const local = C.applyStatePatch(S, patch);
     if (local.applied) Object.assign(S, local.state);
@@ -295,16 +274,16 @@
           SYNC.state.rev = r.rev;
         }
         if (typeof r.rev === 'number') SYNC.state.remoteRev = Math.max(SYNC.state.remoteRev || 0, r.rev);
-        broadcastSync({ type: 'state-patched', patch, prevRev: r.prevRev, rev: r.rev, mockDone: !!r.mockDone });
-        return { ok: true, applied: true, rev: r.rev, mockDone: !!r.mockDone };
+        broadcastSync({ type: 'state-patched', patch, prevRev: r.prevRev, rev: r.rev });
+        return { ok: true, applied: true, rev: r.rev };
       }
     } catch (e) {
       // Nếu bài chưa kịp ghi xuống state.json trước đó (404), quay lại lưu cả state nếu tab chưa stale
       if (!staleTab) await save(true);
-      return { ok: !staleTab, applied: false, mockDone: local.mockDone };
+      return { ok: !staleTab, applied: false };
     }
     if (!staleTab) await save(true);
-    return { ok: !staleTab, applied: false, mockDone: local.mockDone };
+    return { ok: !staleTab, applied: false };
   }
   // Trước khi gọi API cũng sửa vocab trên server (nhập album, nhập file): đẩy bản đang chờ và đợi bản đang gửi xong,
   // nếu không số phiên bản sẽ lệch và tab bị coi là cũ.
@@ -413,7 +392,8 @@
       const missingMotorola = !!(motoEnabled && MOTOROLA_PLAN && C.motorolaDayIndex(MOTOROLA_PLAN, k) >= 0 && !cur.quests.some(q => q && q.id === 'motorola'));
       // 16/12/2026: kế hoạch hôm nay soạn từ trước khi có IELTS thì thêm bước IELTS (giữ tiến độ các bước khác)
       const ieEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.ielts !== false;
-      const missingIelts = ieEnabled && C.diffDays(k, C.ieltsExamDate(SET)) >= 0 && !cur.quests.some(q => q && q.id === 'ielts');
+      const missingIelts = ieEnabled && C.diffDays(k, C.ieltsExamDate(SET)) >= 0 &&
+        ['ielts', 'ielts_w', 'ielts_s'].some(id => !cur.quests.some(q => q && q.id === id));
       if (missingKotlin || missingMotorola || missingIelts) {
         S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
         save();
@@ -489,9 +469,6 @@
     if (r.aheadFullDay) { addXp(C.XP.full_day); toast('Đã làm trước trọn kế hoạch ngày mai! +' + C.XP.full_day + ' XP', 'quest'); celebrate(); }
     save(); renderTop(); renderSidebar(); refreshToday();
   }
-  function toeicReviewProgress(att) {
-    if (C.toeicCountsAsReview(S.attempts, att, today(), !!routeQuery().get('on'))) progress('on_tap', 1);
-  }
   function reviewWord(id, ok) {
     const i = V.findIndex(x => x.id === id);
     if (i < 0) return;
@@ -515,7 +492,6 @@
     const vb = C.vocabPlanFor(buildPlanCtx(k), k);
     return { limit: Math.max(1, Math.min(vb.steady, vb.cap)), planned: false, vb };
   }
-  function topRecurring() { return Object.entries(S.recurring || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]); }
   function grammarTopicFor(id) { return (GRAMMAR.topics || []).find(t => t.id === id) || null; }
   function reviewGrammarTopic(id, outcome) {
     const topic = grammarTopicFor(id);
@@ -646,7 +622,7 @@
   if (C.isKokoroVoice(giongChinh()) || C.isKokoroVoice(docLS(GIONG2_KEY))) loadKokoroVoices(true);
   // Đọc tiếng Anh. Giọng chọn ở trang Thử giọng: giọng Kokoro ('kokoro:af_heart', máy chủ trên máy soạn WAV, server/tts.js)
   // hoặc giọng của trình duyệt (Web Speech, tự chọn giọng tự nhiên nhất bằng C.pickVoices). Chưa chọn gì thì là Kokoro Heart. Đọc từng câu một.
-  // opts.role = 'caller': giọng thứ hai (người gọi ở Q8–10). opts.voice: tên một giọng cụ thể (trang Thử giọng).
+  // opts.role = 'caller': giọng thứ hai (người gọi). opts.voice: tên một giọng cụ thể (trang Thử giọng).
   // opts.onPlay: gọi khi bắt đầu có tiếng (Kokoro phải chờ soạn câu đầu). Lượt đọc mới hủy lượt cũ (speakGen).
   let speakGen = 0;
   let kokoroStop = null;   // dừng lượt đọc Kokoro đang chạy (tạm dừng audio, trả promise ngay)
@@ -972,16 +948,10 @@
         `</span>`;
     }
     let gradePill = '';
-    const runningMocks = Array.from(MOCK_GRADES.values()).filter(g => g && g.running);
-    const runningAtts = Array.from(ATTEMPT_GRADES.values());
-    const extraGrades = runningMocks.length + runningAtts.length - 1;
-    if (runningMocks.length) {
-      const g = runningMocks[0];
-      const stepTxt = g.totalSteps ? (Math.max(1, g.curStep) + '/' + g.totalSteps) : '…';
-      gradePill = `<a class="pill grade-pill" href="#/thi-thu/${encodeURIComponent(g.mockId)}" title="Đang chấm nền bài thi thử (${esc(g.curLabel || '…')}) — bạn cứ học mục khác trong tab này, bấm để xem tiến độ"><span class="spinner sm"></span><span>Đang chấm <b>${esc(stepTxt)}</b>${extraGrades > 0 ? ' (+' + extraGrades + ')' : ''}</span></a>`;
-    } else if (runningAtts.length) {
-      const g = runningAtts[0];
-      gradePill = `<a class="pill grade-pill" href="#/lich-su/${encodeURIComponent(g.attemptId)}" title="AI đang chấm nền ${esc(g.short)} — bạn cứ học mục khác trong tab này, bấm để xem"><span class="spinner sm"></span><span>Đang chấm <span class="hide-sm">${esc(g.short)}</span>${extraGrades > 0 ? ' (+' + extraGrades + ')' : ''}</span></a>`;
+    const runningIe = Array.from(IELTS_GRADES.entries());
+    if (runningIe.length) {
+      const [gid, g] = runningIe[0];
+      gradePill = `<a class="pill grade-pill" href="#/ielts/${g.skill}/bai/${encodeURIComponent(gid)}" title="AI đang chấm nền bài IELTS ${g.skill === 'speaking' ? 'Speaking' : 'Writing'}: bạn cứ học mục khác, bấm để xem"><span class="spinner sm"></span><span>Đang chấm${runningIe.length > 1 ? ' (' + runningIe.length + ')' : ''}</span></a>`;
     }
     document.getElementById('topStats').innerHTML =
       gradePill +
@@ -996,16 +966,8 @@
     if (!p0 || p0 === 'home') return 'home';
     if (p0 === 'tu-vung') return 'tu-vung';
     if (p0 === 'ngu-phap') return 'ngu-phap';
-    if (p0 === 'speaking') return 'speaking';
-    if (p0 === 'writing') return 'writing';
-    if (p0 === 'thi-thu') return 'thi-thu';
-    if (p0 === 'toeic') {
-      if (p1.startsWith('s_')) return 'speaking';
-      if (p1.startsWith('w_')) return 'writing';
-      return 'toeic';
-    }
     if (p0 === 'khoa-luan') return 'khoa-luan';
-    if (p0 === 'ielts') return 'ielts';
+    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' ? 'ielts-s' : p1 === 'paraphrase' ? 'ielts-p' : 'ielts';
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'phong-van-cv' || p0 === 'luong-du-an' || p0 === 'ly-thuyet') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
@@ -1033,8 +995,6 @@
       : due;
     const gDue =C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
     const hasIvActive = C.hasActiveInterview(S && S.ivActive);
-    const hasMockActive = !!C.mockNormalizeActive(S && S.mockActive);
-    const mockCount = Array.isArray(S && S.mocks) ? S.mocks.length : 0;
     const dsaProbs = DSA.problems || [];
     const dsaBadge = dsaProbs.length ? C.dsaStats(dsaProbs, S && S.dsa).solved + '/' + dsaProbs.length : '';
 
@@ -1045,16 +1005,15 @@
       if (ps.totalSteps > 0) todayBadge = ps.doneSteps + '/' + ps.totalSteps;
     }
 
-    // Từ 16/12/2026 mục tiêu là IELTS Academic; TOEIC S&W đã thi, các trang TOEIC vẫn để mở ở nhóm riêng
     const dI = C.diffDays(k, C.ieltsExamDate(SET));
     const ieltsGrpLabel = dI >= 0 ? ('IELTS · còn ' + dI + ' ngày') : 'IELTS';
     const ieSt = S ? C.ieltsStats(S.ielts) : null;
     const ieRv = S ? C.ieltsReviewList(S.ielts, k).length : 0;
     const ieBadge = ieRv > 0 ? ieRv : (ieSt && ieSt.total ? String(ieSt.total) : '');
     const ieActive = !!(S && S.ielts && S.ielts.active);
-    const dT = C.diffDays(k, C.toeicExamDate(SET, null, k));
-    const toeicGrpLabel = dT > 0 ? ('TOEIC S&W · còn ' + dT + ' ngày') : 'TOEIC S&W (đã thi)';
-    const toe = C.toeicReadiness(V, (S && S.attempts) || []);
+    const wsRv = S ? C.ieltsWSReviewList(S.ielts, k) : [];
+    const wsBadge = sk => { const n = wsRv.filter(x => x.skill === sk).length; const c = S && S.ielts && Array.isArray(S.ielts[sk]) ? S.ielts[sk].length : 0; return n > 0 ? n : (c ? String(c) : ''); };
+    const wDraft = !!(S && S.ielts && S.ielts.wDraft);
 
     const dK = C.diffDays(k, (SET && SET.thesisDate) || '2026-12-31');
     const thesisGrpLabel = dK >= 0 ? ('Khóa luận · còn ' + dK + ' ngày') : 'Khóa luận';
@@ -1100,13 +1059,12 @@
       <div class="nav-label">Hôm nay</div>
       ${item('#/', 'home', 'house', 'Kế hoạch hôm nay', todayBadge)}
       <div class="nav-label">${esc(ieltsGrpLabel)}</div>
+      ${item('#/ielts', 'ielts', 'headphones', 'Tổng quan · Nghe và Đọc', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
+      ${item('#/ielts/writing', 'ielts-w', 'pen-line', 'Writing', wsBadge('writing'), wDraft ? 'Có bài Writing đang viết dở' : '')}
+      ${item('#/ielts/speaking', 'ielts-s', 'mic', 'Speaking', wsBadge('speaking'))}
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
-      ${item('#/ielts', 'ielts', 'headphones', 'Listening &amp; Reading', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
-      <div class="nav-label">${esc(toeicGrpLabel)}</div>
-      ${item('#/speaking', 'speaking', 'mic', 'Speaking', toe.sp + '/30')}
-      ${item('#/writing', 'writing', 'pen-line', 'Writing', toe.wr + '/20')}
-      ${item('#/thi-thu', 'thi-thu', 'gauge', 'Thi thử', mockCount ? String(mockCount) : '', hasMockActive ? 'Có bài thi thử TOEIC đang dở' : '')}
+      ${item('#/ielts/paraphrase', 'ielts-p', 'shuffle', 'Paraphrase')}
       <div class="nav-label">${esc(thesisGrpLabel)}</div>
       ${item('#/khoa-luan', 'khoa-luan', 'timer', 'Phiên tập trung', thesisBadge)}
       <div class="nav-label">Đi làm / Phỏng vấn</div>
@@ -1126,7 +1084,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', s_q11: 'soạn đề Speaking Q11', s_q57: 'soạn đề Speaking Q5–7', s_q12: 'soạn đoạn đọc Q1–2', s_q810: 'soạn đề Speaking Q8–10', w_email: 'soạn đề email', w_essay: 'soạn đề bài luận', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_writing: 'chấm Writing', grade_speaking: 'chấm Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', cpp_algo_lab_review: 'nhận xét code thuật toán C++', cpp_algo_variant: 'soạn bài ôn thuật toán C++', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', theory_ask: 'giải đáp lý thuyết', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', ielts_w1: 'soạn đề Writing Task 1', ielts_w2: 'soạn đề Writing Task 2', ielts_s_set: 'soạn bộ câu hỏi IELTS Speaking', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_ielts_writing: 'chấm IELTS Writing', grade_ielts_speaking: 'chấm IELTS Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', cpp_algo_lab_review: 'nhận xét code thuật toán C++', cpp_algo_variant: 'soạn bài ôn thuật toán C++', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', theory_ask: 'giải đáp lý thuyết', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -1182,12 +1140,17 @@
     stopSpeak();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
+    if (parts[0] === 'ielts' && (parts[1] === 'writing' || parts[1] === 'speaking') && parts[2] === 'tiep-theo') {
+      if (parts[1] === 'writing') location.replace(S && S.ielts && S.ielts.wDraft ? '#/ielts/writing/lam' : '#/ielts/writing/lam?task=' + C.ieltsNextWritingTask(S && S.ielts) + '&nguon=ai');
+      else location.replace('#/ielts/speaking/lam?part=' + C.ieltsNextSpeakingPart(S && S.ielts) + '&nguon=ai');
+      return;
+    }
     if (parts[0] === 'ielts' && parts[1] === 'tiep-theo') {
       const ia = S && S.ielts && S.ielts.active;
       location.replace('#/ielts/lam/' + (ia && ia.skill ? ia.skill : C.ieltsNextSkill(S && S.ielts)));
       return;
     }
-    if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'speaking' || parts[0] === 'writing' || parts[0] === 'kotlin' || parts[0] === 'thuat-toan')) {
+    if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'kotlin' || parts[0] === 'thuat-toan')) {
       location.replace(C.resolveNextRoute(parts[0], buildPlanCtx(today())));
       return;
     }
@@ -1199,12 +1162,21 @@
     syncRemoteIfIdle();
     switch (parts[0]) {
       case 'tu-vung': return parts[1] ? viewGame(parts[1]) : viewVocab();
-      case 'speaking': return viewToeic('speaking');
-      case 'writing': return parts[1] === 'paraphrase' ? viewParaphrase(parts[2] ? decodeURIComponent(parts[2]) : '') : viewToeic('writing');
-      case 'thi-thu': return parts[1] ? viewMockResult(decodeURIComponent(parts[1])) : viewMockExam();
-      case 'toeic': return parts[1] ? viewTask(parts[1]) : viewToeic('all');
+      // Đường cũ: chuyển sang trang IELTS tương ứng
+      case 'speaking': location.replace('#/ielts/speaking'); return;
+      case 'writing': location.replace(parts[1] === 'paraphrase' ? '#/ielts/paraphrase' + (location.hash.split('?')[1] ? '?' + location.hash.split('?')[1] : '') : '#/ielts/writing'); return;
+      case 'thi-thu': case 'toeic': location.replace('#/ielts'); return;
       case 'khoa-luan': return viewThesis();
       case 'ielts':
+        if (parts[1] === 'paraphrase') return viewParaphrase(parts[2] ? decodeURIComponent(parts[2]) : '');
+        if (parts[1] === 'writing' || parts[1] === 'speaking') {
+          const sk = parts[1];
+          if (parts[2] === 'bai-hoc' && parts[3]) return viewIeltsLesson(sk, decodeURIComponent(parts[3]));
+          if (parts[2] === 'bai' && parts[3]) return viewIeltsWSAttempt(sk, decodeURIComponent(parts[3]));
+          if (parts[2] === 'lai' && parts[3]) return sk === 'writing' ? viewIeltsWritingRun(decodeURIComponent(parts[3])) : viewIeltsSpeakingRun(decodeURIComponent(parts[3]));
+          if (parts[2] === 'lam') return sk === 'writing' ? viewIeltsWritingRun() : viewIeltsSpeakingRun();
+          return sk === 'writing' ? viewIeltsWriting() : viewIeltsSpeaking();
+        }
         if (parts[1] === 'lam' && C.IELTS_SKILLS[parts[2]]) return viewIeltsRun(parts[2]);
         if (parts[1] === 'bai' && parts[2]) return viewIeltsAttempt(decodeURIComponent(parts[2]));
         if (parts[1] === 'on') return viewIeltsReview();
@@ -1225,7 +1197,7 @@
         }
         return viewRnQuiz();
       case 'du-an': return viewProjects();
-      case 'lich-su': return parts[1] ? viewAttempt(parts[1]) : viewHistory();
+      case 'lich-su': return viewHistory();
       case 'phong-van': return viewInterview();
       case 'ly-thuyet': return parts[1] === 'bai' && parts[2] ? viewLyThuyetLesson(decodeURIComponent(parts[2])) : viewCvInterview('ly-thuyet');
       case 'phong-van-cv':
@@ -1270,9 +1242,10 @@
     const bandTxt = sk => (rd.bands[sk] === null ? 'chưa đo' : C.ieltsBandText(rd.bands[sk]));
     return `<div class="card boss boss-mini">
       <div class="boss-head"><b>Boss IELTS</b>${dI >= 0 ? `<span class="badge ${dI <= 7 ? 'bad' : ''}">còn ${dI} ngày</span>` : '<span class="badge soft">đã qua ngày thi</span>'}</div>
-      <div class="hpbar"><i style="width:${rd.pct}%"></i><span>Listening &amp; Reading ${rd.pct}%</span></div>
-      <div class="small muted">Listening ${bandTxt('listening')} · Reading ${bandTxt('reading')} · đích L/R ${C.ieltsBandText(tg.listening)}, W/S ${C.ieltsBandText(tg.writing)}, overall ${C.ieltsBandText(tg.overall)}</div>
-      <div class="row" style="margin-top:auto;padding-top:4px"><a class="btn sm" href="#/ielts/lam/listening">${I('headphones')}Listening</a><a class="btn sm" href="#/ielts/lam/reading">${I('book-open')}Reading</a><a class="btn sm" href="#/ielts">${I('list-checks')}Hồ sơ band</a></div>
+      <div class="hpbar"><i style="width:${rd.pct}%"></i><span>4 kỹ năng · ${rd.pct}%</span></div>
+      <div class="small">Overall ước tính <b>${rd.overall === null ? 'chưa đủ 4 band' : C.ieltsBandText(rd.overall)}</b> · đích ${C.ieltsBandText(tg.overall)}</div>
+      <div class="small muted">Listening ${bandTxt('listening')} · Reading ${bandTxt('reading')} · Writing ${bandTxt('writing')} · Speaking ${bandTxt('speaking')}</div>
+      <div class="row" style="margin-top:auto;padding-top:4px"><a class="btn sm" href="#/ielts/lam/listening">${I('headphones')}Listening</a><a class="btn sm" href="#/ielts/lam/reading">${I('book-open')}Reading</a><a class="btn sm" href="#/ielts/writing">${I('pen-line')}Writing</a><a class="btn sm" href="#/ielts/speaking">${I('mic')}Speaking</a><a class="btn sm" href="#/ielts">${I('list-checks')}Hồ sơ band</a></div>
     </div>`;
   }
   function ieltsSectionOf(skill, n) {
@@ -1300,15 +1273,29 @@
         <a class="btn ${going ? 'primary' : ''}" href="#/ielts/lam/${sk}">${I('play')}${going ? 'Làm tiếp đề đang dở' : 'Làm đề ' + sd.label}</a>
       </div>`;
     };
+    const practiceCard = sk => {
+      const writing = sk === 'writing';
+      const label = writing ? 'Writing' : 'Speaking';
+      const stats = C.ieltsWSStats(ie, sk);
+      const band = stats.band;
+      const next = writing ? C.IELTS_W_TASKS[C.ieltsNextWritingTask(ie)] : C.IELTS_S_PARTS[C.ieltsNextSpeakingPart(ie)];
+      const resume = writing && ie.wDraft;
+      return `<div class="card card-pad">
+        <div class="row" style="justify-content:space-between"><b>${I(writing ? 'pen-line' : 'mic')} ${label}</b><span class="badge ${band !== null && band >= C.IELTS_TARGET[sk] ? 'ok' : 'soft'}">${band === null ? 'chưa đo' : 'band ' + C.ieltsBandText(band)}</span></div>
+        <p class="small muted">${writing ? 'Task 1 và Task 2' : 'Part 1, 2 và 3'} · đích ${C.ieltsBandText(C.IELTS_TARGET[sk])} · đã chấm ${stats.graded} bài</p>
+        <a class="btn ${resume ? 'primary' : ''}" href="#/ielts/${sk}${resume ? '/lam' : ''}">${I('play')}${resume ? 'Viết tiếp bản nháp' : 'Học và luyện ' + label}</a>
+        ${resume ? '' : `<span class="small muted">Gợi ý hôm nay · ${esc(next.label)}</span>`}
+      </div>`;
+    };
     const hist = ie.attempts.slice().sort((a, b) => b.t - a.t).slice(0, 30).map(a => {
       const b = C.ieltsAttemptBand(a);
       return `<a class="list-row" href="#/ielts/bai/${encodeURIComponent(a.id)}"><div class="title"><b>${esc(a.name)}</b><span>${C.IELTS_SKILLS[a.skill].label} · ${viDate(a.day)} · ${a.raw}/${a.total} câu đúng</span></div><span class="badge ${b !== null && b >= C.IELTS_TARGET[a.skill] ? 'ok' : 'soft'}">${b === null ? 'chưa ra band' : 'band ' + C.ieltsBandText(b)}</span><span class="chev">${I('chevron-right')}</span></a>`;
     }).join('');
     const typeRows = st.byType.filter(x => x.total >= 1).slice(0, 10).map(x => `<tr><td>${esc(x.label)}</td><td>${C.IELTS_SKILLS[x.skill].label}</td><td>${x.wrong}/${x.total}</td><td>${Math.round(x.rate * 100)}%</td></tr>`).join('');
     const causeChips = st.byCause.map(x => `<span class="badge soft">${esc(x.label)} · ${x.n}</span>`).join(' ');
-    view.innerHTML = page(`${head('IELTS Listening &amp; Reading', 'Làm đề trong sách Cambridge theo giờ, gõ đáp án vào phiếu 40 ô, rồi dán đáp án từ sách để chấm. Web đếm câu sai theo dạng câu để biết bạn yếu ở đâu.', 'IELTS' + (dI >= 0 ? ' · còn ' + dI + ' ngày tới ngày thi (' + viDate(C.ieltsExamDate(SET)) + ')' : ''))}
+    view.innerHTML = page(`${head('IELTS Academic', 'Làm Listening và Reading với sách Cambridge của bạn. Học từng dạng Writing và Speaking, luyện có giờ và xem nhận xét theo bốn tiêu chí.', 'IELTS' + (dI >= 0 ? ' · còn ' + dI + ' ngày tới ngày thi (' + viDate(C.ieltsExamDate(SET)) + ')' : ''))}
       ${act ? `<div class="banner warn">${I('timer')}<span>Đang dở đề ${C.IELTS_SKILLS[act.skill].label}: ${esc(act.name || '')}.</span><a class="btn sm" href="#/ielts/lam/${act.skill}">Làm tiếp</a></div>` : ''}
-      <div class="grid cols-2">${skillCard('listening')}${skillCard('reading')}</div>
+      <div class="grid cols-2">${skillCard('listening')}${skillCard('reading')}${practiceCard('writing')}${practiceCard('speaking')}</div>
       <div class="grid cols-2 today-bottom-grid">${ieltsBossHtml(k)}
         <div class="card card-pad"><b>Hai mục tiêu cần nhớ</b><p class="small muted">Overall 7.5 cần tổng 4 kỹ năng từ 29.0: ví dụ L 8.0 + R 8.0 + W 6.5 + S 6.5. Theo mốc ielts.org, band 8 thường cần khoảng 35/40 câu đúng, band 7 khoảng 30/40.</p><p class="small muted">${esc(ieltsBandNote)}</p></div>
       </div>
@@ -1323,8 +1310,674 @@
         ? `<table class="ie-table"><thead><tr><th>Dạng câu</th><th>Kỹ năng</th><th>Sai</th><th>Tỉ lệ sai</th></tr></thead><tbody>${typeRows}</tbody></table>`
         : '<p class="small muted" style="margin:0">Chưa có số liệu. Khi chấm, ghi dạng câu theo đoạn (ví dụ câu 1–6 True/False/Not Given) thì bảng này sẽ hiện.</p>'}
         ${causeChips ? `<p class="small muted" style="margin-bottom:4px">Nguyên nhân bạn đã chọn:</p><div class="row">${causeChips}</div>` : ''}</div>
-      <div class="section-title">${I('history')}Đề đã làm (${ie.attempts.length})</div>
+      <div class="section-title">${I('history')}Đề Listening và Reading (${ie.attempts.length})</div>
       <div class="card">${hist || '<div class="empty small">Chưa làm đề nào.</div>'}</div>`);
+  }
+
+  // ---------------- IELTS Writing & Speaking (đợt A, 16/12/2026) ----------------
+  // Writing Task 1/Task 2 và Speaking Part 1/2/3: bài học cách làm (data/ielts/lessons.json), đề AI soạn sẵn (kho ielts_w1, ielts_w2,
+  // ielts_s_set) hoặc đề bạn chép từ sách, làm có giờ, AI chấm 4 tiêu chí theo band descriptors, bài chưa tới đích vào hộp ôn để viết/nói lại.
+  let IELTS_LESSONS = null;
+  async function ieltsLessons() {
+    if (IELTS_LESSONS) return IELTS_LESSONS;
+    try {
+      const r = await fetch('data/ielts/lessons.json', { cache: 'no-store' });
+      const j = await r.json();
+      IELTS_LESSONS = Array.isArray(j && j.lessons) ? j.lessons : [];
+    } catch (e) { IELTS_LESSONS = []; }
+    return IELTS_LESSONS;
+  }
+  const ieBand = b => (C.ieltsIsBand(b) ? C.ieltsBandText(b) : '—');
+  const ieBandBadge = (b, target) => `<span class="badge ${C.ieltsIsBand(b) ? (b >= target ? 'ok' : 'warn') : 'soft'}">${C.ieltsIsBand(b) ? 'band ' + C.ieltsBandText(b) : 'chưa chấm'}</span>`;
+  const ieSkillVi = sk => (sk === 'speaking' ? 'Speaking' : 'Writing');
+  function ieWsBoxes(skill) {
+    const pre = skill === 'speaking' ? 's:' : 'w:';
+    const hop = [0, 0, 0, 0, 0, 0];
+    Object.keys(ieltsState().wsReview || {}).forEach(id => {
+      const e = S.ielts.wsReview[id];
+      if (id.indexOf(pre) === 0 && e && e.box >= 1 && e.box <= 5) hop[e.box]++;
+    });
+    return hop;
+  }
+  function ieLessonHref(l) { return '#/ielts/' + l.skill + '/bai-hoc/' + encodeURIComponent(l.id); }
+
+  // ----- Biểu đồ cho đề Task 1 do AI soạn (line, bar, pie, table), vẽ bằng SVG, màu theo biến CSS -----
+  const IE_COLORS = ['var(--ie-c1)', 'var(--ie-c2)', 'var(--ie-c3)', 'var(--ie-c4)', 'var(--ie-c5)', 'var(--ie-c6)'];
+  const ieNum = v => (Math.round(Number(v) * 100) / 100).toLocaleString('en-US');
+  function ieNiceMax(v) {
+    if (!(v > 0)) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  function ieltsChartHtml(ch) {
+    if (!C.ieltsChartOk(ch)) return '';
+    const title = `<div class="ie-chart-title">${esc(ch.title || '')}${ch.unit ? ' <span class="muted">(' + esc(ch.unit) + ')</span>' : ''}</div>`;
+    if (ch.kind === 'table') {
+      return `<div class="ie-chart">${title}<div class="ie-table-wrap"><table class="ie-table ie-data"><thead><tr><th></th>${ch.labels.map(l => `<th>${esc(l)}</th>`).join('')}</tr></thead>
+        <tbody>${ch.series.map(s => `<tr><th>${esc(s.name)}</th>${s.values.map(v => `<td>${ieNum(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    }
+    if (ch.kind === 'pie') {
+      const pies = ch.series.map(s => {
+        const total = s.values.reduce((a, b) => a + Math.max(0, b), 0) || 1;
+        let ang = -Math.PI / 2;
+        const R = 90, cx = 100, cy = 100;
+        const slices = s.values.map((v, i) => {
+          const a = (Math.max(0, v) / total) * Math.PI * 2;
+          const x1 = cx + R * Math.cos(ang), y1 = cy + R * Math.sin(ang);
+          const mid = ang + a / 2;
+          ang += a;
+          const x2 = cx + R * Math.cos(ang), y2 = cy + R * Math.sin(ang);
+          const path = a >= Math.PI * 2 - 1e-6
+            ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${IE_COLORS[i % 6]}"/>`
+            : `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${a > Math.PI ? 1 : 0} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${IE_COLORS[i % 6]}"/>`;
+          const lab = v / total >= 0.06 ? `<text x="${(cx + R * 0.62 * Math.cos(mid)).toFixed(1)}" y="${(cy + R * 0.62 * Math.sin(mid) + 4).toFixed(1)}" class="ie-pie-lab">${ieNum(v)}${ch.unit === '%' ? '%' : ''}</text>` : '';
+          return path + lab;
+        }).join('');
+        return `<figure class="ie-pie"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(s.name)}">${slices}</svg><figcaption>${esc(s.name)}</figcaption></figure>`;
+      }).join('');
+      const legend = ch.labels.map((l, i) => `<span><i style="background:${IE_COLORS[i % 6]}"></i>${esc(l)}</span>`).join('');
+      return `<div class="ie-chart">${title}<div class="ie-pies">${pies}</div><div class="ie-legend">${legend}</div></div>`;
+    }
+    const labelWidth = Math.max(...ch.labels.map(l => String(l).length)) * 8 + 14;
+    const L = Math.max(54, labelWidth / 2), Rm = Math.max(14, labelWidth / 2), T = 14, B = 46;
+    const W = Math.max(620, L + Rm + Math.min(180, labelWidth) * ch.labels.length), H = 300;
+    const all = ch.series.reduce((a, s) => a.concat(s.values), []);
+    const max = ieNiceMax(Math.max.apply(null, all.concat([0])));
+    const n = ch.labels.length;
+    const pw = W - L - Rm, ph = H - T - B;
+    const y = v => T + ph - (Math.max(0, v) / max) * ph;
+    const grid = [0, 1, 2, 3, 4, 5].map(i => {
+      const v = (max / 5) * i;
+      return `<line x1="${L}" x2="${W - Rm}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="ie-grid"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" class="ie-ax" text-anchor="end">${ieNum(v)}</text>`;
+    }).join('');
+    let marks = '';
+    let xs;
+    if (ch.kind === 'line') {
+      xs = i => L + (n === 1 ? pw / 2 : (pw * i) / (n - 1));
+      marks = ch.series.map((s, si) => {
+        const pts = s.values.map((v, i) => xs(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+        const dots = s.values.map((v, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.2" fill="${IE_COLORS[si % 6]}"><title>${esc(s.name)} · ${esc(ch.labels[i])}: ${ieNum(v)}</title></circle>`).join('');
+        return `<polyline points="${pts}" fill="none" stroke="${IE_COLORS[si % 6]}" stroke-width="2.4"/>${dots}`;
+      }).join('');
+    } else {
+      const gw = pw / n;
+      const bw = Math.min(34, (gw * 0.78) / ch.series.length);
+      xs = i => L + gw * i + gw / 2;
+      marks = ch.series.map((s, si) => s.values.map((v, i) => {
+        const x = xs(i) - (bw * ch.series.length) / 2 + bw * si;
+        return `<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(T + ph - y(v)).toFixed(1)}" fill="${IE_COLORS[si % 6]}" rx="2"><title>${esc(s.name)} · ${esc(ch.labels[i])}: ${ieNum(v)}</title></rect>`;
+      }).join('')).join('');
+    }
+    const xl = ch.labels.map((l, i) => `<text x="${xs(i).toFixed(1)}" y="${H - B + 18}" class="ie-ax" text-anchor="middle">${esc(String(l).slice(0, 16))}</text>`).join('');
+    const legend = ch.series.map((s, i) => `<span><i style="background:${IE_COLORS[i % 6]}"></i>${esc(s.name)}</span>`).join('');
+    return `<div class="ie-chart">${title}<svg viewBox="0 0 ${W} ${H}" class="ie-svg" style="min-width:${Math.round(W * 0.8)}px" role="img" aria-label="${esc(ch.title || 'chart')}">${grid}<line x1="${L}" x2="${W - Rm}" y1="${T + ph}" y2="${T + ph}" class="ie-axis"/>${marks}${xl}</svg><div class="ie-legend">${legend}</div></div>`;
+  }
+  function ieltsWPromptHtml(a) {
+    const charts = Array.isArray(a.charts) ? a.charts : [];
+    return `<div class="ie-prompt">${nl2br(a.prompt || '')}</div>
+      ${charts.map(ieltsChartHtml).join('')}
+      ${a.task === 1 && !charts.length ? (a.dataNote ? `<div class="small muted" style="margin-top:8px"><b>Số liệu bạn ghi từ hình trong sách:</b><br>${nl2br(a.dataNote)}</div>` : '<p class="small muted">Hình nằm trong sách: mở sách cạnh bên khi viết.</p>') : ''}
+      ${a.source === 'ai' ? '<p class="small muted" style="margin:8px 0 0">Đề AI soạn theo dạng đề thật, số liệu là giả định.</p>' : ''}`;
+  }
+
+  // ----- Trang bài học (dùng chung Writing và Speaking) -----
+  async function viewIeltsLesson(skill, id) {
+    view.innerHTML = page('<div class="card card-pad center-col"><div class="spinner"></div></div>');
+    const currentHash = location.hash;
+    const list = await ieltsLessons();
+    if (location.hash !== currentHash) return;
+    const l = list.find(x => x.id === id && x.skill === skill);
+    if (!l) { view.innerHTML = page(head('Không thấy bài học', '', 'IELTS') + `<a class="btn" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a>`); return; }
+    const sameGroup = list.filter(x => x.skill === skill && (skill === 'writing' ? x.task === l.task : true));
+    const idx = sameGroup.indexOf(l);
+    const next = sameGroup[idx + 1];
+    const practice = skill === 'writing'
+      ? `#/ielts/writing/lam?task=${l.task}${l.type ? '&type=' + encodeURIComponent(l.type) : ''}&nguon=${l.task === 1 && (l.type === 'map' || l.type === 'process') ? 'sach' : 'ai'}`
+      : `#/ielts/speaking/lam?part=${l.part}&nguon=ai`;
+    view.innerHTML = page(`${head(esc(l.title), esc(l.lead), 'IELTS ' + ieSkillVi(skill) + ' · bài học')}
+      ${(l.sections || []).map(s => `<div class="card card-pad res-sec"><div class="res-title">${esc(s.h)}</div>
+        <ul class="ie-ul">${(s.items || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        ${(s.examples || []).length ? `<div class="ie-examples">${s.examples.map(e => `<div class="ie-ex"><span>${esc(e)}</span><button class="icon-btn" data-say="${esc(e.replace(/^[^:]{1,14}:\s*/, ''))}" title="Nghe">${I('volume-2')}</button></div>`).join('')}</div>` : ''}</div>`).join('')}
+      ${(l.phrases || []).length ? `<div class="card card-pad res-sec"><div class="res-title">Cụm từ nên dùng</div>${l.phrases.map(g => `<div class="ie-phr"><b>${esc(g.group)}</b><div class="row">${g.list.map(p => `<span class="chip">${esc(p)}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
+      ${(l.mistakes || []).length ? `<div class="card card-pad res-sec"><div class="res-title">Lỗi hay gặp</div><ul class="ie-ul">${l.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+      ${(l.checklist || []).length ? `<div class="card card-pad res-sec"><div class="res-title">Soát trước khi nộp</div><ul class="ie-check">${l.checklist.map(t => `<li>${I('circle-check-big')}<span>${esc(t)}</span></li>`).join('')}</ul></div>` : ''}
+      <div class="row" style="margin-top:12px"><a class="btn primary" href="${practice}">${I('play')}Luyện dạng này</a>${next ? `<a class="btn" href="${ieLessonHref(next)}">Bài tiếp: ${esc(next.title.replace(/^[^:]*:\s*/, ''))}${I('chevron-right')}</a>` : ''}<a class="btn ghost" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a></div>`);
+    view.onclick = e => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
+  }
+  function ieLessonListHtml(lessons, filter) {
+    const xs = lessons.filter(filter);
+    if (!xs.length) return '<div class="empty small">Chưa có bài học.</div>';
+    return xs.map(l => `<a class="list-row" href="${ieLessonHref(l)}"><div class="title"><b>${esc(l.title)}</b><span>${esc(String(l.lead || '').slice(0, 120))}${String(l.lead || '').length > 120 ? '…' : ''}</span></div><span class="chev">${I('chevron-right')}</span></a>`).join('');
+  }
+  function ieStatsCardHtml(skill) {
+    const ws = C.ieltsWSStats(S.ielts, skill);
+    const target = C.IELTS_TARGET[skill];
+    const crit = ws.criteria.map(c => `<span class="badge ${c.avg === null ? 'soft' : c.avg >= target ? 'ok' : 'warn'}" title="${esc(c.label)}: trung bình 5 bài chấm gần nhất">${esc(c.short)} ${c.avg === null ? '—' : c.avg.toFixed(1)}</span>`).join(' ');
+    const rec = ws.recurring.map(r => `<span class="badge soft">${esc(r.label)} · ${r.n}</span>`).join(' ');
+    return `<div class="card card-pad">
+      <div class="row" style="justify-content:space-between"><b>${I(skill === 'speaking' ? 'mic' : 'pen-line')} ${ieSkillVi(skill)}</b>${ieBandBadge(ws.band, target)}</div>
+      <p class="small muted">Đích ${C.ieltsBandText(target)} · đã làm ${ws.count} bài, đã chấm ${ws.graded}${ws.avg3 !== null ? ' · trung bình 3 bài gần nhất ' + C.ieltsBandText(ws.avg3) : ''}${skill === 'writing' ? ' · band Writing = (Task 1 + 2 × Task 2) / 3 khi đã chấm cả hai task' : ''}</p>
+      <div class="row">${crit}</div>
+      ${rec ? `<p class="small muted" style="margin:10px 0 4px">Lỗi lặp lại trong 10 bài gần nhất:</p><div class="row">${rec}</div>` : ''}
+    </div>`;
+  }
+  function ieHistoryHtml(skill) {
+    const list = C.ieltsWSList(S.ielts, skill).slice().sort((a, b) => b.t - a.t).slice(0, 40);
+    if (!list.length) return '<div class="empty small">Chưa có bài nào.</div>';
+    return list.map(a => {
+      const grading = IELTS_GRADES.has(a.id);
+      const b = a.result ? a.result.band : null;
+      return `<a class="list-row" href="#/ielts/${skill}/bai/${encodeURIComponent(a.id)}"><div class="title"><b>${esc(C.ieltsWSLabel(skill, a))}</b><span>${fmtDate(a.t)}${a.redoOf ? ' · làm lại' : ''}${skill === 'writing' ? ' · ' + C.countWords(a.answer) + ' chữ' : ''}</span></div>${grading ? '<span class="badge soft">đang chấm…</span>' : ieBandBadge(b, C.IELTS_TARGET[skill])}<span class="chev">${I('chevron-right')}</span></a>`;
+    }).join('');
+  }
+
+  // ----- Writing: trang chính -----
+  async function viewIeltsWriting() {
+    const ie = ieltsState();
+    const currentHash = location.hash;
+    const lessons = await ieltsLessons();
+    if (location.hash !== currentHash) return;
+    const k = today();
+    const rv = C.ieltsWSReviewList(ie, k).filter(x => x.skill === 'writing');
+    const d = ie.wDraft;
+    const typeOpts = task => `<option value="">Dạng ngẫu nhiên</option>` + C.IELTS_W_TASKS[task].types.map(t => `<option value="${t.id}">${esc(t.label)}${task === 1 && !C.IELTS_W1_AI_TYPES.includes(t.id) ? ' (chỉ đề trong sách)' : ''}</option>`).join('');
+    const startCard = task => `<div class="card card-pad ie-start" data-task="${task}">
+      <div class="row" style="justify-content:space-between"><b>${C.IELTS_W_TASKS[task].label}</b><span class="badge soft">${C.IELTS_W_TASKS[task].minutes} phút · ≥ ${C.IELTS_W_TASKS[task].minWords} chữ</span></div>
+      <p class="small muted">${task === 1 ? 'Mô tả biểu đồ, bảng, bản đồ hoặc quy trình. Đề AI soạn có số liệu và web vẽ lại biểu đồ.' : 'Bài luận nêu quan điểm. Chiếm 2/3 điểm Writing.'}</p>
+      <label class="small">Dạng đề <select class="input" data-f="type">${typeOpts(task)}</select></label>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-start="ai">${I('sparkles')}Đề AI soạn</button><button class="btn" data-start="sach">${I('book-open')}Đề trong sách</button></div>
+    </div>`;
+    view.innerHTML = page(`${head('IELTS Writing', 'Học cách viết từng dạng đề, viết có giờ, AI chấm theo 4 tiêu chí của IELTS, chỉ lỗi và viết lại bản band 7.5 từ chính ý của bạn. Bài chưa tới đích sẽ quay lại để bạn viết lại.', 'IELTS')}
+      ${renderTodayHereCard('ielts_w')}
+      ${d ? `<div class="banner warn">${I('pen-line')}<span>Đang viết dở: ${esc(C.ieltsWSLabel('writing', d))} · ${C.countWords(d.answer)} chữ.</span><a class="btn sm primary" href="#/ielts/writing/lam">Viết tiếp</a></div>` : ''}
+      ${ieStatsCardHtml('writing')}
+      <div class="grid cols-2" style="margin-top:12px">${startCard(1)}${startCard(2)}</div>
+      ${reviewSectionHtml({
+        items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
+        boxes: ieWsBoxes('writing'),
+        desc: 'Bài chưa tới band ' + C.ieltsBandText(C.IELTS_TARGET.writing) + ' vào hộp ôn. Tới hạn thì viết lại đúng đề đó (xem lại lỗi trước khi viết); đạt đích thì lên hộp.',
+        empty: 'Chưa có bài cần viết lại.',
+      })}
+      <div class="section-title">${I('book-open')}Bài học Task 1</div>
+      <div class="card">${ieLessonListHtml(lessons, l => l.skill === 'writing' && l.task === 1)}</div>
+      <div class="section-title">${I('book-open')}Bài học Task 2</div>
+      <div class="card">${ieLessonListHtml(lessons, l => l.skill === 'writing' && l.task === 2)}</div>
+      <div class="section-title">${I('history')}Bài đã viết</div>
+      <div class="card">${ieHistoryHtml('writing')}</div>`);
+    view.onclick = e => {
+      const b = e.target.closest('[data-start]');
+      if (!b) return;
+      const card = b.closest('[data-task]');
+      const task = Number(card.dataset.task);
+      const type = card.querySelector('[data-f="type"]').value;
+      const nguon = task === 1 && type && !C.IELTS_W1_AI_TYPES.includes(type) ? 'sach' : b.dataset.start;
+      location.hash = '#/ielts/writing/lam?task=' + task + (type ? '&type=' + encodeURIComponent(type) : '') + '&nguon=' + nguon;
+    };
+  }
+
+  // ----- Writing: chuẩn bị đề rồi viết (bản nháp ở S.ielts.wDraft để rời trang không mất) -----
+  async function viewIeltsWritingRun(redoId) {
+    const ie = ieltsState();
+    const q = routeQuery();
+    if (ie.wDraft) return ieltsWritingEditor();
+    if (redoId) {
+      const root = C.ieltsWSFind(ie, 'writing', redoId);
+      if (!root) return viewIeltsWriting();
+      S.ielts.wDraft = { task: root.task, type: root.type, source: root.source, topic: root.topic, prompt: root.prompt, charts: root.charts || [], dataNote: root.dataNote || '', redoOf: root.redoOf || root.id, answer: '', startedAt: 0 };
+      save();
+      return ieltsWritingEditor();
+    }
+    const task = Number(q.get('task')) === 1 ? 1 : 2;
+    let type = q.get('type') || '';
+    if (!C.ieltsWType(task, type)) type = '';
+    const nguon = q.get('nguon') === 'sach' || (task === 1 && type && !C.IELTS_W1_AI_TYPES.includes(type)) ? 'sach' : 'ai';
+    if (nguon === 'sach') return ieltsWritingBookForm(task, type);
+    view.innerHTML = page(`${head('Đang lấy đề ' + C.IELTS_W_TASKS[task].label, 'Đề có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Writing')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    const myHash = location.hash;
+    try {
+      const r = await api('/buffer/take?kind=ielts_w' + task + '&n=1&wait=1' + (type ? '&type=' + encodeURIComponent(type) : ''));
+      const it = r.items && r.items[0];
+      if (!it) throw new Error('Kho chưa có đề, thử lại sau ít phút');
+      if (location.hash !== myHash) return;
+      S.ielts.wDraft = { task, type: it.type || type, source: 'ai', topic: it.topic || '', prompt: task === 1 ? it.prompt : it.question, charts: task === 1 ? (it.charts || []) : [], dataNote: '', redoOf: null, answer: '', startedAt: 0 };
+      save();
+      ieltsWritingEditor();
+    } catch (e) {
+      if (location.hash !== myHash) return;
+      showError(e, () => route(), 'Bạn vẫn có thể chép đề trong sách: bấm "Đề trong sách" ở trang Writing.');
+    }
+  }
+  function ieltsWritingBookForm(task, type) {
+    const types = C.IELTS_W_TASKS[task].types;
+    view.innerHTML = page(`${head('Chép đề ' + C.IELTS_W_TASKS[task].label + ' từ sách', 'Gõ hoặc dán đề trong sách Cambridge (chỉ lưu trên máy bạn, trong data/user).', 'IELTS Writing')}
+      <div class="card card-pad">
+        <label class="small">Dạng đề <select class="input" id="ieType">${types.map(t => `<option value="${t.id}" ${t.id === type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
+        <label class="small" style="display:block;margin-top:10px">Tên đề (để tìm lại) <input class="input" id="ieTopic" placeholder="Ví dụ: Cambridge 19 Test 2"></label>
+        <label class="small" style="display:block;margin-top:10px">Đề bài <textarea class="input" id="iePrompt" rows="5" placeholder="${task === 1 ? 'The chart below shows ... Summarise the information by selecting and reporting the main features, and make comparisons where relevant.' : 'Some people believe ... To what extent do you agree or disagree?'}"></textarea></label>
+        ${task === 1 ? `<label class="small" style="display:block;margin-top:10px">Số liệu chính trong hình (không bắt buộc, giúp AI chấm Task Achievement chính xác hơn) <textarea class="input" id="ieData" rows="4" placeholder="Ví dụ: UK 2000: 20%, 2010: 35%, 2020: 60% ..."></textarea></label>` : ''}
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-act="go">${I('play')}Vào viết</button><a class="btn ghost" href="#/ielts/writing">Hủy</a></div>
+      </div>`);
+    view.onclick = e => {
+      if (!e.target.closest('[data-act="go"]')) return;
+      const prompt = $('#iePrompt').value.trim();
+      if (prompt.split(/\s+/).length < 8) return toast('Dán đủ đề bài nhé', 'bad');
+      S.ielts.wDraft = { task, type: $('#ieType').value, source: 'book', topic: $('#ieTopic').value.trim(), prompt, charts: [], dataNote: task === 1 ? $('#ieData').value.trim() : '', redoOf: null, answer: '', startedAt: 0 };
+      save(true);
+      ieltsWritingEditor();
+    };
+  }
+  function ieltsWritingEditor() {
+    const d = S.ielts.wDraft;
+    const T = C.IELTS_W_TASKS[d.task] || C.IELTS_W_TASKS[2];
+    const minutes = T.minutes;
+    let saveTimer = null;
+    const root = d.redoOf ? C.ieltsWSFind(S.ielts, 'writing', d.redoOf) : null;
+    const lastTry = root ? C.ieltsWSList(S.ielts, 'writing').filter(a => (a.id === root.id || a.redoOf === root.id) && a.result).sort((a, b) => b.t - a.t)[0] : null;
+    const persist = () => { clearTimeout(saveTimer); saveTimer = null; const ta = $('#ieAns'); if (ta && S.ielts.wDraft) { S.ielts.wDraft.answer = ta.value; save(); } };
+    onBeforeFlush(() => { if (saveTimer) persist(); });
+    onCleanup(() => { if (saveTimer) persist(); });
+    const lessonId = d.type ? (d.task === 1 ? 'w1-' : 'w2-') + d.type : (d.task === 1 ? 'w1-tong-quan' : 'w2-tong-quan');
+    function render() {
+      const started = !!d.startedAt;
+      const wc = C.ieltsWordCheck(d.answer, d.task);
+      view.innerHTML = page(`${head(esc(C.ieltsWSLabel('writing', d)), d.redoOf ? 'Viết lại đề cũ: xem lỗi lần trước bên dưới, rồi viết bài mới (không chép bài cũ).' : 'Đọc đề, lập dàn ý vài phút rồi viết. Hết giờ đồng hồ chuyển đỏ nhưng bạn vẫn viết tiếp được.', 'IELTS Writing')}
+        <div class="write-layout">
+          <div class="card card-pad task-box">${ieltsWPromptHtml(d)}
+            <p class="small" style="margin-top:12px"><a href="#/ielts/writing/bai-hoc/${lessonId}" target="_blank" rel="noopener">${I('book-open')} Mở bài học dạng này (tab mới)</a></p>
+            ${lastTry && lastTry.result ? `<details class="ie-last"><summary>Lỗi lần trước (band ${ieBand(lastTry.result.band)})</summary><ul class="ie-ul">${(lastTry.result.issues || []).slice(0, 8).map(x => `<li><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b></li>`).join('')}${(lastTry.result.tips_vi || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+          </div>
+          <div class="card card-pad write-box">
+            <div class="row"><span class="timer" id="ieTm">${I('timer')}${fmtTime(minutes * 60000)}</span><span class="pill">Số chữ <b id="ieWc">${wc.words}</b>/${T.minWords}</span><span class="spacer"></span>${started ? '' : `<button class="btn primary" data-act="start">${I('play')}Bắt đầu tính giờ</button>`}</div>
+            <textarea class="input essay" id="ieAns" spellcheck="false" placeholder="${started ? 'Viết bài ở đây…' : 'Bấm Bắt đầu để tính giờ'}" ${started ? '' : 'disabled'}>${esc(d.answer || '')}</textarea>
+            <div class="row">${started ? `<button class="btn primary" data-act="submit">${I('send')}Nộp để AI chấm</button>` : ''}<button class="btn ghost" data-act="drop">${I('trash-2')}Bỏ bài này</button><span class="small muted" id="ieNote">${started ? 'Tự lưu nháp khi bạn gõ.' : ''}</span></div>
+          </div>
+        </div>`);
+      if (started) {
+        const tick = () => {
+          const left = d.startedAt + minutes * 60000 - Date.now();
+          const tm = $('#ieTm');
+          if (!tm) return;
+          tm.innerHTML = I('timer') + (left >= 0 ? fmtTime(left) : '+' + fmtTime(-left));
+          tm.classList.toggle('low', left < 60000);
+        };
+        tick();
+        every(1000, tick);
+        const ta = $('#ieAns');
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    }
+    view.oninput = e => {
+      if (e.target.id !== 'ieAns') return;
+      d.answer = e.target.value;
+      const wc = $('#ieWc');
+      if (wc) wc.textContent = C.countWords(d.answer);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(persist, 1000);
+    };
+    view.onclick = e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'start') { d.startedAt = Date.now(); save(true); render(); }
+      if (b.dataset.act === 'drop' && confirm('Bỏ bài đang viết? Chữ đã gõ sẽ mất.')) { S.ielts.wDraft = null; save(true); location.hash = '#/ielts/writing'; }
+      if (b.dataset.act === 'submit') {
+        persist();
+        const wc = C.ieltsWordCheck(d.answer, d.task);
+        if (wc.words < 30) return toast('Bài còn ngắn quá, viết thêm rồi nộp nhé', 'bad');
+        if (!wc.ok && !confirm('Bài mới ' + wc.words + ' chữ, thiếu ' + wc.short + ' chữ so với tối thiểu ' + wc.min + '. Thiếu chữ sẽ bị trừ Task Achievement/Response. Vẫn nộp?')) return;
+        const now = Date.now();
+        const att = { id: uid(), t: now, task: d.task, type: d.type, source: d.source, topic: d.topic, prompt: d.prompt, charts: d.charts || [], dataNote: d.dataNote || '', answer: d.answer, seconds: Math.max(1, Math.round((now - d.startedAt) / 1000)), redoOf: d.redoOf || null };
+        S.ielts = C.ieltsWSAdd(S.ielts, 'writing', att);
+        S.ielts.wDraft = null;
+        save(true);
+        gain(d.task === 2 ? 40 : 30, 'nộp bài IELTS ' + T.label);
+        progress('ielts_w', 1);
+        if (att.redoOf) progress('on_tap', 1);
+        location.hash = '#/ielts/writing/bai/' + att.id;
+        ieltsGrade('writing', att.id);
+      }
+    };
+    render();
+  }
+
+  // ----- Chấm nền (Writing và Speaking), không chặn trang khác -----
+  async function ieltsGrade(skill, id) {
+    if (IELTS_GRADES.has(id)) return;
+    const a = C.ieltsWSFind(S.ielts, skill, id);
+    if (!a) return;
+    IELTS_GRADES.set(id, { skill, startedAt: Date.now() });
+    if (isViewingIeltsAttempt(skill, id)) viewIeltsWSAttempt(skill, id);
+    const recurring = C.ieltsWSStats(S.ielts, skill).recurring.map(r => r.label);
+    try {
+      await flushStateNow();
+      const r = skill === 'speaking'
+        ? await runAI('grade_ielts_speaking', { attemptId: a.id, part: a.part, cue: a.cue || null, parts: (a.parts || []).map(p => ({ question: p.question, transcript: p.transcript, seconds: p.seconds, speech: p.speech || null })), recurring })
+        : await runAI('grade_ielts_writing', { task: a.task, type: a.type, prompt: a.prompt, charts: a.charts || [], dataNote: a.dataNote || '', answer: a.answer, minutes: Math.round((a.seconds || 0) / 60), recurring });
+      const saved = await saveStatePatch({ kind: 'ielts_result', skill, attemptId: id, result: r, today: today() });
+      if (!saved.ok) throw new Error('Chưa lưu được điểm. Tải lại bài để chấm lại.');
+      IELTS_GRADES.delete(id);
+      refreshPassiveViewAfterSync();
+      if (isViewingIeltsAttempt(skill, id)) viewIeltsWSAttempt(skill, id);
+      else toast('Đã chấm xong bài ' + ieSkillVi(skill) + ': band ' + ieBand(r.band), 'ok');
+    } catch (e) {
+      IELTS_GRADES.delete(id);
+      if (isViewingIeltsAttempt(skill, id)) showError(e, () => ieltsGrade(skill, id), 'Bài đã được lưu. Bạn có thể chấm lại sau.');
+      else toast('Chấm bài lỗi: ' + e.message, 'bad');
+    }
+  }
+  function isViewingIeltsAttempt(skill, id) {
+    const p = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    return p[0] === 'ielts' && p[1] === skill && p[2] === 'bai' && decodeURIComponent(p[3] || '') === id;
+  }
+
+  // ----- Xem bài đã nộp và kết quả chấm -----
+  function viewIeltsWSAttempt(skill, id) {
+    const a = C.ieltsWSFind(ieltsState(), skill, id);
+    if (!a) return skill === 'speaking' ? viewIeltsSpeaking() : viewIeltsWriting();
+    const job = IELTS_GRADES.get(id);
+    const r = a.result;
+    const target = C.IELTS_TARGET[skill];
+    const crit = skill === 'speaking' ? C.IELTS_S_CRITERIA : C.IELTS_W_CRITERIA;
+    const rootId = a.redoOf || a.id;
+    const sec = (title, inner) => `<div class="card card-pad res-sec"><div class="res-title">${title}</div>${inner}</div>`;
+    let mine;
+    if (skill === 'writing') {
+      mine = `<details class="card card-pad res-sec" ${r ? '' : 'open'}><summary><b>Đề bài và bài của bạn</b> <span class="small muted">· ${fmtDate(a.t)} · ${C.countWords(a.answer)} chữ · ${Math.max(1, Math.round((a.seconds || 0) / 60))} phút</span></summary>${ieltsWPromptHtml(a)}<div class="answer-box" style="margin-top:12px">${nl2br(a.answer)}</div></details>`;
+    } else {
+      mine = `<div class="card card-pad res-sec"><div class="res-title">${a.part === 2 ? 'Cue card và bài nói' : 'Câu hỏi và câu trả lời'} <span class="small muted">· ${fmtDate(a.t)}</span></div>
+        ${a.part === 2 && a.cue ? ieCueHtml(a.cue) : ''}
+        ${(a.parts || []).map((p, i) => {
+          const pr = r && r.parts ? r.parts[i] : null;
+          return `<div class="ie-ans-part"><b>${a.part === 2 ? 'Bài nói' : 'Câu ' + (i + 1) + '. ' + esc(p.question)}</b>${a.part !== 2 ? `<button class="icon-btn" data-say="${esc(p.question)}" title="Nghe câu hỏi">${I('volume-2')}</button>` : ''}
+            ${a.rec && a.rec[i] ? `<audio controls preload="none" src="/api/recording?attemptId=${encodeURIComponent(a.id)}&i=${i}"></audio>` : ''}
+            <div class="answer-box">${p.transcript ? esc(p.transcript) : '<i class="muted">(không có chữ)</i>'}</div>
+            ${p.speech ? `<div class="small muted">${esc(speechSummary(p.speech))}</div>` : ''}
+            ${pr ? `${pr.comment_vi ? `<p style="margin:8px 0 4px">${esc(pr.comment_vi)}</p>` : ''}${pr.extend_vi ? `<p class="small muted" style="margin:0 0 6px">${I('arrow-up-right')} ${esc(pr.extend_vi)}</p>` : ''}
+              ${(pr.delivery || []).map(x => `<div class="deliv-row">${typeof x.t === 'number' ? `<span class="ts">${Math.floor(x.t / 60)}:${String(Math.floor(x.t % 60)).padStart(2, '0')}</span>` : ''}<span class="badge soft">${esc({ pronunciation: 'Phát âm', intonation: 'Ngữ điệu', stress: 'Trọng âm', fluency: 'Trôi chảy' }[x.type] || x.type)}</span><span>${esc(x.note_vi)}</span></div>`).join('')}
+              ${pr.better_answer ? `<div class="ie-better"><div class="row"><b>Câu trả lời band 7.5 từ ý của bạn</b><button class="btn sm ghost" data-say="${esc(pr.better_answer)}">${I('volume-2')}Nghe</button></div><div>${nl2br(pr.better_answer)}</div></div>` : ''}` : ''}
+          </div>`;
+        }).join('')}</div>`;
+    }
+    let res = '';
+    if (job) {
+      res = `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang ${skill === 'speaking' && (a.rec || []).some(Boolean) ? 'nghe giọng và ' : ''}chấm bài… <span id="ieEl">0</span> giây</p><p class="small muted">Thường mất 30–90 giây. Bạn cứ học mục khác, chấm xong sẽ có thông báo.</p></div>`;
+    } else if (!r) {
+      res = `<div class="card card-pad center-col"><p>Bài này chưa được chấm.</p><button class="btn primary" data-act="grade">${I('sparkles')}Chấm ngay</button></div>`;
+    } else {
+      const pct = Math.round((100 * (Number(r.band) || 0)) / 9);
+      res = `<div class="card score-hero"><div class="ring" style="--p:${pct}"><div><b>${ieBand(r.band)}</b><small>band</small></div></div>
+        <div style="flex:1;min-width:240px"><div class="eyebrow">Band ước lượng của AI · đích ${C.ieltsBandText(target)}</div>
+        <div class="row" style="margin:6px 0">${crit.map(c => `<span class="badge ${r.bands?.[c.key] >= target ? 'ok' : 'warn'}" title="${esc(c.label)}">${esc(c.short)} ${esc(r.bands?.[c.key] ?? '—')}</span>`).join(' ')}${skill === 'speaking' ? (r.ngheGiong ? ` <span class="badge ok">${I('volume-2')}AI đã nghe giọng</span>` : ' <span class="badge warn">Chấm theo bản chữ</span>') : ''}</div>
+        <p style="margin:0">${esc(r.summary_vi)}</p></div></div>`;
+      res += sec('Từng tiêu chí', crit.map(c => `<div class="ie-crit"><div class="row"><b>${esc(c.label)}</b><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span></div><p>${esc((r.criteria_vi || {})[c.key] || '')}</p></div>`).join(''));
+      if ((r.structure || []).length) res += sec('Bố cục', r.structure.map(x => `<div class="check-row ${x.ok ? 'ok' : 'bad'}">${I(x.ok ? 'circle-check-big' : 'circle-x')}<div><b>${esc(x.part)}</b><span>${esc(x.note_vi)}</span></div></div>`).join(''));
+      if ((r.issues || []).length) res += sec('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}${x.grammar_topic ? ` <span class="badge soft" title="Chủ điểm ngữ pháp">${esc(x.grammar_topic)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join(''));
+      if ((r.upgrades || []).length) res += sec('Nâng cấp cách diễn đạt', r.upgrades.map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div>${u.why_vi ? `<span>${esc(u.why_vi)}</span>` : ''}</div>`).join(''));
+      const words = skill === 'speaking' ? (r.vocab || []) : (r.collocations || []);
+      if (words.length) res += sec(skill === 'speaking' ? 'Từ vựng nên dùng cho câu hỏi này' : 'Collocation và cụm học thuật cho đề này', words.map((w, i) => `<div class="issue"><div><b>${esc(w.phrase)}</b>${w.meaning_vi ? ' · ' + esc(w.meaning_vi) : ''} <button class="btn sm ghost" data-addw="${i}">${I('plus')}Thêm vào sổ từ</button></div>${w.example ? `<span>${esc(w.example)}</span>` : ''}</div>`).join(''));
+      if (skill === 'speaking' && (r.fluency_vi || []).length) res += sec('Tốc độ và độ trôi chảy', '<ul>' + r.fluency_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
+      if (skill === 'writing' && r.improved) res += `<details class="card card-pad res-sec" open><summary><b>Bản viết lại band 7.5–8 từ ý của bạn</b></summary><div class="model">${nl2br(r.improved)}</div></details>`;
+      if ((r.tips_vi || []).length) res += sec('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
+    }
+    const other = skill === 'writing'
+      ? `#/ielts/writing/lam?task=${a.task}${a.type ? '&type=' + encodeURIComponent(a.type) : ''}&nguon=${a.source === 'ai' ? 'ai' : 'sach'}`
+      : `#/ielts/speaking/lam?part=${a.part}&nguon=${a.source === 'ai' ? 'ai' : 'sach'}`;
+    const nextPart = skill === 'speaking' && a.part < 3 && a.setId && S.ielts.sSet && S.ielts.sSet.id === a.setId ? `<a class="btn" href="#/ielts/speaking/lam?part=${a.part + 1}&nguon=bo">${I('chevron-right')}Part ${a.part + 1} cùng chủ đề</a>` : '';
+    view.innerHTML = page(`${head(esc(C.ieltsWSLabel(skill, a)), a.redoOf ? 'Bài làm lại' : '', 'IELTS ' + ieSkillVi(skill))}
+      ${res}${mine}
+      <div class="row" style="margin-top:16px"><a class="btn" href="#/ielts/${skill}/lai/${encodeURIComponent(rootId)}">${I('rotate-ccw')}${skill === 'speaking' ? 'Nói lại' : 'Viết lại'} đề này</a>${nextPart}<a class="btn primary" href="${other}">${I('play')}Đề mới cùng dạng</a><a class="btn ghost" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a>${r ? `<button class="btn ghost" data-act="grade">${I('sparkles')}Chấm lại</button>` : ''}</div>`);
+    if (job) {
+      every(1000, () => { const el = $('#ieEl'); if (el) el.textContent = Math.round((Date.now() - job.startedAt) / 1000); });
+    }
+    view.onclick = async e => {
+      const s = e.target.closest('[data-say]');
+      if (s) return speak(s.dataset.say);
+      const aw = e.target.closest('[data-addw]');
+      if (aw && r) {
+        const w = (skill === 'speaking' ? r.vocab : r.collocations)[Number(aw.dataset.addw)];
+        if (w) { aw.disabled = true; await addWord(w.phrase, w.meaning_vi || '', { src: 'ielts', context: w.example || '' }); aw.innerHTML = I('check') + 'Đã thêm'; }
+        return;
+      }
+      const b = e.target.closest('[data-act="grade"]');
+      if (b) ieltsGrade(skill, id);
+    };
+  }
+
+  // ----- Speaking: trang chính -----
+  async function viewIeltsSpeaking() {
+    const ie = ieltsState();
+    const currentHash = location.hash;
+    const lessons = await ieltsLessons();
+    if (location.hash !== currentHash) return;
+    const k = today();
+    const rv = C.ieltsWSReviewList(ie, k).filter(x => x.skill === 'speaking');
+    const partCard = p => `<div class="card card-pad" data-part="${p}">
+      <div class="row" style="justify-content:space-between"><b>${C.IELTS_S_PARTS[p].label}</b><span class="badge soft">${p === 2 ? '1 phút chuẩn bị · nói 2 phút' : p === 1 ? '4 câu · mỗi câu ~40 giây' : '4 câu · mỗi câu ~75 giây'}</span></div>
+      <p class="small muted">${esc(C.IELTS_S_PARTS[p].desc)}</p>
+      <div class="row"><button class="btn primary" data-start="ai">${I('sparkles')}Câu hỏi AI soạn</button><button class="btn" data-start="sach">${I('book-open')}Câu hỏi trong sách</button></div>
+    </div>`;
+    view.innerHTML = page(`${head('IELTS Speaking', 'Luyện từng part như phòng thi: nghe câu hỏi, ghi âm câu trả lời, máy chép lại lời bạn nói, AI nghe giọng và chấm 4 tiêu chí, rồi đưa câu trả lời band 7.5 dựng từ chính ý của bạn.', 'IELTS')}
+      ${renderTodayHereCard('ielts_s')}
+      ${!window.MediaRecorder ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được. Mở bằng Chrome hoặc Edge để luyện Speaking.</span></div>` : ''}
+      ${ieStatsCardHtml('speaking')}
+      <div class="grid cols-3" style="margin-top:12px">${partCard(1)}${partCard(2)}${partCard(3)}</div>
+      ${reviewSectionHtml({
+        items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
+        boxes: ieWsBoxes('speaking'),
+        desc: 'Bài nói chưa tới band ' + C.ieltsBandText(C.IELTS_TARGET.speaking) + ' vào hộp ôn. Tới hạn thì nói lại đúng câu hỏi đó, đạt đích thì lên hộp.',
+        empty: 'Chưa có bài nói cần luyện lại.',
+      })}
+      <div class="section-title">${I('book-open')}Bài học</div>
+      <div class="card">${ieLessonListHtml(lessons, l => l.skill === 'speaking')}</div>
+      <div class="section-title">${I('history')}Bài đã nói</div>
+      <div class="card">${ieHistoryHtml('speaking')}</div>`);
+    view.onclick = e => {
+      const b = e.target.closest('[data-start]');
+      if (!b) return;
+      location.hash = '#/ielts/speaking/lam?part=' + b.closest('[data-part]').dataset.part + '&nguon=' + b.dataset.start;
+    };
+  }
+  function ieCueHtml(cue) {
+    return `<div class="ie-cue"><b>${esc(cue.title || '')}</b><div class="small muted">You should say:</div><ul>${(cue.points || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${cue.explain ? `<div>${esc(cue.explain)}</div>` : ''}</div>`;
+  }
+  // Chuẩn bị bộ câu hỏi: AI (kho ielts_s_set), bộ đang dùng (nguon=bo, để luyện Part kế tiếp cùng chủ đề), sách, hoặc làm lại bài cũ
+  async function viewIeltsSpeakingRun(redoId) {
+    const ie = ieltsState();
+    const q = routeQuery();
+    if (redoId) {
+      const root = C.ieltsWSFind(ie, 'speaking', redoId);
+      if (!root) return viewIeltsSpeaking();
+      return ieltsSpeakingSession({ part: root.part, source: root.source, topic: root.topic, cue: root.cue || null, questions: (root.parts || []).map(p => p.question), redoOf: root.redoOf || root.id, setId: root.setId || null });
+    }
+    const part = [1, 2, 3].includes(Number(q.get('part'))) ? Number(q.get('part')) : 1;
+    const nguon = q.get('nguon');
+    const fromSet = set => ({
+      part, source: 'ai', setId: set.id, topic: part === 1 ? set.part1.theme : set.topic,
+      cue: part === 2 ? set.part2 : null,
+      questions: part === 1 ? set.part1.questions.slice(0, 4) : part === 2 ? [set.part2.title] : set.part3.slice(0, 4),
+    });
+    if (nguon === 'bo' && ie.sSet) return ieltsSpeakingSession(fromSet(ie.sSet));
+    if (nguon === 'sach') return ieltsSpeakingBookForm(part);
+    view.innerHTML = page(`${head('Đang lấy câu hỏi ' + C.IELTS_S_PARTS[part].label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    const myHash = location.hash;
+    try {
+      const r = await api('/buffer/take?kind=ielts_s_set&n=1&wait=1');
+      const set = r.items && r.items[0];
+      if (!set) throw new Error('Kho chưa có câu hỏi, thử lại sau ít phút');
+      if (location.hash !== myHash) return;
+      S.ielts.sSet = Object.assign({ id: set.id || uid() }, set);
+      save();
+      ieltsSpeakingSession(fromSet(S.ielts.sSet));
+    } catch (e) {
+      if (location.hash !== myHash) return;
+      showError(e, () => route(), 'Bạn vẫn có thể gõ câu hỏi trong sách: bấm "Câu hỏi trong sách".');
+    }
+  }
+  function ieltsSpeakingBookForm(part) {
+    view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' từ sách', 'Gõ câu hỏi trong sách Cambridge (chỉ lưu trên máy bạn).', 'IELTS Speaking')}
+      <div class="card card-pad">
+        <label class="small" style="display:block">Chủ đề <input class="input" id="ieTopic" placeholder="Ví dụ: Cambridge 18 Test 1 · Neighbours"></label>
+        ${part === 2
+          ? `<label class="small" style="display:block;margin-top:10px">Cue card (dòng 1 là "Describe ...", các dòng sau là gạch đầu dòng, dòng cuối bắt đầu bằng "and explain") <textarea class="input" id="ieQs" rows="6" placeholder="Describe a time when you helped someone.\nwho you helped\nwhen it happened\nhow you helped\nand explain how you felt about it."></textarea></label>`
+          : `<label class="small" style="display:block;margin-top:10px">Câu hỏi, mỗi dòng một câu (tối đa 6) <textarea class="input" id="ieQs" rows="6"></textarea></label>`}
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-act="go">${I('mic')}Vào luyện</button><a class="btn ghost" href="#/ielts/speaking">Hủy</a></div>
+      </div>`);
+    view.onclick = e => {
+      if (!e.target.closest('[data-act="go"]')) return;
+      const lines = $('#ieQs').value.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!lines.length) return toast('Gõ câu hỏi trước nhé', 'bad');
+      const topic = $('#ieTopic').value.trim();
+      if (part === 2) {
+        const explain = lines.length > 1 && /^and explain/i.test(lines[lines.length - 1]) ? lines.pop() : '';
+        const cue = { title: lines[0], points: lines.slice(1, 5), explain };
+        return ieltsSpeakingSession({ part, source: 'book', topic, cue, questions: [cue.title] });
+      }
+      ieltsSpeakingSession({ part, source: 'book', topic, cue: null, questions: lines.slice(0, 6) });
+    };
+  }
+  // Buổi luyện: từng câu nghe câu hỏi → nói (ghi âm, có giới hạn giờ) → máy chép lại chạy nền; xong hết thì soát bản chữ rồi nộp chấm
+  function ieltsSpeakingSession(o) {
+    const part = o.part;
+    const P = C.IELTS_S_PARTS[part];
+    const qs = o.questions;
+    const answers = qs.map(question => ({ question, seconds: 0, transcript: '', status: '', blob: null, url: '' }));
+    let i = 0, phase = 'ready', rec = null, endAt = 0, startAt = 0, notes = '', dead = false, tick = null;
+    onCleanup(() => { dead = true; if (rec) { try { rec.close(); } catch (e) { /* bỏ qua */ } rec = null; } answers.forEach(a => { if (a.url) URL.revokeObjectURL(a.url); }); });
+    const limit = P.seconds;
+    function headHtml() {
+      return head(esc(P.label + (o.topic ? ' · ' + o.topic : '')), part === 2 ? 'Đọc cue card, ghi chú 1 phút, rồi nói tới khi hết 2 phút (ít nhất 1 phút 30).' : 'Nghe câu hỏi rồi trả lời như với giám khảo. ' + (part === 1 ? 'Mỗi câu 2–4 câu nói, có lý do hoặc ví dụ.' : 'Mỗi câu nêu quan điểm, giải thích, ví dụ.'), 'IELTS Speaking');
+    }
+    function transcribe(idx) {
+      const a = answers[idx];
+      a.status = 'cho';
+      whisperTranscribe(a.blob, '').then(res => {
+        if (dead) return;
+        if (!res) { a.status = 'loi'; a.err = 'Máy chưa có công cụ nghe lại bản ghi: gõ lại lời bạn nói.'; }
+        else { a.transcript = a.transcript || res.text; a.speech = res.speech; a.asr = res.engine; a.status = 'xong'; }
+      }).catch(e => { if (!dead) { a.status = 'loi'; a.err = e.message; } }).then(() => { if (!dead && phase === 'review') renderReview(); });
+    }
+    async function startRec() {
+      if (phase === 'rec' || phase === 'starting') return;
+      stopSpeak();
+      phase = 'starting';
+      if (!rec) rec = await makeRecorder();
+      if (dead) { if (rec) rec.close(); return; }
+      if (!rec) { toast('Không ghi âm được: gõ lời bạn nói ở bước soát lại.', 'bad'); }
+      if (rec) rec.start();
+      phase = 'rec'; startAt = Date.now(); endAt = startAt + limit * 1000;
+      render();
+    }
+    async function stopRec() {
+      const a = answers[i];
+      a.seconds = Math.max(1, Math.round((Date.now() - startAt) / 1000));
+      if (rec) {
+        const out = await rec.stop();
+        if (dead) { if (out && out.url) URL.revokeObjectURL(out.url); return; }
+        if (out && out.blob && out.blob.size) { a.blob = out.blob; a.url = out.url; transcribe(i); }
+      }
+      if (dead) return;
+      if (i < qs.length - 1) { i++; phase = 'ready'; render(); if (part !== 2) speak(qs[i]); }
+      else { phase = 'review'; if (rec) { rec.close(); rec = null; } renderReview(); }
+    }
+    function render() {
+      const qHtml = part === 2 ? ieCueHtml(o.cue || { title: qs[0], points: [] }) : `<div class="ie-q-big">${esc(qs[i])}</div>`;
+      let ctrl = '';
+      if (phase === 'ready') {
+        ctrl = part === 2
+          ? `<button class="btn primary" data-act="prep">${I('timer')}Bắt đầu 1 phút chuẩn bị</button><button class="btn" data-act="go">${I('mic')}Nói luôn</button>`
+          : `<button class="btn" data-act="say">${I('volume-2')}Nghe lại câu hỏi</button><button class="btn primary" data-act="go">${I('mic')}Bắt đầu nói</button>`;
+      } else if (phase === 'prep') {
+        ctrl = `<span class="timer" id="ieTm">${I('timer')}1:00</span><textarea class="input ie-notes" id="ieNotes" rows="4" placeholder="Ghi từ khóa, không viết câu">${esc(notes)}</textarea><button class="btn primary" data-act="go">${I('mic')}Nói ngay</button>`;
+      } else if (phase === 'rec') {
+        ctrl = `<span class="timer" id="ieTm">${I('mic')}0:00</span><span class="lvbar ie-lv"><i id="ieLv" style="width:0%"></i></span><button class="btn primary" data-act="stop">${I('square')}Xong câu này</button>${part === 2 && notes ? `<div class="small muted ie-notes">${nl2br(notes)}</div>` : ''}`;
+      }
+      view.innerHTML = page(`${headHtml()}
+        <div class="card card-pad">
+          <div class="row" style="justify-content:space-between"><span class="badge soft">${part === 2 ? 'Cue card' : 'Câu ' + (i + 1) + '/' + qs.length}</span>${o.redoOf ? '<span class="badge warn">Nói lại</span>' : ''}</div>
+          ${qHtml}
+          <div class="row ie-ctrl" style="margin-top:14px">${ctrl}</div>
+        </div>`);
+      if (tick) { clearInterval(tick); tick = null; }
+      if (phase === 'prep') {
+        const prepEnd = Date.now() + 60000;
+        tick = every(250, () => {
+          if (phase !== 'prep') return;
+          const left = prepEnd - Date.now();
+          const tm = $('#ieTm');
+          if (tm) tm.innerHTML = I('timer') + fmtTime(Math.max(0, left));
+          if (left <= 0) { const n = $('#ieNotes'); if (n) notes = n.value; startRec(); }
+        });
+      }
+      if (phase === 'rec') {
+        tick = every(200, () => {
+          if (phase !== 'rec') return;
+          const el = Date.now() - startAt;
+          const tm = $('#ieTm');
+          if (tm) { tm.innerHTML = I('mic') + fmtTime(el); tm.classList.toggle('low', endAt - Date.now() < 10000); }
+          const lv = $('#ieLv');
+          if (lv && rec) lv.style.width = Math.max(0, Math.min(100, Math.round(rec.level() * 400))) + '%';
+          if (Date.now() >= endAt) { phase = 'stopping'; toast('Hết giờ câu này', 'quest'); stopRec(); }
+        });
+      }
+    }
+    function renderReview() {
+      if (tick) { clearInterval(tick); tick = null; }
+      const pending = answers.some(a => a.status === 'cho');
+      view.innerHTML = page(`${headHtml()}
+        <div class="card card-pad"><p class="small muted" style="margin-top:0">Nghe lại và sửa bản chữ nếu máy nghe sai (chỉ sửa chỗ nghe nhầm, đừng sửa lỗi của chính bạn). Bản ghi được gửi kèm để AI nghe giọng khi chấm.</p>
+        ${answers.map((a, idx) => `<div class="ie-ans-part"><b>${part === 2 ? 'Bài nói' : 'Câu ' + (idx + 1) + '. ' + esc(a.question)}</b> <span class="small muted">${a.seconds} giây</span>
+          ${a.url ? `<audio controls src="${a.url}"></audio>` : ''}
+          ${a.status === 'cho' ? `<div class="small muted"><span class="spinner sm"></span> Máy đang nghe lại bản ghi…</div>` : a.status === 'loi' ? `<div class="small bad">${esc(a.err || 'Không nghe được bản ghi')}: gõ lại lời bạn nói.</div>` : ''}
+          <textarea class="input" rows="${part === 2 ? 7 : 3}" data-tr="${idx}" ${a.status === 'cho' ? 'disabled' : ''}>${esc(a.transcript)}</textarea></div>`).join('')}
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-act="submit" ${pending ? 'disabled' : ''}>${I('send')}Nộp để AI chấm</button><button class="btn ghost" data-act="again">${I('rotate-ccw')}Nói lại từ đầu</button></div></div>`);
+    }
+    view.oninput = e => { const t = e.target.closest('[data-tr]'); if (t) answers[Number(t.dataset.tr)].transcript = t.value; };
+    view.onclick = async e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'say') speak(qs[i]);
+      if (act === 'prep') { phase = 'prep'; render(); }
+      if (act === 'go') { const n = $('#ieNotes'); if (n) notes = n.value; b.disabled = true; await startRec(); }
+      if (act === 'stop' && phase === 'rec') { phase = 'stopping'; b.disabled = true; await stopRec(); }
+      if (act === 'again' && confirm('Bỏ các bản ghi vừa rồi và nói lại?')) { route(); }
+      if (act === 'submit') {
+        if (answers.every(a => !a.transcript.trim())) return toast('Chưa có lời nói nào để chấm', 'bad');
+        b.disabled = true;
+        const att = {
+          id: uid(), t: Date.now(), part, source: o.source, topic: o.topic || '', cue: o.cue || null, setId: o.setId || null, redoOf: o.redoOf || null,
+          parts: answers.map(a => ({ question: a.question, transcript: a.transcript.trim(), seconds: a.seconds, speech: a.speech || null, asr: a.asr || '' })),
+          rec: answers.map(() => false),
+        };
+        S.ielts = C.ieltsWSAdd(S.ielts, 'speaking', att);
+        save(true);
+        gain(part === 2 ? 35 : 30, 'luyện IELTS Speaking ' + P.label);
+        progress('ielts_s', 1);
+        if (att.redoOf) progress('on_tap', 1);
+        b.innerHTML = '<span class="spinner sm"></span> Đang gửi bản ghi…';
+        const flags = await ieltsUploadRec(att.id, answers.map(a => a.blob));
+        S.ielts = C.ieltsWSUpdate(S.ielts, 'speaking', att.id, { rec: flags });
+        save(true);
+        if (!dead) location.hash = '#/ielts/speaking/bai/' + att.id;
+        ieltsGrade('speaking', att.id);
+      }
+    };
+    render();
+    if (part !== 2) speak(qs[0]);
+  }
+  async function ieltsUploadRec(attemptId, blobs) {
+    const flags = [];
+    let failed = 0;
+    for (let i = 0; i < blobs.length; i++) {
+      const b = blobs[i];
+      flags[i] = false;
+      if (!b || !b.size) continue;
+      if (b.size > 3 * 1024 * 1024) { failed++; continue; }
+      try { await api('/recording', 'POST', { attemptId, i, data: await blobToBase64(b) }); flags[i] = true; } catch (e) { failed++; }
+    }
+    if (failed) toast('Không lưu được ' + failed + ' bản ghi. AI sẽ chấm theo bản chữ phần đó.', 'bad');
+    return flags;
   }
 
   function viewIeltsRun(skill) {
@@ -1606,7 +2259,6 @@
     card: 'Thẻ kiến thức',
     milestone: 'Mốc / Module lộ trình',
     grammar: 'Chủ điểm ngữ pháp',
-    image: 'Mô tả ảnh TOEIC',
     dsa: 'Bài DSA',
   };
   const CONTENT_FIELD_LABELS = {
@@ -1628,8 +2280,6 @@
     example: 'Ví dụ',
     note: 'Lưu ý',
     edited: 'Ngày sửa',
-    desc_en: 'Mô tả ảnh tiếng Anh (AI dùng để chấm)',
-    word_pairs: 'Các cặp từ bắt buộc',
     statement: 'Đề bài',
     constraints: 'Ràng buộc',
     hints: 'Gợi ý 3 nấc',
@@ -1660,9 +2310,6 @@
     if (loadAll || kind === 'dsa') {
       try { const r = await fetch('data/dsa/problems.json', { cache: 'no-store' }); if (r.ok) { const d = await r.json(); if (d && Array.isArray(d.problems)) DSA = d; } } catch (e) { /* bỏ qua */ }
     }
-    if (loadAll || kind === 'image') {
-      try { const r = await fetch('data/toeic-images/images.json', { cache: 'no-store' }); if (r.ok) { const im = await r.json(); if (im && Array.isArray(im.images)) IMAGES = im; } } catch (e) { /* bỏ qua */ }
-    }
   }
   function lookupLocalContentItem(kind, id) {
     if (kind === 'card') return (CARDS.cards || []).find(c => c && c.id === id) || null;
@@ -1675,14 +2322,12 @@
       return null;
     }
     if (kind === 'grammar') return (GRAMMAR.topics || []).find(t => t && t.id === id) || null;
-    if (kind === 'image') return (IMAGES.images || []).find(im => im && im.id === id) || null;
     if (kind === 'dsa') return (DSA.problems || []).find(p => p && p.id === id) || null;
     return null;
   }
   function contentTitleFor(kind, item, fallbackId) {
     if (!item || typeof item !== 'object') return String(fallbackId || '');
     if (kind === 'card') return String(item.concept || item.id || fallbackId || '');
-    if (kind === 'image') return String((item.source && item.source.title) || item.id || fallbackId || '');
     return String(item.title || item.id || fallbackId || '');
   }
   function diffFieldOrderFor(kind, currentItem, editableFields) {
@@ -1691,7 +2336,6 @@
       : (kind === 'card' ? ['concept', 'summary', 'key_points', 'pitfalls', 'applies_to', 'sources']
         : kind === 'milestone' ? ((currentItem && (currentItem.summary || currentItem.objectives || currentItem.exercise)) ? ['title', 'summary', 'doneWhen', 'cardIds', 'objectives', 'exercise'] : ['title', 'desc', 'doneWhen', 'cardIds'])
         : kind === 'grammar' ? ['title', 'group', 'rule', 'example', 'note']
-        : kind === 'image' ? ['desc_en', 'word_pairs']
         : kind === 'dsa' ? ['title', 'statement', 'constraints', 'hints']
         : []);
     if (kind === 'card' && !base.includes('verified')) base.push('verified');
@@ -1700,9 +2344,6 @@
   }
   function renderContentFieldVal(key, val) {
     if (val === undefined || val === null || val === '') return '<span class="small muted">(trống)</span>';
-    if (key === 'word_pairs' && Array.isArray(val)) {
-      return `<div class="cf-chips">${val.map(p => Array.isArray(p) ? `<span class="badge soft">${esc(p[0])} · ${esc(p[1])}</span>` : esc(String(p))).join('')}</div>`;
-    }
     if (key === 'sources' && Array.isArray(val)) {
       return `<ul class="cf-list">${val.map(s => `<li><a href="${esc(s)}" target="_blank" rel="noopener">${esc(String(s).replace(/^https?:\/\//, ''))}</a></li>`).join('')}</ul>`;
     }
@@ -1775,26 +2416,11 @@
 
     const kindHint = kind === 'dsa'
       ? 'Với bài DSA, AI chỉ sửa tiêu đề, đề bài, ràng buộc và gợi ý — không bao giờ sửa test hay lời giải mẫu.'
-      : kind === 'image'
-        ? 'Với ảnh TOEIC, AI chỉ sửa mô tả tiếng Anh (desc_en) và các cặp từ (word_pairs) mà AI dựa vào để chấm.'
         : kind === 'card'
           ? 'Áp dụng xong sẽ tự đặt ngày kiểm (verified) thành hôm nay để bỏ nhãn "cần kiểm lại".'
           : kind === 'grammar'
             ? 'Áp dụng xong sẽ gắn ngày sửa (edited) để lần chạy build-grammar.js sau không ghi đè mất phần đã sửa.'
             : 'Giữ nguyên mã id và chỉ cập nhật những phần thực sự lỗi thời hoặc sai.';
-
-    function renderImageRef() {
-      if (kind !== 'image' || !st.localItem) return '';
-      const im = st.localItem;
-      return `<div class="cf-img-ref">
-        ${im.file ? `<img src="data/toeic-images/${esc(im.file)}" alt="${esc(im.id)}">` : ''}
-        <div class="cf-img-ref-meta">
-          <div class="small muted"><b>Mô tả AI đang dùng để chấm (desc_en):</b></div>
-          <div class="small" style="margin:3px 0 6px">${esc(im.desc_en || '')}</div>
-          <div class="small muted"><b>Cặp từ hiện tại:</b> ${(im.word_pairs || []).map(p => '<code>' + esc(p[0]) + ' / ' + esc(p[1]) + '</code>').join(' · ')}</div>
-        </div>
-      </div>`;
-    }
 
     function render() {
       if (st.closed) return;
@@ -1803,7 +2429,6 @@
 
       if (st.step === 'input') {
         bodyHtml = `
-          ${renderImageRef()}
           <label class="cf-label">
             <span>Ghi chú cho AI <small>(tối đa 4.000 ký tự · có thể dán link hoặc đoạn tài liệu chính thức)</small></span>
             <textarea class="input" id="cfNote" rows="5" maxlength="4000" placeholder="Chỗ nào lỗi thời hoặc sai? Có thể dán link hoặc đoạn tài liệu mới">${esc(st.note)}</textarea>
@@ -2603,21 +3228,21 @@
   }, 1000);
 
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
-  const PLAN_GROUP_LABEL = { toeic: 'IELTS', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };   // nhóm 'toeic' giữ id cũ, từ 16/12/2026 là tiếng Anh cho IELTS
+  const PLAN_GROUP_LABEL = { ielts: 'IELTS', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };
   // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
-  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], cppAlgo: ['Thuật toán C++', '#/thuat-toan'], kotlin: ['Kotlin', '#/kotlin'], toeic: ['TOEIC', '#/toeic'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
-  // "#/on-tap/tiep-theo": mở thẳng mục ôn kế tiếp (Kotlin → TOEIC → Phỏng vấn → DSA → Thuật toán C++ → React Native → Luồng dự án), hết thì về Hôm nay.
+  const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], cppAlgo: ['Thuật toán C++', '#/thuat-toan'], kotlin: ['Kotlin', '#/kotlin'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
+  // Mở mục ôn kế tiếp, hết thì về Hôm nay.
   function resolveReviewNext() {
     const k = today();
     const rc = C.planReviewCounts(buildPlanCtx(k), k);
-    if (rc.ielts > 0) return '#/ielts/on';
+    if (rc.ielts > 0) {
+      if (C.ieltsReviewList(S.ielts, k).length) return '#/ielts/on';
+      const w = C.ieltsWSReviewList(S.ielts, k)[0];
+      if (w) return w.href;
+    }
     if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
       const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
       if (first) return first.type === 'exercise' ? '#/kotlin/on/' + encodeURIComponent(first.id) : '#/kotlin/bai/' + encodeURIComponent(first.lessonId) + '?focus=quiz';
-    }
-    if (rc.toeic > 0) {
-      const first = C.toeicReviewList(S.attempts, null, k).find(x => (x.type === 'redo' ? C.dayKey(x.att.t) !== k : !(x.srs && x.srs.day === k)));
-      if (first) return '#/toeic/' + first.kind + (first.type === 'redo' ? '?on=' + encodeURIComponent(first.att.id) : '');
     }
     if (rc.interview > 0) return '#/phong-van';
     if (rc.dsa > 0) {
@@ -2645,7 +3270,6 @@
   function rerollHintFor(q) {
     if (!q) return 'Đổi việc (1 lần/ngày)';
     if (q.id === 'job') return 'Đổi sang việc Đi làm hợp lệ khác (1 lần/ngày)';
-    if (q.kind === 'speaking' || q.kind === 'writing') return 'Đổi dạng bài gợi ý (1 lần/ngày)';
     return 'Đổi sang bản nhẹ giảm một nửa (1 lần/ngày)';
   }
 
@@ -2761,23 +3385,19 @@
       </div>`;
     }
 
-    if (section === 'speaking' || section === 'writing') {
+    if (section === 'ielts_w' || section === 'ielts_s') {
       const step = steps.find(q => q.kind === section);
       if (!step) return '';
-      const sugKind = (step.rerolled && step.suggestedKind)
-        ? step.suggestedKind
-        : (section === 'speaking' ? C.nextSpeakingKind(S.attempts) : C.nextWritingKind(S.attempts));
-      const sugInfo = TASK_INFO[sugKind] || { title: sugKind };
       const liveDetail = C.planStepDetail(step, k, buildPlanCtx(k));
       const done = !!step.done;
       return `<div class="card card-pad today-here ${done ? 'done' : ''}">
         <div class="today-here-body">
-          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${step.progress || 0}/${step.target} bài</span></div>
-          <b>${done ? 'Đã xong phần hôm nay' : 'Hôm nay nên làm: ' + esc(sugInfo.title)}</b>
-          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + (section === 'speaking' ? 'Speaking' : 'Writing') + ' hôm nay.' : liveDetail)}</div>
+          <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${step.progress || 0}/${step.target} ${esc(step.unit || 'bài')}</span></div>
+          <b>${done ? 'Đã xong phần hôm nay' : esc(step.label)}</b>
+          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + (section === 'ielts_w' ? 'Writing' : 'Speaking') + ' hôm nay. Làm thêm vẫn được cộng XP.' : liveDetail)}</div>
         </div>
         <div class="row today-here-acts">
-          <a class="btn sm primary" href="#/toeic/${encodeURIComponent(sugKind)}">${I('play')}${done ? 'Học thêm' : 'Làm ngay'}</a>
+          <a class="btn sm primary" href="${esc(step.href)}">${I('play')}${done ? 'Làm thêm' : 'Làm ngay'}</a>
         </div>
       </div>`;
     }
@@ -2887,8 +3507,6 @@
     const lv = C.levelInfo(S.xp);
     const st = C.streakNow(S.streak, k);
     const vs = C.vocabStats(V, k);
-    const toe = C.toeicReadiness(V, S.attempts);
-    const dT = C.diffDays(k, C.toeicExamDate(SET, null, k));
     const hr = new Date().getHours();
     const hello = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
     const dateEyebrow = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
@@ -3017,7 +3635,7 @@
           <div class="qbody">
             <div class="qtitle-row">
               <b>${esc(q.label)}</b>
-              <span class="badge soft grp-${esc(q.group || 'toeic')}">${esc(grpLabel)}</span>
+              <span class="badge soft grp-${esc(q.group || 'ielts')}">${esc(grpLabel)}</span>
             </div>
             ${liveDetail ? `<div class="qdetail">${esc(liveDetail)}${q.doneAhead ? ' · đã làm trước từ hôm qua' : ''}</div>` : (q.doneAhead ? '<div class="qdetail">Đã làm trước từ hôm qua</div>' : '')}
             ${chipsHtml}
@@ -3570,7 +4188,7 @@
         const lv = WORDLIST_META.levels && WORDLIST_META.levels.length ? WORDLIST_META.levels : ['B1', 'B2'];
         return `<div><b>Album đề tài ${esc(lv[0] + '–' + lv[lv.length - 1])}:</b> ${hasOx || hasOc ? 'mỗi từ lấy <b>mức cao hơn</b> giữa CEFR-J và Oxford (từ hai nguồn đó không có thì theo Octanove), thẻ từ ghi mức theo từng nguồn (ví dụ "CEFR-J B1 · Oxford B2"). ' : ''}<a href="http://www.cefr-j.org/download.html" target="_blank" rel="noopener">CEFR-J Wordlist 1.5</a> (A1–B2; Yukio Tono, Tokyo University of Foreign Studies; dùng miễn phí, có ghi nguồn, bản quyền Tono Laboratory)${hasOx ? '; <a href="https://www.oxfordlearnersdictionaries.com/wordlists/oxford3000-5000" target="_blank" rel="noopener">Oxford 3000 &amp; 5000</a> (B2–C1; Oxford University Press, chọn theo Oxford English Corpus hơn 2 tỉ từ; chỉ dùng trong máy để xếp mức)' : ''}${hasOc ? '; <a href="https://github.com/openlanguageprofiles/olp-en-cefrj" target="_blank" rel="noopener">Octanove Vocabulary Profile C1/C2</a> (Octanove Labs, giấy phép CC BY-SA 4.0)' : ''}. Đề tài: một phần theo nhãn CoreInventory/Threshold có sẵn trong CEFR-J, phần lớn do Trạm học tự phân; từ không thuộc đề tài nào vào nhóm "Từ đa dụng" theo từ loại.</div>` + ((WORDLIST_META.phraseSources || []).length ? `<div style="margin-top:6px"><b>Cụm từ &amp; collocation:</b> <a href="https://www.oxfordlearnersdictionaries.com/wordlists/oxford-phrase-list" target="_blank" rel="noopener">Oxford Phrase List</a> (cụm B1–C1 xếp theo CEFR) và <a href="https://www.oxfordlearnersdictionaries.com/wordlists/opal" target="_blank" rel="noopener">OPAL</a> (Oxford Phrasal Academic Lexicon, cụm viết và nói theo chức năng: rào đón, tương phản, nguyên nhân – kết quả…), Oxford University Press; chỉ dùng trong máy. Thẻ cụm ghi dạng đầy đủ (sb = ai đó, sth = cái gì đó); nghĩa, ví dụ, cách dùng do AI soạn.</div>` : '') + `<div style="margin-top:6px"><b>Idiom:</b> Bộ idiom phổ biến trong công việc và đời sống do Trạm học soạn, có thành ngữ Việt tương đương (khi thật sự khớp) và kiểm nghĩa bằng <a href="https://dictionary.cambridge.org/" target="_blank" rel="noopener">Cambridge Dictionary</a> (mỗi thẻ có link tra trực tiếp).</div>` + (WORDLIST_META.itCount ? `<div style="margin-top:6px"><b>Phỏng vấn IT:</b> ${esc(WORDLIST_META.itSource || 'Trạm học soạn.')} Mỗi từ có sẵn nghĩa kỹ thuật và một câu ví dụ kiểu phỏng vấn; thẻ học do AI soạn theo đúng nghĩa đó.</div>` : '');
       })()}
-      <div style="margin-top:6px"><b>Kho cũ (TOEIC, Kinh doanh &amp; công sở, Học thuật, Nền tảng, Tần suất):</b> Dự án <a href="https://www.newgeneralservicelist.com" target="_blank" rel="noopener">New General Service List</a> (Browne, Culligan, Phillips): TSL 1.2, BSL 1.20, NAWL 1.2, NGSL 1.2 và danh sách tần suất NGSL 31K. Giấy phép <b>CC BY-SA 4.0</b>. Trạm học chỉ dùng danh sách từ; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.${usingSample ? ' <span class="badge warn">Đang dùng file mẫu data/samples/new-words-sample.json</span>' : ''}</div>
+      <div style="margin-top:6px"><b>Kho từ (TSL, Kinh doanh &amp; công sở, Học thuật, Nền tảng, Tần suất):</b> Dự án <a href="https://www.newgeneralservicelist.com" target="_blank" rel="noopener">New General Service List</a> (Browne, Culligan, Phillips): TSL 1.2, BSL 1.20, NAWL 1.2, NGSL 1.2 và danh sách tần suất NGSL 31K. Giấy phép <b>CC BY-SA 4.0</b>. Trạm học chỉ dùng danh sách từ; nghĩa tiếng Việt, ví dụ, collocation và mẹo nhớ do AI soạn.${usingSample ? ' <span class="badge warn">Đang dùng file mẫu data/samples/new-words-sample.json</span>' : ''}</div>
     </div>`;
   }
   // Tên hiển thị của album (khóa album trong sổ từ giữ nguyên). Lấy từ kho album nếu đã tải, không thì đổi tên theo quy tắc trong core.
@@ -3779,7 +4397,7 @@
         parts.push(`<div class="learn-sec"><div class="learn-sec-title">Cụm từ hay đi kèm (Collocations)</div><div class="colloc-list">${w.collocations.map(c => `<div class="colloc-item"><button type="button" class="icon-btn" data-say="${esc(c.en)}" title="Nghe">${I('volume-2')}</button><div><b>${esc(c.en)}</b>${c.vi ? `<span>${esc(c.vi)}</span>` : ''}</div></div>`).join('')}</div></div>`);
       }
       if ((w.examples || []).length) {
-        parts.push(`<div class="learn-sec"><div class="learn-sec-title">${w.kind === 'tech' ? 'Ví dụ ngữ cảnh phỏng vấn IT' : 'Ví dụ ngữ cảnh TOEIC / công sở'}</div><div class="grammar-ex-list">${w.examples.slice(0, 3).map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button type="button" class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, w.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`);
+        parts.push(`<div class="learn-sec"><div class="learn-sec-title">${w.kind === 'tech' ? 'Ví dụ ngữ cảnh phỏng vấn IT' : 'Ví dụ ngữ cảnh IELTS Academic'}</div><div class="grammar-ex-list">${w.examples.slice(0, 3).map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button type="button" class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, w.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`);
       }
       if ((w.synonyms || []).length || (w.antonyms || []).length) {
         parts.push(`<div class="learn-sec syn-ant-row">${(w.synonyms || []).length ? `<div><span class="learn-sec-title">Đồng nghĩa</span><div class="chip-grid">${w.synonyms.map(s => `<span class="badge ok">${esc(s)}</span>`).join('')}</div></div>` : ''}${(w.antonyms || []).length ? `<div><span class="learn-sec-title">Trái nghĩa</span><div class="chip-grid">${w.antonyms.map(s => `<span class="badge bad">${esc(s)}</span>`).join('')}</div></div>` : ''}</div>`);
@@ -4042,11 +4660,11 @@
       const isTech = C.isTechScope(scope);
       return [
         ['lat-the', 'layers', 'Lật thẻ', isTech ? 'Xem thuật ngữ IT, tự nhớ nghĩa rồi lật. Ôn đi ôn lại chỉ trong bộ Phỏng vấn IT.' : 'Xem từ, tự nhớ nghĩa rồi lật. Ôn đúng các từ đến hạn.', 'Không cần AI'],
-        ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', isTech ? 'Điền thuật ngữ IT vào câu kiểu phỏng vấn kỹ thuật. Đúng liên tiếp để nhân điểm.' : 'Điền từ vào câu kiểu TOEIC Part 5. Đúng liên tiếp để nhân điểm.', 'AI soạn câu mới'],
+        ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', isTech ? 'Điền thuật ngữ IT vào câu kiểu phỏng vấn kỹ thuật. Đúng liên tiếp để nhân điểm.' : 'Điền từ vào câu theo chủ đề IELTS. Đúng liên tiếp để nhân điểm.', 'AI soạn câu mới'],
         ['ghep-cap', 'shuffle', 'Ghép cặp', '6 từ, 6 nghĩa, ghép càng nhanh càng tốt. 3 ván.', 'Không cần AI'],
         ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Máy đọc từ, bạn gõ lại cho đúng chính tả. Gõ đúng thì hiện nghĩa ngay để so với nghĩa bạn nghĩ.', 'Không cần AI'],
         ['boss', 'swords', 'Boss từ khó', 'Những từ bạn sai nhiều nhất thành con boss. Đúng thì trừ máu, sai thì boss hồi máu.', 'Không cần AI'],
-        ['dat-cau', 'pen-line', 'Đặt câu', isTech ? 'Viết một câu tiếng Anh dùng thuật ngữ IT kiểu phỏng vấn, AI chấm và sửa.' : 'Viết một câu tiếng Anh với từ đến hạn, AI chấm và sửa. Luyện luôn Writing Q1–5.', 'AI chấm câu'],
+        ['dat-cau', 'pen-line', 'Đặt câu', isTech ? 'Viết một câu tiếng Anh dùng thuật ngữ IT kiểu phỏng vấn, AI chấm và sửa.' : 'Viết một câu tiếng Anh với từ đến hạn, AI chấm và sửa.', 'AI chấm câu'],
         ['collocation', 'target', 'Bẫy collocation', 'Chọn động từ đúng & sửa lỗi người Việt hay mắc.', 'Không cần AI'],
       ];
     }
@@ -4326,7 +4944,7 @@
               : (itSum.missing ? `Chưa nhập đủ ${itSum.topicsCount} chủ đề Phỏng vấn IT (${itSum.totalWords} từ). Bấm Học từ mới hoặc Lướt nhanh để tự nhập cả bộ.` : 'Đã qua hết bộ từ Phỏng vấn IT! Chuyển sang tab Đang ôn để ôn đi ôn lại.'))
           : (selPending.length
               ? `Còn <b>${selPending.length}</b> từ chờ học${selWant ? ' (<b>' + selWant + '</b> từ đã chọn ở Lướt nhanh)' : ''}. Xong lượt ôn trộn lẫn, từ vào hộp 1 và hẹn ôn ngày mai.`
-              : 'Mở Kho album bên dưới để chọn album theo đề tài (B1–C2), bộ Phỏng vấn IT hoặc kho TOEIC muốn học.');
+              : 'Mở Kho album bên dưới để chọn album theo đề tài (B1–C2), bộ Phỏng vấn IT hoặc kho từ học thuật muốn học.');
         const heroLearnCount = selIsTechAll ? Math.min(dailyTarget, selPending.length + itSum.missing) : Math.min(dailyTarget, selPending.length);
         body = `
           <div class="grid cols-3">
@@ -4369,7 +4987,7 @@
       }
 
       view.innerHTML = page(`
-        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (album đề tài B1–C2, bộ Phỏng vấn IT, TOEIC) với luồng học 4 bước giúp nhớ lâu.', isTech ? 'Phỏng vấn IT' : 'TOEIC S&W')}
+        ${head('Từ vựng', 'Tách rõ từ Đang ôn (lặp lại ngắt quãng 5 hộp) và kho Từ mới (album đề tài B1–C2, bộ Phỏng vấn IT, học thuật) với luồng học 4 bước giúp nhớ lâu.', isTech ? 'Phỏng vấn IT' : 'IELTS Academic')}
         ${renderTodayHereCard('vocab')}
         <div class="row vocab-tabs-bar">
           <div class="seg">
@@ -5648,7 +6266,7 @@
           <div class="smeaning">${esc(w.meaning)}</div>
           ${body}
         </div>
-        <p class="small muted center">${w.kind === 'tech' ? 'Viết câu tiếng Anh kiểu phỏng vấn kỹ thuật / công việc IT. AI chấm ngữ pháp và cách dùng đúng nghĩa chuyên ngành.' : 'Viết câu kiểu công sở như Writing Q1–5. AI chấm ngữ pháp và cách dùng từ; lần chấm đầu tiên của mỗi từ mới được tính vào ôn tập.'}</p>`, 'game');
+        <p class="small muted center">${w.kind === 'tech' ? 'Viết câu tiếng Anh kiểu phỏng vấn kỹ thuật / công việc IT. AI chấm ngữ pháp và cách dùng đúng nghĩa chuyên ngành.' : 'Viết câu theo chủ đề IELTS. AI chấm ngữ pháp và cách dùng từ; lần chấm đầu tiên của mỗi từ mới được tính vào ôn tập.'}</p>`, 'game');
       const dc = $('.discuss-chat');
       if (dc) dc.scrollTop = dc.scrollHeight;
       const ta = $('#sent');
@@ -5797,7 +6415,7 @@
       'make-do': 'make / do',
       'take-have-give': 'take / have / give',
       'pay-catch-keep': 'pay / catch / keep',
-      'cong-so': 'Công sở TOEIC',
+      'cong-so': 'Công sở',
       'loi-nguoi-viet': 'Lỗi người Việt hay mắc',
     };
     S.colloc = S.colloc && typeof S.colloc === 'object' ? S.colloc : {};
@@ -5974,9 +6592,9 @@
       view.innerHTML = page(`
         ${gameHead('Bẫy collocation', allItems.length + ' mục', reviewList.length ? reviewList.length + ' cần ôn' : '')}
         <div class="card card-pad colloc-hero">
-          <div class="eyebrow">${I('target')}Collocation TOEIC &amp; lỗi người Việt hay mắc</div>
+          <div class="eyebrow">${I('target')}Collocation &amp; lỗi người Việt hay mắc</div>
           <h2 style="margin:0 0 6px">Tránh bẫy ghép từ sai kiểu dịch từng chữ</h2>
-          <p class="small muted" style="margin:0 0 12px">Mỗi lượt <b>10 câu</b>, ưu tiên mục cần ôn trước rồi trộn mục mới: chọn đúng động từ (<i>make/do, take/have/give, pay/catch/keep</i>, công sở TOEIC) và tự sửa lỗi hay gặp (<i>do a mistake → make a mistake</i>…).</p>
+          <p class="small muted" style="margin:0 0 12px">Mỗi lượt <b>10 câu</b>, ưu tiên mục cần ôn trước rồi trộn mục mới: chọn đúng động từ (<i>make/do, take/have/give, pay/catch/keep</i>, công sở) và tự sửa lỗi hay gặp (<i>do a mistake → make a mistake</i>…).</p>
           <div class="row colloc-mode-row" style="margin-bottom:12px">
             <div class="seg" id="collocModeSeg">
               <button type="button" class="${filterMode === 'all' ? 'on' : ''}" data-cmode="all">Trộn (${allItems.length})</button>
@@ -6716,7 +7334,7 @@
             ? `<div class="learn-sec"><div class="learn-sec-title">Collocations hay dùng</div><div class="colloc-list">${card.collocations.map(c => `<div class="colloc-item"><button class="icon-btn" data-say="${esc(c.en)}" title="Nghe">${I('volume-2')}</button><div><b>${esc(c.en)}</b>${c.vi ? `<span>${esc(c.vi)}</span>` : ''}</div></div>`).join('')}</div></div>`
             : '';
           const exHtml = (card.examples || []).length
-            ? `<div class="learn-sec"><div class="learn-sec-title">${w.kind === 'tech' ? 'Ví dụ ngữ cảnh phỏng vấn IT' : 'Ví dụ ngữ cảnh IELTS / TOEIC'}</div><div class="grammar-ex-list">${card.examples.map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, card.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`
+            ? `<div class="learn-sec"><div class="learn-sec-title">${w.kind === 'tech' ? 'Ví dụ ngữ cảnh phỏng vấn IT' : 'Ví dụ ngữ cảnh IELTS Academic'}</div><div class="grammar-ex-list">${card.examples.map(ex => `<div class="grammar-ex-card"><div class="row" style="align-items:flex-start"><button class="icon-btn" data-say="${esc(ex.en)}" title="Nghe ví dụ">${I('volume-2')}</button><div style="flex:1;min-width:0"><div>${formatHighlight(ex.en, card.word)}</div>${ex.vi ? `<div class="small muted" style="margin-top:3px">${esc(ex.vi)}</div>` : ''}</div></div></div>`).join('')}</div></div>`
             : '';
           const synAntHtml = ((card.synonyms || []).length || (card.antonyms || []).length)
             ? `<div class="learn-sec syn-ant-row">${(card.synonyms || []).length ? `<div><span class="learn-sec-title">Đồng nghĩa</span><div class="chip-grid">${card.synonyms.map(s => `<span class="badge ok">${esc(s)}</span>`).join('')}</div></div>` : ''}${(card.antonyms || []).length ? `<div><span class="learn-sec-title">Trái nghĩa</span><div class="chip-grid">${card.antonyms.map(s => `<span class="badge bad">${esc(s)}</span>`).join('')}</div></div>` : ''}</div>`
@@ -7236,7 +7854,7 @@
     const isDueNow = !!pri || st.priority || st.due <= k;
     return `<a class="list-row grammar-row" href="#/ngu-phap/${encodeURIComponent(t.id)}">
       <div class="title">
-        <b>${esc(t.title)}${t.source === 'bo-sung' ? ' <span class="badge soft">TOEIC S&amp;W</span>' : ''}${pri ? ' <span class="badge warn">ưu tiên</span>' : ''}</b>
+        <b>${esc(t.title)}${t.source === 'bo-sung' ? ' <span class="badge soft">Bổ sung</span>' : ''}${pri ? ' <span class="badge warn">ưu tiên</span>' : ''}</b>
         <span>${pri && pri.why_vi ? esc(pri.why_vi) : esc(t.rule)}</span>
       </div>
       <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
@@ -7312,10 +7930,10 @@
     }
 
     view.innerHTML = page(`
-      ${head('Ngữ pháp', 'Hệ thống chủ điểm ngữ pháp theo nhóm, kèm giải thích dễ hiểu bằng AI, bài luyện 6 câu mức Vừa → Khó (trộn nhiều dạng) và chấm điểm công bằng theo Leitner.', 'TOEIC S&W')}
+      ${head('Ngữ pháp', 'Hệ thống chủ điểm ngữ pháp theo nhóm, kèm giải thích dễ hiểu bằng AI, bài luyện 6 câu mức Vừa → Khó (trộn nhiều dạng) và chấm điểm công bằng theo Leitner.', 'IELTS Academic')}
       ${renderTodayHereCard('grammar')}
       <div class="grid cols-3">
-        <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung TOEIC S&amp;W</div></div>
+        <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung</div></div>
         <div class="card stat"><div class="k">${I('clock')}Cần ôn hôm nay</div><div class="v">${gs.due}</div><div class="s">${gs.priorityCount ? gs.priorityCount + ' chủ điểm ưu tiên từ lỗi gần đây' : 'Theo lịch Leitner hằng ngày'}</div></div>
         <div class="card stat"><div class="k">${I('trophy')}Đã vững (hộp 4–5)</div><div class="v">${gs.mastered}</div>
           <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${gs.boxes[b]} chủ điểm"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * gs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
@@ -7341,7 +7959,7 @@
         <div class="seg" id="gMode">
           <button class="on" data-gmode="all">Tất cả</button>
           <button data-gmode="due">Cần ôn</button>
-          <button data-gmode="bo-sung">TOEIC S&amp;W</button>
+          <button data-gmode="bo-sung">Bổ sung</button>
           <button data-gmode="mastered">Đã vững</button>
         </div>
         <div class="select">
@@ -7412,7 +8030,7 @@
       const st = C.grammarEntry(topic, S.grammar, k);
       const pri = curPriority();
       box.innerHTML = `<span class="badge soft">${esc(topic.group)}</span>
-        ${topic.source === 'bo-sung' ? '<span class="badge soft">Bổ sung TOEIC S&amp;W</span>' : ''}
+        ${topic.source === 'bo-sung' ? '<span class="badge soft">Bổ sung</span>' : ''}
         ${topic.edited ? `<span class="badge soft" title="Chủ điểm đã sửa trong web, được giữ nguyên khi dựng lại từ CSV">đã sửa ${viDate(topic.edited)}</span>` : ''}
         <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
         <span class="badge ${st.due <= k || pri ? 'warn' : 'soft'}">${st.due <= k || pri ? 'Đến hạn hôm nay' : 'Ôn tiếp ' + viDate(st.due)}</span>
@@ -7433,7 +8051,7 @@
       if (cacheState === 'empty') {
         box.innerHTML = `<div class="card card-pad">
           <div class="row">
-            <div style="flex:1;min-width:220px"><b>Chưa có bản giải thích dễ hiểu</b><div class="small muted" style="margin-top:4px">AI sẽ soạn giải thích tiếng Việt ngắn gọn, 3 ví dụ công sở, lỗi người Việt hay mắc và cách áp dụng trong TOEIC S&amp;W, rồi lưu cache để lần sau mở ra là thấy ngay.</div></div>
+            <div style="flex:1;min-width:220px"><b>Chưa có bản giải thích dễ hiểu</b><div class="small muted" style="margin-top:4px">AI sẽ soạn giải thích tiếng Việt ngắn gọn, 3 ví dụ, lỗi người Việt hay mắc và cách áp dụng trong IELTS Academic, rồi lưu cache để lần sau mở ra là thấy ngay.</div></div>
             <button class="btn primary" data-act="explain">${I('sparkles')}Giải thích dễ hiểu</button>
           </div>
         </div>`;
@@ -7456,7 +8074,7 @@
           </div>`).join('')}</div>` : ''}
         ${(ex.vietnamese_mistakes || []).length ? `<div class="res-title" style="margin-top:16px">Lỗi người Việt hay mắc</div>
           ${ex.vietnamese_mistakes.map(m => `<div class="issue"><div><s>${esc(m.wrong)}</s> → <b>${esc(m.right)}</b></div><span>${esc(m.why_vi)}</span></div>`).join('')}` : ''}
-        ${ex.toeic_usage_vi ? `<div class="res-title" style="margin-top:16px">Áp dụng trong TOEIC Speaking &amp; Writing</div><div class="directions" style="margin-bottom:0">${nl2br(ex.toeic_usage_vi)}</div>` : ''}
+        ${ex.ielts_usage_vi || ex.toeic_usage_vi ? `<div class="res-title" style="margin-top:16px">${ex.ielts_usage_vi ? 'Áp dụng trong IELTS Academic' : 'Cách dùng đã lưu'}</div><div class="directions" style="margin-bottom:0">${nl2br(ex.ielts_usage_vi || ex.toeic_usage_vi)}</div>` : ''}
         <div class="row" style="margin-top:14px">
           <span class="small muted">Đã lưu sẵn trên máy${ex.updatedAt ? ' · ' + fmtDate(ex.updatedAt) : ''}</span>
           <span class="spacer"></span>
@@ -7566,7 +8184,7 @@
             <span class="small muted"><b>Độ khó bài tập:</b></span>
             <div class="seg" id="gDiffSeg">
               <button type="button" class="${!isHard ? 'on' : ''}" data-gdiff="medium">Vừa – Khó (6 dạng)</button>
-              <button type="button" class="${isHard ? 'on' : ''}" data-gdiff="hard">Khó · TOEIC 850+ (Không trắc nghiệm)</button>
+              <button type="button" class="${isHard ? 'on' : ''}" data-gdiff="hard">Khó · B2+ – C1 (Không trắc nghiệm)</button>
             </div>
           </div>
           <div class="row" style="margin-top:12px">
@@ -7574,7 +8192,7 @@
               <b>Luyện tập 6 câu mới (${isHard ? 'mức Khó · 6 dạng tự luận & sửa lỗi' : 'mức Vừa → Khó · trộn 6 dạng'})</b>
               <div class="small muted" style="margin-top:4px">${isHard
                 ? 'Không có câu chọn A/B/C/D: gồm tự điền từ, tìm & sửa lỗi bẫy, viết lại câu, ghép 2 câu, dịch Việt → Anh và tự viết câu công sở.'
-                : 'Trộn 6 dạng thực chiến: trắc nghiệm bẫy TOEIC 750–900, tự điền từ (không gợi ý A/B/C/D), tìm & sửa lỗi, viết lại/ghép câu, dịch Việt → Anh và tự viết câu.'}</div>
+                : 'Trộn 6 dạng thực chiến: trắc nghiệm mức B2, tự điền từ (không gợi ý A/B/C/D), tìm & sửa lỗi, viết lại/ghép câu, dịch Việt → Anh và tự viết câu.'}</div>
               <div class="small muted" style="margin-top:4px">Chấm công bằng: dùng đúng cấu trúc vẫn được <b>+0,5 điểm</b> nếu chỉ vướng lỗi phụ. Đạt <b>≥ 4/6 điểm</b> để lên hộp Leitner, <b>3–3,5/6 điểm</b> được <b>giữ nguyên hộp</b> (không bị tụt về Hộp 1).</div>
             </div>
             <button class="btn primary" data-act="prac-start">${I('play')}Bắt đầu luyện 6 câu</button>
@@ -7750,7 +8368,7 @@
         if (r.aiGraded) {
           const dMsgs = Array.isArray(entry.discuss) ? entry.discuss : [];
           const gChips = r.ok
-            ? ['Câu của mình đã tự nhiên chưa?', 'Cho thêm 2 ví dụ', 'Viết cách khác hay dùng trong TOEIC S&W']
+            ? ['Câu của mình đã tự nhiên chưa?', 'Cho thêm 2 ví dụ', 'Viết cách khác hay dùng trong IELTS Academic']
             : (r.used_structure === true
               ? ['Vì sao chỉ được +0,5đ?', 'Chỗ này sai hẳn hay chỉ kém tự nhiên?', 'Cho thêm 2 ví dụ', 'Sửa lại câu của mình cho trọn điểm']
               : ['Vì sao câu mình sai?', 'Cho thêm 2 ví dụ', 'Viết lại câu của mình cho đúng ý đề']);
@@ -8495,826 +9113,7 @@
     intro();
   }
 
-  // ================= TOEIC =================
-  function cleanImageCreator(s) {
-    let out = String(s || '').trim();
-    out = out.replace(/%u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-    try { out = decodeURIComponent(out); } catch (e) { out = out.replace(/%20/g, ' '); }
-    return out || 'StockSnap';
-  }
-  function renderToeicImage(img, opts) {
-    if (!img || !img.file) return '';
-    const o = opts || {};
-    const src = img.source || {};
-    const creator = cleanImageCreator(src.creator);
-    const creditInner = src.page
-      ? `<a href="${esc(src.page)}" target="_blank" rel="noopener">Ảnh: ${esc(creator)} · StockSnap (CC0)</a>`
-      : `Ảnh: ${esc(creator)} · StockSnap (CC0)`;
-    const outdatedBtn = img.id && !o.noOutdated
-      ? ` <span class="muted">·</span> <button type="button" class="img-outdated-btn" data-outdated="image" data-oid="${esc(img.id)}" title="Sửa mô tả ảnh tiếng Anh (desc_en) và cặp từ mà AI dùng để chấm">${I('pen-line')}Báo lỗi thời</button>`
-      : '';
-    return `<figure class="toeic-fig${o.compact ? ' compact' : ''}">
-      <img src="data/toeic-images/${esc(img.file)}" alt="${esc(src.title || img.setting || img.id || 'Ảnh TOEIC')}" loading="lazy">
-      <figcaption class="img-credit">${creditInner}${outdatedBtn}</figcaption>
-    </figure>`;
-  }
-  function renderToeicTargetLine(mode) {
-    const tgt = C.normalizeToeicTarget(SET && SET.toeicTarget);
-    const est = C.latestMockEstimates((S && S.mocks) || [], (S && S.attempts) || []);
-    const fmtOne = (label, eObj, targetVal) => {
-      if (!eObj) return `${label}: mục tiêu <b>${targetVal}</b>/200 <span class="muted">(chưa thi thử)</span>`;
-      const gap = C.toeicTargetGap(eObj.score, targetVal);
-      const cls = gap.reached ? 'ok' : 'warn';
-      const stTxt = gap.reached
-        ? (gap.overBy > 0 ? 'đạt mục tiêu (+' + gap.overBy + ')' : 'đạt mục tiêu')
-        : ('thiếu ' + gap.shortBy + ' điểm');
-      return `${label}: ước lượng <b>${eObj.score}</b>/200 · mục tiêu ${targetVal} <span class="badge ${cls}">${stTxt}</span>`;
-    };
-    const rows = [];
-    if (mode !== 'writing') rows.push(fmtOne('Speaking', est.speaking, tgt.speaking));
-    if (mode !== 'speaking') rows.push(fmtOne('Writing', est.writing, tgt.writing));
-    return `<div class="small toeic-target-line">${rows.join('<span class="muted"> · </span>')}</div>`;
-  }
-
-  const TASK_INFO = {
-    s_q12: { title: 'Speaking Q1–2 · Đọc to đoạn văn', short: 'Speaking Q1–2', desc: 'Đoạn văn 40–70 từ. Chuẩn bị 45 giây, đọc to 45 giây. Máy so bản nghe được với đoạn văn để tìm từ đọc sai.', icon: 'mic', quest: 'speaking' },
-    s_q34: { title: 'Speaking Q3–4 · Mô tả tranh', short: 'Speaking Q3–4', desc: '2 ảnh thực tế (Q3 và Q4). Mỗi ảnh chuẩn bị 45 giây, nói mô tả trong 30 giây. Chọn ngay từ bộ ảnh trên máy.', icon: 'mic', quest: 'speaking', local: true },
-    s_q57: { title: 'Speaking Q5–7 · Trả lời câu hỏi', short: 'Speaking Q5–7', desc: '3 câu hỏi, mỗi câu chuẩn bị 3 giây, nói 15 / 15 / 30 giây.', icon: 'mic', quest: 'speaking' },
-    s_q810: { title: 'Speaking Q8–10 · Trả lời theo thông tin', short: 'Speaking Q8–10', desc: 'Đọc bảng thông tin 45 giây, rồi nghe 3 câu hỏi (không hiện chữ) và trả lời 15 / 15 / 30 giây.', icon: 'mic', quest: 'speaking' },
-    s_q11: { title: 'Speaking Q11 · Nêu ý kiến', short: 'Speaking Q11', desc: 'Máy đọc đề, chuẩn bị 45 giây, nói 60 giây.', icon: 'mic', quest: 'speaking' },
-    w_q15: { title: 'Writing Q1–5 · Viết câu theo tranh', short: 'Writing Q1–5', desc: '5 ảnh, mỗi ảnh kèm 2 từ bắt buộc. Viết MỘT câu cho mỗi ảnh dùng cả 2 từ (được đổi dạng từ, thứ tự tùy ý) trong tổng 8 phút.', icon: 'pen-line', quest: 'writing', minutes: 8, local: true },
-    w_email: { title: 'Writing Q6–7 · Trả lời email', short: 'Writing email', desc: 'Đọc email và viết thư trả lời trong 10 phút.', icon: 'pen-line', quest: 'writing', minutes: 10 },
-    w_essay: { title: 'Writing Q8 · Bài luận nêu ý kiến', short: 'Writing Q8', desc: 'Viết khoảng 300 từ trong 30 phút.', icon: 'pen-line', quest: 'writing', minutes: 30 },
-  };
-  const taskHead = (info, item) => {
-    const backHref = info && info.quest === 'speaking' ? '#/speaking' : info && info.quest === 'writing' ? '#/writing' : '#/toeic';
-    const backLbl = info && info.quest === 'speaking' ? 'Speaking' : info && info.quest === 'writing' ? 'Writing' : 'TOEIC';
-    return `<div class="game-head"><a class="btn ghost sm" href="${backHref}">${I('chevron-left')}${backLbl}</a><b>${esc(info.title)}</b><span class="spacer"></span>${item && item.topic ? `<span class="pill hide-sm">${esc(item.topic)}</span>` : ''}</div>${toeicReviewNote()}`;
-  };
-  // Ôn tập TOEIC (?on=<id lượt cũ>): làm đề mới cùng dạng, nhắc lại lỗi của lượt làm kém trước đó
-  function toeicReviewNote() {
-    const id = routeQuery().get('on');
-    const att = id ? (S.attempts || []).find(a => a && a.id === id) : null;
-    if (!att || !att.result) return '';
-    const r = att.result;
-    const issues = (Array.isArray(r.issues) ? r.issues : []).concat(...(Array.isArray(r.parts) ? r.parts.map(p => (p && Array.isArray(p.issues)) ? p.issues : []) : [])).filter(x => x && (x.quote || x.fix)).slice(0, 4);
-    const raw = C.attemptRawScore(att);
-    return `<div class="card card-pad review-note">${I('rotate-ccw')}<div><b>Ôn tập bằng đề mới.</b> Lần trước (${esc(fmtDate(att.t))}${raw ? ', ' + raw.score + '/' + raw.max : ''}) ở dạng này${issues.length ? ' bạn mắc mấy lỗi sau, lần này tránh nhé:' : ' điểm còn thấp, lần này để ý nội dung đủ ý và rõ ràng.'}${issues.length ? '<ul>' + issues.map(x => `<li>${x.quote ? '<s>' + esc(x.quote) + '</s> → ' : ''}<b>${esc(x.fix || '')}</b>${x.why_vi ? ' · <span class="small muted">' + esc(x.why_vi) + '</span>' : ''}</li>`).join('') + '</ul>' : ''}</div></div>`;
-  }
-  function taskText(kind, item) {
-    if (kind === 'w_q15') {
-      return ((item && item.questions) || []).map((q, i) => 'Q' + (i + 1) + ' (' + (q.words || []).join(' / ') + '): ' + (q.desc_en || '')).join('\n');
-    }
-    if (kind === 'w_email') { const m = item.email; return 'Directions: ' + item.directions + '\n\nFrom: ' + m.from + '\nTo: ' + m.to + '\nSubject: ' + m.subject + '\nSent: ' + m.sent + '\n\n' + m.body; }
-    if (kind === 's_q34') return ((item && item.images) || []).map((img, i) => 'Q' + (i + 3) + ': ' + (img.desc_en || '')).join('\n');
-    if (kind === 's_q57') return item.intro + '\n' + item.questions.map((q, i) => 'Q' + (i + 5) + '. ' + q).join('\n');
-    return item.question;
-  }
-  function taskHtml(kind, item) {
-    if (kind === 'w_q15') {
-      const qs = (item && item.questions) || [];
-      return `<div class="directions">Viết MỘT câu cho mỗi ảnh, dùng cả 2 từ bắt buộc (được đổi dạng từ, thứ tự tùy ý).</div>
-        <div class="toeic-img-grid">${qs.map((q, i) => `<div class="toeic-img-item"><div class="row" style="margin-bottom:6px"><b>Q${i + 1}</b>${(q.words || []).map(w => `<span class="badge soft">${esc(w)}</span>`).join('')}</div>${renderToeicImage(q, { compact: true })}</div>`).join('')}</div>`;
-    }
-    if (kind === 'w_email') { const m = item.email; return `<div class="directions">${esc(item.directions)}</div><div class="email"><div><b>From:</b> ${esc(m.from)}</div><div><b>To:</b> ${esc(m.to)}</div><div><b>Subject:</b> ${esc(m.subject)}</div><div><b>Sent:</b> ${esc(m.sent)}</div><div class="email-body">${nl2br(m.body)}</div></div>`; }
-    if (kind === 's_q34') {
-      const imgs = (item && item.images) || [];
-      return `<div class="directions">Describe each picture in as much detail as possible (45s prep, 30s speaking).</div>
-        <div class="toeic-img-grid">${imgs.map((img, i) => `<div class="toeic-img-item"><div class="small" style="margin-bottom:6px"><b>Q${i + 3}</b></div>${renderToeicImage(img, { compact: true })}</div>`).join('')}</div>`;
-    }
-    if (kind === 's_q57') return `<div class="directions">${esc(item.intro)}</div><ol start="5" class="qlist">${item.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol>`;
-    if (kind === 's_q12') return `<div class="read-passage">${nl2br(item.text)}</div>`;
-    if (kind === 's_q810') return infoHtml(item) + (item.caller ? `<div class="directions">${esc(item.caller)}</div>` : '') + `<ol start="8" class="qlist">${item.questions.map((q, i) => `<li>${esc(q)}${i === 2 ? ' <span class="badge soft">đọc 2 lần</span>' : ''}</li>`).join('')}</ol>`;
-    return `<div class="prompt-text">${nl2br(item.question)}</div>`;
-  }
-  // Bảng thông tin Q8–10: dòng có " | " là một hàng của bảng, các hàng liền nhau gộp thành một bảng.
-  function infoHtml(item) {
-    let html = '', rows = [];
-    // Đề mới có tiêu đề cột (item.cols): dòng bảng trùng với tiêu đề thì vẽ thành hàng tiêu đề như tài liệu thật
-    const cols = Array.isArray(item.cols) && item.cols.length ? item.cols.join(' | ') : null;
-    const flush = () => {
-      if (!rows.length) return;
-      const head = cols && rows[0].join(' | ') === cols;
-      html += `<div class="info-table"><table>${head ? `<thead><tr>${rows[0].map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(head ? 1 : 0).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-      rows = [];
-    };
-    (item.lines || []).forEach(l => {
-      if (l.includes('|')) rows.push(l.split('|').map(c => c.trim()));
-      else { flush(); html += `<div class="info-line">${esc(l)}</div>`; }
-    });
-    flush();
-    return `<div class="info-sheet"><div class="info-title">${esc(item.title)}</div>${html}</div>`;
-  }
-  const PART_MAX = { s_q12: 3, s_q34: 3, s_q57: 3, s_q810: 3, s_q11: 5, w_q15: 3 };
-  const partLabel = (kind, i) => (
-    kind === 's_q34' ? 'Q' + (i + 3)
-      : kind === 's_q57' ? 'Q' + (i + 5)
-      : kind === 's_q810' ? 'Q' + (i + 8)
-      : kind === 's_q12' ? 'Đọc to'
-      : kind === 'w_q15' ? 'Q' + (i + 1)
-      : 'Câu trả lời'
-  );
-  function scoreOf(a) {
-    return C.attemptRawScore(a);
-  }
-  function attemptRow(a) {
-    const sc = scoreOf(a);
-    const mockTag = a.mockId ? `<span class="badge soft">Thi thử${a.mockRange ? ' · ' + esc(a.mockRange) : ''}</span>` : '';
-    return `<a class="list-row" href="#/lich-su/${a.id}"><div class="title"><b>${esc(TASK_INFO[a.kind] ? TASK_INFO[a.kind].short : a.kind)} · ${esc(a.topic || '')} ${mockTag}</b><span>${fmtDate(a.t)}</span></div>${sc ? `<span class="score-chip">${fmtScore(sc.score)}<small>/${sc.max}</small></span>` : '<span class="badge">chưa chấm</span>'}<span class="chev">${I('chevron-right')}</span></a>`;
-  }
-
-  function buildGradeInput(att) {
-    if (att.kind === 'w_q15') {
-      const qs = (att.item && att.item.questions) || [];
-      const ans = Array.isArray(att.answer) ? att.answer : [];
-      return {
-        kind: 'w_q15',
-        items: qs.map((q, idx) => ({
-          desc_en: q.desc_en || '',
-          words: Array.isArray(q.words) ? q.words : [],
-          answer: String(ans[idx] || '').trim(),
-        })),
-        minutes: Math.max(1, Math.round((att.seconds || 480) / 60)),
-        recurring: topRecurring(),
-      };
-    }
-    if (att.kind.startsWith('w_')) {
-      return {
-        kind: att.kind,
-        task: taskText(att.kind, att.item),
-        answer: String(att.answer || ''),
-        minutes: Math.max(1, Math.round((att.seconds || 600) / 60)),
-        recurring: topRecurring(),
-      };
-    }
-    return {
-      kind: att.kind,
-      // Server dùng mã bài để lấy bản ghi đã lưu cho AI nghe giọng khi chấm
-      attemptId: att.id,
-      intro: att.kind === 's_q57' ? ((att.item && att.item.intro) || '') : '',
-      parts: (att.parts || []).map((p, idx) => {
-        const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
-        if (C.daNgheLai(p)) { out.asr = p.asr; if (p.speech) out.speech = p.speech; }
-        if (att.kind === 's_q34') {
-          out.desc_en = p.desc_en || (att.item && att.item.images && att.item.images[idx] && att.item.images[idx].desc_en) || '';
-        }
-        return out;
-      }),
-      recurring: topRecurring(),
-      passage: att.kind === 's_q12' ? (att.item && att.item.text) : undefined,
-      info: att.kind === 's_q810' && att.item ? { title: att.item.title, lines: att.item.lines, caller: att.item.caller } : undefined,
-    };
-  }
-
-  function viewToeic(filterMode) {
-    const mode = filterMode === 'speaking' || filterMode === 'writing' ? filterMode : 'all';
-    const entries = Object.entries(TASK_INFO).filter(([id]) => (
-      mode === 'speaking' ? id.startsWith('s_') : mode === 'writing' ? id.startsWith('w_') : true
-    ));
-    const bufferKinds = entries.filter(([, t]) => !t.local).map(([id]) => id);
-    if (bufferKinds.length) api('/buffer/warm', 'POST', { kinds: bufferKinds }).catch(() => {});
-    const k = today();
-    const toe = C.toeicReadiness(V, S.attempts);
-    const dT = C.diffDays(k, C.toeicExamDate(SET, null, k));
-    const recent = S.attempts.filter(a => (
-      mode === 'speaking' ? String(a.kind).startsWith('s_') : mode === 'writing' ? String(a.kind).startsWith('w_') : true
-    )).slice(-6).reverse();
-
-    const dayObj = ensureDay();
-    const planSteps = (dayObj && Array.isArray(dayObj.quests)) ? dayObj.quests : [];
-    const spStep = planSteps.find(q => q.kind === 'speaking');
-    const wrStep = planSteps.find(q => q.kind === 'writing');
-    const suggestedIds = new Set();
-    if (mode !== 'writing' && spStep && !spStep.done) {
-      suggestedIds.add(spStep.rerolled && spStep.suggestedKind ? spStep.suggestedKind : C.nextSpeakingKind(S.attempts));
-    }
-    if (mode !== 'speaking' && wrStep && !wrStep.done) {
-      suggestedIds.add(wrStep.rerolled && wrStep.suggestedKind ? wrStep.suggestedKind : C.nextWritingKind(S.attempts));
-    }
-
-    const drafts = mode === 'speaking' ? [] : C.writeDraftList(S.writeDraft, Date.now());
-    const draftByKind = new Map(drafts.map(d => [d.kind, d]));
-    const draftBannerHtml = drafts.length
-      ? `<div class="section-title">${I('pen-line')}Bài Writing đang viết dở (${drafts.length})</div>
-        <div class="card write-draft-card">${drafts.map(({ kind: dk, draft, status }) => {
-          const tInfo = TASK_INFO[dk] || { title: dk, short: dk };
-          const progressTxt = dk === 'w_q15' ? status.answeredCount + '/5 câu · ' + status.words + ' từ' : status.words + ' từ';
-          return `<div class="list-row write-draft-row">
-            <div class="title">
-              <b>${esc(tInfo.short)}${draft.item && draft.item.topic ? ' · ' + esc(draft.item.topic) : ''} <span class="badge ${status.expired ? 'bad' : 'warn'}" data-wd-badge="${esc(dk)}">${status.expired ? 'Đã hết giờ' : 'Đang viết dở'}</span></b>
-              <span>${progressTxt} · bắt đầu ${fmtDate(status.startedAt)} · <b data-wd-time="${esc(dk)}">${status.expired ? 'Hết giờ — mở để nộp chấm ngay' : 'còn ' + fmtTime(status.leftMs)}</b></span>
-            </div>
-            <div class="row">
-              <a class="btn sm primary" href="#/toeic/${esc(dk)}?resume=1" data-wd-go="${esc(dk)}">${I(status.expired ? 'send' : 'play')}${status.expired ? 'Nộp chấm ngay' : 'Làm tiếp'}</a>
-              <button class="btn sm ghost" data-drop-draft="${esc(dk)}" title="Xóa nháp này">${I('trash-2')}Bỏ nháp</button>
-            </div>
-          </div>`;
-        }).join('')}</div>`
-      : '';
-
-    const imgAllCount = (IMAGES.images || []).length;
-    const imgSpeakCount = (IMAGES.images || []).filter(x => x && x.speak).length;
-
-    const timeNote = dT > 0 ? `Thi ngày ${viDate(C.toeicExamDate(SET, null, k))}, còn ${dT} ngày.` : `Đã thi ngày ${viDate(C.toeicExamDate(SET, null, k))}. Các bài TOEIC vẫn để đây cho bạn xem lại.`;
-    const pageTitle = mode === 'speaking' ? 'TOEIC Speaking' : mode === 'writing' ? 'TOEIC Writing' : 'TOEIC Speaking & Writing';
-    const pageDesc = mode === 'speaking'
-      ? `${timeNote} Đủ 5 dạng Speaking (11 câu như thi thật). Q3–4 dùng bộ ảnh sẵn trên máy; các dạng còn lại AI soạn đề mới mỗi lần.`
-      : mode === 'writing'
-        ? `${timeNote} Đủ 3 dạng Writing (8 câu như thi thật). Q1–5 dùng bộ ảnh sẵn trên máy; Q6–7 và Q8 AI soạn đề mới, tự lưu nháp theo giờ thật.`
-        : `${timeNote} Đủ 11 câu Speaking và 8 câu Writing như thi thật, kèm chế độ Thi thử đầy đủ có quy đổi điểm ước lượng 0–200.`;
-
-    const todayHereHtml = mode === 'speaking'
-      ? renderTodayHereCard('speaking')
-      : mode === 'writing'
-        ? renderTodayHereCard('writing')
-        : (renderTodayHereCard('speaking') + renderTodayHereCard('writing'));
-    const reviewKinds = mode === 'speaking' ? C.SPEAKING_ORDER : mode === 'writing' ? C.WRITING_ORDER : C.SPEAKING_ORDER.concat(C.WRITING_ORDER);
-    const kindBoxes = C.toeicKindBoxes(S.attempts, reviewKinds);
-    const toeicReviewHtml = reviewSectionHtml({
-      desc: 'Dạng đề bạn làm kém (dưới 55% điểm) trong 30 ngày gần đây: ôn bằng một ĐỀ MỚI cùng dạng, trên đầu đề nhắc lại lỗi lần trước để tránh. Đề mới đạt thì mục đó rời Ôn tập. Dạng đề đến hạn hoặc còn yếu theo hộp cũng nằm ở đây.',
-      empty: 'Chưa có đề nào cần ôn. Lượt làm điểm thấp sẽ vào đây để làm lại.',
-      boxes: C.srsBoxCounts(Object.values(kindBoxes)),
-      items: C.toeicReviewList(S.attempts, reviewKinds, today()).map(x => ({
-        href: x.type === 'redo' ? '#/toeic/' + x.kind + '?on=' + encodeURIComponent(x.att.id) : '#/toeic/' + x.kind,
-        title: (TASK_INFO[x.kind] ? TASK_INFO[x.kind].short : x.kind) + (x.type === 'redo' ? ' · ' + (x.att.topic || 'đề đã làm') : ' · luyện thêm dạng này'),
-        sub: x.type === 'redo' ? 'Ôn bằng đề mới cùng dạng, kèm lỗi cần tránh · lần trước ' + x.score + '/' + x.max + ' (' + fmtDate(x.att.t) + ')' : 'Lần gần nhất ' + x.srs.last + '/5 · ' + (x.srs.due <= today() ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)),
-        reason: x.reason, srs: x.type === 'kind' ? x.srs : null,
-      })),
-    });
-
-    const bossHtml = mode === 'all'
-      ? `<div class="card boss"><div class="boss-head"><b>Boss TOEIC S&amp;W</b>${dT > 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : '<span class="badge soft">đã thi</span>'}</div><div class="hpbar"><i style="width:${toe.pct}%"></i><span>Sẵn sàng ${toe.pct}%</span></div><div class="small muted">Speaking ${toe.sp}/30 bài · Writing ${toe.wr}/20 bài · từ thuộc ${Math.round(toe.parts.vocab * 100)}%</div>${renderToeicTargetLine('all')}<div class="row"><a class="btn sm primary" href="#/thi-thu">${I('gauge')}Thi thử đầy đủ</a></div></div>`
-      : `<div class="card boss boss-mini"><div class="boss-head"><b>Boss TOEIC S&amp;W</b><span class="small muted">Sẵn sàng ${toe.pct}% · ${mode === 'speaking' ? 'Speaking ' + toe.sp + '/30 bài' : 'Writing ' + toe.wr + '/20 bài'}</span>${dT > 0 ? `<span class="badge ${dT <= 7 ? 'bad' : ''}">còn ${dT} ngày</span>` : '<span class="badge soft">đã thi</span>'}</div><div class="progress thin"><i style="width:${toe.pct}%"></i></div>${renderToeicTargetLine(mode)}<div class="row"><a class="btn sm" href="#/thi-thu">${I('gauge')}Thi thử ${mode === 'speaking' ? 'Speaking' : 'Writing'} đầy đủ</a></div></div>`;
-
-    const paraMap = (S && S.paraphrase && typeof S.paraphrase === 'object') ? S.paraphrase : {};
-    const paraDone = C.PARAPHRASE_TECHNIQUES.filter(t => paraMap[t.id] && paraMap[t.id].box).length;
-    const paraDue = C.paraphraseReviewList(S, k).length;
-    const paraphraseCardHtml = (mode === 'writing' || mode === 'all')
-      ? `<a class="card game-card" href="#/writing/paraphrase"><span class="gicon">${I('shuffle', 'i-lg')}</span><div><b>Paraphrase (viết lại câu)</b><p>Luyện 7 kỹ thuật viết lại câu (đồng nghĩa, đổi từ loại, bị động, liên từ/giới từ, gộp/tách câu, mở bài Q8, nhắc câu hỏi Q11). AI chấm công bằng và bàn luận thêm.</p><div class="row"><span class="badge soft">7 kỹ thuật${paraDone ? ' · đã luyện ' + paraDone + '/7' : ''}</span>${paraDue ? `<span class="badge warn">${paraDue} cần ôn</span>` : ''}</div></div></a>`
-      : '';
-
-    view.innerHTML = page(`${head(pageTitle, pageDesc, 'TOEIC S&W')}
-      ${todayHereHtml}
-      ${toeicReviewHtml}
-      ${bossHtml}
-      ${!window.MediaRecorder && mode !== 'writing' ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được nên máy không có bản ghi để nghe lại. Mở bằng Chrome hoặc Edge để làm Speaking; nếu không, bạn sẽ phải gõ lại câu trả lời.</span></div>` : ''}
-      ${draftBannerHtml}
-      <div class="section-title">${I('target')}Chọn dạng bài</div>
-      <div class="grid cols-2">${entries.map(([id, t]) => {
-        const wd = draftByKind.get(id);
-        const isSug = suggestedIds.has(id);
-        const wdChip = wd
-          ? `<span class="badge ${wd.status.expired ? 'bad' : 'warn'}" data-wd-card="${esc(id)}">${wd.status.expired ? 'Hết giờ · chờ nộp' : 'Đang viết dở · ' + fmtTime(wd.status.leftMs)}</span>`
-          : '';
-        const statusChip = t.local
-          ? `<span class="badge soft">Sẵn trên máy · ${id === 's_q34' ? imgSpeakCount : imgAllCount} ảnh</span>`
-          : `<span class="badge soft" data-buf="${id}">…</span>`;
-        return `<a class="card game-card ${isSug ? 'is-suggested' : ''}" href="#/toeic/${id}"><span class="gicon">${I(t.icon, 'i-lg')}</span><div><b>${t.title}</b><p>${t.desc}</p><div class="row">${isSug ? '<span class="badge ok">Gợi ý hôm nay</span>' : ''}${statusChip}${wdChip}</div></div></a>`;
-      }).join('')}${paraphraseCardHtml}</div>
-      <div class="section-title">${I('history')}${mode === 'speaking' ? 'Bài Speaking gần đây' : mode === 'writing' ? 'Bài Writing gần đây' : 'Bài gần đây'} <span class="spacer"></span><a class="btn ghost sm" href="#/lich-su">Xem hết</a></div>
-      <div class="card">${recent.length ? recent.map(attemptRow).join('') : '<div class="empty">Chưa có bài nào. Làm thử một câu đi!</div>'}</div>`);
-    if (bufferKinds.length) {
-      const paint = st => bufferKinds.forEach(id => {
-        const el = $(`[data-buf="${id}"]`);
-        if (el && st[id]) el.textContent = st[id].count ? 'Sẵn ' + st[id].count + ' đề' : st[id].pending ? 'AI đang soạn đề…' : 'Chưa có đề sẵn';
-      });
-      api('/buffer/status').then(paint).catch(() => {});
-      every(4000, () => api('/buffer/status').then(paint).catch(() => {}));
-    }
-    if (drafts.length) {
-      every(1000, () => {
-        const now = Date.now();
-        C.writeDraftList(S.writeDraft, now).forEach(({ kind: dk, status }) => {
-          const tmEl = $(`[data-wd-time="${dk}"]`);
-          if (tmEl) tmEl.textContent = status.expired ? 'Hết giờ — mở để nộp chấm ngay' : 'còn ' + fmtTime(status.leftMs);
-          const bgEl = $(`[data-wd-badge="${dk}"]`);
-          if (bgEl) {
-            bgEl.className = 'badge ' + (status.expired ? 'bad' : 'warn');
-            bgEl.textContent = status.expired ? 'Đã hết giờ' : 'Đang viết dở';
-          }
-          const cardEl = $(`[data-wd-card="${dk}"]`);
-          if (cardEl) {
-            cardEl.className = 'badge ' + (status.expired ? 'bad' : 'warn');
-            cardEl.textContent = status.expired ? 'Hết giờ · chờ nộp' : 'Đang viết dở · ' + fmtTime(status.leftMs);
-          }
-          const goEl = $(`[data-wd-go="${dk}"]`);
-          if (goEl && status.expired) goEl.innerHTML = I('send') + 'Nộp chấm ngay';
-        });
-      });
-    }
-    view.onclick = e => {
-      const drop = e.target.closest('[data-drop-draft]');
-      if (!drop) return;
-      const dk = drop.dataset.dropDraft;
-      const tInfo = TASK_INFO[dk] || { short: dk };
-      if (!confirm('Xóa bản nháp bài ' + tInfo.short + '?')) return;
-      S.writeDraft = C.writeDraftClear(S.writeDraft, dk);
-      save(true);
-      toast('Đã xóa bản nháp ' + tInfo.short);
-      route();
-    };
-  }
-
-  async function viewTask(kind) {
-    const info = TASK_INFO[kind];
-    if (!info) return viewToeic();
-    const myHash = location.hash;
-
-    function launchWriting(item, resumeDraft) {
-      if (kind === 'w_q15') return runWritingQ15(item, resumeDraft);
-      return runWriting(kind, item, resumeDraft);
-    }
-
-    async function loadFreshTask() {
-      // Làm lại đúng đề của một lượt cũ (nút "Làm lại đúng đề này" ở trang kết quả / Lịch sử)
-      const redoId = routeQuery().get('lam-lai');
-      const redo = redoId ? (S.attempts || []).find(a => a && a.id === redoId && a.kind === kind && a.item) : null;
-      if (redo) {
-        toast('Làm lại đúng đề lần trước (' + fmtDate(redo.t) + ').', 'ok');
-        const item = JSON.parse(JSON.stringify(redo.item));
-        if (kind.startsWith('w_')) return launchWriting(item, null);
-        return runSpeaking(kind, item);
-      }
-      if (kind === 's_q34') {
-        const built = C.buildSpeakingQ34Item(IMAGES.images, S.imgRecent, { useCounts: C.toeicImageUseCounts(S.attempts, S.mockActive) });
-        if (!built) return showError(new Error('Chưa tải được bộ ảnh cho Speaking Q3–4 (data/toeic-images/images.json)'), route);
-        S.imgRecent = built.recentIds;
-        save();
-        return runSpeaking('s_q34', built.item);
-      }
-      if (kind === 'w_q15') {
-        const built = C.buildWritingQ15Item(IMAGES.images, S.imgRecent, { useCounts: C.toeicImageUseCounts(S.attempts, S.mockActive) });
-        if (!built) return showError(new Error('Chưa tải được bộ ảnh cho Writing Q1–5 (data/toeic-images/images.json)'), route);
-        S.imgRecent = built.recentIds;
-        save();
-        return runWritingQ15(built.item, null);
-      }
-      view.innerHTML = page(taskHead(info) + '<div class="card card-pad center-col"><div class="spinner"></div><p>Đang lấy đề… <span id="el">0</span> giây</p><p class="small muted">Nếu chưa có đề soạn sẵn, AI cần khoảng 15–40 giây để soạn.</p></div>');
-      const t0 = Date.now();
-      const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
-      onCleanup(() => clearInterval(tk));
-      let item;
-      try { item = (await api('/buffer/take?kind=' + kind + '&n=1&wait=1')).items[0]; }
-      catch (e) { clearInterval(tk); if (location.hash === myHash) showError(e, route); return; }
-      clearInterval(tk);
-      if (location.hash !== myHash) return;
-      if (!item) return showError(new Error('AI chưa soạn được đề'), route);
-      if (kind.startsWith('w_')) launchWriting(item, null); else runSpeaking(kind, item);
-    }
-
-    if (kind.startsWith('w_')) {
-      const existing = S.writeDraft && S.writeDraft[kind];
-      const st = C.writeDraftStatus(existing, Date.now());
-      if (st.exists) {
-        if (st.expired || routeQuery().get('resume') === '1') {
-          return launchWriting(existing.item, existing);
-        }
-        const preview = Array.isArray(existing.answer)
-          ? existing.answer.map((s, i) => String(s || '').trim() ? 'Q' + (i + 1) + ': ' + String(s).trim() : '').filter(Boolean).join('\n')
-          : String(existing.answer || '').trim();
-        const snippet = preview.length > 260 ? preview.slice(0, 260) + '…' : preview;
-        const writtenInfo = kind === 'w_q15'
-          ? `đã viết <b>${st.answeredCount}/5</b> câu (<b>${st.words}</b> từ)`
-          : `đã viết <b>${st.words}</b> từ`;
-        view.innerHTML = page(`${taskHead(info, existing.item)}
-          <div class="card card-pad write-resume-card">
-            <div class="row" style="margin-bottom:8px">
-              <span class="badge warn">${I('pen-line')}Bài đang viết dở</span>
-              <span class="spacer"></span>
-              <span class="timer ${st.leftMs < 60000 ? 'low' : ''}" id="wdAskTm">${I('timer')}${fmtTime(st.leftMs)}</span>
-            </div>
-            <h2 style="margin:0 0 6px">Làm tiếp bài đang viết?</h2>
-            <p class="small muted" style="margin:0 0 12px">Bắt đầu lúc <b>${fmtDate(st.startedAt)}</b> · ${writtenInfo}${st.topic ? ' · ' + esc(st.topic) : ''}. Đồng hồ vẫn tính theo giờ thật như thi thật; nếu hết giờ bản nháp sẽ được nộp ngay để chấm.</p>
-            ${snippet ? `<div class="answer-box" style="margin:0 0 14px">${nl2br(snippet)}</div>` : ''}
-            <div class="row">
-              <button class="btn primary" data-act="resume-draft">${I('play')}Làm tiếp bài đang viết</button>
-              <button class="btn" data-act="discard-draft">${I('shuffle')}Bỏ nháp, lấy đề mới</button>
-              <a class="btn ghost" href="#/writing">Về Writing</a>
-            </div>
-          </div>`, 'narrow');
-        let resolved = false;
-        const promptTk = every(500, () => {
-          if (resolved) return;
-          const curSt = C.writeDraftStatus(S.writeDraft && S.writeDraft[kind], Date.now());
-          if (!curSt.exists) { resolved = true; clearInterval(promptTk); return; }
-          const el = $('#wdAskTm');
-          if (el) { el.innerHTML = I('timer') + fmtTime(curSt.leftMs); el.classList.toggle('low', curSt.leftMs < 60000); }
-          if (curSt.expired) {
-            resolved = true;
-            clearInterval(promptTk);
-            launchWriting(existing.item, existing);
-          }
-        });
-        view.onclick = e => {
-          const b = e.target.closest('[data-act]');
-          if (!b || resolved) return;
-          if (b.dataset.act === 'resume-draft') {
-            resolved = true;
-            clearInterval(promptTk);
-            launchWriting(existing.item, existing);
-          } else if (b.dataset.act === 'discard-draft') {
-            if (st.words >= 5 && !confirm('Xóa bản nháp ' + st.words + ' từ này để lấy đề mới?')) return;
-            resolved = true;
-            clearInterval(promptTk);
-            S.writeDraft = C.writeDraftClear(S.writeDraft, kind);
-            save(true);
-            loadFreshTask();
-          }
-        };
-        return;
-      }
-    }
-
-    loadFreshTask();
-  }
-
-  function runWriting(kind, item, resumeDraft) {
-    const info = TASK_INFO[kind];
-    const minutes = (resumeDraft && Number(resumeDraft.minutes)) || info.minutes;
-    let started = resumeDraft ? Number(resumeDraft.startedAt) : 0;
-    let endAt = started ? started + minutes * 60000 : 0;
-    let answerDraft = resumeDraft ? String(resumeDraft.answer || '') : '';
-    let submitted = false;
-    let draftTimer = null;
-    let clockStarted = false;
-
-    function persistDraft(immediate) {
-      if (!started || submitted) return;
-      clearTimeout(draftTimer); draftTimer = null;
-      const ta = $('#ans');
-      if (ta) answerDraft = ta.value;
-      const now = Date.now();
-      const base = (S.writeDraft && S.writeDraft[kind]) || C.writeDraftCreate(kind, item, { startedAt: started, minutes, answer: answerDraft, now });
-      S.writeDraft = C.writeDraftSet(S.writeDraft, kind, C.writeDraftUpdate(base, answerDraft, now));
-      save(!!immediate);
-    }
-
-    function scheduleDraftSave() {
-      if (!started || submitted) return;
-      clearTimeout(draftTimer);
-      draftTimer = setTimeout(() => {
-        draftTimer = null;
-        persistDraft(false);
-        const dn = $('#draftNote');
-        if (dn) dn.textContent = 'Đã lưu nháp lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · rời trang đồng hồ vẫn chạy.';
-      }, 1000);
-    }
-
-    onBeforeFlush(() => {
-      if (started && !submitted && draftTimer) persistDraft(false);
-    });
-    onCleanup(() => {
-      if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
-      if (started && !submitted) persistDraft(false);
-    });
-
-    function render() {
-      const left = started ? Math.max(0, endAt - Date.now()) : minutes * 60000;
-      view.innerHTML = page(`${taskHead(info, item)}
-        <div class="write-layout">
-          <div class="card card-pad task-box">${taskHtml(kind, item)}</div>
-          <div class="card card-pad write-box">
-            <div class="row"><span class="timer ${started && left < 60000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(left)}</span><span class="pill">Số từ <b id="wc">${C.countWords(answerDraft)}</b></span><span class="spacer"></span>${started ? '' : `<button class="btn ghost sm" data-act="drop-item" title="Bỏ đề AI lỗi thời/chưa ổn này và lấy đề khác ngay">${I('trash-2')}Bỏ câu này</button><button class="btn ghost sm" data-act="other">${I('shuffle')}Đổi đề</button>`}</div>
-            <textarea class="input essay" id="ans" placeholder="${started ? 'Viết bài ở đây…' : 'Bấm Bắt đầu để tính giờ'}" ${started ? '' : 'disabled'} spellcheck="false">${esc(answerDraft)}</textarea>
-            <div class="row">${started ? `<button class="btn primary" data-act="submit">${I('send')}Nộp bài</button><span class="small muted" id="draftNote">${resumeDraft ? 'Đã khôi phục bài đang viết · tự lưu nháp mỗi 1 giây.' : 'Như thi thật: không có kiểm tra chính tả · tự lưu nháp mỗi 1 giây.'}</span>` : `<button class="btn primary" data-act="start">${I('play')}Bắt đầu (${minutes} phút)</button>`}</div>
-          </div>
-        </div>`);
-    }
-
-    function submit(auto) {
-      if (submitted) return;
-      const ta = $('#ans');
-      const answer = ta ? ta.value : answerDraft;
-      if (!auto && C.countWords(answer) < 5) return toast('Viết thêm chút nữa rồi hãy nộp nhé', 'bad');
-      submitted = true;
-      clearTimeout(draftTimer); draftTimer = null;
-      const now = Date.now();
-      const st = C.writeDraftStatus({ kind, item, answer, startedAt: started || now, minutes }, now);
-      S.writeDraft = C.writeDraftClear(S.writeDraft, kind);
-      const att = { id: uid(), t: now, kind, topic: item.topic, item, answer, seconds: Math.max(1, st.elapsedSec || Math.round((now - started) / 1000)), result: null };
-      S.attempts.push(att);
-      save(true);
-      gain(kind === 'w_email' ? C.XP.writing_email : C.XP.writing_essay, 'nộp bài ' + info.short);
-      progress('writing', 1);
-      toeicReviewProgress(att);
-      gradeAttempt(att);
-    }
-
-    function startClock() {
-      if (clockStarted) return;
-      clockStarted = true;
-      every(500, () => {
-        if (submitted || !started) return;
-        const left = endAt - Date.now();
-        const tm = $('#tm');
-        if (tm) { tm.innerHTML = I('timer') + fmtTime(left); tm.classList.toggle('low', left < 60000); }
-        if (left <= 0) { toast('Hết giờ! Bài được nộp tự động.', 'quest'); submit(true); }
-      });
-    }
-
-    view.oninput = e => {
-      if (e.target.id === 'ans') {
-        answerDraft = e.target.value;
-        const wc = $('#wc');
-        if (wc) wc.textContent = C.countWords(answerDraft);
-        scheduleDraftSave();
-      }
-    };
-    view.onclick = async e => {
-      const b = e.target.closest('[data-act]');
-      if (!b) return;
-      const act = b.dataset.act;
-      if (act === 'other') return route();
-      if (act === 'drop-item') {
-        if (started) return;
-        b.disabled = true;
-        await dropBufferItem(kind, item);
-        toast('Đã bỏ đề này, đang lấy đề khác…');
-        return route();
-      }
-      if (act === 'start') {
-        started = Date.now();
-        endAt = started + minutes * 60000;
-        S.writeDraft = C.writeDraftSet(S.writeDraft, kind, C.writeDraftCreate(kind, item, { startedAt: started, minutes, answer: '', now: started }));
-        save();
-        render();
-        const ta = $('#ans');
-        if (ta) ta.focus();
-        startClock();
-      }
-      if (act === 'submit' && confirm('Nộp bài để AI chấm?')) submit(false);
-    };
-
-    if (resumeDraft) {
-      const st = C.writeDraftStatus(resumeDraft, Date.now());
-      if (st.expired) {
-        toast('Đã hết giờ làm bài! Bản nháp được nộp tự động để chấm.', 'quest');
-        submit(true);
-        return;
-      }
-      render();
-      const ta = $('#ans');
-      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
-      startClock();
-    } else {
-      render();
-    }
-  }
-
-  function renderWq15CardHtml(q, idx, ansText, started) {
-    const chk = C.checkWordPair(ansText, q.words);
-    const hasText = String(ansText || '').trim().length > 0;
-    const badgeCls = !hasText ? 'soft' : chk.ok ? 'ok' : 'warn';
-    const badgeTxt = !hasText ? 'Chưa viết' : chk.ok ? 'Đủ 2 từ' : 'Thiếu: ' + chk.missing.join(', ');
-    return `<div class="card card-pad wq15-card" data-wq-card="${idx}">
-      <div class="row" style="margin-bottom:8px">
-        <b>Câu ${idx + 1} (Q${idx + 1})</b>
-        <span class="spacer"></span>
-        <span class="badge ${badgeCls}" data-wq-st="${idx}">${esc(badgeTxt)}</span>
-      </div>
-      <div class="wq15-body">
-        <div class="wq15-img">${renderToeicImage(q, { compact: true })}</div>
-        <div class="wq15-right">
-          <div class="wq15-words" data-wq-words="${idx}">
-            <span class="small muted">2 từ bắt buộc:</span>
-            ${(chk.results || []).map((r, wi) => `<span class="wq15-word ${r.found ? 'hit' : ''}" data-wq-w="${idx}-${wi}">${r.found ? I('check') : ''}${esc(r.word)}</span>`).join('')}
-          </div>
-          <textarea class="input wq15-input" data-wq="${idx}" rows="3" spellcheck="false" placeholder="Viết MỘT câu mô tả ảnh, dùng cả 2 từ bắt buộc (được đổi dạng từ, thứ tự tùy ý)…" ${started ? '' : 'disabled'}>${esc(ansText)}</textarea>
-          <div class="small muted">Gợi ý: viết câu trọn vẹn (chủ ngữ + động từ), kết thúc bằng dấu chấm.</div>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  function updateWq15CardUI(idx, q, text, answers) {
-    const chk = C.checkWordPair(text, q.words);
-    const hasText = String(text || '').trim().length > 0;
-    const stEl = $(`[data-wq-st="${idx}"]`);
-    if (stEl) {
-      stEl.className = 'badge ' + (!hasText ? 'soft' : chk.ok ? 'ok' : 'warn');
-      stEl.textContent = !hasText ? 'Chưa viết' : chk.ok ? 'Đủ 2 từ' : 'Thiếu: ' + chk.missing.join(', ');
-    }
-    (chk.results || []).forEach((r, wi) => {
-      const wEl = $(`[data-wq-w="${idx}-${wi}"]`);
-      if (wEl) {
-        wEl.classList.toggle('hit', !!r.found);
-        wEl.innerHTML = (r.found ? I('check') : '') + esc(r.word);
-      }
-    });
-    const doneEl = $('#wqDone');
-    if (doneEl) doneEl.textContent = answers.filter(s => String(s || '').trim().length > 0).length + '/' + answers.length;
-    const wcEl = $('#wc');
-    if (wcEl) wcEl.textContent = answers.reduce((a, s) => a + C.countWords(s), 0);
-  }
-
-  function renderWq15WarnHtml(chk, forceAct, forceLabel) {
-    if (!chk || chk.allOk) return '';
-    return `<div class="card card-pad wq15-warn" id="wqWarnCard">
-      <div class="row" style="margin-bottom:6px">${I('circle-alert')}<b>Kiểm tra nhanh trước khi nộp: có ${chk.warnings.length} câu chưa đủ yêu cầu</b></div>
-      <ul class="small" style="margin:4px 0 12px;padding-left:20px">
-        ${chk.warnings.map(w => `<li><b>Q${w.index + 1}:</b> ${w.empty ? 'chưa viết câu nào' : 'chưa thấy đủ từ bắt buộc (' + w.missing.map(m => '<code>' + esc(m) + '</code>').join(', ') + ')'}</li>`).join('')}
-      </ul>
-      <div class="small muted" style="margin-bottom:10px">Bạn vẫn có thể nộp bài ngay (máy kiểm gốc từ cơ bản nên đôi khi từ đổi dạng đặc biệt vẫn đúng; AI sẽ chấm chính xác).</div>
-      <div class="row">
-        <button class="btn primary" data-act="${esc(forceAct)}">${I('send')}${esc(forceLabel)}</button>
-        <button class="btn ghost" data-act="dismiss-warn">Quay lại sửa</button>
-      </div>
-    </div>`;
-  }
-
-  function runWritingQ15(item, resumeDraft) {
-    const kind = 'w_q15';
-    const info = TASK_INFO[kind];
-    const qs = (item && item.questions) || [];
-    const minutes = (resumeDraft && Number(resumeDraft.minutes)) || info.minutes || 8;
-    let started = resumeDraft ? Number(resumeDraft.startedAt) : 0;
-    let endAt = started ? started + minutes * 60000 : 0;
-    let answers = qs.map((_, i) => (resumeDraft && Array.isArray(resumeDraft.answer) ? String(resumeDraft.answer[i] || '') : ''));
-    let submitted = false;
-    let draftTimer = null;
-    let clockStarted = false;
-
-    function syncAnswersFromDom() {
-      $$('[data-wq]').forEach(el => {
-        const idx = Number(el.dataset.wq);
-        if (idx >= 0 && idx < answers.length) answers[idx] = el.value;
-      });
-    }
-    function persistDraft(immediate) {
-      if (!started || submitted) return;
-      clearTimeout(draftTimer); draftTimer = null;
-      syncAnswersFromDom();
-      const now = Date.now();
-      const base = (S.writeDraft && S.writeDraft[kind]) || C.writeDraftCreate(kind, item, { startedAt: started, minutes, answer: answers.slice(), now });
-      S.writeDraft = C.writeDraftSet(S.writeDraft, kind, C.writeDraftUpdate(base, answers.slice(), now));
-      save(!!immediate);
-    }
-    function scheduleDraftSave() {
-      if (!started || submitted) return;
-      clearTimeout(draftTimer);
-      draftTimer = setTimeout(() => {
-        draftTimer = null;
-        persistDraft(false);
-        const dn = $('#draftNote');
-        if (dn) dn.textContent = 'Đã lưu nháp lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · rời trang đồng hồ vẫn chạy.';
-      }, 1000);
-    }
-
-    onBeforeFlush(() => { if (started && !submitted && draftTimer) persistDraft(false); });
-    onCleanup(() => {
-      if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
-      if (started && !submitted) persistDraft(false);
-    });
-    onContentUpdated((knd, oid, updated) => {
-      if (knd !== 'image' || !updated) return;
-      qs.forEach(q => {
-        if (q && q.id === oid) {
-          q.desc_en = updated.desc_en;
-        }
-      });
-      return true;
-    });
-
-    function render() {
-      if (!started) {
-        view.innerHTML = page(`${taskHead(info, item)}
-          <div class="card card-pad">
-            <div class="directions"><b>Format TOEIC Writing Q1–5:</b> Bạn sẽ xem <b>5 ảnh</b>, mỗi ảnh kèm <b>2 từ (hoặc cụm từ) bắt buộc</b>. Viết <b>MỘT câu</b> mô tả mỗi ảnh và dùng cả 2 từ đó (được đổi dạng từ như số nhiều/chia thì, thứ tự tùy ý). Tổng thời gian cho cả 5 câu là <b>${minutes} phút</b>.</div>
-            <p class="small muted" style="margin:0 0 14px">Bộ 5 ảnh đã được chọn sẵn từ kho ảnh CC0 trên máy. Bấm <b>Bắt đầu</b> để mở 5 ảnh và chạy đồng hồ 8 phút (tự lưu nháp theo giờ thật).</p>
-            <div class="row">
-              <button class="btn primary" data-act="start">${I('play')}Bắt đầu (${minutes} phút)</button>
-              <button class="btn ghost" data-act="other">${I('shuffle')}Đổi bộ 5 ảnh khác</button>
-            </div>
-          </div>`, 'narrow');
-        return;
-      }
-      const left = Math.max(0, endAt - Date.now());
-      const answeredCount = answers.filter(s => String(s || '').trim().length > 0).length;
-      const totalWords = answers.reduce((a, s) => a + C.countWords(s), 0);
-      view.innerHTML = page(`${taskHead(info, item)}
-        <div class="card card-pad wq15-toolbar">
-          <div class="row">
-            <span class="timer ${left < 60000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(left)}</span>
-            <span class="pill">Đã viết <b id="wqDone">${answeredCount}/${qs.length}</b></span>
-            <span class="pill hide-sm">Số từ <b id="wc">${totalWords}</b></span>
-            <span class="spacer"></span>
-            <button class="btn primary" data-act="submit">${I('send')}Nộp bài</button>
-          </div>
-          <div class="small muted" id="draftNote" style="margin-top:6px">${resumeDraft ? 'Đã khôi phục bản nháp · tự lưu mỗi 1 giây, rời trang đồng hồ vẫn chạy.' : 'Không có kiểm tra chính tả như thi thật · tự lưu nháp mỗi 1 giây.'}</div>
-        </div>
-        <div id="wqWarnSlot"></div>
-        <div class="wq15-list">${qs.map((q, i) => renderWq15CardHtml(q, i, answers[i], true)).join('')}</div>
-        <div class="row" style="margin-top:14px">
-          <button class="btn primary" data-act="submit">${I('send')}Nộp cả 5 câu để AI chấm</button>
-        </div>`);
-    }
-
-    function submit(auto) {
-      if (submitted) return;
-      syncAnswersFromDom();
-      if (!auto && !answers.some(s => String(s || '').trim())) {
-        return toast('Hãy viết ít nhất một câu trước khi nộp nhé', 'bad');
-      }
-      submitted = true;
-      clearTimeout(draftTimer); draftTimer = null;
-      const now = Date.now();
-      const st = C.writeDraftStatus({ kind, item, answer: answers.slice(), startedAt: started || now, minutes }, now);
-      S.writeDraft = C.writeDraftClear(S.writeDraft, kind);
-      const att = {
-        id: uid(),
-        t: now,
-        kind,
-        topic: item.topic,
-        item,
-        answer: answers.slice(),
-        seconds: Math.max(1, st.elapsedSec || Math.round((now - started) / 1000)),
-        result: null,
-      };
-      S.attempts.push(att);
-      save(true);
-      gain(C.XP.writing_q15, 'nộp bài ' + info.short);
-      progress('writing', 1);
-      toeicReviewProgress(att);
-      gradeAttempt(att);
-    }
-
-    function startClock() {
-      if (clockStarted) return;
-      clockStarted = true;
-      every(500, () => {
-        if (submitted || !started) return;
-        const left = endAt - Date.now();
-        const tm = $('#tm');
-        if (tm) { tm.innerHTML = I('timer') + fmtTime(left); tm.classList.toggle('low', left < 60000); }
-        if (left <= 0) { toast('Hết 8 phút! Bài Writing Q1–5 được nộp tự động.', 'quest'); submit(true); }
-      });
-    }
-
-    view.oninput = e => {
-      const ta = e.target.closest('[data-wq]');
-      if (!ta) return;
-      const idx = Number(ta.dataset.wq);
-      if (idx >= 0 && idx < qs.length) {
-        answers[idx] = ta.value;
-        updateWq15CardUI(idx, qs[idx], ta.value, answers);
-        const slot = $('#wqWarnSlot');
-        if (slot && slot.innerHTML) slot.innerHTML = '';
-        scheduleDraftSave();
-      }
-    };
-    view.onclick = e => {
-      const b = e.target.closest('[data-act]');
-      if (!b) return;
-      const act = b.dataset.act;
-      if (act === 'other') return route();
-      if (act === 'start') {
-        started = Date.now();
-        endAt = started + minutes * 60000;
-        S.writeDraft = C.writeDraftSet(S.writeDraft, kind, C.writeDraftCreate(kind, item, { startedAt: started, minutes, answer: answers.slice(), now: started }));
-        save();
-        render();
-        const firstTa = $('[data-wq="0"]');
-        if (firstTa) firstTa.focus();
-        startClock();
-        return;
-      }
-      if (act === 'dismiss-warn') {
-        const slot = $('#wqWarnSlot');
-        if (slot) slot.innerHTML = '';
-        return;
-      }
-      if (act === 'force-submit') return submit(false);
-      if (act === 'submit') {
-        syncAnswersFromDom();
-        if (!answers.some(s => String(s || '').trim())) return toast('Hãy viết ít nhất một câu trước khi nộp nhé', 'bad');
-        const chk = C.checkWritingQ15(answers, qs);
-        if (!chk.allOk) {
-          const slot = $('#wqWarnSlot');
-          if (slot) {
-            slot.innerHTML = renderWq15WarnHtml(chk, 'force-submit', 'Vẫn nộp bài để chấm');
-            slot.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-          return;
-        }
-        if (confirm('Nộp cả 5 câu để AI chấm?')) submit(false);
-      }
-    };
-
-    if (resumeDraft) {
-      const st = C.writeDraftStatus(resumeDraft, Date.now());
-      if (st.expired) {
-        toast('Đã hết giờ làm bài! Bản nháp được nộp tự động để chấm.', 'quest');
-        submit(true);
-        return;
-      }
-      render();
-      startClock();
-    } else {
-      render();
-    }
-  }
-
-  // ---------------- Paraphrasing trong mục Writing (#/writing/paraphrase, đợt R) ----------------
+  // ---------------- Paraphrasing trong mục Writing (#/ielts/paraphrase, đợt R) ----------------
   function viewParaphrase(initialTechParam) {
     S.paraphrase = S.paraphrase && typeof S.paraphrase === 'object' ? S.paraphrase : {};
     S.paraphraseLog = Array.isArray(S.paraphraseLog) ? S.paraphraseLog : [];
@@ -9365,8 +9164,8 @@
     }
 
     function sourceLabelFor(techId) {
-      if (techId === 'q8-mo-bai') return 'Đề bài luận TOEIC Writing Q8 (viết lại thành 1–2 câu mở bài nêu rõ quan điểm)';
-      if (techId === 'q11-nhac-lai') return 'Câu hỏi TOEIC Speaking Q11 (nhắc lại bằng lời của mình và mở đầu lập trường)';
+      if (techId === 'q8-mo-bai') return 'Đề bài luận IELTS Writing Task 2 (viết lại thành 1–2 câu mở bài nêu rõ quan điểm)';
+      if (techId === 'q11-nhac-lai') return 'Câu hỏi IELTS Speaking (nhắc lại bằng lời của mình và mở đầu lập trường)';
       return 'Câu nguồn cần viết lại';
     }
 
@@ -9499,7 +9298,6 @@
           S.paraphraseLog = rec.paraphraseLog;
           srsTransition = { prevBox, nextBox: rec.srs.box, due: rec.srs.due };
           save();
-          // Cộng XP như bài Writing khác; KHÔNG gọi progress('writing') để không lẫn tiến độ đề TOEIC.
           gain(r.ok ? C.XP.paraphrase_ok : C.XP.paraphrase_try, 'Paraphrase · ' + curTech.vi);
           if (r.ok) beepShort();
         }
@@ -9546,7 +9344,7 @@
         const reply = await runAI('grammar_discuss', {
           topic: {
             title: 'Paraphrase · ' + curTech.vi + ' — ' + item.source,
-            group: 'Paraphrase (TOEIC Writing & Speaking)',
+            group: 'Paraphrase (IELTS Writing & Speaking)',
             rule: curTech.rule_vi,
             example: curTech.example.from + ' → ' + curTech.example.to,
             note: 'Câu nguồn: ' + item.source,
@@ -9607,7 +9405,7 @@
         empty: 'Chưa có kỹ thuật nào cần ôn. Khi một kỹ thuật đến hạn hoặc chưa đạt, nó sẽ hiện ở đây.',
         boxes,
         items: revList.map(x => ({
-          href: '#/writing/paraphrase?tech=' + encodeURIComponent(x.tech.id) + '&on=1',
+          href: '#/ielts/paraphrase?tech=' + encodeURIComponent(x.tech.id) + '&on=1',
           title: x.tech.vi,
           sub: 'Lần gần nhất ' + x.srs.last + '/5 · ' + (x.srs.due <= k ? 'đến hạn' : 'ôn lại ' + viDate(x.srs.due)) + ' · luyện câu mới',
           reason: x.reason,
@@ -9675,15 +9473,15 @@
 
       view.innerHTML = page(`
         <div class="game-head">
-          <a class="btn ghost sm" href="#/writing">${I('chevron-left')}Writing</a>
+          <a class="btn ghost sm" href="#/ielts/writing">${I('chevron-left')}Writing</a>
           <b>Paraphrase (viết lại câu)</b>
           <span class="spacer"></span>
           <span class="pill hide-sm">7 kỹ thuật</span>
         </div>
         <div class="card card-pad para-hero">
-          <div class="eyebrow">${I('shuffle')}TOEIC Writing Q1–8 &amp; Speaking Q11</div>
+          <div class="eyebrow">${I('shuffle')}IELTS Writing &amp; Speaking</div>
           <h2 style="margin:0 0 6px">Luyện viết lại câu bằng lời của mình</h2>
-          <p class="small muted" style="margin:0 0 12px">Luyện 7 kỹ thuật diễn đạt lại câu (đồng nghĩa, đổi từ loại, chủ động/bị động, liên từ/giới từ, gộp/tách câu, mở bài Q8, nhắc câu hỏi Q11). AI (model mạnh) chấm công bằng theo 4 tiêu chí: giữ nghĩa, ngữ pháp, đổi đủ cấu trúc và tự nhiên.</p>
+          <p class="small muted" style="margin:0 0 12px">Luyện 7 kỹ thuật diễn đạt lại câu (đồng nghĩa, đổi từ loại, chủ động/bị động, liên từ/giới từ, gộp/tách câu, mở bài Task 2, nhắc câu hỏi Speaking). AI (model mạnh) chấm công bằng theo 4 tiêu chí: giữ nghĩa, ngữ pháp, đổi đủ cấu trúc và tự nhiên.</p>
           <div class="row para-hero-acts">
             <button type="button" class="btn primary" data-act="pick-next">${I('play')}Luyện tiếp</button>
             <span class="small muted">Tự chọn tiếp: <b>${esc(nextTech.vi)}</b></span>
@@ -9801,7 +9599,7 @@
           : '';
         const dueNote = srsTransition && srsTransition.due ? ` · ôn lại ${viDate(srsTransition.due)}` : '';
         const pChips = res.ok
-          ? ['Câu của mình đã tự nhiên bằng câu mẫu chưa?', 'Có cách đổi cấu trúc nào hay hơn nữa?', 'Áp dụng cách này vào Writing Q8 / Speaking Q11 thế nào?']
+          ? ['Câu của mình đã tự nhiên bằng câu mẫu chưa?', 'Có cách đổi cấu trúc nào hay hơn nữa?', 'Áp dụng cách này vào Writing Task 2 / Speaking thế nào?']
           : ['Chỗ nào trong câu mình chưa đổi đủ?', 'Vì sao bản sửa lại viết như vậy?', 'Cho thêm 1 ví dụ tương tự kỹ thuật này'];
         const discussHtml = dOpen
           ? renderSentenceDiscussBox({
@@ -9926,8 +9724,8 @@
       if (act === 'back-home') {
         stopTimers();
         reqSeq++;
-        if (location.hash !== '#/writing/paraphrase') {
-          location.hash = '#/writing/paraphrase';
+        if (location.hash !== '#/ielts/paraphrase') {
+          location.hash = '#/ielts/paraphrase';
         } else {
           phase = 'home';
           render();
@@ -10014,1656 +9812,16 @@
     }
   }
 
-  // Các bước của một bài Speaking. say: số lần máy đọc câu hỏi (0 = không đọc). hidden: câu hỏi chỉ nghe, không hiện chữ.
-  function speakSteps(kind, item) {
-    if (kind === 's_q11') return [{ question: item.question, prep: 45, seconds: 60, say: 1 }];
-    if (kind === 's_q12') return [{ question: 'Read the text aloud.', prep: 45, seconds: 45, say: 0 }];
-    if (kind === 's_q34') {
-      return ((item && item.images) || []).map((img, i) => ({
-        question: 'Describe picture Q' + (i + 3) + ' in as much detail as possible.',
-        prep: 45,
-        seconds: 30,
-        say: 0,
-        image: img,
-        desc_en: img.desc_en || '',
-      }));
-    }
-    if (kind === 's_q810') return item.questions.map((q, i) => ({ question: q, prep: 3, seconds: i === 2 ? 30 : 15, say: i === 2 ? 2 : 1, hidden: true }));
-    return item.questions.map((q, i) => ({ question: q, prep: 3, seconds: i === 2 ? 30 : 15, say: 1 }));
-  }
-  const READY_NOTE = {
-    s_q11: 'Máy đọc đề, sau đó bạn có 45 giây chuẩn bị và 60 giây để nói.',
-    s_q57: 'Máy đọc phần giới thiệu rồi đọc từng câu. Mỗi câu chuẩn bị 3 giây, sau đó nói 15, 15 và 30 giây.',
-    s_q12: 'Bấm Bắt đầu thì đoạn văn hiện ra. Bạn có 45 giây đọc thầm để chuẩn bị, nghe tiếng bíp thì đọc to trong 45 giây. Máy không đọc mẫu.',
-    s_q34: 'Bấm Bắt đầu thì ảnh Q3 rồi Q4 lần lượt hiện ra. Mỗi ảnh chuẩn bị 45 giây rồi nói mô tả trong 30 giây. Ảnh hiện suốt lúc chuẩn bị và lúc nói.',
-    s_q810: 'Bấm Bắt đầu thì bảng thông tin hiện ra, bạn có 45 giây để đọc. Sau đó người gọi hỏi 3 câu. Câu hỏi chỉ được đọc, không hiện chữ (Q10 đọc 2 lần) như thi thật, nên bật loa hoặc đeo tai nghe. Mỗi câu chuẩn bị 3 giây, trả lời 15, 15 và 30 giây. Bảng thông tin vẫn hiện trong lúc trả lời.',
-  };
   function blobToBase64(blob) {
     return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
   }
-  // Gửi file ghi âm lên server (data/user/recordings). Chạy nền, không chặn việc chấm bài.
-  async function uploadRecordings(attemptId, blobs) {
-    let failed = 0;
-    for (let i = 0; i < blobs.length; i++) {
-      const b = blobs[i];
-      if (!b || !b.size) continue;
-      if (b.size > 3 * 1024 * 1024) { failed++; continue; }
-      try {
-        await api('/recording', 'POST', { attemptId, i, data: await blobToBase64(b) });
-        const a = S.attempts.find(x => x.id === attemptId);
-        if (a) { a.rec = a.rec || []; a.rec[i] = true; save(); }
-      } catch (e) { failed++; }
-    }
-    if (failed) toast('Không lưu được ' + failed + ' file ghi âm. Bài vẫn được chấm bình thường.', 'bad');
-  }
-  async function uploadMockRecording(attemptId, partIdx, blob) {
-    if (!blob || !blob.size || blob.size > 3 * 1024 * 1024) return;
-    try {
-      await api('/recording', 'POST', { attemptId, i: partIdx, data: await blobToBase64(blob) });
-      let changed = false;
-      if (S.mockActive && Array.isArray(S.mockActive.sections)) {
-        const sec = S.mockActive.sections.find(s => s.attemptId === attemptId);
-        if (sec) { sec.rec = sec.rec || []; sec.rec[partIdx] = true; changed = true; }
-      }
-      const att = S.attempts.find(x => x.id === attemptId);
-      if (att) { att.rec = att.rec || []; att.rec[partIdx] = true; changed = true; }
-      if (changed) save();
-    } catch (e) { /* bỏ qua lỗi lưu audio nền */ }
-  }
-
-  function runSpeaking(kind, item) {
-    const info = TASK_INFO[kind];
-    const canSay = !!window.speechSynthesis;
-    const steps = speakSteps(kind, item);
-    const parts = steps.map(s => {
-      const p = { question: s.question, seconds: s.seconds, transcript: '' };
-      if (s.desc_en) p.desc_en = s.desc_en;
-      return p;
-    });
-    const audio = [], blobs = [];
-    let recorder = null, phase = 'ready', stepI = 0, phaseEnd = 0, skipNow = false, dead = false, sayN = 0, stopMeter = () => {}, daHoiKhongKhop = false;
-    // Chỉ máy nghe lại (Gemini, lỗi thì Whisper) chuyển bản ghi thành chữ (không dùng nhận dạng của trình duyệt). Mỗi phần chạy nền ngay khi nói xong phần đó.
-    // whisper: 'cho' | 'xong' | 'loi' | '' (máy chưa có Whisper). gen tăng khi Làm lại để bỏ kết quả của lượt cũ về muộn.
-    const whisperJobs = [];
-    let gen = 0;
-    function startWhisper(i, blob) {
-      const g = gen;
-      parts[i].whisper = 'cho';
-      whisperJobs[i] = whisperTranscribe(blob, kind).then(res => {
-        if (g !== gen) return;
-        if (!res) { parts[i].whisper = ''; return; }
-        parts[i].whisperText = res.text;
-        if (!parts[i].userEdited) parts[i].transcript = res.text;
-        parts[i].speech = res.speech;
-        parts[i].words = kind === 's_q12' ? res.words : undefined;
-        parts[i].asr = res.engine;
-        parts[i].asrFallback = res.fallback;
-        parts[i].whisper = 'xong';
-      }).catch(e => { if (g === gen) { parts[i].whisper = 'loi'; parts[i].whisperErr = e.message; } })
-        .then(() => { if (g === gen && !dead && phase === 'review') updateReviewPart(i); });
-    }
-    const typeNote = kind === 's_q12' ? 'gõ lại những gì bạn đã đọc' : 'gõ lại ý bạn đã nói';
-    const whisperLine = i => {
-      const p = parts[i];
-      const ten = asrTen(p.asr);
-      const luiVe = p.asrFallback ? ` (Gemini lỗi: ${esc(String(p.asrFallback).slice(0, 120))}, đã dùng Whisper)` : '';
-      if (p.whisper === 'cho') return `<div class="wsp-line" data-wst="${i}"><span class="spinner sm"></span>${ten} đang nghe lại bản ghi… ${ten === 'Gemini' ? 'thường mất 10–30 giây.' : 'thường mất gần bằng thời gian bạn nói.'}</div>`;
-      if (p.whisper === 'xong' && !p.whisperText) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}${ten} không nghe ra chữ nào${luiVe}. Nghe lại bản ghi để kiểm tra micro, hoặc ${typeNote}.</div>`;
-      // Đọc to: bản chữ gần như không khớp đoạn văn và phần lớn chữ không có trong bài: máy không nghe ra hoặc tự bịa
-      const kk = kind === 's_q12' && p.whisper === 'xong' ? C.readingUnheard(item.text, p.whisperText) : null;
-      if (kk && kk.unheard) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Bản chữ của ${ten} gần như không khớp đoạn văn (khớp ${kk.pct}%, phần lớn chữ không có trong bài)${luiVe}: nhiều khả năng máy không nghe ra bản ghi (micro kém, tiếng nhỏ hoặc bị nghẹt) chứ không phải bạn đọc sai cả bài. Nghe lại bản ghi; nếu tiếng không rõ thì bấm "Làm lại đề này" và kiểm tra micro.</div>`;
-      if (p.whisper === 'xong' && p.speech && (p.speech.boSot || []).length) {
-        const viec = kind === 's_q12'
-          ? 'Nghe lại bản ghi xem chỗ đó bạn đọc có rõ không; AI chấm sẽ không coi đoạn này là bỏ đọc hay ngừng đọc.'
-          : 'Nghe lại bản ghi: nếu chỗ đó bạn nói rõ thì gõ bổ sung vào bản chữ (đừng thêm ý mới).';
-        return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}${ten} không nghe ra đoạn ${esc(boSotText(p.speech))} dù bản ghi có tiếng nói${luiVe}. ${viec}</div>`;
-      }
-      if (p.whisper === 'xong') return `<div class="wsp-line ${luiVe ? 'bad' : 'ok'}" data-wst="${i}">${I(luiVe ? 'circle-alert' : 'circle-check-big')}Bản chữ do ${ten} nghe lại từ bản ghi${luiVe}${p.speech ? ' · ' + esc(speechSummary(p.speech)) : ''}</div>`;
-      if (p.whisper === 'loi') return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Nghe lại bản ghi bị lỗi (${esc(p.whisperErr || '')}).<button class="btn sm ghost" data-act="wsp-retry" data-i="${i}">${I('rotate-ccw')}Thử lại</button> hoặc ${typeNote}.</div>`;
-      if (!blobs[i]) return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Không ghi được âm phần này, hãy ${typeNote}.</div>`;
-      return `<div class="wsp-line bad" data-wst="${i}">${I('circle-alert')}Không có công cụ nghe bản ghi (agy hoặc Whisper ở E:\\Whisper) nên không tự ra chữ, hãy ${typeNote}.</div>`;
-    };
-    // Server đo thấy bản ghi mất hết âm cao (micro kiểu điện thoại, thường là tai nghe Bluetooth)
-    // Gemini vẫn nghe tốt loại micro này (thử 29/11: khớp 99%) nên chỉ nhắc nhẹ; Whisper thì nghe rất kém nên cảnh báo mạnh.
-    const hepLine = i => {
-      const p = parts[i];
-      if (!(p.whisper === 'xong' && p.speech && p.speech.bangHep)) return `<div data-wsh="${i}"></div>`;
-      if (p.asr === 'gemini') return `<div class="wsp-line" data-wsh="${i}">${I('mic')}Micro đang thu kiểu cuộc gọi điện thoại (mất âm cao như s, sh, t, f). Gemini thường vẫn nghe đúng, nhưng đuôi -s, -ed có thể nghe nhầm. Nếu bản chữ sai nhiều so với lời bạn nói, thử micro laptop hoặc tai nghe có dây.</div>`;
-      return `<div class="wsp-line bad" data-wsh="${i}">${I('mic')}Bản ghi chỉ có âm trầm như cuộc gọi điện thoại, mất hết âm cao (s, sh, t, f), thường do micro tai nghe Bluetooth. Whisper nghe loại này rất kém: đổi sang micro laptop hoặc tai nghe có dây rồi làm lại, hoặc chọn Gemini trong Cài đặt.</div>`;
-    };
-    function updateReviewPart(i) {
-      const line = view.querySelector('[data-wst="' + i + '"]');
-      if (line) line.outerHTML = whisperLine(i);
-      const hep = view.querySelector('[data-wsh="' + i + '"]');
-      if (hep) hep.outerHTML = hepLine(i);
-      const ta = view.querySelector('[data-tr="' + i + '"]');
-      if (ta) {
-        ta.disabled = parts[i].whisper === 'cho';
-        if (!parts[i].userEdited) ta.value = parts[i].transcript;
-      }
-    }
-    onCleanup(() => { dead = true; stopMeter(); if (recorder) recorder.close(); });
-    onContentUpdated((knd, oid, updated) => {
-      if (knd !== 'image' || kind !== 's_q34' || !updated) return;
-      ((item && item.images) || []).forEach(im => { if (im && im.id === oid) { im.desc_en = updated.desc_en; im.word_pairs = updated.word_pairs; } });
-      steps.forEach((st, idx) => {
-        if (st && st.image && st.image.id === oid) {
-          st.image.desc_en = updated.desc_en;
-          st.desc_en = updated.desc_en;
-          if (parts[idx]) parts[idx].desc_en = updated.desc_en;
-        }
-      });
-      return true;
-    });
-    const qLabel = i => (kind === 's_q34' || kind === 's_q57' || kind === 's_q810' ? `<b>${partLabel(kind, i)}.</b> ` : '');
-    const hideQ = s => s.hidden && canSay; // không có giọng đọc thì đành hiện chữ
-    const qText = i => (hideQ(steps[i])
-      ? `<div class="prompt-text hidden-q">${qLabel(i)}<span class="muted">Câu hỏi chỉ được đọc, không hiện chữ (như thi thật).</span></div>`
-      : `<div class="prompt-text">${qLabel(i)}${esc(steps[i].question)}</div>`);
-    const picNow = () => (kind === 's_q34' && steps[stepI] && steps[stepI].image ? renderToeicImage(steps[stepI].image) : '');
-    const below = () => (kind === 's_q810' ? infoHtml(item) : '');
-    const timer = () => `<div class="bigtime" id="tm">${fmtTime(phaseEnd - Date.now())}</div>`;
-    function render() {
-      let body = '';
-      if (phase === 'ready' || phase === 'starting') {
-        const showTask = kind === 's_q11' || kind === 's_q57';
-        const dropBtn = !info.local && phase === 'ready'
-          ? `<button class="btn ghost" data-act="drop-item" title="Bỏ đề AI lỗi thời/chưa ổn này và lấy đề khác ngay">${I('trash-2')}Bỏ câu này</button>`
-          : '';
-        body = `<div class="card card-pad">${showTask ? taskHtml(kind, item) : ''}<p class="small muted">${READY_NOTE[kind]} Nói vào micro; nói xong, ${asrTen()} nghe lại bản ghi và chép thành chữ. Nhớ bấm Cho phép khi trình duyệt hỏi micro.</p><div class="row"><button class="btn primary" data-act="begin" ${phase === 'starting' ? 'disabled' : ''}>${I('play')}Bắt đầu</button>${dropBtn}<button class="btn ghost" data-act="other">${I('shuffle')}Đổi đề</button></div></div>`;
-      } else if (phase === 'info') body = `<div class="card card-pad stage"><div class="stage-label">Đọc thông tin, câu hỏi bắt đầu sau</div>${timer()}${infoHtml(item)}</div>`;
-      else if (phase === 'intro') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${kind === 's_q810' ? 'Đang nghe người gọi…' : 'Đang đọc giới thiệu…'}</div>${kind === 's_q810' ? (canSay ? '' : `<div class="directions">${esc(item.caller)}</div>`) + infoHtml(item) : `<div class="directions">${esc(item.intro)}</div>`}</div>`;
-      else if (phase === 'listen') body = `<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${sayN > 1 ? 'Đọc lại câu hỏi lần 2…' : 'Đang đọc câu hỏi…'}</div>${qText(stepI)}${below()}</div>`;
-      else if (phase === 'prep') body = `<div class="card card-pad stage"><div class="stage-label">${kind === 's_q12' ? 'Chuẩn bị: đọc thầm đoạn văn' : kind === 's_q34' ? 'Chuẩn bị mô tả tranh (' + partLabel(kind, stepI) + ')' : 'Chuẩn bị'}</div>${kind === 's_q12' ? `<div class="read-passage">${nl2br(item.text)}</div>` : qText(stepI)}${picNow()}${timer()}${below()}</div>`;
-      else if (phase === 'speak') body = `<div class="card card-pad stage speaking"><div class="stage-label"><span class="recdot"></span>${kind === 's_q12' ? 'Đang ghi âm, đọc to đi!' : kind === 's_q34' ? 'Đang ghi âm, mô tả bức tranh này đi! (' + partLabel(kind, stepI) + ')' : 'Đang ghi âm, nói đi!'}</div>${kind === 's_q12' ? `<div class="read-passage">${nl2br(item.text)}</div>` : qText(stepI)}${picNow()}${timer()}${micMeterHtml(recorder)}<button class="btn sm ghost" data-act="done-now">Nói xong rồi</button>${below()}</div>`;
-      else if (phase === 'review') {
-        const note = kind === 's_q12'
-          ? 'Đừng sửa bản chữ cho giống đoạn văn: chỗ máy nghe sai thường là chỗ bạn đọc chưa rõ, AI cần thấy đúng như vậy. Chỉ gõ khi máy không nhận được gì.'
-          : 'Máy có thể nghe nhầm vài chữ. Sửa những chỗ máy nghe nhầm (đừng thêm ý mới), rồi bấm Chấm bài.';
-        body = `<div class="card card-pad"><h3 style="margin-top:0">Xem lại trước khi chấm</h3><p class="small muted">${note}</p>${steps.map((st, i) => `<div class="review-part"><div class="small">${kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : qLabel(i) + esc(st.question)}</div>${st.image ? renderToeicImage(st.image, { compact: true }) : ''}${audio[i] ? `<audio controls src="${audio[i]}"></audio>` : ''}${whisperLine(i)}${hepLine(i)}<textarea class="input" data-tr="${i}" rows="3" ${parts[i].whisper === 'cho' ? 'disabled' : ''} placeholder="(chưa có chữ, hãy ${typeNote})">${esc(parts[i].transcript)}</textarea></div>`).join('')}<div class="row"><button class="btn primary" data-act="grade">${I('sparkles')}Chấm bài</button><button class="btn ghost" data-act="redo">${I('rotate-ccw')}Làm lại đề này</button></div></div>`;
-      }
-      view.innerHTML = page(taskHead(info, item) + body);
-    }
-    function waitUntil(t) {
-      return new Promise(res => {
-        const tk = setInterval(() => {
-          const left = t - Date.now();
-          const el = $('#tm');
-          if (el) { el.textContent = fmtTime(left); el.classList.toggle('low', left < 5000); }
-          if (left <= 0 || dead || skipNow) { clearInterval(tk); res(); }
-        }, 200);
-        onCleanup(() => { clearInterval(tk); res(); });
-      });
-    }
-    const pause = ms => new Promise(res => { later(ms, res); onCleanup(res); });
-    async function begin() {
-      // Nút Bắt đầu vẫn còn trên màn hình trong lúc trình duyệt hỏi quyền micro; bấm lần hai sẽ chạy hai luồng song song.
-      if (phase !== 'ready') return;
-      phase = 'starting'; render();
-      recorder = await makeRecorder();
-      if (dead) return;
-      stepI = 0;
-      if (kind === 's_q57') { phase = 'intro'; render(); await speak(item.intro); if (dead) return; }
-      if (kind === 's_q810') {
-        phase = 'info'; phaseEnd = Date.now() + 45000; render(); beepShort();
-        await waitUntil(phaseEnd);
-        if (dead) return;
-        if (item.caller) { phase = 'intro'; render(); await speak(item.caller, { role: 'caller' }); if (dead) return; }
-      }
-      runStep();
-    }
-    async function runStep() {
-      const s = steps[stepI];
-      for (sayN = 1; sayN <= s.say; sayN++) {
-        phase = 'listen'; render();
-        if (sayN > 1) { await pause(700); if (dead) return; }
-        await speak(s.question, kind === 's_q810' ? { role: 'caller' } : undefined);
-        if (dead) return;
-      }
-      phase = 'prep'; phaseEnd = Date.now() + s.prep * 1000; render(); beepShort();
-      await waitUntil(phaseEnd);
-      if (dead) return;
-      phase = 'speak'; skipNow = false; phaseEnd = Date.now() + s.seconds * 1000; render(); beep();
-      if (recorder) recorder.start();
-      stopMeter = startMicMeter(recorder);
-      await waitUntil(phaseEnd);
-      stopMeter();
-      skipNow = false;
-      if (dead) return;
-      parts[stepI].transcript = '';
-      const r = recorder ? await recorder.stop() : null;
-      audio[stepI] = r && r.url; blobs[stepI] = r && r.blob;
-      if (r && r.blob) startWhisper(stepI, r.blob);
-      if (dead) return;
-      stepI++;
-      if (stepI < steps.length) return runStep();
-      if (recorder) { recorder.close(); recorder = null; }
-      phase = 'review'; render();
-    }
-    async function grade() {
-      // Còn phần Whisper chưa nghe xong: chờ tối đa 90 giây rồi mới chấm
-      if (parts.some(p => p.whisper === 'cho')) {
-        const btn = view.querySelector('[data-act="grade"]');
-        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span>Đang chờ ' + asrTen() + ' nghe lại…'; }
-        await Promise.race([Promise.all(whisperJobs.filter(Boolean)), new Promise(r => later(90000, r))]);
-        if (dead) return;
-      }
-      $$('[data-tr]').forEach(t => { parts[Number(t.dataset.tr)].transcript = t.value.trim(); });
-      if (!parts.some(p => p.transcript)) { render(); return toast('Chưa có câu trả lời nào để chấm', 'bad'); }
-      // Đọc to mà bản chữ gần như không khớp đoạn văn (máy không nghe ra): hỏi lại trước khi chấm, bấm lần nữa mới chấm
-      if (kind === 's_q12' && !daHoiKhongKhop && parts.some(p => C.readingUnheard(item.text, p.transcript).unheard)) {
-        daHoiKhongKhop = true;
-        const btn = view.querySelector('[data-act="grade"]');
-        if (btn) { btn.disabled = false; btn.innerHTML = I('sparkles') + 'Vẫn chấm'; }
-        return toast('Bản chữ gần như không khớp đoạn văn, có thể máy không nghe ra bản ghi. Nên bấm "Làm lại đề này"; muốn chấm vẫn bấm "Vẫn chấm".', 'bad');
-      }
-      const giu = p => {
-        const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
-        if (p.desc_en) out.desc_en = p.desc_en;
-        if (C.daNgheLai(p)) {
-          out.asr = p.asr;
-          if (p.speech) out.speech = p.speech;
-          // Từng từ (độ tin cậy) chỉ giữ khi bản chữ chưa bị sửa tay, để tô màu đối chiếu Q1–2 cho đúng
-          if (p.words && p.transcript === p.whisperText) out.words = p.words;
-        }
-        return out;
-      };
-      const att = { id: uid(), t: Date.now(), kind, topic: item.topic, item, parts: parts.map(giu), seconds: steps.reduce((a, s) => a + s.seconds, 0), result: null, rec: [] };
-      S.attempts.push(att);
-      gain(C.XP.speaking, 'làm bài ' + info.short);
-      progress('speaking', 1);
-      toeicReviewProgress(att);
-      // Lưu bản ghi lên máy trước (vài giây) để AI chấm nghe được giọng; lỗi lưu thì vẫn chấm theo chữ
-      const nut = view.querySelector('[data-act="grade"]');
-      if (nut) { nut.disabled = true; nut.innerHTML = '<span class="spinner sm"></span>Đang lưu bản ghi…'; }
-      await uploadRecordings(att.id, blobs.slice());
-      if (dead) return;
-      gradeAttempt(att);
-    }
-    view.onclick = async e => {
-      const b = e.target.closest('[data-act]');
-      if (!b) return;
-      const act = b.dataset.act;
-      if (act === 'other') return route();
-      if (act === 'drop-item') {
-        if (phase !== 'ready' || info.local) return;
-        b.disabled = true;
-        await dropBufferItem(kind, item);
-        toast('Đã bỏ đề này, đang lấy đề khác…');
-        return route();
-      }
-      if (act === 'begin') return begin();
-      if (act === 'done-now') { skipNow = true; return; }
-      if (act === 'grade') return grade();
-      if (act === 'wsp-retry') {
-        const i = Number(b.dataset.i);
-        if (parts[i] && blobs[i] && parts[i].whisper === 'loi') { startWhisper(i, blobs[i]); updateReviewPart(i); }
-        return;
-      }
-      if (act === 'redo') { gen++; parts.forEach(p => { p.transcript = ''; delete p.whisper; delete p.whisperText; delete p.whisperErr; delete p.speech; delete p.words; delete p.asr; delete p.asrFallback; delete p.userEdited; }); daHoiKhongKhop = false; whisperJobs.length = 0; audio.length = 0; blobs.length = 0; phase = 'ready'; render(); }
-    };
-    // Sửa tay bản chữ: Whisper về sau (ví dụ bấm Thử lại) không ghi đè nữa
-    view.oninput = e => {
-      const ta = e.target.closest && e.target.closest('[data-tr]');
-      if (ta && parts[Number(ta.dataset.tr)]) parts[Number(ta.dataset.tr)].userEdited = true;
-    };
-    render();
-    // Biết sớm máy nghe nào đang dùng (Gemini/Whisper) để màn đầu ghi đúng tên
-    if (whisperInfo === null) whisperOk().then(() => { if (!dead && phase === 'ready') render(); });
-  }
-
-  function renderAttemptGradingScreen(att, job) {
-    const info = TASK_INFO[att.kind] || { title: att.kind, short: att.kind };
-    const ngheGiong = Boolean(job && job.ngheGiong);
-    const t0 = (job && job.startedAt) || Date.now();
-    view.innerHTML = page(taskHead(info, att.item) + `<div class="card card-pad center-col"><div class="spinner"></div><p>${ngheGiong ? 'AI đang nghe giọng và chấm bài' : 'AI đang chấm bài'}… <span id="el">${Math.max(0, Math.round((Date.now() - t0) / 1000))}</span> giây</p><p class="small muted">Model ${esc(SET.modelStrong)} thường mất ${ngheGiong ? '1–2 phút vì nghe lại cả bản ghi để chấm phát âm, ngữ điệu, trọng âm' : '20–60 giây'}. Bài đã được lưu; bạn cứ chuyển sang mục khác ngay trong tab này (không cần mở tab mới), chấm xong sẽ có thông báo và xem lại trong Lịch sử.</p></div>`);
-    every(1000, () => {
-      const el = $('#el');
-      if (el) el.textContent = Math.max(0, Math.round((Date.now() - t0) / 1000));
-    });
-  }
-  function isViewingAttempt(attemptId, myHash) {
-    const cur = location.hash || '';
-    if (myHash && cur === myHash) return true;
-    const parts = cur.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
-    return parts[0] === 'lich-su' && parts[1] && decodeURIComponent(parts[1]) === attemptId;
-  }
-  async function gradeAttempt(att) {
-    const info = TASK_INFO[att.kind];
-    const myHash = location.hash;
-    if (ATTEMPT_GRADES.has(att.id)) {
-      renderAttemptGradingScreen(att, ATTEMPT_GRADES.get(att.id));
-      return;
-    }
-    const ngheGiong = att.kind.startsWith('s_') && (att.rec || []).some(Boolean);
-    const job = { attemptId: att.id, kind: att.kind, short: info.short, ngheGiong, startedAt: Date.now() };
-    ATTEMPT_GRADES.set(att.id, job);
-    notifyGradeUi();
-    renderAttemptGradingScreen(att, job);
-    try {
-      await flushStateNow();
-      const isW = att.kind.startsWith('w_');
-      const curAtt = (S.attempts || []).find(x => x && x.id === att.id) || att;
-      const input = buildGradeInput(curAtt);
-      const r = await runAI(isW ? 'grade_writing' : 'grade_speaking', input);
-      await saveStatePatch({
-        kind: 'attempt_result',
-        attemptId: att.id,
-        result: r,
-        mockId: curAtt.mockId || null,
-      });
-      ATTEMPT_GRADES.delete(att.id);
-      notifyGradeUi();
-      // Mục 8: gửi lỗi vừa chấm cho Neon điều chỉnh kế hoạch ôn (chạy nền, không chặn màn kết quả).
-      triggerStudyPlanUpdate({
-        source: info.short + (att.topic ? ' · ' + att.topic : ''),
-        kind: att.kind,
-        summary: r.summary_vi || '',
-        mistakes: {
-          issues: (r.issues || []).slice(0, 10),
-          upgrades: (r.upgrades || []).slice(0, 5),
-          recurring: (r.recurring || []).slice(0, 8),
-          tips_vi: (r.tips_vi || []).slice(0, 4),
-          task_unmet: (r.task_check || []).filter(t => !t.met).slice(0, 5),
-          reading_check: (r.reading_check || []).slice(0, 8),
-        },
-        useGrammar: true,
-        useCards: false,
-      });
-      const latest = (S.attempts || []).find(x => x && x.id === att.id) || att;
-      if (isViewingAttempt(att.id, myHash)) showAttempt(latest);
-      else toast('Đã chấm xong bài ' + info.short + '. Xem trong Lịch sử.', 'ok');
-    } catch (e) {
-      ATTEMPT_GRADES.delete(att.id);
-      notifyGradeUi();
-      const latest = (S.attempts || []).find(x => x && x.id === att.id) || att;
-      if (isViewingAttempt(att.id, myHash)) showError(e, () => gradeAttempt(latest), 'Bài đã được lưu. Bạn có thể chấm lại sau trong Lịch sử.');
-      else toast('Chấm bài lỗi: ' + e.message, 'bad');
-    }
-  }
-
-  const section = (title, inner) => `<div class="card card-pad res-sec"><div class="res-title">${title}</div>${inner}</div>`;
-  function renderResult(a) {
-    const r = a.result;
-    const sc = scoreOf(a);
-    const pct = Math.round((100 * sc.score) / (sc.max || 1));
-    // Speaking: ghi rõ AI có nghe giọng khi chấm không (bài cũ hoặc thiếu bản ghi thì chỉ chấm theo bản chữ)
-    const cachCham = !a.kind.startsWith('s_') ? ''
-      : r.ngheGiong ? `<span class="badge ok">${I('volume-2')}AI đã nghe giọng của bạn</span>`
-        : `<span class="badge warn" title="Phát âm, ngữ điệu, trọng âm chỉ được đoán từ chữ">Chấm theo bản chữ, chưa nghe giọng</span>${(a.rec || []).some(Boolean) ? ' <button class="btn ghost sm" data-act="regrade">' + I('sparkles') + 'Chấm lại có nghe giọng</button>' : ''}`;
-    let html = `<div class="card score-hero"><div class="ring" style="--p:${pct}"><div><b>${fmtScore(sc.score)}</b><small>/ ${sc.max}</small></div></div><div style="flex:1;min-width:240px"><div class="eyebrow">Điểm ước lượng của AI (thang ETS)</div>${cachCham ? `<div class="row" style="gap:6px;margin:4px 0">${cachCham}</div>` : ''}<p>${esc(r.summary_vi)}</p><button class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button></div></div>`;
-    if (a.kind === 'w_q15') {
-      const qs = (a.item && a.item.questions) || [];
-      const ans = Array.isArray(a.answer) ? a.answer : [];
-      html += section('Kết quả từng câu (Q1–5)', (r.parts || []).map((p, i) => {
-        const q = qs[i] || {};
-        const userSent = String(ans[i] || '').trim();
-        return `<div class="part-res wq15-res-part">
-          <div class="row" style="margin-bottom:8px">
-            <b>Q${i + 1}</b>
-            ${(q.words || []).map(w => `<span class="badge soft">${esc(w)}</span>`).join('')}
-            <span class="spacer"></span>
-            <span class="score-chip">${p.score}<small>/${p.score_max || 3}</small></span>
-          </div>
-          <div class="wq15-res-body">
-            ${q.file ? `<div class="wq15-res-img">${renderToeicImage(q, { compact: true })}</div>` : ''}
-            <div class="wq15-res-main">
-              <div class="row" style="gap:6px;margin-bottom:8px">
-                <span class="badge ${p.used_both_words ? 'ok' : 'bad'}">${p.used_both_words ? 'Đủ 2 từ' : 'Thiếu từ bắt buộc'}</span>
-                <span class="badge ${p.matches_picture ? 'ok' : 'warn'}">${p.matches_picture ? 'Khớp tranh' : 'Chưa khớp tranh'}</span>
-                <span class="badge ${p.grammar_ok ? 'ok' : 'warn'}">${p.grammar_ok ? 'Ngữ pháp ổn' : 'Có lỗi ngữ pháp'}</span>
-              </div>
-              <div class="small muted">Câu của bạn:</div>
-              <div class="answer-box" style="margin:4px 0 8px">${userSent ? esc(userSent) : '<i class="muted">(bỏ trống)</i>'}</div>
-              ${p.comment_vi ? `<p style="margin:0 0 8px">${esc(p.comment_vi)}</p>` : ''}
-              ${p.issues && p.issues.length ? p.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join('') : ''}
-              ${p.fixed ? `<div class="wq15-line"><b>Câu đã sửa:</b> ${esc(p.fixed)}</div>` : ''}
-              ${p.sample ? `<div class="wq15-line row" style="gap:8px"><span><b>Câu mẫu:</b> ${esc(p.sample)}</span><button class="btn sm ghost" data-say="${esc(p.sample)}">${I('volume-2')}Nghe</button></div>` : ''}
-            </div>
-          </div>
-        </div>`;
-      }).join(''));
-    } else if (a.kind.startsWith('w_')) {
-      if (r.task_check && r.task_check.length) html += section('Yêu cầu của đề', r.task_check.map(t => `<div class="check-row ${t.met ? 'ok' : 'bad'}">${I(t.met ? 'circle-check-big' : 'circle-x')}<div><b>${esc(t.requirement)}</b><span>${esc(t.note_vi)}</span></div></div>`).join(''));
-    } else {
-      const isRead = a.kind === 's_q12';
-      const isPic = a.kind === 's_q34';
-      html += section(isRead ? 'Nhận xét' : 'Từng câu', (r.parts || []).map((p, i) => {
-        const pic = isPic && a.item && a.item.images && a.item.images[i] ? renderToeicImage(a.item.images[i], { compact: true }) : '';
-        // Q1–2 chấm có nghe giọng: hai điểm riêng như ETS (phát âm; ngữ điệu và trọng âm), điểm câu là trung bình
-        const haiDiem = isRead && typeof p.pronunciation === 'number' && typeof p.intonation_stress === 'number'
-          ? `<span class="badge soft">Phát âm ${fmtScore(p.pronunciation)}/3</span><span class="badge soft">Ngữ điệu & trọng âm ${fmtScore(p.intonation_stress)}/3</span>` : '';
-        return `<div class="part-res"><div class="row"><b>${partLabel(a.kind, i)}</b>${haiDiem}<span class="score-chip">${fmtScore(p.score)}<small>/${p.score_max || PART_MAX[a.kind] || 3}</small></span></div>${pic}<p>${esc(p.comment_vi)}</p>${p.better_answer ? `<details><summary>${isRead ? 'Đoạn văn có đánh dấu chỗ ngắt hơi ( / )' : isPic ? 'Bài mẫu 30 giây' : 'Câu trả lời mẫu'}</summary><div class="model">${nl2br(p.better_answer)}</div><button class="btn sm ghost" data-say="${esc(String(p.better_answer).replace(/\s*\/\s*/g, ' '))}">${I('volume-2')}Nghe mẫu</button></details>` : ''}</div>`;
-      }).join(''));
-      // Dẫn chứng phát âm / ngữ điệu / trọng âm / trôi chảy AI nghe được, kèm mốc giây bấm để nghe lại đúng chỗ
-      const coDanChung = (r.parts || []).some(p => p && Array.isArray(p.delivery) && p.delivery.length);
-      if (coDanChung) {
-        const loai = { pronunciation: 'Phát âm', intonation: 'Ngữ điệu', stress: 'Trọng âm', fluency: 'Trôi chảy' };
-        const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
-        html += section('Phát âm, ngữ điệu, trọng âm (AI nghe giọng của bạn)', (r.parts || []).map((p, i) => {
-          const ds = (p && Array.isArray(p.delivery)) ? p.delivery : [];
-          if (!ds.length) return '';
-          const coBanGhi = a.rec && a.rec[i];
-          return `<div class="deliv-part">${(r.parts || []).length > 1 ? `<b>${esc(partLabel(a.kind, i))}</b>` : ''}${coBanGhi ? `<audio controls preload="none" data-audio-part="${i}" src="/api/recording?attemptId=${encodeURIComponent(a.id)}&i=${i}"></audio>` : ''}` +
-            ds.map(x => `<div class="deliv-row">${typeof x.t === 'number' && coBanGhi ? `<button class="ts" data-seek="${i}:${x.t}" title="Nghe lại đoạn này">${I('play')}${mmss(x.t)}</button>` : typeof x.t === 'number' ? `<span class="ts">${mmss(x.t)}</span>` : ''}<span class="badge soft">${esc(loai[x.type] || 'Phát âm')}</span><span>${esc(x.note_vi)}</span></div>`).join('') + '</div>';
-        }).join('') + '<p class="small muted">Bấm mốc giây để nghe lại đúng đoạn đó trong bản ghi của bạn.</p>');
-      }
-      if (isRead && a.parts[0]) {
-        const p0 = a.parts[0];
-        const d = C.readingDiff(a.item.text, p0.transcript, { heardWords: C.daNgheLai(p0) && Array.isArray(p0.words) ? p0.words : null });
-        const tuHtml = w => w.state === 'miss' ? `<mark class="miss">${esc(w.w)}</mark>`
-          : w.state === 'near' ? `<mark class="near" title="Máy nghe thành: ${esc(w.heard)}">${esc(w.w)}</mark>`
-            : w.unclear ? `<span class="unclear" title="Máy nghe chưa chắc chỗ này">${esc(w.w)}</span>` : esc(w.w);
-        const nguon = p0.asr === 'gemini' ? 'Gemini (nghe lại bản ghi)' : p0.asr === 'whisper' ? 'Whisper (nghe lại bản ghi)' : 'trình duyệt hoặc gõ tay';
-        const kk = C.readingUnheard(a.item.text, p0.transcript);
-        const canhBaoKk = kk.unheard ? `<div class="banner warn">${I('circle-alert')}<span>Bản chữ gần như không khớp đoạn văn (${kk.pct}%) và phần lớn chữ không có trong bài: nhiều khả năng máy không nghe ra bản ghi (micro kém, tiếng nhỏ hoặc nghẹt), không phải bạn đọc sai cả bài. Điểm phần này không phản ánh cách bạn đọc; nên làm lại đề sau khi kiểm tra micro.</span></div>` : '';
-        html += section('Đối chiếu với đoạn văn', canhBaoKk + `<p class="small muted">Bản chữ của ${nguon} khớp <b>${d.matched}/${d.total}</b> từ${d.near ? ', gần đúng ' + d.near + ' từ' : ''} (${d.pct}%). <mark class="miss">Đỏ</mark>: không nghe ra (đọc sai, bỏ sót, hoặc máy nghe nhầm). <mark class="near">Vàng</mark>: gần đúng, thường do thiếu hoặc thừa đuôi -s, -ed. ${C.daNgheLai(p0) ? '<span class="unclear">Gạch chấm</span>: máy nghe chưa chắc, có thể phát âm chưa rõ. ' : ''}Số, giờ, phần trăm, viết tắt đã được quy về cách đọc nên không bị báo oan.</p><div class="read-passage diff">${d.words.map(tuHtml).join(' ')}</div>` +
-          (r.reading_check && r.reading_check.length ? `<div class="res-title" style="margin-top:14px">Từ cần luyện đọc</div>` + r.reading_check.map(x => `<div class="issue"><div><button class="icon-btn" data-say="${esc(x.word)}">${I('volume-2')}</button><b>${esc(x.word)}</b>${x.heard ? ` → máy nghe thành <s>${esc(x.heard)}</s>` : ' <span class="badge soft">bỏ sót</span>'}</div><span>${esc(x.note_vi || '')}</span></div>`).join('') : ''));
-        if (r.intonation_vi && r.intonation_vi.length) html += section('Ngữ điệu và chỗ ngắt hơi', '<ul>' + r.intonation_vi.map(t => `<li>${esc(t)}</li>`).join('') + `</ul><p class="small muted">${r.ngheGiong ? 'Góp ý dựa trên giọng đọc của bạn trong bản ghi.' : 'Bài này được chấm theo bản chữ nên đây là góp ý chung cho đoạn văn, không phải nhận xét giọng của bạn.'}</p>`);
-      }
-      // Số liệu nói do Whisper đo từ bản ghi + nhận xét của AI dựa trên số liệu đó
-      const coSoLieu = (a.parts || []).some(p => p && p.speech);
-      if (coSoLieu || (r.fluency_vi && r.fluency_vi.length)) {
-        html += section('Tốc độ và độ trôi chảy', (a.parts || []).map((p, i) => p && p.speech ? `<div class="issue"><div><b>${a.parts.length > 1 ? esc(partLabel(a.kind, i)) : 'Bài nói'}</b>: ${esc(speechSummary(p.speech))}</div>${(p.speech.tuChuaRo || []).length ? `<span>Máy nghe chưa chắc: ${esc(p.speech.tuChuaRo.map(x => x.w).join(', '))}</span>` : ''}</div>` : '').join('') +
-          (r.fluency_vi && r.fluency_vi.length ? '<ul>' + r.fluency_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : '') +
-          '<p class="small muted">Câu trả lời TOEIC tự nhiên thường khoảng 110–150 từ/phút. Số liệu do máy đo từ bản ghi của bạn.</p>');
-      }
-    }
-    if (a.kind !== 'w_q15' && r.issues && r.issues.length) html += section('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join(''));
-    if (r.upgrades && r.upgrades.length) html += section('Nâng cấp cách diễn đạt', r.upgrades.map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div></div>`).join(''));
-    if (r.pronunciation_hints_vi && r.pronunciation_hints_vi.length) html += section('Có thể phát âm chưa rõ', '<ul>' + r.pronunciation_hints_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul><p class="small muted">Chỉ là phỏng đoán dựa trên những chữ máy nghe nhầm.</p>');
-    if (r.improved) html += `<details class="card card-pad res-sec"><summary><b>Bài đã sửa và nâng cấp</b></summary><div class="model">${nl2br(r.improved)}</div></details>`;
-    if (r.tips_vi && r.tips_vi.length) html += section('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
-    return html;
-  }
-  function showAttempt(a) {
-    const info = TASK_INFO[a.kind] || { title: a.kind, short: a.kind };
-    let answerHtml = '';
-    if (a.kind === 'w_q15') {
-      const qs = (a.item && a.item.questions) || [];
-      const ans = Array.isArray(a.answer) ? a.answer : [];
-      const totalWords = ans.reduce((acc, s) => acc + C.countWords(s), 0);
-      answerHtml = qs.map((q, i) => {
-        const txt = String(ans[i] || '').trim();
-        const chk = C.checkWordPair(txt, q.words);
-        return `<div class="review-part"><div class="row" style="margin-bottom:4px"><b>Q${i + 1}</b>${(q.words || []).map(w => `<span class="badge soft">${esc(w)}</span>`).join('')}${txt ? `<span class="badge ${chk.ok ? 'ok' : 'warn'}">${chk.ok ? 'Đủ 2 từ' : 'Thiếu: ' + esc(chk.missing.join(', '))}</span>` : ''}</div><div class="answer-box">${txt ? esc(txt) : '<i class="muted">(bỏ trống)</i>'}</div></div>`;
-      }).join('') + `<div class="small muted">${totalWords} từ · ${Math.max(1, Math.round((a.seconds || 0) / 60))} phút</div>`;
-    } else if (a.kind.startsWith('w_')) {
-      answerHtml = `<div class="answer-box">${nl2br(a.answer)}</div><div class="small muted">${C.countWords(a.answer)} từ · ${Math.max(1, Math.round(a.seconds / 60))} phút</div>`;
-    } else {
-      answerHtml = (a.parts || []).map((p, i) => {
-        const pic = a.kind === 's_q34' && a.item && a.item.images && a.item.images[i] ? renderToeicImage(a.item.images[i], { compact: true }) : '';
-        return `<div class="review-part"><div class="small">${a.kind === 's_q12' ? '<b>Bản máy nghe được khi bạn đọc to</b>' : (a.kind === 's_q34' || a.kind === 's_q57' || a.kind === 's_q810' ? `<b>${partLabel(a.kind, i)}.</b> ` : '') + esc(p.question)}${p.asr === 'whisper' ? ' <span class="badge soft">Whisper</span>' : ''}</div>${pic}${a.rec && a.rec[i] ? `<audio controls preload="none" src="/api/recording?attemptId=${encodeURIComponent(a.id)}&i=${i}"></audio>` : ''}<div class="answer-box">${p.transcript ? esc(p.transcript) : '<i class="muted">(không có câu trả lời)</i>'}</div></div>`;
-      }).join('');
-    }
-    view.innerHTML = page(`${taskHead(info, a.item)}
-      ${a.mockId ? `<div class="row" style="margin-bottom:12px"><a class="btn sm" href="#/thi-thu/${encodeURIComponent(a.mockId)}">${I('chevron-left')}Về kết quả bài thi thử</a></div>` : ''}
-      <details class="card card-pad res-sec" ${a.result ? '' : 'open'}><summary><b>Đề bài và bài làm của bạn</b> <span class="small muted">· ${fmtDate(a.t)}</span></summary>${taskHtml(a.kind, a.item)}<div class="res-title" style="margin-top:14px">Bài làm</div>${answerHtml}</details>
-      ${a.result ? renderResult(a) : `<div class="card card-pad center-col"><p>Bài này chưa được chấm.</p><button class="btn primary" data-act="regrade">${I('sparkles')}Chấm ngay</button></div>`}
-      <div class="row" style="margin-top:16px">${a.item ? `<a class="btn" href="#/toeic/${encodeURIComponent(a.kind)}?lam-lai=${encodeURIComponent(a.id)}">${I('rotate-ccw')}Làm lại đúng đề này</a>` : ''}<button class="btn primary" data-act="another">${I('shuffle')}Làm đề ${esc(info.short)} khác</button><a class="btn" href="${a.kind.startsWith('s_') ? '#/speaking' : '#/writing'}">Về ${a.kind.startsWith('s_') ? 'Speaking' : 'Writing'}</a></div>`);
-    if (a.kind === 's_q34' || a.kind === 'w_q15') {
-      onContentUpdated((knd, oid, updated) => {
-        if (knd !== 'image' || !updated) return;
-        let touched = false;
-        if (a.kind === 's_q34' && a.item && Array.isArray(a.item.images)) {
-          a.item.images.forEach((im, idx) => {
-            if (im && im.id === oid) {
-              im.desc_en = updated.desc_en;
-              if (a.parts && a.parts[idx]) a.parts[idx].desc_en = updated.desc_en;
-              touched = true;
-            }
-          });
-        }
-        if (a.kind === 'w_q15' && a.item && Array.isArray(a.item.questions)) {
-          a.item.questions.forEach(q => {
-            if (q && q.id === oid) { q.desc_en = updated.desc_en; touched = true; }
-          });
-        }
-        if (touched) save();
-        return true;
-      });
-    }
-    // Nghe lại bản ghi từ một mốc giây. Bản ghi webm của MediaRecorder không có độ dài/chỉ mục nên khó tua khi phát qua mạng:
-    // tải cả file về bộ nhớ, ép trình duyệt tính độ dài, rồi nhảy tới trước mốc 1 giây.
-    async function ngheTuMoc(i, t) {
-      const el = view.querySelector('audio[data-audio-part="' + i + '"]');
-      if (!el) return;
-      if (!el.dataset.taiXong) {
-        try {
-          const res = await fetch('/api/recording?attemptId=' + encodeURIComponent(a.id) + '&i=' + i);
-          if (!res.ok) throw new Error('Lỗi ' + res.status);
-          el.src = URL.createObjectURL(await res.blob());
-          el.dataset.taiXong = '1';
-          await new Promise(r => { el.onloadedmetadata = r; later(3000, r); });
-          if (!isFinite(el.duration)) {
-            el.currentTime = 1e101;
-            await new Promise(r => { el.ondurationchange = r; later(2000, r); });
-          }
-        } catch (err) { return toast('Không mở được bản ghi: ' + err.message, 'bad'); }
-      }
-      el.currentTime = Math.max(0, t - 1);
-      el.play().catch(() => {});
-    }
-    view.onclick = e => {
-      const s = e.target.closest('[data-say]');
-      if (s) return speak(s.dataset.say);
-      const sk = e.target.closest('[data-seek]');
-      if (sk) { const [i, t] = sk.dataset.seek.split(':').map(Number); return ngheTuMoc(i, t); }
-      const b = e.target.closest('[data-act]');
-      if (!b) return;
-      const act = b.dataset.act;
-      if (act === 'regrade') {
-        const mj = a.mockId && MOCK_GRADES.get(a.mockId);
-        if (mj && mj.running && mj.curAttemptId === a.id) return toast('Phần này đang được chấm nền rồi.', 'ok');
-        return gradeAttempt(a);
-      }
-      if (act === 'another') { if (location.hash === '#/toeic/' + a.kind) route(); else location.hash = '#/toeic/' + a.kind; }
-      if (act === 'report') report({ kind: a.kind, item: a.item, result: a.result });
-    };
-  }
-  function viewAttempt(id) {
-    const a = S.attempts.find(x => x.id === id);
-    if (!a) return viewHistory();
-    if (!a.result) {
-      const activeJob = ATTEMPT_GRADES.get(a.id);
-      if (activeJob) { renderAttemptGradingScreen(a, activeJob); return; }
-      const mockJob = a.mockId && MOCK_GRADES.get(a.mockId);
-      if (mockJob && mockJob.running && mockJob.curAttemptId === a.id) {
-        const ngheGiong = a.kind.startsWith('s_') && (a.rec || []).some(Boolean);
-        renderAttemptGradingScreen(a, { ngheGiong, startedAt: mockJob.stepStartedAt });
-        return;
-      }
-    }
-    showAttempt(a);
-  }
-
-  // ================= THI THỬ TOEIC ĐẦY ĐỦ (#/thi-thu) =================
-  const MOCK_MODE_LABEL = { both: 'Cả bài (Speaking + Writing)', speaking: 'Chỉ Speaking', writing: 'Chỉ Writing' };
-  function mockRowHtml(m) {
-    const byId = new Map((S.attempts || []).map(a => [a.id, a]));
-    const sum = C.summarizeMockResult(m.sections, byId, SET.toeicTarget);
-    const chips = [];
-    if (sum.speaking) {
-      chips.push(sum.speaking.estimated !== null
-        ? `<span class="score-chip">Sp ${sum.speaking.estimated}<small>/200</small></span>`
-        : `<span class="badge soft">Sp ${sum.speaking.graded}/${sum.speaking.total}</span>`);
-    }
-    if (sum.writing) {
-      chips.push(sum.writing.estimated !== null
-        ? `<span class="score-chip">Wr ${sum.writing.estimated}<small>/200</small></span>`
-        : `<span class="badge soft">Wr ${sum.writing.graded}/${sum.writing.total}</span>`);
-    }
-    if (!sum.allGraded) chips.push(`<span class="badge warn">chưa chấm xong (${sum.gradedCount}/${sum.totalCount})</span>`);
-    return `<a class="list-row" href="#/thi-thu/${encodeURIComponent(m.id)}"><div class="title"><b>Thi thử · ${esc(MOCK_MODE_LABEL[m.mode] || m.mode)}</b><span>${fmtDate(m.finishedAt || m.startedAt)}</span></div><div class="row" style="gap:6px">${chips.join('')}</div><span class="chev">${I('chevron-right')}</span></a>`;
-  }
-
-  function viewMockExam() {
-    const act = C.mockNormalizeActive(S.mockActive);
-    S.mockActive = act;
-    if (act && routeQuery().get('run') === '1') return runMockExam();
-
-    const mocks = (S.mocks || []).slice().reverse();
-    let resumeHtml = '';
-    if (act) {
-      const prog = C.mockProgress(act);
-      const curW = prog.curSection && prog.curSection.skill === 'writing' ? prog.curSection : null;
-      const wst = curW ? C.mockWritingSectionStatus(curW, Date.now()) : null;
-      const wTimeMeta = curW && wst && wst.started
-        ? `<span>Đồng hồ ${esc(curW.qRange)}: ${wst.paused ? '<b>đang tạm dừng · còn ' + fmtTime(wst.leftMs) + '</b>' : (wst.expired ? '<b style="color:var(--bad)">đã hết giờ</b>' : '<b>còn ' + fmtTime(wst.leftMs) + '</b>')}</span>`
-        : '';
-      resumeHtml = `<div class="card card-pad iv-resume-card">
-        <div class="row" style="margin-bottom:8px">
-          <b>${I('gauge')}Bài thi thử đang làm dở</b>
-          <span class="badge warn">${prog.doneSections}/${prog.totalSections} phần</span>
-          <span class="spacer"></span>
-          <span class="small muted">Bắt đầu ${fmtDate(act.startedAt)}</span>
-        </div>
-        <div class="iv-resume-meta" style="margin-bottom:10px">
-          <span>Chế độ: <b>${esc(MOCK_MODE_LABEL[act.mode] || act.mode)}</b></span>
-          <span>${prog.curSection ? 'Đang tới: <b>' + esc(prog.curSection.label) + '</b>' : '<b>Đã xong tất cả phần, chờ nộp chấm</b>'}</span>
-          ${wTimeMeta}
-        </div>
-        <p class="small muted" style="margin:0 0 12px">Tiến độ đã lưu sau từng câu; phần Writing tạm dừng sẽ đứng đồng hồ. Nếu đang ghi âm dở câu Speaking trước đó thì sẽ làm lại đúng câu đó.</p>
-        <div class="row">
-          <button class="btn primary" data-act="mock-resume">${I('play')}${prog.allDone ? 'Nộp bài & chấm ngay' : 'Tiếp tục làm bài'}</button>
-          ${curW && wst && wst.started ? `<button class="btn" data-act="mock-reset-sec">${I('rotate-ccw')}Làm lại từ đầu ${esc(curW.qRange)} (đủ ${curW.minutes} phút)</button>` : ''}
-          ${prog.doneSections > 0 && !prog.allDone ? `<button class="btn" data-act="mock-submit-partial">${I('send')}Nộp các phần đã làm để chấm</button>` : ''}
-          <button class="btn ghost" data-act="mock-discard">${I('trash-2')}Hủy bài thi dở</button>
-        </div>
-      </div>`;
-    }
-
-    view.innerHTML = page(`${head('Thi thử TOEIC S&W đầy đủ', 'Đúng thứ tự câu và đồng hồ như thi thật. Không chấm giữa chừng, lưu tiến độ sau mỗi câu, nộp xong AI chấm lần lượt từng phần và quy đổi điểm ước lượng 0–200.', 'TOEIC S&W')}
-      ${resumeHtml}
-      ${!window.MediaRecorder ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được nên máy không có bản ghi để nghe lại. Nên mở bằng Chrome hoặc Edge khi thi phần Speaking (nếu không bạn sẽ cần gõ lại câu vừa nói sau mỗi câu).</span></div>` : ''}
-      <div class="card card-pad" style="margin-bottom:14px">
-        <div class="row" style="margin-bottom:6px">
-          <b>Mục tiêu hiện tại</b>
-          <span class="spacer"></span>
-          <a class="btn sm ghost" href="#/cai-dat">${I('settings-2')}Đổi mục tiêu</a>
-        </div>
-        ${renderToeicTargetLine('all')}
-      </div>
-      <div class="section-title">${I('target')}Chọn hình thức thi thử</div>
-      <div class="grid cols-3 mock-mode-grid">
-        <div class="card card-pad mock-mode-card">
-          <div class="row" style="margin-bottom:6px"><span class="badge">~80 phút</span><span class="badge soft">19 câu</span></div>
-          <h3>Cả bài (Speaking + Writing)</h3>
-          <p class="small muted">Đầy đủ 11 câu Speaking (~20 phút) rồi chuyển sang 8 câu Writing (~60 phút). Đề được chuẩn bị trước toàn bộ để không phải chờ AI giữa chừng.</p>
-          <button class="btn primary" data-start-mock="both">${I('play')}Bắt đầu cả bài</button>
-        </div>
-        <div class="card card-pad mock-mode-card">
-          <div class="row" style="margin-bottom:6px"><span class="badge">~20 phút</span><span class="badge soft">11 câu</span></div>
-          <h3>Chỉ Speaking</h3>
-          <p class="small muted">Q1, Q2 (đọc to 45s/45s) → Q3–4 (mô tả 2 tranh 45s/30s) → Q5–7 (3 câu hỏi) → Q8–10 (bảng thông tin) → Q11 (nêu ý kiến 45s/60s).</p>
-          <button class="btn primary" data-start-mock="speaking">${I('mic')}Thi Speaking</button>
-        </div>
-        <div class="card card-pad mock-mode-card">
-          <div class="row" style="margin-bottom:6px"><span class="badge">~60 phút</span><span class="badge soft">8 câu</span></div>
-          <h3>Chỉ Writing</h3>
-          <p class="small muted">Q1–5 (5 ảnh, 8 phút) → Q6 (email 1, 10 phút) → Q7 (email 2, 10 phút) → Q8 (bài luận, 30 phút). Hết giờ tự chuyển phần tiếp.</p>
-          <button class="btn primary" data-start-mock="writing">${I('pen-line')}Thi Writing</button>
-        </div>
-      </div>
-      <div class="section-title">${I('history')}Lịch sử thi thử (${mocks.length})</div>
-      <div class="card">${mocks.length ? mocks.map(mockRowHtml).join('') : '<div class="empty">Chưa có bài thi thử nào. Chọn một hình thức ở trên để bắt đầu!</div>'}</div>`);
-
-    view.onclick = e => {
-      const stBtn = e.target.closest('[data-start-mock]');
-      if (stBtn) {
-        const mode = stBtn.dataset.startMock;
-        if (act && !confirm('Bạn đang có một bài thi thử làm dở. Bắt đầu bài mới sẽ xóa bài đang dở?')) return;
-        if (act) { S.mockActive = null; save(true); renderSidebar(); }
-        return prepareMockExam(mode);
-      }
-      const b = e.target.closest('[data-act]');
-      if (!b) return;
-      const a = b.dataset.act;
-      if (a === 'mock-resume') return runMockExam();
-      if (a === 'mock-reset-sec') {
-        const curAct = C.mockNormalizeActive(S.mockActive);
-        if (!curAct) return route();
-        const prog = C.mockProgress(curAct);
-        const sec = prog.curSection;
-        if (!sec || sec.skill !== 'writing') return runMockExam();
-        const hasAns = sec.kind === 'w_q15'
-          ? (Array.isArray(sec.answer) && sec.answer.some(x => String(x || '').trim().length > 0))
-          : String(sec.answer || '').trim().length > 0;
-        if (hasAns && !confirm('Đặt lại đồng hồ về đủ ' + sec.minutes + ' phút và xóa nháp đang viết ở ' + sec.qRange + '? Các phần trước đã xong vẫn giữ nguyên.')) return;
-        S.mockActive = C.mockResetWritingSection(curAct, prog.sectionIdx, { clearAnswer: hasAns, now: Date.now() });
-        save(true);
-        return runMockExam();
-      }
-      if (a === 'mock-submit-partial') {
-        if (!confirm('Nộp các phần đã hoàn thành để chấm điểm ngay?')) return;
-        return finalizeMockExamSauWhisper({ onlyDone: true });
-      }
-      if (a === 'mock-discard') {
-        if (!confirm('Hủy bài thi thử đang làm dở? Tiến độ bài này sẽ bị xóa.')) return;
-        S.mockActive = null;
-        save(true);
-        renderSidebar();
-        route();
-      }
-    };
-  }
-
-  async function prepareMockExam(mode) {
-    const specs = C.mockPlanSpecs(mode);
-    const statuses = specs.map(() => 'pending'); // 'pending' | 'loading' | 'ready' | 'error'
-    const prepared = new Array(specs.length).fill(null);
-    let dead = false, t0 = Date.now();
-    onCleanup(() => { dead = true; });
-
-    function renderPrep(errMsg) {
-      const readyN = statuses.filter(s => s === 'ready').length;
-      view.innerHTML = page(`
-        <div class="game-head"><a class="btn ghost sm" href="#/thi-thu">${I('chevron-left')}Thi thử</a><b>Chuẩn bị đề · ${esc(MOCK_MODE_LABEL[mode] || mode)}</b></div>
-        <div class="card card-pad">
-          <div class="row" style="margin-bottom:10px">
-            ${errMsg ? I('circle-alert') : '<div class="spinner"></div>'}
-            <div>
-              <b>${errMsg ? 'Chưa chuẩn bị đủ đề' : `Đang chuẩn bị đề (${readyN}/${specs.length} phần)…`}</b>
-              <div class="small muted">${errMsg ? esc(errMsg) : `Đã chờ <span id="mpEl">${Math.round((Date.now() - t0) / 1000)}</span> giây · lấy từ kho soạn sẵn và soạn bù phần thiếu để lúc thi không bị gián đoạn.`}</div>
-            </div>
-          </div>
-          <div class="mock-prep-list">
-            ${specs.map((sp, i) => {
-              const st = statuses[i];
-              const badgeCls = st === 'ready' ? 'ok' : st === 'loading' ? 'warn' : st === 'error' ? 'bad' : 'soft';
-              const badgeTxt = st === 'ready' ? 'Sẵn sàng' : st === 'loading' ? 'Đang soạn…' : st === 'error' ? 'Lỗi' : 'Chờ';
-              return `<div class="mock-prep-row"><span><b>${esc(sp.qRange)}</b> · ${esc(sp.label)}</span><span class="badge ${badgeCls}">${badgeTxt}</span></div>`;
-            }).join('')}
-          </div>
-          <div class="row" style="margin-top:14px">
-            ${errMsg ? `<button class="btn primary" data-act="prep-retry">${I('rotate-ccw')}Thử lại</button>` : ''}
-            <a class="btn ghost" href="#/thi-thu">Hủy</a>
-          </div>
-        </div>`, 'narrow');
-    }
-
-    renderPrep('');
-    const tk = every(1000, () => { const el = $('#mpEl'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); });
-
-    const usedImgIds = [];
-    const imgUseCounts = C.toeicImageUseCounts(S.attempts, S.mockActive);
-    // 1) Chuẩn bị các phần dùng ảnh trên máy trước (không trùng ảnh giữa Q3–4 và Q1–5, ưu tiên ảnh chưa gặp).
-    for (let i = 0; i < specs.length; i++) {
-      const sp = specs[i];
-      if (sp.source !== 'local') continue;
-      statuses[i] = 'loading';
-      renderPrep('');
-      const built = sp.kind === 's_q34'
-        ? C.buildSpeakingQ34Item(IMAGES.images, S.imgRecent, { excludeIds: usedImgIds, useCounts: imgUseCounts })
-        : C.buildWritingQ15Item(IMAGES.images, S.imgRecent, { excludeIds: usedImgIds, useCounts: imgUseCounts });
-      if (!built) {
-        clearInterval(tk);
-        statuses[i] = 'error';
-        renderPrep('Thiếu ảnh trong data/toeic-images/images.json cho ' + sp.label);
-        view.onclick = e => { if (e.target.closest('[data-act="prep-retry"]')) prepareMockExam(mode); };
-        return;
-      }
-      const pickedIds = sp.kind === 's_q34' ? built.item.images.map(x => x.id) : built.item.questions.map(x => x.id);
-      pickedIds.forEach(id => usedImgIds.push(id));
-      prepared[i] = Object.assign({}, sp, { item: built.item });
-      statuses[i] = 'ready';
-      renderPrep('');
-    }
-
-    // 2) Lấy từng nhóm đề từ kho AI (buffer/take?wait=1).
-    const kindGroups = new Map();
-    specs.forEach((sp, idx) => {
-      if (sp.source === 'local') return;
-      if (!kindGroups.has(sp.kind)) kindGroups.set(sp.kind, []);
-      kindGroups.get(sp.kind).push(idx);
-    });
-
-    for (const [kind, idxs] of kindGroups.entries()) {
-      if (dead) return;
-      idxs.forEach(i => { statuses[i] = 'loading'; });
-      renderPrep('');
-      const collected = [];
-      try {
-        let tries = 0;
-        while (collected.length < idxs.length && tries < 3) {
-          tries++;
-          const needN = idxs.length - collected.length;
-          const res = await api('/buffer/take?kind=' + encodeURIComponent(kind) + '&n=' + needN + '&wait=1');
-          if (dead) return;
-          (res.items || []).forEach(it => { if (it && collected.length < idxs.length) collected.push(it); });
-        }
-        if (collected.length < idxs.length) {
-          throw new Error('AI mới soạn được ' + collected.length + '/' + idxs.length + ' đề cho ' + kind);
-        }
-        idxs.forEach((secIdx, j) => {
-          prepared[secIdx] = Object.assign({}, specs[secIdx], { item: collected[j] });
-          statuses[secIdx] = 'ready';
-        });
-        renderPrep('');
-      } catch (e) {
-        clearInterval(tk);
-        if (dead) return;
-        idxs.forEach(i => { if (statuses[i] !== 'ready') statuses[i] = 'error'; });
-        renderPrep(e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message);
-        view.onclick = ev => {
-          if (ev.target.closest('[data-act="prep-retry"]')) {
-            (e.code === 'het_luot' ? api('/ai/retry', 'POST') : Promise.resolve()).catch(() => {}).then(() => prepareMockExam(mode));
-          }
-        };
-        return;
-      }
-    }
-
-    clearInterval(tk);
-    if (dead) return;
-
-    if (usedImgIds.length) S.imgRecent = C.recordRecentImages(S.imgRecent, usedImgIds);
-    const mockId = 'mock_' + uid();
-    const withIds = prepared.map((p, idx) => Object.assign({}, p, { attemptId: mockId + '_s' + idx }));
-    S.mockActive = C.mockCreateActive(mode, withIds, { id: mockId, now: Date.now() });
-    save(true);
-    renderSidebar();
-
-    view.innerHTML = page(`
-      <div class="game-head"><a class="btn ghost sm" href="#/thi-thu">${I('chevron-left')}Thi thử</a><b>Đề thi đã sẵn sàng</b></div>
-      <div class="card card-pad">
-        <div class="row" style="margin-bottom:8px"><span class="badge ok">${I('circle-check-big')}Đã chuẩn bị xong ${specs.length}/${specs.length} phần</span></div>
-        <h2 style="margin:0 0 8px">${esc(MOCK_MODE_LABEL[mode] || mode)}</h2>
-        <p class="small muted" style="margin:0 0 12px">Toàn bộ đề đã lưu trên máy — trong lúc thi sẽ không phải chờ AI và không hiện điểm giữa chừng. ${mode !== 'writing' ? 'Nhớ bật loa/tai nghe và bấm Cho phép micro khi trình duyệt hỏi.' : ''}</p>
-        <div class="mock-prep-list" style="margin-bottom:14px">
-          ${specs.map(sp => `<div class="mock-prep-row"><span><b>${esc(sp.qRange)}</b> · ${esc(sp.label)}</span><span class="badge ok">Sẵn sàng</span></div>`).join('')}
-        </div>
-        <div class="row">
-          <button class="btn primary" data-act="enter-mock">${I('play')}Bắt đầu làm bài ngay</button>
-          <a class="btn ghost" href="#/thi-thu">Để sau (đã lưu đề)</a>
-        </div>
-      </div>`, 'narrow');
-    view.onclick = e => {
-      if (e.target.closest('[data-act="enter-mock"]')) runMockExam();
-    };
-  }
-
-  function runMockExam() {
-    let act = C.mockNormalizeActive(S.mockActive);
-    S.mockActive = act;
-    if (!act) return viewMockExam();
-    if (C.mockProgress(act).allDone) return finalizeMockExamSauWhisper({ onlyDone: false });
-
-    let dead = false;
-    let sharedRecorder = null;
-    let stopMeter = () => {};
-    let activeTimer = null;
-    let skipNow = false;
-    let writingDraftTimer = null;
-    let activeWriteFlush = null;
-    let activeWritingSecIdx = null;
-
-    function stopTimers() {
-      if (activeTimer) { clearInterval(activeTimer); activeTimer = null; }
-      if (writingDraftTimer) { clearTimeout(writingDraftTimer); writingDraftTimer = null; }
-    }
-    function pauseActiveWritingIfAny() {
-      if (activeWriteFlush) activeWriteFlush();
-      if (activeWritingSecIdx !== null && S.mockActive) {
-        S.mockActive = C.mockPauseWritingSection(S.mockActive, activeWritingSecIdx, Date.now());
-        activeWritingSecIdx = null;
-      }
-    }
-    onBeforeFlush(() => { if (activeWriteFlush) activeWriteFlush(); });
-    onCleanup(() => {
-      dead = true;
-      stopTimers();
-      const hadWriting = activeWritingSecIdx !== null;
-      pauseActiveWritingIfAny();
-      if (hadWriting) save(true);
-      stopMeter();
-      if (sharedRecorder) { try { sharedRecorder.close(); } catch (e) { /* bỏ qua */ } sharedRecorder = null; }
-    });
-
-    function mockHeaderHtml(curAct, sec) {
-      const prog = C.mockProgress(curAct);
-      const pct = Math.round((100 * prog.doneSections) / Math.max(1, prog.totalSections));
-      return `<div class="card card-pad mock-bar">
-        <div class="row">
-          <span class="badge">${I('gauge')}Thi thử TOEIC</span>
-          <b>Phần ${Math.min(prog.sectionIdx + 1, prog.totalSections)}/${prog.totalSections}: ${esc(sec ? sec.label : '')}</b>
-          <span class="spacer"></span>
-          <button class="btn sm ghost" data-mock-act="pause">${I('square')}Tạm dừng (lưu tiến độ)</button>
-        </div>
-        <div class="progress thin" style="margin-top:8px"><i style="width:${pct}%"></i></div>
-        <div class="small muted" style="margin-top:6px">Đang thi thật: không chấm và không hiện kết quả giữa chừng · tiến độ tự lưu sau mỗi câu.</div>
-      </div>`;
-    }
-
-    function waitUntil(t) {
-      return new Promise(res => {
-        if (activeTimer) clearInterval(activeTimer);
-        activeTimer = setInterval(() => {
-          const left = t - Date.now();
-          const el = $('#tm');
-          if (el) { el.textContent = fmtTime(left); el.classList.toggle('low', left < 5000); }
-          if (left <= 0 || dead || skipNow) { clearInterval(activeTimer); activeTimer = null; res(); }
-        }, 200);
-        onCleanup(() => { res(); });
-      });
-    }
-    const pause = ms => new Promise(res => { later(ms, res); onCleanup(res); });
-
-    function bindPauseHandler(extraHandler) {
-      view.onclick = e => {
-        const mp = e.target.closest('[data-mock-act="pause"]');
-        if (mp) {
-          pauseActiveWritingIfAny();
-          save(true);
-          toast('Đã tạm dừng đồng hồ và lưu tiến độ bài thi thử.', 'ok');
-          if (location.hash === '#/thi-thu') route();
-          else location.hash = '#/thi-thu';
-          return;
-        }
-        if (extraHandler) extraHandler(e);
-      };
-    }
-
-    function runCurrent() {
-      if (dead) return;
-      stopTimers();
-      activeWriteFlush = null;
-      activeWritingSecIdx = null;
-      view.oninput = null;
-      act = C.mockNormalizeActive(S.mockActive);
-      S.mockActive = act;
-      if (!act) return viewMockExam();
-      const prog = C.mockProgress(act);
-      if (prog.allDone) {
-        if (sharedRecorder) { sharedRecorder.close(); sharedRecorder = null; }
-        return finalizeMockExamSauWhisper({ onlyDone: false });
-      }
-      const secIdx = prog.sectionIdx;
-      const sec = act.sections[secIdx];
-      if (sec.skill === 'speaking') {
-        if (!sharedRecorder) {
-          view.innerHTML = page(`${mockHeaderHtml(act, sec)}
-            <div class="card card-pad">
-              <div class="eyebrow">Phần Speaking · ${esc(sec.qRange)}</div>
-              <h2 style="margin:0 0 8px">${esc(sec.label)}</h2>
-              <p class="small muted" style="margin:0 0 14px">${esc(READY_NOTE[sec.kind] || '')} ${act.partIdx > 0 ? 'Tiếp tục từ câu số ' + (act.partIdx + 1) + ' của phần này.' : ''}</p>
-              <div class="row">
-                <button class="btn primary" data-act="open-mic">${I('mic')}Mở micro &amp; bắt đầu ${esc(sec.qRange)}</button>
-              </div>
-            </div>`, 'narrow');
-          bindPauseHandler(async e => {
-            const b = e.target.closest('[data-act="open-mic"]');
-            if (!b) return;
-            b.disabled = true;
-            sharedRecorder = await makeRecorder();
-            if (dead) return;
-            runSpeakingSection(secIdx, act.partIdx);
-          });
-          return;
-        }
-        return runSpeakingSection(secIdx, act.partIdx);
-      }
-      // Phần Writing: đóng micro nếu vừa xong Speaking
-      const cameFromSpeaking = !!sharedRecorder;
-      if (sharedRecorder) { sharedRecorder.close(); sharedRecorder = null; }
-      if (cameFromSpeaking && !sec.startedAt) {
-        view.innerHTML = page(`${mockHeaderHtml(act, sec)}
-          <div class="card card-pad">
-            <div class="row" style="margin-bottom:8px"><span class="badge ok">${I('circle-check-big')}Hoàn thành phần Speaking (11 câu)</span></div>
-            <h2 style="margin:0 0 8px">Chuyển sang phần Writing (~60 phút)</h2>
-            <p class="small muted" style="margin:0 0 14px">Thứ tự: <b>Q1–5</b> (8 phút) → <b>Q6 Email 1</b> (10 phút) → <b>Q7 Email 2</b> (10 phút) → <b>Q8 Essay</b> (30 phút). Hết giờ phần nào máy tự chuyển phần sau.</p>
-            <div class="row">
-              <button class="btn primary" data-act="enter-writing">${I('pen-line')}Bắt đầu Writing (${esc(sec.qRange)})</button>
-            </div>
-          </div>`, 'narrow');
-        bindPauseHandler(e => {
-          if (e.target.closest('[data-act="enter-writing"]')) runWritingSection(secIdx);
-        });
-        return;
-      }
-      runWritingSection(secIdx);
-    }
-
-    async function runSpeakingSection(secIdx, startPartIdx) {
-      if (dead) return;
-      const curAct = C.mockNormalizeActive(S.mockActive);
-      const sec = curAct && curAct.sections[secIdx];
-      if (!sec) return runCurrent();
-      const kind = sec.kind;
-      const item = sec.item;
-      const canSay = !!window.speechSynthesis;
-      const steps = speakSteps(kind, item);
-
-      const qLabel = i => (kind === 's_q34' || kind === 's_q57' || kind === 's_q810' ? `<b>${partLabel(kind, i)}.</b> ` : `<b>${esc(sec.qRange)}.</b> `);
-      const hideQ = s => s.hidden && canSay;
-      const qText = i => (hideQ(steps[i])
-        ? `<div class="prompt-text hidden-q">${qLabel(i)}<span class="muted">Câu hỏi chỉ được đọc, không hiện chữ (như thi thật).</span></div>`
-        : `<div class="prompt-text">${qLabel(i)}${esc(steps[i].question)}</div>`);
-      const below = () => (kind === 's_q810' ? infoHtml(item) : '');
-
-      bindPauseHandler(e => {
-        if (e.target.closest('[data-act="done-now"]')) skipNow = true;
-      });
-
-      if (startPartIdx === 0) {
-        if (kind === 's_q57') {
-          view.innerHTML = page(`${mockHeaderHtml(curAct, sec)}<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}Đang đọc giới thiệu…</div><div class="directions">${esc(item.intro)}</div></div>`);
-          await speak(item.intro);
-          if (dead) return;
-        }
-        if (kind === 's_q810') {
-          if (!sec.infoDone) {
-            const endAt = Date.now() + 45000;
-            view.innerHTML = page(`${mockHeaderHtml(curAct, sec)}<div class="card card-pad stage"><div class="stage-label">Đọc thông tin, câu hỏi bắt đầu sau</div><div class="bigtime" id="tm">${fmtTime(endAt - Date.now())}</div>${infoHtml(item)}</div>`);
-            beepShort();
-            skipNow = false;
-            await waitUntil(endAt);
-            if (dead) return;
-            if (S.mockActive && S.mockActive.sections[secIdx]) { S.mockActive.sections[secIdx].infoDone = true; save(); }
-          }
-          if (item.caller) {
-            view.innerHTML = page(`${mockHeaderHtml(curAct, sec)}<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}Đang nghe người gọi…</div>${canSay ? '' : `<div class="directions">${esc(item.caller)}</div>`}${infoHtml(item)}</div>`);
-            await speak(item.caller, { role: 'caller' });
-            if (dead) return;
-          }
-        }
-      }
-
-      for (let pIdx = startPartIdx; pIdx < steps.length; pIdx++) {
-        if (dead) return;
-        const s = steps[pIdx];
-        const pic = kind === 's_q34' && s.image ? renderToeicImage(s.image) : '';
-
-        for (let sayN = 1; sayN <= s.say; sayN++) {
-          view.innerHTML = page(`${mockHeaderHtml(S.mockActive, sec)}<div class="card card-pad stage"><div class="stage-label">${I('volume-2')}${sayN > 1 ? 'Đọc lại câu hỏi lần 2…' : 'Đang đọc câu hỏi…'}</div>${qText(pIdx)}${below()}</div>`);
-          if (sayN > 1) { await pause(700); if (dead) return; }
-          await speak(s.question, kind === 's_q810' ? { role: 'caller' } : undefined);
-          if (dead) return;
-        }
-
-        // Prep
-        const prepEnd = Date.now() + s.prep * 1000;
-        view.innerHTML = page(`${mockHeaderHtml(S.mockActive, sec)}<div class="card card-pad stage"><div class="stage-label">${kind === 's_q12' ? 'Chuẩn bị: đọc thầm đoạn văn (' + esc(sec.qRange) + ')' : 'Chuẩn bị'}</div>${kind === 's_q12' ? `<div class="read-passage">${nl2br(item.text)}</div>` : qText(pIdx)}${pic}<div class="bigtime" id="tm">${fmtTime(prepEnd - Date.now())}</div>${below()}</div>`);
-        beepShort();
-        skipNow = false;
-        await waitUntil(prepEnd);
-        if (dead) return;
-
-        // Speak
-        skipNow = false;
-        const speakEnd = Date.now() + s.seconds * 1000;
-        view.innerHTML = page(`${mockHeaderHtml(S.mockActive, sec)}<div class="card card-pad stage speaking"><div class="stage-label"><span class="recdot"></span>${kind === 's_q12' ? 'Đang ghi âm, đọc to đi!' : 'Đang ghi âm, nói đi!'}</div>${kind === 's_q12' ? `<div class="read-passage">${nl2br(item.text)}</div>` : qText(pIdx)}${pic}<div class="bigtime" id="tm">${fmtTime(speakEnd - Date.now())}</div>${micMeterHtml(sharedRecorder)}<button class="btn sm ghost" data-act="done-now">Nói xong rồi</button>${below()}</div>`);
-        beep();
-        if (sharedRecorder) sharedRecorder.start();
-        stopMeter = startMicMeter(sharedRecorder);
-        await waitUntil(speakEnd);
-        stopMeter();
-        skipNow = false;
-        if (dead) return;
-
-        // Bản chữ chỉ do máy nghe lại bản ghi (Gemini hoặc Whisper, chạy nền, điền vào sau); không dùng nhận dạng của trình duyệt.
-        let transcript = '';
-        const recOut = sharedRecorder ? await sharedRecorder.stop() : null;
-        if (dead) return;
-        const coWhisper = Boolean(recOut && recOut.blob) && await whisperOk();
-        if (dead) return;
-
-        if (recOut && recOut.blob) {
-          uploadMockRecording(sec.attemptId, pIdx, recOut.blob);
-          if (coWhisper) startMockWhisper(act0Id(), secIdx, pIdx, sec.attemptId, kind, recOut.blob);
-        }
-
-        // Máy chưa có Whisper hoặc không ghi được âm: cho người dùng gõ nhanh lại nội dung vừa nói trước khi sang câu tiếp.
-        if (!coWhisper) {
-          transcript = await new Promise(resolve => {
-            view.innerHTML = page(`${mockHeaderHtml(S.mockActive, sec)}<div class="card card-pad">
-              <h3 style="margin-top:0">Gõ lại câu trả lời vừa nói (${esc(partLabel(kind, pIdx))})</h3>
-              ${pic}
-              ${recOut && recOut.url ? `<audio controls src="${recOut.url}" style="margin-bottom:8px"></audio>` : ''}
-              <textarea class="input" id="mockManualTr" rows="3" placeholder="Gõ lại những gì bạn vừa nói…"></textarea>
-              <div class="row" style="margin-top:10px"><button class="btn primary" data-act="mock-tr-ok">${I('arrow-right')}Lưu &amp; câu tiếp</button></div>
-            </div>`, 'narrow');
-            bindPauseHandler(e => {
-              if (e.target.closest('[data-act="mock-tr-ok"]')) {
-                const ta = $('#mockManualTr');
-                resolve(ta ? ta.value.trim() : '');
-              }
-            });
-            onCleanup(() => resolve(''));
-          });
-          if (dead) return;
-          bindPauseHandler(e => {
-            if (e.target.closest('[data-act="done-now"]')) skipNow = true;
-          });
-        }
-
-        const res = C.mockCompleteSpeakingPart(S.mockActive, secIdx, pIdx, transcript, { now: Date.now() });
-        S.mockActive = res.active;
-        save(true);
-      }
-
-      runCurrent();
-    }
-
-    function runWritingSection(secIdx) {
-      if (dead) return;
-      S.mockActive = C.mockStartWritingSection(S.mockActive, secIdx, Date.now());
-      save();
-      const sec = S.mockActive.sections[secIdx];
-      const kind = sec.kind;
-      const item = sec.item;
-      const st0 = C.mockWritingSectionStatus(sec, Date.now());
-      if (st0.expired) {
-        const doneRes = C.mockCompleteWritingSection(S.mockActive, secIdx, Date.now());
-        S.mockActive = doneRes.active;
-        save(true);
-        toast('Đã hết giờ ' + sec.qRange + '! Tự chuyển sang phần tiếp theo.', 'quest');
-        return runCurrent();
-      }
-
-      let finishedSec = false;
-      activeWritingSecIdx = secIdx;
-      const isLast = secIdx >= S.mockActive.sections.length - 1;
-      const nextBtnLabel = isLast ? 'Nộp bài thi thử' : 'Xong phần này → Phần tiếp';
-
-      function readAnswer() {
-        if (kind === 'w_q15') {
-          const qs = (item && item.questions) || [];
-          const arr = Array.isArray(sec.answer) ? sec.answer.slice() : qs.map(() => '');
-          $$('[data-wq]').forEach(el => {
-            const idx = Number(el.dataset.wq);
-            if (idx >= 0 && idx < qs.length) arr[idx] = el.value;
-          });
-          return arr;
-        }
-        const ta = $('#ans');
-        return ta ? ta.value : String(sec.answer || '');
-      }
-
-      function persistAnswer(immediate) {
-        if (finishedSec || !S.mockActive) return;
-        clearTimeout(writingDraftTimer); writingDraftTimer = null;
-        const val = readAnswer();
-        S.mockActive = C.mockUpdateWritingAnswer(S.mockActive, secIdx, val, Date.now());
-        save(!!immediate);
-      }
-      function scheduleAnswerSave() {
-        if (finishedSec) return;
-        clearTimeout(writingDraftTimer);
-        writingDraftTimer = setTimeout(() => { writingDraftTimer = null; persistAnswer(false); }, 1000);
-      }
-      activeWriteFlush = () => { if (!finishedSec) persistAnswer(false); };
-
-      function finishSection(auto) {
-        if (finishedSec) return;
-        finishedSec = true;
-        activeWritingSecIdx = null;
-        stopTimers();
-        const val = readAnswer();
-        S.mockActive = C.mockUpdateWritingAnswer(S.mockActive, secIdx, val, Date.now());
-        const res = C.mockCompleteWritingSection(S.mockActive, secIdx, Date.now());
-        S.mockActive = res.active;
-        save(true);
-        if (auto) toast('Hết giờ ' + sec.qRange + '! ' + (isLast ? 'Đang nộp bài thi thử…' : 'Chuyển sang phần tiếp theo.'), 'quest');
-        runCurrent();
-      }
-
-      if (kind === 'w_q15') {
-        const qs = (item && item.questions) || [];
-        const ans = Array.isArray(sec.answer) ? sec.answer.slice() : qs.map(() => '');
-        const answeredCount = ans.filter(s => String(s || '').trim().length > 0).length;
-        const totalWords = ans.reduce((a, s) => a + C.countWords(s), 0);
-        view.innerHTML = page(`${mockHeaderHtml(S.mockActive, sec)}
-          <div class="card card-pad wq15-toolbar">
-            <div class="row">
-              <span class="timer ${st0.leftMs < 60000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(st0.leftMs)}</span>
-              <span class="pill">Đã viết <b id="wqDone">${answeredCount}/${qs.length}</b></span>
-              <span class="pill hide-sm">Số từ <b id="wc">${totalWords}</b></span>
-              <span class="spacer"></span>
-              <button class="btn primary" data-act="mock-next-w">${I(isLast ? 'send' : 'arrow-right')}${esc(nextBtnLabel)}</button>
-            </div>
-            <div class="small muted" style="margin-top:6px">8 phút cho cả 5 câu · hết giờ tự chuyển sang Writing Q6 (Email 1).</div>
-          </div>
-          <div id="wqWarnSlot"></div>
-          <div class="wq15-list">${qs.map((q, i) => renderWq15CardHtml(q, i, ans[i] || '', true)).join('')}</div>
-          <div class="row" style="margin-top:14px">
-            <button class="btn primary" data-act="mock-next-w">${I(isLast ? 'send' : 'arrow-right')}${esc(nextBtnLabel)}</button>
-          </div>`);
-        view.oninput = e => {
-          const ta = e.target.closest('[data-wq]');
-          if (!ta) return;
-          const idx = Number(ta.dataset.wq);
-          if (idx >= 0 && idx < qs.length) {
-            ans[idx] = ta.value;
-            updateWq15CardUI(idx, qs[idx], ta.value, ans);
-            const slot = $('#wqWarnSlot');
-            if (slot && slot.innerHTML) slot.innerHTML = '';
-            scheduleAnswerSave();
-          }
-        };
-      } else {
-        const ansText = String(sec.answer || '');
-        view.innerHTML = page(`${mockHeaderHtml(S.mockActive, sec)}
-          <div class="write-layout">
-            <div class="card card-pad task-box">${taskHtml(kind, item)}</div>
-            <div class="card card-pad write-box">
-              <div class="row">
-                <span class="timer ${st0.leftMs < 60000 ? 'low' : ''}" id="tm">${I('timer')}${fmtTime(st0.leftMs)}</span>
-                <span class="pill">Số từ <b id="wc">${C.countWords(ansText)}</b></span>
-                <span class="spacer"></span>
-                <span class="badge soft">${esc(sec.qRange)} · ${sec.minutes} phút</span>
-              </div>
-              <textarea class="input essay" id="ans" placeholder="Viết bài ở đây…" spellcheck="false">${esc(ansText)}</textarea>
-              <div class="row">
-                <button class="btn primary" data-act="mock-next-w">${I(isLast ? 'send' : 'arrow-right')}${esc(nextBtnLabel)}</button>
-                <span class="small muted">Hết giờ sẽ tự lưu và ${isLast ? 'nộp bài thi thử.' : 'chuyển sang phần tiếp theo.'}</span>
-              </div>
-            </div>
-          </div>`);
-        view.oninput = e => {
-          if (e.target.id === 'ans') {
-            const wc = $('#wc');
-            if (wc) wc.textContent = C.countWords(e.target.value);
-            scheduleAnswerSave();
-          }
-        };
-      }
-
-      bindPauseHandler(e => {
-        const b = e.target.closest('[data-act]');
-        if (!b) return;
-        const a = b.dataset.act;
-        if (a === 'dismiss-warn') { const slot = $('#wqWarnSlot'); if (slot) slot.innerHTML = ''; return; }
-        if (a === 'mock-force-next-w') return finishSection(false);
-        if (a === 'mock-next-w') {
-          if (kind === 'w_q15') {
-            const curAns = readAnswer();
-            const chk = C.checkWritingQ15(curAns, (item && item.questions) || []);
-            if (!chk.allOk) {
-              const slot = $('#wqWarnSlot');
-              if (slot) {
-                slot.innerHTML = renderWq15WarnHtml(chk, 'mock-force-next-w', isLast ? 'Vẫn nộp bài thi thử' : 'Vẫn chuyển phần tiếp');
-                slot.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
-              return;
-            }
-          }
-          if (confirm(isLast ? 'Nộp toàn bộ bài thi thử để bắt đầu chấm điểm?' : 'Chuyển sang phần tiếp theo? Bạn sẽ không quay lại phần này được nữa.')) {
-            finishSection(false);
-          }
-        }
-      });
-
-      activeTimer = setInterval(() => {
-        if (dead || finishedSec) return;
-        const curSec = S.mockActive && S.mockActive.sections[secIdx];
-        const st = C.mockWritingSectionStatus(curSec, Date.now());
-        const tm = $('#tm');
-        if (tm) { tm.innerHTML = I('timer') + fmtTime(st.leftMs); tm.classList.toggle('low', st.leftMs < 60000); }
-        if (st.expired) finishSection(true);
-      }, 500);
-    }
-
-    runCurrent();
-  }
-
-  // Whisper cho bài thi thử: chạy nền sau mỗi phần nói; xong thì thay bản chữ trong bài đang thi
-  // (hoặc trong bài làm đã tạo, nếu đã nộp bài mà chưa chấm).
-  const mockWhisperJobs = new Set();
-  function act0Id() { return S.mockActive && S.mockActive.id; }
-  function startMockWhisper(mockId, secIdx, pIdx, attemptId, kind, blob) {
-    // Whisper lỗi thì thử lại một lần (bản chữ của phần nói chỉ đến từ Whisper)
-    const job = whisperTranscribe(blob, kind).catch(() => whisperTranscribe(blob, kind)).then(res => {
-      if (!res) return;
-      const data = { text: res.text, speech: res.speech, words: kind === 's_q12' ? res.words : undefined, engine: res.engine };
-      if (S.mockActive && S.mockActive.id === mockId) {
-        S.mockActive = C.mockApplyWhisper(S.mockActive, secIdx, pIdx, data);
-      } else {
-        const att = S.attempts.find(x => x.id === attemptId);
-        if (att && !att.result && att.parts && att.parts[pIdx]) {
-          const p = att.parts[pIdx];
-          if (data.text) p.transcript = data.text;
-          p.asr = data.engine;
-          if (data.speech) p.speech = data.speech;
-          if (data.words) p.words = data.words;
-        }
-      }
-      save(true);
-    }).catch(() => { /* nghe lỗi cả hai lần: phần này không có bản chữ */ }).then(() => mockWhisperJobs.delete(job));
-    mockWhisperJobs.add(job);
-  }
-  // Nộp bài thi thử: chờ Whisper nghe xong các phần cuối (tối đa 90 giây) rồi mới tạo bài làm để chấm
-  async function finalizeMockExamSauWhisper(opts) {
-    if (mockWhisperJobs.size) {
-      view.innerHTML = page(`<div class="card card-pad center-col"><div class="spinner"></div><p>${asrTen()} đang nghe lại các phần nói cuối…</p><p class="small muted">Thường mất vài giây đến nửa phút.</p></div>`, 'narrow');
-      await Promise.race([Promise.all(Array.from(mockWhisperJobs)), new Promise(r => setTimeout(r, 90000))]);
-    }
-    return finalizeMockExam(opts);
-  }
-  function finalizeMockExam(opts) {
-    const o = opts || {};
-    const act = C.mockNormalizeActive(S.mockActive);
-    if (!act) return viewMockExam();
-    const now = Date.now();
-    const kept = o.onlyDone ? act.sections.filter(s => s.done) : act.sections.slice();
-    if (!kept.length) {
-      S.mockActive = null;
-      save(true);
-      renderSidebar();
-      return viewMockExam();
-    }
-
-    let spCount = 0, wrCount = 0;
-    const mockSections = [];
-    kept.forEach(sec => {
-      const exists = S.attempts.find(x => x.id === sec.attemptId);
-      if (!exists) {
-        if (sec.skill === 'speaking') {
-          spCount++;
-          S.attempts.push({
-            id: sec.attemptId,
-            t: now,
-            kind: sec.kind,
-            topic: (sec.item && sec.item.topic) || sec.label,
-            item: sec.item,
-            parts: (sec.parts || []).map(p => {
-              const out = { question: p.question, seconds: p.seconds, transcript: p.transcript };
-              if (p.desc_en) out.desc_en = p.desc_en;
-              if (C.daNgheLai(p)) { out.asr = p.asr; if (p.speech) out.speech = p.speech; if (p.words) out.words = p.words; }
-              return out;
-            }),
-            seconds: (sec.parts || []).reduce((a, p) => a + (Number(p.seconds) || 0), 0),
-            result: null,
-            rec: (sec.rec || []).slice(),
-            mockId: act.id,
-            mockRange: sec.qRange,
-          });
-        } else {
-          wrCount++;
-          S.attempts.push({
-            id: sec.attemptId,
-            t: now,
-            kind: sec.kind,
-            topic: (sec.item && sec.item.topic) || sec.label,
-            item: sec.item,
-            answer: Array.isArray(sec.answer) ? sec.answer.slice() : String(sec.answer || ''),
-            seconds: Math.max(1, Number(sec.seconds) || (sec.minutes * 60)),
-            result: null,
-            mockId: act.id,
-            mockRange: sec.qRange,
-          });
-        }
-      }
-      mockSections.push({
-        key: sec.key,
-        kind: sec.kind,
-        skill: sec.skill,
-        qRange: sec.qRange,
-        label: sec.label,
-        rawMax: sec.rawMax,
-        attemptId: sec.attemptId,
-      });
-    });
-
-    const mockRec = {
-      id: act.id,
-      mode: act.mode,
-      startedAt: act.startedAt,
-      finishedAt: now,
-      status: 'grading',
-      sections: mockSections,
-    };
-    S.mocks = Array.isArray(S.mocks) ? S.mocks : [];
-    const oldIdx = S.mocks.findIndex(m => m.id === mockRec.id);
-    if (oldIdx >= 0) S.mocks[oldIdx] = mockRec; else S.mocks.push(mockRec);
-    S.mockActive = null;
-
-    gain(C.XP.mock_test, 'hoàn thành thi thử TOEIC');
-    if (spCount > 0) progress('speaking', spCount);
-    if (wrCount > 0) progress('writing', wrCount);
-    save(true);
-    renderSidebar();
-    location.hash = '#/thi-thu/' + encodeURIComponent(mockRec.id) + '?grade=1';
-  }
-
-  function isViewingMockResult(mockId) {
-    const parts = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
-    return parts[0] === 'thi-thu' && parts[1] && decodeURIComponent(parts[1]) === mockId;
-  }
-
-  // Vòng chấm bài thi thử chạy ở cấp ứng dụng: rời trang trong cùng 1 tab vẫn tiếp tục chấm nền và lưu từng phần qua /api/state/patch
-  async function startMockGrading(mockId) {
-    const existing = MOCK_GRADES.get(mockId);
-    if (existing && existing.running) return;
-    const initMock = (S.mocks || []).find(m => m && m.id === mockId);
-    if (!initMock) return;
-    await flushStateNow();
-
-    const curMock0 = (S.mocks || []).find(m => m && m.id === mockId);
-    if (!curMock0) return;
-    const toGrade = (curMock0.sections || []).filter(s => {
-      const att = (S.attempts || []).find(x => x && x.id === s.attemptId);
-      return att && !att.result;
-    });
-    if (!toGrade.length) {
-      if (curMock0.status !== 'done') {
-        curMock0.status = 'done';
-        save();
-      }
-      MOCK_GRADES.delete(mockId);
-      notifyGradeUi();
-      return;
-    }
-
-    const job = {
-      mockId,
-      running: true,
-      curStep: 0,
-      totalSteps: curMock0.sections.length,
-      curLabel: '',
-      curAttemptId: '',
-      stepStartedAt: Date.now(),
-      err: '',
-    };
-    MOCK_GRADES.set(mockId, job);
-    notifyGradeUi();
-
-    const allIssues = [], allRecurring = [], allTips = [];
-    const total = curMock0.sections.length;
-    for (let i = 0; i < total; i++) {
-      const curMock = (S.mocks || []).find(m => m && m.id === mockId);
-      const sec = curMock && curMock.sections && curMock.sections[i];
-      const att = sec && (S.attempts || []).find(x => x && x.id === sec.attemptId);
-      if (!att || att.result || ATTEMPT_GRADES.has(att.id)) continue;
-      job.curStep = i + 1;
-      job.curLabel = sec.label;
-      job.curAttemptId = att.id;
-      job.stepStartedAt = Date.now();
-      notifyGradeUi();
-      try {
-        const isW = att.kind.startsWith('w_');
-        const r = await runAI(isW ? 'grade_writing' : 'grade_speaking', buildGradeInput(att));
-        (r.issues || []).slice(0, 4).forEach(x => allIssues.push(x));
-        (r.recurring || []).forEach(x => allRecurring.push(x));
-        (r.tips_vi || []).slice(0, 2).forEach(x => allTips.push(x));
-        await saveStatePatch({
-          kind: 'attempt_result',
-          attemptId: att.id,
-          result: r,
-          mockId,
-        });
-        notifyGradeUi();
-        if (isViewingAttempt(att.id, null)) {
-          const latestAtt = (S.attempts || []).find(x => x && x.id === att.id);
-          if (latestAtt && latestAtt.result) showAttempt(latestAtt);
-        }
-      } catch (e) {
-        job.err = e.code === 'het_luot'
-          ? 'Tài khoản Antigravity hết lượt khi đang chấm ' + sec.label + '. Đổi tài khoản rồi bấm Chấm tiếp.'
-          : 'Lỗi khi chấm ' + sec.label + ': ' + e.message;
-        break;
-      }
-    }
-
-    job.running = false;
-    job.curAttemptId = '';
-    const finalMock = (S.mocks || []).find(m => m && m.id === mockId);
-    const byId = new Map((S.attempts || []).map(a => [a && a.id, a]));
-    const sum = finalMock ? C.summarizeMockResult(finalMock.sections, byId, SET.toeicTarget) : null;
-    if (sum && sum.allGraded) {
-      if (finalMock.status !== 'done') {
-        finalMock.status = 'done';
-        if (!staleTab) save(true);
-      }
-      MOCK_GRADES.delete(mockId);
-      if (allIssues.length || allRecurring.length) {
-        triggerStudyPlanUpdate({
-          source: 'Thi thử TOEIC (' + (MOCK_MODE_LABEL[finalMock.mode] || finalMock.mode) + ')',
-          kind: 'mock_test',
-          summary: 'Tổng hợp lỗi từ bài thi thử TOEIC.',
-          mistakes: {
-            issues: allIssues.slice(0, 12),
-            recurring: Array.from(new Set(allRecurring)).slice(0, 8),
-            tips_vi: allTips.slice(0, 4),
-          },
-          useGrammar: true,
-          useCards: false,
-        });
-      }
-    }
-    notifyGradeUi();
-    if (!isViewingMockResult(mockId)) {
-      if (sum && sum.allGraded) toast('Đã chấm xong toàn bộ bài thi thử TOEIC! Xem trong Lịch sử.', 'ok');
-      else if (job.err) toast(job.err, 'bad');
-    }
-  }
-
-  function viewMockResult(mockId) {
-    if (!(S.mocks || []).find(m => m && m.id === mockId)) return viewMockExam();
-    let dead = false;
-
-    function renderScaleCard(title, obj) {
-      if (!obj) return '';
-      const estTxt = obj.estimated !== null ? String(obj.estimated) : '…';
-      const gap = obj.gap;
-      let gapHtml = '';
-      if (obj.estimated !== null) {
-        const cls = gap.reached ? 'ok' : 'warn';
-        const txt = gap.reached
-          ? (gap.overBy > 0 ? 'Đạt mục tiêu ' + gap.target + ' (+' + gap.overBy + ')' : 'Đạt mục tiêu ' + gap.target)
-          : ('Mục tiêu ' + gap.target + ' · còn thiếu ' + gap.shortBy + ' điểm');
-        gapHtml = `<div class="mock-target-gap"><span class="badge ${cls}">${esc(txt)}</span><a class="small muted" href="#/cai-dat" style="text-decoration:underline">Đổi mục tiêu</a></div>`;
-      } else {
-        gapHtml = `<div class="small muted">Mục tiêu ${gap.target}/200 · đang chờ chấm đủ ${obj.total} phần (${obj.graded}/${obj.total}).</div>`;
-      }
-      const pct = obj.max > 0 ? Math.round((100 * obj.raw) / obj.max) : 0;
-      return `<div class="card card-pad mock-score-card">
-        <div class="row" style="margin-bottom:6px">
-          <b>${esc(title)}</b>
-          <span class="spacer"></span>
-          <span class="badge soft">Ước lượng (không phải ETS)</span>
-        </div>
-        <div class="mock-score-num"><b>${estTxt}</b><small>/ 200</small></div>
-        <div class="small muted" style="margin-bottom:8px">Điểm thô: <b>${obj.raw}/${obj.max || '?'}</b>${obj.max > 0 ? ' (' + pct + '%)' : ''}</div>
-        <div class="progress thin" style="margin-bottom:10px"><i style="width:${obj.estimated !== null ? Math.round((100 * obj.estimated) / 200) : 0}%"></i></div>
-        ${gapHtml}
-      </div>`;
-    }
-
-    function render() {
-      if (dead) return;
-      const mockRec = (S.mocks || []).find(m => m && m.id === mockId);
-      if (!mockRec) return;
-      const job = MOCK_GRADES.get(mockId) || null;
-      const grading = Boolean(job && job.running);
-      const gradingErr = (job && job.err) || '';
-      const byId = new Map((S.attempts || []).map(a => [a && a.id, a]));
-      const sum = C.summarizeMockResult(mockRec.sections, byId, SET.toeicTarget);
-      const pendingCount = sum.totalCount - sum.gradedCount;
-
-      let statusBanner = '';
-      if (grading) {
-        statusBanner = `<div class="card card-pad" style="margin-bottom:14px">
-          <div class="row">
-            <div class="spinner"></div>
-            <div>
-              <b>Đang chấm ${job.curStep}/${job.totalSteps}: ${esc(job.curLabel)}…</b>
-              <div class="small muted">Đã chạy <span id="mgEl">${Math.max(0, Math.round((Date.now() - job.stepStartedAt) / 1000))}</span> giây (model ${esc(SET.modelStrong)}). Mỗi phần chấm xong được lưu ngay; bạn cứ chuyển sang mục khác ngay trong tab này, bài vẫn tiếp tục chấm nền.</div>
-            </div>
-          </div>
-        </div>`;
-      } else if (pendingCount > 0) {
-        statusBanner = `<div class="card card-pad iv-resume-card" style="margin-bottom:14px">
-          <div class="row" style="margin-bottom:6px">
-            <b>${I('circle-alert')}Còn ${pendingCount}/${sum.totalCount} phần chưa chấm</b>
-          </div>
-          ${gradingErr ? `<p class="small" style="margin:0 0 10px;color:var(--bad)">${esc(gradingErr)}</p>` : ''}
-          <div class="row">
-            <button class="btn primary" data-act="grade-rest">${I('sparkles')}Chấm tiếp ${pendingCount} phần còn lại</button>
-          </div>
-        </div>`;
-      }
-
-      const scaleCardsHtml = (sum.speaking || sum.writing)
-        ? `<div class="grid ${sum.speaking && sum.writing ? 'cols-2' : ''} mock-score-grid" style="margin-bottom:12px">
-            ${renderScaleCard('TOEIC Speaking', sum.speaking)}
-            ${renderScaleCard('TOEIC Writing', sum.writing)}
-          </div>
-          <p class="small muted" style="margin:0 0 16px">${I('info')} Điểm quy đổi 0–200 chỉ là <b>ước lượng, không phải điểm ETS chính thức</b> (nội suy tuyến tính từ tỉ lệ điểm thô và làm tròn tới bội số 10).</p>`
-        : '';
-
-      const renderGroup = (title, skill) => {
-        const secs = sum.sections.filter(s => s.skill === skill);
-        if (!secs.length) return '';
-        return `<div class="section-title">${I(skill === 'speaking' ? 'mic' : 'pen-line')}${title}</div>
-          <div class="card">${secs.map(s => {
-            const partChips = s.graded && s.parts.length > 1
-              ? `<div class="row" style="gap:6px;margin-top:4px">${s.parts.map((pt, pi) => `<span class="badge soft">${esc(partLabel(s.kind, pi))}: ${pt.score}/${pt.max}</span>`).join('')}</div>`
-              : '';
-            return `<a class="list-row" href="#/lich-su/${encodeURIComponent(s.attemptId)}">
-              <div class="title">
-                <b>${esc(s.qRange)} · ${esc(s.label)}</b>
-                ${partChips || `<span>${s.graded ? 'Bấm để xem nhận xét, bài sửa và bài mẫu' : 'Chưa chấm'}</span>`}
-              </div>
-              ${s.graded ? `<span class="score-chip">${s.score}<small>/${s.max}</small></span>` : '<span class="badge soft">chờ chấm</span>'}
-              <span class="chev">${I('chevron-right')}</span>
-            </a>`;
-          }).join('')}</div>`;
-      };
-
-      view.innerHTML = page(`
-        <div class="game-head">
-          <a class="btn ghost sm" href="#/thi-thu">${I('chevron-left')}Thi thử</a>
-          <b>Kết quả thi thử · ${esc(MOCK_MODE_LABEL[mockRec.mode] || mockRec.mode)}</b>
-          <span class="spacer"></span>
-          <span class="small muted hide-sm">${fmtDate(mockRec.finishedAt || mockRec.startedAt)}</span>
-        </div>
-        ${statusBanner}
-        ${scaleCardsHtml}
-        ${renderGroup('Điểm thô Speaking (từng phần & từng câu)', 'speaking')}
-        ${renderGroup('Điểm thô Writing (từng phần & từng câu)', 'writing')}
-        <div class="row" style="margin-top:16px">
-          <button class="btn" data-act="redo-mock">${I('rotate-ccw')}Thi lại đúng đề này</button>
-          <a class="btn primary" href="#/thi-thu">${I('gauge')}Thi thử bài khác</a>
-          <a class="btn" href="#/lich-su">${I('history')}Về Lịch sử</a>
-        </div>
-        <p class="small muted">Muốn làm lại riêng một phần: bấm vào phần đó ở trên, rồi chọn "Làm lại đúng đề này".</p>`);
-
-      view.onclick = e => {
-        const b = e.target.closest('[data-act="grade-rest"]');
-        const curJob = MOCK_GRADES.get(mockId);
-        if (b && !(curJob && curJob.running)) api('/ai/retry', 'POST').catch(() => {}).then(() => startMockGrading(mockId));
-        if (e.target.closest('[data-act="redo-mock"]')) redoMock();
-      };
-    }
-
-    // Thi lại đúng bộ đề này: tạo bài thi thử mới (mã mới) từ đề của từng phần, bài cũ và điểm cũ giữ nguyên
-    function redoMock() {
-      const mockRec = (S.mocks || []).find(m => m && m.id === mockId);
-      if (!mockRec) return;
-      if (C.mockNormalizeActive(S.mockActive)) return toast('Đang có một bài thi thử làm dở. Vào Thi thử để làm tiếp hoặc bỏ bài đó trước.', 'bad');
-      const prep = C.mockRedoSections(mockRec, S.attempts);
-      if (!prep) return toast('Không tìm thấy đủ đề của bài thi này để làm lại.', 'bad');
-      const nextMockId = 'mock_' + uid();
-      S.mockActive = C.mockCreateActive(mockRec.mode, prep.map((p, idx) => Object.assign({}, p, { attemptId: nextMockId + '_s' + idx })), { id: nextMockId, now: Date.now() });
-      save(true);
-      renderSidebar();
-      toast('Thi lại đúng bộ đề ngày ' + fmtDate(mockRec.finishedAt || mockRec.startedAt) + '.', 'ok');
-      location.hash = '#/thi-thu?run=1';
-    }
-
-    const onUpdate = () => {
-      if (dead) return;
-      animateNext = false;
-      render();
-    };
-    gradeUiListeners.add(onUpdate);
-    every(1000, () => {
-      const job = MOCK_GRADES.get(mockId);
-      const el = $('#mgEl');
-      if (el && job && job.running && job.stepStartedAt) {
-        el.textContent = Math.max(0, Math.round((Date.now() - job.stepStartedAt) / 1000));
-      }
-    });
-    onCleanup(() => {
-      dead = true;
-      gradeUiListeners.delete(onUpdate);
-    });
-
-    render();
-    if (routeQuery().get('grade') === '1') startMockGrading(mockId);
-  }
 
   function viewHistory() {
-    const list = S.attempts.slice().reverse();
-    const rec = Object.entries(S.recurring || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const actMock = C.mockNormalizeActive(S.mockActive);
-    const mocks = (S.mocks || []).slice().reverse();
-    const mockTotal = mocks.length + (actMock ? 1 : 0);
-    const actMockRow = actMock ? (() => {
-      const p = C.mockProgress(actMock);
-      return `<a class="list-row iv-active-row" href="#/thi-thu"><div class="title"><b>Thi thử · ${esc(MOCK_MODE_LABEL[actMock.mode] || actMock.mode)} <span class="badge warn">Đang thi dở</span></b><span>${fmtDate(actMock.startedAt)} · xong ${p.doneSections}/${p.totalSections} phần</span></div><span class="badge soft">Tiếp tục</span><span class="chev">${I('chevron-right')}</span></a>`;
-    })() : '';
+    const ie = ieltsState();
+    const lrRows = ie.attempts.slice().sort((a, b) => b.t - a.t).slice(0, 15).map(a => {
+      const b = C.ieltsAttemptBand(a);
+      return `<a class="list-row" href="#/ielts/bai/${encodeURIComponent(a.id)}"><div class="title"><b>${esc(a.name)}</b><span>${C.IELTS_SKILLS[a.skill].label} · ${viDate(a.day)} · ${a.raw}/${a.total} câu đúng</span></div>${ieBandBadge(b, C.IELTS_TARGET[a.skill])}<span class="chev">${I('chevron-right')}</span></a>`;
+    }).join('');
     const actIv = C.ivNormalizeActive(S.ivActive);
     const ivs = S.interviews.slice().reverse();
     const ivTotal = ivs.length + (actIv ? 1 : 0);
@@ -11674,12 +9832,13 @@
       .slice(0, 15);
     const gAll = Array.isArray(S.grammarSessions) ? S.grammarSessions : [];
     const gSessions = gAll.slice().reverse().slice(0, 15);
-    view.innerHTML = page(`${head('Lịch sử', 'Mọi bài thi thử, Speaking, Writing, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
-      ${rec.length ? `<div class="card card-pad"><div class="res-title">Lỗi bạn hay lặp lại</div><div class="row">${rec.map(([k2, n]) => `<span class="badge">${esc(k2)} · ${n}</span>`).join('')}</div><p class="small muted">AI được nhắc các lỗi này khi chấm bài sau để theo dõi.</p></div>` : ''}
-      <div class="section-title">${I('gauge')}Thi thử TOEIC (${mockTotal})</div>
-      <div class="card">${(actMockRow + mocks.map(mockRowHtml).join('')) || '<div class="empty">Chưa có bài thi thử nào.</div>'}</div>
-      <div class="section-title">${I('mic')}TOEIC (${list.length})</div>
-      <div class="card">${list.length ? list.map(attemptRow).join('') : '<div class="empty">Chưa có bài nào.</div>'}</div>
+    view.innerHTML = page(`${head('Lịch sử', 'Mọi bài IELTS, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
+      <div class="section-title">${I('headphones')}IELTS Listening &amp; Reading (${ie.attempts.length})</div>
+      <div class="card">${lrRows || '<div class="empty">Chưa làm đề nào.</div>'}</div>
+      <div class="section-title">${I('pen-line')}IELTS Writing (${ie.writing.length})</div>
+      <div class="card">${ieHistoryHtml('writing')}</div>
+      <div class="section-title">${I('mic')}IELTS Speaking (${ie.speaking.length})</div>
+      <div class="card">${ieHistoryHtml('speaking')}</div>
       <div class="section-title">${I('book-open')}Ngữ pháp (${gAll.length})</div>
       <div class="card">${gSessions.length ? gSessions.map(gs => {
         const discussN = (gs.items || []).reduce((acc, it) => acc + ((it.discuss && it.discuss.length) || 0), 0);
@@ -22650,11 +20809,11 @@
   }
 
   // ================= THỬ GIỌNG ĐỌC (#/giong) =================
-  // Nghe thử giọng Kokoro (đọc trên máy, server/tts.js) và mọi giọng tiếng Anh của trình duyệt, chọn giọng chính và giọng người gọi (Q8–10).
+  // Nghe thử giọng Kokoro (đọc trên máy, server/tts.js) và mọi giọng tiếng Anh của trình duyệt, chọn giọng chính và giọng người gọi.
   // Lựa chọn lưu ở localStorage (tram.giong, tram.giong2) nên tính riêng theo trình duyệt và theo cổng.
   const GIONG_MAU = [
-    { id: 'read', label: 'Read aloud (Q1–2)', text: 'Thank you for calling Riverside Community Library. This week, we are open from nine a.m. to seven p.m., Monday through Friday. Please note that the reading room on the second floor will be closed on Thursday for maintenance. To renew a book, press one. To speak with a librarian, please stay on the line.' },
-    { id: 'caller', label: 'Người gọi hỏi (Q8–10)', text: "Hi, this is Mark from the sales team. I'm attending the training workshop next week, but I've lost the schedule. Could you tell me what time the first session starts, and whether lunch is provided?" },
+    { id: 'read', label: 'Đọc đoạn văn', text: 'Thank you for calling Riverside Community Library. This week, we are open from nine a.m. to seven p.m., Monday through Friday. Please note that the reading room on the second floor will be closed on Thursday for maintenance. To renew a book, press one. To speak with a librarian, please stay on the line.' },
+    { id: 'caller', label: 'Người gọi hỏi', text: "Hi, this is Mark from the sales team. I'm attending the training workshop next week, but I've lost the schedule. Could you tell me what time the first session starts, and whether lunch is provided?" },
     { id: 'words', label: 'Từ hay đọc sai', text: 'Schedule. Colleague. Comfortable. Wednesday. Vegetable. Receipt. Entrepreneur. Specifically. Determine. Suite.' },
     { id: 'pv', label: 'Câu hỏi phỏng vấn', text: 'Can you explain the difference between a pointer and a reference in C++, and tell me when you would use each one?' },
     { id: 'go', label: 'Tự gõ', text: '' },
@@ -22766,9 +20925,9 @@
         ${hint}
         <div class="card card-pad gi-now">
           <div class="gi-now-row"><span class="gi-now-l">Giọng chính</span><span>${tag(p.main, macDinhChinh ? 'mặc định' : tuChonChinh ? 'tự chọn' : '')}</span></div>
-          <div class="gi-now-row"><span class="gi-now-l">Người gọi (Q8–10)</span><span>${tag(p.alt && p.alt !== p.main ? p.alt : null, tuChonGoi ? 'tự chọn' : '')}</span></div>
+          <div class="gi-now-row"><span class="gi-now-l">Người gọi</span><span>${tag(p.alt && p.alt !== p.main ? p.alt : null, tuChonGoi ? 'tự chọn' : '')}</span></div>
           <div class="row gi-now-btns">
-            <button type="button" class="btn sm" data-act="gi-pair" ${p.main ? '' : 'disabled'}>${I('volume-2')}<span>Nghe thử như đề Q8–10</span></button>
+            <button type="button" class="btn sm" data-act="gi-pair" ${p.main ? '' : 'disabled'}>${I('volume-2')}<span>Nghe thử hai giọng</span></button>
             <button type="button" class="btn sm ghost" data-act="gi-stop">${I('square')}<span>Dừng</span></button>
             <button type="button" class="btn sm ghost" data-act="gi-auto" ${!luuChinh && !luuGoi ? 'disabled' : ''}>${I('rotate-ccw')}<span>Về mặc định (Heart)</span></button>
           </div>
@@ -22822,7 +20981,7 @@
         const name = cl.dataset.vcaller;
         ghiLS(GIONG2_KEY, name);
         render();
-        toast('Đã đặt ' + voiceLabel({ name }) + ' làm giọng người gọi (Q8–10).', 'ok');
+        toast('Đã đặt ' + voiceLabel({ name }) + ' làm giọng người gọi.', 'ok');
         playText(name, GIONG_MAU[1].text);
         return;
       }
@@ -22849,7 +21008,6 @@
   function viewSettings() {
     const modelField = (name, val) => `<input class="input" name="${name}" value="${esc(val)}" data-model>`;
     const enabledTracks = C.normalizeEnabledTracks(SET.enabledTracks);
-    const toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
     let projDraft = (Array.isArray(SET.projectDirs) ? SET.projectDirs : []).map(p => ({
       id: String((p && p.id) || ''),
       name: String((p && p.name) || ''),
@@ -22917,12 +21075,6 @@
       syncProjDraftFromDom();
       const fd = new FormData($('#setForm'));
       const body = Object.fromEntries(fd.entries());
-      body.toeicTarget = C.normalizeToeicTarget({
-        speaking: body.toeicTargetSpeaking,
-        writing: body.toeicTargetWriting,
-      });
-      delete body.toeicTargetSpeaking;
-      delete body.toeicTargetWriting;
       const trMap = {};
       $$('[data-track-toggle]').forEach(cb => { trMap[cb.dataset.trackToggle] = !!cb.checked; });
       body.enabledTracks = trMap;
@@ -22946,11 +21098,6 @@
     view.innerHTML = page(`${head('Cài đặt', 'Ngày thi, mục tiêu, track nhiệm vụ hằng ngày và nguồn AI.', 'Khác')}
       <div class="card card-pad"><form id="setForm" class="form">
         <label><span>Ngày thi IELTS Academic <small>dự kiến, mặc định 31/12/2027 · đích overall ${C.ieltsBandText(C.IELTS_TARGET.overall)} (L/R ${C.ieltsBandText(C.IELTS_TARGET.listening)}, W/S ${C.ieltsBandText(C.IELTS_TARGET.writing)})</small></span><input class="input" type="date" name="ieltsDate" value="${esc(C.ieltsExamDate(SET))}"></label>
-        <p class="small muted" style="margin:0">TOEIC Speaking &amp; Writing đã thi ngày ${viDate(C.TOEIC_EXAM_DAY)}. Mục tiêu TOEIC bên dưới giữ để xem lại các bài cũ.</p>
-        <div class="grid cols-2">
-          <label><span>Mục tiêu TOEIC Speaking <small>thang 0–200, bội số 10 (mặc định 130)</small></span><input class="input" type="number" min="0" max="200" step="10" name="toeicTargetSpeaking" value="${esc(toeicTarget.speaking)}"></label>
-          <label><span>Mục tiêu TOEIC Writing <small>thang 0–200, bội số 10 (mặc định 130)</small></span><input class="input" type="number" min="0" max="200" step="10" name="toeicTargetWriting" value="${esc(toeicTarget.writing)}"></label>
-        </div>
         <label><span>Hạn nộp khóa luận</span><input class="input" type="date" name="thesisDate" value="${esc(SET.thesisDate)}"></label>
         <div class="grid cols-2">
           <label><span>Mục tiêu giờ làm khóa luận <small>dùng khi chưa đọc được sheet</small></span><input class="input" type="number" min="1" name="thesisTargetHours" value="${esc(SET.thesisTargetHours)}"></label>
@@ -23010,7 +21157,7 @@
       </form></div>
       <div class="section-title">${I('volume-2')}Giọng đọc (Speaking, từ vựng, phỏng vấn)</div>
       <div class="card card-pad"><div class="form">
-        <label><span>Giọng đọc <small>lưu riêng trên trình duyệt này; Q8–10 dùng thêm một giọng khác cho người gọi điện, như đề thật</small></span><select class="input" id="voiceSel"></select></label>
+        <label><span>Giọng đọc <small>lưu riêng trên trình duyệt này; chọn thêm giọng thứ hai ở trang Thử các giọng</small></span><select class="input" id="voiceSel"></select></label>
         <label><span>Tốc độ đọc <small id="rateOut"></small></span><input type="range" id="rateSel" min="0.8" max="1.15" step="0.05" value="${tocDoDoc()}"></label>
         <div class="row" style="flex-wrap:wrap"><a class="btn primary" href="#/giong">${I('list-checks')}Thử các giọng${I('arrow-right')}</a><button type="button" class="btn" data-act="voice-test">${I('volume-2')}Nghe thử</button><span class="small" id="voiceNote"></span></div>
         <div class="small muted" id="voiceCaller"></div>
@@ -23160,7 +21307,6 @@
         whisperInfo = null;   // đổi máy nghe bản ghi / đường dẫn agy: hỏi lại trạng thái lần sau
         SET.earlyTracks = SET.earlyTracks === true;
         SET.autoPipFocus = SET.autoPipFocus !== false;
-        SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
         SET.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(SET.thesisMaxSessions) || 4)));
         SET.projectDirs = Array.isArray(SET.projectDirs) ? SET.projectDirs : [];
         projDraft = SET.projectDirs.map(p => ({ id: String(p.id || ''), name: String(p.name || ''), dir: String(p.dir || ''), files: String(p.files || '') }));
@@ -23206,7 +21352,7 @@
       const caller = $('#voiceCaller');
       if (caller) {
         const p = C.pickVoices(allVoices(), giongChinh(), docLS(GIONG2_KEY));
-        caller.textContent = p.alt && p.alt !== p.main ? 'Giọng người gọi (Q8–10): ' + voiceLabel(p.alt) + (p.ranked.some(v => v.name === docLS(GIONG2_KEY)) ? '' : ' · tự chọn') + '. Chọn tay ở trang Thử các giọng.' : '';
+        caller.textContent = p.alt && p.alt !== p.main ? 'Giọng người gọi: ' + voiceLabel(p.alt) + (p.ranked.some(v => v.name === docLS(GIONG2_KEY)) ? '' : ' · tự chọn') + '. Chọn tay ở trang Thử các giọng.' : '';
       }
     };
     loadKokoroVoices();
@@ -25542,7 +23688,6 @@
       SET.enabledTracks = C.normalizeEnabledTracks(SET.enabledTracks);
       SET.earlyTracks = SET.earlyTracks === true;
       SET.autoPipFocus = SET.autoPipFocus !== false;
-      SET.toeicTarget = C.normalizeToeicTarget(SET.toeicTarget);
       SET.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(SET.thesisMaxSessions) || 4)));
       SET.roadmapProjects = SET.roadmapProjects || {};
       SET.projectDirs = Array.isArray(SET.projectDirs) ? SET.projectDirs : [];
@@ -25551,7 +23696,6 @@
       try { const r = await fetch('data/grammar/topics.json', { cache: 'no-store' }); const g = await r.json(); GRAMMAR = Array.isArray(g) ? { groups: [], topics: g } : (g || { groups: [], topics: [] }); } catch (e) { /* chưa có ngữ pháp */ }
       try { const r = await fetch('data/dsa/problems.json', { cache: 'no-store' }); const d = await r.json(); DSA = (d && Array.isArray(d.problems)) ? d : { tags: C.DSA_TAGS, problems: [] }; } catch (e) { /* chưa có đề DSA */ }
       try { const r = await fetch('data/roadmap.json', { cache: 'no-store' }); const rm = await r.json(); ROADMAP = (rm && Array.isArray(rm.tracks)) ? rm : { tracks: [] }; } catch (e) { /* chưa có lộ trình */ }
-      try { const r = await fetch('data/toeic-images/images.json', { cache: 'no-store' }); const im = await r.json(); IMAGES = (im && Array.isArray(im.images)) ? im : { note: '', images: [] }; } catch (e) { /* chưa có bộ ảnh TOEIC */ }
       try { const r = await fetch('data/wordlists/collocations.json', { cache: 'no-store' }); const co = await r.json(); if (co && Array.isArray(co.items)) COLLOCATIONS = co; } catch (e) { /* chưa có collocation */ }
       try { const r = await fetch('data/kotlin/curriculum.json', { cache: 'no-store' }); const kc = await r.json(); if (kc && Array.isArray(kc.chapters)) KOTLIN_CURRICULUM = kc; } catch (e) { /* chưa có Xưởng Kotlin */ }
       try { const r = await fetch('data/cpp-algo/curriculum.json', { cache: 'no-store' }); const ac = await r.json(); if (ac && Array.isArray(ac.chapters)) CPP_ALGO_CURRICULUM = ac; } catch (e) { /* chưa có Xưởng Thuật toán C++ */ }

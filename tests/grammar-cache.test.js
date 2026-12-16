@@ -25,14 +25,14 @@ t('sanitizeCacheEntry: chuẩn hóa trường hợp lệ và báo lỗi khi thi�
       { wrong: 'I am agree.', right: 'I agree.', why_vi: 'Không ghép be với agree.' },
       { wrong: 'Only wrong' },
     ],
-    toeic_usage_vi: '  Dùng trong Writing Q6-7. ',
+    ielts_usage_vi: '  Dùng trong Writing Task 2. ',
   }, 1700000000000);
   assert.ok(!ok.error);
   assert.strictEqual(ok.item.summary_vi, 'Giải thích ngắn gọn.');
   assert.strictEqual(ok.item.examples.length, 1);
   assert.strictEqual(ok.item.examples[0].highlight, 'An email');
   assert.strictEqual(ok.item.vietnamese_mistakes.length, 1);
-  assert.strictEqual(ok.item.toeic_usage_vi, 'Dùng trong Writing Q6-7.');
+  assert.strictEqual(ok.item.ielts_usage_vi, 'Dùng trong Writing Task 2.');
   assert.strictEqual(ok.item.updatedAt, 1700000000000);
 
   assert.ok(GC.sanitizeCacheEntry(null).error);

@@ -19,9 +19,8 @@ Có ba cách sửa:
 | Lý thuyết + trắc nghiệm React Native theo mục lục khóa Unicode (Module 1–17) | `data/rn-quiz/m01.json` … `m17.json` (mục lục: `data/rn-quiz/muc-luc.json`) | Mỗi bài có `theory` (các mục `sections[].md`), `items` (hàm, khái niệm, mỗi mục trỏ về `section`) và `questions`. Sửa thẳng file `mNN.json`, giữ nguyên mọi `id`. Lý thuyết sai thì sửa lý thuyết trước, rồi sửa mọi câu của mục đó. Luật bắt buộc: đáp án đúng **không** được là phương án dài nhất; mỗi mục có ít nhất 2 câu khác `type`. Kiểm bằng `node scripts/check-rn-quiz.js --module N` (đã nối vào `check-content.js`), và kiểm tên hàm có thật bằng `node scripts/verify-rn-quiz-apis.js --rn E:\ReactNative --module N`. Phiên bản chuẩn: Expo SDK 57 cho M2–13, SDK 58 cho M14–17. |
 | Chủ điểm ngữ pháp | `data/grammar/topics.json` | Sinh từ `data/user/import/grammar.csv` bằng `node scripts/build-grammar.js`. Chủ điểm sửa bằng nút **Báo lỗi thời** trong web được gắn trường `edited` (ngày sửa) và `build-grammar.js` sẽ **tự động giữ nguyên** thay vì ghi đè từ CSV. Nếu sửa tay trực tiếp trong `topics.json` mà không gắn `edited` thì nhớ sửa cả dòng tương ứng trong CSV. |
 | Bộ đề DSA | `data/dsa/problems.json` | Mỗi bài có test và lời giải mẫu (`solution_js`, có bài thêm `solution_cpp`). Sửa trong web chỉ được phép đổi `title`, `statement`, `constraints`, `hints` (không sửa `tests`, `solution_*`, `fn`, `params`, `types`). |
-| Ảnh TOEIC Speaking Q3–4, Writing Q1–5 | `data/toeic-images/images.json` | AI không nhìn được ảnh, chỉ đọc `desc_en`. Mô tả sai thì AI chấm sai. |
-| Định dạng đề TOEIC (số câu, thời gian, thang điểm) | `TASK_INFO` và `speakSteps` trong `js/app.js`; `SPEAK_KIND`, `BUFFER`, `TASKS` trong `server/prompts.js`; `dailyPlan`, `toeicReadiness` trong `js/core.js` | Chỉ phải sửa khi ETS đổi format đề. |
-| Câu hỏi và đề AI đã soạn sẵn (đề TOEIC, câu từ vựng, câu sửa lỗi ngữ pháp, câu đoán code Kotlin) | `data/user/buffer.json` | Không có trong git. **Tắt server trước khi sửa**, vì server giữ kho trong bộ nhớ và sẽ ghi đè file. Xóa mục lỗi thời, AI sẽ tự soạn mục mới. Nếu câu sai vì prompt thì sửa prompt trong `server/prompts.js`. |
+| IELTS Academic | `data/ielts/lessons.json`, `js/core.js`, `js/app.js`, `server/prompts.js` | Kiểm tra theo tài liệu chính thức của IELTS. |
+| Câu hỏi và đề AI đã soạn sẵn (đề IELTS, câu từ vựng, câu sửa lỗi ngữ pháp, câu đoán code Kotlin) | `data/user/buffer.json` | Không có trong git. **Tắt server trước khi sửa**, vì server giữ kho trong bộ nhớ và sẽ ghi đè file. Xóa mục lỗi thời, AI sẽ tự soạn mục mới. Nếu câu sai vì prompt thì sửa prompt trong `server/prompts.js`. |
 | Lời giải thích ngữ pháp đã lưu | `data/user/grammar-cache.json` | Xóa khóa của chủ điểm thì lần sau bấm "Giải thích dễ hiểu" AI sẽ soạn lại. |
 | Báo cáo "Báo sai" / "Báo lỗi thời" | `data/user/reports.json` | Cách xử lý từng loại: `docs/cap-nhat-the-kien-thuc.md`. |
 
@@ -50,7 +49,6 @@ Nút **Báo lỗi thời** mở khung sửa chung dùng AI (model mạnh, task `
 - **Thẻ kiến thức (`card` → `data/cards/cards.json`):** từng thẻ trong danh sách thẻ ở Phòng phỏng vấn, popup xem nhanh thẻ ở Lộ trình/Kotlin, thẻ nhận xét ngay sau mỗi câu phỏng vấn (thẻ đang hỏi), và tổng kết buổi phỏng vấn. Áp dụng xong tự đặt `verified` thành hôm nay để bỏ nhãn "cần kiểm lại".
 - **Mốc lộ trình & module Kotlin (`milestone` → `data/roadmap.json`):** trên trang chi tiết từng module Kotlin và từng mốc dự án / mục tiêu trong Lộ trình.
 - **Chủ điểm ngữ pháp (`grammar` → `data/grammar/topics.json`):** trên trang chi tiết chủ điểm ngữ pháp. Áp dụng xong tự gắn `edited` (ngày sửa) để `scripts/build-grammar.js` giữ nguyên thay vì ghi đè từ CSV.
-- **Ảnh TOEIC (`image` → `data/toeic-images/images.json`):** ngay dòng nguồn dưới mỗi ảnh ở Speaking Q3–4 và Writing Q1–5 (chỉ sửa `desc_en` và `word_pairs`, không đổi file hay giấy phép).
 - **Bài DSA (`dsa` → `data/dsa/problems.json`):** trên đầu trang làm bài DSA (chỉ sửa `title`, `statement`, `constraints`, `hints`; chặn tuyệt đối sửa `tests`, `solution_*`, `fn`, `params`, `types`).
 
 Quy trình trong khung **Báo lỗi thời**:
@@ -63,6 +61,6 @@ Quy trình trong khung **Báo lỗi thời**:
 5. Nhớ nhờ chatbot commit các thay đổi trong `data/` trên nhánh `tram-hoc-mvp` sau khi đã ưng ý.
 
 ### 2. Bỏ câu do AI soạn sẵn bằng nút **Bỏ câu này**
-- Với các câu/đề nằm trong kho AI soạn sẵn — gồm **đề TOEIC** trước khi bấm bắt đầu (`w_email`, `w_essay`, `s_q12`, `s_q57`, `s_q810`, `s_q11`), câu **Đấu nhanh** (từ vựng AI), câu **Sửa lỗi 60 giây** (ngữ pháp AI), và câu **Đoán kết quả code Kotlin** (AI) — bấm **Bỏ câu này** để gọi `/api/buffer/drop`.
+- Với các câu/đề nằm trong kho AI soạn sẵn — gồm câu **Đấu nhanh** (từ vựng AI), câu **Sửa lỗi 60 giây** (ngữ pháp AI), và câu **Đoán kết quả code Kotlin** (AI) — bấm **Bỏ câu này** để gọi `/api/buffer/drop`.
 - Server xóa câu đó khỏi kho, soạn câu khác thay thế, và ghi một dòng `type: "dropped"` vào `data/user/reports.json` để theo dõi prompt nào hay ra câu lỗi thời.
 - Nút **Báo sai** cũ vẫn giữ nguyên ở mọi màn hình để ghi báo cáo vào `data/user/reports.json`.

@@ -22,7 +22,7 @@ const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s
 const toSlash = p => String(p || '').split(path.sep).join('/');
 
 const RULES = [
-  'Before editing, read AGENTS.md (project rules). For content that is wrong or outdated (interview cards, Kotlin lessons/exercises, grammar topics, DSA problems, TOEIC images), also follow docs/sua-noi-dung-loi-thoi.md: keep every id unchanged and check official sources; if you are not sure a fact is right, leave it out instead of guessing.',
+  'Before editing, read AGENTS.md (project rules). For content that is wrong or outdated (interview cards, Kotlin lessons/exercises, grammar topics, DSA problems), also follow docs/sua-noi-dung-loi-thoi.md: keep every id unchanged and check official sources; if you are not sure a fact is right, leave it out instead of guessing.',
   'Hard rules:',
   '- You CANNOT run shell commands, tests or scripts here: any command is denied and your turn ends immediately with no answer. Only read, search and edit files. After your turn, Trạm học itself runs node --check, every file in tests/ and scripts/check-content.js (plus the Kotlin/DSA build checks when those files change) and shows the results to the user.',
   '- Edit only files inside this folder. Never touch data/user/ (the real study data is not in this folder; data/user/import/ here only holds read-only copies of import files for the tests), archive/, .git/ or node_modules/. Do not add npm packages or download anything; the app must keep working offline.',

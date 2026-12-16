@@ -12,7 +12,6 @@
       "job-dsa",
       "project"
     ],
-    "toeicOff": true,
     "thesisOff": true,
     "vocabTech": true,
     "itSkipAlbums": [
@@ -20,8 +19,7 @@
     ],
     "onTapSkip": [
       "kotlin",
-      "rn",
-      "toeic"
+      "rn"
     ]
   },
   "days": [

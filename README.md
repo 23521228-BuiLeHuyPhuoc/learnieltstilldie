@@ -1,12 +1,12 @@
 # Trạm học
 
-Ứng dụng web chạy trên máy cá nhân để ôn IELTS Academic (Listening & Reading theo đề Cambridge), học từ vựng có game theo phương pháp lặp lại ngắt quãng, luyện phỏng vấn kỹ thuật với AI và bấm giờ tập trung làm khóa luận.
+Trạm học chạy trên máy cá nhân, giúp bạn luyện bốn kỹ năng IELTS Academic, ôn từ vựng theo lịch lặp lại ngắt quãng, luyện phỏng vấn kỹ thuật và bấm giờ làm khóa luận. Mục tiêu IELTS là overall 7.5 vào cuối tháng 12/2027.
 
 ## Yêu cầu
 
 - Node.js (phiên bản 18 trở lên)
 - Antigravity CLI (`agy`) cài tại `%USERPROFILE%\.gemini\bin\agy.exe` (có thể đổi đường dẫn trong mục Cài đặt)
-- Nên dùng Chrome hoặc Edge để dùng micro nhận giọng nói ở mục TOEIC Speaking và Phòng phỏng vấn
+- Nên dùng Chrome hoặc Edge để dùng micro nhận giọng nói ở mục IELTS Speaking và Phòng phỏng vấn
 
 ## Cách chạy
 
@@ -20,21 +20,24 @@ node server/server.js
 ## Các mục chính
 
 - **Hôm nay**: Nhiệm vụ hằng ngày, cấp độ/XP, chuỗi ngày học kèm khiên bảo vệ, tiến độ Boss IELTS và Boss Khóa luận (bấm giờ phiên tập trung 50 phút).
-- **Từ vựng**: Tách rõ **Đang ôn** (lặp lại ngắt quãng 5 hộp Leitner với 6 game: Lật thẻ, Đấu nhanh 60 giây, Ghép cặp, Nghe rồi gõ, Boss từ khó, Đặt câu) và **Từ mới (TOEIC/IELTS)**:
-  - Kho album phân nhóm TOEIC, Công sở, IELTS học thuật, Cốt lõi, Mở rộng; hỗ trợ **Nhập file từ mới (JSON/CSV)** và **Lướt nhanh album** (đánh dấu nhanh *Đã biết* vào hộp 4 / *Học từ này*).
+- **Từ vựng**: Tách rõ **Đang ôn** (lặp lại ngắt quãng 5 hộp Leitner với 6 game: Lật thẻ, Đấu nhanh 60 giây, Ghép cặp, Nghe rồi gõ, Boss từ khó, Đặt câu) và **Từ mới**:
+  - Kho album phân nhóm TSL, Công sở, IELTS học thuật, Cốt lõi, Mở rộng; hỗ trợ **Nhập file từ mới (JSON/CSV)** và **Lướt nhanh album** (đánh dấu nhanh *Đã biết* vào hộp 4 / *Học từ này*).
   - Luồng **Học từ mới** 4 bước (Gặp từ + nút *Đã biết rồi* → Đoán nghĩa trước trong câu → Lật thẻ kèm mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa → Kiểm tra ngay 2 câu) và phần ôn trộn lẫn cuối lượt; xong từ vào hộp 1 hẹn ôn ngày mai.
-- **Ngữ pháp**: Hệ thống chủ điểm theo 15 nhóm có hộp Leitner riêng, AI giải thích dễ hiểu (lưu cache), bài luyện 5 câu trộn 4 dạng và game Sửa lỗi 60 giây.
+- **Ngữ pháp** có bài luyện sáu câu, giải thích theo chủ điểm và trò chơi Sửa lỗi 60 giây.
 - **IELTS Listening & Reading** (từ 16/12/2026): Làm đề trong sách Cambridge theo giờ (Listening 30 phút, Reading 60 phút), gõ đáp án vào phiếu 40 ô (tự lưu), dán đáp án trong sách để chấm, quy đổi band theo mốc trung bình của ielts.org (hoặc nhập band theo bảng trong sách), thống kê tỉ lệ sai theo dạng câu và nguyên nhân sai, câu sai vào mục Ôn tập theo hộp. Đáp án và bài làm chỉ lưu trong `data/user/`.
-- **TOEIC S&W** (đã thi 16/12/2026, vẫn mở để xem lại): Luyện Speaking Q1–2, Q5–7, Q8–10, Q11, Writing Q6–7 (trả lời email) và Writing Q8 (bài luận). AI soạn đề mới mỗi lượt và chấm bài theo tiêu chí ETS kèm danh sách lỗi cần sửa và câu mẫu.
+- **IELTS Writing** có bài học cho bảy dạng Task 1 và năm dạng Task 2. Chọn đề tự nhập hoặc đề AI soạn. Web vẽ biểu đồ, bấm giờ 20 hoặc 40 phút, đếm từ và lưu nháp. Với bản đồ và quy trình, bạn xem hình trong sách.
+- **IELTS Speaking** có ba bài học cho Part 1, 2 và 3. Bạn nghe câu hỏi, ghi âm, soát bản chép lời và nộp bài. Part 2 có một phút chuẩn bị và hai phút nói.
+- **Chấm bài và ôn lại** dùng Gemini để ước tính band theo bốn tiêu chí, chỉ lỗi và gợi ý cách diễn đạt. Bạn có thể mở lại đề để viết hoặc nói lần nữa. Trang tổng quan hiển thị overall khi có band cả bốn kỹ năng.
+- **Paraphrase** có bảy kỹ thuật, gồm viết mở bài Task 2 và diễn đạt lại câu hỏi Speaking.
 - **Phòng phỏng vấn**: AI đóng vai người phỏng vấn dựa trên bộ thẻ kiến thức trong `data/cards/cards.json` hoặc mã nguồn dự án của bạn, có 3 mức độ Dễ/Vừa/Khó, thẻ nhận xét ngay sau từng câu và khung Bàn luận thêm.
-- **Lịch sử**: Xem lại toàn bộ bài làm TOEIC, các buổi phỏng vấn đã thực hiện và nhóm lỗi thường lặp lại.
+- **Lịch sử** cho phép xem lại bài IELTS, ngữ pháp, phỏng vấn và DSA.
 - **Cài đặt**: Chỉnh ngày thi IELTS, hạn và mục tiêu giờ khóa luận, số từ mới mỗi ngày (mặc định 10), chọn model nhanh/mạnh, đường dẫn `agy.exe`, thử gọi AI và tải bản sao lưu JSON.
 
 ## Nguồn từ vựng và giấy phép
 
 **Album theo đề tài, mức B1–C2**: mỗi từ lấy **mức cao hơn** giữa CEFR-J và Oxford; từ hai nguồn đó không có thì lấy mức Octanove (Octanove ghi mức theo nghĩa hiếm nên không nâng từ đã có). Thẻ từ ghi mức theo từng nguồn. (1) **CEFR-J Wordlist 1.5** (A1–B2), xem trích dẫn bên dưới. (2) **The Oxford 3000 and Oxford 5000** (B2–C1, Oxford University Press, <https://www.oxfordlearnersdictionaries.com/wordlists/oxford3000-5000>): bản quyền OUP nên chỉ lưu trong máy (`data/user/import/wordlists/oxford/`), không đưa lên git. (3) **Octanove Vocabulary Profile C1/C2 1.0** (Octanove Labs, giấy phép CC BY-SA 4.0, <https://github.com/openlanguageprofiles/olp-en-cefrj>). Có Oxford thì file album dựng ra nằm ở `data/user/wordlists/topic-albums.json` (không đưa lên git); không có thì dùng bản B1–B2 theo CEFR-J trong git (`data/wordlists/topic-albums.json`). Đã cân nhắc và không dùng: EFLLex (mức theo lần xuất hiện đầu trong sách đọc, nhiễu), Kelly list (chỉ theo tần suất), English Vocabulary Profile (không có bản tải). Về CEFR-J: Trích dẫn: *The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from <http://www.cefr-j.org/download.html>* (bản đăng lại: <https://github.com/openlanguageprofiles/olp-en-cefrj>). Dữ liệu được dùng miễn phí cho nghiên cứu và thương mại khi ghi nguồn; bản quyền thuộc Tono Laboratory (TUFS). Đề tài của mỗi từ một phần theo nhãn CoreInventory/Threshold có trong CEFR-J, phần lớn do Trạm học tự phân (`data/wordlists/topic-assign.json`). Dựng lại bằng `node scripts/build-topic-albums.js` (tự tìm 3 nguồn trong `data/user/import/wordlists/`, thêm `--check` để chỉ xem số liệu).
 
-Kho từ mới cũ (TOEIC, Kinh doanh & công sở, Học thuật, Nền tảng, Tần suất) sử dụng danh sách từ mở từ dự án **New General Service List (Browne, Culligan, Phillips)** — <https://www.newgeneralservicelist.com>, phát hành theo giấy phép **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**:
+Kho từ (TSL, Kinh doanh & công sở, Học thuật, Nền tảng, Tần suất) sử dụng danh sách từ mở từ dự án **New General Service List (Browne, Culligan, Phillips)** — <https://www.newgeneralservicelist.com>, phát hành theo giấy phép **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**:
 
 - TOEIC Service List (TSL) 1.2
 - Business Service List (BSL) 1.20
@@ -51,14 +54,9 @@ Trạm học chỉ sử dụng danh sách từ (phân chia thành các album the
 
 ## Kiểm thử
 
-Chạy các bộ test logic thuần:
+Trong PowerShell, chạy toàn bộ test và kiểm tra nội dung bằng hai lệnh sau.
 
-```
-node tests/core.test.js
-node tests/wordlists.test.js
-node tests/prompts.test.js
-node tests/grammar.test.js
-node tests/grammar-cache.test.js
-node tests/project.test.js
-node tests/recordings.test.js
+```powershell
+Get-ChildItem tests/*.test.js | ForEach-Object { node $_.FullName }
+node scripts/check-content.js
 ```

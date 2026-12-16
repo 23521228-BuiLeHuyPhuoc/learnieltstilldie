@@ -1,4 +1,4 @@
-/* Nhận dạng giọng nói bằng Whisper chạy trên máy (whisper.cpp, offline), dùng cho Speaking TOEIC.
+/* Nhận dạng giọng nói bằng Whisper chạy trên máy (whisper.cpp, offline), dùng cho IELTS Speaking.
    - Trình duyệt ghi âm, đổi sang WAV 16 kHz mono rồi gửi lên. Server chạy whisper-cli, đọc JSON đầy đủ (từng token có thời gian và độ tin cậy).
    - Gom token thành từ, tính số liệu nói: tốc độ (từ/phút), khoảng lặng dài, từ đệm (um, uh…), từ nghe chưa rõ (độ tin cậy thấp).
    - Đo độ to bản ghi: chỗ có tiếng nói mà Whisper không ra chữ là "bỏ sót" (chạy lại một lần nếu sót nhiều), không bị tính là ngập ngừng.

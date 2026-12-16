@@ -24,7 +24,6 @@ const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
 const Tts = require('./tts.js');
 const NgheGemini = require('./nghe-gemini.js');
-const KhoDe = require('./kho-de.js');
 const Thesis = require('./thesis.js');
 const { FixBot, DEFAULT_MODEL: FIX_MODEL } = require('./fixbot.js');
 const { KotlinVariants } = require('./kotlin-variants.js');
@@ -62,9 +61,7 @@ const DEFAULT_SETTINGS = {
   modelFix: FIX_MODEL,
   fixBranch: 'tram-hoc-mvp',
   fixDir: '',
-  toeicDate: Core.TOEIC_EXAM_DAY,   // đã thi TOEIC S&W ngày 16/12/2026
   ieltsDate: Core.IELTS_DEFAULT_DATE,   // ngày thi IELTS Academic dự kiến (đích 7.5), sửa trong Cài đặt
-  toeicTarget: Core.normalizeToeicTarget(null),
   thesisDate: '2026-12-31',
   thesisTargetHours: 40,
   thesisMaxSessions: 4,
@@ -117,7 +114,8 @@ settings.enabledTracks = Core.normalizeEnabledTracks(settings.enabledTracks);
 settings.earlyTracks = settings.earlyTracks === true;
 settings.autoPipFocus = settings.autoPipFocus !== false;
 settings.roadmapProjects = sanitizeRoadmapProjects(settings.roadmapProjects);
-settings.toeicTarget = Core.normalizeToeicTarget(settings.toeicTarget);
+delete settings.toeicTarget;
+delete settings.toeicDate;
 settings.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(settings.thesisMaxSessions) || 4)));
 const getSettings = () => settings;
 
@@ -278,14 +276,29 @@ function bufferInput(kind, opts) {
     const avoid = Array.from(new Set(existingSources.concat(recentSources))).slice(-35);
     return { n: spec.batch, tech: tech ? tech.id : techs[0].id, avoid };
   }
-  // Đề TOEIC: giao cho AI vài tình huống chưa dùng gần đây (server/kho-de.js)
-  if (KhoDe.TINH_HUONG[kind]) return { n: spec.batch, avoid: buffer.recent[kind] || [], seeds: KhoDe.chonTinhHuong(kind, spec.batch, (buffer.recentSeeds || {})[kind]) };
+  // Đề IELTS (Writing Task 1/2, Speaking): giao cho AI vài chủ đề IELTS chưa dùng gần đây; Writing có thể xin đúng một dạng đề
+  if (IELTS_BUF.includes(kind)) {
+    const used = ((buffer.recentSeeds || {})[kind] || []).slice(-12);
+    const pool = Core.IELTS_TOPICS.map(t => t.en);
+    const fresh = pool.filter(x => !used.includes(x));
+    const src = (fresh.length >= spec.batch ? fresh : pool).slice();
+    for (let i = src.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = src[i]; src[i] = src[j]; src[j] = tmp; }
+    return { n: spec.batch, avoid: buffer.recent[kind] || [], topics: src.slice(0, spec.batch), type: ieltsBufType(kind, opts) };
+  }
   return { n: spec.batch, avoid: buffer.recent[kind] || [] };
 }
 
 // Mỗi loại chỉ có một lượt soạn đang chạy. Trước đây take?wait=1 khi kho rỗng xếp cả lượt soạn nền (refill)
 // lẫn lượt soạn gấp, hai lượt cùng danh sách "tránh chủ đề" nên AI ra đề trùng nhau.
 const inflight = {};
+// Kho đề IELTS; Writing lọc được theo dạng đề (opts.type)
+const IELTS_BUF = ['ielts_w1', 'ielts_w2', 'ielts_s_set'];
+function ieltsBufType(kind, opts) {
+  const t = opts && opts.type ? String(opts.type).trim() : '';
+  if (kind === 'ielts_w1') return Core.IELTS_W1_AI_TYPES.includes(t) ? t : '';
+  if (kind === 'ielts_w2') return Core.IELTS_W_TASKS[2].types.some(x => x.id === t) ? t : '';
+  return '';
+}
 const normalizeParaphraseTech = opts => {
   const raw = opts && opts.tech ? String(opts.tech).trim() : '';
   if (!raw) return '';
@@ -300,6 +313,7 @@ const inflightKeyOf = (kind, opts) => {
   if (kind === 'vocab_quiz' && opts && Core.isTechScope(opts.scope)) {
     return kind + ':' + Core.normVocabScope(opts.scope);
   }
+  if (ieltsBufType(kind, opts)) return kind + ':' + ieltsBufType(kind, opts);
   return kind;
 };
 const itemKey = (kind, it) => (
@@ -330,16 +344,10 @@ function produce(kind, priority, opts) {
       if (kind === 'paraphrase_items') {
         (buffer.recent[kind] || []).forEach(s => { const k = Core.normalizeText(s); if (k) seen.add(k); });
       }
-      // Đề TOEIC: bỏ đề trùng NỘI DUNG với đề trong kho hoặc khoảng 200 đề gần đây (không chỉ trùng tên chủ đề)
-      const laToeic = Boolean(KhoDe.TINH_HUONG[kind]);
-      buffer.recentFp = buffer.recentFp || {};
-      const vanTayDaCo = laToeic ? (buffer.items[kind] || []).map(it => KhoDe.vanTay(kind, it)).concat(buffer.recentFp[kind] || []) : [];
       const items = got.filter(it => {
         const key = itemKey(kind, it);
         if (key && seen.has(key)) return false;
-        if (laToeic && KhoDe.biTrung(kind, it, vanTayDaCo)) return false;
         seen.add(key);
-        if (laToeic) vanTayDaCo.push(KhoDe.vanTay(kind, it));
         return true;
       });
       items.forEach(it => { it.id = uid(); it.made = Date.now(); });
@@ -348,10 +356,9 @@ function produce(kind, priority, opts) {
         ? items.map(it => it.source).filter(Boolean)
         : items.map(it => it.topic).filter(Boolean);
       if (topics.length) buffer.recent[kind] = (buffer.recent[kind] || []).concat(topics).slice(-150);
-      if (laToeic) {
-        buffer.recentFp[kind] = (buffer.recentFp[kind] || []).concat(items.map(it => KhoDe.vanTay(kind, it))).slice(-200);
+      if (Array.isArray(input.topics) && input.topics.length) {
         buffer.recentSeeds = buffer.recentSeeds || {};
-        buffer.recentSeeds[kind] = (buffer.recentSeeds[kind] || []).concat(input.seeds || []).slice(-60);
+        buffer.recentSeeds[kind] = (buffer.recentSeeds[kind] || []).concat(input.topics).slice(-40);
       }
       saveBuffer();
       return items;
@@ -366,7 +373,13 @@ function refill(kind, opts) {
   const ik = inflightKeyOf(kind, opts);
   const perTech = kind === 'paraphrase_items' && Boolean(normalizeParaphraseTech(opts));
   const perScope = kind === 'vocab_quiz' && Boolean(opts && Core.isTechScope(opts.scope));
-  if (!spec || ai.state === 'het_luot' || ai.state === 'missing' || inflight[ik] || (!perTech && !perScope && ai.isPending(kind))) return;
+  const perType = Boolean(ieltsBufType(kind, opts));
+  if (!spec || ai.state === 'het_luot' || ai.state === 'missing' || inflight[ik] || (!perTech && !perScope && !perType && ai.isPending(kind))) return;
+  if (perType) {
+    if ((buffer.items[kind] || []).filter(it => it && it.type === ieltsBufType(kind, opts)).length >= 1) return;
+    produce(kind, 'low', opts).catch(e => console.log('[soạn sẵn ' + kind + '] ' + e.message));
+    return;
+  }
   if (kind === 'vocab_quiz' && perScope) {
     const byId = new Map(vocab.map(w => [w.id, w]));
     const ready = (buffer.items.vocab_quiz || []).filter(it => {
@@ -421,6 +434,8 @@ function take(kind, n, opts) {
     const techId = normalizeParaphraseTech(opts);
     const valid = techId ? list.filter(it => it && it.tech === techId) : list;
     picked = valid.slice(0, n);
+  } else if (ieltsBufType(kind, opts)) {
+    picked = list.filter(it => it && it.type === ieltsBufType(kind, opts)).slice(0, n);
   } else if (kind === 'new_word_cards') {
     const byId = new Map(vocab.map(w => [w.id, w]));
     const album = opts && opts.album ? String(opts.album) : '';
@@ -729,7 +744,7 @@ async function api(req, res, pathname, query) {
   if (pathname === '/api/state/patch' && m === 'POST') {
     const b = await readBody(req);
     const patch = b && b.patch && typeof b.patch === 'object' ? b.patch : null;
-    if (!patch || (patch.kind !== 'attempt_result' && patch.kind !== 'study_plan')) {
+    if (!patch || (patch.kind !== 'ielts_result' && patch.kind !== 'study_plan')) {
       return send(res, 400, { ok: false, applied: false, error: 'Bản vá dữ liệu không hợp lệ' });
     }
     const curState = readJson('state.json', null);
@@ -743,7 +758,7 @@ async function api(req, res, pathname, query) {
     const prevRev = revs.state;
     writeJson('state.json', applied.state); bumpRev('state');
     statePatchLog = Revs.recordPatch(statePatchLog, { fromRev: prevRev, toRev: revs.state, patch });
-    return send(res, 200, { ok: true, applied: true, prevRev, rev: revs.state, mockDone: !!applied.mockDone });
+    return send(res, 200, { ok: true, applied: true, prevRev, rev: revs.state });
   }
   if (pathname === '/api/vocab' && m === 'PUT') {
     const b = await readBody(req);
@@ -771,7 +786,6 @@ async function api(req, res, pathname, query) {
       if (k === 'enabledTracks') next.enabledTracks = Core.normalizeEnabledTracks(b.enabledTracks);
       else if (k === 'roadmapProjects') next.roadmapProjects = sanitizeRoadmapProjects(b.roadmapProjects);
       else if (k === 'projectDirs') next.projectDirs = Proj.normalizeProjectDirs(b.projectDirs, next.projectDir, next.projectFiles);
-      else if (k === 'toeicTarget') next.toeicTarget = Core.normalizeToeicTarget(b.toeicTarget);
       else if (k === 'ieltsDate') next.ieltsDate = Core.ieltsExamDate({ ieltsDate: b.ieltsDate });
       else if (typeof DEFAULT_SETTINGS[k] === 'boolean') next[k] = b[k] === true || b[k] === 'true' || b[k] === '1' || b[k] === 'on';
       else next[k] = typeof DEFAULT_SETTINGS[k] === 'number' ? Number(b[k]) : String(b[k]);
@@ -937,6 +951,7 @@ async function api(req, res, pathname, query) {
     if (b.album) opts.album = String(b.album);
     if (b.scope) opts.scope = String(b.scope);
     if (b.moduleId) opts.moduleId = String(b.moduleId);
+    if (b.type) opts.type = String(b.type);
     if (b.tech) {
       const tObj = Core.paraphraseTechnique(String(b.tech).trim());
       if (tObj) opts.tech = tObj.id;
@@ -953,6 +968,7 @@ async function api(req, res, pathname, query) {
     if (query.get('scope')) opts.scope = query.get('scope');
     if (query.get('moduleId')) opts.moduleId = query.get('moduleId');
     if (query.get('tech')) opts.tech = query.get('tech').trim();
+    if (query.get('type')) opts.type = query.get('type').trim();
     if (kind === 'paraphrase_items' && opts.tech) {
       const tObj = Core.paraphraseTechnique(opts.tech);
       if (!tObj) return send(res, 400, { error: 'Kỹ thuật paraphrase không hợp lệ: ' + opts.tech });
@@ -1003,6 +1019,7 @@ async function api(req, res, pathname, query) {
     if (b.album) opts.album = String(b.album);
     if (b.scope) opts.scope = String(b.scope);
     if (b.moduleId) opts.moduleId = String(b.moduleId);
+    if (b.type) opts.type = String(b.type);
     if (b.tech) {
       const tObj = Core.paraphraseTechnique(String(b.tech).trim());
       if (tObj) opts.tech = tObj.id;
@@ -1244,13 +1261,12 @@ async function api(req, res, pathname, query) {
     return send(res, 200, { ok: engine === 'gemini' || w.ok, engine, error: engine === 'gemini' ? '' : w.error, model: engine === 'gemini' ? settings.modelFast : w.modelName, whisperOk: w.ok });
   }
   if (pathname === '/api/speech/transcribe' && m === 'POST') {
-    // Thân: { wav: base64 của WAV 16 kHz mono 16-bit, kind: dạng bài }. Trả { ok, engine, text, words, metrics, seconds, ms, fallback? }.
+    // Thân: { wav: base64 của WAV 16 kHz mono 16-bit }. Trả { ok, engine, text, words, metrics, seconds, ms, fallback? }.
     let b;
     try { b = await readBody(req, 12e6); } catch (e) { return send(res, 413, { ok: false, error: e.message }); }
     const buf = Buffer.from(String(b.wav || ''), 'base64');
-    const kind = /^s_q\d+$/.test(String(b.kind || '')) ? b.kind : '';
     const engine = NgheGemini.pickEngine(settings, Boolean(settings.agyPath && fs.existsSync(settings.agyPath)));
-    try { return send(res, 200, await NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, kind, model: settings.modelFast, settings })); }
+    try { return send(res, 200, await NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, model: settings.modelFast, settings })); }
     catch (e) { return send(res, 500, { ok: false, error: e.message }); }
   }
   // ---------- Xưởng Kotlin Phần 2: phòng lab Android, điện thoại qua USB ----------

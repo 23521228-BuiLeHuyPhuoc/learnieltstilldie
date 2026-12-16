@@ -35,13 +35,15 @@ function sanitizeCacheEntry(data, now) {
       right: m.right.trim(),
       why_vi: m.why_vi.trim(),
     }));
-  const toeic_usage_vi = isStr(data.toeic_usage_vi) ? data.toeic_usage_vi.trim() : '';
+  const usage = isStr(data.ielts_usage_vi)
+    ? { ielts_usage_vi: data.ielts_usage_vi.trim() }
+    : { toeic_usage_vi: isStr(data.toeic_usage_vi) ? data.toeic_usage_vi.trim() : '' };
   return {
     item: {
       summary_vi: data.summary_vi.trim(),
       examples,
       vietnamese_mistakes,
-      toeic_usage_vi,
+      ...usage,
       updatedAt: Number(now) || Date.now(),
     },
   };

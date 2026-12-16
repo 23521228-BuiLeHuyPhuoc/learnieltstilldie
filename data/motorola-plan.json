@@ -12,7 +12,6 @@
       "job-dsa",
       "project"
     ],
-    "toeicOff": true,
     "thesisOff": true,
     "vocabTech": true,
     "techNewMax": 20,
@@ -21,8 +20,7 @@
     ],
     "onTapSkip": [
       "kotlin",
-      "rn",
-      "toeic"
+      "rn"
     ]
   },
   "days": [

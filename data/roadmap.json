@@ -1,63 +1,56 @@
 {
   "version": 1,
-  "note": "Kế hoạch 6 track từ 28/11/2026 tới 31/03/2027. Mọi track đều mở ngay từ hôm nay, không khóa theo ngày; ngày bắt đầu và kết thúc chỉ là gợi ý hiển thị.",
+  "note": "Kế hoạch 6 track từ 28/11/2026 tới 31/12/2027. Mọi track đều mở ngay từ hôm nay, không khóa theo ngày; ngày bắt đầu và kết thúc chỉ là gợi ý hiển thị.",
   "range": {
     "start": "2026-11-28",
-    "end": "2027-03-31"
+    "end": "2027-12-31"
   },
   "tracks": [
     {
-      "id": "toeic",
-      "title": "TOEIC Speaking & Writing",
-      "short": "TOEIC S&W",
+      "id": "ielts",
+      "title": "IELTS Academic",
+      "short": "IELTS",
       "type": "milestone",
-      "questKey": "toeic",
-      "start": "2026-11-28",
-      "end": "2026-12-25",
-      "summary": "Luyện đều cả 5 dạng Speaking (đủ 11 câu: Q1–2, Q3–4, Q5–7, Q8–10, Q11), 3 dạng Writing (đủ 8 câu: Q1–5, Email Q6–7, Essay Q8) và thi thử đầy đủ trước ngày thi 25/12.",
-      "actionHref": "#/toeic",
-      "actionLabel": "Mở phòng luyện TOEIC",
+      "questKey": "ielts",
+      "start": "2026-12-16",
+      "end": "2027-12-31",
+      "summary": "Mục tiêu overall 7.5, Listening và Reading 8.0–8.5, Writing và Speaking 6.5–7.0.",
+      "actionHref": "#/ielts",
+      "actionLabel": "Mở IELTS Academic",
       "milestones": [
         {
-          "id": "toeic-m1",
-          "title": "Củng cố nền từ vựng công sở & lỗi ngữ pháp lặp",
-          "desc": "Đưa đa số từ trong sheet lên hộp Leitner 3+ và dọn sạch danh sách chủ điểm ngữ pháp ưu tiên từ mục 8.",
-          "doneWhen": "Ít nhất 70% từ đang ôn ở hộp 3–5 và không còn chủ điểm ngữ pháp bị đánh dấu lỗi lặp lại nhiều lần.",
+          "id": "ielts-m1",
+          "title": "Đo band ban đầu",
+          "desc": "Làm một đề Listening và một đề Reading trong sách Cambridge. Nhập đáp án, đánh dấu dạng câu và nguyên nhân sai.",
+          "doneWhen": "Đã ghi điểm cả hai kỹ năng và chọn được dạng câu cần luyện.",
           "cardIds": []
         },
         {
-          "id": "toeic-m2",
-          "title": "Thành thạo Speaking Q1–2 (Read a text aloud)",
-          "desc": "Luyện phát âm âm cuối, trọng âm, ngữ điệu liệt kê và ngắt hơi theo cụm ý trong 45 giây.",
-          "doneWhen": "Làm ít nhất 6 bài Q1–2 đạt từ 2,5/3 điểm trở lên, tỉ lệ khớp chữ đọc trên 85%.",
+          "id": "ielts-m2",
+          "title": "Viết báo cáo Task 1",
+          "desc": "So sánh số liệu, nêu xu hướng hoặc thay đổi nổi bật trong phần overview.",
+          "doneWhen": "Viết được báo cáo ít nhất 150 từ trong 20 phút và sửa các lỗi đã ghi.",
           "cardIds": []
         },
         {
-          "id": "toeic-m3",
-          "title": "Phản xạ nhanh Speaking Q5–7 (Respond to questions)",
-          "desc": "Trả lời thẳng trọng tâm trong 15s/15s/30s mà không ngập ngừng kéo dài hay lạc câu hỏi.",
-          "doneWhen": "Hoàn thành ít nhất 6 bộ Q5–7 đạt trung bình từ 2,2/3 mỗi câu, Q7 nêu được lý do và ví dụ rõ.",
+          "id": "ielts-m3",
+          "title": "Phát triển lập luận Task 2",
+          "desc": "Diễn đạt lại đề, nêu quan điểm khi đề yêu cầu và dùng ví dụ cụ thể cho từng luận điểm.",
+          "doneWhen": "Viết được bài ít nhất 250 từ trong 40 phút và xem lại cả bốn tiêu chí.",
           "cardIds": []
         },
         {
-          "id": "toeic-m4",
-          "title": "Đọc bảng và sửa thông tin sai ở Speaking Q8–10",
-          "desc": "Đọc nhanh bảng lịch trình/bảng giá trong 45s, nghe câu hỏi không hiện chữ, sửa đúng bẫy Q9 và đủ ý Q10.",
-          "doneWhen": "Hoàn thành ít nhất 6 bộ Q8–10 đạt trung bình từ 2,2/3, không bỏ sót thông tin ở Q9 và Q10.",
+          "id": "ielts-m4",
+          "title": "Luyện Speaking Part 1, 2 và 3",
+          "desc": "Trả lời câu hỏi ngắn, luyện nói theo cue card rồi thảo luận ý tưởng liên quan.",
+          "doneWhen": "Đã luyện đủ ba phần và nói lại câu còn yếu sau khi nghe bản ghi.",
           "cardIds": []
         },
         {
-          "id": "toeic-m5",
-          "title": "Lập luận mượt cho Speaking Q11 (Express an opinion)",
-          "desc": "Dùng khung Nêu quan điểm → 2 lý do + ví dụ công sở/đời sống → Chốt ý gọn trong 60 giây.",
-          "doneWhen": "Hoàn thành ít nhất 8 bài Q11 đạt từ 3,5/5 trở lên, nói đủ 45–60 giây không bị khựng giữa chừng.",
-          "cardIds": []
-        },
-        {
-          "id": "toeic-m6",
-          "title": "Viết Email Q6–7 và Essay Q8 đủ ý, đúng giờ",
-          "desc": "Hoàn thiện email lịch sự dưới 10 phút và bài luận 300+ từ dưới 30 phút với ngữ pháp chắc và từ vựng tự nhiên.",
-          "doneWhen": "Đạt từ 3/4 ở ít nhất 6 bài Email và từ 4/5 ở ít nhất 6 bài Essay liên tiếp, đáp ứng đủ 100% task check.",
+          "id": "ielts-m5",
+          "title": "Theo dõi mục tiêu overall 7.5",
+          "desc": "Xem band gần nhất và ôn lại những lỗi thường lặp trong cả bốn kỹ năng.",
+          "doneWhen": "Có điểm ước tính cho cả bốn kỹ năng và đạt overall 7.5 trong buổi luyện.",
           "cardIds": []
         }
       ]

@@ -42,7 +42,7 @@ const whisperGia = text => ({ calls: 0, transcribe(wav) { this.calls++; return P
 t('Gemini nghe: file WAV đặt tạm trong thư mục agy rồi xóa, prompt không chứa đoạn văn, số liệu từ độ to bản ghi', async () => {
   const cwd = tmpDir();
   const q = hangDoiGia(cwd, { heard: true, text: 'Attention, um, passengers waiting for the train.', unclear: ['passengers', 'không có trong bài'] });
-  const r = await N.transcribeGemini(wavGia(6, [[0.5, 5.5]]), { queue: q, kind: 's_q12', model: 'gemini-4-hydrogen-medium' });
+  const r = await N.transcribeGemini(wavGia(6, [[0.5, 5.5]]), { queue: q, model: 'gemini-4-hydrogen-medium' });
   assert.strictEqual(q.jobs.length, 1);
   const { job, file, fileExists } = q.jobs[0];
   assert.ok(fileExists, 'file ghi âm phải có trong thư mục agy lúc Gemini nghe');
@@ -50,7 +50,7 @@ t('Gemini nghe: file WAV đặt tạm trong thư mục agy rồi xóa, prompt kh
   assert.strictEqual(job.kind, 'transcribe_audio');
   assert.strictEqual(job.priority, 'high');
   assert.strictEqual(job.toolsOk, true);
-  assert.ok(job.prompt.includes('reading a short text aloud') && /never fix grammar/i.test(job.prompt));
+  assert.ok(job.prompt.includes('IELTS Speaking') && /never fix grammar/i.test(job.prompt));
   assert.deepStrictEqual([r.ok, r.engine, r.text, r.model], [true, 'gemini', 'Attention, um, passengers waiting for the train.', 'gemini-4-hydrogen-medium']);
   assert.strictEqual(r.metrics.soTu, 6);
   assert.deepStrictEqual(r.metrics.tuDem, ['um']);
@@ -62,7 +62,7 @@ t('Gemini nghe: file WAV đặt tạm trong thư mục agy rồi xóa, prompt kh
 
 t('bản ghi gần như im lặng: không gửi Gemini (tránh bịa chữ), trả bản chữ rỗng', async () => {
   const q = hangDoiGia(tmpDir(), { heard: true, text: 'bịa' });
-  const r = await N.transcribeGemini(wavGia(3, []), { queue: q, kind: 's_q11' });
+  const r = await N.transcribeGemini(wavGia(3, []), { queue: q, });
   assert.strictEqual(q.jobs.length, 0);
   assert.deepStrictEqual([r.ok, r.engine, r.text], [true, 'gemini', '']);
 });
@@ -71,7 +71,7 @@ t('Gemini lỗi (hết lượt, không mở được file) thì lùi về Whispe
   const cwd = tmpDir();
   const q = hangDoiGia(cwd, () => { throw new Error('Tài khoản Antigravity này hết lượt'); });
   const w = whisperGia('from whisper');
-  const r = await N.transcribeBest(wavGia(4, [[0.5, 3.5]]), { engine: 'gemini', queue: q, kind: 's_q11', whisper: w });
+  const r = await N.transcribeBest(wavGia(4, [[0.5, 3.5]]), { engine: 'gemini', queue: q, whisper: w });
   assert.deepStrictEqual([r.ok, r.engine, r.text, w.calls], [true, 'whisper', 'from whisper', 1]);
   assert.ok(/hết lượt/.test(r.fallback));
   assert.deepStrictEqual(fs.readdirSync(cwd), [], 'lỗi cũng phải xóa file ghi âm');
@@ -109,14 +109,14 @@ t('chấm có nghe giọng: chép bản ghi đã lưu vào thư mục agy, phầ
   const recDir = tmpDir(), cwd = tmpDir();
   fs.writeFileSync(path.join(recDir, 'abc123-0.webm'), Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3]));
   fs.writeFileSync(path.join(recDir, 'abc123-2.webm'), Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 4]));
-  const input = { kind: 's_q57', attemptId: 'abc123', parts: [{}, {}, {}] };
+  const input = { part: 1, attemptId: 'abc123', parts: [{}, {}, {}] };
   const g = N.ganBanGhi(input, { recDir, cwd, recordingPath: Rec.recordingPath });
   assert.strictEqual(g.count, 2);
   assert.ok(/^cham-[a-f0-9]{10}-0\.webm$/.test(g.input.audioFiles[0]) && g.input.audioFiles[1] === null && /-2\.webm$/.test(g.input.audioFiles[2]));
   assert.deepStrictEqual(fs.readFileSync(path.join(cwd, g.input.audioFiles[2])), fs.readFileSync(path.join(recDir, 'abc123-2.webm')));
   assert.ok(!('audioFiles' in input), 'không sửa input gốc');
   // Prompt nhận đúng tên file vừa chép
-  assert.ok(TASKS.grade_speaking.prompt(Object.assign({ intro: '' }, g.input, { parts: [{ question: 'a', seconds: 15, transcript: 'x' }, { question: 'b', seconds: 15, transcript: 'y' }, { question: 'c', seconds: 30, transcript: 'z' }] })).includes('"' + g.input.audioFiles[0] + '"'));
+  assert.ok(TASKS.grade_ielts_speaking.prompt(Object.assign({ intro: '' }, g.input, { parts: [{ question: 'a', seconds: 15, transcript: 'x' }, { question: 'b', seconds: 15, transcript: 'y' }, { question: 'c', seconds: 30, transcript: 'z' }] })).includes('"' + g.input.audioFiles[0] + '"'));
   g.cleanup();
   assert.deepStrictEqual(fs.readdirSync(cwd), []);
   // Mã bài lạ (thoát thư mục) hoặc thiếu: không chép gì
@@ -151,10 +151,10 @@ t('task transcribe_audio: chỉ server gọi, tên file an toàn, không đưa �
   const spec = TASKS.transcribe_audio;
   assert.strictEqual(spec.tier, 'fast');
   assert.strictEqual(spec.serverOnly, true);
-  const p = spec.prompt({ file: '../../.env', kind: 's_q12', passage: 'Attention passengers' });
+  const p = spec.prompt({ file: '../../.env', passage: 'Attention passengers' });
   assert.ok(!p.includes('.env') && p.includes('ghi-khong-hop-le.wav'));
   assert.ok(!p.includes('Attention passengers'));
-  assert.ok(spec.prompt({ file: 'ghi-0a1b2c3d4e5f.wav', kind: 's_q11' }).includes('"ghi-0a1b2c3d4e5f.wav"'));
+  assert.ok(spec.prompt({ file: 'ghi-0a1b2c3d4e5f.wav', }).includes('"ghi-0a1b2c3d4e5f.wav"'));
   assert.deepStrictEqual(spec.validate({ heard: true, text: '  I   go  to school. ', unclear: ['school', 'xyz', '', 5] }), { text: 'I go to school.', unclear: ['school'] });
   assert.throws(() => spec.validate({ heard: false, text: '' }), /không mở được/);
   assert.throws(() => spec.validate({ heard: true }), /Thiếu bản chữ/);

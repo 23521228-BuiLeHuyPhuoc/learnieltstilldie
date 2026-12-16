@@ -16,7 +16,7 @@ const MAX_WAV_BYTES = 8 * 1024 * 1024;
 const MIN_VOICED_MS = 500;
 
 async function transcribeGemini(wav, o) {
-  const { queue, kind, model } = o;
+  const { queue, model } = o;
   if (!Buffer.isBuffer(wav) || wav.length > MAX_WAV_BYTES) throw new Error('Bản ghi quá dài hoặc không hợp lệ');
   const info = W.wavInfo(wav);
   if (!info) throw new Error('Không phải file WAV PCM');
@@ -32,7 +32,7 @@ async function transcribeGemini(wav, o) {
     fs.writeFileSync(full, wav);
     try {
       const spec = TASKS.transcribe_audio;
-      const input = { file, kind };
+      const input = { file };
       out = await queue.enqueue({ kind: 'transcribe_audio', tier: spec.tier, priority: 'high', toolsOk: true, prompt: spec.prompt(input), validate: x => spec.validate(x, input) });
     } finally {
       try { fs.unlinkSync(full); } catch (e) { /* đã xóa */ }

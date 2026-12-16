@@ -130,31 +130,6 @@ function makeFixtureRoot() {
     ],
   }, 2);
 
-  // images.json cố ý dùng thụt lề 1 dấu cách giống file thật data/toeic-images/images.json
-  write('data/toeic-images/images.json', {
-    note: 'Ảnh mẫu kiểm thử',
-    images: [
-      {
-        id: 'img01',
-        file: 'img01.jpg',
-        speak: true,
-        setting: 'office',
-        desc_en: 'Four colleagues are sitting around a wooden table in a bright modern office discussing documents with laptops and coffee cups nearby.',
-        word_pairs: [['woman', 'notebook'], ['cup', 'next to']],
-        source: { site: 'StockSnap.io', page: 'https://stocksnap.io/photo/demo', title: 'Team Meeting', creator: 'Tester', license: 'CC0 1.0' },
-      },
-      {
-        id: 'img02',
-        file: 'img02.jpg',
-        speak: false,
-        setting: 'cafe',
-        desc_en: 'A person is typing on a silver laptop at a quiet white wooden table next to a takeaway coffee cup and a smartphone.',
-        word_pairs: [['laptop', 'table'], ['coffee', 'next to']],
-        source: { site: 'StockSnap.io', page: 'https://stocksnap.io/photo/demo2', title: 'Cafe Desk', creator: 'Tester', license: 'CC0 1.0' },
-      },
-    ],
-  }, 1);
-
   write('data/dsa/problems.json', {
     version: 1,
     tags: [{ id: 'array-hash', label: 'Mảng / Hash' }],
@@ -236,17 +211,6 @@ t('validateItem: kiểm schema đúng và bắt lỗi đủ 5 loại nội dung'
   assert.strictEqual(Content.validateItem('grammar', Object.assign({}, okGr, { edited: 'sai-ngay' }), { groups: new Set(['Thì']), strict: true }).ok, false);
   assert.strictEqual(Content.validateItem('grammar', Object.assign({}, okGr, { group: 'Nhóm lạ' }), { groups: new Set(['Thì']), strict: true }).ok, false);
 
-  // image
-  const okImg = {
-    id: 'img01', file: 'img01.jpg',
-    desc_en: 'Two coworkers are talking beside a large window while holding notebooks and looking at a laptop screen in an office.',
-    word_pairs: [['talk', 'window'], ['hold', 'notebook']],
-    source: { license: 'CC0 1.0' },
-  };
-  assert.strictEqual(Content.validateItem('image', okImg, { requireSource: true }).ok, true);
-  assert.strictEqual(Content.validateItem('image', Object.assign({}, okImg, { desc_en: 'Too short photo.' }), { requireSource: true }).ok, false);
-  assert.strictEqual(Content.validateItem('image', Object.assign({}, okImg, { word_pairs: [['only-one']] }), { requireSource: true }).ok, false);
-
   // dsa
   const okDsa = { id: 'two-sum', title: 'Two Sum', statement: 'Tìm 2 số', constraints: ['n >= 2'], hints: ['Dùng map'], tests: [{ args: [[1, 2], 3], expected: [0, 1] }] };
   assert.strictEqual(Content.validateItem('dsa', okDsa).ok, true);
@@ -264,8 +228,6 @@ t('validateDocument: toàn bộ dữ liệu thật trong data/ hợp lệ qua mo
   assert.strictEqual(rmRes.ok, true, 'Lỗi roadmap: ' + rmRes.errors.join('; '));
   const grRes = Content.validateDocument('grammar', read('data/grammar/topics.json'), { rootDir: root });
   assert.strictEqual(grRes.ok, true, 'Lỗi grammar: ' + grRes.errors.join('; '));
-  const imgRes = Content.validateDocument('image', read('data/toeic-images/images.json'), { rootDir: root, checkFile: true });
-  assert.strictEqual(imgRes.ok, true, 'Lỗi images: ' + imgRes.errors.join('; '));
   const dsaRes = Content.validateDocument('dsa', read('data/dsa/problems.json'), { rootDir: root });
   assert.strictEqual(dsaRes.ok, true, 'Lỗi dsa: ' + dsaRes.errors.join('; '));
 });
@@ -314,31 +276,10 @@ t('applyItem: cập nhật giữ id, giữ thứ tự mảng, giữ thụt lề,
     const rmDisk = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/roadmap.json'), 'utf8'));
     assert.deepStrictEqual(rmDisk.tracks[0].milestones.map(m => m.id), ['kt-m01-basics', 'kt-m02-null']);
 
-    // 4. Image: chỉ đổi desc_en & word_pairs, giữ nguyên thụt lề 1 dấu cách của images.json
-    const gotImg = Content.getItem('image', 'img01', { rootDir });
-    const rImg = Content.applyItem('image', 'img01', {
-      id: 'img01',
-      desc_en: 'Four colleagues are gathered around a wooden office table while a woman writes notes in a spiral notebook next to two laptops and a white coffee cup.',
-      word_pairs: [['woman', 'notebook'], ['laptop', 'table'], ['cup', 'next to']],
-    }, { rootDir, userDir, hash: gotImg.hash, today: '2026-12-01', note: 'Mô tả rõ hơn' });
-    assert.strictEqual(rImg.ok, true);
-    const imgRaw = fs.readFileSync(path.join(rootDir, 'data/toeic-images/images.json'), 'utf8');
-    assert.ok(imgRaw.includes('\n "images": [\n'), 'phải giữ thụt lề 1 dấu cách của images.json');
-    const imgDisk = JSON.parse(imgRaw);
-    assert.strictEqual(imgDisk.images[0].file, 'img01.jpg');
-    assert.strictEqual(imgDisk.images[0].source.license, 'CC0 1.0');
-    assert.strictEqual(imgDisk.images[0].word_pairs.length, 3);
-
-    // Chặn sửa trường cấm ở image (file, source, speak, setting)
-    const gotImg2 = Content.getItem('image', 'img01', { rootDir });
-    const badImg = Content.applyItem('image', 'img01', Object.assign({}, gotImg2.item, { file: 'hack.jpg' }), { rootDir, userDir, hash: gotImg2.hash });
-    assert.strictEqual(badImg.status, 400);
-    assert.strictEqual(badImg.code, 'forbidden_field');
-
-    // Log ghi đủ 4 lần áp dụng thành công
+    // Log ghi đủ 3 lần áp dụng thành công
     const log = Content.readContentLog(userDir);
-    assert.strictEqual(log.length, 4);
-    assert.deepStrictEqual(log.map(x => x.kind), ['card', 'grammar', 'milestone', 'image']);
+    assert.strictEqual(log.length, 3);
+    assert.deepStrictEqual(log.map(x => x.kind), ['card', 'grammar', 'milestone']);
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
   }

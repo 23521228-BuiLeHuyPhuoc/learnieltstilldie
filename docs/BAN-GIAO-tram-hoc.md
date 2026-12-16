@@ -1,8 +1,18 @@
-# Bàn giao: Trạm học (cho phiên Claude Code tiếp theo)
+# Bàn giao Trạm học
 
-Cập nhật 2026-11-28 (tối). Đọc hết file này trước khi làm gì.
+## IELTS Academic đợt A · 16/12/2026
 
-## Tình trạng hiện tại (đọc trước)
+- `#/ielts` hiển thị band bốn kỹ năng và overall ước tính. Kế hoạch ngày phiên bản 6 có một đề Cambridge Listening hoặc Reading, một bài Writing và một phần Speaking. Tắt track IELTS trong Cài đặt sẽ tắt cả ba bước.
+- `#/ielts/writing` và `#/ielts/speaking` có 17 bài học tự soạn trong `data/ielts/lessons.json`. Mỗi kỹ năng có đường dẫn `/bai-hoc/<id>`, `/lam`, `/bai/<id>`, `/lai/<id>` và `/tiep-theo`. Các kho `ielts_w1`, `ielts_w2`, `ielts_s_set` cấp đề luyện mới. Task 1 dạng bản đồ và quy trình dùng sách của người học.
+- `state.ielts` có thêm `writing`, `speaking`, `wsReview`, `wDraft` và `sSet`. Gemini chấm nền qua `grade_ielts_writing` và `grade_ielts_speaking`. Bản vá `ielts_result` lưu điểm và cập nhật hộp ôn cho đề gốc. Test đồng bộ kiểm tra trường hợp tab khác lưu tiến độ trong lúc chấm.
+- Paraphrase chuyển sang `#/ielts/paraphrase`. Hai mã kỹ thuật cũ và khóa album TSL tiếp tục dùng cho tiến độ. Giải thích ngữ pháp mới dùng `ielts_usage_vi`, giao diện vẫn đọc được cache cũ. Album OPAL giữ các cụm học thuật thuộc nhóm chức năng được hỗ trợ.
+- Đã gỡ phòng thi, ngân hàng đề và ảnh TOEIC. Bản web ngày thi nằm ở `toeic-sw-ky-niem`. Lịch sử `attempts`, `mocks` ở cấp gốc vẫn nằm trong dữ liệu cá nhân.
+- Khi thử, dùng bản sao dữ liệu trong thư mục tạm, đặt `TRAM_USER_DIR` và `TRAM_PHONE_HOST=127.0.0.1`, chạy `node server/server.js --port 8796`. Hỏi người dùng trước khi khởi động lại 8777 để nạp mã server mới.
+- Đợt B dự kiến có 20 chủ đề từ vựng, thư viện Cambridge và chiến thuật Listening/Reading. Đợt C gồm thi thử, giám khảo Speaking AI, shadowing và dictation.
+
+## Nhật ký các đợt trước
+
+### Tình trạng ngày 28/11/2026
 - Mọi việc đến hết đợt N và nội dung Xưởng Kotlin Phần 1 **đã commit** trên `tram-hoc-mvp` (commit mới nhất `55337b0`). Các tiêu đề "chưa commit" bên dưới là nhật ký cũ, giữ lại để tra.
 - Chưa gộp vào `main`, chưa push.
 - Tình trạng từng phần và cách thêm nội dung Kotlin xem mục **"Claude kiểm tra đợt L, M, N và viết nội dung Xưởng Kotlin"** ở cuối file.

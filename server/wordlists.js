@@ -9,7 +9,7 @@ const PA = require('./phrase-albums.js');
 const ITV = require('./it-vocab.js');
 
 // Nhóm album trong Kho album. Album đề tài B1–B2 (CEFR-J) đứng đầu; các nhóm sau là kho cũ chia theo danh sách nguồn.
-const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'TOEIC', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
+const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
 const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
 const IDIOMS_FILE = path.join('data', 'wordlists', 'idioms.json');
 const USER_TOPIC_ALBUMS_FILE = path.join('wordlists', 'topic-albums.json');
@@ -77,7 +77,7 @@ function classifyAlbumGroup(albumName, source) {
   if (/^phỏng vấn it\b/.test(lo)) return ITV.IT_GROUP;
   if (/oxford phrase list|\bopal\b/.test(lo)) return PA.PHRASE_GROUP;
   if (/^idiom\b|\bidioms?\b/.test(lo)) return PA.IDIOM_GROUP;
-  if (/^toeic\b|\btsl\b/.test(lo)) return 'TOEIC';
+  if (/^toeic\b|\btsl\b/.test(lo)) return 'Từ vựng công việc (TSL)';
   if (/^công sở\b|\bbsl\b|business/.test(lo)) return 'Kinh doanh & công sở';
   if (/^ielts\b|\bnawl\b|academic/.test(lo)) return 'Học thuật (IELTS)';
   if (/^cốt lõi\b|\bngsl 1\.2\b/.test(lo)) return 'Nền tảng (dễ)';

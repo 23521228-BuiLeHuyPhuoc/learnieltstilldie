@@ -12,7 +12,6 @@ const KINDS = {
   card: { relPath: 'data/cards/cards.json', indent: 2, label: 'Thẻ kiến thức' },
   milestone: { relPath: 'data/roadmap.json', indent: 2, label: 'Mốc / Module lộ trình' },
   grammar: { relPath: 'data/grammar/topics.json', indent: 2, label: 'Chủ điểm ngữ pháp' },
-  image: { relPath: 'data/toeic-images/images.json', indent: 1, label: 'Ảnh TOEIC' },
   dsa: { relPath: 'data/dsa/problems.json', indent: 2, label: 'Bài DSA' },
 };
 
@@ -24,7 +23,6 @@ const ALLOWED_FIELDS = {
   card: ['concept', 'summary', 'key_points', 'pitfalls', 'applies_to', 'sources'],
   milestone: ['title', 'desc', 'summary', 'doneWhen', 'cardIds', 'objectives', 'exercise'],
   grammar: ['group', 'title', 'rule', 'example', 'note'],
-  image: ['desc_en', 'word_pairs'],
   dsa: ['title', 'statement', 'constraints', 'hints'],
 };
 
@@ -32,7 +30,6 @@ const AUTO_FIELDS = {
   card: ['verified'],
   milestone: [],
   grammar: ['edited'],
-  image: [],
   dsa: [],
 };
 
@@ -186,22 +183,6 @@ function validateItem(kind, item, ctx) {
     } else if (c.strict && !nonEmpty(item.group)) {
       errors.push('thiếu group');
     }
-  } else if (kind === 'image') {
-    if (!nonEmpty(item.id)) errors.push('thiếu id ảnh');
-    if (c.checkFile && c.rootDir) {
-      const imgFile = path.join(c.rootDir, 'data', 'toeic-images', String(item.file || ''));
-      if (!nonEmpty(item.file) || !fs.existsSync(imgFile)) errors.push('không thấy file ảnh ' + item.file);
-    }
-    if (!nonEmpty(item.desc_en) || item.desc_en.trim().split(/\s+/).length < 15) {
-      errors.push('desc_en quá ngắn (cần ít nhất 15 từ; AI chấm dựa vào mô tả này)');
-    }
-    if (!Array.isArray(item.word_pairs) || !item.word_pairs.length ||
-      !item.word_pairs.every(p => Array.isArray(p) && p.length === 2 && p.every(nonEmpty))) {
-      errors.push('word_pairs phải là các cặp 2 từ');
-    }
-    if (c.requireSource !== false && (!item.source || !nonEmpty(item.source.license))) {
-      errors.push('thiếu nguồn/giấy phép');
-    }
   } else if (kind === 'dsa') {
     if (!nonEmpty(item.id)) errors.push('thiếu id bài DSA');
     else if (!ID_RE.test(String(item.id))) errors.push('id bài DSA không hợp lệ');
@@ -287,21 +268,6 @@ function validateDocument(kind, doc, ctx) {
     return { ok: errors.length === 0, errors, warnings, ids };
   }
 
-  if (kind === 'image') {
-    const ids = new Set();
-    (Array.isArray(doc.images) ? doc.images : []).forEach(im => {
-      const w = 'toeic-images#' + (im && im.id ? im.id : '?');
-      if (im && im.id) {
-        if (ids.has(im.id)) err(w, 'trùng id');
-        ids.add(im.id);
-      }
-      const r = validateItem('image', im, { rootDir: c.rootDir, checkFile: c.checkFile !== false, requireSource: true });
-      r.errors.forEach(msg => err(w, msg));
-      r.warnings.forEach(msg => warn(w, msg));
-    });
-    return { ok: errors.length === 0, errors, warnings, ids };
-  }
-
   if (kind === 'dsa') {
     const ids = new Set();
     (Array.isArray(doc.problems) ? doc.problems : []).forEach(p => {
@@ -358,7 +324,7 @@ function mergeAndCheckUpdate(kind, currentItem, newItem, opts) {
   const allowed = new Set(editableFieldsFor(kind, currentItem));
   const auto = new Set(AUTO_FIELDS[kind] || []);
 
-  // Chặn mọi nỗ lực thay đổi trường cấm (đặc biệt: DSA không được sửa tests, solution_*, fn, params, types...; ảnh không được sửa file, source...).
+  // Chặn mọi nỗ lực thay đổi trường cấm (đặc biệt: DSA không được sửa tests, solution_*, fn, params, types...).
   const keys = Object.keys(newItem);
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
@@ -387,7 +353,7 @@ function mergeAndCheckUpdate(kind, currentItem, newItem, opts) {
   if (kind === 'card') merged.verified = today;
   if (kind === 'grammar') merged.edited = today;
 
-  const vCtx = Object.assign({ strict: true, requireSource: kind === 'image', checkFile: false }, o.validateCtx || {});
+  const vCtx = Object.assign({ strict: true }, o.validateCtx || {});
   const v = validateItem(kind, merged, vCtx);
   if (!v.ok) {
     return {
@@ -462,11 +428,6 @@ function locateInDoc(kind, doc, id) {
     const idx = list.findIndex(x => x && x.id === id);
     return idx >= 0 ? { list, idx, item: list[idx], meta: { groups: Array.isArray(doc.groups) ? doc.groups : [] } } : null;
   }
-  if (kind === 'image') {
-    const list = Array.isArray(doc.images) ? doc.images : [];
-    const idx = list.findIndex(x => x && x.id === id);
-    return idx >= 0 ? { list, idx, item: list[idx], meta: {} } : null;
-  }
   if (kind === 'dsa') {
     const list = Array.isArray(doc.problems) ? doc.problems : [];
     const idx = list.findIndex(x => x && x.id === id);
@@ -494,7 +455,6 @@ function buildValidateCtx(kind, doc, rootDir) {
     const groups = new Set(((doc && doc.groups) || []).map(g => (typeof g === 'string' ? g : g && (g.name || g.id || g.title))).filter(Boolean));
     return { groups, strict: true };
   }
-  if (kind === 'image') return { rootDir, checkFile: false, requireSource: true, strict: true };
   if (kind === 'dsa') return { strict: true };
   return { strict: true };
 }
@@ -502,7 +462,6 @@ function buildValidateCtx(kind, doc, rootDir) {
 function itemDisplayTitle(kind, item) {
   if (!item || typeof item !== 'object') return '';
   if (kind === 'card') return String(item.concept || item.id || '');
-  if (kind === 'image') return String((item.source && item.source.title) || item.id || '');
   return String(item.title || item.id || '');
 }
 

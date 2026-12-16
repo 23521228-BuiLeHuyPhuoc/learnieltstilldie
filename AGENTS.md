@@ -4,7 +4,9 @@
 - Trả lời bằng **tiếng Việt**, giọng thân mật ("tui"/"bạn"). Giao diện và nội dung cũng viết bằng tiếng Việt.
 - Họ là sinh viên năm cuối, đang làm khóa luận (nộp 31/12/2026) và chuẩn bị thực tập Android / React Native.
 - Đã thi TOEIC Speaking & Writing ngày 16/12/2026. Mục tiêu tiếng Anh giờ là **IELTS Academic overall 7.5** (Listening/Reading 8.0–8.5, Writing/Speaking 6.5–7.0), thi khoảng cuối 12/2027. Bản web lúc thi TOEIC giữ ở nhánh `toeic-sw-ky-niem` (tag `toeic-sw-2026-12-16`), không sửa nhánh đó.
-- Đề IELTS lấy từ sách Cambridge người dùng tự có. Không chép đề, đáp án hay transcript của sách vào repo; web chỉ lưu những gì người dùng tự gõ, nằm trong `data/user/`.
+- Listening và Reading dùng sách Cambridge người dùng tự có. Không chép đề, đáp án hay transcript của sách vào repo. Dữ liệu người học tự nhập nằm trong `data/user/`.
+- Writing và Speaking có 17 bài học tự soạn trong `data/ielts/lessons.json`. Đề luyện do AI soạn mới hoặc người học tự nhập. Task 1 dạng bản đồ và quy trình dùng hình trong sách.
+- Tiến độ bốn kỹ năng nằm trong `state.ielts`. Giữ nguyên `attempts` và `mocks` ở cấp gốc của dữ liệu cũ. Giữ mã Paraphrase `q8-mo-bai`, `q11-nhac-lai` và khóa album TSL để đọc được lịch sử học.
 
 ## Repo này là gì
 Trạm học là web học chạy trên máy:

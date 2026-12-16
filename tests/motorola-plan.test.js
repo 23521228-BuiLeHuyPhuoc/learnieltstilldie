@@ -243,7 +243,7 @@ t('motorolaNextHref: trỏ đúng việc đầu tiên chưa xong', () => {
 
 t('dailyPlan: có bước Motorola khi track bật & trong 14 ngày, không có khi tắt hay ngoài khoảng, không phá bước khác', () => {
   const baseSettings = {
-    toeicDate: '2026-12-25',
+    ieltsDate: '2026-12-25',
     thesisDate: '2026-12-31',
     thesisTargetHours: 40,
     dailyNewWords: 10,
@@ -323,7 +323,7 @@ t('dailyPlan: có bước Motorola khi track bật & trong 14 ngày, không có 
 t('syncMotorolaStep, upgradeDayPlan và rerollQuest xử lý đúng bước Motorola', () => {
   const k = '2026-12-02';
   const baseSettings = {
-    toeicDate: '2026-12-25',
+    ieltsDate: '2026-12-25',
     thesisDate: '2026-12-31',
     thesisTargetHours: 40,
     dailyNewWords: 10,
@@ -501,8 +501,8 @@ t('trạng thái ngày kiểu mới: đếm câu CV và kiến thức đã chấ
   assert.deepStrictEqual([other.mockDone, other.done], [false, false]);
 });
 
-t('giai đoạn tập trung: bước phỏng vấn đứng đầu, tạm ngưng từ mới/ngữ pháp/Kotlin/Phòng phỏng vấn/DSA lẻ, TOEIC 1 bài xen kẽ, khóa luận tối đa 2 phiên', () => {
-  const settings = { toeicDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+t('giai đoạn tập trung: bước phỏng vấn đứng đầu, tạm ngưng từ mới/ngữ pháp/Kotlin/Phòng phỏng vấn/DSA lẻ, vẫn học IELTS, khóa luận tối đa 2 phiên', () => {
+  const settings = { ieltsDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
   const ctx = { vocab: [], state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() }, grammarTopics: [{ id: 'g1', title: 'x', group: 'y' }], settings, motorolaPlan: PLAN15 };
   assert.strictEqual(C.planFocus(PLAN15, '2026-12-02'), null);
   assert.ok(C.planFocus(PLAN15, '2026-12-03') && C.planFocus(PLAN15, '2026-12-17'));
@@ -513,10 +513,9 @@ t('giai đoạn tập trung: bước phỏng vấn đứng đầu, tạm ngưng 
   ['new', 'grammar', 'kotlin', 'job-iv', 'job-dsa'].forEach(x => assert.ok(!ids.includes(x), 'không được có bước ' + x));
   assert.ok(ids.includes('thesis'));
   assert.ok(d1.find(s => s.id === 'thesis').target <= 2);
-  // 4/12 lệch 1 ngày so với 3/12 -> Writing 1 bài; 5/12 -> Speaking 1 bài
-  assert.deepStrictEqual(d1.filter(s => s.kind === 'speaking' || s.kind === 'writing').map(s => [s.kind, s.target]), [['writing', 1]]);
+  assert.deepStrictEqual(d1.filter(s => s.kind.startsWith('ielts')).map(s => s.kind), ['ielts', 'ielts_w', 'ielts_s']);
   const d2 = C.dailyPlan('2026-12-05', ctx);
-  assert.deepStrictEqual(d2.filter(s => s.kind === 'speaking' || s.kind === 'writing').map(s => [s.kind, s.target]), [['speaking', 1]]);
+  assert.ok(d2.some(s => s.kind === 'ielts_s'));
   // Tắt track phỏng vấn theo kế hoạch -> không tập trung, kế hoạch như cũ
   const off = C.dailyPlan('2026-12-04', Object.assign({}, ctx, { settings: Object.assign({}, settings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }) }));
   assert.ok(off.some(s => s.id === 'grammar') && off.some(s => s.id === 'kotlin') && !off.some(s => s.id === 'motorola'));
@@ -535,7 +534,7 @@ t('giai đoạn tập trung: bước Ôn tập không tính Kotlin và React Nat
   assert.strictEqual(a.interview, b.interview);
 });
 
-// ---------- Kế hoạch Endava C++ 4 ngày (7/12–10/12, dữ liệu mẫu): ngày theo chủ đề, tắt TOEIC/khóa luận, từ vựng chỉ từ IT ----------
+// ---------- Kế hoạch Endava C++ 4 ngày (7/12–10/12, dữ liệu mẫu): ngày theo chủ đề, tắt khóa luận, từ vựng chỉ từ IT ----------
 const CARDS_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'cards', 'cards.json'), 'utf8'));
 const LT_INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'ly-thuyet', 'index.json'), 'utf8'));
 const ALGO_EX = {};
@@ -548,10 +547,10 @@ t('kế hoạch Endava mẫu 4 ngày 7/12–10/12: đủ mọi thẻ C++ & JD (c
   assert.strictEqual(NEW_PLAN.start, '2026-12-07');
   assert.strictEqual(NEW_PLAN.days.length, 4);
   const f = NEW_PLAN.focus;
-  assert.deepStrictEqual([f.start, f.end, f.toeicOff, f.thesisOff, f.vocabTech], ['2026-12-06', '2026-12-10', true, true, true]);   // tập trung từ tối 6/12, ngày 1 là 7/12
+  assert.deepStrictEqual([f.start, f.end, f.thesisOff, f.vocabTech], ['2026-12-06', '2026-12-10', true, true]);   // tập trung từ tối 6/12, ngày 1 là 7/12
   assert.ok(!f.pause.includes('new'), 'không tạm ngưng bước từ mới: bước này thành học từ IT');
   ['grammar', 'kotlin', 'job-iv', 'job-dsa', 'project'].forEach(x => assert.ok(f.pause.includes(x), 'thiếu tạm ngưng ' + x));
-  ['kotlin', 'rn', 'toeic'].forEach(x => assert.ok(f.onTapSkip.includes(x), 'Ôn tập phải bỏ ' + x));
+  ['kotlin', 'rn'].forEach(x => assert.ok(f.onTapSkip.includes(x)));
   const cards = CARDS_DATA.cards || CARDS_DATA;
   const seenTopic = new Set(), seenLt = new Set(), seenAlgo = new Set();
   NEW_PLAN.days.forEach((d, i) => {
@@ -661,7 +660,7 @@ t('kế hoạch Endava: việc ngày trước chưa xong dồn sang ngày sau, l
   assert.strictEqual(st.mockDone, false);
 });
 
-t('kế hoạch Endava: tắt TOEIC, khóa luận, ngữ pháp, Kotlin; ôn và học từ mới chỉ lấy từ IT; Ôn tập bỏ TOEIC; 11/12 về kế hoạch thường', () => {
+t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; ôn và học từ mới chỉ lấy từ IT; 11/12 về kế hoạch thường', () => {
   const k = '2026-12-07';
   const vocab = [];
   const w = (id, o) => vocab.push(Object.assign({ id, word: id, meaning: 'x', status: 'new', box: 0, due: '' }, o));
@@ -670,29 +669,26 @@ t('kế hoạch Endava: tắt TOEIC, khóa luận, ngữ pháp, Kotlin; ôn và 
   w('dsa-chon', { kind: 'tech', album: 'Phỏng vấn IT · DSA: giải thuật & độ phức tạp', wantLearn: true });
   w('it-bo', { kind: 'tech', album: 'Phỏng vấn IT · Linux', notNeeded: true });
   for (let i = 0; i < 3; i++) w('it-on' + i, { kind: 'tech', album: 'Phỏng vấn IT · Linux', status: 'learning', box: 1, due: '2026-12-06' });
-  for (let i = 0; i < 5; i++) w('toeic-on' + i, { album: 'TOEIC', status: 'learning', box: 1, due: '2026-12-06' });
-  for (let i = 0; i < 3; i++) w('toeic-moi' + i, { album: 'TOEIC' });
+  for (let i = 0; i < 5; i++) w('general-on' + i, { album: 'Học thuật', status: 'learning', box: 1, due: '2026-12-06' });
+  for (let i = 0; i < 3; i++) w('general-moi' + i, { album: 'Học thuật' });
   const fc = C.planFocus(NEW_PLAN, k);
   assert.strictEqual(C.focusTechPending(vocab, fc).length, 9, '8 từ IT + 1 từ DSA đã chọn học riêng; bỏ DSA chưa chọn và từ Không cần học');
-  const attempts = [{ id: 'a1', kind: 's_q11', t: localTs(2026, 12, 5), item: { q: 'x' }, result: { score: 1 } }];
-  const settings = { toeicDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
-  const ctx = { vocab, state: { attempts, thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() }, grammarTopics: [{ id: 'g1', title: 'x', group: 'y' }], settings, motorolaPlan: NEW_PLAN };
+  const settings = { ieltsDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const ctx = { vocab, state: { thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() }, grammarTopics: [{ id: 'g1', title: 'x', group: 'y' }], settings, motorolaPlan: NEW_PLAN };
   const plan = C.dailyPlan(k, ctx);
   const ids = plan.map(s => s.id);
   assert.strictEqual(ids[0], 'motorola');
-  ['grammar', 'speaking', 'writing', 'thesis', 'kotlin', 'job-iv', 'job-dsa', 'job'].forEach(x => assert.ok(!ids.includes(x), 'không được có bước ' + x + ': ' + ids.join(',')));
+  ['grammar', 'thesis', 'kotlin', 'job-iv', 'job-dsa', 'job'].forEach(x => assert.ok(!ids.includes(x), 'không được có bước ' + x + ': ' + ids.join(',')));
   const rv = plan.find(s => s.id === 'review');
   assert.deepStrictEqual([rv.label, rv.target, rv.href, rv.group], ['Ôn 3 từ IT đến hạn', 3, '#/tu-vung/lat-the?scope=tech', 'job']);
   const nw = plan.find(s => s.id === 'new');
   assert.deepStrictEqual([nw.label, nw.target, nw.kind, nw.href], ['Học 3 từ IT mới', 3, 'vocab_new', '#/tu-vung/hoc-moi?album=__tech__']);   // 9 từ / 4 ngày
   assert.strictEqual(C.dailyPlan('2026-12-10', ctx).find(s => s.id === 'new').target, 9, 'ngày cuối học hết phần còn lại');
-  // Ôn tập không tính TOEIC trong đợt; ngoài đợt thì có
-  assert.strictEqual(C.planReviewCounts(ctx, k).toeic, 0);
-  assert.ok(C.planReviewCounts(Object.assign({}, ctx, { motorolaPlan: null }), k).toeic > 0);
+  assert.ok(ids.includes('ielts_s') && ids.includes('ielts_w'));
   // Tối 6/12 (trước ngày 1): đã tập trung nhưng chỉ ôn, chưa có bước Endava và chưa giao từ mới; 5/12 chưa tập trung; hết đợt (11/12) về kế hoạch thường
   const eve = C.dailyPlan('2026-12-06', ctx).map(s => s.id);
   assert.ok(eve.includes('review') && !eve.includes('motorola') && !eve.includes('new'), 'tối 6/12: ' + eve.join(','));
-  ['grammar', 'speaking', 'writing', 'thesis', 'kotlin'].forEach(x => assert.ok(!eve.includes(x), 'tối 6/12 không được có ' + x));
+  ['grammar', 'thesis', 'kotlin'].forEach(x => assert.ok(!eve.includes(x), 'tối 6/12 không được có ' + x));
   assert.strictEqual(C.planFocus(NEW_PLAN, '2026-12-05'), null);
   const after = C.dailyPlan('2026-12-11', ctx);
   const aIds = after.map(s => s.id);
@@ -700,16 +696,16 @@ t('kế hoạch Endava: tắt TOEIC, khóa luận, ngữ pháp, Kotlin; ôn và 
   assert.ok(!aIds.includes('motorola'));
   assert.strictEqual(after.find(s => s.id === 'review').label, 'Ôn 8 từ đến hạn');
   assert.strictEqual(after.find(s => s.id === 'review').href, '#/tu-vung/lat-the');
-  // Tắt track phỏng vấn theo kế hoạch: không tập trung, TOEIC và khóa luận như thường
+  // Tắt track phỏng vấn theo kế hoạch: không tập trung, IELTS và khóa luận như thường
   const off = C.dailyPlan(k, Object.assign({}, ctx, { settings: Object.assign({}, settings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }) }));
-  assert.ok(off.some(s => s.id === 'thesis') && off.some(s => s.id === 'speaking') && !off.some(s => s.id === 'motorola'));
+  assert.ok(off.some(s => s.id === 'thesis') && off.some(s => s.id === 'ielts_s') && !off.some(s => s.id === 'motorola'));
 });
 
 // ---------- Kế hoạch Endava thêm 3 ngày (11/12–13/12): chỉ việc còn lại, số câu vừa sức, từ IT mỗi ngày có trần ----------
 t('kế hoạch Endava thật: thêm 3 ngày 11/12–13/12, chủ đề/bài có thật và không lặp, không giao lại bài đã xong trong đợt 4 ngày', () => {
   assert.deepStrictEqual([PLAN3.start, PLAN3.days.length], ['2026-12-11', 3]);
   const f = PLAN3.focus;
-  assert.deepStrictEqual([f.start, f.end, f.toeicOff, f.thesisOff, f.vocabTech, f.techNewMax], ['2026-12-11', '2026-12-13', true, true, true, 20]);
+  assert.deepStrictEqual([f.start, f.end, f.thesisOff, f.vocabTech, f.techNewMax], ['2026-12-11', '2026-12-13', true, true, 20]);
   assert.deepStrictEqual([f.pause, f.onTapSkip, f.itSkipAlbums], [NEW_PLAN.focus.pause, NEW_PLAN.focus.onTapSkip, NEW_PLAN.focus.itSkipAlbums]);
   const cards = CARDS_DATA.cards || CARDS_DATA;
   const seenTopic = new Set(), seenLt = new Set(), seenAlgo = new Set();
@@ -745,12 +741,12 @@ t('kế hoạch Endava thật: thêm 3 ngày 11/12–13/12, chủ đề/bài có
 });
 
 t('kế hoạch Endava thêm 3 ngày: đứng đầu kế hoạch ngày, nâng cấp được ngày đã lưu kiểu thường; hết 13/12 về kế hoạch thường', () => {
-  const settings = { toeicDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const settings = { ieltsDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
   const ctx = { vocab: [], state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() }, grammarTopics: [{ id: 'g1', title: 'x', group: 'y' }], settings, motorolaPlan: PLAN3 };
   const fresh = C.dailyPlan('2026-12-11', ctx);
   assert.strictEqual(fresh[0].id, 'motorola');
   assert.strictEqual(fresh[0].label, 'Endava C++ (thêm 3 ngày) – Ngày 1/3');
-  const bo = ['grammar', 'speaking', 'writing', 'thesis', 'kotlin', 'job-iv', 'job-dsa'];
+  const bo = ['grammar', 'thesis', 'kotlin', 'job-iv', 'job-dsa'];
   bo.forEach(x => assert.ok(!fresh.some(q => q.id === x), 'không được có bước ' + x));
   // Sáng 11/12 app đã lưu kế hoạch thường (chưa làm gì): nâng cấp thì bỏ hết, bước Endava lên đầu
   const cu = { planV: C.PLAN_V, quests: C.dailyPlan('2026-12-11', Object.assign({}, ctx, { motorolaPlan: null })), rerolled: false, full: false, xp: 0 };

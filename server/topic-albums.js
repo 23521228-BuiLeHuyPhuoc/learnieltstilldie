@@ -46,7 +46,7 @@ function splitList(s) {
 }
 
 // Gộp các dòng CEFR-J theo từ (headword): mức thấp nhất, mọi từ loại ở mức đó, mọi nhãn đề tài.
-// "airplane/aeroplane" lấy cách viết đầu (Anh-Mỹ, hợp TOEIC).
+// "airplane/aeroplane" lấy cách viết đầu (Anh-Mỹ).
 function parseCefrjRows(rows) {
   const list = Array.isArray(rows) ? rows : [];
   let start = 0;
