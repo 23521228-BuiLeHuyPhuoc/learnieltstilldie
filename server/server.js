@@ -14,6 +14,7 @@ const Proj = require('./project.js');
 const GrammarCache = require('./grammar-cache.js');
 const Wordlists = require('./wordlists.js');
 const ItVocab = require('./it-vocab.js');
+const Cambridge = require('./cambridge.js');
 const Dsa = require('./dsa.js');
 const CppRunner = require('./cpp-runner.js');
 const CppAlgoRunner = require('./cpp-algo-runner.js');
@@ -62,6 +63,7 @@ const DEFAULT_SETTINGS = {
   fixBranch: 'tram-hoc-mvp',
   fixDir: '',
   ieltsDate: Core.IELTS_DEFAULT_DATE,   // ngày thi IELTS Academic dự kiến (đích 7.5), sửa trong Cài đặt
+  cambridgeDir: '',                     // thư mục chứa sách Cambridge (PDF, audio) trên máy; để trống dùng data/user/ielts/
   thesisDate: '2026-12-31',
   thesisTargetHours: 40,
   thesisMaxSessions: 4,
@@ -813,7 +815,7 @@ async function api(req, res, pathname, query) {
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();
-    ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel', 'ttsDir'].forEach(k => { next[k] = String(next[k] || '').trim(); });
+    ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel', 'ttsDir', 'cambridgeDir'].forEach(k => { next[k] = String(next[k] || '').trim(); });
     next.asrEngine = next.asrEngine === 'whisper' ? 'whisper' : 'gemini';
     const rawSheet = String(next.thesisSheetId || '').trim();
     const sheetUrlM = rawSheet.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
@@ -1139,6 +1141,42 @@ async function api(req, res, pathname, query) {
     try { st = fs.statSync(file); } catch (e) { return send(res, 404, { error: 'Không có bản ghi' }); }
     res.writeHead(200, { 'Content-Type': 'audio/webm', 'Content-Length': st.size, 'Cache-Control': 'no-store' });
     return fs.createReadStream(file).pipe(res);
+  }
+  if (pathname === '/api/ielts/library' && m === 'GET') {
+    const defaultDir = path.join(USER, 'ielts');
+    const customDir = String(settings.cambridgeDir || '').trim();
+    const rootDir = customDir ? path.resolve(customDir) : defaultDir;
+    const scan = Cambridge.scanLibrary(rootDir);
+    return send(res, 200, Object.assign(scan, { defaultDir, customDir }));
+  }
+  if (pathname === '/api/ielts/file' && (m === 'GET' || m === 'HEAD')) {
+    const customDir = String(settings.cambridgeDir || '').trim();
+    const rootDir = customDir ? path.resolve(customDir) : path.join(USER, 'ielts');
+    const r = Cambridge.safeResolveFile(rootDir, query.get('path'));
+    if (!r.ok) return send(res, r.status, { error: r.error });
+    const range = Cambridge.parseRangeHeader(req.headers.range, r.size);
+    if (range && range.invalid) {
+      res.writeHead(416, { 'Content-Range': 'bytes */' + r.size, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    const baseHeaders = {
+      'Content-Type': r.mime,
+      'Accept-Ranges': 'bytes',
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'no-store',
+    };
+    if (range) {
+      const len = range.end - range.start + 1;
+      res.writeHead(206, Object.assign(baseHeaders, {
+        'Content-Range': 'bytes ' + range.start + '-' + range.end + '/' + r.size,
+        'Content-Length': len,
+      }));
+      if (m === 'HEAD') return res.end();
+      return fs.createReadStream(r.file, { start: range.start, end: range.end }).pipe(res);
+    }
+    res.writeHead(200, Object.assign(baseHeaders, { 'Content-Length': r.size }));
+    if (m === 'HEAD') return res.end();
+    return fs.createReadStream(r.file).pipe(res);
   }
   if (pathname === '/api/project/files' && m === 'GET') {
     if (query.get('all') === '1') return send(res, 200, allProjectsInfo());

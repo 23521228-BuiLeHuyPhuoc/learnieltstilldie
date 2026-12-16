@@ -682,7 +682,120 @@
       // Bài Writing đang viết dở (rời trang không mất) và bộ câu hỏi Speaking đang dùng (để luyện Part kế tiếp cùng chủ đề)
       wDraft: r.wDraft && typeof r.wDraft === 'object' && typeof r.wDraft.prompt === 'string' && (Number(r.wDraft.task) === 1 || Number(r.wDraft.task) === 2) ? r.wDraft : null,
       sSet: r.sSet && typeof r.sSet === 'object' && r.sSet.part1 && r.sSet.part2 && Array.isArray(r.sSet.part3) ? r.sSet : null,
+      // Đợt B: cấu hình đề Cambridge trong thư viện (PDF, trang bắt đầu, audio từng Part) và các bài chiến thuật L/R đã đọc
+      library: obj(r.library),
+      readStrategies: obj(r.readStrategies),
     };
+  }
+  // Thông số một lượt làm L/R: cả đề (40 câu) hoặc riêng 1 Part (8 phút, 10 câu) / 1 Passage (20 phút, 13–14 câu)
+  function ieltsSectionSpec(skill, sectionIdx) {
+    const sd = IELTS_SKILLS[skill] || IELTS_SKILLS.listening;
+    const idx = (sectionIdx === null || sectionIdx === undefined || sectionIdx === '') ? -1 : Number(sectionIdx);
+    if (Number.isInteger(idx) && idx >= 0 && idx < sd.sections.length) {
+      const [label, from, to] = sd.sections[idx];
+      return {
+        section: idx,
+        label,
+        from,
+        to,
+        questions: to - from + 1,
+        minutes: skill === 'reading' ? 20 : 8,
+        sections: [[label, from, to]],
+        isPart: true,
+      };
+    }
+    return {
+      section: null,
+      label: 'Cả đề (' + sd.questions + ' câu)',
+      from: 1,
+      to: sd.questions,
+      questions: sd.questions,
+      minutes: sd.minutes,
+      sections: sd.sections,
+      isPart: false,
+    };
+  }
+  // Lưu hoặc xóa cấu hình đề Cambridge (file PDF, trang, danh sách audio 4 Part) theo testId
+  function ieltsSaveLibraryItem(ielts, testId, cfg) {
+    const st = normalizeIelts(ielts);
+    const id = String(testId || '').trim();
+    if (!id || !cfg || typeof cfg !== 'object') return st;
+    const skill = IELTS_SKILLS[cfg.skill] ? cfg.skill : 'listening';
+    const page = Math.max(1, Math.min(999, Math.round(Number(cfg.page) || 1)));
+    const rawAudio = Array.isArray(cfg.audio) ? cfg.audio : [];
+    const audio = [0, 1, 2, 3].map(i => String(rawAudio[i] || '').trim());
+    const entry = {
+      id,
+      skill,
+      name: String(cfg.name || '').trim() || id,
+      book: String(cfg.book || '').trim(),
+      testNum: Math.max(1, Math.min(12, Math.round(Number(cfg.testNum) || 1))),
+      pdf: String(cfg.pdf || '').trim(),
+      page,
+      audio,
+      updatedAt: Number(cfg.updatedAt) || Date.now(),
+    };
+    return Object.assign({}, st, { library: Object.assign({}, st.library, { [id]: entry }) });
+  }
+  function ieltsDeleteLibraryItem(ielts, testId) {
+    const st = normalizeIelts(ielts);
+    const id = String(testId || '').trim();
+    if (!id || !st.library[id]) return st;
+    const nextLib = Object.assign({}, st.library);
+    delete nextLib[id];
+    return Object.assign({}, st, { library: nextLib });
+  }
+  function ieltsToggleStrategyRead(ielts, stratId, today) {
+    const st = normalizeIelts(ielts);
+    const id = String(stratId || '').trim();
+    if (!id) return st;
+    const next = Object.assign({}, st.readStrategies);
+    if (next[id]) delete next[id];
+    else next[id] = today || dayKey();
+    return Object.assign({}, st, { readStrategies: next });
+  }
+  // Tự đoán file nghe cho 4 Part (hoặc 1 file nghe trọn đề) của một Test trong cuốn Cambridge
+  function ieltsGuessAudio(audioFiles, testNum) {
+    const list = (Array.isArray(audioFiles) ? audioFiles : [])
+      .map(x => (typeof x === 'string' ? { rel: x, name: x.split('/').pop() } : x))
+      .filter(x => x && x.rel);
+    const tn = Math.max(1, Math.min(12, Math.round(Number(testNum) || 1)));
+    const empty = { parts: ['', '', '', ''], full: '' };
+    if (!list.length) return empty;
+    const hay = x => String(x.rel || x.name || '').toLowerCase();
+    const hasTestNum = (s, n) => new RegExp('(?:^|[^a-z0-9])(?:test|t|cd)[\\s._-]*0?' + n + '(?:[^0-9]|$)', 'i').test(s)
+      || new RegExp('(?:^|[^0-9])0?' + n + '[\\s._-]+0?[1-4](?:[^0-9]|$)').test(s);
+    const partOf = s => {
+      const m1 = s.match(/(?:^|[^a-z0-9])(?:part|section|sec|p|s|track)[\s._-]*0?([1-4])(?:[^0-9]|$)/i);
+      if (m1) return Number(m1[1]);
+      const m2 = s.match(new RegExp('(?:^|[^0-9])0?' + tn + '[\\s._-]+0?([1-4])(?:[^0-9]|$)'));
+      if (m2) return Number(m2[1]);
+      return 0;
+    };
+    const matched = list.filter(x => hasTestNum(hay(x), tn));
+    if (matched.length === 1 && !partOf(hay(matched[0]))) {
+      return { parts: [matched[0].rel, '', '', ''], full: matched[0].rel };
+    }
+    if (matched.length >= 1) {
+      const parts = ['', '', '', ''];
+      let placed = 0;
+      matched.forEach(x => {
+        const p = partOf(hay(x));
+        if (p >= 1 && p <= 4 && !parts[p - 1]) { parts[p - 1] = x.rel; placed++; }
+      });
+      if (placed === 0 && matched.length === 4) {
+        return { parts: matched.map(x => x.rel), full: '' };
+      }
+      if (placed > 0) return { parts, full: '' };
+      return { parts: [matched[0].rel, matched[1] ? matched[1].rel : '', matched[2] ? matched[2].rel : '', matched[3] ? matched[3].rel : ''], full: matched.length === 1 ? matched[0].rel : '' };
+    }
+    // Không có số test trong tên file: nếu có đúng 4 file (1 test) hoặc 16 file (4 test × 4 part), chia theo khối 4
+    if (list.length === 4 && tn === 1) return { parts: list.map(x => x.rel), full: '' };
+    if (list.length >= tn * 4 && list.length <= 24 && list.length % 4 === 0) {
+      const start = (tn - 1) * 4;
+      return { parts: list.slice(start, start + 4).map(x => x.rel), full: '' };
+    }
+    return empty;
   }
   function ieltsAttemptBand(a) {
     if (!a) return null;
@@ -8413,7 +8526,7 @@
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsChartOk,
-    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,

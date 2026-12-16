@@ -1,5 +1,12 @@
 # Bàn giao Trạm học
 
+## IELTS Academic đợt B · 16/12/2026
+
+- **Từ vựng 20 chủ đề IELTS (`data/wordlists/ielts-topics.json`, `server/ielts-vocab.js`, `#/ielts/tu-vung`):** 240 từ học thuật band 6.5–8.5 (12 từ × 20 chủ đề khớp `Core.IELTS_TOPICS`) kèm IPA, word family, collocations, câu ví dụ IELTS Anh–Việt và 40 idiom riêng cho Speaking (gắn nhãn mức trang trọng và cảnh báo không dùng trong Writing). Nạp thành nhóm `IELTS 20 chủ đề` trong Kho album (`server/wordlists.js`), khi nhập vào `vocab.json` giữ sẵn `band`, `ieltsTopic`, `word_family`, `collocations` để hiện ngay trên mặt sau Flashcard (`gameFlash`) kể cả offline. Có test ở `tests/ielts-vocab.test.js` và kiểm tự động trong `scripts/check-content.js`.
+- **Thư viện đề Cambridge cục bộ (`server/cambridge.js`, `#/ielts/thu-vien`):** quét file PDF và audio (`.pdf`, `.mp3`, `.m4a`, `.wav`, `.ogg`, `.aac`, `.flac`) trong `data/user/ielts/` hoặc thư mục tự chọn qua cài đặt `cambridgeDir`, chặn tuyệt đối path traversal và symlink thoát root. API `GET /api/ielts/library` và `GET`/`HEAD /api/ielts/file?path=...` hỗ trợ HTTP Range (`206 Partial Content`) để tua audio và mở PDF theo trang (`#page=`). Giao diện làm đề `#/ielts/lam/<skill>` hiển thị 2 cột (PDF + trình nghe có đổi tốc độ 0.85x/1x/1.15x và nhảy ±5s bên trái, phiếu đáp án + nút lưu từ mới gặp trong đề bên phải), hỗ trợ làm cả đề 40 câu hoặc từng Part (8 phút) / Passage (20 phút). Cấu hình đề lưu trong `state.ielts.library`. Có test ở `tests/cambridge.test.js`.
+- **Chiến thuật 19 dạng câu Listening & Reading (`data/ielts/lr-strategies.json`, `#/ielts/chien-thuat`):** 7 bài Listening (tổng quan + 6 dạng) và 12 bài Reading (tổng quan + 11 dạng), mỗi bài gồm các bước làm, bẫy hay gặp, từ tín hiệu, ví dụ minh họa tự viết và checklist. Gắn liên kết trực tiếp từ bảng "Dạng câu hay sai" trên `#/ielts`, màn kết quả `#/ielts/bai/<id>` và màn ôn câu sai `#/ielts/on`; lưu trạng thái đã đọc ở `state.ielts.readStrategies`. Kiểm tự động đủ 17 dạng trong `scripts/check-content.js`.
+- **Đợt C dự kiến:** thi thử 4 kỹ năng, giám khảo Speaking AI hỏi đáp theo lượt, shadowing phát âm (dùng `readingDiff`), và dictation nghe chép đoạn sai.
+
 ## IELTS Academic đợt A · 16/12/2026
 
 - `#/ielts` hiển thị band bốn kỹ năng và overall ước tính. Kế hoạch ngày phiên bản 6 có một đề Cambridge Listening hoặc Reading, một bài Writing và một phần Speaking. Tắt track IELTS trong Cài đặt sẽ tắt cả ba bước.

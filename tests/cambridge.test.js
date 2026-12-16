@@ -1,0 +1,119 @@
+// node tests/cambridge.test.js — kiểm tra thư viện đề Cambridge cục bộ và Range streaming (đợt B)
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Cambridge = require('../server/cambridge.js');
+
+let pass = 0;
+function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
+
+t('parseRangeHeader: các kiểu dải hợp lệ, không hợp lệ và khi không có Range', () => {
+  assert.strictEqual(Cambridge.parseRangeHeader(undefined, 1000), null);
+  assert.strictEqual(Cambridge.parseRangeHeader('items=0-5', 1000), null);
+  assert.deepStrictEqual(Cambridge.parseRangeHeader('bytes=0-99', 1000), { start: 0, end: 99 });
+  assert.deepStrictEqual(Cambridge.parseRangeHeader('bytes=500-', 1000), { start: 500, end: 999 });
+  assert.deepStrictEqual(Cambridge.parseRangeHeader('bytes=-200', 1000), { start: 800, end: 999 });
+  assert.deepStrictEqual(Cambridge.parseRangeHeader('bytes=-5000', 1000), { start: 0, end: 999 });
+  assert.deepStrictEqual(Cambridge.parseRangeHeader('bytes=0-5000', 1000), { start: 0, end: 999 });
+  assert.strictEqual(Cambridge.parseRangeHeader('bytes=1000-1200', 1000).invalid, true);
+  assert.strictEqual(Cambridge.parseRangeHeader('bytes=500-200', 1000).invalid, true);
+  assert.strictEqual(Cambridge.parseRangeHeader('bytes=-0', 1000).invalid, true);
+  assert.strictEqual(Cambridge.parseRangeHeader('bytes=0-10', 0).invalid, true);
+});
+
+t('safeResolveFile: đọc đúng PDF/audio, chặn .., đường dẫn tuyệt đối, đuôi lạ và file ngoài thư mục', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-'));
+  try {
+    const book = path.join(tmp, 'Cambridge 19');
+    fs.mkdirSync(book, { recursive: true });
+    fs.writeFileSync(path.join(book, 'book.pdf'), Buffer.from('%PDF-1.4\n'));
+    fs.writeFileSync(path.join(book, 'Test 1 Part 1.mp3'), Buffer.from('ID3test'));
+    fs.writeFileSync(path.join(book, 'secret.txt'), 'nope');
+    fs.writeFileSync(path.join(tmp, 'outside.pdf'), Buffer.from('%PDF'));
+
+    const okPdf = Cambridge.safeResolveFile(book, 'book.pdf');
+    assert.strictEqual(okPdf.ok, true);
+    assert.strictEqual(okPdf.mime, 'application/pdf');
+    assert.strictEqual(okPdf.size, 9);
+
+    const okMp3 = Cambridge.safeResolveFile(tmp, 'Cambridge 19/Test 1 Part 1.mp3');
+    assert.strictEqual(okMp3.ok, true);
+    assert.strictEqual(okMp3.mime, 'audio/mpeg');
+
+    assert.strictEqual(Cambridge.safeResolveFile(book, '../outside.pdf').ok, false);
+    assert.strictEqual(Cambridge.safeResolveFile(book, '../outside.pdf').status, 400);
+    assert.strictEqual(Cambridge.safeResolveFile(tmp, 'C:\\Windows\\win.ini').ok, false);
+    assert.strictEqual(Cambridge.safeResolveFile(tmp, '/etc/passwd').ok, false);
+    assert.strictEqual(Cambridge.safeResolveFile(tmp, 'Cambridge 19/secret.txt').ok, false);
+    assert.strictEqual(Cambridge.safeResolveFile(tmp, 'Cambridge 19/secret.txt').status, 403);
+    assert.strictEqual(Cambridge.safeResolveFile(tmp, 'Cambridge 19/missing.pdf').status, 404);
+    assert.strictEqual(Cambridge.safeResolveFile(path.join(tmp, 'khong-ton-tai'), 'a.pdf').status, 404);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+t('scanLibrary: gom sách theo thư mục con, sắp xếp tự nhiên, bỏ file đuôi lạ và thư mục ẩn', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-scan-'));
+  try {
+    assert.strictEqual(Cambridge.scanLibrary(path.join(tmp, 'missing')).exists, false);
+
+    fs.mkdirSync(path.join(tmp, 'Cambridge 2'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'Cambridge 19', 'Audio'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, '.hidden'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'Cambridge 2', 'cam2.pdf'), '%PDF');
+    fs.writeFileSync(path.join(tmp, 'Cambridge 19', 'cam19.pdf'), '%PDF');
+    fs.writeFileSync(path.join(tmp, 'Cambridge 19', 'Audio', 'Test 1 Part 2.mp3'), 'a');
+    fs.writeFileSync(path.join(tmp, 'Cambridge 19', 'Audio', 'Test 1 Part 1.mp3'), 'a');
+    fs.writeFileSync(path.join(tmp, 'Cambridge 19', 'Audio', 'notes.txt'), 'ignore');
+    fs.writeFileSync(path.join(tmp, '.hidden', 'secret.pdf'), '%PDF');
+    fs.writeFileSync(path.join(tmp, 'loose.pdf'), '%PDF');
+
+    const res = Cambridge.scanLibrary(tmp);
+    assert.strictEqual(res.exists, true);
+    assert.deepStrictEqual(res.books.map(b => b.name), ['Cambridge 2', 'Cambridge 19', 'Thư mục gốc']);
+    const c19 = res.books[1];
+    assert.strictEqual(c19.pdfs.length, 1);
+    assert.deepStrictEqual(c19.audios.map(a => a.name), ['Test 1 Part 1.mp3', 'Test 1 Part 2.mp3']);
+    assert.strictEqual(res.books[2].pdfs[0].rel, 'loose.pdf');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+t('guessTestAudio: tự đoán 4 Part theo tên Test/Part, dạng 1-1, file trọn đề và bộ 16 track', () => {
+  const files1 = [
+    { rel: 'Cam19/Test 1 Part 1.mp3', name: 'Test 1 Part 1.mp3' },
+    { rel: 'Cam19/Test 1 Part 2.mp3', name: 'Test 1 Part 2.mp3' },
+    { rel: 'Cam19/Test 1 Part 3.mp3', name: 'Test 1 Part 3.mp3' },
+    { rel: 'Cam19/Test 1 Part 4.mp3', name: 'Test 1 Part 4.mp3' },
+    { rel: 'Cam19/Test 2 Section 1.mp3', name: 'Test 2 Section 1.mp3' },
+    { rel: 'Cam19/Test 2 Section 4.mp3', name: 'Test 2 Section 4.mp3' },
+  ];
+  const g1 = Cambridge.guessTestAudio(files1, 1);
+  assert.deepStrictEqual(g1.parts, [
+    'Cam19/Test 1 Part 1.mp3',
+    'Cam19/Test 1 Part 2.mp3',
+    'Cam19/Test 1 Part 3.mp3',
+    'Cam19/Test 1 Part 4.mp3',
+  ]);
+  const g2 = Cambridge.guessTestAudio(files1, 2);
+  assert.strictEqual(g2.parts[0], 'Cam19/Test 2 Section 1.mp3');
+  assert.strictEqual(g2.parts[3], 'Cam19/Test 2 Section 4.mp3');
+
+  const fullFiles = [{ rel: 'Cam18/Test 3.mp3', name: 'Test 3.mp3' }];
+  const g3 = Cambridge.guessTestAudio(fullFiles, 3);
+  assert.strictEqual(g3.full, 'Cam18/Test 3.mp3');
+  assert.strictEqual(g3.parts[0], 'Cam18/Test 3.mp3');
+
+  const tracks16 = Array.from({ length: 16 }, (_, i) => ({
+    rel: 'Cam17/' + String(i + 1).padStart(2, '0') + '.mp3',
+    name: String(i + 1).padStart(2, '0') + '.mp3',
+  }));
+  const g4 = Cambridge.guessTestAudio(tracks16, 2);
+  assert.deepStrictEqual(g4.parts, ['Cam17/05.mp3', 'Cam17/06.mp3', 'Cam17/07.mp3', 'Cam17/08.mp3']);
+});
+
+console.log(pass + ' test Cambridge đạt');

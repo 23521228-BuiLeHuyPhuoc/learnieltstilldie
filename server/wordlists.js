@@ -7,9 +7,10 @@ const Core = require('../js/core.js');
 const TA = require('./topic-albums.js');
 const PA = require('./phrase-albums.js');
 const ITV = require('./it-vocab.js');
+const IV = require('./ielts-vocab.js');
 
-// Nhóm album trong Kho album. Album đề tài B1–B2 (CEFR-J) đứng đầu; các nhóm sau là kho cũ chia theo danh sách nguồn.
-const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
+// Nhóm album trong Kho album. Album đề tài B1–C2 đứng đầu, tiếp theo là Phỏng vấn IT và IELTS 20 chủ đề; các nhóm sau là kho cũ chia theo danh sách nguồn.
+const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, IV.IELTS_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
 const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
 const IDIOMS_FILE = path.join('data', 'wordlists', 'idioms.json');
 const USER_TOPIC_ALBUMS_FILE = path.join('wordlists', 'topic-albums.json');
@@ -74,6 +75,7 @@ function classifyAlbumGroup(albumName, source) {
   const src = String(source || '').trim();
   const lo = (name + ' ' + src).toLowerCase();
   if (/\bcefr-j\b/.test(lo)) return TA.TOPIC_GROUP;
+  if (/^ielts · /i.test(name) || /ielts 20 chủ đề/i.test(src)) return IV.IELTS_GROUP;
   if (/^phỏng vấn it\b/.test(lo)) return ITV.IT_GROUP;
   if (/oxford phrase list|\bopal\b/.test(lo)) return PA.PHRASE_GROUP;
   if (/^idiom\b|\bidioms?\b/.test(lo)) return PA.IDIOM_GROUP;
@@ -121,7 +123,9 @@ function normalizeAlbums(rawList) {
     // Album đề tài (topic-albums.json) mang thêm mức, đề tài và số phần.
     if (item.level) entry.level = String(item.level);
     if (item.topic) entry.topic = String(item.topic);
+    if (item.topicEn) entry.topicEn = String(item.topicEn);
     if (item.topicVi) entry.topicVi = String(item.topicVi);
+    if (item.summary_vi) entry.summary_vi = String(item.summary_vi);
     if (Number(item.part) > 0) entry.part = Number(item.part);
     if (Number(item.parts) > 0) entry.parts = Number(item.parts);
     // Album cụm từ: kind 'phrase' | 'idiom', patterns { khóa: dạng đầy đủ }, info { idiom: {...} }, nhóm chức năng.
@@ -219,12 +223,25 @@ function loadItAlbums(rootDir) {
   };
 }
 
+// Album từ vựng 20 chủ đề IELTS Academic dựng từ data/wordlists/ielts-topics.json trong git.
+function loadIeltsAlbums(rootDir) {
+  if (!rootDir) return { albums: [], source: '' };
+  const data = readJsonSafe(path.join(rootDir, IV.IELTS_VOCAB_FILE));
+  if (!data || !Array.isArray(data.items)) return { albums: [], source: '' };
+  return {
+    albums: normalizeAlbums(IV.buildIeltsAlbums(data)),
+    source: String(data.source_vi || '').trim(),
+  };
+}
+
 // Danh sách mục để nhập một album vào sổ: album cụm từ mang theo kind và dạng đầy đủ (pattern);
 // album idiom mang theo meaning (= meaning_vi), vn_equivalent, register, use_vi, literal_vi, cambridge;
+// album IELTS (kind 'ielts') mang theo nghĩa, IPA, band, collocations, word_family và câu ví dụ;
 // album IT (kind 'tech') mang theo nghĩa kỹ thuật, IPA, từ loại và câu ví dụ.
 function albumImportItems(album) {
   if (!album || !Array.isArray(album.words)) return [];
   if (!album.kind) return album.words.slice();
+  if (album.kind === 'ielts') return IV.ieltsImportItems(album);
   if (album.kind === 'tech') return ITV.itImportItems(album);
   if (album.kind === 'idiom') {
     const infoMap = (album.info && typeof album.info === 'object') ? album.info : {};
@@ -251,11 +268,12 @@ function albumImportItems(album) {
 
 function loadWordlistCatalog(rootDir, userDir) {
   const topic = loadTopicAlbums(rootDir, userDir);
+  const ielts = loadIeltsAlbums(rootDir);
   const phrase = loadPhraseAlbums(userDir);
   const idiom = loadIdiomAlbums(rootDir);
   const it = loadItAlbums(rootDir);
   const base = loadBaseCatalog(rootDir, userDir);
-  const albums = topic.albums.concat(it.albums, phrase.albums, idiom.albums, base.albums);
+  const albums = topic.albums.concat(ielts.albums, it.albums, phrase.albums, idiom.albums, base.albums);
   const lv = loadLevelMap(rootDir, userDir, topic.albums);
   const upToC = Object.keys(topic.wordLevels).length > 0;
   const map = upToC ? TA.maxLevelMap(lv.map, topic.wordLevels) : lv.map;
@@ -268,6 +286,8 @@ function loadWordlistCatalog(rootDir, userDir) {
     topicSources: topic.sources,
     topicLevels: topic.levels,
     topicFrom: topic.from,
+    ieltsCount: ielts.albums.length,
+    ieltsSource: ielts.source,
     phraseSources: phrase.sources,
     idiomCount: idiom.albums.length,
     idiomSource: idiom.source,
@@ -349,7 +369,7 @@ function summarizeCatalog(catalog, vocab) {
       knownCount,
       notNeededCount,
     };
-    ['level', 'topic', 'topicVi', 'part', 'parts', 'mix', 'kind', 'optional', 'func', 'funcVi'].forEach(k => { if (a[k] !== undefined) out[k] = a[k]; });
+    ['level', 'topic', 'topicEn', 'topicVi', 'summary_vi', 'part', 'parts', 'mix', 'kind', 'optional', 'func', 'funcVi'].forEach(k => { if (a[k] !== undefined) out[k] = a[k]; });
     return out;
   });
   const topics = [];
@@ -370,6 +390,9 @@ function summarizeCatalog(catalog, vocab) {
     topicSources: catalog.topicSources || (catalog.topicSource ? [catalog.topicSource] : []),
     levels: catalog.topicLevels || [],
     wordLevels: catalog.wordLevels || {},
+    ieltsGroup: IV.IELTS_GROUP,
+    ieltsCount: catalog.ieltsCount || 0,
+    ieltsSource: catalog.ieltsSource || '',
     phraseSources: catalog.phraseSources || [],
     idiomCount: catalog.idiomCount || 0,
     idiomSource: catalog.idiomSource || '',
@@ -452,6 +475,21 @@ function importWordsIntoVocab(vocab, items, opts) {
     if (obj.use_vi && String(obj.use_vi).trim()) entry.use_vi = String(obj.use_vi).trim();
     if (obj.literal_vi && String(obj.literal_vi).trim()) entry.literal_vi = String(obj.literal_vi).trim();
     if (obj.cambridge && String(obj.cambridge).trim()) entry.cambridge = String(obj.cambridge).trim();
+    if (obj.band && String(obj.band).trim()) entry.band = String(obj.band).trim();
+    if (obj.ieltsTopic && String(obj.ieltsTopic).trim()) entry.ieltsTopic = String(obj.ieltsTopic).trim();
+    if (Array.isArray(obj.word_family) && obj.word_family.length) {
+      entry.word_family = obj.word_family.filter(f => f && f.word).slice(0, 4).map(f => ({
+        pos: String(f.pos || '').trim(),
+        word: String(f.word).trim(),
+        meaning_vi: String(f.meaning_vi || '').trim(),
+      }));
+    }
+    if (Array.isArray(obj.collocations) && obj.collocations.length) {
+      entry.collocations = obj.collocations.filter(c => c && c.en).slice(0, 4).map(c => ({
+        en: String(c.en).trim(),
+        vi: String(c.vi || '').trim(),
+      }));
+    }
     if (obj.context) entry.context = String(obj.context).trim().slice(0, 240);
     base.push(entry);
     addedEntries.push(entry);
@@ -780,6 +818,7 @@ module.exports = {
   loadPhraseAlbums,
   loadIdiomAlbums,
   loadItAlbums,
+  loadIeltsAlbums,
   albumImportItems,
   loadLevelMap,
   loadBaseCatalog,

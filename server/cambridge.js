@@ -1,0 +1,179 @@
+/* Thư viện đề Cambridge cục bộ (data/user/ielts/ hoặc thư mục người học chỉ định trong Cài đặt).
+   Chỉ đọc file PDF và audio hợp lệ trong thư mục gốc (không đưa sách vào git, không vượt ra ngoài root kể cả qua symlink).
+   Hỗ trợ phân tích HTTP Range để tua audio và mở PDF mượt trên trình duyệt. */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const Core = require('../js/core.js');
+
+const ALLOWED_EXT_MIME = {
+  '.pdf': 'application/pdf',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
+};
+const PDF_EXTS = new Set(['.pdf']);
+const AUDIO_EXTS = new Set(['.mp3', '.m4a', '.wav', '.ogg', '.aac', '.flac']);
+const MAX_DEPTH = 4;
+const MAX_FILES = 600;
+const SKIP_DIRS = new Set(['.git', 'node_modules', '.claude', '__macosx']);
+
+function naturalCompare(a, b) {
+  return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+}
+
+function isInsideRoot(realRoot, realTarget) {
+  const norm = p => (process.platform === 'win32' ? p.toLowerCase() : p);
+  const r = norm(realRoot);
+  const t = norm(realTarget);
+  if (t === r) return false;
+  const prefix = r.endsWith(path.sep) ? r : r + path.sep;
+  return t.startsWith(prefix);
+}
+
+// Kiểm tra đường dẫn tương đối và giải symlink để chặn path traversal (.., đường dẫn tuyệt đối, symlink thoát root).
+function safeResolveFile(rootDir, relPath) {
+  if (!rootDir || typeof rootDir !== 'string') {
+    return { ok: false, status: 400, error: 'Chưa cấu hình thư mục đề Cambridge' };
+  }
+  const raw = String(relPath || '').replace(/\\/g, '/').trim();
+  if (!raw || raw.includes('\0') || raw.startsWith('/') || /^[a-zA-Z]:/.test(raw)) {
+    return { ok: false, status: 400, error: 'Đường dẫn file không hợp lệ' };
+  }
+  const segs = raw.split('/').filter(Boolean);
+  if (!segs.length || segs.some(s => s === '.' || s === '..')) {
+    return { ok: false, status: 400, error: 'Đường dẫn không được chứa ..' };
+  }
+  const ext = path.extname(segs[segs.length - 1]).toLowerCase();
+  const mime = ALLOWED_EXT_MIME[ext];
+  if (!mime) {
+    return { ok: false, status: 403, error: 'Chỉ cho phép mở file PDF và audio (.pdf, .mp3, .m4a, .wav, .ogg, .aac, .flac)' };
+  }
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(rootDir);
+    if (!fs.statSync(realRoot).isDirectory()) return { ok: false, status: 404, error: 'Thư mục đề Cambridge không tồn tại' };
+  } catch (e) {
+    return { ok: false, status: 404, error: 'Thư mục đề Cambridge không tồn tại' };
+  }
+  const candidate = path.join(realRoot, ...segs);
+  let realFile;
+  try {
+    realFile = fs.realpathSync(candidate);
+  } catch (e) {
+    return { ok: false, status: 404, error: 'Không tìm thấy file trong thư mục đề' };
+  }
+  if (!isInsideRoot(realRoot, realFile)) {
+    return { ok: false, status: 403, error: 'File nằm ngoài thư mục đề Cambridge' };
+  }
+  let st;
+  try { st = fs.statSync(realFile); } catch (e) { return { ok: false, status: 404, error: 'Không đọc được file' }; }
+  if (!st.isFile()) return { ok: false, status: 404, error: 'Đường dẫn không phải file' };
+  return { ok: true, file: realFile, rel: segs.join('/'), ext, mime, size: st.size };
+}
+
+// Phân tích header HTTP Range (chỉ một dải bytes=start-end / bytes=start- / bytes=-suffix).
+function parseRangeHeader(header, fileSize) {
+  const size = Number(fileSize);
+  if (!header || typeof header !== 'string') return null;
+  const s = header.trim();
+  if (!/^bytes=/i.test(s)) return null;
+  const spec = s.slice(6).trim();
+  if (!spec || spec.includes(',')) return null; // nhiều dải: phục vụ nguyên file 200 cho đơn giản và ổn định
+  if (!Number.isFinite(size) || size <= 0) return { invalid: true };
+  const m = spec.match(/^(\d*)-(\d*)$/);
+  if (!m || (m[1] === '' && m[2] === '')) return { invalid: true };
+  let start, end;
+  if (m[1] === '') {
+    const suffix = Number(m[2]);
+    if (!Number.isFinite(suffix) || suffix <= 0) return { invalid: true };
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] === '' ? size - 1 : Math.min(size - 1, Number(m[2]));
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= size || end < start) {
+    return { invalid: true };
+  }
+  return { start, end };
+}
+
+// Quét thư mục đề Cambridge thành danh sách sách (mỗi thư mục con cấp 1 là 1 cuốn; file đặt ở gốc vào "Thư mục gốc").
+function scanLibrary(rootDir) {
+  const dir = String(rootDir || '').trim();
+  if (!dir) return { dir: '', exists: false, books: [] };
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(dir);
+    if (!fs.statSync(realRoot).isDirectory()) return { dir, exists: false, books: [] };
+  } catch (e) {
+    return { dir, exists: false, books: [] };
+  }
+
+  const bookMap = new Map();
+  let totalFiles = 0;
+  const getBook = name => {
+    let b = bookMap.get(name);
+    if (!b) {
+      b = { id: Core.ieltsTestId('reading', name).replace(/^reading:/, ''), name, pdfs: [], audios: [] };
+      bookMap.set(name, b);
+    }
+    return b;
+  };
+
+  function walk(curDir, relSegs, depth) {
+    if (depth > MAX_DEPTH || totalFiles >= MAX_FILES) return;
+    let entries;
+    try { entries = fs.readdirSync(curDir, { withFileTypes: true }); } catch (e) { return; }
+    entries.forEach(ent => {
+      if (totalFiles >= MAX_FILES) return;
+      const name = ent.name;
+      if (!name || name.startsWith('.') || SKIP_DIRS.has(name.toLowerCase())) return;
+      const full = path.join(curDir, name);
+      let real;
+      try { real = fs.realpathSync(full); } catch (e) { return; }
+      if (!isInsideRoot(realRoot, real)) return;
+      let st;
+      try { st = fs.statSync(real); } catch (e) { return; }
+      const nextSegs = relSegs.concat([name]);
+      if (st.isDirectory()) {
+        walk(real, nextSegs, depth + 1);
+      } else if (st.isFile()) {
+        const ext = path.extname(name).toLowerCase();
+        if (!ALLOWED_EXT_MIME[ext]) return;
+        totalFiles++;
+        const bookName = nextSegs.length > 1 ? nextSegs[0] : 'Thư mục gốc';
+        const book = getBook(bookName);
+        const item = { rel: nextSegs.join('/'), name, size: st.size };
+        if (PDF_EXTS.has(ext)) book.pdfs.push(item);
+        else if (AUDIO_EXTS.has(ext)) book.audios.push(item);
+      }
+    });
+  }
+
+  walk(realRoot, [], 0);
+  const books = Array.from(bookMap.values())
+    .sort((a, b) => (a.name === 'Thư mục gốc' ? 1 : b.name === 'Thư mục gốc' ? -1 : naturalCompare(a.name, b.name)))
+    .map(b => {
+      b.pdfs.sort((x, y) => naturalCompare(x.rel, y.rel));
+      b.audios.sort((x, y) => naturalCompare(x.rel, y.rel));
+      return b;
+    });
+  return { dir: realRoot, exists: true, books };
+}
+
+module.exports = {
+  ALLOWED_EXT_MIME,
+  PDF_EXTS,
+  AUDIO_EXTS,
+  naturalCompare,
+  safeResolveFile,
+  parseRangeHeader,
+  scanLibrary,
+  guessTestAudio: Core.ieltsGuessAudio,
+};

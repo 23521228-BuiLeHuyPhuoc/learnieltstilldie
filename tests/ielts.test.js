@@ -96,7 +96,7 @@ t('ieltsTestId: bỏ dấu, gộp ký tự lạ, tách theo kỹ năng', () => {
 });
 
 t('normalizeIelts: dữ liệu hỏng thành khung rỗng, bỏ lượt lỗi, giữ lượt đang làm hợp lệ', () => {
-  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null, writing: [], speaking: [], wsReview: {}, wDraft: null, sSet: null });
+  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null, writing: [], speaking: [], wsReview: {}, wDraft: null, sSet: null, library: {}, readStrategies: {} });
   const n = C.normalizeIelts({ tests: [], attempts: [null, { id: 'a', skill: 'reading' }, { id: 'b', skill: 'writing' }], review: 'x', active: { skill: 'listening', answers: 3 } });
   assert.deepStrictEqual(n.tests, {});
   assert.deepStrictEqual(n.attempts.map(a => a.id), ['a']);
@@ -331,6 +331,43 @@ t('Kế hoạch ngày có bước IELTS Writing và Speaking; Ôn tập đếm c
   ie = C.ieltsWSSetResult(ie, 'speaking', 's1', { band: 5 }, '2026-12-16');
   const rc = C.planReviewCounts({ state: { ielts: ie }, settings }, '2026-12-17');
   assert.strictEqual(rc.ielts, 1);
+});
+
+t('Đợt B: ieltsSectionSpec, lưu cấu hình thư viện Cambridge và đánh dấu chiến thuật đã đọc', () => {
+  const fullL = C.ieltsSectionSpec('listening', null);
+  assert.strictEqual(fullL.isPart, false);
+  assert.strictEqual(fullL.questions, 40);
+  assert.strictEqual(fullL.minutes, 30);
+
+  const part2L = C.ieltsSectionSpec('listening', 1);
+  assert.strictEqual(part2L.isPart, true);
+  assert.strictEqual(part2L.label, 'Part 2');
+  assert.strictEqual(part2L.from, 11);
+  assert.strictEqual(part2L.to, 20);
+  assert.strictEqual(part2L.questions, 10);
+  assert.strictEqual(part2L.minutes, 8);
+
+  const pass3R = C.ieltsSectionSpec('reading', 2);
+  assert.strictEqual(pass3R.isPart, true);
+  assert.strictEqual(pass3R.label, 'Passage 3');
+  assert.strictEqual(pass3R.from, 27);
+  assert.strictEqual(pass3R.to, 40);
+  assert.strictEqual(pass3R.questions, 14);
+  assert.strictEqual(pass3R.minutes, 20);
+
+  let ie = C.ieltsSaveLibraryItem(null, 'listening:cam-19-test-1', {
+    skill: 'listening', name: 'Cambridge 19 Test 1', book: 'Cambridge 19', testNum: 1,
+    pdf: 'Cambridge 19/cam19.pdf', page: 12, audio: ['a1.mp3', 'a2.mp3'], updatedAt: 100,
+  });
+  assert.strictEqual(ie.library['listening:cam-19-test-1'].page, 12);
+  assert.deepStrictEqual(ie.library['listening:cam-19-test-1'].audio, ['a1.mp3', 'a2.mp3', '', '']);
+  ie = C.ieltsDeleteLibraryItem(ie, 'listening:cam-19-test-1');
+  assert.deepStrictEqual(ie.library, {});
+
+  ie = C.ieltsToggleStrategyRead(ie, 'r-tfng', '2026-12-16');
+  assert.strictEqual(ie.readStrategies['r-tfng'], '2026-12-16');
+  ie = C.ieltsToggleStrategyRead(ie, 'r-tfng', '2026-12-16');
+  assert.strictEqual(ie.readStrategies['r-tfng'], undefined);
 });
 
 console.log(pass + ' test IELTS đạt');
