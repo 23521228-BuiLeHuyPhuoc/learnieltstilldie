@@ -1,5 +1,10 @@
 # Trạm học
 
+> **Nhánh kỷ niệm TOEIC S&W.** Đây là Trạm học đúng như lúc thi TOEIC Speaking & Writing ngày 16/12/2026 (tag `toeic-sw-2026-12-16`).
+> Nhánh này không sửa nữa; web IELTS làm tiếp trên nhánh `tram-hoc-mvp`.
+> Chạy lại: bấm đúp `start.bat` hoặc chạy `node server/server.js --open`, rồi mở http://localhost:8777.
+> Dữ liệu học (tiến độ, từ vựng, bài làm) nằm trong `data/user/`, không có trên git. Muốn xem lại bài cũ mà không đụng dữ liệu thật: chép `data/user/` ra thư mục khác, đặt biến `TRAM_USER_DIR` trỏ vào bản chép rồi chạy `node server/server.js --port 8780`.
+
 Ứng dụng web chạy trên máy cá nhân để luyện TOEIC Speaking & Writing, học từ vựng có game theo phương pháp lặp lại ngắt quãng, luyện phỏng vấn kỹ thuật với AI và bấm giờ tập trung làm khóa luận.
 
 ## Yêu cầu
