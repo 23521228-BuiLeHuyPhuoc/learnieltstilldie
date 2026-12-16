@@ -725,7 +725,8 @@
     });
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  function makeRecognizer(lang, onUpdate) {
+  // onFail (tùy chọn): trình duyệt chặn micro thì báo lại để màn gọi tắt trạng thái "đang nghe"
+  function makeRecognizer(lang, onUpdate, onFail) {
     if (!SR) return null;
     let rec = null, finalText = '', interim = '', active = false;
     function startOne() {
@@ -740,7 +741,7 @@
         }
         if (onUpdate) onUpdate((finalText + interim).trim());
       };
-      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { active = false; toast('Trình duyệt chưa cho dùng micro', 'bad'); } };
+      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { active = false; toast('Trình duyệt chưa cho dùng micro', 'bad'); if (onFail) onFail(e.error); } };
       rec.onend = () => { if (active) { try { startOne(); } catch (err) { /* bỏ qua */ } } };
       try { rec.start(); } catch (e) { /* đang chạy */ }
     }
@@ -1084,7 +1085,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', ielts_w1: 'soạn đề Writing Task 1', ielts_w2: 'soạn đề Writing Task 2', ielts_s_set: 'soạn bộ câu hỏi IELTS Speaking', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_ielts_writing: 'chấm IELTS Writing', grade_ielts_speaking: 'chấm IELTS Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', cpp_algo_lab_review: 'nhận xét code thuật toán C++', cpp_algo_variant: 'soạn bài ôn thuật toán C++', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', theory_ask: 'giải đáp lý thuyết', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', ielts_w1: 'soạn đề Writing Task 1', ielts_w2: 'soạn đề Writing Task 2', ielts_s_set: 'soạn bộ câu hỏi IELTS Speaking', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_ielts_writing: 'chấm IELTS Writing', grade_ielts_speaking: 'chấm IELTS Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', cpp_algo_lab_review: 'nhận xét code thuật toán C++', cpp_algo_variant: 'soạn bài ôn thuật toán C++', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', grade_cv_quick: 'chấm nhanh câu nói', theory_ask: 'giải đáp lý thuyết', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -1205,6 +1206,7 @@
       case 'ly-thuyet': return parts[1] === 'bai' && parts[2] ? viewLyThuyetLesson(decodeURIComponent(parts[2])) : viewCvInterview('ly-thuyet');
       case 'phong-van-cv':
         if (parts[1] === 'luyen') return viewCvDrill();
+        if (parts[1] === 'noi') return viewCvNoi();
         if (parts[1] === 'doc') return viewCvRead();
         if (parts[1] === 'thu') return viewCvMock();
         if (parts[1] === 'ly-thuyet') return parts[2] ? viewLyThuyetLesson(decodeURIComponent(parts[2])) : viewCvInterview('ly-thuyet');
@@ -4470,7 +4472,9 @@
         if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola && q.motorola.topics) {
           // Kế hoạch Endava theo chủ đề: bài Lý thuyết, chủ đề câu phỏng vấn, bài Thuật toán, phỏng vấn thử; phần dồn từ hôm trước viền nét đứt
           const m = q.motorola;
-          const cards = Array.isArray(m.cards) ? m.cards : [];
+          const allCards = Array.isArray(m.cards) ? m.cards : [];
+          const cards = allCards.filter(x => !x.say);
+          const says = allCards.filter(x => x.say);   // đợt Endava vòng 2: lượt Nói liên tục (#/phong-van-cv/noi)
           const lts = Array.isArray(m.lt) ? m.lt : [];
           const algos = Array.isArray(m.algo) ? m.algo : [];
           const shortTitle = t => String(t || '').replace(/\s*\([^)]*\)\s*$/, '');
@@ -4479,12 +4483,14 @@
           const group = (label, info, chips) => chips.length
             ? `<div class="moto-line moto-group"><b>${esc(label)}:</b> <span>${esc(info)}</span></div><div class="plan-chips moto-links">${chips.join('')}</div>`
             : '';
-          const carryN = cards.filter(x => x.carry).length + lts.filter(x => x.carry).length + algos.filter(x => x.carry).length;
+          const carryN = allCards.filter(x => x.carry).length + lts.filter(x => x.carry).length + algos.filter(x => x.carry).length;
+          const sayCount = says.reduce((a, x) => a + Math.min(x.count, x.n), 0), sayN = says.reduce((a, x) => a + x.n, 0);
           motoHtml = `<div class="moto-lines">
             ${m.title ? `<div class="moto-line"><b>Hôm nay:</b> <span>${esc(m.title)}</span></div>` : ''}
             ${carryN ? `<div class="moto-line"><b>Còn từ hôm trước:</b> <span>${carryN} phần (viền nét đứt), nên làm trước</span></div>` : ''}
             ${group('Lý thuyết C++', (m.ltDone || 0) + '/' + lts.length + ' bài · đọc rồi làm quiz cuối bài', lts.map(x => chip('#/phong-van-cv/ly-thuyet/' + encodeURIComponent(x.id), ltName(x.id), x.done, x.carry)))}
-            ${group('Câu phỏng vấn', (m.cardsCount || 0) + '/' + (m.cardsN || 0) + ' câu · nút Luyện chỉ hỏi câu chưa luyện', cards.map(x => chip('#/phong-van-cv/luyen?topic=' + encodeURIComponent(x.topic), shortTitle(cvTopicTitle(x.topic)) + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
+            ${group('Nói liên tục (tiếng Anh)', sayCount + '/' + sayN + ' câu · nói xong bấm Enter sang câu tiếp, AI chấm ở nền', says.map(x => chip(C.cvqHref(x.topics, x.mode, x.from), cvNoiTitle(x.topics) + ' · ' + CVQ_MODE_LABEL[x.mode] + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
+            ${group('Câu phỏng vấn', cards.reduce((a, x) => a + Math.min(x.count, x.n), 0) + '/' + cards.reduce((a, x) => a + x.n, 0) + ' câu · nút Luyện chỉ hỏi câu chưa luyện', cards.map(x => chip('#/phong-van-cv/luyen?topic=' + encodeURIComponent(x.topic), shortTitle(cvTopicTitle(x.topic)) + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
             ${group('Thuật toán C++', (m.algoDone || 0) + '/' + algos.length + ' bài', algos.map(x => chip('#/thuat-toan/bai/' + encodeURIComponent(x.lesson) + '?ex=' + encodeURIComponent(x.id), x.title, x.done, x.carry)))}
             ${m.mock ? group('Phỏng vấn thử', m.mockDone ? 'Đã làm hôm nay' : 'Một buổi như thật, khoảng 30–40 phút, chấm sau khi xong', [chip('#/phong-van-cv/thu', 'Phỏng vấn thử Endava', m.mockDone, false)]) : ''}
             ${m.note ? `<div class="moto-line moto-group"><b>Ghi chú:</b> <span>${esc(m.note)}</span></div>` : ''}
@@ -22795,6 +22801,7 @@
     const heroHtml = `<div class="card card-pad cvd-hero">
       ${setRow(C.CV_DRILL_ALL, 'Luyện {n} câu mới theo CV', stats.bySet.cv, true)}
       ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, 'Luyện {n} câu mới C++ & JD Endava', stats.bySet.cpp, false) : ''}
+      <div class="cvn-hero-note small">${I('mic')}<span><b>Nói liên tục (mới):</b> bấm nút <b>Nói</b> ở từng chủ đề bên dưới. Space bật mic, Enter sang câu tiếp ngay, AI chấm ở nền và mỗi câu chỉ chỉ ra 1 chỗ cần sửa.</span></div>
       <a class="list-row cvd-mock" href="#/phong-van-cv/thu"><div class="title"><b>Phỏng vấn thử Endava (như thật)</b><span>Theo chương trình Endava hoặc tự chọn chủ đề (dự án trong CV, C++, JD) · khoảng 30–40 phút · chấm và chữa sau khi xong</span></div><span class="chev">${I('chevron-right')}</span></a>
       <ol class="cvd-steps">
         <li>Đọc câu hỏi (bấm loa để nghe)</li>
@@ -22827,6 +22834,7 @@
         <span class="cvd-num" data-l="Ôn">${t.due ? `<span class="badge warn">${t.due}</span>` : '<span class="muted">0</span>'}</span>
         <span class="cvd-btns">
           <a class="btn sm ghost cvd-btn" href="#/phong-van-cv/doc?topic=${encodeURIComponent(t.id)}" title="Đọc lý thuyết và ví dụ của chủ đề">Đọc</a>
+          <a class="btn sm ghost cvd-btn" href="${C.cvqHref([t.id], t.practiced < t.total ? 'new' : 'weak')}" title="Nói liên tục bằng tiếng Anh: Enter sang câu tiếp ngay, AI chấm ở nền (${t.practiced < t.total ? 'câu chưa luyện' : 'câu yếu'})">Nói</a>
           ${t.practiced < t.total
             ? `<a class="btn sm cvd-btn" href="#/phong-van-cv/luyen?topic=${encodeURIComponent(t.id)}&new=1" title="Luyện câu chưa luyện của chủ đề">Luyện</a>`
             : '<button type="button" class="btn sm cvd-btn" disabled title="Đã luyện hết câu mới; câu đã luyện ôn ở phần Ôn tập">Hết câu mới</button>'}
@@ -23373,6 +23381,553 @@
         window.scrollTo(0, 0);
         const nx = s.items[s.i];
         if (nx && !nx.result && !nx.skipped) speak(C.cardQuestion(cardFor(nx.cardId), 'en'));
+      }
+    };
+  }
+
+  // ================= NÓI LIÊN TỤC (#/phong-van-cv/noi?topic=a,b&mode=new|weak|worst&from=YYYY-MM-DD) =================
+  // 16/12/2026, ôn gấp phỏng vấn Endava vòng 2. Người học: "trả lời phỏng vấn liên tục để luyện nói tiếng Anh, không chậm như bây giờ;
+  // sửa lỗi dàn trải, không biết sửa chỗ nào". Space bật/tắt mic, Enter gửi và sang câu tiếp ngay; AI chấm nền theo lô 1–3 câu
+  // (prompt grade_cv_quick): mỗi câu chỉ có điểm, 1 câu nhận xét, 1 chỗ sửa quan trọng nhất, 1 câu nên nói, tối đa 2 lỗi tiếng Anh.
+  // Hết lượt 10 câu thì gom lỗi lặp lại thành "3 việc sửa trước" (C.cvqRoundSummary). Lần nói đầu ghi vào hộp như màn Luyện
+  // (cvDrillRecord, nói lại câu yếu thì noPromote); "Nói lại câu này" chỉ để luyện, không ghi hộp. Lượt đang làm lưu ở localStorage.
+  const CVQ_MODE_LABEL = { new: 'câu mới', weak: 'nói lại câu yếu', worst: 'câu hay sai nhất' };
+  const CVN_KEY = 'tram.cvNoi';
+  const CVN_AUTO_KEY = 'tram.cvNoiAuto';
+  const cvNoiAuto = () => docLS(CVN_AUTO_KEY) !== 'off';
+  const cvNoiLive = { sess: null, old: [], refresh: null, running: false };
+  function cvNoiTitle(topics) {
+    const list = C.cvqTopicList(topics);
+    if (list.length > 2) return 'Tổng hợp ' + list.length + ' chủ đề';
+    return list.map(t => cvTopicTitle(t).replace(/\s*\([^)]*\)\s*$/, '')).join(' + ');
+  }
+  const cvNoiKey = (topics, mode) => C.cvqTopicList(topics).join(',') + '|' + mode;
+  const cvNoiHasWait = s => !!s && s.items.some(x => x.status === 'wait');
+  const cvNoiPending = s => !!s && s.items.some(x => x.status === 'wait' || x.status === 'grading');
+  function cvNoiSave() {
+    const s = cvNoiLive.sess;
+    if (!s) { ghiLS(CVN_KEY, ''); return; }
+    const lite = Object.assign({}, s, {
+      items: s.items.map(x => { const o = Object.assign({}, x); delete o.detail; delete o.detailBusy; delete o.detailErr; return o; }),
+    });
+    try { ghiLS(CVN_KEY, JSON.stringify(lite)); } catch (e) { /* bộ nhớ trình duyệt đầy: bỏ qua */ }
+  }
+  function cvNoiLoad() {
+    try {
+      const s = JSON.parse(docLS(CVN_KEY) || 'null');
+      if (!s || !Array.isArray(s.items) || !Array.isArray(s.topics)) return null;
+      s.items.forEach(x => { if (x.status === 'grading') x.status = 'wait'; });
+      return s;
+    } catch (e) { return null; }
+  }
+  function cvNoiNew(topics, mode, from, exclude) {
+    const ids = C.cvqPickCards(CARDS.cards, S.concepts, topics, mode, C.CVQ_ROUND_N, today(), exclude, from);
+    if (!ids.length) return null;
+    return {
+      id: Date.now().toString(36), topics: C.cvqTopicList(topics), mode: C.CVQ_MODES.includes(mode) ? mode : 'new', from: from || '', date: today(),
+      items: ids.map(cardId => ({ cardId, answer: '', lang: '', status: 'ask', result: null, error: '' })),
+      view: -1, pin: false, retryOf: -1, retryDraft: '',
+    };
+  }
+  // Đổi lượt: lượt cũ còn câu chờ chấm thì vẫn chấm nốt ở nền (cvNoiLive.old) để không mất câu đã nói
+  function cvNoiSet(sess) {
+    const prev = cvNoiLive.sess;
+    if (prev && prev !== sess && cvNoiPending(prev)) cvNoiLive.old.push(prev);
+    cvNoiLive.sess = sess;
+    cvNoiSave();
+  }
+  function cvNoiChanged(sess) {
+    if (sess !== cvNoiLive.sess) return;
+    cvNoiSave();
+    if (cvNoiLive.refresh) cvNoiLive.refresh();
+  }
+  // Hàng đợi chấm nền: mỗi lần gửi tối đa C.CVQ_MAX_BATCH câu đã nói xong; trong lúc AI chấm, câu mới nói dồn vào lô sau
+  async function cvNoiPump() {
+    if (cvNoiLive.running) return;
+    cvNoiLive.old = cvNoiLive.old.filter(cvNoiPending);
+    const sess = [cvNoiLive.sess].concat(cvNoiLive.old).find(cvNoiHasWait);
+    if (!sess) return;
+    const idx = C.cvqPickBatch(sess.items);
+    if (!idx.length) return;
+    cvNoiLive.running = true;
+    idx.forEach(i => { sess.items[i].status = 'grading'; sess.items[i].error = ''; });
+    cvNoiChanged(sess);
+    try {
+      const out = await runAI('grade_cv_quick', {
+        items: idx.map(i => ({ id: 'q' + i, card: cardFor(sess.items[i].cardId), answer: sess.items[i].answer, lang: sess.items[i].lang })),
+      });
+      const byId = new Map((out && Array.isArray(out.results) ? out.results : []).map(r => [r.id, r]));
+      let recorded = 0;
+      idx.forEach(i => {
+        const it = sess.items[i];
+        const r = byId.get('q' + i);
+        if (!r) { it.status = 'error'; it.error = 'AI không trả kết quả cho câu này, bấm Chấm lại.'; it.doneAt = Date.now(); return; }
+        it.result = r;
+        it.status = 'done';
+        it.doneAt = Date.now();
+        if (!C.cvqIsRetry(it)) {
+          cvDrillRecord(it, r.score, r.fix_vi, true, { noPromote: sess.mode !== 'new' });
+          recorded++;
+        }
+      });
+      if (recorded) gain(C.XP.interview_q * recorded);
+    } catch (e) {
+      const msg = e.code === 'het_luot'
+        ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản trong Antigravity rồi bấm Chấm lại.'
+        : 'AI chưa chấm được: ' + e.message;
+      idx.forEach(i => { const it = sess.items[i]; if (it.status === 'grading') { it.status = 'error'; it.error = msg; it.doneAt = Date.now(); } });
+    }
+    cvNoiLive.running = false;
+    cvNoiChanged(sess);
+    cvNoiPump();
+  }
+  // Chấm chi tiết từng ý (prompt cũ grade_cv_answer), chỉ chạy khi người học bấm; không ghi hộp lần nữa
+  async function cvNoiDetail(sess, p) {
+    const it = sess.items[p];
+    if (!it || it.detailBusy) return;
+    const src = cvNoiLatest(sess, p);
+    if (!src || !src.answer) return;
+    it.detailBusy = true; it.detailErr = '';
+    cvNoiChanged(sess);
+    try {
+      it.detail = await runAI('grade_cv_answer', { card: cardFor(it.cardId), answer: src.answer, lang: src.lang || 'en' });
+      it.detailLang = src.lang || 'en';
+    } catch (e) {
+      it.detailErr = e.code === 'het_luot' ? 'Tài khoản Antigravity hết lượt.' : 'AI chưa chấm được: ' + e.message;
+    }
+    it.detailBusy = false;
+    cvNoiChanged(sess);
+  }
+  // Lần nói gần nhất đã có câu trả lời của câu gốc p (lần nói lại sau cùng, nếu có)
+  function cvNoiLatest(sess, p) {
+    const list = [sess.items[p]].concat(sess.items.filter(x => C.cvqIsRetry(x) && x.retryOf === p && x.status !== 'ask'));
+    return list.filter(x => x && x.answer).pop() || null;
+  }
+  // Điểm đang hiện cho câu gốc p: lần nói lại đã chấm sau cùng, nếu không thì lần đầu
+  function cvNoiShownScore(sess, p) {
+    const done = [sess.items[p]].concat(sess.items.filter(x => C.cvqIsRetry(x) && x.retryOf === p)).filter(x => x && x.status === 'done' && x.result);
+    return done.length ? done[done.length - 1].result.score : null;
+  }
+
+  function viewCvNoi() {
+    const q = routeQuery();
+    const topics = C.cvqTopicList(q.get('topic') || '');
+    const mode = C.CVQ_MODES.includes(q.get('mode')) ? q.get('mode') : 'new';
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(q.get('from') || '') ? q.get('from') : '';
+    const backBar = `<div class="pf-top-bar"><a class="btn sm ghost" href="#/">${I('chevron-left')}<span>Kế hoạch hôm nay</span></a><a class="btn sm ghost" href="#/phong-van-cv">${I('list-checks')}<span>Phỏng vấn theo CV</span></a>${topics.length === 1 ? `<a class="btn sm ghost" href="#/phong-van-cv/doc?topic=${encodeURIComponent(topics[0])}">${I('book-open')}<span>Đọc lý thuyết</span></a>` : ''}</div>`;
+    if (!topics.length) {
+      view.innerHTML = page(`${backBar}<div class="card card-pad empty">Chưa chọn chủ đề để nói.</div>`);
+      return;
+    }
+    if (!cvNoiLive.sess) cvNoiLive.sess = cvNoiLoad();
+    let sess = cvNoiLive.sess;
+    const forceNew = q.get('new') === '1';
+    if (forceNew) { try { history.replaceState(null, '', C.cvqHref(topics, mode, from)); } catch (e) { /* bỏ qua */ } }
+    if (forceNew || !sess || cvNoiKey(sess.topics, sess.mode) !== cvNoiKey(topics, mode) || sess.date !== today()) {
+      const fresh = cvNoiNew(topics, mode, from, []);
+      if (!fresh) {
+        const title = esc(cvNoiTitle(topics));
+        const k = today();
+        const canWeak = mode !== 'weak' && C.cvqAvailable(CARDS.cards, S.concepts, topics, 'weak', k, []);
+        const canNew = mode !== 'new' && C.cvqAvailable(CARDS.cards, S.concepts, topics, 'new', k, []);
+        const msg = mode === 'new'
+          ? `Bạn đã nói hết câu mới của <b>${title}</b>.`
+          : mode === 'weak'
+            ? `Không còn câu yếu nào của <b>${title}</b> chưa nói hôm nay (câu yếu: lần trước 1–2 điểm hoặc đến hạn ôn).`
+            : `Chưa có câu nào của <b>${title}</b> để nói lại hôm nay.`;
+        view.innerHTML = page(`${backBar}<div class="card card-pad empty">${msg}<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">
+          ${canWeak ? `<a class="btn primary" href="${C.cvqHref(topics, 'weak', from)}">${I('rotate-ccw')}<span>Nói lại ${canWeak} câu yếu</span></a>` : ''}
+          ${canNew ? `<a class="btn primary" href="${C.cvqHref(topics, 'new', from)}">${I('play')}<span>Nói ${canNew} câu mới</span></a>` : ''}
+          <a class="btn" href="#/">Về Kế hoạch hôm nay</a></div></div>`);
+        cvNoiPump();
+        return;
+      }
+      cvNoiSet(fresh);
+      sess = fresh;
+    }
+
+    let rec = null;        // bộ nhận giọng nói đang bật
+    let recBase = '';      // phần chữ có sẵn trước khi bật mic
+    let askGen = 0;        // đổi câu thì lượt tự bật mic cũ bị bỏ
+    let micBlocked = false; // trình duyệt chặn micro: không tự bật mic nữa trong lượt này
+    const isRetry = C.cvqIsRetry;
+    const firsts = s => s.items.map((x, i) => i).filter(i => !isRetry(s.items[i]));
+    const numOf = (s, p) => firsts(s).indexOf(p) + 1;
+    // Câu đang hỏi: lượt "Nói lại câu này" (retryOf) nếu đang mở, nếu không thì mục đầu tiên chưa nói
+    const curIdx = s => (s.retryOf >= 0 ? s.retryOf : s.items.findIndex(x => x.status === 'ask'));
+    const parentOf = (s, i) => (i >= 0 && isRetry(s.items[i]) ? s.items[i].retryOf : i);
+    function panelIdx(s) {
+      if (s.pin && s.view >= 0 && s.items[s.view]) return s.view;
+      let best = -1, t = -1;
+      s.items.forEach((x, i) => {
+        if ((x.status === 'done' || x.status === 'skip' || x.status === 'error') && (x.doneAt || 0) >= t) { t = x.doneAt || 0; best = parentOf(s, i); }
+      });
+      return best;
+    }
+
+    function dotsHtml(s) {
+      const cp = parentOf(s, curIdx(s));
+      const pv = panelIdx(s);
+      return firsts(s).map((i, n) => {
+        const it = s.items[i];
+        const sc = cvNoiShownScore(s, i);
+        const retryPend = s.items.some(x => isRetry(x) && x.retryOf === i && (x.status === 'wait' || x.status === 'grading'));
+        let cls = '', txt = String(n + 1), tip = 'Câu ' + (n + 1);
+        if (sc !== null) { cls = sc >= 4 ? 'ok' : sc >= 3 ? 'warn' : 'bad'; txt = String(sc); tip += ': ' + sc + '/5'; }
+        else if (it.status === 'skip') { cls = 'bad'; txt = '–'; tip += ': không biết'; }
+        else if (it.status === 'error') { cls = 'bad'; txt = '!'; tip += ': chấm lỗi'; }
+        else if (it.status === 'wait' || it.status === 'grading') { cls = 'pend'; tip += ': đang chấm'; }
+        if (retryPend) cls += ' pend';
+        if (i === cp) cls += ' cur';
+        if (i === pv) cls += ' sel';
+        return `<button type="button" class="cvd-dot cvn-dot ${cls}" data-cvn-view="${i}" title="${esc(tip)}">${txt}</button>`;
+      }).join('');
+    }
+
+    function resultHtml(r) {
+      const cls = r.score >= 4 ? 'ok' : r.score >= 3 ? 'warn' : 'bad';
+      const kind = r.fix_kind && C.CVQ_FIX_KINDS[r.fix_kind] ? C.CVQ_FIX_KINDS[r.fix_kind] : '';
+      return `<div class="cvd-score-row"><span class="cvd-score ${cls}">${r.score}<small>/5</small></span><span class="cvn-verdict">${esc(r.verdict_vi)}</span></div>
+        ${r.fix_vi ? `<div class="cvn-box cvn-fix"><div class="cvn-h">${I('target')}<b>Sửa 1 chỗ quan trọng nhất</b>${kind ? `<span class="badge soft">${esc(kind)}</span>` : ''}</div><p>${esc(r.fix_vi)}</p></div>` : ''}
+        <div class="cvn-box cvn-say"><div class="cvn-h">${I('message-square')}<b>Câu nên nói</b><span class="spacer"></span><button type="button" class="btn sm ghost" data-say="${esc(r.say_en)}">${I('volume-2')}<span>Nghe</span></button></div><p lang="en">${esc(r.say_en)}</p></div>
+        ${(r.english || []).length ? `<div class="cvn-box cvn-en"><div class="cvn-h">${I('pen-line')}<b>Lỗi tiếng Anh</b></div><ul>${r.english.map(e => `<li><span class="cvn-said">${esc(e.said)}</span> → <b>${esc(e.better)}</b> <span class="small muted">· ${esc(C.CVQ_EN_KINDS[e.kind] || '')}</span></li>`).join('')}</ul></div>` : ''}`;
+    }
+    function keyPointsHtml(card) {
+      return `<ul class="cvd-list">${(card.key_points || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${card.example ? `<pre class="kt-code-snip cvr-code"><code>${esc(card.example)}</code></pre>` : ''}`;
+    }
+    function panelHtml(s) {
+      const p = panelIdx(s);
+      const it = s.items[p];
+      if (!it) return `<div class="small muted cvn-empty">${I('clock')}<span>Kết quả từng câu hiện ở đây khi AI chấm xong (khoảng 15–30 giây). Bạn cứ nói tiếp câu sau, không cần chờ.</span></div>`;
+      const card = cardFor(it.cardId);
+      const retries = s.items.filter(x => isRetry(x) && x.retryOf === p && x.status !== 'ask');
+      const lastRe = retries[retries.length - 1];
+      let body = '';
+      if (it.status === 'wait' || it.status === 'grading') body = `<div class="cvd-busy">${I('clock')}<span>${it.status === 'grading' ? 'AI đang chấm câu này…' : 'Đang chờ tới lượt chấm…'}</span></div>`;
+      else if (it.status === 'error') body = `<div class="cvd-err">${esc(it.error || 'Chấm lỗi.')}</div><div class="row"><button type="button" class="btn sm" data-cvn-regrade="${p}">${I('rotate-ccw')}<span>Chấm lại</span></button></div>`;
+      else if (it.status === 'skip') body = `<p class="small muted">Bạn bấm "Không biết": câu này tính 1 điểm và quay lại ngày mai. Đọc ý chính rồi bấm Nói lại câu này.</p>${keyPointsHtml(card)}`;
+      else if (it.result) body = resultHtml(it.result);
+      let reHtml = '';
+      if (lastRe) {
+        const first = it.result ? it.result.score : null;
+        const head = `<div class="cvn-h">${I('rotate-ccw')}<b>Nói lại${retries.length > 1 ? ' lần ' + retries.length : ''}</b>${lastRe.result && first !== null ? `<span class="small muted">${first} → ${lastRe.result.score} điểm</span>` : ''}</div>`;
+        reHtml = `<div class="cvn-retry">${head}${lastRe.status === 'done' && lastRe.result ? resultHtml(lastRe.result)
+          : lastRe.status === 'error' ? `<div class="cvd-err">${esc(lastRe.error)}</div><div class="row"><button type="button" class="btn sm" data-cvn-regrade="${s.items.indexOf(lastRe)}">${I('rotate-ccw')}<span>Chấm lại</span></button></div>`
+            : lastRe.status === 'skip' ? '<p class="small muted">Đã bỏ qua lượt nói lại.</p>'
+              : `<div class="cvd-busy">${I('clock')}<span>AI đang chấm lượt nói lại…</span></div>`}</div>`;
+      }
+      const src = cvNoiLatest(s, p);
+      const detailHtml = it.detailBusy
+        ? `<div class="cvd-busy">${I('clock')}<span>Đang chấm chi tiết từng ý (khoảng 20–40 giây)…</span></div>`
+        : it.detail ? `<details class="cvd-more cvn-detail" open><summary>Chấm chi tiết từng ý</summary>${cvGradeBodyHtml(it.detail, card, { lang: it.detailLang || 'en' })}</details>`
+          : it.detailErr ? `<div class="cvd-err">${esc(it.detailErr)}</div>` : '';
+      const canAct = it.status === 'done' || it.status === 'skip' || it.status === 'error';
+      return `<div class="cvn-panel-head">
+          <div><div class="eyebrow">Kết quả câu ${numOf(s, p)}${s.pin ? '' : ' · câu chấm xong gần nhất'}</div><div class="cvn-panel-q">${esc(C.cardQuestion(card, 'en'))}</div></div>
+          ${s.pin ? '<button type="button" class="btn sm ghost" data-cvn-unpin title="Tự hiện câu vừa chấm xong">Theo câu mới nhất</button>' : ''}
+        </div>
+        ${body}${reHtml}
+        ${canAct ? `<div class="row cvn-panel-act">
+          <button type="button" class="btn sm" data-cvn-retry="${p}" ${s.retryOf === p ? 'disabled' : ''}>${I('mic')}<span>Nói lại câu này</span></button>
+          ${src && !it.detail ? `<button type="button" class="btn sm ghost" data-cvn-detail="${p}" ${it.detailBusy ? 'disabled' : ''} title="Chấm từng ý chính, giải thích kỹ (chậm hơn)">${I('list-checks')}<span>Chấm chi tiết</span></button>` : ''}
+        </div>` : ''}
+        ${detailHtml}
+        ${it.status !== 'skip' ? `<details class="cvd-more"><summary>Ý chính của thẻ</summary>${keyPointsHtml(card)}</details>` : ''}
+        ${src ? `<details class="cvd-more"><summary>Câu bạn đã nói${src.lang === 'vi' ? ' (tiếng Việt)' : ''}</summary><p class="small">${esc(src.answer)}</p></details>` : ''}`;
+    }
+
+    function askHtml(s) {
+      const ci = curIdx(s);
+      const it = s.items[ci];
+      const p = parentOf(s, ci);
+      const inline = s.retryOf >= 0;
+      const re = inline || isRetry(it);
+      const card = cardFor(it.cardId);
+      const tp = C.cvTopicOfCard(card.id);
+      const qEn = C.cardQuestion(card, 'en');
+      const qVi = card.question_vi && card.question_vi !== qEn ? card.question_vi : '';
+      const draft = inline ? (s.retryDraft || '') : (it.answer || '');
+      const lg = cvAnswerLang();
+      const total = firsts(s).length;
+      const left = s.items.filter(x => x.status === 'ask').length;
+      return `<div class="card card-pad cvd-q cvn-ask${re ? ' is-retry' : ''}">
+        <div class="cvd-q-meta">
+          <span class="badge ${re ? 'warn' : 'soft'}">${re ? 'Nói lại câu ' + numOf(s, p) : 'Câu ' + numOf(s, p) + '/' + total}</span>
+          ${tp && s.topics.length > 1 ? `<span class="badge soft">${esc(tp.title)}</span>` : ''}
+          ${!re && left > 1 ? `<span class="small muted">còn ${left - 1} câu sau</span>` : ''}
+          <span class="spacer"></span>
+          <button type="button" class="btn sm ghost" data-cvn-act="say-q" title="Nghe lại câu hỏi">${I('volume-2')}<span>Nghe</span></button>
+        </div>
+        <div class="cvd-q-text">${esc(qEn)}</div>
+        ${qVi ? `<details class="cvn-vi"><summary>Xem nghĩa tiếng Việt</summary><div class="cvd-q-vi">${esc(qVi)}</div></details>` : ''}
+        <textarea id="cvnAns" rows="4" placeholder="Bấm Space để nói (hoặc gõ vào đây). Nói xong bấm Enter: gửi và sang câu tiếp ngay.">${esc(draft)}</textarea>
+        <div class="row cvn-act">
+          ${SR ? `<button type="button" class="btn ${rec ? 'primary is-rec' : ''}" data-cvn-act="mic" title="Phím Space">${I('mic')}<span id="cvnMicTxt">${rec ? 'Đang nghe… (Space để dừng)' : 'Nói (Space)'}</span></button>` : ''}
+          <div class="seg" role="group" aria-label="Mic nghe tiếng nào">
+            <button type="button" class="${lg === 'en' ? 'on' : ''}" data-cvn-lang="en">Tiếng Anh</button>
+            <button type="button" class="${lg === 'vi' ? 'on' : ''}" data-cvn-lang="vi">Tiếng Việt</button>
+          </div>
+          <span class="spacer"></span>
+          <button type="button" class="btn ghost" data-cvn-act="skip">${inline ? 'Thôi, không nói lại' : 'Không biết'}</button>
+          <button type="button" class="btn primary" data-cvn-act="send" title="Phím Enter">${I('send')}<span>${inline ? 'Gửi lượt nói lại' : left > 1 || re ? 'Gửi · câu tiếp' : 'Gửi · xem tổng kết'} (Enter)</span></button>
+        </div>
+        <div class="cvn-keys small muted">
+          <span><kbd>Space</kbd> bật/tắt mic</span><span><kbd>Enter</kbd> gửi và sang câu tiếp</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> xuống dòng</span>
+          <label class="cvn-auto"><input type="checkbox" data-cvn-auto ${cvNoiAuto() ? 'checked' : ''}> Tự bật mic sau khi đọc câu hỏi</label>
+        </div>
+      </div>`;
+    }
+
+    function endHtml(s) {
+      const sum = C.cvqRoundSummary(s.items);
+      const k = today();
+      const exclude = s.items.map(x => x.cardId).concat(...cvNoiLive.old.map(o => o.items.map(x => x.cardId)));
+      const left = C.cvqAvailable(CARDS.cards, S.concepts, s.topics, s.mode, k, exclude);
+      const rows = firsts(s).map((i, n) => {
+        const it = s.items[i];
+        const card = cardFor(it.cardId);
+        const sc = cvNoiShownScore(s, i);
+        const r = it.result;
+        const sub = it.status === 'done' && r ? r.verdict_vi : it.status === 'skip' ? 'Bạn bấm Không biết' : it.status === 'error' ? 'Chấm lỗi, bấm để Chấm lại' : 'Đang chấm…';
+        const scHtml = sc !== null ? `<span class="score-chip">${sc}<small>/5</small></span>` : it.status === 'skip' ? '<span class="badge bad">Không biết</span>' : it.status === 'error' ? '<span class="badge bad">Lỗi</span>' : '<span class="badge soft">…</span>';
+        return `<button type="button" class="list-row" data-cvn-view="${i}"><div class="title"><b>${n + 1}. ${esc(C.cardQuestion(card, 'en'))}</b><span>${esc(sub)}</span></div>${scHtml}</button>`;
+      }).join('');
+      const tops = sum.top.length
+        ? `<ol class="cvn-top">${sum.top.map(t => `<li><b>${esc(t.label)}</b> <span class="small muted">· ${t.count} lần (câu ${t.qs.join(', ')})</span>${t.example && t.example.fix
+          ? `<div class="small">${esc(t.example.fix)}</div>`
+          : t.example ? `<div class="small"><span class="cvn-said">${esc(t.example.said)}</span> → <b>${esc(t.example.better)}</b></div>` : ''}</li>`).join('')}</ol>`
+        : (sum.graded ? '<p class="small muted">Không có lỗi nào cần sửa. Giỏi lắm!</p>' : '');
+      const reweak = sum.weakIds.length && !s.items.some(x => isRetry(x) && x.status === 'ask');
+      return `<div class="card card-pad cvd-done cvn-done">
+          <h3>Xong lượt ${firsts(s).length} câu${sum.avg !== null ? ` · điểm TB ${sum.avg.toFixed(1)}/5` : ''}</h3>
+          ${sum.pending ? `<div class="cvd-busy">${I('clock')}<span>Còn ${sum.pending} câu đang chấm, kết quả tự hiện ra…</span></div>` : ''}
+          ${sum.errors ? `<div class="row"><span class="cvd-err">${sum.errors} câu chấm lỗi.</span><button type="button" class="btn sm" data-cvn-act="regrade-all">${I('rotate-ccw')}<span>Chấm lại câu lỗi</span></button></div>` : ''}
+          ${sum.top.length || sum.graded ? `<div class="cvn-h">${I('target')}<b>${sum.top.length ? sum.top.length + ' việc sửa trước' : 'Việc cần sửa'}</b><span class="small muted">gom từ các lỗi lặp lại trong lượt</span></div>${tops}` : ''}
+          <p class="small muted">Lần nói đầu đã vào hộp ôn: 4–5 điểm lên hộp, 1–2 điểm về Hộp 1 và quay lại ngày mai. Nói lại chỉ để luyện, không đổi hộp.</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            ${reweak ? `<button type="button" class="btn primary" data-cvn-act="reweak">${I('rotate-ccw')}<span>Nói lại ${sum.weakIds.length} câu yếu</span></button>` : ''}
+            ${left ? `<button type="button" class="btn ${reweak ? '' : 'primary'}" data-cvn-act="next-round">${I('play')}<span>Lượt tiếp ${Math.min(left, C.CVQ_ROUND_N)} câu (còn ${left} ${CVQ_MODE_LABEL[s.mode]})</span></button>` : `<span class="badge ok">${I('circle-check-big')}Đã nói hết ${CVQ_MODE_LABEL[s.mode]} của phần này</span>`}
+            <a class="btn ghost" href="#/">Về Kế hoạch hôm nay</a>
+          </div>
+        </div>
+        <div class="card cvn-list">${rows}</div>`;
+    }
+
+    function render() {
+      const s = cvNoiLive.sess;
+      if (!s) return;
+      const ci = curIdx(s);
+      const head = `${backBar}<div class="cvd-head-row"><div><div class="eyebrow">Nói liên tục · ${esc(CVQ_MODE_LABEL[s.mode])}</div><h2 class="cvd-title">${esc(cvNoiTitle(s.topics))}</h2></div><div class="cvd-dots cvn-dots" id="cvnDots">${dotsHtml(s)}</div></div>`;
+      const main = ci >= 0 ? askHtml(s) : endHtml(s);
+      // Màn rộng: câu hỏi bên trái, kết quả câu vừa chấm bên phải (nói tiếp mà vẫn liếc được chỗ cần sửa)
+      view.innerHTML = page(`${head}<div class="cvn-grid"><div class="cvn-main">${main}</div><div class="card card-pad cvn-panel" id="cvnPanel">${panelHtml(s)}</div></div>`);
+      const ta = $('#cvnAns');
+      if (ta) ta.addEventListener('input', () => storeDraft(ta.value));
+    }
+    // Kết quả chấm nền về: chỉ vẽ lại chấm tròn và khung kết quả, không đụng ô trả lời đang nói/gõ
+    function paint() {
+      const s = cvNoiLive.sess;
+      if (!s) return;
+      if (curIdx(s) < 0) { render(); return; }
+      const d = $('#cvnDots');
+      if (d) d.innerHTML = dotsHtml(s);
+      const pn = $('#cvnPanel');
+      if (pn) {
+        const open = Array.from(pn.querySelectorAll('details')).map(x => x.open);
+        pn.innerHTML = panelHtml(s);
+        const ds = pn.querySelectorAll('details');
+        open.forEach((o, i) => { if (ds[i] && o) ds[i].open = true; });
+      }
+    }
+    function storeDraft(v) {
+      const s = cvNoiLive.sess;
+      if (!s) return;
+      if (s.retryOf >= 0) s.retryDraft = v;
+      else { const ci = curIdx(s); if (ci >= 0) s.items[ci].answer = v; }
+    }
+    function paintMic() {
+      const b = view.querySelector('[data-cvn-act="mic"]');
+      if (!b) return;
+      b.classList.toggle('primary', !!rec);
+      b.classList.toggle('is-rec', !!rec);
+      const t = $('#cvnMicTxt');
+      if (t) t.textContent = rec ? 'Đang nghe… (Space để dừng)' : 'Nói (Space)';
+    }
+    function startMic() {
+      if (rec) return;
+      stopSpeak();
+      askGen++;
+      const ta = $('#cvnAns');
+      recBase = ta && ta.value.trim() ? ta.value.trim() + ' ' : '';
+      const mine = makeRecognizer(cvAnswerLang() === 'vi' ? 'vi-VN' : 'en-US', txt => {
+        const v = recBase + txt;
+        const el = $('#cvnAns');
+        if (el) el.value = v;
+        storeDraft(v);
+      }, () => { micBlocked = true; if (rec === mine) { rec = null; paintMic(); } });
+      rec = mine;
+      if (!rec) { toast('Trình duyệt này không nhận giọng nói, bạn gõ câu trả lời nhé.', 'bad'); return; }
+      rec.start();
+      paintMic();
+    }
+    function stopMic() {
+      if (!rec) return Promise.resolve();
+      const r = rec;
+      rec = null;
+      paintMic();
+      return r.stop().then(txt => {
+        if (!txt) return;
+        const v = recBase + txt;
+        const el = $('#cvnAns');
+        if (el) el.value = v;
+        storeDraft(v);
+      });
+    }
+    function toggleMic() { if (rec) stopMic(); else startMic(); }
+    // Đọc câu đang hỏi; đọc xong thì tự bật mic (nếu bật tùy chọn và người học chưa bấm gì khác)
+    function askCurrent() {
+      const s = cvNoiLive.sess;
+      const ci = s ? curIdx(s) : -1;
+      if (ci < 0) return;
+      const gen = ++askGen;
+      const card = cardFor(s.items[ci].cardId);
+      Promise.resolve(speak(C.cardQuestion(card, 'en'))).then(() => {
+        const ta = $('#cvnAns');
+        if (gen === askGen && cvNoiLive.refresh && cvNoiAuto() && !micBlocked && !rec && curIdx(cvNoiLive.sess) === ci && document.activeElement !== ta) startMic();
+      });
+    }
+    async function submit() {
+      const s = cvNoiLive.sess;
+      if (!s || curIdx(s) < 0) return;
+      await stopMic();
+      const ta = $('#cvnAns');
+      const text = String(ta ? ta.value : '').trim();
+      if (text.split(/\s+/).filter(Boolean).length < 3) { toast('Nói hoặc gõ ít nhất vài từ nhé (không biết thì bấm "Không biết").', 'bad'); return; }
+      const lang = C.answerLang(text, cvAnswerLang());
+      if (s.retryOf >= 0) {
+        const p = s.retryOf;
+        s.items.push({ cardId: s.items[p].cardId, answer: text, lang, status: 'wait', result: null, error: '', retryOf: p });
+        s.retryOf = -1; s.retryDraft = '';
+        s.view = p; s.pin = true;
+      } else {
+        const it = s.items[curIdx(s)];
+        it.answer = text; it.lang = lang; it.status = 'wait';
+        if (isRetry(it)) { s.view = it.retryOf; s.pin = true; } else s.pin = false;
+      }
+      cvNoiSave();
+      cvNoiPump();
+      render();
+      askCurrent();
+    }
+    async function skip() {
+      const s = cvNoiLive.sess;
+      if (!s || curIdx(s) < 0) return;
+      await stopMic();
+      if (s.retryOf >= 0) { s.retryOf = -1; s.retryDraft = ''; cvNoiSave(); render(); askCurrent(); return; }
+      const ci = curIdx(s);
+      const it = s.items[ci];
+      it.status = 'skip'; it.doneAt = Date.now();
+      if (!isRetry(it)) cvDrillRecord(it, 1, 'Chưa trả lời được', false);
+      s.view = parentOf(s, ci); s.pin = true;
+      cvNoiSave();
+      render();
+      askCurrent();
+    }
+
+    function onKey(e) {
+      const s = cvNoiLive.sess;
+      if (!cvNoiLive.refresh || !s || curIdx(s) < 0 || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+      const t = e.target || {};
+      const inTa = t.id === 'cvnAns';
+      const tag = String(t.tagName || '');
+      if (!inTa && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable)) return;
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (!inTa && t.closest && t.closest('button, a, summary')) return;
+        e.preventDefault();
+        submit();
+        return;
+      }
+      if (inTa) return;
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        if (t.blur && t.closest && t.closest('button, summary')) t.blur();
+        toggleMic();
+        return;
+      }
+      if (e.key === 'Escape' && rec) { e.preventDefault(); stopMic(); }
+    }
+    document.addEventListener('keydown', onKey);
+    onCleanup(() => {
+      document.removeEventListener('keydown', onKey);
+      cvNoiLive.refresh = null;
+      askGen++;
+      if (rec) { rec.stop(); rec = null; }
+      stopSpeak();
+    });
+
+    cvNoiLive.refresh = paint;
+    render();
+    cvNoiPump();
+    if (curIdx(sess) >= 0 && !(sess.items[curIdx(sess)].answer)) askCurrent();
+
+    view.onclick = async e => {
+      const s = cvNoiLive.sess;
+      if (!s) return;
+      const say = e.target.closest('[data-say]');
+      if (say) { if (rec) await stopMic(); askGen++; sayEl(say); return; }
+      const auto = e.target.closest('[data-cvn-auto]');
+      if (auto) { ghiLS(CVN_AUTO_KEY, auto.checked ? '' : 'off'); return; }
+      const b = e.target.closest('button');
+      if (!b) return;
+      b.blur();
+      if (b.dataset.cvnView !== undefined) { s.view = Number(b.dataset.cvnView); s.pin = true; paint(); const pn = $('#cvnPanel'); if (pn && curIdx(s) < 0) pn.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+      if (b.dataset.cvnUnpin !== undefined) { s.pin = false; paint(); return; }
+      if (b.dataset.cvnLang) { await stopMic(); ghiLS(CV_LANG_KEY, b.dataset.cvnLang === 'vi' ? 'vi' : ''); view.querySelectorAll('[data-cvn-lang]').forEach(x => x.classList.toggle('on', x === b)); return; }
+      if (b.dataset.cvnRegrade !== undefined) {
+        const it = s.items[Number(b.dataset.cvnRegrade)];
+        if (it && it.status === 'error') { it.status = 'wait'; it.error = ''; cvNoiSave(); paint(); cvNoiPump(); }
+        return;
+      }
+      if (b.dataset.cvnDetail !== undefined) { cvNoiDetail(s, Number(b.dataset.cvnDetail)); return; }
+      if (b.dataset.cvnRetry !== undefined) {
+        await stopMic();
+        const p = Number(b.dataset.cvnRetry);
+        if (!s.items[p]) return;
+        const cur = curIdx(s);
+        if (cur >= 0 && s.retryOf < 0) storeDraft(($('#cvnAns') || {}).value || '');
+        s.retryOf = p; s.retryDraft = ''; s.view = p; s.pin = true;
+        render();
+        window.scrollTo(0, 0);
+        askCurrent();
+        return;
+      }
+      const act = b.dataset.cvnAct;
+      if (!act) return;
+      if (act === 'say-q') { if (rec) await stopMic(); const ci = curIdx(s); if (ci >= 0) { askGen++; speak(C.cardQuestion(cardFor(s.items[ci].cardId), 'en')); } return; }
+      if (act === 'mic') { toggleMic(); return; }
+      if (act === 'send') { submit(); return; }
+      if (act === 'skip') { skip(); return; }
+      if (act === 'regrade-all') {
+        s.items.forEach(x => { if (x.status === 'error') { x.status = 'wait'; x.error = ''; } });
+        cvNoiSave(); render(); cvNoiPump();
+        return;
+      }
+      if (act === 'reweak') {
+        const sum = C.cvqRoundSummary(s.items);
+        sum.weakIds.forEach(id => {
+          const p = s.items.findIndex(x => !isRetry(x) && x.cardId === id);
+          if (p >= 0) s.items.push({ cardId: id, answer: '', lang: '', status: 'ask', result: null, error: '', retryOf: p });
+        });
+        s.pin = false;
+        cvNoiSave(); render(); window.scrollTo(0, 0); askCurrent();
+        return;
+      }
+      if (act === 'next-round') {
+        const exclude = s.items.map(x => x.cardId).concat(...cvNoiLive.old.map(o => o.items.map(x => x.cardId)));
+        const nx = cvNoiNew(s.topics, s.mode, s.from, exclude);
+        if (!nx) { toast('Hết câu cho lượt tiếp rồi.', 'ok'); render(); return; }
+        cvNoiSet(nx);
+        render(); window.scrollTo(0, 0); askCurrent();
       }
     };
   }

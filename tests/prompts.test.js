@@ -1443,4 +1443,41 @@ t('cpp_algo_lab_review: tier strong, phân tích Big-O và không vượt phạm
   assert.throws(() => spec.validate({ praise_vi: '   ' }, { code: 'x' }));
 });
 
+t('grade_cv_quick: chấm nền 1–3 câu một lượt, mỗi câu chỉ 1 chỗ sửa + 1 câu nên nói + tối đa 2 lỗi tiếng Anh', () => {
+  const spec = TASKS.grade_cv_quick;
+  assert.strictEqual(spec.tier, 'fast');
+  const cpp = { id: 'cpp-ptr-raii', track: 'cpp', concept: 'RAII', question: 'What is RAII in C++?', key_points: ['Resource tied to object lifetime.', 'Destructor releases it.'] };
+  const hr = { id: 'jd-hr-intro', track: 'cpp', concept: 'Introduce yourself', question: 'Tell me about yourself.', key_points: ['Name, school, major.'] };
+  const cv = { id: 'cv-cp-auth', track: 'cv', concept: 'CopyPro auth', question: 'How does login work in CopyPro?', key_points: ['JWT in httpOnly cookie.'] };
+  const items = [
+    { id: 'q0', card: cpp, answer: 'RAII mean the resource is free in destructor', lang: 'en' },
+    { id: 'q1', card: hr, answer: 'Em là sinh viên năm cuối', lang: 'vi' },
+    { id: 'q2', card: cv, answer: 'we use jwt token', lang: 'en' },
+    { id: 'q3', card: cpp, answer: 'câu thứ tư bị bỏ', lang: 'en' },
+  ];
+  const pr = spec.prompt({ items });
+  assert.ok(pr.includes('What is RAII in C++?') && pr.includes('Destructor releases it.') && pr.includes('RAII mean the resource is free in destructor'));
+  assert.ok(pr.includes('"q0"') && pr.includes('"q2"') && !pr.includes('câu thứ tư bị bỏ'), 'tối đa 3 câu một lượt');
+  assert.ok(pr.includes('[your detail]') && pr.includes('never invent features') && pr.includes('speech-to-text'));
+  assert.ok(pr.includes('thieu-y') && pr.includes('dong-tu') && pr.includes('B1-B2'));
+  const out = spec.validate({ results: [
+    { id: 'q2', score: '3', verdict_vi: ' Đúng là dùng JWT. ', fix_kind: 'thieu-y', fix_vi: 'Nói thêm token lưu trong cookie httpOnly.', say_en: 'We use JWT stored in an httpOnly cookie.', english: [] },
+    { id: 'q0', score: 2, verdict_vi: 'Hiểu ý giải phóng.', fix_kind: 'lạ', fix_vi: 'Nói rõ tài nguyên gắn với vòng đời đối tượng.', say_en: 'RAII ties a resource to an object lifetime.',
+      english: [{ said: 'RAII mean', better: 'RAII means', kind: 'dong-tu' }, { said: 'is free', better: 'is freed', kind: 'xyz' }, { said: 'a', better: 'b', kind: 'thi' }, { said: 'same', better: 'Same' }] },
+    { id: 'q1', score: 5, verdict_vi: 'Đủ ý.', fix_kind: 'none', fix_vi: '', say_en: 'I am a final-year student.', english: [{ said: 'Em', better: 'I', kind: 'tu-vung' }] },
+  ] }, { items });
+  assert.deepStrictEqual(out.results.map(r => [r.id, r.score]), [['q0', 2], ['q1', 5], ['q2', 3]], 'trả theo đúng thứ tự câu gửi đi');
+  assert.strictEqual(out.results[0].fix_kind, 'thieu-y', 'mã lạ đổi về thieu-y');
+  assert.deepStrictEqual(out.results[0].english, [{ said: 'RAII mean', better: 'RAII means', kind: 'dong-tu' }, { said: 'is free', better: 'is freed', kind: 'cau-truc' }], 'tối đa 2 lỗi, mã lạ thành cau-truc');
+  assert.deepStrictEqual([out.results[1].fix_kind, out.results[1].english], ['none', []], 'trả lời tiếng Việt thì không có lỗi tiếng Anh');
+  assert.strictEqual(out.results[2].verdict_vi, 'Đúng là dùng JWT.');
+  // Thiếu kết quả của một câu, điểm sai, dưới 5 điểm mà không chỉ chỗ sửa: báo lỗi để chấm lại
+  assert.throws(() => spec.validate({ results: out.results.slice(0, 2) }, { items: items.slice(0, 3) }));
+  assert.throws(() => spec.validate({ results: [{ id: 'q0', score: 7, verdict_vi: 'x', fix_vi: 'y', say_en: 'z' }] }, { items: items.slice(0, 1) }));
+  assert.throws(() => spec.validate({ results: [{ id: 'q0', score: 3, verdict_vi: 'x', fix_vi: ' ', say_en: 'z' }] }, { items: items.slice(0, 1) }));
+  // AI quên id nhưng đủ số câu: khớp theo thứ tự
+  const byOrder = spec.validate([{ score: 4, verdict_vi: 'x', fix_vi: 'y', say_en: 'z' }], { items: items.slice(0, 1) });
+  assert.deepStrictEqual([byOrder.results[0].id, byOrder.results[0].score], ['q0', 4]);
+});
+
 console.log(pass + ' test prompt đạt');

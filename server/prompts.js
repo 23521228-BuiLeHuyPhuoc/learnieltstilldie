@@ -85,6 +85,10 @@ function codeLangFor(card) {
 }
 // Câu mẫu tiếng Anh để người học nói lại khi phỏng vấn: từ vựng B1–B2, câu ngắn (người học 6/12/2026:
 // "chỉ dành cho người có từ vựng B1 B2 thui, câu trả lời ngắn gọn, dễ hiểu").
+// Luyện nói liên tục: mã loại lỗi và số câu tối đa mỗi lượt chấm lấy từ core (nhãn tiếng Việt nằm ở core)
+const CVQ_FIX_KINDS = Object.keys(Core.CVQ_FIX_KINDS);
+const CVQ_EN_KINDS = Object.keys(Core.CVQ_EN_KINDS);
+const CVQ_MAX_BATCH = Core.CVQ_MAX_BATCH;
 const EASY_EN = 'simple B1-B2 English that is easy to say aloud: common everyday words, short sentences (about 15 words or fewer), active voice, no idioms or rare words; keep the standard technical terms (pointer, vector, mutex, hash map, SIP...) and explain a rare one in a few plain words';
 // Chữa từng lỗi thật chi tiết (người học ôn gấp cho phỏng vấn Endava, 3/12/2026: "giải thích chi tiết các lỗi tui sai").
 // Phần giải thích luôn bằng tiếng Việt, kèm câu nói đúng bằng tiếng Anh.
@@ -1504,6 +1508,80 @@ Return ONLY a JSON object:
         better_answer_vi: out.better_answer_vi.trim().slice(0, 2000),
         comment_vi: out.comment_vi.trim().slice(0, 600),
       };
+    },
+  },
+
+  // Luyện nói liên tục (#/phong-van-cv/noi, 16/12/2026, ôn gấp phỏng vấn Endava): chấm nền 1–3 câu trong MỘT lượt agy
+  // (đỡ phí khởi động ~9k token mỗi lượt) và trả về thật gọn: điểm, 1 câu nhận xét, 1 chỗ sửa quan trọng nhất,
+  // 1 câu nên nói dựa trên câu của người học, tối đa 2 lỗi tiếng Anh. Mã loại lỗi (fix_kind, english.kind) để cuối lượt
+  // gom lỗi lặp lại (C.cvqRoundSummary). Chấm chi tiết từng ý vẫn là grade_cv_answer, chỉ chạy khi người học bấm.
+  grade_cv_quick: {
+    tier: 'fast',
+    prompt: ({ items }) => {
+      const list = arr(items).filter(x => x && x.card).slice(0, CVQ_MAX_BATCH);
+      const blocks = list.map((x, i) => {
+        const c = x.card || {};
+        const vi = x.lang === 'vi';
+        const kps = (Array.isArray(c.key_points) ? c.key_points : []).filter(isStr).slice(0, 6);
+        const kind = isHrCard(c) ? 'HR / self-introduction (never invent experience, use [your detail] for facts the student did not give)'
+          : isJdCard(c) ? 'Endava JD topic (C, Linux/Git commands, networking or telecom basics; telecom is only "a plus", grade at basic level)'
+            : isCppTrack(c) ? 'C++ knowledge (C++17/20, intern level; answer in C++ terms only)'
+              : "the student's own CV project (use only facts from the key points, never invent features)";
+        return `### Item ${i + 1}
+id: ${JSON.stringify(String(x.id || i + 1))}
+type: ${kind}
+question: ${JSON.stringify(String(c.question || c.concept || '').slice(0, 400))}
+key points (the rubric, intern level): ${JSON.stringify(kps)}
+student answered in: ${vi ? 'Vietnamese (grade the knowledge only; "english" must be [])' : 'English'}
+student answer: """${String(x.answer || '').slice(0, 2500)}"""`;
+      }).join('\n\n');
+      return `${HEAD}
+You are a friendly senior engineer helping a Vietnamese final-year student practise for a ${CPP_ENDAVA_ROLE} interview. The student answers questions out loud, one after another, and needs SHORT, focused feedback: one thing to fix, not a long list.
+Answers come from browser speech-to-text: ignore missing punctuation, capital letters, filler words and obvious recognition errors (wrong homophones, split or merged words). Only flag English that is clearly the speaker's own grammar or word choice.
+
+${blocks}
+
+GRADING (for every item):
+- Judge by meaning at INTERN level, not by exact wording. Accept the student's own words, simple analogies and mixed Vietnamese/English terms.
+- "score": integer 1-5. 5 = every key point the question asks for is right; 4 = core right, one small gap; 3 = about half, or one important point missing; 2 = mostly wrong or very vague; 1 = empty, "I don't know", off-topic or wrong.
+- All Vietnamese text talks to the student as "bạn" (never "em" or "anh/chị").
+- "verdict_vi": ONE short Vietnamese sentence (max 22 words): what was right, in plain words.
+- "fix_kind": the kind of the most important problem, exactly one of ${JSON.stringify(CVQ_FIX_KINDS)} ("none" only when score is 5).
+- "fix_vi": ONE short Vietnamese sentence (max 35 words, keep English terms) naming the single most important thing to fix or add, concrete enough to act on ("" only when score is 5). Never list several problems.
+- "say_en": what the student could say instead: 35-70 words in ${EASY_EN}, first person, built from the student's own answer (keep their correct phrases) plus the fix, covering the asked key points. For a project question use only facts in the key points.
+- "english": 0-2 items, only real English mistakes in an English answer, most important first: {"said": exact short phrase from the answer (max 12 words), "better": the corrected phrase, "kind": one of ${JSON.stringify(CVQ_EN_KINDS)}}. [] when the English is fine or the answer is in Vietnamese.
+
+Return ONLY a JSON object: {"results": [{"id": string, "score": integer, "verdict_vi": string, "fix_kind": string, "fix_vi": string, "say_en": string, "english": [{"said": string, "better": string, "kind": string}]}]} with exactly one result per item, same ids.`;
+    },
+    validate: (out, input) => {
+      const items = arr(input && input.items).filter(x => x && x.card).slice(0, CVQ_MAX_BATCH);
+      const got = arr(out && out.results !== undefined ? out.results : out);
+      need(got.length > 0, 'Thiếu kết quả chấm');
+      const byId = new Map(got.filter(r => r && typeof r === 'object').map(r => [String(r.id), r]));
+      const results = items.map((x, i) => {
+        const id = String(x.id || i + 1);
+        const r = byId.get(id) || (got.length === items.length ? got[i] : null);
+        need(r && typeof r === 'object', 'Thiếu kết quả cho câu ' + id);
+        const score = Math.round(Number(r.score));
+        need(isInt(score, 1, 5), 'Điểm phải là số nguyên 1–5');
+        need(isStr(r.verdict_vi) && isStr(r.say_en), 'Thiếu nhận xét hoặc câu nên nói');
+        const fixKind = CVQ_FIX_KINDS.includes(r.fix_kind) ? r.fix_kind : (score >= 5 ? 'none' : 'thieu-y');
+        const fix = isStr(r.fix_vi) ? r.fix_vi.trim().slice(0, 400) : '';
+        if (score <= 4) need(fix, 'Điểm dưới 5 phải chỉ ra một chỗ cần sửa');
+        const english = x.lang === 'vi' ? [] : arr(r.english)
+          .filter(e => e && isStr(e.said) && isStr(e.better) && e.said.trim().toLowerCase() !== e.better.trim().toLowerCase())
+          .slice(0, 2)
+          .map(e => ({ said: e.said.trim().slice(0, 160), better: e.better.trim().slice(0, 200), kind: CVQ_EN_KINDS.includes(e.kind) ? e.kind : 'cau-truc' }));
+        return {
+          id, score,
+          verdict_vi: r.verdict_vi.trim().slice(0, 300),
+          fix_kind: score >= 5 && !fix ? 'none' : (fixKind === 'none' ? 'thieu-y' : fixKind),
+          fix_vi: fix,
+          say_en: r.say_en.trim().slice(0, 900),
+          english,
+        };
+      });
+      return { results };
     },
   },
 

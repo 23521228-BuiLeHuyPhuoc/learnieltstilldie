@@ -2575,3 +2575,50 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - **Test:** `tests/ielts.test.js` (16 test); `tests/core.test.js` thêm bước `ielts` vào thứ tự kế hoạch và trường `ielts` của `planReviewCounts`.
 - **Vận hành:** sửa `server/server.js` nên cần restart 8777 để Cài đặt lưu được `ieltsDate` (trước khi restart, web dùng ngày mặc định 31/12/2027). Phần còn lại F5 là thấy.
 - **Còn lại theo kế hoạch:** giai đoạn sau là Writing (Task 1/Task 2, chấm theo 4 tiêu chí), Speaking (Part 1–3), đổi game Đấu nhanh khỏi câu TOEIC Part 5, Từ vựng ưu tiên AWL/NAWL.
+
+## Ôn phỏng vấn Endava vòng 2 (17/12–21/12) và màn "Nói liên tục" (2026-12-16)
+- **Lý do:** người dùng qua vòng CV Endava C++ Intern, phỏng vấn sau 4–5 ngày (tạm tính 21/12, chưa chốt giờ). Họ muốn trả lời phỏng vấn liên tục bằng tiếng Anh, không phải chờ AI chấm xong từng câu. Họ cũng muốn phần sửa lỗi gọn hơn: màn Luyện cũ bày ra quá nhiều thứ một lúc nên không biết sửa chỗ nào trước. Họ duyệt kế hoạch và thiết kế ("Làm đi"). Chưa trả lời có tạm dừng khóa luận không, nên kế hoạch giữ khóa luận như mặc định.
+- **`server/prompts.js`, prompt mới `grade_cv_quick` (tier `fast`):** chấm 1–3 câu trong một lượt agy. Mỗi câu trả về:
+  - `score` 1–5 và `verdict_vi`: 1 câu nhận xét;
+  - `fix_kind` + `fix_vi`: 1 chỗ sửa quan trọng nhất;
+  - `say_en`: câu nên nói, 35–70 từ B1–B2, dựng từ câu của người học;
+  - `english`: tối đa 2 lỗi tiếng Anh, có mã loại.
+
+  `validate` khớp kết quả theo id (AI quên id mà đủ số câu thì khớp theo thứ tự), đổi mã lạ về `thieu-y` / `cau-truc`, và dưới 5 điểm thì bắt buộc có `fix_vi`. Chấm chi tiết từng ý vẫn dùng `grade_cv_answer`, chỉ chạy khi người học bấm "Chấm chi tiết".
+- **`js/core.js`:**
+  - Khối "Luyện nói liên tục": `CVQ_MAX_BATCH` (3), `CVQ_ROUND_N` (10), `CVQ_FIX_KINDS`, `CVQ_EN_KINDS`, `CVQ_MODES` (`new` câu chưa luyện, `weak` câu ≤ 2 điểm hoặc đến hạn, `worst` câu điểm thấp nhất), `cvqTopicList`, `cvqPickCards` (bỏ câu đã nói hôm nay; `from` ưu tiên câu chưa nói lại từ ngày của mục kế hoạch), `cvqAvailable`, `cvqPickBatch`, `cvqRoundSummary`, `cvqCountsFor`, `cvqHref`.
+  - `cvqRoundSummary`: điểm TB tính lần nói đầu. Câu yếu gồm câu ≤ 2 điểm và câu bấm "Không biết", trừ câu đã nói lại được từ 3 điểm. "3 việc sửa trước" là 3 loại lỗi gặp nhiều nhất; khi bằng số lần, lỗi nội dung xếp trước lỗi tiếng Anh.
+  - `ivRecordAnswer` lưu thêm `first` (ngày luyện lần đầu) để kế hoạch phân biệt câu mới với câu nói lại.
+  - Kế hoạch theo chủ đề nhận mục `say: [{ topic | topics, mode, n }]`. Mục này tính 3 phút một câu và mở màn Nói liên tục. Cờ `noCarry` cho ngày không nhận việc dồn (ngày phỏng vấn).
+  - `focus.pause` có `ielts` thì tắt 3 bước IELTS. `focus.onTapSkip` nhận thêm `interview`, `ielts`, `flows`.
+  - Nhãn track `motorola`: "Ôn phỏng vấn Endava C++ vòng 2 (17/12–21/12)".
+- **`js/app.js`, trang `#/phong-van-cv/noi?topic=a,b&mode=new|weak|worst&from=YYYY-MM-DD` (`viewCvNoi`):**
+  - Space bật/tắt mic, Enter gửi và sang câu tiếp ngay. AI chấm ở nền theo hàng đợi, mỗi lô tối đa 3 câu.
+  - Màn rộng chia 2 cột: câu hỏi bên trái, kết quả câu vừa chấm bên phải.
+  - "Nói lại câu này" là lượt nói riêng, chỉ để luyện, không ghi vào hộp. "Chấm chi tiết" gọi `grade_cv_answer`.
+  - Hết lượt 10 câu có màn tổng kết: "3 việc sửa trước", nút "Nói lại N câu yếu" và "Lượt tiếp".
+  - Lần nói đầu ghi vào hộp như màn Luyện (`cvDrillRecord`; chế độ weak/worst thì `noPromote`). "Không biết" tính 1 điểm.
+  - Lượt đang làm lưu ở localStorage `tram.cvNoi`; tùy chọn tự bật mic sau khi đọc câu hỏi lưu ở `tram.cvNoiAuto`.
+  - Trang `#/phong-van-cv` có nút "Nói" ở từng chủ đề. Bước Endava trên trang Hôm nay có thêm nhóm chip "Nói liên tục (tiếng Anh)".
+  - `makeRecognizer` nhận thêm `onFail`, để tắt trạng thái "đang nghe" khi trình duyệt chặn micro.
+- **`css/app.css`:** thêm style cho các class `cvn-*`.
+- **`data/motorola-plan.json` (kế hoạch thật, 17/12–21/12):**
+  - Ngày 1: giới thiệu bản thân (11 câu `jd-hr`), nói lại câu yếu C++ nền tảng, con trỏ, bộ nhớ.
+  - Ngày 2: câu yếu lớp, OOP, move, template; câu mới move và STL; phỏng vấn thử ngắn.
+  - Ngày 3: giải thích thuật toán, 2 bài code (đảo danh sách liên kết, hai con trỏ), Linux/Git, build/GDB, tình huống debug, C.
+  - Ngày 4: dự án CopyPro, Travel, AIPOWER; đa luồng, ngoại lệ; mạng, SIP/IMS/Diameter mức sơ sơ; phỏng vấn thử đầy đủ.
+  - Ngày 5 (`noCarry`): chỉ nói lại câu hay sai nhất.
+  - `focus` tạm tắt ngữ pháp, Kotlin, IELTS, từ mới thường, dự án; chỉ học và ôn từ IT. Bước Ôn tập bỏ câu phỏng vấn, IELTS, Kotlin, RN, luồng dự án trong đợt.
+  - Kế hoạch 3 ngày cũ (11/12–13/12) chuyển sang `tests/fixtures/endava-plan-3ngay.json`.
+- **Test:**
+  - `tests/cv-noi.test.js` (10 test);
+  - `tests/motorola-plan.test.js`: thêm 3 test kế hoạch vòng 2, sửa test nhãn track;
+  - `tests/prompts.test.js`: thêm test `grade_cv_quick`.
+- **Đã thử trên server tạm cổng 8798, dữ liệu là bản sao `data/user`:**
+  - Câu 1 được chấm nền trong lúc đang trả lời câu 2; câu 2 và 3 chấm chung một lô.
+  - Nói lại câu 1 từ 3 lên 4 điểm, hộp vẫn giữ n = 1.
+  - "Không biết" ghi 1 điểm.
+  - Màn tổng kết gom đúng lỗi lặp lại. "Nói lại 8 câu yếu" tính cả câu bấm "Không biết".
+  - Giao diện điện thoại 375px hiển thị đúng.
+  - Micro bị chặn trong Browser pane nên chưa thử nhận giọng nói thật.
+- **Vận hành:** có sửa `server/prompts.js` nên phải restart 8777 thì `grade_cv_quick` mới chạy. Nếu ngày phỏng vấn không phải 21/12, sửa `data/motorola-plan.json` (phỏng vấn 20/12 thì gộp ngày 3 và 4) và test vòng 2 trong `tests/motorola-plan.test.js`.

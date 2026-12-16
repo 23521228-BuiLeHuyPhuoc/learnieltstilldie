@@ -1,0 +1,85 @@
+{
+  "label": "Endava C++ (thêm 3 ngày)",
+  "title": "Ôn phỏng vấn Endava C++ Intern, thêm 3 ngày (11/12–13/12)",
+  "start": "2026-12-11",
+  "focus": {
+    "start": "2026-12-11",
+    "end": "2026-12-13",
+    "pause": [
+      "grammar",
+      "kotlin",
+      "job-iv",
+      "job-dsa",
+      "project"
+    ],
+    "thesisOff": true,
+    "vocabTech": true,
+    "techNewMax": 20,
+    "itSkipAlbums": [
+      "Phỏng vấn IT · DSA"
+    ],
+    "onTapSkip": [
+      "kotlin",
+      "rn"
+    ]
+  },
+  "days": [
+    {
+      "day": 1,
+      "date": "2026-12-11",
+      "title": "Move, template, ngoại lệ, C, lệnh build & debug + dự án CopyPro",
+      "cards": [
+        { "topic": "cpp-move", "n": 12 },
+        { "topic": "cpp-tmpl", "n": 5 },
+        { "topic": "cpp-err", "n": 6 },
+        { "topic": "jd-c", "n": 9 },
+        { "topic": "cpp-tools", "n": 7 },
+        { "topic": "copypro", "n": 7 }
+      ],
+      "lt": ["move", "modern", "template", "ngoai-le"],
+      "algo": [
+        { "id": "c06-l02-e1", "lesson": "c06-l02", "title": "Đảo ngược danh sách liên kết" },
+        { "id": "c06-l01-e1", "lesson": "c06-l01", "title": "Gộp hai danh sách liên kết đã sắp xếp" }
+      ],
+      "mock": false,
+      "note": "Xong bài Lý thuyết nào thì Luyện chủ đề đó luôn. Còn sức thì làm lại quiz 4 bài mới đúng 1/5: Từ khóa (extern, volatile…), Quá trình biên dịch, Virtual destructor, Vòng đời đối tượng."
+    },
+    {
+      "day": 2,
+      "date": "2026-12-12",
+      "title": "STL, thuật toán, đa luồng + dự án Travel Booking + phỏng vấn thử",
+      "cards": [
+        { "topic": "cpp-stl", "n": 13 },
+        { "topic": "cpp-algo", "n": 10 },
+        { "topic": "cpp-conc", "n": 7 },
+        { "topic": "travel", "n": 8 }
+      ],
+      "lt": ["vector-list", "map-hash", "adapter-iterator", "big-o-sort", "mang-chuoi", "linked-list", "stack-cay-do-thi", "da-luong"],
+      "algo": [
+        { "id": "c07-l02-e1", "lesson": "c07-l02", "title": "Duyệt cây theo tầng (Level Order Traversal)" }
+      ],
+      "mock": true,
+      "note": "Ngày nặng nhất: sáng làm STL và thuật toán, chiều đa luồng và Travel Booking, tối làm 1 buổi Phỏng vấn thử. Câu STL và thuật toán luôn nói kèm độ phức tạp O(...)."
+    },
+    {
+      "day": 3,
+      "date": "2026-12-13",
+      "title": "Linux, Git, mạng, SIP/IMS/Diameter + câu HR + phỏng vấn thử",
+      "cards": [
+        { "topic": "jd-hr", "n": 11 },
+        { "topic": "jd-linux", "n": 12 },
+        { "topic": "jd-net", "n": 9 },
+        { "topic": "jd-sip", "n": 4 },
+        { "topic": "jd-ims", "n": 3 },
+        { "topic": "jd-dia", "n": 3 },
+        { "topic": "jd-ps", "n": 3 }
+      ],
+      "lt": ["trinh-bay", "mang", "vien-thong", "giai-quyet"],
+      "algo": [
+        { "id": "c02-l03-e5", "lesson": "c02-l03", "title": "Two Sum II trên mảng đã sắp xếp (0-based)" }
+      ],
+      "mock": true,
+      "note": "Câu HR (giới thiệu, Why Endava) nói to ít nhất 2 lần. Phần viễn thông chỉ cần nói được ý chính. Tối làm buổi Phỏng vấn thử cuối rồi nghỉ sớm."
+    }
+  ]
+}

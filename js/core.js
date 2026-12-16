@@ -1138,7 +1138,7 @@
     { key: 'dsa', label: 'DSA nộp code', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
     { key: 'kotlin', label: 'Xưởng Kotlin & Android', slot: 'Đi làm · bước riêng hằng ngày (1 bài/ngày)', roadmapIds: ['kotlin-android'] },
     { key: 'rn_quiz', label: 'Ôn React Native (trắc nghiệm)', slot: 'Đi làm · vào bước Ôn tập khi có mục đến hạn', roadmapIds: [] },
-    { key: 'motorola', label: 'Ôn phỏng vấn Endava C++ (tới 13/12)', slot: 'Đi làm · thêm 3 ngày 11/12–13/12, đứng đầu kế hoạch ngày, tạm tắt khóa luận', roadmapIds: [] },
+    { key: 'motorola', label: 'Ôn phỏng vấn Endava C++ vòng 2 (17/12–21/12)', slot: 'Đi làm · 5 ngày 17/12–21/12, luyện nói liên tục, đứng đầu kế hoạch ngày', roadmapIds: [] },
     { key: 'project_rn', label: 'Project React Native 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['rn-project-2'] },
     { key: 'project_kt', label: 'Project Kotlin 1 & 2', slot: 'Đi làm · từ ngày gợi ý trong lộ trình', roadmapIds: ['kotlin-project-1', 'kotlin-project-2'] },
   ];
@@ -1420,16 +1420,16 @@
     const en = normalizeEnabledTracks(set.enabledTracks !== undefined ? set.enabledTracks : c.enabledTracks);
     const concepts = state.concepts || {};
     const dsaMap = state.dsa || {};
-    const interview = en.interview === false ? 0 : Object.keys(concepts).filter(id => ivCountsAsReview(concepts[id], k)).length;
-    const dsa = en.dsa === false ? 0 : Object.keys(dsaMap).filter(id => dsaCountsAsReview(dsaMap[id], k)).length;
-    // Đang tập trung ôn phỏng vấn: bước Ôn tập bỏ qua các mục trong focus.onTapSkip ('kotlin', 'rn')
+    // Đang tập trung ôn phỏng vấn: bước Ôn tập bỏ qua các mục trong focus.onTapSkip ('kotlin', 'rn', 'interview', 'ielts', 'flows')
     const fc = en.motorola !== false ? planFocus(c.motorolaPlan, k) : null;
     const skip = x => !!(fc && fc.onTapSkip.includes(x));
+    const interview = (en.interview === false || skip('interview')) ? 0 : Object.keys(concepts).filter(id => ivCountsAsReview(concepts[id], k)).length;
+    const dsa = en.dsa === false ? 0 : Object.keys(dsaMap).filter(id => dsaCountsAsReview(dsaMap[id], k)).length;
     const kotlin = (en.kotlin === false || skip('kotlin')) ? 0 : kotlinReviewList(state.kotlinLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
     const rn = (en.rn_quiz === false || skip('rn')) ? 0 : rnQuizDueCount(state.rnQuiz, k);
-    const flows = (set.enabledTracks && set.enabledTracks.flows === false) ? 0 : flowDueCount(state.flows, k);
+    const flows = ((set.enabledTracks && set.enabledTracks.flows === false) || skip('flows')) ? 0 : flowDueCount(state.flows, k);
     const cppAlgo = en.dsa === false ? 0 : cppAlgoReviewList(state.cppAlgoLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
-    const ielts = en.ielts === false ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length;   // câu sai L/R và bài W/S cần làm lại, chưa ôn hôm nay
+    const ielts = (en.ielts === false || skip('ielts')) ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length;   // câu sai L/R và bài W/S cần làm lại, chưa ôn hôm nay
     return { interview, dsa, kotlin, rn, flows, cppAlgo, ielts, total: interview + dsa + kotlin + rn + flows + cppAlgo + ielts };
   }
   function planReviewParts(rc) {
@@ -1709,7 +1709,7 @@
 
     // 4. IELTS: mỗi ngày 1 đề Listening hoặc Reading trong sách Cambridge, tới ngày thi IELTS (track 'ielts').
     // Thời gian theo kỹ năng gợi ý: giờ làm bài cộng khoảng 10 phút nhập đáp án và xem câu sai.
-    if (enabled.ielts !== false && diffDays(k, ieltsExamDate(set, c)) >= 0) {
+    if (enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
       const ieSkill = ieltsNextSkill(state.ielts);
       const ieStep = {
         id: 'ielts',
@@ -1730,7 +1730,7 @@
     }
 
     // 5 & 6. IELTS Writing và Speaking mỗi ngày (track 'ielts', tới ngày thi): Writing 1 bài, Speaking 1 phần
-    if (enabled.ielts !== false && diffDays(k, ieltsExamDate(set, c)) >= 0) {
+    if (enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
       const wTask = ieltsNextWritingTask(state.ielts);
       const wStep = {
         id: 'ielts_w', kind: 'ielts_w', group: 'ielts',
@@ -2319,6 +2319,7 @@
     return {
       n, sum: Number(entry.sum) || 0, last, day, box, due,
       asked: isDay(entry.asked) ? entry.asked : day,
+      first: isDay(entry.first) ? entry.first : '',
       topStep: Math.max(0, Math.min(4, Math.round(Number(entry.topStep) || 0))),
       misses: Array.isArray(entry.misses) ? entry.misses.filter(x => typeof x === 'string' && x.trim()).slice(0, 3) : [],
       hoiLai: Array.isArray(entry.hoiLai) ? entry.hoiLai.filter(x => typeof x === 'string' && x.trim()).slice(0, 3) : [],
@@ -2352,6 +2353,7 @@
       last: sc,
       day: k,
       asked: k,
+      first: firstTime ? k : prev.first,   // ngày luyện lần đầu ('' với dữ liệu trước 16/12/2026)
       box,
       due: keepSlot ? prev.due : addDays(k, IV_BOX_DAYS[box]),
       topStep: sc >= 3 ? Math.max(prev ? prev.topStep : 0, step) : (prev ? prev.topStep : 0),
@@ -7421,7 +7423,7 @@
   // mock (phỏng vấn thử trong ngày). Việc của các ngày trước chưa xong dồn sang hôm nay (carry), việc dồn sang mà xong hôm nay vẫn hiện
   // để thanh tiến độ không tụt; hết đợt là xong hết.
   function ivPlanIsTopics(item) {
-    return !!(item && Array.isArray(item.cards));
+    return !!(item && (Array.isArray(item.cards) || Array.isArray(item.say)));
   }
   function ivPlanTopicPrefix(topicId) {
     const tp = CV_TOPICS_ALL.find(t => t.id === topicId);
@@ -7438,6 +7440,18 @@
       const ids = prefix ? Object.keys(concepts).filter(id => id.startsWith(prefix) && concepts[id] && Number(concepts[id].n) > 0) : [];
       return { topic, n, count: Math.min(n, ids.length), today: ids.some(id => concepts[id].day === k), carry };
     });
+    // Mục "nói" (đợt Endava 17/12–21/12): lượt Luyện nói liên tục theo chủ đề, 'new' câu mới hoặc 'weak'/'worst' nói lại câu yếu;
+    // đếm câu đã chấm từ ngày của mục trở đi (cvqCountsFor), nên việc dồn từ hôm trước vẫn đếm đúng.
+    const from = isDay(item.date) ? item.date : '';
+    const say = (Array.isArray(item.say) ? item.say : []).filter(x => x && (x.topic || Array.isArray(x.topics))).map(x => {
+      const topics = cvqTopicList(Array.isArray(x.topics) ? x.topics : [x.topic]);
+      const mode = cvqMode(x.mode);
+      const n = Math.max(0, Math.round(Number(x.n) || 0));
+      const prefixes = topics.map(ivPlanTopicPrefix).filter(Boolean);
+      const ids = prefixes.length ? Object.keys(concepts).filter(id => prefixes.some(p => id.startsWith(p)) && cvqCountsFor(concepts[id], mode, from)) : [];
+      return { topic: topics[0] || '', topics, mode, from, say: true, title: String(x.title || ''), n, count: Math.min(n, ids.length), today: ids.some(id => concepts[id].day === k), carry };
+    }).filter(x => x.topics.length);
+    cards.push(...say);
     const lt = (Array.isArray(item.lt) ? item.lt : []).map(x => String(x || '').trim()).filter(Boolean).map(id => {
       const q = lessons[id] && lessons[id].quiz;
       const done = !!(q && Number(q.total) > 0);
@@ -7453,7 +7467,8 @@
   function motorolaTopicStatus(plan, idx, k, st) {
     const item = plan.days[idx] || {};
     const cards = [], lt = [], algo = [];
-    for (let i = 0; i < idx; i++) {
+    // noCarry: ngày không nhận việc dồn từ hôm trước (ngày phỏng vấn chỉ ôn nhẹ)
+    for (let i = 0; i < (item.noCarry ? 0 : idx); i++) {
       if (!ivPlanIsTopics(plan.days[i])) continue;
       const p = motorolaTopicItems(plan.days[i], st, k, true);
       cards.push(...p.cards.filter(x => x.count < x.n || x.today));
@@ -7482,7 +7497,7 @@
     const lt = st.lt.find(x => !x.done);
     if (lt) return '#/phong-van-cv/ly-thuyet/' + encodeURIComponent(lt.id);
     const tp = st.cards.find(x => x.count < x.n);
-    if (tp) return '#/phong-van-cv/luyen?topic=' + encodeURIComponent(tp.topic);
+    if (tp) return tp.say ? cvqHref(tp.topics, tp.mode, tp.from) : '#/phong-van-cv/luyen?topic=' + encodeURIComponent(tp.topic);
     const al = st.algo.find(x => !x.done);
     if (al) return '#/thuat-toan/bai/' + encodeURIComponent(al.lesson) + '?ex=' + encodeURIComponent(al.id);
     if (st.mock && !st.mockDone) return '#/phong-van-cv/thu';
@@ -7616,7 +7631,7 @@
     if (st.topics) {
       // Mỗi phần việc: 1 chủ đề câu phỏng vấn (đủ số câu), 1 bài Lý thuyết, 1 bài Thuật toán, buổi phỏng vấn thử
       const parts = st.cards.map(x => x.count >= x.n).concat(st.lt.map(x => x.done), st.algo.map(x => x.done), st.mock ? [st.mockDone] : []);
-      const minutes = (st.cardsN - st.cardsCount) * 4 + (st.lt.length - st.ltDone) * 15 + (st.algo.length - st.algoDone) * 25 + (st.mock && !st.mockDone ? 45 : 0);
+      const minutes = st.cards.reduce((s, x) => s + Math.max(0, x.n - x.count) * (x.say ? 3 : 4), 0) + (st.lt.length - st.ltDone) * 15 + (st.algo.length - st.algoDone) * 25 + (st.mock && !st.mockDone ? 45 : 0);
       return {
         id: 'motorola',
         kind: 'motorola',
@@ -7636,7 +7651,9 @@
           topics: true,
           title: String(item.title || ''),
           note: String(item.note || ''),
-          cards: st.cards.map(x => ({ topic: x.topic, n: x.n, count: x.count, carry: x.carry })),
+          cards: st.cards.map(x => (x.say
+            ? { topic: x.topic, topics: x.topics.slice(), mode: x.mode, from: x.from, say: true, title: x.title, n: x.n, count: x.count, carry: x.carry }
+            : { topic: x.topic, n: x.n, count: x.count, carry: x.carry })),
           cardsN: st.cardsN, cardsCount: st.cardsCount,
           lt: st.lt.map(x => ({ id: x.id, done: x.done, carry: x.carry })),
           ltDone: st.ltDone,
@@ -8032,6 +8049,145 @@
     Object.keys(src).filter(isDay).sort().slice(-59).forEach(d => { days[d] = Math.max(0, Math.round(Number(src[d]) || 0)); });
     days[k] = (days[k] || 0) + 1;
     return { days };
+  }
+
+  // ---------- Luyện nói liên tục (#/phong-van-cv/noi, 16/12/2026, ôn gấp phỏng vấn Endava) ----------
+  // Người học: "trả lời phỏng vấn liên tục để luyện nói tiếng Anh, không chậm như bây giờ; sửa lỗi dàn trải, không biết sửa chỗ nào".
+  // Nói xong là sang câu tiếp, AI chấm nền theo lô (prompt grade_cv_quick, tối đa CVQ_MAX_BATCH câu một lượt).
+  // Mỗi câu chỉ có 1 chỗ sửa quan trọng nhất + 1 câu nên nói + tối đa 2 lỗi tiếng Anh; cuối lượt gom lỗi lặp lại.
+  const CVQ_MAX_BATCH = 3;
+  const CVQ_ROUND_N = 10;
+  const CVQ_FIX_KINDS = {
+    'thieu-y': 'Thiếu ý chính',
+    'sai': 'Nói sai kiến thức',
+    'thieu-vi-du': 'Thiếu ví dụ hoặc lúc nào dùng',
+    'mo-ho': 'Nói chung chung, chưa rõ ý',
+    'lac-de': 'Trả lời lạc đề',
+    'none': '',
+  };
+  const CVQ_EN_KINDS = {
+    'dong-tu': 'Thiếu hoặc sai động từ (is/are, does, has…)',
+    'thi': 'Sai thì của động từ',
+    'mao-tu': 'Mạo từ a / an / the',
+    'so-nhieu': 'Số ít, số nhiều',
+    'tu-vung': 'Dùng từ chưa đúng',
+    'cau-truc': 'Câu lủng củng, sai trật tự từ',
+  };
+  // new: câu chưa luyện bao giờ (giống nút Luyện). weak: câu đã luyện còn yếu (giống nút Ôn). worst: câu điểm thấp nhất đã luyện.
+  const CVQ_MODES = ['new', 'weak', 'worst'];
+  const cvqMode = m => (CVQ_MODES.includes(m) ? m : 'new');
+  function cvqTopicList(topics) {
+    const raw = Array.isArray(topics) ? topics : String(topics || '').split(',');
+    const out = [];
+    raw.map(t => String(t || '').trim()).filter(t => t && cvTopicById(t)).forEach(t => { if (!out.includes(t)) out.push(t); });
+    return out;
+  }
+  // Chọn n thẻ cho một lượt nói. Câu đã nói hôm nay và câu trong exclude (đã có trong lượt) không chọn lại.
+  // weak: điểm lần cuối ≤ 2 hoặc đang cần ôn (đến hạn), điểm thấp trước rồi hạn gần trước; không lấy câu mới bù cho đủ.
+  // worst: mọi câu đã luyện, điểm lần cuối thấp trước, rồi điểm trung bình thấp trước.
+  // from (mục trong kế hoạch ngày): câu chưa nói lại từ ngày đó được chọn trước, để việc dồn sang hôm sau không lặp câu đã tính.
+  function cvqPickCards(cards, concepts, topics, mode, n, today, exclude, from) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const want = Math.max(1, Math.round(Number(n) || CVQ_ROUND_N));
+    const cmap = (concepts && typeof concepts === 'object') ? concepts : {};
+    const skip = new Set(Array.isArray(exclude) ? exclude : []);
+    const pool = [];
+    const seen = new Set();
+    cvqTopicList(topics).forEach(t => cvTopicCards(cards, t).forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); pool.push(c); } }));
+    const m = cvqMode(mode);
+    const since = isDay(from) ? from : '';
+    const rows = pool.filter(c => !skip.has(c.id)).map((c, i) => ({ c, i, st: ivCardState(cmap[c.id], k) }));
+    const fresh = r => (since && r.st && r.st.day >= since ? 1 : 0);
+    let picked;
+    if (m === 'new') {
+      picked = rows.filter(r => !r.st || !r.st.n);
+    } else {
+      const done = rows.filter(r => r.st && r.st.n && r.st.day !== k);
+      const avg = r => r.st.sum / Math.max(1, r.st.n);
+      if (m === 'weak') {
+        picked = done.filter(r => r.st.last <= 2 || ivStateReviewReason(r.st, k))
+          .sort((a, b) => fresh(a) - fresh(b) || a.st.last - b.st.last || (a.st.due < b.st.due ? -1 : a.st.due > b.st.due ? 1 : 0) || a.i - b.i);
+      } else {
+        picked = done.sort((a, b) => fresh(a) - fresh(b) || a.st.last - b.st.last || avg(a) - avg(b) || b.st.misses.length - a.st.misses.length || a.i - b.i);
+      }
+    }
+    return picked.slice(0, want).map(r => r.c.id);
+  }
+  // Số câu còn có thể chọn cho lượt nói (để hiện "còn N câu" và nút Lượt tiếp)
+  function cvqAvailable(cards, concepts, topics, mode, today, exclude) {
+    return cvqPickCards(cards, concepts, topics, mode, 100000, today, exclude).length;
+  }
+  // Chọn lô chấm tiếp theo: các câu đã trả lời đang chờ (status 'wait'), theo thứ tự, tối đa max câu
+  function cvqPickBatch(items, max) {
+    const lim = Math.max(1, Math.min(CVQ_MAX_BATCH, Math.round(Number(max) || CVQ_MAX_BATCH)));
+    const out = [];
+    (Array.isArray(items) ? items : []).forEach((it, i) => { if (out.length < lim && it && it.status === 'wait') out.push(i); });
+    return out;
+  }
+  // Tổng kết một lượt: điểm TB và câu yếu tính lần nói đầu (không tính lượt Nói lại), lỗi gom theo loại,
+  // 3 loại lỗi xuất hiện nhiều nhất (nội dung trước tiếng Anh khi bằng số lần), kèm số câu và một ví dụ.
+  // Lượt "Nói lại" là một mục riêng trong danh sách, retryOf = chỉ số câu gốc (có thể là 0)
+  const cvqIsRetry = it => !!it && Number.isInteger(it.retryOf) && it.retryOf >= 0;
+  function cvqRoundSummary(items) {
+    const list = Array.isArray(items) ? items : [];
+    const first = list.map((it, i) => ({ it, i })).filter(x => x.it && !cvqIsRetry(x.it)).map((x, n) => ({ it: x.it, q: n + 1 }));
+    const graded = first.filter(x => x.it.result && Number.isFinite(Number(x.it.result.score)));
+    const best = {};
+    list.forEach(it => {
+      if (!it || !it.result) return;
+      const id = it.cardId;
+      best[id] = Math.max(best[id] || 0, Number(it.result.score) || 0);
+    });
+    const weakIds = [];
+    // Câu yếu: lần đầu ≤ 2 điểm hoặc bấm "Không biết", và chưa có lượt nói lại nào được từ 3 điểm (theo thứ tự câu)
+    first.forEach(x => {
+      const low = x.it.status === 'skip' || (x.it.result && Number.isFinite(Number(x.it.result.score)) && Number(x.it.result.score) <= 2);
+      if (low && (best[x.it.cardId] || 0) <= 2 && !weakIds.includes(x.it.cardId)) weakIds.push(x.it.cardId);
+    });
+    const groups = new Map();
+    const add = (key, group, label, q, example) => {
+      if (!groups.has(key)) groups.set(key, { kind: key.split(':')[1], group, label, count: 0, qs: [], example, order: groups.size });
+      const g = groups.get(key);
+      g.count++;
+      if (!g.qs.includes(q)) g.qs.push(q);
+    };
+    graded.forEach(x => {
+      const r = x.it.result;
+      if (r.fix_kind && r.fix_kind !== 'none' && CVQ_FIX_KINDS[r.fix_kind] && r.fix_vi) add('content:' + r.fix_kind, 'content', CVQ_FIX_KINDS[r.fix_kind], x.q, { fix: r.fix_vi });
+      (Array.isArray(r.english) ? r.english : []).forEach(e => {
+        if (e && CVQ_EN_KINDS[e.kind]) add('en:' + e.kind, 'en', CVQ_EN_KINDS[e.kind], x.q, { said: e.said, better: e.better });
+      });
+    });
+    const top = Array.from(groups.values())
+      .sort((a, b) => b.count - a.count || (a.group === b.group ? 0 : a.group === 'content' ? -1 : 1) || a.order - b.order)
+      .slice(0, 3)
+      .map(g => ({ kind: g.kind, group: g.group, label: g.label, count: g.count, qs: g.qs, repeated: g.count >= 2, example: g.example }));
+    const sum = graded.reduce((s, x) => s + Number(x.it.result.score), 0);
+    return {
+      answered: first.filter(x => x.it.status && x.it.status !== 'ask').length,
+      graded: graded.length,
+      avg: graded.length ? Math.round(sum / graded.length * 10) / 10 : null,
+      low: graded.filter(x => Number(x.it.result.score) <= 2).length,
+      weakIds,
+      pending: list.filter(it => it && (it.status === 'wait' || it.status === 'grading')).length,
+      errors: list.filter(it => it && it.status === 'error').length,
+      top,
+    };
+  }
+  // Kế hoạch ngày: một câu tính cho mục "nói" (say) của ngày bắt đầu từ ngày from khi đã chấm từ ngày đó trở đi.
+  // Mục 'new' chỉ tính câu mới luyện lần đầu (n = 1), mục 'weak'/'worst' tính câu đã luyện từ trước (n ≥ 2).
+  // Lượt "Nói lại câu này" không ghi vào hộp nên không làm lệch số đếm.
+  function cvqCountsFor(entry, mode, from) {
+    if (!entry || typeof entry !== 'object') return false;
+    const n = Math.round(Number(entry.n) || 0);
+    if (n <= 0) return false;
+    if (from && !(isDay(entry.day) && entry.day >= from)) return false;
+    const first = isDay(entry.first) ? entry.first : '';
+    const isNew = first ? (!from || first >= from) : n === 1;
+    return cvqMode(mode) === 'new' ? isNew : (n >= 2 && !isNew);
+  }
+  function cvqHref(topics, mode, from) {
+    return '#/phong-van-cv/noi?topic=' + encodeURIComponent(cvqTopicList(topics).join(',')) + '&mode=' + cvqMode(mode) + (isDay(from) ? '&from=' + from : '');
   }
 
   // ---------- Lý thuyết phỏng vấn C++ (#/ly-thuyet, 5/12/2026) ----------
@@ -8555,6 +8711,7 @@
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
     LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, LT_CV_PREFIX, ltLessonTrack, ltSodoTextLayout, ltSodoSvg, ltSodoPlainText, ltSodoNode, ltSodoFlows, ltSodoAnswerOpts, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, CV_TOPIC_REVIEW, cvTopicReviewBase, cvIsFullReview, ivFullReviewStats, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
+    CVQ_MAX_BATCH, CVQ_ROUND_N, CVQ_FIX_KINDS, CVQ_EN_KINDS, CVQ_MODES, cvqIsRetry, cvqTopicList, cvqPickCards, cvqAvailable, cvqPickBatch, cvqRoundSummary, cvqCountsFor, cvqHref,
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
