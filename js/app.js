@@ -23314,7 +23314,7 @@
       <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
       <p>${tab === 'ly-thuyet'
-        ? 'Học lý thuyết nền tảng C++17 &amp; JD Endava (5 phần, bấm Chạy ví dụ thật với g++) và 3 dự án trong CV với sơ đồ kiến trúc (Phần 6). Hỏi AI ngay từng đoạn, làm kiểm tra nhanh rồi chuyển thẳng sang luyện từng câu hỏi phỏng vấn.'
+        ? 'Học lý thuyết nền tảng C++17 &amp; JD Endava (Phần 1–5, bấm Chạy ví dụ thật với g++), 3 dự án trong CV với sơ đồ kiến trúc (Phần 6) và toàn bộ thư viện, công nghệ Backend/Frontend của 2 dự án Travel Booking &amp; CopyPro (Phần 7–8). Hỏi AI ngay từng đoạn, làm kiểm tra nhanh rồi chuyển thẳng sang luyện từng câu hỏi phỏng vấn.'
         : `Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng…), thuật toán (DSA), lệnh Linux, Git, g++ và GDB, C, cùng vài câu cơ bản về mạng và SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.`}</p>
     </div>`;
 
@@ -23598,11 +23598,11 @@
         <div class="cvr-foot">${(() => { const ltL = C.ltLessonOfCard(LY_THUYET_INDEX, c.id); return ltL ? `<a class="btn sm ghost" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(ltL.id)}">${I('book-open')}<span>Học bài: ${esc(ltL.title)}</span></a>` : ''; })()}<button type="button" class="btn sm ghost" data-cvr-top>${I('list-checks')}<span>Lên mục lục</span></button></div>
       </article>`).join('');
 
-    const relatedLessons = track === 'cpp' && LY_THUYET_INDEX
+    const relatedLessons = LY_THUYET_INDEX
       ? Array.from(new Map(cards.map(c => C.ltLessonOfCard(LY_THUYET_INDEX, c.id)).filter(Boolean).map(l => [l.id, l])).values())
       : [];
     const relLessonsHtml = relatedLessons.length
-      ? `<div class="cvr-lt-links"><span class="small muted"><b>Bài lý thuyết đầy đủ (có ví dụ chạy g++ &amp; quiz):</b></span><div class="lt-toc-chips">${relatedLessons.map(l => `<a class="discuss-chip" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(l.id)}">${esc(l.title)}</a>`).join('')}</div></div>`
+      ? `<div class="cvr-lt-links"><span class="small muted"><b>Bài lý thuyết đầy đủ (${track === 'cpp' ? 'có ví dụ chạy g++ &amp; quiz' : 'có sơ đồ, ví dụ &amp; quiz'}):</b></span><div class="lt-toc-chips">${relatedLessons.map(l => `<a class="discuss-chip" href="#/phong-van-cv/ly-thuyet/${encodeURIComponent(l.id)}">${esc(l.title)}</a>`).join('')}</div></div>`
       : '';
 
     const eyebrow = track === 'cpp' ? 'Đọc lý thuyết · C++ (Endava)' : 'Đọc lý thuyết · ' + esc(tp ? tp.group : 'CV');

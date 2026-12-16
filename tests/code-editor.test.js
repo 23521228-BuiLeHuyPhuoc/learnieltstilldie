@@ -46,5 +46,17 @@ t('chuỗi chưa đóng không nuốt cả phần code còn lại', () => {
   assert.ok(toks.some(([k, s]) => k === 'kw' && s === 'int'));
 });
 
+t('hỗ trợ ts/tsx/jsx và fallback an toàn cho tên ngôn ngữ lạ (không crash tokenize)', () => {
+  const tsCode = 'interface User { id: string; }\ntype R = Partial<User>;\nconst s = `hi`;';
+  assert.strictEqual(plain(CE.highlightHtml(tsCode, 'ts', [])), tsCode + '\n');
+  assert.strictEqual(plain(CE.highlightHtml(tsCode, 'tsx', [])), tsCode + '\n');
+  assert.strictEqual(plain(CE.highlightHtml(tsCode, 'jsx', [])), tsCode + '\n');
+  assert.strictEqual(plain(CE.highlightHtml(tsCode, 'unknown-lang', [])), tsCode + '\n');
+  const toks = CE.tokenize(tsCode, 'tsx');
+  assert.ok(toks.some(([k, s]) => k === 'kw' && s === 'interface'));
+  assert.ok(toks.some(([k, s]) => k === 'ty' && s === 'Partial'));
+  assert.ok(toks.some(([k, s]) => k === 'str' && s === '`hi`'));
+});
+
 console.log(fail ? `${pass} đạt, ${fail} lỗi` : `${pass} test bộ soạn code đạt`);
 process.exitCode = fail ? 1 : 0;

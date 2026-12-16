@@ -17,6 +17,52 @@
    "md": "CopyPro là website **viết nội dung marketing bằng AI**. Người dùng nhập brief (ngành, loại bài, giọng văn, độ dài, từ khóa, sản phẩm, khách hàng), hệ thống gọi AI viết **nhiều phiên bản**, lưu lại để sửa và quản lý theo project. Ngoài viết bài còn có 3 phần lớn:\n\n- **Kiểm đạo văn tiếng Việt và tiếng Anh**: so bài với bài cũ, nguồn mẫu, file tải lên và web.\n- **Fine-tune**: người dùng đưa các cặp ví dụ đầu vào/đầu ra để dạy AI viết theo giọng thương hiệu riêng.\n- **Gói dịch vụ và thanh toán**: mỗi gói giới hạn model được dùng và số token; trả tiền qua VNPay, ZaloPay hoặc VietQR.\n\nWeb có khu khách hàng và khu quản trị (người dùng, gói, template, model, nhật ký thao tác, thống kê). Frontend đang chạy trên Vercel."
   },
   {
+   "type": "table",
+   "title": "Từ điển nhanh trước khi xem sơ đồ CopyPro",
+   "head": [
+    "Chữ tiếng Anh",
+    "Nói tiếng Việt dễ hiểu",
+    "Vai trò trong CopyPro"
+   ],
+   "rows": [
+    [
+     "**Next.js App Router**",
+     "Framework React chia trang theo thư mục `app/`, hỗ trợ SEO và layout chung",
+     "Frontend của CopyPro"
+    ],
+    [
+     "**TanStack Query & Zustand**",
+     "TanStack Query lo dữ liệu từ server (cache/tải lại); Zustand chỉ nhớ ai đang đăng nhập",
+     "Tách bạch 2 loại state ở giao diện"
+    ],
+    [
+     "**REST API + Service Layer**",
+     "Backend Express tách Controller mỏng và lớp Service chứa nghiệp vụ (AI, đạo văn, gói)",
+     "Dễ bảo trì và đổi nhà cung cấp AI"
+    ],
+    [
+     "**JWT + HttpOnly Cookie**",
+     "Tấm vé đăng nhập đặt trong cookie JS không đọc được, `axios` tự gửi kèm",
+     "Middleware `protect()` kiểm vé & `locked`"
+    ],
+    [
+     "**Token & Quota**",
+     "AI tính tiền theo token chữ vào/ra; 1.000 token = 1 đơn vị quota",
+     "Chặn vượt hạn mức theo gói (403 / 429)"
+    ],
+    [
+     "**N-gram, Cosine & Common Crawl**",
+     "So cụm từ liền nhau + so ý nghĩa bằng vector; tìm link bằng SerpApi, dự phòng kho lưu cũ Common Crawl",
+     "Bộ kiểm đạo văn Việt–Anh"
+    ],
+    [
+     "**Fine-tuning (Vertex AI)**",
+     "Dạy thêm model AI bằng ≥ 10 cặp ví dụ mẫu (JSONL) để nhớ giọng thương hiệu",
+     "Xưởng Fine-tuning Studio"
+    ]
+   ]
+  },
+  {
    "type": "say",
    "title": "Giới thiệu dự án trong 30 giây",
    "en": "CopyPro is an AI copywriting platform. A user enters a short brief, and the system asks an AI model to write several versions of a marketing post. It also has a plagiarism checker for Vietnamese and English, and a fine-tuning studio, so a brand can teach the AI its own writing style. The frontend is Next.js with TypeScript. The backend is Node.js, Express and MongoDB, with REST APIs. Each plan limits the models and the number of tokens a user can use.",

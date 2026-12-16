@@ -77,7 +77,7 @@ t('cvInterviewCounts: đếm tổng thẻ cần ôn của track cv + track cpp +
   ];
   const concepts = {
     'cv-p1-1': { box: 1, last: 2, n: 1, asked: '2026-12-01', due: '2026-12-02', misses: [] }, // đến hạn -> cần ôn
-    'cvt-js-an': { box: 1, last: 1, n: 1, asked: '2026-11-30', due: '2026-12-01', misses: [] }, // chủ đề kiến thức đang ẩn tạm -> không đếm
+    'cvt-js-an': { box: 1, last: 1, n: 1, asked: '2026-11-30', due: '2026-12-01', misses: [] }, // chủ đề kiến thức đã mở lại -> cần ôn
     'cv-p1-2': { box: 3, last: 5, n: 2, asked: '2026-12-01', due: '2026-12-08', misses: [] }, // chờ -> không cần ôn
     'net-1': { box: 1, last: 2, n: 1, asked: '2026-12-02', due: '2026-12-03', misses: ['thiếu ACK'] }, // track net đã bỏ -> không đếm
     'rn-1': { box: 1, last: 1, n: 1, asked: '2026-11-30', due: '2026-12-01', misses: [] }, // khác track -> bỏ qua
@@ -99,11 +99,11 @@ t('cvInterviewCounts: đếm tổng thẻ cần ôn của track cv + track cpp +
   };
 
   const c1 = C.cvInterviewCounts({ cards, concepts, projects, flows }, today);
-  assert.deepStrictEqual(c1, { cv: 1, cpp: 1, flows: 1, total: 3 });
+  assert.deepStrictEqual(c1, { cv: 2, cpp: 1, flows: 1, total: 4 });
 
   // Khi không truyền projects thì fallback về flowDueCount
   const c2 = C.cvInterviewCounts({ cards, concepts, flows }, today);
-  assert.deepStrictEqual(c2, { cv: 1, cpp: 1, flows: 1, total: 3 });
+  assert.deepStrictEqual(c2, { cv: 2, cpp: 1, flows: 1, total: 4 });
 
   // Không có dữ liệu -> toàn 0
   assert.deepStrictEqual(C.cvInterviewCounts({}, today), { cv: 0, cpp: 0, flows: 0, total: 0 });
@@ -271,24 +271,24 @@ t('cvDrillPick với C++: lượt Luyện chỉ lấy thẻ chưa luyện bao gi
   assert.strictEqual(new Set(real.map(id => C.cvTopicOfCard(id).id)).size, 5, 'thẻ mới xoay vòng 5 chủ đề C++ khác nhau');
 });
 
-t('CV_ONLY_PROJECTS: tạm chỉ hỏi câu dự án; thẻ kiến thức cvt-* ẩn khỏi tab, số cần ôn và kế hoạch, bộ C++ không đổi', () => {
-  assert.strictEqual(C.CV_ONLY_PROJECTS, true);
-  assert.deepStrictEqual(C.CV_TOPICS.filter(tp => !tp.track).map(tp => tp.id), ['aipower', 'travel', 'copypro']);
-  assert.strictEqual(C.CV_TOPICS.filter(tp => tp.track === 'cpp').length, C.CV_TOPICS_ALL.filter(tp => tp.track === 'cpp').length, 'chủ đề C++ & JD không bị ẩn');
+t('CV_ONLY_PROJECTS = false: hiện đủ 3 dự án + 24 chủ đề công nghệ cvt-* (208 thẻ CV) cùng 199 thẻ C++', () => {
+  assert.strictEqual(C.CV_ONLY_PROJECTS, false);
+  const cvOnlyTopics = C.CV_TOPICS.filter(tp => !tp.track);
+  assert.strictEqual(cvOnlyTopics.length, 27, '3 dự án + 24 chủ đề công nghệ = 27 chủ đề CV');
+  assert.strictEqual(C.CV_TOPICS.filter(tp => tp.track === 'cpp').length, C.CV_TOPICS_ALL.filter(tp => tp.track === 'cpp').length, 'chủ đề C++ & JD không đổi');
   const cv = CARDS_DATA.cards.filter(c => c.track === 'cv');
   const shown = C.cvVisibleCards(CARDS_DATA.cards);
-  assert.deepStrictEqual(shown.filter(c => c.track === 'cv').map(c => c.id), cv.filter(c => /^cv-(aipower|p1|cp)-/.test(c.id)).map(c => c.id));
-  assert.strictEqual(shown.filter(c => c.track === 'cv').length, 36);
+  assert.deepStrictEqual(shown.filter(c => c.track === 'cv').map(c => c.id), cv.map(c => c.id));
+  assert.strictEqual(shown.filter(c => c.track === 'cv').length, 208);
   assert.strictEqual(shown.filter(c => c.track === 'cpp').length, 199);
   assert.strictEqual(shown.filter(c => c.track !== 'cv' && c.track !== 'cpp').length, CARDS_DATA.cards.filter(c => c.track !== 'cv' && c.track !== 'cpp').length, 'track khác giữ nguyên');
-  assert.strictEqual(C.cvCardHidden({ id: 'cvt-js-closure', track: 'cv' }), true);
+  assert.strictEqual(C.cvCardHidden({ id: 'cvt-js-closure', track: 'cv' }), false);
   assert.strictEqual(C.cvCardHidden({ id: 'cv-p1-vnpay-flow', track: 'cv' }), false);
-  assert.strictEqual(C.cvCardHidden({ id: 'cvt-js-closure', track: 'js' }), false, 'chỉ ẩn thẻ track cv');
   assert.deepStrictEqual(C.cvVisibleCards(null), []);
-  assert.ok(!C.cvTopicById('js') && C.cvTopicIsHidden('js') && !C.cvTopicIsHidden('travel') && !C.cvTopicIsHidden('all') && !C.cvTopicIsHidden('cpp-mem'));
-  assert.deepStrictEqual(C.cvTopicCards(CARDS_DATA.cards, 'js'), []);
-  // Kế hoạch ngày: chủ đề CV đang ẩn thì luyện trộn dự án; link Luyện đổi sang trộn, link Đọc chủ đề ẩn bị bỏ, không lặp
-  assert.strictEqual(C.motorolaCvTopic({ cvTopic: 'react' }), 'all');
+  assert.ok(C.cvTopicById('js') && !C.cvTopicIsHidden('js') && !C.cvTopicIsHidden('travel') && !C.cvTopicIsHidden('all') && !C.cvTopicIsHidden('cpp-mem'));
+  assert.strictEqual(C.cvTopicCards(CARDS_DATA.cards, 'js').length, 12);
+  // Kế hoạch ngày: chủ đề CV mở lại nên giữ nguyên chủ đề gốc và link Đọc/Luyện
+  assert.strictEqual(C.motorolaCvTopic({ cvTopic: 'react' }), 'react');
   assert.strictEqual(C.motorolaCvTopic({ cvTopic: 'travel' }), 'travel');
   assert.strictEqual(C.motorolaCvTopic({ cvTopic: 'all' }), 'all');
   assert.strictEqual(C.motorolaCvTopic({}), '');
@@ -300,7 +300,9 @@ t('CV_ONLY_PROJECTS: tạm chỉ hỏi câu dự án; thẻ kiến thức cvt-* 
     { label: 'Travel', href: '#/phong-van-cv/luyen?topic=travel' },
     { label: '', href: '#/x' },
   ]), [
-    { label: 'Luyện CV: Trộn các dự án', href: '#/phong-van-cv/luyen?topic=all' },
+    { label: 'Luyện CV: React', href: '#/phong-van-cv/luyen?topic=react' },
+    { label: 'Đọc: React', href: '#/phong-van-cv/doc?topic=react' },
+    { label: 'Luyện CV: Trộn', href: '#/phong-van-cv/luyen?topic=all' },
     { label: 'Đọc: Con trỏ', href: '#/phong-van-cv/doc?topic=cpp-ptr' },
     { label: 'Travel', href: '#/phong-van-cv/luyen?topic=travel' },
   ]);
@@ -592,10 +594,9 @@ t('mockAgenda: 10 câu đúng thứ tự phần, không trùng, mỗi khối kh�
 t('mockCustomAgenda: tự chọn chủ đề (dự án CV, C++, JD), đủ số câu, chia đều, câu yếu trước, xếp theo khối', () => {
   const cards = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'cards', 'cards.json'), 'utf8')).cards;
   const k = '2026-12-05';
-  // Danh sách chọn được: 3 dự án trong CV + mọi chủ đề track cpp, không có chủ đề kiến thức cvt-* đang ẩn
+  // Danh sách chọn được: 3 dự án trong CV + 24 chủ đề công nghệ cvt-* + mọi chủ đề track cpp
   const pick = C.mockPickTopics().map(tp => tp.id);
-  assert.ok(['aipower', 'travel', 'copypro', 'cpp-ptr', 'cpp-conc', 'jd-sip', 'jd-hr'].every(id => pick.includes(id)));
-  assert.ok(!pick.includes('react') && !pick.includes('js'));
+  assert.ok(['aipower', 'travel', 'copypro', 'react', 'js', 'auth', 'mongo', 'cpp-ptr', 'cpp-conc', 'jd-sip', 'jd-hr'].every(id => pick.includes(id)));
   // Chọn 1 dự án + 2 chủ đề C++ + 1 JD, 8 câu: chia vòng nên mỗi chủ đề có 2 câu
   const ag = C.mockCustomAgenda(cards, {}, { topics: ['cpp-mem', 'copypro', 'jd-sip', 'cpp-ptr', 'khong-co'], n: 8 }, k);
   assert.strictEqual(ag.length, 8);
@@ -621,9 +622,12 @@ t('mockCustomAgenda: tự chọn chủ đề (dự án CV, C++, JD), đủ số 
   assert.strictEqual(hr.length, cards.filter(c => c.track === 'cpp' && (c.id.startsWith('jd-hr-') || c.id.startsWith('cpp-tmpl-'))).length - 1);
   assert.strictEqual(hr[0].part, 'cpp');
   assert.strictEqual(hr[hr.length - 1].part, 'hr');
-  // Không chọn gì hoặc chủ đề lạ: rỗng; ngày khác đổi câu
+  // Không chọn gì hoặc chủ đề lạ: rỗng; chọn chủ đề công nghệ CV ('react') ra câu cvt-react-* thuộc phần 'cv'
   assert.deepStrictEqual(C.mockCustomAgenda(cards, {}, { topics: [] }, k), []);
-  assert.deepStrictEqual(C.mockCustomAgenda(cards, {}, { topics: ['react'] }, k), []);
+  assert.deepStrictEqual(C.mockCustomAgenda(cards, {}, { topics: ['khong-co'] }, k), []);
+  const reactAg = C.mockCustomAgenda(cards, {}, { topics: ['react'], n: 4 }, k);
+  assert.strictEqual(reactAg.length, 4);
+  assert.ok(reactAg.every(x => x.part === 'cv' && x.cardId.startsWith('cvt-react-')));
   const days = ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08'].map(d => C.mockCustomAgenda(cards, {}, { topics: ['cpp-stl'], n: 3 }, d).map(x => x.cardId).join(','));
   assert.ok(new Set(days).size >= 2, 'câu phải xoay theo ngày');
   assert.strictEqual(C.mockPartOfCard('cv-cp-x'), 'cv');

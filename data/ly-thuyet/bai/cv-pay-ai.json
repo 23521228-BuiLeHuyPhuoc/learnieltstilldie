@@ -1,0 +1,396 @@
+{
+ "id": "cv-pay-ai",
+ "part": "cv-be",
+ "title": "Thanh toán Online (VNPay/ZaloPay/HMAC) & Tích hợp AI/LLM (Quota, Fallback, Fine-tune)",
+ "minutes": 35,
+ "hook": "Bài cuối của Phần Backend gom 2 tính năng ăn điểm nhất trong CV: Thanh toán online có chữ ký chống giả (cả 2 dự án) và Tích hợp nhiều AI + Fine-tune trên Vertex AI (CopyPro). Đọc bảng từ điển đầu bài trước cho mượt nha!",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: Return URL vs IPN/Callback, HMAC, Timing Attack (timingSafeEqual), Idempotency, SaaS Quota, Token, System Instruction, Temperature, AbortController, Fine-tuning",
+  "Hình dung dễ hiểu sự khác nhau giữa khách tự cầm biên lai (Return URL) với ngân hàng gọi báo ting-ting (IPN)",
+  "Nắm 5 chốt chặn an toàn thanh toán và cách CopyPro kiểm soát chi phí AI theo token + multi-provider fallback",
+  "Phân biệt Prompt Engineering với Fine-tuning và cách sửa đầu ra AI lỗi định dạng/dấu tiếng Việt"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Return URL**",
+     "Trang cổng thanh toán **đưa trình duyệt khách quay về** sau khi trả tiền (chỉ để hiển thị, khách có thể tắt tab)",
+     "VNPay & ZaloPay"
+    ],
+    [
+     "**IPN / Callback**",
+     "**Máy chủ cổng thanh toán gọi thẳng máy chủ bạn** báo \"đơn này trả tiền thật rồi\" (nguồn xác nhận chính thức)",
+     "ZaloPay callback, VNPay IPN"
+    ],
+    [
+     "**HMAC**",
+     "Chữ ký tạo bằng cách băm dữ liệu trộn chung **khóa bí mật** → kẻ xấu sửa 1 số tiền là chữ ký lệch ngay",
+     "HMAC-SHA512 (VNPay), HMAC-SHA256 (ZaloPay)"
+    ],
+    [
+     "**timingSafeEqual**",
+     "So sánh 2 chữ ký luôn tốn **thời gian bằng nhau**, chống kẻ xấu đo mili-giây để đoán dần từng chữ",
+     "Kiểm chữ ký cả 2 dự án"
+    ],
+    [
+     "**Idempotent**",
+     "Gọi lại 2–3 lần vẫn cho **cùng 1 kết quả**, không cộng thêm gói hay xác nhận đơn 2 lần",
+     "Xử lý callback thanh toán gửi lặp"
+    ],
+    [
+     "**Token & Quota**",
+     "Đơn vị AI tính tiền theo chữ đầu vào + đầu ra; CopyPro quy **1.000 token = 1 đơn vị quota**",
+     "`UsageLog` & `billingService` CopyPro"
+    ],
+    [
+     "**System Instruction**",
+     "Lời dặn ngầm đặt vai trò & luật viết cho AI (khách không thấy)",
+     "`systemInstruction` Gemini / Template"
+    ],
+    [
+     "**Temperature**",
+     "Nút vặn **độ sáng tạo** của AI (thấp = nghiêm túc ổn định; cao = bay bổng; CopyPro để **0,75**)",
+     "`aiService.generateCopy()`"
+    ],
+    [
+     "**AbortController**",
+     "Cái đồng hồ bấm giờ: gọi API AI quá lâu thì chủ động ngắt để không treo server",
+     "Timeout từng AI provider"
+    ],
+    [
+     "**Fine-tuning**",
+     "Dạy thêm model AI bằng tập cặp ví dụ mẫu (JSONL) để nhớ giọng thương hiệu thay vì viết lại prompt mãi",
+     "Fine-tuning Studio trên Vertex AI"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Biên lai giấy vs Tin nhắn ting-ting từ ngân hàng",
+   "md": "- **Thanh toán Online:** Bạn bán tour, khách trả tiền qua ngân hàng. Nếu khách chỉ giơ **ảnh chụp biên lai trên điện thoại (Return URL)** thì dễ bị chỉnh sửa hoặc khách đóng app trước khi đưa xem! An toàn nhất là chỉ giao hàng khi chính **ngân hàng nhắn tin ting-ting thẳng vào máy bạn (IPN/Callback)** kèm **chữ ký HMAC** khớp đúng số tiền, và nếu ngân hàng gửi lại tin nhắn đó lần 2 thì bạn nhớ *\"đơn này giao rồi\"* (**Idempotent**) để không giao 2 lần!\n- **Gọi AI & Quota:** Gọi API AI giống dùng **điện theo công-tơ (Token)** chứ không phải trả trọn gói theo số lần bật công tắc. Nên CopyPro luôn xem gói khách có được bật thiết bị này không (**403**) và công-tơ còn đủ số điện không (**429**) **trước** khi gọi AI!"
+  },
+  {
+   "type": "sodo",
+   "title": "Sơ đồ Luồng Thanh toán An toàn (Return URL vs IPN)",
+   "w": 680,
+   "h": 300,
+   "groups": [
+    {
+     "x": 16,
+     "y": 20,
+     "w": 174,
+     "h": 260,
+     "tone": "fe"
+    },
+    {
+     "x": 230,
+     "y": 20,
+     "w": 224,
+     "h": 260,
+     "tone": "be"
+    },
+    {
+     "x": 492,
+     "y": 20,
+     "w": 172,
+     "h": 260,
+     "tone": "ext"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 30,
+     "y": 62,
+     "w": 146,
+     "h": 62,
+     "title": "1. Khách bấm Mua",
+     "lines": [
+      "Chọn gói / đặt tour"
+     ]
+    },
+    {
+     "x": 30,
+     "y": 186,
+     "w": 146,
+     "h": 68,
+     "title": "4. Trang Return URL",
+     "lines": [
+      "Chỉ HIỂN THỊ cho khách",
+      "KHÔNG tin làm nguồn chốt"
+     ]
+    },
+    {
+     "x": 246,
+     "y": 62,
+     "w": 192,
+     "h": 68,
+     "title": "2. Tạo đơn Pending",
+     "lines": [
+      "Tự tính tiền từ DB, ký HMAC",
+      "trả link chuyển hướng"
+     ]
+    },
+    {
+     "x": 246,
+     "y": 186,
+     "w": 192,
+     "h": 74,
+     "title": "5. Chốt qua IPN/Callback",
+     "lines": [
+      "timingSafeEqual(HMAC)",
+      "khớp số tiền + Idempotent"
+     ]
+    },
+    {
+     "x": 506,
+     "y": 118,
+     "w": 144,
+     "h": 78,
+     "title": "3. VNPay / ZaloPay",
+     "lines": [
+      "Thu tiền thật từ khách",
+      "ký kết quả gửi lại"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       176,
+       93
+      ],
+      [
+       244,
+       93
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       438,
+       93
+      ],
+      [
+       504,
+       140
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       506,
+       172
+      ],
+      [
+       440,
+       223
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       506,
+       186
+      ],
+      [
+       178,
+       220
+      ]
+     ],
+     "dashed": true
+    },
+    {
+     "pts": [
+      [
+       176,
+       204
+      ],
+      [
+       244,
+       204
+      ]
+     ],
+     "dashed": true
+    }
+   ],
+   "texts": [
+    {
+     "x": 30,
+     "y": 40,
+     "t": "Trình duyệt",
+     "bold": true
+    },
+    {
+     "x": 246,
+     "y": 40,
+     "t": "Backend của bạn",
+     "bold": true
+    },
+    {
+     "x": 506,
+     "y": 40,
+     "t": "Cổng thanh toán",
+     "bold": true
+    },
+    {
+     "x": 470,
+     "y": 212,
+     "t": "IPN (chốt)",
+     "anchor": "middle"
+    },
+    {
+     "x": 210,
+     "y": 232,
+     "t": "Return URL",
+     "anchor": "middle"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "title": "1. Năm chốt chặn bảo mật Thanh toán & SaaS Billing (CopyPro)",
+   "md": "1. **Tự tính lại tiền từ DB:** không tin giá client gửi lên.\n2. **Ký & kiểm HMAC:** VNPay dùng **HMAC-SHA512** (1 khóa, số tiền nhân 100); ZaloPay dùng **HMAC-SHA256** (`key1` tạo đơn, `key2` kiểm callback).\n3. **So bằng `crypto.timingSafeEqual`:** so `===` dừng ngay ở ký tự khác đầu tiên (lộ thời gian); `timingSafeEqual` duyệt đủ mọi byte cùng thời gian (nhớ kiểm độ dài 2 Buffer bằng nhau trước).\n4. **Đối chiếu số tiền, trạng thái & chủ sở hữu:** chữ ký đúng + đúng số tiền hóa đơn DB + đơn đang `pending`.\n5. **Idempotent:** đơn đã `paid` mà nhận callback lặp lại thì trả thành công ngay, không kích hoạt lần hai.\n\n**Mô hình SaaS Billing (CopyPro):** tách rõ `Plan` (giá, model được dùng, hạn mức), `Subscription` (chu kỳ tháng/năm), `Payment` (hóa đơn có `invoiceNo` duy nhất). Mua lại gói đang dùng trả **409**. Hỗ trợ VNPay, ZaloPay, VietQR."
+  },
+  {
+   "type": "text",
+   "title": "2. Gọi API LLM, Kiểm soát Chi phí & Multi-provider Fallback (CopyPro)",
+   "md": "- **3 thành phần của 1 lần gọi AI:** `systemInstruction` (vai trò, luật định dạng), prompt người dùng (brief + loại bài + số phiên bản), và tham số (`temperature: 0.75` sáng tạo vừa phải, `maxOutputTokens` chặn độ dài & chi phí).\n- **Kiểm soát chi phí theo Token:** mỗi lần sinh bài ghi `totalTokens` vào `UsageLog` → quy thành **quota (1 đơn vị / 1.000 token, tối thiểu 1)** → kiểm 3 khung (tháng / 7 ngày / 5 giờ) trước khi gọi AI, vượt trả **429**, model ngoài gói trả **403**. Xong việc frontend invalidate billing để số quota cập nhật ngay.\n- **Trừu tượng hóa đa nhà cung cấp (`aiService.generateCopy`):** bọc mọi nhà cung cấp (Gemini, Groq, OpenRouter, OpenAI, Vertex AI) sau 1 hàm chung và gắn timeout bằng **`AbortController`**:\n  - Model thường hỏng hết provider → trả nội dung mẫu cục bộ (`fallback`) để UI vẫn hoạt động.\n  - Model fine-tune / Vertex chỉ định rõ → bật `requireProviderSuccess`, lỗi thì trả **502/503** chứ không đánh tráo model khác."
+  },
+  {
+   "type": "table",
+   "title": "3. Prompt Engineering vs Fine-tuning & Kiểm soát đầu ra AI",
+   "head": [
+    "So sánh",
+    "Prompt Engineering / Template",
+    "Fine-tuning (Vertex AI)"
+   ],
+   "rows": [
+    [
+     "**Chi phí & tốc độ**",
+     "Rẻ, sửa câu chữ ăn ngay",
+     "Tốn thời gian & tiền train; cần ≥ 10 cặp dữ liệu sạch dạng JSONL"
+    ],
+    [
+     "**Khi nào chọn?**",
+     "Đổi yêu cầu liên tục, cần theo khuôn chung",
+     "Thương hiệu muốn AI thấm giọng viết riêng dùng lặp đi lặp lại"
+    ],
+    [
+     "**Trong CopyPro**",
+     "Bọc brief bằng `systemPrompt` của Template",
+     "Kiểm dataset → upload GCS (Google ADC) → chạy job Vertex AI (Gemini & Llama/Qwen) → promote vào `FineTunedModel`"
+    ]
+   ],
+   "note": "**Sửa đầu ra AI lỗi:** đầu ra AI đôi khi thiếu số phiên bản hoặc lỗi dấu tiếng Việt (nhất là endpoint Llama fine-tune). CopyPro chạy `cleanProviderOutput()` và phát hiện dấu tiếng Việt hỏng thì nhờ Gemini sửa lại 1 lượt; ở giao diện luôn render markdown an toàn."
+  },
+  {
+   "type": "example",
+   "title": "4. Code timingSafeEqual & AbortController timeout",
+   "lang": "js",
+   "run": false,
+   "code": "const crypto = require('crypto');\n\n// 1. So chữ ký HMAC an toàn về thời gian (chống timing attack)\nfunction verifySignature(expectedHex, receivedHex) {\n  const a = Buffer.from(String(expectedHex || ''), 'utf8');\n  const b = Buffer.from(String(receivedHex || ''), 'utf8');\n  if (a.length !== b.length) return false; // bắt buộc cùng độ dài\n  return crypto.timingSafeEqual(a, b);\n}\n\n// 2. Gọi API AI có timeout bằng AbortController để không treo server\nasync function callProvider(url, body, timeoutMs = 20000) {\n  const controller = new AbortController();\n  const timer = setTimeout(() => controller.abort(), timeoutMs);\n  try {\n    const res = await fetch(url, { method: 'POST', body: JSON.stringify(body), signal: controller.signal });\n    return await res.json();\n  } finally {\n    clearTimeout(timer);\n  }\n}"
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Làm sao thanh toán không bị giả mạo và gọi AI không bị cháy chi phí?",
+   "en": "For payments, I calculate totals on the server, sign requests with HMAC, and confirm orders only after verifying the callback signature with crypto.timingSafeEqual, checking the amount, and keeping the handler idempotent against duplicate retries. For AI cost control, CopyPro checks the user plan and token-based quota across three time windows before calling any model, puts AbortController timeouts on every provider call, and records totalTokens in UsageLog.",
+   "vi": "Về thanh toán, em luôn tính tiền ở server, ký HMAC, và chỉ chốt đơn sau khi kiểm chữ ký callback bằng crypto.timingSafeEqual, khớp số tiền và đảm bảo idempotent để callback lặp không cộng 2 lần. Về chi phí AI, CopyPro kiểm gói và hạn mức quota theo token trên 3 khung thời gian trước khi gọi model, đặt timeout bằng AbortController cho mỗi lần gọi provider và lưu totalTokens vào UsageLog."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Dùng `===` so chữ ký HMAC:** nhớ giải thích timing attack và `crypto.timingSafeEqual`.\n- **Trung thực về danh sách model CopyPro:** OpenAI chỉ chạy khi có `OPENAI_API_KEY`; trong cấu hình dự phòng, các tên model được ánh xạ sang Gemini/Groq, và cuối tháng 10 đã gỡ các model miễn phí bị nhà cung cấp ngừng hỗ trợ."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Vì sao khi so sánh chữ ký HMAC từ VNPay/ZaloPay nên dùng `crypto.timingSafeEqual` thay vì toán tử `===`?",
+   "options": [
+    "Vì === không so sánh được chuỗi hex",
+    "Vì === dừng ở ký tự khác đầu tiên nên có thể bị đo thời gian để đoán dần chữ ký (timing attack)",
+    "Vì timingSafeEqual tự tính luôn mã băm SHA-512",
+    "Vì timingSafeEqual không cần 2 buffer cùng độ dài"
+   ],
+   "answer": 1,
+   "explain": "timingSafeEqual luôn duyệt đủ mọi byte với thời gian hằng định, tránh rò rỉ thông tin qua thời gian phản hồi."
+  },
+  {
+   "q": "Nếu ZaloPay gửi callback thanh toán thành công 2 lần cho cùng một đơn hàng do mạng chập chờn, backend cần xử lý thế nào?",
+   "options": [
+    "Cộng thêm 1 tháng sử dụng nữa cho khách",
+    "Trả lỗi 500 ở lần thứ hai",
+    "Kiểm thấy đơn đã ở trạng thái \"paid\" thì trả thành công ngay, không cộng lại gói hay gửi thông báo lần 2 (idempotent)",
+    "Hủy đơn hàng để khách trả lại từ đầu"
+   ],
+   "answer": 2,
+   "explain": "Callback thanh toán bắt buộc phải idempotent để việc gọi lặp không tạo tác dụng phụ lặp lại."
+  },
+  {
+   "q": "Tham số `temperature` khi gọi API LLM điều khiển điều gì?",
+   "options": [
+    "Tốc độ mạng khi gọi API",
+    "Độ ngẫu nhiên / sáng tạo của câu chữ đầu ra (thấp thì ổn định, cao thì đa dạng hơn)",
+    "Số tiền tối đa được phép tiêu",
+    "Số lượng ví dụ cần để fine-tune"
+   ],
+   "answer": 1,
+   "explain": "CopyPro đặt temperature khoảng 0,75 để bài quảng cáo đa dạng, tự nhiên mà không bị lan man."
+  },
+  {
+   "q": "Trong CopyPro, nếu người dùng chỉ định dùng một model đã fine-tune trên Vertex AI nhưng nhà cung cấp đó đang lỗi, hệ thống nên làm gì?",
+   "options": [
+    "Âm thầm đổi sang model khác mà không báo để người dùng tưởng là model fine-tune viết",
+    "Báo lỗi (502/503) rõ ràng vì người dùng yêu cầu đúng model fine-tune đó",
+    "Trừ gấp đôi quota của người dùng",
+    "Tự động chạy lại job fine-tune mới"
+   ],
+   "answer": 1,
+   "explain": "Với model fine-tune chỉ định rõ, CopyPro bật requireProviderSuccess để báo lỗi minh bạch thay vì trả bài giả từ model khác."
+  },
+  {
+   "q": "Điểm khác nhau cốt lõi giữa Prompt Engineering (Template) và Fine-tuning là gì?",
+   "options": [
+    "Prompt Engineering gửi hướng dẫn/ví dụ trong mỗi lần gọi (nhanh, rẻ); Fine-tuning huấn luyện lại trọng số model trên tập ví dụ để giữ giọng văn nhất quán lâu dài",
+    "Fine-tuning miễn phí còn Prompt Engineering tốn tiền thuê GPU",
+    "Prompt Engineering chỉ dùng được cho tiếng Anh",
+    "Hai khái niệm hoàn toàn giống nhau"
+   ],
+   "answer": 0,
+   "explain": "Luôn thử Prompt Engineering trước; chỉ Fine-tune khi cần giọng văn/định dạng đặc thù lặp lại ổn định và có sẵn dữ liệu sạch."
+  }
+ ],
+ "cards": [
+  "cvt-pay-flow",
+  "cvt-pay-hmac",
+  "cvt-pay-timing-safe",
+  "cvt-pay-idempotency",
+  "cvt-pay-amount-checks",
+  "cvt-pay-saas-billing",
+  "cvt-ai-llm-basics",
+  "cvt-ai-provider-abstraction",
+  "cvt-ai-timeouts-failures",
+  "cvt-ai-tokens-cost",
+  "cvt-ai-prompt-engineering",
+  "cvt-ai-fine-tuning",
+  "cvt-ai-output-quality"
+ ],
+ "sources": [
+  "https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b",
+  "https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html",
+  "https://docs.zalopay.vn/v2/general/overview.html",
+  "https://ai.google.dev/gemini-api/docs/tokens",
+  "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-use-supervised-tuning"
+ ]
+}

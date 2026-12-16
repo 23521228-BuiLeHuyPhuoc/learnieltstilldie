@@ -1,0 +1,199 @@
+{
+ "id": "cv-nextjs",
+ "part": "cv-fe",
+ "title": "Next.js 14 (App Router): Server vs Client Components, SSR/SSG/ISR, Layout, Env & Migration",
+ "minutes": 30,
+ "hook": "React là bộ linh kiện, còn Next.js 14 là khung xe lắp sẵn cho frontend CopyPro. Đọc bảng từ điển đầu bài trước để mấy chữ App Router, Server Component, SSG, ISR, Hydration, CLS thành chuyện nhỏ nha!",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: App Router, Server vs Client Component (\"use client\"), Hydration, SSG / ISR / SSR / CSR, Prefetch, NEXT_PUBLIC_, CLS, Adapter Migration",
+  "Hình dung dễ hiểu sự khác nhau giữa \"bếp nấu sẵn\" (Server Component) và \"trộn tại bàn\" (Client Component)",
+  "Nắm cách tổ chức app/layout.tsx + app/providers.tsx, điều hướng next/navigation và cách CopyPro di cư dần từ React Router"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong CopyPro?"
+   ],
+   "rows": [
+    [
+     "**App Router (`app/`)**",
+     "Cách chia trang theo thư mục: mỗi thư mục trong `app/` là 1 đường dẫn URL",
+     "`app/generate`, `app/blog/[slug]`, `app/admin`"
+    ],
+    [
+     "**Server Component**",
+     "Component **mặc định**, chỉ chạy ở server và không gửi JS xuống trình duyệt (không dùng được `useState/onClick`)",
+     "`app/layout.tsx` xuất `metadata` SEO"
+    ],
+    [
+     "**Client Component (`\"use client\"`)**",
+     "Component có gắn tương tác (`useState`, `useEffect`, `onClick`, React Query, `localStorage`)",
+     "`app/providers.tsx` & các màn hình tương tác"
+    ],
+    [
+     "**Hydration**",
+     "Quá trình trình duyệt gắn lại sự kiện JS lên khung HTML mà server gửi xuống",
+     "Xảy ra với mọi Client Component"
+    ],
+    [
+     "**SSG / ISR / SSR / CSR**",
+     "**SSG** dựng 1 lần lúc build · **ISR** tự dựng lại định kỳ · **SSR** dựng mỗi lượt mở · **CSR** trình duyệt tự tải dữ liệu",
+     "Blog hợp SSG/ISR; Dashboard CopyPro dùng CSR"
+    ],
+    [
+     "**Prefetch (`<Link>`)**",
+     "Tải ngầm trang đích trước khi bạn bấm vào để chuyển trang mượt tức thì",
+     "Các link điều hướng CopyPro"
+    ],
+    [
+     "**`NEXT_PUBLIC_`**",
+     "Tiền tố đánh dấu biến môi trường **công khai** được nhúng vào JS gửi cho trình duyệt (CẤM dùng cho API key bí mật!)",
+     "`NEXT_PUBLIC_API_BASE_URL`"
+    ],
+    [
+     "**CLS (Layout Shift)**",
+     "Lỗi trang web đang đọc bị nhảy giật xuống khi ảnh tải chậm xong (`next/image` chống lỗi này)",
+     "Hiển thị ảnh trên landing/blog"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Món bếp nấu sẵn (Server) vs Món tự trộn tại bàn (Client)",
+   "md": "- **Server Component (Mặc định):** Giống **phở bếp nấu sẵn** bưng ra bàn — khách ăn ngay, bàn nhẹ tênh không cần mang theo bếp gas hay nồi niêu (**không gửi JS nặng xuống trình duyệt**), rất nhanh và Google đọc SEO cực thích!\n- **Client Component (`\"use client\"`):** Giống **nồi lẩu tự nhúng tại bàn** — cần có nút bấm vặn lửa, gõ chữ, lưu trạng thái (**`useState`, `onClick`, TanStack Query, React Hook Form**). Vì CopyPro là ứng dụng làm việc tương tác nặng, nên các màn hình thao tác dùng `\"use client\"`, còn khung gốc `app/layout.tsx` vẫn giữ là Server Component để lo SEO Metadata!\n- **Bí quyết tách `providers.tsx`:** gom mọi Context Provider (`QueryClientProvider`, `AuthProvider`, `Toaster`) sang file `app/providers.tsx` có `\"use client\"`, rồi nhúng vào `app/layout.tsx`."
+  },
+  {
+   "type": "text",
+   "title": "1. Quy ước thư mục App Router & Điều hướng (next/navigation)",
+   "md": "- Trong `app/`: `page.tsx` (trang thật), `layout.tsx` (khung chung giữ nguyên khi đổi trang), `loading.tsx` (màn hình chờ), `error.tsx` (bắt lỗi nhánh đó), `[slug]` (tham số động như `app/blog/[slug]/page.tsx`).\n- Điều hướng dùng `<Link>` và các hook `useRouter`, `usePathname`, `useSearchParams` import từ **`next/navigation`** (đừng nhầm với `next/router` của bản cũ!).\n- Chuyển hướng cố định đặt trong `next.config`: CopyPro redirect `/generator → /generate` và `/history → /contents`.\n- **Di cư dần từ React Router (điểm cộng phỏng vấn):** thay vì đập bỏ viết lại hết, `next.config` đặt alias `\"react-router-dom\"` trỏ tới lớp tương thích `src/lib/next-router-compat.tsx` bọc quanh router Next.js để chuyển dần từng trang mà app không bị đứt gãy."
+  },
+  {
+   "type": "table",
+   "title": "2. Khi nào chọn SSG, ISR, SSR hay CSR?",
+   "head": [
+    "Chế độ",
+    "Dựng HTML lúc nào?",
+    "Hợp loại trang nào?"
+   ],
+   "rows": [
+    [
+     "**SSG**",
+     "1 lần lúc **build**",
+     "Trang giới thiệu, tài liệu ít đổi — tải nhanh nhất, SEO tối đa"
+    ],
+    [
+     "**ISR**",
+     "Lúc build + tự dựng lại ngầm sau mỗi khoảng thời gian",
+     "Trang blog, tin tức cập nhật theo giờ/ngày"
+    ],
+    [
+     "**SSR**",
+     "Dựng lại ở **mỗi request**",
+     "Trang cần SEO và dữ liệu thay đổi từng giây"
+    ],
+    [
+     "**CSR**",
+     "Trình duyệt tải khung rồi gọi API (TanStack Query)",
+     "Trang cá nhân, dashboard, Generate/Admin sau đăng nhập (CopyPro đang dùng)"
+    ]
+   ],
+   "note": "**Tối ưu ảnh & SEO:** `next/image` tự đổi cỡ ảnh theo màn hình, lazy-load và giữ sẵn khung chống giật (CLS). Xuất `export const metadata` hoặc `generateMetadata` ở Server Component để đặt `title, description, Open Graph`."
+  },
+  {
+   "type": "example",
+   "title": "3. Tách Providers (\"use client\") khỏi Root Layout (Server Component)",
+   "lang": "tsx",
+   "run": false,
+   "code": "// app/providers.tsx — Client Component gom mọi Context Provider\n'use client';\nexport function Providers({ children }: { children: React.ReactNode }) {\n  return (\n    <QueryClientProvider client={queryClient}>\n      <AuthProvider>\n        <MaintenanceGate>{children}</MaintenanceGate>\n        <Toaster />\n      </AuthProvider>\n    </QueryClientProvider>\n  );\n}\n\n// app/layout.tsx — giữ là Server Component để xuất Metadata SEO!\nexport const metadata = { title: 'CopyPro · AI Copywriting Platform' };\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return <html lang=\"vi\"><body><Providers>{children}</Providers></body></html>;\n}"
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: CopyPro có API riêng ở Express và nhiều trang \"use client\", vậy dùng Next.js để làm gì?",
+   "en": "Next.js gives me file-based routing with the App Router, shared layouts separating customer and admin areas, built-in redirects, image optimization, and SEO metadata for public pages like the landing page and blog. Interactive workspace pages use \"use client\" because they rely on TanStack Query, React Hook Form, and browser state while talking to my separate Express backend—which keeps AI keys, payment webhooks, and Python fine-tuning scripts cleanly on the API server.",
+   "vi": "Next.js cho em định tuyến theo thư mục bằng App Router, layout dùng chung tách khu khách với khu admin, redirect cấu hình sẵn, tối ưu ảnh và SEO metadata cho các trang công khai như landing page và blog. Các trang thao tác dùng \"use client\" vì cần TanStack Query, React Hook Form và gọi sang backend Express riêng—cách tách này giúp backend xử lý API key AI, webhook thanh toán và script Python fine-tune gọn gàng hơn."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Tưởng thêm `\"use client\"` thì không chạy trên server chút nào:** Client Component vẫn được Next.js pre-render HTML lần đầu ở server → gọi `window` hoặc `localStorage` trực tiếp ngoài `useEffect` vẫn có thể lỗi `window is not defined`.\n- **Quên quy tắc `NEXT_PUBLIC_`:** Mọi biến có `NEXT_PUBLIC_` đều bị công khai trong mã JS tải về máy khách."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Trong Next.js App Router, nếu một component KHÔNG ghi `\"use client\"` ở dòng đầu thì nó là gì?",
+   "options": [
+    "Client Component mặc định",
+    "Server Component mặc định (không dùng được useState, useEffect hay onClick)",
+    "API Route Handler",
+    "Báo lỗi biên dịch ngay lập tức"
+   ],
+   "answer": 1,
+   "explain": "Trong App Router, mọi component mặc định là Server Component; chỉ thêm \"use client\" khi cần tương tác/hook phía trình duyệt."
+  },
+  {
+   "q": "Vì sao bạn KHÔNG bao giờ được đặt tên biến môi trường là `NEXT_PUBLIC_GEMINI_API_KEY`?",
+   "options": [
+    "Vì Next.js chỉ cho phép 1 biến NEXT_PUBLIC_",
+    "Vì mọi biến có tiền tố NEXT_PUBLIC_ đều bị nhúng công khai vào gói JS tải về trình duyệt, ai mở DevTools cũng lấy được key",
+    "Vì biến NEXT_PUBLIC_ không đọc được trong Client Component",
+    "Vì Vercel không hỗ trợ biến có dấu gạch dưới"
+   ],
+   "answer": 1,
+   "explain": "NEXT_PUBLIC_ dành cho cấu hình công khai (như URL API); khóa bí mật chỉ được để ở server."
+  },
+  {
+   "q": "Vì sao CopyPro tách `QueryClientProvider` và `AuthProvider` sang file `app/providers.tsx` (\"use client\") rồi mới nhúng vào `app/layout.tsx`?",
+   "options": [
+    "Vì layout.tsx không nhận children",
+    "Vì Context Provider bắt buộc chạy ở client, tách ra giúp layout.tsx vẫn là Server Component để xuất Metadata SEO",
+    "Để không phải cài TanStack Query",
+    "Vì Express yêu cầu như vậy"
+   ],
+   "answer": 1,
+   "explain": "Đây là pattern chuẩn của App Router để giữ Root Layout là Server Component."
+  },
+  {
+   "q": "Giữa SSG, ISR, SSR và CSR, trang dashboard cá nhân sau đăng nhập (dữ liệu riêng của từng người, không cần Google index) hợp kiểu nào nhất?",
+   "options": [
+    "SSG",
+    "ISR",
+    "CSR (lấy dữ liệu ở client qua TanStack Query kèm cookie)",
+    "Static HTML thuần không JS"
+   ],
+   "answer": 2,
+   "explain": "Dashboard cá nhân không cần SEO và dữ liệu riêng theo user nên dùng CSR với TanStack Query vừa mượt vừa dễ cache."
+  },
+  {
+   "q": "Khi dùng App Router (`app/`), `useRouter` và `usePathname` phải import từ gói nào?",
+   "options": [
+    "next/router",
+    "next/navigation",
+    "react-router-dom",
+    "next/link"
+   ],
+   "answer": 1,
+   "explain": "next/router là của Pages Router cũ; App Router dùng next/navigation."
+  }
+ ],
+ "cards": [
+  "cvt-next-why",
+  "cvt-next-app-router",
+  "cvt-next-server-client",
+  "cvt-next-rendering",
+  "cvt-next-navigation",
+  "cvt-next-env",
+  "cvt-next-providers-layout",
+  "cvt-next-data-fetching",
+  "cvt-next-migration",
+  "cvt-next-image-seo"
+ ],
+ "sources": [
+  "https://nextjs.org/docs/app",
+  "https://nextjs.org/docs/app/building-your-application/rendering/server-components",
+  "https://nextjs.org/docs/app/building-your-application/configuring/environment-variables"
+ ]
+}

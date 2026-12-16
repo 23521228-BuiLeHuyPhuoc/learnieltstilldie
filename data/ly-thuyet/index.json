@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-12-11",
+ "builtAt": "2026-12-12",
  "parts": [
   {
    "id": "core",
@@ -30,6 +30,16 @@
    "id": "du-an",
    "title": "Phần 6 · Dự án trong CV",
    "desc": "Travel Booking, CopyPro và kỳ thực tập AIPOWER: dự án để làm gì, sơ đồ kiến trúc toàn hệ thống, các luồng chính, câu hỏi hay gặp và cách trả lời dễ hiểu. Hai bài \"Lý thuyết xoáy\" giảng từng thuật ngữ ghi trong CV."
+  },
+  {
+   "id": "cv-be",
+   "title": "Phần 7 · Backend, Bảo mật, Database & Tích hợp (2 dự án CV)",
+   "desc": "Giải thích dễ hiểu từng công nghệ và thư viện phía server của Travel Booking & CopyPro: JWT, HttpOnly cookie, bcrypt, OTP, RBAC, Node.js, Express, Helmet/CORS/Rate-limit, Joi, MongoDB/Mongoose, Multer/Cloudinary, pdf-parse/mammoth, Nodemailer, Pug SSR, LRU Cache, Vercel, Git, VNPay/ZaloPay và AI/LLM."
+  },
+  {
+   "id": "cv-fe",
+   "title": "Phần 8 · Frontend & Ngôn ngữ (CopyPro & Travel Booking)",
+   "desc": "Giải thích thực chiến toàn bộ thư viện và ngôn ngữ phía giao diện: TanStack Query, Zustand, Axios, React Hook Form, Next.js 14 App Router, React, TypeScript, JavaScript, HTML/CSS, Tailwind v4, shadcn/Radix và daisyUI."
   }
  ],
  "lessons": [
@@ -655,7 +665,7 @@
     "cv-p1-improvements"
    ],
    "quiz": 6,
-   "sections": 18,
+   "sections": 19,
    "examples": 0
   },
   {
@@ -673,7 +683,12 @@
     "cv-p1-jwt-cookie-auth",
     "cv-p1-rbac-permissions",
     "cv-p1-vnpay-flow",
-    "cv-p1-zalopay-flow"
+    "cv-p1-zalopay-flow",
+    "cvt-rec-cb-vs-cf",
+    "cvt-rec-cosine",
+    "cvt-rec-matrix-factorization",
+    "cvt-rec-cold-start",
+    "cvt-rec-evaluation"
    ],
    "quiz": 6,
    "sections": 30,
@@ -700,7 +715,7 @@
     "cv-cp-challenges-improvements"
    ],
    "quiz": 6,
-   "sections": 16,
+   "sections": 17,
    "examples": 0
   },
   {
@@ -733,6 +748,353 @@
    ],
    "quiz": 6,
    "sections": 17,
+   "examples": 0
+  },
+  {
+   "id": "cv-node",
+   "part": "cv-be",
+   "title": "Node.js nền tảng: Event Loop, CPU-bound, Buffer/Stream, .env & Graceful Shutdown",
+   "minutes": 25,
+   "hook": "Cả Travel Booking lẫn CopyPro đều chạy backend trên Node.js. Trước khi học Express hay JWT, mình cần hiểu server Node.js chạy thế nào để biết vì sao nó phục vụ được nhiều người cùng lúc và khi nào nó bị đơ.",
+   "cards": [
+    "cvt-node-what",
+    "cvt-node-cpu-bound",
+    "cvt-node-npm",
+    "cvt-node-env-config",
+    "cvt-node-graceful-shutdown",
+    "cvt-node-streams-buffers",
+    "cvt-node-vs-browser",
+    "cvt-node-async-patterns"
+   ],
+   "quiz": 5,
+   "sections": 9,
+   "examples": 0
+  },
+  {
+   "id": "cv-express",
+   "part": "cv-be",
+   "title": "Express.js & Bảo vệ API: Middleware, Router, Error Handler, Helmet, CORS, Rate-limit",
+   "minutes": 30,
+   "hook": "Hiểu Node.js rồi, giờ tới Express — bộ khung nhận request và trả phản hồi của cả 2 dự án. Nắm chắc bài này (nhất là Middleware, CORS và Cookie) rồi qua bài JWT/SameSite phía sau sẽ thông suốt cực nhanh!",
+   "cards": [
+    "cvt-express-middleware",
+    "cvt-express-routing",
+    "cvt-express-error-handling",
+    "cvt-express-async-handler",
+    "cvt-express-helmet-cors",
+    "cvt-express-rate-limit",
+    "cvt-express-rest-status",
+    "cvt-express-body-parsing",
+    "cvt-express-session-flash",
+    "cvt-express-mvc"
+   ],
+   "quiz": 5,
+   "sections": 10,
+   "examples": 0
+  },
+  {
+   "id": "cv-joi",
+   "part": "cv-be",
+   "title": "Joi & Kiểm tra dữ liệu: Validate ở Server, stripUnknown, Mass Assignment & so với Mongoose",
+   "minutes": 20,
+   "hook": "Trước khi cho dữ liệu của khách đi vào bước đăng nhập hay lưu Database, cần có một anh bảo vệ kiểm tra từng món hàng gửi lên. Bài này giải thích Joi hoạt động thế nào và chặn lỗ hổng nhồi lén dữ liệu (Mass Assignment) ra sao.",
+   "cards": [
+    "cvt-joi-why-server",
+    "cvt-joi-schema",
+    "cvt-joi-middleware",
+    "cvt-joi-mass-assignment",
+    "cvt-joi-vs-mongoose"
+   ],
+   "quiz": 4,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-auth",
+   "part": "cv-be",
+   "title": "Xác thực & Bảo mật: JWT, Cookie HttpOnly, SameSite, bcrypt, OTP, RBAC, XSS/CSRF",
+   "minutes": 35,
+   "hook": "Bài này có rất nhiều chữ tiếng Anh dễ làm rối (JWT, Cookie, HttpOnly, SameSite, lax, strict, XSS, CSRF, bcrypt, RBAC…). Mình đọc bảng từ điển ở ngay đầu trước cho quen mặt từng chữ, rồi xem hình minh họa đời thường, xong mới đi vào chi tiết từng phần nha!",
+   "cards": [
+    "cvt-auth-authn-authz",
+    "cvt-auth-jwt",
+    "cvt-auth-token-storage",
+    "cvt-auth-cookie-flags",
+    "cvt-auth-bcrypt",
+    "cvt-auth-otp",
+    "cvt-auth-rbac",
+    "cvt-auth-session-vs-jwt",
+    "cvt-auth-common-attacks",
+    "cvt-auth-open-redirect"
+   ],
+   "quiz": 5,
+   "sections": 10,
+   "examples": 0
+  },
+  {
+   "id": "cv-mongo",
+   "part": "cv-be",
+   "title": "MongoDB & Mongoose: Embed/Ref, Index, Populate N+1, Aggregation, Atomic $inc & Transaction",
+   "minutes": 35,
+   "hook": "Cả hai dự án đều dùng MongoDB + Mongoose. Trước khi đi vào lệnh `$inc`, `aggregate` hay lỗi N+1, đọc bảng từ điển ở dưới để hiểu mặt chữ từng khái niệm đã nha!",
+   "cards": [
+    "cvt-mongo-vs-sql",
+    "cvt-mongo-embed-reference",
+    "cvt-mongo-mongoose-basics",
+    "cvt-mongo-indexes",
+    "cvt-mongo-special-indexes",
+    "cvt-mongo-populate",
+    "cvt-mongo-aggregation",
+    "cvt-mongo-atomic-update",
+    "cvt-mongo-transactions",
+    "cvt-mongo-soft-delete",
+    "cvt-mongo-pagination",
+    "cvt-mongo-slug"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-file-mail",
+   "part": "cv-be",
+   "title": "Upload File, Đọc PDF/DOCX & Gửi Email: Multer, Cloudinary, pdf-parse, mammoth, Nodemailer",
+   "minutes": 25,
+   "hook": "Upload ảnh tour ở Travel Booking, nạp file PDF/DOCX kiểm đạo văn ở CopyPro, và gửi mã OTP qua email — đọc nhanh bảng từ điển trước rồi đi qua từng bước rất dễ hiểu!",
+   "cards": [
+    "cvt-upload-multer",
+    "cvt-upload-storage-choice",
+    "cvt-upload-validation",
+    "cvt-upload-cloudinary",
+    "cvt-upload-parse-docs",
+    "cvt-mail-nodemailer",
+    "cvt-mail-gmail-smtp",
+    "cvt-mail-async-failure",
+    "cvt-mail-templates"
+   ],
+   "quiz": 4,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-ssr-cache-deploy",
+   "part": "cv-be",
+   "title": "Pug SSR, Cache (LRU/HTTP), Deploy Vercel Serverless & Git Workflow",
+   "minutes": 30,
+   "hook": "Bốn mảnh ghép hạ tầng rất hay bị hỏi trong vòng kỹ thuật: Travel Booking dựng HTML bằng Pug và cache gợi ý kiểu LRU thế nào, chạy serverless trên Vercel có bẫy gì, và quy trình Git làm việc nhóm ra sao?",
+   "cards": [
+    "cvt-pug-basics",
+    "cvt-pug-ssr-vs-spa",
+    "cvt-pug-locals",
+    "cvt-pug-progressive",
+    "cvt-cache-basics",
+    "cvt-cache-lru",
+    "cvt-cache-invalidation",
+    "cvt-cache-http-cache",
+    "cvt-deploy-vercel",
+    "cvt-deploy-secrets",
+    "cvt-deploy-logging-monitoring",
+    "cvt-git-basics",
+    "cvt-git-merge-rebase",
+    "cvt-git-conflicts",
+    "cvt-git-pull-request",
+    "cvt-git-commit-messages",
+    "cvt-git-undo",
+    "cvt-git-workflow"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-pay-ai",
+   "part": "cv-be",
+   "title": "Thanh toán Online (VNPay/ZaloPay/HMAC) & Tích hợp AI/LLM (Quota, Fallback, Fine-tune)",
+   "minutes": 35,
+   "hook": "Bài cuối của Phần Backend gom 2 tính năng ăn điểm nhất trong CV: Thanh toán online có chữ ký chống giả (cả 2 dự án) và Tích hợp nhiều AI + Fine-tune trên Vertex AI (CopyPro). Đọc bảng từ điển đầu bài trước cho mượt nha!",
+   "cards": [
+    "cvt-pay-flow",
+    "cvt-pay-hmac",
+    "cvt-pay-timing-safe",
+    "cvt-pay-idempotency",
+    "cvt-pay-amount-checks",
+    "cvt-pay-saas-billing",
+    "cvt-ai-llm-basics",
+    "cvt-ai-provider-abstraction",
+    "cvt-ai-timeouts-failures",
+    "cvt-ai-tokens-cost",
+    "cvt-ai-prompt-engineering",
+    "cvt-ai-fine-tuning",
+    "cvt-ai-output-quality"
+   ],
+   "quiz": 5,
+   "sections": 9,
+   "examples": 0
+  },
+  {
+   "id": "cv-js",
+   "part": "cv-fe",
+   "title": "JavaScript cốt lõi: Closure, Event Loop, Promise/async-await, this, Spread & Debounce/Throttle",
+   "minutes": 30,
+   "hook": "Bắt đầu Phần Frontend từ đúng gốc rễ JavaScript. Đọc bảng từ điển ở đầu bài để quen mặt mấy chữ hay bị hỏi xoáy như Hoisting, Closure, Microtask, Shallow Copy, Debounce, Throttle trước nha!",
+   "cards": [
+    "cvt-js-var-let-const",
+    "cvt-js-closure",
+    "cvt-js-this",
+    "cvt-js-equality-types",
+    "cvt-js-event-loop",
+    "cvt-js-promise-async",
+    "cvt-js-array-methods",
+    "cvt-js-destructuring-spread",
+    "cvt-js-prototype-class",
+    "cvt-js-modules",
+    "cvt-js-debounce-throttle",
+    "cvt-js-error-handling"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-ts",
+   "part": "cv-fe",
+   "title": "TypeScript thực chiến: Interface/Type, Union, any/unknown/never, Generics, Utility Types & React",
+   "minutes": 25,
+   "hook": "Biết JS rồi thì thêm lớp áo giáp kiểu dữ liệu gọi là TypeScript (dùng ở CopyPro & AIPOWER). Đọc bảng từ điển đầu bài trước để mấy chữ Union, Narrowing, Generics, Utility Types trở nên siêu bình thường!",
+   "cards": [
+    "cvt-ts-why",
+    "cvt-ts-type-vs-interface",
+    "cvt-ts-union-narrowing",
+    "cvt-ts-any-unknown-never",
+    "cvt-ts-generics",
+    "cvt-ts-utility-types",
+    "cvt-ts-optional-nullish",
+    "cvt-ts-as-const",
+    "cvt-ts-react-typing",
+    "cvt-ts-tsconfig"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 0
+  },
+  {
+   "id": "cv-ui-css",
+   "part": "cv-fe",
+   "title": "HTML/CSS, Tailwind v4, shadcn/Radix, daisyUI & Thư viện UI trong 2 dự án",
+   "minutes": 25,
+   "hook": "Trước khi vào React và Next.js, chốt gọn toàn bộ nền tảng giao diện mà cả Travel Booking (Tailwind v4 + daisyUI trên Pug) và CopyPro (Tailwind v4 + shadcn/Radix + cva + cn) đều dùng. Đọc bảng từ điển đầu bài trước cho dễ nhớ!",
+   "cards": [
+    "cvt-web-semantic",
+    "cvt-web-box-model",
+    "cvt-web-flex-grid",
+    "cvt-web-position",
+    "cvt-web-responsive",
+    "cvt-web-specificity",
+    "cvt-web-units",
+    "cvt-tw-utility-first",
+    "cvt-tw-variants",
+    "cvt-tw-v4-setup",
+    "cvt-tw-daisyui",
+    "cvt-tw-shadcn-cn",
+    "cvt-tw-other-libs"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-react",
+   "part": "cv-fe",
+   "title": "React cốt lõi: State/Props, Hooks (useState, useEffect, useRef), Keys, Re-render & Memo",
+   "minutes": 30,
+   "hook": "Đã chắc JS, TS và CSS rồi thì bước vào React rất nhẹ nhàng! Đọc bảng từ điển đầu bài để nắm rõ mấy chữ hay gặp (Props, State, Virtual DOM, Reconciliation, Batching, Cleanup, Controlled/Uncontrolled, Memo) trước khi vào chi tiết.",
+   "cards": [
+    "cvt-react-components-jsx",
+    "cvt-react-state-props",
+    "cvt-react-usestate",
+    "cvt-react-useeffect",
+    "cvt-react-keys",
+    "cvt-react-rerender-memo",
+    "cvt-react-controlled-forms",
+    "cvt-react-context",
+    "cvt-react-useref",
+    "cvt-react-custom-hooks",
+    "cvt-react-rules-of-hooks",
+    "cvt-react-render-commit"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-nextjs",
+   "part": "cv-fe",
+   "title": "Next.js 14 (App Router): Server vs Client Components, SSR/SSG/ISR, Layout, Env & Migration",
+   "minutes": 30,
+   "hook": "React là bộ linh kiện, còn Next.js 14 là khung xe lắp sẵn cho frontend CopyPro. Đọc bảng từ điển đầu bài trước để mấy chữ App Router, Server Component, SSG, ISR, Hydration, CLS thành chuyện nhỏ nha!",
+   "cards": [
+    "cvt-next-why",
+    "cvt-next-app-router",
+    "cvt-next-server-client",
+    "cvt-next-rendering",
+    "cvt-next-navigation",
+    "cvt-next-env",
+    "cvt-next-providers-layout",
+    "cvt-next-data-fetching",
+    "cvt-next-migration",
+    "cvt-next-image-seo"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-axios-rhf",
+   "part": "cv-fe",
+   "title": "Axios, React Hook Form & Kiến trúc tầng Frontend (CopyPro)",
+   "minutes": 25,
+   "hook": "Hai công cụ chạy xuyên suốt mọi màn hình CopyPro: Axios làm \"anh shipper\" gọi API Express và React Hook Form giúp gõ form không bị giật. Đọc bảng từ điển đầu bài trước cho nhẹ đầu nha!",
+   "cards": [
+    "cvt-axios-vs-fetch",
+    "cvt-axios-instance",
+    "cvt-axios-interceptors",
+    "cvt-axios-errors",
+    "cvt-axios-service-layer",
+    "cvt-rhf-why",
+    "cvt-rhf-register-submit",
+    "cvt-rhf-validation",
+    "cvt-rhf-errors-state",
+    "cvt-rhf-watch",
+    "cvt-rhf-schema"
+   ],
+   "quiz": 4,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-tq-zustand",
+   "part": "cv-fe",
+   "title": "TanStack Query & Zustand: Tách Server State vs Client State trong CopyPro",
+   "minutes": 30,
+   "hook": "Bài cuối cùng của Phần Frontend! Sau khi đã biết React, Next.js và Axios, giờ xem CopyPro quản lý dữ liệu siêu gọn bằng bộ đôi TanStack Query + Zustand thế nào. Đọc bảng từ điển đầu bài trước cho quen hết các khái niệm nha!",
+   "cards": [
+    "cvt-tq-why",
+    "cvt-tq-setup",
+    "cvt-tq-usequery",
+    "cvt-tq-query-keys",
+    "cvt-tq-usemutation",
+    "cvt-tq-invalidate-setdata",
+    "cvt-tq-stale-gc",
+    "cvt-tq-optimistic",
+    "cvt-tq-vs-zustand",
+    "cvt-zustand-basics",
+    "cvt-zustand-selectors",
+    "cvt-zustand-async-actions",
+    "cvt-zustand-vs-redux-context",
+    "cvt-zustand-persistence"
+   ],
+   "quiz": 5,
+   "sections": 7,
    "examples": 0
   }
  ]

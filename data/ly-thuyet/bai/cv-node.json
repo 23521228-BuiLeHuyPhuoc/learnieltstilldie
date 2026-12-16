@@ -1,0 +1,332 @@
+{
+ "id": "cv-node",
+ "part": "cv-be",
+ "title": "Node.js nền tảng: Event Loop, CPU-bound, Buffer/Stream, .env & Graceful Shutdown",
+ "minutes": 25,
+ "hook": "Cả Travel Booking lẫn CopyPro đều chạy backend trên Node.js. Trước khi học Express hay JWT, mình cần hiểu server Node.js chạy thế nào để biết vì sao nó phục vụ được nhiều người cùng lúc và khi nào nó bị đơ.",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh hay gặp: Event Loop, non-blocking I/O, CPU-bound, Buffer, Stream, semver, lock file, Graceful Shutdown",
+  "Hình dung mô hình 1 anh bồi bàn thông minh của Node.js và phân biệt Node.js với trình duyệt",
+  "Nắm cách tránh làm đơ server (CPU-bound), chạy song song bằng Promise.all và quản lý bí mật qua .env",
+  "Giải thích cách tắt server an toàn (Graceful Shutdown) trong CopyPro"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Engine V8**",
+     "Bộ máy chạy JavaScript cực nhanh (do Google làm cho Chrome)",
+     "Chạy toàn bộ code backend Node.js"
+    ],
+    [
+     "**Event Loop**",
+     "Vòng xoay phân việc giúp 1 luồng JS luân phiên xử lý nhiều việc đang chờ",
+     "Trái tim của Node.js"
+    ],
+    [
+     "**I/O không chặn (Non-blocking I/O)**",
+     "Gửi việc chờ (hỏi DB, gọi mạng) rồi đi làm việc khác ngay, không đứng đợi",
+     "Chờ MongoDB, Gemini, VNPay"
+    ],
+    [
+     "**CPU-bound**",
+     "Việc phải tự tính toán nặng (vòng lặp khổng lồ, giải nén, train ma trận)",
+     "Thuật toán ALS của Travel Booking"
+    ],
+    [
+     "**Buffer**",
+     "Một cục dữ liệu thô (byte) nạp hết vào RAM một lần",
+     "Đọc file PDF/DOCX vài MB ở CopyPro"
+    ],
+    [
+     "**Stream**",
+     "Đọc/ghi dữ liệu theo dòng chảy từng mảnh nhỏ, đỡ tốn RAM",
+     "Cần khi xử lý file rất lớn (trăm MB)"
+    ],
+    [
+     "**Lock file (yarn.lock)**",
+     "Tờ giấy ghim cứng đúng phiên bản mọi thư viện để mọi máy cài giống hệt nhau",
+     "Có trong cả 2 repo"
+    ],
+    [
+     "**Graceful Shutdown**",
+     "Tắt server từ từ: xử lý nốt khách đang dở, đóng DB sạch sẽ rồi mới tắt",
+     "`server.js` của CopyPro"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Anh bồi bàn thông minh của Node.js",
+   "md": "Tưởng tượng quán ăn chỉ có **1 anh bồi bàn duy nhất** (1 luồng JavaScript chính):\n\n- **Kiểu chờ cứng (Blocking):** Anh ta ghi order bàn 1 → đứng chết trân trước cửa bếp chờ nấu xong 10 phút → mang ra rồi mới đi hỏi bàn 2. Cả quán đứng đợi!\n- **Kiểu Node.js (Non-blocking + Event Loop):** Anh ta ghi order bàn 1, đẩy vào bếp (**MongoDB, API Gemini, VNPay**), rồi **quay ra hỏi bàn 2, bàn 3 ngay**. Bếp nấu xong thì rung chuông báo (**callback / Promise**), anh ta bưng ra.\n\n**Vậy khi nào quán bị tắc (CPU-bound)?** Khi anh bồi bàn tự đứng **gọt 50 kg khoai tây** ngay giữa sảnh (chạy vòng lặp nặng, `JSON.parse` file khổng lồ, mã hóa đồng bộ). Lúc đó không ai ra tiếp khách được nữa → cả server bị đơ!"
+  },
+  {
+   "type": "sodo",
+   "title": "Sơ đồ: Event Loop nhận nhiều request cùng lúc",
+   "w": 680,
+   "h": 240,
+   "groups": [
+    {
+     "x": 16,
+     "y": 18,
+     "w": 648,
+     "h": 204,
+     "tone": "be"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 34,
+     "y": 62,
+     "w": 146,
+     "h": 56,
+     "title": "Nhiều khách gọi API",
+     "lines": [
+      "Khách 1, 2, 3 cùng lúc"
+     ]
+    },
+    {
+     "x": 226,
+     "y": 62,
+     "w": 190,
+     "h": 64,
+     "title": "1 luồng JS (Event Loop)",
+     "lines": [
+      "Nhận đơn nhanh, KHÔNG",
+      "đứng chờ mạng hay DB"
+     ]
+    },
+    {
+     "x": 470,
+     "y": 48,
+     "w": 174,
+     "h": 54,
+     "title": "Việc chờ (I/O)",
+     "lines": [
+      "MongoDB, Gemini, VNPay"
+     ],
+     "tone": "ext"
+    },
+    {
+     "x": 470,
+     "y": 128,
+     "w": 174,
+     "h": 64,
+     "title": "Xong → báo lại",
+     "lines": [
+      "Trả kết quả về",
+      "cho đúng khách"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       180,
+       90
+      ],
+      [
+       224,
+       90
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       416,
+       80
+      ],
+      [
+       468,
+       75
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       557,
+       102
+      ],
+      [
+       557,
+       126
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       470,
+       160
+      ],
+      [
+       321,
+       160
+      ],
+      [
+       321,
+       128
+      ]
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "x": 34,
+     "y": 38,
+     "t": "Cách Node.js phục vụ hàng trăm API mà không bị tắc",
+     "bold": true
+    },
+    {
+     "x": 442,
+     "y": 65,
+     "t": "giao bếp",
+     "anchor": "middle"
+    },
+    {
+     "x": 395,
+     "y": 175,
+     "t": "rung chuông báo xong",
+     "anchor": "middle"
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "title": "1. Node.js (Server) khác Trình duyệt (Browser) chỗ nào?",
+   "head": [
+    "So sánh",
+    "Node.js (Server)",
+    "Trình duyệt (Browser)"
+   ],
+   "rows": [
+    [
+     "**Công cụ có sẵn**",
+     "`fs` (file), `process`, `crypto`, gọi mạng tự do không dính CORS",
+     "`window`, `document` (DOM), `localStorage`"
+    ],
+    [
+     "**An toàn giấu bí mật?**",
+     "**Có** — chỗ cất `JWT_SECRET`, API key Gemini/SerpApi, khóa VNPay",
+     "**Không** — ai mở F12 DevTools cũng đọc sạch"
+    ],
+    [
+     "**Điểm mạnh**",
+     "Xử lý API nhiều I/O (đọc/ghi DB, gọi dịch vụ ngoài)",
+     "Hiển thị giao diện và tương tác người dùng"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "2. Cách né lỗi đơ server (CPU-bound) & Chạy song song Promise.all",
+   "md": "- **Tránh chặn Event Loop:** luôn dùng hàm bất đồng bộ (`bcrypt.hash` thay vì `bcrypt.hashSync`, `fs.promises` thay vì `fs.readFileSync`). Việc tính nặng phải đẩy ra ngoài luồng request: chạy theo lịch (như thuật toán **ALS** của Travel Booking train 6 giờ/lần rồi lưu kết quả), dùng `worker_threads`, hàng đợi job (Redis/BullMQ), hoặc tách service riêng.\n- **Chạy song song bằng `Promise.all`:** nếu có 3 lệnh hỏi DB độc lập nhau (mỗi lệnh 100ms), viết 3 dòng `await` nối đuôi sẽ mất **300ms**. Bọc trong `Promise.all([a(), b(), c()])` chạy cùng lúc chỉ còn **~100ms**!\n  - CopyPro `GET /api/billing/me` lấy **gói + thống kê quota + hóa đơn** cùng lúc bằng `Promise.all`.\n  - Travel Booking chạy **content-based + ALS + độ phổ biến** song song bằng `Promise.all`."
+  },
+  {
+   "type": "text",
+   "title": "3. Buffer vs Stream, npm/yarn & Biến môi trường (.env)",
+   "md": "- **Buffer vs Stream:**\n  - **Buffer** = múc cả xô nước (nạp toàn bộ file vào RAM). CopyPro dùng `multer.memoryStorage()` đưa file PDF/DOCX vài MB vào `req.file.buffer` cho `pdf-parse`/`mammoth` đọc xong bỏ ngay.\n  - **Stream** = dẫn nước qua ống chảy từng chút (Readable → `.pipe()` → Writable). File lớn hàng trăm MB bắt buộc dùng Stream để tránh tràn RAM.\n- **`package.json`, Semver & Lock file:**\n  - `dependencies` là gói cần khi chạy thật (`express`, `mongoose`); `devDependencies` chỉ cần lúc code/build (`nodemon`, `typescript`).\n  - Ký hiệu `^4.21.2` (semver) cho phép tự nâng bản minor/patch (< 5.0.0). File khóa (`yarn.lock` / `package-lock.json`) ghim cứng đúng phiên bản để mọi máy cài giống nhau.\n- **Biến môi trường (`.env`):** mọi mật khẩu DB, `JWT_SECRET`, API key đều để trong `.env` (nạp bằng `dotenv` đầu `server.js`) và ghi vào `.gitignore` để không bao giờ đẩy lên GitHub. Lên production nên kiểm biến bắt buộc lúc khởi động, thiếu thì dừng luôn."
+  },
+  {
+   "type": "example",
+   "title": "4. Graceful Shutdown trong CopyPro (server.js)",
+   "lang": "js",
+   "run": false,
+   "code": "require('dotenv').config(); // Nạp biến môi trường từ .env (không commit file này)\n\nlet server;\nconnectDB().then(() => {\n  server = app.listen(PORT, () => console.log('Server ready on', PORT));\n});\n\n// Nhận lệnh tắt (Ctrl+C = SIGINT, hệ thống dừng container = SIGTERM)\nfunction shutdown(signal) {\n  console.log('Received', signal);\n  if (server) {\n    server.close(async () => {           // 1. Ngừng nhận khách mới, đợi khách đang dở làm xong\n      await mongoose.connection.close(); // 2. Đóng kết nối MongoDB gọn gàng\n      process.exit(0);                   // 3. Thoát sạch\n    });\n  }\n}\nprocess.on('SIGINT', () => shutdown('SIGINT'));\nprocess.on('SIGTERM', () => shutdown('SIGTERM'));\nprocess.on('unhandledRejection', (err) => { console.error(err); process.exit(1); });"
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Vì sao chọn Node.js và xử lý tác vụ nặng thế nào?",
+   "en": "Node.js runs JavaScript on V8 with a non-blocking, event-loop I/O model. It fits both of my projects because most requests wait on MongoDB, payment gateways, or AI APIs rather than heavy CPU work. Since heavy synchronous code can block the event loop, I keep heavy tasks off the request path—for instance, training the ALS recommender on a schedule—and run independent queries in parallel with Promise.all.",
+   "vi": "Node.js chạy JS trên engine V8 theo mô hình I/O không chặn dựa trên event loop. Nó rất hợp cả 2 dự án vì đa số request chỉ chờ MongoDB, cổng thanh toán hoặc API AI chứ không tính CPU nặng. Vì code đồng bộ nặng có thể làm đơ event loop, em đẩy việc nặng ra ngoài luồng request—như chạy ALS theo lịch—và dùng Promise.all cho các truy vấn độc lập."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Nói \"Node.js hoàn toàn chỉ có đúng 1 luồng\":** Chuẩn hơn là **code JavaScript chạy trên 1 luồng chính (Event Loop)**, còn bên dưới `libuv` vẫn có thread pool (mặc định 4 luồng) xử lý đọc file, DNS, crypto.\n- **Để fallback bí mật yếu kiểu `process.env.JWT_SECRET || \"dev_change_me\"` lên production:** Nên nói rõ hướng tốt hơn là bắt buộc phải có biến môi trường lúc khởi động, thiếu thì báo lỗi dừng server."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Đoạn code nào sau đây có nguy cơ làm đơ (block) Event Loop của server Node.js khiến mọi người dùng khác phải chờ?",
+   "options": [
+    "await User.findById(id)",
+    "await fetch(\"https://serpapi.com/search.json\")",
+    "Vòng lặp đồng bộ duyệt và tính toán trên 50 triệu phần tử ngay trong controller",
+    "Promise.all([getPlan(), getUsage(), getInvoices()])"
+   ],
+   "answer": 2,
+   "explain": "Ba phương án kia đều là I/O bất đồng bộ (nhả Event Loop trong lúc chờ). Vòng lặp CPU-bound đồng bộ giữ chặt luồng chính cho tới khi chạy xong."
+  },
+  {
+   "q": "Trong package.json ghi `\"express\": \"^4.21.2\"`, và repo có file `yarn.lock`. Ý nghĩa của `yarn.lock` là gì?",
+   "options": [
+    "Khóa không cho ai chỉnh sửa code Express",
+    "Ghim chính xác phiên bản từng gói (và gói con) để mọi máy và server cài ra giống hệt nhau",
+    "Giấu API key khỏi Git",
+    "Thay thế hoàn toàn file package.json"
+   ],
+   "answer": 1,
+   "explain": "Ký hiệu ^ cho phép cài bản minor/patch mới hơn; lock file ghim chính xác bản đã cài để tránh lỗi lệch phiên bản giữa máy dev và server."
+  },
+  {
+   "q": "Khi xử lý file tải lên lớn (ví dụ hàng trăm MB), vì sao nên dùng Stream thay vì đọc toàn bộ vào Buffer?",
+   "options": [
+    "Vì Buffer không đọc được file nhị phân",
+    "Vì Stream xử lý từng phần dữ liệu chảy qua nên không tốn RAM chứa cả file cùng lúc",
+    "Vì Stream tự động mã hóa file",
+    "Vì Node.js đã bỏ Buffer"
+   ],
+   "answer": 1,
+   "explain": "Buffer nạp toàn bộ file vào bộ nhớ một lần (phù hợp file nhỏ vài MB như PDF/DOCX trong CopyPro); Stream đọc–ghi từng mảnh nhỏ nên tiết kiệm RAM."
+  },
+  {
+   "q": "Graceful Shutdown (server.close → đóng MongoDB → exit) có tác dụng gì khi deploy bản mới hoặc tắt server?",
+   "options": [
+    "Xóa toàn bộ database trước khi tắt",
+    "Ngừng nhận request mới, chờ các request đang chạy hoàn tất rồi mới đóng DB và thoát an toàn",
+    "Tự động tăng gấp đôi tốc độ API",
+    "Khởi động lại server mà không cần code mới"
+   ],
+   "answer": 1,
+   "explain": "Nếu tắt đột ngột, request đang ghi đơn hàng hoặc đang thanh toán có thể bị cắt giữa chừng gây dữ liệu hỏng."
+  },
+  {
+   "q": "Có 3 truy vấn MongoDB hoàn toàn độc lập nhau (lấy gói, lấy quota, lấy hóa đơn), mỗi cái mất 100ms. Dùng `Promise.all` thay vì 3 lệnh `await` nối tiếp giúp giảm thời gian xuống khoảng bao nhiêu?",
+   "options": [
+    "Vẫn 300ms",
+    "Khoảng 100ms (chạy song song)",
+    "600ms",
+    "0ms"
+   ],
+   "answer": 1,
+   "explain": "Promise.all khởi chạy cả 3 truy vấn cùng lúc; tổng thời gian xấp xỉ bằng truy vấn chậm nhất (~100ms) thay vì cộng dồn 300ms."
+  }
+ ],
+ "cards": [
+  "cvt-node-what",
+  "cvt-node-cpu-bound",
+  "cvt-node-npm",
+  "cvt-node-env-config",
+  "cvt-node-graceful-shutdown",
+  "cvt-node-streams-buffers",
+  "cvt-node-vs-browser",
+  "cvt-node-async-patterns"
+ ],
+ "sources": [
+  "https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick",
+  "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+  "https://nodejs.org/api/stream.html",
+  "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+ ]
+}

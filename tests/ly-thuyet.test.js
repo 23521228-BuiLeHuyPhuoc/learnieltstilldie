@@ -341,26 +341,50 @@ t('ltSodoSvg/ltSodoNode/ltSodoFlows/ltSodoAnswerOpts: sơ đồ bấm được',
   assert.deepStrictEqual(C.ltSodoAnswerOpts({ n: 1, last: 2, box: 1, day: '2026-12-07', due: '2026-12-09', misses: [] }, k), { noPromote: false }, 'còn yếu: tính như thường');
 });
 
-t('ltLessonTrack và cvDrillTrack: bài dự án luyện theo bộ CV', () => {
+t('ltLessonTrack và cvDrillTrack: bài dự án (du-an-) và bài công nghệ CV (cv-) luyện theo bộ CV', () => {
   assert.strictEqual(C.LT_PROJECT_PREFIX, 'du-an-');
+  assert.strictEqual(C.LT_CV_PREFIX, 'cv-');
   assert.strictEqual(C.ltLessonTrack('du-an-travel'), 'cv');
+  assert.strictEqual(C.ltLessonTrack('cv-auth'), 'cv');
   assert.strictEqual(C.ltLessonTrack('con-tro'), 'cpp');
   assert.strictEqual(C.ltLessonTrack(''), 'cpp');
   assert.strictEqual(C.cvDrillTrack('bai:du-an-aipower'), 'cv');
+  assert.strictEqual(C.cvDrillTrack('bai:cv-auth'), 'cv');
   assert.strictEqual(C.cvDrillTrack('on-bai:du-an-travel'), 'cv');
   assert.strictEqual(C.cvDrillTrack('on-ca-bai:du-an-copypro'), 'cv');
+  assert.strictEqual(C.cvDrillTrack('on-ca-bai:cv-mongo'), 'cv');
   assert.strictEqual(C.cvDrillTrack('bai:con-tro'), 'cpp');
-  const norm = C.normalizeLyThuyet({ lessons: { 'du-an-travel': { opened: '2026-12-08' } } });
+  const norm = C.normalizeLyThuyet({ lessons: { 'du-an-travel': { opened: '2026-12-08' }, 'cv-auth': { opened: '2026-12-12' } } });
   assert.strictEqual(norm.lessons['du-an-travel'].opened, '2026-12-08');
+  assert.strictEqual(norm.lessons['cv-auth'].opened, '2026-12-12');
 });
 
-t('Dữ liệu đã build (data/ly-thuyet/index.json + 38 bài): hợp lệ 100% và đủ độ phủ 199 thẻ cpp', () => {
+t('server/ly-thuyet.js: luật riêng của Phần 7–8 (cv-be / cv-fe, tiền tố cv-, thẻ track cv, ví dụ JS run: false)', () => {
+  const quiz = [0, 1, 2].map(i => ({ q: 'Q' + i, options: ['a', 'b', 'c', 'd'], answer: i, explain: 'E' }));
+  const cards = [{ id: 'cvt-auth-jwt', track: 'cv' }, { id: 'cpp-1', track: 'cpp' }];
+  const parts = [{ id: 'core', title: 'P1', desc: 'D' }, { id: 'cv-be', title: 'P7', desc: 'D' }, { id: 'cv-fe', title: 'P8', desc: 'D' }];
+  const mk = over => Object.assign({
+    id: 'cv-demo', part: 'cv-be', title: 'Demo', minutes: 20, hook: 'H', goals: ['G1', 'G2'],
+    sections: [{ type: 'text', md: 'T' }, { type: 'example', title: 'JS', lang: 'js', run: false, code: 'const x = 1;' }, { type: 'say', en: 'Hi', vi: 'Chào' }],
+    quiz, cards: ['cvt-auth-jwt'], sources: ['https://example.com/'],
+  }, over || {});
+  const run = l => { const e = []; LT.validateLesson(l, { parts: new Set(parts.map(p => p.id)), cardById: new Map(cards.map(c => [c.id, c])) }, (w, m) => e.push(m)); return e; };
+  assert.deepStrictEqual(run(mk()), [], 'bài Phần 7 hợp lệ với ví dụ JS và thẻ cv');
+  assert.deepStrictEqual(run(mk({ part: 'cv-fe' })), [], 'bài Phần 8 hợp lệ');
+  assert.ok(run(mk({ id: 'auth' })).some(m => m.includes('cv-')), 'id Phần 7–8 phải bắt đầu bằng cv-');
+  assert.ok(run(mk({ cards: ['cpp-1'] })).some(m => m.includes('track cv')), 'Phần 7–8 chỉ dùng thẻ cv');
+  assert.ok(run(mk({ part: 'core', cards: ['cpp-1'], sections: [{ type: 'text', md: 'T' }, { type: 'cmd', code: 'ls' }, { type: 'say', en: 'a', vi: 'b' }] })).some(m => m.includes('cv-')), 'tiền tố cv- chỉ dành cho Phần 7–8');
+});
+
+t('Dữ liệu đã build (data/ly-thuyet/index.json + 53 bài): hợp lệ 100%, phủ đủ 199 thẻ cpp và 208 thẻ cv', () => {
   const dir = path.join(__dirname, '..', 'data', 'ly-thuyet');
   const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
-  const cards = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'cards', 'cards.json'), 'utf8')).cards;
-  assert.strictEqual(index.parts.length, 6);
-  assert.strictEqual(index.lessons.length, 38);
+  const cards = JSON.parse(fs.readFileSync(path.join(dir, '..', 'cards', 'cards.json'), 'utf8')).cards;
+  assert.strictEqual(index.parts.length, 8);
+  assert.strictEqual(index.lessons.length, 53);
   assert.deepStrictEqual(index.lessons.filter(l => l.part === 'du-an').map(l => l.id), ['du-an-travel', 'du-an-travel-ly-thuyet', 'du-an-copypro', 'du-an-copypro-ly-thuyet', 'du-an-aipower']);
+  assert.deepStrictEqual(index.lessons.filter(l => l.part === 'cv-be').map(l => l.id), ['cv-node', 'cv-express', 'cv-joi', 'cv-auth', 'cv-mongo', 'cv-file-mail', 'cv-ssr-cache-deploy', 'cv-pay-ai']);
+  assert.deepStrictEqual(index.lessons.filter(l => l.part === 'cv-fe').map(l => l.id), ['cv-js', 'cv-ts', 'cv-ui-css', 'cv-react', 'cv-nextjs', 'cv-axios-rhf', 'cv-tq-zustand']);
 
   const lessons = index.lessons.map(meta => {
     const lp = path.join(dir, 'bai', meta.id + '.json');
@@ -376,13 +400,29 @@ t('Dữ liệu đã build (data/ly-thuyet/index.json + 38 bài): hợp lệ 100%
   const cppIds = new Set(cards.filter(c => c.track === 'cpp').map(c => c.id));
   const covered = new Set(lessons.flatMap(l => l.cards).filter(id => cppIds.has(id)));
   assert.strictEqual(covered.size, 199, 'Phải phủ đủ 199 thẻ cpp');
-  // Phần 6 dạy đủ 36 thẻ dự án trong CV
-  const projectCards = new Set(lessons.filter(l => l.part === 'du-an').flatMap(l => l.cards));
-  assert.strictEqual(projectCards.size, cards.filter(c => /^cv-(p1|cp|aipower)-/.test(c.id)).length);
+  // Phần 6–8 dạy đủ toàn bộ 208 thẻ track cv (36 thẻ dự án + 172 thẻ công nghệ cvt-*)
+  const cvIds = new Set(cards.filter(c => c.track === 'cv').map(c => c.id));
+  assert.strictEqual(cvIds.size, 208);
+  const cvCovered = new Set(lessons.filter(l => C.ltLessonTrack(l.id) === 'cv').flatMap(l => l.cards).filter(id => cvIds.has(id)));
+  assert.strictEqual(cvCovered.size, 208, 'Phải phủ đủ 208 thẻ cv');
 
-  // Kiểm không còn lệnh LaTeX thô trong text/quiz
+  // Kiểm không còn lệnh LaTeX thô trong text/quiz và mọi đoạn code/sơ đồ đều render sạch không crash
   const rawJson = JSON.stringify(lessons);
   assert.ok(!/\\(frac|sqrt|times|cdot|leq|geq|neq|infty|sum|prod|binom|bmod|equiv)\b/.test(rawJson), 'Vẫn còn lệnh LaTeX thô');
+  const CE = require('../js/code-editor.js');
+  lessons.forEach(l => {
+    if (l.part === 'cv-be' || l.part === 'cv-fe') {
+      assert.strictEqual(l.sections[0].type, 'table', l.id + ' phải mở đầu bằng bảng Từ điển đầu bài');
+    }
+    (l.sections || []).forEach((s, i) => {
+      if (s.type === 'example') assert.ok(CE.highlightHtml(s.code, s.run !== false ? 'cpp' : (s.lang || 'cpp'), []).length > 0, l.id);
+      if (s.type === 'compare') {
+        const lg = String(s.lang || 'cpp').toLowerCase();
+        assert.ok(CE.highlightHtml(s.left, lg, []).length > 0 && CE.highlightHtml(s.right, lg, []).length > 0, l.id);
+      }
+      if (s.type === 'sodo') assert.ok(C.ltSodoSvg(s, 't' + i).startsWith('<svg'), l.id);
+    });
+  });
 });
 
 console.log(pass + ' pass, ' + fail + ' fail');

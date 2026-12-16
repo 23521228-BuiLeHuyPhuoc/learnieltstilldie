@@ -38,6 +38,18 @@ module.exports = [
           'Điểm làm dự án khác một web bán hàng bình thường là **hệ gợi ý tour cá nhân hóa**: web ghi lại người dùng xem gì, lưu gì, thêm giỏ gì, mua gì, rồi gợi ý tour hợp sở thích họ.',
       },
       {
+        type: 'table', title: 'Từ điển nhanh trước khi xem sơ đồ Travel Booking',
+        head: ['Chữ tiếng Anh', 'Nói tiếng Việt dễ hiểu', 'Vai trò trong Travel Booking'],
+        rows: [
+          ['**MVC + SSR (Pug)**', 'Server đổ dữ liệu từ DB vào khuôn `.pug` thành trang HTML xong mới gửi cho khách', 'Trang tải nhanh, tốt cho SEO tour'],
+          ['**JWT + Cookie HttpOnly**', 'Tấm vé đăng nhập có dấu mộc, cất trong phong bì khóa kín JS không đọc trộm được', 'Đăng nhập khách (¦tokenUser¦) & admin (¦token¦)'],
+          ['**RBAC**', 'Phân quyền theo vai trò (Người → Vai trò → Quyền) lưu trong DB', '¦authorizeByPath¦ chặn ở trang ¦/admin¦'],
+          ['**Atomic Update (`$inc`)**', 'Gộp kiểm còn chỗ + trừ chỗ vào **1 lệnh duy nhất** không ai chen ngang được', 'Chống 2 khách đặt cùng ghế cuối'],
+          ['**HMAC & Idempotent**', 'Chữ ký trộn khóa bí mật chống sửa kết quả tiền; gọi lặp 2 lần không cộng đơn 2 lần', 'Xác thực thanh toán VNPay / ZaloPay'],
+          ['**Hybrid Recommendation**', 'Trộn nhiều cách gợi ý: giống nội dung + người cùng gu (ALS) + phổ biến + TF.js xếp lại', 'Gợi ý tour hợp gu từng khách'],
+        ],
+      },
+      {
         type: 'say', title: 'Giới thiệu dự án trong 30 giây',
         en: 'Travel Booking is a tour booking website that I built by myself. It has a customer site and an admin site. Customers can search for tours, add them to a cart, book, and pay online with VNPay or ZaloPay. Admins manage tours, orders, vouchers and staff permissions. The special part is a hybrid recommendation engine. It learns from what users view, save and buy, and then suggests tours they may like. I used Node.js, Express, Pug and MongoDB, and I deployed it on Vercel.',
         vi: 'Travel Booking là website đặt tour du lịch tôi tự làm. Web có trang khách hàng và trang quản trị. Khách tìm tour, thêm vào giỏ, đặt và thanh toán online bằng VNPay hoặc ZaloPay. Admin quản lý tour, đơn hàng, voucher và quyền của nhân viên. Phần đặc biệt là hệ gợi ý lai: nó học từ những gì người dùng xem, lưu và mua, rồi gợi ý tour họ có thể thích. Tôi dùng Node.js, Express, Pug và MongoDB, triển khai trên Vercel.',
@@ -328,6 +340,19 @@ module.exports = [
           '- **Fine-tune**: người dùng đưa các cặp ví dụ đầu vào/đầu ra để dạy AI viết theo giọng thương hiệu riêng.\n' +
           '- **Gói dịch vụ và thanh toán**: mỗi gói giới hạn model được dùng và số token; trả tiền qua VNPay, ZaloPay hoặc VietQR.\n\n' +
           'Web có khu khách hàng và khu quản trị (người dùng, gói, template, model, nhật ký thao tác, thống kê). Frontend đang chạy trên Vercel.',
+      },
+      {
+        type: 'table', title: 'Từ điển nhanh trước khi xem sơ đồ CopyPro',
+        head: ['Chữ tiếng Anh', 'Nói tiếng Việt dễ hiểu', 'Vai trò trong CopyPro'],
+        rows: [
+          ['**Next.js App Router**', 'Framework React chia trang theo thư mục ¦app/¦, hỗ trợ SEO và layout chung', 'Frontend của CopyPro'],
+          ['**TanStack Query & Zustand**', 'TanStack Query lo dữ liệu từ server (cache/tải lại); Zustand chỉ nhớ ai đang đăng nhập', 'Tách bạch 2 loại state ở giao diện'],
+          ['**REST API + Service Layer**', 'Backend Express tách Controller mỏng và lớp Service chứa nghiệp vụ (AI, đạo văn, gói)', 'Dễ bảo trì và đổi nhà cung cấp AI'],
+          ['**JWT + HttpOnly Cookie**', 'Tấm vé đăng nhập đặt trong cookie JS không đọc được, ¦axios¦ tự gửi kèm', 'Middleware ¦protect()¦ kiểm vé & ¦locked¦'],
+          ['**Token & Quota**', 'AI tính tiền theo token chữ vào/ra; 1.000 token = 1 đơn vị quota', 'Chặn vượt hạn mức theo gói (403 / 429)'],
+          ['**N-gram, Cosine & Common Crawl**', 'So cụm từ liền nhau + so ý nghĩa bằng vector; tìm link bằng SerpApi, dự phòng kho lưu cũ Common Crawl', 'Bộ kiểm đạo văn Việt–Anh'],
+          ['**Fine-tuning (Vertex AI)**', 'Dạy thêm model AI bằng ≥ 10 cặp ví dụ mẫu (JSONL) để nhớ giọng thương hiệu', 'Xưởng Fine-tuning Studio'],
+        ],
       },
       {
         type: 'say', title: 'Giới thiệu dự án trong 30 giây',

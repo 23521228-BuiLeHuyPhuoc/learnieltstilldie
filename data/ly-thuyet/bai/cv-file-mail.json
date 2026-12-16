@@ -1,0 +1,162 @@
+{
+ "id": "cv-file-mail",
+ "part": "cv-be",
+ "title": "Upload File, Đọc PDF/DOCX & Gửi Email: Multer, Cloudinary, pdf-parse, mammoth, Nodemailer",
+ "minutes": 25,
+ "hook": "Upload ảnh tour ở Travel Booking, nạp file PDF/DOCX kiểm đạo văn ở CopyPro, và gửi mã OTP qua email — đọc nhanh bảng từ điển trước rồi đi qua từng bước rất dễ hiểu!",
+ "goals": [
+  "Hiểu các chữ tiếng Anh: multipart/form-data, Multer (disk/memory/cloud), CDN, Cloudinary, MIME type, OCR, SMTP, STARTTLS/TLS, App Password",
+  "Biết vì sao không lưu ảnh lên ổ đĩa khi chạy Vercel Serverless và khi nào dùng memoryStorage vs Cloudinary",
+  "Nắm cách chặn file sai loại/quá dung lượng (MulterError) và giới hạn của pdf-parse (PDF scan)",
+  "Giải thích cấu hình Nodemailer + Gmail SMTP (cổng 587 vs 465), template HTML và xử lý lỗi gửi mail"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**multipart/form-data**",
+     "Định dạng đặc biệt trình duyệt dùng để gửi file nhị phân (`express.json` không đọc được)",
+     "Form upload ảnh & file kiểm đạo văn"
+    ],
+    [
+     "**Multer**",
+     "Middleware Express chuyên bóc file từ `multipart/form-data` gắn vào `req.file / req.files`",
+     "Cả Travel Booking và CopyPro"
+    ],
+    [
+     "**memoryStorage / diskStorage**",
+     "Giữ tạm file trong **RAM** (xử lý xong bỏ ngay) hay ghi xuống **ổ đĩa server**",
+     "CopyPro dùng `memoryStorage`"
+    ],
+    [
+     "**Cloudinary & CDN**",
+     "Kho lưu ảnh đám mây có mạng máy chủ phân phối ảnh nhanh toàn cầu (CDN), tự cắt/nén ảnh qua URL",
+     "Lưu ảnh tour & avatar cả 2 dự án"
+    ],
+    [
+     "**MIME type**",
+     "Nhãn khai báo loại file (vd `application/pdf`, `image/jpeg`)",
+     "`fileFilter` của Multer"
+    ],
+    [
+     "**OCR**",
+     "Công nghệ đọc chữ từ ảnh chụp/scan (`pdf-parse` không có OCR)",
+     "Giới hạn khi upload PDF ảnh scan"
+    ],
+    [
+     "**SMTP & STARTTLS/TLS**",
+     "Giao thức gửi thư điện tử; cổng **587** nâng cấp mã hóa (STARTTLS), cổng **465** mã hóa TLS ngay từ đầu",
+     "Nodemailer gửi OTP qua Gmail"
+    ],
+    [
+     "**App Password**",
+     "Mật khẩu riêng Gmail cấp cho ứng dụng khi tài khoản bật bảo mật 2 lớp (2FA)",
+     "Biến môi trường `MAIL_PASS`"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Tủ gửi đồ tạm thời vs Kho gửi đồ chuyên nghiệp",
+   "md": "- **Vì sao không lưu ảnh lên ổ cứng server trên Vercel Serverless?** Hãy tưởng tượng server serverless giống **quán cà phê mượn bàn làm việc theo giờ**: hết giờ họ dọn sạch mặt bàn, hôm sau bạn ngồi bàn khác. Bạn để đồ (ảnh tour) trên mặt bàn đó là mất sạch! Muốn giữ lâu dài phải gửi sang **kho Cloudinary** rồi chỉ ghi lại **tờ biên nhận (URL ảnh)** vào MongoDB.\n- **Khi nào giữ tạm trên tay (`memoryStorage`)?** Khi khách đưa tờ PDF/DOCX nhờ CopyPro đọc chữ kiểm đạo văn xong rồi vứt luôn, không cần cất giữ lâu dài → giữ nhanh trên RAM (`req.file.buffer`) đọc chữ xong là giải phóng!\n- **Gửi email qua SMTP** giống gửi bưu điện bên ngoài: đôi khi bưu điện kẹt xe (chậm 2–5 giây hoặc lỗi mạng), nên không được để lỗi bưu điện làm sập cả server của mình."
+  },
+  {
+   "type": "text",
+   "title": "1. Multer & 3 kiểu lưu trữ + Chặn file lỗi",
+   "md": "- **Các hàm nhận file của Multer:** `upload.single(\"avatar\")` (1 file → `req.file`), `upload.array(...)` (nhiều file cùng 1 ô), `upload.fields(...)` (nhiều ô khác nhau — Travel Booking dùng `fields` nhận 1 ảnh đại diện + tối đa 10 ảnh gallery).\n- **Kiểm soát an toàn bắt buộc:** luôn đặt `limits: { fileSize }` (vd 5 MB — nếu quên mà dùng `memoryStorage` thì vài file lớn sẽ làm tràn RAM!) và `fileFilter` kiểm `mimetype`. Bắt riêng `MulterError` (như `LIMIT_FILE_SIZE`) ở `errorHandler` để trả **400** thân thiện.\n- **Lưu ý bảo mật:** `mimetype` do client gửi lên nên kẻ xấu có thể đổi đuôi giả mạo; hệ thống nhạy cảm cần kiểm thêm vài byte đầu của file (*magic bytes*)."
+  },
+  {
+   "type": "example",
+   "title": "2. Multer memoryStorage & Tách chữ PDF/DOCX (CopyPro)",
+   "lang": "js",
+   "run": false,
+   "code": "const multer = require('multer');\nconst pdfParse = require('pdf-parse');\nconst mammoth = require('mammoth');\n\nconst upload = multer({\n  storage: multer.memoryStorage(),       // giữ file dạng Buffer trong RAM\n  limits: { fileSize: 5 * 1024 * 1024 }, // tối đa 5 MB\n  fileFilter: (req, file, cb) => {\n    const ok = ['application/pdf', 'text/plain',\n      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];\n    cb(ok.includes(file.mimetype) ? null : createError(400, 'Loại file không hỗ trợ'), ok.includes(file.mimetype));\n  },\n});\n\n// Tách chữ sạch từ Buffer để đưa vào bộ chấm đạo văn\nasync function extractText(file) {\n  if (file.mimetype === 'application/pdf') return (await pdfParse(file.buffer)).text;\n  if (file.mimetype.includes('wordprocessingml')) return (await mammoth.extractRawText({ buffer: file.buffer })).value;\n  return file.buffer.toString('utf8');\n}",
+   "note": "**Cloudinary (Travel Booking):** cấu hình qua biến môi trường, dùng `multer-storage-cloudinary` đẩy thẳng ảnh lên Cloudinary (kể cả ảnh dán trong trình soạn thảo admin qua `POST /admin/upload/image`) rồi chỉ lưu `req.file.path` (URL) vào MongoDB."
+  },
+  {
+   "type": "text",
+   "title": "3. Gửi Email bằng Nodemailer + Gmail SMTP & Template HTML",
+   "md": "- **Cách gọi:** `nodemailer.createTransport({ host: \"smtp.gmail.com\", port: 587, secure: false, auth })` rồi `sendMail({ from, to, subject, text, html })`. Travel Booking đặt sẵn timeout kết nối và trả `{ success, error }` gọn thay vì làm crash luồng chính.\n- **Cổng 587 vs 465:** cổng **587** để `secure: false` (kết nối thường rồi nâng cấp mã hóa **STARTTLS**); cổng **465** để `secure: true` (mã hóa **TLS** ngay từ đầu). Gmail có bật 2FA bắt buộc phải tạo **App Password**. Chạy production đông người nên đổi sang dịch vụ gửi mail chuyên dụng (Resend, SendGrid, AWS SES) để đỡ bị Gmail chặn giới hạn.\n- **Xử lý chậm/lỗi:** với **OTP** thì báo lỗi rõ để khách bấm gửi lại (có rate-limit); với **mail thông báo** không gấp nên đẩy sang hàng đợi chạy nền để API trả lời ngay.\n- **Template HTML Email:** trình đọc mail không hỗ trợ CSS hiện đại tốt → viết bố cục bằng bảng + **CSS inline**, luôn **escape** tên người dùng trước khi chèn vào HTML, kèm bản `text` thuần dự phòng và ghi rõ mã OTP hết hạn sau mấy phút."
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: CopyPro đọc file kiểm đạo văn ra sao, và sao Travel Booking lưu ảnh lên Cloudinary?",
+   "en": "For plagiarism checks in CopyPro, I use Multer with memoryStorage, size limits, and a file filter so uploaded files stay in RAM as buffers. Then I extract text from PDF using pdf-parse and from DOCX using mammoth, and pass the text to the scorer. For Travel Booking, because Vercel serverless has no persistent local disk, I upload tour images directly to Cloudinary and only save the returned CDN URLs in MongoDB.",
+   "vi": "Ở phần kiểm đạo văn CopyPro, em dùng Multer với memoryStorage, giới hạn dung lượng và fileFilter để giữ tạm file trong RAM dạng buffer, rồi tách chữ PDF bằng pdf-parse và DOCX bằng mammoth để đưa vào bộ chấm. Còn Travel Booking chạy serverless trên Vercel không có ổ đĩa lưu bền vững, nên em đẩy ảnh tour lên Cloudinary và chỉ lưu URL CDN vào MongoDB."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Hỏi: \"Khách upload file PDF chụp ảnh từ điện thoại thì CopyPro kiểm được không?\"** → Nói thật: `pdf-parse` chỉ lấy được lớp chữ thật; PDF ảnh scan sẽ ra chữ rỗng, muốn đọc phải thêm bước OCR.\n- **Dùng `memoryStorage` mà quên đặt `limits.fileSize`:** rất dễ bị làm tràn RAM server khi ai đó gửi nhiều file nặng cùng lúc."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Vì sao Travel Booking (deploy trên Vercel Serverless) không dùng `multer.diskStorage()` để lưu ảnh tour?",
+   "options": [
+    "Vì Multer không hỗ trợ diskStorage",
+    "Vì môi trường serverless không có ổ đĩa lưu bền vững giữa các lần chạy, file ghi ra đĩa sẽ bị mất",
+    "Vì ảnh trên ổ đĩa không mở được bằng trình duyệt",
+    "Vì MongoDB yêu cầu ảnh phải có đuôi Cloudinary"
+   ],
+   "answer": 1,
+   "explain": "Instance serverless có thể bị hủy hoặc tạo mới bất kỳ lúc nào nên không giữ được file lưu trên ổ đĩa cục bộ."
+  },
+  {
+   "q": "CopyPro dùng `pdf-parse` đọc một file PDF nhưng trả về chuỗi rỗng dù mở file vẫn thấy đầy chữ. Nguyên nhân phổ biến nhất là gì?",
+   "options": [
+    "File có mật khẩu hoặc là PDF dạng ảnh scan (không có lớp văn bản, cần OCR)",
+    "Do dùng memoryStorage thay vì diskStorage",
+    "Do Express 4 chưa bật express.json()",
+    "Do file PDF có chữ tiếng Việt"
+   ],
+   "answer": 0,
+   "explain": "pdf-parse chỉ trích xuất văn bản thật nhúng trong PDF; tài liệu scan thành ảnh phải qua bước OCR."
+  },
+  {
+   "q": "Khi cấu hình Nodemailer kết nối `smtp.gmail.com` cổng 587, cờ `secure` nên đặt thế nào?",
+   "options": [
+    "secure: true vì 587 luôn dùng TLS ngay từ đầu",
+    "secure: false vì cổng 587 dùng STARTTLS (mở kết nối rồi nâng cấp lên TLS)",
+    "Không cần mật khẩu ứng dụng",
+    "Bắt buộc đổi sang cổng 80"
+   ],
+   "answer": 1,
+   "explain": "Cổng 587 dùng STARTTLS (secure: false); cổng 465 mới là implicit TLS (secure: true)."
+  },
+  {
+   "q": "Nếu người dùng tải file vượt quá `limits.fileSize` của Multer, lỗi ném ra có kiểu gì để errorHandler trả về HTTP 400 thân thiện?",
+   "options": [
+    "SyntaxError",
+    "MulterError (mã LIMIT_FILE_SIZE)",
+    "JsonWebTokenError",
+    "TypeError"
+   ],
+   "answer": 1,
+   "explain": "Multer ném instance của MulterError với code như LIMIT_FILE_SIZE; bắt riêng ở errorHandler để trả 400 thay vì 500."
+  }
+ ],
+ "cards": [
+  "cvt-upload-multer",
+  "cvt-upload-storage-choice",
+  "cvt-upload-validation",
+  "cvt-upload-cloudinary",
+  "cvt-upload-parse-docs",
+  "cvt-mail-nodemailer",
+  "cvt-mail-gmail-smtp",
+  "cvt-mail-async-failure",
+  "cvt-mail-templates"
+ ],
+ "sources": [
+  "https://github.com/expressjs/multer",
+  "https://cloudinary.com/documentation",
+  "https://nodemailer.com/smtp/"
+ ]
+}

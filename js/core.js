@@ -8455,10 +8455,8 @@
   // ---------------- Luyện thẻ CV theo chủ đề (#/phong-van-cv/luyen?topic=…) ----------------
   // Mỗi chủ đề gom các thẻ track cv có id bắt đầu bằng prefix. Thứ tự ở đây là thứ tự hiện trong bảng.
   // Bộ CV chỉ hỏi kiến thức, kinh nghiệm và dự án trong CV: đã bỏ chủ đề giới thiệu bản thân (cv-intro-) và hành vi STAR (cv-star-) theo yêu cầu 4/12/2026.
-  // Tạm thời (yêu cầu 4/12/2026): bộ CV chỉ hỏi câu về dự án (chủ đề có project: true). Các chủ đề kiến thức cvt-* bị ẩn
-  // khỏi tab Phỏng vấn theo CV, Phòng phỏng vấn, số câu cần ôn và kế hoạch ngày; thẻ vẫn nằm nguyên trong cards.json.
-  // Đặt CV_ONLY_PROJECTS = false để mở lại. Bộ C++ & JD Endava (track cpp) không bị ảnh hưởng.
-  const CV_ONLY_PROJECTS = true;
+  // Đã mở lại toàn bộ 24 chủ đề công nghệ cvt-* cùng 3 dự án trong CV (12/12/2026) để học kèm Phần 7–8 Lý thuyết phỏng vấn.
+  const CV_ONLY_PROJECTS = false;
   const CV_TOPICS_ALL = [
     { id: 'aipower', prefix: 'cv-aipower-', title: 'Thực tập AIPOWER (React, TypeScript, Go)', group: 'Dự án & thực tập', project: true },
     { id: 'travel', prefix: 'cv-p1-', title: 'Dự án Travel Booking', group: 'Dự án & thực tập', project: true },
@@ -8693,11 +8691,12 @@
   const LT_DRILL_ON = 'on-bai:';
   const LT_DRILL_ALL = 'on-ca-bai:';   // Ôn lại cả bài: mọi câu đã luyện của bài, kể cả chưa đến hạn (7/12)
   const LT_CHAT_MAX = 20;
-  // Phần 6 · Dự án trong CV (8/12): bài id 'du-an-…' dạy các thẻ dự án track cv (Travel Booking, CopyPro, AIPOWER),
+  // Phần 6 · Dự án trong CV ('du-an-…') và Phần 7–8 · Công nghệ 2 dự án CV ('cv-…') dạy các thẻ track cv,
   // nên Luyện/Ôn trong bài chấm theo bộ CV; mọi bài khác là bài C++ (track cpp).
   const LT_PROJECT_PREFIX = 'du-an-';
+  const LT_CV_PREFIX = 'cv-';
   function ltLessonTrack(lessonId) {
-    return (typeof lessonId === 'string' && lessonId.startsWith(LT_PROJECT_PREFIX)) ? 'cv' : 'cpp';
+    return (typeof lessonId === 'string' && (lessonId.startsWith(LT_PROJECT_PREFIX) || lessonId.startsWith(LT_CV_PREFIX))) ? 'cv' : 'cpp';
   }
   // Sơ đồ kiến trúc dự án (section 'sodo', 8/12): khối + mũi tên vẽ bằng SVG, chạy offline.
   // sec = { w, h, groups: [{ x, y, w, h, tone, dashed? }], nodes: [{ x, y, w, h, title, lines?, tone?, mine?, dashed? }],
@@ -9032,7 +9031,7 @@
   const MOCK_PICK_DEFAULT = 8;
   const MOCK_PART_ORDER = ['cv', 'cpp', 'dsa', 'cmd', 'jd', 'hr'];
   function mockPickTopics() {
-    return CV_TOPICS.filter(tp => tp.project || cvTopicTrack(tp) === 'cpp');
+    return CV_TOPICS.slice();
   }
   // Phần của một câu trong buổi tự chọn: 'cv' (dự án), 'cpp' (lý thuyết C++), 'dsa' (thuật toán), 'cmd' (lệnh Linux, Git, g++, GDB),
   // 'jd' (C, mạng, viễn thông), 'hr' (hành vi)
@@ -9204,7 +9203,7 @@
     motorolaDayIndex, motorolaDayStatus, motorolaNextHref, motorolaCvTopic, motorolaPlanLinks, motorolaProgressText, syncMotorolaStep, planFocus, focusTechPending, ivPlanIsTopics,
     CV_DSA_TAGS, CV_DSA_EXTRA_IDS, cvPickProjectId, cvInterviewCounts, cvDsaNewProblems,
     MOCK_PARTS, mockAgenda, mockStats, MOCK_PICK_SIZES, MOCK_PICK_DEFAULT, mockPickTopics, mockPartOfCard, mockCustomAgenda,
-    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, ltLessonTrack, ltSodoTextLayout, ltSodoSvg, ltSodoPlainText, ltSodoNode, ltSodoFlows, ltSodoAnswerOpts, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
+    LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, LT_CV_PREFIX, ltLessonTrack, ltSodoTextLayout, ltSodoSvg, ltSodoPlainText, ltSodoNode, ltSodoFlows, ltSodoAnswerOpts, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, CV_TOPIC_REVIEW, cvTopicReviewBase, cvIsFullReview, ivFullReviewStats, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
   };
   root.Core = Core;

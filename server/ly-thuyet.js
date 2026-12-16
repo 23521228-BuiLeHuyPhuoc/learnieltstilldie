@@ -30,6 +30,8 @@
 const SECTION_TYPES = ['text', 'tip', 'warn', 'compare', 'example', 'diagram', 'table', 'say', 'cmd', 'steps', 'sodo', 'flow'];
 const PROJECT_PART = 'du-an';
 const PROJECT_PREFIX = 'du-an-';
+const CV_TECH_PARTS = ['cv-be', 'cv-fe'];
+const CV_TECH_PREFIX = 'cv-';
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const nonEmpty = s => typeof s === 'string' && s.trim().length > 0;
 const optStr = v => v === undefined || nonEmpty(v);
@@ -183,9 +185,14 @@ function validateLesson(l, ctx, err) {
   if (!Array.isArray(l.sections) || l.sections.length < 3) err(where, 'cần ít nhất 3 phần lý thuyết');
   (l.sections || []).forEach((s, i) => validateSection(s, where + '/phần ' + (i + 1), err));
   const isProject = l.part === PROJECT_PART;
+  const isCvTech = CV_TECH_PARTS.includes(l.part);
+  const isCv = isProject || isCvTech;
   if (isProject !== String(l.id || '').startsWith(PROJECT_PREFIX)) err(where, 'bài Phần 6 (part ' + PROJECT_PART + ') phải có id bắt đầu bằng "' + PROJECT_PREFIX + '", và chỉ bài Phần 6 mới dùng tiền tố này');
+  if (isCvTech !== String(l.id || '').startsWith(CV_TECH_PREFIX)) err(where, 'bài Phần 7–8 (part ' + CV_TECH_PARTS.join('/') + ') phải có id bắt đầu bằng "' + CV_TECH_PREFIX + '", và chỉ bài Phần 7–8 mới dùng tiền tố này');
   if (isProject) {
     if (!(l.sections || []).some(s => s && s.type === 'sodo')) err(where, 'bài dự án cần ít nhất một sơ đồ kiến trúc (sodo)');
+  } else if (isCvTech) {
+    if (!(l.sections || []).some(s => s && (s.type === 'example' || s.type === 'compare' || s.type === 'cmd' || s.type === 'sodo' || s.type === 'diagram'))) err(where, 'bài công nghệ CV cần ít nhất một ví dụ code hoặc sơ đồ');
   } else if (!(l.sections || []).some(s => s && (s.type === 'example' || s.type === 'compare' || s.type === 'cmd'))) err(where, 'cần ít nhất một ví dụ code (example, compare hoặc cmd)');
   if (!Array.isArray(l.quiz) || l.quiz.length < 3) err(where, 'cần ít nhất 3 câu kiểm tra nhanh');
   (l.quiz || []).forEach((q, i) => {
@@ -198,7 +205,7 @@ function validateLesson(l, ctx, err) {
   (l.cards || []).forEach(id => {
     const c = ctx.cardById.get(id);
     if (!c) err(where, 'không có thẻ ' + id + ' trong data/cards/cards.json');
-    else if (c.track !== (isProject ? 'cv' : 'cpp')) err(where, 'thẻ ' + id + ' không thuộc track ' + (isProject ? 'cv' : 'cpp'));
+    else if (c.track !== (isCv ? 'cv' : 'cpp')) err(where, 'thẻ ' + id + ' không thuộc track ' + (isCv ? 'cv' : 'cpp'));
   });
   if (new Set(l.cards || []).size !== (l.cards || []).length) err(where, 'cards bị trùng');
   // Sơ đồ bấm được: câu hỏi của ô / của luồng phải là câu của bài; at của luồng trỏ đúng ô, mũi tên của sơ đồ
@@ -259,4 +266,4 @@ function buildIndex(outline, lessons, builtAt) {
   };
 }
 
-module.exports = { SECTION_TYPES, PROJECT_PART, PROJECT_PREFIX, validateSection, validateLesson, validateAll, buildIndex };
+module.exports = { SECTION_TYPES, PROJECT_PART, PROJECT_PREFIX, CV_TECH_PARTS, CV_TECH_PREFIX, validateSection, validateLesson, validateAll, buildIndex };

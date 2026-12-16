@@ -1,0 +1,193 @@
+{
+ "id": "cv-ts",
+ "part": "cv-fe",
+ "title": "TypeScript thực chiến: Interface/Type, Union, any/unknown/never, Generics, Utility Types & React",
+ "minutes": 25,
+ "hook": "Biết JS rồi thì thêm lớp áo giáp kiểu dữ liệu gọi là TypeScript (dùng ở CopyPro & AIPOWER). Đọc bảng từ điển đầu bài trước để mấy chữ Union, Narrowing, Generics, Utility Types trở nên siêu bình thường!",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: Static Type, Type Erasure, Union, Narrowing, any/unknown/never, Generics, Utility Types (Partial/Pick/Omit/Record), Optional Chaining (?.), Nullish Coalescing (??), as const",
+  "Hình dung TypeScript như tờ kiểm tra hành lý trước khi lên máy bay (chỉ kiểm lúc biên dịch, tới nơi bỏ giấy đi)",
+  "Biết áp dụng chính xác trong code CopyPro: authStore, axios interceptor, Query Key Factory và gõ kiểu React Props/Event"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Static Typing & Type Erasure**",
+     "Kiểm tra kiểu **lúc đang code/biên dịch**; khi ra file JS chạy thật thì **xóa sạch toàn bộ kiểu**",
+     "Biên dịch Next.js + TS"
+    ],
+    [
+     "**Union (`|`) & Narrowing**",
+     "Một biến có thể thuộc **1 trong vài kiểu** (vd `\"user\" | \"admin\"`); **Narrowing** = dùng `if / typeof` thu hẹp lại trước khi dùng",
+     "`AccountType` trong `authStore.ts`"
+    ],
+    [
+     "**any / unknown / never**",
+     "`any` = tắt kiểm tra (nguy hiểm); `unknown` = chưa biết kiểu, **bắt phải kiểm trước khi dùng**; `never` = nhánh không bao giờ tới",
+     "Biến `error: unknown` trong `catch`"
+    ],
+    [
+     "**Generics (`<T>`)**",
+     "Khuôn mẫu nhận **kiểu dữ liệu làm tham số** để viết 1 lần dùng cho đủ loại kiểu",
+     "`useForm<T>()`, `create<AuthState>()`, `usePagination<T>()`"
+    ],
+    [
+     "**Utility Types**",
+     "Bộ công cụ biến đổi kiểu có sẵn: `Partial` (không bắt buộc hết), `Pick` (nhặt vài trường), `Omit` (bỏ vài trường), `Record` (bảng key→value)",
+     "Tạo DTO sửa hồ sơ, map nhãn role"
+    ],
+    [
+     "**`?.` & `??`**",
+     "`a?.b` đọc an toàn không crash; `a ?? b` chỉ lấy `b` khi `a` là `null/undefined` (giữ nguyên số `0` và `\"\"`!)",
+     "`axios.ts`: `error.response?.status`"
+    ],
+    [
+     "**`as const`**",
+     "Khóa cứng mảng/object thành giá trị chính xác chỉ đọc (readonly tuple)",
+     "`contentKeys.all = [\"contents\"] as const`"
+    ],
+    [
+     "**Path alias (`@/...`)**",
+     "Tên viết tắt cho thư mục `src/` cấu hình trong `tsconfig.json` để khỏi viết `../../../`",
+     "`import { api } from \"@/lib/axios\"`"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Tờ danh sách kiểm đồ trước khi ra sân bay",
+   "md": "Tưởng tượng bạn chuẩn bị vali đi du lịch:\n- **TypeScript** giống **tờ danh sách kiểm đồ lúc xếp vali ở nhà (compile-time)**: nó báo ngay *\"ê quên hộ chiếu (thiếu prop), nhầm ổ cắm (gán chuỗi vào số)!\"*. Nhờ đó đỡ tốn công ra tới sân bay mới phát hiện lỗi.\n- Nhưng khi lên máy bay (**runtime — chạy trong trình duyệt**), bạn vứt tờ danh sách đi (**Type Erasure**), trình duyệt chỉ chạy JavaScript thuần! Vì vậy TypeScript **không bảo vệ được dữ liệu lạ từ API gửi về lúc chạy** — đó vẫn là việc của Joi ở backend và các bước kiểm tra lúc chạy."
+  },
+  {
+   "type": "table",
+   "title": "1. Bốn cặp so sánh hay bị hỏi nhất trong TypeScript",
+   "head": [
+    "Cặp so sánh",
+    "Khác nhau cốt lõi",
+    "Ví dụ trong CopyPro"
+   ],
+   "rows": [
+    [
+     "**`type` vs `interface`**",
+     "`interface` mô tả hình dạng object, mở rộng bằng `extends` và gộp khai báo được. `type` đặt tên được cho **mọi kiểu** (union, tuple, hàm), ghép bằng `&`.",
+     "`type AccountType = \"user\" | \"admin\"` (chỉ `type` làm được); `interface AuthState { ... }`"
+    ],
+    [
+     "**`any` vs `unknown`**",
+     "`any` tắt hẳn kiểm tra kiểu. `unknown` ép phải kiểm (`typeof`, `instanceof`, `axios.isAxiosError`) trước khi truy cập thuộc tính.",
+     "Bắt lỗi `catch (error: unknown)` an toàn"
+    ],
+    [
+     "**`??` vs `||`**",
+     "`??` chỉ nhảy sang giá trị dự phòng khi vế trái là **`null` hoặc `undefined`**. `||` coi cả `0`, `\"\"`, `false` là sai nên dễ thay nhầm!",
+     "`process.env.NEXT_PUBLIC_API_BASE_URL ?? \"http://localhost:4000/api\"`"
+    ],
+    [
+     "**`strict: true`**",
+     "Bật đồng loạt luật chặt trong `tsconfig.json` (`noImplicitAny`, `strictNullChecks`) để bắt lỗi từ lúc viết.",
+     "Cấu hình trong `frontend/tsconfig.json`"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "2. Union Narrowing, Generics, Utility Types & React Typing trong CopyPro",
+   "lang": "ts",
+   "run": false,
+   "code": "// 1. Union & Narrowing\ntype AccountType = 'user' | 'admin';\nfunction endpointOf(t: AccountType) {\n  return t === 'admin' ? '/auth/admin/me' : '/auth/user/me';\n}\n\n// 2. Generics: viết 1 lần, dùng cho mọi kiểu mà vẫn giữ đủ gợi ý IDE\nfunction usePagination<T>(items: T[], pageSize: number): { pageItems: T[] } { /* ... */ }\n// Trong CopyPro: useForm<ResetFormData>(), create<AuthState>(), useState<User | null>(null)\n\n// 3. Utility Types thực tế\ninterface User { id: string; name: string; email: string; role: 'customer' | 'admin'; }\ntype UpdateProfileDto = Partial<Pick<User, 'name' | 'email'>>; // chỉ cho sửa name/email (tùy chọn)\ntype PublicUser = Omit<User, 'role'>;                          // bỏ trường role\ntype RoleLabels = Record<User['role'], string>;                // map đủ mọi giá trị của role\n\n// 4. Gõ kiểu chuẩn cho React (children & event)\nfunction Providers({ children }: { children: React.ReactNode }) { /* ... */ }\nconst onChange = (e: React.ChangeEvent<HTMLInputElement>) => setKeyword(e.target.value);"
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: any khác unknown thế nào, và bạn dùng Generics ở đâu trong CopyPro?",
+   "en": "Using any disables type checking completely, so bugs slip through easily. unknown accepts any value too, but TypeScript requires narrowing it with typeof, instanceof, or a type guard before using it, which is much safer for catch errors and API responses. For generics, I use them across CopyPro—such as create<AuthState>() in Zustand, useForm<T>() in React Hook Form, and a reusable usePagination<T>() hook.",
+   "vi": "Dùng any là tắt hẳn kiểm tra kiểu nên lỗi rất dễ lọt qua. unknown cũng nhận mọi giá trị nhưng TypeScript buộc mình thu hẹp kiểu bằng typeof, instanceof hay type guard trước khi dùng, an toàn hơn nhiều cho biến lỗi trong catch và dữ liệu API. Còn Generics em dùng nhiều trong CopyPro như create<AuthState>() của Zustand, useForm<T>() của React Hook Form và hook dùng lại usePagination<T>()."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Dùng `count || 10` khi `count = 0` là hợp lệ:** `0 || 10` sẽ ra `10` (sai!). Muốn giữ nguyên `0` và `\"\"`, phải dùng **`count ?? 10`**.\n- **Nói \"TypeScript bảo vệ API khỏi dữ liệu sai lúc chạy\":** Sai — TS bị xóa sạch lúc chạy; kiểm tra runtime phải dùng Joi / schema validator."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Vì sao trong khối `catch (error)` nên khai báo `error: unknown` thay vì `error: any`?",
+   "options": [
+    "Vì unknown tự chuyển mọi lỗi thành chuỗi",
+    "Vì unknown ép bạn phải thu hẹp kiểu (vd kiểm `error instanceof Error` hoặc `axios.isAxiosError`) trước khi truy cập thuộc tính, tránh crash runtime",
+    "Vì any không chạy được trong khối catch",
+    "Vì unknown giúp code chạy nhanh hơn trên V8"
+   ],
+   "answer": 1,
+   "explain": "any tắt kiểm tra kiểu nên gọi error.response.status có thể crash nếu error là chuỗi; unknown buộc kiểm tra an toàn trước."
+  },
+  {
+   "q": "Kết quả của `0 || 5` và `0 ?? 5` lần lượt là gì?",
+   "options": [
+    "5 và 5",
+    "0 và 0",
+    "5 và 0",
+    "0 và 5"
+   ],
+   "answer": 2,
+   "explain": "|| coi 0 là falsy nên lấy 5; ?? chỉ lấy vế phải khi vế trái là null hoặc undefined nên giữ nguyên 0."
+  },
+  {
+   "q": "Cho `interface User { id: string; name: string; password: string; }`. Muốn tạo kiểu chỉ chứa `id` và `name` (bỏ `password`), Utility Type nào đúng?",
+   "options": [
+    "Partial<User>",
+    "Omit<User, \"password\"> (hoặc Pick<User, \"id\" | \"name\">)",
+    "Record<User, string>",
+    "Required<User>"
+   ],
+   "answer": 1,
+   "explain": "Omit loại bỏ trường chỉ định; Pick giữ lại các trường chỉ định."
+  },
+  {
+   "q": "Trong React + TypeScript, kiểu chuẩn cho prop `children` nhận được cả JSX, chuỗi, số, mảng hay null là gì?",
+   "options": [
+    "string",
+    "HTMLElement",
+    "React.ReactNode",
+    "JSX.IntrinsicElements"
+   ],
+   "answer": 2,
+   "explain": "React.ReactNode bao phủ mọi thứ React có thể render được làm children."
+  },
+  {
+   "q": "Tác dụng của `as const` trong `const key = [\"contents\", \"list\"] as const` là gì?",
+   "options": [
+    "Biến mảng thành kiểu tuple literal chỉ đọc `readonly [\"contents\", \"list\"]` thay vì `string[]`",
+    "Chuyển mảng thành hằng số chỉ chạy lúc runtime",
+    "Tự động đóng băng dữ liệu trong MongoDB",
+    "Xóa kiểm tra kiểu của mảng đó"
+   ],
+   "answer": 0,
+   "explain": "as const giữ nguyên kiểu literal chính xác, rất hữu ích cho query key factory."
+  }
+ ],
+ "cards": [
+  "cvt-ts-why",
+  "cvt-ts-type-vs-interface",
+  "cvt-ts-union-narrowing",
+  "cvt-ts-any-unknown-never",
+  "cvt-ts-generics",
+  "cvt-ts-utility-types",
+  "cvt-ts-optional-nullish",
+  "cvt-ts-as-const",
+  "cvt-ts-react-typing",
+  "cvt-ts-tsconfig"
+ ],
+ "sources": [
+  "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+  "https://www.typescriptlang.org/docs/handbook/utility-types.html",
+  "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+ ]
+}

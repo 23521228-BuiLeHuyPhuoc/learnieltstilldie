@@ -389,6 +389,7 @@ cosine(guCuaLan, saPa);      // 0.41  → ít hợp`,
     cards: [
       'cv-p1-rec-tracking-weights', 'cv-p1-rec-content-based', 'cv-p1-rec-collaborative-als', 'cv-p1-rec-hybrid-score',
       'cv-p1-rec-client-tfjs', 'cv-p1-jwt-cookie-auth', 'cv-p1-rbac-permissions', 'cv-p1-vnpay-flow', 'cv-p1-zalopay-flow',
+      'cvt-rec-cb-vs-cf', 'cvt-rec-cosine', 'cvt-rec-matrix-factorization', 'cvt-rec-cold-start', 'cvt-rec-evaluation',
     ],
     sources: [
       'https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend',

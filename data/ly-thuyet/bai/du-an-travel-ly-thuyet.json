@@ -931,7 +931,12 @@
   "cv-p1-jwt-cookie-auth",
   "cv-p1-rbac-permissions",
   "cv-p1-vnpay-flow",
-  "cv-p1-zalopay-flow"
+  "cv-p1-zalopay-flow",
+  "cvt-rec-cb-vs-cf",
+  "cvt-rec-cosine",
+  "cvt-rec-matrix-factorization",
+  "cvt-rec-cold-start",
+  "cvt-rec-evaluation"
  ],
  "sources": [
   "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",

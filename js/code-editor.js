@@ -12,19 +12,21 @@
   const KW = {
     cpp: 'alignas alignof and auto bool break case catch char class const constexpr const_cast continue decltype default delete do double dynamic_cast else enum explicit extern false float for friend goto if inline int long mutable namespace new noexcept not nullptr operator or private protected public register reinterpret_cast return short signed sizeof static static_assert static_cast struct switch template this throw true try typedef typename union unsigned using virtual void volatile while size_t',
     js: 'async await break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while yield',
+    ts: 'abstract as async await break case catch class const continue debugger declare default delete do else enum export extends false finally for from function if implements import in instanceof interface keyof let namespace new null of private protected public readonly return satisfies static super switch this throw true try type typeof undefined var void while yield',
     python: 'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self',
     kotlin: 'abstract annotation as break by catch class companion const constructor continue crossinline data do else enum expect external false final finally for fun get if import in infix init inline inner interface internal is lateinit noinline null object open operator out override package private protected public reified return sealed set super suspend this throw true try typealias val value var vararg when where while',
   };
   const TYPES = {
     cpp: 'vector string map unordered_map set unordered_set queue priority_queue stack deque pair tuple ListNode TreeNode Solution int64_t uint64_t int32_t',
     js: 'Array Map Set Object String Number Math JSON Promise console ListNode TreeNode',
+    ts: 'Array Map Set Object String Number Boolean Math JSON Promise Record Partial Pick Omit Required Readonly ReturnType Parameters Awaited React ReactNode any unknown never string number boolean object symbol bigint console',
     python: 'int str float bool list dict set tuple len range print ListNode TreeNode Optional List',
     kotlin: 'Int Long Double Float Boolean String Char Unit Any Nothing List MutableList Map MutableMap Set MutableSet Array IntArray Pair Triple println listOf mutableListOf mapOf mutableMapOf setOf',
   };
   const sets = {};
   Object.keys(KW).forEach(l => { sets[l] = { kw: new Set(KW[l].split(' ')), ty: new Set(TYPES[l].split(' ')) }; });
   sets.xml = { kw: new Set(), ty: new Set() };
-  const ALIAS = { 'c++': 'cpp', c: 'cpp', javascript: 'js', py: 'python', kt: 'kotlin', xml: 'xml' };
+  const ALIAS = { 'c++': 'cpp', c: 'cpp', javascript: 'js', jsx: 'js', typescript: 'ts', tsx: 'ts', py: 'python', kt: 'kotlin', xml: 'xml' };
   const normLang = l => { const s = String(l || '').toLowerCase(); return sets[ALIAS[s] || s] ? (ALIAS[s] || s) : 'js'; };
 
   const esc = s => s.replace(/[&<>]/g, c => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
@@ -80,6 +82,7 @@
 
   // Tách code thành token [loại, chữ]. Loại: com, str, num, kw, ty, fn, pre (tiền xử lý C++ / annotation Kotlin / decorator Python), txt.
   function tokenize(code, lang) {
+    lang = normLang(lang);
     if (lang === 'xml') return tokenizeXml(code);
     const out = [];
     const L = sets[lang];
@@ -114,7 +117,7 @@
         let j = code.indexOf(tri, i + 3); j = j < 0 ? n : j + 3;
         push('str', code.slice(i, j)); i = j; continue;
       }
-      if (c === '"' || c === "'" || (c === '`' && lang === 'js')) {
+      if (c === '"' || c === "'" || (c === '`' && (lang === 'js' || lang === 'ts'))) {
         let j = i + 1;
         while (j < n && code[j] !== c) {
           if (code[j] === '\\') j++;

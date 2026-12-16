@@ -1,0 +1,177 @@
+{
+ "id": "cv-joi",
+ "part": "cv-be",
+ "title": "Joi & Kiểm tra dữ liệu: Validate ở Server, stripUnknown, Mass Assignment & so với Mongoose",
+ "minutes": 20,
+ "hook": "Trước khi cho dữ liệu của khách đi vào bước đăng nhập hay lưu Database, cần có một anh bảo vệ kiểm tra từng món hàng gửi lên. Bài này giải thích Joi hoạt động thế nào và chặn lỗ hổng nhồi lén dữ liệu (Mass Assignment) ra sao.",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: Validation, Schema, abortEarly, stripUnknown, Mass Assignment, Whitelist",
+  "Giải thích vì sao frontend đã kiểm form rồi mà server vẫn bắt buộc phải dùng Joi",
+  "Hiểu rõ lỗ hổng Mass Assignment và cách chặn bằng stripUnknown + chọn trường tường minh",
+  "Phân biệt vai trò của Joi (biên API) với Mongoose validation (biên Database)"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Validation**",
+     "Kiểm tra xem dữ liệu gửi lên có đúng định dạng, đủ dài, đúng kiểu không",
+     "Mọi API tạo/sửa/đăng nhập"
+    ],
+    [
+     "**Schema (Joi)**",
+     "Bản danh sách quy tắc mô tả dữ liệu hợp lệ (vd email phải có @, mật khẩu ≥ 8 ký tự)",
+     "Thư mục `validations/`"
+    ],
+    [
+     "**abortEarly: false**",
+     "Đừng dừng ở lỗi đầu tiên — hãy kiểm hết tất cả các ô rồi báo một lượt",
+     "Middleware `validate()` CopyPro"
+    ],
+    [
+     "**stripUnknown: true**",
+     "Gặp trường lạ không có trong danh sách quy tắc thì **tự xóa sạch**",
+     "Chặn kẻ xấu nhồi lén trường lạ"
+    ],
+    [
+     "**Mass Assignment**",
+     "Lỗ hổng kẻ xấu lén gửi thêm `role: \"admin\"` hay `status: \"paid\"` vào body rồi server lưu thẳng vào DB",
+     "Rủi ro nếu lưu bừa `req.body`"
+    ],
+    [
+     "**Whitelist**",
+     "Chỉ cho phép đúng những trường được ghi tên trong danh sách an toàn",
+     "Chọn `{ name, avatar }` tường minh"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Anh bảo vệ cổng nhà kiểm đồ",
+   "md": "Tưởng tượng bạn mở cửa hàng nhận đơn đặt hàng:\n- **Kiểm tra ở Frontend (React Hook Form / JustValidate)** giống **tờ hướng dẫn điền đơn dán ngoài cửa**: giúp khách tử tế điền nhanh, đỡ sai sót. Nhưng kẻ xấu có thể **không đi qua cửa chính** mà gửi thẳng thư tay bằng **Postman / curl** vào thẳng hậu trường (API backend)!\n- **Joi ở Backend** là **anh bảo vệ đứng ngay cửa sau**: mở từng gói hàng ra kiểm — thiếu tên hay sai email thì đuổi về ngay (**400 Bad Request**); thấy kẻ xấu lén nhét tờ giấy *\"cho tui làm Admin\"* (**Mass Assignment**) thì anh bảo vệ xé vứt luôn (**`stripUnknown: true`**) trước khi đưa vào trong!"
+  },
+  {
+   "type": "example",
+   "title": "1. Schema Joi & Middleware validate() dùng chung (CopyPro)",
+   "lang": "js",
+   "run": false,
+   "code": "const Joi = require('joi');\n\n// 1. Bản quy tắc (Schema): chỉ định rõ từng trường được phép\nconst registerSchema = Joi.object({\n  name: Joi.string().trim().min(2).max(80).required(),\n  email: Joi.string().trim().email().required(),\n  password: Joi.string().min(8).pattern(/[A-Z]/).pattern(/[0-9]/).required()\n    .messages({ 'string.min': 'Mật khẩu phải từ 8 ký tự trở lên' }),\n});\n\n// 2. Middleware gắn vào mọi route trước khi tới Controller\nfunction validate(schema) {\n  return (req, res, next) => {\n    const { error, value } = schema.validate(req.body, {\n      abortEarly: false,  // báo ĐỦ mọi lỗi trong 1 lần trả về\n      stripUnknown: true, // XÓA SẠCH mọi trường lạ (như role, status)\n    });\n    if (error) {\n      return res.status(400).json({\n        success: false,\n        message: 'Validation failed',\n        errors: error.details.map(d => d.message),\n      });\n    }\n    req.body = value; // QUAN TRỌNG: thay req.body bằng bản đã lọc sạch!\n    next();\n  };\n}",
+   "note": "Travel Booking cũng dùng Joi kèm `.messages()` báo lỗi tiếng Việt (mật khẩu ≥ 8 ký tự gồm chữ hoa, thường, số, ký tự đặc biệt)."
+  },
+  {
+   "type": "compare",
+   "title": "2. Lỗ hổng Mass Assignment: Lưu thẳng req.body vs Lọc Whitelist",
+   "leftLabel": "NGUY HIỂM: lưu thẳng req.body",
+   "rightLabel": "AN TOÀN: Joi stripUnknown + nhặt từng trường",
+   "left": "// Khách mở Postman tự gửi thêm trường lạ:\n// { \"name\": \"An\", \"role\": \"admin\", \"status\": \"paid\" }\n\nawait User.findByIdAndUpdate(\n  req.user._id,\n  req.body // LỖ HỔNG! Tự biến mình thành Admin!\n);",
+   "right": "// Joi schema chỉ khai báo { name, avatar }\n// stripUnknown: true tự xóa sạch \"role\", \"status\"\n\nconst { name, avatar } = req.body; // whitelist tường minh\nawait User.findByIdAndUpdate(\n  req.user._id,\n  { name, avatar }\n);"
+  },
+  {
+   "type": "table",
+   "title": "3. Có Joi rồi sao dưới Database vẫn cần Mongoose Validation?",
+   "head": [
+    "So sánh",
+    "Joi (Cửa vào API)",
+    "Mongoose Validation (Cửa vào Database)"
+   ],
+   "rows": [
+    [
+     "**Chạy lúc nào?**",
+     "Ngay middleware, **trước** khi vào controller/service",
+     "Lúc gọi `.save()` / `.create()` ghi xuống MongoDB"
+    ],
+    [
+     "**Việc chính**",
+     "Kiểm body/query/params, xóa trường lạ, trả lỗi 400 đẹp",
+     "Chốt chặn cuối bảo vệ dữ liệu sạch trong DB"
+    ],
+    [
+     "**Chặn được bug nội bộ?**",
+     "Không (nếu code service khác tự gọi `Model.create`)",
+     "**Có** — mọi đường ghi qua Model đều bị kiểm"
+    ],
+    [
+     "**Kết luận**",
+     "**Dùng cả 2 lớp:** Joi chặn sớm & trả lỗi thân thiện; Mongoose làm lưới bảo vệ cuối cùng.",
+     ""
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Client đã kiểm form rồi, sao còn cần cả Joi lẫn Mongoose?",
+   "en": "Client validation is only for good user experience, because anyone can call the API directly with Postman. So on the server I validate every request at the API boundary with a reusable Joi middleware using abortEarly: false and stripUnknown: true. That returns clear 400 errors and blocks mass assignment by dropping unexpected fields like role or status. Mongoose validation remains as the final safety net before writing to MongoDB.",
+   "vi": "Validate ở client chỉ để người dùng thấy phản hồi nhanh thôi, vì ai cũng gọi thẳng API bằng Postman được. Nên ở server em đặt middleware Joi dùng chung với abortEarly: false và stripUnknown: true để gom đủ lỗi 400 và chặn mass assignment bằng cách xóa sạch trường lạ như role hay status. Còn Mongoose validation đóng vai trò lớp bảo vệ cuối trước khi lưu xuống MongoDB."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Gọi `schema.validate(req.body)` nhưng quên gán lại `req.body = value`:** Lúc đó `stripUnknown` và `.trim()` chỉ làm sạch biến `value`, còn `req.body` vẫn giữ nguyên trường lạ!\n- **Trong Mongoose:** `findByIdAndUpdate` mặc định **không chạy** validator của schema trừ khi truyền `{ runValidators: true }` — nên càng cần Joi chặn từ đầu."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Tùy chọn `stripUnknown: true` trong Joi làm gì và giúp phòng chống lỗ hổng nào?",
+   "options": [
+    "Xóa tất cả khoảng trắng thừa; chống XSS",
+    "Loại bỏ các trường không khai báo trong schema; chống Mass Assignment",
+    "Dừng ngay ở lỗi đầu tiên; tăng tốc API",
+    "Tự động mã hóa các trường chuỗi; chống lộ DB"
+   ],
+   "answer": 1,
+   "explain": "stripUnknown: true loại bỏ các trường ngoài danh sách cho phép (như role: \"admin\"), ngăn kẻ xấu ghi đè trường nhạy cảm."
+  },
+  {
+   "q": "Tùy chọn `abortEarly: false` trong Joi dùng để làm gì?",
+   "options": [
+    "Bỏ qua toàn bộ lỗi và cho request đi tiếp",
+    "Kiểm hết mọi trường rồi gom toàn bộ lỗi trả về một lần thay vì dừng ở lỗi đầu tiên",
+    "Chặn request quá 15 giây",
+    "Tự động gọi next() không cần kiểm tra"
+   ],
+   "answer": 1,
+   "explain": "Mặc định Joi dừng ngay khi gặp lỗi đầu tiên; abortEarly: false giúp frontend hiện hết tất cả lỗi trên form cùng lúc."
+  },
+  {
+   "q": "Nếu frontend (React Hook Form) đã kiểm tra email và mật khẩu rất kỹ, backend có thể bỏ Joi được không?",
+   "options": [
+    "Có, để đỡ chạy kiểm tra hai lần",
+    "Chỉ bỏ được nếu dùng HTTPS",
+    "Không, vì kẻ xấu có thể gọi thẳng API bằng Postman/curl bỏ qua giao diện frontend",
+    "Có, nếu đã dùng TypeScript ở frontend"
+   ],
+   "answer": 2,
+   "explain": "Client-side validation chỉ phục vụ UX. Bảo mật luôn phải kiểm tra ở server."
+  },
+  {
+   "q": "Vì sao nên giữ cả Joi ở biên API lẫn Mongoose validation ở tầng Model?",
+   "options": [
+    "Vì Joi không kiểm được chuỗi còn Mongoose không kiểm được số",
+    "Joi chặn sớm dữ liệu request và trả lỗi 400 rõ ràng; Mongoose là lớp bảo vệ cuối cùng kể cả khi dữ liệu được ghi từ logic nội bộ",
+    "Vì Express bắt buộc phải có cả hai mới chạy được",
+    "Để thay thế hoàn toàn JWT"
+   ],
+   "answer": 1,
+   "explain": "Hai lớp bổ trợ nhau ở hai tầng khác nhau: biên HTTP (Joi) và biên Database (Mongoose)."
+  }
+ ],
+ "cards": [
+  "cvt-joi-why-server",
+  "cvt-joi-schema",
+  "cvt-joi-middleware",
+  "cvt-joi-mass-assignment",
+  "cvt-joi-vs-mongoose"
+ ],
+ "sources": [
+  "https://joi.dev/api/",
+  "https://mongoosejs.com/docs/validation.html",
+  "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html"
+ ]
+}
