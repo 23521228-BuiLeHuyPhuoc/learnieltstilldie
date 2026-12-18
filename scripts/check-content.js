@@ -81,6 +81,22 @@ if (ieltsVocab) {
   collect(ieltsVocabRes);
 }
 
+// Đợt 6.0: mọi bài học IELTS (Writing/Speaking, chiến thuật L/R, sổ lỗi, nhóm phát âm) phải có danh sách nguồn
+// { label, url } trỏ tới nơi uy tín: ielts.org, Cambridge, British Council, IDP, từ điển Cambridge/Oxford, bài nghiên cứu đã duyệt.
+const SOURCE_HOSTS = ['ielts.org', 'cambridgeenglish.org', 'cambridge.org', 'dictionary.cambridge.org', 'takeielts.britishcouncil.org',
+  'britishcouncil.org', 'idp.com', 'ielts.idp.com', 'oxfordlearnersdictionaries.com', 'mdpi.com', 'real.mtak.hu'];
+function checkSources(lbl, sources) {
+  if (!Array.isArray(sources) || !sources.length) return err(lbl, 'thiếu sources (nguồn đối chiếu)');
+  sources.forEach((x, i) => {
+    let host = '';
+    try { host = new URL(String((x && x.url) || '')).hostname.replace(/^www\./, ''); } catch (e) { host = ''; }
+    if (!x || typeof x.label !== 'string' || !x.label.trim()) err(lbl, 'nguồn ' + (i + 1) + ' thiếu label');
+    if (!/^https:\/\//.test(String((x && x.url) || '')) || !SOURCE_HOSTS.some(h => host === h || host.endsWith('.' + h))) err(lbl, 'nguồn ' + (i + 1) + ' không thuộc danh sách nguồn uy tín: ' + ((x && x.url) || ''));
+  });
+}
+if (ieltsVocab && Array.isArray(ieltsVocab.sources)) checkSources('data/wordlists/ielts-topics.json', ieltsVocab.sources);
+else if (ieltsVocab) err('data/wordlists/ielts-topics.json', 'thiếu sources');
+
 // ---------- Bài học Writing/Speaking & Chiến thuật L/R IELTS ----------
 const ieltsLessons = load('data/ielts/lessons.json');
 if (ieltsLessons) {
@@ -94,6 +110,7 @@ if (ieltsLessons) {
       else if (seenL.has(l.id)) err(lbl, 'trùng id bài học');
       else seenL.add(l.id);
       if (!Array.isArray(l && l.sections) || !l.sections.length) err(lbl, 'thiếu sections');
+      checkSources(lbl, l && l.sources);
     });
   }
 }
@@ -111,6 +128,7 @@ if (errLessons) {
       if (seenE.has(l.id)) err(lbl, 'trùng id');
       seenE.add(l.id);
       if (!Array.isArray(l.rules_vi) || l.rules_vi.length < 2) err(lbl, 'cần ít nhất 2 quy tắc');
+      checkSources(lbl, l.sources);
       if (!Array.isArray(l.practice) || l.practice.length !== 5) err(lbl, 'cần đúng 5 câu luyện');
       (l.practice || []).forEach((p, j) => {
         const right = p && Array.isArray(p.right) ? p.right.filter(x => typeof x === 'string' && x.trim()) : [];
@@ -167,6 +185,7 @@ if (pronDrills) {
   if (!groups.length || !items.length) err(PD, 'thiếu groups hoặc items');
   const gIds = new Set(groups.filter(g => g && g.id && g.title && g.desc_vi).map(g => g.id));
   if (gIds.size !== groups.length) err(PD, 'nhóm thiếu id/title/desc_vi');
+  groups.forEach(g => checkSources(PD + '#' + ((g && g.id) || '?'), g && g.sources));
   const seenPd = new Set();
   const ipaOk = x => typeof x === 'string' && /^\/[^/]+\/$/.test(x);
   items.forEach((it, i) => {
@@ -220,6 +239,7 @@ if (ieltsStrategies) {
       if (!Array.isArray(s && s.traps) || s.traps.length < 2) err(lbl, 'cần ít nhất 2 bẫy hay gặp');
       if (!s || !s.example || !s.example.source || !s.example.question || !s.example.answer || !s.example.why_vi) err(lbl, 'thiếu ví dụ minh họa');
       if (!Array.isArray(s && s.checklist) || s.checklist.length < 2) err(lbl, 'cần ít nhất 2 mục checklist');
+      checkSources(lbl, s && s.sources);
     });
     ['listening', 'reading'].forEach(sk => {
       (C.IELTS_TYPES[sk] || []).forEach(tp => {

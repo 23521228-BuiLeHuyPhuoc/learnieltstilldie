@@ -6,12 +6,12 @@
       "skill": "listening",
       "type": "",
       "title": "Listening tổng quan: 4 Part, paraphrase và bẫy đổi ý",
-      "lead": "IELTS Listening gồm 40 câu trong khoảng 30 phút nghe (chỉ nghe một lần). Part 1–2 là ngữ cảnh đời sống hằng ngày, Part 3–4 là ngữ cảnh học thuật (thảo luận sinh viên và bài giảng đại học). Để đạt 8.0–8.5 (35–38/40 câu), yếu tố quyết định là đọc trước câu hỏi thông minh, bắt paraphrase và không sập bẫy người nói tự sửa lại ý.",
+      "lead": "IELTS Listening gồm 40 câu trong khoảng 30 phút nghe (chỉ nghe một lần). Part 1–2 là ngữ cảnh đời sống hằng ngày, Part 3–4 là ngữ cảnh học thuật (thảo luận sinh viên và bài giảng đại học). Giọng đọc gồm Anh, Úc, New Zealand và Bắc Mỹ (ielts.org). Theo ielts.org, khoảng 35/40 câu đúng tương ứng band 8; yếu tố quyết định là đọc trước câu hỏi thông minh, bắt paraphrase và không sập bẫy người nói tự sửa lại ý.",
       "steps": [
-        "Tận dụng triệt để 30–45 giây đọc trước mỗi phần: gạch từ khóa cố định (tên riêng, số, thời gian) và đoán loại từ cần điền (danh từ số ít/nhiều, số, địa điểm).",
+        "Tận dụng khoảng 30 giây đọc trước mỗi phần (và 20–30 giây giữa Part 1–3): gạch từ khóa cố định (tên riêng, số, thời gian) và đoán loại từ cần điền (danh từ số ít/nhiều, số, địa điểm).",
         "Theo dõi đồng thời hai câu liền kề (câu đang làm và câu kế tiếp): nếu lỡ trượt câu hiện tại, bạn nhận ra ngay khi băng bước sang câu sau để không mất dây chuyền.",
         "Nghe trọn cả câu của người nói trước khi chốt đáp án, đặc biệt khi có các từ báo đổi ý như actually, wait, sorry, on second thoughts.",
-        "Kiểm tra nhanh chính tả, số nhiều (-s/-es) và giới hạn số từ (NO MORE THAN TWO WORDS AND/OR A NUMBER) ngay sau khi kết thúc mỗi phần."
+        "Thi trên máy có 2 phút soát bài ở cuối: dùng để kiểm chính tả, số nhiều (-s/-es) và giới hạn số từ (NO MORE THAN TWO WORDS AND/OR A NUMBER)."
       ],
       "traps": [
         "Bẫy đổi ý (self-correction): người nói đọc một thông tin trước rồi tự sửa ngay sau đó (ví dụ hẹn thứ Ba rồi đổi sang thứ Năm).",
@@ -33,6 +33,20 @@
         "Đã kiểm giới hạn số từ cho từng nhóm câu điền khuyết?",
         "Danh từ số nhiều và chính tả đã soát lại chưa?",
         "Mất một câu có lập tức bỏ qua để bám câu tiếp theo không?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        },
+        {
+          "label": "Cambridge English: IELTS Academic FAQs (thời gian đọc trước câu hỏi Listening)",
+          "url": "https://www.cambridgeenglish.org/Images/269898-ielts-academic-faqs.pdf"
+        },
+        {
+          "label": "British Council: IELTS trên máy và trên giấy (2 phút soát bài Listening khi thi trên máy)",
+          "url": "https://takeielts.britishcouncil.org/blog/ielts-on-paper-vs-computer-how-to-choose"
+        }
       ]
     },
     {
@@ -40,7 +54,7 @@
       "skill": "listening",
       "type": "form",
       "title": "Listening · Form / Note / Table / Flow-chart / Summary completion",
-      "lead": "Đây là dạng phổ biến nhất ở Part 1 và Part 4, cũng là chỗ dễ lấy trọn điểm nhất để kéo band lên 8.0+. Câu trả lời luôn xuất hiện đúng theo thứ tự trong bảng hoặc ghi chú.",
+      "lead": "Điền vào form, ghi chú, bảng hoặc sơ đồ quy trình. Câu hỏi đi theo thứ tự của bài nghe (ielts.org).",
       "steps": [
         "Đọc kỹ yêu cầu giới hạn từ ở đầu bài (ONE WORD ONLY hay NO MORE THAN TWO WORDS AND/OR A NUMBER).",
         "Nhìn chữ đứng ngay trước và sau chỗ trống để xác định từ loại (danh từ, tính từ, số tiền, mã bưu điện) và kiểm xem đã có mạo từ a/an/the hay đơn vị (%, $, km) sẵn chưa.",
@@ -48,7 +62,7 @@
         "Ghi nguyên từ nghe được trong băng (không tự đổi sang từ đồng nghĩa khác) và kiểm tra khớp ngữ pháp khi ghép vào câu."
       ],
       "traps": [
-        "Viết lặp lại đơn vị hoặc giới từ đã in sẵn ngoài chỗ trống (ví dụ đề đã có '£ ____' mà viết '£25' hoặc đề có 'in ____' mà viết 'in June').",
+        "Viết vượt giới hạn số từ thì mất điểm câu đó. Từ có gạch nối tính là một từ; dạng rút gọn như they're không được dùng làm đáp án (ielts.org).",
         "Nghe nhầm chữ cái đánh vần (A/E/I, G/J, B/P, M/N, double letters) hoặc nhầm số đuôi -teen (15) với -ty (50).",
         "Thiếu đuôi số nhiều -s khi câu trước đó dùng động từ số nhiều hoặc từ như 'several / many / various'."
       ],
@@ -67,6 +81,16 @@
         "Có bị vượt quá giới hạn số từ không?",
         "Có viết lặp lại từ hoặc đơn vị đã in sẵn không?",
         "Từ điền vào có đúng số ít/số nhiều và ngữ pháp không?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        },
+        {
+          "label": "Cambridge English: IELTS Academic FAQs (thời gian đọc trước câu hỏi Listening)",
+          "url": "https://www.cambridgeenglish.org/Images/269898-ielts-academic-faqs.pdf"
+        }
       ]
     },
     {
@@ -74,7 +98,7 @@
       "skill": "listening",
       "type": "mcq",
       "title": "Listening · Multiple choice (trắc nghiệm 1 hoặc nhiều đáp án)",
-      "lead": "Thường xuất hiện ở Part 2 và Part 3, nơi người nói nhắc tới cả 3 phương án A, B, C để gây nhiễu. Đây là dạng khiến nhiều người mất điểm nhất nếu chỉ nghe lướt từ khóa.",
+      "lead": "Trắc nghiệm chọn một đáp án hoặc chọn nhiều đáp án. Bài nghe có thể nhắc tới cả các phương án sai, nên nghe lướt từ khóa rất dễ chọn nhầm.",
       "steps": [
         "Đọc kỹ thân câu hỏi trước (câu hỏi hỏi điều gì: lý do, thái độ, điểm đồng tình của cả hai người hay riêng một người?).",
         "Gạch phần KHÁC NHAU giữa các phương án A, B, C thay vì cố thuộc hết từng chữ dài.",
@@ -101,6 +125,12 @@
         "Đã gạch rõ câu hỏi đang hỏi ai (cả hai hay một người)?",
         "Đã loại trừ các phương án bị phủ định thay vì bắt chữ trùng?",
         "Với câu chọn 2 đáp án, đã ghi đúng 2 chữ cái vào 2 ô câu riêng chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
       ]
     },
     {
@@ -108,7 +138,7 @@
       "skill": "listening",
       "type": "matching",
       "title": "Listening · Matching (nối danh sách với nhận xét / hạng mục)",
-      "lead": "Dạng Matching yêu cầu nối từng câu hỏi (theo đúng thứ tự nghe) với một lựa chọn trong khung A–F hoặc A–G. Nhịp nói thường khá nhanh nên cần thuộc ý chính của khung lựa chọn trước khi băng chạy.",
+      "lead": "Dạng Matching yêu cầu nối từng câu hỏi (theo đúng thứ tự nghe) với một lựa chọn trong khung A–F hoặc A–G. Cần nắm ý chính của khung lựa chọn trước khi băng chạy.",
       "steps": [
         "Phân biệt bên nào chạy theo thứ tự băng: danh sách đánh số 15–20 luôn xuất hiện lần lượt theo thứ tự; khung chữ cái A–F sẽ bị xáo trộn.",
         "Đọc khung A–F trước và tóm gọn mỗi lựa chọn trong đầu thành 1–2 ý ngắn (ví dụ A = thiếu tiền, B = đổi vị trí, C = lỗi thời) và nghĩ nhanh từ đồng nghĩa.",
@@ -135,6 +165,12 @@
         "Đã tóm gọn ý từng chữ cái A–F trước khi nghe?",
         "Đã xem kỹ đề có cho dùng lặp chữ cái hay không?",
         "Có bám theo thứ tự câu đánh số để không bị trôi nhịp?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
       ]
     },
     {
@@ -142,7 +178,7 @@
       "skill": "listening",
       "type": "map",
       "title": "Listening · Plan / Map / Diagram labelling",
-      "lead": "Thường gặp ở Part 2 (bản đồ công viên, bảo tàng, khuôn viên). Nếu thuộc vững cụm từ chỉ phương hướng và xác định đúng điểm xuất phát, đây là dạng rất dễ đạt tối đa điểm.",
+      "lead": "Gắn nhãn bản đồ, mặt bằng hoặc sơ đồ (công viên, bảo tàng, khuôn viên). Thuộc cụm từ chỉ phương hướng và xác định đúng điểm xuất phát là phần lớn công việc.",
       "steps": [
         "Tìm điểm xuất phát ngay lập tức (Main Entrance, Reception, You are here) và xác định 4 hướng Đông–Tây–Nam–Bắc nếu có mũi tên la bàn (N/E/S/W).",
         "Đọc trước tất cả các địa danh đã in sẵn trên bản đồ (làm mốc định vị) và nhìn xem các chữ cái A–H nằm ở đâu so với các mốc đó.",
@@ -169,6 +205,12 @@
         "Đã khoanh điểm xuất phát và mũi tên hướng Bắc (nếu có)?",
         "Đã lướt qua các địa danh mốc đã ghi sẵn trên bản đồ?",
         "Ghi chữ cái (A–H) hay ghi từ khóa đúng theo yêu cầu đề?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
       ]
     },
     {
@@ -176,7 +218,7 @@
       "skill": "listening",
       "type": "sentence",
       "title": "Listening · Sentence completion",
-      "lead": "Giống Note completion nhưng nằm trong câu hoàn chỉnh, thường xuất hiện ở Part 2, 3 hoặc 4. Bạn phải đảm bảo từ điền vào vừa đúng thông tin vừa chuẩn ngữ pháp của cả câu.",
+      "lead": "Giống Note completion nhưng nằm trong câu hoàn chỉnh. Bạn phải đảm bảo từ điền vào vừa đúng thông tin vừa chuẩn ngữ pháp của cả câu.",
       "steps": [
         "Đọc giới hạn số từ và đọc trọn câu để nắm quan hệ logic (nguyên nhân, tương phản, điều kiện, mục đích).",
         "Xác định từ loại và cấu trúc ngữ pháp của chỗ trống (ví dụ sau 'to' là động từ nguyên mẫu, sau 'of' là danh từ/V-ing, trước danh từ là tính từ).",
@@ -202,6 +244,12 @@
       "checklist": [
         "Từ điền vào ghép với phần trước và sau có đúng ngữ pháp không?",
         "Đã đúng giới hạn số từ và chính tả chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
       ]
     },
     {
@@ -233,6 +281,12 @@
       "checklist": [
         "Đã trả lời đúng từ để hỏi (Where/Who/What...)?",
         "Đáp án đã thỏa mãn mọi điều kiện phụ trong câu hỏi và không quá số từ?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
       ]
     },
     {
@@ -240,9 +294,9 @@
       "skill": "reading",
       "type": "",
       "title": "Reading Academic tổng quan: Skim, Scan và phân bổ 60 phút",
-      "lead": "IELTS Academic Reading có 3 bài đọc dài (tổng khoảng 2.150–2.750 chữ), 40 câu trong đúng 60 phút (đã gồm thời gian ghi đáp án, không có giờ chép thêm). Để chạm band 8.0–8.5 (35–38/40), bạn cần chiến thuật đọc có mục tiêu thay vì dịch từng câu từ đầu tới cuối.",
+      "lead": "IELTS Academic Reading có 3 bài đọc dài (tổng khoảng 2.150–2.750 chữ), 40 câu trong đúng 60 phút (đã gồm thời gian ghi đáp án, không có giờ chép thêm). Theo ielts.org, khoảng 35/40 câu đúng tương ứng band 8; bạn cần chiến thuật đọc có mục tiêu thay vì dịch từng câu từ đầu tới cuối.",
       "steps": [
-        "Chia thời gian rõ: Passage 1 khoảng 15–17 phút, Passage 2 khoảng 20 phút, Passage 3 khoảng 23 phút (vì độ khó và mật độ paraphrase tăng dần).",
+        "Chia thời gian: khoảng 20 phút mỗi bài đọc, không có thêm giờ chép đáp án.",
         "Đọc tiêu đề và tiêu đề phụ (15 giây) để nắm chủ đề lớn, rồi đọc ngay nhóm câu hỏi đầu tiên trước khi đọc sâu bài khóa.",
         "Ưu tiên làm các dạng câu theo thứ tự bài đọc trước (True/False/NG, Completion, MCQ) để vừa lấy điểm nhanh vừa tự động nắm bố cục bài cho các dạng đảo thứ tự (Matching Info, Headings).",
         "Dùng kỹ thuật Scan tìm từ neo khó paraphrase (tên riêng, năm, số liệu, thuật ngữ chuyên ngành) rồi đọc kỹ cả câu trước + câu chứa thông tin + câu sau để đối chiếu nghĩa thật."
@@ -267,6 +321,20 @@
         "Có canh mốc 17 phút (hết P1) và 37 phút (hết P2) không?",
         "Đã gõ đáp án thẳng vào phiếu trong lúc làm (không đợi cuối giờ)?",
         "Với mỗi câu trả lời, có chỉ ra được đúng câu dẫn chứng trong bài không?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "British Council: hướng dẫn bài Reading",
+          "url": "https://takeielts.britishcouncil.org/en-gb/what-is-ielts/how-it-works/test-format/reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -274,7 +342,7 @@
       "skill": "reading",
       "type": "tfng",
       "title": "Reading · True / False / Not Given",
-      "lead": "Dạng kiểm tra sự kiện (factual information) cực kỳ hay xuất hiện ở Passage 1 và 2. Mọi câu hỏi đều đi theo đúng thứ tự trong bài đọc. Ranh giới khó nhất là phân biệt FALSE với NOT GIVEN.",
+      "lead": "Kiểm tra phát biểu có khớp thông tin trong bài không. Câu hỏi đi theo thứ tự của bài đọc. FALSE là bài nói ngược lại; NOT GIVEN là bài không xác nhận cũng không phủ nhận (IDP).",
       "steps": [
         "Gạch hai phần trong phát biểu: (1) Chủ đề/từ neo để định vị đoạn văn, (2) Phần trọng tâm cần kiểm chứng (từ chỉ mức độ: only, all, first, more than, most, always, cause).",
         "Định vị chính xác đoạn chứa thông tin (dựa vào thứ tự giữa câu trước và câu sau).",
@@ -301,6 +369,16 @@
         "Nếu chọn FALSE, đã chỉ ra được câu mâu thuẫn trực tiếp trong bài chưa?",
         "Đã kiểm các từ lượng từ/so sánh (only, most, first, more than)?",
         "Có viết đúng TRUE/FALSE/NOT GIVEN (không nhầm sang YES/NO)?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -308,7 +386,7 @@
       "skill": "reading",
       "type": "ynng",
       "title": "Reading · Yes / No / Not Given",
-      "lead": "Thường gặp ở Passage 3 (bài mang tính tranh luận/quan điểm). Khác với TFNG kiểm tra dữ kiện, YNNG kiểm tra QUAN ĐIỂM và THÁI ĐỘ của chính tác giả bài viết.",
+      "lead": "Dùng với bài có quan điểm của người viết. Khác với TFNG kiểm tra dữ kiện, YNNG kiểm tra QUAN ĐIỂM và THÁI ĐỘ của chính tác giả bài viết.",
       "steps": [
         "Xác định rõ câu hỏi đang hỏi quan điểm của tác giả (writer's views/claims), không phải ý kiến của một nhà nghiên cứu bị tác giả trích dẫn rồi bác bỏ.",
         "Tìm câu văn chứa chủ đề theo thứ tự bài đọc và chú ý các từ bộc lộ thái độ (unfortunately, surprisingly, dubious, convincing, overstated, merely, fail to).",
@@ -335,6 +413,16 @@
         "Đã phân biệt ý người được trích dẫn với ý thật của tác giả chưa?",
         "Đã đọc các tính từ/trạng từ bộc lộ thái độ ở câu dẫn chứng chưa?",
         "Đã ghi đúng YES/NO/NOT GIVEN?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -368,6 +456,20 @@
         "Tiêu đề chọn có bao trùm ý chính cả đoạn chứ không chỉ 1 ví dụ lẻ?",
         "Đã đọc kỹ phần sau từ nối tương phản (However/But) trong đoạn chưa?",
         "Đã ghi đúng chữ số La Mã (i, ii, iii, iv...)?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "British Council: bài luyện Matching headings",
+          "url": "https://takeielts.britishcouncil.org/sites/default/files/reading_matching_headings_.pdf"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -375,7 +477,7 @@
       "skill": "reading",
       "type": "match-info",
       "title": "Reading · Matching information (tìm đoạn chứa thông tin cụ thể)",
-      "lead": "Một trong những dạng tốn thời gian nhất vì KHÔNG theo thứ tự bài đọc và một đoạn có thể chứa hơn một đáp án. Đề hỏi thông tin chi tiết cụ thể (một ví dụ, một con số, một lý do, một sự so sánh) nằm ở đoạn nào.",
+      "lead": "KHÔNG theo thứ tự bài đọc; nếu đề ghi \"You may use any letter more than once\" thì một đoạn có thể chứa hơn một đáp án. Đề hỏi thông tin chi tiết cụ thể (một ví dụ, một con số, một lý do, một sự so sánh) nằm ở đoạn nào.",
       "steps": [
         "Nên làm SAU các dạng câu khác trong cùng Passage: lúc đó bạn đã quen mặt chữ và nhớ sơ nội dung từng đoạn A–G rồi.",
         "Đọc hết tất cả các câu hỏi của nhóm này, gạch rõ danh từ chỉ loại thông tin (a comparison, an explanation, a contrast, a reference to cost, an example of failure).",
@@ -401,6 +503,16 @@
         "Đã để dạng này làm sau các dạng theo thứ tự trong cùng Passage chưa?",
         "Đã kiểm xem cụm trừu tượng trong câu hỏi được cụ thể hóa bằng ví dụ nào trong đoạn?",
         "Chú ý dòng 'NB You may use any letter more than once' chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -408,7 +520,7 @@
       "skill": "reading",
       "type": "match-features",
       "title": "Reading · Matching features (nối phát biểu với tên người / thời kỳ / địa điểm)",
-      "lead": "Đề cho một khung gồm các tên riêng (nhà nghiên cứu, quốc gia, giai đoạn lịch sử) A–E và yêu cầu nối từng phát biểu đánh số với đúng chủ thể. Không đi theo thứ tự, nhưng cực dễ định vị nhờ tên riêng.",
+      "lead": "Đề cho một khung gồm các tên riêng (nhà nghiên cứu, quốc gia, giai đoạn lịch sử) A–E và yêu cầu nối từng phát biểu đánh số với đúng chủ thể. Không đi theo thứ tự bài đọc; tên riêng giúp định vị.",
       "steps": [
         "Scan toàn bài khoanh tròn TẤT CẢ các lần xuất hiện của từng tên riêng trong khung A–E (lưu ý một nhà nghiên cứu có thể xuất hiện ở 2–3 đoạn khác nhau!).",
         "Đọc kỹ các câu gắn với từng tên riêng (đặc biệt là tên xuất hiện ít lần nhất trước) rồi đối chiếu sang danh sách câu hỏi để chốt nhanh.",
@@ -433,6 +545,20 @@
       "checklist": [
         "Đã khoanh ĐỦ mọi chỗ mỗi tên riêng xuất hiện trong bài?",
         "Đã kiểm kỹ đại từ thay thế (he/she/they/the former) ở đoạn có nhiều tên gần nhau?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "British Council: bài luyện Matching features",
+          "url": "https://takeielts.britishcouncil.org/sites/default/files/reading_matching_features_.pdf"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -464,6 +590,16 @@
       "checklist": [
         "Câu sau khi ghép có đúng ngữ pháp và khớp chính xác ý bài đọc không?",
         "Đã tìm câu dẫn chứng theo đúng thứ tự trong bài chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -497,6 +633,16 @@
         "Đã tự trả lời trước khi so 4 phương án chưa?",
         "Đã kiểm đủ cả HAI nửa của phương án chọn (tránh phương án đúng nửa đầu, sai nửa sau)?",
         "Đã chỉ ra được lý do loại 3 phương án còn lại?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -529,6 +675,16 @@
       "checklist": [
         "Từ điền có lấy nguyên văn từ bài đọc (không tự biến đổi)?",
         "Không vượt giới hạn số từ và chép đúng chính tả từng chữ cái?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -538,10 +694,10 @@
       "title": "Reading · Summary / Note / Table / Flow-chart completion",
       "lead": "Có hai biến thể: (1) Điền từ nguyên văn lấy từ bài đọc (có giới hạn số từ), (2) Chọn chữ cái A–H từ khung từ gợi ý cho sẵn (thường là từ đồng nghĩa của từ trong bài).",
       "steps": [
-        "Đọc tiêu đề đoạn tóm tắt (nếu có) và 2–3 danh từ đặc trưng ở câu đầu để định vị nhanh phần bài đọc tương ứng (thường tập trung trong 1–3 đoạn liền kề, hiếm khi trải toàn bài).",
+        "Đọc tiêu đề đoạn tóm tắt (nếu có) và 2–3 danh từ đặc trưng ở câu đầu để định vị nhanh phần bài đọc tương ứng.",
         "Đọc trọn câu chứa chỗ trống để đoán từ loại và ý nghĩa (tích cực hay tiêu cực, vật hay người, nguyên nhân hay kết quả).",
         "Nếu là dạng chọn từ trong khung A–H: tìm ý gốc trong bài đọc trước, sau đó chọn từ trong khung có cùng nghĩa và ĐÚNG từ loại (nhớ ghi CHỮ CÁI A–H chứ không ghi từ!).",
-        "Lưu ý thứ tự các chỗ trống trong tóm tắt thường theo thứ tự bài đọc nhưng đôi khi có 1–2 câu đổi chỗ nhau trong cùng một đoạn."
+        "Đừng mặc định mọi chỗ trống theo đúng thứ tự từng câu trong bài; kiểm lại cả phần bài liên quan."
       ],
       "traps": [
         "Dạng chọn khung A–H nhưng lại gõ nguyên từ tiếng Anh vào phiếu thay vì chữ cái A–H.",
@@ -561,6 +717,16 @@
       "checklist": [
         "Đã kiểm rõ dạng bài yêu cầu ghi TỪ từ bài đọc hay CHỮ CÁI A–H từ khung?",
         "Từ điền vào khớp cả nghĩa lẫn từ loại của câu tóm tắt chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -568,7 +734,7 @@
       "skill": "reading",
       "type": "diagram",
       "title": "Reading · Diagram label completion (điền nhãn sơ đồ kỹ thuật)",
-      "lead": "Thường mô tả cấu tạo máy móc, công trình hoặc quá trình sinh học. Đừng sợ thuật ngữ kỹ thuật — mọi nhãn cần điền đều nằm tập trung trong 1–2 đoạn mô tả hình vẽ.",
+      "lead": "Thường mô tả cấu tạo máy móc, công trình hoặc quá trình sinh học. Đừng sợ thuật ngữ kỹ thuật — nhãn cần điền thường nằm trong phần bài mô tả hình vẽ.",
       "steps": [
         "Quan sát nhanh hình vẽ và đọc hết các nhãn ĐÃ CÓ SẴN trên sơ đồ: chính các nhãn có sẵn này là từ khóa để Scan tìm đúng đoạn văn mô tả.",
         "Chú ý mũi tên chỉ hướng chuyển động (vào/ra, lên/xuống) và vị trí tương đối (ở đỉnh, bên dưới, nối giữa A và B).",
@@ -592,6 +758,16 @@
       "checklist": [
         "Đã dùng các nhãn có sẵn trên hình để tìm đúng đoạn mô tả?",
         "Từ điền là nguyên văn từ bài và đúng giới hạn số từ?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     },
     {
@@ -623,6 +799,16 @@
       "checklist": [
         "Đáp án có trả lời đúng trọng tâm từ để hỏi không?",
         "Chép đúng chính tả nguyên văn từ bài và không quá giới hạn từ?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
       ]
     }
   ]

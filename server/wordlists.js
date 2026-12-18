@@ -124,6 +124,11 @@ function normalizeAlbums(rawList) {
       source,
       words,
     };
+    // Album IELTS 20 chủ đề: chỉ các từ có nguồn danh sách (Oxford 5000/OPAL) vào lộ trình chính.
+    if (Array.isArray(item.pathWords)) {
+      const inAlb = new Set(words.map(w => Core.normalizeText(w)));
+      entry.pathWords = item.pathWords.map(w => cleanWordStr(w)).filter(w => w && inAlb.has(Core.normalizeText(w)));
+    }
     // Album đề tài (topic-albums.json) mang thêm mức, đề tài và số phần.
     if (item.level) entry.level = String(item.level);
     if (item.topic) entry.topic = String(item.topic);
@@ -388,7 +393,7 @@ function pathWordSets(catalog) {
     const key = a.kind === 'ielts' ? 'ielts' : a.kind === 'func' ? 'func'
       : a.group === 'Nền tảng (dễ)' ? 'ngsl' : a.group === 'Học thuật (IELTS)' ? 'nawl' : '';
     if (!key) return;
-    (a.words || []).forEach(w => { const k = Core.normalizeText(w); if (k) out[key].add(k); });
+    (Array.isArray(a.pathWords) ? a.pathWords : (a.words || [])).forEach(w => { const k = Core.normalizeText(w); if (k) out[key].add(k); });
   });
   return { ngsl: Array.from(out.ngsl), nawl: Array.from(out.nawl), ielts: Array.from(out.ielts), func: Array.from(out.func) };
 }
@@ -550,7 +555,8 @@ function importWordsIntoVocab(vocab, items, opts) {
     if (obj.use_vi && String(obj.use_vi).trim()) entry.use_vi = String(obj.use_vi).trim();
     if (obj.literal_vi && String(obj.literal_vi).trim()) entry.literal_vi = String(obj.literal_vi).trim();
     if (obj.cambridge && String(obj.cambridge).trim()) entry.cambridge = String(obj.cambridge).trim();
-    if (obj.band && String(obj.band).trim()) entry.band = String(obj.band).trim();
+    if (obj.cefr && String(obj.cefr).trim()) entry.cefr = String(obj.cefr).trim();
+    if (obj.wordlist && String(obj.wordlist).trim()) entry.wordlist = String(obj.wordlist).trim();
     if (obj.ieltsTopic && String(obj.ieltsTopic).trim()) entry.ieltsTopic = String(obj.ieltsTopic).trim();
     if (Array.isArray(obj.word_family) && obj.word_family.length) {
       entry.word_family = obj.word_family.filter(f => f && f.word).slice(0, 4).map(f => ({

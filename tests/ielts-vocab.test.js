@@ -14,22 +14,32 @@ function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', na
 const ROOT = path.join(__dirname, '..');
 const DOC = JSON.parse(fs.readFileSync(path.join(ROOT, IV.IELTS_VOCAB_FILE), 'utf8'));
 
-t('ielts-topics.json: hợp lệ toàn bộ schema, đủ 20 chủ đề IELTS, 240 từ và 40 idiom Speaking', () => {
+t('ielts-topics.json: hợp lệ toàn bộ schema, đủ 20 chủ đề IELTS, 240 từ và 38 idiom có link Oxford', () => {
   const r = IV.validateIeltsVocab(DOC);
   assert.strictEqual(r.ok, true, 'Lỗi schema: ' + r.errors.slice(0, 5).join('; '));
   assert.strictEqual(r.topics.length, 20);
   assert.strictEqual(r.total, 240);
-  assert.strictEqual(r.idiomCount, 40);
+  assert.strictEqual(r.idiomCount, 38);
+  // Đợt 6.0: không còn nhãn band tự đặt; cấp CEFR chỉ ghi khi có trong Oxford 5000, idiom chỉ để nhận ra (không use_vi).
+  assert.ok(DOC.items.every(it => it.band === undefined), 'còn trường band');
+  assert.strictEqual(DOC.items.filter(it => it.wordlist === 'Oxford 5000').length, 86);
+  assert.strictEqual(DOC.items.filter(it => it.wordlist === 'OPAL').length, 1);
+  assert.strictEqual(DOC.items.find(it => it.word === 'curriculum').cefr, 'b2');
+  DOC.topics.forEach(tp => tp.idioms.forEach(x => {
+    assert.ok(/^https:\/\/www\.oxfordlearnersdictionaries\.com\/definition\/english\//.test(x.source), 'idiom thiếu link Oxford: ' + x.idiom);
+    assert.strictEqual(x.use_vi, undefined, 'idiom còn use_vi: ' + x.idiom);
+  }));
+  assert.ok(!DOC.topics.some(tp => tp.idioms.some(x => x.idiom === 'think outside the box')), 'idiom không tra thấy trong Oxford phải bỏ');
   Core.IELTS_TOPICS.forEach(tp => {
     assert.strictEqual(r.byTopic[tp.id], 12, 'Chủ đề ' + tp.id + ' phải có 12 từ');
   });
 });
 
-t('validateIeltsVocab: bắt lỗi thiếu chủ đề, trùng từ, ví dụ không chứa từ, thiếu collocation', () => {
+t('validateIeltsVocab: bắt lỗi thiếu chủ đề, trùng từ, ví dụ không chứa từ, thiếu collocation, còn band, idiom thiếu nguồn', () => {
   const bad = {
     _note: 'test',
     source_vi: 'test',
-    topics: [{ id: 'education', en: 'Education', vi: 'Giáo dục', summary_vi: 'Mô tả giáo dục', idioms: [] }],
+    topics: [{ id: 'education', en: 'Education', vi: 'Giáo dục', summary_vi: 'Mô tả giáo dục', idioms: [{ idiom: 'learn by heart', meaning_vi: 'học thuộc lòng', register: 'trung-tinh', example_en: 'We learn poems by heart.', example_vi: 'Tụi mình học thuộc thơ.' }] }],
     items: [
       { word: 'curriculum', topic: 'education', pos: 'noun', ipa: '/kəˈrɪkjələm/', band: '7.0', meaning_vi: 'chương trình học', word_family: [], collocations: [{ en: 'only one', vi: 'chỉ một' }], example_en: 'Schools teach many things.', example_vi: 'Trường dạy nhiều thứ.' },
       { word: 'curriculum', topic: 'education', pos: 'noun', ipa: 'BAD', band: '9.9', meaning_vi: 'no accent', word_family: [{ pos: 'adj', word: 'curricular', meaning_vi: 'thuộc chương trình' }], collocations: [{ en: 'a b', vi: 'có dấu' }, { en: 'c d', vi: 'có dấu' }], example_en: 'The curriculum is broad.', example_vi: 'Chương trình rộng.' },
@@ -40,11 +50,20 @@ t('validateIeltsVocab: bắt lỗi thiếu chủ đề, trùng từ, ví dụ kh
   assert.ok(r.errors.some(e => /trùng từ/.test(e)));
   assert.ok(r.errors.some(e => /không chứa đúng/.test(e)));
   assert.ok(r.errors.some(e => /collocations/.test(e)));
-  assert.ok(r.errors.some(e => /idiom Speaking/.test(e)));
+  assert.ok(r.errors.some(e => /bỏ trường band/.test(e)));
+  assert.ok(r.errors.some(e => /thiếu source/.test(e)));
+  // Cấp CEFR phải đi cùng Oxford 5000; từ ngoài danh sách để trống cả hai.
+  const one = JSON.parse(JSON.stringify(DOC));
+  one.items[0].cefr = 'c2';
+  one.items[1].wordlist = 'Cambridge';
+  const r2 = IV.validateIeltsVocab(one);
+  assert.strictEqual(r2.ok, false);
+  assert.ok(r2.errors.some(e => /cefr chỉ ghi/.test(e)));
+  assert.ok(r2.errors.some(e => /wordlist phải thuộc/.test(e)));
   assert.ok(r.errors.some(e => /thiếu chủ đề chuẩn IELTS/.test(e)));
 });
 
-t('buildIeltsAlbums & Wordlists: nạp 20 album IELTS, giữ collocations + word_family + band khi nhập vào sổ', () => {
+t('buildIeltsAlbums & Wordlists: nạp 20 album IELTS, giữ collocations + word_family + cấp CEFR khi nhập vào sổ', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-iv-'));
   try {
     const cat = WL.loadWordlistCatalog(ROOT, tmp);
@@ -60,7 +79,14 @@ t('buildIeltsAlbums & Wordlists: nạp 20 album IELTS, giữ collocations + word
     const cur = items.find(x => x.word === 'curriculum');
     assert.ok(cur);
     assert.strictEqual(cur.kind, undefined, 'từ đơn học thuật không gán kind để tránh nhận nhầm là cụm từ');
-    assert.strictEqual(cur.band, '7.0');
+    assert.strictEqual(cur.band, undefined);
+    assert.strictEqual(cur.cefr, 'b2');
+    assert.strictEqual(cur.wordlist, 'Oxford 5000');
+    // Chỉ từ có trong Oxford 5000/OPAL vào lộ trình chính (tầng 3).
+    assert.ok(edu.pathWords.includes('curriculum'));
+    assert.ok(edu.pathWords.length < edu.words.length);
+    const pw = WL.pathWordSets(cat);
+    assert.strictEqual(pw.ielts.length, 87);
     assert.strictEqual(cur.ieltsTopic, 'education');
     assert.ok(cur.collocations.length >= 2);
     assert.ok(cur.word_family.length >= 1);
@@ -70,7 +96,9 @@ t('buildIeltsAlbums & Wordlists: nạp 20 album IELTS, giữ collocations + word
     assert.strictEqual(imp.added, 12);
     const eCur = imp.addedEntries.find(e => e.word === 'curriculum');
     assert.strictEqual(eCur.status, 'new');
-    assert.strictEqual(eCur.band, '7.0');
+    assert.strictEqual(eCur.band, undefined);
+    assert.strictEqual(eCur.cefr, 'b2');
+    assert.strictEqual(eCur.wordlist, 'Oxford 5000');
     assert.strictEqual(eCur.ieltsTopic, 'education');
     assert.strictEqual(eCur.collocations.length, 3);
     assert.strictEqual(eCur.word_family.length, 2);

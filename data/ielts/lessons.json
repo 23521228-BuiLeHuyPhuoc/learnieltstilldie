@@ -1,8 +1,8 @@
 {
-  "note": "Bài học phương pháp IELTS do Trạm học soạn (16/12/2026). Câu ví dụ tự viết, không chép sách. Tiêu chí chấm tóm tắt theo band descriptors công khai trên ielts.org.",
+  "note": "Bài học phương pháp IELTS do Trạm học soạn (16/12/2026). Câu ví dụ tự viết, không chép sách. Tiêu chí chấm tóm tắt theo band descriptors công khai trên ielts.org. Đợt 6.0 (18/12/2026): đối chiếu với trang định dạng bài thi và band descriptors công khai của ielts.org (Writing bản 05/2023), sửa câu sai, bỏ câu không kiểm được, mỗi bài có danh sách nguồn.",
   "lessons": [
     {
-      "id": "w1-tong-quan",
+      "id": "w1-tong-quan", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }, { "label": "IDP: overview trong Task 1 Academic", "url": "https://ielts.idp.com/pakistan/prepare/article-overview-task-1-ielts-academic-writing" }],
       "skill": "writing", "task": 1, "type": "",
       "title": "Task 1: bố cục 4 đoạn và cách viết overview",
       "lead": "Task 1 chấm 4 tiêu chí như Task 2, nhưng tiêu chí đầu là Task Achievement: có overview rõ ràng, chọn đúng đặc điểm chính và so sánh. Không nêu ý kiến riêng, không giải thích nguyên nhân. Viết tối thiểu 150 chữ trong khoảng 20 phút.",
@@ -11,9 +11,9 @@
           "h": "Bố cục 4 đoạn",
           "items": [
             "Mở bài (1 câu): paraphrase đề. Đổi cấu trúc và từ, giữ đủ: biểu đồ gì, đo cái gì, ở đâu, thời gian nào.",
-            "Overview (2 câu): xu hướng lớn nhất và điểm nổi bật nhất (cao nhất, thấp nhất, thay đổi mạnh nhất). Không có số liệu chi tiết. Thiếu overview thì Task Achievement khó qua band 5.",
+            "Overview (1–2 câu): xu hướng lớn nhất và điểm nổi bật nhất (cao nhất, thấp nhất, thay đổi mạnh nhất). Không đưa số liệu chi tiết. Theo band descriptors, band 6 cần ít nhất một overview phù hợp, band 7 cần overview rõ ràng.",
             "Thân bài 1 và 2: chia số liệu thành 2 nhóm hợp lý (theo xu hướng tăng/giảm, theo nhóm đối tượng, theo giai đoạn). Mỗi ý có số liệu dẫn chứng và so sánh.",
-            "Không cần kết bài. Overview có thể đặt ngay sau mở bài (dễ nhớ nhất) hoặc cuối bài."
+            "Task 1 không cần kết bài (IDP). Nên đặt overview ngay sau mở bài để không bị thiếu khi hết giờ."
           ],
           "examples": [
             "Đề: The graph below shows the number of visitors to three museums in London between 2010 and 2020.",
@@ -37,7 +37,7 @@
         { "group": "Số xấp xỉ", "list": ["just over 20%", "almost a third", "roughly half", "nearly 5 million", "approximately"] }
       ],
       "mistakes": [
-        "Chép nguyên câu đề làm mở bài (phần chép không được tính vào số chữ và bị đánh giá thấp từ vựng).",
+        "Chép nguyên câu đề làm mở bài: phần chép từ đề bị loại khi chấm, và dựa nhiều vào chữ của đề làm thấp điểm Lexical Resource (band descriptors).",
         "Không có overview hoặc overview chứa số liệu chi tiết.",
         "Giải thích nguyên nhân (\"because people became richer\") hoặc nêu ý kiến riêng.",
         "Liệt kê số liệu từng năm mà không so sánh."
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "id": "w1-line",
+      "id": "w1-line", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
       "skill": "writing", "task": 1, "type": "line",
       "title": "Task 1: Line graph (biểu đồ đường)",
       "lead": "Line graph cho thấy thay đổi theo thời gian. Trọng tâm là xu hướng: tăng, giảm, dao động, ổn định, điểm đỉnh và điểm giao nhau.",
@@ -83,7 +83,7 @@
       "checklist": ["Overview nêu xu hướng chung của từng nhóm đường?", "Có nhắc điểm đỉnh/đáy hoặc điểm giao?", "Dùng ít nhất 3 cách diễn đạt xu hướng khác nhau?"]
     },
     {
-      "id": "w1-bar",
+      "id": "w1-bar", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
       "skill": "writing", "task": 1, "type": "bar",
       "title": "Task 1: Bar chart (biểu đồ cột)",
       "lead": "Bar chart có thể theo thời gian (giống line graph) hoặc so sánh các nhóm tại một thời điểm. Đọc trục trước để biết bạn cần mô tả xu hướng hay so sánh.",
@@ -109,7 +109,7 @@
       "checklist": ["Đã xác định có trục thời gian hay không?", "Overview nêu nhóm cao nhất và thấp nhất?"]
     },
     {
-      "id": "w1-pie",
+      "id": "w1-pie", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
       "skill": "writing", "task": 1, "type": "pie",
       "title": "Task 1: Pie chart (biểu đồ tròn)",
       "lead": "Pie chart cho thấy tỉ lệ các phần trong một tổng. Hai pie ở hai năm thì so sánh sự thay đổi tỉ lệ.",
@@ -134,7 +134,7 @@
       "checklist": ["Overview có phần lớn nhất?", "Có dùng ít nhất 2 cách nói tỉ lệ khác \"%\"?"]
     },
     {
-      "id": "w1-table",
+      "id": "w1-table", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
       "skill": "writing", "task": 1, "type": "table",
       "title": "Task 1: Table (bảng số liệu)",
       "lead": "Bảng có nhiều số nhất nên dễ sa vào liệt kê. Việc chính là chọn: tìm hàng/cột cao nhất, thấp nhất, và xu hướng chung trước khi viết.",
@@ -154,7 +154,7 @@
       "checklist": ["Chỉ chọn số quan trọng?", "Có so sánh giữa các hàng và giữa các cột?"]
     },
     {
-      "id": "w1-mixed",
+      "id": "w1-mixed", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
       "skill": "writing", "task": 1, "type": "mixed",
       "title": "Task 1: Hai biểu đồ (mixed)",
       "lead": "Đề có hai biểu đồ (ví dụ line + pie). Mở bài giới thiệu cả hai, overview nêu ý chính của từng biểu đồ, mỗi thân bài viết về một biểu đồ.",
@@ -164,7 +164,7 @@
           "items": [
             "Mở bài: The line graph shows ..., while the pie chart illustrates ...",
             "Overview: 1 câu cho mỗi biểu đồ, nếu được thì nối ý giữa hai biểu đồ.",
-            "Thời gian có hạn: mỗi thân bài 3 câu là đủ, đừng viết quá 200 chữ."
+            "Thời gian gợi ý cho Task 1 chỉ khoảng 20 phút nên viết gọn, mỗi thân bài khoảng 3 câu."
           ]
         }
       ],
@@ -173,7 +173,7 @@
       "checklist": ["Overview có ý của cả hai biểu đồ?"]
     },
     {
-      "id": "w1-map",
+      "id": "w1-map", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
       "skill": "writing", "task": 1, "type": "map",
       "title": "Task 1: Map (bản đồ thay đổi)",
       "lead": "Map thường là hai bản đồ một nơi ở hai thời điểm. Mô tả những gì được xây thêm, bỏ đi, mở rộng, chuyển chỗ. Dùng bị động và giới từ vị trí.",
@@ -196,7 +196,7 @@
       "checklist": ["Overview nêu thay đổi chung?", "Dùng bị động đúng thì?"]
     },
     {
-      "id": "w1-process",
+      "id": "w1-process", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
       "skill": "writing", "task": 1, "type": "process",
       "title": "Task 1: Process (quy trình)",
       "lead": "Process mô tả các bước của một quy trình sản xuất hoặc tự nhiên. Thì hiện tại đơn, nhiều câu bị động, từ nối thứ tự.",
@@ -216,13 +216,13 @@
       "checklist": ["Overview nêu số bước và điểm đầu/cuối?", "Đủ mọi bước?", "Bị động hiện tại đúng?"]
     },
     {
-      "id": "w2-tong-quan",
+      "id": "w2-tong-quan", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
       "skill": "writing", "task": 2, "type": "",
       "title": "Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn",
-      "lead": "Task 2 chiếm 2/3 điểm Writing. Band 7 Task Response cần trả lời đủ mọi phần của đề, giữ một quan điểm rõ từ đầu tới cuối, và mỗi ý chính được giải thích và có ví dụ. Dành 5 phút phân tích đề và lập dàn ý trước khi viết.",
+      "lead": "Task 2 tính gấp đôi Task 1 trong điểm Writing (ielts.org). Theo band descriptors bản 05/2023, band 7 Task Response cần: trả lời đúng các phần chính của đề, có quan điểm rõ và được phát triển, ý chính được mở rộng và có dẫn chứng. Dành vài phút phân tích đề và lập dàn ý trước khi viết.",
       "sections": [
         {
-          "h": "5 phút đầu: phân tích đề",
+          "h": "Trước khi viết: phân tích đề",
           "items": [
             "Gạch chân chủ đề và phạm vi (ví dụ: không phải \"technology\" mà \"online learning for university students\").",
             "Xác định dạng đề và đề hỏi mấy phần. Two-part question phải trả lời cả hai câu.",
@@ -233,9 +233,9 @@
           "h": "Bố cục",
           "items": [
             "Mở bài (2 câu): paraphrase vấn đề + thesis (trả lời thẳng câu hỏi của đề).",
-            "Thân bài 1 và 2 (mỗi đoạn 5–7 câu): câu chủ đề nêu ý chính → giải thích vì sao → ví dụ → câu chốt nối về đề.",
+            "Thân bài 1 và 2: câu chủ đề nêu ý chính → giải thích vì sao → ví dụ → câu chốt nối về đề.",
             "Kết bài (2 câu): nhắc lại quan điểm và tóm 2 ý chính bằng từ khác. Không thêm ý mới.",
-            "Độ dài hợp lý 260–300 chữ. Viết dài hơn không được cộng điểm, chỉ thêm lỗi."
+            "Tối thiểu 250 chữ. Bài ngắn hơn có thể không đủ bằng chứng ngôn ngữ để chấm band cao (ielts.org); band descriptors không có điểm cộng cho bài dài."
           ],
           "examples": [
             "Đề: Some people think that university students should pay the full cost of their studies. To what extent do you agree or disagree?",
@@ -247,7 +247,7 @@
         {
           "h": "Liên kết mà không máy móc",
           "items": [
-            "Đừng mở mọi câu bằng Firstly/Moreover/Furthermore. Band 7 cần liên kết tự nhiên: dùng từ thay thế (this policy, such measures), đại từ, và câu chủ đề nối ý.",
+            "Đừng mở mọi câu bằng Firstly/Moreover/Furthermore: band 6 được mô tả là liên kết có thể \"máy móc\" do lạm dụng, dùng sai hoặc thiếu từ nối. Band 7 dùng linh hoạt nhiều cách liên kết, gồm cả quy chiếu và thay thế (this policy, such measures, đại từ).",
             "Mỗi đoạn một ý trung tâm. Đổi ý thì xuống đoạn."
           ]
         }
@@ -274,7 +274,7 @@
       ]
     },
     {
-      "id": "w2-opinion",
+      "id": "w2-opinion", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
       "skill": "writing", "task": 2, "type": "opinion",
       "title": "Task 2: Opinion (To what extent do you agree or disagree?)",
       "lead": "Chọn một mức độ rõ ràng: đồng ý hoàn toàn, phản đối hoàn toàn, hoặc đồng ý phần lớn. Cả bài phải bảo vệ đúng mức độ đó.",
@@ -294,7 +294,7 @@
       "checklist": ["Mức độ đồng ý xuất hiện ở mở bài và kết bài?"]
     },
     {
-      "id": "w2-discussion",
+      "id": "w2-discussion", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
       "skill": "writing", "task": 2, "type": "discussion",
       "title": "Task 2: Discuss both views and give your own opinion",
       "lead": "Đề có hai phần bắt buộc: thảo luận cả hai quan điểm VÀ nêu ý kiến riêng. Thiếu ý kiến riêng thì Task Response bị giới hạn.",
@@ -315,7 +315,7 @@
       "checklist": ["Có ý kiến riêng rõ ràng?", "Hai quan điểm đều được giải thích?"]
     },
     {
-      "id": "w2-problem",
+      "id": "w2-problem", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
       "skill": "writing", "task": 2, "type": "problem",
       "title": "Task 2: Problem / cause – solution",
       "lead": "Đề hỏi nguyên nhân (hoặc vấn đề) và giải pháp. Mỗi giải pháp nên khớp với một nguyên nhân bạn đã nêu.",
@@ -339,10 +339,10 @@
       "checklist": ["Mỗi giải pháp trả lời một nguyên nhân?", "Có nói ai thực hiện?"]
     },
     {
-      "id": "w2-advdis",
+      "id": "w2-advdis", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
       "skill": "writing", "task": 2, "type": "advdis",
       "title": "Task 2: Advantages – disadvantages",
-      "lead": "Nếu đề hỏi \"Do the advantages outweigh the disadvantages?\" thì phải nêu bên nào nặng hơn. Nếu đề chỉ bảo \"Discuss the advantages and disadvantages\" thì trình bày cả hai, ý kiến là tùy chọn.",
+      "lead": "Nếu đề hỏi \"Do the advantages outweigh the disadvantages?\" thì phải nêu bên nào nặng hơn. Nếu đề chỉ bảo \"Discuss the advantages and disadvantages\" thì trình bày cả hai, nhưng vẫn nên có quan điểm rõ: band descriptors yêu cầu \"a clear and developed position\" cho band 7.",
       "sections": [
         {
           "h": "Dàn ý cho đề outweigh",
@@ -358,7 +358,7 @@
       "checklist": ["Đã đọc kỹ đề hỏi outweigh hay chỉ discuss?"]
     },
     {
-      "id": "w2-two-part",
+      "id": "w2-two-part", "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
       "skill": "writing", "task": 2, "type": "two-part",
       "title": "Task 2: Two-part question (đề hai câu hỏi)",
       "lead": "Đề có hai câu hỏi trực tiếp (Why is this happening? Is this a positive or negative development?). Mỗi thân bài trả lời một câu, trả lời thẳng và đủ.",
@@ -377,10 +377,10 @@
       "checklist": ["Hai câu hỏi đều có câu trả lời trong mở bài và thân bài?"]
     },
     {
-      "id": "s-p1",
+      "id": "s-p1", "sources": [{ "label": "ielts.org: định dạng bài Speaking", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-speaking" }, { "label": "ielts.org: Speaking band descriptors", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf" }, { "label": "IDP: chuẩn bị cho bài Speaking", "url": "https://ielts.idp.com/turkey/prepare/speaking/en-gb" }, { "label": "IDP: những điều nên tránh trong Speaking", "url": "https://www.idp.com/singapore/blog/ielts-speaking-topics-to-avoid/" }],
       "skill": "speaking", "part": 1,
       "title": "Speaking Part 1: trả lời ngắn mà vẫn có nội dung",
-      "lead": "Part 1 kéo dài 4–5 phút, giám khảo hỏi về bản thân bạn (học, làm, nhà, quê) và 2 chủ đề quen thuộc. Mỗi câu nên trả lời 2–4 câu: trả lời thẳng, thêm lý do hoặc chi tiết, có thể thêm ví dụ.",
+      "lead": "Part 1 kéo dài 4–5 phút, giám khảo hỏi về bản thân bạn và một số chủ đề quen thuộc như nhà, gia đình, công việc, việc học, sở thích (ielts.org). Mỗi câu nên trả lời 2–4 câu: trả lời thẳng, thêm lý do hoặc chi tiết, có thể thêm ví dụ.",
       "sections": [
         {
           "h": "Công thức A + R + E",
@@ -388,7 +388,7 @@
             "Answer: trả lời thẳng câu hỏi.",
             "Reason: vì sao.",
             "Example/Extra: ví dụ, so sánh trước và nay, hoặc chi tiết riêng của bạn.",
-            "Không nói quá 30 giây cho một câu Part 1; không học thuộc câu trả lời (giám khảo nhận ra và có thể hạ điểm)."
+            "Trả lời gọn mà đủ ý; trả lời cụt thì giám khảo sẽ hỏi thêm \"Why?\" (IDP). Không học thuộc câu trả lời: IDP nói đọc lại câu học thuộc có thể làm giảm điểm."
           ],
           "examples": [
             "Q: Do you like cooking?",
@@ -404,17 +404,17 @@
       "checklist": ["Mỗi câu có lý do hoặc chi tiết?", "Có dùng thì quá khứ/so sánh trước và nay ít nhất một lần?"]
     },
     {
-      "id": "s-p2",
+      "id": "s-p2", "sources": [{ "label": "ielts.org: định dạng bài Speaking", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-speaking" }, { "label": "ielts.org: Speaking band descriptors", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf" }, { "label": "IDP: chuẩn bị cho bài Speaking", "url": "https://ielts.idp.com/turkey/prepare/speaking/en-gb" }, { "label": "British Council: dùng idiom trong Speaking", "url": "https://takeielts.britishcouncil.org/blog/top-english-idioms" }],
       "skill": "speaking", "part": 2,
       "title": "Speaking Part 2: cue card, 1 phút chuẩn bị và nói 2 phút",
-      "lead": "Bạn nhận một cue card, có 1 phút ghi chú rồi nói 1–2 phút. Band 7 cần nói liền mạch tới khi giám khảo dừng, phủ hết các ý trên thẻ và kể có chi tiết.",
+      "lead": "Bạn nhận cue card, có 1 phút chuẩn bị (được phát bút chì và giấy để ghi chú) rồi nói tới 2 phút; giám khảo sẽ dừng bạn khi hết giờ (ielts.org). Band 7 Fluency and Coherence: nói được lượt dài mà không thấy gắng sức, phát triển ý mạch lạc (Speaking band descriptors).",
       "sections": [
         {
           "h": "Ghi chú 1 phút",
           "items": [
             "Viết từ khóa, không viết câu. Mỗi gạch đầu dòng trên thẻ 2–3 từ khóa.",
             "Chọn câu chuyện có thật hoặc gần thật để dễ kể chi tiết.",
-            "Ghi sẵn 2–3 từ vựng hay cho chủ đề (collocation, idiom nhẹ)."
+            "Ghi 2–3 từ vựng chủ đề bạn chắc cách dùng; không cố chèn idiom (British Council)."
           ]
         },
         {
@@ -422,7 +422,7 @@
           "items": [
             "Mở (10 giây): giới thiệu bạn sẽ nói về cái gì.",
             "Đi qua từng gạch đầu dòng, mỗi ý thêm chi tiết: khi nào, ở đâu, ai, cảm giác.",
-            "Dòng \"and explain ...\" là phần quan trọng nhất: dành 30–40 giây.",
+            "Đừng bỏ dòng \"and explain …\" cuối thẻ: phủ đủ các ý trên thẻ.",
             "Còn giờ thì nói thêm hiện tại/tương lai: bây giờ bạn nghĩ gì, có muốn làm lại không."
           ],
           "examples": ["I'd like to talk about a time when I helped a friend prepare for an important exam. It was about two years ago, just before our final exams at high school ..."]
@@ -436,7 +436,7 @@
       "checklist": ["Phủ hết các gạch đầu dòng?", "Phần explain có lý do rõ?", "Nói đủ khoảng 2 phút?"]
     },
     {
-      "id": "s-p3",
+      "id": "s-p3", "sources": [{ "label": "ielts.org: định dạng bài Speaking", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-speaking" }, { "label": "ielts.org: Speaking band descriptors", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf" }, { "label": "British Council: định dạng bài Speaking", "url": "https://takeielts.britishcouncil.org/what-is-ielts/how-it-works/test-format/speaking" }],
       "skill": "speaking", "part": 3,
       "title": "Speaking Part 3: thảo luận ý tưởng trừu tượng",
       "lead": "Part 3 hỏi về xã hội và ý tưởng liên quan chủ đề Part 2 (so sánh, đánh giá, dự đoán). Câu trả lời dài hơn Part 1: 4–6 câu, có quan điểm, giải thích, ví dụ và có thể xét phía kia.",

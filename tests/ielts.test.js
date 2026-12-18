@@ -443,4 +443,20 @@ t('Kế hoạch khởi động 19–31/12: mỗi ngày một phần bài đầu 
   assert.ok(jan.some(s => s.id === 'ielts') && jan.some(s => s.id === 'ielts_w') && jan.some(s => s.id === 'ielts_s'));
 });
 
+t('ieltsBookNum/ieltsBookUse (Đợt 6.0): đọc số sách Cambridge, thi thử chỉ dùng sách 15 trở lên', () => {
+  assert.strictEqual(C.ieltsBookNum('Cambridge IELTS 18'), 18);
+  assert.strictEqual(C.ieltsBookNum('Cam18'), 18);
+  assert.strictEqual(C.ieltsBookNum('Cambridge_IELTS_17'), 17);
+  assert.strictEqual(C.ieltsBookNum('IELTS 2026'), null, 'năm không phải số sách');
+  assert.strictEqual(C.ieltsBookNum('Test 3'), null);
+  assert.strictEqual(C.ieltsBookNum('', 'Sách lạ', 'Cambridge 9 Test 1'), 9, 'thử lần lượt từng chuỗi');
+  assert.strictEqual(C.ieltsBookUse(15), 'mock');
+  assert.strictEqual(C.ieltsBookUse(21), 'mock');
+  assert.strictEqual(C.ieltsBookUse(14), 'practice');
+  assert.strictEqual(C.ieltsBookUse(10), 'practice');
+  assert.strictEqual(C.ieltsBookUse(9), 'old');
+  assert.strictEqual(C.ieltsBookUse(null), 'unknown');
+  assert.strictEqual(C.IELTS_FM_MIN_BOOK, 15);
+  assert.strictEqual(C.IELTS_PLAN_MIN_BOOK, 10);
+});
 console.log(pass + ' test IELTS đạt');

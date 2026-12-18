@@ -28,7 +28,7 @@ Có ba cách sửa:
 
 ## Các bước sửa
 1. **Tìm đúng mục.** Dùng `id` nếu người dùng đưa, còn không thì tìm theo chữ, ví dụ `grep -n "FlatList" data/cards/cards.json`.
-2. **Kiểm bằng nguồn chính thức** trước khi sửa: developer.android.com, kotlinlang.org, reactnative.dev, react.dev, docs.expo.dev, reactnavigation.org, MDN, typescriptlang.org… Không dùng blog. Không chắc thì bỏ câu đó, đừng đoán.
+2. **Kiểm bằng nguồn chính thức** trước khi sửa. Nội dung IELTS: ielts.org (trang định dạng bài thi, band descriptors), Cambridge English, British Council, IDP, Cambridge Dictionary/Grammar, Oxford Learner's Dictionaries; sửa xong cập nhật mảng `sources` của bài đó (check-content chỉ nhận các host trong `SOURCE_HOSTS`). Lập trình: developer.android.com, kotlinlang.org, reactnative.dev, react.dev, docs.expo.dev, reactnavigation.org, MDN, typescriptlang.org… Không dùng blog. Không chắc thì bỏ câu đó, đừng đoán.
 3. **Sửa đúng phần lỗi thời** và giữ nguyên `id`, vì tiến độ học được lưu theo id.
    - Với thẻ: cập nhật cả `applies_to` (phiên bản áp dụng) và đặt `verified` thành ngày hôm nay.
    - Khái niệm đổi hẳn: tạo thẻ mới với id mới, sửa các `cardIds` trong `data/roadmap.json` trỏ sang thẻ mới, rồi mới xóa thẻ cũ.

@@ -18,7 +18,11 @@ t('vocabTierOf: IT → -1, album cụm chức năng → 4, album IELTS → 3, r�
   assert.strictEqual(C.vocabTierOf(w('pointer', { kind: 'tech' }), SETS), C.VOCAB_TIER_IT);
   assert.strictEqual(C.vocabTierOf(w('river', { kind: 'tech' }), SETS), C.VOCAB_TIER_IT);   // IT thắng mọi tầng
   assert.strictEqual(C.vocabTierOf(w('level off', { album: C.VOCAB_FUNC_PREFIX + 'Tả xu hướng', kind: 'phrase' }), SETS), 4);
-  assert.strictEqual(C.vocabTierOf(w('literacy', { album: C.VOCAB_IELTS_PREFIX + 'Giáo dục' }), SETS), 3);
+  assert.strictEqual(C.vocabTierOf(w('curriculum', { album: C.VOCAB_IELTS_PREFIX + 'Giáo dục' }), SETS), 3);
+  // Từ chuyên đề trong album IELTS nhưng ngoài Oxford 5000/OPAL: xếp theo chữ, không khớp tầng nào thì về Kho mở rộng.
+  assert.strictEqual(C.vocabTierOf(w('literacy', { album: C.VOCAB_IELTS_PREFIX + 'Giáo dục' }), SETS), C.VOCAB_TIER_KHO);
+  assert.strictEqual(C.vocabTierOf(w('cohort', { album: C.VOCAB_IELTS_PREFIX + 'Giáo dục' }), SETS), 2);
+  assert.strictEqual(C.vocabTierOf(w('literacy', { album: C.VOCAB_IELTS_PREFIX + 'Giáo dục' }), C.vocabPathSets({})), 3);
   assert.strictEqual(C.vocabTierOf(w('Hunger', { album: 'B1 · Sức khỏe & y tế · phần 1/2' }), SETS), 1);   // theo chữ, không theo album
   assert.strictEqual(C.vocabTierOf(w('empirical', { album: 'IELTS học thuật (NAWL) · nhóm 2' }), SETS), 2);
   assert.strictEqual(C.vocabTierOf(w('tuition'), SETS), 3);
@@ -159,7 +163,7 @@ t('server: album cụm chức năng, nhóm riêng, nhập vào sổ mang sẵn n
   const cat = { albums: [
     { album: 'Cốt lõi (NGSL) · nhóm 1', group: 'Nền tảng (dễ)', words: ['River', 'hunger'] },
     { album: 'IELTS học thuật (NAWL) · nhóm 1', group: 'Học thuật (IELTS)', words: ['cohort'] },
-    { album: 'IELTS · Giáo dục', group: 'IELTS 20 chủ đề', kind: 'ielts', words: ['curriculum'] },
+    { album: 'IELTS · Giáo dục', group: 'IELTS 20 chủ đề', kind: 'ielts', words: ['curriculum', 'pedagogy'], pathWords: ['curriculum'] },
     fnAlb,
     { album: 'Công sở (BSL) · nhóm 1', group: 'Kinh doanh & công sở', words: ['invoice'] },
   ] };

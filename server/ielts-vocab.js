@@ -1,6 +1,7 @@
 /* Hàm thuần cho bộ từ vựng 20 chủ đề IELTS Academic (data/wordlists/ielts-topics.json):
-   mỗi chủ đề gồm từ học thuật band 6.5–8.5 kèm IPA, từ loại, nghĩa tiếng Việt, word family,
-   collocations, câu ví dụ IELTS (Anh-Việt) và idiom dùng cho Speaking (kèm cảnh báo không dùng trong Writing).
+   mỗi chủ đề gồm từ học thuật kèm IPA, từ loại, nghĩa tiếng Việt, word family, collocations, câu ví dụ IELTS (Anh-Việt),
+   cấp CEFR theo Oxford 5000 (wordlist 'Oxford 5000'), nhãn 'OPAL', hoặc để trống nếu là từ chuyên đề ngoài hai danh sách
+   (từ này xếp vào Kho mở rộng, không vào lộ trình chính), và idiom chỉ để nhận ra khi nghe, đọc, mỗi idiom có link Oxford.
    - validateIeltsVocab(doc): kiểm schema (scripts/check-content.js và test gọi chung).
    - buildIeltsAlbums(doc): dựng 20 album theo chủ đề cho Kho album, kind 'ielts'.
    - ieltsImportItems(album): chuyển album thành danh sách từ để nhập vào sổ vocab.json giữ đủ collocations/word_family. */
@@ -14,7 +15,9 @@ const IELTS_SOURCE = 'Trạm học (IELTS 20 chủ đề)';
 const IELTS_VOCAB_FILE = path.join('data', 'wordlists', 'ielts-topics.json');
 const IELTS_ALBUM_PREFIX = 'IELTS · ';
 const IELTS_POS = ['noun', 'verb', 'adj', 'adv', 'phrase'];
-const IELTS_BANDS = ['6.5', '7.0', '7.5', '8.0', '8.5'];
+const IELTS_CEFR = ['a1', 'a2', 'b1', 'b2', 'c1'];
+const IELTS_WORDLISTS = ['Oxford 5000', 'OPAL'];
+const IDIOM_SOURCE_RE = /^https:\/\/www\.oxfordlearnersdictionaries\.com\/definition\/english\/[a-z0-9_-]+$/;
 const IELTS_REGISTERS = ['than-mat', 'trung-tinh', 'trang-trong'];
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const VI_MARK_RE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
@@ -61,8 +64,8 @@ function validateIeltsVocab(doc) {
       if (!nonEmpty(tp.en)) err(lbl, 'thiếu tên tiếng Anh (en)');
       if (!nonEmpty(tp.vi) || !VI_MARK_RE.test(tp.vi)) err(lbl, 'thiếu tên tiếng Việt có dấu (vi)');
       if (!nonEmpty(tp.summary_vi) || !VI_MARK_RE.test(tp.summary_vi)) err(lbl, 'thiếu mô tả chủ đề (summary_vi)');
-      if (!Array.isArray(tp.idioms) || tp.idioms.length < 2) {
-        err(lbl, 'mỗi chủ đề cần ít nhất 2 idiom Speaking');
+      if (!Array.isArray(tp.idioms) || tp.idioms.length > 3) {
+        err(lbl, 'idioms phải là mảng 0–3 mục');
       } else {
         tp.idioms.forEach((idObj, j) => {
           const ilbl = lbl + '.idioms[' + j + ']';
@@ -76,7 +79,7 @@ function validateIeltsVocab(doc) {
           }
           if (!nonEmpty(idObj.meaning_vi) || !VI_MARK_RE.test(idObj.meaning_vi)) err(ilbl, 'meaning_vi phải là tiếng Việt có dấu');
           if (!IELTS_REGISTERS.includes(idObj.register)) err(ilbl, 'register phải thuộc ' + IELTS_REGISTERS.join(', '));
-          if (!nonEmpty(idObj.use_vi) || !VI_MARK_RE.test(idObj.use_vi)) err(ilbl, 'thiếu use_vi (ghi chú dùng Speaking / tránh Writing)');
+          if (!nonEmpty(idObj.source) || !IDIOM_SOURCE_RE.test(idObj.source)) err(ilbl, 'thiếu source: link mục từ Oxford Learner\'s Dictionaries có idiom này');
           if (!nonEmpty(idObj.example_en) || VI_MARK_RE.test(idObj.example_en) || !/[.?!]$/.test(idObj.example_en.trim())) {
             err(ilbl, 'example_en không hợp lệ');
           }
@@ -112,7 +115,11 @@ function validateIeltsVocab(doc) {
     else byTopic[it.topic]++;
     if (!IELTS_POS.includes(it.pos)) err(lbl, 'pos phải thuộc ' + IELTS_POS.join(', '));
     if (!nonEmpty(it.ipa) || !/^\/[^/A-Z0-9]+\/$/.test(it.ipa)) err(lbl, 'ipa phải dạng /.../, không chữ hoa hay số');
-    if (!IELTS_BANDS.includes(String(it.band || ''))) err(lbl, 'band phải thuộc ' + IELTS_BANDS.join(', '));
+    if (it.band !== undefined) err(lbl, 'bỏ trường band: không có nguồn chính thức chấm band cho từng từ');
+    const wl = String(it.wordlist === undefined ? '' : it.wordlist);
+    const cefr = String(it.cefr === undefined ? '' : it.cefr);
+    if (wl && !IELTS_WORDLISTS.includes(wl)) err(lbl, 'wordlist phải thuộc ' + IELTS_WORDLISTS.join(', ') + ' hoặc để trống');
+    if (wl === 'Oxford 5000' ? !IELTS_CEFR.includes(cefr) : cefr !== '') err(lbl, 'cefr chỉ ghi khi wordlist là Oxford 5000, và phải thuộc ' + IELTS_CEFR.join(', '));
     if (!nonEmpty(it.meaning_vi) || !VI_MARK_RE.test(it.meaning_vi)) err(lbl, 'meaning_vi phải là tiếng Việt có dấu');
     else if (it.meaning_vi.length > 110) err(lbl, 'meaning_vi dài quá 110 ký tự');
 
@@ -186,7 +193,8 @@ function buildIeltsAlbums(doc) {
       info[it.word] = {
         pos: clean(it.pos),
         ipa: clean(it.ipa),
-        band: String(it.band || '').trim(),
+        cefr: String(it.cefr || '').trim(),
+        wordlist: String(it.wordlist || '').trim(),
         meaning_vi: clean(it.meaning_vi),
         word_family: Array.isArray(it.word_family) ? it.word_family.map(f => ({ pos: clean(f.pos), word: clean(f.word), meaning_vi: clean(f.meaning_vi) })) : [],
         collocations: Array.isArray(it.collocations) ? it.collocations.map(c => ({ en: clean(c.en), vi: clean(c.vi) })) : [],
@@ -206,13 +214,15 @@ function buildIeltsAlbums(doc) {
       part: 1,
       parts: 1,
       words: list.map(it => it.word),
+      // Chỉ từ có trong Oxford 5000 hoặc OPAL vào lộ trình chính (tầng 3); từ chuyên đề còn lại thuộc Kho mở rộng.
+      pathWords: list.filter(it => String(it.wordlist || '').trim()).map(it => it.word),
       info,
     });
   });
   return albums;
 }
 
-// Chuyển album IELTS thành danh sách mục nhập vào sổ từ vựng: giữ sẵn nghĩa, IPA, band, collocations, word_family và câu ví dụ IELTS.
+// Chuyển album IELTS thành danh sách mục nhập vào sổ từ vựng: giữ sẵn nghĩa, IPA, cấp CEFR, collocations, word_family và câu ví dụ IELTS.
 function ieltsImportItems(album) {
   const infoMap = (album && album.info && typeof album.info === 'object') ? album.info : {};
   return (album && Array.isArray(album.words) ? album.words : []).map(w => {
@@ -222,7 +232,8 @@ function ieltsImportItems(album) {
       pos: String(meta.pos || '').trim(),
       ipa: String(meta.ipa || '').trim(),
       meaning: String(meta.meaning_vi || '').trim(),
-      band: String(meta.band || '').trim(),
+      cefr: String(meta.cefr || '').trim(),
+      wordlist: String(meta.wordlist || '').trim(),
       ieltsTopic: String((album && album.topic) || '').trim(),
     };
     if (Array.isArray(meta.word_family) && meta.word_family.length) item.word_family = meta.word_family.slice(0, 4);
@@ -241,7 +252,8 @@ module.exports = {
   IELTS_VOCAB_FILE,
   IELTS_ALBUM_PREFIX,
   IELTS_POS,
-  IELTS_BANDS,
+  IELTS_CEFR,
+  IELTS_WORDLISTS,
   exampleHasWord,
   validateIeltsVocab,
   buildIeltsAlbums,

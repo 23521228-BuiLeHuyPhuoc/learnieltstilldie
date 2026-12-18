@@ -746,6 +746,23 @@
       isPart: false,
     };
   }
+  // Đợt 6.0: cuốn Cambridge nào dùng vào việc gì. Thi thử dùng sách 15 trở lên (gần đề thật nhất), 10–14 để luyện theo
+  // dạng câu, dưới 10 không đưa vào kế hoạch. Số sách đọc từ tên thư mục/tên đề: "Cambridge IELTS 18", "Cam18", "IELTS 18 Test 1".
+  const IELTS_FM_MIN_BOOK = 15;
+  const IELTS_PLAN_MIN_BOOK = 10;
+  function ieltsBookNum() {
+    for (let i = 0; i < arguments.length; i++) {
+      const m = String(arguments[i] || '').match(/(?:cambridge|cam|ielts)[^0-9a-z]{0,3}(?:ielts|academic)?[^0-9a-z]{0,3}0?(\d{1,2})(?!\d)/i);
+      if (m) { const n = Number(m[1]); if (n >= 1 && n <= 30) return n; }
+    }
+    return null;
+  }
+  // 'mock' | 'practice' | 'old' | 'unknown' (không đọc được số sách)
+  function ieltsBookUse(num) {
+    const n = Number(num);
+    if (num === null || num === undefined || num === '' || !Number.isFinite(n)) return 'unknown';
+    return n >= IELTS_FM_MIN_BOOK ? 'mock' : n >= IELTS_PLAN_MIN_BOOK ? 'practice' : 'old';
+  }
   // Lưu hoặc xóa cấu hình đề Cambridge (file PDF, trang, danh sách audio 4 Part) theo testId
   function ieltsSaveLibraryItem(ielts, testId, cfg) {
     const st = normalizeIelts(ielts);
@@ -4850,9 +4867,11 @@
     if (isTechWord(w)) return VOCAB_TIER_IT;
     const alb = String(w.album || '');
     if (alb.indexOf(VOCAB_FUNC_PREFIX) === 0) return 4;
-    if (alb.indexOf(VOCAB_IELTS_PREFIX) === 0) return 3;
     const s = sets || {};
     const k = normalizeText(w.word);
+    // Album IELTS 20 chủ đề: chỉ từ có trong Oxford 5000/OPAL (sets.ielts) là tầng 3; từ chuyên đề ngoài danh sách
+    // xếp theo chữ như mọi từ khác (NGSL, NAWL…), không khớp đâu thì về Kho mở rộng.
+    if (alb.indexOf(VOCAB_IELTS_PREFIX) === 0 && (!s.ielts || !s.ielts.size || s.ielts.has(k))) return 3;
     if (!k) return VOCAB_TIER_KHO;
     if (s.ngsl && s.ngsl.has(k)) return 1;
     if (s.nawl && s.nawl.has(k)) return 2;
@@ -10142,7 +10161,7 @@
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
-    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
