@@ -2684,3 +2684,45 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - **Lưu ý:**
   - Có sửa `server/` (prompt và danh sách bản vá), nên 8777 phải chạy bản mới thì Viết câu mới lưu được kết quả chấm.
   - Model mạnh là `gemini-4-neon-high`. Tài khoản agy bản miễn phí không có Neon, khi đó agy báo "invalid model selection".
+
+## Thiết kế lại IELTS, Đợt 3: lộ trình từ vựng 4 tầng, Học bài tiếp, Kho mở rộng (2026-12-18)
+- **Lý do:** sổ có 1.483 từ chờ học trải trên nhiều album, người học không biết học gì trước. Đề xuất đã duyệt 18/12: một nút "Học bài tiếp", web tự chọn bài; giữ luật hộp cũ (học mới chỉ lấy từ chưa vào hộp, game ôn chỉ lấy từ đã vào hộp); không xóa gì.
+- **`b3b5e07`:**
+  - **Bốn tầng** (`VOCAB_TIERS`, `vocabTierOf`, `vocabPathStats` trong `js/core.js`):
+    - 1 Nền (NGSL), 2 Học thuật (NAWL), 3 20 chủ đề IELTS, 4 Cụm theo chức năng.
+    - Xếp theo danh sách từ, không theo album. Server gửi `path` = `{ngsl, nawl, ielts, func}` trong `/api/wordlists` (`pathWordSets`).
+    - Từ IT luôn là tầng -1 (khu Sự nghiệp). Từ không thuộc tầng nào là Kho (0).
+    - Tầng đang mở là tầng thấp nhất còn từ chờ học hoặc còn album chưa nhập.
+    - Số đo trên dữ liệu thật lúc làm: tầng 1 có 89 từ chờ hỏi nhanh và 490 đã biết; tầng 2 có 118 chờ học và 249 chưa nhập; IT có 330 chờ học; Kho có 631.
+  - **Học bài tiếp** (`#/tu-vung/hoc-moi?album=__lo_trinh__`, khóa `C.VOCAB_PATH_KEY`):
+    - `vocabPathPick`: khoảng 70% từ tầng đang mở, 30% từ của tuần (xen kẽ album `IELTS · <chủ đề tuần>` và `Cụm chức năng · <chức năng tuần>`), thiếu thì bù từ của tuần rồi tới tầng sau. Từ "Chọn học" đi trước.
+    - Tầng 1 chỉ lấy từ đã qua Hỏi nhanh (có `qc`).
+    - Chủ đề tuần theo `ieltsWeekTopic`; cụm chức năng xoay vòng theo tuần (`vocabPathWeek`).
+    - `preparePathLesson` nhập trước album tuần chưa đủ và album kế của tầng mở khi tầng đó thiếu từ (`vocabPathImports`).
+    - Mỗi bài 10 từ, hoặc tới 12 nếu hạn mức hôm nay còn (`pathLessonSize`, dùng chung cho thẻ lộ trình, màn chuẩn bị và lúc bắt đầu).
+    - Luồng 4 bước cũ giữ nguyên. Xong bài có nút "Học bài tiếp" và link "Đặt câu với cụm vừa học" sang `#/ielts/viet-cau?cum=<cụm>` (nguồn `lo-trinh`).
+    - Bước học từ mới trong kế hoạch ngày IELTS và thẻ "Hôm nay ở đây" mở thẳng lộ trình.
+  - **Hỏi nhanh tầng 1** (`#/tu-vung/hoi-nhanh`, `viewVocabQuick`): mỗi lần một từ, phím 1 "Chưa biết" (`markQuickUnknown` ghi `qc`), phím 2 "Biết rồi" (`markWordKnown`, hộp 4). Đang hỏi dở mà đã có từ "Chưa biết" thì có thể vào học ngay.
+  - **Tầng 4 tự soạn** `data/wordlists/function-phrases.json`:
+    - 40 cụm, 10 cụm cho mỗi chức năng: tả xu hướng, so sánh, nêu quan điểm, nguyên nhân và kết quả.
+    - Mỗi cụm có nghĩa, dạng dùng, lưu ý, ví dụ Anh/Việt viết mới và nơi dùng (T1, T2, S).
+    - Server dựng album `Cụm chức năng · …` (nhóm `Cụm theo chức năng`, `buildFuncAlbums`); nhập vào sổ là `kind: 'phrase'` mang sẵn nghĩa, dạng dùng và ví dụ.
+    - `check-content` kiểm đủ trường, đúng chức năng, không trùng cụm, câu ví dụ chứa cụm.
+  - **Trang Từ vựng khu IELTS:** tab "Học từ mới" là thẻ lộ trình; album cũ nằm trong ô gập "Kho mở rộng" (giao diện cũ, học lúc nào cũng được, không tính vào lộ trình). Game ôn vẫn dùng phạm vi `all`.
+  - **Từ vựng IT sang khu Sự nghiệp:**
+    - Mục "Từ vựng IT" mở `#/tu-vung?scope=tech`, có badge số từ IT đến hạn.
+    - `routeSpace` đưa `scope=tech`, `album=__tech__` và album `Phỏng vấn IT…` về khu Sự nghiệp.
+    - Các link quay lại dùng `vocabHome()` theo khu đang mở.
+  - **Test:** `tests/vocab-path.test.js` (10 test).
+- **Đã thử trên server tạm cổng 8802 (dữ liệu là bản sao `data/user`), AI thật:**
+  - Thẻ lộ trình và Kho mở rộng.
+  - Hỏi nhanh: 5 "Chưa biết", 1 "Biết rồi", lưu đúng `qc` và hộp 4.
+  - Học bài tiếp: nhập album tuần `IELTS · Nghệ thuật` và `Cụm chức năng · So sánh`, học trọn 4 bước cụm "considerably higher than", ôn trộn lẫn, rồi tới màn xong.
+  - Link sang Viết câu với đúng cụm.
+  - Trang Từ vựng IT ở khu Sự nghiệp, nút "Ôn ngay" giữ `scope=tech`.
+  - Khung điện thoại 375px, không tràn ngang.
+- **Còn lại / lưu ý:**
+  - Có sửa `server/wordlists.js`, nên 8777 phải chạy bản mới thì mới có lộ trình. Bản cũ chỉ báo "Server đang chạy bản cũ…".
+  - Game ôn ở khu IELTS (phạm vi `all`) vẫn lấy cả từ IT đã học. Chưa tách phạm vi `ielts` riêng vì đụng bộ đệm câu AI và kế hoạch ngày.
+  - Câu hỏi "điền cụm vào câu" do AI soạn cho cụm so sánh đôi khi có nhiều đáp án hợp ngữ pháp (lỗi có từ trước, ở prompt `word_learn`).
+  - Đợt 4 (Nói, Nghe) chưa làm.
