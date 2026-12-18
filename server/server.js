@@ -746,7 +746,7 @@ async function api(req, res, pathname, query) {
   if (pathname === '/api/state/patch' && m === 'POST') {
     const b = await readBody(req);
     const patch = b && b.patch && typeof b.patch === 'object' ? b.patch : null;
-    if (!patch || (patch.kind !== 'ielts_result' && patch.kind !== 'study_plan')) {
+    if (!patch || !['ielts_result', 'ielts_sent_result', 'study_plan'].includes(patch.kind)) {
       return send(res, 400, { ok: false, applied: false, error: 'Bản vá dữ liệu không hợp lệ' });
     }
     const curState = readJson('state.json', null);

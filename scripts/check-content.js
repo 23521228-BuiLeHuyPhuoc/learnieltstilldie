@@ -98,6 +98,29 @@ if (ieltsLessons) {
   }
 }
 
+// Đợt 2: bài học sổ lỗi IELTS. id phải là nhóm lỗi trong IELTS_ERR_CATS; mỗi bài có quy tắc và đúng 5 câu luyện
+const errLessons = load('data/ielts/error-lessons.json');
+if (errLessons) {
+  if (!Array.isArray(errLessons.lessons) || !errLessons.lessons.length) {
+    err('data/ielts/error-lessons.json', 'thiếu mảng lessons');
+  } else {
+    const seenE = new Set();
+    errLessons.lessons.forEach((l, i) => {
+      const lbl = 'data/ielts/error-lessons.json#' + ((l && l.id) || i);
+      if (!l || !C.IELTS_ERR_CATS[l.id] || !l.label) return err(lbl, 'id không phải nhóm lỗi trong IELTS_ERR_CATS hoặc thiếu label');
+      if (seenE.has(l.id)) err(lbl, 'trùng id');
+      seenE.add(l.id);
+      if (!Array.isArray(l.rules_vi) || l.rules_vi.length < 2) err(lbl, 'cần ít nhất 2 quy tắc');
+      if (!Array.isArray(l.practice) || l.practice.length !== 5) err(lbl, 'cần đúng 5 câu luyện');
+      (l.practice || []).forEach((p, j) => {
+        const right = p && Array.isArray(p.right) ? p.right.filter(x => typeof x === 'string' && x.trim()) : [];
+        if (!p || typeof p.wrong !== 'string' || !p.wrong.trim() || !right.length) return err(lbl + ' câu ' + (j + 1), 'thiếu câu sai hoặc cách sửa');
+        if (right.some(r => C.ieltsNormSent(r) === C.ieltsNormSent(p.wrong))) err(lbl + ' câu ' + (j + 1), 'cách sửa trùng câu sai');
+      });
+    });
+  }
+}
+
 const ieltsStrategies = load('data/ielts/lr-strategies.json');
 if (ieltsStrategies) {
   if (!Array.isArray(ieltsStrategies.strategies) || !ieltsStrategies.strategies.length) {

@@ -697,6 +697,11 @@
       // Đợt B: cấu hình đề Cambridge trong thư viện (PDF, trang bắt đầu, audio từng Part) và các bài chiến thuật L/R đã đọc
       library: obj(r.library),
       readStrategies: obj(r.readStrategies),
+      // Đợt 2: lượt viết câu với cụm mới { id, t, day, phrase: { text, meaning_vi, example, src }, topic, texts: [], result, fixes, revealed },
+      // hộp ôn câu viết lại (khóa 'c:<lượt>:<câu>' và 'e:<bài Writing>:<lỗi>') và lần luyện bài học trong sổ lỗi
+      sentences: Array.isArray(r.sentences) ? r.sentences.filter(x => x && x.id && x.phrase && typeof x.phrase.text === 'string' && Array.isArray(x.texts)) : [],
+      sentReview: obj(r.sentReview),
+      errPractice: obj(r.errPractice),
     };
   }
   // Thông số một lượt làm L/R: cả đề (40 câu) hoặc riêng 1 Part (8 phút, 10 câu) / 1 Passage (20 phút, 13–14 câu)
@@ -1172,6 +1177,279 @@
     const list = Array.isArray(quarters) ? quarters : [];
     return list.find(q => q.date >= k) || list[list.length - 1] || null;
   }
+  // ---------- Đợt 2: sổ lỗi chung Writing và Speaking ----------
+  // 6 nhóm đầu có bài học ngắn và 5 câu luyện trong data/ielts/error-lessons.json.
+  const IELTS_ERR_CATS = {
+    article: 'Mạo từ',
+    plural: 'Số nhiều',
+    verb_form: 'Chia động từ',
+    word_form: 'Dạng từ',
+    comma_splice: 'Nối câu bằng dấu phẩy',
+    preposition: 'Giới từ',
+    collocation: 'Kết hợp từ',
+    word_choice: 'Chọn từ',
+    sentence_structure: 'Cấu trúc câu',
+    spelling: 'Chính tả',
+    punctuation: 'Dấu câu',
+    other: 'Lỗi khác',
+  };
+  const IELTS_ERR_KEYS = Object.keys(IELTS_ERR_CATS);
+  // Đổi nhãn lỗi tự do của bài chấm cũ ("subject-verb agreement", "articles"…) về một nhóm của sổ lỗi
+  function ieltsErrCat(label) {
+    const s = String(label || '').toLowerCase().trim();
+    if (IELTS_ERR_CATS[s]) return s;
+    if (!s) return 'other';
+    if (/comma splice|run-?on|fused sentence/.test(s)) return 'comma_splice';
+    if (/article|determiner/.test(s)) return 'article';
+    if (/plural|countable|singular/.test(s)) return 'plural';
+    if (/word form|part of speech|derivation|adjective|adverb|noun form/.test(s)) return 'word_form';
+    if (/subject.?verb|agreement|tense|verb|gerund|infinitive|modal|passive|auxiliar/.test(s)) return 'verb_form';
+    if (/preposition/.test(s)) return 'preposition';
+    if (/collocation/.test(s)) return 'collocation';
+    if (/spelling/.test(s)) return 'spelling';
+    if (/punctuation|comma|apostrophe|capital/.test(s)) return 'punctuation';
+    if (/word choice|vocabulary|lexical|wrong word|register/.test(s)) return 'word_choice';
+    if (/sentence|fragment|clause|word order|structure|parallel/.test(s)) return 'sentence_structure';
+    return 'other';
+  }
+  const IELTS_ERR_ISSUE_TYPES = ['grammar', 'vocabulary', 'collocation', 'spelling', 'punctuation'];
+  const errExample = x => ({ quote: String(x.quote || ''), fix: String(x.fix || ''), why_vi: String(x.why_vi || '') });
+  // Mỗi "bài" (bài viết, bài nói, một lượt viết câu) góp các nhóm lỗi của nó; một nhóm tính tối đa 1 lần mỗi bài.
+  function ieltsErrPieces(ielts) {
+    const st = normalizeIelts(ielts);
+    const pieces = [];
+    const fromResult = (r, src, a) => {
+      const cats = {};
+      const put = (cat, x) => { if (!cats[cat]) cats[cat] = errExample(x); };
+      (Array.isArray(r.must_fix) ? r.must_fix : []).forEach(x => x && put(ieltsErrCat(x.cat), x));
+      (Array.isArray(r.issues) ? r.issues : []).forEach(x => {
+        if (!x || (x.type && !IELTS_ERR_ISSUE_TYPES.includes(x.type))) return;
+        put(ieltsErrCat(x.grammar_topic || x.type), x);
+      });
+      pieces.push({ t: Number(a.t) || 0, src, id: a.id, cats });
+    };
+    st.writing.forEach(a => a.result && fromResult(a.result, 'writing', a));
+    st.speaking.forEach(a => a.result && fromResult(a.result, 'speaking', a));
+    st.sentences.forEach(s => {
+      if (!s.result || !Array.isArray(s.result.sentences)) return;
+      const cats = {};
+      s.result.sentences.forEach(x => (x && Array.isArray(x.must_fix) ? x.must_fix : []).forEach(m => {
+        const cat = ieltsErrCat(m && m.cat);
+        if (m && !cats[cat]) cats[cat] = errExample(m);
+      }));
+      pieces.push({ t: Number(s.t) || 0, src: 'sentence', id: s.id, cats });
+    });
+    return pieces.sort((a, b) => a.t - b.t);
+  }
+  // Sổ lỗi: số bài có lỗi đó, số lần trong 5 bài gần nhất, ví dụ mới nhất. Đang lặp: ≥ 2 trong 5 bài gần nhất;
+  // theo dõi: 1; hết lặp: không còn trong 5 bài gần nhất.
+  const IELTS_ERR_WINDOW = 5;
+  function ieltsErrorLog(ielts) {
+    const pieces = ieltsErrPieces(ielts);
+    const recent = new Set(pieces.slice(-IELTS_ERR_WINDOW));
+    const out = {};
+    pieces.forEach(p => Object.keys(p.cats).forEach(cat => {
+      const e = out[cat] || (out[cat] = { cat, label: IELTS_ERR_CATS[cat], n: 0, recent: 0, last: 0, examples: [] });
+      e.n++;
+      e.last = Math.max(e.last, p.t);
+      if (recent.has(p)) e.recent++;
+      e.examples.unshift(Object.assign({ src: p.src, id: p.id, t: p.t }, p.cats[cat]));
+    }));
+    return Object.values(out)
+      .map(e => Object.assign(e, { examples: e.examples.slice(0, 3), status: e.recent >= 2 ? 'lap' : e.recent === 1 ? 'theo-doi' : 'het-lap' }))
+      .sort((a, b) => b.recent - a.recent || b.n - a.n || b.last - a.last);
+  }
+  // Nhóm lỗi còn lặp, đưa cho AI khi chấm để nó để ý
+  function ieltsErrRecurring(ielts) {
+    return ieltsErrorLog(ielts).filter(e => e.status !== 'het-lap' && e.cat !== 'other').slice(0, 6).map(e => e.cat);
+  }
+  function ieltsErrPracticeRecord(ielts, cat, score, total, today) {
+    const st = normalizeIelts(ielts);
+    const k = today || dayKey();
+    const prev = st.errPractice[cat] || {};
+    const pct = total > 0 ? Math.round((100 * Math.max(0, Number(score) || 0)) / total) : 0;
+    const rec = { day: k, last: pct, best: Math.max(pct, Number(prev.best) || 0), n: (Number(prev.n) || 0) + 1 };
+    return Object.assign({}, st, { errPractice: Object.assign({}, st.errPractice, { [cat]: rec }) });
+  }
+
+  // ---------- Đợt 2: kiểm câu người học tự sửa ----------
+  // Dấu câu . , ; : ! ? giữ thành từ riêng (lỗi nối câu bằng dấu phẩy nằm ở dấu câu); bỏ dấu chấm cuối câu
+  function ieltsNormSent(s) {
+    return String(s || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d"]/g, ' ')
+      .replace(/([.,;:!?])/g, ' $1 ').replace(/[^a-z0-9'%.,;:!?\s-]/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/(\s?[.!?])+$/, '').trim();
+  }
+  function ieltsHasPhrase(hay, needle) {
+    const n = ieltsNormSent(needle);
+    return !!n && (' ' + ieltsNormSent(hay) + ' ').includes(' ' + n + ' ');
+  }
+  // Câu tự sửa đã sửa từng lỗi chưa: có phần sửa và hết phần sai (nếu phần sửa chứa luôn phần sai thì chỉ cần có phần sửa)
+  function ieltsSentCheckFix(text, mustFix, corrected) {
+    const exact = !!corrected && ieltsNormSent(text) === ieltsNormSent(corrected);
+    const fixed = (Array.isArray(mustFix) ? mustFix : []).map(m => {
+      if (exact) return true;
+      if (!ieltsNormSent(m.fix)) return !ieltsHasPhrase(text, m.quote);
+      return ieltsHasPhrase(text, m.fix) && (ieltsHasPhrase(m.fix, m.quote) || !ieltsHasPhrase(text, m.quote));
+    });
+    return { exact, fixed, allFixed: fixed.every(Boolean) };
+  }
+  // Câu chứa đoạn sai trong một bài viết (bài chấm cũ không ghi câu)
+  function ieltsSentenceOf(text, quote) {
+    const q = String(quote || '').trim();
+    const parts = String(text || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/);
+    return parts.find(s => q && s.includes(q)) || parts.find(s => q && s.toLowerCase().includes(q.toLowerCase())) || q;
+  }
+  function ieltsApplyFix(sentence, quote, fix) {
+    const s = String(sentence || ''), q = String(quote || '');
+    if (q && s.includes(q)) return s.replace(q, () => String(fix || '')).replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
+    return String(fix || s);
+  }
+
+  // ---------- Đợt 2: chấm bài Writing theo tầng ----------
+  // "Phải sửa": tối đa 5 lỗi, xếp theo mức nặng rồi số lần lặp trong sổ lỗi. Bài chấm cũ chưa có must_fix thì lấy từ issues.
+  function ieltsMustFix(result, answer, log) {
+    if (!result) return [];
+    const rep = {};
+    (Array.isArray(log) ? log : []).forEach(e => { rep[e.cat] = e.recent * 10 + e.n; });
+    const base = Array.isArray(result.must_fix) && result.must_fix.length
+      ? result.must_fix
+      : (Array.isArray(result.issues) ? result.issues : []).filter(x => x && (!x.type || IELTS_ERR_ISSUE_TYPES.includes(x.type))).map(x => ({
+        quote: x.quote, fix: x.fix, why_vi: x.why_vi || '', cat: ieltsErrCat(x.grammar_topic || x.type),
+        severity: x.type === 'spelling' || x.type === 'punctuation' ? 1 : 2,
+      }));
+    return base.map((x, i) => ({ x, i }))
+      .sort((a, b) => (Number(b.x.severity) || 2) - (Number(a.x.severity) || 2) || (rep[b.x.cat] || 0) - (rep[a.x.cat] || 0) || a.i - b.i)
+      .slice(0, 5)
+      .map(({ x }) => {
+        const sentence = x.sentence && String(x.sentence).includes(String(x.quote || '')) ? String(x.sentence) : ieltsSentenceOf(answer, x.quote);
+        return { sentence, quote: String(x.quote || ''), fix: String(x.fix || ''), why_vi: String(x.why_vi || ''), cat: ieltsErrCat(x.cat), severity: Number(x.severity) || 2 };
+      });
+  }
+  // Lưu lượt viết lại các câu "Phải sửa" của một bài Writing; mỗi câu vào hộp ôn câu (viết đúng thì hộp 2, chưa thì hộp 1)
+  function ieltsWRewriteSave(ielts, attemptId, rewrite, today) {
+    const st = normalizeIelts(ielts);
+    const a = ieltsWSFind(st, 'writing', attemptId);
+    if (!a || !rewrite || !Array.isArray(rewrite.items)) return st;
+    const k = today || dayKey();
+    const next = ieltsWSUpdate(st, 'writing', attemptId, { rewrite: Object.assign({ t: Date.now(), day: k }, rewrite) });
+    const sr = Object.assign({}, next.sentReview);
+    rewrite.items.forEach((it, j) => {
+      const id = 'e:' + attemptId + ':' + j;
+      if (!sr[id]) sr[id] = srsRecord(null, it && it.ok ? 4 : 1, k);
+    });
+    return Object.assign({}, next, { sentReview: sr });
+  }
+
+  // ---------- Đợt 2: viết câu với cụm mới ----------
+  const IELTS_SENT_EPOCH = '2027-01-04';   // thứ Hai đầu tiên của kế hoạch nghiêm
+  // Chủ đề Writing của tuần: xoay vòng 20 chủ đề, mỗi tuần một chủ đề
+  function ieltsWeekTopic(topics, today) {
+    const list = Array.isArray(topics) ? topics : [];
+    if (!list.length) return null;
+    const w = Math.floor(diffDays(IELTS_SENT_EPOCH, toDayKey(today === undefined ? dayKey() : today)) / 7);
+    return list[((w % list.length) + list.length) % list.length];
+  }
+  const IELTS_SENT_SKIP_SRC = /phỏng vấn IT|__tech__/i;
+  // Cụm để viết câu: từ đang học trong hộp (không lấy từ IT) và collocation của chủ đề tuần
+  function ieltsSentCandidates(topicData, vocab, topicId) {
+    const out = [];
+    const seen = new Set();
+    const add = c => { const k = String(c.text || '').toLowerCase().trim(); if (!k || seen.has(k)) return; seen.add(k); out.push(c); };
+    (Array.isArray(vocab) ? vocab : []).forEach(v => {
+      if (!v || !v.word || v.status !== 'learning' || IELTS_SENT_SKIP_SRC.test(String(v.src || ''))) return;
+      const ex = Array.isArray(v.examples) && v.examples[0] && v.examples[0].en ? String(v.examples[0].en) : '';
+      add({ text: String(v.word).trim(), meaning_vi: String(v.meaning || ''), example: ex, src: 'vocab', vocabId: v.id || '' });
+    });
+    const items = topicData && Array.isArray(topicData.items) ? topicData.items : [];
+    items.filter(it => it && it.topic === topicId).forEach(it => (Array.isArray(it.collocations) ? it.collocations : []).forEach(cl => {
+      if (!cl || !cl.en) return;
+      const ex = it.example_en && String(it.example_en).toLowerCase().includes(String(cl.en).toLowerCase()) ? String(it.example_en) : '';
+      add({ text: String(cl.en).trim(), meaning_vi: String(cl.vi || ''), example: ex, src: 'topic', topic: topicId, word: it.word || '' });
+    }));
+    return out;
+  }
+  // Chọn cụm hôm nay: bỏ cụm đã viết trong 30 ngày; ngày chẵn ưu tiên từ trong hộp, ngày lẻ ưu tiên cụm chủ đề tuần.
+  // offset > 0 là bấm "Đổi cụm khác".
+  function ieltsSentPick(cands, ielts, today, offset) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const list = Array.isArray(cands) ? cands : [];
+    const used = new Set(normalizeIelts(ielts).sentences.filter(s => isDay(s.day) && diffDays(s.day, k) <= 30).map(s => String(s.phrase.text).toLowerCase().trim()));
+    const fresh = list.filter(c => !used.has(String(c.text).toLowerCase().trim()));
+    const pool = fresh.length ? fresh : list;
+    if (!pool.length) return null;
+    const hv = Math.abs(hashStr(k));
+    const prefer = hv % 2 === 0 ? 'vocab' : 'topic';
+    const rot = xs => (xs.length ? xs.slice(hv % xs.length).concat(xs.slice(0, hv % xs.length)) : xs);
+    const ordered = rot(pool.filter(c => c.src === prefer)).concat(rot(pool.filter(c => c.src !== prefer)));
+    return ordered[(Math.max(0, Number(offset) || 0)) % ordered.length];
+  }
+  function ieltsSentAdd(ielts, set) {
+    const st = normalizeIelts(ielts);
+    const t = Number(set && set.t) || Date.now();
+    const s = Object.assign({ result: null, fixes: null, revealed: false }, set, { t, day: isDay(set && set.day) ? set.day : dayKey(new Date(t)) });
+    return Object.assign({}, st, { sentences: st.sentences.concat([s]) });
+  }
+  function ieltsSentFind(ielts, id) { return normalizeIelts(ielts).sentences.find(s => s.id === id) || null; }
+  function ieltsSentUpdate(ielts, id, patch) {
+    const st = normalizeIelts(ielts);
+    return Object.assign({}, st, { sentences: st.sentences.map(s => (s.id === id ? Object.assign({}, s, patch) : s)) });
+  }
+  // Lưu kết quả chấm một lượt; câu có lỗi phải sửa vào hộp ôn câu (hộp 1, ôn lại ngày mai)
+  function ieltsSentSetResult(ielts, id, result, today) {
+    const st0 = normalizeIelts(ielts);
+    const s = ieltsSentFind(st0, id);
+    if (!s || !result || !Array.isArray(result.sentences)) return st0;
+    const st = ieltsSentUpdate(st0, id, { result });
+    if (s.result) return st;
+    const k = today || dayKey();
+    const sr = Object.assign({}, st.sentReview);
+    result.sentences.forEach((x, i) => {
+      const rid = 'c:' + id + ':' + i;
+      if (x && Array.isArray(x.must_fix) && x.must_fix.length && !sr[rid]) sr[rid] = srsRecord(null, 1, k);
+    });
+    return Object.assign({}, st, { sentReview: sr });
+  }
+  // Mọi câu có thể ôn: câu viết với cụm mới có lỗi phải sửa, câu "Phải sửa" của bài Writing đã viết lại
+  function ieltsSentReviewItems(ielts) {
+    const st = normalizeIelts(ielts);
+    const out = [];
+    st.sentences.forEach(s => (s.result && Array.isArray(s.result.sentences) ? s.result.sentences : []).forEach((x, i) => {
+      if (!x || !Array.isArray(x.must_fix) || !x.must_fix.length) return;
+      out.push({ id: 'c:' + s.id + ':' + i, src: 'sentence', original: String(s.texts[i] || ''), mustFix: x.must_fix, corrected: String(x.corrected || ''), phrase: s.phrase.text });
+    }));
+    st.writing.forEach(a => {
+      if (!a.rewrite || !Array.isArray(a.rewrite.items)) return;
+      a.rewrite.items.forEach((it, j) => {
+        if (!it || !it.sentence) return;
+        const mf = [{ quote: it.quote || '', fix: it.fix || '', cat: ieltsErrCat(it.cat), why_vi: it.why_vi || '' }];
+        out.push({ id: 'e:' + a.id + ':' + j, src: 'writing', original: String(it.sentence), mustFix: mf, corrected: ieltsApplyFix(it.sentence, it.quote, it.fix), attemptId: a.id });
+      });
+    });
+    return out;
+  }
+  function ieltsSentReviewList(ielts, today) {
+    const st = normalizeIelts(ielts);
+    const k = today || dayKey();
+    return ieltsSentReviewItems(st).map(x => {
+      const srs = st.sentReview[x.id];
+      if (!srs || srs.day === k) return null;
+      const reason = srsReviewReason(srs, k);
+      if (!reason) return null;
+      const cats = Array.from(new Set(x.mustFix.map(m => IELTS_ERR_CATS[ieltsErrCat(m.cat)])));
+      return Object.assign({}, x, {
+        srs, reason,
+        title: x.original.length > 90 ? x.original.slice(0, 87) + '…' : x.original,
+        sub: 'Viết lại câu cho đúng · ' + cats.join(', ') + (x.src === 'writing' ? ' · từ bài Writing' : ''),
+        href: '#/ielts/viet-cau/on/' + encodeURIComponent(x.id),
+      });
+    }).filter(Boolean).sort(srsSort);
+  }
+  function ieltsSentReviewRecord(ielts, id, quality, today) {
+    const st = normalizeIelts(ielts);
+    return Object.assign({}, st, { sentReview: Object.assign({}, st.sentReview, { [id]: srsRecord(st.sentReview[id], quality, today) }) });
+  }
+  function ieltsSentReviewBoxes(ielts) { return srsBoxCounts(Object.values(normalizeIelts(ielts).sentReview)); }
+
   // Task nên viết hôm nay: 3 bài gần nhất chưa có Task 1 thì Task 1, còn lại Task 2 (Task 2 nặng gấp đôi)
   function ieltsNextWritingTask(ielts) {
     const recent = ieltsWSList(ielts, 'writing').slice(-3);
@@ -1497,7 +1775,7 @@
     const rn = (en.rn_quiz === false || skip('rn')) ? 0 : rnQuizDueCount(state.rnQuiz, k);
     const flows = ((set.enabledTracks && set.enabledTracks.flows === false) || skip('flows')) ? 0 : flowDueCount(state.flows, k);
     const cppAlgo = en.dsa === false ? 0 : cppAlgoReviewList(state.cppAlgoLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
-    const ielts = (en.ielts === false || skip('ielts')) ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length;   // câu sai L/R và bài W/S cần làm lại, chưa ôn hôm nay
+    const ielts = (en.ielts === false || skip('ielts')) ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length + ieltsSentReviewList(state.ielts, k).length;   // câu sai L/R và bài W/S cần làm lại, chưa ôn hôm nay
     return { interview, dsa, kotlin, rn, flows, cppAlgo, ielts, total: interview + dsa + kotlin + rn + flows + cppAlgo + ielts };
   }
   function planReviewParts(rc) {
@@ -1822,6 +2100,13 @@
 
     // 5 & 6. IELTS Writing và Speaking mỗi ngày (track 'ielts', tới ngày thi): Writing 1 bài, Speaking 1 phần
     if (!ieWarm && enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
+      // Phần sàn (Đợt 2): 3 câu với cụm mới, AI chỉ sửa lỗi buộc phải sửa
+      steps.push({
+        id: 'ielts_sent', kind: 'ielts_sent', group: 'ielts',
+        label: 'Viết câu với cụm mới',
+        detail: '3 câu dùng một cụm trong hộp từ hoặc chủ đề Writing của tuần. AI chỉ sửa lỗi buộc phải sửa, bạn tự sửa trước rồi mới xem đáp án.',
+        target: 3, progress: 0, xp: 25, href: '#/ielts/viet-cau', unit: 'câu', minutes: 10,
+      });
       const wTask = ieltsNextWritingTask(state.ielts);
       const wStep = {
         id: 'ielts_w', kind: 'ielts_w', group: 'ielts',
@@ -6729,6 +7014,11 @@
       const ielts = ieltsWSSetResult(state.ielts, skill, attemptId, result, today);
       return { state: Object.assign({}, state, { ielts }), applied: true };
     }
+    if (patch.kind === 'ielts_sent_result') {
+      const { setId, result, today } = patch;
+      if (!state || !result || !Array.isArray(result.sentences) || !ieltsSentFind(state.ielts, setId)) return { state, applied: false };
+      return { state: Object.assign({}, state, { ielts: ieltsSentSetResult(state.ielts, setId, result, today) }), applied: true };
+    }
     if (patch.kind === 'study_plan') return applyStudyPlanPatch(state, patch);
     return { state, applied: false };
   }
@@ -8804,7 +9094,11 @@
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsChartOk,
-    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
+    IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
+    ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave,
+    IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
+    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

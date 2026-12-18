@@ -117,7 +117,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     settings: baseSettings,
   });
   // planV 3: Phỏng vấn và DSA là bước riêng mỗi ngày; chưa tới ngày project nên không có bước 'job'; chưa có mục cũ nên chưa có Ôn tập
-  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'ielts', 'ielts_w', 'ielts_s', 'thesis', 'kotlin', 'job-iv', 'job-dsa']);
+  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'ielts', 'ielts_sent', 'ielts_w', 'ielts_s', 'thesis', 'kotlin', 'job-iv', 'job-dsa']);
   const byId = Object.fromEntries(plan1.map(s => [s.id, s]));
   // planV 4: ôn được dùng tới 30 phút (180 lượt), còn lại dành cho từ mới
   assert.strictEqual(byId.review.target, 134);
@@ -160,7 +160,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   // planSummary: tổng phút học không tính khóa luận
   const sum1 = C.planSummary(plan1);
-  assert.strictEqual(sum1.totalSteps, 10);
+  assert.strictEqual(sum1.totalSteps, 11);
   // Bước IELTS (16/12/2026): 1 đề, chưa có điểm Reading nên gợi ý Reading, 60 + 10 phút
   assert.strictEqual(byId.ielts.kind, 'ielts');
   assert.strictEqual(byId.ielts.href, '#/ielts/tiep-theo');

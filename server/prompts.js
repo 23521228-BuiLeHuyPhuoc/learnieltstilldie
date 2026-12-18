@@ -1119,6 +1119,91 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
       return { text, unclear };
     },
   },
+  // ----- IELTS Đợt 2: viết câu với cụm mới. Chỉ sửa lỗi buộc phải sửa (tối đa 2 mỗi câu), nâng câu lên band 7–8 ở 1–2 chỗ. -----
+  grade_ielts_sentences: {
+    tier: 'strong',
+    prompt: ({ phrase, topic, sentences, recurring }) => {
+      const p = phrase && typeof phrase === 'object' ? phrase : {};
+      const list = (Array.isArray(sentences) ? sentences : []).slice(0, 3).map(s => String(s || '').slice(0, 600));
+      return `${HEAD}
+You are a precise IELTS Writing tutor for a Vietnamese learner aiming for band 7.0 or higher. The learner practised one target phrase by writing up to 3 sentences.
+Target phrase: "${String(p.text || '').slice(0, 120)}"${isStr(p.meaning_vi) ? ' (Vietnamese meaning: ' + String(p.meaning_vi).slice(0, 200) + ')' : ''}.
+Suggested topic: ${String(topic || 'any IELTS topic').slice(0, 80)}.
+${Array.isArray(recurring) && recurring.length ? 'Mistake types this learner keeps repeating (same category keys as below): ' + JSON.stringify(recurring.slice(0, 8)) : ''}
+Sentences (numbered from 0):
+${list.map((s, i) => i + ': """' + s + '"""').join('\n')}
+Give FOCUSED correction, not a full rewrite. For each sentence:
+1. "must_fix": at most 2 items. Only DEFINITE errors that a strict IELTS examiner would count as errors, chosen in this order: (a) errors that change or obscure the meaning, (b) wrong use of the target phrase (form, grammar pattern, collocation or meaning), (c) errors of the learner's repeated mistake types, (d) other clear grammar or word errors. Never list style preferences, optional commas or acceptable alternatives. A correct sentence has "must_fix": [].
+   Each item: {"quote": the wrong words copied EXACTLY from the sentence (2-6 words, enough to be unique), "fix": the corrected replacement for exactly that quote, "cat": one of "article"|"plural"|"verb_form"|"word_form"|"comma_splice"|"preposition"|"collocation"|"word_choice"|"sentence_structure"|"spelling"|"punctuation"|"other", "why_vi": one short Vietnamese sentence explaining the rule}.
+2. "broken": true only if the sentence has so many errors that its meaning is unclear; then list every error needed to make it clear in "must_fix" (up to 6).
+3. "corrected": the sentence with ONLY the must_fix corrections applied; everything else stays exactly as the learner wrote it.
+4. "phrase_ok": true if the target phrase is used correctly and naturally once the must_fix corrections are applied, false if it is missing or misused.
+5. "upgrade": {"sentence": a band 7-8 version that keeps the learner's idea and most of their words and changes only 1-2 places, "changes": [{"from": words from "corrected", "to": the new words exactly as they appear in the upgraded sentence, "why_vi": short Vietnamese reason}] (1-2 items)}. If "corrected" is already band 8 quality, repeat it and give "changes": [].
+6. "minor": small points NOT worth fixing now (style, optional polish) plus any further definite errors beyond the must_fix limit: [{"quote": exact words, "fix": suggestion, "why_vi": short Vietnamese note}] (max 4).
+Return a JSON object:
+{"sentences": [{"i": 0, "must_fix": [...], "broken": false, "corrected": "...", "phrase_ok": true, "upgrade": {"sentence": "...", "changes": [...]}, "minor": [...]}] (one object per sentence, in order),
+ "summary_vi": one short encouraging Vietnamese sentence naming the single most important thing to remember}`;
+    },
+    validate: (out, input) => {
+      const src = (input && Array.isArray(input.sentences) ? input.sentences : []).slice(0, 3).map(s => String(s || ''));
+      const got = arr(out && out.sentences);
+      need(src.length > 0 && got.length >= src.length, 'Thiếu kết quả cho từng câu');
+      const low = s => String(s || '').toLowerCase();
+      const sentences = src.map((text, i) => {
+        const x = got.find(g => g && Number(g.i) === i) || got[i] || {};
+        const broken = x.broken === true;
+        const mf = arr(x.must_fix)
+          .filter(m => m && isStr(m.quote) && typeof m.fix === 'string' && low(text).includes(low(m.quote).trim()))
+          .slice(0, broken ? 6 : 2)
+          .map(m => ({ quote: m.quote.trim(), fix: m.fix.trim(), cat: Core.ieltsErrCat(m.cat), why_vi: isStr(m.why_vi) ? m.why_vi.trim() : '' }));
+        const corrected = isStr(x.corrected) ? x.corrected.trim() : mf.reduce((s, m) => Core.ieltsApplyFix(s, m.quote, m.fix), text);
+        const up = x.upgrade && typeof x.upgrade === 'object' ? x.upgrade : {};
+        const upSentence = isStr(up.sentence) ? up.sentence.trim() : corrected;
+        const changes = arr(up.changes)
+          .filter(c => c && isStr(c.to) && low(upSentence).includes(low(c.to).trim()))
+          .slice(0, 2)
+          .map(c => ({ from: isStr(c.from) ? c.from.trim() : '', to: c.to.trim(), why_vi: isStr(c.why_vi) ? c.why_vi.trim() : '' }));
+        const minor = arr(x.minor).filter(m => m && isStr(m.quote)).slice(0, 4)
+          .map(m => ({ quote: m.quote.trim(), fix: isStr(m.fix) ? m.fix.trim() : '', why_vi: isStr(m.why_vi) ? m.why_vi.trim() : '' }));
+        return { must_fix: mf, broken, corrected, phrase_ok: x.phrase_ok !== false, upgrade: { sentence: upSentence, changes }, minor };
+      });
+      return { sentences, summary_vi: isStr(out.summary_vi) ? out.summary_vi.trim() : '' };
+    },
+  },
+  // Chấm lại riêng những câu "Phải sửa" người học tự viết lại (không chấm lại cả bài)
+  grade_ielts_rewrite: {
+    tier: 'fast',
+    prompt: ({ items }) => {
+      const list = (Array.isArray(items) ? items : []).slice(0, 6).map((x, i) => ({
+        i,
+        original: String(x && x.sentence || '').slice(0, 600),
+        error: String(x && x.quote || '').slice(0, 120),
+        category: String(x && x.cat || ''),
+        rewrite: String(x && x.rewrite || '').slice(0, 600),
+      }));
+      return `${HEAD}
+You check sentence rewrites for a Vietnamese learner of IELTS Writing (target band 7.0).
+Each item has the learner's original sentence, the wrong words ("error") and its category. The learner rewrote the sentence WITHOUT seeing a correction.
+For each item decide:
+- "ok": true if the rewrite corrects that error AND contains no other definite grammar or word error. Any correct way of fixing it is fine, and the learner may restructure the sentence. Ignore style preferences.
+- "note_vi": one short Vietnamese sentence: what is now right, or what is still wrong.
+- "better": if "ok" is false, the learner's rewrite with the minimum corrections needed; if "ok" is true, "".
+Items: ${JSON.stringify(list)}
+Return a JSON object: {"items": [{"i": 0, "ok": true, "note_vi": "...", "better": ""}]} with one object per item, in order.`;
+    },
+    validate: (out, input) => {
+      const src = input && Array.isArray(input.items) ? input.items.slice(0, 6) : [];
+      const got = arr(out && out.items);
+      need(src.length > 0 && got.length >= src.length, 'Thiếu kết quả cho từng câu viết lại');
+      return {
+        items: src.map((_, i) => {
+          const x = got.find(g => g && Number(g.i) === i) || got[i] || {};
+          need(typeof x.ok === 'boolean', 'Thiếu kết luận đúng/sai cho câu ' + (i + 1));
+          return { ok: x.ok, note_vi: isStr(x.note_vi) ? x.note_vi.trim() : '', better: !x.ok && isStr(x.better) ? x.better.trim() : '' };
+        }),
+      };
+    },
+  },
   // ----- IELTS: chấm Writing (Task 1/Task 2) và Speaking (Part 1/2/3) theo 4 tiêu chí, band nguyên 0–9 cho từng tiêu chí -----
   grade_ielts_writing: {
     tier: 'strong',
@@ -1155,6 +1240,8 @@ Return a JSON object:
  "summary_vi": 2-3 Vietnamese sentences,
  "structure": [{"part": ${isT1 ? '"Introduction", "Overview", "Body 1", "Body 2"' : '"Introduction", "Body 1", "Body 2", "Conclusion"'} (one entry per expected part), "ok": boolean, "note_vi": one short Vietnamese sentence}],
  "issues": [{"quote": text copied exactly from the response, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"collocation"|"spelling"|"punctuation"|"cohesion"|"task", "grammar_topic": short English grammar topic such as "articles", "relative clauses", "subject-verb agreement", "comma splice", or "" if not grammar}] (most important first, max 12),
+ "must_fix": [{"sentence": the full sentence copied exactly from the response, "quote": the wrong words copied exactly from that sentence (2-6 words), "fix": the corrected replacement for exactly that quote, "cat": one of "article"|"plural"|"verb_form"|"word_form"|"comma_splice"|"preposition"|"collocation"|"word_choice"|"sentence_structure"|"spelling"|"punctuation"|"other", "severity": 3 if the error obscures meaning, 2 if it is a clear error an examiner penalises, 1 if it is small, "why_vi": short Vietnamese explanation of the rule}] (the 5 most important DEFINITE errors, at most one per sentence: meaning-obscuring errors first, then the learner's repeated mistake types, then the rest; max 5; never style preferences),
+ "next_band": {"ta": ONE concrete Vietnamese action for the next band that points to a specific place in the response (for example "Đoạn thân bài 2 chưa có ví dụ: thêm một ví dụ cụ thể ngay sau câu chủ đề"), "cc": same for Coherence and Cohesion, "lr": same for Lexical Resource, "gra": same for Grammatical Range and Accuracy},
  "upgrades": [{"from": phrase from the response, "to": a more precise or less common alternative that fits, "why_vi": short Vietnamese note}] (max 8),
  "collocations": [{"phrase": a useful collocation or academic phrase for this topic or task type, "meaning_vi": Vietnamese meaning, "example": one English sentence using it}] (max 8),
  "improved": the whole response rewritten at band 7.5-8, keeping the learner's ideas, paragraph plan and roughly the same length,
@@ -1184,6 +1271,18 @@ Return a JSON object:
         tips_vi: arr(out.tips_vi).filter(isStr).slice(0, 5),
         recurring: arr(out.recurring).filter(isStr).map(x => x.trim()).slice(0, 10),
         words: Core.countWords(input && input.answer),
+        // Đợt 2: chấm theo tầng
+        must_fix: arr(out.must_fix).filter(x => x && isStr(x.quote) && typeof x.fix === 'string').slice(0, 5).map(x => ({
+          sentence: isStr(x.sentence) ? x.sentence.trim() : '', quote: x.quote.trim(), fix: x.fix.trim(),
+          cat: Core.ieltsErrCat(x.cat), severity: [1, 2, 3].includes(Number(x.severity)) ? Number(x.severity) : 2,
+          why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '',
+        })),
+        next_band: (() => {
+          const nb = out.next_band && typeof out.next_band === 'object' ? out.next_band : {};
+          const o = {};
+          Core.IELTS_W_CRITERIA.forEach(c => { o[c.key] = isStr(nb[c.key]) ? nb[c.key].trim() : ''; });
+          return o;
+        })(),
       };
     },
   },

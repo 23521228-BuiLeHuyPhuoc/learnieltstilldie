@@ -1,0 +1,127 @@
+{
+  "_note": "Bài học ngắn cho sổ lỗi IELTS (Đợt 2, tự soạn 18/12/2026). Mỗi nhóm lỗi có quy tắc, ví dụ và 5 câu luyện: câu sai (wrong) và các cách sửa được chấp nhận (right). id trùng khóa IELTS_ERR_CATS trong js/core.js.",
+  "lessons": [
+    {
+      "id": "article",
+      "label": "Mạo từ",
+      "rules_vi": [
+        "Danh từ đếm được số ít luôn cần một từ đứng trước: a, an, the, my, this… Viết \"a student\", không viết \"student\" trơn.",
+        "Nói chung về cả một nhóm: dùng số nhiều không mạo từ (\"Students need more support\") hoặc danh từ không đếm được không mạo từ (\"Education is important\").",
+        "Dùng \"the\" khi người đọc biết đang nói tới cái nào: đã nhắc ở trước, có cụm bổ nghĩa xác định (\"the quality of education\"), hoặc chỉ có một (\"the government\", \"the environment\", \"the internet\").",
+        "Trong Task 1: \"the number of\", \"the proportion of\", \"the percentage of\". Còn \"a number of\" nghĩa là \"một số\" và đi với động từ số nhiều."
+      ],
+      "examples": [
+        { "wrong": "Internet has changed the way people shop.", "right": "The internet has changed the way people shop." },
+        { "wrong": "The pollution is a serious problem in big cities.", "right": "Pollution is a serious problem in big cities." }
+      ],
+      "practice": [
+        { "wrong": "Government should invest more in public transport.", "right": ["The government should invest more in public transport.", "Governments should invest more in public transport."], "hint_vi": "\"government\" là danh từ đếm được số ít." },
+        { "wrong": "The education is the key to a better life.", "right": ["Education is the key to a better life."], "hint_vi": "Câu nói về giáo dục nói chung." },
+        { "wrong": "Number of tourists visiting Hanoi rose sharply in 2019.", "right": ["The number of tourists visiting Hanoi rose sharply in 2019."], "hint_vi": "Cụm số liệu trong Task 1." },
+        { "wrong": "Many people believe that internet has changed the way we work.", "right": ["Many people believe that the internet has changed the way we work."], "hint_vi": "Chỉ có một mạng internet." },
+        { "wrong": "She is engineer at a large software company.", "right": ["She is an engineer at a large software company."], "hint_vi": "Nghề nghiệp là danh từ đếm được số ít." }
+      ]
+    },
+    {
+      "id": "plural",
+      "label": "Số nhiều",
+      "rules_vi": [
+        "Sau many, several, a number of, a variety of, one of the, a proportion of là danh từ đếm được số nhiều: \"one of the main reasons\".",
+        "Danh từ không đếm được không thêm -s và không đi với a/an: information, advice, equipment, research, knowledge, traffic, pollution, evidence, homework. Muốn đếm thì dùng \"a piece of advice\", \"two pieces of equipment\".",
+        "Sau số lớn hơn 1 dùng số nhiều: \"three hours\", \"two million people\". Nhưng cụm số làm tính từ đứng trước danh từ thì không thêm -s: \"a three-hour journey\"."
+      ],
+      "examples": [
+        { "wrong": "A significant proportion of student choose to study abroad.", "right": "A significant proportion of students choose to study abroad." },
+        { "wrong": "Teachers give students a lot of homeworks.", "right": "Teachers give students a lot of homework." }
+      ],
+      "practice": [
+        { "wrong": "One of the biggest problem in big cities is traffic congestion.", "right": ["One of the biggest problems in big cities is traffic congestion."], "hint_vi": "Sau \"one of the\"." },
+        { "wrong": "The internet gives students useful informations.", "right": ["The internet gives students useful information."], "hint_vi": "\"information\" không đếm được." },
+        { "wrong": "A large number of student now study online.", "right": ["A large number of students now study online."], "hint_vi": "Sau \"a large number of\"." },
+        { "wrong": "Doctors gave him several advices about his diet.", "right": ["Doctors gave him several pieces of advice about his diet."], "hint_vi": "\"advice\" không đếm được, đếm bằng \"pieces of\"." },
+        { "wrong": "The journey takes about three hour by train.", "right": ["The journey takes about three hours by train."], "hint_vi": "Sau số lớn hơn 1." }
+      ]
+    },
+    {
+      "id": "verb_form",
+      "label": "Chia động từ",
+      "rules_vi": [
+        "Hiện tại đơn, chủ ngữ số ít ngôi thứ ba thì động từ thêm -s/-es: \"The population grows\".",
+        "Chủ ngữ là cụm dài thì chia theo danh từ chính: \"The number of cars is rising\", \"The quality of public services has improved\". Riêng \"A number of people are…\" chia số nhiều.",
+        "Sau choose, decide, plan, want, hope, need, fail dùng \"to + động từ\". Sau enjoy, avoid, consider, suggest, spend time dùng V-ing. Sau giới từ (in, of, for, about, by) dùng V-ing.",
+        "Task 1: năm đã qua dùng quá khứ đơn (\"rose\", \"fell\"); dự báo dùng \"is expected to\", \"is predicted to\"."
+      ],
+      "examples": [
+        { "wrong": "The number of students increase every year.", "right": "The number of students increases every year." },
+        { "wrong": "Many people avoid to use public transport.", "right": "Many people avoid using public transport." }
+      ],
+      "practice": [
+        { "wrong": "The number of cars in the city increase every year.", "right": ["The number of cars in the city increases every year."], "hint_vi": "Danh từ chính là \"the number\"." },
+        { "wrong": "Many students choose study abroad after high school.", "right": ["Many students choose to study abroad after high school."], "hint_vi": "Sau \"choose\"." },
+        { "wrong": "People who lives in big cities often suffer from stress.", "right": ["People who live in big cities often suffer from stress."], "hint_vi": "\"who\" thay cho \"people\" (số nhiều)." },
+        { "wrong": "In 2010, the price of rice rise to its highest point.", "right": ["In 2010, the price of rice rose to its highest point."], "hint_vi": "Năm 2010 đã qua." },
+        { "wrong": "She is interested in learn new languages.", "right": ["She is interested in learning new languages."], "hint_vi": "Sau giới từ \"in\"." }
+      ]
+    },
+    {
+      "id": "word_form",
+      "label": "Dạng từ",
+      "rules_vi": [
+        "Trước danh từ là tính từ (\"an economic crisis\"); bổ nghĩa cho động từ hoặc tính từ là trạng từ (\"increased significantly\", \"highly effective\").",
+        "Sau mạo từ, tính từ sở hữu hoặc giới từ là danh từ: \"the importance of\", \"their success\", \"in development\".",
+        "Cặp hay nhầm: economic (thuộc kinh tế) và economical (tiết kiệm); benefit (danh từ, động từ) và beneficial (tính từ); success, succeed, successful, successfully; differ, different, difference."
+      ],
+      "examples": [
+        { "wrong": "The figure rose dramatic in 2015.", "right": "The figure rose dramatically in 2015." },
+        { "wrong": "Living in the countryside is very peace.", "right": "Living in the countryside is very peaceful." }
+      ],
+      "practice": [
+        { "wrong": "The number of visitors increased significant between 2000 and 2010.", "right": ["The number of visitors increased significantly between 2000 and 2010."], "hint_vi": "Bổ nghĩa cho động từ \"increased\"." },
+        { "wrong": "Regular exercise is very benefit for older people.", "right": ["Regular exercise is very beneficial for older people.", "Regular exercise is very beneficial to older people."], "hint_vi": "Sau \"very\" cần tính từ." },
+        { "wrong": "Many young people want to be success in their careers.", "right": ["Many young people want to be successful in their careers."], "hint_vi": "Sau \"be\" cần tính từ." },
+        { "wrong": "The government should consider the important of public parks.", "right": ["The government should consider the importance of public parks."], "hint_vi": "Sau \"the\" và trước \"of\" cần danh từ." },
+        { "wrong": "Tourism plays a key role in the economy growth of many countries.", "right": ["Tourism plays a key role in the economic growth of many countries."], "hint_vi": "Trước danh từ \"growth\" cần tính từ." }
+      ]
+    },
+    {
+      "id": "comma_splice",
+      "label": "Nối câu bằng dấu phẩy",
+      "rules_vi": [
+        "Hai mệnh đề độc lập (mỗi bên có chủ ngữ và động từ, đứng riêng được) không được nối chỉ bằng dấu phẩy.",
+        "Bốn cách sửa: tách bằng dấu chấm; dùng dấu chấm phẩy; thêm and, but, so sau dấu phẩy; hoặc biến một vế thành mệnh đề phụ với because, although, which…",
+        "However, therefore, moreover là trạng từ, không phải liên từ. Viết \"… . However, …\" hoặc \"…; however, …\", không viết \"…, however, …\" để nối hai mệnh đề."
+      ],
+      "examples": [
+        { "wrong": "Cities are growing fast, many people move there for work.", "right": "Cities are growing fast because many people move there for work." },
+        { "wrong": "Cars are convenient, however, they cause pollution.", "right": "Cars are convenient; however, they cause pollution." }
+      ],
+      "practice": [
+        { "wrong": "Many people work from home now, this saves them a lot of time.", "right": ["Many people work from home now. This saves them a lot of time.", "Many people work from home now, which saves them a lot of time.", "Many people work from home now; this saves them a lot of time.", "Many people work from home now, and this saves them a lot of time."], "hint_vi": "Hai mệnh đề: \"Many people work…\" và \"this saves…\"." },
+        { "wrong": "Public transport is cheap, however, it is often crowded.", "right": ["Public transport is cheap; however, it is often crowded.", "Public transport is cheap. However, it is often crowded.", "Public transport is cheap, but it is often crowded."], "hint_vi": "\"however\" không nối được hai mệnh đề." },
+        { "wrong": "The chart shows three countries, Japan had the highest figure.", "right": ["The chart shows three countries. Japan had the highest figure.", "The chart shows three countries, and Japan had the highest figure.", "The chart shows three countries; Japan had the highest figure."], "hint_vi": "Hai mệnh đề độc lập." },
+        { "wrong": "Online courses are flexible, students can study at any time.", "right": ["Online courses are flexible, so students can study at any time.", "Online courses are flexible. Students can study at any time.", "Online courses are flexible; students can study at any time.", "Because online courses are flexible, students can study at any time."], "hint_vi": "Vế sau là kết quả của vế trước." },
+        { "wrong": "Fast food is convenient, it is not healthy.", "right": ["Fast food is convenient, but it is not healthy.", "Although fast food is convenient, it is not healthy.", "Fast food is convenient. However, it is not healthy.", "Fast food is convenient; however, it is not healthy."], "hint_vi": "Hai vế đối lập nhau." }
+      ]
+    },
+    {
+      "id": "preposition",
+      "label": "Giới từ",
+      "rules_vi": [
+        "Số liệu: \"increase by 10%\" là mức tăng thêm, \"increase to 50%\" là mức đạt tới; \"from 2000 to 2010\", \"between 2000 and 2010\", \"in 2010\", \"in the 1990s\".",
+        "Cụm hay dùng: have an impact on, have an effect on, depend on, focus on, be responsible for, contribute to, lead to, be interested in, the reason for.",
+        "Không thêm giới từ sau discuss, emphasise, reach, approach, enter: \"discuss the issue\", không viết \"discuss about the issue\"."
+      ],
+      "examples": [
+        { "wrong": "The population of the town increased to 5,000 people, from 20,000 to 25,000.", "right": "The population of the town increased by 5,000 people, from 20,000 to 25,000." },
+        { "wrong": "Technology has a big impact to our daily lives.", "right": "Technology has a big impact on our daily lives." }
+      ],
+      "practice": [
+        { "wrong": "The percentage of households with a car rose from 40% in 2000 to 65% on 2020.", "right": ["The percentage of households with a car rose from 40% in 2000 to 65% in 2020."], "hint_vi": "Giới từ đi với năm." },
+        { "wrong": "Social media has a negative effect to young people.", "right": ["Social media has a negative effect on young people."], "hint_vi": "\"have an effect …\"." },
+        { "wrong": "This essay will discuss about the advantages of online learning.", "right": ["This essay will discuss the advantages of online learning."], "hint_vi": "\"discuss\" không cần giới từ." },
+        { "wrong": "The success of a business depends in its employees.", "right": ["The success of a business depends on its employees."], "hint_vi": "\"depend …\"." },
+        { "wrong": "Sales increased with 15% in the second quarter.", "right": ["Sales increased by 15% in the second quarter."], "hint_vi": "Mức tăng thêm." }
+      ]
+    }
+  ]
+}

@@ -977,7 +977,7 @@
     if (p0 === 'tu-vung') return 'tu-vung';
     if (p0 === 'ngu-phap') return 'ngu-phap';
     if (p0 === 'khoa-luan') return 'khoa-luan';
-    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' ? 'ielts-s' : p1 === 'paraphrase' ? 'ielts-p' : 'ielts';
+    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' ? 'ielts-s' : p1 === 'paraphrase' ? 'ielts-p' : p1 === 'viet-cau' ? 'ielts-c' : p1 === 'so-loi' ? 'ielts-e' : 'ielts';
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'phong-van-cv' || p0 === 'luong-du-an' || p0 === 'ly-thuyet') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
@@ -1025,6 +1025,8 @@
     const wsRv = S ? C.ieltsWSReviewList(S.ielts, k) : [];
     const wsBadge = sk => { const n = wsRv.filter(x => x.skill === sk).length; const c = S && S.ielts && Array.isArray(S.ielts[sk]) ? S.ielts[sk].length : 0; return n > 0 ? n : (c ? String(c) : ''); };
     const wDraft = !!(S && S.ielts && S.ielts.wDraft);
+    const sentRv = S ? C.ieltsSentReviewList(S.ielts, k).length : 0;
+    const errLap = S ? C.ieltsErrorLog(S.ielts).filter(e => e.status === 'lap').length : 0;
 
     const dK = C.diffDays(k, (SET && SET.thesisDate) || '2026-12-31');
     const thesisGrpLabel = dK >= 0 ? ('Khóa luận · còn ' + dK + ' ngày') : 'Khóa luận';
@@ -1100,6 +1102,8 @@
       <div class="nav-label">${esc(ieltsGrpLabel)}</div>
       ${item('#/ielts', 'ielts', 'headphones', 'Tổng quan · Nghe và Đọc', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
       ${item('#/ielts/writing', 'ielts-w', 'pen-line', 'Writing', wsBadge('writing'), wDraft ? 'Có bài Writing đang viết dở' : '')}
+      ${item('#/ielts/viet-cau', 'ielts-c', 'text-cursor', 'Viết câu', sentRv || '', sentRv ? sentRv + ' câu cần viết lại' : '')}
+      ${item('#/ielts/so-loi', 'ielts-e', 'list-checks', 'Sổ lỗi', errLap || '', errLap ? errLap + ' nhóm lỗi đang lặp' : '')}
       ${item('#/ielts/speaking', 'ielts-s', 'mic', 'Speaking', wsBadge('speaking'))}
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
@@ -1211,6 +1215,12 @@
         if (parts[1] === 'thu-vien') return viewIeltsLibrary();
         if (parts[1] === 'chien-thuat') return parts[2] ? viewIeltsStrategy(decodeURIComponent(parts[2])) : viewIeltsStrategies();
         if (parts[1] === 'tu-vung') return viewIeltsVocab(parts[2] ? decodeURIComponent(parts[2]) : '');
+        if (parts[1] === 'viet-cau') {
+          if (parts[2] === 'on' && parts[3]) return viewIeltsSentReview(decodeURIComponent(parts[3]));
+          if (parts[2] === 'bo' && parts[3]) return viewIeltsSentSet(decodeURIComponent(parts[3]));
+          return viewIeltsSentLab();
+        }
+        if (parts[1] === 'so-loi') return parts[2] ? viewIeltsErrLesson(decodeURIComponent(parts[2])) : viewIeltsErrLog();
         if (parts[1] === 'writing' || parts[1] === 'speaking') {
           const sk = parts[1];
           if (parts[2] === 'bai-hoc' && parts[3]) return viewIeltsLesson(sk, decodeURIComponent(parts[3]));
@@ -1553,6 +1563,10 @@
     </div>`;
     view.innerHTML = page(`${head('IELTS Writing', 'Học cách viết từng dạng đề, viết có giờ, AI chấm theo 4 tiêu chí của IELTS, chỉ lỗi và viết lại bản band 7.5 từ chính ý của bạn. Bài chưa tới đích sẽ quay lại để bạn viết lại.', 'IELTS')}
       ${renderTodayHereCard('ielts_w')}
+      <div class="grid cols-2 sl-links">
+        <a class="card card-pad sl-link" href="#/ielts/viet-cau"><b>${I('text-cursor')}Viết câu với cụm mới</b><span class="small muted">3 câu mỗi ngày. AI chỉ sửa lỗi buộc phải sửa, bạn tự sửa trước rồi mới xem đáp án.</span></a>
+        <a class="card card-pad sl-link" href="#/ielts/so-loi"><b>${I('list-checks')}Sổ lỗi</b><span class="small muted">${(() => { const n = C.ieltsErrorLog(ie).filter(e => e.status === 'lap').length; return n ? n + ' nhóm lỗi đang lặp. Mỗi nhóm có bài học ngắn và 5 câu luyện.' : 'Chưa có nhóm lỗi nào đang lặp. Mỗi nhóm có bài học ngắn và 5 câu luyện.'; })()}</span></a>
+      </div>
       ${d ? `<div class="banner warn">${I('pen-line')}<span>Đang viết dở: ${esc(C.ieltsWSLabel('writing', d))} · ${C.countWords(d.answer)} chữ.</span><a class="btn sm primary" href="#/ielts/writing/lam">Viết tiếp</a></div>` : ''}
       ${ieStatsCardHtml('writing')}
       <div class="grid cols-2" style="margin-top:12px">${startCard(1)}${startCard(2)}</div>
@@ -1712,7 +1726,7 @@
     if (!a) return;
     IELTS_GRADES.set(id, { skill, startedAt: Date.now() });
     if (isViewingIeltsAttempt(skill, id)) viewIeltsWSAttempt(skill, id);
-    const recurring = C.ieltsWSStats(S.ielts, skill).recurring.map(r => r.label);
+    const recurring = Array.from(new Set(C.ieltsWSStats(S.ielts, skill).recurring.map(r => r.label).concat(C.ieltsErrRecurring(S.ielts))));
     try {
       await flushStateNow();
       const r = skill === 'speaking'
@@ -1774,6 +1788,8 @@
         <div style="flex:1;min-width:240px"><div class="eyebrow">Band ước lượng của AI · đích ${C.ieltsBandText(target)}</div>
         <div class="row" style="margin:6px 0">${crit.map(c => `<span class="badge ${r.bands?.[c.key] >= target ? 'ok' : 'warn'}" title="${esc(c.label)}">${esc(c.short)} ${esc(r.bands?.[c.key] ?? '—')}</span>`).join(' ')}${skill === 'speaking' ? (r.ngheGiong ? ` <span class="badge ok">${I('volume-2')}AI đã nghe giọng</span>` : ' <span class="badge warn">Chấm theo bản chữ</span>') : ''}</div>
         <p style="margin:0">${esc(r.summary_vi)}</p></div></div>`;
+      if (skill === 'writing') res += ieWritingTieredHtml(a, r, sec, crit);
+      else {
       res += sec('Từng tiêu chí', crit.map(c => `<div class="ie-crit"><div class="row"><b>${esc(c.label)}</b><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span></div><p>${esc((r.criteria_vi || {})[c.key] || '')}</p></div>`).join(''));
       if ((r.structure || []).length) res += sec('Bố cục', r.structure.map(x => `<div class="check-row ${x.ok ? 'ok' : 'bad'}">${I(x.ok ? 'circle-check-big' : 'circle-x')}<div><b>${esc(x.part)}</b><span>${esc(x.note_vi)}</span></div></div>`).join(''));
       if ((r.issues || []).length) res += sec('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}${x.grammar_topic ? ` <span class="badge soft" title="Chủ điểm ngữ pháp">${esc(x.grammar_topic)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join(''));
@@ -1783,6 +1799,7 @@
       if (skill === 'speaking' && (r.fluency_vi || []).length) res += sec('Tốc độ và độ trôi chảy', '<ul>' + r.fluency_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
       if (skill === 'writing' && r.improved) res += `<details class="card card-pad res-sec" open><summary><b>Bản viết lại band 7.5–8 từ ý của bạn</b></summary><div class="model">${nl2br(r.improved)}</div></details>`;
       if ((r.tips_vi || []).length) res += sec('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
+      }
     }
     const other = skill === 'writing'
       ? `#/ielts/writing/lam?task=${a.task}${a.type ? '&type=' + encodeURIComponent(a.type) : ''}&nguon=${a.source === 'ai' ? 'ai' : 'sach'}`
@@ -1803,8 +1820,407 @@
         if (w) { aw.disabled = true; await addWord(w.phrase, w.meaning_vi || '', { src: 'ielts', context: w.example || '' }); aw.innerHTML = I('check') + 'Đã thêm'; }
         return;
       }
+      const rw = e.target.closest('[data-act="rewrite"]');
+      if (rw && r && skill === 'writing') return ieWritingRewrite(a, r, rw);
       const b = e.target.closest('[data-act="grade"]');
       if (b) ieltsGrade(skill, id);
+    };
+  }
+
+  // ----- Đợt 2: chấm Writing theo tầng -----
+  // Gạch chân các đoạn sai trong một câu (không phân biệt hoa thường, mỗi đoạn lần xuất hiện đầu)
+  function ieMark(text, quotes, cls) {
+    const raw = String(text || '');
+    const low = raw.toLowerCase();
+    const ranges = [];
+    (quotes || []).forEach((q, n) => {
+      const qq = String(q || '').trim();
+      if (!qq) return;
+      const i = low.indexOf(qq.toLowerCase());
+      if (i >= 0 && !ranges.some(r => i < r[1] && i + qq.length > r[0])) ranges.push([i, i + qq.length, n]);
+    });
+    ranges.sort((x, y) => x[0] - y[0]);
+    let out = '', pos = 0;
+    ranges.forEach(([a, b, n]) => { out += esc(raw.slice(pos, a)) + `<u class="${cls || 'err-u'}" data-n="${n + 1}">${esc(raw.slice(a, b))}</u>`; pos = b; });
+    return out + esc(raw.slice(pos));
+  }
+  const errLabel = cat => C.IELTS_ERR_CATS[C.ieltsErrCat(cat)];
+  const errChips = mf => mf.map((m, n) => `<span class="err-chip"><b>${n + 1}</b>${esc(errLabel(m.cat))}</span>`).join('');
+  function ieWritingTieredHtml(a, r, sec, crit) {
+    const mf = C.ieltsMustFix(r, a.answer, C.ieltsErrorLog(S.ielts));
+    const rw = a.rewrite && Array.isArray(a.rewrite.items) ? a.rewrite : null;
+    let html = '';
+    if (!mf.length) {
+      html += sec('Phải sửa', '<p class="muted" style="margin:0">Bài này không có lỗi buộc phải sửa.</p>');
+    } else if (!rw) {
+      html += sec('Phải sửa (' + mf.length + ')', `<p class="small muted" style="margin-top:0">Viết lại từng câu cho đúng. Web chỉ gạch chân và ghi tên lỗi; đáp án hiện sau khi bạn nộp, rồi AI chấm lại riêng những câu này.</p>
+        ${mf.map((m, i) => `<div class="mf-item"><div class="mf-sent">${ieMark(m.sentence, [m.quote])}</div><div class="row">${errChips([m])}</div>
+          <textarea class="input" rows="2" data-rw="${i}" spellcheck="false">${esc(m.sentence)}</textarea></div>`).join('')}
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-act="rewrite">${I('send')}Nộp ${mf.length} câu viết lại</button></div>`);
+    } else {
+      const okN = rw.items.filter(x => x && x.ok).length;
+      html += sec('Phải sửa · bạn viết lại đúng ' + okN + '/' + rw.items.length, rw.items.map((x, i) => `<div class="mf-item">
+        <div class="mf-sent">${ieMark(x.sentence, [x.quote])}</div>
+        <div class="row">${errChips([x])}<span class="badge ${x.ok ? 'ok' : 'warn'}">${x.ok ? 'Viết lại đúng' : 'Chưa đúng hẳn'}</span></div>
+        <p class="mf-line"><span class="muted">Bạn viết lại:</span> ${esc(x.rewrite)}</p>
+        ${x.note_vi ? `<p class="mf-line small">${esc(x.note_vi)}</p>` : ''}
+        ${!x.ok && x.better ? `<p class="mf-line"><span class="muted">Sửa từ câu của bạn:</span> ${esc(x.better)}</p>` : ''}
+        <p class="mf-line small"><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.why_vi ? ' · ' + esc(x.why_vi) : ''}</p>
+      </div>`).join('') + '<p class="small muted" style="margin-bottom:0">Các câu này đã vào hộp ôn câu viết lại.</p>');
+    }
+    const nb = r.next_band || {};
+    if (crit.some(c => nb[c.key])) {
+      html += sec('Để lên band kế', crit.filter(c => nb[c.key]).map(c => `<div class="nb-row"><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span><div><b>${esc(c.label)}</b><span>${esc(nb[c.key])}</span></div></div>`).join(''));
+    }
+    html += `<details class="card card-pad res-sec"><summary><b>Nhận xét từng tiêu chí</b></summary>${crit.map(c => `<div class="ie-crit"><div class="row"><b>${esc(c.label)}</b><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span></div><p>${esc((r.criteria_vi || {})[c.key] || '')}</p></div>`).join('')}</details>`;
+    if ((r.structure || []).length) html += sec('Bố cục', r.structure.map(x => `<div class="check-row ${x.ok ? 'ok' : 'bad'}">${I(x.ok ? 'circle-check-big' : 'circle-x')}<div><b>${esc(x.part)}</b><span>${esc(x.note_vi)}</span></div></div>`).join(''));
+    // Bỏ các lỗi đã nằm trong Phải sửa (AI có thể trích dài ngắn khác nhau: đoạn này chứa đoạn kia là trùng)
+    const lowQ = mf.map(m => m.quote.toLowerCase()).filter(Boolean);
+    const rest = (r.issues || []).filter(x => { const q = String(x.quote || '').toLowerCase(); return q && !lowQ.some(m => m.includes(q) || q.includes(m)); });
+    if (rest.length) html += `<details class="card card-pad res-sec"><summary><b>Các lỗi khác (${rest.length})</b> <span class="small muted">· chưa cần sửa ngay, bấm để xem</span></summary>${rest.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b></div><span>${esc(x.why_vi)}</span></div>`).join('')}</details>`;
+    if ((r.upgrades || []).length || (r.collocations || []).length) {
+      html += `<details class="card card-pad res-sec"><summary><b>Từ và cụm nên dùng</b> <span class="small muted">· ${(r.upgrades || []).length + (r.collocations || []).length} gợi ý</span></summary>
+        ${(r.upgrades || []).map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div>${u.why_vi ? `<span>${esc(u.why_vi)}</span>` : ''}</div>`).join('')}
+        ${(r.collocations || []).map((w, i) => `<div class="issue"><div><b>${esc(w.phrase)}</b>${w.meaning_vi ? ' · ' + esc(w.meaning_vi) : ''} <button class="btn sm ghost" data-addw="${i}">${I('plus')}Thêm vào sổ từ</button></div>${w.example ? `<span>${esc(w.example)}</span>` : ''}</div>`).join('')}
+      </details>`;
+    }
+    if (r.improved) {
+      html += rw || !mf.length
+        ? `<details class="card card-pad res-sec"><summary><b>Bài tham khảo band 7.5–8</b> <span class="small muted">· viết từ ý của bạn, không phải bài của bạn đã sửa</span></summary><div class="model">${nl2br(r.improved)}</div></details>`
+        : `<div class="card card-pad res-sec muted small">${I('eye')} Bài tham khảo band 7.5–8 mở sau khi bạn viết lại các câu phải sửa.</div>`;
+    }
+    if ((r.tips_vi || []).length) html += sec('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
+    return html;
+  }
+  async function ieWritingRewrite(a, r, btn) {
+    const mf = C.ieltsMustFix(r, a.answer, C.ieltsErrorLog(S.ielts));
+    const texts = mf.map((m, i) => { const t = view.querySelector('[data-rw="' + i + '"]'); return t ? t.value.trim() : ''; });
+    if (texts.some(t => !t)) return toast('Còn câu chưa viết lại', 'bad');
+    const same = texts.filter((t, i) => C.ieltsNormSent(t) === C.ieltsNormSent(mf[i].sentence)).length;
+    if (same && !confirm(same + ' câu vẫn giữ nguyên như cũ. Vẫn nộp?')) return;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner sm"></span> AI đang chấm lại các câu…';
+    try {
+      const res = await runAI('grade_ielts_rewrite', { items: mf.map((m, i) => ({ sentence: m.sentence, quote: m.quote, cat: m.cat, rewrite: texts[i] })) });
+      const items = mf.map((m, i) => Object.assign({}, m, { rewrite: texts[i] }, res.items[i] || { ok: false, note_vi: '', better: '' }));
+      S.ielts = C.ieltsWRewriteSave(S.ielts, a.id, { items }, today());
+      save(true);
+      gain(5 * items.length, 'viết lại câu phải sửa');
+      renderSidebar();
+      viewIeltsWSAttempt('writing', a.id);
+    } catch (e) {
+      btn.disabled = false;
+      btn.innerHTML = I('send') + 'Nộp lại';
+      toast('Chấm câu viết lại lỗi: ' + e.message, 'bad');
+    }
+  }
+
+  // ================= IELTS Đợt 2: Viết câu với cụm mới (#/ielts/viet-cau) =================
+  let IELTS_ERR_LESSONS = null;
+  async function ieltsErrLessons() {
+    if (IELTS_ERR_LESSONS) return IELTS_ERR_LESSONS;
+    try {
+      const r = await fetch('data/ielts/error-lessons.json', { cache: 'no-store' });
+      const j = await r.json();
+      IELTS_ERR_LESSONS = Array.isArray(j && j.lessons) ? j.lessons : [];
+    } catch (e) { IELTS_ERR_LESSONS = []; }
+    return IELTS_ERR_LESSONS;
+  }
+  const SENT_JOBS = new Map();
+  let sentOffset = 0, sentCustom = null;
+  function isViewingSent(id) {
+    const p = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+    return p[0] === 'ielts' && p[1] === 'viet-cau' && p[2] === 'bo' && decodeURIComponent(p[3] || '') === id;
+  }
+  const sentSrcLabel = (ph, topic) => (ph.src === 'vocab' ? 'Từ đang học trong hộp' : ph.src === 'topic' ? 'Chủ đề Writing của tuần' + (topic ? ': ' + topic.en : '') : 'Cụm bạn tự nhập');
+  function sentPhraseHtml(ph, topic, compact) {
+    return `<div class="sl-phrase${compact ? ' compact' : ''}">
+      <span class="small muted">${esc(sentSrcLabel(ph, topic))}</span>
+      <div class="sl-phrase-text">${esc(ph.text)}</div>
+      ${ph.meaning_vi ? `<div>${esc(ph.meaning_vi)}</div>` : ''}
+      ${!compact && ph.example ? `<div class="ie-ex small">${esc(ph.example)}</div>` : ''}
+    </div>`;
+  }
+  async function viewIeltsSentLab() {
+    const currentHash = location.hash;
+    const topicsData = await ieltsTopicsData();
+    if (location.hash !== currentHash) return;
+    const ie = ieltsState();
+    const k = today();
+    const topic = C.ieltsWeekTopic(topicsData.topics, k);
+    const cands = C.ieltsSentCandidates(topicsData, V, topic && topic.id);
+    const ph = sentCustom || C.ieltsSentPick(cands, ie, k, sentOffset);
+    const open = ie.sentences.slice().reverse().find(s => !s.revealed);
+    const rv = C.ieltsSentReviewList(ie, k);
+    const hist = ie.sentences.slice().reverse().slice(0, 10);
+    view.innerHTML = page(`${head('Viết câu với cụm mới', 'Mỗi ngày 3 câu với một cụm mới. AI chỉ sửa lỗi buộc phải sửa (tối đa 2 lỗi mỗi câu). Bạn tự sửa trước rồi mới xem đáp án, sau đó xem cách nâng câu lên band 7–8.', 'IELTS Writing')}
+      ${renderTodayHereCard('ielts_sent')}
+      ${open ? `<div class="banner warn">${I('pen-line')}<span>Lượt ${esc(open.phrase.text)} ${open.result ? 'đã chấm, chưa xem đáp án' : 'đang chờ chấm'}.</span><a class="btn sm primary" href="#/ielts/viet-cau/bo/${encodeURIComponent(open.id)}">Mở</a></div>` : ''}
+      <div class="card card-pad">
+        ${ph ? sentPhraseHtml(ph, topic) : '<p class="muted">Chưa có cụm nào để luyện. Tự nhập một cụm bạn muốn dùng.</p>'}
+        <div class="row" style="margin-top:10px">${cands.length > 1 ? `<button class="btn sm" data-act="next">${I('shuffle')}Đổi cụm khác</button>` : ''}<button class="btn sm ghost" data-act="custom">${I('plus')}Tự nhập cụm</button></div>
+        <div class="sl-custom" hidden>
+          <label class="small">Cụm tiếng Anh <input class="input" data-f="ptext" maxlength="80" placeholder="ví dụ: a significant proportion of"></label>
+          <label class="small">Nghĩa tiếng Việt <input class="input" data-f="pmean" maxlength="120"></label>
+          <button class="btn sm primary" data-act="use">Dùng cụm này</button>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <b>Viết 1–3 câu${topic ? ' về chủ đề ' + esc(topic.en) + ' (' + esc(topic.vi) + ')' : ''}, có dùng cụm trên</b>
+        <p class="small muted" style="margin:4px 0 10px">Viết như trong phòng thi, không tra từ. Mỗi câu một ô.</p>
+        ${[0, 1, 2].map(i => `<textarea class="input sl-input" rows="2" data-s="${i}" placeholder="Câu ${i + 1}${i ? ' (không bắt buộc)' : ''}" spellcheck="false"></textarea>`).join('')}
+        <div class="row" style="margin-top:10px"><button class="btn primary" data-act="submit" ${ph ? '' : 'disabled'}>${I('sparkles')}Nộp cho AI chấm</button></div>
+      </div>
+      ${reviewSectionHtml({
+        items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
+        boxes: C.ieltsSentReviewBoxes(ie),
+        desc: 'Câu có lỗi phải sửa (ở đây và trong bài Writing) vào hộp ôn. Tới hạn thì viết lại câu đó cho đúng; đúng thì lên hộp.',
+        empty: 'Chưa có câu cần viết lại.',
+      })}
+      <div class="section-title">${I('history')}Lượt đã viết</div>
+      <div class="card">${hist.length ? hist.map(s => {
+        const nErr = s.result ? s.result.sentences.reduce((n, x) => n + x.must_fix.length, 0) : 0;
+        return `<a class="list-row" href="#/ielts/viet-cau/bo/${encodeURIComponent(s.id)}"><div class="title"><b>${esc(s.phrase.text)}</b><span>${viDate(s.day)} · ${s.texts.length} câu</span></div><span class="badge ${!s.result ? 'soft' : nErr ? 'warn' : 'ok'}">${!s.result ? 'chưa chấm' : nErr ? nErr + ' lỗi phải sửa' : 'không lỗi phải sửa'}</span><span class="chev">${I('chevron-right')}</span></a>`;
+      }).join('') : '<div class="empty small">Chưa viết lượt nào.</div>'}</div>`);
+    view.onclick = e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'next') { sentOffset++; sentCustom = null; return viewIeltsSentLab(); }
+      if (act === 'custom') { const box = view.querySelector('.sl-custom'); box.hidden = !box.hidden; if (!box.hidden) box.querySelector('input').focus(); return; }
+      if (act === 'use') {
+        const text = view.querySelector('[data-f="ptext"]').value.trim();
+        if (text.split(/\s+/).length > 8 || text.length < 2) return toast('Cụm nên ngắn, từ 1 đến 8 chữ', 'bad');
+        sentCustom = { text, meaning_vi: view.querySelector('[data-f="pmean"]').value.trim(), example: '', src: 'custom' };
+        return viewIeltsSentLab();
+      }
+      if (act === 'submit' && ph) {
+        const texts = Array.from(view.querySelectorAll('[data-s]')).map(t => t.value.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        if (!texts.length) return toast('Viết ít nhất 1 câu', 'bad');
+        if (texts.some(t => C.countWords(t) < 5)) return toast('Mỗi câu nên có ít nhất 5 chữ', 'bad');
+        const set = { id: uid(), t: Date.now(), phrase: { text: ph.text, meaning_vi: ph.meaning_vi || '', example: ph.example || '', src: ph.src, vocabId: ph.vocabId || '' }, topic: topic ? { id: topic.id, en: topic.en, vi: topic.vi } : null, texts };
+        S.ielts = C.ieltsSentAdd(S.ielts, set);
+        save(true);
+        sentOffset = 0; sentCustom = null;
+        progress('ielts_sent', texts.length);
+        ieltsSentGrade(set.id);
+        location.hash = '#/ielts/viet-cau/bo/' + set.id;
+      }
+    };
+  }
+  async function ieltsSentGrade(id) {
+    if (SENT_JOBS.has(id)) return;
+    const s = C.ieltsSentFind(S.ielts, id);
+    if (!s) return;
+    SENT_JOBS.set(id, Date.now());
+    if (isViewingSent(id)) viewIeltsSentSet(id);
+    try {
+      await flushStateNow();
+      const r = await runAI('grade_ielts_sentences', { phrase: { text: s.phrase.text, meaning_vi: s.phrase.meaning_vi }, topic: s.topic ? s.topic.en : '', sentences: s.texts, recurring: C.ieltsErrRecurring(S.ielts) });
+      const saved = await saveStatePatch({ kind: 'ielts_sent_result', setId: id, result: r, today: today() });
+      if (!saved.ok) throw new Error('Chưa lưu được kết quả. Tải lại trang rồi chấm lại.');
+      SENT_JOBS.delete(id);
+      gain(15, 'viết câu với cụm mới');
+      renderSidebar();
+      if (isViewingSent(id)) viewIeltsSentSet(id);
+      else toast('Đã chấm xong lượt viết câu với “' + s.phrase.text + '”', 'ok');
+    } catch (e) {
+      SENT_JOBS.delete(id);
+      if (isViewingSent(id)) showError(e, () => ieltsSentGrade(id), 'Câu đã được lưu. Bạn có thể chấm lại sau.');
+      else toast('Chấm câu lỗi: ' + e.message, 'bad');
+    }
+  }
+  // Một lượt: chưa xem đáp án thì chỉ gạch chân và ghi tên lỗi để tự sửa; xem đáp án thì hiện cách sửa, câu nâng band và điểm nhỏ
+  function viewIeltsSentSet(id) {
+    const s = C.ieltsSentFind(ieltsState(), id);
+    if (!s) return viewIeltsSentLab();
+    const job = SENT_JOBS.get(id);
+    const r = s.result;
+    let body = '';
+    if (job) {
+      body = `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang chấm ${s.texts.length} câu… <span id="slEl">0</span> giây</p></div>`;
+    } else if (!r) {
+      body = `<div class="card card-pad">${s.texts.map((t, i) => `<p class="sl-sent"><span class="sl-num">${i + 1}</span>${esc(t)}</p>`).join('')}</div>
+        <div class="card card-pad center-col"><p>Lượt này chưa được chấm.</p><button class="btn primary" data-act="grade">${I('sparkles')}Chấm ngay</button></div>`;
+    } else {
+      body = r.sentences.map((x, i) => {
+        const text = s.texts[i] || '';
+        const mf = x.must_fix || [];
+        const head1 = `<div class="sl-sent"><span class="sl-num">${i + 1}</span><span>${ieMark(text, mf.map(m => m.quote))}</span></div>`;
+        const phraseNote = x.phrase_ok ? '' : `<p class="sl-note warn small">Cụm “${esc(s.phrase.text)}” chưa dùng đúng hoặc chưa có trong câu.</p>`;
+        if (!s.revealed) {
+          return `<div class="card card-pad sl-card">${head1}
+            ${mf.length ? `<div class="row">${errChips(mf)}</div>${x.broken ? '<p class="sl-note small">Câu sai nhiều chỗ làm khó hiểu nên web đánh dấu hết các lỗi.</p>' : ''}
+              <label class="small muted">Tự sửa câu này</label><textarea class="input" rows="2" data-fix="${i}" spellcheck="false">${esc(text)}</textarea>` : '<p class="sl-note ok small">Câu đúng, không có lỗi buộc phải sửa.</p>'}
+            ${phraseNote}</div>`;
+        }
+        const mine = s.fixes && s.fixes[i] ? s.fixes[i] : text;
+        const chk = mf.length ? C.ieltsSentCheckFix(mine, mf, x.corrected) : null;
+        const up = x.upgrade || { sentence: '', changes: [] };
+        return `<div class="card card-pad sl-card">${head1}
+          ${mf.length ? `<div class="mf-list">${mf.map((m, n) => `<p class="mf-line"><span class="err-chip"><b>${n + 1}</b>${esc(errLabel(m.cat))}</span> <s>${esc(m.quote)}</s> → <b>${esc(m.fix || '(bỏ)')}</b>${m.why_vi ? ' · ' + esc(m.why_vi) : ''}</p>`).join('')}</div>
+            <p class="mf-line"><span class="muted">Bạn tự sửa:</span> ${esc(mine)} <span class="badge ${chk.allFixed ? 'ok' : 'warn'}">${chk.allFixed ? 'Sửa đúng' : 'Sửa được ' + chk.fixed.filter(Boolean).length + '/' + mf.length}</span></p>
+            <p class="mf-line"><span class="muted">Câu đúng:</span> ${esc(x.corrected)}</p>` : '<p class="sl-note ok small">Câu đúng, không có lỗi buộc phải sửa.</p>'}
+          ${phraseNote}
+          ${up.sentence && up.changes.length ? `<div class="sl-up"><b>Nâng lên band 7–8</b><p class="ie-better">${ieMark(up.sentence, up.changes.map(c => c.to), 'up-mark')}</p>${up.changes.map(c => `<p class="mf-line small">${c.from ? esc(c.from) + ' → ' : ''}<b>${esc(c.to)}</b>${c.why_vi ? ' · ' + esc(c.why_vi) : ''}</p>`).join('')}</div>` : ''}
+          ${(x.minor || []).length ? `<details class="sl-minor"><summary class="small muted">Bỏ qua ${x.minor.length} điểm nhỏ chưa cần sửa. Bấm để xem.</summary>${x.minor.map(m => `<p class="mf-line small">${esc(m.quote)}${m.fix ? ' → ' + esc(m.fix) : ''}${m.why_vi ? ' · ' + esc(m.why_vi) : ''}</p>`).join('')}</details>` : ''}
+        </div>`;
+      }).join('');
+      if (r.summary_vi && s.revealed) body = `<div class="banner">${I('lightbulb')}<span>${esc(r.summary_vi)}</span></div>` + body;
+    }
+    const acts = r && !job
+      ? (s.revealed
+        ? `<a class="btn primary" href="#/ielts/viet-cau">${I('play')}Lượt mới</a><a class="btn" href="#/ielts/so-loi">${I('list-checks')}Sổ lỗi</a>`
+        : `<button class="btn primary" data-act="reveal">${I('eye')}Xem đáp án</button>`)
+      : '';
+    view.innerHTML = page(`${head('Viết câu: ' + esc(s.phrase.text), viDate(s.day) + (s.topic ? ' · chủ đề ' + esc(s.topic.en) : ''), 'IELTS Writing')}
+      <div class="card card-pad">${sentPhraseHtml(s.phrase, s.topic, true)}</div>
+      ${body}
+      <div class="row" style="margin-top:16px">${acts}<a class="btn ghost" href="#/ielts/viet-cau">${I('chevron-left')}Về Viết câu</a></div>`);
+    if (job) every(1000, () => { const el = $('#slEl'); if (el) el.textContent = Math.round((Date.now() - job) / 1000); });
+    view.onclick = e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'grade') return ieltsSentGrade(id);
+      if (b.dataset.act === 'reveal') {
+        const fixes = s.texts.map((t, i) => { const el = view.querySelector('[data-fix="' + i + '"]'); return el ? el.value.replace(/\s+/g, ' ').trim() : ''; });
+        S.ielts = C.ieltsSentUpdate(S.ielts, id, { fixes, revealed: true });
+        save(true);
+        viewIeltsSentSet(id);
+      }
+    };
+  }
+  // Ôn một câu viết lại: gạch chân lỗi, tự viết lại, kiểm với câu đúng; khớp thì lên hộp, không khớp thì tự chấm
+  function viewIeltsSentReview(rid) {
+    const ie = ieltsState();
+    const item = C.ieltsSentReviewItems(ie).find(x => x.id === rid);
+    if (!item) return viewIeltsSentLab();
+    const k = today();
+    const srs = ie.sentReview[rid];
+    const doneToday = !!(srs && srs.day === k);
+    view.innerHTML = page(`${head('Ôn câu viết lại', 'Viết lại câu cho đúng. Lỗi được gạch chân và ghi tên; câu đúng hiện sau khi bạn kiểm tra.', 'IELTS · Ôn tập')}
+      ${doneToday ? '<div class="banner">Hôm nay câu này đã được ghi vào hộp ôn. Làm lại chỉ để luyện thêm, không tính vào hộp.</div>' : ''}
+      <div class="card card-pad sl-card">
+        <div class="sl-sent"><span>${ieMark(item.original, item.mustFix.map(m => m.quote))}</span></div>
+        <div class="row">${errChips(item.mustFix)}${srs ? `<span class="badge soft">Hộp ${srs.box}/5</span>` : ''}</div>
+        <textarea class="input" rows="2" data-f="rv" spellcheck="false">${esc(item.original)}</textarea>
+        <div class="row" style="margin-top:10px"><button class="btn primary" data-act="check">${I('check')}Kiểm tra</button></div>
+        <div id="rvOut"></div>
+      </div>
+      <div class="row" style="margin-top:16px"><a class="btn ghost" href="#/ielts/viet-cau">${I('chevron-left')}Về Viết câu</a></div>`);
+    const finish = q => {
+      if (!doneToday) {
+        S.ielts = C.ieltsSentReviewRecord(S.ielts, rid, q, k);
+        save(true);
+        progress('on_tap', 1);
+      }
+      const next = C.ieltsSentReviewList(S.ielts, k).find(x => x.id !== rid);
+      $('#rvOut').insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:10px">${next ? `<a class="btn primary" href="${next.href}">${I('chevron-right')}Câu tiếp</a>` : `<a class="btn primary" href="${resolveReviewNext()}">${I('chevron-right')}Mục ôn tiếp</a>`}</div>`);
+    };
+    view.onclick = e => {
+      const q = e.target.closest('[data-q]');
+      if (q) {
+        q.parentElement.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        return finish(Number(q.dataset.q));
+      }
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'check') {
+        const text = view.querySelector('[data-f="rv"]').value.replace(/\s+/g, ' ').trim();
+        if (!text) return;
+        b.disabled = true;
+        const chk = C.ieltsSentCheckFix(text, item.mustFix, item.corrected);
+        const answer = `<p class="mf-line"><span class="muted">Câu đúng:</span> <b>${esc(item.corrected)}</b></p>${item.mustFix.map(m => `<p class="mf-line small"><s>${esc(m.quote)}</s> → <b>${esc(m.fix || '(bỏ)')}</b>${m.why_vi ? ' · ' + esc(m.why_vi) : ''}</p>`).join('')}`;
+        if (chk.allFixed) {
+          $('#rvOut').innerHTML = `<p class="sl-note ok">Đúng rồi.</p>${answer}`;
+          return finish(chk.exact ? 5 : 4);
+        }
+        $('#rvOut').innerHTML = `<p class="sl-note warn">Chưa khớp với câu đúng. So lại rồi tự chấm.</p>${answer}
+          <div class="row" style="margin-top:8px"><button class="btn sm" data-q="4">Mình sửa đúng ý</button><button class="btn sm" data-q="1">Chưa đúng</button></div>`;
+        return;
+      }
+    };
+  }
+
+  // ================= IELTS Đợt 2: Sổ lỗi (#/ielts/so-loi) =================
+  const ERR_STATUS = { lap: ['bad', 'Đang lặp'], 'theo-doi': ['warn', 'Theo dõi'], 'het-lap': ['ok', 'Hết lặp'] };
+  const errSrcLabel = src => ({ writing: 'Writing', speaking: 'Speaking', sentence: 'Viết câu' }[src] || src);
+  async function viewIeltsErrLog() {
+    const currentHash = location.hash;
+    const lessons = await ieltsErrLessons();
+    if (location.hash !== currentHash) return;
+    const ie = ieltsState();
+    const log = C.ieltsErrorLog(ie);
+    const byCat = new Map(lessons.map(l => [l.id, l]));
+    const practiced = cat => { const p = ie.errPractice[cat]; return p ? ' · đã luyện ' + viDate(p.day) + ' (' + p.last + '%)' : ''; };
+    const rows = log.map(e => {
+      const st = ERR_STATUS[e.status];
+      const l = byCat.get(e.cat);
+      return `<div class="err-row">
+        <div class="row" style="justify-content:space-between"><b>${esc(e.label)}</b><span class="badge ${st[0]}">${st[1]}</span></div>
+        <div class="small muted">${e.n} bài có lỗi này · ${e.recent}/${C.IELTS_ERR_WINDOW} bài gần nhất${practiced(e.cat)}</div>
+        ${e.examples.slice(0, 2).map(x => `<p class="mf-line small"><span class="badge soft">${esc(errSrcLabel(x.src))}</span> <s>${esc(x.quote)}</s>${x.fix ? ' → <b>' + esc(x.fix) + '</b>' : ''}</p>`).join('')}
+        ${l ? `<a class="btn sm" href="#/ielts/so-loi/${e.cat}">${I('book-open')}Bài học và 5 câu luyện</a>` : ''}
+      </div>`;
+    }).join('');
+    const spare = lessons.filter(l => !log.some(e => e.cat === l.id));
+    view.innerHTML = page(`${head('Sổ lỗi', 'Lỗi lấy từ bài Writing, Speaking và câu viết với cụm mới đã chấm. Một nhóm lỗi tính một lần mỗi bài. Đang lặp: gặp từ 2 lần trong 5 bài gần nhất. Hết lặp: 5 bài gần nhất không còn lỗi đó.', 'IELTS Writing · Speaking')}
+      <div class="card">${rows || '<div class="empty small">Chưa có lỗi nào được ghi. Sổ lỗi tự lấy lỗi sau khi AI chấm bài Writing, Speaking hoặc câu bạn viết.</div>'}</div>
+      ${spare.length ? `<div class="section-title">${I('book-open')}Bài học có sẵn</div><div class="card">${spare.map(l => `<a class="list-row" href="#/ielts/so-loi/${l.id}"><div class="title"><b>${esc(l.label)}</b><span>${l.rules_vi.length} quy tắc · 5 câu luyện${practiced(l.id)}</span></div><span class="chev">${I('chevron-right')}</span></a>`).join('')}</div>` : ''}`);
+  }
+  async function viewIeltsErrLesson(cat) {
+    const currentHash = location.hash;
+    const lessons = await ieltsErrLessons();
+    if (location.hash !== currentHash) return;
+    const l = lessons.find(x => x.id === cat);
+    if (!l) return viewIeltsErrLog();
+    const e = C.ieltsErrorLog(ieltsState()).find(x => x.cat === cat);
+    const results = l.practice.map(() => null);
+    view.innerHTML = page(`${head(esc(l.label), e ? ERR_STATUS[e.status][1] + ' · ' + e.n + ' bài có lỗi này' : 'Chưa gặp trong bài của bạn', 'Sổ lỗi')}
+      <div class="card card-pad"><b>Quy tắc</b><ul>${l.rules_vi.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        ${(l.examples || []).map(x => `<p class="mf-line"><s>${esc(x.wrong)}</s><br><b>${esc(x.right)}</b></p>`).join('')}</div>
+      ${e && e.examples.length ? `<div class="card card-pad"><b>Lỗi của bạn</b>${e.examples.map(x => `<p class="mf-line small"><span class="badge soft">${esc(errSrcLabel(x.src))}</span> <s>${esc(x.quote)}</s>${x.fix ? ' → <b>' + esc(x.fix) + '</b>' : ''}${x.why_vi ? ' · ' + esc(x.why_vi) : ''}</p>`).join('')}</div>` : ''}
+      <div class="section-title">${I('pen-line')}5 câu luyện: sửa câu sai</div>
+      ${l.practice.map((p, j) => `<div class="card card-pad sl-card" data-pi="${j}">
+        <div class="sl-sent"><span class="sl-num">${j + 1}</span><span>${esc(p.wrong)}</span></div>
+        ${p.hint_vi ? `<p class="small muted" style="margin:0">${esc(p.hint_vi)}</p>` : ''}
+        <textarea class="input" rows="2" spellcheck="false">${esc(p.wrong)}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn sm primary" data-chk="${j}">${I('check')}Kiểm tra</button></div>
+        <div class="pr-out"></div>
+      </div>`).join('')}
+      <div id="prDone"></div>
+      <div class="row" style="margin-top:16px"><a class="btn ghost" href="#/ielts/so-loi">${I('chevron-left')}Về Sổ lỗi</a></div>`);
+    const settle = (j, ok) => {
+      if (results[j] !== null) return;
+      results[j] = ok;
+      if (results.every(x => x !== null)) {
+        const score = results.filter(Boolean).length;
+        S.ielts = C.ieltsErrPracticeRecord(S.ielts, cat, score, results.length, today());
+        save(true);
+        gain(10, 'luyện ' + l.label.toLowerCase());
+        $('#prDone').innerHTML = `<div class="banner ${score >= 4 ? 'ok' : 'warn'}">Xong 5 câu: đúng ${score}/5. ${score >= 4 ? 'Giờ để ý nhóm lỗi này trong bài viết và bài nói tới.' : 'Đọc lại quy tắc rồi luyện lại sau.'}</div>`;
+      }
+    };
+    view.onclick = ev => {
+      const c = ev.target.closest('[data-chk]');
+      const q = ev.target.closest('[data-pq]');
+      if (c) {
+        const j = Number(c.dataset.chk);
+        const box = view.querySelector('[data-pi="' + j + '"]');
+        const text = box.querySelector('textarea').value.replace(/\s+/g, ' ').trim();
+        const p = l.practice[j];
+        const ok = p.right.some(x => C.ieltsNormSent(x) === C.ieltsNormSent(text));
+        c.disabled = true;
+        const ans = `<p class="mf-line">${p.right.length > 1 ? 'Các cách sửa đúng:' : 'Câu đúng:'} ${p.right.map(x => '<b>' + esc(x) + '</b>').join(' · ')}</p>`;
+        if (ok) { box.querySelector('.pr-out').innerHTML = '<p class="sl-note ok">Đúng rồi.</p>' + ans; settle(j, true); }
+        else box.querySelector('.pr-out').innerHTML = `<p class="sl-note warn">Chưa khớp đáp án. So lại rồi tự chấm.</p>${ans}<div class="row"><button class="btn sm" data-pq="${j}:1">Mình sửa đúng ý</button><button class="btn sm" data-pq="${j}:0">Chưa đúng</button></div>`;
+        return;
+      }
+      if (q) {
+        const [j, v] = q.dataset.pq.split(':').map(Number);
+        q.parentElement.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        settle(j, v === 1);
+      }
     };
   }
 
@@ -4185,6 +4601,8 @@
       if (C.ieltsReviewList(S.ielts, k).length) return '#/ielts/on';
       const w = C.ieltsWSReviewList(S.ielts, k)[0];
       if (w) return w.href;
+      const cs = C.ieltsSentReviewList(S.ielts, k)[0];
+      if (cs) return cs.href;
     }
     if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
       const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
@@ -4331,7 +4749,7 @@
       </div>`;
     }
 
-    if (section === 'ielts_w' || section === 'ielts_s') {
+    if (section === 'ielts_w' || section === 'ielts_s' || section === 'ielts_sent') {
       const step = steps.find(q => q.kind === section);
       if (!step) return '';
       const liveDetail = C.planStepDetail(step, k, buildPlanCtx(k));
@@ -4340,11 +4758,11 @@
         <div class="today-here-body">
           <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${step.progress || 0}/${step.target} ${esc(step.unit || 'bài')}</span></div>
           <b>${done ? 'Đã xong phần hôm nay' : esc(step.label)}</b>
-          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + (section === 'ielts_w' ? 'Writing' : 'Speaking') + ' hôm nay. Làm thêm vẫn được cộng XP.' : liveDetail)}</div>
+          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + ({ ielts_w: 'Writing', ielts_s: 'Speaking', ielts_sent: 'viết câu' }[section]) + ' hôm nay. Làm thêm vẫn được cộng XP.' : liveDetail)}</div>
         </div>
-        <div class="row today-here-acts">
+        ${section === 'ielts_sent' ? '' : `<div class="row today-here-acts">
           <a class="btn sm primary" href="${esc(step.href)}">${I('play')}${done ? 'Làm thêm' : 'Làm ngay'}</a>
-        </div>
+        </div>`}
       </div>`;
     }
 
