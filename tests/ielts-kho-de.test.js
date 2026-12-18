@@ -383,4 +383,26 @@ t('de.json: bài hướng dẫn trong sách gắn vào bài chiến thuật, aud
   assert.strictEqual(m.errors.length, 2);
 });
 
+t('ieltsTypeQueue: Part/Passage của kho luyện có dạng câu đã đọc, phần chưa làm trước; ieltsTypesPages lấy trang đề', () => {
+  let st = lib0();
+  const canon = C.ieltsCanonTest('reading', 'Cambridge 10 Test 1');
+  const types = {};
+  for (let q = 1; q <= 6; q++) types[q] = 'tfng';
+  for (let q = 27; q <= 30; q++) types[q] = 'tfng';
+  for (let q = 14; q <= 20; q++) types[q] = 'headings';
+  const cache = { [canon]: { types } };
+  let r = C.ieltsTypeQueue(st, 'reading', 'tfng', cache);
+  assert.deepStrictEqual(r.items.map(x => [x.label, x.count, x.done]), [['Cambridge 10 Test 1 · Passage 1', 6, false], ['Cambridge 10 Test 1 · Passage 3', 4, false]]);
+  assert.strictEqual(r.left, 2);
+  assert.strictEqual(r.need.length, r.tests - 1, 'các đề luyện khác chưa có bảng dạng');
+  assert.ok(r.items[0].href.endsWith('&sec=0'));
+  st = C.ieltsRecordAttempt(st, { skill: 'reading', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'x' }, key: { 1: 'TRUE' } }).ielts;
+  r = C.ieltsTypeQueue(st, 'reading', 'tfng', cache);
+  assert.deepStrictEqual(r.items.map(x => [x.section, x.done]), [[2, false], [0, true]], 'phần đã làm xuống cuối');
+  assert.strictEqual(C.ieltsTypeQueue(st, 'reading', 'mcq', cache).items.length, 0);
+  assert.deepStrictEqual(C.ieltsTypesPages({ secPages: [253, 0, 256] }, 'reading'), { page: 253, pageTo: 261 });
+  assert.deepStrictEqual(C.ieltsTypesPages({ page: 155 }, 'listening'), { page: 155, pageTo: 161 });
+  assert.deepStrictEqual(C.ieltsTypesPages({}, 'reading'), { page: 0, pageTo: 0 });
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

@@ -5548,12 +5548,7 @@
       if (typesAiInfo) typesAiInfo.innerHTML = esc(how) + (miss.length ? ' Chưa rõ dạng câu ' + miss.join(', ') + '.' : '') + ' So với tiêu đề "Questions …" trong đề, sai thì chọn lại.';
       return true;
     };
-    const typesPages = () => {
-      const sp = (libItem && Array.isArray(libItem.secPages) ? libItem.secPages : []).map(Number).filter(x => x > 0);
-      const p0 = sp.length ? Math.min(...sp) : Number(a.page || (libItem && libItem.page)) || 0;
-      const p1 = sp.length ? Math.max(...sp) + 5 : p0 + (skill === 'reading' ? 14 : 6);
-      return { page: p0, pageTo: p0 ? p1 : 0 };
-    };
+    const typesPages = () => C.ieltsTypesPages(libItem || { page: a.page }, skill);
     async function readTypesByAi(btn, fresh) {
       if (!libRef) return;
       if (btn) btn.disabled = true;
@@ -6148,7 +6143,7 @@
           <div class="res-title">${I('check')}Kiểm nhanh trước khi nộp</div>
           <ul class="ie-check">${(s.checklist || []).map(x => `<li>${I('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
         </div>
-        <div id="ieGuide">${guideHtml}</div><div id="ieOfficial">${offHtml}</div>
+        <div id="ieGuide">${guideHtml}</div><div id="ieOfficial">${offHtml}</div><div id="ieTypeQ">${typeQHtml}</div>
         ${ieSourcesHtml(s.sources)}
         <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
           <button type="button" class="btn ${isRead ? '' : 'primary'}" data-act="toggle-read">${I(isRead ? 'circle-check-big' : 'check')}${isRead ? 'Đã đọc xong (bấm để bỏ)' : 'Đánh dấu đã đọc'}</button>
@@ -6169,6 +6164,7 @@
         }
         const say = e.target.closest('[data-say]');
         if (say) return speak(say.dataset.say);
+        if (e.target.closest('[data-act="types-batch"]')) { runTypesBatch(); return; }
         if (e.target.closest('[data-act="toggle-read"]')) {
           S.ielts = C.ieltsToggleStrategyRead(ieltsState(), s.id, today());
           save();
@@ -6176,7 +6172,7 @@
         }
       };
     };
-    let offHtml = '', guideHtml = '';
+    let offHtml = '', guideHtml = '', typeQHtml = '';
     render();
     let offItems = [];
     const paintOff = () => {
@@ -6193,7 +6189,64 @@
       const gb = $('#ieGuide');
       if (gb) gb.innerHTML = guideHtml;
       ieGuideBind();
+      paintTypeQ();
     }).catch(() => {});
+    // Luyện dạng này bằng đề trong sách: Part/Passage của kho luyện có câu dạng này (theo dạng câu AI đã đọc từ đề)
+    const tSkill = s.id.startsWith('r-') ? 'reading' : s.id.startsWith('l-') ? 'listening' : '';
+    const tType = tSkill ? s.id.slice(2) : '';
+    const isType = tSkill && (C.IELTS_TYPES[tSkill] || []).some(x => x.id === tType);
+    let typesCache = null, batch = null;
+    async function paintTypeQ() {
+      if (!isType || dead) return;
+      if (!typesCache) { try { typesCache = (await api('/ielts/book-read?kind=types')).cache || {}; } catch (e) { typesCache = {}; } }
+      if (dead) return;
+      const q = C.ieltsTypeQueue(ieltsState(), tSkill, tType, typesCache);
+      const unit = tSkill === 'reading' ? 'Passage' : 'Part';
+      const row = x => `<div class="ie-off-row"><div class="small"><b>${esc(x.label)}</b> · ${x.count} câu dạng này${x.done ? ' · <span class="muted">đã làm</span>' : ''}</div><a class="btn sm${x.done ? ' ghost' : ' primary'}" href="${esc(x.href)}">${I('play')}${x.done ? 'Làm lại' : 'Làm'}</a></div>`;
+      const first = q.items.filter(x => !x.done).slice(0, 5);
+      const rest = q.items.filter(x => !first.includes(x));
+      typeQHtml = `<div class="card card-pad res-sec"><div class="res-title">${I('target')}Luyện dạng này bằng đề trong sách</div>
+        <p class="small muted" style="margin-top:0">${q.items.length ? q.items.length + ' ' + unit + ' trong kho luyện có câu dạng này, còn ' + q.left + ' chưa làm. Làm trọn ' + unit + ' có giờ như đề thật, rồi xem lại riêng các câu dạng này ở trang kết quả.' : 'Chưa thấy ' + unit + ' nào có dạng này trong các đề web đã biết dạng câu.'}
+        ${q.need.length ? ' Web mới biết dạng câu của ' + (q.tests - q.need.length) + '/' + q.tests + ' đề luyện.' : ''}</p>
+        ${first.map(row).join('')}
+        ${rest.length ? `<details style="margin-top:6px"><summary class="small">Xem thêm ${rest.length} ${unit}</summary>${rest.map(row).join('')}</details>` : ''}
+        ${q.need.length ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="types-batch"${batch ? ' disabled' : ''}>${I('sparkles')}AI đọc dạng câu cho ${q.need.length} đề còn lại</button><span class="small muted" data-types-batch>${batch ? esc(batch.msg) : 'Mỗi đề khoảng 30 giây, đọc một lần rồi nhớ. Không đọc đáp án.'}</span></div>` : ''}
+      </div>`;
+      const box = $('#ieTypeQ');
+      if (box) box.innerHTML = typeQHtml;
+    }
+    async function runTypesBatch() {
+      if (batch) return;
+      const q = C.ieltsTypeQueue(ieltsState(), tSkill, tType, typesCache || {});
+      const list = q.need.slice();
+      batch = { msg: 'Bắt đầu…', ok: 0, bad: 0 };
+      paintTypeQ();
+      const lib = ieltsState().library || {};
+      let i = 0;
+      const one = async () => {
+        while (!dead && i < list.length) {
+          const x = list[i++];
+          const it = lib[x.libId];
+          if (!it || !it.pdf) { batch.bad++; continue; }
+          batch.msg = 'Đang đọc ' + Math.min(i, list.length) + '/' + list.length + ': ' + x.name + '…';
+          const m = $('[data-types-batch]'); if (m) m.textContent = batch.msg;
+          const pg = C.ieltsTypesPages(it, tSkill);
+          try {
+            const r = await api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: x.canon, pdf: it.pdf, page: pg.page, pageTo: pg.pageTo, skill: tSkill, testNum: Number(it.testNum) || C.ieltsTestNumOf(it.name) || 1, printTest: it.printTest || 0, name: it.name });
+            if (r && r.item) { typesCache[x.canon] = r.item; batch.ok++; if (!dead) paintTypeQ(); } else batch.bad++;
+          } catch (e) { batch.bad++; }
+        }
+      };
+      // Hai lượt song song cho nhanh, vẫn chừa chỗ cho việc AI khác
+      await Promise.all([one(), one()]);
+      const bad = batch.bad;
+      const sum = 'Xong: đọc được ' + batch.ok + ' đề' + (bad ? ', ' + bad + ' đề chưa đọc được (bấm lại để thử lại)' : '') + '.';
+      batch = null;
+      if (dead) return;
+      await paintTypeQ();
+      const m = $('[data-types-batch]'); if (m) m.textContent = sum;
+      toast(sum, bad ? 'bad' : 'ok');
+    }
   }
 
   // ---------------- Trang Từ vựng 20 chủ đề IELTS (#/ielts/tu-vung) ----------------

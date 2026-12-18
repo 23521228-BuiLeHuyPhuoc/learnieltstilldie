@@ -1180,6 +1180,45 @@
     });
     return out;
   }
+  // Trang đề để AI đọc dạng câu: từ trang Passage đầu tới sau trang Passage cuối vài trang (de.json có secPages),
+  // không thì từ trang đầu đề thêm 14 trang (Reading) hoặc 6 trang (Listening). File một Test một file thì trang 0 = cả file.
+  function ieltsTypesPages(lib, skill) {
+    const x = lib || {};
+    const sp = (Array.isArray(x.secPages) ? x.secPages : []).map(Number).filter(n => n > 0);
+    const p0 = sp.length ? Math.min(...sp) : Number(x.page) || 0;
+    if (!(p0 > 0)) return { page: 0, pageTo: 0 };
+    return { page: p0, pageTo: sp.length ? Math.max(...sp) + 5 : p0 + (skill === 'reading' ? 14 : 6) };
+  }
+  // Luyện theo dạng câu bằng đề trong sách: các Part/Passage của kho luyện có câu dạng `type`, theo bảng dạng câu AI đã đọc
+  // (cache theo mã chuẩn của đề). Phần chưa làm đứng trước, giữ thứ tự hàng luyện. need: đề luyện chưa có bảng dạng.
+  function ieltsTypeQueue(ielts, skill, type, typesCache) {
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const cache = typesCache && typeof typesCache === 'object' ? typesCache : {};
+    const secs = IELTS_SKILLS[sk].sections;
+    const done = ieltsDoneSections(ielts, sk);
+    const tests = ieltsPracticeTests(ielts, sk);
+    const items = [], need = [];
+    tests.forEach(x => {
+      const c = cache[x.canon];
+      if (!c || !c.types || typeof c.types !== 'object') { need.push({ libId: x.id, name: x.name, canon: x.canon }); return; }
+      const d = done[x.canon] || [];
+      const whole = sk === 'listening' && (x.audio || []).filter(Boolean).length === 1;
+      const skip = Array.isArray(x.skipSecs) ? x.skipSecs : [];
+      const count = (a, b) => { let n = 0; for (let q = a; q <= b; q++) if (c.types[q] === type) n++; return n; };
+      if (whole) {
+        const n = count(1, IELTS_SKILLS[sk].questions);
+        if (n) items.push({ libId: x.id, name: x.name, canon: x.canon, section: null, count: n, done: d.length > 0, label: x.name + ' · cả đề', href: '#/ielts/lam/' + sk + '?lib=' + encodeURIComponent(x.id) });
+        return;
+      }
+      secs.forEach(([lab, a, b], i) => {
+        if (skip.includes(i)) return;
+        const n = count(a, b);
+        if (n) items.push({ libId: x.id, name: x.name, canon: x.canon, section: i, count: n, done: d.includes(i), label: x.name + ' · ' + lab, href: '#/ielts/lam/' + sk + '?lib=' + encodeURIComponent(x.id) + '&sec=' + i });
+      });
+    });
+    const order = items.filter(x => !x.done).concat(items.filter(x => x.done));
+    return { items: order, left: items.filter(x => !x.done).length, need, tests: tests.length };
+  }
   // Đề đầu vào: một Test trọn chưa đụng phần nào trong sách luyện, lấy quyển mới nhất (gần đề thật hơn).
   // Hàng luyện theo Part đi từ quyển cũ lên nên hai bên không gặp nhau.
   function ieltsBaselinePick(ielts, skill) {
@@ -11543,7 +11582,7 @@
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
-    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
+    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
