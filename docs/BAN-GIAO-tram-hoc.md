@@ -2643,3 +2643,44 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Đích trong prompt lập kế hoạch ôn (`server/prompts.js`) và AGENTS.md cập nhật theo.
 - **Đã thử trên server tạm cổng 8801, dữ liệu là bản sao `data/user`:** hai tab, dòng báo khác khu, trang Tiến độ, chế độ tối, không lỗi console. Kế hoạch khởi động chỉ thử bằng test (19/12 chưa tới).
 - **Còn lại:** Đợt 2 phòng viết câu (Writing), Đợt 4 chép chính tả; bước Ôn tập vẫn trộn câu IELTS và câu phỏng vấn. Có sửa `server/` nên lần chạy 8777 tới cần bản mới (font `.woff` và prompt).
+
+## Thiết kế lại IELTS, Đợt 2: viết câu với cụm mới, chấm Writing theo tầng, viết lại, sổ lỗi (2026-12-18)
+- **Lý do:** người dùng muốn web dạy Writing bằng cách cho viết câu với cụm mới rồi chỉ cách nâng band, và chỉ bắt sửa lỗi thật sự cần sửa ("đừng sửa câu sai trong web dạng tràn lan"). Theo đề xuất đã duyệt 18/12.
+- **`e63eded`:**
+  - **Viết câu `#/ielts/viet-cau`** (`viewIeltsSentLab`, `viewIeltsSentSet`):
+    - Mỗi ngày một cụm. `ieltsSentCandidates` lấy từ đang học trong hộp (bỏ từ phỏng vấn IT) và collocation của chủ đề Writing tuần (`ieltsWeekTopic`, xoay vòng từ 04/01/2027).
+    - `ieltsSentPick` bỏ cụm đã dùng trong 30 ngày. Có nút "Đổi cụm khác" và "Tự nhập cụm".
+    - Viết 1–3 câu, mỗi câu ít nhất 5 chữ.
+  - **Prompt `grade_ielts_sentences` (strong):**
+    - Tối đa 2 lỗi `must_fix` mỗi câu, chỉ lỗi làm sai nghĩa, dùng sai cụm, hoặc lỗi lặp trong sổ lỗi. Câu hỏng (`broken`) thì sửa hết.
+    - Trả thêm `corrected`, `upgrade` (giữ ý, 1–2 thay đổi kèm lý do) và `minor` (≤ 4).
+    - `validate` bỏ lỗi có trích dẫn không nằm trong câu, chuẩn hóa nhóm lỗi bằng `ieltsErrCat`, tự dựng `corrected` nếu thiếu.
+  - **Cách hiện kết quả:**
+    - Chưa xem đáp án: web chỉ gạch chân, ghi tên lỗi và cho ô tự sửa.
+    - Bấm "Xem đáp án": hiện cách sửa, số lỗi đã tự sửa được (`ieltsSentCheckFix`), câu đúng và câu nâng band 7–8. Điểm nhỏ thu vào ô bấm mở.
+  - **Ôn câu:** câu có lỗi phải sửa vào hộp `sentReview` với khóa `c:<lượt>:<câu>`, ôn tại `#/ielts/viet-cau/on/<khóa>`. Viết đúng y câu sửa thì q5, sửa đủ lỗi thì q4, còn lại tự chấm. Câu ôn được tính vào bước Ôn tập (`planReviewCounts`).
+  - **Chấm Writing theo tầng** (`ieWritingTieredHtml`, `ieWritingRewrite`):
+    - `grade_ielts_writing` trả thêm `must_fix` (≤ 5, có severity 1–3) và `next_band` (mỗi tiêu chí một việc).
+    - `ieltsMustFix` xếp theo mức nặng, rồi theo số lần lặp trong sổ lỗi. Bài chấm cũ không có `must_fix` thì lấy từ `issues`.
+    - Người học viết lại, `grade_ielts_rewrite` (fast) chấm lại riêng các câu đó. `ieltsWRewriteSave` lưu `a.rewrite` và đưa câu vào hộp ôn với khóa `e:<bài>:<j>`.
+    - Bài tham khảo chỉ mở sau khi viết lại, ghi rõ "viết từ ý của bạn, không phải bài của bạn đã sửa".
+    - "Các lỗi khác" bỏ những lỗi đã nằm trong Phải sửa, so theo đoạn trích chứa nhau.
+  - **Sổ lỗi `#/ielts/so-loi`:**
+    - `ieltsErrorLog` gom lỗi Writing, Speaking và Viết câu vào 12 nhóm (`IELTS_ERR_CATS`). Mỗi bài chỉ tính một lần cho mỗi nhóm.
+    - Trạng thái theo 5 bài gần nhất: Đang lặp (≥ 2), Theo dõi (1), Hết lặp (0).
+    - 6 bài học tự soạn `data/ielts/error-lessons.json`: mạo từ, số nhiều, chia động từ, dạng từ, nối câu bằng dấu phẩy, giới từ. Mỗi bài có quy tắc, ví dụ và 5 câu luyện (`ieltsErrPracticeRecord`).
+    - Chấm Writing đưa `ieltsErrRecurring` vào `recurring` cho AI.
+  - **Kế hoạch ngày:** bước `ielts_sent` "Viết câu với cụm mới" (3 câu, 10 phút) từ 01/01/2027, không có trong hai tuần khởi động.
+  - **Dữ liệu và server:**
+    - `normalizeIelts` giữ `sentences`, `sentReview`, `errPractice`.
+    - Bản vá `ielts_sent_result` qua `applyStatePatch`; server thêm kind này vào danh sách nhận.
+    - `check-content` kiểm bài học sổ lỗi: đúng nhóm, đủ 5 câu luyện, câu sửa không trùng câu sai.
+  - **Test:** `tests/ielts-writing.test.js` (15 test). Các test cũ trong `core`, `ielts`, `motorola-plan` cập nhật theo bước và trường mới.
+- **Đã thử trên server tạm cổng 8801 (dữ liệu là bản sao `data/user`), chấm bằng AI thật:**
+  - Viết câu: gạch chân, tự sửa, xem đáp án, nâng band.
+  - Chấm Writing theo tầng một bài Task 2 thử: 5 lỗi phải sửa, viết lại đúng 4/5, mở bài tham khảo.
+  - Sổ lỗi, bài học nối câu, trang ôn câu, khung điện thoại 375px.
+  - Có một lần tab báo 409 "đã lưu ở tab khác" ngay sau khi chấm. Dựng lại đúng luồng (lỗi rồi Thử lại) thì không lặp; nghi do trang thử mở lâu và đã bị chỉnh dữ liệu bằng tay.
+- **Lưu ý:**
+  - Có sửa `server/` (prompt và danh sách bản vá), nên 8777 phải chạy bản mới thì Viết câu mới lưu được kết quả chấm.
+  - Model mạnh là `gemini-4-neon-high`. Tài khoản agy bản miễn phí không có Neon, khi đó agy báo "invalid model selection".
