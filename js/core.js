@@ -510,9 +510,10 @@
   // Mục tiêu chốt lại 18/12/2026: mọi kỹ năng ≥ 7.0, Nghe Đọc không gánh Viết Nói. 8 + 8 + 7 + 7 = 30 → 7.5 overall.
   const IELTS_TARGET = { listening: 8, reading: 8, writing: 7, speaking: 7, overall: 7.5 };
   // Mốc nội bộ (Đợt 1c, chốt 18/12/2026): sẵn sàng thi trước 30/09/2027, thi thật tháng 10–11/2027.
-  // 19–31/12/2026 là hai tuần khởi động để làm bài đầu vào; kế hoạch nghiêm chạy từ 01/01/2027.
+  // 18–31/12/2026 là hai tuần khởi động để làm bài đầu vào; kế hoạch nghiêm chạy từ 01/01/2027.
+  // (18/12 tối người học xin có IELTS ngay khi đợt Endava đang tạm ngưng IELTS nên khởi động sớm một ngày.)
   const IELTS_READY_DEFAULT = '2027-09-30';
-  const IELTS_WARMUP = { start: '2026-12-19', end: '2026-12-31' };
+  const IELTS_WARMUP = { start: '2026-12-18', end: '2026-12-31' };
   function ieltsReadyDate(set) {
     const s = String((set && set.ieltsReadyDate) || IELTS_READY_DEFAULT);
     return isDay(s) ? s : IELTS_READY_DEFAULT;
@@ -3661,7 +3662,7 @@
     }
 
     // 3. Ngữ pháp: duy trì một chủ điểm mỗi ngày.
-    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 19–31/12/2026: khởi động nhẹ, chỉ từ vựng và bài đầu vào
+    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 18–31/12/2026: khởi động nhẹ, chỉ từ vựng và bài đầu vào
     if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {
       const target = 1;
       const gStep = {

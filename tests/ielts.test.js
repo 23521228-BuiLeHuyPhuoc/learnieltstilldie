@@ -380,8 +380,8 @@ t('Mốc nội bộ và hai tuần khởi động', () => {
   assert.strictEqual(C.ieltsReadyDate({}), '2027-09-30');
   assert.strictEqual(C.ieltsReadyDate({ ieltsReadyDate: '2027-12-31' }), '2027-12-31');
   assert.strictEqual(C.ieltsReadyDate({ ieltsReadyDate: 'sai' }), '2027-09-30');
-  assert.ok(!C.ieltsInWarmup('2026-12-18'));
-  assert.ok(C.ieltsInWarmup('2026-12-19') && C.ieltsInWarmup('2026-12-31'));
+  assert.ok(!C.ieltsInWarmup('2026-12-17'));
+  assert.ok(C.ieltsInWarmup('2026-12-18') && C.ieltsInWarmup('2026-12-31'));
   assert.ok(!C.ieltsInWarmup('2027-01-01'));
   assert.strictEqual(C.monthEndBefore('2027-09-30', 6), '2027-03-31');
   assert.strictEqual(C.monthEndBefore('2027-09-30', 3), '2027-06-30');
@@ -426,7 +426,7 @@ t('Mốc quý tính từ bài đầu vào: đi 1/3, 2/3 quãng, làm tròn 0.5; 
   assert.strictEqual(C.ieltsCurrentQuarter(ms.writing.quarters, '2027-12-01').id, 'q3');
 });
 
-t('Kế hoạch khởi động 19–31/12: mỗi ngày một phần bài đầu vào, không ngữ pháp, không 3 bước IELTS hằng ngày', () => {
+t('Kế hoạch khởi động 18–31/12: mỗi ngày một phần bài đầu vào, không ngữ pháp, không 3 bước IELTS hằng ngày', () => {
   const ctx = ie => ({ vocab: [], state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan(), ielts: ie }, settings: { ieltsDate: '2027-12-31' } });
   const d1 = C.dailyPlan('2026-12-19', ctx({}));
   const diag = d1.find(s => s.id === 'ielts_diag');
@@ -441,6 +441,17 @@ t('Kế hoạch khởi động 19–31/12: mỗi ngày một phần bài đầu 
   const jan = C.dailyPlan('2027-01-04', ctx(ie));
   assert.ok(!jan.some(s => s.id === 'ielts_diag'));
   assert.ok(jan.some(s => s.id === 'ielts') && jan.some(s => s.id === 'ielts_w') && jan.some(s => s.id === 'ielts_s'));
+});
+
+t('18/12 tối: đợt Endava tạm ngưng IELTS vẫn có bài đầu vào vì khởi động bắt đầu từ 18/12', () => {
+  const plan = { label: 'Thử', start: '2026-12-17', focus: { start: '2026-12-17', end: '2026-12-21', pause: ['ielts', 'grammar', 'new'] }, days: [] };
+  const ctx = { vocab: [], motorolaPlan: plan, state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan(), ielts: {} }, settings: { ieltsDate: '2027-12-31' } };
+  const d18 = C.dailyPlan('2026-12-18', ctx);
+  const diag = d18.find(s => s.id === 'ielts_diag');
+  assert.ok(diag, 'thiếu bài đầu vào tối 18/12');
+  assert.strictEqual(diag.kind, 'ielts_diag_w');
+  assert.ok(!d18.some(s => s.id === 'ielts' || s.id === 'ielts_w' || s.id === 'grammar'));
+  assert.ok(!C.dailyPlan('2026-12-17', ctx).some(s => s.id === 'ielts_diag'), '17/12 chưa khởi động');
 });
 
 t('ieltsBookNum/ieltsBookUse (Đợt 6.0): đọc số sách Cambridge, thi thử chỉ dùng sách 15 trở lên', () => {

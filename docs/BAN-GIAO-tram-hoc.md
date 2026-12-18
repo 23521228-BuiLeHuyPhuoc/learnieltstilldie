@@ -2880,3 +2880,9 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Có sửa `server/prompts.js` và `server/server.js`, nên 8777 phải chạy bản mới mới có chấm theo band và bài đọc theo dạng.
   - Mỗi dạng bài đọc là một lượt AI model mạnh (khoảng 1–3 phút); kho giữ sẵn 1 bài cho mỗi dạng đã từng mở.
   - Chưa thử màn Ôn câu sai cho 3 dạng mới trên trình duyệt (câu sai chỉ tới hạn từ hôm sau); màn ôn dùng chung khung câu với lượt làm bài.
+
+## Khởi động IELTS bắt đầu sớm một ngày (2026-12-18 tối)
+- **Lý do:** tối 18/12 trang Kế hoạch IELTS trống, vì đợt Endava vòng 2 (17–21/12, `data/motorola-plan.json`) tạm ngưng IELTS và hai tuần khởi động lúc đó mới bắt đầu từ 19/12. Người học xin có kế hoạch IELTS ngay tối nay.
+- **Đã sửa:** `IELTS_WARMUP.start` đổi từ `2026-12-19` thành `2026-12-18` (js/core.js), câu "hai tuần khởi động (18–31/12)" ở trang Tiến độ. Ngày khởi động có bước "Bài đầu vào" kể cả khi đợt tập trung phỏng vấn đang tạm ngưng IELTS, nên tối 18/12 có "Bài đầu vào: Writing Task 2" (50 phút). Các bước Endava, ôn từ IT, Ôn tập, khóa luận giữ nguyên. Kế hoạch đã lưu của hôm nay tự thêm bước khi tải lại trang (`ensureDay` thấy thiếu bước IELTS).
+- **Test:** thêm test ngày 18/12 có đợt tập trung tạm ngưng IELTS trong `tests/ielts.test.js`; test "giai đoạn tập trung" trong `tests/motorola-plan.test.js` nay chờ 18/12 không có Ngữ pháp mà có bài đầu vào. Thử trên server tạm cổng 8807 với bản sao `data/user`: trang Kế hoạch IELTS hiện 1 bước, khoảng 50 phút.
+- Chỉ sửa js/, 8777 chỉ cần F5.

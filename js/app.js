@@ -7469,7 +7469,7 @@
     const diagLeft = C.IELTS_DIAG_ORDER.filter(sk => !dg[sk] && !dg.pending.includes(sk));
     const diagHtml = dg.complete ? '' : `<div class="card card-pad pg-diag">
       <h2>Bài đầu vào ${dg.done}/4</h2>
-      <p class="muted">Làm như thi thật trong hai tuần khởi động (19–31/12). Kết quả là điểm xuất phát: web chỉ tính mốc Q1, Q2 cho kỹ năng đã có band, không đoán trước.</p>
+      <p class="muted">Làm như thi thật trong hai tuần khởi động (18–31/12). Kết quả là điểm xuất phát: web chỉ tính mốc Q1, Q2 cho kỹ năng đã có band, không đoán trước.</p>
       <div class="row">${diagLeft.map(sk => `<a class="btn sm${sk === dg.next ? ' primary' : ''}" href="${C.IELTS_DIAG_STEP[sk].href}">${esc(C.IELTS_DIAG_STEP[sk].label)}</a>`).join('')}${dg.pending.length ? `<span class="small muted">Đang chờ chấm: ${dg.pending.map(sk => C.IELTS_SKILLS[sk] ? C.IELTS_SKILLS[sk].label : (sk === 'writing' ? 'Writing' : 'Speaking')).join(', ')}</span>` : ''}</div>
     </div>`;
     // 7 ngày gần nhất: số bước xong của từng khu
