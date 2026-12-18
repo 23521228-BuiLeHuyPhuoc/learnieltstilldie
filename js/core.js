@@ -1879,6 +1879,37 @@
     return steps;
   }
 
+  // ---------- Hai khu (Đợt 1b, 18/12/2026) ----------
+  // Khu IELTS ở index.html, khu Sự nghiệp (phỏng vấn, DSA, Kotlin, React Native, dự án, khóa luận) ở su-nghiep.html.
+  // Hai khu dùng chung server và dữ liệu; đường dẫn cũ vẫn mở được ở cả hai tab, chỉ thanh bên và kế hoạch ngày tách riêng.
+  const SPACES = ['ielts', 'career'];
+  const SPACE_LABEL = { ielts: 'IELTS', career: 'Sự nghiệp' };
+  const SPACE_PAGE = { ielts: 'index.html', career: 'su-nghiep.html' };
+  const CAREER_ROUTES = ['phong-van', 'phong-van-cv', 'luong-du-an', 'ly-thuyet', 'dsa', 'thuat-toan', 'kotlin', 'react-native', 'du-an', 'lo-trinh', 'khoa-luan', 'on-tap'];
+  const IELTS_ROUTES = ['ielts', 'tu-vung', 'ngu-phap'];
+  function normSpace(s) {
+    return s === 'career' ? 'career' : 'ielts';
+  }
+  // Khu của một đường dẫn hash; '' là trang dùng chung (Hôm nay, Lịch sử, Cài đặt).
+  function routeSpace(hash) {
+    const p0 = String(hash || '').replace(/^#?\/?/, '').split('?')[0].split('/').filter(Boolean)[0] || '';
+    if (CAREER_ROUTES.includes(p0)) return 'career';
+    if (p0 === 'tu-vung' && /[?&]scope=tech(&|$)/.test(String(hash || ''))) return 'career';   // từ vựng IT thuộc Sự nghiệp
+    if (IELTS_ROUTES.includes(p0)) return 'ielts';
+    return '';
+  }
+  // Bước kế hoạch thuộc khu nào: Đi làm, Khóa luận, Ôn tập chung (phỏng vấn, DSA, Kotlin…) sang Sự nghiệp; còn lại là IELTS.
+  function planStepSpace(step) {
+    if (!step || typeof step !== 'object') return 'ielts';
+    const g = step.group;
+    if (g === 'job' || g === 'thesis' || g === 'review' || step.kind === 'thesis' || step.kind === 'motorola') return 'career';
+    return 'ielts';
+  }
+  function filterPlanBySpace(steps, space) {
+    const sp = normSpace(space);
+    return (Array.isArray(steps) ? steps : []).filter(s => s && planStepSpace(s) === sp);
+  }
+
   function planSummary(steps) {
     const list = Array.isArray(steps) ? steps : [];
     let doneSteps = 0;
@@ -8684,6 +8715,7 @@
     IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsChartOk,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
+    SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,

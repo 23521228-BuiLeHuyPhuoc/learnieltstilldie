@@ -8,6 +8,11 @@
   const backdrop = document.getElementById('backdrop');
   const banner = document.getElementById('banner');
   const toasts = document.getElementById('toasts');
+  // Khu đang mở (Đợt 1b): index.html là IELTS, su-nghiep.html là Sự nghiệp. Hai tab dùng chung server và dữ liệu.
+  const SPACE = C.normSpace(document.documentElement.dataset.space);
+  const spaceHref = (sp, hash) => C.SPACE_PAGE[sp] + (hash || '#/');
+  const spaceTarget = sp => 'tram-' + sp;   // bấm nhiều lần vẫn mở lại đúng một tab cho mỗi khu
+  const spaceNote = document.getElementById('spaceNote');
 
   // ---------------- Tiện ích ----------------
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -955,8 +960,8 @@
       gradePill = `<a class="pill grade-pill" href="#/ielts/${g.skill}/bai/${encodeURIComponent(gid)}" title="AI đang chấm nền bài IELTS ${g.skill === 'speaking' ? 'Speaking' : 'Writing'}: bạn cứ học mục khác, bấm để xem"><span class="spinner sm"></span><span>Đang chấm${runningIe.length > 1 ? ' (' + runningIe.length + ')' : ''}</span></a>`;
     }
     document.getElementById('topStats').innerHTML =
-      gradePill +
-      focusPill +
+      (SPACE === 'ielts' ? gradePill : '') +
+      (SPACE === 'career' ? focusPill : '') +
       `<span class="pill" title="Chuỗi ngày học · ${st.shields} khiên tuần này">${I('flame')}<b>${st.count}</b><span class="hide-sm">ngày</span>${st.shields ? `<span class="shield-mini">${I('shield')}${st.shields}</span>` : ''}</span>` +
       `<span class="pill" title="${S.xp} XP">${I('zap')}<span>Cấp <b>${lv.level}</b></span><span class="lvbar hide-sm"><i style="width:${lv.pct}%"></i></span></span>`;
   }
@@ -1002,7 +1007,7 @@
     let todayBadge = '';
     if (S) {
       const dayObj = ensureDay();
-      const ps = C.planSummary(dayObj && dayObj.quests);
+      const ps = C.planSummary(C.filterPlanBySpace(dayObj && dayObj.quests, SPACE));
       if (ps.totalSteps > 0) todayBadge = ps.doneSteps + '/' + ps.totalSteps;
     }
 
@@ -1056,16 +1061,13 @@
     const rmBadge = rmOv && rmOv.totalMilestones ? rmOv.doneMilestones + '/' + rmOv.totalMilestones : '';
 
     const item = (href, key, ic, label, count, dotTitle) => `<a class="nav-item ${active === key ? 'active' : ''}" href="${href}">${I(ic)}<span>${label}</span>${dotTitle ? `<span class="nav-dot" title="${esc(dotTitle)}" aria-label="${esc(dotTitle)}"></span>` : (count ? `<span class="count">${count}</span>` : '')}</a>`;
-    sidebar.innerHTML = `
+    const spaceLink = sp => `<a class="nav-item nav-space" href="${spaceHref(sp)}" target="${spaceTarget(sp)}" title="Mở khu ${C.SPACE_LABEL[sp]} ở tab riêng">${I(sp === 'career' ? 'briefcase' : 'book-open')}<span>Khu ${C.SPACE_LABEL[sp]}</span>${I('external-link')}</a>`;
+    const archiveLink = `<a class="nav-item" href="archive/dgnl/index.html" target="_blank" rel="noopener">${I('archive')}<span>Lưu trữ ĐGNL</span>${I('external-link')}</a>`;
+    const noteHtml = `<div class="sidebar-note">Câu hỏi do AI soạn mới mỗi lần. Thấy sai thì bấm <b>Báo sai</b>. Dữ liệu lưu ở <code>data/user</code> trên máy bạn, dùng chung cho hai khu.</div>`;
+    if (SPACE === 'career') {
+      sidebar.innerHTML = `
       <div class="nav-label">Hôm nay</div>
-      ${item('#/', 'home', 'house', 'Kế hoạch hôm nay', todayBadge)}
-      <div class="nav-label">${esc(ieltsGrpLabel)}</div>
-      ${item('#/ielts', 'ielts', 'headphones', 'Tổng quan · Nghe và Đọc', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
-      ${item('#/ielts/writing', 'ielts-w', 'pen-line', 'Writing', wsBadge('writing'), wDraft ? 'Có bài Writing đang viết dở' : '')}
-      ${item('#/ielts/speaking', 'ielts-s', 'mic', 'Speaking', wsBadge('speaking'))}
-      ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
-      ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
-      ${item('#/ielts/paraphrase', 'ielts-p', 'shuffle', 'Paraphrase')}
+      ${item('#/', 'home', 'house', 'Kế hoạch Sự nghiệp', todayBadge)}
       <div class="nav-label">${esc(thesisGrpLabel)}</div>
       ${item('#/khoa-luan', 'khoa-luan', 'timer', 'Phiên tập trung', thesisBadge)}
       <div class="nav-label">Đi làm / Phỏng vấn</div>
@@ -1080,8 +1082,35 @@
       ${item('#/lo-trinh', 'lo-trinh', 'flag', 'Lộ trình', rmBadge)}
       ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
       ${item('#/cai-dat', 'cai-dat', 'settings-2', 'Cài đặt')}
-      <a class="nav-item" href="archive/dgnl/index.html" target="_blank" rel="noopener">${I('archive')}<span>Lưu trữ ĐGNL</span>${I('external-link')}</a>
-      <div class="sidebar-note">Câu hỏi do AI soạn mới mỗi lần. Thấy sai thì bấm <b>Báo sai</b>. Dữ liệu lưu ở <code>data/user</code> trên máy bạn.</div>`;
+      ${spaceLink('ielts')}
+      ${archiveLink}
+      ${noteHtml}`;
+      return;
+    }
+    sidebar.innerHTML = `
+      <div class="nav-label">Hôm nay</div>
+      ${item('#/', 'home', 'house', 'Kế hoạch IELTS', todayBadge)}
+      <div class="nav-label">${esc(ieltsGrpLabel)}</div>
+      ${item('#/ielts', 'ielts', 'headphones', 'Tổng quan · Nghe và Đọc', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
+      ${item('#/ielts/writing', 'ielts-w', 'pen-line', 'Writing', wsBadge('writing'), wDraft ? 'Có bài Writing đang viết dở' : '')}
+      ${item('#/ielts/speaking', 'ielts-s', 'mic', 'Speaking', wsBadge('speaking'))}
+      ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
+      ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
+      ${item('#/ielts/paraphrase', 'ielts-p', 'shuffle', 'Paraphrase')}
+      <div class="nav-label">Khác</div>
+      ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
+      ${item('#/cai-dat', 'cai-dat', 'settings-2', 'Cài đặt')}
+      ${spaceLink('career')}
+      ${archiveLink}
+      ${noteHtml}`;
+  }
+  // Mở một mục của khu kia (link cũ, bước kế hoạch…): vẫn học được, kèm dòng nhắc mở đúng tab
+  function renderSpaceNote() {
+    if (!spaceNote) return;
+    const rs = C.routeSpace(location.hash);
+    if (!rs || rs === SPACE) { spaceNote.innerHTML = ''; return; }
+    const lbl = C.SPACE_LABEL[rs];
+    spaceNote.innerHTML = `<div class="banner space-note">${I('info')}<span>Mục này thuộc khu <b>${esc(lbl)}</b>. Học ở đây vẫn được lưu bình thường; kế hoạch và thanh bên của nó nằm ở tab ${esc(lbl)}.</span><a class="btn sm" href="${esc(spaceHref(rs, location.hash))}" target="${spaceTarget(rs)}">Mở ở tab ${esc(lbl)}${I('external-link')}</a></div>`;
   }
 
   // ---------------- Trạng thái AI ----------------
@@ -1157,6 +1186,7 @@
     }
     animateNext = true;
     renderSidebar();
+    renderSpaceNote();
     closeMenu();
     window.scrollTo(0, 0);
     renderTop();
@@ -4406,7 +4436,8 @@
     const k = today();
     currentDay = k;
     const d = ensureDay();
-    const steps = Array.isArray(d.quests) ? d.quests : [];
+    const allSteps = Array.isArray(d.quests) ? d.quests : [];
+    const steps = C.filterPlanBySpace(allSteps, SPACE);   // Đợt 1b: mỗi khu một kế hoạch ngày
     const planCtx = buildPlanCtx(k);
     const sum = C.planSummary(steps);
     const lv = C.levelInfo(S.xp);
@@ -4415,27 +4446,36 @@
     const hr = new Date().getHours();
     const hello = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
     const dateEyebrow = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
-    const summaryLine = `Hôm nay ${sum.totalSteps} bước · khoảng ${sum.studyMinutes} phút${sum.thesisSessions > 0 ? ' + ' + sum.thesisSessions + ' phiên khóa luận' : ''}`;
+    const summaryLine = `Hôm nay ${sum.totalSteps} bước ${C.SPACE_LABEL[SPACE]} · khoảng ${sum.studyMinutes} phút${sum.thesisSessions > 0 ? ' + ' + sum.thesisSessions + ' phiên khóa luận' : ''}`;
+    // Khu Sự nghiệp: nhắc khi phần IELTS hôm nay chưa xong
+    const ieSum = SPACE === 'career' ? C.planSummary(C.filterPlanBySpace(allSteps, 'ielts')) : null;
+    const ieltsNudgeHtml = ieSum && ieSum.totalSteps > 0 && !ieSum.allDone
+      ? `<div class="banner space-note">${I('target')}<span>Phần IELTS hôm nay còn <b>${ieSum.remainingSteps}/${ieSum.totalSteps} bước</b>.</span><a class="btn sm" href="${spaceHref('ielts')}" target="${spaceTarget('ielts')}">Mở khu IELTS${I('external-link')}</a></div>`
+      : '';
 
     const nextIdx = sum.nextStep ? steps.findIndex(q => q.id === sum.nextStep.id) + 1 : 0;
     let heroCtaHtml = '';
-    if (!sum.allDone && sum.nextStep) {
+    if (!steps.length) {
+      heroCtaHtml = '';   // khu này hôm nay chưa có bước nào: không chúc mừng "xong 0 bước"
+    } else if (!sum.allDone && sum.nextStep) {
       heroCtaHtml = `<div class="today-hero-cta">
         <a class="btn primary" href="${esc(sum.nextStep.href)}">${I('play')}Làm bước tiếp theo${I('arrow-right')}</a>
         <span class="small muted">Bước ${nextIdx}/${sum.totalSteps}: <b>${esc(sum.nextStep.label)}</b></span>
       </div>`;
     } else {
       const todayJob = steps.find(q => q.id === 'job');
-      const altJobs = [
-        { kind: 'interview', label: 'Phỏng vấn ngắn', href: '#/phong-van' },
-        { kind: 'dsa', label: 'Giải thêm 1 bài DSA', href: '#/dsa' },
-        { kind: 'kotlin', label: 'Học thêm 1 bài Kotlin', href: '#/kotlin/tiep-theo' },
-      ].filter(x => !todayJob || x.kind !== todayJob.kind).slice(0, 2);
+      const altJobs = SPACE === 'ielts'
+        ? [{ kind: 'para', label: 'Luyện thêm Paraphrase', href: '#/ielts/paraphrase' }, { kind: 'speak', label: 'Nói thêm 1 phần Speaking', href: '#/ielts/speaking/tiep-theo' }]
+        : [
+          { kind: 'interview', label: 'Phỏng vấn ngắn', href: '#/phong-van' },
+          { kind: 'dsa', label: 'Giải thêm 1 bài DSA', href: '#/dsa' },
+          { kind: 'kotlin', label: 'Học thêm 1 bài Kotlin', href: '#/kotlin/tiep-theo' },
+        ].filter(x => !todayJob || x.kind !== todayJob.kind).slice(0, 2);
       heroCtaHtml = `<div class="today-done-banner">
         <div class="row" style="gap:8px;margin-bottom:6px">${I('trophy')}<b>Trọn vẹn cả ${sum.totalSteps} bước hôm nay rồi! Tuyệt vời!</b></div>
         <div class="row" style="gap:8px">
           <span class="small muted">Muốn học thêm:</span>
-          <a class="btn sm" href="#/tu-vung/lat-the">Ôn nhẹ thêm từ vựng</a>
+          ${SPACE === 'ielts' ? '<a class="btn sm" href="#/tu-vung/lat-the">Ôn nhẹ thêm từ vựng</a>' : ''}
           ${altJobs.map(a => `<a class="btn sm" href="${a.href}">${esc(a.label)}</a>`).join('')}
         </div>
       </div>`;
@@ -4562,7 +4602,9 @@
           </div>
         </div>`;
       }).join('')
-      : '<div class="empty">Chưa có bước nào trong kế hoạch hôm nay. Kiểm tra mục Track trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>';
+      : (SPACE === 'ielts'
+        ? `<div class="empty">Hôm nay chưa có bước IELTS nào${allSteps.length ? ' (kế hoạch đang dồn cho khu Sự nghiệp)' : ''}. Kiểm tra mục Track trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>`
+        : '<div class="empty">Hôm nay chưa có bước Sự nghiệp nào. Kiểm tra mục Track trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>');
 
     const rmOv = (ROADMAP && ROADMAP.tracks && ROADMAP.tracks.length) ? C.roadmapOverview(ROADMAP, S.roadmap && S.roadmap.done, k) : null;
     const rmHot = rmOv ? rmOv.tracks.filter(x => x.status.highlight).slice(0, 2) : [];
@@ -4574,6 +4616,7 @@
     </div>` : '';
 
     view.innerHTML = page(`
+      ${ieltsNudgeHtml}
       <div class="card card-pad today-hero">
         <h1 class="today-hello">${hello}!</h1>
         <div class="eyebrow">${esc(dateEyebrow)}</div>
@@ -4581,7 +4624,7 @@
         ${heroCtaHtml}
       </div>
 
-      <div class="section-title">${I('list-checks')}Kế hoạch hôm nay <span class="spacer"></span><span class="small muted">${sum.doneSteps}/${sum.totalSteps} bước${d.rerolled ? ' · đã đổi 1 việc' : ' · được đổi 1 việc'}</span></div>
+      <div class="section-title">${I('list-checks')}Kế hoạch ${C.SPACE_LABEL[SPACE]} hôm nay <span class="spacer"></span><span class="small muted">${sum.doneSteps}/${sum.totalSteps} bước${d.rerolled ? ' · đã đổi 1 việc' : ' · được đổi 1 việc'}</span></div>
       <div class="card quests">${questsHtml}</div>
       ${(() => {
         const list = C.aheadProgressList(tmrDay);
@@ -4598,11 +4641,10 @@
         <div class="card stat-mini"><div class="k">${I('layers')}Từ đến hạn</div><div class="v">${vs.due} <small>/ ${vs.total}</small></div><div class="s">${vs.mastered} đã thuộc</div></div>
       </div>
 
-      ${renderStudyPlanCollapsible()}
+      ${SPACE === 'ielts' ? renderStudyPlanCollapsible() : ''}
 
       <div class="grid cols-2 today-bottom-grid">
-        ${ieltsBossHtml(k)}
-        ${rmMiniHtml}
+        ${SPACE === 'ielts' ? ieltsBossHtml(k) : rmMiniHtml}
       </div>`);
 
     view.onclick = e => {

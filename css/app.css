@@ -9579,3 +9579,10 @@ button.cvd-dot {
   .cvn-auto { margin-left: 0; }
   .cvn-act .btn.primary { flex: 1 1 100%; justify-content: center; }
 }
+
+/* ---------- Hai khu (Đợt 1b) ---------- */
+.space-note { margin: 0; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; }
+.view .space-note { margin-bottom: 16px; border-radius: var(--radius); border: 1px solid var(--border); }
+.nav-space { margin-top: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); }
+.nav-space:hover { border-color: var(--border-strong); }
+.nav-space .i:last-child { margin-left: auto; color: var(--muted); }
