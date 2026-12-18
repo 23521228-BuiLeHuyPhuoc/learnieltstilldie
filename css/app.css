@@ -9864,3 +9864,18 @@ button.cvd-dot {
   .wk-item { flex-wrap: wrap; }
   .wk-keep { width: 100%; padding: 0 0 0 38px; }
 }
+
+/* ---------------- Đợt 6c: Luyện đọc theo dạng câu ---------------- */
+.rd-focus { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.rd-focus .chip { display: inline-flex; align-items: center; text-decoration: none; }
+.rd-p.is-focus { background: var(--surface-2); box-shadow: -10px 0 0 var(--surface-2), 10px 0 0 var(--surface-2); border-radius: 4px; }
+.rd-opt.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); }
+.rd-opt.is-on b { color: var(--accent); }
+.rd-sum { font-family: var(--serif); line-height: 1.6; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.rd-sum p { margin: 4px 0 0; }
+.rd-sum > b { font-family: var(--sans); font-size: var(--fs-sm); }
+.rd-gap { white-space: nowrap; color: var(--muted); font-family: var(--sans); font-size: var(--fs-sm); }
+.rd-gap.is-cur { color: var(--accent); font-weight: 700; }
+.rd-gap-in { display: grid; gap: 4px; }
+.rd-hlist { display: grid; gap: 4px; margin-top: 6px; font-size: var(--fs-sm); }
+.rd-hlist b { display: inline-block; min-width: 2.4em; color: var(--muted); }

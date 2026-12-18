@@ -2859,3 +2859,24 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Không sửa `server/`, nên 8777 chỉ cần F5 cho Đợt 6b (vẫn phải chạy bản mới vì Đợt 6.0 có sửa server).
   - Bước "Sửa điểm yếu" chưa thấy được trên dữ liệu thật hôm nay vì kế hoạch IELTS đang tạm dừng cho đợt Endava và chưa có lần thi thử; phần này kiểm bằng test.
   - Tiếp theo: Đợt 6c (gửi band hiện tại vào prompt chấm Writing, Speaking; luyện đọc theo dạng yếu: Matching headings, Summary completion, Multiple choice).
+
+## Thiết kế lại IELTS, Đợt 6c: theo band (2026-12-18)
+- **Lý do:** phần cuối của đề xuất Đợt 6 đã chốt 18/12 ("Lời khuyên nhắm band kế tiếp của bạn, không nhắm thẳng 7.5" và điểm 5 "Luyện đọc theo dạng yếu", chọn phương án có).
+- **Chấm Writing, Speaking nhắm band kế tiếp:**
+  - `ieltsCoachLevel(ielts, skill, beforeT)` lấy band gần nhất của kỹ năng giống cột "Gần nhất" ở trang Tiến độ (trung bình 3 band gần nhất trước bài đang chấm, làm tròn 0.5; Writing chỉ tính Task 2). `ieltsAim(level)` kiểm và tính mức nhắm: band + 0.5 đến band + 1, tối đa 9. Chưa có band nào thì không gửi, AI chấm như trước (nhắm 7.5–8).
+  - `ieltsGrade` (js/app.js) gửi `level` vào `grade_ielts_writing` và `grade_ielts_speaking` (server/prompts.js). Yêu cầu chấm ghi band gần nhất, dặn AI cho band theo descriptors như không biết band đó (phần mô tả band không đổi, test so từng chữ). Chỉ đổi mức của "Để lên band kế", gợi ý nâng cấp, bài viết lại Writing, câu trả lời mẫu và câu nâng cấp Speaking.
+  - Kết quả chấm lưu `aim` (`{band, lo, hi, n}`). Trang kết quả ghi "Lời khuyên nhắm band X, bước kế tiếp từ band gần nhất của bạn (Y)", nhãn "Bài tham khảo band X", "Câu trả lời band X từ ý của bạn", "Người nói band X sẽ nói". Bài chấm trước Đợt 6c không có `aim` thì vẫn ghi 7.5–8.
+  - Viết câu với cụm mới (`grade_ielts_sentences`) chưa đổi, câu nâng cấp vẫn ở band 7–8.
+- **Luyện đọc theo dạng yếu:**
+  - Bài AI soạn có thêm 3 loại bài riêng một dạng câu (`IELTS_R_FOCUS`, mã trùng mã dạng Reading trong `IELTS_TYPES`): Matching headings (mỗi đoạn một câu, danh sách tiêu đề có 2–3 tiêu đề nhiễu, xáo theo băm chữ và đánh số La Mã, câu chứng cứ là câu mang ý chính phải nằm đúng đoạn), Summary completion (đoạn tóm tắt 5 chỗ trống, gõ không quá hai từ lấy trong bài, đáp án phải nằm trong câu chứng cứ, quá số từ là sai như phòng thi), Multiple choice (4 câu chi tiết, 4 phương án). Vẫn có 4 câu ý chính ở chặng 2. Câu nào không kiểm được thì bỏ; dưới 4 câu (Multiple choice dưới 3) thì bỏ cả bài.
+  - `ieltsRFromAI(raw, focus)`, `ieltsRHuntCheck` chấm theo dạng, `ieltsRGapOk`, lượt luyện ghi `focus`, số đo và nhãn câu ôn theo dạng.
+  - Kho `ielts_r_set` trên server lấy và soạn theo `type` (như đề Writing theo dạng); bài thường không lấy nhầm bài theo dạng.
+  - Dạng mặc định: `ieltsRFocusPlan` lấy điểm yếu Reading của lộ trình đang chạy (dạng nào ít lượt hơn từ lúc áp dụng thì ra trước). Trang `#/ielts/doc` có hàng chọn dạng (đánh dấu "điểm yếu"), đường dẫn `#/ielts/doc/lam?dang=headings|summary|mcq` (để trống là bài thường).
+  - Lộ trình: điểm yếu Reading thuộc 3 dạng thì tuần 1–2 xen việc "Luyện đọc dạng X: 1 bài AI soạn" (20 phút, `docFocus`) với đề Cambridge; làm xong bài đúng dạng thì web tự đánh dấu việc đó (`rmAutoDoc`). Link điểm yếu trỏ thẳng bài đúng dạng. Bước kế hoạch `ielts_doc` (ngày làm đề Listening) cũng ra bài đúng dạng.
+  - Lộ trình áp dụng trước Đợt 6c không tự có việc luyện đọc mới: bấm "Áp dụng lại" ở trang kết quả thi thử thì có (việc đã xong vẫn giữ).
+- **Kiểm tra:** `tests/doc-theo-dang.test.js` (6 test), thêm 1 test trong `tests/diem-yeu.test.js`. Thử trên server tạm cổng 8806 với bản sao `data/user`, AI thật: soạn được cả 3 dạng (Matching headings 6 câu 9 tiêu đề, Summary 5 chỗ trống, Multiple choice 4 câu); làm trọn bài Matching headings và Summary tới trang kết quả, thử Multiple choice; gõ đáp án Summary rồi Enter, gõ quá hai từ bị tính sai; chấm 1 bài Writing Task 2 với band gần nhất 5.5 thì kết quả nhắm 6.0–6.5, lời khuyên chỉ vào chỗ cụ thể trong bài. Không có lỗi JS.
+  - Lỗi tìm được khi thử và đã sửa: câu hỏi Summary lặp lại ngay dưới đoạn tóm tắt; khi gõ quá số từ chưa nói rõ vì sao sai.
+- **Còn lại / lưu ý:**
+  - Có sửa `server/prompts.js` và `server/server.js`, nên 8777 phải chạy bản mới mới có chấm theo band và bài đọc theo dạng.
+  - Mỗi dạng bài đọc là một lượt AI model mạnh (khoảng 1–3 phút); kho giữ sẵn 1 bài cho mỗi dạng đã từng mở.
+  - Chưa thử màn Ôn câu sai cho 3 dạng mới trên trình duyệt (câu sai chỉ tới hạn từ hôm sau); màn ôn dùng chung khung câu với lượt làm bài.

@@ -817,20 +817,44 @@ Return a JSON array of {"topic", "part1", "part2", "part3"}.`,
   },
   // Đợt 5a: bài đọc học thuật tự soạn cho Luyện đọc (đọc lướt có bấm giờ + săn paraphrase). Câu chứng cứ phải chép đúng
   // từng chữ trong bài: validate (Core.ieltsRFromAI) tìm lại từng câu, câu nào không tìm được thì bỏ, không đoán.
+  // Đợt 6c: type = headings | summary | mcq là bài riêng một dạng câu (luyện điểm yếu); không có type là bài thường.
   ielts_r_set: {
     target: 2, batch: 1, tier: 'strong',
-    prompt: ({ n, avoid, topics }) => `${HEAD}
+    prompt: ({ n, avoid, topics, type }) => {
+      const f = Core.ieltsRFocusOk(type);
+      const common = `${HEAD}
 Write ${n || 1} ORIGINAL IELTS Academic Reading practice passage(s) with questions. Do not copy, adapt or summarise any published IELTS, Cambridge or other existing text.
 Passage: 550-700 words in total, 5-7 paragraphs, academic but accessible (like a popular-science magazine article), with concrete facts, names, places, dates and numbers that you invent plausibly. Each paragraph is a plain string WITHOUT a letter label (the app labels them A, B, C...).
 "gist": exactly 4 multiple-choice questions about the main ideas, the writer's purpose and how the text is organised, answerable after one quick read (not about small details); 4 options each, exactly one correct ("answer": 0-3).
-"tfng": exactly 5 True/False/Not Given statements in passage order, with at least one TRUE, one FALSE and one NOT GIVEN. Paraphrase every statement: use synonyms or a different structure instead of the passage's key words. A FALSE statement must contradict the passage; a NOT GIVEN statement must be about something the passage mentions without giving that information.
+`;
+      const tail = (Array.isArray(topics) && topics.length ? 'Base the passage(s) on these IELTS topics, one per passage: ' + JSON.stringify(topics) + '.' : '') + avoidLine(avoid);
+      const pairsNote = '"pairs": 1-3 pairs [words in the question text, the matching words in the evidence sentence] that show the paraphrase, both copied exactly from their texts';
+      if (f === 'headings') return common + `This set practises Matching headings.
+"headings": one heading for EVERY paragraph plus 2-3 extra headings that fit no paragraph, in any order. A heading is 4-10 words and states the main idea of the WHOLE paragraph in different words (do not reuse the paragraph's key words). Extra headings must be tempting: about a detail that one paragraph mentions, or close to but not the main idea of a paragraph.
+For each heading give "text" and "paragraph": the letter of its paragraph (A for the first paragraph), or "" for an extra heading. For every heading that has a paragraph also give "evidence": ONE sentence copied EXACTLY, word for word, from that paragraph that carries its main idea, ${pairsNote} (the question text is the heading), and "why_vi": one or two Vietnamese sentences on why the heading fits the whole paragraph and why the most tempting other heading does not.
+${tail}
+Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "headings": [{"text", "paragraph", "evidence", "pairs", "why_vi"}]}`;
+      if (f === 'summary') return common + `This set practises Summary completion with words from the passage.
+"summary": {"title": a short title, "text": a summary of one part of the passage, 90-140 words, with exactly 5 gaps written as [1], [2], [3], [4], [5] in order, "limit": 2, "gaps": [...]}. Instructions to the candidate: choose NO MORE THAN TWO WORDS from the passage for each answer. Paraphrase the passage in the summary around each gap; do not copy the evidence sentence. Each answer must fit the gap grammatically exactly as it is written in the passage.
+Each gap: {"n": 1-5, "answer": one or two words copied exactly from the evidence sentence, "alts": other acceptable answers also copied from the evidence sentence (usually []), "evidence": ONE sentence copied EXACTLY, word for word, from the passage that contains the answer, ${pairsNote} (the question text is the summary sentence around the gap), "why_vi": one or two Vietnamese sentences on how the summary paraphrases the passage}.
+${tail}
+Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "summary": {"title", "text", "limit", "gaps": [{"n", "answer", "alts", "evidence", "pairs", "why_vi"}]}}`;
+      if (f === 'mcq') return common + `This set practises Multiple choice on details.
+"mcq": exactly 4 questions in passage order about specific information, opinions or claims in the passage (not the main idea of the whole text), each with "options": 4 strings and exactly one correct ("answer": 0-3). The correct option paraphrases the passage instead of copying its words; each wrong option mentions words or ideas from the passage but does not answer the question.
+For every question give "evidence": ONE sentence copied EXACTLY, word for word, from the passage that proves the answer, ${pairsNote} (the question text is the question plus the correct option), and "why_vi": one or two Vietnamese sentences on why the answer is right and why the most tempting wrong option is wrong.
+${tail}
+Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "mcq": [{"q", "options": [4 strings], "answer", "evidence", "pairs", "why_vi"}]}`;
+      return common + `"tfng": exactly 5 True/False/Not Given statements in passage order, with at least one TRUE, one FALSE and one NOT GIVEN. Paraphrase every statement: use synonyms or a different structure instead of the passage's key words. A FALSE statement must contradict the passage; a NOT GIVEN statement must be about something the passage mentions without giving that information.
 "matching": exactly 3 items of the type "Which paragraph contains ...?" (for example "a reference to an unexpected result", "an example of ..."), each answered by a different paragraph.
 For every tfng and matching item give "evidence": ONE sentence copied EXACTLY, word for word, from the passage (for NOT GIVEN: the sentence that discusses the same topic), and "pairs": 1-3 pairs [words in the statement, the matching words in the evidence sentence] that show the paraphrase, both copied exactly from their texts. For matching items also give "paragraph": the letter (A for the first paragraph, B for the second...).
 "why_vi": one or two Vietnamese sentences explaining the answer (for NOT GIVEN say what information is missing).
-${Array.isArray(topics) && topics.length ? 'Base the passage(s) on these IELTS topics, one per passage: ' + JSON.stringify(topics) + '.' : ''}${avoidLine(avoid)}
-Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "tfng": [{"statement", "answer": "TRUE" | "FALSE" | "NOT GIVEN", "evidence", "pairs", "why_vi"}], "matching": [{"statement", "paragraph", "evidence", "pairs", "why_vi"}]}`,
-    validate: out => {
-      const items = arr(out).map(it => Core.ieltsRFromAI(it)).filter(Boolean);
+${tail}
+Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "tfng": [{"statement", "answer": "TRUE" | "FALSE" | "NOT GIVEN", "evidence", "pairs", "why_vi"}], "matching": [{"statement", "paragraph", "evidence", "pairs", "why_vi"}]}`;
+    },
+    validate: (out, input) => {
+      const f = Core.ieltsRFocusOk(input && input.type);
+      // Bài theo dạng mang "type" để kho lấy đúng dạng; bài thường không có
+      const items = arr(out).map(it => Core.ieltsRFromAI(it, f)).filter(Boolean).map(x => (f ? Object.assign(x, { type: f }) : x));
       need(items.length, 'Không có bài đọc hợp lệ (câu chứng cứ không khớp bài)');
       return items;
     },
@@ -1225,10 +1249,14 @@ Return a JSON object: {"items": [{"i": 0, "ok": true, "note_vi": "...", "better"
     },
   },
   // ----- IELTS: chấm Writing (Task 1/Task 2) và Speaking (Part 1/2/3) theo 4 tiêu chí, band nguyên 0–9 cho từng tiêu chí -----
+  // Đợt 6c: level = { band } là band gần nhất của kỹ năng (Core.ieltsCoachLevel). Chỉ đổi mức của lời khuyên, câu nâng cấp và bài
+  // viết lại (nhắm band + 0.5 đến + 1); cách cho band giữ nguyên để các lần còn so được với nhau. Không có level thì như trước.
   grade_ielts_writing: {
     tier: 'strong',
-    prompt: ({ task, type, prompt, charts, dataNote, answer, minutes, recurring }) => {
+    prompt: ({ task, type, prompt, charts, dataNote, answer, minutes, recurring, level }) => {
       const t = Core.IELTS_W_TASKS[Number(task) === 1 ? 1 : 2];
+      const aim = Core.ieltsAim(level);
+      const bt = Core.ieltsBandText;
       const ty = Core.ieltsWType(task, type);
       const nWords = Core.countWords(answer);
       const isT1 = Number(task) === 1;
@@ -1240,7 +1268,7 @@ Return a JSON object: {"items": [{"i": 0, "ok": true, "note_vi": "...", "better"
             : 'You cannot see the visual (it is in a book). Judge Task Achievement only on whether the response has a clear overview, selects key features and makes comparisons in a way consistent with the prompt; do not invent data errors, and say in criteria_vi.ta that this band is approximate.')
         : '';
       return `${HEAD}
-You are an experienced IELTS Academic Writing examiner and a supportive tutor for a Vietnamese learner who is aiming for band 7.0 or higher.
+You are an experienced IELTS Academic Writing examiner and a supportive tutor for a Vietnamese learner ${aim ? 'whose recent Writing band is about ' + bt(aim.band) + ' (final goal: band 7.0 or higher; next step: band ' + bt(aim.lo) + '-' + bt(aim.hi) + ')' : 'who is aiming for band 7.0 or higher'}.
 Task: IELTS Academic Writing ${t.label}${ty ? ' (' + ty.label + ')' : ''}. At least ${t.minWords} words, about ${t.minutes} minutes.
 Prompt:
 """${String(prompt || '').slice(0, 3000)}"""
@@ -1254,6 +1282,7 @@ Rate each criterion with a WHOLE band from 0 to 9, using the public IELTS Writin
 - Lexical Resource: band 8 uses a wide resource fluently and flexibly to convey precise meanings, with skilful use of uncommon and/or idiomatic items when appropriate despite occasional inaccuracies, and occasional spelling or word-formation errors with minimal impact; band 7 has sufficient resource for some flexibility and precision, some ability to use less common and/or idiomatic items, and awareness of style and collocation though inappropriacies occur, with only a few spelling or word-formation errors that do not detract; band 6 is generally adequate and appropriate, meaning is generally clear despite a restricted range or imprecise word choice, and spelling or word-formation errors do not impede communication; band 5 is limited but minimally adequate, with simplification or repetition, frequent lapses in appropriacy and noticeable spelling or word-formation errors that may cause difficulty. Memorised or formulaic chunks used inappropriately, or language copied from the prompt, count against this criterion.
 - Grammatical Range and Accuracy: band 8 uses a wide range of structures flexibly and accurately, the majority of sentences are error-free and punctuation is well managed (occasional non-systematic errors); band 7 uses a variety of complex structures with some flexibility and accuracy, grammar and punctuation are generally well controlled and error-free sentences are frequent, with a few errors that do not impede communication; band 6 mixes simple and complex sentence forms with limited flexibility, complex structures are less accurate than simple ones, and grammar or punctuation errors rarely impede communication; band 5 has a limited, rather repetitive range, complex sentences are attempted but tend to be faulty, and errors may be frequent and cause some difficulty.
 Band 9 is fully natural with only rare minor slips. ${FAIR_RATING}
+${aim ? 'The learner\'s recent band is given only to pitch your advice. Rate the four bands strictly from the descriptors as if you did not know it, so ratings stay comparable over time. Pitch next_band, upgrades and the rewrite at band ' + bt(aim.hi) + ': changes this learner can make in the next essay, not a band-9 version.' : ''}
 Return a JSON object:
 {"bands": {"ta": whole number 0-9, "cc": whole number 0-9, "lr": whole number 0-9, "gra": whole number 0-9},
  "criteria_vi": {"ta": 2-3 Vietnamese sentences: what the response does and what it needs for the next band, "cc": same, "lr": same, "gra": same},
@@ -1262,9 +1291,9 @@ Return a JSON object:
  "issues": [{"quote": text copied exactly from the response, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"collocation"|"spelling"|"punctuation"|"cohesion"|"task", "grammar_topic": short English grammar topic such as "articles", "relative clauses", "subject-verb agreement", "comma splice", or "" if not grammar}] (most important first, max 12),
  "must_fix": [{"sentence": the full sentence copied exactly from the response, "quote": the wrong words copied exactly from that sentence (2-6 words), "fix": the corrected replacement for exactly that quote, "cat": one of "article"|"plural"|"verb_form"|"word_form"|"comma_splice"|"preposition"|"collocation"|"word_choice"|"sentence_structure"|"spelling"|"punctuation"|"other", "severity": 3 if the error obscures meaning, 2 if it is a clear error an examiner penalises, 1 if it is small, "why_vi": short Vietnamese explanation of the rule}] (the 5 most important DEFINITE errors, at most one per sentence: meaning-obscuring errors first, then the learner's repeated mistake types, then the rest; max 5; never style preferences),
  "next_band": {"ta": ONE concrete Vietnamese action for the next band that points to a specific place in the response (for example "Đoạn thân bài 2 chưa có ví dụ: thêm một ví dụ cụ thể ngay sau câu chủ đề"), "cc": same for Coherence and Cohesion, "lr": same for Lexical Resource, "gra": same for Grammatical Range and Accuracy},
- "upgrades": [{"from": phrase from the response, "to": a more precise or less common alternative that fits, "why_vi": short Vietnamese note}] (max 8),
+ "upgrades": [{"from": phrase from the response, "to": ${aim ? 'a more precise alternative a band ' + bt(aim.hi) + ' writer would use (not a rare word)' : 'a more precise or less common alternative that fits'}, "why_vi": short Vietnamese note}] (max 8),
  "collocations": [{"phrase": a useful collocation or academic phrase for this topic or task type, "meaning_vi": Vietnamese meaning, "example": one English sentence using it}] (max 8),
- "improved": the whole response rewritten at band 7.5-8, keeping the learner's ideas, paragraph plan and roughly the same length,
+ "improved": the whole response rewritten at band ${aim ? bt(aim.hi) + ' (the learner\'s next step, not band 9), fixing the errors and raising vocabulary and grammar only as far as that band needs' : '7.5-8'}, keeping the learner's ideas, paragraph plan and roughly the same length,
  "tips_vi": [3 concrete Vietnamese tips for the next ${t.label}],
  "recurring": [short English labels of mistake types found, e.g. "articles", "comma splice", "word form"]}`;
     },
@@ -1291,6 +1320,7 @@ Return a JSON object:
         tips_vi: arr(out.tips_vi).filter(isStr).slice(0, 5),
         recurring: arr(out.recurring).filter(isStr).map(x => x.trim()).slice(0, 10),
         words: Core.countWords(input && input.answer),
+        aim: Core.ieltsAim(input && input.level),
         // Đợt 2: chấm theo tầng
         must_fix: arr(out.must_fix).filter(x => x && isStr(x.quote) && typeof x.fix === 'string').slice(0, 5).map(x => ({
           sentence: isStr(x.sentence) ? x.sentence.trim() : '', quote: x.quote.trim(), fix: x.fix.trim(),
@@ -1309,8 +1339,11 @@ Return a JSON object:
   grade_ielts_speaking: {
     tier: 'strong',
     audio: true,   // server gắn bản ghi đã lưu (audioFiles) để Gemini nghe giọng khi chấm
-    prompt: ({ part, cue, parts, recurring, audioFiles }) => {
+    prompt: ({ part, cue, parts, recurring, audioFiles, level }) => {
       const P = Core.IELTS_S_PARTS[Number(part)] || Core.IELTS_S_PARTS[1];
+      const aim = Core.ieltsAim(level);
+      const bt = Core.ieltsBandText;
+      const aimBand = aim ? bt(aim.hi) : '7.5-8';
       const tep = (Array.isArray(audioFiles) ? audioFiles : []).map(safeAudioFile);
       const nghe = tep.some(Boolean);
       const amThanh = i => (nghe ? (tep[i] ? ` Audio file: "${tep[i]}".` : ' (No recording for this answer: judge it from the transcript only.)') : '');
@@ -1325,7 +1358,7 @@ Return a JSON object:
           ? 'In Part 3 a strong answer gives a clear opinion, explains it, gives an example and may compare or consider other views, in 4-6 sentences.'
           : 'In Part 1 a strong answer is 2-4 natural sentences: a direct answer plus a reason, detail or example.';
       return `${nghe ? AUDIO_HEAD : HEAD}
-You are an experienced IELTS Speaking examiner and a supportive tutor for a Vietnamese learner who is aiming for band 7.0 or higher.${nghe ? '\n' + NGHE_GIONG : '\nYou only get a machine transcript; it may contain recognition errors. A word that looks misrecognised may hint at unclear pronunciation: mention such cases carefully as possible pronunciation issues, and rate Pronunciation conservatively from the transcript.'}
+You are an experienced IELTS Speaking examiner and a supportive tutor for a Vietnamese learner ${aim ? 'whose recent Speaking band is about ' + bt(aim.band) + ' (final goal: band 7.0 or higher; next step: band ' + bt(aim.lo) + '-' + bt(aim.hi) + ')' : 'who is aiming for band 7.0 or higher'}.${nghe ? '\n' + NGHE_GIONG : '\nYou only get a machine transcript; it may contain recognition errors. A word that looks misrecognised may hint at unclear pronunciation: mention such cases carefully as possible pronunciation issues, and rate Pronunciation conservatively from the transcript.'}
 This is IELTS Speaking ${P.label}: ${P.desc}. ${huong}
 ${Number(part) === 2 && cue ? 'Cue card: """' + String(cue.title || '') + '\nYou should say:\n' + (cue.points || []).map(x => '- ' + x).join('\n') + (cue.explain ? '\n' + cue.explain : '') + '"""' : ''}
 ${(parts || []).map((p, i) => `Answer ${i + 1}. Question: """${String(p.question || '').slice(0, 600)}""" Time limit: ${Number(p.seconds) || P.seconds} seconds.${amThanh(i)} Transcript: """${String(p.transcript || '').slice(0, 4000) || '(no speech recognized)'}"""` + soLieu(p)).join('\n')}
@@ -1336,15 +1369,16 @@ Rate the whole performance on the four IELTS Speaking criteria with WHOLE bands 
 - Grammatical Range and Accuracy: band 8 uses a wide range of structures flexibly, the majority of sentences are error-free, with occasional inappropriacies and non-systematic errors; band 7 uses a range of structures flexibly, error-free sentences are frequent, and simple and complex sentences are used effectively despite some errors and a few basic errors that persist; band 6 uses a mix of short and complex forms with limited flexibility, with frequent errors in complex structures that rarely impede communication; band 5 controls basic forms fairly well, attempts complex structures that are limited in range and nearly always contain errors.
 - Pronunciation: band 8 uses a wide range of features to convey precise and subtle meaning, sustains appropriate rhythm and flexible stress and intonation across long utterances despite occasional lapses, is easily understood throughout and the accent has minimal effect; band 7 shows all positive features of band 6 and some, but not all, of band 8; band 6 uses a range of features with variable control, chunking is generally appropriate but rhythm may suffer from lack of stress-timing or a rapid rate, some effective intonation and stress is not sustained, and mispronounced words or phonemes cause only occasional lack of clarity while the speaker is generally understood without much effort; band 5 shows all positive features of band 4 and some, but not all, of band 6.
 ${FAIR_RATING}
+${aim ? 'The learner\'s recent band is given only to pitch your advice. Rate the four bands strictly from the descriptors as if you did not know it, so ratings stay comparable over time. Pitch better answers, the upgrade and tips at band ' + bt(aim.hi) + ': language this learner can use in the next session, not band 9.' : ''}
 Return a JSON object:
 {${nghe ? '"heard": true or false (false only if you could not open or hear the audio files), ' : ''}"bands": {"fc": whole number 0-9, "lr": whole number 0-9, "gra": whole number 0-9, "p": whole number 0-9},
  "criteria_vi": {"fc": 2-3 Vietnamese sentences: what the learner does and what is needed for the next band, "lr": same, "gra": same, "p": same},
  "summary_vi": 2-3 Vietnamese sentences,
- "parts": [{"comment_vi": 1-2 Vietnamese sentences about this answer, "extend_vi": one Vietnamese sentence on how to develop this answer further, "better_answer": a natural band 7.5-8 spoken answer built from the learner's OWN ideas (${Number(part) === 2 ? 'about 200-250 words' : Number(part) === 3 ? '4-6 sentences' : '3-4 sentences'})${nghe ? ', "delivery": [{"t": seconds into this answer\'s recording or null, "type": "pronunciation"|"intonation"|"stress"|"fluency", "note_vi": what you heard and how to fix it}] (max 6, most important first)' : ''}}] (exactly one entry per answer, same order),
+ "parts": [{"comment_vi": 1-2 Vietnamese sentences about this answer, "extend_vi": one Vietnamese sentence on how to develop this answer further, "better_answer": a natural band ${aimBand} spoken answer built from the learner's OWN ideas (${Number(part) === 2 ? 'about 200-250 words' : Number(part) === 3 ? '4-6 sentences' : '3-4 sentences'})${nghe ? ', "delivery": [{"t": seconds into this answer\'s recording or null, "type": "pronunciation"|"intonation"|"stress"|"fluency", "note_vi": what you heard and how to fix it}] (max 6, most important first)' : ''}}] (exactly one entry per answer, same order),
  "issues": [{"quote": text from the transcript, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"collocation"|"pronunciation"}] (max 10),
  "upgrades": [{"from": phrase the learner said, "to": a more natural or precise alternative the learner can use safely (not a rare idiom)}] (max 8),
  "must_fix": [{"answer": the answer number (1-based) the error is in, "quote": the wrong words copied exactly from that answer's transcript (2-6 words), "fix": the corrected replacement for exactly that quote, "cat": one of "article"|"plural"|"verb_form"|"word_form"|"preposition"|"collocation"|"word_choice"|"sentence_structure"|"other", "severity": 3 if the error obscures meaning, 2 if it is a clear error an examiner penalises, 1 if it is small, "why_vi": short Vietnamese explanation of the rule}] (the 3 errors the learner should fix FIRST: meaning-obscuring errors, then the learner's repeated mistake types, then other clear grammar or word errors; max 3, at most one per sentence; never pronunciation, fillers, self-corrections, natural spoken short forms or likely transcription slips; an answer with no clear errors gives fewer items),
- "upgrade": {"answer": the answer number (1-based), "from": one full sentence copied from that answer's transcript, "to": the same idea said the way a band 7.5-8 speaker would say it, keeping the learner's meaning, "why_vi": one Vietnamese sentence on what changed and why it raises the band} (exactly one: the single change that would help the band most),
+ "upgrade": {"answer": the answer number (1-based), "from": one full sentence copied from that answer's transcript, "to": the same idea said the way a band ${aimBand} speaker would say it, keeping the learner's meaning, "why_vi": one Vietnamese sentence on what changed and why it raises the band} (exactly one: the single change that would help the band most),
  "vocab": [{"phrase": a topic word or collocation useful for this question (no idioms), "meaning_vi": Vietnamese meaning, "example": one spoken English sentence}] (max 8),
  "fluency_vi": [2-3 Vietnamese notes on pace, pauses and fillers${nghe ? ' based on what you heard and the measurements' : ' based on the measurements'}],
  "tips_vi": [3 concrete Vietnamese tips],
@@ -1370,6 +1404,7 @@ Return a JSON object:
       return {
         bands, band: Core.ieltsCriteriaBand(bands, Core.IELTS_S_CRITERIA), criteria_vi,
         ngheGiong: nghe && out.heard !== false,
+        aim: Core.ieltsAim(input && input.level),
         summary_vi: out.summary_vi.trim(),
         parts: parts.map(p => ({
           comment_vi: p && isStr(p.comment_vi) ? p.comment_vi.trim() : '',

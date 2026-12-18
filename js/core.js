@@ -1957,8 +1957,32 @@
   }
   const IELTS_R_TFNG = { 'true': 'T', 't': 'T', 'false': 'F', 'f': 'F', 'not given': 'NG', 'ng': 'NG', 'notgiven': 'NG' };
   const IELTS_R_TFNG_LABEL = { T: 'True', F: 'False', NG: 'Not Given' };
-  // Kiểm và đổi bài AI soạn sang dạng lưu; câu nào không tìm được chứng cứ đúng trong bài thì bỏ (không đoán)
-  function ieltsRFromAI(raw) {
+  // Đợt 6c: bài luyện theo một dạng câu (focus). Mã trùng mã dạng câu Reading trong IELTS_TYPES để nối với điểm yếu;
+  // Summary completion ở đây là điền từ lấy trong bài (dạng "summary" của đề gồm cả note/table/flow-chart completion).
+  const IELTS_R_FOCUS = {
+    headings: { label: 'Matching headings', min: 4 },
+    summary: { label: 'Summary completion', min: 4 },
+    mcq: { label: 'Multiple choice', min: 3 },
+  };
+  const IELTS_R_HUNT_LABEL = { tfng: 'True/False/Not Given', match: 'Đoạn nào chứa thông tin', heading: 'Matching headings', summary: 'Summary completion', mcq: 'Multiple choice' };
+  const IELTS_R_ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
+  function ieltsRFocusOk(f) { return Object.prototype.hasOwnProperty.call(IELTS_R_FOCUS, f) ? f : ''; }
+  // Xáo cố định theo chữ (AI hay xếp tiêu đề theo thứ tự đoạn; xáo theo băm để thứ tự không lộ đáp án và test lặp lại được)
+  function rHashSort(list, key) {
+    const h = x => { let v = 2166136261; const t = String(key(x)); for (let i = 0; i < t.length; i++) { v ^= t.charCodeAt(i); v = Math.imul(v, 16777619) >>> 0; } return v; };
+    return list.map(x => [h(x), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+  }
+  // Điền từ: đúng khi khớp đáp án (hoặc đáp án khác AI ghi, cũng lấy trong bài) sau khi bỏ hoa/thường, dấu câu; quá số từ là sai như phòng thi
+  function ieltsRGapOk(given, h) {
+    const g = rNorm(given);
+    if (!g || !h) return false;
+    if (g.split(' ').length > (Number(h.limit) || 2)) return false;
+    return [h.ans].concat(h.alts || []).some(a => rNorm(a) === g);
+  }
+  // Kiểm và đổi bài AI soạn sang dạng lưu; câu nào không tìm được chứng cứ đúng trong bài thì bỏ (không đoán).
+  // focus (Đợt 6c): '' là bài thường (T/F/NG + đoạn nào); headings/summary/mcq là bài luyện riêng dạng đó.
+  function ieltsRFromAI(raw, focus) {
+    const fx = ieltsRFocusOk(focus);
     const r = raw && typeof raw === 'object' ? raw : {};
     const str = x => (typeof x === 'string' ? x.trim() : '');
     const paras = (Array.isArray(r.paragraphs) ? r.paragraphs : []).map(str)
@@ -1997,8 +2021,70 @@
       if (!q || pi < 0 || !ev.length || ev.some(j => paraOf[j] !== pi)) return;
       hunt.push({ id: 'm' + (i + 1), type: 'match', q, ans: letter, ev, pairs: pairsOf(x.pairs, q, ev), why: str(x.why_vi) });
     });
+    const base = { title: str(r.title) || 'Bài đọc', topic: str(r.topic) || str(r.title), paras, words, gist };
+    if (fx === 'headings') {
+      // Mỗi đoạn một tiêu đề (chứng cứ = câu mang ý chính, phải nằm trong đúng đoạn) + 2–3 tiêu đề nhiễu
+      const list = [], qs = [];
+      (Array.isArray(r.headings) ? r.headings : []).forEach(x => {
+        const text = str(x && (x.text || x.heading));
+        if (!text || text.split(/\s+/).length > 14 || list.some(y => rNorm(y.text) === rNorm(text))) return;
+        const letter = str(x && x.paragraph).toUpperCase().replace(/[^A-H]/g, '').slice(0, 1);
+        const pi = letter ? paras.findIndex(p => p.l === letter) : -1;
+        const item = { text };
+        list.push(item);
+        if (pi < 0 || qs.some(q => q.pi === pi)) return;
+        const ev = ieltsRFindSents(sents, x.evidence);
+        if (!ev.length || ev.some(j => paraOf[j] !== pi)) return;
+        qs.push({ pi, item, ev, pairs: pairsOf(x.pairs, text, ev), why: str(x.why_vi) });
+      });
+      if (qs.length < IELTS_R_FOCUS.headings.min || list.length < qs.length + 2 || list.length > IELTS_R_ROMAN.length) return null;
+      const headings = rHashSort(list, x => x.text).map((x, i) => Object.assign(x, { id: IELTS_R_ROMAN[i] }));
+      const hunt = qs.sort((a, b) => a.pi - b.pi).map(q => ({ id: 'h' + paras[q.pi].l, type: 'heading', q: 'Đoạn ' + paras[q.pi].l, para: paras[q.pi].l, ans: q.item.id, ev: q.ev, pairs: q.pairs, why: q.why }));
+      if (gist.length < 3) return null;
+      return Object.assign(base, { focus: fx, headings: headings.map(x => ({ id: x.id, text: x.text })), hunt });
+    }
+    if (fx === 'summary') {
+      // Đoạn tóm tắt có chỗ trống [1], [2]…; đáp án chép đúng từ câu chứng cứ, không quá limit từ
+      const sm = r.summary && typeof r.summary === 'object' ? r.summary : {};
+      const text = str(sm.text);
+      const limit = [1, 2, 3].includes(Number(sm.limit)) ? Number(sm.limit) : 2;
+      const sumSents = ieltsRSplit(text);
+      const hunt = [];
+      (Array.isArray(sm.gaps) ? sm.gaps : []).forEach(x => {
+        const n = Number(x && x.n);
+        const mark = '[' + n + ']';
+        const ans = str(x && x.answer);
+        if (!Number.isInteger(n) || n < 1 || text.split(mark).length !== 2 || !ans || ans.split(/\s+/).length > limit) return;
+        const ev = ieltsRFindSents(sents, x.evidence);
+        if (!ev.length || !ev.some(i => (' ' + rNorm(sents[i]) + ' ').includes(' ' + rNorm(ans) + ' '))) return;
+        const sq = sumSents.find(t => t.includes(mark)) || text;
+        const q = sq.replace(mark, '____').replace(/\[\d+\]/g, '…');
+        const alts = (Array.isArray(x.alts) ? x.alts : []).map(str).filter(a => a && a.split(/\s+/).length <= limit && rNorm(a) !== rNorm(ans) && ev.some(i => (' ' + rNorm(sents[i]) + ' ').includes(' ' + rNorm(a) + ' '))).slice(0, 3);
+        hunt.push({ id: 's' + n, type: 'summary', n, q, ans, alts, limit, ev, pairs: pairsOf(x.pairs, q, ev), why: str(x.why_vi) });
+      });
+      hunt.sort((a, b) => a.n - b.n);
+      if (gist.length < 3 || hunt.length < IELTS_R_FOCUS.summary.min) return null;
+      // Chỗ trống bị loại thì hiện đáp án luôn trong đoạn tóm tắt (không để trống mà không hỏi)
+      let shown = text;
+      (Array.isArray(sm.gaps) ? sm.gaps : []).forEach(x => { const n = Number(x && x.n); if (!hunt.some(h => h.n === n) && str(x && x.answer)) shown = shown.replace('[' + n + ']', str(x.answer)); });
+      if (/\[\d+\]/.test(shown.replace(/\[(\d+)\]/g, (m, d) => (hunt.some(h => h.n === Number(d)) ? '' : m)))) return null;
+      return Object.assign(base, { focus: fx, summary: { title: str(sm.title), text: shown, limit }, hunt });
+    }
+    if (fx === 'mcq') {
+      const hunt = [];
+      (Array.isArray(r.mcq) ? r.mcq : []).forEach((x, i) => {
+        const q = str(x && (x.q || x.question));
+        const opts = (Array.isArray(x && x.options) ? x.options : []).map(str).filter(Boolean);
+        const a = Number(x && x.answer);
+        const ev = ieltsRFindSents(sents, x && x.evidence);
+        if (!q || opts.length !== 4 || new Set(opts.map(rNorm)).size !== 4 || !Number.isInteger(a) || a < 0 || a > 3 || !ev.length) return;
+        hunt.push({ id: 'c' + (i + 1), type: 'mcq', q, opts, ans: 'ABCD'[a], ev, pairs: pairsOf(x.pairs, q + ' ' + opts[a], ev), why: str(x.why_vi) });
+      });
+      if (gist.length < 3 || hunt.length < IELTS_R_FOCUS.mcq.min) return null;
+      return Object.assign(base, { focus: fx, hunt });
+    }
     if (gist.length < 3 || hunt.filter(h => h.type === 'tfng').length < 3 || hunt.length < 5) return null;
-    return { title: str(r.title) || 'Bài đọc', topic: str(r.topic) || str(r.title), paras, words, gist, hunt };
+    return Object.assign(base, { hunt });
   }
   function ieltsRSents(set) {
     const out = [];
@@ -2013,6 +2099,8 @@
     const si = pick === null || pick === undefined || pick === '' ? -1 : Number(pick);
     const sents = ieltsRSents(set);
     const loc = Number.isInteger(si) && h.ev.includes(si);
+    if (h.type === 'summary') { const g = String(given || '').replace(/\s+/g, ' ').trim(); return { loc, ok: ieltsRGapOk(g, h), given: g }; }
+    if (h.type === 'heading') { const g = String(given || '').toLowerCase().trim(); return { loc, ok: g === h.ans, given: g }; }
     const g = h.type === 'match' ? (sents[si] ? sents[si].l : String(given || '').toUpperCase()) : String(given || '').toUpperCase();
     return { loc, ok: g === h.ans, given: g };
   }
@@ -2060,7 +2148,7 @@
     const g = items.filter(x => x.kind === 'g'), h = items.filter(x => x.kind === 'h');
     const readSec = Math.max(0, Math.round(Number(o.readSec) || 0));
     const rec = {
-      id: String(o.id || ('rr' + t.toString(36))), t, day: k, set: o.set, title: set.title, words: set.words, readSec,
+      id: String(o.id || ('rr' + t.toString(36))), t, day: k, set: o.set, title: set.title, words: set.words, readSec, focus: set.focus || '',
       wpm: ieltsRWpm(set.words, readSec),
       gist: { ok: g.filter(x => x.ok).length, total: g.length },
       hunt: { loc: h.filter(x => x.loc).length, ok: h.filter(x => x.ok).length, total: h.length, sec: h.length ? Math.round(h.reduce((a, x) => a + x.sec, 0) / h.length) : null },
@@ -2084,7 +2172,7 @@
       if (!item) return;
       out.push({
         key, kind, setId, qid, item, srs, reason,
-        title: (kind === 'g' ? 'Ý chính' : item.type === 'tfng' ? 'True/False/Not Given' : 'Đoạn nào') + ' · ' + set.title,
+        title: (kind === 'g' ? 'Ý chính' : item.type === 'match' ? 'Đoạn nào' : IELTS_R_HUNT_LABEL[item.type] || item.type) + ' · ' + set.title,
         sub: item.q, href: '#/ielts/doc/on',
       });
     });
@@ -2106,7 +2194,7 @@
     const avg = xs => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
     const pct = (a, b) => (b ? Math.round((a * 100) / b) : null);
     const sum = f => last.reduce((a, r) => a + f(r), 0);
-    const byType = { tfng: { n: 0, ok: 0, loc: 0 }, match: { n: 0, ok: 0, loc: 0 } };
+    const byType = { tfng: { n: 0, ok: 0, loc: 0 }, match: { n: 0, ok: 0, loc: 0 }, heading: { n: 0, ok: 0, loc: 0 }, summary: { n: 0, ok: 0, loc: 0 }, mcq: { n: 0, ok: 0, loc: 0 } };
     const ng = { n: 0, wrong: 0, asF: 0, asT: 0 };
     st.rRuns.slice(-10).forEach(r => (r.items || []).forEach(x => {
       if (x.kind !== 'h' || !byType[x.type]) return;
@@ -2123,6 +2211,20 @@
       sec: avg(last.map(r => r.hunt.sec).filter(x => Number.isFinite(x))),
       byType, ng,
     };
+  }
+
+  // Đợt 6c: dạng bài luyện đọc theo lộ trình sau thi thử. Điểm yếu Reading của lộ trình đang chạy là Matching headings,
+  // Summary completion hoặc Multiple choice thì Luyện đọc ra bài riêng dạng đó; hai dạng thì dạng nào ít lượt hơn từ lúc áp dụng.
+  function ieltsRFocusPlan(ielts, today) {
+    const st = normalizeIelts(ielts);
+    const now = ieltsRoadmapNow(st, today);
+    if (!now || !now.active) return null;
+    const types = now.rm.items.filter(w => w.skill === 'reading' && w.kind === 'type' && ieltsRFocusOk(w.key)).map(w => w.key);
+    if (!types.length) return null;
+    const runs = st.rRuns.filter(r => r.day >= now.rm.start);
+    const cnt = f => runs.filter(r => r.focus === f).length;
+    const focus = types.slice().sort((a, b) => cnt(a) - cnt(b))[0];
+    return { focus, label: IELTS_R_FOCUS[focus].label, types, rmId: now.rm.id };
   }
 
   // ---------- Đợt 5b: Thi thử 4 kỹ năng ----------
@@ -2482,6 +2584,23 @@
     });
     return out;
   }
+  // Đợt 6c: mức nhắm khi chấm Writing, Speaking. Band hiện tại tính như cột "Gần nhất" ở trang Tiến độ (trung bình 3 band gần
+  // nhất trước bài đang chấm, làm tròn 0.5); lời khuyên nhắm band hiện tại + 0.5 đến + 1. Chưa có band nào thì không đoán.
+  function ieltsCoachLevel(ielts, skill, beforeT) {
+    if (skill !== 'writing' && skill !== 'speaking') return null;
+    const lim = Number(beforeT) || Infinity;
+    const pts = ieltsBandHistory(ielts)[skill].filter(p => Number(p.t) < lim);
+    if (!pts.length) return null;
+    const last3 = pts.slice(-3).map(p => p.band);
+    return ieltsAim({ band: Math.round((last3.reduce((a, b) => a + b, 0) / last3.length) * 2) / 2, n: last3.length });
+  }
+  // Kiểm mức nhắm (dữ liệu từ trình duyệt gửi lên server): band hợp lệ dưới 9 thì nhắm lo = band + 0.5, hi = band + 1
+  function ieltsAim(level) {
+    const b = level && typeof level === 'object' ? Number(level.band) : NaN;
+    if (!ieltsIsBand(b) || b >= 9) return null;
+    const n = Math.max(1, Math.min(3, Math.round(Number(level.n) || 1)));
+    return { band: b, lo: Math.min(9, b + 0.5), hi: Math.min(9, b + 1), n };
+  }
   // Báo cáo một tuần (thứ Hai → Chủ nhật): phút đã làm theo kế hoạch khu IELTS, số ngày đủ phần sàn.
   // Đích 960 phút/tuần (120 × 5 + 180 × 2), tối thiểu 630 (90 phút/ngày). Chỉ tính từ tuần kế hoạch nghiêm đầu tiên.
   const IELTS_WEEK_MIN = { target: 960, min: 630 };
@@ -2588,7 +2707,9 @@
       const sid = (w.skill === 'reading' ? 'r-' : 'l-') + w.key;
       if (has(L.strategies, sid)) push('Chiến thuật: ' + ieltsTypeLabel(w.skill, w.key), '#/ielts/chien-thuat/' + encodeURIComponent(sid));
       const cause = w.cause && w.cause.id;
-      if (w.skill === 'reading' && (w.key === 'tfng' || w.key === 'match-info' || cause === 'paraphrase')) push('Luyện đọc: đọc lướt + săn paraphrase', '#/ielts/doc/lam');
+      // Đợt 6c: Matching headings, Summary completion, Multiple choice có bài luyện đọc riêng dạng đó
+      if (w.skill === 'reading' && ieltsRFocusOk(w.key)) push('Luyện đọc dạng ' + IELTS_R_FOCUS[w.key].label + ' (bài AI soạn mới)', '#/ielts/doc/lam?dang=' + w.key);
+      else if (w.skill === 'reading' && (w.key === 'tfng' || w.key === 'match-info' || cause === 'paraphrase')) push('Luyện đọc: đọc lướt + săn paraphrase', '#/ielts/doc/lam');
       if (w.skill === 'listening' && (cause === 'missed' || cause === 'spelling')) push('Nghe chép, nhại theo', '#/ielts/nghe-chep');
       if (cause === 'vocab') push('Từ vựng 20 chủ đề IELTS', '#/ielts/tu-vung');
     } else if (w.skill === 'writing') {
@@ -2787,14 +2908,17 @@
       const practice = timed => add('Làm 1 ' + sec + ' có câu ' + w.label + (timed ? ', bấm ' + spec.minutes + ' phút' : ''),
         (timed ? (w.skill === 'listening' ? 'Nghe một lần, không dừng, không tua, như phòng thi. ' : 'Không tra từ, hết giờ là dừng, như phòng thi. ') : 'Chưa cần bấm giờ: làm chậm, tìm đúng chỗ chứng cứ cho từng câu. ') + where,
         href, spec.minutes + 10);
+      // Đợt 6c: dạng có bài luyện đọc riêng thì tuần 1–2 xen bài AI soạn đúng dạng với đề Cambridge
+      const df = w.skill === 'reading' ? ieltsRFocusOk(w.key) : '';
+      const doc = () => add('Luyện đọc dạng ' + IELTS_R_FOCUS[df].label + ': 1 bài AI soạn', 'Bài mới soạn riêng cho dạng này, không chép sách: đọc lướt có bấm giờ, rồi bấm câu chứng cứ cho từng câu. Làm xong web tự đánh dấu việc này.', '#/ielts/doc/lam?dang=' + df, 20, { docFocus: df });
       if (weekly) { while (tasks.length < count) practice(true); return tasks; }
       if (week === 1) {
         if (link0) add('Đọc bài ' + link0.label.replace(/^Chiến thuật: /, 'chiến thuật '), 'Đọc kỹ các bước và bẫy của dạng này trước khi làm lại câu sai.', link0.href, 15);
         if (w.mock && w.mock.wrong) add('Làm lại ' + w.mock.wrong + ' câu ' + w.label + ' đã sai trong đề thi thử', 'Câu ' + w.mock.nums.join(', ') + '. Mở đề trong sách, làm lại không xem đáp án; các câu này đã có trong hộp ôn.', '#/ielts/on', 20);
         else add('Làm lại các câu ' + w.label + ' đã sai khi luyện 4 tuần trước', 'Các câu sai đã có trong hộp ôn: mở đề trong sách, làm lại không xem đáp án.', '#/ielts/on', 20);
-        while (tasks.length < count) practice(false);
+        while (tasks.length < count) (df && tasks.length % 2 === 0 ? doc() : practice(false));
       } else if (week === 2) {
-        while (tasks.length < count) practice(false);
+        while (tasks.length < count) (df && tasks.length % 2 === 1 ? doc() : practice(false));
       } else if (week === 3) {
         practice(true);
         if (tasks.length < count) add('Ôn câu sai mới phát sinh', 'Làm lại các câu sai từ hai tuần luyện vừa rồi trong hộp ôn.', '#/ielts/on', 15);
@@ -3621,10 +3745,12 @@
       steps.push(ieStep);
       // Đợt 5a: ngày làm đề Listening (hoặc cả tuần nếu tập trung Reading) thêm 20 phút luyện đọc
       if (k >= IELTS_SENT_EPOCH && (ieSkill === 'listening' || (ieFocus && ieFocus.skill === 'reading'))) {
+        // Đợt 6c: lộ trình đang sửa Matching headings/Summary completion/Multiple choice thì bài luyện đọc ra đúng dạng đó
+        const rFocus = ieltsRFocusPlan(state.ielts, k);
         const dStep = {
           id: 'ielts_doc', kind: 'ielts_doc', group: 'ielts',
-          label: 'Luyện đọc: đọc lướt có bấm giờ + săn paraphrase',
-          detail: '', target: 1, progress: 0, xp: 35, href: '#/ielts/doc/lam', unit: 'bài', minutes: 20,
+          label: rFocus ? 'Luyện đọc dạng ' + rFocus.label + ': đọc lướt + săn câu chứng cứ' : 'Luyện đọc: đọc lướt có bấm giờ + săn paraphrase',
+          detail: '', target: 1, progress: 0, xp: 35, href: '#/ielts/doc/lam' + (rFocus ? '?dang=' + rFocus.focus : ''), unit: 'bài', minutes: 20,
         };
         dStep.detail = planStepDetail(dStep, k, c);
         steps.push(dStep);
@@ -10816,7 +10942,7 @@
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
-    ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsTypePlaces, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, ieltsRoadmapApply, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
+    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsTypePlaces, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, ieltsRoadmapApply, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,

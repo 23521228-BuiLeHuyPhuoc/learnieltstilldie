@@ -300,6 +300,7 @@ function ieltsBufType(kind, opts) {
   const t = opts && opts.type ? String(opts.type).trim() : '';
   if (kind === 'ielts_w1') return Core.IELTS_W1_AI_TYPES.includes(t) ? t : '';
   if (kind === 'ielts_w2') return Core.IELTS_W_TASKS[2].types.some(x => x.id === t) ? t : '';
+  if (kind === 'ielts_r_set') return Core.ieltsRFocusOk(t);   // Đợt 6c: bài luyện đọc riêng một dạng câu
   return '';
 }
 const normalizeParaphraseTech = opts => {
@@ -409,7 +410,7 @@ function refill(kind, opts) {
     const list = buffer.items.paraphrase_items || [];
     const ready = techId ? list.filter(it => it && it.tech === techId) : list;
     if (ready.length >= (techId ? spec.batch : Math.ceil(spec.target / 2))) return;
-  } else if ((buffer.items[kind] || []).length >= Math.ceil(spec.target / 2)) {
+  } else if ((buffer.items[kind] || []).filter(it => !(kind === 'ielts_r_set' && it && it.type)).length >= Math.ceil(spec.target / 2)) {
     return;
   }
   produce(kind, 'low', opts).catch(e => console.log('[soạn sẵn ' + kind + '] ' + e.message));
@@ -458,6 +459,8 @@ function take(kind, n, opts) {
     saveBuffer();
     if (!(opts && opts.noRefill)) refill(kind, opts);
     return picked;
+  } else if (kind === 'ielts_r_set') {
+    picked = list.filter(it => it && !it.type).slice(0, n);
   } else picked = list.slice(0, n);
   const ids = new Set(picked.map(it => it.id));
   buffer.items[kind] = list.filter(it => !ids.has(it.id));

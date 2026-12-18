@@ -91,11 +91,11 @@ t('Chọn điểm yếu: xoay vòng theo thứ tự kỹ năng, lý do bằng s�
   assert.deepStrictEqual(r.mock, { total: 7, wrong: 5, nums: [14, 15, 16, 17, 18] });
   assert.deepStrictEqual(r.prac, { total: 6, wrong: 4 });
   assert.strictEqual(r.reason, 'Sai 5/7 câu trong đề thi thử, 4/6 câu khi luyện 4 tuần trước. Nguyên nhân bạn ghi nhiều nhất: "Không nhận ra paraphrase" (4 lần).');
-  assert.deepStrictEqual(r.links.map(x => x.href), ['#/ielts/chien-thuat/r-headings', '#/ielts/doc/lam']);
+  assert.deepStrictEqual(r.links.map(x => x.href), ['#/ielts/chien-thuat/r-headings', '#/ielts/doc/lam?dang=headings']);
   // Có danh sách bài thật thì chỉ nối bài có trong danh sách
   const wk2 = C.ieltsWeaknesses(st, fm, {}, { lessons: [{ id: 'w2-tong-quan', title: 'Task 2: bố cục' }], strategies: [], errLessons: [] });
   assert.deepStrictEqual(wk2.items[0].links, [{ label: 'Bài học: Task 2: bố cục', href: '#/ielts/writing/bai-hoc/w2-tong-quan' }]);
-  assert.deepStrictEqual(wk2.items[2].links.map(x => x.href), ['#/ielts/doc/lam']);
+  assert.deepStrictEqual(wk2.items[2].links.map(x => x.href), ['#/ielts/doc/lam?dang=headings']);
 });
 
 t('Chọn điểm yếu: kỹ năng chậm mốc xét trước, một kỹ năng tối đa 2 mục; tiêu chí bằng nhau thì xét sổ lỗi', () => {
@@ -273,6 +273,37 @@ t('Nộp đúng bài Writing của việc lộ trình thì tính là xong: viế
   assert.strictEqual(C.ieltsRoadmapWritingMatch(essay, { task: 1, type: 'opinion' }), false);
   assert.strictEqual(C.ieltsRoadmapWritingMatch({ replacesW: true, href: '#/ielts/writing/lam?task=1&nguon=ai' }, { task: 1, type: 'bar' }), true);
   assert.strictEqual(C.ieltsRoadmapWritingMatch({ href: '#/ielts/writing/lam?task=2' }, { task: 2 }), false, 'việc không thay bài Writing');
+});
+
+t('Đợt 6c: điểm yếu Matching headings thì lộ trình xen bài luyện đọc đúng dạng, kế hoạch ngày ra bài dạng đó', () => {
+  const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const { st, fm } = scenarioA();
+  const d = C.ieltsRoadmapDraft(st, fm, {}, null, null, '2027-02-10');
+  // 3 điểm yếu, mỗi tuần 2 việc Reading: tuần 1 là chiến thuật + làm lại câu sai, tuần 2 là 1 đề Cambridge + 1 bài luyện đọc đúng dạng
+  const docs = d.tasks.filter(x => x.docFocus);
+  assert.deepStrictEqual(docs.map(x => [x.week, x.href, x.minutes]), [[2, '#/ielts/doc/lam?dang=headings', 20]]);
+  assert.ok(docs[0].title.startsWith('Luyện đọc dạng Matching headings'), docs[0].title);
+  // 2 điểm yếu (3 việc Reading mỗi tuần): tuần 1 thêm 1 bài luyện đọc sau 2 việc học lại, tuần 2 xen giữa 2 đề Cambridge
+  const d2 = C.ieltsRoadmapDraft(st, fm, {}, null, ['writing:cc', 'reading:headings'], '2027-02-10');
+  const rw = n => d2.tasks.filter(x => x.week === n && x.wid === 'reading:headings').map(x => (x.docFocus ? 'doc' : x.href.indexOf('#/ielts/doc') === 0 ? '?' : 'khac'));
+  assert.deepStrictEqual(rw(1), ['khac', 'khac', 'doc']);
+  assert.deepStrictEqual(rw(2), ['khac', 'doc', 'khac']);
+  assert.ok(d2.tasks.filter(x => x.week >= 3).every(x => !x.docFocus), 'tuần 3–4 luyện có giờ bằng đề thật');
+  // Chưa áp dụng lộ trình: chưa có dạng nào được đẩy
+  assert.strictEqual(C.ieltsRFocusPlan(st, '2027-02-11'), null);
+  let ie = C.ieltsRoadmapApply(st, d, '2027-02-10', at('2027-02-10'));
+  const fp = C.ieltsRFocusPlan(ie, '2027-02-11');
+  assert.deepStrictEqual([fp.focus, fp.label, fp.types], ['headings', 'Matching headings', ['headings']]);
+  // Bước luyện đọc có ở ngày làm đề Listening (bài Listening gần nhất thấp nên đề kế là Listening); bước đó ra bài Matching headings
+  ie = rec(ie, 'listening', 'Cambridge 16 Test 1 Listening', '2027-02-10', 15, Array.from({ length: 20 }, (_, i) => i + 1), [[1, 40, 'form']]).st;
+  assert.strictEqual(C.ieltsNextSkill(ie), 'listening');
+  let doc = null;
+  for (let i = 11; i <= 17 && !doc; i++) doc = C.dailyPlan('2027-02-' + i, { state: { ielts: ie }, settings }).find(x => x.id === 'ielts_doc') || null;
+  assert.ok(doc, 'có ngày có bước luyện đọc');
+  assert.strictEqual(doc.href, '#/ielts/doc/lam?dang=headings');
+  assert.ok(doc.label.startsWith('Luyện đọc dạng Matching headings'), doc.label);
+  // Hết hạn lộ trình thì thôi
+  assert.strictEqual(C.ieltsRFocusPlan(ie, '2027-04-30'), null);
 });
 
 console.log(process.exitCode ? '' : '✓ ' + pass + ' test điểm yếu và lộ trình đều qua');
