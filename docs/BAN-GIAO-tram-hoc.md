@@ -2967,11 +2967,39 @@ Commit: `6bd4d27`, `c1c6c94`, `3940be7` và các commit sau.
 **Kiểm tra.**
 - `tests/ielts-kho-de.test.js` (12 test), thêm test ở `tests/ielts.test.js`, `tests/prompts.test.js`, `tests/thi-that.test.js`.
 - Thử trên server tạm cổng 8808, bản sao `data/user`, thư mục sách thật: làm Passage 1 tới trang kết quả, AI đọc đáp án và đề Writing thật, Tủ sách, bài chiến thuật, Nghe chép, Speaking.
-- 8777 đã khởi động lại bằng mã mới lúc 19/12 rạng sáng, khi AI không có việc chạy.
+- 8777 đã khởi động lại bằng mã mới hai lần ngày 19/12 (lần cuối PID 31684), cả hai lần AI không có việc chạy.
+
+**Đề ngoài bộ Cambridge đánh số (`de.json`)** (commit `625798a`, `18ba7f1`).
+- `de.json` đặt ở gốc thư mục sách. Server đọc ở `server/cambridge.js`, tối đa 128 KB; file hỏng thì trang Thư viện báo lỗi.
+- Core xử lý:
+  - `ieltsManifestTests(books)` chỉ nhận file có thật trong lần quét, không nhận tên giống bộ Cambridge đánh số.
+  - Trả về `tests` (Listening/Reading) và `ws` (Writing/Speaking, mã riêng như `og-t1`).
+  - Đề có `secPages` để mở đúng trang Passage, `skipSecs` cho phần sách thiếu, `transcriptPage`.
+- Đã khai trong `data/user/ielts/Sach hoc IELTS va C1/de.json`:
+  - The Official Cambridge Guide to IELTS, Practice Test 1–8:
+    - Listening: audio DVD `Cam39`–`Cam70`, Test t Section s là track 38 + 4(t−1) + s. Track 1–38 nhỏ hơn 1 MB vì là bài kỹ năng.
+    - Reading: PDF thiếu trang in 255–258 nên Test 6 Passage 2 ghi "thiếu".
+    - Writing/Speaking.
+  - IELTS Trainer 2 Academic, Practice Test 3–6: Reading và Writing/Speaking. Máy chưa có audio Trainer 2.
+- Kho luyện hiện có 95 Passage Reading và 112 Part Listening. Writing/Speaking có 32 đề trong sách để luyện.
+- Trang trong `de.json` dò bằng lớp chữ và ảnh trang của bản scan.
+
+**PDF quá lớn cho AI.** File hơn 20 MB thì `server/pdf-trang.js` gọi `server/pdf_trang.py` (Python + PyMuPDF có sẵn trên máy) để cắt 4 trang quanh trang đã khai rồi mới đưa AI đọc. Không cắt được mà file hơn 45 MB thì báo rõ. Kết quả thử:
+- Official Guide Test 6 Passage 3: AI đọc đáp án khớp 14/14 câu.
+- Official Guide Test 1 Writing/Speaking: AI đọc khớp đề.
+
+**Bài mẫu trùng.**
+- Server gắn `fp` cho file giống nhau từng byte (chỉ băm file trùng kích thước, có nhớ).
+- Bài chiến thuật chỉ đưa một bản: ưu tiên chỗ khớp đúng dạng câu, rồi tới Cambridge English. Đánh dấu đã làm ở bản nào cũng tính chung.
+- Nghe chép ẩn audio trùng. Có 17 cặp trùng giữa Cambridge English và IDP; C1 Advanced giảm từ 24 xuống 12 audio.
+
+**Lỗi bản đáp án.**
+- Màn chấm liệt kê những câu AI chưa đọc được.
+- Màn chấm hiện các dòng "Lưu ý đáp án Test N Reading: ..." ghi trong file ghi chú nguồn của quyển (`ieltsKeyNotes`).
+- Đã ghi lỗi của Cam 20 Test 3 Reading: bản gõ lại thiếu câu 27, câu 28 ghi hai lần.
 
 **Còn lại** (xem `docs/viec-lam-tiep.md`):
-- Đăng ký đề Official Guide / Trainer 2.
-- Chạy thử trọn một buổi thi thử với kho đề tự nhận.
+- Chưa chạy trọn một buổi thi thử với audio phát thật trên trình duyệt.
 - Cần người học quyết:
   - Liều lượng "1 đề mỗi ngày" hay "3 Passage mỗi tuần".
   - Có cho Cambridge 15–17 vào kho luyện, chỉ giữ 18–21 cho thi thử, không (`docs/danh-sach-de-luyen-rws.md`).

@@ -53,9 +53,14 @@ Mọi mục đều theo `AGENTS.md`:
     - Server đánh dấu file trùng từng byte (`fp`, chỉ băm file trùng kích thước). Bài chiến thuật chỉ đưa một bản; đã làm ở bản nào cũng tính. Nghe chép ẩn audio trùng (C1 Advanced 24 → 12 file).
     - Màn chấm liệt kê câu AI chưa đọc được.
     - Màn chấm hiện "Lưu ý đáp án Test N Reading: ..." từ file ghi chú nguồn. Đã ghi lỗi Cam 20 Test 3 Reading: bản gõ lại thiếu câu 27, câu 28 ghi hai lần.
-- [ ] **Thi thử với kho đề tự nhận.**
+- [x] **Thi thử với kho đề tự nhận.**
   - Rà luồng `#/ielts/thi-thu`: kiểm tra (`viewFMCheck`), chọn đề Cambridge 15+, làm, chấm (AI đọc đáp án ở màn chấm), kết quả.
   - Chạy trên bản sao dữ liệu thật ở cổng thử, sửa lỗi tìm thấy, thêm test.
+  - Kết quả (19/12, Claude), thử ở cổng 8808:
+    - Trang kiểm tra trước giờ thi giờ quét thư mục trước khi hiện. Có 28 đề Listening và 28 đề Reading (Cambridge 15–21). File nghe 4 Part dài 30:54. PDF mở được.
+    - Phần Writing mở file đề Writing riêng của Test (`wsPdf`), có test trong `tests/thi-that.test.js`.
+    - Màn chấm nhận `libId` của đề, nên "Mở trang đáp án" và "AI đọc đáp án" dùng đúng file và trang đáp án.
+    - Chưa chạy trọn một buổi 2 giờ 32 phút trên trình duyệt (audio phát thật). Luồng giờ thi và nộp tự động đã có 11 test trong `tests/thi-that.test.js`.
 - [x] **Nghe chép với audio bài mẫu chính thức.**
   - Audio đề mẫu của IDP/Cambridge English trong `Tai lieu chinh chu` cũng là đề. Gợi ý làm bài mẫu ở bài chiến thuật trước khi chép, giống cách khóa audio Cambridge (`C.ieltsAudioUse`).
   - Có test.
