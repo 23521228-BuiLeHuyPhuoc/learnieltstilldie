@@ -2780,7 +2780,8 @@
     if (phases.includes('r')) run.r = Object.assign(pack(opt.r), { startAt: null, doneAt: null, auto: false, answers: {} });
     if (phases.includes('w')) {
       const src = opt.w || opt.r || null;
-      run.w = { name: ieltsRTWName(src), pdf: src ? src.pdf || '' : '', page: src ? Number(src.page) || 1 : 1, startAt: null, doneAt: null, auto: false, tab: 1, since: null, sec: { 1: 0, 2: 0 }, t1: '', t2: '' };
+      // Đợt 7: quyển có file "Test N - Writing va Speaking.pdf" thì mở đúng file đó (trang 1), không thì lật tiếp PDF Reading
+      run.w = { name: ieltsRTWName(src), pdf: src ? src.wsPdf || src.pdf || '' : '', page: src && !src.wsPdf ? Number(src.page) || 1 : 1, startAt: null, doneAt: null, auto: false, tab: 1, since: null, sec: { 1: 0, 2: 0 }, t1: '', t2: '' };
     }
     const first = run[phases[0]];
     first.startAt = now;

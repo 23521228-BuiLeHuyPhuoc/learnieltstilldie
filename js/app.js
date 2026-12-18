@@ -3717,6 +3717,13 @@
   function viewFMCheck() {
     const ie = ieltsState();
     if (ie.fmRun) { location.hash = ie.fmRun.phase === 'done' ? '#/ielts/thi-thu/cham' : '#/ielts/thi-thu/lam'; return; }
+    // Đợt 7: chưa quét thư mục đề trong lần mở web này thì quét trước, để đề Cambridge 15+ vừa đặt vào có trong danh sách
+    if (!IE_SCAN) {
+      const myHash = location.hash;
+      view.innerHTML = page(`${head('Chuẩn bị buổi thi thử', 'Đang đọc thư mục đề…', 'IELTS · Thi thử')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+      ieltsScan().catch(() => { IE_SCAN = { books: [] }; }).then(() => { if (location.hash === myHash) viewFMCheck(); });
+      return;
+    }
     const fm = C.ieltsFMOpen(ie, today());
     const phases = C.ieltsRTPhases(fm);
     if (!fm || !phases.length) { location.hash = '#/ielts/thi-thu'; return; }
@@ -3749,7 +3756,7 @@
       const picks = [
         needL ? rowHtml('Listening', Ls, selL, 'data-sel="l"', Ls.length ? Ls.length + ' đề chưa làm' : '') : '',
         needR || needW ? rowHtml('Reading', Rs, selR, 'data-sel="r"', Rs.length ? Rs.length + ' đề chưa làm' : '') : '',
-        needW ? `<div class="fm-pick"><b>Writing</b><span>${wName ? 'Task 1 + Task 2 của ' + esc(wName) + ' trong cùng quyển' : 'Task 1 + Task 2 trong sách Cambridge của bạn'}</span><small class="muted">PDF mở tiếp từ trang Reading bạn đang xem, lật tới trang Writing nếu cần</small></div>` : '',
+        needW ? `<div class="fm-pick"><b>Writing</b><span>${wName ? 'Task 1 + Task 2 của ' + esc(wName) + ' trong cùng quyển' : 'Task 1 + Task 2 trong sách Cambridge của bạn'}</span><small class="muted">${r && r.wsPdf ? 'Mở file đề Writing riêng của Test này (có hình Task 1)' : 'PDF mở tiếp từ trang Reading bạn đang xem, lật tới trang Writing nếu cần'}</small></div>` : '',
       ].join('');
       const ok = !bl.length && !chk.busy && chk.ok && chk.key === (selL + '|' + selR);
       view.innerHTML = page(`${head('Chuẩn bị buổi thi thử', 'Như thi IELTS trên máy: ' + phases.map(p => FM_RT_LABEL[p]).join(' → ') + ' liền nhau, khoảng ' + fmMinText(fmEstMin(phases)) + '. Kiểm đề và loa rồi bắt đầu.', 'IELTS · Thi thử')}

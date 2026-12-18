@@ -212,4 +212,17 @@ t('trang kết quả: band so với lần trước, mốc và đích; câu sai t
   assert.ok(rep3.skills.listening.expected > 6 && rep3.skills.listening.warn);
 });
 
+t('Đợt 7: phần Writing mở file đề Writing riêng của quyển nếu có, không thì lật tiếp PDF Reading', () => {
+  let st = withLib([lib('listening', 17, 2), lib('reading', 17, 2, { wsPdf: 'Cambridge 17/Test 2 - Writing va Speaking.pdf' })]);
+  const s = C.ieltsFMStart(st, '2027-03-07', T0);
+  const pick = C.ieltsRTPick(s.ielts);
+  const run = C.ieltsRTStart(s.ielts, { fmId: s.fm.id, l: pick.l, r: pick.r, dur: [600, 900], now: T0 }).fmRun;
+  if (run.w) {
+    assert.strictEqual(run.w.pdf, 'Cambridge 17/Test 2 - Writing va Speaking.pdf');
+    assert.strictEqual(run.w.page, 1);
+  }
+  const old = started();
+  if (old.fmRun.w) assert.strictEqual(old.fmRun.w.pdf, 'Cambridge 17/book.pdf');
+});
+
 console.log(pass + ' test thi thử như thật đạt');
