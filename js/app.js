@@ -935,8 +935,6 @@
   const breakLeft = () => (S && S.breakRun ? C.breakLeft(S.breakRun, Date.now()) : 0);
   function renderTop() {
     if (!S) return;
-    const lv = C.levelInfo(S.xp);
-    const st = C.streakNow(S.streak, today());
     const pipOpen = isPipOpen();
     let focusPill = '';
     if (S.thesisRun) {
@@ -962,8 +960,14 @@
     document.getElementById('topStats').innerHTML =
       (SPACE === 'ielts' ? gradePill : '') +
       (SPACE === 'career' ? focusPill : '') +
-      `<span class="pill" title="Chuỗi ngày học · ${st.shields} khiên tuần này">${I('flame')}<b>${st.count}</b><span class="hide-sm">ngày</span>${st.shields ? `<span class="shield-mini">${I('shield')}${st.shields}</span>` : ''}</span>` +
-      `<span class="pill" title="${S.xp} XP">${I('zap')}<span>Cấp <b>${lv.level}</b></span><span class="lvbar hide-sm"><i style="width:${lv.pct}%"></i></span></span>`;
+      (SPACE === 'ielts' ? readyPill() : '');
+  }
+  // Đếm ngược tới mốc nội bộ (sẵn sàng thi), bấm vào mở trang Tiến độ. Chuỗi ngày và cấp độ nằm trong trang Tiến độ.
+  function readyPill() {
+    const ready = C.ieltsReadyDate(SET);
+    const n = C.diffDays(today(), ready);
+    if (n < 0) return '';
+    return `<a class="pill ready-pill" href="#/tien-do" title="Mốc nội bộ ${viDate(ready)}: sẵn sàng thi IELTS">còn <b>${n}</b> ngày tới mốc</a>`;
   }
   function activeNavKey() {
     const parts = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
@@ -987,6 +991,7 @@
       return 'lo-trinh';
     }
     if (p0 === 'lich-su') return 'lich-su';
+    if (p0 === 'tien-do') return 'tien-do';
     if (p0 === 'cai-dat') return 'cai-dat';
     return 'home';
   }
@@ -1011,8 +1016,8 @@
       if (ps.totalSteps > 0) todayBadge = ps.doneSteps + '/' + ps.totalSteps;
     }
 
-    const dI = C.diffDays(k, C.ieltsExamDate(SET));
-    const ieltsGrpLabel = dI >= 0 ? ('IELTS · còn ' + dI + ' ngày') : 'IELTS';
+    const dI = C.diffDays(k, C.ieltsReadyDate(SET));
+    const ieltsGrpLabel = dI >= 0 ? ('IELTS · còn ' + dI + ' ngày tới mốc') : 'IELTS';
     const ieSt = S ? C.ieltsStats(S.ielts) : null;
     const ieRv = S ? C.ieltsReviewList(S.ielts, k).length : 0;
     const ieBadge = ieRv > 0 ? ieRv : (ieSt && ieSt.total ? String(ieSt.total) : '');
@@ -1080,6 +1085,7 @@
       ${item('#/du-an', 'du-an', 'target', 'Dự án', projBadge)}
       <div class="nav-label">Khác</div>
       ${item('#/lo-trinh', 'lo-trinh', 'flag', 'Lộ trình', rmBadge)}
+      ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
       ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
       ${item('#/cai-dat', 'cai-dat', 'settings-2', 'Cài đặt')}
       ${spaceLink('ielts')}
@@ -1090,6 +1096,7 @@
     sidebar.innerHTML = `
       <div class="nav-label">Hôm nay</div>
       ${item('#/', 'home', 'house', 'Kế hoạch IELTS', todayBadge)}
+      ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
       <div class="nav-label">${esc(ieltsGrpLabel)}</div>
       ${item('#/ielts', 'ielts', 'headphones', 'Tổng quan · Nghe và Đọc', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
       ${item('#/ielts/writing', 'ielts-w', 'pen-line', 'Writing', wsBadge('writing'), wDraft ? 'Có bài Writing đang viết dở' : '')}
@@ -1198,6 +1205,7 @@
       case 'writing': location.replace(parts[1] === 'paraphrase' ? '#/ielts/paraphrase' + (location.hash.split('?')[1] ? '?' + location.hash.split('?')[1] : '') : '#/ielts/writing'); return;
       case 'thi-thu': case 'toeic': location.replace('#/ielts'); return;
       case 'khoa-luan': return viewThesis();
+      case 'tien-do': return viewProgress();
       case 'ielts':
         if (parts[1] === 'paraphrase') return viewParaphrase(parts[2] ? decodeURIComponent(parts[2]) : '');
         if (parts[1] === 'thu-vien') return viewIeltsLibrary();
@@ -1352,7 +1360,7 @@
         </a>
       </div>
       <div class="grid cols-2 today-bottom-grid">${ieltsBossHtml(k)}
-        <div class="card card-pad"><b>Hai mục tiêu cần nhớ</b><p class="small muted">Overall 7.5 cần tổng 4 kỹ năng từ 29.0: ví dụ L 8.0 + R 8.0 + W 6.5 + S 6.5. Theo mốc ielts.org, band 8 thường cần khoảng 35/40 câu đúng, band 7 khoảng 30/40.</p><p class="small muted">${esc(ieltsBandNote)}</p></div>
+        <div class="card card-pad"><b>Hai mục tiêu cần nhớ</b><p class="small muted">Overall 7.5 cần tổng 4 kỹ năng từ 29.0: đích của bạn là L 8.0 + R 8.0 + W 7.0 + S 7.0 = 30.0, không kỹ năng nào dưới 7.0. Theo mốc ielts.org, band 8 thường cần khoảng 35/40 câu đúng, band 7 khoảng 30/40.</p><p class="small muted">${esc(ieltsBandNote)}</p></div>
       </div>
       ${reviewSectionHtml({
         items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
@@ -1688,6 +1696,7 @@
         save(true);
         gain(d.task === 2 ? 40 : 30, 'nộp bài IELTS ' + T.label);
         progress('ielts_w', 1);
+        if (Number(d.task) === 2) progress('ielts_diag_w', 1);   // bài đầu vào (chỉ có trong hai tuần khởi động)
         if (att.redoOf) progress('on_tap', 1);
         location.hash = '#/ielts/writing/bai/' + att.id;
         ieltsGrade('writing', att.id);
@@ -2009,6 +2018,7 @@
         save(true);
         gain(part === 2 ? 35 : 30, 'luyện IELTS Speaking ' + P.label);
         progress('ielts_s', 1);
+        progress('ielts_diag_s', 1);
         if (att.redoOf) progress('on_tap', 1);
         b.innerHTML = '<span class="spinner sm"></span> Đang gửi bản ghi…';
         const flags = await ieltsUploadRec(att.id, answers.map(a => a.blob));
@@ -2488,6 +2498,7 @@
       }
       S.ielts = r.ielts;
       progress('ielts', 1);
+      if (C.ieltsAttemptBand(r.attempt) !== null) progress(skill === 'reading' ? 'ielts_diag_r' : 'ielts_diag_l', 1);
       save(true);
       location.hash = '#/ielts/bai/' + encodeURIComponent(r.attempt.id);
     };
@@ -4598,7 +4609,7 @@
             <span class="badge soft qmin">${I('clock')}~${Number(q.minutes) || 0}p</span>
             <span class="badge soft hide-sm">+${q.xp} XP</span>
             ${q.done ? '' : `<a class="btn sm ${isNext ? 'primary' : ''}" href="${esc(q.href)}">Đi${I('arrow-right')}</a>`}
-            ${!q.done && !d.rerolled && q.kind !== 'motorola' ? `<button class="btn sm ghost" data-reroll="${esc(q.id)}" title="${esc(rerollHintFor(q))}">${I('shuffle')}</button>` : ''}
+            ${!q.done && !d.rerolled && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag') ? `<button class="btn sm ghost" data-reroll="${esc(q.id)}" title="${esc(rerollHintFor(q))}">${I('shuffle')}</button>` : ''}
           </div>
         </div>`;
       }).join('')
@@ -4668,6 +4679,69 @@
       renderSidebar();
       refreshToday();
     };
+  }
+
+  // ================= TIẾN ĐỘ (#/tien-do, Đợt 1c) =================
+  // Band từng kỹ năng so với bài đầu vào, mốc quý và đích; chuỗi ngày, cấp độ; 7 ngày gần nhất của hai kế hoạch.
+  function viewProgress() {
+    const k = today();
+    const ready = C.ieltsReadyDate(SET);
+    const daysLeft = C.diffDays(k, ready);
+    const dg = C.ieltsDiagnostic(S.ielts);
+    const ms = C.ieltsMilestones(dg, SET);
+    const rd = C.ieltsReadiness(S.ielts);
+    const lv = C.levelInfo(S.xp);
+    const st = C.streakNow(S.streak, k);
+    const skills = [['listening', 'Listening', 'headphones'], ['reading', 'Reading', 'book-open'], ['writing', 'Writing', 'pen-line'], ['speaking', 'Speaking', 'mic']];
+    const bt = b => (b === null || b === undefined ? '—' : C.ieltsBandText(b));
+    const rows = skills.map(([sk, label, ic]) => {
+      const m = ms[sk];
+      const q = C.ieltsCurrentQuarter(m.quarters, k);
+      const now = rd.bands[sk];
+      const onTrack = now !== null && q && q.band !== null && now >= q.band;
+      return `<tr>
+        <th scope="row">${I(ic)} ${label}</th>
+        <td>${dg[sk] ? bt(dg[sk].band) + `<div class="small muted">${viDate(dg[sk].day)}</div>` : (dg.pending.includes(sk) ? '<span class="muted">đang chấm</span>' : '<span class="muted">chưa làm</span>')}</td>
+        <td>${bt(now)}</td>
+        <td>${m.quarters.map(x => `<span class="pg-q${q && x.id === q.id ? ' is-cur' : ''}">${x.id.toUpperCase()} ${bt(x.band)}</span>`).join('')}</td>
+        <td><b>${bt(m.target)}</b></td>
+        <td>${m.start === null ? '<span class="muted">chờ bài đầu vào</span>' : m.far ? '<span class="pg-far">quãng xa: cần +' + C.ieltsBandText(m.gap) + '</span>' : onTrack ? '<span class="pg-ok">đạt mốc quý</span>' : '<span class="muted">chưa tới mốc quý</span>'}</td>
+      </tr>`;
+    }).join('');
+    const diagLeft = C.IELTS_DIAG_ORDER.filter(sk => !dg[sk] && !dg.pending.includes(sk));
+    const diagHtml = dg.complete ? '' : `<div class="card card-pad pg-diag">
+      <h2>Bài đầu vào ${dg.done}/4</h2>
+      <p class="muted">Làm như thi thật trong hai tuần khởi động (19–31/12). Kết quả là điểm xuất phát: web chỉ tính mốc Q1, Q2 cho kỹ năng đã có band, không đoán trước.</p>
+      <div class="row">${diagLeft.map(sk => `<a class="btn sm${sk === dg.next ? ' primary' : ''}" href="${C.IELTS_DIAG_STEP[sk].href}">${esc(C.IELTS_DIAG_STEP[sk].label)}</a>`).join('')}${dg.pending.length ? `<span class="small muted">Đang chờ chấm: ${dg.pending.map(sk => C.IELTS_SKILLS[sk] ? C.IELTS_SKILLS[sk].label : (sk === 'writing' ? 'Writing' : 'Speaking')).join(', ')}</span>` : ''}</div>
+    </div>`;
+    // 7 ngày gần nhất: số bước xong của từng khu
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const dk = C.addDays(k, -i);
+      const day = S.days && S.days[dk];
+      const qs = day && Array.isArray(day.quests) ? day.quests : [];
+      const ie = C.planSummary(C.filterPlanBySpace(qs, 'ielts'));
+      const ca = C.planSummary(C.filterPlanBySpace(qs, 'career'));
+      last7.push(`<tr><td>${viDate(dk).slice(0, 5)}</td><td>${ie.totalSteps ? ie.doneSteps + '/' + ie.totalSteps : '—'}</td><td>${ca.totalSteps ? ca.doneSteps + '/' + ca.totalSteps : '—'}</td></tr>`);
+    }
+    view.innerHTML = page(`
+      ${head('Tiến độ IELTS', daysLeft >= 0 ? `Còn ${daysLeft} ngày tới mốc nội bộ ${viDate(ready)}. Thi thật tháng 10–11/2027, tháng 12 để thi lại nếu một kỹ năng hụt.` : 'Đã qua mốc nội bộ ' + viDate(ready) + '.')}
+      ${diagHtml}
+      <div class="card pg-table-card"><table class="pg-table">
+        <thead><tr><th>Kỹ năng</th><th>Đầu vào</th><th>Gần nhất</th><th>Mốc quý</th><th>Đích</th><th>Tình hình</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <p class="small muted">Overall ước tính: <b>${rd.overall === null ? 'cần đủ band 4 kỹ năng' : C.ieltsBandText(rd.overall)}</b> · đích 7.5. Mốc quý: Q1 ${viDate(C.monthEndBefore(ready, 6))}, Q2 ${viDate(C.monthEndBefore(ready, 3))}, Q3 ${viDate(ready)}; band mốc đi 1/3 và 2/3 quãng từ bài đầu vào tới đích, làm tròn 0.5. “Quãng xa” là khi một kỹ năng cần tăng từ ${C.IELTS_FAR_GAP} band trở lên: nên tăng giờ cho kỹ năng đó hoặc dời mốc.</p>
+      <div class="grid cols-2">
+        <div class="card card-pad"><h2>Chuỗi ngày và cấp độ</h2>
+          <p><b>${st.count}</b> ngày liên tiếp · ${st.shields} khiên tuần này${st.atRisk ? ' · <span class="pg-far">học hôm nay để giữ chuỗi</span>' : ''}</p>
+          <p>Cấp <b>${lv.level}</b> · ${S.xp.toLocaleString('vi-VN')} XP</p>
+          <div class="progress thin"><i style="width:${lv.pct}%"></i></div>
+        </div>
+        <div class="card card-pad"><h2>7 ngày gần nhất</h2>
+          <table class="pg-mini"><thead><tr><th>Ngày</th><th>IELTS</th><th>Sự nghiệp</th></tr></thead><tbody>${last7.join('')}</tbody></table>
+        </div>
+      </div>`);
   }
 
   // ================= KHÓA LUẬN (#/khoa-luan) =================

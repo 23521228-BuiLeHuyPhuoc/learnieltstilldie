@@ -9586,3 +9586,19 @@ button.cvd-dot {
 .nav-space { margin-top: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); }
 .nav-space:hover { border-color: var(--border-strong); }
 .nav-space .i:last-child { margin-left: auto; color: var(--muted); }
+
+/* ---------- Tiến độ (Đợt 1c) ---------- */
+.ready-pill b { font-variant-numeric: tabular-nums; }
+.pg-diag { margin-bottom: 16px; }
+.pg-diag h2, .grid > .card h2 { font-size: var(--fs-md); margin: 0 0 6px; }
+.pg-table-card { overflow-x: auto; }
+.pg-table { margin: 0; border: 0; border-radius: 0; display: table; min-width: 640px; }
+.pg-table th[scope="row"] { white-space: nowrap; }
+.pg-table th[scope="row"] .i { vertical-align: -3px; color: var(--muted); }
+.pg-table td { font-variant-numeric: tabular-nums; }
+.pg-q { display: inline-block; margin-right: 10px; color: var(--muted); white-space: nowrap; }
+.pg-q.is-cur { color: var(--fg); font-weight: 600; }
+.pg-far { color: var(--bad); font-weight: 600; }
+.pg-ok { color: var(--ok); font-weight: 600; }
+.pg-mini { margin: 0; display: table; }
+.pg-mini td, .pg-mini th { padding: 6px 10px; }

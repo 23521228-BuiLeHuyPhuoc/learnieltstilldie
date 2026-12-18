@@ -847,7 +847,9 @@ t('kế hoạch Endava vòng 2: đếm câu nói theo ngày, việc dồn sang h
   assert.strictEqual(steps[0].minutes, 3 * 2);
   assert.ok(steps[0].motorola.cards.every(x => x.say && Array.isArray(x.topics)));
   ['ielts', 'ielts_w', 'ielts_s'].forEach(x => assert.ok(!steps.some(q => q.id === x), 'đang tập trung thì không có bước ' + x));
-  assert.ok(C.dailyPlan('2026-12-20', ctx).some(q => q.id === 'ielts'), 'hết đợt thì có lại IELTS');
+  // Hết đợt thì có lại IELTS: 20/12 nằm trong hai tuần khởi động nên là bước bài đầu vào; từ 01/01/2027 là đề L/R hằng ngày
+  assert.ok(C.dailyPlan('2026-12-20', ctx).some(q => q.id === 'ielts_diag'), 'hết đợt thì có lại IELTS (bài đầu vào)');
+  assert.ok(C.dailyPlan('2027-01-04', ctx).some(q => q.id === 'ielts'), 'từ 01/01/2027 có đề IELTS hằng ngày');
 });
 
 t('kế hoạch Endava vòng 2: bước Ôn tập không tính câu phỏng vấn, IELTS và luồng dự án trong đợt', () => {

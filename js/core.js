@@ -507,8 +507,20 @@
     const s = String((set && set.ieltsDate) || (c && c.ieltsDate) || IELTS_DEFAULT_DATE);
     return isDay(s) ? s : IELTS_DEFAULT_DATE;
   }
-  // Mục tiêu chốt 16/12/2026: L, R 8.0–8.5 và W, S 6.5–7.0. Mốc dưới là mức phải đạt: 8 + 8 + 6.5 + 6.5 = 29 → 7.25 → 7.5 overall.
-  const IELTS_TARGET = { listening: 8, reading: 8, writing: 6.5, speaking: 6.5, overall: 7.5 };
+  // Mục tiêu chốt lại 18/12/2026: mọi kỹ năng ≥ 7.0, Nghe Đọc không gánh Viết Nói. 8 + 8 + 7 + 7 = 30 → 7.5 overall.
+  const IELTS_TARGET = { listening: 8, reading: 8, writing: 7, speaking: 7, overall: 7.5 };
+  // Mốc nội bộ (Đợt 1c, chốt 18/12/2026): sẵn sàng thi trước 30/09/2027, thi thật tháng 10–11/2027.
+  // 19–31/12/2026 là hai tuần khởi động để làm bài đầu vào; kế hoạch nghiêm chạy từ 01/01/2027.
+  const IELTS_READY_DEFAULT = '2027-09-30';
+  const IELTS_WARMUP = { start: '2026-12-19', end: '2026-12-31' };
+  function ieltsReadyDate(set) {
+    const s = String((set && set.ieltsReadyDate) || IELTS_READY_DEFAULT);
+    return isDay(s) ? s : IELTS_READY_DEFAULT;
+  }
+  function ieltsInWarmup(today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    return !!k && k >= IELTS_WARMUP.start && k <= IELTS_WARMUP.end;
+  }
   const IELTS_SKILLS = {
     listening: { label: 'Listening', minutes: 30, questions: 40, sections: [['Part 1', 1, 10], ['Part 2', 11, 20], ['Part 3', 21, 30], ['Part 4', 31, 40]] },
     reading: { label: 'Reading', minutes: 60, questions: 40, sections: [['Passage 1', 1, 13], ['Passage 2', 14, 26], ['Passage 3', 27, 40]] },
@@ -1104,6 +1116,62 @@
       criteria, recurring,
     };
   }
+  // ---------- Bài đầu vào và mốc quý (Đợt 1c) ----------
+  // Bài đầu vào = band đầu tiên đo được của từng kỹ năng: đề Listening/Reading có band, bài Writing Task 2 và bài Speaking đã chấm.
+  // Chưa có bài thì để null: web không đoán band của người học.
+  const IELTS_DIAG_ORDER = ['writing', 'speaking', 'listening', 'reading'];
+  const IELTS_DIAG_STEP = {
+    writing: { label: 'Writing Task 2', minutes: 50, href: '#/ielts/writing/lam?task=2&nguon=ai', kind: 'ielts_diag_w' },
+    speaking: { label: 'Speaking Part 2 có ghi âm', minutes: 20, href: '#/ielts/speaking/lam?part=2&nguon=ai', kind: 'ielts_diag_s' },
+    listening: { label: 'một đề Listening Cambridge có bấm giờ', minutes: 40, href: '#/ielts/lam/listening', kind: 'ielts_diag_l' },
+    reading: { label: 'một đề Reading Cambridge có bấm giờ', minutes: 70, href: '#/ielts/lam/reading', kind: 'ielts_diag_r' },
+  };
+  function ieltsDiagnostic(ielts) {
+    const st = normalizeIelts(ielts);
+    const firstOf = list => list.slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0))[0] || null;
+    const pack = (a, band) => (a ? { band, day: isDay(a.day) ? a.day : dayKey(new Date(Number(a.t) || 0)), id: a.id } : null);
+    const lr = sk => { const a = firstOf(st.attempts.filter(x => x.skill === sk && ieltsAttemptBand(x) !== null)); return pack(a, a ? ieltsAttemptBand(a) : null); };
+    const wsOk = (sk, x) => sk !== 'writing' || Number(x.task) === 2;
+    const ws = sk => { const a = firstOf(ieltsWSList(st, sk).filter(x => wsOk(sk, x) && x.result && ieltsIsBand(x.result.band))); return pack(a, a ? Number(a.result.band) : null); };
+    const out = { listening: lr('listening'), reading: lr('reading'), writing: ws('writing'), speaking: ws('speaking') };
+    // Đã nộp mà còn chờ chấm cũng tính là đã làm, để kế hoạch không bắt làm lại
+    const taken = sk => !!out[sk] || ((sk === 'writing' || sk === 'speaking') && ieltsWSList(st, sk).some(x => wsOk(sk, x)));
+    const done = IELTS_DIAG_ORDER.filter(sk => out[sk]).length;
+    return Object.assign(out, { done, complete: done === 4, next: IELTS_DIAG_ORDER.find(sk => !taken(sk)) || null, pending: IELTS_DIAG_ORDER.filter(sk => taken(sk) && !out[sk]) });
+  }
+  // Mốc quý: Q3 là mốc nội bộ, Q2 sớm hơn 3 tháng, Q1 sớm hơn 6 tháng (ngày cuối tháng).
+  // Band mốc đi 1/3, 2/3 quãng từ bài đầu vào tới đích, làm tròn tới 0.5. Cần tăng từ IELTS_FAR_GAP band trở lên thì báo "quãng xa".
+  const IELTS_FAR_GAP = 2;
+  function monthEndBefore(day, months) {
+    const p = String(day).split('-').map(Number);
+    const total = p[0] * 12 + (p[1] - 1) - months;
+    const yy = Math.floor(total / 12), mm = (total % 12) + 1;
+    const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    return yy + '-' + String(mm).padStart(2, '0') + '-' + String(last).padStart(2, '0');
+  }
+  function ieltsMilestones(diag, set, target) {
+    const ready = ieltsReadyDate(set);
+    const tg = target || IELTS_TARGET;
+    const qs = [['q1', monthEndBefore(ready, 6), 1 / 3], ['q2', monthEndBefore(ready, 3), 2 / 3], ['q3', ready, 1]];
+    const out = {};
+    ['listening', 'reading', 'writing', 'speaking'].forEach(sk => {
+      const d = diag && diag[sk] && ieltsIsBand(diag[sk].band) ? Number(diag[sk].band) : null;
+      const t = Number(tg[sk]);
+      out[sk] = {
+        start: d, target: t,
+        gap: d === null ? null : Math.max(0, t - d),
+        far: d !== null && t - d >= IELTS_FAR_GAP,
+        quarters: qs.map(q => ({ id: q[0], date: q[1], band: q[2] === 1 ? t : (d === null ? null : (d >= t ? t : Math.round((d + (t - d) * q[2]) * 2) / 2)) })),
+      };
+    });
+    return out;
+  }
+  // Mốc đang nhắm: mốc quý gần nhất chưa qua; qua cả Q3 thì vẫn là Q3
+  function ieltsCurrentQuarter(quarters, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const list = Array.isArray(quarters) ? quarters : [];
+    return list.find(q => q.date >= k) || list[list.length - 1] || null;
+  }
   // Task nên viết hôm nay: 3 bài gần nhất chưa có Task 1 thì Task 1, còn lại Task 2 (Task 2 nặng gấp đôi)
   function ieltsNextWritingTask(ielts) {
     const recent = ieltsWSList(ielts, 'writing').slice(-3);
@@ -1688,7 +1756,8 @@
     }
 
     // 3. Ngữ pháp: duy trì một chủ điểm mỗi ngày.
-    if (enabled.grammar !== false && !paused('grammar')) {
+    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 19–31/12/2026: khởi động nhẹ, chỉ từ vựng và bài đầu vào
+    if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {
       const target = 1;
       const gStep = {
         id: 'grammar',
@@ -1707,9 +1776,31 @@
       steps.push(gStep);
     }
 
+    // 4a. Hai tuần khởi động: mỗi ngày một phần bài đầu vào (Writing Task 2 → Speaking → Listening → Reading), kể cả khi đang tập trung ôn phỏng vấn.
+    if (ieWarm && enabled.ielts !== false) {
+      const dg = ieltsDiagnostic(state.ielts);
+      if (dg.next) {
+        const D = IELTS_DIAG_STEP[dg.next];
+        steps.push({
+          id: 'ielts_diag', kind: D.kind, group: 'ielts',
+          label: 'Bài đầu vào: ' + D.label,
+          detail: 'Phần ' + (dg.done + dg.pending.length + 1) + '/4 · làm như thi thật, không tra từ. Kết quả là điểm xuất phát để web tính mốc quý cho từng kỹ năng.',
+          target: 1, progress: 0, xp: 60, href: D.href, suggestedKind: dg.next, unit: 'phần', minutes: D.minutes,
+        });
+      } else if (!paused('ielts')) {
+        const sPart = ieltsNextSpeakingPart(state.ielts);
+        steps.push({
+          id: 'ielts_s', kind: 'ielts_s', group: 'ielts',
+          label: 'IELTS Speaking: luyện ' + IELTS_S_PARTS[sPart].label,
+          detail: 'Bài đầu vào đã đủ 4 phần, khởi động nhẹ cho tới 01/01/2027.', target: 1, progress: 0, xp: 40,
+          href: '#/ielts/speaking/tiep-theo', suggestedKind: 'part' + sPart, unit: 'phần', minutes: 15,
+        });
+      }
+    }
+
     // 4. IELTS: mỗi ngày 1 đề Listening hoặc Reading trong sách Cambridge, tới ngày thi IELTS (track 'ielts').
     // Thời gian theo kỹ năng gợi ý: giờ làm bài cộng khoảng 10 phút nhập đáp án và xem câu sai.
-    if (enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
+    if (!ieWarm && enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
       const ieSkill = ieltsNextSkill(state.ielts);
       const ieStep = {
         id: 'ielts',
@@ -1730,7 +1821,7 @@
     }
 
     // 5 & 6. IELTS Writing và Speaking mỗi ngày (track 'ielts', tới ngày thi): Writing 1 bài, Speaking 1 phần
-    if (enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
+    if (!ieWarm && enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
       const wTask = ieltsNextWritingTask(state.ielts);
       const wStep = {
         id: 'ielts_w', kind: 'ielts_w', group: 'ielts',
@@ -2140,7 +2231,7 @@
   // ---------------- Làm trước việc ngày mai ----------------
   // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
   // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
-  const AHEAD_SKIP_KINDS = ['vocab', 'on_tap', 'motorola'];
+  const AHEAD_SKIP_KINDS = ['vocab', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
   function canWorkAhead(step) {
     return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
   }
@@ -8713,7 +8804,7 @@
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsChartOk,
-    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

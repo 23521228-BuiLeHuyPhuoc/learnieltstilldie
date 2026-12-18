@@ -2212,7 +2212,7 @@ Return a JSON object:
         ? '\nAvailable interview knowledge card IDs (ONLY choose cardIds from this exact list):\n' + cardIds.map(c => (typeof c === 'string' ? c : (idOnly ? c.id : c.id + ': ' + String(c.concept || '').slice(0, 40)))).join('\n')
         : '';
       return `${HEAD}
-You are a personal study planner for a Vietnamese CS student targeting IELTS Academic overall 7.5 (Listening and Reading 8.0-8.5, Writing and Speaking 6.5-7.0) and preparing for mobile developer internships (React Native / Android).
+You are a personal study planner for a Vietnamese CS student targeting IELTS Academic overall 7.5 (Listening and Reading 8.0-8.5, Writing and Speaking 7.0, no skill below 7.0) and preparing for mobile developer internships (React Native / Android).
 The learner just completed: ${source || kind || 'a practice session'}.
 ${summary ? 'Evaluator summary: ' + String(summary).slice(0, 600) : ''}
 Mistakes and gaps from this session:

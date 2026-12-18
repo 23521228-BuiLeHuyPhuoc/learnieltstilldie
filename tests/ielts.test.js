@@ -291,7 +291,7 @@ t('ieltsWSStats + ieltsReadiness: Writing gộp Task 1 và Task 2, readiness đ�
   const rd = C.ieltsReadiness(ie);
   assert.strictEqual(rd.bands.writing, 6.5);
   assert.strictEqual(rd.bands.speaking, 6.5);
-  assert.strictEqual(rd.pct, 50);   // W, S đạt đích = 2/4; chưa có L, R
+  assert.strictEqual(rd.pct, 42);   // đích W, S là 7.0 (chốt 18/12): band 6.5 mới đi được 5/6 quãng từ band 4; chưa có L, R
   assert.strictEqual(rd.overall, null);
 });
 
@@ -368,6 +368,79 @@ t('Đợt B: ieltsSectionSpec, lưu cấu hình thư viện Cambridge và đánh
   assert.strictEqual(ie.readStrategies['r-tfng'], '2026-12-16');
   ie = C.ieltsToggleStrategyRead(ie, 'r-tfng', '2026-12-16');
   assert.strictEqual(ie.readStrategies['r-tfng'], undefined);
+});
+
+t('Đích mới 18/12: mọi kỹ năng ≥ 7.0, 8 + 8 + 7 + 7 → overall 7.5', () => {
+  assert.deepStrictEqual(C.IELTS_TARGET, { listening: 8, reading: 8, writing: 7, speaking: 7, overall: 7.5 });
+  assert.strictEqual(C.ieltsOverall([8, 8, 7, 7]), 7.5);
+  ['listening', 'reading', 'writing', 'speaking'].forEach(sk => assert.ok(C.IELTS_TARGET[sk] >= 7, sk));
+});
+
+t('Mốc nội bộ và hai tuần khởi động', () => {
+  assert.strictEqual(C.ieltsReadyDate({}), '2027-09-30');
+  assert.strictEqual(C.ieltsReadyDate({ ieltsReadyDate: '2027-12-31' }), '2027-12-31');
+  assert.strictEqual(C.ieltsReadyDate({ ieltsReadyDate: 'sai' }), '2027-09-30');
+  assert.ok(!C.ieltsInWarmup('2026-12-18'));
+  assert.ok(C.ieltsInWarmup('2026-12-19') && C.ieltsInWarmup('2026-12-31'));
+  assert.ok(!C.ieltsInWarmup('2027-01-01'));
+  assert.strictEqual(C.monthEndBefore('2027-09-30', 6), '2027-03-31');
+  assert.strictEqual(C.monthEndBefore('2027-09-30', 3), '2027-06-30');
+  assert.strictEqual(C.monthEndBefore('2027-03-31', 3), '2026-12-31');
+});
+
+t('Bài đầu vào: band đầu tiên của từng kỹ năng, chưa làm thì null (không đoán)', () => {
+  const empty = C.ieltsDiagnostic({});
+  assert.strictEqual(empty.done, 0);
+  assert.strictEqual(empty.complete, false);
+  assert.strictEqual(empty.next, 'writing');
+  ['listening', 'reading', 'writing', 'speaking'].forEach(sk => assert.strictEqual(empty[sk], null));
+  let ie = C.normalizeIelts({});
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'w1', t: 10, task: 1, type: 'line' });   // Task 1 không tính là bài đầu vào
+  ie = C.ieltsWSSetResult(ie, 'writing', 'w1', { band: 6 }, '2026-12-19');
+  assert.strictEqual(C.ieltsDiagnostic(ie).writing, null);
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'w2', t: 20, task: 2, type: 'opinion' });
+  let dg = C.ieltsDiagnostic(ie);
+  assert.strictEqual(dg.writing, null);   // đã nộp, đang chờ chấm
+  assert.deepStrictEqual(dg.pending, ['writing']);
+  assert.strictEqual(dg.next, 'speaking');   // không bắt viết lại
+  ie = C.ieltsWSSetResult(ie, 'writing', 'w2', { band: 5.5 }, '2026-12-19');
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'w3', t: 30, task: 2, type: 'opinion' });
+  ie = C.ieltsWSSetResult(ie, 'writing', 'w3', { band: 6.5 }, '2026-12-25');
+  dg = C.ieltsDiagnostic(ie);
+  assert.strictEqual(dg.writing.band, 5.5);   // bài sau tốt hơn cũng không đổi điểm xuất phát
+  assert.strictEqual(dg.writing.id, 'w2');
+  assert.strictEqual(dg.done, 1);
+});
+
+t('Mốc quý tính từ bài đầu vào: đi 1/3, 2/3 quãng, làm tròn 0.5; quãng từ 2 band trở lên thì báo xa', () => {
+  const ms = C.ieltsMilestones({ writing: { band: 5.5 }, speaking: { band: 6 }, reading: { band: 8.5 }, listening: { band: 5.5 } }, {});
+  assert.deepStrictEqual(ms.writing.quarters.map(q => q.band), [6, 6.5, 7]);   // ví dụ trong đề xuất
+  assert.deepStrictEqual(ms.writing.quarters.map(q => q.date), ['2027-03-31', '2027-06-30', '2027-09-30']);
+  assert.deepStrictEqual(ms.speaking.quarters.map(q => q.band), [6.5, 6.5, 7]);
+  assert.deepStrictEqual(ms.reading.quarters.map(q => q.band), [8, 8, 8]);   // đã vượt đích thì giữ đích
+  assert.strictEqual(ms.writing.far, false);
+  assert.strictEqual(ms.listening.far, true);   // 5.5 → 8 cần 2.5 band
+  const none = C.ieltsMilestones({}, {});
+  assert.deepStrictEqual(none.writing.quarters.map(q => q.band), [null, null, 7]);   // chưa có bài đầu vào: chỉ biết đích
+  assert.strictEqual(C.ieltsCurrentQuarter(ms.writing.quarters, '2027-04-01').id, 'q2');
+  assert.strictEqual(C.ieltsCurrentQuarter(ms.writing.quarters, '2027-12-01').id, 'q3');
+});
+
+t('Kế hoạch khởi động 19–31/12: mỗi ngày một phần bài đầu vào, không ngữ pháp, không 3 bước IELTS hằng ngày', () => {
+  const ctx = ie => ({ vocab: [], state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan(), ielts: ie }, settings: { ieltsDate: '2027-12-31' } });
+  const d1 = C.dailyPlan('2026-12-19', ctx({}));
+  const diag = d1.find(s => s.id === 'ielts_diag');
+  assert.ok(diag, 'thiếu bước bài đầu vào');
+  assert.strictEqual(diag.kind, 'ielts_diag_w');
+  assert.strictEqual(diag.group, 'ielts');
+  assert.ok(!d1.some(s => s.id === 'grammar' || s.id === 'ielts' || s.id === 'ielts_w'));
+  let ie = C.normalizeIelts({});
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'w', t: 1, task: 2, type: 'opinion' });
+  assert.strictEqual(C.dailyPlan('2026-12-20', ctx(ie)).find(s => s.id === 'ielts_diag').kind, 'ielts_diag_s');
+  // Từ 01/01/2027 trở lại kế hoạch thường: có đề L/R, Writing, Speaking
+  const jan = C.dailyPlan('2027-01-04', ctx(ie));
+  assert.ok(!jan.some(s => s.id === 'ielts_diag'));
+  assert.ok(jan.some(s => s.id === 'ielts') && jan.some(s => s.id === 'ielts_w') && jan.some(s => s.id === 'ielts_s'));
 });
 
 console.log(pass + ' test IELTS đạt');
