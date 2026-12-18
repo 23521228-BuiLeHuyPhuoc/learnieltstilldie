@@ -97,7 +97,7 @@ function donFileTam(dir, maxAgeMs, now) {
   let names = [];
   try { names = fs.readdirSync(dir); } catch (e) { return 0; }
   const t = now || Date.now();
-  names.filter(f => /^ghi-[a-f0-9]{6,32}\.wav$/.test(f) || /^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(f)).forEach(f => {
+  names.filter(f => /^ghi-[a-f0-9]{6,32}\.wav$/.test(f) || /^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(f) || /^sach-[a-f0-9]{6,32}\.pdf$/.test(f)).forEach(f => {
     const full = path.join(dir, f);
     try { if (t - fs.statSync(full).mtimeMs > maxAgeMs) { fs.unlinkSync(full); n++; } } catch (e) { /* bỏ qua */ }
   });

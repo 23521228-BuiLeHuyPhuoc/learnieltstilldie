@@ -596,9 +596,25 @@
   }
   const IELTS_SHORT = { t: 'true', f: 'false', ng: 'not given', y: 'yes', n: 'no' };
   // Đáp án trong sách: "/" ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc: "(the) river/stream"
+  // "/" trong sách Cambridge thường chỉ thay một từ: "4/four sides" là "4 sides" hoặc "four sides". Web nhận cả cách đọc
+  // theo từng từ lẫn cách tách cả cụm ("south east/SE" là "south east" hoặc "SE").
+  function ieltsKeyAlts(key) {
+    const raw = String(key == null ? '' : key);
+    const alts = new Set(raw.split('/'));
+    const toks = raw.trim().split(/\s+/);
+    if (toks.length > 1 && toks.some(t => /[^/]\/[^/]/.test(t))) {
+      let combos = [''];
+      toks.forEach(t => {
+        const opts = /[^/]\/[^/]/.test(t) ? t.split('/') : [t];
+        combos = [].concat(...combos.map(c => opts.map(o => (c ? c + ' ' : '') + o))).slice(0, 32);
+      });
+      combos.forEach(c => alts.add(c));
+    }
+    return Array.from(alts);
+  }
   function ieltsKeyVariants(key) {
     const out = new Set();
-    String(key == null ? '' : key).split('/').forEach(alt => {
+    ieltsKeyAlts(key).forEach(alt => {
       let forms = [alt];
       for (let guard = 0; guard < 4 && forms.some(f => /\([^()]*\)/.test(f)); guard++) {
         const next = [];
@@ -721,6 +737,8 @@
       fmRun: ieltsRTValid(r.fmRun) ? r.fmRun : null,
       // Đợt 6b: lộ trình sau mỗi lần thi thử đã áp dụng { id, fmId, fmDay, t, day, start, weeks 1|4, weekly, items, dropped, tasks: [{ id, wid, week, title, detail, href, minutes, replacesW, doneDay }] }
       roadmaps: Array.isArray(r.roadmaps) ? r.roadmaps.filter(ieltsRoadmapValid) : [],
+      // Đợt 7: kệ sách trên máy { [đường dẫn PDF]: { page, day } } (trang đang đọc tới)
+      shelf: obj(r.shelf),
     };
   }
   // Thông số một lượt làm L/R: cả đề (40 câu) hoặc riêng 1 Part (8 phút, 10 câu) / 1 Passage (20 phút, 13–14 câu)
@@ -788,6 +806,13 @@
       audio,
       updatedAt: Number(cfg.updatedAt) || Date.now(),
     };
+    // Đợt 7: file đáp án, trang đáp án, đề Writing/Speaking, transcript, bài mẫu đi kèm (web tự nhận hoặc giữ từ cấu hình cũ)
+    ['keyPdf', 'wsPdf', 'transcriptPdf', 'samplePdf'].forEach(k => { const v = String(cfg[k] || (st.library[id] && st.library[id][k]) || '').trim(); if (v) entry[k] = v; });
+    const kp = Math.round(Number(cfg.keyPage || (st.library[id] && st.library[id].keyPage)) || 0);
+    if (kp >= 1 && kp <= 999) entry.keyPage = kp;
+    const pt = Math.round(Number(cfg.printTest || (st.library[id] && st.library[id].printTest)) || 0);
+    if (pt >= 1 && pt <= 20) entry.printTest = pt;
+    if (cfg.auto === true) entry.auto = true;   // web tự tạo từ tên file; người học sửa tay thì bỏ cờ này
     return Object.assign({}, st, { library: Object.assign({}, st.library, { [id]: entry }) });
   }
   function ieltsDeleteLibraryItem(ielts, testId) {
@@ -850,6 +875,348 @@
     }
     return empty;
   }
+
+  // ===== Đợt 7 (18/12/2026): dùng đề và sách đã có trên máy, không làm trùng =====
+  // Số Test trong tên đề: "Cambridge 14 Test 2", "Cam14 T2". Chữ t giữa từ (Academic) không tính.
+  function ieltsTestNumOf(name) {
+    const m = String(name || '').match(/(?:^|[^a-z0-9])(?:test|t)[\s._-]*0?(\d{1,2})(?!\d)/i);
+    return m ? Number(m[1]) : null;
+  }
+  // Khóa chuẩn của một đề: cùng kỹ năng, cùng quyển, cùng Test là một đề dù lưu tên khác nhau
+  // ("Cambridge 14 Test 1" và "Cambridge 14 Academic Test 1"). Đề không phải Cambridge giữ testId cũ.
+  function ieltsCanonTest(skill, name) {
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const b = ieltsBookNum(name), n = ieltsTestNumOf(name);
+    return b && n ? sk + ':cam' + b + '-t' + n : ieltsTestId(sk, name);
+  }
+  // Ghi chú nguồn của thư mục ("Nguon va huong dan.txt"): "Test 1 • Đáp án Listening trang 1, Reading trang 2."
+  function ieltsKeyPages(note) {
+    const out = {};
+    String(note || '').split(/\r?\n/).forEach(line => {
+      const m = line.match(/test\s*0?(\d{1,2})(?!\d)[^\n]*?listening\D*?(\d{1,3})[^\n]*?reading\D*?(\d{1,3})/i);
+      if (m) out[Number(m[1])] = { listening: Number(m[2]), reading: Number(m[3]) };
+    });
+    return out;
+  }
+  // Sách in đánh số Test khác thư mục: "Trong bản in Test 5–8 tương ứng Test 1–4" → +4
+  function ieltsPrintOffset(note) {
+    const m = String(note || '').match(/bản in\s+test\s*(\d{1,2})\s*[–-]\s*\d{1,2}\s+tương ứng\s+test\s*(\d{1,2})/i);
+    return m ? Number(m[1]) - Number(m[2]) : 0;
+  }
+  const IELTS_CAM_PDF = /^test\s*0?(\d{1,2})\s*[-–]\s*(listening|reading|writing\s*(?:va|and|&)\s*speaking)\.pdf$/i;
+  // File trong một thư mục sách: "Test N - Listening.pdf", "Test N - Reading.pdf", "Test N - Writing va Speaking.pdf",
+  // đáp án, transcript, bài mẫu Writing
+  function ieltsCamFiles(book) {
+    const pdfs = (book && Array.isArray(book.pdfs)) ? book.pdfs : [];
+    const base = f => String((f && f.name) || String((f && f.rel) || '').split('/').pop());
+    const pick = re => (pdfs.find(f => re.test(base(f))) || {}).rel || '';
+    const tests = {};
+    pdfs.forEach(f => {
+      const m = base(f).match(IELTS_CAM_PDF);
+      if (!m) return;
+      const n = Number(m[1]);
+      const kind = /^l/i.test(m[2]) ? 'listening' : /^r/i.test(m[2]) ? 'reading' : 'ws';
+      (tests[n] = tests[n] || {})[kind] = f.rel;
+    });
+    return { tests, key: pick(/^(dap[\s_-]*an|answer)/i), transcript: pick(/transcript/i), sample: pick(/^(bai[\s_-]*mau|sample|model)/i) };
+  }
+  // Tự thêm vào Thư viện mọi Test của các thư mục "Cambridge NN ..." đặt tên chuẩn, kèm file đáp án và trang đáp án.
+  // Không ghi đè cấu hình người học tự lưu (chỉ điền thêm file còn thiếu); cấu hình do web tạo thì cập nhật theo file mới.
+  // Listening chỉ thêm khi có file nghe. Trả { ielts, added, updated }.
+  function ieltsAutoLibrary(ielts, books) {
+    const st = normalizeIelts(ielts);
+    const lib = Object.assign({}, st.library);
+    const byCanon = {};
+    Object.keys(lib).forEach(id => { const x = lib[id]; if (x && IELTS_SKILLS[x.skill]) byCanon[ieltsCanonTest(x.skill, x.name)] = id; });
+    let added = 0, updated = 0;
+    (Array.isArray(books) ? books : []).forEach(book => {
+      const num = ieltsBookNum(book && book.name);
+      if (!num) return;
+      const cf = ieltsCamFiles(book);
+      const pages = ieltsKeyPages(book.note);
+      const off = ieltsPrintOffset(book.note);
+      Object.keys(cf.tests).map(Number).filter(n => n >= 1 && n <= 12).sort((a, b) => a - b).forEach(n => {
+        const files = cf.tests[n];
+        ['listening', 'reading'].forEach(skill => {
+          if (!files[skill]) return;
+          const audio = skill === 'listening' ? ieltsGuessAudio(book.audios, n).parts : ['', '', '', ''];
+          if (skill === 'listening' && !audio.some(Boolean)) return;
+          const extra = { keyPdf: cf.key, keyPage: (pages[n] && pages[n][skill]) || 0, wsPdf: files.ws || '', transcriptPdf: cf.transcript, samplePdf: cf.sample, printTest: off ? n + off : 0 };
+          const name = 'Cambridge ' + num + ' Test ' + n;
+          const canon = ieltsCanonTest(skill, name);
+          const oldId = byCanon[canon];
+          if (oldId) {
+            const old = lib[oldId];
+            const next = Object.assign({}, old);
+            Object.keys(extra).forEach(k => { if (extra[k] && !old[k]) next[k] = extra[k]; });
+            if (old.auto) {
+              next.pdf = files[skill];
+              if (skill === 'listening') next.audio = audio;
+            }
+            if (JSON.stringify(next) !== JSON.stringify(old)) { lib[oldId] = next; updated++; }
+            return;
+          }
+          const id = ieltsTestId(skill, name);
+          const entry = { id, skill, name, book: String(book.name), testNum: n, pdf: files[skill], page: 1, audio, updatedAt: 0, auto: true };
+          Object.keys(extra).forEach(k => { if (extra[k]) entry[k] = extra[k]; });
+          lib[id] = entry;
+          byCanon[canon] = id;
+          added++;
+        });
+      });
+    });
+    return { ielts: Object.assign({}, st, { library: lib }), added, updated };
+  }
+  // Phần nào của đề một lượt làm đã đụng tới: lượt ghi section thì đúng phần đó; đủ 40 câu là cả đề;
+  // lượt cũ không ghi thì suy từ số câu đã gõ hoặc đã sai; không suy được thì coi như cả đề (giữ an toàn cho kho thi thử).
+  function ieltsAttemptSections(a) {
+    if (!a || !IELTS_SKILLS[a.skill]) return [];
+    const sd = IELTS_SKILLS[a.skill];
+    const all = sd.sections.map((_, i) => i);
+    const s = Number(a.section);
+    if (a.section !== null && a.section !== undefined && a.section !== '' && Number.isInteger(s) && s >= 0 && s < sd.sections.length) return [s];
+    if (Number(a.total) >= sd.questions) return all;
+    const nums = Object.keys(a.answers || {}).filter(k => String(a.answers[k] || '').trim()).map(Number)
+      .concat((a.wrong || []).map(w => Number(w.n)));
+    const out = all.filter(i => nums.some(n => n >= sd.sections[i][1] && n <= sd.sections[i][2]));
+    return out.length ? out : all;
+  }
+  // { [khóa chuẩn]: [phần đã làm] } của một kỹ năng
+  function ieltsDoneSections(ielts, skill) {
+    const st = normalizeIelts(ielts);
+    const out = {};
+    st.attempts.filter(a => a.skill === skill).forEach(a => {
+      const c = ieltsCanonTest(skill, a.name);
+      const list = out[c] || (out[c] = []);
+      ieltsAttemptSections(a).forEach(i => { if (!list.includes(i)) list.push(i); });
+    });
+    return out;
+  }
+  // Đề trong Thư viện dùng để luyện (không phải kho thi thử), mỗi đề một lần dù lưu nhiều tên. Cambridge 10–14 trước,
+  // rồi đề của sách khác có số Test (Official Guide, Trainer…), theo số sách rồi số Test.
+  function ieltsPracticeTests(ielts, skill) {
+    const st = normalizeIelts(ielts);
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const seen = new Set();
+    return Object.values(st.library).filter(x => x && x.skill === sk)
+      .map(x => Object.assign({}, x, { bookNum: ieltsBookNum(x.book, x.name), canon: ieltsCanonTest(sk, x.name) }))
+      .filter(x => { const u = ieltsBookUse(x.bookNum); return u === 'practice' || u === 'unknown'; })
+      .filter(x => (sk === 'reading' ? !!x.pdf : (x.audio || []).some(Boolean)))
+      .sort((a, b) => (ieltsBookUse(a.bookNum) === 'unknown') - (ieltsBookUse(b.bookNum) === 'unknown') || (a.bookNum || 0) - (b.bookNum || 0)
+        || (Number(a.testNum) || 0) - (Number(b.testNum) || 0) || String(a.name).localeCompare(String(b.name)))
+      .filter(x => { if (seen.has(x.canon)) return false; seen.add(x.canon); return true; });
+  }
+  // Hàng luyện theo Part (Listening) / Passage (Reading): mọi phần chưa làm của đề luyện, theo thứ tự trên.
+  function ieltsPracticeQueue(ielts, skill) {
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const done = ieltsDoneSections(ielts, sk);
+    const secs = IELTS_SKILLS[sk].sections;
+    const out = [];
+    ieltsPracticeTests(ielts, sk).forEach(x => {
+      const d = done[x.canon] || [];
+      // Một file nghe trọn đề thì không tách Part được: chỉ làm cả đề
+      const parts = sk === 'listening' && (x.audio || []).filter(Boolean).length === 1 ? [null] : secs.map((_, i) => i);
+      parts.forEach(i => {
+        if (i === null ? d.length : d.includes(i)) return;
+        out.push({
+          libId: x.id, name: x.name, canon: x.canon, bookNum: x.bookNum, testNum: Number(x.testNum) || 1, section: i, fresh: !d.length,
+          label: x.name + ' · ' + (i === null ? 'cả đề' : secs[i][0]),
+          href: '#/ielts/lam/' + sk + '?lib=' + encodeURIComponent(x.id) + (i === null ? '' : '&sec=' + i),
+        });
+      });
+    });
+    return out;
+  }
+  // Đề đầu vào: một Test trọn chưa đụng phần nào trong sách luyện, lấy quyển mới nhất (gần đề thật hơn).
+  // Hàng luyện theo Part đi từ quyển cũ lên nên hai bên không gặp nhau.
+  function ieltsBaselinePick(ielts, skill) {
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const done = ieltsDoneSections(ielts, sk);
+    const list = ieltsPracticeTests(ielts, sk).filter(x => x.bookNum && !(done[x.canon] || []).length)
+      .sort((a, b) => b.bookNum - a.bookNum || (Number(a.testNum) || 0) - (Number(b.testNum) || 0));
+    const x = list[0];
+    return x ? { libId: x.id, name: x.name, canon: x.canon, bookNum: x.bookNum, testNum: Number(x.testNum) || 1, href: '#/ielts/lam/' + sk + '?lib=' + encodeURIComponent(x.id) } : null;
+  }
+  // Kho đề còn lại: phần luyện chưa làm, đề thi thử chưa dùng (đếm cho trang tổng quan)
+  function ieltsPoolStats(ielts) {
+    const out = {};
+    ['listening', 'reading'].forEach(sk => {
+      const tests = ieltsPracticeTests(ielts, sk);
+      const q = ieltsPracticeQueue(ielts, sk);
+      out[sk] = { practiceTests: tests.length, practiceLeft: q.length, practiceTotal: tests.reduce((s, x) => s + (sk === 'listening' && (x.audio || []).filter(Boolean).length === 1 ? 1 : IELTS_SKILLS[sk].sections.length), 0), mockLeft: ieltsRTCandidates(ielts, sk).length };
+    });
+    return out;
+  }
+  // File nghe của đề Cambridge dùng cho Nghe chép được không. Nghe chép trước khi làm như đề là mất đề:
+  // 'done' đã làm phần đó (chép thoải mái), 'test-first' đề luyện chưa làm (làm như đề trước), 'mock' để dành thi thử,
+  // 'free' không thuộc đề nào (podcast, TED, VOA…).
+  function ieltsAudioUse(ielts, rel) {
+    const st = normalizeIelts(ielts);
+    const r = String(rel || '');
+    const x = Object.values(st.library).find(l => l && l.skill === 'listening' && (l.audio || []).includes(r));
+    if (!x) return { use: 'free' };
+    const audio = x.audio || [];
+    const whole = audio.filter(Boolean).length === 1;
+    const idx = audio.indexOf(r);
+    const secs = whole ? [0, 1, 2, 3] : [idx];
+    const done = ieltsDoneSections(st, 'listening')[ieltsCanonTest('listening', x.name)] || [];
+    const name = x.name + (whole ? '' : ' · Part ' + (idx + 1));
+    if (secs.every(i => done.includes(i))) return { use: 'done', name, libId: x.id };
+    if (ieltsBookUse(ieltsBookNum(x.book, x.name)) === 'mock') return { use: 'mock', name, libId: x.id };
+    return { use: 'test-first', name, libId: x.id, href: '#/ielts/lam/listening?lib=' + encodeURIComponent(x.id) + (whole ? '' : '&sec=' + idx) };
+  }
+  // Đề Writing/Speaking trong sách Cambridge ("Test N - Writing va Speaking.pdf"), mã 'cam<sách>-t<test>'.
+  // Writing: thi thử lấy đề cùng Test với Reading, nên đề 15+ mà Reading chưa làm thì giữ cho thi thử (reserved);
+  // Test đã dùng trong một buổi thi thử thì coi như đã viết. Speaking thi thử dùng giám khảo AI nên không giữ.
+  function ieltsBookRef(bookNum, testNum) { return 'cam' + Number(bookNum) + '-t' + Number(testNum); }
+  function ieltsBookWSList(ielts, kind) {
+    const st = normalizeIelts(ielts);
+    const sk = kind === 'speaking' ? 'speaking' : 'writing';
+    const seen = {};
+    Object.values(st.library).forEach(x => {
+      if (!x || !x.wsPdf) return;
+      const b = ieltsBookNum(x.book, x.name), n = Number(x.testNum) || ieltsTestNumOf(x.name);
+      if (!b || !n) return;
+      const ref = ieltsBookRef(b, n);
+      if (!seen[ref]) seen[ref] = { ref, bookNum: b, testNum: n, name: 'Cambridge ' + b + ' Test ' + n, wsPdf: x.wsPdf, samplePdf: x.samplePdf || '', book: x.book || '' };
+    });
+    const done = {};
+    (sk === 'writing' ? st.writing : st.speaking).forEach(w => {
+      if (!w.bookRef) return;
+      (done[w.bookRef] = done[w.bookRef] || {})[sk === 'writing' ? Number(w.task) : Number(w.part)] = true;
+    });
+    const usedR = new Set(st.attempts.filter(a => a.skill === 'reading').map(a => ieltsCanonTest('reading', a.name)));
+    const mockR = new Set(st.fullMocks.map(f => f.r).filter(Boolean).map(id => st.attempts.find(a => a.id === id)).filter(Boolean).map(a => ieltsCanonTest('reading', a.name)));
+    return Object.values(seen).map(x => {
+      const use = ieltsBookUse(x.bookNum);
+      const rc = 'reading:cam' + x.bookNum + '-t' + x.testNum;
+      const d = Object.assign({}, done[x.ref] || {});
+      if (sk === 'writing' && mockR.has(rc)) { d[1] = true; d[2] = true; }
+      return Object.assign({}, x, { use, reserved: sk === 'writing' && use === 'mock' && !usedR.has(rc), done: d, inMock: sk === 'writing' && mockR.has(rc) });
+    }).sort((a, b) => (a.reserved - b.reserved) || a.bookNum - b.bookNum || a.testNum - b.testNum);
+  }
+  // Đề kế tiếp chưa làm phần này (Task 1|2 hoặc Part 1|2|3), bỏ đề đang giữ cho thi thử
+  function ieltsBookWSNext(ielts, kind, unit) {
+    return ieltsBookWSList(ielts, kind).find(x => !x.reserved && !x.done[Number(unit)]) || null;
+  }
+
+  // Kệ sách trên máy: vai trò từng cuốn để học không trùng (một cuốn học chính mỗi mảng, cuốn khác học phần còn thiếu
+  // hoặc chỉ tra cứu). Khớp theo tên file.
+  const IELTS_SHELF_AREAS = [
+    { id: 'test', label: 'Đề luyện thêm ngoài bộ Cambridge' },
+    { id: 'course', label: 'Giáo trình 4 kỹ năng' },
+    { id: 'skills', label: 'Luyện riêng từng kỹ năng' },
+    { id: 'grammar', label: 'Ngữ pháp' },
+    { id: 'vocab', label: 'Từ vựng, collocation' },
+    { id: 'pron', label: 'Phát âm' },
+    { id: 'c1', label: 'Đề mẫu C1 Advanced (Cambridge)' },
+    { id: 'official', label: 'Tài liệu chính thức (ielts.org, Cambridge English, IDP)' },
+    { id: 'other', label: 'Tài liệu khác' },
+  ];
+  const IELTS_SHELF_ROLE = { main: 'Học chính', next: 'Học sau', pick: 'Chọn một', ref: 'Tra cứu', extra: 'Khi cần' };
+  const IELTS_SHELF_RULES = [
+    { re: /official cambridge guide/i, area: 'test', role: 'main', note: 'Có đề luyện đủ 4 kỹ năng và phần hướng dẫn từng dạng câu. Bản trên máy không có audio nên Listening của sách này không làm được.' },
+    { re: /ielts trainer/i, area: 'test', role: 'main', note: 'Đề luyện có hướng dẫn và giải thích đáp án. Bản trên máy không có audio nên Listening của sách này không làm được.' },
+    { re: /mindset/i, area: 'course', role: 'pick', note: 'Giáo trình theo kỹ năng. Mindset 3 và Complete 6.5–7.5 cùng mục tiêu, chọn một cuốn để khỏi học trùng.' },
+    { re: /complete ielts/i, area: 'course', role: 'pick', note: 'Giáo trình theo chủ đề. Complete 6.5–7.5 và Mindset 3 cùng mục tiêu, chọn một cuốn để khỏi học trùng.' },
+    { re: /collins\/listening for ielts/i, area: 'skills', role: 'extra', note: 'Sách luyện Listening theo dạng câu. Bản PDF trên máy là ấn bản 1 (2011), còn audio Collins cho tải miễn phí là của ấn bản 2, nên bài nghe trong sách này chưa làm được; audio ấn bản 2 vẫn dùng được ở Nghe chép.' },
+    { re: /collins/i, area: 'skills', role: 'extra', note: 'Sách luyện riêng một kỹ năng. Mở khi kỹ năng đó là điểm yếu trong lộ trình.' },
+    { re: /grammar for ielts/i, area: 'grammar', role: 'main', note: 'Ngữ pháp gắn với dạng bài IELTS, học trước.' },
+    { re: /advanced grammar in use/i, area: 'grammar', role: 'next', note: 'Ngữ pháp mức C1, học sau Grammar for IELTS cho các chủ điểm nâng cao.' },
+    { re: /practical english usage/i, area: 'grammar', role: 'ref', note: 'Sách tra cứu cách dùng, không học theo thứ tự.' },
+    { re: /vocabulary for ielts/i, area: 'vocab', role: 'main', note: 'Từ vựng theo chủ đề và dạng bài IELTS, học trước.' },
+    { re: /vocabulary in use/i, area: 'vocab', role: 'next', note: 'Từ vựng C1 theo chủ đề, học các chủ đề còn thiếu sau Vocabulary for IELTS.' },
+    { re: /collocations in use/i, area: 'vocab', role: 'next', note: 'Collocation mức C1. Band descriptors chấm cách kết hợp từ ở cả Writing và Speaking.' },
+    { re: /phrasal verbs in use/i, area: 'vocab', role: 'next', note: 'Phrasal verb mức C1, cần cho Listening và Speaking.' },
+    { re: /idioms in use/i, area: 'vocab', role: 'extra', note: 'Thành ngữ, chủ yếu để nhận ra khi nghe và đọc.' },
+    { re: /collocations dictionary/i, area: 'vocab', role: 'ref', note: 'Từ điển tra collocation khi viết và sửa bài.' },
+    { re: /pronunciation in use/i, area: 'pron', role: 'main', note: 'Phát âm mức C1. Bản trên máy không có audio, nghe mẫu bằng từ điển Cambridge hoặc Oxford.' },
+  ];
+  // Mục kệ sách từ kết quả quét thư mục: thư mục không phải bộ Cambridge đánh số, không phải nguồn nghe
+  function ieltsShelf(books, shelfState) {
+    const sh = shelfState && typeof shelfState === 'object' ? shelfState : {};
+    const areas = {};
+    IELTS_SHELF_AREAS.forEach(a => { areas[a.id] = Object.assign({}, a, { items: [] }); });
+    (Array.isArray(books) ? books : []).forEach(book => {
+      const bn = String((book && book.name) || '');
+      if (!bn || ieltsBookNum(bn) || /^nghe\b/i.test(bn)) return;
+      (book.pdfs || []).forEach(f => {
+        const file = String(f.name || String(f.rel || '').split('/').pop());
+        if (/^(dap[\s_-]*an|answer)/i.test(file) && !/ielts\.org/i.test(bn)) return;
+        const title = file.replace(/\.pdf$/i, '');
+        const rule = IELTS_SHELF_RULES.find(x => x.re.test(String(f.rel || file)));
+        const area = rule ? rule.area : /c1 advanced/i.test(bn) ? 'c1' : /ielts\.org|chinh chu/i.test(bn) ? 'official' : 'other';
+        const segs = String(f.rel || '').split('/');
+        areas[area].items.push({
+          rel: f.rel, title, book: bn, folder: segs.length > 2 ? segs.slice(1, -1).join('/') : '', size: Number(f.size) || 0,
+          role: rule ? rule.role : '', roleLabel: rule ? IELTS_SHELF_ROLE[rule.role] : '', note: rule ? rule.note : '',
+          page: sh[f.rel] && Number(sh[f.rel].page) > 0 ? Number(sh[f.rel].page) : 0, day: sh[f.rel] ? sh[f.rel].day || '' : '',
+        });
+      });
+    });
+    const order = { main: 0, pick: 1, next: 2, extra: 3, ref: 4, '': 5 };
+    return IELTS_SHELF_AREAS.map(a => areas[a.id]).filter(a => a.items.length)
+      .map(a => Object.assign(a, { items: a.items.sort((x, y) => order[x.role] - order[y.role] || String(x.folder + '/' + x.title).localeCompare(String(y.folder + '/' + y.title), undefined, { numeric: true, sensitivity: 'base' })) }));
+  }
+  // Bài mẫu chính thức trên máy (Cambridge English, IDP, ielts.org): gắn từng file vào bài chiến thuật cùng dạng câu
+  // và vào trang Writing/Speaking theo tên file, nên file tải thêm sau cũng tự vào đúng chỗ. Chỉ xét thư mục tài liệu chính thức.
+  const IELTS_OFFICIAL_DIR = /^(tai lieu chinh chu|tai lieu ielts\.org)$/i;
+  const IELTS_OFFICIAL_L = [
+    [/plan|map|diagram/, 'l-map'], [/multiple choice/, 'l-mcq'], [/matching/, 'l-matching'], [/sentence completion/, 'l-sentence'],
+    [/short answer/, 'l-short'], [/(form|note|table|flow ?chart|summary) completion/, 'l-form'],
+  ];
+  const IELTS_OFFICIAL_R = [
+    [/diagram label/, 'r-diagram'], [/identifying information|true false/, 'r-tfng'], [/writer ?s views|yes no/, 'r-ynng'],
+    [/matching headings/, 'r-headings'], [/matching information/, 'r-match-info'], [/matching features/, 'r-match-features'],
+    [/sentence endings/, 'r-endings'], [/multiple choice/, 'r-mcq'], [/sentence completion/, 'r-sentence'],
+    [/(summary|note|table|flow ?chart) completion/, 'r-summary'], [/short answer/, 'r-short'],
+  ];
+  function ieltsOfficialSamples(books) {
+    const out = { strategy: {}, writing: { w1: [], w2: [], samples: [], criteria: [] }, speaking: { s1: [], s2: [], s3: [], tasks: [], criteria: [] } };
+    (Array.isArray(books) ? books : []).forEach(book => {
+      if (!IELTS_OFFICIAL_DIR.test(String((book && book.name) || '').trim())) return;
+      [].concat((book.pdfs || []).map(f => [f, false]), (book.audios || []).map(f => [f, true])).forEach(([f, audio]) => {
+        const rel = String((f && f.rel) || '');
+        if (!rel) return;
+        // Trong thư mục tài liệu chính thức chỉ lấy phần của Cambridge English, IDP, British Council, ielts.org (bỏ audio sách như Collins)
+        const seg = rel.split('/');
+        if (/chinh chu/i.test(seg[0]) && !(seg.length > 2 && /cambridge|idp|british council|ielts/i.test(seg[1]))) return;
+        const low = rel.toLowerCase().replace(/[_\-]+/g, ' ').replace(/flase/g, 'false').replace(/mutliple/g, 'multiple').replace(/flowchart/g, 'flow chart').replace(/\s+/g, ' ');
+        const file = low.split('/').pop();
+        const dirs = low.split('/').slice(0, -1).join('/');
+        const skill = /listening/.test(dirs) ? 'listening' : /reading/.test(dirs) ? 'reading' : /writing/.test(dirs) ? 'writing' : /speaking/.test(dirs) ? 'speaking'
+          : /listening/.test(file) ? 'listening' : /reading/.test(file) ? 'reading' : /writing/.test(file) ? 'writing' : /speaking/.test(file) ? 'speaking' : '';
+        if (!skill) return;
+        const kind = audio ? 'audio' : /answer sheet/.test(file) ? 'sheet' : /answer key|answers|dap an/.test(file) ? 'key' : /transcript/.test(file) ? 'transcript' : 'task';
+        const src = /idp/.test(low) ? 'IDP' : /ielts\.org/.test(low) ? 'IELTS.org' : /cambridge/.test(low) ? 'Cambridge English' : 'Chính thức';
+        const title = String(rel.split('/').pop()).replace(/\.[a-z0-9]+$/i, '').replace(/^\d+[_\s-]+/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+        const item = { rel, title, kind, src };
+        if (skill === 'listening' || skill === 'reading') {
+          const rule = (skill === 'listening' ? IELTS_OFFICIAL_L : IELTS_OFFICIAL_R).find(r => r[0].test(file));
+          const sid = rule ? rule[1] : skill === 'listening' ? 'l-tong-quan' : 'r-tong-quan';
+          (out.strategy[sid] = out.strategy[sid] || []).push(item);
+          return;
+        }
+        const ws = out[skill];
+        const slot = /band descriptors|assessment criteria/.test(file) ? 'criteria'
+          : skill === 'writing' ? (/sample scripts|example responses/.test(file) ? 'samples' : /task ?1/.test(file) ? 'w1' : /task ?2/.test(file) ? 'w2' : 'samples')
+          : (/part ?1/.test(file) ? 's1' : /part ?2/.test(file) ? 's2' : /part ?3/.test(file) ? 's3' : 'tasks');
+        ws[slot].push(item);
+      });
+    });
+    const order = { task: 0, sheet: 1, audio: 2, transcript: 3, key: 4 };
+    const sortList = list => list.sort((a, b) => a.src.localeCompare(b.src) || order[a.kind] - order[b.kind] || a.rel.localeCompare(b.rel, undefined, { numeric: true }));
+    Object.values(out.strategy).forEach(sortList);
+    ['writing', 'speaking'].forEach(k => Object.values(out[k]).forEach(sortList));
+    return out;
+  }
+  function ieltsShelfSetPage(ielts, rel, page, today) {
+    const st = normalizeIelts(ielts);
+    const r = String(rel || '').trim();
+    const p = Math.round(Number(page) || 0);
+    if (!r || !(p >= 1 && p <= 20000)) return st;
+    return Object.assign({}, st, { shelf: Object.assign({}, st.shelf, { [r]: { page: p, day: isDay(today) ? today : dayKey() } }) });
+  }
   function ieltsAttemptBand(a) {
     if (!a) return null;
     if (ieltsIsBand(a.bookBand)) return Number(a.bookBand);
@@ -866,9 +1233,12 @@
     const types = Object.assign({}, opt.types || {});
     const g = ieltsGrade(skill, opt.answers, key, types);
     const t = Number(opt.t) || Date.now();
+    const secN = Number(opt.section);
     const att = {
       id: String(opt.id || ('ie' + t.toString(36))),
       t, day: isDay(opt.day) ? opt.day : dayKey(new Date(t)), skill, testId, name,
+      // Đợt 7: làm riêng Part/Passage nào (null = cả đề) để hàng luyện không đưa lại phần đã làm
+      section: opt.section !== null && opt.section !== undefined && opt.section !== '' && Number.isInteger(secN) && secN >= 0 && secN < IELTS_SKILLS[skill].sections.length ? secN : null,
       seconds: Math.max(0, Math.round(Number(opt.seconds) || 0)),
       answers: Object.assign({}, opt.answers || {}),
       types,
@@ -2347,9 +2717,12 @@
   // Listening cần file nghe, Reading cần PDF. Xếp theo số sách rồi số test.
   function ieltsRTCandidates(ielts, skill) {
     const st = normalizeIelts(ielts);
-    const used = new Set(st.attempts.map(a => a.testId));
+    // Đợt 7: so theo khóa chuẩn (quyển + Test), nên cùng một đề lưu hai tên khác nhau vẫn tính là đã dùng
+    const used = new Set(st.attempts.map(a => a.testId).concat(st.attempts.map(a => ieltsCanonTest(a.skill, a.name))));
+    const seen = new Set();
     return Object.keys(st.library).map(id => Object.assign({}, st.library[id], { id, bookNum: ieltsBookNum(st.library[id] && st.library[id].book, st.library[id] && st.library[id].name) }))
-      .filter(x => x.skill === skill && !used.has(x.id) && ieltsBookUse(x.bookNum) === 'mock')
+      .filter(x => x.skill === skill && !used.has(x.id) && !used.has(ieltsCanonTest(skill, x.name)) && ieltsBookUse(x.bookNum) === 'mock')
+      .filter(x => { const c = ieltsCanonTest(skill, x.name); if (seen.has(c)) return false; seen.add(c); return true; })
       .filter(x => (skill === 'listening' ? (Array.isArray(x.audio) ? x.audio : []).some(Boolean) : !!x.pdf))
       .sort((a, b) => a.bookNum - b.bookNum || (Number(a.testNum) || 0) - (Number(b.testNum) || 0) || String(a.name).localeCompare(String(b.name)));
   }
@@ -10975,7 +11348,10 @@
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
-    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
+    ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
+    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples,
+    IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

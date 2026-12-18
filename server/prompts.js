@@ -222,6 +222,8 @@ const AUDIO_HEAD = 'Open and listen ONLY to the audio files named below. Do not 
 const NGHE_GIONG = 'You can HEAR the learner: each part below names its audio file. Open and listen to every audio file completely before rating. Judge pronunciation, intonation, stress and fluency ONLY from what you hear. The transcript was made by a machine listening to the same recording and only helps you locate words; when your ears and the transcript disagree, trust your ears.';
 const DELIVERY_TYPES = ['pronunciation', 'intonation', 'stress', 'fluency'];
 const safeAudioFile = x => (/^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(String(x || '')) ? x : null);
+// Đợt 7: PDF sách server chép tạm vào thư mục agy
+const safePdfFile = x => (/^sach-[a-f0-9]{6,32}\.pdf$/.test(String(x || '')) ? x : 'sach-khong-hop-le.pdf');
 // Code do AI viết sẽ được biên dịch và chạy trên máy: chặn mọi thứ đụng tới file, mạng, tiến trình, hệ thống
 const KOTLIN_UNSAFE = /\b(java\.io|java\.nio|java\.net|kotlin\.io\.path|ProcessBuilder|Runtime\s*\.|System\s*\.\s*(exit|getenv|setProperty|load)|File\s*\(|Paths?\s*\.|URL\s*\(|Socket|Thread\s*\(|ClassLoader|reflect|deleteRecursively|writeText|readText|appendText|exec\s*\()/;
 function kotlinUnsafe(code) { return KOTLIN_UNSAFE.test(String(code || '')); }
@@ -1161,6 +1163,86 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
       const low = text.toLowerCase();
       const unclear = Array.from(new Set(arr(out.unclear).filter(isStr).map(w => w.trim().slice(0, 40)).filter(w => low.includes(w.toLowerCase())))).slice(0, 15);
       return { text, unclear };
+    },
+  },
+  // ----- IELTS Đợt 7: đọc đề trong sách trên máy (PDF scan, máy không có công cụ đọc chữ) -----
+  // Server chép file PDF vào thư mục làm việc của agy với tên tạm sach-<hex>.pdf. Kết quả lưu cache trong data/user,
+  // không đưa vào repo. Thử 18/12/2026: Cambridge 14 Test 1 Writing va Speaking.pdf đọc đúng cả 5 phần trong 20 giây.
+  ielts_book_ws: {
+    tier: 'strong',
+    serverOnly: true,
+    toolsOk: true,
+    prompt: ({ file, name }) => {
+      const f = safePdfFile(file);
+      return `Open and read ONLY the PDF file "${f}" in the current folder. It is a scanned IELTS Academic Writing and Speaking test${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not browse the web.
+Copy the tasks WORD FOR WORD as printed (fix only obvious scanning errors). Do not add, summarise or invent anything.
+- w1: Writing Task 1. "prompt" = only the task sentence(s) from "The chart/graph/table/map/diagram below shows ..." to "... make comparisons where relevant.", without the titles or labels printed on the visual. Leave out "You should spend about 20 minutes on this task." and "Write at least 150 words.". "type": one of line, bar, pie, table, mixed (two or more different visuals), map, process. "visual": what the visual is, in a few words, with its printed title(s). "data": every number, label, period and unit in the visual, compact (for a map or process: each stage or each change in order). This lets an examiner check accuracy without the picture.
+- w2: Writing Task 2. "prompt" = the topic statement and the question, without "You should spend about 40 minutes..." and without "Give reasons for your answer...". "type": one of opinion (agree/disagree, to what extent, is it positive or negative), discussion (discuss both views), problem (causes/problems and solutions), advdis (advantages and disadvantages), two-part (two different direct questions).
+- s1: Speaking Part 1 after the introduction: "topic" = the topic name; "questions" = every question in order, with follow-up prompts printed in brackets kept as plain text (e.g. "... weekends? Why?").
+- s2: Speaking Part 2 cue card: "title" = the "Describe ..." line; "points" = the "You should say:" lines; "explain" = the final "and explain ..." line.
+- s3: Speaking Part 3: "topics" = the discussion topic names; "questions" = every question in order.
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+{"read": true, "w1": {"prompt": string, "type": string, "visual": string, "data": string}, "w2": {"prompt": string, "type": string}, "s1": {"topic": string, "questions": [string]}, "s2": {"title": string, "points": [string], "explain": string}, "s3": {"topics": [string], "questions": [string]}}
+Set "read" to false and leave the rest empty ONLY if you cannot open or read the file.`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object', 'Kết quả đọc đề không hợp lệ');
+      if (out.read === false) throw new Error('Gemini không mở được file PDF đề');
+      const s = (x, max) => (isStr(x) ? x.replace(/\s+/g, ' ').trim().slice(0, max || 1500) : '');
+      // Câu hỏi Speaking in kèm gợi ý trong ngoặc vuông ("[Why?]"): bỏ ngoặc để giám khảo đọc thành câu hỏi phụ
+      const list = (x, max) => arr(x).filter(isStr).map(q => s(q.replace(/\[([^\]]{1,40})\]/g, '$1'), 300)).filter(Boolean).slice(0, max || 12);
+      const words = x => s(x).split(' ').filter(Boolean).length;
+      const w1 = Object.assign({}, out.w1), w2 = out.w2 || {}, s1 = out.s1 || {}, s2 = out.s2 || {}, s3 = out.s3 || {};
+      // Đề Task 1 kết thúc ở "... where relevant."; chữ sau đó là tên biểu đồ bị chép lẫn, chuyển sang phần mô tả hình
+      const tail = s(w1.prompt).match(/^(.*?where relevant\.)\s+(.+)$/i);
+      if (tail) { w1.prompt = tail[1]; w1.visual = s(w1.visual, 160) + (s(w1.visual) ? ' · ' : '') + tail[2]; }
+      need(words(w1.prompt) >= 12, 'Đề Task 1 đọc được quá ngắn');
+      need(words(w2.prompt) >= 12, 'Đề Task 2 đọc được quá ngắn');
+      const res = {
+        w1: { prompt: s(w1.prompt), type: ['line', 'bar', 'pie', 'table', 'mixed', 'map', 'process'].includes(w1.type) ? w1.type : '', visual: s(w1.visual, 200), data: s(w1.data, 2500) },
+        w2: { prompt: s(w2.prompt), type: ['opinion', 'discussion', 'problem', 'advdis', 'two-part'].includes(w2.type) ? w2.type : '' },
+        s1: { topic: s(s1.topic, 80), questions: list(s1.questions, 10) },
+        s2: { title: s(s2.title, 200), points: list(s2.points, 6), explain: s(s2.explain, 200) },
+        s3: { topics: list(s3.topics, 4), questions: list(s3.questions, 10) },
+      };
+      need(res.s1.questions.length >= 2, 'Không đọc được câu hỏi Part 1');
+      need(/^describe\b/i.test(res.s2.title) && res.s2.points.length >= 2, 'Không đọc được cue card Part 2');
+      need(res.s3.questions.length >= 2, 'Không đọc được câu hỏi Part 3');
+      return res;
+    },
+  },
+  // Đáp án L/R của một Test từ trang Answer key (scan). Người học vẫn soát lại cạnh PDF trước khi chấm.
+  ielts_book_key: {
+    tier: 'strong',
+    serverOnly: true,
+    toolsOk: true,
+    prompt: ({ file, skill, testNum, page, printTest, name }) => {
+      const f = safePdfFile(file);
+      const sk = skill === 'reading' ? 'Reading' : 'Listening';
+      const tn = Math.max(1, Math.min(12, Number(testNum) || 1));
+      const pt = Number(printTest) > 0 ? Number(printTest) : 0;
+      return `Open and read ONLY the PDF file "${f}" in the current folder. It is the scanned answer key of an IELTS Academic practice book${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not browse the web.
+Find the ${sk} answer key of Test ${pt || tn}${pt ? ' (numbered as printed in the book)' : ''}${Number(page) > 0 ? '; it should be on page ' + Number(page) + ' of the PDF' : ''}. Copy the answer for every question 1–40 EXACTLY as printed:
+- Keep alternatives with "/" (e.g. "colour/color") and optional words in round brackets (e.g. "(the) river").
+- Letters stay letters (A, B, C...). TRUE/FALSE/NOT GIVEN and YES/NO/NOT GIVEN stay in full capitals.
+- Two questions answered "IN EITHER ORDER" (e.g. 21&22 B, D): give each of the two question numbers the value "B/D".
+- Leave out band score tables, explanations and question numbers that are not 1–40.
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+{"found": true, "test": ${pt || tn}, "skill": "${sk}", "answers": {"1": string, "2": string, "...": "...", "40": string}}
+Set "found" to false ONLY if that answer key is not in the file.`;
+    },
+    validate: out => {
+      need(out && typeof out === 'object', 'Kết quả đọc đáp án không hợp lệ');
+      if (out.found === false) throw new Error('Không tìm thấy đáp án của Test này trong file');
+      const src = out.answers && typeof out.answers === 'object' ? out.answers : {};
+      const key = {};
+      Object.keys(src).forEach(k => {
+        const n = Number(k);
+        const v = isStr(src[k]) ? src[k].replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+        if (Number.isInteger(n) && n >= 1 && n <= 40 && v) key[n] = v;
+      });
+      need(Object.keys(key).length >= 30, 'Đọc được quá ít đáp án (' + Object.keys(key).length + '/40)');
+      return { key, count: Object.keys(key).length };
     },
   },
   // ----- IELTS Đợt 2: viết câu với cụm mới. Chỉ sửa lỗi buộc phải sửa (tối đa 2 mỗi câu), nâng câu lên band 7–8 ở 1–2 chỗ. -----

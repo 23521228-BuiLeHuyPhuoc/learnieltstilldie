@@ -1485,4 +1485,39 @@ t('grade_cv_quick: chấm nền 1–3 câu một lượt, mỗi câu chỉ 1 ch�
   assert.deepStrictEqual([byOrder.results[0].id, byOrder.results[0].score], ['q0', 4]);
 });
 
+t('Đợt 7: đọc đề Writing/Speaking và đáp án trong PDF sách: chỉ mở file tạm, gọt tên biểu đồ, bỏ ngoặc câu hỏi phụ, kiểm đủ phần', () => {
+  const ws = TASKS.ielts_book_ws, key = TASKS.ielts_book_key;
+  assert.strictEqual(ws.tier, 'strong');
+  assert.ok(ws.serverOnly && key.serverOnly, 'không cho trang gọi thẳng qua /api/ai/run');
+  assert.ok(ws.prompt({ file: 'sach-abc123.pdf' }).includes('"sach-abc123.pdf"'));
+  const bad = ws.prompt({ file: '../state.json' });
+  assert.ok(!bad.includes('state.json') && bad.includes('sach-khong-hop-le.pdf'), 'tên file ngoài mẫu sach-<hex>.pdf không lọt vào prompt');
+  const good = {
+    read: true,
+    w1: { prompt: 'The chart below shows the number of visitors to three museums between 2000 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Museum visitors', type: 'line', visual: 'Line graph', data: 'A 2000: 10' },
+    w2: { prompt: 'Some people think museums should be free for everyone. To what extent do you agree or disagree?', type: 'opinion' },
+    s1: { topic: 'Weekends', questions: ['How do you usually spend your weekends? [Why?]', 'Are your weekends long enough? [Why/Why not?]'] },
+    s2: { title: 'Describe a museum you visited.', points: ['where it is', 'when you went'], explain: 'and explain how you felt.' },
+    s3: { topics: ['Museums'], questions: ['Should museums be free?', 'Why do people visit museums?'] },
+  };
+  const r = ws.validate(good);
+  assert.ok(/where relevant\.$/.test(r.w1.prompt), 'tên biểu đồ không dính vào đề');
+  assert.ok(r.w1.visual.includes('Museum visitors'), 'tên biểu đồ chuyển sang mô tả hình');
+  assert.deepStrictEqual(r.s1.questions, ['How do you usually spend your weekends? Why?', 'Are your weekends long enough? Why/Why not?']);
+  assert.strictEqual(ws.validate({ ...good, w1: { ...good.w1, type: 'radar' } }).w1.type, '', 'dạng lạ để trống');
+  assert.throws(() => ws.validate({ read: false }));
+  assert.throws(() => ws.validate({ ...good, s2: { ...good.s2, title: 'A museum' } }), 'cue card phải bắt đầu bằng Describe');
+  assert.throws(() => ws.validate({ ...good, w2: { prompt: 'Too short.' } }));
+  const answers = {};
+  for (let i = 1; i <= 40; i++) answers[i] = i === 21 || i === 22 ? 'B/D' : i % 2 ? 'TRUE' : '  (the)  river ';
+  answers[41] = 'x';
+  const k = key.validate({ found: true, answers });
+  assert.strictEqual(k.count, 40, 'câu ngoài 1–40 bị bỏ');
+  assert.strictEqual(k.key[2], '(the) river');
+  assert.strictEqual(k.key[21], 'B/D');
+  assert.throws(() => key.validate({ found: true, answers: { 1: 'A' } }), 'quá ít đáp án');
+  assert.throws(() => key.validate({ found: false }));
+  assert.ok(key.prompt({ file: 'sach-ff00aa.pdf', skill: 'reading', testNum: 2, printTest: 6, page: 3 }).includes('Test 6'), 'sách đánh số Test theo bản in');
+});
+
 console.log(pass + ' test prompt đạt');

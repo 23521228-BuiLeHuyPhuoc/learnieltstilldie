@@ -1,0 +1,191 @@
+// node tests/ielts-kho-de.test.js — Đợt 7: tự nhận đề Cambridge trên máy, hàng luyện theo Part/Passage không trùng,
+// giữ kho thi thử, khóa Nghe chép đề chưa làm, đề Writing/Speaking trong sách, kệ sách (18/12/2026)
+const assert = require('assert');
+const C = require('../js/core.js');
+
+let pass = 0;
+function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
+
+// Thư mục giống bản thật: tên file "Test N - Listening.pdf", audio từng Part hoặc trọn đề, ghi chú trang đáp án
+function camBook(num, opts) {
+  const o = opts || {};
+  const name = 'Cambridge ' + num + ' Academic';
+  const pdfs = [{ rel: name + '/Dap an - Listening va Reading.pdf', name: 'Dap an - Listening va Reading.pdf' },
+    { rel: name + '/Transcript.pdf', name: 'Transcript.pdf' }];
+  if (!o.noSample) pdfs.push({ rel: name + '/Bai mau Writing.pdf', name: 'Bai mau Writing.pdf' });
+  const audios = [];
+  const lines = [];
+  [1, 2, 3, 4].forEach(n => {
+    ['Listening', 'Reading', 'Writing va Speaking'].forEach(k => pdfs.push({ rel: name + '/Test ' + n + ' - ' + k + '.pdf', name: 'Test ' + n + ' - ' + k + '.pdf' }));
+    if (o.full) audios.push({ rel: name + '/Test ' + n + ' Full.mp3', name: 'Test ' + n + ' Full.mp3' });
+    else [1, 2, 3, 4].forEach(p => audios.push({ rel: name + '/Test ' + n + ' Part ' + p + '.mp3', name: 'Test ' + n + ' Part ' + p + '.mp3' }));
+    lines.push('Test ' + n + ' • Đáp án Listening trang ' + (2 * n - 1) + ', Reading trang ' + (2 * n) + '.');
+  });
+  if (o.print) lines.unshift('Trong bản in Test 5–8 tương ứng Test 1–4 trong thư viện và file audio.');
+  return { id: name.toLowerCase().replace(/ /g, '-'), name, pdfs, audios, note: lines.join('\n') };
+}
+const BOOKS = [camBook(10), camBook(12, { print: true }), camBook(14), camBook(18), camBook(20, { full: true, noSample: true }),
+  { name: 'Nghe TED', pdfs: [], audios: [{ rel: 'Nghe TED/a.mp3', name: 'a.mp3' }] },
+  { name: 'Cambridge C1 Advanced mau', pdfs: [{ rel: 'Cambridge C1 Advanced mau/de-mau/bo-de-1/listening.pdf', name: 'listening.pdf' }], audios: [] }];
+const lib0 = () => C.ieltsAutoLibrary({}, BOOKS).ielts;
+
+t('ieltsTestNumOf / ieltsCanonTest: cùng quyển, cùng Test là một đề dù tên khác', () => {
+  assert.strictEqual(C.ieltsTestNumOf('Cambridge 14 Academic Test 2'), 2);
+  assert.strictEqual(C.ieltsTestNumOf('Cam14 T3'), 3);
+  assert.strictEqual(C.ieltsTestNumOf('Cambridge 14 Academic'), null);
+  assert.strictEqual(C.ieltsCanonTest('reading', 'Cambridge 14 Test 1'), 'reading:cam14-t1');
+  assert.strictEqual(C.ieltsCanonTest('reading', 'Cambridge 14 Academic Test 1'), 'reading:cam14-t1');
+  assert.strictEqual(C.ieltsCanonTest('listening', 'Cam14 T1'), 'listening:cam14-t1');
+  assert.strictEqual(C.ieltsCanonTest('reading', 'Official Guide Test 1'), C.ieltsTestId('reading', 'Official Guide Test 1'));
+});
+
+t('ieltsKeyPages, ieltsPrintOffset: đọc ghi chú nguồn của thư mục', () => {
+  const p = C.ieltsKeyPages('Test 1 • Đáp án Listening trang 1, Reading trang 2.\nTest 3 • Đáp án Listening trang 5, Reading trang 6.');
+  assert.deepStrictEqual(p[1], { listening: 1, reading: 2 });
+  assert.deepStrictEqual(p[3], { listening: 5, reading: 6 });
+  assert.strictEqual(p[2], undefined);
+  assert.strictEqual(C.ieltsPrintOffset('Trong bản in Test 5–8 tương ứng Test 1–4 trong thư viện'), 4);
+  assert.strictEqual(C.ieltsPrintOffset(''), 0);
+});
+
+t('ieltsAutoLibrary: 4 Test × L/R mỗi quyển, kèm đáp án đúng trang, đề W/S, transcript; bỏ thư mục không phải Cambridge đánh số', () => {
+  const r = C.ieltsAutoLibrary({}, BOOKS);
+  assert.strictEqual(r.added, 40);
+  const L = r.ielts.library['listening:cambridge-14-test-3'];
+  assert.strictEqual(L.pdf, 'Cambridge 14 Academic/Test 3 - Listening.pdf');
+  assert.deepStrictEqual(L.audio, [1, 2, 3, 4].map(p => 'Cambridge 14 Academic/Test 3 Part ' + p + '.mp3'));
+  assert.strictEqual(L.keyPdf, 'Cambridge 14 Academic/Dap an - Listening va Reading.pdf');
+  assert.strictEqual(L.keyPage, 5);
+  assert.strictEqual(r.ielts.library['reading:cambridge-14-test-3'].keyPage, 6);
+  assert.strictEqual(L.wsPdf, 'Cambridge 14 Academic/Test 3 - Writing va Speaking.pdf');
+  assert.strictEqual(L.auto, true);
+  assert.strictEqual(r.ielts.library['reading:cambridge-12-test-1'].printTest, 5);
+  assert.deepStrictEqual(r.ielts.library['listening:cambridge-20-test-2'].audio, ['Cambridge 20 Academic/Test 2 Full.mp3', '', '', '']);
+  assert.strictEqual(r.ielts.library['reading:cambridge-20-test-2'].samplePdf, undefined);
+  assert.ok(!Object.values(r.ielts.library).some(x => /C1|TED/.test(x.book)));
+});
+
+t('ieltsAutoLibrary: chạy lại không thêm trùng; cấu hình người học tự lưu (tên khác) giữ nguyên, chỉ điền file còn thiếu', () => {
+  let st = C.ieltsSaveLibraryItem({}, 'reading:cambridge-14-academic-test-1', { skill: 'reading', name: 'Cambridge 14 Academic Test 1', book: 'Cambridge 14 Academic', testNum: 1, pdf: 'khac.pdf', page: 7 });
+  const r = C.ieltsAutoLibrary(st, BOOKS);
+  assert.strictEqual(r.ielts.library['reading:cambridge-14-test-1'], undefined);
+  const mine = r.ielts.library['reading:cambridge-14-academic-test-1'];
+  assert.strictEqual(mine.pdf, 'khac.pdf');
+  assert.strictEqual(mine.page, 7);
+  assert.strictEqual(mine.keyPage, 2);
+  assert.strictEqual(r.added, 39);
+  const again = C.ieltsAutoLibrary(r.ielts, BOOKS);
+  assert.strictEqual(again.added, 0);
+  assert.strictEqual(again.updated, 0);
+  // Người học sửa rồi lưu lại: giữ file đáp án, bỏ cờ tự tạo
+  st = C.ieltsSaveLibraryItem(r.ielts, 'listening:cambridge-10-test-1', Object.assign({}, r.ielts.library['listening:cambridge-10-test-1'], { auto: false, page: 2 }));
+  assert.strictEqual(st.library['listening:cambridge-10-test-1'].keyPdf, 'Cambridge 10 Academic/Dap an - Listening va Reading.pdf');
+  assert.strictEqual(st.library['listening:cambridge-10-test-1'].auto, undefined);
+});
+
+t('ieltsRecordAttempt ghi section; ieltsAttemptSections suy được lượt cũ', () => {
+  const r = C.ieltsRecordAttempt({}, { skill: 'listening', name: 'Cambridge 10 Test 1', section: 1, answers: { 11: 'a' }, key: { 11: 'a' } });
+  assert.strictEqual(r.attempt.section, 1);
+  assert.deepStrictEqual(C.ieltsAttemptSections(r.attempt), [1]);
+  const full = C.ieltsRecordAttempt({}, { skill: 'reading', name: 'X', answers: {}, key: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, 'a'])) });
+  assert.strictEqual(full.attempt.section, null);
+  assert.deepStrictEqual(C.ieltsAttemptSections(full.attempt), [0, 1, 2]);
+  assert.deepStrictEqual(C.ieltsAttemptSections({ skill: 'reading', total: 13, answers: { 2: 'x', 13: 'y' }, wrong: [] }), [0]);
+  assert.deepStrictEqual(C.ieltsAttemptSections({ skill: 'listening', total: 0, answers: {}, wrong: [] }), [0, 1, 2, 3]);
+  assert.deepStrictEqual(C.ieltsAttemptSections({ skill: 'listening', section: 7, total: 10, answers: { 21: 'x' } }), [2]);
+});
+
+t('ieltsPracticeQueue: chỉ Cambridge 10–14, theo quyển rồi Test rồi Part, bỏ phần đã làm (kể cả lưu tên khác)', () => {
+  let st = lib0();
+  let q = C.ieltsPracticeQueue(st, 'listening');
+  assert.strictEqual(q.length, 3 * 4 * 4);
+  assert.strictEqual(q[0].label, 'Cambridge 10 Test 1 · Part 1');
+  assert.strictEqual(q[0].href, '#/ielts/lam/listening?lib=' + encodeURIComponent('listening:cambridge-10-test-1') + '&sec=0');
+  assert.ok(q.every(x => x.bookNum >= 10 && x.bookNum <= 14));
+  st = C.ieltsRecordAttempt(st, { skill: 'listening', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'a' }, key: { 1: 'a' } }).ielts;
+  st = C.ieltsRecordAttempt(st, { skill: 'listening', name: 'Cambridge 10 Academic Test 1', section: 1, answers: { 11: 'a' }, key: { 11: 'a' } }).ielts;
+  q = C.ieltsPracticeQueue(st, 'listening');
+  assert.strictEqual(q[0].label, 'Cambridge 10 Test 1 · Part 3');
+  assert.strictEqual(q[0].fresh, false);
+  assert.strictEqual(C.ieltsPracticeQueue(st, 'reading').length, 3 * 4 * 3);
+});
+
+t('ieltsBaselinePick: Test trọn chưa đụng, quyển mới nhất trong sách luyện; không lấy Cambridge 15+', () => {
+  let st = lib0();
+  assert.strictEqual(C.ieltsBaselinePick(st, 'reading').name, 'Cambridge 14 Test 1');
+  st = C.ieltsRecordAttempt(st, { skill: 'reading', name: 'Cambridge 14 Test 1', section: 2, answers: { 30: 'a' }, key: { 30: 'a' } }).ielts;
+  assert.strictEqual(C.ieltsBaselinePick(st, 'reading').name, 'Cambridge 14 Test 2');
+  assert.strictEqual(C.ieltsBaselinePick({}, 'reading'), null);
+});
+
+t('ieltsRTCandidates: đề đã làm dưới tên khác vẫn bị loại khỏi thi thử; ieltsPoolStats đếm kho', () => {
+  let st = lib0();
+  assert.strictEqual(C.ieltsRTCandidates(st, 'reading').length, 8);
+  st = C.ieltsRecordAttempt(st, { skill: 'reading', name: 'Cambridge 18 Academic Test 2', section: 0, answers: { 1: 'a' }, key: { 1: 'a' } }).ielts;
+  const c = C.ieltsRTCandidates(st, 'reading');
+  assert.strictEqual(c.length, 7);
+  assert.ok(!c.some(x => x.name === 'Cambridge 18 Test 2'));
+  const ps = C.ieltsPoolStats(st);
+  assert.strictEqual(ps.reading.mockLeft, 7);
+  assert.strictEqual(ps.listening.practiceTotal, 48);
+  assert.strictEqual(ps.reading.practiceLeft, 36);
+});
+
+t('ieltsAudioUse: Nghe chép đề Cambridge chỉ sau khi đã làm Part đó; 15+ giữ thi thử; podcast tự do', () => {
+  let st = lib0();
+  const p2 = 'Cambridge 10 Academic/Test 1 Part 2.mp3';
+  let u = C.ieltsAudioUse(st, p2);
+  assert.strictEqual(u.use, 'test-first');
+  assert.strictEqual(u.href, '#/ielts/lam/listening?lib=' + encodeURIComponent('listening:cambridge-10-test-1') + '&sec=1');
+  st = C.ieltsRecordAttempt(st, { skill: 'listening', name: 'Cambridge 10 Test 1', section: 1, answers: { 11: 'a' }, key: { 11: 'a' } }).ielts;
+  assert.strictEqual(C.ieltsAudioUse(st, p2).use, 'done');
+  assert.strictEqual(C.ieltsAudioUse(st, 'Cambridge 18 Academic/Test 1 Part 1.mp3').use, 'mock');
+  assert.strictEqual(C.ieltsAudioUse(st, 'Nghe TED/a.mp3').use, 'free');
+  assert.strictEqual(C.ieltsAudioUse(st, 'Cambridge 20 Academic/Test 1 Full.mp3').use, 'mock');
+});
+
+t('ieltsBookWSList / Next: Writing giữ đề 15+ cho thi thử tới khi Reading cùng Test đã làm; đánh dấu Task đã viết', () => {
+  let st = lib0();
+  let w = C.ieltsBookWSList(st, 'writing');
+  assert.strictEqual(w.length, 20);
+  assert.strictEqual(w.filter(x => x.reserved).length, 8);
+  assert.strictEqual(C.ieltsBookWSNext(st, 'writing', 2).ref, 'cam10-t1');
+  st = C.ieltsWSAdd(st, 'writing', { id: 'w1', task: 2, bookRef: 'cam10-t1', prompt: 'x' });
+  assert.strictEqual(C.ieltsBookWSNext(st, 'writing', 2).ref, 'cam10-t2');
+  assert.strictEqual(C.ieltsBookWSNext(st, 'writing', 1).ref, 'cam10-t1');
+  // Speaking không giữ đề cho thi thử
+  assert.strictEqual(C.ieltsBookWSList(st, 'speaking').filter(x => x.reserved).length, 0);
+  st = C.ieltsRecordAttempt(st, { skill: 'reading', name: 'Cambridge 18 Test 3', answers: { 1: 'a' }, key: { 1: 'a' } }).ielts;
+  w = C.ieltsBookWSList(st, 'writing');
+  assert.strictEqual(w.find(x => x.ref === 'cam18-t3').reserved, false);
+  // Test đã dùng trong buổi thi thử: coi như đã viết cả hai Task
+  const rid = st.attempts[st.attempts.length - 1].id;
+  st = Object.assign({}, st, { fullMocks: [{ id: 'fm1', t: 1, day: '2027-01-02', l: null, r: rid, w1: null, w2: null, s: null }] });
+  const x = C.ieltsBookWSList(st, 'writing').find(y => y.ref === 'cam18-t3');
+  assert.ok(x.done[1] && x.done[2] && x.inMock);
+});
+
+t('ieltsShelf: xếp sách theo mảng và vai trò, bỏ bộ Cambridge đánh số và nguồn nghe; nhớ trang đang đọc', () => {
+  const books = [
+    { name: 'Sach hoc IELTS va C1', pdfs: [
+      { rel: 'Sach hoc IELTS va C1/Ngu phap/Practical English Usage - Michael Swan.pdf', name: 'Practical English Usage - Michael Swan.pdf' },
+      { rel: 'Sach hoc IELTS va C1/Ngu phap/Cambridge Grammar for IELTS - Hopkins and Cullen.pdf', name: 'Cambridge Grammar for IELTS - Hopkins and Cullen.pdf' },
+      { rel: 'Sach hoc IELTS va C1/Collins/Reading for IELTS.pdf', name: 'Reading for IELTS.pdf' },
+      { rel: 'Sach hoc IELTS va C1/Khoa hoc/Mindset for IELTS Level 3 - Student Book.pdf', name: 'Mindset for IELTS Level 3 - Student Book.pdf' },
+    ], audios: [] },
+    camBook(14), { name: 'Nghe TED', pdfs: [{ rel: 'Nghe TED/x.pdf', name: 'x.pdf' }], audios: [] },
+    { name: 'Tai lieu ielts.org', pdfs: [{ rel: 'Tai lieu ielts.org/writing/a.pdf', name: 'a.pdf' }], audios: [] },
+  ];
+  let st = C.ieltsShelfSetPage({}, 'Sach hoc IELTS va C1/Ngu phap/Practical English Usage - Michael Swan.pdf', 120, '2026-12-19');
+  st = C.ieltsShelfSetPage(st, 'x.pdf', 0, '2026-12-19');
+  const sh = C.ieltsShelf(books, st.shelf);
+  assert.deepStrictEqual(sh.map(a => a.id), ['course', 'skills', 'grammar', 'official']);
+  const g = sh.find(a => a.id === 'grammar');
+  assert.deepStrictEqual(g.items.map(i => i.role), ['main', 'ref']);
+  assert.strictEqual(g.items[1].page, 120);
+  assert.strictEqual(sh.find(a => a.id === 'skills').items[0].folder, 'Collins');
+  assert.strictEqual(sh.find(a => a.id === 'course').items[0].role, 'pick');
+  assert.strictEqual(Object.keys(st.shelf).length, 1);
+});
+
+console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

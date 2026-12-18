@@ -19,7 +19,11 @@ const ALLOWED_EXT_MIME = {
 const PDF_EXTS = new Set(['.pdf']);
 const AUDIO_EXTS = new Set(['.mp3', '.m4a', '.wav', '.ogg', '.aac', '.flac']);
 const MAX_DEPTH = 4;
-const MAX_FILES = 600;
+// 18/12/2026: thư mục thật đã vượt 600 file (12 quyển Cambridge, đề mẫu C1, podcast) nên quét bị cắt mất thư mục cuối
+const MAX_FILES = 5000;
+// Ghi chú nguồn đặt ở gốc thư mục sách (trang đáp án từng Test, số Test trong bản in…), đọc tối đa 32 KB
+const NOTE_FILE = /^(nguon|ngu[oồ]n)[^/\\]*\.(txt|md)$/i;
+const NOTE_MAX = 32 * 1024;
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.claude', '__macosx']);
 
 function naturalCompare(a, b) {
@@ -145,6 +149,13 @@ function scanLibrary(rootDir) {
         walk(real, nextSegs, depth + 1);
       } else if (st.isFile()) {
         const ext = path.extname(name).toLowerCase();
+        if (nextSegs.length === 2 && NOTE_FILE.test(name)) {
+          try {
+            const buf = fs.readFileSync(real);
+            getBook(nextSegs[0]).note = buf.slice(0, NOTE_MAX).toString('utf8').replace(/^\uFEFF/, '');
+          } catch (e) { /* bỏ qua ghi chú không đọc được */ }
+          return;
+        }
         if (!ALLOWED_EXT_MIME[ext]) return;
         totalFiles++;
         const bookName = nextSegs.length > 1 ? nextSegs[0] : 'Thư mục gốc';

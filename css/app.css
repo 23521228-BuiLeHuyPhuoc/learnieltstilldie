@@ -9879,3 +9879,27 @@ button.cvd-dot {
 .rd-gap-in { display: grid; gap: 4px; }
 .rd-hlist { display: grid; gap: 4px; margin-top: 6px; font-size: var(--fs-sm); }
 .rd-hlist b { display: inline-block; min-width: 2.4em; color: var(--muted); }
+
+/* ---------------- IELTS Đợt 7: kho đề theo Part/Passage, đề trong sách, Tủ sách ---------------- */
+.ie-next { border-color: var(--accent); background: var(--accent-soft); margin-bottom: 12px; }
+.ie-next b { display: inline-flex; align-items: center; gap: 6px; }
+.ie-book-box { margin-bottom: 10px; overflow: hidden; }
+.ie-book-box > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ie-book-box > summary::-webkit-details-marker { display: none; }
+.ie-book-box > summary::before { content: '▸'; color: var(--fg-3, var(--fg-2)); transition: transform var(--dur) var(--ease); }
+.ie-book-box[open] > summary::before { transform: rotate(90deg); }
+.ie-book-box > summary:hover { background: var(--surface-2); }
+.ie-test-row { flex-wrap: wrap; gap: 8px; }
+.ie-sec-chips { gap: 6px; flex-wrap: wrap; }
+.ie-sec-chips .chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.chip.ie-done { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+.chip.ie-done svg { width: 12px; height: 12px; }
+.ie-pdf-tg { flex: 1 1 100%; min-width: 0; }
+.ie-shelf-frame { height: calc(100vh - 230px); min-height: 480px; margin-top: 12px; }
+@media (max-width: 640px) {
+  .ie-test-row .title { flex-basis: 100%; }
+  .ie-shelf-frame { height: 70vh; }
+}
+.ie-off-row { padding: 10px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.ie-off-row:first-of-type { border-top: 0; }
+.ie-off-row audio { width: 100%; max-width: 520px; height: 36px; }

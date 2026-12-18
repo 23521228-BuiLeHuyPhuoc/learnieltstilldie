@@ -1158,6 +1158,44 @@ async function api(req, res, pathname, query) {
     const scan = Cambridge.scanLibrary(rootDir);
     return send(res, 200, Object.assign(scan, { defaultDir, customDir }));
   }
+  // Đợt 7: AI đọc đề Writing/Speaking hoặc trang đáp án trong PDF sách trên máy (bản scan), lưu cache trong data/user.
+  // GET ?kind=ws|key trả cả cache để trang biết đề nào đã đọc; POST đọc một đề (có cache thì trả luôn, fresh=1 đọc lại).
+  if (pathname === '/api/ielts/book-read' && m === 'GET') {
+    const kind = query.get('kind') === 'key' ? 'key' : 'ws';
+    return send(res, 200, { cache: readJson(kind === 'key' ? 'ielts-book-keys.json' : 'ielts-book-ws.json', {}) });
+  }
+  if (pathname === '/api/ielts/book-read' && m === 'POST') {
+    const b = await readBody(req);
+    const kind = b.kind === 'key' ? 'key' : 'ws';
+    const cacheFile = kind === 'key' ? 'ielts-book-keys.json' : 'ielts-book-ws.json';
+    const cacheKey = String(b.cacheKey || '').trim();
+    if (!/^[a-z0-9:#._-]{3,80}$/i.test(cacheKey)) return send(res, 400, { error: 'Mã đề không hợp lệ' });
+    const cache = readJson(cacheFile, {});
+    if (cache[cacheKey] && !b.fresh) return send(res, 200, { item: cache[cacheKey], cached: true });
+    const customDir = String(settings.cambridgeDir || '').trim();
+    const rootDir = customDir ? path.resolve(customDir) : path.join(USER, 'ielts');
+    const f = Cambridge.safeResolveFile(rootDir, b.pdf);
+    if (!f.ok) return send(res, f.status, { error: f.error });
+    if (f.ext !== '.pdf') return send(res, 400, { error: 'Chỉ đọc được file PDF' });
+    const task = TASKS[kind === 'key' ? 'ielts_book_key' : 'ielts_book_ws'];
+    const tmpName = 'sach-' + require('crypto').randomBytes(6).toString('hex') + '.pdf';
+    const tmp = path.join(ai.cwd, tmpName);
+    try {
+      fs.mkdirSync(ai.cwd, { recursive: true });
+      fs.copyFileSync(f.file, tmp);
+      const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: Number(b.page) || 0, printTest: Number(b.printTest) || 0 };
+      const result = await ai.enqueue({ kind: kind === 'key' ? 'ielts_book_key' : 'ielts_book_ws', tier: task.tier, priority: 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+      const item = Object.assign({ t: Date.now(), pdf: f.rel, page: input.page || 0 }, result);
+      const fresh = readJson(cacheFile, {});
+      fresh[cacheKey] = item;
+      writeJson(cacheFile, fresh);
+      return send(res, 200, { item });
+    } catch (e) {
+      return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' });
+    } finally {
+      try { fs.unlinkSync(tmp); } catch (e) { /* đã xóa */ }
+    }
+  }
   if (pathname === '/api/ielts/file' && (m === 'GET' || m === 'HEAD')) {
     const customDir = String(settings.cambridgeDir || '').trim();
     const rootDir = customDir ? path.resolve(customDir) : path.join(USER, 'ielts');
