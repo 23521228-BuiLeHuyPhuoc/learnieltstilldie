@@ -355,4 +355,20 @@ t('Bài mẫu trùng từng byte (Cambridge English và IDP) chỉ đưa một l
   assert.deepStrictEqual([...C.ieltsDupRels(books)], [books[0].pdfs[1].rel, books[0].audios[1].rel]);
 });
 
+t('Tủ sách: bỏ chương mẫu khi đã có cả cuốn; sách khai de.json ghi số đề đã vào kho luyện', () => {
+  const books = [
+    { name: 'Tai lieu chinh chu', pdfs: [{ rel: 'Tai lieu chinh chu/Cambridge/Chuong mau/Complete IELTS.pdf' }, { rel: 'Tai lieu chinh chu/Cambridge/Chuong mau/Mindset 3 2017.pdf' }], audios: [] },
+    { name: 'Sach hoc IELTS va C1', pdfs: [{ rel: 'Sach hoc IELTS va C1/Khoa hoc/Complete IELTS Bands 6.5-7.5 - Student Book.pdf' }, { rel: 'Sach hoc IELTS va C1/Khoa hoc/IELTS Trainer 2 Academic.pdf' }], audios: [],
+      manifest: { tests: [{ skill: 'reading', name: 'Trainer 2 Practice Test 3', pdf: 'Sach hoc IELTS va C1/Khoa hoc/IELTS Trainer 2 Academic.pdf' }] } },
+  ];
+  const sh = C.ieltsShelf(books);
+  const all = [].concat(...sh.map(a => a.items));
+  assert.ok(!all.some(x => x.title === 'Complete IELTS'), 'chương mẫu Complete bị bỏ vì đã có cả cuốn');
+  const ms = all.find(x => x.title === 'Mindset 3 2017');
+  assert.ok(ms && /chương mẫu/.test(ms.note), 'chương mẫu Mindset vẫn giữ vì chưa có cả cuốn, có ghi rõ');
+  const tr = all.find(x => /Trainer 2/.test(x.title));
+  assert.deepStrictEqual(tr.inPool, { listening: 0, reading: 1, ws: 0 });
+  assert.ok(/1 đề Reading/.test(tr.note) && /Chưa có audio/.test(tr.note));
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

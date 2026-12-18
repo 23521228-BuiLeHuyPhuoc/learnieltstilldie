@@ -1260,8 +1260,8 @@
   ];
   const IELTS_SHELF_ROLE = { main: 'Học chính', next: 'Học sau', pick: 'Chọn một', ref: 'Tra cứu', extra: 'Khi cần' };
   const IELTS_SHELF_RULES = [
-    { re: /official cambridge guide/i, area: 'test', role: 'main', note: 'Có đề luyện đủ 4 kỹ năng và phần hướng dẫn từng dạng câu. Bản trên máy không có audio nên Listening của sách này không làm được.' },
-    { re: /ielts trainer/i, area: 'test', role: 'main', note: 'Đề luyện có hướng dẫn và giải thích đáp án. Bản trên máy không có audio nên Listening của sách này không làm được.' },
+    { re: /official cambridge guide/i, area: 'test', role: 'main', note: '8 đề luyện đủ 4 kỹ năng, kèm phần hướng dẫn từng dạng câu.' },
+    { re: /ielts trainer/i, area: 'test', role: 'main', note: 'Đề luyện có hướng dẫn và giải thích đáp án (Test 1–2 là phần hướng dẫn, Test 3–6 là đề trọn).' },
     { re: /mindset/i, area: 'course', role: 'pick', note: 'Giáo trình theo kỹ năng. Mindset 3 và Complete 6.5–7.5 cùng mục tiêu, chọn một cuốn để khỏi học trùng.' },
     { re: /complete ielts/i, area: 'course', role: 'pick', note: 'Giáo trình theo chủ đề. Complete 6.5–7.5 và Mindset 3 cùng mục tiêu, chọn một cuốn để khỏi học trùng.' },
     { re: /collins\/listening for ielts/i, area: 'skills', role: 'extra', note: 'Sách luyện Listening theo dạng câu. Bản PDF trên máy là ấn bản 1 (2011), còn audio Collins cho tải miễn phí là của ấn bản 2, nên bài nghe trong sách này chưa làm được; audio ấn bản 2 vẫn dùng được ở Nghe chép.' },
@@ -1299,6 +1299,27 @@
         });
       });
     });
+    // Chương mẫu miễn phí (thư mục "Chuong mau") của sách đã có bản đầy đủ trên máy thì bỏ, để khỏi học trùng
+    const isSample = x => /chuong mau|sample chapter/i.test(x.rel);
+    Object.values(areas).forEach(a => {
+      a.items = a.items.filter(x => {
+        if (!isSample(x)) return true;
+        const rule = IELTS_SHELF_RULES.find(r => r.re.test(x.rel));
+        return !(rule && a.items.some(y => y !== x && !isSample(y) && rule.re.test(y.rel)));
+      });
+      a.items.forEach(x => { if (isSample(x)) x.note = (x.note ? x.note + ' ' : '') + 'Đây là chương mẫu miễn phí của nhà xuất bản, không phải cả cuốn.'; });
+    });
+    // Sách có đề khai trong de.json: ghi rõ bao nhiêu đề đã vào kho luyện, kỹ năng nào làm được
+    const man = ieltsManifestTests(books);
+    Object.values(areas).forEach(a => a.items.forEach(x => {
+      const L = man.tests.filter(t => t.skill === 'listening' && t.pdf === x.rel).length;
+      const R = man.tests.filter(t => t.skill === 'reading' && t.pdf === x.rel).length;
+      const W = man.ws.filter(t => t.wsPdf === x.rel).length;
+      if (!(L + R + W)) return;
+      x.inPool = { listening: L, reading: R, ws: W };
+      x.note = (x.note ? x.note + ' ' : '') + 'Đã vào kho luyện: ' + [L ? L + ' đề Listening' : '', R ? R + ' đề Reading' : '', W ? W + ' đề Writing/Speaking' : ''].filter(Boolean).join(', ')
+        + '. Đề làm ở trang Làm đề và trang Writing/Speaking (mở đúng trang, có đồng hồ, chấm được); ở đây đọc phần hướng dẫn.' + (L ? '' : ' Chưa có audio nên Listening của sách này chưa làm được.');
+    }));
     const order = { main: 0, pick: 1, next: 2, extra: 3, ref: 4, '': 5 };
     return IELTS_SHELF_AREAS.map(a => areas[a.id]).filter(a => a.items.length)
       .map(a => Object.assign(a, { items: a.items.sort((x, y) => order[x.role] - order[y.role] || String(x.folder + '/' + x.title).localeCompare(String(y.folder + '/' + y.title), undefined, { numeric: true, sensitivity: 'base' })) }));
