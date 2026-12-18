@@ -978,7 +978,7 @@
     if (p0 === 'tu-vung') return SPACE === 'career' ? 'tu-vung-it' : 'tu-vung';
     if (p0 === 'ngu-phap') return 'ngu-phap';
     if (p0 === 'khoa-luan') return 'khoa-luan';
-    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' || p1 === 'phat-am' ? 'ielts-s' : p1 === 'nghe-chep' ? 'ielts-n' : p1 === 'paraphrase' ? 'ielts-p' : p1 === 'viet-cau' ? 'ielts-c' : p1 === 'so-loi' ? 'ielts-e' : 'ielts';
+    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' || p1 === 'phat-am' ? 'ielts-s' : p1 === 'nghe-chep' ? 'ielts-n' : p1 === 'paraphrase' ? 'ielts-p' : p1 === 'viet-cau' ? 'ielts-c' : p1 === 'so-loi' ? 'ielts-e' : p1 === 'doc' ? 'ielts-d' : p1 === 'thi-thu' ? 'ielts-t' : 'ielts';
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'phong-van-cv' || p0 === 'luong-du-an' || p0 === 'ly-thuyet') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
@@ -1026,6 +1026,8 @@
     const wDraft = !!(S && S.ielts && S.ielts.wDraft);
     const sentRv = S ? C.ieltsSentReviewList(S.ielts, k).length : 0;
     const ngRv = S ? C.ieltsNgheReviewList(S.ielts, k).length : 0;
+    const rdRv = S ? C.ieltsRReviewList(S.ielts, k).length : 0;
+    const fmOpen = S ? C.ieltsFMOpen(S.ielts, k) : null;
     const errLap = S ? C.ieltsErrorLog(S.ielts).filter(e => e.status === 'lap').length : 0;
 
     const dK = C.diffDays(k, (SET && SET.thesisDate) || '2026-12-31');
@@ -1107,6 +1109,8 @@
       ${item('#/ielts/so-loi', 'ielts-e', 'list-checks', 'Sổ lỗi', errLap || '', errLap ? errLap + ' nhóm lỗi đang lặp' : '')}
       ${item('#/ielts/speaking', 'ielts-s', 'mic', 'Speaking', wsBadge('speaking'))}
       ${item('#/ielts/nghe-chep', 'ielts-n', 'keyboard', 'Nghe chép, nhại', ngRv || '', ngRv ? ngRv + ' câu nghe cần ôn' : '')}
+      ${item('#/ielts/doc', 'ielts-d', 'search', 'Luyện đọc', rdRv || '', rdRv ? rdRv + ' câu đọc cần ôn' : '')}
+      ${item('#/ielts/thi-thu', 'ielts-t', 'trophy', 'Thi thử 4 kỹ năng', '', fmOpen ? 'Có lần thi thử đang làm dở' : '')}
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
       ${item('#/ielts/paraphrase', 'ielts-p', 'shuffle', 'Paraphrase')}
@@ -1127,7 +1131,7 @@
   }
 
   // ---------------- Trạng thái AI ----------------
-  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', ielts_w1: 'soạn đề Writing Task 1', ielts_w2: 'soạn đề Writing Task 2', ielts_s_set: 'soạn bộ câu hỏi IELTS Speaking', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_ielts_writing: 'chấm IELTS Writing', grade_ielts_speaking: 'chấm IELTS Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', cpp_algo_lab_review: 'nhận xét code thuật toán C++', cpp_algo_variant: 'soạn bài ôn thuật toán C++', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', grade_cv_quick: 'chấm nhanh câu nói', theory_ask: 'giải đáp lý thuyết', content_fix: 'soạn bản sửa nội dung' };
+  const KIND_VI = { vocab_quiz: 'soạn câu từ vựng', new_word_cards: 'soạn thẻ từ mới', word_learn: 'soạn thẻ học từ mới', word_explain: 'soạn giải thích & cách nhớ từ', word_explain_batch: 'soạn cách nhớ cho lô từ', word_gloss_batch: 'soạn nghĩa khi lướt album', grammar_spot: 'soạn câu sửa lỗi ngữ pháp', grammar_explain: 'giải thích ngữ pháp', grammar_practice: 'soạn bài tập ngữ pháp', grammar_check: 'chấm câu ngữ pháp', grammar_discuss: 'trả lời bàn luận ngữ pháp', paraphrase_items: 'soạn câu luyện Paraphrase', grade_paraphrase: 'chấm câu Paraphrase', ielts_w1: 'soạn đề Writing Task 1', ielts_w2: 'soạn đề Writing Task 2', ielts_s_set: 'soạn bộ câu hỏi IELTS Speaking', ielts_r_set: 'soạn bài luyện đọc IELTS', word_fill: 'điền từ mới', grade_sentence: 'chấm câu', grade_ielts_writing: 'chấm IELTS Writing', grade_ielts_speaking: 'chấm IELTS Speaking', grade_flow_retell: 'chấm bài kể luồng dự án', interview_ask: 'nghĩ câu hỏi', interview_reply: 'nghe câu trả lời', interview_ask_project: 'đọc code và nghĩ câu hỏi', interview_reply_project: 'nghe câu trả lời về dự án', interview_discuss: 'trả lời bàn luận', interview_summary: 'tổng kết phỏng vấn', dsa_review: 'review code DSA', cpp_algo_lab_review: 'nhận xét code thuật toán C++', cpp_algo_variant: 'soạn bài ôn thuật toán C++', kotlin_lesson: 'dạy đối thoại Kotlin', kotlin_quiz: 'soạn câu đoán code Kotlin', kotlin_review: 'review code Kotlin', kotlin_lab_review: 'nhận xét code Kotlin', android_crash_explain: 'giải thích crash Android', project_mentor: 'xem code dự án', update_study_plan: 'cập nhật kế hoạch ôn', grade_cv_answer: 'chấm câu luyện CV', grade_cv_quick: 'chấm nhanh câu nói', theory_ask: 'giải đáp lý thuyết', content_fix: 'soạn bản sửa nội dung' };
   let aiInfo = null;
   function paintAi(j) {
     const el = document.getElementById('aiStatus');
@@ -1190,7 +1194,7 @@
     }
     if (parts[0] === 'ielts' && parts[1] === 'tiep-theo') {
       const ia = S && S.ielts && S.ielts.active;
-      location.replace('#/ielts/lam/' + (ia && ia.skill ? ia.skill : C.ieltsNextSkill(S && S.ielts)));
+      location.replace('#/ielts/lam/' + (ia && ia.skill ? ia.skill : S ? C.ieltsMainSkill(S, SET, today()) : 'listening'));
       return;
     }
     if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'kotlin' || parts[0] === 'thuat-toan')) {
@@ -1249,6 +1253,13 @@
           if (parts[2] === 'on') return viewNgheRun('on');
           return viewNghe();
         }
+        if (parts[1] === 'doc') {
+          if (parts[2] === 'lam') return viewRdRun();
+          if (parts[2] === 'on') return viewRdReview();
+          if (parts[2] === 'ket-qua' && parts[3]) return viewRdResult(decodeURIComponent(parts[3]));
+          return viewRd();
+        }
+        if (parts[1] === 'thi-thu') return viewFullMock();
         if (parts[1] === 'lam' && C.IELTS_SKILLS[parts[2]]) return viewIeltsRun(parts[2]);
         if (parts[1] === 'bai' && parts[2]) return viewIeltsAttempt(decodeURIComponent(parts[2]));
         if (parts[1] === 'on') return viewIeltsReview();
@@ -1370,6 +1381,8 @@
     }).join('');
     const causeChips = st.byCause.map(x => `<span class="badge soft">${esc(x.label)} · ${x.n}</span>`).join(' ');
     const libCount = Object.keys(ie.library || {}).length;
+    const rdRvN = C.ieltsRReviewList(ie, k).length;
+    const fmNow = C.ieltsFMOpen(ie, k);
     const readStratCount = Object.keys(ie.readStrategies || {}).length;
     view.innerHTML = page(`${head('IELTS Academic', 'Làm Listening và Reading với sách Cambridge của bạn. Học từng dạng Writing và Speaking, luyện có giờ và xem nhận xét theo bốn tiêu chí.', 'IELTS' + (dI >= 0 ? ' · còn ' + dI + ' ngày tới ngày thi (' + viDate(C.ieltsExamDate(SET)) + ')' : ''))}
       ${act ? `<div class="banner warn">${I('timer')}<span>Đang dở đề ${C.IELTS_SKILLS[act.skill].label}: ${esc(act.name || '')}.</span><a class="btn sm" href="#/ielts/lam/${act.skill}">Làm tiếp</a></div>` : ''}
@@ -1387,6 +1400,14 @@
         <a class="card card-pad ie-res-card" href="#/ielts/tu-vung">
           <div class="row" style="justify-content:space-between"><b>${I('sparkles')}Từ vựng 20 chủ đề IELTS</b><span class="badge soft">240 từ · 40 idiom</span></div>
           <p class="small muted">Từ học thuật band 6.5–8.5 kèm collocation, word family, ví dụ IELTS và idiom riêng cho Speaking.</p>
+        </a>
+        <a class="card card-pad ie-res-card" href="#/ielts/doc">
+          <div class="row" style="justify-content:space-between"><b>${I('search')}Luyện đọc</b><span class="badge soft">${rdRvN ? rdRvN + ' câu cần ôn' : ie.rRuns.length + ' lượt'}</span></div>
+          <p class="small muted">Bài học thuật AI soạn mới: đọc lướt có bấm giờ, ý chính, săn câu paraphrase cho True/False/Not Given và "đoạn nào".</p>
+        </a>
+        <a class="card card-pad ie-res-card" href="#/ielts/thi-thu">
+          <div class="row" style="justify-content:space-between"><b>${I('trophy')}Thi thử 4 kỹ năng</b><span class="badge ${fmNow ? 'warn' : 'soft'}">${fmNow ? 'đang làm dở' : ie.fullMocks.length + ' lần'}</span></div>
+          <p class="small muted">Nghe, Đọc bằng sách Cambridge, Viết có giờ, Nói với giám khảo AI. Mỗi tháng một lần, từ Q3 mỗi tuần.</p>
         </a>
       </div>
       <div class="grid cols-2 today-bottom-grid">${ieltsBossHtml(k)}
@@ -1729,6 +1750,7 @@
         S.ielts.wDraft = null;
         save(true);
         gain(d.task === 2 ? 40 : 30, 'nộp bài IELTS ' + T.label);
+        fmHook('w' + d.task, att.id);
         progress('ielts_w', 1);
         if (Number(d.task) === 2) progress('ielts_diag_w', 1);   // bài đầu vào (chỉ có trong hai tuần khởi động)
         if (att.redoOf) progress('on_tap', 1);
@@ -3017,6 +3039,403 @@
       location.hash = '#/ielts/speaking/lam?part=' + b.closest('[data-part]').dataset.part + '&nguon=' + b.dataset.start;
     };
   }
+  // ================= IELTS Đợt 5a: Luyện đọc (#/ielts/doc) =================
+  // Bài học thuật AI soạn mới (kho ielts_r_set, model mạnh, câu chứng cứ đã kiểm khớp bài). Ba chặng: đọc lướt có bấm giờ →
+  // 4 câu ý chính không nhìn bài → săn paraphrase: bấm đúng câu trong bài khớp với câu True/False/Not Given hoặc "đoạn nào".
+  const rdAnsText = (h, v) => (!v ? '—' : h.type === 'tfng' ? (C.IELTS_R_TFNG_LABEL[v] || v) : 'Đoạn ' + v);
+  const rdTypeLabel = h => (h.type === 'tfng' ? 'True/False/Not Given' : 'Đoạn nào chứa thông tin');
+  // Bài đọc chia câu; o.click: bấm được từng câu; o.ev: câu chứng cứ (tô xanh); o.pick: câu đã bấm
+  function rdPassageHtml(set, o) {
+    const opt = o || {};
+    const ev = opt.ev || null;
+    let i = 0;
+    return `<div class="rd-passage${opt.click ? ' is-click' : ''}">${set.paras.map(p => `<p class="rd-p"><b class="rd-l">${esc(p.l)}</b>${p.s.map(x => {
+      const si = i++;
+      const cls = (ev && ev.has(si) ? ' is-ev' : '') + (opt.pick === si ? (ev && !ev.has(si) ? ' is-miss' : ' is-pick') : '');
+      return opt.click ? `<span class="rd-s${cls}" data-si="${si}" role="button" tabindex="0">${esc(x)}</span>` : `<span class="rd-s${cls}">${esc(x)}</span>`;
+    }).join(' ')}</p>`).join('')}</div>`;
+  }
+  // Tô cụm paraphrase trong câu chứng cứ
+  function rdMark(text, phrases) {
+    const t = String(text || '');
+    const low = t.toLowerCase();
+    const marks = [];
+    (phrases || []).forEach(ph => {
+      const p = String(ph || '').toLowerCase().trim();
+      const at = p ? low.indexOf(p) : -1;
+      if (at >= 0 && !marks.some(m => at < m[1] && at + p.length > m[0])) marks.push([at, at + p.length]);
+    });
+    marks.sort((a, b) => a[0] - b[0]);
+    let out = '', from = 0;
+    marks.forEach(([a, b]) => { out += esc(t.slice(from, a)) + '<mark>' + esc(t.slice(a, b)) + '</mark>'; from = b; });
+    return out + esc(t.slice(from));
+  }
+  // Phần giải thích một câu săn: câu chứng cứ, các cặp paraphrase, lý do
+  function rdRevealHtml(set, h, res) {
+    const sents = C.ieltsRSents(set);
+    const verdict = res
+      ? `<p class="rd-verdict ${res.ok ? 'ok' : 'bad'}">${res.ok ? I('circle-check-big') + 'Đáp án đúng' : I('circle-x') + 'Bạn chọn ' + esc(rdAnsText(h, res.given)) + ', đáp án là <b>' + esc(rdAnsText(h, h.ans)) + '</b>'}<span class="small muted"> · ${res.loc ? 'bấm đúng câu chứng cứ' : 'câu chứng cứ tô xanh trong bài'}</span></p>`
+      : `<p>Đáp án: <b>${esc(rdAnsText(h, h.ans))}</b></p>`;
+    return `<div class="rd-reveal">${verdict}
+      ${h.ev.map(i => (sents[i] ? `<blockquote class="rd-ev"><b>${esc(sents[i].l)}</b> ${rdMark(sents[i].text, h.pairs.map(p => p[1]))}</blockquote>` : '')).join('')}
+      ${h.pairs.length ? `<div class="rd-pairs"><span class="small muted">Câu hỏi nói</span><span class="small muted">Bài viết</span>${h.pairs.map(p => `<span>${esc(p[0])}</span><span><mark>${esc(p[1])}</mark></span>`).join('')}</div>` : ''}
+      ${h.why ? `<p class="small">${esc(h.why)}</p>` : ''}</div>`;
+  }
+  function rdGistHtml(g, chosen) {
+    const done = chosen !== undefined && chosen !== null;
+    return `<div class="rd-gq"><p class="rd-q">${esc(g.q)}</p><div class="rd-opts">${g.opts.map((o, i) => `<button class="btn rd-opt${done ? (i === g.ans ? ' ok' : i === chosen ? ' bad' : '') : ''}" data-g="${esc(g.id)}" data-o="${i}" ${done ? 'disabled' : ''}><b>${'ABCD'[i]}</b> ${esc(o)}</button>`).join('')}</div>
+      ${done && g.why ? `<p class="small muted">${esc(g.why)}</p>` : ''}</div>`;
+  }
+  // Khung một câu săn (dùng chung khi làm bài và khi ôn): câu hỏi + nút đáp án bên trái, bài đọc bấm được bên phải
+  function rdHuntHtml(set, h, cur, top, acts) {
+    const sents = C.ieltsRSents(set);
+    const picked = cur.pick !== null && sents[cur.pick] ? sents[cur.pick] : null;
+    const btns = h.type === 'tfng'
+      ? `<div class="rd-tf">${['T', 'F', 'NG'].map(v => `<button class="btn${cur.given === v ? ' primary' : ''}" data-ans="${v}" ${cur.res ? 'disabled' : ''}>${C.IELTS_R_TFNG_LABEL[v]}</button>`).join('')}</div>`
+      : `<p class="small">${picked ? 'Bạn chọn: <b>Đoạn ' + esc(picked.l) + '</b>' : 'Bấm câu chứa thông tin: web lấy đoạn của câu đó làm đáp án.'}</p>`;
+    const canCheck = h.type === 'match' ? cur.pick !== null : !!cur.given;
+    return `<div class="rd-hunt">
+      <div class="card card-pad rd-side">${top || ''}
+        <div class="today-here-eyebrow">${I('search')}<span>${esc(rdTypeLabel(h))}</span></div>
+        <p class="rd-q">${esc(h.q)}</p>
+        <p class="small muted">${h.type === 'tfng' ? 'Bấm câu trong bài nói về ý này (Not Given thì bấm câu nói về cùng chủ đề), rồi chọn đáp án.' : 'Tìm câu trong bài mang đúng thông tin này rồi bấm vào nó.'}${picked && h.type === 'tfng' ? ' Đã bấm một câu ở đoạn ' + esc(picked.l) + '.' : ''}</p>
+        ${btns}
+        ${cur.res ? rdRevealHtml(set, h, cur.res) : ''}
+        <div class="row">${cur.res ? acts : `<button class="btn primary" data-act="check" ${canCheck ? '' : 'disabled'}>${I('check')}Kiểm tra</button>`}</div>
+      </div>
+      ${rdPassageHtml(set, { click: !cur.res, pick: cur.pick, ev: cur.res ? new Set(h.ev) : null })}
+    </div>`;
+  }
+  // Bấm câu / chọn đáp án / kiểm tra trong khung săn; trả true nếu đã xử lý
+  function rdHuntClick(e, set, h, cur, render) {
+    const s = e.target.closest('[data-si]');
+    if (s && !cur.res) { cur.pick = Number(s.dataset.si); render(); return true; }
+    const a = e.target.closest('[data-ans]');
+    if (a && !cur.res) { cur.given = a.dataset.ans; render(); return true; }
+    if (e.target.closest('[data-act="check"]') && !cur.res) {
+      cur.res = C.ieltsRHuntCheck(set, h.id, cur.pick, cur.given);
+      cur.sec = Math.round((Date.now() - cur.t0) / 1000);
+      return 'checked';
+    }
+    return false;
+  }
+  function rdStatsHtml(rs) {
+    if (!rs.runs) return '<p class="small muted" style="margin:0">Chưa có lượt nào. Làm một bài để có số đo tốc độ đọc và tỉ lệ bấm đúng câu chứng cứ.</p>';
+    const pc = x => (x === null ? '—' : x + '%');
+    const bt = rs.byType;
+    const ng = rs.ng.n ? `Not Given: sai ${rs.ng.wrong}/${rs.ng.n}${rs.ng.asF ? ', ' + rs.ng.asF + ' lần chọn nhầm False' : ''}${rs.ng.asT ? ', ' + rs.ng.asT + ' lần chọn nhầm True' : ''}.` : '';
+    return `<div class="rd-stats">
+        <div><b>${rs.wpm === null ? '—' : rs.wpm}</b><span>từ/phút đọc lướt</span></div>
+        <div><b>${pc(rs.gistPct)}</b><span>ý chính đúng</span></div>
+        <div><b>${pc(rs.locPct)}</b><span>bấm đúng câu chứng cứ</span></div>
+        <div><b>${pc(rs.okPct)}</b><span>đáp án đúng</span></div>
+        <div><b>${rs.sec === null ? '—' : rs.sec + 's'}</b><span>mỗi câu săn</span></div>
+      </div>
+      <p class="small muted" style="margin:8px 0 0">Số đo 5 lượt gần nhất. Theo 10 lượt gần nhất: True/False/Not Given đúng ${bt.tfng.n ? Math.round(bt.tfng.ok * 100 / bt.tfng.n) + '%' : '—'} (đúng chỗ ${bt.tfng.n ? Math.round(bt.tfng.loc * 100 / bt.tfng.n) + '%' : '—'}), Đoạn nào đúng ${bt.match.n ? Math.round(bt.match.ok * 100 / bt.match.n) + '%' : '—'}. ${ng} Band 8 Reading cần khoảng 35/40 câu đúng trong 60 phút.</p>`;
+  }
+  function viewRd() {
+    const k = today();
+    const ie = ieltsState();
+    const rv = C.ieltsRReviewList(ie, k);
+    const rs = C.ieltsRStats(ie, k);
+    const ran = new Set(ie.rRuns.map(r => r.set));
+    const fresh = Object.values(ie.rSets).filter(s => !ran.has(s.id)).length;
+    const runs = ie.rRuns.slice(-10).reverse().map(r => `<a class="list-row" href="#/ielts/doc/ket-qua/${encodeURIComponent(r.id)}"><div class="title"><b>${esc(r.title)}</b><span>${viDate(r.day)} · ${r.words} từ${r.wpm ? ' · ' + r.wpm + ' từ/phút' : ''} · ý chính ${r.gist.ok}/${r.gist.total} · đúng chỗ ${r.hunt.loc}/${r.hunt.total} · đáp án ${r.hunt.ok}/${r.hunt.total}</span></div><span class="chev">${I('chevron-right')}</span></a>`).join('');
+    api('/buffer/warm', 'POST', { kinds: ['ielts_r_set'] }).catch(() => {});
+    view.innerHTML = page(`${head('Luyện đọc', 'Bài học thuật AI soạn mới, không chép sách. Đọc lướt có bấm giờ, trả lời ý chính khi đã gập bài, rồi săn paraphrase: bấm đúng câu trong bài khớp với từng câu hỏi. Đề Reading thật vẫn làm bằng sách Cambridge.', 'IELTS Reading')}
+      ${renderTodayHereCard('ielts_doc')}
+      <div class="row" style="margin-bottom:12px"><a class="btn primary" href="#/ielts/doc/lam">${I('play')}Làm bài mới</a>${rv.length ? `<a class="btn" href="#/ielts/doc/on">${I('rotate-ccw')}Ôn ${rv.length} câu</a>` : ''}<a class="btn ghost" href="#/ielts/chien-thuat">${I('target')}Chiến thuật Reading</a><span class="small muted">${fresh ? fresh + ' bài đã soạn sẵn' : 'Kho trống thì AI soạn mất khoảng 1–2 phút'}</span></div>
+      <div class="card card-pad">${rdStatsHtml(rs)}</div>
+      ${reviewSectionHtml({
+        items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
+        boxes: C.ieltsRBoxes(ie),
+        desc: 'Câu sai, và câu đúng đáp án nhưng bấm sai câu chứng cứ, vào hộp 1. Tới hạn web hỏi lại đúng câu đó trên bài cũ.',
+        empty: 'Chưa có câu nào cần ôn.',
+      })}
+      <div class="section-title">${I('history')}Lượt gần đây (${ie.rRuns.length})</div>
+      <div class="card">${runs || '<div class="empty small">Chưa làm bài nào.</div>'}</div>`);
+  }
+  // Lấy bài chưa làm trong máy, hết thì lấy ở kho của server (AI soạn nếu kho trống)
+  async function rdGetSet(myHash) {
+    const ie = ieltsState();
+    const ran = new Set(ie.rRuns.map(r => r.set));
+    const local = Object.values(ie.rSets).filter(s => !ran.has(s.id)).sort((a, b) => (a.t || 0) - (b.t || 0))[0];
+    if (local) return local;
+    view.innerHTML = page(`${head('Đang lấy bài đọc', 'Bài có sẵn trong kho thì mở ngay. Kho trống thì AI soạn bài mới, mất khoảng 1–2 phút vì web kiểm từng câu chứng cứ có đúng trong bài không.', 'IELTS Reading')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    const r = await api('/buffer/take?kind=ielts_r_set&n=1&wait=1');
+    const got = r.items && r.items[0];
+    if (!got || !Array.isArray(got.paras)) throw new Error('Kho chưa có bài đọc, thử lại sau ít phút');
+    const set = Object.assign({}, got, { id: got.id || uid(), t: Date.now() });
+    // Lưu ngay cả khi đã rời trang để bài lấy ra không bị mất
+    S.ielts = C.ieltsRSaveSet(ieltsState(), set);
+    save();
+    if (location.hash !== myHash) return null;
+    return set;
+  }
+  async function viewRdRun() {
+    const myHash = location.hash;
+    let set;
+    try { set = await rdGetSet(myHash); } catch (e) { if (location.hash === myHash) showError(e, () => route(), 'Trong lúc chờ, bạn vẫn luyện Reading được bằng đề Cambridge.'); return; }
+    if (!set || location.hash !== myHash) return;
+    const rs = C.ieltsRStats(ieltsState(), today());
+    const st = { stage: 'ready', readStart: 0, readSec: 0, gist: {}, hi: 0, cur: null, items: [] };
+    const newCur = () => ({ pick: null, given: '', res: null, t0: Date.now(), sec: 0 });
+    let dead = false;
+    onCleanup(() => { dead = true; });
+    function render() {
+      if (dead) return;
+      const meta = `<b>${esc(set.title)}</b> · ${set.words} từ · ${set.paras.length} đoạn`;
+      if (st.stage === 'ready') {
+        view.innerHTML = page(`${head('Luyện đọc: ' + esc(set.title), 'Chặng 1: đọc lướt để nắm ý chính từng đoạn, gặp từ lạ thì đọc tiếp. Đọc xong bài sẽ gập lại và bạn trả lời 4 câu ý chính.', 'IELTS Reading')}
+          <div class="card card-pad"><p>${meta}</p><p class="small muted">Mục tiêu khoảng ${Math.max(2, Math.round(set.words / 220))}–${Math.max(3, Math.round(set.words / 180))} phút (180–220 từ/phút)${rs.wpm ? ' · trung bình gần đây của bạn ' + rs.wpm + ' từ/phút' : ''}.</p>
+          <div class="row"><button class="btn primary" data-act="skim">${I('timer')}Bắt đầu đọc lướt</button><a class="btn ghost" href="#/ielts/doc">Để sau</a></div></div>`);
+        return;
+      }
+      if (st.stage === 'skim') {
+        view.innerHTML = page(`<div class="rd-bar"><span>${meta}</span><span class="rd-clock" id="rdClock">${fmtTime(Date.now() - st.readStart)}</span><button class="btn primary sm" data-act="read-done">${I('check')}Đọc xong</button></div>
+          ${rdPassageHtml(set)}
+          <div class="row" style="margin-top:12px"><button class="btn primary" data-act="read-done">${I('check')}Đọc xong, sang câu ý chính</button></div>`);
+        st.timer = every(1000, () => { const c = document.getElementById('rdClock'); if (c) c.textContent = fmtTime(Date.now() - st.readStart); });
+        return;
+      }
+      if (st.stage === 'gist') {
+        const wpm = C.ieltsRWpm(set.words, st.readSec);
+        const all = set.gist.every(g => st.gist[g.id] !== undefined);
+        view.innerHTML = page(`${head('Chặng 2: ý chính', 'Bài đã gập lại. Trả lời theo những gì bạn nắm được khi đọc lướt.', 'IELTS Reading')}
+          <div class="card card-pad"><p class="small" style="margin:0">Bạn đọc ${set.words} từ trong ${fmtTime(st.readSec * 1000)}${wpm ? ' · <b>' + wpm + ' từ/phút</b>' : ''}.</p></div>
+          <div class="card card-pad rd-gist">${set.gist.map(g => rdGistHtml(g, st.gist[g.id])).join('')}</div>
+          <div class="row" style="margin-top:12px"><button class="btn primary" data-act="to-hunt" ${all ? '' : 'disabled'}>${I('search')}Sang săn paraphrase</button></div>`);
+        return;
+      }
+      if (st.stage === 'hunt') {
+        const h = set.hunt[st.hi];
+        const last = st.hi === set.hunt.length - 1;
+        const top = `<div class="small muted">Chặng 3 · câu ${st.hi + 1}/${set.hunt.length}</div>`;
+        view.innerHTML = page(rdHuntHtml(set, h, st.cur, top, `<button class="btn primary" data-act="next">${last ? I('check') + 'Xem kết quả' : I('chevron-right') + 'Câu tiếp'}</button>`), 'rd-page');
+        return;
+      }
+    }
+    function finish() {
+      const k = today();
+      const items = set.gist.map(g => ({ kind: 'g', id: g.id, ok: st.gist[g.id] === g.ans, given: String(st.gist[g.id]) })).concat(st.items);
+      const r = C.ieltsRRecordRun(ieltsState(), { set: set.id, readSec: st.readSec, items, t: Date.now() }, k);
+      S.ielts = r.ielts;
+      save(true);
+      if (!r.run) { toast('Không lưu được lượt này', 'bad'); location.hash = '#/ielts/doc'; return; }
+      gain(25 + r.run.hunt.loc * 2, 'luyện đọc');
+      progress('ielts_doc', 1);
+      location.hash = '#/ielts/doc/ket-qua/' + encodeURIComponent(r.run.id);
+    }
+    view.onclick = e => {
+      const act = e.target.closest('[data-act]');
+      if (st.stage === 'gist') {
+        const g = e.target.closest('[data-g]');
+        if (g) { st.gist[g.dataset.g] = Number(g.dataset.o); render(); return; }
+      }
+      if (st.stage === 'hunt') {
+        const h = set.hunt[st.hi];
+        const r = rdHuntClick(e, set, h, st.cur, render);
+        if (r === 'checked') {
+          st.items.push({ kind: 'h', id: h.id, ok: st.cur.res.ok, loc: st.cur.res.loc, given: st.cur.res.given, pick: st.cur.pick, sec: st.cur.sec });
+          render(); return;
+        }
+        if (r) return;
+      }
+      if (!act) return;
+      const a = act.dataset.act;
+      if (a === 'skim') { st.stage = 'skim'; st.readStart = Date.now(); render(); window.scrollTo(0, 0); }
+      else if (a === 'read-done') { st.readSec = Math.max(1, Math.round((Date.now() - st.readStart) / 1000)); st.stage = 'gist'; clearInterval(st.timer); render(); window.scrollTo(0, 0); }
+      else if (a === 'to-hunt') { st.stage = 'hunt'; st.hi = 0; st.cur = newCur(); render(); window.scrollTo(0, 0); }
+      else if (a === 'next') {
+        if (st.hi >= set.hunt.length - 1) return finish();
+        st.hi++; st.cur = newCur(); render(); window.scrollTo(0, 0);
+      }
+    };
+    document.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-si]')) { e.preventDefault(); e.target.click(); } };
+    render();
+  }
+  function viewRdResult(id) {
+    const ie = ieltsState();
+    const run = ie.rRuns.find(r => r.id === id);
+    if (!run) { location.replace('#/ielts/doc'); return; }
+    const set = ie.rSets[run.set] || null;
+    const gi = run.items.filter(x => x.kind === 'g');
+    const hi = run.items.filter(x => x.kind === 'h');
+    const gistHtml = set ? set.gist.map(g => { const x = gi.find(y => y.id === g.id); return rdGistHtml(g, x && x.given !== '' && x.given !== 'undefined' ? Number(x.given) : -1); }).join('') : '';
+    const huntHtml = set ? hi.map(x => {
+      const h = set.hunt.find(y => y.id === x.id);
+      return h ? `<div class="card card-pad"><div class="today-here-eyebrow">${I('search')}<span>${esc(rdTypeLabel(h))}</span></div><p class="rd-q">${esc(h.q)}</p>${rdRevealHtml(set, h, x)}</div>` : '';
+    }).join('') : '';
+    view.innerHTML = page(`${head('Kết quả luyện đọc', esc(run.title) + ' · ' + viDate(run.day), 'IELTS Reading')}
+      <div class="card card-pad"><div class="rd-stats">
+        <div><b>${run.wpm === null ? '—' : run.wpm}</b><span>từ/phút (${run.words} từ, ${fmtTime(run.readSec * 1000)})</span></div>
+        <div><b>${run.gist.ok}/${run.gist.total}</b><span>ý chính đúng</span></div>
+        <div><b>${run.hunt.loc}/${run.hunt.total}</b><span>bấm đúng câu chứng cứ</span></div>
+        <div><b>${run.hunt.ok}/${run.hunt.total}</b><span>đáp án đúng</span></div>
+        <div><b>${run.hunt.sec === null ? '—' : run.hunt.sec + 's'}</b><span>mỗi câu săn</span></div>
+      </div><p class="small muted" style="margin:8px 0 0">Câu sai, và câu đúng đáp án mà bấm sai câu chứng cứ, đã vào hộp ôn.</p>
+      <div class="row" style="margin-top:8px"><a class="btn primary" href="#/ielts/doc/lam">${I('play')}Làm bài khác</a><a class="btn ghost" href="#/ielts/doc">${I('chevron-left')}Về Luyện đọc</a></div></div>
+      ${set ? `<div class="section-title">${I('list-checks')}Ý chính</div><div class="card card-pad rd-gist">${gistHtml}</div>
+      <div class="section-title">${I('search')}Săn paraphrase</div>${huntHtml}
+      <details class="card card-pad rd-full"><summary>Xem lại cả bài</summary>${rdPassageHtml(set)}</details>` : '<p class="small muted">Bài này đã được dọn khỏi máy (chỉ giữ 12 bài gần nhất và bài còn câu cần ôn).</p>'}`);
+  }
+  function viewRdReview() {
+    const k = today();
+    const list = C.ieltsRReviewList(ieltsState(), k).slice(0, 15);
+    if (!list.length) { toast('Chưa có câu nào tới hạn ôn', 'ok'); location.replace('#/ielts/doc'); return; }
+    let n = 0, cur = null, gChosen = null, done = 0;
+    const newCur = () => { cur = { pick: null, given: '', res: null, t0: Date.now(), sec: 0 }; gChosen = null; };
+    newCur();
+    const record = q => {
+      S.ielts = C.ieltsRReviewRecord(ieltsState(), list[n].key, q, today());
+      done++;
+      progress('on_tap', 1);
+      save();
+    };
+    const nextBtn = () => (n >= list.length - 1 ? `<a class="btn primary" href="#/ielts/doc">${I('check')}Xong</a>` : `<button class="btn primary" data-act="next">${I('chevron-right')}Câu tiếp</button>`);
+    function render() {
+      const x = list[n];
+      const set = ieltsState().rSets[x.setId];
+      const top = `<div class="small muted">Ôn ${n + 1}/${list.length} · ${esc(set.title)} · hộp ${x.srs.box}/5</div>`;
+      if (x.kind === 'g') {
+        view.innerHTML = page(`${head('Ôn ý chính', 'Câu ý chính bạn từng trả lời sai. Đọc lướt lại bài nếu cần, rồi chọn.', 'IELTS Reading')}
+          <div class="card card-pad">${top}${rdGistHtml(x.item, gChosen)}${gChosen !== null ? `<div class="row">${nextBtn()}</div>` : ''}</div>
+          <details class="card card-pad rd-full"><summary>Đọc lại bài</summary>${rdPassageHtml(set)}</details>`);
+        return;
+      }
+      view.innerHTML = page(rdHuntHtml(set, x.item, cur, top, nextBtn()), 'rd-page');
+    }
+    view.onclick = e => {
+      const x = list[n];
+      const set = ieltsState().rSets[x.setId];
+      if (x.kind === 'g') {
+        const g = e.target.closest('[data-g]');
+        if (g && gChosen === null) { gChosen = Number(g.dataset.o); record(C.ieltsRQuality('g', false, gChosen === x.item.ans)); render(); return; }
+      } else {
+        const r = rdHuntClick(e, set, x.item, cur, render);
+        if (r === 'checked') { record(C.ieltsRQuality('h', cur.res.loc, cur.res.ok)); render(); return; }
+        if (r) return;
+      }
+      if (e.target.closest('[data-act="next"]')) { n++; newCur(); render(); window.scrollTo(0, 0); }
+    };
+    document.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-si]')) { e.preventDefault(); e.target.click(); } };
+    render();
+  }
+
+  // ================= IELTS Đợt 5b: Thi thử 4 kỹ năng (#/ielts/thi-thu) =================
+  // Một lần thi thử ghép bài làm thật của các luồng có sẵn. Bấm "Làm" ở trang này thì bài nộp xong tự gắn vào lần thi
+  // (ghi ý định trong sessionStorage 6 giờ); làm ở chỗ khác thì trang này liệt kê bài làm sau lúc bắt đầu để gắn tay.
+  const FM_SLOT = {
+    l: { label: 'Listening', sub: 'Cả đề Cambridge, 30 phút nghe + 10 phút chép đáp án', ic: 'headphones', href: '#/ielts/lam/listening', open: id => '#/ielts/bai/' + encodeURIComponent(id) },
+    r: { label: 'Reading', sub: 'Cả đề Cambridge, 60 phút, không cộng giờ', ic: 'book-open', href: '#/ielts/lam/reading', open: id => '#/ielts/bai/' + encodeURIComponent(id) },
+    w1: { label: 'Writing Task 1', sub: '20 phút, tối thiểu 150 chữ', ic: 'pen-line', href: '#/ielts/writing/lam?task=1&nguon=ai', open: id => '#/ielts/writing/bai/' + encodeURIComponent(id) },
+    w2: { label: 'Writing Task 2', sub: '40 phút, tối thiểu 250 chữ', ic: 'pen-line', href: '#/ielts/writing/lam?task=2&nguon=ai', open: id => '#/ielts/writing/bai/' + encodeURIComponent(id) },
+    s: { label: 'Speaking Part 1–3', sub: 'Giám khảo AI hỏi, khoảng 15 phút nói', ic: 'mic', href: '#/ielts/speaking/thi-thu/lam', open: id => '#/ielts/speaking/buoi/' + encodeURIComponent(id) },
+  };
+  const FM_INTENT_KEY = 'tram-fm-intent';
+  function fmIntent() {
+    try {
+      const x = JSON.parse(sessionStorage.getItem(FM_INTENT_KEY) || 'null');
+      return x && x.id && x.slot && Date.now() - (Number(x.at) || 0) < 6 * 3600e3 ? x : null;
+    } catch (e) { return null; }
+  }
+  function fmAttach(id, slot, itemId) {
+    const before = C.ieltsFMResult(S.ielts, C.ieltsFMFind(S.ielts, id));
+    S.ielts = C.ieltsFMAttach(ieltsState(), id, slot, itemId);
+    const after = C.ieltsFMResult(S.ielts, C.ieltsFMFind(S.ielts, id));
+    save(true);
+    if (!before || !after) return;
+    toast('Đã gắn vào lần thi thử: ' + FM_SLOT[slot].label, 'ok');
+    if (after.parts > before.parts) progress('ielts_tt', after.parts - before.parts);
+  }
+  // Gọi ngay sau khi lưu bài đề L/R cả đề, bài Writing, buổi Giám khảo thử: gắn nếu bạn bắt đầu phần đó từ trang Thi thử
+  function fmHook(slot, itemId) {
+    const it = fmIntent();
+    if (!it || !itemId || it.slot.charAt(0) !== slot.charAt(0)) return;
+    const fm = C.ieltsFMFind(S.ielts, it.id);
+    if (!fm || fm[slot] || C.ieltsFMFilled(fm)) return;
+    try { sessionStorage.removeItem(FM_INTENT_KEY); } catch (e) { /* bỏ qua */ }
+    fmAttach(fm.id, slot, itemId);
+  }
+  // Bài làm từ lúc bắt đầu lần thi mà chưa gắn vào lần thi nào: gợi ý gắn tay
+  function fmCandidates(ie, fm, slot) {
+    const used = new Set();
+    ie.fullMocks.forEach(m => C.IELTS_FM_SLOTS.forEach(s => { if (m[s]) used.add(m[s]); }));
+    const since = x => (Number(x.t) || 0) >= (Number(fm.t) || 0) - 60000 && !used.has(x.id);
+    if (slot === 'l' || slot === 'r') {
+      const sk = slot === 'l' ? 'listening' : 'reading';
+      return ie.attempts.filter(a => a.skill === sk && a.total >= C.IELTS_SKILLS[sk].questions && since(a))
+        .map(a => ({ id: a.id, t: a.t, text: a.name + ' · ' + a.raw + '/' + a.total + (C.ieltsAttemptBand(a) !== null ? ' · band ' + C.ieltsBandText(C.ieltsAttemptBand(a)) : '') }));
+    }
+    if (slot === 'w1' || slot === 'w2') {
+      const task = slot === 'w1' ? 1 : 2;
+      return C.ieltsWSList(ie, 'writing').filter(a => Number(a.task) === task && !a.redoOf && since(a))
+        .map(a => ({ id: a.id, t: a.t, text: (a.topic || 'Task ' + task) + (a.result && C.ieltsIsBand(a.result.band) ? ' · band ' + C.ieltsBandText(a.result.band) : '') }));
+    }
+    return ie.sMocks.filter(m => m.kind === 'mock' && since(m)).map(m => ({ id: m.id, t: m.t, text: 'Giám khảo thử · ' + (m.topic || '') }));
+  }
+  function fmBandsHtml(res) {
+    const bt = b => (b === null || b === undefined ? '—' : C.ieltsBandText(b));
+    const sk = [['listening', 'L'], ['reading', 'R'], ['writing', 'W'], ['speaking', 'S']];
+    return `<div class="fm-bands">${sk.map(([k, l]) => `<div class="${res.bands[k] !== null && res.bands[k] < C.IELTS_TARGET[k] ? 'is-low' : ''}"><span>${l}</span><b>${res.done[k] && res.bands[k] === null ? '…' : bt(res.bands[k])}</b></div>`).join('')}<div class="fm-ov"><span>Overall</span><b>${bt(res.overall)}</b></div></div>`;
+  }
+  function viewFullMock() {
+    const k = today();
+    const ie = ieltsState();
+    const due = C.ieltsFMDue(ie, SET, k);
+    const fm = due.open;
+    const intent = fmIntent();
+    let body = '';
+    if (fm) {
+      const res = C.ieltsFMResult(ie, fm);
+      const left = 6 - C.diffDays(fm.day, k);
+      const slots = C.IELTS_FM_SLOTS.map(slot => {
+        const S0 = FM_SLOT[slot];
+        if (fm[slot]) {
+          return `<div class="list-row fm-slot is-done">${I(S0.ic)}<div class="title"><b>${S0.label}</b><span>Đã gắn bài</span></div><a class="btn sm ghost" href="${S0.open(fm[slot])}">Xem bài${I('chevron-right')}</a></div>`;
+        }
+        const cand = fmCandidates(ie, fm, slot);
+        const waiting = intent && intent.id === fm.id && intent.slot === slot;
+        return `<div class="list-row fm-slot">${I(S0.ic)}<div class="title"><b>${S0.label}</b><span>${esc(S0.sub)}${waiting ? ' · đang chờ bài bạn nộp' : ''}</span>
+          ${cand.length ? `<div class="fm-cand">${cand.slice(0, 3).map(c => `<button class="btn sm ghost" data-fm-attach="${slot}" data-id="${esc(c.id)}" title="Gắn bài này vào lần thi thử">${I('plus')}${esc(fmtDate(c.t))} · ${esc(c.text)}</button>`).join('')}</div>` : ''}</div>
+          <button class="btn sm primary" data-fm-go="${slot}">${I('play')}Làm</button></div>`;
+      }).join('');
+      body = `<div class="card card-pad"><div class="row" style="justify-content:space-between"><b>Lần thi thử bắt đầu ${viDate(fm.day)}</b><span class="badge ${left <= 1 ? 'warn' : 'soft'}">${res.parts}/4 kỹ năng · hạn ${viDate(C.addDays(fm.day, 6)).slice(0, 5)}</span></div>
+          ${fmBandsHtml(res)}${res.pending.length ? `<p class="small muted">Đang chờ AI chấm: ${res.pending.map(x => C.IELTS_SKILL_VI[x]).join(', ')}.</p>` : ''}</div>
+        <div class="card">${slots}</div>
+        <p class="small muted">Làm theo thứ tự như ngày thi: Listening, Reading, Writing liền nhau, Speaking có thể làm hôm khác trong 7 ngày. Bấm <b>Làm</b> thì bài nộp xong tự gắn vào đây. Đề Cambridge phải làm cả đề mới ra band.</p>`;
+    } else {
+      body = `<div class="card card-pad"><p>${due.due ? 'Đến lượt thi thử ' + (due.weekly ? 'tuần này' : 'tháng này') + '.' : 'Bạn đã thi thử ' + (due.weekly ? 'tuần này' : 'tháng này') + '. Lần tới: ' + (due.weekly ? 'Chủ nhật tuần sau' : 'Chủ nhật đầu tháng sau') + '.'}</p>
+        <p class="small muted">Trước Q3 (${viDate(C.monthEndBefore(C.ieltsReadyDate(SET), 3))}) mỗi tháng một lần, sau đó mỗi tuần một lần tới mốc ${viDate(C.ieltsReadyDate(SET))}. Kế hoạch Chủ nhật tự đổi thành buổi thi thử, thay cho đề Cambridge, bài Writing và bài nói của ngày.</p>
+        <button class="btn ${due.due ? 'primary' : ''}" data-act="start">${I('play')}${due.due ? 'Bắt đầu thi thử' : 'Thi thử thêm một lần'}</button></div>`;
+    }
+    const hist = ie.fullMocks.slice().reverse().map(m => {
+      const r = C.ieltsFMResult(ie, m);
+      return `<div class="list-row"><div class="title"><b>${viDate(m.day)}</b><span>${r.parts}/4 kỹ năng${C.ieltsFMFilled(m) ? '' : fm && m.id === fm.id ? ' · đang làm' : ' · bỏ dở'}</span></div>${fmBandsHtml(r)}</div>`;
+    }).join('');
+    view.innerHTML = page(`${head('Thi thử 4 kỹ năng', 'Nghe, Đọc bằng sách Cambridge của bạn, Viết Task 1 + Task 2 có giờ, Nói với giám khảo AI. Band từng kỹ năng lấy từ bài làm thật, overall tính như ielts.org.', 'IELTS')}
+      ${renderTodayHereCard('ielts_tt')}
+      ${body}
+      <div class="section-title">${I('history')}Các lần thi thử (${ie.fullMocks.length})</div>
+      <div class="card">${hist || '<div class="empty small">Chưa thi thử lần nào.</div>'}</div>`);
+    view.onclick = e => {
+      const go = e.target.closest('[data-fm-go]');
+      if (go && fm) {
+        const slot = go.dataset.fmGo;
+        try { sessionStorage.setItem(FM_INTENT_KEY, JSON.stringify({ id: fm.id, slot, at: Date.now() })); } catch (x) { /* bỏ qua */ }
+        location.hash = FM_SLOT[slot].href;
+        return;
+      }
+      const at = e.target.closest('[data-fm-attach]');
+      if (at && fm) { fmAttach(fm.id, at.dataset.fmAttach, at.dataset.id); route(); return; }
+      if (e.target.closest('[data-act="start"]')) {
+        S.ielts = C.ieltsFMStart(ieltsState(), today()).ielts;
+        save(true);
+        route();
+      }
+    };
+  }
+
   // ----- Đợt 4a: Nói hằng ngày (Part 1 + Part 2) và Giám khảo thử (Part 1–3), dùng một bộ câu hỏi mới -----
   async function ieGradeSeq(ids) {
     ids.forEach(id => IE_S_QUEUE.add(id));
@@ -3024,6 +3443,8 @@
   }
   async function viewIeltsSpeakingSess(kind) {
     const K = C.IELTS_S_SESSIONS[kind];
+    // Tuần tập trung Speaking: nói hằng ngày đủ Part 1, 2, 3 (?p3=1)
+    const p3 = kind === 'daily' && routeQuery().get('p3') === '1';
     view.innerHTML = page(`${head('Đang lấy câu hỏi · ' + K.label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
@@ -3034,7 +3455,7 @@
       S.ielts.sSet = Object.assign({ id: set.id || uid() }, set);
       save();
       const st = S.ielts.sSet;
-      const blocks = K.parts.map(part => ({
+      const blocks = (p3 ? [1, 2, 3] : K.parts).map(part => ({
         part, source: 'ai', setId: st.id, theme: st.part1.theme,
         topic: part === 1 ? st.part1.theme : st.topic,
         cue: part === 2 ? st.part2 : null,
@@ -3316,6 +3737,7 @@
       });
       atts.forEach(({ att }) => { S.ielts = C.ieltsWSAdd(S.ielts, 'speaking', att); });
       if (kind) S.ielts = C.ieltsSMockAdd(S.ielts, { id: sessId, kind, setId: blocks[0].setId || null, topic: blocks[blocks.length - 1].topic || '', ids: atts.map(x => x.att.id) });
+      if (kind === 'mock') fmHook('s', sessId);
       save(true);
       gain(atts.reduce((t, x) => t + (x.att.part === 2 ? 35 : 30), 0) + (kind === 'mock' ? 20 : 0), kind ? C.IELTS_S_SESSIONS[kind].label : 'luyện IELTS Speaking ' + label(blocks[0]));
       progress('ielts_s', atts.length);
@@ -3814,6 +4236,7 @@
         r.ielts.tests[testId] = Object.assign({}, r.ielts.tests[testId], { key: mergedKey, types: mergedTypes });
       }
       S.ielts = r.ielts;
+      if (!spec.isPart) fmHook(skill === 'listening' ? 'l' : 'r', r.attempt.id);
       progress('ielts', 1);
       if (C.ieltsAttemptBand(r.attempt) !== null) progress(skill === 'reading' ? 'ielts_diag_r' : 'ielts_diag_l', 1);
       save(true);
@@ -5506,6 +5929,7 @@
       if (cs) return cs.href;
       if (C.ieltsNgheReviewList(S.ielts, k).length) return '#/ielts/nghe-chep/on';
       if (C.ieltsPronReviewList(S.ielts, null, k).length) return '#/ielts/phat-am/on';
+      if (C.ieltsRReviewList(S.ielts, k).length) return '#/ielts/doc/on';
     }
     if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
       const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
@@ -5656,7 +6080,7 @@
       </div>`;
     }
 
-    if (section === 'ielts_w' || section === 'ielts_s' || section === 'ielts_sent' || section === 'ielts_nghe') {
+    if (section === 'ielts_w' || section === 'ielts_s' || section === 'ielts_sent' || section === 'ielts_nghe' || section === 'ielts_doc' || section === 'ielts_tt') {
       const step = steps.find(q => q.kind === section);
       if (!step) return '';
       const liveDetail = C.planStepDetail(step, k, buildPlanCtx(k));
@@ -5665,9 +6089,9 @@
         <div class="today-here-body">
           <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${step.progress || 0}/${step.target} ${esc(step.unit || 'bài')}</span></div>
           <b>${done ? 'Đã xong phần hôm nay' : esc(step.label)}</b>
-          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + ({ ielts_w: 'Writing', ielts_s: 'Speaking', ielts_sent: 'viết câu', ielts_nghe: 'nghe chép, nhại theo' }[section]) + ' hôm nay. Làm thêm vẫn được cộng XP.' : liveDetail)}</div>
+          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + ({ ielts_w: 'Writing', ielts_s: 'Speaking', ielts_sent: 'viết câu', ielts_nghe: 'nghe chép, nhại theo', ielts_doc: 'luyện đọc', ielts_tt: 'thi thử' }[section]) + ' hôm nay. Làm thêm vẫn được cộng XP.' : liveDetail)}</div>
         </div>
-        ${section === 'ielts_sent' || section === 'ielts_nghe' ? '' : `<div class="row today-here-acts">
+        ${section === 'ielts_sent' || section === 'ielts_nghe' || section === 'ielts_tt' ? '' : `<div class="row today-here-acts">
           <a class="btn sm primary" href="${esc(step.href)}">${I('play')}${done ? 'Làm thêm' : 'Làm ngay'}</a>
         </div>`}
       </div>`;
@@ -6008,6 +6432,69 @@
 
   // ================= TIẾN ĐỘ (#/tien-do, Đợt 1c) =================
   // Band từng kỹ năng so với bài đầu vào, mốc quý và đích; chuỗi ngày, cấp độ; 7 ngày gần nhất của hai kế hoạch.
+  // ----- Đợt 5c: band theo thời gian (đường mốc quý), lệch mốc, báo cáo tuần -----
+  const PG_SK = [['listening', 'Listening', '--sk-l'], ['reading', 'Reading', '--sk-r'], ['writing', 'Writing', '--sk-w'], ['speaking', 'Speaking', '--sk-s']];
+  // Biểu đồ một kỹ năng: chấm band từng bài (Writing lấy Task 2, Speaking lấy theo buổi), nét đứt là band mốc nối
+  // bài đầu vào → Q1 → Q2 → Q3, vạch dọc là hôm nay
+  function pgBandChart(tr, color, k, ready) {
+    const W = 320, H = 156, L = 28, R = 10, T = 10, B = 24;
+    const pts = tr.points;
+    const x0 = tr.startDay || (pts[0] && pts[0].day) || k;
+    const x1 = ready > k ? ready : k;
+    const span = Math.max(1, C.diffDays(x0, x1));
+    const X = d => Math.round(L + (W - L - R) * Math.max(0, Math.min(1, C.diffDays(x0, d) / span)));
+    const Y = b => Math.round(T + (H - T - B) * (1 - (Math.max(4, Math.min(9, b)) - 4) / 5));
+    const grid = [5, 6, 7, 8, 9].map(b => `<line class="pg-grid" x1="${L}" x2="${W - R}" y1="${Y(b)}" y2="${Y(b)}"/><text class="pg-ax" x="${L - 6}" y="${Y(b) + 4}" text-anchor="end">${b}</text>`).join('');
+    const m = tr.m;
+    const mPts = m && m.start !== null && tr.startDay ? [[tr.startDay, m.start]].concat(m.quarters.filter(q => q.band !== null && q.date > tr.startDay).map(q => [q.date, q.band])) : [];
+    const mLine = mPts.length > 1 ? `<polyline class="pg-ms" points="${mPts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>` : '';
+    const qLbl = m ? m.quarters.filter(q => q.date >= x0).map(q => `<text class="pg-ax" x="${X(q.date)}" y="${H - 6}" text-anchor="middle">${q.id.toUpperCase()}</text>`).join('') : '';
+    const tgt = m ? `<line class="pg-tg" x1="${L}" x2="${W - R}" y1="${Y(m.target)}" y2="${Y(m.target)}"/>` : '';
+    const inPts = pts.filter(p => p.day >= x0);
+    const line = inPts.length > 1 ? `<polyline class="pg-line" style="stroke:var(${color})" points="${inPts.map(p => X(p.day) + ',' + Y(p.band)).join(' ')}"/>` : '';
+    const dots = inPts.map(p => `<circle cx="${X(p.day)}" cy="${Y(p.band)}" r="3.5" style="fill:var(${color})"><title>${viDate(p.day)}: band ${C.ieltsBandText(p.band)}</title></circle>`).join('');
+    const now = `<line class="pg-now" x1="${X(k)}" x2="${X(k)}" y1="${T}" y2="${H - B}"/>`;
+    return `<svg class="pg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Band theo thời gian">${grid}${tgt}${now}${mLine}${line}${dots}${qLbl}<text class="pg-ax" x="${L}" y="${H - 6}">${viDate(x0).slice(0, 5)}</text></svg>`;
+  }
+  function pgBandsHtml(k, ready) {
+    const tr = C.ieltsSkillTrack(S.ielts, SET, k);
+    const bt = b => (b === null || b === undefined ? '—' : C.ieltsBandText(b));
+    const warn = PG_SK.filter(([sk]) => tr[sk].warn);
+    const cards = PG_SK.map(([sk, label, color]) => {
+      const t = tr[sk];
+      const note = t.startDay === null || t.startDay === undefined
+        ? 'Chưa có bài đầu vào nên chưa vẽ đường mốc.'
+        : t.current === null ? 'Chưa có band nào từ sau bài đầu vào.'
+          : 'Hiện ' + bt(t.current) + ' (trung bình 3 bài gần nhất) · mốc lúc này ' + (t.expected === null ? '—' : Number(t.expected).toFixed(1)) + (t.behind !== null && t.behind > 0 ? ' · chậm ' + t.behind : ' · đúng mốc');
+      return `<div class="card card-pad pg-sk${t.warn ? ' is-warn' : ''}"><div class="row" style="justify-content:space-between"><b><span class="pg-key" style="background:var(${color})"></span>${label}</b><span class="small muted">đích ${bt(t.m.target)}</span></div>
+        ${t.points.length || t.startDay ? pgBandChart(t, color, k, ready) : ''}
+        <p class="small ${t.warn ? 'pg-far' : 'muted'}" style="margin:4px 0 0">${esc(note)}</p></div>`;
+    }).join('');
+    return `<div class="section-title">${I('trending-up')}Band theo thời gian</div>
+      ${warn.length ? `<div class="banner bad">${I('circle-alert')}<span>Chậm mốc quá ${C.IELTS_TRACK_WARN} band: <b>${warn.map(([sk, l]) => l + ' (chậm ' + tr[sk].behind + ')').join(', ')}</b>. Kế hoạch tuần tới tự dồn thêm giờ cho kỹ năng chậm nhất.</span></div>` : ''}
+      <div class="grid cols-2">${cards}</div>
+      <p class="small muted">Nét đứt là band mốc nối thẳng từ bài đầu vào tới Q1, Q2, Q3; đường ngang là đích. Writing tính theo bài Task 2, Speaking tính theo buổi nói (bài lẻ ngoài buổi tính riêng). Đề Cambridge chỉ có band khi làm cả đề.</p>`;
+  }
+  function pgWeekHtml(k) {
+    const ws = C.weekKey(k);
+    const fc = C.ieltsWeekFocus(S, SET, k);
+    const hint = C.ieltsWeekMoveHint(S, k);
+    const reps = [C.ieltsWeekReport(S, C.addDays(ws, -7), k), C.ieltsWeekReport(S, ws, k)];
+    const dn = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    const rows = reps.map(r => `<tr><th scope="row">Tuần ${viDate(r.week).slice(0, 5)}${r.complete ? '' : ' <span class="small muted">(đang chạy)</span>'}</th>${dn.map((x, i) => {
+      const d = r.days[i];
+      if (!d) return '<td class="muted">·</td>';
+      return `<td class="${d.floor === 'du' ? 'pg-ok' : d.floor === 'thieu' ? 'pg-far' : ''}" title="${d.floor === 'du' ? 'Đủ phần sàn' : d.floor === 'thieu' ? 'Thiếu phần sàn' : 'Không có kế hoạch'}">${d.minutes || 0}</td>`;
+    }).join('')}<td><b>${r.minutes}</b>/${r.target}${r.short ? ' <span class="pg-far">hụt</span>' : ''}</td><td>${r.floorDays}/${r.planDays || 0}</td></tr>`).join('');
+    return `<div class="section-title">${I('calendar-days')}Báo cáo tuần</div>
+      ${hint.suggest ? `<div class="banner bad">${I('circle-alert')}<span>Hai tuần liền dưới ${C.IELTS_WEEK_MIN.min} phút (tối thiểu 90 phút/ngày). Nên dời mốc nội bộ thay vì cắt phần sàn.</span><a class="btn sm" href="#/cai-dat">Đổi mốc trong Cài đặt</a></div>` : ''}
+      ${fc ? `<p>${I('target')} <b>${esc(C.ieltsFocusNote(fc))}</b>. Kế hoạch ngày tự chỉnh: đề Cambridge chính${fc.skill === 'reading' ? ' và luyện đọc hằng ngày' : ''}${fc.skill === 'writing' ? ', bài Writing là Task 2' : ''}${fc.skill === 'speaking' ? ', nói đủ Part 1, 2, 3 mỗi ngày' : ''}.</p>` : ''}
+      <div class="card pg-table-card"><table class="pg-table pg-week">
+        <thead><tr><th>Tuần</th>${dn.map(x => `<th>${x}</th>`).join('')}<th>Phút</th><th>Ngày đủ sàn</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <p class="small muted">Phút tính theo các bước của kế hoạch IELTS đã làm (làm một phần thì tính một phần). Đích ${C.IELTS_WEEK_MIN.target} phút/tuần (120 phút ngày thường, 180 cuối tuần), tối thiểu ${C.IELTS_WEEK_MIN.min}. Phần sàn: ôn từ, từ mới, viết câu, nói, nghe chép. ${reps[0].counted ? '' : 'Báo cáo chỉ tính từ tuần kế hoạch nghiêm đầu tiên (04/01/2027).'}</p>`;
+  }
+
   function viewProgress() {
     const k = today();
     const ready = C.ieltsReadyDate(SET);
@@ -6057,6 +6544,8 @@
         <tbody>${rows}</tbody>
       </table></div>
       <p class="small muted">Overall ước tính: <b>${rd.overall === null ? 'cần đủ band 4 kỹ năng' : C.ieltsBandText(rd.overall)}</b> · đích 7.5. Mốc quý: Q1 ${viDate(C.monthEndBefore(ready, 6))}, Q2 ${viDate(C.monthEndBefore(ready, 3))}, Q3 ${viDate(ready)}; band mốc đi 1/3 và 2/3 quãng từ bài đầu vào tới đích, làm tròn 0.5. “Quãng xa” là khi một kỹ năng cần tăng từ ${C.IELTS_FAR_GAP} band trở lên: nên tăng giờ cho kỹ năng đó hoặc dời mốc.</p>
+      ${pgBandsHtml(k, ready)}
+      ${pgWeekHtml(k)}
       <div class="grid cols-2">
         <div class="card card-pad"><h2>Chuỗi ngày và cấp độ</h2>
           <p><b>${st.count}</b> ngày liên tiếp · ${st.shields} khiên tuần này${st.atRisk ? ' · <span class="pg-far">học hôm nay để giữ chuỗi</span>' : ''}</p>
@@ -23721,6 +24210,7 @@
     view.innerHTML = page(`${head('Cài đặt', 'Ngày thi, mục tiêu, track nhiệm vụ hằng ngày và nguồn AI.', 'Khác')}
       <div class="card card-pad"><form id="setForm" class="form">
         <label><span>Ngày thi IELTS Academic <small>dự kiến, mặc định 31/12/2027 · đích overall ${C.ieltsBandText(C.IELTS_TARGET.overall)} (L/R ${C.ieltsBandText(C.IELTS_TARGET.listening)}, W/S ${C.ieltsBandText(C.IELTS_TARGET.writing)})</small></span><input class="input" type="date" name="ieltsDate" value="${esc(C.ieltsExamDate(SET))}"></label>
+        <label><span>Mốc nội bộ sẵn sàng thi <small>mặc định 30/09/2027 · mốc Q1, Q2 và đường mốc ở Tiến độ tính theo ngày này; hụt giờ hai tuần liền thì dời mốc ở đây</small></span><input class="input" type="date" name="ieltsReadyDate" value="${esc(C.ieltsReadyDate(SET))}"></label>
         <label><span>Thư mục sách Cambridge (PDF &amp; audio) <small>để trống dùng <code>data/user/ielts/</code> · dùng trong <a href="#/ielts/thu-vien" style="text-decoration:underline">Thư viện đề Cambridge</a></small></span><input class="input" name="cambridgeDir" value="${esc(SET.cambridgeDir || '')}" placeholder="Để trống dùng data/user/ielts/ hoặc nhập đường dẫn thư mục sách trên máy" spellcheck="false"></label>
         <label><span>Hạn nộp khóa luận</span><input class="input" type="date" name="thesisDate" value="${esc(SET.thesisDate)}"></label>
         <div class="grid cols-2">

@@ -709,6 +709,13 @@
       ngheReview: obj(r.ngheReview),
       ngheLog: Array.isArray(r.ngheLog) ? r.ngheLog.filter(x => x && x.clip && x.seg && IELTS_NGHE_MODES[x.mode]).slice(-400) : [],
       pronReview: obj(r.pronReview),   // Đợt 4c: hộp ôn phát âm 'p:<id>'
+      // Đợt 5a: bộ bài đọc { [id]: { id, t, title, topic, paras: [{ l, s: [câu] }], words, gist, hunt } }, lượt luyện đọc,
+      // hộp ôn 'g:<bộ>:<câu>' (ý chính) và 'h:<bộ>:<câu>' (săn paraphrase)
+      rSets: (() => { const o = {}; Object.values(obj(r.rSets)).forEach(s => { if (s && s.id && Array.isArray(s.paras) && Array.isArray(s.hunt) && Array.isArray(s.gist)) o[s.id] = s; }); return o; })(),
+      rRuns: Array.isArray(r.rRuns) ? r.rRuns.filter(x => x && x.id && x.set && x.gist && x.hunt).slice(-300) : [],
+      rReview: obj(r.rReview),
+      // Đợt 5b: thi thử 4 kỹ năng { id, t, day, l, r, w1, w2, s } (id bài làm của từng phần, chưa làm là null)
+      fullMocks: Array.isArray(r.fullMocks) ? r.fullMocks.filter(x => x && x.id && isDay(x.day)) : [],
     };
   }
   // Thông số một lượt làm L/R: cả đề (40 câu) hoặc riêng 1 Part (8 phút, 10 câu) / 1 Passage (20 phút, 13–14 câu)
@@ -1883,6 +1890,401 @@
     });
     return out;
   }
+  // ---------- Đợt 5a: Luyện đọc = đọc lướt có bấm giờ + săn paraphrase (bài học thuật AI soạn mới, không chép sách) ----------
+  // Một bộ: bài đọc 5–7 đoạn (A, B, C…) đã tách câu, 4 câu ý chính (làm ngay sau khi đọc lướt, không nhìn bài),
+  // 5 câu True/False/Not Given và 3 câu "đoạn nào chứa thông tin", mỗi câu có câu chứng cứ trong bài và cặp paraphrase.
+  const IELTS_R_ABBR = new Set(['e.g', 'i.e', 'etc', 'vs', 'dr', 'mr', 'mrs', 'ms', 'prof', 'st', 'no', 'approx', 'fig', 'al', 'jr', 'sr', 'inc', 'ltd', 'co', 'mt', 'ca', 'c']);
+  // Tách đoạn văn thành câu; không cắt sau chữ viết tắt (e.g., Dr., U.S.) hay chữ cái đầu tên riêng
+  function ieltsRSplit(text) {
+    const s = String(text || '').replace(/\s+/g, ' ').trim();
+    const out = [];
+    let from = 0;
+    const re = /([.!?])(["'”’)\]]*)\s+(?=["'“‘(]?[A-Z0-9])/g;
+    let m;
+    while ((m = re.exec(s))) {
+      if (m[1] === '.') {
+        const before = s.slice(from, m.index).split(' ').pop().replace(/^["'“‘(]+/, '');
+        if (IELTS_R_ABBR.has(before.toLowerCase()) || /^[A-Z]$/.test(before) || /^([a-z]\.)+[a-z]$/i.test(before)) continue;
+      }
+      out.push(s.slice(from, m.index + m[1].length + m[2].length).trim());
+      from = re.lastIndex;
+    }
+    if (from < s.length) out.push(s.slice(from).trim());
+    return out.filter(Boolean);
+  }
+  const rNorm = x => String(x || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9%' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Tìm câu chứng cứ: câu chứa trọn trích dẫn (trích dẫn hai câu thì từng câu), không có thì câu trùng ≥ 75% số từ
+  function ieltsRFindSents(sents, quote) {
+    const nq = rNorm(quote);
+    if (nq.split(' ').length < 3) return [];
+    const ns = sents.map(rNorm);
+    const whole = ns.findIndex(x => x.includes(nq));
+    if (whole >= 0) return [whole];
+    const parts = ieltsRSplit(quote).map(rNorm).filter(x => x.split(' ').length >= 3);
+    if (parts.length > 1) {
+      const idx = parts.map(p => ns.findIndex(x => x.includes(p)));
+      if (idx.every(i => i >= 0)) return Array.from(new Set(idx)).sort((a, b) => a - b);
+    }
+    const qs = new Set(nq.split(' '));
+    let best = -1, bestR = 0;
+    ns.forEach((x, i) => {
+      const w = x.split(' ');
+      const r = w.filter(t => qs.has(t)).length / Math.max(w.length, qs.size);
+      if (r > bestR) { bestR = r; best = i; }
+    });
+    return bestR >= 0.75 ? [best] : [];
+  }
+  const IELTS_R_TFNG = { 'true': 'T', 't': 'T', 'false': 'F', 'f': 'F', 'not given': 'NG', 'ng': 'NG', 'notgiven': 'NG' };
+  const IELTS_R_TFNG_LABEL = { T: 'True', F: 'False', NG: 'Not Given' };
+  // Kiểm và đổi bài AI soạn sang dạng lưu; câu nào không tìm được chứng cứ đúng trong bài thì bỏ (không đoán)
+  function ieltsRFromAI(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    const str = x => (typeof x === 'string' ? x.trim() : '');
+    const paras = (Array.isArray(r.paragraphs) ? r.paragraphs : []).map(str)
+      .map(t => t.replace(/^\(?[A-H][).:]\s+/, '')).filter(t => t.split(/\s+/).length >= 15)
+      .slice(0, 8).map((t, i) => ({ l: String.fromCharCode(65 + i), s: ieltsRSplit(t) }));
+    if (paras.length < 4) return null;
+    const sents = [], paraOf = [];
+    paras.forEach((p, pi) => p.s.forEach(x => { sents.push(x); paraOf.push(pi); }));
+    const words = sents.join(' ').split(/\s+/).filter(Boolean).length;
+    if (words < 350) return null;
+    const pairsOf = (list, q, ev) => (Array.isArray(list) ? list : [])
+      .map(p => (Array.isArray(p) ? { q: str(p[0]), p: str(p[1]) } : p && typeof p === 'object' ? { q: str(p.q || p.question), p: str(p.p || p.passage) } : null))
+      .filter(p => p && p.q && p.p && rNorm(q).includes(rNorm(p.q)) && ev.some(i => rNorm(sents[i]).includes(rNorm(p.p))))
+      .slice(0, 4).map(p => [p.q, p.p]);
+    const gist = (Array.isArray(r.gist) ? r.gist : []).map((g, i) => {
+      const q = str(g && (g.q || g.question));
+      const opts = (Array.isArray(g && g.options) ? g.options : []).map(str).filter(Boolean);
+      const ans = Number(g && g.answer);
+      if (!q || opts.length !== 4 || new Set(opts.map(rNorm)).size !== 4 || !Number.isInteger(ans) || ans < 0 || ans > 3) return null;
+      return { id: 'g' + (i + 1), q, opts, ans, why: str(g.why_vi) };
+    }).filter(Boolean).slice(0, 5);
+    const hunt = [];
+    (Array.isArray(r.tfng) ? r.tfng : []).forEach((x, i) => {
+      const q = str(x && (x.statement || x.q));
+      const ans = IELTS_R_TFNG[rNorm(x && x.answer)];
+      const ev = ieltsRFindSents(sents, x && x.evidence);
+      if (!q || !ans || !ev.length) return;
+      hunt.push({ id: 't' + (i + 1), type: 'tfng', q, ans, ev, pairs: pairsOf(x.pairs, q, ev), why: str(x.why_vi) });
+    });
+    (Array.isArray(r.matching) ? r.matching : []).forEach((x, i) => {
+      const q = str(x && (x.statement || x.q));
+      const letter = str(x && x.paragraph).toUpperCase().replace(/[^A-H]/g, '').slice(0, 1);
+      const pi = paras.findIndex(p => p.l === letter);
+      const ev = ieltsRFindSents(sents, x && x.evidence);
+      // Chứng cứ phải nằm đúng đoạn AI ghi là đáp án; lệch nhau là câu hỏng
+      if (!q || pi < 0 || !ev.length || ev.some(j => paraOf[j] !== pi)) return;
+      hunt.push({ id: 'm' + (i + 1), type: 'match', q, ans: letter, ev, pairs: pairsOf(x.pairs, q, ev), why: str(x.why_vi) });
+    });
+    if (gist.length < 3 || hunt.filter(h => h.type === 'tfng').length < 3 || hunt.length < 5) return null;
+    return { title: str(r.title) || 'Bài đọc', topic: str(r.topic) || str(r.title), paras, words, gist, hunt };
+  }
+  function ieltsRSents(set) {
+    const out = [];
+    ((set && set.paras) || []).forEach((p, pi) => (p.s || []).forEach(x => out.push({ text: x, para: pi, l: p.l })));
+    return out;
+  }
+  function ieltsRWpm(words, sec) { const s = Number(sec) || 0; return s >= 10 ? Math.round((Number(words) || 0) * 60 / s) : null; }
+  // Chấm một câu săn: vị trí đúng khi câu bấm là câu chứng cứ; câu "đoạn nào" lấy đáp án từ đoạn của câu đã bấm
+  function ieltsRHuntCheck(set, qid, pick, given) {
+    const h = ((set && set.hunt) || []).find(x => x.id === qid);
+    if (!h) return null;
+    const si = pick === null || pick === undefined || pick === '' ? -1 : Number(pick);
+    const sents = ieltsRSents(set);
+    const loc = Number.isInteger(si) && h.ev.includes(si);
+    const g = h.type === 'match' ? (sents[si] ? sents[si].l : String(given || '').toUpperCase()) : String(given || '').toUpperCase();
+    return { loc, ok: g === h.ans, given: g };
+  }
+  // Điểm hộp ôn: ý chính đúng 5 / sai 1; săn: đúng cả chỗ lẫn đáp án 5, đúng đáp án mà sai chỗ 3, sai đáp án 1
+  function ieltsRQuality(kind, loc, ok) { return kind === 'g' ? (ok ? 5 : 1) : (ok ? (loc ? 5 : 3) : 1); }
+  function ieltsRSaveSet(ielts, set) {
+    const st = normalizeIelts(ielts);
+    if (!set || !set.id) return st;
+    return Object.assign({}, st, { rSets: Object.assign({}, st.rSets, { [set.id]: Object.assign({ t: Date.now() }, set) }) });
+  }
+  // Dọn bộ cũ: giữ 12 bộ làm gần nhất, bộ còn câu ôn chưa vững (hộp ≤ 3) và 3 bộ mới lấy chưa làm; câu ôn mất bộ thì bỏ
+  const IELTS_R_KEEP = 12;
+  function ieltsRPrune(st) {
+    const recent = new Set(st.rRuns.slice(-IELTS_R_KEEP).map(x => x.set));
+    const need = new Set(Object.keys(st.rReview).filter(key => (Number(st.rReview[key].box) || 1) <= 3).map(key => key.split(':')[1]));
+    const ran = new Set(st.rRuns.map(x => x.set));
+    const fresh = new Set(Object.values(st.rSets).filter(s => !ran.has(s.id)).sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 3).map(s => s.id));
+    const rSets = {};
+    Object.keys(st.rSets).forEach(id => { if (recent.has(id) || need.has(id) || fresh.has(id)) rSets[id] = st.rSets[id]; });
+    const rReview = {};
+    Object.keys(st.rReview).forEach(key => { if (rSets[key.split(':')[1]]) rReview[key] = st.rReview[key]; });
+    return Object.assign({}, st, { rSets, rReview });
+  }
+  // Lưu một lượt luyện đọc. items: [{ kind 'g'|'h', id, ok, loc, given, pick, sec }]. Câu sai mới vào hộp ôn;
+  // câu đã có trong hộp thì cập nhật (trừ khi hôm nay đã ôn).
+  function ieltsRRecordRun(ielts, run, today) {
+    const st = normalizeIelts(ielts);
+    const k = today || dayKey();
+    const o = run || {};
+    const set = st.rSets[o.set];
+    if (!set) return { ielts: st, run: null };
+    const t = Number(o.t) || Date.now();
+    const items = (Array.isArray(o.items) ? o.items : []).filter(x => x && (x.kind === 'g' || x.kind === 'h') && x.id).map(x => {
+      const h = x.kind === 'h' ? set.hunt.find(y => y.id === x.id) : null;
+      return { kind: x.kind, id: String(x.id), ok: !!x.ok, loc: !!x.loc, given: String(x.given === undefined || x.given === null ? '' : x.given), pick: Number.isInteger(x.pick) ? x.pick : null, sec: Math.max(0, Math.round(Number(x.sec) || 0)), type: h ? h.type : 'gist', ans: h ? h.ans : '' };
+    });
+    const rv = Object.assign({}, st.rReview);
+    items.forEach(x => {
+      const key = x.kind + ':' + o.set + ':' + x.id;
+      const q = ieltsRQuality(x.kind, x.loc, x.ok);
+      const prev = rv[key];
+      if (prev) { if (prev.day !== k) rv[key] = srsRecord(prev, q, k); }
+      else if (q < 4) rv[key] = srsRecord(null, q, k);
+    });
+    const g = items.filter(x => x.kind === 'g'), h = items.filter(x => x.kind === 'h');
+    const readSec = Math.max(0, Math.round(Number(o.readSec) || 0));
+    const rec = {
+      id: String(o.id || ('rr' + t.toString(36))), t, day: k, set: o.set, title: set.title, words: set.words, readSec,
+      wpm: ieltsRWpm(set.words, readSec),
+      gist: { ok: g.filter(x => x.ok).length, total: g.length },
+      hunt: { loc: h.filter(x => x.loc).length, ok: h.filter(x => x.ok).length, total: h.length, sec: h.length ? Math.round(h.reduce((a, x) => a + x.sec, 0) / h.length) : null },
+      items,
+    };
+    const next = ieltsRPrune(Object.assign({}, st, { rRuns: st.rRuns.concat([rec]).slice(-300), rReview: rv }));
+    return { ielts: next, run: rec };
+  }
+  function ieltsRReviewList(ielts, today) {
+    const st = normalizeIelts(ielts);
+    const k = today || dayKey();
+    const out = [];
+    Object.keys(st.rReview).forEach(key => {
+      const srs = st.rReview[key];
+      if (!srs || srs.day === k) return;
+      const reason = srsReviewReason(srs, k);
+      if (!reason) return;
+      const [kind, setId, qid] = key.split(':');
+      const set = st.rSets[setId];
+      const item = set ? (kind === 'g' ? set.gist : set.hunt).find(x => x.id === qid) : null;
+      if (!item) return;
+      out.push({
+        key, kind, setId, qid, item, srs, reason,
+        title: (kind === 'g' ? 'Ý chính' : item.type === 'tfng' ? 'True/False/Not Given' : 'Đoạn nào') + ' · ' + set.title,
+        sub: item.q, href: '#/ielts/doc/on',
+      });
+    });
+    return out.sort(srsSort);
+  }
+  function ieltsRReviewRecord(ielts, key, quality, today) {
+    const st = normalizeIelts(ielts);
+    const k = today || dayKey();
+    if (!st.rReview[key]) return st;
+    return Object.assign({}, st, { rReview: Object.assign({}, st.rReview, { [key]: srsRecord(st.rReview[key], quality, k) }) });
+  }
+  function ieltsRBoxes(ielts) { return srsBoxCounts(Object.values(normalizeIelts(ielts).rReview)); }
+  // Số đo 5 lượt gần nhất: tốc độ đọc lướt, % ý chính, % bấm đúng câu chứng cứ, % đáp án đúng, giây trung bình mỗi câu;
+  // theo dạng câu và riêng Not Given (dạng hay nhầm nhất)
+  function ieltsRStats(ielts, today) {
+    const st = normalizeIelts(ielts);
+    const k = today || dayKey();
+    const last = st.rRuns.slice(-5);
+    const avg = xs => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+    const pct = (a, b) => (b ? Math.round((a * 100) / b) : null);
+    const sum = f => last.reduce((a, r) => a + f(r), 0);
+    const byType = { tfng: { n: 0, ok: 0, loc: 0 }, match: { n: 0, ok: 0, loc: 0 } };
+    const ng = { n: 0, wrong: 0, asF: 0, asT: 0 };
+    st.rRuns.slice(-10).forEach(r => (r.items || []).forEach(x => {
+      if (x.kind !== 'h' || !byType[x.type]) return;
+      const b = byType[x.type];
+      b.n++; if (x.ok) b.ok++; if (x.loc) b.loc++;
+      if (x.ans === 'NG') { ng.n++; if (!x.ok) { ng.wrong++; if (x.given === 'F') ng.asF++; if (x.given === 'T') ng.asT++; } }
+    }));
+    return {
+      runs: st.rRuns.length, today: st.rRuns.filter(r => r.day === k).length,
+      wpm: avg(last.map(r => r.wpm).filter(x => Number.isFinite(x))),
+      gistPct: pct(sum(r => r.gist.ok), sum(r => r.gist.total)),
+      locPct: pct(sum(r => r.hunt.loc), sum(r => r.hunt.total)),
+      okPct: pct(sum(r => r.hunt.ok), sum(r => r.hunt.total)),
+      sec: avg(last.map(r => r.hunt.sec).filter(x => Number.isFinite(x))),
+      byType, ng,
+    };
+  }
+
+  // ---------- Đợt 5b: Thi thử 4 kỹ năng ----------
+  // Một lần thi thử ghép bài làm thật của các luồng có sẵn: đề Listening và Reading Cambridge cả đề (l, r), Writing Task 1
+  // và Task 2 (w1, w2), buổi Giám khảo thử Speaking Part 1–3 (s). Trước Q3 mỗi tháng một lần, từ Q3 mỗi tuần.
+  const IELTS_FM_SLOTS = ['l', 'r', 'w1', 'w2', 's'];
+  const IELTS_FM_OPEN_DAYS = 6;   // bắt đầu rồi thì có 7 ngày (tính cả hôm bắt đầu) để làm cho đủ
+  function ieltsFMFilled(m) { return !!m && IELTS_FM_SLOTS.every(s => !!m[s]); }
+  function ieltsFMFind(ielts, id) { return normalizeIelts(ielts).fullMocks.find(m => m.id === id) || null; }
+  function ieltsFMOpen(ielts, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const xs = normalizeIelts(ielts).fullMocks.filter(m => !ieltsFMFilled(m) && m.day <= k && diffDays(m.day, k) <= IELTS_FM_OPEN_DAYS);
+    return xs.length ? xs[xs.length - 1] : null;
+  }
+  function ieltsFMStart(ielts, today, now) {
+    const st = normalizeIelts(ielts);
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const open = ieltsFMOpen(st, k);
+    if (open) return { ielts: st, fm: open };
+    const t = Number(now) || Date.now();
+    const fm = { id: 'fm' + t.toString(36), t, day: k, l: null, r: null, w1: null, w2: null, s: null };
+    return { ielts: Object.assign({}, st, { fullMocks: st.fullMocks.concat([fm]) }), fm };
+  }
+  // Gắn bài vào ô còn trống của lần thi thử; ô đã có bài thì giữ nguyên
+  function ieltsFMAttach(ielts, id, slot, value) {
+    const st = normalizeIelts(ielts);
+    if (!IELTS_FM_SLOTS.includes(slot) || !value) return st;
+    let changed = false;
+    const fullMocks = st.fullMocks.map(m => {
+      if (m.id !== id || m[slot]) return m;
+      changed = true;
+      return Object.assign({}, m, { [slot]: String(value) });
+    });
+    return changed ? Object.assign({}, st, { fullMocks }) : st;
+  }
+  function ieltsFMResult(ielts, fm) {
+    const st = normalizeIelts(ielts);
+    const m = fm && typeof fm === 'object' ? fm : null;
+    if (!m) return null;
+    const la = m.l ? st.attempts.find(a => a.id === m.l) : null;
+    const ra = m.r ? st.attempts.find(a => a.id === m.r) : null;
+    const wb = id => { const a = id ? ieltsWSFind(st, 'writing', id) : null; return a && a.result && ieltsIsBand(a.result.band) ? Number(a.result.band) : null; };
+    const sm = m.s ? ieltsSMockFind(st, m.s) : null;
+    const sr = sm ? ieltsSMockResult(st, sm) : null;
+    const w1 = wb(m.w1), w2 = wb(m.w2);
+    const bands = {
+      listening: la ? ieltsAttemptBand(la) : null,
+      reading: ra ? ieltsAttemptBand(ra) : null,
+      writing: w1 !== null && w2 !== null ? ieltsWritingBand(w1, w2) : null,
+      speaking: sr ? sr.band : null,
+    };
+    const done = { listening: !!m.l, reading: !!m.r, writing: !!(m.w1 && m.w2), speaking: !!m.s };
+    const skills = ['listening', 'reading', 'writing', 'speaking'];
+    return {
+      bands, done,
+      parts: skills.filter(sk => done[sk]).length,
+      pending: skills.filter(sk => done[sk] && bands[sk] === null),
+      overall: ieltsOverall(skills.map(sk => bands[sk])),
+    };
+  }
+  // Có cần thi thử không: trước Q3 mỗi tháng một lần, từ sau mốc Q2 mỗi tuần một lần
+  function ieltsFMDue(ielts, set, today) {
+    const st = normalizeIelts(ielts);
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const weekly = k > monthEndBefore(ieltsReadyDate(set), 3);
+    const same = weekly ? (m => weekKey(m.day) === weekKey(k)) : (m => m.day.slice(0, 7) === k.slice(0, 7));
+    return { weekly, due: !st.fullMocks.some(same), open: ieltsFMOpen(st, k) };
+  }
+
+  // ---------- Đợt 5c: band theo thời gian, lệch mốc, báo cáo tuần, tự chỉnh kế hoạch theo tuần ----------
+  // Điểm band theo thời gian: đề L/R có band, Writing Task 2 đã chấm, Speaking theo buổi (bài lẻ ngoài buổi tính riêng)
+  function ieltsBandHistory(ielts) {
+    const st = normalizeIelts(ielts);
+    const out = { listening: [], reading: [], writing: [], speaking: [] };
+    const dayOf = a => (isDay(a.day) ? a.day : dayKey(new Date(Number(a.t) || 0)));
+    st.attempts.forEach(a => { const b = ieltsAttemptBand(a); if (b !== null) out[a.skill].push({ t: a.t, day: dayOf(a), band: b }); });
+    ieltsWSList(st, 'writing').forEach(a => { if (Number(a.task) === 2 && a.result && ieltsIsBand(a.result.band)) out.writing.push({ t: a.t, day: dayOf(a), band: Number(a.result.band) }); });
+    const inSess = new Set();
+    st.sMocks.forEach(m => {
+      m.ids.forEach(id => inSess.add(id));
+      const r = ieltsSMockResult(st, m);
+      if (r && r.band !== null) out.speaking.push({ t: m.t, day: dayOf(m), band: r.band });
+    });
+    ieltsWSList(st, 'speaking').forEach(a => { if (!inSess.has(a.id) && a.result && ieltsIsBand(a.result.band)) out.speaking.push({ t: a.t, day: dayOf(a), band: Number(a.result.band) }); });
+    Object.keys(out).forEach(sk => out[sk].sort((x, y) => x.t - y.t));
+    return out;
+  }
+  // Band mốc ở một ngày: nối thẳng bài đầu vào → Q1 → Q2 → Q3 (mốc nội bộ); qua Q3 là đích
+  function ieltsExpectedBand(m, startDay, today) {
+    if (!m || m.start === null || m.start === undefined || !isDay(startDay)) return null;
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const pts = [[startDay, Number(m.start)]].concat((m.quarters || []).filter(q => q.date > startDay && q.band !== null).map(q => [q.date, Number(q.band)]));
+    if (k <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      if (k <= pts[i][0]) {
+        const a = pts[i - 1], b = pts[i];
+        const span = diffDays(a[0], b[0]);
+        const f = span > 0 ? diffDays(a[0], k) / span : 1;
+        return Math.round((a[1] + (b[1] - a[1]) * f) * 10) / 10;
+      }
+    }
+    return Number(m.target);
+  }
+  // Từng kỹ năng: band hiện tại (trung bình 3 điểm gần nhất, làm tròn 0.5), band mốc lúc này, chậm bao nhiêu; chậm quá 0.5 thì cảnh báo
+  const IELTS_TRACK_WARN = 0.5;
+  function ieltsSkillTrack(ielts, set, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const dg = ieltsDiagnostic(ielts);
+    const ms = ieltsMilestones(dg, set);
+    const hist = ieltsBandHistory(ielts);
+    const out = {};
+    ['listening', 'reading', 'writing', 'speaking'].forEach(sk => {
+      const pts = hist[sk].filter(p => p.day <= k);
+      const last3 = pts.slice(-3).map(p => p.band);
+      const current = last3.length ? Math.round((last3.reduce((a, b) => a + b, 0) / last3.length) * 2) / 2 : null;
+      const startDay = dg[sk] ? dg[sk].day : null;
+      const expected = startDay && startDay <= k ? ieltsExpectedBand(ms[sk], startDay, k) : null;
+      const behind = current !== null && expected !== null ? Math.round((expected - current) * 10) / 10 : null;
+      out[sk] = { points: pts, current, expected, behind, warn: behind !== null && behind > IELTS_TRACK_WARN, m: ms[sk], startDay };
+    });
+    return out;
+  }
+  // Báo cáo một tuần (thứ Hai → Chủ nhật): phút đã làm theo kế hoạch khu IELTS, số ngày đủ phần sàn.
+  // Đích 960 phút/tuần (120 × 5 + 180 × 2), tối thiểu 630 (90 phút/ngày). Chỉ tính từ tuần kế hoạch nghiêm đầu tiên.
+  const IELTS_WEEK_MIN = { target: 960, min: 630 };
+  const IELTS_FLOOR_IDS = ['review', 'new', 'ielts_sent', 'ielts_s', 'ielts_nghe'];
+  function ieltsWeekReport(state, weekStart, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const ws = weekKey(toDayKey(weekStart || k));
+    const days = [];
+    let minutes = 0, floorDays = 0, planDays = 0;
+    for (let i = 0; i < 7; i++) {
+      const dk = addDays(ws, i);
+      if (dk > k) break;
+      const day = ((state && state.days) || {})[dk];
+      const qs = filterPlanBySpace(day && Array.isArray(day.quests) ? day.quests : [], 'ielts');
+      let m = 0;
+      qs.forEach(s => { const tg = Number(s.target) || 1; m += (Number(s.minutes) || 0) * (s.done ? 1 : Math.min(1, (Number(s.progress) || 0) / tg)); });
+      const fl = qs.filter(s => IELTS_FLOOR_IDS.includes(s.id));
+      const floorOk = fl.length > 0 && fl.every(s => s.done);
+      if (fl.length) planDays++;
+      if (floorOk) floorDays++;
+      minutes += m;
+      days.push({ day: dk, minutes: Math.round(m), floor: fl.length ? (floorOk ? 'du' : 'thieu') : '' });
+    }
+    const counted = ws >= IELTS_SENT_EPOCH;
+    const complete = addDays(ws, 6) < k;
+    minutes = Math.round(minutes);
+    return { week: ws, days, minutes, target: IELTS_WEEK_MIN.target, min: IELTS_WEEK_MIN.min, floorDays, planDays, counted, complete, short: counted && complete && minutes < IELTS_WEEK_MIN.min };
+  }
+  // Hụt giờ hai tuần liền (tuần đã qua) thì đề nghị dời mốc nội bộ, không âm thầm cắt phần sàn
+  function ieltsWeekMoveHint(state, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const ws = weekKey(k);
+    const prev2 = ieltsWeekReport(state, addDays(ws, -14), k);
+    const prev1 = ieltsWeekReport(state, addDays(ws, -7), k);
+    return { suggest: prev1.short && prev2.short, weeks: [prev2, prev1] };
+  }
+  // Kỹ năng tập trung của tuần: tính một lần bằng dữ liệu tới hết Chủ nhật tuần trước nên cả tuần không đổi.
+  // Ưu tiên kỹ năng chậm mốc nhiều nhất; không kỹ năng nào chậm thì kỹ năng còn xa đích nhất.
+  const IELTS_SKILL_VI = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
+  function ieltsWeekFocus(state, set, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const ws = weekKey(k);
+    if (ws < IELTS_SENT_EPOCH) return null;
+    const tr = ieltsSkillTrack(state && state.ielts, set, addDays(ws, -1));
+    const sks = ['listening', 'reading', 'writing', 'speaking'];
+    const beh = sks.filter(sk => tr[sk].behind !== null && tr[sk].behind > 0).sort((a, b) => tr[b].behind - tr[a].behind);
+    if (beh.length) return { skill: beh[0], why: 'cham-moc', behind: tr[beh[0]].behind, week: ws };
+    const gapOf = sk => (tr[sk].current === null ? null : IELTS_TARGET[sk] - tr[sk].current);
+    const gap = sks.filter(sk => gapOf(sk) !== null && gapOf(sk) > 0).sort((a, b) => gapOf(b) - gapOf(a));
+    if (gap.length) return { skill: gap[0], why: 'xa-dich', gap: gapOf(gap[0]), week: ws };
+    return null;
+  }
+  function ieltsFocusNote(fc) {
+    if (!fc) return '';
+    return 'Tuần này tập trung ' + IELTS_SKILL_VI[fc.skill] + (fc.why === 'cham-moc' ? ' (đang chậm mốc ' + fc.behind + ' band)' : ' (còn xa đích nhất)');
+  }
+  // Kỹ năng của đề Cambridge chính hôm nay: tuần tập trung Listening/Reading thì làm kỹ năng đó, không thì như cũ
+  function ieltsMainSkill(state, set, today) {
+    const fc = ieltsWeekFocus(state, set, today);
+    return fc && IELTS_SKILLS[fc.skill] ? fc.skill : ieltsNextSkill(state && state.ielts);
+  }
   // Đề luyện Task 1 do AI soạn: kiểm số liệu đủ để vẽ (mỗi chuỗi đúng số nhãn, số hợp lệ)
   function ieltsChartOk(ch) {
     if (!ch || typeof ch !== 'object') return false;
@@ -2037,12 +2439,23 @@
       const ws = ieltsWSStats(state.ielts, 'speaking');
       const bandTxt = ws.band === null ? 'chưa có band Speaking' : 'band gần nhất ' + ieltsBandText(ws.band) + ', đích ' + ieltsBandText(IELTS_TARGET.speaking);
       if (step.suggestedKind === 'daily') return 'Part 1 (4 câu) rồi Part 2 cùng chủ đề. AI nghe bản ghi, chỉ ra tối đa 3 lỗi phải sửa và 1 câu nâng cấp · ' + bandTxt;
+      if (step.suggestedKind === 'daily3') return 'Part 1, Part 2 rồi Part 3 cùng chủ đề vì tuần này tập trung Speaking. AI chỉ ra tối đa 3 lỗi phải sửa mỗi Part · ' + bandTxt;
       if (step.suggestedKind === 'mock') return 'Mỗi tuần một lần: Part 1, 2, 3 liền một mạch, giám khảo đọc câu hỏi, AI chấm cả buổi theo 4 tiêu chí · ' + bandTxt;
       const p = ieltsNextSpeakingPart(state.ielts);
       return 'Gợi ý: ' + IELTS_S_PARTS[p].label + ' (' + IELTS_S_PARTS[p].desc + ') · ' + bandTxt;
     }
+    if (step.kind === 'ielts_doc') {
+      const rs = ieltsRStats(state.ielts, k);
+      return 'Đọc lướt bài học thuật AI soạn mới có bấm giờ, trả lời 4 câu ý chính, rồi bấm đúng câu trong bài khớp với từng câu True/False/Not Given và "đoạn nào"' +
+        (rs.runs ? ' · gần đây ' + (rs.wpm ? rs.wpm + ' từ/phút, ' : '') + 'bấm đúng chỗ ' + rs.locPct + '%' : '');
+    }
+    if (step.kind === 'ielts_tt') {
+      const fm = ieltsFMOpen(state.ielts, k);
+      const res = fm ? ieltsFMResult(state.ielts, fm) : null;
+      return (res ? 'Đã xong ' + res.parts + '/4 kỹ năng. ' : '') + 'Làm như ngày thi: Listening rồi Reading (đề Cambridge cả đề, có bấm giờ), Writing Task 1 + Task 2, Speaking Part 1–3 với giám khảo AI. Làm trong 7 ngày vẫn được tính.';
+    }
     if (step.kind === 'ielts' || step.id === 'ielts') {
-      const sk = ieltsNextSkill(state.ielts);
+      const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : ieltsNextSkill(state.ielts);
       const st = ieltsStats(state.ielts);
       const b = ieltsAttemptBand(st.latest[sk]);
       const left = diffDays(k, ieltsExamDate(set, c));
@@ -2204,7 +2617,7 @@
     const rn = (en.rn_quiz === false || skip('rn')) ? 0 : rnQuizDueCount(state.rnQuiz, k);
     const flows = ((set.enabledTracks && set.enabledTracks.flows === false) || skip('flows')) ? 0 : flowDueCount(state.flows, k);
     const cppAlgo = en.dsa === false ? 0 : cppAlgoReviewList(state.cppAlgoLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
-    const ielts = (en.ielts === false || skip('ielts')) ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length + ieltsSentReviewList(state.ielts, k).length + ieltsNgheReviewList(state.ielts, k).length + ieltsPronReviewList(state.ielts, null, k).length;   // câu sai L/R, bài W/S cần làm lại, câu nghe chép sai, câu phát âm, chưa ôn hôm nay
+    const ielts = (en.ielts === false || skip('ielts')) ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length + ieltsSentReviewList(state.ielts, k).length + ieltsNgheReviewList(state.ielts, k).length + ieltsPronReviewList(state.ielts, null, k).length + ieltsRReviewList(state.ielts, k).length;   // câu sai L/R, bài W/S cần làm lại, câu nghe chép sai, câu phát âm, câu đọc, chưa ôn hôm nay
     return { interview, dsa, kotlin, rn, flows, cppAlgo, ielts, total: interview + dsa + kotlin + rn + flows + cppAlgo + ielts };
   }
   function planReviewParts(rc) {
@@ -2507,8 +2920,24 @@
 
     // 4. IELTS: mỗi ngày 1 đề Listening hoặc Reading trong sách Cambridge, tới ngày thi IELTS (track 'ielts').
     // Thời gian theo kỹ năng gợi ý: giờ làm bài cộng khoảng 10 phút nhập đáp án và xem câu sai.
-    if (!ieWarm && enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
-      const ieSkill = ieltsNextSkill(state.ielts);
+    const ieMain = !ieWarm && enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0;
+    // Đợt 5: kỹ năng tập trung của tuần (tính từ dữ liệu tới hết tuần trước) và thi thử 4 kỹ năng vào Chủ nhật
+    // (mỗi tháng một lần, từ Q3 mỗi tuần), chỉ từ tuần kế hoạch nghiêm đầu tiên
+    const ieFocus = ieMain ? ieltsWeekFocus(state, set, k) : null;
+    const fmInfo = ieMain && k >= IELTS_SENT_EPOCH && parseDay(k).getDay() === 0 ? ieltsFMDue(state.ielts, set, k) : null;
+    const fmToday = !!(fmInfo && (fmInfo.due || fmInfo.open));
+    const focusNote = ieltsFocusNote(ieFocus);
+    if (ieMain && fmToday) {
+      // Thi thử thay đề Cambridge, bài Writing và bài nói của ngày; phần sàn còn lại (viết câu, nghe chép) giữ nguyên
+      const fmStep = {
+        id: 'ielts_tt', kind: 'ielts_tt', group: 'ielts',
+        label: 'Thi thử 4 kỹ năng: Nghe, Đọc, Viết, Nói',
+        detail: '', target: 4, progress: 0, xp: 150, href: '#/ielts/thi-thu', unit: 'kỹ năng', minutes: 175,
+      };
+      fmStep.detail = planStepDetail(fmStep, k, c);
+      steps.push(fmStep);
+    } else if (ieMain) {
+      const ieSkill = ieFocus && IELTS_SKILLS[ieFocus.skill] ? ieFocus.skill : ieltsNextSkill(state.ielts);
       const ieStep = {
         id: 'ielts',
         kind: 'ielts',
@@ -2523,12 +2952,22 @@
         unit: 'đề',
         minutes: IELTS_SKILLS[ieSkill].minutes + 10,
       };
-      ieStep.detail = planStepDetail(ieStep, k, c);
+      ieStep.detail = planStepDetail(ieStep, k, c) + (ieFocus && ieFocus.skill === ieSkill ? ' · ' + focusNote : '');
       steps.push(ieStep);
+      // Đợt 5a: ngày làm đề Listening (hoặc cả tuần nếu tập trung Reading) thêm 20 phút luyện đọc
+      if (k >= IELTS_SENT_EPOCH && (ieSkill === 'listening' || (ieFocus && ieFocus.skill === 'reading'))) {
+        const dStep = {
+          id: 'ielts_doc', kind: 'ielts_doc', group: 'ielts',
+          label: 'Luyện đọc: đọc lướt có bấm giờ + săn paraphrase',
+          detail: '', target: 1, progress: 0, xp: 35, href: '#/ielts/doc/lam', unit: 'bài', minutes: 20,
+        };
+        dStep.detail = planStepDetail(dStep, k, c);
+        steps.push(dStep);
+      }
     }
 
     // 5 & 6. IELTS Writing và Speaking mỗi ngày (track 'ielts', tới ngày thi): Writing 1 bài, Speaking 1 phần
-    if (!ieWarm && enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0) {
+    if (ieMain) {
       // Phần sàn (Đợt 2): 3 câu với cụm mới, AI chỉ sửa lỗi buộc phải sửa
       steps.push({
         id: 'ielts_sent', kind: 'ielts_sent', group: 'ielts',
@@ -2536,7 +2975,8 @@
         detail: '3 câu dùng một cụm trong hộp từ hoặc chủ đề Writing của tuần. AI chỉ sửa lỗi buộc phải sửa, bạn tự sửa trước rồi mới xem đáp án.',
         target: 3, progress: 0, xp: 25, href: '#/ielts/viet-cau', unit: 'câu', minutes: 10,
       });
-      const wTask = ieltsNextWritingTask(state.ielts);
+      const wFocus = !!(ieFocus && ieFocus.skill === 'writing');
+      const wTask = wFocus ? 2 : ieltsNextWritingTask(state.ielts);
       const wStep = {
         id: 'ielts_w', kind: 'ielts_w', group: 'ielts',
         label: 'IELTS Writing: viết 1 bài ' + IELTS_W_TASKS[wTask].label,
@@ -2544,15 +2984,22 @@
         href: '#/ielts/writing/tiep-theo', suggestedKind: 'task' + wTask, unit: 'bài',
         minutes: IELTS_W_TASKS[wTask].minutes + 10,
       };
-      wStep.detail = planStepDetail(wStep, k, c);
-      steps.push(wStep);
+      wStep.detail = planStepDetail(wStep, k, c) + (wFocus ? ' · ' + focusNote + ', nên viết Task 2' : '');
+      if (!fmToday) steps.push(wStep);
       // Phần sàn (Đợt 4a): mỗi ngày Part 1 + Part 2 có ghi âm; thứ Bảy, nếu tuần này chưa thi thử, thay bằng Giám khảo thử Part 1–3
       const mockDay = parseDay(k).getDay() === 6 && !ieltsSMockThisWeek(state.ielts, k);
+      const sFocus = !!(ieFocus && ieFocus.skill === 'speaking');
       const sStep = mockDay ? {
         id: 'ielts_s', kind: 'ielts_s', group: 'ielts',
         label: 'Giám khảo thử Speaking: Part 1–3',
         detail: '', target: 3, progress: 0, xp: 60,
         href: '#/ielts/speaking/thi-thu/lam', suggestedKind: 'mock', unit: 'phần',
+        minutes: 20,
+      } : sFocus ? {
+        id: 'ielts_s', kind: 'ielts_s', group: 'ielts',
+        label: 'Nói hằng ngày: Part 1, 2 và 3 có ghi âm',
+        detail: '', target: 3, progress: 0, xp: 55,
+        href: '#/ielts/speaking/hang-ngay?p3=1', suggestedKind: 'daily3', unit: 'phần',
         minutes: 20,
       } : {
         id: 'ielts_s', kind: 'ielts_s', group: 'ielts',
@@ -2561,8 +3008,8 @@
         href: '#/ielts/speaking/hang-ngay', suggestedKind: 'daily', unit: 'phần',
         minutes: 15,
       };
-      sStep.detail = planStepDetail(sStep, k, c);
-      steps.push(sStep);
+      sStep.detail = planStepDetail(sStep, k, c) + (sFocus && !mockDay ? ' · ' + focusNote : '');
+      if (!fmToday) steps.push(sStep);
       // Phần sàn (Đợt 4b): nghe chép hoặc nhại theo 10 câu trên audio thật
       const nStep = {
         id: 'ielts_nghe', kind: 'ielts_nghe', group: 'ielts',
@@ -9688,6 +10135,9 @@
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
     IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats, ieltsChartOk,
+    IELTS_R_TFNG_LABEL, ieltsRSplit, ieltsRFindSents, ieltsRFromAI, ieltsRSents, ieltsRWpm, ieltsRHuntCheck, ieltsRQuality, ieltsRSaveSet, ieltsRRecordRun, ieltsRReviewList, ieltsRReviewRecord, ieltsRBoxes, ieltsRStats,
+    IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
+    ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,

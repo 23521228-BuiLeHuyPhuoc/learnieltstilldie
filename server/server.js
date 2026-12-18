@@ -63,6 +63,7 @@ const DEFAULT_SETTINGS = {
   fixBranch: 'tram-hoc-mvp',
   fixDir: '',
   ieltsDate: Core.IELTS_DEFAULT_DATE,   // ngày thi IELTS Academic dự kiến (đích 7.5), sửa trong Cài đặt
+  ieltsReadyDate: Core.IELTS_READY_DEFAULT,   // mốc nội bộ sẵn sàng thi (Đợt 1c); Đợt 5: dời được trong Cài đặt khi hụt giờ
   cambridgeDir: '',                     // thư mục chứa sách Cambridge (PDF, audio) trên máy; để trống dùng data/user/ielts/
   thesisDate: '2026-12-31',
   thesisTargetHours: 40,
@@ -294,7 +295,7 @@ function bufferInput(kind, opts) {
 // lẫn lượt soạn gấp, hai lượt cùng danh sách "tránh chủ đề" nên AI ra đề trùng nhau.
 const inflight = {};
 // Kho đề IELTS; Writing lọc được theo dạng đề (opts.type)
-const IELTS_BUF = ['ielts_w1', 'ielts_w2', 'ielts_s_set'];
+const IELTS_BUF = ['ielts_w1', 'ielts_w2', 'ielts_s_set', 'ielts_r_set'];
 function ieltsBufType(kind, opts) {
   const t = opts && opts.type ? String(opts.type).trim() : '';
   if (kind === 'ielts_w1') return Core.IELTS_W1_AI_TYPES.includes(t) ? t : '';
@@ -340,7 +341,8 @@ function produce(kind, priority, opts) {
   const spec = BUFFER[kind];
   const input = bufferInput(kind, opts);
   if ((kind === 'vocab_quiz' || kind === 'new_word_cards') && !input.words.length) return Promise.resolve([]);
-  const p = ai.enqueue({ kind, tier: 'fast', priority, prompt: spec.prompt(input), validate: out => spec.validate(out, input) })
+  // Kho soạn sẵn dùng model nhanh, trừ loại ghi tier riêng (bài đọc Đợt 5 cần model mạnh để chép đúng câu chứng cứ)
+  const p = ai.enqueue({ kind, tier: spec.tier || 'fast', priority, prompt: spec.prompt(input), validate: out => spec.validate(out, input) })
     .then(got => {
       const seen = new Set((buffer.items[kind] || []).map(it => itemKey(kind, it)));
       if (kind === 'paraphrase_items') {
@@ -789,6 +791,7 @@ async function api(req, res, pathname, query) {
       else if (k === 'roadmapProjects') next.roadmapProjects = sanitizeRoadmapProjects(b.roadmapProjects);
       else if (k === 'projectDirs') next.projectDirs = Proj.normalizeProjectDirs(b.projectDirs, next.projectDir, next.projectFiles);
       else if (k === 'ieltsDate') next.ieltsDate = Core.ieltsExamDate({ ieltsDate: b.ieltsDate });
+      else if (k === 'ieltsReadyDate') next.ieltsReadyDate = Core.ieltsReadyDate({ ieltsReadyDate: b.ieltsReadyDate });
       else if (typeof DEFAULT_SETTINGS[k] === 'boolean') next[k] = b[k] === true || b[k] === 'true' || b[k] === '1' || b[k] === 'on';
       else next[k] = typeof DEFAULT_SETTINGS[k] === 'number' ? Number(b[k]) : String(b[k]);
     });

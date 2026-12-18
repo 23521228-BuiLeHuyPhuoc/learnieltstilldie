@@ -815,6 +815,26 @@ Return a JSON array of {"topic", "part1", "part2", "part3"}.`,
       return items;
     },
   },
+  // Đợt 5a: bài đọc học thuật tự soạn cho Luyện đọc (đọc lướt có bấm giờ + săn paraphrase). Câu chứng cứ phải chép đúng
+  // từng chữ trong bài: validate (Core.ieltsRFromAI) tìm lại từng câu, câu nào không tìm được thì bỏ, không đoán.
+  ielts_r_set: {
+    target: 2, batch: 1, tier: 'strong',
+    prompt: ({ n, avoid, topics }) => `${HEAD}
+Write ${n || 1} ORIGINAL IELTS Academic Reading practice passage(s) with questions. Do not copy, adapt or summarise any published IELTS, Cambridge or other existing text.
+Passage: 550-700 words in total, 5-7 paragraphs, academic but accessible (like a popular-science magazine article), with concrete facts, names, places, dates and numbers that you invent plausibly. Each paragraph is a plain string WITHOUT a letter label (the app labels them A, B, C...).
+"gist": exactly 4 multiple-choice questions about the main ideas, the writer's purpose and how the text is organised, answerable after one quick read (not about small details); 4 options each, exactly one correct ("answer": 0-3).
+"tfng": exactly 5 True/False/Not Given statements in passage order, with at least one TRUE, one FALSE and one NOT GIVEN. Paraphrase every statement: use synonyms or a different structure instead of the passage's key words. A FALSE statement must contradict the passage; a NOT GIVEN statement must be about something the passage mentions without giving that information.
+"matching": exactly 3 items of the type "Which paragraph contains ...?" (for example "a reference to an unexpected result", "an example of ..."), each answered by a different paragraph.
+For every tfng and matching item give "evidence": ONE sentence copied EXACTLY, word for word, from the passage (for NOT GIVEN: the sentence that discusses the same topic), and "pairs": 1-3 pairs [words in the statement, the matching words in the evidence sentence] that show the paraphrase, both copied exactly from their texts. For matching items also give "paragraph": the letter (A for the first paragraph, B for the second...).
+"why_vi": one or two Vietnamese sentences explaining the answer (for NOT GIVEN say what information is missing).
+${Array.isArray(topics) && topics.length ? 'Base the passage(s) on these IELTS topics, one per passage: ' + JSON.stringify(topics) + '.' : ''}${avoidLine(avoid)}
+Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "tfng": [{"statement", "answer": "TRUE" | "FALSE" | "NOT GIVEN", "evidence", "pairs", "why_vi"}], "matching": [{"statement", "paragraph", "evidence", "pairs", "why_vi"}]}`,
+    validate: out => {
+      const items = arr(out).map(it => Core.ieltsRFromAI(it)).filter(Boolean);
+      need(items.length, 'Không có bài đọc hợp lệ (câu chứng cứ không khớp bài)');
+      return items;
+    },
+  },
   grammar_spot: {
     target: 24, batch: 10,
     prompt: ({ n, topics, avoid }) => `${HEAD}
