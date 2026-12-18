@@ -157,6 +157,49 @@ if (funcPhrases) {
   fns.forEach(f => { if (f && f.id && !items.some(it => it && it.func === f.id)) err(FP + '#' + f.id, 'chức năng chưa có cụm nào'); });
 }
 
+// Đợt 4c: bài luyện phát âm. Đuôi -s/-ed phải khớp quy tắc theo âm cuối của từ gốc và khớp IPA; trọng âm: các âm tiết ghép lại
+// đúng chữ của từ, vị trí nhấn hợp lệ, IPA có dấu nhấn chính; cặp từ: hai từ khác nhau, đủ IPA, nhóm có thật, id không trùng.
+const pronDrills = load('data/ielts/pron-drills.json');
+if (pronDrills) {
+  const PD = 'data/ielts/pron-drills.json';
+  const groups = Array.isArray(pronDrills.groups) ? pronDrills.groups : [];
+  const items = Array.isArray(pronDrills.items) ? pronDrills.items : [];
+  if (!groups.length || !items.length) err(PD, 'thiếu groups hoặc items');
+  const gIds = new Set(groups.filter(g => g && g.id && g.title && g.desc_vi).map(g => g.id));
+  if (gIds.size !== groups.length) err(PD, 'nhóm thiếu id/title/desc_vi');
+  const seenPd = new Set();
+  const ipaOk = x => typeof x === 'string' && /^\/[^/]+\/$/.test(x);
+  items.forEach((it, i) => {
+    const lbl = PD + '#' + ((it && it.id) || i);
+    if (!it || !it.id) return err(lbl, 'thiếu id');
+    if (seenPd.has(it.id)) err(lbl, 'trùng id');
+    seenPd.add(it.id);
+    if (!gIds.has(it.group)) err(lbl, 'group không có trong groups');
+    if (it.kind === 'pair') {
+      if (!it.a || !it.b || !it.a.w || !it.b.w || it.a.w === it.b.w) err(lbl, 'cặp từ phải có a.w, b.w khác nhau');
+      if (!ipaOk(it.a && it.a.ipa) || !ipaOk(it.b && it.b.ipa)) err(lbl, 'thiếu IPA dạng /.../');
+      if (!it.note_vi) err(lbl, 'thiếu note_vi');
+    } else if (it.kind === 's' || it.kind === 'ed') {
+      const rule = C.ieltsPronEndingRule(it.kind, it.last);
+      if (it.ans !== rule) err(lbl, 'đáp án ' + it.ans + ' sai quy tắc (âm cuối /' + it.last + '/ phải là ' + rule + ')');
+      const tail = { s: 's', z: 'z', iz: 'ɪz', t: 't', d: 'd', id: 'ɪd' }[it.ans];
+      if (!ipaOk(it.ipa) || !it.ipa.replace(/\/$/, '').endsWith(tail)) err(lbl, 'IPA không kết thúc bằng /' + tail + '/');
+      if (it.kind === 's' ? !/s$/.test(it.w) : !/ed$/.test(it.w)) err(lbl, 'từ không có đuôi ' + (it.kind === 's' ? '-s' : '-ed'));
+    } else if (it.kind === 'stress') {
+      const syl = Array.isArray(it.syl) ? it.syl : [];
+      if (syl.length < 2 || syl.join('') !== it.w) err(lbl, 'các âm tiết ghép lại không ra chữ ' + it.w);
+      if (!Number.isInteger(it.st) || it.st < 0 || it.st >= syl.length) err(lbl, 'vị trí trọng âm không hợp lệ');
+      if (!ipaOk(it.ipa) || it.ipa.indexOf('ˈ') < 0) err(lbl, 'IPA thiếu dấu nhấn ˈ');
+      if (!it.ex || it.ex.toLowerCase().indexOf(it.w.slice(0, -2)) < 0) err(lbl, 'câu ví dụ không chứa từ');
+    } else err(lbl, 'kind lạ: ' + it.kind);
+  });
+  // Từ có hai cách nhấn theo từ loại phải ghi pos
+  const byWord = {};
+  items.filter(x => x && x.kind === 'stress').forEach(x => { (byWord[x.w] = byWord[x.w] || []).push(x); });
+  Object.keys(byWord).forEach(w => { if (byWord[w].length > 1 && byWord[w].some(x => !x.pos)) err(PD + '#' + w, 'từ có nhiều cách nhấn phải ghi pos'); });
+  groups.forEach(g => { if (g && g.id && !items.some(it => it && it.group === g.id)) err(PD + '#' + g.id, 'nhóm chưa có câu nào'); });
+}
+
 const ieltsStrategies = load('data/ielts/lr-strategies.json');
 if (ieltsStrategies) {
   if (!Array.isArray(ieltsStrategies.strategies) || !ieltsStrategies.strategies.length) {

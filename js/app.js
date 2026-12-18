@@ -130,6 +130,7 @@
     if (p0 === 'home') { refreshToday(); return; }
     if (p0 === 'lich-su') { animateNext = false; viewHistory(); return; }
     if (p0 === 'ielts' && !parts[1]) { viewIelts(); return; }
+    if (p0 === 'ielts' && parts[1] === 'speaking' && parts[2] === 'buoi' && parts[3]) { animateNext = false; viewIeltsSSess(decodeURIComponent(parts[3])); return; }
     if (p0 === 'ielts' && (parts[1] === 'writing' || parts[1] === 'speaking') && !parts[2]) {
       animateNext = false;
       if (parts[1] === 'writing') viewIeltsWriting(); else viewIeltsSpeaking();
@@ -977,7 +978,7 @@
     if (p0 === 'tu-vung') return SPACE === 'career' ? 'tu-vung-it' : 'tu-vung';
     if (p0 === 'ngu-phap') return 'ngu-phap';
     if (p0 === 'khoa-luan') return 'khoa-luan';
-    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' ? 'ielts-s' : p1 === 'paraphrase' ? 'ielts-p' : p1 === 'viet-cau' ? 'ielts-c' : p1 === 'so-loi' ? 'ielts-e' : 'ielts';
+    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' || p1 === 'phat-am' ? 'ielts-s' : p1 === 'nghe-chep' ? 'ielts-n' : p1 === 'paraphrase' ? 'ielts-p' : p1 === 'viet-cau' ? 'ielts-c' : p1 === 'so-loi' ? 'ielts-e' : 'ielts';
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'phong-van-cv' || p0 === 'luong-du-an' || p0 === 'ly-thuyet') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
@@ -1024,6 +1025,7 @@
     const wsBadge = sk => { const n = wsRv.filter(x => x.skill === sk).length; const c = S && S.ielts && Array.isArray(S.ielts[sk]) ? S.ielts[sk].length : 0; return n > 0 ? n : (c ? String(c) : ''); };
     const wDraft = !!(S && S.ielts && S.ielts.wDraft);
     const sentRv = S ? C.ieltsSentReviewList(S.ielts, k).length : 0;
+    const ngRv = S ? C.ieltsNgheReviewList(S.ielts, k).length : 0;
     const errLap = S ? C.ieltsErrorLog(S.ielts).filter(e => e.status === 'lap').length : 0;
 
     const dK = C.diffDays(k, (SET && SET.thesisDate) || '2026-12-31');
@@ -1104,6 +1106,7 @@
       ${item('#/ielts/viet-cau', 'ielts-c', 'text-cursor', 'Viết câu', sentRv || '', sentRv ? sentRv + ' câu cần viết lại' : '')}
       ${item('#/ielts/so-loi', 'ielts-e', 'list-checks', 'Sổ lỗi', errLap || '', errLap ? errLap + ' nhóm lỗi đang lặp' : '')}
       ${item('#/ielts/speaking', 'ielts-s', 'mic', 'Speaking', wsBadge('speaking'))}
+      ${item('#/ielts/nghe-chep', 'ielts-n', 'keyboard', 'Nghe chép, nhại', ngRv || '', ngRv ? ngRv + ' câu nghe cần ôn' : '')}
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
       ${item('#/ielts/paraphrase', 'ielts-p', 'shuffle', 'Paraphrase')}
@@ -1226,7 +1229,25 @@
           if (parts[2] === 'bai' && parts[3]) return viewIeltsWSAttempt(sk, decodeURIComponent(parts[3]));
           if (parts[2] === 'lai' && parts[3]) return sk === 'writing' ? viewIeltsWritingRun(decodeURIComponent(parts[3])) : viewIeltsSpeakingRun(decodeURIComponent(parts[3]));
           if (parts[2] === 'lam') return sk === 'writing' ? viewIeltsWritingRun() : viewIeltsSpeakingRun();
+          if (sk === 'speaking' && parts[2] === 'hang-ngay') return viewIeltsSpeakingSess('daily');
+          if (sk === 'speaking' && parts[2] === 'thi-thu' && parts[3] === 'lam') return viewIeltsSpeakingSess('mock');
+          if (sk === 'speaking' && parts[2] === 'buoi' && parts[3]) return viewIeltsSSess(decodeURIComponent(parts[3]));
           return sk === 'writing' ? viewIeltsWriting() : viewIeltsSpeaking();
+        }
+        if (parts[1] === 'phat-am') {
+          if (parts[2] === 'luyen') return viewPronRun(false);
+          if (parts[2] === 'on') return viewPronRun(true);
+          return viewPron();
+        }
+        if (parts[1] === 'nghe-chep') {
+          const f = routeQuery().get('f') || '';
+          if (parts[2] === 'chia' && f) return viewNgheChia(f);
+          if (parts[2] === 'danh-dau' && f) return viewNgheDanhDau(f);
+          if (parts[2] === 'sua' && parts[3]) return viewNgheSua(decodeURIComponent(parts[3]));
+          if (parts[2] === 'bai' && parts[3]) return viewNgheRun('bai', decodeURIComponent(parts[3]));
+          if (parts[2] === 'nhai' && parts[3]) return viewNgheRun('nhai', decodeURIComponent(parts[3]));
+          if (parts[2] === 'on') return viewNgheRun('on');
+          return viewNghe();
         }
         if (parts[1] === 'lam' && C.IELTS_SKILLS[parts[2]]) return viewIeltsRun(parts[2]);
         if (parts[1] === 'bai' && parts[2]) return viewIeltsAttempt(decodeURIComponent(parts[2]));
@@ -1724,7 +1745,9 @@
     const a = C.ieltsWSFind(S.ielts, skill, id);
     if (!a) return;
     IELTS_GRADES.set(id, { skill, startedAt: Date.now() });
+    IE_S_QUEUE.delete(id);
     if (isViewingIeltsAttempt(skill, id)) viewIeltsWSAttempt(skill, id);
+    else if (skill === 'speaking' && a.sess) refreshPassiveViewAfterSync();
     const recurring = Array.from(new Set(C.ieltsWSStats(S.ielts, skill).recurring.map(r => r.label).concat(C.ieltsErrRecurring(S.ielts))));
     try {
       await flushStateNow();
@@ -1740,9 +1763,10 @@
     } catch (e) {
       IELTS_GRADES.delete(id);
       if (isViewingIeltsAttempt(skill, id)) showError(e, () => ieltsGrade(skill, id), 'Bài đã được lưu. Bạn có thể chấm lại sau.');
-      else toast('Chấm bài lỗi: ' + e.message, 'bad');
+      else { toast('Chấm bài lỗi: ' + e.message, 'bad'); if (skill === 'speaking' && a.sess) refreshPassiveViewAfterSync(); }
     }
   }
+  const IE_S_QUEUE = new Set();   // bài Speaking của một buổi nhiều Part đang chờ tới lượt chấm
   function isViewingIeltsAttempt(skill, id) {
     const p = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     return p[0] === 'ielts' && p[1] === skill && p[2] === 'bai' && decodeURIComponent(p[3] || '') === id;
@@ -1788,6 +1812,7 @@
         <div class="row" style="margin:6px 0">${crit.map(c => `<span class="badge ${r.bands?.[c.key] >= target ? 'ok' : 'warn'}" title="${esc(c.label)}">${esc(c.short)} ${esc(r.bands?.[c.key] ?? '—')}</span>`).join(' ')}${skill === 'speaking' ? (r.ngheGiong ? ` <span class="badge ok">${I('volume-2')}AI đã nghe giọng</span>` : ' <span class="badge warn">Chấm theo bản chữ</span>') : ''}</div>
         <p style="margin:0">${esc(r.summary_vi)}</p></div></div>`;
       if (skill === 'writing') res += ieWritingTieredHtml(a, r, sec, crit);
+      else if (r.must_fix || r.upgrade) res += ieSpeakingTieredHtml(a, r, sec, crit);
       else {
       res += sec('Từng tiêu chí', crit.map(c => `<div class="ie-crit"><div class="row"><b>${esc(c.label)}</b><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span></div><p>${esc((r.criteria_vi || {})[c.key] || '')}</p></div>`).join(''));
       if ((r.structure || []).length) res += sec('Bố cục', r.structure.map(x => `<div class="check-row ${x.ok ? 'ok' : 'bad'}">${I(x.ok ? 'circle-check-big' : 'circle-x')}<div><b>${esc(x.part)}</b><span>${esc(x.note_vi)}</span></div></div>`).join(''));
@@ -1804,7 +1829,9 @@
       ? `#/ielts/writing/lam?task=${a.task}${a.type ? '&type=' + encodeURIComponent(a.type) : ''}&nguon=${a.source === 'ai' ? 'ai' : 'sach'}`
       : `#/ielts/speaking/lam?part=${a.part}&nguon=${a.source === 'ai' ? 'ai' : 'sach'}`;
     const nextPart = skill === 'speaking' && a.part < 3 && a.setId && S.ielts.sSet && S.ielts.sSet.id === a.setId ? `<a class="btn" href="#/ielts/speaking/lam?part=${a.part + 1}&nguon=bo">${I('chevron-right')}Part ${a.part + 1} cùng chủ đề</a>` : '';
+    const sess = skill === 'speaking' && a.sess ? C.ieltsSMockFind(S.ielts, a.sess) : null;
     view.innerHTML = page(`${head(esc(C.ieltsWSLabel(skill, a)), a.redoOf ? 'Bài làm lại' : '', 'IELTS ' + ieSkillVi(skill))}
+      ${sess ? `<a class="banner" href="#/ielts/speaking/buoi/${encodeURIComponent(sess.id)}">${I('list-checks')}<span>Phần này thuộc buổi <b>${esc(C.IELTS_S_SESSIONS[sess.kind].label)}</b> ${fmtDate(sess.t)}: bấm để xem cả buổi</span></a>` : ''}
       ${res}${mine}
       <div class="row" style="margin-top:16px"><a class="btn" href="#/ielts/${skill}/lai/${encodeURIComponent(rootId)}">${I('rotate-ccw')}${skill === 'speaking' ? 'Nói lại' : 'Viết lại'} đề này</a>${nextPart}<a class="btn primary" href="${other}">${I('play')}Đề mới cùng dạng</a><a class="btn ghost" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a>${r ? `<button class="btn ghost" data-act="grade">${I('sparkles')}Chấm lại</button>` : ''}</div>`);
     if (job) {
@@ -1820,7 +1847,7 @@
         return;
       }
       const rw = e.target.closest('[data-act="rewrite"]');
-      if (rw && r && skill === 'writing') return ieWritingRewrite(a, r, rw);
+      if (rw && r) return ieWSRewrite(skill, a, r, rw);
       const b = e.target.closest('[data-act="grade"]');
       if (b) ieltsGrade(skill, id);
     };
@@ -1845,28 +1872,73 @@
   }
   const errLabel = cat => C.IELTS_ERR_CATS[C.ieltsErrCat(cat)];
   const errChips = mf => mf.map((m, n) => `<span class="err-chip"><b>${n + 1}</b>${esc(errLabel(m.cat))}</span>`).join('');
-  function ieWritingTieredHtml(a, r, sec, crit) {
-    const mf = C.ieltsMustFix(r, a.answer, C.ieltsErrorLog(S.ielts));
-    const rw = a.rewrite && Array.isArray(a.rewrite.items) ? a.rewrite : null;
-    let html = '';
-    if (!mf.length) {
-      html += sec('Phải sửa', '<p class="muted" style="margin:0">Bài này không có lỗi buộc phải sửa.</p>');
-    } else if (!rw) {
-      html += sec('Phải sửa (' + mf.length + ')', `<p class="small muted" style="margin-top:0">Viết lại từng câu cho đúng. Web chỉ gạch chân và ghi tên lỗi; đáp án hiện sau khi bạn nộp, rồi AI chấm lại riêng những câu này.</p>
+  // Phần "Phải sửa" dùng chung cho Writing và Speaking: chưa viết lại thì chỉ gạch chân + tên lỗi, viết lại rồi mới hiện đáp án
+  function ieMustFixSecHtml(skill, mf, rw, sec) {
+    const spoken = skill === 'speaking';
+    const verb = spoken ? 'sửa lại' : 'viết lại';
+    if (!mf.length) return sec('Phải sửa', '<p class="muted" style="margin:0">' + (spoken ? 'Bài nói này không có lỗi buộc phải sửa.' : 'Bài này không có lỗi buộc phải sửa.') + '</p>');
+    if (!rw) {
+      return sec('Phải sửa (' + mf.length + ')', `<p class="small muted" style="margin-top:0">${spoken ? 'Đây là câu bạn đã nói (theo bản chép của máy). Gõ lại cho đúng, đọc to câu đã sửa vài lần. ' : 'Viết lại từng câu cho đúng. '}Web chỉ gạch chân và ghi tên lỗi; đáp án hiện sau khi bạn nộp, rồi AI chấm lại riêng những câu này.</p>
         ${mf.map((m, i) => `<div class="mf-item"><div class="mf-sent">${ieMark(m.sentence, [m.quote])}</div><div class="row">${errChips([m])}</div>
           <textarea class="input" rows="2" data-rw="${i}" spellcheck="false">${esc(m.sentence)}</textarea></div>`).join('')}
-        <div class="row" style="margin-top:12px"><button class="btn primary" data-act="rewrite">${I('send')}Nộp ${mf.length} câu viết lại</button></div>`);
-    } else {
-      const okN = rw.items.filter(x => x && x.ok).length;
-      html += sec('Phải sửa · bạn viết lại đúng ' + okN + '/' + rw.items.length, rw.items.map((x, i) => `<div class="mf-item">
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-act="rewrite">${I('send')}Nộp ${mf.length} câu ${verb}</button></div>`);
+    }
+    const okN = rw.items.filter(x => x && x.ok).length;
+    return sec('Phải sửa · bạn ' + verb + ' đúng ' + okN + '/' + rw.items.length, rw.items.map((x, i) => `<div class="mf-item">
         <div class="mf-sent">${ieMark(x.sentence, [x.quote])}</div>
-        <div class="row">${errChips([x])}<span class="badge ${x.ok ? 'ok' : 'warn'}">${x.ok ? 'Viết lại đúng' : 'Chưa đúng hẳn'}</span></div>
-        <p class="mf-line"><span class="muted">Bạn viết lại:</span> ${esc(x.rewrite)}</p>
+        <div class="row">${errChips([x])}<span class="badge ${x.ok ? 'ok' : 'warn'}">${x.ok ? (spoken ? 'Sửa đúng' : 'Viết lại đúng') : 'Chưa đúng hẳn'}</span></div>
+        <p class="mf-line"><span class="muted">Bạn ${verb}:</span> ${esc(x.rewrite)}</p>
         ${x.note_vi ? `<p class="mf-line small">${esc(x.note_vi)}</p>` : ''}
         ${!x.ok && x.better ? `<p class="mf-line"><span class="muted">Sửa từ câu của bạn:</span> ${esc(x.better)}</p>` : ''}
         <p class="mf-line small"><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.why_vi ? ' · ' + esc(x.why_vi) : ''}</p>
+        ${spoken ? `<div class="row"><button class="btn sm ghost" data-say="${esc(x.ok ? x.rewrite : (x.better || C.ieltsApplyFix(x.sentence, x.quote, x.fix)))}">${I('volume-2')}Nghe câu đúng</button></div>` : ''}
       </div>`).join('') + '<p class="small muted" style="margin-bottom:0">Các câu này đã vào hộp ôn câu viết lại.</p>');
+  }
+  // ----- Đợt 4a: chấm Speaking theo tầng -----
+  // Số đo từ bản ghi (tốc độ, ngập ngừng, từ đệm) để so với chính mình; máy đo nên chỉ là ước lượng
+  function ieSpeechMetricsHtml(parts, beforeT) {
+    const t = C.ieltsSpeechTotals(parts);
+    if (!t) return '';
+    const tr = C.ieltsSpeechTrend(S.ielts, beforeT);
+    const cell = (k, v, sub) => `<div class="sp-metric"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    return `<div class="sp-metrics">
+      ${cell('Thời gian nói', fmtTime(t.seconds * 1000), t.words + ' từ')}
+      ${cell('Tốc độ', t.wpm ? t.wpm + ' từ/phút' : '—', tr ? tr.n + ' bài trước: ' + tr.wpm + ' từ/phút' : '')}
+      ${cell('Ngập ngừng từ 1 giây', String(t.pauses), t.pausesPerMin !== null ? t.pausesPerMin + ' lần mỗi phút' : '')}
+      ${cell('Từ đệm', String(t.fillers), t.fillerWords.length ? t.fillerWords.join(', ') : 'không nghe thấy')}
+    </div>`;
+  }
+  function ieSpeakingTieredHtml(a, r, sec, crit) {
+    const mf = C.ieltsSpeakingMustFix(r, a, C.ieltsErrorLog(S.ielts));
+    const rw = a.rewrite && Array.isArray(a.rewrite.items) ? a.rewrite : null;
+    const up = C.ieltsSpeakingUpgrade(r);
+    let html = '';
+    const met = ieSpeechMetricsHtml(a.parts, a.t);
+    if (met || (r.fluency_vi || []).length) html += sec('Tốc độ, ngập ngừng, từ đệm', met + ((r.fluency_vi || []).length ? '<ul style="margin-bottom:0">' + r.fluency_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : '') + '<p class="small muted" style="margin-bottom:0">Đo từ bản chép của máy nên chỉ để so với chính bạn qua các buổi.</p>');
+    html += ieMustFixSecHtml('speaking', mf, rw, sec);
+    if (up) {
+      html += sec('Câu nâng cấp', `<div class="up-pair"><div class="small muted">Bạn nói${up.i !== null && a.part !== 2 ? ' (câu ' + (up.i + 1) + ')' : ''}</div><div>${esc(up.from)}</div>
+        <div class="small muted" style="margin-top:8px">Band 7.5–8 sẽ nói</div><div class="row"><b>${esc(up.to)}</b><button class="btn sm ghost" data-say="${esc(up.to)}">${I('volume-2')}Nghe</button></div>
+        ${up.why_vi ? `<p class="small" style="margin:6px 0 0">${esc(up.why_vi)}</p>` : ''}</div><p class="small muted" style="margin-bottom:0">Nghe rồi nhại lại câu này 3 lần cho quen miệng.</p>`);
     }
+    html += `<details class="card card-pad res-sec"><summary><b>Nhận xét từng tiêu chí</b></summary>${crit.map(c => `<div class="ie-crit"><div class="row"><b>${esc(c.label)}</b><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span></div><p>${esc((r.criteria_vi || {})[c.key] || '')}</p></div>`).join('')}</details>`;
+    const lowQ = mf.map(m => m.quote.toLowerCase()).filter(Boolean);
+    const rest = (r.issues || []).filter(x => { const q = String(x.quote || '').toLowerCase(); return q && !lowQ.some(m => m.includes(q) || q.includes(m)); });
+    if (rest.length) html += `<details class="card card-pad res-sec"><summary><b>Các lỗi khác (${rest.length})</b> <span class="small muted">· chưa cần sửa ngay, bấm để xem</span></summary>${rest.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join('')}</details>`;
+    const ups = (r.upgrades || []).filter(u => !up || u.from !== up.from);
+    if (ups.length || (r.vocab || []).length) {
+      html += `<details class="card card-pad res-sec"><summary><b>Từ và cụm nên dùng</b> <span class="small muted">· ${ups.length + (r.vocab || []).length} gợi ý</span></summary>
+        ${ups.map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div></div>`).join('')}
+        ${(r.vocab || []).map((w, i) => `<div class="issue"><div><b>${esc(w.phrase)}</b>${w.meaning_vi ? ' · ' + esc(w.meaning_vi) : ''} <button class="btn sm ghost" data-addw="${i}">${I('plus')}Thêm vào sổ từ</button></div>${w.example ? `<span>${esc(w.example)}</span>` : ''}</div>`).join('')}
+      </details>`;
+    }
+    if ((r.tips_vi || []).length) html += sec('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
+    return html;
+  }
+  function ieWritingTieredHtml(a, r, sec, crit) {
+    const mf = C.ieltsMustFix(r, a.answer, C.ieltsErrorLog(S.ielts));
+    const rw = a.rewrite && Array.isArray(a.rewrite.items) ? a.rewrite : null;
+    let html = ieMustFixSecHtml('writing', mf, rw, sec);
     const nb = r.next_band || {};
     if (crit.some(c => nb[c.key])) {
       html += sec('Để lên band kế', crit.filter(c => nb[c.key]).map(c => `<div class="nb-row"><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span><div><b>${esc(c.label)}</b><span>${esc(nb[c.key])}</span></div></div>`).join(''));
@@ -1891,8 +1963,8 @@
     if ((r.tips_vi || []).length) html += sec('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
     return html;
   }
-  async function ieWritingRewrite(a, r, btn) {
-    const mf = C.ieltsMustFix(r, a.answer, C.ieltsErrorLog(S.ielts));
+  async function ieWSRewrite(skill, a, r, btn) {
+    const mf = skill === 'speaking' ? C.ieltsSpeakingMustFix(r, a, C.ieltsErrorLog(S.ielts)) : C.ieltsMustFix(r, a.answer, C.ieltsErrorLog(S.ielts));
     const texts = mf.map((m, i) => { const t = view.querySelector('[data-rw="' + i + '"]'); return t ? t.value.trim() : ''; });
     if (texts.some(t => !t)) return toast('Còn câu chưa viết lại', 'bad');
     const same = texts.filter((t, i) => C.ieltsNormSent(t) === C.ieltsNormSent(mf[i].sentence)).length;
@@ -1902,11 +1974,11 @@
     try {
       const res = await runAI('grade_ielts_rewrite', { items: mf.map((m, i) => ({ sentence: m.sentence, quote: m.quote, cat: m.cat, rewrite: texts[i] })) });
       const items = mf.map((m, i) => Object.assign({}, m, { rewrite: texts[i] }, res.items[i] || { ok: false, note_vi: '', better: '' }));
-      S.ielts = C.ieltsWRewriteSave(S.ielts, a.id, { items }, today());
+      S.ielts = C.ieltsWSRewriteSave(S.ielts, skill, a.id, { items }, today());
       save(true);
       gain(5 * items.length, 'viết lại câu phải sửa');
       renderSidebar();
-      viewIeltsWSAttempt('writing', a.id);
+      viewIeltsWSAttempt(skill, a.id);
     } catch (e) {
       btn.disabled = false;
       btn.innerHTML = I('send') + 'Nộp lại';
@@ -1914,6 +1986,672 @@
     }
   }
 
+  // ================= IELTS Đợt 4b: Nghe chép theo câu, Nhại theo (#/ielts/nghe-chep) =================
+  // Audio là file người học tự có (thư mục IELTS / cambridgeDir). Web giải mã một lần về mono 16 kHz: vừa phát đúng từng câu
+  // (cắt đoạn ra WAV, phát bằng thẻ audio nên chậm 0,75 vẫn giữ giọng), vừa gửi Whisper chép lời có mốc thời gian.
+  const NGHE_SR = 16000;
+  const NGHE_AUDIO = { rel: '', buf: null, urls: new Map(), el: null };
+  async function ngheLoad(rel) {
+    if (NGHE_AUDIO.rel === rel && NGHE_AUDIO.buf) return NGHE_AUDIO.buf;
+    ngheStop();
+    NGHE_AUDIO.urls.forEach(u => URL.revokeObjectURL(u));
+    NGHE_AUDIO.urls.clear();
+    NGHE_AUDIO.rel = ''; NGHE_AUDIO.buf = null;
+    const r = await fetch(ieltsFileUrl(rel), { cache: 'no-store' });
+    if (!r.ok) throw new Error('Không mở được file audio (' + r.status + '). Kiểm tra file còn trong thư mục IELTS.');
+    const ab = await r.arrayBuffer();
+    if (ab.byteLength > 150e6) throw new Error('File audio quá lớn (trên 150 MB): tách thành từng phần rồi dùng.');
+    const dec = await new OfflineAudioContext(1, NGHE_SR, NGHE_SR).decodeAudioData(ab);
+    const n = dec.length;
+    const mono = new Float32Array(n);
+    for (let c = 0; c < dec.numberOfChannels; c++) { const ch = dec.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += ch[i] / dec.numberOfChannels; }
+    NGHE_AUDIO.rel = rel;
+    NGHE_AUDIO.buf = { sr: dec.sampleRate, data: mono, duration: n / dec.sampleRate };
+    return NGHE_AUDIO.buf;
+  }
+  function ngheWav(buf, s, e) {
+    const a = Math.max(0, Math.floor(s * buf.sr)), b = Math.min(buf.data.length, Math.ceil(e * buf.sr));
+    return C.encodeWav16(buf.data.subarray(a, Math.max(a + 1, b)), buf.sr);
+  }
+  function ngheSegUrl(buf, s, e) {
+    const key = s + '|' + e;
+    if (!NGHE_AUDIO.urls.has(key)) NGHE_AUDIO.urls.set(key, URL.createObjectURL(new Blob([ngheWav(buf, s, e)], { type: 'audio/wav' })));
+    return NGHE_AUDIO.urls.get(key);
+  }
+  function ngheStop() {
+    if (NGHE_AUDIO.el) { try { NGHE_AUDIO.el.pause(); } catch (e) { /* bỏ qua */ } }
+    if (NGHE_AUDIO.cancel) { const c = NGHE_AUDIO.cancel; NGHE_AUDIO.cancel = null; c(); }
+  }
+  function ngheAudioEl() {
+    if (!NGHE_AUDIO.el) NGHE_AUDIO.el = new Audio();
+    return NGHE_AUDIO.el;
+  }
+  // Phát đoạn [s, e] giây với tốc độ rate; trả promise xong khi hết đoạn hoặc bị dừng
+  function nghePlay(buf, s, e, rate) { return nghePlayUrl(ngheSegUrl(buf, s, e), rate); }
+  function nghePlayUrl(url, rate) {
+    stopSpeak();
+    ngheStop();
+    const el = ngheAudioEl();
+    el.src = url;
+    el.preservesPitch = true;
+    el.defaultPlaybackRate = rate || 1;
+    el.playbackRate = rate || 1;
+    return new Promise(res => {
+      NGHE_AUDIO.cancel = () => res(false);
+      el.onended = () => { NGHE_AUDIO.cancel = null; res(true); };
+      el.play().catch(err => { if (err && err.name === 'NotAllowedError') toast('Bấm "Nghe" để phát', 'quest'); res(false); });
+    });
+  }
+  // Gửi một đoạn WAV cho Whisper (bắt buộc Whisper vì cần mốc từng từ); trả { text, words: [{ w, start, end }] } (ms)
+  async function ngheWhisper(wavU8) {
+    const r = await api('/speech/transcribe', 'POST', { wav: u8ToBase64(wavU8), engine: 'whisper' });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'Whisper không chép được đoạn này');
+    return { text: String(r.text || '').trim(), words: (r.words || []).map(w => ({ w: w.w, start: Number(w.start) || 0, end: Number(w.end) || 0 })) };
+  }
+  const ngheTime = x => { const t = Math.max(0, Number(x) || 0); return Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'); };
+  const ngheClips = ie => Object.values(ie.nghe).sort((a, b) => (b.lastT || b.t || 0) - (a.lastT || a.t || 0));
+
+  // ----- Trang chính -----
+  async function viewNghe() {
+    const ie = ieltsState();
+    const k = today();
+    const myHash = location.hash;
+    const st = C.ieltsNgheStats(ie, k);
+    const rv = C.ieltsNgheReviewList(ie, k);
+    const clips = ngheClips(ie);
+    const clipRow = c => {
+      const withText = c.segs.filter(s => s.text.trim()).length;
+      return `<div class="list-row ng-clip"><div class="title"><b>${esc(c.name)}</b><span>${c.segs.length} câu${withText < c.segs.length ? ' · ' + (c.segs.length - withText) + ' câu chưa có chữ' : ''} · nghe chép tới câu ${Math.min(c.pos, c.segs.length)}/${c.segs.length} · nhại tới câu ${Math.min(c.shPos, c.segs.length)}</span></div>
+        <div class="row"><a class="btn sm primary" href="#/ielts/nghe-chep/bai/${encodeURIComponent(c.id)}">${I('keyboard')}Nghe chép</a><a class="btn sm" href="#/ielts/nghe-chep/nhai/${encodeURIComponent(c.id)}">${I('mic')}Nhại theo</a><a class="btn sm ghost" href="#/ielts/nghe-chep/sua/${encodeURIComponent(c.id)}">${I('pen-line')}Sửa câu</a><button class="btn sm ghost" data-del="${esc(c.id)}" title="Xóa bài nghe này">${I('trash-2')}</button></div></div>`;
+    };
+    view.innerHTML = page(`${head('Nghe chép và nhại theo', 'Nghe từng câu trên audio thật rồi gõ lại, web so từng từ. Hoặc nhại theo: nghe một câu, nói lại, máy so lời bạn với bản gốc. Chủ yếu luyện bắt âm, nối âm và ngữ điệu.', 'IELTS Listening')}
+      ${renderTodayHereCard('ielts_nghe')}
+      <div class="card card-pad"><div class="row" style="gap:18px"><span><b>${st.today}</b> câu hôm nay</span><span>Nghe chép gần đây đúng <b>${st.dictAvg === null ? '—' : st.dictAvg + '%'}</b></span><span>${st.clips} bài nghe · ${st.segs} câu</span>${rv.length ? `<a class="btn sm primary" href="#/ielts/nghe-chep/on">${I('rotate-ccw')}Ôn ${rv.length} câu</a>` : ''}</div></div>
+      <div class="section-title">${I('headphones')}Bài nghe đã chia câu</div>
+      <div class="card">${clips.length ? clips.map(clipRow).join('') : '<div class="empty small">Chưa có bài nào. Chọn một file audio bên dưới rồi chia câu một lần.</div>'}</div>
+      <div class="section-title">${I('plus')}Chuẩn bị bài nghe mới</div>
+      <div id="ngLib" class="card card-pad"><span class="spinner sm"></span> Đang đọc thư mục audio…</div>
+      ${reviewSectionHtml({
+        items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
+        boxes: C.ieltsNgheBoxes(ie),
+        desc: 'Câu nghe chép chưa đúng hết và câu nhại dưới 75% vào hộp ôn. Tới hạn thì nghe lại đúng câu đó, đúng thì lên hộp.',
+        empty: 'Chưa có câu nào cần nghe lại.',
+      })}`);
+    view.onclick = e => {
+      const d = e.target.closest('[data-del]');
+      if (d) {
+        const c = S.ielts.nghe[d.dataset.del];
+        if (c && confirm('Xóa bài nghe "' + c.name + '" cùng các câu của nó trong hộp ôn? File audio vẫn giữ nguyên.')) {
+          S.ielts = C.ieltsNgheRemoveClip(S.ielts, c.id);
+          save(true);
+          viewNghe();
+        }
+      }
+    };
+    let scan;
+    try { scan = await api('/ielts/library'); } catch (e) { scan = { error: e.message }; }
+    if (location.hash !== myHash) return;
+    const box = $('#ngLib');
+    if (!box) return;
+    const used = new Set(clips.map(c => c.rel));
+    const books = (scan && scan.books || []).filter(b => (b.audios || []).length);
+    if (scan.error || !books.length) {
+      box.innerHTML = `<p style="margin-top:0">${scan.error ? 'Không đọc được thư mục: ' + esc(scan.error) : 'Chưa thấy file audio nào.'}</p>
+        <p class="small muted">Đặt file nghe của bạn (mp3, m4a, wav: audio sách Cambridge, bản tin VOA, bài TED…) vào <code>${esc(scan.customDir || scan.defaultDir || 'data/user/ielts')}</code>, mỗi sách một thư mục, rồi tải lại trang. Có thể đổi thư mục ở Cài đặt → thư mục sách Cambridge. Web chỉ đọc file trên máy bạn, không đưa vào repo.</p>`;
+      return;
+    }
+    box.innerHTML = `<p class="small muted" style="margin-top:0">Chia câu tự động: Whisper chép lời kèm mốc thời gian, mất khoảng 1 phút cho 5 phút audio, sau đó bạn soát lại. Tự bấm mốc: nghe một lượt, bấm Enter ở cuối mỗi câu. Bản chữ chỉ lưu trên máy bạn.</p>
+      ${books.map(b => `<details class="ng-book" ${books.length === 1 ? 'open' : ''}><summary><b>${esc(b.name)}</b> <span class="small muted">· ${b.audios.length} file</span></summary>
+        ${b.audios.map(a => `<div class="list-row"><div class="title"><b>${esc(a.name)}</b><span>${(a.size / 1048576).toFixed(1)} MB${used.has(a.rel) ? ' · đã chia câu' : ''}</span></div>
+          <div class="row"><a class="btn sm ${used.has(a.rel) ? '' : 'primary'}" href="#/ielts/nghe-chep/chia?f=${encodeURIComponent(a.rel)}">${I('sparkles')}Chia câu tự động</a><a class="btn sm ghost" href="#/ielts/nghe-chep/danh-dau?f=${encodeURIComponent(a.rel)}">${I('timer')}Tự bấm mốc</a></div></div>`).join('')}
+      </details>`).join('')}`;
+  }
+
+  // ----- Chia câu tự động bằng Whisper -----
+  async function viewNgheChia(rel) {
+    const myHash = location.hash;
+    let dead = false;
+    onCleanup(() => { dead = true; });
+    const name = rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+    const show = (msg, sub) => { if (!dead) view.innerHTML = page(`${head('Chia câu · ' + esc(name), 'Whisper chép lời kèm mốc thời gian từng từ, web gom thành câu. Xong thì bạn soát lại trước khi lưu.', 'IELTS Listening')}<div class="card card-pad center-col"><div class="spinner"></div><p>${msg}</p>${sub ? `<p class="small muted">${sub}</p>` : ''}</div>`); };
+    try {
+      show('Đang mở file audio…');
+      const buf = await ngheLoad(rel);
+      if (dead || location.hash !== myHash) return;
+      // Mức âm từng khung 50 ms để cắt file dài ở chỗ lặng (mỗi đoạn ≤ 110 giây cho Whisper)
+      const fr = Math.round(buf.sr * 0.05);
+      const levels = new Float32Array(Math.ceil(buf.data.length / fr));
+      for (let f = 0; f < levels.length; f++) {
+        let s = 0; const a = f * fr, b = Math.min(buf.data.length, a + fr);
+        for (let i = a; i < b; i++) s += buf.data[i] * buf.data[i];
+        levels[f] = Math.sqrt(s / Math.max(1, b - a));
+      }
+      const cuts = C.ieltsPickCuts(levels, 0.05, 110);
+      const bounds = [0].concat(cuts, [buf.duration]);
+      const words = [];
+      const t0 = Date.now();
+      for (let i = 0; i < bounds.length - 1; i++) {
+        show('Whisper đang chép đoạn ' + (i + 1) + '/' + (bounds.length - 1) + '…', 'Audio dài ' + ngheTime(buf.duration) + ' · đã chạy ' + Math.round((Date.now() - t0) / 1000) + ' giây. Bạn cứ để tab này mở.');
+        const r = await ngheWhisper(ngheWav(buf, bounds[i], bounds[i + 1]));
+        if (dead || location.hash !== myHash) return;
+        r.words.forEach(w => words.push({ w: w.w, start: w.start + bounds[i] * 1000, end: w.end + bounds[i] * 1000 }));
+      }
+      const segs = C.ieltsSegmentWords(words).map(s => Object.assign({ id: uid() }, s));
+      if (!segs.length) throw new Error('Whisper không nghe ra lời nào trong file này');
+      const old = Object.values(S.ielts.nghe || {}).find(c => c.rel === rel);
+      ngheEditor({ id: old ? old.id : uid(), rel, name: old ? old.name : name, segs, src: 'whisper', pos: 0, shPos: 0 }, true);
+    } catch (e) {
+      if (dead || location.hash !== myHash) return;
+      showError(e, () => route(), 'Bạn vẫn có thể tự bấm mốc từng câu: quay lại trang Nghe chép, chọn "Tự bấm mốc".');
+    }
+  }
+
+  // ----- Tự bấm mốc khi nghe lần đầu -----
+  async function viewNgheDanhDau(rel) {
+    const myHash = location.hash;
+    let dead = false, playing = false;
+    const marks = [];
+    const name = rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+    view.innerHTML = page(`${head('Tự bấm mốc · ' + esc(name), '', 'IELTS Listening')}<div class="card card-pad center-col"><div class="spinner"></div><p>Đang mở file audio…</p></div>`);
+    let buf;
+    try { buf = await ngheLoad(rel); } catch (e) { if (location.hash === myHash) showError(e, () => route()); return; }
+    if (location.hash !== myHash) return;
+    const el = ngheAudioEl();
+    el.pause();
+    el.src = ngheSegUrl(buf, 0, buf.duration);
+    el.defaultPlaybackRate = 1; el.playbackRate = 1;
+    onCleanup(() => { dead = true; el.pause(); });
+    const now = () => el.currentTime || 0;
+    function render() {
+      view.innerHTML = page(`${head('Tự bấm mốc · ' + esc(name), 'Bấm Phát rồi nghe. Mỗi lần người nói hết một câu, bấm Enter (hoặc nút "Hết câu"). Bấm nhầm thì Xóa mốc cuối. Xong thì sang bước soát câu.', 'IELTS Listening')}
+        <div class="card card-pad">
+          <div class="row" style="gap:14px"><span class="timer" id="ngT">${ngheTime(now())} / ${ngheTime(buf.duration)}</span><span class="badge soft" id="ngN">${marks.length} câu</span></div>
+          <div class="row ie-ctrl" style="margin-top:12px">
+            <button class="btn ${playing ? '' : 'primary'}" data-act="play">${I(playing ? 'pause' : 'play')}${playing ? 'Tạm dừng' : 'Phát'}</button>
+            <button class="btn primary" data-act="mark" ${playing ? '' : 'disabled'}>${I('flag')}Hết câu (Enter)</button>
+            <button class="btn ghost" data-act="back">${I('rotate-ccw')}Lùi 3 giây</button>
+            <button class="btn ghost" data-act="undo" ${marks.length ? '' : 'disabled'}>${I('x')}Xóa mốc cuối</button>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" data-act="done" ${marks.length ? '' : 'disabled'}>${I('check')}Xong, sang soát câu</button><a class="btn ghost" href="#/ielts/nghe-chep">Hủy</a></div>
+        </div>`);
+    }
+    function upd() { const t = $('#ngT'); if (t) t.textContent = ngheTime(now()) + ' / ' + ngheTime(buf.duration); const n = $('#ngN'); if (n) n.textContent = marks.length + ' câu'; }
+    el.onended = () => { playing = false; render(); };
+    every(200, upd);
+    const mark = () => { const t = Math.round(now() * 100) / 100; if (!marks.length || t - marks[marks.length - 1] > 0.5) { marks.push(t); upd(); render(); } };
+    function finish() {
+      el.pause();
+      const pts = [0].concat(marks);
+      if (buf.duration - marks[marks.length - 1] > 1.5) pts.push(buf.duration);
+      const segs = [];
+      // Enter thường bấm trễ 0,2–0,4 giây sau khi hết câu: lùi đầu câu sau 0,3 giây để không mất chữ đầu
+      for (let i = 0; i < pts.length - 1; i++) segs.push({ id: uid(), s: i ? Math.max(0, Math.round((pts[i] - 0.3) * 100) / 100) : 0, e: Math.min(buf.duration, pts[i + 1]), text: '' });
+      const old = Object.values(S.ielts.nghe || {}).find(c => c.rel === rel);
+      ngheEditor({ id: old ? old.id : uid(), rel, name: old ? old.name : name, segs, src: 'tay', pos: 0, shPos: 0 }, true);
+    }
+    view.onclick = e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'play') { if (playing) { el.pause(); playing = false; } else { el.play().catch(() => {}); playing = true; } render(); }
+      if (act === 'mark' && playing) mark();
+      if (act === 'back') { el.currentTime = Math.max(0, now() - 3); upd(); }
+      if (act === 'undo') { marks.pop(); render(); }
+      if (act === 'done') finish();
+    };
+    document.onkeydown = e => {
+      if (dead) return;
+      if (e.key === 'Enter' && playing) { e.preventDefault(); mark(); }
+    };
+    render();
+  }
+
+  // ----- Soát câu: nghe từng câu, sửa chữ, nới mốc, gộp, xóa, nhờ Whisper chép câu chưa có chữ -----
+  async function ngheEditor(draft, isNew) {
+    const myHash = location.hash;
+    let buf;
+    try { buf = await ngheLoad(draft.rel); } catch (e) { return showError(e, () => route()); }
+    if (location.hash !== myHash) return;
+    const d = Object.assign({}, draft, { segs: draft.segs.map(s => Object.assign({}, s)) });
+    let busy = '';
+    function render() {
+      const empty = d.segs.filter(s => !s.text.trim()).length;
+      view.innerHTML = page(`${head((isNew ? 'Soát câu · ' : 'Sửa câu · ') + esc(d.name), 'Nghe từng câu, sửa chữ cho đúng lời người nói (sách Cambridge thì đối chiếu transcript cuối sách). Câu bị cắt hụt thì nới đầu/cuối, hai câu dính nhau thì gộp.', 'IELTS Listening')}
+        <div class="card card-pad"><label class="small">Tên bài <input class="input" id="ngName" value="${esc(d.name)}"></label>
+          <div class="row" style="margin-top:10px">${empty ? `<button class="btn" data-act="asr-all" ${busy ? 'disabled' : ''}>${I('sparkles')}Whisper chép ${empty} câu chưa có chữ</button>` : ''}<button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}>${I('check')}Lưu ${d.segs.length} câu</button><a class="btn ghost" href="#/ielts/nghe-chep">Hủy</a>${busy ? `<span class="small muted"><span class="spinner sm"></span> ${esc(busy)}</span>` : ''}</div></div>
+        <div class="card ng-segs">${d.segs.map((s, i) => `<div class="ng-seg" data-i="${i}">
+          <div class="row"><b>${i + 1}</b><span class="small muted">${ngheTime(s.s)}–${ngheTime(s.e)}</span>
+            <button class="icon-btn" data-act="play" title="Nghe câu này">${I('play')}</button>
+            <button class="btn sm ghost" data-act="s-" title="Lấy thêm 0,3 giây ở đầu">⇤ đầu</button><button class="btn sm ghost" data-act="e+" title="Lấy thêm 0,3 giây ở cuối">cuối ⇥</button>
+            ${i < d.segs.length - 1 ? `<button class="btn sm ghost" data-act="merge" title="Gộp với câu sau">Gộp câu sau</button>` : ''}
+            ${!s.text.trim() ? `<button class="btn sm ghost" data-act="asr" ${busy ? 'disabled' : ''}>${I('sparkles')}Whisper chép</button>` : ''}
+            <button class="icon-btn" data-act="del" title="Xóa câu này">${I('trash-2')}</button></div>
+          <textarea class="input" rows="2" data-tx="${i}" spellcheck="false" placeholder="Lời trong câu này">${esc(s.text)}</textarea></div>`).join('')}</div>`);
+    }
+    async function asr(i) {
+      const s = d.segs[i];
+      const r = await ngheWhisper(ngheWav(buf, s.s, s.e));
+      if (!s.text.trim()) s.text = r.text;
+    }
+    view.oninput = e => {
+      const t = e.target.closest('[data-tx]');
+      if (t) d.segs[Number(t.dataset.tx)].text = t.value;
+      if (e.target.id === 'ngName') d.name = e.target.value;
+    };
+    view.onclick = async e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      const row = b.closest('[data-i]');
+      const i = row ? Number(row.dataset.i) : -1;
+      const s = i >= 0 ? d.segs[i] : null;
+      const r2 = x => Math.round(x * 100) / 100;
+      if (act === 'play' && s) nghePlay(buf, s.s, s.e, 1);
+      if (act === 's-' && s) { s.s = r2(Math.max(i > 0 ? d.segs[i - 1].s + 0.3 : 0, s.s - 0.3)); render(); nghePlay(buf, s.s, s.e, 1); }
+      if (act === 'e+' && s) { s.e = r2(Math.min(buf.duration, s.e + 0.3)); render(); nghePlay(buf, s.s, s.e, 1); }
+      if (act === 'merge' && s) { const nx = d.segs[i + 1]; s.e = nx.e; s.text = (s.text.trim() + ' ' + nx.text.trim()).trim(); d.segs.splice(i + 1, 1); render(); }
+      if (act === 'del' && s && confirm('Xóa câu ' + (i + 1) + '?')) { d.segs.splice(i, 1); render(); }
+      if ((act === 'asr' && s) || act === 'asr-all') {
+        const idx = act === 'asr' ? [i] : d.segs.map((x, j) => (x.text.trim() ? -1 : j)).filter(j => j >= 0);
+        try {
+          for (let n = 0; n < idx.length; n++) {
+            busy = 'Whisper đang chép câu ' + (idx[n] + 1) + (idx.length > 1 ? ' (' + (n + 1) + '/' + idx.length + ')' : '') + '…';
+            render();
+            await asr(idx[n]);
+            if (location.hash !== myHash) return;
+          }
+        } catch (err) { toast('Whisper lỗi: ' + err.message, 'bad'); }
+        busy = '';
+        render();
+      }
+      if (act === 'save') {
+        if (!d.segs.length) return toast('Chưa có câu nào', 'bad');
+        const nm = ($('#ngName') && $('#ngName').value.trim()) || d.name;
+        const old = S.ielts.nghe && S.ielts.nghe[d.id];
+        S.ielts = C.ieltsNgheSaveClip(S.ielts, Object.assign({}, old || {}, d, { name: nm, t: old ? old.t : Date.now(), pos: old ? Math.min(old.pos, d.segs.length) : 0, shPos: old ? Math.min(old.shPos, d.segs.length) : 0 }));
+        save(true);
+        toast('Đã lưu ' + d.segs.length + ' câu', 'ok');
+        location.hash = '#/ielts/nghe-chep';
+      }
+    };
+    render();
+  }
+  function viewNgheSua(id) {
+    const c = ieltsState().nghe[id];
+    if (!c) return viewNghe();
+    view.innerHTML = page(`${head('Sửa câu · ' + esc(c.name), '', 'IELTS Listening')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    ngheEditor(c, false);
+  }
+
+  // ----- Buổi nghe chép / nhại theo / ôn: items [{ clipId, segId, mode }] -----
+  function viewNgheRun(kind, clipId) {
+    const ie = ieltsState();
+    let items = [];
+    let title = '';
+    if (kind === 'on') {
+      items = C.ieltsNgheReviewList(ie, today()).slice(0, 20).map(x => ({ clipId: x.clipId, segId: x.segId, mode: x.mode }));
+      title = 'Ôn câu nghe';
+      if (!items.length) { toast('Chưa có câu nào tới hạn ôn', 'ok'); location.replace('#/ielts/nghe-chep'); return; }
+    } else {
+      const c = ie.nghe[clipId];
+      if (!c) return viewNghe();
+      const mode = kind === 'nhai' ? 'sh' : 'd';
+      const from = mode === 'sh' ? c.shPos : c.pos;
+      let list = c.segs.map((s, i) => ({ s, i })).filter(x => (mode === 'sh' || x.s.text.trim()));
+      if (!list.length) { toast('Bài này chưa có câu nào có chữ: vào "Sửa câu" để Whisper chép', 'bad'); location.replace('#/ielts/nghe-chep/sua/' + encodeURIComponent(c.id)); return; }
+      let start = list.findIndex(x => x.i >= from);
+      if (start < 0) start = 0;   // hết bài thì quay lại từ đầu
+      items = list.slice(start, start + C.IELTS_NGHE_DAILY).map(x => ({ clipId: c.id, segId: x.s.id, mode }));
+      title = (mode === 'sh' ? 'Nhại theo · ' : 'Nghe chép · ') + c.name;
+    }
+    ngheSession({ kind, items, title });
+  }
+  function ngheSession(o) {
+    const items = o.items;
+    const results = [];
+    let n = 0, phase = 'load', rate = 1, plays = 0, dead = false, rec = null, mine = null, diff = null, saidSec = 0, buf = null, busyMsg = '';
+    onCleanup(() => { dead = true; ngheStop(); if (rec) { try { rec.close(); } catch (e) { /* bỏ qua */ } rec = null; } if (mine && mine.url) URL.revokeObjectURL(mine.url); });
+    const cur = () => items[n];
+    const clipOf = it => S.ielts.nghe[it.clipId];
+    const segOf = it => { const c = clipOf(it); const i = c ? c.segs.findIndex(s => s.id === it.segId) : -1; return i < 0 ? null : { c, i, seg: c.segs[i] }; };
+    function headHtml() {
+      return head(esc(o.title), cur() && cur().mode === 'sh'
+        ? 'Nghe câu gốc, rồi ghi âm nói lại y như vậy: cùng chỗ nối âm, nhấn và lên xuống giọng. Máy chỉ so được từ và độ dài; ngữ điệu bạn tự nghe so hai bản.'
+        : 'Nghe rồi gõ lại đúng từng từ. Esc để nghe lại, Enter để kiểm tra rồi sang câu tiếp. Sai chính tả cũng tính sai như bài thi thật.', 'IELTS Listening');
+    }
+    async function enter() {
+      const it = cur();
+      const at = segOf(it);
+      if (!at) { n++; return n < items.length ? enter() : finish(); }
+      phase = 'load'; diff = null; plays = 0; saidSec = 0;
+      if (mine && mine.url) URL.revokeObjectURL(mine.url);
+      mine = null;
+      if (NGHE_AUDIO.rel !== at.c.rel || !NGHE_AUDIO.buf) view.innerHTML = page(`${headHtml()}<div class="card card-pad center-col"><div class="spinner"></div><p>Đang mở file audio…</p></div>`);
+      try { buf = await ngheLoad(at.c.rel); } catch (e) { if (!dead) showError(e, () => route()); return; }
+      if (dead) return;
+      phase = it.mode === 'sh' ? 'listen' : 'type';
+      render();
+      play();
+    }
+    function play() {
+      const at = segOf(cur());
+      if (!at || !buf) return;
+      plays++;
+      nghePlay(buf, at.seg.s, at.seg.e, rate);
+      const pc = $('#ngPlays');
+      if (pc) pc.textContent = 'đã nghe ' + plays + ' lần';
+    }
+    function diffHtml(df) {
+      return '<div class="ng-diff">' + df.ops.map(x => x.t === 'ok' ? `<span class="ok">${esc(x.w)}</span>`
+        : x.t === 'sai' ? `<span class="sai" title="${x.ct ? 'Sai chính tả' : 'Sai từ'}"><s>${esc(x.typed)}</s> <b>${esc(x.w)}</b>${x.ct ? '<small>chính tả</small>' : ''}</span>`
+        : x.t === 'thieu' ? `<span class="thieu" title="Bạn bỏ sót">${esc(x.w)}</span>`
+        : `<span class="thua" title="Gõ thừa"><s>${esc(x.typed)}</s></span>`).join(' ') + '</div>';
+    }
+    function render() {
+      const it = cur();
+      const at = segOf(it);
+      if (!at) return;
+      const isSh = it.mode === 'sh';
+      const top = `<div class="row" style="justify-content:space-between"><span class="badge soft">Câu ${n + 1}/${items.length} · câu ${at.i + 1} của bài</span><span class="small muted" id="ngPlays">${plays ? 'đã nghe ' + plays + ' lần' : ''}</span></div>
+        <div class="row ie-ctrl" style="margin-top:10px"><button class="btn" data-act="play">${I('volume-2')}Nghe${isSh ? ' câu gốc' : ' lại (Esc)'}</button><button class="btn ${rate < 1 ? 'primary' : 'ghost'}" data-act="slow">${I('gauge')}Chậm 0,75</button>${o.kind === 'on' ? `<span class="badge soft">${esc(C.IELTS_NGHE_MODES[it.mode])} · ${esc(at.c.name)}</span>` : ''}</div>`;
+      let body = '';
+      if (!isSh) {
+        if (!diff) {
+          body = `<textarea class="input ng-type" id="ngIn" rows="2" spellcheck="false" autocomplete="off" placeholder="Gõ lại câu vừa nghe, Enter để kiểm tra"></textarea>
+            <div class="row" style="margin-top:10px"><button class="btn primary" data-act="check">${I('check')}Kiểm tra (Enter)</button><button class="btn ghost" data-act="skip">Không nghe ra, xem đáp án</button></div>`;
+        } else {
+          body = `<div class="row"><b>Đúng ${Math.round(diff.score * 100)}%</b><span class="small muted">${diff.ok}/${diff.total} từ${diff.thua ? ' · gõ thừa ' + diff.thua : ''}</span></div>${diffHtml(diff)}
+            <div class="small muted" style="margin-top:6px">Câu gốc: ${esc(at.seg.text)}</div>
+            <div class="row" style="margin-top:10px"><button class="btn primary" data-act="next">${I('chevron-right')}${n < items.length - 1 ? 'Câu tiếp (Enter)' : 'Xong (Enter)'}</button></div>`;
+        }
+      } else {
+        const said = mine ? `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="mine">${I('play')}Nghe bạn</button><button class="btn sm ghost" data-act="both">${I('headphones')}Gốc rồi bạn</button></div>` : '';
+        if (phase === 'listen') {
+          body = `<div class="ng-ref">${esc(at.seg.text || '(câu này chưa có chữ)')}</div>
+            <div class="row" style="margin-top:10px"><button class="btn primary" data-act="rec">${I('mic')}Ghi âm nhại lại</button>${diff ? `<button class="btn" data-act="next">${I('chevron-right')}${n < items.length - 1 ? 'Câu tiếp' : 'Xong'}</button>` : ''}</div>
+            ${diff ? `<div class="res-sec"><div class="row"><b>Máy nghe ra ${Math.round(diff.score * 100)}% số từ</b><span class="small muted">Bạn nói ${saidSec.toFixed(1)} giây, bản gốc ${(at.seg.e - at.seg.s).toFixed(1)} giây${ngheSpeedNote(saidSec, at.seg.e - at.seg.s)}</span></div>${diffHtml(diff)}<p class="small muted" style="margin:6px 0 0">Từ gạch là từ máy không nghe ra trong lời bạn: có thể nuốt âm cuối hoặc đọc chưa rõ, nghe lại câu gốc chỗ đó. Máy chỉ gợi ý, không chấm phát âm chính xác.</p>${said}</div>` : said}`;
+        } else if (phase === 'rec') {
+          body = `<div class="ng-ref">${esc(at.seg.text)}</div><div class="row" style="margin-top:10px"><span class="timer">${I('mic')}Đang ghi…</span><span class="lvbar ie-lv"><i id="ngLv" style="width:0%"></i></span><button class="btn primary" data-act="stop">${I('square')}Xong</button></div>`;
+        } else if (phase === 'asr') {
+          body = `<div class="ng-ref">${esc(at.seg.text)}</div><p class="small muted"><span class="spinner sm"></span> ${esc(busyMsg || 'Whisper đang nghe lời bạn…')}</p>`;
+        }
+      }
+      view.innerHTML = page(`${headHtml()}<div class="card card-pad">${top}<div style="margin-top:12px">${body}</div></div>`);
+      const inp = $('#ngIn');
+      if (inp) inp.focus();
+      if (phase === 'rec') every(150, () => { const lv = $('#ngLv'); if (lv && rec) lv.style.width = Math.max(0, Math.min(100, Math.round(rec.level() * 400))) + '%'; });
+    }
+    function record(score) {
+      const it = cur();
+      S.ielts = C.ieltsNgheRecord(S.ielts, it.clipId, it.segId, it.mode, score, today());
+      const c = S.ielts.nghe[it.clipId];
+      const at = segOf(it);
+      if (c && at && o.kind !== 'on') {
+        const key = it.mode === 'sh' ? 'shPos' : 'pos';
+        S.ielts = C.ieltsNgheSaveClip(S.ielts, Object.assign({}, c, { [key]: Math.max(c[key], at.i + 1), lastT: Date.now() }));
+      }
+      results.push({ mode: it.mode, score });
+      progress('ielts_nghe', 1);
+      if (o.kind === 'on') progress('on_tap', 1);
+      save();
+    }
+    function check(giveUp) {
+      const at = segOf(cur());
+      const typed = giveUp ? '' : (($('#ngIn') && $('#ngIn').value) || '');
+      if (!giveUp && !typed.trim()) return toast('Gõ những gì bạn nghe được, sai cũng được', 'quest');
+      diff = C.ieltsDictDiff(at.seg.text, typed);
+      record(diff.score);
+      render();
+    }
+    async function startRec() {
+      ngheStop();
+      if (!rec) rec = await makeRecorder();
+      if (dead) return;
+      if (!rec) return toast('Không ghi âm được: kiểm tra micro', 'bad');
+      rec.start();
+      saidSec = Date.now();
+      phase = 'rec';
+      render();
+    }
+    async function stopRec() {
+      const out = await rec.stop();
+      if (dead) { if (out && out.url) URL.revokeObjectURL(out.url); return; }
+      const at = segOf(cur());
+      const recSec = (Date.now() - saidSec) / 1000;
+      if (mine && mine.url) URL.revokeObjectURL(mine.url);
+      mine = out;
+      phase = 'asr'; busyMsg = ''; render();
+      try {
+        const wav = await blobToWav16(out.blob);
+        const r = await ngheWhisper(wav);
+        if (dead) return;
+        const ws = r.words;
+        saidSec = ws.length ? Math.max(0.3, (ws[ws.length - 1].end - ws[0].start) / 1000) : recSec;
+        diff = C.ieltsDictDiff(at.seg.text, r.text);
+        if (at.seg.text.trim()) record(diff.score);
+      } catch (e) {
+        toast('Whisper lỗi: ' + e.message, 'bad');
+        diff = null; saidSec = recSec;
+      }
+      phase = 'listen';
+      render();
+    }
+    function next() {
+      n++;
+      if (n < items.length) enter(); else finish();
+    }
+    function finish() {
+      ngheStop();
+      if (rec) { rec.close(); rec = null; }
+      const d = results.filter(x => x.mode === 'd'), sh = results.filter(x => x.mode === 'sh');
+      const avg = xs => (xs.length ? Math.round((xs.reduce((t, x) => t + x.score, 0) / xs.length) * 100) : null);
+      if (results.length) gain(3 * results.length, o.kind === 'on' ? 'ôn câu nghe' : o.kind === 'nhai' ? 'nhại theo' : 'nghe chép');
+      renderSidebar();
+      const again = o.kind === 'on' ? '#/ielts/nghe-chep/on' : location.hash;
+      view.innerHTML = page(`${head('Xong ' + results.length + ' câu', '', 'IELTS Listening')}
+        <div class="card card-pad">${d.length ? `<p>Nghe chép: đúng trung bình <b>${avg(d)}%</b>, ${d.filter(x => x.score >= 0.999).length}/${d.length} câu đúng hết.</p>` : ''}${sh.length ? `<p>Nhại theo: máy nghe ra trung bình <b>${avg(sh)}%</b> số từ.</p>` : ''}
+          <p class="small muted">Câu chưa tốt đã vào hộp ôn, tới hạn web hỏi lại đúng câu đó.</p>
+          <div class="row"><button class="btn primary" data-act="again">${I('play')}${o.kind === 'on' ? 'Ôn tiếp' : 'Thêm ' + C.IELTS_NGHE_DAILY + ' câu'}</button><a class="btn ghost" href="#/ielts/nghe-chep">${I('chevron-left')}Về Nghe chép</a></div></div>`);
+      view.onclick = e => { if (e.target.closest('[data-act="again"]')) { if (location.hash === again) route(); else location.hash = again; } };
+      document.onkeydown = null;
+    }
+    view.onclick = async e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'play') play();
+      if (act === 'slow') { rate = rate < 1 ? 1 : 0.75; render(); play(); }
+      if (act === 'check') check(false);
+      if (act === 'skip') check(true);
+      if (act === 'next') next();
+      if (act === 'rec') { b.disabled = true; await startRec(); if (phase !== 'rec' && b.isConnected) b.disabled = false; }
+      if (act === 'stop' && phase === 'rec') { b.disabled = true; await stopRec(); }
+      if (act === 'mine' && mine) nghePlayUrl(mine.url, 1);
+      if (act === 'both' && mine) {
+        const at = segOf(cur());
+        const url = mine.url;
+        if (await nghePlay(buf, at.seg.s, at.seg.e, 1) && !dead && mine && mine.url === url) nghePlayUrl(url, 1);
+      }
+    };
+    document.onkeydown = e => {
+      if (dead || phase === 'load') return;
+      const it = cur();
+      if (!it) return;
+      if (e.key === 'Escape') { e.preventDefault(); play(); return; }
+      if (it.mode === 'd' && e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!diff) check(false); else next();
+      }
+    };
+    enter();
+  }
+  // Nói nhanh/chậm hơn bản gốc bao nhiêu (chỉ báo khi lệch từ 15%)
+  function ngheSpeedNote(mine, orig) {
+    if (!(mine > 0) || !(orig > 0)) return '';
+    const r = mine / orig;
+    return r > 1.15 ? ' · chậm hơn ' + Math.round((r - 1) * 100) + '%' : r < 0.85 ? ' · nhanh hơn ' + Math.round((1 - r) * 100) + '%' : ' · tốc độ sát bản gốc';
+  }
+  // ================= IELTS Đợt 4c: Phát âm theo lỗi hay gặp của người Việt (#/ielts/phat-am) =================
+  let PRON_DATA = null;
+  async function pronData() {
+    if (PRON_DATA) return PRON_DATA;
+    const r = await fetch('data/ielts/pron-drills.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('Không đọc được bài luyện phát âm');
+    const j = await r.json();
+    PRON_DATA = { groups: Array.isArray(j.groups) ? j.groups : [], items: Array.isArray(j.items) ? j.items : [] };
+    return PRON_DATA;
+  }
+  async function viewPron() {
+    const myHash = location.hash;
+    let pd;
+    try { pd = await pronData(); } catch (e) { return showError(e, () => route()); }
+    if (location.hash !== myHash) return;
+    const ie = ieltsState();
+    const k = today();
+    const rv = C.ieltsPronReviewList(ie, pd.items, k);
+    const stats = C.ieltsPronStats(ie, pd.items);
+    view.innerHTML = page(`${head('Phát âm theo lỗi người Việt', 'Âm cuối, đuôi -s/-ed, trọng âm từ và các cặp âm dễ nhầm. Nghe giọng máy rồi chọn, sau đó nói thử. Máy chép lời chỉ gợi ý chỗ nghe chưa rõ, không chấm phát âm chính xác được.', 'IELTS Speaking')}
+      <div class="row" style="margin-bottom:12px"><a class="btn primary" href="#/ielts/phat-am/luyen">${I('play')}Luyện 12 câu trộn</a>${rv.length ? `<a class="btn" href="#/ielts/phat-am/on">${I('rotate-ccw')}Ôn ${rv.length} câu</a>` : ''}<a class="btn ghost" href="#/ielts/speaking">${I('chevron-left')}Về Speaking</a></div>
+      <div class="grid cols-2">${pd.groups.map(g => {
+        const s = stats[g.id] || { total: 0, seen: 0, strong: 0 };
+        return `<div class="card card-pad"><div class="row" style="justify-content:space-between"><b>${esc(g.title)}</b><span class="badge soft">${s.seen}/${s.total} đã luyện · ${s.strong} chắc</span></div>
+          <p class="small muted">${esc(g.desc_vi)}</p><a class="btn sm" href="#/ielts/phat-am/luyen?nhom=${encodeURIComponent(g.id)}">${I('play')}Luyện nhóm này</a></div>`;
+      }).join('')}</div>
+      ${reviewSectionHtml({
+        items: rv.map(x => ({ href: '#/ielts/phat-am/on', title: pronTitle(x.item), sub: (pd.groups.find(g => g.id === x.item.group) || {}).title || '', reason: x.reason, srs: x.srs })),
+        boxes: C.ieltsPronBoxes(ie),
+        desc: 'Câu nào chọn sai về hộp 1, đúng thì lên hộp. Tới hạn web hỏi lại đúng câu đó.',
+        empty: 'Chưa có câu phát âm nào cần ôn.',
+      })}`);
+  }
+  const pronTitle = it => (it.kind === 'pair' ? it.a.w + ' / ' + it.b.w : it.w + (it.pos ? ' (' + it.pos + ')' : ''));
+  async function viewPronRun(review) {
+    const myHash = location.hash;
+    let pd;
+    try { pd = await pronData(); } catch (e) { return showError(e, () => route()); }
+    if (location.hash !== myHash) return;
+    const k = today();
+    const g0 = routeQuery().get('nhom') || '';
+    const group = (pd.groups || []).some(g => g.id === g0) ? g0 : '';
+    const items = review
+      ? C.ieltsPronReviewList(ieltsState(), pd.items, k).map(x => x.item).slice(0, 20)
+      : C.ieltsPronPick(ieltsState(), pd.items, k, 12, group);
+    if (!items.length) { toast(review ? 'Chưa có câu nào tới hạn ôn' : 'Đã luyện hết nhóm này, chờ tới hạn ôn nhé', 'ok'); location.replace('#/ielts/phat-am'); return; }
+    let n = 0, answer = null, target = null, rec = null, said = '', saying = false, dead = false;
+    const res = [];
+    onCleanup(() => { dead = true; if (rec) { try { rec.close(); } catch (e) { /* bỏ qua */ } rec = null; } });
+    const groupOf = it => pd.groups.find(g => g.id === it.group) || {};
+    function prepare() {
+      const it = items[n];
+      answer = null; said = ''; saying = false;
+      target = it.kind === 'pair' ? (Math.random() < 0.5 ? it.a : it.b) : null;
+      render();
+      if (it.kind === 'pair') speak(target.w);
+    }
+    function render() {
+      const it = items[n];
+      const g = groupOf(it);
+      let q = '', opts = '', after = '';
+      if (it.kind === 'pair') {
+        q = `<p class="small muted" style="margin:0">Máy đọc một trong hai từ. Bạn nghe ra từ nào?</p>`;
+        opts = [it.a, it.b].map((x, i) => `<button class="btn pron-opt ${answer !== null ? (x === target ? 'ok' : x === answer ? 'bad' : '') : ''}" data-pick="${i}" ${answer !== null ? 'disabled' : ''}><b>${esc(x.w)}</b><small>${esc(x.ipa)}</small></button>`).join('');
+        if (answer !== null) after = `<p>${answer === target ? I('circle-check-big') + ' Đúng: ' : I('circle-x') + ' Máy đọc: '}<b>${esc(target.w)}</b> ${esc(target.ipa)}</p><p class="small">${esc(it.note_vi)}</p>
+          <div class="row"><button class="btn sm" data-say="${esc(it.a.w)}">${I('volume-2')}${esc(it.a.w)}</button><button class="btn sm" data-say="${esc(it.b.w)}">${I('volume-2')}${esc(it.b.w)}</button></div>`;
+      } else if (it.kind === 's' || it.kind === 'ed') {
+        q = `<div class="pron-word">${esc(it.w)}</div><p class="small muted" style="margin:0">Đuôi ${it.kind === 's' ? '-s/-es' : '-ed'} của từ này đọc là?</p>`;
+        opts = C.IELTS_PRON_ENDINGS[it.kind].map(([v, l], i) => `<button class="btn pron-opt ${answer !== null ? (v === it.ans ? 'ok' : v === answer ? 'bad' : '') : ''}" data-pick="${i}" ${answer !== null ? 'disabled' : ''}><b>${esc(l)}</b></button>`).join('');
+        if (answer !== null) after = `<p>${answer === it.ans ? I('circle-check-big') + ' Đúng' : I('circle-x') + ' Đọc là ' + esc(C.IELTS_PRON_ENDINGS[it.kind].find(x => x[0] === it.ans)[1])}: <b>${esc(it.w)}</b> ${esc(it.ipa)}</p>
+          <p class="small">Âm cuối của từ gốc là /${esc(it.last)}/ nên đuôi đọc ${esc(C.IELTS_PRON_ENDINGS[it.kind].find(x => x[0] === it.ans)[1])}. ${esc(g.desc_vi || '')}</p>`;
+      } else {
+        q = `<p class="small muted" style="margin:0">Nhấn vào âm tiết được nhấn mạnh${it.pos ? ' (' + esc(it.pos) + ')' : ''}:</p>`;
+        opts = it.syl.map((s, i) => `<button class="btn pron-opt syl ${answer !== null ? (i === it.st ? 'ok' : i === answer ? 'bad' : '') : ''}" data-pick="${i}" ${answer !== null ? 'disabled' : ''}><b>${esc(answer !== null && i === it.st ? s.toUpperCase() : s)}</b></button>`).join('<span class="pron-dot">·</span>');
+        if (answer !== null) after = `<p>${answer === it.st ? I('circle-check-big') + ' Đúng' : I('circle-x') + ' Nhấn vào âm tiết ' + (it.st + 1)}: <b>${esc(it.syl.map((s, i) => (i === it.st ? s.toUpperCase() : s)).join('·'))}</b> ${esc(it.ipa)}</p>
+          <p class="small">${esc(it.ex)} <button class="btn sm ghost" data-say="${esc(it.ex)}">${I('volume-2')}Nghe câu</button></p>`;
+      }
+      const sayTarget = it.kind === 'pair' ? target.w : it.w;
+      const tryBox = answer === null ? '' : `<div class="pron-try"><div class="row"><button class="btn sm ${saying ? 'primary' : ''}" data-act="${saying ? 'stop' : 'rec'}">${I(saying ? 'square' : 'mic')}${saying ? 'Xong' : 'Nói thử "' + esc(sayTarget) + '"'}</button>${said ? `<span class="small">${said}</span>` : '<span class="small muted">Máy chép lời bạn để gợi ý, không phải chấm điểm.</span>'}</div></div>`;
+      view.innerHTML = page(`${head(review ? 'Ôn phát âm' : 'Luyện phát âm' + (group ? ' · ' + esc(groupOf({ group }).title || '') : ''), '', 'IELTS Speaking')}
+        <div class="card card-pad">
+          <div class="row" style="justify-content:space-between"><span class="badge soft">Câu ${n + 1}/${items.length} · ${esc(g.title || '')}</span>${it.kind === 'pair' ? `<button class="btn sm ghost" data-act="replay">${I('volume-2')}Nghe lại (R)</button>` : ''}</div>
+          <div style="margin-top:12px">${q}</div>
+          <div class="row pron-opts" style="margin-top:12px">${opts}</div>
+          ${after ? `<div class="res-sec">${after}</div>${tryBox}<div class="row" style="margin-top:12px"><button class="btn primary" data-act="next">${I('chevron-right')}${n < items.length - 1 ? 'Câu tiếp (Enter)' : 'Xong (Enter)'}</button></div>` : '<p class="small muted" style="margin-bottom:0">Phím số 1, 2, 3… để chọn.</p>'}
+        </div>`);
+    }
+    function pick(i) {
+      if (answer !== null) return;
+      const it = items[n];
+      let ok;
+      if (it.kind === 'pair') { answer = i === 0 ? it.a : it.b; ok = answer === target; }
+      else if (it.kind === 's' || it.kind === 'ed') { const o = C.IELTS_PRON_ENDINGS[it.kind][i]; if (!o) return; answer = o[0]; ok = answer === it.ans; }
+      else { if (i < 0 || i >= it.syl.length) return; answer = i; ok = i === it.st; }
+      S.ielts = C.ieltsPronRecord(S.ielts, it.id, ok, today());
+      res.push(ok);
+      if (review) progress('on_tap', 1);
+      save();
+      render();
+      if (it.kind === 's' || it.kind === 'ed') speak(it.w);
+      if (it.kind === 'stress') speak(it.w);
+    }
+    async function tryRec(stop) {
+      const it = items[n];
+      if (!stop) {
+        if (!rec) rec = await makeRecorder();
+        if (dead) return;
+        if (!rec) return toast('Không ghi âm được: kiểm tra micro', 'bad');
+        stopSpeak();
+        rec.start(); saying = true; said = ''; render();
+        return;
+      }
+      saying = false;
+      const out = await rec.stop();
+      if (dead) return;
+      said = '<span class="spinner sm"></span> Whisper đang nghe…'; render();
+      try {
+        const r = await ngheWhisper(await blobToWav16(out.blob));
+        if (dead || items[n] !== it) return;
+        const toks = C.ieltsDictTokens(r.text);
+        const tgt = (it.kind === 'pair' ? target.w : it.w).toLowerCase();
+        const other = it.kind === 'pair' ? (target === it.a ? it.b.w : it.a.w).toLowerCase() : '';
+        said = toks.includes(tgt) ? I('circle-check-big') + ' Máy nghe ra đúng "' + esc(tgt) + '".'
+          : other && toks.includes(other) ? I('circle-alert') + ' Máy nghe thành "' + esc(other) + '": thử nói rõ hơn chỗ khác nhau của hai từ.'
+          : I('circle-alert') + ' Máy nghe ra "' + esc(r.text || '(không rõ)') + '". Thử nói chậm và rõ âm cuối hơn.';
+      } catch (e) { said = esc('Whisper lỗi: ' + e.message); }
+      if (out && out.url) URL.revokeObjectURL(out.url);
+      render();
+    }
+    function next() {
+      n++;
+      if (n < items.length) return prepare();
+      if (rec) { rec.close(); rec = null; }
+      const okN = res.filter(Boolean).length;
+      gain(2 * res.length, review ? 'ôn phát âm' : 'luyện phát âm');
+      renderSidebar();
+      view.innerHTML = page(`${head('Xong ' + res.length + ' câu', '', 'IELTS Speaking')}<div class="card card-pad"><p>Đúng <b>${okN}/${res.length}</b>. Câu sai đã về hộp 1, tới hạn web hỏi lại.</p>
+        <div class="row"><a class="btn primary" href="#/ielts/phat-am/luyen${group ? '?nhom=' + encodeURIComponent(group) : ''}">${I('play')}Luyện tiếp</a><a class="btn ghost" href="#/ielts/phat-am">${I('chevron-left')}Về Phát âm</a></div></div>`);
+      view.onclick = null;
+      document.onkeydown = null;
+    }
+    view.onclick = e => {
+      const s = e.target.closest('[data-say]');
+      if (s) return speak(s.dataset.say);
+      const p = e.target.closest('[data-pick]');
+      if (p) return pick(Number(p.dataset.pick));
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'replay' && target) speak(target.w);
+      if (b.dataset.act === 'next') next();
+      if (b.dataset.act === 'rec') tryRec(false);
+      if (b.dataset.act === 'stop') tryRec(true);
+    };
+    document.onkeydown = e => {
+      if (dead || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^[1-9]$/.test(e.key) && answer === null) { e.preventDefault(); pick(Number(e.key) - 1); }
+      else if ((e.key === 'r' || e.key === 'R') && target) speak(target.w);
+      else if (e.key === 'Enter' && answer !== null && !saying) { e.preventDefault(); next(); }
+    };
+    prepare();
+  }
   // ================= IELTS Đợt 2: Viết câu với cụm mới (#/ielts/viet-cau) =================
   let IELTS_ERR_LESSONS = null;
   async function ieltsErrLessons() {
@@ -2238,6 +2976,9 @@
     if (location.hash !== currentHash) return;
     const k = today();
     const rv = C.ieltsWSReviewList(ie, k).filter(x => x.skill === 'speaking');
+    const mockWk = C.ieltsSMockThisWeek(ie, k);
+    const pronDue = C.ieltsPronReviewList(ie, null, k).length;
+    const mockRes = mockWk ? C.ieltsSMockResult(ie, mockWk) : null;
     const partCard = p => `<div class="card card-pad" data-part="${p}">
       <div class="row" style="justify-content:space-between"><b>${C.IELTS_S_PARTS[p].label}</b><span class="badge soft">${p === 2 ? '1 phút chuẩn bị · nói 2 phút' : p === 1 ? '4 câu · mỗi câu ~40 giây' : '4 câu · mỗi câu ~75 giây'}</span></div>
       <p class="small muted">${esc(C.IELTS_S_PARTS[p].desc)}</p>
@@ -2247,7 +2988,18 @@
       ${renderTodayHereCard('ielts_s')}
       ${!window.MediaRecorder ? `<div class="banner warn">${I('circle-alert')}<span>Trình duyệt này không ghi âm được. Mở bằng Chrome hoặc Edge để luyện Speaking.</span></div>` : ''}
       ${ieStatsCardHtml('speaking')}
-      <div class="grid cols-3" style="margin-top:12px">${partCard(1)}${partCard(2)}${partCard(3)}</div>
+      <div class="grid cols-2" style="margin-top:12px">
+        <div class="card card-pad"><div class="row" style="justify-content:space-between"><b>Nói hằng ngày</b><span class="badge soft">Part 1 + Part 2 · ~15 phút</span></div>
+          <p class="small muted">4 câu Part 1 rồi một cue card Part 2 cùng bộ câu hỏi. AI nghe bản ghi, chỉ ra tối đa 3 lỗi phải sửa và 1 câu nâng cấp, kèm tốc độ nói, chỗ ngập ngừng và từ đệm.</p>
+          <a class="btn primary" href="#/ielts/speaking/hang-ngay">${I('mic')}Bắt đầu</a></div>
+        <div class="card card-pad"><div class="row" style="justify-content:space-between"><b>Giám khảo thử</b><span class="badge soft">Part 1–3 · mỗi tuần 1 lần</span></div>
+          <p class="small muted">Giám khảo đọc câu hỏi bằng giọng máy, bạn trả lời có bấm giờ, liền một mạch như phòng thi. AI chấm từng Part rồi gộp band cả buổi theo 4 tiêu chí.</p>
+          <p class="small" style="margin:0 0 10px">${mockWk ? I('check') + ' Tuần này đã thi thử ' + fmtDate(mockWk.t) + (mockRes && mockRes.band !== null ? ', band ' + ieBand(mockRes.band) : '') : 'Tuần này chưa thi thử.'}</p>
+          <a class="btn ${mockWk ? '' : 'primary'}" href="#/ielts/speaking/thi-thu/lam">${I('timer')}${mockWk ? 'Thi thử thêm' : 'Vào phòng thi thử'}</a></div>
+      </div>
+      <a class="card card-pad list-link" href="#/ielts/phat-am" style="margin-top:12px;display:flex;gap:12px;align-items:center"><span>${I('volume-2')}</span><div style="flex:1"><b>Phát âm theo lỗi người Việt</b><div class="small muted">Âm cuối, đuôi -s/-ed, trọng âm từ, cặp âm dễ nhầm${pronDue ? ' · ' + pronDue + ' câu cần ôn' : ''}</div></div><span class="chev">${I('chevron-right')}</span></a>
+      <div class="section-title">${I('target')}Luyện riêng từng Part</div>
+      <div class="grid cols-3">${partCard(1)}${partCard(2)}${partCard(3)}</div>
       ${reviewSectionHtml({
         items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
         boxes: ieWsBoxes('speaking'),
@@ -2256,6 +3008,7 @@
       })}
       <div class="section-title">${I('book-open')}Bài học</div>
       <div class="card">${ieLessonListHtml(lessons, l => l.skill === 'speaking')}</div>
+      ${ie.sMocks.length ? `<div class="section-title">${I('list-checks')}Buổi nói nhiều Part</div><div class="card">${ieSessListHtml(ie)}</div>` : ''}
       <div class="section-title">${I('history')}Bài đã nói</div>
       <div class="card">${ieHistoryHtml('speaking')}</div>`);
     view.onclick = e => {
@@ -2263,6 +3016,89 @@
       if (!b) return;
       location.hash = '#/ielts/speaking/lam?part=' + b.closest('[data-part]').dataset.part + '&nguon=' + b.dataset.start;
     };
+  }
+  // ----- Đợt 4a: Nói hằng ngày (Part 1 + Part 2) và Giám khảo thử (Part 1–3), dùng một bộ câu hỏi mới -----
+  async function ieGradeSeq(ids) {
+    ids.forEach(id => IE_S_QUEUE.add(id));
+    for (const id of ids) await ieltsGrade('speaking', id);
+  }
+  async function viewIeltsSpeakingSess(kind) {
+    const K = C.IELTS_S_SESSIONS[kind];
+    view.innerHTML = page(`${head('Đang lấy câu hỏi · ' + K.label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    const myHash = location.hash;
+    try {
+      const r = await api('/buffer/take?kind=ielts_s_set&n=1&wait=1');
+      const set = r.items && r.items[0];
+      if (!set) throw new Error('Kho chưa có câu hỏi, thử lại sau ít phút');
+      if (location.hash !== myHash) return;
+      S.ielts.sSet = Object.assign({ id: set.id || uid() }, set);
+      save();
+      const st = S.ielts.sSet;
+      const blocks = K.parts.map(part => ({
+        part, source: 'ai', setId: st.id, theme: st.part1.theme,
+        topic: part === 1 ? st.part1.theme : st.topic,
+        cue: part === 2 ? st.part2 : null,
+        questions: part === 1 ? st.part1.questions.slice(0, 4) : part === 2 ? [st.part2.title] : st.part3.slice(0, 4),
+      }));
+      ieltsSpeakingSession({ kind, blocks });
+    } catch (e) {
+      if (location.hash !== myHash) return;
+      showError(e, () => route(), 'Bạn vẫn có thể luyện từng Part với câu hỏi trong sách ở trang Speaking.');
+    }
+  }
+  // Kết quả cả buổi: band từng Part, band chung khi chấm xong hết, số đo nói gộp, lối vào từng Part để sửa lỗi
+  function viewIeltsSSess(id) {
+    const ie = ieltsState();
+    const m = C.ieltsSMockFind(ie, id);
+    if (!m) return viewIeltsSpeaking();
+    const K = C.IELTS_S_SESSIONS[m.kind];
+    const res = C.ieltsSMockResult(ie, m);
+    const target = C.IELTS_TARGET.speaking;
+    const crit = C.IELTS_S_CRITERIA;
+    const atts = res.parts.map(p => p.attempt).filter(Boolean);
+    const log = C.ieltsErrorLog(S.ielts);
+    const waiting = res.parts.filter(p => p.attempt && !p.attempt.result && !IELTS_GRADES.has(p.id) && !IE_S_QUEUE.has(p.id));
+    const hero = res.band !== null
+      ? `<div class="card score-hero"><div class="ring" style="--p:${Math.round((100 * res.band) / 9)}"><div><b>${ieBand(res.band)}</b><small>band</small></div></div>
+        <div style="flex:1;min-width:240px"><div class="eyebrow">Band cả buổi do AI ước lượng · đích ${C.ieltsBandText(target)}</div>
+        <div class="row" style="margin:6px 0">${crit.map(c => `<span class="badge ${res.bands[c.key] >= target ? 'ok' : 'warn'}" title="${esc(c.label)}">${esc(c.short)} ${esc(res.bands[c.key] ?? '—')}</span>`).join(' ')}</div>
+        <p class="small muted" style="margin:0">Mỗi tiêu chí lấy trung bình các Part rồi làm tròn, band chung tính như giám khảo. Chỉ là ước lượng để theo dõi tiến bộ.</p></div></div>`
+      : `<div class="card card-pad"><div class="row"><b>Đã chấm ${res.graded}/${res.total} phần</b>${IELTS_GRADES.size || IE_S_QUEUE.size ? '<span class="spinner sm"></span><span class="small muted">AI đang nghe và chấm lần lượt từng Part, mỗi phần 30–90 giây. Bạn cứ học mục khác.</span>' : ''}</div></div>`;
+    const rows = res.parts.map(p => {
+      const a = p.attempt;
+      if (!a) return '';
+      const st = IELTS_GRADES.has(p.id) ? '<span class="badge soft">đang chấm…</span>'
+        : IE_S_QUEUE.has(p.id) ? '<span class="badge soft">chờ chấm</span>'
+        : a.result ? ieBandBadge(a.result.band, target) : `<button class="btn sm" data-grade="${esc(p.id)}">${I('sparkles')}Chấm</button>`;
+      let sub = C.IELTS_S_PARTS[a.part].label + (a.topic ? ' · ' + a.topic : '');
+      if (a.result) {
+        const mf = C.ieltsSpeakingMustFix(a.result, a, log);
+        sub += mf.length ? (a.rewrite ? ' · đã sửa ' + mf.length + ' lỗi' : ' · ' + mf.length + ' lỗi phải sửa, chưa sửa') : ' · không có lỗi phải sửa';
+      }
+      return `<a class="list-row" href="#/ielts/speaking/bai/${encodeURIComponent(p.id)}"><div class="title"><b>${esc(C.IELTS_S_PARTS[a.part].label)}</b><span>${esc(sub)}</span></div>${st}<span class="chev">${I('chevron-right')}</span></a>`;
+    }).join('');
+    const met = ieSpeechMetricsHtml([].concat(...atts.map(a => a.parts || [])), m.t);
+    const p3 = m.kind === 'daily' && S.ielts.sSet && S.ielts.sSet.id === m.setId ? `<a class="btn" href="#/ielts/speaking/lam?part=3&nguon=bo">${I('chevron-right')}Nói thêm Part 3 cùng chủ đề</a>` : '';
+    view.innerHTML = page(`${head(esc(K.label) + (m.topic ? ' · ' + esc(m.topic) : ''), fmtDate(m.t) + ' · ' + res.total + ' phần', 'IELTS Speaking')}
+      ${hero}
+      <div class="card" style="margin-top:12px">${rows}</div>
+      ${waiting.length ? `<div class="row" style="margin-top:10px"><button class="btn primary" data-act="grade-all">${I('sparkles')}Chấm ${waiting.length} phần chưa chấm</button></div>` : ''}
+      ${met ? `<div class="card card-pad res-sec"><div class="res-title">Số đo cả buổi</div>${met}<p class="small muted" style="margin-bottom:0">Đo từ bản chép của máy nên chỉ để so với chính bạn qua các buổi.</p></div>` : ''}
+      <p class="small muted">Bấm vào từng Part để xem lỗi phải sửa, câu nâng cấp và nhận xét từng câu trả lời.</p>
+      <div class="row" style="margin-top:12px">${p3}<a class="btn primary" href="${m.kind === 'mock' ? '#/ielts/speaking/thi-thu/lam' : '#/ielts/speaking/hang-ngay'}">${I('play')}Buổi mới</a><a class="btn ghost" href="#/ielts/speaking">${I('chevron-left')}Về Speaking</a></div>`);
+    view.onclick = e => {
+      const g = e.target.closest('[data-grade]');
+      if (g) { e.preventDefault(); g.disabled = true; ieGradeSeq([g.dataset.grade]); return; }
+      if (e.target.closest('[data-act="grade-all"]')) ieGradeSeq(waiting.map(p => p.id));
+    };
+  }
+  function ieSessListHtml(ie) {
+    const list = ie.sMocks.slice().sort((a, b) => b.t - a.t).slice(0, 12);
+    if (!list.length) return '<div class="empty small">Chưa có buổi nào.</div>';
+    return list.map(m => {
+      const r = C.ieltsSMockResult(ie, m);
+      return `<a class="list-row" href="#/ielts/speaking/buoi/${encodeURIComponent(m.id)}"><div class="title"><b>${esc(C.IELTS_S_SESSIONS[m.kind].label)}${m.topic ? ' · ' + esc(m.topic) : ''}</b><span>${fmtDate(m.t)} · ${r.total} phần</span></div>${r.band !== null ? ieBandBadge(r.band, C.IELTS_TARGET.speaking) : `<span class="badge soft">chấm ${r.graded}/${r.total}</span>`}<span class="chev">${I('chevron-right')}</span></a>`;
+    }).join('');
   }
   function ieCueHtml(cue) {
     return `<div class="ie-cue"><b>${esc(cue.title || '')}</b><div class="small muted">You should say:</div><ul>${(cue.points || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${cue.explain ? `<div>${esc(cue.explain)}</div>` : ''}</div>`;
@@ -2322,20 +3158,36 @@
       ieltsSpeakingSession({ part, source: 'book', topic, cue: null, questions: lines.slice(0, 6) });
     };
   }
-  // Buổi luyện: từng câu nghe câu hỏi → nói (ghi âm, có giới hạn giờ) → máy chép lại chạy nền; xong hết thì soát bản chữ rồi nộp chấm
+  // Buổi luyện: từng câu nghe câu hỏi → nói (ghi âm, có giới hạn giờ) → máy chép lại chạy nền; xong hết thì soát bản chữ rồi nộp chấm.
+  // Đợt 4a: một buổi có thể gồm nhiều Part liên tiếp (o.blocks): Nói hằng ngày (Part 1 + Part 2) và Giám khảo thử (Part 1–3).
+  // Mỗi Part nộp thành một bài Speaking riêng; buổi nhiều Part lưu thêm một bản ghi sMocks để xem kết quả chung.
+  const IE_EXAMINER = {
+    1: theme => "Good morning. In this first part, I'd like to ask you some questions about yourself." + (theme ? " Let's talk about " + theme + '.' : ''),
+    2: () => "Now, I'm going to give you a topic, and I'd like you to talk about it for one to two minutes. Before you talk, you'll have one minute to think about what you're going to say. You can make some notes if you wish.",
+    3: topic => "We've been talking about " + (topic || 'this topic') + ", and I'd like to discuss with you one or two more general questions related to this.",
+  };
   function ieltsSpeakingSession(o) {
-    const part = o.part;
-    const P = C.IELTS_S_PARTS[part];
-    const qs = o.questions;
-    const answers = qs.map(question => ({ question, seconds: 0, transcript: '', status: '', blob: null, url: '' }));
-    let i = 0, phase = 'ready', rec = null, endAt = 0, startAt = 0, notes = '', dead = false, tick = null;
+    const blocks = Array.isArray(o.blocks) && o.blocks.length
+      ? o.blocks
+      : [{ part: o.part, source: o.source, topic: o.topic, cue: o.cue || null, questions: o.questions, setId: o.setId || null }];
+    const multi = blocks.length > 1;
+    const kind = multi && C.IELTS_S_SESSIONS[o.kind] ? o.kind : null;
+    const answers = [];
+    blocks.forEach((b, bi) => b.questions.forEach(question => answers.push({ blk: bi, question, seconds: 0, transcript: '', status: '', blob: null, url: '' })));
+    let bi = 0, qi = 0, phase = multi ? 'intro' : 'ready', rec = null, endAt = 0, startAt = 0, notes = '', dead = false, tick = null;
     onCleanup(() => { dead = true; if (rec) { try { rec.close(); } catch (e) { /* bỏ qua */ } rec = null; } answers.forEach(a => { if (a.url) URL.revokeObjectURL(a.url); }); });
-    const limit = P.seconds;
+    const blk = () => blocks[bi];
+    const P = () => C.IELTS_S_PARTS[blk().part];
+    const cur = () => answers.filter(a => a.blk === bi)[qi];
+    const label = b => C.IELTS_S_PARTS[b.part].label;
     function headHtml() {
-      return head(esc(P.label + (o.topic ? ' · ' + o.topic : '')), part === 2 ? 'Đọc cue card, ghi chú 1 phút, rồi nói tới khi hết 2 phút (ít nhất 1 phút 30).' : 'Nghe câu hỏi rồi trả lời như với giám khảo. ' + (part === 1 ? 'Mỗi câu 2–4 câu nói, có lý do hoặc ví dụ.' : 'Mỗi câu nêu quan điểm, giải thích, ví dụ.'), 'IELTS Speaking');
+      const b = blk();
+      const part = b.part;
+      const title = kind ? C.IELTS_S_SESSIONS[kind].label + ' · ' + label(b) : esc(label(b) + (b.topic ? ' · ' + b.topic : ''));
+      const desc = part === 2 ? 'Đọc cue card, ghi chú 1 phút, rồi nói tới khi hết 2 phút (ít nhất 1 phút 30).' : 'Nghe câu hỏi rồi trả lời như với giám khảo. ' + (part === 1 ? 'Mỗi câu 2–4 câu nói, có lý do hoặc ví dụ.' : 'Mỗi câu nêu quan điểm, giải thích, ví dụ.');
+      return head(title, desc, 'IELTS Speaking' + (multi ? ' · phần ' + (bi + 1) + '/' + blocks.length : ''));
     }
-    function transcribe(idx) {
-      const a = answers[idx];
+    function transcribe(a) {
       a.status = 'cho';
       whisperTranscribe(a.blob, '').then(res => {
         if (dead) return;
@@ -2351,23 +3203,44 @@
       if (dead) { if (rec) rec.close(); return; }
       if (!rec) { toast('Không ghi âm được: gõ lời bạn nói ở bước soát lại.', 'bad'); }
       if (rec) rec.start();
-      phase = 'rec'; startAt = Date.now(); endAt = startAt + limit * 1000;
+      phase = 'rec'; startAt = Date.now(); endAt = startAt + P().seconds * 1000;
       render();
     }
+    function enterBlock(n) {
+      bi = n; qi = 0; notes = '';
+      phase = multi ? 'intro' : 'ready';
+      render();
+      if (phase === 'intro') speak(IE_EXAMINER[blk().part](blk().part === 1 ? (blk().theme || '') : (blk().topic || '')));
+      else if (blk().part !== 2) speak(cur().question);
+    }
     async function stopRec() {
-      const a = answers[i];
+      const a = cur();
       a.seconds = Math.max(1, Math.round((Date.now() - startAt) / 1000));
       if (rec) {
         const out = await rec.stop();
         if (dead) { if (out && out.url) URL.revokeObjectURL(out.url); return; }
-        if (out && out.blob && out.blob.size) { a.blob = out.blob; a.url = out.url; transcribe(i); }
+        if (out && out.blob && out.blob.size) { a.blob = out.blob; a.url = out.url; transcribe(a); }
       }
       if (dead) return;
-      if (i < qs.length - 1) { i++; phase = 'ready'; render(); if (part !== 2) speak(qs[i]); }
+      const nInBlk = blk().questions.length;
+      if (qi < nInBlk - 1) { qi++; phase = 'ready'; render(); if (blk().part !== 2) speak(cur().question); }
+      else if (bi < blocks.length - 1) enterBlock(bi + 1);
       else { phase = 'review'; if (rec) { rec.close(); rec = null; } renderReview(); }
     }
     function render() {
-      const qHtml = part === 2 ? ieCueHtml(o.cue || { title: qs[0], points: [] }) : `<div class="ie-q-big">${esc(qs[i])}</div>`;
+      const b = blk();
+      const part = b.part;
+      if (phase === 'intro') {
+        view.innerHTML = page(`${headHtml()}
+          <div class="card card-pad">
+            <span class="badge soft">${esc(label(b))}${b.topic && part !== 1 ? ' · ' + esc(b.topic) : part === 1 && b.theme ? ' · ' + esc(b.theme) : ''}</span>
+            <p class="ie-examiner">${esc(IE_EXAMINER[part](part === 1 ? (b.theme || '') : (b.topic || '')))}</p>
+            <div class="row ie-ctrl"><button class="btn" data-act="say-intro">${I('volume-2')}Nghe lại giám khảo</button><button class="btn primary" data-act="begin">${I('play')}Vào ${esc(label(b))}</button></div>
+          </div>`);
+        return;
+      }
+      const a = cur();
+      const qHtml = part === 2 ? ieCueHtml(b.cue || { title: b.questions[0], points: [] }) : `<div class="ie-q-big">${esc(a.question)}</div>`;
       let ctrl = '';
       if (phase === 'ready') {
         ctrl = part === 2
@@ -2380,7 +3253,7 @@
       }
       view.innerHTML = page(`${headHtml()}
         <div class="card card-pad">
-          <div class="row" style="justify-content:space-between"><span class="badge soft">${part === 2 ? 'Cue card' : 'Câu ' + (i + 1) + '/' + qs.length}</span>${o.redoOf ? '<span class="badge warn">Nói lại</span>' : ''}</div>
+          <div class="row" style="justify-content:space-between"><span class="badge soft">${part === 2 ? 'Cue card' : 'Câu ' + (qi + 1) + '/' + b.questions.length}</span>${o.redoOf ? '<span class="badge warn">Nói lại</span>' : ''}</div>
           ${qHtml}
           <div class="row ie-ctrl" style="margin-top:14px">${ctrl}</div>
         </div>`);
@@ -2410,48 +3283,70 @@
     function renderReview() {
       if (tick) { clearInterval(tick); tick = null; }
       const pending = answers.some(a => a.status === 'cho');
-      view.innerHTML = page(`${headHtml()}
-        <div class="card card-pad"><p class="small muted" style="margin-top:0">Nghe lại và sửa bản chữ nếu máy nghe sai (chỉ sửa chỗ nghe nhầm, đừng sửa lỗi của chính bạn). Bản ghi được gửi kèm để AI nghe giọng khi chấm.</p>
-        ${answers.map((a, idx) => `<div class="ie-ans-part"><b>${part === 2 ? 'Bài nói' : 'Câu ' + (idx + 1) + '. ' + esc(a.question)}</b> <span class="small muted">${a.seconds} giây</span>
+      const ansHtml = (a, idx) => {
+        const part = blocks[a.blk].part;
+        const nth = answers.filter(x => x.blk === a.blk).indexOf(a);
+        return `<div class="ie-ans-part"><b>${part === 2 ? 'Bài nói' : 'Câu ' + (nth + 1) + '. ' + esc(a.question)}</b> <span class="small muted">${a.seconds} giây</span>
           ${a.url ? `<audio controls src="${a.url}"></audio>` : ''}
           ${a.status === 'cho' ? `<div class="small muted"><span class="spinner sm"></span> Máy đang nghe lại bản ghi…</div>` : a.status === 'loi' ? `<div class="small bad">${esc(a.err || 'Không nghe được bản ghi')}: gõ lại lời bạn nói.</div>` : ''}
-          <textarea class="input" rows="${part === 2 ? 7 : 3}" data-tr="${idx}" ${a.status === 'cho' ? 'disabled' : ''}>${esc(a.transcript)}</textarea></div>`).join('')}
+          <textarea class="input" rows="${part === 2 ? 7 : 3}" data-tr="${idx}" ${a.status === 'cho' ? 'disabled' : ''}>${esc(a.transcript)}</textarea></div>`;
+      };
+      view.innerHTML = page(`${headHtml()}
+        <div class="card card-pad"><p class="small muted" style="margin-top:0">Nghe lại và sửa bản chữ nếu máy nghe sai (chỉ sửa chỗ nghe nhầm, đừng sửa lỗi của chính bạn). Bản ghi được gửi kèm để AI nghe giọng khi chấm.${multi ? ' Mỗi Part được chấm thành một bài riêng.' : ''}</p>
+        ${blocks.map((b, n) => `${multi ? `<div class="res-title" style="margin-top:${n ? 18 : 4}px">${esc(label(b))}${b.topic && b.part !== 1 ? ' · ' + esc(b.topic) : ''}</div>` : ''}${answers.map((a, idx) => (a.blk === n ? ansHtml(a, idx) : '')).join('')}`).join('')}
         <div class="row" style="margin-top:12px"><button class="btn primary" data-act="submit" ${pending ? 'disabled' : ''}>${I('send')}Nộp để AI chấm</button><button class="btn ghost" data-act="again">${I('rotate-ccw')}Nói lại từ đầu</button></div></div>`);
+    }
+    async function submit(b) {
+      const empty = blocks.map((x, n) => answers.filter(a => a.blk === n).every(a => !a.transcript.trim()));
+      if (empty.every(Boolean)) return toast('Chưa có lời nói nào để chấm', 'bad');
+      if (empty.some(Boolean)) return toast(label(blocks[empty.indexOf(true)]) + ' chưa có lời nói nào: gõ lại ý bạn đã nói', 'bad');
+      b.disabled = true;
+      const sessId = kind ? uid() : null;
+      const atts = blocks.map((x, n) => {
+        const mine = answers.filter(a => a.blk === n);
+        return {
+          att: {
+            id: uid(), t: Date.now() + n, part: x.part, source: x.source, topic: x.topic || '', cue: x.cue || null, setId: x.setId || null, redoOf: multi ? null : (o.redoOf || null),
+            parts: mine.map(a => ({ question: a.question, transcript: a.transcript.trim(), seconds: a.seconds, speech: a.speech || null, asr: a.asr || '' })),
+            rec: mine.map(() => false),
+            sess: sessId,
+          },
+          blobs: mine.map(a => a.blob),
+        };
+      });
+      atts.forEach(({ att }) => { S.ielts = C.ieltsWSAdd(S.ielts, 'speaking', att); });
+      if (kind) S.ielts = C.ieltsSMockAdd(S.ielts, { id: sessId, kind, setId: blocks[0].setId || null, topic: blocks[blocks.length - 1].topic || '', ids: atts.map(x => x.att.id) });
+      save(true);
+      gain(atts.reduce((t, x) => t + (x.att.part === 2 ? 35 : 30), 0) + (kind === 'mock' ? 20 : 0), kind ? C.IELTS_S_SESSIONS[kind].label : 'luyện IELTS Speaking ' + label(blocks[0]));
+      progress('ielts_s', atts.length);
+      progress('ielts_diag_s', 1);
+      if (!multi && o.redoOf) progress('on_tap', 1);
+      b.innerHTML = '<span class="spinner sm"></span> Đang gửi bản ghi…';
+      for (const x of atts) {
+        const flags = await ieltsUploadRec(x.att.id, x.blobs);
+        S.ielts = C.ieltsWSUpdate(S.ielts, 'speaking', x.att.id, { rec: flags });
+      }
+      save(true);
+      atts.forEach(x => IE_S_QUEUE.add(x.att.id));
+      if (!dead) location.hash = kind ? '#/ielts/speaking/buoi/' + encodeURIComponent(sessId) : '#/ielts/speaking/bai/' + atts[0].att.id;
+      // Chấm lần lượt từng Part (mỗi lượt AI nghe giọng mất 30–90 giây)
+      ieGradeSeq(atts.map(x => x.att.id));
     }
     view.oninput = e => { const t = e.target.closest('[data-tr]'); if (t) answers[Number(t.dataset.tr)].transcript = t.value; };
     view.onclick = async e => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
-      if (act === 'say') speak(qs[i]);
+      if (act === 'say') speak(cur().question);
+      if (act === 'say-intro') speak(IE_EXAMINER[blk().part](blk().part === 1 ? (blk().theme || '') : (blk().topic || '')));
+      if (act === 'begin') { phase = 'ready'; render(); if (blk().part !== 2) speak(cur().question); }
       if (act === 'prep') { phase = 'prep'; render(); }
       if (act === 'go') { const n = $('#ieNotes'); if (n) notes = n.value; b.disabled = true; await startRec(); }
       if (act === 'stop' && phase === 'rec') { phase = 'stopping'; b.disabled = true; await stopRec(); }
       if (act === 'again' && confirm('Bỏ các bản ghi vừa rồi và nói lại?')) { route(); }
-      if (act === 'submit') {
-        if (answers.every(a => !a.transcript.trim())) return toast('Chưa có lời nói nào để chấm', 'bad');
-        b.disabled = true;
-        const att = {
-          id: uid(), t: Date.now(), part, source: o.source, topic: o.topic || '', cue: o.cue || null, setId: o.setId || null, redoOf: o.redoOf || null,
-          parts: answers.map(a => ({ question: a.question, transcript: a.transcript.trim(), seconds: a.seconds, speech: a.speech || null, asr: a.asr || '' })),
-          rec: answers.map(() => false),
-        };
-        S.ielts = C.ieltsWSAdd(S.ielts, 'speaking', att);
-        save(true);
-        gain(part === 2 ? 35 : 30, 'luyện IELTS Speaking ' + P.label);
-        progress('ielts_s', 1);
-        progress('ielts_diag_s', 1);
-        if (att.redoOf) progress('on_tap', 1);
-        b.innerHTML = '<span class="spinner sm"></span> Đang gửi bản ghi…';
-        const flags = await ieltsUploadRec(att.id, answers.map(a => a.blob));
-        S.ielts = C.ieltsWSUpdate(S.ielts, 'speaking', att.id, { rec: flags });
-        save(true);
-        if (!dead) location.hash = '#/ielts/speaking/bai/' + att.id;
-        ieltsGrade('speaking', att.id);
-      }
+      if (act === 'submit') await submit(b);
     };
-    render();
-    if (part !== 2) speak(qs[0]);
+    enterBlock(0);
   }
   async function ieltsUploadRec(attemptId, blobs) {
     const flags = [];
@@ -4609,6 +5504,8 @@
       if (w) return w.href;
       const cs = C.ieltsSentReviewList(S.ielts, k)[0];
       if (cs) return cs.href;
+      if (C.ieltsNgheReviewList(S.ielts, k).length) return '#/ielts/nghe-chep/on';
+      if (C.ieltsPronReviewList(S.ielts, null, k).length) return '#/ielts/phat-am/on';
     }
     if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
       const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
@@ -4759,7 +5656,7 @@
       </div>`;
     }
 
-    if (section === 'ielts_w' || section === 'ielts_s' || section === 'ielts_sent') {
+    if (section === 'ielts_w' || section === 'ielts_s' || section === 'ielts_sent' || section === 'ielts_nghe') {
       const step = steps.find(q => q.kind === section);
       if (!step) return '';
       const liveDetail = C.planStepDetail(step, k, buildPlanCtx(k));
@@ -4768,9 +5665,9 @@
         <div class="today-here-body">
           <div class="today-here-eyebrow">${done ? I('circle-check-big') : I('target')}<span>Hôm nay ở đây</span><span class="badge ${done ? 'ok' : 'soft'}">${step.progress || 0}/${step.target} ${esc(step.unit || 'bài')}</span></div>
           <b>${done ? 'Đã xong phần hôm nay' : esc(step.label)}</b>
-          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + ({ ielts_w: 'Writing', ielts_s: 'Speaking', ielts_sent: 'viết câu' }[section]) + ' hôm nay. Làm thêm vẫn được cộng XP.' : liveDetail)}</div>
+          <div class="small muted">${esc(done ? 'Đã hoàn thành chỉ tiêu ' + ({ ielts_w: 'Writing', ielts_s: 'Speaking', ielts_sent: 'viết câu', ielts_nghe: 'nghe chép, nhại theo' }[section]) + ' hôm nay. Làm thêm vẫn được cộng XP.' : liveDetail)}</div>
         </div>
-        ${section === 'ielts_sent' ? '' : `<div class="row today-here-acts">
+        ${section === 'ielts_sent' || section === 'ielts_nghe' ? '' : `<div class="row today-here-acts">
           <a class="btn sm primary" href="${esc(step.href)}">${I('play')}${done ? 'Làm thêm' : 'Làm ngay'}</a>
         </div>`}
       </div>`;

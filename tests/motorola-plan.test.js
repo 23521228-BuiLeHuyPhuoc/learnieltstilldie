@@ -513,7 +513,7 @@ t('giai đoạn tập trung: bước phỏng vấn đứng đầu, tạm ngưng 
   ['new', 'grammar', 'kotlin', 'job-iv', 'job-dsa'].forEach(x => assert.ok(!ids.includes(x), 'không được có bước ' + x));
   assert.ok(ids.includes('thesis'));
   assert.ok(d1.find(s => s.id === 'thesis').target <= 2);
-  assert.deepStrictEqual(d1.filter(s => s.kind.startsWith('ielts')).map(s => s.kind), ['ielts', 'ielts_sent', 'ielts_w', 'ielts_s']);
+  assert.deepStrictEqual(d1.filter(s => s.kind.startsWith('ielts')).map(s => s.kind), ['ielts', 'ielts_sent', 'ielts_w', 'ielts_s', 'ielts_nghe']);
   const d2 = C.dailyPlan('2026-12-05', ctx);
   assert.ok(d2.some(s => s.kind === 'ielts_s'));
   // Tắt track phỏng vấn theo kế hoạch -> không tập trung, kế hoạch như cũ

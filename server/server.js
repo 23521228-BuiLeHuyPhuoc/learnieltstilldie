@@ -1299,11 +1299,12 @@ async function api(req, res, pathname, query) {
     return send(res, 200, { ok: engine === 'gemini' || w.ok, engine, error: engine === 'gemini' ? '' : w.error, model: engine === 'gemini' ? settings.modelFast : w.modelName, whisperOk: w.ok });
   }
   if (pathname === '/api/speech/transcribe' && m === 'POST') {
-    // Thân: { wav: base64 của WAV 16 kHz mono 16-bit }. Trả { ok, engine, text, words, metrics, seconds, ms, fallback? }.
+    // Thân: { wav: base64 của WAV 16 kHz mono 16-bit, engine?: 'whisper' }. Trả { ok, engine, text, words, metrics, seconds, ms, fallback? }.
+    // engine 'whisper' (Đợt 4b: chia câu bài nghe, so lời nhại) bắt buộc dùng Whisper vì cần mốc thời gian từng từ.
     let b;
     try { b = await readBody(req, 12e6); } catch (e) { return send(res, 413, { ok: false, error: e.message }); }
     const buf = Buffer.from(String(b.wav || ''), 'base64');
-    const engine = NgheGemini.pickEngine(settings, Boolean(settings.agyPath && fs.existsSync(settings.agyPath)));
+    const engine = b.engine === 'whisper' ? 'whisper' : NgheGemini.pickEngine(settings, Boolean(settings.agyPath && fs.existsSync(settings.agyPath)));
     try { return send(res, 200, await NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, model: settings.modelFast, settings })); }
     catch (e) { return send(res, 500, { ok: false, error: e.message }); }
   }

@@ -96,7 +96,7 @@ t('ieltsTestId: bỏ dấu, gộp ký tự lạ, tách theo kỹ năng', () => {
 });
 
 t('normalizeIelts: dữ liệu hỏng thành khung rỗng, bỏ lượt lỗi, giữ lượt đang làm hợp lệ', () => {
-  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null, writing: [], speaking: [], wsReview: {}, wDraft: null, sSet: null, library: {}, readStrategies: {}, sentences: [], sentReview: {}, errPractice: {} });
+  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null, writing: [], speaking: [], wsReview: {}, wDraft: null, sSet: null, library: {}, readStrategies: {}, sentences: [], sentReview: {}, errPractice: {}, sMocks: [], nghe: {}, ngheReview: {}, ngheLog: [], pronReview: {} });
   const n = C.normalizeIelts({ tests: [], attempts: [null, { id: 'a', skill: 'reading' }, { id: 'b', skill: 'writing' }], review: 'x', active: { skill: 'listening', answers: 3 } });
   assert.deepStrictEqual(n.tests, {});
   assert.deepStrictEqual(n.attempts.map(a => a.id), ['a']);
@@ -325,7 +325,7 @@ t('Kế hoạch ngày có bước IELTS Writing và Speaking; Ôn tập đếm c
   assert.ok(w && s);
   assert.strictEqual(w.href, '#/ielts/writing/tiep-theo');
   assert.strictEqual(w.minutes, 50);
-  assert.strictEqual(s.href, '#/ielts/speaking/tiep-theo');
+  assert.strictEqual(s.href, '#/ielts/speaking/hang-ngay');
   assert.ok(!plan.some(q => q.id === 'speaking' || q.id === 'writing'), 'không còn bước TOEIC');
   let ie = C.ieltsWSAdd(null, 'speaking', { id: 's1', t: 1, part: 2 });
   ie = C.ieltsWSSetResult(ie, 'speaking', 's1', { band: 5 }, '2026-12-16');
