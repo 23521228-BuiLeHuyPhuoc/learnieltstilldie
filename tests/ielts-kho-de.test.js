@@ -287,4 +287,72 @@ t('de.json: đề sách ngoài bộ Cambridge vào kho luyện sau Cambridge 10�
   assert.deepStrictEqual(mine.library[r6.id].secPages, [253, 0, 256]);
 });
 
+t('de.json: đề Writing/Speaking của sách ngoài bộ Cambridge xếp sau Cambridge 10–14, trước đề giữ cho thi thử', () => {
+  const books = [
+    { name: 'Cambridge 14 Academic', pdfs: [{ rel: 'Cambridge 14 Academic/Test 1 - Writing va Speaking.pdf' }], audios: [] },
+    { name: 'Cambridge 18 Academic', pdfs: [{ rel: 'Cambridge 18 Academic/Test 1 - Writing va Speaking.pdf' }], audios: [] },
+    { name: 'Sach', pdfs: [{ rel: 'Sach/og.pdf' }], audios: [], manifest: { ws: [
+      { ref: 'og-t1', name: 'Official Guide Test 1', book: 'The Official Cambridge Guide to IELTS', testNum: 1, pdf: 'Sach/og.pdf', page: 172, samplePdf: 'Sach/og.pdf', samplePage: 385 },
+      { ref: 'cam9-t1', name: 'X', pdf: 'Sach/og.pdf' },
+      { ref: 'og-t1', name: 'Official Guide Test 1 bản 2', pdf: 'Sach/og.pdf' },
+      { ref: 'og-t2', name: 'Official Guide Test 2', pdf: 'Sach/khong-co.pdf' },
+    ] } },
+  ];
+  const m = C.ieltsManifestTests(books);
+  assert.strictEqual(m.ws.length, 1);
+  assert.strictEqual(m.errors.length, 3, m.errors.join('\n'));
+  let ie = C.normalizeIelts({});
+  ie = C.ieltsSaveLibraryItem(ie, 'reading:a', { skill: 'reading', name: 'Cambridge 14 Test 1', book: 'Cambridge 14 Academic', testNum: 1, pdf: 'x.pdf', wsPdf: 'Cambridge 14 Academic/Test 1 - Writing va Speaking.pdf' });
+  ie = C.ieltsSaveLibraryItem(ie, 'reading:b', { skill: 'reading', name: 'Cambridge 18 Test 1', book: 'Cambridge 18 Academic', testNum: 1, pdf: 'y.pdf', wsPdf: 'Cambridge 18 Academic/Test 1 - Writing va Speaking.pdf' });
+  const L = C.ieltsBookWSList(ie, 'writing', books);
+  assert.deepStrictEqual(L.map(x => x.ref), ['cam14-t1', 'og-t1', 'cam18-t1']);
+  assert.strictEqual(L[1].wsPage, 172);
+  assert.strictEqual(L[1].samplePage, 385);
+  assert.strictEqual(L[1].reserved, false);
+  assert.strictEqual(C.ieltsBookWSNext(ie, 'speaking', 1, books).ref, 'cam14-t1');
+  // Không truyền lần quét thì như cũ
+  assert.deepStrictEqual(C.ieltsBookWSList(ie, 'writing').map(x => x.ref), ['cam14-t1', 'cam18-t1']);
+  // Đã viết Task 2 đề og-t1 thì đề kế tiếp Task 2 bỏ qua nó
+  ie = Object.assign({}, ie, { writing: [{ id: 'w1', t: 1, task: 2, bookRef: 'cam14-t1' }, { id: 'w2', t: 2, task: 2, bookRef: 'og-t1' }] });
+  assert.strictEqual(C.ieltsBookWSNext(ie, 'writing', 2, books), null);
+});
+
+t('Lưu ý đáp án trong file ghi chú nguồn: đúng Test, đúng kỹ năng', () => {
+  const note = 'Test 3 • Đáp án Listening trang 5, Reading trang 6.\nLưu ý đáp án Test 3 Reading: bản gõ ghi "28, A 28, C", thiếu câu 27.\nLuu y dap an Test 1 Listening: câu 5 in mờ.';
+  assert.deepStrictEqual(C.ieltsKeyNotes(note, 3, 'reading'), ['bản gõ ghi "28, A 28, C", thiếu câu 27.']);
+  assert.deepStrictEqual(C.ieltsKeyNotes(note, 3, 'listening'), []);
+  assert.deepStrictEqual(C.ieltsKeyNotes(note, 1, 'listening'), ['câu 5 in mờ.']);
+  assert.deepStrictEqual(C.ieltsKeyNotes('', 1, 'reading'), []);
+  // Dòng trang đáp án vẫn đọc như cũ
+  assert.deepStrictEqual(C.ieltsKeyPages(note)[3], { listening: 5, reading: 6 });
+});
+
+t('Bài mẫu trùng từng byte (Cambridge English và IDP) chỉ đưa một lần, đánh dấu đã làm dùng chung', () => {
+  const books = [{ name: 'Tai lieu chinh chu', pdfs: [
+    { rel: 'Tai lieu chinh chu/Cambridge/Academic Reading/115015_Academic_Reading_sample_task_-_Matching_features.pdf', fp: 'aa' },
+    { rel: 'Tai lieu chinh chu/IDP/Reading/07 ac reading matching features.pdf', fp: 'aa' },
+  ], audios: [
+    { rel: 'Tai lieu chinh chu/Cambridge/Listening/113200_Sample_Task_Type_1_Recording.mp3', fp: 'bb' },
+    { rel: 'Tai lieu chinh chu/IDP/Listening/10 Audio - Free practice test - Listening - Form completion.mp3', fp: 'bb' },
+  ] }];
+  const o = C.ieltsOfficialSamples(books);
+  assert.strictEqual(o.strategy['r-match-features'].length, 1);
+  const keep = o.strategy['r-match-features'][0];
+  assert.strictEqual(keep.src, 'Cambridge English');
+  assert.deepStrictEqual(keep.dupSrc, ['IDP']);
+  // Audio: giữ bản khớp đúng dạng (Form completion của IDP), bỏ bản ở bài tổng quan
+  assert.ok(!o.strategy['l-tong-quan']);
+  assert.strictEqual(o.strategy['l-form'][0].src, 'IDP');
+  assert.strictEqual(C.ieltsOfficialAudioSid(o, books[0].audios[0].rel), 'l-form');
+  // Đánh dấu ở bản IDP (cũ) vẫn tính là đã làm; bấm lại thì bỏ cả hai
+  let ie = C.normalizeIelts({ offDone: { [books[0].pdfs[1].rel]: '2026-12-18' } });
+  assert.deepStrictEqual(C.ieltsOfficialProgress(ie, o.strategy['r-match-features']), { total: 1, done: 1 });
+  ie = C.ieltsToggleOfficialDone(ie, keep.rel, '2026-12-19', keep.dupRels);
+  assert.deepStrictEqual(ie.offDone, {});
+  ie = C.ieltsToggleOfficialDone(ie, keep.rel, '2026-12-19', keep.dupRels);
+  assert.deepStrictEqual(ie.offDone, { [keep.rel]: '2026-12-19' });
+  // Danh sách nghe: bản gặp sau là bản trùng
+  assert.deepStrictEqual([...C.ieltsDupRels(books)], [books[0].pdfs[1].rel, books[0].audios[1].rel]);
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

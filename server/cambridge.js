@@ -4,6 +4,7 @@
 'use strict';
 
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const Core = require('../js/core.js');
 
@@ -110,6 +111,47 @@ function parseRangeHeader(header, fileSize) {
   return { start, end };
 }
 
+// Đợt 7: file giống nhau từng byte (cùng bài mẫu đăng ở cả Cambridge English lẫn IDP) mang cùng "fp", để web chỉ đưa một lần.
+// Chỉ băm các file trùng kích thước, nhớ theo đường dẫn + kích thước + giờ sửa nên lần quét sau không đọc lại.
+const FP_CACHE = new Map();
+const FP_FULL_MAX = 16 * 1048576;
+function fileFingerprint(full, size, mtime) {
+  const k = full + '|' + size + '|' + mtime;
+  if (FP_CACHE.has(k)) return FP_CACHE.get(k);
+  let fp = '';
+  try {
+    const h = crypto.createHash('sha1');
+    if (size <= FP_FULL_MAX) h.update(fs.readFileSync(full));
+    else {
+      const fd = fs.openSync(full, 'r');
+      try {
+        const n = 1048576, buf = Buffer.alloc(n);
+        fs.readSync(fd, buf, 0, n, 0); h.update(buf);
+        fs.readSync(fd, buf, 0, n, size - n); h.update(buf);
+      } finally { fs.closeSync(fd); }
+      h.update(String(size));
+    }
+    fp = h.digest('hex').slice(0, 16);
+  } catch (e) { fp = ''; }
+  if (FP_CACHE.size > 5000) FP_CACHE.clear();
+  FP_CACHE.set(k, fp);
+  return fp;
+}
+function markDuplicates(fileStat) {
+  const bySize = new Map();
+  fileStat.forEach((st, item) => {
+    if (!(item.size > 0)) return;
+    const list = bySize.get(item.size) || [];
+    list.push(item);
+    bySize.set(item.size, list);
+  });
+  bySize.forEach(list => {
+    if (list.length < 2) return;
+    const fps = list.map(item => { const st = fileStat.get(item); return fileFingerprint(st.full, item.size, st.mtime); });
+    list.forEach((item, i) => { if (fps[i] && fps.filter(x => x === fps[i]).length > 1) item.fp = fps[i]; });
+  });
+}
+
 // Quét thư mục đề Cambridge thành danh sách sách (mỗi thư mục con cấp 1 là 1 cuốn; file đặt ở gốc vào "Thư mục gốc").
 function scanLibrary(rootDir) {
   const dir = String(rootDir || '').trim();
@@ -123,6 +165,7 @@ function scanLibrary(rootDir) {
   }
 
   const bookMap = new Map();
+  const fileStat = new Map();
   let totalFiles = 0;
   const getBook = name => {
     let b = bookMap.get(name);
@@ -172,6 +215,7 @@ function scanLibrary(rootDir) {
         const bookName = nextSegs.length > 1 ? nextSegs[0] : 'Thư mục gốc';
         const book = getBook(bookName);
         const item = { rel: nextSegs.join('/'), name, size: st.size };
+        fileStat.set(item, { full: real, mtime: st.mtimeMs });
         if (PDF_EXTS.has(ext)) book.pdfs.push(item);
         else if (AUDIO_EXTS.has(ext)) book.audios.push(item);
       }
@@ -179,6 +223,7 @@ function scanLibrary(rootDir) {
   }
 
   walk(realRoot, [], 0);
+  markDuplicates(fileStat);
   const books = Array.from(bookMap.values())
     .sort((a, b) => (a.name === 'Thư mục gốc' ? 1 : b.name === 'Thư mục gốc' ? -1 : naturalCompare(a.name, b.name)))
     .map(b => {

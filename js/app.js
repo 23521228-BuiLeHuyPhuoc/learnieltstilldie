@@ -1672,7 +1672,7 @@
     if (redoId) {
       const root = C.ieltsWSFind(ie, 'writing', redoId);
       if (!root) return viewIeltsWriting();
-      S.ielts.wDraft = { task: root.task, type: root.type, source: root.source, topic: root.topic, prompt: root.prompt, charts: root.charts || [], dataNote: root.dataNote || '', redoOf: root.redoOf || root.id, answer: '', startedAt: 0, bookRef: root.bookRef || '', bookPdf: root.bookPdf || '', samplePdf: root.samplePdf || '' };
+      S.ielts.wDraft = { task: root.task, type: root.type, source: root.source, topic: root.topic, prompt: root.prompt, charts: root.charts || [], dataNote: root.dataNote || '', redoOf: root.redoOf || root.id, answer: '', startedAt: 0, bookRef: root.bookRef || '', bookPdf: root.bookPdf || '', bookPage: root.bookPage || 0, samplePdf: root.samplePdf || '', samplePage: root.samplePage || 0 };
       save();
       return ieltsWritingEditor();
     }
@@ -1705,8 +1705,9 @@
     let cache = {};
     try { cache = (await api('/ielts/book-read?kind=ws')).cache || {}; } catch (e) { cache = {}; }
     if (location.hash !== myHash) return;
-    const list = C.ieltsBookWSList(ieltsState(), 'writing');
-    const next = C.ieltsBookWSNext(ieltsState(), 'writing', task);
+    const scanBooks = (IE_SCAN && IE_SCAN.books) || null;
+    const list = C.ieltsBookWSList(ieltsState(), 'writing', scanBooks);
+    const next = C.ieltsBookWSNext(ieltsState(), 'writing', task, scanBooks);
     const types = C.IELTS_W_TASKS[task].types;
     const wantType = type || '';
     const typeOf = x => (cache[x.ref] && cache[x.ref][task === 1 ? 'w1' : 'w2'] && cache[x.ref][task === 1 ? 'w1' : 'w2'].type) || '';
@@ -1725,14 +1726,14 @@
       ['Đã viết Task ' + task, list.filter(x => x.done[task])],
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, Reading cùng Test chưa làm)', list.filter(x => x.reserved && !x.done[task])],
     ].filter(g => g[1].length);
-    view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách Cambridge', 'Đề thật của Cambridge, chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
+    view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer), chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
       ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(pickNext.name)} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách mở được ngay cạnh khung viết.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
         : list.length ? `<div class="banner">${I('check')}<span>${wantType ? 'Không còn đề dạng này chưa viết trong các đề đã đọc. Bỏ lọc dạng để xem hết.' : 'Đã viết hết Task ' + task + ' trong sách luyện.'}</span></div>` : ''}
       <div data-wb-msg></div>
       ${list.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0"><span class="small muted">Lọc dạng:</span><a class="chip${wantType ? '' : ' active'}" href="#/ielts/writing/lam?task=${task}&nguon=sach">Tất cả</a>${types.map(t => `<a class="chip${wantType === t.id ? ' active' : ''}" href="#/ielts/writing/lam?task=${task}&type=${t.id}&nguon=sach">${esc(t.label)}</a>`).join('')}</div>
         ${groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa viết' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} đề</span></summary>${g[1].map(row).join('')}</details>`).join('')}`
         : `<div class="banner">${I('file-text')}<span>Chưa thấy file "Test N - Writing va Speaking.pdf" nào trong Thư viện.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`}
-      <details class="card card-pad" style="margin-top:12px"><summary><b>Chép tay đề từ sách khác</b> <span class="small muted">(sách giấy, Official Guide, Trainer…)</span></summary>
+      <details class="card card-pad" style="margin-top:12px"><summary><b>Chép tay đề từ sách khác</b> <span class="small muted">(sách giấy, sách chưa khai trong de.json)</span></summary>
         <label class="small" style="display:block;margin-top:10px">Dạng đề <select class="input" id="ieType">${types.map(t => `<option value="${t.id}" ${t.id === type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
         <label class="small" style="display:block;margin-top:10px">Tên đề (để tìm lại) <input class="input" id="ieTopic" placeholder="Ví dụ: IELTS Trainer 2 Test 3"></label>
         <label class="small" style="display:block;margin-top:10px">Đề bài <textarea class="input" id="iePrompt" rows="5" placeholder="${task === 1 ? 'The chart below shows ... Summarise the information by selecting and reporting the main features, and make comparisons where relevant.' : 'Some people believe ... To what extent do you agree or disagree?'}"></textarea></label>
@@ -1751,11 +1752,11 @@
         if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc đề ${esc(x.name)} từ bản scan (khoảng 20–40 giây)…</span></div>`;
         view.querySelectorAll('[data-wb]').forEach(b => { b.disabled = true; });
         try {
-          const r = await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, name: x.name });
+          const r = await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, name: x.name });
           item = r.item;
         } catch (err) {
           if (location.hash !== myHash) return;
-          if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được đề: ${esc(err.message)}. Thử lại, hoặc mở PDF và chép tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
+          if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được đề: ${esc(err.message)}. Thử lại, hoặc mở PDF và chép tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf, x.wsPage || 1))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
           view.querySelectorAll('[data-wb]').forEach(b => { b.disabled = false; });
           return;
         }
@@ -1763,7 +1764,7 @@
       if (location.hash !== myHash) return;
       const w = task === 1 ? item.w1 : item.w2;
       const dataNote = task === 1 ? [w.visual, w.data].filter(Boolean).join(': ') : '';
-      S.ielts.wDraft = { task, type: w.type || type || '', source: 'book', topic: x.name, prompt: w.prompt, charts: [], dataNote, redoOf: null, answer: '', startedAt: 0, bookRef: ref, bookPdf: x.wsPdf, samplePdf: x.samplePdf || '' };
+      S.ielts.wDraft = { task, type: w.type || type || '', source: 'book', topic: x.name, prompt: w.prompt, charts: [], dataNote, redoOf: null, answer: '', startedAt: 0, bookRef: ref, bookPdf: x.wsPdf, bookPage: x.wsPage || 0, samplePdf: x.samplePdf || '', samplePage: x.samplePage || 0 };
       save(true);
       location.hash = '#/ielts/writing/lam';
     }
@@ -1795,7 +1796,7 @@
       view.innerHTML = page(`${head(esc(C.ieltsWSLabel('writing', d)), d.redoOf ? 'Viết lại đề cũ: xem lỗi lần trước bên dưới, rồi viết bài mới (không chép bài cũ).' : 'Đọc đề, lập dàn ý vài phút rồi viết. Hết giờ đồng hồ chuyển đỏ nhưng bạn vẫn viết tiếp được.', 'IELTS Writing')}
         <div class="write-layout">
           <div class="card card-pad task-box">${ieltsWPromptHtml(d)}
-            ${d.bookPdf ? `<div style="margin-top:10px">${iePdfToggleHtml('ieWBook', d.task === 1 ? 'Xem hình trong sách' : 'Xem đề trong sách', d.bookPdf, 0, 480)}</div>` : ''}
+            ${d.bookPdf ? `<div style="margin-top:10px">${iePdfToggleHtml('ieWBook', d.task === 1 ? 'Xem hình trong sách' : 'Xem đề trong sách', d.bookPdf, d.bookPage || 0, 480)}</div>` : ''}
             <p class="small" style="margin-top:12px"><a href="#/ielts/writing/bai-hoc/${lessonId}" target="_blank" rel="noopener">${I('book-open')} Mở bài học dạng này (tab mới)</a></p>
             ${lastTry && lastTry.result ? `<details class="ie-last"><summary>Lỗi lần trước (band ${ieBand(lastTry.result.band)})</summary><ul class="ie-ul">${(lastTry.result.issues || []).slice(0, 8).map(x => `<li><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b></li>`).join('')}${(lastTry.result.tips_vi || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
           </div>
@@ -1841,7 +1842,7 @@
         if (!wc.ok && !confirm('Bài mới ' + wc.words + ' chữ, thiếu ' + wc.short + ' chữ so với tối thiểu ' + wc.min + '. Thiếu chữ sẽ bị trừ Task Achievement/Response. Vẫn nộp?')) return;
         const now = Date.now();
         const att = { id: uid(), t: now, task: d.task, type: d.type, source: d.source, topic: d.topic, prompt: d.prompt, charts: d.charts || [], dataNote: d.dataNote || '', answer: d.answer, seconds: Math.max(1, Math.round((now - d.startedAt) / 1000)), redoOf: d.redoOf || null };
-        if (d.bookRef) Object.assign(att, { bookRef: d.bookRef, bookPdf: d.bookPdf || '', samplePdf: d.samplePdf || '' });
+        if (d.bookRef) Object.assign(att, { bookRef: d.bookRef, bookPdf: d.bookPdf || '', bookPage: d.bookPage || 0, samplePdf: d.samplePdf || '', samplePage: d.samplePage || 0 });
         S.ielts = C.ieltsWSAdd(S.ielts, 'writing', att);
         S.ielts.wDraft = null;
         save(true);
@@ -1908,7 +1909,7 @@
     const sec = (title, inner) => `<div class="card card-pad res-sec"><div class="res-title">${title}</div>${inner}</div>`;
     let mine;
     if (skill === 'writing') {
-      mine = `<details class="card card-pad res-sec" ${r ? '' : 'open'}><summary><b>Đề bài và bài của bạn</b> <span class="small muted">· ${fmtDate(a.t)} · ${C.countWords(a.answer)} chữ · ${Math.max(1, Math.round((a.seconds || 0) / 60))} phút</span></summary>${ieltsWPromptHtml(a)}${a.bookPdf || a.samplePdf ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${a.bookPdf ? `<a class="btn sm ghost" href="${esc(ieltsFileUrl(a.bookPdf))}" target="_blank" rel="noopener">${I('file-text')}Đề trong sách</a>` : ''}${a.samplePdf ? `<a class="btn sm ghost" href="${esc(ieltsFileUrl(a.samplePdf))}" target="_blank" rel="noopener" title="Bài mẫu in cuối sách Cambridge, kèm nhận xét giám khảo. Đọc sau khi đã xem nhận xét của bài bạn.">${I('book-open')}Bài mẫu Cambridge của đề này</a>` : ''}</div>` : ''}<div class="answer-box" style="margin-top:12px">${nl2br(a.answer)}</div></details>`;
+      mine = `<details class="card card-pad res-sec" ${r ? '' : 'open'}><summary><b>Đề bài và bài của bạn</b> <span class="small muted">· ${fmtDate(a.t)} · ${C.countWords(a.answer)} chữ · ${Math.max(1, Math.round((a.seconds || 0) / 60))} phút</span></summary>${ieltsWPromptHtml(a)}${a.bookPdf || a.samplePdf ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${a.bookPdf ? `<a class="btn sm ghost" href="${esc(ieltsFileUrl(a.bookPdf, a.bookPage || 1))}" target="_blank" rel="noopener">${I('file-text')}Đề trong sách</a>` : ''}${a.samplePdf ? `<a class="btn sm ghost" href="${esc(ieltsFileUrl(a.samplePdf, a.samplePage || 1))}" target="_blank" rel="noopener" title="Bài mẫu in trong sách (bộ Cambridge có kèm nhận xét giám khảo). Đọc sau khi đã xem nhận xét của bài bạn.">${I('book-open')}${/^cam\d/.test(a.bookRef || '') ? 'Bài mẫu Cambridge của đề này' : 'Bài mẫu trong sách của đề này'}</a>` : ''}</div>` : ''}<div class="answer-box" style="margin-top:12px">${nl2br(a.answer)}</div></details>`;
     } else {
       mine = `<div class="card card-pad res-sec"><div class="res-title">${a.part === 2 ? 'Cue card và bài nói' : 'Câu hỏi và câu trả lời'} <span class="small muted">· ${fmtDate(a.t)}</span></div>
         ${a.part === 2 && a.cue ? ieCueHtml(a.cue) : ''}
@@ -2220,7 +2221,10 @@
     const used = new Set(clips.map(c => c.rel));
     const offSamples = C.ieltsOfficialSamples((scan && scan.books) || []);
     // Đợt 7: nguồn nghe tự do (podcast, TED, VOA) lên trước; đề Cambridge sau, khóa phần chưa làm như đề
-    const books = (scan && scan.books || []).filter(b => (b.audios || []).length)
+    // File nghe trùng từng byte với file đã có ở thư mục khác (bài mẫu đăng ở cả Cambridge English và IDP, audio C1 chép hai chỗ) chỉ hiện một lần
+    const dupAud = C.ieltsDupRels((scan && scan.books) || []);
+    const books = (scan && scan.books || []).map(b => (dupAud.size ? Object.assign({}, b, { audios: (b.audios || []).filter(a => !dupAud.has(a.rel)) }) : b))
+      .filter(b => (b.audios || []).length)
       .sort((x, y) => (!!C.ieltsBookNum(x.name) - !!C.ieltsBookNum(y.name)) || String(x.name).localeCompare(String(y.name), undefined, { numeric: true }));
     if (scan.error || !books.length) {
       box.innerHTML = `<p style="margin-top:0">${scan.error ? 'Không đọc được thư mục: ' + esc(scan.error) : 'Chưa thấy file audio nào.'}</p>
@@ -4671,8 +4675,9 @@
     let cache = {};
     try { cache = (await api('/ielts/book-read?kind=ws')).cache || {}; } catch (e) { cache = {}; }
     if (location.hash !== myHash) return;
-    const list = C.ieltsBookWSList(ieltsState(), 'speaking');
-    const next = C.ieltsBookWSNext(ieltsState(), 'speaking', part);
+    const scanBooks = (IE_SCAN && IE_SCAN.books) || null;
+    const list = C.ieltsBookWSList(ieltsState(), 'speaking', scanBooks);
+    const next = C.ieltsBookWSNext(ieltsState(), 'speaking', part, scanBooks);
     const topicOf = x => {
       const it = cache[x.ref];
       if (!it) return 'chưa đọc câu hỏi';
@@ -4685,7 +4690,7 @@
       ['Đã nói ' + C.IELTS_S_PARTS[part].label, list.filter(x => x.done[part])],
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+)', list.filter(x => x.reserved && !x.done[part])],
     ].filter(g => g[1].length);
-    view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách Cambridge', 'Câu hỏi thật của Cambridge. Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
+    view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer). Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
       ${next ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Kế tiếp: ${esc(next.name)} · ${C.IELTS_S_PARTS[part].label}</b><div class="small muted">${cache[next.ref] ? esc(topicOf(next)) : 'Lần đầu mở: AI đọc câu hỏi từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}</div></div><button type="button" class="btn primary" data-sb="${esc(next.ref)}">${I('mic')}Luyện bộ này</button></div></div>` : ''}
       <div data-sb-msg></div>
       ${list.length ? groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa nói' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} Test</span></summary>${g[1].map(row).join('')}</details>`).join('')
@@ -4708,10 +4713,10 @@
         if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc câu hỏi ${esc(x.name)} từ bản scan (khoảng 20–40 giây)…</span></div>`;
         view.querySelectorAll('[data-sb]').forEach(b => { b.disabled = true; });
         try {
-          item = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, name: x.name })).item;
+          item = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, name: x.name })).item;
         } catch (err) {
           if (location.hash !== myHash) return;
-          if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được câu hỏi: ${esc(err.message)}. Thử lại, hoặc mở PDF và gõ tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
+          if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được câu hỏi: ${esc(err.message)}. Thử lại, hoặc mở PDF và gõ tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf, (x.wsPage || 0) + (x.wsPage ? 1 : 0) || 1))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
           view.querySelectorAll('[data-sb]').forEach(b => { b.disabled = false; });
           return;
         }
@@ -5051,9 +5056,11 @@
   const IE_OFF_KIND = { task: 'Đề mẫu', sheet: 'Phiếu trả lời', audio: 'Audio', transcript: 'Transcript', key: 'Đáp án' };
   function ieOfficialHtml(items, idp, note) {
     if (!items || !items.length) return '';
+    const od = ieltsState().offDone || {};
+    const offDay = x => od[x.rel] || (x.dupRels || []).map(r => od[r]).find(Boolean) || '';
     const rows = items.map((x, i) => x.kind === 'audio'
       ? `<div class="ie-off-row"><div class="small"><span class="badge soft">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND.audio)}</b> · ${esc(x.title)}</div><audio controls preload="none" src="${esc(ieltsFileUrl(x.rel))}"></audio></div>`
-      : `<div class="ie-off-row"><div class="small"><span class="badge ${x.kind === 'key' || x.kind === 'transcript' ? 'warn' : 'soft'}">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND[x.kind] || 'Tài liệu')}</b> · ${esc(x.title)}${x.kind === 'task' && ieltsState().offDone[x.rel] ? ` <span class="badge ok">đã làm ${esc(viDate(ieltsState().offDone[x.rel]))}</span>` : ''}</div>${iePdfToggleHtml((idp || 'ieOff') + i, x.kind === 'key' ? 'Xem đáp án' : x.kind === 'transcript' ? 'Xem transcript' : 'Mở', x.rel, 0, 560)}${x.kind === 'task' ? `<div><button type="button" class="btn sm ghost" data-off-done="${esc(x.rel)}">${I('check')}${ieltsState().offDone[x.rel] ? 'Bỏ đánh dấu đã làm' : 'Đánh dấu đã làm đề mẫu này'}</button></div>` : ''}</div>`).join('');
+      : `<div class="ie-off-row"><div class="small"><span class="badge ${x.kind === 'key' || x.kind === 'transcript' ? 'warn' : 'soft'}">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND[x.kind] || 'Tài liệu')}</b> · ${esc(x.title)}${(x.dupSrc || []).length ? ` <span class="muted">(cùng file đăng ở ${esc(x.dupSrc.join(', '))})</span>` : ''}${x.kind === 'task' && offDay(x) ? ` <span class="badge ok">đã làm ${esc(viDate(offDay(x)))}</span>` : ''}</div>${iePdfToggleHtml((idp || 'ieOff') + i, x.kind === 'key' ? 'Xem đáp án' : x.kind === 'transcript' ? 'Xem transcript' : 'Mở', x.rel, 0, 560)}${x.kind === 'task' ? `<div><button type="button" class="btn sm ghost" data-off-done="${esc(x.rel)}" data-off-dups="${esc((x.dupRels || []).join('|'))}">${I('check')}${offDay(x) ? 'Bỏ đánh dấu đã làm' : 'Đánh dấu đã làm đề mẫu này'}</button></div>` : ''}</div>`).join('');
     return `<div class="card card-pad res-sec ie-off"><div class="res-title">${I('file-text')}Bài mẫu chính thức trên máy (${items.length})</div>
       <p class="small muted" style="margin-top:0">${esc(note || 'Làm đề mẫu trước, có giờ như thi thật; xong mới mở đáp án hoặc transcript để dò từng câu sai.')}</p>${rows}</div>`;
   }
@@ -5442,7 +5449,7 @@
     const keyPage = libItem && Number(libItem.keyPage) > 0 ? Number(libItem.keyPage) : 1;
     const keyCacheId = C.ieltsCanonTest(skill, a.name);
     view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), (a.fmId ? 'Buổi thi thử, làm trong ' : 'Làm trong ') + fmtTime(used) + (used > spec.minutes * 60000 && !a.fmId ? ' (quá giờ)' : '') + '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án' + (spec.isPart ? ' cho câu ' + spec.from + '–' + spec.to : '') + '.', 'IELTS')}
-      ${keyRel ? `<div class="card card-pad" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="small muted">${I('file-text')}Đáp án của đề này ở trang ${keyPage} file <b>${esc(keyRel.split('/').pop())}</b></span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="open-key-pdf">${I('eye')}Mở trang đáp án</button><button type="button" class="btn sm primary" data-act="ai-key">${I('sparkles')}AI đọc đáp án</button></div></div><p class="small muted" data-ie-keyai style="margin:6px 0 0"></p><div id="ieKeyPdfWrap" style="margin-top:10px;display:none"><iframe class="ie-pdf-frame" style="height:520px" src="" title="Trang đáp án"></iframe></div></div>` : ''}
+      ${keyRel ? `<div class="card card-pad" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="small muted">${I('file-text')}Đáp án của đề này ở trang ${keyPage} file <b>${esc(keyRel.split('/').pop())}</b></span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="open-key-pdf">${I('eye')}Mở trang đáp án</button><button type="button" class="btn sm primary" data-act="ai-key">${I('sparkles')}AI đọc đáp án</button></div></div><div data-ie-keynote></div><p class="small muted" data-ie-keyai style="margin:6px 0 0"></p><div id="ieKeyPdfWrap" style="margin-top:10px;display:none"><iframe class="ie-pdf-frame" style="height:520px" src="" title="Trang đáp án"></iframe></div></div>` : ''}
       ${!keyRel && libRef ? `<div class="card card-pad" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="small muted">${I('file-text')}Mở file PDF để xem trang Answer key cuối sách</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="open-key-pdf">${I('eye')}Xem PDF trong trang</button><a class="btn sm ghost" href="${esc(ieltsFileUrl(libRef))}" target="_blank" rel="noopener">${I('external-link')}Mở tab riêng</a></div></div><div id="ieKeyPdfWrap" style="margin-top:10px;display:none"><iframe class="ie-pdf-frame" style="height:460px" src="" title="PDF Answer key"></iframe></div></div>` : ''}
       <div class="card card-pad"><form id="ieKey" class="form">
         <label><span>Đáp án trong sách <small>mỗi dòng một câu: 1 A · 2 NOT GIVEN · 3 (the) river/stream. Dấu / ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc.</small></span>
@@ -5464,13 +5471,25 @@
     paintInfo();
     // Đợt 7: đáp án AI đọc từ trang scan (cache theo khóa chuẩn của đề). Chỉ điền câu của phần đang chấm; người học soát lại.
     const keyAiInfo = $('[data-ie-keyai]');
+    // Lỗi đã biết trong bản đáp án của quyển ("Lưu ý đáp án Test N Reading: ..." trong file ghi chú nguồn)
+    if (keyRel && libItem) {
+      const showNotes = () => {
+        const bk = ((IE_SCAN && IE_SCAN.books) || []).find(b => b.name === libItem.book);
+        const notes = bk ? C.ieltsKeyNotes(bk.note, libItem.testNum || C.ieltsTestNumOf(a.name), skill) : [];
+        const box = $('[data-ie-keynote]');
+        if (box && notes.length) box.innerHTML = notes.map(x => `<div class="banner bad" style="margin-top:8px">${I('triangle-alert')}<span><b>Bản đáp án này có lỗi đã biết:</b> ${esc(x)}</span></div>`).join('');
+      };
+      if (IE_SCAN) showNotes(); else ieltsScan().then(showNotes, () => {});
+    }
     const fillKey = (key, how) => {
       const part = {};
       Object.keys(key || {}).forEach(k => { const n = Number(k); if (n >= spec.from && n <= spec.to) part[n] = key[k]; });
       if (!Object.keys(part).length) return false;
       ta.value = C.ieltsKeyText(part);
       paintInfo();
-      if (keyAiInfo) keyAiInfo.innerHTML = I('triangle-alert') + ' ' + esc(how) + ' Mở trang đáp án, so từng câu (nhất là chính tả, chữ trong ngoặc, đáp án có dấu /) rồi mới bấm Chấm. Sai chỗ nào thì sửa thẳng trong ô.';
+      const miss = [];
+      for (let q = spec.from; q <= spec.to; q++) if (!part[q]) miss.push(q);
+      if (keyAiInfo) keyAiInfo.innerHTML = I('triangle-alert') + ' ' + esc(how) + (miss.length ? ' <b>Chưa có đáp án câu ' + miss.join(', ') + ': tra trang sách rồi gõ thêm.</b>' : '') + ' Mở trang đáp án, so từng câu (nhất là chính tả, chữ trong ngoặc, đáp án có dấu /) rồi mới bấm Chấm. Sai chỗ nào thì sửa thẳng trong ô.';
       return true;
     };
     async function readKeyByAi(btn, fresh) {
@@ -6067,7 +6086,7 @@
         if (iePdfToggleClick(e)) return;
         const od = e.target.closest('[data-off-done]');
         if (od) {
-          S.ielts = C.ieltsToggleOfficialDone(ieltsState(), od.dataset.offDone, today());
+          S.ielts = C.ieltsToggleOfficialDone(ieltsState(), od.dataset.offDone, today(), String(od.dataset.offDups || '').split('|').filter(Boolean));
           save();
           paintOff();
           return;

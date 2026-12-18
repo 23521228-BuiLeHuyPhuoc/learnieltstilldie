@@ -1172,9 +1172,11 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
     tier: 'strong',
     serverOnly: true,
     toolsOk: true,
-    prompt: ({ file, name }) => {
+    prompt: ({ file, name, page }) => {
       const f = safePdfFile(file);
-      return `Open and read ONLY the PDF file "${f}" in the current folder. It is a scanned IELTS Academic Writing and Speaking test${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not browse the web.
+      const pg = Number(page) > 0 ? Math.round(Number(page)) : 0;
+      return `Open and read ONLY the PDF file "${f}" in the current folder. It is a scanned IELTS Academic Writing and Speaking test${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not browse the web.${pg ? `
+The file is a few pages cut from a book: the Writing tasks of this test are on page ${pg} of the file and the Speaking test is on the next page. Ignore other pages (end of the Reading test, start of the next test).` : ''}
 Copy the tasks WORD FOR WORD as printed (fix only obvious scanning errors). Do not add, summarise or invent anything.
 - w1: Writing Task 1. "prompt" = only the task sentence(s) from "The chart/graph/table/map/diagram below shows ..." to "... make comparisons where relevant.", without the titles or labels printed on the visual. Leave out "You should spend about 20 minutes on this task." and "Write at least 150 words.". "type": one of line, bar, pie, table, mixed (two or more different visuals), map, process. "visual": what the visual is, in a few words, with its printed title(s). "data": every number, label, period and unit in the visual, compact (for a map or process: each stage or each change in order). This lets an examiner check accuracy without the picture.
 - w2: Writing Task 2. "prompt" = the topic statement and the question, without "You should spend about 40 minutes..." and without "Give reasons for your answer...". "type": one of opinion (agree/disagree, to what extent, is it positive or negative), discussion (discuss both views), problem (causes/problems and solutions), advdis (advantages and disadvantages), two-part (two different direct questions).

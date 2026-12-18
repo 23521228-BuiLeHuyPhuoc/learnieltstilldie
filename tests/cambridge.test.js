@@ -116,4 +116,31 @@ t('guessTestAudio: tự đoán 4 Part theo tên Test/Part, dạng 1-1, file tr�
   assert.deepStrictEqual(g4.parts, ['Cam17/05.mp3', 'Cam17/06.mp3', 'Cam17/07.mp3', 'Cam17/08.mp3']);
 });
 
+t('scanLibrary Đợt 7: file trùng từng byte mang cùng fp, file khác nội dung cùng cỡ thì không; đọc de.json ở gốc thư mục sách', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-dup-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'Chinh chu', 'Cambridge'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'Chinh chu', 'IDP'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'Sach'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'Hong'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'Chinh chu', 'Cambridge', 'a.pdf'), '%PDF-1 cung noi dung');
+    fs.writeFileSync(path.join(tmp, 'Chinh chu', 'IDP', 'b.pdf'), '%PDF-1 cung noi dung');
+    fs.writeFileSync(path.join(tmp, 'Chinh chu', 'IDP', 'c.pdf'), '%PDF-1 khac noi dun');   // cùng cỡ, khác nội dung
+    fs.writeFileSync(path.join(tmp, 'Sach', 'og.pdf'), '%PDF');
+    fs.writeFileSync(path.join(tmp, 'Sach', 'de.json'), JSON.stringify({ tests: [{ skill: 'reading', name: 'Official Guide Test 1', pdf: 'Sach/og.pdf' }] }));
+    fs.writeFileSync(path.join(tmp, 'Hong', 'de.json'), '{ hỏng');
+    const res = Cambridge.scanLibrary(tmp);
+    const files = {};
+    res.books.forEach(b => b.pdfs.forEach(f => { files[f.name] = f; }));
+    assert.ok(files['a.pdf'].fp && files['a.pdf'].fp === files['b.pdf'].fp);
+    assert.ok(!files['c.pdf'].fp);
+    const sach = res.books.find(b => b.name === 'Sach');
+    assert.strictEqual(sach.manifest.tests[0].name, 'Official Guide Test 1');
+    assert.ok(!sach.pdfs.some(f => f.name === 'de.json'));
+    assert.ok(/Hong\/de\.json/.test(res.books.find(b => b.name === 'Hong').manifestError));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 console.log(pass + ' test Cambridge đạt');

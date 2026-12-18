@@ -38,11 +38,21 @@ Mọi mục đều theo `AGENTS.md`:
     - PDF Official Guide thiếu trang in 255–258 (Test 6 Reading Passage 2), nên phần đó ghi "thiếu".
     - File quá lớn để AI đọc (75 và 119 MB): server cắt 4 trang quanh trang đáp án bằng Python + PyMuPDF (`server/pdf-trang.js`). Thử Official Guide Test 6 Passage 3: AI đọc khớp 14/14 với trang đáp án.
     - Form Thư viện có thêm ô file và trang đáp án.
-- [ ] **Writing/Speaking của Official Guide và Trainer 2.**
+- [x] **Writing/Speaking của Official Guide và Trainer 2.**
   - `ieltsBookWSList` mới chỉ nhận đề Cambridge có `wsPdf`.
   - Cho `de.json` khai trang Writing/Speaking: Official Guide Test t ở trang W 172/189/206/225/245/261/280/314 và S 173/190/207/226/246/262/281/315; Trainer 2 Test 3–6 ở trang W 122/141/160/178 và S 123/142/161/179. Số trang tính trong file PDF; riêng Trainer 2 trang in trùng trang file.
   - AI đọc đề qua bước cắt trang như đáp án.
   - Đề tự nhận dùng mã riêng (ví dụ `og-t1`, `tr2-t3`) để khỏi trùng mã `cam<sách>-t<test>`.
+  - Kết quả (19/12, Claude):
+    - Mảng `ws` trong `de.json`, có 12 đề. Thứ tự danh sách: sau Cambridge 10–14, trước các đề giữ cho thi thử.
+    - Thử Official Guide Test 1: AI đọc khớp W1, W2, S1–S3 với lớp chữ trang 172–173.
+    - Link "Bài mẫu trong sách" mở trang bài mẫu của phần đáp án.
+    - Bản lưu cũ được chuẩn hóa lại mỗi lần trả về (Cam 10 Test 1 hết dính tên hình ở cuối đề).
+- [x] **Bài mẫu trùng giữa Cambridge English và IDP, lỗi bản đáp án Cam 20.**
+  - Kết quả (19/12, Claude):
+    - Server đánh dấu file trùng từng byte (`fp`, chỉ băm file trùng kích thước). Bài chiến thuật chỉ đưa một bản; đã làm ở bản nào cũng tính. Nghe chép ẩn audio trùng (C1 Advanced 24 → 12 file).
+    - Màn chấm liệt kê câu AI chưa đọc được.
+    - Màn chấm hiện "Lưu ý đáp án Test N Reading: ..." từ file ghi chú nguồn. Đã ghi lỗi Cam 20 Test 3 Reading: bản gõ lại thiếu câu 27, câu 28 ghi hai lần.
 - [ ] **Thi thử với kho đề tự nhận.**
   - Rà luồng `#/ielts/thi-thu`: kiểm tra (`viewFMCheck`), chọn đề Cambridge 15+, làm, chấm (AI đọc đáp án ở màn chấm), kết quả.
   - Chạy trên bản sao dữ liệu thật ở cổng thử, sửa lỗi tìm thấy, thêm test.
