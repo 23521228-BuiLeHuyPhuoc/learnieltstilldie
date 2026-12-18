@@ -162,6 +162,23 @@ t('Thi thử 4 kỹ năng: bắt đầu, gắn bài từng phần, band từng k
   assert.strictEqual(C.ieltsFMOpen(half, '2027-01-17'), null, 'quá 7 ngày thì thôi');
 });
 
+t('Thi thử: Listening, Reading dưới mốc band 5 không bị tính là đang chờ chấm; Writing chưa có band mới chờ', () => {
+  let ie = C.normalizeIelts({});
+  const st = C.ieltsFMStart(ie, '2027-01-10');
+  ie = st.ielts;
+  const key = {}; const ans = {};
+  for (let n = 1; n <= 40; n++) { key[n] = 'k' + n; ans[n] = n <= 10 ? 'k' + n : 'no'; }
+  const rl = C.ieltsRecordAttempt(ie, { skill: 'listening', name: 'Cambridge 17 Test 1', answers: ans, key, t: 1, day: '2027-01-10' });
+  ie = C.ieltsFMAttach(rl.ielts, st.fm.id, 'l', rl.attempt.id);
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'Wa', t: 2, task: 1, answer: 'x' });
+  ie = C.ieltsWSAdd(ie, 'writing', { id: 'Wb', t: 3, task: 2, answer: 'x' });
+  ie = C.ieltsFMAttach(C.ieltsFMAttach(ie, st.fm.id, 'w1', 'Wa'), st.fm.id, 'w2', 'Wb');
+  const res = C.ieltsFMResult(ie, C.ieltsFMFind(ie, st.fm.id));
+  assert.strictEqual(res.bands.listening, null, '10/40 chưa tới mốc 16 câu = band 5');
+  assert.ok(res.done.listening);
+  assert.deepStrictEqual(res.pending, ['writing']);
+});
+
 t('ieltsFMDue: trước Q3 mỗi tháng một lần, sau mốc Q2 mỗi tuần một lần', () => {
   const ie = C.ieltsFMStart(C.normalizeIelts({}), '2027-01-10').ielts;
   assert.strictEqual(C.ieltsFMDue(ie, {}, '2027-01-24').due, false);
