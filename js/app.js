@@ -1131,7 +1131,7 @@
       <p class="small muted">${o.desc}</p>${boxes}
       <div class="card">${rows || `<div class="empty small">${esc(o.empty)}</div>`}${items.length > max ? `<div class="empty small">… và ${items.length - max} mục nữa</div>` : ''}</div>`;
   }
-  const head = (title, desc, eyebrow) => `<div class="page-head">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${title}</h1>${desc ? `<p>${desc}</p>` : ''}</div>`;
+  const head = (title, desc, eyebrow) => `<div class="page-head"><h1>${title}</h1>${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}${desc ? `<p>${desc}</p>` : ''}</div>`;
 
   function route() {
     hideSelPop();
@@ -4575,8 +4575,8 @@
 
     view.innerHTML = page(`
       <div class="card card-pad today-hero">
-        <div class="eyebrow">${esc(dateEyebrow)}</div>
         <h1 class="today-hello">${hello}!</h1>
+        <div class="eyebrow">${esc(dateEyebrow)}</div>
         <p class="today-sum">${esc(summaryLine)}${sum.doneSteps > 0 && !sum.allDone ? ` · đã xong <b>${sum.doneSteps}/${sum.totalSteps}</b>` : ''}</p>
         ${heroCtaHtml}
       </div>
@@ -5887,8 +5887,8 @@
           </div>
           <div class="card card-pad new-hero">
             <div class="new-hero-main">
-              <div class="eyebrow">${I('sparkles')}Luồng học 4 bước · Gặp từ → Đoán nghĩa → Lật thẻ mẹo nhớ → Kiểm tra ngay</div>
               <h3 style="margin:0 0 4px">Album đang chọn: ${esc(albumDisplayName(selAlb))}</h3>
+              <div class="eyebrow">${I('sparkles')}Luồng học 4 bước · Gặp từ → Đoán nghĩa → Lật thẻ mẹo nhớ → Kiểm tra ngay</div>
               <p class="small muted" style="margin:0">
                 ${heroDesc}
                 <span class="badge soft" data-ncount style="margin-left:6px">…</span>
@@ -7561,8 +7561,8 @@
       view.innerHTML = page(`
         ${gameHead('Bẫy collocation', allItems.length + ' mục', reviewList.length ? reviewList.length + ' cần ôn' : '')}
         <div class="card card-pad colloc-hero">
-          <div class="eyebrow">${I('target')}Collocation &amp; lỗi người Việt hay mắc</div>
           <h2 style="margin:0 0 6px">Tránh bẫy ghép từ sai kiểu dịch từng chữ</h2>
+          <div class="eyebrow">${I('target')}Collocation &amp; lỗi người Việt hay mắc</div>
           <p class="small muted" style="margin:0 0 12px">Mỗi lượt <b>10 câu</b>, ưu tiên mục cần ôn trước rồi trộn mục mới: chọn đúng động từ (<i>make/do, take/have/give, pay/catch/keep</i>, công sở) và tự sửa lỗi hay gặp (<i>do a mistake → make a mistake</i>…).</p>
           <div class="row colloc-mode-row" style="margin-bottom:12px">
             <div class="seg" id="collocModeSeg">
@@ -8187,8 +8187,8 @@
         view.innerHTML = page(`
           ${gameHead('Học từ mới', newLim.planned ? 'Hôm nay ' + quota.learned + '/' + quota.limit : 'Hôm nay ưu tiên ôn', '', '#/tu-vung?tab=moi')}
           <div class="card card-pad learn-setup">
-            <div class="eyebrow">${I('sparkles')}4 bước giúp nhớ lâu · Cuối lượt ôn trộn lẫn → vào hộp 1 (hẹn ôn ngày mai)</div>
             <h2 style="margin:0 0 6px">Bắt đầu lượt học từ mới</h2>
+            <div class="eyebrow">${I('sparkles')}4 bước giúp nhớ lâu · Cuối lượt ôn trộn lẫn → vào hộp 1 (hẹn ôn ngày mai)</div>
             <p class="small muted" style="margin:0 0 14px">Mỗi từ đi qua: <b>1. Gặp từ</b> (nghe phát âm, có nút <i>Đã biết rồi</i> vào hộp 4 và <i>Không cần học</i> để bỏ hẳn từ không hợp; từ Phỏng vấn IT chỉ có nút Không cần học) → <b>2. Đoán nghĩa trước</b> trong câu → <b>3. Lật thẻ</b> (mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa) → <b>4. Kiểm tra ngay</b> 2 câu.</p>
             <div class="setup-row">
               <span>Chọn album</span>
@@ -10448,8 +10448,8 @@
           <span class="pill hide-sm">7 kỹ thuật</span>
         </div>
         <div class="card card-pad para-hero">
-          <div class="eyebrow">${I('shuffle')}IELTS Writing &amp; Speaking</div>
           <h2 style="margin:0 0 6px">Luyện viết lại câu bằng lời của mình</h2>
+          <div class="eyebrow">${I('shuffle')}IELTS Writing &amp; Speaking</div>
           <p class="small muted" style="margin:0 0 12px">Luyện 7 kỹ thuật diễn đạt lại câu (đồng nghĩa, đổi từ loại, chủ động/bị động, liên từ/giới từ, gộp/tách câu, mở bài Task 2, nhắc câu hỏi Speaking). AI (model mạnh) chấm công bằng theo 4 tiêu chí: giữ nghĩa, ngữ pháp, đổi đủ cấu trúc và tự nhiên.</p>
           <div class="row para-hero-acts">
             <button type="button" class="btn primary" data-act="pick-next">${I('play')}Luyện tiếp</button>
@@ -21162,8 +21162,8 @@
         </div>`).join('');
       view.innerHTML = page(`${headBar}
         <div class="card card-pad rn-mod-hero">
-          <div class="eyebrow">Module ${tocMod.module}</div>
           <h1 class="rn-h1">${esc(tocMod.title)}</h1>
+          <div class="eyebrow">Module ${tocMod.module}</div>
           <div class="rn-empty-notice">${I('circle-alert')}<span>Module này chưa có câu hỏi.</span></div>
           <div class="row" style="margin-top:12px"><a class="btn" href="#/react-native">${I('chevron-left')}Về trang React Native</a></div>
         </div>
@@ -21213,8 +21213,8 @@
 
     view.innerHTML = page(`${headBar}
       <div class="card card-pad rn-mod-hero">
-        <div class="eyebrow">Module ${tocMod.module} · ${(tocMod.lessons || []).length} bài</div>
         <h1 class="rn-h1">${esc(tocMod.title)}</h1>
+        <div class="eyebrow">Module ${tocMod.module} · ${(tocMod.lessons || []).length} bài</div>
         <div class="small rn-hero-stats">
           ${st.items} mục kiến thức · Đã luyện <b>${st.practiced}/${st.items}</b> · Vững (hộp 4–5): <b>${st.solid}</b>${st.due ? ` · <span class="rn-due-txt">Cần ôn ${st.due}</span>` : ''}
         </div>
@@ -21347,8 +21347,8 @@
         ${hasQuiz ? `<a class="btn sm primary" href="#/react-native/lam?bai=${lessonDoc.lesson}">${I('play')}Làm trắc nghiệm</a>` : ''}
       </div>
       <div class="card card-pad rn-lesson-hero">
-        <div class="eyebrow">Module ${tocMod.module} · ${esc(tocMod.title)}</div>
         <h1 class="rn-h1">Bài ${String(lessonDoc.lesson).padStart(2, '0')}: ${esc(lessonDoc.title)}</h1>
+        <div class="eyebrow">Module ${tocMod.module} · ${esc(tocMod.title)}</div>
         ${lessonDoc.watchOnly ? '<div class="row" style="margin-bottom:8px"><span class="badge soft">Bài chỉ xem · trắc nghiệm tập trung công dụng &amp; khái niệm</span></div>' : ''}
         ${theory.intro_vi ? `<p class="rn-intro">${esc(theory.intro_vi)}</p>` : ''}
         ${jumpChipsHtml}
@@ -22769,8 +22769,8 @@
     }, k).flows;
 
     const headerHtml = `<div class="page-head">
-      <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <h1>Phỏng vấn theo CV</h1>
+      <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <p>${tab === 'ly-thuyet'
         ? 'Học lý thuyết nền tảng C++17 &amp; JD Endava (Phần 1–5, bấm Chạy ví dụ thật với g++), 3 dự án trong CV với sơ đồ kiến trúc (Phần 6) và toàn bộ thư viện, công nghệ Backend/Frontend của 2 dự án Travel Booking &amp; CopyPro (Phần 7–8). Hỏi AI ngay từng đoạn, làm kiểm tra nhanh rồi chuyển thẳng sang luyện từng câu hỏi phỏng vấn.'
         : `Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng…), thuật toán (DSA), lệnh Linux, Git, g++ và GDB, C, cùng vài câu cơ bản về mạng và SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.`}</p>
@@ -23067,7 +23067,7 @@
 
     const eyebrow = track === 'cpp' ? 'Đọc lý thuyết · C++ (Endava)' : 'Đọc lý thuyết · ' + esc(tp ? tp.group : 'CV');
     view.innerHTML = page(`${backBar}
-      <div class="page-head"><div class="eyebrow">${eyebrow}</div><h1>${esc(cvTopicTitle(topic))}</h1>
+      <div class="page-head"><h1>${esc(cvTopicTitle(topic))}</h1><div class="eyebrow">${eyebrow}</div>
         <p>${cards.length} câu. Đọc giải thích, ý chính tiếng Anh, trả lời mẫu tiếng Việt và ví dụ, rồi bấm Luyện để tự trả lời (tiếng Anh hoặc tiếng Việt) và cho AI chấm.</p></div>
       <div class="card card-pad cvr-top" id="cvrToc">
         <div class="row cvr-top-btns">
@@ -23164,7 +23164,7 @@
         const cls = x.result ? (x.result.score >= 4 ? 'ok' : x.result.score >= 3 ? 'warn' : 'bad') : x.skipped ? 'bad' : idx === s.i ? 'cur' : '';
         return `<span class="cvd-dot ${cls}" title="Câu ${idx + 1}">${x.result ? x.result.score : x.skipped ? '–' : idx + 1}</span>`;
       }).join('');
-      const head = `${backBar}<div class="cvd-head-row"><div><div class="eyebrow">${isCpp ? 'Luyện C++ (Endava)' : 'Luyện thẻ CV'}</div><h2 class="cvd-title">${esc(cvTopicTitle(s.topic))}</h2></div><div class="cvd-dots">${dots}</div></div>`;
+      const head = `${backBar}<div class="cvd-head-row"><div><h2 class="cvd-title">${esc(cvTopicTitle(s.topic))}</h2><div class="eyebrow">${isCpp ? 'Luyện C++ (Endava)' : 'Luyện thẻ CV'}</div></div><div class="cvd-dots">${dots}</div></div>`;
 
       if (s.i >= total) {
         const graded = s.items.filter(x => x.result);
@@ -23717,7 +23717,7 @@
       const s = cvNoiLive.sess;
       if (!s) return;
       const ci = curIdx(s);
-      const head = `${backBar}<div class="cvd-head-row"><div><div class="eyebrow">Nói liên tục · ${esc(CVQ_MODE_LABEL[s.mode])}</div><h2 class="cvd-title">${esc(cvNoiTitle(s.topics))}</h2></div><div class="cvd-dots cvn-dots" id="cvnDots">${dotsHtml(s)}</div></div>`;
+      const head = `${backBar}<div class="cvd-head-row"><div><h2 class="cvd-title">${esc(cvNoiTitle(s.topics))}</h2><div class="eyebrow">Nói liên tục · ${esc(CVQ_MODE_LABEL[s.mode])}</div></div><div class="cvd-dots cvn-dots" id="cvnDots">${dotsHtml(s)}</div></div>`;
       const main = ci >= 0 ? askHtml(s) : endHtml(s);
       // Màn rộng: câu hỏi bên trái, kết quả câu vừa chấm bên phải (nói tiếp mà vẫn liếc được chỗ cần sửa)
       view.innerHTML = page(`${head}<div class="cvn-grid"><div class="cvn-main">${main}</div><div class="card card-pad cvn-panel" id="cvnPanel">${panelHtml(s)}</div></div>`);
@@ -24206,7 +24206,7 @@
           <button type="button" class="${pk.custom ? 'on' : ''}" data-act="mock-mode" data-v="custom">Tự chọn chủ đề</button>
         </div>`;
       return `
-        <div class="page-head"><div class="eyebrow">Phỏng vấn theo CV · C++ Intern Endava (nhóm CSCF/IMS)</div><h1>Phỏng vấn thử như thật</h1>
+        <div class="page-head"><h1>Phỏng vấn thử như thật</h1><div class="eyebrow">Phỏng vấn theo CV · C++ Intern Endava (nhóm CSCF/IMS)</div>
           <p>${pk.custom
             ? `Tự chọn chủ đề: dự án trong CV, C++ và JD Endava. ${pk.n} câu, khoảng ${Math.round(pk.n * 3.5)} phút, hỏi theo khối dự án → C++ → Linux/mạng/viễn thông → hành vi.`
             : 'Khoảng 10 câu, 30–40 phút: giới thiệu và Why Endava → 3 câu C++ → 1 câu thuật toán → 1 câu lệnh Linux/Git/GDB → 1 câu C hoặc mạng/viễn thông cơ bản → một câu hành vi → "Bạn có câu hỏi gì không?".'}</p></div>
@@ -24256,7 +24256,7 @@
         </div>`;
       }
       return `${backBar}
-        <div class="cvd-head-row mock-head"><div><div class="eyebrow">Phỏng vấn thử · ${esc(MOCK_PART_LABEL[it.part] || '')}</div><h2 class="cvd-title">Câu ${m.i + 1}/${m.items.length}</h2></div>
+        <div class="cvd-head-row mock-head"><div><h2 class="cvd-title">Câu ${m.i + 1}/${m.items.length}</h2><div class="eyebrow">Phỏng vấn thử · ${esc(MOCK_PART_LABEL[it.part] || '')}</div></div>
           <div class="mock-head-r"><span class="badge soft" title="Thời gian đã phỏng vấn">${I('clock')}<span id="mockClock">${fmt(Date.now() - m.startedAt)}</span></span><button type="button" class="btn sm ghost" data-act="mock-end">Kết thúc buổi</button></div></div>
         <div class="cvd-dots mock-dots">${dots}</div>
         <div class="chat mock-chat">${bubbles}</div>
@@ -24317,7 +24317,7 @@
         sumHtml = `<div class="card card-pad cvd-busy">${I('clock')}<span>AI đang chấm các câu, xong sẽ viết tổng kết…</span></div>`;
       } else sumHtml = '';
       return `${backBar}
-        <div class="page-head"><div class="eyebrow">Phỏng vấn thử · ${esc(fmtDate(m.startedAt))}</div><h1>Kết quả phỏng vấn thử</h1>
+        <div class="page-head"><h1>Kết quả phỏng vấn thử</h1><div class="eyebrow">Phỏng vấn thử · ${esc(fmtDate(m.startedAt))}</div>
           <p>${asked.length}/${m.items.length} câu đã trả lời · ${mins} phút${m.early ? ' · kết thúc sớm' : ''}${st.avg != null ? ` · điểm trung bình <b>${st.avg}/5</b>` : ''}</p>
           ${parts ? `<div class="row mock-parts">${parts}</div>` : ''}</div>
         ${m.closing ? `<div class="chat mock-chat"><div class="bubble ai"><div>${nl2br(m.closing)}</div></div></div>` : ''}
@@ -24547,8 +24547,8 @@
         ${prevNextHtml}
       </div>
       <div class="page-head pf-head">
-        <div class="eyebrow">${esc(project.name)}${project.source === 'cv' ? ' · Mức CV' : ''}</div>
         <h1>${esc(flow.title)}</h1>
+        <div class="eyebrow">${esc(project.name)}${project.source === 'cv' ? ' · Mức CV' : ''}</div>
         <p class="pf-title-en">${esc(flow.title_en || '')}</p>
         ${flow.goal_vi ? `<p>${esc(flow.goal_vi)}</p>` : ''}
         <div id="pfHeaderMeta" class="pf-header-meta"></div>
