@@ -392,6 +392,11 @@ t('grammar_explain, grammar_practice và grammar_check: tier fast và validate c
   });
   assert.strictEqual(exp.examples.length, 1);
   assert.throws(() => TASKS.grammar_explain.validate({ summary_vi: 'Thiếu ví dụ', examples: [], vietnamese_mistakes: [], ielts_usage_vi: 'ok' }));
+  // Bản chỉ có toeic_usage_vi (kiểu cũ thời ôn TOEIC) không được nhận là bản IELTS
+  assert.throws(() => TASKS.grammar_explain.validate({
+    summary_vi: 'Đảo ngữ.', examples: [{ en: 'Not only did we finish.', vi: 'Không những.' }],
+    vietnamese_mistakes: [{ wrong: 'a', right: 'b', why_vi: 'c' }], toeic_usage_vi: 'Dùng trong TOEIC Part 5.',
+  }));
 
   const validPractice = {
     items: [

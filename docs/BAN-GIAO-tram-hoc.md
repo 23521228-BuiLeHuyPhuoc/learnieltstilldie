@@ -2886,3 +2886,19 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
 - **Đã sửa:** `IELTS_WARMUP.start` đổi từ `2026-12-19` thành `2026-12-18` (js/core.js), câu "hai tuần khởi động (18–31/12)" ở trang Tiến độ. Ngày khởi động có bước "Bài đầu vào" kể cả khi đợt tập trung phỏng vấn đang tạm ngưng IELTS, nên tối 18/12 có "Bài đầu vào: Writing Task 2" (50 phút). Các bước Endava, ôn từ IT, Ôn tập, khóa luận giữ nguyên. Kế hoạch đã lưu của hôm nay tự thêm bước khi tải lại trang (`ensureDay` thấy thiếu bước IELTS).
 - **Test:** thêm test ngày 18/12 có đợt tập trung tạm ngưng IELTS trong `tests/ielts.test.js`; test "giai đoạn tập trung" trong `tests/motorola-plan.test.js` nay chờ 18/12 không có Ngữ pháp mà có bài đầu vào. Thử trên server tạm cổng 8807 với bản sao `data/user`: trang Kế hoạch IELTS hiện 1 bước, khoảng 50 phút.
 - Chỉ sửa js/, 8777 chỉ cần F5.
+
+## Sửa 2 lỗi phiên "Codex IELTS review" tái hiện được (2026-12-18 tối)
+- **Lọc trùng đề AI theo nội dung**: trước đây kho đề IELTS (`ielts_w1`, `ielts_w2`, `ielts_s_set`, `ielts_r_set`) lọc trùng theo nhãn `topic`. Cùng một đề Task 2 mà đổi nhãn thì lọt qua, còn hai đề khác nhau cùng nhãn thì bị loại mất một.
+  - Giờ `Core.ieltsBufKey` lấy khóa từ nội dung đã chuẩn hóa: câu hỏi Task 2, đề Task 1, thẻ Part 2, đoạn đầu bài đọc (`paras` đã lưu, hoặc `paragraphs` thô).
+  - `Core.dedupeByKey` lọc lúc nạp kho và lúc thêm đề mới.
+  - `buffer.recentKeys[kind]` nhớ khóa của 300 đề gần nhất, kể cả đề đã lấy ra khỏi kho.
+  - Làm lại đề cũ từ lịch sử không bị ảnh hưởng.
+  - Test ở `tests/ielts-buf.test.js`.
+- **Giải thích ngữ pháp chỉ hiện bản IELTS**:
+  - Bản lưu cũ chỉ có `toeic_usage_vi`, ví dụ theo ngữ cảnh công sở. Cả 5 bản trong cache của người học là loại này.
+  - Giờ khu IELTS không hiện các bản đó. Thay vào là thẻ "Bản giải thích đã lưu là bản soạn thời ôn TOEIC" kèm nút "Soạn bản IELTS".
+  - `grammar_explain` và `grammar-cache.js` chỉ nhận `ielts_usage_vi`.
+  - Khi ghi bản IELTS, bản TOEIC cũ được giữ trong `toeic_legacy`, soạn lại nhiều lần vẫn còn.
+  - Nhãn "Ví dụ ngữ cảnh công sở" đổi thành "Ví dụ IELTS Academic".
+- Phiên review đã rút lại hai mục khác vì chưa chứng minh là lỗi, nên không sửa: S2 (cách ước tính band từ bài luyện) và S4 (thống kê Thư viện).
+- Có sửa `server/`, nên server cổng 8777 phải khởi động lại (tắt rồi bấm `start.bat`) mới áp dụng; riêng giao diện thì F5.

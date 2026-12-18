@@ -329,12 +329,15 @@ const itemKey = (kind, it) => (
         ? String(it.code || it.topic || '').replace(/\s+/g, ' ').trim()
         : kind === 'paraphrase_items'
           ? Core.normalizeText(it.source || '')
-          : String(it.topic || '').toLowerCase().trim()
+          : IELTS_BUF.includes(kind)
+            ? Core.ieltsBufKey(kind, it)
+            : String(it.topic || '').toLowerCase().trim()
 );
+// Khóa nội dung của đề IELTS đã soạn gần đây (cả đề đã lấy ra khỏi kho), để AI ra lại đúng đề cũ thì vẫn bị lọc
+const IELTS_RECENT_KEYS = 300;
 // Lúc nạp kho từ file: bỏ mục trùng do lỗi soạn đôi trước đây.
 Object.keys(buffer.items).forEach(kind => {
-  const seen = new Set();
-  buffer.items[kind] = (buffer.items[kind] || []).filter(it => { const key = it && itemKey(kind, it); if (!it || (key && seen.has(key))) return false; seen.add(key); return true; });
+  buffer.items[kind] = Core.dedupeByKey(buffer.items[kind], it => itemKey(kind, it));
 });
 function produce(kind, priority, opts) {
   const ik = inflightKeyOf(kind, opts);
@@ -349,13 +352,13 @@ function produce(kind, priority, opts) {
       if (kind === 'paraphrase_items') {
         (buffer.recent[kind] || []).forEach(s => { const k = Core.normalizeText(s); if (k) seen.add(k); });
       }
-      const items = got.filter(it => {
-        const key = itemKey(kind, it);
-        if (key && seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+      if (IELTS_BUF.includes(kind)) ((buffer.recentKeys || {})[kind] || []).forEach(k => seen.add(k));
+      const items = Core.dedupeByKey(got, it => itemKey(kind, it), seen);
       items.forEach(it => { it.id = uid(); it.made = Date.now(); });
+      if (IELTS_BUF.includes(kind) && items.length) {
+        buffer.recentKeys = buffer.recentKeys || {};
+        buffer.recentKeys[kind] = (buffer.recentKeys[kind] || []).concat(items.map(it => itemKey(kind, it)).filter(Boolean)).slice(-IELTS_RECENT_KEYS);
+      }
       buffer.items[kind] = (buffer.items[kind] || []).concat(items);
       const topics = kind === 'paraphrase_items'
         ? items.map(it => it.source).filter(Boolean)
@@ -1197,7 +1200,7 @@ async function api(req, res, pathname, query) {
     const id = query.get('id');
     if (id !== null && id !== '') {
       if (!GrammarCache.isValidTopicId(id)) return send(res, 400, { error: 'Mã chủ điểm ngữ pháp không hợp lệ' });
-      return send(res, 200, { id, item: GrammarCache.getCacheEntry(cache, id) });
+      return send(res, 200, Object.assign({ id }, GrammarCache.getIeltsView(cache, id)));
     }
     return send(res, 200, { cache });
   }

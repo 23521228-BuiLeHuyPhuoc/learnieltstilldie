@@ -1968,6 +1968,33 @@
   const IELTS_R_HUNT_LABEL = { tfng: 'True/False/Not Given', match: 'Đoạn nào chứa thông tin', heading: 'Matching headings', summary: 'Summary completion', mcq: 'Multiple choice' };
   const IELTS_R_ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
   function ieltsRFocusOk(f) { return Object.prototype.hasOwnProperty.call(IELTS_R_FOCUS, f) ? f : ''; }
+  // Khóa lọc trùng cho kho đề IELTS do AI soạn (18/12/2026): theo nội dung đã chuẩn hóa, không theo nhãn topic.
+  // Trước đây khóa là topic: cùng một đề Task 2 đổi nhãn thì lọt, hai đề khác nhau cùng nhãn thì mất một.
+  function ieltsBufKey(kind, it) {
+    if (!it || typeof it !== 'object') return '';
+    if (kind === 'ielts_w2') return normalizeText(it.question);
+    if (kind === 'ielts_w1') return normalizeText(it.prompt);
+    if (kind === 'ielts_s_set') return it.part2 && typeof it.part2 === 'object' ? normalizeText(it.part2.title) : '';
+    if (kind === 'ielts_r_set') {
+      // Bài đã qua ieltsRFromAI có paras [{ l, s: [câu] }]; dữ liệu thô của AI có paragraphs [chuỗi]
+      const text = Array.isArray(it.paras)
+        ? it.paras.map(p => (p && Array.isArray(p.s) ? p.s.join(' ') : '')).join(' ')
+        : (Array.isArray(it.paragraphs) ? it.paragraphs.join(' ') : '');
+      return normalizeText(text).slice(0, 400);
+    }
+    return '';
+  }
+  // Giữ mục đầu tiên của mỗi khóa; seen là các khóa đã có (kho, lịch sử) và được thêm khóa mới vào. Khóa rỗng không lọc.
+  function dedupeByKey(items, keyOf, seen) {
+    const s = seen instanceof Set ? seen : new Set();
+    return (Array.isArray(items) ? items : []).filter(it => {
+      if (!it) return false;
+      const k = keyOf(it);
+      if (k && s.has(k)) return false;
+      if (k) s.add(k);
+      return true;
+    });
+  }
   // Xáo cố định theo chữ (AI hay xếp tiêu đề theo thứ tự đoạn; xáo theo băm để thứ tự không lộ đáp án và test lặp lại được)
   function rHashSort(list, key) {
     const h = x => { let v = 2166136261; const t = String(key(x)); for (let i = 0; i < t.length; i++) { v ^= t.charCodeAt(i); v = Math.imul(v, 16777619) >>> 0; } return v; };
@@ -10943,7 +10970,7 @@
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
-    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsTypePlaces, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, ieltsRoadmapApply, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
+    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsTypePlaces, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, ieltsRoadmapApply, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,

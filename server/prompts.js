@@ -1949,13 +1949,13 @@ Return a JSON object:
  "vietnamese_mistakes": [{"wrong": string, "right": string, "why_vi": string}],
  "ielts_usage_vi": string}`,
     validate: out => {
-      const usage = out && (out.ielts_usage_vi || out.toeic_usage_vi);
+      const usage = out && out.ielts_usage_vi;
       need(out && isStr(out.summary_vi) && isStr(usage), 'Thiếu nội dung giải thích ngữ pháp');
       const examples = arr(out.examples)
         .filter(e => e && isStr(e.en) && isStr(e.vi))
         .slice(0, 4)
         .map(e => ({ en: e.en.trim(), vi: e.vi.trim(), highlight: isStr(e.highlight) ? e.highlight.trim() : '' }));
-      need(examples.length >= 1, 'Thiếu ví dụ ngữ cảnh công sở');
+      need(examples.length >= 1, 'Thiếu ví dụ IELTS');
       const mistakes = arr(out.vietnamese_mistakes)
         .filter(m => m && isStr(m.wrong) && isStr(m.right) && isStr(m.why_vi))
         .slice(0, 4)

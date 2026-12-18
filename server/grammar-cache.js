@@ -35,18 +35,24 @@ function sanitizeCacheEntry(data, now) {
       right: m.right.trim(),
       why_vi: m.why_vi.trim(),
     }));
-  const usage = isStr(data.ielts_usage_vi)
-    ? { ielts_usage_vi: data.ielts_usage_vi.trim() }
-    : { toeic_usage_vi: isStr(data.toeic_usage_vi) ? data.toeic_usage_vi.trim() : '' };
+  // Từ 18/12/2026 chỉ lưu bản cho IELTS. Bản cũ soạn cho TOEIC (toeic_usage_vi, ví dụ công sở) không ghi mới nữa.
+  if (!isStr(data.ielts_usage_vi)) {
+    return { error: 'Thiếu phần áp dụng trong IELTS Academic' };
+  }
   return {
     item: {
       summary_vi: data.summary_vi.trim(),
       examples,
       vietnamese_mistakes,
-      ...usage,
+      ielts_usage_vi: data.ielts_usage_vi.trim(),
       updatedAt: Number(now) || Date.now(),
     },
   };
+}
+
+// Bản soạn cho IELTS có ielts_usage_vi; bản không có là bản TOEIC cũ (lưu thời ôn TOEIC).
+function isIeltsEntry(entry) {
+  return Boolean(entry && typeof entry === 'object' && isStr(entry.ielts_usage_vi));
 }
 
 function getCacheEntry(cache, id) {
@@ -54,13 +60,25 @@ function getCacheEntry(cache, id) {
   return Object.prototype.hasOwnProperty.call(cache, id) ? cache[id] : null;
 }
 
+// Khu IELTS chỉ hiện bản IELTS. Còn bản TOEIC cũ thì báo legacy để giao diện mời soạn bản IELTS.
+function getIeltsView(cache, id) {
+  const e = getCacheEntry(cache, id);
+  if (isIeltsEntry(e)) return { item: e, legacy: false };
+  return { item: null, legacy: Boolean(e && typeof e === 'object') };
+}
+
 function setCacheEntry(cache, id, data, now) {
   if (!isValidTopicId(id)) return { error: 'Mã chủ điểm ngữ pháp không hợp lệ' };
   const s = sanitizeCacheEntry(data, now);
   if (s.error) return { error: s.error };
   const next = Object.assign({}, cache && typeof cache === 'object' ? cache : {});
-  next[id] = s.item;
+  const prev = getCacheEntry(next, id);
+  // Giữ nguyên bản TOEIC cũ bên trong bản IELTS mới (không xóa dữ liệu của người học), kể cả khi soạn lại nhiều lần
+  const legacy = prev && typeof prev === 'object'
+    ? (isIeltsEntry(prev) ? prev.toeic_legacy : prev)
+    : null;
+  next[id] = legacy ? Object.assign({}, s.item, { toeic_legacy: legacy }) : s.item;
   return { cache: next, item: s.item };
 }
 
-module.exports = { isValidTopicId, sanitizeCacheEntry, getCacheEntry, setCacheEntry };
+module.exports = { isValidTopicId, isIeltsEntry, sanitizeCacheEntry, getCacheEntry, getIeltsView, setCacheEntry };

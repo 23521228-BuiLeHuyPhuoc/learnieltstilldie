@@ -12129,6 +12129,15 @@
         </div>`;
         return;
       }
+      if (cacheState === 'legacy') {
+        box.innerHTML = `<div class="card card-pad">
+          <div class="row">
+            <div style="flex:1;min-width:220px"><b>Bản giải thích đã lưu là bản soạn thời ôn TOEIC</b><div class="small muted" style="margin-top:4px">Ví dụ trong bản đó theo ngữ cảnh công sở, không hợp với IELTS nên không hiện ở đây. Soạn bản mới cho IELTS Academic; bản cũ vẫn giữ trong <code>data/user/grammar-cache.json</code>.</div></div>
+            <button class="btn primary" data-act="explain">${I('sparkles')}Soạn bản IELTS</button>
+          </div>
+        </div>`;
+        return;
+      }
       if (cacheState === 'busy') {
         box.innerHTML = `<div class="card card-pad center-col"><div class="spinner"></div><p>AI đang soạn giải thích dễ hiểu… <span id="exEl">0</span> giây</p><p class="small muted">Soạn một lần duy nhất rồi lưu vào <code>data/user/grammar-cache.json</code>.</p></div>`;
         return;
@@ -12140,13 +12149,13 @@
       const ex = explain;
       box.innerHTML = `<div class="card card-pad grammar-explain-sec">
         <p class="grammar-explain-summary">${nl2br(ex.summary_vi)}</p>
-        ${(ex.examples || []).length ? `<div class="res-title" style="margin-top:14px">Ví dụ ngữ cảnh công sở</div>
+        ${(ex.examples || []).length ? `<div class="res-title" style="margin-top:14px">Ví dụ IELTS Academic</div>
           <div class="grammar-ex-list">${ex.examples.map(e => `<div class="grammar-ex-card">
             <div class="row" style="align-items:flex-start"><button class="icon-btn" data-say="${esc(e.en)}" title="Nghe">${I('volume-2')}</button><div style="flex:1;min-width:0"><b>${esc(e.en)}</b><div class="small muted">${esc(e.vi)}</div>${e.highlight ? `<div class="grammar-hl">${esc(e.highlight)}</div>` : ''}</div></div>
           </div>`).join('')}</div>` : ''}
         ${(ex.vietnamese_mistakes || []).length ? `<div class="res-title" style="margin-top:16px">Lỗi người Việt hay mắc</div>
           ${ex.vietnamese_mistakes.map(m => `<div class="issue"><div><s>${esc(m.wrong)}</s> → <b>${esc(m.right)}</b></div><span>${esc(m.why_vi)}</span></div>`).join('')}` : ''}
-        ${ex.ielts_usage_vi || ex.toeic_usage_vi ? `<div class="res-title" style="margin-top:16px">${ex.ielts_usage_vi ? 'Áp dụng trong IELTS Academic' : 'Cách dùng đã lưu'}</div><div class="directions" style="margin-bottom:0">${nl2br(ex.ielts_usage_vi || ex.toeic_usage_vi)}</div>` : ''}
+        ${ex.ielts_usage_vi ? `<div class="res-title" style="margin-top:16px">Áp dụng trong IELTS Academic</div><div class="directions" style="margin-bottom:0">${nl2br(ex.ielts_usage_vi)}</div>` : ''}
         <div class="row" style="margin-top:14px">
           <span class="small muted">Đã lưu sẵn trên máy${ex.updatedAt ? ' · ' + fmtDate(ex.updatedAt) : ''}</span>
           <span class="spacer"></span>
@@ -12903,8 +12912,8 @@
 
     api('/grammar/cache?id=' + encodeURIComponent(topic.id)).then(j => {
       if (dead) return;
-      if (j && j.item) { explain = j.item; cacheState = 'ready'; }
-      else cacheState = 'empty';
+      if (j && j.item && j.item.ielts_usage_vi) { explain = j.item; cacheState = 'ready'; }
+      else cacheState = j && j.legacy ? 'legacy' : 'empty';
       renderExplain();
     }).catch(() => {
       if (dead) return;
