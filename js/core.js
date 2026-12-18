@@ -834,6 +834,12 @@
     else next[r] = isDay(today) ? today : dayKey();
     return Object.assign({}, st, { offDone: next });
   }
+  // File nghe là audio đề mẫu chính thức của bài chiến thuật nào (để Nghe chép gợi ý làm đề mẫu trước); không phải thì ''
+  function ieltsOfficialAudioSid(samples, rel) {
+    const r = String(rel || '');
+    const map = (samples && samples.strategy) || {};
+    return Object.keys(map).find(sid => map[sid].some(x => x.kind === 'audio' && x.rel === r)) || '';
+  }
   // Số đề mẫu (chỉ tính file đề, không tính audio, đáp án, transcript) và số đã làm của một bài chiến thuật
   function ieltsOfficialProgress(ielts, items) {
     const st = normalizeIelts(ielts);
@@ -11368,7 +11374,7 @@
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress,
+    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,

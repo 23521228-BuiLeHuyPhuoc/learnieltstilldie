@@ -32,8 +32,10 @@ Mọi mục đều theo `AGENTS.md`:
 - [ ] **Thi thử với kho đề tự nhận.**
   - Rà luồng `#/ielts/thi-thu`: kiểm tra (`viewFMCheck`), chọn đề Cambridge 15+, làm, chấm (AI đọc đáp án ở màn chấm), kết quả.
   - Chạy trên bản sao dữ liệu thật ở cổng thử, sửa lỗi tìm thấy, thêm test.
-- [ ] **Nghe chép với audio bài mẫu chính thức.**
+- [x] **Nghe chép với audio bài mẫu chính thức.**
   - Audio đề mẫu của IDP/Cambridge English trong `Tai lieu chinh chu` cũng là đề. Gợi ý làm bài mẫu ở bài chiến thuật trước khi chép, giống cách khóa audio Cambridge (`C.ieltsAudioUse`).
   - Có test.
-- [ ] **Cập nhật `docs/BAN-GIAO-tram-hoc.md`.**
+  - Kết quả (19/12, Claude): audio đề mẫu gắn nhãn "audio đề mẫu: làm ở bài chiến thuật trước", có link sang bài đó. Làm xong mọi đề mẫu của bài thì nhãn đổi thành "đã làm đề mẫu". Gợi ý, không khóa. Thêm `ieltsOfficialAudioSid`, có test.
+- [x] **Cập nhật `docs/BAN-GIAO-tram-hoc.md`.**
   - Thêm mục Đợt 7 (commit `6bd4d27` và các commit sau), gồm: kho đề tự nhận, AI đọc đáp án và đề từ bản scan (cache `data/user/ielts-book-*.json`), Tủ sách, bài mẫu chính thức, script `scripts/lam-tiep.ps1`.
+  - Kết quả (19/12, Claude): đã thêm mục "Đợt 7" ở cuối file.

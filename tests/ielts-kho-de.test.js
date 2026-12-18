@@ -226,6 +226,8 @@ t('Bài mẫu chính thức: khớp dạng câu theo tên file, bỏ audio sách
   assert.strictEqual(C.normalizeIelts(JSON.parse(JSON.stringify(ie))).offDone[rel], '2026-12-19', 'lưu và nạp lại được');
   ie = C.ieltsToggleOfficialDone(ie, rel, '2026-12-19');
   assert.deepStrictEqual(ie.offDone, {}, 'bấm lại thì bỏ');
+  assert.strictEqual(C.ieltsOfficialAudioSid(o, books[0].audios[0].rel), 'l-map', 'audio đề mẫu thuộc bài chiến thuật Map');
+  assert.strictEqual(C.ieltsOfficialAudioSid(o, books[0].audios[1].rel), '', 'audio sách Collins không phải đề mẫu');
 });
 
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

@@ -2218,6 +2218,7 @@
     const box = $('#ngLib');
     if (!box) return;
     const used = new Set(clips.map(c => c.rel));
+    const offSamples = C.ieltsOfficialSamples((scan && scan.books) || []);
     // Đợt 7: nguồn nghe tự do (podcast, TED, VOA) lên trước; đề Cambridge sau, khóa phần chưa làm như đề
     const books = (scan && scan.books || []).filter(b => (b.audios || []).length)
       .sort((x, y) => (!!C.ieltsBookNum(x.name) - !!C.ieltsBookNum(y.name)) || String(x.name).localeCompare(String(y.name), undefined, { numeric: true }));
@@ -2231,12 +2232,17 @@
       ${books.map(b => {
         const camN = C.ieltsBookNum(b.name);
         const uses = b.audios.map(a => C.ieltsAudioUse(S.ielts, a.rel));
+        const offSid = b.audios.map(a => C.ieltsOfficialAudioSid(offSamples, a.rel));
         const openN = uses.filter(u => u.use === 'free' || u.use === 'done').length;
         return `<details class="ng-book" ${books.length === 1 ? 'open' : ''}><summary><b>${esc(b.name)}</b> <span class="small muted">· ${b.audios.length} file${camN ? ' · ' + openN + ' file mở được' : ''}</span></summary>
         ${b.audios.map((a, i) => {
           const u = uses[i];
           const locked = u.use === 'test-first' || u.use === 'mock';
-          const tag = u.use === 'test-first' ? ' · <span class="badge warn">làm như đề trước</span>' : u.use === 'mock' ? ' · <span class="badge soft">để dành thi thử</span>' : u.use === 'done' ? ' · <span class="badge ok">đã làm như đề</span>' : '';
+          const sPg0 = offSid[i] ? C.ieltsOfficialProgress(S.ielts, offSamples.strategy[offSid[i]]) : null;
+          const sid = sPg0 && sPg0.total ? offSid[i] : '';   // bài tổng quan không có đề mẫu để đánh dấu thì không gợi ý
+          const sPg = sid ? sPg0 : null;
+          const tag = u.use === 'test-first' ? ' · <span class="badge warn">làm như đề trước</span>' : u.use === 'mock' ? ' · <span class="badge soft">để dành thi thử</span>' : u.use === 'done' ? ' · <span class="badge ok">đã làm như đề</span>'
+            : sid ? ` · <a class="badge ${sPg && sPg.total && sPg.done >= sPg.total ? 'ok' : 'warn'}" href="#/ielts/chien-thuat/${encodeURIComponent(sid)}">${sPg && sPg.total && sPg.done >= sPg.total ? 'đã làm đề mẫu' : 'audio đề mẫu: làm ở bài chiến thuật trước'}</a>` : '';
           return `<div class="list-row"><div class="title"><b>${esc(a.name)}</b><span>${(a.size / 1048576).toFixed(1)} MB${used.has(a.rel) ? ' · đã chia câu' : ''}${tag}</span></div>
           <div class="row">${locked
             ? (u.use === 'test-first' ? `<a class="btn sm primary" href="${esc(u.href)}">${I('play')}Làm ${esc(u.name.replace(/^.*?· /, ''))} như đề</a>` : '') + `<a class="btn sm ghost" data-ng-force="${esc(a.rel)}" href="#/ielts/nghe-chep/chia?f=${encodeURIComponent(a.rel)}">${I('lock')}Vẫn chép</a>`

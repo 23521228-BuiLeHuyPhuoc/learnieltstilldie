@@ -2902,3 +2902,76 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Nhãn "Ví dụ ngữ cảnh công sở" đổi thành "Ví dụ IELTS Academic".
 - Phiên review đã rút lại hai mục khác vì chưa chứng minh là lỗi, nên không sửa: S2 (cách ước tính band từ bài luyện) và S4 (thống kê Thư viện).
 - Có sửa `server/`, nên server cổng 8777 phải khởi động lại (tắt rồi bấm `start.bat`) mới áp dụng; riêng giao diện thì F5.
+
+## Đợt 7: học được tài liệu đã tải về `data/user/ielts`, không làm trùng (2026-12-18 đêm → 19/12)
+
+**Lý do.** Người học bảo "vận dụng những cái mà con codex tải về … để lấy các thứ đó ra học được, tránh trùng". Codex đã tải vào `data/user/ielts`:
+- Cambridge 10–21 Academic, mỗi Test có `Test N - Listening|Reading|Writing va Speaking.pdf`;
+- mỗi quyển có `Dap an - Listening va Reading.pdf`, `Transcript.pdf`, `Bai mau Writing.pdf`, audio `Test N Part K.mp3` (Cam 20/21 chỉ có `Test N Full.mp3`) và `Nguon va huong dan.txt` ghi trang đáp án;
+- sách học C1, tài liệu ielts.org, bài mẫu chính thức của Cambridge English/IDP, các nguồn nghe.
+
+Commit: `6bd4d27`, `c1c6c94`, `3940be7` và các commit sau.
+
+**Thư viện tự nhận đề.**
+- Quét thư mục: `server/cambridge.js` nâng `MAX_FILES` từ 600 lên 5000 (trước đó cắt mất nhiều file) và đọc `Nguon*.txt` ở gốc mỗi quyển.
+- `ieltsAutoLibrary` tạo mục "Cambridge NN Test N" (`auto: true`) gồm: PDF đề, audio từng Part, `keyPdf` + `keyPage`, `printTest` (Cam 12 file Test 1–4 là Test 5–8 bản in), `wsPdf`, `transcriptPdf`, `samplePdf`.
+- Mục người học tự cấu hình không bị ghi đè, chỉ được điền thêm file còn thiếu. Bấm "Sửa" một mục tự nhận thì nó thành mục tự cấu hình.
+- Trang gọi `ieltsScan()` (nhớ 1 phút), không quét mỗi lần chuyển trang.
+- So đề theo `ieltsCanonTest` ("reading:cam14-t1"), nên tên khác nhau của cùng một Test vẫn tính là một.
+
+**Làm đề Listening/Reading (`#/ielts/lam/<kỹ năng>`).**
+- Thứ tự trên trang:
+  - "Bài đầu vào": một đề trọn ở quyển mới nhất của sách luyện (`ieltsBaselinePick`), chỉ hiện khi chưa có lượt nào.
+  - "Luyện Part/Passage tiếp theo" (`ieltsPracticeQueue`): đi từ Cambridge 10, mỗi phần chỉ đưa một lần.
+  - Từng quyển, từng Test, chip phần đã làm.
+  - "Để dành thi thử" (Cambridge 15+, hỏi lại trước khi dùng để luyện).
+  - "Đề khác".
+- Lượt làm lưu `section` (Part/Passage nào). Tiêu đề và lịch sử ghi "· Passage 1".
+
+**Màn chấm.**
+- "Mở trang đáp án" mở đúng trang. Nút "AI đọc đáp án" gọi `POST /api/ielts/book-read`: server chép PDF vào `agy-cwd` dưới tên `sach-<hex>.pdf`, chạy prompt `ielts_book_key` (Gemini qua agy, `serverOnly`), xóa file tạm.
+- Kết quả lưu `data/user/ielts-book-keys.json`. Chỉ điền câu của phần đang chấm, kèm lời dặn soát lại với trang sách.
+- Thử Cam 10 Test 1 Reading: khớp 40/40 với ảnh trang đáp án.
+- Trang kết quả mở transcript và đề trong sách.
+
+**Chấm đáp án.** `ieltsKeyAlts`: "/" thay một từ như cách ghi của Cambridge, nên "4/four sides" nhận cả "4 sides" lẫn "four sides". Vẫn nhận cách tách cả cụm ("south east/SE").
+
+**Nghe chép.**
+- Audio đề Cambridge chưa làm như đề thì phải bấm "Vẫn chép" và xác nhận. Đề 15+ ghi "để dành thi thử".
+- Audio đề mẫu chính thức có link về bài chiến thuật.
+- Nguồn nghe tự do lên đầu danh sách.
+
+**Đề trong sách cho Writing/Speaking.**
+- Danh sách lấy từ `ieltsBookWSList`. Writing 15+ giữ cho thi thử tới khi Reading cùng Test đã làm; Test đã dùng trong thi thử tính là đã viết.
+- AI đọc đề và câu hỏi từ bản scan (prompt `ielts_book_ws`, cache `data/user/ielts-book-ws.json`). Thử Cam 10 Test 1 đúng cả W1 (số liệu biểu đồ), W2, S1–S3.
+- Bài lưu `bookRef`. Hình Task 1 mở cạnh khung viết. Bài đã chấm có link "Bài mẫu Cambridge của đề này".
+- Thi thử: nút "AI đọc đề trong sách" ở màn chấm Writing. Phần Writing của buổi thi mở `wsPdf` nếu có. Trang kiểm tra trước giờ thi quét thư mục trước.
+
+**Bài mẫu chính thức.**
+- `ieltsOfficialSamples` khớp file trong `Tai lieu chinh chu/<Cambridge|IDP|British Council|ielts>` và `Tai lieu ielts.org` theo tên file:
+  - vào 19 bài chiến thuật L/R (thứ tự: đề, audio, transcript, đáp án);
+  - vào trang Writing: bài mẫu có nhận xét giám khảo, band descriptors, đề mẫu;
+  - vào trang Speaking: Part 1–3 có ghi âm và transcript.
+- Đánh dấu đã làm đề mẫu: `state.ielts.offDone`. Danh sách chiến thuật ghi "đề mẫu x/y".
+
+**Tủ sách (`#/ielts/sach`, menu "Tủ sách").**
+- `ieltsShelf` xếp sách theo mảng, mỗi cuốn có vai trò: Học chính / Chọn một / Học sau / Khi cần / Tra cứu, để khỏi học trùng.
+- Mở PDF trong trang. "Đang đọc tới trang" lưu ở `state.ielts.shelf`.
+- PDF Collins Listening trên máy là ấn bản 1 (2011), audio Collins tải được là ấn bản 2: bài nghe của sách chưa làm được.
+
+**Script làm tiếp.**
+- `scripts/lam-tiep.ps1` cho Claude (Opus) hoặc Codex làm lần lượt hàng việc `docs/viec-lam-tiep.md` / `docs/viec-codex.md`.
+- Hết lượt dùng thì tự chờ tới giờ reset. Dừng khi hết việc, có file `data/user/lam-tiep/STOP`, hoặc 3 vòng không tiến.
+- Script không tự nới quyền: dùng `-PermissionMode` và `-CodexSandbox`.
+
+**Kiểm tra.**
+- `tests/ielts-kho-de.test.js` (12 test), thêm test ở `tests/ielts.test.js`, `tests/prompts.test.js`, `tests/thi-that.test.js`.
+- Thử trên server tạm cổng 8808, bản sao `data/user`, thư mục sách thật: làm Passage 1 tới trang kết quả, AI đọc đáp án và đề Writing thật, Tủ sách, bài chiến thuật, Nghe chép, Speaking.
+- 8777 đã khởi động lại bằng mã mới lúc 19/12 rạng sáng, khi AI không có việc chạy.
+
+**Còn lại** (xem `docs/viec-lam-tiep.md`):
+- Đăng ký đề Official Guide / Trainer 2.
+- Chạy thử trọn một buổi thi thử với kho đề tự nhận.
+- Cần người học quyết:
+  - Liều lượng "1 đề mỗi ngày" hay "3 Passage mỗi tuần".
+  - Có cho Cambridge 15–17 vào kho luyện, chỉ giữ 18–21 cho thi thử, không (`docs/danh-sach-de-luyen-rws.md`).
