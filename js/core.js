@@ -1050,7 +1050,7 @@
         const where = b.name + '/de.json, bài hướng dẫn thứ ' + (i + 1);
         const sid = String((t && t.sid) || '');
         const pdf = String((t && t.pdf) || '');
-        if (!/^[lrws]-[a-z0-9-]{2,30}$/.test(sid)) { errors.push(where + ': "sid" không hợp lệ'); return; }
+        if (!/^([lrs]|w[12])-[a-z0-9-]{2,30}$/.test(sid)) { errors.push(where + ': "sid" không hợp lệ'); return; }
         if (!pdfs.has(pdf)) { errors.push(where + ': không thấy file ' + (pdf || '(trống)')); return; }
         guide.push({ sid, title: String(t.title || '').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Bài hướng dẫn', book: String(t.book || m.book || b.name || '').slice(0, 80), pdf, page: pg(t.page) });
       });

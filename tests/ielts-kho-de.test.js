@@ -373,11 +373,12 @@ t('Tủ sách: bỏ chương mẫu khi đã có cả cuốn; sách khai de.json 
 
 t('de.json: bài hướng dẫn trong sách gắn vào bài chiến thuật, audio chỉ nhận file có thật', () => {
   const books = [{ name: 'Sach', pdfs: [{ rel: 'Sach/og.pdf' }], audios: [{ rel: 'Bo sung/Cam01.mp3' }], manifest: {
-    guide: [{ sid: 'l-map', title: 'Listening Unit 4', pdf: 'Sach/og.pdf', page: 26 }, { sid: 'L MAP', pdf: 'Sach/og.pdf' }, { sid: 'r-tfng', pdf: 'Sach/khong.pdf' }],
+    guide: [{ sid: 'l-map', title: 'Listening Unit 4', pdf: 'Sach/og.pdf', page: 26 }, { sid: 'L MAP', pdf: 'Sach/og.pdf' }, { sid: 'r-tfng', pdf: 'Sach/khong.pdf' },
+      { sid: 'w1-map', pdf: 'Sach/og.pdf', page: 111 }, { sid: 's-p1', pdf: 'Sach/og.pdf', page: 137 }],
     guideAudio: ['Bo sung/Cam01.mp3', 'Bo sung/Cam02.mp3', 'Bo sung/Cam01.mp3'],
   } }];
   const m = C.ieltsManifestTests(books);
-  assert.deepStrictEqual(m.guide.map(g => [g.sid, g.page]), [['l-map', 26]]);
+  assert.deepStrictEqual(m.guide.map(g => [g.sid, g.page]), [['l-map', 26], ['w1-map', 111], ['s-p1', 137]]);
   assert.deepStrictEqual(m.guideAudio, ['Bo sung/Cam01.mp3']);
   assert.strictEqual(m.errors.length, 2);
 });
