@@ -2726,3 +2726,56 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Game ôn ở khu IELTS (phạm vi `all`) vẫn lấy cả từ IT đã học. Chưa tách phạm vi `ielts` riêng vì đụng bộ đệm câu AI và kế hoạch ngày.
   - Câu hỏi "điền cụm vào câu" do AI soạn cho cụm so sánh đôi khi có nhiều đáp án hợp ngữ pháp (lỗi có từ trước, ở prompt `word_learn`).
   - Đợt 4 (Nói, Nghe) chưa làm.
+
+## Thiết kế lại IELTS, Đợt 4: Nói hằng ngày, giám khảo thử, chấm Speaking theo tầng, nghe chép và nhại theo, phát âm (2026-12-18)
+- **Lý do:** đề xuất đã duyệt 18/12 đặt sàn mỗi ngày từ 01/01/2027: 15 phút nói có ghi âm (Part 1 + một Part 2) và 15 phút nghe chép hoặc nhại theo. Trước đợt này Speaking chỉ luyện từng Part lẻ, chấm trả về cả rổ nhận xét, còn Listening chỉ có đề Cambridge làm cả bài.
+- **`0b59e9a`:**
+  - **Buổi nói nhiều Part** (`ieltsSpeakingSession` nhận `blocks` và `kind`):
+    - "Nói hằng ngày" (`#/ielts/speaking/hang-ngay`): Part 1 rồi Part 2.
+    - "Giám khảo thử" (`#/ielts/speaking/thi-thu/lam`): Part 1–3, mỗi tuần một lần.
+    - Mỗi Part có màn giám khảo dẫn vào ("Vào Part N", "Nghe lại giám khảo"). Soát lời cả buổi trên một màn.
+    - Mỗi Part lưu thành một bài riêng có `sess`. Buổi lưu ở `S.ielts.sMocks` (`ieltsSMockAdd`).
+    - Trang buổi `#/ielts/speaking/buoi/<id>` chấm lần lượt từng Part (`IE_S_QUEUE`, `ieGradeSeq`) và tự cập nhật khi chấm xong.
+    - Khi đủ Part thì hiện band cả buổi: mỗi tiêu chí lấy trung bình các Part rồi làm tròn (`ieltsSMockResult`).
+    - Buổi hằng ngày có nút "Nói thêm Part 3 cùng chủ đề".
+  - **Chấm Speaking theo tầng** (prompt `grade_ielts_speaking` thêm `must_fix` và `upgrade`):
+    - Tối đa 3 lỗi phải sửa, trích đúng câu đã nói; `validate` bỏ trích dẫn không có trong bản chép. Không tính phát âm, từ đệm hay tự sửa.
+    - 1 câu nâng cấp lên band 7.5–8.
+    - Tốc độ, số lần ngập ngừng và từ đệm đo từ bản ghi (`ieltsSpeechTotals`), so với 5 bài trước (`ieltsSpeechTrend`).
+    - Phần còn lại thu gọn. Nói lại câu sửa dùng chung `ieMustFixSecHtml`, `ieWSRewrite` với Writing (khóa `sp:`) và vào hộp ôn câu viết lại.
+    - Bài chấm trước đợt này vẫn hiện kiểu cũ.
+  - **Nghe chép, nhại theo** (`#/ielts/nghe-chep`, mục bên trái "Nghe chép, nhại"):
+    - Lấy file audio trong thư viện Cambridge/thư mục IELTS. File không chép vào repo; chỉ mốc câu và chữ lưu trong `S.ielts.nghe`.
+    - "Chia câu tự động": giải mã ở trình duyệt về 16 kHz, cắt đoạn tối đa 110 giây ở chỗ lặng (`ieltsPickCuts`), Whisper chép kèm mốc từng từ, rồi gom thành câu (`ieltsSegmentWords`).
+    - "Tự bấm mốc": nghe một lượt, bấm Enter ở cuối mỗi câu.
+    - Bộ soát câu (`ngheEditor`): nghe, chỉnh đầu/cuối, gộp, xóa, Whisper chép lại câu.
+    - Nghe chép: mỗi buổi 10 câu, Esc nghe lại, có tốc độ chậm 0,75. So từng từ (`ieltsDictDiff`): số viết chữ bằng số, chính tả Anh–Mỹ coi như nhau, sai chính tả vẫn tính sai.
+    - Nhại theo: ghi âm, Whisper chép, so lời và độ dài với câu gốc; nút "Gốc rồi bạn".
+    - Câu sai vào hộp ôn (`ngheReview`, `#/ielts/nghe-chep/on`); nhật ký ở `ngheLog`.
+  - **Phát âm theo lỗi người Việt** (`#/ielts/phat-am`, link từ trang Speaking):
+    - 83 câu tự soạn trong `data/ielts/pron-drills.json`: âm cuối, đuôi -s/-es, đuôi -ed, trọng âm, cặp âm dễ nhầm. Phiên âm IPA kiểu Anh.
+    - Máy đọc rồi người học chọn: chọn từ, chọn cách đọc đuôi, hoặc chọn âm tiết nhấn. Sau đó hiện quy tắc và ví dụ.
+    - "Nói thử": Whisper chép để gợi ý, không chấm phát âm.
+    - Hộp ôn ở `pronReview`.
+    - `check-content` kiểm đuôi -s/-ed đúng quy tắc, âm tiết ghép đúng từ, IPA có dấu nhấn.
+  - **Kế hoạch ngày (từ 01/01/2027):**
+    - `ielts_s` là "Nói hằng ngày" (2 phần, 15 phút). Thứ Bảy chưa thi thử tuần đó thì thành "Giám khảo thử" (3 phần, 20 phút).
+    - Thêm `ielts_nghe` "Nghe chép hoặc nhại theo: 10 câu" (15 phút).
+    - Số câu ôn nghe chép và phát âm tính vào bước ôn IELTS.
+  - **Server:** `/api/speech/transcribe` nhận `engine: 'whisper'` để buộc Whisper, vì cần mốc thời gian từng từ.
+  - **Test:** `tests/speaking-4a.test.js` (10 test) và `tests/nghe-phat-am.test.js` (8 test). Sửa theo hành vi mới ở `core`, `ielts` và `motorola-plan`.
+- **Đã thử trên server tạm cổng 8803 (dữ liệu là bản sao `data/user`), AI thật:**
+  - Nói hằng ngày Part 1 + 2, gõ lời ở bước soát vì micro bị chặn: chấm lần lượt 2 Part, band cả buổi 6.0, 3 lỗi phải sửa trích đúng câu, câu nâng cấp. Nộp 3 câu sửa: AI chấm 1/3 đúng và câu vào hộp ôn.
+  - Chia câu tự động file thử 45 giây (tự tạo bằng giọng máy): ra 9 câu đúng mốc. Lưu rồi nghe chép: so từng từ đúng, "centre/center" tính đúng, "comunity" báo sai chính tả.
+  - Tự bấm mốc 2 câu, Whisper chép 3 câu chưa có chữ.
+  - Phát âm: luyện 12 câu trộn đủ 5 nhóm, luyện riêng nhóm trọng âm. Câu sai vào hộp 1.
+  - Màn giám khảo thử có đủ Part 1–3.
+  - Kế hoạch 04/01/2027 và 09/01/2027 (thứ Bảy) tính trên dữ liệu thật ra đúng các bước.
+  - Không có lỗi console.
+  - Lỗi tìm được và đã sửa: nút chọn phát âm cao cố định làm IPA tràn; hai câu chia tự động chồng mốc 0,1 giây; Nhại theo khóa nút ghi âm khi micro hỏng; mã nhóm lạ trong `?nhom=` báo nhầm "đã luyện hết".
+- **Còn lại / lưu ý:**
+  - Khung trình duyệt của Claude chặn micro, nên chưa thử ghi âm thật: nói, nhại theo, nói thử phát âm. Chỉ thử nhánh micro hỏng; Whisper đã thử qua đường chia câu.
+  - Có sửa `server/server.js` và `server/prompts.js`, nên 8777 phải chạy bản mới thì mới chấm theo tầng và chia câu bằng Whisper được.
+  - Nhại theo chỉ so từ và độ dài, không chấm ngữ điệu.
+  - Bỏ hai mục không bắt buộc trong đề xuất: Kho ý Part 2 và luyện số, tên riêng, đánh vần.
+  - Đợt 5 (Đọc, Thi thử) chưa làm.
