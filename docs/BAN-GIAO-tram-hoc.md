@@ -2622,3 +2622,24 @@ Hoàn thiện chuyên mục học lý thuyết gắn trực tiếp với toàn b
   - Giao diện điện thoại 375px hiển thị đúng.
   - Micro bị chặn trong Browser pane nên chưa thử nhận giọng nói thật.
 - **Vận hành:** có sửa `server/prompts.js` nên phải restart 8777 thì `grade_cv_quick` mới chạy. Nếu ngày phỏng vấn không phải 21/12, sửa `data/motorola-plan.json` (phỏng vấn 20/12 thì gộp ngày 3 và 4) và test vòng 2 trong `tests/motorola-plan.test.js`.
+
+## Thiết kế lại IELTS, Đợt 1: giao diện mới, tách khu Sự nghiệp, đích W/S 7.0 và bài đầu vào (2026-12-18)
+- **Lý do:** người dùng muốn web đủ sức đưa họ tới IELTS 7.5 với mọi kỹ năng ≥ 7.0, giao diện chuyên nghiệp theo luật Impeccable, tách phần phỏng vấn/sự nghiệp ra riêng. Đề xuất đã duyệt cả 5 quyết định ngày 18/12 (artifact "Đề xuất Trạm học IELTS"). Không cài bộ dò npm của Impeccable, chỉ theo luật của nó.
+- **1a `b548865` (giao diện):**
+  - `css/style.css`: bộ biến OKLCH mới (nền trắng, mực, đỏ son `--bad`, xanh Phổ `--primary`), màu riêng 4 kỹ năng `--sk-l/r/w/s`, thang chữ `--fs-*` (chữ thân 16px), khoảng cách `--sp-*`, bo góc 14px, chuyển động 150–240ms ease-out. Giảm chuyển động thì vẫn mờ dần 120ms.
+  - Font Be Vietnam Pro (chữ thân) và Lora (đề bài, câu mẫu) tự host ở `vendor/fonts/*.woff`, bỏ Inter. Server thêm MIME `.woff`.
+  - Bỏ 12 viền sọc một bên và gradient, dòng `.eyebrow` chuyển xuống dưới tiêu đề.
+- **1b `3d297de` (hai khu):**
+  - `index.html` là khu IELTS, `su-nghiep.html` là khu Sự nghiệp (bản sao, chỉ khác `data-space`, tiêu đề; sửa một file thì sửa cả hai). Hai tab chung dữ liệu, chống ghi đè bằng `baseRev` và BroadcastChannel sẵn có.
+  - `js/core.js`: `SPACES`, `SPACE_LABEL`, `SPACE_PAGE`, `CAREER_ROUTES`, `IELTS_ROUTES`, `normSpace`, `routeSpace`, `planStepSpace`, `filterPlanBySpace`.
+  - Mỗi khu có thanh bên và kế hoạch ngày riêng. Mở trang của khu kia thì hiện dòng báo `#spaceNote` kèm link mở đúng tab.
+  - Test: `tests/space.test.js`.
+- **1c `31554d3` (đích và mốc):**
+  - `IELTS_TARGET` thành 8 · 8 · 7 · 7. Mốc nội bộ `IELTS_READY_DEFAULT = '2027-09-30'` (cài đặt `ieltsReadyDate` đổi được), thi thật 10–11/2027.
+  - Thanh trên khu IELTS: "còn N ngày tới mốc", bấm mở `#/tien-do`. Chuỗi ngày và cấp độ bỏ khỏi thanh trên, chuyển vào trang Tiến độ.
+  - Hai tuần khởi động `IELTS_WARMUP` 19–31/12/2026: kế hoạch IELTS chỉ còn từ vựng và bước `ielts_diag` (kind `ielts_diag_w/s/l/r`) theo thứ tự Writing Task 2 → Speaking → Listening → Reading, chạy cả khi đang tập trung Endava. Không ngữ pháp, không 3 bước IELTS hằng ngày. Bước này không đổi được, không làm trước được.
+  - `ieltsDiagnostic` lấy band đầu tiên đo được của từng kỹ năng (Writing chỉ tính Task 2); đã nộp mà chờ chấm thì vào `pending`. `ieltsMilestones` tính Q1 31/03, Q2 30/06 đi 1/3 và 2/3 quãng, Q3 là đích, làm tròn 0.5, `far` khi cần tăng từ 2 band. Chưa có bài đầu vào thì để trống, không đoán.
+  - Trang `#/tien-do` (`viewProgress`): bài đầu vào còn thiếu, bảng đầu vào / gần nhất / mốc quý / đích, chuỗi ngày, cấp độ, 7 ngày gần nhất của hai khu.
+  - Đích trong prompt lập kế hoạch ôn (`server/prompts.js`) và AGENTS.md cập nhật theo.
+- **Đã thử trên server tạm cổng 8801, dữ liệu là bản sao `data/user`:** hai tab, dòng báo khác khu, trang Tiến độ, chế độ tối, không lỗi console. Kế hoạch khởi động chỉ thử bằng test (19/12 chưa tới).
+- **Còn lại:** Đợt 2 phòng viết câu (Writing), Đợt 4 chép chính tả; bước Ôn tập vẫn trộn câu IELTS và câu phỏng vấn. Có sửa `server/` nên lần chạy 8777 tới cần bản mới (font `.woff` và prompt).
