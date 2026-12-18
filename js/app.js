@@ -6072,7 +6072,7 @@
           <div class="res-title">${I('check')}Kiểm nhanh trước khi nộp</div>
           <ul class="ie-check">${(s.checklist || []).map(x => `<li>${I('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
         </div>
-        <div id="ieOfficial">${offHtml}</div>
+        <div id="ieGuide">${guideHtml}</div><div id="ieOfficial">${offHtml}</div>
         ${ieSourcesHtml(s.sources)}
         <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
           <button type="button" class="btn ${isRead ? '' : 'primary'}" data-act="toggle-read">${I(isRead ? 'circle-check-big' : 'check')}${isRead ? 'Đã đọc xong (bấm để bỏ)' : 'Đánh dấu đã đọc'}</button>
@@ -6100,7 +6100,7 @@
         }
       };
     };
-    let offHtml = '';
+    let offHtml = '', guideHtml = '';
     render();
     let offItems = [];
     const paintOff = () => {
@@ -6112,6 +6112,22 @@
       if (dead) return;
       offItems = C.ieltsOfficialSamples(scan.books || []).strategy[s.id] || [];
       paintOff();
+      // Đợt 7: bài hướng dẫn cùng dạng câu trong sách luyện (khai ở de.json), audio chọn theo số track in trong sách
+      const man = C.ieltsManifestTests(scan.books || []);
+      const gl = man.guide.filter(g => g.sid === s.id);
+      guideHtml = gl.length ? `<div class="card card-pad res-sec"><div class="res-title">${I('book-open')}Bài hướng dẫn trong sách (${gl.length})</div>
+        <p class="small muted" style="margin-top:0">Học sau phần chiến thuật ở trên, trước khi làm đề mẫu. Bài trong sách có bài tập từng bước và đáp án ở cuối sách.</p>
+        ${gl.map((g, i) => `<div class="ie-off-row"><div class="small"><span class="badge soft">${esc(g.book)}</span> <b>${esc(g.title)}</b>${g.page ? ' · trang ' + g.page + ' của file' : ''}</div>${iePdfToggleHtml('ieGuide' + i, 'Mở', g.pdf, g.page, 560)}</div>`).join('')}
+        ${s.id.startsWith('l-') && man.guideAudio.length ? `<div class="ie-off-row"><div class="small"><b>Audio bài hướng dẫn</b> · chọn đúng số in cạnh ký hiệu ▶ trong sách</div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="input" data-guide-aud style="max-width:260px"><option value="">Chọn track</option>${man.guideAudio.map(r => `<option value="${esc(r)}">${esc(r.split('/').pop().replace(/\.[a-z0-9]+$/i, ''))}</option>`).join('')}</select><audio controls preload="none" data-guide-player></audio></div></div>` : ''}
+      </div>` : '';
+      const gb = $('#ieGuide');
+      if (gb) gb.innerHTML = guideHtml;
+      // Gắn ở view để vẫn chạy khi trang vẽ lại (đánh dấu đã đọc); trang khác gán view.onchange của riêng nó
+      view.onchange = e => {
+        const sel = e.target.closest('[data-guide-aud]');
+        const pl = sel && view.querySelector('[data-guide-player]');
+        if (sel && pl && sel.value) { pl.src = ieltsFileUrl(sel.value); pl.play().catch(() => {}); }
+      };
     }).catch(() => {});
   }
 

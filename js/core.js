@@ -987,7 +987,7 @@
     const pdfs = new Set(), auds = new Set();
     list.forEach(b => { (b.pdfs || []).forEach(f => pdfs.add(f.rel)); (b.audios || []).forEach(f => auds.add(f.rel)); });
     const pg = v => { const n = Math.round(Number(v) || 0); return n >= 1 && n <= 999 ? n : 0; };
-    const tests = [], ws = [], errors = [];
+    const tests = [], ws = [], guide = [], guideAudio = [], errors = [];
     list.forEach(b => {
       if (b.manifestError) errors.push(String(b.manifestError));
       const m = b.manifest;
@@ -1045,8 +1045,18 @@
         if (sp && pdfs.has(sp)) { e.samplePdf = sp; e.samplePage = pg(t.samplePage); }
         ws.push(e);
       });
+      // Bài hướng dẫn trong sách gắn vào bài chiến thuật: { "sid": "l-map", "title", "pdf", "page" }; "guideAudio": [file nghe của các bài đó]
+      (Array.isArray(m.guide) ? m.guide : []).forEach((t, i) => {
+        const where = b.name + '/de.json, bài hướng dẫn thứ ' + (i + 1);
+        const sid = String((t && t.sid) || '');
+        const pdf = String((t && t.pdf) || '');
+        if (!/^[lrws]-[a-z0-9-]{2,30}$/.test(sid)) { errors.push(where + ': "sid" không hợp lệ'); return; }
+        if (!pdfs.has(pdf)) { errors.push(where + ': không thấy file ' + (pdf || '(trống)')); return; }
+        guide.push({ sid, title: String(t.title || '').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Bài hướng dẫn', book: String(t.book || m.book || b.name || '').slice(0, 80), pdf, page: pg(t.page) });
+      });
+      (Array.isArray(m.guideAudio) ? m.guideAudio : []).forEach(a => { const r = String(a || ''); if (auds.has(r) && !guideAudio.includes(r)) guideAudio.push(r); });
     });
-    return { tests, ws, errors };
+    return { tests, ws, guide, guideAudio, errors };
   }
   function ieltsAutoLibrary(ielts, books) {
     const st = normalizeIelts(ielts);

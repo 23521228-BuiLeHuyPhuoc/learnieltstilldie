@@ -371,4 +371,15 @@ t('Tủ sách: bỏ chương mẫu khi đã có cả cuốn; sách khai de.json 
   assert.ok(/1 đề Reading/.test(tr.note) && /Chưa có audio/.test(tr.note));
 });
 
+t('de.json: bài hướng dẫn trong sách gắn vào bài chiến thuật, audio chỉ nhận file có thật', () => {
+  const books = [{ name: 'Sach', pdfs: [{ rel: 'Sach/og.pdf' }], audios: [{ rel: 'Bo sung/Cam01.mp3' }], manifest: {
+    guide: [{ sid: 'l-map', title: 'Listening Unit 4', pdf: 'Sach/og.pdf', page: 26 }, { sid: 'L MAP', pdf: 'Sach/og.pdf' }, { sid: 'r-tfng', pdf: 'Sach/khong.pdf' }],
+    guideAudio: ['Bo sung/Cam01.mp3', 'Bo sung/Cam02.mp3', 'Bo sung/Cam01.mp3'],
+  } }];
+  const m = C.ieltsManifestTests(books);
+  assert.deepStrictEqual(m.guide.map(g => [g.sid, g.page]), [['l-map', 26]]);
+  assert.deepStrictEqual(m.guideAudio, ['Bo sung/Cam01.mp3']);
+  assert.strictEqual(m.errors.length, 2);
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');
