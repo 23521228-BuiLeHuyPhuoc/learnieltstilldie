@@ -5066,7 +5066,8 @@
       answers: {},
       section: spec.section,
       pdf: libItem.pdf || '',
-      page: Number(libItem.page) || 1,
+      // Đợt 7: sách khai trang từng Part/Passage (de.json) thì mở đúng trang phần đang làm
+      page: (Array.isArray(libItem.secPages) && spec.section !== null && spec.section !== undefined && Number(libItem.secPages[spec.section])) || Number(libItem.page) || 1,
       audio: Array.isArray(libItem.audio) ? libItem.audio.slice(0, 4) : ['', '', '', ''],
       libId: libItem.id || '',
     };
@@ -5092,6 +5093,12 @@
         const secRaw = q.get('sec');
         const fmW = fmIntent();
         if (!(fmW && fmW.slot === (skill === 'listening' ? 'l' : 'r')) && !ieltsConfirmMockUse(ie.library[libId])) { location.replace('#/ielts/lam/' + skill); return; }
+        const skipS = ie.library[libId].skipSecs || [];
+        if (skipS.length && (secRaw === null || secRaw === '' || skipS.includes(Number(secRaw)))) {
+          toast('File sách trên máy thiếu ' + skipS.map(i => sd.sections[i][0]).join(', ') + ' của đề này, chỉ làm được từng phần còn lại.', 'bad');
+          location.replace('#/ielts/lam/' + skill);
+          return;
+        }
         ieltsStartRunFromLib(skill, ie.library[libId], secRaw === null || secRaw === '' ? null : Number(secRaw));
         animateNext = false;
         return ieltsRenderSheet(skill);
@@ -5128,16 +5135,19 @@
       const whole = skill === 'listening' && (x.audio || []).filter(Boolean).length === 1;
       const chips = whole
         ? `<a class="chip${d.length ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}">${d.length ? I('check') : ''}Cả đề (1 file nghe)</a>`
-        : sd.sections.map((s, i) => `<a class="chip${d.includes(i) ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}&sec=${i}" title="${d.includes(i) ? 'Đã làm. Làm lại thì điểm sẽ cao hơn thật vì đã biết đáp án.' : 'Làm riêng phần này'}">${d.includes(i) ? I('check') : ''}${esc(s[0])}</a>`).join('');
-      return `<div class="list-row ie-test-row"><div class="title"><b>${esc(x.name)}${x.printTest ? ` <small class="muted">· Test ${x.printTest} trong sách in</small>` : ''}</b><span>${d.length ? (whole ? 'đã làm' : d.length + '/' + sd.sections.length + ' ' + unit + ' đã làm') : 'chưa làm phần nào'}</span></div>
-        <div class="row ie-sec-chips">${chips}${d.length || whole ? '' : `<button type="button" class="btn sm ghost" data-lib-start="${esc(x.id)}">${I('play')}Cả đề</button>`}</div></div>`;
+        : sd.sections.map((s, i) => (x.skipSecs || []).includes(i)
+          ? `<span class="chip ie-miss" title="${skill === 'reading' ? 'File sách trên máy thiếu trang của phần này' : 'Không có file nghe của phần này'}">${esc(s[0])}: thiếu</span>`
+          : `<a class="chip${d.includes(i) ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}&sec=${i}" title="${d.includes(i) ? 'Đã làm. Làm lại thì điểm sẽ cao hơn thật vì đã biết đáp án.' : 'Làm riêng phần này'}">${d.includes(i) ? I('check') : ''}${esc(s[0])}</a>`).join('');
+      const nSec = sd.sections.length - (x.skipSecs || []).length;
+      return `<div class="list-row ie-test-row"><div class="title"><b>${esc(x.name)}${x.printTest ? ` <small class="muted">· Test ${x.printTest} trong sách in</small>` : ''}</b><span>${d.length ? (whole ? 'đã làm' : d.length + '/' + nSec + ' ' + unit + ' đã làm') : 'chưa làm phần nào'}</span></div>
+        <div class="row ie-sec-chips">${chips}${d.length || whole || (x.skipSecs || []).length ? '' : `<button type="button" class="btn sm ghost" data-lib-start="${esc(x.id)}">${I('play')}Cả đề</button>`}</div></div>`;
     };
     const byBook = {};
     pTests.forEach(x => { const k = x.bookNum ? 'Cambridge ' + x.bookNum : (x.book || 'Sách khác'); (byBook[k] = byBook[k] || []).push(x); });
-    const nextBook = next ? (next.bookNum ? 'Cambridge ' + next.bookNum : '') : '';
+    const nextBook = next ? (next.bookNum ? 'Cambridge ' + next.bookNum : ((pTests.find(x => x.id === next.libId) || {}).book || 'Sách khác')) : '';
     const practiceHtml = pTests.length ? Object.keys(byBook).map(k => {
       const list = byBook[k];
-      const left = list.reduce((s, x) => s + (skill === 'listening' && (x.audio || []).filter(Boolean).length === 1 ? ((doneSec[x.canon] || []).length ? 0 : 1) : sd.sections.filter((_, i) => !(doneSec[x.canon] || []).includes(i)).length), 0);
+      const left = list.reduce((s, x) => s + (skill === 'listening' && (x.audio || []).filter(Boolean).length === 1 ? ((doneSec[x.canon] || []).length ? 0 : 1) : sd.sections.filter((_, i) => !(doneSec[x.canon] || []).includes(i) && !(x.skipSecs || []).includes(i)).length), 0);
       return `<details class="card ie-book-box" ${k === nextBook ? 'open' : ''}><summary class="card-pad"><b>${esc(k)}</b> <span class="small muted">· ${list.length} đề · còn ${left} ${unit} chưa làm</span></summary>${list.map(testRow).join('')}</details>`;
     }).join('') : '';
     const nextHtml = (base || next) && !fmWait ? `<div class="card card-pad ie-next">
@@ -5575,7 +5585,7 @@
       <div class="section-title">${I('circle-x')}Câu sai (${(a.wrong || []).length})</div>
       <p class="small muted">Chọn nguyên nhân cho từng câu (1 chạm, bấm lại để bỏ). Sau vài đề web sẽ thấy bạn hay mất điểm vì đâu. Các câu này đã vào mục Ôn tập.</p>
       ${attLib && (attLib.pdf || attLib.transcriptPdf) && (a.wrong || []).length ? `<div class="card card-pad" style="margin-bottom:10px"><p class="small muted" style="margin-top:0">${a.skill === 'listening' ? 'Mở transcript, tìm câu chứa đáp án của từng câu sai rồi chọn nguyên nhân: nghe sót, không nhận ra paraphrase hay không biết từ.' : 'Mở lại bài đọc, tìm câu chứa đáp án của từng câu sai rồi chọn nguyên nhân.'}</p>
-        <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start">${a.skill === 'listening' ? iePdfToggleHtml('ieAttTs', 'Transcript', attLib.transcriptPdf, 0, 560) : ''}${iePdfToggleHtml('ieAttPdf', 'Đề trong sách', attLib.pdf, attLib.page, 560)}</div></div>` : ''}
+        <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start">${a.skill === 'listening' ? iePdfToggleHtml('ieAttTs', 'Transcript', attLib.transcriptPdf, attLib.transcriptPage || 0, 560) : ''}${iePdfToggleHtml('ieAttPdf', 'Đề trong sách', attLib.pdf, attLib.page, 560)}</div></div>` : ''}
       <div class="card">${wrongRows || '<div class="empty small">Không sai câu nào.</div>'}</div>
       ${ieltsQuickAddHtml(a.name)}
       <p class="small muted">${esc(ieltsBandNote)}</p>
@@ -5700,7 +5710,7 @@
     let scan = null;
     let scanErr = '';
     let selBookName = '';
-    let draft = { skill: 'listening', testNum: 1, name: '', pdf: '', page: 1, section: '', audio: ['', '', '', ''] };
+    let draft = { skill: 'listening', testNum: 1, name: '', pdf: '', page: 1, section: '', audio: ['', '', '', ''], keyPdf: '', keyPage: 0 };
     let busy = false;
 
     async function fetchLib() {
@@ -5781,6 +5791,10 @@
                 <label><span>Trang PDF bắt đầu <small>mở đúng trang đề</small></span><input class="input" type="number" name="page" min="1" max="999" value="${esc(draft.page)}"></label>
               </div>
               <label><span>File PDF (${curBook.pdfs.length})</span><select class="input" name="pdf"><option value="">(Không dùng PDF trong trang)</option>${curBook.pdfs.map(f => `<option value="${esc(f.rel)}"${draft.pdf === f.rel ? ' selected' : ''}>${esc(f.rel)} (${fmtSize(f.size)})</option>`).join('')}</select></label>
+              <div class="grid cols-2">
+                <label><span>File có trang đáp án <small>để AI đọc đáp án ở màn chấm (sách luyện như Official Guide, Trainer)</small></span><select class="input" name="keyPdf"><option value="">(Không có, tự gõ đáp án)</option>${curBook.pdfs.map(f => `<option value="${esc(f.rel)}"${draft.keyPdf === f.rel ? ' selected' : ''}>${esc(f.rel)}</option>`).join('')}</select></label>
+                <label><span>Trang đáp án của Test này <small>số trang trong file PDF, không phải số in trên trang</small></span><input class="input" type="number" name="keyPage" min="0" max="999" value="${esc(draft.keyPage || '')}" placeholder="ví dụ 132"></label>
+              </div>
               ${draft.skill === 'listening' ? `<div>
                 <div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small"><b>File nghe Listening</b> <span class="muted">(${curBook.audios.length} file trong cuốn này)</span></span><button type="button" class="btn sm ghost" data-act="guess-audio">${I('sparkles')}Tự đoán file nghe cho Test ${draft.testNum}</button></div>
                 <div class="grid cols-2">${[0, 1, 2, 3].map(idx => `<label><span>Part ${idx + 1}${idx === 0 ? ' <small>(hoặc chọn 1 file trọn đề ở đây)</small>' : ''}</span><select class="input" data-aud-sel="${idx}"><option value="">(Trống)</option>${curBook.audios.map(f => `<option value="${esc(f.rel)}"${draft.audio[idx] === f.rel ? ' selected' : ''}>${esc(f.name)} (${fmtSize(f.size)})</option>`).join('')}</select></label>`).join('')}</div>
@@ -5792,7 +5806,9 @@
               </div>
             </form></div>` : ''}`;
 
+      const manErr = scan && scan.books ? C.ieltsManifestTests(scan.books).errors : [];
       view.innerHTML = page(`${head('Thư viện đề Cambridge', 'Đặt sách PDF và file nghe Cambridge bạn tự có vào thư mục trên máy để mở trực tiếp cạnh phiếu đáp án 40 ô và đồng hồ tính giờ.', 'IELTS · Thư viện')}
+        ${manErr.length ? `<div class="card card-pad fm-block"><p style="margin-top:0"><b>${I('triangle-alert')}File de.json có ${manErr.length} chỗ chưa đúng, các đề đó chưa vào kho luyện</b></p>${manErr.slice(0, 12).map(x => `<p class="small">${esc(x)}</p>`).join('')}</div>` : ''}
         <div class="card card-pad">
           <form id="ieDirForm" class="form">
             <label><span>Thư mục chứa sách Cambridge trên máy <small>để trống dùng mặc định: ${esc((scan && scan.defaultDir) || 'data/user/ielts')}</small></span>
@@ -5833,6 +5849,8 @@
         draft.name = libForm.querySelector('input[name="name"]').value.trim();
         draft.page = Math.max(1, Number(libForm.querySelector('input[name="page"]').value) || 1);
         draft.pdf = libForm.querySelector('select[name="pdf"]').value;
+        draft.keyPdf = libForm.querySelector('select[name="keyPdf"]').value;
+        draft.keyPage = Math.max(0, Math.min(999, Number(libForm.querySelector('input[name="keyPage"]').value) || 0));
         if (draft.skill === 'listening') {
           draft.audio = [0, 1, 2, 3].map(idx => {
             const s = libForm.querySelector('[data-aud-sel="' + idx + '"]');
@@ -5852,6 +5870,9 @@
           pdf: draft.pdf,
           page: draft.page,
           audio: draft.skill === 'listening' ? draft.audio : ['', '', '', ''],
+          keyPdf: draft.keyPdf || '',
+          keyPage: draft.keyPdf ? draft.keyPage || 1 : 0,
+          keyClear: !draft.keyPdf,
         });
         save(true);
         if (startNow) {
@@ -5916,6 +5937,8 @@
             page: item.page || 1,
             section: '',
             audio: Array.isArray(item.audio) ? item.audio.slice(0, 4) : ['', '', '', ''],
+            keyPdf: item.keyPdf || '',
+            keyPage: item.keyPage || 0,
           };
           render();
           return;

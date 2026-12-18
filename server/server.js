@@ -15,6 +15,9 @@ const GrammarCache = require('./grammar-cache.js');
 const Wordlists = require('./wordlists.js');
 const ItVocab = require('./it-vocab.js');
 const Cambridge = require('./cambridge.js');
+const PdfTrang = require('./pdf-trang');
+const PDF_CUT_MIN = 20 * 1048576;   // file lớn hơn thì cắt trang trước khi đưa AI đọc
+const PDF_AI_MAX = 45 * 1048576;    // giới hạn an toàn dưới mức file PDF tối đa của model
 const Dsa = require('./dsa.js');
 const CppRunner = require('./cpp-runner.js');
 const CppAlgoRunner = require('./cpp-algo-runner.js');
@@ -1182,10 +1185,20 @@ async function api(req, res, pathname, query) {
     const tmp = path.join(ai.cwd, tmpName);
     try {
       fs.mkdirSync(ai.cwd, { recursive: true });
-      fs.copyFileSync(f.file, tmp);
-      const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: Number(b.page) || 0, printTest: Number(b.printTest) || 0 };
+      let page = Number(b.page) || 0;
+      // Sách scan lớn (Official Guide 75 MB, Trainer 120 MB) vượt giới hạn file của model: cắt vài trang quanh trang đã khai
+      if (f.size > PDF_CUT_MIN && page > 0) {
+        const w = PdfTrang.pageWindow(page, 2);
+        const cut = await PdfTrang.extractPages(f.file, tmp, w.from, w.to);
+        if (cut.ok) page = w.rel;
+        else if (f.size > PDF_AI_MAX) return send(res, 422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc, và chưa cắt được trang (' + cut.reason + '). Gõ đáp án theo trang PDF.', code: 'qua_lon' });
+        else fs.copyFileSync(f.file, tmp);
+      } else if (f.size > PDF_AI_MAX) {
+        return send(res, 422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc. Khai trang đáp án trong Thư viện để web cắt riêng trang đó.', code: 'qua_lon' });
+      } else fs.copyFileSync(f.file, tmp);
+      const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page, printTest: Number(b.printTest) || 0 };
       const result = await ai.enqueue({ kind: kind === 'key' ? 'ielts_book_key' : 'ielts_book_ws', tier: task.tier, priority: 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
-      const item = Object.assign({ t: Date.now(), pdf: f.rel, page: input.page || 0 }, result);
+      const item = Object.assign({ t: Date.now(), pdf: f.rel, page: Number(b.page) || 0 }, result);
       const fresh = readJson(cacheFile, {});
       fresh[cacheKey] = item;
       writeJson(cacheFile, fresh);

@@ -24,6 +24,9 @@ const MAX_FILES = 5000;
 // Ghi chú nguồn đặt ở gốc thư mục sách (trang đáp án từng Test, số Test trong bản in…), đọc tối đa 32 KB
 const NOTE_FILE = /^(nguon|ngu[oồ]n)[^/\\]*\.(txt|md)$/i;
 const NOTE_MAX = 32 * 1024;
+// Đợt 7: "de.json" ở gốc một thư mục sách khai đề của sách ngoài bộ Cambridge đánh số (Official Guide, Trainer…)
+const MANIFEST_FILE = /^de\.json$/i;
+const MANIFEST_MAX = 128 * 1024;
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.claude', '__macosx']);
 
 function naturalCompare(a, b) {
@@ -149,6 +152,14 @@ function scanLibrary(rootDir) {
         walk(real, nextSegs, depth + 1);
       } else if (st.isFile()) {
         const ext = path.extname(name).toLowerCase();
+        if (nextSegs.length === 2 && MANIFEST_FILE.test(name)) {
+          const book = getBook(nextSegs[0]);
+          try {
+            if (st.size > MANIFEST_MAX) throw new Error('file quá lớn');
+            book.manifest = JSON.parse(fs.readFileSync(real, 'utf8').replace(/^\uFEFF/, ''));
+          } catch (e) { book.manifestError = 'Không đọc được ' + nextSegs.join('/') + ': ' + String(e.message || e).slice(0, 120); }
+          return;
+        }
         if (nextSegs.length === 2 && NOTE_FILE.test(name)) {
           try {
             const buf = fs.readFileSync(real);

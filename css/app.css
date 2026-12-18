@@ -9894,6 +9894,7 @@ button.cvd-dot {
 .ie-sec-chips .chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
 .chip.ie-done { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
 .chip.ie-done svg { width: 12px; height: 12px; }
+.chip.ie-miss { opacity: .55; border-style: dashed; cursor: default; }
 .ie-pdf-tg { flex: 1 1 100%; min-width: 0; }
 .ie-shelf-frame { height: calc(100vh - 230px); min-height: 480px; margin-top: 12px; }
 @media (max-width: 640px) {

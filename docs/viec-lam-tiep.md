@@ -23,12 +23,26 @@ Mọi mục đều theo `AGENTS.md`:
   - Mỗi bài hiện số bài mẫu chính thức trên máy (dùng `C.ieltsOfficialSamples`).
   - Ghi rõ bài nào đã làm bài mẫu. Thêm một trường lưu trong `state.ielts`, giữ nguyên dữ liệu cũ, có test.
   - Kết quả (19/12, Claude): mỗi bài có nhãn "đề mẫu x/y". Đề mẫu có nút "Đánh dấu đã làm", lưu ở `state.ielts.offDone`. Thêm `ieltsToggleOfficialDone`, `ieltsOfficialProgress` và test trong `tests/ielts-kho-de.test.js`.
-- [ ] **Đề luyện ngoài bộ Cambridge đánh số.**
+- [x] **Đề luyện ngoài bộ Cambridge đánh số.**
   - Cho đăng ký đề của *The Official Cambridge Guide to IELTS* và *IELTS Trainer 2 Academic* (chỉ Reading, vì máy không có audio).
   - Mỗi đề gồm: file PDF, trang bắt đầu từng Passage, trang đáp án.
   - Đề vào hàng luyện Passage sau Cambridge 10–14, không trùng đề đã làm.
   - Có thể đọc file `de.json` đặt trong thư mục sách, hoặc dùng form trong Thư viện.
   - Không chép đề vào repo.
+  - Kết quả (19/12, Claude):
+    - `de.json` ở gốc thư mục sách. Server đọc ở `server/cambridge.js`; `ieltsManifestTests` chỉ nhận file có thật, không nhận tên giống bộ Cambridge đánh số. Đề có `secPages` (mở đúng trang Passage), `skipSecs` (phần sách thiếu), `transcriptPage`.
+    - Đã khai trong `data/user/ielts/Sach hoc IELTS va C1/de.json`:
+      - Official Guide Test 1–8, cả Listening (audio DVD track 39–70) lẫn Reading.
+      - Trainer 2 Test 3–6, chỉ Reading.
+    - Kho luyện: Reading 95 Passage, Listening 112 Part.
+    - PDF Official Guide thiếu trang in 255–258 (Test 6 Reading Passage 2), nên phần đó ghi "thiếu".
+    - File quá lớn để AI đọc (75 và 119 MB): server cắt 4 trang quanh trang đáp án bằng Python + PyMuPDF (`server/pdf-trang.js`). Thử Official Guide Test 6 Passage 3: AI đọc khớp 14/14 với trang đáp án.
+    - Form Thư viện có thêm ô file và trang đáp án.
+- [ ] **Writing/Speaking của Official Guide và Trainer 2.**
+  - `ieltsBookWSList` mới chỉ nhận đề Cambridge có `wsPdf`.
+  - Cho `de.json` khai trang Writing/Speaking: Official Guide Test t ở trang W 172/189/206/225/245/261/280/314 và S 173/190/207/226/246/262/281/315; Trainer 2 Test 3–6 ở trang W 122/141/160/178 và S 123/142/161/179. Số trang tính trong file PDF; riêng Trainer 2 trang in trùng trang file.
+  - AI đọc đề qua bước cắt trang như đáp án.
+  - Đề tự nhận dùng mã riêng (ví dụ `og-t1`, `tr2-t3`) để khỏi trùng mã `cam<sách>-t<test>`.
 - [ ] **Thi thử với kho đề tự nhận.**
   - Rà luồng `#/ielts/thi-thu`: kiểm tra (`viewFMCheck`), chọn đề Cambridge 15+, làm, chấm (AI đọc đáp án ở màn chấm), kết quả.
   - Chạy trên bản sao dữ liệu thật ở cổng thử, sửa lỗi tìm thấy, thêm test.

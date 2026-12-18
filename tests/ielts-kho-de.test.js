@@ -230,4 +230,61 @@ t('Bài mẫu chính thức: khớp dạng câu theo tên file, bỏ audio sách
   assert.strictEqual(C.ieltsOfficialAudioSid(o, books[0].audios[1].rel), '', 'audio sách Collins không phải đề mẫu');
 });
 
+t('Thư viện: tự gắn file và trang đáp án cho đề ngoài bộ Cambridge (Official Guide, Trainer), bỏ chọn thì xóa', () => {
+  let st = C.normalizeIelts({});
+  const id = C.ieltsTestId('reading', 'Official Guide Test 1');
+  st = C.ieltsSaveLibraryItem(st, id, { skill: 'reading', name: 'Official Guide Test 1', book: 'Official Cambridge Guide', testNum: 1, pdf: 'og/book.pdf', page: 240, keyPdf: 'og/book.pdf', keyPage: 520 });
+  assert.strictEqual(st.library[id].keyPdf, 'og/book.pdf');
+  assert.strictEqual(st.library[id].keyPage, 520);
+  // Sửa trang đề nhưng không đụng ô đáp án: giữ nguyên
+  st = C.ieltsSaveLibraryItem(st, id, { skill: 'reading', name: 'Official Guide Test 1', pdf: 'og/book.pdf', page: 241 });
+  assert.strictEqual(st.library[id].keyPage, 520);
+  // Bỏ chọn file đáp án trong form
+  st = C.ieltsSaveLibraryItem(st, id, { skill: 'reading', name: 'Official Guide Test 1', pdf: 'og/book.pdf', page: 241, keyPdf: '', keyClear: true });
+  assert.ok(!st.library[id].keyPdf && !st.library[id].keyPage);
+});
+
+t('de.json: đề sách ngoài bộ Cambridge vào kho luyện sau Cambridge 10–14, bỏ Passage sách thiếu, kiểm file có thật', () => {
+  const books = [
+    { name: 'Cambridge 14 Academic', pdfs: [{ rel: 'Cambridge 14 Academic/Test 1 - Reading.pdf' }], audios: [] },
+    { name: 'Sach hoc', pdfs: [{ rel: 'Sach hoc/og.pdf' }], audios: [1, 2, 3, 4].map(k => ({ rel: 'Bo sung/Cam' + (38 + k) + '.mp3' })),
+      manifest: { book: 'Sách luyện', tests: [
+        { skill: 'reading', name: 'Official Guide Test 6', book: 'The Official Cambridge Guide to IELTS', testNum: 6, pdf: 'Sach hoc/og.pdf', secPages: [253, 0, 256], keyPdf: 'Sach hoc/og.pdf', keyPage: 390 },
+        { skill: 'listening', name: 'Official Guide Test 1', testNum: 1, pdf: 'Sach hoc/og.pdf', page: 155, audio: [1, 2, 3, 4].map(k => 'Bo sung/Cam' + (38 + k) + '.mp3'), transcriptPdf: 'Sach hoc/og.pdf', transcriptPage: 338 },
+        { skill: 'reading', name: 'Official Guide Test 2', pdf: 'Sach hoc/khong-co.pdf' },
+        { skill: 'reading', name: 'Cambridge 9 Test 1', pdf: 'Sach hoc/og.pdf' },
+        { skill: 'listening', name: 'Official Guide Test 3', audio: ['../../ngoai.mp3'] },
+        { name: 'thiếu skill' },
+      ] } },
+    { name: 'Hong', pdfs: [], audios: [], manifestError: 'Không đọc được Hong/de.json: Unexpected token' },
+  ];
+  const m = C.ieltsManifestTests(books);
+  assert.strictEqual(m.tests.length, 2);
+  assert.strictEqual(m.errors.length, 5, m.errors.join('\n'));
+  const r6 = m.tests.find(x => x.skill === 'reading');
+  assert.deepStrictEqual(r6.skipSecs, [1]);
+  assert.strictEqual(r6.page, 253);
+  assert.strictEqual(r6.book, 'The Official Cambridge Guide to IELTS');
+  const l1 = m.tests.find(x => x.skill === 'listening');
+  assert.strictEqual(l1.book, 'Sách luyện');
+  assert.strictEqual(l1.transcriptPage, 338);
+  // Vào Thư viện; hàng luyện bỏ Passage 2 của Test 6, đề Cambridge vẫn đứng trước
+  let ie = C.normalizeIelts({});
+  ie = C.ieltsSaveLibraryItem(ie, 'reading:c14', { skill: 'reading', name: 'Cambridge 14 Test 1', book: 'Cambridge 14 Academic', testNum: 1, pdf: 'Cambridge 14 Academic/Test 1 - Reading.pdf' });
+  const res = C.ieltsAutoLibrary(ie, books);
+  assert.strictEqual(res.added, 2);
+  const q = C.ieltsPracticeQueue(res.ielts, 'reading');
+  assert.deepStrictEqual(q.map(x => x.label), ['Cambridge 14 Test 1 · Passage 1', 'Cambridge 14 Test 1 · Passage 2', 'Cambridge 14 Test 1 · Passage 3', 'Official Guide Test 6 · Passage 1', 'Official Guide Test 6 · Passage 3']);
+  assert.strictEqual(C.ieltsPoolStats(res.ielts).reading.practiceTotal, 5);
+  // Không phải đề Cambridge 15+ nên không vào kho thi thử
+  assert.strictEqual(C.ieltsRTCandidates(res.ielts, 'reading').length, 0);
+  // Quét lại không thêm trùng; người học sửa tay thì giữ bản của họ, chỉ điền chỗ trống
+  assert.strictEqual(C.ieltsAutoLibrary(res.ielts, books).added, 0);
+  let mine = C.ieltsSaveLibraryItem(res.ielts, r6.id, { skill: 'reading', name: 'Official Guide Test 6', pdf: 'Sach hoc/og.pdf', page: 250 });
+  mine = C.ieltsAutoLibrary(mine, books).ielts;
+  assert.strictEqual(mine.library[r6.id].page, 250);
+  assert.ok(!mine.library[r6.id].auto);
+  assert.deepStrictEqual(mine.library[r6.id].secPages, [253, 0, 256]);
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');
