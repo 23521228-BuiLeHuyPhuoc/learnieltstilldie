@@ -188,4 +188,44 @@ t('ieltsShelf: xếp sách theo mảng và vai trò, bỏ bộ Cambridge đánh 
   assert.strictEqual(Object.keys(st.shelf).length, 1);
 });
 
+t('Bài mẫu chính thức: khớp dạng câu theo tên file, bỏ audio sách trong thư mục chính thức, đánh dấu đã làm', () => {
+  const books = [
+    { name: 'Tai lieu chinh chu', pdfs: [
+      { rel: 'Tai lieu chinh chu/Cambridge/Academic Reading/115016_Academic_Reading_sample_task_-_Matching_headings__2_.pdf' },
+      { rel: 'Tai lieu chinh chu/IDP/Reading/04 Academic Reading Sample Task Identifying Information True False.pdf' },
+      { rel: 'Tai lieu chinh chu/IDP/Reading/05 ac reading identifying writers views.pdf' },
+      { rel: 'Tai lieu chinh chu/IDP/Listening/07 Listening Sample Task Plan Map Diagram Labelling.pdf' },
+      { rel: 'Tai lieu chinh chu/IDP/Speaking/03 speakingsamplepart1transcript.pdf' },
+      { rel: 'Tai lieu chinh chu/IDP/Writing/01 academic-writing-sampletask1.pdf' },
+    ], audios: [
+      { rel: 'Tai lieu chinh chu/IDP/Listening/08 Audio - Free practice test - Listening - Plan map diagram labell.mp3' },
+      { rel: 'Tai lieu chinh chu/Collins/Listening for IELTS 2nd edition/HC IELTS_Listening_Track 01.wav' },
+    ] },
+    { name: 'Tai lieu ielts.org', pdfs: [
+      { rel: 'Tai lieu ielts.org/reading-dang-cau/identifying-information-true-flase-not-given-answer-key.pdf' },
+      { rel: 'Tai lieu ielts.org/tieu-chi-cham/ielts-writing-band-descriptors.pdf' },
+      { rel: 'Tai lieu ielts.org/writing/ielts-academic-writing-example-responses.pdf' },
+    ], audios: [] },
+    { name: 'Sach hoc IELTS va C1', pdfs: [{ rel: 'Sach hoc IELTS va C1/Collins/Reading for IELTS.pdf' }], audios: [] },
+  ];
+  const o = C.ieltsOfficialSamples(books);
+  assert.deepStrictEqual(o.strategy['r-headings'].map(x => [x.kind, x.src]), [['task', 'Cambridge English']]);
+  assert.deepStrictEqual(o.strategy['r-tfng'].map(x => [x.kind, x.src]), [['task', 'IDP'], ['key', 'IELTS.org']], 'đề trước, đáp án sau');
+  assert.strictEqual(o.strategy['r-ynng'].length, 1);
+  assert.deepStrictEqual(o.strategy['l-map'].map(x => x.kind), ['task', 'audio']);
+  assert.ok(!o.strategy['l-tong-quan'], 'audio sách Collins không bị coi là bài mẫu chính thức');
+  assert.deepStrictEqual(o.speaking.s1.map(x => x.kind), ['transcript']);
+  assert.strictEqual(o.writing.w1.length, 1);
+  assert.strictEqual(o.writing.criteria.length, 1);
+  assert.strictEqual(o.writing.samples.length, 1);
+  let ie = C.normalizeIelts({});
+  const rel = o.strategy['r-tfng'][0].rel;
+  assert.deepStrictEqual(C.ieltsOfficialProgress(ie, o.strategy['r-tfng']), { total: 1, done: 0 }, 'chỉ đếm file đề');
+  ie = C.ieltsToggleOfficialDone(ie, rel, '2026-12-19');
+  assert.deepStrictEqual(C.ieltsOfficialProgress(ie, o.strategy['r-tfng']), { total: 1, done: 1 });
+  assert.strictEqual(C.normalizeIelts(JSON.parse(JSON.stringify(ie))).offDone[rel], '2026-12-19', 'lưu và nạp lại được');
+  ie = C.ieltsToggleOfficialDone(ie, rel, '2026-12-19');
+  assert.deepStrictEqual(ie.offDone, {}, 'bấm lại thì bỏ');
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

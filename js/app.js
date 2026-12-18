@@ -5040,7 +5040,7 @@
     if (!items || !items.length) return '';
     const rows = items.map((x, i) => x.kind === 'audio'
       ? `<div class="ie-off-row"><div class="small"><span class="badge soft">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND.audio)}</b> · ${esc(x.title)}</div><audio controls preload="none" src="${esc(ieltsFileUrl(x.rel))}"></audio></div>`
-      : `<div class="ie-off-row"><div class="small"><span class="badge ${x.kind === 'key' || x.kind === 'transcript' ? 'warn' : 'soft'}">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND[x.kind] || 'Tài liệu')}</b> · ${esc(x.title)}</div>${iePdfToggleHtml((idp || 'ieOff') + i, x.kind === 'key' ? 'Xem đáp án' : x.kind === 'transcript' ? 'Xem transcript' : 'Mở', x.rel, 0, 560)}</div>`).join('');
+      : `<div class="ie-off-row"><div class="small"><span class="badge ${x.kind === 'key' || x.kind === 'transcript' ? 'warn' : 'soft'}">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND[x.kind] || 'Tài liệu')}</b> · ${esc(x.title)}${x.kind === 'task' && ieltsState().offDone[x.rel] ? ` <span class="badge ok">đã làm ${esc(viDate(ieltsState().offDone[x.rel]))}</span>` : ''}</div>${iePdfToggleHtml((idp || 'ieOff') + i, x.kind === 'key' ? 'Xem đáp án' : x.kind === 'transcript' ? 'Xem transcript' : 'Mở', x.rel, 0, 560)}${x.kind === 'task' ? `<div><button type="button" class="btn sm ghost" data-off-done="${esc(x.rel)}">${I('check')}${ieltsState().offDone[x.rel] ? 'Bỏ đánh dấu đã làm' : 'Đánh dấu đã làm đề mẫu này'}</button></div>` : ''}</div>`).join('');
     return `<div class="card card-pad res-sec ie-off"><div class="res-title">${I('file-text')}Bài mẫu chính thức trên máy (${items.length})</div>
       <p class="small muted" style="margin-top:0">${esc(note || 'Làm đề mẫu trước, có giờ như thi thật; xong mới mở đáp án hoặc transcript để dò từng câu sai.')}</p>${rows}</div>`;
   }
@@ -5927,6 +5927,8 @@
     if (dead) return;
     let tab = routeQuery().get('skill') || 'all';
     if (!['all', 'listening', 'reading'].includes(tab)) tab = 'all';
+    let offMap = {};
+    ieltsScan().then(scan => { if (dead) return; offMap = C.ieltsOfficialSamples(scan.books || []).strategy; render(); }).catch(() => {});
 
     function render() {
       const ie = ieltsState();
@@ -5948,6 +5950,7 @@
             <span>${esc(s.lead.slice(0, 130))}${s.lead.length > 130 ? '…' : ''}</span>
           </div>
           ${wk ? `<span class="badge bad">hay sai ${Math.round(wk.rate * 100)}%</span>` : ''}
+          ${(() => { const pg = C.ieltsOfficialProgress(ie, offMap[s.id] || []); return pg.total ? `<span class="badge ${pg.done >= pg.total ? 'ok' : 'soft'}" title="Đề mẫu chính thức trên máy">đề mẫu ${pg.done}/${pg.total}</span>` : ''; })()}
           ${isRead ? '<span class="badge ok">đã đọc</span>' : '<span class="badge soft">' + (s.skill === 'reading' ? 'Reading' : 'Listening') + '</span>'}
           <span class="chev">${I('chevron-right')}</span>
         </a>`;
@@ -6026,6 +6029,13 @@
         </div>`);
       view.onclick = e => {
         if (iePdfToggleClick(e)) return;
+        const od = e.target.closest('[data-off-done]');
+        if (od) {
+          S.ielts = C.ieltsToggleOfficialDone(ieltsState(), od.dataset.offDone, today());
+          save();
+          paintOff();
+          return;
+        }
         const say = e.target.closest('[data-say]');
         if (say) return speak(say.dataset.say);
         if (e.target.closest('[data-act="toggle-read"]')) {
@@ -6037,12 +6047,16 @@
     };
     let offHtml = '';
     render();
-    ieltsScan().then(scan => {
-      if (dead) return;
-      const items = C.ieltsOfficialSamples(scan.books || []).strategy[s.id] || [];
-      offHtml = ieOfficialHtml(items, 'ieOffS', s.id.endsWith('tong-quan') ? 'Tài liệu chính thức chung cho kỹ năng này. Đề mẫu từng dạng câu nằm trong bài chiến thuật của dạng đó.' : '');
+    let offItems = [];
+    const paintOff = () => {
+      offHtml = ieOfficialHtml(offItems, 'ieOffS', s.id.endsWith('tong-quan') ? 'Tài liệu chính thức chung cho kỹ năng này. Đề mẫu từng dạng câu nằm trong bài chiến thuật của dạng đó.' : '');
       const box = $('#ieOfficial');
       if (box) box.innerHTML = offHtml;
+    };
+    ieltsScan().then(scan => {
+      if (dead) return;
+      offItems = C.ieltsOfficialSamples(scan.books || []).strategy[s.id] || [];
+      paintOff();
     }).catch(() => {});
   }
 
