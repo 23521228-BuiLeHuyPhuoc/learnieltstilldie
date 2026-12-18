@@ -5486,7 +5486,8 @@
         <p class="small muted" data-ie-keyinfo style="margin:0"></p>
         <div><span class="small"><b>Dạng câu theo đoạn</b> <span class="muted">(không bắt buộc, có thì web thống kê bạn yếu dạng nào)</span></span>
           <div data-ie-ranges>${startRanges.map(rowHtml).join('')}</div>
-          <button type="button" class="btn ghost sm" data-act="add-range">${I('plus')}Thêm dòng</button></div>
+          <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="add-range">${I('plus')}Thêm dòng</button>${libRef ? `<button type="button" class="btn ghost sm" data-act="ai-types">${I('sparkles')}AI đọc dạng câu từ đề</button>` : ''}</div>
+          <p class="small muted" data-ie-typesai style="margin:4px 0 0"></p></div>
         ${spec.isPart ? '' : '<label><span>Band theo bảng quy đổi trong sách <small>không bắt buộc, ví dụ 6.5</small></span><input class="input" name="bookBand" type="number" min="0" max="9" step="0.5" style="max-width:120px"></label>'}
         <div class="row"><button class="btn primary" type="submit">${I('check')}Chấm bài</button>${a.fmId ? `<a class="btn ghost" href="#/ielts/thi-thu/cham">${I('chevron-left')}Về bước chấm buổi thi</a>` : `<button class="btn ghost" type="button" data-act="back">${I('chevron-left')}Sửa đáp án đã gõ</button>`}</div>
       </form></div>`);
@@ -5533,6 +5534,46 @@
       }
       btn.disabled = false;
     }
+    // Dạng câu theo đoạn: AI đọc các trang đề (cache theo đề), chỉ điền khi người học chưa chọn dạng nào, hoặc khi bấm nút
+    const typesAiInfo = $('[data-ie-typesai]');
+    const rangesEmpty = () => !$$('[data-ie-range] [data-f="type"]').some(x => x.value);
+    const fillTypes = (types, how) => {
+      const part = {};
+      Object.keys(types || {}).forEach(k => { const n = Number(k); if (n >= spec.from && n <= spec.to) part[n] = types[k]; });
+      const rows = C.ieltsRangesFromTypes(part);
+      if (!rows.length) return false;
+      $('[data-ie-ranges]').innerHTML = rows.map(rowHtml).join('');
+      const miss = [];
+      for (let q = spec.from; q <= spec.to; q++) if (!part[q]) miss.push(q);
+      if (typesAiInfo) typesAiInfo.innerHTML = esc(how) + (miss.length ? ' Chưa rõ dạng câu ' + miss.join(', ') + '.' : '') + ' So với tiêu đề "Questions …" trong đề, sai thì chọn lại.';
+      return true;
+    };
+    const typesPages = () => {
+      const sp = (libItem && Array.isArray(libItem.secPages) ? libItem.secPages : []).map(Number).filter(x => x > 0);
+      const p0 = sp.length ? Math.min(...sp) : Number(a.page || (libItem && libItem.page)) || 0;
+      const p1 = sp.length ? Math.max(...sp) + 5 : p0 + (skill === 'reading' ? 14 : 6);
+      return { page: p0, pageTo: p0 ? p1 : 0 };
+    };
+    async function readTypesByAi(btn, fresh) {
+      if (!libRef) return;
+      if (btn) btn.disabled = true;
+      if (typesAiInfo) typesAiInfo.innerHTML = '<span class="spinner sm"></span> AI đang đọc tiêu đề "Questions …" trong đề (khoảng 20–60 giây)…';
+      try {
+        const pg = typesPages();
+        const r = await api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: keyCacheId, pdf: libRef, page: pg.page, pageTo: pg.pageTo, skill, testNum: (libItem && libItem.testNum) || C.ieltsTestNumOf(a.name) || 1, printTest: (libItem && libItem.printTest) || 0, name: a.name, fresh: !!fresh });
+        if (!document.body.contains(ta)) return;
+        if (!fillTypes(r.item && r.item.types, 'AI đọc được dạng của ' + ((r.item && r.item.count) || 0) + '/40 câu' + (r.cached ? ' (đã đọc trước đây).' : '.')) && typesAiInfo) typesAiInfo.textContent = 'AI không thấy dạng câu nào của phần này.';
+      } catch (err) {
+        if (typesAiInfo && document.body.contains(typesAiInfo)) typesAiInfo.textContent = 'AI chưa đọc được dạng câu: ' + err.message + '. Bạn vẫn chọn dạng bằng tay được.';
+      }
+      if (btn) btn.disabled = false;
+    }
+    if (libRef && rangesEmpty()) {
+      api('/ielts/book-read?kind=types').then(r => {
+        const it = r && r.cache && r.cache[keyCacheId];
+        if (it && document.body.contains(ta) && rangesEmpty()) fillTypes(it.types, 'Dạng câu AI đã đọc từ đề.');
+      }).catch(() => {});
+    }
     if (keyRel && !ta.value.trim()) {
       api('/ielts/book-read?kind=key').then(r => {
         const it = r && r.cache && r.cache[keyCacheId];
@@ -5550,7 +5591,13 @@
         return;
       }
       const aiBtn = e.target.closest('[data-act="ai-key"]');
-      if (aiBtn) { readKeyByAi(aiBtn, false); return; }
+      if (aiBtn) {
+        // Một lần bấm: đọc đáp án, rồi đọc luôn dạng câu nếu người học chưa chọn dạng nào
+        readKeyByAi(aiBtn, false).then(() => { if (rangesEmpty() && document.body.contains(ta)) readTypesByAi($('[data-act="ai-types"]'), false); });
+        return;
+      }
+      const tyBtn = e.target.closest('[data-act="ai-types"]');
+      if (tyBtn) { readTypesByAi(tyBtn, false); return; }
       if (e.target.closest('[data-act="add-range"]')) {
         $('[data-ie-ranges]').insertAdjacentHTML('beforeend', rowHtml({ from: '', to: '', type: '' }));
         return;

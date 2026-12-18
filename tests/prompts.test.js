@@ -1520,4 +1520,23 @@ t('Đợt 7: đọc đề Writing/Speaking và đáp án trong PDF sách: chỉ 
   assert.ok(key.prompt({ file: 'sach-ff00aa.pdf', skill: 'reading', testNum: 2, printTest: 6, page: 3 }).includes('Test 6'), 'sách đánh số Test theo bản in');
 });
 
+t('Đợt 7: AI đọc dạng câu theo đoạn từ trang đề: chỉ nhận mã dạng của web, gộp lại thành đoạn, cần đủ câu', () => {
+  const ty = TASKS.ielts_book_types;
+  assert.ok(ty.serverOnly && ty.tier === 'strong');
+  const pr = ty.prompt({ file: 'sach-0a1b2c.pdf', skill: 'reading', testNum: 3, page: 111 });
+  assert.ok(pr.includes('"sach-0a1b2c.pdf"') && pr.includes('Test 3') && pr.includes('"match-features"') && pr.includes('page 111'));
+  assert.ok(!ty.prompt({ file: 'x', skill: 'listening' }).includes('"tfng"'), 'Listening không có dạng của Reading');
+  const r = ty.validate({ found: true, ranges: [
+    { from: 1, to: 6, type: 'TFNG' }, { from: 7, to: 13, type: 'summary' }, { from: 14, to: 19, type: 'headings' },
+    { from: 20, to: 26, type: 'radar' }, { from: 27, to: 30, type: 'mcq' }, { from: 30, to: 50, type: 'ynng' },
+  ] }, { skill: 'reading' });
+  assert.strictEqual(r.types[1], 'tfng', 'mã viết hoa vẫn nhận');
+  assert.ok(!r.types[20], 'dạng lạ bị bỏ');
+  assert.ok(!r.types[31], 'đoạn vượt 40 bị bỏ cả đoạn');
+  assert.deepStrictEqual(r.ranges.map(x => [x.from, x.to, x.type]), [[1, 6, 'tfng'], [7, 13, 'summary'], [14, 19, 'headings'], [27, 30, 'mcq']]);
+  assert.strictEqual(r.count, 23);
+  assert.throws(() => ty.validate({ found: true, ranges: [{ from: 1, to: 5, type: 'form' }] }, { skill: 'listening' }), 'quá ít câu');
+  assert.throws(() => ty.validate({ found: false }, { skill: 'reading' }));
+});
+
 console.log(pass + ' test prompt đạt');

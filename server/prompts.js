@@ -1247,6 +1247,55 @@ Set "found" to false ONLY if that answer key is not in the file.`;
       return { key, count: Object.keys(key).length };
     },
   },
+  // ----- Đợt 7: dạng câu theo đoạn, đọc từ các trang đề (không phải trang đáp án). Mã dạng lấy từ Core.IELTS_TYPES. -----
+  ielts_book_types: {
+    tier: 'strong',
+    serverOnly: true,
+    toolsOk: true,
+    prompt: ({ file, skill, testNum, page, printTest, name }) => {
+      const f = safePdfFile(file);
+      const sk = skill === 'reading' ? 'Reading' : 'Listening';
+      const tn = Math.max(1, Math.min(12, Number(testNum) || 1));
+      const pt = Number(printTest) > 0 ? Number(printTest) : 0;
+      const ids = skill === 'reading'
+        ? `- "tfng": statements answered TRUE / FALSE / NOT GIVEN
+- "ynng": statements answered YES / NO / NOT GIVEN
+- "headings": choose the correct heading (i, ii, iii...) for paragraphs or sections
+- "match-info": which paragraph or section (A, B, C...) contains the information
+- "match-features": match statements to a list of people, names, places, dates or other features
+- "endings": complete each sentence with the correct ending from a list
+- "mcq": choose the correct letter, or choose TWO/THREE letters from a list
+- "sentence": complete sentences with words from the passage (no list of endings)
+- "summary": complete a summary, notes, table or flow-chart (with or without a box of words)
+- "diagram": label a diagram
+- "short": answer questions with words from the passage`
+        : `- "form": complete a form, notes, table, flow-chart or summary
+- "mcq": choose the correct letter, or choose TWO/THREE letters
+- "matching": match items to a list of options (A, B, C...) in a box
+- "map": label a plan, map or diagram
+- "sentence": complete sentences
+- "short": answer questions with a few words`;
+      return `Open and read ONLY the PDF file "${f}" in the current folder. It is scanned from an IELTS Academic practice book${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not browse the web.
+Find the ${sk} questions of Test ${pt || tn}${pt ? ' (numbered as printed in the book)' : ''}${Number(page) > 0 ? '; they start on page ' + Number(page) + ' of the PDF and continue on the following pages' : ''}. Do NOT answer the questions.
+For every instruction block headed "Questions X–Y" (or "Questions X and Y"), give the question range and its type, using ONLY these type ids:
+${ids}
+If one block mixes two types, split it into two ranges. Cover every question from 1 to 40 that is in the file.
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+{"found": true, "test": ${pt || tn}, "skill": "${sk}", "ranges": [{"from": 1, "to": 6, "type": "..."}, ...]}
+Set "found" to false ONLY if the ${sk} questions of that test are not in the file.`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object', 'Kết quả đọc dạng câu không hợp lệ');
+      if (out.found === false) throw new Error('Không tìm thấy câu hỏi của Test này trong file');
+      const skill = input && input.skill === 'reading' ? 'reading' : 'listening';
+      const raw = (Array.isArray(out.ranges) ? out.ranges : []).map(r => ({ from: Number(r && r.from), to: Number(r && r.to), type: String((r && r.type) || '').trim().toLowerCase() }));
+      // Dùng lại bộ lọc của web: bỏ đoạn sai và dạng lạ; đoạn chồng nhau thì đoạn sau thắng như ieltsTypesFromRanges
+      const types = Core.ieltsTypesFromRanges(raw, skill);
+      const count = Object.keys(types).length;
+      need(count >= 10, 'Đọc được quá ít câu có dạng (' + count + '/40)');
+      return { types, ranges: Core.ieltsRangesFromTypes(types), count };
+    },
+  },
   // ----- IELTS Đợt 2: viết câu với cụm mới. Chỉ sửa lỗi buộc phải sửa (tối đa 2 mỗi câu), nâng câu lên band 7–8 ở 1–2 chỗ. -----
   grade_ielts_sentences: {
     tier: 'strong',
