@@ -2027,7 +2027,7 @@
         target,
         progress: 0,
         xp: clampNum(Math.round(15 + target * 2.5), 25, 55),
-        href: '#/tu-vung/hoc-moi',
+        href: '#/tu-vung/hoc-moi?album=' + encodeURIComponent(VOCAB_PATH_KEY),   // học theo lộ trình 4 tầng (Đợt 3)
         unit: 'từ',
         minutes: Math.max(1, Math.round(NEW_WORD_MIN * target)),
       });
@@ -2270,7 +2270,12 @@
   function routeSpace(hash) {
     const p0 = String(hash || '').replace(/^#?\/?/, '').split('?')[0].split('/').filter(Boolean)[0] || '';
     if (CAREER_ROUTES.includes(p0)) return 'career';
-    if (p0 === 'tu-vung' && /[?&]scope=tech(&|$)/.test(String(hash || ''))) return 'career';   // từ vựng IT thuộc Sự nghiệp
+    // Từ vựng IT thuộc Sự nghiệp: trang ?scope=tech, game ôn bộ IT, Học / Lướt nhanh album IT (Đợt 3).
+    if (p0 === 'tu-vung') {
+      let h = String(hash || '');
+      try { h = decodeURIComponent(h); } catch (e) { /* giữ nguyên */ }
+      if (/[?&](scope=tech(&|$)|album=(__tech__(&|$)|Phỏng vấn IT\b))/.test(h)) return 'career';
+    }
     if (IELTS_ROUTES.includes(p0)) return 'ielts';
     return '';
   }
@@ -3924,6 +3929,150 @@
     const wanted = pool.filter(w => w.wantLearn);
     const rest = pool.filter(w => !w.wantLearn);
     return wanted.concat(rest).slice(0, Math.max(0, Number(count) || 0));
+  }
+
+  // ---------------- Lộ trình từ vựng 4 tầng (thiết kế lại IELTS, Đợt 3) ----------------
+  // Tầng tính theo chữ của từ có nằm trong danh sách gốc hay không (NGSL, NAWL, 20 chủ đề IELTS, cụm chức năng),
+  // không theo album: từ NGSL nhập từ album đề tài vẫn ở tầng 1. Từ IT thuộc khu Sự nghiệp; từ còn lại vào Kho mở rộng.
+  const VOCAB_PATH_KEY = '__lo_trinh__';
+  const VOCAB_TIER_IT = -1;
+  const VOCAB_TIER_KHO = 0;
+  const VOCAB_TIERS = [
+    { tier: 1, label: 'Nền', desc: 'Từ lõi NGSL bạn chưa biết' },
+    { tier: 2, label: 'Học thuật', desc: 'NAWL, cho Reading và Writing' },
+    { tier: 3, label: '20 chủ đề IELTS', desc: 'Từ, collocation và idiom cho Speaking' },
+    { tier: 4, label: 'Cụm theo chức năng', desc: 'Tả xu hướng, so sánh, nêu quan điểm, nguyên nhân và kết quả' },
+  ];
+  const VOCAB_IELTS_PREFIX = 'IELTS · ';
+  const VOCAB_FUNC_PREFIX = 'Cụm chức năng · ';
+  const VOCAB_LESSON_SIZE = 10;
+  const VOCAB_WEEK_SHARE = 0.3;
+  // path = { ngsl, nawl, ielts, func }: mảng chữ của từng tầng (server gửi kèm /api/wordlists).
+  function vocabPathSets(path) {
+    const p = path && typeof path === 'object' ? path : {};
+    const mk = a => new Set((Array.isArray(a) ? a : []).map(x => normalizeText(x)).filter(Boolean));
+    return { ngsl: mk(p.ngsl), nawl: mk(p.nawl), ielts: mk(p.ielts), func: mk(p.func) };
+  }
+  function vocabTierOf(w, sets) {
+    if (!w) return VOCAB_TIER_KHO;
+    if (isTechWord(w)) return VOCAB_TIER_IT;
+    const alb = String(w.album || '');
+    if (alb.indexOf(VOCAB_FUNC_PREFIX) === 0) return 4;
+    if (alb.indexOf(VOCAB_IELTS_PREFIX) === 0) return 3;
+    const s = sets || {};
+    const k = normalizeText(w.word);
+    if (!k) return VOCAB_TIER_KHO;
+    if (s.ngsl && s.ngsl.has(k)) return 1;
+    if (s.nawl && s.nawl.has(k)) return 2;
+    if (s.ielts && s.ielts.has(k)) return 3;
+    if (s.func && s.func.has(k)) return 4;
+    return VOCAB_TIER_KHO;
+  }
+  // Tiến độ từng tầng. pending: từ chờ học đã có trong sổ; unchecked: từ tầng 1 chưa qua Hỏi nhanh;
+  // notImported: mục của danh sách tầng 2–4 chưa có trong sổ (tầng 1 không nhập thêm, chỉ lọc từ đang chờ học).
+  // open: tầng thấp nhất còn việc, 0 khi đã đi hết lộ trình.
+  function vocabPathStats(vocab, sets) {
+    const list = Array.isArray(vocab) ? vocab : [];
+    const s = sets || vocabPathSets(null);
+    const rows = {};
+    VOCAB_TIERS.forEach(t => { rows[t.tier] = { tier: t.tier, label: t.label, desc: t.desc, pending: 0, unchecked: 0, learning: 0, known: 0, notNeeded: 0, notImported: 0, remaining: 0 }; });
+    const it = { pending: 0 }, kho = { pending: 0 };
+    const inVocab = new Set();
+    list.forEach(w => {
+      if (!w) return;
+      const t = vocabTierOf(w, s);
+      if (t !== VOCAB_TIER_IT) { const k = normalizeText(w.word); if (k) inVocab.add(k); }
+      if (t === VOCAB_TIER_IT) { if (isPendingNewWord(w)) it.pending++; return; }
+      if (t === VOCAB_TIER_KHO) { if (isPendingNewWord(w)) kho.pending++; return; }
+      const r = rows[t];
+      if (isNotNeededWord(w)) r.notNeeded++;
+      else if (isNewWord(w)) { r.pending++; if (t === 1 && !w.qc) r.unchecked++; }
+      else if (w.status === 'known') r.known++;
+      else r.learning++;
+    });
+    [[2, s.nawl], [3, s.ielts], [4, s.func]].forEach(([t, set]) => {
+      let n = 0;
+      if (set) set.forEach(k => { if (!inVocab.has(k)) n++; });
+      rows[t].notImported = n;
+    });
+    const tiers = VOCAB_TIERS.map(t => { const r = rows[t.tier]; r.remaining = r.pending + r.notImported; return r; });
+    const openRow = tiers.find(r => r.remaining > 0);
+    return { tiers, open: openRow ? openRow.tier : 0, quickCheck: rows[1].unchecked, it, kho };
+  }
+  // Album IELTS và album cụm chức năng của tuần. topicId: chủ đề Writing của tuần (ieltsWeekTopic);
+  // cụm chức năng xoay vòng theo tuần cùng mốc với chủ đề.
+  function vocabPathWeek(albums, topicId, today) {
+    const list = Array.isArray(albums) ? albums : [];
+    const ie = list.find(a => a && a.kind === 'ielts' && a.topic === topicId) || null;
+    const fn = ieltsWeekTopic(list.filter(a => a && a.kind === 'func'), today);
+    return { ielts: ie ? ie.album : '', ieltsVi: ie ? (ie.topicVi || '') : '', func: fn ? fn.album : '', funcVi: fn ? (fn.funcVi || '') : '' };
+  }
+  function vocabIsNawlAlbum(a) { return !!a && (a.group === 'Học thuật (IELTS)' || /\(NAWL\)/.test(String(a.album || ''))); }
+  // Album phải nhập vào sổ trước một bài: album IELTS và cụm chức năng của tuần khi chưa nhập đủ,
+  // và album kế tiếp của tầng đang mở khi tầng đó còn ít từ chờ học hơn một bài.
+  // albums: danh sách album của /api/wordlists (có count, inVocab). stats: vocabPathStats.
+  function vocabPathImports(albums, stats, week, count) {
+    const list = Array.isArray(albums) ? albums : [];
+    const st = stats || { tiers: [], open: 0 };
+    const n = Math.max(1, Math.round(Number(count) || VOCAB_LESSON_SIZE));
+    const out = [];
+    const notFull = a => a && Number(a.inVocab) < Number(a.count);
+    const add = name => { if (name && out.indexOf(name) < 0) out.push(name); };
+    const w = week || {};
+    [w.ielts, w.func].forEach(name => { const a = list.find(x => x && x.album === name); if (notFull(a)) add(a.album); });
+    const open = st.open;
+    const row = (st.tiers || []).find(r => r.tier === open);
+    if (row && open >= 2 && row.pending < n && row.notImported > 0) {
+      const pick = open === 2 ? list.filter(vocabIsNawlAlbum) : list.filter(a => a && a.kind === (open === 3 ? 'ielts' : 'func'));
+      const next = pick.find(a => notFull(a) && out.indexOf(a.album) < 0);
+      if (next) add(next.album);
+    }
+    return out;
+  }
+  // Từ cho một bài "Học bài tiếp": khoảng 70% ở tầng đang mở, 30% là từ chủ đề IELTS và cụm chức năng của tuần.
+  // Thiếu bên nào thì lấy bù bên kia, rồi tới các tầng sau. Chỉ lấy từ chờ học (chưa vào hộp);
+  // tầng 1 chỉ lấy từ đã qua Hỏi nhanh là "chưa biết" (qc). ctx = { sets, week: vocabPathWeek(...) }.
+  function vocabPathPick(vocab, ctx, count, excludeIds) {
+    const c = ctx || {};
+    const s = c.sets || vocabPathSets(null);
+    const wk = c.week || {};
+    const n = Math.max(0, Math.round(Number(count) || 0));
+    if (!n) return [];
+    const excl = excludeIds instanceof Set ? excludeIds : new Set(Array.isArray(excludeIds) ? excludeIds : []);
+    const byTier = { 1: [], 2: [], 3: [], 4: [] };
+    (Array.isArray(vocab) ? vocab : []).forEach(w => {
+      if (!isPendingNewWord(w) || excl.has(w.id)) return;
+      const t = vocabTierOf(w, s);
+      if (t >= 1 && t <= 4 && (t !== 1 || w.qc)) byTier[t].push(w);
+    });
+    const chosen = (arr) => arr.filter(w => w.wantLearn).concat(arr.filter(w => !w.wantLearn));
+    const isWeek = w => (wk.ielts && w.album === wk.ielts) || (wk.func && w.album === wk.func);
+    // Từ của tuần: xen kẽ từ chủ đề IELTS và cụm chức năng để bài nào cũng có cả hai.
+    const wI = chosen(byTier[3].filter(w => wk.ielts && w.album === wk.ielts));
+    const wF = chosen(byTier[4].filter(w => wk.func && w.album === wk.func));
+    const week = [];
+    for (let i = 0; i < Math.max(wI.length, wF.length); i++) { if (wI[i]) week.push(wI[i]); if (wF[i]) week.push(wF[i]); }
+    const open = [1, 2, 3, 4].find(t => byTier[t].some(w => !isWeek(w))) || 0;
+    const main = open ? chosen(byTier[open].filter(w => !isWeek(w))) : [];
+    const later = [1, 2, 3, 4].filter(t => t > open).reduce((acc, t) => acc.concat(chosen(byTier[t].filter(w => !isWeek(w)))), []);
+    const weekN = Math.min(week.length, Math.round(n * VOCAB_WEEK_SHARE));
+    const out = [];
+    const seen = new Set();
+    const take = (arr, k) => { for (let i = 0; i < arr.length && k > 0 && out.length < n; i++) { if (seen.has(arr[i].id)) continue; seen.add(arr[i].id); out.push(arr[i]); k--; } };
+    take(main, n - weekN);
+    take(week, n - out.length);
+    take(later, n - out.length);
+    return out;
+  }
+  // Hỏi nhanh tầng 1: từ NGSL chờ học chưa được hỏi "biết / chưa biết".
+  function vocabQuickList(vocab, sets) {
+    return (Array.isArray(vocab) ? vocab : []).filter(w => isPendingNewWord(w) && !w.qc && vocabTierOf(w, sets) === 1);
+  }
+  // "Chưa biết": giữ là từ chờ học, ghi ngày hỏi để vào lộ trình. "Biết rồi" dùng markWordKnown (vào hộp 4, kiểm lại sau).
+  function markQuickUnknown(w, today) {
+    const n = Object.assign({}, w);
+    n.qc = toDayKey(today === undefined ? dayKey() : today);
+    return n;
   }
 
   // Hoàn tất học 1 từ mới: chuyển vào hộp 1, hẹn ôn ngày mai, lưu đầy đủ thông tin thẻ học.
@@ -9105,7 +9254,7 @@
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, answerLang, cardQuestion, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
-    dailyNewQuota, newVocabStats, pickNewWordsForSession, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks,

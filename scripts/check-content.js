@@ -121,6 +121,42 @@ if (errLessons) {
   }
 }
 
+// Đợt 3: tầng 4 lộ trình từ vựng (cụm theo chức năng). Mỗi cụm thuộc một chức năng có thật, đủ nghĩa,
+// dạng dùng, ví dụ Anh/Việt; câu ví dụ phải chứa cụm (so theo gốc từ đầu của cụm, vì động từ được chia thì);
+// không trùng chữ với nhau.
+const funcPhrases = load('data/wordlists/function-phrases.json');
+if (funcPhrases) {
+  const FP = 'data/wordlists/function-phrases.json';
+  const fns = Array.isArray(funcPhrases.functions) ? funcPhrases.functions : [];
+  const items = Array.isArray(funcPhrases.items) ? funcPhrases.items : [];
+  if (!fns.length || !items.length) err(FP, 'thiếu functions hoặc items');
+  const fnIds = new Set();
+  fns.forEach((f, i) => {
+    if (!f || !f.id || !f.vi) return err(FP + '#functions/' + i, 'thiếu id hoặc vi');
+    if (fnIds.has(f.id)) err(FP + '#' + f.id, 'trùng id chức năng');
+    fnIds.add(f.id);
+  });
+  const seenP = new Set();
+  const USES = new Set(['T1', 'T2', 'S']);
+  // Từ chức năng bỏ qua khi so câu ví dụ với cụm (động từ bất quy tắc như rise → rose vẫn qua nhờ từ còn lại).
+  const FP_STOP = new Set(['the', 'and', 'for', 'that', 'this', 'with', "i'd", 'are', 'was']);
+  items.forEach((it, i) => {
+    const lbl = FP + '#' + ((it && it.phrase) || i);
+    if (!it || typeof it.phrase !== 'string' || !it.phrase.trim()) return err(lbl, 'thiếu phrase');
+    const key = C.normalizeText(it.phrase);
+    if (seenP.has(key)) err(lbl, 'trùng cụm');
+    seenP.add(key);
+    if (!fnIds.has(it.func)) err(lbl, 'func không có trong functions');
+    ['meaning_vi', 'pattern', 'note_vi', 'example_en', 'example_vi'].forEach(k => { if (typeof it[k] !== 'string' || !it[k].trim()) err(lbl, 'thiếu ' + k); });
+    if (!Array.isArray(it.use) || !it.use.length || it.use.some(u => !USES.has(u))) err(lbl, 'use phải là mảng gồm T1, T2, S');
+    const ex = String(it.example_en || '').toLowerCase();
+    const words = String(it.phrase).toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z']/g, '')).filter(w => w.length >= 3 && !FP_STOP.has(w));
+    const hits = words.filter(w => ex.indexOf(w.length > 5 ? w.slice(0, -2) : w) >= 0).length;
+    if (words.length && hits < Math.ceil(words.length / 2)) err(lbl, 'câu ví dụ không chứa cụm');
+  });
+  fns.forEach(f => { if (f && f.id && !items.some(it => it && it.func === f.id)) err(FP + '#' + f.id, 'chức năng chưa có cụm nào'); });
+}
+
 const ieltsStrategies = load('data/ielts/lr-strategies.json');
 if (ieltsStrategies) {
   if (!Array.isArray(ieltsStrategies.strategies) || !ieltsStrategies.strategies.length) {

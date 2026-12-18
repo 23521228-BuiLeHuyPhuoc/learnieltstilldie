@@ -1,0 +1,412 @@
+{
+  "_note": "Tầng 4 của lộ trình từ vựng: cụm theo chức năng cho Writing Task 1, Task 2 và Speaking. Server dựng thành album 'Cụm chức năng · <tên chức năng>' (kind 'func'). Giữ nguyên chữ của 'phrase' vì sổ từ khớp theo chữ.",
+  "source_vi": "Trạm học tự soạn: cụm thông dụng trong văn học thuật, câu ví dụ viết mới, không chép từ sách.",
+  "functions": [
+    { "id": "xu-huong", "vi": "Tả xu hướng", "use_vi": "Writing Task 1: số liệu tăng, giảm, giữ nguyên, đạt đỉnh" },
+    { "id": "so-sanh", "vi": "So sánh", "use_vi": "Writing Task 1 và Task 2: so hai nhóm, hai năm, hai nơi" },
+    { "id": "quan-diem", "vi": "Nêu quan điểm", "use_vi": "Writing Task 2 và Speaking Part 3: nói rõ mình nghĩ gì" },
+    { "id": "nguyen-nhan", "vi": "Nguyên nhân và kết quả", "use_vi": "Writing Task 2 và Speaking Part 3: giải thích vì sao, dẫn tới đâu" }
+  ],
+  "items": [
+    {
+      "phrase": "rise sharply",
+      "func": "xu-huong",
+      "meaning_vi": "tăng mạnh, tăng vọt",
+      "pattern": "X rose sharply (from A to B)",
+      "note_vi": "Dùng khi số liệu tăng nhiều trong thời gian ngắn. Số liệu quá khứ thì chia quá khứ: rose.",
+      "example_en": "The number of international students rose sharply from 20,000 in 2010 to 45,000 in 2015.",
+      "example_vi": "Số du học sinh quốc tế tăng mạnh từ 20.000 năm 2010 lên 45.000 năm 2015.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "a steady increase in",
+      "func": "xu-huong",
+      "meaning_vi": "sự tăng đều đặn của",
+      "pattern": "there was a steady increase in + danh từ",
+      "note_vi": "Dạng danh từ giúp đổi cấu trúc câu, tránh lặp 'X increased'.",
+      "example_en": "There was a steady increase in the use of public transport over the period.",
+      "example_vi": "Việc sử dụng phương tiện công cộng tăng đều trong suốt giai đoạn.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "decline gradually",
+      "func": "xu-huong",
+      "meaning_vi": "giảm dần",
+      "pattern": "X declined gradually (to B)",
+      "note_vi": "Gradually, slightly dùng cho thay đổi chậm hoặc nhỏ. Không dùng cho thay đổi lớn.",
+      "example_en": "Coal consumption declined gradually to around 30% of the total by 2020.",
+      "example_vi": "Lượng than tiêu thụ giảm dần, còn khoảng 30% tổng lượng vào năm 2020.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "remain stable at",
+      "func": "xu-huong",
+      "meaning_vi": "giữ ổn định ở mức",
+      "pattern": "X remained stable at + con số",
+      "note_vi": "Dùng khi số liệu gần như không đổi. Cùng nghĩa: stay constant at.",
+      "example_en": "The unemployment rate remained stable at about 5% between 2012 and 2016.",
+      "example_vi": "Tỉ lệ thất nghiệp giữ ổn định ở khoảng 5% từ năm 2012 đến năm 2016.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "fluctuate between",
+      "func": "xu-huong",
+      "meaning_vi": "dao động trong khoảng",
+      "pattern": "X fluctuated between A and B",
+      "note_vi": "Dùng khi số liệu lên xuống thất thường, nên nêu cả khoảng dao động.",
+      "example_en": "Monthly sales fluctuated between 200 and 350 units throughout the year.",
+      "example_vi": "Doanh số mỗi tháng dao động trong khoảng 200 đến 350 sản phẩm suốt cả năm.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "reach a peak of",
+      "func": "xu-huong",
+      "meaning_vi": "đạt đỉnh ở mức",
+      "pattern": "X reached a peak of + con số (in + thời gian)",
+      "note_vi": "Nêu điểm cao nhất của biểu đồ. Câu đối lập: fell to a low of.",
+      "example_en": "Visitor numbers reached a peak of 2.4 million in July before falling in the autumn.",
+      "example_vi": "Lượng khách đạt đỉnh 2,4 triệu vào tháng Bảy rồi giảm vào mùa thu.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "fall to a low of",
+      "func": "xu-huong",
+      "meaning_vi": "giảm xuống mức thấp nhất là",
+      "pattern": "X fell to a low of + con số",
+      "note_vi": "Nêu điểm thấp nhất. Đi cặp với reach a peak of khi tả cả hai đầu.",
+      "example_en": "Rainfall fell to a low of 12 mm in February.",
+      "example_vi": "Lượng mưa giảm xuống mức thấp nhất là 12 mm vào tháng Hai.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "level off",
+      "func": "xu-huong",
+      "meaning_vi": "chững lại, đi ngang sau khi tăng hoặc giảm",
+      "pattern": "X levelled off (at + con số)",
+      "note_vi": "Anh viết levelled, Mỹ viết leveled; cả hai đều được, miễn dùng thống nhất.",
+      "example_en": "After a decade of rapid growth, car ownership levelled off at around 600 cars per 1,000 people.",
+      "example_vi": "Sau mười năm tăng nhanh, số xe hơi sở hữu chững lại ở khoảng 600 xe trên 1.000 người.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "nearly double",
+      "func": "xu-huong",
+      "meaning_vi": "tăng gần gấp đôi",
+      "pattern": "X nearly doubled (between A and B)",
+      "note_vi": "Gọn hơn việc nêu hai con số. Gấp ba là triple.",
+      "example_en": "The population of the city nearly doubled between 1990 and 2020.",
+      "example_vi": "Dân số thành phố tăng gần gấp đôi từ năm 1990 đến năm 2020.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "over the period shown",
+      "func": "xu-huong",
+      "meaning_vi": "trong suốt giai đoạn được nêu",
+      "pattern": "Overall, ... over the period shown.",
+      "note_vi": "Hay dùng trong câu tổng quan (overview), câu mà Task 1 bắt buộc phải có.",
+      "example_en": "Overall, spending on healthcare increased significantly over the period shown.",
+      "example_vi": "Nhìn chung, chi tiêu cho y tế tăng đáng kể trong suốt giai đoạn được nêu.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "considerably higher than",
+      "func": "so-sanh",
+      "meaning_vi": "cao hơn đáng kể so với",
+      "pattern": "X was considerably higher than that of Y",
+      "note_vi": "Dùng 'that of' hoặc 'those of' để so đúng hai thứ cùng loại.",
+      "example_en": "The proportion of women in higher education was considerably higher than that of men in 2020.",
+      "example_vi": "Tỉ lệ nữ học đại học năm 2020 cao hơn đáng kể so với tỉ lệ nam.",
+      "use": ["T1", "T2"]
+    },
+    {
+      "phrase": "twice as many",
+      "func": "so-sanh",
+      "meaning_vi": "nhiều gấp đôi",
+      "pattern": "twice as many + danh từ số nhiều + as",
+      "note_vi": "Danh từ không đếm được thì dùng twice as much.",
+      "example_en": "Twice as many people cycled to work in Amsterdam as in London.",
+      "example_vi": "Số người đạp xe đi làm ở Amsterdam nhiều gấp đôi ở London.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "slightly lower than",
+      "func": "so-sanh",
+      "meaning_vi": "thấp hơn một chút so với",
+      "pattern": "X was slightly lower than Y",
+      "note_vi": "Slightly cho khác biệt nhỏ, considerably hoặc significantly cho khác biệt lớn.",
+      "example_en": "Average rainfall in Sydney was slightly lower than in Melbourne.",
+      "example_vi": "Lượng mưa trung bình ở Sydney thấp hơn Melbourne một chút.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "in contrast",
+      "func": "so-sanh",
+      "meaning_vi": "ngược lại",
+      "pattern": "Câu 1. In contrast, câu 2.",
+      "note_vi": "Đứng đầu câu thứ hai, có dấu phẩy phía sau. Không nối hai câu bằng dấu phẩy.",
+      "example_en": "Car use rose in rural areas. In contrast, it fell in the capital.",
+      "example_vi": "Việc dùng xe hơi tăng ở nông thôn. Ngược lại, nó giảm ở thủ đô.",
+      "use": ["T1", "T2"]
+    },
+    {
+      "phrase": "whereas",
+      "func": "so-sanh",
+      "meaning_vi": "trong khi (hai vế đối lập)",
+      "pattern": "mệnh đề 1, whereas mệnh đề 2",
+      "note_vi": "Nối hai mệnh đề trong cùng một câu, khác với in contrast đứng đầu câu mới.",
+      "example_en": "Young people mainly get their news online, whereas older people still rely on television.",
+      "example_vi": "Người trẻ chủ yếu đọc tin trên mạng, trong khi người lớn tuổi vẫn dựa vào truyền hình.",
+      "use": ["T1", "T2", "S"]
+    },
+    {
+      "phrase": "compared with",
+      "func": "so-sanh",
+      "meaning_vi": "so với",
+      "pattern": "Compared with A, ... / ... compared with A",
+      "note_vi": "Compared to cũng đúng. Đứng đầu câu thì có dấu phẩy sau cụm.",
+      "example_en": "Compared with 2000, far fewer households owned a landline phone in 2020.",
+      "example_vi": "So với năm 2000, số hộ có điện thoại bàn năm 2020 ít hơn nhiều.",
+      "use": ["T1", "T2"]
+    },
+    {
+      "phrase": "a similar pattern can be seen in",
+      "func": "so-sanh",
+      "meaning_vi": "xu hướng tương tự cũng thấy ở",
+      "pattern": "A similar pattern can be seen in + nhóm khác",
+      "note_vi": "Dùng để gom hai nhóm có cùng xu hướng, đỡ phải tả lại từ đầu.",
+      "example_en": "A similar pattern can be seen in the figures for Germany.",
+      "example_vi": "Số liệu của Đức cũng cho thấy xu hướng tương tự.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "by far the largest",
+      "func": "so-sanh",
+      "meaning_vi": "lớn nhất, bỏ xa phần còn lại",
+      "pattern": "X was by far the largest + danh từ",
+      "note_vi": "By far nhấn mạnh khoảng cách lớn. Chỉ dùng khi chênh lệch thật sự rõ.",
+      "example_en": "Housing was by far the largest expense for families in both years.",
+      "example_vi": "Nhà ở là khoản chi lớn nhất của các gia đình trong cả hai năm, bỏ xa các khoản khác.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "the gap between",
+      "func": "so-sanh",
+      "meaning_vi": "khoảng cách, chênh lệch giữa",
+      "pattern": "the gap between A and B narrowed / widened",
+      "note_vi": "Narrow là thu hẹp, widen là nới rộng.",
+      "example_en": "The gap between male and female wages narrowed from 20% to 12%.",
+      "example_vi": "Chênh lệch lương giữa nam và nữ thu hẹp từ 20% xuống 12%.",
+      "use": ["T1", "T2"]
+    },
+    {
+      "phrase": "account for",
+      "func": "so-sanh",
+      "meaning_vi": "chiếm (bao nhiêu phần)",
+      "pattern": "X accounted for + tỉ lệ + of + tổng",
+      "note_vi": "Luôn có for: viết 'accounted for 40%', không viết 'accounted 40%'.",
+      "example_en": "Oil accounted for almost half of total energy use.",
+      "example_vi": "Dầu mỏ chiếm gần một nửa tổng năng lượng sử dụng.",
+      "use": ["T1"]
+    },
+    {
+      "phrase": "I firmly believe that",
+      "func": "quan-diem",
+      "meaning_vi": "tôi tin chắc rằng",
+      "pattern": "I firmly believe that + mệnh đề",
+      "note_vi": "Hợp với câu nêu luận điểm ở mở bài Task 2. Đã viết thì giữ lập trường đó tới kết bài.",
+      "example_en": "I firmly believe that governments should invest more in public transport than in new roads.",
+      "example_vi": "Tôi tin chắc rằng chính phủ nên đầu tư vào giao thông công cộng nhiều hơn là làm đường mới.",
+      "use": ["T2"]
+    },
+    {
+      "phrase": "from my perspective",
+      "func": "quan-diem",
+      "meaning_vi": "theo góc nhìn của tôi",
+      "pattern": "From my perspective, + mệnh đề",
+      "note_vi": "Nhẹ hơn I firmly believe. Đứng đầu câu, có dấu phẩy phía sau.",
+      "example_en": "From my perspective, online learning works best when it is combined with classroom teaching.",
+      "example_vi": "Theo tôi, học trực tuyến hiệu quả nhất khi kết hợp với học trên lớp.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "it is often argued that",
+      "func": "quan-diem",
+      "meaning_vi": "người ta thường cho rằng",
+      "pattern": "It is often argued that + mệnh đề",
+      "note_vi": "Dùng để nêu ý của phía bên kia trước khi phản bác.",
+      "example_en": "It is often argued that tourism damages local cultures.",
+      "example_vi": "Người ta thường cho rằng du lịch làm tổn hại văn hóa địa phương.",
+      "use": ["T2"]
+    },
+    {
+      "phrase": "while it is true that",
+      "func": "quan-diem",
+      "meaning_vi": "dù đúng là",
+      "pattern": "While it is true that + mệnh đề 1, mệnh đề 2",
+      "note_vi": "Thừa nhận một ý rồi đưa ý mạnh hơn ở vế sau. Hai vế trong cùng một câu.",
+      "example_en": "While it is true that technology saves time, it can also make people less patient.",
+      "example_vi": "Dù đúng là công nghệ giúp tiết kiệm thời gian, nó cũng có thể khiến người ta kém kiên nhẫn hơn.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "I am inclined to agree that",
+      "func": "quan-diem",
+      "meaning_vi": "tôi nghiêng về đồng ý rằng",
+      "pattern": "I am inclined to agree that + mệnh đề",
+      "note_vi": "Lập trường đồng ý nhưng không tuyệt đối, hợp với đề Agree or disagree.",
+      "example_en": "I am inclined to agree that children today spend too much time indoors.",
+      "example_vi": "Tôi nghiêng về đồng ý rằng trẻ em ngày nay ở trong nhà quá nhiều.",
+      "use": ["T2"]
+    },
+    {
+      "phrase": "there is no doubt that",
+      "func": "quan-diem",
+      "meaning_vi": "không còn nghi ngờ gì rằng",
+      "pattern": "There is no doubt that + mệnh đề",
+      "note_vi": "Chỉ dùng cho điều ai cũng công nhận. Dùng cho ý còn tranh cãi thì nghe quá đà.",
+      "example_en": "There is no doubt that air pollution is a serious threat to public health.",
+      "example_vi": "Không còn nghi ngờ gì rằng ô nhiễm không khí là mối đe dọa lớn với sức khỏe cộng đồng.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "on balance",
+      "func": "quan-diem",
+      "meaning_vi": "cân nhắc mọi mặt thì, xét cho cùng",
+      "pattern": "On balance, + mệnh đề",
+      "note_vi": "Hợp với kết bài đề hai mặt: sau khi xét cả hai phía thì nghiêng về phía nào.",
+      "example_en": "On balance, the advantages of working from home outweigh the disadvantages.",
+      "example_vi": "Cân nhắc mọi mặt, lợi ích của làm việc tại nhà lớn hơn bất lợi.",
+      "use": ["T2"]
+    },
+    {
+      "phrase": "far outweigh",
+      "func": "quan-diem",
+      "meaning_vi": "lớn hơn nhiều, trội hơn hẳn",
+      "pattern": "the benefits (of X) far outweigh the drawbacks",
+      "note_vi": "Cụm quen của dạng đề Advantages outweigh disadvantages.",
+      "example_en": "In my view, the benefits of learning a second language far outweigh the effort it requires.",
+      "example_vi": "Theo tôi, lợi ích của việc học ngoại ngữ thứ hai lớn hơn nhiều so với công sức bỏ ra.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "to be honest",
+      "func": "quan-diem",
+      "meaning_vi": "thật lòng mà nói",
+      "pattern": "To be honest, + mệnh đề",
+      "note_vi": "Giọng thân mật, dùng khi nói (Speaking Part 1, 2). Không dùng trong bài viết.",
+      "example_en": "To be honest, I'm not really into classical music, but I enjoy jazz.",
+      "example_vi": "Thật lòng mà nói, tôi không mê nhạc cổ điển lắm, nhưng tôi thích jazz.",
+      "use": ["S"]
+    },
+    {
+      "phrase": "I'd say that",
+      "func": "quan-diem",
+      "meaning_vi": "tôi cho là",
+      "pattern": "I'd say that + mệnh đề",
+      "note_vi": "Cách mở câu trả lời tự nhiên khi nói. I'd = I would.",
+      "example_en": "I'd say that my hometown has changed a lot over the last ten years.",
+      "example_vi": "Tôi cho là quê tôi đã thay đổi nhiều trong mười năm qua.",
+      "use": ["S"]
+    },
+    {
+      "phrase": "be largely due to",
+      "func": "nguyen-nhan",
+      "meaning_vi": "phần lớn là do",
+      "pattern": "X is largely due to + danh từ",
+      "note_vi": "Sau due to là danh từ hoặc V-ing, không phải mệnh đề.",
+      "example_en": "The rise in obesity is largely due to changes in diet and lifestyle.",
+      "example_vi": "Tình trạng béo phì tăng phần lớn là do thay đổi chế độ ăn và lối sống.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "lead to",
+      "func": "nguyen-nhan",
+      "meaning_vi": "dẫn đến",
+      "pattern": "X leads to + danh từ / V-ing",
+      "note_vi": "To ở đây là giới từ nên theo sau là danh từ hoặc V-ing, không phải động từ nguyên mẫu.",
+      "example_en": "Building more roads often leads to more traffic in the long run.",
+      "example_vi": "Làm thêm đường thường dẫn đến nhiều xe cộ hơn về lâu dài.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "result in",
+      "func": "nguyen-nhan",
+      "meaning_vi": "gây ra, dẫn tới kết quả là",
+      "pattern": "nguyên nhân + results in + kết quả",
+      "note_vi": "Result from thì ngược chiều: kết quả + results from + nguyên nhân.",
+      "example_en": "Deforestation can result in soil erosion and flooding.",
+      "example_vi": "Phá rừng có thể gây ra xói mòn đất và lũ lụt.",
+      "use": ["T2"]
+    },
+    {
+      "phrase": "as a result",
+      "func": "nguyen-nhan",
+      "meaning_vi": "kết quả là, vì thế",
+      "pattern": "Câu nguyên nhân. As a result, câu kết quả.",
+      "note_vi": "Đứng đầu câu kết quả, có dấu phẩy phía sau. Đừng nối hai câu bằng dấu phẩy.",
+      "example_en": "Many factories closed. As a result, thousands of workers lost their jobs.",
+      "example_vi": "Nhiều nhà máy đóng cửa. Vì thế, hàng nghìn công nhân mất việc.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "one of the main reasons for this is that",
+      "func": "nguyen-nhan",
+      "meaning_vi": "một trong những lý do chính là",
+      "pattern": "One of the main reasons for this is that + mệnh đề",
+      "note_vi": "Hợp với câu chủ đề của đoạn thân bài đề Causes and solutions.",
+      "example_en": "One of the main reasons for this is that housing in big cities has become unaffordable.",
+      "example_vi": "Một trong những lý do chính là nhà ở các thành phố lớn đã quá đắt.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "contribute to",
+      "func": "nguyen-nhan",
+      "meaning_vi": "góp phần gây ra",
+      "pattern": "X contributes to + danh từ / V-ing",
+      "note_vi": "Nhẹ hơn cause: một trong nhiều nguyên nhân. To là giới từ.",
+      "example_en": "Social media may contribute to feelings of loneliness among teenagers.",
+      "example_vi": "Mạng xã hội có thể góp phần gây cảm giác cô đơn ở thanh thiếu niên.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "have a significant impact on",
+      "func": "nguyen-nhan",
+      "meaning_vi": "có tác động đáng kể đến",
+      "pattern": "X has a significant impact on + danh từ",
+      "note_vi": "Giới từ đi với impact là on, không phải to.",
+      "example_en": "Rising temperatures have a significant impact on crop yields.",
+      "example_vi": "Nhiệt độ tăng có tác động đáng kể đến năng suất cây trồng.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "this means that",
+      "func": "nguyen-nhan",
+      "meaning_vi": "điều này có nghĩa là",
+      "pattern": "Câu trước. This means that + hệ quả.",
+      "note_vi": "Nối ý giải thích với hệ quả của nó, giúp đoạn văn mạch lạc.",
+      "example_en": "Public transport is cheap and reliable. This means that fewer people need a car.",
+      "example_vi": "Phương tiện công cộng rẻ và đúng giờ. Điều này có nghĩa là ít người cần xe hơi hơn.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "be caused by",
+      "func": "nguyen-nhan",
+      "meaning_vi": "bị gây ra bởi, do",
+      "pattern": "kết quả + is caused by + nguyên nhân",
+      "note_vi": "Bị động của cause. Dùng khi muốn đặt kết quả làm chủ ngữ.",
+      "example_en": "Many traffic accidents are caused by drivers using their phones.",
+      "example_vi": "Nhiều vụ tai nạn giao thông là do tài xế dùng điện thoại.",
+      "use": ["T2", "S"]
+    },
+    {
+      "phrase": "consequently",
+      "func": "nguyen-nhan",
+      "meaning_vi": "do đó, vì vậy",
+      "pattern": "Câu nguyên nhân. Consequently, câu kết quả.",
+      "note_vi": "Trang trọng hơn so, hợp bài viết. Đứng đầu câu có dấu phẩy phía sau.",
+      "example_en": "The population is ageing rapidly. Consequently, healthcare costs are expected to rise.",
+      "example_vi": "Dân số đang già đi nhanh. Do đó, chi phí y tế được dự báo sẽ tăng.",
+      "use": ["T2"]
+    }
+  ]
+}

@@ -9642,3 +9642,27 @@ button.cvd-dot {
 .err-row .btn { justify-self: start; margin-top: 4px; }
 .pr-out { display: grid; gap: 6px; }
 .pr-out:empty { display: none; }
+
+/* ---------- Lộ trình từ vựng 4 tầng, Kho mở rộng, Hỏi nhanh (Đợt 3) ---------- */
+.vp-card { margin-bottom: 16px; }
+.vp-tiers { list-style: none; margin: 0; padding: 0; display: grid; }
+.vp-tier { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-block: 10px; }
+.vp-tier + .vp-tier { border-top: 1px solid var(--border); }
+.vp-n { width: 1.9em; height: 1.9em; display: inline-grid; place-items: center; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: var(--fs-sm); font-weight: 700; }
+.vp-n .i { width: 14px; height: 14px; }
+.vp-main { display: grid; gap: 2px; }
+.vp-main b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vp-st { color: var(--fg-2); text-align: right; }
+.vp-tier.is-open .vp-n { background: var(--primary); color: var(--on-solid); }
+.vp-tier.is-done .vp-n { background: var(--ok-soft); color: var(--ok); }
+.vp-tier.is-done .vp-main b, .vp-tier.is-done .vp-st { color: var(--muted); }
+.vp-kho { margin-top: 4px; }
+.vp-kho > summary { cursor: pointer; }
+@media (max-width: 640px) {
+  .vp-tier { grid-template-columns: auto minmax(0, 1fr); }
+  .vp-st { grid-column: 2; text-align: left; }
+}
+.qc-card { gap: 10px; text-align: center; }
+.qc-word { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.qc-word b { font-family: var(--serif); font-size: var(--fs-2xl, 2rem); line-height: 1.2; color: var(--fg); }
+.qc-mean { margin: 0; font-size: var(--fs-md); color: var(--fg-2); }

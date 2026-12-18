@@ -10,7 +10,10 @@ const ITV = require('./it-vocab.js');
 const IV = require('./ielts-vocab.js');
 
 // Nhóm album trong Kho album. Album đề tài B1–C2 đứng đầu, tiếp theo là Phỏng vấn IT và IELTS 20 chủ đề; các nhóm sau là kho cũ chia theo danh sách nguồn.
-const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, IV.IELTS_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
+// Tầng 4 của lộ trình từ vựng (Đợt 3): cụm theo chức năng tự soạn, mỗi chức năng một album.
+const FUNC_GROUP = 'Cụm theo chức năng';
+const FUNC_PHRASES_FILE = path.join('data', 'wordlists', 'function-phrases.json');
+const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, IV.IELTS_GROUP, FUNC_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
 const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
 const IDIOMS_FILE = path.join('data', 'wordlists', 'idioms.json');
 const USER_TOPIC_ALBUMS_FILE = path.join('wordlists', 'topic-albums.json');
@@ -76,6 +79,7 @@ function classifyAlbumGroup(albumName, source) {
   const lo = (name + ' ' + src).toLowerCase();
   if (/\bcefr-j\b/.test(lo)) return TA.TOPIC_GROUP;
   if (/^ielts · /i.test(name) || /ielts 20 chủ đề/i.test(src)) return IV.IELTS_GROUP;
+  if (name.indexOf(Core.VOCAB_FUNC_PREFIX) === 0) return FUNC_GROUP;
   if (/^phỏng vấn it\b/.test(lo)) return ITV.IT_GROUP;
   if (/oxford phrase list|\bopal\b/.test(lo)) return PA.PHRASE_GROUP;
   if (/^idiom\b|\bidioms?\b/.test(lo)) return PA.IDIOM_GROUP;
@@ -243,6 +247,17 @@ function albumImportItems(album) {
   if (!album.kind) return album.words.slice();
   if (album.kind === 'ielts') return IV.ieltsImportItems(album);
   if (album.kind === 'tech') return ITV.itImportItems(album);
+  // Cụm chức năng vào sổ như cụm từ (kind 'phrase'), mang sẵn nghĩa, dạng dùng, lưu ý và câu ví dụ.
+  if (album.kind === 'func') {
+    const infoMap = (album.info && typeof album.info === 'object') ? album.info : {};
+    return album.words.map(w => {
+      const meta = infoMap[w] || {};
+      const item = { word: w, kind: 'phrase', pos: 'phrase', meaning: meta.meaning_vi || '', pattern: meta.pattern || '' };
+      if (meta.note_vi) item.use_vi = meta.note_vi;
+      if (meta.example_en) item.examples = [{ en: meta.example_en, vi: meta.example_vi || '' }];
+      return item;
+    });
+  }
   if (album.kind === 'idiom') {
     const infoMap = (album.info && typeof album.info === 'object') ? album.info : {};
     return album.words.map(w => {
@@ -266,14 +281,56 @@ function albumImportItems(album) {
   return album.words.map(w => ({ word: w, kind: album.kind, pos: 'phrase', pattern: pat[w] || '' }));
 }
 
+// Album tầng 4 (kind 'func') dựng từ data/wordlists/function-phrases.json: mỗi chức năng một album,
+// info giữ nghĩa, dạng dùng, lưu ý và câu ví dụ để nhập vào sổ không cần AI soạn nghĩa.
+function buildFuncAlbums(doc) {
+  const funcs = Array.isArray(doc && doc.functions) ? doc.functions : [];
+  const items = Array.isArray(doc && doc.items) ? doc.items : [];
+  const source = String((doc && doc.source_vi) || '').trim();
+  const out = [];
+  funcs.forEach(fn => {
+    if (!fn || !fn.id) return;
+    const list = items.filter(it => it && it.func === fn.id && String(it.phrase || '').trim());
+    if (!list.length) return;
+    const info = {};
+    list.forEach(it => {
+      info[String(it.phrase).trim()] = {
+        meaning_vi: String(it.meaning_vi || '').trim(),
+        pattern: String(it.pattern || '').trim(),
+        note_vi: String(it.note_vi || '').trim(),
+        example_en: String(it.example_en || '').trim(),
+        example_vi: String(it.example_vi || '').trim(),
+      };
+    });
+    out.push({
+      album: Core.VOCAB_FUNC_PREFIX + String(fn.vi || fn.id).trim(),
+      source,
+      kind: 'func',
+      func: String(fn.id),
+      funcVi: String(fn.vi || fn.id).trim(),
+      summary_vi: String(fn.use_vi || '').trim(),
+      words: list.map(it => String(it.phrase).trim()),
+      info,
+    });
+  });
+  return out;
+}
+function loadFuncAlbums(rootDir) {
+  if (!rootDir) return { albums: [], source: '' };
+  const data = readJsonSafe(path.join(rootDir, FUNC_PHRASES_FILE));
+  if (!data || !Array.isArray(data.items)) return { albums: [], source: '' };
+  return { albums: normalizeAlbums(buildFuncAlbums(data)), source: String(data.source_vi || '').trim() };
+}
+
 function loadWordlistCatalog(rootDir, userDir) {
   const topic = loadTopicAlbums(rootDir, userDir);
   const ielts = loadIeltsAlbums(rootDir);
   const phrase = loadPhraseAlbums(userDir);
   const idiom = loadIdiomAlbums(rootDir);
   const it = loadItAlbums(rootDir);
+  const func = loadFuncAlbums(rootDir);
   const base = loadBaseCatalog(rootDir, userDir);
-  const albums = topic.albums.concat(ielts.albums, it.albums, phrase.albums, idiom.albums, base.albums);
+  const albums = topic.albums.concat(ielts.albums, func.albums, it.albums, phrase.albums, idiom.albums, base.albums);
   const lv = loadLevelMap(rootDir, userDir, topic.albums);
   const upToC = Object.keys(topic.wordLevels).length > 0;
   const map = upToC ? TA.maxLevelMap(lv.map, topic.wordLevels) : lv.map;
@@ -293,6 +350,8 @@ function loadWordlistCatalog(rootDir, userDir) {
     idiomSource: idiom.source,
     itCount: it.albums.length,
     itSource: it.source,
+    funcCount: func.albums.length,
+    funcSource: func.source,
     wordLevels: topic.wordLevels,
     levelSource: upToC ? 'merged' : lv.from,
   });
@@ -319,6 +378,19 @@ function loadBaseCatalog(rootDir, userDir) {
     } catch (e) { /* thử nguồn tiếp theo */ }
   }
   return { albums: [], usingSample: true, filePath: null, license: LICENSE_INFO };
+}
+
+// Từ của từng tầng lộ trình (dạng chuẩn hóa) để web tự xếp tầng: NGSL và NAWL theo kho cũ,
+// tầng 3 theo album IELTS 20 chủ đề, tầng 4 theo album cụm chức năng.
+function pathWordSets(catalog) {
+  const out = { ngsl: new Set(), nawl: new Set(), ielts: new Set(), func: new Set() };
+  ((catalog && catalog.albums) || []).forEach(a => {
+    const key = a.kind === 'ielts' ? 'ielts' : a.kind === 'func' ? 'func'
+      : a.group === 'Nền tảng (dễ)' ? 'ngsl' : a.group === 'Học thuật (IELTS)' ? 'nawl' : '';
+    if (!key) return;
+    (a.words || []).forEach(w => { const k = Core.normalizeText(w); if (k) out[key].add(k); });
+  });
+  return { ngsl: Array.from(out.ngsl), nawl: Array.from(out.nawl), ielts: Array.from(out.ielts), func: Array.from(out.func) };
 }
 
 function summarizeCatalog(catalog, vocab) {
@@ -399,6 +471,9 @@ function summarizeCatalog(catalog, vocab) {
     itGroup: ITV.IT_GROUP,
     itCount: catalog.itCount || 0,
     itSource: catalog.itSource || '',
+    funcGroup: FUNC_GROUP,
+    funcSource: catalog.funcSource || '',
+    path: catalog.pathWords || (catalog.pathWords = pathWordSets(catalog)),
     levelSource: catalog.levelSource || '',
     totalAlbums: albums.length,
     totalWords: albums.reduce((sum, a) => sum + a.count, 0),
@@ -819,6 +894,11 @@ module.exports = {
   loadIdiomAlbums,
   loadItAlbums,
   loadIeltsAlbums,
+  FUNC_GROUP,
+  FUNC_PHRASES_FILE,
+  buildFuncAlbums,
+  loadFuncAlbums,
+  pathWordSets,
   albumImportItems,
   loadLevelMap,
   loadBaseCatalog,
