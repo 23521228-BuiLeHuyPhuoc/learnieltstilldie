@@ -9831,3 +9831,36 @@ button.cvd-dot {
 .fm-aud > .row > b { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .fm-rules + p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .fm-whead { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---------- Đợt 6b: điểm yếu sau thi thử và lộ trình ---------- */
+.wk-list { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: wk; }
+.wk-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; counter-increment: wk; }
+.wk-item + .wk-item { border-top: 1px solid var(--border); }
+.wk-item::before { content: counter(wk); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; font-size: var(--fs-sm); color: var(--accent); background: var(--accent-soft); font-variant-numeric: tabular-nums; }
+.wk-item.is-off { opacity: .55; }
+.wk-item.is-off .wk-head b { text-decoration: line-through; }
+.wk-body { flex: 1; min-width: 0; }
+.wk-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.wk-keep { order: 2; flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); cursor: pointer; padding-top: 3px; }
+.wk-links { gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.wk-notes { margin: 8px 0 0; padding-left: 1.25em; }
+.wk-notes li + li { margin-top: 2px; }
+.rm-week { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-top: 8px; }
+.rm-week > summary { cursor: pointer; padding: 9px 12px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rm-week[open] > summary { border-bottom: 1px solid var(--border); }
+.rm-tasks { list-style: none; margin: 0; padding: 4px 12px 8px; }
+.rm-task { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; }
+.rm-task + .rm-task { border-top: 1px dashed var(--border); }
+.rm-task > input { flex: none; margin-top: 4px; width: 16px; height: 16px; accent-color: var(--ok); }
+.rm-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin-top: 9px; }
+.rm-task-body { flex: 1; min-width: 0; }
+.rm-task-body a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.rm-task.is-done .rm-task-body > div:first-child a, .rm-task.is-done .rm-task-body > div:first-child { color: var(--muted); }
+.rm-task.is-cur { background: var(--accent-soft); margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
+.rm-today { display: flex; flex-direction: column; gap: 4px; border-color: color-mix(in srgb, var(--accent) 36%, var(--border)); }
+.rm-today.done { border-color: var(--ok-border); background: color-mix(in srgb, var(--ok-soft) 65%, var(--surface)); }
+.rm-today.done .today-here-eyebrow { color: var(--ok); }
+@media (max-width: 640px) {
+  .wk-item { flex-wrap: wrap; }
+  .wk-keep { width: 100%; padding: 0 0 0 38px; }
+}
