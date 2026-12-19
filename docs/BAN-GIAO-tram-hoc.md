@@ -3156,3 +3156,42 @@ Người dùng hỏi sao bấm bước Writing trong kế hoạch lại phải c
 - `PLAN_V` 6 → 7, để kế hoạch đã lưu của ngày 19/12 tự tính lại khi mở web và vẫn giữ tiến độ. Việc này cũng đổi bước "Bài đầu vào Writing" đã lưu từ sáng: trước trỏ tới đề AI (`nguon=ai`), giờ trỏ tới đề sách.
 - Trên dữ liệu thật ngày 19/12, khu IELTS có "Ôn 334 từ đến hạn" và "Học 7 từ mới", khu Sự nghiệp có "Ôn 36 từ IT đến hạn". Ôn chiếm 51 trong 60 phút dành cho từ vựng nên chỉ còn chỗ cho 7 từ mới.
 
+## Lộ trình từ vựng thêm tầng 5 (phrasal verb) và tầng 6 (từ B2–C1) (2026-12-19 tối)
+
+Người dùng hỏi sao không đưa khoảng 15.000 từ chưa nhập vào kế hoạch, rồi chốt thêm tầng mới và hỏi phrasal verb ở đâu.
+
+**Vì sao không nhập hết:**
+- 60 phút từ vựng mỗi ngày chỉ đủ khoảng 24 từ mới; 15.000 từ thì cần khoảng 53 từ mỗi ngày.
+- Khoảng 9.200 từ không có nhãn CEFR (album tần suất tới hạng 15.000). TSL và BSL là danh sách cho TOEIC và công sở. C2 nằm ngoài đích 7.5.
+
+**Tầng 5 · Phrasal verb:**
+- Nguồn:
+  - PHaVE List (Garnier & Schmitt 2015): 150 phrasal verb, 288 nghĩa có tỉ lệ và câu ví dụ.
+  - EVP B2–C1 (mục `phrasal verb`): 307 phrasal verb gộp theo dạng. 230 cái chưa có trong PHaVE được thêm sau 150 cái của PHaVE.
+- Bản chữ `phave-list.txt` rút từ PDF bằng PyMuPDF.
+- `scripts/build-phrasal-verbs.js` dùng `server/phrasal-verbs.js` để dựng `data/user/wordlists/phrasal-verb-albums.json`. File này không lên git, vì bản quyền thuộc nguồn.
+- Có 16 album `Phrasal verb · …` (nhóm `Phrasal verb`, `kind: 'pv'`).
+- Mục nhập sổ mang `senses` (`{ def, pct }`), `pattern`, `cefr` và câu ví dụ PHaVE.
+- `server/prompts.js` (`word_learn`) có khối PHRASAL VERBS: `meaning_vi` lấy 1–2 nghĩa đầu của `senses`, ghi rõ có tách được hay không, và từ đơn trang trọng tương đương.
+- Thẻ lật hiện "Nghĩa hay gặp (PHaVE List)" (`pvSensesHtml`).
+
+**Tầng 6 · Từ B2–C1:**
+- Nguồn là album đề tài (CEFR-J, Oxford 5000, Octanove; mức của album là mức cao nhất giữa các nguồn). `path.cefr` = `{ từ: B1 | B2 | C1 }`, bỏ C2.
+- Từ B1 phải qua Hỏi nhanh (`vocabNeedsQuick`), và chỉ được hỏi khi đã tới tầng 6.
+- Thứ tự trong bài: B1 đã hỏi nhanh, rồi B2, rồi C1.
+- `vocabPathImports`:
+  - nhập album B2 trước, C1 sau (`vocabCefrAlbums`);
+  - hết từ B1 chờ hỏi thì nhập thêm một album B1;
+  - Hỏi nhanh tầng 6 tự nhập album B1 khi trong sổ đã hết từ B1.
+- Số "chưa nhập" của tầng 5–6 không tính từ thuộc tầng thấp hơn. Tầng 2–4 giữ cách đếm cũ.
+
+**Số trên dữ liệu thật 19/12:**
+- Tầng 5 còn 374 phrasal verb.
+- Tầng 6 còn 3.483 từ B2–C1: 1.705 B2 và 1.432 C1 chưa nhập, 346 từ đã có trong sổ. Thêm 715 từ B1 chờ hỏi nhanh.
+- Kho mở rộng còn 157 từ chờ học.
+- Cả lộ trình khoảng 5.100 mục, tức khoảng 18 mục mỗi ngày tới mốc 30/09/2027.
+
+**Cần khởi động lại 8777** vì có sửa `server/wordlists.js` và `server/prompts.js`.
+
+**Chưa thử được:** AI soạn thẻ phrasal verb, vì tài khoản Antigravity hết lượt lúc thử (19/12 tối). Prompt đã có test.
+

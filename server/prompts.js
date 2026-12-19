@@ -289,11 +289,23 @@ function wordLearnPrompt({ words: wordList, etymology }) {
     if (w.vn_equivalent) o.vn_equivalent = w.vn_equivalent;
     if (w.register) o.register = w.register;
     if (w.literal_vi) o.literal_vi = w.literal_vi;
+    if (Array.isArray(w.senses) && w.senses.length) o.senses = w.senses.slice(0, 4).map(x => (x.pct ? x.def + ' (' + x.pct + '%)' : x.def));
     return o;
   });
   const hasIdiom = list.some(o => o.kind === 'idiom');
+  const hasPv = list.some(o => o.kind === 'pv');
   const hasTech = list.some(o => o.kind === 'tech');
-  const hasPhrase = list.some(o => o.kind !== 'idiom' && o.kind !== 'tech' && (o.kind === 'phrase' || String(o.word || '').trim().indexOf(' ') > 0));
+  const hasPhrase = list.some(o => o.kind !== 'idiom' && o.kind !== 'tech' && o.kind !== 'pv' && (o.kind === 'phrase' || String(o.word || '').trim().indexOf(' ') > 0));
+  const pvBlock = hasPv ? `
+Some items are PHRASAL VERBS (they have "kind":"pv"; "pattern" shows where the object goes, e.g. "back sb up"; "senses" lists the most frequent meanings, from the PHaVE List of Garnier & Schmitt (2015) with their share of uses, or English Vocabulary Profile guidewords). For each phrasal verb:
+- "pos": "phrasal verb"; "ipa"/"phonetic_vi" cover the whole phrasal verb and mark which part is stressed.
+- "meaning_vi": the 1-2 commonest senses from "senses", in that order, joined by "; " (do not add senses that are not listed).
+- "definition_en": the first listed sense in plain English.
+- "explain_vi": say whether it is separable (object between verb and particle) and whether a pronoun object must go in the middle, its register (thân mật / trung tính / trang trọng), a more formal one-word equivalent for a Writing essay when one exists (e.g. "find out" ~ "discover"), and the commonest mistake Vietnamese learners make with it.
+- "mnemonic_vi": tie memory to the literal image of the particle (up = lên/xong hẳn, out = ra ngoài/hết, off = rời ra...); do NOT invent Latin roots. "etymology_vi" may be "" and "word_family" may be [].
+- "examples": one example per listed sense (first two senses at least), natural spoken or academic English with Vietnamese translations.
+- "guess_sentence" and "check_fill": use the first sense; "check_fill" options are phrasal verbs with the same verb or the same particle.
+` : '';
   const phraseBlock = hasPhrase ? `
 Some items are MULTI-WORD PHRASES (they have "kind":"phrase" or contain a space; "pattern" shows the full form, e.g. "account for sth"). For each phrase:
 - "pos": "phrase"; "ipa"/"phonetic_vi" cover the whole phrase.
@@ -336,7 +348,7 @@ Some items are TECHNICAL TERMS for a software engineering job interview held ful
   return `${HEAD}
 You are an engaging English vocabulary coach for a Vietnamese learner preparing for IELTS Academic.
 Create a rich, memory-boosting learning card for EACH English word below (copy each exact "id" into "wordId").
-Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}${idiomBlock}${techBlock}
+Words: ${JSON.stringify(list)}${etyBlock}${phraseBlock}${pvBlock}${idiomBlock}${techBlock}
 Requirements for EACH word:
 - "wordId": exact "id" from the list above.
 - "word": the English word.

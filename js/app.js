@@ -8804,13 +8804,22 @@
     return { sets: pathSets(), week };
   }
 
-  // ---------------- Hỏi nhanh tầng 1 (#/tu-vung/hoi-nhanh, Đợt 3) ----------------
-  // Từ NGSL chờ học: "Biết rồi" vào hộp 4 như nút Đã biết (kiểm lại sau), "Chưa biết" vào lộ trình để học.
+  // Phrasal verb (tầng 5): các nghĩa hay gặp theo PHaVE kèm tỉ lệ, hoặc guideword của EVP (pct 0).
+  function pvSensesHtml(w) {
+    const list = w && w.kind === 'pv' && Array.isArray(w.senses) ? w.senses.filter(x => x && x.def) : [];
+    if (!list.length) return '';
+    const phave = list.some(x => x.pct > 0);
+    return `<div class="small" style="margin-top:8px"><b>${phave ? 'Nghĩa hay gặp (PHaVE List)' : 'Nghĩa mức B2–C1 (English Vocabulary Profile)'}</b>${w.cefr ? ` <span class="badge soft" title="English Vocabulary Profile xếp ít nhất một nghĩa của cụm này ở mức ${esc(w.cefr)}">${phave ? 'có nghĩa mức ' : 'mức '}${esc(w.cefr)} (EVP)</span>` : ''}<ol style="margin:4px 0 0 18px;padding:0">${list.map(x => `<li>${esc(x.def)}${x.pct > 0 ? ` <span class="muted">(${x.pct}%)</span>` : ''}</li>`).join('')}</ol></div>`;
+  }
+
+  // ---------------- Hỏi nhanh (#/tu-vung/hoi-nhanh, Đợt 3; tầng 6 từ 19/12) ----------------
+  // Từ NGSL chờ học (tầng 1), hoặc từ B1 của tầng 6 khi đã tới tầng đó: "Biết rồi" vào hộp 4 như nút Đã biết
+  // (kiểm lại sau), "Chưa biết" vào lộ trình để học.
   function viewVocabQuick() {
-    let dead = false;
+    let dead = false, importedB1 = false;
     onCleanup(() => { dead = true; document.removeEventListener('keydown', onKey); });
-    let list = null, i = 0, shown = false, nKnown = 0, nUnknown = 0;
-    const title = 'Hỏi nhanh tầng 1';
+    let list = null, i = 0, shown = false, nKnown = 0, nUnknown = 0, qTier = 1;
+    let title = 'Hỏi nhanh tầng 1';
     function init() {
       const ps = pathSets();
       if (!ps) {
@@ -8822,7 +8831,17 @@
         loadWordlists(true).then(() => { if (!dead) init(); }).catch(e => { if (!dead) toast(e.message, 'bad'); });
         return;
       }
-      list = C.vocabQuickList(V, ps);
+      const st = C.vocabPathStats(V, ps);
+      qTier = st.quickTier === 6 || (!st.quickTier && st.open === 6) ? 6 : 1;
+      title = 'Hỏi nhanh tầng ' + qTier + (qTier === 6 ? ' · từ B1' : '');
+      list = C.vocabQuickList(V, ps, qTier);
+      // Tầng 6 hết từ B1 chờ hỏi trong sổ thì nhập thêm một album B1 (một lần mỗi lượt) rồi hỏi tiếp
+      if (qTier === 6 && !list.length && !importedB1) {
+        importedB1 = true;
+        view.innerHTML = page(`${gameHead(title, '', '', vocabHome('moi'))}<div class="card card-pad center-col"><div class="spinner"></div><p>Đang nhập album từ B1 kế tiếp…</p></div>`, 'game');
+        preparePathLesson(C.VOCAB_LESSON_SIZE).then(() => { if (!dead) init(); }).catch(e => { if (!dead) { toast(e.message, 'bad'); list = []; render(); } });
+        return;
+      }
       render();
       if (list[0]) later(200, () => { if (!dead && i === 0 && list[0]) speak(list[0].word); });
     }
@@ -8850,7 +8869,7 @@
         renderSidebar(routeKey());
         view.innerHTML = page(`${gameHead(title, total ? 'Xong' : '', '', vocabHome('moi'))}
           <div class="card card-pad center-col endcard">
-            <h2>${total ? 'Xong phần hỏi nhanh' : 'Không còn từ tầng 1 nào cần hỏi'}</h2>
+            <h2>${total ? 'Xong phần hỏi nhanh' : 'Không còn từ tầng ' + qTier + ' nào cần hỏi'}</h2>
             ${total ? `<div class="endstats"><div><b>${nKnown}</b><span>Biết rồi (hộp 4, kiểm lại sau)</span></div><div><b>${nUnknown}</b><span>Chưa biết (vào lộ trình)</span></div></div>` : ''}
             <div class="row center"><a class="btn primary" href="#/tu-vung/hoc-moi?album=${encodeURIComponent(C.VOCAB_PATH_KEY)}">${I('play')}Học bài tiếp</a><a class="btn" href="${vocabHome('moi')}">Về lộ trình</a></div>
           </div>`, 'game');
@@ -8972,7 +8991,7 @@
     if (!alb || alb === '__all__') return 'Tất cả từ mới trong sổ';
     if (alb === '__unassigned__') return 'Từ mới chưa phân album';
     if (alb === C.TECH_ALBUM_KEY) return 'Tất cả Phỏng vấn IT (' + (WORDLIST_META.itCount || 15) + ' chủ đề)';
-    if (alb === C.VOCAB_PATH_KEY) return 'Lộ trình 4 tầng';
+    if (alb === C.VOCAB_PATH_KEY) return 'Lộ trình ' + C.VOCAB_TIERS.length + ' tầng';
     return albumTitleOf(alb);
   }
   function formatHighlight(sentence, word) {
@@ -9531,8 +9550,8 @@
       const tierStatus = r => {
         if (r.remaining === 0) return 'Xong' + (r.learning + r.known ? ' · ' + (r.learning + r.known) + ' từ đã qua' : '');
         const parts = [];
-        if (r.tier === 1 && r.unchecked) parts.push(r.unchecked + ' từ chờ hỏi nhanh');
-        else if (r.pending) parts.push(r.pending + ' từ chờ học');
+        if (r.unchecked) parts.push(r.unchecked + (r.tier === 6 ? ' từ B1' : ' từ') + ' chờ hỏi nhanh');
+        if (r.pending - r.unchecked > 0) parts.push((r.pending - r.unchecked) + ' từ chờ học');
         if (r.notImported) parts.push(r.notImported + ' chưa nhập');
         if (r.learning) parts.push(r.learning + ' đang ôn');
         if (r.known) parts.push(r.known + ' đã biết');
@@ -9540,17 +9559,17 @@
       };
       const openRow = st.tiers.find(r => r.tier === st.open);
       const lessonHref = `#/tu-vung/hoc-moi?album=${encodeURIComponent(C.VOCAB_PATH_KEY)}`;
-      // Đang hỏi nhanh dở mà đã có từ "Chưa biết" thì cho học luôn những từ đó, khỏi phải hỏi hết 89 từ trước.
-      const checkedPending = openRow && openRow.tier === 1 ? openRow.pending - openRow.unchecked : 0;
+      // Đang hỏi nhanh dở mà đã có từ "Chưa biết" (hoặc tầng 6 còn từ B2, C1) thì cho học luôn, khỏi phải hỏi hết trước.
+      const checkedPending = openRow && openRow.tier === st.quickTier ? openRow.pending - openRow.unchecked : 0;
       const btn = st.quickCheck > 0
-        ? `<a class="btn primary" href="#/tu-vung/hoi-nhanh">${I('zap')}Hỏi nhanh tầng 1 (${st.quickCheck} từ)</a>` + (checkedPending > 0 ? `<a class="btn" href="${lessonHref}">${I('play')}Học bài tiếp, ${n} từ</a>` : '')
+        ? `<a class="btn primary" href="#/tu-vung/hoi-nhanh">${I('zap')}Hỏi nhanh tầng ${st.quickTier} (${st.quickCheck} từ${st.quickTier === 6 ? ' B1' : ''})</a>` + (checkedPending > 0 ? `<a class="btn" href="${lessonHref}">${I('play')}Học bài tiếp, ${n} từ</a>` : '')
         : openRow
           ? `<a class="btn primary" href="${lessonHref}">${I('play')}Học bài tiếp · ${esc(openRow.label)}, ${n} từ</a>`
           : '<span class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng bên dưới.</span>';
       const wk = weekInfo && (weekInfo.ieltsVi || weekInfo.funcVi) ? `<span class="small muted">Tuần này: ${esc([weekInfo.ieltsVi, weekInfo.funcVi].filter(Boolean).join(' · '))}</span>` : '';
       return `<div class="card card-pad vp-card">
         <div class="row"><h3 style="margin:0">Lộ trình từ vựng</h3><span class="spacer"></span>${wk}</div>
-        <p class="small muted" style="margin:6px 0 12px">Học theo thứ tự 4 tầng. Mỗi bài khoảng 70% từ ở tầng đang mở, 30% từ chủ đề Writing và cụm chức năng của tuần. Chỉ lấy từ chưa vào hộp; từ đã vào hộp thì ôn ở tab Đang ôn.</p>
+        <p class="small muted" style="margin:6px 0 12px">Học theo thứ tự ${C.VOCAB_TIERS.length} tầng. Mỗi bài khoảng 70% từ ở tầng đang mở, 30% từ chủ đề Writing và cụm chức năng của tuần. Chỉ lấy từ chưa vào hộp; từ đã vào hộp thì ôn ở tab Đang ôn.</p>
         <ol class="vp-tiers">${st.tiers.map(r => `<li class="vp-tier${r.tier === st.open ? ' is-open' : ''}${r.remaining === 0 ? ' is-done' : ''}"><span class="vp-n">${r.remaining === 0 ? I('check') : r.tier}</span><div class="vp-main"><b>${esc(r.label)}${r.tier === st.open ? ' <span class="badge soft">đang mở</span>' : ''}</b><span class="small muted">${esc(r.desc)}</span></div><span class="vp-st small">${esc(tierStatus(r))}</span></li>`).join('')}</ol>
         <div class="row" style="margin-top:14px">${btn}<a class="btn ghost sm" href="#/ielts/viet-cau">${I('pen-line')}Đặt câu với cụm mới</a></div>
         ${st.it.pending ? `<p class="small muted" style="margin:10px 0 0">${st.it.pending} từ Phỏng vấn IT chờ học nằm ở <a href="${spaceHref('career', '#/tu-vung?scope=tech&tab=moi')}" target="${spaceTarget('career')}">khu Sự nghiệp</a>, không vào lộ trình này.</p>` : ''}
@@ -9664,14 +9683,14 @@
         const khoPending = ns.pending - (pathSets() ? C.vocabPathStats(V, pathSets()).tiers.reduce((s, r) => s + r.pending, 0) : 0);
         body = itMode ? khoBody : pathCardHtml(ns) + `
           <details class="card card-pad vp-kho" id="khoDetails" ${khoOpen ? 'open' : ''}>
-            <summary class="today-details-sum"><span class="row" style="gap:8px;flex:1;min-width:0">${I('archive')}<b>Kho mở rộng</b><span class="small muted">${pathSets() ? Math.max(0, khoPending) + ' từ chờ học ngoài lộ trình · ' : ''}album cũ: đề tài B1–C2, TSL, BSL, tần suất, cụm Oxford, idiom</span></span><span class="small muted">Mở / thu gọn</span></summary>
-            <p class="small muted" style="margin:12px 0">Không xóa gì: album cũ, hộp và lịch sử học giữ nguyên. Học ở đây lúc nào cũng được, nhưng không tính vào lộ trình.</p>
+            <summary class="today-details-sum"><span class="row" style="gap:8px;flex:1;min-width:0">${I('archive')}<b>Kho mở rộng</b><span class="small muted">${pathSets() ? Math.max(0, khoPending) + ' từ chờ học ngoài lộ trình · ' : ''}album cũ: từ C2, TSL, BSL, tần suất, cụm Oxford, idiom</span></span><span class="small muted">Mở / thu gọn</span></summary>
+            <p class="small muted" style="margin:12px 0">Không xóa gì: album cũ, hộp và lịch sử học giữ nguyên. Từ B1–C1 của album đề tài và phrasal verb đã vào tầng 5–6 của lộ trình; phần còn lại học ở đây lúc nào cũng được, nhưng không tính vào lộ trình.</p>
             ${khoBody}
           </details>`;
       }
 
       view.innerHTML = page(`
-        ${itMode ? head('Từ vựng IT', 'Bộ Phỏng vấn IT: học từ mới theo chủ đề, ôn bằng game chỉ trong bộ IT. Từ IELTS nằm ở khu IELTS.', 'Phỏng vấn IT') : head('Từ vựng', 'Học từ mới theo lộ trình 4 tầng, ôn từ đã học bằng 5 hộp lặp lại ngắt quãng. Album cũ nằm trong Kho mở rộng.', 'IELTS Academic')}
+        ${itMode ? head('Từ vựng IT', 'Bộ Phỏng vấn IT: học từ mới theo chủ đề, ôn bằng game chỉ trong bộ IT. Từ IELTS nằm ở khu IELTS.', 'Phỏng vấn IT') : head('Từ vựng', 'Học từ mới theo lộ trình ' + C.VOCAB_TIERS.length + ' tầng, ôn từ đã học bằng 5 hộp lặp lại ngắt quãng. Album cũ nằm trong Kho mở rộng.', 'IELTS Academic')}
         ${renderTodayHereCard('vocab')}
         <div class="row vocab-tabs-bar">
           <div class="seg">
@@ -11945,7 +11964,7 @@
           <div class="card card-pad learn-setup">
             <h2 style="margin:0 0 6px">Bài tiếp theo lộ trình${openRow ? ': tầng ' + openRow.tier + ' · ' + esc(openRow.label) : ''}</h2>
             <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần. Mỗi từ đi qua 4 bước: gặp từ, đoán nghĩa, lật thẻ (nghĩa, collocation, ví dụ), kiểm tra ngay. Xong bài, từ vào hộp 1 và bạn đặt câu với cụm vừa học ở màn Viết câu.</p>
-            ${st && st.quickCheck ? `<div class="banner warn">${I('zap')}<span>Còn <b>${st.quickCheck}</b> từ tầng 1 chưa hỏi nhanh. Hỏi nhanh trước để khỏi học lại từ đã biết.</span><a class="btn sm" href="#/tu-vung/hoi-nhanh">Hỏi nhanh</a></div>` : ''}
+            ${st && st.quickCheck ? `<div class="banner warn">${I('zap')}<span>Còn <b>${st.quickCheck}</b> từ tầng ${st.quickTier || 1}${st.quickTier === 6 ? ' (B1)' : ''} chưa hỏi nhanh. Hỏi nhanh trước để khỏi học lại từ đã biết.</span><a class="btn sm" href="#/tu-vung/hoi-nhanh">Hỏi nhanh</a></div>` : ''}
             ${!ps ? `<p class="small muted">${pathServerOld() ? 'Server đang chạy bản cũ nên chưa có lộ trình. Tắt cửa sổ server rồi mở lại start.bat.' : 'Đang tải lộ trình…'}</p>` : ''}
             ${st && !st.open ? '<p class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng ở trang Từ vựng.</p>' : ''}
             <div class="row" style="margin-top:14px">
@@ -12116,6 +12135,7 @@
                   <div class="learn-rev-vi">${esc(card.meaning_vi)}</div>
                   <div class="small muted">${esc(card.definition_en)}</div>
                   ${idiomMetaHtml(w, { center: false })}
+                  ${pvSensesHtml(w)}
                   ${card.explain_vi ? `<div class="wg-explain" style="margin-top:8px">${nl2br(card.explain_vi)}</div>` : ''}
                 </div>
               </div>
