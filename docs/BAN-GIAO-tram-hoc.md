@@ -3195,3 +3195,39 @@ Người dùng hỏi sao không đưa khoảng 15.000 từ chưa nhập vào k�
 
 **Chưa thử được:** AI soạn thẻ phrasal verb, vì tài khoản Antigravity hết lượt lúc thử (19/12 tối). Prompt đã có test.
 
+## Đưa sách trong Tủ sách vào chỗ học theo unit (2026-12-19 đêm)
+
+Người dùng hỏi: "các cuốn sách ở mục tủ sách đưa vào học hết chưa hay đang để chưng". Trước đợt này, 10 cuốn dưới đây chỉ mở PDF ra đọc được.
+
+**Đã gắn (10 cuốn, 472 unit):**
+
+| Sách | Unit | Hiện ở đâu |
+|---|---|---|
+| Cambridge Grammar for IELTS | 25 | chủ điểm ngữ pháp |
+| Advanced Grammar in Use | 105 | chủ điểm ngữ pháp (18 unit không có chủ điểm tương ứng, chỉ ở Tủ sách) |
+| Cambridge Vocabulary for IELTS Advanced | 25 | chủ đề IELTS, bài chiến thuật và bài học |
+| English Vocabulary in Use Advanced | 101 | chủ đề IELTS, bài học; có album từ |
+| English Collocations in Use Advanced | 60 | chủ đề IELTS, bài học; có album từ |
+| English Idioms in Use Advanced | 60 | chủ đề IELTS; có album idiom |
+| English Phrasal Verbs in Use Advanced | 60 | chủ đề IELTS; có album, nhập vào tầng 5 |
+| Collins Reading, Speaking, Writing | 12 mỗi cuốn | bài chiến thuật Reading, bài học Speaking/Writing, chủ đề IELTS |
+
+110/133 chủ điểm ngữ pháp có ít nhất một unit.
+
+**Cách làm:**
+- `server/book-units.js`: bảng unit (tên, số trang in, độ lệch trang PDF, mã chỗ học `sid`). Không có nội dung sách.
+- `/api/ielts/library` trả thêm `bookUnits`: server ghép bảng unit với PDF có trên máy. Không ghi gì vào `de.json`.
+- `ieGuideHtml` (khối "Bài hướng dẫn trong sách") gộp mục `guide` của `de.json` với unit sách. Mã mới: `g-<chủ điểm ngữ pháp>`, `v-<chủ đề IELTS>`, `v-pv` (tầng phrasal verb).
+- Tủ sách: mở một cuốn thì có danh sách unit, `?f=<pdf>&u=<n>` mở đúng unit, kèm đường sang chỗ học tương ứng.
+- Hộp ôn: làm bài tập trong sách, chấm bằng đáp án cuối sách, chọn "Đúng gần hết / Sai vài câu / Sai nhiều". Lưu ở `state.ielts.units['<sách>:<unit>']` theo `srsRecord`; chọn lại trong ngày là sửa, không lên hộp hai lần. Phần Ôn tập ở đầu Tủ sách.
+- `scripts/build-book-units.js`: tách mục từ theo unit từ chỉ mục cuối bốn cuốn "in Use", ghi `data/user/wordlists/book-unit-albums.json` (281 album, nhóm `Sách từ vựng (in Use)`). Cần Python và PyMuPDF ở lần chạy đầu; chữ rút ra lưu ở `data/user/import/book-index/`. Không lên git.
+- Mục có "/" trong sách ("catch up on/with sth") vào sổ ở một dạng duy nhất, dạng đầy đủ giữ ở `pattern`, để game không chấm sai.
+- Thẻ phrasal verb lấy từ sách ghi nguồn nghĩa là sách, không ghi EVP.
+
+**Album sách không tự vào lộ trình từ vựng.** Người học bấm "Học từ của unit" thì mới nhập; từ đã có trong sổ thì bỏ qua.
+
+**Vẫn chỉ để tra cứu hoặc để dành:** Practical English Usage, Oxford Collocations Dictionary (sách tra cứu), đề mẫu C1 Advanced.
+
+**Cần khởi động lại 8777**: có sửa `server/server.js`, `server/wordlists.js`, `server/prompts.js` (và cả đợt tầng 5–6 ở trên).
+
+**Chưa thử được:** AI soạn thẻ cho từ lấy từ sách. Server thử không gọi AI để khỏi tốn lượt Gemini.

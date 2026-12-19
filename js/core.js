@@ -739,6 +739,8 @@
       roadmaps: Array.isArray(r.roadmaps) ? r.roadmaps.filter(ieltsRoadmapValid) : [],
       // Đợt 7: kệ sách trên máy { [đường dẫn PDF]: { page, day } } (trang đang đọc tới)
       shelf: obj(r.shelf),
+      // 19/12: unit đã học trong sách { 'gfi:3': hộp ôn srsRecord + prev (hộp trước lượt chấm cuối, để bấm lại trong ngày) }
+      units: obj(r.units),
       offDone: obj(r.offDone),
     };
   }
@@ -1444,15 +1446,15 @@
     { re: /mindset/i, area: 'course', role: 'pick', note: 'Giáo trình theo kỹ năng, có audio. Mindset 3 và Complete 6.5–7.5 cùng mục tiêu, chọn một cuốn để khỏi học trùng. Unit đã gắn vào bài chiến thuật và bài học theo dạng câu.' },
     { re: /complete ielts/i, area: 'course', role: 'pick', note: 'Giáo trình theo chủ đề, có audio, bản không đáp án. Complete 6.5–7.5 và Mindset 3 cùng mục tiêu, chọn một cuốn để khỏi học trùng. Unit đã gắn vào bài chiến thuật và bài học theo dạng câu.' },
     { re: /collins\/listening for ielts/i, area: 'skills', role: 'extra', note: 'Sách luyện Listening theo dạng câu, ấn bản 1 (2011), đã có audio đúng ấn bản (CD1, CD2). 11 unit gắn vào bài chiến thuật Listening theo dạng câu, đề thực hành Unit 12 đã vào kho luyện.' },
-    { re: /collins/i, area: 'skills', role: 'extra', note: 'Sách luyện riêng một kỹ năng. Mở khi kỹ năng đó là điểm yếu trong lộ trình.' },
-    { re: /grammar for ielts/i, area: 'grammar', role: 'main', note: 'Ngữ pháp gắn với dạng bài IELTS, học trước.' },
-    { re: /advanced grammar in use/i, area: 'grammar', role: 'next', note: 'Ngữ pháp mức C1, học sau Grammar for IELTS cho các chủ điểm nâng cao.' },
+    { re: /collins/i, area: 'skills', role: 'extra', note: 'Sách luyện riêng một kỹ năng, học khi kỹ năng đó là điểm yếu trong lộ trình. Từng unit gắn vào bài chiến thuật hoặc bài học cùng dạng.' },
+    { re: /grammar for ielts/i, area: 'grammar', role: 'main', note: 'Ngữ pháp gắn với dạng bài IELTS, học trước. Từng unit hiện ở chủ điểm ngữ pháp cùng nội dung.' },
+    { re: /advanced grammar in use/i, area: 'grammar', role: 'next', note: 'Ngữ pháp mức C1, học sau Grammar for IELTS. Từng unit hiện ở chủ điểm ngữ pháp cùng nội dung.' },
     { re: /practical english usage/i, area: 'grammar', role: 'ref', note: 'Sách tra cứu cách dùng, không học theo thứ tự.' },
-    { re: /vocabulary for ielts/i, area: 'vocab', role: 'main', note: 'Từ vựng theo chủ đề và dạng bài IELTS, học trước.' },
-    { re: /vocabulary in use/i, area: 'vocab', role: 'next', note: 'Từ vựng C1 theo chủ đề, học các chủ đề còn thiếu sau Vocabulary for IELTS.' },
-    { re: /collocations in use/i, area: 'vocab', role: 'next', note: 'Collocation mức C1. Band descriptors chấm cách kết hợp từ ở cả Writing và Speaking.' },
-    { re: /phrasal verbs in use/i, area: 'vocab', role: 'next', note: 'Phrasal verb mức C1, cần cho Listening và Speaking.' },
-    { re: /idioms in use/i, area: 'vocab', role: 'extra', note: 'Thành ngữ, chủ yếu để nhận ra khi nghe và đọc.' },
+    { re: /vocabulary for ielts/i, area: 'vocab', role: 'main', note: 'Từ vựng theo chủ đề và dạng bài IELTS, học trước. Từng unit hiện ở chủ đề IELTS tương ứng.' },
+    { re: /vocabulary in use/i, area: 'vocab', role: 'next', note: 'Từ vựng C1 theo chủ đề, học các chủ đề còn thiếu sau Vocabulary for IELTS. Mỗi unit có album từ để nhập vào sổ.' },
+    { re: /collocations in use/i, area: 'vocab', role: 'next', note: 'Collocation mức C1. Band descriptors chấm cách kết hợp từ ở cả Writing và Speaking. Mỗi unit có album cụm từ để nhập vào sổ.' },
+    { re: /phrasal verbs in use/i, area: 'vocab', role: 'next', note: 'Phrasal verb mức C1, cần cho Listening và Speaking. Album của unit nhập vào tầng 5 của lộ trình từ vựng.' },
+    { re: /idioms in use/i, area: 'vocab', role: 'extra', note: 'Thành ngữ, chủ yếu để nhận ra khi nghe và đọc. Mỗi unit có album idiom để nhập vào sổ.' },
     { re: /collocations dictionary/i, area: 'vocab', role: 'ref', note: 'Từ điển tra collocation khi viết và sửa bài.' },
     { re: /pronunciation in use/i, area: 'pron', role: 'main', note: 'Phát âm mức C1, có audio CD A–E. Các unit về âm cuối, đuôi -s/-ed, trọng âm và bảng âm gắn vào trang Phát âm.' },
   ];
@@ -1573,6 +1575,61 @@
     ['writing', 'speaking'].forEach(k => Object.values(out[k]).forEach(sortList));
     return out;
   }
+  // ---------------- Unit trong sách của Tủ sách (19/12) ----------------
+  // bookUnits: server ghép từ server/book-units.js với PDF có trên máy. Người học làm bài tập của unit, chấm bằng đáp án
+  // cuối sách rồi chọn mức; unit vào hộp theo mức đó và tới hạn thì hiện ở phần Ôn tập của Tủ sách.
+  const IELTS_UNIT_RATES = [{ q: 5, label: 'Đúng gần hết' }, { q: 3, label: 'Sai vài câu' }, { q: 1, label: 'Sai nhiều' }];
+  const ieltsUnitId = (key, n) => key + ':' + n;
+  const ieltsUnitHref = (pdf, n) => '#/ielts/sach?f=' + encodeURIComponent(pdf) + '&u=' + n;
+  function ieltsUnitFind(bookUnits, id) {
+    const m = String(id || '').match(/^([a-z]+):(\d{1,3})$/i);
+    const bk = m && (Array.isArray(bookUnits) ? bookUnits : []).find(b => b && b.key === m[1]);
+    const u = bk && (bk.units || []).find(x => x.n === Number(m[2]));
+    return u ? { bk, u } : null;
+  }
+  // Unit gắn với một chỗ học (sid: g-<chủ điểm>, v-<chủ đề>, mã bài học hoặc bài chiến thuật), cùng dạng với "guide" của de.json
+  function ieltsUnitGuide(bookUnits, sid) {
+    const out = [];
+    (Array.isArray(bookUnits) ? bookUnits : []).forEach(b => (b.units || []).forEach(u => {
+      if ((u.sids || []).indexOf(sid) < 0) return;
+      out.push({ sid, title: 'Unit ' + u.n + ': ' + u.title, book: b.book, pdf: b.pdf, page: u.page, unitId: ieltsUnitId(b.key, u.n), album: u.album || '' });
+    }));
+    return out;
+  }
+  function ieltsUnitRecord(ielts, id, quality, today) {
+    const st = normalizeIelts(ielts);
+    const k = isDay(today) ? today : dayKey();
+    const key = String(id || '');
+    const q = Number(quality);
+    if (!/^[a-z]+:\d{1,3}$/i.test(key) || !(q >= 0 && q <= 5)) return st;
+    const cur = st.units[key] || null;
+    // Bấm lại trong cùng ngày là sửa mức vừa chọn: tính lại từ hộp trước đó, không lên hộp hai lần
+    const base = cur && cur.day === k ? cur.prev || null : cur;
+    const next = srsRecord(base, q, k);
+    if (base) { next.prev = Object.assign({}, base); delete next.prev.prev; }
+    return Object.assign({}, st, { units: Object.assign({}, st.units, { [key]: next }) });
+  }
+  function ieltsUnitReviewList(ielts, bookUnits, today) {
+    const st = normalizeIelts(ielts);
+    const k = isDay(today) ? today : dayKey();
+    const out = [];
+    Object.keys(st.units).forEach(id => {
+      const srs = st.units[id];
+      const reason = srs && srs.day !== k ? srsReviewReason(srs, k) : '';
+      const hit = reason && ieltsUnitFind(bookUnits, id);
+      if (hit) out.push({ id, title: 'Unit ' + hit.u.n + ': ' + hit.u.title, sub: hit.bk.short, srs, reason, href: ieltsUnitHref(hit.bk.pdf, hit.u.n) });
+    });
+    return out.sort(srsSort);
+  }
+  // Tiến độ một cuốn: số unit đã chấm, unit kế tiếp chưa học (theo thứ tự sách)
+  function ieltsUnitStats(ielts, bk) {
+    const st = normalizeIelts(ielts);
+    const units = (bk && bk.units) || [];
+    const seen = u => !!st.units[ieltsUnitId(bk.key, u.n)];
+    const next = units.find(u => !seen(u));
+    return { total: units.length, done: units.filter(seen).length, next: next ? next.n : 0 };
+  }
+  function ieltsUnitBoxes(ielts) { return srsBoxCounts(Object.values(normalizeIelts(ielts).units)); }
   function ieltsShelfSetPage(ielts, rel, page, today) {
     const st = normalizeIelts(ielts);
     const r = String(rel || '').trim();
@@ -11822,7 +11879,8 @@
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
-    IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
+    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

@@ -9,18 +9,21 @@ const PA = require('./phrase-albums.js');
 const ITV = require('./it-vocab.js');
 const IV = require('./ielts-vocab.js');
 const PV = require('./phrasal-verbs.js');
+const BU = require('./book-units.js');
 
 // Nhóm album trong Kho album. Album đề tài B1–C2 đứng đầu, tiếp theo là Phỏng vấn IT và IELTS 20 chủ đề; các nhóm sau là kho cũ chia theo danh sách nguồn.
 // Tầng 4 của lộ trình từ vựng (Đợt 3): cụm theo chức năng tự soạn, mỗi chức năng một album.
 const FUNC_GROUP = 'Cụm theo chức năng';
 const FUNC_PHRASES_FILE = path.join('data', 'wordlists', 'function-phrases.json');
-const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, IV.IELTS_GROUP, FUNC_GROUP, PV.PV_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
+const WORDLIST_GROUPS = [TA.TOPIC_GROUP, ITV.IT_GROUP, IV.IELTS_GROUP, FUNC_GROUP, PV.PV_GROUP, PA.PHRASE_GROUP, PA.IDIOM_GROUP, BU.BOOK_GROUP, 'Từ vựng công việc (TSL)', 'Kinh doanh & công sở', 'Học thuật (IELTS)', 'Nền tảng (dễ)', 'Tần suất (lẫn lộn)', 'Khác'];
 const TOPIC_ALBUMS_FILE = path.join('data', 'wordlists', 'topic-albums.json');
 const IDIOMS_FILE = path.join('data', 'wordlists', 'idioms.json');
 const USER_TOPIC_ALBUMS_FILE = path.join('wordlists', 'topic-albums.json');
 const USER_PHRASE_ALBUMS_FILE = path.join('wordlists', 'phrase-albums.json');
 // Dựng bằng scripts/build-phrasal-verbs.js từ PHaVE và EVP người học đã tải (bản quyền của nguồn, không lên git).
 const USER_PV_ALBUMS_FILE = path.join('wordlists', 'phrasal-verb-albums.json');
+// Dựng bằng scripts/build-book-units.js từ chỉ mục của sách "in Use Advanced" người học tự có (không lên git).
+const USER_BOOK_ALBUMS_FILE = path.join('wordlists', 'book-unit-albums.json');
 const CEFRJ_CSV = path.join('import', 'wordlists', 'cefrj', 'cefrj-vocabulary-profile-1.5.csv');
 
 const LICENSE_INFO = {
@@ -80,6 +83,7 @@ function classifyAlbumGroup(albumName, source) {
   const name = String(albumName || '').trim();
   const src = String(source || '').trim();
   const lo = (name + ' ' + src).toLowerCase();
+  if (name.indexOf(BU.BOOK_PREFIX) === 0) return BU.BOOK_GROUP;   // trước luật "idiom": tên sách có chữ Idioms
   if (/\bcefr-j\b/.test(lo)) return TA.TOPIC_GROUP;
   if (/^ielts · /i.test(name) || /ielts 20 chủ đề/i.test(src)) return IV.IELTS_GROUP;
   if (name.indexOf(Core.VOCAB_FUNC_PREFIX) === 0) return FUNC_GROUP;
@@ -221,6 +225,12 @@ function loadPvAlbums(userDir) {
   return { albums: normalizeAlbums(data.albums), sources: Array.isArray(data.sources) ? data.sources : [] };
 }
 
+// Album theo unit của sách: <userDir>/wordlists/book-unit-albums.json, chưa dựng thì không có.
+function loadBookAlbums(userDir) {
+  const data = userDir ? readJsonSafe(path.join(userDir, USER_BOOK_ALBUMS_FILE)) : null;
+  return data && Array.isArray(data.albums) ? normalizeAlbums(data.albums) : [];
+}
+
 // Album idiom dựng từ data/wordlists/idioms.json trong git (không cần thư mục người dùng).
 function loadIdiomAlbums(rootDir) {
   if (!rootDir) return { albums: [], source: '' };
@@ -265,6 +275,7 @@ function albumImportItems(album) {
   if (album.kind === 'ielts') return IV.ieltsImportItems(album);
   if (album.kind === 'tech') return ITV.itImportItems(album);
   if (album.kind === 'pv') return PV.pvImportItems(album);
+  if (album.kind === 'book') return BU.bookImportItems(album);
   // Cụm chức năng vào sổ như cụm từ (kind 'phrase'), mang sẵn nghĩa, dạng dùng, lưu ý và câu ví dụ.
   if (album.kind === 'func') {
     const infoMap = (album.info && typeof album.info === 'object') ? album.info : {};
@@ -348,8 +359,9 @@ function loadWordlistCatalog(rootDir, userDir) {
   const it = loadItAlbums(rootDir);
   const func = loadFuncAlbums(rootDir);
   const pv = loadPvAlbums(userDir);
+  const book = loadBookAlbums(userDir);
   const base = loadBaseCatalog(rootDir, userDir);
-  const albums = topic.albums.concat(ielts.albums, func.albums, pv.albums, it.albums, phrase.albums, idiom.albums, base.albums);
+  const albums = topic.albums.concat(ielts.albums, func.albums, pv.albums, it.albums, phrase.albums, idiom.albums, book, base.albums);
   const lv = loadLevelMap(rootDir, userDir, topic.albums);
   const upToC = Object.keys(topic.wordLevels).length > 0;
   const map = upToC ? TA.maxLevelMap(lv.map, topic.wordLevels) : lv.map;

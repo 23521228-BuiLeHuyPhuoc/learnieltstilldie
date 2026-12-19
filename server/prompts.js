@@ -297,7 +297,7 @@ function wordLearnPrompt({ words: wordList, etymology }) {
   const hasTech = list.some(o => o.kind === 'tech');
   const hasPhrase = list.some(o => o.kind !== 'idiom' && o.kind !== 'tech' && o.kind !== 'pv' && (o.kind === 'phrase' || String(o.word || '').trim().indexOf(' ') > 0));
   const pvBlock = hasPv ? `
-Some items are PHRASAL VERBS (they have "kind":"pv"; "pattern" shows where the object goes, e.g. "back sb up"; "senses" lists the most frequent meanings, from the PHaVE List of Garnier & Schmitt (2015) with their share of uses, or English Vocabulary Profile guidewords). For each phrasal verb:
+Some items are PHRASAL VERBS (they have "kind":"pv"; "pattern" shows where the object goes, e.g. "back sb up"; "senses" lists the most frequent meanings, from the PHaVE List of Garnier & Schmitt (2015) with their share of uses, English Vocabulary Profile guidewords, or the mini dictionary of English Phrasal Verbs in Use Advanced). For each phrasal verb:
 - "pos": "phrasal verb"; "ipa"/"phonetic_vi" cover the whole phrasal verb and mark which part is stressed.
 - "meaning_vi": the 1-2 commonest senses from "senses", in that order, joined by "; " (do not add senses that are not listed).
 - "definition_en": the first listed sense in plain English.

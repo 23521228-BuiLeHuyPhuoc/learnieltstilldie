@@ -15,6 +15,7 @@ const GrammarCache = require('./grammar-cache.js');
 const Wordlists = require('./wordlists.js');
 const ItVocab = require('./it-vocab.js');
 const Cambridge = require('./cambridge.js');
+const BookUnits = require('./book-units.js');
 const PdfTrang = require('./pdf-trang');
 // Ba việc AI đọc sách scan: đề Writing/Speaking, đáp án L/R, dạng câu L/R. Mỗi việc một file cache trong data/user.
 const BOOK_READ = {
@@ -1165,7 +1166,9 @@ async function api(req, res, pathname, query) {
     const customDir = String(settings.cambridgeDir || '').trim();
     const rootDir = customDir ? path.resolve(customDir) : defaultDir;
     const scan = Cambridge.scanLibrary(rootDir);
-    return send(res, 200, Object.assign(scan, { defaultDir, customDir }));
+    // 19/12: bảng unit của sách trong Tủ sách, web gắn vào chủ điểm ngữ pháp, chủ đề từ vựng và bài học tương ứng
+    const albumNames = new Set(getWordlistCatalog().albums.filter(a => a.kind === 'book').map(a => a.album));
+    return send(res, 200, Object.assign(scan, { defaultDir, customDir, bookUnits: BookUnits.bookUnitsFor(scan.books, albumNames) }));
   }
   // Đợt 7: AI đọc đề Writing/Speaking hoặc trang đáp án trong PDF sách trên máy (bản scan), lưu cache trong data/user.
   // GET ?kind=ws|key trả cả cache để trang biết đề nào đã đọc; POST đọc một đề (có cache thì trả luôn, fresh=1 đọc lại).

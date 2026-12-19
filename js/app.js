@@ -1265,7 +1265,7 @@
           return viewRd();
         }
         if (parts[1] === 'lo-trinh') return viewIeltsRoadmap();
-        if (parts[1] === 'sach') return viewIeltsShelf(routeQuery().get('f') || '');
+        if (parts[1] === 'sach') return viewIeltsShelf(routeQuery().get('f') || '', Number(routeQuery().get('u')) || 0);
         if (parts[1] === 'thi-thu') {
           if (parts[2] === 'kiem-tra') return viewFMCheck();
           if (parts[2] === 'lam') return viewFMRun();
@@ -1558,12 +1558,15 @@
 
   // ----- Trang bài học (dùng chung Writing và Speaking) -----
   // Bài hướng dẫn trong sách luyện (de.json "guide") gắn vào bài chiến thuật hoặc bài học Writing/Speaking cùng mã
-  function ieGuideHtml(books, sid) {
+  // và unit của các sách khác trong Tủ sách (server/book-units.js gắn unit với chủ điểm, chủ đề, bài học)
+  function ieGuideHtml(books, sid, bookUnits) {
     const man = C.ieltsManifestTests(books);
-    const gl = man.guide.filter(g => g.sid === sid);
+    const gl = man.guide.filter(g => g.sid === sid).concat(C.ieltsUnitGuide(bookUnits, sid));
     if (!gl.length) return '';
     const note = sid.startsWith('s-') ? 'Bài Speaking của Official Guide dùng video trên DVD, máy chưa có video nên làm phần đọc. Sách có audio thì chọn track ngay dưới bài (số in cạnh ký hiệu tai nghe). Xong thì tự trả lời câu hỏi trong bài và ghi âm ở trang Speaking.'
       : sid.startsWith('w') ? 'Bài trong sách có bài tập từng bước, bài viết mẫu và đáp án ở cuối sách. Học sau phần trên, trước khi viết bài luyện.'
+      : sid.startsWith('g-') ? 'Đọc quy tắc ở trên, rồi làm bài tập của unit này trước khi vào phần Luyện tập. Chấm bằng đáp án cuối sách và chọn mức: unit vào hộp ôn, tới hạn thì Tủ sách nhắc làm lại. Phục vụ tiêu chí Grammatical Range and Accuracy của Writing và Speaking.'
+      : sid.startsWith('v-') ? 'Học 12 từ của chủ đề ở trên trước, rồi chọn một unit. Làm bài tập trong sách, chấm bằng đáp án cuối sách và chọn mức; nút "Học từ của unit" đưa từ vào sổ để ôn theo hộp. Phục vụ tiêu chí Lexical Resource của Writing và Speaking.'
       : sid.startsWith('p-') ? 'Mỗi unit hai trang: trang trái giải thích, trang phải bài tập, đáp án ở cuối sách. Chọn track theo số in cạnh ký hiệu tai nghe, nghe rồi nói theo.'
       : 'Học sau phần chiến thuật ở trên, trước khi làm đề mẫu. Bài trong sách có bài tập từng bước và đáp án ở cuối sách.';
     // Audio dùng chung (DVD của Official Guide) chỉ hiện khi có bài không khai audio riêng
@@ -1575,9 +1578,43 @@
     const picker = (list, key, first) => `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><select class="input" data-guide-aud="${key}" style="max-width:260px"><option value="">Chọn track</option>${list.map(r => `<option value="${esc(r)}"${r === first ? ' selected' : ''}>${esc(trackName(r))}${r === first ? ' (đầu unit)' : ''}</option>`).join('')}</select><audio controls preload="none" data-guide-player="${key}"${first ? ` src="${esc(ieltsFileUrl(first))}"` : ''}></audio></div>`;
     return `<div class="card card-pad res-sec"><div class="res-title">${I('book-open')}Bài hướng dẫn trong sách (${gl.length})</div>
       <p class="small muted" style="margin-top:0">${note}</p>
-      ${byBook.map(([book, list], bi) => `<details class="ie-guide-book"${bi === 0 ? ' open' : ''}><summary class="small" style="cursor:pointer;margin:6px 0"><b>${esc(book)}</b> · ${list.length} bài</summary>${list.map(({ g, i }) => `<div class="ie-off-row"><div class="small"><b>${esc(g.title)}</b>${g.page ? ' · trang ' + g.page + ' của file' : ''}</div>${iePdfToggleHtml('ieGuide-' + sid + '-' + i, 'Mở', g.pdf, g.page, 560)}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`).join('')}</details>`).join('')}
+      ${byBook.map(([book, list], bi) => `<details class="ie-guide-book"${bi === 0 ? ' open' : ''}><summary class="small" style="cursor:pointer;margin:6px 0"><b>${esc(book)}</b> · ${list.length} bài</summary>${list.map(({ g, i }) => `<div class="ie-off-row"><div class="small"><b>${esc(g.title)}</b>${g.page ? ' · trang ' + g.page + ' của file' : ''}</div>${iePdfToggleHtml('ieGuide-' + sid + '-' + i, 'Mở', g.pdf, g.page, 560)}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`).join('')}</details>`).join('')}
       ${aud.length ? `<div class="ie-off-row"><div class="small"><b>Audio bài hướng dẫn của Official Guide</b> · chọn đúng số in cạnh ký hiệu ▶ trong sách</div>${picker(aud, sid + '-chung')}</div>` : ''}
     </div>`;
+  }
+  // Nút của một unit sách: tự chấm theo ba mức (vào hộp ôn) và nhập album từ của unit
+  function ieUnitActsHtml(id, album) {
+    const e = ieltsState().units[id];
+    return `<div class="row ie-unit-acts" data-unit-box="${esc(id)}" data-unit-album="${esc(album || '')}">
+      <span class="small muted">${e ? 'Lần gần nhất ' + viDate(e.day) + '. Làm lại thì chọn mức mới:' : 'Làm xong bài tập và chấm bằng đáp án cuối sách:'}</span>
+      ${C.IELTS_UNIT_RATES.map(x => `<button type="button" class="btn sm${e && e.last === x.q ? ' primary' : ''}" data-unit-rate="${esc(id)}" data-q="${x.q}">${esc(x.label)}</button>`).join('')}
+      ${e ? `<span class="badge boxb b${e.box}">Hộp ${e.box}</span><span class="small muted">ôn lại ${viDate(e.due)}</span>` : ''}
+      ${album ? `<button type="button" class="btn sm ghost" data-unit-learn="${esc(album)}">${I('sparkles')}Học từ của unit</button>` : ''}
+    </div>`;
+  }
+  // Trả true nếu cú bấm thuộc nút của unit sách
+  function ieUnitClick(e) {
+    const rate = e.target.closest('[data-unit-rate]');
+    if (rate) {
+      const id = rate.dataset.unitRate;
+      S.ielts = C.ieltsUnitRecord(ieltsState(), id, Number(rate.dataset.q), today());
+      save(true);
+      view.querySelectorAll('[data-unit-box]').forEach(b => { if (b.dataset.unitBox === id) b.outerHTML = ieUnitActsHtml(id, b.dataset.unitAlbum); });
+      toast('Đã ghi. Unit này ôn lại ngày ' + viDate(S.ielts.units[id].due), 'ok');
+      return true;
+    }
+    const learn = e.target.closest('[data-unit-learn]');
+    if (learn) { learn.disabled = true; learnBookAlbum(learn.dataset.unitLearn).catch(err => { learn.disabled = false; toast('Không mở được lượt học: ' + err.message, 'bad'); }); return true; }
+    return false;
+  }
+  async function learnBookAlbum(album) {
+    if (!C.newWordsList(V, album).length) {
+      const r = await importAlbumByName(album);
+      if (r.added > 0) toast('Đã nhập ' + r.added + ' mục' + (r.skipped ? ', bỏ qua ' + r.skipped + ' mục đã có trong sổ' : ''), 'ok');
+      else return toast('Mọi mục của unit này đã có trong sổ từ.', 'ok');
+    }
+    S.newWordAlbum = album; save();
+    location.hash = '#/tu-vung/hoc-moi?album=' + encodeURIComponent(album);
   }
   // Gắn ở view để vẫn chạy khi trang vẽ lại; route() xóa view.onchange khi sang trang khác
   function ieGuideBind() {
@@ -1610,11 +1647,11 @@
       <div id="ieGuide"></div>
       ${ieSourcesHtml(l.sources)}
       <div class="row" style="margin-top:12px"><a class="btn primary" href="${practice}">${I('play')}Luyện dạng này</a>${next ? `<a class="btn" href="${ieLessonHref(next)}">Bài tiếp: ${esc(next.title.replace(/^[^:]*:\s*/, ''))}${I('chevron-right')}</a>` : ''}<a class="btn ghost" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a></div>`);
-    view.onclick = e => { if (iePdfToggleClick(e)) return; const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
+    view.onclick = e => { if (iePdfToggleClick(e) || ieUnitClick(e)) return; const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
     ieltsScan().then(scan => {
       if (location.hash !== currentHash) return;
       const gb = $('#ieGuide');
-      if (gb) gb.innerHTML = ieGuideHtml(scan.books || [], l.id);
+      if (gb) gb.innerHTML = ieGuideHtml(scan.books || [], l.id, scan.bookUnits);
     }).catch(() => {});
   }
   // Khối nguồn cuối mỗi bài: chỉ hiện link https, nhãn do dữ liệu ghi (check-content bắt buộc có).
@@ -5815,7 +5852,16 @@
   // ---------------- Đợt 7: Tủ sách (#/ielts/sach) ----------------
   // Sách học trên máy (thư mục không phải bộ Cambridge đánh số, không phải nguồn nghe). Mỗi mảng ghi cuốn học chính,
   // cuốn học sau và cuốn chỉ tra cứu để khỏi học trùng; mở PDF ngay trong trang và nhớ trang đang đọc.
-  async function viewIeltsShelf(rel) {
+  // Chỗ học trong web của một unit, để bấm sang chủ điểm, chủ đề hoặc bài học tương ứng
+  function ieUnitPlace(sid, topics, lessons) {
+    if (sid.startsWith('g-')) { const t = grammarTopicFor(sid.slice(2)); return t && { label: 'Ngữ pháp: ' + t.title, href: '#/ngu-phap/' + encodeURIComponent(t.id) }; }
+    if (sid === 'v-pv') return { label: 'Phrasal verb (tầng 5)', href: '#/tu-vung?tab=moi' };
+    if (sid.startsWith('v-')) { const t = topics.find(x => x.id === sid.slice(2)); return t && { label: 'Chủ đề: ' + t.vi, href: '#/ielts/tu-vung/' + encodeURIComponent(t.id) }; }
+    if (/^[lr]-/.test(sid)) { const x = lessons.strategies.find(y => y.id === sid); return x && { label: x.title, href: '#/ielts/chien-thuat/' + encodeURIComponent(sid) }; }
+    const l = lessons.ws.find(y => y.id === sid);
+    return l && { label: l.title, href: ieLessonHref(l) };
+  }
+  async function viewIeltsShelf(rel, unitN) {
     const myHash = location.hash;
     view.innerHTML = page(`${head('Tủ sách', 'Đang đọc thư mục sách…', 'IELTS')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     let scan;
@@ -5826,7 +5872,27 @@
     if (rel) {
       const it = all.find(x => x.rel === rel);
       if (!it) { location.replace('#/ielts/sach'); return; }
-      const pg = it.page || 1;
+      // 19/12: sách có bảng unit thì học theo unit; không chọn unit thì mở trang đang đọc dở
+      const bk = (scan.bookUnits || []).find(b => b.pdf === rel);
+      const cur = bk && bk.units.find(u => u.n === unitN);
+      const pg = cur ? cur.page : it.page || 1;
+      let unitHtml = '';
+      // Danh sách unit kèm số đã làm; vẽ lại sau mỗi lần chấm
+      const unitListHtml = open => {
+        const ie = ieltsState();
+        const st = C.ieltsUnitStats(ie, bk);
+        const row = u => { const e = ie.units[C.ieltsUnitId(bk.key, u.n)]; return `<a class="list-row${cur && u.n === cur.n ? ' is-current' : ''}" href="${C.ieltsUnitHref(rel, u.n)}"><div class="title"><b>Unit ${u.n}: ${esc(u.title)}</b></div>${e ? `<span class="badge boxb b${e.box}">Hộp ${e.box}</span>` : ''}</a>`; };
+        return `<details class="card ie-book-box" id="shUnits"${open ? ' open' : ''}><summary class="card-pad"><b>Các unit</b> <span class="small muted">· đã làm ${st.done}/${st.total}${st.next ? ' · kế tiếp: Unit ' + st.next : ''}</span></summary><div class="ie-unit-list">${bk.units.map(row).join('')}</div></details>`;
+      };
+      if (bk) {
+        const [td, strategies, ws] = await Promise.all([ieltsTopicsData(), ieltsStrategies(), ieltsLessons()]);
+        if (location.hash !== myHash) return;
+        const curPlaces = cur ? cur.sids.map(x => ieUnitPlace(x, td.topics || [], { strategies, ws })).filter(Boolean) : [];
+        unitHtml = `${cur ? `<div class="card card-pad"><b>Unit ${cur.n}: ${esc(cur.title)}</b>
+            ${curPlaces.length ? `<p class="small" style="margin:6px 0 10px"><span class="muted">Học cùng:</span> ${curPlaces.map(x => `<a class="ie-link" href="${esc(x.href)}">${esc(x.label)}</a>`).join(' · ')}</p>` : ''}
+            ${ieUnitActsHtml(C.ieltsUnitId(bk.key, cur.n), cur.album)}</div>` : ''}
+          ${unitListHtml(!cur)}`;
+      }
       view.innerHTML = page(`${head(esc(it.title), (it.roleLabel ? it.roleLabel + '. ' : '') + (it.note || 'Tài liệu trong thư mục ' + it.book + '.'), 'Tủ sách')}
         <div class="card card-pad"><form class="row" id="shPg" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
           <label class="small">Đang đọc tới trang <input class="input" name="p" type="number" min="1" max="20000" value="${pg}" style="width:110px"></label>
@@ -5835,7 +5901,13 @@
           <a class="btn sm ghost" href="#/ielts/sach">${I('chevron-left')}Về Tủ sách</a>
           <span class="small muted">${it.day ? 'Lưu lần cuối ' + viDate(it.day) + '.' : 'Trình xem PDF không báo trang đang mở, nên đọc xong thì gõ số trang rồi bấm Lưu.'}</span>
         </form></div>
+        ${unitHtml}
         <iframe class="ie-pdf-frame ie-shelf-frame" src="${esc(ieltsFileUrl(it.rel, pg))}" title="${esc(it.title)}"></iframe>`);
+      view.onclick = e => {
+        if (!ieUnitClick(e) || !e.target.closest('[data-unit-rate]')) return;
+        const list = $('#shUnits');
+        if (list) list.outerHTML = unitListHtml(list.open);
+      };
       $('#shPg').onsubmit = e => {
         e.preventDefault();
         const p = Number(e.target.p.value);
@@ -5847,10 +5919,19 @@
       return;
     }
     const roleCls = { main: 'ok', pick: 'warn', next: 'soft', extra: 'soft', ref: 'soft' };
+    const units = scan.bookUnits || [];
+    const uRev = C.ieltsUnitReviewList(ieltsState(), units, today());
+    const unitNote = x => { const b = units.find(y => y.pdf === x.rel); if (!b) return ''; const st = C.ieltsUnitStats(ieltsState(), b); return ' · đã làm ' + st.done + '/' + st.total + ' unit'; };
     const reading = all.filter(x => x.page).sort((a, b) => String(b.day).localeCompare(String(a.day))).slice(0, 4);
-    const itemRow = x => `<a class="list-row" href="#/ielts/sach?f=${encodeURIComponent(x.rel)}"><div class="title"><b>${esc(x.title)} ${x.roleLabel ? `<span class="badge ${roleCls[x.role] || 'soft'}">${esc(x.roleLabel)}</span>` : ''}</b><span>${x.note ? esc(x.note) : esc(x.folder || x.book)}${x.page ? ' · đang ở trang ' + x.page : ''}</span></div><span class="chev">${I('chevron-right')}</span></a>`;
+    const itemRow = x => `<a class="list-row" href="#/ielts/sach?f=${encodeURIComponent(x.rel)}"><div class="title"><b>${esc(x.title)} ${x.roleLabel ? `<span class="badge ${roleCls[x.role] || 'soft'}">${esc(x.roleLabel)}</span>` : ''}</b><span>${x.note ? esc(x.note) : esc(x.folder || x.book)}${x.page ? ' · đang ở trang ' + x.page : ''}${unitNote(x)}</span></div><span class="chev">${I('chevron-right')}</span></a>`;
     view.innerHTML = page(`${head('Tủ sách', 'Sách học và tài liệu chính thức trên máy. Mỗi mảng có một cuốn học chính; cuốn "Học sau" chỉ học phần cuốn chính chưa có, cuốn "Tra cứu" mở khi cần, để khỏi học một chủ điểm hai lần.', 'IELTS')}
       ${reading.length ? `<div class="section-title">${I('bookmark')}Đang đọc</div><div class="card">${reading.map(itemRow).join('')}</div>` : ''}
+      ${units.length ? reviewSectionHtml({
+        items: uRev.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
+        boxes: C.ieltsUnitBoxes(ieltsState()),
+        desc: 'Unit nào còn sai nhiều về hộp 1, làm đúng gần hết thì lên hộp. Tới hạn thì làm lại bài tập của unit mà không xem đáp án.',
+        empty: 'Chưa có unit nào cần làm lại. Mở một cuốn, làm bài tập của unit rồi chọn mức là unit vào hộp.',
+      }) : ''}
       ${areas.length ? areas.map(a => `<details class="card ie-book-box" ${a.items.some(x => x.role === 'main' || x.role === 'pick') ? 'open' : ''}><summary class="card-pad"><b>${esc(a.label)}</b> <span class="small muted">· ${a.items.length} file</span></summary>${a.items.map(itemRow).join('')}</details>`).join('')
         : `<div class="card card-pad small muted">Chưa có sách nào ngoài bộ đề Cambridge trong thư mục <code>data/user/ielts</code>.</div>`}
       <p class="small muted">Đề Cambridge đánh số (10–21) nằm ở trang Làm đề và Thư viện đề, không hiện ở đây. Sách có audio riêng chưa kèm trên máy: phần nghe của sách đó bỏ qua, phát âm mẫu nghe bằng từ điển Cambridge hoặc Oxford.</p>`);
@@ -6217,7 +6298,7 @@
           <a class="btn ghost sm" href="#/ielts/chien-thuat">Tất cả 19 bài</a>
         </div>`);
       view.onclick = e => {
-        if (iePdfToggleClick(e)) return;
+        if (iePdfToggleClick(e) || ieUnitClick(e)) return;
         const od = e.target.closest('[data-off-done]');
         if (od) {
           S.ielts = C.ieltsToggleOfficialDone(ieltsState(), od.dataset.offDone, today(), String(od.dataset.offDups || '').split('|').filter(Boolean));
@@ -6248,7 +6329,7 @@
       offItems = C.ieltsOfficialSamples(scan.books || []).strategy[s.id] || [];
       paintOff();
       // Đợt 7: bài hướng dẫn cùng dạng câu trong sách luyện (khai ở de.json), audio chọn theo số track in trong sách
-      guideHtml = ieGuideHtml(scan.books || [], s.id);
+      guideHtml = ieGuideHtml(scan.books || [], s.id, scan.bookUnits);
       const gb = $('#ieGuide');
       if (gb) gb.innerHTML = guideHtml;
       ieGuideBind();
@@ -6330,6 +6411,13 @@
 
     const findVocabEntry = w => C.findInVocab(V, w);
     const albumNameFor = tp => 'IELTS · ' + tp.vi;
+    // 19/12: unit cùng chủ đề trong các sách từ vựng và sách kỹ năng
+    let scan = null;
+    const paintBooks = () => {
+      const box = $('#ieGuide');
+      if (box && scan && topicId) box.innerHTML = ieGuideHtml(scan.books || [], 'v-' + topicId, scan.bookUnits);
+    };
+    if (topicId) ieltsScan().then(x => { scan = x; if (!dead) paintBooks(); }).catch(() => {});
 
     async function importAllIelts() {
       if (busy) return;
@@ -6428,13 +6516,16 @@
         ${(tp.idioms || []).length ? `<div class="section-title">${I('ear')}Idiom để nhận ra khi nghe, đọc (${tp.idioms.length})</div>
         <p class="small muted" style="margin-top:-6px">${IE_IDIOM_NOTE}</p>
         <div class="ie-word-list">${idiomsHtml}</div>` : ''}
+        <div id="ieGuide" style="margin-top:14px"></div>
         <div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px">
           ${prev ? `<a class="btn ghost sm" href="#/ielts/tu-vung/${encodeURIComponent(prev.id)}">${I('chevron-left')}${esc(prev.vi)}</a>` : ''}
           <span class="spacer"></span>
           ${next ? `<a class="btn ghost sm" href="#/ielts/tu-vung/${encodeURIComponent(next.id)}">${esc(next.vi)}${I('chevron-right')}</a>` : ''}
         </div>`);
 
+      paintBooks();
       view.onclick = async e => {
+        if (iePdfToggleClick(e) || ieUnitClick(e)) return;
         const say = e.target.closest('[data-say]');
         if (say) return speak(say.dataset.say);
         const addW = e.target.closest('[data-add-iw]');
@@ -8804,12 +8895,12 @@
     return { sets: pathSets(), week };
   }
 
-  // Phrasal verb (tầng 5): các nghĩa hay gặp theo PHaVE kèm tỉ lệ, hoặc guideword của EVP (pct 0).
+  // Phrasal verb (tầng 5): các nghĩa hay gặp theo PHaVE kèm tỉ lệ, guideword của EVP hoặc nghĩa trong sách (đều pct 0).
   function pvSensesHtml(w) {
     const list = w && w.kind === 'pv' && Array.isArray(w.senses) ? w.senses.filter(x => x && x.def) : [];
     if (!list.length) return '';
     const phave = list.some(x => x.pct > 0);
-    return `<div class="small" style="margin-top:8px"><b>${phave ? 'Nghĩa hay gặp (PHaVE List)' : 'Nghĩa mức B2–C1 (English Vocabulary Profile)'}</b>${w.cefr ? ` <span class="badge soft" title="English Vocabulary Profile xếp ít nhất một nghĩa của cụm này ở mức ${esc(w.cefr)}">${phave ? 'có nghĩa mức ' : 'mức '}${esc(w.cefr)} (EVP)</span>` : ''}<ol style="margin:4px 0 0 18px;padding:0">${list.map(x => `<li>${esc(x.def)}${x.pct > 0 ? ` <span class="muted">(${x.pct}%)</span>` : ''}</li>`).join('')}</ol></div>`;
+    return `<div class="small" style="margin-top:8px"><b>${phave ? 'Nghĩa hay gặp (PHaVE List)' : String(w.album || '').startsWith('Sách · ') ? 'Nghĩa trong English Phrasal Verbs in Use Advanced' : 'Nghĩa mức B2–C1 (English Vocabulary Profile)'}</b>${w.cefr ? ` <span class="badge soft" title="English Vocabulary Profile xếp ít nhất một nghĩa của cụm này ở mức ${esc(w.cefr)}">${phave ? 'có nghĩa mức ' : 'mức '}${esc(w.cefr)} (EVP)</span>` : ''}<ol style="margin:4px 0 0 18px;padding:0">${list.map(x => `<li>${esc(x.def)}${x.pct > 0 ? ` <span class="muted">(${x.pct}%)</span>` : ''}</li>`).join('')}</ol></div>`;
   }
 
   // ---------------- Hỏi nhanh (#/tu-vung/hoi-nhanh, Đợt 3; tầng 6 từ 19/12) ----------------
@@ -13615,6 +13706,7 @@
       </div>
       <div class="section-title">${I('lightbulb')}Giải thích dễ hiểu</div>
       <div id="gExplainSec"></div>
+      <div id="gBooks"></div>
       <div class="section-title">${I('pen-line')}Luyện tập</div>
       <div id="gPracticeSec"></div>
       <div id="gHistorySec"></div>`, 'narrow');
@@ -13623,6 +13715,12 @@
     renderExplain();
     renderPractice();
     renderHistory();
+
+    // 19/12: unit cùng chủ điểm trong Grammar for IELTS và Advanced Grammar in Use
+    if (SPACE === 'ielts') ieltsScan().then(scan => {
+      const box = $('#gBooks');
+      if (!dead && box) box.innerHTML = ieGuideHtml(scan.books || [], 'g-' + topic.id, scan.bookUnits);
+    }).catch(() => {});
 
     api('/grammar/cache?id=' + encodeURIComponent(topic.id)).then(j => {
       if (dead) return;
@@ -13641,6 +13739,7 @@
       if (e.target.id === 'gDiscussMsg') prac.dDraft = e.target.value;
     };
     view.onclick = e => {
+      if (iePdfToggleClick(e) || ieUnitClick(e)) return;
       const say = e.target.closest('[data-say]');
       if (say) return sayEl(say);
       const gd = e.target.closest('[data-gdiff]');
