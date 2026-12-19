@@ -661,6 +661,37 @@ t('kế hoạch Endava: việc ngày trước chưa xong dồn sang ngày sau, l
   assert.strictEqual(st.mockDone, false);
 });
 
+t('đợt tập trung: pause new-it chỉ dừng từ IT mới, từ IELTS vẫn học; pause new dừng hết (19/12)', () => {
+  const k = '2026-12-07';
+  const vocab = [];
+  const w = (id, o) => vocab.push(Object.assign({ id, word: id, meaning: 'x', status: 'new', box: 0, due: '' }, o));
+  for (let i = 0; i < 8; i++) w('it' + i, { kind: 'tech', album: 'Phỏng vấn IT · C++ & OOP' });
+  for (let i = 0; i < 3; i++) w('it-on' + i, { kind: 'tech', album: 'Phỏng vấn IT · Linux', status: 'learning', box: 1, due: '2026-12-06' });
+  for (let i = 0; i < 5; i++) w('general-on' + i, { album: 'Học thuật', status: 'learning', box: 1, due: '2026-12-06' });
+  for (let i = 0; i < 30; i++) w('general-moi' + i, { album: 'Học thuật' });
+  const withPause = extra => Object.assign({}, NEW_PLAN, { focus: Object.assign({}, NEW_PLAN.focus, { pause: NEW_PLAN.focus.pause.concat(extra) }) });
+  const settings = { ieltsDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const ctx = plan => ({ vocab, state: { thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() }, grammarTopics: [{ id: 'g1', title: 'x', group: 'y' }], settings, motorolaPlan: plan });
+  // new-it: không có bước từ IT mới, có bước học từ IELTS theo lộ trình 4 tầng ở khu IELTS
+  const p1 = C.dailyPlan(k, ctx(withPause(['new-it'])));
+  const news = p1.filter(s => s.kind === 'vocab_new');
+  assert.strictEqual(news.length, 1, p1.map(s => s.id).join(','));
+  assert.deepStrictEqual([news[0].id, news[0].group, news[0].href], ['new', 'ielts', '#/tu-vung/hoc-moi?album=' + encodeURIComponent(C.VOCAB_PATH_KEY)]);
+  assert.ok(!/IT/.test(news[0].label), news[0].label);
+  assert.ok(p1.some(s => s.id === 'review-it'), 'vẫn ôn từ IT đến hạn');
+  // new: không có bước học từ mới nào, bước ôn ghi lý do
+  const p2 = C.dailyPlan(k, ctx(withPause(['new'])));
+  assert.ok(!p2.some(s => s.kind === 'vocab_new'));
+  assert.ok(/tạm ngưng học từ mới tới 10\/12/.test(p2.find(s => s.id === 'review').detail));
+  // Không dừng gì: chỉ một bước học từ mới (từ IT), không trùng id/kind với bước từ IELTS
+  const p3 = C.dailyPlan(k, ctx(NEW_PLAN));
+  assert.deepStrictEqual(p3.filter(s => s.kind === 'vocab_new').map(s => s.label), ['Học 2 từ IT mới']);   // 8 từ IT / 4 ngày
+  // Tối 6/12 (trước ngày 1) vẫn chỉ ôn, kể cả khi chỉ dừng new-it
+  assert.ok(!C.dailyPlan('2026-12-06', ctx(withPause(['new-it']))).some(s => s.kind === 'vocab_new'));
+  // Kế hoạch đã lưu bản cũ (planV 6) tự tính lại khi mở web
+  assert.ok(C.PLAN_V >= 7);
+});
+
 t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; học từ mới chỉ lấy từ IT, ôn từ IT tách riêng khỏi ôn từ phổ thông; 11/12 về kế hoạch thường', () => {
   const k = '2026-12-07';
   const vocab = [];

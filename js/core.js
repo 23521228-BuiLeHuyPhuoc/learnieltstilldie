@@ -3942,7 +3942,8 @@
   // planV 3: thêm bước Ôn tập (on_tap), Phỏng vấn & DSA thành bước riêng mỗi ngày, Kotlin 2 bài; ngày lưu bản cũ tự nâng cấp và giữ tiến độ.
   // planV 4: số từ mới vừa sức theo thời gian dành cho từ vựng và tỉ lệ nhớ đúng; từ "đã biết" kiểm lại tối đa 30/ngày.
   // planV 5: giai đoạn tập trung ôn phỏng vấn (planFocus) từ kế hoạch phỏng vấn 15 ngày 3/12–17/12.
-  const PLAN_V = 6;
+  // planV 7 (19/12/2026): đợt tập trung có bước ôn từ IT riêng (vocab_it), từ IELTS mới học lại khi kế hoạch chỉ dừng 'new-it'; ngày đã lưu tự tính lại, giữ tiến độ.
+  const PLAN_V = 7;
   const ON_TAP_CAP = 6;
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
@@ -4394,8 +4395,8 @@
         if (vb.knownDue > vb.knownTarget) ks += ' (còn ' + (vb.knownDue - vb.knownTarget) + ' từ, mỗi ngày tối đa ' + KNOWN_CHECK_CAP + ')';
         parts.push(parts.length ? ks : 'Hôm nay ' + ks);
       }
-      if (techFocus) parts.push('không tính từ Phỏng vấn IT (ôn riêng ở khu Sự nghiệp)' + (paused('new') ? ', tạm ngưng học từ mới tới ' + focusEnd : ''));
-      else if (paused('new')) parts.push('tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn');
+      if (techFocus) parts.push('không tính từ Phỏng vấn IT (ôn riêng ở khu Sự nghiệp)');
+      if (paused('new')) parts.push('tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn');
       else if (vb.newTarget === 0) parts.push('ôn đã chiếm hết ' + vb.minutes + ' phút dành cho từ vựng nên hôm nay chưa học từ mới');
       steps.push({
         id: 'review',
@@ -4432,8 +4433,10 @@
     // 2a. Đợt tập trung vocabTech: học hết từ Phỏng vấn IT chờ học, chia đều cho số ngày còn lại của kế hoạch (không theo ngân sách phút),
     // nhưng không quá focus.techNewMax từ một ngày (từ chưa học hết để lại sau đợt).
     // Đợt có thể bắt đầu sớm hơn ngày 1 của kế hoạch (tối 6/12 chỉ ôn): trước ngày 1 chưa giao học từ mới.
+    // pause 'new' dừng mọi từ mới; 'new-it' chỉ dừng từ Phỏng vấn IT, từ IELTS vẫn học theo bước 2 (19/12: người dùng mở lại từ IELTS trước 21/12).
     const planStart = c.motorolaPlan && isDay(c.motorolaPlan.start) ? c.motorolaPlan.start : (focus ? focus.start : k);
-    if (techFocus && !paused('new') && k >= planStart) {
+    let itNewStep = false;
+    if (techFocus && !paused('new') && !paused('new-it') && k >= planStart) {
       const pendingIt = focusTechPending(c.vocab, focus).length;
       const daysLeft = Math.max(1, diffDays(k, focus.end) + 1);
       const even = Math.ceil(pendingIt / daysLeft);
@@ -4453,11 +4456,14 @@
           unit: 'từ',
           minutes: Math.max(1, Math.round(NEW_WORD_MIN * target)),
         });
+        itNewStep = true;
       }
     }
 
     // 2. Học từ mới: số từ vừa sức theo thời gian và tỉ lệ nhớ đúng (vocabBudgetPlan); ôn chiếm hết thời gian thì bỏ bước.
-    if (!techFocus && vb.newTarget > 0 && !paused('new')) {
+    // Trong đợt tập trung, vb chỉ tính từ không phải IT; đã có bước từ IT mới (cùng id 'new', kind vocab_new) thì không thêm bước này.
+    // Tối trước ngày 1 của đợt tập trung chỉ ôn, chưa giao từ mới nào.
+    if (!itNewStep && vb.newTarget > 0 && !paused('new') && !(techFocus && k < planStart)) {
       const target = vb.newTarget;
       steps.push({
         id: 'new',

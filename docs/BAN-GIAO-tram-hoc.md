@@ -3147,3 +3147,12 @@ Người dùng hỏi sao bấm bước Writing trong kế hoạch lại phải c
 - Ôn trong bộ IT (`vocabScope` tech) thì `progress(vocabProgressKind())` cộng vào bước IT, còn lại cộng vào bước chung.
 - `viewGame` mở link không ghi `scope` thì theo khu đang mở: khu IELTS dùng `all`, khu Sự nghiệp dùng `tech`. Trước đây phạm vi lưu từ lần ôn IT làm Lật thẻ ở khu IELTS vẫn chỉ ra từ IT.
 
+**Mở lại học từ IELTS mới trước 21/12** (người dùng chốt "Mở lại ngay" tối 19/12):
+- `data/motorola-plan.json`, `focus.pause`: đổi `new` thành `new-it`.
+  - `new` vẫn nghĩa là dừng mọi từ mới.
+  - `new-it` chỉ dừng bước học từ Phỏng vấn IT mới.
+- Trong đợt tập trung, nếu không có bước từ IT mới thì có bước "Học N từ mới" của khu IELTS. Bước này tính trên từ không phải IT, theo lộ trình 4 tầng.
+- Tối trước ngày 1 của đợt vẫn chỉ ôn.
+- `PLAN_V` 6 → 7, để kế hoạch đã lưu của ngày 19/12 tự tính lại khi mở web và vẫn giữ tiến độ. Việc này cũng đổi bước "Bài đầu vào Writing" đã lưu từ sáng: trước trỏ tới đề AI (`nguon=ai`), giờ trỏ tới đề sách.
+- Trên dữ liệu thật ngày 19/12, khu IELTS có "Ôn 334 từ đến hạn" và "Học 7 từ mới", khu Sự nghiệp có "Ôn 36 từ IT đến hạn". Ôn chiếm 51 trong 60 phút dành cho từ vựng nên chỉ còn chỗ cho 7 từ mới.
+
