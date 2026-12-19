@@ -6237,13 +6237,18 @@
           try {
             const r = await api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: x.canon, pdf: it.pdf, page: pg.page, pageTo: pg.pageTo, skill: tSkill, testNum: Number(it.testNum) || C.ieltsTestNumOf(it.name) || 1, printTest: it.printTest || 0, name: it.name });
             if (r && r.item) { typesCache[x.canon] = r.item; batch.ok++; if (!dead) paintTypeQ(); } else batch.bad++;
-          } catch (e) { batch.bad++; }
+          } catch (e) {
+            batch.bad++;
+            // Tài khoản AI hết lượt: dừng cả mẻ, các đề còn lại để lần sau (đề đã đọc vẫn được nhớ)
+            if (e.code === 'het_luot') { batch.stop = e.message; i = list.length; }
+          }
         }
       };
       // Hai lượt song song cho nhanh, vẫn chừa chỗ cho việc AI khác
       await Promise.all([one(), one()]);
       const bad = batch.bad;
-      const sum = 'Xong: đọc được ' + batch.ok + ' đề' + (bad ? ', ' + bad + ' đề chưa đọc được (bấm lại để thử lại)' : '') + '.';
+      const sum = batch.stop ? 'Dừng: ' + batch.stop + ' Đã đọc được ' + batch.ok + ' đề, bấm lại để đọc tiếp các đề còn lại.'
+        : 'Xong: đọc được ' + batch.ok + ' đề' + (bad ? ', ' + bad + ' đề chưa đọc được (bấm lại để thử lại)' : '') + '.';
       batch = null;
       if (dead) return;
       await paintTypeQ();

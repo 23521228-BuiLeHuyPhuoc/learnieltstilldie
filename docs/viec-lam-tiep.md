@@ -68,3 +68,7 @@ Mọi mục đều theo `AGENTS.md`:
 - [x] **Cập nhật `docs/BAN-GIAO-tram-hoc.md`.**
   - Thêm mục Đợt 7 (commit `6bd4d27` và các commit sau), gồm: kho đề tự nhận, AI đọc đáp án và đề từ bản scan (cache `data/user/ielts-book-*.json`), Tủ sách, bài mẫu chính thức, script `scripts/lam-tiep.ps1`.
   - Kết quả (19/12, Claude): đã thêm mục "Đợt 7" ở cuối file.
+- [ ] **Đọc nốt dạng câu của kho luyện.** Cần AI còn lượt.
+  - Chạy `node scripts/doc-dang-cau.js` (đọc qua 8777, chỉ ghi cache `data/user/ielts-book-types.json`). Script dừng khi AI hết lượt; chạy lại thì đọc tiếp.
+  - 19/12 07:13 còn 21 đề Reading và 28 đề Listening, trong đó có Cam 10 Test 3 Reading, phải đọc lại vì file vừa sửa.
+  - Đề nào AI báo dưới 40/40 thì soát ảnh trang đầu, trang cuối của file, như vụ Cam 10 Test 3 (`docs/BAN-GIAO-tram-hoc.md`, phần dạng câu).
