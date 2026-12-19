@@ -9174,7 +9174,7 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
 .banner.ok > .i { color: var(--ok); }
 .ie-bar {
   position: sticky;
-  top: 8px;
+  top: 68px;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -9336,15 +9336,40 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
   align-items: start;
 }
 .ie-split.is-collapsed { grid-template-columns: minmax(0, 1fr); }
+/* 19/12: hai cột dính ngay dưới thanh trên cùng (cao 60px) và không cao hơn màn hình. Trước đây cột PDF dính ở top 12px
+   mà cao hơn màn hình nên đáy trang PDF không cuộn tới được, còn thanh đồng hồ chui dưới thanh trên cùng.
+   Giờ cột PDF co khung PDF cho vừa, cột phiếu tự cuộn bên trong, thanh đồng hồ luôn nằm đầu cột phiếu. */
+.ie-split { --ie-top: 72px; }
 .ie-media-col {
   position: sticky;
-  top: 12px;
+  top: var(--ie-top);
+  max-height: calc(100vh - var(--ie-top) - 12px);
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
 }
+.ie-media-col:has(> .ie-pdf-box:not([style*="none"])) { height: calc(100vh - var(--ie-top) - 12px); }
+.ie-split.is-collapsed > .ie-media-col { display: none; }
+.ie-media-col > * { flex: none; }
+.ie-media-col > .ie-pdf-box { flex: 1 1 auto; min-height: 0; }
+.ie-media-col .ie-pdf-frame { flex: 1 1 auto; height: auto; min-height: 240px; }
 .ie-sheet-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ie-split > .ie-sheet-col {
+  position: sticky;
+  top: var(--ie-top);
+  max-height: calc(100vh - var(--ie-top) - 12px);
+  overflow-y: auto;
+  padding: 0 6px 12px 2px;
+  scrollbar-gutter: stable;
+}
+.ie-split > .ie-sheet-col > .ie-bar { position: sticky; top: 0; flex: none; }
+/* Phần Writing của buổi thi thử: khung viết giãn hết chiều cao còn lại của cột */
+.ie-split > .ie-sheet-col:has(> .write-box) { height: calc(100vh - var(--ie-top) - 12px); }
+.ie-split > .ie-sheet-col > .write-box { flex: 1 1 auto; min-height: 0; }
+.ie-split > .ie-sheet-col > .write-box textarea.essay { flex: 1 1 auto; min-height: 260px; resize: none; }
+.ie-split .ie-sheet { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 10px; }
+.ie-split .ie-q .input { height: 36px; padding-top: 4px; padding-bottom: 4px; }
 .ie-audio-box audio { display: block; width: 100%; }
 .ie-pdf-box {
   overflow: hidden;
@@ -9479,8 +9504,8 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
 
 @media (max-width: 980px) {
   .ie-split { grid-template-columns: 1fr; }
-  .ie-media-col { position: static; }
-  .ie-pdf-frame { height: 520px; min-height: 360px; }
+  .ie-media-col, .ie-media-col:has(> .ie-pdf-box:not([style*="none"])), .ie-split > .ie-sheet-col, .ie-split > .ie-sheet-col:has(> .write-box) { position: static; height: auto; max-height: none; overflow: visible; }
+  .ie-pdf-frame, .ie-media-col .ie-pdf-frame { height: 520px; min-height: 360px; flex: none; }
 }
 
 /* ---------- Nói liên tục (#/phong-van-cv/noi, 16/12/2026) ---------- */

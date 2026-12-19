@@ -3868,6 +3868,13 @@
   }
 
   // ----- Phòng thi: một phần mỗi lần, đồng hồ theo giờ thật, hết giờ tự nộp -----
+  // 19/12: vào phòng làm bài thì cuộn sẵn tới khung 2 cột, nằm ngay dưới thanh trên cùng; đề bên trái và phiếu bên phải
+  // vừa một màn hình, mỗi bên tự cuộn (CSS .ie-split). Màn hẹp xếp dọc thì giữ nguyên chỗ cuộn
+  function ieExamScrollIn() {
+    const sp = $('#ieSplit');
+    if (!sp || window.innerWidth <= 980) return;
+    requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, sp.getBoundingClientRect().top + window.scrollY - 72) }));
+  }
   function fmPdfPanel(rel, pg) {
     if (!rel) return `<div class="card card-pad"><p class="small muted" style="margin:0">${I('book-open')}Đề này chưa gắn PDF: mở sách giấy tới trang của Test này.</p></div>`;
     return `<div class="card ie-pdf-box" id="iePdfBox">
@@ -3950,6 +3957,7 @@
       <div class="ie-split" id="ieSplit"><div class="ie-media-col">${media}</div><div class="ie-sheet-col">${barHtml}${mainHtml}
         <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn sm ghost" data-act="quit">${I('trash-2')}Bỏ buổi thi</button></div>
       </div></div>`, 'ie-wide');
+    ieExamScrollIn();
     const timerEl = $('[data-fm-timer]');
     const infoEl = $('[data-fm-info]');
     const subBtn = $('[data-act="submit"]');
@@ -5357,6 +5365,7 @@
       ${hasMedia
         ? `<div class="ie-split" id="ieSplit"><div class="ie-media-col">${audioPanelHtml}${pdfPanelHtml}</div>${sheetColHtml}</div>`
         : sheetColHtml}`, hasMedia ? 'ie-wide' : '');
+    ieExamScrollIn();
 
     const timerEl = $('[data-ie-timer]');
     const filledEl = $('[data-ie-filled]');
