@@ -5657,6 +5657,7 @@
         ? `<div class="v">${C.ieltsBandText(a.bookBand)}</div><div class="s">theo bảng trong sách · ước tính ielts.org ${est === null ? 'dưới 5.0' : C.ieltsBandText(est)}</div>`
         : `<div class="v">${est === null ? '&lt; 5.0' : C.ieltsBandText(est)}</div><div class="s">ước tính theo mốc ielts.org</div>`;
     const over = a.total === sd.questions && a.seconds > sd.minutes * 60;
+    const typeStats = C.ieltsAttemptTypeStats(ie, a);
     const causes = C.ieltsCausesFor(a.skill);
     const wrongRows = (a.wrong || []).map(w => {
       const stratLink = w.type ? ` · <a class="ie-link" href="#/ielts/chien-thuat/${encodeURIComponent(ieltsStrategyIdFor(a.skill, w.type))}">Xem chiến thuật</a>` : '';
@@ -5672,6 +5673,8 @@
         <div class="card stat-mini"><div class="k">${I('gauge')}Band</div>${bandHtml}</div>
         <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - sd.minutes * 60) * 1000) + ' so với ' + sd.minutes + ' phút' : (a.total < sd.questions ? 'luyện theo phần' : 'trong ' + sd.minutes + ' phút')}</div></div>
       </div>
+      ${typeStats.length ? `<div class="section-title">${I('list-checks')}Theo dạng câu</div>
+      <div class="card">${typeStats.map(x => `<div class="list-row"><div class="title"><b>${esc(x.label)}</b> <span class="muted small">· đúng ${x.right}/${x.total}</span></div>${x.right < x.total ? `<a class="btn sm ghost" href="#/ielts/chien-thuat/${encodeURIComponent(ieltsStrategyIdFor(a.skill, x.type))}">${I('book-open')}Chiến thuật, luyện thêm</a>` : `<span class="badge soft">đúng hết</span>`}</div>`).join('')}</div>` : ''}
       <div class="section-title">${I('circle-x')}Câu sai (${(a.wrong || []).length})</div>
       <p class="small muted">Chọn nguyên nhân cho từng câu (1 chạm, bấm lại để bỏ). Sau vài đề web sẽ thấy bạn hay mất điểm vì đâu. Các câu này đã vào mục Ôn tập.</p>
       ${attLib && (attLib.pdf || attLib.transcriptPdf) && (a.wrong || []).length ? `<div class="card card-pad" style="margin-bottom:10px"><p class="small muted" style="margin-top:0">${a.skill === 'listening' ? 'Mở transcript, tìm câu chứa đáp án của từng câu sai rồi chọn nguyên nhân: nghe sót, không nhận ra paraphrase hay không biết từ.' : 'Mở lại bài đọc, tìm câu chứa đáp án của từng câu sai rồi chọn nguyên nhân.'}</p>

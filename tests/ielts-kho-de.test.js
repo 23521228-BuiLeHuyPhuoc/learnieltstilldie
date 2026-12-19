@@ -405,4 +405,18 @@ t('ieltsTypeQueue: Part/Passage của kho luyện có dạng câu đã đọc, p
   assert.deepStrictEqual(C.ieltsTypesPages({}, 'reading'), { page: 0, pageTo: 0 });
 });
 
+t('ieltsAttemptTypeStats: gom câu đã chấm của phần đã làm theo dạng, dạng sai nhiều trước, bỏ câu không có dạng', () => {
+  const key = {}; const types = {};
+  for (let q = 1; q <= 13; q++) key[q] = 'TRUE';
+  for (let q = 1; q <= 6; q++) types[q] = 'tfng';
+  for (let q = 7; q <= 10; q++) types[q] = 'summary';
+  types[20] = 'headings';
+  const answers = { 1: 'TRUE', 2: 'TRUE', 3: 'FALSE', 7: 'x', 8: 'x', 9: 'TRUE', 10: 'TRUE', 11: 'TRUE' };
+  const r = C.ieltsRecordAttempt({}, { skill: 'reading', name: 'Cambridge 10 Test 1', section: 0, answers, key, types });
+  const st = C.ieltsAttemptTypeStats(r.ielts, r.attempt);
+  assert.deepStrictEqual(st.map(x => [x.type, x.right, x.total]), [['tfng', 2, 6], ['summary', 2, 4]]);
+  assert.strictEqual(st[0].label, 'True/False/Not Given');
+  assert.deepStrictEqual(C.ieltsAttemptTypeStats(r.ielts, Object.assign({}, r.attempt, { types: {} })).length, 2, 'lấy dạng đã nhớ của đề');
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

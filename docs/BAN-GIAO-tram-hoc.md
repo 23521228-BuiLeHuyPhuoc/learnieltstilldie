@@ -2998,6 +2998,34 @@ Commit: `6bd4d27`, `c1c6c94`, `3940be7` và các commit sau.
 - Màn chấm hiện các dòng "Lưu ý đáp án Test N Reading: ..." ghi trong file ghi chú nguồn của quyển (`ieltsKeyNotes`).
 - Đã ghi lỗi của Cam 20 Test 3 Reading: bản gõ lại thiếu câu 27, câu 28 ghi hai lần.
 
+**Bài hướng dẫn trong sách** (commit `95d4dc7`, `e7af386`).
+- `de.json` có thêm `guide` (`sid`, tên bài, file, trang) và `guideAudio`.
+- Đã khai 30 mục bài kỹ năng của Official Guide, theo mục "In this unit you will practise" của từng unit:
+  - 18 mục Listening/Reading, gắn vào 16 bài chiến thuật;
+  - 12 mục Writing/Speaking, gắn vào 12 bài học.
+- Trang bài chiến thuật và bài học có khối "Bài hướng dẫn trong sách" (`ieGuideHtml`).
+  - Bài Listening chọn được track DVD 1–38 theo số in cạnh ký hiệu ▶ trong sách.
+  - Bài Speaking ghi rõ sách dùng video trên DVD, máy chưa có video.
+- Tủ sách:
+  - bỏ chương mẫu miễn phí khi máy đã có cả cuốn (Complete IELTS);
+  - sách khai `de.json` ghi số đề đã vào kho luyện (commit `d07c3b7`).
+
+**Dạng câu theo đoạn do AI đọc từ trang đề** (commit `3865ba6`, `2ade474`).
+- Task `ielts_book_types` chỉ nhận mã dạng của `IELTS_TYPES`. `/api/ielts/book-read` có thêm kind `types`, cache ở `data/user/ielts-book-types.json` theo mã chuẩn của đề. Sách lớn thì cắt các trang đề (`ieltsTypesPages`).
+- Màn chấm điền sẵn dạng câu, nên bảng "Dạng câu hay sai" và mục Ôn tập có dạng mà người học không phải gõ.
+  - Bấm "AI đọc đáp án" thì AI đọc luôn dạng câu.
+  - Không ghi đè dạng người học đã chọn.
+- Trang bài chiến thuật có khối "Luyện dạng này bằng đề trong sách" (`ieltsTypeQueue`). Khối liệt kê Part/Passage của kho luyện có câu dạng đó, phần chưa làm đứng trước. Có nút cho AI đọc dạng câu của các đề còn thiếu.
+- Đã đối chiếu kết quả AI với trang sách và khớp hết:
+  - Official Guide Test 6 Reading (theo lớp chữ PDF);
+  - Cambridge 10 Test 1 Reading câu 22–26 (xem ảnh trang);
+  - Cambridge 15 Test 2 Listening câu 15–20 (xem ảnh trang).
+- Trang kết quả L/R có bảng "Theo dạng câu" (`ieltsAttemptTypeStats`): số câu đúng trên tổng của từng dạng, dạng sai nhiều đứng trước, kèm link sang bài chiến thuật.
+- 19/12 sáng: đã cho AI đọc dạng câu của 60 đề trong kho luyện trên 8777 (32 Reading, 28 Listening).
+- Lúc đọc, AI báo Cam 10 Test 3 Reading chỉ có 36/40 câu. Tui soát ranh giới mọi file Cambridge 10–21 bằng ảnh trang và tìm ra hai chỗ cắt file sai trong bản tải về. Đã chuyển trang về đúng file, bản gốc giữ ở `data/user/ielts-phoi-hop/ban-goc-truoc-sua/`:
+  - Cam 10 Test 3: trang Reading câu 1–4 nằm cuối file Listening.
+  - Cam 19 Test 2: trang Listening Part 4 nằm đầu file Reading.
+
 **Còn lại** (xem `docs/viec-lam-tiep.md`):
 - Chưa chạy trọn một buổi thi thử với audio phát thật trên trình duyệt.
 - Cần người học quyết:

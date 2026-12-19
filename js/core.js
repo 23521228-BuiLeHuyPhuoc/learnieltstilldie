@@ -1482,6 +1482,27 @@
     const tests = Object.assign({}, st.tests, { [testId]: { id: testId, skill, name, key, types } });
     return { ielts: Object.assign({}, st, { tests, attempts: st.attempts.concat([att]), active: null }), attempt: att };
   }
+  // Kết quả một lượt theo dạng câu: câu đã chấm (có đáp án, trong phần đã làm) gom theo dạng, dạng sai nhiều đứng trước.
+  // Câu chưa ghi dạng không tính.
+  function ieltsAttemptTypeStats(ielts, attempt) {
+    const st = normalizeIelts(ielts);
+    const a = attempt || {};
+    const skill = IELTS_SKILLS[a.skill] ? a.skill : 'listening';
+    const spec = ieltsSectionSpec(skill, a.section);
+    const test = st.tests[a.testId] || {};
+    const key = test.key || {};
+    const types = Object.assign({}, test.types || {}, a.types || {});
+    const wrong = new Set((a.wrong || []).map(w => Number(w.n)));
+    const by = {};
+    for (let n = spec.from; n <= spec.to; n++) {
+      const ty = types[n];
+      if (!ty || key[n] === undefined || key[n] === '') continue;
+      if (!by[ty]) by[ty] = { type: ty, label: ieltsTypeLabel(skill, ty), total: 0, right: 0, from: n };
+      by[ty].total++;
+      if (!wrong.has(n)) by[ty].right++;
+    }
+    return Object.values(by).sort((x, y) => x.right / x.total - y.right / y.total || x.from - y.from);
+  }
   // Chọn nguyên nhân cho một câu sai; chọn lại đúng nguyên nhân đang có thì bỏ chọn
   function ieltsSetCause(ielts, attemptId, n, cause) {
     const st = normalizeIelts(ielts);
@@ -11582,7 +11603,7 @@
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
-    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
+    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
