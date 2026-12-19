@@ -683,6 +683,17 @@
     const ty = types || {};
     const nums = Object.keys(k).map(Number).filter(n => n >= 1 && n <= 40).sort((a, b) => a - b);
     const items = nums.map(n => ({ n, given: String(ans[n] == null ? '' : ans[n]).trim(), key: String(k[n]), ok: ieltsAnswerOk(ans[n], k[n]), type: ty[n] || '' }));
+    // "IN EITHER ORDER": các câu liền nhau cùng ghi "B/D" (số chữ cái bằng số câu) thì mỗi chữ chỉ được tính một lần, ghi B cả hai câu là đúng một
+    for (let i = 0; i < items.length;) {
+      let j = i + 1;
+      while (j < items.length && items[j].n === items[j - 1].n + 1 && items[j].key === items[i].key) j++;
+      const letters = items[i].key.split('/').map(x => x.trim());
+      if (j - i > 1 && letters.length === j - i && letters.every(x => /^[A-Z]$/i.test(x))) {
+        const seen = new Set();
+        for (let q = i; q < j; q++) { const g = items[q].given.toUpperCase(); if (items[q].ok && seen.has(g)) items[q].ok = false; seen.add(g); }
+      }
+      i = j;
+    }
     const raw = items.filter(x => x.ok).length;
     return { raw, total: items.length, band: items.length === 40 ? ieltsBandFromRaw(skill, raw) : null, items };
   }
@@ -1676,8 +1687,54 @@
       bookBand: ieltsIsBand(opt.bookBand) ? Number(opt.bookBand) : null,
       wrong: g.items.filter(x => !x.ok).map(x => ({ n: x.n, given: x.given, key: x.key, type: x.type, cause: '' })),
     };
+    if (opt.keyBy === 'ai') att.keyBy = 'ai';   // đáp án do AI đọc từ trang sách, người học chưa soát
     const tests = Object.assign({}, st.tests, { [testId]: { id: testId, skill, name, key, types } });
     return { ielts: Object.assign({}, st, { tests, attempts: st.attempts.concat([att]), active: null }), attempt: att };
+  }
+  // 19/12: tự chấm khi nộp. Lấy phần đáp án của bài đang chấm (cả đề hoặc một Part/Passage); ready khi không thiếu câu nào.
+  function ieltsKeyPart(skill, section, key) {
+    const spec = ieltsSectionSpec(skill, section);
+    const part = {}, miss = [];
+    for (let n = spec.from; n <= spec.to; n++) {
+      const v = key && key[n] !== undefined && key[n] !== null ? String(key[n]).trim() : '';
+      if (v) part[n] = v; else miss.push(n);
+    }
+    return { key: part, miss, ready: !miss.length, count: Object.keys(part).length };
+  }
+  // Đáp án của một lượt đã chấm (để soát, sửa): đáp án nhớ theo đề, câu sai thì theo đúng đáp án lúc chấm
+  function ieltsAttemptKey(ielts, attemptId) {
+    const st = normalizeIelts(ielts);
+    const a = st.attempts.find(x => x.id === attemptId);
+    if (!a) return {};
+    const test = st.tests[a.testId] || {};
+    const key = ieltsKeyPart(a.skill, a.section, test.key).key;
+    (a.wrong || []).forEach(w => { key[w.n] = w.key; });
+    return key;
+  }
+  // Sửa đáp án (AI đọc nhầm) hoặc thêm dạng câu rồi chấm lại đúng lượt đó. Giữ nguyên nhân đã chọn của câu vẫn sai;
+  // câu nay thành đúng thì rời hộp ôn. ok: người học đã soát đáp án.
+  function ieltsRegrade(ielts, attemptId, o) {
+    const st = normalizeIelts(ielts);
+    const opt = o || {};
+    const a = st.attempts.find(x => x.id === attemptId);
+    if (!a) return { ielts: st, attempt: null };
+    const key = opt.key ? Object.assign({}, opt.key) : ieltsAttemptKey(st, attemptId);
+    const types = Object.assign({}, a.types || {}, opt.types || {});
+    const g = ieltsGrade(a.skill, a.answers, key, types);
+    const cause = {};
+    (a.wrong || []).forEach(w => { if (w.cause) cause[w.n] = w.cause; });
+    const att = Object.assign({}, a, {
+      types, raw: g.raw, total: g.total, band: g.band,
+      bookBand: opt.bookBand === undefined ? a.bookBand : ieltsIsBand(opt.bookBand) ? Number(opt.bookBand) : null,
+      wrong: g.items.filter(x => !x.ok).map(x => ({ n: x.n, given: x.given, key: x.key, type: x.type, cause: cause[x.n] || '' })),
+    });
+    if (opt.ok) att.keyOk = true;
+    const still = new Set(att.wrong.map(w => ieltsReviewId(a.id, w.n)));
+    const review = {};
+    Object.keys(st.review).forEach(id => { if (id.indexOf(a.id + '#') !== 0 || still.has(id)) review[id] = st.review[id]; });
+    const t0 = st.tests[a.testId] || { id: a.testId, skill: a.skill, name: a.name };
+    const tests = Object.assign({}, st.tests, { [a.testId]: Object.assign({}, t0, { key: Object.assign({}, t0.key || {}, key), types: Object.assign({}, t0.types || {}, types) }) });
+    return { ielts: Object.assign({}, st, { tests, review, attempts: st.attempts.map(x => (x.id === a.id ? att : x)) }), attempt: att };
   }
   // Kết quả một lượt theo dạng câu: câu đã chấm (có đáp án, trong phần đã làm) gom theo dạng, dạng sai nhiều đứng trước.
   // Câu chưa ghi dạng không tính.
@@ -11948,6 +12005,7 @@
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
+    ieltsKeyPart, ieltsAttemptKey, ieltsRegrade,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,

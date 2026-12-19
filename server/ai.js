@@ -39,6 +39,8 @@ class AiQueue {
   // job: { kind, tier: 'fast'|'strong', priority: 'high'|'low', prompt, validate?, json? }
   enqueue(job) {
     return new Promise((resolve, reject) => {
+      // Lần trước không thấy agy: người dùng đang chờ thì thử lại ngay (chỉ là kiểm file có chưa), không để việc nằm im trong hàng
+      if (this.state === 'missing' && job.priority === 'high') this.state = 'idle';
       if (this.state === 'het_luot' && job.priority === 'high') return reject(err('Tài khoản Antigravity này hết lượt. Đổi tài khoản trong Antigravity rồi bấm Thử lại.', 'het_luot'));
       // Prompt đi qua dòng lệnh; Windows giới hạn khoảng 32.767 ký tự cho cả dòng lệnh (dấu " còn bị thêm \ khi truyền).
       if (String(job.prompt || '').length > MAX_PROMPT_CHARS) return reject(err('Prompt quá dài (' + job.prompt.length + ' ký tự, tối đa ' + MAX_PROMPT_CHARS + '). Bớt nội dung gửi cho AI.', 'too_long'));

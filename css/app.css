@@ -9795,6 +9795,9 @@ button.cvd-dot {
 .fm-bands > .is-low b { color: var(--bad); }
 .fm-bands > .fm-ov { border-color: var(--primary); }
 .list-row .fm-bands { margin-top: 0; }
+/* Hàng Listening, Reading ở trang chấm thi thử: hẹp thì nút xuống dòng, không ép cột chữ */
+.list-row.fm-lr { flex-wrap: wrap; }
+.list-row.fm-lr .title { flex: 1 1 220px; }
 
 /* ---------- Đợt 5c: Tiến độ: band theo thời gian, báo cáo tuần ---------- */
 .pg-sk.is-warn { border-color: var(--bad-border); }

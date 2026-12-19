@@ -3724,6 +3724,8 @@
   }
   function viewFullMock() {
     fmDropToast(fmSettle());
+    // Chấm xong hết trong lúc đang ở trang khác: đóng buổi thi
+    if ((fmRunNow() || {}).phase === 'done' && !C.ieltsRTToGrade(ieltsState()).length) { S.ielts.fmRun = null; save(true); }
     const k = today();
     const ie = ieltsState();
     const due = C.ieltsFMDue(ie, SET, k);
@@ -3809,7 +3811,7 @@
   function fmPhaseNames(phases) { return phases.map(p => FM_RT_LABEL[p]).join(', '); }
   function fmGradeHow(phases) {
     const lr = phases.filter(p => p !== 'w');
-    return [lr.length ? 'Nhập đáp án in trong sách cho ' + fmPhaseNames(lr) + '.' : '', phases.includes('w') ? 'Điền đề Writing trong sách để AI chấm.' : ''].filter(Boolean).join(' ');
+    return [lr.length ? 'Web tự đọc đáp án in trong sách rồi chấm ' + fmPhaseNames(lr) + ', bạn chỉ cần soát lại.' : '', phases.includes('w') ? 'Điền đề Writing trong sách để AI chấm.' : ''].filter(Boolean).join(' ');
   }
   // Rời trang tới hết giờ thì phần đang làm tự nộp; phần để trống trả về chưa làm. Trả về các phần vừa bỏ ra.
   function fmSettle() {
@@ -3820,6 +3822,40 @@
     S.ielts.fmRun = r.run;
     save(true);
     return r.dropped;
+  }
+  // Lượt làm bài của một phần thi thử, cùng dạng với ielts.active của đề luyện
+  function fmPartActive(run, p) {
+    const x = run[p];
+    const sk = p === 'l' ? 'listening' : 'reading';
+    const st0 = p === 'l' ? x.playAt : x.startAt;
+    return {
+      skill: sk, name: x.name, startedAt: st0, answers: Object.assign({}, x.answers), section: C.ieltsSectionSpec(sk, null).section,
+      pdf: x.pdf, page: x.page, audio: p === 'l' ? x.audio.slice(0, 4) : ['', '', '', ''], libId: x.testId,
+      submittedAt: x.doneAt, seconds: Math.max(1, Math.round((x.doneAt - st0) / 1000)), fmId: run.fmId,
+    };
+  }
+  // Tự chấm một phần: đọc đáp án trong sách, ghi kết quả, gắn vào lần thi thử. Rời trang thì vẫn chấm tiếp. done() để vẽ lại trang.
+  const FM_GRADING = new Set();
+  async function fmAutoGrade(run, p, done, again) {
+    const x = run[p];
+    const sk = p === 'l' ? 'listening' : 'reading';
+    const tag = run.fmId + ':' + p;
+    const failId = C.ieltsCanonTest(sk, x.name);
+    if (FM_GRADING.has(tag)) return;
+    FM_GRADING.add(tag);
+    try {
+      if (again) await ieAiRetry();
+      const k = await ieAutoKey(sk, x.name, x.testId, null);
+      const cur = fmRunNow();
+      if (cur && cur.fmId === run.fmId && C.ieltsRTToGrade(ieltsState()).includes(p)) {
+        if (k.ready) {
+          const att = ieFinishGrade(fmPartActive(cur, p), { key: k.key, types: k.types, keyBy: k.by });
+          toast(FM_RT_LABEL[p] + ': ' + ieScoreText(att), 'quest');
+        } else IE_KEY_FAIL.set(failId, ieKeyLack(k));
+      }
+    } catch (err) { IE_KEY_FAIL.set(failId, err.message); }
+    FM_GRADING.delete(tag);
+    done();
   }
   function fmDropToast(dropped) {
     if (dropped.length) toast(fmPhaseNames(dropped) + ' để trống nên vẫn là chưa làm, không tính 0 điểm', 'quest');
@@ -3850,7 +3886,7 @@
     li.push(phases.length > 1
       ? 'Không có nút tạm dừng, nộp phần này là phần sau tính giờ ngay. Cần nghỉ thì bấm nút dừng: phần đã làm được chấm, phần còn lại để hôm khác.'
       : 'Không có nút tạm dừng. Rời trang thì đồng hồ vẫn chạy.');
-    li.push('Chấm sau buổi thi: ' + fmGradeHow(phases).replace(/^./, c => c.toLowerCase()));
+    li.push('Chấm ngay sau buổi thi. ' + fmGradeHow(phases));
     li.push('Các phần còn lại, kể cả Speaking với giám khảo AI, làm hôm nay hoặc hôm khác trong hạn 7 ngày của lần thi thử.');
     return `<ul class="fm-rules">${li.map(x => `<li>${x}</li>`).join('')}</ul>
       <p class="small muted" style="margin-bottom:0">Theo cách thi IELTS trên máy: <a href="${FM_RT_SRC}" target="_blank" rel="noopener">British Council: IELTS on paper vs computer</a>.</p>`;
@@ -4248,6 +4284,10 @@
           if (!confirm('Nộp Reading' + (leftMin ? ' khi còn ' + leftMin + ' phút' : '') + '?' + (empty ? EMPTY : blank ? ' Còn ' + blank + ' câu bỏ trống.' : '') + (nextP ? ' ' + FM_RT_LABEL[nextP] + ' bắt đầu tính giờ ngay.' : ''))) return;
         } else if (!confirm('Nộp Listening?' + audWarn() + (empty ? EMPTY : count() < 40 ? ' Còn ' + (40 - count()) + ' câu bỏ trống.' : '') + (nextP ? ' ' + FM_RT_LABEL[nextP] + ' bắt đầu tính giờ ngay.' : ''))) return;
         const nr = C.ieltsRTSubmit(fmRunNow(), Date.now(), { force: true });
+        if (ph !== 'w' && nextP && !empty) {
+          toast('Đã nộp ' + FM_RT_LABEL[ph] + '. Xong buổi thi web tự chấm; muốn xem điểm ngay thì bấm "Dừng, chấm ' + FM_RT_LABEL[ph] + '"', 'quest');
+          if (ieKeySrc(skill, x.name, x.testId).rel && !ieSavedKey(skill, x.name, null).ready) ieReadKey(skill, x.name, x.testId).catch(() => {});
+        }
         S.ielts.fmRun = nr;
         save(true);
         route();
@@ -4270,27 +4310,43 @@
     if (!run) { location.hash = '#/ielts/thi-thu'; return; }
     if (run.phase !== 'done') { location.hash = '#/ielts/thi-thu/lam'; return; }
     const left = C.ieltsRTToGrade(ie);
+    const fm = C.ieltsFMFind(ie, run.fmId);
     if (!left.length) {
-      const id = run.fmId;
+      // Chỉ thi một phần Listening/Reading thì mở thẳng bài đó (điểm, câu sai); nhiều phần thì mở trang kết quả
+      const one = fm && run.phases.length === 1 && run.phases[0] !== 'w' ? fm[run.phases[0]] : '';
       S.ielts.fmRun = null;
       save(true);
-      location.hash = '#/ielts/thi-thu/ket-qua/' + encodeURIComponent(id);
+      location.replace(one ? '#/ielts/bai/' + encodeURIComponent(one) : '#/ielts/thi-thu/ket-qua/' + encodeURIComponent(run.fmId));
       return;
     }
-    const fm = C.ieltsFMFind(ie, run.fmId);
     const g = run.w ? (run.w.g = run.w.g && typeof run.w.g === 'object' ? run.w.g : {}) : {};
     const tm = ms => new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
     const lrRow = p => {
       const x = run[p];
       const sk = p === 'l' ? 'listening' : 'reading';
       if (fm && fm[p]) {
-        const a = ie.attempts.find(z => z.id === fm[p]);
+        const a = ieltsState().attempts.find(z => z.id === fm[p]);
         return `<a class="list-row" href="#/ielts/bai/${encodeURIComponent(fm[p])}">${I('circle-check-big')}<div class="title"><b>${FM_RT_LABEL[p]} · đã chấm</b><span>${a ? esc(a.name) + ' · ' + a.raw + '/' + a.total + (C.ieltsAttemptBand(a) !== null ? ' · band ' + C.ieltsBandText(C.ieltsAttemptBand(a)) : '') : ''}</span></div><span class="chev">${I('chevron-right')}</span></a>`;
       }
       let n = 0;
       for (let q = 1; q <= 40; q++) if (String(x.answers[q] || '').trim()) n++;
-      return `<div class="list-row">${I(ieltsSkillIcon(sk))}<div class="title"><b>${FM_RT_LABEL[p]} · ${esc(x.name)}</b><span>Đã điền ${n}/40 · nộp lúc ${tm(x.doneAt)}${x.auto ? ' (tự nộp khi hết giờ)' : ''}</span></div><button class="btn sm primary" data-fm-key="${p}">${I('check')}Nhập đáp án trong sách</button></div>`;
+      return `<div class="list-row fm-lr">${I(ieltsSkillIcon(sk))}<div class="title"><b>${FM_RT_LABEL[p]} · ${esc(x.name)}</b><span>Đã điền ${n}/40 · nộp lúc ${tm(x.doneAt)}${x.auto ? ' (tự nộp khi hết giờ)' : ''}${lrBusy(p) ? '<br><span class="spinner sm"></span> Web đang đọc đáp án trong sách rồi tự chấm (khoảng 20–40 giây)…' : lrFail(p) ? '<br>Chưa tự chấm được: ' + esc(lrFail(p).replace(/\.+$/, '')) + '.' : ''}</span></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${lrFail(p) && lrCan(p) && !lrBusy(p) ? `<button class="btn sm primary" data-fm-auto="${p}">${I('rotate-ccw')}Thử lại</button>` : ''}<button class="btn sm ${lrCan(p) ? 'ghost' : 'primary'}" data-fm-key="${p}">${I('check')}${lrCan(p) ? 'Tự nhập đáp án' : 'Nhập đáp án trong sách'}</button></div></div>`;
     };
+    const lrSk = p => (p === 'l' ? 'listening' : 'reading');
+    const lrCan = p => !!ieKeySrc(lrSk(p), run[p].name, run[p].testId).rel || ieSavedKey(lrSk(p), run[p].name, null).ready;
+    const lrBusy = p => FM_GRADING.has(run.fmId + ':' + p);
+    const lrFail = p => IE_KEY_FAIL.get(C.ieltsCanonTest(lrSk(p), run[p].name)) || '';
+    // Chỉ vẽ lại hàng Listening, Reading để không mất chỗ đang gõ đề Writing; chấm xong hết thì chuyển trang
+    const onGraded = () => {
+      const box = $('#fmLr');
+      if (!box) return;
+      if (!C.ieltsRTToGrade(ieltsState()).length) { route(); return; }
+      const f = C.ieltsFMFind(ieltsState(), run.fmId);
+      if (f && fm) Object.assign(fm, f);
+      box.innerHTML = lrAll();
+    };
+    const lrAll = () => run.phases.filter(p => p !== 'w').map(lrRow).join('');
     const w = run.w;
     const wDone = fm && fm.w1 && fm.w2;
     const types = t => C.IELTS_W_TASKS[t].types.map(o => `<option value="${o.id}" ${g['type' + t] === o.id ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
@@ -4312,8 +4368,9 @@
           ${wRef ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn sm primary" data-act="w-ai">${I('sparkles')}AI đọc đề trong sách</button>${iePdfToggleHtml('fmWsPdf', 'Xem đề Writing trong sách', wLib.wsPdf, 0, 480)}</div><p class="small muted" data-fm-wai style="margin:0"></p>` : ''}
           ${wBlock(1)}${wBlock(2)}
           <div class="row" style="margin-top:12px"><button class="btn primary" data-act="w-save">${I('sparkles')}Lưu và gửi AI chấm hai bài</button></div></div>`;
-    view.innerHTML = page(`${head('Chấm buổi thi thử', 'Buổi thi đã xong. Chấm từng phần dưới đây; xong hết thì mở trang kết quả.', 'IELTS · Thi thử')}
-      <div class="card">${run.phases.filter(p => p !== 'w').map(lrRow).join('')}${wDone ? wHtml : ''}</div>
+    left.filter(p => p !== 'w' && lrCan(p) && !lrFail(p)).forEach(p => fmAutoGrade(run, p, onGraded));
+    view.innerHTML = page(`${head('Chấm buổi thi thử', 'Buổi thi đã xong. ' + fmGradeHow(run.phases), 'IELTS · Thi thử')}
+      <div class="card"><div id="fmLr">${lrAll()}</div>${wDone ? wHtml : ''}</div>
       ${wDone ? '' : wHtml}
       <p class="small muted">${esc([...C.ieltsRTPhases(fm).filter(p => !run.phases.includes(p)).map(p => FM_RT_LABEL[p]), ...(fm && fm.s ? [] : ['Speaking'])].join(', ') || 'Các phần khác')} làm riêng ở trang Thi thử, hạn ${viDate(C.addDays(fm.day, 6)).slice(0, 5)}.</p>`);
     view.oninput = e => {
@@ -4348,19 +4405,21 @@
         });
         return;
       }
+      const again = e.target.closest('[data-fm-auto]');
+      if (again) {
+        const p = again.dataset.fmAuto;
+        IE_KEY_FAIL.delete(C.ieltsCanonTest(lrSk(p), run[p].name));
+        fmAutoGrade(run, p, onGraded, true);
+        $('#fmLr').innerHTML = lrAll();
+        return;
+      }
       const k = e.target.closest('[data-fm-key]');
       if (k) {
         const p = k.dataset.fmKey;
         const sk = p === 'l' ? 'listening' : 'reading';
         const a0 = ieltsState().active;
         if (a0 && !a0.fmId) { toast('Đang dở đề luyện "' + a0.name + '": làm xong hoặc bỏ đề đó trước.', 'bad'); return; }
-        const x = run[p];
-        const st0 = p === 'l' ? x.playAt : x.startAt;
-        S.ielts.active = {
-          skill: sk, name: x.name, startedAt: st0, answers: Object.assign({}, x.answers), section: C.ieltsSectionSpec(sk, null).section,
-          pdf: x.pdf, page: x.page, audio: p === 'l' ? x.audio.slice(0, 4) : ['', '', '', ''], libId: x.testId,
-          submittedAt: x.doneAt, seconds: Math.max(1, Math.round((x.doneAt - st0) / 1000)), fmId: run.fmId,
-        };
+        S.ielts.active = fmPartActive(run, p);
         save(true);
         location.hash = '#/ielts/lam/' + sk;
         return;
@@ -5618,6 +5677,85 @@
     };
   }
 
+  // 19/12: nộp Listening/Reading thì web tự đọc trang đáp án trong sách (AI, mỗi đề một lượt, lần sau dùng bản đã đọc) rồi chấm.
+  const IE_KEY_JOBS = new Map();   // mã đề → lượt đọc đang chạy, để hai chỗ cùng hỏi chỉ tốn một lượt AI
+  const IE_KEY_FAIL = new Map();   // mã đề → lý do chưa tự chấm được trong lần mở web này; có thì không tự đọc lại
+  function ieKeySrc(skill, name, libId) {
+    const lib = (libId && (ieltsState().library || {})[libId]) || ieltsLibByName(skill, name);
+    return { lib, rel: (lib && lib.keyPdf) || '', page: lib && Number(lib.keyPage) > 0 ? Number(lib.keyPage) : 1, id: C.ieltsCanonTest(skill, name) };
+  }
+  function ieReadKey(skill, name, libId) {
+    const src = ieKeySrc(skill, name, libId);
+    if (!src.rel) return Promise.reject(new Error('đề này chưa có file đáp án trong Thư viện'));
+    if (!IE_KEY_JOBS.has(src.id)) {
+      const job = api('/ielts/book-read', 'POST', { kind: 'key', cacheKey: src.id, pdf: src.rel, page: src.page, skill, testNum: src.lib.testNum || C.ieltsTestNumOf(name) || 1, printTest: src.lib.printTest || 0, name });
+      IE_KEY_JOBS.set(src.id, job);
+      const end = () => IE_KEY_JOBS.delete(src.id);
+      job.then(end, end);
+    }
+    return IE_KEY_JOBS.get(src.id);
+  }
+  // Bấm thử lại: mở lại hàng đợi AI đã dừng vì hết lượt (người học vừa đổi tài khoản) rồi mới đọc
+  const ieAiRetry = () => api('/ai/retry', 'POST').catch(() => {});
+  function ieSavedKey(skill, name, section) {
+    const t = ieltsState().tests[C.ieltsTestId(skill, name)];
+    return C.ieltsKeyPart(skill, section, t && t.key);
+  }
+  // Đáp án của bài đang chấm: đã nhớ từ lần trước thì dùng luôn, chưa có thì đọc từ sách. Dạng câu chỉ lấy bản đã đọc sẵn.
+  async function ieAutoKey(skill, name, libId, section) {
+    const cached = await api('/ielts/book-read?kind=types').catch(() => null);
+    const ty = cached && cached.cache && cached.cache[C.ieltsCanonTest(skill, name)];
+    const types = C.ieltsKeyPart(skill, section, ty && ty.types).key;
+    const own = ieSavedKey(skill, name, section);
+    if (own.ready) return Object.assign(own, { types, by: '' });
+    const r = await ieReadKey(skill, name, libId);
+    return Object.assign(C.ieltsKeyPart(skill, section, r.item && r.item.key), { types, by: 'ai' });
+  }
+  const ieKeyLack = k => 'mới đọc được ' + k.count + ' câu, còn thiếu câu ' + k.miss.slice(0, 8).join(', ') + (k.miss.length > 8 ? '…' : '');
+  // Ghi một lượt đã chấm (a: lượt làm bài như ielts.active; o: { key, types, bookBand, keyBy }). Dùng chung cho tự chấm và form đáp án.
+  function ieFinishGrade(a, o) {
+    const ie = ieltsState();
+    const skill = a.skill;
+    const spec = C.ieltsSectionSpec(skill, a.section);
+    const testId = C.ieltsTestId(skill, a.name);
+    const saved = ie.tests[testId] || null;
+    const other = ie.active && !(ie.active.skill === skill && ie.active.name === a.name) ? ie.active : null;
+    let t = Date.now();
+    while (ie.attempts.some(x => x.id === 'ie' + t.toString(36))) t++;
+    const r = C.ieltsRecordAttempt(ie, {
+      skill, name: a.name, answers: a.answers, key: o.key, types: o.types, section: a.section,
+      bookBand: o.bookBand === '' || o.bookBand === undefined ? null : o.bookBand, seconds: a.seconds, t, day: today(), keyBy: o.keyBy,
+    });
+    // Nếu chỉ làm 1 Part/Passage, gộp đáp án/dạng câu vừa nhập với các phần khác đã nhớ trước đó của cùng đề
+    if (spec.isPart && saved) {
+      r.ielts.tests[testId] = Object.assign({}, r.ielts.tests[testId], { key: Object.assign({}, saved.key || {}, o.key), types: Object.assign({}, saved.types || {}, o.types) });
+    }
+    r.ielts.active = other;   // chấm buổi thi thử không xóa đề luyện đang dở
+    S.ielts = r.ielts;
+    if (!spec.isPart && !a.fmId) fmHook(skill === 'listening' ? 'l' : 'r', r.attempt.id);
+    // Bước kế hoạch đếm theo Part/Passage (hạn mức tuần, chốt 19/12): làm trọn đề tính đủ số phần của đề
+    progress('ielts', spec.isPart ? 1 : C.ieltsAttemptSections(r.attempt).length || 1);
+    if (C.ieltsAttemptBand(r.attempt) !== null) progress(skill === 'reading' ? 'ielts_diag_r' : 'ielts_diag_l', 1);
+    save(true);
+    // Đợt 6a: bài của buổi thi thử gắn thẳng vào lần thi
+    if (a.fmId) fmAttach(a.fmId, skill === 'listening' ? 'l' : 'r', r.attempt.id);
+    return r.attempt;
+  }
+  function ieScoreText(a) {
+    const b = C.ieltsAttemptBand(a);
+    return a.raw + '/' + a.total + (b !== null ? ' · band ' + C.ieltsBandText(b) : '');
+  }
+  // Lỗi đã biết trong bản đáp án của quyển ("Lưu ý đáp án Test N Reading: ..." trong file ghi chú nguồn), hiện vào box
+  function ieKeyNotes(box, lib, skill, name) {
+    if (!box || !lib) return;
+    const show = () => {
+      const bk = ((IE_SCAN && IE_SCAN.books) || []).find(b => b.name === lib.book);
+      const notes = bk ? C.ieltsKeyNotes(bk.note, lib.testNum || C.ieltsTestNumOf(name), skill) : [];
+      if (document.body.contains(box) && notes.length) box.innerHTML = notes.map(x => `<div class="banner bad" style="margin-top:8px">${I('triangle-alert')}<span><b>Bản đáp án này có lỗi đã biết:</b> ${esc(x)}</span></div>`).join('');
+    };
+    if (IE_SCAN) show(); else ieltsScan().then(show, () => {});
+  }
+
   function ieltsRenderKey(skill) {
     const ie = ieltsState();
     const a = ie.active;
@@ -5674,16 +5812,7 @@
     paintInfo();
     // Đợt 7: đáp án AI đọc từ trang scan (cache theo khóa chuẩn của đề). Chỉ điền câu của phần đang chấm; người học soát lại.
     const keyAiInfo = $('[data-ie-keyai]');
-    // Lỗi đã biết trong bản đáp án của quyển ("Lưu ý đáp án Test N Reading: ..." trong file ghi chú nguồn)
-    if (keyRel && libItem) {
-      const showNotes = () => {
-        const bk = ((IE_SCAN && IE_SCAN.books) || []).find(b => b.name === libItem.book);
-        const notes = bk ? C.ieltsKeyNotes(bk.note, libItem.testNum || C.ieltsTestNumOf(a.name), skill) : [];
-        const box = $('[data-ie-keynote]');
-        if (box && notes.length) box.innerHTML = notes.map(x => `<div class="banner bad" style="margin-top:8px">${I('triangle-alert')}<span><b>Bản đáp án này có lỗi đã biết:</b> ${esc(x)}</span></div>`).join('');
-      };
-      if (IE_SCAN) showNotes(); else ieltsScan().then(showNotes, () => {});
-    }
+    if (keyRel) ieKeyNotes($('[data-ie-keynote]'), libItem, skill, a.name);
     const fillKey = (key, how) => {
       const part = {};
       Object.keys(key || {}).forEach(k => { const n = Number(k); if (n >= spec.from && n <= spec.to) part[n] = key[k]; });
@@ -5695,12 +5824,14 @@
       if (keyAiInfo) keyAiInfo.innerHTML = I('triangle-alert') + ' ' + esc(how) + (miss.length ? ' <b>Chưa có đáp án câu ' + miss.join(', ') + ': tra trang sách rồi gõ thêm.</b>' : '') + ' Mở trang đáp án, so từng câu (nhất là chính tả, chữ trong ngoặc, đáp án có dấu /) rồi mới bấm Chấm. Sai chỗ nào thì sửa thẳng trong ô.';
       return true;
     };
-    async function readKeyByAi(btn, fresh) {
+    async function readKeyByAi(btn) {
       if (!keyRel) return;
       btn.disabled = true;
       if (keyAiInfo) keyAiInfo.innerHTML = '<span class="spinner sm"></span> AI đang đọc trang đáp án (khoảng 20–40 giây)…';
       try {
-        const r = await api('/ielts/book-read', 'POST', { kind: 'key', cacheKey: keyCacheId, pdf: keyRel, page: keyPage, skill, testNum: libItem.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: libItem.printTest || 0, name: a.name, fresh: !!fresh });
+        await ieAiRetry();
+        const r = await ieReadKey(skill, a.name, a.libId);
+        if (!document.body.contains(ta)) return;
         if (!fillKey(r.item && r.item.key, 'AI đọc được ' + ((r.item && r.item.count) || 0) + '/40 câu' + (r.cached ? ' (đã đọc trước đây).' : '.'))) toast('AI không đọc được câu nào của phần này', 'bad');
       } catch (err) {
         if (keyAiInfo) keyAiInfo.textContent = 'AI chưa đọc được: ' + err.message + '. Bạn vẫn gõ đáp án theo trang PDF được.';
@@ -5743,7 +5874,29 @@
         if (it && document.body.contains(ta) && rangesEmpty()) fillTypes(it.types, 'Dạng câu AI đã đọc từ đề.');
       }).catch(() => {});
     }
-    if (keyRel && !ta.value.trim()) {
+    // Nộp xong là tự chấm: đáp án đủ câu thì ghi kết quả và mở trang điểm. Gõ tay vào ô trong lúc chờ thì thôi tự chấm.
+    let typed = false;
+    if (!a.fmId && !IE_KEY_FAIL.has(keyCacheId) && (keyRel || ieSavedKey(skill, a.name, a.section).ready)) {
+      const sub0 = a.submittedAt;
+      const box = keyAiInfo || info;
+      ta.addEventListener('input', () => { if (!typed && keyAiInfo) keyAiInfo.textContent = 'Bạn đang tự nhập đáp án. Xong thì bấm Chấm bài.'; typed = true; });
+      box.innerHTML = '<span class="spinner sm"></span> Web đang đọc trang đáp án trong sách rồi tự chấm (khoảng 20–40 giây, đề đã đọc rồi thì có ngay)…';
+      ieAutoKey(skill, a.name, a.libId, a.section).then(k => {
+        const cur = ieltsState().active;
+        if (typed || !document.body.contains(ta) || !cur || cur.submittedAt !== sub0 || cur.name !== a.name) return;
+        if (!k.ready) {
+          IE_KEY_FAIL.set(keyCacheId, ieKeyLack(k));
+          if (!fillKey(k.key, 'Web mới đọc được ' + k.count + ' câu nên chưa tự chấm.')) box.textContent = 'Chưa đọc được đáp án của phần này. Bạn gõ đáp án theo trang PDF nhé.';
+          return;
+        }
+        const att = ieFinishGrade(cur, { key: k.key, types: k.types, keyBy: k.by });
+        toast(sd.label + ': ' + ieScoreText(att), 'quest');
+        location.hash = '#/ielts/bai/' + encodeURIComponent(att.id);
+      }).catch(err => {
+        IE_KEY_FAIL.set(keyCacheId, err.message);
+        if (!typed && document.body.contains(box)) box.textContent = 'Web chưa tự đọc được đáp án: ' + err.message.replace(/\.+$/, '') + '. Bấm "AI đọc đáp án" để thử lại, hoặc gõ theo trang PDF.';
+      });
+    } else if (keyRel && !ta.value.trim()) {
       api('/ielts/book-read?kind=key').then(r => {
         const it = r && r.cache && r.cache[keyCacheId];
         if (it && !ta.value.trim() && document.body.contains(ta)) fillKey(it.key, 'Đáp án AI đã đọc từ bản scan.');
@@ -5794,25 +5947,9 @@
       const bb = bbInp ? bbInp.value : '';
       if (bb !== '' && !C.ieltsIsBand(bb)) { toast('Band trong sách phải từ 0 đến 9, bước 0.5.', 'bad'); return; }
       const newTypes = C.ieltsTypesFromRanges(ranges, skill);
-      const r = C.ieltsRecordAttempt(ieltsState(), {
-        skill, name: a.name, answers: a.answers, key: p.key, types: newTypes, section: a.section,
-        bookBand: bb === '' ? null : bb, seconds: a.seconds, t: Date.now(), day: today(),
-      });
-      // Nếu chỉ làm 1 Part/Passage, gộp đáp án/dạng câu vừa nhập với các phần khác đã nhớ trước đó của cùng đề
-      if (spec.isPart && saved) {
-        const mergedKey = Object.assign({}, saved.key || {}, p.key);
-        const mergedTypes = Object.assign({}, saved.types || {}, newTypes);
-        r.ielts.tests[testId] = Object.assign({}, r.ielts.tests[testId], { key: mergedKey, types: mergedTypes });
-      }
-      S.ielts = r.ielts;
-      if (!spec.isPart && !a.fmId) fmHook(skill === 'listening' ? 'l' : 'r', r.attempt.id);
-      // Bước kế hoạch đếm theo Part/Passage (hạn mức tuần, chốt 19/12): làm trọn đề tính đủ số phần của đề
-      progress('ielts', spec.isPart ? 1 : C.ieltsAttemptSections(r.attempt).length || 1);
-      if (C.ieltsAttemptBand(r.attempt) !== null) progress(skill === 'reading' ? 'ielts_diag_r' : 'ielts_diag_l', 1);
-      save(true);
-      // Đợt 6a: bài của buổi thi thử gắn thẳng vào lần thi rồi về bước chấm các phần còn lại
-      if (a.fmId) { fmAttach(a.fmId, skill === 'listening' ? 'l' : 'r', r.attempt.id); location.hash = '#/ielts/thi-thu/cham'; return; }
-      location.hash = '#/ielts/bai/' + encodeURIComponent(r.attempt.id);
+      const att = ieFinishGrade(a, { key: p.key, types: newTypes, bookBand: bb });
+      // Bài của buổi thi thử thì về bước chấm các phần còn lại
+      location.hash = a.fmId ? '#/ielts/thi-thu/cham' : '#/ielts/bai/' + encodeURIComponent(att.id);
     };
   }
 
@@ -5826,6 +5963,10 @@
     const sd = C.IELTS_SKILLS[a.skill];
     const est = a.band;
     const attLib = ieltsLibByName(a.skill, a.name);
+    const inMock = ie.fullMocks.find(m => m.l === a.id || m.r === a.id) || null;
+    const keyPdf = attLib && attLib.keyPdf ? attLib.keyPdf : '';
+    const needCheck = a.keyBy === 'ai' && !a.keyOk;
+    const attTypes = Object.keys(a.types || {}).length;
     const bandHtml = a.total < sd.questions
       ? `<div class="v">—</div><div class="s">Chưa đủ ${sd.questions} câu đáp án (luyện từng phần) nên chưa quy đổi band</div>`
       : a.bookBand !== null && a.bookBand !== undefined
@@ -5848,6 +5989,12 @@
         <div class="card stat-mini"><div class="k">${I('gauge')}Band</div>${bandHtml}</div>
         <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - sd.minutes * 60) * 1000) + ' so với ' + sd.minutes + ' phút' : (a.total < sd.questions ? 'luyện theo phần' : 'trong ' + sd.minutes + ' phút')}</div></div>
       </div>
+      ${needCheck ? `<div class="card card-pad" style="margin-top:12px"><b>${I('sparkles')}Đáp án do AI đọc từ trang sách, bạn soát lại giúp</b>
+        <p class="small muted">${(a.wrong || []).length ? 'Nhìn cột "Đáp án" của các câu sai bên dưới rồi so với trang sách. AI đọc nhầm câu nào thì câu đó có thể bị chấm sai oan; sửa rồi web chấm lại.' : 'So nhanh với trang sách rồi bấm xác nhận.'}</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="key-ok">${I('check')}Đã soát, đúng hết</button><button type="button" class="btn sm" data-act="key-edit">${I('pen-line')}Sửa đáp án, chấm lại</button>${iePdfToggleHtml('ieAttKey', 'Trang đáp án', keyPdf, attLib ? attLib.keyPage || 1 : 1, 520)}</div></div>` : ''}
+      <div data-ie-keynote></div>
+      ${!typeStats.length && !attTypes && attLib && attLib.pdf ? `<div class="section-title">${I('list-checks')}Theo dạng câu</div>
+      <div class="card card-pad"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="small muted" data-ie-typesai style="flex:1;min-width:220px">Bài này chưa ghi dạng câu nên web chưa biết bạn yếu dạng nào. AI đọc từ đề mất khoảng 20–60 giây, tốn một lượt AI.</span><button type="button" class="btn sm" data-act="att-types">${I('sparkles')}AI đọc dạng câu</button></div></div>` : ''}
       ${typeStats.length ? `<div class="section-title">${I('list-checks')}Theo dạng câu</div>
       <div class="card">${typeStats.map(x => `<div class="list-row"><div class="title"><b>${esc(x.label)}</b> <span class="muted small">· đúng ${x.right}/${x.total}</span></div>${x.right < x.total ? `<a class="btn sm ghost" href="#/ielts/chien-thuat/${encodeURIComponent(ieltsStrategyIdFor(a.skill, x.type))}">${I('book-open')}Chiến thuật, luyện thêm</a>` : `<span class="badge soft">đúng hết</span>`}</div>`).join('')}</div>` : ''}
       <div class="section-title">${I('circle-x')}Câu sai (${(a.wrong || []).length})</div>
@@ -5855,12 +6002,63 @@
       ${attLib && (attLib.pdf || attLib.transcriptPdf) && (a.wrong || []).length ? `<div class="card card-pad" style="margin-bottom:10px"><p class="small muted" style="margin-top:0">${a.skill === 'listening' ? 'Mở transcript, tìm câu chứa đáp án của từng câu sai rồi chọn nguyên nhân: nghe sót, không nhận ra paraphrase hay không biết từ.' : 'Mở lại bài đọc, tìm câu chứa đáp án của từng câu sai rồi chọn nguyên nhân.'}</p>
         <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start">${a.skill === 'listening' ? iePdfToggleHtml('ieAttTs', 'Transcript', attLib.transcriptPdf, attLib.transcriptPage || 0, 560) : ''}${iePdfToggleHtml('ieAttPdf', 'Đề trong sách', attLib.pdf, attLib.page, 560)}</div></div>` : ''}
       <div class="card">${wrongRows || '<div class="empty small">Không sai câu nào.</div>'}</div>
+      <details class="card card-pad" id="ieRekey" style="margin-top:12px"><summary><b>Sửa đáp án rồi chấm lại</b> <span class="small muted">(AI đọc nhầm hoặc gõ nhầm đáp án)</span></summary>
+        <form class="form" id="ieRekeyForm" style="margin-top:10px"><label><span>Đáp án trong sách <small>mỗi dòng một câu; dấu / ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc</small></span>
+          <textarea class="input" name="key" rows="12" spellcheck="false">${esc(C.ieltsKeyText(C.ieltsAttemptKey(ie, a.id)))}</textarea></label>
+          ${a.total < sd.questions ? '' : `<label><span>Band theo bảng quy đổi trong sách <small>không bắt buộc, ví dụ 6.5</small></span><input class="input" name="bookBand" type="number" min="0" max="9" step="0.5" style="max-width:120px" value="${a.bookBand !== null && a.bookBand !== undefined ? a.bookBand : ''}"></label>`}
+          <div class="row"><button class="btn primary" type="submit">${I('check')}Chấm lại</button></div></form></details>
       ${ieltsQuickAddHtml(a.name)}
       <p class="small muted">${esc(ieltsBandNote)}</p>
-      <div class="row"><a class="btn primary" href="#/ielts">${I('chevron-left')}Về IELTS</a><a class="btn" href="#/ielts/lam/${a.skill}">${I('play')}Làm đề ${sd.label} khác</a>${C.ieltsReviewList(ie, today()).length ? `<a class="btn" href="#/ielts/on">${I('rotate-ccw')}Ôn câu sai</a>` : ''}</div>`);
+      <div class="row">${inMock ? `<a class="btn primary" href="#/ielts/thi-thu">${I('trophy')}Về Thi thử</a>` : ''}<a class="btn ${inMock ? 'ghost' : 'primary'}" href="#/ielts">${I('chevron-left')}Về IELTS</a><a class="btn" href="#/ielts/lam/${a.skill}">${I('play')}Làm đề ${sd.label} khác</a>${C.ieltsReviewList(ie, today()).length ? `<a class="btn" href="#/ielts/on">${I('rotate-ccw')}Ôn câu sai</a>` : ''}</div>`);
     bindIeltsQuickAdd();
+    if (needCheck) ieKeyNotes($('[data-ie-keynote]'), attLib, a.skill, a.name);
+    const redraw = () => { const y = window.scrollY; animateNext = false; viewIeltsAttempt(id); window.scrollTo(0, y); };
+    $('#ieRekeyForm').onsubmit = e => {
+      e.preventDefault();
+      const f = e.target.elements;
+      const k = C.ieltsParseKey(f.key.value);
+      const part = C.ieltsKeyPart(a.skill, a.section, k.key);
+      if (!part.ready && !confirm('Còn thiếu đáp án câu ' + part.miss.slice(0, 8).join(', ') + (part.miss.length > 8 ? '…' : '') + '. Web bỏ các câu này ra khỏi điểm. Vẫn chấm lại?')) return;
+      if (!part.count) { toast('Chưa đọc được đáp án nào. Mỗi dòng ghi số câu rồi đáp án, ví dụ "1 A".', 'bad'); return; }
+      const bb = f.bookBand ? f.bookBand.value : '';
+      if (bb !== '' && !C.ieltsIsBand(bb)) { toast('Band trong sách phải từ 0 đến 9, bước 0.5.', 'bad'); return; }
+      const r = C.ieltsRegrade(ieltsState(), a.id, { key: part.key, bookBand: f.bookBand ? bb : undefined, ok: true });
+      S.ielts = r.ielts;
+      save(true);
+      toast('Đã chấm lại: ' + ieScoreText(r.attempt), 'ok');
+      animateNext = false;
+      viewIeltsAttempt(id);
+      window.scrollTo(0, 0);
+    };
     view.onclick = e => {
       if (iePdfToggleClick(e)) return;
+      if (e.target.closest('[data-act="key-ok"]')) {
+        S.ielts = C.ieltsRegrade(ieltsState(), a.id, { ok: true }).ielts;
+        save(true);
+        redraw();
+        return;
+      }
+      if (e.target.closest('[data-act="key-edit"]')) {
+        const d = $('#ieRekey');
+        d.open = true;
+        d.scrollIntoView({ block: 'start' });
+        return;
+      }
+      const tb = e.target.closest('[data-act="att-types"]');
+      if (tb) {
+        const msg = $('[data-ie-typesai]');
+        tb.disabled = true;
+        msg.innerHTML = '<span class="spinner sm"></span> AI đang đọc tiêu đề "Questions …" trong đề (khoảng 20–60 giây)…';
+        const pg = C.ieltsTypesPages(attLib, a.skill);
+        ieAiRetry().then(() => api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: C.ieltsCanonTest(a.skill, a.name), pdf: attLib.pdf, page: pg.page, pageTo: pg.pageTo, skill: a.skill, testNum: attLib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: attLib.printTest || 0, name: a.name })).then(r => {
+          const types = C.ieltsKeyPart(a.skill, a.section, r.item && r.item.types).key;
+          if (!Object.keys(types).length) throw new Error('không thấy dạng câu nào của phần này');
+          S.ielts = C.ieltsRegrade(ieltsState(), a.id, { types }).ielts;
+          save(true);
+          if (document.body.contains(tb)) redraw();
+        }).catch(err => { tb.disabled = false; msg.textContent = 'AI chưa đọc được dạng câu: ' + err.message + '.'; });
+        return;
+      }
       const b = e.target.closest('[data-cause]');
       if (!b) return;
       S.ielts = C.ieltsSetCause(S.ielts, a.id, Number(b.dataset.n), b.dataset.cause);

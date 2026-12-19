@@ -309,4 +309,66 @@ t('bỏ đi giữa chừng để hết giờ tự nộp: phần trống không t
   assert.strictEqual(C.ieltsRTTrim(C.ieltsRTAdvance(started().fmRun, T0 + 300 * MIN).run).run, null);
 });
 
+// 19/12: tự chấm khi nộp, soát và sửa đáp án AI đọc
+const fullKey = () => { const k = {}; for (let n = 1; n <= 40; n++) k[n] = 'x' + n; return k; };
+
+t('ieltsKeyPart: lấy đúng câu của cả đề hoặc một Part, báo câu thiếu', () => {
+  const k = fullKey();
+  assert.ok(C.ieltsKeyPart('listening', null, k).ready);
+  const p2 = C.ieltsKeyPart('listening', 1, k);
+  assert.ok(p2.ready);
+  assert.deepStrictEqual(Object.keys(p2.key).map(Number), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  delete k[14]; k[20] = ' ';
+  const lack = C.ieltsKeyPart('listening', 1, k);
+  assert.ok(!lack.ready);
+  assert.deepStrictEqual(lack.miss, [14, 20]);
+  assert.strictEqual(C.ieltsKeyPart('reading', null, null).count, 0);
+});
+
+t('hai câu "in either order" cùng ghi B/D: mỗi chữ tính một lần; B/D của câu lẻ vẫn là hai đáp án đều đúng', () => {
+  const raw = (a, key) => C.ieltsGrade('listening', a, key, {}).raw;
+  const key = { 28: 'A', 29: 'B/D', 30: 'B/D' };
+  assert.strictEqual(raw({ 28: 'C', 29: 'D', 30: 'B' }, key), 2);
+  assert.strictEqual(raw({ 28: 'A', 29: 'B', 30: 'b' }, key), 2, 'ghi B hai lần chỉ được một câu');
+  assert.strictEqual(raw({ 29: 'B', 30: 'A' }, key), 1);
+  assert.strictEqual(raw({ 21: 'E', 22: 'A', 23: 'C' }, { 21: 'A/C/E', 22: 'A/C/E', 23: 'A/C/E' }), 3);
+  assert.strictEqual(raw({ 5: 'ten', 6: 'ten' }, { 5: '10/ten', 6: '10/ten' }), 2, 'đáp án chữ thì không đụng tới');
+  assert.strictEqual(raw({ 5: 'B', 9: 'B' }, { 5: 'B/D', 9: 'B/D' }), 2, 'không liền nhau thì là hai câu riêng');
+});
+
+t('chấm lại sau khi sửa đáp án AI đọc nhầm: điểm, câu sai, hộp ôn cập nhật; giữ nguyên nhân câu vẫn sai', () => {
+  const ans = {}; for (let n = 1; n <= 40; n++) ans[n] = n <= 28 ? 'x' + n : 'sai';
+  ans[5] = 'ten';
+  const r = C.ieltsRecordAttempt(C.normalizeIelts({}), { skill: 'listening', name: 'Cambridge 15 Test 1', answers: ans, key: Object.assign(fullKey(), { 5: 'tan' }), keyBy: 'ai', t: T0, day: '2027-03-07' });
+  const id = r.attempt.id;
+  assert.strictEqual(r.attempt.keyBy, 'ai');
+  assert.strictEqual(r.attempt.raw, 27);
+  let st = C.ieltsSetCause(r.ielts, id, 30, 'spelling');
+  st = C.ieltsReviewRecord(st, id + '#5', false, '2027-03-07');
+  st = C.ieltsReviewRecord(st, id + '#30', false, '2027-03-07');
+  assert.strictEqual(C.ieltsAttemptKey(st, id)[5], 'tan');
+  const g = C.ieltsRegrade(st, id, { key: Object.assign(C.ieltsAttemptKey(st, id), { 5: '10/ten' }), ok: true });
+  assert.strictEqual(g.attempt.raw, 28);
+  assert.ok(g.attempt.keyOk);
+  assert.ok(!g.attempt.wrong.some(w => w.n === 5));
+  assert.strictEqual(g.attempt.wrong.find(w => w.n === 30).cause, 'spelling');
+  assert.deepStrictEqual(Object.keys(g.ielts.review), [id + '#30'], 'câu 5 thành đúng thì rời hộp ôn');
+  assert.strictEqual(g.ielts.tests[r.attempt.testId].key[5], '10/ten', 'lần sau dùng đáp án đã sửa');
+  assert.strictEqual(g.ielts.attempts.length, 1);
+  assert.strictEqual(st.attempts[0].raw, 27, 'không sửa bản cũ');
+  // Thêm dạng câu sau: điểm giữ nguyên, có thống kê theo dạng
+  const types = {}; for (let n = 21; n <= 30; n++) types[n] = 'mcq';
+  const h = C.ieltsRegrade(g.ielts, id, { types });
+  assert.strictEqual(h.attempt.raw, 28);
+  assert.deepStrictEqual(C.ieltsAttemptTypeStats(h.ielts, h.attempt).map(x => [x.type, x.right, x.total]), [['mcq', 8, 10]]);
+  assert.strictEqual(C.ieltsRegrade(st, 'khong-co', {}).attempt, null);
+  // Bài một Part: chấm lại không đụng đáp án các Part khác của đề
+  const p = C.ieltsRecordAttempt(h.ielts, { skill: 'listening', name: 'Cambridge 15 Test 1', section: 0, answers: { 1: 'x1' }, key: C.ieltsKeyPart('listening', 0, fullKey()).key, t: T0 + 9, day: '2027-03-08' });
+  p.ielts.tests[p.attempt.testId].key = fullKey();
+  const q = C.ieltsRegrade(p.ielts, p.attempt.id, { key: Object.assign(C.ieltsAttemptKey(p.ielts, p.attempt.id), { 2: 'hai' }) });
+  assert.strictEqual(q.attempt.total, 10);
+  assert.strictEqual(q.ielts.tests[p.attempt.testId].key[2], 'hai');
+  assert.strictEqual(q.ielts.tests[p.attempt.testId].key[40], 'x40');
+});
+
 console.log(pass + ' test thi thử như thật đạt');

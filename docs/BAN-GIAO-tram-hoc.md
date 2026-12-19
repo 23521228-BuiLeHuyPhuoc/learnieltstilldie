@@ -3246,3 +3246,21 @@ Người dùng làm xong 40 câu Listening mà chưa nộp được (nút khóa 
 **Đã thử** trên bản sao dữ liệu thật (cổng 8809): dừng ở Reading trống rồi chấm Listening, thi riêng Listening, Reading, Writing, nộp Listening sớm, bỏ đi 5 giờ để hết giờ, khổ 375 px. Chưa thử AI đọc đề và chấm Writing (server thử không gọi AI); phần đó không đổi.
 
 Chỉ sửa `js/`, bấm F5 là có, không cần khởi động lại 8777.
+
+## Tự chấm khi nộp Listening, Reading (2026-12-19 đêm)
+
+Người dùng nộp Listening xong mà không thấy điểm, vì web còn chờ họ tự chép đáp án trong sách. Giờ nộp là có điểm:
+
+- **Tự đọc, tự chấm:** web gọi `POST /api/ielts/book-read` (kind `key`) cho trang đáp án của đề rồi chấm. Mỗi đề tốn một lượt AI, lần sau dùng bản đã lưu ở `data/user/ielts-book-keys.json`. Đề đã chấm trước đây thì dùng đáp án đã nhớ, không gọi AI. Áp dụng cho buổi thi thử (`fmAutoGrade` ở trang chấm) và đề làm lẻ, cả đề hoặc một Part (`ieltsRenderKey`).
+- **Chỉ chấm khi đủ đáp án** của mọi câu trong phần đó (`ieltsKeyPart`). Thiếu câu, hết lượt AI hoặc đề không có file đáp án thì hiện lý do và form nhập tay như cũ. Đang chờ mà gõ vào ô đáp án thì web thôi tự chấm.
+- **Soát lại:** lượt chấm bằng đáp án AI đọc có `keyBy: 'ai'`, trang điểm nhắc so với trang sách. Mọi lượt đều có mục "Sửa đáp án rồi chấm lại" (`ieltsRegrade`): giữ nguyên nhân của câu vẫn sai, câu thành đúng thì rời hộp ôn, đáp án đã sửa được nhớ cho lần sau.
+- **Hai câu "in either order"** cùng ghi B/D: mỗi chữ tính một lần, ghi B cả hai câu chỉ được một điểm (sửa trong `ieltsGrade`).
+- **Thi cả buổi:** nộp Listening xong web báo điểm hiện ở đâu và đọc sẵn đáp án trong lúc làm Reading.
+- **Dạng câu:** trang điểm có nút "AI đọc dạng câu" khi bài chưa ghi dạng; điểm giữ nguyên, chỉ thêm thống kê.
+- `server/ai.js`: không thấy `agy` thì việc người học đang chờ báo lỗi ngay. Trước đây từ lần thứ hai trở đi nó nằm chờ mãi.
+
+**Đã thử** trên bản sao dữ liệu thật (cổng 8809) với đáp án có sẵn trong bộ nhớ: thi thử một phần và nhiều phần, đề lẻ, một Part, đáp án thiếu câu, AI hỏng, tự gõ lúc đang chờ, sửa đáp án rồi chấm lại, khổ điện thoại 375 px.
+
+**Chưa thử được:** AI đọc trang đáp án thật. Gọi thử một lượt lúc 22:50 thì Antigravity báo hết lượt.
+
+Phần giao diện chỉ cần F5. Riêng sửa trong `server/ai.js` có sau lần khởi động lại 8777 kế tiếp.
