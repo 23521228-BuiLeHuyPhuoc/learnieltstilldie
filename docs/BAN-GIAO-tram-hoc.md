@@ -3126,3 +3126,24 @@ Codex tải thêm sách luyện, audio và vài file bổ sung vào `data/user/i
   - Kích hoạt khi transcript đứng yên quá `-IdleMinutes` phút, hoặc có file `data/user/lam-tiep/XONG`, và người dùng không đụng máy 10 phút.
   - Khi đó script tắt Claude rồi cho máy ngủ.
   - Muốn hủy thì tạo file `data/user/lam-tiep/STOP-CANH`. Log ở `data/user/lam-tiep/canh-tat-may.log`.
+
+## Đề Writing/Speaking lấy trong sách trước, từ vựng không còn bị gác (2026-12-19 tối)
+
+Người dùng hỏi sao bấm bước Writing trong kế hoạch lại phải chờ AI soạn đề, và sao sổ có cả nghìn từ mà mở ra thấy rất ít.
+
+**Đề W/S trong sách trước** (`b3c0340`):
+- Bước kế hoạch (bài đầu vào, bài hằng ngày, lộ trình sau thi thử, nút luyện ở trang bài học) trước đây gắn cứng `nguon=ai`. Giờ dùng `C.ieltsWSPlanHref(kind, unit, { de, type })`, ra `…&nguon=sach&de=tiep` hoặc `de=dau-vao`.
+- Trang đề trong sách (`ieltsWritingBookForm` / `ieltsSpeakingBookForm`) thấy `de=` thì tự mở đề:
+  - `dau-vao` qua `C.ieltsBookWSPick`: quyển Cambridge luyện mới nhất, tức 14 Test 1, giống bài đầu vào L/R;
+  - `tiep`: đề kế tiếp như cũ (Cambridge 10 lên, rồi Trainer, Official Guide; Writing có lọc theo dạng bài).
+- Hết đề phù hợp thì báo và chuyển sang `nguon=ai`.
+- Nháp Writing do AI soạn mà chưa bấm tính giờ, chưa viết chữ nào (`ieltsWDraftDisposable`) thì nhường cho đề sách.
+- Trang Speaking ghi tên sách ở dòng đầu (`bookName`).
+- AI đọc mỗi đề trong sách một lần (20–90 giây) rồi lưu ở `data/user/ielts-book-ws.json`. Đã chép sẵn 3 đề đọc trên bản thử vào file này ở dữ liệu thật: Cambridge 10 Test 1, Official Guide Test 1, Cambridge 14 Test 1.
+
+**Từ vựng** (`5cf109b`):
+- Đợt tập trung Endava (`motorola-plan.json`, `focus.vocabTech`, 17–21/12) làm bước ôn của kế hoạch chỉ đếm từ Phỏng vấn IT. Trang Từ vựng khu IELTS vì thế chỉ giao "ôn 36 từ", trong khi 1.258 từ phổ thông đến hạn.
+- Giờ bước `review` (kind `vocab`, khu IELTS) đếm từ không phải IT. Từ IT có bước riêng `review-it` (kind `vocab_it`, nhóm job, khu Sự nghiệp).
+- Ôn trong bộ IT (`vocabScope` tech) thì `progress(vocabProgressKind())` cộng vào bước IT, còn lại cộng vào bước chung.
+- `viewGame` mở link không ghi `scope` thì theo khu đang mở: khu IELTS dùng `all`, khu Sự nghiệp dùng `tech`. Trước đây phạm vi lưu từ lần ôn IT làm Lật thẻ ở khu IELTS vẫn chỉ ra từ IT.
+

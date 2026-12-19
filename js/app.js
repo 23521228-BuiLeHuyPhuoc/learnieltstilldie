@@ -4792,7 +4792,7 @@
         }
       }
       if (location.hash !== myHash) return;
-      const base = { part, source: 'book', bookRef: ref, cue: null };
+      const base = { part, source: 'book', bookRef: ref, bookName: x.name || '', cue: null };
       if (part === 1) return ieltsSpeakingSession(Object.assign(base, { topic: item.s1.topic || x.name, questions: item.s1.questions.slice(0, 6) }));
       if (part === 2) return ieltsSpeakingSession(Object.assign(base, { topic: item.s2.title, cue: item.s2, questions: [item.s2.title] }));
       return ieltsSpeakingSession(Object.assign(base, { topic: (item.s3.topics || [])[0] || item.s2.title, questions: item.s3.questions.slice(0, 6) }));
@@ -4832,7 +4832,7 @@
   function ieltsSpeakingSession(o) {
     const blocks = Array.isArray(o.blocks) && o.blocks.length
       ? o.blocks
-      : [{ part: o.part, source: o.source, topic: o.topic, cue: o.cue || null, questions: o.questions, setId: o.setId || null, bookRef: o.bookRef || '' }];
+      : [{ part: o.part, source: o.source, topic: o.topic, cue: o.cue || null, questions: o.questions, setId: o.setId || null, bookRef: o.bookRef || '', bookName: o.bookName || '' }];
     const multi = blocks.length > 1;
     const kind = multi && C.IELTS_S_SESSIONS[o.kind] ? o.kind : null;
     const answers = [];
@@ -4848,7 +4848,7 @@
       const part = b.part;
       const title = kind ? C.IELTS_S_SESSIONS[kind].label + ' · ' + label(b) : esc(label(b) + (b.topic ? ' · ' + b.topic : ''));
       const desc = part === 2 ? (kind === 'mock' ? 'Như phòng thi: 1 phút ghi chú, hết phút máy tự ghi âm; nói tối đa 2 phút rồi tự dừng (nên nói ít nhất 1 phút 30).' : 'Đọc cue card, ghi chú 1 phút, rồi nói tới khi hết 2 phút (ít nhất 1 phút 30).') : 'Nghe câu hỏi rồi trả lời như với giám khảo. ' + (part === 1 ? 'Mỗi câu 2–4 câu nói, có lý do hoặc ví dụ.' : 'Mỗi câu nêu quan điểm, giải thích, ví dụ.');
-      return head(title, desc, 'IELTS Speaking' + (multi ? ' · phần ' + (bi + 1) + '/' + blocks.length : ''));
+      return head(title, desc, 'IELTS Speaking' + (b.bookName ? ' · ' + esc(b.bookName) : '') + (multi ? ' · phần ' + (bi + 1) + '/' + blocks.length : ''));
     }
     function transcribe(a) {
       a.status = 'cho';
@@ -10358,7 +10358,9 @@
   }
   function viewGame(name) {
     // ?scope=tech|all (bước "Ôn N từ IT đến hạn" của kế hoạch): đổi phạm vi ôn trước khi mở game
-    const qScope = routeQuery().get('scope');
+    // 19/12: link không ghi scope (bước "Ôn N từ đến hạn" của khu IELTS) thì theo khu đang mở; trước đây giữ phạm vi lưu
+    // từ lần ôn IT ở khu Sự nghiệp nên Lật thẻ ở khu IELTS vẫn chỉ ra từ IT.
+    const qScope = routeQuery().get('scope') || (SPACE === 'career' ? 'tech' : 'all');
     if (qScope && C.normVocabScope(qScope) === qScope && currentVocabScope() !== qScope) {
       S.vocabScope = qScope;
       save();
