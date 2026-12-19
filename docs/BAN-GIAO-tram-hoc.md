@@ -3030,4 +3030,6 @@ Commit: `6bd4d27`, `c1c6c94`, `3940be7` và các commit sau.
 - Chưa chạy trọn một buổi thi thử với audio phát thật trên trình duyệt.
 - Cần người học quyết:
   - Liều lượng "1 đề mỗi ngày" hay "3 Passage mỗi tuần".
-  - Có cho Cambridge 15–17 vào kho luyện, chỉ giữ 18–21 cho thi thử, không (`docs/danh-sach-de-luyen-rws.md`).
+  - ~~Có cho Cambridge 15–17 vào kho luyện, chỉ giữ 18–21 cho thi thử, không.~~ **Đã chốt 19/12: giữ nguyên.**
+    - Cam 10–14, Official Guide và Trainer 2 để luyện. Cam 15–21 (28 đề) để thi thử.
+    - Lý do: kế hoạch cần 20 buổi thi thử tới 30/09/2027 (6 buổi mỗi tháng một lần + 14 buổi mỗi tuần một lần), thêm khoảng 6–8 buổi tới ngày thi thật. 28 đề vừa đủ, không dư.
