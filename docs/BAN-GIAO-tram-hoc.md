@@ -3059,3 +3059,67 @@ Người dùng giao Claude tự quyết nhịp Listening/Reading cho năm 2027.
 - Từ 01/01/2027, trang `#/ielts/lam/<kỹ năng>` hiện dòng hạn mức tuần dưới "Luyện Part/Passage tiếp theo".
 
 **Kiểm tra:** test ở `tests/ielts-kho-de.test.js`. Thử trên cổng 8808 bằng bản sao dữ liệu, giả ngày 05/01/2027: bước kế hoạch ra "IELTS Listening: làm … Part trong sách", kèm phần tiếp theo và hạn mức tuần.
+
+## Đưa tài liệu Codex tải 19/12 vào web (2026-12-19 trưa)
+Codex tải thêm sách luyện, audio và vài file bổ sung vào `data/user/ielts`. Mọi cấu hình nằm trong `data/user/ielts/Sach hoc IELTS va C1/de.json` (gitignore). Bản trước khi sửa lưu ở scratchpad phiên này.
+
+**Đề vào kho luyện (không đụng Cambridge 15–21 để dành thi thử):**
+- IELTS Trainer 2, Listening Practice Test 3–6:
+  - Trang đề 105/124/143/162, mỗi Part một trang riêng.
+  - Track 18–33 trong `Tai lieu bo sung/IELTS Trainer 2 Academic - Audio`.
+  - Đáp án trang 211/216/222/227.
+- Collins Listening for IELTS (ấn bản 1, 2011), đề thực hành Unit 12:
+  - Audio đúng ấn bản. Mỗi Section ghép từ track CD2 (33+34, 35+36, 37+38, 39) bằng ffmpeg chép luồng, không mã hóa lại, để vào thư mục `Practice test - ghep theo Section`.
+  - Đáp án trang 144, audioscript từ trang 131.
+- Official Guide Test 6 Reading:
+  - File sách thiếu trang in 255–258. Passage 2 giờ mở bản dàn trang lại `Tai lieu bo sung/Bo sung 19-12/Official Guide - Test 6 Reading Passage 2 - Australias Lost Giants.pdf`.
+  - Đáp án vẫn theo trang 390 của sách.
+  - Đề này không có nút "Cả đề" vì hai file khác nhau.
+- Kho luyện bây giờ có 132 Part Listening và 96 Passage Reading. Tuần 04/01/2027 (tuần tập trung Listening) ra hạn mức 6 Part Listening và 3 Passage Reading.
+
+**Bài hướng dẫn trong sách (bài chiến thuật L/R, bài học W/S, trang Phát âm):**
+- Collins Listening for IELTS: 11 unit, 29 dòng. Audio CD1, CD2.
+- Complete IELTS Bands 6.5–7.5: 8 unit, 54 dòng.
+  - Có audio Student Book CD1, CD2.
+  - Bản trên máy không có đáp án, nên đề thực hành cuối sách không đưa vào kho.
+- Mindset for IELTS Level 3: 8 unit, 49 dòng.
+  - Gắn theo khung "In this unit you will learn how to" ở trang đầu mỗi phần (trang PDF = trang in + 2).
+  - Audio nằm rải ở ba thư mục `Mindset 3 - ...`, tên file hai kiểu (`MindsetIELTS_L3_07`, `track-09`). Web hiện chung là "Track 07".
+- English Pronunciation in Use Advanced: 19 dòng, gắn vào các nhóm của trang `#/ielts/phat-am`:
+  - âm cuối, -s, -ed: unit 8, 9, 26, 29, E2;
+  - trọng âm: unit 10–14, 16, 23, E3;
+  - cặp âm: E1 và unit 5.
+  - Mã track in trong sách (A26…) trùng tên file CD-A…CD-E. Mỗi dòng chọn sẵn track đầu unit, đọc từ ảnh trang.
+- Trang bài chiến thuật nhóm các dòng theo sách, mỗi sách một mục gập lại, mở sẵn sách đầu. Complete và Mindset cùng trình độ, Tủ sách ghi "chọn một cuốn".
+
+**Định dạng `de.json` mới (`C.ieltsManifestTests`, có test trong `tests/ielts-kho-de.test.js`):**
+- `tests[].secPdfs`: mảng theo từng phần; phần nào có file riêng thì mở file đó.
+  - Bắt buộc có `secPages`. Trang mặc định là 1.
+  - Phần này không tính vào trang AI đọc dạng câu (`ieltsTypesPages`).
+- `guide[].audioDir`: thư mục hoặc mảng thư mục; chỉ lấy file nằm ngay trong đó, xếp theo số track.
+- `guide[].track`: track chọn sẵn, ví dụ `"A26"` hoặc `"Track 07"`. Không khớp file nào thì báo lỗi.
+- Mã `p-<nhóm>` gắn vào nhóm của trang Phát âm, ví dụ `p-cuoi`, `p-nhan`.
+- `C.ieltsTrackLabel` đổi tên file thành nhãn track.
+
+**Tủ sách và ghi chú:**
+- Tủ sách ghi rõ:
+  - bài mẫu Writing Cam 20 của Mike Wattie và bài nói mẫu IELTSMaterial chỉ để tham khảo;
+  - giải thích Cam 20 Test 3 Passage 3 chỉ mở sau khi đã thi thử đề đó;
+  - thư mục Cambridge 1–9 không vào kế hoạch.
+- Ghi chú nguồn Cam 20 ghi câu 27 A, 28 C theo giải thích cộng đồng IELTSLogic, vẫn dặn đối chiếu sách in.
+
+**Lỗi sửa trong lúc rà:**
+- Ở màn chấm một phần nằm trong file bổ sung, nút "AI đọc dạng câu" gửi nhầm file bổ sung với trang của sách gốc. Giờ nút luôn đọc file sách.
+- Trên trang Phát âm, id các dòng sách bị trùng giữa các nhóm. Đã thêm mã nhóm vào id.
+
+**Còn lại:**
+- Dạng câu 14–26 của Official Guide Test 6 (Passage 2 nằm ở file bổ sung) chưa có trong cache. Khi chấm phần này thì chọn dạng bằng tay.
+- AI cũng chưa đọc dạng câu của các Part Trainer và Collins. Chạy lại `node scripts/doc-dang-cau.js` khi AI còn lượt.
+
+**Máy và tiến trình:**
+- Tiến trình mở từ Claude nằm trong job object của Claude, nên Claude tắt thì chúng có thể chết theo (có lẽ là vụ 8777 tắt lúc 07:15).
+- 8777 bây giờ được bật qua WMI (`Invoke-CimMethod Win32_Process Create`), chạy ngoài job đó.
+- `scripts/canh-tat-may.ps1` canh phiên Claude:
+  - Kích hoạt khi transcript đứng yên quá `-IdleMinutes` phút, hoặc có file `data/user/lam-tiep/XONG`, và người dùng không đụng máy 10 phút.
+  - Khi đó script tắt Claude rồi cho máy ngủ.
+  - Muốn hủy thì tạo file `data/user/lam-tiep/STOP-CANH`. Log ở `data/user/lam-tiep/canh-tat-may.log`.

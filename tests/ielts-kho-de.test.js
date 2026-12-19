@@ -383,6 +383,43 @@ t('de.json: bài hướng dẫn trong sách gắn vào bài chiến thuật, aud
   assert.strictEqual(m.errors.length, 2);
 });
 
+t('de.json 19/12: audio riêng từng bài hướng dẫn (audioDir), mã p- cho trang Phát âm, tên track thống nhất', () => {
+  const books = [{ name: 'Sach', pdfs: [{ rel: 'Sach/col.pdf' }, { rel: 'Sach/epu.pdf' }], audios: [
+    { rel: 'Bo sung/Col/CD1/CD1 Track 10.mp3' }, { rel: 'Bo sung/Col/CD1/CD1 Track 2.mp3' }, { rel: 'Bo sung/Col/CD1/con/x.mp3' },
+    { rel: 'Bo sung/Mind/a/track-09.mp3' }, { rel: 'Bo sung/Mind/b/MindsetIELTS_L3_01.mp3' }, { rel: 'Bo sung/Col/CD2/CD2 Track 01.mp3' }], manifest: {
+    guide: [{ sid: 'l-form', title: 'Collins Unit 1', pdf: 'Sach/col.pdf', page: 8, audioDir: 'Bo sung/Col/CD1/' },
+      { sid: 'l-mcq', title: 'Mindset', pdf: 'Sach/col.pdf', page: 9, audioDir: ['Bo sung/Mind/a', 'Bo sung/Mind/b'], track: 'Track 9' },
+      { sid: 'l-map', title: 'Sai track', pdf: 'Sach/col.pdf', page: 10, audioDir: 'Bo sung/Mind/a', track: 'A99' },
+      { sid: 'p-s', title: 'EPU Unit 8', pdf: 'Sach/epu.pdf', page: 21 }, { sid: 'p-', pdf: 'Sach/epu.pdf' }, { sid: 'x-ab', pdf: 'Sach/epu.pdf' }],
+  } }];
+  const m = C.ieltsManifestTests(books);
+  assert.deepStrictEqual(m.guide.map(g => g.sid), ['l-form', 'l-mcq', 'l-map', 'p-s']);
+  assert.strictEqual(m.guide[1].track, 'Bo sung/Mind/a/track-09.mp3', 'track chọn sẵn khớp theo nhãn, bỏ số 0 đầu');
+  assert.strictEqual(m.guide[2].track, undefined);
+  assert.deepStrictEqual(m.guide[0].audio, ['Bo sung/Col/CD1/CD1 Track 2.mp3', 'Bo sung/Col/CD1/CD1 Track 10.mp3'], 'chỉ file nằm ngay trong thư mục, xếp theo số');
+  assert.deepStrictEqual(m.guide[1].audio.map(C.ieltsTrackLabel), ['Track 01', 'Track 09'], 'hai kiểu tên thành một, xếp theo số');
+  assert.strictEqual(m.guide[3].audio, undefined, 'không khai audioDir thì không có audio riêng');
+  assert.strictEqual(m.errors.length, 3, 'sid sai hai dòng, một track không có');
+  assert.deepStrictEqual(['a/CD1 Track 01.mp3', 'a/A26.mp3', 'a/Cam05.mp3'].map(C.ieltsTrackLabel), ['CD1 Track 01', 'A26', 'Cam05']);
+});
+
+t('de.json 19/12: Passage ở file bổ sung (secPdfs) mở đúng file, không tính vào trang AI đọc dạng câu', () => {
+  const books = [{ name: 'Sach', pdfs: [{ rel: 'Sach/og.pdf' }, { rel: 'Bo sung/p2.pdf' }], audios: [], manifest: { tests: [
+    { skill: 'reading', name: 'Official Guide Test 6', testNum: 6, pdf: 'Sach/og.pdf', page: 253, secPages: [253, 0, 256], secPdfs: ['', 'Bo sung/p2.pdf', ''] },
+    { skill: 'reading', name: 'Official Guide Test 7', testNum: 7, pdf: 'Sach/og.pdf', page: 269, secPdfs: ['', 'Bo sung/p2.pdf', ''] },
+    { skill: 'reading', name: 'Official Guide Test 8', testNum: 8, pdf: 'Sach/og.pdf', page: 303, secPages: [303, 306, 310], secPdfs: ['', 'Bo sung/khong.pdf', ''] }] } }];
+  const m = C.ieltsManifestTests(books);
+  assert.strictEqual(m.tests.length, 1);
+  assert.strictEqual(m.errors.length, 2, 'thiếu secPages, file không có');
+  const e = m.tests[0];
+  assert.deepStrictEqual(e.secPages, [253, 1, 256], 'phần ở file bổ sung mặc định trang 1');
+  assert.strictEqual(e.skipSecs, undefined, 'không còn bỏ Passage 2');
+  assert.deepStrictEqual(e.secPdfs, ['', 'Bo sung/p2.pdf', '']);
+  assert.deepStrictEqual(C.ieltsTypesPages(e, 'reading'), { page: 253, pageTo: 261 });
+  const lib = C.ieltsAutoLibrary({}, books).ielts;
+  assert.strictEqual(C.ieltsPracticeQueue(lib, 'reading').length, 3);
+});
+
 t('ieltsTypeQueue: Part/Passage của kho luyện có dạng câu đã đọc, phần chưa làm trước; ieltsTypesPages lấy trang đề', () => {
   let st = lib0();
   const canon = C.ieltsCanonTest('reading', 'Cambridge 10 Test 1');

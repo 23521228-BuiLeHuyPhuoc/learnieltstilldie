@@ -1560,21 +1560,28 @@
     const man = C.ieltsManifestTests(books);
     const gl = man.guide.filter(g => g.sid === sid);
     if (!gl.length) return '';
-    const note = sid.startsWith('s-') ? 'Bài Speaking của sách dùng video trên DVD. Máy chưa có video nên làm phần đọc, rồi tự trả lời câu hỏi trong bài và ghi âm ở trang Speaking.'
+    const note = sid.startsWith('s-') ? 'Bài Speaking của Official Guide dùng video trên DVD, máy chưa có video nên làm phần đọc. Sách có audio thì chọn track ngay dưới bài (số in cạnh ký hiệu tai nghe). Xong thì tự trả lời câu hỏi trong bài và ghi âm ở trang Speaking.'
       : sid.startsWith('w') ? 'Bài trong sách có bài tập từng bước, bài viết mẫu và đáp án ở cuối sách. Học sau phần trên, trước khi viết bài luyện.'
+      : sid.startsWith('p-') ? 'Mỗi unit hai trang: trang trái giải thích, trang phải bài tập, đáp án ở cuối sách. Chọn track theo số in cạnh ký hiệu tai nghe, nghe rồi nói theo.'
       : 'Học sau phần chiến thuật ở trên, trước khi làm đề mẫu. Bài trong sách có bài tập từng bước và đáp án ở cuối sách.';
-    const aud = sid.startsWith('l-') ? man.guideAudio : [];
+    // Audio dùng chung (DVD của Official Guide) chỉ hiện khi có bài không khai audio riêng
+    const aud = sid.startsWith('l-') && gl.some(g => !g.audio) ? man.guideAudio : [];
+    const trackName = r => C.ieltsTrackLabel(r);
+    // Nhóm theo sách, mỗi sách một mục gập lại (mở sẵn sách đầu tiên) để danh sách dài vẫn dễ chọn
+    const byBook = [];
+    gl.forEach((g, i) => { const hit = byBook.find(x => x[0] === g.book); if (hit) hit[1].push({ g, i }); else byBook.push([g.book, [{ g, i }]]); });
+    const picker = (list, key, first) => `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><select class="input" data-guide-aud="${key}" style="max-width:260px"><option value="">Chọn track</option>${list.map(r => `<option value="${esc(r)}"${r === first ? ' selected' : ''}>${esc(trackName(r))}${r === first ? ' (đầu unit)' : ''}</option>`).join('')}</select><audio controls preload="none" data-guide-player="${key}"${first ? ` src="${esc(ieltsFileUrl(first))}"` : ''}></audio></div>`;
     return `<div class="card card-pad res-sec"><div class="res-title">${I('book-open')}Bài hướng dẫn trong sách (${gl.length})</div>
       <p class="small muted" style="margin-top:0">${note}</p>
-      ${gl.map((g, i) => `<div class="ie-off-row"><div class="small"><span class="badge soft">${esc(g.book)}</span> <b>${esc(g.title)}</b>${g.page ? ' · trang ' + g.page + ' của file' : ''}</div>${iePdfToggleHtml('ieGuide' + i, 'Mở', g.pdf, g.page, 560)}</div>`).join('')}
-      ${aud.length ? `<div class="ie-off-row"><div class="small"><b>Audio bài hướng dẫn</b> · chọn đúng số in cạnh ký hiệu ▶ trong sách</div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="input" data-guide-aud style="max-width:260px"><option value="">Chọn track</option>${aud.map(r => `<option value="${esc(r)}">${esc(r.split('/').pop().replace(/\.[a-z0-9]+$/i, ''))}</option>`).join('')}</select><audio controls preload="none" data-guide-player></audio></div></div>` : ''}
+      ${byBook.map(([book, list], bi) => `<details class="ie-guide-book"${bi === 0 ? ' open' : ''}><summary class="small" style="cursor:pointer;margin:6px 0"><b>${esc(book)}</b> · ${list.length} bài</summary>${list.map(({ g, i }) => `<div class="ie-off-row"><div class="small"><b>${esc(g.title)}</b>${g.page ? ' · trang ' + g.page + ' của file' : ''}</div>${iePdfToggleHtml('ieGuide-' + sid + '-' + i, 'Mở', g.pdf, g.page, 560)}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`).join('')}</details>`).join('')}
+      ${aud.length ? `<div class="ie-off-row"><div class="small"><b>Audio bài hướng dẫn của Official Guide</b> · chọn đúng số in cạnh ký hiệu ▶ trong sách</div>${picker(aud, sid + '-chung')}</div>` : ''}
     </div>`;
   }
   // Gắn ở view để vẫn chạy khi trang vẽ lại; route() xóa view.onchange khi sang trang khác
   function ieGuideBind() {
     view.onchange = e => {
       const sel = e.target.closest('[data-guide-aud]');
-      const pl = sel && view.querySelector('[data-guide-player]');
+      const pl = sel && view.querySelector('[data-guide-player="' + sel.dataset.guideAud + '"]');
       if (sel && pl && sel.value) { pl.src = ieltsFileUrl(sel.value); pl.play().catch(() => {}); }
     };
   }
@@ -2704,12 +2711,21 @@
         return `<div class="card card-pad"><div class="row" style="justify-content:space-between"><b>${esc(g.title)}</b><span class="badge soft">${s.seen}/${s.total} đã luyện · ${s.strong} chắc</span></div>
           <p class="small muted">${esc(g.desc_vi)}</p>${(g.sources || []).length ? `<p class="small muted" style="margin-top:-4px">Nguồn: ${g.sources.filter(x => /^https:\/\//.test(String(x.url || ''))).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}</a>`).join(' · ')}</p>` : ''}<a class="btn sm" href="#/ielts/phat-am/luyen?nhom=${encodeURIComponent(g.id)}">${I('play')}Luyện nhóm này</a></div>`;
       }).join('')}</div>
+      <div id="iePronGuide"></div>
       ${reviewSectionHtml({
         items: rv.map(x => ({ href: '#/ielts/phat-am/on', title: pronTitle(x.item), sub: (pd.groups.find(g => g.id === x.item.group) || {}).title || '', reason: x.reason, srs: x.srs })),
         boxes: C.ieltsPronBoxes(ie),
         desc: 'Câu nào chọn sai về hộp 1, đúng thì lên hộp. Tới hạn web hỏi lại đúng câu đó.',
         empty: 'Chưa có câu phát âm nào cần ôn.',
       })}`);
+    // 19/12: unit trong sách phát âm (de.json "guide" mã p-<nhóm>) gắn dưới các nhóm luyện
+    ieGuideBind();
+    view.onclick = e => { iePdfToggleClick(e); };
+    ieltsScan().then(scan => {
+      const box = $('#iePronGuide');
+      if (!box || location.hash !== myHash || !scan) return;
+      box.innerHTML = pd.groups.map(g => { const h = ieGuideHtml(scan.books, 'p-' + g.id); return h ? `<div class="section-title">${I('book-open')}Sách cho nhóm ${esc(g.title)}</div>${h}` : ''; }).join('');
+    }).catch(() => {});
   }
   const pronTitle = it => (it.kind === 'pair' ? it.a.w + ' / ' + it.b.w : it.w + (it.pos ? ' (' + it.pos + ')' : ''));
   async function viewPronRun(review) {
@@ -5101,7 +5117,8 @@
       startedAt: Date.now(),
       answers: {},
       section: spec.section,
-      pdf: libItem.pdf || '',
+      // 19/12: phần có file bổ sung riêng (de.json secPdfs) thì mở file đó
+      pdf: (Array.isArray(libItem.secPdfs) && spec.section !== null && spec.section !== undefined && libItem.secPdfs[spec.section]) || libItem.pdf || '',
       // Đợt 7: sách khai trang từng Part/Passage (de.json) thì mở đúng trang phần đang làm
       page: (Array.isArray(libItem.secPages) && spec.section !== null && spec.section !== undefined && Number(libItem.secPages[spec.section])) || Number(libItem.page) || 1,
       audio: Array.isArray(libItem.audio) ? libItem.audio.slice(0, 4) : ['', '', '', ''],
@@ -5177,7 +5194,7 @@
           : `<a class="chip${d.includes(i) ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}&sec=${i}" title="${d.includes(i) ? 'Đã làm. Làm lại thì điểm sẽ cao hơn thật vì đã biết đáp án.' : 'Làm riêng phần này'}">${d.includes(i) ? I('check') : ''}${esc(s[0])}</a>`).join('');
       const nSec = sd.sections.length - (x.skipSecs || []).length;
       return `<div class="list-row ie-test-row"><div class="title"><b>${esc(x.name)}${x.printTest ? ` <small class="muted">· Test ${x.printTest} trong sách in</small>` : ''}</b><span>${d.length ? (whole ? 'đã làm' : d.length + '/' + nSec + ' ' + unit + ' đã làm') : 'chưa làm phần nào'}</span></div>
-        <div class="row ie-sec-chips">${chips}${d.length || whole || (x.skipSecs || []).length ? '' : `<button type="button" class="btn sm ghost" data-lib-start="${esc(x.id)}">${I('play')}Cả đề</button>`}</div></div>`;
+        <div class="row ie-sec-chips">${chips}${d.length || whole || (x.skipSecs || []).length || (x.secPdfs || []).some(Boolean) ? '' : `<button type="button" class="btn sm ghost" data-lib-start="${esc(x.id)}">${I('play')}Cả đề</button>`}</div></div>`;
     };
     const byBook = {};
     pTests.forEach(x => { const k = x.bookNum ? 'Cambridge ' + x.bookNum : (x.book || 'Sách khác'); (byBook[k] = byBook[k] || []).push(x); });
@@ -5556,7 +5573,8 @@
       if (typesAiInfo) typesAiInfo.innerHTML = '<span class="spinner sm"></span> AI đang đọc tiêu đề "Questions …" trong đề (khoảng 20–60 giây)…';
       try {
         const pg = typesPages();
-        const r = await api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: keyCacheId, pdf: libRef, page: pg.page, pageTo: pg.pageTo, skill, testNum: (libItem && libItem.testNum) || C.ieltsTestNumOf(a.name) || 1, printTest: (libItem && libItem.printTest) || 0, name: a.name, fresh: !!fresh });
+        // Trang dạng câu tính theo file sách của đề; phần ở file bổ sung (secPdfs) không đổi file AI đọc
+        const r = await api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: keyCacheId, pdf: (libItem && libItem.pdf) || libRef, page: pg.page, pageTo: pg.pageTo, skill, testNum: (libItem && libItem.testNum) || C.ieltsTestNumOf(a.name) || 1, printTest: (libItem && libItem.printTest) || 0, name: a.name, fresh: !!fresh });
         if (!document.body.contains(ta)) return;
         if (!fillTypes(r.item && r.item.types, 'AI đọc được dạng của ' + ((r.item && r.item.count) || 0) + '/40 câu' + (r.cached ? ' (đã đọc trước đây).' : '.')) && typesAiInfo) typesAiInfo.textContent = 'AI không thấy dạng câu nào của phần này.';
       } catch (err) {
