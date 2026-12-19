@@ -149,7 +149,7 @@ t('Lộ trình 4 tuần: mỗi tuần 6 việc chia đều, xoay vòng giữa c�
   assert.strictEqual(w1[5].title, 'Làm lại 5 câu Matching headings đã sai trong đề thi thử');
   assert.ok(w1[5].detail.startsWith('Câu 14, 15, 16, 17, 18.'));
   const w2 = d.tasks.filter(x => x.week === 2);
-  assert.strictEqual(w2[0].href, '#/ielts/writing/lam?task=2&type=opinion&nguon=ai');
+  assert.strictEqual(w2[0].href, '#/ielts/writing/lam?task=2&type=opinion&nguon=sach&de=tiep');
   assert.ok(w2.every(x => x.minutes <= 50));
   // Reading tuần 2: gợi ý chỗ có dạng này trong đề đã chấm (trừ đề thi thử)
   const rw2 = w2.find(x => x.wid === 'reading:headings');

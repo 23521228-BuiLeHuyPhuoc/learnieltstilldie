@@ -1191,8 +1191,10 @@
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
     if (parts[0] === 'ielts' && (parts[1] === 'writing' || parts[1] === 'speaking') && parts[2] === 'tiep-theo') {
-      if (parts[1] === 'writing') location.replace(S && S.ielts && S.ielts.wDraft ? '#/ielts/writing/lam' : '#/ielts/writing/lam?task=' + C.ieltsNextWritingTask(S && S.ielts) + '&nguon=ai');
-      else location.replace('#/ielts/speaking/lam?part=' + C.ieltsNextSpeakingPart(S && S.ielts) + '&nguon=ai');
+      // 19/12: đề trong sách trước (trang đề trong sách tự mở đề kế tiếp), hết đề mới để AI soạn
+      const wd = S && S.ielts && S.ielts.wDraft;
+      if (parts[1] === 'writing') location.replace(wd && !ieltsWDraftDisposable(wd) ? '#/ielts/writing/lam' : C.ieltsWSPlanHref('writing', wd ? wd.task : C.ieltsNextWritingTask(S && S.ielts)));
+      else location.replace(C.ieltsWSPlanHref('speaking', C.ieltsNextSpeakingPart(S && S.ielts)));
       return;
     }
     if (parts[0] === 'ielts' && parts[1] === 'tiep-theo') {
@@ -1596,8 +1598,8 @@
     const idx = sameGroup.indexOf(l);
     const next = sameGroup[idx + 1];
     const practice = skill === 'writing'
-      ? `#/ielts/writing/lam?task=${l.task}${l.type ? '&type=' + encodeURIComponent(l.type) : ''}&nguon=${l.task === 1 && (l.type === 'map' || l.type === 'process') ? 'sach' : 'ai'}`
-      : `#/ielts/speaking/lam?part=${l.part}&nguon=ai`;
+      ? C.ieltsWSPlanHref('writing', l.task, { type: l.type || '' })
+      : C.ieltsWSPlanHref('speaking', l.part);
     view.innerHTML = page(`${head(esc(l.title), esc(l.lead), 'IELTS ' + ieSkillVi(skill) + ' · bài học')}
       ${(l.sections || []).map(s => `<div class="card card-pad res-sec"><div class="res-title">${esc(s.h)}</div>
         <ul class="ie-ul">${(s.items || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -1701,10 +1703,15 @@
   }
 
   // ----- Writing: chuẩn bị đề rồi viết (bản nháp ở S.ielts.wDraft để rời trang không mất) -----
+  // 19/12: nháp đề AI soạn mà chưa bấm bắt đầu, chưa gõ chữ nào thì nhường cho đề trong sách khi bước kế hoạch xin đề sách
+  function ieltsWDraftDisposable(d) {
+    return !!d && d.source === 'ai' && !d.startedAt && !String(d.answer || '').trim() && !d.redoOf;
+  }
   async function viewIeltsWritingRun(redoId) {
     const ie = ieltsState();
     const q = routeQuery();
-    if (ie.wDraft) return ieltsWritingEditor();
+    if (ie.wDraft && q.get('de') && q.get('nguon') === 'sach' && ieltsWDraftDisposable(ie.wDraft)) { S.ielts.wDraft = null; save(); }
+    if (ieltsState().wDraft) return ieltsWritingEditor();
     if (redoId) {
       const root = C.ieltsWSFind(ie, 'writing', redoId);
       if (!root) return viewIeltsWriting();
@@ -1716,7 +1723,7 @@
     let type = q.get('type') || '';
     if (!C.ieltsWType(task, type)) type = '';
     const nguon = q.get('nguon') === 'sach' || (task === 1 && type && !C.IELTS_W1_AI_TYPES.includes(type)) ? 'sach' : 'ai';
-    if (nguon === 'sach') return ieltsWritingBookForm(task, type);
+    if (nguon === 'sach') return ieltsWritingBookForm(task, type, q.get('de') || '');
     view.innerHTML = page(`${head('Đang lấy đề ' + C.IELTS_W_TASKS[task].label, 'Đề có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Writing')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
@@ -1734,7 +1741,7 @@
   }
   // Đợt 7: đề Writing trong sách Cambridge trên máy. Web chọn đề chưa viết Task này (Cambridge 10–14 trước, đề 15+ giữ cho
   // thi thử tới khi Reading cùng Test đã làm), AI đọc đề từ bản scan một lần rồi lưu lại; hình Task 1 mở ngay cạnh khung viết.
-  async function ieltsWritingBookForm(task, type) {
+  async function ieltsWritingBookForm(task, type, de) {
     const myHash = location.hash;
     view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đang đọc Thư viện…', 'IELTS Writing')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     try { await ieltsScan(); } catch (e) { /* vẫn hiện phần chép tay */ }
@@ -1803,6 +1810,16 @@
       S.ielts.wDraft = { task, type: w.type || type || '', source: 'book', topic: x.name, prompt: w.prompt, charts: [], dataNote, redoOf: null, answer: '', startedAt: 0, bookRef: ref, bookPdf: x.wsPdf, bookPage: x.wsPage || 0, samplePdf: x.samplePdf || '', samplePage: x.samplePage || 0 };
       save(true);
       location.hash = '#/ielts/writing/lam';
+    }
+    // Bước kế hoạch (de=tiep, de=dau-vao): tự mở đề trong sách; hết đề phù hợp thì sang đề AI soạn
+    if (de === 'tiep' || de === 'dau-vao') {
+      const pick = de === 'dau-vao' ? C.ieltsBookWSPick(ieltsState(), 'writing', task, scanBooks, 'dau-vao') : pickNext;
+      if (pick) openRef(pick.ref);
+      else {
+        toast('Hết đề ' + C.IELTS_W_TASKS[task].label + (wantType ? ' dạng này' : '') + ' trong sách luyện, chuyển sang đề AI soạn');
+        location.replace('#/ielts/writing/lam?task=' + task + (wantType ? '&type=' + encodeURIComponent(wantType) : '') + '&nguon=ai');
+        return;
+      }
     }
     view.onclick = e => {
       const wb = e.target.closest('[data-wb]');
@@ -4703,7 +4720,7 @@
       questions: part === 1 ? set.part1.questions.slice(0, 4) : part === 2 ? [set.part2.title] : set.part3.slice(0, 4),
     });
     if (nguon === 'bo' && ie.sSet) return ieltsSpeakingSession(fromSet(ie.sSet));
-    if (nguon === 'sach') return ieltsSpeakingBookForm(part);
+    if (nguon === 'sach') return ieltsSpeakingBookForm(part, q.get('de') || '');
     view.innerHTML = page(`${head('Đang lấy câu hỏi ' + C.IELTS_S_PARTS[part].label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
@@ -4721,7 +4738,7 @@
   }
   // Đợt 7: câu hỏi Speaking trong sách Cambridge trên máy. Mỗi Test một bộ Part 1–3; web gợi ý Test chưa nói Part này,
   // AI đọc câu hỏi từ bản scan một lần rồi lưu lại. Vẫn giữ ô gõ tay cho sách khác.
-  async function ieltsSpeakingBookForm(part) {
+  async function ieltsSpeakingBookForm(part, de) {
     const myHash = location.hash;
     view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Đang đọc Thư viện…', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     try { await ieltsScan(); } catch (e) { /* vẫn hiện phần gõ tay */ }
@@ -4779,6 +4796,15 @@
       if (part === 1) return ieltsSpeakingSession(Object.assign(base, { topic: item.s1.topic || x.name, questions: item.s1.questions.slice(0, 6) }));
       if (part === 2) return ieltsSpeakingSession(Object.assign(base, { topic: item.s2.title, cue: item.s2, questions: [item.s2.title] }));
       return ieltsSpeakingSession(Object.assign(base, { topic: (item.s3.topics || [])[0] || item.s2.title, questions: item.s3.questions.slice(0, 6) }));
+    }
+    if (de === 'tiep' || de === 'dau-vao') {
+      const pick = C.ieltsBookWSPick(ieltsState(), 'speaking', part, scanBooks, de);
+      if (pick) openRef(pick.ref);
+      else {
+        toast('Hết câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách luyện, chuyển sang bộ câu hỏi AI soạn');
+        location.replace('#/ielts/speaking/lam?part=' + part + '&nguon=ai');
+        return;
+      }
     }
     view.onclick = e => {
       const sb = e.target.closest('[data-sb]');

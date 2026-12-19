@@ -1398,6 +1398,25 @@
   function ieltsBookWSNext(ielts, kind, unit, books) {
     return ieltsBookWSList(ielts, kind, books).find(x => !x.reserved && !x.done[Number(unit)]) || null;
   }
+  // 19/12: đề Writing/Speaking cho bước kế hoạch lấy từ sách trước, hết đề trong sách mới để AI soạn.
+  // mode 'dau-vao' (bài đầu vào): quyển Cambridge mới nhất của kho luyện, Test nhỏ nhất, giống ieltsBaselinePick của L/R,
+  // để luyện thường ngày đi từ Cambridge 10 lên không đụng lại. mode khác: đề kế tiếp (ieltsBookWSNext).
+  // Trả về null khi không còn đề phù hợp, khi đó bên gọi chuyển sang đề AI soạn.
+  function ieltsBookWSPick(ielts, kind, unit, books, mode) {
+    const list = ieltsBookWSList(ielts, kind, books).filter(x => !x.reserved && !x.done[Number(unit)]);
+    if (mode === 'dau-vao') {
+      // Chỉ quyển luyện (Cambridge 10–14): Speaking không giữ đề 15+ cho thi thử nhưng bài đầu vào vẫn không lấy đề thi thử
+      const cam = list.filter(x => !x.ext && x.bookNum && x.use === 'practice').sort((a, b) => b.bookNum - a.bookNum || a.testNum - b.testNum);
+      return cam[0] || list.find(x => x.use !== 'mock') || null;
+    }
+    return list[0] || null;
+  }
+  // Đường dẫn bước kế hoạch Writing/Speaking: trang đề trong sách tự mở đề kế tiếp (de=tiep) hoặc đề đầu vào (de=dau-vao)
+  function ieltsWSPlanHref(kind, unit, opt) {
+    const o = opt || {};
+    if (kind === 'speaking') return '#/ielts/speaking/lam?part=' + (Number(unit) || 2) + '&nguon=sach&de=' + (o.de || 'tiep');
+    return '#/ielts/writing/lam?task=' + (Number(unit) === 1 ? 1 : 2) + (o.type ? '&type=' + encodeURIComponent(o.type) : '') + '&nguon=sach&de=' + (o.de || 'tiep');
+  }
 
   // Kệ sách trên máy: vai trò từng cuốn để học không trùng (một cuốn học chính mỗi mảng, cuốn khác học phần còn thiếu
   // hoặc chỉ tra cứu). Khớp theo tên file.
@@ -1897,8 +1916,8 @@
   // Chưa có bài thì để null: web không đoán band của người học.
   const IELTS_DIAG_ORDER = ['writing', 'speaking', 'listening', 'reading'];
   const IELTS_DIAG_STEP = {
-    writing: { label: 'Writing Task 2', minutes: 50, href: '#/ielts/writing/lam?task=2&nguon=ai', kind: 'ielts_diag_w' },
-    speaking: { label: 'Speaking Part 2 có ghi âm', minutes: 20, href: '#/ielts/speaking/lam?part=2&nguon=ai', kind: 'ielts_diag_s' },
+    writing: { label: 'Writing Task 2', minutes: 50, href: '#/ielts/writing/lam?task=2&nguon=sach&de=dau-vao', kind: 'ielts_diag_w' },
+    speaking: { label: 'Speaking Part 2 có ghi âm', minutes: 20, href: '#/ielts/speaking/lam?part=2&nguon=sach&de=dau-vao', kind: 'ielts_diag_s' },
     listening: { label: 'một đề Listening Cambridge có bấm giờ', minutes: 40, href: '#/ielts/lam/listening', kind: 'ielts_diag_l' },
     reading: { label: 'một đề Reading Cambridge có bấm giờ', minutes: 70, href: '#/ielts/lam/reading', kind: 'ielts_diag_r' },
   };
@@ -3702,7 +3721,7 @@
       const t = w.task === 1 ? 1 : 2;
       const T = IELTS_W_TASKS[t];
       const ty = w.wtype ? ieltsWType(t, w.wtype) : null;
-      const href = '#/ielts/writing/lam?task=' + t + (ty ? '&type=' + encodeURIComponent(w.wtype) : '') + '&nguon=ai';
+      const href = ieltsWSPlanHref('writing', t, { type: ty ? w.wtype : '' });
       const essay = (timed, check) => add((check ? 'Kiểm tra: viết' : 'Viết') + ' 1 bài ' + T.label + (ty ? ' dạng ' + ty.label : '') + (timed ? ' trong ' + T.minutes + ' phút' : ''),
         (check ? 'So ' + w.short + ' với lúc thi thử (' + Object.keys(w.tasks).map(k => 'Task ' + k + ': ' + ieltsBandText(w.tasks[k])).join(', ') + '). ' : '') +
         'Viết xong AI chấm theo 4 tiêu chí; chú ý ' + w.label + '. Bài này thay bài Writing của ngày.', href, T.minutes + 10, { replacesW: true });
@@ -3722,7 +3741,7 @@
     }
     // Speaking
     const P = IELTS_S_PARTS[w.part] || IELTS_S_PARTS[2];
-    const href = '#/ielts/speaking/lam?part=' + (w.part || 2) + '&nguon=ai';
+    const href = ieltsWSPlanHref('speaking', w.part || 2);
     const talk = timed => add('Luyện Speaking ' + P.label + ', chú ý ' + w.label + (timed ? ' (giờ như phòng thi)' : ''),
       (timed ? (w.part === 2 ? '1 phút ghi chú rồi nói tới 2 phút, không dừng lại làm lại. ' : 'Trả lời ngay, không chuẩn bị trước. ') : '') + 'AI nghe bản ghi và chỉ ra lỗi phải sửa.', href, 15);
     const pron = () => add('Luyện Phát âm: 1 nhóm âm', 'Luyện nhóm âm web đề xuất, rồi nhại theo vài câu trên audio thật.', '#/ielts/phat-am', 15);
@@ -11729,7 +11748,7 @@
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
+    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,

@@ -165,6 +165,23 @@ t('ieltsBookWSList / Next: Writing giữ đề 15+ cho thi thử tới khi Readi
   assert.ok(x.done[1] && x.done[2] && x.inMock);
 });
 
+t('ieltsBookWSPick 19/12: bài đầu vào lấy quyển Cambridge mới nhất của kho luyện, bước thường lấy đề kế tiếp; hết đề trả null', () => {
+  let st = lib0();
+  const free = C.ieltsBookWSList(st, 'writing').filter(x => !x.reserved);
+  const top = 14;
+  const base = C.ieltsBookWSPick(st, 'writing', 2, null, 'dau-vao');
+  assert.strictEqual(base.ref, 'cam' + top + '-t1', 'quyển mới nhất, Test 1');
+  assert.strictEqual(C.ieltsBookWSPick(st, 'writing', 2, null, 'tiep').ref, 'cam10-t1', 'luyện đi từ Cambridge 10 lên');
+  assert.strictEqual(C.ieltsBookWSPick(st, 'speaking', 2, null, 'dau-vao').ref, 'cam14-t1', 'Speaking: không lấy Cambridge 15+ làm bài đầu vào');
+  st = C.ieltsWSAdd(st, 'writing', { id: 'wb', task: 2, bookRef: base.ref, prompt: 'x' });
+  assert.strictEqual(C.ieltsBookWSPick(st, 'writing', 2, null, 'dau-vao').ref, 'cam' + top + '-t2', 'đã viết thì lấy Test kế');
+  free.forEach((x, i) => { st = C.ieltsWSAdd(st, 'writing', { id: 'w' + i, task: 1, bookRef: x.ref, prompt: 'x' }); });
+  assert.strictEqual(C.ieltsBookWSPick(st, 'writing', 1, null, 'tiep'), null, 'hết đề luyện (đề 15+ để dành không tính)');
+  assert.strictEqual(C.ieltsWSPlanHref('writing', 2, { type: 'opinion' }), '#/ielts/writing/lam?task=2&type=opinion&nguon=sach&de=tiep');
+  assert.strictEqual(C.ieltsWSPlanHref('speaking', 3), '#/ielts/speaking/lam?part=3&nguon=sach&de=tiep');
+  assert.strictEqual(C.ieltsWSPlanHref('writing', 2, { de: 'dau-vao' }), '#/ielts/writing/lam?task=2&nguon=sach&de=dau-vao');
+});
+
 t('ieltsShelf: xếp sách theo mảng và vai trò, bỏ bộ Cambridge đánh số và nguồn nghe; nhớ trang đang đọc', () => {
   const books = [
     { name: 'Sach hoc IELTS va C1', pdfs: [
