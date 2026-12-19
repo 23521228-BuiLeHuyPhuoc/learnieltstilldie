@@ -7638,7 +7638,8 @@
     const steps = (d && Array.isArray(d.quests)) ? d.quests : [];
 
     if (section === 'vocab') {
-      const rev = steps.find(q => q.id === 'review' || q.kind === 'vocab');
+      const itPage = C.isTechScope(currentVocabScope());
+      const rev = (itPage && steps.find(q => q.kind === 'vocab_it')) || steps.find(q => q.id === 'review' || q.kind === 'vocab');
       const nw = steps.find(q => q.id === 'new' || q.kind === 'vocab_new');
       if (!rev && !nw) return '';
       const allDone = (!rev || rev.done) && (!nw || nw.done);
@@ -8880,6 +8881,12 @@
 
   function currentVocabScope() {
     return C.normVocabScope(S && S.vocabScope);
+  }
+  // 19/12: đợt tập trung phỏng vấn có bước ôn từ IT riêng (kind vocab_it); ôn trong bộ IT thì cộng vào bước đó, còn lại cộng vào bước ôn chung
+  function vocabProgressKind() {
+    const d = S && S.days && S.days[today()];
+    const hasIt = !!(d && Array.isArray(d.quests) && d.quests.some(q => q && q.kind === 'vocab_it'));
+    return hasIt && C.isTechScope(currentVocabScope()) ? 'vocab_it' : 'vocab';
   }
   // Thứ tự học bộ Phỏng vấn IT theo kho album (từ JD trước, DSA chỉ học khi chọn riêng); null khi kho chưa tải.
   function techOrderNow() {
@@ -10479,7 +10486,7 @@
     }
     function answer(good) {
       const q = queue[i];
-      if (!q.again) { reviewWord(q.id, good); progress('vocab', 1); }
+      if (!q.again) { reviewWord(q.id, good); progress(vocabProgressKind(), 1); }
       if (good) { ok++; xp += C.XP.review_ok; } else { fail++; xp += C.XP.review_fail; if (!q.again) { const wq = V.find(x => x.id === q.id); queue.push({ id: q.id, again: true, kind: wq ? C.vocabPromptKind(wq, 1) : 'word' }); } }
       i++; flipped = false; explainBusy = false; explainErr = ''; render(); autoSpeak();
     }
@@ -10569,7 +10576,7 @@
       const w = V.find(x => x.id === q.wordId) || byId.get(q.wordId);
       if (good) { score += 10 * mult(); combo++; bestCombo = Math.max(bestCombo, combo); correct++; if (w && (C.isDue(w, k) || C.isNewWord(w))) reviewWord(w.id, true); beepShort(); }
       else { combo = 0; wrong.push(Object.assign({ picked: j }, q)); if (w) reviewWord(w.id, false); }
-      if (!counted.has(q.wordId)) { counted.add(q.wordId); progress('vocab', 1); }
+      if (!counted.has(q.wordId)) { counted.add(q.wordId); progress(vocabProgressKind(), 1); }
       later(good ? 350 : 1000, () => { locked = false; idx++; if (Date.now() < endAt) renderQ(); else finish(); });
     }
     function finish() {
@@ -10647,7 +10654,7 @@
       if (id === selL) {
         matched.add(id);
         if (!missed.has(id)) { const w = V.find(x => x.id === id); if (w && (C.isDue(w, k) || C.isNewWord(w))) reviewWord(id, true); }
-        progress('vocab', 1);
+        progress(vocabProgressKind(), 1);
         selL = null; beepShort();
         if (matched.size === PAIRS) {
           times.push(elapsed()); round++;
@@ -10740,7 +10747,7 @@
       if (!isRetry()) {
         if (o.ok) ok++; else missed.push({ w, reason: o.reason });
         reviewWord(w.id, o.ok);
-        progress('vocab', 1);
+        progress(vocabProgressKind(), 1);
       } else if (o.ok) fixed.add(w.id);
       if (!o.ok) { tries[w.id] = (tries[w.id] || 0) + 1; if (tries[w.id] <= 2) list.push(w); }
       if (o.ok && o.spelled) return next();
@@ -10837,7 +10844,7 @@
       const id = q.wordId;
       const w = V.find(x => x.id === id);
       // Leitner: lần gặp đầu tiên trong trận mới tính lên hộp (và chỉ khi từ đến hạn hoặc mới, như Đấu nhanh); sai lần nào cũng về hộp 1 nhưng chỉ ghi một lần.
-      if (!asked.has(id)) { asked.add(id); progress('vocab', 1); if (good && w && (C.isDue(w, k) || C.isNewWord(w))) reviewWord(id, true); }
+      if (!asked.has(id)) { asked.add(id); progress(vocabProgressKind(), 1); if (good && w && (C.isDue(w, k) || C.isNewWord(w))) reviewWord(id, true); }
       if (!good && !failed.has(id)) { failed.add(id); reviewWord(id, false); }
       if (good) { hits++; beepShort(); } else misses++;
       boss = C.bossHit(boss, good);
@@ -11006,7 +11013,7 @@
       if (!graded.has(w.id)) {
         graded.add(w.id);
         reviewWord(w.id, r.ok);
-        progress('vocab', 1);
+        progress(vocabProgressKind(), 1);
         xp += r.ok ? C.XP.sentence_ok : C.XP.sentence_try;
         if (r.ok) okN++;
         log.push({ w, sentence: draft, res: r, discuss: [] });
@@ -11067,7 +11074,7 @@
     }
     function skip() {
       const w = list[i];
-      if (!graded.has(w.id)) { graded.add(w.id); reviewWord(w.id, false); progress('vocab', 1); log.push({ w, sentence: '', res: null, discuss: [] }); }
+      if (!graded.has(w.id)) { graded.add(w.id); reviewWord(w.id, false); progress(vocabProgressKind(), 1); log.push({ w, sentence: '', res: null, discuss: [] }); }
       phase = 'skip'; render();
     }
     function next() {
@@ -11196,7 +11203,7 @@
       const nextEntry = C.srsRecord(S.colloc[item.id], quality, k);
       S.colloc[item.id] = nextEntry;
       save();
-      progress('vocab', 1);
+      progress(vocabProgressKind(), 1);
       const correctSentence = item.type === 'verb'
         ? String(item.sentence || '').replace('____', String(item.answer || ''))
         : String(item.fixed || '');

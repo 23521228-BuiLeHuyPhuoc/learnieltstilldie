@@ -4369,11 +4369,13 @@
     const focus = enabled.motorola !== false ? planFocus(c.motorolaPlan, k) : null;
     const paused = id => !!(focus && focus.pause.includes(id));
     const focusEnd = focus ? focus.end.slice(8, 10) + '/' + focus.end.slice(5, 7) : '';
-    // vocabTech: bước ôn chỉ đếm từ Phỏng vấn IT đến hạn (từ phổ thông tạm để đó tới hết đợt)
+    // vocabTech: đợt tập trung phỏng vấn có bước ôn riêng cho từ Phỏng vấn IT (khu Sự nghiệp, kind vocab_it).
+    // 19/12: từ phổ thông không còn bị gác tới hết đợt (từng dồn 1.200+ từ đến hạn): khu IELTS vẫn có bước ôn của nó.
     const techFocus = !!(focus && focus.vocabTech);
     const vb = techFocus && Array.isArray(c.vocab)
-      ? vocabPlanFor(Object.assign({}, c, { vocab: c.vocab.filter(isTechWord) }), k)
+      ? vocabPlanFor(Object.assign({}, c, { vocab: c.vocab.filter(w => !isTechWord(w)) }), k)
       : vocabPlanFor(c, k);
+    const vbIt = techFocus && Array.isArray(c.vocab) ? vocabPlanFor(Object.assign({}, c, { vocab: c.vocab.filter(isTechWord) }), k) : null;
 
     const thesisDiff = diffDays(k, thesisDate);
     const pastThesis = thesisDiff < 0;
@@ -4392,21 +4394,38 @@
         if (vb.knownDue > vb.knownTarget) ks += ' (còn ' + (vb.knownDue - vb.knownTarget) + ' từ, mỗi ngày tối đa ' + KNOWN_CHECK_CAP + ')';
         parts.push(parts.length ? ks : 'Hôm nay ' + ks);
       }
-      if (techFocus) parts.push('chỉ từ Phỏng vấn IT, từ phổ thông tạm để tới sau ' + focusEnd);
+      if (techFocus) parts.push('không tính từ Phỏng vấn IT (ôn riêng ở khu Sự nghiệp)' + (paused('new') ? ', tạm ngưng học từ mới tới ' + focusEnd : ''));
       else if (paused('new')) parts.push('tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn');
       else if (vb.newTarget === 0) parts.push('ôn đã chiếm hết ' + vb.minutes + ' phút dành cho từ vựng nên hôm nay chưa học từ mới');
       steps.push({
         id: 'review',
         kind: 'vocab',
-        group: techFocus ? 'job' : 'ielts',
-        label: 'Ôn ' + revTotal + (techFocus ? ' từ IT đến hạn' : ' từ đến hạn'),
+        group: 'ielts',
+        label: 'Ôn ' + revTotal + ' từ đến hạn',
         detail: parts.join(' · '),
         target: revTotal,
         progress: 0,
         xp: clampNum(20 + Math.round((revTotal / REVIEW_CAP) * 40), 20, 60),
-        href: techFocus ? '#/tu-vung/lat-the?scope=tech' : '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
+        href: '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
         unit: 'từ',
         minutes: Math.max(1, Math.round(revTotal / REVIEWS_PER_MIN)),
+      });
+    }
+    // 1b. Đợt tập trung phỏng vấn: bước ôn từ Phỏng vấn IT đến hạn, đếm riêng (kind vocab_it) để ôn từ này không cộng vào bước trên
+    const revIt = vbIt ? vbIt.reviewTarget + vbIt.knownTarget : 0;
+    if (revIt > 0) {
+      steps.push({
+        id: 'review-it',
+        kind: 'vocab_it',
+        group: 'job',
+        label: 'Ôn ' + revIt + ' từ IT đến hạn',
+        detail: (vbIt.learnDue > vbIt.reviewTarget ? vbIt.reviewTarget + ' của ' + vbIt.learnDue + ' từ Phỏng vấn IT đến hạn, phần còn lại dời sang mai' : 'Ôn hết ' + vbIt.learnDue + ' từ Phỏng vấn IT đến hạn') + ' · đợt tập trung tới ' + focusEnd,
+        target: revIt,
+        progress: 0,
+        xp: clampNum(20 + Math.round((revIt / REVIEW_CAP) * 40), 20, 60),
+        href: '#/tu-vung/lat-the?scope=tech',
+        unit: 'từ',
+        minutes: Math.max(1, Math.round(revIt / REVIEWS_PER_MIN)),
       });
     }
 
@@ -4820,6 +4839,7 @@
   function lightStepLabel(q, newTarget) {
     const base = String(q.label || '').replace(/\s*\(bản nhẹ\)\s*$/i, '').trim();
     if (q.kind === 'vocab') return 'Ôn ' + newTarget + ' từ đến hạn (bản nhẹ)';
+    if (q.kind === 'vocab_it') return 'Ôn ' + newTarget + ' từ IT đến hạn (bản nhẹ)';
     if (q.kind === 'vocab_new') return 'Học ' + newTarget + ' từ mới (bản nhẹ)';
     if (q.kind === 'grammar') return 'Ngữ pháp: luyện ' + newTarget + ' chủ điểm (bản nhẹ)';
     if (q.kind === 'thesis') return 'Khóa luận: ' + newTarget + ' phiên tập trung 50 phút (bản nhẹ)';
@@ -4829,7 +4849,7 @@
     return base + ' (bản nhẹ)';
   }
   function lightStepMinutes(q, newTarget) {
-    if (q.kind === 'vocab') return Math.max(1, Math.round(newTarget / 6));
+    if (q.kind === 'vocab' || q.kind === 'vocab_it') return Math.max(1, Math.round(newTarget / 6));
     if (q.kind === 'vocab_new') return Math.max(1, Math.round(1.2 * newTarget));
     if (q.kind === 'grammar') return newTarget * 8;
     if (q.kind === 'thesis') return newTarget * 50;
@@ -5013,7 +5033,7 @@
   // ---------------- Làm trước việc ngày mai ----------------
   // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
   // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
-  const AHEAD_SKIP_KINDS = ['vocab', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
+  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_it', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
   function canWorkAhead(step) {
     return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
   }

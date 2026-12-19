@@ -661,7 +661,7 @@ t('kế hoạch Endava: việc ngày trước chưa xong dồn sang ngày sau, l
   assert.strictEqual(st.mockDone, false);
 });
 
-t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; ôn và học từ mới chỉ lấy từ IT; 11/12 về kế hoạch thường', () => {
+t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; học từ mới chỉ lấy từ IT, ôn từ IT tách riêng khỏi ôn từ phổ thông; 11/12 về kế hoạch thường', () => {
   const k = '2026-12-07';
   const vocab = [];
   const w = (id, o) => vocab.push(Object.assign({ id, word: id, meaning: 'x', status: 'new', box: 0, due: '' }, o));
@@ -680,8 +680,15 @@ t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; ôn và học t
   const ids = plan.map(s => s.id);
   assert.strictEqual(ids[0], 'motorola');
   ['grammar', 'thesis', 'kotlin', 'job-iv', 'job-dsa', 'job'].forEach(x => assert.ok(!ids.includes(x), 'không được có bước ' + x + ': ' + ids.join(',')));
+  // 19/12: từ phổ thông không bị gác tới hết đợt; từ IT có bước riêng ở khu Sự nghiệp, đếm bằng kind vocab_it
   const rv = plan.find(s => s.id === 'review');
-  assert.deepStrictEqual([rv.label, rv.target, rv.href, rv.group], ['Ôn 3 từ IT đến hạn', 3, '#/tu-vung/lat-the?scope=tech', 'job']);
+  assert.deepStrictEqual([rv.label, rv.target, rv.href, rv.group, rv.kind], ['Ôn 5 từ đến hạn', 5, '#/tu-vung/lat-the', 'ielts', 'vocab']);
+  const rvIt = plan.find(s => s.id === 'review-it');
+  assert.deepStrictEqual([rvIt.label, rvIt.target, rvIt.href, rvIt.group, rvIt.kind], ['Ôn 3 từ IT đến hạn', 3, '#/tu-vung/lat-the?scope=tech', 'job', 'vocab_it']);
+  // Ôn một từ IT chỉ cộng vào bước IT
+  const day = { planV: C.PLAN_V, quests: plan };
+  const ev = C.applyEvent(day, 'vocab_it', 1).day.quests;
+  assert.deepStrictEqual([ev.find(q => q.id === 'review').progress, ev.find(q => q.id === 'review-it').progress], [0, 1]);
   const nw = plan.find(s => s.id === 'new');
   assert.deepStrictEqual([nw.label, nw.target, nw.kind, nw.href], ['Học 3 từ IT mới', 3, 'vocab_new', '#/tu-vung/hoc-moi?album=__tech__']);   // 9 từ / 4 ngày
   assert.strictEqual(C.dailyPlan('2026-12-10', ctx).find(s => s.id === 'new').target, 9, 'ngày cuối học hết phần còn lại');
