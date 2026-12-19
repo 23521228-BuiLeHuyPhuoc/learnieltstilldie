@@ -1704,13 +1704,18 @@
 
   // ----- Writing: chuẩn bị đề rồi viết (bản nháp ở S.ielts.wDraft để rời trang không mất) -----
   // 19/12: nháp đề AI soạn mà chưa bấm bắt đầu, chưa gõ chữ nào thì nhường cho đề trong sách khi bước kế hoạch xin đề sách
+  function ieltsWDraftUnstarted(d) {
+    return !!d && !d.startedAt && !String(d.answer || '').trim() && !d.redoOf;
+  }
   function ieltsWDraftDisposable(d) {
-    return !!d && d.source === 'ai' && !d.startedAt && !String(d.answer || '').trim() && !d.redoOf;
+    return ieltsWDraftUnstarted(d) && d.source === 'ai';
   }
   async function viewIeltsWritingRun(redoId) {
     const ie = ieltsState();
     const q = routeQuery();
     if (ie.wDraft && q.get('de') && q.get('nguon') === 'sach' && ieltsWDraftDisposable(ie.wDraft)) { S.ielts.wDraft = null; save(); }
+    // Nháp chưa bấm tính giờ, chưa viết chữ nào mà link hỏi task khác thì không giữ người học ở task cũ
+    else if (ie.wDraft && !redoId && q.get('task') && ieltsWDraftUnstarted(ie.wDraft) && Number(ie.wDraft.task) !== (Number(q.get('task')) === 1 ? 1 : 2)) { S.ielts.wDraft = null; save(); }
     if (ieltsState().wDraft) return ieltsWritingEditor();
     if (redoId) {
       const root = C.ieltsWSFind(ie, 'writing', redoId);
