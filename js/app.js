@@ -7587,11 +7587,15 @@
 
   function renderStudyPlanCollapsible() {
     const sp = (S && S.studyPlan) || C.blankStudyPlan();
-    const gp = sp.grammarPriority || [];
-    const cb = sp.conceptBoost || [];
-    const dp = sp.dsaPriority || [];
+    // 19/12: mỗi khu chỉ hiện phần của nó (khu IELTS: ngữ pháp; khu Sự nghiệp: thẻ phỏng vấn, DSA). Lời khuyên viết sau
+    // lần thi thử TOEIC không còn hợp với IELTS nên chỉ còn trong lịch sử.
+    const ie = SPACE === 'ielts';
+    const gp = ie ? (sp.grammarPriority || []) : [];
+    const cb = ie ? [] : (sp.conceptBoost || []);
+    const dp = ie ? [] : (sp.dsaPriority || []);
     const hist = sp.history || [];
-    if (!sp.note_vi && !gp.length && !cb.length && !dp.length && !hist.length) return '';
+    const note = /TOEIC/i.test(String(sp.source || '')) ? '' : (sp.note_vi || '');
+    if (!gp.length && !cb.length && !dp.length) return '';
     const totalCount = gp.length + cb.length + dp.length;
     const gHtml = gp.length ? `<div class="study-plan-group"><div class="study-plan-sub">Ngữ pháp cần ôn (${gp.length})</div><div class="study-plan-list">${gp.slice(0, 5).map(g => {
       const topic = grammarTopicFor(g.id);
@@ -7618,12 +7622,12 @@
         <span class="row" style="gap:8px;flex:1;min-width:0">
           ${I('sparkles')}<b>Ôn theo lỗi gần đây</b>
           ${totalCount ? `<span class="badge warn">${totalCount} mục ưu tiên</span>` : ''}
-          ${sp.updatedAt ? `<span class="small muted hide-sm">${sp.source ? esc(sp.source) + ' · ' : ''}${fmtDate(sp.updatedAt)}</span>` : ''}
+          ${ie && sp.updatedAt ? `<span class="small muted hide-sm">${sp.source ? esc(sp.source) + ' · ' : ''}${fmtDate(sp.updatedAt)}</span>` : ''}
         </span>
         <span class="small muted">Mở / thu gọn</span>
       </summary>
       <div class="today-details-body">
-        ${sp.note_vi ? `<p class="study-plan-note">${esc(sp.note_vi)}</p>` : ''}
+        ${note ? `<p class="study-plan-note">${esc(note)}</p>` : ''}
         ${gHtml}${cHtml}${dHtml}${hHtml}
       </div>
     </details>`;
@@ -8023,7 +8027,7 @@
         <div class="card stat-mini"><div class="k">${I('layers')}Từ đến hạn</div><div class="v">${vs.due} <small>/ ${vs.total}</small></div><div class="s">${vs.mastered} đã thuộc</div></div>
       </div>
 
-      ${SPACE === 'ielts' ? renderStudyPlanCollapsible() : ''}
+      ${renderStudyPlanCollapsible()}
 
       <div class="grid cols-2 today-bottom-grid">
         ${SPACE === 'ielts' ? ieltsBossHtml(k) : rmMiniHtml}
