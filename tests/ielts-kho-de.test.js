@@ -160,9 +160,17 @@ t('ieltsBookWSList / Next: Writing giữ đề 15+ cho thi thử tới khi Readi
   assert.strictEqual(w.find(x => x.ref === 'cam18-t3').reserved, false);
   // Test đã dùng trong buổi thi thử: coi như đã viết cả hai Task
   const rid = st.attempts[st.attempts.length - 1].id;
-  st = Object.assign({}, st, { fullMocks: [{ id: 'fm1', t: 1, day: '2027-01-02', l: null, r: rid, w1: null, w2: null, s: null }] });
-  const x = C.ieltsBookWSList(st, 'writing').find(y => y.ref === 'cam18-t3');
+  const withFm = f => Object.assign({}, st, { fullMocks: [Object.assign({ id: 'fm1', t: 1, day: '2027-01-02', l: null, r: rid, w1: null, w2: null, s: null }, f)] });
+  const find = s => C.ieltsBookWSList(s, 'writing').find(y => y.ref === 'cam18-t3');
+  const x = find(withFm({ w1: 'a', w2: 'b' }));
   assert.ok(x.done[1] && x.done[2] && x.inMock);
+  // Thi riêng Reading, chưa tới Writing: đề Writing cùng Test vẫn để dành, chưa tính là đã viết
+  const wait = find(withFm({}));
+  assert.ok(wait.reserved && !wait.done[1] && !wait.done[2] && !wait.inMock);
+  // Writing của lần đó lấy đề Test khác: Test này không bị tính là đã viết
+  const other = withFm({ w1: 'a', w2: 'b' });
+  other.writing = [{ id: 'a', task: 1, bookRef: 'cam19-t1', prompt: 'x' }, { id: 'b', task: 2, bookRef: 'cam19-t1', prompt: 'x' }];
+  assert.ok(!find(other).done[1] && !find(other).inMock && !find(other).reserved);
 });
 
 t('ieltsBookWSPick 19/12: bài đầu vào lấy quyển Cambridge mới nhất của kho luyện, bước thường lấy đề kế tiếp; hết đề trả null', () => {

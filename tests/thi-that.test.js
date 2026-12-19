@@ -225,4 +225,88 @@ t('Đợt 7: phần Writing mở file đề Writing riêng của quyển nếu c
   if (old.fmRun.w) assert.strictEqual(old.fmRun.w.pdf, 'Cambridge 17/book.pdf');
 });
 
+// 19/12: thi riêng từng kỹ năng, dừng giữa chừng, nộp Listening sớm
+const fill = (run, p, v) => Object.assign({}, run, { [p]: Object.assign({}, run[p], p === 'w' ? { t1: v } : { answers: { 1: v } }) });
+
+t('thi riêng một kỹ năng: chỉ phần được chọn, xong là sang chấm, phần khác của lần thi thử vẫn trống', () => {
+  const st = withLib([lib('listening', 17, 2), lib('reading', 17, 2, { wsPdf: 'Cambridge 17/Test 2 - Writing va Speaking.pdf' })]);
+  const s = C.ieltsFMStart(st, '2027-03-07', T0);
+  const pick = C.ieltsRTPick(s.ielts, s.fm);
+  const only = (phases, o) => C.ieltsRTStart(s.ielts, Object.assign({ fmId: s.fm.id, phases, now: T0 }, o)).fmRun;
+  const r = only(['r'], { r: pick.r });
+  assert.deepStrictEqual(r.phases, ['r']);
+  assert.strictEqual(r.l, undefined);
+  assert.strictEqual(r.w, undefined);
+  assert.strictEqual(r.r.startAt, T0);
+  assert.strictEqual(C.ieltsRTSubmit(r, T0 + 40 * MIN).phase, 'done');
+  // Chỉ Listening: không cần đề Reading; chỉ Writing: lấy đề Writing của Test được chọn
+  assert.deepStrictEqual(only(['l'], { l: pick.l, dur: [600, 900] }).phases, ['l']);
+  const w = only(['w'], { w: C.ieltsRTPickW(s.ielts, s.fm) });
+  assert.deepStrictEqual(w.phases, ['w']);
+  assert.strictEqual(w.w.name, 'Cambridge 17 Test 2');
+  assert.strictEqual(w.w.pdf, 'Cambridge 17/Test 2 - Writing va Speaking.pdf');
+  assert.strictEqual(w.w.since, T0);
+  // Phần đã có bài thì không thi lại được trong lần thi này
+  const st2 = C.ieltsFMAttach(s.ielts, s.fm.id, 'r', 'x');
+  assert.strictEqual(C.ieltsRTStart(st2, { fmId: s.fm.id, phases: ['r'], r: pick.r, now: T0 }).fmRun, null);
+});
+
+t('chọn đề: đã có Listening của Test nào thì Reading, Writing của lần thi thử đó lấy đúng Test đó', () => {
+  let st = withLib([lib('listening', 15, 1), lib('listening', 17, 2), lib('reading', 15, 1), lib('reading', 17, 2)]);
+  const s = C.ieltsFMStart(st, '2027-03-07', T0);
+  const r1 = C.ieltsRecordAttempt(s.ielts, { skill: 'listening', name: 'Cambridge 17 Test 2 Listening', answers: { 1: 'a' }, key: { 1: 'a' } });
+  st = C.ieltsFMAttach(r1.ielts, s.fm.id, 'l', r1.attempt.id);
+  const fm = C.ieltsFMFind(st, s.fm.id);
+  assert.strictEqual(C.ieltsRTPick(st, fm).r.name, 'Cambridge 17 Test 2 Reading');
+  assert.strictEqual(C.ieltsRTPick(st).r.name, 'Cambridge 15 Test 1 Reading', 'không truyền lần thi thì chọn như cũ');
+  assert.strictEqual(C.ieltsRTPickW(st, fm).testNum, 2);
+  // Đề Writing đã viết thì không đưa ra nữa, kể cả bài chép tay chỉ ghi tên Test
+  const st2 = C.ieltsWSAdd(st, 'writing', { id: 'w9', task: 1, source: 'book', topic: 'Cambridge 17 Test 2', prompt: 'x' });
+  assert.strictEqual(C.ieltsRTPickW(st2, fm).name, 'Cambridge 15 Test 1 Reading');
+});
+
+t('dừng ở phần đang làm: phần có câu trả lời được nộp, phần trống và phần sau trả về chưa làm', () => {
+  const run0 = fill(started().fmRun, 'l', 'taxi');
+  // Đang Listening, audio chưa hết: nộp sớm và dừng
+  const a = C.ieltsRTStop(run0, T0 + 10 * MIN);
+  assert.strictEqual(a.run.phase, 'done');
+  assert.deepStrictEqual(a.run.phases, ['l']);
+  assert.deepStrictEqual(a.dropped, ['r', 'w']);
+  assert.strictEqual(a.run.l.doneAt, T0 + 10 * MIN);
+  assert.strictEqual(a.run.r, undefined);
+  assert.strictEqual(run0.phase, 'l', 'không sửa bản cũ');
+  assert.ok(C.ieltsRTValid(a.run));
+  // Đã sang Reading mà chưa điền câu nào: chỉ còn Listening để chấm
+  const inR = C.ieltsRTSubmit(run0, T0 + 1501 * 1000);
+  const b = C.ieltsRTStop(inR, T0 + 30 * MIN);
+  assert.deepStrictEqual(b.run.phases, ['l']);
+  assert.strictEqual(b.run.l.doneAt, T0 + 1501 * 1000);
+  // Đang làm Reading: nộp Reading, Writing để hôm khác
+  const c = C.ieltsRTStop(fill(inR, 'r', 'TRUE'), T0 + 45 * MIN);
+  assert.deepStrictEqual(c.run.phases, ['l', 'r']);
+  assert.strictEqual(c.run.r.doneAt, T0 + 45 * MIN);
+  assert.deepStrictEqual(c.dropped, ['w']);
+  // Chưa làm gì cả: bỏ buổi thi
+  assert.strictEqual(C.ieltsRTStop(started().fmRun, T0 + MIN).run, null);
+});
+
+t('bỏ đi giữa chừng để hết giờ tự nộp: phần trống không thành 0 điểm, chấm được phần đã làm', () => {
+  const st = started();
+  const run = C.ieltsRTAdvance(fill(st.fmRun, 'l', 'taxi'), T0 + 300 * MIN).run;
+  assert.strictEqual(run.phase, 'done');
+  const x = C.ieltsRTTrim(run);
+  assert.deepStrictEqual(x.dropped, ['r', 'w']);
+  const st2 = Object.assign({}, st, { fmRun: x.run });
+  assert.deepStrictEqual(C.ieltsRTToGrade(st2), ['l']);
+  assert.ok(C.normalizeIelts(st2).fmRun);
+  const st3 = C.ieltsFMAttach(st2, run.fmId, 'l', 'att-l');
+  assert.deepStrictEqual(C.ieltsRTToGrade(st3), [], 'chấm xong Listening là đóng được buổi thi');
+  assert.deepStrictEqual(C.ieltsRTPhases(C.ieltsFMFind(st3, run.fmId)), ['r', 'w'], 'Reading, Writing thi hôm khác');
+  // Đủ câu trả lời hoặc chưa xong thì giữ nguyên
+  assert.strictEqual(C.ieltsRTTrim(st.fmRun).run, st.fmRun);
+  const full = fill(fill(run, 'r', 'A'), 'w', 'The chart shows');
+  assert.strictEqual(C.ieltsRTTrim(full).run, full);
+  assert.strictEqual(C.ieltsRTTrim(C.ieltsRTAdvance(started().fmRun, T0 + 300 * MIN).run).run, null);
+});
+
 console.log(pass + ' test thi thử như thật đạt');

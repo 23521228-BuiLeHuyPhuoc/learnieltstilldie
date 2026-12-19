@@ -1809,7 +1809,7 @@
     const groups = [
       ['Chưa viết', list.filter(x => !x.reserved && !x.done[task] && matchType(x))],
       ['Đã viết Task ' + task, list.filter(x => x.done[task])],
-      ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, Reading cùng Test chưa làm)', list.filter(x => x.reserved && !x.done[task])],
+      ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, chưa thi Writing của Test đó)', list.filter(x => x.reserved && !x.done[task])],
     ].filter(g => g[1].length);
     view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer), chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
       ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(pickNext.name)} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách mở được ngay cạnh khung viết.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
@@ -3659,10 +3659,10 @@
   }
   const IE_BOOK_RULE = 'Thi thử dùng Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên vì gần đề thật nhất; Cambridge ' + C.IELTS_PLAN_MIN_BOOK + '–' + (C.IELTS_FM_MIN_BOOK - 1) + ' để luyện theo dạng câu; dưới ' + C.IELTS_PLAN_MIN_BOOK + ' không đưa vào kế hoạch.';
   const FM_SLOT = {
-    l: { label: 'Listening', sub: 'Cả đề Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên, nghe một lần, gõ đáp án khi nghe, hết audio có 2 phút soát rồi tự nộp', ic: 'headphones', href: '#/ielts/thi-thu/kiem-tra', run: true, open: id => '#/ielts/bai/' + encodeURIComponent(id) },
-    r: { label: 'Reading', sub: 'Cả đề Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên, 60 phút, không cộng giờ chép, hết giờ tự nộp', ic: 'book-open', href: '#/ielts/thi-thu/kiem-tra', run: true, open: id => '#/ielts/bai/' + encodeURIComponent(id) },
-    w1: { label: 'Writing Task 1', sub: 'Đề trong sách, chung 60 phút với Task 2, tối thiểu 150 chữ', ic: 'pen-line', href: '#/ielts/thi-thu/kiem-tra', run: true, open: id => '#/ielts/writing/bai/' + encodeURIComponent(id) },
-    w2: { label: 'Writing Task 2', sub: 'Đề trong sách, chung 60 phút với Task 1, tối thiểu 250 chữ, tính điểm gấp đôi Task 1', ic: 'pen-line', href: '#/ielts/thi-thu/kiem-tra', run: true, open: id => '#/ielts/writing/bai/' + encodeURIComponent(id) },
+    l: { label: 'Listening', sub: 'Cả đề Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên, nghe một lần, gõ đáp án khi nghe, hết audio có 2 phút soát rồi tự nộp', ic: 'headphones', href: '#/ielts/thi-thu/kiem-tra?phan=l', run: 'l', open: id => '#/ielts/bai/' + encodeURIComponent(id) },
+    r: { label: 'Reading', sub: 'Cả đề Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên, 60 phút, không cộng giờ chép, hết giờ tự nộp', ic: 'book-open', href: '#/ielts/thi-thu/kiem-tra?phan=r', run: 'r', open: id => '#/ielts/bai/' + encodeURIComponent(id) },
+    w1: { label: 'Writing Task 1', sub: 'Đề trong sách, chung 60 phút với Task 2, tối thiểu 150 chữ', ic: 'pen-line', href: '#/ielts/thi-thu/kiem-tra?phan=w', run: 'w', open: id => '#/ielts/writing/bai/' + encodeURIComponent(id) },
+    w2: { label: 'Writing Task 2', sub: 'Đề trong sách, chung 60 phút với Task 1, tối thiểu 250 chữ, tính điểm gấp đôi Task 1', ic: 'pen-line', href: '#/ielts/thi-thu/kiem-tra?phan=w', run: 'w', open: id => '#/ielts/writing/bai/' + encodeURIComponent(id) },
     s: { label: 'Speaking Part 1–3', sub: 'Giám khảo AI hỏi câu chưa gặp, khoảng 15 phút; làm hôm khác trong hạn cũng được', ic: 'mic', href: '#/ielts/speaking/thi-thu/lam', open: id => '#/ielts/speaking/buoi/' + encodeURIComponent(id) },
   };
   const FM_INTENT_KEY = 'tram-fm-intent';
@@ -3723,6 +3723,7 @@
     return `<div class="fm-bands">${sk.map(([k, l]) => `<div class="${res.bands[k] !== null && res.bands[k] < C.IELTS_TARGET[k] ? 'is-low' : ''}"><span>${l}</span><b${res.done[k] && res.bands[k] === null && !res.pending.includes(k) ? ' title="Chưa tới mốc band 5 (Listening 16 câu, Reading 15 câu). Nhập band theo bảng trong sách để có số."' : ''}>${res.pending.includes(k) ? '…' : bt(res.bands[k])}</b></div>`).join('')}<div class="fm-ov"><span>Overall</span><b>${bt(res.overall)}</b></div></div>`;
   }
   function viewFullMock() {
+    fmDropToast(fmSettle());
     const k = today();
     const ie = ieltsState();
     const due = C.ieltsFMDue(ie, SET, k);
@@ -3732,34 +3733,42 @@
     if (fm) {
       const res = C.ieltsFMResult(ie, fm);
       const left = 6 - C.diffDays(fm.day, k);
+      const run = ie.fmRun && ie.fmRun.fmId === fm.id ? ie.fmRun : null;
+      const phases = C.ieltsRTPhases(fm);
       const slots = C.IELTS_FM_SLOTS.map(slot => {
         const S0 = FM_SLOT[slot];
         if (fm[slot]) {
           return `<div class="list-row fm-slot is-done">${I(S0.ic)}<div class="title"><b>${S0.label}</b><span>Đã gắn bài</span></div><a class="btn sm ghost" href="${S0.open(fm[slot])}">Xem bài${I('chevron-right')}</a></div>`;
         }
-        if (S0.run) return `<div class="list-row fm-slot">${I(S0.ic)}<div class="title"><b>${S0.label}</b><span>${esc(S0.sub)}</span></div><span class="badge soft">trong buổi thi</span></div>`;
+        if (S0.run) {
+          const act = ie.fmRun
+            ? `<span class="badge soft">${run && run.phases.includes(S0.run) ? (run.phase === 'done' ? 'chờ chấm' : 'trong buổi đang thi') : 'làm sau buổi này'}</span>`
+            : slot === 'w2' && !fm.w1
+              ? '<span class="badge soft">chung với Task 1</span>'
+              : `<a class="btn sm" href="${S0.href}" title="Chỉ thi ${FM_RT_LABEL[S0.run]}, giờ và luật như buổi đầy đủ">${I('play')}Thi riêng</a>`;
+          return `<div class="list-row fm-slot">${I(S0.ic)}<div class="title"><b>${S0.label}</b><span>${esc(S0.sub)}</span></div>${act}</div>`;
+        }
         const cand = fmCandidates(ie, fm, slot);
         const waiting = intent && intent.id === fm.id && intent.slot === slot;
         return `<div class="list-row fm-slot">${I(S0.ic)}<div class="title"><b>${S0.label}</b><span>${esc(S0.sub)}${waiting ? ' · đang chờ bài bạn nộp' : ''}</span>
           ${cand.length ? `<div class="fm-cand">${cand.slice(0, 3).map(c => `<button class="btn sm ghost" data-fm-attach="${slot}" data-id="${esc(c.id)}" title="Gắn bài này vào lần thi thử">${I('plus')}${esc(fmtDate(c.t))} · ${esc(c.text)}</button>`).join('')}</div>` : ''}</div>
           <button class="btn sm primary" data-fm-go="${slot}">${I('play')}Làm</button></div>`;
       }).join('');
-      const run = ie.fmRun && ie.fmRun.fmId === fm.id ? ie.fmRun : null;
-      const phases = C.ieltsRTPhases(fm);
       const runCard = run
         ? (run.phase === 'done'
-          ? `<div class="card card-pad fm-run"><b>${I('check')}Buổi thi đã xong, còn bước chấm</b><p class="small muted">Nhập đáp án trong sách cho Listening, Reading và chép đề Writing để AI chấm.</p><a class="btn primary" href="#/ielts/thi-thu/cham">${I('check')}Chấm buổi thi</a></div>`
-          : `<div class="card card-pad fm-run"><b>${I('timer')}Buổi thi đang chạy: ${FM_RT_LABEL[run.phase]}</b><p class="small muted">Đồng hồ vẫn chạy khi bạn rời trang; hết giờ phần nào thì phần đó tự nộp.</p><a class="btn primary" href="#/ielts/thi-thu/lam">${I('play')}Vào lại phòng thi</a></div>`)
+          ? `<div class="card card-pad fm-run"><b>${I('check')}Đã thi xong ${fmPhaseNames(run.phases)}, còn bước chấm</b><p class="small muted">${esc(fmGradeHow(run.phases))}</p><a class="btn primary" href="#/ielts/thi-thu/cham">${I('check')}Chấm buổi thi</a></div>`
+          : `<div class="card card-pad fm-run"><b>${I('timer')}Buổi thi đang chạy: ${FM_RT_LABEL[run.phase]}</b><p class="small muted">Đồng hồ vẫn chạy khi bạn rời trang; hết giờ phần nào thì phần đó tự nộp. Muốn dừng để chấm phần đã làm thì vào phòng thi bấm nút dừng.</p><a class="btn primary" href="#/ielts/thi-thu/lam">${I('play')}Vào lại phòng thi</a></div>`)
         : phases.length
-          ? `<div class="card card-pad fm-run"><b>${I('timer')}Buổi thi ${phases.map(p => FM_RT_LABEL[p]).join(' → ')}</b><p class="small muted">Liền một mạch như thi IELTS trên máy, khoảng ${fmMinText(fmEstMin(phases))}, không có nút tạm dừng. Bước chuẩn bị kiểm file nghe, PDF và loa trước.</p><a class="btn primary" href="#/ielts/thi-thu/kiem-tra">${I('play')}Chuẩn bị và bắt đầu</a></div>`
+          ? `<div class="card card-pad fm-run"><b>${I('timer')}Buổi thi ${phases.map(p => FM_RT_LABEL[p]).join(' → ')}</b><p class="small muted">${phases.length > 1 ? 'Thi liền một mạch như thi IELTS trên máy' : 'Như thi IELTS trên máy'}, khoảng ${fmMinText(fmEstMin(phases))}.${phases.length > 1 ? ' Không đủ giờ thì bấm "Thi riêng" ở từng kỹ năng bên dưới, kết quả vẫn gộp vào lần thi này.' : ''} Bước chuẩn bị kiểm đề, PDF${phases.includes('l') ? ', file nghe và loa' : ''} trước.</p><a class="btn primary" href="#/ielts/thi-thu/kiem-tra">${I('play')}Chuẩn bị và bắt đầu</a></div>`
           : '';
       body = `<div class="card card-pad"><div class="row" style="justify-content:space-between"><b>Lần thi thử bắt đầu ${viDate(fm.day)}</b><span class="badge ${left <= 1 ? 'warn' : 'soft'}">${res.parts}/4 kỹ năng · hạn ${viDate(C.addDays(fm.day, 6)).slice(0, 5)}</span></div>
           ${fmBandsHtml(res)}${res.pending.length ? `<p class="small muted">Đang chờ AI chấm: ${res.pending.map(x => C.IELTS_SKILL_VI[x]).join(', ')}.</p>` : ''}${res.parts ? `<div class="row" style="margin-top:8px"><a class="btn sm" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(fm.id)}">${I('trending-up')}Xem kết quả chi tiết</a></div>` : ''}</div>
         ${runCard}
         <div class="card">${slots}</div>
-        <p class="small muted">Như ngày thi trên máy: Listening, Reading, Writing liền nhau trong một buổi; Speaking làm riêng, hôm khác trong 7 ngày cũng được (bấm <b>Làm</b> thì buổi nói tự gắn vào đây). ${esc(IE_BOOK_RULE)}</p>`;
+        <p class="small muted">Ngày thi thật, Listening, Reading, Writing liền nhau trong một buổi, nên thi cả buổi thì sát nhất. Thi riêng từng kỹ năng thì làm đủ trong 7 ngày là tính đủ một lần. Speaking bấm <b>Làm</b> thì buổi nói tự gắn vào đây. ${esc(IE_BOOK_RULE)}</p>`;
     } else {
       body = `<div class="card card-pad"><p>${due.due ? 'Đến lượt thi thử ' + (due.weekly ? 'tuần này' : 'tháng này') + '.' : 'Bạn đã thi thử ' + (due.weekly ? 'tuần này' : 'tháng này') + '. Lần tới: ' + (due.weekly ? 'Chủ nhật tuần sau' : 'Chủ nhật đầu tháng sau') + '.'}</p>
+        <p class="small muted">Bắt đầu rồi thì chọn thi cả buổi hoặc thi riêng từng kỹ năng trong 7 ngày.</p>
         <p class="small muted">Trước Q3 (${viDate(C.monthEndBefore(C.ieltsReadyDate(SET), 3))}) mỗi tháng một lần, sau đó mỗi tuần một lần tới mốc ${viDate(C.ieltsReadyDate(SET))}. Kế hoạch Chủ nhật tự đổi thành buổi thi thử, thay cho đề Cambridge, bài Writing và bài nói của ngày.</p>
         <button class="btn ${due.due ? 'primary' : ''}" data-act="start">${I('play')}${due.due ? 'Bắt đầu thi thử' : 'Thi thử thêm một lần'}</button></div>`;
     }
@@ -3767,7 +3776,7 @@
       const r = C.ieltsFMResult(ie, m);
       return `<a class="list-row" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(m.id)}"><div class="title"><b>${viDate(m.day)}</b><span>${r.parts}/4 kỹ năng${C.ieltsFMFilled(m) ? '' : fm && m.id === fm.id ? ' · đang làm' : ' · bỏ dở'}</span></div>${fmBandsHtml(r)}<span class="chev">${I('chevron-right')}</span></a>`;
     }).join('');
-    view.innerHTML = page(`${head('Thi thử 4 kỹ năng', 'Như thi IELTS trên máy: Listening, Reading, Writing bằng sách Cambridge của bạn liền một buổi, Speaking với giám khảo AI. Band từng kỹ năng lấy từ bài làm thật, overall tính như ielts.org.', 'IELTS')}
+    view.innerHTML = page(`${head('Thi thử 4 kỹ năng', 'Như thi IELTS trên máy: Listening, Reading, Writing bằng sách Cambridge của bạn, thi liền một buổi hoặc riêng từng kỹ năng; Speaking với giám khảo AI. Band từng kỹ năng lấy từ bài làm thật, overall tính như ielts.org.', 'IELTS')}
       ${renderTodayHereCard('ielts_tt')}
       ${body}
       <div class="section-title">${I('history')}Các lần thi thử (${ie.fullMocks.length})</div>
@@ -3797,6 +3806,24 @@
   const FM_RT_SRC = 'https://takeielts.britishcouncil.org/blog/ielts-on-paper-vs-computer-how-to-choose';
   const FM_VOL_KEY = 'tram-fm-vol';
   function fmRunNow() { return ieltsState().fmRun; }
+  function fmPhaseNames(phases) { return phases.map(p => FM_RT_LABEL[p]).join(', '); }
+  function fmGradeHow(phases) {
+    const lr = phases.filter(p => p !== 'w');
+    return [lr.length ? 'Nhập đáp án in trong sách cho ' + fmPhaseNames(lr) + '.' : '', phases.includes('w') ? 'Điền đề Writing trong sách để AI chấm.' : ''].filter(Boolean).join(' ');
+  }
+  // Rời trang tới hết giờ thì phần đang làm tự nộp; phần để trống trả về chưa làm. Trả về các phần vừa bỏ ra.
+  function fmSettle() {
+    const run = fmRunNow();
+    if (!run) return [];
+    const r = C.ieltsRTTrim(run.phase === 'done' ? run : C.ieltsRTAdvance(run, Date.now()).run);
+    if (r.run === run) return [];
+    S.ielts.fmRun = r.run;
+    save(true);
+    return r.dropped;
+  }
+  function fmDropToast(dropped) {
+    if (dropped.length) toast(fmPhaseNames(dropped) + ' để trống nên vẫn là chưa làm, không tính 0 điểm', 'quest');
+  }
   function fmEstMin(phases) { return (phases.includes('l') ? 32 : 0) + (phases.includes('r') ? 60 : 0) + (phases.includes('w') ? 60 : 0); }
   function fmMinText(m) { const h = Math.floor(m / 60), mm = m % 60; return (h ? h + ' giờ' : '') + (h && mm ? ' ' : '') + (mm ? mm + ' phút' : ''); }
   // Độ dài một file nghe (giây) đọc từ metadata; không mở được thì 0
@@ -3817,18 +3844,21 @@
   }
   function fmRulesHtml(phases) {
     const li = [];
-    if (phases.includes('l')) li.push('<b>Listening</b>: audio phát một lần, không tua, không dừng; gõ đáp án ngay trong lúc nghe. Hết audio còn 2 phút soát rồi bài tự nộp.');
+    if (phases.includes('l')) li.push('<b>Listening</b>: audio phát một lần, không tua, không dừng; gõ đáp án ngay trong lúc nghe. Hết audio còn 2 phút soát rồi bài tự nộp. Làm xong sớm thì nộp luôn được.');
     if (phases.includes('r')) li.push('<b>Reading</b>: 60 phút, đề PDF một bên, 40 ô trả lời một bên, không cộng giờ chép đáp án. Hết giờ tự nộp.');
     if (phases.includes('w')) li.push('<b>Writing</b>: 60 phút cho cả Task 1 và Task 2 (Task 2 tính điểm gấp đôi), có đếm chữ, tắt kiểm chính tả của trình duyệt. Hết giờ tự nộp.');
-    li.push('Không có nút tạm dừng, các phần nối nhau không nghỉ. Rời trang thì đồng hồ vẫn chạy.');
-    li.push('Chấm sau buổi thi: nhập đáp án in trong sách cho Listening, Reading; chép đề Writing trong sách để AI chấm.');
-    li.push('Speaking làm riêng với giám khảo AI, hôm nay hoặc hôm khác trong hạn 7 ngày của lần thi thử.');
+    li.push(phases.length > 1
+      ? 'Không có nút tạm dừng, nộp phần này là phần sau tính giờ ngay. Cần nghỉ thì bấm nút dừng: phần đã làm được chấm, phần còn lại để hôm khác.'
+      : 'Không có nút tạm dừng. Rời trang thì đồng hồ vẫn chạy.');
+    li.push('Chấm sau buổi thi: ' + fmGradeHow(phases).replace(/^./, c => c.toLowerCase()));
+    li.push('Các phần còn lại, kể cả Speaking với giám khảo AI, làm hôm nay hoặc hôm khác trong hạn 7 ngày của lần thi thử.');
     return `<ul class="fm-rules">${li.map(x => `<li>${x}</li>`).join('')}</ul>
       <p class="small muted" style="margin-bottom:0">Theo cách thi IELTS trên máy: <a href="${FM_RT_SRC}" target="_blank" rel="noopener">British Council: IELTS on paper vs computer</a>.</p>`;
   }
 
   // ----- Chuẩn bị: chọn đề, kiểm file nghe và PDF, thử loa -----
   function viewFMCheck() {
+    fmDropToast(fmSettle());
     const ie = ieltsState();
     if (ie.fmRun) { location.hash = ie.fmRun.phase === 'done' ? '#/ielts/thi-thu/cham' : '#/ielts/thi-thu/lam'; return; }
     // Đợt 7: chưa quét thư mục đề trong lần mở web này thì quét trước, để đề Cambridge 15+ vừa đặt vào có trong danh sách
@@ -3839,23 +3869,33 @@
       return;
     }
     const fm = C.ieltsFMOpen(ie, today());
-    const phases = C.ieltsRTPhases(fm);
-    if (!fm || !phases.length) { location.hash = '#/ielts/thi-thu'; return; }
-    const needL = phases.includes('l'), needR = phases.includes('r'), needW = phases.includes('w');
+    const all = C.ieltsRTPhases(fm);
+    if (!fm || !all.length) { location.hash = '#/ielts/thi-thu'; return; }
+    // ?phan=l|r|w: chỉ thi một kỹ năng; không có thì thi hết các phần còn trống. Đổi được ngay trên trang.
+    const asked = routeQuery().get('phan');
+    let phases, needL, needR, needW;
+    const setPhases = ps => { phases = ps; needL = ps.includes('l'); needR = ps.includes('r'); needW = ps.includes('w'); };
+    setPhases(all.includes(asked) ? [asked] : all);
     const Ls = C.ieltsRTCandidates(ie, 'listening');
     const Rs = C.ieltsRTCandidates(ie, 'reading');
-    const pick = C.ieltsRTPick(ie);
+    const Ws = C.ieltsRTWCandidates(ie);
+    const pick = C.ieltsRTPick(ie, fm);
+    const pickW = C.ieltsRTPickW(ie, fm);
     let selL = pick.l ? pick.l.id : '';
     let selR = pick.r ? pick.r.id : '';
+    let selW = pickW ? pickW.id : '';
     let chk = { key: '', busy: false, msgs: [], dur: [], ok: false };
     let dead = false;
     onCleanup(() => { dead = true; });
     const curL = () => (needL ? Ls.find(x => x.id === selL) || null : null);
-    const curR = () => Rs.find(x => x.id === selR) || null;
+    const curR = () => (needR ? Rs.find(x => x.id === selR) || null : null);
+    const curW = () => (!needW ? null : needR ? curR() : Ws.find(x => x.id === selW) || null);   // có Reading thì Writing lấy cùng Test
+    const keyNow = () => phases.join('') + '|' + selL + '|' + selR + '|' + selW;
     const blockers = () => {
       const p = [];
       if (needL && !Ls.length) p.push('Chưa có đề Listening dùng được: cần đề Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên đã gắn file nghe trong Thư viện, chưa làm lần nào (kể cả làm lẻ một Part).');
       if (needR && !Rs.length) p.push('Chưa có đề Reading dùng được: cần đề Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên đã gắn PDF trong Thư viện, chưa làm lần nào.');
+      if (needW && !needR && !Ws.length) p.push('Chưa có đề Writing dùng được: cần đề Cambridge ' + C.IELTS_FM_MIN_BOOK + ' trở lên đã gắn PDF trong Thư viện, chưa viết lần nào.');
       const a = ieltsState().active;
       if (a && !a.fmId) p.push('Đang dở đề luyện ' + C.IELTS_SKILLS[a.skill].label + ' "' + a.name + '". Làm xong hoặc bỏ đề đó trước, vì bước chấm sau buổi thi dùng chung chỗ lưu này.');
       return p;
@@ -3865,16 +3905,24 @@
     function paint() {
       if (dead) return;
       const bl = blockers();
-      const r = curR();
-      const wName = r ? (C.ieltsBookNum(r.book, r.name) ? 'Cambridge ' + C.ieltsBookNum(r.book, r.name) + ' Test ' + (Number(r.testNum) || 1) : r.name) : '';
+      const w = curW();
+      const wNameOf = x => (C.ieltsBookNum(x.book, x.name) ? 'Cambridge ' + C.ieltsBookNum(x.book, x.name) + ' Test ' + (Number(x.testNum) || 1) : x.name);
+      const wName = w ? wNameOf(w) : '';
+      const wNote = w && w.wsPdf ? 'Mở file đề Writing riêng của Test này (có hình Task 1)' : needR ? 'PDF mở tiếp từ trang Reading bạn đang xem, lật tới trang Writing nếu cần' : 'PDF cả quyển, lật tới trang Writing của Test này';
       const picks = [
         needL ? rowHtml('Listening', Ls, selL, 'data-sel="l"', Ls.length ? Ls.length + ' đề chưa làm' : '') : '',
-        needR || needW ? rowHtml('Reading', Rs, selR, 'data-sel="r"', Rs.length ? Rs.length + ' đề chưa làm' : '') : '',
-        needW ? `<div class="fm-pick"><b>Writing</b><span>${wName ? 'Task 1 + Task 2 của ' + esc(wName) + ' trong cùng quyển' : 'Task 1 + Task 2 trong sách Cambridge của bạn'}</span><small class="muted">${r && r.wsPdf ? 'Mở file đề Writing riêng của Test này (có hình Task 1)' : 'PDF mở tiếp từ trang Reading bạn đang xem, lật tới trang Writing nếu cần'}</small></div>` : '',
+        needR ? rowHtml('Reading', Rs, selR, 'data-sel="r"', Rs.length ? Rs.length + ' đề chưa làm' : '') : '',
+        needW && needR ? `<div class="fm-pick"><b>Writing</b><span>${wName ? 'Task 1 + Task 2 của ' + esc(wName) + ', cùng Test với Reading' : 'Task 1 + Task 2 trong sách Cambridge của bạn'}</span><small class="muted">${wNote}</small></div>`
+          : needW ? rowHtml('Writing', Ws.map(x => ({ id: x.id, name: wNameOf(x) + ' · Task 1 + Task 2' })), selW, 'data-sel="w"', Ws.length ? Ws.length + ' đề chưa viết · ' + wNote : '') : '',
       ].join('');
-      const ok = !bl.length && !chk.busy && chk.ok && chk.key === (selL + '|' + selR);
-      view.innerHTML = page(`${head('Chuẩn bị buổi thi thử', 'Như thi IELTS trên máy: ' + phases.map(p => FM_RT_LABEL[p]).join(' → ') + ' liền nhau, khoảng ' + fmMinText(fmEstMin(phases)) + '. Kiểm đề và loa rồi bắt đầu.', 'IELTS · Thi thử')}
+      const ok = !bl.length && !chk.busy && chk.ok && chk.key === keyNow();
+      const only = phases.length === 1 && all.length > 1 ? phases[0] : '';
+      const modeHtml = all.length > 1 ? `<div class="card card-pad"><div class="res-title">Thi phần nào</div>
+          <div class="row fm-tabs">${[''].concat(all).map(p => `<button type="button" class="chip${p === only ? ' active' : ''}" data-phan="${p}" aria-pressed="${p === only}">${p ? 'Chỉ ' + FM_RT_LABEL[p] : all.length === 3 ? 'Cả buổi' : 'Cả ' + all.map(x => FM_RT_LABEL[x]).join(' và ')} · ${fmMinText(fmEstMin(p ? [p] : all))}</button>`).join('')}</div>
+          <p class="small muted" style="margin:0">${only ? 'Giờ và luật như buổi đầy đủ. Xong phần này thì chấm luôn; ' + esc(fmPhaseNames(all.filter(p => p !== only))) + ' vẫn để đó, làm trong hạn ' + viDate(C.addDays(fm.day, 6)).slice(0, 5) + '.' : 'Thi liền nhau như ngày thi thật. Xong phần nào cũng dừng được, phần còn lại để hôm khác.'}</p></div>` : '';
+      view.innerHTML = page(`${head('Chuẩn bị buổi thi thử', 'Như thi IELTS trên máy: ' + phases.map(p => FM_RT_LABEL[p]).join(' → ') + (phases.length > 1 ? ' liền nhau' : '') + ', khoảng ' + fmMinText(fmEstMin(phases)) + '. Kiểm đề' + (needL ? ' và loa' : '') + ' rồi bắt đầu.', 'IELTS · Thi thử')}
         ${bl.length ? `<div class="card card-pad fm-block">${bl.map(x => `<p>${I('circle-alert')} ${esc(x)}</p>`).join('')}<div class="row"><a class="btn" href="#/ielts/thu-vien">${I('file-text')}Mở Thư viện đề</a>${ieltsState().active && !ieltsState().active.fmId ? `<a class="btn ghost" href="#/ielts/lam/${ieltsState().active.skill}">Mở đề đang dở</a>` : ''}</div><p class="small muted" style="margin-bottom:0">Đặt sách vào thư mục data/user/ielts/ hoặc chỉ thư mục sách trong Cài đặt (cambridgeDir), rồi cấu hình đề trong Thư viện. ${esc(IE_BOOK_RULE)}</p></div>` : ''}
+        ${modeHtml}
         <div class="card card-pad"><div class="res-title">Đề sẽ làm</div>${picks}</div>
         <div class="card card-pad"><div class="res-title">Kiểm tra trước giờ thi</div>
           ${chk.busy ? `<p class="small"><span class="spinner sm"></span> Đang mở thử file nghe và PDF…</p>` : chk.msgs.map(m => `<div class="check-row ${m.ok ? 'ok' : 'bad'}">${I(m.ok ? 'circle-check-big' : 'circle-x')}<div><span>${esc(m.t)}</span></div></div>`).join('')}
@@ -3884,8 +3932,8 @@
         <div class="row" style="margin-top:12px"><button class="btn primary" data-act="go" ${ok ? '' : 'disabled'}>${I('play')}Bắt đầu buổi thi</button><a class="btn ghost" href="#/ielts/thi-thu">${I('chevron-left')}Quay lại</a></div>`);
     }
     async function check() {
-      const l = curL(), r = curR();
-      const key = selL + '|' + selR;
+      const l = curL(), r = curR(), w = curW();
+      const key = keyNow();
       chk = { key, busy: true, msgs: [], dur: [], ok: false };
       paint();
       const msgs = [];
@@ -3900,22 +3948,26 @@
         if (l.pdf) msgs.push(await fmFileOk(l.pdf) ? { ok: true, t: 'PDF câu hỏi Listening mở được' } : { ok: false, t: 'Không mở được PDF Listening: ' + l.pdf.split('/').pop() });
         else msgs.push({ ok: true, t: 'Đề Listening chưa gắn PDF: mở câu hỏi trong sách giấy, trang của Test này' });
       }
-      if (r && (needR || needW)) msgs.push(await fmFileOk(r.pdf) ? { ok: true, t: 'PDF Reading' + (needW ? ' và Writing' : '') + ' mở được' } : { ok: false, t: 'Không mở được PDF: ' + r.pdf.split('/').pop() });
+      if (r) msgs.push(await fmFileOk(r.pdf) ? { ok: true, t: 'PDF Reading mở được' } : { ok: false, t: 'Không mở được PDF: ' + r.pdf.split('/').pop() });
+      const wPdf = w ? w.wsPdf || w.pdf : '';
+      if (wPdf) msgs.push(await fmFileOk(wPdf) ? { ok: true, t: 'PDF đề Writing mở được' } : { ok: false, t: 'Không mở được PDF: ' + wPdf.split('/').pop() });
       if (dead || chk.key !== key) return;
-      chk = { key, busy: false, msgs, dur, ok: msgs.every(m => m.ok) && (!needL || !!l) && (!needR || !!r) };
+      chk = { key, busy: false, msgs, dur, ok: msgs.every(m => m.ok) && (!needL || !!l) && (!needR || !!r) && (!needW || !!w) };
       paint();
     }
     view.onchange = e => {
       const s = e.target.closest('[data-sel]');
       if (!s) return;
-      if (s.dataset.sel === 'l') selL = s.value; else selR = s.value;
+      if (s.dataset.sel === 'l') selL = s.value; else if (s.dataset.sel === 'w') selW = s.value; else selR = s.value;
       check();
     };
     view.onclick = e => {
       if (e.target.closest('[data-act="sound"]')) { speak('This is a sound check. If you can hear this clearly, your headphones are ready.'); return; }
+      const md = e.target.closest('[data-phan]');
+      if (md) { setPhases(md.dataset.phan ? [md.dataset.phan] : all); check(); return; }
       if (!e.target.closest('[data-act="go"]')) return;
       if (blockers().length || !chk.ok) return;
-      const st = C.ieltsRTStart(ieltsState(), { fmId: fm.id, l: curL(), r: curR(), dur: chk.dur, now: Date.now() });
+      const st = C.ieltsRTStart(ieltsState(), { fmId: fm.id, phases, l: curL(), r: curR(), w: curW(), dur: chk.dur, now: Date.now() });
       if (!st.fmRun) { toast('Chưa bắt đầu được buổi thi. Kiểm lại đề và file nghe.', 'bad'); return; }
       stopSpeak();
       S.ielts = st;
@@ -3991,7 +4043,7 @@
         <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b>${I('headphones')}<span id="fmAudTxt">Đang mở file nghe…</span></b>
           <label class="row small" style="gap:6px" title="Âm lượng">${I('volume-2')}<input type="range" id="fmVol" min="0" max="1" step="0.05" value="${vol}"></label></div>
         <div class="fm-prog"><i id="fmAudBar" style="width:0%"></i></div>
-        <div class="small muted" id="fmAudNote">Nghe một lần, không tua, không dừng. Gõ đáp án ngay khi nghe.</div>
+        <div class="small muted" id="fmAudNote">Nghe một lần, không tua, không dừng. Gõ đáp án ngay khi nghe. Làm xong sớm thì nộp luôn được.</div>
         <div id="fmAudAct"></div>
         <audio id="fmAud" preload="auto"></audio>
       </div>` : '';
@@ -4003,8 +4055,12 @@
         <span class="ie-timer" data-fm-timer></span>
         <span class="small muted" data-fm-info></span>
         <span style="flex:1"></span>
+        <button class="btn" data-act="stop" style="display:none"></button>
         <button class="btn primary" data-act="submit">${I('send')}${esc(submitLbl)}</button>
       </div>`;
+    // Nút dừng: có câu trả lời ở phần này thì nộp rồi dừng; đang để trống thì chấm các phần đã nộp trước đó
+    const prior = run.phases.slice(0, step - 1).filter(p => !C.ieltsRTBlank(run, p));
+    const stopLabel = () => (C.ieltsRTBlank(fmRunNow(), ph) ? (prior.length ? 'Dừng, chấm ' + fmPhaseNames(prior) : '') : nextP ? 'Nộp rồi dừng' : '');
     const mainHtml = ph === 'w'
       ? `<div class="card card-pad write-box">
           <div class="row fm-tabs">${[1, 2].map(t => `<button type="button" class="chip${t === wTab() ? ' active' : ''}" data-fm-tab="${t}">Task ${t} · <span data-fm-wc="${t}">${C.countWords(x['t' + t])}</span>/${wMin(t)} chữ</button>`).join('')}<span class="small muted">Task 2 tính điểm gấp đôi Task 1</span></div>
@@ -4019,8 +4075,10 @@
     ieExamScrollIn();
     const timerEl = $('[data-fm-timer]');
     const infoEl = $('[data-fm-info]');
-    const subBtn = $('[data-act="submit"]');
+    const stopBtn = $('[data-act="stop"]');
     function paintBar() {
+      const sl = stopLabel();
+      if (stopBtn && stopBtn.textContent !== sl) { stopBtn.textContent = sl; stopBtn.style.display = sl ? '' : 'none'; }
       const dl = C.ieltsRTDeadline(fmRunNow(), ph);
       let lbl = 'thời gian còn lại';
       if (ph === 'l') {
@@ -4028,7 +4086,6 @@
         const end = C.ieltsRTAudioEnd(X());
         if (ended && dl !== null) { lbl = 'soát đáp án'; timerEl.textContent = fmtTime(dl - Date.now()); timerEl.classList.add('over'); }
         else { lbl = 'audio còn lại'; timerEl.textContent = end ? fmtTime(Math.max(0, end - Date.now())) : '--:--'; }
-        if (subBtn) subBtn.disabled = !ended;
       } else if (dl !== null) {
         const left = dl - Date.now();
         timerEl.textContent = fmtTime(Math.max(0, left));
@@ -4050,7 +4107,7 @@
       let a = '';
       if (l.endAt || (C.ieltsRTAudioEnd(l) !== null && Date.now() >= C.ieltsRTAudioEnd(l) && !playing())) {
         txt.textContent = 'Đã hết audio';
-        if (note) note.textContent = 'Còn 2 phút soát đáp án, hết giờ bài tự nộp. Nộp sớm thì sang Reading ngay.';
+        if (note) note.textContent = 'Còn 2 phút soát đáp án, hết giờ bài tự nộp.' + (nextP ? ' Nộp sớm thì sang ' + FM_RT_LABEL[nextP] + ' ngay.' : ' Soát xong thì nộp luôn được.');
       } else if (audErr) {
         txt.textContent = 'Không phát được file nghe';
         a = `<p class="small bad" style="margin:6px 0">${esc(audErr)}</p><button class="btn sm" data-act="aud-end">Kết thúc phần nghe, sang 2 phút soát</button>`;
@@ -4153,24 +4210,44 @@
         return;
       }
       if (e.target.closest('[data-act="quit"]')) {
-        if (!confirm('Bỏ buổi thi? Đáp án và bài viết của buổi này sẽ mất. Lần thi thử vẫn mở để thi lại, nên chọn đề khác ở bước chuẩn bị.')) return;
+        if (!confirm(prior.length
+          ? 'Bỏ cả buổi thi? ' + fmPhaseNames(prior) + ' đã nộp cũng mất luôn. Muốn giữ phần đã nộp thì bấm Hủy rồi bấm "' + (stopLabel() || 'Nộp') + '".'
+          : 'Bỏ buổi thi? Đáp án và bài viết của buổi này sẽ mất. Lần thi thử vẫn mở để thi lại, nên chọn đề khác ở bước chuẩn bị.')) return;
         S.ielts.fmRun = null; save(true); location.hash = '#/ielts/thi-thu';
+        return;
+      }
+      // Audio còn lại khi nộp Listening sớm
+      const audLeft = () => { const end = ph === 'l' && !X().endAt ? C.ieltsRTAudioEnd(X()) : null; return end ? Math.max(0, end - Date.now()) : 0; };
+      const audWarn = () => (audLeft() > 1000 ? ' Audio còn ' + fmtTime(audLeft()) + ' chưa phát, nộp rồi thì không nghe lại được.' : '');
+      const EMPTY = ' Phần này đang để trống nên sẽ ghi là chưa làm, không tính 0 điểm.';
+      if (e.target.closest('[data-act="stop"]')) {
+        if (saveT) flush();
+        const cur = fmRunNow();
+        const empty = C.ieltsRTBlank(cur, ph);
+        const later = run.phases.slice(empty ? step - 1 : step);
+        const blank = ph === 'w' || empty ? 0 : 40 - count();
+        if (!confirm((empty ? 'Dừng buổi thi và chấm ' + fmPhaseNames(prior) + '?' : 'Nộp ' + FM_RT_LABEL[ph] + ' rồi dừng buổi thi?' + audWarn() + (blank ? ' Còn ' + blank + ' câu bỏ trống.' : ''))
+          + (later.length ? ' ' + fmPhaseNames(later) + ' để làm hôm khác, không tính 0 điểm.' : ''))) return;
+        const r = C.ieltsRTStop(fmRunNow(), Date.now());
+        S.ielts.fmRun = r.run;
+        save(true);
+        location.hash = r.run ? '#/ielts/thi-thu/cham' : '#/ielts/thi-thu';
         return;
       }
       if (e.target.closest('[data-act="submit"]')) {
         if (saveT) flush();
         const dl = C.ieltsRTDeadline(fmRunNow(), ph);
         const leftMin = dl !== null ? Math.max(0, Math.round((dl - Date.now()) / 60000)) : 0;
+        const empty = C.ieltsRTBlank(fmRunNow(), ph);
         if (ph === 'w') {
           const w = X();
           const short = [1, 2].filter(t => C.countWords(w['t' + t]) < wMin(t));
-          if (!confirm('Nộp bài Writing' + (leftMin ? ' khi còn ' + leftMin + ' phút' : '') + '?' + (short.length ? ' ' + short.map(t => 'Task ' + t).join(', ') + ' chưa đủ số chữ tối thiểu.' : ''))) return;
+          if (!confirm('Nộp bài Writing' + (leftMin ? ' khi còn ' + leftMin + ' phút' : '') + '?' + (empty ? EMPTY : short.length ? ' ' + short.map(t => 'Task ' + t).join(', ') + ' chưa đủ số chữ tối thiểu.' : ''))) return;
         } else if (ph === 'r') {
           const blank = 40 - count();
-          if (!confirm('Nộp Reading' + (leftMin ? ' khi còn ' + leftMin + ' phút' : '') + '?' + (blank ? ' Còn ' + blank + ' câu bỏ trống.' : '') + (nextP ? ' ' + FM_RT_LABEL[nextP] + ' bắt đầu tính giờ ngay.' : ''))) return;
-        } else if (!confirm('Nộp Listening?' + (nextP ? ' ' + FM_RT_LABEL[nextP] + ' bắt đầu tính giờ ngay.' : ''))) return;
-        const nr = C.ieltsRTSubmit(fmRunNow(), Date.now());
-        if (nr === fmRunNow()) return;
+          if (!confirm('Nộp Reading' + (leftMin ? ' khi còn ' + leftMin + ' phút' : '') + '?' + (empty ? EMPTY : blank ? ' Còn ' + blank + ' câu bỏ trống.' : '') + (nextP ? ' ' + FM_RT_LABEL[nextP] + ' bắt đầu tính giờ ngay.' : ''))) return;
+        } else if (!confirm('Nộp Listening?' + audWarn() + (empty ? EMPTY : count() < 40 ? ' Còn ' + (40 - count()) + ' câu bỏ trống.' : '') + (nextP ? ' ' + FM_RT_LABEL[nextP] + ' bắt đầu tính giờ ngay.' : ''))) return;
+        const nr = C.ieltsRTSubmit(fmRunNow(), Date.now(), { force: true });
         S.ielts.fmRun = nr;
         save(true);
         route();
@@ -4187,6 +4264,7 @@
 
   // ----- Sau buổi thi: chấm từng phần (đáp án trong sách, chép đề Writing) -----
   function viewFMGrade() {
+    if ((fmRunNow() || {}).phase === 'done') fmDropToast(fmSettle());
     const ie = ieltsState();
     const run = ie.fmRun;
     if (!run) { location.hash = '#/ielts/thi-thu'; return; }
@@ -4237,7 +4315,7 @@
     view.innerHTML = page(`${head('Chấm buổi thi thử', 'Buổi thi đã xong. Chấm từng phần dưới đây; xong hết thì mở trang kết quả.', 'IELTS · Thi thử')}
       <div class="card">${run.phases.filter(p => p !== 'w').map(lrRow).join('')}${wDone ? wHtml : ''}</div>
       ${wDone ? '' : wHtml}
-      <p class="small muted">Speaking làm riêng ở trang Thi thử, trong hạn 7 ngày của lần thi.</p>`);
+      <p class="small muted">${esc([...C.ieltsRTPhases(fm).filter(p => !run.phases.includes(p)).map(p => FM_RT_LABEL[p]), ...(fm && fm.s ? [] : ['Speaking'])].join(', ') || 'Các phần khác')} làm riêng ở trang Thi thử, hạn ${viDate(C.addDays(fm.day, 6)).slice(0, 5)}.</p>`);
     view.oninput = e => {
       const f = e.target.closest('[data-g]');
       if (!f || !w) return;
@@ -5285,7 +5363,7 @@
         ${next ? `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;${base ? 'margin-top:12px;padding-top:12px;border-top:1px solid var(--border)' : ''}"><div style="flex:1;min-width:240px"><b>${I('list-checks')}Luyện ${unit} tiếp theo</b><div class="small muted">${esc(next.label)} · ${next.section === null ? sd.minutes : (skill === 'reading' ? 20 : 8)} phút. Kho luyện còn ${pool.practiceLeft}/${pool.practiceTotal} ${unit}; mỗi ${unit} chỉ đưa một lần.</div>${doseTxt ? `<div class="small muted" style="margin-top:4px">${I('calendar-days')}${esc(doseTxt)}</div>` : ''}</div><a class="btn ${base ? '' : 'primary'}" href="${esc(next.href)}">${I('play')}Làm ${next.section === null ? 'cả đề' : unit + ' này'}</a></div>` : ''}
       </div>` : '';
     const mockHtml = mockList.length ? `<details class="card ie-book-box" ${fmWait ? 'open' : ''}><summary class="card-pad"><b>${I('lock')}Để dành thi thử</b> <span class="small muted">· ${mockList.length} đề Cambridge ${C.IELTS_FM_MIN_BOOK}+ chưa dùng</span></summary>
-        <p class="small muted card-pad" style="margin:0;padding-top:0">${fmWait ? 'Chọn một đề cho buổi thi thử đang làm.' : 'Đề này dùng để luyện thì mất khỏi kho thi thử (đã biết đề). Chỉ nên làm trong buổi Thi thử.'}</p>
+        <p class="small muted card-pad" style="margin:0;padding-top:0">${fmWait ? 'Chọn một đề cho buổi thi thử đang làm.' : 'Đề này dùng để luyện thì mất khỏi kho thi thử (đã biết đề). Muốn thi thử riêng ' + sd.label + ' thì vào <a href="#/ielts/thi-thu">Thi thử</a>.'}</p>
         ${mockList.map(x => `<div class="list-row"><div class="title"><b>${esc(x.name)}</b><span>${esc(x.book || '')}</span></div><button type="button" class="btn sm ${fmWait ? 'primary' : 'ghost'}" data-lib-start="${esc(x.id)}">${I('play')}${fmWait ? 'Làm cho buổi thi thử' : 'Vẫn làm để luyện'}</button></div>`).join('')}</details>` : '';
     const otherHtml = otherList.length && !fmWait ? `<details class="card ie-book-box"><summary class="card-pad"><b>Đề khác trong Thư viện</b> <span class="small muted">· ${otherList.length} đề (đã dùng thi thử, sách cũ hoặc thiếu file)</span></summary>${otherList.map(x => `<div class="list-row"><div class="title"><b>${esc(x.name)} ${ieBookBadge(C.ieltsBookNum(x.book, x.name))}</b><span>${done.has(C.ieltsCanonTest(skill, x.name)) ? 'đã làm' : 'chưa làm'}</span></div><button type="button" class="btn sm ghost" data-lib-start="${esc(x.id)}">${I('play')}Làm cả đề</button></div>`).join('')}</details>` : '';
     const libHtml = (pTests.length || mockList.length || otherList.length)

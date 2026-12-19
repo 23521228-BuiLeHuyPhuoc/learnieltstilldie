@@ -3231,3 +3231,18 @@ Người dùng hỏi: "các cuốn sách ở mục tủ sách đưa vào học h
 **Cần khởi động lại 8777**: có sửa `server/server.js`, `server/wordlists.js`, `server/prompts.js` (và cả đợt tầng 5–6 ở trên).
 
 **Chưa thử được:** AI soạn thẻ cho từ lấy từ sách. Server thử không gọi AI để khỏi tốn lượt Gemini.
+
+## Thi thử riêng từng kỹ năng (2026-12-19 đêm)
+
+Người dùng làm xong 40 câu Listening mà chưa nộp được (nút khóa tới khi audio hết), và phải thi liền cả Reading, Writing mới tới bước chấm. Chốt sửa bốn ý:
+
+- **Chọn phần thi:** trang chuẩn bị có "Cả buổi / Chỉ Listening / Chỉ Reading / Chỉ Writing" (`#/ielts/thi-thu/kiem-tra?phan=l|r|w`), trang Thi thử có nút "Thi riêng" ở từng kỹ năng. Giờ và luật như buổi đầy đủ, kết quả gộp vào cùng lần thi thử (hạn 7 ngày).
+- **Dừng giữa chừng:** nút "Nộp rồi dừng" (phần đang làm đã có câu trả lời) hoặc "Dừng, chấm Listening" (phần đang làm còn trống). Phần sau để hôm khác (`ieltsRTStop`).
+- **Nộp Listening sớm:** nút nộp luôn mở; audio chưa hết thì hỏi lại và báo còn bao nhiêu phút chưa phát.
+- **Phần để trống không thành 0 điểm:** hết giờ tự nộp mà chưa điền gì thì phần đó bị bỏ khỏi buổi thi, lần thi thử vẫn ghi là chưa làm (`ieltsRTTrim`, gọi ở trang Thi thử, trang chuẩn bị và trang chấm).
+
+**Chọn đề:** lần thi thử đã có bài của Test nào thì phần làm sau mặc định lấy đúng Test đó (`ieltsRTPick(ielts, fm)`, `ieltsRTPickW`). Đề Writing của Test đã thi Reading mà chưa thi Writing vẫn để dành cho thi thử; trước đây bị tính là đã viết.
+
+**Đã thử** trên bản sao dữ liệu thật (cổng 8809): dừng ở Reading trống rồi chấm Listening, thi riêng Listening, Reading, Writing, nộp Listening sớm, bỏ đi 5 giờ để hết giờ, khổ 375 px. Chưa thử AI đọc đề và chấm Writing (server thử không gọi AI); phần đó không đổi.
+
+Chỉ sửa `js/`, bấm F5 là có, không cần khởi động lại 8777.
