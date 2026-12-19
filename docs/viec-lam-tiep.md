@@ -71,4 +71,5 @@ Mọi mục đều theo `AGENTS.md`:
 - [ ] **Đọc nốt dạng câu của kho luyện.** Cần AI còn lượt.
   - Chạy `node scripts/doc-dang-cau.js` (đọc qua 8777, chỉ ghi cache `data/user/ielts-book-types.json`). Script dừng khi AI hết lượt; chạy lại thì đọc tiếp.
   - 19/12 07:13 còn 21 đề Reading và 28 đề Listening, trong đó có Cam 10 Test 3 Reading, phải đọc lại vì file vừa sửa.
+  - 19/12 10:02 (Claude): đã đọc thêm 48 đề, mỗi đề 40/40. Riêng OG Test 6 Reading 27/40 vì Passage 2 nằm ở file bổ sung. Còn OG Listening Test 5–8 và đề Collins Listening.
   - Đề nào AI báo dưới 40/40 thì soát ảnh trang đầu, trang cuối của file, như vụ Cam 10 Test 3 (`docs/BAN-GIAO-tram-hoc.md`, phần dạng câu).

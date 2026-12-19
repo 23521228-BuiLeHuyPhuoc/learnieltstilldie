@@ -3114,7 +3114,10 @@ Codex tải thêm sách luyện, audio và vài file bổ sung vào `data/user/i
 
 **Còn lại:**
 - Dạng câu 14–26 của Official Guide Test 6 (Passage 2 nằm ở file bổ sung) chưa có trong cache. Khi chấm phần này thì chọn dạng bằng tay.
-- AI cũng chưa đọc dạng câu của các Part Trainer và Collins. Chạy lại `node scripts/doc-dang-cau.js` khi AI còn lượt.
+- Dạng câu (Helium XHigh, 19/12 09:41–10:02):
+  - Đọc được 48 đề, đề nào cũng 40/40 trừ OG Test 6 Reading. Gồm cả Trainer 2 Listening và Reading Test 3–6.
+  - Sau đó tài khoản hết lượt. Còn OG Listening Test 5–8 và đề Collins.
+  - Chạy lại `node scripts/doc-dang-cau.js` khi AI còn lượt.
 
 **Máy và tiến trình:**
 - Tiến trình mở từ Claude nằm trong job object của Claude, nên Claude tắt thì chúng có thể chết theo (có lẽ là vụ 8777 tắt lúc 07:15).
