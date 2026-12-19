@@ -1,5 +1,7 @@
 # Đề xuất: tài liệu và nội dung để học IELTS 7.5 (trình độ C1) tới hết 2027
 
+> **Cập nhật tối 18/12/2026:** số liệu "web có gì, C1 cần gì" của từng mục học đã được rà lại theo nguồn gốc trong [`ra-soat-tung-muc-ielts-c1.md`](ra-soat-tung-muc-ielts-c1.md): EVP và EGP của Cambridge, key criteria của ielts.org. Chỗ nào file đó khác Phần 0 và Phần 3 ở đây thì lấy theo file đó.
+
 Soạn lại ngày 18/12/2026. Bản trước chỉ vá chỗ thiếu: từ vựng tính 5.000 mục, không có phrasal verb, ngữ pháp coi như "đủ", Writing và Speaking chỉ thêm vài bài. Bản này lấy đích **C1** làm chuẩn, liệt kê các mảng kiến thức C1, rồi so với cái web đang có.
 
 - **Phần 0**: 7.5 đòi hỏi gì, web đang thiếu bao nhiêu.
