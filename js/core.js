@@ -3418,6 +3418,16 @@
     return ieltsRTTrim(Object.assign({}, done, { phases: run.phases, phase: 'done' }));
   }
   // Sau buổi thi: phần nào còn phải chấm (Listening, Reading nhập đáp án trong sách; Writing chép đề để AI chấm)
+  // 20/12: phần đã nộp, có làm, chưa chấm; tính cả khi buổi thi còn chạy, để chấm và ghi Lịch sử ngay từng phần
+  function ieltsRTSubmitted(ielts) {
+    const st = normalizeIelts(ielts);
+    const run = st.fmRun;
+    const fm = run ? ieltsFMFind(st, run.fmId) : null;
+    if (!fm) return [];
+    const open = ieltsRTPhases(fm);
+    const upTo = run.phase === 'done' ? run.phases.length : run.phases.indexOf(run.phase);
+    return run.phases.slice(0, upTo).filter(p => open.includes(p) && !ieltsRTBlank(run, p));
+  }
   function ieltsRTToGrade(ielts) {
     const st = normalizeIelts(ielts);
     const run = st.fmRun;
@@ -12005,7 +12015,7 @@
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
-    ieltsKeyPart, ieltsAttemptKey, ieltsRegrade,
+    ieltsKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,

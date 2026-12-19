@@ -3722,10 +3722,16 @@
     const sk = [['listening', 'L'], ['reading', 'R'], ['writing', 'W'], ['speaking', 'S']];
     return `<div class="fm-bands">${sk.map(([k, l]) => `<div class="${res.bands[k] !== null && res.bands[k] < C.IELTS_TARGET[k] ? 'is-low' : ''}"><span>${l}</span><b${res.done[k] && res.bands[k] === null && !res.pending.includes(k) ? ' title="Chưa tới mốc band 5 (Listening 16 câu, Reading 15 câu). Nhập band theo bảng trong sách để có số."' : ''}>${res.pending.includes(k) ? '…' : bt(res.bands[k])}</b></div>`).join('')}<div class="fm-ov"><span>Overall</span><b>${bt(res.overall)}</b></div></div>`;
   }
+  // Các lần thi thử, mới trước (trang Thi thử và Lịch sử)
+  function fmHistRows(ie) {
+    const open = C.ieltsFMOpen(ie, today());
+    return ie.fullMocks.slice().reverse().map(m => {
+      const r = C.ieltsFMResult(ie, m);
+      return `<a class="list-row" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(m.id)}"><div class="title"><b>${viDate(m.day)}</b><span>${r.parts}/4 kỹ năng${C.ieltsFMFilled(m) ? '' : open && m.id === open.id ? ' · đang làm' : ' · bỏ dở'}</span></div>${fmBandsHtml(r)}<span class="chev">${I('chevron-right')}</span></a>`;
+    }).join('');
+  }
   function viewFullMock() {
-    fmDropToast(fmSettle());
-    // Chấm xong hết trong lúc đang ở trang khác: đóng buổi thi
-    if ((fmRunNow() || {}).phase === 'done' && !C.ieltsRTToGrade(ieltsState()).length) { S.ielts.fmRun = null; save(true); }
+    fmCatchUp();
     const k = today();
     const ie = ieltsState();
     const due = C.ieltsFMDue(ie, SET, k);
@@ -3774,10 +3780,7 @@
         <p class="small muted">Trước Q3 (${viDate(C.monthEndBefore(C.ieltsReadyDate(SET), 3))}) mỗi tháng một lần, sau đó mỗi tuần một lần tới mốc ${viDate(C.ieltsReadyDate(SET))}. Kế hoạch Chủ nhật tự đổi thành buổi thi thử, thay cho đề Cambridge, bài Writing và bài nói của ngày.</p>
         <button class="btn ${due.due ? 'primary' : ''}" data-act="start">${I('play')}${due.due ? 'Bắt đầu thi thử' : 'Thi thử thêm một lần'}</button></div>`;
     }
-    const hist = ie.fullMocks.slice().reverse().map(m => {
-      const r = C.ieltsFMResult(ie, m);
-      return `<a class="list-row" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(m.id)}"><div class="title"><b>${viDate(m.day)}</b><span>${r.parts}/4 kỹ năng${C.ieltsFMFilled(m) ? '' : fm && m.id === fm.id ? ' · đang làm' : ' · bỏ dở'}</span></div>${fmBandsHtml(r)}<span class="chev">${I('chevron-right')}</span></a>`;
-    }).join('');
+    const hist = fmHistRows(ie);
     view.innerHTML = page(`${head('Thi thử 4 kỹ năng', 'Như thi IELTS trên máy: Listening, Reading, Writing bằng sách Cambridge của bạn, thi liền một buổi hoặc riêng từng kỹ năng; Speaking với giám khảo AI. Band từng kỹ năng lấy từ bài làm thật, overall tính như ielts.org.', 'IELTS')}
       ${renderTodayHereCard('ielts_tt')}
       ${body}
@@ -3835,27 +3838,71 @@
     };
   }
   // Tự chấm một phần: đọc đáp án trong sách, ghi kết quả, gắn vào lần thi thử. Rời trang thì vẫn chấm tiếp. done() để vẽ lại trang.
-  const FM_GRADING = new Set();
-  async function fmAutoGrade(run, p, done, again) {
+  const FM_GRADING = new Map();   // lần thi:phần → lượt chấm đang chạy
+  const fmSkill = p => (p === 'l' ? 'listening' : 'reading');
+  const fmBusy = (run, p) => FM_GRADING.has(run.fmId + ':' + p);
+  const fmFail = (run, p) => IE_KEY_FAIL.get(C.ieltsCanonTest(fmSkill(p), run[p].name)) || '';
+  const fmCanGrade = (run, p) => !!ieKeySrc(fmSkill(p), run[p].name, run[p].testId).rel || ieSavedKey(fmSkill(p), run[p].name, null).ready;
+  function fmAutoGrade(run, p, done, again) {
     const x = run[p];
-    const sk = p === 'l' ? 'listening' : 'reading';
+    const sk = fmSkill(p);
     const tag = run.fmId + ':' + p;
     const failId = C.ieltsCanonTest(sk, x.name);
-    if (FM_GRADING.has(tag)) return;
-    FM_GRADING.add(tag);
-    try {
-      if (again) await ieAiRetry();
-      const k = await ieAutoKey(sk, x.name, x.testId, null);
-      const cur = fmRunNow();
-      if (cur && cur.fmId === run.fmId && C.ieltsRTToGrade(ieltsState()).includes(p)) {
-        if (k.ready) {
-          const att = ieFinishGrade(fmPartActive(cur, p), { key: k.key, types: k.types, keyBy: k.by });
-          toast(FM_RT_LABEL[p] + ': ' + ieScoreText(att), 'quest');
-        } else IE_KEY_FAIL.set(failId, ieKeyLack(k));
-      }
-    } catch (err) { IE_KEY_FAIL.set(failId, err.message); }
-    FM_GRADING.delete(tag);
-    done();
+    if (!FM_GRADING.has(tag)) {
+      const job = (async () => {
+        try {
+          if (again) await ieAiRetry();
+          const k = await ieAutoKey(sk, x.name, x.testId, null);
+          const cur = fmRunNow();
+          if (cur && cur.fmId === run.fmId && C.ieltsRTSubmitted(ieltsState()).includes(p)) {
+            if (k.ready) {
+              const att = ieFinishGrade(fmPartActive(cur, p), { key: k.key, types: k.types, keyBy: k.by });
+              toast(FM_RT_LABEL[p] + ': ' + ieScoreText(att) + '. Đã lưu vào Lịch sử', 'quest');
+            } else IE_KEY_FAIL.set(failId, ieKeyLack(k));
+          }
+        } catch (err) { IE_KEY_FAIL.set(failId, err.message); }
+      })().finally(() => FM_GRADING.delete(tag));
+      FM_GRADING.set(tag, job);
+    }
+    FM_GRADING.get(tag).then(done);
+  }
+  // Nộp phần nào chấm ngay phần đó, kể cả khi buổi thi còn chạy hoặc đã tắt web giữa chừng. Gọi lúc mở web, vào phòng thi, Thi thử, Lịch sử.
+  function fmCatchUp() {
+    if (!fmRunNow()) return;
+    const at = location.hash.split('?')[0];
+    const inExam = at === '#/ielts/thi-thu/lam' || at === '#/ielts/thi-thu/cham';   // hai trang này tự nộp, tự đóng buổi thi
+    if (!inExam) fmDropToast(fmSettle());
+    const run = fmRunNow();
+    if (!run) return;
+    if (!inExam && run.phase === 'done' && !C.ieltsRTToGrade(ieltsState()).length) { S.ielts.fmRun = null; save(true); return; }
+    C.ieltsRTSubmitted(ieltsState()).filter(p => p !== 'w' && fmCanGrade(run, p) && !fmFail(run, p) && !fmBusy(run, p)).forEach(p => fmAutoGrade(run, p, () => {
+      const h = location.hash.split('?')[0];
+      if (h !== '#/lich-su' && h !== '#/ielts/thi-thu') return;
+      const y = window.scrollY;
+      animateNext = false;
+      route();
+      window.scrollTo(0, y);
+    }));
+  }
+  // Bài đã nộp mà chưa có điểm, hiện đầu danh sách trong Lịch sử để không ai tưởng mất bài
+  function iePendingRows(writing) {
+    const ie = ieltsState();
+    const run = ie.fmRun;
+    const when = ms => viDate(C.dayKey(new Date(ms))) + ' · nộp lúc ' + new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const row = (href, title, sub, badge) => `<a class="list-row" href="${href}"><div class="title"><b>${esc(title)}</b><span>${sub}</span></div><span class="badge soft">${badge}</span><span class="chev">${I('chevron-right')}</span></a>`;
+    const filled = ans => Object.values(ans || {}).filter(v => String(v || '').trim()).length;
+    const out = (run ? C.ieltsRTSubmitted(ie) : []).filter(p => (p === 'w') === !!writing).map(p => {
+      const x = run[p];
+      const href = run.phase === 'done' ? '#/ielts/thi-thu/cham' : '#/ielts/thi-thu';
+      if (p === 'w') return row(href, x.name, 'Thi thử · ' + when(x.doneAt) + ' · điền đề trong sách để AI chấm', 'chưa chấm');
+      const why = fmFail(run, p).replace(/\.+$/, '');
+      return row(href, x.name, FM_RT_LABEL[p] + ' · ' + when(x.doneAt) + ' · điền ' + filled(x.answers) + '/40 câu' + (why ? '<br>Chưa tự chấm được: ' + esc(why) + '.' : ''), fmBusy(run, p) ? '<span class="spinner sm"></span> đang chấm' : 'chưa chấm');
+    });
+    const a = ie.active;
+    if (!writing && a && !a.fmId) {
+      out.push(row('#/ielts/lam/' + a.skill, a.name + ieSecLabel(a), C.IELTS_SKILLS[a.skill].label + ' · ' + (a.submittedAt ? when(a.submittedAt) : 'chưa nộp') + ' · điền ' + filled(a.answers) + ' câu', a.submittedAt ? 'chưa chấm' : 'đang làm'));
+    }
+    return out;
   }
   function fmDropToast(dropped) {
     if (dropped.length) toast(fmPhaseNames(dropped) + ' để trống nên vẫn là chưa làm, không tính 0 điểm', 'quest');
@@ -3886,7 +3933,7 @@
     li.push(phases.length > 1
       ? 'Không có nút tạm dừng, nộp phần này là phần sau tính giờ ngay. Cần nghỉ thì bấm nút dừng: phần đã làm được chấm, phần còn lại để hôm khác.'
       : 'Không có nút tạm dừng. Rời trang thì đồng hồ vẫn chạy.');
-    li.push('Chấm ngay sau buổi thi. ' + fmGradeHow(phases));
+    li.push('Cách chấm: ' + fmGradeHow(phases));
     li.push('Các phần còn lại, kể cả Speaking với giám khảo AI, làm hôm nay hoặc hôm khác trong hạn 7 ngày của lần thi thử.');
     return `<ul class="fm-rules">${li.map(x => `<li>${x}</li>`).join('')}</ul>
       <p class="small muted" style="margin-bottom:0">Theo cách thi IELTS trên máy: <a href="${FM_RT_SRC}" target="_blank" rel="noopener">British Council: IELTS on paper vs computer</a>.</p>`;
@@ -4096,7 +4143,10 @@
       </div>`;
     // Nút dừng: có câu trả lời ở phần này thì nộp rồi dừng; đang để trống thì chấm các phần đã nộp trước đó
     const prior = run.phases.slice(0, step - 1).filter(p => !C.ieltsRTBlank(run, p));
-    const stopLabel = () => (C.ieltsRTBlank(fmRunNow(), ph) ? (prior.length ? 'Dừng, chấm ' + fmPhaseNames(prior) : '') : nextP ? 'Nộp rồi dừng' : '');
+    // Phần đã nộp mà chưa có điểm (nộp xong web chấm ngay trong nền, không đợi hết buổi)
+    const ungraded = () => { const m = S.ielts.fullMocks.find(y => y.id === run.fmId) || {}; return prior.filter(p => !m[p]); };
+    const stopLabel = () => (C.ieltsRTBlank(fmRunNow(), ph) ? (ungraded().length ? 'Dừng, chấm ' + fmPhaseNames(ungraded()) : prior.length ? 'Dừng, xem kết quả' : '') : nextP ? 'Nộp rồi dừng' : '');
+    fmCatchUp();
     const mainHtml = ph === 'w'
       ? `<div class="card card-pad write-box">
           <div class="row fm-tabs">${[1, 2].map(t => `<button type="button" class="chip${t === wTab() ? ' active' : ''}" data-fm-tab="${t}">Task ${t} · <span data-fm-wc="${t}">${C.countWords(x['t' + t])}</span>/${wMin(t)} chữ</button>`).join('')}<span class="small muted">Task 2 tính điểm gấp đôi Task 1</span></div>
@@ -4246,8 +4296,10 @@
         return;
       }
       if (e.target.closest('[data-act="quit"]')) {
-        if (!confirm(prior.length
-          ? 'Bỏ cả buổi thi? ' + fmPhaseNames(prior) + ' đã nộp cũng mất luôn. Muốn giữ phần đã nộp thì bấm Hủy rồi bấm "' + (stopLabel() || 'Nộp') + '".'
+        if (!confirm(prior.length && !ungraded().length
+          ? 'Bỏ phần đang thi? ' + fmPhaseNames(prior) + ' đã chấm, vẫn còn trong Lịch sử. Bài đang làm dở sẽ mất.'
+          : ungraded().length
+          ? 'Bỏ cả buổi thi? ' + fmPhaseNames(ungraded()) + ' đã nộp cũng mất luôn. Muốn giữ phần đã nộp thì bấm Hủy rồi bấm "' + (stopLabel() || 'Nộp') + '".'
           : 'Bỏ buổi thi? Đáp án và bài viết của buổi này sẽ mất. Lần thi thử vẫn mở để thi lại, nên chọn đề khác ở bước chuẩn bị.')) return;
         S.ielts.fmRun = null; save(true); location.hash = '#/ielts/thi-thu';
         return;
@@ -4262,7 +4314,7 @@
         const empty = C.ieltsRTBlank(cur, ph);
         const later = run.phases.slice(empty ? step - 1 : step);
         const blank = ph === 'w' || empty ? 0 : 40 - count();
-        if (!confirm((empty ? 'Dừng buổi thi và chấm ' + fmPhaseNames(prior) + '?' : 'Nộp ' + FM_RT_LABEL[ph] + ' rồi dừng buổi thi?' + audWarn() + (blank ? ' Còn ' + blank + ' câu bỏ trống.' : ''))
+        if (!confirm((empty ? (ungraded().length ? 'Dừng buổi thi và chấm ' + fmPhaseNames(ungraded()) + '?' : 'Dừng buổi thi? ' + fmPhaseNames(prior) + ' đã chấm xong.') : 'Nộp ' + FM_RT_LABEL[ph] + ' rồi dừng buổi thi?' + audWarn() + (blank ? ' Còn ' + blank + ' câu bỏ trống.' : ''))
           + (later.length ? ' ' + fmPhaseNames(later) + ' để làm hôm khác, không tính 0 điểm.' : ''))) return;
         const r = C.ieltsRTStop(fmRunNow(), Date.now());
         S.ielts.fmRun = r.run;
@@ -4285,8 +4337,7 @@
         } else if (!confirm('Nộp Listening?' + audWarn() + (empty ? EMPTY : count() < 40 ? ' Còn ' + (40 - count()) + ' câu bỏ trống.' : '') + (nextP ? ' ' + FM_RT_LABEL[nextP] + ' bắt đầu tính giờ ngay.' : ''))) return;
         const nr = C.ieltsRTSubmit(fmRunNow(), Date.now(), { force: true });
         if (ph !== 'w' && nextP && !empty) {
-          toast('Đã nộp ' + FM_RT_LABEL[ph] + '. Xong buổi thi web tự chấm; muốn xem điểm ngay thì bấm "Dừng, chấm ' + FM_RT_LABEL[ph] + '"', 'quest');
-          if (ieKeySrc(skill, x.name, x.testId).rel && !ieSavedKey(skill, x.name, null).ready) ieReadKey(skill, x.name, x.testId).catch(() => {});
+          toast('Đã nộp ' + FM_RT_LABEL[ph] + (fmCanGrade(run, ph) ? '. Web đang chấm, điểm lưu ở Lịch sử' : '. Nhập đáp án ở bước chấm sau buổi thi'), 'quest');
         }
         S.ielts.fmRun = nr;
         save(true);
@@ -4333,10 +4384,9 @@
       return `<div class="list-row fm-lr">${I(ieltsSkillIcon(sk))}<div class="title"><b>${FM_RT_LABEL[p]} · ${esc(x.name)}</b><span>Đã điền ${n}/40 · nộp lúc ${tm(x.doneAt)}${x.auto ? ' (tự nộp khi hết giờ)' : ''}${lrBusy(p) ? '<br><span class="spinner sm"></span> Web đang đọc đáp án trong sách rồi tự chấm (khoảng 20–40 giây)…' : lrFail(p) ? '<br>Chưa tự chấm được: ' + esc(lrFail(p).replace(/\.+$/, '')) + '.' : ''}</span></div>
         <div class="row" style="gap:6px;flex-wrap:wrap">${lrFail(p) && lrCan(p) && !lrBusy(p) ? `<button class="btn sm primary" data-fm-auto="${p}">${I('rotate-ccw')}Thử lại</button>` : ''}<button class="btn sm ${lrCan(p) ? 'ghost' : 'primary'}" data-fm-key="${p}">${I('check')}${lrCan(p) ? 'Tự nhập đáp án' : 'Nhập đáp án trong sách'}</button></div></div>`;
     };
-    const lrSk = p => (p === 'l' ? 'listening' : 'reading');
-    const lrCan = p => !!ieKeySrc(lrSk(p), run[p].name, run[p].testId).rel || ieSavedKey(lrSk(p), run[p].name, null).ready;
-    const lrBusy = p => FM_GRADING.has(run.fmId + ':' + p);
-    const lrFail = p => IE_KEY_FAIL.get(C.ieltsCanonTest(lrSk(p), run[p].name)) || '';
+    const lrCan = p => fmCanGrade(run, p);
+    const lrBusy = p => fmBusy(run, p);
+    const lrFail = p => fmFail(run, p);
     // Chỉ vẽ lại hàng Listening, Reading để không mất chỗ đang gõ đề Writing; chấm xong hết thì chuyển trang
     const onGraded = () => {
       const box = $('#fmLr');
@@ -4408,7 +4458,7 @@
       const again = e.target.closest('[data-fm-auto]');
       if (again) {
         const p = again.dataset.fmAuto;
-        IE_KEY_FAIL.delete(C.ieltsCanonTest(lrSk(p), run[p].name));
+        IE_KEY_FAIL.delete(C.ieltsCanonTest(fmSkill(p), run[p].name));
         fmAutoGrade(run, p, onGraded, true);
         $('#fmLr').innerHTML = lrAll();
         return;
@@ -5720,11 +5770,12 @@
     const testId = C.ieltsTestId(skill, a.name);
     const saved = ie.tests[testId] || null;
     const other = ie.active && !(ie.active.skill === skill && ie.active.name === a.name) ? ie.active : null;
-    let t = Date.now();
+    let t = Number(a.submittedAt) || Date.now();   // nộp tối qua, sáng nay mới chấm thì vẫn ghi là bài của tối qua
+    const day = C.dayKey(new Date(t));
     while (ie.attempts.some(x => x.id === 'ie' + t.toString(36))) t++;
     const r = C.ieltsRecordAttempt(ie, {
       skill, name: a.name, answers: a.answers, key: o.key, types: o.types, section: a.section,
-      bookBand: o.bookBand === '' || o.bookBand === undefined ? null : o.bookBand, seconds: a.seconds, t, day: today(), keyBy: o.keyBy,
+      bookBand: o.bookBand === '' || o.bookBand === undefined ? null : o.bookBand, seconds: a.seconds, t, day, keyBy: o.keyBy,
     });
     // Nếu chỉ làm 1 Part/Passage, gộp đáp án/dạng câu vừa nhập với các phần khác đã nhớ trước đó của cùng đề
     if (spec.isPart && saved) {
@@ -14987,7 +15038,9 @@
   }
 
   function viewHistory() {
+    fmCatchUp();
     const ie = ieltsState();
+    const lrPend = iePendingRows(false), wPend = iePendingRows(true);
     const lrRows = ie.attempts.slice().sort((a, b) => b.t - a.t).slice(0, 15).map(a => {
       const b = C.ieltsAttemptBand(a);
       return `<a class="list-row" href="#/ielts/bai/${encodeURIComponent(a.id)}"><div class="title"><b>${esc(a.name)}${ieSecLabel(a)}</b><span>${C.IELTS_SKILLS[a.skill].label} · ${viDate(a.day)} · ${a.raw}/${a.total} câu đúng</span></div>${ieBandBadge(b, C.IELTS_TARGET[a.skill])}<span class="chev">${I('chevron-right')}</span></a>`;
@@ -15003,12 +15056,14 @@
     const gAll = Array.isArray(S.grammarSessions) ? S.grammarSessions : [];
     const gSessions = gAll.slice().reverse().slice(0, 15);
     view.innerHTML = page(`${head('Lịch sử', 'Mọi bài IELTS, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
-      <div class="section-title">${I('headphones')}IELTS Listening &amp; Reading (${ie.attempts.length})</div>
-      <div class="card">${lrRows || '<div class="empty">Chưa làm đề nào.</div>'}</div>
-      <div class="section-title">${I('pen-line')}IELTS Writing (${ie.writing.length})</div>
-      <div class="card">${ieHistoryHtml('writing')}</div>
+      <div class="section-title">${I('headphones')}IELTS Listening &amp; Reading (${ie.attempts.length + lrPend.length})</div>
+      <div class="card">${lrPend.join('') + lrRows || '<div class="empty">Chưa làm đề nào.</div>'}</div>
+      <div class="section-title">${I('pen-line')}IELTS Writing (${ie.writing.length + wPend.length})</div>
+      <div class="card">${wPend.join('')}${wPend.length && !ie.writing.length ? '' : ieHistoryHtml('writing')}</div>
       <div class="section-title">${I('mic')}IELTS Speaking (${ie.speaking.length})</div>
       <div class="card">${ieHistoryHtml('speaking')}</div>
+      <div class="section-title">${I('trophy')}Thi thử 4 kỹ năng (${ie.fullMocks.length})</div>
+      <div class="card">${fmHistRows(ie) || '<div class="empty small">Chưa thi thử lần nào.</div>'}</div>
       <div class="section-title">${I('book-open')}Ngữ pháp (${gAll.length})</div>
       <div class="card">${gSessions.length ? gSessions.map(gs => {
         const discussN = (gs.items || []).reduce((acc, it) => acc + ((it.discuss && it.discuss.length) || 0), 0);
@@ -29451,6 +29506,7 @@
     window.addEventListener('pagehide', flushSaves);
     window.addEventListener('hashchange', route);
     route();
+    fmCatchUp();
     pollAi();
     fetchThesisData(false).catch(() => {});
   }

@@ -371,4 +371,17 @@ t('chấm lại sau khi sửa đáp án AI đọc nhầm: điểm, câu sai, h�
   assert.strictEqual(q.ielts.tests[p.attempt.testId].key[40], 'x40');
 });
 
+t('phần đã nộp, chưa chấm: có ngay khi buổi thi còn chạy; phần trống, phần đang làm, phần đã chấm không tính', () => {
+  const fm = { id: 'fmx', t: T0, day: '2027-03-07', l: null, r: null, w1: null, w2: null, s: null };
+  const run = { fmId: 'fmx', t: T0, phases: ['l', 'r', 'w'], phase: 'l', l: { name: 'Cambridge 15 Test 1', answers: { 1: 'a' } }, r: { name: 'Cambridge 15 Test 1', answers: { 1: 'b' } }, w: { name: 'Cambridge 15 Test 1', t1: 'x', t2: '' } };
+  const at = (r, f) => C.ieltsRTSubmitted(Object.assign(C.normalizeIelts({}), { fullMocks: [Object.assign({}, fm, f)], fmRun: Object.assign({}, run, r) }));
+  assert.deepStrictEqual(at({}), [], 'đang nghe thì chưa nộp gì');
+  assert.deepStrictEqual(at({ phase: 'r' }), ['l']);
+  assert.deepStrictEqual(at({ phase: 'w' }), ['l', 'r']);
+  assert.deepStrictEqual(at({ phase: 'w' }, { l: 'ie1' }), ['r'], 'Listening đã chấm giữa buổi thì thôi');
+  assert.deepStrictEqual(at({ phase: 'done' }), ['l', 'r', 'w']);
+  assert.deepStrictEqual(at({ phase: 'done', r: { name: 'x', answers: { 1: ' ' } } }), ['l', 'w']);
+  assert.deepStrictEqual(C.ieltsRTSubmitted(C.normalizeIelts({})), []);
+});
+
 console.log(pass + ' test thi thử như thật đạt');

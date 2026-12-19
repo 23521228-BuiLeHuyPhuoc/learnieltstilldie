@@ -3255,7 +3255,7 @@ Người dùng nộp Listening xong mà không thấy điểm, vì web còn ch�
 - **Chỉ chấm khi đủ đáp án** của mọi câu trong phần đó (`ieltsKeyPart`). Thiếu câu, hết lượt AI hoặc đề không có file đáp án thì hiện lý do và form nhập tay như cũ. Đang chờ mà gõ vào ô đáp án thì web thôi tự chấm.
 - **Soát lại:** lượt chấm bằng đáp án AI đọc có `keyBy: 'ai'`, trang điểm nhắc so với trang sách. Mọi lượt đều có mục "Sửa đáp án rồi chấm lại" (`ieltsRegrade`): giữ nguyên nhân của câu vẫn sai, câu thành đúng thì rời hộp ôn, đáp án đã sửa được nhớ cho lần sau.
 - **Hai câu "in either order"** cùng ghi B/D: mỗi chữ tính một lần, ghi B cả hai câu chỉ được một điểm (sửa trong `ieltsGrade`).
-- **Thi cả buổi:** nộp Listening xong web báo điểm hiện ở đâu và đọc sẵn đáp án trong lúc làm Reading.
+- **Thi cả buổi:** nộp phần nào chấm ngay phần đó (xem mục 20/12 bên dưới).
 - **Dạng câu:** trang điểm có nút "AI đọc dạng câu" khi bài chưa ghi dạng; điểm giữ nguyên, chỉ thêm thống kê.
 - `server/ai.js`: không thấy `agy` thì việc người học đang chờ báo lỗi ngay. Trước đây từ lần thứ hai trở đi nó nằm chờ mãi.
 
@@ -3264,3 +3264,17 @@ Người dùng nộp Listening xong mà không thấy điểm, vì web còn ch�
 **Chưa thử được:** AI đọc trang đáp án thật. Gọi thử một lượt lúc 22:50 thì Antigravity báo hết lượt.
 
 Phần giao diện chỉ cần F5. Riêng sửa trong `server/ai.js` có sau lần khởi động lại 8777 kế tiếp.
+
+## Nộp phần nào vào Lịch sử ngay phần đó (2026-12-20 sáng)
+
+Người dùng hỏi "ko lưu lịch sử à?": Listening đã nộp có lưu trong buổi thi đang chạy (`fmRun`), nhưng trang Lịch sử chỉ hiện bài đã chấm, mà chấm thì phải đợi hết buổi.
+
+- **Chấm nền từng phần:** nộp Listening là web chấm và ghi Lịch sử ngay trong lúc làm Reading (`fmCatchUp`, `ieltsRTSubmitted`). Tắt web giữa chừng thì lần mở sau web tự nộp phần quá giờ, bỏ phần để trống, rồi chấm phần đã nộp.
+- **Bài chưa có điểm vẫn hiện trong Lịch sử** (`iePendingRows`): giờ nộp, số câu đã điền, lý do chưa chấm. Gồm cả đề lẻ đang làm và bài Writing của buổi thi còn chờ điền đề.
+- **Lịch sử có thêm mục "Thi thử 4 kỹ năng".**
+- **Ngày của bài là ngày nộp,** không phải ngày chấm.
+- Nút và câu hỏi trong phòng thi nói đúng tình trạng: phần đã chấm thì dừng hay bỏ buổi thi cũng không mất.
+
+**Đã thử** trên bản sao dữ liệu thật (cổng 8809): mở web sau khi bỏ buổi thi qua đêm, AI không đọc được đáp án, chấm nền trong lúc đang gõ Reading (không mất chữ, không mất con trỏ), khổ 375 px.
+
+Chỉ sửa `js/`, F5 là đủ.
