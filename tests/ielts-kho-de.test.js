@@ -419,4 +419,68 @@ t('ieltsAttemptTypeStats: gom câu đã chấm của phần đã làm theo dạn
   assert.deepStrictEqual(C.ieltsAttemptTypeStats(r.ielts, Object.assign({}, r.attempt, { types: {} })).length, 2, 'lấy dạng đã nhớ của đề');
 });
 
+t('ieltsLRDose: chia đều kho luyện theo tuần tới mốc, tuần Q3 nửa phần, Listening và Reading xen kẽ', () => {
+  const ie = lib0();   // kho luyện: Cambridge 10, 12, 14 → 48 Part, 36 Passage; Cambridge 18, 20 để thi thử
+  const d = C.ieltsLRDose(ie, {}, '2027-01-04');
+  assert.strictEqual(d.none, false);
+  // 39 tuần tới 30/09/2027, 13 tuần Q3 tính nửa: 26 + 6.5 = 32.5 → 48/32.5 và 36/32.5 làm tròn lên
+  assert.deepStrictEqual([d.skills.listening.quota, d.skills.reading.quota], [2, 2]);
+  assert.deepStrictEqual(d.today, { skill: 'listening', n: 1, unit: 'Part', minutes: 20 });
+  assert.strictEqual(C.ieltsLRDose(ie, {}, '2027-01-04', 'reading').skills.reading.quota, 3, 'kỹ năng tập trung thêm 1 phần');
+  const fri = C.ieltsLRDose(ie, {}, '2027-01-01');   // kế hoạch nghiêm bắt đầu thứ Sáu: tuần đầu chỉ tính 3/7
+  assert.deepStrictEqual([fri.skills.listening.quota, fri.skills.reading.quota, fri.today.n], [1, 1, 1]);
+  const q3 = C.ieltsLRDose(ie, {}, '2027-07-05');
+  assert.deepStrictEqual([q3.skills.listening.quota, q3.skills.reading.quota], [4, 3], 'tuần Q3: 48 × 0.5 / 6.5 và 36 × 0.5 / 6.5');
+  // Thứ Hai làm Part 1 của Cambridge 10 Test 1 → thứ Ba tới lượt Reading, hạn mức tuần không đổi
+  let st = C.ieltsRecordAttempt(ie, { skill: 'listening', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'a' }, key: { 1: 'a' }, t: 1, day: '2027-01-04' }).ielts;
+  const tue = C.ieltsLRDose(st, {}, '2027-01-05');
+  assert.strictEqual(tue.skills.listening.quota, 2);
+  assert.strictEqual(tue.skills.listening.before, 1);
+  assert.strictEqual(tue.skills.listening.left, 47);
+  assert.strictEqual(tue.today.skill, 'reading');
+  // Làm lại phần đã làm và làm đề thi thử không trừ hạn mức
+  st = C.ieltsRecordAttempt(st, { skill: 'listening', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'a' }, key: { 1: 'a' }, t: 2, day: '2027-01-05' }).ielts;
+  st = C.ieltsRecordAttempt(st, { skill: 'listening', name: 'Cambridge 18 Test 1', answers: { 1: 'a' }, key: { 1: 'a' }, t: 3, day: '2027-01-05' }).ielts;
+  assert.strictEqual(C.ieltsLRDose(st, {}, '2027-01-06').skills.listening.before, 1);
+  // Làm trọn một đề Reading trong tuần: đủ hạn mức Reading (2) nên các ngày còn lại chỉ còn Listening
+  const k40 = {}; for (let q = 1; q <= 40; q++) k40[q] = 'a';
+  st = C.ieltsRecordAttempt(st, { skill: 'reading', name: 'Cambridge 10 Test 1', answers: k40, key: k40, t: 4, day: '2027-01-05' }).ielts;
+  const wed = C.ieltsLRDose(st, {}, '2027-01-06');
+  assert.strictEqual(wed.skills.reading.before, 3, 'trọn đề tính đủ 3 Passage');
+  assert.strictEqual(wed.skills.reading.rest, 0);
+  assert.strictEqual(wed.today.skill, 'listening');
+  assert.ok(C.ieltsLRDoseText(wed).startsWith('Tuần này 1/2 Part Listening, 3/2 Passage Reading · kho luyện còn 47 Part, 33 Passage'), C.ieltsLRDoseText(wed));
+  // Qua mốc nội bộ thì chia tới ngày thi
+  const late = C.ieltsLRDose(ie, { ieltsDate: '2027-11-22' }, '2027-10-04');
+  assert.strictEqual(late.end, '2027-11-22');
+  // Thư viện trống: không có hạn mức, kế hoạch giữ bước một đề cũ
+  assert.strictEqual(C.ieltsLRDose({}, {}, '2027-01-04').none, true);
+});
+
+t('Kế hoạch ngày dùng hạn mức tuần: một Part hoặc Passage mỗi ngày, đủ hạn mức thì không có phần sách mà có Luyện đọc', () => {
+  const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const mon = C.dailyPlan('2027-01-04', { state: { ielts: lib0() }, settings });
+  const s = mon.find(x => x.id === 'ielts');
+  assert.strictEqual(s.unit, 'Part');
+  assert.strictEqual(s.target, 1);
+  assert.strictEqual(s.minutes, 20);
+  assert.strictEqual(s.suggestedKind, 'listening');
+  assert.ok(s.label.includes('Listening') && s.label.includes('Part'), s.label);
+  assert.ok(s.detail.includes('Tiếp theo: Cambridge 10') && s.detail.includes('Tuần này 0/2 Part Listening'), s.detail);
+  assert.ok(mon.some(x => x.id === 'ielts_doc'), 'ngày Listening có Luyện đọc');
+  assert.strictEqual(C.ieltsMainSkill({ ielts: lib0() }, settings, '2027-01-04'), 'listening');
+  // Đã đủ cả hai hạn mức (2 Part + 2 Passage) trước thứ Tư: không có bước sách, vẫn có Luyện đọc
+  let st = lib0();
+  [[0, 'listening'], [1, 'listening'], [0, 'reading'], [1, 'reading']].forEach(([sec, sk], i) => {
+    st = C.ieltsRecordAttempt(st, { skill: sk, name: 'Cambridge 10 Test 1', section: sec, answers: { 1: 'a' }, key: { 1: 'a' }, t: i + 1, day: '2027-01-05' }).ielts;
+  });
+  const wed = C.dailyPlan('2027-01-06', { state: { ielts: st }, settings });
+  assert.ok(!wed.some(x => x.id === 'ielts'), 'đủ hạn mức tuần');
+  assert.ok(wed.some(x => x.id === 'ielts_doc'));
+  const rd = C.dailyPlan('2027-01-05', { state: { ielts: C.ieltsRecordAttempt(lib0(), { skill: 'listening', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'a' }, key: { 1: 'a' }, t: 1, day: '2027-01-04' }).ielts }, settings });
+  const rs = rd.find(x => x.id === 'ielts');
+  assert.deepStrictEqual([rs.suggestedKind, rs.unit, rs.minutes], ['reading', 'Passage', 30]);
+  assert.ok(!rd.some(x => x.id === 'ielts_doc'), 'ngày Reading bằng sách thì không thêm Luyện đọc');
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

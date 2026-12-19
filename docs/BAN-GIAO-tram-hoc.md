@@ -3029,7 +3029,33 @@ Commit: `6bd4d27`, `c1c6c94`, `3940be7` và các commit sau.
 **Còn lại** (xem `docs/viec-lam-tiep.md`):
 - Chưa chạy trọn một buổi thi thử với audio phát thật trên trình duyệt.
 - Cần người học quyết:
-  - Liều lượng "1 đề mỗi ngày" hay "3 Passage mỗi tuần".
+  - ~~Liều lượng "1 đề mỗi ngày" hay "3 Passage mỗi tuần".~~ **Đã chốt 19/12:** người dùng giao Claude tự quyết. Kết quả là hạn mức tuần chia đều theo kho luyện, ghi ở mục "Liều Listening/Reading theo tuần" ngay dưới.
   - ~~Có cho Cambridge 15–17 vào kho luyện, chỉ giữ 18–21 cho thi thử, không.~~ **Đã chốt 19/12: giữ nguyên.**
     - Cam 10–14, Official Guide và Trainer 2 để luyện. Cam 15–21 (28 đề) để thi thử.
     - Lý do: kế hoạch cần 20 buổi thi thử tới 30/09/2027 (6 buổi mỗi tháng một lần + 14 buổi mỗi tuần một lần), thêm khoảng 6–8 buổi tới ngày thi thật. 28 đề vừa đủ, không dư.
+
+## Liều Listening/Reading theo tuần (19/12/2026)
+Người dùng giao Claude tự quyết nhịp Listening/Reading cho năm 2027.
+
+**Lý do đổi:** kế hoạch cũ giao mỗi ngày một đề trọn. Kho luyện có 112 Part Listening và 95 Passage Reading, tức khoảng 28 đề mỗi kỹ năng, nên chỉ đủ khoảng 9 tuần (hết vào tháng 3/2027). Sau đó trang làm bài chỉ còn đề để dành thi thử.
+
+**Cách chia mới (`C.ieltsLRDose`, `C.ieltsLRDoseText` trong `js/core.js`):**
+- Số Part/Passage còn lại lúc đầu tuần được chia đều cho các tuần tới mốc nội bộ 30/09/2027. Qua mốc này thì chia tới ngày thi.
+- Tuần sau mốc Q2 (từ 01/07) tính nửa phần, vì thi thử mỗi tuần đã có một đề trọn mỗi kỹ năng.
+- Tuần đầu bắt đầu thứ Sáu 01/01/2027 nên chỉ tính 3/7.
+- Hạn mức làm tròn lên, tối đa 6 phần một tuần. Kỹ năng tập trung của tuần được thêm 1 phần.
+- Chỉ tính phần làm lần đầu của đề luyện. Làm lại phần cũ hay làm đề thi thử không trừ hạn mức.
+- Hạn mức tính lại mỗi thứ Hai. Tuần nào bỏ lỡ, hoặc có thêm sách (ví dụ Collins), thì tuần sau tự chia lại, không dồn nợ.
+- Với kho hiện tại, tuần đầu ra 4 Part Listening và 3 Passage Reading, mỗi ngày một phần.
+
+**Mỗi ngày:**
+- Một Part (20 phút: nghe một lần, rồi nghe lại chỗ sai, dò audioscript) hoặc một Passage (30 phút). Phần còn lại của tuần chia đều cho các ngày còn lại, làm tròn, nên ngày bỏ lỡ thì phần dư dồn về cuối tuần.
+- Khi hai kỹ năng còn số phần bằng nhau thì chúng xen kẽ.
+- Ngày đã đủ hạn mức thì không có phần sách, chỉ có Luyện đọc AI. Ngày Listening cũng có Luyện đọc.
+- Thư viện chưa có đề luyện nào thì giữ bước cũ "làm 1 đề Listening hoặc Reading".
+
+**Giao diện:**
+- Làm trọn một đề thì bước kế hoạch được tính đủ số phần của đề đó.
+- Từ 01/01/2027, trang `#/ielts/lam/<kỹ năng>` hiện dòng hạn mức tuần dưới "Luyện Part/Passage tiếp theo".
+
+**Kiểm tra:** test ở `tests/ielts-kho-de.test.js`. Thử trên cổng 8808 bằng bản sao dữ liệu, giả ngày 05/01/2027: bước kế hoạch ra "IELTS Listening: làm … Part trong sách", kèm phần tiếp theo và hạn mức tuần.

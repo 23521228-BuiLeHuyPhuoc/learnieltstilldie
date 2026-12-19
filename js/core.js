@@ -1239,6 +1239,76 @@
     });
     return out;
   }
+  // Liều Listening/Reading bằng sách (chốt 19/12/2026). Kho luyện có hạn: Cambridge 10–14, Official Guide, Trainer 2 và sách
+  // thêm sau. Làm mỗi ngày một đề trọn thì khoảng 9 tuần là hết, nên kế hoạch chia đều số Part/Passage còn lại cho các tuần
+  // tới mốc nội bộ. Từ Q3 thi thử mỗi tuần đã có sẵn một đề trọn mỗi kỹ năng, nên tuần Q3 chỉ tính nửa phần. Qua mốc nội bộ
+  // thì chia tới ngày thi. Hạn mức tính theo phần còn lại lúc đầu tuần, nên tuần nào bỏ lỡ hay có thêm sách thì tuần sau tự
+  // chia lại, không dồn nợ. Mỗi ngày làm một Part hoặc Passage, kỹ năng còn nhiều phần hơn đi trước; kỹ năng tập trung của
+  // tuần được thêm 1 phần (vay của các tuần sau). Chỉ tính phần làm lần đầu của đề luyện, làm lại không trừ hạn mức.
+  // Tuần thi thử ngày Chủ nhật thì phần còn lại của Chủ nhật bỏ qua, tuần sau tự chia lại.
+  const IELTS_LR_DOSE = { q3Weight: 0.5, max: 6, min: { listening: 20, reading: 30 }, unit: { listening: 'Part', reading: 'Passage' } };
+  function ieltsLRDose(ielts, set, today, focusSkill) {
+    const st = normalizeIelts(ielts);
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const ws = weekKey(k);
+    const ready = ieltsReadyDate(set);
+    const q3 = monthEndBefore(ready, 3);
+    const end = k <= ready ? ready : ieltsExamDate(set);
+    // Tuần có ngày trước kế hoạch nghiêm (01/01/2027 là thứ Sáu) chỉ tính phần ngày còn lại
+    const start = addDays(IELTS_WARMUP.end, 1);
+    const wOf = w => (w > q3 ? IELTS_LR_DOSE.q3Weight : 1) * Math.max(0, diffDays(w < start ? start : w, addDays(w, 6)) + 1) / 7;
+    let sumW = 0;
+    for (let w = ws; w <= end; w = addDays(w, 7)) sumW += wOf(w);
+    const out = { week: ws, ready, q3, end, skills: {}, today: null, none: true };
+    ['listening', 'reading'].forEach(sk => {
+      const tests = ieltsPracticeTests(st, sk);
+      const units = {};   // mã phần → ngày làm lần đầu ('' = chưa làm)
+      tests.forEach(x => {
+        const whole = sk === 'listening' && (x.audio || []).filter(Boolean).length === 1;
+        const skip = Array.isArray(x.skipSecs) ? x.skipSecs : [];
+        (whole ? ['all'] : IELTS_SKILLS[sk].sections.map((_, i) => i).filter(i => !skip.includes(i))).forEach(i => { units[x.canon + '#' + i] = ''; });
+      });
+      st.attempts.filter(a => a && a.skill === sk && isDay(a.day)).slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0)).forEach(a => {
+        const canon = ieltsCanonTest(sk, a.name);
+        const keys = units[canon + '#all'] !== undefined ? [canon + '#all'] : ieltsAttemptSections(a).map(i => canon + '#' + i);
+        keys.forEach(u => { if (units[u] === '' || (units[u] && a.day < units[u])) units[u] = a.day; });
+      });
+      const days = Object.values(units);
+      const left = days.filter(d => !d).length;
+      const weekDone = days.filter(d => d && d >= ws).length;
+      const before = days.filter(d => d && d >= ws && d < k).length;
+      const left0 = left + weekDone;
+      let quota = left0 > 0 && sumW > 0 ? Math.max(1, Math.ceil(left0 * wOf(ws) / sumW)) : 0;
+      if (quota && focusSkill === sk) quota += 1;
+      quota = Math.min(quota, IELTS_LR_DOSE.max, left0);
+      if (tests.length) out.none = false;
+      out.skills[sk] = { total: days.length, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before) };
+    });
+    const daysLeft = diffDays(k < start ? start : k, addDays(ws, 6)) + 1;
+    const L = out.skills.listening, R = out.skills.reading;
+    const all = L.rest + R.rest;
+    if (all > 0) {
+      // Bằng nhau thì kỹ năng đã làm ít hơn so với hạn mức đi trước (Listening, Reading xen kẽ), rồi tới kỹ năng tập trung
+      const ratio = x => (x.quota ? x.before / x.quota : 1);
+      const pick = L.rest !== R.rest ? (L.rest > R.rest ? 'listening' : 'reading')
+        : ratio(L) !== ratio(R) ? (ratio(L) < ratio(R) ? 'listening' : 'reading')
+        : (focusSkill === 'listening' || focusSkill === 'reading' ? focusSkill : (L.left >= R.left ? 'listening' : 'reading'));
+      // Chia đều phần còn lại cho các ngày còn lại của tuần, làm tròn: bỏ lỡ một ngày thì phần dư dồn về cuối tuần
+      const n = Math.min(out.skills[pick].rest, Math.max(1, daysLeft <= 1 ? all : Math.round(all / daysLeft)));
+      out.today = { skill: pick, n, unit: IELTS_LR_DOSE.unit[pick], minutes: n * IELTS_LR_DOSE.min[pick] };
+    }
+    return out;
+  }
+  function ieltsLRDoseText(dose) {
+    if (!dose || dose.none) return '';
+    const L = dose.skills.listening, R = dose.skills.reading;
+    const wk = sk => { const x = dose.skills[sk]; return x.quota ? (x.before + x.doneToday) + '/' + x.quota + ' ' + IELTS_LR_DOSE.unit[sk] + ' ' + IELTS_SKILLS[sk].label : ''; };
+    const parts = ['listening', 'reading'].map(wk).filter(Boolean);
+    const vi = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+    if (!L.left0 && !R.left0) return 'Đã làm hết kho luyện trong sách. Luyện tiếp bằng Ôn câu sai, Luyện đọc và Nghe chép trên audio đã làm';
+    return (parts.length ? 'Tuần này ' + parts.join(', ') : 'Tuần này đã đủ phần sách') +
+      ' · kho luyện còn ' + L.left + ' Part, ' + R.left + ' Passage, chia đều tới ' + vi(dose.end) + (dose.end === dose.ready ? ' (từ Q3 thi thử mỗi tuần nên bớt một nửa)' : '');
+  }
   // File nghe của đề Cambridge dùng cho Nghe chép được không. Nghe chép trước khi làm như đề là mất đề:
   // 'done' đã làm phần đó (chép thoải mái), 'test-first' đề luyện chưa làm (làm như đề trước), 'mock' để dành thi thử,
   // 'free' không thuộc đề nào (podcast, TED, VOA…).
@@ -3316,7 +3386,10 @@
   // Kỹ năng của đề Cambridge chính hôm nay: tuần tập trung Listening/Reading thì làm kỹ năng đó, không thì như cũ
   function ieltsMainSkill(state, set, today) {
     const fc = ieltsWeekFocus(state, set, today);
-    return fc && IELTS_SKILLS[fc.skill] ? fc.skill : ieltsNextSkill(state && state.ielts);
+    const focus = fc && IELTS_SKILLS[fc.skill] ? fc.skill : '';
+    const dose = ieltsLRDose(state && state.ielts, set, today, focus);
+    if (!dose.none && dose.today) return dose.today.skill;
+    return focus || ieltsNextSkill(state && state.ielts);
   }
   // ---------- Đợt 6b: điểm xuất phát, điểm yếu sau thi thử, lộ trình tới lần thi thử sau ----------
   const IELTS_SK4 = ['listening', 'reading', 'writing', 'speaking'];
@@ -3741,7 +3814,7 @@
   // ---------------- Kế hoạch hằng ngày & Bật/tắt track (đợt H, mục 5 & mục 7) ----------------
   // Không bao giờ khóa trang nào theo ngày: mọi trang luôn mở; ngày trong lộ trình chỉ quyết định việc gì được đưa vào kế hoạch hằng ngày.
   const DAILY_TRACKS = [
-    { key: 'ielts', label: 'IELTS Academic', slot: 'Mỗi ngày một đề Listening hoặc Reading, một bài Writing và một phần Speaking tới ngày thi', roadmapIds: ['ielts'] },
+    { key: 'ielts', label: 'IELTS Academic', slot: 'Mỗi ngày một Part Listening hoặc một Passage Reading trong sách (chia đều kho luyện theo tuần), một bài Writing và một phần Speaking tới ngày thi', roadmapIds: ['ielts'] },
     { key: 'thesis', label: 'Khóa luận tốt nghiệp', slot: 'Phiên tập trung 50 phút (tới hạn nộp)', roadmapIds: ['thesis'] },
     { key: 'grammar', label: 'Ngữ pháp', slot: 'Chủ điểm ngữ pháp hằng ngày', roadmapIds: [] },
     { key: 'interview', label: 'Phòng phỏng vấn', slot: 'Đi làm · luôn sẵn sàng', roadmapIds: [] },
@@ -3894,6 +3967,12 @@
       const fm = ieltsFMOpen(state.ielts, k);
       const res = fm ? ieltsFMResult(state.ielts, fm) : null;
       return (res ? 'Đã xong ' + res.parts + '/4 kỹ năng. ' : '') + 'Làm như ngày thi: Listening rồi Reading (đề Cambridge cả đề, có bấm giờ), Writing Task 1 + Task 2, Speaking Part 1–3 với giám khảo AI. Làm trong 7 ngày vẫn được tính.';
+    }
+    if ((step.kind === 'ielts' || step.id === 'ielts') && (step.unit === 'Part' || step.unit === 'Passage')) {
+      const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : 'listening';
+      const q = ieltsPracticeQueue(state.ielts, sk)[0];
+      return (q ? 'Tiếp theo: ' + q.label + ', ' + (sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
+        ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
     }
     if (step.kind === 'ielts' || step.id === 'ielts') {
       const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : ieltsNextSkill(state.ielts);
@@ -4359,7 +4438,7 @@
       }
     }
 
-    // 4. IELTS: mỗi ngày 1 đề Listening hoặc Reading trong sách Cambridge, tới ngày thi IELTS (track 'ielts').
+    // 4. IELTS: Listening/Reading bằng sách theo hạn mức tuần (ieltsLRDose), tới ngày thi IELTS (track 'ielts').
     // Thời gian theo kỹ năng gợi ý: giờ làm bài cộng khoảng 10 phút nhập đáp án và xem câu sai.
     const ieMain = !ieWarm && enabled.ielts !== false && !paused('ielts') && diffDays(k, ieltsExamDate(set, c)) >= 0;
     // Đợt 5: kỹ năng tập trung của tuần (tính từ dữ liệu tới hết tuần trước) và thi thử 4 kỹ năng vào Chủ nhật
@@ -4382,25 +4461,29 @@
       fmStep.detail = planStepDetail(fmStep, k, c);
       steps.push(fmStep);
     } else if (ieMain) {
-      const ieSkill = ieFocus && IELTS_SKILLS[ieFocus.skill] ? ieFocus.skill : ieltsNextSkill(state.ielts);
-      const ieStep = {
-        id: 'ielts',
-        kind: 'ielts',
-        group: 'ielts',
-        label: 'IELTS: làm 1 đề Listening hoặc Reading',
-        detail: '',
-        target: 1,
-        progress: 0,
-        xp: 50,
-        href: '#/ielts/tiep-theo',
-        suggestedKind: ieSkill,
-        unit: 'đề',
-        minutes: IELTS_SKILLS[ieSkill].minutes + 10,
-      };
-      ieStep.detail = planStepDetail(ieStep, k, c) + (ieFocus && ieFocus.skill === ieSkill ? ' · ' + focusNote : '');
-      steps.push(ieStep);
-      // Đợt 5a: ngày làm đề Listening (hoặc cả tuần nếu tập trung Reading) thêm 20 phút luyện đọc
-      if (k >= IELTS_SENT_EPOCH && (ieSkill === 'listening' || (ieFocus && ieFocus.skill === 'reading'))) {
+      // Chốt 19/12: có kho luyện trong Thư viện thì làm theo hạn mức Part/Passage của tuần (ieltsLRDose), đủ hạn mức thì
+      // ngày đó không có phần sách. Chưa có đề nào trong Thư viện thì giữ bước cũ: một đề tự nhập tên.
+      const lrFocus = ieFocus && IELTS_SKILLS[ieFocus.skill] ? ieFocus.skill : '';
+      const dose = ieltsLRDose(state.ielts, set, k, lrFocus);
+      const ieSkill = dose.none ? (lrFocus || ieltsNextSkill(state.ielts)) : (dose.today ? dose.today.skill : '');
+      if (ieSkill) {
+        const n = dose.today ? dose.today.n : 1;
+        const ieStep = dose.none ? {
+          id: 'ielts', kind: 'ielts', group: 'ielts',
+          label: 'IELTS: làm 1 đề Listening hoặc Reading',
+          detail: '', target: 1, progress: 0, xp: 50, href: '#/ielts/tiep-theo', suggestedKind: ieSkill, unit: 'đề',
+          minutes: IELTS_SKILLS[ieSkill].minutes + 10,
+        } : {
+          id: 'ielts', kind: 'ielts', group: 'ielts',
+          label: 'IELTS ' + IELTS_SKILLS[ieSkill].label + ': làm ' + n + ' ' + dose.today.unit + ' trong sách',
+          detail: '', target: n, progress: 0, xp: Math.min(80, n * (ieSkill === 'reading' ? 40 : 30)), href: '#/ielts/tiep-theo',
+          suggestedKind: ieSkill, unit: dose.today.unit, minutes: dose.today.minutes,
+        };
+        ieStep.detail = planStepDetail(ieStep, k, c) + (ieFocus && ieFocus.skill === ieSkill ? ' · ' + focusNote : '');
+        steps.push(ieStep);
+      }
+      // Đợt 5a: ngày làm đề Listening, ngày không có phần sách, hoặc cả tuần nếu tập trung Reading: thêm 20 phút luyện đọc
+      if (k >= IELTS_SENT_EPOCH && (ieSkill !== 'reading' || (ieFocus && ieFocus.skill === 'reading'))) {
         // Đợt 6c: lộ trình đang sửa Matching headings/Summary completion/Multiple choice thì bài luyện đọc ra đúng dạng đó
         const rFocus = ieltsRFocusPlan(state.ielts, k);
         const dStep = {
@@ -11605,7 +11688,7 @@
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
+    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,

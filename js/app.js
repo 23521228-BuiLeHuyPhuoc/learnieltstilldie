@@ -5166,6 +5166,7 @@
       .sort((a, b) => (C.ieltsBookNum(a.book, a.name) || 99) - (C.ieltsBookNum(b.book, b.name) || 99) || (a.testNum || 0) - (b.testNum || 0));
     const base = !ie.attempts.some(x => x.skill === skill) ? C.ieltsBaselinePick(ie, skill) : null;
     const next = queue[0] || null;
+    const doseTxt = C.ieltsInWarmup(today()) ? '' : C.ieltsLRDoseText(C.ieltsLRDose(ie, SET, today()));   // hai tuần khởi động chưa có phần sách theo tuần
     const testRow = x => {
       const d = doneSec[x.canon] || [];
       const whole = skill === 'listening' && (x.audio || []).filter(Boolean).length === 1;
@@ -5188,7 +5189,7 @@
     }).join('') : '';
     const nextHtml = (base || next) && !fmWait ? `<div class="card card-pad ie-next">
         ${base ? `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('flag')}Bài đầu vào ${sd.label}</b><div class="small muted">Chưa có điểm ${sd.label}. Làm trọn ${esc(base.name)} (${sd.questions} câu, ${sd.minutes} phút, không dừng) để web tính điểm xuất phát. Đề lấy từ quyển mới nhất của sách luyện; luyện theo ${unit} đi từ Cambridge 10 lên nên không đụng lại đề này.</div></div><a class="btn primary" href="${esc(base.href)}">${I('play')}Làm cả đề</a></div>` : ''}
-        ${next ? `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;${base ? 'margin-top:12px;padding-top:12px;border-top:1px solid var(--border)' : ''}"><div style="flex:1;min-width:240px"><b>${I('list-checks')}Luyện ${unit} tiếp theo</b><div class="small muted">${esc(next.label)} · ${next.section === null ? sd.minutes : (skill === 'reading' ? 20 : 8)} phút. Kho luyện còn ${pool.practiceLeft}/${pool.practiceTotal} ${unit}; mỗi ${unit} chỉ đưa một lần.</div></div><a class="btn ${base ? '' : 'primary'}" href="${esc(next.href)}">${I('play')}Làm ${next.section === null ? 'cả đề' : unit + ' này'}</a></div>` : ''}
+        ${next ? `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;${base ? 'margin-top:12px;padding-top:12px;border-top:1px solid var(--border)' : ''}"><div style="flex:1;min-width:240px"><b>${I('list-checks')}Luyện ${unit} tiếp theo</b><div class="small muted">${esc(next.label)} · ${next.section === null ? sd.minutes : (skill === 'reading' ? 20 : 8)} phút. Kho luyện còn ${pool.practiceLeft}/${pool.practiceTotal} ${unit}; mỗi ${unit} chỉ đưa một lần.</div>${doseTxt ? `<div class="small muted" style="margin-top:4px">${I('calendar-days')}${esc(doseTxt)}</div>` : ''}</div><a class="btn ${base ? '' : 'primary'}" href="${esc(next.href)}">${I('play')}Làm ${next.section === null ? 'cả đề' : unit + ' này'}</a></div>` : ''}
       </div>` : '';
     const mockHtml = mockList.length ? `<details class="card ie-book-box" ${fmWait ? 'open' : ''}><summary class="card-pad"><b>${I('lock')}Để dành thi thử</b> <span class="small muted">· ${mockList.length} đề Cambridge ${C.IELTS_FM_MIN_BOOK}+ chưa dùng</span></summary>
         <p class="small muted card-pad" style="margin:0;padding-top:0">${fmWait ? 'Chọn một đề cho buổi thi thử đang làm.' : 'Đề này dùng để luyện thì mất khỏi kho thi thử (đã biết đề). Chỉ nên làm trong buổi Thi thử.'}</p>
@@ -5632,7 +5633,8 @@
       }
       S.ielts = r.ielts;
       if (!spec.isPart && !a.fmId) fmHook(skill === 'listening' ? 'l' : 'r', r.attempt.id);
-      progress('ielts', 1);
+      // Bước kế hoạch đếm theo Part/Passage (hạn mức tuần, chốt 19/12): làm trọn đề tính đủ số phần của đề
+      progress('ielts', spec.isPart ? 1 : C.ieltsAttemptSections(r.attempt).length || 1);
       if (C.ieltsAttemptBand(r.attempt) !== null) progress(skill === 'reading' ? 'ielts_diag_r' : 'ielts_diag_l', 1);
       save(true);
       // Đợt 6a: bài của buổi thi thử gắn thẳng vào lần thi rồi về bước chấm các phần còn lại
