@@ -1240,6 +1240,7 @@
       fetchTts: url => kokoroFetch(url), speakBrowser: (text, o) => speakBrowser(text, o || {}, speakGen),
       canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
       beforeFlush: f => onBeforeFlush(f), gain, progress, settings: () => SET || {},
+      deOwn: (run, test) => { deWordsFromOwn(run, test).catch(() => {}); },   // khổ luyện 20/12: từ B2–C1 của đề tự soạn vào sổ
       extraReview: () => {
         const k = today();
         const sp = C.dueSplit(V, k);
@@ -2085,6 +2086,8 @@
       refreshPassiveViewAfterSync();
       if (isViewingIeltsAttempt(skill, id)) viewIeltsWSAttempt(skill, id);
       else toast('Đã chấm xong bài ' + ieSkillVi(skill) + ': band ' + ieBand(r.band), 'ok');
+      rmAutoSync();   // khổ luyện 20/12: bài Writing/Speaking của lần thi thử chấm xong thì lộ trình tự cập nhật
+      deWordsFromWS(skill, id);   // từ B2–C1 trong góp ý và bài tham khảo vào sổ từ
     } catch (e) {
       IELTS_GRADES.delete(id);
       if (isViewingIeltsAttempt(skill, id)) showError(e, () => ieltsGrade(skill, id), 'Bài đã được lưu. Bạn có thể chấm lại sau.');
@@ -3656,6 +3659,7 @@
       gain(25 + r.run.hunt.loc * 2, 'luyện đọc');
       progress('ielts_doc', 1);
       rmAutoDoc(r.run);   // Đợt 6c: bài luyện đọc đúng dạng của lộ trình thì xong luôn việc đó
+      deWordsFromRRun(r.run).catch(() => {});   // khổ luyện 20/12: từ B2–C1 của bài đọc vào sổ
       location.hash = '#/ielts/doc/ket-qua/' + encodeURIComponent(r.run.id);
     }
     view.onclick = e => {
@@ -3792,6 +3796,7 @@
     if (!before || !after) return;
     toast('Đã gắn vào lần thi thử: ' + FM_SLOT[slot].label, 'ok');
     if (after.parts > before.parts) progress('ielts_tt', after.parts - before.parts);
+    rmAutoSync();
   }
   // Gọi ngay sau khi lưu bài đề L/R cả đề, bài Writing, buổi Giám khảo thử: gắn nếu bạn bắt đầu phần đó từ trang Thi thử
   function fmHook(slot, itemId) {
@@ -4781,8 +4786,9 @@
     if (!step) return;
     const ie = ieltsState();
     const rm = ie.roadmaps.find(r => r.id === step.rmId);
-    const task = rm && rm.tasks.find(x => x.id === step.taskId);
-    if (!task || task.doneDay || !C.ieltsRoadmapWritingMatch(task, att)) return;
+    const ids = Array.isArray(step.taskIds) && step.taskIds.length ? step.taskIds : [step.taskId];
+    const task = rm && rm.tasks.find(x => ids.includes(x.id) && !x.doneDay && C.ieltsRoadmapWritingMatch(x, att));
+    if (!task) return;
     const nr = C.ieltsRoadmapToggle(ie, rm.id, task.id, today());
     S.ielts = nr;
     progress('ielts_yeu', 1);
@@ -4800,7 +4806,7 @@
     const task = mine || now.rm.tasks.find(x => !x.doneDay && x.docFocus === run.focus && x.week <= now.week);
     if (!task) return;
     S.ielts = C.ieltsRoadmapToggle(ie, now.rm.id, task.id, k);
-    if (mine) progress('ielts_yeu', 1);
+    if (step) progress('ielts_yeu', 1);   // khổ luyện 20/12: việc nào của lộ trình xong cũng tính cho bước hôm nay
     toast('Đã đánh dấu xong việc lộ trình: ' + task.title, 'ok');
   }
   // 20/12: chấm xong một Part/Passage có đúng dạng câu của lộ trình thì đánh dấu việc đó xong
@@ -4811,7 +4817,7 @@
     const task = C.ieltsRoadmapLrTask(ie, att, step ? step.taskId : '', k);
     if (!task) return;
     S.ielts = C.ieltsRoadmapToggle(ie, C.ieltsRoadmapNow(ie, k).rm.id, task.id, k);
-    if (step && step.taskId === task.id) progress('ielts_yeu', 1);
+    if (step) progress('ielts_yeu', 1);
     toast('Đã đánh dấu xong việc lộ trình: ' + task.title, 'ok');
   }
   // Kế hoạch hôm nay soạn trước khi áp dụng lộ trình: tính lại để có bước "Sửa điểm yếu" (bước đã làm vẫn giữ tiến độ)
@@ -4822,6 +4828,278 @@
     S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
     renderSidebar();
     refreshToday();
+  }
+  // Khổ luyện 20/12: thi thử xong kỹ năng nào thì lộ trình tự áp dụng hoặc tự cập nhật, không chờ bấm "Áp dụng".
+  // Chỉ xét lần thi thử mới nhất đã có kỹ năng chấm xong (C.ieltsRoadmapAutoKeep quyết định có cần áp dụng không).
+  let RM_SYNC = null;
+  function rmAutoSync() {
+    if (RM_SYNC) { RM_SYNC.again = true; return RM_SYNC.p; }
+    const job = { again: false };
+    RM_SYNC = job;
+    job.p = (async () => {
+      try {
+        do { job.again = false; await rmAutoSyncOnce(); } while (job.again);
+      } catch (e) { console.warn('Lộ trình tự cập nhật lỗi:', e); } finally { RM_SYNC = null; }
+    })();
+    return job.p;
+  }
+  async function rmAutoSyncOnce() {
+    const ie0 = ieltsState();
+    const byTime = (a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : Number(a.t) - Number(b.t));
+    const fm0 = ie0.fullMocks.filter(m => { const r = C.ieltsFMResult(ie0, m); return r && r.parts > 0; }).sort(byTime).pop();
+    if (!fm0) return;
+    const lib = await ieWeakLib();
+    const ie = ieltsState();
+    const fm = C.ieltsFMFind(ie, fm0.id);
+    if (!fm) return;
+    const wk = C.ieltsWeaknesses(ie, fm, SET, lib);
+    const need = C.ieltsRoadmapAutoKeep(ie, wk);
+    if (!need) return;
+    const d = C.ieltsRoadmapDraft(ie, fm, SET, wk, need.keep, today());
+    if (!d || !d.tasks.length) return;
+    S.ielts = C.ieltsRoadmapApply(ie, d, today(), Date.now());
+    delete RM_OFF[fm.id];
+    rmRefreshToday();
+    save(true);
+    const names = need.added.map(id => (wk.items.find(w => w.id === id) || {}).title).filter(Boolean);
+    toast((need.fresh ? 'Đã soạn lộ trình sau thi thử' : 'Lộ trình đã cập nhật theo kết quả mới') + (names.length ? ', thêm: ' + names.join('; ') : '') + '. Kế hoạch ngày có bước "Sửa điểm yếu".', 'ok');
+    const h = location.hash.split('?')[0];
+    const rk = $('#ieRekey');
+    if ((/^#\/ielts\/(thi-thu\/ket-qua\/|lo-trinh$|bai\/)/.test(h) && !(rk && rk.open)) || h === '#/' || h === '') {
+      const y = window.scrollY;
+      animateNext = false;
+      route();
+      window.scrollTo(0, y);
+    }
+  }
+  // Trang điểm của bài thuộc lần thi thử: điểm yếu của kỹ năng này trong lộ trình (trước đây chỉ trang kết quả thi thử mới có)
+  function ieAttRoadmapHtml(a, fm) {
+    if (!fm) return '';
+    const ie = ieltsState();
+    const rm = ie.roadmaps.find(r => r.fmId === fm.id) || null;
+    const sk = C.IELTS_SKILL_VI[a.skill];
+    const mine = rm ? rm.items.filter(x => x.skill === a.skill) : [];
+    const off = rm ? (rm.dropped || []).filter(id => id.indexOf(a.skill + ':') === 0).length : 0;
+    let body;
+    if (mine.length) {
+      body = `<p class="small" style="margin:4px 0 6px">Lộ trình ${rm.weeks === 1 ? '1 tuần' : '4 tuần'} (từ ${viDate(rm.start)}) đang sửa ${mine.length} điểm yếu ${esc(sk)} của bài này, kế hoạch ngày giao việc ở bước "Sửa điểm yếu":</p>
+        <ul class="small" style="margin:0 0 8px;padding-left:18px">${mine.map(x => `<li><b>${esc(x.title)}</b>: ${esc(x.reason)}</li>`).join('')}</ul>`;
+    } else if (ieNoTypes(a)) {
+      body = '<p class="small muted" style="margin:4px 0 8px">Web cần dạng câu của đề để tìm điểm yếu. Có dạng câu là lộ trình tự cập nhật.</p>';
+    } else if (rm) {
+      body = `<p class="small muted" style="margin:4px 0 8px">Lộ trình chưa có điểm yếu ${esc(sk)}${off ? `: bạn đã bỏ chọn ${off} mục ở trang điểm yếu cả lần thi` : `: không dạng câu nào có từ ${C.IELTS_WK.minQ} câu mà sai`}.</p>`;
+    } else {
+      body = '<p class="small muted" style="margin:4px 0 8px">Web đang soạn lộ trình từ kết quả này.</p>';
+    }
+    return `<div class="card card-pad" style="margin-top:12px"><b>${I('flag')}Lộ trình sau thi thử</b>${body}
+      <div class="row" style="gap:8px;flex-wrap:wrap">${rm ? `<a class="btn sm primary" href="#/ielts/lo-trinh">${I('flag')}Xem lộ trình</a>` : ''}<a class="btn sm" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(fm.id)}">${I('target')}Điểm yếu cả lần thi</a></div></div>`;
+  }
+  // ---------------- Khổ luyện 20/12: từ B2–C1 trong đề và bài làm vào sổ từ ----------------
+  // Người học: "luyện đề xong từ vựng B2 C1 vứt đó". Mỗi nguồn lấy một lần (ghi ở ielts.deWords): đề sách thì AI đọc passage hoặc
+  // transcript (mỗi đề một lượt, server nhớ), đề tự soạn, bài luyện đọc AI và góp ý Writing/Speaking thì lọc ngay trên máy.
+  // Cấp B2/C1 do web tra bảng cấp của kho từ (C.vocabDeLevel), từ chưa có trong sổ vào album "Từ trong đề · …" chờ học.
+  const DE_JOBS = new Map();   // mã nguồn → promise đang chạy
+  const DE_FAIL = new Map();   // mã nguồn → lý do lỗi; có thì không tự thử lại trong lần mở web này
+  const deInfo = key => (ieltsState().deWords || {})[key] || null;
+  function deMark(key, info) {
+    const ie = ieltsState();
+    S.ielts = Object.assign({}, ie, { deWords: Object.assign({}, ie.deWords || {}, { [key]: Object.assign({ t: Date.now() }, info) }) });
+    save(true);
+  }
+  async function deSets() {
+    await loadWordlists().catch(() => null);
+    const sets = pathSets();
+    if (!sets || !sets.cefr || !sets.cefr.size) throw new Error('kho từ chưa có bảng cấp CEFR (server cần chạy bản mới)');
+    return sets;
+  }
+  // Ghép từ vào sổ, ghi nguồn đã xong, báo một dòng. o = { key, album, skill, ref, label, quiet }
+  function deAdd(words, o) {
+    const r = C.vocabDeMerge(V, words, { album: o.album, source: 'ielts-de', skill: o.skill, ref: o.ref, today: today(), t: Date.now() });
+    if (r.added.length || r.tagged) {
+      V = r.vocab;
+      saveVocab(true);
+      renderSidebar(routeKey());
+      if (r.added.length) api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: o.album }).catch(() => {});
+    }
+    deMark(o.key, { n: r.added.length, tagged: r.tagged, album: o.album });
+    if (!o.quiet && (r.added.length || r.tagged)) {
+      toast('Từ B2–C1 của ' + o.label + ': thêm ' + r.added.length + ' từ mới vào sổ' + (r.tagged ? ', ' + r.tagged + ' từ đã có trong sổ được xếp học trước' : '') + '. Bài học từ mới mỗi ngày lấy các từ này trước.', 'ok');
+    }
+    return r;
+  }
+  function deRun(key, fn) {
+    if (DE_JOBS.has(key)) return DE_JOBS.get(key);
+    const p = (async () => {
+      try { return await fn(); } catch (e) { DE_FAIL.set(key, String(e.message || e).replace(/\.+$/, '')); throw e; } finally { DE_JOBS.delete(key); }
+    })();
+    DE_JOBS.set(key, p);
+    return p;
+  }
+  // Đề sách Listening/Reading: AI đọc từng Passage (Reading) hoặc transcript từng Part (Listening) đã làm, mỗi phần một lượt
+  // (server nhớ theo đề và phần, làm lại không tốn lượt). Mỗi phần xong ghi 'a:<bài>:<số phần>'.
+  function deAttParts(a) {
+    const n = C.IELTS_SKILLS[a.skill].sections.length;
+    const sec = a.section === null || a.section === undefined || a.section === '' ? null : Number(a.section);
+    return sec === null ? Array.from({ length: n }, (_, i) => i + 1) : [sec + 1];
+  }
+  function deAttSum(a) {
+    const xs = deAttParts(a).map(p => deInfo('a:' + a.id + ':' + p));
+    const done = xs.filter(Boolean);
+    return { all: done.length === xs.length, done: done.length, parts: xs.length, n: done.reduce((t, x) => t + (x.n || 0), 0), tagged: done.reduce((t, x) => t + (x.tagged || 0), 0), album: (done[0] || {}).album || '' };
+  }
+  function deWordsFromAttempt(attId, o) {
+    const opt = o || {};
+    const key = 'a:' + attId;
+    const a0 = ieltsState().attempts.find(x => x.id === attId);
+    if (!a0 || (!opt.force && (deAttSum(a0).all || DE_FAIL.has(key)))) return Promise.resolve(null);
+    const running = DE_JOBS.has(key);
+    // bắt đầu, xong từng phần, xong hay hỏng đều vẽ lại trang điểm của bài nếu đang mở (trừ khi đang sửa đáp án)
+    const redraw = () => {
+      const rk = $('#ieRekey');
+      if (location.hash.split('?')[0] === '#/ielts/bai/' + encodeURIComponent(attId) && !(rk && rk.open)) { const y = window.scrollY; animateNext = false; route(); window.scrollTo(0, y); }
+    };
+    const p = deWordsBookJob(attId, key, Object.assign({}, opt, { onPart: redraw }));
+    if (!running) { setTimeout(redraw, 0); p.then(redraw, redraw); }
+    return p;
+  }
+  function deWordsBookJob(attId, key, opt) {
+    return deRun(key, async () => {
+      const a = ieltsState().attempts.find(x => x.id === attId);
+      if (!a) return null;
+      const lib = ieltsLibByName(a.skill, a.name);
+      const rd = a.skill === 'reading';
+      const pdf = lib ? (rd ? lib.pdf : lib.transcriptPdf) : '';
+      if (!pdf) throw new Error(rd ? 'đề này chưa có file sách trong Thư viện' : 'đề này chưa có file transcript trong Thư viện');
+      const sets = await deSets();
+      // Server chưa khởi động lại sau bản 20/12 thì chưa biết loại 'words' (sẽ đọc nhầm sang đề Writing/Speaking): dừng, không ghi là xong
+      if (!(WORDLISTS && WORDLISTS.bookWords)) throw new Error('server Trạm học cần khởi động lại (start.bat) để AI đọc được từ trong sách');
+      const pg = rd ? C.ieltsTypesPages(lib, 'reading') : { page: Number(lib.transcriptPage) || 0, pageTo: (Number(lib.transcriptPage) || 0) + 10 };
+      const canon = C.ieltsCanonTest(a.skill, a.name);
+      const album = C.vocabDeAlbum(a.name, a.skill);
+      const wrongQs = (a.wrong || []).map(w => w.n);
+      const errs = [];
+      let n = 0, tagged = 0;
+      for (const part of deAttParts(a)) {
+        const pk = key + ':' + part;
+        if (deInfo(pk)) continue;
+        const secName = C.IELTS_SKILLS[a.skill].sections[part - 1][0];
+        try {
+          const res = await api('/ielts/book-read', 'POST', { kind: 'words', cacheKey: 'w#' + canon + '#' + part, part, pdf, page: pg.page, pageTo: pg.pageTo, skill: a.skill,
+            testNum: lib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: lib.printTest || 0, name: a.name, fresh: !!opt.fresh });
+          if (!res.item || !Array.isArray(res.item.items)) throw new Error('kết quả đọc từ không đúng dạng');
+          const words = C.vocabDeFromBook(res.item.items, sets, { parts: [part], wrongQs });
+          const r = deAdd(words, { key: pk, album, skill: a.skill, ref: a.id, label: a.name + ' ' + secName, quiet: true });
+          n += r.added.length; tagged += r.tagged;
+          if (opt.onPart) opt.onPart();
+        } catch (e) {
+          errs.push(secName + ': ' + String(e.message || e).replace(/\.+$/, ''));
+          if (/khởi động lại|hết lượt|het_luot/i.test(e.message || '')) break;
+        }
+      }
+      if ((n || tagged) && !opt.quiet) toast('Từ B2–C1 của ' + a.name + (rd ? ' Reading' : ' Listening') + ': thêm ' + n + ' từ mới vào sổ' + (tagged ? ', ' + tagged + ' từ đã có trong sổ được xếp học trước' : '') + '. Bài học từ mới mỗi ngày lấy các từ này trước.', 'ok');
+      if (errs.length) throw new Error(errs.join('; '));
+      DE_FAIL.delete(key);
+      return { n, tagged };
+    });
+  }
+  // Đề tự soạn: chữ có sẵn trong đề. Câu chứa đáp án câu làm sai thì từ trong đó học trước.
+  async function deWordsFromOwn(run, test, o) {
+    const key = 'o:' + run.id;
+    if (deInfo(key) || DE_FAIL.has(key) || !test) return null;
+    return deRun(key, async () => {
+      const sets = await deSets();
+      const whole = run.part === null || run.part === undefined || run.part === '';
+      const parts = (test.parts || []).filter((p, i) => whole || Number(run.part) === i);   // run.part là chỉ số phần (ieltsOwnQs)
+      const wrongN = new Set((run.wrong || []).map(w => Number(w.n)));
+      const sents = [];
+      parts.forEach(p => {
+        const bad = new Set();
+        (p.groups || []).forEach(g => (g.qs || []).forEach(q => { if (wrongN.has(Number(q.n))) C.ieltsOwnEvidence(p, q).forEach(x => bad.add(x)); }));
+        const list = p.lines ? p.lines.map(l => l[1]) : [].concat(...(p.paras || []).map(x => x.s || []));
+        list.forEach(x => sents.push({ s: x, p: p.part, wrong: bad.has(x) }));
+      });
+      const words = C.vocabDeScan(sents, sets);
+      return deAdd(words, { key, album: C.vocabDeAlbum(test.name || 'Đề tự soạn', test.skill), skill: test.skill, ref: run.id, label: test.name || 'đề tự soạn', quiet: o && o.quiet });
+    });
+  }
+  // Bài luyện đọc AI soạn: các câu của bài đọc
+  async function deWordsFromRRun(run, o) {
+    const key = 'r:' + run.id;
+    if (deInfo(key) || DE_FAIL.has(key)) return null;
+    const set = ieltsState().rSets[run.set];
+    if (!set) return null;
+    return deRun(key, async () => {
+      const sets = await deSets();
+      const sents = [].concat(...(set.paras || []).map(p => p.s || []));
+      return deAdd(C.vocabDeScan(sents, sets), { key, album: C.VOCAB_DE_PREFIX + 'Bài luyện đọc AI', skill: 'reading', ref: run.id, label: 'bài đọc "' + (set.title || 'luyện đọc') + '"', quiet: o && o.quiet });
+    });
+  }
+  // Writing/Speaking đã chấm: cụm AI gợi ý (có từ B2–C1), chữ B2–C1 trong cách nói tốt hơn và bài tham khảo mà bài của bạn chưa dùng
+  async function deWordsFromWS(skill, id, o) {
+    const key = (skill === 'speaking' ? 's:' : 'w:') + id;
+    if (deInfo(key) || DE_FAIL.has(key)) return null;
+    const a = C.ieltsWSFind(ieltsState(), skill, id);
+    const r = a && a.result;
+    if (!r || r.error) return null;
+    return deRun(key, async () => {
+      const sets = await deSets();
+      const mine = skill === 'speaking' ? (a.parts || []).map(p => p.transcript || '').join(' ') : String(a.answer || '');
+      const used = C.vocabDeScan(C.vocabSentences(mine), sets).map(x => x.word);
+      const words = [];
+      const seen = new Set(used.map(w => C.normalizeText(w)));
+      const push = x => { const k = C.normalizeText(x.word); if (k && !seen.has(k)) { seen.add(k); words.push(x); } };
+      (skill === 'speaking' ? r.vocab : r.collocations || []).forEach(v => {
+        if (!v || !v.phrase) return;
+        const hit = C.vocabDeScan([v.phrase], sets);
+        if (!hit.length) return;
+        const lv = hit.some(h => h.level === 'C1') ? 'C1' : 'B2';
+        push({ word: String(v.phrase).trim(), level: lv, ctx: v.example || '', wrong: true });   // cụm gợi ý riêng cho bài này: học trước
+      });
+      const model = skill === 'speaking' ? (r.parts || []).map(p => p && p.better_answer).filter(Boolean).join(' ') : String(r.improved || '');
+      const ups = (r.upgrades || []).map(u => u && u.to).filter(Boolean);
+      C.vocabDeScan(ups.concat(C.vocabSentences(model)), sets, { skip: used }).slice(0, 15).forEach(push);
+      return deAdd(words, { key, album: 'Từ trong bài · ' + (skill === 'speaking' ? 'Speaking' : 'Writing'), skill, ref: id, label: 'bài ' + (skill === 'speaking' ? 'Speaking' : 'Writing'), quiet: o && o.quiet });
+    });
+  }
+  // Chạy bù một lần cho bài đã làm trước khi có tính năng này: lần lượt từng bài, đề sách tốn một lượt AI mỗi đề
+  let DE_BACKFILL = false;
+  async function deWordsBackfill() {
+    if (DE_BACKFILL) return;
+    DE_BACKFILL = true;
+    try {
+      const ie = ieltsState();
+      for (const a of ie.attempts.slice().sort((x, y) => x.t - y.t)) await deWordsFromAttempt(a.id).catch(() => null);
+      for (const run of ieltsState().ownRuns) {
+        if (deInfo('o:' + run.id)) continue;
+        const test = await Promise.resolve(LY().testOf(run.set)).catch(() => null);
+        await deWordsFromOwn(run, test).catch(() => null);
+      }
+      for (const run of ieltsState().rRuns) await deWordsFromRRun(run).catch(() => null);
+      for (const w of ieltsState().writing) await deWordsFromWS('writing', w.id).catch(() => null);
+      for (const sp of ieltsState().speaking) await deWordsFromWS('speaking', sp.id).catch(() => null);
+    } finally { DE_BACKFILL = false; }
+    const h = location.hash.split('?')[0];
+    if (/^#\/ielts\/bai\//.test(h) && !($('#ieRekey') && $('#ieRekey').open)) { const y = window.scrollY; animateNext = false; route(); window.scrollTo(0, y); }
+  }
+  // Thẻ trên trang điểm bài L/R: từ B2–C1 của bài đã vào sổ chưa
+  function ieAttWordsHtml(a) {
+    const key = 'a:' + a.id;
+    const sum = deAttSum(a);
+    const busy = DE_JOBS.has(key);
+    const err = DE_FAIL.get(key);
+    const src = a.skill === 'reading' ? 'bài đọc' : 'transcript';
+    let body = '';
+    if (sum.done) {
+      body = sum.n || sum.tagged
+        ? `Đã thêm <b>${sum.n}</b> từ mới vào sổ, album "${esc(sum.album)}"${sum.tagged ? `, và xếp học trước <b>${sum.tagged}</b> từ đã có trong sổ` : ''}. Bài học từ mới mỗi ngày lấy các từ này trước, từ nằm trong câu chứa đáp án câu bạn làm sai đi đầu.`
+        : 'Các từ B2–C1 của phần đã đọc đều đã có trong sổ và đã học.';
+      if (!sum.all) body += ` (mới xong ${sum.done}/${sum.parts} phần)`;
+    }
+    if (busy) body += (body ? '<br>' : '') + `<span class="spinner sm"></span> AI đang đọc ${src} trong sách để lấy từ B2–C1, mỗi ${a.skill === 'reading' ? 'Passage' : 'Part'} khoảng 1 phút…`;
+    else if (err) body += (body ? '<br>' : '') + 'Chưa lấy được từ: ' + esc(err) + '.';
+    else if (!sum.done) body = DE_BACKFILL ? `Đang chờ tới lượt: AI đọc lần lượt từng bài đã làm để lấy từ B2–C1 vào sổ, xong bài trước sẽ tới ${src} của bài này.` : `Web sẽ lấy từ B2–C1 trong ${src} của bài này vào sổ từ.`;
+    const btn = err && !busy ? `<button type="button" class="btn sm" data-act="de-retry">${I('refresh-cw')}Thử lại</button>` : sum.done ? `<a class="btn sm ghost" href="${vocabHome()}">${I('layers')}Mở sổ từ</a>` : '';
+    return `<div class="card card-pad" style="margin-top:12px"><b>${I('book-open')}Từ B2–C1 trong bài</b><p class="small${sum.done ? '' : ' muted'}" style="margin:4px 0 ${btn ? '8px' : '0'}">${body}</p>${btn ? `<div class="row">${btn}</div>` : ''}</div>`;
   }
   function viewIeltsRoadmap() {
     const k = today();
@@ -5929,6 +6207,7 @@
       S.ielts = g.ielts;
       rmAutoLr(g.attempt);
       save(true);
+      rmAutoSync();   // khổ luyện 20/12: đề thi thử có dạng câu rồi thì lộ trình có điểm yếu của kỹ năng đó
     }).catch(err => { IE_TYPE_FAIL.set(id, err.message.replace(/\.+$/, '')); throw err; });
   }
   // Tự đọc ở nền; xong hay hỏng đều vẽ lại trang kết quả đang mở (trừ khi người học đang sửa đáp án ở trang đó)
@@ -5998,6 +6277,7 @@
     if (a.fmId) fmAttach(a.fmId, skill === 'listening' ? 'l' : 'r', r.attempt.id);
     else if (!ieNoTypes(r.attempt)) rmAutoLr(r.attempt);
     ieAutoTypes(r.attempt.id);
+    deWordsFromAttempt(r.attempt.id).catch(() => {});   // khổ luyện 20/12: từ B2–C1 trong bài đọc / transcript vào sổ
     return r.attempt;
   }
   function ieScoreText(a) {
@@ -6248,6 +6528,7 @@
         <div class="card stat-mini"><div class="k">${I('gauge')}Band</div>${bandHtml}</div>
         <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - sd.minutes * 60) * 1000) + ' so với ' + sd.minutes + ' phút' : (a.total < sd.questions ? 'luyện theo phần' : 'trong ' + sd.minutes + ' phút')}</div></div>
       </div>
+      ${ieAttRoadmapHtml(a, inMock)}${ieAttWordsHtml(a)}
       ${needCheck ? `<div class="card card-pad" style="margin-top:12px"><b>${I('sparkles')}Đáp án do AI đọc từ trang sách, bạn soát lại giúp</b>
         <p class="small muted">${(a.wrong || []).length ? 'Nhìn cột "Đáp án" của các câu sai bên dưới rồi so với trang sách. AI đọc nhầm câu nào thì câu đó có thể bị chấm sai oan; sửa rồi web chấm lại.' : 'So nhanh với trang sách rồi bấm xác nhận.'}</p>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-act="key-ok">${I('check')}Đã soát, đúng hết</button><button type="button" class="btn sm" data-act="key-edit">${I('pen-line')}Sửa đáp án, chấm lại</button>${iePdfToggleHtml('ieAttKey', 'Trang đáp án', keyPdf, attLib ? attLib.keyPage || 1 : 1, 520)}</div></div>` : ''}
@@ -6292,6 +6573,12 @@
     };
     view.onclick = e => {
       if (iePdfToggleClick(e)) return;
+      if (e.target.closest('[data-act="de-retry"]')) {
+        DE_FAIL.delete('a:' + a.id);
+        ieAiRetry().then(() => deWordsFromAttempt(a.id, { force: true })).catch(() => {});
+        setTimeout(redraw, 50);
+        return;
+      }
       if (e.target.closest('[data-act="key-ok"]')) {
         S.ielts = C.ieltsRegrade(ieltsState(), a.id, { ok: true }).ielts;
         save(true);
@@ -12581,16 +12868,18 @@
         const quota = C.dailyNewQuota(ensureDay(), limit);
         const n = pathLessonSize(quota);
         const openRow = st && st.tiers.find(r => r.tier === st.open);
+        const deLeft = V.filter(w => w && w.de && C.isPendingNewWord(w)).length;   // từ B2–C1 lấy từ đề đã làm, học trước (20/12)
+        const deN = Math.min(deLeft, Math.max(1, Math.round(n * C.VOCAB_DE_SHARE)));
         view.innerHTML = page(`
           ${gameHead('Học bài tiếp', newLim.planned ? 'Hôm nay ' + quota.learned + '/' + quota.limit : '', '', vocabHome('moi'))}
           <div class="card card-pad learn-setup">
             <h2 style="margin:0 0 6px">Bài tiếp theo lộ trình${openRow ? ': tầng ' + openRow.tier + ' · ' + esc(openRow.label) : ''}</h2>
-            <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần. Mỗi từ đi qua 4 bước: gặp từ, đoán nghĩa, lật thẻ (nghĩa, collocation, ví dụ), kiểm tra ngay. Xong bài, từ vào hộp 1 và bạn đặt câu với cụm vừa học ở màn Viết câu.</p>
+            <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: ${deN ? `<b>${deN}</b> từ B2–C1 trong đề bạn đã làm (còn ${deLeft} từ, từ trong câu chứa đáp án câu sai đi trước), phần còn lại theo lộ trình` : 'phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần'}. Mỗi từ đi qua 4 bước: gặp từ, đoán nghĩa, lật thẻ (nghĩa, collocation, ví dụ), kiểm tra ngay. Xong bài, từ vào hộp 1 và bạn đặt câu với cụm vừa học ở màn Viết câu.</p>
             ${st && st.quickCheck ? `<div class="banner warn">${I('zap')}<span>Còn <b>${st.quickCheck}</b> từ tầng ${st.quickTier || 1}${st.quickTier === 6 ? ' (B1)' : ''} chưa hỏi nhanh. Hỏi nhanh trước để khỏi học lại từ đã biết.</span><a class="btn sm" href="#/tu-vung/hoi-nhanh">Hỏi nhanh</a></div>` : ''}
             ${!ps ? `<p class="small muted">${pathServerOld() ? 'Server đang chạy bản cũ nên chưa có lộ trình. Tắt cửa sổ server rồi mở lại start.bat.' : 'Đang tải lộ trình…'}</p>` : ''}
-            ${st && !st.open ? '<p class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng ở trang Từ vựng.</p>' : ''}
+            ${st && !st.open && !deLeft ? '<p class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng ở trang Từ vựng.</p>' : ''}
             <div class="row" style="margin-top:14px">
-              <button class="btn primary" data-act="start" ${!st || !st.open ? 'disabled' : ''}>${I('play')}Bắt đầu</button>
+              <button class="btn primary" data-act="start" ${!st || (!st.open && !deLeft) ? 'disabled' : ''}>${I('play')}Bắt đầu</button>
               <a class="btn ghost" href="${vocabHome('moi')}">Xem lộ trình</a>
             </div>
           </div>`, 'game');
@@ -29715,6 +30004,8 @@
     fmCatchUp();
     pollAi();
     fetchThesisData(false).catch(() => {});
+    // Khổ luyện 20/12: chạy bù lộ trình sau thi thử và từ B2–C1 của các bài đã làm (mỗi bài một lần)
+    setTimeout(() => { if (!staleTab) { rmAutoSync(); deWordsBackfill(); } }, 3000);
   }
   boot();
 })();

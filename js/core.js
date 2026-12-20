@@ -761,6 +761,8 @@
       fix: obj(r.fix),
       wGuide: r.wGuide && typeof r.wGuide === 'object' && typeof r.wGuide.prompt === 'string' ? r.wGuide : null,
       sOne: Array.isArray(r.sOne) ? r.sOne.filter(x => x && x.id && x.q && Array.isArray(x.tries)).slice(-120) : [],
+      // Khổ luyện 20/12: nguồn đã lấy từ B2–C1 vào sổ { 'a:<bài L/R>' | 'o:<lượt đề tự soạn>' | 'r:<lượt luyện đọc>' | 'w:<bài>' | 's:<bài>': { t, n, tagged, album, err } }
+      deWords: obj(r.deWords),
     };
   }
   // Thông số một lượt làm L/R: cả đề (40 câu) hoặc riêng 1 Part (8 phút, 10 câu) / 1 Passage (20 phút, 13–14 câu)
@@ -3710,7 +3712,9 @@
   };
   // Luật chọn điểm yếu (chốt 18/12): tối đa 3 mục, nhiều nhất 2 mục một kỹ năng. Dạng câu L/R chỉ xét khi có từ 4 câu
   // trở lên trong đề thi thử cộng các bài luyện 4 tuần trước.
-  const IELTS_WK = { minQ: 4, lookback: 28, max: 3, perSkill: 2 };
+  // Khổ luyện 20/12 (người học: thi Reading xong phải có lộ trình cho Reading): bỏ trần 3 mục cả buổi, mỗi kỹ năng đã làm
+  // được tối đa 2 mục (4 kỹ năng là 8 mục).
+  const IELTS_WK = { minQ: 4, lookback: 28, max: 8, perSkill: 2 };
   const IELTS_LR_SEC = { listening: 'Part', reading: 'Passage' };
   function ieltsWeakErrRec(log, crit) {
     const xs = (Array.isArray(log) ? log : []).filter(e => IELTS_ERR_CRIT[e.cat] === crit);
@@ -3786,11 +3790,12 @@
     ready.filter(s => !order.includes(s)).forEach(s => notes.push(IELTS_SKILL_VI[s] + ' đã tới đích ' + ieltsBandText(sk[s].target) + ' nên không xét.'));
     const why = s => (behind.includes(s) ? 'chậm mốc ' + sk[s].behind + ' band' : under5(s) ? 'dưới mốc band 5' : 'còn cách đích ' + ieltsBandText(gapOf(s)).replace(/\.0$/, '') + ' band');
     // 2. Ứng viên trong từng kỹ năng, yếu nhất trước
+    const untyped = new Set();
     const lrCands = s => {
       const ra = rep.lr[s];
       const mock = ra ? st.attempts.find(x => x.id === ra.id) : null;
       if (!mock) return [];
-      if (!ra.typed) { notes.push('Đề ' + IELTS_SKILL_VI[s] + ' trong lần thi thử chưa ghi dạng câu nên chưa tìm được dạng yếu. Mở trang kết quả của đề đó để AI đọc dạng câu.'); return []; }
+      if (!ra.typed) { untyped.add(s); notes.push('Đề ' + IELTS_SKILL_VI[s] + ' trong lần thi thử chưa ghi dạng câu nên chưa tìm được dạng yếu. Mở trang kết quả của đề đó để AI đọc dạng câu.'); return []; }
       const from = addDays(fm.day, -IELTS_WK.lookback);
       const prac = st.attempts.filter(x => x.skill === s && x.id !== mock.id && isDay(x.day) && x.day >= from && Number(x.t) < Number(mock.t));
       const tally = (att, acc) => {
@@ -3905,13 +3910,18 @@
       it.links = ieltsWeakLinks(it, lib);
       return it;
     });
-    if (items.length && items.length < IELTS_WK.max) notes.push('Chỉ tìm được ' + items.length + ' mục đủ số liệu. Dạng câu có dưới ' + IELTS_WK.minQ + ' câu (đề thi thử cộng bài luyện 4 tuần trước) chưa được tính.');
-    return { fmId: fm.id, day: fm.day, items, order, notes };
+    if (items.length && items.length < Math.min(IELTS_WK.max, order.length * IELTS_WK.perSkill)) notes.push('Chỉ tìm được ' + items.length + ' mục đủ số liệu. Dạng câu có dưới ' + IELTS_WK.minQ + ' câu (đề thi thử cộng bài luyện 4 tuần trước) chưa được tính.');
+    // skills: kỹ năng đã đủ số liệu để xét (đã chấm, L/R đã có dạng câu). Lộ trình tự cập nhật khi có thêm kỹ năng mới.
+    const skills = ready.filter(s => !untyped.has(s));
+    return { fmId: fm.id, day: fm.day, items, order, notes, skills };
   }
 
   // Lộ trình tới lần thi thử sau. Trước mốc 30/06 (thi thử mỗi tháng) dài 4 tuần: học lại → luyện đúng dạng → có giờ → kiểm tra.
   // Sau mốc đó thi thử mỗi tuần nên chỉ 1 tuần luyện đúng dạng có giờ. Mỗi tuần khoảng 6 việc chia đều cho các điểm yếu.
   const IELTS_RM_WEEK_TASKS = 6;
+  // Khổ luyện 20/12: mỗi điểm yếu ít nhất 2 việc một tuần (tuần 1–3); lộ trình nhiều việc thì kế hoạch ngày giao tới 2 việc
+  const IELTS_RM_MIN_PER = 2;
+  const IELTS_RM_DAY_MAX = 2;
   const IELTS_RM_WEEKS = { 1: 'Học lại cách làm, làm lại câu sai', 2: 'Luyện đúng dạng', 3: 'Luyện có giờ, ôn câu sai mới', 4: 'Kiểm tra nhỏ, rồi thi thử lần sau' };
   function ieltsRoadmapTasks(ielts, w, week, count, weekly) {
     const st = normalizeIelts(ielts);
@@ -4012,7 +4022,7 @@
     const tasks = [];
     if (keep.length) {
       for (let wn = 1; wn <= weeks; wn++) {
-        const per = keep.map((w, i) => (wn === 4 ? 1 : Math.floor(IELTS_RM_WEEK_TASKS / keep.length) + (i < IELTS_RM_WEEK_TASKS % keep.length ? 1 : 0)));
+        const per = keep.map((w, i) => (wn === 4 ? 1 : Math.max(IELTS_RM_MIN_PER, Math.floor(IELTS_RM_WEEK_TASKS / keep.length) + (i < IELTS_RM_WEEK_TASKS % keep.length ? 1 : 0))));
         const lists = keep.map((w, i) => ieltsRoadmapTasks(st, w, wn, per[i], weekly).slice(0, Math.max(per[i], 1)).map((t, j) => Object.assign(t, { id: w.id + ':' + wn + ':' + (j + 1), wid: w.id, week: wn })));
         // Xoay vòng giữa các điểm yếu để mỗi ngày một việc của một điểm yếu khác
         const maxLen = Math.max(...lists.map(l => l.length));
@@ -4021,7 +4031,7 @@
     }
     const items = keep.map(w => ({ id: w.id, skill: w.skill, kind: w.kind, key: w.key, title: w.title, reason: w.reason, links: w.links || [],
       before: w.kind === 'type' ? { wrong: w.mock.wrong, total: w.mock.total } : { band: w.value, tasks: w.tasks || null } }));
-    return { fmId: fm.id, fmDay: fm.day, weekly, weeks, items, tasks, dropped: wk.items.filter(w => !keep.includes(w)).map(w => w.id) };
+    return { fmId: fm.id, fmDay: fm.day, weekly, weeks, items, tasks, dropped: wk.items.filter(w => !keep.includes(w)).map(w => w.id), skills: Array.isArray(wk.skills) ? wk.skills.slice() : [] };
   }
   function ieltsRoadmapValid(r) {
     return !!(r && typeof r === 'object' && r.id && r.fmId && isDay(r.start) && Array.isArray(r.items) && Array.isArray(r.tasks) && [1, 4].includes(Number(r.weeks)));
@@ -4039,9 +4049,37 @@
       // Mốc tính tiến bộ: lúc áp dụng lần đầu (áp dụng lại không đếm lại từ đầu)
       since: old ? (Number(old.since) || Number(old.t)) : (Number(t) || Date.now()),
       day: k, start: old ? old.start : k, weeks: draft.weeks, weekly: !!draft.weekly, items: draft.items, dropped: draft.dropped || [],
+      skills: Array.isArray(draft.skills) ? draft.skills.slice() : [],
       tasks: draft.tasks.map(x => Object.assign({}, x, { doneDay: doneOld[x.id] || '' })),
     };
     return Object.assign({}, st, { roadmaps: st.roadmaps.filter(r => r.fmId !== draft.fmId).concat([rm]) });
+  }
+  // Khổ luyện 20/12: lộ trình tự áp dụng và tự cập nhật, không chờ người học bấm. Chỉ xét lần thi thử mới nhất đã có kỹ năng chấm xong.
+  // Trả { keep } khi cần áp dụng: lần này chưa có lộ trình mà đã có điểm yếu, hoặc có kỹ năng mới đủ số liệu từ lần áp dụng trước
+  // (mục người học đã bỏ chọn "Giữ" vẫn bỏ). Lộ trình cũ chưa ghi skills thì coi các kỹ năng có trong danh sách điểm yếu là đã xét.
+  function ieltsRoadmapAutoKeep(ielts, wk) {
+    const st = normalizeIelts(ielts);
+    if (!wk || !wk.fmId || !Array.isArray(wk.items) || !wk.items.length) return null;
+    const fm = st.fullMocks.find(m => m.id === wk.fmId);
+    if (!fm) return null;
+    const later = st.fullMocks.some(m => m.id !== fm.id && (m.day > fm.day || (m.day === fm.day && Number(m.t) > Number(fm.t))) && st.roadmaps.some(r => r.fmId === m.id));
+    if (later) return null;
+    const applied = st.roadmaps.find(r => r.fmId === fm.id) || null;
+    const ids = wk.items.map(w => w.id);
+    if (!applied) return { keep: ids, fresh: true, added: ids };
+    const seen = Array.isArray(applied.skills) && applied.skills.length ? applied.skills : Array.from(new Set(applied.items.map(x => x.skill)));
+    const newSkills = (wk.skills || []).filter(s => !seen.includes(s));
+    if (!newSkills.length) return null;
+    const dropped = applied.dropped || [];
+    const keep = ids.filter(id => !dropped.includes(id));
+    if (!keep.length) return null;
+    return { keep, fresh: false, added: keep.filter(id => !applied.items.some(x => x.id === id)), skills: newSkills };
+  }
+  // Số việc lộ trình kế hoạch ngày giao hôm nay: tuần hiện tại nhiều hơn 7 việc thì 2 việc một ngày
+  function ieltsRoadmapPerDay(now) {
+    if (!now || !now.rm) return 1;
+    const n = now.rm.tasks.filter(x => x.week === now.week).length;
+    return Math.max(1, Math.min(IELTS_RM_DAY_MAX, Math.ceil(n / 7)));
   }
   function ieltsRoadmapToggle(ielts, rmId, taskId, today) {
     const st = normalizeIelts(ielts);
@@ -4063,7 +4101,7 @@
     const doneToday = rm.tasks.filter(x => x.doneDay === k);
     const due = rm.tasks.filter(x => !x.doneDay && x.week <= week);
     const active = k <= end && done < rm.tasks.length;
-    return { rm, end, week, done, total: rm.tasks.length, active, expired: k > end, next: active ? (due[0] || null) : null, doneToday, finished: done === rm.tasks.length };
+    return { rm, end, week, done, total: rm.tasks.length, active, expired: k > end, next: active ? (due[0] || null) : null, due: active ? due : [], doneToday, finished: done === rm.tasks.length };
   }
   // Bài Listening/Reading vừa chấm là việc nào của lộ trình (để tự đánh dấu xong): bài phải có câu đúng dạng. Ưu tiên việc hôm nay
   // đúng Part/Passage, rồi việc tới hạn khác đúng phần, sau cùng là việc hôm nay dù làm ở phần khác. Không có thì trả null.
@@ -4760,15 +4798,20 @@
       steps.push(gStep);
     }
 
-    // Bước "Sửa điểm yếu": việc tới hạn đầu tiên của lộ trình đang chạy
+    // Bước "Sửa điểm yếu": việc tới hạn đầu tiên của lộ trình đang chạy. Khổ luyện 20/12: tuần nhiều việc (nhiều điểm yếu)
+    // thì giao 2 việc tới hạn đầu tiên; làm việc nào của lộ trình cũng tính.
     const rmStep = (now, task) => {
+      const list = (now.due && now.due.length ? now.due : [task]).slice(0, ieltsRoadmapPerDay(now));
       const w = now.rm.items.find(x => x.id === task.wid);
+      const one = list.length === 1;
       return {
         id: 'ielts_yeu', kind: 'ielts_yeu', group: 'ielts',
-        label: 'Sửa điểm yếu: ' + task.title,
-        detail: 'Tuần ' + task.week + '/' + now.rm.weeks + (w ? ' · ' + w.title : '') + ' · ' + task.detail,
-        target: 1, progress: 0, xp: 40, href: '#/ielts/lo-trinh?viec=' + encodeURIComponent(task.id), unit: 'việc',
-        minutes: task.minutes, rmId: now.rm.id, taskId: task.id,
+        label: 'Sửa điểm yếu: ' + (one ? task.title : list.length + ' việc của lộ trình'),
+        detail: one
+          ? 'Tuần ' + task.week + '/' + now.rm.weeks + (w ? ' · ' + w.title : '') + ' · ' + task.detail
+          : 'Tuần ' + task.week + '/' + now.rm.weeks + ' · ' + list.map((x, i) => (i + 1) + ') ' + x.title).join(' ') + '. Việc nào xong cũng tính.',
+        target: list.length, progress: 0, xp: 40 * list.length, href: '#/ielts/lo-trinh?viec=' + encodeURIComponent(task.id), unit: 'việc',
+        minutes: list.reduce((t, x) => t + (Number(x.minutes) || 0), 0), rmId: now.rm.id, taskId: task.id, taskIds: list.map(x => x.id),
       };
     };
 
@@ -7527,8 +7570,10 @@
     const TIERS = VOCAB_TIERS.map(t => t.tier);
     const byTier = {};
     TIERS.forEach(t => { byTier[t] = []; });
+    const deList = [];
     (Array.isArray(vocab) ? vocab : []).forEach(w => {
       if (!isPendingNewWord(w) || excl.has(w.id)) return;
+      if (w.de) { deList.push(w); return; }   // khổ luyện 20/12: từ B2–C1 lấy từ đề và bài làm của người học
       const t = vocabTierOf(w, s);
       if (byTier[t] && (w.qc || !vocabNeedsQuick(w, t, s))) byTier[t].push(w);
     });
@@ -7551,10 +7596,190 @@
     const out = [];
     const seen = new Set();
     const take = (arr, k) => { for (let i = 0; i < arr.length && k > 0 && out.length < n; i++) { if (seen.has(arr[i].id)) continue; seen.add(arr[i].id); out.push(arr[i]); k--; } };
-    take(main, n - weekN);
+    // Từ trong đề đi trước, tới VOCAB_DE_SHARE số từ của bài; phần còn lại theo lộ trình 6 tầng, lộ trình hết từ thì lấy thêm từ trong đề
+    const de = vocabDeOrder(deList);
+    const deN = de.length ? Math.min(de.length, Math.max(1, Math.round(n * VOCAB_DE_SHARE))) : 0;
+    take(de, deN);
+    const left = n - out.length;
+    const weekLeft = Math.min(weekN, left);
+    take(main, left - weekLeft);
     take(week, n - out.length);
     take(later, n - out.length);
+    take(de, n - out.length);
     return out;
+  }
+
+  // ---------------- Từ B2–C1 trong đề và bài làm vào sổ từ (khổ luyện 20/12) ----------------
+  // Người học: "luyện đề xong từ vựng B2 C1 vứt đó". Đề sách (AI đọc passage/transcript một lần), đề tự soạn, bài luyện đọc AI,
+  // góp ý và bài tham khảo Writing/Speaking: lấy từ có cấp B2 hoặc C1 trong bảng cấp của kho từ (CEFR-J, Oxford 5000, Octanove;
+  // web tự tra, không để AI đoán cấp), chưa có trong sổ thì thêm vào album "Từ trong đề · …" kèm câu gốc làm ngữ cảnh.
+  // Từ đã nằm trong sổ mà chưa học thì gắn cờ để học trước; từ đã học thì bỏ qua. Câu gốc chỉ lưu trong data/user, không lên git.
+  const VOCAB_DE_PREFIX = 'Từ trong đề · ';
+  const VOCAB_DE_LEVELS = ['B2', 'C1'];
+  const VOCAB_DE_SHARE = 0.7;
+  const VOCAB_DE_CTX_MAX = 240;
+  // Thứ tự học từ trong đề: từ nằm trong câu chứa đáp án câu làm sai trước, rồi đề mới làm trước, rồi theo thứ tự xuất hiện
+  function vocabDeOrder(list) {
+    return (Array.isArray(list) ? list : []).map((w, i) => [w, i]).sort((a, b) => {
+      const x = a[0].de || {}, y = b[0].de || {};
+      return (y.wrong ? 1 : 0) - (x.wrong ? 1 : 0) || (Number(y.t) || 0) - (Number(x.t) || 0) || (Number(x.i) || 0) - (Number(y.i) || 0) || a[1] - b[1];
+    }).map(p => p[0]);
+  }
+  // Dạng gốc có thể của một chữ gặp trong bài: chính nó, rồi bỏ -s/-es/-ies, -ed/-ied, -ing (kể cả phụ âm đôi, thêm lại -e).
+  // Không bỏ -er/-est/-ly vì dễ ra nhầm từ khác (corner → corn); Oxford 5000 ghi trạng từ -ly thành mục riêng.
+  function vocabLemmaCands(tok) {
+    const w = String(tok || '').toLowerCase().replace(/[’‘]/g, "'").replace(/^'+|'+$/g, '').replace(/'s$/, '');
+    const out = [];
+    const add = x => { if (x && x.length > 2 && !out.includes(x)) out.push(x); };
+    add(w);
+    if (w.length < 4) return out;
+    if (/ies$/.test(w)) add(w.slice(0, -3) + 'y');
+    if (/(ss|sh|ch|x|z|o)es$/.test(w)) add(w.slice(0, -2));
+    if (/[^su]s$/.test(w)) add(w.slice(0, -1));
+    if (/ied$/.test(w)) add(w.slice(0, -3) + 'y');
+    if (/ed$/.test(w)) {
+      const b = w.slice(0, -2);
+      add(b); add(w.slice(0, -1));
+      if (/([b-df-hj-np-tv-z])\1$/.test(b)) add(b.slice(0, -1));
+    }
+    if (/ing$/.test(w)) {
+      const b = w.slice(0, -3);
+      add(b); add(b + 'e');
+      if (/([b-df-hj-np-tv-z])\1$/.test(b)) add(b.slice(0, -1));
+      if (/y$/.test(b)) add(b.slice(0, -1) + 'ie');
+    }
+    return out;
+  }
+  // Dạng quá khứ bất quy tắc của động từ cơ bản: bảng cấp có cả "found" (thành lập), "known"… nên phải nhận ra để không lấy nhầm
+  const VOCAB_IRREG = { found: 'find', known: 'know', given: 'give', taken: 'take', shown: 'show', grown: 'grow', left: 'leave', led: 'lead',
+    held: 'hold', built: 'build', sought: 'seek', thought: 'think', brought: 'bring', caught: 'catch', taught: 'teach', bought: 'buy', fought: 'fight',
+    spent: 'spend', meant: 'mean', felt: 'feel', kept: 'keep', lost: 'lose', paid: 'pay', laid: 'lay', said: 'say', sold: 'sell', told: 'tell',
+    stood: 'stand', understood: 'understand', won: 'win', struck: 'strike', dealt: 'deal', spoken: 'speak', written: 'write', driven: 'drive',
+    risen: 'rise', chosen: 'choose', broken: 'break', frozen: 'freeze', stolen: 'steal', forgotten: 'forget', fallen: 'fall', hidden: 'hide',
+    drawn: 'draw', thrown: 'throw', flown: 'fly', worn: 'wear', torn: 'tear', begun: 'begin', lying: 'lie', dying: 'die' };
+  // Cấp của một chữ theo bảng: sets = { cefr: Map từ → 'B1'|'B2'|'C1', ngsl: Set từ lõi NGSL } (hoặc chỉ Map cefr).
+  // Trả { word: dạng gốc, level } khi là B2/C1, không thì null. Chữ chia từ một từ gốc thì theo cấp của từ gốc: gốc có trong
+  // bảng thì lấy cấp gốc, gốc là từ lõi NGSL (cấp A1–A2, bảng không có) thì bỏ ("times" là số nhiều của time, không phải "nhân").
+  function vocabDeLevel(sets, tok) {
+    const cefr = sets instanceof Map || !sets || !sets.cefr ? sets : sets.cefr;
+    const ngsl = sets && !(sets instanceof Map) && sets.ngsl ? sets.ngsl : null;
+    if (!cefr) return null;
+    const get = k => (cefr instanceof Map ? cefr.get(k) : cefr[k]);
+    const cands = vocabLemmaCands(tok);
+    if (!cands.length) return null;
+    const ok = (w, lv) => (VOCAB_DE_LEVELS.includes(lv) ? { word: w, level: lv } : null);   // B1 (hoặc thấp hơn) thì bỏ
+    const ir = VOCAB_IRREG[cands[0]];
+    const bases = (ir ? [ir] : []).concat(cands.slice(1));
+    for (let i = 0; i < bases.length; i++) {
+      const k = normalizeText(bases[i]);
+      const lv = get(k);
+      if (lv) return ok(bases[i], lv);
+      if (ngsl && ngsl.has(k)) return null;
+    }
+    const lv0 = get(normalizeText(cands[0]));
+    return lv0 ? ok(cands[0], lv0) : null;
+  }
+  // Tách câu đơn giản theo . ! ? (giữ nguyên câu, bỏ khoảng trắng thừa)
+  function vocabSentences(text) {
+    return String(text || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z0-9"'“‘(])/).map(x => x.trim()).filter(Boolean);
+  }
+  const vocabDeCtx = s => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > VOCAB_DE_CTX_MAX ? t.slice(0, VOCAB_DE_CTX_MAX - 1).replace(/\s+\S*$/, '') + '…' : t; };
+  // Quét các câu có sẵn chữ (đề tự soạn, bài luyện đọc, bài tham khảo): sents = [{ s, p?, wrong? }] hoặc mảng chuỗi.
+  // Chữ viết hoa giữa câu coi là tên riêng, bỏ. Trả [{ word, level, ctx, p, wrong, i }], mỗi dạng gốc một lần (ưu tiên câu có câu sai).
+  function vocabDeScan(sents, cefr, opts) {
+    const o = opts || {};
+    const skip = new Set((o.skip || []).map(x => normalizeText(x)));
+    const by = new Map();
+    let i = 0;
+    (Array.isArray(sents) ? sents : []).forEach(raw => {
+      const x = typeof raw === 'string' ? { s: raw } : raw || {};
+      const toks = String(x.s || '').match(/[A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z]/g) || [];
+      toks.forEach((tk, j) => {
+        if (j > 0 && /^[A-Z]/.test(tk) && !/^[A-Z]+$/.test(tk)) return;
+        if (/^[A-Z]{2,}$/.test(tk)) return;
+        tk.split('-').forEach(part => {
+          const hit = vocabDeLevel(cefr, part);
+          if (!hit) return;
+          const k = normalizeText(hit.word);
+          if (skip.has(k)) return;
+          const cur = by.get(k);
+          if (!cur) by.set(k, { word: hit.word, level: hit.level, ctx: vocabDeCtx(x.s), p: x.p === undefined ? null : x.p, wrong: !!x.wrong, i: i++ });
+          else if (x.wrong && !cur.wrong) Object.assign(cur, { ctx: vocabDeCtx(x.s), p: x.p === undefined ? cur.p : x.p, wrong: true });
+        });
+      });
+    });
+    return Array.from(by.values()).sort((a, b) => a.i - b.i);
+  }
+  // Danh sách AI đọc từ đề sách: items = [{ w, s, p, q }]. parts: chỉ lấy các Passage/Part đã làm (số 1..n), bỏ trống là tất cả.
+  // wrongQs: số câu làm sai; câu gốc chứa đáp án câu sai thì từ đó học trước. Cấp vẫn tra bảng cefr: AI chỉ gợi ý chữ.
+  function vocabDeFromBook(items, cefr, opts) {
+    const o = opts || {};
+    const parts = Array.isArray(o.parts) && o.parts.length ? o.parts.map(Number) : null;
+    const wrong = new Set((o.wrongQs || []).map(Number));
+    const sents = [];
+    const extra = [];
+    (Array.isArray(items) ? items : []).forEach(it => {
+      if (!it || !it.w) return;
+      const p = Number(it.p) || null;
+      if (parts && p && !parts.includes(p)) return;
+      const isWrong = (Array.isArray(it.q) ? it.q : []).some(n => wrong.has(Number(n)));
+      const hit = vocabDeLevel(cefr, it.w) || String(it.w).split(/\s+/).length === 1 && vocabDeLevel(cefr, String(it.w).replace(/[^A-Za-z'-]/g, ''));
+      if (hit) extra.push({ word: hit.word, level: hit.level, ctx: vocabDeCtx(it.s), p, wrong: isWrong });
+      else if (it.s) sents.push({ s: it.s, p, wrong: isWrong });   // chữ AI đưa không có trong bảng: vẫn quét câu gốc tìm từ B2–C1 khác
+    });
+    const by = new Map();
+    let i = 0;
+    extra.concat(vocabDeScan(sents, cefr)).forEach(x => {
+      const k = normalizeText(x.word);
+      const cur = by.get(k);
+      if (!cur) by.set(k, Object.assign({}, x, { i: i++ }));
+      else if (x.wrong && !cur.wrong) Object.assign(cur, { ctx: x.ctx, p: x.p, wrong: true });
+    });
+    return Array.from(by.values()).sort((a, b) => a.i - b.i);
+  }
+  // Ghép vào sổ từ. words từ vocabDeScan/vocabDeFromBook; o = { album, source, skill, ref, today, t }.
+  // Trả { vocab, added: [mục mới], tagged: số từ chờ học đã có trong sổ được gắn cờ học trước, skipped: số từ đã học }.
+  function vocabDeMerge(vocab, words, opts) {
+    const o = opts || {};
+    const base = Array.isArray(vocab) ? vocab.slice() : [];
+    const today = o.today || dayKey();
+    const t = Number(o.t) || Date.now();
+    const album = String(o.album || (VOCAB_DE_PREFIX + 'khác')).trim();
+    const ids = new Set(base.map(w => w && w.id).filter(Boolean));
+    const byWord = new Map();
+    base.forEach((w, idx) => { if (w && w.kind !== 'tech') { const k = normalizeText(w.word); if (k && !byWord.has(k)) byWord.set(k, idx); } });
+    const added = [];
+    let tagged = 0, skipped = 0;
+    (Array.isArray(words) ? words : []).forEach((x, n) => {
+      const k = normalizeText(x && x.word);
+      if (!k) return;
+      const de = { skill: o.skill || '', ref: o.ref || '', wrong: !!x.wrong, t, i: n };
+      if (byWord.has(k)) {
+        const idx = byWord.get(k);
+        const w = base[idx];
+        if (isPendingNewWord(w) && !w.de) {
+          base[idx] = Object.assign({}, w, { de }, w.context ? {} : { context: x.ctx || '' }, w.cefr ? {} : { cefr: x.level });
+          tagged++;
+        } else skipped++;
+        return;
+      }
+      let id = wordId(x.word, '') || ('w-' + hashStr(k).toString(36));
+      if (ids.has(id)) { let j = 2; while (ids.has(id + '_de' + j)) j++; id = id + '_de' + j; }
+      ids.add(id);
+      const e = { id, word: x.word, ipa: '', pos: '', meaning: '', examples: [], box: 1, n: 0, ok: 0, lapses: 0, added: today,
+        src: String(o.source || 'de').trim(), status: 'new', album, cefr: x.level, de };
+      if (x.ctx) e.context = x.ctx;
+      byWord.set(k, base.length);
+      base.push(e);
+      added.push(e);
+    });
+    return { vocab: base, added, tagged, skipped };
+  }
+  // Tên album: "Từ trong đề · Cambridge 15 Test 1 Reading", "Từ trong đề · Bài luyện đọc AI", "Từ trong đề · Writing"…
+  function vocabDeAlbum(name, skill) {
+    const sk = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' }[skill] || '';
+    const n = String(name || '').trim();
+    return VOCAB_DE_PREFIX + (n ? n + (sk && n.indexOf(sk) < 0 ? ' ' + sk : '') : sk || 'khác');
   }
   // Hỏi nhanh: từ chờ học chưa được hỏi "biết / chưa biết" của tầng tier (1: NGSL; 6: từ B1 của album đề tài).
   function vocabQuickList(vocab, sets, tier) {
@@ -12740,7 +12965,7 @@
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
-    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, ieltsRoadmapApply, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
+    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,

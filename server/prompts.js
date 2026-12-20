@@ -1308,6 +1308,60 @@ Set "found" to false ONLY if the ${sk} questions of that test are not in the fil
       return { types, ranges: Core.ieltsRangesFromTypes(types), count };
     },
   },
+  // ----- Khổ luyện 20/12: chữ đáng học trong passage Reading / transcript Listening của đề sách người học tự có.
+  // AI chỉ gợi ý chữ và chép câu gốc; cấp B2/C1 do web tra bảng cấp của kho từ (CEFR-J, Oxford 5000, Octanove), không theo AI.
+  // Kết quả chỉ lưu ở data/user (ielts-book-words.json), không lên git. -----
+  ielts_book_words: {
+    // Đo 20/12 trên Cam 15 Test 1: cả 3 passage một lượt thì Neon High quá 3 phút, Hydrogen High 168 giây (sát giới hạn);
+    // một passage một lượt với Hydrogen Medium khoảng 55 giây, 60–70 từ. Nên mỗi lượt chỉ đọc một Passage/Part, model nhanh.
+    tier: 'fast',
+    serverOnly: true,
+    toolsOk: true,
+    prompt: ({ file, skill, testNum, page, printTest, name, part }) => {
+      const f = safePdfFile(file);
+      const tn = Math.max(1, Math.min(12, Number(testNum) || 1));
+      const pt = Number(printTest) > 0 ? Number(printTest) : 0;
+      const T = pt || tn;
+      const rd = skill === 'reading';
+      const n = Math.max(1, Math.min(rd ? 3 : 4, Math.round(Number(part) || 1)));
+      const pg = Number(page) > 0 ? '; the test starts on page ' + Number(page) + ' of the PDF' : '';
+      const where = rd
+        ? `Find Reading Passage ${n} of Test ${T}${pt ? ' (numbered as printed in the book)' : ''}${pg}. Use ONLY the text of Passage ${n}, not the questions and not the other passages.`
+        : `Find the audioscript (transcript) of Part ${n} of the Listening test, Test ${T}${pt ? ' (numbered as printed in the book)' : ''}${Number(page) > 0 ? '; the audioscripts start on page ' + Number(page) + ' of the PDF' : ' (usually near the end of the book)'}. Use ONLY what the speakers say in Part ${n}.`;
+      return `Open and read ONLY the PDF file "${f}" in the current folder. It is scanned from an IELTS Academic practice book${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not search the web.
+${where}
+List the vocabulary a candidate aiming for IELTS band 7.5-8 should learn from it: content words (nouns, verbs, adjectives, adverbs) and phrasal verbs that are NOT among the 2,000 most frequent English words. Skip names of people, places, organisations and brands, and numbers.
+For each item give:
+- "w": the dictionary headword (singular noun, base form of the verb, positive form of the adjective), in lowercase;
+- "s": the sentence where it first appears, copied exactly; if the sentence is longer than 25 words, keep the part around the word and mark each cut with "...";
+- "q": the question numbers (1-40) whose answer is found in that sentence, or [] if none.
+Give at most 80 items, in the order they appear, each headword once.
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+{"found": true, "test": ${T}, "part": ${n}, "items": [{"w": "...", "s": "...", "q": []}]}
+Set "found" to false ONLY if ${rd ? 'Reading Passage ' + n : 'the Part ' + n + ' audioscript'} of that test is not in the file.`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object', 'Kết quả đọc từ trong đề không hợp lệ');
+      const rd = input && input.skill === 'reading';
+      if (out.found === false) throw new Error(rd ? 'Không tìm thấy bài đọc này trong file' : 'Không tìm thấy transcript của Part này trong file');
+      const maxP = rd ? 3 : 4;
+      const part = Math.max(1, Math.min(maxP, Math.round(Number(input && input.part) || 0) || 1));
+      const items = [];
+      const seen = new Set();
+      (Array.isArray(out.items) ? out.items : []).slice(0, 150).forEach(it => {
+        if (!it || typeof it !== 'object') return;
+        const w = String(it.w || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!/^[a-z][a-z' -]{0,38}[a-z]$/.test(w) || seen.has(w)) return;
+        seen.add(w);
+        items.push({
+          w, s: String(it.s || '').replace(/\s+/g, ' ').trim().slice(0, 400), p: part,
+          q: (Array.isArray(it.q) ? it.q : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 40).slice(0, 6),
+        });
+      });
+      need(items.length >= 5, 'Đọc được quá ít từ (' + items.length + ')');
+      return { found: true, part, items, count: items.length };
+    },
+  },
   // ----- IELTS Đợt 2: viết câu với cụm mới. Chỉ sửa lỗi buộc phải sửa (tối đa 2 mỗi câu), nâng câu lên band 7–8 ở 1–2 chỗ. -----
   grade_ielts_sentences: {
     tier: 'strong',

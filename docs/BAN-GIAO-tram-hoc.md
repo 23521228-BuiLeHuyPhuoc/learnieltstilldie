@@ -3375,3 +3375,43 @@ Mô phỏng trên dữ liệu thật: từ 01/01, mỗi ngày IELTS khoảng 5�
 **Đã thử** trên bản sao (cổng 8811, AI tắt): kế hoạch hôm nay lên planV 9 mà vẫn giữ tiến độ; dòng "Tuần này" và trang Viết câu hiện đúng; khổ 375 px không tràn. Chưa thử trên web việc nộp bài làm lại rồi đánh dấu bước, vì bản thử không có bài đã chấm. Phần chọn bài và bước kế hoạch có test trong `tests/luyen.test.js`.
 
 Chỉ sửa `js/`, 8777 chỉ cần F5.
+
+## Thi thử xong có lộ trình ngay, từ B2–C1 trong đề vào sổ (2026-12-20 chiều)
+
+Người dùng thi Reading Cam 15 Test 1 (19/40) rồi hỏi sao không thấy lộ trình, và sao từ B2–C1 trong bài Reading, Listening, Writing, Speaking "vứt đó". Nguyên nhân: lộ trình `rmmxv2yv9l` được áp dụng sáng 20/12, chỉ từ phần Listening, và không tự cập nhật khi nộp thêm Reading. Nộp riêng một kỹ năng thì web chuyển sang `#/ielts/bai/<id>`, trang này không có mục điểm yếu hay lộ trình. Từ vựng thì chưa có chỗ nào lấy từ trong đề. Người dùng duyệt cả kế hoạch ("Làm hết").
+
+**Lộ trình**
+- `IELTS_WK.perSkill` = 2: mỗi kỹ năng đã làm có tối đa 2 điểm yếu, tối đa 8 cho cả lần thi. Trước đó là 3 điểm yếu cho cả lần.
+- `ieltsWeaknesses` trả thêm `skills`, gồm các kỹ năng đã xét được. Đề L/R chưa có dạng câu thì chưa tính.
+- `ieltsRoadmapApply` lưu `skills`. `ieltsRoadmapAutoKeep(ielts, wk)` quyết định có tự áp dụng hay không:
+  - chưa có lộ trình thì áp dụng;
+  - có kỹ năng mới được xét thì áp dụng lại, giữ ngày bắt đầu, việc đã xong và mục người học đã bỏ chọn;
+  - không có gì mới thì không làm gì;
+  - đã có lộ trình của lần thi thử mới hơn thì không đụng lần cũ;
+  - lộ trình cũ chưa có `skills` thì lấy kỹ năng theo các mục đang có.
+- App gọi `rmAutoSync()` khi nộp phần thi thử, khi AI đọc xong dạng câu, khi chấm xong Writing/Speaking, và một lần lúc mở web.
+- Mỗi điểm yếu ít nhất 2 việc mỗi tuần (`IELTS_RM_MIN_PER`). `ieltsRoadmapPerDay` giao `ceil(việc của tuần / 7)` việc mỗi ngày, tối đa 2. Khi giao 2 việc, bước kế hoạch ghi "Sửa điểm yếu: 2 việc của lộ trình" và có `taskIds`; xong việc nào cũng tính.
+- Trang điểm bài L/R có thẻ "Lộ trình sau thi thử", ghi điểm yếu của bài và có nút "Xem lộ trình".
+
+**Từ B2–C1 trong đề**
+- Cấp từ do web tra trên máy, theo bảng tầng 6 gồm CEFR-J, Oxford 5000 và Octanove (`vocabPathSets`). Chỉ lấy B2 và C1, không theo cấp AI đoán.
+  - `vocabDeLevel` đưa chữ về dạng gốc (`vocabLemmaCands`, `VOCAB_IRREG`). Nếu dạng gốc là từ lõi NGSL thì bỏ, nên "found" và "times" không bị nhận nhầm.
+  - `vocabDeScan` bỏ chữ viết hoa giữa câu (tên riêng). Chữ nằm trong câu chứa đáp án của câu làm sai được gắn `wrong`.
+- Đề sách L/R: AI đọc từng Passage hoặc từng Part đã làm, mỗi lượt một phần.
+  - Book-read có `kind: 'words'`, prompt `ielts_book_words` tier `fast`, cache `ielts-book-words.json` theo khóa `w#<đề>#<phần>`.
+  - Đo trên Cam 15 Test 1:
+    - cả 3 passage trong một lượt: Neon High quá 3 phút, Hydrogen High mất 168 giây;
+    - một passage, Hydrogen Medium: khoảng 55 giây, ra 60–70 từ;
+    - một Part transcript: khoảng 2 phút, vì file transcript chứa cả cuốn.
+  - Server báo `bookWords: true` ở `/api/wordlists`. Server chưa khởi động lại thì web dừng và báo, không ghi là đã xong.
+- Đề tự soạn (`K.deOwn`) và bài luyện đọc AI: lọc ngay trên máy, không gọi AI.
+- Writing/Speaking: từ B2–C1 trong cụm từ và từ vựng AI góp ý, phần nâng cấp và bài tham khảo, tối đa 15 từ, bỏ chữ người học đã dùng. Album "Từ trong bài · Writing/Speaking".
+- Gộp vào sổ (`vocabDeMerge`):
+  - từ mới vào sổ ở trạng thái chờ học, album "Từ trong đề · <đề> <kỹ năng>", kèm câu gốc (`context`) và `de`;
+  - từ đang chờ học thì gắn `de`;
+  - từ đã học thì bỏ qua.
+  - Câu gốc chỉ nằm trong `data/user`.
+- Học từ mới mỗi ngày (`vocabPathPick`): khoảng 70% số từ (`VOCAB_DE_SHARE`) lấy từ trong đề, theo thứ tự câu sai trước, đề mới trước. Lộ trình 6 tầng hết từ thì lấy thêm từ trong đề.
+- `state.ielts.deWords` ghi việc đã xong theo khóa `a:<bài>:<phần>`, `o:<lượt>`, `r:<lượt>`, `w:` và `s:`. Mở web là chạy bù những bài chưa có. Thẻ "Từ B2–C1 trong bài" trên trang điểm hiện tiến độ, lỗi và nút Thử lại.
+
+Test: `tests/tu-trong-de.test.js` (mới) và 2 test mới trong `tests/diem-yeu.test.js`.

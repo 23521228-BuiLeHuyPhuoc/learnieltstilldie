@@ -22,6 +22,8 @@ const BOOK_READ = {
   ws: { file: 'ielts-book-ws.json', task: 'ielts_book_ws' },
   key: { file: 'ielts-book-keys.json', task: 'ielts_book_key' },
   types: { file: 'ielts-book-types.json', task: 'ielts_book_types' },
+  // Khổ luyện 20/12: chữ đáng học trong passage Reading / transcript Listening của một đề (web tự lọc cấp B2–C1)
+  words: { file: 'ielts-book-words.json', task: 'ielts_book_words' },
 };
 const PDF_CUT_MIN = 20 * 1048576;   // file lớn hơn thì cắt trang trước khi đưa AI đọc
 const PDF_AI_MAX = 45 * 1048576;    // giới hạn an toàn dưới mức file PDF tối đa của model
@@ -866,7 +868,8 @@ async function api(req, res, pathname, query) {
     catch (e) { return send(res, 400, { error: e.message }); }
   }
   if (pathname === '/api/wordlists' && m === 'GET') {
-    return send(res, 200, Wordlists.summarizeCatalog(getWordlistCatalog(), vocab));
+    // bookWords: server biết đọc từ trong đề sách (book-read kind 'words', khổ luyện 20/12); server cũ không có cờ này
+    return send(res, 200, Object.assign(Wordlists.summarizeCatalog(getWordlistCatalog(), vocab), { bookWords: true }));
   }
   if (pathname === '/api/wordlists/album' && m === 'GET') {
     const name = String(query.get('name') || '').trim();
@@ -1206,7 +1209,7 @@ async function api(req, res, pathname, query) {
       // Sách scan lớn (Official Guide 75 MB, Trainer 120 MB) vượt giới hạn file của model: cắt vài trang quanh trang đã khai
       if (f.size > PDF_CUT_MIN && page > 0) {
         // Dạng câu cần cả các trang đề (Reading khoảng 13 trang, Listening khoảng 6), tối đa 24 trang
-        const span = kind === 'types' ? Math.max(4, Math.min(24, (Number(b.pageTo) || page + 14) - page + 1)) : 2;
+        const span = kind === 'types' || kind === 'words' ? Math.max(4, Math.min(24, (Number(b.pageTo) || page + 14) - page + 1)) : 2;
         const w = PdfTrang.pageWindow(page, span);
         const cut = await PdfTrang.extractPages(f.file, tmp, w.from, w.to);
         if (cut.ok) { page = w.rel; cutDone = true; }
@@ -1215,7 +1218,7 @@ async function api(req, res, pathname, query) {
       } else if (f.size > PDF_AI_MAX) {
         return send(res, 422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc. Khai trang đáp án trong Thư viện để web cắt riêng trang đó.', code: 'qua_lon' });
       } else fs.copyFileSync(f.file, tmp);
-      const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: kind === 'ws' && !cutDone ? 0 : page, printTest: Number(b.printTest) || 0 };
+      const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: kind === 'ws' && !cutDone ? 0 : page, printTest: Number(b.printTest) || 0, part: Math.max(0, Math.min(4, Math.round(Number(b.part) || 0))) };
       const result = await ai.enqueue({ kind: BOOK_READ[kind].task, tier: task.tier, priority: 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
       const item = Object.assign({ t: Date.now(), pdf: f.rel, page: Number(b.page) || 0 }, result);
       const fresh = readJson(cacheFile, {});

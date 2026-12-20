@@ -510,6 +510,7 @@ window.TramLuyen = function (K) {
       if (player) player.close();
       const r = C.ieltsOwnRecord(st(), test, { part, answers: ans, seconds: secs(), mode, day: today() });
       put(r.ielts, true);
+      if (K.deOwn) K.deOwn(r.run, test);   // khổ luyện 20/12: từ B2–C1 trong đề vào sổ từ
       K.gain(part === null ? 60 : 20, 'làm ' + name);
       K.progress('ielts', idxs.length);
       location.hash = '#/ielts/de/ket-qua/' + encodeURIComponent(r.run.id);
@@ -1180,5 +1181,5 @@ window.TramLuyen = function (K) {
       <div class="section-title">${I('wrench')}Lỗi hay lặp</div><div class="card card-pad"><div class="ly-fixsum">${[['lap', 'đang lặp'], ['dang-va', 'đang vá'], ['cho-kiem', 'chờ kiểm lại'], ['da-va', 'đã vá'], ['tai-phat', 'tái phát']].map(([k, l]) => `<span><b>${cnt(k)}</b>${l}</span>`).join('')}</div><a class="btn sm" href="#/ielts/va-loi">${I('wrench')}Mở Vá lỗi</a></div>`;
   }
 
-  return { viewSkill, viewRun, viewResult, viewRedo, viewReview, viewCompare, viewFixBoard, viewFix, viewGuide, viewSay, todayFixHtml, progressHtml, ownHistHtml, reviewGroups, wsData };
+  return { viewSkill, viewRun, viewResult, viewRedo, viewReview, viewCompare, viewFixBoard, viewFix, viewGuide, viewSay, todayFixHtml, progressHtml, ownHistHtml, reviewGroups, wsData, testOf };
 };
