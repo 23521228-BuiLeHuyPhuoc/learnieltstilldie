@@ -1,0 +1,379 @@
+/* Trạm học: các trang luyện bốn kỹ năng (js/luyen.js). Chỉ dùng biến màu trong css/style.css nên chế độ tối tự theo.
+   --c là màu kỹ năng của khối (--sk-l, --sk-r, --sk-w, --sk-s). */
+
+/* ---------- Khung chung ---------- */
+.ly-page h2 { font-size: var(--fs-md); margin: 0 0 6px; }
+.ly-page h3 { font-size: var(--fs-base); margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.ly-page h3.ok { color: var(--ok); }
+.ly-page h3.bad { color: var(--bad); }
+.ly-note { font-size: var(--fs-sm); color: var(--muted); margin: 0 0 14px; max-width: 72ch; }
+.ly-note a { color: var(--accent); }
+.ly-foot { margin-top: 18px; gap: 8px; }
+.ly-ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-sm); }
+.ly-ul s { color: var(--bad); }
+.ly-count { margin: 0 0 8px; }
+.ly-check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); cursor: pointer; }
+.ly-check input { width: 17px; height: 17px; accent-color: var(--primary); flex: none; }
+.ly-page .badge { white-space: nowrap; }
+
+/* Thanh tỉ lệ đúng */
+.ly-bar { display: inline-block; width: 90px; height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; vertical-align: middle; flex: none; box-shadow: inset 0 0 0 1px var(--border); }
+.ly-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--primary); }
+.ly-bar.ok > i { background: var(--ok); }
+.ly-bar.warn > i { background: var(--warn); }
+.ly-bar.bad > i { background: var(--bad); }
+
+/* Dòng danh sách */
+.ly-row { display: flex; align-items: center; gap: 10px 12px; padding: 13px 18px; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; transition: background var(--dur) var(--ease); }
+.ly-row:last-child { border-bottom: 0; }
+a.ly-row:hover { background: var(--surface-2); }
+.ly-row-t { flex: 1; min-width: 0; }
+.ly-row-t b { display: block; font-weight: 600; font-size: var(--fs-sm); line-height: 1.4; }
+.ly-row-t span { display: block; font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.ly-row-t s { color: var(--bad); }
+.ly-row .chev { color: var(--muted); display: inline-flex; }
+.ly-row > .btn, .ly-row > .badge { flex: none; }
+.ly-skills { display: inline-flex; gap: 4px; flex: none; }
+.ly-skills i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.ly-skills i .i, .ly-skills i svg { width: 14px; height: 14px; }
+
+/* Thẻ công cụ (lối vào nhỏ) */
+.ly-tool { display: grid; gap: 6px; align-content: start; color: inherit; text-decoration: none; transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease); }
+a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.ly-tool > b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.ly-tool > b .badge { margin-left: auto; }
+.ly-tool > span { font-size: var(--fs-sm); color: var(--muted); }
+.ly-tool .row { margin-top: 6px; }
+
+/* ---------- Trang kỹ năng ---------- */
+.ly-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 16px; }
+.ly-head-t h1 { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.02em; margin: 0 0 6px; }
+.ly-head-t h1 .i, .ly-head-t h1 svg { color: var(--c); width: 26px; height: 26px; }
+.ly-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-sm); color: var(--muted); }
+.ly-facts b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.ly-next { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; padding: 14px 18px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); max-width: 560px; }
+.ly-next > div { flex: 1; min-width: 200px; }
+.ly-next b { display: block; font-weight: 600; }
+.ly-next span { display: block; font-size: var(--fs-sm); color: var(--fg-2); }
+.ly-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+.ly-tabs::-webkit-scrollbar { display: none; }
+.ly-tabs a { padding: 10px 14px; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: none; }
+.ly-tabs a:hover { color: var(--fg); }
+.ly-tabs a.on { color: var(--primary); font-weight: 600; border-bottom-color: var(--primary); }
+
+/* Module của khóa học */
+.ly-mods { display: grid; gap: 10px; }
+.ly-mod { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ly-mod-n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); font-weight: 700; font-size: var(--fs-sm); color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.ly-mod-b { min-width: 0; display: grid; gap: 6px; }
+.ly-mod-b p { margin: 0; font-size: var(--fs-sm); color: var(--fg-2); }
+.ly-mod-h { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.ly-mod-h h2 { margin: 0; font-size: var(--fs-base); font-weight: 600; }
+.ly-mod-l { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--muted); }
+.ly-mod-l .i, .ly-mod-l svg { flex: none; margin-top: 3px; width: 15px; height: 15px; }
+.ly-mod-l a { color: var(--accent); }
+.ly-mod-s { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); }
+.ly-mod-a { align-self: center; }
+
+/* Bảng dạng câu */
+.ly-types { overflow: hidden; }
+.ly-type { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 10px 16px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.ly-type:last-child { border-bottom: 0; }
+.ly-type.is-2 { grid-template-columns: minmax(0, 1fr) auto; }
+.ly-type.is-cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.ly-type-n b { display: block; font-weight: 600; font-size: var(--fs-sm); }
+.ly-type-r { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ly-type-a { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Bộ lọc kho đề */
+.ly-filter { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 6px 0 14px; }
+.ly-filter label:not(.ly-check) { display: grid; gap: 4px; font-size: var(--fs-xs); color: var(--muted); }
+.ly-filter select.input { height: 36px; min-width: 140px; max-width: 100%; font-size: var(--fs-sm); }
+.ly-filter .ly-check { height: 36px; }
+
+/* ---------- Câu hỏi (dùng chung khi làm bài, chữa, kết quả) ---------- */
+.ly-g { margin: 0 0 22px; }
+.ly-g-h { display: grid; gap: 3px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.ly-g-h b { font-size: var(--fs-sm); }
+.ly-g-h span { font-size: var(--fs-sm); color: var(--fg-2); font-style: italic; }
+.ly-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg-2); flex: none; }
+.ly-gap { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; margin: 2px 2px; scroll-margin-top: 140px; }
+.ly-in, .ly-sel { height: 32px; min-width: 0; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--fg); font: inherit; font-size: var(--fs-sm); }
+.ly-in { width: 10em; }
+.ly-sel { width: auto; min-width: 58px; }
+.ly-in:focus, .ly-sel:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.ly-in:disabled, .ly-sel:disabled { opacity: 1; background: var(--surface-2); color: var(--fg); }
+.ly-in.is-ok, .ly-sel.is-ok { border-color: var(--ok); background: var(--ok-soft); }
+.ly-in.is-bad, .ly-sel.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+.ly-key { font-size: var(--fs-xs); color: var(--ok); background: var(--ok-soft); border: 1px solid var(--ok-border); border-radius: 6px; padding: 2px 7px; }
+.ly-notes { padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); line-height: 2.1; font-size: var(--fs-sm); }
+.ly-notes h3 { font-size: var(--fs-base); margin: 0 0 4px; line-height: 1.4; display: block; }
+.ly-notes h4 { font-size: var(--fs-sm); margin: 10px 0 0; line-height: 1.4; }
+.ly-notes p { margin: 0; }
+.ly-q { margin: 0 0 14px; scroll-margin-top: 140px; }
+.ly-q-t { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); margin-bottom: 8px; line-height: 1.5; }
+.ly-q-t span { padding-top: 3px; }
+.ly-q.is-line { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: var(--fs-sm); }
+.ly-q-l { flex: 1 1 220px; min-width: 0; }
+.ly-sent { margin: 0; font-size: var(--fs-sm); line-height: 2.1; }
+.ly-opts { display: grid; gap: 6px; padding-left: 36px; }
+.ly-opt { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--fs-sm); background: var(--surface); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.ly-opt:hover { border-color: var(--border-strong); }
+.ly-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.ly-opt b { flex: none; min-width: 18px; font-weight: 700; color: var(--muted); }
+.ly-opt:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ly-opt.on { border-color: var(--primary); background: var(--accent-soft); }
+.ly-opt.on b { color: var(--primary); }
+.ly-opt.is-ok { border-color: var(--ok); background: var(--ok-soft); }
+.ly-opt.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+.ly-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 36px; }
+.ly-seg .ly-opt { padding: 5px 12px; font-weight: 600; font-size: var(--fs-xs); letter-spacing: .02em; }
+.ly-box { margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--fs-sm); }
+.ly-box > b { display: block; margin-bottom: 6px; }
+.ly-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ly-box li { display: flex; gap: 10px; }
+.ly-box li b { min-width: 26px; flex: none; color: var(--fg-2); }
+.ly-map { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.ly-map .m-path { fill: color-mix(in srgb, var(--surface-2) 70%, transparent); stroke: var(--border-strong); stroke-width: 2; }
+.ly-map .m-water { fill: none; stroke: color-mix(in srgb, var(--sk-l) 55%, transparent); stroke-width: 9; stroke-linecap: round; }
+.ly-map .m-road { fill: none; stroke: var(--border-strong); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.ly-map .m-pond { fill: color-mix(in srgb, var(--sk-l) 22%, transparent); stroke: color-mix(in srgb, var(--sk-l) 55%, transparent); stroke-width: 2; }
+.ly-map .m-tree { fill: color-mix(in srgb, var(--ok) 35%, transparent); stroke: var(--ok); stroke-width: 1.5; }
+.ly-map .m-text { fill: var(--fg-2); font: 600 14px var(--sans); }
+.ly-map .m-pt { fill: var(--surface); stroke: var(--primary); stroke-width: 2.5; }
+.ly-map .m-pl { fill: var(--primary); font: 700 14px var(--sans); }
+
+/* Bài đọc và lời thoại */
+.ly-ptitle { font-family: var(--serif); font-size: var(--fs-lg); line-height: 1.3; margin: 0 0 14px; }
+.ly-script { display: grid; gap: 2px; font-family: var(--serif); font-size: var(--fs-base); line-height: 1.7; }
+.ly-line { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 6px; align-items: start; padding: 4px 6px; border-radius: 6px; scroll-margin-top: 140px; }
+.ly-line p { margin: 4px 0; }
+.ly-line p b { font-family: var(--sans); font-size: var(--fs-sm); color: var(--muted); margin-right: 4px; }
+.ly-line.is-ev { background: var(--ok-soft); box-shadow: inset 3px 0 0 var(--ok); }
+.ly-ctx { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--fg-2); font-style: italic; }
+.ly-part-qs { display: block; }
+
+/* ---------- Làm bài ---------- */
+.ly-mode { display: grid; gap: 8px; align-content: start; }
+.ly-mode h2 { margin: 0; }
+.ly-mode p { margin: 0; font-size: var(--fs-sm); }
+.ly-mode .btn { justify-self: start; margin-top: 6px; }
+.page.ly-run.is-read { max-width: 1320px; }
+.ly-bar-top { position: sticky; top: 60px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin: -12px 0 14px; padding: 10px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+.ly-bar-l { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; min-width: 0; }
+.ly-bar-l > b { font-size: var(--fs-sm); }
+.ly-bar-l .timer { height: 32px; font-size: var(--fs-sm); }
+.ly-audio { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: grid; gap: 10px; }
+.ly-audio-r { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.ly-audio-l { font-size: var(--fs-sm); color: var(--muted); margin-left: auto; }
+.ly-rate { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
+.ly-rate select.input { height: 34px; padding: 0 8px; font-size: var(--fs-sm); }
+.ly-ptabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; }
+.ly-ptabs button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--fg-2); font-size: var(--fs-sm); font-weight: 550; }
+.ly-ptabs button:hover { background: var(--surface-2); }
+.ly-ptabs button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.ly-ptabs button small { font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }
+.ly-split { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ly-read { position: sticky; top: 132px; max-height: calc(100vh - 150px); overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ly-read:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ly-ask { min-width: 0; }
+.ly-split.is-res { padding: 0 18px 18px; }
+.ly-split.is-res .ly-read { position: static; max-height: 70vh; }
+.ly-one { max-width: 760px; }
+.ly-all { margin-bottom: 12px; overflow: hidden; }
+.ly-all > summary { width: 100%; color: var(--fg); font-size: var(--fs-base); }
+
+/* ---------- Kết quả và chữa câu sai ---------- */
+.ly-score { display: flex; align-items: center; gap: 18px 24px; flex-wrap: wrap; padding: 18px 22px; margin-bottom: 8px; }
+.ly-score-n { display: flex; align-items: baseline; gap: 2px; font-variant-numeric: tabular-nums; }
+.ly-score-n b { font-size: var(--fs-3xl); font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.ly-score-n span { font-size: var(--fs-lg); color: var(--muted); font-weight: 600; }
+.ly-score-t { flex: 1; min-width: 220px; }
+.ly-score-t p { margin: 0 0 4px; }
+.ly-pats { display: grid; gap: 12px; }
+.ly-pat { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.ly-pat > b { font-variant-numeric: tabular-nums; color: var(--bad); font-size: var(--fs-sm); }
+.ly-pat > div span { display: block; font-weight: 600; font-size: var(--fs-sm); }
+.ly-pat > div small { display: block; color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
+.ly-w { padding: 14px 18px; border-bottom: 1px solid var(--border); display: grid; gap: 10px; scroll-margin-top: 80px; }
+.ly-w:last-child { border-bottom: 0; }
+.ly-w-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ly-w-t { flex: 1; min-width: 180px; display: grid; gap: 2px; font-size: var(--fs-sm); }
+.ly-exp { display: grid; gap: 10px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--fs-sm); }
+.ly-exp p { margin: 0; }
+.ly-exp blockquote { margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--ok); border-radius: 6px; font-family: var(--serif); font-size: var(--fs-base); line-height: 1.6; color: var(--fg); }
+.ly-exp blockquote small { display: block; font-family: var(--sans); font-size: var(--fs-xs); color: var(--muted); }
+.ly-exp mark { background: color-mix(in srgb, var(--ok) 20%, transparent); color: inherit; padding: 0 2px; border-radius: 3px; }
+.ly-exp details summary { color: var(--accent); }
+.ly-exp-a { display: flex; align-items: baseline; gap: 10px; }
+.ly-exp-a span { font-size: var(--fs-xs); color: var(--muted); }
+.ly-exp-a b { color: var(--ok); }
+.ly-exp-e { display: grid; gap: 8px; justify-items: start; }
+.ly-exp-e blockquote { justify-self: stretch; }
+.ly-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ly-pair > div { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.ly-pair small { display: block; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 2px; }
+.ly-why { margin: 0; font-size: var(--fs-sm); }
+.ly-why.bad { color: var(--bad); }
+.ly-why.bad b { color: inherit; }
+.ly-why.ok { color: var(--ok); display: flex; align-items: center; gap: 6px; }
+.ly-verdict { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+.ly-verdict.ok { color: var(--ok); }
+.ly-verdict.bad { color: var(--bad); }
+.ly-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.ly-steps li { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 3px solid var(--border); font-size: var(--fs-sm); color: var(--muted); }
+.ly-steps li span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); font-size: var(--fs-xs); font-weight: 700; flex: none; }
+.ly-steps li.on { border-color: var(--primary); color: var(--fg); font-weight: 600; }
+.ly-steps li.on span { background: var(--primary); color: var(--primary-fg); }
+.ly-steps li.done { border-color: var(--ok); }
+.ly-steps li.done span { background: var(--ok-soft); color: var(--ok); }
+.ly-steps li button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ly-steps li button:hover { color: var(--fg); }
+.ly-step { display: grid; gap: 12px; }
+.ly-step > p { margin: 0; }
+.ly-stem { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); line-height: 2; font-size: var(--fs-base); }
+.ly-stem.is-plain { line-height: 1.6; font-weight: 500; }
+.ly-tok { display: inline; padding: 2px 3px; margin: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ly-tok:hover { background: var(--accent-soft); }
+.ly-tok.on { background: var(--warn-soft); box-shadow: inset 0 -2px 0 var(--warn); font-weight: 600; }
+.ly-optlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.ly-optlist li { display: flex; gap: 10px; }
+.ly-optlist b { min-width: 18px; color: var(--muted); }
+.ly-dict { width: 100%; font-size: var(--fs-base); }
+.ly-diff { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-2); line-height: 1.9; font-size: var(--fs-base); }
+.ly-diff .sai { color: var(--bad); font-weight: 600; }
+.ly-diff .sai s { color: var(--muted); font-weight: 400; }
+.ly-diff .thieu { color: var(--warn); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.ly-diff .thua s { color: var(--muted); }
+
+/* ---------- Ôn tập, so hai bản, vá lỗi ---------- */
+.ly-rv { margin: 18px 0 8px; }
+.ly-rv-h { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); margin: 0 0 10px; }
+.ly-rv-h .i, .ly-rv-h svg { color: var(--c); }
+.ly-rv-h .small { margin-left: 4px; font-weight: 500; }
+.ly-cmp { overflow: hidden; margin-bottom: 14px; }
+.ly-cmp-r { display: grid; grid-template-columns: minmax(0, 1.6fr) 1fr 1fr 110px; gap: 10px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ly-cmp-r:last-child { border-bottom: 0; }
+.ly-cmp-r.is-h { background: var(--surface-2); font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.ly-cmp-r.is-h a { color: var(--accent); }
+.ly-cmp-r.is-t { font-weight: 700; background: color-mix(in srgb, var(--surface-2) 50%, var(--surface)); }
+.ly-cmp-r .badge { justify-self: start; }
+.ly-errs { margin-top: 4px; }
+.ly-how ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-sm); }
+.ly-fix-st { margin: -6px 0 14px; gap: 10px; }
+.ly-rounds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ly-prog { margin: 0 0 14px; }
+.ly-fix-q { margin: 0; font-size: var(--fs-md); line-height: 1.9; }
+.ly-fix-q s { color: var(--bad); }
+.ly-fix-q .ly-in { width: 11em; height: 34px; font-size: var(--fs-base); }
+.ly-ctxq { margin: 0; font-style: italic; }
+.ly-step .ly-opts { padding-left: 0; }
+
+/* ---------- Viết có hướng dẫn ---------- */
+.ly-guide { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.ly-wprompt { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow-y: auto; }
+.ly-wprompt .ie-prompt { font-family: var(--serif); line-height: 1.6; }
+.ly-ideas { display: grid; gap: 6px; }
+.ly-idea { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--fs-sm); }
+.ly-idea input { width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--primary); }
+.ly-idea b { display: block; font-weight: 550; }
+.ly-idea small { display: block; color: var(--muted); }
+.ly-idea.on { border-color: var(--primary); background: var(--accent-soft); }
+.ly-outline, .ly-paras { display: grid; gap: 12px; }
+.ly-outline label, .ly-para { display: grid; gap: 4px; font-size: var(--fs-sm); }
+.ly-outline small, .ly-para > small { color: var(--muted); font-size: var(--fs-xs); }
+.ly-outline .input { width: 100%; }
+.ly-para textarea { width: 100%; font-size: var(--fs-base); line-height: 1.6; }
+.ly-checks { display: grid; gap: 8px; }
+.ly-checks .ly-check { align-items: flex-start; }
+.ly-checks .ly-check input { margin-top: 2px; }
+.ly-essay { font-family: var(--serif); line-height: 1.7; margin-top: 10px; }
+.ly-essay p { margin: 0 0 10px; }
+
+/* ---------- Nói từng câu ---------- */
+.ly-qdots { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.ly-qdots a { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); font-size: var(--fs-xs); font-weight: 700; color: var(--fg-2); text-decoration: none; }
+.ly-qdots a.done { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+.ly-qdots a.on { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); color: var(--primary); }
+.ly-qdots .small { margin-left: 6px; }
+.ly-say { display: grid; gap: 12px; }
+.ly-say > .row { flex-wrap: nowrap; align-items: flex-start; }
+.ly-say > .row:not(:first-child) { flex-wrap: wrap; align-items: center; }
+.ly-say textarea { width: 100%; font-size: var(--fs-base); line-height: 1.6; }
+.ly-sq { margin: 4px 0 0; font-family: var(--serif); font-size: var(--fs-lg); line-height: 1.4; font-weight: 600; }
+.ly-cue { margin: 0; padding: 12px 16px 12px 34px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); font-family: var(--serif); display: grid; gap: 4px; }
+.ly-cue-x { list-style: none; margin: 6px 0 0 -18px; }
+.ly-hint { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); font-size: var(--fs-sm); display: grid; gap: 6px; }
+.ly-hint p { margin: 0; }
+.ly-rec { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ly-sfb { background: var(--surface-2); }
+.ly-better { font-family: var(--serif); font-size: var(--fs-base); line-height: 1.7; margin: 8px 0 0; }
+.ly-bands { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: var(--fs-sm); }
+.ly-bands span { font-variant-numeric: tabular-nums; }
+.ly-bands small { flex-basis: 100%; }
+.ly-tries p { margin: 8px 0 0; font-size: var(--fs-sm); }
+
+/* ---------- Khối gắn vào trang khác ---------- */
+.ly-today { margin: 12px 0 0; display: grid; gap: 4px; padding-bottom: 14px; }
+.ly-today-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.ly-today-h b { display: flex; align-items: center; gap: 8px; }
+.ly-today-h a { color: var(--accent); }
+.ly-today .ly-row { padding: 10px 0; }
+.ly-today p { margin: 6px 0 0; }
+.ly-progress h3 { color: var(--fg); }
+.ly-progress h3 .i, .ly-progress h3 svg { color: var(--c); }
+.ly-prog-t { display: grid; gap: 8px; margin-bottom: 8px; }
+.ly-prog-r { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ly-prog-r > span:first-child { flex: 1; min-width: 0; }
+.ly-prog-r > b { min-width: 3.2em; text-align: right; }
+.ly-prog-r > small { min-width: 7.5em; text-align: right; }
+.ly-fixsum { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 12px; font-size: var(--fs-sm); color: var(--muted); }
+.ly-fixsum span { display: flex; align-items: baseline; gap: 6px; }
+.ly-fixsum b { font-size: var(--fs-lg); color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* ---------- Màn hẹp ---------- */
+@media (max-width: 900px) {
+  .ly-split, .ly-guide { grid-template-columns: 1fr; }
+  .ly-read { position: static; max-height: 55vh; }
+  .ly-wprompt { position: static; max-height: none; }
+  .ly-bar-top { margin-top: -8px; }
+}
+@media (max-width: 640px) {
+  .ly-mod { grid-template-columns: 28px minmax(0, 1fr); padding: 14px; gap: 10px; }
+  .ly-mod-n { width: 26px; height: 26px; }
+  .ly-mod-a { grid-column: 2; align-self: start; }
+  .ly-type, .ly-type.is-2 { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; }
+  .ly-type-a { justify-content: flex-start; }
+  .ly-row { flex-wrap: wrap; padding: 12px 14px; }
+  .ly-row-t { flex-basis: 100%; }
+  .ly-row .chev { display: none; }
+  .ly-next { max-width: none; width: 100%; }
+  .ly-pat { grid-template-columns: 1fr; gap: 4px; }
+  .ly-pair { grid-template-columns: 1fr; }
+  .ly-opts { padding-left: 0; }
+  .ly-seg { margin-left: 0; }
+  .ly-cmp-r { grid-template-columns: minmax(0, 1.4fr) 1fr 1fr; padding: 10px 14px; }
+  .ly-cmp-r > :nth-child(4) { grid-column: 1 / -1; justify-self: start; }
+  .ly-cmp-r > :nth-child(4):empty { display: none; }
+  .ly-prog-r { flex-wrap: wrap; }
+  .ly-prog-r > span:first-child { flex-basis: 100%; }
+  .ly-prog-r > small { min-width: 0; margin-left: auto; }
+  .ly-score-n b { font-size: var(--fs-2xl); }
+  .ly-audio-l { margin-left: 0; flex-basis: 100%; }
+  .ly-in { width: 8.5em; }
+  .ly-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Thanh dính khi làm bài: một dòng, bỏ tên đề (đã có ở tiêu đề bài) để chừa chỗ đọc */
+  .ly-bar-top { flex-wrap: nowrap; gap: 6px; padding: 6px 0; }
+  .ly-bar-l { flex-wrap: nowrap; gap: 6px; }
+  .ly-bar-l > b { display: none; }
+  .ly-bar-l .timer { height: 30px; padding: 0 10px; gap: 6px; }
+  .ly-bar-l .pill { height: 30px; padding: 0 10px; }
+  .ly-bar-top .row { flex-wrap: nowrap; gap: 6px; }
+  .ly-bar-top .btn.sm { padding: 0 10px; }
+}
+@media (max-width: 420px) {
+  .ly-bar-l .ly-lbl { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ly-row, .ly-tool, .ly-opt { transition: none; }
+}

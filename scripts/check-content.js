@@ -97,6 +97,46 @@ function checkSources(lbl, sources) {
 if (ieltsVocab && Array.isArray(ieltsVocab.sources)) checkSources('data/wordlists/ielts-topics.json', ieltsVocab.sources);
 else if (ieltsVocab) err('data/wordlists/ielts-topics.json', 'thiếu sources');
 
+// ---------- 20/12: đề tự soạn (data/ielts/tu-soan) và ngân hàng câu vá lỗi ----------
+// Mỗi câu phải chỉ đúng chỗ chứa đáp án; bài dựa trên sự kiện thật phải ghi nơi đối chiếu (facts).
+const FACT_HOSTS = ['en.wikipedia.org', 'journals.plos.org', 'doi.org', 'croptrust.org', 'devonwildlifetrust.org', 'britannica.com'];
+const KOKORO_VOICES = new Set(['af_heart', 'af_bella', 'af_nicole', 'bf_emma', 'af_kore', 'am_michael', 'am_puck', 'am_fenrir', 'bf_isabella', 'bm_fable', 'bm_george', 'bm_lewis']);
+const ownList = load('data/ielts/tu-soan/muc-luc.json');
+((ownList && ownList.tests) || []).forEach(meta => {
+  const file = 'data/ielts/tu-soan/' + meta.file;
+  const t = load(file);
+  if (!t) return;
+  if (t.id !== meta.id || t.skill !== meta.skill || t.name !== meta.name) err(file, 'id, skill hoặc name lệch với muc-luc.json');
+  C.validateOwnTest(t, { voices: KOKORO_VOICES }).forEach(m => err(file, m));
+  (t.parts || []).forEach(p => {
+    (p.facts || []).forEach(x => {
+      let host = '';
+      try { host = new URL(x.url).hostname.replace(/^www\./, ''); } catch (e) { host = ''; }
+      if (!x.label || !FACT_HOSTS.includes(host)) err(file + '#' + p.id, 'nguồn sự kiện không hợp lệ: ' + (x && x.url));
+    });
+    const mp = (meta.parts || []).find(x => x.id === p.id);
+    const types = [...new Set(p.groups.map(g => g.type))].join(',');
+    if (!mp || mp.title !== p.title || mp.topic !== p.topic || (mp.types || []).join(',') !== types) err(file + '#' + p.id, 'mục lục chưa khớp (chạy node scripts/build-tu-soan.js)');
+  });
+});
+const fixBank = load('data/ielts/bai-va.json');
+if (fixBank) {
+  const seenB = new Set();
+  C.validateFixBank(fixBank).forEach(m => err('data/ielts/bai-va.json', m));
+  (fixBank.banks || []).forEach(b => { seenB.add(b.id); checkSources('data/ielts/bai-va.json#' + b.id, b.sources); });
+  C.IELTS_FIX_IDS.forEach(id => { if (!seenB.has(id)) err('data/ielts/bai-va.json', 'thiếu ngân hàng cho mẫu lỗi ' + id); });
+}
+// Đề Viết/Nói tự soạn: đủ phân tích đề, khung đoạn, gợi ý; biểu đồ tròn cộng đủ 100%
+const ownWS = load('data/ielts/tu-soan/viet-noi.json');
+if (ownWS) C.validateOwnWS(ownWS).forEach(m => err('data/ielts/tu-soan/viet-noi.json', m));
+// Khóa học theo module: mỗi bài giảng gắn vào phải có thật, mỗi dạng câu phải có module dạy
+const courseFile = load('data/ielts/khoa-hoc.json');
+if (courseFile) {
+  const lsF = load('data/ielts/lessons.json'), lrF = load('data/ielts/lr-strategies.json');
+  const lessonIds = new Set([...((lsF && lsF.lessons) || []).map(x => x.id), ...((lrF && lrF.strategies) || []).map(x => x.id)]);
+  C.validateCourse(courseFile, lessonIds).forEach(m => err('data/ielts/khoa-hoc.json', m));
+}
+
 // ---------- Bài học Writing/Speaking & Chiến thuật L/R IELTS ----------
 const ieltsLessons = load('data/ielts/lessons.json');
 if (ieltsLessons) {

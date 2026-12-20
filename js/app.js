@@ -978,7 +978,7 @@
     if (p0 === 'tu-vung') return SPACE === 'career' ? 'tu-vung-it' : 'tu-vung';
     if (p0 === 'ngu-phap') return 'ngu-phap';
     if (p0 === 'khoa-luan') return 'khoa-luan';
-    if (p0 === 'ielts') return p1 === 'writing' ? 'ielts-w' : p1 === 'speaking' || p1 === 'phat-am' ? 'ielts-s' : p1 === 'nghe-chep' ? 'ielts-n' : p1 === 'paraphrase' ? 'ielts-p' : p1 === 'viet-cau' ? 'ielts-c' : p1 === 'so-loi' ? 'ielts-e' : p1 === 'doc' ? 'ielts-d' : p1 === 'thi-thu' ? 'ielts-t' : p1 === 'lo-trinh' ? 'ielts-lt' : p1 === 'sach' ? 'ielts-b' : 'ielts';
+    if (p0 === 'ielts') return ieltsNavKey(parts);
     if (p0 === 'phong-van') return 'phong-van';
     if (p0 === 'phong-van-cv' || p0 === 'luong-du-an' || p0 === 'ly-thuyet') return 'phong-van-cv';
     if (p0 === 'dsa') return 'dsa';
@@ -995,6 +995,32 @@
     if (p0 === 'tien-do') return 'tien-do';
     if (p0 === 'cai-dat') return 'cai-dat';
     return 'home';
+  }
+  // 20/12: sidebar khu IELTS chia theo 4 kỹ năng; công cụ cũ (Writing, Viết câu, Nghe chép, Luyện đọc…) sáng mục kỹ năng của nó
+  function ieltsNavKey(parts) {
+    const p1 = parts[1] || '', p2 = parts[2] || '', p3 = parts[3] || '';
+    const bySkill = sk => ({ listening: 'ly-nghe', reading: 'ly-doc', writing: 'ly-viet', speaking: 'ly-noi' }[sk] || 'ielts');
+    if (p1 === 'ky-nang') return 'ly-' + (C.IELTS_SLUG_SKILL[p2] ? p2 : 'nghe');
+    if (p1 === 'de') {
+      if (p2 === 'lam') return /^ts-doc/.test(decodeURIComponent(p3)) ? 'ly-doc' : 'ly-nghe';
+      const r = S && S.ielts && Array.isArray(S.ielts.ownRuns) ? S.ielts.ownRuns.find(x => x.id === decodeURIComponent(p3)) : null;
+      return bySkill(r ? r.skill : 'listening');
+    }
+    if (p1 === 'lam') return bySkill(p2);
+    if (p1 === 'bai') { const a = S && S.ielts && Array.isArray(S.ielts.attempts) ? S.ielts.attempts.find(x => x.id === decodeURIComponent(p2)) : null; return a ? bySkill(a.skill) : 'ielts'; }
+    if (p1 === 'chien-thuat') return /^r-/.test(decodeURIComponent(p2)) ? 'ly-doc' : /^l-/.test(decodeURIComponent(p2)) ? 'ly-nghe' : 'ielts';
+    if (p1 === 'nghe-chep') return 'ly-nghe';
+    if (p1 === 'doc') return 'ly-doc';
+    if (['writing', 'viet', 'viet-cau', 'so-loi', 'paraphrase'].includes(p1)) return 'ly-viet';
+    if (p1 === 'speaking' || p1 === 'noi') return 'ly-noi';
+    if (p1 === 'phat-am') return 'ielts-pa';
+    if (p1 === 'va-loi') return 'ielts-va';
+    if (p1 === 'on-tap' || p1 === 'on') return 'ielts-on';
+    if (p1 === 'thi-thu') return 'ielts-t';
+    if (p1 === 'lo-trinh') return 'ielts-lt';
+    if (p1 === 'sach' || p1 === 'thu-vien') return 'ielts-b';
+    if (p1 === 'tu-vung') return 'tu-vung';
+    return 'ielts';
   }
   function renderSidebar() {
     const active = activeNavKey();
@@ -1017,19 +1043,14 @@
 
     const dI = C.diffDays(k, C.ieltsReadyDate(SET));
     const ieltsGrpLabel = dI >= 0 ? ('IELTS · còn ' + dI + ' ngày tới mốc') : 'IELTS';
-    const ieSt = S ? C.ieltsStats(S.ielts) : null;
-    const ieRv = S ? C.ieltsReviewList(S.ielts, k).length : 0;
-    const ieBadge = ieRv > 0 ? ieRv : (ieSt && ieSt.total ? String(ieSt.total) : '');
     const ieActive = !!(S && S.ielts && S.ielts.active);
     const wsRv = S ? C.ieltsWSReviewList(S.ielts, k) : [];
-    const wsBadge = sk => { const n = wsRv.filter(x => x.skill === sk).length; const c = S && S.ielts && Array.isArray(S.ielts[sk]) ? S.ielts[sk].length : 0; return n > 0 ? n : (c ? String(c) : ''); };
     const wDraft = !!(S && S.ielts && S.ielts.wDraft);
     const sentRv = S ? C.ieltsSentReviewList(S.ielts, k).length : 0;
     const ngRv = S ? C.ieltsNgheReviewList(S.ielts, k).length : 0;
     const rdRv = S ? C.ieltsRReviewList(S.ielts, k).length : 0;
     const fmOpen = S ? C.ieltsFMOpen(S.ielts, k) : null;
     const rmNav = S ? C.ieltsRoadmapNow(S.ielts, k) : null;   // Đợt 6b: lộ trình sau thi thử (hiện mục khi đã áp dụng)
-    const errLap = S ? C.ieltsErrorLog(S.ielts).filter(e => e.status === 'lap').length : 0;
 
     const dK = C.diffDays(k, (SET && SET.thesisDate) || '2026-12-31');
     const thesisGrpLabel = dK >= 0 ? ('Khóa luận · còn ' + dK + ' ngày') : 'Khóa luận';
@@ -1099,26 +1120,42 @@
       ${noteHtml}`;
       return;
     }
+    // 20/12: số cạnh mỗi kỹ năng = mục tới hạn ôn của kỹ năng đó (câu sai đề sách và đề tự soạn, nghe chép, luyện đọc, bài cần viết/nói lại)
+    const ieRvAll = S ? C.ieltsReviewList(S.ielts, k) : [];
+    const ownRv = S ? C.ieltsOwnReviewList(S.ielts, k) : [];
+    const pronRv = S ? C.ieltsPronReviewList(S.ielts, null, k).length : 0;
+    const skRv = {
+      listening: ieRvAll.filter(x => x.skill === 'listening').length + ownRv.filter(x => x.skill === 'listening').length + ngRv,
+      reading: ieRvAll.filter(x => x.skill === 'reading').length + ownRv.filter(x => x.skill === 'reading').length + rdRv,
+      writing: wsRv.filter(x => x.skill === 'writing').length + sentRv,
+      speaking: wsRv.filter(x => x.skill === 'speaking').length,
+    };
+    const rvTotal = skRv.listening + skRv.reading + skRv.writing + skRv.speaking + pronRv;
+    const ownDraft = S && S.ielts && S.ielts.ownDraft;
+    const lrDraft = sk => (ieActive && S.ielts.active.skill === sk) || (ownDraft && ownDraft.skill === sk);
+    const fixNow = S ? C.ieltsFixTodo(S.ielts, k).filter(x => x.status === 'tai-phat' || x.status === 'den-han' || x.status === 'lap').length : 0;
     sidebar.innerHTML = `
       <div class="nav-label">Hôm nay</div>
-      ${item('#/', 'home', 'house', 'Kế hoạch IELTS', todayBadge)}
-      ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
-      <div class="nav-label">${esc(ieltsGrpLabel)}</div>
-      ${item('#/ielts', 'ielts', 'headphones', 'Tổng quan · Nghe và Đọc', ieBadge, ieActive ? 'Có đề IELTS đang dở' : '')}
-      ${item('#/ielts/writing', 'ielts-w', 'pen-line', 'Writing', wsBadge('writing'), wDraft ? 'Có bài Writing đang viết dở' : '')}
-      ${item('#/ielts/viet-cau', 'ielts-c', 'text-cursor', 'Viết câu', sentRv || '', sentRv ? sentRv + ' câu cần viết lại' : '')}
-      ${item('#/ielts/so-loi', 'ielts-e', 'list-checks', 'Sổ lỗi', errLap || '', errLap ? errLap + ' nhóm lỗi đang lặp' : '')}
-      ${item('#/ielts/speaking', 'ielts-s', 'mic', 'Speaking', wsBadge('speaking'))}
-      ${item('#/ielts/nghe-chep', 'ielts-n', 'keyboard', 'Nghe chép, nhại', ngRv || '', ngRv ? ngRv + ' câu nghe cần ôn' : '')}
-      ${item('#/ielts/doc', 'ielts-d', 'search', 'Luyện đọc', rdRv || '', rdRv ? rdRv + ' câu đọc cần ôn' : '')}
-      ${item('#/ielts/thi-thu', 'ielts-t', 'trophy', 'Thi thử 4 kỹ năng', '', fmOpen ? 'Có lần thi thử đang làm dở' : '')}
-      ${item('#/ielts/sach', 'ielts-b', 'library', 'Tủ sách')}
+      ${item('#/', 'home', 'house', 'Học hôm nay', todayBadge)}
+      ${item('#/ielts/va-loi', 'ielts-va', 'wrench', 'Vá lỗi', fixNow || '')}
       ${rmNav ? item('#/ielts/lo-trinh', 'ielts-lt', 'flag', 'Lộ trình sau thi thử', rmNav.next ? '1' : '', rmNav.next ? 'Có việc lộ trình hôm nay' : '') : ''}
+      <div class="nav-label">${esc(ieltsGrpLabel.replace(/^IELTS/, 'Bốn kỹ năng'))}</div>
+      ${item('#/ielts/ky-nang/nghe', 'ly-nghe', 'headphones', 'Nghe', skRv.listening || '', lrDraft('listening') ? 'Có bài Nghe đang làm dở' : '')}
+      ${item('#/ielts/ky-nang/doc', 'ly-doc', 'book-open', 'Đọc', skRv.reading || '', lrDraft('reading') ? 'Có bài Đọc đang làm dở' : '')}
+      ${item('#/ielts/ky-nang/viet', 'ly-viet', 'pen-line', 'Viết', skRv.writing || '', wDraft || (S && S.ielts && C.ieltsGuideStarted(S.ielts.wGuide)) ? 'Có bài viết đang dở' : '')}
+      ${item('#/ielts/ky-nang/noi', 'ly-noi', 'mic', 'Nói', skRv.speaking || '')}
+      <div class="nav-label">Ngôn ngữ</div>
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
-      ${item('#/ngu-phap', 'ngu-phap', 'book-open', 'Ngữ pháp', gDue)}
-      ${item('#/ielts/paraphrase', 'ielts-p', 'shuffle', 'Paraphrase')}
-      <div class="nav-label">Khác</div>
+      ${item('#/ngu-phap', 'ngu-phap', 'text-cursor', 'Ngữ pháp', gDue)}
+      ${item('#/ielts/phat-am', 'ielts-pa', 'volume-2', 'Phát âm', pronRv || '')}
+      <div class="nav-label">Thi và kết quả</div>
+      ${item('#/ielts', 'ielts', 'gauge', 'Tổng quan và band', '', ieActive && !lrDraft('listening') && !lrDraft('reading') ? 'Có đề IELTS đang dở' : '')}
+      ${item('#/ielts/thi-thu', 'ielts-t', 'trophy', 'Thi thử', '', fmOpen ? 'Có lần thi thử đang làm dở' : '')}
+      ${item('#/ielts/on-tap', 'ielts-on', 'rotate-ccw', 'Ôn tập', rvTotal || '')}
+      ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
       ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
+      <div class="nav-label">Khác</div>
+      ${item('#/ielts/sach', 'ielts-b', 'library', 'Tủ sách')}
       ${item('#/cai-dat', 'cai-dat', 'settings-2', 'Cài đặt')}
       ${spaceLink('career')}
       ${archiveLink}
@@ -1182,11 +1219,50 @@
   }
   const head = (title, desc, eyebrow) => `<div class="page-head"><h1>${title}</h1>${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}${desc ? `<p>${desc}</p>` : ''}</div>`;
 
+  // 20/12: phần luyện 4 kỹ năng (trang kỹ năng, đề tự soạn, chữa theo bước, vá lỗi, viết có hướng dẫn, nói từng câu) nằm ở js/luyen.js
+  let LY_MOD = null;
+  // Khối HTML của js/luyen.js gắn vào trang khác: lỗi trong khối đó không được làm hỏng cả trang
+  function lyHtml(name, ...args) {
+    try { const m = LY(); return typeof m[name] === 'function' ? m[name](...args) : ''; } catch (e) { console.warn('luyen.js', name, e); return ''; }
+  }
+  function LY() {
+    if (LY_MOD) return LY_MOD;
+    if (typeof window.TramLuyen !== 'function') throw new Error('Thiếu js/luyen.js. Tải lại trang (Ctrl+F5).');
+    LY_MOD = window.TramLuyen({
+      C, $, view, esc, I, api, runAI, today, toast, page, head, onCleanup, every, routeQuery, viDate, fmtTime, uid,
+      state: () => ieltsState(),
+      put: (ie, now) => { S.ielts = ie; save(!!now); },
+      showError, route: () => route(),
+      strategies: () => ieltsStrategies(), lessons: () => ieltsLessons(), strategyId: ieltsStrategyIdFor,
+      reviewSection: reviewSectionHtml, wsHistory: sk => ieHistoryHtml(sk), sourcesHtml: ieSourcesHtml, wPromptHtml: d => ieltsWPromptHtml(d),
+      fetchTts: url => kokoroFetch(url), speakBrowser: (text, o) => speakBrowser(text, o || {}, speakGen),
+      canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
+      beforeFlush: f => onBeforeFlush(f), gain, progress,
+      extraReview: () => {
+        const k = today();
+        const sp = C.dueSplit(V, k);
+        const g = C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
+        return [{ title: 'Từ vựng', sub: 'Thẻ từ tới hạn ôn', n: sp.learn + Math.min(sp.known, C.KNOWN_CHECK_CAP), href: '#/tu-vung' }, { title: 'Ngữ pháp', sub: 'Chủ điểm tới hạn ôn', n: g, href: '#/ngu-phap' }];
+      },
+      // Nộp bài viết có hướng dẫn: lưu như bài Writing thường rồi chấm nền
+      submitWriting: att => {
+        S.ielts = C.ieltsWSAdd(S.ielts, 'writing', att);
+        S.ielts.wGuide = null;
+        save(true);
+        gain(att.task === 2 ? 40 : 30, 'nộp bài viết có hướng dẫn');
+        progress('ielts_w', 1);
+        location.hash = '#/ielts/writing/bai/' + att.id;
+        ieltsGrade('writing', att.id);
+      },
+    });
+    return LY_MOD;
+  }
+
   function route() {
     hideSelPop();
     cleanups.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } });
     cleanups = [];
-    document.onkeydown = null; view.onclick = null; view.oninput = null; view.onchange = null;
+    document.onkeydown = null; view.onkeydown = null; view.onclick = null; view.oninput = null; view.onchange = null;
     stopSpeak();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
@@ -1276,6 +1352,19 @@
         if (parts[1] === 'lam' && C.IELTS_SKILLS[parts[2]]) return viewIeltsRun(parts[2]);
         if (parts[1] === 'bai' && parts[2]) return viewIeltsAttempt(decodeURIComponent(parts[2]));
         if (parts[1] === 'on') return viewIeltsReview();
+        // 20/12: luyện 4 kỹ năng (js/luyen.js)
+        if (parts[1] === 'ky-nang') return LY().viewSkill(parts[2] || 'nghe');
+        if (parts[1] === 'de' && parts[3]) {
+          const id = decodeURIComponent(parts[3]);
+          if (parts[2] === 'lam') return LY().viewRun(id);
+          if (parts[2] === 'ket-qua') return LY().viewResult(id);
+          if (parts[2] === 'sua') return LY().viewRedo(id);
+        }
+        if (parts[1] === 'va-loi') return parts[2] ? LY().viewFix(decodeURIComponent(parts[2])) : LY().viewFixBoard();
+        if (parts[1] === 'viet' && parts[2] === 'huong-dan' && parts[3]) return LY().viewGuide(decodeURIComponent(parts[3]));
+        if (parts[1] === 'viet' && parts[2] === 'so-sanh' && parts[3]) return LY().viewCompare(decodeURIComponent(parts[3]));
+        if (parts[1] === 'noi' && parts[2] === 'cau' && parts[3]) return LY().viewSay(decodeURIComponent(parts[3]));
+        if (parts[1] === 'on-tap') return LY().viewReview();
         return viewIelts();
       case 'kotlin':
         if (parts[1] === 'dien-thoai') return viewAndroidPhone();
@@ -1553,7 +1642,8 @@
     return `<div class="ie-prompt">${nl2br(a.prompt || '')}</div>
       ${charts.map(ieltsChartHtml).join('')}
       ${a.task === 1 && !charts.length ? (a.dataNote ? `<div class="small muted" style="margin-top:8px"><b>Số liệu bạn ghi từ hình trong sách:</b><br>${nl2br(a.dataNote)}</div>` : '<p class="small muted">Hình nằm trong sách: mở sách cạnh bên khi viết.</p>') : ''}
-      ${a.source === 'ai' ? '<p class="small muted" style="margin:8px 0 0">Đề AI soạn theo dạng đề thật, số liệu là giả định.</p>' : ''}`;
+      ${a.source === 'ai' ? '<p class="small muted" style="margin:8px 0 0">Đề AI soạn theo dạng đề thật, số liệu là giả định.</p>' : ''}
+      ${a.source === 'tu-soan' ? `<p class="small muted" style="margin:8px 0 0">Đề tự soạn trong Trạm học theo dạng đề thật${a.task === 1 ? ', số liệu là giả định' : ''}.</p>` : ''}`;
   }
 
   // ----- Trang bài học (dùng chung Writing và Speaking) -----
@@ -1753,11 +1843,25 @@
     if (ie.wDraft && q.get('de') && q.get('nguon') === 'sach' && ieltsWDraftDisposable(ie.wDraft)) { S.ielts.wDraft = null; save(); }
     // Nháp chưa bấm tính giờ, chưa viết chữ nào mà link hỏi task khác thì không giữ người học ở task cũ
     else if (ie.wDraft && !redoId && q.get('task') && ieltsWDraftUnstarted(ie.wDraft) && Number(ie.wDraft.task) !== (Number(q.get('task')) === 1 ? 1 : 2)) { S.ielts.wDraft = null; save(); }
+    // Đề tự soạn (tu-soan=<id>) mà nháp đang là đề khác chưa viết gì thì đổi sang đề này
+    else if (ie.wDraft && !redoId && q.get('tu-soan') && ieltsWDraftUnstarted(ie.wDraft) && ie.wDraft.own !== q.get('tu-soan')) { S.ielts.wDraft = null; save(); }
     if (ieltsState().wDraft) return ieltsWritingEditor();
     if (redoId) {
       const root = C.ieltsWSFind(ie, 'writing', redoId);
       if (!root) return viewIeltsWriting();
       S.ielts.wDraft = { task: root.task, type: root.type, source: root.source, topic: root.topic, prompt: root.prompt, charts: root.charts || [], dataNote: root.dataNote || '', redoOf: root.redoOf || root.id, answer: '', startedAt: 0, bookRef: root.bookRef || '', bookPdf: root.bookPdf || '', bookPage: root.bookPage || 0, samplePdf: root.samplePdf || '', samplePage: root.samplePage || 0 };
+      if (root.own) S.ielts.wDraft.own = root.own;
+      save();
+      return ieltsWritingEditor();
+    }
+    if (q.get('tu-soan')) {
+      const myHash = location.hash;
+      let ws = null;
+      try { ws = await LY().wsData(); } catch (e) { ws = null; }
+      if (location.hash !== myHash) return;
+      const p = ws && (ws.writing || []).find(x => x.id === q.get('tu-soan'));
+      if (!p) { toast('Không tìm thấy đề tự soạn này', 'bad'); return viewIeltsWriting(); }
+      S.ielts.wDraft = { task: p.task, type: p.type, source: 'tu-soan', topic: p.topic, prompt: p.prompt, charts: p.charts || [], dataNote: '', redoOf: null, answer: '', startedAt: 0, own: p.id };
       save();
       return ieltsWritingEditor();
     }
@@ -1938,6 +2042,7 @@
         const now = Date.now();
         const att = { id: uid(), t: now, task: d.task, type: d.type, source: d.source, topic: d.topic, prompt: d.prompt, charts: d.charts || [], dataNote: d.dataNote || '', answer: d.answer, seconds: Math.max(1, Math.round((now - d.startedAt) / 1000)), redoOf: d.redoOf || null };
         if (d.bookRef) Object.assign(att, { bookRef: d.bookRef, bookPdf: d.bookPdf || '', bookPage: d.bookPage || 0, samplePdf: d.samplePdf || '', samplePage: d.samplePage || 0 });
+        if (d.own) att.own = d.own;
         S.ielts = C.ieltsWSAdd(S.ielts, 'writing', att);
         S.ielts.wDraft = null;
         save(true);
@@ -2045,10 +2150,14 @@
       if ((r.tips_vi || []).length) res += sec('Lần sau nhớ', '<ul>' + r.tips_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
       }
     }
-    const other = skill === 'writing'
+    const other = a.source === 'tu-soan'
+      ? '#/ielts/ky-nang/' + (skill === 'writing' ? 'viet' : 'noi') + '?tab=kho'
+      : skill === 'writing'
       ? `#/ielts/writing/lam?task=${a.task}${a.type ? '&type=' + encodeURIComponent(a.type) : ''}&nguon=${a.source === 'ai' ? 'ai' : 'sach'}`
       : `#/ielts/speaking/lam?part=${a.part}&nguon=${a.source === 'ai' ? 'ai' : 'sach'}`;
-    const nextPart = skill === 'speaking' && a.part < 3 && a.setId && S.ielts.sSet && S.ielts.sSet.id === a.setId ? `<a class="btn" href="#/ielts/speaking/lam?part=${a.part + 1}&nguon=bo">${I('chevron-right')}Part ${a.part + 1} cùng chủ đề</a>` : '';
+    const nextPart = skill !== 'speaking' || a.part >= 3 || !a.setId ? ''
+      : a.source === 'tu-soan' ? `<a class="btn" href="#/ielts/speaking/lam?part=${a.part + 1}&bo=${encodeURIComponent(a.setId)}">${I('chevron-right')}Part ${a.part + 1} cùng chủ đề</a>`
+      : S.ielts.sSet && S.ielts.sSet.id === a.setId ? `<a class="btn" href="#/ielts/speaking/lam?part=${a.part + 1}&nguon=bo">${I('chevron-right')}Part ${a.part + 1} cùng chủ đề</a>` : '';
     const sess = skill === 'speaking' && a.sess ? C.ieltsSMockFind(S.ielts, a.sess) : null;
     view.innerHTML = page(`${head(esc(C.ieltsWSLabel(skill, a)), a.redoOf ? 'Bài làm lại' : '', 'IELTS ' + ieSkillVi(skill))}
       ${sess ? `<a class="banner" href="#/ielts/speaking/buoi/${encodeURIComponent(sess.id)}">${I('list-checks')}<span>Phần này thuộc buổi <b>${esc(C.IELTS_S_SESSIONS[sess.kind].label)}</b> ${fmtDate(sess.t)}: bấm để xem cả buổi</span></a>` : ''}
@@ -4962,6 +5071,20 @@
     });
     if (nguon === 'bo' && ie.sSet) return ieltsSpeakingSession(fromSet(ie.sSet));
     if (nguon === 'sach') return ieltsSpeakingBookForm(part, q.get('de') || '');
+    // Bộ câu hỏi tự soạn (bo=<id>): câu hỏi lưu dạng { q, ideas, use }, phòng thi chỉ cần câu hỏi
+    if (q.get('bo')) {
+      const myHash = location.hash;
+      let ws = null;
+      try { ws = await LY().wsData(); } catch (e) { ws = null; }
+      if (location.hash !== myHash) return;
+      const set = ws && (ws.speaking || []).find(x => x.id === q.get('bo'));
+      if (!set) { toast('Không tìm thấy bộ câu hỏi tự soạn này', 'bad'); return viewIeltsSpeaking(); }
+      return ieltsSpeakingSession({
+        part, source: 'tu-soan', setId: set.id, topic: part === 1 ? set.part1.theme : set.topic,
+        cue: part === 2 ? { title: set.part2.title, points: set.part2.points, explain: set.part2.explain } : null,
+        questions: part === 1 ? set.part1.questions.map(x => x.q) : part === 2 ? [set.part2.title] : set.part3.map(x => x.q),
+      });
+    }
     view.innerHTML = page(`${head('Đang lấy câu hỏi ' + C.IELTS_S_PARTS[part].label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
@@ -8506,6 +8629,7 @@
         <p class="today-sum">${esc(summaryLine)}${sum.doneSteps > 0 && !sum.allDone ? ` · đã xong <b>${sum.doneSteps}/${sum.totalSteps}</b>` : ''}</p>
         ${heroCtaHtml}
       </div>
+      ${SPACE === 'ielts' ? lyHtml('todayFixHtml') : ''}
 
       <div class="section-title">${I('list-checks')}Kế hoạch ${C.SPACE_LABEL[SPACE]} hôm nay <span class="spacer"></span><span class="small muted">${sum.doneSteps}/${sum.totalSteps} bước${d.rerolled ? ' · đã đổi 1 việc' : ' · được đổi 1 việc'}</span></div>
       <div class="card quests">${questsHtml}</div>
@@ -8671,6 +8795,7 @@
       ${pgBandsHtml(k, ready)}
       ${pgRoadmapHtml(k)}
       ${pgWeekHtml(k)}
+      ${lyHtml('progressHtml')}
       <div class="grid cols-2">
         <div class="card card-pad"><h2>Chuỗi ngày và cấp độ</h2>
           <p><b>${st.count}</b> ngày liên tiếp · ${st.shields} khiên tuần này${st.atRisk ? ' · <span class="pg-far">học hôm nay để giữ chuỗi</span>' : ''}</p>
@@ -15132,6 +15257,8 @@
     view.innerHTML = page(`${head('Lịch sử', 'Mọi bài IELTS, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
       <div class="section-title">${I('headphones')}IELTS Listening &amp; Reading (${ie.attempts.length + lrPend.length})</div>
       <div class="card">${lrPend.join('') + lrRows || '<div class="empty">Chưa làm đề nào.</div>'}</div>
+      ${ie.ownRuns && ie.ownRuns.length ? `<div class="section-title">${I('file-text')}Đề tự soạn Listening &amp; Reading (${ie.ownRuns.length})</div>
+      <div class="card">${lyHtml('ownHistHtml', 15) || '<div class="empty small">Chưa làm đề nào.</div>'}</div>` : ''}
       <div class="section-title">${I('pen-line')}IELTS Writing (${ie.writing.length + wPend.length})</div>
       <div class="card">${wPend.join('')}${wPend.length && !ie.writing.length ? '' : ieHistoryHtml('writing')}</div>
       <div class="section-title">${I('mic')}IELTS Speaking (${ie.speaking.length})</div>

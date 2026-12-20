@@ -1,0 +1,184 @@
+{
+ "id": "ts-nghe-1", "skill": "listening", "name": "Đề nghe tự soạn 1",
+ "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Không lấy từ sách hay đề thi.",
+ "parts": [
+ {
+  "id": "ts-n1-p1", "part": 1, "title": "Riverside Arts Centre: pottery course", "topic": "Học và sở thích",
+  "ctx": "You will hear a man phoning an arts centre to ask about an evening course.",
+  "voices": { "A": "bf_emma", "B": "am_michael" }, "names": { "A": "Receptionist", "B": "Caller" },
+  "lines": [
+   ["A", "Good morning, Riverside Arts Centre. How can I help you?"],
+   ["B", "Hi. I saw a poster about your evening classes, and I'd like to ask about the pottery course for beginners."],
+   ["A", "Of course. That one is very popular. It used to run on Mondays, but the tutor has changed her timetable, so from this term it's on Wednesdays."],
+   ["B", "Wednesday suits me better, actually. What time does it start?"],
+   ["A", "The studio opens at half past six so that people can set up, and the teaching itself begins at a quarter to seven."],
+   ["B", "OK. And how long does the course last?"],
+   ["A", "The spring one is ten weeks, but this is the autumn course, which is slightly shorter. It's eight weeks altogether."],
+   ["B", "That's fine. And the cost?"],
+   ["A", "The full price is a hundred and forty pounds. Are you a student, or do you live in the city?"],
+   ["B", "I live here. I moved in August."],
+   ["A", "Then you get the residents' rate, which is a hundred and fifteen pounds. That covers the clay and the firing, but not the tools."],
+   ["B", "Do I need to buy those?"],
+   ["A", "You can, but most beginners simply rent a set for the term. What you really must bring is an apron, because the clay does stain. We used to lend people old shirts, but we've stopped doing that."],
+   ["B", "OK, I've got one at home. I'd like to book a place, please."],
+   ["A", "Lovely. Can I take your surname?"],
+   ["B", "It's Halloran. That's H, A, double L, O, R, A, N."],
+   ["A", "Thank you. And a phone number?"],
+   ["B", "It's oh seven seven double oh, nine double oh, four six two."],
+   ["A", "Let me read that back. Oh seven seven double oh, nine double oh, four two six?"],
+   ["B", "No, it's four six two at the end."],
+   ["A", "Got it. Is there anything the tutor should know about? Any allergies, or trouble with standing, for example?"],
+   ["B", "I'm fine standing, but I have a problem with my wrist. I broke it last year, so I can't lift anything heavy."],
+   ["A", "I'll make a note, and she'll keep you away from the big bags of clay. Now, do you know the building?"],
+   ["B", "I know the main entrance on Castle Street, opposite the library."],
+   ["A", "That's locked after six, I'm afraid. In the evenings you need to come round the back, through the garden, and you'll see a green door."],
+   ["B", "Right. And is there anywhere to park?"],
+   ["A", "Our own car park is for staff until seven. Most people leave their cars by the bridge, which is free in the evening, and it's only a three-minute walk."],
+   ["B", "Great. Thanks for your help."]
+  ],
+  "groups": [
+   { "type": "form", "from": 1, "to": 10, "title": "Evening course enquiry", "ins": "Complete the notes. Write ONE WORD AND/OR A NUMBER for each answer.", "words": 1,
+     "body": ["## Beginners' pottery", "Day of class: {1}", "Teaching starts at: {2} pm", "Length of course: {3} weeks", "Cost for city residents: £ {4}", "Students must bring: an {5}", "## Booking", "Surname: {6}", "Phone: 07700 900 {7}", "Health note: has a problem with his {8}", "## Getting there", "Evening entrance: through the {9}", "Park near the {10}"],
+     "qs": [
+      { "n": 1, "a": "Wednesday/Wednesdays", "ev": [2], "pair": ["day of class", "from this term it's on"], "trap": { "monday": "Monday là lịch cũ: \"It used to run on Mondays\"." }, "why": "\"used to\" báo thông tin đã hết hạn. Lịch từ kỳ này là thứ Tư." },
+      { "n": 2, "a": "6.45/6:45", "ev": [4], "pair": ["teaching starts", "the teaching itself begins"], "trap": { "6.30": "6.30 là giờ mở xưởng.", "6:30": "6.30 là giờ mở xưởng." }, "why": "Câu hỏi hỏi giờ bắt đầu dạy, không phải giờ mở cửa. A quarter to seven = 6.45." },
+      { "n": 3, "a": "8/eight", "ev": [6], "pair": ["length of course", "altogether"], "trap": { "10": "10 tuần là khóa mùa xuân.", "ten": "10 tuần là khóa mùa xuân." }, "why": "Người nói so hai khóa. Khóa đang hỏi là khóa mùa thu, 8 tuần." },
+      { "n": 4, "a": "115", "ev": [10], "pair": ["city residents", "the residents' rate"], "trap": { "140": "140 là giá đầy đủ, chưa giảm." }, "why": "A hundred and fifteen. Âm cuối /tiːn/ dài và nặng hơn fifty." },
+      { "n": 5, "a": "apron", "ev": [12], "pair": ["must bring", "what you really must bring"], "trap": { "shirt": "Áo cũ từng được cho mượn, giờ không còn.", "tools": "Dụng cụ thì thuê được, không bắt buộc mang." }, "why": "\"What you really must bring\" là dấu hiệu nhấn, đáp án đi ngay sau." },
+      { "n": 6, "a": "Halloran", "ev": [15], "pair": ["surname", "That's H, A, double L…"], "why": "Double L = hai chữ L. Viết liền tay khi nghe đánh vần." },
+      { "n": 7, "a": "462", "ev": [17, 19], "pair": ["phone", "it's four six two at the end"], "trap": { "426": "426 là số nhân viên đọc nhầm, người gọi sửa lại ngay." }, "why": "Khi có người đọc lại số, chờ câu sửa rồi mới chốt." },
+      { "n": 8, "a": "wrist", "ev": [21], "pair": ["health note", "I have a problem with my"], "trap": { "standing": "Anh ấy nói đứng thì không sao." }, "why": "\"I'm fine standing, but…\": thông tin cần lấy nằm sau but." },
+      { "n": 9, "a": "garden", "ev": [24], "pair": ["evening entrance", "in the evenings you need to come round the back"], "trap": { "library": "Thư viện ở đối diện cửa chính, cửa này khóa sau 6 giờ." }, "why": "Cửa chính bị khóa buổi tối, nên lối vào là đi vòng qua vườn." },
+      { "n": 10, "a": "bridge", "ev": [26], "pair": ["park near", "leave their cars by"], "trap": { "staff": "Bãi xe của trung tâm dành cho nhân viên." }, "why": "leave their cars by = park near." }
+     ] }
+  ]
+ },
+ {
+  "id": "ts-n1-p2", "part": 2, "title": "Volunteer day at Harden Wood", "topic": "Môi trường",
+  "ctx": "You will hear a man talking to volunteers at a nature reserve.",
+  "voices": { "C": "bm_george" }, "names": { "C": "Colin" },
+  "lines": [
+   ["C", "Good morning, everyone, and thank you for giving up your Saturday to help us at Harden Wood. I'm Colin, and I look after the volunteers. I'll say a few words about the day, and then explain where everything is."],
+   ["C", "Some of you came last spring, when we were planting trees. They're doing well, so there's no more planting to do. And we'd hoped to repair the fences today, but the wood hasn't been delivered. So this morning's job is to clear the path beside the stream, which has become completely overgrown."],
+   ["C", "People often ask why we do this by hand instead of using machines. It would certainly be quicker with machines, and it wouldn't even cost much more. The trouble is that there are birds nesting on the ground very close to the path, and the noise would drive them away."],
+   ["C", "You'll be working in pairs. I'm not going to choose your partner, and you don't have to stay with the friend you came with. All I ask is that each pair has at least one person who has volunteered here before, so that somebody knows the routine."],
+   ["C", "A word about safety. Please wear the gloves we give you at all times. If it rains, we'll carry on. But if the wind gets strong, I'll blow a whistle, and then everyone must leave the trees and walk back to the car park straight away."],
+   ["C", "We'll stop at half past twelve. Lunch is provided as usual, and this year, thanks to a local bakery, it's free. Last year, you may remember, we had to ask for a small contribution. What I would ask is that you take your rubbish home, because the bins here are emptied only once a month."],
+   ["C", "Now, if you look at your map, I'll tell you where things are. We're standing in the car park, at the bottom of the map. The main path goes straight up from here to the pond in the middle."],
+   ["C", "You'll need to collect your tools first. Go up the main path, and take the first turning on the left. The tool shed is at the end of that little track."],
+   ["C", "If you need first aid, don't go to the tool shed. Come to the warden's office. That's just to the right of the car park as you look at the map, right beside the road."],
+   ["C", "Lunch will be at the picnic area. Walk up to the pond, and go round it to the far side. The picnic area is directly north of the pond, so you'll have a nice view of the water while you eat."],
+   ["C", "The bird hide is worth a visit in the break. From the pond, follow the stream to the east, and you'll find the hide on the bank, just before the stream leaves the wood."],
+   ["C", "And finally, the toilets. People always walk straight past them. From the pond, take the path going west. They're behind the big oak tree, where the path ends."]
+  ],
+  "groups": [
+   { "type": "mcq", "from": 11, "to": 15, "title": "Volunteer day", "ins": "Choose the correct letter, A, B or C.",
+     "qs": [
+      { "n": 11, "q": "What will the volunteers do this morning?", "opts": ["plant young trees", "mend some fences", "clear a path"], "a": "C", "ev": [1], "pair": ["this morning", "this morning's job is to"], "trap": { "A": "Trồng cây là việc của mùa xuân năm ngoái.", "B": "Sửa hàng rào bị hoãn vì gỗ chưa tới." }, "why": "Ba việc đều được nhắc. Chỉ việc sau \"So this morning's job is\" là của hôm nay." },
+      { "n": 12, "q": "Why is the work done by hand?", "opts": ["Machines would disturb wildlife.", "Machines would cost too much.", "Machines would take longer."], "a": "A", "ev": [2], "pair": ["disturb wildlife", "the noise would drive them away"], "trap": { "B": "Ông nói chi phí không cao hơn bao nhiêu.", "C": "Máy còn nhanh hơn." }, "why": "\"The trouble is that\" dẫn vào lý do thật. Birds = wildlife, drive away = disturb." },
+      { "n": 13, "q": "What does Colin say about the pairs?", "opts": ["He will decide who works together.", "Friends should stay together.", "One member should have experience."], "a": "C", "ev": [3], "pair": ["have experience", "has volunteered here before"], "trap": { "A": "Ông nói mình không chọn cặp.", "B": "Không cần ở cùng người bạn đi cùng." }, "why": "Hai ý đầu bị phủ định (not, don't have to). Ý cần lấy nằm sau \"All I ask is\"." },
+      { "n": 14, "q": "Volunteers must return to the car park if", "opts": ["it starts to rain.", "they hear a signal.", "their gloves are damaged."], "a": "B", "ev": [4], "pair": ["a signal", "I'll blow a whistle"], "trap": { "A": "Mưa thì vẫn làm tiếp.", "C": "Găng tay chỉ được nhắc là phải đeo." }, "why": "Whistle là một tín hiệu (signal)." },
+      { "n": 15, "q": "What is different about lunch this year?", "opts": ["Volunteers do not have to pay.", "Volunteers bring their own food.", "More bins have been provided."], "a": "A", "ev": [5], "pair": ["do not have to pay", "it's free"], "trap": { "B": "Bữa trưa được phát như mọi khi.", "C": "Thùng rác ít được dọn nên phải mang rác về." }, "why": "\"Last year… we had to ask for a small contribution\" cho thấy chỗ khác là năm nay miễn phí." }
+     ] },
+   { "type": "map", "from": 16, "to": 20, "title": "Harden Wood", "ins": "Label the map. Write the correct letter, A–H, next to questions 16–20.", "letters": ["A", "B", "C", "D", "E", "F", "G", "H"],
+     "map": { "paths": ["M300 360 V190", "M300 300 H150 V330", "M300 255 H430 V300", "M255 170 H95"], "stream": "M345 170 C420 160 470 190 560 175", "road": "M0 385 H600", "pond": [300, 165, 46, 26], "labels": [[300, 378, "Car park"], [300, 169, "Pond"], [560, 404, "Road"], [430, 152, "Stream"], [348, 235, "Main path"]], "trees": [[120, 148], [70, 70], [520, 80]],
+       "points": { "A": [110, 60], "B": [300, 95], "C": [480, 75], "D": [78, 170], "E": [540, 205], "F": [150, 345], "G": [430, 315], "H": [420, 360] } },
+     "qs": [
+      { "n": 16, "q": "tool shed", "a": "F", "ev": [7], "pair": ["vị trí", "first turning on the left… at the end of that little track"], "trap": { "G": "G nằm bên phải đường chính, câu nói là rẽ trái." }, "why": "Từ bãi xe đi lên, ngã rẽ đầu tiên bên trái, đi hết đường nhánh." },
+      { "n": 17, "q": "warden's office", "a": "H", "ev": [8], "pair": ["vị trí", "to the right of the car park… beside the road"], "trap": { "G": "G xa đường cái, còn văn phòng nằm sát đường." }, "why": "Bên phải bãi xe và ngay cạnh đường." },
+      { "n": 18, "q": "picnic area", "a": "B", "ev": [9], "pair": ["vị trí", "directly north of the pond"], "why": "Far side và directly north đều chỉ phía trên hồ." },
+      { "n": 19, "q": "bird hide", "a": "E", "ev": [10], "pair": ["vị trí", "follow the stream to the east… before the stream leaves the wood"], "trap": { "C": "C ở góc đông bắc, không nằm trên bờ suối." }, "why": "Theo suối sang phía đông, gần mép bản đồ." },
+      { "n": 20, "q": "toilets", "a": "D", "ev": [11], "pair": ["vị trí", "the path going west… where the path ends"], "trap": { "A": "A ở góc tây bắc, không có đường tới." }, "why": "Đi hết đường phía tây, sau cây sồi lớn." }
+     ] }
+  ]
+ },
+ {
+  "id": "ts-n1-p3", "part": 3, "title": "Food waste project", "topic": "Giáo dục",
+  "ctx": "You will hear two students, Priya and Tom, planning a project about food waste.",
+  "voices": { "T": "am_puck", "P": "bf_isabella" }, "names": { "T": "Tom", "P": "Priya" },
+  "lines": [
+   ["T", "So, Priya, we've got to hand in the outline for our food waste project on Friday. How did you find the background reading?"],
+   ["P", "Useful, on the whole. I expected the articles to disagree about how much food colleges throw away, but the figures were remarkably similar. What surprised me was how few of them asked students why they leave food on the plate."],
+   ["T", "Yes, they weigh it, put it in a table, and then stop. That's a real gap."],
+   ["P", "And that's something our project could look at. So why did Doctor Evans tell us to change our question? I thought it was a good one."],
+   ["T", "So did she. But she said that looking at every college in the city would take a year, not a term. We'd never finish."],
+   ["P", "So we just study our own canteen. Fair enough."],
+   ["T", "What about the method? I'd assumed we'd send out an online questionnaire. It's quick."],
+   ["P", "It is, but when people reply, they tend to tell you what they think they ought to say. I'd rather stand by the bins and watch what happens."],
+   ["T", "OK, I'm convinced. We could follow it up with a few short interviews."],
+   ["P", "Good idea. Only a few, though."],
+   ["T", "Now, the trial we did on Monday. I was disappointed at first, because we only counted forty trays."],
+   ["P", "I wasn't worried about the number. The thing is, it was pouring with rain, so nobody went out for lunch, and the canteen was far fuller than normal. We can't treat that as a typical day."],
+   ["T", "True. So we repeat it in better weather. Shall we go through the ideas for reducing waste, and decide what to say about each one?"],
+   ["P", "Sure. First, smaller plates. Every article mentions them."],
+   ["T", "And they do seem to work, but only for a short time. After a few weeks people just go back for a second helping."],
+   ["P", "So we should say that the effect fades. What about letting people taste the food before they choose?"],
+   ["T", "I love that. And the canteen manager told me it costs almost nothing, because they only use a spoonful."],
+   ["P", "Great. Next, posters. There are already posters on every wall."],
+   ["T", "Exactly. And I honestly don't think anybody sees them any more."],
+   ["P", "Agreed. Then there's charging people by weight. That one worries me. It sounds logical, but students who are short of money would end up eating less than they need."],
+   ["T", "Right, so it wouldn't be fair on everybody. And the last one is giving leftovers to a charity."],
+   ["P", "Everyone likes it, but the food has to be kept cold and collected within two hours. Unless we follow the hygiene regulations, the college won't allow it."],
+   ["T", "OK. So, who's writing what? I'll draft the introduction. Could you do the method, since it was your idea?"],
+   ["P", "Happy to. But before either of us writes anything, we should get hold of the canteen manager. She's away from Thursday, and we need her permission to stand by the bins."],
+   ["T", "Good point. I'll email her as soon as we finish here."]
+  ],
+  "groups": [
+   { "type": "mcq", "from": 21, "to": 25, "title": "Planning the project", "ins": "Choose the correct letter, A, B or C.",
+     "qs": [
+      { "n": 21, "q": "What surprised Priya about the articles?", "opts": ["Few of them explored students' reasons.", "Their figures were very different.", "Most of them were out of date."], "a": "A", "ev": [1], "pair": ["explored students' reasons", "asked students why they leave food"], "trap": { "B": "Cô tưởng số liệu khác nhau, nhưng chúng rất giống nhau.", "C": "Không ai nói bài báo cũ." }, "why": "\"What surprised me was\" trả lời thẳng câu hỏi. Ý trước đó là điều cô đã đoán sai." },
+      { "n": 22, "q": "Why did Doctor Evans ask them to change their question?", "opts": ["It was not interesting enough.", "It had been studied before.", "It covered too much."], "a": "C", "ev": [4], "pair": ["covered too much", "looking at every college in the city would take a year"], "trap": { "A": "\"So did she\": bà cũng thấy câu hỏi hay." }, "why": "Phạm vi cả thành phố quá lớn cho một học kỳ." },
+      { "n": 23, "q": "Priya prefers observation to a questionnaire because it", "opts": ["takes less time.", "shows what people really do.", "was suggested by their tutor."], "a": "B", "ev": [7], "pair": ["what people really do", "watch what happens"], "trap": { "A": "Bảng hỏi mới là cách nhanh, và Priya đồng ý điều đó." }, "why": "Người trả lời hay nói điều họ nghĩ là nên nói, nên phải quan sát." },
+      { "n": 24, "q": "What was the problem with Monday's trial?", "opts": ["The weather made the day unusual.", "Too few trays were counted.", "Some students refused to take part."], "a": "A", "ev": [11], "pair": ["unusual", "we can't treat that as a typical day"], "trap": { "B": "Tom lo chuyện này lúc đầu, nhưng Priya nói không phải vấn đề." }, "why": "Trời mưa to nên căng tin đông bất thường." },
+      { "n": 25, "q": "What will the students do first?", "opts": ["write the introduction", "contact the canteen manager", "design the interview questions"], "a": "B", "ev": [23, 24], "pair": ["first", "before either of us writes anything"], "trap": { "A": "Phần mở đầu để sau khi đã xin phép." }, "why": "\"Before either of us writes anything, we should get hold of…\": get hold of = contact." }
+     ] },
+   { "type": "matching", "from": 26, "to": 30, "title": "Ideas for reducing waste", "ins": "What do the students say about each idea? Choose FIVE answers from the box, A–G.",
+     "box": ["It could disadvantage some students.", "Its effect does not last.", "It is inexpensive.", "People no longer notice it.", "It must meet certain rules.", "It takes up too much staff time.", "It has not been studied."],
+     "qs": [
+      { "n": 26, "q": "using smaller plates", "a": "B", "ev": [14, 15], "pair": ["does not last", "only for a short time… the effect fades"], "why": "Có tác dụng vài tuần rồi hết." },
+      { "n": 27, "q": "offering a taste first", "a": "C", "ev": [16], "pair": ["inexpensive", "costs almost nothing"], "trap": { "F": "Không ai nói tới thời gian của nhân viên." }, "why": "Almost nothing = rất rẻ." },
+      { "n": 28, "q": "putting up posters", "a": "D", "ev": [18], "pair": ["no longer notice", "don't think anybody sees them any more"], "why": "not… any more = no longer; sees = notice." },
+      { "n": 29, "q": "charging by weight", "a": "A", "ev": [19, 20], "pair": ["disadvantage some students", "students who are short of money would end up eating less"], "why": "Người ít tiền chịu thiệt, tức là không công bằng." },
+      { "n": 30, "q": "giving leftovers to charity", "a": "E", "ev": [21], "pair": ["meet certain rules", "follow the hygiene regulations"], "why": "Regulations = rules." }
+     ] }
+  ]
+ },
+ {
+  "id": "ts-n1-p4", "part": 4, "title": "Cork: a material from living trees", "topic": "Vật liệu",
+  "ctx": "You will hear part of a lecture about cork.",
+  "voices": { "L": "bf_emma" }, "names": { "L": "Lecturer" },
+  "facts": [ { "label": "Wikipedia: Cork (material)", "url": "https://en.wikipedia.org/wiki/Cork_(material)" } ],
+  "lines": [
+   ["L", "Today, in our series on natural materials, I want to look at one that most of you have held in your hand without giving it much thought: cork."],
+   ["L", "Cork comes from the cork oak, a tree that is native to south-west Europe and north-west Africa. It isn't the wood that we use, and it isn't the fruit. It's the bark, the outer layer of the trunk."],
+   ["L", "Now, the remarkable thing is that the tree isn't cut down. The bark is stripped off, the tree goes on living, and a new layer grows. That is why cork is usually described as a sustainable material."],
+   ["L", "But you do need patience. A cork oak has to be about twenty-five years old before anything can be taken from it at all. And the first harvest is a disappointment, because the cork is nearly always of poor quality. It can't be made into bottle stoppers, so it goes into products such as flooring and insulation."],
+   ["L", "After that, the bark is usually removed every nine years. So somebody who plants a cork oak is really planting it for their children."],
+   ["L", "The timing within the year matters as well. Harvesting takes place between early May and late August. In those months the bark comes away easily, and the tree doesn't suffer permanent damage. At any other time, you would risk killing it."],
+   ["L", "Where does it all come from? Roughly half of the world's cork is produced in Portugal, with Spain in second place. Morocco and Algeria also produce it, but on a much smaller scale."],
+   ["L", "So what makes the material special? If you look at cork under a microscope, you see an enormous number of tiny closed spaces. In fact, when Robert Hooke looked at it in the seventeenth century, those little spaces led him to use a word that is now basic to biology: the cell."],
+   ["L", "This structure explains three useful properties. First, cork floats, as any fisherman knows. Second, liquids can't get through it. And third, it's elastic: you can squeeze it into the neck of a bottle, and it will then expand again and form a tight seal."],
+   ["L", "There's one more property that people often forget, which is that cork is slow to burn. That makes it attractive to builders, who use it in walls and ceilings, where it also keeps out noise."],
+   ["L", "And it has even left the planet. Because it copes so well with heat, a cork-based material has been used to protect spacecraft as they enter an atmosphere."],
+   ["L", "It hasn't all been good news for the industry. From the mid nineteen nineties, many wine producers changed to other ways of closing a bottle, in particular plastic stoppers and screw caps. They had been losing wine because of faulty corks, and they were angry. More recently, though, natural cork has been winning some of that business back."],
+   ["L", "Next week, we'll move on to another natural material that stretches and bounces back: rubber."]
+  ],
+  "groups": [
+   { "type": "form", "from": 31, "to": 40, "title": "Cork", "ins": "Complete the notes. Write ONE WORD ONLY for each answer.", "words": 1,
+     "body": ["## Source and harvest", "Cork is the {31} of a type of oak tree.", "The tree is not cut down, so cork is considered {32}.", "Cork from the first harvest has low {33}, so it is used for products such as {34} and insulation.", "Cork is collected in the warmer months, when removing it does not cause permanent {35}.", "About half of the world's cork comes from {36}.", "## Properties and uses", "Hooke's study of cork gave biology the word ' {37} '.", "Cork is {38}, so it can be squeezed and then fill a space tightly.", "In buildings, it burns slowly and reduces {39}.", "## Problems", "From the 1990s, winemakers began to use screw caps and stoppers made of {40}."],
+     "qs": [
+      { "n": 31, "a": "bark", "ev": [1], "pair": ["a type of oak tree", "the cork oak"], "trap": { "wood": "Bà nói rõ không phải gỗ.", "fruit": "Không phải quả." }, "why": "Hai phương án bị loại (isn't… isn't…), đáp án đi ngay sau: \"It's the bark\"." },
+      { "n": 32, "a": "sustainable", "ev": [2], "pair": ["considered", "usually described as"], "trap": { "natural": "Natural chỉ là tên loạt bài giảng." }, "why": "Is described as = is considered." },
+      { "n": 33, "a": "quality", "ev": [3], "pair": ["low", "of poor"], "why": "Poor quality = low quality." },
+      { "n": 34, "a": "flooring", "ev": [3], "pair": ["is used for", "goes into products such as"], "trap": { "stoppers": "Nút chai là thứ KHÔNG làm được từ lứa đầu.", "floor": "Cần dạng danh từ flooring (vật liệu lát sàn)." }, "why": "Đáp án đứng trước \"and insulation\" như trong ghi chú." },
+      { "n": 35, "a": "damage", "ev": [5], "pair": ["does not cause permanent", "the tree doesn't suffer permanent"], "why": "Damage là danh từ không đếm được, không thêm -s." },
+      { "n": 36, "a": "Portugal", "ev": [6], "pair": ["about half", "roughly half"], "trap": { "spain": "Tây Ban Nha đứng thứ hai." }, "why": "Roughly = about. Nhớ viết hoa và đúng chính tả: -gal." },
+      { "n": 37, "a": "cell", "ev": [7], "pair": ["gave biology the word", "led him to use a word that is now basic to biology"], "trap": { "cells": "Ghi chú hỏi một từ, bài nói \"the cell\" số ít." }, "why": "Từ cần điền đứng sau dấu hai chấm trong lời nói." },
+      { "n": 38, "a": "elastic", "ev": [8], "pair": ["fill a space tightly", "expand again and form a tight seal"], "why": "Chỗ trống cần tính từ sau \"is\"." },
+      { "n": 39, "a": "noise", "ev": [9], "pair": ["reduces", "keeps out"], "trap": { "heat": "Nhiệt được nhắc ở đoạn tàu vũ trụ, không phải nhà cửa." }, "why": "Keeps out noise = giảm tiếng ồn." },
+      { "n": 40, "a": "plastic", "ev": [11], "pair": ["stoppers made of", "plastic stoppers"], "why": "Ghi chú đổi trật tự: plastic stoppers thành stoppers made of plastic." }
+     ] }
+  ]
+ }
+ ]
+}
