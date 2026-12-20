@@ -3339,3 +3339,21 @@ Sửa lỗi tìm ra khi thử:
 - Chưa nghe audio Kokoro của đề tự soạn trên bản thử, để không bật thêm một bộ đọc chạy song song với 8777.
 
 Chỉ sửa `js/`, `css/`, HTML và dữ liệu tĩnh nên 8777 chỉ cần F5 (Ctrl+F5 nếu trình duyệt giữ CSS cũ), không phải khởi động lại.
+
+## Khổ luyện: Nghe khoảng 1 giờ mỗi ngày (2026-12-20, commit 2a094c6)
+
+Người dùng thấy trang Nghe ghi "Tuần này x/3 Part" và hỏi lượng đó có ít quá không. Biết từ 01/01 kế hoạch có khoảng 3 giờ Nghe mỗi tuần, họ bảo "làm cho việc học nó khổ luyện hơn đi". Mô phỏng trên dữ liệu thật cho thấy từ 01/01 kế hoạch có khoảng 3,5–4,5 giờ IELTS mỗi ngày, nhưng Nghe chỉ được khoảng 35 phút: một Part sách vào ngày đến lượt Nghe, cộng 10 câu nghe chép. Số Part sách thì không tăng được vì kho có hạn (khoảng 112 Part để luyện, đề Cambridge 15 trở lên để dành thi thử). Vì vậy lượng nghe thêm lấy từ nghe chép trên audio người học tự có, không giới hạn.
+
+- `IELTS_NGHE_DAILY` 10 → 30 câu (khoảng 45 phút, `IELTS_NGHE_MIN_PER` = 1,5 phút/câu). Trang nghe chép làm theo lượt `IELTS_NGHE_BATCH` = 10 câu.
+- Bước nghe chép có cả trong hai tuần khởi động, trừ ngày đợt phỏng vấn gác IELTS (`paused('ielts')`).
+- Bước mới `ielts_va` (Vá lỗi): ngày nào `ieltsFixTodo` còn kiểu lỗi thì có 1–2 vòng, 10 phút mỗi vòng. Bước này chạy như lộ trình sau thi thử: có trong hai tuần khởi động và không bị đợt phỏng vấn gác. Xong một vòng là `progress('ielts_va')`, đạt hay chưa đạt đều tính.
+- `ieltsWeekLine` thay `IELTS_WEEK_TARGET`/`IELTS_WEEK_UNIT`. Part/Passage có hạn mức theo `ieltsLRDose` từ 01/01; câu nghe chép, bài luyện đọc, bài viết và phần nói ghi mức mỗi ngày của kế hoạch.
+- `IELTS_WEEK_MIN.target` 960 → 1.380 phút (180 ngày thường, 240 cuối tuần). Mức tối thiểu 630 giữ nguyên vì nó quyết định gợi ý dời mốc.
+- `PLAN_V` 8: kế hoạch đã lưu của hôm nay và ngày mai tự tính lại, giữ tiến độ.
+- Bỏ chung: `p code` được xuống dòng, vì đường dẫn thư mục dài làm tràn trang Nghe chép ở khổ 375 px.
+
+Ước lượng Nghe từ 01/01: Part sách trung bình khoảng 12–20 phút/ngày, nghe chép 45 phút, cộng Vá lỗi và thi thử Chủ nhật, tức khoảng 7 giờ/tuần (trước đó khoảng 3–4 giờ).
+
+**Đã thử** trên bản sao (cổng 8811, AI tắt): bước Vá lỗi hiện trong kế hoạch 20/12; làm một vòng thì bước lên 1/2; dòng "Tuần này" ở 4 trang kỹ năng và đích 1.380 ở Tiến độ hiện đúng; khổ 375 px không tràn.
+
+Chỉ sửa `js/` và `css/`, 8777 chỉ cần F5.
