@@ -3426,3 +3426,43 @@ Test: `tests/tu-trong-de.test.js` (mới) và 2 test mới trong `tests/diem-yeu
 - Kết quả AI của 7 phần đã chép vào `data/user/ielts-book-words.json` (file mới). Nhờ vậy 8777 chạy bù từ cache, không gọi AI lại.
 
 Sửa `server/` (thêm loại `words`, cờ `bookWords`), nên 8777 phải khởi động lại bằng start.bat. Chưa khởi động lại thì thẻ từ báo cần khởi động lại, lộ trình vẫn chạy.
+
+## Gọn giao diện: nhìn vào biết làm gì (2026-12-21)
+
+Người dùng hỏi giao diện còn chỗ nào khó học, khó biết nên làm gì, và bảo có thì sửa luôn. Soi trên bản sao dữ liệu thật thì thấy:
+- Ba chỗ ghi ba số "từ đến hạn" khác nhau: kế hoạch 334, thanh bên 370 (tính cả từ IT), thẻ trang chủ 1258/1259 (tính cả 918 từ đã biết, mỗi ngày chỉ kiểm 30).
+- Khối "Hôm nay cần sửa gì" chen giữa nút chính và kế hoạch, có 3 nút màu chính. Trên điện thoại, nó đẩy kế hoạch xuống khỏi màn đầu.
+- Mục "Hôm nay" của thanh bên có 3 dòng (Học hôm nay, Vá lỗi, Lộ trình), trông như 3 việc riêng.
+- Số cạnh Ngữ pháp là 133 (mọi chủ điểm tới hạn Leitner), dù kế hoạch không giao ngữ pháp.
+- Thẻ "Ôn theo lỗi gần đây" vẫn lấy từ lần thi thử TOEIC 15/12.
+- Mỗi bước kế hoạch gắn nhãn "IELTS", mô tả dài 4–5 dòng.
+- Trang Lộ trình chỉ hiện 1 việc hôm nay, trong khi kế hoạch giao 2.
+
+Đã sửa:
+- **Trang chủ:**
+  - Kế hoạch nằm ngay dưới nút "Làm bước tiếp theo".
+  - Khối sửa lỗi chuyển xuống dưới kế hoạch, đổi tên "Điểm yếu đang có", dùng nút phụ, ghi rõ kế hoạch đã giao việc sửa các lỗi này.
+- **Bước kế hoạch:**
+  - Nhãn nhóm chỉ hiện khi kế hoạch trộn nhiều nhóm.
+  - Mô tả hiện 2 dòng, bấm vào mới mở đủ (`.qdetail[data-qd]`).
+  - Bước "Sửa điểm yếu" giao 2 việc thì mỗi việc thành một dòng bấm được (`.plan-tasks`), mở đúng việc trong lộ trình, xong thì có dấu tích.
+- **Một con số từ cần ôn:** `vocabLeftToday()` lấy phần còn lại của bước "Ôn … từ đến hạn" hôm nay. Chưa có bước đó thì tính như kế hoạch: từ đang học đến hạn cộng tối đa 30 từ đã biết, không tính từ IT. Thanh bên và thẻ "Từ cần ôn hôm nay" dùng chung số này.
+- **Thanh bên:**
+  - "Hôm nay" chỉ còn "Học hôm nay".
+  - "Lộ trình sau thi thử" và "Vá lỗi" chuyển xuống nhóm "Thi và kết quả", không còn chấm hay số.
+  - Bỏ số ôn tập cạnh từng kỹ năng (đã có tổng ở "Ôn tập"), giữ chấm "đang làm dở".
+  - Nhóm kỹ năng chỉ ghi "Bốn kỹ năng", vì đầu trang đã có số ngày tới mốc.
+  - Ngữ pháp chỉ có số khi kế hoạch hôm nay có bước ngữ pháp.
+- Khu IELTS không hiện thẻ "Ôn theo lỗi gần đây" khi nó còn lấy từ thi thử TOEIC. Dữ liệu vẫn giữ.
+- Boss ghi "còn N ngày tới ngày thi", kèm chú thích phân biệt với mốc nội bộ.
+- **Trang Lộ trình:** "Việc hôm nay" hiện đủ các việc của bước "Sửa điểm yếu" (1/2, 2/2). Lời giới thiệu khi chưa có lộ trình cập nhật theo luật mới (tự áp dụng, mỗi kỹ năng tối đa 2 điểm yếu).
+
+**Đã thử** trên bản sao (cổng 8813, AI tắt):
+- Thanh bên và thẻ trang chủ đều 334, khớp bước 1.
+- Bước 4 có 2 dòng việc. Bấm mô tả thì mở ra và thu lại được.
+- Trang Lộ trình có 2 việc hôm nay.
+- Khổ 375 px: kế hoạch nằm ngay màn đầu, không tràn.
+- Khu Sự nghiệp vẫn hiện nhãn nhóm (vì trộn nhiều nhóm) và số Từ vựng IT.
+- Không có lỗi console.
+
+Chỉ sửa `js/` và `css/`, 8777 chỉ cần F5.

@@ -1024,14 +1024,26 @@
     if (p1 === 'tu-vung') return 'tu-vung';
     return 'ielts';
   }
+  // 21/12: số từ cần ôn hôm nay, một con số cho thanh bên và trang chủ, khớp bước "Ôn … từ đến hạn" của kế hoạch
+  // (còn lại = mục tiêu của bước trừ phần đã ôn). Hôm nay chưa có bước đó thì tính như kế hoạch: từ đang học đến hạn
+  // cộng tối đa 30 từ "đã biết" chờ kiểm, không tính từ Phỏng vấn IT (ôn ở khu Sự nghiệp).
+  function vocabLeftToday() {
+    const k = today();
+    const day = S && S.days && S.days[k];
+    const q = day && Array.isArray(day.quests) ? day.quests.find(x => x && x.id === 'review') : null;
+    if (q) return q.done ? 0 : Math.max(0, (Number(q.target) || 0) - (Number(q.progress) || 0));
+    const sp = C.dueSplit(V.filter(w => !C.isTechWord(w)), k);
+    return sp.learn + Math.min(sp.known, C.KNOWN_CHECK_CAP);
+  }
   function renderSidebar() {
     const active = activeNavKey();
     const k = today();
-    const dSplit = C.dueSplit(V, k);
-    const due = dSplit.learn + Math.min(dSplit.known, C.KNOWN_CHECK_CAP);   // từ "đã biết" chỉ kiểm tối đa 30/ngày
-    const vocabBadge = due;   // khu IELTS; từ IT có mục riêng ở khu Sự nghiệp (Đợt 3)
+    const vocabBadge = vocabLeftToday();   // khu IELTS; từ IT có mục riêng ở khu Sự nghiệp (Đợt 3)
     const itVocabBadge = C.vocabStatsForScope(V, k, 'tech').due || '';
-    const gDue =C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
+    // 21/12: số cạnh Ngữ pháp chỉ khi kế hoạch hôm nay có bước ngữ pháp (trước đó đếm mọi chủ điểm tới hạn Leitner, 133 mục,
+    // trông như việc phải làm dù kế hoạch không giao)
+    const gStep = S && S.days && S.days[k] && Array.isArray(S.days[k].quests) ? S.days[k].quests.find(q => q && q.id === 'grammar' && !q.done) : null;
+    const gDue = gStep ? Math.max(0, (Number(gStep.target) || 0) - (Number(gStep.progress) || 0)) : 0;
     const hasIvActive = C.hasActiveInterview(S && S.ivActive);
     const dsaProbs = DSA.problems || [];
     const dsaBadge = dsaProbs.length ? C.dsaStats(dsaProbs, S && S.dsa).solved + '/' + dsaProbs.length : '';
@@ -1043,8 +1055,6 @@
       if (ps.totalSteps > 0) todayBadge = ps.doneSteps + '/' + ps.totalSteps;
     }
 
-    const dI = C.diffDays(k, C.ieltsReadyDate(SET));
-    const ieltsGrpLabel = dI >= 0 ? ('IELTS · còn ' + dI + ' ngày tới mốc') : 'IELTS';
     const ieActive = !!(S && S.ielts && S.ielts.active);
     const wsRv = S ? C.ieltsWSReviewList(S.ielts, k) : [];
     const wDraft = !!(S && S.ielts && S.ielts.wDraft);
@@ -1135,17 +1145,14 @@
     const rvTotal = skRv.listening + skRv.reading + skRv.writing + skRv.speaking + pronRv;
     const ownDraft = S && S.ielts && S.ielts.ownDraft;
     const lrDraft = sk => (ieActive && S.ielts.active.skill === sk) || (ownDraft && ownDraft.skill === sk);
-    const fixNow = S ? C.ieltsFixTodo(S.ielts, k).filter(x => x.status === 'tai-phat' || x.status === 'den-han' || x.status === 'lap').length : 0;
     sidebar.innerHTML = `
       <div class="nav-label">Hôm nay</div>
       ${item('#/', 'home', 'house', 'Học hôm nay', todayBadge)}
-      ${item('#/ielts/va-loi', 'ielts-va', 'wrench', 'Vá lỗi', fixNow || '')}
-      ${rmNav ? item('#/ielts/lo-trinh', 'ielts-lt', 'flag', 'Lộ trình sau thi thử', rmNav.next ? '1' : '', rmNav.next ? 'Có việc lộ trình hôm nay' : '') : ''}
-      <div class="nav-label">${esc(ieltsGrpLabel.replace(/^IELTS/, 'Bốn kỹ năng'))}</div>
-      ${item('#/ielts/ky-nang/nghe', 'ly-nghe', 'headphones', 'Nghe', skRv.listening || '', lrDraft('listening') ? 'Có bài Nghe đang làm dở' : '')}
-      ${item('#/ielts/ky-nang/doc', 'ly-doc', 'book-open', 'Đọc', skRv.reading || '', lrDraft('reading') ? 'Có bài Đọc đang làm dở' : '')}
-      ${item('#/ielts/ky-nang/viet', 'ly-viet', 'pen-line', 'Viết', skRv.writing || '', wDraft || (S && S.ielts && C.ieltsGuideStarted(S.ielts.wGuide)) ? 'Có bài viết đang dở' : '')}
-      ${item('#/ielts/ky-nang/noi', 'ly-noi', 'mic', 'Nói', skRv.speaking || '')}
+      <div class="nav-label">Bốn kỹ năng</div>
+      ${item('#/ielts/ky-nang/nghe', 'ly-nghe', 'headphones', 'Nghe', '', lrDraft('listening') ? 'Có bài Nghe đang làm dở' : '')}
+      ${item('#/ielts/ky-nang/doc', 'ly-doc', 'book-open', 'Đọc', '', lrDraft('reading') ? 'Có bài Đọc đang làm dở' : '')}
+      ${item('#/ielts/ky-nang/viet', 'ly-viet', 'pen-line', 'Viết', '', wDraft || (S && S.ielts && C.ieltsGuideStarted(S.ielts.wGuide)) ? 'Có bài viết đang dở' : '')}
+      ${item('#/ielts/ky-nang/noi', 'ly-noi', 'mic', 'Nói', '')}
       <div class="nav-label">Ngôn ngữ</div>
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'text-cursor', 'Ngữ pháp', gDue)}
@@ -1153,6 +1160,8 @@
       <div class="nav-label">Thi và kết quả</div>
       ${item('#/ielts', 'ielts', 'gauge', 'Tổng quan và band', '', ieActive && !lrDraft('listening') && !lrDraft('reading') ? 'Có đề IELTS đang dở' : '')}
       ${item('#/ielts/thi-thu', 'ielts-t', 'trophy', 'Thi thử', '', fmOpen ? 'Có lần thi thử đang làm dở' : '')}
+      ${rmNav ? item('#/ielts/lo-trinh', 'ielts-lt', 'flag', 'Lộ trình sau thi thử') : ''}
+      ${item('#/ielts/va-loi', 'ielts-va', 'wrench', 'Vá lỗi')}
       ${item('#/ielts/on-tap', 'ielts-on', 'rotate-ccw', 'Ôn tập', rvTotal || '')}
       ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
       ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
@@ -1430,7 +1439,7 @@
     const tg = C.IELTS_TARGET;
     const bandTxt = sk => (rd.bands[sk] === null ? 'chưa đo' : C.ieltsBandText(rd.bands[sk]));
     return `<div class="card boss boss-mini">
-      <div class="boss-head"><b>Boss IELTS</b>${dI >= 0 ? `<span class="badge ${dI <= 7 ? 'bad' : ''}">còn ${dI} ngày</span>` : '<span class="badge soft">đã qua ngày thi</span>'}</div>
+      <div class="boss-head"><b>Boss IELTS</b>${dI >= 0 ? `<span class="badge ${dI <= 7 ? 'bad' : ''}" title="Ngày thi đặt trong Cài đặt: ${esc(viDate(C.ieltsExamDate(SET)))}. Mốc nội bộ sẵn sàng thi (ở đầu trang) sớm hơn.">còn ${dI} ngày tới ngày thi</span>` : '<span class="badge soft">đã qua ngày thi</span>'}</div>
       <div class="hpbar"><i style="width:${rd.pct}%"></i><span>4 kỹ năng · ${rd.pct}%</span></div>
       <div class="small">Overall ước tính <b>${rd.overall === null ? 'chưa đủ 4 band' : C.ieltsBandText(rd.overall)}</b> · đích ${C.ieltsBandText(tg.overall)}</div>
       <div class="small muted">Listening ${bandTxt('listening')} · Reading ${bandTxt('reading')} · Writing ${bandTxt('writing')} · Speaking ${bandTxt('speaking')}</div>
@@ -5107,7 +5116,7 @@
     const now = C.ieltsRoadmapNow(ie, k);
     if (!now) {
       const last = ie.fullMocks.slice().sort((a, b) => a.t - b.t).pop();
-      view.innerHTML = page(`${head('Lộ trình sau thi thử', 'Thi thử xong, web chỉ ra tối đa 3 điểm yếu và soạn lộ trình tới lần thi sau. Bấm "Áp dụng lộ trình" ở trang kết quả thi thử thì kế hoạch ngày mới đổi.', 'IELTS')}
+      view.innerHTML = page(`${head('Lộ trình sau thi thử', 'Nộp xong mỗi kỹ năng của buổi thi thử, web tự chọn điểm yếu (mỗi kỹ năng tối đa 2) và soạn lộ trình 4 tuần. Kế hoạch ngày giao việc của lộ trình ở bước "Sửa điểm yếu".', 'IELTS')}
         <div class="card card-pad"><p style="margin-top:0">Chưa áp dụng lộ trình nào.</p>
           <div class="row">${last ? `<a class="btn primary" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(last.id)}">${I('target')}Điểm yếu lần thi thử ${viDate(last.day).slice(0, 5)}</a>` : ''}<a class="btn ${last ? 'ghost' : 'primary'}" href="#/ielts/thi-thu">${I('trophy')}Thi thử 4 kỹ năng</a></div></div>`);
       return;
@@ -5128,12 +5137,20 @@
     const status = now.finished ? `<div class="banner ok">${I('circle-check-big')}<span>Xong hết ${now.total} việc. Kế hoạch ngày quay về kỹ năng tập trung của tuần tới lần thi thử sau.</span></div>`
       : now.expired ? `<div class="banner">${I('info')}<span>Lộ trình đã hết hạn ngày ${viDate(now.end)}. Thi thử lần mới để web chọn lại điểm yếu; việc còn lại vẫn đánh dấu được.</span><a class="btn sm" href="#/ielts/thi-thu">${I('trophy')}Thi thử</a></div>`
         : '';
-    const curHtml = cur && !now.expired ? `<div class="card card-pad rm-today${cur.doneDay ? ' done' : ''}">
-        <div class="today-here-eyebrow">${cur.doneDay ? I('circle-check-big') : I('target')}<span>${cur.id === (now.next && now.next.id) ? 'Việc hôm nay' : 'Việc đang xem'}</span><span class="badge soft">Tuần ${cur.week}/${rm.weeks} · ${cur.minutes} phút</span></div>
-        <b>${esc(cur.title)}</b>
-        <div class="small muted">${esc((rm.items.find(x => x.id === cur.wid) || {}).title || '')} · ${esc(cur.detail)}</div>
-        <div class="row" style="margin-top:10px">${cur.href ? `<a class="btn sm primary" href="${esc(cur.href)}">${I('play')}Làm ngay</a>` : ''}<button class="btn sm${cur.doneDay ? '' : ' primary'}" data-rm-done="${esc(cur.id)}">${cur.doneDay ? 'Bỏ đánh dấu xong' : I('check') + 'Xong việc này'}</button></div>
-      </div>` : (!now.expired && !now.finished ? `<div class="card card-pad"><p class="small muted" style="margin:0">Việc tới hạn đã xong hết. Việc tuần ${Math.min(rm.weeks, now.week + 1)} bắt đầu từ ${viDate(C.addDays(rm.start, now.week * 7))}; muốn làm trước thì đánh dấu ngay bên dưới.</p></div>` : '');
+    // 21/12: "Việc hôm nay" hiện đủ các việc bước Sửa điểm yếu của kế hoạch ngày giao (1–2 việc), không chỉ việc đầu
+    const yeuStep = (ensureDay().quests || []).find(q => q && q.id === 'ielts_yeu' && q.rmId === rm.id);
+    const todayTasks = (yeuStep && Array.isArray(yeuStep.taskIds) && yeuStep.taskIds.length ? yeuStep.taskIds.map(id => rm.tasks.find(x => x.id === id)).filter(Boolean)
+      : now.due.slice(0, C.ieltsRoadmapPerDay(now)));
+    const shown = cur && !todayTasks.some(x => x.id === cur.id) ? [cur].concat(todayTasks) : todayTasks;
+    const rmTaskCard = (t, label) => `<div class="card card-pad rm-today${t.doneDay ? ' done' : ''}">
+        <div class="today-here-eyebrow">${t.doneDay ? I('circle-check-big') : I('target')}<span>${label}</span><span class="badge soft">Tuần ${t.week}/${rm.weeks} · ${t.minutes} phút</span></div>
+        <b>${esc(t.title)}</b>
+        <div class="small muted">${esc((rm.items.find(x => x.id === t.wid) || {}).title || '')} · ${esc(t.detail)}</div>
+        <div class="row" style="margin-top:10px">${t.href && !t.doneDay ? `<a class="btn sm primary" href="${esc(t.href)}">${I('play')}Làm ngay</a>` : ''}<button class="btn sm${t.doneDay ? '' : ' ghost'}" data-rm-done="${esc(t.id)}">${t.doneDay ? 'Bỏ đánh dấu xong' : I('check') + 'Xong việc này'}</button></div>
+      </div>`;
+    const curHtml = shown.length && !now.expired
+      ? shown.map(t => rmTaskCard(t, todayTasks.some(x => x.id === t.id) ? (todayTasks.length > 1 ? 'Việc hôm nay ' + (todayTasks.indexOf(t) + 1) + '/' + todayTasks.length : 'Việc hôm nay') + (t.doneDay ? ' · đã xong' : '') : (pick ? 'Việc đang xem' : 'Việc tiếp theo, làm thêm nếu còn sức'))).join('')
+      : (!now.expired && !now.finished ? `<div class="card card-pad"><p class="small muted" style="margin:0">Việc tới hạn đã xong hết. Việc tuần ${Math.min(rm.weeks, now.week + 1)} bắt đầu từ ${viDate(C.addDays(rm.start, now.week * 7))}; muốn làm trước thì đánh dấu ngay bên dưới.</p></div>` : '');
     view.innerHTML = page(`${head('Lộ trình sau thi thử ' + viDate(rm.fmDay), `Tuần ${now.week}/${rm.weeks} · xong ${now.done}/${now.total} việc · tới ${viDate(now.end)}`, 'IELTS')}
       ${status}${curHtml}
       <div class="card card-pad res-sec"><div class="res-title">${I('target')} Điểm yếu đang sửa</div>
@@ -8507,6 +8524,8 @@
     const dp = ie ? [] : (sp.dsaPriority || []);
     const hist = sp.history || [];
     const note = /TOEIC/i.test(String(sp.source || '')) ? '' : (sp.note_vi || '');
+    // 21/12: danh sách ngữ pháp ưu tiên còn là của lần thi thử TOEIC 15/12 (đã thi xong) thì khu IELTS không hiện nữa
+    if (ie && /TOEIC/i.test(String(sp.source || ''))) return '';
     if (!gp.length && !cb.length && !dp.length) return '';
     const totalCount = gp.length + cb.length + dp.length;
     const gHtml = gp.length ? `<div class="study-plan-group"><div class="study-plan-sub">Ngữ pháp cần ôn (${gp.length})</div><div class="study-plan-list">${gp.slice(0, 5).map(g => {
@@ -8782,12 +8801,24 @@
     const pipOpen = isPipOpen();
     const tmrDay = S.days[tomorrowKey()] || null;
     const tmrStep = kind => (tmrDay && Array.isArray(tmrDay.quests) ? tmrDay.quests.find(x => x && x.kind === kind) : null);
+    // 21/12: kế hoạch toàn bước IELTS thì khỏi gắn nhãn nhóm cho từng bước (nhãn chỉ có ích khi trộn nhiều nhóm)
+    const oneGroup = new Set(steps.map(q => q.group || 'ielts')).size <= 1;
     const questsHtml = steps.length
       ? steps.map((q, idx) => {
         const pct = Math.min(100, Math.round((100 * (Number(q.progress) || 0)) / Math.max(1, q.target)));
         const isNext = !q.done && sum.nextStep && sum.nextStep.id === q.id;
         const grpLabel = PLAN_GROUP_LABEL[q.group] || 'Học';
-        const liveDetail = C.planStepDetail(q, k, planCtx);
+        let liveDetail = C.planStepDetail(q, k, planCtx);
+        // Bước Sửa điểm yếu giao 2 việc: mỗi việc một dòng bấm được (mở đúng việc trong lộ trình), xong thì có dấu tích
+        let rmTasksHtml = '';
+        if (q.kind === 'ielts_yeu' && Array.isArray(q.taskIds) && q.taskIds.length > 1) {
+          const rmQ = (ieltsState().roadmaps || []).find(r => r.id === q.rmId);
+          const tks = rmQ ? q.taskIds.map(id => rmQ.tasks.find(x => x.id === id)).filter(Boolean) : [];
+          if (tks.length) {
+            liveDetail = 'Tuần ' + tks[0].week + '/' + rmQ.weeks + ' · việc nào xong cũng tính';
+            rmTasksHtml = `<div class="plan-tasks">${tks.map((x, i) => `<a class="plan-task${x.doneDay ? ' is-done' : ''}" href="#/ielts/lo-trinh?viec=${encodeURIComponent(x.id)}">${x.doneDay ? I('check') : `<i>${i + 1}</i>`}<span>${esc(x.title)}</span><small>${Number(x.minutes) || 0}p</small></a>`).join('')}</div>`;
+          }
+        }
         let thesisLiveHtml = '';
         if (q.id === 'thesis' || q.kind === 'thesis') {
           if (S.thesisRun) {
@@ -8882,9 +8913,10 @@
           <div class="qbody">
             <div class="qtitle-row">
               <b>${esc(q.label)}</b>
-              <span class="badge soft grp-${esc(q.group || 'ielts')}">${esc(grpLabel)}</span>
+              ${oneGroup ? '' : `<span class="badge soft grp-${esc(q.group || 'ielts')}">${esc(grpLabel)}</span>`}
             </div>
-            ${liveDetail ? `<div class="qdetail">${esc(liveDetail)}${q.doneAhead ? ' · đã làm trước từ hôm qua' : ''}</div>` : (q.doneAhead ? '<div class="qdetail">Đã làm trước từ hôm qua</div>' : '')}
+            ${liveDetail ? `<div class="qdetail" data-qd title="Bấm để xem đủ">${esc(liveDetail)}${q.doneAhead ? ' · đã làm trước từ hôm qua' : ''}</div>` : (q.doneAhead ? '<div class="qdetail">Đã làm trước từ hôm qua</div>' : '')}
+            ${rmTasksHtml}
             ${chipsHtml}
             ${motoHtml}
             <div class="progress thin"><i style="width:${pct}%"></i></div>
@@ -8921,10 +8953,10 @@
         <p class="today-sum">${esc(summaryLine)}${sum.doneSteps > 0 && !sum.allDone ? ` · đã xong <b>${sum.doneSteps}/${sum.totalSteps}</b>` : ''}</p>
         ${heroCtaHtml}
       </div>
-      ${SPACE === 'ielts' ? lyHtml('todayFixHtml') : ''}
 
       <div class="section-title">${I('list-checks')}Kế hoạch ${C.SPACE_LABEL[SPACE]} hôm nay <span class="spacer"></span><span class="small muted">${sum.doneSteps}/${sum.totalSteps} bước${d.rerolled ? ' · đã đổi 1 việc' : ' · được đổi 1 việc'}</span></div>
       <div class="card quests">${questsHtml}</div>
+      ${SPACE === 'ielts' ? lyHtml('todayFixHtml') : ''}
       ${(() => {
         const list = C.aheadProgressList(tmrDay);
         if (!list.length) return '';
@@ -8937,7 +8969,7 @@
         <div class="card stat-mini"><div class="k">${I('zap')}Cấp ${lv.level}</div><div class="v">${lv.pct}%</div><div class="progress thin" style="margin-top:5px"><i style="width:${lv.pct}%"></i></div></div>
         <div class="card stat-mini"><div class="k">${I('sparkles')}Tổng XP</div><div class="v">${S.xp.toLocaleString('vi-VN')}</div><div class="s">Hôm nay +${d.xp || 0} XP</div></div>
         <div class="card stat-mini"><div class="k">${I('flame')}Chuỗi ngày</div><div class="v">${st.count} <small>ngày</small></div><div class="s">${st.shields} khiên${st.atRisk ? ' · giữ chuỗi hôm nay' : ''}</div></div>
-        <div class="card stat-mini"><div class="k">${I('layers')}Từ đến hạn</div><div class="v">${vs.due} <small>/ ${vs.total}</small></div><div class="s">${vs.mastered} đã thuộc</div></div>
+        <div class="card stat-mini"><div class="k">${I('layers')}Từ cần ôn hôm nay</div><div class="v">${vocabLeftToday()} <small>từ</small></div><div class="s">${vs.mastered} đã thuộc · ${vs.total} đã học</div></div>
       </div>
 
       ${renderStudyPlanCollapsible()}
@@ -8959,6 +8991,8 @@
         else refreshToday();
         return;
       }
+      const qd = e.target.closest('[data-qd]');
+      if (qd) { qd.classList.toggle('open'); qd.title = qd.classList.contains('open') ? 'Bấm để thu gọn' : 'Bấm để xem đủ'; return; }
       const b = e.target.closest('[data-reroll]');
       if (!b) return;
       const dk = today();

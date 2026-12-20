@@ -1161,8 +1161,10 @@ window.TramLuyen = function (K) {
   function todayFixHtml() {
     const xs = C.ieltsTodayFix(st(), today(), 3);
     if (!xs.length) return '';
-    return `<div class="card card-pad ly-today"><div class="ly-today-h"><b>${I('wrench')}Hôm nay cần sửa gì</b><a class="small" href="#/ielts/va-loi">Xem mọi lỗi</a></div>
-      ${xs.map(x => `<div class="ly-row"><div class="ly-row-t"><b>${esc(x.title)}${x.skills ? ` <small class="muted">· ${esc(x.skills)}</small>` : ''}</b><span>${esc(x.why)}${x.ex ? ' · ' + exHtml(x.ex) : ''}</span></div><a class="btn sm ${x.kind === 'chua-do' ? '' : 'primary'}" href="${esc(x.href)}">${esc(x.cta)}</a></div>`).join('')}
+    // 21/12: nằm dưới kế hoạch ngày, nút phụ: việc sửa lỗi đã có trong kế hoạch (bước Vá lỗi, Sửa điểm yếu), khối này chỉ để xem vì sao
+    return `<div class="card card-pad ly-today"><div class="ly-today-h"><b>${I('wrench')}Điểm yếu đang có</b><a class="small" href="#/ielts/va-loi">Xem mọi lỗi</a></div>
+      <p class="small muted" style="margin:2px 0 6px">Kế hoạch ở trên đã giao việc sửa các lỗi này (bước Vá lỗi, Sửa điểm yếu). Muốn luyện thêm thì bấm từng dòng.</p>
+      ${xs.map(x => `<div class="ly-row"><div class="ly-row-t"><b>${esc(x.title)}${x.skills ? ` <small class="muted">· ${esc(x.skills)}</small>` : ''}</b><span>${esc(x.why)}${x.ex ? ' · ' + exHtml(x.ex) : ''}</span></div><a class="btn sm ghost" href="${esc(x.href)}">${esc(x.cta)}</a></div>`).join('')}
       <p class="small muted">Lấy từ chính bài bạn đã làm. Band ở web là ước lượng.</p></div>`;
   }
   function progressHtml() {
