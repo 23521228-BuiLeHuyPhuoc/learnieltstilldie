@@ -3278,3 +3278,18 @@ Người dùng hỏi "ko lưu lịch sử à?": Listening đã nộp có lưu tr
 **Đã thử** trên bản sao dữ liệu thật (cổng 8809): mở web sau khi bỏ buổi thi qua đêm, AI không đọc được đáp án, chấm nền trong lúc đang gõ Reading (không mất chữ, không mất con trỏ), khổ 375 px.
 
 Chỉ sửa `js/`, F5 là đủ.
+
+## Lộ trình sau thi thử chạy ngay, luyện đúng Part yếu (2026-12-20 sáng)
+
+Người dùng hỏi "bạn có dựa vào điểm thi thử của tôi mà soạn kế hoạch học chưa": chưa. Bài Listening 26/40 không có dạng câu nên web không tìm được điểm yếu, và kế hoạch ngày chỉ nhận lộ trình từ 01/01/2027. Họ chốt "Đưa vào luôn".
+
+- **Chấm xong tự đọc dạng câu** (`ieReadTypes`, `ieAutoTypes`): mỗi đề tốn thêm một lượt AI rồi nhớ ở `data/user/ielts-book-types.json`. Chạy nền, điểm không đổi. Đọc hỏng thì trang điểm ghi lý do và có nút Thử lại; trong lần mở web đó không tự đọc lại. Mở trang điểm hay trang kết quả thi thử của bài cũ chưa có dạng câu cũng tự đọc.
+- **Lộ trình vào kế hoạch ngày ngay khi bấm Áp dụng**, kể cả trong hai tuần khởi động và đợt phỏng vấn đang gác IELTS: mỗi ngày một việc 15–20 phút, thêm bên cạnh bài đầu vào. Chưa bấm Áp dụng thì kế hoạch như cũ.
+- **Luyện đúng Part/Passage sai nhiều nhất** (`ieltsTypeWeakSecs`): phần có từ 4 câu dạng đó và tỉ lệ sai từ mức chung của dạng trở lên, xoay vòng giữa các phần. Dạng chỉ nằm trong một phần thì không chỉ định.
+- **"Làm ngay" mở thẳng phần chưa làm** có dạng đó trong kho luyện: `#/ielts/lam/<kỹ năng>?dang=<dạng>&phan=<số>` (`ieltsTypePick`). Thay cho `ieltsTypePlaces` (chỉ liệt kê đề đã chấm).
+- **Chấm xong một Part đúng dạng thì việc đó tự xong** (`ieltsRoadmapLrTask`, `rmAutoLr`). Đề của lần thi thử không tính là bài luyện.
+- **Làm thêm kỹ năng khác của lần thi thử** thì điểm yếu mới tìm ra mặc định được giữ, trang kết quả nhắc bấm Áp dụng lại; việc đã xong không mất.
+
+**Đã thử** trên bản sao dữ liệu thật (cổng 8809, AI tắt): AI đọc hỏng, có dạng câu thì ra hai điểm yếu (điền từ sai 12/26, trắc nghiệm sai 2/8), áp dụng, bước "Sửa điểm yếu" trong kế hoạch 20/12, mở Part 2 chưa làm, chấm rồi tự đánh dấu.
+
+Chỉ sửa `js/`, F5 là đủ.

@@ -1267,6 +1267,16 @@
     const order = items.filter(x => !x.done).concat(items.filter(x => x.done));
     return { items: order, left: items.filter(x => !x.done).length, need, tests: tests.length };
   }
+  // Phần luyện kế tiếp cho việc "Làm 1 Part có câu dạng X" của lộ trình: chưa làm trước, đúng Part/Passage đang yếu (sec) trước,
+  // rồi tới phần có đủ câu dạng đó. Hết phần chưa làm thì trả phần làm lâu nhất trong hàng (done: true).
+  function ieltsTypePick(ielts, skill, type, sec, typesCache) {
+    const q = ieltsTypeQueue(ielts, skill, type, typesCache).items;
+    const fresh = q.filter(x => !x.done);
+    const want = sec === null || sec === undefined || sec === '' || !Number.isInteger(Number(sec)) ? null : Number(sec);
+    const hit = want === null ? [] : fresh.filter(x => x.section === want);
+    const full = x => x.count >= IELTS_WK.minQ;
+    return hit.find(full) || hit[0] || fresh.find(full) || fresh[0] || q[0] || null;
+  }
   // Đề đầu vào: một Test trọn chưa đụng phần nào trong sách luyện, lấy quyển mới nhất (gần đề thật hơn).
   // Hàng luyện theo Part đi từ quyển cũ lên nên hai bên không gặp nhau.
   function ieltsBaselinePick(ielts, skill) {
@@ -3713,6 +3723,22 @@
     }
     return out;
   }
+  // Part/Passage mà dạng câu này sai từ mức chung của dạng trở lên, sai nhiều nhất trước: lộ trình luyện đúng các phần đó.
+  // Phần có dưới minQ câu không xét; dạng chỉ nằm trong một phần thì không có gì để so nên trả rỗng.
+  function ieltsTypeWeakSecs(att, type) {
+    const sd = att && IELTS_SKILLS[att.skill];
+    if (!sd || !att.types) return [];
+    const wrong = new Set((att.wrong || []).map(w => Number(w.n)));
+    const rows = sd.sections.map((x, i) => {
+      let total = 0, bad = 0;
+      for (let n = x[1]; n <= x[2]; n++) if (att.types[n] === type) { total++; if (wrong.has(n)) bad++; }
+      return { i, total, bad };
+    }).filter(x => x.total);
+    const T = rows.reduce((t, x) => t + x.total, 0), W = rows.reduce((t, x) => t + x.bad, 0);
+    if (rows.length < 2 || !W) return [];
+    return rows.filter(x => x.total >= IELTS_WK.minQ && x.bad * T >= W * x.total)
+      .sort((a, b) => b.bad * a.total - a.bad * b.total || b.bad - a.bad || a.i - b.i).map(x => x.i);
+  }
   // Chọn điểm yếu của một lần thi thử. Trả { items, order, notes }: mỗi mục { id, skill, kind 'type'|'crit', key, label, reason, links, ... }
   function ieltsWeaknesses(ielts, fm, set, lib) {
     const st = normalizeIelts(ielts);
@@ -3737,7 +3763,7 @@
       const ra = rep.lr[s];
       const mock = ra ? st.attempts.find(x => x.id === ra.id) : null;
       if (!mock) return [];
-      if (!ra.typed) { notes.push('Đề ' + IELTS_SKILL_VI[s] + ' trong lần thi thử chưa ghi dạng câu nên chưa tìm được dạng yếu. Ghi dạng câu ở trang đáp án của đề đó.'); return []; }
+      if (!ra.typed) { notes.push('Đề ' + IELTS_SKILL_VI[s] + ' trong lần thi thử chưa ghi dạng câu nên chưa tìm được dạng yếu. Mở trang kết quả của đề đó để AI đọc dạng câu.'); return []; }
       const from = addDays(fm.day, -IELTS_WK.lookback);
       const prac = st.attempts.filter(x => x.skill === s && x.id !== mock.id && isDay(x.day) && x.day >= from && Number(x.t) < Number(mock.t));
       const tally = (att, acc) => {
@@ -3765,7 +3791,7 @@
         return {
           skill: s, kind: 'type', key: ty, label: ieltsTypeLabel(s, ty), total, wrong, rate: total ? wrong / total : 0,
           mock: { total: m.total, wrong: m.wrong, nums: m.nums.slice().sort((a, b) => a - b) }, prac: { total: p.total, wrong: p.wrong },
-          cause: top && causes[top] >= 2 ? { id: top, n: causes[top] } : null, attemptId: mock.id, testId: mock.testId,
+          cause: top && causes[top] >= 2 ? { id: top, n: causes[top] } : null, attemptId: mock.id, testId: mock.testId, secs: ieltsTypeWeakSecs(mock, ty),
         };
       }).filter(c => c.total >= IELTS_WK.minQ && c.wrong > 0)
         .sort((a, b) => b.rate - a.rate || b.wrong - a.wrong || b.total - a.total || a.label.localeCompare(b.label));
@@ -3860,23 +3886,6 @@
   // Sau mốc đó thi thử mỗi tuần nên chỉ 1 tuần luyện đúng dạng có giờ. Mỗi tuần khoảng 6 việc chia đều cho các điểm yếu.
   const IELTS_RM_WEEK_TASKS = 6;
   const IELTS_RM_WEEKS = { 1: 'Học lại cách làm, làm lại câu sai', 2: 'Luyện đúng dạng', 3: 'Luyện có giờ, ôn câu sai mới', 4: 'Kiểm tra nhỏ, rồi thi thử lần sau' };
-  // Nơi có dạng câu này trong các đề bạn đã chấm (dạng câu ghi theo đề), kèm đường mở thẳng Part/Passage nếu đề có trong Thư viện
-  function ieltsTypePlaces(ielts, skill, type, exceptTestId) {
-    const st = normalizeIelts(ielts);
-    const sd = IELTS_SKILLS[skill];
-    const libBy = {};
-    Object.values(st.library).forEach(l => { if (l && l.skill === skill && l.name) libBy[ieltsTestId(skill, l.name)] = l; });
-    const out = [];
-    Object.values(st.tests).filter(t => t && t.skill === skill && t.id !== exceptTestId).forEach(t => {
-      sd.sections.forEach((sec, i) => {
-        const nums = Object.keys(t.types || {}).map(Number).filter(n => n >= sec[1] && n <= sec[2] && t.types[n] === type).sort((a, b) => a - b);
-        if (!nums.length) return;
-        const lib = libBy[t.id];
-        out.push({ name: t.name, section: i, label: t.name + ' · ' + sec[0] + ' (câu ' + nums[0] + (nums.length > 1 ? '–' + nums[nums.length - 1] : '') + ')', n: nums.length, href: lib ? '#/ielts/lam/' + skill + '?lib=' + encodeURIComponent(lib.id) + '&sec=' + i : '' });
-      });
-    });
-    return out.sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
-  }
   function ieltsRoadmapTasks(ielts, w, week, count, weekly) {
     const st = normalizeIelts(ielts);
     const tasks = [];
@@ -3885,14 +3894,22 @@
     if (w.kind === 'type') {
       const sec = IELTS_LR_SEC[w.skill];
       const spec = ieltsSectionSpec(w.skill, 0);
-      const pl = ieltsTypePlaces(st, w.skill, w.key, w.testId).slice(0, 3);
-      const where = pl.length
-        ? 'Có dạng này trong đề bạn đã chấm: ' + pl.map(p => p.label).join('; ') + '. Đề chưa làm thì tốt hơn: chọn trong Cambridge 10–14, chấm xong ghi dạng câu để web nhớ.'
-        : 'Chọn một ' + sec + ' có dạng này trong Cambridge 10–14 (quyển để luyện theo dạng). Chấm xong nhớ ghi dạng câu để web tìm lại được.';
-      const href = pl.find(p => p.href) ? pl.find(p => p.href).href : '#/ielts/lam/' + w.skill;
-      const practice = timed => add('Làm 1 ' + sec + ' có câu ' + w.label + (timed ? ', bấm ' + spec.minutes + ' phút' : ''),
-        (timed ? (w.skill === 'listening' ? 'Nghe một lần, không dừng, không tua, như phòng thi. ' : 'Không tra từ, hết giờ là dừng, như phòng thi. ') : 'Chưa cần bấm giờ: làm chậm, tìm đúng chỗ chứng cứ cho từng câu. ') + where,
-        href, spec.minutes + 10);
+      // 20/12: việc mở thẳng phần chưa làm có dạng này trong kho luyện (ieltsTypePick), xoay vòng các Part/Passage sai nhiều nhất
+      const secName = i => IELTS_SKILLS[w.skill].sections[i][0];
+      const secs = Array.isArray(w.secs) ? w.secs : [];
+      let nth = week - 1;
+      const pick = () => {
+        const i = secs.length ? secs[nth++ % secs.length] : null;
+        return { one: i === null ? '1 ' + sec : '1 đề ' + secName(i), href: '#/ielts/lam/' + w.skill + '?dang=' + encodeURIComponent(w.key) + (i === null ? '' : '&phan=' + i), extra: { lrType: w.key, lrSec: i } };
+      };
+      const where = 'Bấm Làm ngay là web mở phần chưa làm có dạng này trong kho luyện.' + (secs.length ? ' Đề thi thử bạn sai dạng này nhiều nhất ở ' + secs.map(secName).join(', ') + '.' : '');
+      const after = w.skill === 'listening' ? 'Chấm xong mở transcript, xem mỗi câu sai có phải do ghi một từ được nói gần đó mà không phải đáp án. ' : '';
+      const practice = timed => {
+        const p = pick();
+        add('Làm ' + p.one + ' có câu ' + w.label + (timed ? ', bấm ' + spec.minutes + ' phút' : ''),
+          (timed ? (w.skill === 'listening' ? 'Nghe một lần, không dừng, không tua, như phòng thi. ' : 'Không tra từ, hết giờ là dừng, như phòng thi. ') : 'Chưa cần bấm giờ: làm chậm, tìm đúng chỗ chứng cứ cho từng câu. ' + after) + where,
+          p.href, spec.minutes + 10, p.extra);
+      };
       // Đợt 6c: dạng có bài luyện đọc riêng thì tuần 1–2 xen bài AI soạn đúng dạng với đề Cambridge
       const df = w.skill === 'reading' ? ieltsRFocusOk(w.key) : '';
       const doc = () => add('Luyện đọc dạng ' + IELTS_R_FOCUS[df].label + ': 1 bài AI soạn', 'Bài mới soạn riêng cho dạng này, không chép sách: đọc lướt có bấm giờ, rồi bấm câu chứng cứ cho từng câu. Làm xong web tự đánh dấu việc này.', '#/ielts/doc/lam?dang=' + df, 20, { docFocus: df });
@@ -3909,7 +3926,8 @@
         if (tasks.length < count) add('Ôn câu sai mới phát sinh', 'Làm lại các câu sai từ hai tuần luyện vừa rồi trong hộp ôn.', '#/ielts/on', 15);
         while (tasks.length < count) practice(true);
       } else {
-        add('Kiểm tra: 1 ' + sec + ' có câu ' + w.label + ' như phòng thi', 'So với lúc thi thử: sai ' + w.mock.wrong + '/' + w.mock.total + ' câu dạng này. ' + where, href, spec.minutes + 10);
+        const p = pick();
+        add('Kiểm tra: ' + p.one + ' có câu ' + w.label + ' như phòng thi', 'So với lúc thi thử: sai ' + w.mock.wrong + '/' + w.mock.total + ' câu dạng này. ' + where, p.href, spec.minutes + 10, p.extra);
       }
       return tasks;
     }
@@ -4019,6 +4037,20 @@
     const due = rm.tasks.filter(x => !x.doneDay && x.week <= week);
     const active = k <= end && done < rm.tasks.length;
     return { rm, end, week, done, total: rm.tasks.length, active, expired: k > end, next: active ? (due[0] || null) : null, doneToday, finished: done === rm.tasks.length };
+  }
+  // Bài Listening/Reading vừa chấm là việc nào của lộ trình (để tự đánh dấu xong): bài phải có câu đúng dạng. Ưu tiên việc hôm nay
+  // đúng Part/Passage, rồi việc tới hạn khác đúng phần, sau cùng là việc hôm nay dù làm ở phần khác. Không có thì trả null.
+  function ieltsRoadmapLrTask(ielts, att, stepTaskId, today) {
+    const now = att ? ieltsRoadmapNow(ielts, today) : null;
+    if (!now || !now.active || !att.types || Number(att.t) < Number(now.rm.since || now.rm.t)) return null;
+    if (normalizeIelts(ielts).fullMocks.some(m => m.l === att.id || m.r === att.id)) return null;   // đề thi thử để đo, không phải bài luyện
+    const secs = ieltsAttemptSections(att);
+    const has = ty => Object.keys(att.types).some(n => att.types[n] === ty);
+    const list = now.rm.tasks.filter(x => !x.doneDay && x.lrType && x.week <= now.week && has(x.lrType) &&
+      (now.rm.items.find(i => i.id === x.wid) || {}).skill === att.skill);
+    const secOk = x => x.lrSec === null || x.lrSec === undefined || secs.includes(Number(x.lrSec));
+    const mine = list.find(x => x.id === stepTaskId) || null;
+    return mine && secOk(mine) ? mine : list.find(secOk) || mine;
   }
   // Bài Writing vừa nộp có đúng là việc Writing của lộ trình không (để tự đánh dấu xong): viết lại đúng bài thi thử,
   // hoặc đúng Task (và đúng dạng nếu việc có ghi dạng)
@@ -4697,6 +4729,18 @@
       steps.push(gStep);
     }
 
+    // Bước "Sửa điểm yếu": việc tới hạn đầu tiên của lộ trình đang chạy
+    const rmStep = (now, task) => {
+      const w = now.rm.items.find(x => x.id === task.wid);
+      return {
+        id: 'ielts_yeu', kind: 'ielts_yeu', group: 'ielts',
+        label: 'Sửa điểm yếu: ' + task.title,
+        detail: 'Tuần ' + task.week + '/' + now.rm.weeks + (w ? ' · ' + w.title : '') + ' · ' + task.detail,
+        target: 1, progress: 0, xp: 40, href: '#/ielts/lo-trinh?viec=' + encodeURIComponent(task.id), unit: 'việc',
+        minutes: task.minutes, rmId: now.rm.id, taskId: task.id,
+      };
+    };
+
     // 4a. Hai tuần khởi động: mỗi ngày một phần bài đầu vào (Writing Task 2 → Speaking → Listening → Reading), kể cả khi đang tập trung ôn phỏng vấn.
     if (ieWarm && enabled.ielts !== false) {
       const dg = ieltsDiagnostic(state.ielts);
@@ -4717,6 +4761,9 @@
           href: '#/ielts/speaking/tiep-theo', suggestedKind: 'part' + sPart, unit: 'phần', minutes: 15,
         });
       }
+      // 20/12: lộ trình người học đã bấm áp dụng thì chạy ngay, không đợi 01/01 và không gác theo đợt phỏng vấn (mỗi ngày một việc 15–20 phút)
+      const rmWarm = ieltsRoadmapNow(state.ielts, k);
+      if (rmWarm && rmWarm.next) steps.push(rmStep(rmWarm, rmWarm.next));
     }
 
     // 4. IELTS: Listening/Reading bằng sách theo hạn mức tuần (ieltsLRDose), tới ngày thi IELTS (track 'ielts').
@@ -4775,16 +4822,7 @@
         dStep.detail = planStepDetail(dStep, k, c);
         steps.push(dStep);
       }
-      if (rmTask) {
-        const w = rmNow.rm.items.find(x => x.id === rmTask.wid);
-        steps.push({
-          id: 'ielts_yeu', kind: 'ielts_yeu', group: 'ielts',
-          label: 'Sửa điểm yếu: ' + rmTask.title,
-          detail: 'Tuần ' + rmTask.week + '/' + rmNow.rm.weeks + (w ? ' · ' + w.title : '') + ' · ' + rmTask.detail,
-          target: 1, progress: 0, xp: 40, href: '#/ielts/lo-trinh?viec=' + encodeURIComponent(rmTask.id), unit: 'việc',
-          minutes: rmTask.minutes, rmId: rmNow.rm.id, taskId: rmTask.id,
-        });
-      }
+      if (rmTask) steps.push(rmStep(rmNow, rmTask));
     }
 
     // 5 & 6. IELTS Writing và Speaking mỗi ngày (track 'ielts', tới ngày thi): Writing 1 bài, Speaking 1 phần
@@ -12010,13 +12048,13 @@
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
-    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsTypePlaces, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, ieltsRoadmapApply, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
+    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, ieltsRoadmapApply, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
     ieltsKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
-    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
+    ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,

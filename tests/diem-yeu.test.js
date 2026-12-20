@@ -151,9 +151,9 @@ t('Lộ trình 4 tuần: mỗi tuần 6 việc chia đều, xoay vòng giữa c�
   const w2 = d.tasks.filter(x => x.week === 2);
   assert.strictEqual(w2[0].href, '#/ielts/writing/lam?task=2&type=opinion&nguon=sach&de=tiep');
   assert.ok(w2.every(x => x.minutes <= 50));
-  // Reading tuần 2: gợi ý chỗ có dạng này trong đề đã chấm (trừ đề thi thử)
+  // Reading tuần 2: mở phần chưa làm có dạng này; dạng chỉ nằm ở một Passage trong đề thi thử nên không chỉ định Passage
   const rw2 = w2.find(x => x.wid === 'reading:headings');
-  assert.ok(rw2.detail.includes('Cambridge 12 Test 1 Reading · Passage 2 (câu 14–19)'), rw2.detail);
+  assert.deepStrictEqual([rw2.title, rw2.href, rw2.lrType, rw2.lrSec], ['Làm 1 Passage có câu Matching headings', '#/ielts/lam/reading?dang=headings', 'headings', null]);
   const w3 = d.tasks.filter(x => x.week === 3);
   assert.ok(w3.find(x => x.wid === 'reading:headings').title.includes('bấm 20 phút'));
   assert.ok(w3.some(x => x.title === 'Ôn câu sai mới phát sinh'));
@@ -261,6 +261,82 @@ t('Kế hoạch ngày: bước "Sửa điểm yếu" thay kỹ năng tập trung
   assert.ok(plan3.some(s => s.id === 'ielts_w'));
   // Chưa thi thử: không có bước Sửa điểm yếu
   assert.ok(!C.dailyPlan('2027-02-11', { state: {}, settings }).some(s => s.id === 'ielts_yeu'));
+});
+
+// Lần thi thử mới làm riêng Listening (giống bài thật 19/12/2026): điền từ sai 12/26, dồn ở Part 2 và Part 4; trắc nghiệm sai 2/8 ở Part 3
+function scenarioL() {
+  const s = C.ieltsFMStart(C.normalizeIelts({}), '2026-12-18', at('2026-12-18', 20));
+  const l = rec(s.ielts, 'listening', 'Cambridge 15 Test 1 Listening', '2026-12-19', 21, [4, 15, 16, 17, 18, 20, 28, 30, 31, 33, 34, 35, 38, 39],
+    [[1, 10, 'form'], [11, 14, 'mcq'], [15, 20, 'form'], [21, 26, 'matching'], [27, 30, 'mcq'], [31, 40, 'form']]);
+  const st = C.ieltsFMAttach(l.st, s.fm.id, 'l', l.id);
+  return { st, fm: st.fullMocks[0], lId: l.id };
+}
+
+t('20/12: lộ trình Listening luyện đúng Part sai nhiều nhất, xoay vòng, mở phần chưa làm trong kho', () => {
+  const { st, fm, lId } = scenarioL();
+  const att = st.attempts.find(x => x.id === lId);
+  assert.deepStrictEqual(C.ieltsTypeWeakSecs(att, 'form'), [1, 3], 'Part 2 sai 5/6, Part 4 sai 6/10; Part 1 sai 1/10 dưới mức chung');
+  assert.deepStrictEqual(C.ieltsTypeWeakSecs(att, 'mcq'), [2]);
+  assert.deepStrictEqual(C.ieltsTypeWeakSecs(att, 'matching'), [], 'dạng không sai câu nào');
+  assert.deepStrictEqual(C.ieltsTypeWeakSecs(null, 'form'), []);
+  const d = C.ieltsRoadmapDraft(st, fm, {}, null, null, '2026-12-20');
+  assert.deepStrictEqual(d.items.map(x => x.id), ['listening:form', 'listening:mcq']);
+  assert.deepStrictEqual([1, 2, 3, 4].map(n => d.tasks.filter(x => x.week === n).length), [6, 6, 6, 2]);
+  const form = d.tasks.filter(x => x.lrType === 'form');
+  assert.deepStrictEqual(form.map(x => [x.week, x.lrSec]), [[1, 1], [2, 3], [2, 1], [2, 3], [3, 1], [3, 3], [4, 3]]);
+  assert.strictEqual(form[0].href, '#/ielts/lam/listening?dang=form&phan=1');
+  assert.ok(form[0].title.startsWith('Làm 1 đề Part 2 có câu '), form[0].title);
+  assert.ok(form[0].detail.includes('nhiều nhất ở Part 2, Part 4.'), form[0].detail);
+  assert.ok(form[0].detail.includes('transcript') && !form[4].detail.includes('transcript'), 'chỉ bài chưa bấm giờ mới nhắc mở transcript');
+  assert.ok(d.tasks.filter(x => x.lrType === 'mcq').every(x => x.lrSec === 2));
+});
+
+t('20/12: hai tuần khởi động vẫn có bước "Sửa điểm yếu" ngay khi áp dụng, kể cả trong đợt phỏng vấn; bài đầu vào giữ nguyên', () => {
+  const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const { st, fm } = scenarioL();
+  assert.ok(!C.dailyPlan('2026-12-20', { state: { ielts: st }, settings }).some(x => x.id === 'ielts_yeu'), 'chưa áp dụng thì chưa có');
+  let ie = C.ieltsRoadmapApply(st, C.ieltsRoadmapDraft(st, fm, {}, null, null, '2026-12-20'), '2026-12-20', at('2026-12-20', 8));
+  const focusPlan = { focus: { start: '2026-12-17', end: '2026-12-21', pause: ['ielts', 'grammar'] }, days: [] };
+  assert.ok(C.planFocus(focusPlan, '2026-12-20').pause.includes('ielts'), 'dữ liệu thử đúng là đang gác IELTS');
+  [{}, { motorolaPlan: focusPlan }].forEach(x => {
+    const p = C.dailyPlan('2026-12-20', Object.assign({ state: { ielts: ie }, settings }, x));
+    const yeu = p.filter(q => q.id === 'ielts_yeu');
+    assert.strictEqual(yeu.length, 1, p.map(q => q.id).join());
+    assert.ok(yeu[0].detail.startsWith('Tuần 1/4 · Listening'), yeu[0].detail);
+    assert.ok(p.some(q => q.id === 'ielts_diag'), 'bài đầu vào vẫn còn');
+    assert.ok(!p.some(q => q.id === 'ielts'), 'hai tuần khởi động chưa có phần sách theo tuần');
+  });
+  // Tắt track IELTS thì thôi; qua 01/01 mỗi ngày vẫn chỉ có một bước
+  assert.ok(!C.dailyPlan('2026-12-20', { state: { ielts: ie }, settings: { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { ielts: false }) } }).some(x => x.id === 'ielts_yeu'));
+  assert.strictEqual(C.dailyPlan('2027-01-02', { state: { ielts: ie }, settings }).filter(x => x.id === 'ielts_yeu').length, 1);
+});
+
+t('20/12: chấm xong một Part đúng dạng thì biết đó là việc nào của lộ trình', () => {
+  const { st, fm, lId } = scenarioL();
+  const d = C.ieltsRoadmapDraft(st, fm, {}, null, null, '2026-12-20');
+  let ie = C.ieltsRoadmapApply(st, d, '2026-12-20', at('2026-12-20', 8));
+  const k = '2026-12-21';
+  const part = (sec, ty, h) => {
+    const [, a, b] = C.IELTS_SKILLS.listening.sections[sec];
+    const ans = {}, key = {}, types = {};
+    for (let n = a; n <= b; n++) { ans[n] = 'a'; key[n] = 'a'; types[n] = ty; }
+    return C.ieltsRecordAttempt(ie, { skill: 'listening', name: 'Cambridge 10 Test 1 Listening', section: sec, answers: ans, key, types, t: at(k, h), day: k }).attempt;
+  };
+  const w1 = ty => d.tasks.find(x => x.week === 1 && x.lrType === ty);
+  assert.strictEqual(C.ieltsRoadmapLrTask(ie, part(1, 'form', 9), '', k).id, w1('form').id, 'đúng dạng, đúng Part');
+  assert.strictEqual(C.ieltsRoadmapLrTask(ie, part(2, 'mcq', 9), d.tasks[0].id, k).id, w1('mcq').id);
+  assert.strictEqual(C.ieltsRoadmapLrTask(ie, part(0, 'form', 9), '', k), null, 'đúng dạng nhưng khác Part, không phải việc hôm nay');
+  assert.strictEqual(C.ieltsRoadmapLrTask(ie, part(0, 'form', 9), w1('form').id, k).id, w1('form').id, 'việc hôm nay: làm Part khác cùng dạng vẫn tính');
+  assert.strictEqual(C.ieltsRoadmapLrTask(ie, part(1, 'matching', 9), w1('form').id, k), null);
+  assert.strictEqual(C.ieltsRoadmapLrTask(ie, st.attempts.find(x => x.id === lId), '', k), null, 'bài thi thử trước lúc áp dụng không tính');
+  // Đề Listening của lần thi thử sau không tính là bài luyện
+  const s2 = C.ieltsFMStart(ie, '2026-12-28', at('2026-12-28', 8));
+  const l2 = rec(s2.ielts, 'listening', 'Cambridge 16 Test 1 Listening', '2026-12-28', 9, [1], [[1, 40, 'form']]);
+  const a2 = l2.st.attempts.find(x => x.id === l2.id);
+  assert.ok(C.ieltsRoadmapLrTask(l2.st, a2, '', '2026-12-28'), 'làm ngoài buổi thi thì tính');
+  assert.strictEqual(C.ieltsRoadmapLrTask(C.ieltsFMAttach(l2.st, s2.fm.id, 'l', l2.id), a2, '', '2026-12-28'), null);
+  ie = C.ieltsRoadmapToggle(ie, ie.roadmaps[0].id, w1('form').id, k);
+  assert.strictEqual(C.ieltsRoadmapLrTask(ie, part(1, 'form', 10), '', k), null, 'việc tuần sau chưa tới hạn');
 });
 
 t('Nộp đúng bài Writing của việc lộ trình thì tính là xong: viết lại đúng bài thi thử, hoặc đúng Task và dạng', () => {

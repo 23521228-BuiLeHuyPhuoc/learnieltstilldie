@@ -462,6 +462,14 @@ t('ieltsTypeQueue: Part/Passage của kho luyện có dạng câu đã đọc, p
   r = C.ieltsTypeQueue(st, 'reading', 'tfng', cache);
   assert.deepStrictEqual(r.items.map(x => [x.section, x.done]), [[2, false], [0, true]], 'phần đã làm xuống cuối');
   assert.strictEqual(C.ieltsTypeQueue(st, 'reading', 'mcq', cache).items.length, 0);
+  // ieltsTypePick: phần chưa làm đúng Passage trước, hết thì phần chưa làm khác, hết nữa thì phần đã làm
+  assert.strictEqual(C.ieltsTypePick(st, 'reading', 'tfng', 0, cache).section, 2, 'Passage 1 đã làm nên lấy Passage 3');
+  assert.strictEqual(C.ieltsTypePick(st, 'reading', 'tfng', null, cache).section, 2);
+  assert.strictEqual(C.ieltsTypePick(lib0(), 'reading', 'tfng', 2, cache).section, 2);
+  assert.strictEqual(C.ieltsTypePick(lib0(), 'reading', 'tfng', null, cache).section, 0);
+  assert.strictEqual(C.ieltsTypePick(st, 'reading', 'mcq', 1, cache), null);
+  const st2 = C.ieltsRecordAttempt(st, { skill: 'reading', name: 'Cambridge 10 Test 1', section: 2, answers: { 27: 'x' }, key: { 27: 'TRUE' } }).ielts;
+  assert.strictEqual(C.ieltsTypePick(st2, 'reading', 'tfng', 2, cache).done, true);
   assert.deepStrictEqual(C.ieltsTypesPages({ secPages: [253, 0, 256] }, 'reading'), { page: 253, pageTo: 261 });
   assert.deepStrictEqual(C.ieltsTypesPages({ page: 155 }, 'listening'), { page: 155, pageTo: 161 });
   assert.deepStrictEqual(C.ieltsTypesPages({}, 'reading'), { page: 0, pageTo: 0 });
