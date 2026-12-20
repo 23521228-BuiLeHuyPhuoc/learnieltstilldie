@@ -102,17 +102,21 @@ t('Bài nghe: lưu, chuẩn hóa, ghi lượt, hộp ôn chỉ nhận câu chưa
   assert.strictEqual(C.planReviewCounts({ state: { ielts: ie }, settings: { enabledTracks: C.DEFAULT_ENABLED_TRACKS } }, '2027-01-05').ielts, 2);
 });
 
-t('Kế hoạch ngày từ 01/01/2027 có bước Nghe chép hoặc nhại theo 10 câu', () => {
+t('Kế hoạch ngày có bước Nghe chép hoặc nhại theo 30 câu (khổ luyện 20/12)', () => {
   const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
   const st = C.dailyPlan('2027-01-04', { state: {}, settings }).find(s => s.id === 'ielts_nghe');
   assert.ok(st);
-  assert.strictEqual(st.target, 10);
-  assert.strictEqual(st.minutes, 15);
+  assert.strictEqual(st.target, 30);
+  assert.strictEqual(st.minutes, 45);
+  assert.strictEqual(C.IELTS_NGHE_BATCH, 10, 'trang nghe chép làm từng lượt 10 câu');
   assert.strictEqual(st.href, '#/ielts/nghe-chep');
   assert.ok(st.detail.includes('Chưa có bài nghe'), st.detail);
   const ie = C.ieltsNgheSaveClip(null, { id: 'c1', rel: 'a.mp3', name: 'A', segs: [{ id: 'a', s: 0, e: 2, text: 'Hi.' }] });
   assert.ok(C.dailyPlan('2027-01-04', { state: { ielts: ie }, settings }).find(s => s.id === 'ielts_nghe').detail.includes('1 bài nghe đã chia 1 câu'));
-  assert.ok(!C.dailyPlan('2026-12-20', { state: {}, settings }).some(s => s.id === 'ielts_nghe'), 'hai tuần khởi động chưa có');
+  // Hai tuần khởi động cũng có (khổ luyện), trừ ngày đợt phỏng vấn gác IELTS
+  assert.ok(C.dailyPlan('2026-12-23', { state: {}, settings }).some(s => s.id === 'ielts_nghe'), 'hai tuần khởi động có nghe chép');
+  const focusPlan = { focus: { start: '2026-12-17', end: '2026-12-21', pause: ['ielts'] }, days: [] };
+  assert.ok(!C.dailyPlan('2026-12-20', { state: {}, settings, motorolaPlan: focusPlan }).some(s => s.id === 'ielts_nghe'), 'ngày gác IELTS thì không có');
 });
 
 t('Phát âm: quy tắc đuôi -s/-ed theo âm cuối', () => {

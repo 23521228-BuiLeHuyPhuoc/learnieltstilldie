@@ -1237,7 +1237,7 @@
       reviewSection: reviewSectionHtml, wsHistory: sk => ieHistoryHtml(sk), sourcesHtml: ieSourcesHtml, wPromptHtml: d => ieltsWPromptHtml(d),
       fetchTts: url => kokoroFetch(url), speakBrowser: (text, o) => speakBrowser(text, o || {}, speakGen),
       canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
-      beforeFlush: f => onBeforeFlush(f), gain, progress,
+      beforeFlush: f => onBeforeFlush(f), gain, progress, settings: () => SET || {},
       extraReview: () => {
         const k = today();
         const sp = C.dueSplit(V, k);
@@ -2663,7 +2663,7 @@
       if (!list.length) { toast('Bài này chưa có câu nào có chữ: vào "Sửa câu" để Whisper chép', 'bad'); location.replace('#/ielts/nghe-chep/sua/' + encodeURIComponent(c.id)); return; }
       let start = list.findIndex(x => x.i >= from);
       if (start < 0) start = 0;   // hết bài thì quay lại từ đầu
-      items = list.slice(start, start + C.IELTS_NGHE_DAILY).map(x => ({ clipId: c.id, segId: x.s.id, mode }));
+      items = list.slice(start, start + C.IELTS_NGHE_BATCH).map(x => ({ clipId: c.id, segId: x.s.id, mode }));
       title = (mode === 'sh' ? 'Nhại theo · ' : 'Nghe chép · ') + c.name;
     }
     ngheSession({ kind, items, title });
@@ -2813,7 +2813,7 @@
       view.innerHTML = page(`${head('Xong ' + results.length + ' câu', '', 'IELTS Listening')}
         <div class="card card-pad">${d.length ? `<p>Nghe chép: đúng trung bình <b>${avg(d)}%</b>, ${d.filter(x => x.score >= 0.999).length}/${d.length} câu đúng hết.</p>` : ''}${sh.length ? `<p>Nhại theo: máy nghe ra trung bình <b>${avg(sh)}%</b> số từ.</p>` : ''}
           <p class="small muted">Câu chưa tốt đã vào hộp ôn, tới hạn web hỏi lại đúng câu đó.</p>
-          <div class="row"><button class="btn primary" data-act="again">${I('play')}${o.kind === 'on' ? 'Ôn tiếp' : 'Thêm ' + C.IELTS_NGHE_DAILY + ' câu'}</button><a class="btn ghost" href="#/ielts/nghe-chep">${I('chevron-left')}Về Nghe chép</a></div></div>`);
+          <div class="row"><button class="btn primary" data-act="again">${I('play')}${o.kind === 'on' ? 'Ôn tiếp' : 'Thêm ' + C.IELTS_NGHE_BATCH + ' câu'}</button><a class="btn ghost" href="#/ielts/nghe-chep">${I('chevron-left')}Về Nghe chép</a></div></div>`);
       view.onclick = e => { if (e.target.closest('[data-act="again"]')) { if (location.hash === again) route(); else location.hash = again; } };
       document.onkeydown = null;
     }
@@ -8739,7 +8739,7 @@
       <div class="card pg-table-card"><table class="pg-table pg-week">
         <thead><tr><th>Tuần</th>${dn.map(x => `<th>${x}</th>`).join('')}<th>Phút</th><th>Ngày đủ sàn</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
-      <p class="small muted">Phút tính theo các bước của kế hoạch IELTS đã làm (làm một phần thì tính một phần). Đích ${C.IELTS_WEEK_MIN.target} phút/tuần (120 phút ngày thường, 180 cuối tuần), tối thiểu ${C.IELTS_WEEK_MIN.min}. Phần sàn: ôn từ, từ mới, viết câu, nói, nghe chép. ${reps[0].counted ? '' : 'Báo cáo chỉ tính từ tuần kế hoạch nghiêm đầu tiên (04/01/2027).'}</p>`;
+      <p class="small muted">Phút tính theo các bước của kế hoạch IELTS đã làm (làm một phần thì tính một phần). Đích ${C.IELTS_WEEK_MIN.target} phút/tuần (180 phút ngày thường, 240 cuối tuần), tối thiểu ${C.IELTS_WEEK_MIN.min}. Phần sàn: ôn từ, từ mới, viết câu, nói, nghe chép. ${reps[0].counted ? '' : 'Báo cáo chỉ tính từ tuần kế hoạch nghiêm đầu tiên (04/01/2027).'}</p>`;
   }
 
   function viewProgress() {

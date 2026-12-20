@@ -2518,7 +2518,11 @@
   // Một bài nghe = một file audio người học tự có (sách Cambridge, VOA, TED… trong thư mục IELTS), chia thành từng câu có mốc
   // thời gian (giây). Bản chữ do Whisper chép hoặc người học gõ; chỉ lưu trong data/user, không đưa vào repo.
   const IELTS_NGHE_MODES = { d: 'Nghe chép', sh: 'Nhại theo' };
-  const IELTS_NGHE_DAILY = 10;   // phần sàn mỗi ngày: 10 câu
+  // Khổ luyện (20/12/2026, người học thấy Nghe khoảng 3 giờ/tuần là quá ít): mỗi ngày 30 câu, khoảng 45 phút,
+  // làm theo từng lượt IELTS_NGHE_BATCH câu. Trước đó 10 câu/ngày.
+  const IELTS_NGHE_DAILY = 30;
+  const IELTS_NGHE_BATCH = 10;
+  const IELTS_NGHE_MIN_PER = 1.5;   // phút cho một câu: nghe, chép hoặc nhại, xem chỗ sai
   function ieltsNgheNormClip(c) {
     if (!c || typeof c !== 'object' || !c.id || !c.rel) return null;
     const segs = (Array.isArray(c.segs) ? c.segs : [])
@@ -3602,8 +3606,9 @@
     return { band: b, lo: Math.min(9, b + 0.5), hi: Math.min(9, b + 1), n };
   }
   // Báo cáo một tuần (thứ Hai → Chủ nhật): phút đã làm theo kế hoạch khu IELTS, số ngày đủ phần sàn.
-  // Đích 960 phút/tuần (120 × 5 + 180 × 2), tối thiểu 630 (90 phút/ngày). Chỉ tính từ tuần kế hoạch nghiêm đầu tiên.
-  const IELTS_WEEK_MIN = { target: 960, min: 630 };
+  // Đích 1.380 phút/tuần (180 × 5 + 240 × 2, khổ luyện 20/12; trước đó 960), tối thiểu 630 (90 phút/ngày, dưới mức này hai tuần
+  // liền thì gợi ý dời mốc). Chỉ tính từ tuần kế hoạch nghiêm đầu tiên.
+  const IELTS_WEEK_MIN = { target: 1380, min: 630 };
   const IELTS_FLOOR_IDS = ['review', 'new', 'ielts_sent', 'ielts_s', 'ielts_nghe'];
   function ieltsWeekReport(state, weekStart, today) {
     const k = toDayKey(today === undefined ? dayKey() : today);
@@ -4179,7 +4184,9 @@
   // planV 4: số từ mới vừa sức theo thời gian dành cho từ vựng và tỉ lệ nhớ đúng; từ "đã biết" kiểm lại tối đa 30/ngày.
   // planV 5: giai đoạn tập trung ôn phỏng vấn (planFocus) từ kế hoạch phỏng vấn 15 ngày 3/12–17/12.
   // planV 7 (19/12/2026): đợt tập trung có bước ôn từ IT riêng (vocab_it), từ IELTS mới học lại khi kế hoạch chỉ dừng 'new-it'; ngày đã lưu tự tính lại, giữ tiến độ.
-  const PLAN_V = 7;
+  // planV 8 (20/12/2026, khổ luyện): Nghe chép/nhại 30 câu mỗi ngày, có cả trong hai tuần khởi động (trừ ngày đợt phỏng vấn gác IELTS);
+  // thêm bước Vá lỗi (1–2 vòng) mỗi ngày có kiểu lỗi đang lặp, tới hạn kiểm lại hay tái phát.
+  const PLAN_V = 8;
   const ON_TAP_CAP = 6;
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
@@ -4749,6 +4756,31 @@
       };
     };
 
+    // Phần sàn Nghe (Đợt 4b, khổ luyện 20/12): nghe chép hoặc nhại theo trên audio thật
+    const ngheStep = () => {
+      const s = {
+        id: 'ielts_nghe', kind: 'ielts_nghe', group: 'ielts',
+        label: 'Nghe chép hoặc nhại theo: ' + IELTS_NGHE_DAILY + ' câu',
+        detail: '', target: IELTS_NGHE_DAILY, progress: 0, xp: 50,
+        href: '#/ielts/nghe-chep', unit: 'câu', minutes: Math.round(IELTS_NGHE_DAILY * IELTS_NGHE_MIN_PER),
+      };
+      s.detail = planStepDetail(s, k, c);
+      return s;
+    };
+    // Vá lỗi hay lặp (20/12): kiểu lỗi đang lặp, tới hạn kiểm lại hay tái phát thì mỗi ngày 1–2 vòng 5 câu mới
+    const vaStep = () => {
+      const todo = ieltsFixTodo(state.ielts, k);
+      if (!todo.length) return null;
+      const n = Math.min(2, todo.length), f = todo[0];
+      const why = { 'tai-phat': 'tái phát ở bài thật', 'den-han': 'tới hạn kiểm lại', lap: 'đang lặp', 'dang-va': 'vòng trước chưa đạt' }[f.status] || '';
+      return {
+        id: 'ielts_va', kind: 'ielts_va', group: 'ielts',
+        label: 'Vá lỗi: ' + f.label + (n > 1 ? ' và 1 kiểu nữa' : ''),
+        detail: (why ? f.label + ' ' + why + '. ' : '') + 'Mỗi vòng 5 câu chưa gặp, đúng 4/5 là đạt' + (todo.length > n ? ' · còn ' + (todo.length - n) + ' kiểu lỗi khác trong Vá lỗi' : ''),
+        target: n, progress: 0, xp: 20 * n, href: '#/ielts/va-loi/' + encodeURIComponent(f.id), unit: 'vòng', minutes: 10 * n,
+      };
+    };
+
     // 4a. Hai tuần khởi động: mỗi ngày một phần bài đầu vào (Writing Task 2 → Speaking → Listening → Reading), kể cả khi đang tập trung ôn phỏng vấn.
     if (ieWarm && enabled.ielts !== false) {
       const dg = ieltsDiagnostic(state.ielts);
@@ -4772,6 +4804,10 @@
       // 20/12: lộ trình người học đã bấm áp dụng thì chạy ngay, không đợi 01/01 và không gác theo đợt phỏng vấn (mỗi ngày một việc 15–20 phút)
       const rmWarm = ieltsRoadmapNow(state.ielts, k);
       if (rmWarm && rmWarm.next) steps.push(rmStep(rmWarm, rmWarm.next));
+      // Khổ luyện 20/12: Nghe chép từ hai tuần khởi động luôn, trừ ngày đợt phỏng vấn gác IELTS; Vá lỗi chạy như lộ trình (không gác)
+      if (!paused('ielts')) steps.push(ngheStep());
+      const va = vaStep();
+      if (va) steps.push(va);
     }
 
     // 4. IELTS: Listening/Reading bằng sách theo hạn mức tuần (ieltsLRDose), tới ngày thi IELTS (track 'ielts').
@@ -4877,15 +4913,9 @@
       };
       sStep.detail = planStepDetail(sStep, k, c) + (sFocus && !mockDay ? ' · ' + focusNote : '');
       if (!fmToday) steps.push(sStep);
-      // Phần sàn (Đợt 4b): nghe chép hoặc nhại theo 10 câu trên audio thật
-      const nStep = {
-        id: 'ielts_nghe', kind: 'ielts_nghe', group: 'ielts',
-        label: 'Nghe chép hoặc nhại theo: ' + IELTS_NGHE_DAILY + ' câu',
-        detail: '', target: IELTS_NGHE_DAILY, progress: 0, xp: 35,
-        href: '#/ielts/nghe-chep', unit: 'câu', minutes: 15,
-      };
-      nStep.detail = planStepDetail(nStep, k, c);
-      steps.push(nStep);
+      steps.push(ngheStep());
+      const va = vaStep();
+      if (va) steps.push(va);
     }
 
     // 5b. Ôn tập: câu/bài MỚI cùng kiến thức cho các mục cũ đến hạn hoặc còn yếu (Phỏng vấn, DSA, Kotlin, IELTS).
@@ -5335,8 +5365,24 @@
   }
 
   // ----- Trang kỹ năng: tỉ lệ đúng theo dạng, mức tuần, trạng thái module -----
-  const IELTS_WEEK_TARGET = { listening: 3, reading: 3, writing: 2, speaking: 3 };
-  const IELTS_WEEK_UNIT = { listening: 'Part', reading: 'bài đọc', writing: 'bài viết', speaking: 'phần nói' };
+  // Dòng "Tuần này" ở trang kỹ năng: đếm đúng các việc kế hoạch ngày giao cho kỹ năng đó. Part/Passage sách có hạn mức tuần
+  // (ieltsLRDose) từ 01/01/2027; việc hằng ngày ghi mức mỗi ngày. [{ label, done, target|null, per|'' }]
+  function ieltsWeekLine(ielts, settings, skill, today) {
+    const st = normalizeIelts(ielts);
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const mon = weekKey(k);
+    const inW = x => x && isDay(x.day) && x.day >= mon && x.day <= k;
+    const main = k > IELTS_WARMUP.end;
+    if (skill === 'listening' || skill === 'reading') {
+      const q = main ? ((ieltsLRDose(st, settings || {}, k).skills[skill] || {}).quota || 0) : 0;
+      const out = [{ label: skill === 'listening' ? 'Part đề' : 'Passage đề', done: ieltsWeekDone(st, skill, k), target: q || null, per: '' }];
+      if (skill === 'listening') out.push({ label: 'câu nghe chép, nhại theo', done: st.ngheLog.filter(inW).length, target: null, per: IELTS_NGHE_DAILY + ' câu/ngày' });
+      else out.push({ label: 'bài luyện đọc', done: st.rRuns.filter(inW).length, target: null, per: main ? '1 bài vào ngày không làm Passage' : '' });
+      return out;
+    }
+    if (skill === 'writing') return [{ label: 'bài viết', done: st.writing.filter(inW).length, target: null, per: main ? '1 bài/ngày' : '' }];
+    return [{ label: 'phần nói', done: st.speaking.filter(inW).length, target: null, per: main ? 'Part 1 + Part 2 mỗi ngày' : '' }];
+  }
   const IELTS_MODULE_PASS = { rate: 0.88, n: 20 };
   function ieltsTypeRows(ielts, skill) {
     const st = normalizeIelts(ielts);
@@ -12658,7 +12704,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats, ieltsChartOk,
+    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, IELTS_NGHE_BATCH, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats, ieltsChartOk,
     IELTS_R_TFNG_LABEL, ieltsRSplit, ieltsRFindSents, ieltsRFromAI, ieltsRSents, ieltsRWpm, ieltsRHuntCheck, ieltsRQuality, ieltsRSaveSet, ieltsRRecordRun, ieltsRReviewList, ieltsRReviewRecord, ieltsRBoxes, ieltsRStats,
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
@@ -12685,7 +12731,7 @@
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks,
     IELTS_FIX, IELTS_FIX_IDS, IELTS_FIX_ROUND, IELTS_FIX_PASS, IELTS_FIX_WAIT, IELTS_FIX_TODO, ieltsFixDef, ieltsLev, ieltsDiagnose, ieltsOwnQs, ieltsOwnGrade, ieltsOwnRecord, ieltsOwnFind, ieltsOwnRedo, ieltsOwnReviewList, ieltsOwnBoxes, ieltsOwnEvidence, validateOwnTest, validateFixItem, validateFixBank,
-    ieltsFixPieces, ieltsFixBoard, ieltsFixTodo, ieltsFixPick, ieltsFixRecord, ieltsFixAnswerOk, IELTS_WEEK_TARGET, IELTS_WEEK_UNIT, IELTS_MODULE_PASS, ieltsTypeRows, ieltsWeekDone, ieltsModuleState, ieltsWSModuleState, ieltsBankRows, ieltsBankFilter, ieltsBankPick, ieltsOwnPending, ieltsRunName, IELTS_SKILL_SLUG, IELTS_SLUG_SKILL, IELTS_SKILL_TEN, ieltsGuideStarted, ieltsSkillNext, ieltsTodayFix, ieltsWSCompare, ieltsSayAdd, validateOwnWS, validateCourse,
+    ieltsFixPieces, ieltsFixBoard, ieltsFixTodo, ieltsFixPick, ieltsFixRecord, ieltsFixAnswerOk, ieltsWeekLine, IELTS_MODULE_PASS, ieltsTypeRows, ieltsWeekDone, ieltsModuleState, ieltsWSModuleState, ieltsBankRows, ieltsBankFilter, ieltsBankPick, ieltsOwnPending, ieltsRunName, IELTS_SKILL_SLUG, IELTS_SLUG_SKILL, IELTS_SKILL_TEN, ieltsGuideStarted, ieltsSkillNext, ieltsTodayFix, ieltsWSCompare, ieltsSayAdd, validateOwnWS, validateCourse,
     contentValuesEqual, contentDiffFields,
     FOCUS_MIN_CREDIT, FOCUS_DEFAULT_MIN, BREAK_DEFAULT_MIN, focusIsPaused, focusElapsedMs, focusElapsedMin, focusLeft, focusPause, focusResume, focusAddMinutes, breakLeft,
     thesisIsDoneStatus, thesisMinutesByStep, thesisVscodeUrl, thesisNormalizeSummary,

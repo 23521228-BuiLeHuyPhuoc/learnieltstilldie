@@ -9935,3 +9935,6 @@ button.cvd-dot {
 .ie-unit-acts { gap: 8px; flex-wrap: wrap; align-items: center; }
 .ie-unit-list { max-height: 340px; overflow: auto; border-top: 1px solid var(--border); }
 .ie-unit-list .is-current { background: var(--surface-2); }
+
+/* Đường dẫn thư mục dài trong đoạn văn (trang Nghe chép…) được xuống dòng, không làm tràn ngang trên điện thoại */
+p code { overflow-wrap: anywhere; }

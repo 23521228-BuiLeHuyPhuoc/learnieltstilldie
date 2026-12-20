@@ -351,4 +351,38 @@ t('bước Ôn tập trong kế hoạch ngày có đếm câu sai đề tự so�
   assert.strictEqual(after - before, 2);
 });
 
+// ---------- Khổ luyện 20/12: bước Vá lỗi trong kế hoạch ngày, dòng "Tuần này" theo kế hoạch ----------
+t('kế hoạch ngày có bước Vá lỗi khi có kiểu lỗi đang lặp, cả trong hai tuần khởi động', () => {
+  const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  const ie = pluralState();
+  ['2026-12-23', '2027-01-05'].forEach(k => {
+    const va = C.dailyPlan(k, { state: { ielts: ie }, settings }).find(s => s.id === 'ielts_va');
+    assert.ok(va, 'thiếu bước Vá lỗi ngày ' + k);
+    assert.strictEqual(va.kind, 'ielts_va');
+    assert.ok(va.href.startsWith('#/ielts/va-loi/'), va.href);
+    assert.ok(va.target >= 1 && va.target <= 2);
+    assert.strictEqual(va.minutes, 10 * va.target);
+  });
+  assert.ok(!C.dailyPlan('2027-01-05', { state: { ielts: C.normalizeIelts({}) }, settings }).some(s => s.id === 'ielts_va'), 'không có lỗi thì không có bước');
+  // Vòng vá đạt thì sang chờ kiểm lại, hôm đó hết việc vá kiểu này
+  const r = C.ieltsFixRecord(ie, 'plural', okAll(planks.slice(0, 5)), '2027-01-05', Date.parse('2027-01-05T10:00:00'));
+  const after = C.dailyPlan('2027-01-05', { state: { ielts: r.ielts }, settings }).find(s => s.id === 'ielts_va');
+  assert.ok(!after || !after.href.endsWith('/plural'), 'kiểu đã đạt vòng thì không giao lại ngay');
+});
+t('dòng Tuần này: Nghe đếm Part đề và câu nghe chép, có hạn mức Part từ 01/01', () => {
+  const ie = runWith(nghe1, {}).ielts;
+  const w = C.ieltsWeekLine(ie, {}, 'listening', '2026-12-23');
+  assert.strictEqual(w[0].done, 4);
+  assert.strictEqual(w[0].target, null, 'hai tuần khởi động chưa có hạn mức Part');
+  assert.strictEqual(w[1].per, C.IELTS_NGHE_DAILY + ' câu/ngày');
+  const logged = C.normalizeIelts(Object.assign({}, ie, { ngheLog: [{ t: 1, day: '2026-12-22', clip: 'c', seg: 's', mode: 'd' }, { t: 2, day: '2026-12-14', clip: 'c', seg: 's2', mode: 'sh' }] }));
+  assert.strictEqual(C.ieltsWeekLine(logged, {}, 'listening', '2026-12-23')[1].done, 1, 'chỉ đếm câu trong tuần');
+  assert.strictEqual(C.ieltsWeekLine(C.normalizeIelts({}), {}, 'writing', '2027-01-05')[0].per, '1 bài/ngày');
+  assert.strictEqual(C.ieltsWeekLine(C.normalizeIelts({}), {}, 'speaking', '2026-12-23')[0].per, '');
+});
+t('báo cáo tuần: đích khổ luyện 1.380 phút, mức tối thiểu vẫn 630', () => {
+  assert.strictEqual(C.IELTS_WEEK_MIN.target, 1380);
+  assert.strictEqual(C.IELTS_WEEK_MIN.min, 630);
+});
+
 console.log(process.exitCode ? 'luyen: có lỗi' : '✓ luyen: ' + pass + ' kiểm tra đạt');
