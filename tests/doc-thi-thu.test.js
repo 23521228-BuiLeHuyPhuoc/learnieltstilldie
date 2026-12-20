@@ -250,14 +250,18 @@ t('Kỹ năng tập trung của tuần chỉnh kế hoạch: Reading chậm mố
   const main = plan.find(s => s.id === 'ielts');
   assert.strictEqual(main.suggestedKind, 'reading');
   assert.ok(main.detail.includes('Tuần này tập trung Reading'), main.detail);
-  assert.ok(plan.some(s => s.id === 'ielts_doc'), 'tập trung Reading thì có luyện đọc');
+  assert.strictEqual(plan.find(s => s.id === 'ielts_doc').target, 2, 'tập trung Reading thì luyện đọc 2 bài');
   assert.strictEqual(C.ieltsMainSkill(state, settings, '2027-04-06'), 'reading');
-  // Không có band nào: ngày đề Listening có thêm 20 phút luyện đọc, ngày đề Reading thì không
+  // Khổ luyện 20/12: ngày đề Listening luyện đọc 2 bài (40 phút), ngày đề Reading 1 bài
   const onlyR = { ielts: C.normalizeIelts({ attempts: [{ id: 'x', skill: 'reading', day: '2027-01-02', t: 1, band: null, raw: 0, total: 40, wrong: [] }] }) };
   const mon = C.dailyPlan('2027-01-04', { state: onlyR, settings });
   assert.strictEqual(mon.find(s => s.id === 'ielts').suggestedKind, 'listening');
   assert.strictEqual(mon.find(s => s.id === 'ielts_doc').href, '#/ielts/doc/lam');
-  assert.ok(!C.dailyPlan('2027-01-04', { state: {}, settings }).some(s => s.id === 'ielts_doc'));
+  assert.strictEqual(mon.find(s => s.id === 'ielts_doc').target, 2);
+  assert.strictEqual(mon.find(s => s.id === 'ielts_doc').minutes, 40);
+  const rDay = C.dailyPlan('2027-01-04', { state: {}, settings });
+  assert.strictEqual(rDay.find(s => s.id === 'ielts').suggestedKind, 'reading');
+  assert.strictEqual(rDay.find(s => s.id === 'ielts_doc').target, 1);
 });
 
 t('Kỹ năng tập trung Speaking: nói Part 1, 2, 3; Writing: viết Task 2', () => {

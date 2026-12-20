@@ -132,18 +132,18 @@ t('ieltsSMockThisWeek: tuần thứ Hai tới Chủ nhật', () => {
   assert.strictEqual(C.ieltsSMockThisWeek(ie, '2027-01-11'), null);      // thứ Hai tuần sau, buổi hằng ngày không tính
 });
 
-t('Kế hoạch ngày từ 01/01/2027: Nói hằng ngày; thứ Bảy chưa thi thử thì là Giám khảo thử', () => {
+t('Kế hoạch ngày từ 01/01/2027: Nói hằng ngày Part 1–3 (khổ luyện 20/12); thứ Bảy chưa thi thử thì là Giám khảo thử', () => {
   const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
   const fri = C.dailyPlan('2027-01-08', { state: {}, settings }).find(s => s.id === 'ielts_s');
-  assert.strictEqual(fri.suggestedKind, 'daily');
-  assert.strictEqual(fri.target, 2);
-  assert.strictEqual(fri.href, '#/ielts/speaking/hang-ngay');
+  assert.strictEqual(fri.suggestedKind, 'daily3');
+  assert.strictEqual(fri.target, 3);
+  assert.strictEqual(fri.href, '#/ielts/speaking/hang-ngay?p3=1');
   assert.ok(fri.detail.includes('tối đa 3 lỗi'), fri.detail);
   const sat = C.dailyPlan('2027-01-09', { state: {}, settings }).find(s => s.id === 'ielts_s');
   assert.strictEqual(sat.suggestedKind, 'mock');
   assert.strictEqual(sat.target, 3);
   const done = C.ieltsSMockAdd(null, { id: 'm1', kind: 'mock', t: new Date(2027, 0, 6, 9).getTime(), ids: [] });
-  assert.strictEqual(C.dailyPlan('2027-01-09', { state: { ielts: done }, settings }).find(s => s.id === 'ielts_s').suggestedKind, 'daily', 'tuần này thi thử rồi thì thứ Bảy nói như thường');
+  assert.strictEqual(C.dailyPlan('2027-01-09', { state: { ielts: done }, settings }).find(s => s.id === 'ielts_s').suggestedKind, 'daily3', 'tuần này thi thử rồi thì thứ Bảy nói như thường');
 });
 
 t('grade_ielts_speaking: must_fix ≤3 phải nằm trong lời nói, upgrade một câu', () => {

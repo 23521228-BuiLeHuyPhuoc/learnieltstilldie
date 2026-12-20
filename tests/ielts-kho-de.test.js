@@ -550,7 +550,8 @@ t('Kế hoạch ngày dùng hạn mức tuần: một Part hoặc Passage mỗi 
   const rd = C.dailyPlan('2027-01-05', { state: { ielts: C.ieltsRecordAttempt(lib0(), { skill: 'listening', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'a' }, key: { 1: 'a' }, t: 1, day: '2027-01-04' }).ielts }, settings });
   const rs = rd.find(x => x.id === 'ielts');
   assert.deepStrictEqual([rs.suggestedKind, rs.unit, rs.minutes], ['reading', 'Passage', 30]);
-  assert.ok(!rd.some(x => x.id === 'ielts_doc'), 'ngày Reading bằng sách thì không thêm Luyện đọc');
+  assert.strictEqual(rd.find(x => x.id === 'ielts_doc').target, 1, 'khổ luyện 20/12: ngày Reading bằng sách vẫn luyện đọc 1 bài');
+  assert.strictEqual(wed.find(x => x.id === 'ielts_doc').target, 2, 'ngày không có Passage sách thì 2 bài');
 });
 
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

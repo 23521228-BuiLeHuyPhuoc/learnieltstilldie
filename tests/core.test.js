@@ -117,7 +117,8 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     settings: baseSettings,
   });
   // planV 3: Phỏng vấn và DSA là bước riêng mỗi ngày; chưa tới ngày project nên không có bước 'job'; chưa có mục cũ nên chưa có Ôn tập
-  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'ielts', 'ielts_sent', 'ielts_w', 'ielts_s', 'ielts_nghe', 'thesis', 'kotlin', 'job-iv', 'job-dsa']);
+  // Khổ luyện 20/12: luyện đọc mỗi ngày (ngày đề sách là Reading thì 1 bài)
+  assert.deepStrictEqual(plan1.map(s => s.id), ['review', 'new', 'grammar', 'ielts', 'ielts_doc', 'ielts_sent', 'ielts_w', 'ielts_s', 'ielts_nghe', 'thesis', 'kotlin', 'job-iv', 'job-dsa']);
   const byId = Object.fromEntries(plan1.map(s => [s.id, s]));
   // planV 4: ôn được dùng tới 30 phút (180 lượt), còn lại dành cho từ mới
   assert.strictEqual(byId.review.target, 134);
@@ -162,7 +163,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   // planSummary: tổng phút học không tính khóa luận
   const sum1 = C.planSummary(plan1);
-  assert.strictEqual(sum1.totalSteps, 12);   // Đợt 4b thêm bước Nghe chép hoặc nhại theo
+  assert.strictEqual(sum1.totalSteps, 13);   // Đợt 4b thêm bước Nghe chép hoặc nhại theo; khổ luyện 20/12 thêm Luyện đọc
   // Bước IELTS (16/12/2026): 1 đề, chưa có điểm Reading nên gợi ý Reading, 60 + 10 phút
   assert.strictEqual(byId.ielts.kind, 'ielts');
   assert.strictEqual(byId.ielts.href, '#/ielts/tiep-theo');
@@ -202,9 +203,9 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   const practiced = { writing: [{ id: 'w1', task: 2 }, { id: 'w2', task: 2 }], speaking: [{ id: 's1', part: 1 }] };
   const next = C.dailyPlan('2026-11-29', { state: { ielts: practiced }, settings: baseSettings });
-  assert.strictEqual(next.find(s => s.id === 'ielts_s').suggestedKind, 'daily');   // Chủ nhật: Nói hằng ngày Part 1 + Part 2
-  assert.strictEqual(next.find(s => s.id === 'ielts_s').target, 2);
-  assert.strictEqual(next.find(s => s.id === 'ielts_s').minutes, 15);
+  assert.strictEqual(next.find(s => s.id === 'ielts_s').suggestedKind, 'daily3');   // Chủ nhật: Nói hằng ngày Part 1–3 (khổ luyện 20/12)
+  assert.strictEqual(next.find(s => s.id === 'ielts_s').target, 3);
+  assert.strictEqual(next.find(s => s.id === 'ielts_s').minutes, 20);
   assert.strictEqual(next.find(s => s.id === 'ielts_w').suggestedKind, 'task1');
   assert.strictEqual(next.find(s => s.id === 'ielts_w').minutes, 30);
 

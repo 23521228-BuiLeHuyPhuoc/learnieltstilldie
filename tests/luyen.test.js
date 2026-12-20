@@ -377,12 +377,48 @@ t('dòng Tuần này: Nghe đếm Part đề và câu nghe chép, có hạn mứ
   assert.strictEqual(w[1].per, C.IELTS_NGHE_DAILY + ' câu/ngày');
   const logged = C.normalizeIelts(Object.assign({}, ie, { ngheLog: [{ t: 1, day: '2026-12-22', clip: 'c', seg: 's', mode: 'd' }, { t: 2, day: '2026-12-14', clip: 'c', seg: 's2', mode: 'sh' }] }));
   assert.strictEqual(C.ieltsWeekLine(logged, {}, 'listening', '2026-12-23')[1].done, 1, 'chỉ đếm câu trong tuần');
-  assert.strictEqual(C.ieltsWeekLine(C.normalizeIelts({}), {}, 'writing', '2027-01-05')[0].per, '1 bài/ngày');
+  assert.strictEqual(C.ieltsWeekLine(C.normalizeIelts({}), {}, 'writing', '2027-01-05')[0].per, '1 bài mới/ngày, cộng viết lại bài đã chấm');
+  assert.strictEqual(C.ieltsWeekLine(C.normalizeIelts({}), {}, 'writing', '2027-01-05')[1].per, C.IELTS_SENT_DAILY + ' câu/ngày');
   assert.strictEqual(C.ieltsWeekLine(C.normalizeIelts({}), {}, 'speaking', '2026-12-23')[0].per, '');
 });
-t('báo cáo tuần: đích khổ luyện 1.380 phút, mức tối thiểu vẫn 630', () => {
-  assert.strictEqual(C.IELTS_WEEK_MIN.target, 1380);
+t('báo cáo tuần: đích khổ luyện 2.010 phút, mức tối thiểu vẫn 630', () => {
+  assert.strictEqual(C.IELTS_WEEK_MIN.target, 2010);
   assert.strictEqual(C.IELTS_WEEK_MIN.min, 630);
+});
+
+t('làm lại theo góp ý: chỉ bài gốc đã chấm trong 7 ngày, chưa làm lại, lấy bài mới nhất', () => {
+  let ie = C.normalizeIelts({});
+  const W = (id, day, t, band, extra) => { ie = C.ieltsWSAdd(ie, 'writing', Object.assign({ id, t, day, task: 2, prompt: 'p', answer: 'a' }, extra)); if (band !== null) ie = C.ieltsWSSetResult(ie, 'writing', id, { band }, day); };
+  W('cu', '2026-12-20', 1, 6);            // quá 7 ngày so với 2027-01-05
+  W('chua-cham', '2027-01-04', 3, null);  // chưa chấm
+  W('a', '2027-01-02', 2, 6);
+  W('b', '2027-01-03', 4, 6.5);
+  assert.strictEqual(C.ieltsRedoPick(ie, 'writing', '2027-01-05').id, 'b');
+  W('b2', '2027-01-04', 5, 7, { redoOf: 'b' });   // đã viết lại b (b2 là bài làm lại nên không tính)
+  assert.strictEqual(C.ieltsRedoPick(ie, 'writing', '2027-01-05').id, 'a');
+  W('a2', '2027-01-05', 6, 6.5, { redoOf: 'a' });
+  assert.strictEqual(C.ieltsRedoPick(ie, 'writing', '2027-01-05'), null);
+  assert.strictEqual(C.ieltsRedoPick(ie, 'speaking', '2027-01-05'), null);
+});
+t('kế hoạch ngày: bước Viết lại và Nói lại theo góp ý, luyện đọc mỗi ngày kể cả khởi động', () => {
+  const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };
+  let ie = C.ieltsWSAdd(null, 'writing', { id: 'w1', t: 1, day: '2027-01-04', task: 2, prompt: 'p', answer: 'a' });
+  ie = C.ieltsWSSetResult(ie, 'writing', 'w1', { band: 6 }, '2027-01-04');
+  ie = C.ieltsWSAdd(ie, 'speaking', { id: 's1', t: 2, day: '2027-01-04', part: 2, parts: [] });
+  ie = C.ieltsWSSetResult(ie, 'speaking', 's1', { band: 6 }, '2027-01-04');
+  const plan = C.dailyPlan('2027-01-05', { state: { ielts: ie }, settings });
+  const wre = plan.find(s => s.id === 'ielts_wre'), sre = plan.find(s => s.id === 'ielts_sre');
+  assert.ok(wre && sre, 'thiếu bước làm lại');
+  assert.strictEqual(wre.href, '#/ielts/writing/lai/w1');
+  assert.strictEqual(wre.minutes, 25);
+  assert.strictEqual(sre.href, '#/ielts/speaking/lai/s1');
+  assert.strictEqual(sre.minutes, 10);
+  assert.ok(wre.label.startsWith('Viết lại') && sre.label.startsWith('Nói lại'));
+  // Hai tuần khởi động (không gác IELTS): có luyện đọc 1 bài
+  const warm = C.dailyPlan('2026-12-23', { state: {}, settings }).find(s => s.id === 'ielts_doc');
+  assert.ok(warm && warm.target === 1 && warm.minutes === 20);
+  const focusPlan = { focus: { start: '2026-12-17', end: '2026-12-21', pause: ['ielts'] }, days: [] };
+  assert.ok(!C.dailyPlan('2026-12-20', { state: {}, settings, motorolaPlan: focusPlan }).some(s => s.id === 'ielts_doc'), 'ngày gác IELTS thì không có');
 });
 
 console.log(process.exitCode ? 'luyen: có lỗi' : '✓ luyen: ' + pass + ' kiểm tra đạt');

@@ -2523,6 +2523,20 @@
   const IELTS_NGHE_DAILY = 30;
   const IELTS_NGHE_BATCH = 10;
   const IELTS_NGHE_MIN_PER = 1.5;   // phút cho một câu: nghe, chép hoặc nhại, xem chỗ sai
+  // Khổ luyện Viết (20/12): mỗi ngày 6 câu với cụm mới (2 lượt × 3 câu), trước đó 3 câu
+  const IELTS_SENT_DAILY = 6;
+  // Bài Writing/Speaking đã chấm trong 7 ngày gần nhất, là bài gốc và chưa làm lại: kế hoạch giao làm lại theo góp ý.
+  // Lấy bài mới nhất trước (góp ý còn nhớ). Trả null nếu không có.
+  const IELTS_REDO_DAYS = 7;
+  function ieltsRedoPick(ielts, skill, today) {
+    const list = ieltsWSList(ielts, skill === 'speaking' ? 'speaking' : 'writing');
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const from = addDays(k, -IELTS_REDO_DAYS);
+    const redone = new Set(list.filter(a => a.redoOf).map(a => a.redoOf));
+    const c = list.filter(a => !a.redoOf && !redone.has(a.id) && a.result && ieltsIsBand(a.result.band) && isDay(a.day) && a.day >= from && a.day <= k)
+      .sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
+    return c[0] || null;
+  }
   function ieltsNgheNormClip(c) {
     if (!c || typeof c !== 'object' || !c.id || !c.rel) return null;
     const segs = (Array.isArray(c.segs) ? c.segs : [])
@@ -3606,9 +3620,9 @@
     return { band: b, lo: Math.min(9, b + 0.5), hi: Math.min(9, b + 1), n };
   }
   // Báo cáo một tuần (thứ Hai → Chủ nhật): phút đã làm theo kế hoạch khu IELTS, số ngày đủ phần sàn.
-  // Đích 1.380 phút/tuần (180 × 5 + 240 × 2, khổ luyện 20/12; trước đó 960), tối thiểu 630 (90 phút/ngày, dưới mức này hai tuần
-  // liền thì gợi ý dời mốc). Chỉ tính từ tuần kế hoạch nghiêm đầu tiên.
-  const IELTS_WEEK_MIN = { target: 1380, min: 630 };
+  // Đích 2.010 phút/tuần (270 × 5 + 330 × 2, khổ luyện cả 4 kỹ năng 20/12; trước đó 960 rồi 1.380), tối thiểu 630 (90 phút/ngày,
+  // dưới mức này hai tuần liền thì gợi ý dời mốc). Chỉ tính từ tuần kế hoạch nghiêm đầu tiên.
+  const IELTS_WEEK_MIN = { target: 2010, min: 630 };
   const IELTS_FLOOR_IDS = ['review', 'new', 'ielts_sent', 'ielts_s', 'ielts_nghe'];
   function ieltsWeekReport(state, weekStart, today) {
     const k = toDayKey(today === undefined ? dayKey() : today);
@@ -4186,7 +4200,9 @@
   // planV 7 (19/12/2026): đợt tập trung có bước ôn từ IT riêng (vocab_it), từ IELTS mới học lại khi kế hoạch chỉ dừng 'new-it'; ngày đã lưu tự tính lại, giữ tiến độ.
   // planV 8 (20/12/2026, khổ luyện): Nghe chép/nhại 30 câu mỗi ngày, có cả trong hai tuần khởi động (trừ ngày đợt phỏng vấn gác IELTS);
   // thêm bước Vá lỗi (1–2 vòng) mỗi ngày có kiểu lỗi đang lặp, tới hạn kiểm lại hay tái phát.
-  const PLAN_V = 8;
+  // planV 9 (20/12/2026, khổ luyện Đọc/Viết/Nói): luyện đọc mỗi ngày (2 bài ngày không làm Passage sách), viết câu 6 câu,
+  // viết lại và nói lại bài đã chấm theo góp ý, nói hằng ngày đủ Part 1–3; luyện đọc có cả trong hai tuần khởi động.
+  const PLAN_V = 9;
   const ON_TAP_CAP = 6;
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
@@ -4257,7 +4273,7 @@
       const ws = ieltsWSStats(state.ielts, 'speaking');
       const bandTxt = ws.band === null ? 'chưa có band Speaking' : 'band gần nhất ' + ieltsBandText(ws.band) + ', đích ' + ieltsBandText(IELTS_TARGET.speaking);
       if (step.suggestedKind === 'daily') return 'Part 1 (4 câu) rồi Part 2 cùng chủ đề. AI nghe bản ghi, chỉ ra tối đa 3 lỗi phải sửa và 1 câu nâng cấp · ' + bandTxt;
-      if (step.suggestedKind === 'daily3') return 'Part 1, Part 2 rồi Part 3 cùng chủ đề vì tuần này tập trung Speaking. AI chỉ ra tối đa 3 lỗi phải sửa mỗi Part · ' + bandTxt;
+      if (step.suggestedKind === 'daily3') return 'Part 1, Part 2 rồi Part 3 cùng chủ đề. AI chỉ ra tối đa 3 lỗi phải sửa mỗi Part · ' + bandTxt;
       if (step.suggestedKind === 'mock') return 'Mỗi tuần một lần: Part 1, 2, 3 liền một mạch, giám khảo đọc câu hỏi, AI chấm cả buổi theo 4 tiêu chí · ' + bandTxt;
       const p = ieltsNextSpeakingPart(state.ielts);
       return 'Gợi ý: ' + IELTS_S_PARTS[p].label + ' (' + IELTS_S_PARTS[p].desc + ') · ' + bandTxt;
@@ -4767,6 +4783,31 @@
       s.detail = planStepDetail(s, k, c);
       return s;
     };
+    // Luyện đọc bài AI soạn (Đợt 5a); Đợt 6c: lộ trình đang sửa Matching headings/Summary completion/Multiple choice thì ra đúng dạng đó
+    const docStep = n => {
+      const rFocus = ieltsRFocusPlan(state.ielts, k);
+      const s = {
+        id: 'ielts_doc', kind: 'ielts_doc', group: 'ielts',
+        label: (rFocus ? 'Luyện đọc dạng ' + rFocus.label + ': đọc lướt + săn câu chứng cứ' : 'Luyện đọc: đọc lướt có bấm giờ + săn paraphrase') + (n > 1 ? ' (' + n + ' bài)' : ''),
+        detail: '', target: n, progress: 0, xp: 35 * n, href: '#/ielts/doc/lam' + (rFocus ? '?dang=' + rFocus.focus : ''), unit: 'bài', minutes: 20 * n,
+      };
+      s.detail = planStepDetail(s, k, c);
+      return s;
+    };
+    // Làm lại bài Writing/Speaking đã chấm theo góp ý (khổ luyện 20/12)
+    const redoStep = (skill, n) => {
+      const a = ieltsRedoPick(state.ielts, skill, k);
+      if (!a) return null;
+      const W = skill === 'writing';
+      const what = W ? 'bài ' + (IELTS_W_TASKS[a.task] ? IELTS_W_TASKS[a.task].label : 'Writing') : (IELTS_S_PARTS[a.part] ? IELTS_S_PARTS[a.part].label : 'phần nói');
+      return {
+        id: W ? 'ielts_wre' : 'ielts_sre', kind: W ? 'ielts_wre' : 'ielts_sre', group: 'ielts',
+        label: (W ? 'Viết lại ' : 'Nói lại ') + what + ' theo góp ý',
+        detail: 'Bài ngày ' + a.day.slice(8, 10) + '/' + a.day.slice(5, 7) + ', band ' + ieltsBandText(Number(a.result.band)) + '. Sửa đúng các lỗi AI chỉ ra rồi nộp lại, web so hai bản' + (n > 1 ? ' · tuần tập trung Speaking: ' + n + ' lượt' : ''),
+        target: n || 1, progress: 0, xp: (W ? 35 : 25) * (n || 1), href: '#/ielts/' + skill + '/lai/' + encodeURIComponent(a.id), unit: 'lượt',
+        minutes: (W ? (Number(a.task) === 1 ? 20 : 25) : 10) * (n || 1),
+      };
+    };
     // Vá lỗi hay lặp (20/12): kiểu lỗi đang lặp, tới hạn kiểm lại hay tái phát thì mỗi ngày 1–2 vòng 5 câu mới
     const vaStep = () => {
       const todo = ieltsFixTodo(state.ielts, k);
@@ -4805,7 +4846,7 @@
       const rmWarm = ieltsRoadmapNow(state.ielts, k);
       if (rmWarm && rmWarm.next) steps.push(rmStep(rmWarm, rmWarm.next));
       // Khổ luyện 20/12: Nghe chép từ hai tuần khởi động luôn, trừ ngày đợt phỏng vấn gác IELTS; Vá lỗi chạy như lộ trình (không gác)
-      if (!paused('ielts')) steps.push(ngheStep());
+      if (!paused('ielts')) { steps.push(ngheStep()); steps.push(docStep(1)); }
       const va = vaStep();
       if (va) steps.push(va);
     }
@@ -4854,18 +4895,8 @@
         ieStep.detail = planStepDetail(ieStep, k, c) + (ieFocus && ieFocus.skill === ieSkill ? ' · ' + focusNote : '');
         steps.push(ieStep);
       }
-      // Đợt 5a: ngày làm đề Listening, ngày không có phần sách, hoặc cả tuần nếu tập trung Reading: thêm 20 phút luyện đọc
-      if (k >= IELTS_SENT_EPOCH && (ieSkill !== 'reading' || (ieFocus && ieFocus.skill === 'reading'))) {
-        // Đợt 6c: lộ trình đang sửa Matching headings/Summary completion/Multiple choice thì bài luyện đọc ra đúng dạng đó
-        const rFocus = ieltsRFocusPlan(state.ielts, k);
-        const dStep = {
-          id: 'ielts_doc', kind: 'ielts_doc', group: 'ielts',
-          label: rFocus ? 'Luyện đọc dạng ' + rFocus.label + ': đọc lướt + săn câu chứng cứ' : 'Luyện đọc: đọc lướt có bấm giờ + săn paraphrase',
-          detail: '', target: 1, progress: 0, xp: 35, href: '#/ielts/doc/lam' + (rFocus ? '?dang=' + rFocus.focus : ''), unit: 'bài', minutes: 20,
-        };
-        dStep.detail = planStepDetail(dStep, k, c);
-        steps.push(dStep);
-      }
+      // Đợt 5a, khổ luyện 20/12: luyện đọc mỗi ngày; ngày không làm Passage sách (hoặc tuần tập trung Reading) thì 2 bài
+      steps.push(docStep(ieSkill !== 'reading' || (ieFocus && ieFocus.skill === 'reading') ? 2 : 1));
       if (rmTask) steps.push(rmStep(rmNow, rmTask));
     }
 
@@ -4874,9 +4905,9 @@
       // Phần sàn (Đợt 2): 3 câu với cụm mới, AI chỉ sửa lỗi buộc phải sửa
       steps.push({
         id: 'ielts_sent', kind: 'ielts_sent', group: 'ielts',
-        label: 'Viết câu với cụm mới',
-        detail: '3 câu dùng một cụm trong hộp từ hoặc chủ đề Writing của tuần. AI chỉ sửa lỗi buộc phải sửa, bạn tự sửa trước rồi mới xem đáp án.',
-        target: 3, progress: 0, xp: 25, href: '#/ielts/viet-cau', unit: 'câu', minutes: 10,
+        label: 'Viết câu với cụm mới: ' + IELTS_SENT_DAILY + ' câu',
+        detail: 'Hai lượt, mỗi lượt 3 câu dùng một cụm trong hộp từ hoặc chủ đề Writing của tuần. AI chỉ sửa lỗi buộc phải sửa, bạn tự sửa trước rồi mới xem đáp án.',
+        target: IELTS_SENT_DAILY, progress: 0, xp: 40, href: '#/ielts/viet-cau', unit: 'câu', minutes: 20,
       });
       const wFocus = !!(ieFocus && ieFocus.skill === 'writing');
       const wTask = wFocus ? 2 : ieltsNextWritingTask(state.ielts);
@@ -4889,6 +4920,8 @@
       };
       wStep.detail = planStepDetail(wStep, k, c) + (wFocus ? ' · ' + focusNote + ', nên viết Task 2' : '');
       if (!fmToday && !(rmTask && rmTask.replacesW)) steps.push(wStep);
+      const wre = fmToday ? null : redoStep('writing', 1);
+      if (wre) steps.push(wre);
       // Phần sàn (Đợt 4a): mỗi ngày Part 1 + Part 2 có ghi âm; thứ Bảy, nếu tuần này chưa thi thử, thay bằng Giám khảo thử Part 1–3
       const mockDay = parseDay(k).getDay() === 6 && !ieltsSMockThisWeek(state.ielts, k);
       const sFocus = !!(ieFocus && ieFocus.skill === 'speaking');
@@ -4898,21 +4931,19 @@
         detail: '', target: 3, progress: 0, xp: 60,
         href: '#/ielts/speaking/thi-thu/lam', suggestedKind: 'mock', unit: 'phần',
         minutes: 20,
-      } : sFocus ? {
+      } : {
+        // Khổ luyện 20/12: mỗi ngày đủ Part 1, 2 và 3 (trước đó Part 1 + 2, chỉ tuần tập trung Speaking mới có Part 3)
         id: 'ielts_s', kind: 'ielts_s', group: 'ielts',
         label: 'Nói hằng ngày: Part 1, 2 và 3 có ghi âm',
         detail: '', target: 3, progress: 0, xp: 55,
         href: '#/ielts/speaking/hang-ngay?p3=1', suggestedKind: 'daily3', unit: 'phần',
         minutes: 20,
-      } : {
-        id: 'ielts_s', kind: 'ielts_s', group: 'ielts',
-        label: 'Nói hằng ngày: Part 1 + Part 2 có ghi âm',
-        detail: '', target: 2, progress: 0, xp: 45,
-        href: '#/ielts/speaking/hang-ngay', suggestedKind: 'daily', unit: 'phần',
-        minutes: 15,
       };
       sStep.detail = planStepDetail(sStep, k, c) + (sFocus && !mockDay ? ' · ' + focusNote : '');
       if (!fmToday) steps.push(sStep);
+      // Nói lại phần đã chấm theo góp ý; tuần tập trung Speaking thì 2 lượt
+      const sre = fmToday ? null : redoStep('speaking', sFocus ? 2 : 1);
+      if (sre) steps.push(sre);
       steps.push(ngheStep());
       const va = vaStep();
       if (va) steps.push(va);
@@ -5377,11 +5408,11 @@
       const q = main ? ((ieltsLRDose(st, settings || {}, k).skills[skill] || {}).quota || 0) : 0;
       const out = [{ label: skill === 'listening' ? 'Part đề' : 'Passage đề', done: ieltsWeekDone(st, skill, k), target: q || null, per: '' }];
       if (skill === 'listening') out.push({ label: 'câu nghe chép, nhại theo', done: st.ngheLog.filter(inW).length, target: null, per: IELTS_NGHE_DAILY + ' câu/ngày' });
-      else out.push({ label: 'bài luyện đọc', done: st.rRuns.filter(inW).length, target: null, per: main ? '1 bài vào ngày không làm Passage' : '' });
+      else out.push({ label: 'bài luyện đọc', done: st.rRuns.filter(inW).length, target: null, per: main ? '2 bài ngày không làm Passage, 1 bài ngày có Passage' : '1 bài/ngày' });
       return out;
     }
-    if (skill === 'writing') return [{ label: 'bài viết', done: st.writing.filter(inW).length, target: null, per: main ? '1 bài/ngày' : '' }];
-    return [{ label: 'phần nói', done: st.speaking.filter(inW).length, target: null, per: main ? 'Part 1 + Part 2 mỗi ngày' : '' }];
+    if (skill === 'writing') return [{ label: 'bài viết', done: st.writing.filter(inW).length, target: null, per: main ? '1 bài mới/ngày, cộng viết lại bài đã chấm' : '' }, { label: 'câu với cụm mới', done: st.sentences.filter(inW).reduce((a, x) => a + x.texts.length, 0), target: null, per: main ? IELTS_SENT_DAILY + ' câu/ngày' : '' }];
+    return [{ label: 'phần nói', done: st.speaking.filter(inW).length, target: null, per: main ? 'Part 1–3 mỗi ngày, cộng nói lại phần đã chấm' : '' }];
   }
   const IELTS_MODULE_PASS = { rate: 0.88, n: 20 };
   function ieltsTypeRows(ielts, skill) {
@@ -12704,7 +12735,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, IELTS_NGHE_BATCH, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats, ieltsChartOk,
+    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, IELTS_NGHE_BATCH, IELTS_SENT_DAILY, ieltsRedoPick, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats, ieltsChartOk,
     IELTS_R_TFNG_LABEL, ieltsRSplit, ieltsRFindSents, ieltsRFromAI, ieltsRSents, ieltsRWpm, ieltsRHuntCheck, ieltsRQuality, ieltsRSaveSet, ieltsRRecordRun, ieltsRReviewList, ieltsRReviewRecord, ieltsRBoxes, ieltsRStats,
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,

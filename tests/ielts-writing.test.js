@@ -234,19 +234,19 @@ t('Sổ lỗi: gom từ Writing, Speaking, viết câu; mỗi nhóm một lần 
   assert.deepStrictEqual(ie.errPractice.article, { day: '2027-01-06', last: 60, best: 80, n: 2 });
 });
 
-t('Kế hoạch ngày: bước viết câu 3 câu từ 01/01/2027, không có trong hai tuần khởi động', () => {
+t('Kế hoạch ngày: bước viết câu 6 câu từ 01/01/2027 (khổ luyện 20/12), không có trong hai tuần khởi động', () => {
   const ctx = { vocab: [], state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan(), ielts: {} }, settings: { ieltsDate: '2027-12-31' } };
   const jan = C.dailyPlan('2027-01-04', ctx);
   const st = jan.find(s => s.id === 'ielts_sent');
   assert.ok(st, 'thiếu bước viết câu');
-  assert.deepStrictEqual([st.kind, st.group, st.target, st.unit, st.minutes, st.href], ['ielts_sent', 'ielts', 3, 'câu', 10, '#/ielts/viet-cau']);
+  assert.deepStrictEqual([st.kind, st.group, st.target, st.unit, st.minutes, st.href], ['ielts_sent', 'ielts', 6, 'câu', 20, '#/ielts/viet-cau']);
   assert.strictEqual(C.planStepSpace(st), 'ielts');
   assert.ok(!C.dailyPlan('2026-12-20', ctx).some(s => s.id === 'ielts_sent'));
   // tính tiến độ theo số câu
   let day = { quests: jan.map(q => Object.assign({}, q)), planV: 6 };
-  day = C.applyEvent(day, 'ielts_sent', 2).day;
-  assert.ok(!day.quests.find(q => q.id === 'ielts_sent').done);
-  day = C.applyEvent(day, 'ielts_sent', 1).day;
+  day = C.applyEvent(day, 'ielts_sent', 3).day;
+  assert.ok(!day.quests.find(q => q.id === 'ielts_sent').done, 'một lượt 3 câu mới được nửa');
+  day = C.applyEvent(day, 'ielts_sent', 3).day;
   assert.strictEqual(day.quests.find(q => q.id === 'ielts_sent').done, true);
 });
 

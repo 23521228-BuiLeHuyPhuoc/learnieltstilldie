@@ -456,6 +456,8 @@
     }
     return S.days[tk];
   }
+  // Hôm nay có bước loại kind chưa xong không
+  function questOpen(kind) { return ((ensureDay().quests) || []).some(q => q && q.kind === kind && !q.done); }
   function progress(kind, amount) {
     const k = today();
     currentDay = k;
@@ -1797,7 +1799,7 @@
     view.innerHTML = page(`${head('IELTS Writing', 'Học cách viết từng dạng đề, viết có giờ, AI chấm theo 4 tiêu chí của IELTS, chỉ lỗi và viết lại bản cao hơn band gần nhất của bạn một bậc, từ chính ý của bạn. Bài chưa tới đích sẽ quay lại để bạn viết lại.', 'IELTS')}
       ${renderTodayHereCard('ielts_w')}
       <div class="grid cols-2 sl-links">
-        <a class="card card-pad sl-link" href="#/ielts/viet-cau"><b>${I('text-cursor')}Viết câu với cụm mới</b><span class="small muted">3 câu mỗi ngày. AI chỉ sửa lỗi buộc phải sửa, bạn tự sửa trước rồi mới xem đáp án.</span></a>
+        <a class="card card-pad sl-link" href="#/ielts/viet-cau"><b>${I('text-cursor')}Viết câu với cụm mới</b><span class="small muted">${C.IELTS_SENT_DAILY} câu mỗi ngày. AI chỉ sửa lỗi buộc phải sửa, bạn tự sửa trước rồi mới xem đáp án.</span></a>
         <a class="card card-pad sl-link" href="#/ielts/so-loi"><b>${I('list-checks')}Sổ lỗi</b><span class="small muted">${(() => { const n = C.ieltsErrorLog(ie).filter(e => e.status === 'lap').length; return n ? n + ' nhóm lỗi đang lặp. Mỗi nhóm có bài học ngắn và 5 câu luyện.' : 'Chưa có nhóm lỗi nào đang lặp. Mỗi nhóm có bài học ngắn và 5 câu luyện.'; })()}</span></a>
       </div>
       ${d ? `<div class="banner warn">${I('pen-line')}<span>Đang viết dở: ${esc(C.ieltsWSLabel('writing', d))} · ${C.countWords(d.answer)} chữ.</span><a class="btn sm primary" href="#/ielts/writing/lam">Viết tiếp</a></div>` : ''}
@@ -2048,7 +2050,8 @@
         save(true);
         gain(d.task === 2 ? 40 : 30, 'nộp bài IELTS ' + T.label);
         fmHook('w' + d.task, att.id);
-        progress('ielts_w', 1);
+        // Khổ luyện 20/12: bài viết lại tính vào bước "Viết lại theo góp ý" nếu hôm nay có bước đó, không thì như bài mới
+        progress(att.redoOf && questOpen('ielts_wre') ? 'ielts_wre' : 'ielts_w', 1);
         rmAutoWriting(att);   // Đợt 6b: bài Writing của lộ trình thì xong luôn việc hôm nay
         if (Number(d.task) === 2) progress('ielts_diag_w', 1);   // bài đầu vào (chỉ có trong hai tuần khởi động)
         if (att.redoOf) progress('on_tap', 1);
@@ -3068,7 +3071,7 @@
     const open = ie.sentences.slice().reverse().find(s => !s.revealed);
     const rv = C.ieltsSentReviewList(ie, k);
     const hist = ie.sentences.slice().reverse().slice(0, 10);
-    view.innerHTML = page(`${head('Viết câu với cụm mới', 'Mỗi ngày 3 câu với một cụm mới. AI chỉ sửa lỗi buộc phải sửa (tối đa 2 lỗi mỗi câu). Bạn tự sửa trước rồi mới xem đáp án, sau đó xem cách nâng câu lên band 7–8.', 'IELTS Writing')}
+    view.innerHTML = page(`${head('Viết câu với cụm mới', 'Mỗi ngày ' + C.IELTS_SENT_DAILY + ' câu: mỗi lượt tối đa 3 câu với một cụm mới, làm lượt nữa với cụm khác. AI chỉ sửa lỗi buộc phải sửa (tối đa 2 lỗi mỗi câu). Bạn tự sửa trước rồi mới xem đáp án, sau đó xem cách nâng câu lên band 7–8.', 'IELTS Writing')}
       ${renderTodayHereCard('ielts_sent')}
       ${open ? `<div class="banner warn">${I('pen-line')}<span>Lượt ${esc(open.phrase.text)} ${open.result ? 'đã chấm, chưa xem đáp án' : 'đang chờ chấm'}.</span><a class="btn sm primary" href="#/ielts/viet-cau/bo/${encodeURIComponent(open.id)}">Mở</a></div>` : ''}
       <div class="card card-pad">
@@ -5346,7 +5349,9 @@
       if (kind === 'mock') fmHook('s', sessId);
       save(true);
       gain(atts.reduce((t, x) => t + (x.att.part === 2 ? 35 : 30), 0) + (kind === 'mock' ? 20 : 0), kind ? C.IELTS_S_SESSIONS[kind].label : 'luyện IELTS Speaking ' + label(blocks[0]));
-      progress('ielts_s', atts.length);
+      // Khổ luyện 20/12: nói lại một phần đã chấm tính vào bước "Nói lại theo góp ý" nếu hôm nay có bước đó
+      if (!multi && o.redoOf && questOpen('ielts_sre')) progress('ielts_sre', 1);
+      else progress('ielts_s', atts.length);
       progress('ielts_diag_s', 1);
       if (!multi && o.redoOf) progress('on_tap', 1);
       b.innerHTML = '<span class="spinner sm"></span> Đang gửi bản ghi…';
@@ -8739,7 +8744,7 @@
       <div class="card pg-table-card"><table class="pg-table pg-week">
         <thead><tr><th>Tuần</th>${dn.map(x => `<th>${x}</th>`).join('')}<th>Phút</th><th>Ngày đủ sàn</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
-      <p class="small muted">Phút tính theo các bước của kế hoạch IELTS đã làm (làm một phần thì tính một phần). Đích ${C.IELTS_WEEK_MIN.target} phút/tuần (180 phút ngày thường, 240 cuối tuần), tối thiểu ${C.IELTS_WEEK_MIN.min}. Phần sàn: ôn từ, từ mới, viết câu, nói, nghe chép. ${reps[0].counted ? '' : 'Báo cáo chỉ tính từ tuần kế hoạch nghiêm đầu tiên (04/01/2027).'}</p>`;
+      <p class="small muted">Phút tính theo các bước của kế hoạch IELTS đã làm (làm một phần thì tính một phần). Đích ${C.IELTS_WEEK_MIN.target} phút/tuần (270 phút ngày thường, 330 cuối tuần), tối thiểu ${C.IELTS_WEEK_MIN.min}. Phần sàn: ôn từ, từ mới, viết câu, nói, nghe chép. ${reps[0].counted ? '' : 'Báo cáo chỉ tính từ tuần kế hoạch nghiêm đầu tiên (04/01/2027).'}</p>`;
   }
 
   function viewProgress() {

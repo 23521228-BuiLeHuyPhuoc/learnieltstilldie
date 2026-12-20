@@ -331,7 +331,7 @@ t('Kế hoạch ngày có bước IELTS Writing và Speaking; Ôn tập đếm c
   assert.ok(w && s);
   assert.strictEqual(w.href, '#/ielts/writing/tiep-theo');
   assert.strictEqual(w.minutes, 50);
-  assert.strictEqual(s.href, '#/ielts/speaking/hang-ngay');
+  assert.strictEqual(s.href, '#/ielts/speaking/hang-ngay?p3=1');   // khổ luyện 20/12: Part 1–3 mỗi ngày
   assert.ok(!plan.some(q => q.id === 'speaking' || q.id === 'writing'), 'không còn bước TOEIC');
   let ie = C.ieltsWSAdd(null, 'speaking', { id: 's1', t: 1, part: 2 });
   ie = C.ieltsWSSetResult(ie, 'speaking', 's1', { band: 5 }, '2026-12-16');
