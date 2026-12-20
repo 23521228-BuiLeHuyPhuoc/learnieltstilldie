@@ -3376,7 +3376,7 @@ Mô phỏng trên dữ liệu thật: từ 01/01, mỗi ngày IELTS khoảng 5�
 
 Chỉ sửa `js/`, 8777 chỉ cần F5.
 
-## Thi thử xong có lộ trình ngay, từ B2–C1 trong đề vào sổ (2026-12-20 chiều)
+## Thi thử xong có lộ trình ngay, từ B2–C1 trong đề vào sổ (2026-12-20 chiều, commit 1a3afd8)
 
 Người dùng thi Reading Cam 15 Test 1 (19/40) rồi hỏi sao không thấy lộ trình, và sao từ B2–C1 trong bài Reading, Listening, Writing, Speaking "vứt đó". Nguyên nhân: lộ trình `rmmxv2yv9l` được áp dụng sáng 20/12, chỉ từ phần Listening, và không tự cập nhật khi nộp thêm Reading. Nộp riêng một kỹ năng thì web chuyển sang `#/ielts/bai/<id>`, trang này không có mục điểm yếu hay lộ trình. Từ vựng thì chưa có chỗ nào lấy từ trong đề. Người dùng duyệt cả kế hoạch ("Làm hết").
 
@@ -3415,3 +3415,14 @@ Người dùng thi Reading Cam 15 Test 1 (19/40) rồi hỏi sao không thấy l
 - `state.ielts.deWords` ghi việc đã xong theo khóa `a:<bài>:<phần>`, `o:<lượt>`, `r:<lượt>`, `w:` và `s:`. Mở web là chạy bù những bài chưa có. Thẻ "Từ B2–C1 trong bài" trên trang điểm hiện tiến độ, lỗi và nút Thử lại.
 
 Test: `tests/tu-trong-de.test.js` (mới) và 2 test mới trong `tests/diem-yeu.test.js`.
+
+**Đã thử** trên bản sao dữ liệu thật (cổng 8812, AI thật):
+- Mở web: lộ trình `rmmxv2yv9l` tự thêm Matching features và Summary completion của Reading, có 28 việc (8/8/8/4 mỗi tuần).
+- Chạy bù 7 phần của Cam 15 Test 1:
+  - Listening: 71 từ mới, 8 từ đã có được xếp học trước;
+  - Reading: 124 từ mới, 17 từ đã có được xếp học trước.
+- Bài 8 từ mới lấy 6 từ trong đề, đều nằm trong câu chứa đáp án câu sai, và 2 từ của lộ trình.
+- Thẻ trên trang điểm hiện đúng, khổ 375 px không tràn.
+- Kết quả AI của 7 phần đã chép vào `data/user/ielts-book-words.json` (file mới). Nhờ vậy 8777 chạy bù từ cache, không gọi AI lại.
+
+Sửa `server/` (thêm loại `words`, cờ `bookWords`), nên 8777 phải khởi động lại bằng start.bat. Chưa khởi động lại thì thẻ từ báo cần khởi động lại, lộ trình vẫn chạy.
