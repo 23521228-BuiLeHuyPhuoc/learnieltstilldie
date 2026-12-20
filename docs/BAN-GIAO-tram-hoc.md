@@ -3357,3 +3357,21 @@ Người dùng thấy trang Nghe ghi "Tuần này x/3 Part" và hỏi lượng �
 **Đã thử** trên bản sao (cổng 8811, AI tắt): bước Vá lỗi hiện trong kế hoạch 20/12; làm một vòng thì bước lên 1/2; dòng "Tuần này" ở 4 trang kỹ năng và đích 1.380 ở Tiến độ hiện đúng; khổ 375 px không tràn.
 
 Chỉ sửa `js/` và `css/`, 8777 chỉ cần F5.
+
+## Khổ luyện Đọc, Viết, Nói (2026-12-20, commit fd32627)
+
+Sau đợt Nghe, người dùng chọn "Tăng thêm" cho ba kỹ năng còn lại. Nguyên tắc vẫn như đợt Nghe: không tiêu thêm đề sách. Phần tăng thêm lấy từ bài đọc AI soạn, từ việc viết hoặc nói lại bài đã chấm, và từ câu luyện.
+
+- **Đọc:** `docStep(n)` mỗi ngày. Ngày không làm Passage sách, hoặc tuần tập trung Reading, thì 2 bài (40 phút); ngày có Passage thì 1 bài. Có cả trong hai tuần khởi động (1 bài/ngày, trừ ngày gác IELTS). Bỏ mốc `IELTS_SENT_EPOCH` cho bước này.
+- **Viết:** `IELTS_SENT_DAILY` = 6 câu (2 lượt, 20 phút), trước đó 3 câu. Bước mới `ielts_wre` "Viết lại … theo góp ý" mở `#/ielts/writing/lai/<id>`, mất 25 phút với Task 2 và 20 phút với Task 1.
+- **Nói:** mỗi ngày đủ Part 1–3 (`daily3`, 20 phút). Bước mới `ielts_sre` "Nói lại … theo góp ý" (10 phút) mở `#/ielts/speaking/lai/<id>`. Tuần tập trung Speaking thì giao 2 lượt.
+- `ieltsRedoPick(ielts, skill, today)` chọn bài gốc (không có `redoOf`) đã có band, nằm trong 7 ngày gần nhất và chưa có bài làm lại nào. Bài mới nhất được chọn trước.
+- Bài nộp lại tính vào `ielts_wre`/`ielts_sre` nếu hôm nay có bước đó chưa xong (`questOpen` trong app.js). Không có bước đó thì tính như bài mới, giống trước đây.
+- `IELTS_WEEK_MIN.target` 2.010 phút (270 ngày thường, 330 cuối tuần); tối thiểu giữ 630. `PLAN_V` 9.
+- Đã sửa test của 7 file đang kiểm luật cũ: không luyện đọc ngày Reading, 3 câu, Part 1 + 2.
+
+Mô phỏng trên dữ liệu thật: từ 01/01, mỗi ngày IELTS khoảng 5–6 giờ, gồm cả hơn 1 tiếng ôn từ. Các khu khác (Kotlin, phỏng vấn, DSA, React Native, ôn tập) thêm khoảng 2,5–3 giờ.
+
+**Đã thử** trên bản sao (cổng 8811, AI tắt): kế hoạch hôm nay lên planV 9 mà vẫn giữ tiến độ; dòng "Tuần này" và trang Viết câu hiện đúng; khổ 375 px không tràn. Chưa thử trên web việc nộp bài làm lại rồi đánh dấu bước, vì bản thử không có bài đã chấm. Phần chọn bài và bước kế hoạch có test trong `tests/luyen.test.js`.
+
+Chỉ sửa `js/`, 8777 chỉ cần F5.
