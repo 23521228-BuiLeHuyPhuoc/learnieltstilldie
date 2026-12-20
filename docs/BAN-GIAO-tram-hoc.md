@@ -3293,3 +3293,49 @@ Người dùng hỏi "bạn có dựa vào điểm thi thử của tôi mà so�
 **Đã thử** trên bản sao dữ liệu thật (cổng 8809, AI tắt): AI đọc hỏng, có dạng câu thì ra hai điểm yếu (điền từ sai 12/26, trắc nghiệm sai 2/8), áp dụng, bước "Sửa điểm yếu" trong kế hoạch 20/12, mở Part 2 chưa làm, chấm rồi tự đánh dấu.
 
 Chỉ sửa `js/`, F5 là đủ.
+
+## Luyện 4 kỹ năng theo kiểu YouPass (2026-12-20, commit f68443b)
+
+Người dùng gửi file `IELTS-7.5-8.0-Claude.md` và nhờ "nghiên cứu, lên kế hoạch và trực tiếp triển khai" một web tự học IELTS 7.5–8.0, lấy YouPass làm mẫu. Họ muốn biến lỗi hay lặp thành bài luyện mới, dùng thử được ngay với nội dung tự soạn, và mọi điểm ước lượng phải ghi rõ. Kế hoạch ở `docs/ke-hoach-luyen-4-ky-nang.md`, bản mẫu giao diện ở `docs/mau-giao-dien-4-ky-nang.html`. Phiên đầu dừng vì hết lượt dùng lúc đang viết giao diện; phiên sau làm nốt.
+
+**Cấu trúc code**
+- Logic thuần trong `js/core.js` (khối "Đề tự soạn", "Vá lỗi hay lặp", "Trang kỹ năng", "Làm gì tiếp"), test ở `tests/luyen.test.js`.
+- Giao diện trong `js/luyen.js`: `window.TramLuyen(K)` nhận các hàm dùng chung từ `app.js` qua cầu `LY()` (state, put, runAI, reviewSection, submitWriting…). Khối gắn vào trang khác đi qua `lyHtml(tên)`, có try/catch để lỗi trong khối không làm hỏng trang. CSS ở `css/luyen.css`, chỉ dùng biến màu trong `style.css` nên chế độ tối tự theo.
+- Trạng thái mới trong `state.ielts`: `ownRuns`, `ownDraft`, `ownReview`, `fix`, `wGuide`, `sOne`. Bài Writing làm từ đề tự soạn có `own: <mã đề>`.
+
+**Đường dẫn mới**
+- `#/ielts/ky-nang/nghe|doc|viet|noi?tab=khoa|dang|nen|kho|chua`: 5 tab mỗi kỹ năng. Đầu trang có band gần nhất, mức tuần (gợi ý, không bắt buộc) và nút "Làm gì tiếp" (`ieltsSkillNext`).
+- `#/ielts/de/lam/<đề>[?part=n]`, `#/ielts/de/ket-qua/<lượt>`, `#/ielts/de/sua/<lượt>?cau=n`: làm đề tự soạn, kết quả, chữa từng câu 4 bước.
+- `#/ielts/va-loi[/<mẫu lỗi>]`: bảng mẫu lỗi và vòng vá.
+- `#/ielts/viet/huong-dan/<đề>`, `#/ielts/viet/so-sanh/<bài>`, `#/ielts/noi/cau/<bộ>?part=&cau=`, `#/ielts/on-tap`.
+- Viết có giờ nhận `#/ielts/writing/lam?tu-soan=<đề>`, nói như phòng thi nhận `#/ielts/speaking/lam?part=n&bo=<bộ>`.
+
+**Nội dung tự soạn** (`data/ielts/tu-soan/`, mục lục dựng bằng `node scripts/build-tu-soan.js`)
+- 2 đề Nghe, 2 đề Đọc, 40 câu mỗi đề. Mỗi câu trỏ đúng câu chứa đáp án, có cặp paraphrase và lý do; bài dựa trên sự kiện thật ghi nơi đối chiếu (`facts`, host trong `FACT_HOSTS`). Điểm cả đề quy đổi theo mốc ielts.org nên cao nhất là band 8 và luôn ghi là ước lượng.
+- `viet-noi.json`: 6 đề Task 2, 4 đề Task 1 (số liệu giả định), 4 bộ Speaking Part 1–3 có gợi ý ý tưởng.
+- `data/ielts/khoa-hoc.json`: module của 4 khóa, gắn vào bài giảng sẵn có (`lessons.json`, `lr-strategies.json`).
+- `data/ielts/bai-va.json`: 14 ngân hàng câu vá lỗi, mỗi ngân hàng có `sources` và `rules`.
+- `check-content.js` kiểm cả bốn loại file này.
+
+**Vá lỗi hay lặp:** câu sai L/R được xếp nhóm bằng `ieltsDiagnose` (số nhiều, quá số từ, chính tả hay dạng từ, số, bẫy, NOT GIVEN, từ giới hạn, bỏ trống, bản đồ). Lỗi W/S lấy từ `must_fix`/`issues` của bài AI chấm. Một mẫu thành "đang lặp" khi có từ 3 câu hoặc gặp ở 2 trong 6 bài gần nhất cùng kỹ năng. Mỗi vòng có 5 câu chưa gặp, đúng 4/5 là đạt, 3 ngày sau kiểm lại bằng câu mới. Đạt lần kiểm lại là đã vá; bài thật sai lại đúng kiểu đó thì thành tái phát.
+
+**Đã thử** trên bản sao các file JSON của `data/user` (cổng 8811, AI tắt bằng agyPath giả, không chép sách hay audio):
+- làm Part 1 Nghe, nộp, chữa câu 4 qua đủ 4 bước;
+- làm Passage 1 Đọc, chữa câu 3 bằng bấm câu trong bài;
+- một vòng vá NOT GIVEN;
+- Viết có hướng dẫn 5 bước rồi nộp: bài được lưu kèm mã đề, AI tắt thì báo "chấm lại sau";
+- viết có giờ Task 1 tự soạn (biểu đồ hiện đúng), nói Part 2–3 bằng bộ tự soạn, nói từng câu;
+- khổ 1280 px, 375 px và chế độ tối: không tràn ngang, không có chữ undefined hay NaN.
+
+Sửa lỗi tìm ra khi thử:
+- tab "Luyện dạng câu" in "undefined" sau khi có lượt làm;
+- thanh dính khi làm bài cao 137 px trên điện thoại, giờ còn một dòng;
+- mở trang Viết có hướng dẫn là đã lưu nháp (giờ chỉ lưu khi gõ chữ hoặc chuyển bước, xem `ieltsGuideStarted`);
+- `build-tu-soan.js` vấp `viet-noi.json`.
+
+**Chưa làm hoặc chưa thử**
+- AI soạn thêm câu vá lỗi khi hết câu mới: chưa có, hết câu thì vòng sau lấy lại câu từng sai.
+- Chưa chạy AI chấm thật cho bài Viết có hướng dẫn hay cho Nói từng câu (bản thử tắt AI). Nói từng câu dùng lại prompt `grade_ielts_speaking` và chấm theo lời nói đã chép, không có audio.
+- Chưa nghe audio Kokoro của đề tự soạn trên bản thử, để không bật thêm một bộ đọc chạy song song với 8777.
+
+Chỉ sửa `js/`, `css/`, HTML và dữ liệu tĩnh nên 8777 chỉ cần F5 (Ctrl+F5 nếu trình duyệt giữ CSS cũ), không phải khởi động lại.
