@@ -18,7 +18,7 @@ Mọi mục đều theo `AGENTS.md`:
   - Bước Listening/Reading của kế hoạch hôm nay và của lộ trình sau thi thử phải trỏ thẳng tới Part/Passage kế tiếp, lấy từ `C.ieltsPracticeQueue` (link `#/ielts/lam/<kỹ năng>?lib=...&sec=...`), không trỏ về trang chọn đề.
   - Bài đầu vào Listening/Reading (`IELTS_DIAG_STEP`) trỏ tới `C.ieltsBaselinePick`.
   - Có test trong `tests/`.
-  - Kết quả (19/12, Claude): giữ bước kế hoạch trỏ về `#/ielts/lam/<kỹ năng>`. Lý do: link `?lib=&sec=` mở là bắt đầu tính giờ ngay, nên không nhảy thẳng. Trang đó từ commit `6bd4d27` đặt "Bài đầu vào" (`ieltsBaselinePick`) và "Luyện Part/Passage tiếp theo" (`ieltsPracticeQueue`) lên đầu, bấm một lần là làm. Còn một quyết định của người dùng: liều lượng "1 đề mỗi ngày" so với "3 Passage mỗi tuần" (xem `docs/danh-sach-de-luyen-rws.md`).
+  - Kết quả (19/12, Claude): giữ bước kế hoạch trỏ về `#/ielts/lam/<kỹ năng>`. Lý do: link `?lib=&sec=` mở là bắt đầu tính giờ ngay, nên không nhảy thẳng. Trang đó từ commit `6bd4d27` đặt "Bài đầu vào" (`ieltsBaselinePick`) và "Luyện Part/Passage tiếp theo" (`ieltsPracticeQueue`) lên đầu, bấm một lần là làm. Còn một quyết định của người dùng: liều lượng "1 đề mỗi ngày" so với "3 Passage mỗi tuần" (xem `docs/danh-sach-de-luyen-rws.md`). Đã chốt 19/12: người dùng giao Claude tự quyết, ra hạn mức tuần chia đều kho luyện (`C.ieltsLRDose`, commit `7f2cf1f`).
 - [x] **Danh sách 19 bài chiến thuật (`#/ielts/chien-thuat`).**
   - Mỗi bài hiện số bài mẫu chính thức trên máy (dùng `C.ieltsOfficialSamples`).
   - Ghi rõ bài nào đã làm bài mẫu. Thêm một trường lưu trong `state.ielts`, giữ nguyên dữ liệu cũ, có test.

@@ -3500,3 +3500,45 @@ Soi dữ liệu thật thì thấy:
 - Ôn trộn lẫn xong vẫn 1/11, không đếm 2 lần. Không có lỗi console của app.
 
 Sửa `js/` và `server/server.js`. Phần `js/` chỉ cần F5; phần kho soạn sẵn cần khởi động lại 8777.
+
+## Trang chiến thuật theo bước, giọng đọc đều nhau, Vá lỗi bằng bàn phím (2026-12-21 tối, xong 22/12)
+
+**Trang bài chiến thuật L/R** (`#/ielts/chien-thuat/<id>`) xếp thành chuỗi bước, đánh số theo khối nào có trên máy:
+- **Bước 1 · Học một bài trong sách** (`ieGuideHtml`).
+  - Bài nên học đứng đầu, có nhãn "Nên học trước" hoặc "Tới hạn ôn lại". Sách khác gập lại.
+  - Thứ tự (`C.ieltsGuidePick`): unit tới hạn ôn, unit chưa làm, bài sách không theo dõi unit, unit đã làm.
+  - Tên bài có tên sách gọn đứng đầu (`C.ieltsBookShort`, `C.ieltsGuideName`), ví dụ "Collins Reading · Unit 8: ...".
+  - Nút "Mở sách ở trang N" mở tab riêng, PDF vừa bề ngang, ẩn cột trang nhỏ (`ieltsFileUrl(..., fit)` thêm `#view=FitH&navpanes=0`).
+- **Bước 2 · Làm đề mẫu chính thức** (`ieOfficialHtml`).
+  - File bài mẫu của Cambridge English, IDP, ielts.org được gom thành từng bộ: một đề kèm audio, transcript, đáp án cùng nguồn, cùng tên dạng (`C.ieltsOfficialSets`, tên dạng lấy từ tên file bằng `C.ieltsOfficialTopic`).
+  - Bộ nên làm đứng đầu theo thứ tự: chưa làm, (Listening) có audio, có đáp án để tự chấm, rồi theo nguồn.
+  - Đáp án và transcript khóa tới khi bấm "Đã làm xong đề này" (vẫn lưu ở `state.ielts.offDone`). Đề đã làm xuống cuối.
+  - File không khớp đề nào nằm ở mục gập "Tài liệu chính thức khác".
+- **Bước 3 · Luyện dạng này bằng đề Cambridge**: khối cũ, chỉ thêm số bước.
+- Test: `tests/ielts-sach-de-mau.test.js` (tên file giả theo kiểu tên file tải về, không chép nội dung đề).
+
+**Giọng Kokoro đều nhau** khi đọc hội thoại (máy đọc lời thoại `makePlayer` trong `js/luyen.js`):
+- **Nhịp:** mỗi giọng đọc ở tốc độ `C.kokoroPace(voice)`.
+  - Đo 22/12 trên 8 câu (147 từ) của đề nghe tự soạn, tính cả chỗ ngắt giữa câu. Ở tốc độ 1, các giọng lệch từ 2,2 (Fable) tới 3,4 từ/giây (Puck).
+  - Hệ số kéo mọi giọng về quanh 2,9 từ/giây, giữ trong 0,85–1,3. Đo lại sau khi nhân: 16 giọng nằm trong 2,80–3,00 từ/giây.
+  - Script đo không đưa vào repo: gọi thẳng lớp `Kokoro` với thư mục đệm tạm, bỏ khoảng lặng đầu cuối (khung 20 ms dưới -45 dBFS).
+- **Âm lượng:** server cân mỗi file vừa soạn (`levelWav` trong `server/tts.js`). Phần có tiếng về -20 dBFS, đỉnh không quá -1 dBFS. Đo trên 320 file thật: -21,1 tới -19,7 dBFS.
+- **Chữ "A":** "A" viết hoa giữa câu hoặc đứng ngay trước dấu câu đọc là chữ cái (Plan A, mã bưu điện), đầu câu vẫn là mạo từ (`server/tts-g2p.js`).
+- Khóa đệm đổi (`g2p-2`, `level-1`), nên câu nào cũng soạn lại một lần ở lượt đọc đầu. File đệm cũ tự bị xóa dần khi thư mục quá 500 MB.
+- Giọng trong đề tự soạn (`nghe-1.json`, `nghe-2.json`): hai người trong một đoạn hội thoại giờ cùng giọng Anh hoặc cùng giọng Mỹ, một nam một nữ. Người nói trong Vá lỗi: A Emma, B George, C Isabella, cùng giọng Anh.
+- Kokoro hỏng thì giọng trình duyệt thay. Người nói thứ hai dùng giọng phụ (`role: 'caller'`).
+- Test: `tests/tts.test.js` (chữ A, cân âm lượng trên WAV giả, `kokoroPace`).
+
+**Vá lỗi** (`viewFix` trong `js/luyen.js`):
+- Câu có lời nói tự đọc một lần khi mở. Nút đổi thành "Nghe lại".
+- Phím tắt:
+  - Enter: chưa trả lời thì nghe lại, đã chọn hoặc gõ thì kiểm tra, đã kiểm tra thì sang câu tiếp.
+  - 1–4 hoặc A–D: chọn đáp án trắc nghiệm.
+  - Shift+Enter: xuống dòng trong ô sửa câu.
+- Gợi ý phím hiện cạnh nút. Bấm "Làm vòng mới" thì gỡ phím của vòng trước.
+
+**Đã thử** trên bản sao dữ liệu thật (cổng 8815, sách đọc từ thư mục thật, AI tắt):
+- `l-short` và `r-tfng` hiện đủ 3 bước. Bấm "Đã làm xong đề này" thì bộ đó xuống cuối và hiện nút đáp án, transcript.
+- Vá lỗi `number` (gõ đáp án) và `trap` (trắc nghiệm): câu tự đọc, `speed` gửi lên đúng bảng (Emma 1, George 1,2). Phím 2 chọn B, Enter kiểm tra rồi sang câu. Không có lỗi console.
+
+**Vận hành:** có sửa `server/tts.js`, `server/tts-g2p.js` nên 8777 phải khởi động lại thì phần cân âm lượng và chữ "A" mới chạy. Phần `js/`, `css/`, `data/` chỉ cần F5.
