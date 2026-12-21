@@ -853,7 +853,9 @@ window.TramLuyen = function (K) {
       <div class="section-title">Luyện thử các mẫu lỗi khác</div><p class="ly-note">Bạn chưa sai các kiểu này trong bài nào, nhưng vẫn luyện trước được.</p>
       <div class="card">${rest.map(x => `<a class="ly-row" href="#/ielts/va-loi/${x.id}"><div class="ly-row-t"><b>${esc(x.label)}</b><span>${esc(x.tip)}</span></div><span class="chev">${I('chevron-right')}</span></a>`).join('')}</div>`, 'ly-page');
   }
-  const SAY_VOICE = { A: 'bf_emma', B: 'am_michael', C: 'bm_george' };
+  // Người nói trong câu Vá lỗi: A nữ, B nam, C nữ, cùng giọng Anh (A Anh, B Mỹ trước đây nghe lệch nhau)
+  const SAY_VOICE = { A: 'bf_emma', B: 'bm_george', C: 'bf_isabella' };
+  let fixKeyOff = null;   // gỡ phím tắt của vòng Vá lỗi trước (bấm Làm vòng mới)
   function viewFix(id) {
     const def = C.ieltsFixDef(id);
     if (!def) return notFound('Không có mẫu lỗi này.', '#/ielts/va-loi', 'Về Vá lỗi');
@@ -884,7 +886,7 @@ window.TramLuyen = function (K) {
     const pick = C.ieltsFixPick(st(), def.id, bank.items, C.IELTS_FIX_ROUND, skill);
     const items = pick.items;
     const results = [];
-    let i = 0, answered = false, ok = false, given = '', finished = null;
+    let i = 0, answered = false, ok = false, given = '', finished = null, autoAt = -1;
     onCleanup(stopMini);
     const say = it => it.say.map(l => ({ voice: SAY_VOICE[l[0]] || 'bf_emma', text: l[1] }));
     const playSay = it => { if (mini) mini.close(); mini = makePlayer(say(it), {}); mini.play(); };
@@ -901,15 +903,21 @@ window.TramLuyen = function (K) {
         <div class="progress thin ly-prog"><i style="width:${Math.round(100 * i / items.length)}%"></i></div>
         ${pick.fresh ? '' : `<div class="banner warn">${I('info')}<span>Ngân hàng hết câu mới nên vòng này có câu bạn đã gặp. Điểm vẫn tính nhưng kém tin cậy hơn.</span></div>`}
         <div class="card card-pad ly-step">
-          ${it.say ? `<div class="row"><button type="button" class="btn ${answered ? 'ghost' : 'primary'}" data-a="say">${I('volume-2')}Nghe</button><span class="small muted">${answered ? 'Lời nói hiện bên dưới' : 'Nghe rồi trả lời. Chữ hiện sau khi bạn trả lời.'}</span></div>` : ''}
+          ${it.say ? `<div class="row"><button type="button" class="btn ${answered ? 'ghost' : 'primary'}" data-a="say">${I('volume-2')}Nghe lại</button><span class="small muted">${answered ? 'Lời nói hiện bên dưới' : 'Câu tự đọc khi mở. Chữ hiện sau khi bạn trả lời.'}</span></div>` : ''}
           ${it.ctx ? `<blockquote class="ly-ctxq">${esc(it.ctx)}</blockquote>` : ''}
           ${it.k === 'mcq' ? `<p class="ly-fix-q">${esc(it.q)}</p>` : ''}${ctl}
           ${answered ? `<div class="ly-exp"><p class="ly-verdict ${ok ? 'ok' : 'bad'}">${I(ok ? 'circle-check-big' : 'circle-x')}${ok ? 'Đúng' : 'Chưa đúng. Đáp án: <b>' + esc(keyText(it)) + '</b>'}</p>${it.say ? `<blockquote>${it.say.map(l => esc(l[1])).join('<br>')}</blockquote>` : ''}<p class="ly-why"><b>Vì sao:</b> ${esc(it.why)}</p></div>` : ''}
-          <div class="row">${answered ? `<button type="button" class="btn primary" data-a="next">${i < items.length - 1 ? 'Câu tiếp' : 'Xem kết quả'}${I('arrow-right')}</button>` : `<button type="button" class="btn primary" data-a="check">${I('check')}Kiểm tra</button>`}</div>
+          <div class="row">${answered ? `<button type="button" class="btn primary" data-a="next">${i < items.length - 1 ? 'Câu tiếp' : 'Xem kết quả'}${I('arrow-right')}</button>` : `<button type="button" class="btn primary" data-a="check">${I('check')}Kiểm tra</button>`}<span class="small muted ly-keys">${keysHint(it)}</span></div>
         </div>`, 'ly-page');
       const inp = $('#fxIn');
       if (inp && !answered) inp.focus();
-      if (it.say && !answered && i === 0 && !results.length) { /* để người học tự bấm Nghe */ }
+      // Nghe liên tục: mỗi câu mới tự đọc một lần (bấm Làm hoặc Enter là thao tác của người học nên trình duyệt cho phát)
+      if (it.say && !answered && autoAt !== i) { autoAt = i; playSay(it); }
+    }
+    function keysHint(it) {
+      if (answered) return `<kbd>Enter</kbd> ${i < items.length - 1 ? 'sang câu tiếp' : 'xem kết quả'}`;
+      const pickKeys = it.k === 'mcq' ? `<kbd>1</kbd>–<kbd>${it.opts.length}</kbd> chọn · ` : '';
+      return pickKeys + '<kbd>Enter</kbd> kiểm tra' + (it.say ? (it.k === 'mcq' ? ' (chưa chọn thì nghe lại)' : ' (chưa gõ thì nghe lại)') : '') + (it.k === 'fix' ? ' · <kbd>Shift</kbd>+<kbd>Enter</kbd> xuống dòng' : '');
     }
     function renderEnd() {
       const r = finished;
@@ -924,11 +932,43 @@ window.TramLuyen = function (K) {
     const readGiven = () => { const it = items[i]; if (it.k === 'mcq') { const c = view.querySelector('input[name="fx"]:checked'); return c ? c.value : ''; } const el = $('#fxIn'); return el ? el.value.trim() : ''; };
     view.onchange = e => { if (e.target.name === 'fx') { given = e.target.value; view.querySelectorAll('.ly-opt').forEach(x => x.classList.toggle('on', x.querySelector('input').checked)); } };
     view.oninput = e => { if (e.target.id === 'fxIn') given = e.target.value; };
-    view.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'fxIn' && e.target.tagName === 'INPUT') { e.preventDefault(); const b = view.querySelector(answered ? '[data-a="next"]' : '[data-a="check"]'); if (b) b.click(); } };
+    const pickOpt = n => {
+      const r = view.querySelectorAll('input[name="fx"]')[n];
+      if (!r || r.disabled) return;
+      r.checked = true;
+      given = String(n);
+      view.querySelectorAll('.ly-opt').forEach(x => x.classList.toggle('on', x.querySelector('input').checked));
+    };
+    // Bàn phím: Enter nghe lại (chưa trả lời) → kiểm tra → sang câu tiếp; 1–4 hoặc A–D chọn đáp án trắc nghiệm
+    function onKey(e) {
+      if (finished || e.ctrlKey || e.metaKey || e.altKey || !view.querySelector('.ly-step')) return;
+      const it = items[i];
+      const tg = e.target && e.target.tagName;
+      const typing = tg === 'TEXTAREA' || (tg === 'INPUT' && e.target.type !== 'radio' && e.target.type !== 'checkbox');
+      if (e.key === 'Enter') {
+        if (tg === 'TEXTAREA' && e.shiftKey) return;
+        if (tg === 'A') return;
+        e.preventDefault();   // chặn cả cú bấm mặc định của nút đang được chọn để không làm hai việc
+        if (answered) return act('next');
+        if (readGiven()) return act('check');
+        if (it.say) return playSay(it);
+        return toast('Trả lời trước đã', 'bad');
+      }
+      if (!answered && !typing && it.k === 'mcq') {
+        const n = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : /^[a-z]$/i.test(e.key) ? e.key.toLowerCase().charCodeAt(0) - 97 : -1;
+        if (n >= 0 && n < it.opts.length) { e.preventDefault(); pickOpt(n); }
+      }
+    }
+    if (fixKeyOff) fixKeyOff();
+    document.addEventListener('keydown', onKey);
+    fixKeyOff = () => { document.removeEventListener('keydown', onKey); fixKeyOff = null; };
+    onCleanup(() => { if (fixKeyOff) fixKeyOff(); });
+    view.onkeydown = null;
     view.onclick = e => {
       const b = e.target.closest('[data-a]');
-      if (!b) return;
-      const a = b.dataset.a;
+      if (b) act(b.dataset.a);
+    };
+    function act(a) {
       if (a === 'say') return playSay(items[i]);
       if (a === 'again') return runFix(def, bank);
       if (a === 'check') {
@@ -953,7 +993,7 @@ window.TramLuyen = function (K) {
         render();
         window.scrollTo(0, 0);
       }
-    };
+    }
     render();
   }
 

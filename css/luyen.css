@@ -231,6 +231,7 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 .ly-steps li button:hover { color: var(--fg); }
 .ly-step { display: grid; gap: 12px; }
 .ly-step > p { margin: 0; }
+.ly-keys { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .ly-stem { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); line-height: 2; font-size: var(--fs-base); }
 .ly-stem.is-plain { line-height: 1.6; font-weight: 500; }
 .ly-tok { display: inline; padding: 2px 3px; margin: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
