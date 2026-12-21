@@ -1661,10 +1661,14 @@
   // ----- Trang bài học (dùng chung Writing và Speaking) -----
   // Bài hướng dẫn trong sách luyện (de.json "guide") gắn vào bài chiến thuật hoặc bài học Writing/Speaking cùng mã
   // và unit của các sách khác trong Tủ sách (server/book-units.js gắn unit với chủ điểm, chủ đề, bài học)
-  function ieGuideHtml(books, sid, bookUnits) {
+  // opts.step: số bước khi khối đứng trong chuỗi Học sách → Làm đề mẫu → Luyện đề (trang chiến thuật); opts.rest: chữ của mục gập
+  function ieGuideHtml(books, sid, bookUnits, opts) {
+    const o = opts || {};
     const man = C.ieltsManifestTests(books);
-    const gl = man.guide.filter(g => g.sid === sid).concat(C.ieltsUnitGuide(bookUnits, sid));
-    if (!gl.length) return '';
+    const raw = man.guide.filter(g => g.sid === sid).concat(C.ieltsUnitGuide(bookUnits, sid));
+    if (!raw.length) return '';
+    // Bài nên học đứng đầu (unit tới hạn ôn, rồi unit chưa làm), các sách khác gập lại
+    const gl = C.ieltsGuidePick(raw, ieltsState().units, today());
     const note = sid.startsWith('s-') ? 'Bài Speaking của Official Guide dùng video trên DVD, máy chưa có video nên làm phần đọc. Sách có audio thì chọn track ngay dưới bài (số in cạnh ký hiệu tai nghe). Xong thì tự trả lời câu hỏi trong bài và ghi âm ở trang Speaking.'
       : sid.startsWith('w') ? 'Bài trong sách có bài tập từng bước, bài viết mẫu và đáp án ở cuối sách. Học sau phần trên, trước khi viết bài luyện.'
       : sid.startsWith('g-') ? 'Đọc quy tắc ở trên, rồi làm bài tập của unit này trước khi vào phần Luyện tập. Chấm bằng đáp án cuối sách và chọn mức: unit vào hộp ôn, tới hạn thì Tủ sách nhắc làm lại. Phục vụ tiêu chí Grammatical Range and Accuracy của Writing và Speaking.'
@@ -1674,13 +1678,18 @@
     // Audio dùng chung (DVD của Official Guide) chỉ hiện khi có bài không khai audio riêng
     const aud = sid.startsWith('l-') && gl.some(g => !g.audio) ? man.guideAudio : [];
     const trackName = r => C.ieltsTrackLabel(r);
-    // Nhóm theo sách, mỗi sách một mục gập lại (mở sẵn sách đầu tiên) để danh sách dài vẫn dễ chọn
-    const byBook = [];
-    gl.forEach((g, i) => { const hit = byBook.find(x => x[0] === g.book); if (hit) hit[1].push({ g, i }); else byBook.push([g.book, [{ g, i }]]); });
     const picker = (list, key, first) => `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><select class="input" data-guide-aud="${key}" style="max-width:260px"><option value="">Chọn track</option>${list.map(r => `<option value="${esc(r)}"${r === first ? ' selected' : ''}>${esc(trackName(r))}${r === first ? ' (đầu unit)' : ''}</option>`).join('')}</select><audio controls preload="none" data-guide-player="${key}"${first ? ` src="${esc(ieltsFileUrl(first))}"` : ''}></audio></div>`;
-    return `<div class="card card-pad res-sec"><div class="res-title">${I('book-open')}Bài hướng dẫn trong sách (${gl.length})</div>
+    const row = (g, i, main) => {
+      const n = C.ieltsGuideName(g);
+      const tag = main ? (g.pickWhy === 'den-han' ? '<span class="badge warn">Tới hạn ôn lại</span> ' : '<span class="badge ok">Nên học trước</span> ') : '';
+      return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${tag}<b>${esc(n.name)}</b>${n.detail ? `<span class="muted"> · ${esc(n.detail)}</span>` : ''}</div>
+        ${g.pdf ? `<div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(g.pdf, g.page, g.page ? 'Mở sách ở trang ' + g.page : 'Mở sách', main)}</div>` : ''}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`;
+    };
+    const rest = gl.slice(1);
+    return `<div class="card card-pad res-sec ie-steps"><div class="res-title">${I('book-open')}${o.step ? 'Bước ' + o.step + ' · Học một bài trong sách' : 'Học trong sách'}</div>
       <p class="small muted" style="margin-top:0">${note}</p>
-      ${byBook.map(([book, list], bi) => `<details class="ie-guide-book"${bi === 0 ? ' open' : ''}><summary class="small" style="cursor:pointer;margin:6px 0"><b>${esc(book)}</b> · ${list.length} bài</summary>${list.map(({ g, i }) => `<div class="ie-off-row"><div class="small"><b>${esc(g.title)}</b>${g.page ? ' · trang ' + g.page + ' của file' : ''}</div>${iePdfToggleHtml('ieGuide-' + sid + '-' + i, 'Mở', g.pdf, g.page, 560)}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`).join('')}</details>`).join('')}
+      ${row(gl[0], 0, true)}
+      ${rest.length ? `<details class="ie-guide-book"><summary class="small">${esc(o.rest || 'Bài khác trong sách')} (${rest.length})</summary>${rest.map((g, j) => row(g, j + 1, false)).join('')}</details>` : ''}
       ${aud.length ? `<div class="ie-off-row"><div class="small"><b>Audio bài hướng dẫn của Official Guide</b> · chọn đúng số in cạnh ký hiệu ▶ trong sách</div>${picker(aud, sid + '-chung')}</div>` : ''}
     </div>`;
   }
@@ -5715,10 +5724,13 @@
     } catch (e) { IELTS_VOCAB_DATA = { topics: [], items: [] }; }
     return IELTS_VOCAB_DATA;
   }
-  function ieltsFileUrl(rel, page, rev) {
+  // fit: PDF mở vừa bề ngang trang và ẩn cột trang nhỏ bên trái (trình xem PDF của Chrome/Edge đọc các tham số sau dấu #)
+  function ieltsFileUrl(rel, page, rev, fit) {
     if (!rel) return '';
-    return '/api/ielts/file?path=' + encodeURIComponent(rel) + (rev ? '&v=' + rev : '') + (page ? '#page=' + Math.max(1, Number(page) || 1) : '');
+    const frag = [page ? 'page=' + Math.max(1, Number(page) || 1) : '', fit ? 'view=FitH&navpanes=0' : ''].filter(Boolean).join('&');
+    return '/api/ielts/file?path=' + encodeURIComponent(rel) + (rev ? '&v=' + rev : '') + (frag ? '#' + frag : '');
   }
+  const iePdfLinkHtml = (rel, page, label, primary) => (rel ? `<a class="btn sm${primary ? ' primary' : ''}" href="${esc(ieltsFileUrl(rel, page, 0, true))}" target="_blank" rel="noopener">${I('external-link')}${esc(label)}</a>` : '');
   function ieltsQuickAddHtml(contextName) {
     return `<div class="card card-pad ie-qadd">
       <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${I('plus')}Lưu từ mới gặp trong đề vào sổ</b><span class="small muted">AI sẽ tự điền nghĩa, IPA và ví dụ</span></div>
@@ -5780,7 +5792,7 @@
   // Viewer PDF trong trang: một khung bật/tắt, nạp file khi mở lần đầu
   function iePdfToggleHtml(id, label, rel, pg, h) {
     if (!rel) return '';
-    return `<div class="ie-pdf-tg"><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-pdf-tg="${esc(id)}" data-pdf-src="${esc(ieltsFileUrl(rel, pg))}">${I('eye')}${esc(label)}</button><a class="btn sm ghost" href="${esc(ieltsFileUrl(rel, pg))}" target="_blank" rel="noopener">${I('external-link')}Tab riêng</a></div>
+    return `<div class="ie-pdf-tg"><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-pdf-tg="${esc(id)}" data-pdf-src="${esc(ieltsFileUrl(rel, pg, 0, true))}">${I('eye')}${esc(label)}</button><a class="btn sm ghost" href="${esc(ieltsFileUrl(rel, pg, 0, true))}" target="_blank" rel="noopener">${I('external-link')}Tab riêng</a></div>
       <div id="${esc(id)}" style="display:none;margin-top:8px"><iframe class="ie-pdf-frame" style="height:${h || 520}px" src="" title="${esc(label)}"></iframe></div></div>`;
   }
   function iePdfToggleClick(e) {
@@ -5797,15 +5809,29 @@
   // Đợt 7: bài mẫu chính thức trên máy (Cambridge English, IDP, ielts.org) cho một dạng câu hoặc một Part.
   // Đề mở ngay trong trang, audio nghe tại chỗ; đáp án và transcript để cuối, gắn nhãn để làm trước rồi mới xem.
   const IE_OFF_KIND = { task: 'Đề mẫu', sheet: 'Phiếu trả lời', audio: 'Audio', transcript: 'Transcript', key: 'Đáp án' };
-  function ieOfficialHtml(items, idp, note) {
+  // opts.skill: 'listening' thì bộ có audio được ưu tiên; opts.step: số bước như ieGuideHtml
+  function ieOfficialHtml(items, idp, note, opts) {
     if (!items || !items.length) return '';
-    const od = ieltsState().offDone || {};
-    const offDay = x => od[x.rel] || (x.dupRels || []).map(r => od[r]).find(Boolean) || '';
-    const rows = items.map((x, i) => x.kind === 'audio'
-      ? `<div class="ie-off-row"><div class="small"><span class="badge soft">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND.audio)}</b> · ${esc(x.title)}</div><audio controls preload="none" src="${esc(ieltsFileUrl(x.rel))}"></audio></div>`
-      : `<div class="ie-off-row"><div class="small"><span class="badge ${x.kind === 'key' || x.kind === 'transcript' ? 'warn' : 'soft'}">${esc(x.src)}</span> <b>${esc(IE_OFF_KIND[x.kind] || 'Tài liệu')}</b> · ${esc(x.title)}${(x.dupSrc || []).length ? ` <span class="muted">(cùng file đăng ở ${esc(x.dupSrc.join(', '))})</span>` : ''}${x.kind === 'task' && offDay(x) ? ` <span class="badge ok">đã làm ${esc(viDate(offDay(x)))}</span>` : ''}</div>${iePdfToggleHtml((idp || 'ieOff') + i, x.kind === 'key' ? 'Xem đáp án' : x.kind === 'transcript' ? 'Xem transcript' : 'Mở', x.rel, 0, 560)}${x.kind === 'task' ? `<div><button type="button" class="btn sm ghost" data-off-done="${esc(x.rel)}" data-off-dups="${esc((x.dupRels || []).join('|'))}">${I('check')}${offDay(x) ? 'Bỏ đánh dấu đã làm' : 'Đánh dấu đã làm đề mẫu này'}</button></div>` : ''}</div>`).join('');
-    return `<div class="card card-pad res-sec ie-off"><div class="res-title">${I('file-text')}Bài mẫu chính thức trên máy (${items.length})</div>
-      <p class="small muted" style="margin-top:0">${esc(note || 'Làm đề mẫu trước, có giờ như thi thật; xong mới mở đáp án hoặc transcript để dò từng câu sai.')}</p>${rows}</div>`;
+    const o = opts || {};
+    const { sets, loose } = C.ieltsOfficialSets(items, ieltsState().offDone || {}, o.skill || '');
+    const setHtml = (x, main) => {
+      const t = x.task;
+      const ans = x.key.length + x.transcript.length;
+      const lockText = (x.key.length ? 'Đáp án' : 'Transcript') + (x.key.length && x.transcript.length ? ' và transcript' : '') + ' hiện sau khi bạn bấm "Đã làm xong đề này".';
+      return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${main ? '<span class="badge ok">Nên làm trước</span> ' : ''}<b>${esc(x.name)}</b> <span class="muted">· ${esc(x.srcLabel)}</span>${x.done ? ` <span class="badge ok">đã làm ${esc(viDate(x.done))}</span>` : ''}${x.noAudio ? ' <span class="muted">· máy chưa có audio của đề này</span>' : ''}</div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(t.rel, 0, 'Mở đề', main)}${x.sheet.map(y => iePdfLinkHtml(y.rel, 0, 'Phiếu trả lời')).join('')}<button type="button" class="btn sm ghost" data-off-done="${esc(t.rel)}" data-off-dups="${esc((t.dupRels || []).join('|'))}">${I('check')}${x.done ? 'Bỏ đánh dấu đã làm' : 'Đã làm xong đề này'}</button></div>
+        ${x.audio.map(y => `<audio controls preload="none" src="${esc(ieltsFileUrl(y.rel))}"></audio>`).join('')}
+        ${!ans ? '' : x.done ? `<div class="row" style="gap:6px;flex-wrap:wrap">${x.key.map(y => iePdfLinkHtml(y.rel, 0, 'Xem đáp án')).join('')}${x.transcript.map(y => iePdfLinkHtml(y.rel, 0, 'Xem transcript')).join('')}</div>` : `<p class="small muted ie-lock">${I('lock')}${esc(lockText)}</p>`}</div>`;
+    };
+    const looseName = y => (IE_OFF_KIND[y.kind] || 'Tài liệu') + ' · ' + (({ 'Cambridge English': 'Cambridge English', 'IELTS.org': 'ielts.org' })[y.src] || y.src);
+    const looseHtml = y => `<div class="ie-off-row"><div class="small"><b>${esc(looseName(y))}</b> <span class="muted">· ${esc(C.ieltsOfficialTopic(y))}</span></div>${y.kind === 'audio' ? `<audio controls preload="none" src="${esc(ieltsFileUrl(y.rel))}"></audio>` : `<div class="row">${iePdfLinkHtml(y.rel, 0, y.kind === 'key' ? 'Xem đáp án' : 'Mở')}</div>`}</div>`;
+    const main = sets[0] && !sets[0].done ? sets[0] : null;
+    const rest = main ? sets.slice(1) : sets;
+    return `<div class="card card-pad res-sec ie-off ie-steps"><div class="res-title">${I('file-text')}${o.step ? 'Bước ' + o.step + ' · ' : ''}Làm đề mẫu chính thức</div>
+      <p class="small muted" style="margin-top:0">${esc(note || (o.skill === 'listening' ? 'Mở đề, bật audio ngay dưới đề và nghe một lần như thi thật. Xong bấm "Đã làm xong đề này" thì đáp án và transcript mới hiện để dò từng câu sai.' : 'Mở đề, làm có giờ như thi thật. Xong bấm "Đã làm xong đề này" thì đáp án mới hiện để dò từng câu sai.'))}</p>
+      ${main ? setHtml(main, true) : sets.length ? `<p class="small">Bạn đã làm hết ${sets.length} đề mẫu của dạng này. Làm lại đề nào thì mở bên dưới.</p>` : ''}
+      ${rest.length ? `<details class="ie-guide-book"${main ? '' : ' open'}><summary class="small">${main ? 'Đề mẫu khác cùng dạng' : 'Các đề mẫu đã làm'} (${rest.length})</summary>${rest.map(x => setHtml(x, false)).join('')}</details>` : ''}
+      ${loose.length ? `<details class="ie-guide-book"${sets.length ? '' : ' open'}><summary class="small">Tài liệu chính thức khác (${loose.length})</summary>${loose.map(looseHtml).join('')}</details>` : ''}</div>`;
   }
   function ieltsStartRunFromLib(skill, libItem, sectionIdx) {
     const spec = C.ieltsSectionSpec(skill, sectionIdx);
@@ -7152,17 +7178,22 @@
     let offHtml = '', guideHtml = '', typeQHtml = '';
     render();
     let offItems = [];
+    // Học sách → Làm đề mẫu → Luyện đề Cambridge: đánh số theo khối nào có trên máy
+    const steps = { off: 0, typeQ: 0 };
     const paintOff = () => {
-      offHtml = ieOfficialHtml(offItems, 'ieOffS', s.id.endsWith('tong-quan') ? 'Tài liệu chính thức chung cho kỹ năng này. Đề mẫu từng dạng câu nằm trong bài chiến thuật của dạng đó.' : '');
+      offHtml = ieOfficialHtml(offItems, 'ieOffS', s.id.endsWith('tong-quan') ? 'Tài liệu chính thức chung cho kỹ năng này. Đề mẫu từng dạng câu nằm trong bài chiến thuật của dạng đó.' : '', { step: steps.off, skill: s.skill });
       const box = $('#ieOfficial');
       if (box) box.innerHTML = offHtml;
     };
     ieltsScan().then(scan => {
       if (dead) return;
       offItems = C.ieltsOfficialSamples(scan.books || []).strategy[s.id] || [];
-      paintOff();
       // Đợt 7: bài hướng dẫn cùng dạng câu trong sách luyện (khai ở de.json), audio chọn theo số track in trong sách
-      guideHtml = ieGuideHtml(scan.books || [], s.id, scan.bookUnits);
+      guideHtml = ieGuideHtml(scan.books || [], s.id, scan.bookUnits, { step: 1, rest: 'Sách khác cùng dạng' });
+      let n = guideHtml ? 1 : 0;
+      if (offItems.length) steps.off = ++n;
+      if (isType) steps.typeQ = ++n;
+      paintOff();
       const gb = $('#ieGuide');
       if (gb) gb.innerHTML = guideHtml;
       ieGuideBind();
@@ -7182,7 +7213,7 @@
       const row = x => `<div class="ie-off-row"><div class="small"><b>${esc(x.label)}</b> · ${x.count} câu dạng này${x.done ? ' · <span class="muted">đã làm</span>' : ''}</div><a class="btn sm${x.done ? ' ghost' : ' primary'}" href="${esc(x.href)}">${I('play')}${x.done ? 'Làm lại' : 'Làm'}</a></div>`;
       const first = q.items.filter(x => !x.done).slice(0, 5);
       const rest = q.items.filter(x => !first.includes(x));
-      typeQHtml = `<div class="card card-pad res-sec"><div class="res-title">${I('target')}Luyện dạng này bằng đề trong sách</div>
+      typeQHtml = `<div class="card card-pad res-sec ie-steps"><div class="res-title">${I('target')}${steps.typeQ ? 'Bước ' + steps.typeQ + ' · ' : ''}Luyện dạng này bằng đề Cambridge</div>
         <p class="small muted" style="margin-top:0">${q.items.length ? q.items.length + ' ' + unit + ' trong kho luyện có câu dạng này, còn ' + q.left + ' chưa làm. Làm trọn ' + unit + ' có giờ như đề thật, rồi xem lại riêng các câu dạng này ở trang kết quả.' : 'Chưa thấy ' + unit + ' nào có dạng này trong các đề web đã biết dạng câu.'}
         ${q.need.length ? ' Web mới biết dạng câu của ' + (q.tests - q.need.length) + '/' + q.tests + ' đề luyện.' : ''}</p>
         ${first.map(row).join('')}

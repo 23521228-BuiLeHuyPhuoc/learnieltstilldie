@@ -1637,6 +1637,101 @@
     }));
     return out;
   }
+  // ----- Khối "Học trong sách" và "Đề mẫu chính thức" của trang bài học (21/12) -----
+  // Tên sách gọn để hiện: "The Official Cambridge Guide to IELTS" → "Official Guide"
+  const IELTS_BOOK_SHORT = [
+    [/^the official cambridge guide to ielts/i, 'Official Guide'], [/^complete ielts bands 6\.5-7\.5/i, 'Complete IELTS 6.5–7.5'],
+    [/^mindset for ielts level (\d)/i, m => 'Mindset ' + m[1]], [/^collins (reading|listening|speaking|writing) for ielts/i, m => 'Collins ' + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()],
+    [/^cambridge vocabulary for ielts advanced/i, 'Cambridge Vocabulary for IELTS Advanced'], [/^cambridge grammar for ielts/i, 'Cambridge Grammar for IELTS'],
+  ];
+  function ieltsBookShort(book) {
+    const b = String(book || '').trim();
+    for (const [re, v] of IELTS_BOOK_SHORT) { const m = b.match(re); if (m) return typeof v === 'function' ? v(m) : v; }
+    return b.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  }
+  // Tên một bài trong sách: có tên sách gọn đứng đầu; ngoặc bị cắt dở (tên quá dài) thì bỏ, ngoặc đủ thì tách thành ghi chú
+  function ieltsGuideName(g) {
+    const short = ieltsBookShort(g && g.book);
+    let t = String((g && g.title) || '').trim();
+    let detail = '';
+    const open = t.indexOf(' (');
+    if (open > 0) {
+      const close = t.lastIndexOf(')');
+      if (close > open) detail = t.slice(open + 2, close).trim();
+      t = t.slice(0, open).trim();
+    }
+    const lead = short.split(' ').slice(0, 2).join(' ').toLowerCase();
+    const name = !short || t.toLowerCase().startsWith(lead) ? t : short + ' · ' + t;
+    return { name, detail, book: short };
+  }
+  // Xếp bài trong sách: unit tới hạn ôn → unit chưa làm → bài chưa theo dõi được → unit đã làm, chưa tới hạn. Mục đầu là bài nên học.
+  function ieltsGuidePick(list, units, today) {
+    const u = units || {};
+    const k = isDay(today) ? today : dayKey();
+    const score = g => {
+      const e = g && g.unitId ? u[g.unitId] : null;
+      if (!g || !g.unitId) return 2;
+      if (!e) return 1;
+      return e.due && e.due <= k ? 0 : 3;
+    };
+    return (Array.isArray(list) ? list : []).map((g, i) => ({ g, i, s: score(g) }))
+      .sort((a, b) => a.s - b.s || a.i - b.i)
+      .map(x => Object.assign({}, x.g, { pickWhy: x.s === 0 ? 'den-han' : x.s === 1 ? 'chua-lam' : x.s === 3 ? 'da-lam' : '' }));
+  }
+  // Tên dạng câu của một file bài mẫu chính thức: "Academic Reading sample task - Matching features (2)" → "matching features"
+  const IELTS_OFF_FULLWORD = ['answer', 'answers', 'selecting', 'labelling', 'completion', 'phrases', 'choice', 'information', 'headings'];
+  function ieltsOfficialTopic(x) {
+    const rel = String((x && x.rel) || '');
+    let t = String((x && x.title) || rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '')).replace(/__\d+_?$/, '');
+    if (/__\d+_?\.[a-z0-9]+$/i.test(rel)) t = t.replace(/\s\d+$/, '');   // bản tải trùng "(2)" của trình duyệt
+    t = t.toLowerCase().replace(/[_\-]+/g, ' ').replace(/flase/g, 'false').replace(/mutliple/g, 'multiple').replace(/flowchart/g, 'flow chart').replace(/\s+/g, ' ').trim();
+    t = t.replace(/^audio /, '').replace(/^free practice test /, '').replace(/^(academic )?(reading|listening) /, '').replace(/^ielts reading /, '')
+      .replace(/^sample task /, '').replace(/^(academic )?(reading|listening) /, '');
+    t = t.replace(/ (question|answer key|audio|transcript)$/, '').replace(/ task$/, '').replace(/ sample (\d+)$/, ' $1').replace(/\s+/g, ' ').trim();
+    const w = t.split(' ');
+    const last = w[w.length - 1] || '';
+    if (last.length >= 3 && !IELTS_OFF_FULLWORD.includes(last)) { const full = IELTS_OFF_FULLWORD.find(z => z.startsWith(last)); if (full) w[w.length - 1] = full; }
+    return w.join(' ').replace(/\b([a-z]+) s (?=[a-z])/g, "$1's ");
+  }
+  const IELTS_OFF_SRC = { 'Cambridge English': 'Cambridge English', 'IELTS.org': 'ielts.org', IDP: 'IDP' };
+  // Gom file bài mẫu của một dạng câu thành từng bộ: một file đề kèm audio, transcript, đáp án cùng nguồn, cùng tên dạng.
+  // done: { rel: ngày } (ielts.offDone). Bộ nên làm đứng đầu: chưa làm, (Listening) có audio, có đáp án để tự chấm, rồi theo nguồn.
+  function ieltsOfficialSets(items, done, skill) {
+    const od = done || {};
+    const list = Array.isArray(items) ? items : [];
+    const toks = s => new Set(String(s).split(' ').filter(Boolean));
+    const jac = (a, b) => { const A = toks(a), B = toks(b); let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / Math.max(1, new Set([...A, ...B]).size); };
+    const sets = list.filter(x => x.kind === 'task').map(task => ({ task, topic: ieltsOfficialTopic(task), src: task.src, audio: [], transcript: [], key: [], sheet: [] }));
+    const loose = [];
+    list.filter(x => x.kind !== 'task').forEach(x => {
+      const topic = ieltsOfficialTopic(x);
+      const same = sets.filter(s => s.src === x.src);
+      let hit = same.filter(s => s.topic === topic);
+      if (hit.length !== 1) {
+        const best = same.map(s => ({ s, j: jac(s.topic, topic) })).filter(z => z.j >= 0.5);
+        const top = best.length ? Math.max(...best.map(z => z.j)) : 0;
+        hit = best.filter(z => z.j === top).map(z => z.s);
+      }
+      // Hai đề trùng tên dạng (IDP "Short Answer 1", "Short Answer 2"): file đánh số đi ngay sau file đề nào thì thuộc đề đó
+      if (hit.length > 1) {
+        const num = r => { const m = String(r || '').split('/').pop().match(/^(\d+)\s/); return m ? Number(m[1]) : NaN; };
+        const dir = r => String(r || '').split('/').slice(0, -1).join('/');
+        const n = num(x.rel);
+        const near = hit.filter(z => dir(z.task.rel) === dir(x.rel) && num(z.task.rel) < n).sort((a, b) => num(b.task.rel) - num(a.task.rel));
+        hit = near.length ? [near[0]] : hit;
+      }
+      if (hit.length === 1 && hit[0][x.kind]) hit[0][x.kind].push(x); else loose.push(x);
+    });
+    const srcRank = x => (x === 'Cambridge English' ? 0 : x === 'IELTS.org' ? 1 : x === 'IDP' ? 2 : 3);
+    const dayOf = t => od[t.rel] || (t.dupRels || []).map(r => od[r]).find(Boolean) || '';
+    const L = skill === 'listening';
+    const out = sets.map((s, i) => {
+      const cap = s.topic ? s.topic[0].toUpperCase() + s.topic.slice(1) : 'Đề mẫu';
+      return Object.assign(s, { i, name: 'Đề mẫu ' + cap, srcLabel: IELTS_OFF_SRC[s.src] || s.src, done: dayOf(s.task), noAudio: L && !s.audio.length });
+    }).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.noAudio ? 1 : 0) - (b.noAudio ? 1 : 0)
+      || (a.key.length || a.transcript.length ? 0 : 1) - (b.key.length || b.transcript.length ? 0 : 1) || srcRank(a.src) - srcRank(b.src) || a.i - b.i);
+    return { sets: out, loose };
+  }
   function ieltsUnitRecord(ielts, id, quality, today) {
     const st = normalizeIelts(ielts);
     const k = isDay(today) ? today : dayKey();
@@ -12996,7 +13091,7 @@
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
-    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

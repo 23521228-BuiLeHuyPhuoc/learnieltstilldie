@@ -9995,6 +9995,12 @@ button.cvd-dot {
 .ie-off-row { padding: 10px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
 .ie-off-row:first-of-type { border-top: 0; }
 .ie-off-row audio { width: 100%; max-width: 520px; height: 36px; }
+/* 21/12: bài nên học, đề mẫu nên làm đứng đầu khối; đáp án khóa tới khi làm xong đề */
+.ie-off-row.ie-pick { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.ie-steps .ie-guide-book { margin-top: 10px; }
+.ie-steps .ie-guide-book > summary { cursor: pointer; margin: 6px 0; }
+.ie-lock { margin: 0; display: flex; align-items: center; gap: 6px; }
+.ie-lock svg { width: 14px; height: 14px; }
 .ie-unit-acts { gap: 8px; flex-wrap: wrap; align-items: center; }
 .ie-unit-list { max-height: 340px; overflow: auto; border-top: 1px solid var(--border); }
 .ie-unit-list .is-current { background: var(--surface-2); }
