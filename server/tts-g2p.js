@@ -384,6 +384,14 @@ function textToPhonemes(text, opts) {
   ctx.shout = letters.length >= 12 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.6;
   const toks = (norm.match(/[A-Za-z][A-Za-z']*(?:-[A-Za-z']+)*|[.!?…]+|[,;:]/g) || [])
     .map(tk => (/^[A-Za-z]/.test(tk) ? { w: tk, ph: wordToPhones(tk, ctx) } : { p: tk }));
+  // "A" viết hoa giữa câu hoặc đứng ngay trước dấu câu là chữ cái (Plan A, mã bưu điện "E, H, three, nine, Q, A", "A or B"),
+  // không phải mạo từ "ɐ". Câu viết hoa hết thì vẫn là mạo từ.
+  toks.forEach((t, i) => {
+    if (t.w !== 'A') return;
+    const prev = toks[i - 1], next = toks[i + 1];
+    const mid = !ctx.shout && prev && !(prev.p && END.has(prev.p[0]));
+    if (mid || !next || next.p) t.ph = spell('A', ctx);
+  });
   // "the" đọc "ðə" trước phụ âm, "ði" trước nguyên âm (từ điển chỉ có một cách)
   toks.forEach((t, i) => {
     if (!t.w || t.w.toLowerCase() !== 'the') return;

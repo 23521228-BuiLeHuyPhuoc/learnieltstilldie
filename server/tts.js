@@ -4,7 +4,8 @@
    - server/tts-g2p.js đổi chữ → âm vị; server/tts_kokoro.py nạp model một lần rồi nhận âm vị qua stdin, ghi WAV 24 kHz.
    - WAV lưu đệm ở <USER>/tts-cache (tên = băm phiên bản + giọng + tốc độ + chữ), quá MAX_CACHE thì xóa file dùng lâu nhất.
    - Tiến trình Python tự tắt khi không dùng IDLE_MS để trả RAM; lần đọc sau tự bật lại (mất khoảng 3 giây nạp model).
-   Hàm thuần (findKokoro, voiceList, cacheKey, normalizeSpeed, pruneList) có test trong tests/tts.test.js. */
+   - Mỗi file soạn xong được cân cho các giọng to đều nhau (levelWav).
+   Hàm thuần (findKokoro, voiceList, cacheKey, normalizeSpeed, pruneList, wavLevel, levelWav) có test trong tests/tts.test.js. */
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -14,8 +15,9 @@ const { spawn } = require('child_process');
 const G2P = require('./tts-g2p.js');
 
 const MODEL_NAME = 'kokoro-multi-lang-v1_0';
-// Đổi khi sửa cách chuyển chữ → âm vị để không dùng lại file đệm cũ
-const G2P_VERSION = 'g2p-1';
+// Đổi khi sửa cách chuyển chữ → âm vị (hoặc cách cân âm lượng) để không dùng lại file đệm cũ
+const G2P_VERSION = 'g2p-2';
+const LEVEL_VERSION = 'level-1';
 const MAX_TEXT = 600;
 const MAX_CACHE = 500 * 1024 * 1024;
 const IDLE_MS = 10 * 60 * 1000;
@@ -55,7 +57,59 @@ function findKokoro(settings, root, env) {
 const normalizeSpeed = v => { const r = Number(v); return Math.round(Math.min(2, Math.max(0.5, Number.isFinite(r) && r > 0 ? r : 1)) * 20) / 20; };
 const normalizeText = t => String(t || '').replace(/\s+/g, ' ').trim();
 function cacheKey(voice, speed, text) {
-  return crypto.createHash('sha1').update([MODEL_NAME, G2P_VERSION, voice, normalizeSpeed(speed).toFixed(2), normalizeText(text)].join('\n')).digest('hex');
+  return crypto.createHash('sha1').update([MODEL_NAME, G2P_VERSION, LEVEL_VERSION, voice, normalizeSpeed(speed).toFixed(2), normalizeText(text)].join('\n')).digest('hex');
+}
+// ---------- Âm lượng đều giữa các giọng ----------
+// Giọng Kokoro to nhỏ khác nhau (đo 21/12 cùng một câu: phần có tiếng từ -24 tới -18 dBFS, giọng nam Mỹ nhỏ hơn giọng nữ Anh
+// gần 3 dB), nên hai người trong một đoạn hội thoại nghe lệch nhau. Mỗi file soạn xong được nhân để phần có tiếng (khung 20 ms
+// to hơn LEVEL_GATE_DB) về LEVEL_TARGET_DB, đỉnh không vượt LEVEL_PEAK_DB.
+const LEVEL_TARGET_DB = -20, LEVEL_PEAK_DB = -1, LEVEL_GATE_DB = -45;
+// WAV PCM 16-bit: { dataOff, n (số mẫu), sr, ch } hoặc null
+function wavPcm16(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 44 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') return null;
+  let off = 12, fmt = null;
+  while (off + 8 <= buf.length) {
+    const id = buf.toString('ascii', off, off + 4);
+    const len = buf.readUInt32LE(off + 4);
+    if (id === 'fmt ' && off + 24 <= buf.length) fmt = { tag: buf.readUInt16LE(off + 8), ch: buf.readUInt16LE(off + 10), sr: buf.readUInt32LE(off + 12), bits: buf.readUInt16LE(off + 22) };
+    if (id === 'data') {
+      if (!fmt || fmt.tag !== 1 || fmt.bits !== 16) return null;
+      const end = Math.min(buf.length, off + 8 + len);
+      return { dataOff: off + 8, n: (end - off - 8) >> 1, sr: fmt.sr, ch: fmt.ch };
+    }
+    off += 8 + len + (len % 2);
+  }
+  return null;
+}
+// Độ to phần có tiếng (dBFS) và đỉnh (0–1) của WAV PCM 16-bit; null nếu không đọc được hoặc im lặng
+function wavLevel(buf) {
+  const w = wavPcm16(buf);
+  if (!w || !w.n) return null;
+  const fr = Math.max(1, Math.round(w.sr * w.ch * 0.02));
+  let e = 0, cnt = 0, peak = 0;
+  for (let i = 0; i < w.n; i += fr) {
+    const end = Math.min(w.n, i + fr);
+    let fe = 0;
+    for (let j = i; j < end; j++) { const v = buf.readInt16LE(w.dataOff + 2 * j) / 32768; fe += v * v; const a = Math.abs(v); if (a > peak) peak = a; }
+    if (10 * Math.log10(fe / (end - i) + 1e-12) > LEVEL_GATE_DB) { e += fe; cnt += end - i; }
+  }
+  if (!cnt || !peak) return null;
+  return { rmsDb: 10 * Math.log10(e / cnt), peak };
+}
+// Trả Buffer WAV đã cân âm lượng (không đọc được thì trả nguyên buf)
+function levelWav(buf, targetDb) {
+  const w = wavPcm16(buf);
+  const lv = w && wavLevel(buf);
+  if (!lv) return buf;
+  const want = Math.pow(10, ((Number.isFinite(targetDb) ? targetDb : LEVEL_TARGET_DB) - lv.rmsDb) / 20);
+  const gain = Math.min(want, Math.pow(10, LEVEL_PEAK_DB / 20) / lv.peak);
+  if (Math.abs(20 * Math.log10(gain)) < 0.1) return buf;
+  const out = Buffer.from(buf);
+  for (let j = 0; j < w.n; j++) {
+    const p = w.dataOff + 2 * j;
+    out.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(buf.readInt16LE(p) * gain))), p);
+  }
+  return out;
 }
 // files: [{ name, size, mtimeMs }] → tên các file cần xóa (cũ nhất trước) để tổng còn dưới 80% maxBytes. Chưa quá maxBytes thì không xóa gì.
 function pruneList(files, maxBytes) {
@@ -200,6 +254,7 @@ class Kokoro {
       const t0 = Date.now();
       try {
         const r = await this.request(f, { sid: VOICE_SID.get(id), speed: sp, sentences, out: tmp }, 30000 + t.length * 200);
+        try { const raw = fs.readFileSync(tmp); const lv = levelWav(raw); if (lv !== raw) fs.writeFileSync(tmp, lv); } catch (e) { /* giữ bản chưa cân */ }
         fs.renameSync(tmp, file);
         this.stats.made++; this.stats.msTotal += r.ms || 0; this.stats.audioTotal += r.dur || 0;
         this.lastError = '';
@@ -234,4 +289,4 @@ class Kokoro {
   }
 }
 
-module.exports = { Kokoro, findKokoro, voiceList, cacheKey, normalizeSpeed, pruneList, VOICES, MAX_TEXT };
+module.exports = { Kokoro, findKokoro, voiceList, cacheKey, normalizeSpeed, pruneList, wavLevel, levelWav, VOICES, MAX_TEXT, LEVEL_TARGET_DB, LEVEL_PEAK_DB };

@@ -5,7 +5,7 @@
  {
   "id": "ts-n1-p1", "part": 1, "title": "Riverside Arts Centre: pottery course", "topic": "Học và sở thích",
   "ctx": "You will hear a man phoning an arts centre to ask about an evening course.",
-  "voices": { "A": "bf_emma", "B": "am_michael" }, "names": { "A": "Receptionist", "B": "Caller" },
+  "voices": { "A": "bf_emma", "B": "bm_fable" }, "names": { "A": "Receptionist", "B": "Caller" },
   "lines": [
    ["A", "Good morning, Riverside Arts Centre. How can I help you?"],
    ["B", "Hi. I saw a poster about your evening classes, and I'd like to ask about the pottery course for beginners."],
@@ -95,7 +95,7 @@
  {
   "id": "ts-n1-p3", "part": 3, "title": "Food waste project", "topic": "Giáo dục",
   "ctx": "You will hear two students, Priya and Tom, planning a project about food waste.",
-  "voices": { "T": "am_puck", "P": "bf_isabella" }, "names": { "T": "Tom", "P": "Priya" },
+  "voices": { "T": "am_puck", "P": "af_bella" }, "names": { "T": "Tom", "P": "Priya" },
   "lines": [
    ["T", "So, Priya, we've got to hand in the outline for our food waste project on Friday. How did you find the background reading?"],
    ["P", "Useful, on the whole. I expected the articles to disagree about how much food colleges throw away, but the figures were remarkably similar. What surprised me was how few of them asked students why they leave food on the plate."],

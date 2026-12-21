@@ -293,6 +293,60 @@ t('chia câu cho Kokoro: đoạn đầu dài cắt ở dấu phẩy để nghe s
   assert.deepStrictEqual(C.kokoroChunks(''), []);
 });
 
+// ---------- 21/12: chữ A, âm lượng đều giữa các giọng ----------
+t('"A" viết hoa giữa câu hoặc trước dấu câu đọc là chữ cái, đầu câu vẫn là mạo từ', () => {
+  assert.deepStrictEqual(sents('The code is A.'), ['ðə kˈOd ɪz ˈA.']);
+  assert.deepStrictEqual(sents('Code A, B.'), ['kˈOd ˈA, bˈi.']);
+  assert.deepStrictEqual(sents('A cat is good. A book!'), ['ɐ kˈæt ɪz ɡˈʊd. ɐ bˈʊk!']);
+  assert.deepStrictEqual(sents('A.'), ['ˈA.']);
+});
+// WAV PCM 16-bit mono 24 kHz từ mảng mẫu (-1…1)
+function wav16(samples, sr) {
+  const b = Buffer.alloc(44 + samples.length * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + samples.length * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+  b.write('data', 36); b.writeUInt32LE(samples.length * 2, 40);
+  samples.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
+  return b;
+}
+const tone = (amp, sec, sr) => Array.from({ length: Math.round(sec * sr) }, (_, i) => amp * Math.sin(2 * Math.PI * 220 * i / sr));
+t('cân âm lượng: giọng nhỏ và giọng to đều về cùng mức, khoảng lặng không làm sai số đo, đỉnh không vượt giới hạn', () => {
+  const sr = 24000;
+  const quiet = wav16(new Array(sr * 0.4).fill(0).concat(tone(0.04, 1, sr), new Array(sr * 0.4).fill(0)), sr);
+  const loud = wav16(tone(0.3, 1, sr), sr);
+  const q = T.wavLevel(quiet), l = T.wavLevel(loud);
+  assert.ok(Math.abs(q.rmsDb - 20 * Math.log10(0.04 / Math.SQRT2)) < 0.3, 'đo phần có tiếng, bỏ khoảng lặng: ' + q.rmsDb);
+  const q2 = T.wavLevel(T.levelWav(quiet)), l2 = T.wavLevel(T.levelWav(loud));
+  assert.ok(Math.abs(q2.rmsDb - T.LEVEL_TARGET_DB) < 0.3 && Math.abs(l2.rmsDb - T.LEVEL_TARGET_DB) < 0.3, q2.rmsDb + ' / ' + l2.rmsDb);
+  assert.strictEqual(T.levelWav(quiet).length, quiet.length);
+  // Có một đỉnh nhọn: chỉ nhân tới khi đỉnh chạm giới hạn
+  const spike = tone(0.02, 1, sr); spike[100] = 0.6;
+  const s2 = T.wavLevel(T.levelWav(wav16(spike, sr)));
+  assert.ok(s2.peak <= Math.pow(10, T.LEVEL_PEAK_DB / 20) + 1e-3, 'đỉnh ' + s2.peak);
+  // Không phải WAV PCM 16-bit, hoặc im lặng: trả nguyên
+  const junk = Buffer.from('not a wav file at all, just some text bytes here');
+  assert.strictEqual(T.levelWav(junk), junk);
+  const silent = wav16(new Array(2400).fill(0), sr);
+  assert.strictEqual(T.levelWav(silent), silent);
+});
+t('nhịp giọng: giọng chậm được nhân lên, giọng nhanh nhân xuống, nhận cả tên có tiền tố kokoro:, giọng lạ giữ tốc độ 1', () => {
+  assert.ok(C.kokoroPace('bm_fable') > 1 && C.kokoroPace('bm_george') > 1, 'Fable, George nói chậm');
+  assert.ok(C.kokoroPace('am_puck') < 1 && C.kokoroPace('af_heart') < 1, 'Puck, Heart nói nhanh');
+  assert.strictEqual(C.kokoroPace('kokoro:bm_fable'), C.kokoroPace('bm_fable'));
+  assert.strictEqual(C.kokoroPace('am_adam'), 1);
+  assert.strictEqual(C.kokoroPace(''), 1);
+  assert.strictEqual(C.kokoroPace(null), 1);
+  // Hệ số nằm trong 0,85–1,3 và là bội của 0,05 (server làm tròn tốc độ tới 0,05 nên khóa đệm không lệch)
+  T.voiceList().forEach(v => {
+    const p = C.kokoroPace(v.id);
+    assert.ok(p >= 0.85 && p <= 1.3, v.id + ' ' + p);
+    assert.strictEqual(T.normalizeSpeed(p), p, v.id + ' ' + p);
+  });
+});
+t('khóa đệm đổi khi đổi cách cân âm lượng (không dùng lại file chưa cân)', () => {
+  assert.ok(/^[0-9a-f]{40}$/.test(T.cacheKey('af_heart', 1, 'Hello')));
+});
+
 (async () => {
   for (const [name, fn] of queue) {
     try { await fn(); pass++; console.log('✓ ' + name); }

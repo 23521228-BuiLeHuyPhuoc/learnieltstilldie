@@ -360,10 +360,13 @@ window.TramLuyen = function (K) {
 
   // ======================= MÁY ĐỌC LỜI THOẠI =======================
   // items: { voice, text } đọc một câu · { gap: giây, label } khoảng lặng có đếm ngược
+  // Mỗi giọng đọc ở tốc độ C.kokoroPace để các người nói cùng một nhịp (server cân sẵn âm lượng); rate đổi bằng playbackRate.
   function makePlayer(items, o) {
     const opt = o || {};
     let i = 0, on = false, dead = false, audio = null, timer = null, gen = 0, rate = opt.rate || 1, left = 0, browser = false;
-    const url = it => '/api/tts?voice=' + encodeURIComponent(it.voice) + '&speed=1&text=' + encodeURIComponent(it.text);
+    const url = it => '/api/tts?voice=' + encodeURIComponent(it.voice) + '&speed=' + C.kokoroPace(it.voice) + '&text=' + encodeURIComponent(it.text);
+    // Kokoro hỏng thì đọc bằng giọng trình duyệt: người nói đầu tiên một giọng, người còn lại giọng thứ hai
+    const firstVoice = (items.find(x => x && x.voice) || {}).voice;
     const halt = () => { gen++; clearTimeout(timer); timer = null; if (audio) { try { audio.pause(); } catch (e) { /* bỏ qua */ } audio = null; } if (browser && window.speechSynthesis) speechSynthesis.cancel(); };
     const tell = () => { if (!dead && opt.onState) opt.onState({ i, on, left, browser, item: items[i] || null }); };
     const next = (g, ms) => { timer = setTimeout(() => { if (g !== gen || dead || !on) return; i++; play(); }, ms); };
@@ -387,7 +390,7 @@ window.TramLuyen = function (K) {
       items.slice(i + 1, i + 4).forEach(x => x.text && K.fetchTts(url(x)).catch(() => {}));
       const same = items[i + 1] && items[i + 1].voice === it.voice;
       const after = () => { if (g === gen) next(g, same ? 250 : 420); };
-      const byBrowser = () => { if (g !== gen || dead) return; if (!browser) { browser = true; tell(); } K.speakBrowser(it.text, { lang: 'en-GB', rate }).then(after); };
+      const byBrowser = () => { if (g !== gen || dead) return; if (!browser) { browser = true; tell(); } K.speakBrowser(it.text, { lang: 'en-GB', rate, role: it.voice && it.voice !== firstVoice ? 'caller' : '' }).then(after); };
       if (!src) return byBrowser();
       audio = new Audio(src);
       audio.playbackRate = rate;

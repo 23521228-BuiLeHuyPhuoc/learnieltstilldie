@@ -5,7 +5,7 @@
  {
   "id": "ts-n2-p1", "part": 1, "title": "Swift Removals: moving house", "topic": "Nhà ở",
   "ctx": "You will hear a woman phoning a removals company.",
-  "voices": { "A": "am_fenrir", "B": "bf_emma" }, "names": { "A": "Agent", "B": "Customer" },
+  "voices": { "A": "am_fenrir", "B": "af_heart" }, "names": { "A": "Agent", "B": "Customer" },
   "lines": [
    ["A", "Swift Removals, Dan speaking."],
    ["B", "Hello. I'm moving house in March, and I'd like a price, please."],
@@ -51,7 +51,7 @@
  {
   "id": "ts-n2-p2", "part": 2, "title": "Marston Food Festival", "topic": "Ẩm thực",
   "ctx": "You will hear a festival organiser speaking on local radio.",
-  "voices": { "M": "af_heart" }, "names": { "M": "Organiser" },
+  "voices": { "M": "bf_isabella" }, "names": { "M": "Organiser" },
   "lines": [
    ["M", "Thanks for having me. Yes, the Marston Food Festival is nearly here again, and I'd like to tell your listeners what to expect."],
    ["M", "For ten years we filled the streets of the town centre, and in the end there simply wasn't room for us. We looked at the park, but the grass turns to mud if it rains. So this year, for the first time, you'll find us down at the harbour."],
@@ -90,7 +90,7 @@
  {
   "id": "ts-n2-p3", "part": 3, "title": "Lena's placement report", "topic": "Giáo dục",
   "ctx": "You will hear a student called Lena discussing a report on her school placement with her tutor, Doctor Marsh.",
-  "voices": { "T": "bm_fable", "L": "af_bella" }, "names": { "T": "Dr Marsh", "L": "Lena" },
+  "voices": { "T": "bm_fable", "L": "bf_emma" }, "names": { "T": "Dr Marsh", "L": "Lena" },
   "lines": [
    ["T", "Come in, Lena. I've read the draft of your placement report. But first, how do you feel about the placement itself?"],
    ["L", "I'm glad I did it. I'd expected the teaching to be the hard part, because I'd never stood in front of a class. In fact that was fine. What I really struggled with was the paperwork. Every lesson had to be written up the same evening."],
