@@ -3466,3 +3466,37 @@ Người dùng hỏi giao diện còn chỗ nào khó học, khó biết nên l�
 - Không có lỗi console.
 
 Chỉ sửa `js/` và `css/`, 8777 chỉ cần F5.
+
+## Học từ mới: tính từng từ, lướt trước khi AI soạn thẻ (2026-12-21)
+
+Người dùng báo hai việc: học từ mới mà kế hoạch hôm nay không tính, và "đã lướt coi từ đã biết rồi còn đem cho AI soạn".
+
+Soi dữ liệu thật thì thấy:
+- Hôm nay chưa có từ nào `learnedAt`, `newLearned` trống, bước "Học 11 từ mới" đứng 0/11. Nguyên nhân: `finishSession` là chỗ duy nhất gọi `completeNewWord` và `progress('vocab_new')`, mà nó chỉ chạy sau phần ôn trộn lẫn cuối lượt. Rời trang giữa chừng thì cả lượt không được tính. Thẻ AI vẫn còn trong `learnCard`.
+- Hỏi nhanh chỉ hỏi từ NGSL và từ B1 tầng 6. Từ trong đề (70% mỗi bài), từ chủ đề IELTS và cụm chức năng đi thẳng vào bài. Bước 1 "Gặp từ" phải chờ AI soạn thẻ xong mới hiện, nên 12 từ bấm "Đã biết rồi" hôm nay đều đã tốn một lượt AI soạn.
+- Kho `new_word_cards` của server soạn trước cho mọi từ chờ học, kể cả từ chưa hỏi.
+
+Đã sửa:
+- **Tính từng từ** (`commitLearned`): qua câu 2 của bước 4 là từ vào hộp 1, `newLearned` +1, `progress('vocab_new', 1)`, +XP từng từ, lưu ngay. `finishSession` chỉ cộng thưởng cả lượt (`new_word_session`), không đếm lại.
+- **Màn lướt trước** (phase `precheck` trong `viewLearnNew`): từ chưa hỏi biết / chưa biết thì hỏi trước, không gọi AI (phím 1 Chưa biết, 2 Biết rồi, Space nghe; từ trong đề hiện câu gốc).
+  - Biết rồi: `markWordKnown` (hộp 4), bài lấy từ khác bù vào.
+  - Chưa biết: `markQuickUnknown` (ghi `qc`).
+  - Có nút "Dừng hỏi, học luôn N từ đã chọn".
+  - Bấm "Đã biết rồi" hay "Không cần học" giữa bài mà từ bù vào chưa hỏi thì cũng qua màn lướt trước.
+  - Đủ 5 từ chưa biết mà chưa có thẻ thì lấy kho soạn sẵn, thiếu mới cho AI soạn trước một lô trong lúc người học còn lướt.
+  - `prefetchAhead` và lô AI trong `ensureWordCardReady` bỏ qua từ chưa hỏi.
+- **Hàm thuần** (`js/core.js`, test ở `tests/vocab-path.test.js`):
+  - `newWordNeedsPrecheck`: từ chờ học, không phải từ IT, chưa có `qc` và chưa `wantLearn`.
+  - `newWordReadyForCard`: phần còn lại của từ chờ học.
+  - `newWordPrecheckIndex`: tìm từ cần hỏi trong hàng đợi, đọc bản mới nhất trong sổ.
+  - Từ IT không qua màn lướt vì bộ IT không có nút Đã biết.
+- **Server:** `bufferInput('new_word_cards')` và điều kiện `refill` chỉ tính từ `newWordReadyForCard`. Dữ liệu thật lúc sửa có 767 từ được soạn trước (472 đã chọn học, 330 từ IT, 11 đã hỏi), 637 từ phải lướt trước.
+
+**Đã thử** trên bản sao (cổng 8814, AI tắt):
+- Bài 11 từ mở ra màn lướt với 10 từ chưa hỏi. Bấm 3 Biết rồi, 5 Chưa biết: số đếm đúng, không có lời gọi AI hay `/buffer/take` khi chưa đủ 5 từ thiếu thẻ.
+- 5 từ chưa biết đều đã có thẻ từ lượt học dở sáng nay nên không gọi AI.
+- Học xong 1 từ: `newLearned` 1, bước kế hoạch 1/11, từ vào hộp 1 hẹn mai, lưu ngay xuống đĩa.
+- "Đã biết rồi" ở bước 1: từ bù vào qua màn lướt trước. Dừng hỏi thì quay lại đúng từ đang học dở.
+- Ôn trộn lẫn xong vẫn 1/11, không đếm 2 lần. Không có lỗi console của app.
+
+Sửa `js/` và `server/server.js`. Phần `js/` chỉ cần F5; phần kho soạn sẵn cần khởi động lại 8777.

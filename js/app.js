@@ -12540,9 +12540,11 @@
       return C.pickNewWordsForSession(V, album || '__all__', n, excl, techOrderNow());
     }
 
-    let phase = 'setup'; // setup | loading | learn | mix | done | error
+    let phase = 'setup'; // setup | precheck | loading | learn | mix | done | error
     let errMsg = '', errOut = false, retryAction = null;
     let queue = [], seenIds = new Set(), cardMap = new Map(), inflightBatch = null;
+    // precheck (21/12): hỏi biết / chưa biết các từ chưa qua Hỏi nhanh trước khi AI soạn thẻ; resumeIdx là từ sẽ học tiếp sau màn lướt
+    let resumeIdx = 0, bufTried = new Set(), prefetching = false, preShown = false;
     let idx = 0, step = 1;
     let guessDraft = '', guessResult = null;
     let checkSub = 0, checkAnswered = null, checkRightForWord = 0;
@@ -12603,7 +12605,7 @@
 
     function prefetchAhead() {
       if (dead || inflightBatch) return;
-      const missing = queue.slice(idx + 1).filter(w => w && !cardMap.has(w.id)).slice(0, 5);
+      const missing = queue.slice(idx + 1).filter(w => w && !cardMap.has(w.id) && cardable(w)).slice(0, 5);
       if (missing.length) requestBatch(missing).catch(() => {});
     }
 
@@ -12614,6 +12616,7 @@
         return finishSession();
       }
       const w = queue[targetIdx];
+      if (!cardable(w)) return goNext(targetIdx);   // từ chưa hỏi biết / chưa biết: hỏi trước, chưa cho AI soạn
       if (w.learnCard && !cardMap.has(w.id)) cardMap.set(w.id, w.learnCard);
       if (cardMap.has(w.id)) {
         stopLoadingTimer();
@@ -12640,7 +12643,7 @@
         }
         if (dead) return;
         if (!cardMap.has(w.id)) {
-          const missing = queue.slice(targetIdx).filter(x => x && !cardMap.has(x.id)).slice(0, 5);
+          const missing = queue.slice(targetIdx).filter(x => x && !cardMap.has(x.id) && cardable(x)).slice(0, 5);
           await requestBatch(missing);
         }
         if (dead) return;
@@ -12706,21 +12709,106 @@
       if (selAlb !== '__all__' && !isPath) { S.newWordAlbum = selAlb; save(); }
       seenIds = new Set(queue.map(w => w.id));
       cardMap = new Map();
+      bufTried = new Set();
       learnedSession = [];
       knownSkipped = [];
       notNeededSkipped = [];
       idx = 0;
       queue.forEach(w => { if (w.learnCard) cardMap.set(w.id, w.learnCard); });
-      const needFromBuf = queue.filter(w => !cardMap.has(w.id)).map(w => w.id);
-      if (needFromBuf.length) {
+      stopLoadingTimer();
+      goNext(0);
+    }
+
+    // Bản mới nhất của từ trong sổ (hàng đợi giữ bản lúc chọn).
+    const liveWord = w => V.find(x => x.id === w.id) || w;
+    // Từ AI được soạn thẻ: đã biết là cần học (không còn chờ hỏi biết / chưa biết).
+    const cardable = w => !C.newWordNeedsPrecheck(liveWord(w));
+    // Lấy một từ khác bù vào lượt học (sau Đã biết rồi / Không cần học).
+    function addReplacement() {
+      const repl = pickMore(1, seenIds);
+      if (!repl.length) return;
+      seenIds.add(repl[0].id);
+      queue.push(repl[0]);
+      if (repl[0].learnCard) cardMap.set(repl[0].id, repl[0].learnCard);
+    }
+    // Đi tiếp tới từ targetIdx: còn từ chưa hỏi biết / chưa biết thì hỏi trước (không gọi AI), hỏi xong mới soạn thẻ.
+    function goNext(targetIdx) {
+      if (dead) return;
+      resumeIdx = targetIdx;
+      const pi = C.newWordPrecheckIndex(queue, targetIdx, liveWord);
+      if (pi >= 0) {
+        stopLoadingTimer();
+        phase = 'precheck';
+        preShown = false;
+        render();
+        const pw = queue[pi];
+        later(200, () => { if (!dead && phase === 'precheck' && C.newWordPrecheckIndex(queue, resumeIdx, liveWord) === pi) speak(pw.word); });
+        return;
+      }
+      startCards(targetIdx);
+    }
+    async function takeFromBuffer(list) {
+      const ids = (list || []).filter(w => w && !cardMap.has(w.id) && !bufTried.has(w.id)).map(w => w.id);
+      if (!ids.length) return;
+      ids.forEach(id => bufTried.add(id));
+      try {
+        const r = await api('/buffer/take?kind=new_word_cards&n=' + ids.length + '&wordIds=' + encodeURIComponent(ids.join(',')));
+        if (!dead && r && Array.isArray(r.items)) attachCards(r.items);
+      } catch (e) { /* sẽ gọi word_learn trực tiếp */ }
+    }
+    async function startCards(targetIdx) {
+      const rest = queue.slice(targetIdx).filter(w => w && !cardMap.has(w.id) && !bufTried.has(w.id));
+      if (rest.length) {
         startLoading('Đang kiểm tra kho thẻ soạn sẵn…');
-        try {
-          const r = await api('/buffer/take?kind=new_word_cards&n=' + needFromBuf.length + '&wordIds=' + encodeURIComponent(needFromBuf.join(',')));
-          if (!dead && r && Array.isArray(r.items)) attachCards(r.items);
-        } catch (e) { /* sẽ gọi word_learn trực tiếp */ }
+        await takeFromBuffer(rest);
       }
       if (dead) return;
-      ensureWordCardReady(0);
+      ensureWordCardReady(targetIdx);
+    }
+    // Trong lúc lướt: đủ 5 từ chưa biết mà chưa có thẻ thì lấy kho soạn sẵn, thiếu thì cho AI soạn trước một lô.
+    function prefetchConfirmed() {
+      if (dead || inflightBatch || prefetching) return;
+      const ready = queue.slice(resumeIdx).filter(w => w && !cardMap.has(w.id) && C.isPendingNewWord(liveWord(w)) && cardable(w));
+      if (ready.length < 5) return;
+      prefetching = true;
+      takeFromBuffer(ready).then(() => {
+        if (dead || inflightBatch) return;
+        const miss = ready.filter(w => !cardMap.has(w.id));
+        if (miss.length) requestBatch(miss).catch(() => {});
+      }).finally(() => { prefetching = false; });
+    }
+    // Màn lướt: Biết rồi thì vào hộp 4 và lấy từ khác bù vào; Chưa biết thì ghi đã hỏi (qc) để AI soạn thẻ.
+    function answerPrecheck(known) {
+      if (phase !== 'precheck') return;
+      const pi = C.newWordPrecheckIndex(queue, resumeIdx, liveWord);
+      if (pi < 0) return goNext(resumeIdx);
+      const w = queue[pi];
+      const vi = V.findIndex(x => x.id === w.id);
+      if (vi < 0) {
+        queue.splice(pi, 1);
+      } else if (known) {
+        V[vi] = C.markWordKnown(V[vi], today());
+        knownSkipped.push(w);
+        queue.splice(pi, 1);
+        cardMap.delete(w.id);
+        addReplacement();
+      } else {
+        V[vi] = C.markQuickUnknown(V[vi], today());
+        queue[pi] = V[vi];
+      }
+      saveVocab();
+      if (!known) prefetchConfirmed();
+      preShown = false;
+      const ni = C.newWordPrecheckIndex(queue, resumeIdx, liveWord);
+      if (ni < 0) return goNext(resumeIdx);
+      render();
+      speak(queue[ni].word);
+    }
+    // Dừng hỏi: bỏ các từ chưa hỏi khỏi lượt này, học luôn các từ đã chọn Chưa biết.
+    function stopPrecheck() {
+      if (phase !== 'precheck') return;
+      queue = queue.filter((w, i) => i < resumeIdx || cardable(w));
+      goNext(resumeIdx);
     }
 
     function markCurrentKnown() {
@@ -12734,13 +12822,8 @@
       }
       knownSkipped.push(w);
       toast('Đã chuyển "' + w.word + '" vào hộp 4 (không tính vào hạn mức hôm nay)', 'ok');
-      const repl = pickMore(1, seenIds);
-      if (repl.length) {
-        seenIds.add(repl[0].id);
-        queue.push(repl[0]);
-        if (repl[0].learnCard) cardMap.set(repl[0].id, repl[0].learnCard);
-      }
-      ensureWordCardReady(idx + 1);
+      addReplacement();
+      goNext(idx + 1);
     }
 
     // "Không cần học": bỏ hẳn từ này (không vào hộp, không ôn), lấy từ khác bù vào lượt học.
@@ -12755,13 +12838,8 @@
       }
       notNeededSkipped.push(w);
       toast('"' + w.word + '": không cần học (không vào hộp, không ôn)', 'ok');
-      const repl = pickMore(1, seenIds);
-      if (repl.length) {
-        seenIds.add(repl[0].id);
-        queue.push(repl[0]);
-        if (repl[0].learnCard) cardMap.set(repl[0].id, repl[0].learnCard);
-      }
-      ensureWordCardReady(idx + 1);
+      addReplacement();
+      goNext(idx + 1);
     }
 
     function submitGuess(mode, optIdx) {
@@ -12818,7 +12896,21 @@
       const w = queue[idx];
       const card = cardMap.get(w.id);
       learnedSession.push({ wordObj: w, card, checkOk: checkRightForWord });
-      ensureWordCardReady(idx + 1);
+      commitLearned(w, card);
+      goNext(idx + 1);
+    }
+
+    // Qua bước 4 là từ vào hộp 1 và cộng vào bước "Học N từ mới" ngay (21/12: trước đây chỉ lưu khi xong ôn trộn lẫn,
+    // rời trang giữa chừng là mất cả lượt). Ôn trộn lẫn cuối lượt chỉ để ôn thêm.
+    function commitLearned(w, card) {
+      const k = today();
+      const vi = V.findIndex(x => x.id === w.id);
+      if (vi >= 0) V[vi] = C.completeNewWord(V[vi], card, k);
+      const d = ensureDay();
+      d.newLearned = (d.newLearned || 0) + 1;
+      addXp(C.XP.new_word);
+      saveVocab();
+      progress('vocab_new', 1);
     }
 
     function startMixReview() {
@@ -12858,17 +12950,10 @@
 
     function finishSession() {
       stopLoadingTimer();
-      const dk = today();
-      learnedSession.forEach(item => {
-        const vi = V.findIndex(x => x.id === item.wordObj.id);
-        if (vi >= 0) V[vi] = C.completeNewWord(V[vi], item.card, dk);
-      });
+      // Từng từ đã vào hộp 1 và được tính lúc qua bước 4 (commitLearned); cuối lượt chỉ cộng thưởng cả lượt.
       if (learnedSession.length > 0) {
-        const d = ensureDay();
-        d.newLearned = (d.newLearned || 0) + learnedSession.length;
         mixXp = learnedSession.length * C.XP.new_word + C.XP.new_word_session;
-        addXp(mixXp);
-        progress('vocab_new', learnedSession.length);
+        addXp(C.XP.new_word_session);
         celebrate();
       } else {
         mixXp = 0;
@@ -12908,7 +12993,7 @@
           ${gameHead('Học bài tiếp', newLim.planned ? 'Hôm nay ' + quota.learned + '/' + quota.limit : '', '', vocabHome('moi'))}
           <div class="card card-pad learn-setup">
             <h2 style="margin:0 0 6px">Bài tiếp theo lộ trình${openRow ? ': tầng ' + openRow.tier + ' · ' + esc(openRow.label) : ''}</h2>
-            <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: ${deN ? `<b>${deN}</b> từ B2–C1 trong đề bạn đã làm (còn ${deLeft} từ, từ trong câu chứa đáp án câu sai đi trước), phần còn lại theo lộ trình` : 'phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần'}. Mỗi từ đi qua 4 bước: gặp từ, đoán nghĩa, lật thẻ (nghĩa, collocation, ví dụ), kiểm tra ngay. Xong bài, từ vào hộp 1 và bạn đặt câu với cụm vừa học ở màn Viết câu.</p>
+            <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: ${deN ? `<b>${deN}</b> từ B2–C1 trong đề bạn đã làm (còn ${deLeft} từ, từ trong câu chứa đáp án câu sai đi trước), phần còn lại theo lộ trình` : 'phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần'}. Từ chưa hỏi biết / chưa biết thì lướt trước, từ bạn biết rồi vào hộp 4 và bài lấy từ khác bù vào; AI chỉ soạn thẻ cho từ chưa biết. Mỗi từ chưa biết đi qua 4 bước: gặp từ, đoán nghĩa, lật thẻ (nghĩa, collocation, ví dụ), kiểm tra ngay. Qua bước 4 là từ vào hộp 1 và được tính vào kế hoạch hôm nay; xong bài bạn đặt câu với cụm vừa học ở màn Viết câu.</p>
             ${st && st.quickCheck ? `<div class="banner warn">${I('zap')}<span>Còn <b>${st.quickCheck}</b> từ tầng ${st.quickTier || 1}${st.quickTier === 6 ? ' (B1)' : ''} chưa hỏi nhanh. Hỏi nhanh trước để khỏi học lại từ đã biết.</span><a class="btn sm" href="#/tu-vung/hoi-nhanh">Hỏi nhanh</a></div>` : ''}
             ${!ps ? `<p class="small muted">${pathServerOld() ? 'Server đang chạy bản cũ nên chưa có lộ trình. Tắt cửa sổ server rồi mở lại start.bat.' : 'Đang tải lộ trình…'}</p>` : ''}
             ${st && !st.open && !deLeft ? '<p class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng ở trang Từ vựng.</p>' : ''}
@@ -12948,8 +13033,8 @@
           ${gameHead('Học từ mới', newLim.planned ? 'Hôm nay ' + quota.learned + '/' + quota.limit : 'Hôm nay ưu tiên ôn', '', vocabHome('moi'))}
           <div class="card card-pad learn-setup">
             <h2 style="margin:0 0 6px">Bắt đầu lượt học từ mới</h2>
-            <div class="eyebrow">${I('sparkles')}4 bước giúp nhớ lâu · Cuối lượt ôn trộn lẫn → vào hộp 1 (hẹn ôn ngày mai)</div>
-            <p class="small muted" style="margin:0 0 14px">Mỗi từ đi qua: <b>1. Gặp từ</b> (nghe phát âm, có nút <i>Đã biết rồi</i> vào hộp 4 và <i>Không cần học</i> để bỏ hẳn từ không hợp; từ Phỏng vấn IT chỉ có nút Không cần học) → <b>2. Đoán nghĩa trước</b> trong câu → <b>3. Lật thẻ</b> (mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa) → <b>4. Kiểm tra ngay</b> 2 câu.</p>
+            <div class="eyebrow">${I('sparkles')}4 bước giúp nhớ lâu · Qua bước 4 là vào hộp 1 (hẹn ôn ngày mai) · Cuối lượt ôn trộn lẫn</div>
+            <p class="small muted" style="margin:0 0 14px">Từ chưa hỏi biết / chưa biết thì <b>lướt trước</b> (không gọi AI): biết rồi vào hộp 4, bài lấy từ khác bù vào. Mỗi từ chưa biết đi qua: <b>1. Gặp từ</b> (nghe phát âm, có nút <i>Đã biết rồi</i> vào hộp 4 và <i>Không cần học</i> để bỏ hẳn từ không hợp; từ Phỏng vấn IT chỉ có nút Không cần học) → <b>2. Đoán nghĩa trước</b> trong câu → <b>3. Lật thẻ</b> (mẹo nhớ, gốc từ, họ từ, collocation, 2 ví dụ, đồng/trái nghĩa) → <b>4. Kiểm tra ngay</b> 2 câu.</p>
             <div class="setup-row">
               <span>Chọn album</span>
               <div class="select" style="flex:1;min-width:220px"><select id="learnAlbSel" style="width:100%;max-width:460px">${optHtml || '<option value="">Chưa có album</option>'}</select></div>
@@ -12965,6 +13050,31 @@
             </div>
           </div>
           ${renderWordlistAttribution(usingSample)}`, 'game');
+        return;
+      }
+
+      if (phase === 'precheck') {
+        const pi = C.newWordPrecheckIndex(queue, resumeIdx, liveWord);
+        const w = pi >= 0 ? liveWord(queue[pi]) : null;
+        if (!w) return;
+        const rest = queue.slice(resumeIdx).map(liveWord);
+        const unchecked = rest.filter(x => C.newWordNeedsPrecheck(x)).length;
+        const toLearn = rest.length - unchecked;
+        const ctx = String(w.context || '').trim();
+        view.innerHTML = page(`
+          ${gameHead('Lướt trước khi học', 'Còn ' + unchecked + ' từ chưa hỏi', toLearn + ' từ sẽ học' + (knownSkipped.length ? ' · ' + knownSkipped.length + ' đã biết' : ''), vocabHome('moi'))}
+          <div class="card card-pad center-col qc-card">
+            <p class="small muted" style="margin:0">Bạn có biết từ này không? Biết rồi thì vào hộp 4 (kiểm lại sau) và bài lấy từ khác bù vào. Chưa biết thì AI mới soạn thẻ học cho từ đó.</p>
+            <div class="qc-word"><button type="button" class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2', 'i-lg')}</button><b>${esc(w.word)}</b>${w.ipa ? `<span class="muted">${esc(w.ipa)}</span>` : ''}</div>
+            ${w.album ? `<div class="row center"><span class="badge soft">${esc(albumTitleOf(w.album))}</span></div>` : ''}
+            ${ctx ? `<p class="small" style="max-width:40rem;text-align:center;margin:8px 0 0">${formatHighlight(ctx, w.word)}</p>` : ''}
+            ${preShown ? `<p class="qc-mean">${esc(w.meaning)}</p>` : (String(w.meaning || '').trim() ? `<button type="button" class="btn ghost sm" data-act="pre-show">${I('eye')}Xem nghĩa</button>` : '')}
+            <div class="row center" style="margin-top:12px">
+              <button type="button" class="btn" data-act="pre-no"><kbd>1</kbd> Chưa biết</button>
+              <button type="button" class="btn primary" data-act="pre-yes"><kbd>2</kbd> Biết rồi</button>
+            </div>
+            ${toLearn ? `<div class="row center" style="margin-top:12px"><button type="button" class="btn ghost sm" data-act="pre-stop">Dừng hỏi, học luôn ${toLearn} từ đã chọn</button></div>` : ''}
+          </div>`, 'game');
         return;
       }
 
@@ -13187,7 +13297,7 @@
                 return `<button class="opt${cls}" data-mopt="${j}" ${mixPicked ? 'disabled' : ''}><span class="key">${j + 1}</span><span class="txt">${esc(o)}</span></button>`;
               }).join('')}</div>
               ${mixPicked ? `<div class="explain ${mixPicked.ok ? 'ok' : 'bad'}"><div class="verdict">${I(mixPicked.ok ? 'circle-check-big' : 'circle-x')}${mixPicked.ok ? 'Nhớ chuẩn!' : 'Chưa đúng — sẽ hỏi lại cuối lượt nhé'}</div><p>${esc(q.explain_vi)}</p></div>
-                <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn primary" data-act="mix-next">${mixIdx >= mixQs.length - 1 ? 'Hoàn tất &amp; lưu vào hộp 1' : 'Câu tiếp theo ' + I('arrow-right')} <kbd>Enter</kbd></button></div>` : ''}
+                <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn primary" data-act="mix-next">${mixIdx >= mixQs.length - 1 ? 'Hoàn tất lượt học' : 'Câu tiếp theo ' + I('arrow-right')} <kbd>Enter</kbd></button></div>` : ''}
             </div>
           </div>
           ${renderWordlistAttribution(usingSample)}`, 'game');
@@ -13263,6 +13373,10 @@
         if (album && album !== '__all__') location.hash = '#/tu-vung/luot-nhanh?album=' + encodeURIComponent(album);
         return;
       }
+      if (act === 'pre-yes') return answerPrecheck(true);
+      if (act === 'pre-no') return answerPrecheck(false);
+      if (act === 'pre-show') { preShown = true; return render(); }
+      if (act === 'pre-stop') return stopPrecheck();
       if (act === 'to-guess') { step = 2; guessDraft = ''; return render(); }
       if (act === 'known') return markCurrentKnown();
       if (act === 'not-needed') return markCurrentNotNeeded();
@@ -13288,6 +13402,16 @@
     };
     document.onkeydown = e => {
       const inField = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT');
+      if (phase === 'precheck' && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '1') { e.preventDefault(); return answerPrecheck(false); }
+        if (e.key === '2') { e.preventDefault(); return answerPrecheck(true); }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          const pi = C.newWordPrecheckIndex(queue, resumeIdx, liveWord);
+          if (pi >= 0) speak(queue[pi].word);
+        }
+        return;
+      }
       if (phase === 'learn') {
         const w = queue[idx];
         if (!w) return;

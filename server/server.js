@@ -242,7 +242,9 @@ function bufferInput(kind, opts) {
   if (kind === 'new_word_cards') {
     const inBuf = new Set((buffer.items.new_word_cards || []).map(it => it.wordId));
     const album = opts && opts.album ? String(opts.album) : '';
-    const pool = vocab.filter(w => Core.isPendingNewWord(w) && !inBuf.has(w.id) && !w.learnCard);
+    // Chỉ soạn trước cho từ đã biết là cần học (đã bấm Chưa biết, đã chọn học, từ IT); từ chưa hỏi biết / chưa biết
+    // thì để màn lướt đầu bài hỏi trước, khỏi soạn thẻ cho từ người học sẽ bấm Biết rồi (21/12).
+    const pool = vocab.filter(w => Core.newWordReadyForCard(w) && !inBuf.has(w.id) && !w.learnCard);
     let words = album ? Core.pickNewWordsForSession(pool, album, spec.batch, null, album === Core.TECH_ALBUM_KEY ? techOrder() : null) : [];
     if (words.length < spec.batch && album !== Core.TECH_ALBUM_KEY) {
       const used = new Set(words.map(w => w.id));
@@ -412,7 +414,7 @@ function refill(kind, opts) {
     const byId = new Map(vocab.map(w => [w.id, w]));
     const ready = (buffer.items.new_word_cards || []).filter(it => {
       const w = byId.get(it.wordId);
-      return w && Core.isPendingNewWord(w) && Core.wordMatchesAlbum(w, album);
+      return w && Core.newWordReadyForCard(w) && Core.wordMatchesAlbum(w, album);
     });
     if (ready.length >= (album ? spec.batch : Math.ceil(spec.target / 2))) return;
   } else if (kind === 'kotlin_quiz') {

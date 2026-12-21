@@ -7792,6 +7792,27 @@
     n.qc = toDayKey(today === undefined ? dayKey() : today);
     return n;
   }
+  // Lướt trước khi AI soạn thẻ (21/12, người học: "đã lướt coi từ đã biết rồi còn đem cho AI soạn"): từ chờ học chưa được hỏi
+  // biết / chưa biết (Hỏi nhanh, màn lướt đầu bài) và chưa chọn học ở Lướt nhanh thì hỏi trước, chỉ từ chưa biết mới cho AI soạn.
+  // Từ IT không hỏi vì bộ IT không có nút Đã biết (xem techKnownToNotNeeded).
+  function newWordNeedsPrecheck(w) {
+    return isPendingNewWord(w) && !isTechWord(w) && !w.qc && !w.wantLearn;
+  }
+  // Từ được soạn sẵn thẻ học (kho new_word_cards): từ chờ học đã biết chắc là cần học.
+  function newWordReadyForCard(w) {
+    return isPendingNewWord(w) && !newWordNeedsPrecheck(w);
+  }
+  // Vị trí từ đầu tiên (từ from trở đi) cần hỏi trước; -1 khi không còn. live(w) trả bản mới nhất của từ trong sổ
+  // (hàng đợi giữ bản cũ), không có thì dùng chính w.
+  function newWordPrecheckIndex(queue, from, live) {
+    const q = Array.isArray(queue) ? queue : [];
+    const get = typeof live === 'function' ? live : (x => x);
+    for (let i = Math.max(0, Number(from) || 0); i < q.length; i++) {
+      const cur = q[i] && get(q[i]);
+      if (cur && newWordNeedsPrecheck(cur)) return i;
+    }
+    return -1;
+  }
 
   // Hoàn tất học 1 từ mới: chuyển vào hộp 1, hẹn ôn ngày mai, lưu đầy đủ thông tin thẻ học.
   function completeNewWord(w, card, today) {
@@ -12982,7 +13003,7 @@
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, answerLang, cardQuestion, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
-    dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, newWordNeedsPrecheck, newWordReadyForCard, newWordPrecheckIndex, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks,

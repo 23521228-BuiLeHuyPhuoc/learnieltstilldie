@@ -176,6 +176,40 @@ t('server: album cụm chức năng, nhóm riêng, nhập vào sổ mang sẵn n
   assert.ok(sum.path && Array.isArray(sum.path.ngsl));
 });
 
+t('newWordNeedsPrecheck: từ chờ học chưa hỏi biết/chưa biết thì hỏi trước; đã hỏi, đã chọn học, từ IT, từ đã học thì không', () => {
+  assert.strictEqual(C.newWordNeedsPrecheck(w('existence', { de: { skill: 'reading' } })), true);   // từ trong đề chưa qua Hỏi nhanh
+  assert.strictEqual(C.newWordNeedsPrecheck(w('habitat', { album: C.VOCAB_IELTS_PREFIX + 'Động vật' })), true);
+  assert.strictEqual(C.newWordNeedsPrecheck(w('wound', { qc: '2026-12-21' })), false);   // đã bấm Chưa biết
+  assert.strictEqual(C.newWordNeedsPrecheck(w('rival', { wantLearn: true })), false);    // đã chọn học ở Lướt nhanh
+  assert.strictEqual(C.newWordNeedsPrecheck(w('pointer', { kind: 'tech' })), false);
+  assert.strictEqual(C.newWordNeedsPrecheck(w('tribe', { status: 'known', box: 4 })), false);
+  assert.strictEqual(C.newWordNeedsPrecheck(w('era', { status: 'learning' })), false);
+  assert.strictEqual(C.newWordNeedsPrecheck(w('dub', { notNeeded: true })), false);
+  assert.strictEqual(C.newWordNeedsPrecheck(null), false);
+});
+
+t('newWordReadyForCard: kho soạn sẵn chỉ soạn từ chờ học đã biết là cần học', () => {
+  assert.strictEqual(C.newWordReadyForCard(w('wound', { qc: '2026-12-21' })), true);
+  assert.strictEqual(C.newWordReadyForCard(w('rival', { wantLearn: true })), true);
+  assert.strictEqual(C.newWordReadyForCard(w('pointer', { kind: 'tech' })), true);
+  assert.strictEqual(C.newWordReadyForCard(w('existence', { de: { skill: 'reading' } })), false);
+  assert.strictEqual(C.newWordReadyForCard(w('era', { status: 'learning', qc: '2026-12-21' })), false);
+  assert.strictEqual(C.newWordReadyForCard(w('dub', { qc: '2026-12-21', notNeeded: true })), false);
+});
+
+t('newWordPrecheckIndex: tìm từ cần hỏi từ vị trí from, đọc bản mới nhất trong sổ', () => {
+  const a = w('alien'), b = w('crawl', { qc: '2026-12-21' }), c = w('isolate');
+  const q = [a, b, c];
+  assert.strictEqual(C.newWordPrecheckIndex(q, 0), 0);
+  assert.strictEqual(C.newWordPrecheckIndex(q, 1), 2);
+  assert.strictEqual(C.newWordPrecheckIndex(q, 3), -1);
+  // Hàng đợi còn bản cũ của alien, trong sổ alien đã bấm Chưa biết (qc) và isolate đã học xong
+  const live = new Map([[a.id, C.markQuickUnknown(a, '2026-12-21')], [c.id, Object.assign({}, c, { status: 'learning' })]]);
+  assert.strictEqual(C.newWordPrecheckIndex(q, 0, x => live.get(x.id) || x), -1);
+  assert.strictEqual(C.newWordPrecheckIndex([], 0), -1);
+  assert.strictEqual(C.newWordPrecheckIndex(null, 0), -1);
+});
+
 t('Kho thật: có 4 album cụm chức năng trong nhóm riêng', () => {
   const cat = WL.loadWordlistCatalog(ROOT, null);
   const fa = cat.albums.filter(a => a.kind === 'func');
