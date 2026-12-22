@@ -47,3 +47,9 @@
 .cvd-hero .cvd-more > summary { color: var(--accent); font-size: var(--fs-sm); }
 .cvd-hero .cvd-more > summary::after { content: ' ▾'; }
 .cvd-hero .cvd-more[open] > summary::after { content: ' ▴'; }
+
+/* Thanh trên ở khung 600–900 px: nhãn trạng thái AI dài thì co lại bằng dấu ba chấm, không đẩy trang tràn ngang */
+.topbar-right, #aiStatus { min-width: 0; }
+#topStats, .topbar-right > .icon-btn { flex: none; }
+.pill.ai { min-width: 0; max-width: 100%; }
+.pill.ai .hide-sm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
