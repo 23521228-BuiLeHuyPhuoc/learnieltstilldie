@@ -856,10 +856,12 @@ window.TramLuyen = function (K) {
     const total = groups.reduce((a, g) => a + g.items.length, 0);
     const fixDue = C.ieltsFixTodo(ie, k).filter(x => x.status === 'den-han' || x.status === 'tai-phat');
     const extra = K.extraReview();
-    view.innerHTML = page(`${head('Ôn tập', total ? 'Còn ' + total + ' mục tới hạn hôm nay. Làm đúng thì mục đó lên hộp cao và lâu sau mới hỏi lại; làm sai thì về hộp 1, mai hỏi lại.' : 'Hôm nay không còn mục nào tới hạn.', 'IELTS')}
+    const step = K.dayStep ? K.dayStep('on_tap_ie') : null, left = step ? Math.min(total, Math.max(0, step.target - step.progress)) : 0;
+    view.innerHTML = page(`${head('Ôn tập', total ? 'Làm đúng thì mục đó lên hộp cao, lâu sau mới hỏi lại; làm sai thì về hộp 1, mai hỏi lại.' : 'Hôm nay không còn mục nào tới hạn.')}
+      ${total ? `<div class="ly-next"><div><b>${left ? 'Hôm nay ôn ' + left + ' mục' : 'Đã đủ phần hôm nay'}</b><span>${total} mục đang tới hạn, web mở lần lượt từng mục</span></div><a class="btn primary" href="#/on-tap/tiep-theo?khu=ielts">${I('play')}${left ? 'Bắt đầu' : 'Ôn thêm'}</a></div>` : ''}
       ${fixDue.length ? `<div class="section-title">${I('wrench')}Lỗi đến hạn kiểm lại</div><div class="card">${fixDue.map(x => `<a class="ly-row" href="#/ielts/va-loi/${x.id}"><div class="ly-row-t"><b>${esc(x.label)}</b><span>${x.status === 'den-han' ? 'Đạt rồi, giờ kiểm lại bằng 5 câu mới' : 'Đã vá nhưng bài mới lại sai'}</span></div><span class="badge ${FIX_ST[x.status][0]}">${FIX_ST[x.status][1]}</span><span class="chev">${I('chevron-right')}</span></a>`).join('')}</div>` : ''}
       ${groups.map(g => `<div class="ly-rv" style="--c:var(${SK[g.skill][1]})"><h2 class="ly-rv-h">${I(SK[g.skill][0])}${ten(g.skill)}<span class="small muted">${g.items.length ? g.items.length + ' mục' : 'không có mục nào'}</span></h2>
-        ${g.items.length || g.boxes.some(Boolean) ? K.reviewSection({ items: g.items, boxes: g.boxes, max: 8, desc: isLR(g.skill) ? 'Câu sai quay lại theo lịch.' : 'Bài chưa tới đích quay lại để làm lại đúng đề đó.', empty: 'Hôm nay không có mục nào.' }).replace(/<div class="section-title">[\s\S]*?<\/div>/, '') : ''}</div>`).join('')}
+        ${g.items.length || g.boxes.some(Boolean) ? K.reviewSection({ bare: true, key: 'on-' + g.skill, items: g.items, boxes: g.boxes, desc: isLR(g.skill) ? 'Câu sai quay lại theo lịch.' : 'Bài chưa tới đích quay lại để làm lại đúng đề đó.', empty: 'Hôm nay không có mục nào.' }) : ''}</div>`).join('')}
       ${extra.length ? `<div class="section-title">${I('layers')}Từ vựng và ngữ pháp</div><div class="grid cols-2">${extra.map(x => `<a class="card card-pad ly-tool" href="${esc(x.href)}"><b>${esc(x.title)}${x.n ? `<span class="badge warn">${x.n}</span>` : ''}</b><span>${esc(x.sub)}</span></a>`).join('')}</div>` : ''}`, 'ly-page');
   }
 
@@ -910,16 +912,18 @@ window.TramLuyen = function (K) {
     const seen = new Set(board.map(x => x.id));
     const rest = C.IELTS_FIX.filter(x => !seen.has(x.id));
     const row = x => `<a class="ly-row" href="#/ielts/va-loi/${x.id}"><div class="ly-row-t"><b>${esc(x.label)}</b><span>${x.total} câu sai trong ${x.pieces} bài${x.last ? ', gần nhất ' + viDate(x.last) : ''}${x.examples[0] ? ' · ' + exHtml(x.examples[0]) : ''}</span></div><span class="ly-skills">${x.skills.map(s => `<i title="${ten(s)}" style="--c:var(${SK[s][1]})">${I(SK[s][0])}</i>`).join('')}</span><span class="badge ${FIX_ST[x.status][0]}">${FIX_ST[x.status][1]}</span><span class="chev">${I('chevron-right')}</span></a>`;
-    view.innerHTML = page(`${head('Vá lỗi', 'Web đọc mọi câu sai trong bài bạn đã làm, xếp vào từng mẫu lỗi, rồi soạn sẵn bài luyện bằng câu mới để kiểm xem bạn đã hiểu thật chưa.', 'IELTS')}
-      <div class="card card-pad ly-how"><ol>
+    const todo = C.ieltsFixTodo(ie, k), first = todo[0];
+    view.innerHTML = page(`${head('Vá lỗi', 'Web xếp mọi câu sai trong bài bạn đã làm vào từng mẫu lỗi, rồi cho luyện bằng câu mới.')}
+      ${first ? `<div class="ly-next"><div><b>${esc(first.label)}</b><span>${todo.length > 1 ? 'Mẫu lỗi cần vá trước, còn ' + (todo.length - 1) + ' mẫu nữa' : 'Mẫu lỗi cần vá'}</span></div><a class="btn primary" href="#/ielts/va-loi/${encodeURIComponent(first.id)}">${I('play')}Làm 5 câu</a></div>` : ''}
+      ${board.length ? FIX_GROUPS.map(([t, sts]) => { const xs = board.filter(x => sts.includes(x.status)); return xs.length ? `<div class="section-title">${esc(t)}</div><div class="card">${xs.map(row).join('')}</div>` : ''; }).join('')
+        : '<div class="card card-pad"><p>Chưa thấy mẫu lỗi nào. Làm một bài Nghe hoặc Đọc, hoặc nộp một bài Viết, Nói cho AI chấm, là web bắt đầu tìm.</p></div>'}
+      <details class="pg-fold"><summary><h2>Luyện trước các mẫu lỗi khác</h2><span class="small muted">${rest.length} mẫu bạn chưa sai trong bài nào</span>${I('chevron-down')}</summary>
+      <div class="card">${rest.map(x => `<a class="ly-row" href="#/ielts/va-loi/${x.id}"><div class="ly-row-t"><b>${esc(x.label)}</b><span>${esc(x.tip)}</span></div><span class="chev">${I('chevron-right')}</span></a>`).join('')}</div></details>
+      <details class="pg-fold"><summary><h2>Vá lỗi chạy thế nào</h2>${I('chevron-down')}</summary><div class="ly-how"><ol>
         <li><b>Nhận ra.</b> Một mẫu lỗi thành "đang lặp" khi sai từ 3 câu, hoặc gặp ở 2 bài trong 6 bài gần nhất cùng kỹ năng.</li>
         <li><b>Luyện.</b> Mỗi vòng ${C.IELTS_FIX_ROUND} câu bạn chưa gặp. Đúng từ ${Math.round(C.IELTS_FIX_ROUND * C.IELTS_FIX_PASS)}/${C.IELTS_FIX_ROUND} là đạt.</li>
         <li><b>Kiểm lại.</b> ${C.IELTS_FIX_WAIT} ngày sau làm thêm ${C.IELTS_FIX_ROUND} câu mới khác. Đạt lần nữa mới tính là đã vá.</li>
-        <li><b>Theo dõi.</b> Đã vá mà bài thật lại sai đúng kiểu đó thì chuyển thành "tái phát".</li></ol></div>
-      ${board.length ? FIX_GROUPS.map(([t, sts]) => { const xs = board.filter(x => sts.includes(x.status)); return xs.length ? `<div class="section-title">${esc(t)}</div><div class="card">${xs.map(row).join('')}</div>` : ''; }).join('')
-        : '<div class="card card-pad"><p>Chưa thấy mẫu lỗi nào. Làm một bài Nghe hoặc Đọc, hoặc nộp một bài Viết, Nói cho AI chấm, là web bắt đầu tìm.</p></div>'}
-      <div class="section-title">Luyện thử các mẫu lỗi khác</div><p class="ly-note">Bạn chưa sai các kiểu này trong bài nào, nhưng vẫn luyện trước được.</p>
-      <div class="card">${rest.map(x => `<a class="ly-row" href="#/ielts/va-loi/${x.id}"><div class="ly-row-t"><b>${esc(x.label)}</b><span>${esc(x.tip)}</span></div><span class="chev">${I('chevron-right')}</span></a>`).join('')}</div>`, 'ly-page');
+        <li><b>Theo dõi.</b> Đã vá mà bài thật lại sai đúng kiểu đó thì chuyển thành "tái phát".</li></ol></div></details>`, 'ly-page');
   }
   // Người nói trong câu Vá lỗi: A nữ, B nam, C nữ, cùng giọng Anh (A Anh, B Mỹ trước đây nghe lệch nhau)
   const SAY_VOICE = { A: 'bf_emma', B: 'bm_george', C: 'bf_isabella' };

@@ -5552,6 +5552,26 @@
     const target = Math.max(done, want);
     return { total, due, done, target, left: Math.max(0, target - done), noMeaning, later };
   }
+  // Trang Từ vựng chỉ có một khối "hôm nay": việc xếp đúng thứ tự làm (Hộp 1, ôn, từ mới), việc đầu tiên còn dở là nút chính (first).
+  // steps: các bước của kế hoạch hôm nay; b1: số hộp 1 hôm nay; o: { it: trang bộ Phỏng vấn IT, restDue: từ hộp 2–5 đến hạn khi kế hoạch
+  // không có bước ôn cho bộ này }. Bước ôn bộ IT (vocab_it) đếm cả hộp 1 nên có bước đó thì không tách hàng Hộp 1.
+  function vocabTodayRows(steps, b1, o) {
+    const opt = o || {}, s = b1 || {}, qs = (Array.isArray(steps) ? steps : []).filter(Boolean);
+    const num = x => Math.max(0, Math.round(Number(x) || 0));
+    const rows = [];
+    const fromStep = (id, q) => {
+      const total = num(q.target), done = Math.min(total, num(q.progress)), finished = !!q.done || done >= total;
+      if (total) rows.push({ id, total, done: finished ? total : done, left: finished ? 0 : total - done, finished, more: 0 });
+    };
+    const itStep = opt.it ? qs.find(q => q.kind === 'vocab_it') : null;
+    if (!itStep && (num(s.due) || num(s.done))) rows.push({ id: 'hop1', total: num(s.target), done: num(s.done), left: num(s.left), finished: !num(s.left), more: Math.max(0, num(s.due) - num(s.left)) });
+    const rest = opt.it ? itStep : qs.find(q => q.kind === 'vocab');
+    if (rest) fromStep('on', rest);
+    else if (opt.it && num(opt.restDue)) fromStep('on', { target: num(opt.restDue), progress: 0 });
+    const nw = qs.find(q => q.kind === 'vocab_new' && (q.group === 'job') === !!opt.it);
+    if (nw) fromStep('moi', nw);
+    return { rows, first: rows.find(r => !r.finished) || null };
+  }
   // Hàng đợi một lượt: từ hay sai và quá hạn lâu trước, xáo trong từng nhóm để không học thuộc thứ tự.
   function vocabBox1Queue(vocab, today, n, rand) {
     const k = today || dayKey();
@@ -6896,12 +6916,17 @@
     if (q.kind === 'interview') return 'Phỏng vấn: trả lời ' + newTarget + ' câu mới (bản nhẹ)';
     if (q.kind === 'on_tap_ie') return 'Ôn tập IELTS: làm lại ' + newTarget + ' mục tới hạn (bản nhẹ)';
     if (q.kind === 'on_tap') return 'Ôn tập: làm ' + newTarget + ' mục cũ bằng câu/bài mới (bản nhẹ)';
+    // Nhãn có ghi số việc thì đổi theo chỉ tiêu mới (22/12: trước đó giảm còn 15 câu mà nhãn vẫn ghi 30 câu)
+    if (q.kind === 'ielts_s' && q.suggestedKind === 'daily3') return 'Nói hằng ngày: ' + newTarget + ' Part có ghi âm (bản nhẹ)';
+    if (q.kind === 'ielts_va' && newTarget === 1) return base.replace(/ và \d+ kiểu nữa$/, '') + ' (bản nhẹ)';
+    if (['ielts_nghe', 'ielts_sent', 'ielts_yeu', 'ielts_bai'].includes(q.kind)) return base.replace(new RegExp('(^|\\D)' + (Number(q.target) || 0) + '(?!\\d)'), (m, p) => p + newTarget) + ' (bản nhẹ)';
     return base + ' (bản nhẹ)';
   }
+  // Bước còn giảm được: từ 2 việc trở lên. Bước 1 việc mà "giảm một nửa" thì không bớt gì, chỉ mất lượt đổi trong ngày.
+  const canLighten = q => !!q && !q.done && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag') && (q.id === 'job' || (Number(q.target) || 1) > 1);
   function lightStepMinutes(q, newTarget) {
     if (q.kind === 'vocab' || q.kind === 'vocab_it') return Math.max(1, Math.round(newTarget / 6));
     if (q.kind === 'vocab_new') return Math.max(1, Math.round(1.2 * newTarget));
-    if (q.kind === 'grammar') return newTarget * 8;
     if (q.kind === 'thesis') return newTarget * 50;
     const oldT = Math.max(1, Number(q.target) || 1);
     return Math.max(1, Math.round((Number(q.minutes) || 10) * (newTarget / oldT)));
@@ -6919,7 +6944,7 @@
     }
     let changed = false;
     const quests = day.quests.map(q => {
-      if (!q || q.id !== questId || q.done || q.kind === 'motorola') return q;
+      if (!q || q.id !== questId || !canLighten(q)) return q;
       changed = true;
       if (q.id === 'job') {
         const refDay = (ctx && ctx.today) || day.date || q.planDate || dayKey();
@@ -7054,6 +7079,8 @@
       }
     }
 
+    // Lần đầu có bước Dọn hộp 1 riêng (bản 10): chỉ tiêu ôn cũ gồm cả từ hộp 1, nên lấy phần đã ôn cộng phần còn lại cho khỏi đếm hai lần
+    const splitB1 = freshList.some(q => q && q.kind === 'vocab_b1') && !prevByKind.has('vocab_b1');
     const out = [];
     const usedIds = new Set();
     const usedKinds = new Set();
@@ -7088,7 +7115,7 @@
         usedKinds.add(fq.kind);
         return;
       }
-      const kept = samePlan && pKind && !usedKinds.has(pKind.kind) ? keepStartedStep(pKind, fq, opts) : null;
+      const kept = samePlan && pKind && !usedKinds.has(pKind.kind) ? keepStartedStep(pKind, fq, splitB1 && fq.kind === 'vocab' ? Object.assign({}, opts, { vocab: true }) : opts) : null;
       if (kept) {
         out.push(Object.assign(kept, { id: fq.id }));
         usedIds.add(fq.id);
@@ -14934,7 +14961,7 @@
     CEFR_BANDS, lessonLevel, lessonLevelRank,
     // Chỗ export riêng của từng gói việc 22/12 (docs/chia-viec-22-12.md): thêm tên hàm mới ngay dưới dòng của mình để khỏi đụng khi gộp.
     // [tu-vung]
-    BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
+    BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabTodayRows, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
     VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
@@ -14943,7 +14970,7 @@
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
-    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue, ieltsReviewTarget,
+    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue, ieltsReviewTarget, canLighten,
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,

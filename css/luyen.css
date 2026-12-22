@@ -430,3 +430,7 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 @media (prefers-reduced-motion: reduce) {
   .ly-row, .ly-tool, .ly-opt { transition: none; }
 }
+/* 22/12: khối gập trong trang luyện */
+.ly-page .pg-fold { margin-top: 0; }
+.ly-page .pg-fold > summary { gap: 12px; }
+.ly-page .pg-fold > summary h2 { flex: 1 1 auto; }

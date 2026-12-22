@@ -422,7 +422,11 @@
    "skill": "listening",
    "title": "Nghe số, giờ, tên đánh vần",
    "n": 8,
-   "min": 6
+   "min": 6,
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe số điện thoại và email đánh vần xếp ở A1 và A2"
+   }
   },
   {
    "id": "l-doi-y",
@@ -462,7 +466,11 @@
    "skill": "listening",
    "title": "Nghe chỉ đường và tả vị trí",
    "n": 7,
-   "min": 6
+   "min": 6,
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe tin nhắn chỉ đường xếp ở A2"
+   }
   },
   {
    "id": "l-bao-hieu",
@@ -654,6 +662,342 @@
      6.5
     ],
     "why": "Tiêu chí LR band 6: “There are some errors in spelling and/or word formation”"
+   }
+  },
+  {
+   "id": "tv-cam-xuc",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tả cảm xúc: thay cho happy, sad, angry",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: thrilled, relieved, furious, miserable ở B2; devastated, frustrated ở C1"
+   }
+  },
+  {
+   "id": "tv-tinh-cach",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Nói về tính cách và quan hệ",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: look up to, lose touch, arrogant, stubborn ở B2; considerate, outgoing, come across (tạo ấn tượng) ở C1"
+   }
+  },
+  {
+   "id": "tv-dong-tu-dan-loi",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Claim, argue, point out: chọn động từ dẫn lời",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: claim, argue, point out, deny, insist, reveal đều ở B2"
+   }
+  },
+  {
+   "id": "tv-ke-hoach",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Lập kế hoạch, hoãn, hủy, bỏ dần",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: implement, call off, put off, stick to, reach a decision ở B2; draw up ở C1"
+   }
+  },
+  {
+   "id": "tv-thanh-cong",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tiến bộ, thành công, thất bại",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: pay off, catch up, live up to, breakthrough ở B2; setback ở C1"
+   }
+  },
+  {
+   "id": "tv-ky-uc-thoi-gian",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Nói về ký ức và thời gian",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: look back, regret, in the long run ở B2; at short notice, for the time being ở C1"
+   }
+  },
+  {
+   "id": "tv-nay-ra-y",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Hiểu ra và nảy ra ý tưởng",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: come up with, figure out, work out, think over đều ở B2"
+   }
+  },
+  {
+   "id": "tv-cho-phep-phan-nan",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Cho phép, cấm, phàn nàn, xin lỗi, khen",
+   "n": 10,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: forbid, ban, prohibit, object, praise ở B2; permit ở C1"
+   }
+  },
+  {
+   "id": "tv-danh-tu-phrasal",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Breakdown, outbreak, drawback: danh từ từ phrasal verb",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: drawback, setback, outcome, breakdown (sự đổ vỡ) ở C1; upbringing, input ở B2"
+   }
+  },
+  {
+   "id": "tv-tieu-tu",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Up, out, off, on, down: đoán nghĩa phrasal verb",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: use up, cut down, slow down, run out, die out đều ở B2"
+   }
+  },
+  {
+   "id": "tv-come-get-go-take",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Phrasal verb với come, get, go, keep, take",
+   "n": 10,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: come across, get across, get over, go through, keep up, take over ở B2; take on (nhận việc) ở C1"
+   }
+  },
+  {
+   "id": "tv-nhieu-nghia",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Từ quen, nghĩa lạ: fair, mean, address, sharp",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: fair (khá lớn) ở C1; flood, a sharp rise ở B2"
+   }
+  },
+  {
+   "id": "tv-ta-noi-chon",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tả nơi chốn: rộng hẹp, ồn yên, nhanh chậm",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: packed, vast, vivid, wander, rush ở B2; spacious, stroll ở C1"
+   }
+  },
+  {
+   "id": "tv-doi-thuong",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Phrasal verb trong đời thường: nhà cửa, vận động, bí mật",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: put up (dựng, lắp), give away (lộ bí mật) ở B2; settle in, cover up ở C1"
+   }
+  },
+  {
+   "id": "tv-anh-my",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Anh–Anh hay Anh–Mỹ, và cách gọi không phân biệt nam nữ",
+   "n": 9,
+   "min": 7
+  },
+  {
+   "id": "tv-join-attend",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Join, attend, provide và các từ chỉ thời gian",
+   "n": 10,
+   "min": 9
+  },
+  {
+   "id": "tv-men-male",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Men hay male, Britain hay British",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: male, female dùng làm danh từ ở B2"
+   }
+  },
+  {
+   "id": "tv-giong-noi",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tả giọng nói và tiếng ồn",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: whisper, mutter, mumble, yell, slam ở B2; raise your voice ở C1"
+   }
+  },
+  {
+   "id": "tv-phep-lich-su",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Phép lịch sự và cử chỉ",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: manners, courtesy, nod ở B2; gesture ở C1"
+   }
+  },
+  {
+   "id": "tv-tu-hanh-chinh",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Từ trang trọng trong thông báo và bài đọc",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: resume, facilitate, notify, prior to, in the event of ở C1; cease, obtain ở B2"
+   }
+  },
+  {
+   "id": "tv-cau-ngan",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Câu ngắn khi trò chuyện: go ahead, hang on",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: go ahead (cho phép), calm down, cheer up, come across ở B2"
+   }
+  },
+  {
+   "id": "tv-dac-loang-mau",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Cồng kềnh, đặc loãng, đậm nhạt",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: dense, vivid ở B2; bulky, density ở C1"
    }
   }
  ]

@@ -118,6 +118,23 @@ t('vocabPlanFor và vocabWorkload: đọc ảnh chụp kho, trả hàng cho kế
   assert.ok(/từ\/ngày/.test(C.newWordsDetail(vb)) && /Kho còn/.test(C.newWordsDetail(vb)), C.newWordsDetail(vb));
 });
 
+t('khối hôm nay của trang Từ vựng: đúng thứ tự Hộp 1, ôn, từ mới; việc đầu tiên còn dở là nút chính', () => {
+  const steps = [{ kind: 'vocab_b1', group: 'ielts', target: 80, progress: 12 }, { kind: 'vocab', group: 'ielts', target: 164, progress: 164, done: true }, { kind: 'vocab_new', group: 'ielts', target: 16, progress: 4 }, { kind: 'grammar', target: 1 }];
+  const b1 = { due: 87, done: 12, target: 92, left: 80 };
+  const t1 = C.vocabTodayRows(steps, b1);
+  assert.deepStrictEqual(t1.rows.map(r => [r.id, r.left, r.finished]), [['hop1', 80, false], ['on', 0, true], ['moi', 12, false]]);
+  assert.strictEqual(t1.first.id, 'hop1');
+  assert.strictEqual(t1.rows[0].more, 7, 'phần hộp 1 để mai');
+  // Hộp 1 xong thì tới từ mới (ôn đã xong), xong hết thì không còn nút chính
+  assert.strictEqual(C.vocabTodayRows(steps, { due: 7, done: 92, target: 92, left: 0 }).first.id, 'moi');
+  assert.strictEqual(C.vocabTodayRows(steps.slice(1, 2), { due: 0, done: 5, target: 5, left: 0 }).first, null);
+  assert.deepStrictEqual(C.vocabTodayRows([], {}).rows, []);
+  // Trang bộ IT không lấy bước của từ IELTS; có bước ôn IT (đếm cả hộp 1) thì không tách hàng Hộp 1
+  assert.deepStrictEqual(C.vocabTodayRows(steps, { due: 3, done: 0, target: 3, left: 3 }, { it: true, restDue: 9 }).rows.map(r => [r.id, r.left]), [['hop1', 3], ['on', 9]]);
+  const itSteps = steps.concat([{ kind: 'vocab_it', group: 'job', target: 30, progress: 10 }, { kind: 'vocab_new', group: 'job', target: 20, progress: 0 }]);
+  assert.deepStrictEqual(C.vocabTodayRows(itSteps, b1, { it: true }).rows.map(r => [r.id, r.left]), [['on', 20], ['moi', 20]]);
+});
+
 t('hộp 1: không đếm từ chưa học, từ đã biết; đạt thì lên hộp 2, chưa đạt thì mai hỏi tiếp', () => {
   const k = '2026-12-22';
   const vocab = [

@@ -3002,6 +3002,7 @@ textarea.dsa-editor:focus {
   border-color: var(--warn-border);
   background: color-mix(in srgb, var(--warn-soft) 52%, var(--surface));
 }
+.import-box > .row > b { display: inline-flex; align-items: center; gap: 8px; }
 .iv-resume-card > .row > b {
   display: inline-flex;
   align-items: center;
@@ -9994,3 +9995,14 @@ summary.grammar-group-head > .i { color: var(--muted); transition: transform var
 .bd-val { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bd-note { color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) { .bd-row { grid-template-columns: 1fr auto; gap: 6px var(--sp-3); padding: var(--sp-3) 0; } .bd-track { grid-column: 1 / -1; order: 3; } .bd-note { order: 4; white-space: normal; } .bd-row .btn { order: 5; } }
+/* 22/12: một dòng việc (tên, mô tả, nút cuối dòng) ở trang Writing, Speaking */
+.ie-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 14px 18px; border-top: 1px solid var(--border); }
+.ie-row:first-child { border-top: 0; }
+.ie-row > .title { flex: 1 1 280px; min-width: 0; }
+.ie-row > .title b, .ie-row > .title span { display: block; }
+.ie-row > .title span { color: var(--muted); font-size: var(--fs-sm); }
+.ie-row > select.input { width: auto; max-width: 220px; }
+.pn-groups { margin: var(--sp-5) 0; }
+.page > .ly-next { margin-bottom: var(--sp-5); max-width: none; }
+.pn-groups p { max-width: 70ch; }
+@media (max-width: 560px) { .ie-row > select.input { width: 100%; max-width: none; } .ie-row > .btn { flex: 1 1 auto; } }
