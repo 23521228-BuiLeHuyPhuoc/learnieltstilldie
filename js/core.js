@@ -125,8 +125,9 @@
   // Nhãn độ khó của bài học, đề luyện (22/12). Band suy từ cấp CEFR theo trang "IELTS and the CEFR" của ielts.org:
   // B2 = 5.5–6.5, C1 = 7–8, C2 từ 8.5. Bài ghi band hẹp hơn thì phải nằm trong khoảng của cấp (C1 ghi 7.5–8 là hợp lệ).
   // Chỉ gắn cho bài học và đề luyện. Từ vựng lẻ vẫn chỉ ghi CEFR, không gắn band.
-  const CEFR_BANDS = { B1: [4, 5], B2: [5.5, 6.5], C1: [7, 8], C2: [8.5, 9] };
-  const CEFR_HARD = { B1: 'Nền tảng', B2: 'Vừa', C1: 'Khó', C2: 'Rất khó' };
+  // A1, A2 nằm dưới band 4.0 (bảng của ielts.org bắt đầu từ B1 = 4.0), nên chỉ ghi "dưới band 4.0", không ghi khoảng.
+  const CEFR_BANDS = { A1: [1, 3.5], A2: [1, 3.5], B1: [4, 5], B2: [5.5, 6.5], C1: [7, 8], C2: [8.5, 9] };
+  const CEFR_HARD = { A1: 'Cơ bản', A2: 'Cơ bản', B1: 'Nền tảng', B2: 'Vừa', C1: 'Khó', C2: 'Rất khó' };
   const bandNum = v => { const n = Number(v); return Number.isFinite(n) && n >= 1 && n <= 9 && Math.round(n * 2) === n * 2 ? n : null; };
   // x = 'C1' hoặc { cefr, band: [thấp, cao], why } → { cefr, lo, hi, hard, band, text, title } | null khi sai định dạng
   function lessonLevel(x) {
@@ -140,10 +141,12 @@
       lo = bandNum(o.band[0]); hi = bandNum(o.band[1]);
       if (lo === null || hi === null || lo > hi || lo < full[0] || hi > full[1]) return null;
     }
-    const band = lo === hi ? lo.toFixed(1) : lo.toFixed(1) + '–' + hi.toFixed(1);
+    const low = cefr[0] === 'A';
+    if (low && o.band) return null;
+    const band = low ? 'dưới 4.0' : lo === hi ? lo.toFixed(1) : lo.toFixed(1) + '–' + hi.toFixed(1);
     const hard = CEFR_HARD[cefr];
     const why = String(o.why || '').trim();
-    return { cefr, lo, hi, hard, band, text: hard + ' · band ' + band, title: 'Mức ' + cefr + (why ? ' (' + why + ')' : '') + '. Band quy đổi từ CEFR theo ielts.org, để biết bài khó cỡ nào, không phải điểm của bạn.' };
+    return { cefr, lo, hi, hard, band, text: hard + (low ? ' · dưới band 4.0' : ' · band ' + band), title: 'Mức ' + cefr + (why ? ' (' + why + ')' : '') + '. Band quy đổi từ CEFR theo ielts.org, để biết bài khó cỡ nào, không phải điểm của bạn.' };
   }
   // Sắp bài dễ trước, khó sau; bài chưa có nhãn xếp cuối
   function lessonLevelRank(x) { const l = lessonLevel(x); return l ? l.lo * 10 + l.hi : 999; }
