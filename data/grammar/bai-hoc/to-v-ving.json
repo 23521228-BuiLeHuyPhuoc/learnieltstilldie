@@ -1,0 +1,1941 @@
+{
+  "lessons": [
+    {
+      "id": "dong-tu-to-v",
+      "topics": [
+        "dong-tu-nhan-to-infinitive-v-to-v"
+      ],
+      "title": "Decide, hope, promise + to V",
+      "lead": "Học xong bài này bạn không còn viết **I want going**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Sau mấy động từ này, động từ thứ hai có **to**. Nhiều từ trong nhóm nói về dự định hay quyết định."
+            },
+            {
+              "list": [
+                "Muốn, dự tính: **want, would like, hope, plan**",
+                "Quyết định: **decide, choose, agree, refuse, promise, offer**",
+                "Làm được: **learn, manage, afford**"
+              ]
+            },
+            {
+              "ex": [
+                {
+                  "en": "We decided **to stay** one more night.",
+                  "vi": "Tụi tui quyết định ở thêm một đêm."
+                },
+                {
+                  "en": "I can't afford **to buy** a car.",
+                  "vi": "Tui không đủ tiền mua xe hơi."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Phủ định",
+          "blocks": [
+            {
+              "p": "Đặt **not** trước to: She promised **not to tell** anyone."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I want going home.",
+                  "right": "I want to go home.",
+                  "why": "Want đi với to."
+                },
+                {
+                  "wrong": "They agreed help us.",
+                  "right": "They agreed to help us.",
+                  "why": "Thiếu to."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "They decided ___ a taxi.",
+          "options": [
+            "taking",
+            "take",
+            "to take"
+          ],
+          "answer": [
+            "to take"
+          ],
+          "why": "Decide đi với to."
+        },
+        {
+          "type": "mcq",
+          "q": "She refused ___ my question.",
+          "options": [
+            "answer",
+            "to answer",
+            "answering"
+          ],
+          "answer": [
+            "to answer"
+          ],
+          "why": "Refuse đi với to."
+        },
+        {
+          "type": "mcq",
+          "q": "I can't afford ___ a new laptop.",
+          "options": [
+            "to buy",
+            "buying",
+            "buy"
+          ],
+          "answer": [
+            "to buy"
+          ],
+          "why": "Afford đi với to."
+        },
+        {
+          "type": "mcq",
+          "q": "He promised ___ late again.",
+          "options": [
+            "not to be",
+            "to not being",
+            "don't be"
+          ],
+          "answer": [
+            "not to be"
+          ],
+          "why": "Not đứng trước to."
+        },
+        {
+          "type": "gap",
+          "q": "My son is learning ___ (swim).",
+          "answer": [
+            "to swim"
+          ],
+          "why": "Learn đi với to."
+        },
+        {
+          "type": "gap",
+          "q": "We hope ___ (see) you soon.",
+          "answer": [
+            "to see"
+          ],
+          "why": "Hope đi với to."
+        },
+        {
+          "type": "fix",
+          "q": "I would like having some tea.",
+          "answer": [
+            "I would like to have some tea.",
+            "I would like some tea."
+          ],
+          "why": "Would like đi với to."
+        },
+        {
+          "type": "fix",
+          "q": "We managed finding a hotel.",
+          "answer": [
+            "We managed to find a hotel."
+          ],
+          "why": "Manage đi với to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Verbs followed by the infinitive",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-followed-infinitive"
+        },
+        {
+          "label": "British Council LearnEnglish, Verbs followed by '-ing' or infinitive",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/verbs-followed-ing-or-infinitive"
+        }
+      ]
+    },
+    {
+      "id": "dong-tu-ving",
+      "topics": [
+        "dong-tu-nhan-gerund-v-v-ing"
+      ],
+      "title": "Enjoy, avoid, suggest + V-ing",
+      "lead": "Học xong bài này bạn không còn viết **I enjoy to read**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Sau mấy động từ này, động từ thứ hai ở dạng **V-ing**."
+            },
+            {
+              "list": [
+                "Thích, không thích: **enjoy, dislike, miss, mind**",
+                "Tránh, thôi, xong: **avoid, give up, finish**",
+                "Tiếp tục, luyện tập: **keep, practise**",
+                "Nói, nghĩ: **suggest, imagine, consider, admit, deny**"
+              ]
+            },
+            {
+              "ex": [
+                {
+                  "en": "I enjoy **cooking** for friends.",
+                  "vi": "Tui thích nấu ăn cho bạn bè."
+                },
+                {
+                  "en": "She suggested **taking** the train.",
+                  "vi": "Cô ấy gợi ý đi tàu."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "We enjoyed to talk to her.",
+                  "right": "We enjoyed talking to her.",
+                  "why": "Enjoy đi với V-ing."
+                },
+                {
+                  "wrong": "Avoid to drive at night.",
+                  "right": "Avoid driving at night.",
+                  "why": "Avoid đi với V-ing."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Do you mind ___ the window?",
+          "options": [
+            "opening",
+            "to open",
+            "open"
+          ],
+          "answer": [
+            "opening"
+          ],
+          "why": "Mind đi với V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "He suggested ___ a break.",
+          "options": [
+            "taking",
+            "to take",
+            "to taking"
+          ],
+          "answer": [
+            "taking"
+          ],
+          "why": "Suggest đi với V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "She gave up ___ coffee last year.",
+          "options": [
+            "to drink",
+            "drink",
+            "drinking"
+          ],
+          "answer": [
+            "drinking"
+          ],
+          "why": "Give up đi với V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "I am considering ___ jobs.",
+          "options": [
+            "to change",
+            "change",
+            "changing"
+          ],
+          "answer": [
+            "changing"
+          ],
+          "why": "Consider đi với V-ing."
+        },
+        {
+          "type": "gap",
+          "q": "I finished ___ (read) the book last night.",
+          "answer": [
+            "reading"
+          ],
+          "why": "Finish đi với V-ing."
+        },
+        {
+          "type": "gap",
+          "q": "Can you imagine ___ (live) on a boat?",
+          "answer": [
+            "living"
+          ],
+          "why": "Imagine đi với V-ing."
+        },
+        {
+          "type": "fix",
+          "q": "Keep to walk. We're nearly there.",
+          "answer": [
+            "Keep walking. We're nearly there."
+          ],
+          "why": "Keep đi với V-ing."
+        },
+        {
+          "type": "fix",
+          "q": "He denied to take the money.",
+          "answer": [
+            "He denied taking the money.",
+            "He denied having taken the money."
+          ],
+          "why": "Deny đi với V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Verbs followed by the '-ing' form",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-followed-ing-form"
+        },
+        {
+          "label": "British Council LearnEnglish, Verbs followed by '-ing' or infinitive",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/verbs-followed-ing-or-infinitive"
+        }
+      ]
+    },
+    {
+      "id": "dong-tu-ai-to-v",
+      "topics": [
+        "dong-tu-object-to-infinitive-v-o-to-v"
+      ],
+      "title": "Ask someone to do: nhờ, khuyên, cho phép",
+      "lead": "Học xong bài này bạn không còn viết **I want that you help me**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Mẫu: động từ + **người** + **to** + động từ."
+            },
+            {
+              "list": [
+                "Nhờ, bảo: **ask, tell, order, remind**",
+                "Khuyên, mời: **advise, encourage, invite, persuade, warn**",
+                "Muốn, cho phép, bắt buộc: **want, expect, allow, force**"
+              ]
+            },
+            {
+              "ex": [
+                {
+                  "en": "She asked **me to wait**.",
+                  "vi": "Cô ấy nhờ tui đợi."
+                },
+                {
+                  "en": "My parents want **me to be** a doctor.",
+                  "vi": "Ba mẹ muốn tui làm bác sĩ."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Phủ định",
+          "blocks": [
+            {
+              "p": "Đặt **not** trước to: He told us **not to touch** it."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I want that you help me.",
+                  "right": "I want you to help me.",
+                  "why": "Want không đi với that."
+                },
+                {
+                  "wrong": "He told to me to wait.",
+                  "right": "He told me to wait.",
+                  "why": "Sau tell là người luôn, không có to."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "She asked me ___ the door.",
+          "options": [
+            "closing",
+            "close",
+            "to close"
+          ],
+          "answer": [
+            "to close"
+          ],
+          "why": "Ask + người + to."
+        },
+        {
+          "type": "mcq",
+          "q": "My parents want ___ a doctor.",
+          "options": [
+            "that I am",
+            "I to be",
+            "me to be"
+          ],
+          "answer": [
+            "me to be"
+          ],
+          "why": "Want + người + to."
+        },
+        {
+          "type": "mcq",
+          "q": "The teacher told us ___ late.",
+          "options": [
+            "not to be",
+            "to don't be",
+            "don't be"
+          ],
+          "answer": [
+            "not to be"
+          ],
+          "why": "Not đứng trước to."
+        },
+        {
+          "type": "mcq",
+          "q": "The doctor advised him ___ more water.",
+          "options": [
+            "drinking",
+            "drink",
+            "to drink"
+          ],
+          "answer": [
+            "to drink"
+          ],
+          "why": "Advise + người + to."
+        },
+        {
+          "type": "gap",
+          "q": "Please remind me ___ (call) Mum.",
+          "answer": [
+            "to call"
+          ],
+          "why": "Remind + người + to."
+        },
+        {
+          "type": "gap",
+          "q": "They don't allow us ___ (use) our phones in class.",
+          "answer": [
+            "to use"
+          ],
+          "why": "Allow + người + to."
+        },
+        {
+          "type": "fix",
+          "q": "I want that she comes with us.",
+          "answer": [
+            "I want her to come with us."
+          ],
+          "why": "Want + người + to, người ở dạng tân ngữ."
+        },
+        {
+          "type": "fix",
+          "q": "He persuaded me buying it.",
+          "answer": [
+            "He persuaded me to buy it."
+          ],
+          "why": "Persuade + người + to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Verbs followed by the infinitive",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-followed-infinitive"
+        }
+      ]
+    },
+    {
+      "id": "gioi-tu-ving",
+      "topics": [
+        "gioi-tu-di-cung-v-ing-preposition-v-ing"
+      ],
+      "title": "Sau giới từ là V-ing: good at singing",
+      "lead": "Học xong bài này bạn không còn viết **interested in learn**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Động từ đứng ngay sau giới từ thì ở dạng **V-ing**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Loại",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "tính từ + giới từ",
+                    "She's good **at drawing**. | I'm tired **of waiting**."
+                  ],
+                  [
+                    "động từ + giới từ",
+                    "Thank you **for helping** me."
+                  ],
+                  [
+                    "giới từ đứng riêng",
+                    "He left **without saying** goodbye. | **After finishing** work, I went for a swim."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I am interested in learn Korean.",
+                  "right": "I am interested in learning Korean.",
+                  "why": "Sau in dùng V-ing."
+                },
+                {
+                  "wrong": "She is afraid of to fly.",
+                  "right": "She is afraid of flying.",
+                  "why": "Không dùng to sau of."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "She's good at ___.",
+          "options": [
+            "sing",
+            "to sing",
+            "singing"
+          ],
+          "answer": [
+            "singing"
+          ],
+          "why": "Sau at dùng V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "He left without ___ goodbye.",
+          "options": [
+            "saying",
+            "say",
+            "to say"
+          ],
+          "answer": [
+            "saying"
+          ],
+          "why": "Sau without dùng V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "Are you interested in ___ a language?",
+          "options": [
+            "learning",
+            "learn",
+            "to learn"
+          ],
+          "answer": [
+            "learning"
+          ],
+          "why": "Sau in dùng V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "Thank you for ___ me.",
+          "options": [
+            "to help",
+            "helping",
+            "help"
+          ],
+          "answer": [
+            "helping"
+          ],
+          "why": "Sau for dùng V-ing."
+        },
+        {
+          "type": "gap",
+          "q": "Before ___ (leave) the house, check the windows.",
+          "answer": [
+            "leaving"
+          ],
+          "why": "Before ở đây là giới từ."
+        },
+        {
+          "type": "gap",
+          "q": "You can save money by ___ (cook) at home.",
+          "answer": [
+            "cooking"
+          ],
+          "why": "Sau by dùng V-ing."
+        },
+        {
+          "type": "fix",
+          "q": "I'm tired of wait for him.",
+          "answer": [
+            "I'm tired of waiting for him."
+          ],
+          "why": "Sau of dùng V-ing."
+        },
+        {
+          "type": "fix",
+          "q": "She is afraid of to swim in the sea.",
+          "answer": [
+            "She is afraid of swimming in the sea.",
+            "She is afraid to swim in the sea."
+          ],
+          "why": "Sau of dùng V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, '-ing' forms",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/ing-forms"
+        }
+      ]
+    },
+    {
+      "id": "used-to-look-forward",
+      "topics": [
+        "cum-tu-co-to-la-gioi-tu-v-ing"
+      ],
+      "title": "Look forward to seeing: khi to là giới từ",
+      "lead": "Học xong bài này bạn phân biệt được **used to**, **be used to** và **get used to**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Cụm",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**used to** + động từ",
+                    "ngày trước hay làm, giờ thôi",
+                    "I **used to live** in Hue."
+                  ],
+                  [
+                    "**be used to** + V-ing hoặc danh từ",
+                    "đã quen với",
+                    "I**'m used to living** alone."
+                  ],
+                  [
+                    "**get used to** + V-ing hoặc danh từ",
+                    "dần quen với",
+                    "You'll **get used to driving** here."
+                  ],
+                  [
+                    "**look forward to** + V-ing hoặc danh từ",
+                    "mong chờ",
+                    "I **look forward to meeting** you."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Mẹo thử",
+          "blocks": [
+            {
+              "p": "Thay phần sau bằng **it** mà câu vẫn ổn thì to là giới từ, dùng V-ing: I'm used to **it**. I look forward to **it**."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I'm looking forward to hear from you.",
+                  "right": "I'm looking forward to hearing from you.",
+                  "why": "To ở đây là giới từ."
+                },
+                {
+                  "wrong": "He is used to live alone.",
+                  "right": "He is used to living alone.",
+                  "why": "Be used to đi với V-ing."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I look forward to ___ you next week.",
+          "options": [
+            "meeting",
+            "meet",
+            "met"
+          ],
+          "answer": [
+            "meeting"
+          ],
+          "why": "To ở đây là giới từ."
+        },
+        {
+          "type": "mcq",
+          "q": "She's a baker, so she's used to ___ up early.",
+          "options": [
+            "getting",
+            "get",
+            "got"
+          ],
+          "answer": [
+            "getting"
+          ],
+          "why": "Be used to đi với V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "My grandfather ___ be a fisherman.",
+          "options": [
+            "is used to",
+            "use to",
+            "used to"
+          ],
+          "answer": [
+            "used to"
+          ],
+          "why": "Ngày trước là, giờ thôi."
+        },
+        {
+          "type": "mcq",
+          "q": "It took me a month to get used to ___ on the left.",
+          "options": [
+            "drove",
+            "driving",
+            "drive"
+          ],
+          "answer": [
+            "driving"
+          ],
+          "why": "Get used to đi với V-ing."
+        },
+        {
+          "type": "gap",
+          "q": "I'm not used to ___ (eat) so late.",
+          "answer": [
+            "eating"
+          ],
+          "why": "Be used to đi với V-ing."
+        },
+        {
+          "type": "gap",
+          "q": "We used to ___ (live) in a village when I was small.",
+          "answer": [
+            "live"
+          ],
+          "why": "Used to đi với nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "I'm looking forward to see the film.",
+          "answer": [
+            "I'm looking forward to seeing the film."
+          ],
+          "why": "To ở đây là giới từ."
+        },
+        {
+          "type": "fix",
+          "q": "I am used to play football when I was at school.",
+          "answer": [
+            "I used to play football when I was at school."
+          ],
+          "why": "Nói thói quen ngày trước thì dùng used to, không có am."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Different uses of 'used to'",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2-grammar/different-uses-of-used-to"
+        },
+        {
+          "label": "British Council LearnEnglish, '-ing' forms",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/ing-forms"
+        }
+      ]
+    },
+    {
+      "id": "remember-forget",
+      "topics": [
+        "dong-tu-doi-nghia-remember-forget"
+      ],
+      "title": "Remember to do, remember doing",
+      "lead": "Học xong bài này bạn phân biệt được **nhớ phải làm** với **nhớ là đã làm**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Mẫu",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**remember / forget + to V**",
+                    "nhớ hoặc quên một việc cần làm",
+                    "Remember **to lock** the door. | Nhớ khóa cửa nha."
+                  ],
+                  [
+                    "**remember / forget + V-ing**",
+                    "nhớ hoặc quên một chuyện đã xảy ra",
+                    "I remember **locking** the door. | Tui nhớ là đã khóa rồi."
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "**Forget + V-ing** hay gặp trong câu **I'll never forget ...**"
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Don't forget calling your mum tonight.",
+                  "right": "Don't forget to call your mum tonight.",
+                  "why": "Việc cần làm thì dùng to."
+                },
+                {
+                  "wrong": "I remember to play here as a child.",
+                  "right": "I remember playing here as a child.",
+                  "why": "Chuyện đã xảy ra thì dùng V-ing."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Remember ___ the door when you leave.",
+          "options": [
+            "locking",
+            "lock",
+            "to lock"
+          ],
+          "answer": [
+            "to lock"
+          ],
+          "why": "Việc cần làm."
+        },
+        {
+          "type": "mcq",
+          "q": "I clearly remember ___ her at a party years ago.",
+          "options": [
+            "meeting",
+            "to meet",
+            "meet"
+          ],
+          "answer": [
+            "meeting"
+          ],
+          "why": "Chuyện đã xảy ra."
+        },
+        {
+          "type": "mcq",
+          "q": "Sorry, I forgot ___ milk. I'll go back now.",
+          "options": [
+            "buy",
+            "to buy",
+            "buying"
+          ],
+          "answer": [
+            "to buy"
+          ],
+          "why": "Việc cần làm mà quên."
+        },
+        {
+          "type": "mcq",
+          "q": "I'll never forget ___ the sea for the first time.",
+          "options": [
+            "see",
+            "seeing",
+            "to see"
+          ],
+          "answer": [
+            "seeing"
+          ],
+          "why": "Chuyện đã xảy ra."
+        },
+        {
+          "type": "gap",
+          "q": "Did you remember ___ (post) the letter? It was urgent.",
+          "answer": [
+            "to post"
+          ],
+          "why": "Việc cần làm."
+        },
+        {
+          "type": "gap",
+          "q": "I don't remember ___ (say) that yesterday. Are you sure?",
+          "answer": [
+            "saying",
+            "having said"
+          ],
+          "why": "Chuyện đã xảy ra."
+        },
+        {
+          "type": "fix",
+          "q": "Please don't forget bringing your ID card tomorrow.",
+          "answer": [
+            "Please don't forget to bring your ID card tomorrow."
+          ],
+          "why": "Việc cần làm."
+        },
+        {
+          "type": "fix",
+          "q": "I remember to visit this museum when I was six.",
+          "answer": [
+            "I remember visiting this museum when I was six.",
+            "I remember having visited this museum when I was six."
+          ],
+          "why": "Chuyện đã xảy ra."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Verbs followed by '-ing' or infinitive to change meaning",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/verbs-followed-ing-or-infinitive-change-meaning"
+        }
+      ]
+    },
+    {
+      "id": "stop-regret",
+      "topics": [
+        "dong-tu-doi-nghia-stop-regret"
+      ],
+      "title": "Stop doing, stop to do; regret doing, regret to say",
+      "lead": "Học xong bài này bạn không còn nói **Stop to talk!** khi muốn người ta im.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Mẫu",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**stop + V-ing**",
+                    "thôi không làm nữa",
+                    "He stopped **smoking**. | Anh ấy bỏ thuốc."
+                  ],
+                  [
+                    "**stop + to V**",
+                    "dừng lại để làm việc khác",
+                    "He stopped **to buy** water. | Anh ấy dừng lại để mua nước."
+                  ],
+                  [
+                    "**regret + V-ing**",
+                    "tiếc chuyện đã làm",
+                    "I regret **selling** my bike."
+                  ],
+                  [
+                    "**regret + to say / tell / inform**",
+                    "lấy làm tiếc phải báo tin, trang trọng",
+                    "We regret **to tell** you that the show is cancelled."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Stop to talk! The baby is asleep.",
+                  "right": "Stop talking! The baby is asleep.",
+                  "why": "Muốn người ta thôi nói thì dùng V-ing."
+                },
+                {
+                  "wrong": "I regret to sell my bike last year.",
+                  "right": "I regret selling my bike last year.",
+                  "why": "Chuyện đã làm thì dùng V-ing."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "It's late. Please stop ___ that noise.",
+          "options": [
+            "make",
+            "making",
+            "to make"
+          ],
+          "answer": [
+            "making"
+          ],
+          "why": "Thôi không làm nữa."
+        },
+        {
+          "type": "mcq",
+          "q": "On the way home, we stopped ___ some petrol.",
+          "options": [
+            "buying",
+            "buy",
+            "to buy"
+          ],
+          "answer": [
+            "to buy"
+          ],
+          "why": "Dừng lại để mua."
+        },
+        {
+          "type": "mcq",
+          "q": "I regret ___ that old photo away. I miss it now.",
+          "options": [
+            "to throw",
+            "throw",
+            "throwing"
+          ],
+          "answer": [
+            "throwing"
+          ],
+          "why": "Tiếc chuyện đã làm."
+        },
+        {
+          "type": "mcq",
+          "q": "We regret ___ you that your flight is cancelled.",
+          "options": [
+            "telling",
+            "tell",
+            "to tell"
+          ],
+          "answer": [
+            "to tell"
+          ],
+          "why": "Báo tin không vui, trang trọng."
+        },
+        {
+          "type": "gap",
+          "q": "He stopped ___ (smoke) last year, and he feels much better.",
+          "answer": [
+            "smoking"
+          ],
+          "why": "Thôi không làm nữa."
+        },
+        {
+          "type": "gap",
+          "q": "She was tired of walking, so she stopped ___ (rest) for a few minutes.",
+          "answer": [
+            "to rest"
+          ],
+          "why": "Dừng lại để nghỉ."
+        },
+        {
+          "type": "fix",
+          "q": "Stop to shout! I can hear you.",
+          "answer": [
+            "Stop shouting! I can hear you."
+          ],
+          "why": "Muốn người ta thôi la thì dùng V-ing."
+        },
+        {
+          "type": "fix",
+          "q": "I regret not to study harder at school.",
+          "answer": [
+            "I regret not studying harder at school.",
+            "I regret not having studied harder at school."
+          ],
+          "why": "Tiếc chuyện đã qua thì dùng V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Verbs followed by '-ing' or infinitive to change meaning",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/verbs-followed-ing-or-infinitive-change-meaning"
+        }
+      ]
+    },
+    {
+      "id": "try-mean",
+      "topics": [
+        "dong-tu-doi-nghia-try-mean"
+      ],
+      "title": "Try to do, try doing; mean to do, mean doing",
+      "lead": "Học xong bài này bạn phân biệt được **cố làm** với **làm thử**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Mẫu",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**try + to V**",
+                    "cố làm một việc khó",
+                    "I tried **to lift** it, but it was too heavy."
+                  ],
+                  [
+                    "**try + V-ing**",
+                    "làm thử xem có hiệu quả không",
+                    "If you feel cold, try **closing** the window."
+                  ],
+                  [
+                    "**mean + to V**",
+                    "có ý định",
+                    "I didn't mean **to hurt** you."
+                  ],
+                  [
+                    "**mean + V-ing**",
+                    "có nghĩa là phải",
+                    "This job means **working** at weekends."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I didn't mean breaking it.",
+                  "right": "I didn't mean to break it.",
+                  "why": "Nói về ý định thì dùng to."
+                },
+                {
+                  "wrong": "The early bus means to get up at four.",
+                  "right": "The early bus means getting up at four.",
+                  "why": "Nói về hệ quả thì dùng V-ing."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I tried ___ the box, but it was far too heavy.",
+          "options": [
+            "to lift",
+            "lift",
+            "to lifting"
+          ],
+          "answer": [
+            "to lift"
+          ],
+          "why": "Cố làm một việc khó."
+        },
+        {
+          "type": "mcq",
+          "q": "My phone froze, so I tried ___ it off and on. It worked!",
+          "options": [
+            "turning",
+            "turn",
+            "to turning"
+          ],
+          "answer": [
+            "turning"
+          ],
+          "why": "Làm thử xem có hiệu quả không."
+        },
+        {
+          "type": "mcq",
+          "q": "I'm sorry. I didn't mean ___ you.",
+          "options": [
+            "hurt",
+            "to hurt",
+            "hurting"
+          ],
+          "answer": [
+            "to hurt"
+          ],
+          "why": "Nói về ý định."
+        },
+        {
+          "type": "mcq",
+          "q": "Taking the early flight means ___ at four.",
+          "options": [
+            "to get up",
+            "get up",
+            "getting up"
+          ],
+          "answer": [
+            "getting up"
+          ],
+          "why": "Nói về hệ quả."
+        },
+        {
+          "type": "gap",
+          "q": "I meant ___ (call) you last night, but I was too busy.",
+          "answer": [
+            "to call"
+          ],
+          "why": "Nói về ý định."
+        },
+        {
+          "type": "gap",
+          "q": "For me, moving to Hanoi would mean ___ (leave) all my friends.",
+          "answer": [
+            "leaving"
+          ],
+          "why": "Nói về hệ quả."
+        },
+        {
+          "type": "fix",
+          "q": "I didn't mean waking you up. Sorry!",
+          "answer": [
+            "I didn't mean to wake you up. Sorry!"
+          ],
+          "why": "Nói về ý định."
+        },
+        {
+          "type": "fix",
+          "q": "She tried to opened the jar.",
+          "answer": [
+            "She tried to open the jar.",
+            "She tried opening the jar."
+          ],
+          "why": "Sau to là nguyên mẫu."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Verbs followed by '-ing' or infinitive to change meaning",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/verbs-followed-ing-or-infinitive-change-meaning"
+        },
+        {
+          "label": "Cambridge Dictionary, Mean",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/mean"
+        },
+        {
+          "label": "Oxford Learner's Dictionaries, mean",
+          "url": "https://www.oxfordlearnersdictionaries.com/definition/english/mean_1"
+        }
+      ]
+    },
+    {
+      "id": "nguyen-mau-khong-to",
+      "topics": [
+        "dong-tu-nguyen-mau-khong-to-bare-infinitive"
+      ],
+      "title": "Khi nào động từ đứng một mình, không có to",
+      "lead": "Học xong bài này bạn không còn thêm **to** thừa.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Dùng động từ nguyên mẫu **không có to** sau:"
+            },
+            {
+              "table": {
+                "head": [
+                  "Sau",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**can, could, will, should, must, may**",
+                    "You should **rest**."
+                  ],
+                  [
+                    "**let** + ai",
+                    "Let me **help** you."
+                  ],
+                  [
+                    "**make** + ai",
+                    "That film made me **cry**."
+                  ],
+                  [
+                    "**had better**",
+                    "We'd better **go** now."
+                  ],
+                  [
+                    "**would rather**",
+                    "I'd rather **stay** at home."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Ngoại lệ hay hỏi",
+          "blocks": [
+            {
+              "p": "**Make** ở thể bị động thì lại có to: We were made **to wait**. **Let** không có thể bị động kiểu này, dùng **be allowed to**: We were allowed **to leave**."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "You should to rest.",
+                  "right": "You should rest.",
+                  "why": "Sau should không có to."
+                },
+                {
+                  "wrong": "She let her son to drive.",
+                  "right": "She let her son drive.",
+                  "why": "Sau let + ai không có to."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "My parents let me ___ up late on Fridays.",
+          "options": [
+            "to stay",
+            "staying",
+            "stay"
+          ],
+          "answer": [
+            "stay"
+          ],
+          "why": "Let + ai + nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "That story made me ___.",
+          "options": [
+            "laughing",
+            "laugh",
+            "to laugh"
+          ],
+          "answer": [
+            "laugh"
+          ],
+          "why": "Make + ai + nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "I'd rather ___ at home tonight.",
+          "options": [
+            "to stay",
+            "staying",
+            "stay"
+          ],
+          "answer": [
+            "stay"
+          ],
+          "why": "Would rather + nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "The players were made ___ ten more laps.",
+          "options": [
+            "to run",
+            "run",
+            "running"
+          ],
+          "answer": [
+            "to run"
+          ],
+          "why": "Make bị động thì có to."
+        },
+        {
+          "type": "gap",
+          "q": "She can ___ (play) three instruments.",
+          "answer": [
+            "play"
+          ],
+          "why": "Sau can là nguyên mẫu."
+        },
+        {
+          "type": "gap",
+          "q": "Don't make him ___ (wait).",
+          "answer": [
+            "wait"
+          ],
+          "why": "Make + ai + nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "Let me to carry that bag.",
+          "answer": [
+            "Let me carry that bag."
+          ],
+          "why": "Bỏ to."
+        },
+        {
+          "type": "fix",
+          "q": "You had better to take a coat.",
+          "answer": [
+            "You had better take a coat."
+          ],
+          "why": "Bỏ to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Infinitives with and without to",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/infinitives-with-and-without-to"
+        },
+        {
+          "label": "Cambridge Dictionary, Would rather, would sooner",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/would-rather-would-sooner"
+        },
+        {
+          "label": "British Council LearnEnglish, Verbs followed by the infinitive",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-followed-infinitive"
+        }
+      ]
+    },
+    {
+      "id": "sai-khien-chu-dong",
+      "topics": [
+        "cau-truc-sai-khien-chu-dong-causative-active"
+      ],
+      "title": "Have, get, make, let someone do something",
+      "lead": "Học xong bài này bạn nhớ được từ nào có **to**, từ nào không.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Mẫu",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**make** + ai + động từ",
+                    "bắt, khiến",
+                    "The boss made us **stay** late."
+                  ],
+                  [
+                    "**let** + ai + động từ",
+                    "để, cho phép",
+                    "She let me **use** her phone."
+                  ],
+                  [
+                    "**have** + ai + động từ",
+                    "bảo, giao cho ai làm",
+                    "I'll have my assistant **call** you."
+                  ],
+                  [
+                    "**get** + ai + **to** + động từ",
+                    "thuyết phục, nhờ được ai làm",
+                    "I got my brother **to fix** it."
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "Bốn từ này chỉ có **get** cần **to**."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I got him carry the bags.",
+                  "right": "I got him to carry the bags.",
+                  "why": "Get cần to."
+                },
+                {
+                  "wrong": "The guard made us to open our bags.",
+                  "right": "The guard made us open our bags.",
+                  "why": "Make không có to."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I'll have my assistant ___ you.",
+          "options": [
+            "calls",
+            "call",
+            "to call"
+          ],
+          "answer": [
+            "call"
+          ],
+          "why": "Have + ai + nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "She got her brother ___ her bike.",
+          "options": [
+            "fixed",
+            "to fix",
+            "fix"
+          ],
+          "answer": [
+            "to fix"
+          ],
+          "why": "Get + ai + to."
+        },
+        {
+          "type": "mcq",
+          "q": "The coach made everyone ___ again.",
+          "options": [
+            "starting",
+            "start",
+            "to start"
+          ],
+          "answer": [
+            "start"
+          ],
+          "why": "Make + ai + nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "Will your dad let you ___ his car?",
+          "options": [
+            "drive",
+            "to drive",
+            "driving"
+          ],
+          "answer": [
+            "drive"
+          ],
+          "why": "Let + ai + nguyên mẫu."
+        },
+        {
+          "type": "gap",
+          "q": "He got his friends ___ (help) him move house.",
+          "answer": [
+            "to help"
+          ],
+          "why": "Get + ai + to."
+        },
+        {
+          "type": "gap",
+          "q": "The teacher had us ___ (write) a short story.",
+          "answer": [
+            "write"
+          ],
+          "why": "Have + ai + nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "How did you get the baby sleep?",
+          "answer": [
+            "How did you get the baby to sleep?"
+          ],
+          "why": "Get cần to."
+        },
+        {
+          "type": "fix",
+          "q": "My mum made me to wash the car.",
+          "answer": [
+            "My mum made me wash the car."
+          ],
+          "why": "Make không có to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Have something done",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/have-something-done"
+        },
+        {
+          "label": "Cambridge Dictionary, Get",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/get"
+        },
+        {
+          "label": "British Council LearnEnglish, Verbs followed by the infinitive",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-followed-infinitive"
+        }
+      ]
+    },
+    {
+      "id": "sai-khien-bi-dong",
+      "topics": [
+        "cau-truc-sai-khien-bi-dong-causative-passive"
+      ],
+      "title": "Have something done: thuê, nhờ người khác làm",
+      "lead": "Học xong bài này bạn nói đúng **I had my hair cut** thay vì **I cut my hair**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Người khác làm giúp mình thì dùng **have + vật + V3**. **Get + vật + V3** cùng nghĩa, nghe bớt trang trọng hơn."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I **had my hair cut** yesterday.",
+                  "vi": "Hôm qua tui đi cắt tóc."
+                },
+                {
+                  "en": "We're **getting the roof repaired**.",
+                  "vi": "Tụi tui đang thuê người sửa mái nhà."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Khác nghĩa nhau",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu",
+                  "Ai làm"
+                ],
+                "rows": [
+                  [
+                    "I **painted** the house.",
+                    "chính tui sơn"
+                  ],
+                  [
+                    "I **had** the house **painted**.",
+                    "tui thuê người sơn"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I had my phone repair last week.",
+                  "right": "I had my phone repaired last week.",
+                  "why": "Sau vật là V3."
+                },
+                {
+                  "wrong": "I had cut my hair at the salon.",
+                  "right": "I had my hair cut at the salon.",
+                  "why": "Vật đứng giữa have và V3."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "We're having the roof ___ this week.",
+          "options": [
+            "repair",
+            "to repair",
+            "repaired"
+          ],
+          "answer": [
+            "repaired"
+          ],
+          "why": "Have + vật + V3."
+        },
+        {
+          "type": "mcq",
+          "q": "Where did you get your photos ___?",
+          "options": [
+            "printed",
+            "print",
+            "to print"
+          ],
+          "answer": [
+            "printed"
+          ],
+          "why": "Get + vật + V3."
+        },
+        {
+          "type": "mcq",
+          "q": "She needs to have her eyes ___.",
+          "options": [
+            "tested",
+            "test",
+            "to test"
+          ],
+          "answer": [
+            "tested"
+          ],
+          "why": "Have + vật + V3."
+        },
+        {
+          "type": "mcq",
+          "q": "I didn't paint the wall myself. I ___.",
+          "options": [
+            "had it paint",
+            "had it painted",
+            "had painted it"
+          ],
+          "answer": [
+            "had it painted"
+          ],
+          "why": "Người khác làm giúp thì vật đứng giữa."
+        },
+        {
+          "type": "gap",
+          "q": "He had his car ___ (wash) at the garage.",
+          "answer": [
+            "washed"
+          ],
+          "why": "Have + vật + V3."
+        },
+        {
+          "type": "gap",
+          "q": "They got the house ___ (paint) last summer.",
+          "answer": [
+            "painted"
+          ],
+          "why": "Get + vật + V3."
+        },
+        {
+          "type": "fix",
+          "q": "You should have your bike check before the trip.",
+          "answer": [
+            "You should have your bike checked before the trip."
+          ],
+          "why": "Sau vật là V3."
+        },
+        {
+          "type": "fix",
+          "q": "I am going to get my laptop fix tomorrow.",
+          "answer": [
+            "I am going to get my laptop fixed tomorrow."
+          ],
+          "why": "Sau vật là V3."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Have something done",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/have-something-done"
+        },
+        {
+          "label": "Cambridge Dictionary, Get",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/get"
+        }
+      ]
+    },
+    {
+      "id": "dong-tu-tri-giac",
+      "topics": [
+        "dong-tu-tri-giac-verbs-of-perception"
+      ],
+      "title": "See someone do, see someone doing",
+      "lead": "Học xong bài này bạn chọn được giữa **I saw him cross** và **I saw him crossing**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Sau **see, hear, watch, feel, notice** + ai hoặc vật có hai cách:"
+            },
+            {
+              "table": {
+                "head": [
+                  "Mẫu",
+                  "Nhấn vào",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "+ **động từ nguyên mẫu**",
+                    "cả hành động, từ đầu tới cuối",
+                    "I saw him **cross** the road and go into the bank."
+                  ],
+                  [
+                    "+ **V-ing**",
+                    "hành động đang diễn ra",
+                    "I saw him **waiting** at the bus stop."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I saw him to leave.",
+                  "right": "I saw him leave.",
+                  "why": "Không dùng to."
+                },
+                {
+                  "wrong": "We heard somebody shouted.",
+                  "right": "We heard somebody shout.",
+                  "why": "Dùng nguyên mẫu hoặc V-ing, không chia quá khứ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I saw him ___ the bag, open it and take out a book.",
+          "options": [
+            "to pick up",
+            "picked up",
+            "pick up"
+          ],
+          "answer": [
+            "pick up"
+          ],
+          "why": "Kể trọn cả chuỗi hành động."
+        },
+        {
+          "type": "mcq",
+          "q": "As I walked past, I heard someone ___ the piano.",
+          "options": [
+            "playing",
+            "to play",
+            "played"
+          ],
+          "answer": [
+            "playing"
+          ],
+          "why": "Đang diễn ra lúc đi ngang."
+        },
+        {
+          "type": "mcq",
+          "q": "We watched the sun ___ down.",
+          "options": [
+            "to go",
+            "went",
+            "go"
+          ],
+          "answer": [
+            "go"
+          ],
+          "why": "Không dùng to, không chia quá khứ."
+        },
+        {
+          "type": "mcq",
+          "q": "Listen! Can you hear the baby ___?",
+          "options": [
+            "crying",
+            "to cry",
+            "cries"
+          ],
+          "answer": [
+            "crying"
+          ],
+          "why": "Đang diễn ra."
+        },
+        {
+          "type": "gap",
+          "q": "When I drove by, I saw her ___ (wait) at the bus stop.",
+          "answer": [
+            "waiting"
+          ],
+          "why": "Đang diễn ra lúc lái xe ngang."
+        },
+        {
+          "type": "gap",
+          "q": "I heard the door ___ (close) once. Then there was silence.",
+          "answer": [
+            "close"
+          ],
+          "why": "Trọn một hành động."
+        },
+        {
+          "type": "fix",
+          "q": "I saw her to leave at six.",
+          "answer": [
+            "I saw her leave at six.",
+            "I saw her leaving at six."
+          ],
+          "why": "Không dùng to."
+        },
+        {
+          "type": "fix",
+          "q": "Did you notice anyone came in?",
+          "answer": [
+            "Did you notice anyone come in?",
+            "Did you notice anyone coming in?",
+            "Did you notice if anyone came in?",
+            "Did you notice whether anyone came in?"
+          ],
+          "why": "Dùng nguyên mẫu hoặc V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Verb patterns: verb + infinitive or verb + -ing?",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/verb-patterns-verb-infinitive-or-verb-ing"
+        },
+        {
+          "label": "British Council LearnEnglish, Verbs followed by the '-ing' form",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-followed-ing-form"
+        }
+      ]
+    }
+  ]
+}

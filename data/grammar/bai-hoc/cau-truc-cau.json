@@ -1,0 +1,4157 @@
+{
+  "lessons": [
+    {
+      "id": "there-be",
+      "topics": [
+        "chu-ngu-gia-there-existential-there"
+      ],
+      "title": "There is, there are: nói có cái gì ở đâu",
+      "lead": "Học xong bài này bạn không còn viết **There have many people**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Muốn nói ở đâu đó có cái gì, dùng **There + be + danh từ**. **Be** chia theo danh từ đứng sau nó."
+            },
+            {
+              "ex": [
+                {
+                  "en": "There **is a bus stop** near my house.",
+                  "vi": "Gần nhà tui có một trạm xe buýt."
+                },
+                {
+                  "en": "There **are three cafés** on this street.",
+                  "vi": "Đường này có ba quán cà phê."
+                },
+                {
+                  "en": "There **was a problem** with the payment.",
+                  "vi": "Lúc thanh toán có trục trặc."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "There have many people in the room.",
+                  "right": "There are many people in the room.",
+                  "why": "Tiếng Việt nói \"có\", nhưng tiếng Anh dùng be."
+                },
+                {
+                  "wrong": "There is many reasons.",
+                  "right": "There are many reasons.",
+                  "why": "Reasons là số nhiều."
+                },
+                {
+                  "wrong": "In my town has a big market.",
+                  "right": "There is a big market in my town.",
+                  "why": "Câu thiếu chủ ngữ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "There ___ a lot of traffic this morning.",
+          "options": [
+            "had",
+            "was",
+            "were"
+          ],
+          "answer": [
+            "was"
+          ],
+          "why": "Traffic không đếm được nên dùng was."
+        },
+        {
+          "type": "mcq",
+          "q": "___ two spare keys in the drawer.",
+          "options": [
+            "There are",
+            "There is",
+            "There have"
+          ],
+          "answer": [
+            "There are"
+          ],
+          "why": "Two keys là số nhiều."
+        },
+        {
+          "type": "mcq",
+          "q": "There ___ many students in the library yesterday.",
+          "options": [
+            "were",
+            "was",
+            "had"
+          ],
+          "answer": [
+            "were"
+          ],
+          "why": "Số nhiều, quá khứ nên dùng were."
+        },
+        {
+          "type": "gap",
+          "q": "Look! There ___ (be) a cat on the roof.",
+          "answer": [
+            "is"
+          ],
+          "why": "Một con mèo, ngay lúc này."
+        },
+        {
+          "type": "gap",
+          "q": "There ___ (be) a concert in the park tomorrow.",
+          "answer": [
+            "will be",
+            "is",
+            "is going to be"
+          ],
+          "why": "Việc của ngày mai."
+        },
+        {
+          "type": "fix",
+          "q": "There have many tourists in summer.",
+          "answer": [
+            "There are many tourists in summer."
+          ],
+          "why": "Dùng be, không dùng have."
+        },
+        {
+          "type": "fix",
+          "q": "There is five people in my family.",
+          "answer": [
+            "There are five people in my family."
+          ],
+          "why": "People là số nhiều."
+        },
+        {
+          "type": "fix",
+          "q": "In this street has a good bakery.",
+          "answer": [
+            "There is a good bakery in this street.",
+            "There is a good bakery on this street.",
+            "In this street there is a good bakery.",
+            "On this street there is a good bakery.",
+            "This street has a good bakery."
+          ],
+          "why": "Câu cần there is."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, 'it' and 'there' as dummy subjects",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/it-there-dummy-subjects"
+        }
+      ]
+    },
+    {
+      "id": "it-chu-ngu-gia",
+      "topics": [
+        "chu-ngu-gia-it-dummy-it"
+      ],
+      "title": "It làm chủ ngữ giả: thời tiết, giờ giấc và It is ... to",
+      "lead": "Học xong bài này bạn không còn bỏ quên chủ ngữ như trong **Is very hot today**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Câu tiếng Anh cần chủ ngữ. Nói về thời tiết hay giờ giấc, không có ai làm chủ ngữ, thì dùng **it**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "**It is raining** again.",
+                  "vi": "Lại mưa nữa rồi."
+                },
+                {
+                  "en": "**It is** half past nine.",
+                  "vi": "Chín giờ rưỡi rồi."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "It is + tính từ + to",
+          "blocks": [
+            {
+              "p": "Khi điều muốn nói là một hành động, đặt **it** ở đầu rồi đưa hành động ra sau."
+            },
+            {
+              "ex": [
+                {
+                  "en": "It is hard **to wake up** at five.",
+                  "vi": "Dậy lúc năm giờ thật khó."
+                },
+                {
+                  "en": "It was nice **to meet** your parents.",
+                  "vi": "Được gặp ba mẹ bạn thật vui."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Is very hot today.",
+                  "right": "It is very hot today.",
+                  "why": "Thiếu chủ ngữ."
+                },
+                {
+                  "wrong": "It is important practise every day.",
+                  "right": "It is important to practise every day.",
+                  "why": "Thiếu to trước động từ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "___ is cold in here.",
+          "options": [
+            "There",
+            "They",
+            "It"
+          ],
+          "answer": [
+            "It"
+          ],
+          "why": "Nói về nhiệt độ thì dùng it."
+        },
+        {
+          "type": "mcq",
+          "q": "It is easy ___ mistakes.",
+          "options": [
+            "make",
+            "for make",
+            "to make"
+          ],
+          "answer": [
+            "to make"
+          ],
+          "why": "Sau It is + tính từ là to + động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "___ late, so we should go home.",
+          "options": [
+            "There is",
+            "It is",
+            "Is"
+          ],
+          "answer": [
+            "It is"
+          ],
+          "why": "Nói về giờ giấc, câu cần chủ ngữ it."
+        },
+        {
+          "type": "mcq",
+          "q": "___ is no milk in the fridge.",
+          "options": [
+            "It",
+            "They",
+            "There"
+          ],
+          "answer": [
+            "There"
+          ],
+          "why": "Nói ở đâu có hay không có cái gì thì dùng there."
+        },
+        {
+          "type": "gap",
+          "q": "It was kind of you ___ (help) us.",
+          "answer": [
+            "to help"
+          ],
+          "why": "Sau It was kind of you là to + động từ."
+        },
+        {
+          "type": "fix",
+          "q": "Is dangerous to swim here.",
+          "answer": [
+            "It is dangerous to swim here."
+          ],
+          "why": "Thiếu it."
+        },
+        {
+          "type": "fix",
+          "q": "Was snowing when we arrived.",
+          "answer": [
+            "It was snowing when we arrived."
+          ],
+          "why": "Thời tiết cần chủ ngữ it."
+        },
+        {
+          "type": "fix",
+          "q": "It is not easy find a cheap flat.",
+          "answer": [
+            "It is not easy to find a cheap flat."
+          ],
+          "why": "Thiếu to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, 'it' and 'there' as dummy subjects",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/it-there-dummy-subjects"
+        }
+      ]
+    },
+    {
+      "id": "trang-tu-tan-suat",
+      "topics": [
+        "vi-tri-trang-tu-tan-suat"
+      ],
+      "title": "Always, often, never đứng ở đâu",
+      "lead": "Học xong bài này bạn đặt đúng **She often works late** và **He is always polite**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu có",
+                  "Chỗ đứng",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "động từ thường",
+                    "trước động từ",
+                    "She **often works** late."
+                  ],
+                  [
+                    "**be**",
+                    "sau be",
+                    "He **is always** polite."
+                  ],
+                  [
+                    "trợ động từ",
+                    "sau trợ động từ đầu tiên",
+                    "I **have never tried** it."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I go often to the gym.",
+                  "right": "I often go to the gym.",
+                  "why": "Often đứng trước động từ thường."
+                },
+                {
+                  "wrong": "He always is late.",
+                  "right": "He is always late.",
+                  "why": "Always đứng sau be."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "She ___ her phone at home.",
+          "options": [
+            "often leaves",
+            "leaves often",
+            "is often leave"
+          ],
+          "answer": [
+            "often leaves"
+          ],
+          "why": "Leave là động từ thường nên often đứng trước."
+        },
+        {
+          "type": "mcq",
+          "q": "They ___ friendly to visitors.",
+          "options": [
+            "do usually",
+            "are usually",
+            "usually be"
+          ],
+          "answer": [
+            "are usually"
+          ],
+          "why": "Usually đứng sau be."
+        },
+        {
+          "type": "mcq",
+          "q": "I ___ sushi.",
+          "options": [
+            "have eaten never",
+            "never have ate",
+            "have never eaten"
+          ],
+          "answer": [
+            "have never eaten"
+          ],
+          "why": "Never đứng sau trợ động từ have."
+        },
+        {
+          "type": "mcq",
+          "q": "We can ___ on him.",
+          "options": [
+            "rely always",
+            "to always rely",
+            "always rely"
+          ],
+          "answer": [
+            "always rely"
+          ],
+          "why": "Always đứng sau can, trước rely."
+        },
+        {
+          "type": "gap",
+          "q": "He ___ (be / never) on time these days.",
+          "answer": [
+            "is never"
+          ],
+          "why": "Never đứng sau be."
+        },
+        {
+          "type": "fix",
+          "q": "My parents watch usually the news at seven.",
+          "answer": [
+            "My parents usually watch the news at seven.",
+            "Usually my parents watch the news at seven."
+          ],
+          "why": "Usually đứng trước watch."
+        },
+        {
+          "type": "fix",
+          "q": "The shop always is busy on Sundays.",
+          "answer": [
+            "The shop is always busy on Sundays."
+          ],
+          "why": "Always đứng sau is."
+        },
+        {
+          "type": "fix",
+          "q": "I have been never to Da Lat.",
+          "answer": [
+            "I have never been to Da Lat."
+          ],
+          "why": "Never đứng ngay sau have."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, How often",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/how-often"
+        },
+        {
+          "label": "British Council LearnEnglish, Where adverbials go in a sentence",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/where-adverbials-go-sentence"
+        }
+      ]
+    },
+    {
+      "id": "thu-tu-tinh-tu",
+      "topics": [
+        "trat-tu-nhieu-tinh-tu-truoc-danh-tu-osascomp"
+      ],
+      "title": "Nhiều tính từ trước danh từ: xếp thế nào",
+      "lead": "Học xong bài này bạn nói **a beautiful wooden table**, không nói ngược lại.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Thứ tự thường gặp là đi từ trên xuống trong bảng này."
+            },
+            {
+              "table": {
+                "head": [
+                  "Nhóm",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "1. Ý kiến",
+                    "lovely, nice, beautiful"
+                  ],
+                  [
+                    "2. Kích thước",
+                    "small, big, long"
+                  ],
+                  [
+                    "3. Hình dáng và tuổi",
+                    "round, old, new"
+                  ],
+                  [
+                    "4. Màu",
+                    "blue, brown"
+                  ],
+                  [
+                    "5. Quốc tịch",
+                    "Japanese, Vietnamese"
+                  ],
+                  [
+                    "6. Chất liệu",
+                    "wooden, leather, cotton"
+                  ]
+                ]
+              }
+            },
+            {
+              "ex": [
+                {
+                  "en": "a **lovely small Japanese** garden",
+                  "vi": "một khu vườn Nhật nhỏ xinh"
+                },
+                {
+                  "en": "an **old brown leather** bag",
+                  "vi": "một cái túi da nâu cũ"
+                }
+              ]
+            },
+            {
+              "p": "Hình dáng và tuổi có thể đổi chỗ cho nhau. Dùng từ ba tính từ trở lên đã là ít gặp, nên tách bớt sang câu khác."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "a wooden beautiful table",
+                  "right": "a beautiful wooden table",
+                  "why": "Ý kiến đứng trước chất liệu."
+                },
+                {
+                  "wrong": "a red big car",
+                  "right": "a big red car",
+                  "why": "Kích thước đứng trước màu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "She wore a ___ dress.",
+          "options": [
+            "long red",
+            "red long"
+          ],
+          "answer": [
+            "long red"
+          ],
+          "why": "Kích thước trước màu."
+        },
+        {
+          "type": "mcq",
+          "q": "They live in a ___ house.",
+          "options": [
+            "old beautiful",
+            "beautiful old"
+          ],
+          "answer": [
+            "beautiful old"
+          ],
+          "why": "Ý kiến trước tuổi."
+        },
+        {
+          "type": "mcq",
+          "q": "He bought a ___ table.",
+          "options": [
+            "round wooden small",
+            "small round wooden",
+            "wooden small round"
+          ],
+          "answer": [
+            "small round wooden"
+          ],
+          "why": "Kích thước, hình dáng, rồi chất liệu."
+        },
+        {
+          "type": "mcq",
+          "q": "We ate at a ___ restaurant.",
+          "options": [
+            "nice little Italian",
+            "Italian nice little",
+            "little Italian nice"
+          ],
+          "answer": [
+            "nice little Italian"
+          ],
+          "why": "Ý kiến, kích thước, rồi quốc tịch."
+        },
+        {
+          "type": "gap",
+          "q": "He is wearing a ___ (cotton / white) shirt.",
+          "answer": [
+            "white cotton"
+          ],
+          "why": "Màu trước chất liệu."
+        },
+        {
+          "type": "fix",
+          "q": "I lost my leather black wallet.",
+          "answer": [
+            "I lost my black leather wallet."
+          ],
+          "why": "Màu trước chất liệu."
+        },
+        {
+          "type": "fix",
+          "q": "They have a brown cute puppy.",
+          "answer": [
+            "They have a cute brown puppy."
+          ],
+          "why": "Ý kiến trước màu."
+        },
+        {
+          "type": "fix",
+          "q": "She sang a French old song.",
+          "answer": [
+            "She sang an old French song."
+          ],
+          "why": "Tuổi trước quốc tịch, và old cần an."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Adjective order",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adjective-order"
+        }
+      ]
+    },
+    {
+      "id": "dong-tu-noi",
+      "topics": [
+        "mau-cau-2-s-v-c-bo-ngu"
+      ],
+      "title": "Be, seem, look, taste: theo sau là tính từ",
+      "lead": "Học xong bài này bạn nói **You look tired** chứ không nói **You look tiredly**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Động từ nối không tả hành động. Nó nối chủ ngữ với phần cho biết chủ ngữ **thế nào** hoặc **là gì**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Động từ",
+                  "Theo sau",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "be, become, seem",
+                    "tính từ hoặc danh từ",
+                    "She became **a doctor**. | He seems **happy**."
+                  ],
+                  [
+                    "look, feel, taste, smell, get",
+                    "tính từ",
+                    "The soup smells **good**."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Look có hai nghĩa",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "She **looks careful**.",
+                  "vi": "Trông cô ấy có vẻ cẩn thận."
+                },
+                {
+                  "en": "She **looked carefully** at the map.",
+                  "vi": "Cô ấy xem bản đồ một cách cẩn thận: đây là hành động."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "This cake tastes deliciously.",
+                  "right": "This cake tastes delicious.",
+                  "why": "Taste ở đây là động từ nối nên đi với tính từ."
+                },
+                {
+                  "wrong": "He looks tiredly.",
+                  "right": "He looks tired.",
+                  "why": "Look nghĩa là \"trông có vẻ\" thì đi với tính từ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "You look ___. Did you sleep well?",
+          "options": [
+            "tiredly",
+            "tire",
+            "tired"
+          ],
+          "answer": [
+            "tired"
+          ],
+          "why": "Look nghĩa là trông có vẻ, đi với tính từ."
+        },
+        {
+          "type": "mcq",
+          "q": "The task seemed ___ at first.",
+          "options": [
+            "easy",
+            "easily",
+            "ease"
+          ],
+          "answer": [
+            "easy"
+          ],
+          "why": "Seem đi với tính từ."
+        },
+        {
+          "type": "mcq",
+          "q": "She looked ___ at the map.",
+          "options": [
+            "careful",
+            "care",
+            "carefully"
+          ],
+          "answer": [
+            "carefully"
+          ],
+          "why": "Look at là hành động nên dùng trạng từ."
+        },
+        {
+          "type": "mcq",
+          "q": "Her sister became ___.",
+          "options": [
+            "nurse",
+            "a nurse",
+            "nursing"
+          ],
+          "answer": [
+            "a nurse"
+          ],
+          "why": "Become đi với danh từ, nghề nghiệp cần a."
+        },
+        {
+          "type": "gap",
+          "q": "It is getting ___ (dark / darkly), so turn on the light.",
+          "answer": [
+            "dark"
+          ],
+          "why": "Get nghĩa là trở nên, đi với tính từ."
+        },
+        {
+          "type": "fix",
+          "q": "The flowers smell sweetly.",
+          "answer": [
+            "The flowers smell sweet."
+          ],
+          "why": "Smell đi với tính từ."
+        },
+        {
+          "type": "fix",
+          "q": "He feels sadly today.",
+          "answer": [
+            "He feels sad today."
+          ],
+          "why": "Feel đi với tính từ."
+        },
+        {
+          "type": "fix",
+          "q": "My brother became angrily.",
+          "answer": [
+            "My brother became angry."
+          ],
+          "why": "Become đi với tính từ."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Link verbs",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/link-verbs"
+        }
+      ]
+    },
+    {
+      "id": "co-can-tan-ngu",
+      "topics": [
+        "mau-cau-1-s-v-noi-dong-tu",
+        "mau-cau-4-s-v-o-ngoai-dong-tu"
+      ],
+      "title": "Động từ này có cần tân ngữ không",
+      "lead": "Học xong bài này bạn không còn viết **discuss about** hay **Yes, I like**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Loại",
+                  "Động từ",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "Không cần tân ngữ",
+                    "arrive, sleep, happen",
+                    "The train **arrived**."
+                  ],
+                  [
+                    "Cần tân ngữ",
+                    "need, enjoy, discuss",
+                    "We **discussed the plan**."
+                  ],
+                  [
+                    "Dùng được cả hai cách",
+                    "open, stop, change",
+                    "The door **opened**. | She **opened the door**."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "We discussed about the plan.",
+                  "right": "We discussed the plan.",
+                  "why": "Discuss nối thẳng với tân ngữ."
+                },
+                {
+                  "wrong": "This song is great. I like.",
+                  "right": "This song is great. I like it.",
+                  "why": "Like cần tân ngữ."
+                },
+                {
+                  "wrong": "The accident was happened at noon.",
+                  "right": "The accident happened at noon.",
+                  "why": "Happen không có tân ngữ nên không dùng bị động."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The meeting ___ in room 4 yesterday.",
+          "options": [
+            "happened",
+            "was happened",
+            "happened it"
+          ],
+          "answer": [
+            "happened"
+          ],
+          "why": "Happen không cần tân ngữ, không dùng bị động."
+        },
+        {
+          "type": "mcq",
+          "q": "Thanks for the book. I really ___.",
+          "options": [
+            "enjoyed",
+            "was enjoyed",
+            "enjoyed it"
+          ],
+          "answer": [
+            "enjoyed it"
+          ],
+          "why": "Enjoy cần tân ngữ."
+        },
+        {
+          "type": "mcq",
+          "q": "We need to discuss ___.",
+          "options": [
+            "the budget",
+            "about the budget",
+            "on the budget"
+          ],
+          "answer": [
+            "the budget"
+          ],
+          "why": "Discuss nối thẳng với tân ngữ."
+        },
+        {
+          "type": "mcq",
+          "q": "She arrived ___ the airport at six.",
+          "options": [
+            "on",
+            "at",
+            "to"
+          ],
+          "answer": [
+            "at"
+          ],
+          "why": "Arrive không có tân ngữ nên cần giới từ at."
+        },
+        {
+          "type": "mcq",
+          "q": "Be quiet. The baby is ___.",
+          "options": [
+            "sleeping it",
+            "slept",
+            "sleeping"
+          ],
+          "answer": [
+            "sleeping"
+          ],
+          "why": "Sleep không cần tân ngữ."
+        },
+        {
+          "type": "fix",
+          "q": "Let's discuss about the date.",
+          "answer": [
+            "Let's discuss the date."
+          ],
+          "why": "Bỏ about."
+        },
+        {
+          "type": "fix",
+          "q": "I have a new bike. Do you like?",
+          "answer": [
+            "I have a new bike. Do you like it?"
+          ],
+          "why": "Like cần tân ngữ."
+        },
+        {
+          "type": "fix",
+          "q": "What was happened last night?",
+          "answer": [
+            "What happened last night?"
+          ],
+          "why": "Happen không dùng bị động."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Clause structure and verb patterns",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns"
+        }
+      ]
+    },
+    {
+      "id": "hai-tan-ngu",
+      "topics": [
+        "mau-cau-5-s-v-o-o-hai-tan-ngu"
+      ],
+      "title": "Give me the key hay give the key to me",
+      "lead": "Học xong bài này bạn chọn đúng giữa **to** và **for**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Nhiều động từ đi với cả **người nhận** lẫn **vật**. Có hai cách viết: người trước vật thì không cần giới từ, vật trước người thì cần **to** hoặc **for**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Giới từ",
+                  "Động từ",
+                  "Hai cách viết"
+                ],
+                "rows": [
+                  [
+                    "**to**",
+                    "give, lend, send, show, tell, offer",
+                    "He sent **me a photo**. | He sent a photo **to me**."
+                  ],
+                  [
+                    "**for**",
+                    "buy, make, get, find, cook, keep",
+                    "She made **us lunch**. | She made lunch **for us**."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "He gave to me the key.",
+                  "right": "He gave me the key.",
+                  "why": "Người đứng ngay sau động từ thì không cần to."
+                },
+                {
+                  "wrong": "She bought a gift to me.",
+                  "right": "She bought a gift for me.",
+                  "why": "Buy đi với for."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Can you lend ___?",
+          "options": [
+            "to me your pen",
+            "your pen me",
+            "me your pen"
+          ],
+          "answer": [
+            "me your pen"
+          ],
+          "why": "Người đứng trước vật thì không cần giới từ."
+        },
+        {
+          "type": "mcq",
+          "q": "I bought a coffee ___ you.",
+          "options": [
+            "to",
+            "at",
+            "for"
+          ],
+          "answer": [
+            "for"
+          ],
+          "why": "Buy đi với for."
+        },
+        {
+          "type": "mcq",
+          "q": "She showed her photos ___ us.",
+          "options": [
+            "to",
+            "for",
+            "with"
+          ],
+          "answer": [
+            "to"
+          ],
+          "why": "Show đi với to."
+        },
+        {
+          "type": "mcq",
+          "q": "My uncle found ___.",
+          "options": [
+            "a job me",
+            "me a job",
+            "to me a job"
+          ],
+          "answer": [
+            "me a job"
+          ],
+          "why": "Người trước, vật sau, không giới từ."
+        },
+        {
+          "type": "gap",
+          "q": "He cooked dinner ___ (to / for) his friends.",
+          "answer": [
+            "for"
+          ],
+          "why": "Cook đi với for."
+        },
+        {
+          "type": "fix",
+          "q": "She told to me the truth.",
+          "answer": [
+            "She told me the truth.",
+            "She told the truth to me."
+          ],
+          "why": "Tell + người thì không cần to."
+        },
+        {
+          "type": "fix",
+          "q": "Please send for me the file.",
+          "answer": [
+            "Please send me the file.",
+            "Please send the file to me."
+          ],
+          "why": "Send đi với to, hoặc đặt người ngay sau động từ."
+        },
+        {
+          "type": "fix",
+          "q": "They made a cake to her.",
+          "answer": [
+            "They made a cake for her.",
+            "They made her a cake."
+          ],
+          "why": "Make đi với for."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Double object verbs",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/double-object-verbs"
+        }
+      ]
+    },
+    {
+      "id": "danh-tu-khong-dem-duoc",
+      "topics": [
+        "danh-tu-khong-dem-duoc-luong-tu"
+      ],
+      "title": "Advice, information, furniture: không có s",
+      "lead": "Học xong bài này bạn không còn viết **informations** hay **an advice**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Danh từ không đếm được không đi với **a / an**, không thêm **s**, và động từ chia **số ít**. Hay gặp: **advice, information, furniture, luggage, equipment, traffic, money**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "The **information is** on our website.",
+                  "vi": "Thông tin có trên trang web của tụi tui."
+                },
+                {
+                  "en": "We need **some furniture**.",
+                  "vi": "Tụi mình cần ít đồ đạc."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Muốn đếm thì làm sao",
+          "blocks": [
+            {
+              "p": "Dùng **a piece of**: a piece of advice, two pieces of furniture. Riêng **money, traffic, accommodation** không đi với piece of."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "She gave me an advice.",
+                  "right": "She gave me some advice.",
+                  "why": "Advice không đi với an."
+                },
+                {
+                  "wrong": "The furnitures are old.",
+                  "right": "The furniture is old.",
+                  "why": "Không thêm s, động từ chia số ít."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Can you give me some ___?",
+          "options": [
+            "an advice",
+            "advice",
+            "advices"
+          ],
+          "answer": [
+            "advice"
+          ],
+          "why": "Advice không thêm s."
+        },
+        {
+          "type": "mcq",
+          "q": "The information on this website ___ wrong.",
+          "options": [
+            "is",
+            "are",
+            "were"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Information chia số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "We bought ___ for the new flat.",
+          "options": [
+            "some furnitures",
+            "a furniture",
+            "some furniture"
+          ],
+          "answer": [
+            "some furniture"
+          ],
+          "why": "Furniture không đếm được."
+        },
+        {
+          "type": "mcq",
+          "q": "How ___ luggage do you have?",
+          "options": [
+            "few",
+            "much",
+            "many"
+          ],
+          "answer": [
+            "much"
+          ],
+          "why": "Không đếm được thì hỏi how much."
+        },
+        {
+          "type": "gap",
+          "q": "She gave me two ___ (piece) of advice.",
+          "answer": [
+            "pieces"
+          ],
+          "why": "Đếm piece chứ không đếm advice."
+        },
+        {
+          "type": "fix",
+          "q": "I need an information about the course.",
+          "answer": [
+            "I need some information about the course.",
+            "I need information about the course.",
+            "I need a piece of information about the course."
+          ],
+          "why": "Information không đi với an."
+        },
+        {
+          "type": "fix",
+          "q": "The equipments are expensive.",
+          "answer": [
+            "The equipment is expensive."
+          ],
+          "why": "Không thêm s, động từ chia số ít."
+        },
+        {
+          "type": "fix",
+          "q": "There are many traffics today.",
+          "answer": [
+            "There is a lot of traffic today.",
+            "There is much traffic today.",
+            "There is heavy traffic today.",
+            "There is lots of traffic today."
+          ],
+          "why": "Traffic không đếm được."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Uncount nouns",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/uncount-nouns"
+        },
+        {
+          "label": "British Council LearnEnglish, Common problems with count and uncount nouns",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/common-problems-count-uncount-nouns"
+        }
+      ]
+    },
+    {
+      "id": "danh-tu-so-it-so-nhieu",
+      "topics": [
+        "bo-sung-danh-tu-so-it-so-nhieu"
+      ],
+      "title": "Danh từ số ít cần từ đi trước, số nhiều cần đổi dạng",
+      "lead": "Học xong bài này bạn hết quên **a** và **s**, hai lỗi rất dễ sót khi viết.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Danh từ đếm được số ít không đứng một mình. Trước nó phải có **a, the, my, this** hoặc từ tương tự."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I left **my umbrella** on the bus.",
+                  "vi": "Tui để quên cây dù trên xe buýt."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Đổi sang số nhiều",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Danh từ",
+                  "Cách đổi",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "phần lớn",
+                    "thêm **s**",
+                    "book, books"
+                  ],
+                  [
+                    "tận cùng s, sh, ch, x",
+                    "thêm **es**",
+                    "box, boxes"
+                  ],
+                  [
+                    "phụ âm + y",
+                    "đổi y thành **ies**",
+                    "city, cities"
+                  ],
+                  [
+                    "bất quy tắc",
+                    "học thuộc",
+                    "child, children | person, people; woman, women"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I have car.",
+                  "right": "I have a car.",
+                  "why": "Thiếu a."
+                },
+                {
+                  "wrong": "two childs",
+                  "right": "two children",
+                  "why": "Child là danh từ bất quy tắc."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "My sister is ___.",
+          "options": [
+            "engineers",
+            "an engineer",
+            "engineer"
+          ],
+          "answer": [
+            "an engineer"
+          ],
+          "why": "Danh từ số ít cần an."
+        },
+        {
+          "type": "mcq",
+          "q": "Three ___ are waiting outside.",
+          "options": [
+            "womens",
+            "women",
+            "womans"
+          ],
+          "answer": [
+            "women"
+          ],
+          "why": "Số nhiều của woman là women."
+        },
+        {
+          "type": "mcq",
+          "q": "Both ___ have good hospitals.",
+          "options": [
+            "city",
+            "cities",
+            "citys"
+          ],
+          "answer": [
+            "cities"
+          ],
+          "why": "Phụ âm + y đổi thành ies."
+        },
+        {
+          "type": "mcq",
+          "q": "I left ___ on the bus.",
+          "options": [
+            "my umbrella",
+            "umbrella",
+            "an umbrellas"
+          ],
+          "answer": [
+            "my umbrella"
+          ],
+          "why": "Danh từ số ít cần từ đi trước."
+        },
+        {
+          "type": "gap",
+          "q": "The ___ (child) are playing football.",
+          "answer": [
+            "children"
+          ],
+          "why": "Số nhiều bất quy tắc."
+        },
+        {
+          "type": "fix",
+          "q": "He bought two box of tea.",
+          "answer": [
+            "He bought two boxes of tea."
+          ],
+          "why": "Hai hộp nên thêm es."
+        },
+        {
+          "type": "fix",
+          "q": "She wants to buy laptop.",
+          "answer": [
+            "She wants to buy a laptop.",
+            "She wants to buy the laptop.",
+            "She wants to buy laptops."
+          ],
+          "why": "Danh từ số ít cần a hoặc the."
+        },
+        {
+          "type": "fix",
+          "q": "Many person came to the event.",
+          "answer": [
+            "Many people came to the event."
+          ],
+          "why": "Số nhiều của person là people."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Count nouns",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/count-nouns"
+        }
+      ]
+    },
+    {
+      "id": "danh-tu-ghep",
+      "topics": [
+        "bo-sung-danh-tu-ghep"
+      ],
+      "title": "Danh từ ghép: shoe shop, a ten-minute walk",
+      "lead": "Học xong bài này bạn nói **a bus ticket**, không nói **a ticket bus**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Danh từ đứng trước cho biết **loại** của danh từ đứng sau, ngược với tiếng Việt. Danh từ đứng trước thường ở **số ít**, kể cả khi nghĩa là nhiều."
+            },
+            {
+              "ex": [
+                {
+                  "en": "a **bus** ticket",
+                  "vi": "vé xe buýt"
+                },
+                {
+                  "en": "a **shoe** shop",
+                  "vi": "tiệm giày"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Có con số đi kèm",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Trước danh từ: số ít, có gạch nối",
+                  "Không đứng trước danh từ"
+                ],
+                "rows": [
+                  [
+                    "a **ten-minute** walk",
+                    "The walk takes ten **minutes**."
+                  ],
+                  [
+                    "a **five-day** trip",
+                    "The trip lasts five **days**."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "a ten-minutes walk",
+                  "right": "a ten-minute walk",
+                  "why": "Đứng trước danh từ thì để số ít."
+                },
+                {
+                  "wrong": "a ticket bus",
+                  "right": "a bus ticket",
+                  "why": "Danh từ chính đứng sau."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "We took a ___ flight.",
+          "options": [
+            "two-hour",
+            "two-hours",
+            "two hours"
+          ],
+          "answer": [
+            "two-hour"
+          ],
+          "why": "Đứng trước flight nên để số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "She works in a ___.",
+          "options": [
+            "shop shoe",
+            "shoe shop",
+            "shoes shop"
+          ],
+          "answer": [
+            "shoe shop"
+          ],
+          "why": "Danh từ đứng trước ở số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "The film is two ___ long.",
+          "options": [
+            "hours",
+            "hour",
+            "hour-long"
+          ],
+          "answer": [
+            "hours"
+          ],
+          "why": "Không đứng trước danh từ thì chia số nhiều."
+        },
+        {
+          "type": "mcq",
+          "q": "I need a new ___.",
+          "options": [
+            "phone charger",
+            "charger phone",
+            "phones charger"
+          ],
+          "answer": [
+            "phone charger"
+          ],
+          "why": "Danh từ chính là charger, đứng sau."
+        },
+        {
+          "type": "gap",
+          "q": "They went on a ___ (three / week) holiday.",
+          "answer": [
+            "three-week",
+            "three week"
+          ],
+          "why": "Đứng trước holiday nên week để số ít."
+        },
+        {
+          "type": "fix",
+          "q": "He wrote a 500-words essay.",
+          "answer": [
+            "He wrote a 500-word essay.",
+            "He wrote a 500 word essay."
+          ],
+          "why": "Word để số ít."
+        },
+        {
+          "type": "fix",
+          "q": "I lost my card student.",
+          "answer": [
+            "I lost my student card."
+          ],
+          "why": "Danh từ chính card đứng sau."
+        },
+        {
+          "type": "fix",
+          "q": "It is a five-stars hotel.",
+          "answer": [
+            "It is a five-star hotel.",
+            "It is a five star hotel."
+          ],
+          "why": "Star để số ít."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Noun modifiers",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/noun-modifiers"
+        }
+      ]
+    },
+    {
+      "id": "so-sanh-hon-nhat",
+      "topics": [
+        "bo-sung-so-sanh-hon-so-sanh-nhat"
+      ],
+      "title": "So sánh hơn và nhất: cheaper, the cheapest",
+      "lead": "Học xong bài này bạn không còn viết **more cheaper**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Tính từ",
+                  "So sánh hơn",
+                  "So sánh nhất"
+                ],
+                "rows": [
+                  [
+                    "ngắn: cheap",
+                    "cheap**er**",
+                    "**the** cheap**est**"
+                  ],
+                  [
+                    "tận cùng y: busy",
+                    "bus**ier**",
+                    "**the** bus**iest**"
+                  ],
+                  [
+                    "dài: useful",
+                    "**more** useful",
+                    "**the most** useful"
+                  ],
+                  [
+                    "good",
+                    "**better**",
+                    "**the best**"
+                  ],
+                  [
+                    "bad",
+                    "**worse**",
+                    "**the worst**"
+                  ],
+                  [
+                    "far",
+                    "**further**",
+                    "**the furthest**"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Than và as ... as",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "Trains are cheaper **than** planes.",
+                  "vi": "Tàu rẻ hơn máy bay."
+                },
+                {
+                  "en": "My room is **as big as** yours.",
+                  "vi": "Phòng tui to bằng phòng bạn."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "This one is more cheaper.",
+                  "right": "This one is cheaper.",
+                  "why": "Đã có er thì không thêm more."
+                },
+                {
+                  "wrong": "He is the most tall in class.",
+                  "right": "He is the tallest in class.",
+                  "why": "Tính từ ngắn dùng est."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "This phone is ___ than mine.",
+          "options": [
+            "more lighter",
+            "lightest",
+            "lighter"
+          ],
+          "answer": [
+            "lighter"
+          ],
+          "why": "Tính từ ngắn thêm er."
+        },
+        {
+          "type": "mcq",
+          "q": "It was ___ day of my life.",
+          "options": [
+            "the best",
+            "the most good",
+            "the better"
+          ],
+          "answer": [
+            "the best"
+          ],
+          "why": "Good đổi thành the best."
+        },
+        {
+          "type": "mcq",
+          "q": "Her English is as ___ as yours.",
+          "options": [
+            "better",
+            "best",
+            "good"
+          ],
+          "answer": [
+            "good"
+          ],
+          "why": "Giữa as và as dùng tính từ gốc."
+        },
+        {
+          "type": "mcq",
+          "q": "This chair is ___ than that one.",
+          "options": [
+            "most comfortable",
+            "more comfortable",
+            "comfortabler"
+          ],
+          "answer": [
+            "more comfortable"
+          ],
+          "why": "Tính từ dài dùng more."
+        },
+        {
+          "type": "gap",
+          "q": "The traffic today is ___ (bad) than yesterday.",
+          "answer": [
+            "worse"
+          ],
+          "why": "Bad đổi thành worse."
+        },
+        {
+          "type": "fix",
+          "q": "My bag is more heavier than yours.",
+          "answer": [
+            "My bag is heavier than yours.",
+            "My bag is much heavier than yours."
+          ],
+          "why": "Bỏ more."
+        },
+        {
+          "type": "fix",
+          "q": "He is the most young in the team.",
+          "answer": [
+            "He is the youngest in the team.",
+            "He is the youngest on the team."
+          ],
+          "why": "Tính từ ngắn dùng est."
+        },
+        {
+          "type": "fix",
+          "q": "This road is narrower that the old one.",
+          "answer": [
+            "This road is narrower than the old one."
+          ],
+          "why": "So sánh hơn đi với than."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Comparative and superlative adjectives",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/comparative-superlative-adjectives"
+        },
+        {
+          "label": "British Council LearnEnglish, Modifying comparatives",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modifying-comparatives"
+        }
+      ]
+    },
+    {
+      "id": "cang-thi-cang",
+      "topics": [
+        "so-sanh-cang-thi-cang"
+      ],
+      "title": "Càng ... thì càng: The more, the better",
+      "lead": "Học xong bài này bạn viết đúng **The more you practise, the easier it gets**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Cả hai vế đều mở đầu bằng **the** + so sánh hơn. Vế sau thay đổi theo vế trước."
+            },
+            {
+              "ex": [
+                {
+                  "en": "**The more** you practise, **the easier** it gets.",
+                  "vi": "Càng tập nhiều càng thấy dễ."
+                },
+                {
+                  "en": "**The older** a house is, **the more** it costs to repair.",
+                  "vi": "Nhà càng cũ thì sửa càng tốn."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "More you read, more you know.",
+                  "right": "The more you read, the more you know.",
+                  "why": "Cả hai vế đều cần the."
+                },
+                {
+                  "wrong": "The more a car is expensive, the fewer people buy it.",
+                  "right": "The more expensive a car is, the fewer people buy it.",
+                  "why": "Tính từ đi liền với more ở đầu vế."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The longer we wait, ___ it gets.",
+          "options": [
+            "the cold",
+            "the colder",
+            "colder"
+          ],
+          "answer": [
+            "the colder"
+          ],
+          "why": "Vế sau cũng cần the + so sánh hơn."
+        },
+        {
+          "type": "mcq",
+          "q": "___ you start, the sooner you finish.",
+          "options": [
+            "The earlier",
+            "Earlier",
+            "The early"
+          ],
+          "answer": [
+            "The earlier"
+          ],
+          "why": "Vế đầu cần the + so sánh hơn."
+        },
+        {
+          "type": "mcq",
+          "q": "The more expensive ___, the fewer people buy it.",
+          "options": [
+            "it is",
+            "is it",
+            "it"
+          ],
+          "answer": [
+            "it is"
+          ],
+          "why": "Giữ trật tự chủ ngữ rồi động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "The more I read, ___ I understand.",
+          "options": [
+            "more",
+            "the most",
+            "the more"
+          ],
+          "answer": [
+            "the more"
+          ],
+          "why": "Dùng the more ở cả hai vế."
+        },
+        {
+          "type": "gap",
+          "q": "The faster he talks, ___ (hard) it is to follow him.",
+          "answer": [
+            "the harder"
+          ],
+          "why": "The + so sánh hơn của hard."
+        },
+        {
+          "type": "fix",
+          "q": "More you sleep, the better you feel.",
+          "answer": [
+            "The more you sleep, the better you feel."
+          ],
+          "why": "Vế đầu thiếu the."
+        },
+        {
+          "type": "fix",
+          "q": "The more the bag is heavy, the slower I walk.",
+          "answer": [
+            "The heavier the bag is, the slower I walk.",
+            "The heavier the bag, the slower I walk."
+          ],
+          "why": "Heavy là tính từ ngắn: the heavier."
+        },
+        {
+          "type": "fix",
+          "q": "The smaller the room is, the easy it is to clean.",
+          "answer": [
+            "The smaller the room is, the easier it is to clean."
+          ],
+          "why": "Vế sau cần so sánh hơn."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Comparative and superlative adjectives",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/comparative-superlative-adjectives"
+        }
+      ]
+    },
+    {
+      "id": "mao-tu",
+      "topics": [
+        "bo-sung-mao-tu-a-an-the"
+      ],
+      "title": "A, an, the hay không có gì",
+      "lead": "Học xong bài này bạn có ba câu hỏi ngắn để chọn mạo từ.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Khi nào",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**a / an**",
+                    "nhắc lần đầu, một trong nhiều cái, nghề nghiệp",
+                    "I saw **a** film last night. | She is **a** nurse."
+                  ],
+                  [
+                    "**the**",
+                    "người nghe biết là cái nào, hoặc chỉ có một",
+                    "**The** film was great. | **the** sun"
+                  ],
+                  [
+                    "không có gì",
+                    "nói chung, với số nhiều hoặc không đếm được",
+                    "**Cats** sleep a lot. | I like **coffee**."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "A hay an",
+          "blocks": [
+            {
+              "p": "Chọn theo **âm đầu**, không theo chữ cái: **an** hour vì h câm, **a** university vì đọc như \"yu\"."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "She is nurse.",
+                  "right": "She is a nurse.",
+                  "why": "Nghề nghiệp cần a hoặc an."
+                },
+                {
+                  "wrong": "He goes to an university.",
+                  "right": "He goes to a university.",
+                  "why": "University bắt đầu bằng âm \"yu\"."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "My father is ___ engineer.",
+          "options": [
+            "a",
+            "(không có gì)",
+            "an"
+          ],
+          "answer": [
+            "an"
+          ],
+          "why": "Nghề nghiệp cần mạo từ, và engineer bắt đầu bằng nguyên âm."
+        },
+        {
+          "type": "mcq",
+          "q": "We waited for ___ hour.",
+          "options": [
+            "an",
+            "a"
+          ],
+          "answer": [
+            "an"
+          ],
+          "why": "Chữ h trong hour câm."
+        },
+        {
+          "type": "mcq",
+          "q": "___ sun is very strong today.",
+          "options": [
+            "The",
+            "A",
+            "An"
+          ],
+          "answer": [
+            "The"
+          ],
+          "why": "Chỉ có một mặt trời."
+        },
+        {
+          "type": "mcq",
+          "q": "I bought a shirt and a hat. ___ hat was cheap.",
+          "options": [
+            "A",
+            "An",
+            "The"
+          ],
+          "answer": [
+            "The"
+          ],
+          "why": "Cái nón đã nhắc ở câu trước."
+        },
+        {
+          "type": "mcq",
+          "q": "In general, ___ need a lot of sleep.",
+          "options": [
+            "a babies",
+            "babies",
+            "the babies"
+          ],
+          "answer": [
+            "babies"
+          ],
+          "why": "Nói chung thì không cần mạo từ."
+        },
+        {
+          "type": "gap",
+          "q": "He studies at ___ (a / an) university in Can Tho.",
+          "answer": [
+            "a"
+          ],
+          "why": "University bắt đầu bằng âm \"yu\"."
+        },
+        {
+          "type": "fix",
+          "q": "She has an unique style.",
+          "answer": [
+            "She has a unique style."
+          ],
+          "why": "Unique bắt đầu bằng âm \"yu\"."
+        },
+        {
+          "type": "fix",
+          "q": "I want to be doctor.",
+          "answer": [
+            "I want to be a doctor."
+          ],
+          "why": "Nghề nghiệp cần a."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Articles: 'a', 'an', 'the'",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the"
+        }
+      ]
+    },
+    {
+      "id": "cau-hoi-duoi",
+      "topics": [
+        "cau-hoi-duoi-co-ban-question-tags"
+      ],
+      "title": "Câu hỏi đuôi: isn't it, don't you",
+      "lead": "Học xong bài này bạn không còn dùng **isn't it** cho mọi câu.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Câu khẳng định thì đuôi phủ định, câu phủ định thì đuôi khẳng định. Đuôi lặp lại trợ động từ của câu."
+            },
+            {
+              "table": {
+                "head": [
+                  "Câu có",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**be**",
+                    "It's late, **isn't it**?"
+                  ],
+                  [
+                    "**have, can, will**...",
+                    "You can swim, **can't you**?"
+                  ],
+                  [
+                    "chỉ có động từ thường: mượn **do / does / did**",
+                    "She works here, **doesn't she**?"
+                  ],
+                  [
+                    "**I am**",
+                    "I'm late, **aren't I**?"
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "**Never** và **nobody** đã mang nghĩa phủ định nên đuôi khẳng định: He never calls, **does he**?"
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "You like tea, isn't it?",
+                  "right": "You like tea, don't you?",
+                  "why": "Đuôi phải theo động từ và chủ ngữ của câu."
+                },
+                {
+                  "wrong": "She works here, isn't she?",
+                  "right": "She works here, doesn't she?",
+                  "why": "Work là động từ thường nên mượn does."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "You're from Hue, ___?",
+          "options": [
+            "aren't you",
+            "isn't it",
+            "don't you"
+          ],
+          "answer": [
+            "aren't you"
+          ],
+          "why": "Câu có are, chủ ngữ you."
+        },
+        {
+          "type": "mcq",
+          "q": "He doesn't eat meat, ___?",
+          "options": [
+            "doesn't he",
+            "is he",
+            "does he"
+          ],
+          "answer": [
+            "does he"
+          ],
+          "why": "Câu phủ định thì đuôi khẳng định."
+        },
+        {
+          "type": "mcq",
+          "q": "They went home early, ___?",
+          "options": [
+            "don't they",
+            "didn't they",
+            "weren't they"
+          ],
+          "answer": [
+            "didn't they"
+          ],
+          "why": "Went là quá khứ nên mượn did."
+        },
+        {
+          "type": "mcq",
+          "q": "I'm next, ___?",
+          "options": [
+            "isn't I",
+            "aren't I",
+            "amn't I"
+          ],
+          "answer": [
+            "aren't I"
+          ],
+          "why": "Đuôi của I am là aren't I."
+        },
+        {
+          "type": "mcq",
+          "q": "She never complains, ___?",
+          "options": [
+            "does she",
+            "doesn't she",
+            "is she"
+          ],
+          "answer": [
+            "does she"
+          ],
+          "why": "Never mang nghĩa phủ định nên đuôi khẳng định."
+        },
+        {
+          "type": "gap",
+          "q": "You have finished, ___ you?",
+          "answer": [
+            "haven't"
+          ],
+          "why": "Câu có have, đuôi phủ định là haven't."
+        },
+        {
+          "type": "fix",
+          "q": "Nam can drive, isn't it?",
+          "answer": [
+            "Nam can drive, can't he?"
+          ],
+          "why": "Đuôi lặp lại can và đổi Nam thành he."
+        },
+        {
+          "type": "fix",
+          "q": "You speak French, aren't you?",
+          "answer": [
+            "You speak French, don't you?"
+          ],
+          "why": "Speak là động từ thường nên mượn do."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Question tags",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/question-tags"
+        }
+      ]
+    },
+    {
+      "id": "cau-don",
+      "topics": [
+        "cau-don-simple-sentence"
+      ],
+      "title": "Câu đơn: đủ chủ ngữ, đủ động từ",
+      "lead": "Học xong bài này bạn không còn viết thiếu **be** như trong **My sister very tall**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Câu đơn có một mệnh đề chính, đứng một mình được. Mệnh đề nào cũng cần hai phần: **chủ ngữ** và **động từ**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "**My sister works** in a bank.",
+                  "vi": "Chị tui làm ở ngân hàng."
+                },
+                {
+                  "en": "**The soup is** hot.",
+                  "vi": "Canh nóng."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Khác tiếng Việt ở đâu",
+          "blocks": [
+            {
+              "p": "Tiếng Việt nói \"Chị tui rất cao\", không cần động từ. Tiếng Anh thì phải có **be**: My sister **is** very tall."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "My sister very tall.",
+                  "right": "My sister is very tall.",
+                  "why": "Thiếu động từ is."
+                },
+                {
+                  "wrong": "Works in a bank.",
+                  "right": "She works in a bank.",
+                  "why": "Thiếu chủ ngữ."
+                },
+                {
+                  "wrong": "They are live in Hue.",
+                  "right": "They live in Hue.",
+                  "why": "Đã có live thì không thêm are."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "My new neighbours ___ very kind.",
+          "options": [
+            "are",
+            "do",
+            "very"
+          ],
+          "answer": [
+            "are"
+          ],
+          "why": "Kind là tính từ nên cần be."
+        },
+        {
+          "type": "mcq",
+          "q": "___ in a small village.",
+          "options": [
+            "He living",
+            "He lives",
+            "Lives"
+          ],
+          "answer": [
+            "He lives"
+          ],
+          "why": "Câu cần đủ chủ ngữ và động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "The two shops ___ at nine.",
+          "options": [
+            "open",
+            "are open at",
+            "is open"
+          ],
+          "answer": [
+            "open"
+          ],
+          "why": "Open là động từ chính, chủ ngữ số nhiều."
+        },
+        {
+          "type": "mcq",
+          "q": "The water in this lake ___ cold.",
+          "options": [
+            "has",
+            "does",
+            "is"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Cold là tính từ nên cần be."
+        },
+        {
+          "type": "gap",
+          "q": "My parents ___ (be) both teachers.",
+          "answer": [
+            "are"
+          ],
+          "why": "Teachers là danh từ nên cần be, chủ ngữ số nhiều."
+        },
+        {
+          "type": "fix",
+          "q": "This room very small.",
+          "answer": [
+            "This room is very small."
+          ],
+          "why": "Thiếu is."
+        },
+        {
+          "type": "fix",
+          "q": "I am agree with you.",
+          "answer": [
+            "I agree with you."
+          ],
+          "why": "Agree đã là động từ, không thêm am."
+        },
+        {
+          "type": "fix",
+          "q": "Her brother is work at night.",
+          "answer": [
+            "Her brother works at night.",
+            "Her brother is working at night."
+          ],
+          "why": "Dùng works, hoặc is working."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Clause structure and verb patterns",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns"
+        },
+        {
+          "label": "Cambridge Dictionary, Clauses and sentences",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/clauses-and-sentences"
+        }
+      ]
+    },
+    {
+      "id": "cau-ghep",
+      "topics": [
+        "cau-ghep-compound-sentence"
+      ],
+      "title": "Câu ghép: nối hai câu bằng and, but, or, so",
+      "lead": "Học xong bài này bạn không còn nối hai câu chỉ bằng một dấu phẩy.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Câu ghép có hai mệnh đề chính trở lên. Mỗi mệnh đề tự đứng một mình được, và giữa chúng có **từ nối**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Từ nối",
+                  "Dùng để",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**and**",
+                    "thêm ý",
+                    "I cooked **and** he washed up."
+                  ],
+                  [
+                    "**but**",
+                    "nói ý ngược lại",
+                    "It was cheap, **but** it broke quickly."
+                  ],
+                  [
+                    "**or**",
+                    "đưa ra lựa chọn",
+                    "We can walk, **or** we can take a bus."
+                  ],
+                  [
+                    "**so**",
+                    "nói kết quả",
+                    "It was late, **so** we went home."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "It was late, we went home.",
+                  "right": "It was late, so we went home.",
+                  "why": "Dấu phẩy không nối được hai mệnh đề chính."
+                },
+                {
+                  "wrong": "I like tea, my wife likes coffee.",
+                  "right": "I like tea, but my wife likes coffee.",
+                  "why": "Thiếu từ nối. Cũng có thể tách thành hai câu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I called you twice, ___ you didn't answer.",
+          "options": [
+            "or",
+            "but",
+            "so"
+          ],
+          "answer": [
+            "but"
+          ],
+          "why": "Ý sau ngược với điều mong đợi."
+        },
+        {
+          "type": "mcq",
+          "q": "The lift was broken, ___ we took the stairs.",
+          "options": [
+            "or",
+            "so",
+            "but"
+          ],
+          "answer": [
+            "so"
+          ],
+          "why": "Vế sau là kết quả."
+        },
+        {
+          "type": "mcq",
+          "q": "Do you want to eat now, ___ shall we wait for Lan?",
+          "options": [
+            "but",
+            "or",
+            "so"
+          ],
+          "answer": [
+            "or"
+          ],
+          "why": "Đưa ra lựa chọn."
+        },
+        {
+          "type": "mcq",
+          "q": "She plays the piano ___ her brother plays the drums.",
+          "options": [
+            "or",
+            "and",
+            "so"
+          ],
+          "answer": [
+            "and"
+          ],
+          "why": "Thêm một ý ngang hàng."
+        },
+        {
+          "type": "gap",
+          "q": "The phone was too expensive, ___ (so / but / or) I didn't buy it.",
+          "answer": [
+            "so"
+          ],
+          "why": "Không mua là kết quả của giá cao."
+        },
+        {
+          "type": "fix",
+          "q": "It was raining, we stayed at home.",
+          "answer": [
+            "It was raining, so we stayed at home.",
+            "It was raining. We stayed at home.",
+            "It was raining and we stayed at home.",
+            "It was raining, and we stayed at home.",
+            "It was raining; we stayed at home.",
+            "Because it was raining, we stayed at home."
+          ],
+          "why": "Cần từ nối, hoặc tách thành hai câu."
+        },
+        {
+          "type": "fix",
+          "q": "She studied hard, she failed the test.",
+          "answer": [
+            "She studied hard, but she failed the test.",
+            "She studied hard. She failed the test.",
+            "She studied hard but she failed the test.",
+            "She studied hard; she failed the test.",
+            "Although she studied hard, she failed the test."
+          ],
+          "why": "Hai ý trái ngược nên nối bằng but."
+        },
+        {
+          "type": "fix",
+          "q": "My dad drives, my mum takes the bus.",
+          "answer": [
+            "My dad drives, but my mum takes the bus.",
+            "My dad drives, and my mum takes the bus.",
+            "My dad drives and my mum takes the bus.",
+            "My dad drives but my mum takes the bus.",
+            "My dad drives. My mum takes the bus.",
+            "My dad drives; my mum takes the bus."
+          ],
+          "why": "Thiếu từ nối giữa hai mệnh đề chính."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Clauses and sentences",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/clauses-and-sentences"
+        },
+        {
+          "label": "Cambridge Dictionary, Clauses",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/clauses"
+        }
+      ]
+    },
+    {
+      "id": "cau-phuc",
+      "topics": [
+        "cau-phuc-complex-sentence"
+      ],
+      "title": "Câu phức: because, although, when, if",
+      "lead": "Học xong bài này bạn không còn viết **Although ..., but ...** hay **Because ..., so ...**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Câu phức có một mệnh đề chính và ít nhất một mệnh đề phụ. Mệnh đề phụ mở đầu bằng **because, although, when, if**... và **không đứng một mình** được."
+            },
+            {
+              "ex": [
+                {
+                  "en": "We stayed in **because it was raining**.",
+                  "vi": "Tụi tui ở nhà vì trời mưa."
+                },
+                {
+                  "en": "**Although it was late**, the shop was open.",
+                  "vi": "Dù đã trễ, tiệm vẫn mở."
+                }
+              ]
+            },
+            {
+              "p": "Mệnh đề phụ đứng trước thì có dấu phẩy ở giữa."
+            }
+          ]
+        },
+        {
+          "h": "Một từ nối là đủ",
+          "blocks": [
+            {
+              "p": "Tiếng Việt nói \"tuy ... nhưng\", \"vì ... nên\". Tiếng Anh chỉ dùng **một** từ, vì but và so nối hai mệnh đề chính, không nối mệnh đề phụ với mệnh đề chính."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Although it was late, but the shop was open.",
+                  "right": "Although it was late, the shop was open.",
+                  "why": "Thừa but."
+                },
+                {
+                  "wrong": "Because he was ill, so he stayed home.",
+                  "right": "Because he was ill, he stayed home.",
+                  "why": "Thừa so."
+                },
+                {
+                  "wrong": "We stayed in. Because it was raining.",
+                  "right": "We stayed in because it was raining.",
+                  "why": "Mệnh đề because không đứng một mình."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Although the hotel was old, ___ was clean.",
+          "options": [
+            "but it",
+            "so it",
+            "it"
+          ],
+          "answer": [
+            "it"
+          ],
+          "why": "Đã có although thì không thêm but."
+        },
+        {
+          "type": "mcq",
+          "q": "Because the road was closed, ___ late.",
+          "options": [
+            "we arrived",
+            "so we arrived",
+            "and we arrived"
+          ],
+          "answer": [
+            "we arrived"
+          ],
+          "why": "Đã có because thì không thêm so."
+        },
+        {
+          "type": "mcq",
+          "q": "___ you need help, call me.",
+          "options": [
+            "If",
+            "But",
+            "So"
+          ],
+          "answer": [
+            "If"
+          ],
+          "why": "If mở đầu mệnh đề phụ chỉ điều kiện."
+        },
+        {
+          "type": "mcq",
+          "q": "I was cooking ___ you rang.",
+          "options": [
+            "or",
+            "when",
+            "so"
+          ],
+          "answer": [
+            "when"
+          ],
+          "why": "When mở đầu mệnh đề phụ chỉ thời gian."
+        },
+        {
+          "type": "gap",
+          "q": "___ it was cold, he wore a T-shirt. (although / because)",
+          "answer": [
+            "Although"
+          ],
+          "why": "Hai ý trái ngược."
+        },
+        {
+          "type": "fix",
+          "q": "Although she was tired, but she finished the report.",
+          "answer": [
+            "Although she was tired, she finished the report.",
+            "She was tired, but she finished the report.",
+            "She finished the report although she was tired."
+          ],
+          "why": "Chỉ giữ một trong hai: although hoặc but."
+        },
+        {
+          "type": "fix",
+          "q": "Because the bus was full, so we walked.",
+          "answer": [
+            "Because the bus was full, we walked.",
+            "The bus was full, so we walked."
+          ],
+          "why": "Chỉ giữ một trong hai: because hoặc so."
+        },
+        {
+          "type": "fix",
+          "q": "He missed the class. Because he overslept.",
+          "answer": [
+            "He missed the class because he overslept.",
+            "Because he overslept, he missed the class.",
+            "He overslept, so he missed the class."
+          ],
+          "why": "Mệnh đề because phải gắn vào mệnh đề chính."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Clauses and sentences",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/clauses-and-sentences"
+        },
+        {
+          "label": "Cambridge Dictionary, Clauses",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/clauses"
+        },
+        {
+          "label": "British Council LearnEnglish, Contrasting ideas: 'although', 'despite' and others",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/contrasting-ideas-although-despite-others"
+        }
+      ]
+    },
+    {
+      "id": "dong-tu-can-noi-chon",
+      "topics": [
+        "mau-cau-3-s-v-a-trang-ngu",
+        "mau-cau-7-s-v-o-a-trang-ngu-tan-ngu"
+      ],
+      "title": "Put it on the table: khi câu thiếu nơi chốn thì chưa trọn",
+      "lead": "Học xong bài này bạn biết vì sao **He put the keys** nghe cụt.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Phần chỉ nơi chốn thường bỏ được. Nhưng sau vài động từ thì nó là phần **bắt buộc**, thiếu là câu chưa trọn nghĩa."
+            },
+            {
+              "table": {
+                "head": [
+                  "Mẫu",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**put** + vật + nơi chốn",
+                    "He **put the cake in the oven**. | Không nói: He put the cake."
+                  ],
+                  [
+                    "**be** + nơi chốn",
+                    "Your bag **is under the chair**."
+                  ],
+                  [
+                    "**live** + nơi chốn",
+                    "They **live near the river**."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Thứ tự",
+          "blocks": [
+            {
+              "p": "Có tân ngữ thì tân ngữ đứng ngay sau động từ, nơi chốn đứng sau tân ngữ."
+            },
+            {
+              "ex": [
+                {
+                  "en": "She put **the milk in the fridge**.",
+                  "vi": "Cô ấy cất sữa vào tủ lạnh."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Please put your shoes.",
+                  "right": "Please put your shoes outside.",
+                  "why": "Put cần cho biết để ở đâu."
+                },
+                {
+                  "wrong": "She put in the fridge the milk.",
+                  "right": "She put the milk in the fridge.",
+                  "why": "Tân ngữ đứng ngay sau động từ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Where did you ___ my glasses?",
+          "options": [
+            "put on it",
+            "put them",
+            "put"
+          ],
+          "answer": [
+            "put"
+          ],
+          "why": "Where đã là phần nơi chốn, my glasses là tân ngữ."
+        },
+        {
+          "type": "mcq",
+          "q": "He put the letter ___.",
+          "options": [
+            "quickly",
+            "yesterday",
+            "in his pocket"
+          ],
+          "answer": [
+            "in his pocket"
+          ],
+          "why": "Put cần nơi chốn."
+        },
+        {
+          "type": "mcq",
+          "q": "Don't put ___.",
+          "options": [
+            "your feet",
+            "your feet on the seat",
+            "on the seat your feet"
+          ],
+          "answer": [
+            "your feet on the seat"
+          ],
+          "why": "Tân ngữ trước, nơi chốn sau, đủ cả hai."
+        },
+        {
+          "type": "mcq",
+          "q": "My grandparents live ___.",
+          "options": [
+            "in the countryside",
+            "the countryside",
+            "countryside"
+          ],
+          "answer": [
+            "in the countryside"
+          ],
+          "why": "Live cần giới từ trước nơi chốn."
+        },
+        {
+          "type": "gap",
+          "q": "Put the plates ___ (on / the table), please.",
+          "answer": [
+            "on the table"
+          ],
+          "why": "Nơi chốn đứng sau tân ngữ."
+        },
+        {
+          "type": "fix",
+          "q": "She put on the shelf the books.",
+          "answer": [
+            "She put the books on the shelf."
+          ],
+          "why": "Tân ngữ đứng ngay sau put."
+        },
+        {
+          "type": "fix",
+          "q": "We live a quiet street.",
+          "answer": [
+            "We live on a quiet street.",
+            "We live in a quiet street."
+          ],
+          "why": "Live cần giới từ."
+        },
+        {
+          "type": "fix",
+          "q": "I put in my bag your ticket.",
+          "answer": [
+            "I put your ticket in my bag."
+          ],
+          "why": "Tân ngữ đứng ngay sau put."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Complements",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/complements"
+        },
+        {
+          "label": "Cambridge Dictionary, Put",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/put"
+        },
+        {
+          "label": "British Council LearnEnglish, Where adverbials go in a sentence",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/where-adverbials-go-sentence"
+        }
+      ]
+    },
+    {
+      "id": "make-someone-happy",
+      "topics": [
+        "mau-cau-6-s-v-o-c-bo-ngu-tan-ngu"
+      ],
+      "title": "Music makes me happy: tính từ nói về tân ngữ",
+      "lead": "Học xong bài này bạn không còn viết **makes me happily** hay **makes me am happy**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Sau **make** + người hoặc vật, thêm một tính từ hay danh từ để nói người đó, vật đó **trở nên thế nào**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Mẫu",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "make + ai + **tính từ**",
+                    "This song makes me **sad**. | Bài này làm tui buồn."
+                  ],
+                  [
+                    "make + ai + **danh từ**",
+                    "They made her **captain**. | Họ chọn cô ấy làm đội trưởng."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Tính từ chứ không phải trạng từ",
+          "blocks": [
+            {
+              "p": "Phần này tả **người**, không tả hành động, nên dùng tính từ."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "The news made her angrily.",
+                  "right": "The news made her angry.",
+                  "why": "Tả người nên dùng tính từ."
+                },
+                {
+                  "wrong": "It makes me am tired.",
+                  "right": "It makes me tired.",
+                  "why": "Không thêm be sau make me."
+                },
+                {
+                  "wrong": "It makes tired me.",
+                  "right": "It makes me tired.",
+                  "why": "Người đứng trước, tính từ đứng sau."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Long meetings make me ___.",
+          "options": [
+            "sleepy",
+            "sleepily",
+            "am sleepy"
+          ],
+          "answer": [
+            "sleepy"
+          ],
+          "why": "Tả người nên dùng tính từ, không thêm be."
+        },
+        {
+          "type": "mcq",
+          "q": "The rain made the road ___.",
+          "options": [
+            "dangerously",
+            "danger",
+            "dangerous"
+          ],
+          "answer": [
+            "dangerous"
+          ],
+          "why": "Tả con đường nên dùng tính từ."
+        },
+        {
+          "type": "mcq",
+          "q": "They made ___.",
+          "options": [
+            "him manager",
+            "manager him",
+            "him is manager"
+          ],
+          "answer": [
+            "him manager"
+          ],
+          "why": "Người trước, chức danh sau."
+        },
+        {
+          "type": "mcq",
+          "q": "His jokes always make ___.",
+          "options": [
+            "happy everyone",
+            "everyone happily",
+            "everyone happy"
+          ],
+          "answer": [
+            "everyone happy"
+          ],
+          "why": "Người trước, tính từ sau."
+        },
+        {
+          "type": "gap",
+          "q": "Too much coffee makes me ___ (nervous / nervously).",
+          "answer": [
+            "nervous"
+          ],
+          "why": "Tả người nên dùng tính từ."
+        },
+        {
+          "type": "fix",
+          "q": "The smell made us hungrily.",
+          "answer": [
+            "The smell made us hungry."
+          ],
+          "why": "Dùng tính từ hungry."
+        },
+        {
+          "type": "fix",
+          "q": "This app makes my work is easier.",
+          "answer": [
+            "This app makes my work easier."
+          ],
+          "why": "Bỏ is."
+        },
+        {
+          "type": "fix",
+          "q": "The heat made tired the players.",
+          "answer": [
+            "The heat made the players tired."
+          ],
+          "why": "Tân ngữ đứng trước tính từ."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Make",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/make"
+        },
+        {
+          "label": "Cambridge Dictionary, Adjective phrases: functions",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/adjective-phrases-functions"
+        }
+      ]
+    },
+    {
+      "id": "trat-tu-cau",
+      "topics": [
+        "trat-tu-tu-trung-hoa-trong-cau"
+      ],
+      "title": "Xếp cách thức, nơi chốn, thời gian ở cuối câu",
+      "lead": "Học xong bài này bạn không còn chen trạng từ vào giữa động từ và tân ngữ.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Trật tự thường gặp: chủ ngữ, động từ, tân ngữ, rồi tới **cách thức**, **nơi chốn**, **thời gian**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "She sang **beautifully at the wedding last night**.",
+                  "vi": "Tối qua ở đám cưới cô ấy hát rất hay."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Hai điều cần nhớ",
+          "blocks": [
+            {
+              "list": [
+                "Không đặt trạng từ giữa động từ và tân ngữ: I like coffee **very much**.",
+                "Thời gian có thể đưa lên đầu câu để nhấn: **Last night** she sang at the wedding."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I like very much coffee.",
+                  "right": "I like coffee very much.",
+                  "why": "Chen vào giữa động từ và tân ngữ."
+                },
+                {
+                  "wrong": "We met yesterday at the café.",
+                  "right": "We met at the café yesterday.",
+                  "why": "Nơi chốn thường đứng trước thời gian."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "He speaks ___.",
+          "options": [
+            "English well",
+            "well English",
+            "English good"
+          ],
+          "answer": [
+            "English well"
+          ],
+          "why": "Tân ngữ đứng ngay sau động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "The children played ___.",
+          "options": [
+            "quietly in the garden all morning",
+            "all morning quietly in the garden",
+            "in the garden all morning quietly"
+          ],
+          "answer": [
+            "quietly in the garden all morning"
+          ],
+          "why": "Cách thức, nơi chốn, thời gian."
+        },
+        {
+          "type": "mcq",
+          "q": "I left ___ yesterday.",
+          "options": [
+            "at school my bag",
+            "my bag at school"
+          ],
+          "answer": [
+            "my bag at school"
+          ],
+          "why": "Tân ngữ đứng ngay sau động từ, rồi mới tới nơi chốn."
+        },
+        {
+          "type": "mcq",
+          "q": "She closed ___.",
+          "options": [
+            "slowly the door",
+            "the door slowly"
+          ],
+          "answer": [
+            "the door slowly"
+          ],
+          "why": "Không chen trạng từ trước tân ngữ."
+        },
+        {
+          "type": "gap",
+          "q": "They worked ___ (hard / in the office) all day.",
+          "answer": [
+            "hard in the office"
+          ],
+          "why": "Cách thức trước nơi chốn."
+        },
+        {
+          "type": "fix",
+          "q": "I love very much this city.",
+          "answer": [
+            "I love this city very much."
+          ],
+          "why": "Tân ngữ đứng ngay sau love."
+        },
+        {
+          "type": "fix",
+          "q": "He read carefully the contract.",
+          "answer": [
+            "He read the contract carefully.",
+            "He carefully read the contract."
+          ],
+          "why": "Không chen trạng từ giữa read và tân ngữ."
+        },
+        {
+          "type": "fix",
+          "q": "We had last week in Da Nang a meeting.",
+          "answer": [
+            "We had a meeting in Da Nang last week.",
+            "Last week we had a meeting in Da Nang."
+          ],
+          "why": "Tân ngữ, nơi chốn, rồi thời gian."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Adverbs and adverb phrases: position",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/adverbs-and-adverb-phrases-position"
+        },
+        {
+          "label": "British Council LearnEnglish, Where adverbials go in a sentence",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/where-adverbials-go-sentence"
+        }
+      ]
+    },
+    {
+      "id": "phu-dinh-kep",
+      "topics": [
+        "cau-phu-dinh-tranh-phu-dinh-kep"
+      ],
+      "title": "I don't know anything: chỉ phủ định một lần",
+      "lead": "Học xong bài này bạn không còn viết **I don't know nothing**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Trong tiếng Anh chuẩn, một mệnh đề chỉ mang **một** phủ định. **Never, nobody, no one, nothing, nowhere** đã là phủ định rồi, nên động từ để ở dạng khẳng định."
+            },
+            {
+              "table": {
+                "head": [
+                  "Động từ có not",
+                  "Động từ khẳng định"
+                ],
+                "rows": [
+                  [
+                    "I **didn't** see **anyone**.",
+                    "I saw **no one**."
+                  ],
+                  [
+                    "She **doesn't** eat **anything** spicy.",
+                    "She eats **nothing** spicy."
+                  ],
+                  [
+                    "We **haven't ever** been there.",
+                    "We have **never** been there."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Tạo câu phủ định",
+          "blocks": [
+            {
+              "p": "Có be hoặc trợ động từ thì thêm **not** vào đó: isn't, can't, haven't. Chỉ có động từ thường thì mượn **do / does / did**: He **doesn't drive**."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I don't know nothing about it.",
+                  "right": "I don't know anything about it.",
+                  "why": "Hai phủ định trong một mệnh đề."
+                },
+                {
+                  "wrong": "Nobody didn't call.",
+                  "right": "Nobody called.",
+                  "why": "Nobody đã là phủ định."
+                },
+                {
+                  "wrong": "He doesn't drives.",
+                  "right": "He doesn't drive.",
+                  "why": "Sau doesn't dùng nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I can't find my keys ___.",
+          "options": [
+            "anywhere",
+            "nowhere"
+          ],
+          "answer": [
+            "anywhere"
+          ],
+          "why": "Đã có can't thì dùng anywhere."
+        },
+        {
+          "type": "mcq",
+          "q": "Nobody ___ the answer.",
+          "options": [
+            "didn't know",
+            "knew"
+          ],
+          "answer": [
+            "knew"
+          ],
+          "why": "Nobody đã là phủ định."
+        },
+        {
+          "type": "mcq",
+          "q": "She never ___ breakfast.",
+          "options": [
+            "eats",
+            "doesn't eat"
+          ],
+          "answer": [
+            "eats"
+          ],
+          "why": "Never đã là phủ định."
+        },
+        {
+          "type": "mcq",
+          "q": "There was ___ in the fridge.",
+          "options": [
+            "anything",
+            "nothing"
+          ],
+          "answer": [
+            "nothing"
+          ],
+          "why": "Động từ was khẳng định nên dùng nothing."
+        },
+        {
+          "type": "gap",
+          "q": "We didn't buy ___ (nothing / anything) at the market.",
+          "answer": [
+            "anything"
+          ],
+          "why": "Đã có didn't thì dùng anything."
+        },
+        {
+          "type": "fix",
+          "q": "I haven't seen nobody today.",
+          "answer": [
+            "I haven't seen anybody today.",
+            "I have seen nobody today.",
+            "I haven't seen anyone today.",
+            "I have seen no one today."
+          ],
+          "why": "Chỉ giữ một phủ định."
+        },
+        {
+          "type": "fix",
+          "q": "He doesn't never listen.",
+          "answer": [
+            "He never listens.",
+            "He doesn't ever listen."
+          ],
+          "why": "Chỉ giữ một phủ định."
+        },
+        {
+          "type": "fix",
+          "q": "My phone don't work.",
+          "answer": [
+            "My phone doesn't work.",
+            "My phones don't work."
+          ],
+          "why": "Chủ ngữ số ít nên dùng doesn't."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Negation: two negatives",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/negation-two-negatives"
+        },
+        {
+          "label": "British Council LearnEnglish, Questions and negatives",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/questions-negatives"
+        }
+      ]
+    },
+    {
+      "id": "cau-hoi-gian-tiep",
+      "topics": [
+        "cau-hoi-gian-tiep-indirect-questions"
+      ],
+      "title": "Could you tell me where it is: hỏi cho lịch sự",
+      "lead": "Học xong bài này bạn không còn hỏi **Can you tell me where is the station?**",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Câu hỏi nằm trong một câu khác thì trở về trật tự **chủ ngữ + động từ**, không đảo và không mượn do / does / did. Hỏi người lạ kiểu này nghe lịch sự hơn."
+            },
+            {
+              "table": {
+                "head": [
+                  "Hỏi thẳng",
+                  "Hỏi gián tiếp"
+                ],
+                "rows": [
+                  [
+                    "Where **is the bank**?",
+                    "Do you know where **the bank is**?"
+                  ],
+                  [
+                    "What time **does it open**?",
+                    "Could you tell me what time **it opens**?"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Câu hỏi có hay không",
+          "blocks": [
+            {
+              "p": "Không có từ để hỏi thì dùng **if** hoặc **whether**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "Do you know **if** this bus goes to the airport?",
+                  "vi": "Bạn có biết xe buýt này có ra sân bay không?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Can you tell me where is the station?",
+                  "right": "Can you tell me where the station is?",
+                  "why": "Phần sau không đảo."
+                },
+                {
+                  "wrong": "Do you know when does the film start?",
+                  "right": "Do you know when the film starts?",
+                  "why": "Bỏ does, động từ chia lại theo chủ ngữ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Could you tell me where ___?",
+          "options": [
+            "is the toilet",
+            "does the toilet",
+            "the toilet is"
+          ],
+          "answer": [
+            "the toilet is"
+          ],
+          "why": "Trật tự chủ ngữ rồi động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "Do you know what time ___?",
+          "options": [
+            "does the shop close",
+            "closes the shop",
+            "the shop closes"
+          ],
+          "answer": [
+            "the shop closes"
+          ],
+          "why": "Không mượn does."
+        },
+        {
+          "type": "mcq",
+          "q": "Do you know ___ she is coming tonight?",
+          "options": [
+            "if",
+            "that if",
+            "what"
+          ],
+          "answer": [
+            "if"
+          ],
+          "why": "Câu hỏi có hay không thì dùng if hoặc whether."
+        },
+        {
+          "type": "mcq",
+          "q": "I wonder why ___ so late.",
+          "options": [
+            "he is",
+            "is he",
+            "does he"
+          ],
+          "answer": [
+            "he is"
+          ],
+          "why": "Sau why không đảo."
+        },
+        {
+          "type": "gap",
+          "q": "Can you tell me how much ___ (this / cost)?",
+          "answer": [
+            "this costs"
+          ],
+          "why": "Bỏ does, thêm s cho cost."
+        },
+        {
+          "type": "fix",
+          "q": "Do you know where does he live?",
+          "answer": [
+            "Do you know where he lives?"
+          ],
+          "why": "Bỏ does và chia lives."
+        },
+        {
+          "type": "fix",
+          "q": "Could you tell me what is your name?",
+          "answer": [
+            "Could you tell me what your name is?"
+          ],
+          "why": "Is đứng sau your name."
+        },
+        {
+          "type": "fix",
+          "q": "Do you know did they arrive?",
+          "answer": [
+            "Do you know if they arrived?",
+            "Do you know whether they arrived?"
+          ],
+          "why": "Dùng if hoặc whether rồi chia arrived."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish Teens, Question words",
+          "url": "https://learnenglishteens.britishcouncil.org/grammar/a1-a2-grammar/question-words"
+        },
+        {
+          "label": "British Council LearnEnglish, Reported speech: questions",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-questions"
+        }
+      ]
+    },
+    {
+      "id": "cau-cam-than",
+      "topics": [
+        "cau-cam-than-exclamations"
+      ],
+      "title": "What a view! How lovely!",
+      "lead": "Học xong bài này bạn biết khi nào dùng **What**, khi nào dùng **How**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Mở đầu",
+                  "Theo sau",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**What a / an**",
+                    "(tính từ +) danh từ đếm được số ít",
+                    "**What a** beautiful day!"
+                  ],
+                  [
+                    "**What**",
+                    "(tính từ +) danh từ số nhiều hoặc không đếm được",
+                    "**What** bad luck! | **What** lovely flowers!"
+                  ],
+                  [
+                    "**How**",
+                    "tính từ hoặc trạng từ",
+                    "**How** sweet! | **How** well she sings!"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Phần sau không đảo",
+          "blocks": [
+            {
+              "p": "Muốn nói thêm thì giữ trật tự chủ ngữ rồi động từ: What a big house **they have**!"
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "What beautiful day!",
+                  "right": "What a beautiful day!",
+                  "why": "Day đếm được, số ít nên cần a."
+                },
+                {
+                  "wrong": "How a lovely room!",
+                  "right": "What a lovely room!",
+                  "why": "Có danh từ thì dùng what."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "___ a funny story!",
+          "options": [
+            "How",
+            "So",
+            "What"
+          ],
+          "answer": [
+            "What"
+          ],
+          "why": "Có danh từ story nên dùng what."
+        },
+        {
+          "type": "mcq",
+          "q": "___ kind of you!",
+          "options": [
+            "How",
+            "What",
+            "What a"
+          ],
+          "answer": [
+            "How"
+          ],
+          "why": "Chỉ có tính từ kind nên dùng how."
+        },
+        {
+          "type": "mcq",
+          "q": "What ___ weather!",
+          "options": [
+            "an terrible",
+            "terrible",
+            "a terrible"
+          ],
+          "answer": [
+            "terrible"
+          ],
+          "why": "Weather không đếm được nên không dùng a."
+        },
+        {
+          "type": "mcq",
+          "q": "___ quickly time passes!",
+          "options": [
+            "What a",
+            "How",
+            "What"
+          ],
+          "answer": [
+            "How"
+          ],
+          "why": "Quickly là trạng từ nên dùng how."
+        },
+        {
+          "type": "gap",
+          "q": "What ___ (a / an) interesting idea!",
+          "answer": [
+            "an"
+          ],
+          "why": "Interesting bắt đầu bằng nguyên âm."
+        },
+        {
+          "type": "fix",
+          "q": "What nice surprise!",
+          "answer": [
+            "What a nice surprise!"
+          ],
+          "why": "Surprise đếm được, số ít."
+        },
+        {
+          "type": "fix",
+          "q": "How a big dog!",
+          "answer": [
+            "What a big dog!"
+          ],
+          "why": "Có danh từ dog nên dùng what."
+        },
+        {
+          "type": "fix",
+          "q": "What a delicious cakes!",
+          "answer": [
+            "What delicious cakes!",
+            "What a delicious cake!"
+          ],
+          "why": "Cakes số nhiều nên bỏ a."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Exclamations",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/exclamations"
+        },
+        {
+          "label": "Cambridge Dictionary, How",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/how"
+        }
+      ]
+    },
+    {
+      "id": "cau-hoi-duoi-dac-biet",
+      "topics": [
+        "cau-hoi-duoi-dac-biet"
+      ],
+      "title": "Câu hỏi đuôi đặc biệt: shall we, will you, aren't I",
+      "lead": "Học xong bài này bạn xử lý được những câu không theo quy tắc chung.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu",
+                  "Đuôi",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**Let's** ...",
+                    "**shall we**",
+                    "Let's go, **shall we**?"
+                  ],
+                  [
+                    "mệnh lệnh",
+                    "**will you**",
+                    "Close the door, **will you**?"
+                  ],
+                  [
+                    "**Don't** ...",
+                    "**will you**",
+                    "Don't be late, **will you**?"
+                  ],
+                  [
+                    "**I am** ...",
+                    "**aren't I**",
+                    "I'm early, **aren't I**?"
+                  ],
+                  [
+                    "**someone, everyone, nobody**",
+                    "dùng **they**",
+                    "Someone called, **didn't they**? | Nobody came, **did they**?"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Hai chỗ dễ sai",
+          "blocks": [
+            {
+              "list": [
+                "**Nobody, no one, never** mang nghĩa phủ định nên đuôi khẳng định.",
+                "Đuôi sau câu mệnh lệnh dễ nghe như đang sốt ruột. Muốn nhẹ nhàng thì dùng **could you**."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Let's eat, will we?",
+                  "right": "Let's eat, shall we?",
+                  "why": "Let's đi với shall we."
+                },
+                {
+                  "wrong": "Nobody knows, don't they?",
+                  "right": "Nobody knows, do they?",
+                  "why": "Nobody đã là phủ định."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Let's take a break, ___?",
+          "options": [
+            "will we",
+            "don't we",
+            "shall we"
+          ],
+          "answer": [
+            "shall we"
+          ],
+          "why": "Let's đi với shall we."
+        },
+        {
+          "type": "mcq",
+          "q": "Turn the music down, ___?",
+          "options": [
+            "do you",
+            "are you",
+            "will you"
+          ],
+          "answer": [
+            "will you"
+          ],
+          "why": "Câu mệnh lệnh đi với will you."
+        },
+        {
+          "type": "mcq",
+          "q": "I'm on the list, ___?",
+          "options": [
+            "isn't I",
+            "aren't I",
+            "am not I"
+          ],
+          "answer": [
+            "aren't I"
+          ],
+          "why": "Đuôi của I am là aren't I."
+        },
+        {
+          "type": "mcq",
+          "q": "Someone has taken my pen, ___?",
+          "options": [
+            "has they",
+            "haven't they",
+            "hasn't he"
+          ],
+          "answer": [
+            "haven't they"
+          ],
+          "why": "Someone dùng they, câu khẳng định nên đuôi phủ định."
+        },
+        {
+          "type": "mcq",
+          "q": "Nobody was hurt, ___?",
+          "options": [
+            "was he",
+            "were they",
+            "weren't they"
+          ],
+          "answer": [
+            "were they"
+          ],
+          "why": "Nobody mang nghĩa phủ định và dùng they."
+        },
+        {
+          "type": "gap",
+          "q": "Don't forget your keys, ___ you?",
+          "answer": [
+            "will"
+          ],
+          "why": "Mệnh lệnh phủ định cũng đi với will you."
+        },
+        {
+          "type": "fix",
+          "q": "Let's start, do we?",
+          "answer": [
+            "Let's start, shall we?"
+          ],
+          "why": "Let's đi với shall we."
+        },
+        {
+          "type": "fix",
+          "q": "Everyone enjoyed the show, didn't he?",
+          "answer": [
+            "Everyone enjoyed the show, didn't they?"
+          ],
+          "why": "Everyone dùng they trong đuôi."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Tags",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/tags"
+        },
+        {
+          "label": "British Council LearnEnglish, Question tags",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/question-tags"
+        }
+      ]
+    },
+    {
+      "id": "tu-loai",
+      "topics": [
+        "bo-sung-tu-loai-word-form"
+      ],
+      "title": "Từ loại: chọn success, successful hay successfully",
+      "lead": "Học xong bài này bạn nhìn chỗ trống là biết cần danh từ, tính từ hay trạng từ.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Từ loại",
+                  "Đứng ở đâu",
+                  "Đuôi hay gặp"
+                ],
+                "rows": [
+                  [
+                    "danh từ",
+                    "sau **a, the, my** hoặc tính từ",
+                    "-tion, -ment, -ness | education, payment, happiness"
+                  ],
+                  [
+                    "tính từ",
+                    "trước danh từ, sau **be, look, seem**",
+                    "-ful, -able, -al, -ive | useful, comfortable, national, active"
+                  ],
+                  [
+                    "trạng từ",
+                    "đi với động từ hoặc tính từ",
+                    "-ly | quickly, really"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Mấy từ đánh lừa",
+          "blocks": [
+            {
+              "list": [
+                "**Friendly, lovely, lonely** có -ly nhưng là tính từ. Muốn nói cách thức thì dùng **in a friendly way**.",
+                "Trạng từ của **good** là **well**.",
+                "**Fast** và **hard** vừa là tính từ vừa là trạng từ, không thêm -ly với nghĩa này."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "She speaks English good.",
+                  "right": "She speaks English well.",
+                  "why": "Đi với động từ speaks nên cần trạng từ."
+                },
+                {
+                  "wrong": "He is a carefully driver.",
+                  "right": "He is a careful driver.",
+                  "why": "Trước danh từ thì dùng tính từ."
+                },
+                {
+                  "wrong": "He runs very fastly.",
+                  "right": "He runs very fast.",
+                  "why": "Fast giữ nguyên."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The ___ was clear and short.",
+          "options": [
+            "explain",
+            "explained",
+            "explanation"
+          ],
+          "answer": [
+            "explanation"
+          ],
+          "why": "Sau the cần danh từ."
+        },
+        {
+          "type": "mcq",
+          "q": "Please drive ___.",
+          "options": [
+            "care",
+            "carefully",
+            "careful"
+          ],
+          "answer": [
+            "carefully"
+          ],
+          "why": "Đi với động từ drive nên dùng trạng từ."
+        },
+        {
+          "type": "mcq",
+          "q": "It is a ___ tool for students.",
+          "options": [
+            "usefully",
+            "usefulness",
+            "useful"
+          ],
+          "answer": [
+            "useful"
+          ],
+          "why": "Trước danh từ tool nên dùng tính từ."
+        },
+        {
+          "type": "mcq",
+          "q": "Everyone in the office is ___.",
+          "options": [
+            "friendly",
+            "friendlily",
+            "friend"
+          ],
+          "answer": [
+            "friendly"
+          ],
+          "why": "Friendly là tính từ, đứng sau is."
+        },
+        {
+          "type": "gap",
+          "q": "The teacher praised her ___ (improve).",
+          "answer": [
+            "improvement",
+            "improvements"
+          ],
+          "why": "Sau her cần danh từ."
+        },
+        {
+          "type": "gap",
+          "q": "He answered every question ___ (correct).",
+          "answer": [
+            "correctly"
+          ],
+          "why": "Đi với động từ answered nên dùng trạng từ."
+        },
+        {
+          "type": "fix",
+          "q": "My team worked very hardly this week.",
+          "answer": [
+            "My team worked very hard this week."
+          ],
+          "why": "Hard giữ nguyên khi nói làm việc chăm."
+        },
+        {
+          "type": "fix",
+          "q": "She plays the piano very good.",
+          "answer": [
+            "She plays the piano very well."
+          ],
+          "why": "Trạng từ của good là well."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Word formation",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-formation_2"
+        },
+        {
+          "label": "Cambridge Dictionary, Suffixes",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/suffixes"
+        },
+        {
+          "label": "Cambridge Dictionary, Adverbs: forms",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/adverbs-forms"
+        },
+        {
+          "label": "Cambridge Dictionary, Adjectives: forms",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/adjectives-forms"
+        }
+      ]
+    }
+  ]
+}

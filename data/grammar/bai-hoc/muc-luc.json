@@ -1,0 +1,865 @@
+{
+ "lessons": [
+  {
+   "id": "bi-dong-co-ban",
+   "file": "bi-dong.json",
+   "title": "Câu bị động: be + V3",
+   "n": 9
+  },
+  {
+   "id": "bi-dong-hai-tan-ngu",
+   "file": "bi-dong.json",
+   "title": "Bị động khi câu có hai tân ngữ",
+   "n": 8
+  },
+  {
+   "id": "bi-dong-tuong-thuat",
+   "file": "bi-dong.json",
+   "title": "It is said that… và He is said to…",
+   "n": 8
+  },
+  {
+   "id": "bi-dong-get",
+   "file": "bi-dong.json",
+   "title": "Get + V3: bị động lúc nói chuyện",
+   "n": 8
+  },
+  {
+   "id": "there-be",
+   "file": "cau-truc-cau.json",
+   "title": "There is, there are: nói có cái gì ở đâu",
+   "n": 8
+  },
+  {
+   "id": "it-chu-ngu-gia",
+   "file": "cau-truc-cau.json",
+   "title": "It làm chủ ngữ giả: thời tiết, giờ giấc và It is ... to",
+   "n": 8
+  },
+  {
+   "id": "trang-tu-tan-suat",
+   "file": "cau-truc-cau.json",
+   "title": "Always, often, never đứng ở đâu",
+   "n": 8
+  },
+  {
+   "id": "thu-tu-tinh-tu",
+   "file": "cau-truc-cau.json",
+   "title": "Nhiều tính từ trước danh từ: xếp thế nào",
+   "n": 8
+  },
+  {
+   "id": "dong-tu-noi",
+   "file": "cau-truc-cau.json",
+   "title": "Be, seem, look, taste: theo sau là tính từ",
+   "n": 8
+  },
+  {
+   "id": "co-can-tan-ngu",
+   "file": "cau-truc-cau.json",
+   "title": "Động từ này có cần tân ngữ không",
+   "n": 8
+  },
+  {
+   "id": "hai-tan-ngu",
+   "file": "cau-truc-cau.json",
+   "title": "Give me the key hay give the key to me",
+   "n": 8
+  },
+  {
+   "id": "danh-tu-khong-dem-duoc",
+   "file": "cau-truc-cau.json",
+   "title": "Advice, information, furniture: không có s",
+   "n": 8
+  },
+  {
+   "id": "danh-tu-so-it-so-nhieu",
+   "file": "cau-truc-cau.json",
+   "title": "Danh từ số ít cần từ đi trước, số nhiều cần đổi dạng",
+   "n": 8
+  },
+  {
+   "id": "danh-tu-ghep",
+   "file": "cau-truc-cau.json",
+   "title": "Danh từ ghép: shoe shop, a ten-minute walk",
+   "n": 8
+  },
+  {
+   "id": "so-sanh-hon-nhat",
+   "file": "cau-truc-cau.json",
+   "title": "So sánh hơn và nhất: cheaper, the cheapest",
+   "n": 8
+  },
+  {
+   "id": "cang-thi-cang",
+   "file": "cau-truc-cau.json",
+   "title": "Càng ... thì càng: The more, the better",
+   "n": 8
+  },
+  {
+   "id": "mao-tu",
+   "file": "cau-truc-cau.json",
+   "title": "A, an, the hay không có gì",
+   "n": 8
+  },
+  {
+   "id": "cau-hoi-duoi",
+   "file": "cau-truc-cau.json",
+   "title": "Câu hỏi đuôi: isn't it, don't you",
+   "n": 8
+  },
+  {
+   "id": "cau-don",
+   "file": "cau-truc-cau.json",
+   "title": "Câu đơn: đủ chủ ngữ, đủ động từ",
+   "n": 8
+  },
+  {
+   "id": "cau-ghep",
+   "file": "cau-truc-cau.json",
+   "title": "Câu ghép: nối hai câu bằng and, but, or, so",
+   "n": 8
+  },
+  {
+   "id": "cau-phuc",
+   "file": "cau-truc-cau.json",
+   "title": "Câu phức: because, although, when, if",
+   "n": 8
+  },
+  {
+   "id": "dong-tu-can-noi-chon",
+   "file": "cau-truc-cau.json",
+   "title": "Put it on the table: khi câu thiếu nơi chốn thì chưa trọn",
+   "n": 8
+  },
+  {
+   "id": "make-someone-happy",
+   "file": "cau-truc-cau.json",
+   "title": "Music makes me happy: tính từ nói về tân ngữ",
+   "n": 8
+  },
+  {
+   "id": "trat-tu-cau",
+   "file": "cau-truc-cau.json",
+   "title": "Xếp cách thức, nơi chốn, thời gian ở cuối câu",
+   "n": 8
+  },
+  {
+   "id": "phu-dinh-kep",
+   "file": "cau-truc-cau.json",
+   "title": "I don't know anything: chỉ phủ định một lần",
+   "n": 8
+  },
+  {
+   "id": "cau-hoi-gian-tiep",
+   "file": "cau-truc-cau.json",
+   "title": "Could you tell me where it is: hỏi cho lịch sự",
+   "n": 8
+  },
+  {
+   "id": "cau-cam-than",
+   "file": "cau-truc-cau.json",
+   "title": "What a view! How lovely!",
+   "n": 8
+  },
+  {
+   "id": "cau-hoi-duoi-dac-biet",
+   "file": "cau-truc-cau.json",
+   "title": "Câu hỏi đuôi đặc biệt: shall we, will you, aren't I",
+   "n": 8
+  },
+  {
+   "id": "tu-loai",
+   "file": "cau-truc-cau.json",
+   "title": "Từ loại: chọn success, successful hay successfully",
+   "n": 8
+  },
+  {
+   "id": "dao-ngu-not-only",
+   "file": "dao-ngu.json",
+   "title": "Not only đứng đầu câu: đảo vế đầu, vế sau giữ nguyên",
+   "n": 8
+  },
+  {
+   "id": "cau-che-it",
+   "file": "dao-ngu.json",
+   "title": "Câu chẻ với It: nhấn đúng một phần của câu",
+   "n": 8
+  },
+  {
+   "id": "cau-che-what",
+   "file": "dao-ngu.json",
+   "title": "Câu chẻ với What: để điều quan trọng ở cuối",
+   "n": 8
+  },
+  {
+   "id": "dao-ngu-phu-dinh",
+   "file": "dao-ngu.json",
+   "title": "Never, rarely, seldom đứng đầu câu",
+   "n": 8
+  },
+  {
+   "id": "no-sooner-hardly",
+   "file": "dao-ngu.json",
+   "title": "No sooner ... than và Hardly ... when: vừa mới thì đã",
+   "n": 8
+  },
+  {
+   "id": "dao-ngu-only",
+   "file": "dao-ngu.json",
+   "title": "Only then, only when, only after: đảo ở mệnh đề chính",
+   "n": 8
+  },
+  {
+   "id": "do-nhan-manh",
+   "file": "dao-ngu.json",
+   "title": "Do, does, did để nhấn mạnh: thật sự là có",
+   "n": 8
+  },
+  {
+   "id": "dao-ngu-so-such",
+   "file": "dao-ngu.json",
+   "title": "So và Such đứng đầu câu: nhấn mạnh mức độ",
+   "n": 8
+  },
+  {
+   "id": "dieu-kien-0-1",
+   "file": "dieu-kien.json",
+   "title": "Câu điều kiện loại 0 và loại 1",
+   "n": 9
+  },
+  {
+   "id": "dieu-kien-2",
+   "file": "dieu-kien.json",
+   "title": "Câu điều kiện loại 2",
+   "n": 9
+  },
+  {
+   "id": "dieu-kien-3",
+   "file": "dieu-kien.json",
+   "title": "Câu điều kiện loại 3",
+   "n": 8
+  },
+  {
+   "id": "dieu-kien-hon-hop",
+   "file": "dieu-kien.json",
+   "title": "Câu điều kiện hỗn hợp",
+   "n": 8
+  },
+  {
+   "id": "unless-in-case",
+   "file": "dieu-kien.json",
+   "title": "Unless và in case",
+   "n": 8
+  },
+  {
+   "id": "dao-ngu-dieu-kien",
+   "file": "dieu-kien.json",
+   "title": "Đảo ngữ trong câu điều kiện",
+   "n": 9
+  },
+  {
+   "id": "either-neither",
+   "file": "hoa-hop.json",
+   "title": "Either ... or, neither ... nor: chia theo danh từ gần nhất",
+   "n": 8
+  },
+  {
+   "id": "everyone-every",
+   "file": "hoa-hop.json",
+   "title": "Everyone, nobody, every: động từ số ít",
+   "n": 8
+  },
+  {
+   "id": "a-number-of",
+   "file": "hoa-hop.json",
+   "title": "A number of và the number of",
+   "n": 8
+  },
+  {
+   "id": "danh-tu-chinh",
+   "file": "hoa-hop.json",
+   "title": "The price of these shoes is: tìm danh từ chính",
+   "n": 8
+  },
+  {
+   "id": "dai-luong-so-it",
+   "file": "hoa-hop.json",
+   "title": "Ten minutes is enough: tiền, thời gian, quãng đường",
+   "n": 8
+  },
+  {
+   "id": "neu-y-kien",
+   "file": "ielts.json",
+   "title": "Nêu quan điểm, lý do và ví dụ",
+   "n": 8
+  },
+  {
+   "id": "hoi-gian-tiep-lich-su",
+   "file": "ielts.json",
+   "title": "Câu hỏi gián tiếp và lời nhờ lịch sự",
+   "n": 8
+  },
+  {
+   "id": "mo-ta-ban-do",
+   "file": "ielts.json",
+   "title": "Task 1 bản đồ: vị trí và thay đổi",
+   "n": 8
+  },
+  {
+   "id": "phat-trien-lap-luan",
+   "file": "ielts.json",
+   "title": "Phát triển lập luận: câu chủ đề, giải thích, ví dụ",
+   "n": 7
+  },
+  {
+   "id": "can-could-able",
+   "file": "khuyet-thieu.json",
+   "title": "Can, could, be able to",
+   "n": 8
+  },
+  {
+   "id": "must-have-to",
+   "file": "khuyet-thieu.json",
+   "title": "Must và have to: ai là người bắt buộc",
+   "n": 8
+  },
+  {
+   "id": "mustnt-dont-have-to",
+   "file": "khuyet-thieu.json",
+   "title": "Mustn't là cấm, don't have to là không cần",
+   "n": 8
+  },
+  {
+   "id": "had-better-should",
+   "file": "khuyet-thieu.json",
+   "title": "Should, ought to, had better: khuyên nhẹ tới khuyên gấp",
+   "n": 8
+  },
+  {
+   "id": "must-have-v3",
+   "file": "khuyet-thieu.json",
+   "title": "Must have, can't have: đoán chuyện đã qua",
+   "n": 8
+  },
+  {
+   "id": "should-have-v3",
+   "file": "khuyet-thieu.json",
+   "title": "Should have, could have: đáng lẽ, đã có thể",
+   "n": 8
+  },
+  {
+   "id": "neednt-have",
+   "file": "khuyet-thieu.json",
+   "title": "Needn't have: đã làm mà hóa ra không cần",
+   "n": 8
+  },
+  {
+   "id": "because-because-of",
+   "file": "lien-tu.json",
+   "title": "Because và because of",
+   "n": 8
+  },
+  {
+   "id": "although-despite",
+   "file": "lien-tu.json",
+   "title": "Although, even though, despite, in spite of",
+   "n": 9
+  },
+  {
+   "id": "muc-dich",
+   "file": "lien-tu.json",
+   "title": "Nói mục đích: to, in order to, so that",
+   "n": 8
+  },
+  {
+   "id": "so-such",
+   "file": "lien-tu.json",
+   "title": "So… that và such… that",
+   "n": 8
+  },
+  {
+   "id": "noi-y-bai-luan",
+   "file": "lien-tu.json",
+   "title": "Nối ý trong bài luận: because, so, therefore, however",
+   "n": 8
+  },
+  {
+   "id": "comma-splice",
+   "file": "loi.json",
+   "title": "Nối câu bằng dấu phẩy và dùng thừa liên từ",
+   "n": 8
+  },
+  {
+   "id": "hoa-hop-gioi-tu",
+   "file": "loi.json",
+   "title": "People are, married to, discuss: lỗi số nhiều và giới từ",
+   "n": 9
+  },
+  {
+   "id": "be-va-chu-ngu",
+   "file": "loi.json",
+   "title": "Thừa be, thiếu chủ ngữ",
+   "n": 9
+  },
+  {
+   "id": "quan-he-xac-dinh",
+   "file": "menh-de.json",
+   "title": "Who, which, that: nói rõ đang nhắc tới ai, cái nào",
+   "n": 8
+  },
+  {
+   "id": "quan-he-khong-xac-dinh",
+   "file": "menh-de.json",
+   "title": "Mệnh đề thêm thông tin, có dấu phẩy",
+   "n": 8
+  },
+  {
+   "id": "rut-gon-quan-he",
+   "file": "menh-de.json",
+   "title": "Rút gọn: the man standing there, the cars made in Japan",
+   "n": 8
+  },
+  {
+   "id": "quan-he-gioi-tu",
+   "file": "menh-de.json",
+   "title": "The person I spoke to: giới từ đặt ở đâu",
+   "n": 8
+  },
+  {
+   "id": "what-that",
+   "file": "menh-de.json",
+   "title": "What hay that",
+   "n": 8
+  },
+  {
+   "id": "menh-de-danh-tu",
+   "file": "menh-de.json",
+   "title": "I don’t know where she lives: cả mệnh đề làm danh từ",
+   "n": 8
+  },
+  {
+   "id": "whether-if",
+   "file": "menh-de.json",
+   "title": "Whether và if",
+   "n": 8
+  },
+  {
+   "id": "menh-de-phan-tu",
+   "file": "menh-de.json",
+   "title": "Mở câu bằng V-ing, V3 và having + V3",
+   "n": 8
+  },
+  {
+   "id": "another-other-others",
+   "file": "phan-biet.json",
+   "title": "Another, other, others và the other",
+   "n": 8
+  },
+  {
+   "id": "few-little",
+   "file": "phan-biet.json",
+   "title": "Few, a few, little, a little",
+   "n": 8
+  },
+  {
+   "id": "by-until",
+   "file": "phan-biet.json",
+   "title": "By và until: hạn chót hay kéo dài tới",
+   "n": 8
+  },
+  {
+   "id": "during-while",
+   "file": "phan-biet.json",
+   "title": "During, while và for",
+   "n": 8
+  },
+  {
+   "id": "say-tell-speak-talk",
+   "file": "phan-biet.json",
+   "title": "Say, tell, speak, talk",
+   "n": 8
+  },
+  {
+   "id": "make-do",
+   "file": "phan-biet.json",
+   "title": "Make hay do",
+   "n": 9
+  },
+  {
+   "id": "gioi-tu-in-on-at",
+   "file": "phan-biet.json",
+   "title": "In, on, at, for, since",
+   "n": 10
+  },
+  {
+   "id": "hien-tai-don",
+   "file": "thi.json",
+   "title": "Hiện tại đơn: thói quen và sự thật",
+   "n": 8
+  },
+  {
+   "id": "hien-tai-tiep-dien",
+   "file": "thi.json",
+   "title": "Hiện tại tiếp diễn: đang diễn ra hoặc chỉ tạm thời",
+   "n": 8
+  },
+  {
+   "id": "hien-tai-hoan-thanh",
+   "file": "thi.json",
+   "title": "Hiện tại hoàn thành khác quá khứ đơn chỗ nào",
+   "n": 8
+  },
+  {
+   "id": "hien-tai-hoan-thanh-tiep-dien",
+   "file": "thi.json",
+   "title": "How long: have been waiting hay have waited",
+   "n": 8
+  },
+  {
+   "id": "qua-khu-don",
+   "file": "thi.json",
+   "title": "Quá khứ đơn: did đi với nguyên mẫu",
+   "n": 8
+  },
+  {
+   "id": "qua-khu-tiep-dien",
+   "file": "thi.json",
+   "title": "Quá khứ tiếp diễn: đang làm thì có việc xen vào",
+   "n": 8
+  },
+  {
+   "id": "qua-khu-hoan-thanh",
+   "file": "thi.json",
+   "title": "Quá khứ hoàn thành: việc xảy ra trước một việc khác",
+   "n": 8
+  },
+  {
+   "id": "qua-khu-hoan-thanh-tiep-dien",
+   "file": "thi.json",
+   "title": "Had been waiting: việc kéo dài tới một mốc quá khứ",
+   "n": 8
+  },
+  {
+   "id": "will",
+   "file": "thi.json",
+   "title": "Will: quyết ngay lúc nói, dự đoán, hứa",
+   "n": 8
+  },
+  {
+   "id": "be-going-to",
+   "file": "thi.json",
+   "title": "Be going to: đã tính trước, hoặc thấy dấu hiệu",
+   "n": 8
+  },
+  {
+   "id": "lich-hen-lich-trinh",
+   "file": "thi.json",
+   "title": "I'm meeting Lan at six, the train leaves at seven",
+   "n": 8
+  },
+  {
+   "id": "tuong-lai-tiep-dien",
+   "file": "thi.json",
+   "title": "This time tomorrow I'll be flying",
+   "n": 8
+  },
+  {
+   "id": "tuong-lai-hoan-thanh",
+   "file": "thi.json",
+   "title": "By Friday I'll have finished",
+   "n": 8
+  },
+  {
+   "id": "tuong-lai-hoan-thanh-tiep-dien",
+   "file": "thi.json",
+   "title": "By June I'll have been working here for ten years",
+   "n": 8
+  },
+  {
+   "id": "be-about-to-due-to-be-to",
+   "file": "thi.json",
+   "title": "Be about to, be due to, be to",
+   "n": 8
+  },
+  {
+   "id": "tuong-lai-trong-qua-khu",
+   "file": "thi.json",
+   "title": "I was going to call you: tương lai nhìn từ quá khứ",
+   "n": 8
+  },
+  {
+   "id": "thi-trong-menh-de-thoi-gian",
+   "file": "thi.json",
+   "title": "I'll call you when I get home: không dùng will sau when",
+   "n": 8
+  },
+  {
+   "id": "dong-tu-to-v",
+   "file": "to-v-ving.json",
+   "title": "Decide, hope, promise + to V",
+   "n": 8
+  },
+  {
+   "id": "dong-tu-ving",
+   "file": "to-v-ving.json",
+   "title": "Enjoy, avoid, suggest + V-ing",
+   "n": 8
+  },
+  {
+   "id": "dong-tu-ai-to-v",
+   "file": "to-v-ving.json",
+   "title": "Ask someone to do: nhờ, khuyên, cho phép",
+   "n": 8
+  },
+  {
+   "id": "gioi-tu-ving",
+   "file": "to-v-ving.json",
+   "title": "Sau giới từ là V-ing: good at singing",
+   "n": 8
+  },
+  {
+   "id": "used-to-look-forward",
+   "file": "to-v-ving.json",
+   "title": "Look forward to seeing: khi to là giới từ",
+   "n": 8
+  },
+  {
+   "id": "remember-forget",
+   "file": "to-v-ving.json",
+   "title": "Remember to do, remember doing",
+   "n": 8
+  },
+  {
+   "id": "stop-regret",
+   "file": "to-v-ving.json",
+   "title": "Stop doing, stop to do; regret doing, regret to say",
+   "n": 8
+  },
+  {
+   "id": "try-mean",
+   "file": "to-v-ving.json",
+   "title": "Try to do, try doing; mean to do, mean doing",
+   "n": 8
+  },
+  {
+   "id": "nguyen-mau-khong-to",
+   "file": "to-v-ving.json",
+   "title": "Khi nào động từ đứng một mình, không có to",
+   "n": 8
+  },
+  {
+   "id": "sai-khien-chu-dong",
+   "file": "to-v-ving.json",
+   "title": "Have, get, make, let someone do something",
+   "n": 8
+  },
+  {
+   "id": "sai-khien-bi-dong",
+   "file": "to-v-ving.json",
+   "title": "Have something done: thuê, nhờ người khác làm",
+   "n": 8
+  },
+  {
+   "id": "dong-tu-tri-giac",
+   "file": "to-v-ving.json",
+   "title": "See someone do, see someone doing",
+   "n": 8
+  },
+  {
+   "id": "tuong-thuat-cau-ke",
+   "file": "tuong-thuat.json",
+   "title": "Tường thuật câu kể và quy tắc lùi thì",
+   "n": 9
+  },
+  {
+   "id": "tuong-thuat-cau-hoi",
+   "file": "tuong-thuat.json",
+   "title": "Tường thuật câu hỏi",
+   "n": 9
+  },
+  {
+   "id": "tuong-thuat-menh-lenh",
+   "file": "tuong-thuat.json",
+   "title": "Tường thuật mệnh lệnh, lời khuyên, lời nhờ",
+   "n": 8
+  },
+  {
+   "id": "dong-tu-tuong-thuat",
+   "file": "tuong-thuat.json",
+   "title": "Động từ tường thuật: promise, deny, apologise for…",
+   "n": 9
+  },
+  {
+   "id": "wish-hien-tai-qua-khu",
+   "file": "wish.json",
+   "title": "Wish và If only: ước khác hiện tại, ước khác quá khứ",
+   "n": 9
+  },
+  {
+   "id": "wish-would",
+   "file": "wish.json",
+   "title": "Wish + would: mong người khác thay đổi",
+   "n": 8
+  },
+  {
+   "id": "would-rather",
+   "file": "wish.json",
+   "title": "Would rather: thích… hơn",
+   "n": 8
+  },
+  {
+   "id": "it-is-time",
+   "file": "wish.json",
+   "title": "It’s time, it’s high time",
+   "n": 7
+  },
+  {
+   "id": "subjunctive",
+   "file": "wish.json",
+   "title": "Suggest that he go: giả định thức sau động từ yêu cầu",
+   "n": 8
+  },
+  {
+   "id": "as-if-as-though",
+   "file": "wish.json",
+   "title": "As if và as though: như thể là",
+   "n": 7
+  }
+ ],
+ "topics": {
+  "cau-bi-dong-co-ban-passive-voice": "bi-dong-co-ban",
+  "cau-bi-dong-voi-hai-tan-ngu": "bi-dong-hai-tan-ngu",
+  "bi-dong-tuong-thuat-khach-quan": "bi-dong-tuong-thuat",
+  "bi-dong-voi-get-get-passive": "bi-dong-get",
+  "chu-ngu-gia-there-existential-there": "there-be",
+  "chu-ngu-gia-it-dummy-it": "it-chu-ngu-gia",
+  "vi-tri-trang-tu-tan-suat": "trang-tu-tan-suat",
+  "trat-tu-nhieu-tinh-tu-truoc-danh-tu-osascomp": "thu-tu-tinh-tu",
+  "mau-cau-2-s-v-c-bo-ngu": "dong-tu-noi",
+  "mau-cau-1-s-v-noi-dong-tu": "co-can-tan-ngu",
+  "mau-cau-4-s-v-o-ngoai-dong-tu": "co-can-tan-ngu",
+  "mau-cau-5-s-v-o-o-hai-tan-ngu": "hai-tan-ngu",
+  "danh-tu-khong-dem-duoc-luong-tu": "danh-tu-khong-dem-duoc",
+  "bo-sung-danh-tu-so-it-so-nhieu": "danh-tu-so-it-so-nhieu",
+  "bo-sung-danh-tu-ghep": "danh-tu-ghep",
+  "bo-sung-so-sanh-hon-so-sanh-nhat": "so-sanh-hon-nhat",
+  "so-sanh-cang-thi-cang": "cang-thi-cang",
+  "bo-sung-mao-tu-a-an-the": "mao-tu",
+  "cau-hoi-duoi-co-ban-question-tags": "cau-hoi-duoi",
+  "cau-don-simple-sentence": "cau-don",
+  "cau-ghep-compound-sentence": "cau-ghep",
+  "cau-phuc-complex-sentence": "cau-phuc",
+  "mau-cau-3-s-v-a-trang-ngu": "dong-tu-can-noi-chon",
+  "mau-cau-7-s-v-o-a-trang-ngu-tan-ngu": "dong-tu-can-noi-chon",
+  "mau-cau-6-s-v-o-c-bo-ngu-tan-ngu": "make-someone-happy",
+  "trat-tu-tu-trung-hoa-trong-cau": "trat-tu-cau",
+  "cau-phu-dinh-tranh-phu-dinh-kep": "phu-dinh-kep",
+  "cau-hoi-gian-tiep-indirect-questions": "cau-hoi-gian-tiep",
+  "cau-cam-than-exclamations": "cau-cam-than",
+  "cau-hoi-duoi-dac-biet": "cau-hoi-duoi-dac-biet",
+  "bo-sung-tu-loai-word-form": "tu-loai",
+  "inversion-dao-ngu": "dao-ngu-not-only",
+  "dao-ngu-voi-not-only-but-also": "dao-ngu-not-only",
+  "cleft-sentence-cau-nhan-manh": "cau-che-it",
+  "cau-che-nhan-manh-it-cleft": "cau-che-it",
+  "cau-che-nhan-manh-wh-cleft-pseudo-cleft": "cau-che-what",
+  "dao-ngu-voi-trang-tu-phu-dinh-dung-dau": "dao-ngu-phu-dinh",
+  "cau-truc-no-sooner-than-hardly-when": "no-sooner-hardly",
+  "dao-ngu-voi-only-only-after-then-when": "dao-ngu-only",
+  "tro-dong-tu-nhan-manh-do-does-did": "do-nhan-manh",
+  "dao-ngu-voi-so-such-dung-dau-cau": "dao-ngu-so-such",
+  "cau-dieu-kien-loai-0-zero-conditional": "dieu-kien-0-1",
+  "cau-dieu-kien-loai-1-first-conditional": "dieu-kien-0-1",
+  "cau-dieu-kien-loai-2-second-conditional": "dieu-kien-2",
+  "cau-dieu-kien-loai-3-third-conditional": "dieu-kien-3",
+  "dieu-kien-hon-hop-qua-khu-hien-tai": "dieu-kien-hon-hop",
+  "dieu-kien-hon-hop-hien-tai-qua-khu": "dieu-kien-hon-hop",
+  "lien-tu-dieu-kien-unless-in-case": "unless-in-case",
+  "dao-ngu-cau-dieu-kien-conditional-inversion": "dao-ngu-dieu-kien",
+  "hoa-hop-chu-vi-either-or-neither-nor": "either-neither",
+  "hoa-hop-chu-vi-dai-tu-bat-dinh": "everyone-every",
+  "hoa-hop-chu-vi-a-number-of-vs-the-number-of": "a-number-of",
+  "hoa-hop-chu-vi-cum-gioi-tu-chen-giua": "danh-tu-chinh",
+  "hoa-hop-chu-vi-dai-luong-do-luong-tien-bac-thoi-gian": "dai-luong-so-it",
+  "bo-sung-cum-tu-neu-y-kien": "neu-y-kien",
+  "bo-sung-de-nghi-yeu-cau-email": "hoi-gian-tiep-lich-su",
+  "bo-sung-cau-truc-mo-ta-tranh": "mo-ta-ban-do",
+  "bo-sung-bo-cuc-bai-luan-bai-noi": "phat-trien-lap-luan",
+  "modal-verbs-can-vs-could-vs-be-able-to": "can-could-able",
+  "modal-verbs-must-vs-have-to": "must-have-to",
+  "modal-verbs-must-not-vs-do-not-have-to": "mustnt-dont-have-to",
+  "modal-verbs-had-better-should-ought-to": "had-better-should",
+  "modal-perfect-must-have-v3-cannot-have-v3": "must-have-v3",
+  "modal-perfect-should-have-v3-could-have-v3": "should-have-v3",
+  "modal-perfect-need-not-have-v3": "neednt-have",
+  "nguyen-nhan-because-vs-because-of": "because-because-of",
+  "nhuong-bo-although-vs-despite": "although-despite",
+  "muc-dich-to-v-vs-so-that": "muc-dich",
+  "cau-truc-so-that-such-that": "so-such",
+  "bo-sung-lien-ket-y-bai-luan": "noi-y-bai-luan",
+  "loi-pho-bien-comma-splice-ghep-lien-tu-sai": "comma-splice",
+  "loi-hoa-hop-chu-vi-gioi-tu-thong-dung": "hoa-hop-gioi-tu",
+  "bo-sung-loi-nguoi-viet-dong-tu-chu-ngu": "be-va-chu-ngu",
+  "menh-de-quan-he-xac-dinh-defining": "quan-he-xac-dinh",
+  "menh-de-quan-he-khong-xac-dinh-non-defining": "quan-he-khong-xac-dinh",
+  "rut-gon-menh-de-quan-he-reduced-relative-clauses": "rut-gon-quan-he",
+  "menh-de-quan-he-di-cung-gioi-tu": "quan-he-gioi-tu",
+  "phan-biet-what-va-that-trong-menh-de": "what-that",
+  "menh-de-danh-tu-noun-clauses": "menh-de-danh-tu",
+  "phan-biet-whether-va-if": "whether-if",
+  "menh-de-phan-tu-rut-gon-participle-clauses": "menh-de-phan-tu",
+  "phan-biet-another-vs-other-vs-the-other-vs-others": "another-other-others",
+  "phan-biet-few-vs-a-few-little-vs-a-little": "few-little",
+  "phan-biet-by-vs-until-thoi-han": "by-until",
+  "phan-biet-during-vs-while-trong-khi": "during-while",
+  "phan-biet-say-vs-tell-vs-speak-vs-talk": "say-tell-speak-talk",
+  "phan-biet-make-vs-do-collocations": "make-do",
+  "bo-sung-gioi-tu-thoi-gian-noi-chon": "gioi-tu-in-on-at",
+  "hien-tai-don-present-simple": "hien-tai-don",
+  "hien-tai-tiep-dien-present-continuous": "hien-tai-tiep-dien",
+  "hien-tai-hoan-thanh-present-perfect": "hien-tai-hoan-thanh",
+  "hien-tai-hoan-thanh-tiep-dien-present-perfect-continuous": "hien-tai-hoan-thanh-tiep-dien",
+  "qua-khu-don-past-simple": "qua-khu-don",
+  "qua-khu-tiep-dien-past-continuous": "qua-khu-tiep-dien",
+  "qua-khu-hoan-thanh-past-perfect": "qua-khu-hoan-thanh",
+  "qua-khu-hoan-thanh-tiep-dien-past-perfect-continuous": "qua-khu-hoan-thanh-tiep-dien",
+  "tuong-lai-don-future-simple": "will",
+  "tuong-lai-gan-be-going-to": "be-going-to",
+  "hien-tai-tiep-dien-mang-nghia-tuong-lai": "lich-hen-lich-trinh",
+  "hien-tai-don-mang-nghia-tuong-lai-lich-trinh": "lich-hen-lich-trinh",
+  "tuong-lai-tiep-dien-future-continuous": "tuong-lai-tiep-dien",
+  "tuong-lai-hoan-thanh-future-perfect": "tuong-lai-hoan-thanh",
+  "tuong-lai-hoan-thanh-tiep-dien-future-perfect-continuous": "tuong-lai-hoan-thanh-tiep-dien",
+  "cau-truc-be-about-to-v1-sap-sua": "be-about-to-due-to-be-to",
+  "cau-truc-be-due-to-v1-theo-han-dinh": "be-about-to-due-to-be-to",
+  "cau-truc-be-to-v1-ke-hoach-chinh-thuc-menh-lenh": "be-about-to-due-to-be-to",
+  "tuong-lai-trong-qua-khu-future-in-the-past": "tuong-lai-trong-qua-khu",
+  "quy-tac-thi-trong-menh-de-thoi-gian-tuong-lai": "thi-trong-menh-de-thoi-gian",
+  "dong-tu-nhan-to-infinitive-v-to-v": "dong-tu-to-v",
+  "dong-tu-nhan-gerund-v-v-ing": "dong-tu-ving",
+  "dong-tu-object-to-infinitive-v-o-to-v": "dong-tu-ai-to-v",
+  "gioi-tu-di-cung-v-ing-preposition-v-ing": "gioi-tu-ving",
+  "cum-tu-co-to-la-gioi-tu-v-ing": "used-to-look-forward",
+  "dong-tu-doi-nghia-remember-forget": "remember-forget",
+  "dong-tu-doi-nghia-stop-regret": "stop-regret",
+  "dong-tu-doi-nghia-try-mean": "try-mean",
+  "dong-tu-nguyen-mau-khong-to-bare-infinitive": "nguyen-mau-khong-to",
+  "cau-truc-sai-khien-chu-dong-causative-active": "sai-khien-chu-dong",
+  "cau-truc-sai-khien-bi-dong-causative-passive": "sai-khien-bi-dong",
+  "dong-tu-tri-giac-verbs-of-perception": "dong-tu-tri-giac",
+  "tuong-thuat-cau-ke-reported-statements": "tuong-thuat-cau-ke",
+  "quy-tac-lui-thi-cac-ngoai-le-khong-lui-thi": "tuong-thuat-cau-ke",
+  "tuong-thuat-cau-hoi-yes-no": "tuong-thuat-cau-hoi",
+  "tuong-thuat-cau-hoi-wh": "tuong-thuat-cau-hoi",
+  "tuong-thuat-cau-menh-lenh-de-nghi": "tuong-thuat-menh-lenh",
+  "cac-dong-tu-tuong-thuat-dac-biet": "dong-tu-tuong-thuat",
+  "cau-truc-wish-if-only-trai-hien-tai": "wish-hien-tai-qua-khu",
+  "cau-truc-wish-if-only-trai-qua-khu": "wish-hien-tai-qua-khu",
+  "cau-truc-wish-phan-nan-mong-thay-doi": "wish-would",
+  "cau-truc-would-rather": "would-rather",
+  "cau-truc-it-is-time": "it-is-time",
+  "gia-dinh-thuc-menh-lenh-mandative-subjunctive": "subjunctive",
+  "cau-truc-as-if-as-though": "as-if-as-though"
+ }
+}

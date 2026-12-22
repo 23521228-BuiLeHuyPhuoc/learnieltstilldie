@@ -1,0 +1,210 @@
+{ "lessons": [
+{
+ "id": "wish-hien-tai-qua-khu",
+ "topics": ["cau-truc-wish-if-only-trai-hien-tai","cau-truc-wish-if-only-trai-qua-khu"],
+ "title": "Wish và If only: ước khác hiện tại, ước khác quá khứ",
+ "lead": "Wish nói điều mình muốn mà thực tế không như vậy. Động từ lùi một bậc: chuyện bây giờ dùng quá khứ đơn, chuyện đã qua dùng quá khứ hoàn thành.",
+ "sections": [
+  { "h": "Hai công thức", "blocks": [
+    {"table":{"head":["Ước về","Sau wish / if only","Ví dụ"],"rows":[["**hiện tại**","quá khứ đơn, could | knew, had, were","I wish I **knew** the answer."],["**quá khứ**","had + V3 | had studied, hadn’t said","I wish I **had studied** harder."]]}}
+  ] },
+  { "h": "Ước khác hiện tại", "blocks": [
+    {"ex":[{"en":"I wish I **had** more free time.","vi":"Thật ra bây giờ tui bận."},{"en":"She wishes she **could** drive.","vi":"Thật ra chưa biết lái."},{"en":"I wish it **weren’t** so expensive.","vi":"Thật ra đang mắc."}]},
+    {"p":"Với I, he, she, it, **were** và **was** đều gặp. Bài viết trang trọng thì chọn were."}
+  ] },
+  { "h": "Ước khác quá khứ", "blocks": [
+    {"ex":[{"en":"I wish I **hadn’t eaten** so much.","vi":"Thật ra đã ăn quá nhiều."},{"en":"He wishes he **had taken** the other job.","vi":"Thật ra đã không nhận, giờ tiếc."}]}
+  ] },
+  { "h": "If only mạnh hơn wish một chút", "blocks": [
+    {"ex":[{"en":"**If only** I had more time!"},{"en":"**If only** they had told me earlier!"}]}
+  ] },
+  { "h": "Wish hay hope?", "blocks": [
+    {"p":"Điều có thể xảy ra trong tương lai thì dùng **hope**, không dùng wish."},
+    {"wrong":[{"wrong":"I wish you pass the exam tomorrow.","right":"I hope you pass the exam tomorrow.","why":"Bài thi ngày mai vẫn có thể đậu."},{"wrong":"I wish I know her name.","right":"I wish I knew her name.","why":"Chuyện hiện tại phải lùi về quá khứ đơn."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"I wish I ___ (speak) better French. I can’t follow this film.","answer":["spoke","could speak"],"why":"Ước khác hiện tại: quá khứ đơn hoặc could."},
+  {"type":"gap","q":"I wish I ___ (bring) an umbrella. I got soaked this morning.","answer":["had brought"],"why":"Chuyện sáng nay đã xong: had + V3."},
+  {"type":"mcq","q":"My flat is tiny. I wish it ___ bigger.","options":["is","were","had been"],"answer":["were"],"why":"Căn hộ đang nhỏ, tức là ước khác hiện tại."},
+  {"type":"mcq","q":"He lost his temper yesterday. Now he wishes he ___ calm.","options":["stayed","stays","had stayed"],"answer":["had stayed"],"why":"Việc mất bình tĩnh đã xảy ra: had + V3."},
+  {"type":"fix","q":"I wish I don’t have to work this weekend.","answer":["I wish I didn’t have to work this weekend.","I hope I don’t have to work this weekend.","I hope I won’t have to work this weekend."],"why":"Sau wish lùi don’t thành didn’t. Nếu vẫn có thể được nghỉ thì dùng hope."},
+  {"type":"mcq","q":"I ___ the weather is nice for your wedding on Saturday.","options":["wish","hope"],"answer":["hope"],"why":"Thứ Bảy tới trời vẫn có thể đẹp nên dùng hope."},
+  {"type":"fix","q":"If only I listened to you last week!","answer":["If only I had listened to you last week!"],"why":"Last week là quá khứ nên cần had listened."},
+  {"type":"gap","q":"She wishes she ___ (not sell) her car. She misses it every day.","answer":["hadn't sold"],"why":"Xe đã bán rồi: had not + V3."},
+  {"type":"mcq","q":"“I wish I lived near the sea.” Người nói có đang ở gần biển không?","options":["có","không","câu này không cho biết"],"answer":["không"],"why":"Wish + quá khứ đơn nói điều trái với hiện tại."}
+ ],
+ "sources": [
+  {"label":"British Council: Wishes: 'wish' and 'if only'","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/wishes-wish-if-only"},
+  {"label":"British Council: Unreal time","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/unreal-time"},
+  {"label":"British Council: Wishes and hypotheses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/wishes-hypotheses"}
+ ]
+},
+{
+ "id": "wish-would",
+ "topics": ["cau-truc-wish-phan-nan-mong-thay-doi"],
+ "title": "Wish + would: mong người khác thay đổi",
+ "lead": "Dùng khi bực vì ai đó hay cái gì đó cứ làm (hoặc không chịu làm) một việc, và mong điều đó đổi khác.",
+ "sections": [
+  { "h": "Công thức", "blocks": [
+    {"p":"**S + wish + người hoặc vật khác + would (not) + động từ nguyên mẫu**"},
+    {"ex":[{"en":"I wish the neighbours **would turn** the music down.","vi":"Họ cứ mở lớn, mình khó chịu."},{"en":"I wish you **wouldn’t leave** your shoes on the stairs.","vi":"Bạn cứ để giày ở đó."},{"en":"I wish it **would stop** raining.","vi":"Mưa hoài."}]}
+  ] },
+  { "h": "Không dùng would cho chính mình", "blocks": [
+    {"p":"Chủ ngữ sau wish phải khác người đang ước. Ước về bản thân thì dùng **could** hoặc quá khứ đơn."},
+    {"wrong":[{"wrong":"I wish I would be taller.","right":"I wish I were taller.","why":"Ước về chính mình nên không dùng would."},{"wrong":"I wish I would play the piano.","right":"I wish I could play the piano.","why":"Nói khả năng của mình thì dùng could."}]}
+  ] },
+  { "h": "Would hay quá khứ đơn?", "blocks": [
+    {"table":{"head":["Câu","Ý"],"rows":[["I wish he **would drive** more slowly.","bực vì anh ấy không chịu chạy chậm lại"],["I wish I **had** a car.","chỉ nói tình trạng hiện tại, không trách ai"]]}}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"I wish you ___ (listen) to me when I’m talking.","answer":["would listen","listened"],"why":"Phàn nàn về cách người khác cư xử: would + động từ nguyên mẫu. Listened cũng đúng, nhưng would rõ ý bực hơn."},
+  {"type":"mcq","q":"I wish I ___ sing well.","options":["would","could","can"],"answer":["could"],"why":"Ước về khả năng của chính mình: could."},
+  {"type":"mcq","q":"I wish my brother ___ my things without asking. It’s so annoying!","options":["won’t borrow","wouldn’t borrow","not borrow"],"answer":["wouldn’t borrow"],"why":"Bực vì em cứ lấy đồ: would not + động từ nguyên mẫu."},
+  {"type":"fix","q":"I wish I would have more patience.","answer":["I wish I had more patience.","I wish I could have more patience."],"why":"Cùng chủ ngữ I nên không dùng would. Ước khác hiện tại thì dùng had."},
+  {"type":"fix","q":"I wish the bus will come soon.","answer":["I wish the bus would come soon.","I hope the bus will come soon.","I hope the bus comes soon."],"why":"Sau wish, will lùi thành would. Hope thì giữ will hoặc hiện tại đơn."},
+  {"type":"mcq","q":"Câu nào đang phàn nàn về một thói quen?","options":["I wish I had a bigger kitchen.","I wish I had met her.","I wish you wouldn’t check your phone at dinner."],"answer":["I wish you wouldn’t check your phone at dinner."],"why":"Wish + người khác + wouldn’t: mong họ thôi làm việc đó."},
+  {"type":"mcq","q":"I wish this computer ___ faster. It’s ten years old.","options":["were","would","is"],"answer":["were"],"why":"Sau chỗ trống là tính từ so sánh, cần động từ be ở quá khứ."},
+  {"type":"mcq","q":"The phone has been ringing for ages. I wish somebody ___ it!","options":["will answer","answers","would answer"],"answer":["would answer"],"why":"Mong ai đó làm việc này ngay: would + động từ nguyên mẫu."}
+ ],
+ "sources": [
+  {"label":"British Council: Wishes: 'wish' and 'if only'","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/wishes-wish-if-only"},
+  {"label":"British Council: Unreal time","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/unreal-time"},
+  {"label":"British Council: Wishes and hypotheses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/wishes-hypotheses"}
+ ]
+},
+{
+ "id": "would-rather",
+ "topics": ["cau-truc-would-rather"],
+ "title": "Would rather: thích… hơn",
+ "lead": "Nói mình thích làm gì hơn thì dùng động từ nguyên mẫu. Muốn người khác làm gì thì động từ lùi về quá khứ đơn.",
+ "sections": [
+  { "h": "Một chủ ngữ: would rather + động từ nguyên mẫu", "blocks": [
+    {"ex":[{"en":"I **would rather stay** home tonight.","vi":"Tui thích ở nhà hơn."},{"en":"She**’d rather not talk** about it.","vi":"Phủ định: not đứng trước động từ."},{"en":"I’d rather walk **than** take the bus.","vi":"Than nối hai động từ cùng dạng nguyên mẫu."}]}
+  ] },
+  { "h": "Hai chủ ngữ: động từ thứ hai lùi về quá khứ đơn", "blocks": [
+    {"ex":[{"en":"I’d rather you **came** tomorrow.","vi":"Muốn bạn đến ngày mai. Nghĩa là tương lai, dù viết came."},{"en":"He’d rather we **didn’t tell** anyone.","vi":"Muốn tụi mình đừng nói."}]},
+    {"p":"Tiếc chuyện đã qua thì lùi thêm một bậc: I’d rather you **hadn’t told** him."}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"I would rather to stay here.","right":"I would rather stay here.","why":"Sau would rather không có to."},{"wrong":"I don’t would rather go.","right":"I’d rather not go.","why":"Phủ định bằng not, không dùng don’t."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"I’d rather ___ (have) tea than coffee.","answer":["have"],"why":"Cùng một người: động từ nguyên mẫu, không to."},
+  {"type":"mcq","q":"I’d rather you ___ smoke in here.","options":["not to","didn’t","won’t"],"answer":["didn’t"],"why":"Chủ ngữ thứ hai là you nên động từ lùi về quá khứ: didn’t smoke."},
+  {"type":"fix","q":"They would rather to eat at home.","answer":["They would rather eat at home."],"why":"Bỏ to."},
+  {"type":"mcq","q":"Would you rather ___ now or later?","options":["leaving","to leave","leave"],"answer":["leave"],"why":"Câu hỏi cũng dùng động từ nguyên mẫu sau rather."},
+  {"type":"gap","q":"She’d rather her son ___ (study) medicine, but he prefers art.","answer":["studied"],"why":"Hai chủ ngữ khác nhau (she, her son): quá khứ đơn."},
+  {"type":"fix","q":"I would rather don’t go out tonight.","answer":["I would rather not go out tonight."],"why":"Phủ định cho chính mình: would rather not + động từ."},
+  {"type":"mcq","q":"I’d rather read a book than ___ TV.","options":["watch","to watch","watched"],"answer":["watch"],"why":"Hai bên than cùng dạng: read – watch."},
+  {"type":"gap","q":"My boss would rather we ___ (finish) the report today.","answer":["finished"],"why":"Muốn người khác làm: quá khứ đơn, nghĩa vẫn là hôm nay."}
+ ],
+ "sources": [
+  {"label":"British Council: Unreal time","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/unreal-time"},
+  {"label":"Cambridge Grammar: would rather, would sooner","url":"https://dictionary.cambridge.org/grammar/british-grammar/would-rather-would-sooner"}
+ ]
+},
+{
+ "id": "it-is-time",
+ "topics": ["cau-truc-it-is-time"],
+ "title": "It’s time, it’s high time",
+ "lead": "It’s high time + chủ ngữ + quá khứ đơn: việc này đáng lẽ phải làm từ lâu, giờ phải làm ngay.",
+ "sections": [
+  { "h": "It’s (high) time + chủ ngữ + quá khứ đơn", "blocks": [
+    {"ex":[{"en":"It’s **time** we **left**.","vi":"Tới lúc tụi mình phải đi rồi."},{"en":"It’s **high time** the city **fixed** this road.","vi":"Đáng lẽ phải sửa lâu rồi."}]},
+    {"p":"Động từ viết ở quá khứ, nhưng việc cần làm là ở hiện tại. Thêm **high** thì giọng gấp hơn, có ý trách là đã trễ."}
+  ] },
+  { "h": "It’s time + to + động từ", "blocks": [
+    {"p":"Khi không cần nói rõ ai làm, dùng **to** + động từ nguyên mẫu."},
+    {"ex":[{"en":"It’s time **to go**."},{"en":"It’s time **to think** about the future."}]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"It’s high time he will find a job.","right":"It’s high time he found a job.","why":"Có chủ ngữ he thì động từ lùi về quá khứ đơn, không dùng will."},{"wrong":"It’s time go home.","right":"It’s time to go home.","why":"Không có chủ ngữ thì cần to."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"It’s high time you ___ (tidy) your room.","answer":["tidied"],"why":"Có chủ ngữ you: quá khứ đơn."},
+  {"type":"mcq","q":"It’s time ___ dinner. I’m hungry.","options":["cook","to cook","cooked"],"answer":["to cook"],"why":"Không có chủ ngữ sau time: to + động từ."},
+  {"type":"gap","q":"It’s high time the government ___ (take) air pollution seriously.","answer":["took"],"why":"Có chủ ngữ the government: took."},
+  {"type":"fix","q":"It’s high time we will buy a new fridge.","answer":["It’s high time we bought a new fridge."],"why":"Bỏ will, lùi buy thành bought."},
+  {"type":"mcq","q":"“It’s high time she apologised.” Cô ấy đã xin lỗi chưa?","options":["rồi","chưa"],"answer":["chưa"],"why":"Quá khứ đơn ở đây không chỉ quá khứ, mà nói việc đáng lẽ phải làm rồi."},
+  {"type":"fix","q":"It’s time look for a cheaper flat.","answer":["It’s time to look for a cheaper flat.","It’s time we looked for a cheaper flat.","It’s time I looked for a cheaper flat.","It’s time you looked for a cheaper flat."],"why":"Không có chủ ngữ sau time thì thêm to. Có chủ ngữ thì dùng quá khứ đơn: we looked."},
+  {"type":"mcq","q":"It’s high time companies ___ using so much plastic.","options":["to stop","will stop","stopped"],"answer":["stopped"],"why":"Có chủ ngữ companies: quá khứ đơn."}
+ ],
+ "sources": [
+  {"label":"British Council: Unreal time","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/unreal-time"},
+  {"label":"Cambridge Grammar: it’s time","url":"https://dictionary.cambridge.org/grammar/british-grammar/it-s-time"}
+ ]
+},
+{
+ "id": "subjunctive",
+ "topics": ["gia-dinh-thuc-menh-lenh-mandative-subjunctive"],
+ "title": "Suggest that he go: giả định thức sau động từ yêu cầu",
+ "lead": "Sau suggest, recommend, demand, insist… + that, động từ giữ nguyên mẫu cho mọi ngôi. Văn viết trang trọng hay dùng dạng này.",
+ "sections": [
+  { "h": "Công thức", "blocks": [
+    {"p":"**S + động từ yêu cầu + that + chủ ngữ + động từ nguyên mẫu (không chia)**"},
+    {"ex":[{"en":"The doctor recommended that he **rest** for a week.","vi":"he nhưng không thêm s"},{"en":"Residents demanded that the factory **be** closed.","vi":"be giữ nguyên, không thành is hay was"},{"en":"I suggest that she **not sign** the contract yet.","vi":"phủ định: not đứng ngay trước động từ"}]},
+    {"p":"Câu chính ở quá khứ (recommended, demanded) thì động từ sau that vẫn không đổi."}
+  ] },
+  { "h": "Những động từ đi với cấu trúc này", "blocks": [
+    {"p":"**advise, ask, command, demand, insist, order, propose, recommend, request, suggest, urge**. Điểm chung: người nói muốn việc đó được làm."}
+  ] },
+  { "h": "Khi không mang ý yêu cầu thì chia thì bình thường", "blocks": [
+    {"table":{"head":["Câu","Nghĩa của insist"],"rows":[["She insisted that he **pay**.","đòi anh ấy phải trả tiền"],["She insisted that he **had paid**.","khẳng định là anh ấy đã trả rồi"]]}}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"They suggested him to wait.","right":"They suggested that he wait.","why":"Suggest không đi với người + to."},{"wrong":"I suggest to take a taxi.","right":"I suggest taking a taxi.","why":"Không nói rõ ai làm thì dùng suggest + V-ing."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"The teacher suggested that Minh ___ (join) the debate club.","answer":["join","should join","joined"],"why":"Suggest that + động từ nguyên mẫu, không chia. Should join và joined cũng gặp, nhưng join là dạng đang học."},
+  {"type":"mcq","q":"The report recommends that the bridge ___ repaired immediately.","options":["being","be","to be"],"answer":["be"],"why":"Be giữ nguyên sau recommend that."},
+  {"type":"mcq","q":"Trong văn trang trọng: “They demanded that the manager ___ an apology.”","options":["offering","offer","to offer"],"answer":["offer"],"why":"The manager số ít nhưng động từ vẫn nguyên mẫu."},
+  {"type":"mcq","q":"Phủ định dạng nguyên mẫu: “The lawyer advised that she ___ to reporters.”","options":["not speak","not to speak","no speak"],"answer":["not speak"],"why":"Phủ định: not + động từ nguyên mẫu."},
+  {"type":"fix","q":"He suggested me to apply for the job.","answer":["He suggested that I apply for the job.","He suggested I apply for the job.","He suggested that I should apply for the job.","He suggested I should apply for the job.","He suggested that I applied for the job.","He suggested I applied for the job.","He advised me to apply for the job."],"why":"Suggest không đi với tân ngữ + to. Muốn giữ me to apply thì đổi thành advised."},
+  {"type":"mcq","q":"Cô ấy khẳng định anh ấy đã lấy tiền: “She insisted that he ___ the money.”","options":["take","had taken","be taking"],"answer":["had taken"],"why":"Kể một việc đã xảy ra thì chia thì bình thường."},
+  {"type":"mcq","q":"The council proposed that parking ___ free on Sundays.","options":["to be","be","being"],"answer":["be"],"why":"Propose that + be."},
+  {"type":"mcq","q":"I recommend ___ the museum early in the morning.","options":["to visit","visiting","visit"],"answer":["visiting"],"why":"Không có that thì recommend + V-ing."}
+ ],
+ "sources": [
+  {"label":"British Council: Patterns with reporting verbs","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/patterns-reporting-verbs"},
+  {"label":"British Council: Reported speech: reporting verbs","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-reporting-verbs"}
+ ]
+},
+{
+ "id": "as-if-as-though",
+ "topics": ["cau-truc-as-if-as-though"],
+ "title": "As if và as though: như thể là",
+ "lead": "Hai cụm này nghĩa giống nhau. Lùi thì khi mình không tin điều đó là thật.",
+ "sections": [
+  { "h": "Có thể thật: dùng thì bình thường", "blocks": [
+    {"ex":[{"en":"It looks **as if** it **is going to** rain.","vi":"Mây đen kéo tới, có thể mưa thật."},{"en":"She sounds **as though** she **has** a cold.","vi":"Nghe giọng thì đoán là bị cảm."}]}
+  ] },
+  { "h": "Không thật hoặc không tin: lùi một thì", "blocks": [
+    {"table":{"head":["Nói về","Động từ sau as if"],"rows":[["**hiện tại**","quá khứ đơn | knew, owned, were"],["**chuyện trước đó**","had + V3 | had seen"]]}},
+    {"ex":[{"en":"He talks **as if** he **knew** everything.","vi":"Thật ra không phải cái gì cũng biết."},{"en":"She acted **as if** nothing **had happened**.","vi":"Thật ra đã có chuyện."}]}
+  ] },
+  { "h": "As if hay as though?", "blocks": [
+    {"p":"Nghĩa như nhau, **as if** phổ biến hơn."}
+  ] },
+  { "h": "So hai câu", "blocks": [
+    {"table":{"head":["Câu","Người nói nghĩ gì"],"rows":[["He spends money as if he **is** rich.","có thể anh ấy giàu thật"],["He spends money as if he **were** rich.","anh ấy không giàu"]]}}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"He treats me as if I ___ (be) a child. I’m thirty!","answer":["were","was"],"why":"Không đúng sự thật ở hiện tại: lùi về were (was cũng gặp)."},
+  {"type":"mcq","q":"She looked pale, as if she ___ a ghost.","options":["has seen","had seen","sees"],"answer":["had seen"],"why":"Chuyện không thật, xảy ra trước lúc đó: had + V3."},
+  {"type":"mcq","q":"Look at those empty shelves. It looks as if the shop ___ closing down.","options":["is","had been","would"],"answer":["is"],"why":"Có bằng chứng, có thể là thật: dùng thì bình thường."},
+  {"type":"gap","q":"My uncle talks as though he ___ (own) the whole street. In fact he rents one room.","answer":["owned"],"why":"Chú chỉ thuê một phòng, nên điều này không thật: owned."},
+  {"type":"mcq","q":"“He behaves as if he were the boss.” Anh ấy có phải là sếp không?","options":["có","không"],"answer":["không"],"why":"Were cho biết người nói thấy điều đó không thật."},
+  {"type":"mcq","q":"Cho thấy điều này không có thật: “You talk as if you ___ a mistake. You made three yesterday!”","options":["have never made","had never made","never make"],"answer":["had never made"],"why":"Câu sau nói rõ là không thật, nên lùi have made thành had made."},
+  {"type":"mcq","q":"Câu nào cho thấy người nói tin là có thể thật?","options":["He lives as if he were a millionaire.","It sounds as if they are having a party.","They act as if they had won."],"answer":["It sounds as if they are having a party."],"why":"Thì hiện tại không lùi: nghe tiếng thì đoán là đang có tiệc."}
+ ],
+ "sources": [
+  {"label":"British Council: Unreal time","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/unreal-time"}
+ ]
+}
+] }

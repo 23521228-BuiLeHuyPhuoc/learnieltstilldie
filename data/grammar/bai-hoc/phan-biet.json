@@ -1,0 +1,1492 @@
+{
+ "lessons": [
+  {
+   "id": "another-other-others",
+   "topics": [
+    "phan-biet-another-vs-other-vs-the-other-vs-others"
+   ],
+   "title": "Another, other, others và the other",
+   "lead": "Học xong bài này bạn không còn viết **others countries**.",
+   "sections": [
+    {
+     "h": "Nhìn từ đứng ngay sau",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Đứng sau là",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**another**",
+          "danh từ số ít",
+          "I need **another chair**. | thêm một cái, hoặc một cái khác"
+         ],
+         [
+          "**other**",
+          "danh từ số nhiều",
+          "**Other cities** have the same problem. | những thành phố khác"
+         ],
+         [
+          "**others**",
+          "không có danh từ",
+          "Some students cook. **Others** eat out. | những người khác"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Thêm the: phần còn lại",
+     "blocks": [
+      {
+       "p": "Có **the** là đang nói về một nhóm đã biết, và chỉ phần còn lại của nhóm đó."
+      },
+      {
+       "list": [
+        "**the other** + danh từ số ít: cái thứ hai trong hai cái.",
+        "**the other** + danh từ số nhiều: tất cả những cái còn lại.",
+        "**the others**: những người, những cái còn lại, không có danh từ theo sau."
+       ]
+      },
+      {
+       "ex": [
+        {
+         "en": "I have two screens. One is for code and **the other** is for notes.",
+         "vi": "Có hai cái, đây là cái còn lại."
+        },
+        {
+         "en": "Only two rooms are free. **The other rooms** are booked.",
+         "vi": "Các phòng còn lại."
+        },
+        {
+         "en": "One of us stayed. **The others** went home.",
+         "vi": "Những người còn lại."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Others countries have tried this.",
+         "right": "Other countries have tried this.",
+         "why": "Trước danh từ số nhiều dùng other, không có s."
+        },
+        {
+         "wrong": "Can I have other coffee?",
+         "right": "Can I have another coffee?",
+         "why": "Thêm một ly nữa: another."
+        },
+        {
+         "wrong": "I have two sisters. One is a nurse and another is a teacher.",
+         "right": "I have two sisters. One is a nurse and the other is a teacher.",
+         "why": "Chỉ có hai người nên người thứ hai là the other."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "This pen is broken. Can I borrow ___ one?",
+     "options": [
+      "others",
+      "another",
+      "other"
+     ],
+     "answer": [
+      "another"
+     ],
+     "why": "One là số ít, và bạn cần một cây khác."
+    },
+    {
+     "type": "mcq",
+     "q": "Some people work from home. ___ prefer the office.",
+     "options": [
+      "Others",
+      "Other",
+      "Another"
+     ],
+     "answer": [
+      "Others"
+     ],
+     "why": "Không có danh từ theo sau, và prefer đi với số nhiều."
+    },
+    {
+     "type": "mcq",
+     "q": "Vietnam exports rice, and so do ___ countries in Asia.",
+     "options": [
+      "others",
+      "another",
+      "other"
+     ],
+     "answer": [
+      "other"
+     ],
+     "why": "Countries là danh từ số nhiều."
+    },
+    {
+     "type": "mcq",
+     "q": "She has two brothers. One lives in Hue and ___ lives in Da Nang.",
+     "options": [
+      "the other",
+      "other",
+      "others"
+     ],
+     "answer": [
+      "the other"
+     ],
+     "why": "Người còn lại trong hai người."
+    },
+    {
+     "type": "mcq",
+     "q": "Three of the four windows are shut. Please close ___ one too.",
+     "options": [
+      "other",
+      "the other",
+      "others"
+     ],
+     "answer": [
+      "the other"
+     ],
+     "why": "Chỉ còn đúng một cửa sổ, ai cũng biết là cái nào."
+    },
+    {
+     "type": "mcq",
+     "q": "I only brought three of the books. ___ are at home.",
+     "options": [
+      "Another",
+      "The other",
+      "The others"
+     ],
+     "answer": [
+      "The others"
+     ],
+     "why": "Những cuốn còn lại, không có danh từ theo sau và động từ là are."
+    },
+    {
+     "type": "fix",
+     "q": "Others students finished the test early.",
+     "answer": [
+      "Other students finished the test early.",
+      "The other students finished the test early.",
+      "Others finished the test early.",
+      "The others finished the test early."
+     ],
+     "why": "Có students thì dùng other. Muốn giữ others thì bỏ students."
+    },
+    {
+     "type": "fix",
+     "q": "I would like other cup of tea.",
+     "answer": [
+      "I would like another cup of tea.",
+      "I would like the other cup of tea."
+     ],
+     "why": "Cup là số ít: another là thêm một tách, the other là tách còn lại trong hai tách."
+    }
+   ],
+   "sources": [
+    {
+     "label": "Cambridge Grammar, Other, others, the other or another?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/other-others-the-other-or-another"
+    },
+    {
+     "label": "Cambridge Grammar, Part of speech: others, other, or another?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/part-of-speech-others-other-or-another"
+    },
+    {
+     "label": "British Council LearnEnglish, Specific and general determiners",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/specific-general-determiners"
+    }
+   ]
+  },
+  {
+   "id": "few-little",
+   "topics": [
+    "phan-biet-few-vs-a-few-little-vs-a-little"
+   ],
+   "title": "Few, a few, little, a little",
+   "lead": "Chỉ thêm chữ **a** là đổi ý: **a few friends** là có vài người bạn, **few friends** là ít bạn quá.",
+   "sections": [
+    {
+     "h": "Chọn theo hai câu hỏi",
+     "blocks": [
+      {
+       "p": "Danh từ có đếm được không? Người nói thấy vậy là đủ hay thiếu?"
+      },
+      {
+       "table": {
+        "head": [
+         "Ý người nói",
+         "Đếm được, số nhiều",
+         "Không đếm được"
+        ],
+        "rows": [
+         [
+          "Có một ít, thường là đủ",
+          "**a few** friends",
+          "**a little** time, **a bit of** time"
+         ],
+         [
+          "Ít, thường là không đủ",
+          "**few** friends",
+          "**very little** time"
+         ]
+        ]
+       }
+      },
+      {
+       "ex": [
+        {
+         "en": "We have **a few** minutes. Let’s get a coffee.",
+         "vi": "Có vài phút, đủ để uống cà phê."
+        },
+        {
+         "en": "**Few** shops open on New Year’s Day.",
+         "vi": "Ít tiệm mở, khó mua đồ."
+        },
+        {
+         "en": "There is **very little** water left.",
+         "vi": "Gần hết nước."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Little đứng một mình",
+     "blocks": [
+      {
+       "p": "**Little** không có **very** vẫn đúng, nhưng ít gặp hơn và khá trang trọng: “The study gives **little** detail.” Nói chuyện hằng ngày thì dùng **very little**."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I have a little friends here.",
+         "right": "I have a few friends here.",
+         "why": "Friends đếm được nên dùng few, a few."
+        },
+        {
+         "wrong": "There is very few money left.",
+         "right": "There is very little money left.",
+         "why": "Money không đếm được nên dùng little."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "We still have ___ minutes, so let’s check the answers again.",
+     "options": [
+      "few",
+      "a little",
+      "a few"
+     ],
+     "answer": [
+      "a few"
+     ],
+     "why": "Minutes đếm được, và còn đủ để kiểm lại."
+    },
+    {
+     "type": "mcq",
+     "q": "Can you add ___ sugar? It isn’t sweet enough.",
+     "options": [
+      "a little",
+      "a few",
+      "few"
+     ],
+     "answer": [
+      "a little"
+     ],
+     "why": "Sugar không đếm được."
+    },
+    {
+     "type": "mcq",
+     "q": "The lecture was too hard, so ___ students understood it.",
+     "options": [
+      "little",
+      "few",
+      "a little"
+     ],
+     "answer": [
+      "few"
+     ],
+     "why": "Students đếm được, và ý là ít người hiểu."
+    },
+    {
+     "type": "mcq",
+     "q": "There is very ___ water in the lake after the dry season.",
+     "options": [
+      "few",
+      "a little",
+      "little"
+     ],
+     "answer": [
+      "little"
+     ],
+     "why": "Water không đếm được. Sau very không có a."
+    },
+    {
+     "type": "mcq",
+     "q": "Don’t worry. I know ___ people there, so you won’t be alone.",
+     "options": [
+      "a few",
+      "few",
+      "little"
+     ],
+     "answer": [
+      "a few"
+     ],
+     "why": "Có vài người quen nên khỏi lo."
+    },
+    {
+     "type": "mcq",
+     "q": "The report gives ___ information about costs, so we can’t decide yet.",
+     "options": [
+      "few",
+      "little",
+      "a few"
+     ],
+     "answer": [
+      "little"
+     ],
+     "why": "Information không đếm được, và ý là không đủ."
+    },
+    {
+     "type": "fix",
+     "q": "I only need a few time to finish.",
+     "answer": [
+      "I only need a little time to finish.",
+      "I only need a bit of time to finish.",
+      "I only need a little bit of time to finish.",
+      "I only need some time to finish."
+     ],
+     "why": "Time ở đây không đếm được."
+    },
+    {
+     "type": "fix",
+     "q": "She made a little mistakes in the test.",
+     "answer": [
+      "She made a few mistakes in the test.",
+      "She made few mistakes in the test.",
+      "She made some mistakes in the test.",
+      "She made a little mistake in the test."
+     ],
+     "why": "Mistakes đếm được, số nhiều: a few mistakes."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Quantifiers: few, a few, little and a bit of",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/quantifiers-few-a-few-little-a-bit"
+    }
+   ]
+  },
+  {
+   "id": "by-until",
+   "topics": [
+    "phan-biet-by-vs-until-thoi-han"
+   ],
+   "title": "By và until: hạn chót hay kéo dài tới",
+   "lead": "Tiếng Việt đều có thể nói “tới thứ Sáu”, nhưng **by Friday** và **until Friday** là hai chuyện khác nhau.",
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "By Friday",
+         "Until Friday"
+        ],
+        "rows": [
+         [
+          "Xong vào thứ Sáu hoặc trước đó | hạn chót",
+          "Việc tiếp diễn cho tới thứ Sáu | kéo dài"
+         ],
+         [
+          "Send me the file **by Friday**.",
+          "I’m away **until Friday**."
+         ]
+        ]
+       }
+      },
+      {
+       "ex": [
+        {
+         "en": "The library is open **until** nine.",
+         "vi": "Mở cửa suốt tới chín giờ."
+        },
+        {
+         "en": "Return your books **by** nine.",
+         "vi": "Chín giờ là trễ nhất."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Khi theo sau là một mệnh đề",
+     "blocks": [
+      {
+       "list": [
+        "**until** + chủ ngữ + động từ: Wait here **until I call** you.",
+        "**by the time** + chủ ngữ + động từ: **By the time we arrived**, the shop had closed."
+       ]
+      },
+      {
+       "p": "**By** đứng một mình thì đi với mốc thời gian, không đi với mệnh đề. Nói về tương lai thì động từ sau **until** và **by the time** ở hiện tại đơn."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Please pay until 30 June.",
+         "right": "Please pay by 30 June.",
+         "why": "30/6 là hạn chót."
+        },
+        {
+         "wrong": "I waited by six o’clock.",
+         "right": "I waited until six o’clock.",
+         "why": "Việc chờ kéo dài tới sáu giờ."
+        },
+        {
+         "wrong": "By you finish, I will be home.",
+         "right": "By the time you finish, I will be home.",
+         "why": "Trước một mệnh đề phải là by the time."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "All applications must arrive ___ 1 March.",
+     "options": [
+      "until",
+      "by",
+      "since"
+     ],
+     "answer": [
+      "by"
+     ],
+     "why": "Ngày 1/3 là hạn chót."
+    },
+    {
+     "type": "mcq",
+     "q": "The shop stays closed ___ next Monday.",
+     "options": [
+      "until",
+      "by",
+      "since"
+     ],
+     "answer": [
+      "until"
+     ],
+     "why": "Tình trạng đóng cửa kéo dài tới thứ Hai."
+    },
+    {
+     "type": "mcq",
+     "q": "We sat in the café ___ it closed.",
+     "options": [
+      "by",
+      "during",
+      "until"
+     ],
+     "answer": [
+      "until"
+     ],
+     "why": "Việc ngồi kéo dài, và theo sau là mệnh đề."
+    },
+    {
+     "type": "mcq",
+     "q": "___ we reached the station, the train had left.",
+     "options": [
+      "Until",
+      "By the time",
+      "By"
+     ],
+     "answer": [
+      "By the time"
+     ],
+     "why": "Lúc mình tới thì tàu đã đi rồi. Sau đó là mệnh đề nên không dùng by."
+    },
+    {
+     "type": "mcq",
+     "q": "I need your answer ___ tomorrow morning at the latest.",
+     "options": [
+      "by",
+      "until",
+      "for"
+     ],
+     "answer": [
+      "by"
+     ],
+     "why": "At the latest cho biết đây là hạn chót."
+    },
+    {
+     "type": "mcq",
+     "q": "She worked at the bank ___ 2022, then she moved to Hue.",
+     "options": [
+      "by",
+      "since",
+      "until"
+     ],
+     "answer": [
+      "until"
+     ],
+     "why": "Công việc kéo dài tới 2022."
+    },
+    {
+     "type": "fix",
+     "q": "You must hand in the essay until Friday.",
+     "answer": [
+      "You must hand in the essay by Friday.",
+      "You must hand the essay in by Friday.",
+      "You must hand in the essay before Friday.",
+      "You must hand the essay in before Friday."
+     ],
+     "why": "Nộp bài là việc làm một lần, có hạn chót: by."
+    },
+    {
+     "type": "fix",
+     "q": "The meeting lasted by noon.",
+     "answer": [
+      "The meeting lasted until noon.",
+      "The meeting lasted till noon."
+     ],
+     "why": "Last là kéo dài nên đi với until."
+    }
+   ],
+   "sources": [
+    {
+     "label": "Cambridge Grammar, Until",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/until"
+    },
+    {
+     "label": "Cambridge Grammar, By",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/by"
+    },
+    {
+     "label": "British Council LearnEnglish, How long",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/how-long"
+    },
+    {
+     "label": "British Council LearnEnglish, Future continuous and future perfect",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-continuous-future-perfect"
+    },
+    {
+     "label": "British Council LearnEnglish, Verbs in time clauses and ‘if’ clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-time-clauses-if-clauses"
+    }
+   ]
+  },
+  {
+   "id": "during-while",
+   "topics": [
+    "phan-biet-during-vs-while-trong-khi"
+   ],
+   "title": "During, while và for",
+   "lead": "Cả **during** và **while** đều dịch là “trong khi”. Nhìn từ đứng sau là chọn được.",
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Đứng sau là",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**during**",
+          "danh từ",
+          "My phone rang **during the film**."
+         ],
+         [
+          "**while**",
+          "chủ ngữ + động từ",
+          "My phone rang **while we were watching** the film."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "During khác for",
+     "blocks": [
+      {
+       "p": "**During** cho biết việc xảy ra lúc nào. **For** cho biết việc kéo dài bao lâu, nên đi với số giờ, số ngày."
+      },
+      {
+       "ex": [
+        {
+         "en": "I fell asleep **during** the flight.",
+         "vi": "Lúc nào? Trong chuyến bay."
+        },
+        {
+         "en": "I slept **for** two hours.",
+         "vi": "Bao lâu? Hai tiếng."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "During I was cooking, he set the table.",
+         "right": "While I was cooking, he set the table.",
+         "why": "I was cooking là mệnh đề."
+        },
+        {
+         "wrong": "It rained while the night.",
+         "right": "It rained during the night.",
+         "why": "The night là danh từ."
+        },
+        {
+         "wrong": "We talked during two hours.",
+         "right": "We talked for two hours.",
+         "why": "Two hours là độ dài."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Please turn off your phone ___ the exam.",
+     "options": [
+      "while",
+      "when",
+      "during"
+     ],
+     "answer": [
+      "during"
+     ],
+     "why": "The exam là danh từ."
+    },
+    {
+     "type": "mcq",
+     "q": "___ I was waiting for the bus, it started to rain.",
+     "options": [
+      "While",
+      "During",
+      "For"
+     ],
+     "answer": [
+      "While"
+     ],
+     "why": "Sau chỗ trống là chủ ngữ và động từ."
+    },
+    {
+     "type": "mcq",
+     "q": "We lived in Hue ___ three years.",
+     "options": [
+      "during",
+      "for",
+      "while"
+     ],
+     "answer": [
+      "for"
+     ],
+     "why": "Three years là độ dài."
+    },
+    {
+     "type": "mcq",
+     "q": "Someone took my bag ___ I was paying.",
+     "options": [
+      "during",
+      "by",
+      "while"
+     ],
+     "answer": [
+      "while"
+     ],
+     "why": "I was paying là mệnh đề."
+    },
+    {
+     "type": "mcq",
+     "q": "He met his wife ___ his first year at university.",
+     "options": [
+      "during",
+      "while",
+      "for"
+     ],
+     "answer": [
+      "during"
+     ],
+     "why": "His first year là danh từ, và câu cho biết lúc nào."
+    },
+    {
+     "type": "mcq",
+     "q": "The baby didn’t cry ___ the whole journey.",
+     "options": [
+      "while",
+      "during",
+      "when"
+     ],
+     "answer": [
+      "during"
+     ],
+     "why": "The whole journey là danh từ."
+    },
+    {
+     "type": "fix",
+     "q": "The lights went out during we were eating.",
+     "answer": [
+      "The lights went out while we were eating.",
+      "The lights went out when we were eating.",
+      "The lights went out as we were eating.",
+      "While we were eating, the lights went out.",
+      "When we were eating, the lights went out.",
+      "As we were eating, the lights went out."
+     ],
+     "why": "We were eating là mệnh đề nên dùng while."
+    },
+    {
+     "type": "fix",
+     "q": "I waited during forty minutes.",
+     "answer": [
+      "I waited for forty minutes.",
+      "I waited forty minutes."
+     ],
+     "why": "Forty minutes là độ dài: for."
+    }
+   ],
+   "sources": [
+    {
+     "label": "Cambridge Grammar, During",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/during"
+    },
+    {
+     "label": "Cambridge Grammar, While and whilst",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/while-and-whilst"
+    },
+    {
+     "label": "British Council LearnEnglish Teens, Prepositions of time",
+     "url": "https://learnenglishteens.britishcouncil.org/grammar/a1-a2-grammar/prepositions-time"
+    },
+    {
+     "label": "British Council LearnEnglish, Past continuous and past simple",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/past-continuous-past-simple"
+    }
+   ]
+  },
+  {
+   "id": "say-tell-speak-talk",
+   "topics": [
+    "phan-biet-say-vs-tell-vs-speak-vs-talk"
+   ],
+   "title": "Say, tell, speak, talk",
+   "lead": "Bốn từ đều là “nói”. Học xong bài này bạn không còn viết **she said me**.",
+   "sections": [
+    {
+     "h": "Say và tell",
+     "blocks": [
+      {
+       "p": "**Tell** cần người nghe đứng ngay sau. **Say** thì không; muốn nhắc tới người nghe phải thêm **to**."
+      },
+      {
+       "table": {
+        "head": [
+         "Say",
+         "Tell"
+        ],
+        "rows": [
+         [
+          "She **said** (that) she was tired.",
+          "She **told me** (that) she was tired."
+         ],
+         [
+          "He **said** goodbye **to us**.",
+          "He **told us** to wait. | bảo ai làm gì"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Vài cụm cố định dùng **tell** mà không cần người nghe: tell the truth, tell a lie, tell a story, tell a joke."
+      }
+     ]
+    },
+    {
+     "h": "Speak và talk",
+     "blocks": [
+      {
+       "list": [
+        "**Speak** trang trọng hơn, nghiêng về người đang nói. Nói một ngôn ngữ thì dùng **speak**: She **speaks** three languages.",
+        "**Talk** là trò chuyện, có người nói người nghe: We **talked** about the trip."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "She said me that she was busy.",
+         "right": "She told me that she was busy.",
+         "why": "Có người nghe ngay sau động từ thì dùng tell."
+        },
+        {
+         "wrong": "He told that he was ill.",
+         "right": "He said that he was ill.",
+         "why": "Không có người nghe thì dùng say."
+        },
+        {
+         "wrong": "I can talk French.",
+         "right": "I can speak French.",
+         "why": "Ngôn ngữ đi với speak."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "He ___ me that the class was full.",
+     "options": [
+      "said",
+      "told",
+      "spoke"
+     ],
+     "answer": [
+      "told"
+     ],
+     "why": "Ngay sau chỗ trống là người nghe: me."
+    },
+    {
+     "type": "mcq",
+     "q": "She ___ that she would be late.",
+     "options": [
+      "told",
+      "talked",
+      "said"
+     ],
+     "answer": [
+      "said"
+     ],
+     "why": "Không có người nghe."
+    },
+    {
+     "type": "mcq",
+     "q": "How many languages do you ___?",
+     "options": [
+      "speak",
+      "talk",
+      "say"
+     ],
+     "answer": [
+      "speak"
+     ],
+     "why": "Ngôn ngữ đi với speak."
+    },
+    {
+     "type": "mcq",
+     "q": "My grandmother used to ___ us stories at bedtime.",
+     "options": [
+      "say",
+      "tell",
+      "talk"
+     ],
+     "answer": [
+      "tell"
+     ],
+     "why": "Tell a story là cụm cố định, us là người nghe."
+    },
+    {
+     "type": "mcq",
+     "q": "We sat in the kitchen and ___ for hours.",
+     "options": [
+      "said",
+      "told",
+      "talked"
+     ],
+     "answer": [
+      "talked"
+     ],
+     "why": "Trò chuyện với nhau, không có tân ngữ."
+    },
+    {
+     "type": "mcq",
+     "q": "Did you ___ goodbye to your teacher?",
+     "options": [
+      "tell",
+      "say",
+      "talk"
+     ],
+     "answer": [
+      "say"
+     ],
+     "why": "Lời chào đi với say, người nghe có to."
+    },
+    {
+     "type": "fix",
+     "q": "The guide said us to wait outside.",
+     "answer": [
+      "The guide told us to wait outside.",
+      "The guide asked us to wait outside.",
+      "The guide said to wait outside."
+     ],
+     "why": "Bảo ai làm gì: tell + người + to V."
+    },
+    {
+     "type": "fix",
+     "q": "He told that the shop was closed.",
+     "answer": [
+      "He said that the shop was closed.",
+      "He said the shop was closed.",
+      "He told me that the shop was closed.",
+      "He told me the shop was closed.",
+      "He told us that the shop was closed.",
+      "He told us the shop was closed.",
+      "He told her that the shop was closed.",
+      "He told her the shop was closed.",
+      "He told him that the shop was closed.",
+      "He told him the shop was closed.",
+      "He told them that the shop was closed.",
+      "He told them the shop was closed."
+     ],
+     "why": "Đổi sang said, hoặc thêm người nghe sau told."
+    }
+   ],
+   "sources": [
+    {
+     "label": "Cambridge Grammar, Say or tell?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/say-or-tell"
+    },
+    {
+     "label": "Cambridge Grammar, Collocation: say or tell?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/collocation-say-or-tell"
+    },
+    {
+     "label": "Cambridge Grammar, Speak or talk?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/speak-or-talk"
+    },
+    {
+     "label": "British Council LearnEnglish, Reported speech: reporting verbs",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-reporting-verbs"
+    }
+   ]
+  },
+  {
+   "id": "make-do",
+   "topics": [
+    "phan-biet-make-vs-do-collocations"
+   ],
+   "title": "Make hay do",
+   "lead": "Tiếng Việt đều là “làm”. Bài này gom các cụm hay gặp trong bài viết và bài nói.",
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "p": "**Do** nghiêng về việc mình thực hiện. **Make** nghiêng về thứ được tạo ra."
+      },
+      {
+       "table": {
+        "head": [
+         "Make",
+         "Do"
+        ],
+        "rows": [
+         [
+          "**make** a decision, a plan, a choice",
+          "**do** homework, work, a job, a task"
+         ],
+         [
+          "**make** a mistake, an effort",
+          "**do** research, business"
+         ],
+         [
+          "**make** progress",
+          "**do** the shopping, the cooking, the washing-up"
+         ],
+         [
+          "**make** a suggestion, a promise, a noise",
+          "**do** someone a favour, **do** damage"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Mẹo “thực hiện” và “tạo ra” chỉ giúp đoán. Đây là các cụm cố định, nên học cả cụm."
+      }
+     ]
+    },
+    {
+     "h": "Việc nhà",
+     "blocks": [
+      {
+       "p": "Việc nhà có đuôi -ing thường đi với **do**: **do** the cleaning, **do** the ironing."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I did a mistake.",
+         "right": "I made a mistake.",
+         "why": "Mistake đi với make."
+        },
+        {
+         "wrong": "They made research on sleep.",
+         "right": "They did research on sleep.",
+         "why": "Research đi với do. Văn viết còn dùng carry out, conduct."
+        },
+        {
+         "wrong": "You must do an effort.",
+         "right": "You must make an effort.",
+         "why": "Effort đi với make."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "I ___ two spelling mistakes in the essay.",
+     "options": [
+      "did",
+      "made",
+      "took"
+     ],
+     "answer": [
+      "made"
+     ],
+     "why": "Make a mistake."
+    },
+    {
+     "type": "mcq",
+     "q": "The team is ___ research on clean energy.",
+     "options": [
+      "making",
+      "giving",
+      "doing"
+     ],
+     "answer": [
+      "doing"
+     ],
+     "why": "Do research."
+    },
+    {
+     "type": "mcq",
+     "q": "You have ___ a lot of progress this month.",
+     "options": [
+      "made",
+      "done",
+      "given"
+     ],
+     "answer": [
+      "made"
+     ],
+     "why": "Make progress."
+    },
+    {
+     "type": "mcq",
+     "q": "Could you ___ me a favour?",
+     "options": [
+      "make",
+      "do",
+      "take"
+     ],
+     "answer": [
+      "do"
+     ],
+     "why": "Do someone a favour: giúp ai một việc."
+    },
+    {
+     "type": "mcq",
+     "q": "We need to ___ a decision before noon.",
+     "options": [
+      "do",
+      "give",
+      "make"
+     ],
+     "answer": [
+      "make"
+     ],
+     "why": "Make a decision."
+    },
+    {
+     "type": "mcq",
+     "q": "The storm ___ a lot of damage to the roof.",
+     "options": [
+      "did",
+      "made",
+      "gave"
+     ],
+     "answer": [
+      "did"
+     ],
+     "why": "Do damage."
+    },
+    {
+     "type": "gap",
+     "q": "Last night I ___ (make / do) my homework before dinner.",
+     "answer": [
+      "did",
+      "had done"
+     ],
+     "why": "Do homework. Last night là quá khứ nên dùng did."
+    },
+    {
+     "type": "fix",
+     "q": "He made his homework on the bus.",
+     "answer": [
+      "He did his homework on the bus."
+     ],
+     "why": "Homework đi với do."
+    },
+    {
+     "type": "fix",
+     "q": "They did a plan for the weekend.",
+     "answer": [
+      "They made a plan for the weekend.",
+      "They made plans for the weekend."
+     ],
+     "why": "Plan đi với make."
+    }
+   ],
+   "sources": [
+    {
+     "label": "Cambridge Grammar, Do or make?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/do-or-make"
+    },
+    {
+     "label": "Cambridge Grammar, Collocation: do or make?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/collocation-do-or-make"
+    },
+    {
+     "label": "Cambridge Grammar, Progress",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/progress"
+    },
+    {
+     "label": "British Council LearnEnglish, Delexical verbs: have, take, make, give, go and do",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/delexical-verbs-have-take-make-give-go-do"
+    }
+   ]
+  },
+  {
+   "id": "gioi-tu-in-on-at",
+   "topics": [
+    "bo-sung-gioi-tu-thoi-gian-noi-chon"
+   ],
+   "title": "In, on, at, for, since",
+   "lead": "Một bài gom giới từ thời gian và nơi chốn hay dùng nhất.",
+   "sections": [
+    {
+     "h": "Thời gian",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Dùng với",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**at**",
+          "giờ, bữa ăn, dịp lễ kéo dài",
+          "**at** 7.30, **at** lunchtime, **at** Christmas"
+         ],
+         [
+          "**on**",
+          "thứ, ngày",
+          "**on** Monday, **on** 5 May, **on** my birthday"
+         ],
+         [
+          "**in**",
+          "buổi, tháng, mùa, năm, thế kỷ",
+          "**in** the morning, **in** July, **in** 2026"
+         ]
+        ]
+       }
+      },
+      {
+       "list": [
+        "Hai cụm nhớ riêng: **at night** và **at the weekend**.",
+        "Có cả thứ lẫn buổi thì dùng on: **on** Monday morning.",
+        "Trước **last, next, this, every** không dùng giới từ: See you **next Friday**."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Nơi chốn",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Dùng với",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**in**",
+          "bên trong một nơi",
+          "**in** the box, **in** Da Nang, **in** a taxi"
+         ],
+         [
+          "**on**",
+          "bề mặt, tầng, phương tiện công cộng",
+          "**on** the wall, **on** the second floor, **on** the bus"
+         ],
+         [
+          "**at**",
+          "địa chỉ, vị trí chính xác, nơi làm một việc",
+          "**at** the door, **at** work, **at** 12 Le Loi Street"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "For và since",
+     "blocks": [
+      {
+       "list": [
+        "**For** + độ dài: **for** three years.",
+        "**Since** + mốc bắt đầu, đi với thì hoàn thành: I have lived here **since** 2021."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "On time và in time",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The train left **on time**.",
+         "vi": "Đúng giờ đã định."
+        },
+        {
+         "en": "We got there **in time for** the start.",
+         "vi": "Kịp lúc, chưa trễ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The class starts on next Monday.",
+         "right": "The class starts next Monday.",
+         "why": "Bỏ giới từ trước next."
+        },
+        {
+         "wrong": "I study in Sunday evening.",
+         "right": "I study on Sunday evening.",
+         "why": "Có thứ thì dùng on."
+        },
+        {
+         "wrong": "She has worked here since three years.",
+         "right": "She has worked here for three years.",
+         "why": "Three years là độ dài."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The workshop starts ___ 8.30.",
+     "options": [
+      "in",
+      "on",
+      "at"
+     ],
+     "answer": [
+      "at"
+     ],
+     "why": "Giờ đi với at."
+    },
+    {
+     "type": "mcq",
+     "q": "She was born ___ 12 May.",
+     "options": [
+      "on",
+      "in",
+      "at"
+     ],
+     "answer": [
+      "on"
+     ],
+     "why": "Có ngày cụ thể thì dùng on."
+    },
+    {
+     "type": "mcq",
+     "q": "The school opened ___ 1998.",
+     "options": [
+      "at",
+      "in",
+      "on"
+     ],
+     "answer": [
+      "in"
+     ],
+     "why": "Năm đi với in."
+    },
+    {
+     "type": "mcq",
+     "q": "Our office is ___ the third floor.",
+     "options": [
+      "in",
+      "at",
+      "on"
+     ],
+     "answer": [
+      "on"
+     ],
+     "why": "Tầng nhà đi với on."
+    },
+    {
+     "type": "mcq",
+     "q": "I’ll meet you ___ the bus stop.",
+     "options": [
+      "at",
+      "on",
+      "since"
+     ],
+     "answer": [
+      "at"
+     ],
+     "why": "Một điểm hẹn cụ thể."
+    },
+    {
+     "type": "mcq",
+     "q": "I usually study ___ Sunday mornings.",
+     "options": [
+      "in",
+      "on",
+      "at"
+     ],
+     "answer": [
+      "on"
+     ],
+     "why": "Có thứ trong tuần thì dùng on, dù có thêm buổi."
+    },
+    {
+     "type": "mcq",
+     "q": "We have known each other ___ primary school.",
+     "options": [
+      "for",
+      "on",
+      "since"
+     ],
+     "answer": [
+      "since"
+     ],
+     "why": "Primary school là mốc bắt đầu."
+    },
+    {
+     "type": "mcq",
+     "q": "The train left exactly ___ time, at 6.15.",
+     "options": [
+      "on",
+      "in",
+      "at"
+     ],
+     "answer": [
+      "on"
+     ],
+     "why": "Đúng giờ đã định: on time."
+    },
+    {
+     "type": "fix",
+     "q": "See you on next Friday.",
+     "answer": [
+      "See you next Friday.",
+      "See you on Friday."
+     ],
+     "why": "Có next thì bỏ on. Có on thì bỏ next."
+    },
+    {
+     "type": "fix",
+     "q": "He has worked here since five years.",
+     "answer": [
+      "He has worked here for five years.",
+      "He has worked here five years.",
+      "He has been working here for five years.",
+      "He has been here for five years."
+     ],
+     "why": "Five years là độ dài: for."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Prepositions of time: at, in, on",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/prepositions-of-time-at-in-on"
+    },
+    {
+     "label": "British Council LearnEnglish, Prepositions of place: in, on, at",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place"
+    },
+    {
+     "label": "British Council LearnEnglish, How long",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/how-long"
+    },
+    {
+     "label": "British Council LearnEnglish Teens, Prepositions of time",
+     "url": "https://learnenglishteens.britishcouncil.org/grammar/a1-a2-grammar/prepositions-time"
+    },
+    {
+     "label": "Cambridge Grammar, Time",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/time"
+    }
+   ]
+  }
+ ]
+}
