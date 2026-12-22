@@ -1346,6 +1346,156 @@
       "note": "Trong bài luận nêu quan điểm, mỗi đoạn thân bài nên phát triển một ý bằng lý do và ví dụ cụ thể. Khi nói, trả lời trực tiếp rồi giải thích hoặc đưa ví dụ.",
       "level": null,
       "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-thay-the-tranh-lap",
+      "group": "Cấu trúc câu",
+      "title": "Thay thế để khỏi lặp từ (one, that of, such, do so)",
+      "rule": "a/the + tính từ + one | the ones | that of / those of + danh từ | such + danh từ | do so = làm việc vừa nói",
+      "example": "The population of Hanoi is larger than that of Hue. / They were asked to leave, and they did so.",
+      "note": "One và ones chỉ thay danh từ đếm được. Danh từ không đếm được thì dùng that of hoặc bỏ hẳn danh từ.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tinh-luoc",
+      "group": "Cấu trúc câu",
+      "title": "Tỉnh lược: bỏ phần người nghe đã biết",
+      "rule": "S + V1 and (S) + V2 | to + (V đã nhắc) | trợ động từ đứng một mình: I can, she has",
+      "example": "He opened the door and walked in. / You can stay if you want to.",
+      "note": "Không bỏ chủ ngữ sau because, when, while, before, after khi vế sau vẫn có động từ chia thì.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-bo-nghia-danh-tu",
+      "group": "Cấu trúc câu",
+      "title": "Bổ nghĩa danh từ: ’s, of hay danh từ + danh từ",
+      "rule": "người + ’s + N | N + of + vật | N + N (danh từ trước để số ít): a bus stop, a ten-minute walk",
+      "example": "my sister’s flat / the end of the street / a ten-minute walk",
+      "note": "Số đo đứng trước danh từ thì để số ít và có gạch nối: a two-hour exam.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tuong-phan-while-whereas-much-as",
+      "group": "Liên từ",
+      "title": "Tương phản: while, whereas, even though, much as",
+      "rule": "S + V, whereas/while + S + V (so hai thứ) | Even though + S + V, S + V | Much as + S + V, S + V (trang trọng)",
+      "example": "Sales rose in Asia, whereas they fell in Europe. / Much as I love the city, I could not live there.",
+      "note": "Whereas chỉ dùng để so hai thứ khác nhau. Muốn nói “mặc dù” thì dùng although, even though.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-trat-tu-phrasal-verb",
+      "group": "Cấu trúc câu",
+      "title": "Trật tự từ với phrasal verb",
+      "rule": "V + O + tiểu từ / V + tiểu từ + O (danh từ) | V + đại từ + tiểu từ | V + tiểu từ + giới từ + O (không tách)",
+      "example": "Turn the light off. / Turn off the light. / Turn it off. / She came up with it.",
+      "note": "Đại từ (it, them, him…) luôn đứng giữa nếu phrasal verb tách được: turn it off, không nói turn off it.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-used-to-will-would-thoi-quen",
+      "group": "Thì",
+      "title": "Thói quen: used to, would, will",
+      "rule": "used to + V (thói quen, tình trạng đã hết) | would + V (chỉ hành động lặp lại) | will + V (nết quen ở hiện tại)",
+      "example": "I used to live by the sea. We would swim every morning.",
+      "note": "Would không dùng cho tình trạng (be, have, live, know): nói I used to have a dog.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-kha-nang-must-may-could",
+      "group": "Động từ khuyết thiếu",
+      "title": "Đoán chắc tới đâu: must, should, may, might, can’t",
+      "rule": "must / be bound to (gần như chắc) > should (có lý do để tin) > may, might, could (có thể) | can’t, couldn’t (không thể)",
+      "example": "She must be at work. / The plan may well fail. / That can’t be right.",
+      "note": "Đoán một việc cụ thể thì không dùng can: It could rain later, không nói It can rain later.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-cau-hoi-wh-phu-dinh",
+      "group": "Cấu trúc câu",
+      "title": "Câu hỏi với who, whose, which và câu hỏi phủ định",
+      "rule": "Who/What làm chủ ngữ: Who called? | Who/What làm tân ngữ: Who did you call? | Isn’t/Don’t + S…? = hỏi để xác nhận",
+      "example": "Who told you? / Whose bag is this? / Don’t you like it?",
+      "note": "Trả lời câu hỏi phủ định theo sự thật: thích thì Yes, I do, không thích thì No, I don’t.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-danh-tu-tuong-thuat",
+      "group": "Tường thuật",
+      "title": "Tường thuật bằng danh từ: the claim that, the fact that",
+      "rule": "the + danh từ (fact, idea, belief, suggestion) + that + mệnh đề đủ chủ ngữ và động từ",
+      "example": "The idea that money brings happiness is common.",
+      "note": "Động từ chính chia theo danh từ đứng đầu: The idea that… is, không chia theo mệnh đề sau that.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-all-whole-every-each",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt all, whole, every, each",
+      "rule": "all (the) + N số nhiều/không đếm được | the whole + N số ít | every, each + N số ít + V số ít | each of the + N số nhiều",
+      "example": "all the students / the whole class / every student has / each of the students has",
+      "note": "Each dùng được khi chỉ có hai; every cần từ ba trở lên.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-dai-tu-phan-than",
+      "group": "Cấu trúc câu",
+      "title": "Đại từ phản thân: myself, themselves, each other",
+      "rule": "S và O là một người: S + V + -self/-selves | by + -self = một mình | each other = lẫn nhau",
+      "example": "He taught himself to cook. / They helped each other.",
+      "note": "Themselves = tự mình; each other = người này với người kia.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tinh-tu-phan-cap",
+      "group": "Cấu trúc câu",
+      "title": "Very good nhưng absolutely excellent",
+      "rule": "very, extremely, quite, fairly + tính từ thường (big, tired) | absolutely, completely, totally + tính từ cực độ (huge, exhausted) | really + cả hai",
+      "example": "very tired / absolutely exhausted / really tired / really exhausted",
+      "note": "Quite + tính từ thường = khá. Quite + tính từ cực độ = hoàn toàn.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tinh-tu-to-v-that",
+      "group": "To V / V-ing",
+      "title": "Tính từ + to V, + that, + giới từ + V-ing",
+      "rule": "It is + adj + (for sb) + to V | It is + adj + that + S + V | adj + giới từ + V-ing",
+      "example": "It is difficult for beginners to follow. / It is likely that prices will rise. / She is interested in learning.",
+      "note": "Nói về cách cư xử của ai thì dùng of: It was kind of you to help.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-trang-tu-nhan-only-even",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Đặt only, even đúng chỗ",
+      "rule": "only/even + phần muốn nhấn | giữa câu: trước động từ thường, sau be và trợ động từ",
+      "example": "Only Lan passed. / Lan only passed the first part. / He didn’t even call.",
+      "note": "Trong bài viết, đặt only sát phần nó nhấn để người đọc khỏi hiểu nhầm.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-ngoai-le-except",
+      "group": "Phân biệt từ",
+      "title": "Nói về ngoại lệ: except, except for, apart from",
+      "rule": "all/every/no… + except (for) + N | đầu câu: Except for / Apart from + N, … | except that + mệnh đề",
+      "example": "Everyone came except Tom. / Apart from the noise, the flat was perfect.",
+      "note": "Apart from có hai nghĩa: “trừ” và “ngoài … còn có”. Except chỉ có nghĩa “trừ”.",
+      "level": null,
+      "source": "bo-sung"
     }
   ]
 }

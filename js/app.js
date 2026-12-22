@@ -1763,7 +1763,9 @@
   function ieGuideHtml(books, sid, bookUnits, opts) {
     const o = opts || {};
     const man = C.ieltsManifestTests(books);
-    const raw = man.guide.filter(g => g.sid === sid).concat(C.ieltsUnitGuide(bookUnits, sid));
+    // Sách phát âm có cả ở de.json (kèm track audio) lẫn ở bảng unit: cùng trang thì giữ bản có audio
+    const mine = man.guide.filter(g => g.sid === sid);
+    const raw = mine.concat(C.ieltsUnitGuide(bookUnits, sid).filter(u => !mine.some(g => g.pdf === u.pdf && Number(g.page) === Number(u.page))));
     if (!raw.length) return '';
     // Bài nên học đứng đầu (unit tới hạn ôn, rồi unit chưa làm), các sách khác gập lại
     const gl = C.ieltsGuidePick(raw, ieltsState().units, today());
@@ -1771,6 +1773,7 @@
       : sid.startsWith('w') ? 'Bài trong sách có bài tập từng bước, bài viết mẫu và đáp án ở cuối sách. Học sau phần trên, trước khi viết bài luyện.'
       : sid.startsWith('g-') ? 'Đọc quy tắc ở trên, rồi làm bài tập của unit này trước khi vào phần Luyện tập. Chấm bằng đáp án cuối sách và chọn mức: unit vào hộp ôn, tới hạn thì Tủ sách nhắc làm lại. Phục vụ tiêu chí Grammatical Range and Accuracy của Writing và Speaking.'
       : sid.startsWith('v-') ? 'Học 12 từ của chủ đề ở trên trước, rồi chọn một unit. Làm bài tập trong sách, chấm bằng đáp án cuối sách và chọn mức; nút "Học từ của unit" đưa từ vào sổ để ôn theo hộp. Phục vụ tiêu chí Lexical Resource của Writing và Speaking.'
+      : sid.startsWith('bh-') ? 'Bài trên web đã đủ để học. Muốn làm thêm bài tập thì mở unit cùng nội dung trong sách, chấm bằng đáp án cuối sách.'
       : sid.startsWith('p-') ? 'Mỗi unit hai trang: trang trái giải thích, trang phải bài tập, đáp án ở cuối sách. Chọn track theo số in cạnh ký hiệu tai nghe, nghe rồi nói theo.'
       : 'Học sau phần chiến thuật ở trên, trước khi làm đề mẫu. Bài trong sách có bài tập từng bước và đáp án ở cuối sách.';
     // Audio dùng chung (DVD của Official Guide) chỉ hiện khi có bài không khai audio riêng
@@ -3014,7 +3017,7 @@
     ieltsScan().then(scan => {
       const box = $('#iePronGuide');
       if (!box || location.hash !== myHash || !scan) return;
-      box.innerHTML = pd.groups.map(g => { const h = ieGuideHtml(scan.books, 'p-' + g.id); return h ? `<div class="section-title">${I('book-open')}Sách cho nhóm ${esc(g.title)}</div>${h}` : ''; }).join('');
+      box.innerHTML = pd.groups.map(g => { const h = ieGuideHtml(scan.books, 'p-' + g.id, scan.bookUnits); return h ? `<div class="section-title">${I('book-open')}Sách cho nhóm ${esc(g.title)}</div>${h}` : ''; }).join('');
     }).catch(() => {});
   }
   const pronTitle = it => (it.kind === 'pair' ? it.a.w + ' / ' + it.b.w : it.w + (it.pos ? ' (' + it.pos + ')' : ''));
@@ -6812,6 +6815,8 @@
   // Chỗ học trong web của một unit, để bấm sang chủ điểm, chủ đề hoặc bài học tương ứng
   function ieUnitPlace(sid, topics, lessons) {
     if (sid.startsWith('g-')) { const t = grammarTopicFor(sid.slice(2)); return t && { label: 'Ngữ pháp: ' + t.title, href: '#/ngu-phap/' + encodeURIComponent(t.id) }; }
+    if (sid.startsWith('bh-')) { const x = (lessons.skill || []).find(y => y.id === sid.slice(3)); return x && { label: 'Bài học: ' + x.title, href: slHref(x) }; }
+    if (sid.startsWith('p-')) return { label: 'Luyện phát âm từng câu', href: '#/ielts/phat-am' };
     if (sid === 'v-pv') return { label: 'Phrasal verb (tầng 5)', href: '#/tu-vung?tab=moi' };
     if (sid.startsWith('v-')) { const t = topics.find(x => x.id === sid.slice(2)); return t && { label: 'Chủ đề: ' + t.vi, href: '#/ielts/tu-vung/' + encodeURIComponent(t.id) }; }
     if (/^[lr]-/.test(sid)) { const x = lessons.strategies.find(y => y.id === sid); return x && { label: x.title, href: '#/ielts/chien-thuat/' + encodeURIComponent(sid) }; }
@@ -6842,9 +6847,9 @@
         return `<details class="card ie-book-box" id="shUnits"${open ? ' open' : ''}><summary class="card-pad"><b>Các unit</b> <span class="small muted">· đã làm ${st.done}/${st.total}${st.next ? ' · kế tiếp: Unit ' + st.next : ''}</span></summary><div class="ie-unit-list">${bk.units.map(row).join('')}</div></details>`;
       };
       if (bk) {
-        const [td, strategies, ws] = await Promise.all([ieltsTopicsData(), ieltsStrategies(), ieltsLessons()]);
+        const [td, strategies, ws, sk] = await Promise.all([ieltsTopicsData(), ieltsStrategies(), ieltsLessons(), skillLessonIndex().catch(() => null)]);
         if (location.hash !== myHash) return;
-        const curPlaces = cur ? cur.sids.map(x => ieUnitPlace(x, td.topics || [], { strategies, ws })).filter(Boolean) : [];
+        const curPlaces = cur ? cur.sids.map(x => ieUnitPlace(x, td.topics || [], { strategies, ws, skill: sk ? sk.lessons : [] })).filter(Boolean) : [];
         unitHtml = `${cur ? `<div class="card card-pad"><b>Unit ${cur.n}: ${esc(cur.title)}</b>
             ${curPlaces.length ? `<p class="small" style="margin:6px 0 10px"><span class="muted">Học cùng:</span> ${curPlaces.map(x => `<a class="ie-link" href="${esc(x.href)}">${esc(x.label)}</a>`).join(' · ')}</p>` : ''}
             ${ieUnitActsHtml(C.ieltsUnitId(bk.key, cur.n), cur.album)}</div>` : ''}
@@ -14198,7 +14203,12 @@
     if (!lesson) { view.innerHTML = page(`${head('Không mở được bài này', 'Mã bài không tồn tại hoặc chưa tải được dữ liệu.', 'Bài học')}<a class="btn" href="#/ielts/bai-hoc">${I('chevron-left')}Về danh sách bài học</a>`); return; }
     const group = SL_GROUPS.find(g => g[0] === lesson.skill) || ['', ''], back = '#/ielts/bai-hoc?ky-nang=' + lesson.skill;
     const metaHtml = () => { const e = ieltsState().baiHoc[lesson.id]; return e ? `<span class="badge boxb b${e.box}">Hộp ${e.box}</span><span class="small muted">Lần trước ${e.ok}/${e.total} câu đúng, ôn lại ${viDate(e.due)}</span>` : '<span class="small muted">Bài mới, chưa làm lần nào</span>'; };
-    view.innerHTML = page(`<div class="game-head"><a class="btn ghost sm" href="${back}">${I('chevron-left')}Bài học ${esc(group[1])}</a><span class="spacer"></span><div class="row" id="slMeta">${metaHtml()}</div></div><div id="slBody"></div>${lesson.go ? `<div class="row" style="margin-top:16px"><a class="btn" href="${esc(lesson.go.href)}">${I('play')}${esc(lesson.go.label)}</a></div>` : ''}`, 'narrow');
+    view.innerHTML = page(`<div class="game-head"><a class="btn ghost sm" href="${back}">${I('chevron-left')}Bài học ${esc(group[1])}</a><span class="spacer"></span><div class="row" id="slMeta">${metaHtml()}</div></div><div id="slBody"></div>${lesson.go ? `<div class="row" style="margin-top:16px"><a class="btn" href="${esc(lesson.go.href)}">${I('play')}${esc(lesson.go.label)}</a></div>` : ''}<details class="gl-more" id="slBooks" hidden><summary>${I('book-open')}<span><b>Đọc thêm trong sách</b><small>Unit cùng nội dung, có bài tập giấy và đáp án</small></span>${I('chevron-right')}</summary><div></div></details>`, 'narrow');
+    ieltsScan().then(scan => {
+      const box = $('#slBooks');
+      const h = !dead && box && scan ? ieGuideHtml(scan.books || [], 'bh-' + lesson.id, scan.bookUnits) : '';
+      if (h) { box.lastElementChild.innerHTML = h; box.hidden = false; ieGuideBind(); }
+    }).catch(() => {});
     lessonMount($('#slBody'), lesson, {
       back: { href: back, label: 'Về danh sách' },
       next: () => { const map = ieltsState().baiHoc, same = ix.lessons.filter(l => l.skill === lesson.skill), i = same.findIndex(l => l.id === lesson.id), n = same.slice(i + 1).concat(same.slice(0, i)).find(l => !map[l.id]); return n ? { href: slHref(n), label: 'Bài tiếp theo: ' + n.title } : null; },
@@ -14215,7 +14225,7 @@
       },
       onDone: () => { const m = $('#slMeta'); if (m) m.innerHTML = metaHtml(); },
     });
-    view.onclick = e => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
+    view.onclick = e => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); else iePdfToggleClick(e); };
   }
 
   function viewGrammarTopic(id) {

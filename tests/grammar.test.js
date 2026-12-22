@@ -48,14 +48,14 @@ t('classifyGroup: đúng nhóm cho các chủ điểm dễ nhầm', () => {
   assert.strictEqual(G.classifyGroup('Động từ đổi nghĩa: Remember & Forget'), 'To V / V-ing');
 });
 
-t('buildFromCsv: tạo đủ 121 chủ điểm sheet + 12 bổ sung, id duy nhất, nhóm hợp lệ', () => {
+t('buildFromCsv: tạo đủ 121 chủ điểm sheet + 27 bổ sung, id duy nhất, nhóm hợp lệ', () => {
   const csvPath = path.join(__dirname, '..', 'data', 'user', 'import', 'grammar.csv');
   const csv = fs.readFileSync(csvPath, 'utf8');
   const res = G.buildFromCsv(csv, true);
   const sheet = res.topics.filter(x => x.source === 'sheet');
   const extra = res.topics.filter(x => x.source === 'bo-sung');
   assert.strictEqual(sheet.length, 121);
-  assert.strictEqual(extra.length, 12);
+  assert.strictEqual(extra.length, 27);
   const ids = new Set(res.topics.map(x => x.id));
   assert.strictEqual(ids.size, res.topics.length);
   const groupSet = new Set(res.groups);

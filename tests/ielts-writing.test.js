@@ -30,7 +30,7 @@ const sentResult = () => ({
 
 t('ieltsErrCat: đổi nhãn tự do của bài chấm cũ về nhóm sổ lỗi', () => {
   assert.strictEqual(C.ieltsErrCat('Articles'), 'article');
-  assert.strictEqual(C.ieltsErrCat('subject-verb agreement'), 'verb_form');
+  assert.strictEqual(C.ieltsErrCat('subject-verb agreement'), 'agreement');
   assert.strictEqual(C.ieltsErrCat('adverb vs adjective'), 'word_form');   // "adverb" chứa "verb" nhưng là dạng từ
   assert.strictEqual(C.ieltsErrCat('comma splice'), 'comma_splice');
   assert.strictEqual(C.ieltsErrCat('run-on sentence'), 'comma_splice');
@@ -176,7 +176,7 @@ t('Chấm Writing theo tầng: Phải sửa tối đa 5, xếp theo mức nặng
     { quote: 'Overall', fix: 'Overall,', type: 'cohesion' },
   ] };
   const mfOld = C.ieltsMustFix(old, answer, []);
-  assert.deepStrictEqual(mfOld.map(m => [m.quote, m.cat, m.sentence]), [['Cars is', 'verb_form', 'Cars is useful, they save time.'], ['goverment', 'spelling', 'The goverment should act.']]);
+  assert.deepStrictEqual(mfOld.map(m => [m.quote, m.cat, m.sentence]), [['Cars is', 'agreement', 'Cars is useful, they save time.'], ['goverment', 'spelling', 'The goverment should act.']]);
   assert.deepStrictEqual(C.ieltsMustFix(null, '', []), []);
 });
 
@@ -306,9 +306,9 @@ t('Prompt chấm câu viết lại và phần Phải sửa trong chấm bài Wri
   assert.deepStrictEqual(plain.must_fix, []);
 });
 
-t('Bài học sổ lỗi: 6 nhóm chính, mỗi nhóm 5 câu luyện, cách sửa khác câu sai', () => {
+t('Bài học sổ lỗi: 10 nhóm, mỗi nhóm 5 câu luyện, cách sửa khác câu sai', () => {
   const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/ielts/error-lessons.json'), 'utf8'));
-  assert.deepStrictEqual(doc.lessons.map(l => l.id), ['article', 'plural', 'verb_form', 'word_form', 'comma_splice', 'preposition']);
+  assert.deepStrictEqual(doc.lessons.map(l => l.id), ['article', 'plural', 'verb_form', 'word_form', 'comma_splice', 'preposition', 'agreement', 'collocation', 'spelling', 'punctuation']);
   doc.lessons.forEach(l => {
     assert.ok(C.IELTS_ERR_CATS[l.id], l.id);
     assert.strictEqual(l.practice.length, 5, l.id);

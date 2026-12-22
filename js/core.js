@@ -2245,11 +2245,12 @@
     return list.find(q => q.date >= k) || list[list.length - 1] || null;
   }
   // ---------- Đợt 2: sổ lỗi chung Writing và Speaking ----------
-  // 6 nhóm đầu có bài học ngắn và 5 câu luyện trong data/ielts/error-lessons.json.
+  // Nhóm nào có bài học ngắn và 5 câu luyện thì nằm trong data/ielts/error-lessons.json.
   const IELTS_ERR_CATS = {
     article: 'Mạo từ',
     plural: 'Số nhiều',
     verb_form: 'Chia động từ',
+    agreement: 'Hòa hợp chủ vị',
     word_form: 'Dạng từ',
     comma_splice: 'Nối câu bằng dấu phẩy',
     preposition: 'Giới từ',
@@ -2270,7 +2271,8 @@
     if (/article|determiner/.test(s)) return 'article';
     if (/plural|countable|singular/.test(s)) return 'plural';
     if (/word form|part of speech|derivation|adjective|adverb|noun form/.test(s)) return 'word_form';
-    if (/subject.?verb|agreement|tense|verb|gerund|infinitive|modal|passive|auxiliar/.test(s)) return 'verb_form';
+    if (/subject.?verb|agreement|concord/.test(s)) return 'agreement';
+    if (/tense|verb|gerund|infinitive|modal|passive|auxiliar/.test(s)) return 'verb_form';
     if (/preposition/.test(s)) return 'preposition';
     if (/collocation/.test(s)) return 'collocation';
     if (/spelling/.test(s)) return 'spelling';
@@ -3841,7 +3843,7 @@
   // chính tả, dạng từ; Grammatical Range and Accuracy gồm cấu trúc câu, ngữ pháp, dấu câu.
   const IELTS_ERR_CRIT = {
     word_form: 'lr', collocation: 'lr', word_choice: 'lr', spelling: 'lr',
-    article: 'gra', plural: 'gra', verb_form: 'gra', comma_splice: 'gra', preposition: 'gra', sentence_structure: 'gra', punctuation: 'gra',
+    article: 'gra', plural: 'gra', verb_form: 'gra', agreement: 'gra', comma_splice: 'gra', preposition: 'gra', sentence_structure: 'gra', punctuation: 'gra',
   };
   // Luật chọn điểm yếu (chốt 18/12): tối đa 3 mục, nhiều nhất 2 mục một kỹ năng. Dạng câu L/R chỉ xét khi có từ 4 câu
   // trở lên trong đề thi thử cộng các bài luyện 4 tuần trước.
@@ -3861,7 +3863,7 @@
     const out = [];
     const push = (label, href) => { if (!out.some(x => x.href === href)) out.push({ label, href }); };
     const lesson = (skill, id) => { if (has(L.lessons, id)) push('Bài học: ' + (lessonTitle(id) || id), '#/ielts/' + skill + '/bai-hoc/' + encodeURIComponent(id)); };
-    const errLesson = cat => { if (has(L.errLessons, cat) && ['article', 'plural', 'verb_form', 'word_form', 'comma_splice', 'preposition'].includes(cat)) push('Sổ lỗi: ' + IELTS_ERR_CATS[cat] + ' (bài học + 5 câu luyện)', '#/ielts/so-loi/' + cat); };
+    const errLesson = cat => { if (has(L.errLessons, cat) && ['article', 'plural', 'verb_form', 'agreement', 'word_form', 'comma_splice', 'preposition', 'collocation', 'spelling', 'punctuation'].includes(cat)) push('Sổ lỗi: ' + IELTS_ERR_CATS[cat] + ' (bài học + 5 câu luyện)', '#/ielts/so-loi/' + cat); };
     if (w.kind === 'type') {
       const sid = (w.skill === 'reading' ? 'r-' : 'l-') + w.key;
       if (has(L.strategies, sid)) push('Chiến thuật: ' + ieltsTypeLabel(w.skill, w.key), '#/ielts/chien-thuat/' + encodeURIComponent(sid));
@@ -5315,7 +5317,7 @@
     { id: 'collocation', label: 'Kết hợp từ', skills: ['writing', 'speaking'], tip: 'Từ đúng nghĩa nhưng người bản ngữ không ghép như vậy.' },
   ];
   const IELTS_FIX_IDS = IELTS_FIX.map(x => x.id);
-  const IELTS_FIX_OF_CAT = { plural: 'plural', word_form: 'wordform', spelling: 'spelling', article: 'article', verb_form: 'verb_form', comma_splice: 'comma_splice', preposition: 'preposition', collocation: 'collocation' };
+  const IELTS_FIX_OF_CAT = { plural: 'plural', word_form: 'wordform', spelling: 'spelling', article: 'article', verb_form: 'verb_form', agreement: 'verb_form', comma_splice: 'comma_splice', preposition: 'preposition', collocation: 'collocation' };
   const IELTS_FIX_ROUND = 5, IELTS_FIX_PASS = 0.8, IELTS_FIX_WAIT = 3;   // mỗi vòng 5 câu mới, đúng từ 4; 3 ngày sau kiểm lại
   function ieltsFixDef(id) { return IELTS_FIX.find(x => x.id === id) || null; }
 
