@@ -51,18 +51,18 @@ window.TramCauSai = K => {
 
   // ---------- Đoạn nghe ----------
   const mocKey = a => a.path + '|' + (a.from || 0) + '-' + (a.to || 0);
+  // Một file một bản ghi, mọi nơi cùng sửa vào đó (thay bằng bản mới thì chỗ khác giữ bản cũ và đứng yên)
+  function mocOf(a) { const k = mocKey(a); if (!MOC.has(k)) MOC.set(k, { state: '', segs: [], upTo: 0, error: '', timer: 0, busy: false }); return MOC.get(k); }
+  const mocTake = (x, r) => { x.state = r.state; x.segs = r.segs || []; x.upTo = r.upTo || 0; x.error = r.error || ''; };
+  const paintMoc = k => { const els = all().filter(el => el.csM && el.csM.audio && mocKey(el.csM.audio) === k && el.csOpen), bars = Array.from(document.querySelectorAll('nghe-nhom')).filter(el => el.nnM && mocKey(el.nnM.audio) === k); els.forEach(paintNghe); bars.forEach(paintNhom); return { els, bars }; };
   function askMoc(a, nen) {
-    const k = mocKey(a);
-    let x = MOC.get(k);
-    if (!x) MOC.set(k, x = { state: '', segs: [], upTo: 0, error: '', timer: 0, busy: false });
+    const k = mocKey(a), x = mocOf(a);
     if (x.busy || x.state === 'xong' || x.state === 'loi') return x;
     clearTimeout(x.timer);
     x.busy = true;
-    K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)).then(r => { x.state = r.state; x.segs = r.segs || []; x.upTo = r.upTo || 0; x.error = r.error || ''; }, e => { x.state = 'loi'; x.error = say(e); }).then(() => {
+    K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)).then(r => mocTake(x, r), e => { x.state = 'loi'; x.error = say(e); }).then(() => {
       x.busy = false;
-      const els = all().filter(el => el.csM && el.csM.audio && mocKey(el.csM.audio) === k && el.csOpen), bars = Array.from(document.querySelectorAll('nghe-nhom')).filter(el => el.nnM && mocKey(el.nnM.audio) === k);
-      els.forEach(paintNghe);
-      bars.forEach(paintNhom);
+      const { els, bars } = paintMoc(k);
       // Còn chạy thì hỏi lại, chỉ khi trang còn chỗ đang chờ mốc giờ
       if (x.state !== 'xong' && x.state !== 'loi' && (bars.length || els.some(el => itemOf(el.csM) && !clipOf(el.csM)))) x.timer = setTimeout(() => askMoc(a), 2500);
     });
@@ -70,11 +70,10 @@ window.TramCauSai = K => {
   }
   async function waitMoc(a, nen, tick) {
     for (;;) {
-      const r = await K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a));
+      const r = await K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)), x = mocOf(a);
+      if (x.state !== 'xong') { mocTake(x, r); paintMoc(mocKey(a)); }
       if (r.state === 'xong') return;
       if (r.state === 'loi') throw new Error('đề này không in lời thoại, máy cũng chưa nghe được băng (' + (r.error || '') + ')');
-      const k = mocKey(a), x = MOC.get(k) || {};
-      if (x.state !== 'xong') MOC.set(k, Object.assign({ timer: 0, busy: false, error: '' }, x, { state: r.state, segs: r.segs || [], upTo: r.upTo || 0 }));
       tick();
       await new Promise(z => setTimeout(z, 3000));
     }
