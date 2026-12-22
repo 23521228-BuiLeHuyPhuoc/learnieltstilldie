@@ -1,4 +1,6 @@
-# Chia việc 22/12/2026: 4 phiên Claude làm song song
+# Chia việc 22/12/2026: 5 phiên Claude làm song song
+
+**Trạng thái:** xong, đã gộp vào `tram-hoc-mvp`. Kết quả, số liệu và phần chưa thử ghi ở mục "Học hết kho trước 30/09/2027" trong `docs/BAN-GIAO-tram-hoc.md`. File này chỉ để tra lại cách chia việc.
 
 Người dùng đã duyệt làm hết và cho toàn quyền trong phạm vi hợp lý. Trả lời họ bằng tiếng Việt, giọng "tui/bạn". Phiên điều phối là "Phân công ai-thucchien IELTS learning platform" (gói `ke-hoach`), phiên này gộp nhánh và kiểm thử cuối.
 
@@ -8,6 +10,9 @@ Người dùng đã duyệt làm hết và cho toàn quyền trong phạm vi h�
 | `kho-de` | Phân công công việc cho hai Claude | `viec/kho-de`, `kho-de` | 8822 |
 | `bai-hoc` | Trích xuất nội dung từ PDF | `viec/bai-hoc`, `bai-hoc` | 8823 |
 | `ke-hoach` | Phiên điều phối | `viec/ke-hoach`, `ke-hoach` | 8824 |
+| `phu` (thêm lúc 11 giờ) | New session | `viec/phu`, `phu` | 8825 |
+
+Gói `phu` thử web như người dùng thật, độc lập với bốn gói kia, rồi vá lỗi tìm được; ngoài ra làm gọn các trang khu Sự nghiệp (`css/su-nghiep.css`).
 
 ## Số đo sáng 22/12 trên dữ liệu thật
 

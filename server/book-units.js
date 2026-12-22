@@ -187,6 +187,11 @@ const BOOKS = [
       70: ['w2-opinion'], 71: ['w1-table'], 78: ['s-p3'], 79: ['w2-tong-quan'], 80: ['w2-tong-quan'], 81: ['w2-tong-quan'], 89: ['v-globalisation'], 95: ['v-pv'],
       97: ['w2-tong-quan'], 100: ['v-media'],
       34: ['v-work'], 69: ['w2-problem'], 82: ['bh-s-noi-vong'], 83: ['bh-s-noi-vong'], 86: ['bh-tv-ho-tu'], 87: ['bh-tv-ho-tu'], 88: ['bh-tv-ho-tu'], 90: ['bh-tv-de-nham'], 92: ['bh-tv-tinh-tu-danh-tu'], 96: ['bh-w-van-phong'],
+      // 22/12: 22 bài từ vựng tự soạn, ghép theo nội dung unit
+      13: ['bh-tv-cam-xuc'], 14: ['bh-tv-cam-xuc'], 19: ['bh-tv-tinh-cach'], 38: ['bh-tv-dong-tu-dan-loi'], 59: ['bh-tv-ta-noi-chon'], 60: ['bh-tv-ky-uc-thoi-gian'], 61: ['bh-tv-ta-noi-chon'],
+      62: ['bh-tv-phep-lich-su'], 63: ['bh-tv-giong-noi'], 64: ['bh-tv-dac-loang-mau'], 65: ['bh-tv-ta-noi-chon', 'bh-tv-dac-loang-mau'], 66: ['bh-tv-ta-noi-chon'], 72: ['bh-tv-cho-phep-phan-nan'], 73: ['bh-tv-cho-phep-phan-nan'],
+      74: ['bh-tv-cho-phep-phan-nan'], 75: ['bh-tv-cho-phep-phan-nan'], 76: ['bh-tv-cho-phep-phan-nan'], 77: ['bh-tv-ky-uc-thoi-gian'], 84: ['bh-tv-dong-tu-dan-loi'], 85: ['bh-tv-anh-my'], 91: ['bh-tv-nhieu-nghia'],
+      93: ['bh-tv-nhieu-nghia'], 98: ['bh-tv-anh-my'], 99: ['bh-tv-anh-my'], 101: ['bh-tv-tu-hanh-chinh'],
     },
   },
   {
@@ -208,6 +213,9 @@ const BOOKS = [
       37: ['v-health'], 38: ['v-crime'], 39: ['v-government'], 40: ['v-family'], 41: ['v-family'], 42: ['v-media'], 45: ['s-p2'], 50: ['w1-table'], 51: ['w1-line'],
       53: ['w2-problem'], 55: ['w1-tong-quan'], 57: ['s-p1'], 58: ['w2-tong-quan', 's-p3'],
       1: ['bh-tv-tinh-tu-danh-tu'], 2: ['bh-tv-tinh-tu-danh-tu'], 3: ['bh-tv-dong-tu-danh-tu'], 5: ['bh-w-van-phong'], 7: ['g-bo-sung-tinh-tu-phan-cap'], 8: ['bh-tv-dong-tu-danh-tu'], 13: ['w2-opinion'], 16: ['v-work'], 48: ['w2-problem'], 49: ['w2-problem'], 54: ['bh-w-so-sanh-so-lieu'], 56: ['bh-tv-dong-tu-danh-tu'],
+      // 22/12: 22 bài từ vựng tự soạn, ghép theo nội dung unit
+      4: ['bh-tv-nhieu-nghia'], 6: ['bh-tv-nhieu-nghia'], 9: ['bh-tv-dong-tu-dan-loi'], 19: ['bh-tv-tinh-cach'], 20: ['bh-tv-dong-tu-dan-loi'], 28: ['bh-tv-ke-hoach'], 43: ['bh-tv-tinh-cach'],
+      44: ['bh-tv-tinh-cach'], 46: ['bh-tv-ky-uc-thoi-gian'], 47: ['bh-tv-giong-noi'], 52: ['bh-tv-ke-hoach'], 59: ['bh-tv-cam-xuc'], 60: ['bh-tv-cam-xuc'],
     },
   },
   {
@@ -243,6 +251,12 @@ const BOOKS = [
       39: ['v-family'], 43: ['v-health'], 47: ['v-environment'], 48: ['v-environment'], 49: ['v-city'], 50: ['v-transport'], 51: ['v-media'], 53: ['v-crime'],
       54: ['v-technology'], 55: ['v-food'],
       2: ['g-bo-sung-trat-tu-phrasal-verb'], 6: ['bh-w-van-phong'], 17: ['bh-w-nguyen-nhan'], 22: ['w2-opinion'], 23: ['w2-opinion'], 28: ['w2-problem'],
+      // 22/12: 22 bài từ vựng tự soạn, ghép theo nội dung unit
+      1: ['bh-tv-danh-tu-phrasal'], 3: ['bh-tv-danh-tu-phrasal'], 4: ['bh-tv-danh-tu-phrasal'], 5: ['bh-tv-danh-tu-phrasal'], 7: ['bh-tv-tieu-tu'], 9: ['bh-tv-tieu-tu'], 10: ['bh-tv-tieu-tu'],
+      11: ['bh-tv-tieu-tu'], 12: ['bh-tv-tieu-tu'], 13: ['bh-tv-tieu-tu'], 14: ['bh-tv-tieu-tu'], 15: ['bh-tv-tieu-tu'], 16: ['bh-tv-ky-uc-thoi-gian'], 18: ['bh-tv-ky-uc-thoi-gian'],
+      19: ['bh-tv-thanh-cong'], 20: ['bh-tv-doi-thuong'], 21: ['bh-tv-giong-noi'], 24: ['bh-tv-nay-ra-y'], 25: ['bh-tv-ke-hoach'], 27: ['bh-tv-thanh-cong'], 29: ['bh-tv-ke-hoach'],
+      30: ['bh-tv-cau-ngan'], 37: ['bh-tv-doi-thuong'], 40: ['bh-tv-tinh-cach'], 41: ['bh-tv-cam-xuc'], 42: ['bh-tv-tinh-cach'], 44: ['bh-tv-doi-thuong'], 45: ['bh-tv-dong-tu-dan-loi'],
+      46: ['bh-tv-cau-ngan'], 52: ['bh-tv-doi-thuong'], 56: ['bh-tv-come-get-go-take'], 57: ['bh-tv-come-get-go-take'], 58: ['bh-tv-come-get-go-take'], 59: ['bh-tv-come-get-go-take'], 60: ['bh-tv-come-get-go-take'],
     },
   },
   {

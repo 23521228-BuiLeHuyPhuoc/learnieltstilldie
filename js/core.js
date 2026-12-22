@@ -1110,9 +1110,10 @@
     const m = n.match(/^(?:[a-z]+ielts_l\d+_|track[-_ ]?)(\d+)$/i);
     return m ? 'Track ' + m[1].padStart(2, '0') : n;
   }
+  const TRACK_ORDER = new Intl.Collator('en', { numeric: true });
   function ieltsManifestTests(books) {
     const list = Array.isArray(books) ? books : [];
-    const pdfs = new Set(), auds = new Set();
+    const pdfs = new Set(), auds = new Set(), dirAuds = {};
     list.forEach(b => { (b.pdfs || []).forEach(f => pdfs.add(f.rel)); (b.audios || []).forEach(f => auds.add(f.rel)); });
     const pg = v => { const n = Math.round(Number(v) || 0); return n >= 1 && n <= 999 ? n : 0; };
     const tests = [], ws = [], guide = [], guideAudio = [], errors = [];
@@ -1208,8 +1209,10 @@
         // 19/12: "audioDir": thư mục (hoặc mảng thư mục) audio riêng của sách này, lấy file nằm ngay trong thư mục đó
         const dirs = [].concat(t.audioDir || []).map(d => String(d || '').replace(/\/+$/, '')).filter(Boolean);
         if (dirs.length) {
-          const own = Array.from(auds).filter(a => dirs.some(d => a.startsWith(d + '/') && !a.slice(d.length + 1).includes('/')))
-            .sort((x, y) => ieltsTrackLabel(x).localeCompare(ieltsTrackLabel(y), 'en', { numeric: true }) || x.localeCompare(y));
+          // Vài chục bài dùng chung một thư mục nghe: xếp một lần rồi dùng lại
+          const dk = dirs.join('|');
+          const own = (dirAuds[dk] = dirAuds[dk] || Array.from(auds).filter(a => dirs.some(d => a.startsWith(d + '/') && !a.slice(d.length + 1).includes('/')))
+            .map(a => [ieltsTrackLabel(a), a]).sort((x, y) => TRACK_ORDER.compare(x[0], y[0]) || x[1].localeCompare(y[1])).map(x => x[1])).slice();
           if (own.length) g.audio = own;
           // "track": số track in ở đầu unit ("A26", "Track 07"): web chọn sẵn track đó, người học nghe tiếp theo số in cạnh từng bài tập
           const want = String((t && t.track) || '').trim().toLowerCase().replace(/^track\s*0*/, '');
