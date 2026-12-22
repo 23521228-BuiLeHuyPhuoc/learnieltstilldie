@@ -1349,13 +1349,14 @@
     const items = o.items || [];
     const max = o.max || 10;
     const boxes = o.extra || (o.boxes ? boxStripHtml(o.boxes) : '');
-    const rows = items.slice(0, max).map(x => {
+    const list = (o.key ? items : items.slice(0, max)).map(x => {
       const rs = REVIEW_REASON[x.reason] || ['soft', x.reason];
       return `<a class="list-row" href="${x.href}"><div class="title"><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</div><span class="badge ${rs[0]}">${rs[1]}</span>${x.srs ? `<span class="badge soft" title="Hộp càng cao càng nhớ chắc: hộp 1 ôn sau 1 ngày, hộp 5 sau 30 ngày">Hộp ${x.srs.box}/5</span>` : ''}<span class="chev">${I('chevron-right')}</span></a>`;
-    }).join('');
+    });
+    const rows = o.key ? snMore(o.key, list, 'mục cần ôn', 3) : list.join('');
     return `<div class="section-title">${I('rotate-ccw')}Ôn tập${items.length ? ' (' + items.length + ')' : ''}</div>
       <p class="small muted">${o.desc}</p>${boxes}
-      <div class="card">${rows || `<div class="empty small">${esc(o.empty)}</div>`}${items.length > max ? `<div class="empty small">… và ${items.length - max} mục nữa</div>` : ''}</div>`;
+      <div class="card">${rows || `<div class="empty small">${esc(o.empty)}</div>`}${!o.key && items.length > max ? `<div class="empty small">… và ${items.length - max} mục nữa</div>` : ''}</div>`;
   }
   // 22/12: bỏ nhãn nhóm nhỏ dưới tiêu đề ("IELTS", "Khác"…) vì thanh bên đã cho biết đang ở đâu; chỉ giữ khi nó là đường dẫn quay lại
   const head = (title, desc, eyebrow) => `<div class="page-head"><h1>${title}</h1>${eyebrow && /<a\s/.test(eyebrow) ? `<div class="eyebrow">${eyebrow}</div>` : ''}${desc ? `<p>${desc}</p>` : ''}</div>`;
@@ -9387,6 +9388,30 @@
       box.addEventListener('toggle', () => { if (box.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); });
     });
   }
+  // 22/12: trang dài ở khu Sự nghiệp. snFold là một khối bấm mới mở, snMore giấu phần đuôi của danh sách dài. Khối người học tự mở
+  // hay đóng được nhớ (SN_OPEN) để trang vẽ lại không bật tắt lung tung.
+  const SN_OPEN = new Map();
+  const snAttr = (key, open) => ` data-snk="${esc(key)}"${(SN_OPEN.has(key) ? SN_OPEN.get(key) : !!open) ? ' open' : ''}`;
+  function snFold(key, title, side, body, open) {
+    return `<details class="pg-fold sn-fold"${snAttr(key, open)}><summary><h2>${title}</h2>${side ? `<span class="sn-side small muted">${side}</span>` : ''}${I('chevron-down')}</summary>${body}</details>`;
+  }
+  function snMore(key, rows, what, n) {
+    const m = n || 15;
+    if (rows.length <= m + 2) return rows.join('');
+    return rows.slice(0, m).join('') + `<details class="sn-more"${snAttr(key)}><summary><span class="sn-more-a">Xem thêm ${rows.length - m} ${esc(what)}</span><span class="sn-more-b">Thu gọn</span>${I('chevron-down')}</summary>${rows.slice(m).join('')}</details>`;
+  }
+  // Mỗi trang một nút chính: giữ nút đầu trang (hoặc nút ưu tiên), các nút khác thành nút thường
+  function snOnePrimary(first) {
+    const all = Array.from(view.querySelectorAll('.btn.primary'));
+    const keep = (first && view.querySelector(first)) || all[0];
+    all.forEach(b => { if (b !== keep) b.classList.remove('primary'); });
+  }
+  document.addEventListener('click', e => {
+    const sum = e.target.closest && e.target.closest('summary');
+    const box = sum && sum.parentElement;
+    if (box && box.dataset && box.dataset.snk) SN_OPEN.set(box.dataset.snk, !box.open);
+  }, true);
+
   // ================= TIẾN ĐỘ (#/tien-do, Đợt 1c) =================
   // Band từng kỹ năng so với bài đầu vào, mốc quý và đích; chuỗi ngày, cấp độ; 7 ngày gần nhất của hai kế hoạch.
   // ----- Đợt 5c: band theo thời gian (đường mốc quý), lệch mốc, báo cáo tuần -----
@@ -17320,13 +17345,12 @@
           const reviewBlock = `<div class="section-title">${I('rotate-ccw')}Ôn tập · ${esc(trackName(cfg.track))}<span class="spacer"></span><button type="button" class="btn sm primary" data-act="review" ${rl.length ? '' : 'disabled'}>${I('play')}Ôn tập ngay${rl.length ? ' (' + nOn + ' câu)' : ''}</button></div>
             <p class="small muted">Thẻ bạn trả lời sai hoặc còn thiếu (hộp 1, điểm ≤ 2/5, còn lỗi cũ) và thẻ đến hạn ôn nằm ở đây, kể cả thẻ vừa sai hôm nay. Ôn tập chỉ hỏi những thẻ này, AI hỏi lại đúng chỗ bạn còn thiếu; trả lời tốt thì thẻ lên hộp và rời danh sách.</p>
             <div class="iv-boxes">${boxes}<span class="small muted">· ${sch.moi} thẻ chưa học</span></div>
-            <div class="card">${rl.length ? rl.slice(0, 12).map(x => ivCardRowHtml(x.card, k, { showTrack: isMix, compact: true, reason: x.reason })).join('') + (rl.length > 12 ? `<div class="empty small">… và ${rl.length - 12} thẻ nữa</div>` : '') : '<div class="empty small">Chưa có thẻ cần ôn. Thẻ nào trả lời sai hoặc còn thiếu sẽ vào đây để hỏi lại.</div>'}</div>`;
+            <div class="card">${rl.length ? snMore('iv-on|' + cfg.track, rl.map(x => ivCardRowHtml(x.card, k, { showTrack: isMix, compact: true, reason: x.reason })), 'thẻ cần ôn', 5) : '<div class="empty small">Chưa có thẻ cần ôn. Thẻ nào trả lời sai hoặc còn thiếu sẽ vào đây để hỏi lại.</div>'}</div>`;
           const listBlock = isMix
             ? `<div class="section-title">${I('shuffle')}Trộn chủ đề<span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ của ${Object.keys(CARDS.tracks).length} chủ đề</span></div>
               <p class="small muted iv-sched">${I('calendar-days')}<span>Mỗi buổi lấy thẻ từ nhiều chủ đề khác nhau rồi xáo thứ tự (React Native, JS/TS, OOP C++, DSA, Kotlin, Android): thẻ đến hạn trước, luôn có thẻ mới, mỗi câu cố gắng một chủ đề khác. Lịch ôn: <b>${sch.denHan}</b> thẻ đến hạn · <b>${sch.moi}</b> thẻ chưa học · ${sch.homNay} thẻ đã ôn hôm nay.</span></p>`
-            : `<div class="section-title">${I('brain')}Thẻ kiến thức · ${esc(trackName(cfg.track))} <span class="spacer"></span><span class="small muted">${cardsOf.length} thẻ${staleN ? ' · ' + staleN + ' thẻ cần kiểm lại' : ''} · AI chỉ hỏi trong phạm vi thẻ</span></div>
-              <p class="small muted iv-sched">${I('calendar-days')}<span>Lịch ôn: <b>${sch.denHan}</b> thẻ đến hạn · <b>${sch.moi}</b> thẻ chưa học · ${sch.homNay} thẻ đã ôn hôm nay · ${sch.dangCho} thẻ chờ tới lượt. Buổi phỏng vấn thường hỏi thẻ đến hạn trước và luôn có thẻ mới. Trả lời tốt thì thẻ lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày; trả lời chưa tốt thì về hộp 1 và vào phần Ôn tập ở trên.</span></p>
-              <div class="card">${cardsOf.map(c => ivCardRowHtml(c, k)).join('')}</div>`;
+            : snFold('iv-the|' + cfg.track, `${I('brain')}Thẻ kiến thức · ${esc(trackName(cfg.track))}`, `${cardsOf.length} thẻ${staleN ? ' · ' + staleN + ' thẻ cần kiểm lại' : ''}`, `<p class="small muted iv-sched">${I('calendar-days')}<span>Lịch ôn: <b>${sch.denHan}</b> thẻ đến hạn · <b>${sch.moi}</b> thẻ chưa học · ${sch.homNay} thẻ đã ôn hôm nay · ${sch.dangCho} thẻ chờ tới lượt. Buổi phỏng vấn thường hỏi thẻ đến hạn trước và luôn có thẻ mới. Trả lời tốt thì thẻ lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày; trả lời chưa tốt thì về hộp 1 và vào phần Ôn tập ở trên.</span></p>
+              <div class="card">${snMore('iv-the-them|' + cfg.track, cardsOf.map(c => ivCardRowHtml(c, k)), 'thẻ')}</div>`);
           return reviewBlock + listBlock;
         })();
       const actIv = C.ivNormalizeActive(S.ivActive);
@@ -17348,7 +17372,8 @@
           <div class="row"><button class="btn primary" data-act="start">${I('play')}Bắt đầu phỏng vấn</button><span class="small muted">Mỗi lượt AI cần khoảng 10–15 giây để suy nghĩ.</span></div>
         </div>
         ${lower}
-        ${recentHtml ? `<div class="section-title">${I('history')}Buổi gần đây</div><div class="card">${recentHtml}</div>` : ''}`);
+        ${recentHtml ? snFold('iv-gan-day', I('history') + 'Buổi gần đây', past.length + (actIv ? 1 : 0) + ' buổi', `<div class="card">${recentHtml}</div>`, false) : ''}`);
+      snOnePrimary(actIv ? '[data-act="iv-resume"]' : '[data-act="start"]');
       if (isProj) renderProjectBox(cfg.projectId);
     }
 
@@ -18017,7 +18042,7 @@
         el.innerHTML = '<div class="empty">Không có bài nào khớp với bộ lọc hiện tại.</div>';
         return;
       }
-      el.innerHTML = filtered.map(p => {
+      const rows = filtered.map(p => {
         const e = (S.dsa && S.dsa[p.id]) || null;
         const st = C.dsaProblemStatus(e);
         const stIcon = st === 'solved'
@@ -18039,7 +18064,9 @@
           ${dsaDiffBadge(p.difficulty)}
           <span class="chev">${I('chevron-right')}</span>
         </a>`;
-      }).join('');
+      });
+      // Đang tìm hay lọc thì hiện hết kết quả
+      el.innerHTML = query.trim() || difficulty || status || tag ? rows.join('') : snMore('dsa-bai', rows, 'bài');
     }
 
     const priHtml = priList.length
@@ -18057,6 +18084,7 @@
 
     const dsaReview = C.dsaReviewList(problems, S.dsa, today());
     const dsaReviewHtml = reviewSectionHtml({
+      key: 'dsa-on',
       desc: 'Bài đã giải đến hạn ôn, bài giải chật vật (nhiều lần sai hoặc phải mở gợi ý) và bài nộp sai rồi bỏ dở. Ôn bài đã giải là làm một bài KHÁC cùng chủ đề (ưu tiên bài chưa làm), giải tốt thì bài gốc lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
       empty: 'Chưa có bài nào cần ôn. Bài nộp sai rồi bỏ dở hoặc giải chật vật sẽ vào đây.',
       boxes: C.srsBoxCounts(problems.map(p => C.dsaSrsOf(S.dsa && S.dsa[p.id]))),
@@ -18092,11 +18120,10 @@
           <div class="k">${I('layers')}Chủ đề đã chạm</div>
           <div class="v">${tagsTouched} <small>/ ${stats.byTag.length}</small></div>
           <div class="progress thin" style="margin-top:8px"><i style="width:${tagPct}%"></i></div>
-          <div class="s">Bấm thẻ chủ đề bên dưới để lọc nhanh</div>
+          <div class="s">Mở mục Theo chủ đề bên dưới để lọc nhanh</div>
         </div>
       </div>
-      <div class="section-title">${I('code-xml')}Thống kê theo chủ đề</div>
-      <div class="dsa-tag-grid" id="dsaTagChips"></div>
+      ${snFold('dsa-chu-de', I('layers') + 'Theo chủ đề', stats.byTag.length + ' chủ đề, bấm để lọc', '<div class="dsa-tag-grid" id="dsaTagChips"></div>', false)}
       ${priHtml}
       <div class="section-title">${I('list-checks')}Danh sách bài tập <span class="spacer"></span><span class="small muted" id="dsaFoundCount">${problems.length}/${problems.length} bài</span></div>
       <div class="card toolbar dsa-toolbar">
@@ -18123,6 +18150,7 @@
 
     renderTagChips();
     renderList();
+    snOnePrimary();
 
     view.oninput = e => {
       if (e.target.id === 'dsaSearch') { query = e.target.value; renderList(); }
@@ -23332,8 +23360,8 @@
               </a>`
             : '';
 
-          return `<div class="card ktl-ch-card">
-            <div class="ktl-ch-head">
+          return `<details class="card ktl-ch-card sn-ch"${snAttr('ktl-ch|' + ch.id, (ch.lessons || []).some(l => nextLesson && l.id === nextLesson.id))}>
+            <summary class="ktl-ch-head">
               <div style="flex:1;min-width:220px">
                 <div class="row" style="gap:8px;margin-bottom:4px">
                   <span class="badge ${chSt.doneLessons === chSt.totalLessons && chSt.totalLessons > 0 ? 'ok' : 'soft'}">${esc(chLabel)}</span>
@@ -23346,34 +23374,31 @@
                 <b>${chSt.pct}%</b>
                 <div class="progress thin" style="width:86px;margin-top:4px"><i style="width:${chSt.pct}%"></i></div>
               </div>
-            </div>
+              ${I('chevron-down')}
+            </summary>
             <div class="ktl-ch-lessons">${lessonsHtml}${projHtml}${trackRowHtml}</div>
-          </div>`;
+          </details>`;
         }).join('');
 
-        return `<section class="ktl-part">
-          <div class="section-title ktl-part-head">
-            <span>${esc(part.title)}</span>
-            <span class="spacer"></span>
-            <span class="small muted">${esc(part.where || '')}</span>
-          </div>
-          ${part.id === 'android' ? '<div id="ktlAndroidLabHost" style="margin-bottom:14px"></div>' : ''}
-          <div class="ktl-ch-list">${chapsHtml}</div>
-        </section>`;
+        const here = partChaps.some(ch => (ch.lessons || []).some(l => nextLesson && l.id === nextLesson.id));
+        return snFold('ktl-phan|' + part.id, esc(part.title), partChaps.length + ' chương' + (part.where ? ' · ' + esc(part.where) : ''), `${part.id === 'android' ? '<div id="ktlAndroidLabHost" style="margin-bottom:14px"></div>' : ''}<div class="ktl-ch-list">${chapsHtml}</div>`, here);
       }).join('');
 
       if (androidLabWidget) { androidLabWidget.destroy(); androidLabWidget = null; }
 
+      // Thẻ hôm nay đã dẫn tới đúng bài kế tiếp thì không lặp lại khối Học tiếp
+      const hereHtml = renderTodayHereCard('kotlin');
       view.innerHTML = page(`
         ${head('Xưởng Kotlin', 'Học Kotlin từng bước từ nền tảng TypeScript/JavaScript của bạn — chạy code thật, chấm bằng test thật, xong chương có project thật.', 'Đi làm / Phỏng vấn')}
         <div id="ktlStatusWrap">${renderKotlinStatusBanner(kotlinStatus, statusChecking)}</div>
-        ${renderTodayHereCard('kotlin')}
+        ${hereHtml}
         ${(() => {
           const lessonsById = {};
           cur.chapters.forEach(ch => (ch.lessons || []).forEach(l => { lessonsById[l.id] = { title: l.title, chapterId: ch.id }; }));
           const rl = C.kotlinReviewList(ensureKotlinLab(), lessonsById, today());
           const labNow = ensureKotlinLab();
           return reviewSectionHtml({
+            key: 'ktl-on',
             desc: 'Bài tập đến hạn ôn, bài làm chật vật (nhiều lần chấm, mở gợi ý hoặc xem lời giải) và bài học có câu hỏi nhanh làm sai. Ôn là làm một bài KHÁC cùng kiến thức: bài cùng bài học mà bạn chưa làm, hoặc bài mới AI soạn (đã chạy thử lời giải). Làm tốt thì bài gốc lên hộp, giãn ra 1 → 3 → 7 → 14 → 30 ngày.',
             empty: 'Chưa có bài nào cần ôn. Bài làm chật vật hoặc câu hỏi nhanh làm sai sẽ vào đây.',
             boxes: C.srsBoxCounts(Object.values(labNow.exercises).map(e => C.kotlinSrsOf(e))),
@@ -23385,7 +23410,7 @@
             })),
           });
         })()}
-        ${heroHtml}
+        ${nextLesson && hereHtml.includes('#/kotlin/bai/' + encodeURIComponent(nextLesson.id)) ? '' : heroHtml}
         <div class="grid cols-4 ktl-stats">
           <div class="card stat-mini">
             <div class="k">${I('book-open')}Bài đã xong</div>
@@ -23418,6 +23443,7 @@
           <a class="btn sm ghost" href="#/phong-van?track=android">${I('message-square')}Phỏng vấn thẻ Android</a>
         </div>`);
 
+      snOnePrimary();
       const labHost = $('#ktlAndroidLabHost');
       if (labHost) {
         androidLabWidget = mountAndroidLabStatusCard(labHost, {
@@ -25028,8 +25054,8 @@
               </a>`
             : '';
 
-          return `<div class="card ktl-ch-card">
-            <div class="ktl-ch-head">
+          return `<details class="card ktl-ch-card sn-ch"${snAttr('ca-ch|' + ch.id, (ch.lessons || []).some(l => nextLesson && l.id === nextLesson.id))}>
+            <summary class="ktl-ch-head">
               <div style="flex:1;min-width:220px">
                 <div class="row" style="gap:8px;margin-bottom:4px">
                   <span class="badge ${chSt.doneLessons === chSt.totalLessons && chSt.totalLessons > 0 ? 'ok' : 'soft'}">${esc(chLabel)}</span>
@@ -25042,19 +25068,14 @@
                 <b>${chSt.pct}%</b>
                 <div class="progress thin" style="width:86px;margin-top:4px"><i style="width:${chSt.pct}%"></i></div>
               </div>
-            </div>
+              ${I('chevron-down')}
+            </summary>
             <div class="ktl-ch-lessons">${lessonsHtml}${projHtml}</div>
-          </div>`;
+          </details>`;
         }).join('');
 
-        return `<section class="ktl-part">
-          <div class="section-title ktl-part-head">
-            <span>${esc(part.title)}</span>
-            <span class="spacer"></span>
-            <span class="small muted">${esc(part.where || '')}</span>
-          </div>
-          <div class="ktl-ch-list">${chapsHtml}</div>
-        </section>`;
+        const here = partChaps.some(ch => (ch.lessons || []).some(l => nextLesson && l.id === nextLesson.id));
+        return snFold('ca-phan|' + part.id, esc(part.title), partChaps.length + ' chương' + (part.where ? ' · ' + esc(part.where) : ''), `<div class="ktl-ch-list">${chapsHtml}</div>`, here);
       }).join('');
 
       view.innerHTML = page(`
@@ -25067,6 +25088,7 @@
           const rl = C.cppAlgoReviewList(ensureCppAlgoLab(), lessonsById, k);
           const labNow = ensureCppAlgoLab();
           return reviewSectionHtml({
+            key: 'ca-on',
             desc: 'Bài code đến hạn ôn, bài làm chật vật (nhiều lần chấm, mở gợi ý hoặc xem lời giải) và bài học có câu hỏi nhanh làm sai. Ôn là làm một bài KHÁC cùng kỹ thuật: bài cùng bài học mà bạn chưa làm, hoặc bài mới AI soạn (đã biên dịch test đạt bằng g++). Làm tốt thì bài gốc lên hộp, giãn 1 → 3 → 7 → 14 → 30 ngày.',
             empty: 'Chưa có bài nào cần ôn. Bài làm chật vật hoặc câu hỏi nhanh làm sai sẽ tự vào đây.',
             boxes: C.srsBoxCounts(Object.values(labNow.exercises).map(e => C.cppAlgoSrsOf(e))),
@@ -25108,6 +25130,7 @@
           <a class="btn sm ghost" href="#/dsa">${I('code-xml')}DSA nộp code</a>
           <a class="btn sm ghost" href="#/phong-van?track=cpp">${I('message-square')}Phỏng vấn thẻ C++</a>
         </div>`);
+      snOnePrimary();
     }
 
     render();
@@ -25907,6 +25930,7 @@
 
     const revList = C.ltReviewList(idx, lt, CARDS.cards, S.concepts, k);
     const revHtml = `<section class="lt-rev-wrap">${reviewSectionHtml({
+      key: 'lt-on',
       desc: 'Bài có phần kiểm tra nhanh đến hạn hoặc làm sai, và bài có câu phỏng vấn cần ôn. Làm lại kiểm tra nhanh hoặc bấm vào bài để ôn đúng câu phỏng vấn đến hạn.',
       empty: 'Chưa có bài nào cần ôn hôm nay. Đọc bài và làm kiểm tra nhanh để đưa vào lịch ôn.',
       boxes: st.hop,
@@ -25955,8 +25979,8 @@
           <span class="chev">${I('chevron-right')}</span>
         </a>`;
       }).join('');
-      return `<div class="card ktl-ch-card">
-        <div class="ktl-ch-head">
+      return `<details class="card ktl-ch-card sn-ch"${snAttr('lt-phan|' + part.id, nextLesson && nextLesson.part === part.id)}>
+        <summary class="ktl-ch-head">
           <div style="flex:1;min-width:220px">
             <div class="row" style="gap:8px;margin-bottom:4px">
               <span class="badge ${pst.done === pst.total && pst.total > 0 ? 'ok' : 'soft'}">${pst.done}/${pst.total} bài</span>
@@ -25968,9 +25992,10 @@
             <b>${ppct}%</b>
             <div class="progress thin" style="width:86px;margin-top:4px"><i style="width:${ppct}%"></i></div>
           </div>
-        </div>
+          ${I('chevron-down')}
+        </summary>
         <div class="ktl-ch-lessons">${rows}</div>
-      </div>`;
+      </details>`;
     }).join('');
 
     return `${heroHtml}
@@ -28622,12 +28647,13 @@
       <h1>Phỏng vấn theo CV</h1>
       <div class="eyebrow">Đi làm / Phỏng vấn${dayIdx >= 0 ? ' · Ngày ' + dayNum + '/' + MOTOROLA_PLAN.days.length : ''}</div>
       <p>${tab === 'ly-thuyet'
-        ? 'Học lý thuyết nền tảng C++17 &amp; JD Endava (Phần 1–5, bấm Chạy ví dụ thật với g++), 3 dự án trong CV với sơ đồ kiến trúc (Phần 6) và toàn bộ thư viện, công nghệ Backend/Frontend của 2 dự án Travel Booking &amp; CopyPro (Phần 7–8). Hỏi AI ngay từng đoạn, làm kiểm tra nhanh rồi chuyển thẳng sang luyện từng câu hỏi phỏng vấn.'
+        ? 'Đọc bài, làm kiểm tra nhanh rồi luyện câu phỏng vấn của bài đó. Phần 1–5 là C++17 và JD Endava (ví dụ chạy thật bằng g++), Phần 6–8 là các dự án trong CV và công nghệ của chúng.'
         : `Software Engineer Intern – Motorola Solutions và C++ Software Developer Intern – Endava. ${C.CV_ONLY_PROJECTS ? 'Bộ CV tạm thời chỉ hỏi về dự án của bạn (thực tập AIPOWER, Travel Booking, CopyPro), các câu kiến thức chung như JavaScript, React, Express, MongoDB đang ẩn. Bộ Endava hỏi kiến thức theo JD:' : 'Câu hỏi bám đúng công nghệ và dự án trong CV (React, TypeScript, Next.js, TanStack Query, Express, MongoDB, thanh toán, AI…), cộng kiến thức theo JD Endava:'} C++ (con trỏ, bộ nhớ, OOP, STL, đa luồng…), thuật toán (DSA), lệnh Linux, Git, g++ và GDB, C, cùng vài câu cơ bản về mạng và SIP/IMS/Diameter. Trả lời bằng tiếng Anh hoặc tiếng Việt, AI chấm 1–5 và chữa từng lỗi.`}</p>
     </div>`;
 
     if (tab === 'ly-thuyet') {
       view.innerHTML = page(`${headerHtml}${cvSubTabsHtml('ly-thuyet')}${lyThuyetBodyHtml()}`);
+      snOnePrimary();
       return;
     }
 
@@ -28653,12 +28679,12 @@
       ${stats.bySet.cpp.total ? setRow(C.CV_DRILL_CPP, 'Luyện {n} câu mới C++ & JD Endava', stats.bySet.cpp, false) : ''}
       <div class="cvn-hero-note small">${I('mic')}<span><b>Nói liên tục (mới):</b> bấm nút <b>Nói</b> ở từng chủ đề bên dưới. Space bật mic, Enter sang câu tiếp ngay, AI chấm ở nền và mỗi câu chỉ chỉ ra 1 chỗ cần sửa.</span></div>
       <a class="list-row cvd-mock" href="#/phong-van-cv/thu"><div class="title"><b>Phỏng vấn thử Endava (như thật)</b><span>Theo chương trình Endava hoặc tự chọn chủ đề (dự án trong CV, C++, JD) · khoảng 30–40 phút · chấm và chữa sau khi xong</span></div><span class="chev">${I('chevron-right')}</span></a>
-      <ol class="cvd-steps">
+      <details class="cvd-more"><summary>Cách luyện một câu</summary><ol class="cvd-steps">
         <li>Đọc câu hỏi (bấm loa để nghe)</li>
         <li>Trả lời bằng tiếng Anh hoặc tiếng Việt: gõ, hoặc bấm micro rồi nói</li>
         <li>Bấm <b>Chấm</b>: xem điểm, từng lỗi được giải thích, câu trả lời mẫu tiếng Anh và tiếng Việt</li>
         <li>Bấm <b>Câu tiếp</b>. Nút <b>Luyện</b> chỉ hỏi câu chưa luyện bao giờ; câu đã luyện vào hộp, bấm <b>Ôn</b> để hỏi lại</li>
-      </ol>
+      </ol></details>
       ${dangHtml}
     </div>`;
 
@@ -28672,12 +28698,9 @@
       </div>`;
     }
 
-    let lastGroup = '';
-    const rowsHtml = stats.topics.map(t => {
-      const head = t.group !== lastGroup ? `<div class="cvd-group">${esc(t.group)}</div>` : '';
-      lastGroup = t.group;
+    const rowOf = t => {
       const avgCls = t.avg === null ? '' : t.avg >= 4 ? 'ok' : t.avg >= 3 ? 'warn' : 'bad';
-      return `${head}<div class="cvd-row">
+      return `<div class="cvd-row">
         <span class="cvd-name">${esc(t.title)}</span>
         <span class="cvd-num" data-l="Luyện">${t.practiced}/${t.total}</span>
         <span class="cvd-num" data-l="TB">${t.avg === null ? '<span class="muted">–</span>' : `<span class="cvd-avg ${avgCls}">${t.avg.toFixed(1)}</span>`}</span>
@@ -28693,7 +28716,13 @@
             : '<button type="button" class="btn sm cvd-btn" disabled title="Chưa luyện câu nào của chủ đề này">Ôn</button>'}
         </span>
       </div>`;
-    }).join('');
+    };
+    // Mỗi nhóm chủ đề một khối gập; mở sẵn nhóm đang luyện dở
+    const groups = [];
+    stats.topics.forEach(t => { const g = groups[groups.length - 1]; if (g && g.name === t.group) g.list.push(t); else groups.push({ name: t.group, list: [t] }); });
+    const cur = groups.find(g => g.list.some(t => t.practiced > 0 && t.practiced < t.total)) || groups[0];
+    const sumOf = (g, f) => g.list.reduce((n, t) => n + (Number(t[f]) || 0), 0);
+    const rowsHtml = groups.map((g, i) => `<details class="sn-group"${snAttr('cv-nhom|' + i + g.name, g === cur)}><summary class="cvd-group"><b>${esc(g.name)}</b><span class="small muted">${g.list.length} chủ đề · luyện ${sumOf(g, 'practiced')}/${sumOf(g, 'total')} câu${sumOf(g, 'due') ? ' · ' + sumOf(g, 'due') + ' cần ôn' : ''}</span>${I('chevron-down')}</summary>${g.list.map(rowOf).join('')}</details>`).join('');
     const tableHtml = `<section class="cv-block">
       <div class="section-title">${I('list-checks')}Luyện theo chủ đề<span class="spacer"></span><span class="small muted">${stats.topics.length} chủ đề · ${stats.total} câu</span></div>
       <div class="card cvd-table">
@@ -28718,6 +28747,7 @@
       </div>`).join('')}</div>`;
     const reviewHtml = `<section class="cv-block cvd-review">${reviewSectionHtml({
       extra: setsHtml,
+      key: 'cv-on',
       desc: 'Câu đã chấm được xếp vào 5 hộp: được 4–5 điểm thì lên một hộp, 1–2 điểm (hoặc bấm xem đáp án) thì về Hộp 1, 3 điểm giữ nguyên. Hộp càng cao càng lâu mới hỏi lại: Hộp 1 sau 1 ngày, rồi 3, 7, 14, Hộp 5 sau 30 ngày. Bấm Ôn để hỏi lại các câu đến hạn hoặc còn yếu, hoặc bấm thẳng một câu bên dưới.',
       empty: 'Chưa có câu nào cần ôn. Luyện vài câu ở trên, câu điểm thấp và câu đến hạn sẽ vào đây.',
       items: revAll.map(x => ({
@@ -28729,18 +28759,16 @@
       })),
     })}</section>`;
 
-    const moreHtml = `<section class="cv-block">
-      <div class="section-title">${I('sparkles')}Luyện thêm</div>
-      <div class="card">
+    const moreHtml = `<section class="cv-block">${snFold('cv-them', I('sparkles') + 'Luyện thêm', 'hội thoại, luồng dự án, DSA', `<div class="card">
         <a class="list-row" href="#/phong-van?track=cv&lang=en"><div class="title"><b>Phỏng vấn hội thoại</b><span>AI hỏi, hỏi vặn thêm và tổng kết cuối buổi, như phỏng vấn thật</span></div><span class="chev">${I('chevron-right')}</span></a>
         ${stats.bySet.cpp.total ? `<a class="list-row" href="#/phong-van?track=cpp&lang=en"><div class="title"><b>Phỏng vấn hội thoại C++</b><span>AI hỏi kiến thức C++ cho vị trí C++ Intern (Endava), hỏi vặn thêm rồi tổng kết</span></div><span class="chev">${I('chevron-right')}</span></a>` : ''}
         <a class="list-row" href="#/luong-du-an"><div class="title"><b>Luồng dự án</b><span>Sắp xếp các bước của 13 luồng rồi kể lại bằng tiếng Anh</span></div>${flowDue ? `<span class="badge warn">${flowDue} cần ôn</span>` : ''}<span class="chev">${I('chevron-right')}</span></a>
         <a class="list-row" href="#/phong-van?track=project&lang=en"><div class="title"><b>Phỏng vấn theo code dự án</b><span>AI đọc code thật của Travel Booking, CopyPro rồi hỏi</span></div><span class="chev">${I('chevron-right')}</span></a>
         <a class="list-row" href="#/dsa"><div class="title"><b>DSA</b><span>${(DSA.problems || []).length} bài luyện thêm${MOTOROLA_PLAN && Array.isArray(MOTOROLA_PLAN.days) && MOTOROLA_PLAN.days.some(d => d && Array.isArray(d.dsa) && d.dsa.length) ? ', gồm các bài trong kế hoạch ' + MOTOROLA_PLAN.days.length + ' ngày' : ''}</span></div><span class="chev">${I('chevron-right')}</span></a>
-      </div>
-    </section>`;
+      </div>`, false)}</section>`;
 
     view.innerHTML = page(`${headerHtml}${cvSubTabsHtml('luyen')}${heroHtml}${todayHtml}${reviewHtml}${tableHtml}${moreHtml}`);
+    snOnePrimary();
   }
 
   // Nút Ôn của bộ (CV hoặc C++ & JD) hay bài lý thuyết chứa chủ đề: chỉ hiện khi có câu cần ôn
