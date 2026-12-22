@@ -1589,33 +1589,28 @@
     const rvN = LY().reviewGroups(ie, k).reduce((a, g) => a + g.items.length, 0);
     const act = ie.active;
     const dI = C.diffDays(k, C.ieltsExamDate(SET));
-    const skillCard = sk => {
-      const sd = C.IELTS_SKILLS[sk];
-      const last = st.latest[sk];
-      const b = C.ieltsAttemptBand(last);
-      const reached = b !== null && b >= C.IELTS_TARGET[sk];
-      const badge = last ? (b === null ? 'chưa ra band' : 'band ' + C.ieltsBandText(b)) : 'chưa đo';
-      const going = act && act.skill === sk;
-      return `<div class="card card-pad">
-        <div class="row" style="justify-content:space-between"><b>${I(ieltsSkillIcon(sk))} ${sd.label}</b><span class="badge ${reached ? 'ok' : 'soft'}">${badge}</span></div>
-        <p class="small muted">${sd.questions} câu, ${sd.minutes} phút · đích ${C.ieltsBandText(C.IELTS_TARGET[sk])} · đã làm ${st.count[sk]} đề${last ? ' · gần nhất ' + last.raw + '/' + last.total + ' (' + esc(last.name) + ')' : ''}</p>
-        <a class="btn ${going ? 'primary' : ''}" href="#/ielts/lam/${sk}">${I('play')}${going ? 'Làm tiếp đề đang dở' : 'Làm đề ' + sd.label}</a>
+    // 22/12: mỗi kỹ năng một dòng, thước band 4–9 có vạch đích
+    const bandRow = (sk, band, note, href, btn, main) => {
+      const [icon, slug] = { listening: ['headphones', 'nghe'], reading: ['book-open', 'doc'], writing: ['pen-line', 'viet'], speaking: ['mic', 'noi'] }[sk];
+      const goal = C.IELTS_TARGET[sk], X = b => Math.round(Math.max(0, Math.min(1, (b - 4) / 5)) * 100), has = C.ieltsIsBand(band);
+      return `<div class="bd-row">
+        <a class="bd-name" href="#/ielts/ky-nang/${slug}">${I(icon)}${{ listening: 'Nghe', reading: 'Đọc', writing: 'Viết', speaking: 'Nói' }[sk]}</a>
+        <span class="bd-track" role="img" aria-label="${has ? 'Band ' + C.ieltsBandText(band) : 'Chưa đo'}, đích ${C.ieltsBandText(goal)}">${has ? `<i style="width:${X(band)}%"></i>` : ''}<em style="left:${X(goal)}%"></em></span>
+        <span class="bd-val">${has ? `<b>${C.ieltsBandText(band)}</b>` : 'chưa đo'}<span class="muted"> / ${C.ieltsBandText(goal)}</span></span>
+        <span class="bd-note">${note}</span>
+        <a class="btn sm${main ? ' primary' : ''}" href="${href}">${btn}</a>
       </div>`;
+    };
+    const skillCard = sk => {
+      const last = st.latest[sk], going = act && act.skill === sk;
+      return bandRow(sk, C.ieltsAttemptBand(last), last ? last.raw + '/' + last.total + ', ' + esc(last.name) : 'Chưa làm đề nào', '#/ielts/lam/' + sk, going ? 'Làm tiếp' : 'Làm đề', going);
     };
     const practiceCard = sk => {
-      const writing = sk === 'writing';
-      const label = writing ? 'Writing' : 'Speaking';
-      const stats = C.ieltsWSStats(ie, sk);
-      const band = stats.band;
+      const writing = sk === 'writing', stats = C.ieltsWSStats(ie, sk), resume = writing && ie.wDraft;
       const next = writing ? C.IELTS_W_TASKS[C.ieltsNextWritingTask(ie)] : C.IELTS_S_PARTS[C.ieltsNextSpeakingPart(ie)];
-      const resume = writing && ie.wDraft;
-      return `<div class="card card-pad">
-        <div class="row" style="justify-content:space-between"><b>${I(writing ? 'pen-line' : 'mic')} ${label}</b><span class="badge ${band !== null && band >= C.IELTS_TARGET[sk] ? 'ok' : 'soft'}">${band === null ? 'chưa đo' : 'band ' + C.ieltsBandText(band)}</span></div>
-        <p class="small muted">${writing ? 'Task 1 và Task 2' : 'Part 1, 2 và 3'} · đích ${C.ieltsBandText(C.IELTS_TARGET[sk])} · đã chấm ${stats.graded} bài</p>
-        <a class="btn ${resume ? 'primary' : ''}" href="#/ielts/${sk}${resume ? '/lam' : ''}">${I('play')}${resume ? 'Viết tiếp bản nháp' : 'Học và luyện ' + label}</a>
-        ${resume ? '' : `<span class="small muted">Gợi ý hôm nay · ${esc(next.label)}</span>`}
-      </div>`;
+      return bandRow(sk, stats.band, (stats.graded ? stats.graded + ' bài đã chấm' : 'Chưa chấm bài nào') + ', kế tiếp ' + esc(next.label), '#/ielts/' + sk + (resume ? '/lam' : ''), resume ? 'Viết tiếp' : writing ? 'Viết bài' : 'Luyện nói', resume);
     };
+    const resRow = (href, icon, title, sub) => `<a class="list-row" href="${href}">${I(icon)}<div class="title"><b>${title}</b><span>${sub}</span></div>${I('chevron-right')}</a>`;
     const hist = ie.attempts.slice().sort((a, b) => b.t - a.t).slice(0, 30).map(a => {
       const b = C.ieltsAttemptBand(a);
       return `<a class="list-row" href="#/ielts/bai/${encodeURIComponent(a.id)}"><div class="title"><b>${esc(a.name)}${ieSecLabel(a)}</b><span>${C.IELTS_SKILLS[a.skill].label} · ${viDate(a.day)} · ${C.ieltsScoreText(a)}</span></div><span class="badge ${b !== null && b >= C.IELTS_TARGET[a.skill] ? 'ok' : 'soft'}">${b === null ? 'chưa ra band' : 'band ' + C.ieltsBandText(b)}</span><span class="chev">${I('chevron-right')}</span></a>`;
@@ -1630,39 +1625,21 @@
     const rdRvN = C.ieltsRReviewList(ie, k).length;
     const fmNow = C.ieltsFMOpen(ie, k);
     const readStratCount = Object.keys(ie.readStrategies || {}).filter(x => /^[lr]-/.test(x)).length;
-    view.innerHTML = page(`${head('IELTS Academic', 'Làm Listening và Reading với sách Cambridge của bạn. Học từng dạng Writing và Speaking, luyện có giờ và xem nhận xét theo bốn tiêu chí.', 'IELTS' + (dI >= 0 ? ' · còn ' + dI + ' ngày tới ngày thi (' + viDate(C.ieltsExamDate(SET)) + ')' : ''))}
+    view.innerHTML = page(`${head('Hồ sơ band', 'Band gần nhất của từng kỹ năng so với đích, dạng câu hay sai và các đề đã làm.')}
       ${act ? `<div class="banner warn">${I('timer')}<span>Đang dở đề ${C.IELTS_SKILLS[act.skill].label}: ${esc(act.name || '')}.</span><a class="btn sm" href="#/ielts/lam/${act.skill}">Làm tiếp</a></div>` : ''}
-      <div class="grid cols-2">${skillCard('listening')}${skillCard('reading')}${practiceCard('writing')}${practiceCard('speaking')}</div>
-      <div class="section-title">${I('layers')}Học nền tảng và thư viện đề</div>
-      <div class="grid cols-3 ie-res-grid">
-        <a class="card card-pad ie-res-card" href="#/ielts/thu-vien">
-          <div class="row" style="justify-content:space-between"><b>${I('file-text')}Thư viện đề Cambridge</b><span class="badge soft">${libCount ? libCount + ' đề' : 'PDF + audio'}</span></div>
-          <p class="small muted">${libCount ? `Kho luyện còn ${pool.listening.practiceLeft}/${pool.listening.practiceTotal} Part nghe, ${pool.reading.practiceLeft}/${pool.reading.practiceTotal} Passage đọc; kho thi thử còn ${pool.listening.mockLeft} đề nghe, ${pool.reading.mockLeft} đề đọc.` : 'Đọc PDF và nghe audio sách Cambridge của bạn ngay cạnh phiếu đáp án 40 ô hoặc từng Part/Passage.'}</p>
-        </a>
-        <a class="card card-pad ie-res-card" href="#/ielts/chien-thuat">
-          <div class="row" style="justify-content:space-between"><b>${I('target')}Chiến thuật Nghe &amp; Đọc</b><span class="badge soft">${readStratCount}/19 bài</span></div>
-          <p class="small muted">Cách làm 6 dạng Listening, 11 dạng Reading, bẫy paraphrase/đổi ý và ví dụ minh họa.</p>
-        </a>
-        <a class="card card-pad ie-res-card" href="#/ielts/tu-vung">
-          <div class="row" style="justify-content:space-between"><b>${I('sparkles')}Từ vựng 20 chủ đề IELTS</b><span class="badge soft">240 từ · 38 idiom</span></div>
-          <p class="small muted">Từ theo 20 chủ đề, ghi cấp CEFR theo Oxford 5000/OPAL, kèm collocation, word family, ví dụ IELTS và idiom để nhận ra khi nghe, đọc.</p>
-        </a>
-        <a class="card card-pad ie-res-card" href="#/ielts/doc">
-          <div class="row" style="justify-content:space-between"><b>${I('search')}Luyện đọc</b><span class="badge soft">${rdRvN ? rdRvN + ' câu cần ôn' : ie.rRuns.length + ' lượt'}</span></div>
-          <p class="small muted">Bài học thuật AI soạn mới: đọc lướt có bấm giờ, ý chính, săn câu paraphrase cho True/False/Not Given và "đoạn nào".</p>
-        </a>
-        <a class="card card-pad ie-res-card" href="#/ielts/sach">
-          <div class="row" style="justify-content:space-between"><b>${I('library')}Tủ sách</b><span class="badge soft">ngữ pháp · từ vựng · phát âm</span></div>
-          <p class="small muted">Sách học C1 và tài liệu ielts.org trên máy, ghi rõ cuốn học chính, cuốn học sau và cuốn tra cứu. Mở ngay trong trang, nhớ trang đang đọc.</p>
-        </a>
-        <a class="card card-pad ie-res-card" href="#/ielts/thi-thu">
-          <div class="row" style="justify-content:space-between"><b>${I('trophy')}Thi thử 4 kỹ năng</b><span class="badge ${fmNow ? 'warn' : 'soft'}">${fmNow ? 'đang làm dở' : ie.fullMocks.length + ' lần'}</span></div>
-          <p class="small muted">Nghe, Đọc bằng sách Cambridge, Viết có giờ, Nói với giám khảo AI. Mỗi tháng một lần, từ Q3 mỗi tuần.</p>
-        </a>
+      <div class="bd-list">${skillCard('listening')}${skillCard('reading')}${practiceCard('writing')}${practiceCard('speaking')}</div>
+      <p class="small muted">Overall 7.5 cần tổng bốn kỹ năng từ 29.0. Đích của bạn cộng lại là 30.0 và không kỹ năng nào dưới 7.0.</p>
+      <div class="section-title">${I('layers')}Kho học và đề</div>
+      <div class="card">
+        ${resRow('#/ielts/thu-vien', 'file-text', 'Thư viện đề Cambridge', libCount ? `còn ${pool.listening.practiceLeft}/${pool.listening.practiceTotal} Part nghe và ${pool.reading.practiceLeft}/${pool.reading.practiceTotal} Passage đọc để luyện` : 'Đặt PDF và audio vào thư mục sách')}
+        ${resRow('#/ielts/bai-hoc', 'book-open', 'Bài học kỹ năng', 'Viết, Nói, Đọc, Nghe, phát âm và cách dùng từ')}
+        ${resRow('#/ielts/chien-thuat', 'target', 'Chiến thuật Nghe và Đọc', readStratCount + '/19 bài đã đọc')}
+        ${resRow('#/ielts/doc', 'search', 'Luyện đọc bài học thuật', rdRvN ? rdRvN + ' câu cần ôn' : ie.rRuns.length + ' lượt đã làm')}
+        ${resRow('#/ielts/tu-vung', 'sparkles', 'Từ vựng 20 chủ đề IELTS', '240 từ và 38 idiom')}
+        ${resRow('#/ielts/sach', 'library', 'Tủ sách', 'Sách ngữ pháp, từ vựng, phát âm và tài liệu ielts.org')}
+        ${resRow('#/ielts/thi-thu', 'trophy', 'Thi thử 4 kỹ năng', fmNow ? 'Đang làm dở' : ie.fullMocks.length + ' lần')}
       </div>
-      <div class="grid cols-2 today-bottom-grid">${ieltsBossHtml(k)}
-        <div class="card card-pad"><b>Hai mục tiêu cần nhớ</b><p class="small muted">Overall 7.5 cần tổng 4 kỹ năng từ 29.0: đích của bạn là L 8.0 + R 8.0 + W 7.0 + S 7.0 = 30.0, không kỹ năng nào dưới 7.0. Theo mốc ielts.org, band 8 thường cần khoảng 35/40 câu đúng, band 7 khoảng 30/40.</p><p class="small muted">${esc(ieltsBandNote)}</p></div>
-      </div>
+      ${ieltsBossHtml(k)}
       <div class="section-title">${I('rotate-ccw')}Ôn tập</div>
       <div class="card"><a class="list-row" href="#/ielts/on-tap"><div class="title"><b>${rvN ? 'Ôn lại ' + rvN + ' mục tới hạn' : 'Hôm nay không còn mục nào tới hạn'}</b><span>Câu sai Nghe và Đọc, bài Viết và Nói chưa tới đích, câu phát âm cần nói lại. Xếp theo hộp ở trang Ôn tập.</span></div>${rvN ? `<span class="badge warn">${rvN}</span>` : ''}<span class="chev">${I('chevron-right')}</span></a></div>
       <div class="section-title">${I('list-checks')}Dạng câu hay sai</div>

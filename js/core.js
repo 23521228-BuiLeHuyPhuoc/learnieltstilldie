@@ -4897,7 +4897,7 @@
     }
     if (step.kind === 'ielts_doc') {
       const rs = ieltsRStats(state.ielts, k);
-      return 'Đọc lướt bài học thuật AI soạn mới có bấm giờ, trả lời 4 câu ý chính, rồi bấm đúng câu trong bài khớp với từng câu True/False/Not Given và "đoạn nào"' +
+      return 'Đọc lướt bài học thuật AI soạn mới có bấm giờ, trả lời 4 câu ý chính, rồi làm từng câu hỏi và bấm đúng câu chứng cứ trong bài' +
         (rs.runs ? ' · gần đây ' + (rs.wpm ? rs.wpm + ' từ/phút, ' : '') + 'bấm đúng chỗ ' + rs.locPct + '%' : '');
     }
     if (step.kind === 'ielts_tt') {
