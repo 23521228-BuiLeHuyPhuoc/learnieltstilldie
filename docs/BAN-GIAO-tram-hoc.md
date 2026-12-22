@@ -3646,7 +3646,7 @@ Cách sửa:
 
 **Số liệu sau đợt này:**
 - Lộ trình từ vựng 7.661 từ và cụm, còn 6.592. Trong đó khoảng 3.500 là từ chưa biết, nên mỗi ngày 16 từ mới, xong đầu tháng 8/2027.
-- 148 chủ điểm và 136 bài ngữ pháp (1.106 câu), 64 bài kỹ năng (532 câu), 19 bài chiến thuật, 17 bài Writing/Speaking.
+- 148 chủ điểm và 136 bài ngữ pháp (1.106 câu), 64 bài kỹ năng (535 câu), 19 bài chiến thuật, 17 bài Writing/Speaking.
 - Kho đề đang mở: Nghe 144 Part, Đọc 105 Passage, Viết 74 bài, Nói 36 bộ. Đặt thêm 17 đề nháp thì thành 212 / 156 / 108 / 53.
 - Giả lập từ 22/12/2026 tới 30/09/2027 trên bản sao dữ liệu: ngữ pháp, bài học, đề Nghe và Đọc đều hết trước mốc. Từ đến hạn bị dồn cao nhất cuối tháng 7: nhớ 85% thì 57 từ, 70% thì 302, 62% (mức đo được lúc này) thì 1.102; tới cuối tháng 9 còn 0, 0 và 42. Nhớ 60% thì còn 451 cuối tháng 9, lúc đó phải bớt từ mới hoặc tăng phút.
 
