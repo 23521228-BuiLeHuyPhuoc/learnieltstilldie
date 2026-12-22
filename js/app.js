@@ -1390,8 +1390,7 @@
       return;
     }
     if (parts[0] === 'ielts' && parts[1] === 'tiep-theo') {
-      const ia = S && S.ielts && S.ielts.active;
-      location.replace('#/ielts/lam/' + (ia && ia.skill ? ia.skill : S ? C.ieltsMainSkill(S, SET, today()) : 'listening'));
+      location.replace(S ? C.ieltsLRNextHref(S.ielts, C.ieltsMainSkill(S, SET, today())) : '#/ielts/lam/listening');
       return;
     }
     if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'kotlin' || parts[0] === 'thuat-toan')) {
@@ -9186,6 +9185,7 @@
       lessons: { grammar, skill, strategies: (strat && strat.strategies) || [], ws: (ws && ws.lessons) || [], errors: (err && err.lessons) || [], pron: (pron && pron.items) || [] },
       bank: { index, ws: own },
     };
+    C.ieltsSetOwnIndex(index);   // hạn mức Listening/Reading tính cả đề tự soạn
   }
   const lessonQueueNow = () => (typeof C.lessonQueue === 'function' ? C.lessonQueue(S, PLAN_IDX.lessons) || [] : []);
   function coverGroups(k) {
