@@ -1,0 +1,3324 @@
+{
+ "lessons": [
+  {
+   "id": "w-viet-lai-de",
+   "skill": "writing",
+   "title": "Viết lại câu đề ở mở bài Task 1",
+   "lead": "Mở bài Task 1 chỉ cần nói biểu đồ cho biết gì, ở đâu, khi nào. Bạn đổi cách diễn đạt nhưng phải giữ đúng nghĩa của đề.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6: vốn từ đủ dùng cho đề, nghĩa rõ dù chọn từ chưa thật chính xác"
+   },
+   "sections": [
+    {
+     "h": "Ba chỗ đổi được",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Trong đề",
+         "Đổi thành"
+        ],
+        "rows": [
+         [
+          "The chart **shows** …",
+          "The chart **illustrates** / **compares** / **gives information about** …"
+         ],
+         [
+          "**the number of** people who visited the museum",
+          "**how many** people visited the museum"
+         ],
+         [
+          "**the amount of** money spent on food",
+          "**how much** was spent on food"
+         ],
+         [
+          "**between 1990 and 2010**",
+          "**over a 20-year period from 1990**"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Đổi cụm danh từ thành mệnh đề với **how many** hoặc **how much** là cách chắc tay nhất, vì bạn không phải tìm từ đồng nghĩa."
+      }
+     ]
+    },
+    {
+     "h": "Ví dụ trọn câu",
+     "blocks": [
+      {
+       "p": "Đề: The graph shows the number of passengers using three airports between 2000 and 2015."
+      },
+      {
+       "ex": [
+        {
+         "en": "The graph compares **how many passengers used** three airports **over a 15-year period from 2000**.",
+         "vi": "Đổi động từ, đổi cụm danh từ, đổi cách ghi thời gian."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Chỗ phải giữ nguyên",
+     "blocks": [
+      {
+       "list": [
+        "Đơn vị: **percentage** hay **proportion** khác **number**. Đề cho phần trăm thì đừng viết how many.",
+        "Tên nhóm: adults aged 18–24, rural households. Đổi thành young people hay farmers là đổi nghĩa.",
+        "Năm và số liệu."
+       ]
+      },
+      {
+       "p": "Chép nguyên câu đề thì phần đó không cho thấy vốn từ của bạn. ielts.org còn ghi bài chép lại có thể bị trừ điểm."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The chart shows about the number of tourists.",
+         "right": "The chart shows the number of tourists.",
+         "why": "Show đi thẳng với tân ngữ. Muốn có about thì viết gives information about."
+        },
+        {
+         "wrong": "The below chart shows …",
+         "right": "The chart below shows …",
+         "why": "Below đứng sau danh từ."
+        },
+        {
+         "wrong": "The chart shows how many percent of adults cycle.",
+         "right": "The chart shows what percentage of adults cycle.",
+         "why": "Percent không đi với how many."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Đề: “The graph shows the amount of money spent on books.” Câu nào viết lại đúng nghĩa?",
+     "options": [
+      "The graph illustrates about the money spent on books.",
+      "The graph illustrates how much was spent on books.",
+      "The graph illustrates how many books were sold."
+     ],
+     "answer": [
+      "The graph illustrates how much was spent on books."
+     ],
+     "why": "The amount of money → how much. Số sách bán được là một con số khác."
+    },
+    {
+     "type": "mcq",
+     "q": "Đề: “the percentage of adults who cycled to work”. Cách viết nào làm sai nghĩa?",
+     "options": [
+      "how many adults cycled to work",
+      "the proportion of adults who cycled to work",
+      "what percentage of adults cycled to work"
+     ],
+     "answer": [
+      "how many adults cycled to work"
+     ],
+     "why": "How many nói về số người, còn đề cho phần trăm."
+    },
+    {
+     "type": "gap",
+     "q": "the number of people who visited the park → how ___ people visited the park",
+     "answer": [
+      "many"
+     ],
+     "why": "People đếm được nên dùng how many."
+    },
+    {
+     "type": "gap",
+     "q": "the amount of water used by farms → how ___ water farms used",
+     "answer": [
+      "much"
+     ],
+     "why": "Water không đếm được nên dùng how much."
+    },
+    {
+     "type": "gap",
+     "q": "between 1995 and 2015 → over a ___ period",
+     "answer": [
+      "20-year",
+      "twenty-year",
+      "20 year",
+      "twenty year"
+     ],
+     "why": "Từ 1995 tới 2015 là 20 năm. Khi đứng trước danh từ, year ở số ít và có gạch nối: a 20-year period."
+    },
+    {
+     "type": "fix",
+     "q": "The chart shows about the number of students in 2015.",
+     "answer": [
+      "The chart shows the number of students in 2015.",
+      "The chart gives information about the number of students in 2015.",
+      "The chart illustrates the number of students in 2015.",
+      "The chart shows how many students there were in 2015."
+     ],
+     "why": "Show không đi với about."
+    },
+    {
+     "type": "fix",
+     "q": "The table illustrates how many money families spent on food.",
+     "answer": [
+      "The table illustrates how much money families spent on food.",
+      "The table illustrates how much families spent on food.",
+      "The table illustrates the amount of money families spent on food.",
+      "The table illustrates the amount of money that families spent on food."
+     ],
+     "why": "Money không đếm được nên dùng how much."
+    },
+    {
+     "type": "mcq",
+     "q": "Đề: “The chart below shows the proportion of rural households with internet access in 2005 and 2015.” Mở bài nào tốt nhất?",
+     "options": [
+      "The chart compares what percentage of rural households had internet access in 2005 and 2015.",
+      "The chart below shows the proportion of rural households with internet access in 2005 and 2015.",
+      "The chart compares how many farmers used the internet in 2005 and 2015."
+     ],
+     "answer": [
+      "The chart compares what percentage of rural households had internet access in 2005 and 2015."
+     ],
+     "why": "Câu thứ hai chép nguyên đề. Câu có farmers đổi cả nhóm người lẫn đơn vị."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 1",
+    "href": "#/ielts/writing/lam?task=1"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: much, many, a lot of, lots of: quantifiers",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/much-many-a-lot-of-lots-of-quantifiers"
+    }
+   ]
+  },
+  {
+   "id": "w-xu-huong-by-to",
+   "skill": "writing",
+   "title": "Tả xu hướng: by, to, of, in, at",
+   "lead": "Một giới từ sai làm sai cả số liệu. Rise by 20 là tăng thêm 20, rise to 20 là tăng lên tới 20.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí TA band 6: chọn thông tin phù hợp và có số liệu đi kèm"
+   },
+   "sections": [
+    {
+     "h": "Mức thay đổi và con số đạt được",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mẫu",
+         "Nghĩa",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "rise **by**",
+          "tăng thêm bao nhiêu",
+          "Output rose **by** 20 tonnes."
+         ],
+         [
+          "rise **to**",
+          "tăng tới mức nào",
+          "Output rose **to** 85 tonnes."
+         ],
+         [
+          "rise **from** … **to** …",
+          "từ mức nào tới mức nào",
+          "Output rose **from** 65 **to** 85 tonnes."
+         ],
+         [
+          "a rise **of** … **in** …",
+          "danh từ: of + mức tăng, in + thứ thay đổi",
+          "There was a rise **of** 20 tonnes **in** output."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Có thể ghép cả hai: Output rose **by** 20 tonnes **to** 85 tonnes."
+      }
+     ]
+    },
+    {
+     "h": "Đứng yên, chạm đỉnh, dao động",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Sales **peaked at** 75 million in February.",
+         "vi": "Peak at + con số."
+        },
+        {
+         "en": "The price **stood at** $40 in 2010.",
+         "vi": "Stand at: ở mức, dùng cho một thời điểm."
+        },
+        {
+         "en": "The figure **remained at** around 30%."
+        },
+        {
+         "en": "The number **fluctuated between** 200 **and** 260."
+        },
+        {
+         "en": "Sales **reached** 75 million.",
+         "vi": "Reach đi thẳng với con số, không có at hay to."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đổi giữa động từ và danh từ",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Động từ + trạng từ",
+         "Tính từ + danh từ"
+        ],
+        "rows": [
+         [
+          "Prices **rose sharply**.",
+          "There was **a sharp rise** in prices."
+         ],
+         [
+          "Demand **fell slightly**.",
+          "There was **a slight fall** in demand."
+         ],
+         [
+          "The rate **grew steadily**.",
+          "There was **steady growth** in the rate."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Đổi qua lại giữa hai dạng giúp đoạn văn đỡ lặp."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The figure increased 30% in 2010 (từ 20% lên 30%).",
+         "right": "The figure increased to 30% in 2010.",
+         "why": "Thiếu to thì người đọc hiểu là tăng thêm 30%."
+        },
+        {
+         "wrong": "Sales reached at 75 million.",
+         "right": "Sales reached 75 million.",
+         "why": "Reach không cần giới từ."
+        },
+        {
+         "wrong": "There was an increase of prices.",
+         "right": "There was an increase in prices.",
+         "why": "Of đi với mức tăng, in đi với thứ tăng."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "Từ 50 lên 70: Visitor numbers rose ___ 20.",
+     "answer": [
+      "by"
+     ],
+     "why": "20 là mức tăng thêm."
+    },
+    {
+     "type": "gap",
+     "q": "Từ 50 lên 70: Visitor numbers rose ___ 70.",
+     "answer": [
+      "to"
+     ],
+     "why": "70 là con số đạt được."
+    },
+    {
+     "type": "gap",
+     "q": "There was a fall ___ the number of small shops.",
+     "answer": [
+      "in"
+     ],
+     "why": "Fall in + thứ giảm."
+    },
+    {
+     "type": "gap",
+     "q": "There was a drop ___ 15% in sales.",
+     "answer": [
+      "of"
+     ],
+     "why": "Drop of + mức giảm."
+    },
+    {
+     "type": "gap",
+     "q": "Production peaked ___ 85 tonnes in June.",
+     "answer": [
+      "at"
+     ],
+     "why": "Peak at + con số."
+    },
+    {
+     "type": "fix",
+     "q": "The price reached to $60 in 2018.",
+     "answer": [
+      "The price reached $60 in 2018.",
+      "The price rose to $60 in 2018.",
+      "In 2018, the price reached $60."
+     ],
+     "why": "Reach đi thẳng với con số."
+    },
+    {
+     "type": "mcq",
+     "q": "Giá trị ba tháng là 50, 75, 73 triệu. Câu nào tả đúng?",
+     "options": [
+      "Sales peaked at 75 million before dipping slightly to 73 million.",
+      "Sales rose by 75 million before dipping slightly by 73 million.",
+      "Sales rose steadily throughout the period to 73 million."
+     ],
+     "answer": [
+      "Sales peaked at 75 million before dipping slightly to 73 million."
+     ],
+     "why": "Đỉnh là 75, sau đó giảm nhẹ xuống 73. Rise by 75 sẽ thành tăng thêm 75."
+    },
+    {
+     "type": "gap",
+     "q": "The rate rose gradually. → There was a ___ rise in the rate.",
+     "answer": [
+      "gradual"
+     ],
+     "why": "Trạng từ gradually đổi thành tính từ gradual trước danh từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Unemployment was 8% in 2005 and 5% in 2010. Câu nào đúng?",
+     "options": [
+      "Unemployment fell to three percentage points.",
+      "Unemployment fell by 5% to 3%.",
+      "Unemployment fell by three percentage points to 5%."
+     ],
+     "answer": [
+      "Unemployment fell by three percentage points to 5%."
+     ],
+     "why": "Giảm từ 8% xuống 5% là giảm 3 điểm phần trăm."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 1",
+    "href": "#/ielts/writing/lam?task=1"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: increase (Language Bank mô tả mức tăng)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/increase_2"
+    },
+    {
+     "label": "Cambridge Dictionary: percentage point",
+     "url": "https://dictionary.cambridge.org/dictionary/english/percentage-point"
+    }
+   ]
+  },
+  {
+   "id": "w-so-sanh-so-lieu",
+   "skill": "writing",
+   "title": "So sánh số liệu có trọng tâm",
+   "lead": "Muốn so sánh rõ thì hai bên phải cùng thước đo và cùng mốc thời gian. Bài này tập mẫu câu so sánh và cách nói chênh lệch phần trăm.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "EGP: twice as … as ở B2; tiêu chí TA yêu cầu so sánh số liệu, không chỉ liệt kê"
+   },
+   "sections": [
+    {
+     "h": "Cùng thước đo, cùng thời điểm",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "In 2010, 40% of people travelled by bus, while 3 million used trains in 2015.",
+         "right": "In 2010, 40% of journeys were made by bus, compared with 25% by train.",
+         "why": "Câu đầu so phần trăm với số người và lệch năm, người đọc không so được."
+        }
+       ]
+      },
+      {
+       "p": "Khi so “cái của nhóm này” với “cái của nhóm kia”, dùng **that of** hoặc **those of** để khỏi lặp danh từ."
+      },
+      {
+       "ex": [
+        {
+         "en": "The population of Leeds was larger than **that of** York.",
+         "vi": "That = the population."
+        },
+        {
+         "en": "Prices in the north were lower than **those** in the south.",
+         "vi": "Those = prices."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Gấp mấy lần",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mẫu",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "twice / three times **as** many (much, high) **as**",
+          "Twice **as many** men **as** women cycled."
+         ],
+         [
+          "half **as** many **as**",
+          "Half **as many** people chose trains **as** buses."
+         ],
+         [
+          "nearly double",
+          "The figure for cars was **nearly double** that for buses."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Đặt **as … as** đủ cả hai chữ. Thiếu as thứ hai là lỗi hay gặp."
+      }
+     ]
+    },
+    {
+     "h": "Phần trăm và điểm phần trăm",
+     "blocks": [
+      {
+       "p": "Từ 25% lên 40% là tăng **15 percentage points**. Nói tăng 15% là sai, vì 15% của 25 chưa tới 4."
+      },
+      {
+       "ex": [
+        {
+         "en": "The share of journeys made by bus was **15 percentage points higher than** that for rail.",
+         "vi": "Xe buýt 40%, tàu 25%."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Từ nối để đối chiếu",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "**Whereas** rents rose by 10%, wages increased by only 2%."
+        },
+        {
+         "en": "Car use rose; bus use, **by contrast**, fell."
+        },
+        {
+         "en": "Bus use fell to 20%, **compared with** 58% for cars."
+        }
+       ]
+      },
+      {
+       "p": "Whereas nối hai mệnh đề trong cùng một câu. By contrast là trạng từ, không nối được hai câu bằng dấu phẩy."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Tỉ lệ đi xe buýt tăng từ 20% lên 30%. Câu nào đúng?",
+     "options": [
+      "Bus use rose by 10%.",
+      "Bus use rose by 30%.",
+      "Bus use rose by 10 percentage points."
+     ],
+     "answer": [
+      "Bus use rose by 10 percentage points."
+     ],
+     "why": "30 trừ 20 là 10 điểm phần trăm. Tính theo phần trăm thì mức tăng là 50%."
+    },
+    {
+     "type": "gap",
+     "q": "60 men and 30 women took part. → Twice as ___ men as women took part.",
+     "answer": [
+      "many"
+     ],
+     "why": "Men đếm được: twice as many … as."
+    },
+    {
+     "type": "gap",
+     "q": "The average rent in London was higher than ___ in Leeds.",
+     "answer": [
+      "that",
+      "the rent",
+      "the average rent",
+      "the average"
+     ],
+     "why": "That thay cho the average rent, danh từ số ít."
+    },
+    {
+     "type": "gap",
+     "q": "Prices in cities were higher than ___ in rural areas.",
+     "answer": [
+      "those",
+      "prices",
+      "the prices"
+     ],
+     "why": "Those thay cho prices, danh từ số nhiều."
+    },
+    {
+     "type": "fix",
+     "q": "Three times as many people used cars than buses.",
+     "answer": [
+      "Three times as many people used cars as buses.",
+      "Three times as many people used cars as used buses.",
+      "Three times as many people used cars as they did buses."
+     ],
+     "why": "Mẫu là as many … as, không ghép với than."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn từ nối đúng: ___ spending on food fell, spending on leisure rose.",
+     "options": [
+      "By contrast",
+      "Whereas",
+      "However"
+     ],
+     "answer": [
+      "Whereas"
+     ],
+     "why": "Hai mệnh đề nằm trong một câu nên cần liên từ whereas."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào so sánh được hai nhóm?",
+     "options": [
+      "In 2015, 35% of women read a newspaper daily, while 28% of men did so in 2005.",
+      "In 2015, 35% of women and 28% of men read a newspaper daily.",
+      "35% of women read a newspaper daily, and 2 million men did so."
+     ],
+     "answer": [
+      "In 2015, 35% of women and 28% of men read a newspaper daily."
+     ],
+     "why": "Chỉ câu này giữ cùng đơn vị và cùng năm."
+    },
+    {
+     "type": "gap",
+     "q": "Cars accounted for 58% of trips, compared ___ 20% for buses.",
+     "answer": [
+      "with",
+      "to"
+     ],
+     "why": "Compared with và compared to đều dùng được để đối chiếu số liệu."
+    },
+    {
+     "type": "mcq",
+     "q": "Nhóm A là 48%, nhóm B là 25%. Câu nào đúng?",
+     "options": [
+      "The figure for group A was half that for group B.",
+      "The figure for group A was exactly twice that for group B.",
+      "The figure for group A was nearly double that for group B."
+     ],
+     "answer": [
+      "The figure for group A was nearly double that for group B."
+     ],
+     "why": "48 gần gấp đôi 25 nhưng chưa tới 50."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 1",
+    "href": "#/ielts/writing/lam?task=1"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "Cambridge Dictionary: percentage point",
+     "url": "https://dictionary.cambridge.org/dictionary/english/percentage-point"
+    },
+    {
+     "label": "Cambridge Grammar: substitution (that of, those of)",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/substitution"
+    },
+    {
+     "label": "British Council LearnEnglish: contrasting ideas (whereas, while)",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/contrasting-ideas"
+    }
+   ]
+  },
+  {
+   "id": "w-overview",
+   "skill": "writing",
+   "title": "Viết overview Task 1",
+   "lead": "Overview nói bức tranh chung bằng một hoặc hai câu, chưa đưa số liệu chi tiết. Thiếu overview rõ ràng thì khó lên band 7 phần Task Achievement.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TA band 7: “presents a clear overview”; band 6 mới ở mức có overview liên quan"
+   },
+   "sections": [
+    {
+     "h": "Tìm hai ý cho overview",
+     "blocks": [
+      {
+       "p": "Nhìn bảng tự soạn dưới đây rồi trả lời hai câu: cái gì đổi nhiều nhất từ đầu tới cuối, và cái gì đứng cao nhất hay thấp nhất."
+      },
+      {
+       "table": {
+        "head": [
+         "Cách đi làm (%)",
+         "1990",
+         "2000",
+         "2010"
+        ],
+        "rows": [
+         [
+          "Car",
+          "45",
+          "52",
+          "58"
+         ],
+         [
+          "Bus",
+          "30",
+          "26",
+          "20"
+         ],
+         [
+          "Bicycle",
+          "5",
+          "6",
+          "12"
+         ]
+        ]
+       }
+      },
+      {
+       "list": [
+        "Xu hướng: car và bicycle tăng, bus giảm.",
+        "Vị trí: car luôn cao nhất, bicycle luôn thấp nhất."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Ghép thành overview",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Overall, **car use rose throughout the period and remained by far the most common choice**, while bus use declined. **Cycling also became more popular, although it was still the least used of the three.**",
+         "vi": "Đủ xu hướng, đủ vị trí, chưa có con số nào."
+        }
+       ]
+      },
+      {
+       "p": "Overview đặt sau mở bài hoặc ở cuối bài đều được. Đặt ngay sau mở bài thì chắc hơn, vì hết giờ vẫn có."
+      }
+     ]
+    },
+    {
+     "h": "Thứ không thuộc về overview",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Overall, car use was 45% in 1990 and 58% in 2010.",
+         "right": "Overall, car use rose and remained the most common choice.",
+         "why": "Số liệu cụ thể để ở thân bài."
+        },
+        {
+         "wrong": "Overall, there were many changes.",
+         "right": "Overall, car use rose while bus use fell.",
+         "why": "Câu đầu không nói thay đổi gì."
+        },
+        {
+         "wrong": "Overall, people chose cars because they are faster.",
+         "right": "Overall, cars were the most popular choice.",
+         "why": "Biểu đồ không cho biết lý do. Task 1 không yêu cầu suy đoán ngoài dữ liệu."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Câu nào thuộc về overview?",
+     "text": "Books borrowed from a town library (thousands)\nFiction: 80 in 2005, 70 in 2010, 55 in 2015\nChildren’s books: 40 in 2005, 52 in 2010, 68 in 2015\nReference books: 30 in 2005, 28 in 2010, 29 in 2015",
+     "options": [
+      "Children’s books overtook fiction as the most borrowed category.",
+      "Fiction loans stood at 70,000 in 2010.",
+      "People lost interest in fiction because of the internet."
+     ],
+     "answer": [
+      "Children’s books overtook fiction as the most borrowed category."
+     ],
+     "why": "Đây là thay đổi lớn nhất trong cả giai đoạn. Câu có con số để ở thân bài, câu nêu lý do nằm ngoài dữ liệu."
+    },
+    {
+     "type": "mcq",
+     "q": "Reference books nên được tả thế nào trong overview?",
+     "text": "Books borrowed from a town library (thousands)\nFiction: 80 in 2005, 70 in 2010, 55 in 2015\nChildren’s books: 40 in 2005, 52 in 2010, 68 in 2015\nReference books: 30 in 2005, 28 in 2010, 29 in 2015",
+     "options": [
+      "Reference loans fell sharply.",
+      "Reference loans remained stable at the lowest level throughout.",
+      "Reference loans fluctuated wildly."
+     ],
+     "answer": [
+      "Reference loans remained stable at the lowest level throughout."
+     ],
+     "why": "30, 28, 29 gần như không đổi và là mức thấp nhất trong ba loại ở mọi năm."
+    },
+    {
+     "type": "mcq",
+     "q": "Overview nào đầy đủ nhất?",
+     "text": "Books borrowed from a town library (thousands)\nFiction: 80 in 2005, 70 in 2010, 55 in 2015\nChildren’s books: 40 in 2005, 52 in 2010, 68 in 2015\nReference books: 30 in 2005, 28 in 2010, 29 in 2015",
+     "options": [
+      "Overall, fiction fell from 80 to 55 and children’s books rose from 40 to 68.",
+      "Overall, loans of children’s books grew while fiction declined, and reference books changed very little.",
+      "Overall, the library lent many books between 2005 and 2015."
+     ],
+     "answer": [
+      "Overall, loans of children’s books grew while fiction declined, and reference books changed very little."
+     ],
+     "why": "Câu này nói đủ ba loại và hướng thay đổi mà chưa đưa số."
+    },
+    {
+     "type": "gap",
+     "q": "Overall, fiction was no longer the ___ popular category by 2015.",
+     "text": "Books borrowed from a town library (thousands)\nFiction: 80 in 2005, 70 in 2010, 55 in 2015\nChildren’s books: 40 in 2005, 52 in 2010, 68 in 2015\nReference books: 30 in 2005, 28 in 2010, 29 in 2015",
+     "answer": [
+      "most"
+     ],
+     "why": "Năm 2015 fiction 55, thấp hơn children’s books 68."
+    },
+    {
+     "type": "mcq",
+     "q": "Đặc điểm chính của dữ liệu này là gì?",
+     "text": "Average daily hours of sleep in one country\nChildren: 10.1 in 1980, 9.6 in 2000, 9.0 in 2020\nAdults: 7.6 in 1980, 7.3 in 2000, 6.9 in 2020\nPeople over 65: 6.8 in 1980, 6.8 in 2000, 6.9 in 2020",
+     "options": [
+      "Older people slept the most in every year.",
+      "All three groups slept less over time.",
+      "Children and adults slept less over time, while older people’s sleep hardly changed."
+     ],
+     "answer": [
+      "Children and adults slept less over time, while older people’s sleep hardly changed."
+     ],
+     "why": "Nhóm trên 65 tuổi gần như giữ nguyên: 6.8, 6.8, 6.9."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào không nên có trong overview?",
+     "text": "Average daily hours of sleep in one country\nChildren: 10.1 in 1980, 9.6 in 2000, 9.0 in 2020\nAdults: 7.6 in 1980, 7.3 in 2000, 6.9 in 2020\nPeople over 65: 6.8 in 1980, 6.8 in 2000, 6.9 in 2020",
+     "options": [
+      "The gap between adults and older people disappeared.",
+      "Children consistently slept the longest.",
+      "Adults slept 7.3 hours in 2000."
+     ],
+     "answer": [
+      "Adults slept 7.3 hours in 2000."
+     ],
+     "why": "Con số của một năm là chi tiết cho thân bài."
+    },
+    {
+     "type": "gap",
+     "q": "Overall, sleep time fell for two of the three groups, but children still slept the ___.",
+     "text": "Average daily hours of sleep in one country\nChildren: 10.1 in 1980, 9.6 in 2000, 9.0 in 2020\nAdults: 7.6 in 1980, 7.3 in 2000, 6.9 in 2020\nPeople over 65: 6.8 in 1980, 6.8 in 2000, 6.9 in 2020",
+     "answer": [
+      "longest",
+      "most"
+     ],
+     "why": "9.0 giờ vẫn cao nhất năm 2020."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào cần bỏ khỏi bài Task 1?",
+     "text": "Average daily hours of sleep in one country\nChildren: 10.1 in 1980, 9.6 in 2000, 9.0 in 2020\nAdults: 7.6 in 1980, 7.3 in 2000, 6.9 in 2020\nPeople over 65: 6.8 in 1980, 6.8 in 2000, 6.9 in 2020",
+     "options": [
+      "By 2020, adults and older people slept for the same length of time.",
+      "The figure for children declined in both periods.",
+      "This was probably caused by greater use of mobile phones."
+     ],
+     "answer": [
+      "This was probably caused by greater use of mobile phones."
+     ],
+     "why": "Dữ liệu không nói về điện thoại. Theo ielts.org, Task 1 không cần lời giải thích suy đoán ngoài dữ liệu."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 1",
+    "href": "#/ielts/writing/lam?task=1"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "British Council: viết overview Task 1",
+     "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: bài mẫu Academic Writing kèm nhận xét của giám khảo",
+     "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf"
+    }
+   ]
+  },
+  {
+   "id": "w-phan-nhom",
+   "skill": "writing",
+   "title": "Nhóm số liệu trước khi viết thân bài",
+   "lead": "Tả từng con số theo thứ tự trên biểu đồ thì bài thành danh sách. Nhóm các mục giống nhau lại, rồi mới đưa số tiêu biểu.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TA band 7: “the data are appropriately categorised”"
+   },
+   "sections": [
+    {
+     "h": "Ba cách nhóm hay dùng",
+     "blocks": [
+      {
+       "list": [
+        "Theo **mức**: nhóm cao và nhóm thấp.",
+        "Theo **hướng**: nhóm tăng, nhóm giảm, nhóm gần như không đổi.",
+        "Theo **loại**: chi tiêu thiết yếu và chi tiêu giải trí, giao thông công cộng và xe riêng."
+       ]
+      },
+      {
+       "p": "Chọn cách nào cho hai đoạn thân bài cân nhau và dễ đặt tên nhất."
+      }
+     ]
+    },
+    {
+     "h": "Ví dụ",
+     "blocks": [
+      {
+       "p": "Tỉ lệ sinh viên dùng dịch vụ của trường: library 78%, café 74%, gym 71%, careers office 22%, counselling 18%, language lab 15%."
+      },
+      {
+       "ex": [
+        {
+         "en": "**The six services fall into two broad groups.** The library, the café and the gym were each used by more than 70% of students, whereas the other three attracted fewer than a quarter.",
+         "vi": "Câu đầu đặt tên nhóm, câu sau mới đưa số."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Cụm để nhóm và nhắc lại nhóm",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Cách dùng"
+        ],
+        "rows": [
+         [
+          "**fall into** two (broad) groups",
+          "X tự chia thành các nhóm"
+         ],
+         [
+          "can be **grouped into** A and B",
+          "xếp X vào nhóm A, nhóm B"
+         ],
+         [
+          "**the remaining** three",
+          "ba mục còn lại"
+         ],
+         [
+          "**the former** … **the latter** …",
+          "nhóm nhắc trước, nhóm nhắc sau, chỉ dùng khi có đúng hai"
+         ],
+         [
+          "… **respectively**",
+          "lần lượt, theo đúng thứ tự đã kể"
+         ]
+        ]
+       }
+      },
+      {
+       "ex": [
+        {
+         "en": "The careers office and counselling were used by 22% and 18% of students **respectively**."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The library was 78%. The café was 74%. The gym was 71%.",
+         "right": "The library, the café and the gym were the most used, at between 71% and 78%.",
+         "why": "Ba câu cùng khuôn chỉ liệt kê, chưa so sánh."
+        },
+        {
+         "wrong": "Respectively, 22% and 18% used the careers office and counselling.",
+         "right": "The careers office and counselling were used by 22% and 18% respectively.",
+         "why": "Respectively đứng sau hai danh sách."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Cách nhóm nào hợp lý nhất?",
+     "text": "Share of a family’s monthly spending\nRent 32%, food 24%, electricity 9%\nCinema 5%, holidays 7%, sport 4%",
+     "options": [
+      "Essential items and leisure",
+      "Items above 20% and items above 5%",
+      "Items starting with a vowel and the rest"
+     ],
+     "answer": [
+      "Essential items and leisure"
+     ],
+     "why": "Thiết yếu và giải trí là hai nhóm rõ nghĩa. Trên 20% cũng là trên 5% nên hai nhóm bị chồng nhau."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào mở thân bài tốt nhất?",
+     "text": "Share of a family’s monthly spending\nRent 32%, food 24%, electricity 9%\nCinema 5%, holidays 7%, sport 4%",
+     "options": [
+      "Spending can be grouped into essential items and leisure.",
+      "Rent was 32%, food was 24% and electricity was 9%.",
+      "There are six items in the chart."
+     ],
+     "answer": [
+      "Spending can be grouped into essential items and leisure."
+     ],
+     "why": "Câu này đặt tên hai nhóm nên người đọc biết đoạn sau nói gì."
+    },
+    {
+     "type": "gap",
+     "q": "Essential items made up 65% of spending, while the ___ three categories accounted for just 16%.",
+     "text": "Share of a family’s monthly spending\nRent 32%, food 24%, electricity 9%\nCinema 5%, holidays 7%, sport 4%",
+     "answer": [
+      "remaining",
+      "other"
+     ],
+     "why": "5 + 7 + 4 = 16. The remaining three hoặc the other three là ba mục còn lại."
+    },
+    {
+     "type": "gap",
+     "q": "Rent and food accounted for 32% and 24% ___.",
+     "text": "Share of a family’s monthly spending\nRent 32%, food 24%, electricity 9%\nCinema 5%, holidays 7%, sport 4%",
+     "answer": [
+      "respectively"
+     ],
+     "why": "Respectively nói số thứ nhất thuộc rent, số thứ hai thuộc food."
+    },
+    {
+     "type": "gap",
+     "q": "The six services fall ___ two broad groups.",
+     "answer": [
+      "into"
+     ],
+     "why": "Fall into + nhóm."
+    },
+    {
+     "type": "fix",
+     "q": "The countries can be grouped to two categories.",
+     "answer": [
+      "The countries can be grouped into two categories.",
+      "The countries fall into two categories.",
+      "The countries can be divided into two categories."
+     ],
+     "why": "Group into, divide into."
+    },
+    {
+     "type": "mcq",
+     "q": "Khi nào dùng được the latter?",
+     "options": [
+      "Khi vừa nhắc đúng hai thứ và nói về thứ sau",
+      "Khi nhắc ba thứ trở lên và nói về thứ cuối",
+      "Khi muốn nói về thứ quan trọng nhất"
+     ],
+     "answer": [
+      "Khi vừa nhắc đúng hai thứ và nói về thứ sau"
+     ],
+     "why": "The former và the latter chỉ dùng cho hai thứ."
+    },
+    {
+     "type": "mcq",
+     "q": "Bốn đường trên biểu đồ: A và B tăng, C và D giảm. Bố cục nào gọn nhất?",
+     "options": [
+      "Mỗi đường một đoạn",
+      "Đoạn 1 tả năm đầu, đoạn 2 tả năm cuối của từng đường",
+      "Đoạn 1 tả A và B, đoạn 2 tả C và D"
+     ],
+     "answer": [
+      "Đoạn 1 tả A và B, đoạn 2 tả C và D"
+     ],
+     "why": "Nhóm theo hướng thì mỗi đoạn có một ý chung."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 1",
+    "href": "#/ielts/writing/lam?task=1"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: bài mẫu Academic Writing kèm nhận xét của giám khảo",
+     "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf"
+    }
+   ]
+  },
+  {
+   "id": "w-lap-truong",
+   "skill": "writing",
+   "title": "Nêu lập trường rõ từ mở bài",
+   "lead": "Người chấm cần biết bạn nghĩ gì ngay ở mở bài, và ý đó phải giữ nguyên tới kết bài.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TR band 7: “A clear and developed position is presented”"
+   },
+   "sections": [
+    {
+     "h": "Mở bài hai câu",
+     "blocks": [
+      {
+       "p": "Câu 1 giới thiệu vấn đề. Câu 2 trả lời thẳng câu hỏi của đề."
+      },
+      {
+       "p": "Đề: Some people think university should be free for everyone. To what extent do you agree or disagree?"
+      },
+      {
+       "ex": [
+        {
+         "en": "Whether students should pay for university is a question many governments face. **I believe tuition should be free only for those from low-income families**, because public money is limited.",
+         "vi": "Đồng ý một phần, nói rõ phần nào và vì sao."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Ba kiểu lập trường",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Kiểu",
+         "Câu mẫu"
+        ],
+        "rows": [
+         [
+          "Đồng ý hẳn",
+          "I **strongly agree** that …"
+         ],
+         [
+          "Không đồng ý",
+          "I **do not think** … should …"
+         ],
+         [
+          "Đồng ý một phần",
+          "I agree that …, **but only when** … / **except in** …"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Đồng ý một phần vẫn là lập trường rõ, miễn là bạn nói được ranh giới nằm ở đâu."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "This essay will discuss both sides of this issue.",
+         "right": "I believe the benefits outweigh the costs for most students.",
+         "why": "Câu đầu chưa cho biết bạn nghĩ gì."
+        },
+        {
+         "wrong": "Mở bài: I completely agree. Kết bài: Both sides have good points.",
+         "right": "Kết bài nhắc lại đúng ý đã nêu ở mở bài.",
+         "why": "Lập trường đổi giữa chừng thì không còn rõ."
+        },
+        {
+         "wrong": "There are advantages and disadvantages. (đề hỏi có đồng ý không)",
+         "right": "I disagree, because the disadvantages fall mainly on poorer students.",
+         "why": "Phải trả lời đúng câu hỏi của đề."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Đề: “Cars should be banned from city centres. Do you agree or disagree?” Câu nào nêu lập trường rõ nhất?",
+     "options": [
+      "This essay will look at arguments for and against a ban.",
+      "Car bans are a controversial topic these days.",
+      "I agree, provided that public transport is improved first."
+     ],
+     "answer": [
+      "I agree, provided that public transport is improved first."
+     ],
+     "why": "Câu này trả lời đề và nói rõ điều kiện."
+    },
+    {
+     "type": "mcq",
+     "q": "Đề hỏi “Do the advantages outweigh the disadvantages?”. Câu nào trả lời đúng câu hỏi?",
+     "options": [
+      "I agree that people should work from home.",
+      "In my view, the drawbacks are more serious than the benefits.",
+      "Working from home has several advantages and disadvantages."
+     ],
+     "answer": [
+      "In my view, the drawbacks are more serious than the benefits."
+     ],
+     "why": "Đề hỏi bên nào nặng hơn, nên phải nói bên nào nặng hơn."
+    },
+    {
+     "type": "mcq",
+     "q": "Mở bài viết: “I believe homework should be limited in primary schools.” Kết bài nào giữ đúng lập trường?",
+     "options": [
+      "In conclusion, homework has both good and bad points.",
+      "For these reasons, younger pupils should be given very little homework.",
+      "To sum up, all schools should give more homework."
+     ],
+     "answer": [
+      "For these reasons, younger pupils should be given very little homework."
+     ],
+     "why": "Chỉ câu này giữ cùng ý limited in primary schools."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào là đồng ý một phần mà vẫn rõ?",
+     "options": [
+      "Museums should be free for residents, but tourists can reasonably be charged.",
+      "Some museums should be free and some should not.",
+      "It is difficult to say whether museums should be free."
+     ],
+     "answer": [
+      "Museums should be free for residents, but tourists can reasonably be charged."
+     ],
+     "why": "Câu này vạch rõ ranh giới: cư dân và khách du lịch."
+    },
+    {
+     "type": "gap",
+     "q": "I agree with the ban, but ___ in areas that are well served by buses.",
+     "answer": [
+      "only"
+     ],
+     "why": "But only … nêu giới hạn của việc đồng ý."
+    },
+    {
+     "type": "gap",
+     "q": "I am ___ convinced that longer prison sentences reduce crime. (người viết không đồng ý)",
+     "answer": [
+      "not"
+     ],
+     "why": "I am not convinced that … là cách nói không đồng ý lịch sự."
+    },
+    {
+     "type": "mcq",
+     "q": "Đề: “Discuss both views and give your own opinion.” Mở bài nào đủ ý?",
+     "options": [
+      "Some people prefer private schools, while others prefer public ones.",
+      "I think schools are very important for society.",
+      "While some people prefer private schools, I think a strong public system serves society better."
+     ],
+     "answer": [
+      "While some people prefer private schools, I think a strong public system serves society better."
+     ],
+     "why": "Đủ cả vấn đề hai phía lẫn ý kiến của người viết."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào cho thấy lập trường bị mâu thuẫn trong cùng một bài?",
+     "options": [
+      "Mở bài: Zoos need reform. Kết bài: With stricter rules, zoos can still be useful.",
+      "Mở bài: Zoos should be closed. Thân bài 2: Therefore, zoos deserve more funding.",
+      "Mở bài: Zoos should be closed. Thân bài 2: Admittedly, some zoos fund research, but reserves can do this better."
+     ],
+     "answer": [
+      "Mở bài: Zoos should be closed. Thân bài 2: Therefore, zoos deserve more funding."
+     ],
+     "why": "Đóng cửa sở thú và tăng tiền cho sở thú là hai ý ngược nhau. Thừa nhận một điểm rồi phản bác thì không mâu thuẫn."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: bài mẫu Academic Writing kèm nhận xét của giám khảo",
+     "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf"
+    }
+   ]
+  },
+  {
+   "id": "w-phat-trien-y",
+   "skill": "writing",
+   "title": "Câu chủ đề và cách phát triển ý",
+   "lead": "Mỗi đoạn thân bài giữ một ý chính, rồi giải thích vì sao và đưa ví dụ cụ thể. Kể ba lý do mà không giải thích lý do nào thì ý vẫn mỏng.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TR band 7: “Main ideas are extended and supported”"
+   },
+   "sections": [
+    {
+     "h": "Bốn bước của một đoạn",
+     "blocks": [
+      {
+       "list": [
+        "**Ý chính**: một câu nói đoạn này chứng minh điều gì.",
+        "**Vì sao**: cơ chế, ai làm gì, chuyện gì xảy ra.",
+        "**Ví dụ**: một trường hợp cụ thể.",
+        "**Nối về đề**: vậy thì kết luận gì cho câu hỏi."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đọc một đoạn mẫu",
+     "blocks": [
+      {
+       "read": [
+        "**Free public transport would mainly help people on low incomes.** For someone earning the minimum wage, daily fares can take up a noticeable part of the budget, so even a short journey to a job interview has to be planned. **If buses were free, a cleaner living on the edge of a city could look for work in any district rather than only within walking distance.** The policy would therefore do more than cut traffic: it would widen people’s choice of jobs."
+       ]
+      },
+      {
+       "p": "Câu 1 là ý chính. Câu 2 giải thích vì sao. Câu 3 là ví dụ. Câu 4 nối về lợi ích của chính sách."
+      }
+     ]
+    },
+    {
+     "h": "Hỏi tiếp để kéo dài ý",
+     "blocks": [
+      {
+       "p": "Viết xong một câu, tự hỏi **how?**, **so what?** hoặc **for example?**. Câu trả lời là câu tiếp theo."
+      },
+      {
+       "ex": [
+        {
+         "en": "Online courses are flexible. → **How?** Students can watch a lecture after work and pause it to take notes."
+        },
+        {
+         "en": "→ **So what?** This makes it possible for parents to retrain without leaving their jobs."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Exercise is good. It is healthy. It makes people healthy.",
+         "right": "Exercise lowers stress, which helps office workers sleep better.",
+         "why": "Ba câu nói lại cùng một ý, chưa thêm thông tin."
+        },
+        {
+         "wrong": "Firstly, it is cheap. Secondly, it is fast. Thirdly, it is safe.",
+         "right": "It is cheap, which matters most to students, who often have no regular income.",
+         "why": "Một ý được giải thích có sức nặng hơn ba ý chỉ gọi tên."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Câu chủ đề nào hợp với đoạn này?",
+     "text": "___ Many older people live far from their children and may go for days without a conversation. A weekly art or language class gives them a reason to leave the house and meet the same group regularly. In this way, the classes improve wellbeing as well as skills.",
+     "options": [
+      "Art classes are cheaper than language classes.",
+      "Older people are an important part of society.",
+      "Community classes can reduce loneliness among older people."
+     ],
+     "answer": [
+      "Community classes can reduce loneliness among older people."
+     ],
+     "why": "Cả đoạn nói về việc ít trò chuyện và gặp nhóm bạn đều đặn."
+    },
+    {
+     "type": "mcq",
+     "q": "Trong đoạn trên, câu “A weekly art or language class gives them a reason to leave the house …” làm nhiệm vụ gì?",
+     "text": "___ Many older people live far from their children and may go for days without a conversation. A weekly art or language class gives them a reason to leave the house and meet the same group regularly. In this way, the classes improve wellbeing as well as skills.",
+     "options": [
+      "Đưa ra ý ngược lại",
+      "Giải thích lớp học giúp bằng cách nào",
+      "Nêu ý chính của đoạn"
+     ],
+     "answer": [
+      "Giải thích lớp học giúp bằng cách nào"
+     ],
+     "why": "Câu này nói cơ chế: có lý do ra khỏi nhà và gặp lại cùng một nhóm."
+    },
+    {
+     "type": "mcq",
+     "q": "Ý chính: “Remote work can harm teamwork.” Câu nào phát triển ý này?",
+     "options": [
+      "Colleagues who never meet have fewer chances to solve small problems informally.",
+      "Remote work is becoming more common every year.",
+      "Teamwork is a very important skill."
+     ],
+     "answer": [
+      "Colleagues who never meet have fewer chances to solve small problems informally."
+     ],
+     "why": "Câu này nói rõ hại bằng cách nào."
+    },
+    {
+     "type": "mcq",
+     "q": "Ý chính: “Tourism creates jobs for local people.” Ví dụ nào cụ thể nhất?",
+     "options": [
+      "A family that once relied on fishing may now run a small guesthouse.",
+      "Tourists come from many countries.",
+      "There are many jobs in tourism."
+     ],
+     "answer": [
+      "A family that once relied on fishing may now run a small guesthouse."
+     ],
+     "why": "Có người cụ thể và thay đổi cụ thể."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào lạc ý trong đoạn về lợi ích sức khỏe của việc đi xe đạp?",
+     "options": [
+      "Regular cycling strengthens the heart.",
+      "Commuters who cycle get exercise without visiting a gym.",
+      "Bicycles were invented in the nineteenth century."
+     ],
+     "answer": [
+      "Bicycles were invented in the nineteenth century."
+     ],
+     "why": "Lịch sử xe đạp không liên quan tới sức khỏe."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào trả lời câu hỏi “so what?” cho ý “Children now read less for pleasure”?",
+     "options": [
+      "As a result, they meet fewer new words and may struggle with longer school texts.",
+      "Some children like reading comics.",
+      "Children read less for pleasure than they used to."
+     ],
+     "answer": [
+      "As a result, they meet fewer new words and may struggle with longer school texts."
+     ],
+     "why": "Câu này nêu hệ quả. Câu thứ hai chỉ lặp lại ý cũ."
+    },
+    {
+     "type": "gap",
+     "q": "Free lunches help pupils concentrate. ___ example, a child who has eaten properly is less likely to feel tired in afternoon lessons.",
+     "answer": [
+      "For"
+     ],
+     "why": "For example mở câu ví dụ."
+    },
+    {
+     "type": "mcq",
+     "q": "Đoạn nào có ý được phát triển đầy đủ hơn?",
+     "options": [
+      "Museums are good for history. History is important. Everyone should learn history.",
+      "Museums make history easier to imagine. A child who sees a real suit of armour understands how heavy it was, which no textbook photo can show.",
+      "Museums are interesting, educational and fun. They are also cheap. Many people like them."
+     ],
+     "answer": [
+      "Museums make history easier to imagine. A child who sees a real suit of armour understands how heavy it was, which no textbook photo can show."
+     ],
+     "why": "Có ý chính, có ví dụ và có lý do ví dụ đó quan trọng."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: bài mẫu Academic Writing kèm nhận xét của giám khảo",
+     "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf"
+    },
+    {
+     "label": "British Council: phát triển đoạn văn Task 2",
+     "url": "https://takeielts.britishcouncil.org/sites/default/files/writing_task_2_developing_paragraphs.pdf"
+    }
+   ]
+  },
+  {
+   "id": "w-de-dat",
+   "skill": "writing",
+   "title": "Viết dè dặt cho đúng mức",
+   "lead": "Online classes always improve results là câu dễ bị bắt bẻ, vì chỉ cần một ngoại lệ là sai. Người viết giỏi nói đúng mức chắc chắn mà mình có.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "Bài mẫu band 7.5 trên ielts.org được giám khảo khen “softening” (They tend to, This appears to be)"
+   },
+   "sections": [
+    {
+     "h": "Bốn cách giảm mức chắc chắn",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cách",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Động từ khuyết thiếu **may, might, could**",
+          "Online classes **may** improve results."
+         ],
+         [
+          "**tend to**, **be likely to**",
+          "Working parents **tend to** prefer evening courses."
+         ],
+         [
+          "**appear to**, **seem to**, **suggest**",
+          "The figures **suggest** that demand is falling."
+         ],
+         [
+          "Giới hạn phạm vi: **some, many, in most cases**",
+          "**In most cases**, the change is gradual."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "**May**, **might** và **could** gần như ngang nhau về mức chắc chắn. Đừng mất công xếp hạng."
+      }
+     ]
+    },
+    {
+     "h": "Nói rõ đúng với ai, khi nào",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Online classes **may** improve results **for students who need a flexible timetable**.",
+         "vi": "Có giới hạn đối tượng thì câu vừa an toàn vừa cụ thể hơn."
+        },
+        {
+         "en": "**One possible explanation** is that more commuters now work from home."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đừng dè dặt quá tay",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "It may possibly perhaps be useful.",
+         "right": "It may be useful.",
+         "why": "Một từ dè dặt là đủ."
+        },
+        {
+         "wrong": "I think maybe I might agree.",
+         "right": "I agree, although the policy may take time to work.",
+         "why": "Lập trường thì nói thẳng, chỉ dè dặt ở phần dự đoán và khái quát."
+        },
+        {
+         "wrong": "Children are tend to copy adults.",
+         "right": "Children tend to copy adults.",
+         "why": "Tend là động từ thường, không đi với are."
+        },
+        {
+         "wrong": "Prices can fall next year.",
+         "right": "Prices may fall next year.",
+         "why": "Can nói điều đôi khi xảy ra nói chung. Dự đoán một việc cụ thể thì dùng may, might, could."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Viết lại “Online classes always improve results” cho đúng mức.",
+     "options": [
+      "Online classes may possibly perhaps improve results.",
+      "Online classes may improve results for some students.",
+      "Online classes certainly improve results for everyone."
+     ],
+     "answer": [
+      "Online classes may improve results for some students."
+     ],
+     "why": "Có may và giới hạn some students. Câu cuối chồng ba từ dè dặt."
+    },
+    {
+     "type": "gap",
+     "q": "Young people ___ to change jobs more often than their parents did. (có xu hướng)",
+     "answer": [
+      "tend"
+     ],
+     "why": "Tend to + động từ nguyên thể."
+    },
+    {
+     "type": "fix",
+     "q": "Tourists are tend to visit in summer.",
+     "answer": [
+      "Tourists tend to visit in summer."
+     ],
+     "why": "Bỏ are."
+    },
+    {
+     "type": "gap",
+     "q": "The policy is ___ to face opposition from drivers. (nhiều khả năng)",
+     "answer": [
+      "likely"
+     ],
+     "why": "Be likely to + động từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Dữ liệu một năm cho thấy số người đi xe buýt giảm. Câu nào đúng mức nhất?",
+     "options": [
+      "The figures prove that buses have no future.",
+      "The figures suggest that fewer people are choosing buses.",
+      "The figures show that everyone hates buses."
+     ],
+     "answer": [
+      "The figures suggest that fewer people are choosing buses."
+     ],
+     "why": "Một năm số liệu chỉ đủ để gợi ý, chưa chứng minh được điều lớn."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào sai cách dùng?",
+     "options": [
+      "House prices could rise next month.",
+      "House prices may rise next month.",
+      "House prices can rise next month."
+     ],
+     "answer": [
+      "House prices can rise next month."
+     ],
+     "why": "Dự đoán một việc cụ thể thì không dùng can."
+    },
+    {
+     "type": "mcq",
+     "q": "Chỗ nào nên nói thẳng, không cần dè dặt?",
+     "options": [
+      "Ý kiến của bạn ở mở bài",
+      "Nhận xét chung về thanh thiếu niên",
+      "Dự đoán về mười năm tới"
+     ],
+     "answer": [
+      "Ý kiến của bạn ở mở bài"
+     ],
+     "why": "Lập trường phải rõ. Dự đoán và khái quát mới cần dè dặt."
+    },
+    {
+     "type": "gap",
+     "q": "There ___ to be a link between sleep and memory. (có vẻ)",
+     "answer": [
+      "appears",
+      "seems"
+     ],
+     "why": "There appears to be, there seems to be + danh từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào giới hạn phạm vi hợp lý?",
+     "options": [
+      "A car is unnecessary.",
+      "In large cities, a car is often unnecessary.",
+      "Nobody needs a car."
+     ],
+     "answer": [
+      "In large cities, a car is often unnecessary."
+     ],
+     "why": "In large cities và often cho biết câu đúng ở đâu và tới mức nào."
+    }
+   ],
+   "go": {
+    "label": "Sang Xưởng câu viết thử câu của bạn",
+    "href": "#/ielts/viet-cau"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: bài mẫu Academic Writing kèm nhận xét của giám khảo",
+     "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: hedges",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/hedges-just"
+    },
+    {
+     "label": "British Council LearnEnglish: modals of probability",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/modals-probability"
+    }
+   ]
+  },
+  {
+   "id": "w-nguyen-nhan",
+   "skill": "writing",
+   "title": "Giải thích nguyên nhân cho có lý",
+   "lead": "Hai việc xảy ra cùng lúc chưa chắc việc này gây ra việc kia. Muốn nói nguyên nhân thì chỉ ra nó tác động bằng cách nào.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TR band 7: ý chính được mở rộng và có lý lẽ đi kèm"
+   },
+   "sections": [
+    {
+     "h": "Nêu cơ chế",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "More frequent buses can **reduce waiting times**, **making** public transport more attractive.",
+         "vi": "Xe chạy dày hơn → bớt chờ → nhiều người muốn đi."
+        }
+       ]
+      },
+      {
+       "p": "Mẫu câu gọn: nguyên nhân + động từ, rồi **making / allowing / forcing** … nêu hệ quả."
+      }
+     ]
+    },
+    {
+     "h": "Từ chỉ nguyên nhân và kết quả",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mẫu",
+         "Chiều",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "X **leads to** / **results in** Y",
+          "nhân → quả",
+          "Heavy traffic **leads to** delays."
+         ],
+         [
+          "Y **results from** / **stems from** X",
+          "quả ← nhân",
+          "Many delays **result from** heavy traffic."
+         ],
+         [
+          "X **contributes to** Y",
+          "X là một trong các nguyên nhân",
+          "Stress **contributes to** poor sleep."
+         ],
+         [
+          "X **is responsible for** Y",
+          "X gây ra Y",
+          "Lorries **are responsible for** much of the noise."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Sau **to** trong lead to, contribute to là danh từ hoặc V-ing: lead to people **losing** their jobs."
+      }
+     ]
+    },
+    {
+     "h": "Khi chỉ thấy hai thứ đi cùng nhau",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Higher income **is associated with** better health, **but access to care may also play a role**.",
+         "vi": "Chỉ nói có liên hệ và nhắc yếu tố khác."
+        }
+       ]
+      },
+      {
+       "p": "Task 1 thường chỉ cho số liệu, nên tả thay đổi là đủ, đừng thêm nguyên nhân."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Pollution leads to people to move away.",
+         "right": "Pollution leads people to move away.",
+         "why": "Lead + người + to V, hoặc lead to + danh từ."
+        },
+        {
+         "wrong": "The accident was resulted from ice.",
+         "right": "The accident resulted from ice.",
+         "why": "Result from không dùng ở bị động."
+        },
+        {
+         "wrong": "The reason is because rents are high.",
+         "right": "The reason is that rents are high.",
+         "why": "Trong văn viết trang trọng, the reason đi với that."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "A lack of parks can lead ___ health problems.",
+     "answer": [
+      "to"
+     ],
+     "why": "Lead to + kết quả."
+    },
+    {
+     "type": "gap",
+     "q": "Many injuries result ___ poor training. (nguyên nhân là poor training)",
+     "answer": [
+      "from"
+     ],
+     "why": "Result from + nguyên nhân."
+    },
+    {
+     "type": "gap",
+     "q": "Poor training often results ___ injuries. (kết quả là injuries)",
+     "answer": [
+      "in"
+     ],
+     "why": "Result in + kết quả."
+    },
+    {
+     "type": "fix",
+     "q": "Stress can contribute to lose sleep.",
+     "answer": [
+      "Stress can contribute to losing sleep.",
+      "Stress can contribute to a loss of sleep.",
+      "Stress can contribute to loss of sleep.",
+      "Stress can contribute to sleep loss."
+     ],
+     "why": "Contribute to + danh từ hoặc V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào chỉ ra cơ chế?",
+     "options": [
+      "Later school start times and better marks are both positive.",
+      "Later school start times let teenagers sleep longer, so they concentrate better in class.",
+      "Later school start times are good for teenagers."
+     ],
+     "answer": [
+      "Later school start times let teenagers sleep longer, so they concentrate better in class."
+     ],
+     "why": "Ngủ lâu hơn là mắt xích nối giờ học muộn với việc tập trung."
+    },
+    {
+     "type": "mcq",
+     "q": "Khảo sát cho thấy người đọc sách nhiều có lương cao hơn. Câu nào thận trọng đúng mức?",
+     "options": [
+      "Reading is associated with higher pay, though education may explain part of the link.",
+      "People should read more if they want to be rich.",
+      "Reading causes people to earn more."
+     ],
+     "answer": [
+      "Reading is associated with higher pay, though education may explain part of the link."
+     ],
+     "why": "Có thể cả hai cùng do học vấn. Câu này nói có liên hệ và nhắc yếu tố khác."
+    },
+    {
+     "type": "mcq",
+     "q": "Điền vào chỗ trống: Cheap flights have become common, ___ weekend trips abroad affordable.",
+     "options": [
+      "make",
+      "that makes",
+      "making"
+     ],
+     "answer": [
+      "making"
+     ],
+     "why": "V-ing nối hệ quả vào cả mệnh đề trước."
+    },
+    {
+     "type": "fix",
+     "q": "The delay was resulted from a strike.",
+     "answer": [
+      "The delay resulted from a strike.",
+      "The delay was caused by a strike.",
+      "The delay was the result of a strike.",
+      "A strike resulted in the delay."
+     ],
+     "why": "Result from ở chủ động. Muốn bị động thì dùng was caused by."
+    },
+    {
+     "type": "mcq",
+     "q": "Nếu X chỉ là một trong nhiều nguyên nhân, dùng động từ nào?",
+     "options": [
+      "proves",
+      "contributes to",
+      "is the only cause of"
+     ],
+     "answer": [
+      "contributes to"
+     ],
+     "why": "Contribute to nghĩa là góp phần."
+    }
+   ],
+   "go": {
+    "label": "Sang Xưởng câu viết thử câu của bạn",
+    "href": "#/ielts/viet-cau"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: contribute to",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/contribute"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: responsible for",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/responsible"
+    },
+    {
+     "label": "British Council LearnEnglish: participle clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/participle-clauses"
+    }
+   ]
+  },
+  {
+   "id": "w-gioi-han",
+   "skill": "writing",
+   "title": "Chỉ ra giới hạn của một lập luận",
+   "lead": "Nói một ý kiến sai thì dễ. Thuyết phục hơn là chỉ ra nó bỏ sót điều gì và vì sao điều đó làm đổi kết luận.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7.5,
+     8
+    ],
+    "why": "Tiêu chí TR band 7 còn trừ lỗi khái quát quá mức (“over-generalise”), band 8 đòi ý được phát triển tốt"
+   },
+   "sections": [
+    {
+     "h": "Hai phần của một câu phản biện",
+     "blocks": [
+      {
+       "list": [
+        "Lập luận hay bằng chứng **thiếu cái gì**.",
+        "Thiếu như vậy thì **kết luận bị ảnh hưởng ra sao**."
+       ]
+      },
+      {
+       "ex": [
+        {
+         "en": "The findings may not apply to other universities **because all participants came from a single institution**.",
+         "vi": "Thiếu: chỉ một trường. Ảnh hưởng: chưa chắc đúng với trường khác."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Mẫu câu",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mẫu",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "This argument **overlooks** …",
+          "This argument **overlooks** people without internet access."
+         ],
+         [
+          "It **fails to take into account** …",
+          "The plan **fails to take into account** the cost of repairs."
+         ],
+         [
+          "This **assumes that** …, **but** …",
+          "This **assumes that** everyone can drive, **but** many cannot."
+         ],
+         [
+          "This may be true of …, **but not of** …",
+          "This may be true of cities, **but not of** villages."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Điểm yếu thường gặp trong lập luận",
+     "blocks": [
+      {
+       "list": [
+        "Mẫu quá nhỏ hoặc chỉ một nhóm người.",
+        "Chỉ tính cái lợi trước mắt.",
+        "Lấy một trường hợp riêng làm quy luật chung.",
+        "Coi hai thứ đi cùng nhau là nhân quả."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "This argument is wrong and stupid.",
+         "right": "This argument overlooks the cost to small businesses.",
+         "why": "Nói rõ sai ở đâu, không chê bai."
+        },
+        {
+         "wrong": "It does not take account the elderly.",
+         "right": "It does not take the elderly into account.",
+         "why": "Cụm đúng là take … into account, hoặc take account of …."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Khảo sát về thói quen đọc sách chỉ hỏi người đang ở thư viện. Giới hạn chính là gì?",
+     "options": [
+      "Đọc sách là thói quen tốt.",
+      "Thư viện thường đóng cửa vào chủ nhật.",
+      "Người ở thư viện có thể đọc nhiều hơn người bình thường."
+     ],
+     "answer": [
+      "Người ở thư viện có thể đọc nhiều hơn người bình thường."
+     ],
+     "why": "Nhóm được hỏi không đại diện cho mọi người."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào nêu đủ cả thiếu sót lẫn ảnh hưởng?",
+     "options": [
+      "The trial lasted only two weeks.",
+      "Because the trial lasted only two weeks, it cannot show whether the habit continues.",
+      "The trial was not very good."
+     ],
+     "answer": [
+      "Because the trial lasted only two weeks, it cannot show whether the habit continues."
+     ],
+     "why": "Hai tuần là thiếu sót, không biết thói quen có giữ được không là ảnh hưởng."
+    },
+    {
+     "type": "gap",
+     "q": "The proposal fails to ___ into account the needs of disabled passengers.",
+     "answer": [
+      "take"
+     ],
+     "why": "Take into account = tính tới."
+    },
+    {
+     "type": "gap",
+     "q": "This argument ___ that all families own a computer, but many do not. (ngầm cho rằng)",
+     "answer": [
+      "assumes"
+     ],
+     "why": "Assume that: coi là đúng mà chưa kiểm."
+    },
+    {
+     "type": "mcq",
+     "q": "“My grandfather smoked and lived to 95, so smoking is not harmful.” Lập luận này yếu ở đâu?",
+     "options": [
+      "Lấy một trường hợp riêng làm quy luật chung",
+      "Chỉ tính chi phí ngắn hạn",
+      "Dùng số liệu quá cũ"
+     ],
+     "answer": [
+      "Lấy một trường hợp riêng làm quy luật chung"
+     ],
+     "why": "Một người không đại diện cho mọi người hút thuốc."
+    },
+    {
+     "type": "mcq",
+     "q": "“Building the road will save money this year.” Phản biện nào đúng điểm yếu?",
+     "options": [
+      "This road is very long.",
+      "Roads are useful for everyone.",
+      "This overlooks the cost of maintaining the road for decades."
+     ],
+     "answer": [
+      "This overlooks the cost of maintaining the road for decades."
+     ],
+     "why": "Lập luận chỉ tính năm nay nên bỏ sót chi phí về sau."
+    },
+    {
+     "type": "fix",
+     "q": "The study does not take account the weather.",
+     "answer": [
+      "The study does not take the weather into account.",
+      "The study does not take into account the weather.",
+      "The study does not take account of the weather.",
+      "The study fails to take the weather into account."
+     ],
+     "why": "Take sth into account hoặc take account of sth."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn cách viết hợp với bài luận.",
+     "options": [
+      "This view is completely ridiculous.",
+      "This view ignores the fact that rural areas have few buses.",
+      "People who think this are not intelligent."
+     ],
+     "answer": [
+      "This view ignores the fact that rural areas have few buses."
+     ],
+     "why": "Phản biện ý kiến, không công kích người nói."
+    },
+    {
+     "type": "gap",
+     "q": "This may be true of large companies, but not ___ small ones.",
+     "answer": [
+      "of"
+     ],
+     "why": "Be true of + nhóm đang nói tới."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: bài mẫu Academic Writing kèm nhận xét của giám khảo",
+     "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: account (take account of, take into account)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/account_1"
+    }
+   ]
+  },
+  {
+   "id": "w-nhuong-bo",
+   "skill": "writing",
+   "title": "Nhượng bộ rồi phản bác",
+   "lead": "Thừa nhận một điểm của phía bên kia rồi trả lời nó sẽ làm lập luận của bạn vững hơn. Ý bạn muốn nhấn thì đặt ở mệnh đề chính.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "British Council xếp although, much as, whereas ở C1; tiêu chí TR band 7 cần lập trường rõ và được phát triển"
+   },
+   "sections": [
+    {
+     "h": "Mệnh đề chính nói ý của bạn",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "**Although electric buses are expensive**, they cut pollution where people live.",
+         "vi": "Người viết ủng hộ xe buýt điện."
+        },
+        {
+         "en": "**Although electric buses cut pollution**, they are too expensive for small towns.",
+         "vi": "Cùng hai ý đó nhưng người viết phản đối."
+        }
+       ]
+      },
+      {
+       "p": "Phần sau although là điểm bạn chịu nhường. Phần còn lại là điểm bạn giữ."
+      }
+     ]
+    },
+    {
+     "h": "Các mẫu nhượng bộ",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mẫu",
+         "Theo sau là"
+        ],
+        "rows": [
+         [
+          "**Although / Even though / While** …, …",
+          "chủ ngữ + động từ"
+         ],
+         [
+          "**Despite / In spite of** …, …",
+          "danh từ hoặc V-ing"
+         ],
+         [
+          "**Despite the fact that** …, …",
+          "chủ ngữ + động từ"
+         ],
+         [
+          "**It is true that** … **. However,** …",
+          "hai câu riêng"
+         ],
+         [
+          "**Much as** …, …",
+          "chủ ngữ + động từ, trang trọng"
+         ]
+        ]
+       }
+      },
+      {
+       "ex": [
+        {
+         "en": "**Much as** I enjoy city life, I would not raise children there."
+        },
+        {
+         "en": "**It is true that** zoos fund research. **However,** reserves can do this without cages."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Nhượng bộ xong phải trả lời",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Some people say museums are boring. (rồi chuyển sang ý khác)",
+         "right": "Some people find museums boring, but hands-on exhibits have changed this.",
+         "why": "Nêu ý phía kia mà không trả lời thì bài yếu đi."
+        },
+        {
+         "wrong": "Although fees are high, but many students apply.",
+         "right": "Although fees are high, many students apply.",
+         "why": "Đã có although thì bỏ but."
+        },
+        {
+         "wrong": "Despite the fees are high, many apply.",
+         "right": "Despite the high fees, many apply.",
+         "why": "Despite đi với danh từ."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Người viết nào ủng hộ việc xây sân bay?",
+     "options": [
+      "While the airport may bring jobs, the noise is unacceptable.",
+      "Although it will be noisy, the airport will bring much-needed jobs.",
+      "Although it will bring jobs, the airport will be noisy."
+     ],
+     "answer": [
+      "Although it will be noisy, the airport will bring much-needed jobs."
+     ],
+     "why": "Ý ủng hộ nằm ở mệnh đề chính: will bring much-needed jobs."
+    },
+    {
+     "type": "gap",
+     "q": "___ the cost, the scheme is worth trying. (một từ)",
+     "answer": [
+      "Despite"
+     ],
+     "why": "Despite + danh từ."
+    },
+    {
+     "type": "gap",
+     "q": "Despite ___ expensive, the course is always full.",
+     "answer": [
+      "being"
+     ],
+     "why": "Despite + V-ing."
+    },
+    {
+     "type": "fix",
+     "q": "Although the city is crowded, but it offers more jobs.",
+     "answer": [
+      "Although the city is crowded, it offers more jobs.",
+      "The city is crowded, but it offers more jobs."
+     ],
+     "why": "Chỉ giữ một trong hai: although hoặc but."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào nhượng bộ rồi trả lời?",
+     "options": [
+      "Critics point out that the tax hurts small shops, but a lower rate for them would solve this.",
+      "Critics point out that the tax hurts small shops.",
+      "Critics are wrong about the tax."
+     ],
+     "answer": [
+      "Critics point out that the tax hurts small shops, but a lower rate for them would solve this."
+     ],
+     "why": "Có điểm phía kia nêu ra và có cách giải quyết."
+    },
+    {
+     "type": "mcq",
+     "q": "Điền: ___ I respect his work, I cannot accept this conclusion.",
+     "options": [
+      "However",
+      "Much as",
+      "Despite"
+     ],
+     "answer": [
+      "Much as"
+     ],
+     "why": "Much as + chủ ngữ + động từ. Despite cần danh từ, however không nối hai mệnh đề."
+    },
+    {
+     "type": "fix",
+     "q": "In spite of it was raining, the match continued.",
+     "answer": [
+      "In spite of the rain, the match continued.",
+      "Although it was raining, the match continued.",
+      "In spite of the fact that it was raining, the match continued.",
+      "Despite the rain, the match continued.",
+      "Even though it was raining, the match continued.",
+      "Though it was raining, the match continued."
+     ],
+     "why": "In spite of không đi trực tiếp với mệnh đề."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn cho rằng nên cấm quảng cáo đồ ăn nhanh. Câu nào hợp nhất?",
+     "options": [
+      "While children’s health matters, a ban would reduce income for TV channels.",
+      "While a ban would reduce income for TV channels, children’s health matters more.",
+      "A ban would reduce income for TV channels."
+     ],
+     "answer": [
+      "While a ban would reduce income for TV channels, children’s health matters more."
+     ],
+     "why": "Phần bạn giữ, children’s health, nằm ở mệnh đề chính."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2"
+   },
+   "sources": [
+    {
+     "label": "British Council LearnEnglish: contrasting ideas",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/contrasting-ideas"
+    },
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: liên từ chỉ tương phản",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-contrasting"
+    }
+   ]
+  },
+  {
+   "id": "w-chuyen-y",
+   "skill": "writing",
+   "title": "Chuyển ý mà không lệ thuộc Firstly, Secondly",
+   "lead": "Bài mẫu band 7.5 trên ielts.org vẫn bị nhắc vì lạm dụng từ chỉ thứ tự. Nối bằng nội dung của câu trước sẽ tự nhiên hơn.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí CC band 7: từ nối dùng linh hoạt; band 6 còn máy móc"
+   },
+   "sections": [
+    {
+     "h": "Nối bằng nội dung",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Cost is **only part of the problem**. **Access** also depends on where people live.",
+         "vi": "Câu trước khép lại ý chi phí, câu sau mở ý mới."
+        },
+        {
+         "en": "**A further consideration** is how long the scheme would take."
+        },
+        {
+         "en": "**This lack of space** has another effect: rents rise.",
+         "vi": "Nhắc lại ý vừa nói bằng một cụm danh từ rồi đi tiếp."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Chọn từ nối theo quan hệ",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Quan hệ",
+         "Từ nối"
+        ],
+        "rows": [
+         [
+          "Thêm ý cùng chiều",
+          "**moreover**, **in addition**, **also**"
+         ],
+         [
+          "Ngược lại",
+          "**however**, **by contrast**"
+         ],
+         [
+          "Hệ quả",
+          "**therefore**, **as a result**"
+         ],
+         [
+          "Ví dụ",
+          "**for example**, **for instance**"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Không cần từ nối ở mọi câu. Hai câu đã nối nhau về nghĩa thì bỏ từ nối đi vẫn mạch lạc."
+      }
+     ]
+    },
+    {
+     "h": "Dấu câu với however, therefore",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The plan is cheap. **However,** it will take ten years."
+        },
+        {
+         "en": "The plan is cheap**; however,** it will take ten years."
+        }
+       ]
+      },
+      {
+       "p": "However và therefore là trạng từ. Dấu phẩy không đủ để nối hai câu qua chúng."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Firstly, … Secondly, … Thirdly, … Moreover, … Furthermore, …",
+         "right": "Mở đoạn bằng câu chủ đề, chỉ dùng từ nối ở chỗ cần.",
+         "why": "Từ nối dày đặc bị xem là máy móc."
+        },
+        {
+         "wrong": "The tax is unpopular, however it works.",
+         "right": "The tax is unpopular. However, it works.",
+         "why": "Dấu phẩy trước however chưa ngắt được hai câu."
+        },
+        {
+         "wrong": "Cars pollute. On the contrary, buses pollute less.",
+         "right": "Cars pollute. Buses, by contrast, pollute less.",
+         "why": "On the contrary dùng để bác bỏ điều vừa nói, không phải để so sánh."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Câu trước: “Cycling saves money.” Câu nào chuyển sang ý sức khỏe tự nhiên nhất?",
+     "options": [
+      "Secondly, health.",
+      "On the contrary, cyclists are fitter.",
+      "The benefits are not only financial: regular cyclists are also fitter."
+     ],
+     "answer": [
+      "The benefits are not only financial: regular cyclists are also fitter."
+     ],
+     "why": "Not only financial nhắc lại ý tiền rồi mở ý mới."
+    },
+    {
+     "type": "fix",
+     "q": "The museum is free, however few people visit it.",
+     "answer": [
+      "The museum is free. However, few people visit it.",
+      "The museum is free; however, few people visit it.",
+      "The museum is free, but few people visit it.",
+      "Although the museum is free, few people visit it."
+     ],
+     "why": "However cần dấu chấm hoặc dấu chấm phẩy đứng trước."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn từ nối đúng: Rents doubled in five years. ___, many families moved to the suburbs.",
+     "options": [
+      "For example",
+      "As a result",
+      "By contrast"
+     ],
+     "answer": [
+      "As a result"
+     ],
+     "why": "Chuyển nhà là hệ quả của việc tiền thuê tăng."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn từ nối đúng: Older residents opposed the plan. Younger people, ___, welcomed it.",
+     "options": [
+      "therefore",
+      "in addition",
+      "by contrast"
+     ],
+     "answer": [
+      "by contrast"
+     ],
+     "why": "Hai nhóm có phản ứng ngược nhau."
+    },
+    {
+     "type": "gap",
+     "q": "Cost is only part of the ___. Safety matters too.",
+     "answer": [
+      "problem",
+      "issue",
+      "picture",
+      "story"
+     ],
+     "why": "Only part of the problem khép lại ý cũ để mở ý mới."
+    },
+    {
+     "type": "mcq",
+     "q": "Đoạn nào có từ nối thừa?",
+     "options": [
+      "Trees cool the streets. In summer, this can make walking to work bearable.",
+      "Trees give shade and cool the air. They also attract birds.",
+      "Firstly, trees give shade. Moreover, trees cool the air. Furthermore, trees are green. In addition, birds like them."
+     ],
+     "answer": [
+      "Firstly, trees give shade. Moreover, trees cool the air. Furthermore, trees are green. In addition, birds like them."
+     ],
+     "why": "Bốn câu ngắn, câu nào cũng có từ nối, mà các ý chỉ được liệt kê."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu trước: “Many villages have no bank.” Câu nào nối tiếp bằng cụm nhắc lại?",
+     "options": [
+      "Finally, older people need help.",
+      "Moreover, older people exist.",
+      "This lack of services hits older people hardest."
+     ],
+     "answer": [
+      "This lack of services hits older people hardest."
+     ],
+     "why": "This lack of services tóm lại câu trước."
+    },
+    {
+     "type": "gap",
+     "q": "The scheme is popular; ___, it has not reduced traffic. (tuy nhiên)",
+     "answer": [
+      "however"
+     ],
+     "why": "Sau dấu chấm phẩy: however, rồi dấu phẩy."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: bài mẫu Academic Writing kèm nhận xét của giám khảo",
+     "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf"
+    },
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: dấu câu",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/punctuation"
+    }
+   ]
+  },
+  {
+   "id": "w-quy-chieu",
+   "skill": "writing",
+   "title": "This, such, those, do so: nhắc lại mà không lặp từ",
+   "lead": "Lặp một danh từ năm lần làm đoạn văn nặng. Nhưng dùng this hay it mà người đọc không biết chỉ cái gì thì còn tệ hơn.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí CC band 7: “reference and substitution is used flexibly”; British Council xếp bài này ở C1"
+   },
+   "sections": [
+    {
+     "h": "This + danh từ tóm lại câu trước",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Fees rose by 40% in three years. **This increase** put many students off.",
+         "vi": "Rõ hơn This đứng một mình."
+        },
+        {
+         "en": "Many shops now close at six. **This change** affects people who work late."
+        }
+       ]
+      },
+      {
+       "p": "Danh từ hay đi sau this: **change, increase, problem, approach, trend, view, policy**."
+      }
+     ]
+    },
+    {
+     "h": "Such, that of, those",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Thay cho",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**such** + danh từ",
+          "loại vừa nói",
+          "Some firms ban phones. **Such** rules are hard to enforce."
+         ],
+         [
+          "**that of** / **those of**",
+          "danh từ + of",
+          "Its climate is like **that of** Spain."
+         ],
+         [
+          "**those who**",
+          "những người mà",
+          "**Those who** live nearby walk to work."
+         ],
+         [
+          "**the former / the latter**",
+          "cái trước / cái sau trong hai thứ",
+          "Trains and buses both run, but **the latter** are cheaper."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Do so thay cho cả cụm động từ",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Not everyone can work from home, but those who **can do so** save hours each week."
+        },
+        {
+         "en": "She was asked to resign but refused **to do so**.",
+         "vi": "Trang trọng hơn do it."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Schools should help parents because they are busy.",
+         "right": "Schools should help parents, who are often busy.",
+         "why": "They có thể là schools hoặc parents."
+        },
+        {
+         "wrong": "Such problem is common.",
+         "right": "Such a problem is common.",
+         "why": "Such + a/an + danh từ số ít đếm được."
+        },
+        {
+         "wrong": "The population of Hanoi is larger than Hue.",
+         "right": "The population of Hanoi is larger than that of Hue.",
+         "why": "So dân số với dân số, không so dân số với thành phố."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "The cost of living in the capital is higher than ___ of smaller towns.",
+     "answer": [
+      "that"
+     ],
+     "why": "That of = the cost of living of."
+    },
+    {
+     "type": "gap",
+     "q": "The rooms on the top floor are quieter than ___ on the ground floor.",
+     "answer": [
+      "those",
+      "the rooms",
+      "the ones"
+     ],
+     "why": "Those thay cho the rooms."
+    },
+    {
+     "type": "gap",
+     "q": "Some cities charge drivers to enter the centre. ___ schemes reduce traffic. (loại vừa nói)",
+     "answer": [
+      "Such",
+      "These",
+      "Those"
+     ],
+     "why": "Such schemes = những chương trình như vậy. These schemes cũng đúng."
+    },
+    {
+     "type": "fix",
+     "q": "Such mistake is easy to make.",
+     "answer": [
+      "Such a mistake is easy to make.",
+      "Such mistakes are easy to make."
+     ],
+     "why": "Mistake đếm được số ít nên cần a, hoặc chuyển sang số nhiều."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào nhắc lại rõ nhất: “The council closed three libraries.” ___",
+     "options": [
+      "This decision angered parents.",
+      "They angered them.",
+      "This angered it."
+     ],
+     "answer": [
+      "This decision angered parents."
+     ],
+     "why": "This decision cho biết rõ đang nói tới việc đóng cửa."
+    },
+    {
+     "type": "gap",
+     "q": "Residents were asked to save water, and most agreed to do ___.",
+     "answer": [
+      "so"
+     ],
+     "why": "Do so thay cho save water."
+    },
+    {
+     "type": "gap",
+     "q": "___ who sleep badly often find it hard to concentrate. (những người)",
+     "answer": [
+      "Those",
+      "People"
+     ],
+     "why": "Those who = the people who."
+    },
+    {
+     "type": "mcq",
+     "q": "“Cities can build more roads or improve public transport. The latter is cheaper in the long run.” The latter là gì?",
+     "options": [
+      "improving public transport",
+      "building more roads",
+      "cities"
+     ],
+     "answer": [
+      "improving public transport"
+     ],
+     "why": "The latter là thứ nhắc sau trong hai thứ."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào mơ hồ?",
+     "options": [
+      "Teachers told students to ask for more time.",
+      "Teachers asked students for more time.",
+      "Teachers told students that they needed more time."
+     ],
+     "answer": [
+      "Teachers told students that they needed more time."
+     ],
+     "why": "They có thể là teachers hoặc students."
+    }
+   ],
+   "go": {
+    "label": "Sang Xưởng câu viết thử câu của bạn",
+    "href": "#/ielts/viet-cau"
+   },
+   "sources": [
+    {
+     "label": "British Council LearnEnglish: avoiding repetition in a text",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/avoiding-repetition-text"
+    },
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: substitution",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/substitution"
+    }
+   ]
+  },
+  {
+   "id": "w-danh-tu-hoa",
+   "skill": "writing",
+   "title": "Đổi động từ thành cụm danh từ",
+   "lead": "Cities expanded rapidly thành the rapid expansion of cities. Nhờ vậy bạn đưa cả một ý vào vị trí chủ ngữ và nói tiếp về nó.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "EGP xếp nominalisation để viết trang trọng ở C1; tiêu chí GRA band 7 cần nhiều cấu trúc phức"
+   },
+   "sections": [
+    {
+     "h": "Cách đổi",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Câu có động từ",
+         "Cụm danh từ"
+        ],
+        "rows": [
+         [
+          "Cities **expanded rapidly**.",
+          "**the rapid expansion of** cities"
+         ],
+         [
+          "The government **decided to** close the mine.",
+          "**the** government’s **decision to** close the mine"
+         ],
+         [
+          "People **lack** clean water.",
+          "**the lack of** clean water"
+         ],
+         [
+          "Prices **rose sharply**.",
+          "**a sharp rise in** prices"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Trạng từ đổi thành tính từ: rapidly → rapid, sharply → sharp."
+      }
+     ]
+    },
+    {
+     "h": "Dùng để nối hai ý",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Cities expanded rapidly, and this damaged farmland. → **The rapid expansion of cities** damaged farmland."
+        },
+        {
+         "en": "The factory closed, so 200 people lost their jobs. → **The closure of the factory** cost 200 people their jobs."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Giới từ đi kèm",
+     "blocks": [
+      {
+       "list": [
+        "increase, decrease, rise, fall, reduction, change + **in**",
+        "lack, use, introduction, loss, growth + **of**",
+        "demand, need, reason + **for**",
+        "effect, impact + **on**",
+        "access + **to**"
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đừng nhồi",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The implementation of the improvement of the management of waste is needed.",
+         "right": "Waste needs to be managed better.",
+         "why": "Ba danh từ nối bằng of liên tiếp rất khó đọc."
+        },
+        {
+         "wrong": "The increase of traffic is a problem.",
+         "right": "The increase in traffic is a problem.",
+         "why": "Thứ tăng đi với in."
+        },
+        {
+         "wrong": "The people’s lack water causes disease.",
+         "right": "People’s lack of water causes disease.",
+         "why": "Lack ở đây là danh từ nên cần of."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "The population grew quickly. → the rapid ___ of the population",
+     "answer": [
+      "growth"
+     ],
+     "why": "Grow → growth."
+    },
+    {
+     "type": "gap",
+     "q": "The company failed to protect workers. → the company’s ___ to protect workers",
+     "answer": [
+      "failure"
+     ],
+     "why": "Fail → failure, vẫn đi với to V."
+    },
+    {
+     "type": "gap",
+     "q": "Fares were reduced. → a reduction ___ fares",
+     "answer": [
+      "in"
+     ],
+     "why": "Reduction in + thứ được giảm."
+    },
+    {
+     "type": "gap",
+     "q": "The law was introduced in 2010. → the ___ of the law in 2010",
+     "answer": [
+      "introduction"
+     ],
+     "why": "Introduce → introduction."
+    },
+    {
+     "type": "gap",
+     "q": "People need cheap housing. → the need ___ cheap housing",
+     "answer": [
+      "for"
+     ],
+     "why": "Need for + danh từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Đổi “Tourism declined suddenly” thành cụm danh từ.",
+     "options": [
+      "the sudden declining tourism",
+      "the sudden decline in tourism",
+      "the suddenly decline of tourism"
+     ],
+     "answer": [
+      "the sudden decline in tourism"
+     ],
+     "why": "Suddenly → sudden, decline in + thứ giảm."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào gộp được hai ý: “The museum closed. Local shops lost customers.”",
+     "options": [
+      "The closure of the museum cost local shops many customers.",
+      "The museum closed and closure local shops customers.",
+      "The close of museum lost local shops."
+     ],
+     "answer": [
+      "The closure of the museum cost local shops many customers."
+     ],
+     "why": "Close → closure, làm chủ ngữ cho câu mới."
+    },
+    {
+     "type": "fix",
+     "q": "There is a growing demand of organic food.",
+     "answer": [
+      "There is a growing demand for organic food.",
+      "Demand for organic food is growing.",
+      "The demand for organic food is growing."
+     ],
+     "why": "Demand for + thứ được cần."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào nên viết lại vì quá nặng?",
+     "options": [
+      "The improvement of the provision of the education of children is necessary.",
+      "Better teacher training would raise standards.",
+      "The loss of green space affects children most."
+     ],
+     "answer": [
+      "The improvement of the provision of the education of children is necessary."
+     ],
+     "why": "Ba cụm of nối nhau. Viết gọn: Children need better education."
+    }
+   ],
+   "go": {
+    "label": "Sang Xưởng câu viết thử câu của bạn",
+    "href": "#/ielts/viet-cau"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: formal and informal language",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/formal-and-informal-language"
+    },
+    {
+     "label": "Cambridge Dictionary: nominalization",
+     "url": "https://dictionary.cambridge.org/dictionary/english/nominalization"
+    }
+   ]
+  },
+  {
+   "id": "w-van-phong",
+   "skill": "writing",
+   "title": "Giữ giọng văn trang trọng vừa đủ",
+   "lead": "Task 2 là bài luận nên tránh cách nói chuyện hằng ngày. Trang trọng nghĩa là chính xác và gọn, không phải dùng từ thật hiếm.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “awareness of style and collocation”"
+   },
+   "sections": [
+    {
+     "h": "Đổi từ nói sang từ viết",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Hay dùng khi nói",
+         "Hợp với bài luận"
+        ],
+        "rows": [
+         [
+          "**a lot of** money",
+          "**a great deal of** money, **considerable** sums"
+         ],
+         [
+          "**kids**",
+          "**children**"
+         ],
+         [
+          "**get** better",
+          "**improve**"
+         ],
+         [
+          "**things** like pollution",
+          "**problems** such as pollution"
+         ],
+         [
+          "**really** important",
+          "**particularly** important"
+         ],
+         [
+          "**big** problem",
+          "**serious** problem"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Bỏ dạng rút gọn và lối nói trực tiếp",
+     "blocks": [
+      {
+       "list": [
+        "Viết đủ: **do not**, **it is**, **cannot**, không viết don’t, it’s, can’t.",
+        "Không hỏi người đọc: What do you think? Isn’t that terrible?",
+        "Hạn chế **you** khi nói chung: You can save money → **People** can save money.",
+        "Không dùng dấu chấm than, không viết tắt kiểu info, ads."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đừng gượng",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "A plethora of juveniles partake in athletic pursuits.",
+         "right": "Many young people take part in sport.",
+         "why": "Từ hiếm mà lệch sắc thái làm câu khó đọc và dễ sai."
+        },
+        {
+         "wrong": "Kids nowadays don’t get enough sleep.",
+         "right": "Many children do not get enough sleep.",
+         "why": "Bỏ kids, bỏ dạng rút gọn."
+        },
+        {
+         "wrong": "In a nutshell, that’s a big no from me!",
+         "right": "For these reasons, I do not support the proposal.",
+         "why": "Kết bài nói thẳng, đúng giọng văn."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Câu nào hợp với bài luận nhất?",
+     "options": [
+      "Many teenagers spend too much time online.",
+      "You know teenagers are always on their phones.",
+      "Loads of teens are glued to their phones!"
+     ],
+     "answer": [
+      "Many teenagers spend too much time online."
+     ],
+     "why": "Không từ lóng, không gọi người đọc, không chấm than."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào viết đúng dạng cho bài luận?",
+     "options": [
+      "It is clear that many schools do not have enough teachers.",
+      "It’s clear that many schools do not have enough teachers.",
+      "It’s clear that many schools don’t have enough teachers."
+     ],
+     "answer": [
+      "It is clear that many schools do not have enough teachers."
+     ],
+     "why": "Bài luận viết đủ it is, do not."
+    },
+    {
+     "type": "fix",
+     "q": "Kids who live near parks do more sport.",
+     "answer": [
+      "Children who live near parks do more sport.",
+      "Young people who live near parks do more sport."
+     ],
+     "why": "Kids là từ khi nói chuyện, bài luận dùng children."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn từ trang trọng thay cho get better: Test results usually ___ when classes are smaller.",
+     "options": [
+      "go up a lot",
+      "improve",
+      "get well"
+     ],
+     "answer": [
+      "improve"
+     ],
+     "why": "Improve gọn và đúng nghĩa."
+    },
+    {
+     "type": "gap",
+     "q": "things like noise → problems ___ as noise",
+     "answer": [
+      "such"
+     ],
+     "why": "Such as đưa ví dụ trong văn viết."
+    },
+    {
+     "type": "mcq",
+     "q": "Đổi “You can save money by cooking at home” cho hợp bài luận.",
+     "options": [
+      "People can save money by cooking at home.",
+      "Why not save money by cooking at home?",
+      "U can save money by cooking at home."
+     ],
+     "answer": [
+      "People can save money by cooking at home."
+     ],
+     "why": "Dùng people khi nói chung."
+    },
+    {
+     "type": "mcq",
+     "q": "Từ nào hợp để thay big trong “a big problem”?",
+     "options": [
+      "serious",
+      "huge-ish",
+      "fat"
+     ],
+     "answer": [
+      "serious"
+     ],
+     "why": "A serious problem là kết hợp từ tự nhiên."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào dùng từ khó mà gượng?",
+     "options": [
+      "The town needs more restaurants.",
+      "There is a shortage of affordable restaurants.",
+      "Ameliorating the paucity of eateries is imperative."
+     ],
+     "answer": [
+      "Ameliorating the paucity of eateries is imperative."
+     ],
+     "why": "Cả câu toàn từ hiếm cho một ý đơn giản."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu kết nào đúng giọng văn?",
+     "options": [
+      "To cut a long story short, rules are cool.",
+      "In conclusion, stricter rules are needed to protect cyclists.",
+      "So yeah, that’s why we need rules."
+     ],
+     "answer": [
+      "In conclusion, stricter rules are needed to protect cyclists."
+     ],
+     "why": "In conclusion và một câu khẳng định rõ ràng."
+    }
+   ],
+   "go": {
+    "label": "Làm một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Writing key assessment criteria",
+     "url": "https://cdn.ielts.org/Guides/ielts-writing-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: formal and informal language",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/formal-and-informal-language"
+    },
+    {
+     "label": "Cambridge Grammar: contractions",
+     "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/contractions"
+    }
+   ]
+  }
+ ]
+}

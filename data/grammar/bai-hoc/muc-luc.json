@@ -5,6 +5,7 @@
    "file": "bi-dong.json",
    "title": "Câu bị động: be + V3",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: bị động với động từ khuyết thiếu và hiện tại hoàn thành ở B2; hiện tại đơn, quá khứ đơn ở A2"
@@ -15,6 +16,7 @@
    "file": "bi-dong.json",
    "title": "Bị động khi câu có hai tân ngữ",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: bị động của động từ có hai tân ngữ ở B2"
@@ -25,6 +27,7 @@
    "file": "bi-dong.json",
    "title": "It is said that… và He is said to…",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: bị động với it để tóm ý, đánh giá ở C1"
@@ -35,6 +38,7 @@
    "file": "bi-dong.json",
    "title": "Get + V3: bị động lúc nói chuyện",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: get + V3 ở B1"
@@ -45,6 +49,7 @@
    "file": "cau-truc-cau.json",
    "title": "There is, there are: nói có cái gì ở đâu",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A1",
     "why": "English Grammar Profile: there is, there are ở A1"
@@ -55,6 +60,7 @@
    "file": "cau-truc-cau.json",
    "title": "It làm chủ ngữ giả: thời tiết, giờ giấc và It is ... to",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: it + be + tính từ + to V ở B1"
@@ -65,6 +71,7 @@
    "file": "cau-truc-cau.json",
    "title": "Always, often, never đứng ở đâu",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A1",
     "why": "English Grammar Profile: vị trí trạng từ tần suất ở A1"
@@ -75,6 +82,7 @@
    "file": "cau-truc-cau.json",
    "title": "Nhiều tính từ trước danh từ: xếp thế nào",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: xếp nhiều tính từ trước danh từ ở B1"
@@ -85,6 +93,7 @@
    "file": "cau-truc-cau.json",
    "title": "Be, seem, look, taste: theo sau là tính từ",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: động từ nối + tính từ ở A2"
@@ -94,19 +103,22 @@
    "id": "co-can-tan-ngu",
    "file": "cau-truc-cau.json",
    "title": "Động từ này có cần tân ngữ không",
-   "n": 8
+   "n": 8,
+   "min": 6
   },
   {
    "id": "hai-tan-ngu",
    "file": "cau-truc-cau.json",
    "title": "Give me the key hay give the key to me",
-   "n": 8
+   "n": 8,
+   "min": 6
   },
   {
    "id": "danh-tu-khong-dem-duoc",
    "file": "cau-truc-cau.json",
    "title": "Advice, information, furniture: không có s",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: danh từ không đếm được ở A2"
@@ -117,6 +129,7 @@
    "file": "cau-truc-cau.json",
    "title": "Danh từ số ít cần từ đi trước, số nhiều cần đổi dạng",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: danh từ số nhiều thêm es, ies và bất quy tắc ở A2"
@@ -127,6 +140,7 @@
    "file": "cau-truc-cau.json",
    "title": "Danh từ ghép: shoe shop, a ten-minute walk",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A1",
     "why": "English Grammar Profile: danh từ + danh từ ở A1"
@@ -137,6 +151,7 @@
    "file": "cau-truc-cau.json",
    "title": "So sánh hơn và nhất: cheaper, the cheapest",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: so sánh hơn và so sánh nhất ở A2"
@@ -147,6 +162,7 @@
    "file": "cau-truc-cau.json",
    "title": "Càng ... thì càng: The more, the better",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: the more … the more … ở B2"
@@ -157,6 +173,7 @@
    "file": "cau-truc-cau.json",
    "title": "A, an, the hay không có gì",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: the chỉ vật đã rõ ở A2; a và không mạo từ ở A1"
@@ -167,6 +184,7 @@
    "file": "cau-truc-cau.json",
    "title": "Câu hỏi đuôi: isn't it, don't you",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: câu hỏi đuôi đủ các dạng khẳng định, phủ định ở B1"
@@ -177,6 +195,7 @@
    "file": "cau-truc-cau.json",
    "title": "Câu đơn: đủ chủ ngữ, đủ động từ",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A1",
     "why": "English Grammar Profile: câu kể đơn ở A1"
@@ -187,6 +206,7 @@
    "file": "cau-truc-cau.json",
    "title": "Câu ghép: nối hai câu bằng and, but, or, so",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A1",
     "why": "English Grammar Profile: nối hai mệnh đề chính ở A1"
@@ -197,6 +217,7 @@
    "file": "cau-truc-cau.json",
    "title": "Câu phức: because, although, when, if",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: mệnh đề phụ với if và chỉ thời gian ở A2; because ở A1; tương phản ở B1"
@@ -206,13 +227,15 @@
    "id": "dong-tu-can-noi-chon",
    "file": "cau-truc-cau.json",
    "title": "Put it on the table: khi câu thiếu nơi chốn thì chưa trọn",
-   "n": 8
+   "n": 8,
+   "min": 6
   },
   {
    "id": "make-someone-happy",
    "file": "cau-truc-cau.json",
    "title": "Music makes me happy: tính từ nói về tân ngữ",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: make + ai + tính từ ở B1"
@@ -223,6 +246,7 @@
    "file": "cau-truc-cau.json",
    "title": "Xếp cách thức, nơi chốn, thời gian ở cuối câu",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: cách thức ở cuối câu là A2; thời gian, nơi chốn ở cuối câu là A1"
@@ -233,6 +257,7 @@
    "file": "cau-truc-cau.json",
    "title": "I don't know anything: chỉ phủ định một lần",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: phủ định + anything ở A2"
@@ -243,6 +268,7 @@
    "file": "cau-truc-cau.json",
    "title": "Could you tell me where it is: hỏi cho lịch sự",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: câu hỏi gián tiếp với Do you know ở A2"
@@ -253,6 +279,7 @@
    "file": "cau-truc-cau.json",
    "title": "What a view! How lovely!",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: How + tính từ + câu ở B1; What a ở A2"
@@ -263,6 +290,7 @@
    "file": "cau-truc-cau.json",
    "title": "Câu hỏi đuôi đặc biệt: shall we, will you, aren't I",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: câu hỏi đuôi sau mệnh lệnh ở B2"
@@ -272,13 +300,15 @@
    "id": "tu-loai",
    "file": "cau-truc-cau.json",
    "title": "Từ loại: chọn success, successful hay successfully",
-   "n": 8
+   "n": 8,
+   "min": 6
   },
   {
    "id": "dao-ngu-not-only",
    "file": "dao-ngu.json",
    "title": "Not only đứng đầu câu: đảo vế đầu, vế sau giữ nguyên",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: not only đảo ngữ ở C1"
@@ -289,6 +319,7 @@
    "file": "dao-ngu.json",
    "title": "Câu chẻ với It: nhấn đúng một phần của câu",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1; EGP xếp ở C2"
@@ -299,6 +330,7 @@
    "file": "dao-ngu.json",
    "title": "Câu chẻ với What: để điều quan trọng ở cuối",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: câu chẻ với what ở C1"
@@ -309,6 +341,7 @@
    "file": "dao-ngu.json",
    "title": "Never, rarely, seldom đứng đầu câu",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1; EGP: riêng never đảo ngữ ở B2"
@@ -319,6 +352,7 @@
    "file": "dao-ngu.json",
    "title": "No sooner ... than và Hardly ... when: vừa mới thì đã",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1; EGP: no sooner ở B2, hardly … when ở C2"
@@ -329,6 +363,7 @@
    "file": "dao-ngu.json",
    "title": "Only then, only when, only after: đảo ở mệnh đề chính",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1; EGP: only when đảo ngữ ở C2"
@@ -339,6 +374,7 @@
    "file": "dao-ngu.json",
    "title": "Do, does, did để nhấn mạnh: thật sự là có",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: did nhấn mạnh ở C1; do ở B1"
@@ -349,6 +385,7 @@
    "file": "dao-ngu.json",
    "title": "So và Such đứng đầu câu: nhấn mạnh mức độ",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1 (trang câu nhấn mạnh)"
@@ -359,6 +396,7 @@
    "file": "dieu-kien.json",
    "title": "Câu điều kiện loại 0 và loại 1",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: if + will ở B1; if hiện tại đơn ở A2"
@@ -369,6 +407,7 @@
    "file": "dieu-kien.json",
    "title": "Câu điều kiện loại 2",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: if + quá khứ đơn + would ở B1"
@@ -379,6 +418,7 @@
    "file": "dieu-kien.json",
    "title": "Câu điều kiện loại 3",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: if + had V3 + would have ở B1"
@@ -389,6 +429,7 @@
    "file": "dieu-kien.json",
    "title": "Câu điều kiện hỗn hợp",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "why": "British Council xếp ở B1–B2, lấy cấp trên vì phải nắm loại 2 và loại 3 trước"
@@ -399,6 +440,7 @@
    "file": "dieu-kien.json",
    "title": "Unless và in case",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: as long as, provided ở B2; unless ở B1"
@@ -409,6 +451,7 @@
    "file": "dieu-kien.json",
    "title": "Đảo ngữ trong câu điều kiện",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: should và had đảo ngữ ở C1; were to ở C2"
@@ -419,6 +462,7 @@
    "file": "hoa-hop.json",
    "title": "Either ... or, neither ... nor: chia theo danh từ gần nhất",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: neither … nor ở B2; either … or ở B1"
@@ -428,31 +472,36 @@
    "id": "everyone-every",
    "file": "hoa-hop.json",
    "title": "Everyone, nobody, every: động từ số ít",
-   "n": 8
+   "n": 8,
+   "min": 6
   },
   {
    "id": "a-number-of",
    "file": "hoa-hop.json",
    "title": "A number of và the number of",
-   "n": 8
+   "n": 8,
+   "min": 6
   },
   {
    "id": "danh-tu-chinh",
    "file": "hoa-hop.json",
    "title": "The price of these shoes is: tìm danh từ chính",
-   "n": 8
+   "n": 8,
+   "min": 7
   },
   {
    "id": "dai-luong-so-it",
    "file": "hoa-hop.json",
    "title": "Ten minutes is enough: tiền, thời gian, quãng đường",
-   "n": 8
+   "n": 8,
+   "min": 6
   },
   {
    "id": "neu-y-kien",
    "file": "ielts.json",
    "title": "Nêu quan điểm, lý do và ví dụ",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "band": [
@@ -467,6 +516,7 @@
    "file": "ielts.json",
    "title": "Câu hỏi gián tiếp và lời nhờ lịch sự",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: would để nhờ lịch sự ở B1; câu hỏi gián tiếp ở A2"
@@ -477,6 +527,7 @@
    "file": "ielts.json",
    "title": "Task 1 bản đồ: vị trí và thay đổi",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "band": [
@@ -491,6 +542,7 @@
    "file": "ielts.json",
    "title": "Phát triển lập luận: câu chủ đề, giải thích, ví dụ",
    "n": 7,
+   "min": 6,
    "level": {
     "cefr": "C1",
     "band": [
@@ -505,6 +557,7 @@
    "file": "khuyet-thieu.json",
    "title": "Can, could, be able to",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: was, were able to ở B1; can, could ở A1–A2"
@@ -515,6 +568,7 @@
    "file": "khuyet-thieu.json",
    "title": "Must và have to: ai là người bắt buộc",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: must và have to chỉ bắt buộc ở A2"
@@ -525,6 +579,7 @@
    "file": "khuyet-thieu.json",
    "title": "Mustn't là cấm, don't have to là không cần",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: thể phủ định của must và have to ở A2"
@@ -535,6 +590,7 @@
    "file": "khuyet-thieu.json",
    "title": "Should, ought to, had better: khuyên nhẹ tới khuyên gấp",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: ought to khuyên nhủ ở B1; should ở A2"
@@ -545,6 +601,7 @@
    "file": "khuyet-thieu.json",
    "title": "Must have, can't have: đoán chuyện đã qua",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: must have + V3 ở B2; might have ở B1, can’t have ở C1"
@@ -555,6 +612,7 @@
    "file": "khuyet-thieu.json",
    "title": "Should have, could have: đáng lẽ, đã có thể",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: should have + V3 tiếc nuối ở B1; could have ở B2"
@@ -565,6 +623,7 @@
    "file": "khuyet-thieu.json",
    "title": "Needn't have: đã làm mà hóa ra không cần",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: needn’t have + V3 ở C1"
@@ -575,6 +634,7 @@
    "file": "lien-tu.json",
    "title": "Because và because of",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "A2",
     "why": "British Council xếp ở A1–A2; EGP: because ở A1"
@@ -585,6 +645,7 @@
    "file": "lien-tu.json",
    "title": "Although, even though, despite, in spite of",
    "n": 9,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: despite the fact that ở B2; although ở B1"
@@ -595,6 +656,7 @@
    "file": "lien-tu.json",
    "title": "Nói mục đích: to, in order to, so that",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: so that ở B1; to chỉ mục đích ở A2"
@@ -605,6 +667,7 @@
    "file": "lien-tu.json",
    "title": "So… that và such… that",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: so … that và such a ở B1"
@@ -615,6 +678,7 @@
    "file": "lien-tu.json",
    "title": "Nối ý trong bài luận: because, so, therefore, however",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: therefore, furthermore, otherwise để nối ý ở B1; however, so ở A2"
@@ -624,13 +688,15 @@
    "id": "comma-splice",
    "file": "loi.json",
    "title": "Nối câu bằng dấu phẩy và dùng thừa liên từ",
-   "n": 8
+   "n": 8,
+   "min": 7
   },
   {
    "id": "hoa-hop-gioi-tu",
    "file": "loi.json",
    "title": "People are, married to, discuss: lỗi số nhiều và giới từ",
    "n": 9,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: động từ + giới từ (nhiều động từ) ở B1"
@@ -641,6 +707,7 @@
    "file": "loi.json",
    "title": "Thừa be, thiếu chủ ngữ",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "A1",
     "why": "English Grammar Profile: be + bổ ngữ ở A1"
@@ -651,6 +718,7 @@
    "file": "menh-de.json",
    "title": "Who, which, that: nói rõ đang nhắc tới ai, cái nào",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: mệnh đề quan hệ với where, that chỉ người ở B1; who, which ở A2, whose ở B2"
@@ -661,6 +729,7 @@
    "file": "menh-de.json",
    "title": "Mệnh đề thêm thông tin, có dấu phẩy",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: mệnh đề không xác định với who làm tân ngữ ở B1; who, which làm chủ ngữ ở A2, whose ở B2"
@@ -670,13 +739,15 @@
    "id": "rut-gon-quan-he",
    "file": "menh-de.json",
    "title": "Rút gọn: the man standing there, the cars made in Japan",
-   "n": 8
+   "n": 8,
+   "min": 7
   },
   {
    "id": "quan-he-gioi-tu",
    "file": "menh-de.json",
    "title": "The person I spoke to: giới từ đặt ở đâu",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: giới từ đứng trước whom, which ở B2; để cuối câu ở A2"
@@ -686,13 +757,15 @@
    "id": "what-that",
    "file": "menh-de.json",
    "title": "What hay that",
-   "n": 8
+   "n": 8,
+   "min": 7
   },
   {
    "id": "menh-de-danh-tu",
    "file": "menh-de.json",
    "title": "I don’t know where she lives: cả mệnh đề làm danh từ",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: động từ tường thuật + that ở B1; kể lại câu hỏi wh- ở B1"
@@ -703,6 +776,7 @@
    "file": "menh-de.json",
    "title": "Whether và if",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: kể lại câu hỏi với if, whether ở B1"
@@ -713,6 +787,7 @@
    "file": "menh-de.json",
    "title": "Mở câu bằng V-ing, V3 và having + V3",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: V3 mở đầu câu ở C1; V-ing mở đầu câu ở B2"
@@ -723,6 +798,7 @@
    "file": "phan-biet.json",
    "title": "Another, other, others và the other",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: another, the other ở B1"
@@ -733,6 +809,7 @@
    "file": "phan-biet.json",
    "title": "Few, a few, little, a little",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: few, little nghĩa là gần như không có ở B2"
@@ -742,13 +819,15 @@
    "id": "by-until",
    "file": "phan-biet.json",
    "title": "By và until: hạn chót hay kéo dài tới",
-   "n": 8
+   "n": 8,
+   "min": 7
   },
   {
    "id": "during-while",
    "file": "phan-biet.json",
    "title": "During, while và for",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "British Council xếp ở A1–A2"
@@ -759,6 +838,7 @@
    "file": "phan-biet.json",
    "title": "Say, tell, speak, talk",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: kể lại lời nói với say, tell ở A2"
@@ -768,13 +848,15 @@
    "id": "make-do",
    "file": "phan-biet.json",
    "title": "Make hay do",
-   "n": 9
+   "n": 9,
+   "min": 7
   },
   {
    "id": "gioi-tu-in-on-at",
    "file": "phan-biet.json",
    "title": "In, on, at, for, since",
    "n": 10,
+   "min": 9,
    "level": {
     "cefr": "A2",
     "why": "British Council xếp ở A1–A2"
@@ -785,6 +867,7 @@
    "file": "thi.json",
    "title": "Hiện tại đơn: thói quen và sự thật",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: câu hỏi và phủ định ở A2; thói quen, sự thật ở A1"
@@ -795,6 +878,7 @@
    "file": "thi.json",
    "title": "Hiện tại tiếp diễn: đang diễn ra hoặc chỉ tạm thời",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: tình huống tạm thời ở A2; việc đang diễn ra ở A1"
@@ -805,6 +889,7 @@
    "file": "thi.json",
    "title": "Hiện tại hoàn thành khác quá khứ đơn chỗ nào",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: việc vừa xong, việc chưa dứt ở B1; kinh nghiệm ở A2"
@@ -815,6 +900,7 @@
    "file": "thi.json",
    "title": "How long: have been waiting hay have waited",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: hiện tại hoàn thành tiếp diễn ở B1"
@@ -825,6 +911,7 @@
    "file": "thi.json",
    "title": "Quá khứ đơn: did đi với nguyên mẫu",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: câu hỏi và phủ định ở A2; câu khẳng định ở A1"
@@ -835,6 +922,7 @@
    "file": "thi.json",
    "title": "Quá khứ tiếp diễn: đang làm thì có việc xen vào",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: việc đang diễn ra trong quá khứ ở A2"
@@ -845,6 +933,7 @@
    "file": "thi.json",
    "title": "Quá khứ hoàn thành: việc xảy ra trước một việc khác",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: quá khứ hoàn thành ở B1"
@@ -855,6 +944,7 @@
    "file": "thi.json",
    "title": "Had been waiting: việc kéo dài tới một mốc quá khứ",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: việc kéo dài tới một mốc quá khứ ở B1"
@@ -865,6 +955,7 @@
    "file": "thi.json",
    "title": "Will: quyết ngay lúc nói, dự đoán, hứa",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: will để nhờ, sẵn lòng làm ở A2; dự đoán ở B1"
@@ -875,6 +966,7 @@
    "file": "thi.json",
    "title": "Be going to: đã tính trước, hoặc thấy dấu hiệu",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: dự định với be going to ở A2; dự đoán ở B1"
@@ -885,6 +977,7 @@
    "file": "thi.json",
    "title": "I'm meeting Lan at six, the train leaves at seven",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: lịch hẹn và lịch trình ở A2"
@@ -895,6 +988,7 @@
    "file": "thi.json",
    "title": "This time tomorrow I'll be flying",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: will be + V-ing ở B1"
@@ -905,6 +999,7 @@
    "file": "thi.json",
    "title": "By Friday I'll have finished",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: will have + V3 ở B2"
@@ -915,6 +1010,7 @@
    "file": "thi.json",
    "title": "By June I'll have been working here for ten years",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: will have been + V-ing ở B2"
@@ -925,6 +1021,7 @@
    "file": "thi.json",
    "title": "Be about to, be due to, be to",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: be about to, be due to, be to ở B2"
@@ -935,6 +1032,7 @@
    "file": "thi.json",
    "title": "I was going to call you: tương lai nhìn từ quá khứ",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: was going to và would ở B1"
@@ -945,6 +1043,7 @@
    "file": "thi.json",
    "title": "I'll call you when I get home: không dùng will sau when",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: when + hiện tại đơn ở A2; as soon as ở B1"
@@ -955,6 +1054,7 @@
    "file": "to-v-ving.json",
    "title": "Decide, hope, promise + to V",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: nhiều động từ + to V ở B1"
@@ -965,6 +1065,7 @@
    "file": "to-v-ving.json",
    "title": "Enjoy, avoid, suggest + V-ing",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: động từ + V-ing ở B1"
@@ -975,6 +1076,7 @@
    "file": "to-v-ving.json",
    "title": "Ask someone to do: nhờ, khuyên, cho phép",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: động từ + người + to V ở B1"
@@ -985,6 +1087,7 @@
    "file": "to-v-ving.json",
    "title": "Sau giới từ là V-ing: good at singing",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "A2",
     "why": "English Grammar Profile: giới từ + V-ing ở A2"
@@ -995,6 +1098,7 @@
    "file": "to-v-ving.json",
    "title": "Look forward to seeing: khi to là giới từ",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: used to ở B1; look forward to ở A2"
@@ -1005,6 +1109,7 @@
    "file": "to-v-ving.json",
    "title": "Remember to do, remember doing",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: to V hay V-ing đổi nghĩa ở B2"
@@ -1015,6 +1120,7 @@
    "file": "to-v-ving.json",
    "title": "Stop doing, stop to do; regret doing, regret to say",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: to V hay V-ing đổi nghĩa ở B2"
@@ -1025,6 +1131,7 @@
    "file": "to-v-ving.json",
    "title": "Try to do, try doing; mean to do, mean doing",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: to V hay V-ing đổi nghĩa ở B2"
@@ -1035,6 +1142,7 @@
    "file": "to-v-ving.json",
    "title": "Khi nào động từ đứng một mình, không có to",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: make, let + động từ không to ở B1"
@@ -1045,6 +1153,7 @@
    "file": "to-v-ving.json",
    "title": "Have, get, make, let someone do something",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: get + ai + to V ở B2; make, let ở B1, have + ai + V ở C2"
@@ -1055,6 +1164,7 @@
    "file": "to-v-ving.json",
    "title": "Have something done: thuê, nhờ người khác làm",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: have + vật + V3 ở B2"
@@ -1065,6 +1175,7 @@
    "file": "to-v-ving.json",
    "title": "See someone do, see someone doing",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: see + ai + động từ nguyên mẫu ở C1; see + ai + V-ing ở B2"
@@ -1075,6 +1186,7 @@
    "file": "tuong-thuat.json",
    "title": "Tường thuật câu kể và quy tắc lùi thì",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: kể lại lời nói, đổi đại từ và lùi thì ở B1"
@@ -1085,6 +1197,7 @@
    "file": "tuong-thuat.json",
    "title": "Tường thuật câu hỏi",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: kể lại câu hỏi ở B1"
@@ -1095,6 +1208,7 @@
    "file": "tuong-thuat.json",
    "title": "Tường thuật mệnh lệnh, lời khuyên, lời nhờ",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "B1",
     "why": "English Grammar Profile: kể lại lời nhờ, mệnh lệnh ở B1; dạng phủ định ở B2"
@@ -1105,6 +1219,7 @@
    "file": "tuong-thuat.json",
    "title": "Động từ tường thuật: promise, deny, apologise for…",
    "n": 9,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1 (trang mẫu câu của động từ tường thuật)"
@@ -1115,6 +1230,7 @@
    "file": "wish.json",
    "title": "Wish và If only: ước khác hiện tại, ước khác quá khứ",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: wish, if only tiếc chuyện đã qua ở B2"
@@ -1125,6 +1241,7 @@
    "file": "wish.json",
    "title": "Wish + would: mong người khác thay đổi",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "why": "British Council xếp ở B1–B2, lấy cấp trên vì EGP xếp wish ở B2"
@@ -1135,6 +1252,7 @@
    "file": "wish.json",
    "title": "Would rather: thích… hơn",
    "n": 8,
+   "min": 6,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1"
@@ -1145,6 +1263,7 @@
    "file": "wish.json",
    "title": "It’s time, it’s high time",
    "n": 7,
+   "min": 6,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1"
@@ -1155,6 +1274,7 @@
    "file": "wish.json",
    "title": "Suggest that he go: giả định thức sau động từ yêu cầu",
    "n": 8,
+   "min": 7,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp ở C1 (trang mẫu câu của động từ tường thuật)"
@@ -1165,6 +1285,7 @@
    "file": "wish.json",
    "title": "As if và as though: như thể là",
    "n": 7,
+   "min": 6,
    "level": {
     "cefr": "B2",
     "why": "English Grammar Profile: as if, as though + câu ở B2; sau động từ tri giác ở B1"

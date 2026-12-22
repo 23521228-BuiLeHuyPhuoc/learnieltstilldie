@@ -2,7 +2,7 @@
   "_note": "Bài học ngắn cho sổ lỗi IELTS (Đợt 2, tự soạn 18/12/2026). Mỗi nhóm lỗi có quy tắc, ví dụ và 5 câu luyện: câu sai (wrong) và các cách sửa được chấp nhận (right). id trùng khóa IELTS_ERR_CATS trong js/core.js. Đợt 6.0: mỗi nhóm có nguồn (Cambridge Grammar, Oxford Learner's Dictionaries).",
   "lessons": [
     {
-      "id": "article", "sources": [{ "label": "Cambridge Grammar: từ hạn định và loại danh từ", "url": "https://dictionary.cambridge.org/grammar/british-grammar/determiners-and-types-of-noun" }, { "label": "Cambridge Grammar: danh từ đếm được và không đếm được", "url": "https://dictionary.cambridge.org/grammar/british-grammar/nouns-countable-and-uncountable" }],
+      "id": "article", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: từ hạn định và loại danh từ", "url": "https://dictionary.cambridge.org/grammar/british-grammar/determiners-and-types-of-noun" }, { "label": "Cambridge Grammar: danh từ đếm được và không đếm được", "url": "https://dictionary.cambridge.org/grammar/british-grammar/nouns-countable-and-uncountable" }],
       "label": "Mạo từ",
       "rules_vi": [
         "Danh từ đếm được số ít luôn cần một từ đứng trước: a, an, the, my, this… Viết \"a student\", không viết \"student\" trơn.",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "id": "plural", "sources": [{ "label": "Cambridge Grammar: danh từ đếm được và không đếm được", "url": "https://dictionary.cambridge.org/grammar/british-grammar/nouns-countable-and-uncountable" }],
+      "id": "plural", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: danh từ đếm được và không đếm được", "url": "https://dictionary.cambridge.org/grammar/british-grammar/nouns-countable-and-uncountable" }],
       "label": "Số nhiều",
       "rules_vi": [
         "Sau many, several, a number of, a variety of, one of the, a proportion of là danh từ đếm được số nhiều: \"one of the main reasons\".",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "id": "verb_form", "sources": [{ "label": "Cambridge Grammar: động từ + to-infinitive hay -ing", "url": "https://dictionary.cambridge.org/grammar/british-grammar/verb-patterns-verb-infinitive-or-verb-ing" }, { "label": "Cambridge Grammar: quá khứ đơn (cách đọc đuôi -ed)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/past-simple-i-worked" }],
+      "id": "verb_form", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: động từ + to-infinitive hay -ing", "url": "https://dictionary.cambridge.org/grammar/british-grammar/verb-patterns-verb-infinitive-or-verb-ing" }, { "label": "Cambridge Grammar: quá khứ đơn (cách đọc đuôi -ed)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/past-simple-i-worked" }],
       "label": "Chia động từ",
       "rules_vi": [
         "Hiện tại đơn, chủ ngữ số ít ngôi thứ ba thì động từ thêm -s/-es: \"The population grows\".",
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "id": "word_form", "sources": [{ "label": "Oxford Learner's Dictionaries: economic / economical (mục Which Word?)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/economic" }],
+      "id": "word_form", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Oxford Learner's Dictionaries: economic / economical (mục Which Word?)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/economic" }],
       "label": "Dạng từ",
       "rules_vi": [
         "Trước danh từ là tính từ (\"an economic crisis\"); bổ nghĩa cho động từ hoặc tính từ là trạng từ (\"increased significantly\", \"highly effective\").",
@@ -84,7 +84,7 @@
       ]
     },
     {
-      "id": "comma_splice", "sources": [{ "label": "Cambridge Grammar: dấu câu", "url": "https://dictionary.cambridge.org/grammar/british-grammar/punctuation" }, { "label": "Cambridge Grammar: liên từ chỉ tương phản (however không thay được but)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-contrasting" }],
+      "id": "comma_splice", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: dấu câu", "url": "https://dictionary.cambridge.org/grammar/british-grammar/punctuation" }, { "label": "Cambridge Grammar: liên từ chỉ tương phản (however không thay được but)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-contrasting" }],
       "label": "Nối câu bằng dấu phẩy",
       "rules_vi": [
         "Hai mệnh đề độc lập (mỗi bên có chủ ngữ và động từ, đứng riêng được) không được nối chỉ bằng dấu phẩy.",
@@ -104,7 +104,7 @@
       ]
     },
     {
-      "id": "preposition", "sources": [{ "label": "Oxford Learner's Dictionaries: increase (Language Bank mô tả mức tăng)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/increase_2" }, { "label": "Oxford Learner's Dictionaries: impact on", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/impact_1" }, { "label": "Oxford Learner's Dictionaries: contribute to", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/contribute" }, { "label": "Oxford Learner's Dictionaries: responsible for", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/responsible" }, { "label": "Oxford Learner's Dictionaries: discuss (không dùng \"discuss about\")", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/discuss" }],
+      "id": "preposition", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Oxford Learner's Dictionaries: increase (Language Bank mô tả mức tăng)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/increase_2" }, { "label": "Oxford Learner's Dictionaries: impact on", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/impact_1" }, { "label": "Oxford Learner's Dictionaries: contribute to", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/contribute" }, { "label": "Oxford Learner's Dictionaries: responsible for", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/responsible" }, { "label": "Oxford Learner's Dictionaries: discuss (không dùng \"discuss about\")", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/discuss" }],
       "label": "Giới từ",
       "rules_vi": [
         "Số liệu: \"increase by 10%\" là mức tăng thêm, \"increase to 50%\" là mức đạt tới; \"from 2000 to 2010\", \"between 2000 and 2010\", \"in 2010\", \"in the 1990s\".",

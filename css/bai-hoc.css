@@ -4,3 +4,21 @@
 .lv.b2 { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
 .lv.c1 { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-border); }
 .lv.c2 { color: var(--bad); background: var(--bad-soft); border-color: var(--bad-border); }
+
+/* Đoạn đọc ngắn trong bài học và trên câu hỏi */
+.gl-read { margin: 0 0 14px; padding: 12px 14px; border-left: 3px solid var(--border-strong, var(--border)); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.gl-read p { margin: 0; max-width: 68ch; }
+.gl-read p + p { margin-top: 8px; }
+/* Câu nghe: nút nghe đứng trước, chữ chỉ hiện sau khi chấm */
+.gl-say { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; }
+.gl-hide > summary { cursor: pointer; color: var(--fg-2); font-size: var(--fs-sm, 14px); min-height: 28px; }
+.gl-hide > span { display: block; margin-top: 4px; }
+/* Trang danh sách bài học */
+.sl-tabs { flex-wrap: wrap; margin-bottom: 16px; }
+.gl-more { margin: 10px 0 0; }
+.gl-more > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; list-style: none; }
+.gl-more > summary::-webkit-details-marker { display: none; }
+.gl-more > summary > span { flex: 1; min-width: 0; }
+.gl-more > summary small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.gl-more[open] > summary > svg:last-child { transform: rotate(90deg); }
+.gl-more > .card { margin-top: 8px; }
