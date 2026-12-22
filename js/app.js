@@ -1407,7 +1407,7 @@
     document.onkeydown = null; view.onkeydown = null; view.onclick = null; view.oninput = null; view.onchange = null;
     stopSpeak();
     const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
-    if (parts[0] === 'on-tap') { location.replace(resolveReviewNext()); return; }
+    if (parts[0] === 'on-tap') { location.replace(resolveReviewNext(routeQuery().get('khu') === 'ielts' || SPACE === 'ielts')); return; }
     if (parts[0] === 'ielts' && (parts[1] === 'writing' || parts[1] === 'speaking') && parts[2] === 'tiep-theo') {
       // 19/12: đề trong sách trước (trang đề trong sách tự mở đề kế tiếp), hết đề mới để AI soạn
       const wd = S && S.ielts && S.ielts.wDraft;
@@ -2180,7 +2180,7 @@
         progress(att.redoOf && questOpen('ielts_wre') ? 'ielts_wre' : 'ielts_w', 1);
         rmAutoWriting(att);   // Đợt 6b: bài Writing của lộ trình thì xong luôn việc hôm nay
         if (Number(d.task) === 2) progressDiag('writing', att.id);   // bài đầu vào (chỉ có trong hai tuần khởi động)
-        if (att.redoOf) progress('on_tap', 1);
+        if (att.redoOf) progress('on_tap_ie', 1);
         location.hash = '#/ielts/writing/bai/' + att.id;
         ieltsGrade('writing', att.id);
       }
@@ -2885,7 +2885,7 @@
       }
       results.push({ mode: it.mode, score });
       progress('ielts_nghe', 1);
-      if (o.kind === 'on') progress('on_tap', 1);
+      if (o.kind === 'on') progress('on_tap_ie', 1);
       save();
     }
     function check(giveUp) {
@@ -3089,7 +3089,7 @@
       else { if (i < 0 || i >= it.syl.length) return; answer = i; ok = i === it.st; }
       S.ielts = C.ieltsPronRecord(S.ielts, it.id, ok, today());
       res.push(ok);
-      if (review) progress('on_tap', 1);
+      if (review) progress('on_tap_ie', 1);
       save();
       render();
       if (it.kind === 's' || it.kind === 'ed') speak(it.w);
@@ -3358,7 +3358,7 @@
       if (!doneToday) {
         S.ielts = C.ieltsSentReviewRecord(S.ielts, rid, q, k);
         save(true);
-        progress('on_tap', 1);
+        progress('on_tap_ie', 1);
       }
       const next = C.ieltsSentReviewList(S.ielts, k).find(x => x.id !== rid);
       $('#rvOut').insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:10px">${next ? `<a class="btn primary" href="${next.href}">${I('chevron-right')}Câu tiếp</a>` : `<a class="btn primary" href="${resolveReviewNext()}">${I('chevron-right')}Mục ôn tiếp</a>`}</div>`);
@@ -3887,7 +3887,7 @@
     const record = q => {
       S.ielts = C.ieltsRReviewRecord(ieltsState(), list[n].key, q, today());
       done++;
-      progress('on_tap', 1);
+      progress('on_tap_ie', 1);
       save();
     };
     const nextBtn = () => (n >= list.length - 1 ? `<a class="btn primary" href="#/ielts/doc">${I('check')}Xong</a>` : `<button class="btn primary" data-act="next">${I('chevron-right')}Câu tiếp</button>`);
@@ -5801,7 +5801,7 @@
       if (!multi && o.redoOf && questOpen('ielts_sre')) progress('ielts_sre', 1);
       else progress('ielts_s', atts.length);
       progressDiag('speaking', atts[0].att.id);
-      if (!multi && o.redoOf) progress('on_tap', 1);
+      if (!multi && o.redoOf) progress('on_tap_ie', 1);
       b.innerHTML = '<span class="spinner sm"></span> Đang gửi bản ghi…';
       for (const x of atts) {
         const flags = await ieltsUploadRec(x.att.id, x.blobs);
@@ -6913,7 +6913,7 @@
       if (!inp.value.trim()) { inp.focus(); return; }
       const ok = C.ieltsAnswerOk(inp.value, item.key);
       S.ielts = C.ieltsReviewRecord(S.ielts, item.id, ok, k);
-      progress('on_tap', 1);   // mỗi câu ôn tính 1 mục cho bước Ôn tập trong kế hoạch (progress tự lưu)
+      progress('on_tap_ie', 1);   // mỗi câu ôn tính 1 mục cho bước Ôn tập trong kế hoạch (progress tự lưu)
       const rest = C.ieltsReviewList(S.ielts, k).length;
       $('#ieRev').querySelectorAll('input,button').forEach(x => { x.disabled = true; });
       $('[data-ie-rev-result]').innerHTML = `<div class="banner ${ok ? 'ok' : 'bad'}" style="margin-top:12px">${I(ok ? 'check' : 'circle-x')}<span>${ok ? 'Đúng rồi. Câu này lên hộp và sẽ hỏi lại sau.' : 'Chưa đúng. Câu này về hộp 1, mai hỏi lại.'} Đáp án: <b>${esc(item.key)}</b> · lần đầu bạn ghi: ${item.given ? esc(item.given) : '(bỏ trống)'}</span></div>
@@ -8712,10 +8712,11 @@
   // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
   const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], cppAlgo: ['Thuật toán C++', '#/thuat-toan'], kotlin: ['Kotlin', '#/kotlin'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
   // Mở mục ôn kế tiếp, hết thì về Hôm nay.
-  function resolveReviewNext() {
+  // ielts: true là bước ôn của khu IELTS, false là bước ôn của khu Sự nghiệp
+  function resolveReviewNext(ielts) {
     const k = today();
     const rc = C.planReviewCounts(buildPlanCtx(k), k);
-    if (rc.ielts > 0) {
+    if (ielts && rc.ielts > 0) {
       if (C.ieltsReviewList(S.ielts, k).length) return '#/ielts/on';
       const w = C.ieltsWSReviewList(S.ielts, k)[0];
       if (w) return w.href;
@@ -8729,6 +8730,7 @@
       const ls = C.skillLessonDue(S.ielts, k)[0];        // bài học kỹ năng tới hạn
       if (ls) return '#/ielts/bai-hoc/' + encodeURIComponent(ls);
     }
+    if (ielts) return '#/ielts/on-tap';
     if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
       const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
       if (first) return first.type === 'exercise' ? '#/kotlin/on/' + encodeURIComponent(first.id) : '#/kotlin/bai/' + encodeURIComponent(first.lessonId) + '?focus=quiz';
@@ -9075,8 +9077,8 @@
     }
     if (q.kind === 'on_tap') {
       const rc = C.planReviewCounts(planCtx, k);
-      const chips = Object.keys(REVIEW_HOME).filter(key => rc[key] > 0).map(key => `<a class="badge soft" href="${REVIEW_HOME[key][1]}">${esc(REVIEW_HOME[key][0])} ${rc[key]}</a>`).join('');
-      if (chips) extra += `<div class="plan-chips">${chips}</div>`;
+      const chips = Object.keys(REVIEW_HOME).filter(key => key !== 'ielts' && rc[key] > 0).map(key => `<a class="badge soft" href="${REVIEW_HOME[key][1]}">${esc(REVIEW_HOME[key][0])} ${rc[key]}</a>`).join('');
+      if (chips) { extra += `<div class="plan-chips">${chips}</div>`; detail = 'Mỗi mục là câu hoặc bài mới cùng kiến thức với mục cũ.'; }
     }
     if (q.id === 'thesis' || q.kind === 'thesis') {
       const pipOpen = isPipOpen();
@@ -14742,7 +14744,7 @@
         r.prevBox = x.prev ? x.prev.box : 1; r.nextBox = x.entry.box; r.nextDue = x.entry.due;
         r.xp = Math.round(g.ok * C.XP.grammar_q) + (g.result.passed ? C.XP.grammar_done : 0);
         addXp(r.xp);
-        if (x.prev) progress('on_tap', 1); else lessonLearned(lesson.id);   // bài đã học tới hạn thì tính vào bước Ôn tập
+        if (x.prev) progress('on_tap_ie', 1); else lessonLearned(lesson.id);   // bài đã học tới hạn thì tính vào bước Ôn tập
         save(true);
         return true;
       },

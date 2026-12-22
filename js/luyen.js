@@ -694,7 +694,7 @@ window.TramLuyen = function (K) {
       const evSet = [q.ev, q.ev2].filter(Boolean);
       const isEv = s => evSet.some(([l, i]) => l + i === s);
       const pend = () => { const r = C.ieltsOwnFind(st(), runId); return r.wrong.filter(y => !r.redo[y.n] && !shownOf(runId).has(y.n) && y.n !== n); };
-      const record = ok => { if (first !== null) return; first = ok; put(C.ieltsOwnRedo(st(), runId, n, ok, today()), true); K.progress('on_tap', 1); };
+      const record = ok => { if (first !== null) return; first = ok; put(C.ieltsOwnRedo(st(), runId, n, ok, today()), true); K.progress('on_tap_ie', 1); };
       const stepsHtml = () => `<ol class="ly-steps">${STEPS.map((s, i) => `<li class="${i === step ? 'on' : i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''}><span>${i + 1}</span>${s}</li>`).join('')}</ol>`;
       const answerHtml = () => `${groupHtml(g, { ans, only: n })}<div class="row"><button type="button" class="btn primary" data-a="check">${I('check')}Kiểm tra</button>${wrongNow ? `<span class="badge bad">Chưa đúng</span>` : ''}</div>`;
       function render() {
@@ -988,7 +988,7 @@ window.TramLuyen = function (K) {
           const r = C.ieltsFixRecord(st(), def.id, results, today());
           put(r.ielts, true);
           K.gain(r.pass ? 15 : 8, 'vá lỗi ' + def.label);
-          K.progress('on_tap', 1);
+          K.progress('on_tap_ie', 1);
           K.progress('ielts_va', 1);
           finished = r;
         }

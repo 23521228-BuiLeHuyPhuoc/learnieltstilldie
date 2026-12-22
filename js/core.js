@@ -4781,6 +4781,8 @@
   const PLAN_V = 10;
   const PLAN_KEEP_V = 9;   // từ bản này, soạn lại trong ngày giữ chỉ tiêu của bước đã bắt đầu, kể cả khi vừa lên bản kế hoạch mới
   const ON_TAP_CAP = 6;
+  // Số mục ôn IELTS mỗi ngày: ít nhất 8, tồn nhiều thì một phần năm số tồn, tối đa 15
+  const ieltsReviewTarget = due => Math.min(Math.max(0, due), Math.max(8, Math.min(15, Math.ceil(due / 5))));
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
     kotlin: '2027-01-01',
@@ -4984,9 +4986,12 @@
       return String(step.detail || '');
     }
 
+    if (step.kind === 'on_tap_ie') {
+      const n = planReviewCounts(c, k).ielts;
+      return n ? 'Còn ' + n + ' mục tới hạn: câu sai Nghe và Đọc, câu viết, câu phát âm, bài học làm chưa tốt. Đúng thì lên hộp, sai thì mai hỏi lại' : 'Đã ôn hết các mục IELTS tới hạn';
+    }
     if (step.kind === 'on_tap' || step.id === 'on_tap') {
-      const rc = planReviewCounts(c, k);
-      const parts = planReviewParts(rc);
+      const parts = planReviewParts(Object.assign({}, planReviewCounts(c, k), { ielts: 0 }));
       return parts.length
         ? 'Đang chờ ôn: ' + parts.join(' · ') + ' · mỗi mục là câu/bài MỚI cùng kiến thức'
         : 'Đã ôn hết các mục đến hạn · làm thêm ở mục Ôn tập của từng phần nếu muốn';
@@ -5933,9 +5938,20 @@
     }
 
     // 5b. Ôn tập: câu/bài MỚI cùng kiến thức cho các mục cũ đến hạn hoặc còn yếu (Phỏng vấn, DSA, Kotlin, IELTS).
+    // 22/12: mỗi khu một bước. Mục IELTS làm nhanh (khoảng 2 phút) và về nhiều hơn nên có chỉ tiêu riêng, tồn càng nhiều giao càng nhiều.
     const rc = planReviewCounts(c, k);
-    if (rc.total > 0) {
-      const target = Math.min(rc.total, ON_TAP_CAP);
+    if (rc.ielts > 0) {
+      const target = ieltsReviewTarget(rc.ielts);
+      const otIe = {
+        id: 'on_tap_ie', kind: 'on_tap_ie', group: 'ielts', label: 'Ôn tập IELTS: làm lại ' + target + ' mục tới hạn', detail: '',
+        target, progress: 0, xp: clampNum(20 + target * 3, 25, 60), href: '#/on-tap/tiep-theo?khu=ielts', unit: 'mục', minutes: target * 2,
+      };
+      otIe.detail = planStepDetail(otIe, k, c);
+      steps.push(otIe);
+    }
+    const otN = rc.total - rc.ielts;
+    if (otN > 0) {
+      const target = Math.min(otN, ON_TAP_CAP);
       const otStep = {
         id: 'on_tap',
         kind: 'on_tap',
@@ -6724,7 +6740,7 @@
   function planSectionOf(step) {
     const s = step || {}, kd = String(s.kind || '');
     if (s.group === 'thesis' || kd === 'thesis') return 'khoa-luan';
-    if (['on_tap', 'ielts_yeu', 'ielts_va', 'ielts_wre', 'ielts_sre'].includes(kd)) return 'sua-on';
+    if (['on_tap', 'on_tap_ie', 'ielts_yeu', 'ielts_va', 'ielts_wre', 'ielts_sre'].includes(kd)) return 'sua-on';
     if (s.group === 'job' || kd === 'motorola') return 'di-lam';
     if (kd === 'vocab' || kd === 'vocab_b1' || kd === 'vocab_it' || kd === 'vocab_new') return 'tu-vung';
     if (kd === 'grammar' || kd === 'ielts_bai') return 'bai-moi';
@@ -6789,6 +6805,7 @@
     if (q.kind === 'thesis') return 'Khóa luận: ' + newTarget + ' phiên tập trung 50 phút (bản nhẹ)';
     if (q.kind === 'kotlin') return 'Kotlin: học ' + newTarget + ' bài (bản nhẹ)';
     if (q.kind === 'interview') return 'Phỏng vấn: trả lời ' + newTarget + ' câu mới (bản nhẹ)';
+    if (q.kind === 'on_tap_ie') return 'Ôn tập IELTS: làm lại ' + newTarget + ' mục tới hạn (bản nhẹ)';
     if (q.kind === 'on_tap') return 'Ôn tập: làm ' + newTarget + ' mục cũ bằng câu/bài mới (bản nhẹ)';
     return base + ' (bản nhẹ)';
   }
@@ -6865,7 +6882,7 @@
   // Các bước có chỉ tiêu đếm theo phần CÒN LẠI (từ đến hạn, mục cần ôn, việc lộ trình chưa xong). Soạn lại giữa ngày thì phần còn lại
   // đã trừ phần vừa làm, nên bước đã bắt đầu phải giữ chỉ tiêu cũ; lấy chỉ tiêu mới thì ôn được nửa số từ đã báo xong (21/12: 174/174
   // trong khi sáng đó có 348 từ đến hạn).
-  const PLAN_LEFT_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va', 'grammar', 'ielts_bai'];
+  const PLAN_LEFT_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'vocab_new', 'on_tap', 'on_tap_ie', 'ielts_yeu', 'ielts_va', 'grammar', 'ielts_bai'];
   function keepStartedStep(prev, fq, opts) {
     if (!prev || !fq || prev.kind !== fq.kind || !PLAN_LEFT_KINDS.includes(fq.kind)) return null;
     const prog = Math.max(0, Number(prev.progress) || 0);
@@ -7049,7 +7066,7 @@
   // ---------------- Làm trước việc ngày mai ----------------
   // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
   // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
-  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
+  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'on_tap', 'on_tap_ie', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
   function canWorkAhead(step) {
     return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
   }
@@ -14837,7 +14854,7 @@
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
-    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue,
+    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue, ieltsReviewTarget,
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,
