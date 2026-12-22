@@ -9126,7 +9126,7 @@
 
     const tmrDay = S.days[tomorrowKey()] || null;
     const tmrStep = kind => (tmrDay && Array.isArray(tmrDay.quests) ? tmrDay.quests.find(x => x && x.kind === kind) : null);
-    const canReroll = q => !q.done && !d.rerolled && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag');
+    const canReroll = q => !d.rerolled && C.canLighten(q);
     const rerollBtn = q => (canReroll(q) ? `<button type="button" class="btn sm ghost" data-reroll="${esc(q.id)}" title="Mỗi ngày đổi được một việc">${I('shuffle')}${q.id === 'job' ? 'Đổi việc khác' : 'Giảm một nửa'}</button>` : '');
     // Bước đã xong: được chọn làm luôn phần ngày mai (trừ ôn từ đến hạn và Ôn tập)
     const aheadHtml = q => {

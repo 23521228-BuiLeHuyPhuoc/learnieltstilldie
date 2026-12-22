@@ -6894,12 +6894,17 @@
     if (q.kind === 'interview') return 'Phỏng vấn: trả lời ' + newTarget + ' câu mới (bản nhẹ)';
     if (q.kind === 'on_tap_ie') return 'Ôn tập IELTS: làm lại ' + newTarget + ' mục tới hạn (bản nhẹ)';
     if (q.kind === 'on_tap') return 'Ôn tập: làm ' + newTarget + ' mục cũ bằng câu/bài mới (bản nhẹ)';
+    // Nhãn có ghi số việc thì đổi theo chỉ tiêu mới (22/12: trước đó giảm còn 15 câu mà nhãn vẫn ghi 30 câu)
+    if (q.kind === 'ielts_s' && q.suggestedKind === 'daily3') return 'Nói hằng ngày: ' + newTarget + ' Part có ghi âm (bản nhẹ)';
+    if (q.kind === 'ielts_va' && newTarget === 1) return base.replace(/ và \d+ kiểu nữa$/, '') + ' (bản nhẹ)';
+    if (['ielts_nghe', 'ielts_sent', 'ielts_yeu', 'ielts_bai'].includes(q.kind)) return base.replace(new RegExp('(^|\\D)' + (Number(q.target) || 0) + '(?!\\d)'), (m, p) => p + newTarget) + ' (bản nhẹ)';
     return base + ' (bản nhẹ)';
   }
+  // Bước còn giảm được: từ 2 việc trở lên. Bước 1 việc mà "giảm một nửa" thì không bớt gì, chỉ mất lượt đổi trong ngày.
+  const canLighten = q => !!q && !q.done && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag') && (q.id === 'job' || (Number(q.target) || 1) > 1);
   function lightStepMinutes(q, newTarget) {
     if (q.kind === 'vocab' || q.kind === 'vocab_it') return Math.max(1, Math.round(newTarget / 6));
     if (q.kind === 'vocab_new') return Math.max(1, Math.round(1.2 * newTarget));
-    if (q.kind === 'grammar') return newTarget * 8;
     if (q.kind === 'thesis') return newTarget * 50;
     const oldT = Math.max(1, Number(q.target) || 1);
     return Math.max(1, Math.round((Number(q.minutes) || 10) * (newTarget / oldT)));
@@ -6917,7 +6922,7 @@
     }
     let changed = false;
     const quests = day.quests.map(q => {
-      if (!q || q.id !== questId || q.done || q.kind === 'motorola') return q;
+      if (!q || q.id !== questId || !canLighten(q)) return q;
       changed = true;
       if (q.id === 'job') {
         const refDay = (ctx && ctx.today) || day.date || q.planDate || dayKey();
@@ -14943,7 +14948,7 @@
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
-    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue, ieltsReviewTarget,
+    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue, ieltsReviewTarget, canLighten,
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,

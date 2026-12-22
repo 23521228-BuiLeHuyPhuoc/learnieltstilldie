@@ -415,5 +415,20 @@ test('hôm đổi sang kế hoạch có bước Dọn hộp 1: việc đã làm 
   const full = C.upgradeDayPlan({ planV: 9, quests: [{ id: 'review', kind: 'vocab', label: 'Ôn 274 từ đến hạn', target: 274, progress: 274, done: true }] }, fresh);
   assert.strictEqual(full.quests.find(x => x.id === 'review').done, true);
 });
+test('Giảm một nửa: nhãn ghi đúng số việc mới, bước 1 việc không mất lượt đổi', () => {
+  const step = (id, target, label, more) => Object.assign({ id, kind: id, target, progress: 0, minutes: 20, xp: 40, label }, more);
+  const day = q => ({ planV: 10, rerolled: false, quests: [q] });
+  const light = q => C.rerollQuest(day(q), q.id).quests[0];
+  assert.deepStrictEqual([light(step('ielts_nghe', 30, 'Nghe chép hoặc nhại theo: 30 câu')).label, light(step('ielts_nghe', 30, 'Nghe chép hoặc nhại theo: 30 câu')).minutes], ['Nghe chép hoặc nhại theo: 15 câu (bản nhẹ)', 10]);
+  assert.strictEqual(light(step('ielts_yeu', 2, 'Sửa điểm yếu: 2 việc của lộ trình')).label, 'Sửa điểm yếu: 1 việc của lộ trình (bản nhẹ)');
+  assert.strictEqual(light(step('ielts_va', 2, 'Vá lỗi: Chia động từ và 1 kiểu nữa')).label, 'Vá lỗi: Chia động từ (bản nhẹ)');
+  assert.strictEqual(light(step('ielts_s', 3, 'Nói hằng ngày: Part 1, 2 và 3 có ghi âm', { suggestedKind: 'daily3' })).label, 'Nói hằng ngày: 1 Part có ghi âm (bản nhẹ)');
+  assert.strictEqual(light(step('on_tap_ie', 9, 'Ôn tập IELTS: làm lại 9 mục tới hạn')).label, 'Ôn tập IELTS: làm lại 4 mục tới hạn (bản nhẹ)');
+  assert.strictEqual(light(step('grammar', 2, 'Ngữ pháp: học 1 bài mới, ôn 1 chủ điểm', { minutes: 28 })).minutes, 14);
+  const one = day(step('ielts_doc', 1, 'Luyện đọc'));
+  assert.strictEqual(C.rerollQuest(one, 'ielts_doc'), one, 'bước 1 việc: giữ nguyên ngày, không tốn lượt đổi');
+  assert.strictEqual(C.canLighten(step('ielts_doc', 1, 'x')), false);
+  assert.strictEqual(C.canLighten(step('job', 1, 'x')), true);
+});
 console.log('\n' + pass + ' đạt, ' + fail + ' lỗi');
 if (fail) process.exit(1);
