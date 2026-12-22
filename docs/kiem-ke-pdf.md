@@ -141,7 +141,7 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 40 | Agreement between subject and verb 1 | Hòa hợp Chủ - Vị: Cụm giới từ chen giữa; Hòa hợp Chủ - Vị: Either/Or & Neither/Nor; Hòa hợp Chủ - Vị: Đại từ bất định; Hòa hợp Chủ - Vị: 'A number of' vs 'The number of'; Hòa hợp Chủ - Vị: Đại lượng đo lường, tiền bạc, thời gian |
 | 41 | Agreement between subject and verb 2 | Hòa hợp Chủ - Vị: Cụm giới từ chen giữa; Hòa hợp Chủ - Vị: Either/Or & Neither/Nor; Hòa hợp Chủ - Vị: Đại từ bất định; Hòa hợp Chủ - Vị: 'A number of' vs 'The number of'; Hòa hợp Chủ - Vị: Đại lượng đo lường, tiền bạc, thời gian |
 | 42 | Agreement between subject and verb 3 | Hòa hợp Chủ - Vị: Cụm giới từ chen giữa; Hòa hợp Chủ - Vị: Either/Or & Neither/Nor; Hòa hợp Chủ - Vị: Đại từ bất định; Hòa hợp Chủ - Vị: 'A number of' vs 'The number of'; Hòa hợp Chủ - Vị: Đại lượng đo lường, tiền bạc, thời gian |
-| 43 | Compound nouns and noun phrases | Danh từ ghép (Compound Nouns); Bổ nghĩa danh từ: ’s, of hay danh từ + danh từ |
+| 43 | Compound nouns and noun phrases | Danh từ ghép (Compound Nouns); Bổ nghĩa danh từ ('s / of / danh từ đứng trước) |
 | 44 | A / an and one | Mạo từ (a / an / the / không mạo từ) |
 | 45 | A / an, the and zero article 1 | Mạo từ (a / an / the / không mạo từ) |
 | 46 | A / an, the and zero article 2 | Mạo từ (a / an / the / không mạo từ) |
@@ -159,11 +159,11 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 58 | Participle clauses with adverbial meaning 1 | Mệnh đề phân từ rút gọn (Participle Clauses) |
 | 59 | Participle clauses with adverbial meaning 2 | Mệnh đề phân từ rút gọn (Participle Clauses) |
 | 60 | Reflexive pronouns: herself, himself, themselves, etc. | Đại từ phản thân: myself, themselves, each other |
-| 61 | One and ones | Thay thế để khỏi lặp từ (one, that of, such, do so) |
-| 62 | So and not as substitutes for clauses, etc. | Thay thế để khỏi lặp từ (one, that of, such, do so) |
-| 63 | Do so; such | Thay thế để khỏi lặp từ (one, that of, such, do so) |
-| 64 | More on ellipsis after auxiliary verbs | Tỉnh lược: bỏ phần người nghe đã biết |
-| 65 | Ellipsis of to-infinitives | Tỉnh lược: bỏ phần người nghe đã biết |
+| 61 | One and ones | Thay thế để tránh lặp từ (one / that of / such / do so) |
+| 62 | So and not as substitutes for clauses, etc. | Thay thế để tránh lặp từ (one / that of / such / do so) |
+| 63 | Do so; such | Thay thế để tránh lặp từ (one / that of / such / do so) |
+| 64 | More on ellipsis after auxiliary verbs | Tỉnh lược (Ellipsis) |
+| 65 | Ellipsis of to-infinitives | Tỉnh lược (Ellipsis) |
 | 66 | Position of adjectives | Trật tự nhiều tính từ trước danh từ (OSASCOMP) |
 | 67 | Gradable and non-gradable adjectives: using adjectives with adverbs | Very good nhưng absolutely excellent |
 | 68 | Gradable and non-gradable adjectives: differences in meaning | Very good nhưng absolutely excellent |
@@ -180,7 +180,7 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 79 | Adverbial clauses of time | Quy tắc thì trong mệnh đề thời gian tương lai; Phân biệt During vs While (Trong khi) |
 | 80 | Giving reasons: as, because, etc.; for and with | Nguyên nhân: Because vs Because of |
 | 81 | Purposes and results: in order to, so as to, etc. | Mục đích: To V vs So that; Cấu trúc So... that & Such... that |
-| 82 | Contrasts: although and though; even though / if; while, whilst and whereas | Nhượng bộ: Although vs Despite; Tương phản: while, whereas, even though, much as |
+| 82 | Contrasts: although and though; even though / if; while, whilst and whereas | Nhượng bộ: Although vs Despite; Tương phản: Whereas / While / Much as |
 | 83 | If: real and unreal conditionals | Câu điều kiện Loại 0 (Zero Conditional); Câu điều kiện Loại 1 (First Conditional); Câu điều kiện Loại 2 (Second Conditional); Câu điều kiện Loại 3 (Third Conditional) |
 | 84 | If: other conditional patterns with if | Điều kiện hỗn hợp: Quá khứ -> Hiện tại; Điều kiện hỗn hợp: Hiện tại -> Quá khứ |
 | 85 | If I were you …; imagine he were to win | Câu điều kiện Loại 2 (Second Conditional) |
@@ -199,7 +199,7 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 98 | Focusing: it-clauses and what-clauses | Cleft Sentence (Câu nhấn mạnh); Câu chẻ nhấn mạnh: It-Cleft; Câu chẻ nhấn mạnh: Wh-Cleft (Pseudo-cleft) |
 | 99 | Inversion 1 | Inversion (Đảo ngữ); Đảo ngữ với Trạng từ phủ định đứng đầu; Cấu trúc 'No sooner... than' & 'Hardly... when'; Đảo ngữ với 'Not only... but also'; Đảo ngữ với 'Only' (Only after / then / when); Đảo ngữ với So & Such đứng đầu câu; Đảo ngữ câu điều kiện (Conditional Inversion) |
 | 100 | Inversion 2 | Inversion (Đảo ngữ); Đảo ngữ với Trạng từ phủ định đứng đầu; Cấu trúc 'No sooner... than' & 'Hardly... when'; Đảo ngữ với 'Not only... but also'; Đảo ngữ với 'Only' (Only after / then / when); Đảo ngữ với So & Such đứng đầu câu; Đảo ngữ câu điều kiện (Conditional Inversion) |
-| 101 | Complex noun phrases and complex prepositions | Bổ nghĩa danh từ: ’s, of hay danh từ + danh từ; Đổi động từ thành cụm danh từ |
+| 101 | Complex noun phrases and complex prepositions | Bổ nghĩa danh từ ('s / of / danh từ đứng trước); Đổi động từ thành cụm danh từ |
 | 102 | Expressing and reporting opinions: it-clauses | Nêu quan điểm và lập luận trong Writing Task 2 và Speaking Part 3; Task 2: Opinion (To what extent do you agree or disagree?) |
 | 103 | Linking ideas in academic writing and speech | Liên kết ý trong bài luận (because / so / therefore / however) |
 | 104 | Referring to other work and sections in academic writing and speaking | Tường thuật bằng danh từ: the claim that, the fact that; This, such, those, do so: nhắc lại mà không lặp từ |
@@ -567,7 +567,7 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 25 | Foreign words in English | chưa có: cách đọc từ mượn, ít gặp trong bài thi |
 | 26 | Linking sounds | Nối âm giữa các từ |
 | 27 | Contracted forms | Nối âm giữa các từ |
-| 28 | Ellipsis and near ellipsis | Tỉnh lược: bỏ phần người nghe đã biết |
+| 28 | Ellipsis and near ellipsis | Tỉnh lược (Ellipsis) |
 | 29 | Leaving out consonant sounds (1) | Nối âm giữa các từ |
 | 30 | Leaving out consonant sounds (2) | Nối âm giữa các từ |
 | 31 | Words that lose a syllable | Nối âm giữa các từ |
@@ -659,7 +659,7 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | Unit | Nội dung | Học ở đâu |
 |---|---|---|
 | 1–2 | mạo từ | Sổ lỗi: Mạo từ; bài ngữ pháp Mạo từ |
-| 3 | viết hoa | Sổ lỗi: Dấu câu (một quy tắc, chưa có bài tập vì web chấm không phân biệt hoa thường) |
+| 3 | viết hoa | chưa có: web chấm không phân biệt hoa thường nên chưa làm được bài tập |
 | 4 | when, if, whether | ngữ pháp: Phân biệt whether và if |
 | 5–6 | dấu phẩy, dấu phẩy trên | Sổ lỗi: Dấu câu |
 | 7 | chính tả | Sổ lỗi: Chính tả; Vá lỗi |
