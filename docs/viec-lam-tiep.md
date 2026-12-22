@@ -76,23 +76,12 @@ Mọi mục đều theo `AGENTS.md`:
 
 ## Sách đã tách thành bài học tới đâu (22/12/2026)
 
-Bảng đầy đủ nằm ở `docs/kiem-ke-pdf.md`. Mọi unit từ vựng, kết hợp từ và phrasal verb nay đã có bài hoặc trang chủ đề, trừ các unit thành ngữ. Bài chỉ dạy từ hay dùng nhất của unit; các từ còn lại học bằng album từ.
+Bảng đầy đủ nằm ở `docs/kiem-ke-pdf.md`. Mọi unit từ vựng, kết hợp từ và phrasal verb nay đã có bài hoặc trang chủ đề, trừ các unit thành ngữ. Bài chỉ dạy từ hay dùng nhất của unit; các từ còn lại học bằng album từ. Unit nào học ở bài nào: xem `map` trong `server/book-units.js`, Tủ sách dẫn sẵn sang bài.
 
 **Không làm, vì chỉ cần nhận ra khi nghe, đọc** (quy định về thành ngữ trong `AGENTS.md`): 47 unit, gồm Idioms 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 22, 27, 31, 34, 35, 36, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60; Vocabulary 94; Phrasal Verbs 8. Vẫn học được bằng thẻ từ.
 
 **Còn thiếu:**
 
-- **Tủ sách chưa dẫn từ unit sang bài mới.** Cần thêm bảng dưới đây vào `map` của từng cuốn trong `server/book-units.js`, rồi khởi động lại 8777.
 - **Nhãn A1, A2 không hiện trên web.** `lessonLevel` trong `js/core.js` chỉ nhận từ B1, nên 32 bài cấp A1, A2 mở ra không thấy nhãn. Hàm `lessonLevelRank` cạnh đó cũng cho các bài này hạng cuối, nhưng hiện chưa chỗ nào gọi.
 - *Common Mistakes at IELTS Advanced* unit 3 (viết hoa): web chấm không phân biệt hoa thường nên chưa làm được bài tập.
 - 31 bài chưa có nhãn độ khó. Đã tra English Grammar Profile, English Vocabulary Profile và British Council LearnEnglish mà không thấy mục khớp, nên để trống. `node scripts/check-content.js` in tên từng bài.
-
-Bảng ghép unit với bài mới:
-
-```json
-{
-  "evu": {"13":["bh-tv-cam-xuc"],"14":["bh-tv-cam-xuc"],"19":["bh-tv-tinh-cach"],"38":["bh-tv-dong-tu-dan-loi"],"59":["bh-tv-ta-noi-chon"],"60":["bh-tv-ky-uc-thoi-gian"],"61":["bh-tv-ta-noi-chon"],"62":["bh-tv-phep-lich-su"],"63":["bh-tv-giong-noi"],"64":["bh-tv-dac-loang-mau"],"65":["bh-tv-ta-noi-chon","bh-tv-dac-loang-mau"],"66":["bh-tv-ta-noi-chon"],"72":["bh-tv-cho-phep-phan-nan"],"73":["bh-tv-cho-phep-phan-nan"],"74":["bh-tv-cho-phep-phan-nan"],"75":["bh-tv-cho-phep-phan-nan"],"76":["bh-tv-cho-phep-phan-nan"],"77":["bh-tv-ky-uc-thoi-gian"],"84":["bh-tv-dong-tu-dan-loi"],"85":["bh-tv-anh-my"],"91":["bh-tv-nhieu-nghia"],"93":["bh-tv-nhieu-nghia"],"98":["bh-tv-anh-my"],"99":["bh-tv-anh-my"],"101":["bh-tv-tu-hanh-chinh"]},
-  "coll": {"4":["bh-tv-nhieu-nghia"],"6":["bh-tv-nhieu-nghia"],"9":["bh-tv-dong-tu-dan-loi"],"19":["bh-tv-tinh-cach"],"20":["bh-tv-dong-tu-dan-loi"],"28":["bh-tv-ke-hoach"],"43":["bh-tv-tinh-cach"],"44":["bh-tv-tinh-cach"],"46":["bh-tv-ky-uc-thoi-gian"],"47":["bh-tv-giong-noi"],"52":["bh-tv-ke-hoach"],"59":["bh-tv-cam-xuc"],"60":["bh-tv-cam-xuc"]},
-  "pviu": {"1":["bh-tv-danh-tu-phrasal"],"3":["bh-tv-danh-tu-phrasal"],"4":["bh-tv-danh-tu-phrasal"],"5":["bh-tv-danh-tu-phrasal"],"7":["bh-tv-tieu-tu"],"9":["bh-tv-tieu-tu"],"10":["bh-tv-tieu-tu"],"11":["bh-tv-tieu-tu"],"12":["bh-tv-tieu-tu"],"13":["bh-tv-tieu-tu"],"14":["bh-tv-tieu-tu"],"15":["bh-tv-tieu-tu"],"16":["bh-tv-ky-uc-thoi-gian"],"18":["bh-tv-ky-uc-thoi-gian"],"19":["bh-tv-thanh-cong"],"20":["bh-tv-doi-thuong"],"21":["bh-tv-giong-noi"],"24":["bh-tv-nay-ra-y"],"25":["bh-tv-ke-hoach"],"27":["bh-tv-thanh-cong"],"29":["bh-tv-ke-hoach"],"30":["bh-tv-cau-ngan"],"37":["bh-tv-doi-thuong"],"40":["bh-tv-tinh-cach"],"41":["bh-tv-cam-xuc"],"42":["bh-tv-tinh-cach"],"44":["bh-tv-doi-thuong"],"45":["bh-tv-dong-tu-dan-loi"],"46":["bh-tv-cau-ngan"],"52":["bh-tv-doi-thuong"],"56":["bh-tv-come-get-go-take"],"57":["bh-tv-come-get-go-take"],"58":["bh-tv-come-get-go-take"],"59":["bh-tv-come-get-go-take"],"60":["bh-tv-come-get-go-take"]}
-}
-```
