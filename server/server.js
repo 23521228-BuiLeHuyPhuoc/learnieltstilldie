@@ -28,8 +28,6 @@ const BOOK_READ = {
   words: { file: 'ielts-book-words.json', task: 'ielts_book_words' },
   // 22/12: bài tập của từng unit sách và đề mẫu chính thức (ô trả lời, đáp án), đọc mỗi lượt vài trang kèm trang đáp án
   ex: { file: 'ielts-book-ex.json', task: 'ielts_book_ex' },
-  // 22/12: vì sao câu này sai: câu chứa đáp án, bản dịch, giải thích (mỗi lượt hỏi các câu sai của một Part/Passage)
-  why: { file: 'ielts-book-why.json', task: 'ielts_book_why' },
 };
 const exReading = new Map();      // mã lượt đọc đang chạy → Promise: tải lại trang thì chờ tiếp lượt đó, không gọi AI lần hai
 const pdfInfoCache = new Map();   // đường dẫn|cỡ|giờ sửa → { pages, keyFrom }
@@ -188,6 +186,7 @@ const aiNghe = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd-nghe') }
 const bookReadDir = () => { const c = String(settings.cambridgeDir || '').trim(); return c ? path.resolve(c) : path.join(USER, 'ielts'); };
 // ----- 22/12: giải thích câu sai (server/cau-sai.js) -----
 const ngheMoc = new CauSai.NgheMoc({ cacheFile: path.join(USER, 'ielts-nghe-moc.json'), whisper: () => Whisper.findWhisper(settings) });
+const WHY = { file: 'ielts-book-why.json', task: 'ielts_book_why' };
 const whyRunning = new Map();   // mã Part → Promise lượt đang chạy: hỏi trùng thì chờ, không gọi AI lần hai
 const WHY_PAGES = 24;           // một lượt đưa AI tối đa từng này trang mỗi file
 const tidyAns = v => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -196,10 +195,10 @@ const tidyAns = v => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
 async function readWhy(b, cacheKey, f) {
   const asks = (Array.isArray(b.asks) ? b.asks : []).slice(0, WHY_PAGES).map(x => ({ id: String((x && x.id) || '').slice(0, 40), no: x && x.no, n: x && x.n, q: x && x.q, key: String((x && x.key) || '').slice(0, 160), user: String((x && x.user) || '').slice(0, 160) })).filter(x => x.id && x.key);
   if (!asks.length) throw new Error('Chưa có câu nào để giải thích');
-  const kept = () => (readJson(BOOK_READ.why.file, {})[cacheKey] || {}).items || {};
+  const kept = () => (readJson(WHY.file, {})[cacheKey] || {}).items || {};
   const lack = () => { const old = kept(); return asks.filter(x => !old[x.id] || tidyAns(old[x.id].key) !== tidyAns(x.key)); };
   while (whyRunning.has(cacheKey)) {
-    if (!b.nen) ai.promote(BOOK_READ.why.task, cacheKey);
+    if (!b.nen) ai.promote(WHY.task, cacheKey);
     await whyRunning.get(cacheKey).catch(() => {});
   }
   const need = b.fresh ? asks : lack();
@@ -240,19 +239,19 @@ async function askWhy(b, cacheKey, f, asks) {
     try {
       const cut = await PdfTrang.joinPages(parts, file);
       if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
-      const task = TASKS[BOOK_READ.why.task];
+      const task = TASKS[WHY.task];
       const input = { file: name, name: String(b.name || '').slice(0, 120), skill: b.skill, testNum: Number(b.testNum) || 1, printTest: Number(b.printTest) || 0, part: Number(b.part) || 1, pages: cut.counts[0], srcPages: cut.counts.slice(1).reduce((x, y) => x + y, 0), heard, asks };
-      return await ai.enqueue({ kind: BOOK_READ.why.task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+      return await ai.enqueue({ kind: WHY.task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
     } finally { try { fs.unlinkSync(file); } catch (e) { /* đã xóa */ } }
   };
   const q = span(f.file, b.page, b.pageTo);
   let r = await ask([q].concat(src));
   if (r.missing && whole) r = await ask([q, whole]);
   if (r.missing) throw new Error(b.skill === 'reading' ? 'AI không tìm thấy bài đọc này trong file sách' : 'AI không tìm thấy lời thoại của phần này trong file sách');
-  const cache = readJson(BOOK_READ.why.file, {}), old = (cache[cacheKey] || {}).items || {};
+  const cache = readJson(WHY.file, {}), old = (cache[cacheKey] || {}).items || {};
   asks.forEach(x => { if (r.items[x.id]) old[x.id] = Object.assign({}, r.items[x.id], { key: x.key, user: x.user, heard: heard ? 1 : undefined }); });
   cache[cacheKey] = { t: Date.now(), items: old };
-  writeJson(BOOK_READ.why.file, cache);
+  writeJson(WHY.file, cache);
 }
 // File ghi âm tạm còn sót từ lần chạy trước (server bị tắt giữa lúc đang nghe/chấm)
 [ai.cwd, aiNghe.cwd].forEach(d => NgheGemini.donFileTam(d, 10 * 60000));
@@ -1273,6 +1272,15 @@ async function api(req, res, pathname, query) {
   };
   // 22/12: đáp án và dạng câu đã khai trong de.json (soát từ ảnh trang sách) dùng thay cho bản AI đọc, không tốn lượt
   const bookReadDeclared = kind => (kind === 'key' || kind === 'types' ? Cambridge.manifestReads(bookReadDir())[kind] : {});
+  // Vì sao câu này sai: câu chứa đáp án, bản dịch, giải thích. Mỗi lượt hỏi các câu sai của một Part/Passage, chỉ hỏi câu chưa có lời giải.
+  if (pathname === '/api/ielts/cau-sai' && m === 'POST') {
+    const b = await readBody(req), cacheKey = String(b.cacheKey || '').trim();
+    if (!/^[a-z0-9:#._-]{3,80}$/i.test(cacheKey)) return send(res, 400, { error: 'Mã đề không hợp lệ' });
+    const f = Cambridge.safeResolveFile(bookReadDir(), b.pdf);
+    if (!f.ok) return send(res, f.status, { error: f.error });
+    if (f.ext !== '.pdf') return send(res, 400, { error: 'Chỉ đọc được file PDF' });
+    try { return send(res, 200, await readWhy(b, cacheKey, f)); } catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
+  }
   // Mốc giờ của audio để phát đúng câu làm sai: Whisper nghe ở nền, trang hỏi lại vài giây một lần, có tới đâu dùng tới đó
   if (pathname === '/api/ielts/nghe-moc' && m === 'POST') {
     const b = await readBody(req);
@@ -1291,20 +1299,17 @@ async function api(req, res, pathname, query) {
   }
   if (pathname === '/api/ielts/book-read' && m === 'POST') {
     const b = await readBody(req);
+    if (b.kind && !BOOK_READ[b.kind]) return send(res, 400, { error: 'Bản Trạm học đang chạy chưa đọc được mục này, tắt rồi mở lại start.bat' });   // đừng đọc nhầm thành đề Writing
     const kind = BOOK_READ[b.kind] ? b.kind : 'ws';
     const cacheFile = BOOK_READ[kind].file;
     const cacheKey = String(b.cacheKey || '').trim();
     if (!/^[a-z0-9:#._-]{3,80}$/i.test(cacheKey)) return send(res, 400, { error: 'Mã đề không hợp lệ' });
     const cache = Object.assign({}, readJson(cacheFile, {}), bookReadDeclared(kind));
-    if (cache[cacheKey] && !b.fresh && kind !== 'why') return send(res, 200, { item: bookReadClean(kind, cache[cacheKey]), cached: true });
+    if (cache[cacheKey] && !b.fresh) return send(res, 200, { item: bookReadClean(kind, cache[cacheKey]), cached: true });
     const f = Cambridge.safeResolveFile(bookReadDir(), b.pdf);
     if (!f.ok) return send(res, f.status, { error: f.error });
     if (f.ext !== '.pdf') return send(res, 400, { error: 'Chỉ đọc được file PDF' });
     const task = TASKS[BOOK_READ[kind].task];
-    // Giải thích câu sai: chỉ hỏi những câu chưa có lời giải; lượt trước của cùng Part đang chạy thì chờ nó rồi xem còn thiếu câu nào
-    if (kind === 'why') {
-      try { return send(res, 200, await readWhy(b, cacheKey, f)); } catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
-    }
     // Bài tập: ghép các trang đề (page..pageTo) với trang đáp án (keys: [{ pdf, from, to }], có thể ở file khác) thành một PDF nhỏ
     if (kind === 'ex') {
       const from = Math.max(1, Math.round(Number(b.page)) || 1), to = Math.max(from, Math.min(from + 5, Math.round(Number(b.pageTo)) || from));

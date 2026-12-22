@@ -1852,11 +1852,26 @@
   }
 
   // 22/12: bài tập trong sách và đề mẫu hiện đề, ô trả lời và chấm ngay tại bước học (js/bai-tap.js)
-  let BT_MOD = null;
+  let BT_MOD = null, CS_MOD = null;
+  // 22/12: khối giải thích một câu làm sai (lời thoại, câu trong bài, đoạn nghe), dùng chung cho mọi trang (js/cau-sai.js)
+  function csMod() {
+    if (!CS_MOD) CS_MOD = window.TramCauSai({ C, esc, I, api, toast, fileUrl: ieltsFileUrl, retry: () => ieAiRetry(), quiet: () => { stopSpeak(); ngheStop(); } });
+    return CS_MOD;
+  }
+  const whyHtml = spec => { try { return csMod().html(spec); } catch (e) { console.error(e); return ''; } };
+  // Câu n của một lần làm đề Listening/Reading → spec cho khối giải thích; hỏi AI một lượt cho mọi câu sai cùng Part. Thiếu sách thì null.
+  function ieWhySpec(a, n) {
+    const secs = C.ieltsSecs(a.skill, a.secQ), k = secs.findIndex(s => n >= s[1] && n <= s[2]);
+    const src = k < 0 ? null : C.ieltsWhySrc(ieltsLibByName(a.skill, a.name), a.skill, a.name, k + 1);
+    if (!src) return null;
+    const asks = (a.wrong || []).filter(w => w.n >= secs[k][1] && w.n <= secs[k][2]).map(w => ({ id: String(w.n), n: w.n, key: w.key, user: w.given || '' }));
+    return asks.some(x => x.n === n) ? Object.assign({ cacheKey: C.ieltsWhyKey(a.skill, a.name, k + 1), id: String(n), skill: a.skill, name: a.name, part: k + 1, asks }, src) : null;
+  }
+  const ieWhyMiss = '<p class="small muted" style="margin:8px 0 0">Đề này không có file sách trong Thư viện nên web chưa giải thích được câu này.</p>';
   function btHtml(meta, auto) {
     try {
       if (!BT_MOD) BT_MOD = window.TramBaiTap({
-        C, esc, I, api, runAI, today, toast, viDate, gain, fileUrl: ieltsFileUrl,
+        C, esc, I, api, runAI, today, toast, viDate, gain, fileUrl: ieltsFileUrl, whyHtml,
         state: () => ieltsState(), put: (ie, now) => { S.ielts = ie; save(!!now); },
         beforeFlush: f => onBeforeFlush(f), canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
         unit: id => ieltsState().units[id] || null,
@@ -6947,11 +6962,14 @@
     const over = a.total === sd.questions && a.seconds > limMin * 60;
     const typeStats = C.ieltsAttemptTypeStats(ie, a);
     const causes = C.ieltsCausesFor(a.skill);
-    const wrongRows = (a.wrong || []).map(w => {
+    const whySpecs = (a.wrong || []).map(w => ieWhySpec(a, w.n));
+    const wrongRows = (a.wrong || []).map((w, wi) => {
+      const ws = whySpecs[wi];
       const stratLink = w.type ? ` · <a class="ie-link" href="#/ielts/chien-thuat/${encodeURIComponent(ieltsStrategyIdFor(a.skill, w.type))}">Xem chiến thuật</a>` : '';
       return `<div class="list-row ie-wrong">
         <div class="title"><b>Câu ${w.n} <span class="muted small">· ${esc(ieltsSectionOf(a.skill, w.n, a.secQ))} · ${esc(C.ieltsTypeLabel(a.skill, w.type))}${stratLink}</span></b>
           <div class="ie-ans">Bạn ghi: <strong>${w.given ? esc(w.given) : '(bỏ trống)'}</strong> · Đáp án${selfKey ? ' tự giải' : ''}: <strong class="ok">${esc(w.key)}</strong>${doubt.includes(w.n) ? ' <span class="badge warn">câu này người giải còn phân vân</span>' : ''}</div>
+          ${ws ? whyHtml(ws) : ''}
           <div class="row ie-causes">${causes.map(c => `<button type="button" class="chip${w.cause === c.id ? ' active' : ''}" data-cause="${c.id}" data-n="${w.n}">${esc(c.label)}</button>`).join('')}</div>
         </div></div>`;
     }).join('');
@@ -6989,6 +7007,7 @@
     bindIeltsQuickAdd();
     if (needCheck) ieKeyNotes($('[data-ie-keynote]'), attLib, a.skill, a.name);
     ieAutoTypes(a.id);
+    csMod().prefetch(whySpecs.filter((s, i) => s && whySpecs.findIndex(x => x && x.cacheKey === s.cacheKey) === i));
     const redraw = () => { const y = window.scrollY; animateNext = false; viewIeltsAttempt(id); window.scrollTo(0, y); };
     $('#ieRekeyForm').onsubmit = e => {
       e.preventDefault();
@@ -7094,6 +7113,10 @@
         <div class="row"><button class="btn primary" type="submit">${I('check')}Kiểm tra</button><a class="btn ghost" href="#/ielts">${I('chevron-left')}Về IELTS</a></div>
       </form><div data-ie-rev-result></div></div>`);
     if (revSeg) ieSegPlayer($('#ieRevAud'), $('#ieRevSeg'), () => revSeg, null);
+    // Tìm sẵn lời giải và đoạn nghe của câu này, rồi của các câu kế, để trả lời xong là có liền
+    const specOf = x => { const a = ie.attempts.find(y => y.id === x.attemptId); return a ? ieWhySpec(a, x.n) : null; };
+    const ws = specOf(item);
+    csMod().prefetch([ws].concat(list.slice(0, 12).map(specOf)));
     const inp = $('#ieRev input[name="ans"]');
     const forget = keepTyping('cau-sai:' + item.id, '#ieRev input[name="ans"]');
     inp.focus();
@@ -7116,8 +7139,11 @@
       progress('on_tap_ie', 1);   // mỗi câu ôn tính 1 mục cho bước Ôn tập trong kế hoạch (progress tự lưu)
       const rest = C.ieltsReviewList(S.ielts, k).length;
       $('#ieRev').querySelectorAll('input,button').forEach(x => { x.disabled = true; });
+      const ra = $('#ieRevAud');
+      if (ra) ra.pause();
       $('[data-ie-rev-result]').innerHTML = `<div class="banner ${ok ? 'ok' : 'bad'}" style="margin-top:12px">${I(ok ? 'check' : 'circle-x')}<span>${ok ? 'Đúng rồi. Câu này lên hộp và sẽ hỏi lại sau.' : 'Chưa đúng. Câu này về hộp 1, mai hỏi lại.'} Đáp án: <b>${esc(item.key)}</b> · lần đầu bạn ghi: ${item.given ? esc(item.given) : '(bỏ trống)'}</span></div>
-        <div class="row" style="margin-top:8px">${rest ? `<a class="btn primary" href="#/ielts/on">${I('rotate-ccw')}Câu tiếp theo (${rest})</a>` : ''}<a class="btn" href="#/ielts">Về IELTS</a></div>`;
+        ${ws ? whyHtml(Object.assign({}, ws, { gap: ok, noFull: true })) : ieWhyMiss}
+        <div class="row" style="margin-top:12px">${rest ? `<a class="btn primary" href="#/ielts/on">${I('rotate-ccw')}Câu tiếp theo (${rest})</a>` : ''}<a class="btn" href="#/ielts">Về IELTS</a></div>`;
     };
   }
 
